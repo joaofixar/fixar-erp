@@ -424,6 +424,99 @@ ficar_com_a_publicacao() {
   aviso "Publicação aplicada em $n arquivos em conflito."
 }
 
+# Caminho do Windows quando o bash é o do Git; no Linux, o próprio caminho.
+caminho_nativo() {
+  if command -v cygpath >/dev/null 2>&1; then
+    cygpath -w "$1"
+  else
+    printf '%s\n' "$1"
+  fi
+}
+
+# Roda o adaptador num arquivo só. $1 caminho relativo, $2 entrada, $3 saída.
+adaptar_um() {
+  local rel="$1" entrada="$2" saida="$3" t python
+  t="$cmp_tmp/resolver/um"
+  rm -rf "$t"
+  mkdir -p "$t/$(dirname -- "$rel")"
+  cp -- "$entrada" "$t/$rel"
+  if command -v python >/dev/null 2>&1; then
+    python="python"
+  else
+    python="python3"
+  fi
+  if ! "$python" "$(caminho_nativo "$(cd "$(dirname "$0")" && pwd)/adaptar-hardness.py")" \
+    "$(caminho_nativo "$t")" </dev/null >/dev/null 2>"$cmp_tmp/resolver/erro"; then
+    return 1
+  fi
+  cp -- "$t/$rel" "$saida"
+}
+
+quantos_cr() {
+  tr -cd '\r' <"$1" | wc -c | tr -d '[:space:]'
+}
+
+# O read-tree não junta conteúdo. Antes de declarar conflito:
+# se a Fixar é o ponto com o adaptador, sem contar modo e CR, fica a ponta adaptada
+# com o modo e o final de linha da Fixar; senão tenta o git merge-file.
+# O que sobrar continua em conflito.
+resolver_conflitos() {
+  local indice="$1"
+  local dir caminho linha meta modo sha estagio mb mo mt bb bo bt resultado blob
+  local pelo_adaptador=0 pelo_merge=0
+  dir="$cmp_tmp/resolver"
+  mkdir -p "$dir"
+  while IFS= read -r caminho; do
+    [ -n "$caminho" ] || continue
+    mb="" mo="" mt="" bb="" bo="" bt=""
+    while IFS= read -r linha; do
+      meta="${linha%%$'\t'*}"
+      read -r modo sha estagio <<<"$meta"
+      case "$estagio" in
+        1) mb="$modo"; bb="$sha" ;;
+        2) mo="$modo"; bo="$sha" ;;
+        3) mt="$modo"; bt="$sha" ;;
+      esac
+    done < <(GIT_INDEX_FILE="$indice" git --literal-pathspecs -c core.quotepath=off -C "$cmp_tmp" ls-files -u -- "$caminho")
+    if [ -z "$bb" ] || [ -z "$bo" ] || [ -z "$bt" ]; then
+      continue
+    fi
+    git -C "$cmp_tmp" cat-file blob "$bb" >"$dir/base"
+    git -C "$cmp_tmp" cat-file blob "$bo" >"$dir/nossa"
+    git -C "$cmp_tmp" cat-file blob "$bt" >"$dir/ponta"
+    resultado=""
+    if adaptar_um "$caminho" "$dir/base" "$dir/base.adaptada" \
+      && cmp -s <(tr -d '\r' <"$dir/base.adaptada") <(tr -d '\r' <"$dir/nossa"); then
+      if ! adaptar_um "$caminho" "$dir/ponta" "$dir/ponta.adaptada"; then
+        aviso "O adaptador não encaixa na ponta de $caminho."
+        continue
+      fi
+      if [ "$(quantos_cr "$dir/nossa")" -eq 0 ]; then
+        LC_ALL=C sed 's/\r$//' "$dir/ponta.adaptada" >"$dir/resultado"
+      else
+        cp -- "$dir/ponta.adaptada" "$dir/resultado"
+      fi
+      resultado="$dir/resultado"
+      pelo_adaptador=$((pelo_adaptador + 1))
+    else
+      cp -- "$dir/nossa" "$dir/resultado"
+      if git merge-file -q "$dir/resultado" "$dir/base" "$dir/ponta" >/dev/null 2>&1; then
+        resultado="$dir/resultado"
+        if [ "$mo" = "$mb" ]; then
+          mo="$mt"
+        fi
+        pelo_merge=$((pelo_merge + 1))
+      fi
+    fi
+    [ -n "$resultado" ] || continue
+    blob="$(git -C "$cmp_tmp" hash-object -w -- "$resultado")"
+    GIT_INDEX_FILE="$indice" git -C "$cmp_tmp" update-index --add --cacheinfo "${mo:-100644},$blob,$caminho"
+  done < <(GIT_INDEX_FILE="$indice" git -c core.quotepath=off -C "$cmp_tmp" ls-files -u --format='%(path)' | sort -u)
+  if [ $((pelo_adaptador + pelo_merge)) -gt 0 ]; then
+    aviso "Conflitos resolvidos: $pelo_adaptador pela ponta adaptada, $pelo_merge pelo merge-file."
+  fi
+}
+
 trazer() {
   local base_sha tip indice merged parent novo caminho houve blob novo_tree
   local base_tree their_tree our_tree
@@ -463,6 +556,7 @@ trazer() {
   if [ "$sobrescrever" -eq 1 ]; then
     ficar_com_a_publicacao "$indice"
   fi
+  resolver_conflitos "$indice"
 
   houve=0
   while IFS= read -r caminho; do
