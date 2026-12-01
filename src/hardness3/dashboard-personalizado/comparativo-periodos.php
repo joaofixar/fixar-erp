@@ -116,9 +116,18 @@ function dashboardIndicadorComparativoCartoesPlanejar($indicador, $sqlBase, $sql
         $sql = 'SELECT dados_cartoes.*, (SELECT JSON_ARRAYAGG(JSON_OBJECT(\'periodo\', serie.periodo, \'valor\', serie.valor' . $jsonQuantidade . ')) FROM (' . $sqlSerie . ') AS serie) AS graficoAnterior FROM (' . $sql . ') AS dados_cartoes';
         $sql = 'WITH dashboard_comparativo_fonte AS (SELECT origem.* FROM (' . $sqlBase . ') AS origem LIMIT 18446744073709551615) ' . $sql;
     }
+    // Forma anterior ao vínculo das CTEs, para reutilização opcional da fonte
+    // fiscal. A consulta independente e sua chave de cache permanecem iguais.
+    $sqlReutilizavel = $sql;
+    $camposReutilizaveis = $multiplosMeses ? array() : array('quantidade');
+    foreach ($multiplosMeses ? array('atual_', 'anterior_') : array('') as $prefixo) {
+        foreach ($metricas as $metrica) $camposReutilizaveis[] = $prefixo . $metrica['alias'];
+    }
+    if ($grafico !== null) $camposReutilizaveis[] = 'graficoAnterior';
     if (preg_match('/\bWITH\b/i', $sqlBase)) $sql = dashboardIndicadorComparativoParametrosCte($sql);
     return array('sql' => 'SELECT dashboard_comparativo_cartoes.* FROM (' . $sql . ') AS dashboard_comparativo_cartoes',
-        'parametros' => $parametros, 'periodos' => $periodos, 'metricas' => $metricas, 'multiplosMeses' => $multiplosMeses, 'grafico' => $grafico);
+        'parametros' => $parametros, 'periodos' => $periodos, 'metricas' => $metricas, 'multiplosMeses' => $multiplosMeses, 'grafico' => $grafico,
+        'reutilizacao' => array('sql' => $sqlReutilizavel, 'campos' => $camposReutilizaveis));
 }
 
 function dashboardIndicadorConsultarComparativoCartoes($conexao, $indicador, $sqlBase, $sqlCard, $resultadoCard, $parametros, &$erro)

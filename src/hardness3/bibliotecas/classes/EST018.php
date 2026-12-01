@@ -211,7 +211,6 @@ class EST018_
         
         $Nome_Pasta = $Diretorio_Usuario . "arq_temp/";
         if (file_exists($Nome_Pasta)) {
-            error_log("vai pagar antes recursive  : ".$Nome_Pasta);
             $this->recursiveDelete($Nome_Pasta);
         }
         

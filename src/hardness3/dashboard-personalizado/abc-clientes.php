@@ -266,8 +266,6 @@ function dashboardAbcClientesConsultar($conexao, $sql, $parametros, $etapa, &$er
         : dashboardIndicadorConsultar($conexao, $sql, $parametros, $erro);
     if ($linhas === false) {
         $numero = isset($GLOBALS['dashboardConsultaErroNumero']) ? (int) $GLOBALS['dashboardConsultaErroNumero'] : 0;
-        error_log('Dashboard personalizado ABC: etapa=' . $etapa . ' mysql=' . $numero
-            . ' segundos=' . number_format(microtime(true) - $inicio, 3, '.', '') . ' consulta=' . substr(hash('sha256', $sql), 0, 16));
         $erro = 'ABC de clientes: falha na consulta de ' . $etapa . ($numero ? ' (MySQL ' . $numero . ')' : '') . '.';
     }
     return $linhas;

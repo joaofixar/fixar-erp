@@ -989,7 +989,7 @@ EOT;
 
 			// Salva os ids da query
 			$idsQuery = mysql_query("SELECT T005_Id FROM T005 $extra AND T005_Flag_Marcado = 'S'"); # <------- MUDAR ESSA QUERY SE PRECISAR
-			if($erro = mysql_error()){error_log($erro);log($erro);}
+			if($erro = mysql_error()){log($erro);}
 
 			$idArray = array_unique(array_column(mysqli_fetch_all($idsQuery), 0));
 			$idStr = implode(',', $idArray);
@@ -999,7 +999,7 @@ EOT;
 			{
 				// Desmarca todos os pedidos que foram previamente selecionados
 				mysql_query("UPDATE T005 SET T005_Flag_Marcado = 'N' WHERE T005_Id IN ({$idStr})"); # <------- MUDAR ESSA QUERY SE PRECISAR
-				if($erro = mysql_error()){error_log($erro);log($erro);}
+				if($erro = mysql_error()){log($erro);}
 			}
 
 			/* Retorna a contagem 

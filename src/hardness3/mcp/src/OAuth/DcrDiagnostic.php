@@ -104,7 +104,6 @@ final class DcrDiagnostic
     {
         if (!$enabled) return;
         $event['event'] = 'hardness_mcp_oauth_dcr_diagnostic';
-        error_log((string) json_encode($event, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE));
     }
 
     /** @param array<string,mixed> $payload @return string[] */

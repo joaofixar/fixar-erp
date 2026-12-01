@@ -19,7 +19,6 @@ final class GnreTlsPolicy
     /** Registra o diagnóstico sem devolvê-lo à interface. */
     public static function connectionFailure(string $operation, string $detail = ''): RuntimeException
     {
-        error_log('GNRE HTTPS ' . $operation . ' failed' . ($detail === '' ? '' : ': ' . $detail));
         return new RuntimeException(self::OPERATIONAL_ERROR);
     }
 }

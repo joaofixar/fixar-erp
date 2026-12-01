@@ -201,16 +201,25 @@ Exemplo de argumentos:
   "request_key": "precos-planilha-20261001-01",
   "origin": "spreadsheet",
   "items": [
-    {"line": 2, "code": "00123", "prices": {"price_1": "1250.50", "price_5": "1300.00"}}
+    {"line": 2, "code": "00123", "prices": {"price_1": "1250.50", "price_5": "1300.00", "valor_preco_tabela": "950.00"}}
   ]
 }
 ```
 
 Aceita de 1 a 1.000 linhas por padrão, também com `origin: "manual"`. Códigos são texto,
-comparados exatamente na empresa da conexão. O cliente deve converter valores
-da planilha para strings decimais com ponto, sem separador de milhar, e omitir
-células vazias. Não há escolha implícita de preço: para atualizar todos, informe
-explicitamente `price_1` a `price_5`. Cada linha precisa de pelo menos um preço.
+comparados exatamente na empresa da conexão. Valores da planilha devem ser enviados
+como strings. A entrada aceita ponto ou vírgula decimal (`1000.50`, `1000,50`) e
+milhar agrupado quando há também separador decimal (`1.000,50`, `1,000.50`).
+Um separador isolado é sempre decimal. Valores só com agrupamento, como `2.100.000`,
+são rejeitados para evitar aplicar números corrompidos por conversão da planilha.
+O cliente deve omitir células vazias. Não há escolha implícita: informe explicitamente os preços desejados
+(`price_1` a `price_5`) ou `valor_preco_tabela`. Cada linha precisa de pelo menos
+um campo. `valor_preco_tabela` é o **Custo Manual** exibido no ERP
+(`D009_Valor_Preco_Tabela`), aceita até cinco casas decimais e aparece com esse
+rótulo na prévia, no histórico e no XLSX. Célula vazia não seleciona o campo:
+o valor atual permanece e a prévia avisa isso por produto quando há Custo Manual
+selecionado em outra linha. O valor explícito `0` seleciona a alteração para zero
+e exige aprovação específica na aplicação.
 
 O limite é configurado por `MCP_PRODUCT_PRICE_MAX_ITEMS` (padrão `1000`, faixa
 `1` a `10000`). Por exemplo, defina `MCP_PRODUCT_PRICE_MAX_ITEMS=2000` no ambiente
@@ -247,17 +256,17 @@ Argumentos: `batch_id` e `preview_hash` retornados pela prévia, `confirmed: tru
 `allow_partial` e `allow_zero` (ambos obrigatórios). A IA deve obter aprovação
 explícita do usuário após apresentar a prévia. `allow_partial: true` autoriza
 somente as linhas válidas quando a prévia tem bloqueios; `allow_zero: true`
-registra a aprovação explícita dos preços zerados. Enviar uma planilha por si
+registra a aprovação explícita dos preços ou do Custo Manual zerados. Enviar uma planilha por si
 só não autoriza a aplicação. O usuário responsável, empresa e conexão devem
 corresponder aos da preparação.
 
 A aprovação é persistida e vinculada ao hash. Cada produto é processado em uma
 transação independente, com bloqueio do lote, item e registros de produto.
-Os cinco preços atuais são comparados com o snapshot completo; se algum divergir,
+Os campos selecionados são comparados com o snapshot; se algum divergir,
 o item fica em conflito. Cadastro ativo, código, vínculo de empresa, existência
-de D009A e IPT dos preços selecionados são revalidados. Somente os preços
-selecionados e a data de alteração de preço são escritos. Os triggers SQL
-continuam ativos e os cinco preços são relidos antes do commit; valores
+de D009A e IPT dos preços selecionados são revalidados. Somente os campos
+selecionados são escritos; a data de alteração de preço muda quando algum preço
+1 a 5 é selecionado. Os triggers SQL continuam ativos e os campos selecionados são relidos antes do commit; valores
 inesperados desfazem a transação. Os hooks PHP gerais de estoque/custo não são
 invocados. Esta operação não altera preços já registrados em orçamentos/pedidos,
 nem dispara sincronização externa de lojas ou preenche o histórico legado T098;
@@ -274,7 +283,9 @@ conflitos e itens restantes após expiração exigem nova prévia e nova aprova�
 A resposta traz contagens cumulativas, `applied_this_call`, status por linha e
 indicação de retomada. `partial` não significa que nada foi aplicado. Se a conexão
 cair, repetir o mesmo lote recupera o estado persistido, inclusive quando o cliente
-não recebeu a confirmação de um commit. A reversão terá uma tool própria na etapa 4.
+não recebeu a confirmação de um commit. A reversão usa tools próprias.
+
+O histórico detalhado e o XLSX mostram o Custo Manual antes/depois.
 
 A atualização de base inclui `MCP020_Aprovar_Parcial` e `MCP020_Aprovar_Zero`,
 também para instalações que já receberam as tabelas da etapa 1.
@@ -294,13 +305,15 @@ Ela cria um lote de reversão independente, com referência auditável ao origin
 e devolve uma prévia e seu hash. Não altera preços.
 
 A prévia de reversão só considera itens originalmente aplicados. Antes de criar
-cada linha, confere produto, empresa, preços selecionados, D009A e regra IPT.
-Se qualquer preço selecionado tiver mudado desde o lote original, a linha fica
-bloqueada com `price_changed_since_original`; nenhuma Tool escolhe ou sobrescreve
-esses valores. Para aplicar, envie o novo `batch_id`, `preview_hash`,
-`confirmed: true` e `allow_partial`. Uma reversão que restaura preço zero não
-precisa de uma segunda confirmação de zero: a confirmação explícita da própria
-reversão autoriza exatamente o valor exibido na prévia.
+cada linha, confere produto, empresa, preços e Custo Manual selecionados,
+D009A e regra IPT. Se algum campo selecionado tiver mudado desde o lote original,
+a linha fica bloqueada com `price_changed_since_original` ou
+`table_value_changed_since_original`; nenhuma Tool sobrescreve esses valores.
+Para aplicar, envie o novo `batch_id`, `preview_hash`,
+`confirmed: true` e `allow_partial`. Uma reversão que restaura preço ou valor
+de tabela zero não precisa de uma segunda confirmação de zero: a confirmação
+explícita da própria reversão autoriza exatamente o valor exibido na prévia.
+O Custo Manual original `NULL` também é preservado e pode ser restaurado.
 
 Reversões usam a mesma transação por produto, bloqueio, validação pós-trigger e
 retomada da aplicação comum. O lote original nunca é apagado ou reescrito. Para

@@ -61,7 +61,7 @@ function integracoesRegistrarLog(array $dados) {
     $log = isset($dados['log']) && is_array($dados['log']) ? $dados['log'] : [];
     // Escapes Unicode preservam também caracteres de quatro bytes em bases legadas utf8.
     $log = json_encode(integracoesLimparDadosLog($log), JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
-    if ($log === false) { error_log('Falha ao serializar INT001.'); return false; }
+    if ($log === false) {  return false; }
 
     $escapar = function ($valor, $limite) use ($conexao) {
         $valor = json_decode(json_encode(trim((string) $valor), JSON_INVALID_UTF8_SUBSTITUTE), true);
@@ -117,7 +117,6 @@ SQL;
         return true;
     }
 
-    error_log('Falha ao gravar INT001.');
     return false;
 }
 

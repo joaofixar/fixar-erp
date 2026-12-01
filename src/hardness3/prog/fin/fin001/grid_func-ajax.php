@@ -409,7 +409,6 @@ switch($g['r'][3]) {
 			$pendenteWhere = "(T002_Data_Recebimento='0000-00-00' OR T002_Data_Recebimento IS NULL)";
 			$total = 0;
 			if ($lastId <= 0) {
-				error_log("vai fazer quantas vezes a query?");
 				$totalRes = mysql_query("SELECT COUNT(*) AS total
 										   FROM T038
 									  LEFT JOIN T002 ON T002_Id = T038_T002_Id

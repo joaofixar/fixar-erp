@@ -27,7 +27,7 @@ $pdo->exec("CREATE TEMPORARY TABLE D001 (D001_Id BIGINT PRIMARY KEY,D001_Codigo_
 $pdo->exec("CREATE TEMPORARY TABLE D049 (D049_Id BIGINT PRIMARY KEY,D049_D001_Id BIGINT) ENGINE=InnoDB");
 $columns=[];
 for ($n=1;$n<=4;$n++) { $columns[]='D009_Preco_'.$n.' DECIMAL(20,10)'; $columns[]='D009_IPT_'.$n.' DECIMAL(20,10) DEFAULT 0'; }
-$pdo->exec('CREATE TEMPORARY TABLE D009 (D009_Id BIGINT PRIMARY KEY,D009_D049_Id BIGINT,D009_C004_Id BIGINT,'.implode(',',$columns).') ENGINE=InnoDB');
+$pdo->exec('CREATE TEMPORARY TABLE D009 (D009_Id BIGINT PRIMARY KEY,D009_D049_Id BIGINT,D009_C004_Id BIGINT,D009_Valor_Preco_Tabela DECIMAL(14,5) DEFAULT 0,'.implode(',',$columns).') ENGINE=InnoDB');
 $pdo->exec('CREATE TEMPORARY TABLE D009A (D009A_Id BIGINT PRIMARY KEY,D009A_D009_Id BIGINT,D009A_Preco_5 DECIMAL(20,10),D009A_IPT_5 DECIMAL(20,10) DEFAULT 0) ENGINE=InnoDB');
 foreach ([1=>'00123',2=>'AUTO',3=>'MISSING5',4=>'OTHER',5=>'AMB',6=>'AMB',7=>'INACTIVE',8=>'OTHERONLY'] as $id=>$code) {
     $pdo->exec("INSERT INTO D001 VALUES ($id,'$code','".($id===7?'N':'S')."')");
@@ -90,10 +90,46 @@ $p=preview($server,$actor,'unselected-change',['price_1'=>'125']);$a=approve($p)
 $pdo->exec('UPDATE D009 SET D009_Preco_2=31 WHERE D009_Id=1');
 $r=content(applyCall($applyServer,$applyActor,$a));
 verify($r['summary']['applied']===1 && scalar($pdo,'SELECT D009_Preco_1 FROM D009 WHERE D009_Id=1')==='125.0000000000','an unselected price change does not block application');
+$table=preview($server,$actor,'table-only',['valor_preco_tabela'=>'12.34567']);
+verify($table['apply_available']===true && $table['items'][0]['changes'][0]['field']==='valor_preco_tabela','table value preview is applicable');
+$r=content(applyCall($applyServer,$applyActor,approve($table)));
+verify($r['summary']['applied']===1 && scalar($pdo,'SELECT D009_Valor_Preco_Tabela FROM D009 WHERE D009_Id=1')==='12.34567','table value alone is applied at D009 scale');
+verify(scalar($pdo,"SELECT MCP021_Valor_Preco_Tabela_Antes FROM MCP021 i JOIN MCP020 b ON b.MCP020_Id=i.MCP021_MCP020_Id WHERE b.MCP020_Chave_Idempotencia='table-only'")==='0.0000000000','table value before snapshot is retained');
+$table=preview($server,$actor,'table-conflict',['valor_preco_tabela'=>'20']);
+$pdo->exec('UPDATE D009 SET D009_Valor_Preco_Tabela=15 WHERE D009_Id=1');
+$r=content(applyCall($applyServer,$applyActor,approve($table)));
+verify($r['items'][0]['error']==='table_value_changed' && scalar($pdo,'SELECT D009_Valor_Preco_Tabela FROM D009 WHERE D009_Id=1')==='15.00000','changed table value becomes conflict');
+$table=preview($server,$actor,'table-zero',['valor_preco_tabela'=>'0']);
+verify(content(applyCall($applyServer,$applyActor,approve($table)))['error']['code']==='zero_approval_required','zero table value needs explicit approval');
+$r=content(applyCall($applyServer,$applyActor,approve($table,false,true)));
+verify($r['summary']['applied']===1 && scalar($pdo,'SELECT D009_Valor_Preco_Tabela FROM D009 WHERE D009_Id=1')==='0.00000','approved zero table value is applied');
+$table=preview($server,$actor,'table-and-price',['price_1'=>'126','valor_preco_tabela'=>'8.50000']);
+$r=content(applyCall($applyServer,$applyActor,approve($table)));
+verify($r['summary']['applied']===1 && scalar($pdo,'SELECT D009_Preco_1 FROM D009 WHERE D009_Id=1')==='126.0000000000' && scalar($pdo,'SELECT D009_Valor_Preco_Tabela FROM D009 WHERE D009_Id=1')==='8.50000','price and table value apply in one item');
+$reportRoot=sys_get_temp_dir().'/mcp-price-report-'.bin2hex(random_bytes(8));
+$shareDirectory=$reportRoot.'/share';
+if(!mkdir($shareDirectory,0750,true))throw new RuntimeException('Could not create report test directory');
+try {
+    $tenant=\HardnessMcp\Tenant\ResolvedTenantContext::fromResolvedTenant(['host'=>'test.local','conf_file'=>'test','dbDatabase'=>'e998','dbHost'=>'localhost','dbUser'=>'test','dbPass'=>'test','urlRaiz'=>'https://example.invalid']);
+    $exporter=new \HardnessMcp\Tools\Product\Prices\PriceReportExportService($pdo,$tenant,$reportRoot,$shareDirectory);
+    $report=$exporter->export($table['batch_id'],$applyActor);
+    $archive=glob($reportRoot.'/dados_usuarios/e998/mcp/AtualizacaoPreco/*/'.$table['batch_id'].'.xlsx');
+    verify($report['format']==='xlsx' && count($archive)===1,'mixed batch creates XLSX report');
+    $workbook=\PhpOffice\PhpSpreadsheet\IOFactory::load($archive[0]);
+    $summarySheet=$workbook->getSheetByName('Resumo');$itemSheet=$workbook->getSheetByName('Conferência');
+    verify((int)$summarySheet->getCell('C5')->getValue()===2 && strpos((string)$summarySheet->getCell('E12')->getValue(),'Custo Manual')!==false,'XLSX summary counts selected table value');
+    verify($itemSheet->getCell('G1')->getValue()==='Custo Manual' && (float)$itemSheet->getCell('G3')->getValue()===0.0 && (float)$itemSheet->getCell('H3')->getValue()===8.5 && (float)$itemSheet->getCell('I3')->getValue()===8.5,'XLSX shows table value before, after and difference');
+    $workbook->disconnectWorksheets();
+} finally {
+    $entries=new RecursiveIteratorIterator(new RecursiveDirectoryIterator($reportRoot,FilesystemIterator::SKIP_DOTS),RecursiveIteratorIterator::CHILD_FIRST);
+    foreach($entries as $entry){if($entry->isDir())rmdir($entry->getPathname());else unlink($entry->getPathname());}
+    rmdir($reportRoot);
+}
 $pdo->exec('ALTER TABLE D009A MODIFY D009A_Preco_5 DECIMAL(14,2) NULL');
 $p=preview($server,$actor,'legacy-price-five',['price_5'=>'65']);
 $r=content(applyCall($applyServer,$applyActor,approve($p)));
 verify($r['summary']['applied']===1 && scalar($pdo,'SELECT D009A_Preco_5 FROM D009A WHERE D009A_Id=1')==='65.00','selected legacy-scale price compares by value and persists');
+$pdo->exec('ALTER TABLE D009A MODIFY D009A_Preco_5 DECIMAL(20,10) NULL');
 $p=preview($server,$actor,'auto-changed');$a=approve($p);
 $pdo->exec('UPDATE D009A SET D009A_IPT_5=2 WHERE D009A_Id=1');
 $r=content(applyCall($applyServer,$applyActor,$a));
@@ -130,6 +166,8 @@ verify(scalar($pdo,'SELECT D009_Preco_1 FROM D009 WHERE D009_Id=1')==='200.00000
 $source=preview($server,$actor,'reversal-source',['price_1'=>'350','price_5'=>'450']);
 verify(content(applyCall($applyServer,$applyActor,approve($source)))['summary']['applied']===1,'source batch for reversal applied');
 $history=new PriceHistoryRepository($pdo);
+$tableHistory=$history->history(['batch_id'=>$table['batch_id'],'limit'=>1],$applyActor);
+verify($tableHistory['items'][0]['changes'][1]['field']==='valor_preco_tabela' && $tableHistory['items'][0]['changes'][1]['after']==='8.5000000000','history includes applied table value');
 $reversePreview=$history->prepareReversal(['source_batch_id'=>$source['batch_id'],'request_key'=>'reversal-one'],$applyActor);
 verify($reversePreview['summary']['ready']===1 && $reversePreview['source_batch_id']===$source['batch_id'],'reversal preview links to its source batch');
 $reverseTool=new ApplyReversalTool(new ApplyPricesRepository($pdo));
@@ -141,6 +179,21 @@ verify(content($reverseResponse)['summary']['applied']===1,'approved reversal ap
 verify(scalar($pdo,'SELECT D009_Preco_1 FROM D009 WHERE D009_Id=1')==='200.0000000000' && scalar($pdo,'SELECT D009A_Preco_5 FROM D009A WHERE D009A_Id=1')==='300.0000000000','reversal restored the original selected prices');
 verify(scalar($pdo,"SELECT MCP020_Tipo FROM MCP020 WHERE MCP020_Public_Id='".$reversePreview['batch_id']."'")==='reversal','reversal history is stored as a separate batch');
 
+$tableSource=preview($server,$actor,'table-reversal-source',['price_1'=>'210','valor_preco_tabela'=>'9.75000']);
+verify(content(applyCall($applyServer,$applyActor,approve($tableSource)))['summary']['applied']===1,'mixed source batch for table value reversal applied');
+$tableReverse=$history->prepareReversal(['source_batch_id'=>$tableSource['batch_id'],'request_key'=>'table-reversal'],$applyActor);
+verify($tableReverse['summary']['ready']===1 && $tableReverse['items'][0]['changes'][1]['field']==='valor_preco_tabela' && $tableReverse['items'][0]['changes'][1]['restore']==='8.5000000000' && strpos($tableReverse['items'][0]['changes_text'],'Custo Manual')!==false,'reversal preview includes prior table value');
+$tableReverseArguments=['batch_id'=>$tableReverse['batch_id'],'preview_hash'=>$tableReverse['preview_hash'],'confirmed'=>true,'allow_partial'=>false];
+$tableReverseResponse=$reverseServer->handle(json_encode(['jsonrpc'=>'2.0','id'=>4,'method'=>'tools/call','params'=>['name'=>'hardness_product_prices_reversal_apply','arguments'=>$tableReverseArguments]]),'2025-11-25',$reverseActor)->getPayload();
+verify(content($tableReverseResponse)['summary']['applied']===1 && scalar($pdo,'SELECT D009_Preco_1 FROM D009 WHERE D009_Id=1')==='200.0000000000' && scalar($pdo,'SELECT D009_Valor_Preco_Tabela FROM D009 WHERE D009_Id=1')==='8.50000','approved reversal restores price and table value together');
+$tableReverseRetry=$reverseServer->handle(json_encode(['jsonrpc'=>'2.0','id'=>5,'method'=>'tools/call','params'=>['name'=>'hardness_product_prices_reversal_apply','arguments'=>$tableReverseArguments]]),'2025-11-25',$reverseActor)->getPayload();
+verify(content($tableReverseRetry)['applied_this_call']===0,'table value reversal retry does not write twice');
+$tableSource=preview($server,$actor,'table-reversal-conflict-source',['valor_preco_tabela'=>'14']);
+verify(content(applyCall($applyServer,$applyActor,approve($tableSource)))['summary']['applied']===1,'table value source for reversal conflict applied');
+$pdo->exec('UPDATE D009 SET D009_Valor_Preco_Tabela=15 WHERE D009_Id=1');
+$tableReverse=$history->prepareReversal(['source_batch_id'=>$tableSource['batch_id'],'request_key'=>'table-reversal-conflict'],$applyActor);
+verify($tableReverse['summary']['blocked']===1 && $tableReverse['items'][0]['error']==='table_value_changed_since_original','reversal blocks a table value changed after source batch');
+
 $source=preview($server,$actor,'reversal-conflict',['price_1'=>'500']);
 verify(content(applyCall($applyServer,$applyActor,approve($source)))['summary']['applied']===1,'second source for reversal conflict applied');
 $pdo->exec('UPDATE D009 SET D009_Preco_1=501 WHERE D009_Id=1');
@@ -150,4 +203,12 @@ $historyResult=$history->history(['limit'=>100],$applyActor);
 verify(count($historyResult['batches'])>=3 && $historyResult['batches'][0]['type']==='reversal','history lists updates and reversals');
 $historyDetail=$history->history(['batch_id'=>$source['batch_id'],'limit'=>1],$applyActor);
 verify(count($historyDetail['items'])===1 && $historyDetail['items'][0]['changes'][0]['before']==='200.0000000000','history detail returns selected before and after prices');
+$pdo->exec('UPDATE D009 SET D009_Valor_Preco_Tabela=NULL WHERE D009_Id=1');
+$nullSource=preview($server,$actor,'table-null-source',['valor_preco_tabela'=>'7']);
+verify(content(applyCall($applyServer,$applyActor,approve($nullSource)))['summary']['applied']===1,'table value update from NULL applied');
+$nullReverse=$history->prepareReversal(['source_batch_id'=>$nullSource['batch_id'],'request_key'=>'table-null-reversal'],$applyActor);
+verify($nullReverse['summary']['ready']===1 && $nullReverse['items'][0]['changes'][0]['restore']===null,'reversal preview preserves original NULL table value');
+$nullReverseArguments=['batch_id'=>$nullReverse['batch_id'],'preview_hash'=>$nullReverse['preview_hash'],'confirmed'=>true,'allow_partial'=>false];
+$nullReverseResponse=$reverseServer->handle(json_encode(['jsonrpc'=>'2.0','id'=>6,'method'=>'tools/call','params'=>['name'=>'hardness_product_prices_reversal_apply','arguments'=>$nullReverseArguments]]),'2025-11-25',$reverseActor)->getPayload();
+verify(content($nullReverseResponse)['summary']['applied']===1 && scalar($pdo,'SELECT D009_Valor_Preco_Tabela IS NULL FROM D009 WHERE D009_Id=1')==1,'approved reversal restores NULL table value');
 echo "Price application integration passed (temporary tables only).\n";

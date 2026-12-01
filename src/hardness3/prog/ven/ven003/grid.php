@@ -2474,7 +2474,7 @@ EOT;
                                             listaT013s.push(T013_Id);
                                         }
                                     });
-                                    abrirJanela(data, '{$g['divIdRoot']}', '{$g['divId']}', unique(), '', 'Gerar Nota Devolução', '/ven/ven003/content/ven003ContentDevolucaoNotaRecebida/', '&tab=geral&listaT013s=' + encodeURIComponent(JSON.stringify(listaT013s)) + '&divIdAberto=' + encodeURIComponent('{$g['divId']}'), [600,215]);
+                                    abrirJanela(data, '{$g['divIdRoot']}', '{$g['divId']}', unique(), '', 'Gerar Nota Devolução', '/ven/ven003/content/ven003ContentDevolucaoNotaRecebida/', '&tab=geral&listaT013s=' + encodeURIComponent(JSON.stringify(listaT013s)) + '&divIdAberto=' + encodeURIComponent('{$g['divId']}'), [600,300]);
                                 }
                             }
                         });

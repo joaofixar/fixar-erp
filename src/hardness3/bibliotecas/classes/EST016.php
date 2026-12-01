@@ -8,6 +8,84 @@ definirClasse('EST016');
 class EST016_
 {
     /**
+     * Includes the basic purchase-order header used by the non-interactive
+     * integrations.  The item inclusion remains in incluirProduto(), which is
+     * the same routine used by the EST016 screen.
+     *
+     * @param array<string,mixed> $dados
+     * @return int|string T224 id or a stable error code
+     */
+    public function incluirCabecalhoOrdemCompra(array $dados)
+    {
+        global $g;
+
+        $empresaId = (int) ($g['empresaAtual'] ?? 0);
+        $fornecedorId = (int) ($dados['supplier_id'] ?? 0);
+        $compradorId = (int) ($g['usuarioAtual'] ?? 0);
+        if ($empresaId <= 0 || $fornecedorId <= 0 || $compradorId <= 0) {
+            return 'purchase_order_invalid';
+        }
+
+        // Same condition used by T224_D024_Id in the EST016 form.
+        $fornecedor = mysql_query("SELECT D024_Id FROM D024 WHERE D024_Id='{$fornecedorId}' AND D024_Flag_Fornecedor='S' AND D024_Flag_Ativo='S' LIMIT 1");
+        if (!$fornecedor || mysql_num_rows($fornecedor) !== 1) {
+            return 'supplier_not_authorized';
+        }
+
+        // The screen offers only active buyers. The MCP derives the buyer
+        // from its authenticated legacy user, never from a tool argument.
+        $comprador = mysql_query("SELECT C007_Id FROM C007 WHERE C007_Id='{$compradorId}' AND C007_Flag_Vendedor!='' AND C007_Ativo='S' LIMIT 1");
+        if (!$comprador || mysql_num_rows($comprador) !== 1) {
+            return 'purchase_order_buyer_not_authorized';
+        }
+
+        $connection = $g['conexaoBanco'] ?? null;
+        $ownsTransaction = empty($g['mcpPurchaseOrderTransaction']);
+        if ($ownsTransaction && (!$connection instanceof \mysqli || !$connection->begin_transaction())) {
+            return 'purchase_order_transaction_begin_failed';
+        }
+
+        try {
+            // Values explicitly selected by the standard EST016 header form.
+            // Remaining fiscal and status values keep their table defaults.
+            $sql = "INSERT INTO T224 (\n"
+                . " T224_C004_Id,T224_D024_Id,T224_C007_Id_Vendedor_Interno,\n"
+                . " T224_Data_Emissao,T224_D006_Id,T224_Flag_ACP,T224_Flag_Frete\n"
+                . ") VALUES (\n"
+                . " '{$empresaId}','{$fornecedorId}','{$compradorId}',CURDATE(),'0','6','0'\n"
+                . ")";
+            if (!mysql_query($sql)) {
+                throw new \RuntimeException('purchase_order_header_insert_failed');
+            }
+            $T224_Id = (int) ($g['mysqlLastId'] ?? 0);
+            if ($T224_Id <= 0) {
+                throw new \RuntimeException('purchase_order_header_insert_failed');
+            }
+
+            // The extension is normally created by the fiscal item flow. It
+            // is created here as well so a valid empty header never lacks its
+            // one-to-one extension and item processing can update it in place.
+            if (!mysql_query("INSERT INTO T224A (T224A_T224_Id) VALUES ('{$T224_Id}')")) {
+                throw new \RuntimeException('purchase_order_header_extension_insert_failed');
+            }
+
+            if ($ownsTransaction && !$connection->commit()) {
+                throw new \RuntimeException('purchase_order_transaction_commit_failed');
+            }
+            return $T224_Id;
+        } catch (\Throwable $exception) {
+            if ($ownsTransaction && $connection instanceof \mysqli) {
+                $connection->rollback();
+            }
+            return $exception->getMessage();
+        } finally {
+            if ($ownsTransaction && $connection instanceof \mysqli) {
+                $connection->autocommit(true);
+            }
+        }
+    }
+
+    /**
      * excluir
      *
      * @param int $T218_Id
@@ -2858,7 +2936,7 @@ EOT;
                 mysql_query($sql);
             }
             
-            if (!empty($T225_Codigo_Substituto)) {
+            if (!empty($T225_Codigo_Substituto) && empty($g['mcpPurchaseOrderTransaction'])) {
                 /*
                 $D083 = mysql_query("select D083_Id,D083_Flag_Cliente,D083_Codigo_Produto_Fornecedor from D083 where D083_D001_Id='{$mT225['D001_Id']}' and D083_D049_Id='{$mT225['D049_Id']}' and D083_D024_Id='$D024_Id'");
                 if (mysql_num_rows($D083) <= 0) {
@@ -2874,9 +2952,18 @@ EOT;
                 $CAD002 = new CAD002();
                 $CAD002->definirCodigoFornecedor($mT225['D009_Id'], $D024_Id, $T225_Codigo_Substituto, '', true, false);
             }
-            $this->atualizarAliquotasProduto($T224_Id, $T225_Id);
+            $aliquotasGravadas = $this->atualizarAliquotasProduto($T224_Id, $T225_Id);
+            if (!empty($g['mcpPurchaseOrderTransaction']) && $aliquotasGravadas !== true) {
+                return 'purchase_order_tax_update_failed';
+            }
             $cSql = mysqli_query("call T225_Gravar_Totalizacao('$T225_Id');");
+            if (!empty($g['mcpPurchaseOrderTransaction']) && ($cSql === false || mysql_error() !== '')) {
+                return 'purchase_order_item_totalization_failed';
+            }
             $cSql = mysqli_query("call T224_Gravar_Totalizacao_3('$T224_Id');");
+            if (!empty($g['mcpPurchaseOrderTransaction']) && ($cSql === false || mysql_error() !== '')) {
+                return 'purchase_order_header_totalization_failed';
+            }
             
         }
         
@@ -2887,8 +2974,10 @@ EOT;
         $result  = mysql_query("SELECT * FROM D135 LEFT JOIN D112 ON D112_Id=D135_D112_Id WHERE D135_D001_Id='{$D001_Id}'");
         
         if (mysql_num_rows($result) > 0) {
-            mysql_query("SET AUTOCOMMIT=0");
-            mysql_query("START TRANSACTION");
+            if (empty($g['mcpPurchaseOrderTransaction'])) {
+                mysql_query("SET AUTOCOMMIT=0");
+                mysql_query("START TRANSACTION");
+            }
             while ($D135 = mysql_fetch_array($result)) {
                 $cClausula = " insert into T230 (";
                 $cClausula .= " T230_T224_Id, ";
@@ -2919,7 +3008,7 @@ EOT;
                 $cClausula .= " ) ";
                 mysql_query($cClausula);
                 if (mysql_error()) {
-                    mysql_query("ROLLBACK");
+                    if (empty($g['mcpPurchaseOrderTransaction'])) mysql_query("ROLLBACK");
                     return 'falha ao copiar os serviços do produto';
                 }
                 
@@ -2940,7 +3029,7 @@ EOT;
                     mysql_query($sql);
                     
                     if (mysql_error()) {
-                        mysql_query("ROLLBACK");
+                        if (empty($g['mcpPurchaseOrderTransaction'])) mysql_query("ROLLBACK");
                         return mysql_error();
                     }
                 }
@@ -2955,7 +3044,7 @@ EOT;
                         . mysql_real_escape_string($row['D113_Titulo']) . "', '" . mysql_real_escape_string($row['D113_Descricao']) . "');";
                     mysql_query($sql);
                     if (mysql_error()) {
-                        mysql_query("ROLLBACK");
+                        if (empty($g['mcpPurchaseOrderTransaction'])) mysql_query("ROLLBACK");
                         return 'Erro: ' . mysql_error();
                     }
                 }
@@ -2974,7 +3063,10 @@ EOT;
                 
                 
             }
-            mysql_query("COMMIT");
+            if (empty($g['mcpPurchaseOrderTransaction'])) {
+                mysql_query("COMMIT");
+                mysql_query("SET AUTOCOMMIT=1");
+            }
         }
         
         if ($g['C031']['precopadraoVendaProduto'] == 'bruto') {

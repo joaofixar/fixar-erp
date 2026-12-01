@@ -2187,6 +2187,7 @@
     if (data.secoes && data.secoes.length) $('#indicatorPrimaryList').innerHTML = indicatorSections(data.secoes, !!(indicator.apresentacao && indicator.apresentacao.compacta));
     if (data.secoes && data.secoes.length) bindSectionChartDetails(data.secoes, indicator);
     if (data.secoes && data.secoes.length) bindSectionChartPagination(data.secoes, indicator);
+    bindCustosProducaoPrints();
     bindConferenceDetails();
     bindParetoList();
     bindListPagination(data, indicator, listTarget);
@@ -2370,6 +2371,52 @@
     });
   }
 
+  function custosProducaoAttributes(section, row) {
+    if (section.custosProducao !== true || !/^[1-9][0-9]{0,9}$/.test(String(row.pedido)) || Number(row.pedido) > 4294967295) return '';
+    return ' class="custos-pedido-row" data-custos-pedido="' + escapeHtml(row.pedido) + '" data-custos-cliente="' + escapeHtml(row.cliente) + '" role="button" tabindex="0" aria-label="Abrir impressões do pedido ' + escapeHtml(row.pedido) + '"';
+  }
+
+  function custosProducaoRelatorioParams(appliedParams, pedido, visao) {
+    if (!/^[1-9][0-9]{0,9}$/.test(String(pedido)) || Number(pedido) > 4294967295 || ['gerencial', 'detalhado'].indexOf(visao) < 0) return null;
+    var source = new URLSearchParams(appliedParams || ''), params = new URLSearchParams();
+    if (!source.get('id')) return null;
+    source.forEach(function (value, key) {
+      if (key === 'id' || key === 'tab' || /^f_[a-zA-Z0-9_]+$/.test(key)) params.set(key, value);
+    });
+    params.set('f_pedido', String(pedido));
+    params.set('custosRelatorio', visao);
+    params.set('formato', 'pdf');
+    return params;
+  }
+
+  function openCustosProducaoPrints(row) {
+    if (state.loading) return;
+    var pedido = row.getAttribute('data-custos-pedido');
+    var gerencial = custosProducaoRelatorioParams(state.exportParams, pedido, 'gerencial');
+    var detalhado = custosProducaoRelatorioParams(state.exportParams, pedido, 'detalhado');
+    if (!gerencial || !detalhado) return;
+    clientDetail = { custosProducao: true, opener: row };
+    state.detailExportParams = null;
+    var modal = $('#indicatorDetailModal'), content = $('#indicatorDetailContent'), exportButton = $('#exportIndicatorDetailPdf');
+    $('#indicatorDetailEyebrow').textContent = 'IMPRESSÕES DE CUSTOS';
+    $('#indicatorDetailTitle').textContent = 'Pedido ' + pedido + ' · ' + row.getAttribute('data-custos-cliente');
+    exportButton.hidden = true;
+    exportButton.disabled = true;
+    content.innerHTML = '<div class="custos-print-options"><a class="custos-print-option" target="_blank" rel="noopener" href="export.php?' + escapeHtml(gerencial.toString()) + '"><strong>Gerencial</strong><span>Custos orçados, previstos e realizados por OP.</span><small>Abrir PDF em nova aba ↗</small></a>'
+      + '<a class="custos-print-option" target="_blank" rel="noopener" href="export.php?' + escapeHtml(detalhado.toString()) + '"><strong>Insumos e apontamentos</strong><span>Materiais previstos e consumidos, tempos e custos dos apontamentos.</span><small>Abrir PDF em nova aba ↗</small></a></div>';
+    modal.hidden = false;
+    content.querySelector('a').focus();
+  }
+
+  function bindCustosProducaoPrints() {
+    Array.prototype.forEach.call(document.querySelectorAll('[data-custos-pedido]'), function (row) {
+      row.addEventListener('click', function () { openCustosProducaoPrints(row); });
+      row.addEventListener('keydown', function (event) {
+        if (event.target === row && (event.key === 'Enter' || event.key === ' ')) { event.preventDefault(); openCustosProducaoPrints(row); }
+      });
+    });
+  }
+
   function indicatorSections(sections, compact) {
     var onlyCharts = sections.length > 0 && sections.every(function (section) { return section.somenteGrafico === true; });
     return '<div class="indicator-sections' + (compact ? ' indicator-sections--compact' : '') + (onlyCharts ? ' indicator-sections--charts' : '') + (onlyCharts && sections.length === 1 ? ' indicator-sections--single' : '') + '">' + sections.map(function (section) {
@@ -2380,7 +2427,7 @@
       (footer.campos || []).forEach(function (field) { totals[field] = rows.reduce(function (sum, row) { return sum + Number(row[field] || 0); }, 0); });
       var table = '<article class="wide-card indicator-section' + (section.larguraTotal ? ' indicator-section--full' : '') + '"><header><div><h3>' + escapeHtml(section.titulo || '') + '</h3>' + (compact ? '' : '<p class="list-footnote">' + escapeHtml(section.subtitulo || '') + '</p>') + '</div></header>' +
         (conference.id && !compact ? '<p class="conference-hint">' + (conference.camposDia ? 'Clique em um dia, em uma linha ou no total para conferir os registros.' : 'Clique em uma linha ou no total para conferir os registros.') + '</p>' : '') +
-        (rows.length ? '<div class="table-scroll"><table><thead><tr>' + columns.map(function (column) { return '<th scope="col">' + escapeHtml(column.titulo || column.campo) + '</th>'; }).join('') + '</tr></thead><tbody>' + rows.map(function (row) { return '<tr' + conferenceAttributes(conference.id, row[conference.campoGrupo], format(row[conference.campoGrupo], conference.campoGrupo === 'data' ? 'data' : 'texto')) + '>' + columns.map(function (column) {
+        (rows.length ? '<div class="table-scroll"><table><thead><tr>' + columns.map(function (column) { return '<th scope="col">' + escapeHtml(column.titulo || column.campo) + '</th>'; }).join('') + '</tr></thead><tbody>' + rows.map(function (row) { return '<tr' + custosProducaoAttributes(section, row) + conferenceAttributes(conference.id, row[conference.campoGrupo], format(row[conference.campoGrupo], conference.campoGrupo === 'data' ? 'data' : 'texto')) + '>' + columns.map(function (column) {
             var cell = listCell(row, column);
             if ((conference.camposDia || []).indexOf(column.campo) !== -1) {
               var attributes = conferenceAttributes(conference.id, row[conference.campoGrupo], row[conference.campoGrupo] + ' · ' + column.titulo);
@@ -2495,7 +2542,7 @@
   function closeListDetailModal() {
     if (titleBulkSaving || (titleEditing && titleEditing.saving)) return;
     titleEditing = null;
-    var conferenceOpener = clientDetail && (clientDetail.conference || clientDetail.sectionId) ? clientDetail.opener : null;
+    var conferenceOpener = clientDetail && (clientDetail.conference || clientDetail.sectionId || clientDetail.custosProducao) ? clientDetail.opener : null;
     clientDetail = null;
     if (window.dashboardAgenda) window.dashboardAgenda.close(false);
     var modal = $('#indicatorDetailModal');
@@ -3050,7 +3097,7 @@
     }).catch(renderError);
   }
 
-  $('#indicatorFilters').addEventListener('submit', function (event) { event.preventDefault(); state.paretoRange = null; state.paretoClass = ''; state.paretoClassTotal = 0; state.paretoScrollToList = false; persistCurrentFilters(false).catch(function (error) { showToast(error.message); }); loadIndicator(true); });
+  $('#indicatorFilters').addEventListener('submit', function (event) { event.preventDefault(); state.paretoRange = null; state.paretoClass = ''; state.paretoClassTotal = 0; state.paretoScrollToList = false; persistCurrentFilters(false).catch(function (error) { showToast(error.message); }); loadIndicator(true, true); });
   $('#indicatorExports').addEventListener('click', function (event) {
     var format = event.target.getAttribute('data-export');
     if (!format || event.target.disabled) return;

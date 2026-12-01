@@ -32,6 +32,19 @@ use HardnessMcp\Tenant\ResolvedTenantContext;
 use HardnessMcp\Tools\Catalog\CompanyToolsModule;
 use HardnessMcp\Tools\Catalog\ProductToolsModule;
 use HardnessMcp\Tools\Catalog\QuoteToolsModule;
+use HardnessMcp\Tools\PurchaseQuote\PurchaseQuoteCreateGateway;
+use HardnessMcp\Tools\PurchaseQuote\PurchaseQuoteToolsModule;
+use HardnessMcp\Tools\PurchaseQuote\UnavailablePurchaseQuoteCreateGateway;
+use HardnessMcp\Tools\PurchaseQuote\LegacyPurchaseQuotePdfGateway;
+use HardnessMcp\Tools\PurchaseQuote\UnavailablePurchaseQuotePdfGateway;
+use HardnessMcp\Tools\PurchaseQuote\Infrastructure\PdoPurchaseQuoteRepository;
+use HardnessMcp\Tools\PurchaseOrder\PurchaseOrderCreateGateway;
+use HardnessMcp\Tools\PurchaseOrder\PurchaseOrderToolsModule;
+use HardnessMcp\Tools\PurchaseOrder\UnavailablePurchaseOrderCreateGateway;
+use HardnessMcp\Tools\PurchaseInvoice\PurchaseInvoiceToolsModule;
+use HardnessMcp\Tools\PurchaseInvoice\Infrastructure\PdoPurchaseInvoiceRepository;
+use HardnessMcp\Tools\PurchaseInvoice\LegacyPurchaseInvoiceDanfeGateway;
+use HardnessMcp\Tools\PurchaseInvoice\UnavailablePurchaseInvoiceDanfeGateway;
 use HardnessMcp\Tools\Catalog\SalesToolsModule;
 use HardnessMcp\Tools\Catalog\FinanceToolsModule;
 use HardnessMcp\Tools\Catalog\OrderToolsModule;
@@ -136,10 +149,6 @@ class Bootstrap
                     // Reads remain available on the principal when a replica
                     // is temporarily unavailable. No tenant credentials or
                     // database details are emitted.
-                    error_log(json_encode([
-                        'event' => 'hardness_mcp_read_replica_unavailable',
-                        'host' => $tenant['host'],
-                    ], JSON_UNESCAPED_SLASHES));
                 }
             }
             $requestId = bin2hex(random_bytes(16));
@@ -222,15 +231,6 @@ class Bootstrap
         } catch (McpException $exception) {
             return $this->traceHttpResponse($request, $config, $startedAt, Response::json($this->error($exception->getJsonRpcCode(), $exception->getMessage()), $exception->getHttpStatus()), 'mcp_exception', 'jsonrpc_' . $exception->getJsonRpcCode());
         } catch (Throwable $exception) {
-            error_log(json_encode([
-                'event' => 'hardness_mcp_operational_failure',
-                'correlation_id' => OperationalTrace::correlationId(),
-                'exception_class' => get_class($exception),
-                'message' => $this->sanitizeOperationalMessage($exception->getMessage()),
-                'file' => basename($exception->getFile()),
-                'line' => $exception->getLine(),
-                'stage' => OperationalTrace::stage(),
-            ], JSON_UNESCAPED_SLASHES));
             return $this->traceHttpResponse($request, $config, $startedAt, Response::empty(503), 'internal_failure', 'internal_failure');
         }
     }
@@ -346,6 +346,33 @@ class Bootstrap
                 ? new UnavailableIdeSmtGenerateOrderGateway()
                 : new LegacyIdeSmtGenerateOrderGateway(new LegacyExecutionContextAdapter(new PdoLegacyActorResolver($pdo), dirname($this->rootPath)), new McpFrameworkBridge(dirname($this->rootPath)), $this->resolvedTenantContext), $ideSmtCompanyId),
         ];
+        $modules[] = new PurchaseQuoteToolsModule($this->resolvedTenantContext === null
+            ? new UnavailablePurchaseQuoteCreateGateway()
+            : new PurchaseQuoteCreateGateway(
+                new LegacyExecutionContextAdapter(new PdoLegacyActorResolver($pdo), dirname($this->rootPath)),
+                new McpFrameworkBridge(dirname($this->rootPath)),
+                $this->resolvedTenantContext
+            ), $this->resolvedTenantContext === null
+                ? new UnavailablePurchaseQuotePdfGateway()
+                : new LegacyPurchaseQuotePdfGateway(
+                    new LegacyExecutionContextAdapter(new PdoLegacyActorResolver($pdo), dirname($this->rootPath)),
+                    new McpFrameworkBridge(dirname($this->rootPath)),
+                    $this->resolvedTenantContext
+                ), new PdoPurchaseQuoteRepository($readPdo));
+        $modules[] = new PurchaseOrderToolsModule($this->resolvedTenantContext === null
+            ? new UnavailablePurchaseOrderCreateGateway()
+            : new PurchaseOrderCreateGateway(
+                new LegacyExecutionContextAdapter(new PdoLegacyActorResolver($pdo), dirname($this->rootPath)),
+                new McpFrameworkBridge(dirname($this->rootPath)),
+                $this->resolvedTenantContext
+            ));
+        $modules[] = new PurchaseInvoiceToolsModule(new PdoPurchaseInvoiceRepository($readPdo), $this->resolvedTenantContext === null
+            ? new UnavailablePurchaseInvoiceDanfeGateway()
+            : new LegacyPurchaseInvoiceDanfeGateway(
+                new LegacyExecutionContextAdapter(new PdoLegacyActorResolver($pdo), dirname($this->rootPath)),
+                new McpFrameworkBridge(dirname($this->rootPath)),
+                $this->resolvedTenantContext
+            ));
         $v=(string)($config['oauth']['access_token_pepper_current_version']??'');$downloadSecret=(string)(($config['oauth']['access_token_peppers']??[])[$v]??'');
         $modules[] = $this->resolvedTenantContext === null ? LegacyReportsToolsModule::unavailable($pdo) : LegacyReportsToolsModule::fromRuntime($pdo, $this->resolvedTenantContext, dirname($this->rootPath), $downloadSecret);
         if ($this->resolvedCapabilities !== null && $this->resolvedCapabilities->has('logistics.loads')) {
@@ -454,7 +481,7 @@ class Bootstrap
         if(strtolower(trim(explode(';',(string)$request->getHeader('content-type'),2)[0]))!=='application/x-www-form-urlencoded')return $this->tokenError('invalid_request');
         try {$tenant=$this->resolveTenant($config,$request->getHost());$limit=$this->createRateLimitPolicy($config)->oauthToken($tenant['host'],$request->getClientIp());if(!$limit->isAllowed())return Response::json(['error'=>'temporarily_unavailable'],429,['Retry-After'=>(string)$limit->getRetryAfter(),'Pragma'=>'no-cache']);$input=$this->form($request->getBody());$base=(new OAuthDiscoveryMetadata())->canonicalBaseUrl($tenant);$legacyResource=$base.'/mcp';if(!array_key_exists('resource',$input))$input['resource']=$legacyResource;$pdo=$this->connectTenant($config,$tenant);if($input['resource']!==$legacyResource){$prefix=$legacyResource.'/c/';if(strpos($input['resource'],$prefix)!==0)return $this->tokenError('invalid_grant');try{(new McpEndpointResolver($pdo))->resolve(substr($input['resource'],strlen($base)));}catch(HttpException $e){return $this->tokenError('invalid_grant');}}$profile=ResolvedTenantContext::fromResolvedTenant($tenant)->getMcpInstallationProfile();$result=(new OAuthTokenEndpointService($pdo,$config,$legacyResource,$profile))->exchange($input);return Response::json($result,200,['Pragma'=>'no-cache']);}
         catch(OAuthTokenEndpointException $e){return $this->tokenError($e->oauthError,$e->getCode()===401?401:400);}
-        catch(\Throwable $e){error_log('Hardness MCP OAuth token failure.');return $this->tokenError('temporarily_unavailable',503);}
+        catch(\Throwable $e){return $this->tokenError('temporarily_unavailable',503);}
     }
     /** @param array<string,mixed> $config */
     private function handleCertificateDownload(Request $request,array $config): Response

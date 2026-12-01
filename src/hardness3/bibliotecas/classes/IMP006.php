@@ -242,7 +242,6 @@ class IMP006_
         mysql_query('SET AUTOCOMMIT=0');
         mysql_query('START TRANSACTION');
 
-        error_log('[DUIMP LEGADO] gravarCabecalho | processoId=' . $processoId . ' | T075_Id=' . $this->T075_Id);
         if ($this->atualizarCabecalhoT075() !== true) {
             mysql_query('ROLLBACK');
             mysql_query('SET AUTOCOMMIT=1');
@@ -775,7 +774,6 @@ class IMP006_
         mysql_query('SET AUTOCOMMIT=0');
         mysql_query('START TRANSACTION');
 
-        error_log('[DUIMP LEGADO] gravarCabecalho | processoId=' . $processoId . ' | T075_Id=' . $this->T075_Id);
         if ($this->atualizarCabecalhoT075() !== true) {
             mysql_query('ROLLBACK');
             mysql_query('SET AUTOCOMMIT=1');
@@ -790,7 +788,6 @@ class IMP006_
             }
         }
 
-        error_log('[DUIMP LEGADO] finalizarImportacao | processoId=' . $processoId . ' | modelo=' . $this->modeloCalculos);
         if ($this->modeloCalculos === '2') {
             if ($this->atualizarDespesasT168Modelo2() !== true) {
                 mysql_query('ROLLBACK');

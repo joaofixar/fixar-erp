@@ -352,17 +352,7 @@ namespace hardness;
         }
     }     
 
-        error_log("vai comecar a validar o endereço de entrega : {$mT005['T005_D148_Id_Entrega']}");
     if ($mT005['T005_D148_Id_Entrega'] > 0) {
-        error_log($mT005['entregaNome']);
-        error_log("entregaRua: ".$mT005['entregaRua']);
-        error_log("entregaNumero: ".$mT005['entregaNumero']);
-        error_log("entregaBairro: ".$mT005['entregaBairro']);       
-        error_log("entregaCnpj: ".$mT005['entregaCnpj']);
-        error_log("entregaCpf: ".$mT005['entregaCpf']);
-        error_log("entregaUfId: ".$mT005['entregaUfId']);
-        error_log("entregaCidadeId: ".$mT005['entregaCidadeId']);
-        error_log("entregaPaisId: ".$mT005['entregaPaisId']);
         $camposEntregaObrigatorios = array();
 
         if (empty($mT005['entregaNome'])) {

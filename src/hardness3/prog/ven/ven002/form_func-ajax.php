@@ -923,10 +923,8 @@ EOT;
 			if($g['C031']['modeloExpedicao'] == '2'){
 				$C007=mysql_query("SELECT C007_Flag_Expedicao FROM C007 WHERE C007_Id='{$g['usuarioAtual']}'");
 				$mC007=mysql_fetch_array($C007);
-				error_log("entrou modelo expedicao ".$mC007['C007_Flag_Expedicao']);
 
 				if($mC007['C007_Flag_Expedicao']=="1"){
-					error_log("e comercial");
 	
 					$resposta['data']['T005_Flag_Expedicao'] = gProcessaSelect(
 						array(

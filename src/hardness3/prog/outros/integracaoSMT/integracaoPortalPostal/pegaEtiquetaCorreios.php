@@ -63,7 +63,6 @@ class pegaEtiquetaCorreios extends BaseIntegracao
                     mkdir($pathName, 0777, true);
                 }
             } catch (\Exception $e) {
-                error_log(json_encode($e), 3, '/www/errorPathCorreios.log');
             }
 
             if (file_exists($arquivoNome)) {
@@ -75,7 +74,6 @@ class pegaEtiquetaCorreios extends BaseIntegracao
             $filePath = $confUsuario['urlRaiz'] . '/hardness3/' . $pathName . $codigoRastreio . '.pdf';
             return $filePath;
         }else{
-            error_log(json_encode($curl), 3, '/www/errorEtiqCorreios.log');
             echo $curl;
         }
 

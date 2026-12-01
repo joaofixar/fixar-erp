@@ -92,6 +92,33 @@ foreach (array('P', 'L') as $orientacao) {
     $temValorUtil->setAccessible(true);
     verificar(!$temValorUtil->invoke($danfe, array('total/ICMSTot/vFCP', 'total/ISSQNtot/vISS')), 'Quadros tributários facultativos vazios foram considerados preenchidos');
     file_put_contents($destino . '/rtc-' . $orientacao . '.pdf', $pdf);
+    // Exercita a posição das duas observações e os pagamentos sem cobrança.
+    foreach (array('ambas', 'complementar', 'fiscal', 'vazias') as $caso) {
+        $docObs = new \DOMDocument(); $docObs->loadXML($xml);
+        $adic = $docObs->getElementsByTagName('infAdic')->item(0);
+        while ($adic->firstChild) { $adic->removeChild($adic->firstChild); }
+        if ($caso === 'ambas' || $caso === 'complementar') {
+            $adic->appendChild($docObs->createElementNS('http://www.portalfiscal.inf.br/nfe', 'infCpl', 'OBS-COMPLEMENTAR-TESTE'));
+        }
+        if ($caso === 'ambas' || $caso === 'fiscal') {
+            $adic->appendChild($docObs->createElementNS('http://www.portalfiscal.inf.br/nfe', 'infAdFisco', 'OBS-FISCO-TESTE'));
+        }
+        $danfe->xml = $docObs->saveXML();
+        file_put_contents($destino . '/rtc-obs-' . $caso . '-' . $orientacao . '.pdf', $danfe->gerarPDF());
+    }
+    $docPag = new \DOMDocument(); $docPag->loadXML($xml);
+    foreach (array('cobr', 'pag') as $tag) {
+        while ($no = $docPag->getElementsByTagName($tag)->item(0)) { $no->parentNode->removeChild($no); }
+    }
+    $pag = $docPag->getElementsByTagName('infNFe')->item(0)->appendChild($docPag->createElementNS('http://www.portalfiscal.inf.br/nfe', 'pag'));
+    foreach (array('90', '02', '04') as $tipo) {
+        $detPag = $pag->appendChild($docPag->createElementNS('http://www.portalfiscal.inf.br/nfe', 'detPag'));
+        $detPag->appendChild($docPag->createElementNS('http://www.portalfiscal.inf.br/nfe', 'tPag', $tipo));
+        $detPag->appendChild($docPag->createElementNS('http://www.portalfiscal.inf.br/nfe', 'vPag', $tipo === '90' ? '0.00' : '100.00'));
+    }
+    $danfe->xml = $docPag->saveXML();
+    file_put_contents($destino . '/rtc-meios-' . $orientacao . '.pdf', $danfe->gerarPDF());
+
     $doc = new \DOMDocument(); $doc->loadXML($xml);
     $inf = $doc->getElementsByTagName('infNFe')->item(0);
     $original = $doc->getElementsByTagName('det')->item(0);

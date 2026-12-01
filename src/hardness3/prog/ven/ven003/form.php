@@ -4648,7 +4648,7 @@ EOT;
 		$enviar_acaoHref = '/ven/ven003/form/ven003FormDevolucaoNotaRecebida/';
 		//form editor
 		$form_editor = array(
-			'geral' => '{"Nome_Empresa":{"top":30,"left":15.265625,"width":458,"hidden":0},"T007_Flag_Indicador_Presenca":{"top":53,"left":0.5,"width":480,"hidden":0},"D006_Id":{"top":76,"left":46.84375,"width":479,"hidden":0},"ipiNotaEspelho":{"top":99,"left":367.484375,"width":13,"hidden":0},"observacaoCFOP":{"top":119,"left":71,"width":null,"hidden":1},"ven003CadastrarCliente":{"top":143,"left":80,"width":null,"hidden":0},"ven003FormDevolucaoNotaRecebida_btn":{"top":143,"left":416,"width":null,"hidden":0}}'
+			'geral' => '{"Nome_Empresa":{"top":29.94793701171875,"left":31.32659912109375,"width":458.039216,"hidden":0},"T007_Flag_Indicador_Presenca":{"top":52.941192626953125,"left":16.5594482421875,"width":480,"hidden":0},"D006_Id":{"top":75.94976806640625,"left":62.86767578125,"width":479,"hidden":0},"T007_Flag_Finalidade_NFe":{"top":98.95834350585938,"left":40.2420654296875,"width":479,"hidden":0},"Devolucao_D004_Id":{"top":121.98223876953125,"left":7.59808349609375,"width":457.039216,"hidden":0},"observacaoCFOP":{"top":164.99691772460938,"left":82.03125,"width":null,"hidden":0},"ipiNotaEspelho":{"top":190.99264526367188,"left":383.6397705078125,"width":13,"hidden":0},"ven003CadastrarCliente":{"top":211.97915673828125,"left":79.97857666015625,"width":null,"hidden":0},"ven003FormDevolucaoNotaRecebida_btn":{"top":211.97915673828125,"left":447.9932861328125,"width":null,"hidden":0}}'
 		);
 
 				
@@ -4699,6 +4699,9 @@ EOT;
 					'D006_Id' => array('name' => 'D006_Id', 'label' => 'CFOP', 'type' => 'select', 
 						'select' => gGeraSelect('D006', 'D006_Id', "D006_Codigo_CFOP, D006_Descricao, concat('('[[VIRGULA]]D006_Id[[VIRGULA]]')')", "WHERE IFNULL(D006_Flag_Inativo,'N')!='S' AND D006_Flag_Entrada_Saida='S' ORDER BY D006_Codigo_CFOP", true),
 					'reject' => true),
+					'Devolucao_D004_Id' => array('name' => 'Devolucao_D004_Id', 'label' => 'Locação produtos<br>(opcional)', 'type' => 'pesquisa',
+						'pesquisa' => array('D004', 'D004_Id', 'D004_Id,D004_Local', "WHERE D004_C004_Id = '{$g['empresaAtual']}' ORDER BY D004_Local"),
+						'length' => array(50, 30), 'reject' => true),
 					'T007_Flag_Indicador_Presenca' => array('name' => 'T007_Flag_Indicador_Presenca', 'label'=>'Ind. Presença','type' => 'select', 'select' => 
 						array(
 							array('title' => '...', 'value' => '', 'selected' => true),
@@ -4710,6 +4713,17 @@ EOT;
 							array('title' => '5 - Operação presencial, fora do estabelecimento', 'value' => 5),
 							array('title' => '9 - Operação não presencial, outros', 'value' => 9),							
 						)
+					),
+					'T007_Flag_Finalidade_NFe' => array('name' => 'T007_Flag_Finalidade_NFe', 'label'=>'Finalidade','type' => 'select', 'select' => 
+						array(
+							array('title' => '...', 'value' => 0, 'selected' => true),
+							array('title' => 'Normal', 'value' => 1),
+							array('title' => 'Complementar', 'value' => 2),
+							array('title' => 'Ajuste', 'value' => 3),
+							array('title' => 'Devolução de mercadoria', 'value' => 4, 'selected' => true),
+							array('title' => 'Nota de crédito', 'value' => 5),
+							array('title' => 'Nota de débito', 'value' => 6),
+							)
 					),
 					'ipiNotaEspelho' => array('name' => 'ipiNotaEspelho', 'label'=>'Aplicar IPI no campo IPI Devolução','type' => 'checkbox', 'checked'=> false, 'reject' => true),
 					'observacaoCFOP' => array('name' => 'observacaoCFOP', 'label'=>'Deixe a CFOP em branco para usar a CFOP de devolução dos produtos da nota','type' => 'titulo', 'reject' => true),
@@ -4741,10 +4755,12 @@ EOT;
 				$D024_Id 					  = $form->campoValorEnviado('D024_Id');
 				$D006_Id					  = $form->campoValorEnviado('D006_Id');
 				$T007_Flag_Indicador_Presenca = $form->campoValorEnviado('T007_Flag_Indicador_Presenca');
+				$T007_Flag_Finalidade_NFe     = $form->campoValorEnviado('T007_Flag_Finalidade_NFe');
+				$Devolucao_D004_Id            = $form->campoValorEnviado('Devolucao_D004_Id');
 				$ipiNotaEspelho				  = $form->campoValorEnviado('ipiNotaEspelho');
 				//$Observacao = $form->campoValorEnviado('Observacao');
 				$Observacao = '';
-				$retorno = $VEN003->gerarDevolucaoNotaRecebida($T013_Id, $r_listaT013s, $D024_Id, $D006_Id, $Observacao, $T007_Flag_Indicador_Presenca, $ipiNotaEspelho);
+				$retorno = $VEN003->gerarDevolucaoNotaRecebida($T013_Id, $r_listaT013s, $D024_Id, $D006_Id, $Observacao, $T007_Flag_Indicador_Presenca, $ipiNotaEspelho, $T007_Flag_Finalidade_NFe, $Devolucao_D004_Id);
 				if($retorno === true){
 					echo <<<EOT
 						<div class="divHidden"><script type="text/javascript"> if (typeof jQuery != 'undefined') {

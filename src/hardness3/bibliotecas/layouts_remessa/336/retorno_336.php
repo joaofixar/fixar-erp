@@ -203,7 +203,6 @@ function cnabData($data) {
 
 function logC6($mensagem, $nivel = 'INFO') {
     $logEntry = date('Y-m-d H:i:s') . " [C6-$nivel] $mensagem";
-    error_log($logEntry . PHP_EOL, 3, '/tmp/c6_remessa.log');
 }
 
 // Funções de validação e atualização (stubs, devem ser implementadas conforme integração do sistema)

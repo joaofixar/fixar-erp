@@ -293,7 +293,6 @@ function dashboardIndicadorConsultarDiretoInterno($conexao, $sql, $parametros, &
             $GLOBALS['dashboardConsultaErroNumero'] = $stmt ? mysqli_stmt_errno($stmt) : mysqli_errno($conexao);
         $erroBanco = $stmt ? mysqli_stmt_error($stmt) : mysqli_error($conexao);
         dashboardSqlErroBanco($GLOBALS['dashboardConsultaErroNumero'], $erroBanco);
-        error_log('Dashboard personalizado: ' . $erroBanco);
         $erro = 'Não foi possível executar a consulta configurada.';
         if ($stmt) {
             mysqli_stmt_close($stmt);
@@ -306,7 +305,6 @@ function dashboardIndicadorConsultarDiretoInterno($conexao, $sql, $parametros, &
     if ($resultado === false) {
         $GLOBALS['dashboardConsultaErroNumero'] = dashboardIndicadorErroLeitura($stmt);
         dashboardSqlErroBanco($GLOBALS['dashboardConsultaErroNumero'], mysqli_stmt_error($stmt));
-        error_log('Dashboard personalizado: ' . mysqli_stmt_error($stmt));
         $erro = in_array($GLOBALS['dashboardConsultaErroNumero'], array(3024, 1969, 1317), true)
             ? 'A consulta ultrapassou o tempo limite. Reduza o período ou selecione menos empresas.'
             : 'Não foi possível ler o resultado da consulta configurada.';
@@ -324,7 +322,6 @@ function dashboardIndicadorConsultarDiretoInterno($conexao, $sql, $parametros, &
     if (!is_array($linhas) || dashboardIndicadorErroLeitura($stmt)) {
         $GLOBALS['dashboardConsultaErroNumero'] = dashboardIndicadorErroLeitura($stmt);
         dashboardSqlErroBanco($GLOBALS['dashboardConsultaErroNumero'], mysqli_stmt_error($stmt));
-        error_log('Dashboard personalizado: ' . mysqli_stmt_error($stmt));
         $erro = 'Não foi possível concluir a leitura da consulta configurada.';
         mysqli_stmt_close($stmt);
         return false;
@@ -800,6 +797,7 @@ function dashboardIndicadorDefinicaoPublica($indicador, $filtros)
     if (isset($listaPublica['detalhamento']['itens'])) unset($listaPublica['detalhamento']['itens']['sqlBase']);
     $grafico = isset($indicador['grafico']) ? $indicador['grafico'] : array();
     if (isset($grafico['tipo']) && $grafico['tipo'] === 'linhas_periodos') unset($grafico['sqlBase']);
+    if (isset($grafico['comparativoAnos']) && is_array($grafico['comparativoAnos'])) unset($grafico['comparativoAnos']['sqlBasePorAno']);
     if (isset($grafico['apresentacao']) && $grafico['apresentacao'] === 'padrao') {
         $grafico['periodoFiltrado'] = array();
         foreach ($filtros as $filter) if (isset($filter['id'], $filter['valor']) && in_array($filter['id'], array('dataInicio', 'dataFim'), true)) $grafico['periodoFiltrado'][$filter['id']] = $filter['valor'];

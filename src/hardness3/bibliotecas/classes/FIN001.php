@@ -579,7 +579,6 @@ EOT;
         }
 
         $ids = $this->buscarIdsBaixaLoteAjax($extra);
-        error_log('[FIN001 baixa class] preparar ids=' . count($ids) . ' D007_Id=' . $D007_Id . ' dataBaixa=' . $dataBaixa . ' dataRecebimento=' . $dataRecebimento);
         if (count($ids) <= 0) {
             return array('ok' => false, 'erro' => 'Selecione um titulo para baixar');
         }
@@ -618,21 +617,18 @@ EOT;
             return array('ok' => false, 'erro' => 'Nenhum titulo informado para o processamento.');
         }
         if (count($idsLote) <= 0) {
-            error_log('[FIN001 baixa class] processar lote vazio total=' . count($snapshotIds) . ' processadoAtual=' . $processadoAtual);
             return array(
                 'ok' => true,
                 'data' => $this->montarResumoBaixaLoteAjaxDireto($snapshotIds, $processadoAtual, array()),
             );
         }
 
-        error_log('[FIN001 baixa class] processar lote total=' . count($snapshotIds) . ' lote=' . count($idsLote) . ' processadoAtual=' . $processadoAtual . ' primeiroId=' . (int) reset($idsLote) . ' ultimoId=' . (int) end($idsLote));
         log("FIN001 baixa lote processar quantidade=" . count($idsLote) . " processadoAtual={$processadoAtual} T045_Id={$T045_Id}");
 
         $this->prepararFlagsBaixaLoteAjax($snapshotIds, $idsLote);
         $retorno = $this->baixar($D007_Id, $dataBaixa, $extra, $dataRecebimento, $T045_Id);
         if ($retorno === true) {
             $processadoNovo = $processadoAtual + count($idsLote);
-            error_log('[FIN001 baixa class] lote ok processadoNovo=' . $processadoNovo . ' total=' . count($snapshotIds));
             return array(
                 'ok' => true,
                 'data' => $this->montarResumoBaixaLoteAjaxDireto($snapshotIds, $processadoNovo, array()),
@@ -640,7 +636,6 @@ EOT;
         }
 
         $this->restaurarFlagsBaixaLoteAjax($snapshotIds);
-        error_log('[FIN001 baixa class] lote erro msg=' . strip_tags($retorno));
         log("FIN001 baixa lote erro direto=" . strip_tags($retorno));
 
         return array(
@@ -7037,7 +7032,6 @@ EOT;
         if ($campoEditado == 'T317_Prazos_Dias') {
             $date = new \DateTime($dataVelhaD024);
             $date->modify('+' . $novoValor . ' days');
-            error_log("entrou aqui ".$date->format('Y-m-d'));
             $query = "UPDATE T317 SET T317_Data_Vencimento='{$date->format('Y-m-d')}' WHERE T317_Id='{$T317_Id}'";
             mysql_query($query);
             

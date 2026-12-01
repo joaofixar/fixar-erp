@@ -10336,7 +10336,11 @@ $T006 = mysql_query("SELECT D009_Valor_Custo_Unitario,
  
     public function triggerCriarPedidoIntelipost($T005_Id) {
         return true;
-    }  
+    } 
+
+    public function triggerAtualizaStatusIntelipost($T005_Id_Pedido_Externo, $macroStatus, $microStatus, $datahStatus, $previsaoTransp, $codigoPlp = false) {
+        return null;
+    }   
 }
 
 $VEN002 = new VEN002();

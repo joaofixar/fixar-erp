@@ -186,7 +186,6 @@ function apontamentoDebugSqlTempoRegistrar($evento, array $dados = array())
         $dados
     );
 
-    error_log(json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) . PHP_EOL, 3, apontamentoDebugSqlTempoArquivo());
 }
 
 function apontamentoDebugSqlTempoRegistrarQuery($sql, $duracaoMs, $ok, $erro = '', $linhasAfetadas = null)

@@ -792,6 +792,23 @@ SQL;
     return $orders;
 }
 
+function tablet_separacao_logistics_observation_available(?\mysqli $conn): bool
+{
+    static $available = null;
+
+    if (!(bool) tablet_separacao_config('mostrar_obs_logistica', false) || !$conn) {
+        return false;
+    }
+
+    if ($available !== null) {
+        return $available;
+    }
+
+    $result = mysqli_query($conn, "SHOW COLUMNS FROM D001A LIKE 'D001A_Observacao_Logistica'");
+    $available = $result !== false && mysqli_num_rows($result) > 0;
+    return $available;
+}
+
 function tablet_separacao_real_order_items(int $orderId): array
 {
     $conn = tablet_separacao_db();
@@ -800,6 +817,10 @@ function tablet_separacao_real_order_items(int $orderId): array
     }
 
     $orderId = (int) $orderId;
+    $hasLogisticsObservation = tablet_separacao_logistics_observation_available($conn);
+    $logisticsObservationSelect = $hasLogisticsObservation
+        ? '(SELECT D001A_Observacao_Logistica FROM D001A WHERE D001A_D001_Id=D001_Id LIMIT 1) AS D001A_Observacao_Logistica'
+        : "'' AS D001A_Observacao_Logistica";
     $sql = <<<SQL
 SELECT
     T006_Id,
@@ -811,6 +832,7 @@ SELECT
     IFNULL((SELECT SUM(T238_Quantidade_Separacao) FROM T238 WHERE T238_T006_Id=T006_Id), 0) AS T238_Quantidade_Separacao_Soma,
     COALESCE(T006_Descricao_Produto, D001_Descricao_Produto) AS Produto,
     D001_Id,
+    {$logisticsObservationSelect},
     D001_Codigo_Produto,
     D037_Unidade,
     D004_Local,
@@ -855,6 +877,7 @@ SQL;
             'default_t066_id' => (int) ($row['T006_T066_Id'] ?? 0),
             'code' => (string) ($row['D001_Codigo_Produto'] ?? ''),
             'name' => (string) ($row['Produto'] ?? ''),
+            'logistics_observation' => (string) ($row['D001A_Observacao_Logistica'] ?? ''),
             'unit' => (string) ($row['D037_Unidade'] ?? ''),
             'required_qty' => (float) ($row['T006_Quantidade'] ?? 0),
             'separated_qty' => $quantitySeparated,

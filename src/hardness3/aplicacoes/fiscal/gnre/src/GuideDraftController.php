@@ -24,13 +24,12 @@ function gnre_guide_draft_enter_new(array $context):void {
 function gnre_guide_draft_prepare(mysqli $db,string $sql,string $stage,int $guideId,int $itemId): mysqli_stmt {
     $statement=mysqli_prepare($db,$sql);
     if($statement instanceof mysqli_stmt)return $statement;
-    $detail=mysqli_error($db);error_log('GNRE GuideDraft prepare failed stage='.$stage.' guide='.$guideId.' item='.$itemId.' mysql='.$detail);
+    $detail=mysqli_error($db);
     throw new RuntimeException('Não foi possível preparar a gravação do item. Consulte o log técnico.');
 }
 /** Browser messages stay actionable without leaking driver/PHP/SOAP/XML internals. */
 function gnre_guide_draft_public_error(Throwable $e,int $guideId,int $itemId,string $action=''): string {
     $message=$e->getMessage();
-    error_log('GNRE GuideDraft failure guide='.$guideId.' item='.$itemId.' detail='.$message);
     if($action==='guide_draft_consult'){
         $category=$e instanceof GnreConfigUfConsultException?$e->publicCategory():GnreConfigUfConsultException::INCONCLUSIVE;
         if($category===GnreConfigUfConsultException::CERTIFICATE_UNAVAILABLE)return 'O certificado digital da empresa não está disponível para acessar o Portal GNRE. Solicite a regularização e tente novamente. Nenhuma guia foi criada.';
@@ -106,5 +105,5 @@ function gnre_guide_draft_handle(array $context): void {
             unset($_SESSION[GNRE_SESSION]['temporary']['guide_draft'][$company]);gnre_guide_draft_redirect(gnre_url('?edit='.$id.'&tab=dados'),'Rascunho criado com o snapshot oficial selecionado.');
         }
         throw new RuntimeException('Ação progressiva inválida.');
-    } catch(Throwable $e) { if(isset($q)&&$q instanceof mysqli_stmt&&mysqli_stmt_error($q)!=='')error_log('GNRE GuideDraft statement failed guide='.(int)($_POST['guide_id']??0).' item='.(int)($_POST['item_id']??0).' mysql='.mysqli_stmt_error($q));if($db instanceof mysqli){if($transaction instanceof GnreGuideItemTransaction)$transaction->rollback($db);else @mysqli_rollback($db);@mysqli_close($db);} $guideId=(int)($_POST['guide_id']??0);$itemId=(int)($_POST['item_id']??0);if($action==='guide_draft_save_item')$_SESSION[GNRE_SESSION]['temporary']['guide_draft_form'][(string)$context['company_id']][$guideId][$itemId]=$_POST;gnre_guide_draft_redirect($redirect,gnre_guide_draft_public_error($e,$guideId,$itemId,$action),true); }
+    } catch(Throwable $e) { if(isset($q)&&$q instanceof mysqli_stmt&&mysqli_stmt_error($q)!=='');if($db instanceof mysqli){if($transaction instanceof GnreGuideItemTransaction)$transaction->rollback($db);else @mysqli_rollback($db);@mysqli_close($db);} $guideId=(int)($_POST['guide_id']??0);$itemId=(int)($_POST['item_id']??0);if($action==='guide_draft_save_item')$_SESSION[GNRE_SESSION]['temporary']['guide_draft_form'][(string)$context['company_id']][$guideId][$itemId]=$_POST;gnre_guide_draft_redirect($redirect,gnre_guide_draft_public_error($e,$guideId,$itemId,$action),true); }
 }

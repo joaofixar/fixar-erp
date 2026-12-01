@@ -102,7 +102,6 @@ class etiquetasML extends BaseIntegracao
 				mkdir($pathName, 0777, true);
 			}
 		} catch (\Exception $e) {
-			error_log(json_encode($e), 3, '/www/errorPathML.log');
 		}
 
 		if (file_exists($arquivoNome)) {
@@ -132,7 +131,6 @@ class etiquetasML extends BaseIntegracao
 		$rRedimensionar = gRedimensionarPDF($caminhoPdf, $caminhoPdfOutput, 'P', array("x" => 106, "y" => 163));
 		if(!$rRedimensionar['code']){
 			$erro = $rRedimensionar['data'];
-			error_log($erro);
 			log($erro);
 			$response['semEtiqueta'] = "Erro ao redimensionar a etiqueta. Favor contatar o suporte para checar o log.";
 			return $response;

@@ -58,7 +58,8 @@ class FIN003_
         $tagsComFechamento = array_flip(array_map('strtoupper', $tagsComFechamento[1]));
 		// Fim Ajuste para o extrato santanter
         $conteudo = str_replace("\r", '', $conteudo);
-        $conteudo = str_replace('&', '&', $conteudo);
+        // OFX pode conter & literal no historico; preserve as entidades XML existentes.
+        $conteudo = preg_replace('/&(?!(?:amp|lt|gt|quot|apos);|#[0-9]+;|#x[0-9a-fA-F]+;)/', '&amp;', $conteudo);
 
         $conteudo = preg_replace("/<([^\/][^>]+)>([^<]+)\n/i", "<$1>$2</$1>\n", $conteudo);
 
@@ -68,10 +69,8 @@ class FIN003_
         foreach ($linhas as &$linha) {
             if (preg_match('/^(\s*)<([A-Z0-9_]+)>\s*$/i', $linha, $match)) {
                 $tag = strtoupper($match[2]);
-                error_log("tag : ".$tag);
                 if (!isset($tagsComFechamento[$tag])) {
                     $linha = $match[1] . '<' . $match[2] . '></' . $match[2] . '>';
-                    error_log("linha corrigida: ".$linha);
                 }
             }
         }

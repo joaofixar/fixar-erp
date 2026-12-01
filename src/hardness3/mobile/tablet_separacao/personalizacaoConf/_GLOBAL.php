@@ -51,6 +51,8 @@ return [
     'mostrar_vendedor' => true,
     'mostrar_transportadora' => true,
     'mostrar_observacao' => true,
+    // Exibe a observação logística do produto (coluna personalizada em D001A).
+    'mostrar_obs_logistica' => false,
     'mostrar_percentual_separado' => true,
     'mostrar_quem_esta_separando' => true,
 

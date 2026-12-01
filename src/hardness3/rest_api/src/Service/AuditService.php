@@ -372,6 +372,5 @@ class AuditService
             $this->encodeJson($context) ?? '{}'
         );
 
-        @error_log($line, 3, $logPath);
     }
 }

@@ -66,6 +66,7 @@ function calculaValorVencido($array,$param=false) {
                      WHERE $filtroSaldo
                        AND T002_Data_Recebimento='0000-00-00' 
                        AND T002_Data_Vencimento<curdate()
+                       AND T002_Flag_Cancelada != 'S'
                        AND (T002_T002_Id_Agrupado<=0 OR T002_T002_Id_Agrupado is null)";
     $resultSaldo = mysql_query($sqlSaldo);
     $linhaSaldo  = mysql_fetch_array($resultSaldo);

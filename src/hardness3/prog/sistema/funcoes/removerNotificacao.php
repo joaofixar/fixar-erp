@@ -119,7 +119,6 @@ function marcarNotificacaoLido($Uniqid_Mensagem, $Id = false, $acaoId = false)
 	global $g, $confUsuario;
 
 	if (empty($Uniqid_Mensagem) || $Uniqid_Mensagem == 'undefined') {
-		error_log("marcarNotificacaoLido: identificador inválido | Uniqid_Mensagem={$Uniqid_Mensagem}");
 		return false;
 	}
 
@@ -134,7 +133,6 @@ function marcarNotificacaoLido($Uniqid_Mensagem, $Id = false, $acaoId = false)
 	} else {
 		$notificacoes = scandir("{$Dir}");
 		if ($notificacoes === false) {
-			error_log("marcarNotificacaoLido: erro ao listar diretório | diretorio={$Dir} | Uniqid_Mensagem={$Uniqid_Mensagem}");
 			return false;
 		}
 	}
@@ -152,13 +150,11 @@ function marcarNotificacaoLido($Uniqid_Mensagem, $Id = false, $acaoId = false)
 
 		$cacheN001 = file_get_contents($arquivoNome);
 		if ($cacheN001 === false) {
-			error_log("marcarNotificacaoLido: erro ao ler cache | arquivo={$arquivoNome} | Uniqid_Mensagem={$Uniqid_Mensagem}");
 			return false;
 		}
 
 		$cacheN001 = @unserialize($cacheN001);
 		if (!is_array($cacheN001)) {
-			error_log("marcarNotificacaoLido: cache inválido | arquivo={$arquivoNome} | Uniqid_Mensagem={$Uniqid_Mensagem}");
 			$cacheCorrompido = true;
 			continue;
 		}
@@ -173,7 +169,6 @@ function marcarNotificacaoLido($Uniqid_Mensagem, $Id = false, $acaoId = false)
 			|| ($Id && (!isset($N001['N001_C004_Id']) || $N001['N001_C004_Id'] != $g['empresaAtual']))
 			|| ($Id && (!isset($N001['N001_C007_Id']) || $N001['N001_C007_Id'] != $g['usuarioAtual']))
 			|| ($acaoId && strpos($Uniqid_Mensagem, (string) $acaoId) === false)) {
-			error_log("marcarNotificacaoLido: notificação não pertence ao usuário atual | arquivo={$arquivoNome} | Uniqid_Mensagem={$Uniqid_Mensagem}");
 			return false;
 		}
 
@@ -189,13 +184,11 @@ function marcarNotificacaoLido($Uniqid_Mensagem, $Id = false, $acaoId = false)
 
 		if ($r === false || $r != strlen($cacheN001)) {
 			is_file($arquivoTmp) and unlink($arquivoTmp);
-			error_log("marcarNotificacaoLido: erro ao gravar cache | arquivo={$arquivoNome} | Uniqid_Mensagem={$Uniqid_Mensagem}");
 			return false;
 		}
 
 		if (!rename($arquivoTmp, $arquivoNome)) {
 			is_file($arquivoTmp) and unlink($arquivoTmp);
-			error_log("marcarNotificacaoLido: erro ao substituir cache | arquivo={$arquivoNome} | Uniqid_Mensagem={$Uniqid_Mensagem}");
 			return false;
 		}
 

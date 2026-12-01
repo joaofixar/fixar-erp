@@ -175,7 +175,6 @@ $API003 = new API003();
 		// Recebe o JSON enviado pelo POST
 		$data = json_decode(file_get_contents('php://input'), true);
 		
-		//error_log(var_export($data, true)); // Debug para ver como o array chega
 
 		// Extrai Macro/Micro Status Id e data hora que o status foi atribuido
 		$macroStatus = strtoupper(gLimpaAcentosPuro(trim($data['history']['shipment_order_volume_state_localized'])));
@@ -186,7 +185,6 @@ $API003 = new API003();
 
 		if(!empty($macroStatus) && !empty($microStatus) && !empty($datahStatus) && !empty($T005_Id_Pedido_Externo))
 		{
-			//error_log("MACRO: $macroStatus | MICRO: $microStatus | ID: $T005_Id_Pedido_Externo | DATAH: $datahStatus | PREVISÃO TRANSP -> $dataPrevisaoTransp"); // Printa para o arquivo de log as informações;
 		
 			require_once('bibliotecas/webservices/intelipost/apiIntelipost.php');
 			$Intelipost = new Intelipost();

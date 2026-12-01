@@ -3581,7 +3581,6 @@ EOT;
 			if($array['todosCampos']['T005_Flag_Dividido'] == 'S'){
 				return 'linhaAzul';
 			}
-			error_log("tenho acesso aqui Separado ".$array['todosCampos']['Separado']);
 			if($array['todosCampos']['Separado']<=0){
 				return 'linhaVermelho';
 			} 

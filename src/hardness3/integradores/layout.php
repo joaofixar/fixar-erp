@@ -7,11 +7,9 @@ if (!defined('INTEGRADORES_DIAGNOSTICO_HTTP_500')) {
     register_shutdown_function(function () {
         $erro = error_get_last();
         if ($erro && in_array($erro['type'], array(E_ERROR, E_PARSE, E_CORE_ERROR, E_COMPILE_ERROR, E_USER_ERROR), true)) {
-            error_log('Integrações: erro fatal em ' . $erro['file'] . ':' . $erro['line'] . ' - ' . $erro['message']);
             return;
         }
         if (http_response_code() >= 500) {
-            error_log('Integrações: resposta HTTP ' . http_response_code() . ' sem erro fatal informado pelo PHP. URI: ' . (isset($_SERVER['REQUEST_URI']) ? $_SERVER['REQUEST_URI'] : 'não informada'));
         }
     });
 }

@@ -25,7 +25,6 @@ final class HttpDiagnostic
         ];
         if ($safeCode !== null) $event['safe_code'] = $safeCode;
         if ($request->getPath() === '/mcp') $event = array_merge($event, self::jsonRpcSummary($request->getBody()));
-        error_log((string) json_encode($event, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE));
     }
 
     /** @return array<string,mixed> */

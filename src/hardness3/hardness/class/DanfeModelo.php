@@ -5,7 +5,7 @@ namespace hardness;
 class DanfeModelo
 {
     const ATUAL = 'A';
-    const REVISAO_LAYOUT_RTC = 'NT2026.010-modelos-2';
+    const REVISAO_LAYOUT_RTC = 'NT2026.010-modelos-3';
     const RTC_VERTICAL = 'V';
     const RTC_HORIZONTAL = 'H';
 
@@ -60,7 +60,28 @@ class DanfeModelo
 
     public static function resolver(array $nota)
     {
+        global $g, $confUsuario;
         if ((string) ($nota['T007_Flag_ACP'] ?? '') !== '6' || (string) ($nota['T007_Versao_NFe'] ?? $nota['T007_Versao_Nfe'] ?? '') !== '4.00') {
+            return self::ATUAL;
+        }
+        $dataInicio = isset($g['conf']) ? trim((string) $g['conf']->ini('danfeRTCDataInicio')) : '';
+        // ini() também pode retornar uma mensagem quando a configuração não foi carregada.
+        if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $dataInicio)) { $dataInicio = ''; }
+        // A impressão direta pode ter o confSistema sem a configuração do cliente.
+        // Nesse caso também é necessário consultar a personalização do banco.
+        if ($dataInicio === '' && !empty($confUsuario['dbDatabase'])
+            && preg_match('/^[a-zA-Z0-9_-]+$/', $confUsuario['dbDatabase'])) {
+            $arquivo = rtrim($confUsuario['pathRaiz'] ?? dirname(__DIR__, 2), '/\\')
+                . '/dados_usuarios/' . $confUsuario['dbDatabase'] . '/personalizacaoConf/GLOBAL-ini.php';
+            if (is_file($arquivo)) {
+                $conf = array();
+                include $arquivo;
+                $dataInicio = trim((string) ($conf['ini']['danfeRTCDataInicio'] ?? ''));
+            }
+        }
+        // O corte por emissão também vale para notas com orientação própria e para a prévia local.
+        // Sem data de emissão, não é possível enquadrar a nota no período do novo layout.
+        if ($dataInicio !== '' && substr((string) ($nota['T007_Data_Emissao'] ?? ''), 0, 10) < $dataInicio) {
             return self::ATUAL;
         }
         $usarRTC = ($nota['C004_Flag_Usar_DANFE_RTC'] ?? 'N') === 'S';
@@ -99,6 +120,28 @@ class DanfeModelo
             break;
         }
         $danfe = new $classe($tipo === self::RTC_HORIZONTAL ? 'L' : 'P');
+        // As parcelas locais identificam o meio e complementam o pagamento zerado ausente do XML.
+        if (!empty($nota['T007_Id'])) {
+            $T007_Id = (int) $nota['T007_Id'];
+            $sqlT118 = <<<SQL
+                SELECT
+                    T118_Numero_Parcela,
+                    T118_Data_Vencimento,
+                    T118_Valor_Parcela,
+                    D027_Tipo_Forma_Pagamento_NFCE
+                FROM T118
+                    LEFT JOIN D027 ON D027_Id = T118_D027_Id
+                WHERE T118_T007_Id = '{$T007_Id}'
+                ORDER BY T118_Numero_Parcela
+            SQL;
+            $sqlT118 = mysql_query($sqlT118);
+            if (!$sqlT118) {
+                throw new \RuntimeException("Erro ao consultar parcelas da nota {$T007_Id}: " . mysql_error());
+            }
+            while ($T118 = mysql_fetch_assoc($sqlT118)) {
+                $danfe->parcelas[] = $T118;
+            }
+        }
         $danfe->cancelada = ($nota['T007_Flag_Cancelada'] ?? '') === 'S';
         $danfe->casas_decimais_preco = (int) ($nota['T007_Casas_Decimais_Preco'] ?? 4);
         $danfe->casas_decimais_quantidade = (int) ($nota['T007_Casas_Decimais_Quantidade'] ?? 4);

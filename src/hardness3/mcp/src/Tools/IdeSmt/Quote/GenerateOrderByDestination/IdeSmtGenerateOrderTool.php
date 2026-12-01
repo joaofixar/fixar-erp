@@ -113,12 +113,6 @@ final class IdeSmtGenerateOrderTool implements ToolInterface, ConditionallyAvail
             : ($messages[$code] ?? 'O pedido não pôde ser gerado pelo destino selecionado.');
         $auditCode = preg_match('/\Aide_smt_(?:order|quote)_[a-z0-9_]{1,45}\z/', $code) === 1 ? $code : 'ide_smt_order_unclassified_failure';
         if ($code === '') {
-            error_log(json_encode([
-                'event' => 'hardness_mcp_ide_smt_order_unclassified_failure',
-                'exception_class' => get_class($exception),
-                'file' => basename($exception->getFile()),
-                'line' => $exception->getLine(),
-            ]));
         }
         return $this->presenter->functionalError($publicCode, $message, 'tools_call_ide_smt_order_failed', [], $auditCode);
     }

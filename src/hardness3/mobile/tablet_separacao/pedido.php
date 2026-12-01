@@ -183,6 +183,12 @@ tablet_separacao_header('Pedido ' . (string) $order['id'], [
                     </span>
                 </div>
                 <h3><?php echo h($item['name']); ?></h3>
+                <?php if ((bool) tablet_separacao_config('mostrar_obs_logistica', false) && trim((string) ($item['logistics_observation'] ?? '')) !== ''): ?>
+                    <div class="item-logistics-observation">
+                        <span class="metric-row__label">Obs. Logística</span>
+                        <strong><?php echo nl2br(h((string) $item['logistics_observation'])); ?></strong>
+                    </div>
+                <?php endif; ?>
                 <div class="metric-row">
                     <div>
                         <span class="metric-row__label">Saldo</span>
@@ -200,6 +206,9 @@ tablet_separacao_header('Pedido ' . (string) $order['id'], [
                             <?php foreach ($item['locations'] as $location): ?>
                                 <span class="location-chip">
                                     <?php echo h(($location['address'] ?: $location['label']) . ' (' . tablet_separacao_format_qty((float) ($location['stock_qty'] ?? 0)) . ')'); ?>
+                                    <?php if ((int) ($location['t066_id'] ?? 0) > 0): ?>
+                                        · Id: <?php echo h((string) $location['t066_id']); ?>
+                                    <?php endif; ?>
                                 </span>
                             <?php endforeach; ?>
                         </div>

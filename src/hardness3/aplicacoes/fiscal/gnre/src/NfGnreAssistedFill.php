@@ -28,6 +28,20 @@ final class GnreNfGnreAssistedFill
         }
         return count($matches)===1?(string)array_key_first($matches):'';
     }
+    private static function nfeDocumentNumber(array $rule,array $note,string $documentType): string
+    {
+        if($documentType==='')return '';
+        foreach((array)($rule['document_types']??[]) as $option)if((string)($option['code']??'')===$documentType){
+            $description=mb_strtolower(trim((string)($option['description']??'')),'UTF-8');
+            /* The official type name is the only available contract for the
+               value format: explicit "chave" takes the NF-e access key;
+               "nota fiscal" takes its document number. */
+            return strpos($description,'chave')!==false
+                ? self::digits($note['T007_Chave_Acesso_Nfe']??'')
+                : trim((string)($note['T007_Numero_Nota_Fiscal']??''));
+        }
+        return '';
+    }
     /** Pure mapping used both by persistence and behavioral tests. */
     public static function project(array $note,array $rule,string $today): array
     {
@@ -46,7 +60,7 @@ final class GnreNfGnreAssistedFill
         return [
             'payment_date'=>($fields['payment_date']??'N')==='S'?$today:'',
             'document_type'=>$documentType,
-            'document_number'=>$documentType!==''?$key:'',
+            'document_number'=>self::nfeDocumentNumber($rule,$note,$documentType),
             'fecp_allowed'=>($fields['fecp']??'N')!=='N',
             'month'=>(($fields['reference']??'N')==='S'&&$emission!=='')?substr($emission,5,2):'',
             'year'=>(($fields['reference']??'N')==='S'&&$emission!=='')?substr($emission,0,4):'',

@@ -52,12 +52,6 @@ final class QuoteCreateTool implements ToolInterface
         } catch (Throwable $exception) {
             $auditCode = $this->auditFailureCode($exception);
             if ($auditCode === null) {
-                error_log(json_encode([
-                    'event' => 'hardness_mcp_quote_create_unclassified_failure',
-                    'exception_class' => get_class($exception),
-                    'file' => basename($exception->getFile()),
-                    'line' => $exception->getLine(),
-                ]));
                 $file = preg_replace('/[^A-Za-z0-9_-]/', '_', basename($exception->getFile())) ?: 'unknown';
                 $auditCode = substr('quote_create_' . $file . '_' . $exception->getLine(), 0, 60);
             }

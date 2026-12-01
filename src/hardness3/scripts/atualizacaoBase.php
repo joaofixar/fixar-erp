@@ -529,16 +529,19 @@ MCP021_Selecionado_2 TINYINT UNSIGNED NOT NULL DEFAULT 0,
 MCP021_Selecionado_3 TINYINT UNSIGNED NOT NULL DEFAULT 0,
 MCP021_Selecionado_4 TINYINT UNSIGNED NOT NULL DEFAULT 0,
 MCP021_Selecionado_5 TINYINT UNSIGNED NOT NULL DEFAULT 0,
+MCP021_Selecionado_Valor_Preco_Tabela TINYINT UNSIGNED NOT NULL DEFAULT 0,
 MCP021_Preco_1_Antes DECIMAL(20,10) NULL DEFAULT NULL,
 MCP021_Preco_2_Antes DECIMAL(20,10) NULL DEFAULT NULL,
 MCP021_Preco_3_Antes DECIMAL(20,10) NULL DEFAULT NULL,
 MCP021_Preco_4_Antes DECIMAL(20,10) NULL DEFAULT NULL,
 MCP021_Preco_5_Antes DECIMAL(20,10) NULL DEFAULT NULL,
+MCP021_Valor_Preco_Tabela_Antes DECIMAL(20,10) NULL DEFAULT NULL,
 MCP021_Preco_1_Depois DECIMAL(20,10) NULL DEFAULT NULL,
 MCP021_Preco_2_Depois DECIMAL(20,10) NULL DEFAULT NULL,
 MCP021_Preco_3_Depois DECIMAL(20,10) NULL DEFAULT NULL,
 MCP021_Preco_4_Depois DECIMAL(20,10) NULL DEFAULT NULL,
 MCP021_Preco_5_Depois DECIMAL(20,10) NULL DEFAULT NULL,
+MCP021_Valor_Preco_Tabela_Depois DECIMAL(20,10) NULL DEFAULT NULL,
 MCP021_Codigo_Erro VARCHAR(100) CHARACTER SET ascii COLLATE ascii_bin NULL DEFAULT NULL,
 MCP021_Tentativas INT UNSIGNED NOT NULL DEFAULT 0,
 MCP021_Data_Criacao DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -554,6 +557,11 @@ KEY I_MCP021_Original (MCP021_MCP021_Id_Original)
 ) DEFAULT CHARSET=utf8mb4 ENGINE=InnoDB;
 EOT;
 $cSql = mysql_query($cClausula); $cErro = mysql_error(); if (!empty($cErro)) { echo "$cClausula<hr>$cErro"; }
+
+// Compatibilidade com bases que já receberam a fundação de preços.
+Criar_Campo("MCP021_Selecionado_Valor_Preco_Tabela","TINYINT UNSIGNED NOT NULL DEFAULT 0");
+Criar_Campo("MCP021_Valor_Preco_Tabela_Antes","DECIMAL(20,10) NULL DEFAULT NULL");
+Criar_Campo("MCP021_Valor_Preco_Tabela_Depois","DECIMAL(20,10) NULL DEFAULT NULL");
 
 // OAuth authorization transactions survive the legacy login session reset. They are
 // relational and contain no browser-session state or serialized lists.
@@ -12272,6 +12280,7 @@ Criar_Campo("D024_TTD", "varchar(50) default '' ");
 Criar_Campo("D024_Despacho_Concessorio", "varchar(50) default '' ");
 Criar_Campo("D024A_Exportacao_UF_Embarque", "varchar(2)");
 Criar_Campo("D024A_Exportacao_Local_Embarque", "varchar(60)");
+Criar_Campo("D024A_Flag_Caderneta_Balcao", "enum('N','S') NOT NULL DEFAULT 'N' COMMENT 'Permite caderneta balcao'");
 Criar_Campo("T007_Despacho_Concessorio", "varchar(50) default '' ");
 Criar_Campo("T001_Estoque_Locacao", "text");
 Criar_Campo("D001_Id_Antigo", "int(10)");
@@ -16071,6 +16080,11 @@ Criar_Campos('D006', array(
     'D006_Flag_Deb_Crd_CBS' => "enum('S','N') NOT NULL DEFAULT 'N'",
     'D006_Flag_Deb_Crd_IBS' => "enum('S','N') NOT NULL DEFAULT 'N'"
 ));
+
+// Identifica a análise de crédito disparada após a conferência da expedição.
+// P = pendente, A = aprovada, R = recusada.
+Criar_Campo("T005A_Flag_Analise_Credito_Expedicao", "enum('','P','A','R') NOT NULL DEFAULT ''");
+Criar_Indice("T005A_Flag_Analise_Credito_Expedicao");
 
 //---- FIM FELIPE
 //-- Gabriel Ribeiro

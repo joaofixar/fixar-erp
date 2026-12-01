@@ -59,7 +59,8 @@
     var count = Math.max(data.current.dates.length, data.previous.dates.length);
     var subtitle = definition.subtitulo || 'Período atual e mês anterior';
     if (data.comparisonYear) subtitle = subtitle.replace(/mês anterior/gi, comparisonLabel(data));
-    var header = '<header><div><p class="card-kicker">EVOLUÇÃO</p><h3>' + esc(title) + '</h3><p class="trend-subtitle">' + esc(subtitle) + '</p></div><div class="trend-total"><span>Total da visão</span><strong>' + esc(format(data.current.totals[metric], type)) + '</strong></div></header>';
+    var total = current.reduce(function (sum, line) { return sum + line.totals[metric]; }, 0);
+    var header = '<header><div><p class="card-kicker">EVOLUÇÃO</p><h3>' + esc(title) + '</h3><p class="trend-subtitle">' + esc(subtitle) + '</p></div><div class="trend-total"><span>Total das atividades marcadas</span><strong>' + esc(format(total, type)) + '</strong></div></header>';
     if (!selected.length || !count) return '<article class="wide-card trend-card">' + header + '<p class="empty-state">' + (!selected.length ? 'Marque uma ou mais opções para comparar.' : 'Não há dias disponíveis no período selecionado.') + '</p></article>';
     var numbers = [0, 1];
     current.concat(previous).forEach(function (line) { line.points.forEach(function (p) { numbers.push(p[metric]); }); });

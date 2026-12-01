@@ -32,28 +32,47 @@ function dashboardCustosProducaoFontes($indicador, $origem, &$erro)
 function dashboardCustosProducaoExecutar($conexao, $indicador, $empresa, $entrada, &$erro)
 {
     $erro = '';
-    $semPedido = !isset($entrada['f_pedido']) || $entrada['f_pedido'] === '';
+    foreach (array('pedido', 'op') as $nome) if (isset($entrada['f_' . $nome]) && !is_scalar($entrada['f_' . $nome])) {
+        $erro = 'Informe um número inteiro positivo para ' . ($nome === 'pedido' ? 'o pedido.' : 'a OP.'); return false;
+    }
     $configFiltros = $indicador;
-    if ($semPedido) foreach ($configFiltros['filtros'] as &$filtro) {
+    foreach ($configFiltros['filtros'] as &$filtro) {
         if ($filtro['id'] === 'pedido') $filtro['obrigatorio'] = false;
     }
     unset($filtro);
     $filtros = dashboardIndicadorFiltros($configFiltros, $entrada, $erros);
     if ($erros) { $erro = implode(' ', $erros); return false; }
-    if ($semPedido) {
-        $resultado = dashboardCustosProducaoResultado($indicador, $filtros['publicos'], array(), 'pcp', time());
-        $resultado['indicador']['subtitulo'] = 'Informe o pedido para consultar os custos e as ordens de produção.';
-        return $resultado;
-    }
     $pedido = isset($filtros['valores']['pedido']) ? $filtros['valores']['pedido'] : '';
     $op = isset($filtros['valores']['op']) ? $filtros['valores']['op'] : '';
-    $origem = isset($filtros['valores']['origem']) ? $filtros['valores']['origem'] : 'pcp';
+    $origem = !empty($filtros['valores']['origem']) ? $filtros['valores']['origem'] : 'pcp';
+    foreach ($filtros['publicos'] as &$filtro) if ($filtro['id'] === 'origem') $filtro['valor'] = $origem;
+    unset($filtro);
     foreach (array($pedido, $op) as $n => $id) {
-        if (($n === 0 || $id !== '') && (!preg_match('/^[1-9][0-9]{0,9}$/D', (string) $id) || (float) $id > 4294967295)) {
+        if ($id !== '' && (!preg_match('/^[1-9][0-9]{0,9}$/D', (string) $id) || (float) $id > 4294967295)) {
             $erro = 'Informe um número inteiro positivo para ' . ($n === 0 ? 'o pedido.' : 'a OP.'); return false;
         }
     }
     if (!in_array($origem, array('pcp', 'historico'), true)) { $erro = 'Origem de apontamentos inválida.'; return false; }
+    $relatorio = isset($entrada['custosRelatorio']) ? $entrada['custosRelatorio'] : '';
+    if (!is_string($relatorio) || !in_array($relatorio, array('', 'gerencial', 'detalhado'), true)) {
+        $erro = 'Relatório de custos inválido.'; return false;
+    }
+    if ($relatorio !== '' && $pedido === '') { $erro = 'Informe o pedido para abrir a impressão.'; return false; }
+    $listagemInicial = !empty($indicador['custosProducao']['listagemInicial']);
+    if ($listagemInicial) {
+        // A lista usa uma única fonte resumida. Não consulta os apontamentos
+        // de todos os pedidos para abrir a tela.
+        $pedidos = dashboardCustosProducaoConsultarPedidos($conexao, $indicador, $empresa, $filtros['valores'], $erro);
+        if ($pedidos === false) return false;
+        if ($relatorio === '') return dashboardCustosProducaoPedidosResultado($indicador, $filtros['publicos'], $pedidos);
+        if (!$pedidos) { $erro = 'Pedido sem OP para a empresa e os filtros informados.'; return false; }
+    }
+    if ($pedido === '') {
+        $resultado = dashboardCustosProducaoResultado($indicador, $filtros['publicos'], array(), $origem, time());
+        $resultado['indicador']['subtitulo'] = 'Informe o pedido para consultar os custos e as ordens de produção.';
+        return $resultado;
+    }
+    if ($relatorio !== '') $indicador['custosProducao']['visao'] = $relatorio;
     $fontes = dashboardCustosProducaoFontes($indicador, $origem, $erro);
     if ($fontes === false) return false;
     $dados = array();
@@ -73,10 +92,62 @@ function dashboardCustosProducaoExecutar($conexao, $indicador, $empresa, $entrad
         : (!empty($dados['historico'][0]['instante']) ? $dados['historico'][0]['instante'] : null);
     $instante = $dataInstante ? (new \DateTimeImmutable($dataInstante, new \DateTimeZone('America/Sao_Paulo')))->getTimestamp() : time();
     $resultado = dashboardCustosProducaoResultado($indicador, $filtros['publicos'], $dados, $origem, $instante);
+    if ($relatorio !== '') {
+        $resultado['custosProducaoRelatorio'] = $relatorio;
+        $resultado['indicador']['titulo'] .= $relatorio === 'gerencial' ? ' · Gerencial' : ' · Insumos e apontamentos';
+    }
     foreach ($resultado['secoes'] as $secao) if (count($secao['linhas']) > 2000) {
         $erro = 'O detalhamento excedeu 2.000 linhas. Filtre uma OP.'; return false;
     }
     return $resultado;
+}
+
+function dashboardCustosProducaoConsultarPedidos($conexao, $indicador, $empresa, $valores, &$erro)
+{
+    $sql = dashboardPersonalizadoSqlTexto(isset($indicador['custosProducao']['fontes']['pedidos'])
+        ? $indicador['custosProducao']['fontes']['pedidos'] : '');
+    if (!dashboardIndicadorValidarSql($sql, $erro, false, false, true)) return false;
+    preg_match_all('/:([a-z][a-zA-Z0-9_]*)/', $sql, $params);
+    $permitidos = array('empresa', 'dataInicio', 'dataFim', 'cliente', 'pedido', 'op');
+    if (array_diff($params[1], $permitidos) || array_diff($permitidos, $params[1]) || preg_match('/\bLIMIT\b/i', $sql)) {
+        $erro = 'A fonte pedidos deve usar os filtros :empresa, :dataInicio, :dataFim, :cliente, :pedido e :op, sem LIMIT.'; return false;
+    }
+    $inicio = isset($valores['dataInicio']) ? $valores['dataInicio'] : '';
+    $fim = isset($valores['dataFim']) ? $valores['dataFim'] : '';
+    if ($inicio === '' || $fim === '' || $inicio > $fim) {
+        $erro = 'Informe um período de emissão válido para listar os pedidos.'; return false;
+    }
+    $parametros = array('empresa' => (int) $empresa, 'dataInicio' => $inicio, 'dataFim' => $fim,
+        'cliente' => isset($valores['cliente']) ? $valores['cliente'] : '',
+        'pedido' => isset($valores['pedido']) ? $valores['pedido'] : '', 'op' => isset($valores['op']) ? $valores['op'] : '');
+    $sql = 'SELECT pedido, data, cliente, ops, abertas, finalizadas, valorOrcado FROM (' . $sql
+        . ') custosPedidos ORDER BY data DESC, pedido DESC LIMIT 501';
+    $linhas = dashboardIndicadorConsultar($conexao, $sql, $parametros, $erro);
+    if ($linhas === false) return false;
+    if (count($linhas) > 500) { $erro = 'A listagem excedeu 500 pedidos. Reduza o período ou filtre cliente, pedido ou OP.'; return false; }
+    return $linhas;
+}
+
+function dashboardCustosProducaoPedidosResultado($indicador, $filtros, $pedidos)
+{
+    $col = __NAMESPACE__ . '\\dashboardCustosProducaoColuna';
+    $secao = dashboardCustosProducaoSecao('pedidos', 'Pedidos com ordem de produção',
+        'Clique em um pedido para escolher a impressão gerencial ou de insumos e apontamentos.',
+        array($col('pedido', 'Pedido'), $col('data', 'Emissão', 'data'), $col('cliente', 'Cliente'),
+            $col('ops', 'OPs', 'numero'), $col('abertas', 'Abertas', 'numero'), $col('finalizadas', 'Finalizadas', 'numero'),
+            $col('valorOrcado', 'Orçado no pedido', 'moeda')), $pedidos);
+    $secao['custosProducao'] = true;
+    $publico = dashboardIndicadorDefinicaoPublica($indicador, $filtros);
+    $publico['subtitulo'] = 'Pedidos com OP nos filtros aplicados. Selecione um pedido para abrir as impressões.';
+    $resumos = array();
+    foreach (array('ops' => 'OPs vinculadas', 'abertas' => 'OPs abertas', 'finalizadas' => 'OPs finalizadas', 'valorOrcado' => 'Orçado no pedido') as $campo => $titulo) {
+        $resumos[] = array('titulo' => $titulo, 'descricao' => $campo === 'valorOrcado' ? 'Custo unitário do pedido × quantidade vinculada às OPs.' : 'Contagem por pedido; OPs compartilhadas podem aparecer em mais de um pedido.',
+            'valor' => dashboardCustosProducaoSomar(array_column($pedidos, $campo)),
+            'formato' => $campo === 'valorOrcado' ? 'moeda' : 'numero', 'textoNulo' => 'Não apurado');
+    }
+    return array('indicador' => $publico, 'card' => array('valor' => count($pedidos), 'quantidade' => count($pedidos), 'formato' => 'numero'),
+        'resumos' => $resumos, 'secoes' => array($secao), 'listagem' => array(), 'listagemDetalhes' => array(),
+        'grafico' => array(), 'calendarios' => array(), 'graficosPorGrupo' => array(), 'composicao' => array(), 'geografia' => array());
 }
 
 function dashboardCustosProducaoSomar($valores)
@@ -315,6 +386,8 @@ function dashboardCustosProducaoResultado($indicador, $filtros, $dados, $origem,
         $secoes[] = dashboardCustosProducaoSecao('pedido', 'Resumo dos custos do pedido', 'Totais das OPs selecionadas. Um valor não apurado impede apresentar o total como completo.', $resumoCols, $linhasOps);
     }
     $publico = dashboardIndicadorDefinicaoPublica($indicador, $filtros);
+    $publico['card']['titulo'] = 'OPs do pedido';
+    $publico['card']['descricao'] = 'Ordens de produção vinculadas ao pedido selecionado.';
     $cliente = $ops ? reset($ops)['cliente'] : '';
     $publico['subtitulo'] = $ops ? 'Pedido ' . reset($ops)['pedido'] . ' · ' . $cliente : 'Nenhuma OP encontrada para o pedido e os filtros informados.';
     $publico['apresentacao']['criterios'] .= ' Origem: ' . ($origem === 'pcp' ? 'Apontamento PCP (novo).' : 'Histórico SMT009, separado do novo apontamento.');

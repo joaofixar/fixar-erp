@@ -99,7 +99,7 @@ final class PreparePricesRepository
         foreach (array_chunk(array_values(array_unique($codes)), 250) as $chunk) {
             $placeholders = implode(',', array_fill(0, count($chunk), '?'));
             $statement = $this->query("SELECT p.D001_Codigo_Produto,d.D009_Id,
-                d.D009_Preco_1,d.D009_Preco_2,d.D009_Preco_3,d.D009_Preco_4,
+                d.D009_Preco_1,d.D009_Preco_2,d.D009_Preco_3,d.D009_Preco_4,d.D009_Valor_Preco_Tabela,
                 d.D009_IPT_1,d.D009_IPT_2,d.D009_IPT_3,d.D009_IPT_4,
                 a.D009A_Id,a.D009A_Preco_5,a.D009A_IPT_5
                 FROM D001 p JOIN D049 v ON v.D049_D001_Id=p.D001_Id
@@ -125,10 +125,15 @@ final class PreparePricesRepository
             $row['selected'][$n] = array_key_exists('price_'.$n, $item['prices']) ? 1 : 0;
             $row['before'][$n] = $row['after'][$n] = null;
         }
+        $row['selected']['valor_preco_tabela'] = array_key_exists('valor_preco_tabela', $item['prices']) ? 1 : 0;
+        $row['before']['valor_preco_tabela'] = $row['after']['valor_preco_tabela'] = null;
         if ($duplicate) { $row['error']='duplicate_code'; return $row; }
         if (array_sum($row['selected']) === 0) { $row['error']='price_selection_required'; return $row; }
         try {
-            foreach ($item['prices'] as $key=>$value) $row['after'][(int)substr($key, 6)] = PreparePricesInput::decimal($value);
+            foreach ($item['prices'] as $key=>$value) {
+                if ($key === 'valor_preco_tabela') $row['after'][$key] = PreparePricesInput::inputTableValue($value);
+                else $row['after'][(int)substr($key, 6)] = PreparePricesInput::inputDecimal($value);
+            }
         } catch (\InvalidArgumentException $e) { $row['error']='invalid_price'; return $row; }
         if (count($products) !== 1) {
             $row['error'] = $products ? 'ambiguous_product' : 'product_not_found';
@@ -148,6 +153,9 @@ final class PreparePricesRepository
                 if ($row['after'][$n] !== $row['before'][$n]) $changed=true;
             }
         }
+        $row['before']['valor_preco_tabela'] = PreparePricesInput::tableValue($p['D009_Valor_Preco_Tabela']);
+        if (!$row['selected']['valor_preco_tabela']) $row['after']['valor_preco_tabela'] = $row['before']['valor_preco_tabela'];
+        elseif ($row['after']['valor_preco_tabela'] !== $row['before']['valor_preco_tabela']) $changed = true;
         if ($row['error'] === null) $row['status'] = $changed ? 'ready' : 'unchanged';
         return $row;
     }
@@ -162,6 +170,9 @@ final class PreparePricesRepository
             $values['MCP021_Preco_'.$n.'_Antes'] = $row['before'][$n];
             $values['MCP021_Preco_'.$n.'_Depois'] = $row['after'][$n];
         }
+        $values['MCP021_Selecionado_Valor_Preco_Tabela'] = $row['selected']['valor_preco_tabela'];
+        $values['MCP021_Valor_Preco_Tabela_Antes'] = $row['before']['valor_preco_tabela'];
+        $values['MCP021_Valor_Preco_Tabela_Depois'] = $row['after']['valor_preco_tabela'];
         $this->query('INSERT INTO MCP021 ('.implode(',', array_keys($values)).',MCP021_Data_Criacao,MCP021_Data_Snapshot) VALUES ('
             .implode(',', array_fill(0,count($values),'?')).',UTC_TIMESTAMP(),'.($row['snapshot'] ? 'UTC_TIMESTAMP()' : 'NULL').')', array_values($values));
     }
@@ -175,16 +186,30 @@ final class PreparePricesRepository
             'summary'=>['ready'=>0,'blocked'=>0,'unchanged'=>0], 'items'=>[]];
         $rows = $this->query('SELECT * FROM MCP021 WHERE MCP021_MCP020_Id=? AND MCP021_C004_Id=? ORDER BY MCP021_Linha',
             [$batch['MCP020_Id'], $batch['MCP020_C004_Id']])->fetchAll(PDO::FETCH_ASSOC);
+        $batchIncludesManualCost = false;
+        foreach ($rows as $row) {
+            if ((int)$row['MCP021_Selecionado_Valor_Preco_Tabela'] === 1) { $batchIncludesManualCost = true; break; }
+        }
         foreach ($rows as $row) {
             $item = ['line'=>(int)$row['MCP021_Linha'], 'code'=>$row['MCP021_Codigo_Produto'],
-                'status'=>$row['MCP021_Status'], 'error'=>$row['MCP021_Codigo_Erro'], 'changes'=>[], 'warnings'=>[]];
+                'status'=>$row['MCP021_Status'], 'error'=>$row['MCP021_Codigo_Erro'], 'changes'=>[], 'warnings'=>[], 'not_selected'=>[]];
             for ($n=1; $n<=5; $n++) if ($row['MCP021_Selecionado_'.$n]) {
                 $new = $row['MCP021_Preco_'.$n.'_Depois'];
                 $item['changes'][] = ['price'=>$n, 'current'=>$row['MCP021_Preco_'.$n.'_Antes'], 'proposed'=>$new];
                 if ($new === '0.0000000000') $item['warnings'][] = 'price_'.$n.'_zero_requires_explicit_approval';
             }
+            if ($row['MCP021_Selecionado_Valor_Preco_Tabela']) {
+                $new = $row['MCP021_Valor_Preco_Tabela_Depois'];
+                $item['changes'][] = ['field'=>'valor_preco_tabela', 'label'=>'Custo Manual', 'current'=>$row['MCP021_Valor_Preco_Tabela_Antes'], 'proposed'=>$new];
+                if ($new === '0.0000000000') $item['warnings'][] = 'valor_preco_tabela_zero_requires_explicit_approval';
+            } elseif ($batchIncludesManualCost && $row['MCP021_Data_Snapshot'] !== null) {
+                $current = $row['MCP021_Valor_Preco_Tabela_Antes'];
+                $item['not_selected'][] = ['field'=>'valor_preco_tabela', 'label'=>'Custo Manual', 'current'=>$current];
+                $item['not_selected_text'] = 'Custo Manual não informado; valor atual '.($current === null ? 'sem valor' : substr($current, 0, -5)).' será mantido';
+            }
             $item['changes_text'] = implode('; ', array_map(static function ($change) {
-                return 'Preço '.$change['price'].': '.($change['current'] ?? 'sem valor').' → '.($change['proposed'] ?? 'inválido/pendente');
+                $label = isset($change['price']) ? 'Preço '.$change['price'] : 'Custo Manual';
+                return $label.': '.($change['current'] ?? 'sem valor').' → '.($change['proposed'] ?? 'inválido/pendente');
             }, $item['changes']));
             $result['summary'][$item['status']] = ($result['summary'][$item['status']] ?? 0) + 1;
             $result['items'][] = $item;

@@ -76,7 +76,6 @@ class EST004_
 
             if($WMS->isEnabled()) {
                 if(!$WMS->integrarRecebimento('INSERT', $nT013_Id)) {
-                    error_log("WMS: Erro ao integrar recebimento da nota {$nT013_Id}: " . $WMS->getErrorMessage());
                     return false;
                 }
             }

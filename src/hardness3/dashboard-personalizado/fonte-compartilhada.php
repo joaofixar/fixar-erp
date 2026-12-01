@@ -2,6 +2,7 @@
 namespace hardness;
 
 require_once __DIR__ . '/consultas-compartilhadas.php';
+require_once __DIR__ . '/fonte-compartilhada-comparativo.php';
 
 // Reutilização opt-in, somente nesta requisição. Não cria tabelas, não mantém
 // cache entre usuários e não modifica os SQLs ou filtros da personalização.
@@ -63,8 +64,14 @@ function dashboardFonteCompartilhadaPlanejar($indicador, $sqlCard, $parametros, 
             $calc = isset($calendar['calculo']) ? $calendar['calculo'] : 'soma';
             $aggregate = $calc === 'contagem' ? 'COUNT(*)' : (($calc === 'media' ? 'AVG' : 'SUM') . '(`' . $value . '`)');
             $quantidade = dashboardIndicadorSqlQuantidade($calendar);
-            $queries['_calendario' . $index] = array('tipo' => 'calendario', 'indice' => $index, 'campos' => dashboardIndicadorCamposSerie(array('data', 'valor'), $calendar), 'ordem' => '`data` ASC',
-                'sql' => "SELECT DATE(`{$date}`) AS data, COALESCE({$aggregate}, 0) AS valor{$quantidade} FROM ({$base}) AS dashboard_base WHERE `{$date}` IS NOT NULL GROUP BY DATE(`{$date}`) ORDER BY data LIMIT 501");
+            $limite = 500;
+            if (!empty($calendar['agruparMesesPorDiaSemana'])) {
+                $inicio = dashboardPeriodosData($parametros['dataInicio'] ?? '');
+                $fim = dashboardPeriodosData($parametros['dataFim'] ?? '');
+                if ($inicio && $fim && $inicio <= $fim) $limite = max(500, min(3660, (int) $inicio->diff($fim)->format('%a') + 1));
+            }
+            $queries['_calendario' . $index] = array('tipo' => 'calendario', 'indice' => $index, 'limite' => $limite, 'campos' => dashboardIndicadorCamposSerie(array('data', 'valor'), $calendar), 'ordem' => '`data` ASC',
+                'sql' => "SELECT DATE(`{$date}`) AS data, COALESCE({$aggregate}, 0) AS valor{$quantidade} FROM ({$base}) AS dashboard_base WHERE `{$date}` IS NOT NULL GROUP BY DATE(`{$date}`) ORDER BY data LIMIT " . ($limite + 1));
         }
     }
     $componentes = array();
@@ -90,22 +97,41 @@ function dashboardFonteCompartilhadaPlanejar($indicador, $sqlCard, $parametros, 
             }
         }
     }
+    $comparativo = dashboardFonteCompartilhadaComparativoPlanejar($indicador, $base, $sqlCard, $parametros, $queries, $componentes, $erro);
+    if ($comparativo === false) return false;
+    $parametrosConsulta = $comparativo === null ? $parametros : $comparativo['parametros'];
+    $recorteFonte = $comparativo === null ? 'dashboard_bi_fonte' : $comparativo['recorteAtual'];
+    $fonteLista = ''; $queriesLista = array();
+    if (!empty($indicador['listagem']['reutilizarFonte'])) {
+        $fonteLista = dashboardPersonalizadoSqlTexto($indicador['listagem']['sqlBase'] ?? '');
+        foreach ($queries as $id => $query) {
+            if (isset($componentes[$id]) && $fonteLista !== ''
+                && substr_count($query['sql'], '(' . $fonteLista . ')') === 1) $queriesLista[$id] = true;
+        }
+    }
+    // Contagem e primeira página reutilizam o agrupamento completo da lista,
+    // preservando o total geral sem repetir seus joins e somas.
+    $cteLista = count($queriesLista) < 2 ? '' : ', dashboard_bi_lista AS (SELECT clientes.* FROM ('
+        . str_replace($needle, $recorteFonte, $fonteLista) . ') AS clientes LIMIT 18446744073709551615)';
     $parts = array();
     foreach ($queries as $id => $query) {
         preg_match_all('/:([a-z][a-zA-Z0-9_]*)/', $query['sql'], $matches);
-        foreach (array_unique($matches[1]) as $name) if (!array_key_exists($name, $parametros)) { $erro = 'Filtro ausente na fonte compartilhada: ' . $name; return false; }
+        foreach (array_unique($matches[1]) as $name) if (!array_key_exists($name, $parametrosConsulta)) { $erro = 'Filtro ausente na fonte compartilhada: ' . $name; return false; }
         $pairs = array();
         foreach ($query['campos'] as $field) $pairs[] = "'" . $field . "', CAST(linha.`" . $field . '` AS CHAR)';
-        $querySql = str_replace($needle, 'dashboard_bi_fonte', $query['sql']);
+        $querySql = $cteLista !== '' && isset($queriesLista[$id])
+            ? str_replace('(' . $fonteLista . ')', 'dashboard_bi_lista', $query['sql'])
+            : (!empty($query['fonteSubstituida']) ? $query['sql'] : str_replace($needle, $recorteFonte, $query['sql']));
         // Marcador distingue bloco vazio de resposta incompleta.
         $ordem = empty($query['ordem']) ? '' : 'ORDER BY ' . $query['ordem'];
         $parts[] = "SELECT '" . $id . "' AS parte, 0 AS marcador, 0 AS ordem, NULL AS dados\nUNION ALL\n"
             . "SELECT '" . $id . "' AS parte, 1 AS marcador, ROW_NUMBER() OVER (" . $ordem . ") AS ordem, JSON_OBJECT(" . implode(', ', $pairs) . ') AS dados FROM (' . $querySql . ') AS linha';
     }
     // LIMIT impede o merge da CTE, mantendo uma única materialização da fonte.
-    $sql = 'SELECT saida.parte, saida.marcador, saida.dados FROM (WITH dashboard_bi_fonte AS (SELECT origem.* FROM (' . $base
-        . ") AS origem LIMIT 18446744073709551615)\n" . implode("\nUNION ALL\n", $parts) . ') AS saida ORDER BY saida.parte, saida.ordem';
-    return array('sql' => $sql, 'consultas' => $queries, 'componentes' => $componentes);
+    $sql = 'SELECT saida.parte, saida.marcador, saida.dados FROM (WITH dashboard_bi_fonte AS (SELECT origem.* FROM (' . ($comparativo === null ? $base : $comparativo['base'])
+        . ") AS origem LIMIT 18446744073709551615)" . $cteLista . "\n" . implode("\nUNION ALL\n", $parts) . ') AS saida ORDER BY saida.parte, saida.ordem';
+    if ($comparativo !== null) $sql = dashboardIndicadorComparativoParametrosCte($sql);
+    return array('sql' => $sql, 'consultas' => $queries, 'componentes' => $componentes, 'parametros' => $parametrosConsulta);
 }
 
 function dashboardFonteCompartilhadaSeparar($linhas, $plano, &$erro)
@@ -124,7 +150,8 @@ function dashboardFonteCompartilhadaSeparar($linhas, $plano, &$erro)
         if (!is_array($data)) { $erro = 'Dados inválidos na fonte compartilhada.'; return false; }
         foreach ($plano['consultas'][$id]['campos'] as $field) if (!array_key_exists($field, $data)) { $erro = 'Campo ausente na fonte compartilhada.'; return false; }
         $parts[$id][] = $data;
-        if (empty($plano['componentes'][$id]) && count($parts[$id]) > ($id === 'card' ? 1 : 500)) { $erro = 'O bloco compartilhado excedeu 500 linhas. Reduza os filtros.'; return false; }
+        $limite = $id === 'card' ? 1 : ($plano['consultas'][$id]['limite'] ?? 500);
+        if (empty($plano['componentes'][$id]) && count($parts[$id]) > $limite) { $erro = 'O bloco compartilhado excedeu ' . $limite . ' linhas. Reduza os filtros.'; return false; }
     }
     if (count($markers) !== count($parts) || count($parts['card']) !== 1) { $erro = 'Resposta incompleta da fonte compartilhada.'; return false; }
     $card = $parts['card'][0]; unset($parts['card']);
@@ -152,12 +179,13 @@ function dashboardFonteCompartilhadaConsultar($conexao, $indicador, $sqlCard, $p
     if (stripos($version, 'mariadb') !== false || version_compare($version, '8.0.0', '<')) return null;
     $plan = dashboardFonteCompartilhadaPlanejar($indicador, $sqlCard, $parametros, $erro);
     if ($plan === null || $plan === false) return $plan;
-    $rows = dashboardIndicadorConsultar($conexao, $plan['sql'], $parametros, $erro);
+    $rows = dashboardIndicadorConsultar($conexao, $plan['sql'], $plan['parametros'], $erro);
     if ($rows === false) return false;
     $resultado = dashboardFonteCompartilhadaSeparar($rows, $plan, $erro);
     if ($resultado === false) return false;
     foreach ($resultado['componentes'] as $id => $linhas) {
-        $chave = dashboardConsultasCompartilhadasChave($plan['consultas'][$id]['sql'], $parametros);
+        $consulta = $plan['consultas'][$id];
+        $chave = dashboardConsultasCompartilhadasChave($consulta['cacheSql'] ?? $consulta['sql'], $consulta['cacheParametros'] ?? $parametros);
         $GLOBALS['dashboardConsultasCompartilhadas'][$chave] = $linhas;
     }
     unset($resultado['componentes']);

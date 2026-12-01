@@ -1612,7 +1612,6 @@ EOT;
 		if($erro = mysql_error()){
 			$erro = "Erro na query de seleção de fornecedores em cad/cad002/outro/atualizarTabelaGeral. Erro: [$erro] | Query: [$qD070]";
 			log($erro);
-			error_log($erro);
 			echo "Erro ao tentar encontrar as tabelas de fornecedor para importação. Por favor contatar o suporte.";
 			break;
 		} else if(mysql_num_rows($D070) <= 0) {

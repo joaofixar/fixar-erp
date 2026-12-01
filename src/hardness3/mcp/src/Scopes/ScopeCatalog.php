@@ -40,20 +40,20 @@ final class ScopeCatalog
         ], [
             'id' => 'product:prices:history',
             'group' => 'Produtos', 'subgroup' => 'Preços', 'order' => 24,
-            'name' => 'Consultar histórico de preços',
-            'description' => 'Permite consultar os lotes de atualização e reversão de preços da empresa.',
+            'name' => 'Consultar histórico de preços e Custo Manual',
+            'description' => 'Permite consultar os lotes de atualização e reversão dos preços 1 a 5 e do Custo Manual da empresa.',
             'tools' => ['hardness.product.prices.history'], 'active' => true,
         ], [
             'id' => 'product:prices:export',
             'group' => 'Produtos', 'subgroup' => 'Preços', 'order' => 26,
-            'name' => 'Exportar relatório de preços',
-            'description' => 'Gera planilhas XLSX de conferência a partir do histórico de alterações de preços.',
+            'name' => 'Exportar relatório de preços e Custo Manual',
+            'description' => 'Gera planilhas XLSX de conferência a partir do histórico de alterações dos preços 1 a 5 e do Custo Manual.',
             'tools' => ['hardness.product.prices.export'], 'active' => true,
         ], [
             'id' => 'product:prices:reverse',
             'group' => 'Produtos', 'subgroup' => 'Preços', 'order' => 25,
-            'name' => 'Reverter atualização de preços aprovada',
-            'description' => 'Prepara e aplica a reversão de preços de um lote anterior, após aprovação explícita.',
+            'name' => 'Reverter atualização aprovada de preços e Custo Manual',
+            'description' => 'Prepara e aplica a reversão dos preços 1 a 5 e do Custo Manual de um lote anterior, após aprovação explícita.',
             'tools' => ['hardness.product.prices.reversal_prepare','hardness.product.prices.reversal_apply'], 'active' => true,
         ], [
             'id' => 'partner:search',
@@ -76,14 +76,14 @@ final class ScopeCatalog
         ], [
             'id' => 'product:prices:apply',
             'group' => 'Produtos', 'subgroup' => 'Preços', 'order' => 23,
-            'name' => 'Aplicar atualização de preços aprovada',
-            'description' => 'Atualiza os preços 1 a 5 de um lote previamente preparado e aprovado, com histórico e controle de conflitos.',
+            'name' => 'Aplicar atualização aprovada de preços e Custo Manual',
+            'description' => 'Atualiza os preços 1 a 5 e o Custo Manual selecionados em um lote previamente preparado e aprovado, com histórico e controle de conflitos.',
             'tools' => ['hardness.product.prices.apply'], 'active' => true,
         ], [
             'id' => 'product:prices:prepare',
             'group' => 'Produtos', 'subgroup' => 'Preços', 'order' => 22,
-            'name' => 'Consultar preços e preparar atualização',
-            'description' => 'Consulta os preços 1 a 5 e grava uma prévia de atualização, sem alterar os preços do cadastro.',
+            'name' => 'Preparar atualização de preços e Custo Manual',
+            'description' => 'Consulta os preços 1 a 5 e o Custo Manual e grava uma prévia de atualização, sem alterar os valores do cadastro.',
             'tools' => ['hardness.product.prices.prepare'], 'active' => true,
         ], [
             'id' => 'product:read',
@@ -203,6 +203,27 @@ final class ScopeCatalog
             'name' => 'Criar orçamentos',
             'description' => 'Permite criar um orçamento básico para a empresa vinculada à conexão MCP.',
             'tools' => ['hardness.quote.create', 'hardness.quote.generate_pdf_link'],
+            'active' => true,
+        ], [
+            'id' => 'purchase_quote:write',
+            'group' => 'Compras', 'subgroup' => 'Cotações', 'order' => 33,
+            'name' => 'Criar cotações de compra',
+            'description' => 'Permite registrar uma cotação de compra com itens informados na conversa ou extraídos de PDF, Excel ou foto. Aceita o código interno do produto ou o código do fornecedor; neste caso, confere a referência cadastrada para o fornecedor. Calcula os impostos, totaliza os valores e permite gerar o PDF da cotação.',
+            'tools' => ['hardness.purchase_quote.create', 'hardness.purchase_quote.generate_pdf_link'],
+            'active' => true,
+        ], [
+            'id' => 'purchase_order:write',
+            'group' => 'Compras', 'subgroup' => 'Ordens de compra', 'order' => 34,
+            'name' => 'Criar ordens de compra',
+            'description' => 'Permite registrar uma ordem de compra com itens informados na conversa ou extraídos de PDF, Excel ou foto. Aceita o código interno do produto ou o código do fornecedor; neste caso, confere a referência cadastrada para o fornecedor. Calcula impostos e totaliza os valores.',
+            'tools' => ['hardness.purchase_order.create'],
+            'active' => true,
+        ], [
+            'id' => 'purchase_invoice:read',
+            'group' => 'Compras', 'subgroup' => 'Notas fiscais de entrada', 'order' => 35,
+            'name' => 'Consultar notas fiscais de entrada',
+            'description' => 'Permite consultar notas fiscais de entrada, suas datas e etapas de compras, estoque e financeiro, itens com custos e referências, ordens de compra vinculadas e títulos a pagar. Também permite gerar o link da DANFE quando o XML recebido estiver disponível.',
+            'tools' => ['hardness.purchase_invoice.search', 'hardness.purchase_invoice.get', 'hardness.purchase_invoice.generate_danfe_link'],
             'active' => true,
         ], [
             'id' => 'quote:item:add',

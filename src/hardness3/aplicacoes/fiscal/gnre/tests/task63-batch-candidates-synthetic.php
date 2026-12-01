@@ -19,4 +19,6 @@ task63_candidate_assert(GnreBatchTransmissionCandidates::dueLabel('2026-11-10','
 task63_candidate_assert(GnreBatchTransmissionCandidates::dueLabel('','2026-11-11')==='11/11/2026','vencimento único de item deve ser exibido');
 task63_candidate_assert(GnreBatchTransmissionCandidates::dueLabel('','2026-11-11,2026-11-12')==='Múltiplos vencimentos','vencimentos distintos de itens devem ser resumidos');
 task63_candidate_assert(GnreBatchTransmissionCandidates::dueLabel('','')==='Não informado','ausência de vencimento deve ser informada corretamente');
+$candidateSource=(string)file_get_contents(__DIR__.'/../src/BatchTransmissionCandidates.php');
+task63_candidate_assert(strpos($candidateSource,'$finalAuthorization=')!==false&&strpos($candidateSource,'AND NOT $finalAuthorization')!==false,'autorização posterior deve impedir que rejeição histórica reapareça na fila');
 echo "Task 63 candidate behavior synthetic checks OK\n";

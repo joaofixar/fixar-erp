@@ -45,13 +45,6 @@ final class QuotePdfLinkTool implements ToolInterface
         } catch (\Throwable $exception) {
             // Keep the MCP response generic, but retain a server-side marker
             // for diagnosing renderer failures without logging quote data.
-            error_log(json_encode([
-                'event' => 'hardness_mcp_quote_pdf_generation_failure',
-                'exception_class' => get_class($exception),
-                'message' => $exception->getMessage(),
-                'file' => basename($exception->getFile()),
-                'line' => $exception->getLine(),
-            ], JSON_UNESCAPED_SLASHES));
             return $this->presenter->functionalError('quote_pdf_generation_failed', 'Não foi possível gerar o PDF deste orçamento agora. Tente novamente.', 'tools_call_quote_pdf_generation_failed');
         }
         $url = $result['pdf_url'] ?? '';

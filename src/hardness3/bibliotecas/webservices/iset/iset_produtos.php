@@ -49,7 +49,6 @@ class iset_produtos_
             $resultado['estado'] = ISET_CONSULTAS_PRODUTOS::ERRO;
             $resultado['mensagem'] = 'Não foi possível registrar o log da consulta.';
             $resultado['motivo'] = 'FALHA_LOG';
-            error_log('ISET: falha no log de consulta D009 #' . $d009Id);
         }
         return $resultado;
     }
@@ -218,13 +217,11 @@ SQL;
             $resultado['tentativa'] = isset($produto['tentativa']) ? $produto['tentativa'] : '';
             if (!$this->registrarResultado($empresaId, $produto, $resultado)) {
                 $resultado = array_merge($resultado, $this->pendencia('FALHA_LOG', 'Não foi possível registrar a conclusão. Pendência preservada.', $resultado['acao'], $resultado['statusHttp'], $resultado['idIset']));
-                error_log('ISET: falha no log final D009 #' . $d009Id . ' tentativa=' . $resultado['tentativa']);
             }
             if ($INT006) {
                 try { $this->controle()->finalizar($INT006, $resultado); }
                 catch (\Throwable $erro) {
                     $resultado = array_merge($resultado, $this->pendencia('FALHA_FILA', $erro->getMessage(), 'FALHA'));
-                    error_log('ISET: falha na fila D009 #' . $d009Id . ': ' . $erro->getMessage());
                     $this->registrarResultado($empresaId, $produto, $resultado);
                 }
             }
@@ -361,7 +358,6 @@ SQL;
         foreach ($dados as $item) if (is_array($item)) $candidatos[] = array('id' => isset($item['id']) ? $item['id'] : null, 'sku' => isset($item['cod_ref']) ? $item['cod_ref'] : null);
         $detalhes = array('requisicaoExecutada' => isset($resposta['requisicaoExecutada']) ? $resposta['requisicaoExecutada'] : !empty($resposta['diagnostico']['executada']), 'chamadas' => isset($resposta['chamadas']) ? $resposta['chamadas'] : array(), 'diagnostico' => isset($resposta['diagnostico']) ? $resposta['diagnostico'] : array('executada' => false), 'mensagem' => $resposta['mensagem'], 'candidatos' => $candidatos);
         if (!$this->registrarEvento($empresaId, $produto, $etapa, $resposta['ok'] ? INT_STATUS_INFO : INT_STATUS_ERRO, 'Resultado da chamada ISET.', $detalhes)) {
-            error_log('ISET: falha registrando ' . $etapa . ' D009 #' . $produto['D009_Id'] . ' tentativa=' . $produto['tentativa']);
             throw new \Exception('Falha ao registrar resposta ISET. Pendência preservada.');
         }
     }
@@ -408,7 +404,6 @@ SQL;
 SQL;
         $consulta = mysql_query($sqlD009);
         if (!$consulta) {
-            error_log('ISET: falha consultando D009 para alteração de fotos do D001 #' . $D001_Id . ': ' . mysql_error());
             return false;
         }
         $ok = true;
@@ -424,7 +419,6 @@ SQL;
             if (!$enviarImagens) continue;
             if (!$this->marcarProdutoPendenteAutomatico((int) $D009['D009_C004_Id'], (int) $D009['D009_Id'])) {
                 $ok = false;
-                error_log('ISET: falha marcando fotos do D001 #' . $D001_Id . ' no D009 #' . (int) $D009['D009_Id'] . ', empresa #' . (int) $D009['D009_C004_Id'] . '.');
             }
         }
         return $ok;
@@ -456,7 +450,6 @@ SQL;
             }
         } catch (\Throwable $erro) {
             $resumo['erro'] = $erro->getMessage();
-            error_log('ISET: automático bloqueado: ' . $erro->getMessage());
         }
         return $resumo;
     }
@@ -547,9 +540,9 @@ SQL;
             $this->controle()->finalizar($INT006, $this->pendencia($motivo, $resultado['mensagem']));
             return $resultado['mensagem'];
         } catch (\Throwable $erro) {
-            if (!$this->registrarEvento($empresaId, $produto, 'CONCLUSAO_CONSULTA', INT_STATUS_ERRO, $erro->getMessage(), array('decisao' => 'MANTER_PENDENCIA', 'motivo' => isset($motivo) ? $motivo : 'FALHA_CONSULTA'))) error_log('ISET: falha no log de consulta D009 #' . $d009Id . ' tentativa=' . $produto['tentativa']);
+            if (!$this->registrarEvento($empresaId, $produto, 'CONCLUSAO_CONSULTA', INT_STATUS_ERRO, $erro->getMessage(), array('decisao' => 'MANTER_PENDENCIA', 'motivo' => isset($motivo) ? $motivo : 'FALHA_CONSULTA'))) ;
             try { $this->controle()->finalizar($INT006, $this->pendencia(isset($motivo) ? $motivo : 'FALHA_CONSULTA', $erro->getMessage())); }
-            catch (\Throwable $falhaFila) { error_log('ISET: falha finalizando consulta D009 #' . $d009Id . ': ' . $falhaFila->getMessage()); }
+            catch (\Throwable $falhaFila) {  }
             throw $erro;
         }
     }
@@ -1083,7 +1076,6 @@ SQL;
             )
 SQL;
         if (mysql_query($sqlINT005) !== false) return true;
-        error_log('ISET: falha ao gravar histórico da sincronização do produto D009 #' . (int) $produto['D009_Id'] . '.');
         return false;
     }
     protected function atualizarStatusVinculo($empresaId, $d009Id, $status) { $empresaId = (int) $empresaId; $d009Id = (int) $d009Id; if ($empresaId <= 0 || $d009Id <= 0) return false; $status = mysql_real_escape_string(substr((string) $status, 0, 1)); return mysql_query("UPDATE INT003 SET INT003_Status_Ultima_Sincronizacao='{$status}',INT003_Data_Hora_Ultima_Sincronizacao=NOW() WHERE INT003_C004_Id='{$empresaId}' AND INT003_D009_Id='{$d009Id}'") !== false; }

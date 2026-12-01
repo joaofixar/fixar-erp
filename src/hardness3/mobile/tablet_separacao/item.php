@@ -151,6 +151,12 @@ tablet_separacao_header('Separar item', [
                     <?php endif; ?>
                 </figure>
             <?php endif; ?>
+            <?php if ((bool) tablet_separacao_config('mostrar_obs_logistica', false) && trim((string) ($item['logistics_observation'] ?? '')) !== ''): ?>
+                <div class="item-logistics-observation">
+                    <span class="metric-row__label">Obs. Logística</span>
+                    <strong><?php echo nl2br(h((string) $item['logistics_observation'])); ?></strong>
+                </div>
+            <?php endif; ?>
         </div>
 
         <div class="summary-grid summary-grid--four">
@@ -182,6 +188,9 @@ tablet_separacao_header('Separar item', [
                                 <?php echo h((string) ($location['address'] ?: $location['label'])); ?>
                             </strong>
                             <div class="location-list__details">
+                                <?php if ((int) ($location['t066_id'] ?? 0) > 0): ?>
+                                    <span>Id: <b><?php echo h((string) $location['t066_id']); ?></b></span>
+                                <?php endif; ?>
                                 <?php if ((string) ($location['lot'] ?? '') !== ''): ?>
                                     <span>Lote: <b><?php echo h((string) $location['lot']); ?></b></span>
                                 <?php endif; ?>
@@ -194,6 +203,11 @@ tablet_separacao_header('Separar item', [
                             <strong>
                                 <?php echo h(($location['address'] ?: $location['label']) . ' - ' . tablet_separacao_format_qty((float) ($location['stock_qty'] ?? 0))); ?>
                             </strong>
+                            <?php if ((int) ($location['t066_id'] ?? 0) > 0): ?>
+                                <div class="location-list__details">
+                                    <span>Id: <b><?php echo h((string) $location['t066_id']); ?></b></span>
+                                </div>
+                            <?php endif; ?>
                         <?php endif; ?>
                     </div>
                 <?php endforeach; ?>

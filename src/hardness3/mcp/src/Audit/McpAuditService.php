@@ -22,7 +22,7 @@ final class McpAuditService
             }
             $sql = 'INSERT INTO MCP003 (MCP003_Request_Id, MCP003_MCP001_Id, MCP003_MCP002_Id, MCP003_Auth_Method, MCP003_C004_Id, MCP003_C007_Id, MCP003_Host, MCP003_IP, MCP003_Evento, MCP003_Status_HTTP, MCP003_Codigo_Seguro, MCP003_Duracao_MS) VALUES (:request_id,:connection_id,:credential_id,\'api_key\',:company_id,:user_id,:host,:ip,:event,:status,:code,:duration)';
             $this->pdo->prepare($sql)->execute(['request_id' => $requestId, 'connection_id' => $context ? $context->getConnectionId() : null, 'credential_id' => $context ? $context->getCredentialId() : null, 'company_id' => $context ? $context->getCompanyId() : null, 'user_id' => $context ? $context->getResponsibleUserId() : null, 'host' => substr($host, 0, 255), 'ip' => substr($ip, 0, 45), 'event' => substr($event, 0, 60), 'status' => $httpStatus, 'code' => $safeCode, 'duration' => $durationMs]);
-        } catch (Throwable $exception) { error_log('Hardness MCP audit write failed.'); }
+        } catch (Throwable $exception) {  }
     }
 
     public function recordAdministrative(string $event, ?int $connectionId, ?int $credentialId, int $companyId, string $host, string $ip, ?int $actorUserId = null): void

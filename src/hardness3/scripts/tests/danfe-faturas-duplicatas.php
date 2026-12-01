@@ -10,6 +10,7 @@ set_error_handler(function ($severity, $message, $file, $line) {
 $raiz = dirname(__DIR__, 2);
 chdir($raiz . '/hardness/danfe');
 require_once $raiz . '/hardness/class/danfe400.php';
+require_once $raiz . '/hardness/class/danfe_rt400.php';
 
 // O PHP CLI deste ambiente nao tem ext-dom. Estes objetos implementam
 // apenas a leitura de nos usada pelo formatador. Com ext-dom, usa XML real.
@@ -74,8 +75,30 @@ function listaDanfeTeste($tag, $registros)
 function montarDanfeTeste($duplicatas, $pagamentos, $parcelas = array())
 {
     $danfe = new \hardness\danfe();
-    return $danfe->montarFaturasDuplicatas(listaDanfeTeste('dup', $duplicatas),
-        listaDanfeTeste('detPag', $pagamentos), $parcelas);
+    $dup = listaDanfeTeste('dup', $duplicatas);
+    $detPag = listaDanfeTeste('detPag', $pagamentos);
+    $html = $danfe->montarFaturasDuplicatas($dup, $detPag, $parcelas);
+    $rtc = new \hardness\danfe_rt400();
+    $rtc->parcelas = $parcelas;
+    $metodo = new ReflectionMethod($rtc, 'parcelasCobranca');
+    $metodo->setAccessible(true);
+    $texto = '';
+    $linhas = $metodo->invoke($rtc, $dup, $detPag);
+    foreach (array_slice($linhas, 0, 9) as $linha) {
+        if ($linha['numero'] !== '') { $texto .= $linha['numero'] . ' '; }
+        if ($linha['meio'] !== '') { $texto .= $linha['meio'] . ' '; }
+        if ($linha['vencimento'] !== '') {
+            $texto .= date('d/m/y', strtotime($linha['vencimento']));
+        } elseif ($linha['tipo'] != '90') {
+            $texto .= 'À VISTA ';
+        }
+        $texto .= ' R$' . number_format((float) $linha['valor'], 2, ',', '.') . '  ';
+    }
+    // O novo quadro comporta todas as parcelas e mantém os nomes completos.
+    $comparar = count($linhas) >= 7 ? str_replace('DEP BANC ', 'DEPÓSITO BANCÁRIO ', $html) : $html;
+    verificarDanfeTeste($texto === html_entity_decode(str_replace('&nbsp;', ' ', strip_tags($comparar)), ENT_QUOTES, 'UTF-8'),
+        'O novo layout diverge do antigo ao identificar as parcelas.');
+    return $html;
 }
 
 function verificarDanfeTeste($condicao, $mensagem)

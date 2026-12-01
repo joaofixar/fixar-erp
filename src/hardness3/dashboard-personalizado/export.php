@@ -403,7 +403,8 @@ function dashboardExportarPdf($resultado)
     $indicador = $resultado['indicador'];
     list($cabecalho, $linhas) = dashboardExportarTabela($resultado);
     $detalhamentoExportado = !empty($resultado['_detalhamentoExportado']);
-    $orientacao = count($cabecalho) > 2 ? 'L' : 'P';
+    $custosRelatorio = !empty($resultado['custosProducaoRelatorio']);
+    $orientacao = count($cabecalho) > 2 || $custosRelatorio ? 'L' : 'P';
     $pdf = new DashboardIndicadorPdf($orientacao, $detalhamentoExportado ? 'A3' : 'A4');
     $pdf->tituloRelatorio = isset($indicador['titulo']) ? $indicador['titulo'] : 'Indicador';
     $pdf->subtituloRelatorio = isset($indicador['subtitulo']) ? $indicador['subtitulo'] : '';
@@ -426,6 +427,11 @@ function dashboardExportarPdf($resultado)
         $pdf->SetFont('Arial', '', 8);
         $pdf->Cell(0, 5, dashboardExportarPdfTexto($resumo['titulo'] . ': ' . dashboardExportarFormatar($resumo['valor'], $resumo['formato'], !empty($resumo['textoNulo']) ? $resumo['textoNulo'] : null)), 0, 1);
     }
+    if ($custosRelatorio) {
+        $pdf->SetFont('Arial', '', 8);
+        $pdf->MultiCell(0, 4, dashboardExportarPdfTexto('Processos realizados: custo estimado pelas taxas atuais da OP. Custos ausentes e OPs compartilhadas sem rateio permanecem como Não apurado.'), 0, 'L');
+        $pdf->Ln(3);
+    }
     if (!empty($resultado['desempenhoComercial'])) {
         $pdf->SetFont('Arial', '', 8);
         foreach (dashboardComercialResumoExportacao($resultado['desempenhoComercial']) as $metrica) {
@@ -442,17 +448,22 @@ function dashboardExportarPdf($resultado)
     } else {
         $grupos = dashboardExportarPdfGruposColunas($larguras, $larguraDisponivel);
     }
+    // Os relatórios de custos já têm resumo acima e tabelas nos blocos.
+    // Evita repetir o resumo e reservar uma página só para essa repetição.
+    if ($custosRelatorio) $grupos = array();
     foreach ($grupos as $indiceGrupo => $grupo) {
         if ($indiceGrupo > 0) $pdf->AddPage();
         dashboardExportarPdfImprimirTabela($pdf, $cabecalho, $linhas, $larguras, $grupo, $indiceGrupo + 1, count($grupos));
     }
+    $primeiroBlocoCustos = $custosRelatorio;
     if (!$detalhamentoExportado) foreach (isset($resultado['secoes']) ? $resultado['secoes'] : array() as $secao) {
         if (!empty($secao['somenteGrafico'])) continue;
         list($cabecalhoSecao, $linhasSecao) = dashboardExportarTabela(array('indicador' => array('listagem' => array('colunas' => $secao['colunas'])), 'listagem' => $secao['linhas']));
         $largurasSecao = dashboardExportarPdfLarguras($pdf, $cabecalhoSecao, $linhasSecao);
         $gruposSecao = dashboardExportarPdfGruposColunas($largurasSecao, $larguraDisponivel);
         foreach ($gruposSecao as $indiceSecao => $grupoSecao) {
-            $pdf->AddPage();
+            if ($primeiroBlocoCustos) { $pdf->Ln(4); $primeiroBlocoCustos = false; }
+            else $pdf->AddPage();
             $pdf->SetFont('Arial', 'B', 10);
             $pdf->MultiCell(0, 6, dashboardExportarPdfTexto($secao['titulo']), 0, 'L');
             $pdf->SetFont('Arial', '', 8);
@@ -460,7 +471,7 @@ function dashboardExportarPdf($resultado)
             dashboardExportarPdfImprimirTabela($pdf, $cabecalhoSecao, $linhasSecao, $largurasSecao, $grupoSecao, $indiceSecao + 1, count($gruposSecao));
         }
     }
-    $pdf->Output(dashboardExportarNomeArquivo($pdf->tituloRelatorio, 'pdf'), 'D');
+    $pdf->Output(dashboardExportarNomeArquivo($pdf->tituloRelatorio, 'pdf'), $custosRelatorio ? 'I' : 'D');
     exit;
 }
 

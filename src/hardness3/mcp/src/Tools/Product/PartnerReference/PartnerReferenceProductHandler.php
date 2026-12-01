@@ -23,7 +23,11 @@ final class PartnerReferenceProductHandler
         if ($partner === null) {
             return ['partner' => null, 'result' => []];
         }
-        $products = $this->repository->findProductsByPartnerReference($context->getCompanyId(), $input->getPartnerCode(), $input->getRole(), $input->getReferenceCode());
-        return ['partner' => $partner, 'result' => PartnerReferenceProductOutput::fromProducts($products, $input->getPartnerCode(), $input->getRole(), $input->getReferenceCode())];
+        if (!$input->isBatch()) {
+            $products = $this->repository->findProductsByPartnerReference($context->getCompanyId(), $input->getPartnerCode(), $input->getRole(), $input->getReferenceCode());
+            return ['partner' => $partner, 'result' => PartnerReferenceProductOutput::fromProducts($products, $input->getPartnerCode(), $input->getRole(), $input->getReferenceCode())];
+        }
+        $products = $this->repository->findProductsByPartnerReferences($context->getCompanyId(), $input->getPartnerCode(), $input->getRole(), $input->getReferenceCodes());
+        return ['partner' => $partner, 'result' => PartnerReferenceProductOutput::fromBatchProducts($products, $input->getPartnerCode(), $input->getRole(), $input->getReferenceCodes())];
     }
 }

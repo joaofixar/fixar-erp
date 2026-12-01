@@ -668,7 +668,6 @@ while ($mT117 = mysql_fetch_array($cSql_T117))
     //-- Código para Protesto 
 	//-- Posição: 221   221  9(1)
     $instrucaoProtesto = (empty($mT117['Instrucao_Protesto_1'])) ? '3' : $mT117['Instrucao_Protesto_1'];
-    error_log("qual a instrucaoProtesto ".$instrucaoProtesto);
     $cString .= prepararCampo("Código para Protesto","Num",1,0,"{$instrucaoProtesto}");
 
     //-- Número de Dias para Protesto 
@@ -1020,7 +1019,6 @@ $cString .= _SALTO_LINHA;
 //-----------------------------------------------------------------------------------//
 
 $RegistrosArquivo++;
-error_log("qual o o RegistrosArquivo ".$RegistrosArquivo);
 //-- Código do Banco na Compensação
 //-- Posição: 001   003  x(1) 
 $cString .= prepararCampo("Código do Banco na Compensação","Num",3,0,"001");

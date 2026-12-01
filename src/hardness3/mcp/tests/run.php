@@ -60,6 +60,15 @@ use HardnessMcp\Tools\Quote\Create\QuoteCreateGatewayInterface;
 use HardnessMcp\Tools\Quote\Pdf\QuotePdfGatewayInterface;
 use HardnessMcp\Tools\IdeSmt\Quote\GenerateOrderByDestination\IdeSmtGenerateOrderGatewayInterface;
 use HardnessMcp\Tools\IdeSmt\Quote\GenerateOrderByDestination\IdeSmtOrderDestination;
+use HardnessMcp\Tools\PurchaseQuote\PurchaseQuoteCreateGatewayInterface;
+use HardnessMcp\Tools\PurchaseQuote\PurchaseQuoteToolsModule;
+use HardnessMcp\Tools\PurchaseQuote\PurchaseQuotePdfGatewayInterface;
+use HardnessMcp\Tools\PurchaseQuote\PurchaseQuoteRepositoryInterface;
+use HardnessMcp\Tools\PurchaseOrder\PurchaseOrderCreateGatewayInterface;
+use HardnessMcp\Tools\PurchaseOrder\PurchaseOrderToolsModule;
+use HardnessMcp\Tools\PurchaseInvoice\PurchaseInvoiceRepositoryInterface;
+use HardnessMcp\Tools\PurchaseInvoice\PurchaseInvoiceDanfeGatewayInterface;
+use HardnessMcp\Tools\PurchaseInvoice\PurchaseInvoiceToolsModule;
 use HardnessMcp\Tools\Company\Domain\CompanyRepositoryInterface;
 use HardnessMcp\Tools\Partner\Domain\PartnerRepositoryInterface;
 use HardnessMcp\Tools\Product\Domain\ProductRepositoryInterface;
@@ -73,6 +82,43 @@ use HardnessMcp\Tools\ToolDefinition;
 use HardnessMcp\Tools\ToolExecutionResult;
 use HardnessMcp\Tools\ToolInterface;
 use HardnessMcp\Tools\ToolRegistry;
+
+class TestPurchaseQuoteCreateGateway implements PurchaseQuoteCreateGatewayInterface
+{
+    public array $arguments = [];
+    public function create(array $arguments, ExecutionContext $context): array { $this->arguments = $arguments; return ['success' => true, 'quote_id' => 1, 'items_count' => count($arguments['items'] ?? []), 'product_total' => 25.00, 'ipi_total' => 1.25, 'total_amount' => 26.25]; }
+}
+
+class TestPurchaseOrderCreateGateway implements PurchaseOrderCreateGatewayInterface
+{
+    public array $arguments = [];
+    public function create(array $arguments, ExecutionContext $context): array { $this->arguments = $arguments; return ['success' => true, 'order_id' => 2, 'items_count' => count($arguments['items'] ?? []), 'product_total' => 25.00, 'ipi_total' => 1.25, 'total_amount' => 26.25]; }
+}
+
+final class TestPurchaseInvoiceRepository implements PurchaseInvoiceRepositoryInterface
+{
+    public function search(int $companyId, array $filters, int $limit): array { return $companyId === 3 ? [$this->header()] : []; }
+    public function findById(int $companyId, int $invoiceId): ?array { return $companyId === 3 && $invoiceId === 31 ? ['header'=>$this->header(), 'items'=>[['T014_Id'=>1,'T014_Codigo_Produto'=>'0007','T014_Codigo_Produto_Fornecedor'=>'0007','T014_Descricao_Produto'=>'Produto recebido','T014_Quantidade'=>'2','T014_Valor_Custo_Unitario'=>'12.50','T014_Valor_Total_Custo'=>'25.00','T014_Valor_Custo_Final_Unitario'=>'13.00','T014_Valor_Total_Custo_Final'=>'26.00','T014_Valor_IPI'=>'1.00','T014_Valor_ICMS'=>'2.00','T014_Valor_ICMS_Substituicao'=>'0','T014_Flag_Divergencia'=>'N','D001_Id'=>14,'D001_Codigo_Produto'=>'100001','D001_Descricao_Produto'=>'Produto interno','D037_Unidade'=>'UN','T014_T225_Id'=>80,'order_id'=>59]], 'orders'=>[['T224_Id'=>59,'T224_Data_Emissao'=>'2026-11-27','T224_Nome_Status'=>'Pendente','T224_Valor_Total'=>'26.00']], 'titles'=>[]] : null; }
+    private function header(): array { return ['T013_Id'=>31,'T013_Numero_Nota_Fiscal'=>'123','T013_Serie'=>'1','T013_Data_Emissao'=>'2026-11-20','T013_Data_Entrada'=>'2026-11-21','T013_Data_Entrada_Estoque'=>null,'T013_Data_Financeiro'=>null,'T013_Flag_Travar_Nota'=>'S','T013_Flag_Estoque_Finalizado'=>'N','T013_Flag_Financeiro_Finalizado'=>'N','T013_Flag_Cancelada'=>'N','T013_Tipo'=>'1','T013_Chave_Acesso_Nfe'=>'12345678901234567890','T013_Numero_Protocolo_Nfe'=>'123456','T013_Valor_Total'=>'26.00','T013_Valor_Total_Produtos'=>'25.00','T013_Valor_Frete'=>'0','T013_Valor_Total_IPI'=>'1.00','T013_Valor_Total_ICMS'=>'2.00','T013_Valor_ICMS_Substituicao'=>'0','T013_Valor_Total_PIS'=>'0','T013_Valor_Total_COFINS'=>'0','D024_Id'=>8,'D024_Nome_Empresa'=>'Fornecedor teste','D024_Nome_Fantasia'=>'','D024_Cnpj'=>'12345678000199','D024_Cpf'=>null,'D018_UF'=>'PR','D006_Codigo_CFOP'=>'1102','D006_Descricao'=>'Compra']; }
+}
+final class TestPurchaseInvoiceDanfeGateway implements PurchaseInvoiceDanfeGatewayInterface { public function generate(int $invoiceId, ExecutionContext $context): array { return ['pdf_url'=>'https://cliente.fastcrud.com.br/hardness3/whatsapp/invoice-'.$invoiceId.'.pdf']; } }
+
+final class TestPurchaseQuotePdfGateway implements PurchaseQuotePdfGatewayInterface
+{
+    public function generate(int $quoteId, ExecutionContext $context): array
+    {
+        return ['pdf_url' => 'https://cliente.fastcrud.com.br/hardness3/whatsapp/purchase-' . $quoteId . '.pdf'];
+    }
+}
+
+final class TestPurchaseQuoteRepository implements PurchaseQuoteRepositoryInterface
+{
+    public function findById(int $companyId, int $quoteId): ?array
+    {
+        return $companyId === 1 && $quoteId === 1 ? ['T218_Id' => 1, 'T218_C004_Id' => 1] : null;
+    }
+}
+
 use HardnessMcp\Tools\Validation\ToolArgumentsValidator;
 
 class TestRateLimiter implements RateLimiterInterface
@@ -208,6 +254,18 @@ class TestProductRepository implements ProductRepositoryInterface, PartnerRefere
         if ($partnerCode === 7 && $role === 'customer' && $referenceCode === 'X%_') { return [['D001_Id' => 13, 'D001_Codigo_Produto' => 'ESCAPE', 'D001_Descricao_Produto' => 'Código literal', 'D037_Unidade' => 'UN']]; }
         if ($partnerCode === 8 && $role === 'supplier' && $referenceCode === 'SUP-001') { return [['D001_Id' => 14, 'D001_Codigo_Produto' => 'SUP001', 'D001_Descricao_Produto' => 'Produto fornecedor', 'D037_Unidade' => 'UN']]; }
         return [];
+    }
+
+    public function findProductsByPartnerReferences(int $companyId, int $partnerCode, string $role, array $referenceCodes): array
+    {
+        $rows = [];
+        foreach ($referenceCodes as $referenceCode) {
+            foreach ($this->findProductsByPartnerReference($companyId, $partnerCode, $role, $referenceCode) as $product) {
+                $product['D083_Codigo_Produto_Fornecedor'] = $referenceCode;
+                $rows[] = $product;
+            }
+        }
+        return $rows;
     }
 }
 
@@ -412,7 +470,7 @@ class TestBootstrap extends Bootstrap
 
     protected function createJsonRpcServer(array $config, PDO $pdo): JsonRpcServer
     {
-        $registry = (new ToolCatalogFactory([new CompanyToolsModule($this->getCompanyRepository(), $this->getPartnerRepository()), new ProductToolsModule($this->getProductRepository(), $this->getProductRepository()), new QuoteToolsModule($this->getQuoteRepository(), null, null, null, $this->getQuoteRepository()), new SalesToolsModule($this->getSalesSummaryRepository()), new FinanceToolsModule(new TestFinanceSummaryRepository()), new OrderToolsModule($this->getOrderBacklogRepository())]))->createRegistry();
+        $registry = (new ToolCatalogFactory([new CompanyToolsModule($this->getCompanyRepository(), $this->getPartnerRepository()), new ProductToolsModule($this->getProductRepository(), $this->getProductRepository()), new QuoteToolsModule($this->getQuoteRepository(), null, null, null, $this->getQuoteRepository()), new PurchaseQuoteToolsModule(new TestPurchaseQuoteCreateGateway()), new PurchaseOrderToolsModule(new TestPurchaseOrderCreateGateway()), new PurchaseInvoiceToolsModule(new TestPurchaseInvoiceRepository(), new TestPurchaseInvoiceDanfeGateway()), new SalesToolsModule($this->getSalesSummaryRepository()), new FinanceToolsModule(new TestFinanceSummaryRepository()), new OrderToolsModule($this->getOrderBacklogRepository())]))->createRegistry();
         return new JsonRpcServer($config, new ToolExecutor($registry));
     }
 
@@ -683,8 +741,8 @@ $quoteCreateGateway = new TestQuoteCreateGateway();
 $quotePdfGateway = new TestQuotePdfGateway();
 $catalogProductRepository = new TestProductRepository();
 $catalogQuoteRepository = new TestQuoteRepository();
-$companyCatalog = (new ToolCatalogFactory([new CompanyToolsModule(new TestCompanyRepository(), new TestPartnerRepository()), new ProductToolsModule($catalogProductRepository, $catalogProductRepository), new QuoteToolsModule($catalogQuoteRepository, $quoteCreateGateway, $quotePdfGateway, null, $catalogQuoteRepository), new SalesToolsModule(new TestSalesSummaryRepository()), new FinanceToolsModule(new TestFinanceSummaryRepository()), new OrderToolsModule(new TestOrderBacklogRepository()), ItemReportToolsModule::fromPdo(new TestPdo()), CommercialToolsModule::fromPdo(new TestPdo()), new IdeSmtToolsModule(new TestIdeSmtGenerateOrderGateway(), null), new SystemToolsModule(new TestContextPilotGateway())]))->createRegistry();
-mcpAssert(array_map(static function (ToolInterface $tool): string { return $tool->getDefinition()->getName(); }, $companyCatalog->all()) === ['hardness.company.get_current', 'hardness.partner.search', 'hardness.partner.get', 'hardness.partner.get_by_document', 'hardness.product.search', 'hardness.product.get_by_partner_reference', 'hardness.product.prices.prepare', 'hardness.product.prices.apply', 'hardness.product.prices.history', 'hardness.product.prices.export', 'hardness.product.prices.reversal_prepare', 'hardness.product.prices.reversal_apply', 'hardness.quote.search', 'hardness.quote.get_by_id', 'hardness.quote.summary', 'hardness.quote.create', 'hardness.quote.generate_pdf_link', 'hardness.quote_item.add', 'hardness.quote_item.update', 'hardness.quote_item.delete', 'hardness.sales.summary', 'hardness.finance.receivables_summary', 'hardness.finance.payables_summary', 'hardness.finance.cash_flow_summary', 'hardness.order.summary', 'hardness.quote.item_summary', 'hardness.order.item_summary', 'hardness.sales.item_summary', 'hardness.product.conversion_summary', 'hardness.commercial.opportunities', 'hardness.ide_smt.quote.generate_order_by_destination', 'hardness.system.context_pilot'], 'explicit modules must register the approved public Tool catalog');
+$companyCatalog = (new ToolCatalogFactory([new CompanyToolsModule(new TestCompanyRepository(), new TestPartnerRepository()), new ProductToolsModule($catalogProductRepository, $catalogProductRepository), new QuoteToolsModule($catalogQuoteRepository, $quoteCreateGateway, $quotePdfGateway, null, $catalogQuoteRepository), new PurchaseQuoteToolsModule(new TestPurchaseQuoteCreateGateway(), new TestPurchaseQuotePdfGateway(), new TestPurchaseQuoteRepository()), new PurchaseOrderToolsModule(new TestPurchaseOrderCreateGateway()), new PurchaseInvoiceToolsModule(new TestPurchaseInvoiceRepository(), new TestPurchaseInvoiceDanfeGateway()), new SalesToolsModule(new TestSalesSummaryRepository()), new FinanceToolsModule(new TestFinanceSummaryRepository()), new OrderToolsModule(new TestOrderBacklogRepository()), ItemReportToolsModule::fromPdo(new TestPdo()), CommercialToolsModule::fromPdo(new TestPdo()), new IdeSmtToolsModule(new TestIdeSmtGenerateOrderGateway(), null), new SystemToolsModule(new TestContextPilotGateway())]))->createRegistry();
+mcpAssert(array_map(static function (ToolInterface $tool): string { return $tool->getDefinition()->getName(); }, $companyCatalog->all()) === ['hardness.company.get_current', 'hardness.partner.search', 'hardness.partner.get', 'hardness.partner.get_by_document', 'hardness.product.search', 'hardness.product.get_by_partner_reference', 'hardness.product.prices.prepare', 'hardness.product.prices.apply', 'hardness.product.prices.history', 'hardness.product.prices.export', 'hardness.product.prices.reversal_prepare', 'hardness.product.prices.reversal_apply', 'hardness.quote.search', 'hardness.quote.get_by_id', 'hardness.quote.summary', 'hardness.quote.create', 'hardness.quote.generate_pdf_link', 'hardness.quote_item.add', 'hardness.quote_item.update', 'hardness.quote_item.delete', 'hardness.purchase_quote.create', 'hardness.purchase_quote.generate_pdf_link', 'hardness.purchase_order.create', 'hardness.purchase_invoice.search', 'hardness.purchase_invoice.get', 'hardness.purchase_invoice.generate_danfe_link', 'hardness.sales.summary', 'hardness.finance.receivables_summary', 'hardness.finance.payables_summary', 'hardness.finance.cash_flow_summary', 'hardness.order.summary', 'hardness.quote.item_summary', 'hardness.order.item_summary', 'hardness.sales.item_summary', 'hardness.product.conversion_summary', 'hardness.commercial.opportunities', 'hardness.ide_smt.quote.generate_order_by_destination', 'hardness.system.context_pilot'], 'explicit modules must register the approved public Tool catalog');
 $legacyTestTenant = \HardnessMcp\Tenant\ResolvedTenantContext::fromResolvedTenant(['host'=>'legacy.test','conf_file'=>'legacy.php','dbDatabase'=>'legacy','dbHost'=>'localhost','dbUser'=>'user','dbPass'=>'pass']);
 require_once dirname(__DIR__) . '/src/Tools/LegacyReports/LegacyReportsTools.php';
 $legacyCatalogRoot = sys_get_temp_dir() . '/hardness-mcp-legacy-catalog-' . bin2hex(random_bytes(6));
@@ -735,9 +793,29 @@ mcpAssert($legacyHandlerBootstrap->handle(new Request('GET', '/mcp', 'cliente.fa
 $companyCatalog = new ToolRegistry(array_merge($companyCatalog->all(), (new \HardnessMcp\Tools\Catalog\LegacyReportsToolsModule(new \HardnessMcp\Tools\LegacyReports\LegacyReportCatalog(), new \HardnessMcp\Tools\LegacyReports\LegacyReportGateway(new TestPdo(), $legacyTestTenant)))->tools()));
 (new ToolCatalogConsistencyValidator())->assertConsistent($companyCatalog, $scopeCatalog);
 $publicCatalogServer = new JsonRpcServer($config, new ToolExecutor($companyCatalog));
-$publicCatalogList = $publicCatalogServer->handle('{"jsonrpc":"2.0","id":89,"method":"tools/list"}', '2025-11-25', new ExecutionContext(7, 8, 3, 9, ['company:read', 'partner:search', 'partner:lookup', 'product:read', 'product:partner-reference:lookup', 'product:prices:prepare', 'product:prices:apply', 'product:prices:history', 'product:prices:export', 'product:prices:reverse', 'quote:read', 'quote:item-report:read', 'quote:report:read', 'quote:write', 'sales:read', 'order:report:read', 'order:item-report:read', 'sales:item-report:read', 'product:conversion-report:read', 'commercial:opportunities:read'], 'api_key', null, null, null, null, true));
+$publicCatalogList = $publicCatalogServer->handle('{"jsonrpc":"2.0","id":89,"method":"tools/list"}', '2025-11-25', new ExecutionContext(7, 8, 3, 9, ['company:read', 'partner:search', 'partner:lookup', 'product:read', 'product:partner-reference:lookup', 'product:prices:prepare', 'product:prices:apply', 'product:prices:history', 'product:prices:export', 'product:prices:reverse', 'quote:read', 'quote:item-report:read', 'quote:report:read', 'quote:write', 'sales:read', 'order:report:read', 'order:item-report:read', 'sales:item-report:read', 'product:conversion-report:read', 'commercial:opportunities:read', 'purchase_order:write', 'purchase_quote:write', 'purchase_invoice:read'], 'api_key', null, null, null, null, true));
 $publicCatalogNames = array_column($publicCatalogList->getPayload()['result']['tools'] ?? [], 'name');
-mcpAssert($publicCatalogNames === ['hardness_company_get_current', 'hardness_partner_search', 'hardness_partner_get', 'hardness_partner_get_by_document', 'hardness_product_search', 'hardness_product_get_by_partner_reference', 'hardness_product_prices_prepare', 'hardness_product_prices_apply', 'hardness_product_prices_history', 'hardness_product_prices_export', 'hardness_product_prices_reversal_prepare', 'hardness_product_prices_reversal_apply', 'hardness_quote_search', 'hardness_quote_get_by_id', 'hardness_quote_summary', 'hardness_quote_create', 'hardness_quote_generate_pdf_link', 'hardness_sales_summary', 'hardness_order_summary', 'hardness_quote_item_summary', 'hardness_order_item_summary', 'hardness_sales_item_summary', 'hardness_product_conversion_summary', 'hardness_commercial_opportunities', 'hardness_system_context_pilot'], 'tools/list must preserve catalog order and expose only normalized public Tool names');
+mcpAssert($publicCatalogNames === ['hardness_company_get_current', 'hardness_partner_search', 'hardness_partner_get', 'hardness_partner_get_by_document', 'hardness_product_search', 'hardness_product_get_by_partner_reference', 'hardness_product_prices_prepare', 'hardness_product_prices_apply', 'hardness_product_prices_history', 'hardness_product_prices_export', 'hardness_product_prices_reversal_prepare', 'hardness_product_prices_reversal_apply', 'hardness_quote_search', 'hardness_quote_get_by_id', 'hardness_quote_summary', 'hardness_quote_create', 'hardness_quote_generate_pdf_link', 'hardness_purchase_quote_create', 'hardness_purchase_quote_generate_pdf_link', 'hardness_purchase_order_create', 'hardness_purchase_invoice_search', 'hardness_purchase_invoice_get', 'hardness_purchase_invoice_generate_danfe_link', 'hardness_sales_summary', 'hardness_order_summary', 'hardness_quote_item_summary', 'hardness_order_item_summary', 'hardness_sales_item_summary', 'hardness_product_conversion_summary', 'hardness_commercial_opportunities', 'hardness_system_context_pilot'], 'tools/list must preserve catalog order and expose only normalized public Tool names');
+$purchaseQuoteCall = '{"jsonrpc":"2.0","id":90,"method":"tools/call","params":{"name":"hardness_purchase_quote_create","arguments":{"supplier_id":8,"items":[{"product_id":14,"quantity":2,"price":12.5,"supplier_code":"SUP-001"}]}}}';
+$purchaseQuoteResponse = $publicCatalogServer->handle($purchaseQuoteCall, '2025-11-25', new ExecutionContext(7, 8, 3, 9, ['purchase_quote:write'], 'api_key', null, null, null, null, true));
+mcpAssert(($purchaseQuoteResponse->getPayload()['result']['structuredContent']['status'] ?? null) === 'created', 'purchase quote create must accept a numeric price and supplier code alias');
+$purchaseQuotePdfCall = '{"jsonrpc":"2.0","id":91,"method":"tools/call","params":{"name":"hardness_purchase_quote_generate_pdf_link","arguments":{"quote_id":1}}}';
+$purchaseQuotePdfResponse = $publicCatalogServer->handle($purchaseQuotePdfCall, '2025-11-25', new ExecutionContext(7, 8, 1, 9, ['purchase_quote:write'], 'api_key', null, null, null, null, true));
+mcpAssert(($purchaseQuotePdfResponse->getPayload()['result']['structuredContent']['pdf_url'] ?? null) === 'https://cliente.fastcrud.com.br/hardness3/whatsapp/purchase-1.pdf', 'purchase quote PDF tool must return the gateway link only for a quote in the connected company');
+$purchaseOrderCall = '{"jsonrpc":"2.0","id":92,"method":"tools/call","params":{"name":"hardness_purchase_order_create","arguments":{"supplier_id":8,"items":[{"product_id":14,"quantity":2,"price":12.5,"supplier_code":"SUP-001"}]}}}';
+$purchaseOrderResponse = $publicCatalogServer->handle($purchaseOrderCall, '2025-11-25', new ExecutionContext(7, 8, 3, 9, ['purchase_order:write'], 'api_key', null, null, null, null, true));
+mcpAssert(($purchaseOrderResponse->getPayload()['result']['structuredContent']['status'] ?? null) === 'created' && ($purchaseOrderResponse->getPayload()['result']['structuredContent']['order_id'] ?? null) === 2, 'purchase order create must accept a numeric price and supplier code alias');
+$purchaseInvoiceContext = new ExecutionContext(7, 8, 3, 9, ['purchase_invoice:read'], 'api_key', null, null, null, null, true);
+$purchaseInvoiceSearchResponse = $publicCatalogServer->handle('{"jsonrpc":"2.0","id":93,"method":"tools/call","params":{"name":"hardness_purchase_invoice_search","arguments":{"date_from":"2026-11-01","date_to":"2026-11-30"}}}', '2025-11-25', $purchaseInvoiceContext);
+$purchaseInvoiceSearch = $purchaseInvoiceSearchResponse->getPayload()['result']['structuredContent'] ?? [];
+mcpAssert(($purchaseInvoiceSearch['count'] ?? null) === 1 && ($purchaseInvoiceSearch['items'][0]['id'] ?? null) === 31 && ($purchaseInvoiceSearch['items'][0]['entered_at'] ?? null) === '2026-11-21' && array_key_exists('stock_finalized_at', $purchaseInvoiceSearch['items'][0]) && array_key_exists('financial_finalized_at', $purchaseInvoiceSearch['items'][0]) && ($purchaseInvoiceSearch['items'][0]['workflow']['stock']['status'] ?? null) === 'pending', 'purchase invoice search must return compact headers, operational dates, and workflow stages');
+$purchaseInvoiceGetResponse = $publicCatalogServer->handle('{"jsonrpc":"2.0","id":94,"method":"tools/call","params":{"name":"hardness_purchase_invoice_get","arguments":{"invoice_id":31}}}', '2025-11-25', $purchaseInvoiceContext);
+$purchaseInvoiceDetail = $purchaseInvoiceGetResponse->getPayload()['result']['structuredContent'] ?? [];
+mcpAssert(($purchaseInvoiceDetail['items'][0]['supplier_product_code'] ?? null) === '0007' && ($purchaseInvoiceDetail['items'][0]['final_unit_cost'] ?? null) === '13.00' && ($purchaseInvoiceDetail['items'][0]['order_id'] ?? null) === 59 && ($purchaseInvoiceDetail['orders'][0]['id'] ?? null) === 59, 'purchase invoice detail must include the supplier item reference, final ERP cost, and linked purchase order');
+$purchaseInvoiceDanfeResponse = $publicCatalogServer->handle('{"jsonrpc":"2.0","id":95,"method":"tools/call","params":{"name":"hardness_purchase_invoice_generate_danfe_link","arguments":{"invoice_id":31}}}', '2025-11-25', $purchaseInvoiceContext);
+mcpAssert(($purchaseInvoiceDanfeResponse->getPayload()['result']['structuredContent']['pdf_url'] ?? null) === 'https://cliente.fastcrud.com.br/hardness3/whatsapp/invoice-31.pdf', 'purchase invoice DANFE tool must return a company-scoped generated link');
+$purchaseInvoiceCrossCompany = $publicCatalogServer->handle('{"jsonrpc":"2.0","id":96,"method":"tools/call","params":{"name":"hardness_purchase_invoice_get","arguments":{"invoice_id":31}}}', '2025-11-25', new ExecutionContext(7, 8, 4, 9, ['purchase_invoice:read'], 'api_key', null, null, null, null, true));
+mcpAssert(($purchaseInvoiceCrossCompany->getPayload()['result']['structuredContent']['error']['code'] ?? null) === 'purchase_invoice_not_found', 'purchase invoice detail must not disclose a note from another company');
 foreach ($publicCatalogNames as $publicCatalogName) {
     mcpAssert(preg_match('/^[a-zA-Z0-9_-]{1,64}$/', $publicCatalogName) === 1 && strpos($publicCatalogName, '.') === false, 'every public Tool name must contain only letters, numbers, underscores, or hyphens');
 }
@@ -997,6 +1075,10 @@ $partnerReferenceBootstrap->setScopes(['product:partner-reference:lookup']);
 $partnerReferenceResponse = $partnerReferenceBootstrap->handle(new Request('POST', '/mcp', 'cliente.fastcrud.com.br', $partnerReferenceCall, $toolsHeaders), $config);
 $partnerReferencePayload = $partnerReferenceResponse->getPayload()['result']['structuredContent'] ?? [];
 mcpAssert(($partnerReferencePayload['items'][0] ?? null) === ['id'=>11,'code'=>'ABC001','description'=>'Produto teste','unit'=>'UN','source'=>'partner_reference'] && ($partnerReferencePayload['partner_code'] ?? null) === 7 && ($partnerReferencePayload['role'] ?? null) === 'customer' && ($partnerReferencePayload['reference_code'] ?? null) === 'ABC-001' && ($partnerReferencePayload['selection_required'] ?? null) === false, 'customer partner reference lookup must return the quote-compatible product and explicit source');
+$partnerReferenceBatchCall = '{"jsonrpc":"2.0","id":331,"method":"tools/call","params":{"name":"hardness_product_get_by_partner_reference","arguments":{"partner_code":7,"role":"customer","reference_codes":["ABC-001","MISSING","MULTI"]}}}';
+$partnerReferenceBatchResponse = $partnerReferenceBootstrap->handle(new Request('POST', '/mcp', 'cliente.fastcrud.com.br', $partnerReferenceBatchCall, $toolsHeaders), $config);
+$partnerReferenceBatchPayload = $partnerReferenceBatchResponse->getPayload()['result']['structuredContent'] ?? [];
+mcpAssert(($partnerReferenceBatchPayload['results'][0]['status'] ?? null) === 'found' && ($partnerReferenceBatchPayload['results'][1]['status'] ?? null) === 'not_found' && ($partnerReferenceBatchPayload['results'][2]['status'] ?? null) === 'ambiguous' && ($partnerReferenceBatchPayload['results'][0]['items'][0]['id'] ?? null) === 11, 'partner reference batch lookup must return one exact outcome for each submitted code');
 $partnerReferenceProductId = (int) ($partnerReferencePayload['items'][0]['id'] ?? 0);
 $quoteFromPartnerReferenceCall = json_encode(['jsonrpc'=>'2.0','id'=>94,'method'=>'tools/call','params'=>['name'=>'hardness_quote_create','arguments'=>['customer_id'=>12,'items'=>[['product_id'=>$partnerReferenceProductId,'quantity'=>1]]]]]);
 $quoteFromPartnerReferenceResponse = $quoteCreateServer->handle((string) $quoteFromPartnerReferenceCall, '2025-11-25', $quoteCreateContext);
@@ -1183,7 +1265,7 @@ $response = $discoveryBootstrap->handle(new Request('GET', '/.well-known/oauth-p
 $protectedMetadata = $response->getPayload();
 mcpAssert($response->getStatus() === 200 && ($response->getHeaders()['Content-Type'] ?? null) === 'application/json; charset=utf-8', 'protected-resource metadata must be public JSON over GET');
 mcpAssert(($protectedMetadata['resource'] ?? null) === 'https://cliente.fastcrud.com.br/mcp' && ($protectedMetadata['authorization_servers'] ?? null) === ['https://cliente.fastcrud.com.br'], 'protected-resource metadata must use configured canonical URLs, never the request host');
-mcpAssert(($protectedMetadata['scopes_supported'] ?? null) === ['commercial:opportunities:read', 'company:read', 'finance:payables:read', 'finance:receivables:read', 'ide_smt:quote:order:generate', 'legacy_reports:read', 'order:item-report:read', 'order:report:read', 'partner:lookup', 'partner:search', 'product:conversion-report:read', 'product:partner-reference:lookup', 'product:prices:apply', 'product:prices:export', 'product:prices:history', 'product:prices:prepare', 'product:prices:reverse', 'product:read', 'quote:item-report:read', 'quote:item:add', 'quote:item:delete', 'quote:item:update', 'quote:read', 'quote:report:read', 'quote:write', 'sales:item-report:read', 'sales:read'] && ($protectedMetadata['bearer_methods_supported'] ?? null) === ['header'], 'protected-resource metadata must advertise the active MCP scope catalogue and bearer header method');
+mcpAssert(($protectedMetadata['scopes_supported'] ?? null) === ['commercial:opportunities:read', 'company:read', 'finance:payables:read', 'finance:receivables:read', 'ide_smt:quote:order:generate', 'legacy_reports:read', 'order:item-report:read', 'order:report:read', 'partner:lookup', 'partner:search', 'product:conversion-report:read', 'product:partner-reference:lookup', 'product:prices:apply', 'product:prices:export', 'product:prices:history', 'product:prices:prepare', 'product:prices:reverse', 'product:read', 'purchase_invoice:read', 'purchase_order:write', 'purchase_quote:write', 'quote:item-report:read', 'quote:item:add', 'quote:item:delete', 'quote:item:update', 'quote:read', 'quote:report:read', 'quote:write', 'sales:item-report:read', 'sales:read'] && ($protectedMetadata['bearer_methods_supported'] ?? null) === ['header'], 'protected-resource metadata must advertise the active MCP scope catalogue and bearer header method');
 $fallbackProtected = $discoveryBootstrap->handle(new Request('GET', '/.well-known/oauth-protected-resource', 'cliente.fastcrud.com.br', '', []), $config);
 mcpAssert($fallbackProtected->getStatus() === 200 && $fallbackProtected->getPayload() === $protectedMetadata, 'protected-resource fallback metadata must match the /mcp variant');
 $connectionOnePdo = new TestAdminPdo();

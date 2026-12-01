@@ -33,7 +33,7 @@ final class McpFrameworkBridge
         return $this->executeInternal($context, $operation, false);
     }
 
-    /** @return array{success:bool,quote_id:int,items_count:int} */
+    /** @return array{success:bool,quote_id:int,items_count:int,product_total:float,ipi_total:float,total_amount:float} */
     public function executeMcp001CreateQuote(LegacyExecutionContext $context, array $quoteData): array
     {
         $result = $this->executeInternal($context, function () use ($quoteData): array {
@@ -59,6 +59,58 @@ final class McpFrameworkBridge
             throw new LegacyBridgeException('quote_result_invalid');
         }
         return $result;
+    }
+
+    /** @return array{success:bool,quote_id:int,items_count:int} */
+    public function executeMcp001CreatePurchaseQuote(LegacyExecutionContext $context, array $quoteData): array
+    {
+        $result = $this->executeInternal($context, function () use ($quoteData): array {
+            $connection = $GLOBALS['g']['conexaoBanco'] ?? null;
+            if (!$connection instanceof \mysqli || !$connection->query('SET AUTOCOMMIT=0') || !$connection->begin_transaction()) throw new LegacyBridgeException('quote_transaction_begin_failed');
+            try {
+                require_once $this->erpRootPath . 'bibliotecas/classes/MCP001.php';
+                $result = (new \hardness\MCP001())->criarCotacaoCompra($quoteData);
+                if (!$connection->commit()) throw new LegacyBridgeException('quote_transaction_commit_failed');
+                return $result;
+            } catch (\Throwable $exception) {
+                $connection->rollback();
+                throw $exception;
+            } finally {
+                unset($GLOBALS['g']['mcpPurchaseQuoteTransaction']);
+                $connection->autocommit(true);
+            }
+        }, true);
+        if (!is_array($result) || ($result['success'] ?? false) !== true || (int) ($result['quote_id'] ?? 0) <= 0 || (int) ($result['items_count'] ?? 0) <= 0) throw new LegacyBridgeException('quote_result_invalid');
+        return array('success' => true, 'quote_id' => (int) $result['quote_id'], 'items_count' => (int) $result['items_count'], 'product_total' => (float) ($result['product_total'] ?? 0), 'ipi_total' => (float) ($result['ipi_total'] ?? 0), 'total_amount' => (float) ($result['total_amount'] ?? 0));
+    }
+
+    /** @return array{success:bool,order_id:int,items_count:int,product_total:float,ipi_total:float,total_amount:float} */
+    public function executeMcp001CreatePurchaseOrder(LegacyExecutionContext $context, array $orderData): array
+    {
+        $result = $this->executeInternal($context, function () use ($orderData): array {
+            $connection = $GLOBALS['g']['conexaoBanco'] ?? null;
+            if (!$connection instanceof \mysqli || !$connection->query('SET AUTOCOMMIT=0') || !$connection->begin_transaction()) {
+                throw new LegacyBridgeException('purchase_order_transaction_begin_failed');
+            }
+            try {
+                require_once $this->erpRootPath . 'bibliotecas/classes/MCP001.php';
+                $result = (new \hardness\MCP001())->criarOrdemCompra($orderData);
+                if (!$connection->commit()) {
+                    throw new LegacyBridgeException('purchase_order_transaction_commit_failed');
+                }
+                return $result;
+            } catch (\Throwable $exception) {
+                $connection->rollback();
+                throw $exception;
+            } finally {
+                unset($GLOBALS['g']['mcpPurchaseOrderTransaction']);
+                $connection->autocommit(true);
+            }
+        }, true);
+        if (!is_array($result) || ($result['success'] ?? false) !== true || (int) ($result['order_id'] ?? 0) <= 0 || (int) ($result['items_count'] ?? 0) <= 0) {
+            throw new LegacyBridgeException('purchase_order_result_invalid');
+        }
+        return array('success' => true, 'order_id' => (int) $result['order_id'], 'items_count' => (int) $result['items_count'], 'product_total' => (float) ($result['product_total'] ?? 0), 'ipi_total' => (float) ($result['ipi_total'] ?? 0), 'total_amount' => (float) ($result['total_amount'] ?? 0));
     }
 
     /** @return array<string,mixed> */
@@ -127,6 +179,87 @@ final class McpFrameworkBridge
             throw new LegacyBridgeException('quote_pdf_share_unavailable');
         }
         return '/hardness3/whatsapp/' . $shareFilename;
+    }
+
+    /**
+     * Generates the standard EST015 PDF and publishes an unguessable copy in
+     * the same share area used by the sales-quote PDF tool.
+     */
+    public function executeEst015GeneratePurchaseQuotePdf(LegacyExecutionContext $context, int $quoteId): string
+    {
+        if ($quoteId <= 0) { throw new LegacyBridgeException('purchase_quote_pdf_invalid'); }
+        $result = $this->execute($context, function () use ($quoteId): array {
+            require_once $this->erpRootPath . 'bibliotecas/classes/EST015.php';
+            $generated = (new \hardness\EST015())->montarEmail($quoteId);
+            return is_array($generated) ? $generated : [];
+        });
+        $webPath = is_array($result) && isset($result['AnexosWeb'][0]) && is_string($result['AnexosWeb'][0]) ? $result['AnexosWeb'][0] : '';
+        $attachment = is_array($result) && isset($result['Anexos'][0]) && is_string($result['Anexos'][0]) ? $result['Anexos'][0] : '';
+        $expectedAttachment = 'dados_usuarios/' . $context->getTenant()->getDatabase() . '/tmp/cotacao-compra-' . $quoteId . '.pdf';
+        if ($attachment !== $expectedAttachment || $webPath !== '/hardness3/' . $expectedAttachment || !is_file($this->erpRootPath . $attachment)) {
+            throw new LegacyBridgeException('purchase_quote_pdf_generation_failed');
+        }
+        $shareDirectory = $this->erpRootPath . 'whatsapp';
+        if ((!is_dir($shareDirectory) && !mkdir($shareDirectory, 0775, true)) || !is_dir($shareDirectory) || !is_writable($shareDirectory)) {
+            throw new LegacyBridgeException('purchase_quote_pdf_share_unavailable');
+        }
+        try {
+            $shareFilename = bin2hex(random_bytes(24)) . '.pdf';
+        } catch (\Throwable $exception) {
+            throw new LegacyBridgeException('purchase_quote_pdf_share_unavailable');
+        }
+        $sharePath = $shareDirectory . '/' . $shareFilename;
+        if (!copy($this->erpRootPath . $attachment, $sharePath) || !is_file($sharePath) || filesize($sharePath) <= 0) {
+            @unlink($sharePath);
+            throw new LegacyBridgeException('purchase_quote_pdf_share_unavailable');
+        }
+        return '/hardness3/whatsapp/' . $shareFilename;
+    }
+
+    /**
+     * Renders the same entry-NF DANFE used by EST004, but keeps the legacy
+     * endpoint private and publishes only an unguessable copy after checking
+     * both the company and the received XML in the authenticated context.
+     */
+    public function executeEst004GeneratePurchaseInvoiceDanfe(LegacyExecutionContext $context, int $invoiceId): string
+    {
+        if ($invoiceId <= 0) { throw new LegacyBridgeException('purchase_invoice_danfe_invalid'); }
+        $pdf = $this->execute($context, function () use ($context, $invoiceId): string {
+            $connection = $GLOBALS['g']['conexaoBanco'] ?? null;
+            if (!$connection instanceof \mysqli) { throw new LegacyBridgeException('purchase_invoice_danfe_unavailable'); }
+            $statement = $connection->prepare('SELECT T013_Numero_Protocolo_Nfe FROM T013 WHERE T013_Id=? AND T013_C004_Id=? LIMIT 1');
+            if (!$statement) { throw new LegacyBridgeException('purchase_invoice_danfe_unavailable'); }
+            $companyId = $context->getCompanyId(); $statement->bind_param('ii', $invoiceId, $companyId); $statement->execute();
+            $row = $statement->get_result()->fetch_assoc(); $statement->close();
+            $protocol = is_array($row) ? (string)($row['T013_Numero_Protocolo_Nfe'] ?? '') : '';
+            if ($protocol === '' || !preg_match('/^[0-9A-Za-z_-]{1,64}$/', $protocol)) { throw new LegacyBridgeException('purchase_invoice_danfe_xml_unavailable'); }
+            // EST004 stores received XMLs in the legacy data root. This can
+            // differ from hardness3/dados_usuarios when both roots coexist.
+            $legacyDataPath = (string) ($GLOBALS['g']['pathDadosAntigo'] ?? '');
+            $xml = $legacyDataPath . 'nfe/xml/recebido/' . $protocol . '.xml';
+            if (!is_file($xml) || filesize($xml) <= 0) { throw new LegacyBridgeException('purchase_invoice_danfe_xml_unavailable'); }
+            $previousGet = $_GET; $previousRequest = $_REQUEST; $previousDirectory = getcwd();
+            $bufferLevel = ob_get_level();
+            $GLOBALS['g']['mcpDanfeRender'] = true;
+            try {
+                $_GET['T013_Id'] = (string)$invoiceId; $_REQUEST['T013_Id'] = (string)$invoiceId;
+                if (!@chdir($this->erpRootPath . 'hardness/nota_recebida')) { throw new LegacyBridgeException('purchase_invoice_danfe_unavailable'); }
+                ob_start(); include $this->erpRootPath . 'hardness/nota_recebida/gerar_danfe.php'; $output = (string)ob_get_clean();
+                header_remove('Content-Type'); header_remove('Content-Disposition');
+                if (strncmp($output, '%PDF-', 5) !== 0) { throw new LegacyBridgeException('purchase_invoice_danfe_generation_failed'); }
+                return $output;
+            } finally {
+                while (ob_get_level() > $bufferLevel) { @ob_end_clean(); }
+                $_GET = $previousGet; $_REQUEST = $previousRequest; unset($GLOBALS['g']['mcpDanfeRender']);
+                if (is_string($previousDirectory) && $previousDirectory !== '') { @chdir($previousDirectory); }
+            }
+        });
+        $shareDirectory = $this->erpRootPath . 'whatsapp';
+        if ((!is_dir($shareDirectory) && !mkdir($shareDirectory, 0775, true)) || !is_dir($shareDirectory) || !is_writable($shareDirectory)) { throw new LegacyBridgeException('purchase_invoice_danfe_share_unavailable'); }
+        try { $filename = bin2hex(random_bytes(24)) . '.pdf'; } catch (\Throwable $exception) { throw new LegacyBridgeException('purchase_invoice_danfe_share_unavailable'); }
+        $path = $shareDirectory . '/' . $filename;
+        if (file_put_contents($path, $pdf, LOCK_EX) === false || !is_file($path) || filesize($path) <= 0) { @unlink($path); throw new LegacyBridgeException('purchase_invoice_danfe_share_unavailable'); }
+        return '/hardness3/whatsapp/' . $filename;
     }
 
     /**
@@ -216,12 +349,7 @@ final class McpFrameworkBridge
                     $chunk = ob_get_clean();
                     if (is_string($chunk)) { $legacyOutput = $chunk . $legacyOutput; }
                 }
-                if (trim($legacyOutput) !== '') {
-                    error_log(json_encode([
-                        'event' => 'hardness_mcp_ide_smt_legacy_output_discarded',
-                        'quote_id' => $quoteId,
-                    ]));
-                }
+                if (trim($legacyOutput) !== '') { }
             }
 
             $status = (int) ($order['T005_Flag_Status'] ?? 0);
@@ -254,14 +382,7 @@ final class McpFrameworkBridge
 
     private function logIdeSmtPostProcessingFailure(\Throwable $exception, int $quoteId, int $orderId): void
     {
-        error_log(json_encode([
-            'event' => 'hardness_mcp_ide_smt_order_post_processing_failed',
-            'quote_id' => $quoteId,
-            'order_id' => $orderId,
-            'exception_class' => get_class($exception),
-            'file' => basename($exception->getFile()),
-            'line' => $exception->getLine(),
-        ]));
+        // Removendo error_log
     }
 
     /** @return array<string,mixed>|null */
@@ -386,12 +507,6 @@ final class McpFrameworkBridge
                     return true;
                 }
                 $origin = preg_replace('/[^A-Za-z0-9_-]/', '_', basename($file)) ?: 'unknown';
-                error_log(json_encode([
-                    'event' => 'hardness_mcp_legacy_runtime_warning',
-                    'severity' => $severity,
-                    'file' => basename($file),
-                    'line' => $line,
-                ]));
                 throw new LegacyBridgeException(substr('legacy_warning_' . $origin . '_' . $line, 0, 60));
             });
             $errorHandlerInstalled = true;
@@ -414,9 +529,6 @@ final class McpFrameworkBridge
             $output = ob_get_clean();
             $bufferStarted = false;
             if (trim($output) !== '') {
-                error_log(json_encode([
-                    'event' => 'hardness_mcp_legacy_unexpected_output',
-                ]));
                 throw new LegacyBridgeException('legacy_unexpected_output');
             }
 
@@ -448,7 +560,7 @@ final class McpFrameworkBridge
     private function legacyFailureCode(\Throwable $exception): ?string
     {
         $code = $exception->getMessage();
-        if (preg_match('/\A(?:customer_not_authorized|customer_not_ready_for_quote|responsible_user_not_seller|quote_header_insert_failed|quote_header_extension_insert_failed|quote_item_unavailable|quote_item_locked|quote_not_pending|quote_item_invalid|quote_item_invalid_value|quote_item_creation_failed|quote_item_invalid_position|quote_item_price_unavailable|quote_item_retryable|quote_item_write_failed|product_not_available_for_company|product_services_not_supported|product_availability_validation_failed|product_service_validation_failed|quote_transaction_begin_failed|quote_transaction_commit_failed|quote_result_invalid|legacy_write_audit_unavailable|legacy_runtime_warning|legacy_warning_[A-Za-z0-9_-]{1,44}|legacy_unexpected_output)\z/', $code) === 1) {
+        if (preg_match('/\A(?:customer_not_authorized|customer_not_ready_for_quote|responsible_user_not_seller|supplier_not_authorized|supplier_quote_not_allowed|quote_header_insert_failed|quote_header_update_failed|quote_header_extension_insert_failed|quote_group_lock_failed|quote_item_unavailable|quote_item_locked|quote_not_pending|quote_item_invalid|quote_item_invalid_value|quote_item_creation_failed|quote_item_invalid_position|quote_item_price_unavailable|quote_item_retryable|quote_item_write_failed|purchase_quote_invalid|purchase_quote_item_invalid:[1-9][0-9]*|purchase_quote_item_creation_failed:[1-9][0-9]*|purchase_quote_tax_update_failed|purchase_quote_item_totalization_failed|purchase_quote_header_totalization_failed|supplier_reference_lookup_failed|supplier_reference_(?:ambiguous|unmapped|conflict):[1-9][0-9]*|internal_code_conflict:[1-9][0-9]*|product_not_available_for_company(?::[1-9][0-9]*)?|product_services_not_supported|product_availability_validation_failed|product_service_validation_failed|quote_transaction_begin_failed|quote_transaction_commit_failed|quote_result_invalid|legacy_write_audit_unavailable|legacy_runtime_warning|legacy_warning_[A-Za-z0-9_-]{1,44}|legacy_unexpected_output)\z/', $code) === 1) {
             return $code;
         }
         $file = preg_replace('/[^A-Za-z0-9_-]/', '_', basename($exception->getFile())) ?: 'unknown';
@@ -548,6 +660,8 @@ final class McpFrameworkBridge
             'session' => $GLOBALS['_SESSION'] ?? null,
             'remote_addr_exists' => array_key_exists('REMOTE_ADDR', $_SERVER),
             'remote_addr' => $_SERVER['REMOTE_ADDR'] ?? null,
+            'http_host_exists' => array_key_exists('HTTP_HOST', $_SERVER),
+            'http_host' => $_SERVER['HTTP_HOST'] ?? null,
             'timezone' => date_default_timezone_get(),
             't005_id_exists' => array_key_exists('T005_Id', $GLOBALS),
             't005_id' => $GLOBALS['T005_Id'] ?? null,
@@ -561,6 +675,7 @@ final class McpFrameworkBridge
         if ($state['conf_exists']) { $GLOBALS['confUsuario'] = $state['conf']; } else { unset($GLOBALS['confUsuario']); }
         if ($state['session_exists']) { $GLOBALS['_SESSION'] = $state['session']; } else { unset($GLOBALS['_SESSION']); }
         if ($state['remote_addr_exists']) { $_SERVER['REMOTE_ADDR'] = $state['remote_addr']; } else { unset($_SERVER['REMOTE_ADDR']); }
+        if ($state['http_host_exists']) { $_SERVER['HTTP_HOST'] = $state['http_host']; } else { unset($_SERVER['HTTP_HOST']); }
         if ($state['t005_id_exists']) { $GLOBALS['T005_Id'] = $state['t005_id']; } else { unset($GLOBALS['T005_Id']); }
         if (is_string($state['timezone']) && $state['timezone'] !== '') { date_default_timezone_set($state['timezone']); }
         if (is_string($state['cwd']) && $state['cwd'] !== '') { @chdir($state['cwd']); }
@@ -571,6 +686,9 @@ final class McpFrameworkBridge
         $tenant = $context->getTenant();
         $database = $tenant->getDatabase();
         $dataPath = 'dados_usuarios/' . $database . '/';
+        // The legacy configuration resolves the installation from HTTP_HOST.
+        // Keep the value derived from the resolved tenant, never from client input.
+        $_SERVER['HTTP_HOST'] = $context->getCanonicalHost();
 
         $GLOBALS['confUsuario'] = [
             'dbDatabase' => $database,

@@ -39,6 +39,7 @@ final class ApplyPricesRepository
                     if($row['MCP021_Status']==='ready') for($n=1;$n<=5;$n++) {
                         if($row['MCP021_Selecionado_'.$n] && $row['MCP021_Preco_'.$n.'_Depois']==='0.0000000000' && !$a['allow_zero']) throw new \RuntimeException('zero_approval_required');
                     }
+                    if($row['MCP021_Status']==='ready' && $row['MCP021_Selecionado_Valor_Preco_Tabela'] && $row['MCP021_Valor_Preco_Tabela_Depois']==='0.0000000000' && !$a['allow_zero']) throw new \RuntimeException('zero_approval_required');
                 }
                 $this->query("UPDATE MCP020 SET MCP020_Status='processing',MCP020_Data_Aprovacao=UTC_TIMESTAMP(),MCP020_Data_Inicio=UTC_TIMESTAMP(),MCP020_C007_Id_Aprovacao=?,MCP020_MCP001_Id_Aprovacao=?,MCP020_Aprovar_Parcial=?,MCP020_Aprovar_Zero=? WHERE MCP020_Id=?",[$c->getResponsibleUserId(),$c->getConnectionId(),(int)$a['allow_partial'],(int)$a['allow_zero'],$b['MCP020_Id']]);
             }
@@ -91,6 +92,14 @@ final class ApplyPricesRepository
         $extra=$this->query('SELECT * FROM D009A WHERE D009A_D009_Id=? FOR UPDATE',[$p['D009_Id']])->fetchAll(PDO::FETCH_ASSOC);
         if(count($extra)>1)return 'ambiguous_product';
         $a=$extra[0]??null; $set=[]; $values=[];
+        if($item['MCP021_Selecionado_Valor_Preco_Tabela']) {
+            if(!$this->samePrice($p['D009_Valor_Preco_Tabela'],$item['MCP021_Valor_Preco_Tabela_Antes']))return 'table_value_changed';
+            $new=$item['MCP021_Valor_Preco_Tabela_Depois'];
+            if($new===null) {
+                if($item['MCP021_MCP021_Id_Original']===null)throw new \RuntimeException('invalid_snapshot');
+            } elseif(PreparePricesInput::decimal($new)!==$new || PreparePricesInput::tableValue(substr($new,0,-5))!==$new)throw new \RuntimeException('invalid_snapshot');
+            $set[]='D009_Valor_Preco_Tabela=?'; $values[]=$new===null?null:substr($new,0,-5);
+        }
         // The snapshot keeps all five prices for audit, but only selected prices are writes.
         // An unrelated price must not prevent applying a selected price.
         for($n=1;$n<=5;$n++) {
@@ -105,18 +114,19 @@ final class ApplyPricesRepository
         }
         // SQL triggers remain active. Do not invoke unrelated legacy PHP stock/cost hooks.
         if($set || $item['MCP021_Selecionado_5']) {
-            $set[]='D009_Data_Alteracao_Preco=UTC_TIMESTAMP()';
+            if($item['MCP021_Selecionado_1'] || $item['MCP021_Selecionado_2'] || $item['MCP021_Selecionado_3'] || $item['MCP021_Selecionado_4'] || $item['MCP021_Selecionado_5']) $set[]='D009_Data_Alteracao_Preco=UTC_TIMESTAMP()';
             $values[]=$p['D009_Id']; $values[]=$company;
             $this->query('UPDATE D009 SET '.implode(',',$set).' WHERE D009_Id=? AND D009_C004_Id=?',$values);
         }
         if($item['MCP021_Selecionado_5'])$this->query('UPDATE D009A SET D009A_Preco_5=? WHERE D009A_Id=? AND D009A_D009_Id=?',[$item['MCP021_Preco_5_Depois'],$a['D009A_Id'],$p['D009_Id']]);
-        $after=$this->query('SELECT D009_Preco_1,D009_Preco_2,D009_Preco_3,D009_Preco_4 FROM D009 WHERE D009_Id=?',[$p['D009_Id']])->fetch(PDO::FETCH_ASSOC);
+        $after=$this->query('SELECT D009_Preco_1,D009_Preco_2,D009_Preco_3,D009_Preco_4,D009_Valor_Preco_Tabela FROM D009 WHERE D009_Id=?',[$p['D009_Id']])->fetch(PDO::FETCH_ASSOC);
         $fifth=$this->query('SELECT D009A_Preco_5 FROM D009A WHERE D009A_D009_Id=?',[$p['D009_Id']])->fetch(PDO::FETCH_ASSOC);
         for($n=1;$n<=5;$n++) {
             if(!$item['MCP021_Selecionado_'.$n])continue;
             $current=$n===5?($fifth['D009A_Preco_5']??null):$after['D009_Preco_'.$n];
             if(!$this->samePrice($current,$item['MCP021_Preco_'.$n.'_Depois']))throw new \RuntimeException('price_not_persisted');
         }
+        if($item['MCP021_Selecionado_Valor_Preco_Tabela'] && !$this->samePrice($after['D009_Valor_Preco_Tabela'],$item['MCP021_Valor_Preco_Tabela_Depois']))throw new \RuntimeException('table_value_not_persisted');
         return null;
     }
 

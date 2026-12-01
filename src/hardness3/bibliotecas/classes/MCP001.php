@@ -4,8 +4,239 @@ namespace hardness;
 
 definirClasse('MCP001');
 
+final class MCP001CotacaoCompraForm
+{
+    private array $values;
+    public function __construct(array $values) { $this->values = $values; }
+    public function campoValorEnviado($name) { return $this->values[$name] ?? ''; }
+}
+
 class MCP001_
 {
+    /**
+     * Creates one purchase quote using the shared EST015 header and item
+     * routines. The caller must own a transaction on the legacy connection.
+     * @return array{success:bool,quote_id:int,items_count:int,product_total:float,ipi_total:float,total_amount:float}
+     */
+    public function criarCotacaoCompra(array $dados): array
+    {
+        global $g;
+        $supplierId = (int) ($dados['supplier_id'] ?? 0);
+        $items = $dados['items'] ?? null;
+        if ($supplierId <= 0 || !is_array($items) || count($items) < 1 || count($items) > 100) throw new \RuntimeException('purchase_quote_invalid');
+        $supplierQuery = mysql_query("SELECT D024_Id FROM D024 WHERE D024_Id='{$supplierId}' AND D024_Flag_Ativo='S' AND D024_Flag_Fornecedor='S' LIMIT 1");
+        if (!$supplierQuery || mysql_num_rows($supplierQuery) !== 1) throw new \RuntimeException('supplier_not_authorized');
+        $companyId = (int) ($g['empresaAtual'] ?? 0);
+        if ($companyId <= 0) throw new \RuntimeException('legacy_context_unavailable');
+
+        $normalized = array();
+        foreach ($items as $index => $item) {
+            if (!is_array($item) || !isset($item['product_id'], $item['quantity']) || !is_numeric($item['product_id']) || (int) $item['product_id'] <= 0 || !is_numeric($item['quantity']) || (float) $item['quantity'] <= 0) throw new \RuntimeException('purchase_quote_item_invalid:' . ($index + 1));
+            $productId = (int) $item['product_id'];
+            $quantity = (float) $item['quantity'];
+            $code = isset($item['source_code']) ? (string) $item['source_code'] : (isset($item['supplier_code']) ? (string) $item['supplier_code'] : '');
+            if (isset($item['source_code'], $item['supplier_code']) && (string) $item['source_code'] !== (string) $item['supplier_code']) throw new \RuntimeException('purchase_quote_item_invalid:' . ($index + 1));
+            if ($code !== '') {
+                $codeSql = mysql_real_escape_string($code);
+                $mapping = mysql_query("SELECT DISTINCT d083.D083_D001_Id FROM D083 d083 INNER JOIN D001 d001 ON d001.D001_Id=d083.D083_D001_Id WHERE d083.D083_D024_Id='{$supplierId}' AND d083.D083_Codigo_Produto_Fornecedor='{$codeSql}' AND d001.D001_Flag_Ativo='S'");
+                if (!$mapping) throw new \RuntimeException('supplier_reference_lookup_failed');
+                $mapped = array(); while ($row = mysql_fetch_assoc($mapping)) $mapped[] = (int) $row['D083_D001_Id'];
+                if (count($mapped) > 1) throw new \RuntimeException('supplier_reference_ambiguous:' . ($index + 1));
+                if (count($mapped) === 0) throw new \RuntimeException('supplier_reference_unmapped:' . ($index + 1));
+                if ($mapped[0] !== $productId) throw new \RuntimeException('supplier_reference_conflict:' . ($index + 1));
+            }
+            $product = mysql_query("SELECT d001.D001_Id,d001.D001_Codigo_Produto,d001.D001_Descricao_Produto,d001.D001_D037_Id,d001.D001_D005_Id,d009.D009_Id,d009.D009_D049_Id,d009.D009_C004_Id FROM D001 d001 INNER JOIN D049 d049 ON d049.D049_D001_Id=d001.D001_Id INNER JOIN D009 d009 ON d009.D009_D049_Id=d049.D049_Id WHERE d001.D001_Id='{$productId}' AND d001.D001_Flag_Ativo='S' AND d009.D009_C004_Id='{$companyId}' ORDER BY d009.D009_Id LIMIT 1");
+            $productRow = $product ? mysql_fetch_assoc($product) : false;
+            if (!$productRow) throw new \RuntimeException('product_not_available_for_company:' . ($index + 1));
+            if (isset($item['internal_code']) && (string) $item['internal_code'] !== '') {
+                if ((string) $item['internal_code'] !== (string) $productRow['D001_Codigo_Produto']) throw new \RuntimeException('internal_code_conflict:' . ($index + 1));
+            }
+            $price = null;
+            if (array_key_exists('unit_price', $item) && $item['unit_price'] !== null && $item['unit_price'] !== '') {
+                if (!is_numeric($item['unit_price']) || (float) $item['unit_price'] < 0) throw new \RuntimeException('purchase_quote_item_invalid:' . ($index + 1));
+                $price = (float) $item['unit_price'];
+            } else {
+                require_once 'bibliotecas/classes/CAD002.php';
+                $cad = new \hardness\CAD002();
+                $price = (float) gCorrigeNumeroInverte($cad->cad002RetornaPrecoCompra((int) $productRow['D009_Id'], null, $supplierId));
+            }
+            $normalized[] = array('product' => $productRow, 'quantity' => $quantity, 'price' => $price, 'source_code' => $code);
+        }
+
+        require_once 'bibliotecas/classes/EST015.php';
+        $est = new \hardness\EST015();
+        $g['mcpPurchaseQuoteTransaction'] = true;
+        try {
+            $quoteId = $est->incluirCabecalhoCotacao(array('supplier_id' => $supplierId));
+            if (!is_int($quoteId) && !(is_numeric($quoteId) && (int) $quoteId > 0)) throw new \RuntimeException(is_string($quoteId) ? $quoteId : 'quote_header_insert_failed');
+            $quoteId = (int) $quoteId;
+            foreach ($normalized as $index => $item) {
+                $p = $item['product'];
+                $header = mysql_query("SELECT T218_D006_Id FROM T218 WHERE T218_Id='{$quoteId}' AND T218_C004_Id='{$companyId}'");
+                $headerRow = $header ? mysql_fetch_assoc($header) : false;
+                if (!$headerRow) throw new \RuntimeException('quote_header_insert_failed');
+                $itemCfop = $est->retornaCFOP($supplierId, (int) $p['D009_Id'], $companyId);
+                if ($itemCfop === false) $itemCfop = (int) ($headerRow['T218_D006_Id'] ?? 0);
+                $form = new MCP001CotacaoCompraForm(array(
+                    'T219_D009_Id' => (int) $p['D009_Id'], 'T219_D144_Id' => 0,
+                    // EST015 parses the browser's pt-BR numeric format.
+                    'T219_Quantidade' => number_format((float) $item['quantity'], 4, ',', '.'),
+                    'T219_Valor_Preco_Sem_Desconto_Unitario' => number_format((float) $item['price'], 4, ',', '.'),
+                    'T219_D037_Id' => (int) $p['D001_D037_Id'],
+                    'T219_Descricao_Produto' => (string) $p['D001_Descricao_Produto'],
+                    'T219_Codigo_Produto' => (string) $p['D001_Codigo_Produto'], 'T219_IPV' => '',
+                    'T219_D006_Id' => (int) $itemCfop, 'T219_T218_Id' => $quoteId,
+                    // Keep the supplier's original reference on the item for
+                    // traceability. EST015 skips CAD002/D083 updates while
+                    // this MCP transaction is active.
+                    'T219_Codigo_Substituto' => (string) $item['source_code'], 'T219_Numero_Pedido_Compra' => '', 'T219_Item_Pedido_Compra' => '',
+                    'T219_Observacao' => '', 'T219_Aliquota_IPI' => 0, 'idVeiculoOrcamento' => 0,
+                    'T219_D005_Id' => (int) $p['D001_D005_Id'], 'T219_Percentual_Desconto' => 0,
+                ));
+                $itemResult = $est->incluirProduto($form);
+                if ($itemResult !== true) throw new \RuntimeException('purchase_quote_item_creation_failed:' . ($index + 1));
+            }
+            // In the screen, the header CFOP is left blank when the user
+            // does not choose one. EST015 applies the calculated CFOP to each
+            // item, which is the effective fiscal value for the quotation.
+            if (!mysql_query("UPDATE T218 SET T218_D006_Id='0' WHERE T218_Id='{$quoteId}' AND T218_C004_Id='{$companyId}'")) {
+                throw new \RuntimeException('quote_header_update_failed');
+            }
+            $totals = mysql_query("SELECT T218_Valor_Total_Produtos,T218_Valor_Total_IPI,T218_Valor_Total FROM T218 WHERE T218_Id='{$quoteId}' AND T218_C004_Id='{$companyId}' LIMIT 1");
+            $totalsRow = $totals ? mysql_fetch_assoc($totals) : false;
+            if (!$totalsRow) throw new \RuntimeException('purchase_quote_header_totalization_failed');
+        } finally {
+            unset($g['mcpPurchaseQuoteTransaction']);
+        }
+        return array('success' => true, 'quote_id' => $quoteId, 'items_count' => count($normalized), 'product_total' => (float) $totalsRow['T218_Valor_Total_Produtos'], 'ipi_total' => (float) $totalsRow['T218_Valor_Total_IPI'], 'total_amount' => (float) $totalsRow['T218_Valor_Total']);
+    }
+
+    /**
+     * Creates one purchase order through the EST016 header and item routines.
+     * The caller owns the outer transaction so a failed item rolls back the
+     * header, extension, items, fiscal data and any associated services.
+     *
+     * @return array{success:bool,order_id:int,items_count:int,product_total:float,ipi_total:float,total_amount:float}
+     */
+    public function criarOrdemCompra(array $dados): array
+    {
+        global $g;
+        $supplierId = (int) ($dados['supplier_id'] ?? 0);
+        $items = $dados['items'] ?? null;
+        if ($supplierId <= 0 || !is_array($items) || count($items) < 1 || count($items) > 100) {
+            throw new \RuntimeException('purchase_order_invalid');
+        }
+        // Same supplier restriction used by the T224_D024_Id selector.
+        $supplierQuery = mysql_query("SELECT D024_Id FROM D024 WHERE D024_Id='{$supplierId}' AND D024_Flag_Ativo='S' AND D024_Flag_Fornecedor='S' LIMIT 1");
+        if (!$supplierQuery || mysql_num_rows($supplierQuery) !== 1) {
+            throw new \RuntimeException('supplier_not_authorized');
+        }
+        $companyId = (int) ($g['empresaAtual'] ?? 0);
+        if ($companyId <= 0) {
+            throw new \RuntimeException('legacy_context_unavailable');
+        }
+
+        $normalized = array();
+        foreach ($items as $index => $item) {
+            if (!is_array($item) || !isset($item['product_id'], $item['quantity'])
+                || !is_numeric($item['product_id']) || (int) $item['product_id'] <= 0
+                || !is_numeric($item['quantity']) || (float) $item['quantity'] <= 0) {
+                throw new \RuntimeException('purchase_order_item_invalid:' . ($index + 1));
+            }
+            $productId = (int) $item['product_id'];
+            $quantity = (float) $item['quantity'];
+            $code = isset($item['source_code']) ? (string) $item['source_code'] : (isset($item['supplier_code']) ? (string) $item['supplier_code'] : '');
+            if (isset($item['source_code'], $item['supplier_code']) && (string) $item['source_code'] !== (string) $item['supplier_code']) {
+                throw new \RuntimeException('purchase_order_item_invalid:' . ($index + 1));
+            }
+            // A supplier code is evidence, never an instruction to update D083.
+            if ($code !== '') {
+                $codeSql = mysql_real_escape_string($code);
+                $mapping = mysql_query("SELECT DISTINCT d083.D083_D001_Id FROM D083 d083 INNER JOIN D001 d001 ON d001.D001_Id=d083.D083_D001_Id WHERE d083.D083_D024_Id='{$supplierId}' AND d083.D083_Codigo_Produto_Fornecedor='{$codeSql}' AND d001.D001_Flag_Ativo='S'");
+                if (!$mapping) {
+                    throw new \RuntimeException('supplier_reference_lookup_failed');
+                }
+                $mapped = array();
+                while ($row = mysql_fetch_assoc($mapping)) {
+                    $mapped[] = (int) $row['D083_D001_Id'];
+                }
+                if (count($mapped) > 1) {
+                    throw new \RuntimeException('supplier_reference_ambiguous:' . ($index + 1));
+                }
+                if (count($mapped) === 0) {
+                    throw new \RuntimeException('supplier_reference_unmapped:' . ($index + 1));
+                }
+                if ($mapped[0] !== $productId) {
+                    throw new \RuntimeException('supplier_reference_conflict:' . ($index + 1));
+                }
+            }
+            $product = mysql_query("SELECT d001.D001_Id,d001.D001_Codigo_Produto,d001.D001_Descricao_Produto,d001.D001_D037_Id,d001.D001_D005_Id,d009.D009_Id,d009.D009_D049_Id,d009.D009_C004_Id FROM D001 d001 INNER JOIN D049 d049 ON d049.D049_D001_Id=d001.D001_Id INNER JOIN D009 d009 ON d009.D009_D049_Id=d049.D049_Id WHERE d001.D001_Id='{$productId}' AND d001.D001_Flag_Ativo='S' AND d009.D009_C004_Id='{$companyId}' ORDER BY d009.D009_Id LIMIT 1");
+            $productRow = $product ? mysql_fetch_assoc($product) : false;
+            if (!$productRow) {
+                throw new \RuntimeException('product_not_available_for_company:' . ($index + 1));
+            }
+            if (isset($item['internal_code']) && (string) $item['internal_code'] !== '' && (string) $item['internal_code'] !== (string) $productRow['D001_Codigo_Produto']) {
+                throw new \RuntimeException('internal_code_conflict:' . ($index + 1));
+            }
+            $price = null;
+            if (array_key_exists('unit_price', $item) && $item['unit_price'] !== null && $item['unit_price'] !== '') {
+                if (!is_numeric($item['unit_price']) || (float) $item['unit_price'] < 0) {
+                    throw new \RuntimeException('purchase_order_item_invalid:' . ($index + 1));
+                }
+                $price = (float) $item['unit_price'];
+            } else {
+                require_once 'bibliotecas/classes/CAD002.php';
+                $cad = new \hardness\CAD002();
+                $price = (float) gCorrigeNumeroInverte($cad->cad002RetornaPrecoCompra((int) $productRow['D009_Id'], null, $supplierId));
+            }
+            $normalized[] = array('product' => $productRow, 'quantity' => $quantity, 'price' => $price, 'source_code' => $code);
+        }
+
+        require_once 'bibliotecas/classes/EST016.php';
+        $est = new \hardness\EST016();
+        $g['mcpPurchaseOrderTransaction'] = true;
+        try {
+            $orderId = $est->incluirCabecalhoOrdemCompra(array('supplier_id' => $supplierId));
+            if (!is_int($orderId) && !(is_numeric($orderId) && (int) $orderId > 0)) {
+                throw new \RuntimeException(is_string($orderId) ? $orderId : 'purchase_order_header_insert_failed');
+            }
+            $orderId = (int) $orderId;
+            foreach ($normalized as $index => $item) {
+                $p = $item['product'];
+                $form = new MCP001CotacaoCompraForm(array(
+                    'T225_D009_Id' => (int) $p['D009_Id'], 'T225_D144_Id' => 0,
+                    // EST016 parses browser numbers in pt-BR format.
+                    'T225_Quantidade' => number_format((float) $item['quantity'], 4, ',', '.'),
+                    'T225_Valor_Preco_Sem_Desconto_Unitario' => number_format((float) $item['price'], 4, ',', '.'),
+                    'T225_D037_Id' => (int) $p['D001_D037_Id'],
+                    'T225_Descricao_Produto' => (string) $p['D001_Descricao_Produto'],
+                    'T225_Codigo_Produto' => (string) $p['D001_Codigo_Produto'], 'T225_IPV' => '',
+                    'T225_D006_Id' => 0, 'T225_T224_Id' => $orderId,
+                    'T225_Codigo_Substituto' => (string) $item['source_code'],
+                    'T225_Numero_Pedido_Compra' => '', 'T225_Item_Pedido_Compra' => '',
+                    'T225_Observacao' => '', 'T225_Aliquota_IPI' => 0, 'idVeiculoPedido' => 0,
+                    'T225_D005_Id' => (int) $p['D001_D005_Id'], 'T225_Percentual_Desconto' => 0,
+                    'T225_Flag_Origem_Produto' => '', 'T225_Observacao_Entrega' => '',
+                    'T225_D022_Id' => 0, 'T225_T208_Id' => 0, 'T225_Hora_Entrega' => '',
+                    'T225_Flag_Destino_Produto' => '', 'T225A_Data_Entrega' => '',
+                    'T225A_Prazo_Faturamento' => '', 'T225A_Valor_Dolar_Unitario' => 0,
+                ));
+                $itemResult = $est->incluirProduto($form);
+                if ($itemResult !== true) {
+                    throw new \RuntimeException(is_string($itemResult) ? $itemResult : 'purchase_order_item_creation_failed:' . ($index + 1));
+                }
+            }
+            $totals = mysql_query("SELECT T224_Valor_Total_Produtos,T224_Valor_Total_IPI,T224_Valor_Total FROM T224 WHERE T224_Id='{$orderId}' AND T224_C004_Id='{$companyId}' LIMIT 1");
+            $totalsRow = $totals ? mysql_fetch_assoc($totals) : false;
+            if (!$totalsRow) {
+                throw new \RuntimeException('purchase_order_header_totalization_failed');
+            }
+        } finally {
+            unset($g['mcpPurchaseOrderTransaction']);
+        }
+        return array('success' => true, 'order_id' => $orderId, 'items_count' => count($normalized), 'product_total' => (float) $totalsRow['T224_Valor_Total_Produtos'], 'ipi_total' => (float) $totalsRow['T224_Valor_Total_IPI'], 'total_amount' => (float) $totalsRow['T224_Valor_Total']);
+    }
+
     /**
      * Fixed MCP facade for a list of products belonging to one existing quote.
      * It deliberately returns per-item outcomes instead of claiming a rollback

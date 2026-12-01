@@ -1542,14 +1542,12 @@ function importador_orcamento_pdf_call_openai_chat($apiKey, $model, array $batch
 
     if ($respRaw === false || $curlErr !== '') {
         $error = 'Falha ao comunicar com a IA.';
-        error_log('[importadorOrcamentoPdf] erro curl IA: ' . $curlErr);
         return null;
     }
 
     $resp = json_decode((string) $respRaw, true);
     if (!is_array($resp) || $httpCode >= 400) {
         $error = 'A IA retornou erro na requisicao.';
-        error_log('[importadorOrcamentoPdf] erro HTTP IA: ' . $httpCode . ' body=' . substr((string) $respRaw, 0, 2000));
         return null;
     }
 
@@ -1557,14 +1555,12 @@ function importador_orcamento_pdf_call_openai_chat($apiKey, $model, array $batch
     $jsonText = importador_orcamento_pdf_extract_json_object($content);
     if ($jsonText === '') {
         $error = 'Resposta da IA em formato inválido.';
-        error_log('[importadorOrcamentoPdf] IA sem JSON valido: ' . substr($content, 0, 1500));
         return null;
     }
 
     $out = json_decode($jsonText, true);
     if (!is_array($out) || !isset($out['resultados']) || !is_array($out['resultados'])) {
         $error = 'Resposta da IA não contém o campo resultados.';
-        error_log('[importadorOrcamentoPdf] IA JSON invalido: ' . substr($jsonText, 0, 1500));
         return null;
     }
     return $out['resultados'];
@@ -2795,10 +2791,8 @@ function importador_orcamento_pdf_gerar_cache_produtos($cacheFinal, $cacheTmp, $
     $conn = importador_orcamento_pdf_db();
     $connExists = $conn ? 'S' : 'N';
     $connIsMysqli = (is_object($conn) && ($conn instanceof \mysqli)) ? 'S' : 'N';
-    error_log('[importadorOrcamentoPdf] cache produtos: conn_existe=' . $connExists . ' conn_mysqli=' . $connIsMysqli);
 
     if (!$conn || !$connIsMysqli) {
-        error_log('[importadorOrcamentoPdf] cache produtos: conexao invalida para consulta.');
         return array(false, 'Conexao com banco indisponivel.');
     }
 
@@ -2806,7 +2800,6 @@ function importador_orcamento_pdf_gerar_cache_produtos($cacheFinal, $cacheTmp, $
               FROM D001
              WHERE (D001_Flag_Ativo != 'N' OR D001_Flag_Ativo IS NULL)
              ORDER BY D001_Id ASC";
-    error_log('[importadorOrcamentoPdf] cache produtos SQL FINAL: ' . $sql);
 
     $tmpPath = $cacheTmp . '.stream';
     @unlink($tmpPath);
@@ -2819,7 +2812,6 @@ function importador_orcamento_pdf_gerar_cache_produtos($cacheFinal, $cacheTmp, $
 
     $res = @$conn->query($sql, MYSQLI_USE_RESULT);
     if (!$res) {
-        error_log('[importadorOrcamentoPdf] erro SQL cache produtos: mysqli_errno=' . mysqli_errno($conn) . ' mysqli_error=' . mysqli_error($conn));
         @fclose($fh);
         @unlink($tmpPath);
         return array(false, 'Não foi possível consultar produtos ativos.');
@@ -2909,7 +2901,6 @@ function importador_orcamento_pdf_gerar_cache_produtos($cacheFinal, $cacheTmp, $
     }
     @unlink($tmpPath);
 
-    error_log('[importadorOrcamentoPdf] cache produtos finalizado: total=' . (int) $total);
 
     return array(true, '');
 }
@@ -3345,7 +3336,6 @@ function importador_orcamento_pdf_validar_estrutura_busca_dict($produtosCacheDir
         list($okCache, $cacheErr) = importador_orcamento_pdf_gerar_cache_produtos($produtosCachePath, $produtosCacheTmp);
         importador_orcamento_pdf_cache_lock_release($lockFp);
         if (!$okCache) {
-            error_log('[importadorOrcamentoPdf] erro ao gerar produtos_cache.json: ' . $cacheErr);
             $erro = 'Não foi possível gerar o cache de produtos.';
             return false;
         }
@@ -3513,7 +3503,6 @@ function importador_orcamento_pdf_regenerar_cache_produtos($produtosCacheDir, $p
     list($okCache, $cacheErr) = importador_orcamento_pdf_gerar_cache_produtos($produtosCachePath, $produtosCacheTmp);
     importador_orcamento_pdf_cache_lock_release($lockFp);
     if (!$okCache) {
-        error_log('[importadorOrcamentoPdf] erro ao gerar produtos_cache.json: ' . $cacheErr);
         $flashMessage = 'Não foi possível gerar o cache de produtos.';
         if (trim((string) $cacheErr) !== '') {
             $flashMessage .= ' ' . trim((string) $cacheErr);

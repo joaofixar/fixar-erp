@@ -27,7 +27,8 @@ final class PartnerReferenceProductTool implements ToolInterface
     public function execute(array $arguments, ExecutionContext $context): ToolExecutionResult
     {
         try {
-            $handled = $this->handler->handle(PartnerReferenceProductInput::fromArguments($arguments), $context);
+            $input = PartnerReferenceProductInput::fromArguments($arguments);
+            $handled = $this->handler->handle($input, $context);
         } catch (\Throwable $exception) {
             return $this->presenter->functionalError('partner_reference_lookup_unavailable', 'Não foi possível consultar a referência do parceiro agora. Tente novamente.', 'tools_call_partner_reference_lookup_unavailable');
         }
@@ -35,6 +36,13 @@ final class PartnerReferenceProductTool implements ToolInterface
             return $this->presenter->functionalError('partner_not_available', 'O parceiro não está disponível com o papel informado neste contexto.', 'tools_call_partner_reference_partner_not_available');
         }
         $result = $handled['result'];
+        if ($input->isBatch()) {
+            return $this->presenter->collection($result, 'results', 'referência', 'referências', [
+                ['path' => 'reference_code', 'label' => 'Código de referência'],
+                ['path' => 'status', 'label' => 'Situação'],
+                ['path' => 'count', 'label' => 'Produtos encontrados'],
+            ]);
+        }
         if (($result['count'] ?? 0) === 0) {
             return $this->presenter->functionalError('partner_product_reference_not_found', 'Nenhuma referência de produto do parceiro foi encontrada neste contexto.', 'tools_call_partner_reference_not_found');
         }

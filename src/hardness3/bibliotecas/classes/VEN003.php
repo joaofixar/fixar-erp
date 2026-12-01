@@ -6,6 +6,206 @@ namespace hardness {
     definirClasse('VEN003');
     class VEN003_
     {
+        /**
+         * Valida a locação opcional usada nos itens da NF de devolução recebida.
+         * Retorna o T066 que será associado a cada produto após confirmar o saldo.
+         */
+        protected function validarLocacaoDevolucaoNotaRecebida($Devolucao_D004_Id, $T013_Id, $listaT013s)
+        {
+            global $g;
+
+            $Devolucao_D004_Id = trim((string) $Devolucao_D004_Id);
+            if ($Devolucao_D004_Id !== '' && !ctype_digit($Devolucao_D004_Id)) {
+                return array('erro' => 'A locação informada é inválida.');
+            }
+
+            $Devolucao_D004_Id = (int) $Devolucao_D004_Id;
+            $T066_Devolucao_Por_D009 = array();
+            if ($Devolucao_D004_Id <= 0) {
+                return array('erro' => '', 'D004_Id' => 0, 'T066_Por_D009' => $T066_Devolucao_Por_D009);
+            }
+
+            $dadosLocacaoSelecionada = mysql_query("select D004_Id, D004_Local, D146_Descricao from D004 left join D146 on D146_Id = D004_D146_Id where D004_Id = '{$Devolucao_D004_Id}' and D004_C004_Id = '{$g['empresaAtual']}'");
+            if (!$dadosLocacaoSelecionada || mysql_num_rows($dadosLocacaoSelecionada) == 0) {
+                return array('erro' => 'A locação selecionada não existe ou não pertence à empresa atual.');
+            }
+            $dadosLocacao = mysql_fetch_assoc($dadosLocacaoSelecionada);
+            $nomeLocacaoSelecionada = trim($dadosLocacao['D146_Descricao']);
+            if ($nomeLocacaoSelecionada === '') {
+                $nomeLocacaoSelecionada = ctype_digit((string) $dadosLocacao['D004_Local'])
+                    ? 'selecionada'
+                    : $dadosLocacao['D004_Local'];
+            }
+
+            $usaQuantidadeDevolucao = !empty($listaT013s);
+            $idsT013Validacao = array();
+            if (is_array($listaT013s)) {
+                foreach ($listaT013s as $idT013Validacao) {
+                    $idT013Validacao = (int) $idT013Validacao;
+                    if ($idT013Validacao > 0) {
+                        $idsT013Validacao[] = $idT013Validacao;
+                    }
+                }
+            }
+            if (empty($idsT013Validacao)) {
+                $idsT013Validacao[] = (int) $T013_Id;
+                $usaQuantidadeDevolucao = false;
+            }
+
+            $itensValidacao = mysql_query("select T014_D009_Id, T014_Quantidade, T014_Quantidade_Devolucao, T014_Codigo_Produto, T014_Descricao_Produto, D001_Codigo_Produto, D001_Descricao_Produto from T014 left join D009 on D009_Id = T014_D009_Id left join D049 on D049_Id = D009_D049_Id left join D001 on D001_Id = D049_D001_Id where T014_T013_Id in (" . implode(',', $idsT013Validacao) . ") order by T014_Id");
+            if (!$itensValidacao) {
+                return array('erro' => 'Não foi possível consultar os itens da nota para validar a locação.');
+            }
+
+            $quantidadesPorProduto = array();
+            $produtosSemD009 = array();
+            while ($itemValidacao = mysql_fetch_assoc($itensValidacao)) {
+                $quantidadeValidar = $usaQuantidadeDevolucao
+                    ? (float) $itemValidacao['T014_Quantidade_Devolucao']
+                    : (float) $itemValidacao['T014_Quantidade'];
+                if ($quantidadeValidar <= 0) {
+                    continue;
+                }
+
+                $D009_Id_Validacao = (int) $itemValidacao['T014_D009_Id'];
+                $codigoProdutoValidacao = !empty($itemValidacao['D001_Codigo_Produto'])
+                    ? $itemValidacao['D001_Codigo_Produto']
+                    : $itemValidacao['T014_Codigo_Produto'];
+                $descricaoProdutoValidacao = !empty($itemValidacao['D001_Descricao_Produto'])
+                    ? $itemValidacao['D001_Descricao_Produto']
+                    : $itemValidacao['T014_Descricao_Produto'];
+
+                if ($D009_Id_Validacao <= 0) {
+                    $produtosSemD009[] = $codigoProdutoValidacao . " - " . $descricaoProdutoValidacao;
+                    continue;
+                }
+                if (!isset($quantidadesPorProduto[$D009_Id_Validacao])) {
+                    $quantidadesPorProduto[$D009_Id_Validacao] = array(
+                        'quantidade' => 0,
+                        'codigo' => $codigoProdutoValidacao,
+                        'descricao' => $descricaoProdutoValidacao
+                    );
+                }
+                $quantidadesPorProduto[$D009_Id_Validacao]['quantidade'] += $quantidadeValidar;
+            }
+
+            $errosLocacaoDevolucao = array();
+            if (!empty($produtosSemD009)) {
+                foreach ($produtosSemD009 as $produtoSemCadastro) {
+                    $errosLocacaoDevolucao[] = array(
+                        'tipo' => 'sem_produto',
+                        'produto' => $produtoSemCadastro,
+                        'detalhe' => ''
+                    );
+                }
+            }
+            foreach ($quantidadesPorProduto as $D009_Id_Validacao => $dadosProdutoValidacao) {
+                $dadosT066Locacao = mysql_query("select T066_Id, T066_Quantidade_Estoque from T066 where T066_D009_Id = '{$D009_Id_Validacao}' and T066_D004_Id = '{$Devolucao_D004_Id}' order by T066_Quantidade_Estoque desc, T066_Id desc");
+                if (!$dadosT066Locacao || mysql_num_rows($dadosT066Locacao) == 0) {
+                    $errosLocacaoDevolucao[] = array(
+                        'tipo' => 'sem_locacao',
+                        'produto' => $dadosProdutoValidacao['codigo'] . " - " . $dadosProdutoValidacao['descricao'],
+                        'detalhe' => ''
+                    );
+                    continue;
+                }
+
+                $estoqueDisponivelLocacao = 0;
+                $T066_Id_LocacaoSelecionada = 0;
+                while ($registroT066Locacao = mysql_fetch_assoc($dadosT066Locacao)) {
+                    $estoqueDisponivelLocacao += (float) $registroT066Locacao['T066_Quantidade_Estoque'];
+                    if ($T066_Id_LocacaoSelecionada <= 0) {
+                        $T066_Id_LocacaoSelecionada = (int) $registroT066Locacao['T066_Id'];
+                    }
+                }
+
+                if ($estoqueDisponivelLocacao + 0.0000001 < $dadosProdutoValidacao['quantidade']) {
+                    $errosLocacaoDevolucao[] = array(
+                        'tipo' => 'saldo_insuficiente',
+                        'produto' => $dadosProdutoValidacao['codigo'] . " - " . $dadosProdutoValidacao['descricao'],
+                        'detalhe' => 'Saldo disponível: ' . number_format($estoqueDisponivelLocacao, 3, ',', '.')
+                            . '; quantidade da devolução: ' . number_format($dadosProdutoValidacao['quantidade'], 3, ',', '.')
+                    );
+                    continue;
+                }
+                $T066_Devolucao_Por_D009[$D009_Id_Validacao] = $T066_Id_LocacaoSelecionada;
+            }
+
+            if (!empty($errosLocacaoDevolucao)) {
+                $errosPorTipo = array(
+                    'sem_locacao' => array('titulo' => 'Sem cadastro nesta locação', 'itens' => array()),
+                    'saldo_insuficiente' => array('titulo' => 'Saldo insuficiente na locação', 'itens' => array()),
+                    'sem_produto' => array('titulo' => 'Produto sem cadastro no sistema', 'itens' => array())
+                );
+                foreach ($errosLocacaoDevolucao as $erroLocacao) {
+                    $errosPorTipo[$erroLocacao['tipo']]['itens'][] = $erroLocacao;
+                }
+                $totalErrosLocacao = count($errosLocacaoDevolucao);
+                $conteudoErroLocacao = '';
+                foreach ($errosPorTipo as $grupoErroLocacao) {
+                    if (empty($grupoErroLocacao['itens'])) {
+                        continue;
+                    }
+                    $conteudoErroLocacao .= '<section style="margin:0 0 12px;">'
+                        . '<h4 style="display:flex;justify-content:space-between;align-items:center;margin:0 0 4px;padding:8px 10px;background:#f1f5f9;border-left:3px solid #3168a8;color:#26384a;font-size:13px;font-weight:600;">'
+                        . '<span>' . htmlspecialchars($grupoErroLocacao['titulo'], ENT_QUOTES, 'UTF-8') . '</span>'
+                        . '<span style="margin-left:12px;color:#526477;font-weight:400;">' . count($grupoErroLocacao['itens']) . '</span></h4>'
+                        . '<ul style="list-style:none;margin:0;padding:0 10px;">';
+                    foreach ($grupoErroLocacao['itens'] as $erroLocacao) {
+                        $produtoErroEscapado = htmlspecialchars($erroLocacao['produto'], ENT_QUOTES, 'UTF-8');
+                        $detalheErroEscapado = htmlspecialchars($erroLocacao['detalhe'], ENT_QUOTES, 'UTF-8');
+                        $conteudoErroLocacao .= '<li style="padding:6px 2px;border-bottom:1px solid #e8edf2;color:#526171;font-size:12px;line-height:1.4;">'
+                            . '<div style="font-weight:400;overflow-wrap:anywhere;">' . $produtoErroEscapado . '</div>'
+                            . ($detalheErroEscapado !== '' ? '<div style="margin-top:2px;color:#7a8794;font-size:11px;">' . $detalheErroEscapado . '</div>' : '') . '</li>';
+                    }
+                    $conteudoErroLocacao .= '</ul></section>';
+                }
+                $idRelatorioLocacao = 'relatorioLocacao' . uniqid();
+                $mensagemErroLocacao = '<div style="width:520px;max-width:70vw;color:#303b46;">'
+                    . '<div id="' . $idRelatorioLocacao . '" class="relatorio-locacao">'
+                    . '<p style="margin:0 0 12px;line-height:1.4;">A locação <strong>'
+                    . htmlspecialchars($nomeLocacaoSelecionada, ENT_QUOTES, 'UTF-8')
+                    . '</strong> selecionada não pode ser usada para '
+                    . $totalErrosLocacao . ($totalErrosLocacao == 1 ? ' item:' : ' itens:') . '</p>'
+                    . '<div class="lista-erros-locacao" style="max-height:50vh;overflow-y:auto;padding:2px 6px 2px 0;">'
+                    . $conteudoErroLocacao . '</div></div>';
+                return array('erro' => $mensagemErroLocacao);
+            }
+
+            return array('erro' => '', 'D004_Id' => $Devolucao_D004_Id, 'T066_Por_D009' => $T066_Devolucao_Por_D009);
+        }
+
+        protected function gerarDialogoErroLocacaoDevolucao($mensagem)
+        {
+            $mensagemJson = json_encode($mensagem, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP);
+            $temRelatorio = strpos($mensagem, 'class="relatorio-locacao"') !== false ? 'true' : 'false';
+            $dialogo = <<<'HTML'
+<div class="divHidden"><script type="text/javascript">if (typeof jQuery != 'undefined') {
+    var botoesErroLocacao = {};
+    if (__TEM_RELATORIO__) {
+        botoesErroLocacao["Imprimir / Salvar PDF"] = function() {
+            var janelaImpressao = window.open('', '_blank');
+            if (!janelaImpressao) { return; }
+            var relatorio = $(this).find('.relatorio-locacao').html();
+            janelaImpressao.document.open();
+            janelaImpressao.document.write('<!doctype html><html><head><meta charset=utf-8><title>Validação da locação</title>'
+                + '<style>body{font:12px Arial,sans-serif;color:#303b46;margin:18mm}.relatorio-locacao{width:auto!important;max-width:none!important}'
+                + '.lista-erros-locacao{max-height:none!important;overflow:visible!important;padding:0!important}'
+                + '.relatorio-locacao section{break-inside:auto;page-break-inside:auto}h4{break-after:avoid-page;page-break-after:avoid}'
+                + 'li{break-inside:avoid;page-break-inside:avoid}@media print{body{margin:12mm}}</style></head><body>');
+            janelaImpressao.document.write(relatorio);
+            janelaImpressao.document.write('</body></html>');
+            janelaImpressao.document.close();
+            setTimeout(function() { janelaImpressao.focus(); janelaImpressao.print(); }, 500);
+        };
+    }
+    botoesErroLocacao["Fechar"] = function() { $(this).dialog("destroy").remove(); };
+    dialogConfirm("Atenção", __MENSAGEM_JSON__, botoesErroLocacao);
+}</script></div>
+HTML;
+            return str_replace(array('__MENSAGEM_JSON__', '__TEM_RELATORIO__'), array($mensagemJson, $temRelatorio), $dialogo);
+        }
+
         function ValidarRNC($row) {
             return true;
         }
@@ -7859,7 +8059,8 @@ EOT;
                 $cClausula .= " '$T007_T134_Id', ";
                 $cClausula .= " 'N', "; //-- Flag_Cancelada
                 $cClausula .= " '$T007_Flag_ACP', ";
-                $cClausula .= " '$proximoNumero', "; //-- NUMERO DA NOTA FISCAL
+                // PDVs sem numero usam NULL para permitir vendas pendentes com o indice unico de numeracao.
+                $cClausula .= ($PDV === true && empty($proximoNumero)) ? " NULL, " : " '$proximoNumero', "; //-- NUMERO DA NOTA FISCAL
                 $cClausula .= " '{$mC004['C004_Ambiente_NFe']}', ";
                 $cClausula .= " '$retorno1', "; //-- SERIE DA NOTA FISCAL
                 $cClausula .= " '', "; //-- NUMERO DA NOTA FISCAL DE DEVOLUCAO
@@ -17618,7 +17819,7 @@ EOT;
          * @param String $Observacao
          * @return String/bool
          */
-        public function gerarDevolucaoNotaRecebida($T013_Id, $listaT013s, $D024_Id, $D006_Id, $Observacao, $T007_Flag_Indicador_Presenca,  $ipiNotaEspelho = false)
+        public function gerarDevolucaoNotaRecebida($T013_Id, $listaT013s, $D024_Id, $D006_Id, $Observacao, $T007_Flag_Indicador_Presenca,  $ipiNotaEspelho = false, $T007_Flag_Finalidade_NFe = 4, $Devolucao_D004_Id = 0)
         {
             global $g;
             require_once('bibliotecas/classes/VEN001.php');
@@ -17627,6 +17828,13 @@ EOT;
             if ($T013_Id <= 0) {
                 return gGeraAlertMsg("Atenção", "Selecione uma Nota Fiscal");
             }
+
+            $validacaoLocacao = $this->validarLocacaoDevolucaoNotaRecebida($Devolucao_D004_Id, $T013_Id, $listaT013s);
+            if (!empty($validacaoLocacao["erro"])) {
+                return $this->gerarDialogoErroLocacaoDevolucao($validacaoLocacao["erro"]);
+            }
+            $Devolucao_D004_Id = $validacaoLocacao["D004_Id"];
+            $T066_Devolucao_Por_D009 = $validacaoLocacao["T066_Por_D009"];
 
             if ($D024_Id <= 0) {
                 return gGeraAlertMsg("Atenção", "Selecione um Cliente");
@@ -17705,11 +17913,17 @@ EOT;
             $T008_Flag_Calculo_Manual = 'N';
             // se a CFOP tiver tipo devolução seta a finalidade da NF para devolução
             if(($mD006['D006_Flag_Venda_Compra_Outros'] == 'DC' || $mD006['D006_Flag_Venda_Compra_Outros'] == 'DV')){
-                $finalidade = 4; 
                 if($g['C031']['atualizarAliquotasDevolucao'] == 'N') {                                
                     $T008_Flag_Calculo_Manual = 'S';                                           
                 }
             }
+
+            // Usa a finalidade selecionada no formulário para gravar a nota gerada.
+            $T007_Flag_Finalidade_NFe = (int) $T007_Flag_Finalidade_NFe;
+            if (!in_array($T007_Flag_Finalidade_NFe, array(1, 2, 3, 4, 5, 6), true)) {
+                $T007_Flag_Finalidade_NFe = 4;
+            }
+            $finalidade = $T007_Flag_Finalidade_NFe;
 
           
             //Seta a flag destino operação
@@ -18377,6 +18591,21 @@ EOT;
                 if (!empty($cErro)) {
                     mysql_query("ROLLBACK");
                     return gGeraAlertMsg("Atenção", "Erro: " . str_replace(array("'",'"'), "", $cErro) . "\n" . str_replace(array("'",'"'), "", $cClausula));
+                }
+
+                if ($Devolucao_D004_Id > 0) {
+                    $D009_Id_Atual = (int) $mT014['T014_D009_Id'];
+                    if (!isset($T066_Devolucao_Por_D009[$D009_Id_Atual])) {
+                        mysql_query("ROLLBACK");
+                        return gGeraAlertMsg("Atenção", "Não foi possível localizar a locação validada para o produto {$mT014['T014_Codigo_Produto']}.");
+                    }
+                    $T066_Id_Locacao = (int) $T066_Devolucao_Por_D009[$D009_Id_Atual];
+                    mysql_query("update T008 set T008_D004_Id = '{$Devolucao_D004_Id}', T008_T066_Id = '{$T066_Id_Locacao}' where T008_Id = '{$nT008_Id}'");
+                    $cErro = mysql_error();
+                    if (!empty($cErro)) {
+                        mysql_query("ROLLBACK");
+                        return gGeraAlertMsg("Atenção", "Erro ao definir a locação do item da devolução: " . str_replace(array("'",'"'), "", $cErro));
+                    }
                 }
 
                 if ($finalidade == 4) {

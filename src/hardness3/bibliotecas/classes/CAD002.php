@@ -14065,7 +14065,6 @@ EOT;
         $linha .= PHP_EOL;
         $arquivo = Personalizacoes::getDirLogs() . 'juntar-produtos-' . date('Y-m-d') . '.log';
         if (@file_put_contents($arquivo, $linha, FILE_APPEND | LOCK_EX) === false) {
-            error_log('Não foi possível gravar o log da junção de produtos em ' . $arquivo);
         }
     }
 }

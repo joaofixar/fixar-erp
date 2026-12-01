@@ -524,6 +524,15 @@ EOT;
     public function AtualizaStatus($T005_Id_Pedido_Externo, $macroStatus, $microStatus, $datahStatus, $previsaoTransp, $codigoPlp = false)
     {
         global $g;
+        
+        require_once('bibliotecas/classes/VEN002.php');
+        $VEN002 = new VEN002();
+        //Criando esse arquivo porque não está sendo possível personalizar por conta da forma que foi feito o nome do arquivo
+        //Guimepa precisa ajustar e tem a chamada em vários lugares nas personalizações dos devs do sistema e ficaria complicado eles alterarem
+        $retorno = $VEN002->triggerAtualizaStatusIntelipost($T005_Id_Pedido_Externo, $macroStatus, $microStatus, $datahStatus, $previsaoTransp, $codigoPlp);
+        if($retorno !== null){
+            return $retorno;
+        }
 
         /* DATA DE PREVISÃO DA TRANSPORTADORA */
         $previsaoTransp = str_replace('T', ' ', $previsaoTransp);
@@ -544,7 +553,7 @@ EOT;
                              LEFT JOIN T005A ON T005A_T005_Id = T005_Id
                              WHERE T005_Id_Pedido_Externo = '$T005_Id_Pedido_Externo' OR
                              T005_Id = '{$T005_Id_Pedido_Externo}'");
-        if($erro = mysql_error()){error_log($erro);}
+        if($erro = mysql_error()){ }
 
         $mT005 = mysql_fetch_assoc($T005);
         $T005_Id = $mT005['T005_Id'];
@@ -561,7 +570,7 @@ EOT;
             mysql_query("UPDATE T005A
                          SET T005A_Codigo_Plp_Elogistics = '{$codigoPlp}'
                          WHERE T005A_T005_Id = '{$T005_Id}'");
-            if($erro = mysql_error()){error_log($erro);}
+            if($erro = mysql_error()){ }
         }
 
         /* Se o T005_Id não for vazio(pedido existe)
@@ -579,7 +588,7 @@ EOT;
                          T005A_Previsao_Transportadora_Elogistics = '{$previsaoTransp}',
                          T005A_Data_Ultimo_Status_Elogistics = '{$dataHoraUpdate}'
                          WHERE T005_Id = '{$T005_Id}'");
-            if($erro = mysql_error()){error_log($erro);}
+            if($erro = mysql_error()){ }
             
             // Insere o novo status no histórico para manter controle dos status
             mysql_query("insert into T178(T178_T005_Id,
@@ -592,7 +601,7 @@ EOT;
                          CURRENT_TIMESTAMP(), 
                          '[INTELIPOST] Status atualizado para: $macroStatus - $microStatus ($dataStatus $horaStatus)',
                          '')");
-            if($erro = mysql_error()){error_log($erro);}
+            if($erro = mysql_error()){ }
 
             return true;
         }else{return false;}

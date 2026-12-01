@@ -1065,6 +1065,34 @@ code {
     color: #1e2a44;
 }
 
+.item-logistics-observation {
+    display: block;
+    margin: 12px 0 0;
+    padding: 12px 14px;
+    border: 1px solid rgba(180, 83, 9, 0.32);
+    border-left: 5px solid #d97706;
+    border-radius: 12px;
+    background: linear-gradient(135deg, #fff7df 0%, #fffdf6 100%);
+    color: #422006;
+    box-shadow: 0 3px 10px rgba(180, 83, 9, 0.08);
+}
+
+.item-product-head > .item-logistics-observation {
+    grid-column: 1 / -1;
+}
+
+.item-logistics-observation .metric-row__label {
+    display: block;
+    margin-bottom: 4px;
+    color: #92400e;
+    font-weight: 800;
+}
+
+.item-logistics-observation strong {
+    display: block;
+    line-height: 1.45;
+}
+
 .item-row {
     display: flex;
     align-items: center;

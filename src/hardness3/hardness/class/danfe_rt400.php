@@ -9,6 +9,7 @@ require_once __DIR__ . '/../fpdf/code128.php';
 class danfe_rt400
 {
     public $xml = '';
+    public $parcelas = array();
     public $logomarca = '';
     public $canhoto = true;
     public $cancelada = false;
@@ -352,7 +353,7 @@ class danfe_rt400
         $this->garantirEspaco($altura);
         foreach ($preparados as $c) {
             $this->quadro($c[0], $this->y, $c[1], $altura, $c[5]);
-            $this->pdf->SetTextColor(120);
+            $this->pdf->SetTextColor(0);
             $this->imprimirLinhas($c[0] + 0.5, $this->y + 0.15, $c[1] - 1, $c[2], $labelFonte, $labelsAltura);
             $this->pdf->SetTextColor(0);
             $this->imprimirLinhas($c[0] + 0.5, $this->y + 0.35 + count($c[2]) * $labelsAltura, $c[1] - 1, $c[3], $fonte, $valoresAltura, false, $c[4]);
@@ -385,7 +386,7 @@ class danfe_rt400
             $linha = $this->mm(45.5); $dataX = $this->mm(166.5);
             $this->pdf->Line($x, $linha, $x + $w, $linha);
             $this->pdf->Line($dataX, $linha, $dataX, $y + $h);
-            $this->pdf->SetTextColor(120);
+            $this->pdf->SetTextColor(0);
             $this->imprimirLinhas($x + 0.5, $linha + 0.2, $dataX - $x - 1, array('DATA DE RECEBIMENTO'), 5.3, 2);
             $this->imprimirLinhas($dataX + 0.5, $linha + 0.2, $x + $w - $dataX - 1, array($this->texto('IDENTIFICAÇÃO E ASSINATURA DO RECEBEDOR')), 5.3, 2);
             $this->quadro($x + $w, $y, $this->largura - $w, $h, true);
@@ -401,7 +402,7 @@ class danfe_rt400
             $this->pdf->SetFont('Arial', 'B', 6);
             $fonte = min(6, 6 * $this->mm(455) / max(1, $this->pdf->GetStringWidth($this->texto($recebemos))));
             $this->rotacionado($x + 5, $this->mm(474), $recebemos, $fonte, true);
-            $this->pdf->SetTextColor(120);
+            $this->pdf->SetTextColor(0);
             $this->rotacionado($x + 13, $this->mm(474), 'DATA DE RECEBIMENTO', 6);
             $this->rotacionado($x + 13, $this->mm(196), 'IDENTIFICAÇÃO E ASSINATURA DO RECEBEDOR', 6);
             $this->pdf->SetTextColor(0);
@@ -436,7 +437,7 @@ class danfe_rt400
         $w = $xs[2] - $xs[1];
         $this->quadro($xs[1], $y, $w, $h);
         $this->imprimirLinhas($xs[1], $y + 0.5, $w, array('DANFE'), 10, 4, true, 'C');
-        $this->pdf->SetTextColor(120);
+        $this->pdf->SetTextColor(0);
         $this->imprimirLinhas($xs[1], $y + 4.5, $w, array($this->texto('DOCUMENTO AUXILIAR DA NOTA FISCAL ELETRÔNICA')), 4.3, 2, false, 'C');
         $this->pdf->SetTextColor(0);
         $boxY = $this->orientacao === 'P' ? 9 : 8;
@@ -453,11 +454,11 @@ class danfe_rt400
             $this->pdf->SetFillColor(0);
             $this->pdf->Code128($xs[2] + 5, $y + 0.5, $this->dados['chave'], $w - 10, $barraH - 1);
         }
-        $this->pdf->SetTextColor(120);
+        $this->pdf->SetTextColor(0);
         $this->imprimirLinhas($xs[2] + 0.5, $y + $barraH + 0.4, $w - 1, array('CHAVE DE ACESSO'), 5.3, 2);
         $this->pdf->SetTextColor(0);
         $this->imprimirLinhas($xs[2], $y + $barraH + 4.5, $w, array(trim(chunk_split($this->dados['chave'], 4, ' '))), 6, 2.5, true, 'C');
-        $this->pdf->SetTextColor(120);
+        $this->pdf->SetTextColor(0);
         $this->imprimirLinhas($xs[2] + 0.5, $y + $barraH + $chaveH + 1, $w - 1, $this->linhas('Consulte a autenticidade no portal nacional da NF-e www.nfe.fazenda.gov.br/portal ou no site da SEFAZ autorizadora.', $w - 1.2, 4.6), 4.6, 1.8, false, 'C');
         $this->y += $h;
         $proto = $this->dados['protocolo'];
@@ -493,20 +494,132 @@ class danfe_rt400
         $this->campos(array(array('MUNICÍPIO', $this->valor('dest/enderDest/xMun')), array('FONE / FAX', $this->valor('dest/enderDest/fone')), array('UF', $this->valor('dest/enderDest/UF')), array('INSCRIÇÃO ESTADUAL', $this->valor('dest/IE')), array('HORA DE SAÍDA', $this->data($saida, true) ?: $this->valor('ide/hSaiEnt'))), 'destMunicipio');
     }
 
+    // Mantém a associação de duplicatas e meios de pagamento usada no layout antigo.
+    private function parcelasCobranca($dup, $detPag)
+    {
+        $parcelas = $this->parcelas;
+        $valorTag = function ($no, $tag) {
+            $item = $no->getElementsByTagName($tag)->item(0);
+            return $item ? $item->nodeValue : '';
+        };
+
+        $pagamentos = array();
+        $tiposPagamento = array();
+        $tiposComValor = array();
+        foreach ($detPag as $pagamento) {
+            $tipo = $valorTag($pagamento, 'tPag');
+            $valor = $valorTag($pagamento, 'vPag');
+            $pagamentos[] = array('tipo' => $tipo, 'valor' => $valor);
+            $tiposPagamento[$tipo] = true;
+            if ($tipo != '90' && (float) $valor > 0) {
+                $tiposComValor[$tipo] = $tipo;
+            }
+        }
+
+        $linhas = array();
+        $semPagamentoEmDuplicatas = 0;
+        foreach ($dup as $duplicata) {
+            $numero = $valorTag($duplicata, 'nDup');
+            $vencimento = $valorTag($duplicata, 'dVenc');
+            $valor = $valorTag($duplicata, 'vDup');
+            $tiposParcela = array();
+            // dup e detPag podem ter ordens e quantidades diferentes.
+            // Identifica a parcela pelo numero, vencimento e valor do XML.
+            foreach ($parcelas as $parcela) {
+                $tipo = $parcela['D027_Tipo_Forma_Pagamento_NFCE'];
+                if (str_pad($parcela['T118_Numero_Parcela'], 3, '0', STR_PAD_LEFT) == $numero
+                    && $parcela['T118_Data_Vencimento'] == $vencimento
+                    && round($parcela['T118_Valor_Parcela'] * 100) == round((float) $valor * 100)
+                    && isset($tiposPagamento[$tipo])
+                    && ($tipo != '90' || (float) $valor == 0)) {
+                    $tiposParcela[$tipo] = $tipo;
+                }
+            }
+            $tipo = '';
+            if (count($tiposParcela) == 1) {
+                $tipo = reset($tiposParcela);
+            } elseif (count($tiposComValor) == 1) {
+                // Um unico meio pode cobrir varias duplicatas no XML.
+                $tipo = reset($tiposComValor);
+            }
+            if ($tipo == '90') {
+                $semPagamentoEmDuplicatas++;
+            }
+            $linhas[] = array('numero' => $numero, 'vencimento' => $vencimento,
+                             'tipo' => $tipo, 'valor' => $valor);
+        }
+
+        foreach ($pagamentos as $pagamento) {
+            if ($dup->length > 0 && $pagamento['tipo'] != '90') {
+                continue;
+            }
+            if ($pagamento['tipo'] == '90' && $semPagamentoEmDuplicatas > 0) {
+                $semPagamentoEmDuplicatas--;
+                continue;
+            }
+            // SEM PAGAMENTO fica em detPag mesmo quando a parcela zerada
+            // nao gera dup. Exibe seu proprio valor, sem rotular outra parcela.
+            $linha = array('numero' => '', 'vencimento' => '',
+                           'tipo' => $pagamento['tipo'], 'valor' => $pagamento['valor']);
+            $linhas[] = $linha;
+        }
+
+        // Quando o XML e gerado a partir de T002, a parcela zerada de
+        // T118 pode nao ter titulo correspondente. Acrescenta somente sua
+        // indicacao SEM PAGAMENTO; os valores financeiros continuam no XML.
+        $semPagamentoNoXML = 0;
+        foreach ($linhas as $linha) {
+            if ($linha['tipo'] == '90' && (float) $linha['valor'] == 0) {
+                $semPagamentoNoXML++;
+            }
+        }
+        if ($dup->length > 0 || $detPag->length > 0) {
+            foreach ($parcelas as $parcela) {
+                if ($parcela['D027_Tipo_Forma_Pagamento_NFCE'] != '90'
+                    || !is_numeric($parcela['T118_Valor_Parcela'])
+                    || round($parcela['T118_Valor_Parcela'] * 100) != 0) {
+                    continue;
+                }
+                if ($semPagamentoNoXML > 0) {
+                    $semPagamentoNoXML--;
+                    continue;
+                }
+                $linhas[] = array('numero' => '', 'vencimento' => '',
+                                 'tipo' => '90', 'valor' => '0.00');
+            }
+        }
+
+        $portadores = array('01' => 'DINHEIRO ', '02' => 'CHEQUE ',
+                            '03' => 'CARTÃO DE CRÉDITO ', '04' => 'CARTÃO DE DÉBITO ',
+                            '05' => 'CRÉDITO LOJA ', '10' => 'VALE ALIMENTAÇÃO ',
+                            '11' => 'VALE REFEIÇÃO ', '12' => 'VALE PRESENTE ',
+                            '13' => 'VALE COMBUSTÍVEL ', '14' => 'DUPLICATA MERCANTIL ',
+                            '15' => 'BOLETO BANCÁRIO ', '16' => 'DEPÓSITO BANCÁRIO ',
+                            '17' => 'PIX ', '18' => 'TRANSFERÊNCIA BANCÁRIA ',
+                            '19' => 'PROGRAMA FIDELIDADE ', '90' => 'SEM PAGAMENTO ',
+                            '99' => 'OUTROS ');
+        foreach ($linhas as &$linha) {
+            $linha['meio'] = isset($portadores[$linha['tipo']]) ? trim($portadores[$linha['tipo']]) : '';
+        }
+        unset($linha);
+        return $linhas;
+    }
+
     private function cobranca()
     {
-        if (!$this->nos('cobr/fat')->length && !$this->nos('cobr/dup')->length) { return; }
+        $parcelas = $this->parcelasCobranca($this->nos('cobr/dup'), $this->nos('pag/detPag'));
+        if (!$parcelas && $this->nos('cobr/fat')->length) {
+            $parcelas[] = array('numero' => $this->valor('cobr/fat/nFat'), 'vencimento' => '', 'valor' => $this->valor('cobr/fat/vLiq'), 'meio' => '');
+        }
+        if (!$parcelas) { return; }
         $this->titulo('FATURA / DUPLICATAS', 'cobranca', true);
-        $parcelas = array();
-        foreach ($this->nos('cobr/dup') as $dup) { $parcelas[] = array($this->valor('nDup', $dup), $this->data($this->valor('dVenc', $dup)), $this->monetario('vDup', $dup)); }
-        if (!$parcelas) { $parcelas[] = array($this->valor('cobr/fat/nFat'), '', $this->monetario('cobr/fat/vLiq')); }
         foreach (array_chunk($parcelas, 3) as $linha) {
-            while (count($linha) < 3) { $linha[] = array('', '', ''); }
+            while (count($linha) < 3) { $linha[] = array('numero' => '', 'vencimento' => '', 'valor' => '', 'meio' => ''); }
             $campos = array();
             foreach ($linha as $parcela) {
-                $campos[] = array('FATURA/DUPLICATA', $parcela[0]);
-                $campos[] = array('VENCIMENTO', $parcela[1]);
-                $campos[] = array('VALOR', $parcela[2]);
+                $campos[] = array('FATURA/DUPLICATA', trim($parcela['numero'] . ' ' . $parcela['meio']));
+                $campos[] = array('VENCIMENTO', $this->data($parcela['vencimento']));
+                $campos[] = array('VALOR', $this->numero($parcela['valor']));
             }
             $this->campos($campos, 'duplicatas', true, $this->perfil['duplicataAltura']);
         }
@@ -643,7 +756,7 @@ class danfe_rt400
                         }
                     }
                     if ($i === 0 && $final) {
-                        $this->pdf->SetTextColor(120);
+                        $this->pdf->SetTextColor(0);
                         $this->imprimirLinhas($x + 0.4, $this->y + $h - count($metadata) * $linhaH - 0.4, $w - 0.8, $metadata, $font - 0.4, $linhaH, false, 'R');
                     }
                     $x += $w;
@@ -660,7 +773,8 @@ class danfe_rt400
         $temQrCode = $this->dados['qrCode'] !== '';
         $direita = $temQrCode ? $xs[2] : $xs[4];
         $head = $this->mm($this->perfil['adicionaisTitulo']); $body = $this->mm($this->perfil['adicionaisCorpo']);
-        $cpl = $this->valor('infAdic/infCpl');
+        // O layout antigo reúne as duas observações no quadro do contribuinte.
+        $cpl = implode("\n", array_filter(array($this->valor('infAdic/infCpl'), $this->valor('infAdic/infAdFisco')), function ($texto) { return $texto !== ''; }));
         $trib = $this->monetario('total/ICMSTot/vTotTrib');
         if ($trib !== '') { $cpl .= "\nVALOR APROXIMADO DOS TRIBUTOS: R$ " . $trib; }
         foreach (array('retirada' => 'LOCAL DE RETIRADA', 'entrega' => 'LOCAL DE ENTREGA') as $grupo => $label) {
@@ -669,8 +783,7 @@ class danfe_rt400
         foreach ($this->nos('transp/reboque') as $reboque) { $cpl .= "\nREBOQUE: " . $this->valor('placa', $reboque) . '/' . $this->valor('UF', $reboque) . ' RNTC ' . $this->valor('RNTC', $reboque); }
         $fonte = 5.5; $lh = 2.1;
         $ls = $this->linhas($cpl, $xs[1] - $xs[0] - 1.2, $fonte);
-        $fisco = $this->linhas($this->valor('infAdic/infAdFisco'), $direita - $xs[1] - 1.2, $fonte);
-        $max = max(count($ls), count($fisco)); $offset = 0;
+        $max = count($ls); $offset = 0;
         do {
             $gap = $this->mm($this->perfil['espacos']['adicionais']);
             $this->garantirEspaco($gap + $head + $body);
@@ -682,12 +795,11 @@ class danfe_rt400
             $this->imprimirLinhas($xs[0] + 0.5, $this->y + 0.3, $direita - $xs[0] - 1, array('DADOS ADICIONAIS'), 6.5, 3, true);
             $this->quadro($xs[0], $this->y + $head, $xs[1] - $xs[0], $h);
             $this->quadro($xs[1], $this->y + $head, $direita - $xs[1], $h);
-            $this->pdf->SetTextColor(120);
+            $this->pdf->SetTextColor(0);
             $this->imprimirLinhas($xs[0] + 0.5, $this->y + $head + 0.3, $xs[1] - $xs[0] - 1, array($this->texto('INFORMAÇÕES COMPLEMENTARES')), 4.8, 1.8);
             $this->imprimirLinhas($xs[1] + 0.5, $this->y + $head + 0.3, $direita - $xs[1] - 1, array('RESERVADO AO FISCO'), 4.8, 1.8);
             $this->pdf->SetTextColor(0);
             $this->imprimirLinhas($xs[0] + 0.5, $this->y + $head + 2.5, $xs[1] - $xs[0] - 1, array_slice($ls, $offset, $n), $fonte, $lh);
-            $this->imprimirLinhas($xs[1] + 0.5, $this->y + $head + 2.5, $xs[2] - $xs[1] - 1, array_slice($fisco, $offset, $n), $fonte, $lh);
             if ($temQrCode) { $this->qrCode($xs[3], $this->y, $xs[4] - $xs[3], $head, $h, $offset === 0); }
             $this->y += $head + $h; $offset += $n;
             if ($offset < $max) { $this->novaPagina(false); }

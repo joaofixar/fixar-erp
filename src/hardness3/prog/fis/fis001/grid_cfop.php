@@ -111,6 +111,10 @@ $grid = array(
 	array('colunaValor' => "D006_Classificacao_Tributaria_CBS_IBS", 'colunaTitulo' => 'Classificação Trib. <br>CBS/IBS', 'colunaAlinhar' => 'center','style' => 'background: var(--celula-verde);', 'colunaEditar' => true, 'colunaEditarTodos' => true),
 	array('colunaValor' => "D006_Situacao_Tributaria_CBS_IBS_Regular", 'colunaTitulo' => 'CST CBS/IBS Reg.', 'colunaAlinhar' => 'center','style' => 'background: var(--celula-verde);', 'colunaEditar' => true, 'colunaEditarTodos' => true),
 	array('colunaValor' => "D006_Classificacao_Tributaria_CBS_IBS_Regular", 'colunaTitulo' => 'Classificação Trib. <br>CBS/IBS Reg.', 'colunaAlinhar' => 'center','style' => 'background: var(--celula-verde);', 'colunaEditar' => true, 'colunaEditarTodos' => true),
+	array('colunaValor' => "D006_Flag_Nao_Somar_IBS_CBS_Valor_Total_Reforma", 'colunaTitulo' => 'Somar IBS/CBS<br>Total reforma', 'colunaAlinhar' => 'center', 'style' => 'background: var(--celula-verde);', 'colunaEditarTodos' => true, 'colunaEditarOculto' => true, 'colunaEditarGeraSelect' => array(
+		array('title' => 'Não', 'value' => 'N'),
+		array('title' => 'Sim', 'value' => 'S', 'selected' => true),
+	)),
 	/*=============================================================================*/
 
 	// OUTROS

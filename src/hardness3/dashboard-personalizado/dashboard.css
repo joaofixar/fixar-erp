@@ -344,6 +344,15 @@ tfoot th, tfoot td { color: var(--navy); font-weight: 800; }
 .detail-loading strong { margin-bottom:3px; font-size:16px; }
 .detail-loading small { color:var(--muted); font-size:12px; }
 .detail-modal-count { margin:0 0 12px; color:var(--muted); font-size:12px; }
+.custos-pedido-row { cursor:pointer; }
+.custos-pedido-row:hover { background:#edf3ff; }
+.custos-pedido-row:focus-visible { outline:2px solid var(--blue); outline-offset:-2px; }
+.custos-print-options { display:flex; flex-wrap:wrap; gap:16px; }
+.custos-print-option { flex:1 1 240px; display:flex; flex-direction:column; gap:12px; padding:24px; border:1px solid var(--line); border-radius:12px; color:var(--navy); text-decoration:none; }
+.custos-print-option:hover,.custos-print-option:focus-visible { border-color:var(--blue); background:#edf3ff; }
+.custos-print-option strong { color:var(--blue); font-size:18px; }
+.custos-print-option span { font-size:14px; line-height:1.5; }
+.custos-print-option small { margin-top:auto; color:var(--blue); }
 .detail-agenda-cell { min-width:320px; max-width:600px; white-space:normal; }
 .detail-agenda-cell > div { display:flex; align-items:flex-start; gap:12px; }
 .detail-agenda-cell span { overflow-wrap:anywhere; }

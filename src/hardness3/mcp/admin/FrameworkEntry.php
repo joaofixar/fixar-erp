@@ -81,13 +81,6 @@ final class FrameworkEntry
         catch(\Throwable $e){
             // Keep the browser response opaque, while retaining enough
             // server-side context to diagnose a failed OAuth resume.
-            error_log(json_encode([
-                'event'=>'hardness_mcp_oauth_resume_failure',
-                'exception_class'=>get_class($e),
-                'message'=>$e->getMessage(),
-                'file'=>basename($e->getFile()),
-                'line'=>$e->getLine(),
-            ],JSON_UNESCAPED_SLASHES));
             self::oauthBridgeError($cookieName);
         }
         exit;
@@ -287,7 +280,6 @@ final class FrameworkEntry
             http_response_code(403);
             echo '<div class="mcp-admin-error">Acesso não autorizado.</div>';
         } catch (Throwable $exception) {
-            error_log('Hardness MCP administration failure.');
             echo '<div class="mcp-admin-error">Não foi possível carregar a administração MCP.</div>';
         }
     }
@@ -303,7 +295,6 @@ final class FrameworkEntry
             http_response_code(403);
             echo self::standaloneErrorPage('Acesso não autorizado.');
         } catch (Throwable $exception) {
-            error_log('Hardness MCP administration failure.');
             http_response_code(503);
             echo self::standaloneErrorPage('Não foi possível carregar a administração MCP.');
         }
@@ -327,11 +318,9 @@ final class FrameworkEntry
             http_response_code(403);
             echo json_encode(['error' => 'Acesso não autorizado.'], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
         } catch (PDOException $exception) {
-            error_log('Hardness MCP administration query failed.');
             http_response_code(503);
             echo json_encode(['error' => 'Não foi possível carregar a administração MCP.'], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
         } catch (Throwable $exception) {
-            error_log('Hardness MCP administration company validation failed.');
             http_response_code(404);
             echo json_encode(['error' => 'A empresa não está disponível para administração.'], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
         }
@@ -361,14 +350,12 @@ final class FrameworkEntry
             http_response_code(403);
             echo json_encode(['error' => 'Acesso não autorizado.'], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
         } catch (PDOException $exception) {
-            error_log('Hardness MCP administration query failed.');
             http_response_code(503);
             echo json_encode(['error' => 'Não foi possível carregar a administração MCP.'], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
         } catch (RuntimeException $exception) {
             http_response_code(404);
             echo json_encode(['error' => 'A empresa não está disponível para administração.'], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
         } catch (Throwable $exception) {
-            error_log('Hardness MCP administration company detail failed.');
             http_response_code(503);
             echo json_encode(['error' => 'Não foi possível carregar a administração MCP.'], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
         }
@@ -381,7 +368,7 @@ final class FrameworkEntry
         try { $detail = self::createController($frameworkContext, $connectionConfiguration)->connectionDetail(self::positiveId($companyId), self::positiveId($connectionId), max(0, (int) $auditOffset)); echo json_encode(['ok' => true] + $detail, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES); }
         catch (AdminAuthorizationException $exception) { http_response_code(403); echo json_encode(['error' => 'Acesso não autorizado.']); }
         catch (RuntimeException $exception) { http_response_code(404); echo json_encode(['error' => 'Conexão não disponível.']); }
-        catch (Throwable $exception) { error_log('Hardness MCP administration connection detail failed.'); http_response_code(503); echo json_encode(['error' => 'Não foi possível carregar a conexão.']); }
+        catch (Throwable $exception) {  http_response_code(503); echo json_encode(['error' => 'Não foi possível carregar a conexão.']); }
     }
 
     private static function standaloneErrorPage(string $message): string
@@ -426,7 +413,6 @@ final class FrameworkEntry
         } catch (RuntimeException $exception) {
             http_response_code(400); echo json_encode(['error' => self::safeMutationErrorMessage($exception)]);
         } catch (Throwable $exception) {
-            error_log('Hardness MCP administration mutation failed.');
             http_response_code(503); echo json_encode(['error' => 'Não foi possível concluir a operação.']);
         }
     }

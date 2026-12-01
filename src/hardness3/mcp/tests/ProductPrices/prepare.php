@@ -27,7 +27,7 @@ $pdo->exec("CREATE TEMPORARY TABLE D001 (D001_Id BIGINT PRIMARY KEY,D001_Codigo_
 $pdo->exec("CREATE TEMPORARY TABLE D049 (D049_Id BIGINT PRIMARY KEY,D049_D001_Id BIGINT) ENGINE=InnoDB");
 $columns=[];
 for ($n=1;$n<=4;$n++) { $columns[]='D009_Preco_'.$n.' DECIMAL(20,10)'; $columns[]='D009_IPT_'.$n.' DECIMAL(20,10) DEFAULT 0'; }
-$pdo->exec('CREATE TEMPORARY TABLE D009 (D009_Id BIGINT PRIMARY KEY,D009_D049_Id BIGINT,D009_C004_Id BIGINT,'.implode(',',$columns).') ENGINE=InnoDB');
+$pdo->exec('CREATE TEMPORARY TABLE D009 (D009_Id BIGINT PRIMARY KEY,D009_D049_Id BIGINT,D009_C004_Id BIGINT,D009_Valor_Preco_Tabela DECIMAL(14,5) DEFAULT 0,'.implode(',',$columns).') ENGINE=InnoDB');
 $pdo->exec('CREATE TEMPORARY TABLE D009A (D009A_Id BIGINT PRIMARY KEY,D009A_D009_Id BIGINT,D009A_Preco_5 DECIMAL(20,10),D009A_IPT_5 DECIMAL(20,10) DEFAULT 0) ENGINE=InnoDB');
 foreach ([1=>'00123',2=>'AUTO',3=>'MISSING5',4=>'OTHER',5=>'AMB',6=>'AMB',7=>'INACTIVE',8=>'OTHERONLY'] as $id=>$code) {
     $pdo->exec("INSERT INTO D001 VALUES ($id,'$code','".($id===7?'N':'S')."')");
@@ -69,7 +69,7 @@ $x=content(callPreview($server,$actor,requestData('missing5-ok','MISSING5')));
 verify($x['summary']['ready']===1,'missing D009A does not block other prices');
 $x=content(callPreview($server,$actor,requestData('auto5','AUTO',['price_5'=>'80'])));
 verify($x['items'][0]['error']==='automatic_price','automatic fifth price blocked');
-foreach (['-1','1.250,50','1e3','10000000000','0.00000000001'] as $value) {
+foreach (['-1','1.25,50','1e3','10000000000','0.00000000001'] as $value) {
     $x=content(callPreview($server,$actor,requestData('bad-'.bin2hex(random_bytes(3)),'00123',['price_5'=>$value])));
     verify($x['items'][0]['error']==='invalid_price','invalid amount rejected: '.$value);
 }
@@ -79,6 +79,10 @@ $x=content(callPreview($server,$actor,requestData('unchanged','00123',['price_1'
 verify($x['summary']['unchanged']===1,'unchanged prices recognized');
 $x=content(callPreview($server,$actor,requestData('empty','00123',[])));
 verify($x['items'][0]['error']==='price_selection_required','price selection mandatory');
+$x=content(callPreview($server,$actor,requestData('table-value-only','00123',['valor_preco_tabela'=>'12.34567'])));
+verify($x['summary']['ready']===1 && $x['apply_available']===true && $x['items'][0]['changes'][0]['field']==='valor_preco_tabela' && $x['items'][0]['changes'][0]['proposed']==='12.3456700000','table value alone prepares an applicable preview');
+$x=content(callPreview($server,$actor,requestData('table-value-precision','00123',['valor_preco_tabela'=>'12.345678'])));
+verify($x['items'][0]['error']==='invalid_price','table value rejects precision beyond D009 scale');
 $dup=requestData('duplicate'); $dup['items'][]=['line'=>2,'code'=>'00123','prices'=>['price_1'=>'200']];
 $x=content(callPreview($server,$actor,$dup));
 verify($x['summary']['blocked']===2,'both duplicate codes blocked, no last-row wins');

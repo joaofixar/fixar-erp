@@ -7,6 +7,110 @@ require_once "old/lib/funcoes.php";
 definirClasse('EST015');
 class EST015_
 {
+    /**
+     * Creates the purchase quote header and extension. The caller may pass
+     * the submitted EST015 form, which keeps the exact form field handling,
+     * or a validated MCP payload. MCP owns the surrounding transaction.
+     *
+     * @param mixed $formOrData Formulario instance or validated header array
+     * @return int|string T218 id or a stable error code
+     */
+    public function incluirCabecalhoCotacao($formOrData)
+    {
+        global $g;
+        $empresaId = (int) ($g['empresaAtual'] ?? 0);
+        $usuarioId = (int) ($g['usuarioAtual'] ?? 0);
+        if ($empresaId <= 0 || $usuarioId <= 0 || empty($g['conexaoBanco'])) return 'legacy_context_unavailable';
+
+        $mcp = is_array($formOrData);
+        $value = function ($key, $default = '') use ($formOrData, $mcp) {
+            return $mcp ? ($formOrData[$key] ?? $default) : $formOrData->campoValorEnviado($key);
+        };
+        $supplierDefault = $mcp ? ($formOrData['supplier_id'] ?? 0) : 0;
+        $fornecedorId = (int) $value('T218_D024_Id', $supplierDefault);
+        // The screen supplier selector accepts active suppliers only.
+        $fornecedorResult = mysql_query("SELECT D024_Id,D024_Nome_Empresa,D024_Nome_Fantasia,D024_D018_Id,D024_D006_Id,D024_D021_Id,D024_Flag_Lista_Preco,D024_Flag_Revenda_Consumidor,D024_Flag_Ativo,D024_Flag_Fornecedor,D024_Flag_Cotacao_Compra,D024_Pgto_Primeiro_Vcto_Tipo,D024_Prazo_Parcela,D024_Pgto_Dias_Vcto_Tipo,D024_Dias_Vencimento,D024A_D031_Id,D024_Quantidade_Parcelas FROM D024 LEFT JOIN D024A ON D024A_D024_Id=D024_Id WHERE D024_Id='{$fornecedorId}' LIMIT 1");
+        $fornecedor = $fornecedorResult ? mysql_fetch_assoc($fornecedorResult) : false;
+        if (!$fornecedor) return 'supplier_not_authorized';
+        if ($mcp && ($fornecedor['D024_Flag_Ativo'] !== 'S' || $fornecedor['D024_Flag_Fornecedor'] !== 'S')) return 'supplier_not_authorized';
+
+        // MCP cotação usa a mesma condição de fornecedor da tela.
+        $connection = $g['conexaoBanco'];
+        $ownsTransaction = empty($g['mcpPurchaseQuoteTransaction']);
+        if ($ownsTransaction && (!$connection->begin_transaction())) return 'quote_transaction_begin_failed';
+        $lockName = 'hardness_t218_quote_group';
+        $lock = mysql_query("SELECT GET_LOCK('{$lockName}',10) AS acquired");
+        $lockRow = $lock ? mysql_fetch_assoc($lock) : false;
+        if (!$lockRow || (int) $lockRow['acquired'] !== 1) {
+            if ($ownsTransaction) $connection->rollback();
+            return 'quote_group_lock_failed';
+        }
+        try {
+            $groupQuery = mysql_query('SELECT COALESCE(MAX(T218_Grupo),0)+1 AS proximo FROM T218');
+            $groupRow = $groupQuery ? mysql_fetch_assoc($groupQuery) : false;
+            $group = (int) ($groupRow['proximo'] ?? 0);
+            if ($group <= 0) throw new \RuntimeException('quote_header_insert_failed');
+            $calcularST = (($g['C031']['comprasCalcularST'] ?? '') === 'S') ? 'S' : 'N';
+            $calcularIPI = (($g['C031']['comprasCalcularIPI'] ?? '') === 'S') ? 'S' : 'N';
+            $calcularICMS = (($g['C031']['comprasCalcularICMS'] ?? '') === 'S') ? 'S' : 'N';
+            $inserted = false;
+            if (!$mcp && !empty($g['sqlAuto'])) {
+                $inserted = (bool) $g['sqlAuto']->gerarSQLInsert('T218', $formOrData);
+                $quoteId = (int) ($g['mysqlLastId'] ?? 0);
+                if ($inserted) {
+                    $extension = mysql_query("SELECT T218A_T218_Id FROM T218A WHERE T218A_Id='{$quoteId}' LIMIT 1");
+                    $extensionRow = $extension ? mysql_fetch_assoc($extension) : false;
+                    $quoteId = (int) ($extensionRow['T218A_T218_Id'] ?? 0);
+                }
+            } else {
+                $date = trim((string) $value('T218_Data_Emissao', date('Y-m-d')));
+                if (preg_match('/^\d{2}\/\d{2}\/\d{4}$/', $date)) $date = substr($date, 6, 4) . '-' . substr($date, 3, 2) . '-' . substr($date, 0, 2);
+                if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $date)) $date = date('Y-m-d');
+                $buyerId = $mcp ? $usuarioId : (int) $value('T218_C007_Id_Vendedor_Interno', $usuarioId);
+                $contactId = (int) $value('T218_D013_Id', 0);
+                $cfopId = (int) $value('T218_D006_Id', 0);
+                if ($mcp && $contactId <= 0 && (($g['C031']['orcamentoCarregarPrimeiroContato'] ?? '') !== 'N')) {
+                    $contact = mysql_query("SELECT D013_Id FROM D013 WHERE D013_D024_Id='{$fornecedorId}' AND D013_Flag_Ativo='S' ORDER BY D013_Id LIMIT 1");
+                    $contactRow = $contact ? mysql_fetch_assoc($contact) : false;
+                    $contactId = (int) ($contactRow['D013_Id'] ?? 0);
+                }
+                $documentType = (int) $value('T218_Flag_Acp', 6);
+                $hour = mysql_real_escape_string((string) $value('T218A_Hora_Emissao', date('H:i:s')));
+                $listPrice = mysql_real_escape_string((string) ($fornecedor['D024_Flag_Lista_Preco'] ?? ''));
+                $revenda = mysql_real_escape_string((string) ($fornecedor['D024_Flag_Revenda_Consumidor'] ?? ''));
+                $representative = (int) ($fornecedor['D024_D021_Id'] ?? 0);
+                $sql = "INSERT INTO T218 (T218_D024_Id,T218_C004_Id,T218_D013_Id,T218_D006_Id,T218_D021_Id,T218_C007_Id_Vendedor_Interno,T218_Data_Emissao,T218_Flag_Acp,T218_Flag_Lista_Preco,T218_Flag_Revenda_Consumidor,T218_Grupo,T218_Flag_Calcular_ST,T218_Flag_Calcular_IPI,T218_Flag_Calcular_ICMS,T218_Nome_Cliente,T218_D018_Id) VALUES ('{$fornecedorId}','{$empresaId}','{$contactId}','{$cfopId}','{$representative}','{$buyerId}','" . mysql_real_escape_string($date) . "','{$documentType}','{$listPrice}','{$revenda}','{$group}','{$calcularST}','{$calcularIPI}','{$calcularICMS}','" . mysql_real_escape_string($fornecedor['D024_Nome_Empresa']) . "','" . (int) $fornecedor['D024_D018_Id'] . "')";
+                if (!mysql_query($sql)) throw new \RuntimeException('quote_header_insert_failed');
+                // The legacy mysql_query wrapper maintains mysqlLastId; the
+                // mysqli handle's insert_id may be stale after wrapped calls.
+                $quoteId = (int) ($g['mysqlLastId'] ?? 0);
+                if ($quoteId <= 0) throw new \RuntimeException('quote_header_insert_failed');
+                if (!mysql_query("INSERT INTO T218A (T218A_T218_Id,T218A_Hora_Emissao) VALUES ('{$quoteId}','{$hour}')")) throw new \RuntimeException('quote_header_extension_insert_failed');
+                $inserted = true;
+            }
+            if (!$inserted || $quoteId <= 0) throw new \RuntimeException('quote_header_insert_failed');
+
+            $updates = array();
+            foreach (array('D024_Pgto_Primeiro_Vcto_Tipo' => 'T218_Pgto_Primeiro_Vcto_Tipo','D024_Prazo_Parcela' => 'T218_Pgto_Primeiro_Vcto_Valor','D024_Pgto_Dias_Vcto_Tipo' => 'T218_Pgto_Dias_Vcto_Tipo','D024_Dias_Vencimento' => 'T218_Pgto_Dias_Vcto_Valor','D024A_D031_Id' => 'T218_Pgto_Portador','D024_Quantidade_Parcelas' => 'T218_Pgto_Parcelas') as $source => $target) {
+                if (!empty($fornecedor[$source])) $updates[] = "{$target}='" . mysql_real_escape_string((string) $fornecedor[$source]) . "'";
+            }
+            $updates[] = "T218_Nome_Cliente='" . mysql_real_escape_string($fornecedor['D024_Nome_Empresa']) . "'";
+            $updates[] = "T218_D018_Id='" . (int) $fornecedor['D024_D018_Id'] . "'";
+            $updates[] = "T218_Grupo='" . (int) $group . "'";
+            $updates[] = "T218_Flag_Calcular_ST='{$calcularST}'";
+            $updates[] = "T218_Flag_Calcular_IPI='{$calcularIPI}'";
+            $updates[] = "T218_Flag_Calcular_ICMS='{$calcularICMS}'";
+            if ($updates && !mysql_query('UPDATE T218 SET ' . implode(',', $updates) . " WHERE T218_Id='{$quoteId}'")) throw new \RuntimeException('quote_header_update_failed');
+            if ($ownsTransaction && !$connection->commit()) throw new \RuntimeException('quote_transaction_commit_failed');
+            return $quoteId;
+        } catch (\Throwable $exception) {
+            if ($ownsTransaction) $connection->rollback();
+            return $exception->getMessage();
+        } finally {
+            mysql_query("SELECT RELEASE_LOCK('{$lockName}')");
+        }
+    }
+
     public function montarEmailLinkPolux($r_T218_Id){
         $retorno = array();
         return $retorno;
@@ -2753,7 +2857,7 @@ EOT;
             $T219_IPV                     = $form->campoValorEnviado('T219_IPV');
             $T219_D006_Id                 = $form->campoValorEnviado('T219_D006_Id');
             $T218_Id                      = $form->campoValorEnviado('T219_T218_Id');
-            $T219_Codigo_Substituto       = $form->campoValorEnviado('T219_Codigo_Substituto');
+            $T219_Codigo_Substituto       = mysql_real_escape_string($form->campoValorEnviado('T219_Codigo_Substituto'));
             $T219_Numero_Pedido_Compra    = $form->campoValorEnviado('T219_Numero_Pedido_Compra');
             $T219_Item_Pedido_Compra      = $form->campoValorEnviado('T219_Item_Pedido_Compra');
             $T219_Item_Pedido_Compra      = (empty($T219_Item_Pedido_Compra) ? 'NULL' : $T219_Item_Pedido_Compra);
@@ -3027,6 +3131,16 @@ EOT;
         if (!empty($cErro)) {
             return "Erro: $cErro/p/p$cClausula";
         } else {
+            // The screen subsequently calls atualizarAliquotas(), which
+            // creates this extension before calculating CBS/IBS. Create it
+            // here as well so the shared item inclusion path has the same
+            // fiscal structure for screen and MCP calls.
+            $T219A = mysql_query("SELECT T219A_Id FROM T219A WHERE T219A_T219_Id='{$T219_Id}' LIMIT 1");
+            if (!$T219A || mysql_num_rows($T219A) === 0) {
+                if (!mysql_query("INSERT INTO T219A (T219A_T219_Id) VALUES ('{$T219_Id}')")) {
+                    return 'Erro criando extensão fiscal do item da cotação: ' . mysql_error();
+                }
+            }
             if (!empty($T219_Codigo_Substituto)) {
                 /*
                 $D083 = mysql_query("select D083_Id,D083_Flag_Cliente,D083_Codigo_Produto_Fornecedor from D083 where D083_D001_Id='{$mT219['D001_Id']}' and D083_D049_Id='{$mT219['D049_Id']}' and D083_D024_Id='$D024_Id'");
@@ -3039,14 +3153,21 @@ EOT;
                     }
                 }
                 */
-                require_once("bibliotecas/classes/CAD002.php");
-                $CAD002 = new CAD002();
-                $CAD002->definirCodigoFornecedor($mT219['D009_Id'], $D024_Id, $T219_Codigo_Substituto, '', true, false);
+                // MCP quote insertion is consultation-only for D083. The web
+                // form retains its existing supplier-reference update path.
+                if (empty($g['mcpPurchaseQuoteTransaction'])) {
+                    require_once("bibliotecas/classes/CAD002.php");
+                    $CAD002 = new CAD002();
+                    $CAD002->definirCodigoFornecedor($mT219['D009_Id'], $D024_Id, $T219_Codigo_Substituto, '', true, false);
+                }
             }
             //Atualiza as aliquotas com o D006 correto do T219
-            $this->atualizarAliquotasProduto($T218_Id, $T219_Id);
+            $aliquotasGravadas = $this->atualizarAliquotasProduto($T218_Id, $T219_Id);
+            if (!empty($g['mcpPurchaseQuoteTransaction']) && $aliquotasGravadas !== true) return 'purchase_quote_tax_update_failed';
             $cSql = mysql_query("call T219_Gravar_Totalizacao('$T219_Id');");
+            if (!empty($g['mcpPurchaseQuoteTransaction']) && ($cSql === false || mysql_error() !== '')) return 'purchase_quote_item_totalization_failed';
             $cSql = mysql_query("call T218_Gravar_Totalizacao_3('$T218_Id');");
+            if (!empty($g['mcpPurchaseQuoteTransaction']) && ($cSql === false || mysql_error() !== '')) return 'purchase_quote_header_totalization_failed';
         }
         
         
@@ -3057,8 +3178,10 @@ EOT;
         $result  = mysql_query("SELECT * FROM D135 LEFT JOIN D112 ON D112_Id=D135_D112_Id WHERE D135_D001_Id='{$D001_Id}'");
         
         if (mysql_num_rows($result) > 0) {
-            mysql_query("SET AUTOCOMMIT=0");
-            mysql_query("START TRANSACTION");
+            if (empty($g['mcpPurchaseQuoteTransaction'])) {
+                mysql_query("SET AUTOCOMMIT=0");
+                mysql_query("START TRANSACTION");
+            }
             while ($D135 = mysql_fetch_array($result)) {
                 $cClausula = " insert into T223 (";
                 $cClausula .= " T223_T218_Id, ";
@@ -3089,7 +3212,7 @@ EOT;
                 $cClausula .= " ) ";
                 mysql_query($cClausula);
                 if (mysql_error()) {
-                    mysql_query("ROLLBACK");
+                    if (empty($g['mcpPurchaseQuoteTransaction'])) mysql_query("ROLLBACK");
                     return 'falha ao copiar os serviços do produto';
                 }
                 
@@ -3105,7 +3228,7 @@ EOT;
                         . mysql_real_escape_string($row['D113_Titulo']) . "', '" . mysql_real_escape_string($row['D113_Descricao']) . "');";
                     mysql_query($sql);
                     if (mysql_error()) {
-                        mysql_query("ROLLBACK");
+                        if (empty($g['mcpPurchaseQuoteTransaction'])) mysql_query("ROLLBACK");
                         return 'Erro: ' . mysql_error();
                     }
                 }
@@ -3117,7 +3240,7 @@ EOT;
                     $sql = "INSERT INTO T152 (T152_D037_Id, T152_D009_Id, T152_T223_Id, T152_Quantidade) VALUES ('" . mysql_real_escape_string($row['D114_D037_Id']) . "', '" . mysql_real_escape_string($row['D114_D009_Id']) . "', '" . mysql_real_escape_string($T223_Id) . "', '" . mysql_real_escape_string($row['D114_Quantidade']) . "');";
                     mysql_query($sql);
                     if (mysql_error()) {
-                        mysql_query("ROLLBACK");
+                        if (empty($g['mcpPurchaseQuoteTransaction'])) mysql_query("ROLLBACK");
                         return 'Erro: ' . mysql_error();
                     }
                 }
@@ -3125,7 +3248,10 @@ EOT;
                 
             }
             
-            mysql_query("COMMIT");
+            if (empty($g['mcpPurchaseQuoteTransaction'])) {
+                mysql_query("COMMIT");
+                mysql_query("SET AUTOCOMMIT=1");
+            }
         }
         
         mysql_query("update T219 set T219_Valor_Preco_Bruto=T219_Valor_Preco_Bruto where T219_Id='$T219_Id'");
@@ -8754,9 +8880,13 @@ EOT;
             }
         }
 
-        $sqlT218 = mysql_query("SELECT T218_Grupo FROM T218 ORDER BY T218_Grupo DESC LIMIT 1");
-        $resT218 = mysql_fetch_array($sqlT218);
-        $grupo = $resT218['T218_Grupo'] + 1;
+        $groupLock = mysql_query("SELECT GET_LOCK('hardness_t218_quote_group',10) AS acquired");
+        $groupLockRow = $groupLock ? mysql_fetch_assoc($groupLock) : false;
+        if (!$groupLockRow || (int) $groupLockRow['acquired'] !== 1) return 'quote_group_lock_failed';
+        $sqlT218 = mysql_query('SELECT COALESCE(MAX(T218_Grupo),0)+1 AS proximo FROM T218');
+        $resT218 = $sqlT218 ? mysql_fetch_assoc($sqlT218) : false;
+        $grupo = (int) ($resT218['proximo'] ?? 0);
+        if ($grupo <= 0) { mysql_query("SELECT RELEASE_LOCK('hardness_t218_quote_group')"); return 'quote_group_lock_failed'; }
 
         mysql_query("SET AUTOCOMMIT=0");
         mysql_query("START TRANSACTION");
@@ -8785,6 +8915,7 @@ EOT;
             $erro = mysql_error();
             if(!empty($erro)){
                 mysql_query("ROLLBACK");
+                mysql_query("SELECT RELEASE_LOCK('hardness_t218_quote_group')");
                 return "Erro: " . $erro;
             }
             $T218_Id = $g['mysqlLastId'];
@@ -8794,6 +8925,7 @@ EOT;
             $erro  = mysql_error();
             if(!empty($erro)){
                 mysql_query("ROLLBACK");
+                mysql_query("SELECT RELEASE_LOCK('hardness_t218_quote_group')");
                 return "Erro: " . $erro;
             }
 
@@ -8872,6 +9004,7 @@ EOT;
                 $erro = mysql_error();
                 if(!empty($erro)){
                     mysql_query("ROLLBACK");
+                    mysql_query("SELECT RELEASE_LOCK('hardness_t218_quote_group')");
                     return "Erro: " . $erro;
                 }
                 $i++;
@@ -8903,6 +9036,7 @@ EOT;
             // }
         }
         mysql_query("COMMIT");
+        mysql_query("SELECT RELEASE_LOCK('hardness_t218_quote_group')");
         mysql_query("SET AUTOCOMMIT=1");
         return array('grupo' => $grupo);
     }
@@ -8963,9 +9097,13 @@ EOT;
             }
         }
 
-        $sqlT218 = mysql_query("SELECT T218_Grupo FROM T218 ORDER BY T218_Grupo DESC LIMIT 1");
-        $resT218 = mysql_fetch_array($sqlT218);
-        $grupo = $resT218['T218_Grupo'] + 1;
+        $groupLock = mysql_query("SELECT GET_LOCK('hardness_t218_quote_group',10) AS acquired");
+        $groupLockRow = $groupLock ? mysql_fetch_assoc($groupLock) : false;
+        if (!$groupLockRow || (int) $groupLockRow['acquired'] !== 1) return 'quote_group_lock_failed';
+        $sqlT218 = mysql_query('SELECT COALESCE(MAX(T218_Grupo),0)+1 AS proximo FROM T218');
+        $resT218 = $sqlT218 ? mysql_fetch_assoc($sqlT218) : false;
+        $grupo = (int) ($resT218['proximo'] ?? 0);
+        if ($grupo <= 0) { mysql_query("SELECT RELEASE_LOCK('hardness_t218_quote_group')"); return 'quote_group_lock_failed'; }
 
         mysql_query("SET AUTOCOMMIT=0");
         mysql_query("START TRANSACTION");
@@ -8984,6 +9122,7 @@ EOT;
             $erro = mysql_error();
             if(!empty($erro)){
                 mysql_query("ROLLBACK");
+                mysql_query("SELECT RELEASE_LOCK('hardness_t218_quote_group')");
                 return "Erro: " . $erro;
             }
             $T218_Id = $g['mysqlLastId'];
@@ -9075,6 +9214,7 @@ EOT;
                     $erro = mysql_error();
                     if(!empty($erro)){
                         mysql_query("ROLLBACK");
+                        mysql_query("SELECT RELEASE_LOCK('hardness_t218_quote_group')");
                         return "Erro: " . $erro;
                     }
                     $i++;
@@ -9133,6 +9273,7 @@ EOT;
                         $erro = mysql_error();
                         if(!empty($erro)){
                             mysql_query("ROLLBACK");
+                            mysql_query("SELECT RELEASE_LOCK('hardness_t218_quote_group')");
                             return "Erro: " . $erro;
                         }
                         $i++;
@@ -9174,6 +9315,7 @@ EOT;
             // }
         }
         mysql_query("COMMIT");
+        mysql_query("SELECT RELEASE_LOCK('hardness_t218_quote_group')");
         mysql_query("SET AUTOCOMMIT=1");
         return array('grupo' => $grupo);
     }
@@ -9239,9 +9381,13 @@ EOT;
 
         $arrayGrupo = array();
 
-        $sqlT218 = mysql_query("SELECT T218_Grupo FROM T218 ORDER BY T218_Grupo DESC LIMIT 1");
-        $resT218 = mysql_fetch_array($sqlT218);
-        $grupo = $resT218['T218_Grupo'] + 1;
+        $groupLock = mysql_query("SELECT GET_LOCK('hardness_t218_quote_group',10) AS acquired");
+        $groupLockRow = $groupLock ? mysql_fetch_assoc($groupLock) : false;
+        if (!$groupLockRow || (int) $groupLockRow['acquired'] !== 1) return 'quote_group_lock_failed';
+        $sqlT218 = mysql_query('SELECT COALESCE(MAX(T218_Grupo),0)+1 AS proximo FROM T218');
+        $resT218 = $sqlT218 ? mysql_fetch_assoc($sqlT218) : false;
+        $grupo = (int) ($resT218['proximo'] ?? 0);
+        if ($grupo <= 0) { mysql_query("SELECT RELEASE_LOCK('hardness_t218_quote_group')"); return 'quote_group_lock_failed'; }
 
 
         mysql_query("SET AUTOCOMMIT=0");
@@ -9261,6 +9407,7 @@ EOT;
             $erro = mysql_error();
             if(!empty($erro)){
                 mysql_query("ROLLBACK");
+                mysql_query("SELECT RELEASE_LOCK('hardness_t218_quote_group')");
                 return "Erro: " . $erro;
             }            
             $T218_Id = $g['mysqlLastId'];
@@ -9270,6 +9417,7 @@ EOT;
             $erro  = mysql_error();
             if(!empty($erro)){
                 mysql_query("ROLLBACK");
+                mysql_query("SELECT RELEASE_LOCK('hardness_t218_quote_group')");
                 return "Erro: " . $erro;
             }
 
@@ -9308,6 +9456,7 @@ EOT;
             $erro  = mysql_error();
             if(!empty($erro)){
                 mysql_query("ROLLBACK");
+                mysql_query("SELECT RELEASE_LOCK('hardness_t218_quote_group')");
                 return "Erro: " . $erro;
             }
 
@@ -9357,6 +9506,7 @@ EOT;
                 $erro = mysql_error();
                 if(!empty($erro)){
                     mysql_query("ROLLBACK");
+                    mysql_query("SELECT RELEASE_LOCK('hardness_t218_quote_group')");
                     return "Erro: " . $erro;
                 }
                 $i++;
@@ -9391,6 +9541,7 @@ EOT;
 
         }
         mysql_query("COMMIT");
+        mysql_query("SELECT RELEASE_LOCK('hardness_t218_quote_group')");
         mysql_query("SET AUTOCOMMIT=1");
         return array('grupo' => $grupo);
     }

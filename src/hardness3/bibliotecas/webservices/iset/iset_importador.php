@@ -415,21 +415,18 @@ SQL;
             '" . $numero(isset($aliquotas['Percentual_Base_Operacao_Propria']) ? $aliquotas['Percentual_Base_Operacao_Propria'] : 0) . "','" . $numero(isset($aliquotas['Percentual_Partilha_ICMS_Destino']) ? $aliquotas['Percentual_Partilha_ICMS_Destino'] : 0) . "','" . $numero(isset($aliquotas['Percentual_Partilha_ICMS_Origem']) ? $aliquotas['Percentual_Partilha_ICMS_Origem'] : 0) . "'
         )";
         if (!mysql_query($sql)) {
-            error_log('ISET: falha ao gravar T006. Pedido=' . $t005 . '; D009=' . $d009 . '; erro=' . mysql_error());
             throw new \Exception('Não foi possível gravar o item no pedido.');
         }
         $novo = mysql_query("SELECT T006_Id FROM T006 WHERE T006_T005_Id = '{$t005}' AND T006_Item = '{$numeroItem}' LIMIT 1");
         $registro = $novo ? mysql_fetch_assoc($novo) : false;
         $t006 = $registro ? (int) $registro['T006_Id'] : 0;
         if ($t006 <= 0 || !mysql_query("INSERT INTO T006A (T006A_T006_Id,T006A_Flag_Transacao_Externa,T006A_Data_Hora_Insercao) VALUES ('{$t006}','S',NOW())")) {
-            error_log('ISET: falha ao gravar T006A. Pedido=' . $t005 . '; T006=' . $t006 . '; erro=' . mysql_error());
             throw new \Exception('Não foi possível preparar o item do pedido.');
         }
 
         // Totalizações oficiais: usam os valores comerciais acima e não buscam
         // preço de tabela. Não possuem COMMIT próprio.
         if (!mysql_query("CALL T006_Gravar_Totalizacao_4('{$t006}')") || !mysql_query("CALL T005_Gravar_Totalizacao_4('{$t005}')")) {
-            error_log('ISET: falha na totalização. Pedido=' . $t005 . '; T006=' . $t006 . '; erro=' . mysql_error());
             throw new \Exception('Não foi possível totalizar o pedido.');
         }
         return $t006;

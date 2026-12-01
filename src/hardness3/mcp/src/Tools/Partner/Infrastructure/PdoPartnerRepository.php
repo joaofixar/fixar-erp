@@ -15,20 +15,41 @@ final class PdoPartnerRepository implements PartnerRepositoryInterface
     /** @return array<int,array<string,mixed>> */
     public function searchByDocument(int $companyId, string $document, string $role, int $limit): array
     {
+        $documentValues = $this->documentValues($document);
+        if ($documentValues === []) { return []; }
         $sql = "SELECT d024.D024_Id,d024.D024_Nome_Empresa,d024.D024_Nome_Fantasia,d024.D024_Cpf,d024.D024_Cnpj,d024.D024_Flag_Cliente,d024.D024_Flag_Fornecedor,d024.D024_Flag_Ativo,d024.D024_Cidade,d024.D024_Estado\n"
             . "FROM D024 d024 WHERE d024.D024_Flag_Ativo='S' AND (d024.D024_C004_Id IS NULL OR d024.D024_C004_Id=0 OR d024.D024_C004_Id=:company_id)";
         if ($role === 'customer') { $sql .= " AND d024.D024_Flag_Cliente='S'"; }
         if ($role === 'supplier') { $sql .= " AND d024.D024_Flag_Fornecedor='S'"; }
-        $sql .= " AND (REPLACE(REPLACE(REPLACE(IFNULL(d024.D024_Cpf,''),'.',''),'-',''),' ','')=:document_cpf OR REPLACE(REPLACE(REPLACE(REPLACE(IFNULL(d024.D024_Cnpj,''),'.',''),'/',''),'-',''),' ','')=:document_cnpj)";
+        $placeholders = [];
+        $parameters = ['company_id' => $companyId];
+        foreach ($documentValues as $index => $value) {
+            $name = 'document_' . $index;
+            $placeholders[] = ':' . $name;
+            $parameters[$name] = $value;
+        }
+        $column = strlen($document) === 11 ? 'd024.D024_Cpf' : 'd024.D024_Cnpj';
+        $sql .= " AND {$column} IN (" . implode(',', $placeholders) . ')';
         $sql .= ' ORDER BY d024.D024_Nome_Empresa,d024.D024_Id LIMIT :limit';
         $statement = $this->pdo->prepare($sql);
         $statement->bindValue(':company_id', $companyId, PDO::PARAM_INT);
-        $statement->bindValue(':document_cpf', $document, PDO::PARAM_STR);
-        $statement->bindValue(':document_cnpj', $document, PDO::PARAM_STR);
+        foreach ($parameters as $name => $value) { $statement->bindValue(':' . $name, $value, $name === 'company_id' ? PDO::PARAM_INT : PDO::PARAM_STR); }
         $statement->bindValue(':limit', min($limit, 21), PDO::PARAM_INT);
         $statement->execute();
         $rows = $statement->fetchAll();
         return is_array($rows) ? $rows : [];
+    }
+
+    /** @return string[] */
+    private function documentValues(string $document): array
+    {
+        if (preg_match('/\A\d{11}\z/', $document) === 1) {
+            return [$document, substr($document, 0, 3) . '.' . substr($document, 3, 3) . '.' . substr($document, 6, 3) . '-' . substr($document, 9, 2)];
+        }
+        if (preg_match('/\A\d{14}\z/', $document) === 1) {
+            return [$document, substr($document, 0, 2) . '.' . substr($document, 2, 3) . '.' . substr($document, 5, 3) . '/' . substr($document, 8, 4) . '-' . substr($document, 12, 2)];
+        }
+        return [];
     }
 
     public function searchByName(int $companyId, string $query, string $role, int $limit): array

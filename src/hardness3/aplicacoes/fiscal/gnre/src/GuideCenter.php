@@ -19,7 +19,9 @@ final class GnreGuideCenter
             'uf'=>preg_match('/^[A-Za-z]{2}$/', (string)($source['uf'] ?? '')) ? strtoupper((string)$source['uf']) : '',
             'revenue'=>preg_match('/^\d{1,6}$/', trim((string)($source['revenue'] ?? ''))) ? trim((string)$source['revenue']) : '',
             'due_from'=>$date($source['due_from'] ?? ''), 'due_to'=>$date($source['due_to'] ?? ''),
-            'created_date'=>$date($source['created_date'] ?? ''),
+            /* Accept the former single-date parameter in bookmarked URLs. */
+            'created_from'=>$date($source['created_from'] ?? ($source['created_date'] ?? '')),
+            'created_to'=>$date($source['created_to'] ?? ($source['created_date'] ?? '')),
             'guide'=>filter_var($source['guide'] ?? null, FILTER_VALIDATE_INT, ['options'=>['min_range'=>1]]) ?: 0,
             'receipt'=>preg_match('/^\d{1,20}$/', trim((string)($source['receipt'] ?? ''))) ? trim((string)$source['receipt']) : '',
             'environment'=>in_array((string)($source['environment'] ?? ''), ['1','2'], true) ? (string)$source['environment'] : '',
@@ -83,7 +85,8 @@ final class GnreGuideCenter
         $where = ['g.GNRE001_C004_Id=?']; $types = 'i'; $values = [$companyId];
         if ($archiveColumnAvailable && empty($filters['include_archived'])) $where[]="g.GNRE001_Arquivada='N'";
         foreach ([['uf','g.GNRE001_UF_Favorecida=?','s'],['guide','g.GNRE001_Id=?','i'],['environment','s.GNRE007_Ambiente=?','s']] as $rule) if (!empty($filters[$rule[0]])) { $where[]=$rule[1]; $types.=$rule[2]; $values[]=$filters[$rule[0]]; }
-        if ($filters['created_date'] !== '') { $where[]='DATE(g.GNRE001_Data_Hora_Criacao)=?'; $types.='s'; $values[]=$filters['created_date']; }
+        if ($filters['created_from'] !== '') { $where[]='g.GNRE001_Data_Hora_Criacao>=?'; $types.='s'; $values[]=$filters['created_from']; }
+        if ($filters['created_to'] !== '') { $where[]='g.GNRE001_Data_Hora_Criacao<DATE_ADD(?, INTERVAL 1 DAY)'; $types.='s'; $values[]=$filters['created_to']; }
         if ($filters['due_from'] !== '' || $filters['due_to'] !== '') {
             $headerDue = ["g.GNRE001_Data_Vencimento<>'0000-00-00'"];
             $itemDue = ["di.GNRE003_Data_Vencimento<>'0000-00-00'"];

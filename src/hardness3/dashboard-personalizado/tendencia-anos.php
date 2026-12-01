@@ -28,6 +28,26 @@ function dashboardTendenciaAnoPlanejar($indicador, $sqlBase, $parametros, $ano, 
     if (!$inicio || !$fim || $inicio > $fim || (int) $inicio->diff($fim)->format('%a') >= 3660) {
         $erro = 'Informe um período válido de até 3.660 dias para comparar a tendência.'; return false;
     }
+    // A fonte alternativa vale apenas para o ano escolhido nesta consulta.
+    // A fonte principal continua atendendo cartões, calendário e período atual.
+    if (array_key_exists('sqlBasePorAno', $config)) {
+        $fontes = $config['sqlBasePorAno'];
+        if (!is_array($fontes) || count($fontes) > 10) {
+            $erro = 'Configure as fontes anuais por ano de comparação.'; return false;
+        }
+        foreach ($fontes as $anoFonte => $fonte) {
+            if (!preg_match('/^(19|20|21)\d{2}$/', (string) $anoFonte) || !in_array((int) $anoFonte, array_map('intval', $anos), true)) {
+                $erro = 'A fonte anual deve corresponder a um ano de comparação disponível.'; return false;
+            }
+        }
+        if (array_key_exists((int) $ano, $fontes)) {
+            $fonte = $fontes[(int) $ano];
+            if (!is_string($fonte) && (!is_array($fonte) || count(array_filter($fonte, 'is_string')) !== count($fonte))) {
+                $erro = 'A fonte anual deve conter um SQL em texto ou uma lista de linhas.'; return false;
+            }
+            $sqlBase = dashboardPersonalizadoSqlTexto($fonte);
+        }
+    }
     if (!dashboardIndicadorValidarSql($sqlBase, $erro, !empty($indicador['multiempresa']), !empty($indicador['permitirUnionAll']))) return false;
     $campoData = dashboardIndicadorIdentificador($grafico['campoData'] ?? 'data');
     $campoValor = dashboardIndicadorIdentificador($grafico['campoValor'] ?? 'valor');

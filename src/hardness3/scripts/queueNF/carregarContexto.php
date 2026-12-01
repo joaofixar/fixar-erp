@@ -198,11 +198,6 @@ function carregarContextoQueueNF($Q001, &$notaConfirmada) {
     }
 
     // O carregador do Hardness usa estes valores globais ao declarar as classes.
-    error_log("QueueNF contexto: Q001={$Q001['Q001_Id']} | banco={$Q001['Q001_Database']}"
-        . " | empresa={$C004_Id} | T007={$T007_Id} | usuarioQ001={$Q001['Q001_C007_Id']}"
-        . " | usuarioEfetivo={$g['usuarioAtual']} | pathOrigem={$pathOrigem} | pathRaiz={$pathRaiz}"
-        . " | pathDados={$pathDados} | pathDadosReal={$pathDadosReal}"
-        . " | pathDadosUsuario={$g['pathDadosUsuario']} | IDE=ide/");
     require_once('bibliotecas/classes/VEN003.php');
     require_once('bibliotecas/classes/VEN012.php');
     require_once('bibliotecas/classes/EST004.php');
@@ -221,7 +216,6 @@ function registrarErroContextoQueueNF($Q001, $notaConfirmada, $erro) {
         . " | pathOrigem={$Q001['Q001_Path']} | pathRaiz=" . getcwd()
         . " | pathDados=" . (isset($g['pathDados']) ? $g['pathDados'] : '')
         . " | erro={$erro}";
-    error_log($log);
 
     if (!$notaConfirmada) {
         return;
@@ -233,6 +227,5 @@ function registrarErroContextoQueueNF($Q001, $notaConfirmada, $erro) {
         UPDATE T007 SET T007_TX_Resposta_Codigo = '123', T007_TX_Resposta_Extra = '{$extra}', T007_TX_Flag_Erro = '1' WHERE T007_Id = '{$T007_Id}'
     SQL;
     if (!mysqli_query($sqlT007)) {
-        error_log("QueueNF contexto: erro ao atualizar T007 {$T007_Id}: " . mysql_error());
     }
 }

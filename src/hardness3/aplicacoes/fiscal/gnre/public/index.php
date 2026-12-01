@@ -415,9 +415,10 @@ if (!$guide && $nav === 'config') {
     finally { mysqli_close($preferenceDb); }
 }
 $guideFilters=GnreGuideCenter::filters($_GET);
-if (!$guide && in_array($nav,['list','batch_transmit'],true) && !array_key_exists('created_date', $_GET)) {
+if (!$guide && $nav==='list' && !array_key_exists('created_from', $_GET) && !array_key_exists('created_to', $_GET) && !array_key_exists('created_date', $_GET)) {
     $today=(new DateTimeImmutable('today', new DateTimeZone('America/Sao_Paulo')))->format('Y-m-d');
-    $guideFilters['created_date']=$today;
+    $guideFilters['created_from']=$today;
+    $guideFilters['created_to']=$today;
 }
 $guides=[];$filtered=[];if(!$guide){$listDb=gnre_db();$guides=GnreGuideCenter::load($listDb,(int)$context['company_id'],[],$retentionAvailable);$filtered=GnreGuideCenter::load($listDb,(int)$context['company_id'],$guideFilters,$retentionAvailable);mysqli_close($listDb);}
 $batchFilters=GnreGuideCenter::filters($_GET);

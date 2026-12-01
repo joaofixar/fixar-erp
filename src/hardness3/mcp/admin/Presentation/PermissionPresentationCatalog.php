@@ -101,6 +101,24 @@ final class PermissionPresentationCatalog
                 'allows' => 'Permite criar um orçamento básico para a empresa vinculada e obter o link do PDF quando disponível.',
                 'limitations' => ['Não permite alterar ou excluir um orçamento já existente.', 'Não permite incluir, alterar ou excluir itens por esta permissão.'],
             ],
+            'purchase_quote:write' => [
+                'summary' => 'Permite registrar uma cotação de compra com itens informados na conversa ou extraídos de PDF, Excel ou foto.',
+                'allows' => 'Permite criar uma cotação de compra após a confirmação do usuário. Na inclusão manual, pode usar o código interno do produto. Quando houver código do fornecedor, confere se ele está cadastrado como referência daquele fornecedor para o produto e usa somente o vínculo exato. Aplica os cálculos de impostos, totaliza os valores e também permite gerar o PDF da cotação criada.',
+                'limitations' => ['O fornecedor e os produtos precisam estar confirmados antes da inclusão.', 'Não escolhe produtos por descrição semelhante quando há código do fornecedor; o código precisa estar vinculado à referência cadastrada do produto para aquele fornecedor.', 'Não altera os códigos de referência cadastrados para fornecedores.', 'Não permite alterar ou excluir uma cotação já criada.'],
+                'recommended_use' => 'Indicada para registrar uma proposta recebida de fornecedor, com itens digitados ou extraídos de um documento.',
+            ],
+            'purchase_order:write' => [
+                'summary' => 'Permite registrar uma ordem de compra com itens informados na conversa ou extraídos de PDF, Excel ou foto.',
+                'allows' => 'Permite criar uma ordem de compra após a confirmação do usuário. Na inclusão manual, pode usar o código interno do produto. Quando houver código do fornecedor, confere se ele está cadastrado como referência daquele fornecedor para o produto e usa somente o vínculo exato. Aplica os cálculos de impostos e totaliza os valores.',
+                'limitations' => ['O fornecedor e os produtos precisam estar confirmados antes da inclusão.', 'Não escolhe produtos por descrição semelhante quando há código do fornecedor; o código precisa estar vinculado à referência cadastrada do produto para aquele fornecedor.', 'Não altera os códigos de referência cadastrados para fornecedores.', 'Não permite alterar ou excluir uma ordem de compra já criada.'],
+                'recommended_use' => 'Indicada para registrar um pedido de compra recebido de fornecedor, com itens digitados ou extraídos de um documento.',
+            ],
+            'purchase_invoice:read' => [
+                'summary' => 'Permite consultar notas fiscais de entrada e acompanhar as etapas de compras, estoque e financeiro.',
+                'allows' => 'Permite localizar notas por período, fornecedor, número, chave de acesso, ordem de compra e situação das etapas. Mostra as datas de entrada e de finalização de estoque e financeiro, produtos, referências do fornecedor, valores e impostos. Nos itens, diferencia o custo informado na nota do custo final calculado pelo ERP. Também mostra ordens de compra vinculadas e títulos a pagar e permite gerar a DANFE quando o XML recebido estiver disponível.',
+                'limitations' => ['Não altera a nota fiscal, seus itens, estoque, financeiro ou ordens de compra.', 'A DANFE só é gerada quando o XML recebido ainda está disponível no ERP.', 'A consulta usa datas de emissão, entrada ou finalização; o ERP não mantém uma data própria e confiável de inclusão para todas as notas.'],
+                'recommended_use' => 'Indicada para acompanhar notas pendentes de estoque ou financeiro e conferir documentos recebidos de fornecedores.',
+            ],
             'quote:item:add' => [
                 'summary' => 'Permite incluir um ou vários produtos em um único orçamento pendente escolhido explicitamente.',
                 'allows' => 'Permite incluir um ou vários produtos em um único orçamento pendente escolhido explicitamente pelo usuário.',

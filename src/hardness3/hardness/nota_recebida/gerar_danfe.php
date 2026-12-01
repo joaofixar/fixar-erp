@@ -11,7 +11,7 @@ include "../include/pasta_usuario.inc";
 $nT013_Id = $_GET['T013_Id'];
 $nRNE001_Id = $_GET['RNE001_Id'];
 
-if (empty($nRNE001_Id)) {
+if (empty($nRNE001_Id) && empty($g['mcpDanfeRender'])) {
 	include $confUsuario['pathRaiz']."/hardness/include/sessao.inc";
 }
 

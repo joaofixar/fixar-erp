@@ -44,13 +44,15 @@ assert(money.includes('data-trend-previous-date="2026-10-08"') && !money.include
 assert(money.includes('Atual · linha contínua') && money.includes('Mês anterior · linha tracejada'));
 assert(money.includes('01/11/2026 a 08/11/2026') && money.includes('01/10/2026 a 08/10/2026'));
 assert(money.includes('Data atual') && money.includes('Data do mês anterior'));
-assert(money.includes('Total da visão') && money.includes('2.400,00'));
+assert(money.includes('Total das atividades marcadas'));
+assert(money.match(/class="trend-total"[^]*?<strong>([^<]+)/)[1].includes('1.202,00'), 'Cabeçalho soma as duas atividades marcadas no período.');
 assert(money.includes('Acumulado dos períodos') && money.includes('data-trend-period-summary'));
 assert(money.includes('1.200,00') && money.includes('500,00'));
 assert(money.includes('&lt;Grupo A&gt;') && !money.includes('<Grupo A>') && !money.includes('<Receita>'));
 const quantity = trend.chart(data, definition, ['b'], 'quantidade', format);
 assert.equal((quantity.match(/data-trend-series=/g) || []).length, 2);
-assert(quantity.includes('6,000 t') && !quantity.includes('NaN') && !quantity.includes('Infinity'));
+assert(quantity.match(/class="trend-total"[^]*?<strong>([^<]+)/)[1].includes('0,200 t'), 'Cabeçalho de toneladas acompanha somente a atividade marcada.');
+assert(!quantity.includes('NaN') && !quantity.includes('Infinity'));
 const quantitySummary = quantity.slice(quantity.indexOf('data-trend-period-summary'), quantity.indexOf('<details class="trend-values"'));
 assert(quantitySummary.includes('0,200 t') && quantitySummary.includes('0,100 t'));
 assert(quantitySummary.includes('Grupo B') && !quantitySummary.includes('Grupo A'), 'Acumulados seguem as atividades marcadas.');
@@ -61,6 +63,9 @@ const lastDetail = trend.pointDetail(data, definition, ['a'], 'quantidade', 5, f
 assert(lastDetail.includes('Sem data correspondente') && lastDetail.includes('08/10/2026') && lastDetail.includes('—'));
 assert(trend.chart(data, definition, [], 'valor', format).includes('Marque uma ou mais opções'));
 assert(!trend.chart(data, definition, [], 'valor', format).includes('<svg'));
+assert(trend.chart(data, definition, [], 'valor', format).match(/class="trend-total"[^]*?<strong>([^<]+)/)[1].includes('0,00'), 'Sem atividades marcadas o total é zero.');
+const narrowed = trend.model([row('2026-11-04', 100, 2)], definition, Object.assign({}, comparison, { atual: { inicio: '2026-11-04', fim: '2026-11-04' } }));
+assert(trend.chart(narrowed, definition, ['a'], 'valor', format).match(/class="trend-total"[^]*?<strong>([^<]+)/)[1].includes('50,00'), 'Um novo período recalcula o cabeçalho com a nova série.');
 assert.throws(() => trend.model([{ periodo: '2026-11-03', valor: 1 }], definition, comparison), /incompletas/);
 const monthly = trend.model([row('2026-11', 20, 2)], definition, Object.assign({}, comparison, { agrupamento: 'mes', atual: { inicio: '2026-11-01', fim: '2026-12-01' }, linhas: [] }));
 assert.deepStrictEqual(monthly.current.dates, ['2026-11', '2026-12']);

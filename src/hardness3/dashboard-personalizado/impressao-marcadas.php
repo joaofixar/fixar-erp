@@ -36,6 +36,19 @@ function dashboardImpressaoMarcadasConfiguracao($indicador, &$erro)
     foreach (isset($config['totais']) ? $config['totais'] : array() as $campo) {
         if (!is_string($campo) || !isset($campos[$campo])) { $erro = 'Total de impressão sem coluna correspondente.'; return false; }
     }
+    if (isset($config['ordenacao'])) {
+        if (!is_array($config['ordenacao']) || count($config['ordenacao']) > 5) {
+            $erro = 'Ordenação inválida na impressão.'; return false;
+        }
+        foreach ($config['ordenacao'] as $ordem) {
+            if (!is_array($ordem) || !isset($ordem['campo'], $ordem['direcao'])
+                || !is_string($ordem['campo'])
+                || dashboardIndicadorIdentificador($ordem['campo'], '') === ''
+                || !in_array($ordem['direcao'], array('ASC', 'DESC'), true)) {
+                $erro = 'Ordenação inválida na impressão.'; return false;
+            }
+        }
+    }
     $config['sqlBase'] = dashboardPersonalizadoSqlTexto(isset($config['sqlBase']) ? $config['sqlBase'] : '');
     // The printed report always belongs to the authorized session company.
     if (!dashboardIndicadorValidarSql($config['sqlBase'], $erro)) return false;
@@ -101,8 +114,12 @@ function dashboardImpressaoMarcadasConsultar($conexao, $indicador, $empresa, $en
     }
     $colunas = array('`' . $chave . '`');
     foreach ($config['colunas'] as $coluna) $colunas[] = '`' . $coluna['campo'] . '`';
+    $ordenacao = array('`' . $chave . '`');
+    foreach (isset($config['ordenacao']) ? $config['ordenacao'] : array() as $ordem) {
+        $ordenacao[] = '`' . $ordem['campo'] . '` ' . $ordem['direcao'];
+    }
     $sql = 'SELECT ' . implode(', ', array_unique($colunas)) . ' FROM (' . $config['sqlBase']
-        . ') AS dashboard_impressao_linhas WHERE ' . $where . ' ORDER BY `' . $chave . '` LIMIT 10001';
+        . ') AS dashboard_impressao_linhas WHERE ' . $where . ' ORDER BY ' . implode(', ', $ordenacao) . ' LIMIT 10001';
     $linhas = dashboardIndicadorConsultar($conexao, $sql, $parametros, $erro);
     if ($linhas === false) return false;
     if (count($linhas) > 10000) { $erro = 'O relatório excede 10.000 parcelas. Reduza o período ou a seleção.'; return false; }
@@ -174,9 +191,10 @@ function dashboardImpressaoMarcadasPdf($relatorio)
             if ($pdf->GetY() + 5.5 > 215) $pagina(true);
             foreach ($config['colunas'] as $n => $coluna) {
                 $campo = $coluna['campo']; $formato = isset($coluna['formato']) ? $coluna['formato'] : 'texto';
-                $valor = isset($linha[$campo]) ? $linha[$campo] : '';
+                $valor = array_key_exists($campo, $linha) ? $linha[$campo] : null;
                 if (isset($totais[$campo])) $totais[$campo] += (float) $valor;
-                $celula($larguras[$n], dashboardExportarFormatar($valor, $formato), in_array($formato, array('moeda', 'numero', 'percentual'), true) ? 'R' : 'L');
+                $texto = $valor === null ? '' : dashboardExportarFormatar($valor, $formato);
+                $celula($larguras[$n], $texto, in_array($formato, array('moeda', 'numero', 'percentual'), true) ? 'R' : 'L');
             }
             $pdf->Ln(5.5);
         }

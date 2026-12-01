@@ -52,7 +52,6 @@ final class FrameworkEntry
             http_response_code(405);
             echo '<div class="webhooks-admin webhooks-admin--error">Requisição administrativa inválida.</div>';
         } catch (Throwable $exception) {
-            error_log('Hardness Webhooks administration boundary failure.');
             http_response_code(503);
             echo '<div class="webhooks-admin webhooks-admin--error">Não foi possível carregar a administração de Webhooks.</div>';
         }
@@ -124,7 +123,6 @@ final class FrameworkEntry
         } catch (\HardnessWebhooks\Delivery\DestinationValidationException $exception) {
             self::jsonError(400, 'URL do webhook é inválida.');
         } catch (Throwable $exception) {
-            error_log('Hardness Webhooks administration boundary failure.');
             self::jsonError(503, 'Não foi possível processar a administração de Webhooks.');
         }
     }

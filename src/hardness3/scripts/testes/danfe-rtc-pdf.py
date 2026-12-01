@@ -13,6 +13,22 @@ for arquivo in arquivos:
     texto = subprocess.check_output(['pdftotext', '-layout', str(arquivo), '-']).decode()
     bbox = ET.fromstring(subprocess.check_output(['pdftotext', '-bbox', str(arquivo), '-']))
     paginas = bbox.findall('.//{*}page')
+    if arquivo.name.startswith('rtc-obs-'):
+        caso, orientacao = arquivo.stem[len('rtc-obs-'):].rsplit('-', 1)
+        esperadas = {'ambas': ['OBS-COMPLEMENTAR-TESTE', 'OBS-FISCO-TESTE'],
+                     'complementar': ['OBS-COMPLEMENTAR-TESTE'], 'fiscal': ['OBS-FISCO-TESTE'], 'vazias': []}[caso]
+        for palavra in paginas[0].findall('.//{*}word'):
+            if palavra.text in ('OBS-COMPLEMENTAR-TESTE', 'OBS-FISCO-TESTE'):
+                assert palavra.text in esperadas, arquivo.name
+                limite = 276 if orientacao == 'P' else 381
+                assert float(palavra.attrib['xMax']) < limite, (arquivo.name, 'observação no reservado ao fisco')
+        for observacao in esperadas:
+            assert texto.count(observacao) == 1, (arquivo.name, observacao)
+        if caso == 'ambas':
+            assert texto.index(esperadas[0]) < texto.index(esperadas[1]), arquivo.name
+    if arquivo.name.startswith('rtc-meios-'):
+        assert texto.count('SEM PAGAMENTO') == 1 and 'CHEQUE' in texto and 'CARTÃO DE DÉBITO' in texto, arquivo.name
+
     for pagina in paginas:
         largura, altura = float(pagina.attrib['width']), float(pagina.attrib['height'])
         for palavra in pagina.findall('.//{*}word'):

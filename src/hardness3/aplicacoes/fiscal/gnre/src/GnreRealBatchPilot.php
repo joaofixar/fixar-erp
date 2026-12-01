@@ -44,7 +44,7 @@ final class GnreRealBatchPilot
             /* An SQL/storage error leaves PREPARADO intact and must not be
                presented as a concurrency condition. No reception is attempted
                until this transition has been committed. */
-            if(!$ok){error_log('GNRE batch local persistence failed lot='.(int)$cohortId.' mysql='.trim($statementError));throw new RuntimeException('Não foi possível registrar o XML físico do lote preparado.');}
+            if(!$ok){throw new RuntimeException('Não foi possível registrar o XML físico do lote preparado.');}
             if($changed!==1)throw new RuntimeException('O lote piloto já está sendo processado.');
             mysqli_commit($db);
         } catch(Throwable $e){mysqli_rollback($db);throw $e;}

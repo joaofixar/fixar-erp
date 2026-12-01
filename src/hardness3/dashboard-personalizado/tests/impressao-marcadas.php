@@ -61,11 +61,31 @@ foreach ($GLOBALS['printQueries'] as $q) {
     checkPrint(strpos($q->sql,'IN (?, ?)')!==false && in_array('101',$q->values,true),'IDs devem ser vinculados, sem interpolação.');
 }
 checkPrint(count($result['registros'][0]['linhas'])===4 && count($result['registros'][1]['linhas'])===1,'Parcelas de cada marcado ficam separadas.');
+$ordered=$indicator;
+$ordered['listagem']['impressaoMarcadas']['ordenacao']=array(
+    array('campo'=>'documento','direcao'=>'ASC'), array('campo'=>'ordemParcela','direcao'=>'ASC'));
+$GLOBALS['printQueries']=array();
+checkPrint(dashboardImpressaoMarcadasConsultar(null,$ordered,7,$input,$error)!==false,$error);
+checkPrint(strpos($GLOBALS['printQueries'][1]->sql,'ORDER BY `id`, `documento` ASC, `ordemParcela` ASC LIMIT 10001')!==false,
+    'A impressão deve manter as parcelas de cada nota em ordem, incluindo campos auxiliares que não são impressos.');
+foreach (array('documento', array(array('campo'=>'documento;DROP','direcao'=>'ASC')),
+    array(array('campo'=>'documento','direcao'=>'ASC;DROP')), array(array('campo'=>array(),'direcao'=>'ASC')),
+    array_fill(0,6,array('campo'=>'documento','direcao'=>'ASC'))) as $invalidOrder) {
+    $bad=$indicator;$bad['listagem']['impressaoMarcadas']['ordenacao']=$invalidOrder;$GLOBALS['printQueries']=array();
+    checkPrint(dashboardImpressaoMarcadasConsultar(null,$bad,7,$input,$error)===false && !$GLOBALS['printQueries'],
+        'Ordenação inválida deve ser recusada antes de qualquer consulta.');
+}
 $public = dashboardIndicadorDefinicaoPublica($indicator,array());
 checkPrint(!isset($public['listagem']['impressaoMarcadas']['sqlBase']) && !isset($public['listagem']['impressaoMarcadas']['colunas']),'SQL e modelo do PDF ficam no servidor.');
 
 $pdf = dashboardImpressaoMarcadasPdf($result);
 checkPrint(strpos($pdf,'%PDF-')===0 && preg_match_all('/\/Type \/Page\b/',$pdf)===2,'Um único PDF deve ter uma página por representante neste recorte.');
+$nullable=$result;$nullable['registros'][0]['linhas'][1]['valorNf']=null;
+$nullablePdf=dashboardImpressaoMarcadasPdf($nullable);$pdfText='';
+preg_match_all('/stream\r?\n(.*?)endstream/s',$nullablePdf,$streams);
+foreach ($streams[1] as $stream) $pdfText.=gzuncompress($stream);
+checkPrint($pdfText!=='' && strpos($pdfText,'R$ 0,00')===false,
+    'Valor de NF nulo nas parcelas seguintes deve ficar vazio, sem aparecer como valor zero ou duplicar o total.');
 if (isset($argv[1])) file_put_contents($argv[1],$pdf);
 $many=$result;$many['registros'][0]['linhas']=array_fill(0,70,$result['registros'][0]['linhas'][0]);
 checkPrint(preg_match_all('/\/Type \/Page\b/',dashboardImpressaoMarcadasPdf($many))>2,'Muitas parcelas continuam em páginas adicionais sem truncar dados.');

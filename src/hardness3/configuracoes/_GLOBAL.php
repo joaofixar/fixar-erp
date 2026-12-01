@@ -72,6 +72,7 @@ $conf['camposValorPadrao']['DataFim'] = date('t/m/Y', mktime(1, 1, 1, date('n'),
 * .ini (variaveis de configurações do sistema
 */
 $conf['ini']['exibirLimitesOrcamentoPedido'] = true;       //Define se é ou não para exibir os Limite do cliente e o saldo atual no orçamento e pedido.
+$conf['ini']['danfeRTCDataInicio'] = '';                  // Emissão inicial (YYYY-MM-DD) para o novo DANFE. Vazio mantém a seleção sem corte por data.
 $conf['ini']['senhaDataMarcoExpiracao'] = '';              // Marco YYYY-MM-DD para ativar a expiração de senha neste banco. Vazio desativa a política.
 $conf['ini']['senhaPrazoVencimentoDias'] = 120;            // Prazo normal de validade da senha.
 $conf['ini']['senhaPrazoInicialMarcoDias'] = 7;            // Prazo para senhas anteriores ao marco de ativação.

@@ -762,6 +762,11 @@ restringindo obrigatoriamente a empresa por `:empresa`. Os filtros
 permite explicar na listagem quando a impressão usa outro critério de data,
 como recebimento de parcelas em lugar da emissão da nota.
 
+`ordenacao` aceita até cinco objetos com `campo` e `direcao` (`ASC` ou `DESC`),
+aplicados depois da chave do representante. Os campos precisam existir no SQL
+da impressão e podem ser auxiliares, sem aparecer nas colunas. Por exemplo,
+ordenar por `nfId` e `ordemParcela` mantém as parcelas de cada nota juntas.
+
 O escopo `marcadas` do exportador valida o indicador, a aba, as restrições
 do usuário e os IDs contra a fonte principal antes de consultar o relatório.
 A empresa vem da sessão. Até 500 IDs são vinculados como parâmetros e duas

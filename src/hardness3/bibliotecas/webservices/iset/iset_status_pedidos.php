@@ -49,7 +49,6 @@ SQL;
             }
         } catch (\Throwable $erro) {
             $resumo['erro'] = $erro->getMessage();
-            error_log('ISET: atualização automática de status bloqueada: ' . $erro->getMessage());
         }
 
         return $resumo;
@@ -73,7 +72,6 @@ SQL;
         try {
             $this->controle()->finalizar($INT008, $resultado);
         } catch (\Throwable $erro) {
-            error_log('ISET: falha finalizando status do pedido T005 #' . $T005_Id . ': ' . $erro->getMessage());
             $resultado = $this->falha('FALHA_FILA', 'Falha ao finalizar pendência de status ISET: ' . integracoesMascararTextoSensivel($erro->getMessage()));
         }
 

@@ -114,15 +114,21 @@ function dashboardConsultasCompartilhadasConsultas($i, $base, $card, $parametros
             $adicionar(dashboardIndicadorSqlCalendario($base, $calendario, $campoCard), dashboardIndicadorCamposSerie(array('data', 'valor'), $calendario), '`data` ASC');
         }
         $listaTotal = isset($i['listagem']) ? $i['listagem'] : array();
+        $fonteLista = dashboardPersonalizadoSqlTexto(isset($listaTotal['sqlBase']) ? $listaTotal['sqlBase'] : '');
+        // Listas derivadas participam por adesão explícita e somente quando
+        // contêm uma ocorrência exata da fonte autorizada do indicador.
+        $listaDerivada = !empty($listaTotal['reutilizarFonte'])
+            && substr_count($fonteLista, '(' . $base . ')') === 1
+            && dashboardIndicadorValidarSql($fonteLista, $erroLista, false, !empty($listaTotal['permitirUnionAll']));
         if (dashboardIndicadorListagemPaginadaHabilitada($i) && empty($listaTotal['_barras'])
-            && dashboardPersonalizadoSqlTexto($listaTotal['sqlBase']) === $base) {
+            && empty($parametros['ufMapa']) && ($fonteLista === $base || $listaDerivada)) {
             $aliases = array(); $erroTotais = '';
-            $sqlTotais = dashboardIndicadorListagemSqlTotais($listaTotal, $base, $aliases, $erroTotais);
+            $sqlTotais = dashboardIndicadorListagemSqlTotais($listaTotal, $fonteLista, $aliases, $erroTotais);
             if ($sqlTotais !== false) $adicionar($sqlTotais, array_merge(array('totalLinhas'), array_keys($aliases)));
-            $camposPagina = dashboardConsultasCompartilhadasCampos($base);
+            $camposPagina = dashboardConsultasCompartilhadasCampos($fonteLista);
             if ($camposPagina !== null && !(defined('HARDNESS_DASHBOARD_EXPORTAR_LISTAGEM_COMPLETA') && HARDNESS_DASHBOARD_EXPORTAR_LISTAGEM_COMPLETA)) {
                 $ordemPagina = '';
-                $pagina = dashboardIndicadorListagemSqlPagina($listaTotal, $base, 0, false, $ordemPagina, $erroTotais);
+                $pagina = dashboardIndicadorListagemSqlPagina($listaTotal, $fonteLista, 0, false, $ordemPagina, $erroTotais);
                 preg_match_all('/`([^`]+)`/', $ordemPagina, $camposOrdem);
                 if ($pagina !== false && !array_diff(array_map('strtolower', $camposOrdem[1]), array_map('strtolower', $camposPagina))) {
                     $adicionar($pagina, $camposPagina, $ordemPagina);

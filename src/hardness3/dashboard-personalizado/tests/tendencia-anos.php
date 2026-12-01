@@ -9,7 +9,11 @@ class TendenciaAnoStatement {
     function __construct($sql) { $this->sql = $sql; }
     function bind_param($tipos, &...$valores) { $this->valores = $valores; return true; }
 }
-function mysqli_prepare($conexao, $sql) { return new TendenciaAnoStatement($sql); }
+class TendenciaAnoCaptura extends \RuntimeException {}
+function mysqli_prepare($conexao, $sql) {
+    if (!empty($GLOBALS['anoCapturarSql'])) throw new TendenciaAnoCaptura($sql);
+    return new TendenciaAnoStatement($sql);
+}
 function mysqli_stmt_execute($stmt) { $GLOBALS['anoQueries'][] = array($stmt->sql, $stmt->valores); return empty($GLOBALS['anoFail']); }
 function mysqli_stmt_errno($stmt) { return 0; }
 function mysqli_stmt_error($stmt) { return 'falha fictícia'; }
@@ -63,6 +67,54 @@ $cte = dashboardTendenciaAnoPlanejar($indicator, $nested, $params, 2023, $error)
 checkAno($cte !== false && strpos($cte['sql'], 'WITH dashboard_comparativo_parametros AS') === 0, 'Preserva correção dos parâmetros em CTEs MySQL 8: ' . $error);
 dashboardIndicadorPrepararSql($cte['sql'], $cte['parametros'], $values, $types, $error);
 checkAno($error === '' && in_array('2023-11-01', $values, true) && substr_count($cte['sql'], ':dataInicio') === 1, 'Parâmetros históricos são vinculados uma única vez nas CTEs.');
+// Fontes específicas não mudam o indicador nem a consulta do período atual.
+$historico = $indicator;
+$fonte2023 = str_replace('20 AS valorA', '2023 AS valorA', $base);
+$fonte2024 = str_replace('20 AS valorA', '2024 AS valorA', $nested);
+$historico['grafico']['comparativoAnos']['sqlBasePorAno'] = array(2023 => $fonte2023, 2024 => explode("\n", $fonte2024));
+$snapshot = serialize($historico);
+foreach (array(2023, 2024, 2025) as $year) {
+    $GLOBALS['anoRows'] = array(array('periodo' => $year . '-11-01', 'valor' => 50, 'quantidade' => 5, 'series' => $series));
+    $GLOBALS['anoQueries'] = array();
+    $result = dashboardIndicadorExecutar(null, $historico, 5, $input + array('anoComparativoTendencia' => (string) $year), $error);
+    checkAno($result !== false && array_keys($result) === array('comparativoTendencia'), 'Fonte histórica responde apenas ao comparativo: ' . $error);
+    checkAno(count($GLOBALS['anoQueries']) === 1, 'Fonte histórica continua consultando apenas uma vez.');
+    list($query, $bound) = $GLOBALS['anoQueries'][0];
+    $marker = $year === 2025 ? '20 AS valorA' : $year . ' AS valorA';
+    checkAno(strpos($query, $marker) !== false, 'Escolhe a fonte configurada para 2023/2024 e a principal para 2025.');
+    foreach (array(5, 'aco', $year . '-11-01', $year . '-11-19') as $value) checkAno(in_array($value, $bound, true), 'Fonte alternativa conserva empresa, visão e datas vinculadas.');
+    checkAno($result['comparativoTendencia']['atual'] === array('inicio' => '2026-11-01', 'fim' => '2026-11-19'), 'Fonte anual não altera o período atual.');
+    if ($year === 2024) checkAno(strpos($query, 'WITH dashboard_comparativo_parametros AS') === 0, 'Fonte alternativa com CTE mantém o vínculo único dos parâmetros.');
+}
+$publico = dashboardIndicadorDefinicaoPublica($historico, array());
+checkAno($publico['grafico']['comparativoAnos'] === $graph['comparativoAnos'], 'SQLs históricos não são enviados ao navegador; opções anuais são preservadas.');
+checkAno(serialize($historico) === $snapshot, 'Não modifica o indicador original nem suas fontes.');
+$normal = $historico;
+$normal['consultasCompartilhadas'] = false;
+$GLOBALS['anoCapturarSql'] = true;
+try {
+    $ordinary = $input; unset($ordinary['somenteComparativoTendencia']);
+    dashboardIndicadorExecutar(null, $normal, 5, $ordinary, $error);
+    checkAno(false, 'A consulta normal deveria alcançar o cartão.');
+} catch (TendenciaAnoCaptura $capture) {
+    $basePreparada = dashboardIndicadorPrepararSql($base, $params, $values, $types, $error);
+    checkAno(strpos($capture->getMessage(), $basePreparada) !== false && strpos($capture->getMessage(), '2023 AS valorA') === false && strpos($capture->getMessage(), '2024 AS valorA') === false, 'A consulta dos blocos continua usando apenas a fonte principal.');
+} finally { unset($GLOBALS['anoCapturarSql']); }
+foreach (array('', array(), 7, array(array('SELECT 1')), 'DELETE FROM T007', 'SELECT 1 AS valor', $base . '; SELECT 1') as $badSource) {
+    $badIndicator = $historico;
+    $badIndicator['grafico']['comparativoAnos']['sqlBasePorAno'][2023] = $badSource;
+    $GLOBALS['anoQueries'] = array();
+    checkAno(dashboardIndicadorExecutar(null, $badIndicator, 5, $input + array('anoComparativoTendencia' => '2023'), $error) === false && !$GLOBALS['anoQueries'], 'Fonte histórica inválida não consulta nem recua para zeros da fonte principal.');
+}
+foreach (array('invalido', array(2022 => $base), array('2023 OR 1=1' => $base)) as $badSources) {
+    $badIndicator = $historico; $badIndicator['grafico']['comparativoAnos']['sqlBasePorAno'] = $badSources;
+    $GLOBALS['anoQueries'] = array();
+    checkAno(dashboardIndicadorExecutar(null, $badIndicator, 5, $input + array('anoComparativoTendencia' => '2023'), $error) === false && !$GLOBALS['anoQueries'], 'Mapa de fontes inválido ou fora dos anos permitidos não consulta.');
+}
+$badIndicator = $historico;
+$badIndicator['grafico']['comparativoAnos']['sqlBasePorAno'][2023] = $base . ' AND T007_Id = :ausente';
+$GLOBALS['anoQueries'] = array();
+checkAno(dashboardIndicadorExecutar(null, $badIndicator, 5, $input + array('anoComparativoTendencia' => '2023'), $error) === false && !$GLOBALS['anoQueries'], 'Parâmetro ausente na fonte alternativa não vira resultado zero.');
 foreach (array(2022, '2023 OR 1=1', array(2023), null, false, 2023.5) as $bad) {
     $GLOBALS['anoQueries'] = array();
     checkAno(dashboardIndicadorExecutar(null, $indicator, 5, $input + array('anoComparativoTendencia' => $bad), $error) === false && !$GLOBALS['anoQueries'], 'Ano fora da lista ou malformado não consulta.');
@@ -87,4 +139,4 @@ $GLOBALS['anoRows'] = array_fill(0, 501, $valid);
 checkAno(dashboardTendenciaAnoConsultar(null, $indicator, $base, $params, 2023, $error) === false, 'Não exibe série truncada.');
 $GLOBALS['anoFail'] = true;
 checkAno(dashboardTendenciaAnoConsultar(null, $indicator, $base, $params, 2023, $error) === false, 'Falhas de leitura não são apresentadas como ausência de faturamento.');
-echo "OK: 2023/2024/2025 sob demanda, uma consulta, filtros preservados, meses parciais, virada de ano, bissexto, CTEs MySQL 8, limites e falhas sem zeros falsos.\n";
+echo "OK: fontes por ano isoladas dos blocos, SQL privado, 2025 preservado, 2023/2024 sob demanda, uma consulta, filtros e CTEs, limites e falhas sem zeros falsos.\n";
