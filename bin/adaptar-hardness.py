@@ -24,20 +24,64 @@ LISTA_VAZIA = (
     b"$display = (($__modelos = $g['smarty']->template_objects) && is_array($__modelos))"
     b" ? array_shift($__modelos)->resource_name : '';"
 )
-CADEIA = (
-    b"jGJfq: $g['divId-last'] = $g['divIdChain'][count($g['divIdChain']) - 1];"
+# O index-framework.php vem ofuscado e a publicação troca os rótulos goto a cada
+# versão. Os trechos casam pelo código e guardam o rótulo que vier.
+ROTULO = br"[A-Za-z_][A-Za-z0-9_]*"
+CADEIA = re.compile(
+    br"(?<![A-Za-z0-9_])(" + ROTULO + br"): \$g\['divId-last'\] = \$g\['divIdChain'\]\[count\(\$g\['divIdChain'\]\) - 1\];"
 )
-CADEIA_SEGURA = (
-    b"jGJfq: if (!is_array($g['divIdChain'])) { $g['divIdChain'] = array($g['divId']); }"
-    b" $g['divId-last'] = $g['divIdChain'][count($g['divIdChain']) - 1];"
+CADEIA_SEGURA = re.compile(
+    br"(?<![A-Za-z0-9_])" + ROTULO + br": if \(!is_array\(\$g\['divIdChain'\]\)\) \{ \$g\['divIdChain'\] = array\(\$g\['divId'\]\); \}"
+    br" \$g\['divId-last'\] = \$g\['divIdChain'\]\[count\(\$g\['divIdChain'\]\) - 1\];"
 )
-PAI = (
-    b"wQr4K: $g['divIdParent-last'] = $g['divIdParentChain'][count($g['divIdParentChain']) - 1];"
+CADEIA_TROCA = (
+    br"\1: if (!is_array($g['divIdChain'])) { $g['divIdChain'] = array($g['divId']); }"
+    br" $g['divId-last'] = $g['divIdChain'][count($g['divIdChain']) - 1];"
 )
-PAI_SEGURO = (
-    b"wQr4K: if (!is_array($g['divIdParentChain'])) { $g['divIdParentChain'] = array(); }"
-    b" $g['divIdParent-last'] = $g['divIdParentChain'] ? $g['divIdParentChain'][count($g['divIdParentChain']) - 1] : '';"
+PAI = re.compile(
+    br"(?<![A-Za-z0-9_])(" + ROTULO + br"): \$g\['divIdParent-last'\] = \$g\['divIdParentChain'\]\[count\(\$g\['divIdParentChain'\]\) - 1\];"
 )
+PAI_SEGURO = re.compile(
+    br"(?<![A-Za-z0-9_])" + ROTULO + br": if \(!is_array\(\$g\['divIdParentChain'\]\)\) \{ \$g\['divIdParentChain'\] = array\(\); \}"
+    br" \$g\['divIdParent-last'\] = \$g\['divIdParentChain'\] \? \$g\['divIdParentChain'\]\[count\(\$g\['divIdParentChain'\]\) - 1\] : '';"
+)
+PAI_TROCA = (
+    br"\1: if (!is_array($g['divIdParentChain'])) { $g['divIdParentChain'] = array(); }"
+    br" $g['divIdParent-last'] = $g['divIdParentChain'] ? $g['divIdParentChain'][count($g['divIdParentChain']) - 1] : '';"
+)
+# O menu do shell entra só na primeira escolha entre menu.tpl e menuERP.tpl.
+MENU = re.compile(
+    br"if \(\$compacto\) \{ goto (" + ROTULO + br"); \} \$g\['smarty'\]->assign\('menu', \$g\['smarty'\]->fetch\('menu\.tpl'\)\);"
+    br" goto (" + ROTULO + br"); \1: \$g\['smarty'\]->assign\('menu', \$g\['smarty'\]->fetch\('menuERP\.tpl'\)\);"
+)
+MENU_SEGURO = re.compile(
+    br"require_once __DIR__ \. '/\.\./\.\./fx/menu\.php'; if \(\$compacto\) \{ goto " + ROTULO + br"; \}"
+    br" \$menuShell = fxMenuDoShell\(\$menuNormal, \$g\);"
+)
+MENU_TROCA = (
+    br"require_once __DIR__ . '/../../fx/menu.php';"
+    br" if ($compacto) { goto \1; }"
+    br" $menuShell = fxMenuDoShell($menuNormal, $g);"
+    br" $g['smarty']->assign('menuArray', $menuShell);"
+    br" $g['smarty']->assign('menu', $g['smarty']->fetch('menu.tpl'));"
+    br" $g['smarty']->assign('menuArray', $menuNormal);"
+    br" goto \2; \1:"
+    br" $menuShell = fxMenuDoShell($menuNormal, $g);"
+    br" $g['smarty']->assign('menuArray', $menuShell);"
+    br" $g['smarty']->assign('menu', $g['smarty']->fetch('menuERP.tpl'));"
+    br" $g['smarty']->assign('menuArray', $menuNormal);"
+)
+
+
+def trocar_rotulado(texto, cru, seguro, troca):
+    # Já adaptado fica como está. O cru tem de aparecer; troca só o primeiro.
+    if seguro.search(texto):
+        return texto
+    if not cru.search(texto):
+        return None
+    return cru.sub(lambda m: m.expand(troca), texto, count=1)
+
+
 # A lista da empresa no shell mostra o nome completo. O select do rodapé continua abreviado.
 EMPRESA_OPCAO = (
     b"$selectEmpresa .= \"<option value='{$row['C004_Id']}'{$selected}>{$row['C004_Nome_Abreviado']}</option>\";"
@@ -235,21 +279,6 @@ AREA = (
         "$tabsList[] = array(uniqid(), '/etc/etc011/outros/etc011Avisos/', 'Início', '&tab=geral');".encode(),
         b"/* o cockpit abre nos dashboards */",
     ),
-    (
-        "sistema/index-framework.php",
-        b"if ($compacto) { goto NLXCk; } $g['smarty']->assign('menu', $g['smarty']->fetch('menu.tpl')); goto yFgqs; NLXCk: $g['smarty']->assign('menu', $g['smarty']->fetch('menuERP.tpl'));",
-        b"require_once __DIR__ . '/../../fx/menu.php';"
-        b" if ($compacto) { goto NLXCk; }"
-        b" $menuShell = fxMenuDoShell($menuNormal, $g);"
-        b" $g['smarty']->assign('menuArray', $menuShell);"
-        b" $g['smarty']->assign('menu', $g['smarty']->fetch('menu.tpl'));"
-        b" $g['smarty']->assign('menuArray', $menuNormal);"
-        b" goto yFgqs; NLXCk:"
-        b" $menuShell = fxMenuDoShell($menuNormal, $g);"
-        b" $g['smarty']->assign('menuArray', $menuShell);"
-        b" $g['smarty']->assign('menu', $g['smarty']->fetch('menuERP.tpl'));"
-        b" $g['smarty']->assign('menuArray', $menuNormal);",
-    ),
 )
 # function __autoload() deixou de existir; o corpo de uma linha vai para o spl_autoload_register.
 AUTOLOAD = re.compile(br"function __autoload\((\$\w+)\)\s*\{([^{}]*)\}")
@@ -417,6 +446,8 @@ def adaptar_area(relativo, texto):
         if cru not in texto:
             return None
         texto = texto.replace(cru, seguro, 1)
+    if relativo == "sistema/index-framework.php":
+        texto = trocar_rotulado(texto, MENU, MENU_SEGURO, MENU_TROCA)
     return texto
 
 
@@ -490,22 +521,18 @@ def adaptar(raiz):
                 return 1
             novo = grid
         if relativo == "sistema/index-framework.php":
-            if CADEIA in novo:
-                novo = novo.replace(CADEIA, CADEIA_SEGURA)
-            elif CADEIA_SEGURA not in novo:
-                print(
-                    "A adaptação de sistema/index-framework.php não encaixa.",
-                    file=sys.stderr,
-                )
-                return 1
-            if PAI in novo:
-                novo = novo.replace(PAI, PAI_SEGURO)
-            elif PAI_SEGURO not in novo:
-                print(
-                    "A adaptação de sistema/index-framework.php não encaixa.",
-                    file=sys.stderr,
-                )
-                return 1
+            for cru, seguro, troca in (
+                (CADEIA, CADEIA_SEGURA, CADEIA_TROCA),
+                (PAI, PAI_SEGURO, PAI_TROCA),
+            ):
+                trocado = trocar_rotulado(novo, cru, seguro, troca)
+                if trocado is None:
+                    print(
+                        "A adaptação de sistema/index-framework.php não encaixa.",
+                        file=sys.stderr,
+                    )
+                    return 1
+                novo = trocado
             if EMPRESA_OPCAO in novo:
                 novo = novo.replace(EMPRESA_OPCAO, EMPRESA_OPCAO_COMPLETA)
             elif EMPRESA_OPCAO_COMPLETA not in novo:
