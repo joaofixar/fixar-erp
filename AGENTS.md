@@ -18,6 +18,10 @@ Cinco papéis, cada rótulo igual ao nome: `needs-triage`, `needs-info`, `ready-
 
 Contexto único: um `GLOSSARY.md` e `docs/adr/` na raiz. Ver `docs/agents/domain.md`.
 
+## Produção
+
+Não há homologação que copie a produção. A produção é só para consulta, com o usuário readonly. Nenhuma escrita, migração, limpeza ou correção de dado roda na produção. O que precisa mudar no dado muda na Base local, na carga ou na importação.
+
 ## Convenções
 
 Padrões do repositório em `CODING_STANDARDS.md`.

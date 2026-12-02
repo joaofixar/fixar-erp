@@ -34,13 +34,19 @@ services:
       retries: 40
       start_period: 900s
     entrypoint: ["/bin/bash", "/subir-com-rotinas.sh"]
-    command: ["mariadbd"]
+    # Mesmo sql_mode da produção. O Hardness grava '' em enum e número, e o modo
+    # estrito do MariaDB 11 recusa (ex.: D020_Flag_IPI na carga da geografia).
+    command: ["mariadbd", "--sql-mode=NO_ENGINE_SUBSTITUTION"]
     networks:
       - interna
       - banco-local
     volumes:
       - db-dados:/var/lib/mysql
       - ./banco/fotografia.sql:/docker-entrypoint-initdb.d/fotografia.sql:ro
+      - ./banco/geografia-e-tributos.sql:/docker-entrypoint-initdb.d/geografia-e-tributos.sql:ro
+      - ./banco/unificar-cidades.sh:/docker-entrypoint-initdb.d/geografia-unificar-cidades.sh:ro
+      - ./banco/de-para-cidades.csv:/dados/de-para-cidades.csv:ro
+      - ./banco/correcoes-cidade-d024.csv:/dados/correcoes-cidade-d024.csv:ro
       - ./banco/aplicar-rotinas-ausentes.sh:/docker-entrypoint-initdb.d/zz-rotinas.sh:ro
       - ./banco/aplicar-estrutura-ausente.sh:/usr/local/bin/aplicar-estrutura-ausente.sh:ro
       - ./banco/ler-estrutura.awk:/usr/local/bin/ler-estrutura.awk:ro

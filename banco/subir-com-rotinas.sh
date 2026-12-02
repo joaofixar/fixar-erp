@@ -48,6 +48,11 @@ if [ "$pronto" -eq 1 ]; then
     if [ "$ja_tinha_dados" -eq 1 ]; then
         echo "Volume já tinha dados; aplicando rotinas ausentes"
         bash /docker-entrypoint-initdb.d/zz-rotinas.sh || true
+        echo "Volume já tinha dados; completando UF, Cidade, País e situações tributárias"
+        mariadb --protocol=socket -uroot -hlocalhost -p"${MARIADB_ROOT_PASSWORD:-}" "${MARIADB_DATABASE:-fixar}" \
+            < /docker-entrypoint-initdb.d/geografia-e-tributos.sql || true
+        echo "Volume já tinha dados; unificando cidades duplicadas (ERPFX-68)"
+        bash /docker-entrypoint-initdb.d/geografia-unificar-cidades.sh || echo "Unificação das cidades falhou" >&2
     else
         echo "Volume novo; as rotinas entram pela inicialização"
     fi

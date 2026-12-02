@@ -1,0 +1,226 @@
+D020_Id_sai;D020_Id_fica;motivo;referencias
+1;4251;duplicata do IBGE;5284
+2;4075;duplicata do IBGE;385
+3;3488;duplicata do IBGE;181
+4;4644;duplicata do IBGE;30
+5;5174;duplicata do IBGE;51
+6;4179;duplicata do IBGE;432
+7;4179;duplicata do IBGE;122
+9;4236;duplicata do IBGE;444
+10;4507;duplicata do IBGE;904
+11;4530;duplicata do IBGE;3
+12;4410;duplicata do IBGE;157
+13;4161;duplicata do IBGE;179
+14;4240;duplicata do IBGE;5
+15;4432;duplicata do IBGE;443
+16;4422;duplicata do IBGE;602
+17;4070;duplicata do IBGE;67
+18;4183;duplicata do IBGE;3
+19;4366;duplicata do IBGE;38
+20;408;duplicata do IBGE;19
+21;493;duplicata do IBGE;0
+22;4326;duplicata do IBGE;4
+23;4216;duplicata do IBGE;211
+24;5035;duplicata do IBGE;20
+25;4276;duplicata do IBGE;18
+26;4443;duplicata do IBGE;26
+27;4160;duplicata do IBGE;2
+28;5134;duplicata do IBGE;3
+29;4266;duplicata do IBGE;31
+30;3790;duplicata do IBGE;9
+31;4227;duplicata do IBGE;12
+32;4340;duplicata do IBGE;51
+34;4303;duplicata do IBGE;4
+35;4892;duplicata do IBGE;8
+36;4149;duplicata do IBGE;37
+37;4693;duplicata do IBGE;386
+38;4602;duplicata do IBGE;1
+39;4670;duplicata do IBGE;2
+40;3725;duplicata do IBGE;53
+41;4831;duplicata do IBGE;7
+42;4208;duplicata do IBGE;3
+43;3621;duplicata do IBGE;182
+44;4047;duplicata do IBGE;21
+45;3957;duplicata do IBGE;4
+46;3806;duplicata do IBGE;13
+47;4075;bairro de Sao Paulo;7
+48;4317;duplicata do IBGE;2
+49;4386;duplicata do IBGE;0
+50;4825;duplicata do IBGE;4
+51;3577;duplicata do IBGE;10
+52;4005;duplicata do IBGE;5
+53;4664;duplicata do IBGE;4
+54;4348;duplicata do IBGE;356
+55;4217;duplicata do IBGE;10
+56;4535;duplicata do IBGE;11
+57;4773;duplicata do IBGE;54
+58;4292;duplicata do IBGE;167
+59;4226;duplicata do IBGE;25
+60;4360;duplicata do IBGE;4
+61;4356;duplicata do IBGE;4
+62;4479;duplicata do IBGE;3
+63;4175;duplicata do IBGE;8
+64;4713;duplicata do IBGE;4
+65;4057;duplicata do IBGE;68
+66;4615;duplicata do IBGE;5
+67;3843;duplicata do IBGE;16
+68;4405;duplicata do IBGE;7
+69;4427;duplicata do IBGE;21
+70;541;duplicata do IBGE;0
+71;4997;duplicata do IBGE;17
+72;5548;duplicata do IBGE;3
+73;5442;duplicata do IBGE;1
+77;4467;duplicata do IBGE;30
+82;4213;duplicata do IBGE;18
+83;5365;duplicata do IBGE;56
+84;4446;duplicata do IBGE;8
+85;3580;duplicata do IBGE;14
+86;4414;duplicata do IBGE;6
+87;3589;duplicata do IBGE;2
+88;4094;duplicata do IBGE;24
+90;3748;duplicata do IBGE;2
+91;4209;duplicata do IBGE;67
+92;4509;duplicata do IBGE;5
+96;4536;duplicata do IBGE;129
+99;;"nao e cidade, sai sem par; Clientes em correcoes-cidade-d024.csv";10
+100;4433;duplicata do IBGE;3
+101;2143;duplicata do IBGE;14
+102;4681;duplicata do IBGE;1
+103;4709;duplicata do IBGE;5
+104;3785;duplicata do IBGE;0
+105;3608;duplicata do IBGE;1
+106;4945;duplicata do IBGE;34
+107;5136;duplicata do IBGE;20
+108;5493;duplicata do IBGE;0
+111;3816;duplicata do IBGE;10
+112;4929;duplicata do IBGE;22
+113;5122;duplicata do IBGE;2
+114;4544;duplicata do IBGE;10
+115;4658;duplicata do IBGE;3
+117;3799;duplicata do IBGE;5
+118;3900;duplicata do IBGE;19
+119;3560;duplicata do IBGE;11
+120;3665;duplicata do IBGE;15
+121;4623;duplicata do IBGE;15
+122;4494;duplicata do IBGE;3
+124;4096;duplicata do IBGE;11
+125;3833;duplicata do IBGE;5
+126;5108;duplicata do IBGE;2
+127;4798;duplicata do IBGE;6
+128;1303;duplicata do IBGE;1
+129;4613;duplicata do IBGE;27
+130;4523;duplicata do IBGE;4
+131;5267;duplicata do IBGE;1
+132;4278;duplicata do IBGE;7
+133;5762;duplicata do IBGE;3
+134;4976;duplicata do IBGE;0
+138;3599;duplicata do IBGE;13
+139;3703;duplicata do IBGE;1
+140;;distrito sem referencia, sai sem par;0
+141;4462;duplicata do IBGE;1
+144;4412;duplicata do IBGE;9
+146;5217;grafia diferente da mesma cidade;3
+147;4404;duplicata do IBGE;2
+149;4310;municipio diferente: Irati PR (IBGE antigo apontava Ibaiti);4
+156;4218;duplicata do IBGE;7
+159;4218;duplicata do IBGE;1
+160;4517;duplicata do IBGE;3
+161;4298;duplicata do IBGE;6
+162;5537;duplicata do IBGE;1
+163;4197;duplicata do IBGE;0
+164;4380;duplicata do IBGE;4
+165;4402;duplicata do IBGE;0
+166;4911;duplicata do IBGE;16
+167;4466;duplicata do IBGE;2
+169;4352;duplicata do IBGE;3
+170;4438;duplicata do IBGE;0
+171;4394;duplicata do IBGE;1
+172;4206;duplicata do IBGE;0
+173;4207;duplicata do IBGE;0
+174;4280;duplicata do IBGE;0
+175;4548;duplicata do IBGE;0
+176;4510;duplicata do IBGE;1
+177;4435;duplicata do IBGE;0
+178;4376;duplicata do IBGE;3
+179;4320;duplicata do IBGE;4
+180;4296;duplicata do IBGE;6
+181;4389;duplicata do IBGE;8
+182;4168;duplicata do IBGE;4
+183;4605;duplicata do IBGE;6
+184;4799;grafia diferente da mesma cidade;1
+185;4592;duplicata do IBGE;1
+186;4593;duplicata do IBGE;18
+187;4575;duplicata do IBGE;5
+188;4604;duplicata do IBGE;7
+189;4804;duplicata do IBGE;9
+190;4624;duplicata do IBGE;4
+191;4800;duplicata do IBGE;0
+192;4793;duplicata do IBGE;7
+193;4834;duplicata do IBGE;0
+194;2555;duplicata do IBGE;87
+195;4692;duplicata do IBGE;4
+196;4457;duplicata do IBGE;0
+197;4335;duplicata do IBGE;0
+198;4069;duplicata do IBGE;14
+199;3787;duplicata do IBGE;1
+200;5173;duplicata do IBGE;5
+202;3770;duplicata do IBGE;4
+205;4000;duplicata do IBGE;18
+207;3899;duplicata do IBGE;4
+208;5015;duplicata do IBGE;0
+210;4865;duplicata do IBGE;0
+211;3947;duplicata do IBGE;0
+212;3468;duplicata do IBGE;35
+218;3657;duplicata do IBGE;14
+220;2449;duplicata do IBGE;14
+223;4247;duplicata do IBGE;8
+225;4625;duplicata do IBGE;7
+226;4630;duplicata do IBGE;0
+227;4665;duplicata do IBGE;6
+228;3412;duplicata do IBGE;38
+230;4377;duplicata do IBGE;2
+231;4294;duplicata do IBGE;9
+233;5012;duplicata do IBGE;2
+234;5524;duplicata do IBGE;2
+235;4174;duplicata do IBGE;9
+236;3312;duplicata do IBGE;13
+237;4425;duplicata do IBGE;5
+238;4082;duplicata do IBGE;8
+239;3680;duplicata do IBGE;8
+240;4382;duplicata do IBGE;3
+241;5788;duplicata do IBGE;3
+243;5626;duplicata do IBGE;0
+244;2408;duplicata do IBGE;95
+245;4285;duplicata do IBGE;5
+246;3470;bairro de Nova Iguacu;17
+5813;4026;duas linhas do IBGE, fica a com referencia;0
+5815;4420;duas linhas do IBGE, fica a com referencia;0
+33;2303;sem UF, ganha estado pela UF em texto e duplica o IBGE;
+93;3777;sem UF, ganha estado pela UF em texto e duplica o IBGE;
+97;4058;sem UF, ganha estado pela UF em texto e duplica o IBGE;
+98;4832;sem UF, ganha estado pela UF em texto e duplica o IBGE;
+135;4355;sem UF, ganha estado pela UF em texto e duplica o IBGE;
+137;4428;sem UF, ganha estado pela UF em texto e duplica o IBGE;
+142;4421;sem UF, ganha estado pela UF em texto e duplica o IBGE;
+143;4242;sem UF, ganha estado pela UF em texto e duplica o IBGE;
+145;4545;sem UF, ganha estado pela UF em texto e duplica o IBGE;
+148;4256;sem UF, ganha estado pela UF em texto e duplica o IBGE;
+151;4260;sem UF, ganha estado pela UF em texto e duplica o IBGE;
+152;4191;sem UF, ganha estado pela UF em texto e duplica o IBGE;
+153;4182;sem UF, ganha estado pela UF em texto e duplica o IBGE;
+154;4181;sem UF, ganha estado pela UF em texto e duplica o IBGE;
+155;4468;sem UF, ganha estado pela UF em texto e duplica o IBGE;
+157;4814;sem UF, ganha estado pela UF em texto e duplica o IBGE;
+201;2694;sem UF, ganha estado pela UF em texto e duplica o IBGE;
+203;4690;sem UF, ganha estado pela UF em texto e duplica o IBGE;
+204;4737;sem UF, ganha estado pela UF em texto e duplica o IBGE;
+206;2608;sem UF, ganha estado pela UF em texto e duplica o IBGE;
+209;264;sem UF, ganha estado pela UF em texto e duplica o IBGE;
+215;3622;sem UF, ganha estado pela UF em texto e duplica o IBGE;
+216;5051;sem UF, ganha estado pela UF em texto e duplica o IBGE;
+217;5154;sem UF, ganha estado pela UF em texto e duplica o IBGE;
+219;3495;sem UF, ganha estado pela UF em texto e duplica o IBGE;
+221;5658;sem UF, ganha estado pela UF em texto e duplica o IBGE;
+224;4142;sem UF, ganha estado pela UF em texto e duplica o IBGE;
+232;2909;sem UF, ganha estado pela UF em texto e duplica o IBGE;
+242;5661;sem UF, ganha estado pela UF em texto e duplica o IBGE;

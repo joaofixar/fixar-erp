@@ -1,0 +1,15 @@
+# Changelog do FX ERP
+
+As entregas aprovadas, da mais nova para a mais antiga. Cada linha diz o que mudou e onde está a decisão.
+
+## Não publicado
+
+### Cidades e UFs sem duplicadas na Base (ERPFX-68)
+
+- A carga da Base agora remove as cidades duplicadas do `D020` (Cidades) e fica com a linha do IBGE. O passo é o `banco/unificar-cidades.sh` e roda depois do `banco/geografia-e-tributos.sql`, no volume novo e em toda subida do banco.
+- O `banco/de-para-cidades.csv` lista os 225 ids que saem e o id que fica no lugar de cada um. As referências a esses ids passam para a cidade que fica antes da remoção.
+- O `banco/correcoes-cidade-d024.csv` corrige a cidade de 10 Clientes que apontavam para "Paraná" (id 99). O estado do Cliente passa a vir da cidade nova.
+- Com `CIDADES_ENSAIO=1` o passo mostra o resultado e desfaz tudo. Ele para antes de qualquer alteração se alguma tabela que toca for MyISAM, como o `C007` (Usuário) e o `D061`.
+- A produção não muda e continua com as duplicadas. A conversão pelo de-para na importação do histórico ainda não foi testada, porque a importação ainda não existe.
+- Validado pelo QA em 2026-12-01 no `fixar-qa-db`. O `D020` foi de 5800 para 5575 cidades e continua com 5569 códigos IBGE. O total de referências não mudou, e não sobrou nenhuma referência órfã nem cidade duplicada. Rodar o passo duas vezes dá o mesmo resultado. Ainda falta testar o login, a tela de Cidade e os formulários de Cliente e de Empresa na Base local depois da limpeza.
+- Decisão: [ADR 0012](adr/0012-cidade-duplicada-sai-na-carga-pelo-de-para.md).
