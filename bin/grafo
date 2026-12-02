@@ -1,0 +1,32 @@
+#!/usr/bin/env bash
+# Gera o grafo enxuto do Hardness, só nesta máquina.
+# Não chama LLM, não faz commit e não fala com o banco.
+set -euo pipefail
+
+raiz="$(cd "$(dirname "$0")/.." && pwd)"
+cd "$raiz"
+
+esperado="0.9.118"
+
+if ! command -v python >/dev/null 2>&1; then
+  echo "bin/grafo: python não está no PATH" >&2
+  exit 1
+fi
+
+versao="$(python -c "import importlib.metadata as m; print(m.version('graphifyy'))" 2>/dev/null || true)"
+if [[ -z "$versao" ]]; then
+  echo "bin/grafo: instale graphifyy==${esperado} (pip install graphifyy==${esperado})" >&2
+  exit 1
+fi
+if [[ "$versao" != "$esperado" ]]; then
+  echo "bin/grafo: aviso: graphifyy ${versao} (o projeto usa ${esperado})" >&2
+fi
+
+export GRAPHIFY_BACKEND=none
+export PYTHONIOENCODING=utf-8
+export PYTHONUTF8=1
+
+echo "Gerando o grafo em ${raiz}/graphify-out (GRAPHIFY_BACKEND=none)..."
+python -m graphify update .
+python "${raiz}/bin/grafo-nomear.py"
+echo "Pronto. O grafo é local; não faça commit de graphify-out/."

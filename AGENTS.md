@@ -1,8 +1,14 @@
+## Regras de negócio (Graphify)
+
+Para achar uma regra de negócio no Hardness, consulte primeiro o grafo pelo MCP `graphify` (servido a partir de `graphify-out/graph.json`). Depois confirme no arquivo em `src/hardness3` e cite `arquivo:linha`. Não invente coluna, tabela, rotina nem regra. Se o grafo e o código não disserem, pergunte.
+
+Se `graphify-out/graph.json` não existir, gere localmente com `bin/grafo` (`graphifyy==0.9.118` e `GRAPHIFY_BACKEND=none`). Não faça commit da saída.
+
 ## Agent skills
 
 ### Issue tracker
 
-Issues e specs ficam em markdown sob `.scratch/`. O próximo ticket é o de menor número com critério em aberto. Ao publicar ou concluir um ticket, espelhe a tarefa no Orbit. Ver `docs/agents/issue-tracker.md`.
+Tickets locais em markdown, um diretório por assunto em `.scratch/<assunto>/`. Cada dev fica com os seus; o git ignora a pasta inteira. Ver `docs/agents/issue-tracker.md`.
 
 ### Triage labels
 

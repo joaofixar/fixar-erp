@@ -75,10 +75,8 @@ src/hardness3/**/*[Nn]acomaq*
 src/hardness3/**/*[Pp]anceri*
 src/hardness3/**/*[Vv]edapar*
 
-# Grafo do sistema
+# Grafo do Graphify: só local. Gerar com bin/grafo.
+/graphify-out/
 
-# Grafo do Graphify: versiona só o grafo, os nomes das comunidades e o relatório
-graphify-out/*
-!graphify-out/graph.json
-!graphify-out/GRAPH_REPORT.md
-!graphify-out/.graphify_labels.json
+# Tickets e specs locais. Cada dev tem os seus.
+/.scratch/
