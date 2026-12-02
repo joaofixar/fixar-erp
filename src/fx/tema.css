@@ -259,10 +259,8 @@ textarea {
   border-bottom-color: var(--tw-color-line);
 }
 
-/* Coluna selecionada no modo célula: o principal.css e o tema-2021.css põem
-   um outline tracejado; a célula fica só com o fundo (FX-102, etapa 4). */
 .divToScroll .grid tbody td.colunaSelecionada:not(.grid-group-divisor-name) {
-  outline: none;
+  outline-color: var(--tw-color-accent);
 }
 
 input.formInput,
@@ -1217,13 +1215,6 @@ body[data-fx-passo] {
      select.formInput). Com o --fx-campo do passo (24px a 30px) um campo
      cobre o de baixo; no formulário o campo fica com 20px em todo passo. */
   --fx-campo-formulario: 20px;
-  /* Largura máxima dos campos de tamanho fixo: o texto do campo mais o
-     recuo (padding 0 8px) e a borda dos dois lados. Data "00/00/0000"
-     (Formatar_Data), tempo com maxlength 6 e CEP com maxlength 10
-     (sistema/automacaoFormulario.php). */
-  --fx-largura-data: calc(10ch + 18px);
-  --fx-largura-tempo: calc(6ch + 18px);
-  --fx-largura-cep: calc(10ch + 18px);
 }
 
 body[data-fx-passo] .ui-widget,
@@ -1981,84 +1972,4 @@ body[data-fx-passo] .ui-dialog .gridFiltro .formInput.amarela {
 .ui-dialog .grid tr.color2:not(:hover, .hover),
 .ui-dialog .gridFixo tr.color2:not(:hover, .hover) {
   background: var(--tw-color-zebra);
-}
-
-/* Formulário (FX-102, etapa 4). As posições do formEditor (top, left e
-   width absolutos, smarty/templates/formEditor.tpl) continuam as do
-   Hardness: nada aqui alarga ou move um campo. A altura, a borda, o raio e
-   o foco do .formInput são os de cima, no formEditor e no form.tpl. */
-
-/* O rótulo do formEditor vem num div com margin-top: 2px inline
-   (formEditor.tpl). Com o .formEditor em inline-flex (principal.css) ele
-   fica no meio da altura do campo. Com textarea o rótulo continua no topo. */
-.formFormulario .formFormatoEditor > .formEditor:not(:has(textarea)) {
-  align-items: center;
-}
-
-.formFormulario .formFormatoEditor > .formEditor:not(:has(textarea)) > div:first-child:not(:last-child) {
-  margin-top: 0 !important;
-}
-
-/* ↻ do select: sistema/automacaoFormulario.php põe float: right e
-   display: inline-block inline. Sem o float ele fica logo depois do campo,
-   na mesma linha; com a altura do campo o desenho (máscara centrada) fica
-   no meio. */
-.formFormulario span[id$="_refreshBtn"].ui-icon-refresh {
-  float: none !important;
-  vertical-align: top;
-  height: var(--fx-campo-formulario);
-}
-
-/* Lupa do campo de pesquisa: o sistema.js a põe antes do
-   .campo_input_pesquisa com float: left e top: 2px inline. Com top 0 e a
-   altura do campo o desenho fica no meio. */
-.formFormulario :has(> .campo_input_pesquisa) > .ui-icon-search {
-  top: 0 !important;
-  height: var(--fx-campo-formulario);
-}
-
-/* Tamanho por tipo: só encolhe. A largura do formEditor continua mandando
-   quando é menor. */
-.formFormulario input.formInput.campo_input_data {
-  max-width: var(--fx-largura-data);
-}
-
-.formFormulario input.formInput.campo_input_tempo {
-  max-width: var(--fx-largura-tempo);
-}
-
-.formFormulario input.formInput.campo_input_cep {
-  max-width: var(--fx-largura-cep);
-}
-
-/* Rodapé: as ações da tela (Faturar, Imprimir...) ficam à esquerda, sem
-   fundo e sem borda; Cancelar e Gravar continuam os botões à direita. */
-.ui-dialog .buttonsBottom.fx-rodape .buttonsLeft > .ui-button.ui-state-default {
-  background: transparent;
-  border-color: transparent;
-  box-shadow: none;
-  color: var(--tw-color-muted);
-}
-
-.ui-dialog .buttonsBottom.fx-rodape .buttonsLeft > .ui-button.ui-state-hover,
-.ui-dialog .buttonsBottom.fx-rodape .buttonsLeft > .ui-button.ui-state-focus {
-  background: var(--tw-color-header);
-  border-color: var(--tw-color-line);
-  color: var(--tw-color-ink);
-}
-
-/* Grade: a linha que voltou da janela (gridLinhaRefresh, sistema.js) tinha
-   borda tracejada embaixo (principal.css e tema-2021.css). A borda continua
-   com 1px, lisa, na cor da linha da grade, para a altura não mudar. */
-.divToScroll .grid tbody tr.gridLinhaRefresh td {
-  border-bottom-style: solid;
-  border-bottom-color: var(--tw-color-grid-line);
-}
-
-/* A linha selecionada (linhaSelecionada e linhaModoCelula, sistema.js) fica
-   com fundo suave também nas linhas da zebra. O hover e a zebra das outras
-   linhas continuam como estão. */
-.ui-dialog .divToScroll .grid tbody tr.linhaSelecionada,
-.ui-dialog .divToScroll .grid tbody tr.linhaModoCelula {
-  background: var(--tw-color-accent-soft);
 }
