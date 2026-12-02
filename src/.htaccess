@@ -30,6 +30,8 @@ RewriteRule ^\.well-known/oauth-protected-resource/mcp/c/[A-Za-z0-9_-]{24}$ /har
 RewriteRule ^oauth/register/?$ /hardness3/mcp/public/index.php [END]
 RewriteRule ^oauth/authorize/?$ /hardness3/mcp/public/index.php [END]
 RewriteRule ^oauth/token/?$ /hardness3/mcp/public/index.php [END]
+# O certificado no framework-fx. O restante continua no roteador do Hardness.
+RewriteRule ^fx/cad/cad007/?(.*)$ /fx/certificado.php?caminho=$1 [QSA,END]
 RewriteCond %{SCRIPT_FILENAME} !-f
 RewriteCond %{SCRIPT_FILENAME} !-d
 RewriteRule ^(.*)$ /hardness3/index.php?r=$1 [QSA,B]

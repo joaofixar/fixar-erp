@@ -1,0 +1,31 @@
+<?php
+
+namespace Fx\Framework;
+
+final class Definicao
+{
+    public function __construct(
+        public string $tipo,
+        public array $colunas = array(),
+        public string $origem = '',
+        public string $extra = '',
+        public array $filtros = array(),
+        public string $tabela = '',
+        public string $chave = '',
+        public array $campos = array(),
+        public mixed $travar = null,
+        public array $comandos = array(),
+        public array $callbacks = array(),
+    ) {
+    }
+
+    public static function grade(array $colunas, string $origem, string $extra = '', array $filtros = array()): self
+    {
+        return new self(tipo: 'grade', colunas: $colunas, origem: $origem, extra: $extra, filtros: $filtros);
+    }
+
+    public static function formulario(string $tabela, string $chave, array $campos): self
+    {
+        return new self(tipo: 'formulario', tabela: $tabela, chave: $chave, campos: $campos);
+    }
+}
