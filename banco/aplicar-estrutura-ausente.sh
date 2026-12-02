@@ -60,6 +60,9 @@ aplicar_estrutura_ausente() {
         return 1
     fi
 
+    # Nome de coluna e de índice não diferencia maiúsculas no MariaDB, então a
+    # chave vai em maiúsculas: o pedido T013_Cnpj_Fornecedor acha a coluna
+    # T013_CNPJ_Fornecedor que a base já tem e não tenta criar de novo.
     declare -A tem_tabela=()
     declare -A tem_coluna=()
     declare -A tem_indice=()
@@ -67,11 +70,11 @@ aplicar_estrutura_ausente() {
     while IFS=$'\t' read -r tabela coluna; do
         [ -n "$tabela" ] || continue
         tem_tabela["$tabela"]=1
-        tem_coluna["${tabela}.${coluna}"]=1
+        tem_coluna["${tabela}.${coluna^^}"]=1
     done < <(mariadb -u"$usuario" $host_arg $senha_arg "$banco" -N -B -e "SELECT TABLE_NAME, COLUMN_NAME FROM information_schema.COLUMNS WHERE TABLE_SCHEMA='${banco}'")
     while IFS=$'\t' read -r tabela coluna; do
         [ -n "$tabela" ] || continue
-        tem_indice["${tabela}.${coluna}"]=1
+        tem_indice["${tabela}.${coluna^^}"]=1
     done < <(mariadb -u"$usuario" $host_arg $senha_arg "$banco" -N -B -e "SELECT TABLE_NAME, INDEX_NAME FROM information_schema.STATISTICS WHERE TABLE_SCHEMA='${banco}'")
 
     local tipo nome campos modo sql tmp erro falta resto lista campo
@@ -84,7 +87,7 @@ aplicar_estrutura_ausente() {
         if [ "$tipo" = "coluna" ]; then
             # No pedido de coluna, o tipo ocupa o quarto campo.
             sql=$campos
-            if [ -n "${tem_coluna[${tabela}.${nome}]:-}" ]; then
+            if [ -n "${tem_coluna[${tabela}.${nome^^}]:-}" ]; then
                 puladas=$((puladas + 1))
                 continue
             fi
@@ -92,7 +95,7 @@ aplicar_estrutura_ausente() {
             printf 'ALTER TABLE `%s` ADD `%s` %s;\n' "$tabela" "$nome" "$sql" >"$tmp"
             if mariadb -u"$usuario" $host_arg $senha_arg "$banco" <"$tmp" >/dev/null 2>"${tmp}.err"; then
                 criadas=$((criadas + 1))
-                tem_coluna["${tabela}.${nome}"]=1
+                tem_coluna["${tabela}.${nome^^}"]=1
                 rm -f "$tmp" "${tmp}.err"
             else
                 erro=$(tr '\n' ' ' <"${tmp}.err")
@@ -100,7 +103,7 @@ aplicar_estrutura_ausente() {
                 rm -f "$tmp" "${tmp}.err"
             fi
         elif [ "$tipo" = "indice" ]; then
-            if [ -n "${tem_indice[${tabela}.${nome}]:-}" ]; then
+            if [ -n "${tem_indice[${tabela}.${nome^^}]:-}" ]; then
                 puladas=$((puladas + 1))
                 continue
             fi
@@ -111,7 +114,7 @@ aplicar_estrutura_ausente() {
                 campo=${resto%%,*}
                 resto=${resto#"$campo"}
                 resto=${resto#,}
-                if [ -z "${tem_coluna[${tabela}.${campo}]:-}" ]; then
+                if [ -z "${tem_coluna[${tabela}.${campo^^}]:-}" ]; then
                     falta=1
                 fi
                 if [ -n "$lista" ]; then
@@ -131,7 +134,7 @@ aplicar_estrutura_ausente() {
             fi
             if mariadb -u"$usuario" $host_arg $senha_arg "$banco" <"$tmp" >/dev/null 2>"${tmp}.err"; then
                 indices_criados=$((indices_criados + 1))
-                tem_indice["${tabela}.${nome}"]=1
+                tem_indice["${tabela}.${nome^^}"]=1
                 rm -f "$tmp" "${tmp}.err"
             else
                 erro=$(tr '\n' ' ' <"${tmp}.err")

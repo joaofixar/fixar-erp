@@ -4,6 +4,13 @@ As entregas aprovadas, da mais nova para a mais antiga. Cada linha diz o que mud
 
 ## Não publicado
 
+### Subida do banco sem recriar coluna que já existe (ERPFX-70)
+
+- O `banco/aplicar-estrutura-ausente.sh` passou a comparar o nome das colunas sem diferenciar maiúsculas e minúsculas. A subida não tenta mais criar a `T013_Cnpj_Fornecedor`, que já existe na base como `T013_CNPJ_Fornecedor`.
+- A `D069_IPI_3` do Hardness ficou como está, por decisão do João, porque a coluna Preço Sugerido não é usada. Numa base nova, a falha dela na subida pode ser ignorada.
+- Ainda aparecem dois avisos conhecidos na subida, que não quebram nada: o índice `IDX_D009_T066_Id` e 6 gatilhos cujo arquivo só tem DROP.
+- Aprovado pelo QA em 2026-12-01 no volume original.
+
 ### Cidades e UFs sem duplicadas na Base (ERPFX-68)
 
 - A carga da Base agora remove as cidades duplicadas do `D020` (Cidades) e fica com a linha do IBGE. O passo é o `banco/unificar-cidades.sh` e roda depois do `banco/geografia-e-tributos.sql`, no volume novo e em toda subida do banco.
