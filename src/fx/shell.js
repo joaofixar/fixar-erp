@@ -2015,45 +2015,8 @@
     if (pai && pai.classList.contains("content") && pai.parentNode) {
       pai.parentNode.classList.add("fx-com-rodape");
     }
-    ajustarAltura(rodape);
   }
 
-  // A janela do formulário encolhe até a altura do conteúdo, com o rodapé
-  // logo depois dos campos. Só encolhe: se os campos pedem mais que a
-  // janela que o Hardness abriu, ela volta como estava, o miolo rola e o
-  // rodapé continua fixo. Faz uma vez por janela e deixa a janela
-  // principal (.ui-dialog:first) como o Hardness monta. Depois o
-  // corrigeConteudo do Hardness (static/js/sistema.js) reparte a altura
-  // nova entre o miolo e o rodapé, como já faz ao redimensionar.
-  function ajustarAltura(rodape) {
-    var $ = window.jQuery;
-    var janela = rodape.closest(".ui-dialog");
-    if (!$ || !janela || janela.hasAttribute("data-fx-altura")) return;
-    if (janela === document.querySelector(".ui-dialog")) return;
-    var miolo = janela.querySelector(".ui-dialog-content");
-    if (!miolo || !$(miolo).data("dialog")) return;
-    janela.setAttribute("data-fx-altura", "1");
-    var $miolo = $(miolo);
-    var alturaAberta = $miolo.dialog("option", "height");
-    var antes = janela.offsetHeight;
-    var medidos = $miolo.find(".content, .ui-tabs, .ui-tabs-panel");
-    var alturasInline = medidos.map(function () { return this.style.height; }).get();
-    medidos.css("height", "");
-    $miolo.dialog("option", "height", "auto");
-    var altura = janela.offsetHeight;
-    if (altura >= antes) {
-      medidos.each(function (i) { this.style.height = alturasInline[i]; });
-      $miolo.dialog("option", "height", alturaAberta);
-      return;
-    }
-    $miolo.dialog("option", "height", altura);
-    $miolo.dialog("option", "position", "center");
-    if (typeof window.corrigeConteudo === "function") {
-      $miolo.find(".content[id]").each(function () {
-        window.corrigeConteudo(this.id);
-      });
-    }
-  }
 
   function arrumarRodapes() {
     var rodapes = document.querySelectorAll(".ui-dialog .buttonsBottom");
