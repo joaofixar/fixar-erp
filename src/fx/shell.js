@@ -1955,14 +1955,49 @@
   // Botão com botaoid próprio (SEFAZ, boleto e afins) fica como está.
   var ENVIO_DO_FORMULARIO = /Form\w*_?btn$/i;
 
+  // O rodapé montado por Botoes::processar (sistema/botoes.php, como o do
+  // ven003/content.php) traz o envio como <button type="button"> e repete o
+  // id no botaoid. O botaoid diferente do id (SEFAZ, boleto) fica de fora.
   function botaoDeEnvio(rodape) {
-    var botoes = rodape.querySelectorAll(".buttonsRight button[type=submit][id]");
+    var botoes = rodape.querySelectorAll(".buttonsRight button[id]");
     for (var i = 0; i < botoes.length; i++) {
       var botao = botoes[i];
-      if (botao.hasAttribute("botaoid")) continue;
+      var botaoid = botao.getAttribute("botaoid");
+      if (botaoid !== null && botaoid !== botao.id) continue;
       if (ENVIO_DO_FORMULARIO.test(botao.id)) return botao;
     }
     return null;
+  }
+
+  // O Cancelar do template é o .btnFechar; o do Botoes::processar é um
+  // botão "Cancelar" ou "Fechar" sem a classe (codigojs com fecharJanela,
+  // como o do est004/content.php). Só o texto exato, para não pegar
+  // "Cancelar Recebimento WMS". O "Fechar" passa a "Cancelar" e o clique
+  // continua o mesmo.
+  function trocarFecharPorCancelar(botao) {
+    var andar = document.createTreeWalker(botao, NodeFilter.SHOW_TEXT, null, false);
+    var texto;
+    while ((texto = andar.nextNode())) {
+      if (texto.nodeValue.trim() === "Fechar") {
+        texto.nodeValue = texto.nodeValue.replace("Fechar", "Cancelar");
+      }
+    }
+  }
+
+  function cancelarDoRodape(rodape) {
+    var fechar = rodape.querySelector(".btnFechar");
+    if (!fechar) {
+      var botoes = rodape.querySelectorAll(".buttonsRight button");
+      for (var i = 0; i < botoes.length; i++) {
+        var titulo = botoes[i].textContent.trim();
+        if (titulo === "Cancelar" || titulo === "Fechar") {
+          fechar = botoes[i];
+          break;
+        }
+      }
+    }
+    if (fechar && fechar.textContent.trim() === "Fechar") trocarFecharPorCancelar(fechar);
+    return fechar;
   }
 
   function trocarEnviarPorGravar(botao) {
@@ -1998,7 +2033,7 @@
     envio.classList.add("fx-gravar");
     trocarEnviarPorGravar(envio);
     // Cancelar e Gravar ficam juntos à direita, o Cancelar antes do Gravar.
-    var cancelar = rodape.querySelector(".btnFechar") || criarCancelar(rodape);
+    var cancelar = cancelarDoRodape(rodape) || criarCancelar(rodape);
     if (cancelar && envio.previousElementSibling !== cancelar) {
       envio.parentNode.insertBefore(cancelar, envio);
     }
@@ -2060,6 +2095,19 @@
     for (var i = 0; i < rodapes.length; i++) arrumarRodape(rodapes[i]);
   }
 
+  // O primeiro item vazio do select vem com o texto "..." ($firstTitle em
+  // gGeraSelect, bibliotecas/funcoesGerais.php); no formulário ele passa a
+  // "Selecione" (FX-102, etapa 4). O ↻ (recarregarCampo, sistema.js) troca o
+  // HTML do campo, e o observador do miolo chama esta função de novo.
+  function escreverSelecione() {
+    var vazios = document.querySelectorAll(
+      '.ui-dialog .formFormulario select option[value=""]'
+    );
+    for (var i = 0; i < vazios.length; i++) {
+      if (vazios[i].textContent.trim() === "...") vazios[i].textContent = "Selecione";
+    }
+  }
+
   function observarMiolo() {
     if (typeof MutationObserver !== "function") return;
     var agendado = false;
@@ -2072,12 +2120,14 @@
         arrumarFiltros();
         pintarVazios();
         marcarAsteriscos();
+        escreverSelecione();
         arrumarRodapes();
       });
     }).observe(document.body, { childList: true, subtree: true });
     arrumarFiltros();
     pintarVazios();
     marcarAsteriscos();
+    escreverSelecione();
     arrumarRodapes();
   }
 
