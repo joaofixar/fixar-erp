@@ -1525,6 +1525,87 @@ body[data-fx-passo] .ui-dialog .ui-button-text-only .ui-button-text {
   margin: 0;
 }
 
+/* Rodapé do formulário em janela (FX-102, etapa 3): fica no fim da área
+   que rola, com o Cancelar neutro e o Gravar em destaque, juntos à
+   direita. O shell.js marca o rodapé com .fx-rodape só onde há envio. */
+.ui-dialog .buttonsBottom.fx-rodape {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  /* principal.css dá width: 99% e overflow-x: auto ao .buttonsBottom; com o
+     padding daqui ele passa da largura da janela e abre barra horizontal. */
+  box-sizing: border-box;
+  width: auto;
+  overflow: hidden;
+  padding: 8px;
+  border-top: 1px solid var(--tw-color-line);
+  background: var(--tw-color-paper);
+}
+
+/* Ao redimensionar a janela, quem cresce ou encolhe é o miolo (.content);
+   o rodapé mantém a altura e fica no fim. Quando o rodapé está dentro do
+   próprio .content (tela sem botoesId), o margin-top: auto o leva ao fim. */
+.ui-dialog .fx-com-rodape {
+  display: flex;
+  flex-direction: column;
+}
+
+.ui-dialog .fx-com-rodape > * {
+  flex: 0 0 auto;
+}
+
+.ui-dialog .fx-com-rodape > .content {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+}
+
+.ui-dialog .fx-com-rodape > .buttonsBottom.fx-rodape {
+  flex: 0 0 auto;
+  margin-top: auto;
+}
+
+.ui-dialog .buttonsBottom.fx-rodape .buttonsLeft,
+.ui-dialog .buttonsBottom.fx-rodape .buttonsRight {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  float: none;
+}
+
+.ui-dialog .buttonsBottom.fx-rodape .buttonsRight {
+  margin-left: auto;
+  margin-right: 0;
+}
+
+.ui-dialog .buttonsBottom.fx-rodape .buttonsLeft:empty,
+.ui-dialog .buttonsBottom.fx-rodape .buttonsMiddle:empty,
+.ui-dialog .buttonsBottom.fx-rodape .buttonsMiddle.fx-vazio {
+  display: none;
+}
+
+.ui-dialog .buttonsBottom.fx-rodape .ui-button {
+  margin: 0;
+}
+
+.ui-dialog .ui-button.fx-gravar.ui-state-default {
+  background: var(--tw-color-accent);
+  border-color: var(--tw-color-accent);
+  color: var(--tw-color-paper);
+}
+
+.ui-dialog .ui-button.fx-gravar.ui-state-hover,
+.ui-dialog .ui-button.fx-gravar.ui-state-focus {
+  background: var(--tw-color-accent-strong);
+  border-color: var(--tw-color-accent-strong);
+  color: var(--tw-color-paper);
+}
+
 /* Opções da grade (Bootstrap): atualizar e o menu de imprimir e exportar. */
 .ui-dialog .gridOptTop .btn.ui-button {
   min-width: 24px;

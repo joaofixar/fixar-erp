@@ -1945,6 +1945,121 @@
     for (var i = 0; i < formularios.length; i++) marcarObrigatorios(formularios[i]);
   }
 
+  // Rodapé do formulário em janela (FX-102, etapa 3). Os botões vêm do
+  // content.php de cada tela pelo buttons-floatBottom.tpl, em .buttonsBottom
+  // com .buttonsLeft e .buttonsRight. O botão de envio leva o id Form…_btn
+  // (ou Form…Btn) e o texto "Enviar"; aqui ele passa a "Gravar", também
+  // depois de um envio, quando o funcoesGerais.php devolve o texto original.
+  // O Cancelar do Hardness é o .btnFechar (fecharJanela), que vai para a
+  // esquerda; a tela que não tem um ganha um que só fecha a janela.
+  // Botão com botaoid próprio (SEFAZ, boleto e afins) fica como está.
+  var ENVIO_DO_FORMULARIO = /Form\w*_?btn$/i;
+
+  function botaoDeEnvio(rodape) {
+    var botoes = rodape.querySelectorAll(".buttonsRight button[type=submit][id]");
+    for (var i = 0; i < botoes.length; i++) {
+      var botao = botoes[i];
+      if (botao.hasAttribute("botaoid")) continue;
+      if (ENVIO_DO_FORMULARIO.test(botao.id)) return botao;
+    }
+    return null;
+  }
+
+  function trocarEnviarPorGravar(botao) {
+    var andar = document.createTreeWalker(botao, NodeFilter.SHOW_TEXT, null, false);
+    var texto;
+    while ((texto = andar.nextNode())) {
+      if (texto.nodeValue.trim() === "Enviar") {
+        texto.nodeValue = texto.nodeValue.replace("Enviar", "Gravar");
+      }
+    }
+  }
+
+  function criarCancelar(rodape) {
+    var janela = rodape.closest(".ui-dialog");
+    var fechar = janela && janela.querySelector(".ui-dialog-titlebar-close");
+    if (!fechar) return null;
+    var botao = document.createElement("button");
+    botao.type = "button";
+    botao.className = "btnFechar fx-cancelar";
+    botao.textContent = "Cancelar";
+    botao.addEventListener("click", function (evento) {
+      evento.preventDefault();
+      fechar.click();
+    });
+    if (window.jQuery && window.jQuery.fn.button) window.jQuery(botao).button();
+    return botao;
+  }
+
+  function arrumarRodape(rodape) {
+    var envio = botaoDeEnvio(rodape);
+    if (!envio) return;
+    rodape.classList.add("fx-rodape");
+    envio.classList.add("fx-gravar");
+    trocarEnviarPorGravar(envio);
+    // Cancelar e Gravar ficam juntos à direita, o Cancelar antes do Gravar.
+    var cancelar = rodape.querySelector(".btnFechar") || criarCancelar(rodape);
+    if (cancelar && envio.previousElementSibling !== cancelar) {
+      envio.parentNode.insertBefore(cancelar, envio);
+    }
+    // O .buttonsMiddle do Hardness é absoluto com width: 100%; sem nada
+    // dentro (só espaço do template) ele é escondido para não alargar.
+    var meio = rodape.querySelector(".buttonsMiddle");
+    if (meio && !meio.children.length) meio.classList.add("fx-vazio");
+    // O pai do rodapé vira coluna: o miolo ocupa a sobra e o rodapé fica
+    // com a altura dele, no fim da janela, quando ela é redimensionada.
+    // Sem botoesId o rodapé fica dentro do .content; aí o pai do .content
+    // também vira coluna, para o .content ocupar a janela toda.
+    var pai = rodape.parentNode;
+    if (pai) pai.classList.add("fx-com-rodape");
+    if (pai && pai.classList.contains("content") && pai.parentNode) {
+      pai.parentNode.classList.add("fx-com-rodape");
+    }
+    ajustarAltura(rodape);
+  }
+
+  // A janela do formulário encolhe até a altura do conteúdo, com o rodapé
+  // logo depois dos campos. Só encolhe: se os campos pedem mais que a
+  // janela que o Hardness abriu, ela volta como estava, o miolo rola e o
+  // rodapé continua fixo. Faz uma vez por janela e deixa a janela
+  // principal (.ui-dialog:first) como o Hardness monta. Depois o
+  // corrigeConteudo do Hardness (static/js/sistema.js) reparte a altura
+  // nova entre o miolo e o rodapé, como já faz ao redimensionar.
+  function ajustarAltura(rodape) {
+    var $ = window.jQuery;
+    var janela = rodape.closest(".ui-dialog");
+    if (!$ || !janela || janela.hasAttribute("data-fx-altura")) return;
+    if (janela === document.querySelector(".ui-dialog")) return;
+    var miolo = janela.querySelector(".ui-dialog-content");
+    if (!miolo || !$(miolo).data("dialog")) return;
+    janela.setAttribute("data-fx-altura", "1");
+    var $miolo = $(miolo);
+    var alturaAberta = $miolo.dialog("option", "height");
+    var antes = janela.offsetHeight;
+    var medidos = $miolo.find(".content, .ui-tabs, .ui-tabs-panel");
+    var alturasInline = medidos.map(function () { return this.style.height; }).get();
+    medidos.css("height", "");
+    $miolo.dialog("option", "height", "auto");
+    var altura = janela.offsetHeight;
+    if (altura >= antes) {
+      medidos.each(function (i) { this.style.height = alturasInline[i]; });
+      $miolo.dialog("option", "height", alturaAberta);
+      return;
+    }
+    $miolo.dialog("option", "height", altura);
+    $miolo.dialog("option", "position", "center");
+    if (typeof window.corrigeConteudo === "function") {
+      $miolo.find(".content[id]").each(function () {
+        window.corrigeConteudo(this.id);
+      });
+    }
+  }
+
+  function arrumarRodapes() {
+    var rodapes = document.querySelectorAll(".ui-dialog .buttonsBottom");
+    for (var i = 0; i < rodapes.length; i++) arrumarRodape(rodapes[i]);
+  }
+
   function observarMiolo() {
     if (typeof MutationObserver !== "function") return;
     var agendado = false;
@@ -1957,11 +2072,13 @@
         arrumarFiltros();
         pintarVazios();
         marcarAsteriscos();
+        arrumarRodapes();
       });
     }).observe(document.body, { childList: true, subtree: true });
     arrumarFiltros();
     pintarVazios();
     marcarAsteriscos();
+    arrumarRodapes();
   }
 
 
