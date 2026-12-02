@@ -140,6 +140,12 @@ URLENCODE = (
         b"NPd5B: if (!(is_array($value) || is_object($value))) { goto mHdBj; }",
         b"NPd5B: if (is_scalar($value) || $value === null) { goto mHdBj; }",
     ),
+    # O formulário manda campo em lista (name="x[]"); o PHP 7 só avisava e repassava vazio.
+    (
+        b"function gRepassarParametros(",
+        b'ULdho: $retorno .= "&{$key}=" . urlencode($value);',
+        b'ULdho: $retorno .= "&{$key}=" . urlencode(is_scalar($value) ? (string) $value : \'\');',
+    ),
 )
 
 
