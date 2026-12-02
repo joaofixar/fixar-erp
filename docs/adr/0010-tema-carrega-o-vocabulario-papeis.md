@@ -18,3 +18,10 @@ O desktop tem um vocabulário curto de cor, o mesmo no shell e no miolo. O croma
 - Saem o gradiente cinza do `body` e a imagem `desktop.png`.
 - Célula e aviso continuam no hex do cache.
 - O passo padrão é 12. Pequeno, Médio e Grande ficam no menu do avatar.
+
+
+## Emenda — 1 de dezembro de 2026
+
+Decisão nova: o hover da grade deixa o amarelo `#FFE98C` e passa a ser `#f4f6f9`, o `--color-hover` do novo-erp. Motivo: alinhar o tema do FX ERP ao do novo-erp, já adotado no login e nos demais papéis (primária, superfície, borda, texto, raio e sombra). A frase da decisão original (“O hover da grade continua o amarelo de hoje”) e a opção considerada “Um azul” ficam como histórico.
+
+Célula e aviso de situação (`--celula-*`, `--BGAzul`, `--BGVermelho`, `--BGVerde`, `--BGAmarelo`) continuam no hex. Pintam regra de negócio no Hardness (classe do cliente, curva ABC, situação da nota, retorno da Sefaz), não decoração do cromado.

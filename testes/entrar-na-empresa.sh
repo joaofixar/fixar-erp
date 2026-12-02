@@ -90,7 +90,7 @@ if ! curl -sS --max-time 30 -o "$corpo" -c "$biscuits" -b "$biscuits" \
   -d "login=${usuario}" -d "senha=senha-que-nao-e" \
   "$base/hardness3/outros/login/index.php"; then
   reclamar "a senha errada não teve resposta"
-elif ! grep -q "Login ou Senha inválida" "$corpo"; then
+elif ! grep -q "Usuário ou senha incorretos" "$corpo"; then
   reclamar "a senha errada não mostrou a mensagem de recusa"
 elif ! grep -q 'name="senha"' "$corpo"; then
   reclamar "a senha errada saiu da tela de login"

@@ -326,9 +326,9 @@ select.formInput,
   box-sizing: border-box;
   padding: 0 8px;
   border: 1px solid var(--tw-color-line);
-  border-radius: 6px;
+  border-radius: var(--tw-radius-campo);
   background: var(--tw-color-paper);
-  box-shadow: 0 1px 1px rgb(15 23 42 / 0.03);
+  box-shadow: var(--tw-shadow-campo);
   transition: border-color 0.12s ease, box-shadow 0.12s ease;
 }
 
@@ -373,7 +373,7 @@ select.formInput,
 .ui-widget-content .formFormulario .formInput.ui-state-focus:not([readonly]):not([disabled]),
 .formFormulario .formInput:focus:not([readonly]):not([disabled]) {
   border-color: var(--tw-color-accent);
-  box-shadow: 0 0 0 3px var(--tw-color-accent-soft);
+  box-shadow: var(--tw-shadow-foco);
   outline: 0;
 }
 
@@ -384,7 +384,7 @@ select.formInput,
 
 .formFormulario .fx-asterisco {
   margin-right: 2px;
-  color: #b42318;
+  color: var(--tw-color-danger);
   font-weight: 600;
 }
 
@@ -1346,7 +1346,7 @@ div.noBorder .ui-dialog-content .ui-widget .ui-tabs .ui-tabs-nav {
    instância. Ele vem como aba desabilitada e com margem inline. */
 .ui-dialog .ui-tabs .ui-tabs-nav li.ui-state-disabled:has(.ui-icon-plusthick) {
   opacity: 1;
-  border-radius: 6px;
+  border-radius: var(--tw-radius-md);
 }
 
 .ui-dialog .ui-tabs .ui-tabs-nav li.ui-state-disabled:has(.ui-icon-plusthick) a {
@@ -1375,7 +1375,7 @@ div.noBorder .ui-dialog-content .ui-widget .ui-tabs .ui-tabs .ui-tabs-nav {
 .ui-dialog .ui-tabs .ui-tabs .ui-tabs-nav li.ui-state-hover,
 .ui-dialog .ui-tabs .ui-tabs .ui-tabs-nav li.ui-state-focus,
 .ui-dialog .ui-tabs .ui-tabs .ui-tabs-nav li.ui-state-active {
-  border-radius: 6px;
+  border-radius: var(--tw-radius-md);
 }
 
 .ui-dialog .ui-tabs .ui-tabs .ui-tabs-nav li.ui-state-hover {
@@ -1452,10 +1452,10 @@ div.noBorder .ui-dialog-content .ui-widget .ui-tabs .ui-tabs .ui-tabs-nav {
    id Form…_btn. */
 .ui-dialog .ui-button.ui-state-default {
   border: 1px solid var(--tw-color-line);
-  border-radius: 6px;
+  border-radius: var(--tw-radius-md);
   background: var(--tw-color-paper);
   color: var(--tw-color-ink);
-  box-shadow: 0 1px 2px #141c280d;
+  box-shadow: var(--tw-shadow-campo);
   font-weight: 500;
 }
 
@@ -1467,7 +1467,7 @@ div.noBorder .ui-dialog-content .ui-widget .ui-tabs .ui-tabs .ui-tabs-nav {
 }
 
 .ui-dialog .ui-button.ui-state-focus {
-  box-shadow: 0 0 0 3px var(--tw-color-accent-soft);
+  box-shadow: var(--tw-shadow-foco);
 }
 
 .ui-dialog .ui-button.ui-state-active {
@@ -1503,8 +1503,8 @@ body[data-fx-passo] .ui-dialog .ui-button-text-only .ui-button-text {
 .ui-dialog .ui-button[botaoid$="Gravar"].ui-state-focus,
 .ui-dialog .ui-button[id*="Form"][id$="_btn"].ui-state-hover,
 .ui-dialog .ui-button[id*="Form"][id$="_btn"].ui-state-focus {
-  background: #173f6e;
-  border-color: #173f6e;
+  background: var(--tw-color-accent-strong);
+  border-color: var(--tw-color-accent-strong);
   color: var(--tw-color-paper);
 }
 
@@ -1534,13 +1534,13 @@ body[data-fx-passo] .ui-dialog .ui-button-text-only .ui-button-text {
 }
 
 .ui-dialog .gridOptTop .btn-group > .btn:first-child {
-  border-radius: 6px 0 0 6px;
+  border-radius: var(--tw-radius-md) 0 0 var(--tw-radius-md);
 }
 
 .ui-dialog .gridOptTop .btn-group > .dropdown-toggle {
   top: 0 !important;
   margin-left: -1px;
-  border-radius: 0 6px 6px 0;
+  border-radius: 0 var(--tw-radius-md) var(--tw-radius-md) 0;
 }
 
 .ui-dialog .gridOptTop .ui-button .ui-button-text {
@@ -1564,7 +1564,7 @@ body[data-fx-passo] .ui-dialog .ui-button-text-only .ui-button-text {
   padding: 8px 10px;
   background: var(--tw-color-paper);
   border: 1px solid var(--tw-color-line);
-  border-radius: 8px;
+  border-radius: var(--tw-radius-cartao);
 }
 
 .ui-dialog .gridFiltro .gridFiltroAvancado {
@@ -1640,7 +1640,7 @@ body[data-fx-passo] .ui-dialog .gridFiltro select.formInput {
   height: var(--fx-campo);
   padding: 0 8px !important;
   border: 1px solid var(--tw-color-line);
-  border-radius: 6px;
+  border-radius: var(--tw-radius-campo);
   background: var(--tw-color-paper);
   font-size: var(--fx-fonte) !important;
   font-weight: 400 !important;
@@ -1661,7 +1661,7 @@ body[data-fx-passo] .ui-dialog .gridFiltro select.formInput {
 body[data-fx-passo] .ui-dialog .gridFiltro .formInput.ui-state-focus {
   border-color: var(--tw-color-accent);
   background: var(--tw-color-paper);
-  box-shadow: 0 0 0 3px var(--tw-color-accent-soft);
+  box-shadow: var(--tw-shadow-foco);
   outline: 0;
 }
 

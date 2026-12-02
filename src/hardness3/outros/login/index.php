@@ -421,6 +421,10 @@ $pswScript = <<< JS
 	});
 JS;
 
+// Mensagens objetivas da Fixar no lugar das recusas do Hardness (src/fx/login.php).
+require_once __DIR__ . '/../../../fx/login.php';
+$js = fxMensagensDoLogin($js, (string) ($_REQUEST['login'] ?? ''));
+
 $oauthLoginTx = (string) ($_GET['mcp_oauth_tx'] ?? '');
 $oauthLoginHidden = preg_match('/^[A-Za-z0-9_-]{16,48}$/', $oauthLoginTx) === 1
 	? '<input type="hidden" name="mcp_oauth_tx" value="' . htmlspecialchars($oauthLoginTx, ENT_QUOTES, 'UTF-8') . '">'
@@ -435,6 +439,7 @@ echo <<<EOT
 <meta name="robots" content="noindex, nofollow">
 <title>Acesso ao sistema</title>
 {$faviconPath}
+<link href="/fx/shell.css" rel="stylesheet" type="text/css" />
 <link href="./login.css" rel="stylesheet" type="text/css" />
 <script type="text/javascript" src="./js/jquery-1.8.2.min.js"></script>
 <script>
@@ -458,7 +463,6 @@ echo <<<EOT
 		<img class="login-logo" src="./fixar.png" alt="Fixar Industrial" width="200" height="101">
 		<header class="login-heading">
 			<h1 id="login-titulo">Entrar</h1>
-			<p>Use o usuário e a senha do ERP.</p>
 		</header>
 		<form id="form-login" class="login-form" action="./" method="post">
 			{$oauthLoginHidden}

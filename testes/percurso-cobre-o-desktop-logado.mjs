@@ -213,7 +213,7 @@ try {
   await pagina.locator("#login-password").fill("senha-errada");
   await pagina.locator("#form-login button[type=submit]").click();
   await pagina.locator("#login-erro:not(.hide)").waitFor({ timeout: 20000 });
-  assert.match(await pagina.locator("#login-erro").innerText(), /inválida/i, "o erro não ficou no cartão");
+  assert.match(await pagina.locator("#login-erro").innerText(), /Usuário ou senha incorretos/, "o erro não ficou no cartão");
   assert.equal(await pagina.locator("#login-user").inputValue(), usuario, "o usuário digitado se perdeu");
   await pagina.locator("#ver-senha").click();
   assert.equal(await pagina.locator("#login-password").getAttribute("type"), "text", "o olho não mostrou a senha");
@@ -270,7 +270,7 @@ try {
   const fundoSidebar = await corDe("#fx-shell aside", "backgroundColor");
   const fundoArea = await corDe("#desktop", "backgroundColor");
   assert.ok(perto(fundoSidebar, "#1b2430"), "a sidebar não está na cor escura do tema: " + fundoSidebar);
-  assert.ok(perto(fundoArea, "#e7eaee"), "o fundo da área não está chapado: " + fundoArea);
+  assert.ok(perto(fundoArea, "#f2f4f6"), "o fundo da área não está chapado: " + fundoArea);
 
   dizer("A paleta pesquisa o menu");
   const abasAntes = await titulos();
@@ -600,11 +600,11 @@ try {
     };
   });
   const transparente = (cor) => !cor || cor === "transparent" || /rgba\([^)]*,\s*0\s*\)/.test(cor);
-  const celulaAmarela = pintura.celulas.some((cor) => perto(cor, "#FFE98C"));
-  const linhaAmostra = perto(pintura.linha, "#FFE98C") && pintura.celulas.some(transparente);
+  const celulaHover = pintura.celulas.some((cor) => perto(cor, "#f4f6f9"));
+  const linhaAmostra = perto(pintura.linha, "#f4f6f9") && pintura.celulas.some(transparente);
   assert.ok(
-    celulaAmarela || linhaAmostra,
-    "a linha sob o mouse não está no amarelo: " + JSON.stringify(pintura),
+    celulaHover || linhaAmostra,
+    "a linha sob o mouse não está no hover do tema: " + JSON.stringify(pintura),
   );
   const tipo = await empresas.locator(".grid:visible").first().evaluate((el) => getComputedStyle(el).fontSize);
   assert.equal(tipo, pixels, "o passo " + outro + " não mudou o tipo da grade");

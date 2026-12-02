@@ -276,14 +276,14 @@
     var controle;
     if (lista.length < 2) {
       controle =
-        '<p class="tw:m-0 tw:truncate tw:text-[11px] tw:leading-snug tw:text-side-muted" title="' +
+        '<p class="tw:m-0 tw:truncate tw:text-cromado-rotulo tw:text-side-muted" title="' +
         escapar(completo) +
         '">' +
         escapar(curto) +
         "</p>";
     } else {
       controle =
-        '<button type="button" data-fx-empresa class="tw:block tw:w-full tw:truncate tw:p-0 tw:text-left tw:text-[11px] tw:leading-snug tw:text-side-muted" title="' +
+        '<button type="button" data-fx-empresa class="tw:block tw:w-full tw:truncate tw:p-0 tw:text-left tw:text-cromado-rotulo tw:text-side-muted" title="' +
         escapar(completo) +
         '" aria-expanded="' +
         (popAberto === "empresa" ? "true" : "false") +
@@ -300,8 +300,8 @@
     var select = document.getElementById("selecionaEmpresa");
     var atual = select ? String(select.value) : "";
     return (
-      '<div data-fx-pop role="listbox" aria-label="Empresas" class="tw:fixed tw:z-[200002] tw:w-72 tw:rounded-xl tw:border tw:border-solid tw:border-line tw:bg-paper tw:p-1.5 tw:text-[13px] tw:text-ink tw:shadow-[0_12px_32px_#141c2829]">' +
-      '<div class="tw:px-2 tw:pb-1 tw:pt-1.5 tw:text-[11px] tw:font-semibold tw:uppercase tw:tracking-wide tw:text-muted">Empresas</div>' +
+      '<div data-fx-pop role="listbox" aria-label="Empresas" class="tw:fixed tw:z-[200002] tw:w-72 tw:rounded-xl tw:border tw:border-solid tw:border-line tw:bg-paper tw:p-1.5 tw:text-cromado tw:text-ink tw:shadow-flutuante">' +
+      '<div class="tw:px-2 tw:pb-1 tw:pt-1.5 tw:text-cromado-rotulo tw:font-semibold tw:uppercase tw:tracking-wide tw:text-muted">Empresas</div>' +
       empresas()
         .map(function (empresa) {
           var marcada = String(empresa.id) === atual;
@@ -360,7 +360,7 @@
           (marcada ? "true" : "false") +
           '" class="tw:rounded tw:py-1 tw:text-center tw:text-xs' +
           (marcada
-            ? " tw:bg-paper tw:font-medium tw:text-ink tw:shadow-[0_1px_2px_#141c2826]"
+            ? " tw:bg-paper tw:font-medium tw:text-ink tw:shadow-superficie"
             : " tw:text-muted tw:hover:text-ink") +
           '">' +
           item.nome +
@@ -393,10 +393,10 @@
       })
       .join("");
     var rotulo =
-      'class="tw:px-2 tw:pb-1 tw:pt-1.5 tw:text-[11px] tw:font-semibold tw:uppercase tw:tracking-wide tw:text-muted"';
+      'class="tw:px-2 tw:pb-1 tw:pt-1.5 tw:text-cromado-rotulo tw:font-semibold tw:uppercase tw:tracking-wide tw:text-muted"';
     var linha = '<div class="tw:mx-1 tw:my-1.5 tw:h-px tw:bg-line"></div>';
     return (
-      '<div data-fx-pop role="menu" aria-label="Usuário" class="tw:fixed tw:z-[200002] tw:w-64 tw:rounded-xl tw:border tw:border-solid tw:border-line tw:bg-paper tw:p-1.5 tw:text-[13px] tw:leading-snug tw:text-ink tw:shadow-[0_12px_32px_#141c2829]">' +
+      '<div data-fx-pop role="menu" aria-label="Usuário" class="tw:fixed tw:z-[200002] tw:w-64 tw:rounded-xl tw:border tw:border-solid tw:border-line tw:bg-paper tw:p-1.5 tw:text-cromado tw:text-ink tw:shadow-flutuante">' +
       '<div class="tw:flex tw:items-center tw:gap-2.5 tw:px-2 tw:py-1.5">' +
       '<span aria-hidden="true" class="tw:grid tw:size-8 tw:shrink-0 tw:place-items-center tw:rounded-full tw:bg-accent tw:text-xs tw:font-semibold tw:uppercase tw:text-white">' +
       escapar(login ? login.charAt(0) : "") +
@@ -988,8 +988,8 @@
     return (
       '<div data-fx-pop role="menu" aria-label="' +
       escapar(grupo.nome) +
-      '" class="tw:fixed tw:z-[200002] tw:max-h-[70vh] tw:w-60 tw:overflow-auto tw:rounded-xl tw:border tw:border-solid tw:border-line tw:bg-paper tw:p-1.5 tw:text-[13px] tw:leading-snug tw:text-ink tw:shadow-[0_12px_32px_#141c2829]">' +
-      '<div class="tw:px-2 tw:pb-1 tw:pt-1.5 tw:text-[11px] tw:font-semibold tw:uppercase tw:tracking-wide tw:text-muted">' +
+      '" class="tw:fixed tw:z-[200002] tw:max-h-[70vh] tw:w-60 tw:overflow-auto tw:rounded-xl tw:border tw:border-solid tw:border-line tw:bg-paper tw:p-1.5 tw:text-cromado tw:text-ink tw:shadow-flutuante">' +
+      '<div class="tw:px-2 tw:pb-1 tw:pt-1.5 tw:text-cromado-rotulo tw:font-semibold tw:uppercase tw:tracking-wide tw:text-muted">' +
       escapar(grupo.nome) +
       "</div>" +
       grupo.entradas
@@ -1026,8 +1026,8 @@
     if (!grupo) return "";
     var loja = entradaDaLoja();
     return (
-      '<div data-fx-pop role="menu" aria-label="Apps" class="tw:fixed tw:z-[200002] tw:max-h-[70vh] tw:w-64 tw:overflow-auto tw:rounded-xl tw:border tw:border-solid tw:border-line tw:bg-paper tw:p-1.5 tw:text-[13px] tw:leading-snug tw:text-ink tw:shadow-[0_12px_32px_#141c2829]">' +
-      '<div class="tw:px-2 tw:pb-1 tw:pt-1.5 tw:text-[11px] tw:font-semibold tw:uppercase tw:tracking-wide tw:text-muted">Apps</div>' +
+      '<div data-fx-pop role="menu" aria-label="Apps" class="tw:fixed tw:z-[200002] tw:max-h-[70vh] tw:w-64 tw:overflow-auto tw:rounded-xl tw:border tw:border-solid tw:border-line tw:bg-paper tw:p-1.5 tw:text-cromado tw:text-ink tw:shadow-flutuante">' +
+      '<div class="tw:px-2 tw:pb-1 tw:pt-1.5 tw:text-cromado-rotulo tw:font-semibold tw:uppercase tw:tracking-wide tw:text-muted">Apps</div>' +
       grupo.entradas
         .map(function (entrada) {
           return htmlItem(entrada, true);
@@ -1188,7 +1188,7 @@
         if (item.grupo !== grupo) {
           grupo = item.grupo;
           titulo =
-            '<p class="tw:m-0 tw:px-3.5 tw:pb-0.5 tw:pt-2.5 tw:text-[11px] tw:font-semibold tw:uppercase tw:tracking-wide tw:text-muted">' +
+            '<p class="tw:m-0 tw:px-3.5 tw:pb-0.5 tw:pt-2.5 tw:text-cromado-rotulo tw:font-semibold tw:uppercase tw:tracking-wide tw:text-muted">' +
             escapar(item.grupo) +
             "</p>";
         }
@@ -1258,12 +1258,12 @@
       camada.id = "fx-paleta";
       camada.innerHTML =
         '<div data-fx-paleta-fundo class="tw:fixed tw:inset-0 tw:z-200000 tw:bg-side/40"></div>' +
-        '<div data-fx-paleta-caixa role="dialog" aria-modal="true" aria-label="Pesquisar o menu" class="tw:fixed tw:z-200001 tw:flex tw:w-[min(560px,calc(100%-32px))] tw:max-h-[min(540px,68vh)] tw:flex-col tw:overflow-hidden tw:rounded-xl tw:border tw:border-solid tw:border-line tw:bg-paper tw:text-[13px] tw:leading-snug tw:text-ink tw:shadow-[0_24px_60px_#141c2866]">' +
+        '<div data-fx-paleta-caixa role="dialog" aria-modal="true" aria-label="Pesquisar o menu" class="tw:fixed tw:z-200001 tw:flex tw:w-[min(560px,calc(100%-32px))] tw:max-h-[min(540px,68vh)] tw:flex-col tw:overflow-hidden tw:rounded-xl tw:border tw:border-solid tw:border-line tw:bg-paper tw:text-cromado tw:text-ink tw:shadow-flutuante">' +
         '<div class="tw:flex tw:items-center tw:gap-2.5 tw:border-b tw:border-line tw:px-3.5 tw:text-muted">' +
         icone("lupa", 16, "tw:shrink-0") +
-        '<input id="fx-paleta-filtro" type="text" autocomplete="off" spellcheck="false" placeholder="Filtrar o menu" aria-label="Filtrar o menu" class="tw:w-full tw:bg-paper tw:py-3.5 tw:text-[14px] tw:text-ink tw:outline-none"></div>' +
+        '<input id="fx-paleta-filtro" type="text" autocomplete="off" spellcheck="false" placeholder="Filtrar o menu" aria-label="Filtrar o menu" class="tw:w-full tw:bg-paper tw:py-3.5 tw:text-cromado-titulo tw:text-ink tw:outline-none"></div>' +
         '<div id="fx-paleta-lista" role="listbox" class="tw:min-h-0 tw:flex-1 tw:overflow-auto tw:py-1.5"></div>' +
-        '<div aria-hidden="true" class="tw:flex tw:items-center tw:gap-4 tw:border-t tw:border-line tw:bg-header tw:px-3.5 tw:py-2 tw:text-[11px] tw:text-muted">' +
+        '<div aria-hidden="true" class="tw:flex tw:items-center tw:gap-4 tw:border-t tw:border-line tw:bg-header tw:px-3.5 tw:py-2 tw:text-cromado-rotulo tw:text-muted">' +
         '<span><kbd data-fx-tecla>↑</kbd> <kbd data-fx-tecla>↓</kbd> navegar</span>' +
         "<span><kbd data-fx-tecla>Enter</kbd> abrir</span>" +
         "<span><kbd data-fx-tecla>Esc</kbd> fechar</span></div></div>";
@@ -1477,7 +1477,7 @@
         var classe =
           "tw:group tw:flex tw:h-7 tw:max-w-56 tw:shrink-0 tw:cursor-default tw:select-none tw:items-center tw:gap-1.5 tw:rounded-md tw:pl-2.5 tw:pr-1 " +
           (ativa
-            ? "tw:bg-paper tw:text-ink tw:shadow-[0_1px_2px_#141c281f,0_0_0_1px_#d5d9e0]"
+            ? "tw:bg-paper tw:text-ink tw:shadow-superficie"
             : "tw:text-muted tw:hover:bg-black/5 tw:hover:text-ink");
         return (
           '<div role="tab" draggable="true" class="' +
@@ -1996,13 +1996,13 @@
     var shell = document.createElement("div");
     shell.id = "fx-shell";
     shell.className =
-      "tw:fixed tw:inset-0 tw:grid tw:h-dvh tw:bg-canvas tw:font-sans tw:text-[13px] tw:leading-snug tw:text-ink";
+      "tw:fixed tw:inset-0 tw:grid tw:h-dvh tw:bg-canvas tw:font-sans tw:text-cromado tw:text-ink";
     shell.innerHTML =
       '<aside class="tw:flex tw:min-h-0 tw:min-w-0 tw:flex-col tw:overflow-hidden tw:bg-side tw:text-side-ink">' +
       '<div data-fx-marca class="tw:relative tw:flex tw:h-[52px] tw:shrink-0 tw:items-center tw:gap-2.5 tw:border-b tw:border-white/10 tw:px-3">' +
       '<img data-fx-logo src="/fx/fixar-branca.png" alt="Fixar Industrial" width="48" height="24" class="tw:block tw:h-6 tw:w-12 tw:shrink-0">' +
       '<div data-fx-rotulo class="tw:min-w-0 tw:flex-1">' +
-      '<p class="tw:m-0 tw:truncate tw:text-[14px] tw:font-semibold tw:leading-tight tw:text-white">FX ERP</p>' +
+      '<p class="tw:m-0 tw:truncate tw:text-cromado-titulo tw:font-semibold tw:leading-tight tw:text-white">FX ERP</p>' +
       '<div id="fx-empresa"></div></div>' +
       '<span data-fx-rotulo data-fx-troca hidden class="tw:pointer-events-none tw:shrink-0 tw:text-side-muted">' +
       icone("subirDescer", 16) +
