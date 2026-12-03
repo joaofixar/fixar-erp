@@ -286,6 +286,15 @@ AREA = (
         b"/* o cockpit abre nos dashboards */",
     ),
 )
+# O desktop carrega o jQuery da Fixar (docs/adr/0017). As outras páginas que pedem
+# static/js/jquery-1.6.2.min.js (mobile, B2B, grade em HTML) ficam com o da publicação.
+JQUERY = (
+    (
+        "sistema/index-framework.php",
+        b"$g['conteudo']['jsArquivo'][] = $g['pathWeb'] . 'static/js/jquery-1.6.2.min.js';",
+        b"$g['conteudo']['jsArquivo'][] = '/fx/jquery.js';",
+    ),
+)
 # function __autoload() deixou de existir; o corpo de uma linha vai para o spl_autoload_register.
 AUTOLOAD = re.compile(br"function __autoload\((\$\w+)\)\s*\{([^{}]*)\}")
 # 'colunaAlinhar' => center: constante indefinida no PHP 8.
@@ -444,7 +453,7 @@ def adaptar_pontuais(relativo, texto):
 
 
 def adaptar_area(relativo, texto):
-    for arquivo, cru, seguro in AREA:
+    for arquivo, cru, seguro in AREA + JQUERY:
         if arquivo != relativo:
             continue
         if seguro in texto:

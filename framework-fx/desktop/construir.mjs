@@ -2,13 +2,15 @@
 // Gera o que a base serve em /fx/ a partir das fontes do desktop:
 //   shell.js    empacotado com o esbuild;
 //   shell.css   com o Tailwind, que lê as classes do shell.js gerado;
-//   sistema.js  as partes de src/sistema emendadas, só sem os tipos.
+//   sistema.js  as partes de src/sistema emendadas, só sem os tipos;
+//   jquery.js   o jQuery oficial de vendor/ com os ajustes de src/jquery/compat.ts.
 // A saída entra no git: a imagem PHP não tem Node (ADR 0008 e ADR 0015).
 //
 //   node construir.mjs             grava a saída
 //   node construir.mjs --conferir  não grava; falha se a saída no repositório está defasada
 import { build } from "esbuild";
 import { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { stripTypeScriptTypes } from "node:module";
 import { tmpdir } from "node:os";
@@ -56,6 +58,19 @@ const sistema = {
     "impressao",
     "ajuda",
   ],
+};
+
+// O jQuery do desktop (ADR 0017): o arquivo oficial, guardado em vendor/ e conferido pelo
+// sha256, com os ajustes de src/jquery/compat.ts emendados logo depois. Um arquivo só: os
+// ajustes têm de estar postos quando o jQuery UI carrega.
+const jquery = {
+  arquivo: "jquery.js",
+  versao: "1.8.3",
+  oficial: "vendor/jquery-1.8.3.min.js",
+  // sha256 de https://code.jquery.com/jquery-1.8.3.min.js. Em base64 é o integrity que o
+  // site publica para o arquivo: sha256-YcbK69I5IXQftf/mYD8WY0/KmEDCv1asggHpJk1trM8=
+  sha256: "61c6caebd23921741fb5ffe6603f16634fca9840c2bf56ac8201e9264d6daccf",
+  compat: "src/jquery/compat.ts",
 };
 
 const aviso =
@@ -144,6 +159,30 @@ function emendarSistema() {
   return blocos.join("\n");
 }
 
+function emendarJquery() {
+  const oficial = readFileSync(join(aqui, jquery.oficial), "utf8").replace(/\r\n/g, "\n");
+  const resumo = createHash("sha256").update(oficial).digest("hex");
+  if (resumo !== jquery.sha256) {
+    parar(jquery.oficial + " não é o arquivo oficial: sha256 " + resumo + ", esperado " + jquery.sha256);
+  }
+  if (!oficial.includes("jQuery v" + jquery.versao + " ")) {
+    parar(jquery.oficial + " não se apresenta como jQuery " + jquery.versao);
+  }
+  const fonte = readFileSync(join(aqui, jquery.compat), "utf8").replace(/\r\n/g, "\n");
+  if (/^(import|export)\b/m.test(fonte)) {
+    parar(jquery.compat + " tem import ou export; vai emendado no jquery.js como script");
+  }
+  const compat = stripTypeScriptTypes(fonte, { mode: "strip" });
+  return (
+    "/* jQuery " + jquery.versao + " do desktop. Gerado de framework-fx/desktop/" + jquery.oficial + " e\n" +
+    "   " + jquery.compat + " por construir.mjs. Não editar aqui: mudar a fonte e rodar\n" +
+    "   npm run build em framework-fx/desktop. */\n" +
+    oficial.replace(/\s+$/, "") + "\n\n" +
+    "// --- " + jquery.compat + "\n" +
+    compat.replace(/\s+$/, "") + "\n"
+  );
+}
+
 function noRepositorio(arquivo) {
   const destino = join(servido, arquivo);
   return existsSync(destino) ? readFileSync(destino, "utf8").replace(/\r\n/g, "\n") : "";
@@ -171,6 +210,8 @@ if (!defasados.length) {
 }
 
 entregar(sistema.arquivo, emendarSistema(), "framework-fx/desktop/" + sistema.pasta);
+
+entregar(jquery.arquivo, emendarJquery(), "framework-fx/desktop/" + jquery.oficial + " e " + jquery.compat);
 
 if (defasados.length) {
   for (const [arquivo, origem] of defasados) {
