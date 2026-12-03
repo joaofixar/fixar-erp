@@ -108,7 +108,7 @@ function abrirJanela(
       }
     }
     if (_0x1b31c7) {
-      $("#toolbar-btn-" + _0x31e818).trigger("click");
+      daBarra("toolbar-btn-", _0x31e818).trigger("click");
       return false;
     } else {
     }
@@ -575,16 +575,23 @@ function novoDialog(
   return true;
 }
 
+// O botão e o separador de uma raiz na barra. A raiz entra no id como veio do menu, e há
+// raiz com ponto ("B.I."): como seletor, "#toolbar-btn-B.I." é erro de sintaxe do jQuery 1.8
+// em diante, e a tela não abria. No 1.6.2 o seletor não dava erro e não achava nada.
+function daBarra(prefixo: string, raiz: string) {
+  return $(document.getElementById(prefixo + raiz));
+}
+
 function refreshBtns() {
   for (var _0x260d6f in windows) {
-    var _0x186e58 = $("#toolbar-btn-" + _0x260d6f);
+    var _0x186e58 = daBarra("toolbar-btn-", _0x260d6f);
     if (_0x186e58.size())
       for (var _0x57415c in windows[_0x260d6f]) {
         if (windows[_0x260d6f][_0x57415c].remove) {
           delete windows[_0x260d6f][_0x57415c];
           if (countObj(windows[_0x260d6f]) == 0) {
             _0x186e58.remove();
-            $("#toolbar-sep-" + _0x260d6f).remove();
+            daBarra("toolbar-sep-", _0x260d6f).remove();
             janelasAtivarUltima();
             refreshBtns();
           } else
@@ -660,7 +667,7 @@ function refreshBtns() {
           .addClass("toolbar-sep");
         _0x42bee4.appendTo("#toolbar");
         _0x175a63.appendTo("#toolbar");
-        var _0x186e58 = $("#toolbar-btn-" + _0x260d6f);
+        var _0x186e58 = daBarra("toolbar-btn-", _0x260d6f);
         if ($("#toolbar > .toolbar-btn").size() == 1) {
           $("#toolbar").show();
           _0x186e58.addClass("ui-corner-tl");
@@ -1085,7 +1092,7 @@ function fecharJanela(_0x1ce1dc) {
     minimize: function () {
       if (this.element.data("janelaIdRoot")) {
         var _0x233bf4 = this.element.data("janelaIdRoot");
-        _0x2cd00c("#toolbar-btn-" + _0x233bf4).trigger("click");
+        daBarra("toolbar-btn-", _0x233bf4).trigger("click");
       }
     },
     refresh: function () {
