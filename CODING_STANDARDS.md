@@ -33,6 +33,51 @@ Comentários no código, docs, specs, tickets, glossário e ADRs em português.
 
 O corpo do comentário ou do ticket é português. O que permanece em inglês é token de máquina ou nome já estabelecido no skill: `Status: ready-for-agent`, `Type: research`, os títulos `## Comments` e `## Answer` dentro do ticket, e as seções do mapa do `/wayfinder` (`Destination`, `Notes`, `Decisions so far`, `Not yet specified`, `Out of scope`).
 
+## Frontend
+
+O desktop do FX ERP é ferramenta de quem opera o dia inteiro. Cinco regras decidem a escolha de tela, de componente e de interação em `frontend/`. A revisão de uma mudança no desktop confere cada uma.
+
+**Velocidade operacional**
+
+- A tarefa inteira se faz pelo teclado: abrir a tela, filtrar, andar na grade, incluir, gravar e voltar.
+- Ao abrir, o foco cai no primeiro campo útil. Ao fechar, volta para onde estava.
+- A resposta ao comando aparece na hora. A espera pelo servidor mostra o estado no lugar da ação e deixa o resto da tela livre.
+- Confirmação fica para a ação que não se desfaz.
+
+**Densidade de informação**
+
+- A tela mostra o máximo de linhas e campos que se lê sem esforço.
+- Fonte, altura de campo e altura de linha vêm do passo de densidade (12, 13 ou 14), em `body[data-fx-passo]`.
+- O espaço em branco separa grupos.
+- Número alinha à direita, com as casas alinhadas.
+
+**Consistência**
+
+- A mesma função tem o mesmo nome, o mesmo ícone, o mesmo lugar e o mesmo atalho em toda tela.
+- A tela se monta com os componentes do desktop. Padrão que se repete vira componente na biblioteca, e a tela passa a usá-lo.
+- Grade, formulário, abas e mensagens se comportam igual em todas as telas.
+
+**Descoberta fácil das funções**
+
+- Toda função da tela está visível, ou a um passo: na barra de ações, no menu de contexto ou na paleta (Ctrl+K).
+- O atalho aparece ao lado do rótulo da ação.
+- Ação indisponível continua visível, desabilitada, e diz o motivo.
+
+**Baixo custo cognitivo**
+
+- Cada tela tem uma ação principal evidente.
+- O rótulo usa o termo do `GLOSSARY.md`.
+- O erro aparece no campo, diz o que corrigir e preserva o que foi digitado.
+- A cor carrega significado: status, erro, seleção e acento. O cromado fica quieto (ADR 0010).
+
+### Design tokens e identidade
+
+O desktop tem uma identidade só, o vocabulário Papéis (ADR 0010), e ela mora nos design tokens.
+
+- Cor, tipo, raio, sombra e espaçamento saem do `@theme` em `frontend/src/entrada.css` (ADR 0009). A densidade sai de `body[data-fx-passo]` em `frontend/src/tema.css`.
+- Componente e tela leem o token. Hex, tamanho de fonte ou sombra escritos no lugar são defeito de revisão.
+- Token novo entra no `@theme` com nome de papel (`--color-danger`), e a aparência fica no valor.
+
 ## sistema-legado/
 
 `sistema-legado/` é referência local, igual na máquina de cada dev, e fica de fora do git de propósito. Ler um arquivo de lá para entender o comportamento atual.
