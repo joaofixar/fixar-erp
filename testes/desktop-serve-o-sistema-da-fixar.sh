@@ -32,7 +32,7 @@ else
   if [ -z "$origem" ]; then
     reclamar "src/fx/sistema.js perdeu a linha Origem: sha256 do cabeçalho"
   elif [ "$origem" != "$(resumo "$deles")" ]; then
-    reclamar "a publicação mudou static/js/sistema.js e a base serve src/fx/sistema.js, que não recebeu a mudança. Compare as duas versões legíveis com ferramentas/deofuscar-js, leve a mudança para src/fx/sistema.js e atualize a linha Origem (docs/adr/0014)"
+    reclamar "a publicação mudou static/js/sistema.js e a base serve src/fx/sistema.js, que não recebeu a mudança. Compare as duas versões legíveis com ferramentas/deofuscar-js, leve a mudança para as partes em framework-fx/desktop/src/sistema, atualize a origem em framework-fx/desktop/construir.mjs e rode o build (docs/adr/0014 e 0016)"
   fi
   if grep -q 'a0_0x' "$nosso"; then
     reclamar "src/fx/sistema.js tem resto do preâmbulo do ofuscador"
