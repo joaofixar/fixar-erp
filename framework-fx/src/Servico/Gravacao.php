@@ -169,7 +169,13 @@ final class Gravacao
         }
         $colunas = array();
         foreach ($definicao->campos as $id => $campo) {
-            if (is_array($campo) && (string) ($campo['type'] ?? '') !== 'file' && self::nome((string) $id)) {
+            // Campo 'reject' (botão, formId) não é coluna: no SELECT, derrubaria a leitura inteira.
+            if (
+                is_array($campo)
+                && empty($campo['reject'])
+                && (string) ($campo['type'] ?? '') !== 'file'
+                && self::nome((string) $id)
+            ) {
                 $colunas[] = (string) $id;
             }
         }

@@ -140,6 +140,16 @@ foreach ($abrir->consultas as $sql) {
     }
 }
 exigir(str_contains($cidades, "WHERE D020_D018_Id = '25'"), 'a cidade e filtrada pela UF gravada: ' . $cidades);
+$leitura = '';
+foreach ($abrir->consultas as $sql) {
+    if (str_contains($sql, 'FROM D024 WHERE D024_Id')) {
+        $leitura = $sql;
+    }
+}
+exigir(
+    str_contains($leitura, 'D024_Nome_Empresa') && !str_contains($leitura, 'buttonSearchCep1') && !str_contains($leitura, 'formId'),
+    'a leitura do registro so pede colunas: ' . $leitura
+);
 
 $enviados = array(
     'acaoId' => '15',
