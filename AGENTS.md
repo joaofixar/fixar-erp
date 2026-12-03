@@ -4,6 +4,17 @@ Para achar uma regra de negócio no Hardness, consulte primeiro o grafo pelo MCP
 
 Se `graphify-out/graph.json` não existir, gere localmente com `ferramentas/grafo` (`graphifyy==0.9.118` e `GRAPHIFY_BACKEND=none`). Não faça commit da saída.
 
+## Estrutura
+
+- `frontend/`: fontes do desktop. `npm run build` grava em `backend/publico/`.
+- `backend/`: telas em `prog/{modulo}/{tela}/` e `publico/`, servida em `/fx/`.
+- `framework/`: o motor, `Fx\Framework\`.
+- `src/hardness3/`: o Hardness.
+- `infra/`: imagens, banco e preparo da Base local.
+- `ferramentas/`: publicação do fornecedor, deofuscadores e grafo.
+
+O porquê e o de/para: `docs/adr/0018-raiz-separa-frontend-backend-e-framework.md`.
+
 ## Agent skills
 
 ### Issue tracker
@@ -28,6 +39,5 @@ Padrões do repositório em `CODING_STANDARDS.md`.
 
 - Commits: Conventional Commits, descrição em português.
 - Idioma: comentários e documentação em português.
-- Contêineres: Kiri; os comandos continuam `docker` e `docker compose`.
-- `sistema-legado/`: só leitura, referência local, fora do git.
+- Contêineres: Kiri; os comandos continuam `docker` e `docker compose`.- `sistema-legado/`: só leitura, referência local, fora do git.
 - `referencia/`: só leitura, referência não ofuscada dos arquivos de framework do legado.

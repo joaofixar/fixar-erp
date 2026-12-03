@@ -4,7 +4,7 @@ status: accepted
 
 # O sistema.js fica em partes de script global, não em módulos
 
-As fontes do `sistema.js` ficam em `framework-fx/desktop/src/sistema/`, uma parte por área (janelas, grade, formulário, teclado…), em TypeScript sem `import` nem `export`. O que cada parte declara no topo é global, como era no arquivo único. O `construir.mjs` emenda as partes na ordem da lista dele, só apagando os tipos, e grava `src/fx/sistema.js`.
+As fontes do `sistema.js` ficam em `frontend/src/sistema/`, uma parte por área (janelas, grade, formulário, teclado…), em TypeScript sem `import` nem `export`. O que cada parte declara no topo é global, como era no arquivo único. O `construir.mjs` emenda as partes na ordem da lista dele, só apagando os tipos, e grava `backend/publico/sistema.js`.
 
 O motivo é quem chama. As telas do Hardness chamam o desktop pelo nome global, no HTML e no script que cada tela devolve, e leem e escrevem as variáveis dele. Dentro do próprio `sistema.js` uma função também chama a outra pelo nome global, e é por essa chamada que o shell entra na frente de `abrirJanela`, `eventosTeclado`, `fixDesktopSize` e `divIdRootAberto`.
 
@@ -21,6 +21,6 @@ Os tipos entram por parte. A parte começa com `// @ts-nocheck` e perde a linha 
 - Função pode ficar em qualquer parte. O que roda no carregamento segue a ordem da lista em `construir.mjs`; o build falha se uma parte não está na lista ou tem `import` ou `export`.
 - A parte com `// @ts-nocheck` não é conferida por dentro. O tipo que ela declara vale para quem a chama de um arquivo conferido.
 - A saída tem o texto e as linhas da fonte, com espaços onde havia tipo.
-- `src/fx/sistema.js` passa a ser saída do build. O sha256 da origem do ADR 0014 mora em `construir.mjs`, e a mudança da publicação é levada às partes.
+- `backend/publico/sistema.js` passa a ser saída do build. O sha256 da origem do ADR 0014 mora em `construir.mjs`, e a mudança da publicação é levada às partes.
 - Tirar os tipos usa `stripTypeScriptTypes`, do Node 22.13 em diante, que ainda é experimental e avisa a cada build. Só passa sintaxe que se apaga: nada de `enum` nem `namespace` (`erasableSyntaxOnly`).
 - Onde o shell entra na frente continua implícito. Vira ponto de extensão explícito quando a parte for reescrita.

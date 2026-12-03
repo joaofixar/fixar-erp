@@ -2,9 +2,9 @@
 status: accepted
 ---
 
-# Telas do framework-fx ficam em prog/{modulo}/{tela}
+# Telas do backend ficam em prog/{modulo}/{tela}
 
-No Hardness, cada tela é uma pasta `prog/{modulo}/{tela}/` com `grid.php`, `form.php`, `tab.php` e cases dentro de um `switch`. As regras ficam espalhadas entre esses arquivos e a `configuracoes/<T>.php`. O framework-fx mantém a mesma pasta por tela, mas com classes: `framework-fx/prog/{modulo}/{tela}/`, namespace `Fx\Prog\{Modulo}\{Tela}`.
+No Hardness, cada tela é uma pasta `prog/{modulo}/{tela}/` com `grid.php`, `form.php`, `tab.php` e cases dentro de um `switch`. As regras ficam espalhadas entre esses arquivos e a `configuracoes/<T>.php`. O backend mantém a mesma pasta por tela, mas com classes: `backend/prog/{modulo}/{tela}/`, namespace `Fx\Prog\{Modulo}\{Tela}`.
 
 Cada pasta tem estes arquivos:
 
@@ -38,14 +38,14 @@ Estado em 2026-12-03:
 ## Considered Options
 
 - Lista central de telas na rota. Era o protótipo. Cada tela nova fazia o arquivo da rota crescer, e os casos especiais apareciam como `if` no motor.
-- Telas em `src/fx/prog`, ao lado do ponto de entrada web. Ficaram em `framework-fx/prog`, junto do motor e dos testes.
+- Telas dentro da pasta servida, ao lado do ponto de entrada web. Ficaram fora dela, em `backend/prog` (ADR 0018).
 - Sempre ler o legado. Cada tela ficaria presa ao arquivo ofuscado e aos stubs.
 - Reescrever todas as telas como nativas já na migração. É caro e não muda o comportamento.
 
 ## Consequences
 
-- Tela nova é uma pasta nova em `framework-fx/prog`, sem mexer no motor.
-- `Rota\Tela::atender` mantém a assinatura, então o `src/fx/tela.php` e os testes seguem iguais. O `Contexto` é montado ali a partir dos parâmetros.
+- Tela nova é uma pasta nova em `backend/prog`, sem mexer no motor.
+- `Rota\Tela::atender` mantém a assinatura, então o `backend/publico/tela.php` e os testes seguem iguais. O `Contexto` é montado ali a partir dos parâmetros.
 - Ficam para quando a primeira tela precisar:
   - as abas filhas (o `tab.php`) só são listadas e ainda abrem a tela do legado;
   - as ações AJAX (`*_func-ajax.php`) ainda não têm rota;

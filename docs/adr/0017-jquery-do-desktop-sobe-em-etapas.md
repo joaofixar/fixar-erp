@@ -4,11 +4,11 @@ status: accepted
 
 # O jQuery do desktop sobe em etapas, e a primeira é a 1.8.3 com ajustes
 
-O desktop logado deixa de carregar o `static/js/jquery-1.6.2.min.js` da publicação e passa a carregar `/fx/jquery.js`. O arquivo é o jQuery 1.8.3 oficial, minificado, com `framework-fx/desktop/src/jquery/compat.ts` emendado no fim. O oficial fica em `framework-fx/desktop/vendor/`, e o `construir.mjs` confere o sha256 dele antes de gravar a saída.
+O desktop logado deixa de carregar o `static/js/jquery-1.6.2.min.js` da publicação e passa a carregar `/fx/jquery.js`. O arquivo é o jQuery 1.8.3 oficial, minificado, com `frontend/src/jquery/compat.ts` emendado no fim. O oficial fica em `frontend/vendor/`, e o `construir.mjs` confere o sha256 dele antes de gravar a saída.
 
 A 1.8.3 é a última versão antes da 1.9, e a etapa para nela por causa do script de conteúdo solto. As telas montam a resposta do servidor numa `div` fora da página (`$("<div></div>").html(resposta)`), e é o script dessa resposta que religa os cliques da linha da grade depois de uma edição. Da 1.9 em diante esse script não roda, e o jQuery Migrate não cobre o caso. A etapa seguinte, 1.12.4 com o Migrate 1.4.1, começa por tratar esse ponto. Depois vem a 3.x com o Migrate 3, e o jQuery UI 1.8.16 fica por último.
 
-Quem escreve a lista de scripts da página logada é o core ofuscado, `sistema/index-framework.php`. O `bin/adaptar-hardness.py` troca nele o pedido do 1.6.2 pelo `/fx/jquery.js`, e recoloca a troca a cada trazer.
+Quem escreve a lista de scripts da página logada é o core ofuscado, `sistema/index-framework.php`. O `ferramentas/adaptar-hardness.py` troca nele o pedido do 1.6.2 pelo `/fx/jquery.js`, e recoloca a troca a cada trazer.
 
 Os ajustes devolvem o que o desktop e o jQuery UI 1.8.16 ainda pedem do 1.6.2:
 
