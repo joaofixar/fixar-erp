@@ -58,7 +58,7 @@ exigir(
 );
 
 $html = Fragmento::grade($grade, new Resposta('', array(), array()), new Pedido('/fx/cad/cad001/', array('D024_Flag_Cliente' => 'S')));
-exigir(str_contains($html, '<select name="D024_Flag_Cliente">'), 'filtro select vira select');
+exigir(str_contains($html, '<select name="D024_Flag_Cliente" class='), 'filtro select vira select');
 exigir(str_contains($html, '<option value="S" selected>Sim</option>'), 'o valor do filtro fica escolhido');
 
 // Gravação como o gerarSQLInsert/Update do legado.
@@ -92,8 +92,8 @@ $edicao = Fragmento::formulario(new Resposta('', array(
     array('id' => 'D024_Cnpj', 'type' => 'cnpj', 'label' => 'CNPJ', 'readonly' => true),
     array('id' => 'buttonSearchCep1', 'type' => 'button', 'label' => ''),
 ), array()), new Pedido('/fx/cad/cad001/form/', array(), array('D024_Observacoes' => 'a<b')), true);
-exigir(str_contains($edicao, '<textarea name="D024_Observacoes">a&lt;b</textarea>'), 'textarea vira textarea escapado');
-exigir(str_contains($edicao, 'name="D024_Cnpj" value="" readonly'), 'campo readonly aparece travado');
+exigir(str_contains($edicao, '<textarea name="D024_Observacoes" class="formInput ui-state-default ui-corner-all">a&lt;b</textarea>'), 'textarea vira textarea escapado');
+exigir(str_contains($edicao, 'name="D024_Cnpj" value="" class="formInput ui-state-default ui-corner-all" readonly'), 'campo readonly aparece travado');
 exigir(!str_contains($edicao, 'buttonSearchCep1'), 'botao do legado nao aparece');
 
 // O ERP roda jQuery 1.6.2: .on() não existe e derruba o script inteiro.

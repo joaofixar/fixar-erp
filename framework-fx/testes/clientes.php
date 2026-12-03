@@ -101,7 +101,7 @@ exigir($grade['status'] === 200, 'clientes responde 200');
 exigir(str_contains($grade['corpo'], 'Razão Social'), 'a grade usa as colunas do cad001');
 exigir(substr_count($grade['corpo'], '<th ') === 8, 'a grade mostra so as oito colunas simples');
 exigir(!str_contains($grade['corpo'], 'ABC(V)'), 'a curva abc fica fora');
-exigir(str_contains($grade['corpo'], '<select name="D024_Flag_Cliente">'), 'o filtro cliente vira select');
+exigir(str_contains($grade['corpo'], '<select name="D024_Flag_Cliente" class='), 'o filtro cliente vira select');
 exigir(str_contains($grade['corpo'], 'id="D024_Id-15" class="linhaVermelho"'), 'pre-cadastro fica vermelho');
 exigir(!str_contains($grade['corpo'], 'id="D024_Id-16" class'), 'cadastro normal fica sem cor');
 $select = '';
@@ -131,7 +131,7 @@ exigir(str_contains($form['corpo'], 'name="D024_Nome_Empresa" value="ACME"'), 'o
 exigir(!str_contains($form['corpo'], 'D024_Cobranca_Rua'), 'a aba cobranca fica fora');
 exigir(str_contains($form['corpo'], '<option value="25" selected>SP</option>'), 'a UF vem da base e fica escolhida');
 exigir(str_contains($form['corpo'], '<option value="900">SAO PAULO</option>'), 'a cidade vem da base');
-exigir(str_contains($form['corpo'], '<textarea name="D024_Observacoes">obs</textarea>'), 'observacoes vira textarea');
+exigir(str_contains($form['corpo'], '<textarea name="D024_Observacoes" class="formInput ui-state-default ui-corner-all">obs</textarea>'), 'observacoes vira textarea');
 exigir(!str_contains($form['corpo'], 'buttonSearchCep1'), 'botao do legado nao aparece');
 $cidades = '';
 foreach ($abrir->consultas as $sql) {

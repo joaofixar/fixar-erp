@@ -44,8 +44,8 @@ $resposta = new Resposta(
 $html = Fragmento::grade($definicao, $resposta, new Pedido('/fx/cad/cad007/'));
 exigir(strpos($html, 'class="divToScroll"') !== false, 'a grade fica em divToScroll');
 exigir(strpos($html, 'class="gridFiltro') !== false, 'o filtro usa gridFiltro');
-exigir(strpos($html, 'class="limparFiltro"') !== false, 'o filtro tem limpar');
-exigir(strpos($html, 'class="buttonsBottomTop"') !== false, 'incluir fica em buttonsBottomTop');
+exigir(strpos($html, 'limparFiltro') !== false, 'o filtro tem limpar');
+exigir(strpos($html, 'class="buttonsBottomTop frameworkBotoes"') !== false, 'incluir fica em buttonsBottomTop');
 exigir(strpos($html, 'id="T140_Id-7"') !== false, 'a linha leva o id');
 exigir(strpos($html, 'ACME') !== false, 'a linha ficticia aparece');
 exigir(strpos($html, '01/02/2024') !== false, 'a data da linha aparece em dia/mes/ano');

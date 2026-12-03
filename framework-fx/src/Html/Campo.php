@@ -7,14 +7,19 @@ namespace Fx\Framework\Html;
  */
 final class Campo
 {
+    /** As classes que o reloadUI do legado põe em todo campo; o tema do shell estiliza por elas. */
+    public const CLASSE = 'formInput ui-state-default ui-corner-all';
+
+    public const BOTAO = 'ui-button ui-widget ui-state-default ui-corner-all ui-button-text-only';
+
     public static function e(string $texto): string
     {
         return htmlspecialchars($texto, ENT_QUOTES, 'UTF-8');
     }
 
-    public static function escolha(string $nome, string $valor, array $opcoes, string $atributos = ''): string
+    public static function escolha(string $nome, string $valor, array $opcoes, string $atributos = '', string $classe = self::CLASSE): string
     {
-        $html = '<select name="' . self::e($nome) . '"' . $atributos . '>';
+        $html = '<select name="' . self::e($nome) . '" class="' . self::e($classe) . '"' . $atributos . '>';
         foreach ($opcoes as $opcao) {
             if (!is_array($opcao)) {
                 continue;
@@ -27,8 +32,8 @@ final class Campo
         return $html . '</select>';
     }
 
-    public static function texto(string $nome, string $valor, string $atributos = ''): string
+    public static function texto(string $nome, string $valor, string $atributos = '', string $classe = self::CLASSE): string
     {
-        return '<input type="text" name="' . self::e($nome) . '" value="' . self::e($valor) . '"' . $atributos . '>';
+        return '<input type="text" name="' . self::e($nome) . '" value="' . self::e($valor) . '" class="' . self::e($classe) . '"' . $atributos . '>';
     }
 }

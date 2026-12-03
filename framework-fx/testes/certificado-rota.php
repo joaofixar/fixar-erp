@@ -32,7 +32,7 @@ exigir(strpos($logado['corpo'], 'Certificadora') !== false, 'a grade mostra a co
 exigir(strpos($logado['corpo'], 'abrirJanela(') !== false, 'a grade emite o comando da janela');
 exigir(strpos($logado['corpo'], 'class="divToScroll"') !== false, 'a grade fica em divToScroll');
 exigir(strpos($logado['corpo'], 'class="gridFiltro') !== false, 'a grade traz o filtro');
-exigir(strpos($logado['corpo'], 'class="buttonsBottomTop"') !== false, 'a grade traz a barra');
+exigir(strpos($logado['corpo'], 'class="buttonsBottomTop frameworkBotoes"') !== false, 'a grade traz a barra');
 exigir(strpos($logado['corpo'], 'LIMIT 0, 20') === false, 'o html nao executa o sql');
 
 $menu = file_get_contents(dirname(__DIR__, 2) . '/src/hardness3/bibliotecas/menu.php');

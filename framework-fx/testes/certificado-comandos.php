@@ -34,6 +34,7 @@ exigir(strpos($html, '[1200,700]') !== false, 'a edicao abre em 1200 por 700');
 exigir(strpos($html, 'buttonsBottomTop') !== false, 'incluir fica na barra');
 exigir(strpos($html, '[520,280]') !== false, 'incluir abre em 520 por 280');
 exigir(strpos($html, 'abrirJanela(') !== false, 'o fragmento emite abrirJanela');
+exigir(strpos($html, "data('janelaIdRoot') || divIdRootAberto()") !== false, 'a janela filha herda a raiz: sem ela o close do sistema.js deixa o veu no pai');
 
 $formulario = (new Certificado())->formulario(new \Fx\Framework\Contexto());
 $pedidoForm = new Pedido('cad/cad007/form/cad007form01', array(), array(

@@ -60,6 +60,8 @@ final class Comandos
             return '';
         }
         $script = Script::abrirJanela('event', "'" . $titulo . "'", $rota, "''", $tamanho);
-        return '<button type="button" data-quando="' . Campo::e($quando) . '" onclick="' . Campo::e($script) . '">Incluir</button>';
+        // botaoid terminado em Incluir é o que o tema do shell pinta como botão principal, como no legado.
+        return '<button type="button" class="' . Campo::BOTAO . '" botaoid="fxIncluir" data-quando="' . Campo::e($quando) . '" onclick="' . Campo::e($script) . '">'
+            . '<span class="ui-button-text">Incluir</span></button>';
     }
 }

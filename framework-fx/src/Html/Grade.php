@@ -34,16 +34,23 @@ final class Grade
         if (isset($resposta->erros['sql']) && $resposta->erros['sql'] !== '') {
             $html .= '<p class="erro">' . Campo::e((string) $resposta->erros['sql']) . '</p>';
         }
+        // A ordem e as classes são as do interfaceUsuario.php: o tema do shell só estiliza essa estrutura.
+        $html .= '<div class="buttonsBottomTop frameworkBotoes"><div class="buttonsLeft">' . $incluir
+            . '</div><div class="buttonsRight"></div><div style="clear:both;"></div></div>';
         $html .= self::filtro($definicao, $pedido);
-        $html .= '<div class="buttonsBottomTop">' . $incluir . '</div>';
+        if ($resposta->total !== null) {
+            $html .= '<div class="buttonsBottomTop gridTotais"><div class="total total-padrao"><span class="titulo" style="text-align:right">Registros<br>'
+                . '<label><input type="text" class="valor formInput ui-state-default ui-corner-all" value="' . $resposta->total . '" readonly></label>'
+                . '</span></div></div>';
+        }
         $html .= self::tabela($definicao, $resposta, $pedido);
         $html .= $clique;
-        if ($resposta->total !== null) {
-            $html .= '<span class="total">Registros: ' . $resposta->total . '</span>';
-        }
         $html .= self::paginas($resposta, $pedido);
         return $html . Comandos::html($resto, $pedido);
     }
+
+    /** Acima destes, o campo vazio fica atrás do "Mais filtros", como no legado com o shell. */
+    private const FILTROS_A_MOSTRA = 6;
 
     private static function filtro(Definicao $definicao, Pedido $pedido): string
     {
@@ -51,7 +58,9 @@ final class Grade
             return '';
         }
         $acao = $pedido->rota !== '' && str_starts_with($pedido->rota, '/') ? $pedido->rota : '/fx/cad/cad007/';
-        $html = '<form class="gridFiltro ui-corner-all" method="get" action="' . Campo::e($acao) . '">';
+        $campos = '';
+        $ocultos = 0;
+        $posicao = 0;
         foreach ($definicao->filtros as $campo => $filtro) {
             if (!is_array($filtro)) {
                 continue;
@@ -59,29 +68,45 @@ final class Grade
             $nome = (string) $campo;
             $tipo = strtolower((string) ($filtro['tipo'] ?? 'texto'));
             $valor = $pedido->filtro[$nome] ?? ($tipo === 'data' ? array() : '');
-            $html .= '<label>' . Campo::e((string) ($filtro['titulo'] ?? $nome)) . ' ';
+            $preenchido = is_array($valor) ? implode('', array_map('strval', $valor)) !== '' : (string) $valor !== '';
+            $classe = Campo::CLASSE . ($preenchido ? ' amarela' : '');
             if ($tipo === 'select' && is_array($filtro['select'] ?? null)) {
-                $html .= Campo::escolha($nome, is_array($valor) ? '' : (string) $valor, $filtro['select']);
+                $entrada = Campo::escolha($nome, is_array($valor) ? '' : (string) $valor, $filtro['select'], '', $classe);
             } elseif ($tipo === 'data') {
-                $html .= Campo::texto($nome . '[0]', is_array($valor) ? (string) ($valor[0] ?? '') : '');
-                $html .= ' até ';
-                $html .= Campo::texto($nome . '[1]', is_array($valor) ? (string) ($valor[1] ?? '') : '');
+                $entrada = Campo::texto($nome . '[0]', is_array($valor) ? (string) ($valor[0] ?? '') : '', '', $classe)
+                    . ' até '
+                    . Campo::texto($nome . '[1]', is_array($valor) ? (string) ($valor[1] ?? '') : '', '', $classe);
             } else {
-                $html .= Campo::texto($nome, is_array($valor) ? '' : (string) $valor);
+                $entrada = Campo::texto($nome, is_array($valor) ? '' : (string) $valor, '', $classe);
             }
-            $html .= '</label>';
+            $oculto = ++$posicao > self::FILTROS_A_MOSTRA && !$preenchido;
+            $ocultos += $oculto ? 1 : 0;
+            $campos .= '<div class="campoFiltro' . ($oculto ? ' filtroOculto' : '') . '" style="min-width: 265px; float: left; text-align: right; height: 20px;'
+                . ($oculto ? ' display: none;' : '') . '">'
+                . '<div class="tituloFiltro" style="display: table-cell; padding: 4px 4px 4px 0; text-align: right; float: left;">'
+                . Campo::e((string) ($filtro['titulo'] ?? $nome)) . '</div>'
+                . '<div style="display: table-cell; width: 198px; float: left;"><label>' . $entrada . '</label></div></div>';
         }
-        $html .= '<button type="submit">Filtrar</button>';
-        $html .= '<button type="button" class="limparFiltro">Limpar</button>';
-        return $html . '</form>' . Script::FILTRO;
+        $botoes = '<button type="submit" class="ui-state-default ui-button ui-widget ui-corner-all ui-button-text-only" title="Filtrar">'
+            . '<span class="ui-button-text"><span class="ui-icon ui-icon-search" title="Filtrar"></span></span></button>'
+            . '<button type="button" class="ui-state-default limparFiltro ui-button ui-widget ui-corner-all ui-button-text-only" title="Limpar Filtro">'
+            . '<span class="ui-button-text"><span class="ui-icon ui-icon-closethick" title="Limpar Filtro"></span></span></button>';
+        if ($ocultos > 0) {
+            $botoes .= '<button type="button" class="amarela-mais ui-icon ui-icon-plusthick ocultarExibirFiltros ui-button ui-widget ui-state-default ui-corner-all ui-button-text-only" title="Exibir filtros" data-fx-ocultos="'
+                . $ocultos . '"><span class="ui-button-text"> </span></button>';
+        }
+        return '<div class="gridFiltro ui-corner-all"><form method="get" action="' . Campo::e($acao) . '">'
+            . '<div style="clear: both;"></div><div class="gridFiltroAvancado">' . $campos
+            . '<div style="float: right; vertical-align: bottom;"><span class="gridFiltroBotoes gridFiltroBotoesAdv">' . $botoes . '</span></div>'
+            . '</div><div style="clear: both;"></div></form></div>' . Script::FILTRO;
     }
 
     private static function tabela(Definicao $definicao, Resposta $resposta, Pedido $pedido): string
     {
-        $html = '<div class="divToScroll"><table class="grid"><thead><tr>';
+        $html = '<div class="divToScroll" style="width: 100%;"><table class="grid" cellspacing="1"><thead class="theadnormal"><tr>';
         foreach ($resposta->colunas as $coluna) {
             if (is_array($coluna)) {
-                $html .= '<th class="ui-widget-header ui-corner-all">' . Campo::e((string) ($coluna['colunaTitulo'] ?? '')) . '</th>';
+                $html .= '<th class="ui-widget-header ui-corner-all grid-column-header">' . Campo::e((string) ($coluna['colunaTitulo'] ?? '')) . '</th>';
             }
         }
         $html .= '</tr></thead><tbody>';
@@ -157,14 +182,17 @@ final class Grade
         }
         $pagina = max(1, $pedido->pagina);
         $ultima = max(1, (int) ceil($resposta->total / $pedido->tamanho));
-        $html = '<nav class="fx-pagina">';
+        if ($ultima < 2) {
+            return '';
+        }
+        $html = '<div class="buttonsBottomTop fx-pagina">';
         if ($pagina > 1) {
-            $html .= '<button type="button" data-pagina="' . ($pagina - 1) . '">Anterior</button>';
+            $html .= '<button type="button" class="' . Campo::BOTAO . '" data-pagina="' . ($pagina - 1) . '"><span class="ui-button-text">Anterior</span></button>';
         }
-        $html .= '<span>Página ' . $pagina . '</span>';
+        $html .= ' <span>Página ' . $pagina . ' de ' . $ultima . '</span> ';
         if ($pagina < $ultima) {
-            $html .= '<button type="button" data-pagina="' . ($pagina + 1) . '">Próxima</button>';
+            $html .= '<button type="button" class="' . Campo::BOTAO . '" data-pagina="' . ($pagina + 1) . '"><span class="ui-button-text">Próxima</span></button>';
         }
-        return $html . '</nav>' . Script::PAGINA;
+        return $html . '</div>' . Script::PAGINA;
     }
 }

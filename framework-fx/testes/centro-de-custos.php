@@ -167,8 +167,8 @@ exigir(strpos($oculto['corpo'], 'Centro custos') !== false, 'a pilha conserva a 
 exigir(strpos($oculto['corpo'], '>Id<') === false, 'a pilha oculta a coluna pedida');
 file_put_contents($camadaUsuario, "<?php\nreturn array('ocultar' => array('D073_Nome'));\n");
 $campoOculto = Rota::atender(true, caminho: 'form', modulo: 'cad', tela: 'cad015', diretorioPilha: $pilha, usuario: 5);
-exigir(strpos($campoOculto['corpo'], '<label>Nome') === false, 'a pilha oculta o campo do formulario');
-exigir(strpos($campoOculto['corpo'], '<label>Ativo') !== false, 'a pilha conserva o campo ativo');
+exigir(strpos($campoOculto['corpo'], '>Nome</span>') === false, 'a pilha oculta o campo do formulario');
+exigir(strpos($campoOculto['corpo'], '>Ativo</span>') !== false, 'a pilha conserva o campo ativo');
 
 $menu = file_get_contents(dirname(__DIR__, 2) . '/src/hardness3/bibliotecas/menu.php');
 exigir(
