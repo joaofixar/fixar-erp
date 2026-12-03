@@ -1,0 +1,16 @@
+{
+  "name": "fixar-deofuscar-js",
+  "private": true,
+  "type": "module",
+  "description": "Reescreve em JavaScript legível o sistema.js que o Hardness publica ofuscado e confere que é o mesmo programa.",
+  "scripts": {
+    "test": "node testes/rodar.mjs"
+  },
+  "dependencies": {
+    "@babel/generator": "^7.26.0",
+    "@babel/parser": "^7.26.0",
+    "@babel/traverse": "^7.26.0",
+    "@babel/types": "^7.26.0",
+    "prettier": "^3.4.0"
+  }
+}

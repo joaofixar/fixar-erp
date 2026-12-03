@@ -77,6 +77,8 @@ src/hardness3/**/*[Vv]edapar*
 
 # Dependências do deofuscador. Instalar com composer install em ferramentas/deofuscar.
 /ferramentas/deofuscar/vendor/
+# Dependências do deofuscador de JavaScript. Instalar com npm ci em ferramentas/deofuscar-js.
+/ferramentas/deofuscar-js/node_modules/
 
 # Grafo do Graphify: só local. Gerar com bin/grafo.
 /graphify-out/
