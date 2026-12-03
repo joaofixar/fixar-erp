@@ -95,3 +95,17 @@ $edicao = Fragmento::formulario(new Resposta('', array(
 exigir(str_contains($edicao, '<textarea name="D024_Observacoes">a&lt;b</textarea>'), 'textarea vira textarea escapado');
 exigir(str_contains($edicao, 'name="D024_Cnpj" value="" readonly'), 'campo readonly aparece travado');
 exigir(!str_contains($edicao, 'buttonSearchCep1'), 'botao do legado nao aparece');
+
+// O ERP roda jQuery 1.6.2: .on() não existe e derruba o script inteiro.
+$comandos = Fragmento::comandos(array(array('acao' => 'abrir', 'quando' => 'clique', 'rota' => '/fx/x/', 'titulo' => 'X')), new Pedido('/fx/x/'));
+foreach (array('grade' => $html, 'formulario' => $edicao, 'clique' => $comandos) as $nome => $fragmento) {
+    exigir(!str_contains($fragmento, '.on('), "o script da {$nome} nao usa .on()");
+}
+
+// Depois de gravar: fecha a própria janela (não há dialog() solto) e atualiza a grade que a abriu.
+$fecho = Fragmento::comandos(array(array('acao' => 'fechar')), new Pedido('/fx/x/'));
+exigir(str_contains($fecho, ".closest('.ui-dialog-content').dialog('close')"), 'fecha a janela da resposta: ' . $fecho);
+exigir(!str_contains($fecho, "<script>dialog("), 'nao chama dialog() solto');
+exigir(str_contains($comandos, "jQuery(this).closest('.ui-dialog-content').attr('id')"), 'a janela abre com a grade como pai');
+$filha = Fragmento::formulario(new Resposta('', array(), array()), new Pedido('/fx/x/form/', divId: 'grade1'), true);
+exigir(str_contains($filha, 'name="divIdParent" value="grade1"'), 'o formulario devolve o pai na gravacao');

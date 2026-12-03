@@ -69,7 +69,8 @@ final class Fragmento
                 $html .= self::abrir($comando, true);
             }
             if ($acao === 'fechar') {
-                $html .= '<script>dialog(\'close\');</script>';
+                // Fecha a janela onde a resposta foi posta (o ERP não tem dialog() solto).
+                $html .= '<span class="fx-fechar"></span><script>jQuery(\'.fx-fechar\').last().closest(\'.ui-dialog-content\').dialog(\'close\');</script>';
             }
             if ($acao === 'atualizar') {
                 $alvo = htmlspecialchars($pedido->divId !== '' ? $pedido->divId : 'pai', ENT_QUOTES, 'UTF-8');
@@ -132,7 +133,7 @@ final class Fragmento
 <script>
 if (window.jQuery) {
   jQuery(function () {
-    jQuery('.gridFiltro').on('submit', function (evento) {
+    jQuery('.gridFiltro').last().bind('submit', function (evento) {
       evento.preventDefault();
       var form = this;
       var painel = jQuery(form).closest('.ui-dialog-content');
@@ -148,7 +149,7 @@ if (window.jQuery) {
       }
       window.location = destino;
     });
-    jQuery('.limparFiltro').on('click', function () {
+    jQuery('.limparFiltro').last().bind('click', function () {
       var form = jQuery(this).closest('form');
       var destino = form.attr('action') || '';
       destino += (destino.indexOf('?') >= 0 ? '&' : '?') + 'limpar=1';
@@ -275,9 +276,9 @@ HTML;
 <script>
 if (window.jQuery) {
   jQuery(function () {
-    jQuery('.fx-pagina').on('click', 'button', function () {
+    jQuery('.fx-pagina').last().delegate('button', 'click', function () {
       var pagina = jQuery(this).attr('data-pagina') || '1';
-      var form = jQuery('.gridFiltro').first();
+      var form = jQuery(this).closest('.ui-dialog-content').find('.gridFiltro').first();
       var destino = form.length ? (form.attr('action') || '') : window.location.pathname;
       var consulta = form.length ? form.serialize() : '';
       var partes = [];
@@ -334,6 +335,11 @@ HTML;
         $html = '<form class="fx-form" method="post" enctype="multipart/form-data" action="'
             . htmlspecialchars($acao, ENT_QUOTES, 'UTF-8') . '">';
         $html .= '<input type="hidden" name="gravar" value="1">';
+        // A gravação devolve o divIdParent para atualizar a grade que abriu a janela.
+        if ($pedido->divId !== '') {
+            $html .= '<input type="hidden" name="divIdParent" value="'
+                . htmlspecialchars($pedido->divId, ENT_QUOTES, 'UTF-8') . '">';
+        }
         if ($pedido->acaoId !== null && $pedido->acaoId !== '') {
             $html .= '<input type="hidden" name="acaoId" value="'
                 . htmlspecialchars($pedido->acaoId, ENT_QUOTES, 'UTF-8') . '">';
@@ -377,33 +383,31 @@ HTML;
             $html .= '</label>';
         }
         $html .= '<div class="buttonsBottomTop"><button type="submit">Gravar</button></div></form>';
+        // O ERP roda jQuery 1.6.2: sem .on() (bind/delegate), e o envio com arquivo vai por XMLHttpRequest.
         $html .= <<<'HTML'
 <script>
 if (window.jQuery) {
   jQuery(function () {
-    jQuery('form.fx-form').on('submit', function (evento) {
+    jQuery('form.fx-form').last().bind('submit', function (evento) {
       evento.preventDefault();
       var form = this;
       var painel = jQuery(form).closest('.ui-dialog-content');
-      jQuery.ajax({
-        url: form.action,
-        type: 'POST',
-        data: new FormData(form),
-        processData: false,
-        contentType: false,
-        success: function (corpo) {
-          if (painel.length) {
-            painel.html(corpo);
-            if (window.reloadUI) {
-              reloadUI(painel.attr('id'));
-            }
-            return;
+      var pedido = new XMLHttpRequest();
+      pedido.open('POST', form.action);
+      pedido.onload = function () {
+        var corpo = pedido.responseText;
+        if (painel.length) {
+          painel.html(corpo);
+          if (window.reloadUI) {
+            reloadUI(painel.attr('id'));
           }
-          document.open();
-          document.write(corpo);
-          document.close();
+          return;
         }
-      });
+        document.open();
+        document.write(corpo);
+        document.close();
+      };
+      pedido.send(new FormData(form));
     });
   });
 }
@@ -420,12 +424,12 @@ HTML;
         $medida = '[' . (int) ($tamanho[0] ?? 0) . ',' . (int) ($tamanho[1] ?? 0) . ']';
         $quando = htmlspecialchars((string) ($comando['quando'] ?? ''), ENT_QUOTES, 'UTF-8');
         if ($comId) {
-            $chamada = "abrirJanela(data, '', '', unique(), '', '" . $titulo . " - ID: ' + id, '" . $rota
+            $chamada = "abrirJanela(data, '', jQuery(this).closest('.ui-dialog-content').attr('id') || '', unique(), '', '" . $titulo . " - ID: ' + id, '" . $rota
                 . "', '&acaoId=' + encodeURIComponent(id), " . $medida . ');';
-            return '<script>if (window.jQuery) { jQuery(function () { jQuery(".divToScroll > table.grid").on("click", "tbody tr", function (data) { var id = String(this.id).split("-").pop(); '
+            return '<script>if (window.jQuery) { jQuery(function () { jQuery(".divToScroll > table.grid").last().delegate("tbody tr", "click", function (data) { var id = String(this.id).split("-").pop(); '
                 . $chamada . ' }); }); }</script>';
         }
-        $script = "abrirJanela(event, '', '', unique(), '', '" . $titulo . "', '" . $rota . "', '', " . $medida . ');';
+        $script = "abrirJanela(event, '', jQuery(this).closest('.ui-dialog-content').attr('id') || '', unique(), '', '" . $titulo . "', '" . $rota . "', '', " . $medida . ');';
         $rotulo = ($comando['quando'] ?? '') === 'incluir' ? 'Incluir' : (string) ($comando['titulo'] ?? '');
         return '<button type="button" data-quando="' . $quando . '" onclick="'
             . htmlspecialchars($script, ENT_QUOTES, 'UTF-8') . '">'
