@@ -1,0 +1,14 @@
+{
+    "name": "fixar/deofuscar",
+    "description": "Reconstrói o fluxo dos arquivos do Hardness ofuscados com goto e confere a equivalência.",
+    "type": "project",
+    "require": {
+        "php": ">=8.3",
+        "nikic/php-parser": "^5.4"
+    },
+    "autoload": {
+        "psr-4": {
+            "Fixar\\Ferramentas\\Deofuscar\\": "src/"
+        }
+    }
+}

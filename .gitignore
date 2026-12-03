@@ -75,6 +75,9 @@ src/hardness3/**/*[Nn]acomaq*
 src/hardness3/**/*[Pp]anceri*
 src/hardness3/**/*[Vv]edapar*
 
+# Dependências do deofuscador. Instalar com composer install em ferramentas/deofuscar.
+/ferramentas/deofuscar/vendor/
+
 # Grafo do Graphify: só local. Gerar com bin/grafo.
 /graphify-out/
 
