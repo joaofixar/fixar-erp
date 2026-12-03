@@ -6,7 +6,7 @@ set -euo pipefail
 
 raiz_repo="$(cd "$(dirname "$0")/.." && pwd)"
 pagina="$raiz_repo/src/hardness3/sistema/index-framework.php"
-nosso="$raiz_repo/src/fx/jquery.js"
+nosso="$raiz_repo/backend/publico/jquery.js"
 adaptador="$raiz_repo/bin/adaptar-hardness.py"
 falhou=0
 
@@ -47,13 +47,13 @@ fi
 # --- o arquivo servido é o 1.8.3 com os ajustes do desktop ---
 
 if [ ! -f "$nosso" ]; then
-  reclamar "falta src/fx/jquery.js. Rode npm run build em framework-fx/desktop"
+  reclamar "falta backend/publico/jquery.js. Rode npm run build em frontend"
 else
   if ! grep -q -F -- 'jQuery v1.8.3 ' "$nosso"; then
-    reclamar "src/fx/jquery.js não é o jQuery 1.8.3"
+    reclamar "backend/publico/jquery.js não é o jQuery 1.8.3"
   fi
   if ! grep -q -F -- '// --- src/jquery/compat.ts' "$nosso"; then
-    reclamar "src/fx/jquery.js saiu sem os ajustes de src/jquery/compat.ts"
+    reclamar "backend/publico/jquery.js saiu sem os ajustes de src/jquery/compat.ts"
   fi
 fi
 

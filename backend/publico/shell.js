@@ -1,5 +1,5 @@
-/* Gerado de framework-fx/desktop/src/shell.ts por construir.mjs. Não editar aqui:
-   mudar a fonte e rodar npm run build em framework-fx/desktop. */
+/* Gerado de frontend/src/shell.ts por construir.mjs. Não editar aqui:
+   mudar a fonte e rodar npm run build em frontend. */
 "use strict";
 (() => {
   // src/shell/preferencias.ts

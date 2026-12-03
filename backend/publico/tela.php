@@ -1,8 +1,10 @@
 <?php
 
+// Na base esta pasta é montada em /var/www/html/fx e o backend em /backend.
+// No repositório o autoload fica uma pasta acima.
 $autoload = array(
-    '/framework-fx/autoload.php',
-    dirname(__DIR__, 2) . '/framework-fx/autoload.php',
+    '/backend/autoload.php',
+    dirname(__DIR__) . '/autoload.php',
 );
 foreach ($autoload as $caminhoAutoload) {
     if (is_file($caminhoAutoload)) {

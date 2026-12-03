@@ -1,4 +1,4 @@
-// O desktop roda com o sistema.js da Fixar. A URL que a página pede entrega src/fx/sistema.js,
+// O desktop roda com o sistema.js da Fixar. A URL que a página pede entrega backend/publico/sistema.js,
 // as funções globais que as telas chamam existem e um cadastro abre, filtra, inclui e fecha sem
 // exceção. É a rede de segurança de quem mexe no desktop: TypeScript, jQuery, jQuery UI.
 // Roda contra a base já no ar; não sobe a base e não grava registro.
@@ -46,7 +46,7 @@ function dizer(texto) {
 }
 
 const { chromium } = carregarPlaywright();
-const nosso = readFileSync(new URL("../src/fx/sistema.js", import.meta.url), "utf8");
+const nosso = readFileSync(new URL("../backend/publico/sistema.js", import.meta.url), "utf8");
 
 // As funções do programa são o que o PHP das telas chama pelo nome. No arquivo formatado,
 // declaração do programa é a que começa na coluna zero.
@@ -55,7 +55,7 @@ const declaradas = [
     [...nosso.matchAll(/^(?:async )?function ([A-Za-z_$][\w$]*)\(/gm)].map((achado) => achado[1]),
   ),
 ].sort();
-assert.ok(declaradas.length > 100, "src/fx/sistema.js não declara as funções do desktop");
+assert.ok(declaradas.length > 100, "backend/publico/sistema.js não declara as funções do desktop");
 
 dizer("A URL que a página pede entrega o arquivo da Fixar");
 let servido;
@@ -70,7 +70,7 @@ assert.equal(servido.status, 200);
 assert.equal(
   await servido.text(),
   nosso,
-  "/hardness3/static/js/sistema.js não entrega src/fx/sistema.js",
+  "/hardness3/static/js/sistema.js não entrega backend/publico/sistema.js",
 );
 
 const browser = await chromium.launch({

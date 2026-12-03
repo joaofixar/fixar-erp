@@ -1,6 +1,6 @@
 // Shell do desktop logado: a sidebar com o menu, o topo, a faixa de abas e a área, em volta
 // do miolo que o Hardness desenha. Entra pelo gancho de index.tpl (ADR 0006) e sai em
-// src/fx/shell.js. Cada parte explica a sua regra no arquivo dela, em ./shell.
+// backend/publico/shell.js. Cada parte explica a sua regra no arquivo dela, em ./shell.
 // A nuvem sai do topo. Modo IDE e Editando App não são desenhados.
 import { fecharAba, irParaInicio, mostrarAba, soltarAba } from "./shell/abas";
 import { ficarNaFrenteDaRaizAberta, ficarNaFrenteDoAbrirJanela } from "./shell/abrir";

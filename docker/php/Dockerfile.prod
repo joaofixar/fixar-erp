@@ -28,6 +28,11 @@ COPY docker/php/php.prod.ini /usr/local/etc/php/conf.d/fixar.ini
 COPY docker/php/gravar-conf.php /usr/local/bin/gravar-conf.php
 COPY docker/php/entrada.sh /usr/local/bin/entrada
 COPY src /var/www/html
+# O que é nosso entra por cima do Hardness, nos lugares em que a base local monta:
+# a pasta servida em /fx/, as telas e o motor.
+COPY backend/publico /var/www/html/fx
+COPY backend /backend
+COPY framework /framework
 
 # O vendor não entra no git. A imagem instala o que está no composer.lock.
 COPY --from=composer:2 /usr/bin/composer /usr/bin/composer

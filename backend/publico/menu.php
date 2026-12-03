@@ -140,7 +140,11 @@ function fxLinhaUsuario($g): array
 
 function fxCarregarAtalhos(): void
 {
+    // Na base esta pasta fica ao lado do hardness3, em /var/www/html. No repositório ele está em src/.
     $raiz = dirname(__DIR__) . '/hardness3';
+    if (!is_dir($raiz)) {
+        $raiz = dirname(__DIR__, 2) . '/src/hardness3';
+    }
     $arquivos = array(
         $raiz . '/dashboard-personalizado/config.php',
         $raiz . '/dashboard-personalizado/access.php',

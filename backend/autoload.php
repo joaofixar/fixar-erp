@@ -1,16 +1,7 @@
 <?php
 
-spl_autoload_register(static function (string $classe): void {
-    $prefixo = 'Fx\\Framework\\';
-    if (!str_starts_with($classe, $prefixo)) {
-        return;
-    }
-    $relativo = substr($classe, strlen($prefixo));
-    $caminho = __DIR__ . '/src/' . str_replace('\\', '/', $relativo) . '.php';
-    if (is_file($caminho)) {
-        require $caminho;
-    }
-});
+// O motor fica ao lado desta pasta: framework/ no repositório, /framework na base.
+require_once dirname(__DIR__) . '/framework/autoload.php';
 
 // Telas: Fx\Prog\Cad\Cad001\Tela fica em prog/cad/cad001/Tela.php (pastas em minúsculas, como no legado).
 spl_autoload_register(static function (string $classe): void {

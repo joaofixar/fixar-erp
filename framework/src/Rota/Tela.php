@@ -11,7 +11,7 @@ use Fx\Framework\Servico\Gravacao;
 use Fx\Framework\Tela\Base;
 
 /**
- * /fx/{modulo}/{tela}/[form/]: acha a tela em framework-fx/prog/{modulo}/{tela}/ e entrega ao serviço.
+ * /fx/{modulo}/{tela}/[form/]: acha a tela em backend/prog/{modulo}/{tela}/ e entrega ao serviço.
  * Não conhece nenhuma tela.
  */
 final class Tela

@@ -25,7 +25,7 @@ function carregarJsdom() {
 }
 
 const JSDOM = carregarJsdom();
-const fonte = readFileSync(new URL("../src/fx/shell.js", import.meta.url), "utf8");
+const fonte = readFileSync(new URL("../backend/publico/shell.js", import.meta.url), "utf8");
 
 const cliente =
   "abrirJanelaPermissao = '1'; abrirJanela(event, divIdRootAberto(), '', menuId('cad001'), 'Clientes e Fornecedores', '.: Clientes e Fornecedores :.', '/cad/cad001/content/cad001ContentPrincipal/', '', 'auto', false, 'center'); return false;";

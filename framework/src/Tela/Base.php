@@ -7,7 +7,7 @@ use Fx\Framework\Definicao;
 use Fx\Framework\Pedido;
 
 /**
- * Tela.php de framework-fx/prog/{modulo}/{tela}/: o que a tela é. O motor descobre a classe pela rota
+ * Tela.php de backend/prog/{modulo}/{tela}/: o que a tela é. O motor descobre a classe pela rota
  * /fx/{modulo}/{tela}/ e lê Grade.php, Formulario.php e Regras.php da mesma pasta.
  */
 abstract class Base

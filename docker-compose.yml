@@ -6,7 +6,10 @@ services:
       - "8080:80"
     volumes:
       - ./src:/var/www/html
-      - ./framework-fx:/framework-fx:ro
+      # O que é nosso entra por cima do Hardness: a pasta servida em /fx/, as telas e o motor.
+      - ./backend/publico:/var/www/html/fx:ro
+      - ./backend:/backend:ro
+      - ./framework:/framework:ro
       - ./docker/php/compatibilidade.php:/usr/local/etc/php/compatibilidade.php:ro
       - ./docker/php/php.ini:/usr/local/etc/php/conf.d/fixar.ini:ro
       - ./docker/php/saidas.php:/var/www/html/saidas.php:ro

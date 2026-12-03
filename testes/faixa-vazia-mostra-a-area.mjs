@@ -24,7 +24,7 @@ function carregarJsdom() {
 }
 
 const JSDOM = carregarJsdom();
-const fonte = readFileSync(new URL("../src/fx/shell.js", import.meta.url), "utf8");
+const fonte = readFileSync(new URL("../backend/publico/shell.js", import.meta.url), "utf8");
 
 function pagina(corpo, abrir) {
   const dom = new JSDOM(

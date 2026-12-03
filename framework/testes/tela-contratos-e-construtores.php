@@ -84,8 +84,8 @@ exigir($semAba->campos === array(), 'a aba restringe os campos');
 // A rota acha a tela pela pasta; nome fora do padrão nem chega ao autoload.
 use Fx\Framework\Rota\Tela as Rota;
 
-exigir(Rota::classe('cad', 'cad001') === 'Fx\Prog\Cad\Cad001\Tela', 'a rota acha prog/cad/cad001');
-exigir(Rota::classe('tst', 'tst001') === 'Fx\Prog\Tst\Tst001\Tela', 'a rota acha uma tela declarada em outro lugar');
+// A tela de verdade, em backend/prog, é provada em backend/testes.
+exigir(Rota::classe('tst', 'tst001') === 'Fx\Prog\Tst\Tst001\Tela', 'a rota acha a tela pelo namespace');
 exigir(Rota::classe('cad', 'cad999') === null, 'tela sem pasta nao existe');
 foreach (array('../cad', 'Cad', 'cad/x', '', '1cad') as $ruim) {
     exigir(Rota::classe($ruim, 'cad001') === null && Rota::classe('cad', $ruim) === null, "nome recusado: {$ruim}");

@@ -1,5 +1,5 @@
 // O menu do perfil, lido do #barra que o Hardness desenha (e que o fxMenuDoShell, em
-// src/fx/menu.php, já ajustou). A ação de cada item é o onclick que o Hardness escreveu.
+// backend/publico/menu.php, já ajustou). A ação de cada item é o onclick que o Hardness escreveu.
 import type { NomeDeIcone } from "./icones";
 import { dobrar, umaLinha } from "./texto";
 

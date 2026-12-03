@@ -3,7 +3,9 @@
 //   shell.js    empacotado com o esbuild;
 //   shell.css   com o Tailwind, que lê as classes do shell.js gerado;
 //   sistema.js  as partes de src/sistema emendadas, só sem os tipos;
-//   jquery.js   o jQuery oficial de vendor/ com os ajustes de src/jquery/compat.ts.
+//   jquery.js   o jQuery oficial de vendor/ com os ajustes de src/jquery/compat.ts;
+//   tema.css    a folha de src/tema.css, com o aviso no topo;
+//   o que está em estatico/, byte a byte.
 // A saída entra no git: a imagem PHP não tem Node (ADR 0008 e ADR 0015).
 //
 //   node construir.mjs             grava a saída
@@ -18,13 +20,20 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const aqui = dirname(fileURLToPath(import.meta.url));
-const servido = join(aqui, "..", "..", "src", "fx");
+// Esta pasta e a pasta que a base serve em /fx/, ditas a partir da raiz do repositório.
+const fontes = "frontend";
+const publico = "backend/publico";
+const servido = join(aqui, "..", ...publico.split("/"));
 
 // Cada entrada vira um arquivo de um segmento em /fx/ (ADR 0014).
 const saidas = [{ entrada: "src/shell.ts", arquivo: "shell.js" }];
 
-// O CSS nasce de src/fx/entrada.css, que aponta o Tailwind para o shell.js (@source).
-const folha = { entrada: "entrada.css", arquivo: "shell.css" };
+// O CSS nasce de src/entrada.css, que aponta o Tailwind para o shell.js gerado (@source).
+const folha = { entrada: "src/entrada.css", arquivo: "shell.css" };
+
+// A folha do tema é servida como foi escrita. A imagem do shell também.
+const tema = { fonte: "src/tema.css", arquivo: "tema.css" };
+const estatico = { pasta: "estatico" };
 
 // O sistema.js é script clássico: o que as partes declaram no topo é global, e as telas
 // do Hardness chamam essas globais pelo nome (ADR 0016). Por isso as partes não são
@@ -74,8 +83,8 @@ const jquery = {
 };
 
 const aviso =
-  "/* Gerado de framework-fx/desktop/%s por construir.mjs. Não editar aqui:\n" +
-  "   mudar a fonte e rodar npm run build em framework-fx/desktop. */";
+  "/* Gerado de " + fontes + "/%s por construir.mjs. Não editar aqui:\n" +
+  "   mudar a fonte e rodar npm run build em " + fontes + ". */";
 
 async function empacotar(entrada) {
   const resultado = await build({
@@ -93,8 +102,6 @@ async function empacotar(entrada) {
   return resultado.outputFiles[0].text;
 }
 
-// A entrada do CSS fica em src/fx, que não tem node_modules. O NODE_PATH faz o
-// @import "tailwindcss/…" achar o pacote instalado aqui.
 function gerarCss() {
   const pasta = mkdtempSync(join(tmpdir(), "fx-desktop-"));
   try {
@@ -104,16 +111,21 @@ function gerarCss() {
       [
         join(aqui, "node_modules", "@tailwindcss", "cli", "dist", "index.mjs"),
         "-i",
-        join(servido, folha.entrada),
+        join(aqui, folha.entrada),
         "-o",
         destino,
       ],
-      { env: { ...process.env, NODE_PATH: join(aqui, "node_modules") }, stdio: ["ignore", "ignore", "pipe"] },
+      { cwd: aqui, stdio: ["ignore", "ignore", "pipe"] },
     );
     return readFileSync(destino, "utf8");
   } finally {
     rmSync(pasta, { recursive: true, force: true });
   }
+}
+
+function copiarTema() {
+  const fonte = readFileSync(join(aqui, tema.fonte), "utf8").replace(/\r\n/g, "\n");
+  return aviso.replace("%s", tema.fonte) + "\n" + fonte;
 }
 
 function parar(mensagem) {
@@ -139,8 +151,8 @@ function emendarSistema() {
   }
   const blocos = [
     "/**\n" +
-      " * Gerado de framework-fx/desktop/" + sistema.pasta + " por construir.mjs. Não editar aqui:\n" +
-      " * mudar a fonte e rodar npm run build em framework-fx/desktop.\n" +
+      " * Gerado de " + fontes + "/" + sistema.pasta + " por construir.mjs. Não editar aqui:\n" +
+      " * mudar a fonte e rodar npm run build em " + fontes + ".\n" +
       " *\n" +
       " * Nasceu do sistema.js que o Hardness publica ofuscado, reescrito por ferramentas/deofuscar-js.\n" +
       " * Os nomes _0x… são os que o ofuscador deixou; cada um ganha nome quando a parte dele for reescrita.\n" +
@@ -174,9 +186,9 @@ function emendarJquery() {
   }
   const compat = stripTypeScriptTypes(fonte, { mode: "strip" });
   return (
-    "/* jQuery " + jquery.versao + " do desktop. Gerado de framework-fx/desktop/" + jquery.oficial + " e\n" +
+    "/* jQuery " + jquery.versao + " do desktop. Gerado de " + fontes + "/" + jquery.oficial + " e\n" +
     "   " + jquery.compat + " por construir.mjs. Não editar aqui: mudar a fonte e rodar\n" +
-    "   npm run build em framework-fx/desktop. */\n" +
+    "   npm run build em " + fontes + ". */\n" +
     oficial.replace(/\s+$/, "") + "\n\n" +
     "// --- " + jquery.compat + "\n" +
     compat.replace(/\s+$/, "") + "\n"
@@ -197,27 +209,47 @@ function entregar(arquivo, texto, origem) {
     return;
   }
   writeFileSync(join(servido, arquivo), texto);
-  console.log("gravado: src/fx/" + arquivo + " (" + texto.length + " caracteres)");
+  console.log("gravado: " + publico + "/" + arquivo + " (" + texto.length + " caracteres)");
+}
+
+// Imagem não tem fim de linha para acertar: vai e é conferida byte a byte.
+function entregarEstatico(arquivo) {
+  const bytes = readFileSync(join(aqui, estatico.pasta, arquivo));
+  const destino = join(servido, arquivo);
+  if (conferir) {
+    if (!existsSync(destino) || !readFileSync(destino).equals(bytes)) {
+      defasados.push([arquivo, fontes + "/" + estatico.pasta + "/" + arquivo]);
+    }
+    return;
+  }
+  writeFileSync(destino, bytes);
+  console.log("gravado: " + publico + "/" + arquivo + " (" + bytes.length + " bytes)");
 }
 
 for (const { entrada, arquivo } of saidas) {
-  entregar(arquivo, await empacotar(entrada), "framework-fx/desktop/" + entrada);
+  entregar(arquivo, await empacotar(entrada), fontes + "/" + entrada);
 }
 
 // Com o JavaScript defasado, o CSS sairia das classes antigas: a conferência para antes.
 if (!defasados.length) {
-  entregar(folha.arquivo, gerarCss(), "src/fx/" + folha.entrada + " e às classes de src/fx/shell.js");
+  entregar(folha.arquivo, gerarCss(), fontes + "/" + folha.entrada + " e às classes de " + publico + "/shell.js");
 }
 
-entregar(sistema.arquivo, emendarSistema(), "framework-fx/desktop/" + sistema.pasta);
+entregar(sistema.arquivo, emendarSistema(), fontes + "/" + sistema.pasta);
 
-entregar(jquery.arquivo, emendarJquery(), "framework-fx/desktop/" + jquery.oficial + " e " + jquery.compat);
+entregar(jquery.arquivo, emendarJquery(), fontes + "/" + jquery.oficial + " e " + jquery.compat);
+
+entregar(tema.arquivo, copiarTema(), fontes + "/" + tema.fonte);
+
+for (const arquivo of readdirSync(join(aqui, estatico.pasta)).sort()) {
+  entregarEstatico(arquivo);
+}
 
 if (defasados.length) {
   for (const [arquivo, origem] of defasados) {
-    console.error("FALHOU: src/fx/" + arquivo + " não corresponde a " + origem);
+    console.error("FALHOU: " + publico + "/" + arquivo + " não corresponde a " + origem);
   }
-  console.error("Rode npm run build em framework-fx/desktop e inclua a saída no commit.");
+  console.error("Rode npm run build em " + fontes + " e inclua a saída no commit.");
   process.exit(1);
 }
-if (conferir) console.log("ok: a saída em src/fx corresponde às fontes");
+if (conferir) console.log("ok: a saída em " + publico + " corresponde às fontes");

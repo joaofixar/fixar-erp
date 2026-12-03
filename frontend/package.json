@@ -2,7 +2,7 @@
   "name": "fx-desktop",
   "private": true,
   "type": "module",
-  "description": "Fontes em TypeScript do desktop do FX ERP. O que a base serve é a saída em src/fx.",
+  "description": "Fontes do desktop do FX ERP. O que a base serve em /fx/ é a saída do build.",
   "engines": {
     "node": ">=22.13"
   },

@@ -1,6 +1,6 @@
 /**
- * Gerado de framework-fx/desktop/src/sistema por construir.mjs. Não editar aqui:
- * mudar a fonte e rodar npm run build em framework-fx/desktop.
+ * Gerado de frontend/src/sistema por construir.mjs. Não editar aqui:
+ * mudar a fonte e rodar npm run build em frontend.
  *
  * Nasceu do sistema.js que o Hardness publica ofuscado, reescrito por ferramentas/deofuscar-js.
  * Os nomes _0x… são os que o ofuscador deixou; cada um ganha nome quando a parte dele for reescrita.

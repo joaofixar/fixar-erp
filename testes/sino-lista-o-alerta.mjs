@@ -25,7 +25,7 @@ function carregarJsdom() {
 
 const JSDOM = carregarJsdom();
 
-const fonte = readFileSync(new URL("../src/fx/shell.js", import.meta.url), "utf8");
+const fonte = readFileSync(new URL("../backend/publico/shell.js", import.meta.url), "utf8");
 
 const vazio =
   "Você não possui nenhuma mensagem ou alerta.";

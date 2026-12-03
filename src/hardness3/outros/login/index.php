@@ -421,7 +421,8 @@ $pswScript = <<< JS
 	});
 JS;
 
-// Mensagens objetivas da Fixar no lugar das recusas do Hardness (src/fx/login.php).
+// Mensagens objetivas da Fixar no lugar das recusas do Hardness (backend/publico/login.php,
+// que a base monta em /fx/).
 require_once __DIR__ . '/../../../fx/login.php';
 $js = fxMensagensDoLogin($js, (string) ($_REQUEST['login'] ?? ''));
 

@@ -93,6 +93,8 @@ $porEmpresa = array(
     'ip' => '10.0.0.1',
 );
 
+exigir(Rota::classe('cad', 'cad001') === 'Fx\Prog\Cad\Cad001\Tela', 'a rota acha prog/cad/cad001');
+
 // Grade.
 $banco = new BancoClientes();
 $query = 'D024_Nome_Empresa%2C+D024_Nome_Fantasia=acme&D024_Flag_Cliente=S';

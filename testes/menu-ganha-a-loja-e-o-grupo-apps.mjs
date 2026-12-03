@@ -25,7 +25,7 @@ function carregarJsdom() {
 }
 
 const JSDOM = carregarJsdom();
-const fonte = readFileSync(new URL("../src/fx/shell.js", import.meta.url), "utf8");
+const fonte = readFileSync(new URL("../backend/publico/shell.js", import.meta.url), "utf8");
 
 const reforma =
   "window.open('/hardness3/aplicacoes/fiscal/reformaTributaria/public/', '_blank', 'noopener,noreferrer'); return false;";

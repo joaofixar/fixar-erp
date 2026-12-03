@@ -4,7 +4,7 @@ if (PHP_SAPI !== 'cli') {
     exit(1);
 }
 
-require_once dirname(__DIR__) . '/src/fx/passo.php';
+require_once dirname(__DIR__) . '/backend/publico/passo.php';
 
 function falhar($mensagem)
 {

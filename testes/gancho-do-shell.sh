@@ -185,11 +185,11 @@ if ! grep -q 'data-fx-passo="{$fxPasso}"' "$template"; then
   reclamar "o desktop servido não marca o passo no body"
 fi
 for folha in shell.css tema.css shell.js; do
-  caminho="$raiz_repo/src/fx/$folha"
+  caminho="$raiz_repo/backend/publico/$folha"
   if [ ! -f "$caminho" ]; then
-    reclamar "falta src/fx/$folha, arquivo que a publicação não envia"
+    reclamar "falta backend/publico/$folha, arquivo que a publicação não envia"
   elif [[ "$caminho" == "$raiz_repo/src/hardness3/"* ]]; then
-    reclamar "src/fx/$folha entrou na árvore que a publicação envia"
+    reclamar "backend/publico/$folha entrou na árvore que a publicação envia"
   fi
 done
 

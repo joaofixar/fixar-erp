@@ -3,6 +3,9 @@
 sistema-legado
 referencia
 testes
+frontend
+backend/testes
+framework/testes
 base
 agent-transcripts
 **/.env
