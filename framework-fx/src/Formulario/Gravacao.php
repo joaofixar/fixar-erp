@@ -14,14 +14,18 @@ final class Gravacao
             if (!is_array($campo) || !self::colunaAceita((string) $id) || !array_key_exists($id, $enviados)) {
                 continue;
             }
+            if (self::bloqueado($campo)) {
+                continue;
+            }
+            // Campos <tabela>A_ vão para a tabela auxiliar no legado; o fx ainda não grava nela.
+            if (str_starts_with(strtoupper((string) $id), strtoupper($definicao->tabela) . 'A_')) {
+                continue;
+            }
             $tipo = isset($campo['type']) ? (string) $campo['type'] : 'text';
-            if ($tipo === 'file') {
+            if (!in_array($tipo, self::TIPOS, true)) {
                 continue;
             }
-            if ($tipo !== 'text' && $tipo !== 'data' && $tipo !== 'hidden' && $tipo !== 'pesquisa' && $tipo !== 'select') {
-                continue;
-            }
-            $pares[$id] = self::valor($tipo, $enviados[$id]);
+            $pares[$id] = self::valor($tipo, $enviados[$id], !array_key_exists('uppercase', $campo));
         }
         if ($pares === array() || !self::nomeAceito($definicao->tabela)) {
             return '';
@@ -43,7 +47,17 @@ final class Gravacao
             . ' WHERE ' . $definicao->chave . ' = ' . Literal::texto($acaoId);
     }
 
-    private static function valor(string $tipo, mixed $enviado): string
+    private const TIPOS = array('text', 'data', 'hidden', 'pesquisa', 'select', 'textarea', 'cep', 'cnpj', 'cpf');
+
+    /**
+     * reject é botão ou campo de apoio; disabled e readonly a tela não deixa editar.
+     */
+    public static function bloqueado(array $campo): bool
+    {
+        return !empty($campo['reject']) || !empty($campo['disabled']) || !empty($campo['readonly']);
+    }
+
+    private static function valor(string $tipo, mixed $enviado, bool $maiusculas): string
     {
         if (is_array($enviado)) {
             return Literal::texto('');
@@ -52,7 +66,12 @@ final class Gravacao
             $iso = Validacao::dataIso((string) $enviado);
             return Literal::texto($iso ?? '');
         }
-        return Literal::texto(trim((string) $enviado));
+        $texto = trim((string) $enviado);
+        if ($tipo === 'cep') {
+            $texto = str_replace('-', '', $texto);
+        }
+        // Como o gerarSQLInsert/Update do legado: maiúsculas, salvo campo que declara 'uppercase'.
+        return Literal::texto($maiusculas ? mb_strtoupper($texto, 'UTF-8') : $texto);
     }
 
     private static function colunaAceita(string $coluna): bool

@@ -4,10 +4,24 @@ namespace Fx\Framework\Leitor;
 
 final class Programa
 {
-    public static function capturar(?string $raiz, string $arquivo, string $case, ?string $acaoId = null): array
-    {
+    /**
+     * $hardness traz o que o legado lê do $g real: C031, empresaAtual, usuarioAtual e c029Ids.
+     */
+    public static function capturar(
+        ?string $raiz,
+        string $arquivo,
+        string $case,
+        ?string $acaoId = null,
+        array $hardness = array(),
+    ): array {
         require_once __DIR__ . '/Stubs.php';
-        $g = array(
+        $g = $hardness + array(
+            'C031' => array(),
+            'empresaAtual' => 0,
+            'usuarioAtual' => 0,
+            'c029Ids' => array(),
+        );
+        $g += array(
             'r' => array(3 => $case),
             'r_' => $arquivo,
             'divId' => 'fx-div',
@@ -64,11 +78,20 @@ final class Programa
         $diretorio = getcwd();
         $base = self::raiz($raiz);
         chdir($base);
+        // O legado faz "global $g" dentro do case: o global precisa ser o $g da captura.
+        $tinhaGlobal = array_key_exists('g', $GLOBALS);
+        $globalAnterior = $tinhaGlobal ? $GLOBALS['g'] : null;
+        $GLOBALS['g'] = $g;
         ob_start();
         try {
             include $arquivo;
         } finally {
             ob_end_clean();
+            if ($tinhaGlobal) {
+                $GLOBALS['g'] = $globalAnterior;
+            } else {
+                unset($GLOBALS['g']);
+            }
             if ($diretorio !== false) {
                 chdir($diretorio);
             }

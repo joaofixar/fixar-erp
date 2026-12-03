@@ -27,7 +27,7 @@ function exigir($ok, $mensagem)
 $definicao = Definicao::formulario('T140', 'T140_Id', array(
     'T140_Tipo_Certificado' => array('type' => 'text', 'label' => 'Tipo', 'validacao' => 'naoVazio'),
     'T140_Data_Emissao' => array('type' => 'data', 'label' => 'Emissão', 'validacao' => 'data'),
-    'T140_Nome_Arquivo' => array('type' => 'hidden'),
+    'T140_Nome_Arquivo' => array('type' => 'hidden', 'uppercase' => false),
 ));
 
 $recusa = Tela::abrir(
@@ -55,7 +55,7 @@ $inclusao = Tela::abrir(
     new Pedido('cad/cad007/form/cad007form01', array(), $enviados)
 );
 $insert = <<<'SQL'
-INSERT INTO T140 (T140_Tipo_Certificado, T140_Data_Emissao, T140_Nome_Arquivo) VALUES ('O\'Hara', '2024-02-01', 'cert.pdf')
+INSERT INTO T140 (T140_Tipo_Certificado, T140_Data_Emissao, T140_Nome_Arquivo) VALUES ('O\'HARA', '2024-02-01', 'cert.pdf')
 SQL;
 exigir($inclusao->erros === array(), 'formulario valido nao tem erro');
 exigir($inclusao->sql === $insert, 'insert so com os campos da definicao: ' . $inclusao->sql);
@@ -67,6 +67,6 @@ $alteracao = Tela::abrir(
     new Pedido('cad/cad007/form/cad007form01', array(), $enviados, '9')
 );
 $update = <<<'SQL'
-UPDATE T140 SET T140_Tipo_Certificado = 'O\'Hara', T140_Data_Emissao = '2024-02-01', T140_Nome_Arquivo = 'cert.pdf' WHERE T140_Id = '9'
+UPDATE T140 SET T140_Tipo_Certificado = 'O\'HARA', T140_Data_Emissao = '2024-02-01', T140_Nome_Arquivo = 'cert.pdf' WHERE T140_Id = '9'
 SQL;
 exigir($alteracao->sql === $update, 'update usa a chave do registro: ' . $alteracao->sql);

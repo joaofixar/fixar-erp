@@ -24,7 +24,8 @@ final class Sql
             $campos[] = $valor;
         }
         $sql = 'SELECT ' . ($campos === array() ? '1' : implode(', ', $campos)) . ' FROM ' . $definicao->origem;
-        $extra = trim($definicao->extra);
+        // O legado marca as partes do extra com "-- WHERE", "-- GROUP BY": o comentário não pode receber o filtro.
+        $extra = trim(preg_replace('/--[^\n]*/', '', $definicao->extra) ?? $definicao->extra);
         $where = trim($where);
         if ($extra === '' && $where === '') {
             return $sql;

@@ -35,6 +35,12 @@ if (!class_exists(Formulario::class, false)) {
         {
             return '';
         }
+
+        // Nada foi enviado na captura: campoValorEnviado, campoSetarValor e afins não têm efeito.
+        public function __call(string $metodo, array $argumentos): mixed
+        {
+            return null;
+        }
     }
 }
 
@@ -56,6 +62,81 @@ if (!function_exists('hardness\\gProcessaTabs')) {
     {
         $GLOBALS['fx_tabs_list'] = $tabsList;
         return '';
+    }
+}
+
+// A classe do legado (CAD001_) vira a classe final (CAD001) sem personalização.
+if (!function_exists('hardness\\definirClasse')) {
+    function definirClasse($nome): void
+    {
+        $final = 'hardness\\' . $nome;
+        if (!class_exists($final, false) && class_exists($final . '_', false)) {
+            class_alias($final . '_', $final);
+        }
+    }
+}
+
+// A captura só lê a definição: consulta nenhuma chega ao banco.
+if (!function_exists('hardness\\mysql_query')) {
+    function mysql_query(...$argumentos)
+    {
+        return false;
+    }
+}
+
+if (!function_exists('hardness\\mysqli_query')) {
+    function mysqli_query(...$argumentos)
+    {
+        return false;
+    }
+}
+
+if (!function_exists('hardness\\mysql_fetch_array')) {
+    function mysql_fetch_array(...$argumentos)
+    {
+        return false;
+    }
+}
+
+if (!function_exists('hardness\\mysql_fetch_assoc')) {
+    function mysql_fetch_assoc(...$argumentos)
+    {
+        return false;
+    }
+}
+
+if (!function_exists('hardness\\mysql_fetch_row')) {
+    function mysql_fetch_row(...$argumentos)
+    {
+        return false;
+    }
+}
+
+if (!function_exists('hardness\\mysql_num_rows')) {
+    function mysql_num_rows(...$argumentos): int
+    {
+        return 0;
+    }
+}
+
+if (!function_exists('hardness\\mysql_real_escape_string')) {
+    function mysql_real_escape_string($valor, ...$argumentos): string
+    {
+        return addslashes((string) $valor);
+    }
+}
+
+// Devolve a declaração do select; o fx consulta as opções depois (Formulario\Opcoes).
+if (!function_exists('hardness\\gGeraSelect')) {
+    function gGeraSelect($tabela, $campoId, $campoTxt, $sqlExtra = '', $first = false, ...$argumentos): array
+    {
+        return array('fxOpcoes' => array(
+            'tabela' => (string) $tabela,
+            'id' => (string) $campoId,
+            'texto' => (string) $campoTxt,
+            'extra' => (string) $sqlExtra,
+            'primeira' => (bool) $first,
+        ));
     }
 }
 

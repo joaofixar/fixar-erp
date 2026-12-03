@@ -107,9 +107,12 @@ final class Fragmento
             }
             $nome = (string) $campo;
             $titulo = htmlspecialchars((string) ($filtro['titulo'] ?? $nome), ENT_QUOTES, 'UTF-8');
-            $tipo = (string) ($filtro['tipo'] ?? 'texto');
+            $tipo = strtolower((string) ($filtro['tipo'] ?? 'texto'));
             $html .= '<label>' . $titulo . ' ';
-            if ($tipo === 'data') {
+            if ($tipo === 'select' && is_array($filtro['select'] ?? null)) {
+                $valor = $pedido->filtro[$nome] ?? '';
+                $html .= self::campoSelect($nome, is_array($valor) ? '' : (string) $valor, $filtro['select']);
+            } elseif ($tipo === 'data') {
                 $valor = $pedido->filtro[$nome] ?? array();
                 $de = is_array($valor) ? (string) ($valor[0] ?? '') : '';
                 $ate = is_array($valor) ? (string) ($valor[1] ?? '') : '';
@@ -291,6 +294,22 @@ HTML;
         return $html;
     }
 
+    private static function campoSelect(string $nome, string $valor, array $opcoes, string $atributos = ''): string
+    {
+        $html = '<select name="' . htmlspecialchars($nome, ENT_QUOTES, 'UTF-8') . '"' . $atributos . '>';
+        foreach ($opcoes as $opcao) {
+            if (!is_array($opcao)) {
+                continue;
+            }
+            $valorOpcao = (string) ($opcao['value'] ?? '');
+            $tituloOpcao = (string) ($opcao['title'] ?? $valorOpcao);
+            $escolhido = $valor === $valorOpcao ? ' selected' : '';
+            $html .= '<option value="' . htmlspecialchars($valorOpcao, ENT_QUOTES, 'UTF-8') . '"' . $escolhido . '>'
+                . htmlspecialchars($tituloOpcao, ENT_QUOTES, 'UTF-8') . '</option>';
+        }
+        return $html . '</select>';
+    }
+
     private static function campoTexto(string $nome, string $valor): string
     {
         return '<input type="text" name="' . htmlspecialchars($nome, ENT_QUOTES, 'UTF-8')
@@ -332,25 +351,21 @@ HTML;
                 $html .= '<input type="hidden" name="' . $nome . '" value="' . $seguro . '">';
                 continue;
             }
+            if ($tipo === 'button' || $tipo === 'submit' || $tipo === 'titulo') {
+                continue;
+            }
             $rotulo = htmlspecialchars((string) ($campo['label'] ?? $id), ENT_QUOTES, 'UTF-8');
+            // O servidor também não grava estes campos (Formulario\Gravacao::bloqueado).
+            $bloqueio = !empty($campo['disabled']) ? ' disabled' : (!empty($campo['readonly']) ? ' readonly' : '');
             $html .= '<label>' . $rotulo;
             if ($tipo === 'file') {
-                $html .= ' <input type="file" name="' . $nome . '">';
+                $html .= ' <input type="file" name="' . $nome . '"' . $bloqueio . '>';
             } elseif ($tipo === 'select' && is_array($campo['select'] ?? null)) {
-                $html .= ' <select name="' . $nome . '">';
-                foreach ($campo['select'] as $opcao) {
-                    if (!is_array($opcao)) {
-                        continue;
-                    }
-                    $valorOpcao = (string) ($opcao['value'] ?? '');
-                    $tituloOpcao = (string) ($opcao['title'] ?? $valorOpcao);
-                    $escolhido = $texto === $valorOpcao ? ' selected' : '';
-                    $html .= '<option value="' . htmlspecialchars($valorOpcao, ENT_QUOTES, 'UTF-8') . '"' . $escolhido . '>'
-                        . htmlspecialchars($tituloOpcao, ENT_QUOTES, 'UTF-8') . '</option>';
-                }
-                $html .= '</select>';
+                $html .= ' ' . self::campoSelect($id, $texto, $campo['select'], $bloqueio);
+            } elseif ($tipo === 'textarea') {
+                $html .= ' <textarea name="' . $nome . '"' . $bloqueio . '>' . $seguro . '</textarea>';
             } else {
-                $html .= ' <input type="text" name="' . $nome . '" value="' . $seguro . '">';
+                $html .= ' <input type="text" name="' . $nome . '" value="' . $seguro . '"' . $bloqueio . '>';
             }
             $html .= '</label>';
         }

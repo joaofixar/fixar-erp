@@ -12,21 +12,45 @@ final class Filtro
     {
         $partes = array();
         foreach ($definicao->filtros as $campo => $filtro) {
-            if (!is_array($filtro) || !self::campoAceito((string) $campo) || !array_key_exists($campo, $valores)) {
+            if (!is_array($filtro) || !array_key_exists($campo, $valores)) {
                 continue;
             }
-            $tipo = isset($filtro['tipo']) ? (string) $filtro['tipo'] : 'texto';
-            $clausula = self::clausula((string) $campo, $tipo, $valores[$campo]);
-            if ($clausula !== '') {
-                $partes[] = $clausula;
+            $colunas = self::colunas((string) $campo);
+            if ($colunas === array()) {
+                continue;
+            }
+            $tipo = strtolower(isset($filtro['tipo']) ? (string) $filtro['tipo'] : 'texto');
+            $clausulas = array();
+            foreach ($colunas as $coluna) {
+                $clausula = self::clausula($coluna, $tipo, $valores[$campo]);
+                if ($clausula !== '') {
+                    $clausulas[] = $clausula;
+                }
+            }
+            if (count($clausulas) === 1) {
+                $partes[] = $clausulas[0];
+            } elseif ($clausulas !== array()) {
+                // "D024_Nome_Empresa, D024_Nome_Fantasia": o valor pode estar em qualquer uma das colunas.
+                $partes[] = '(' . implode(' OR ', $clausulas) . ')';
             }
         }
         return implode(' AND ', $partes);
     }
 
-    private static function campoAceito(string $campo): bool
+    /**
+     * @return list<string> vazio se alguma coluna não for um identificador aceito
+     */
+    private static function colunas(string $campo): array
     {
-        return preg_match('/^[A-Za-z_][A-Za-z0-9_.]*$/', $campo) === 1;
+        $colunas = array();
+        foreach (explode(',', $campo) as $coluna) {
+            $coluna = trim($coluna);
+            if (preg_match('/^[A-Za-z_][A-Za-z0-9_.]*$/', $coluna) !== 1) {
+                return array();
+            }
+            $colunas[] = $coluna;
+        }
+        return $colunas;
     }
 
     private static function clausula(string $campo, string $tipo, mixed $valor): string
@@ -58,6 +82,9 @@ final class Filtro
         $texto = trim((string) $valor);
         if ($texto === '') {
             return '';
+        }
+        if ($tipo === 'select') {
+            return $campo . ' = ' . Literal::texto($texto);
         }
         return $campo . ' LIKE ' . Literal::contem($texto);
     }
