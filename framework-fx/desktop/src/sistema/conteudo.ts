@@ -627,13 +627,6 @@ function moveBtnsToContent(_0x450289) {
     });
 }
 
-(function (_0x348bcb) {
-  var _0x219a60 = _0x348bcb.fn.html;
-  _0x348bcb.fn.html = function (_0x20f4e8) {
-    return _0x219a60.call(this, _0x20f4e8);
-  };
-})(jQuery);
-
 function getDivIdTab(_0x34d1cc) {
   if (_0x34d1cc.find("> thead").size() != 0) var _0x1e107c = _0x34d1cc.attr("id");
   else {

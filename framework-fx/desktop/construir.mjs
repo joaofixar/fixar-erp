@@ -27,8 +27,8 @@ const folha = { entrada: "entrada.css", arquivo: "shell.css" };
 // O sistema.js é script clássico: o que as partes declaram no topo é global, e as telas
 // do Hardness chamam essas globais pelo nome (ADR 0016). Por isso as partes não são
 // empacotadas, só emendadas nesta ordem. A ordem importa para o que roda no carregamento,
-// que está em partida, estado, senha, janelas, formulario e conteudo; função pode ficar
-// em qualquer parte.
+// que está em partida, estado, senha, janelas e formulario; função pode ficar em qualquer
+// parte.
 const sistema = {
   pasta: "src/sistema",
   arquivo: "sistema.js",
