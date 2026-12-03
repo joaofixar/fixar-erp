@@ -8,7 +8,7 @@ require_once dirname(__DIR__) . '/autoload.php';
 
 use Fx\Framework\Contexto;
 use Fx\Framework\Html\Fragmento;
-use Fx\Framework\Leitor\Certificado;
+use Fx\Prog\Cad\Cad007\Tela as Certificado;
 use Fx\Framework\Pedido;
 use Fx\Framework\Tela;
 
@@ -25,7 +25,7 @@ function exigir($ok, $mensagem)
     }
 }
 
-$grade = Certificado::grade();
+$grade = (new Certificado())->grade(new \Fx\Framework\Contexto());
 $resposta = Tela::abrir(new Contexto(), $grade, new Pedido('cad/cad007/grid/cad007grid01', divId: 'div-grade'));
 $html = Fragmento::grade($grade, $resposta, new Pedido('cad/cad007/grid/cad007grid01', divId: 'div-grade'));
 exigir(strpos($html, '/fx/cad/cad007/form/') !== false, 'o clique abre a edicao');
@@ -35,7 +35,7 @@ exigir(strpos($html, 'buttonsBottomTop') !== false, 'incluir fica na barra');
 exigir(strpos($html, '[520,280]') !== false, 'incluir abre em 520 por 280');
 exigir(strpos($html, 'abrirJanela(') !== false, 'o fragmento emite abrirJanela');
 
-$formulario = Certificado::formulario();
+$formulario = (new Certificado())->formulario(new \Fx\Framework\Contexto());
 $pedidoForm = new Pedido('cad/cad007/form/cad007form01', array(), array(
     'T140_Tipo_Certificado' => 'ISO',
     'T140_Data_Emissao' => '01/02/2024',
@@ -49,8 +49,8 @@ $fecho = Fragmento::formulario($gravado, $pedidoForm);
 exigir(strpos($fecho, "dialog('close')") !== false, 'gravar fecha a janela');
 exigir(strpos($fecho, "divRefresh('div-pai', true)") !== false, 'gravar atualiza o pai');
 
-$comId = Certificado::abas('9');
-$semId = Certificado::abas(null);
+$comId = (new Certificado())->abas('9', new \Fx\Framework\Contexto());
+$semId = (new Certificado())->abas(null, new \Fx\Framework\Contexto());
 $abas = Fragmento::comandos($comId, new Pedido(''));
 exigir(strpos($abas, '/cad/cad007/content/cad007ContentProdutos/') !== false, 'com id a aba de produtos entra');
 exigir(strpos($abas, '/cad/cad007/form/cad007form01/') !== false, 'a aba do cadastro entra');

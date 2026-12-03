@@ -9,7 +9,7 @@ require_once dirname(__DIR__) . '/autoload.php';
 use Fx\Framework\Contexto;
 use Fx\Framework\Grade\Sql;
 use Fx\Framework\Html\Fragmento;
-use Fx\Framework\Leitor\Certificado;
+use Fx\Prog\Cad\Cad007\Tela as Certificado;
 use Fx\Framework\Pedido;
 use Fx\Framework\Resposta;
 use Fx\Framework\Rota\Tela as Rota;
@@ -28,7 +28,7 @@ function exigir($ok, $mensagem)
     }
 }
 
-$definicao = Certificado::grade();
+$definicao = (new Certificado())->grade(new \Fx\Framework\Contexto());
 $resposta = new Resposta(
     '',
     Sql::visiveis($definicao->colunas),

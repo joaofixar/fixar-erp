@@ -7,7 +7,7 @@ if (PHP_SAPI !== 'cli') {
 require_once dirname(__DIR__) . '/autoload.php';
 
 use Fx\Framework\Grade\Celula;
-use Fx\Framework\Leitor\Certificado;
+use Fx\Prog\Cad\Cad007\Tela as Certificado;
 
 function falhar($mensagem)
 {
@@ -22,7 +22,7 @@ function exigir($ok, $mensagem)
     }
 }
 
-$celulas = Celula::html(Certificado::grade(), array('T140_Id' => '42'), 'div-grade');
+$celulas = Celula::html((new Certificado())->grade(new \Fx\Framework\Contexto()), array('T140_Id' => '42'), 'div-grade');
 exigir(strpos($celulas['campoExclusao'], "cad007CampoExclusao('42', 'div-grade')") !== false, 'a exclusao leva o id e o div');
 exigir(strpos($celulas['abrirCertificado'], 'acaoId=42') !== false, 'abrir leva o id');
 exigir(strpos($celulas['abrirCertificado'], '>Abrir</a>') !== false, 'abrir mostra o link');

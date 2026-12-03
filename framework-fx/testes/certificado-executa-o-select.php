@@ -8,7 +8,7 @@ require_once dirname(__DIR__) . '/autoload.php';
 
 use Fx\Framework\Banco\Mysqli as BancoMysqli;
 use Fx\Framework\Contexto;
-use Fx\Framework\Leitor\Certificado;
+use Fx\Prog\Cad\Cad007\Tela as Certificado;
 use Fx\Framework\Pedido;
 use Fx\Framework\Tela;
 
@@ -34,7 +34,7 @@ if ($mysqli->connect_errno) {
     falhar('MariaDB local indisponivel: ' . $mysqli->connect_error);
 }
 
-$definicao = Certificado::grade();
+$definicao = (new Certificado())->grade(new \Fx\Framework\Contexto());
 $pedido = new Pedido('cad/cad007/grid/cad007grid01', tamanho: 20, pagina: 1);
 $mysqli->begin_transaction();
 try {

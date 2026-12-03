@@ -1,7 +1,10 @@
 <?php
 
-namespace Fx\Framework\Leitor;
+namespace Fx\Prog\Cad\Cad007;
 
+/**
+ * Colunas livres da grade: excluir e abrir o arquivo do certificado.
+ */
 final class Celulas
 {
     public static function exclusao(array $linha, string $divId): string

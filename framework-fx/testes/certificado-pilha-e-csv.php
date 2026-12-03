@@ -9,7 +9,7 @@ require_once dirname(__DIR__) . '/autoload.php';
 use Fx\Framework\Contexto;
 use Fx\Framework\Definicao;
 use Fx\Framework\Grade\Csv;
-use Fx\Framework\Leitor\Certificado;
+use Fx\Prog\Cad\Cad007\Tela as Certificado;
 use Fx\Framework\Pedido;
 use Fx\Framework\Pilha;
 use Fx\Framework\Tela;
@@ -29,7 +29,7 @@ function exigir($ok, $mensagem)
 
 $vazio = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'fx-pilha-vazia-' . uniqid();
 mkdir($vazio);
-$base = Certificado::grade();
+$base = (new Certificado())->grade(new \Fx\Framework\Contexto());
 $semCamada = Tela::abrir(new Contexto(), $base, new Pedido('cad/cad007/grid/cad007grid01'));
 $comDiretorioVazio = Tela::abrir(new Contexto(Pilha::doDiretorio($vazio)), $base, new Pedido('cad/cad007/grid/cad007grid01'));
 exigir($semCamada->sql === $comDiretorioVazio->sql, 'o certificado sem camada permanece a base');
@@ -84,7 +84,7 @@ exigir($csv === "Tipo\n\"dizer \"\"ok\"\"\"", 'csv escapa aspas: ' . $csv);
 
 $exportado = Tela::abrir(
     new Contexto(),
-    Certificado::grade(),
+    (new Certificado())->grade(new \Fx\Framework\Contexto()),
     new Pedido('cad/cad007/grid/cad007grid01', tamanho: 20, exportar: true)
 );
 exigir(strpos($exportado->sql, 'LIMIT') === false, 'csv usa o sql sem limite');

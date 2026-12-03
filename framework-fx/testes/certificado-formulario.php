@@ -9,9 +9,9 @@ require_once dirname(__DIR__) . '/autoload.php';
 use Fx\Framework\Contexto;
 use Fx\Framework\Definicao;
 use Fx\Framework\Formulario\Arquivo;
-use Fx\Framework\Leitor\Certificado;
+use Fx\Prog\Cad\Cad007\Tela as Certificado;
 use Fx\Framework\Pedido;
-use Fx\Framework\Regra\Certificado as Regra;
+use Fx\Prog\Cad\Cad007\Regras as Regra;
 use Fx\Framework\Tela;
 
 function falhar($mensagem)
@@ -27,7 +27,7 @@ function exigir($ok, $mensagem)
     }
 }
 
-$definicao = Certificado::formulario();
+$definicao = (new Certificado())->formulario(new \Fx\Framework\Contexto());
 exigir($definicao->campos['T140_Data_Emissao']['validacao'] === 'data', 'a data de emissao vem de camposTipo');
 exigir($definicao->campos['T140_Data_Validade']['validacao'] === 'data', 'a data de validade vem de camposTipo');
 

@@ -7,7 +7,7 @@ if (PHP_SAPI !== 'cli') {
 require_once dirname(__DIR__) . '/autoload.php';
 
 use Fx\Framework\Banco\Conexao;
-use Fx\Framework\Regra\Certificado as Regra;
+use Fx\Prog\Cad\Cad007\Regras as Regra;
 use Fx\Framework\Rota\Tela as Rota;
 
 function falhar($mensagem)

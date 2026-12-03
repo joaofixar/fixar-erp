@@ -4,6 +4,7 @@ namespace Fx\Framework\Tela;
 
 use Fx\Framework\Contexto;
 use Fx\Framework\Definicao;
+use Fx\Framework\Pedido;
 
 /**
  * Tela.php de framework-fx/prog/{modulo}/{tela}/: o que a tela é. O motor descobre a classe pela rota
@@ -11,6 +12,8 @@ use Fx\Framework\Definicao;
  */
 abstract class Base
 {
+    public const SEM_PERMISSAO = 'Você não possui permissão para gravar neste cadastro.';
+
     /**
      * C029 da entrada do menu (menu.php: [N]); quem não a tem não grava.
      * null: a tela não tem entrada própria e Regras::recusa decide sozinha.
@@ -37,14 +40,61 @@ abstract class Base
         return $this->tamanho();
     }
 
+    /** A Grade.php da pasta, com os botões de incluir e o clique na linha que abrem o formulário. */
     public function grade(Contexto $contexto): ?Definicao
     {
-        return $this->parte('Grade', $contexto);
+        $definicao = $this->parte('Grade', $contexto);
+        if ($definicao === null) {
+            return null;
+        }
+        $definicao->comandos = array(
+            array(
+                'acao' => 'abrir',
+                'quando' => 'incluir',
+                'titulo' => $this->titulo(),
+                'rota' => $this->rota() . 'form/',
+                'tamanho' => $this->tamanho(),
+            ),
+            array(
+                'acao' => 'abrir',
+                'quando' => 'clique',
+                'titulo' => $this->tituloEditar(),
+                'rota' => $this->rota() . 'form/',
+                'tamanho' => $this->tamanhoEditar(),
+            ),
+        );
+        return $definicao;
     }
 
+    /** O Formulario.php da pasta, travado pela C029 da tela e pelas Regras; gravar fecha e atualiza a grade. */
     public function formulario(Contexto $contexto): ?Definicao
     {
-        return $this->parte('Formulario', $contexto);
+        $definicao = $this->parte('Formulario', $contexto);
+        if ($definicao === null) {
+            return null;
+        }
+        $permissao = $this->permissao();
+        $regras = $this->regras();
+        $definicao->travar = static function (Contexto $contexto, Pedido $pedido) use ($permissao, $regras): ?string {
+            if ($permissao !== null && !$contexto->pode($permissao)) {
+                return self::SEM_PERMISSAO;
+            }
+            return $regras->recusa($contexto, $pedido);
+        };
+        $definicao->comandos = array(
+            array('acao' => 'fechar'),
+            array('acao' => 'atualizar', 'alvo' => 'pai'),
+        );
+        return $definicao;
+    }
+
+    /**
+     * Abas da janela de edição (o tab.php do legado), como comando 'abas'.
+     * shortcut: só lista; a aba filha ainda abre a tela do legado.
+     */
+    public function abas(?string $acaoId, Contexto $contexto): array
+    {
+        return array();
     }
 
     public function regras(): Regras

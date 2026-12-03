@@ -7,7 +7,7 @@ if (PHP_SAPI !== 'cli') {
 require_once dirname(__DIR__) . '/autoload.php';
 
 use Fx\Framework\Contexto;
-use Fx\Framework\Leitor\Certificado;
+use Fx\Prog\Cad\Cad007\Tela as Certificado;
 use Fx\Framework\Pedido;
 use Fx\Framework\Tela;
 
@@ -24,7 +24,7 @@ function exigir($ok, $mensagem)
     }
 }
 
-$definicao = Certificado::grade();
+$definicao = (new Certificado())->grade(new \Fx\Framework\Contexto());
 $resposta = Tela::abrir(
     new Contexto(),
     $definicao,

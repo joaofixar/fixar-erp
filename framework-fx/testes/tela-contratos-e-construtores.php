@@ -80,3 +80,15 @@ $formLegado = ConstrutorFormulario::doLegado('prog/cad/cad015/form.php', 'cad015
 exigir($formLegado->tabela === 'D073' && array_keys($formLegado->campos) === array('D073_Nome', 'D073_Flag_Ativo'), 'doLegado le o form.php');
 $semAba = ConstrutorFormulario::doLegado('prog/cad/cad015/form.php', 'cad015FormCentroDeCustos', $legado, 'outra')->definicao();
 exigir($semAba->campos === array(), 'a aba restringe os campos');
+
+// A rota acha a tela pela pasta; nome fora do padrão nem chega ao autoload.
+use Fx\Framework\Rota\Tela as Rota;
+
+exigir(Rota::classe('cad', 'cad001') === 'Fx\Prog\Cad\Cad001\Tela', 'a rota acha prog/cad/cad001');
+exigir(Rota::classe('tst', 'tst001') === 'Fx\Prog\Tst\Tst001\Tela', 'a rota acha uma tela declarada em outro lugar');
+exigir(Rota::classe('cad', 'cad999') === null, 'tela sem pasta nao existe');
+foreach (array('../cad', 'Cad', 'cad/x', '', '1cad') as $ruim) {
+    exigir(Rota::classe($ruim, 'cad001') === null && Rota::classe('cad', $ruim) === null, "nome recusado: {$ruim}");
+}
+exigir(Rota::atender(true, tela: 'cad999')['status'] === 404, 'tela inexistente responde 404');
+exigir(Rota::atender(true, modulo: 'tst', tela: 'tst002')['status'] === 404, 'tela sem grade responde 404');
