@@ -11,6 +11,10 @@ RewriteRule ^balanco/(.*)$ /hardness3/aplicacoes/balanco/public/$1 [END]
 RewriteRule ^login$ /login/ [R=302,L]
 RewriteRule ^login/$ /hardness3/outros/login/index.php [END]
 RewriteRule ^login/(.+)$ /hardness3/outros/login/$1 [END]
+# O desktop servido é o da Fixar, em /fx/sistema.js (docs/adr/0014). O pedido
+# em /hardness3/ é tratado pelo .htaccess de lá; aqui fica o mesmo arquivo
+# pedido por /fixar/.
+RewriteRule ^fixar/static/js/sistema\.js$ /fx/sistema.js [END]
 # URL pública canônica do ERP. /fixar/X equivale a /hardness3/X: arquivo ou
 # pasta real é servido direto, o resto vai ao roteador com r=X. AJAX e assets
 # seguem em /hardness3/ porque o framework fixa esse caminho.
