@@ -91,7 +91,8 @@ pagina.on("console", (mensagem) => {
   if (mensagem.type() !== "error") return;
   const origem = mensagem.location().url || "";
   if (origem && !origem.startsWith(base)) return;
-  // O Chrome avisa do unload que o jQuery 1.6.2 registra. Sai quando o jQuery subir.
+  // O Chrome avisa do unload que as abas do jQuery UI 1.8.16 registram (_tabify).
+  // Sai quando o jQuery UI subir.
   if (/Permissions policy violation: unload/.test(mensagem.text())) return;
   errosDeConsole.push(mensagem.text().slice(0, 200));
 });
