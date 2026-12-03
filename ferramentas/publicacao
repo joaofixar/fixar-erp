@@ -10,7 +10,7 @@ Publicação do Hardness
 
 1. Ver se chegou algo. Não muda o src.
 
-   bash bin/publicacao olhar
+   bash ferramentas/publicacao olhar
 
    Lista vazia e volta ao prompt: está na ponta.
    Linhas com SHA e assunto: a publicação andou.
@@ -18,7 +18,7 @@ Publicação do Hardness
 2. Trazer a ponta. Onde os dois lados mudaram o mesmo arquivo, fica a publicação.
    Em seguida a branch recebe de novo os ajustes do PHP 8 e o gancho do desktop.
 
-   bash bin/publicacao trazer --sobrescrever
+   bash ferramentas/publicacao trazer --sobrescrever
 
    O comando imprime publicacao/<sha>. O src da base ainda é o antigo.
    Se o trecho de bibliotecas/funcoesGerais.php ou a âncora do gancho não encaixa, o comando para.
@@ -256,8 +256,8 @@ gravar_ponto() {
     echo "O SHA informado não está na publicação." >&2
     exit 1
   fi
-  mkdir -p "$raiz/bin"
-  printf '%s\n' "$completo" >"$raiz/bin/ponto"
+  mkdir -p "$raiz/ferramentas"
+  printf '%s\n' "$completo" >"$raiz/ferramentas/ponto"
   aviso "Ponto gravado: $completo"
 }
 
@@ -272,7 +272,7 @@ buscar() {
 
 listar() {
   local gravado
-  gravado="$(head -n 1 "$raiz/bin/ponto" | tr -d '[:space:]')"
+  gravado="$(head -n 1 "$raiz/ferramentas/ponto" | tr -d '[:space:]')"
   buscar
   aviso "Listando os commits depois do ponto."
   git --no-pager -C "$publicacao" log --reverse --format='%H %s' "${gravado}..origin/master"
@@ -283,7 +283,7 @@ olhar() {
     gravar_ponto
     return 0
   fi
-  if [ -f "$raiz/bin/ponto" ]; then
+  if [ -f "$raiz/ferramentas/ponto" ]; then
     listar
     return 0
   fi
@@ -520,11 +520,11 @@ resolver_conflitos() {
 trazer() {
   local base_sha tip indice merged parent novo caminho houve blob novo_tree
   local base_tree their_tree our_tree
-  if [ ! -f "$raiz/bin/ponto" ]; then
+  if [ ! -f "$raiz/ferramentas/ponto" ]; then
     echo "Não há ponto gravado." >&2
     exit 1
   fi
-  base_sha="$(head -n 1 "$raiz/bin/ponto" | tr -d '[:space:]')"
+  base_sha="$(head -n 1 "$raiz/ferramentas/ponto" | tr -d '[:space:]')"
   aviso "Ponto de parada: $base_sha"
   buscar
   tip="$(git -C "$publicacao" rev-parse refs/remotes/origin/master)"
@@ -582,12 +582,12 @@ trazer() {
   GIT_INDEX_FILE="$indice_erp_tmp" git -C "$raiz" rm -r --cached -q --ignore-unmatch -- src/hardness3
   GIT_INDEX_FILE="$indice_erp_tmp" git -C "$raiz" read-tree --prefix=src/hardness3/ "$merged"
   blob="$(git -C "$raiz" hash-object -w -- "$ponto_tmp")"
-  GIT_INDEX_FILE="$indice_erp_tmp" git -C "$raiz" update-index --add --cacheinfo "100644,$blob,bin/ponto"
+  GIT_INDEX_FILE="$indice_erp_tmp" git -C "$raiz" update-index --add --cacheinfo "100644,$blob,ferramentas/ponto"
   novo_tree="$(GIT_INDEX_FILE="$indice_erp_tmp" git -C "$raiz" write-tree)"
   parent="$(git -C "$raiz" rev-parse HEAD)"
   novo="$(git -C "$raiz" commit-tree "$novo_tree" -p "$parent" -m "feat(publicacao): traz a publicação até $tip")"
   git -C "$raiz" branch "publicacao/$tip" "$novo"
-  printf '%s\n' "$tip" >"$raiz/bin/ponto"
+  printf '%s\n' "$tip" >"$raiz/ferramentas/ponto"
   printf 'publicacao/%s\n' "$tip"
 }
 

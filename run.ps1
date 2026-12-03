@@ -40,9 +40,9 @@ if (-not (Test-Path (Join-Path $composerDir 'vendor\autoload.php'))) {
     Executar docker run --rm -v "${composerDir}:/app" -w /app composer:2.8 install --no-interaction --no-progress --ignore-platform-reqs
 }
 
-Executar $python bin/preparar-base.py
+Executar $python infra/preparar-base.py
 # Sempre constrói: o cache deixa rápido e uma mudança no Dockerfile chega a quem já tinha a imagem.
-Executar docker build --load -q -t fixar-erp-web ./docker/php
+Executar docker build --load -q -t fixar-erp-web ./infra/docker/php
 Write-Host 'Subindo a base. Na primeira vez o banco aplica as rotinas e leva alguns minutos.'
 # A fotografia entra só com o volume vazio. Um volume já preenchido permanece.
 Executar docker compose up -d --no-build --wait

@@ -29,6 +29,8 @@ def encurtar(caminho: str) -> str:
     p = (caminho or "").replace("\\", "/").strip()
     if not p:
         return ""
+    if p.startswith("infra/banco/"):
+        return p[len("infra/") :]
     if p.startswith("referencia/static/js/"):
         return "referencia/" + p[len("referencia/static/js/") :]
     if p.startswith("referencia/static/"):
@@ -233,7 +235,7 @@ def gravar_relatorio(G: nx.Graph, comunidades: dict[int, list[str]], rotulos: di
 
 def main() -> int:
     if not GRAFO.exists():
-        print(f"bin/grafo-nomear: não achei {GRAFO}", file=sys.stderr)
+        print(f"ferramentas/grafo-nomear: não achei {GRAFO}", file=sys.stderr)
         return 1
     bruto, G, comunidades = carregar_grafo(GRAFO)
     rotulos = {cid: nomear_comunidade(G, membros) for cid, membros in comunidades.items()}

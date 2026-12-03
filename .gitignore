@@ -12,7 +12,8 @@ sistema-legado/
 smarty/templates_c/
 dados_usuarios/
 scripts/backup/
-bin/__pycache__/
+ferramentas/__pycache__/
+infra/__pycache__/
 
 # Override local de porta. O compose commitado publica 8080.
 docker-compose.override.yml
@@ -82,7 +83,7 @@ src/hardness3/**/*[Vv]edapar*
 # Dependências do build do desktop. Instalar com npm ci em frontend.
 /frontend/node_modules/
 
-# Grafo do Graphify: só local. Gerar com bin/grafo.
+# Grafo do Graphify: só local. Gerar com ferramentas/grafo.
 /graphify-out/
 
 # Tickets e specs locais. Cada dev tem os seus.

@@ -11,7 +11,7 @@
 #   src/hardness3/smarty/templates     templates (.tpl; o Graphify ainda não lê)
 #   src/hardness3/configuracoes        definição das tabelas e colunas
 #   referencia/static/js/sistema.js    JS legível (o ofuscado fica de fora)
-#   banco/fotografia.sql               estrutura do banco
+#   infra/banco/fotografia.sql         estrutura do banco
 #   GLOSSARY.md e docs/adr             vocabulário e decisões (só com LLM)
 #
 # Ficam de fora: base/html (cópia duplicada), composer/vendor, static/js
@@ -27,9 +27,11 @@
 /docs/*
 !/docs/adr/
 
-!/banco/
-/banco/*
-!/banco/fotografia.sql
+!/infra/
+/infra/*
+!/infra/banco/
+/infra/banco/*
+!/infra/banco/fotografia.sql
 
 !/referencia/
 /referencia/*

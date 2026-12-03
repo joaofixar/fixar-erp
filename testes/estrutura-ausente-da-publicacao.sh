@@ -26,7 +26,7 @@ Criar_Campos('T003A', array(
 mysql_query("INSERT INTO C031 (C031_Campo) VALUES ('x')");
 EOF
 
-ESTRUTURA_LISTAR=1 ESTRUTURA_ARQUIVO="$fixo" bash banco/aplicar-estrutura-ausente.sh >"$saida"
+ESTRUTURA_LISTAR=1 ESTRUTURA_ARQUIVO="$fixo" bash infra/banco/aplicar-estrutura-ausente.sh >"$saida"
 
 reclamar() {
   printf '%s\n' "$1" >&2
@@ -42,7 +42,7 @@ if grep -q 'INSERT' "$saida"; then
   reclamar "a lista trouxe SQL que não é coluna nem índice"
 fi
 
-ESTRUTURA_LISTAR=1 ESTRUTURA_ARQUIVO="src/hardness3/scripts/atualizacaoBase.php" bash banco/aplicar-estrutura-ausente.sh >"$real"
+ESTRUTURA_LISTAR=1 ESTRUTURA_ARQUIVO="src/hardness3/scripts/atualizacaoBase.php" bash infra/banco/aplicar-estrutura-ausente.sh >"$real"
 grep -q $'^coluna\tC004\tC004_Flag_Usar_DANFE_RTC\t' "$real" || reclamar "o script publicado não pede a coluna da DANFE"
 if grep -q 'INSERT' "$real"; then
   reclamar "o script publicado vazou um INSERT"

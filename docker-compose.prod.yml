@@ -16,7 +16,7 @@ services:
   web:
     build:
       context: .
-      dockerfile: docker/php/Dockerfile.prod
+      dockerfile: infra/docker/php/Dockerfile.prod
     image: fixar-erp-producao
     restart: unless-stopped
     mem_limit: 3072m
@@ -39,7 +39,7 @@ services:
   db:
     build:
       context: .
-      dockerfile: docker/db/Dockerfile
+      dockerfile: infra/docker/db/Dockerfile
     image: fixar-erp-banco
     restart: unless-stopped
     mem_limit: 2560m

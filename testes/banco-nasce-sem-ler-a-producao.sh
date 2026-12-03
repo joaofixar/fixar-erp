@@ -96,9 +96,9 @@ if python -c "import sys" >/dev/null 2>&1; then
 else
   py=python3
 fi
-"$py" bin/preparar-base.py
+"$py" infra/preparar-base.py
 if ! docker image inspect fixar-erp-web >/dev/null 2>&1; then
-  docker build -t fixar-erp-web ./docker/php
+  docker build -t fixar-erp-web ./infra/docker/php
 fi
 compose up -d --no-build --wait
 

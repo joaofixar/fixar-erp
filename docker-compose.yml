@@ -1,7 +1,7 @@
 services:
   web:
     image: fixar-erp-web
-    build: ./docker/php
+    build: ./infra/docker/php
     ports:
       - "8080:80"
     volumes:
@@ -10,9 +10,9 @@ services:
       - ./backend/publico:/var/www/html/fx:ro
       - ./backend:/backend:ro
       - ./framework:/framework:ro
-      - ./docker/php/compatibilidade.php:/usr/local/etc/php/compatibilidade.php:ro
-      - ./docker/php/php.ini:/usr/local/etc/php/conf.d/fixar.ini:ro
-      - ./docker/php/saidas.php:/var/www/html/saidas.php:ro
+      - ./infra/docker/php/compatibilidade.php:/usr/local/etc/php/compatibilidade.php:ro
+      - ./infra/docker/php/php.ini:/usr/local/etc/php/conf.d/fixar.ini:ro
+      - ./infra/docker/php/saidas.php:/var/www/html/saidas.php:ro
     depends_on:
       db:
         condition: service_healthy
@@ -46,15 +46,15 @@ services:
       - banco-local
     volumes:
       - db-dados:/var/lib/mysql
-      - ./banco/fotografia.sql:/docker-entrypoint-initdb.d/fotografia.sql:ro
-      - ./banco/geografia-e-tributos.sql:/docker-entrypoint-initdb.d/geografia-e-tributos.sql:ro
-      - ./banco/unificar-cidades.sh:/docker-entrypoint-initdb.d/geografia-unificar-cidades.sh:ro
-      - ./banco/de-para-cidades.csv:/dados/de-para-cidades.csv:ro
-      - ./banco/correcoes-cidade-d024.csv:/dados/correcoes-cidade-d024.csv:ro
-      - ./banco/aplicar-rotinas-ausentes.sh:/docker-entrypoint-initdb.d/zz-rotinas.sh:ro
-      - ./banco/aplicar-estrutura-ausente.sh:/usr/local/bin/aplicar-estrutura-ausente.sh:ro
-      - ./banco/ler-estrutura.awk:/usr/local/bin/ler-estrutura.awk:ro
-      - ./banco/subir-com-rotinas.sh:/subir-com-rotinas.sh:ro
+      - ./infra/banco/fotografia.sql:/docker-entrypoint-initdb.d/fotografia.sql:ro
+      - ./infra/banco/geografia-e-tributos.sql:/docker-entrypoint-initdb.d/geografia-e-tributos.sql:ro
+      - ./infra/banco/unificar-cidades.sh:/docker-entrypoint-initdb.d/geografia-unificar-cidades.sh:ro
+      - ./infra/banco/de-para-cidades.csv:/dados/de-para-cidades.csv:ro
+      - ./infra/banco/correcoes-cidade-d024.csv:/dados/correcoes-cidade-d024.csv:ro
+      - ./infra/banco/aplicar-rotinas-ausentes.sh:/docker-entrypoint-initdb.d/zz-rotinas.sh:ro
+      - ./infra/banco/aplicar-estrutura-ausente.sh:/usr/local/bin/aplicar-estrutura-ausente.sh:ro
+      - ./infra/banco/ler-estrutura.awk:/usr/local/bin/ler-estrutura.awk:ro
+      - ./infra/banco/subir-com-rotinas.sh:/subir-com-rotinas.sh:ro
       - ./src/hardness3/scripts/sql:/rotinas/sql:ro
       - ./src/hardness3/scripts/atualizacaoBase-rotinas-lista.php:/rotinas/lista.php:ro
       - ./src/hardness3/scripts/atualizacaoBase.php:/rotinas/atualizacaoBase.php:ro

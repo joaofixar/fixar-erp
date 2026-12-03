@@ -6,9 +6,9 @@
 # Só escreve na Base local. A produção é só consulta e nunca passa por aqui.
 #
 # 1. Troca, em toda coluna *_D020_Id, o id que sai pelo id que fica
-#    (banco/de-para-cidades.csv).
+#    (infra/banco/de-para-cidades.csv).
 # 2. Corrige a cidade dos Clientes do id 99 pelo CEP
-#    (banco/correcoes-cidade-d024.csv) e grava o estado da cidade nova,
+#    (infra/banco/correcoes-cidade-d024.csv) e grava o estado da cidade nova,
 #    listando as linhas em que o estado mudou.
 # 3. Remove do D020 os ids que saem, com ou sem par, se ninguém mais apontar
 #    para eles.

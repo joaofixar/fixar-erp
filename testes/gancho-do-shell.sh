@@ -4,7 +4,7 @@
 set -euo pipefail
 
 raiz_repo="$(cd "$(dirname "$0")/.." && pwd)"
-comando="$raiz_repo/bin/publicacao"
+comando="$raiz_repo/ferramentas/publicacao"
 falhou=0
 
 reclamar() {
@@ -43,7 +43,7 @@ modelo() {
 erp="$trabalho/erp-gancho"
 pub="$trabalho/pub-gancho"
 clone="$trabalho/clone-gancho"
-mkdir -p "$erp/src/hardness3/smarty/templates" "$erp/bin" "$pub/smarty/templates"
+mkdir -p "$erp/src/hardness3/smarty/templates" "$erp/ferramentas" "$pub/smarty/templates"
 modelo "$pub/smarty/templates/index.tpl" "base"
 git init -q -b master "$pub"
 identificar "$pub"
@@ -55,7 +55,7 @@ sha_ponta="$(commitar "$pub" "ponta com a ancora")"
 git init -q -b master "$erp"
 identificar "$erp"
 modelo "$erp/src/hardness3/smarty/templates/index.tpl" "fixar"
-printf '%s\n' "$sha_base" >"$erp/bin/ponto"
+printf '%s\n' "$sha_base" >"$erp/ferramentas/ponto"
 commitar "$erp" "gancho local" >/dev/null
 antes_head="$(git -C "$erp" rev-parse HEAD)"
 
@@ -78,7 +78,7 @@ else
   if grep -q '<!-- fixar -->' <<<"$resultado"; then
     reclamar "a sobrescrita manteve o texto da Fixar no template"
   fi
-  if [ "$(tr -d '[:space:]' <"$erp/bin/ponto")" != "$sha_ponta" ]; then
+  if [ "$(tr -d '[:space:]' <"$erp/ferramentas/ponto")" != "$sha_ponta" ]; then
     reclamar "o gancho recolocado não avançou o ponto"
   fi
   if [ "$(git -C "$erp" rev-parse HEAD)" != "$antes_head" ]; then
@@ -91,7 +91,7 @@ fi
 erp="$trabalho/erp-ancora"
 pub="$trabalho/pub-ancora"
 clone="$trabalho/clone-ancora"
-mkdir -p "$erp/src/hardness3/smarty/templates" "$erp/bin" "$pub/smarty/templates"
+mkdir -p "$erp/src/hardness3/smarty/templates" "$erp/ferramentas" "$pub/smarty/templates"
 modelo "$pub/smarty/templates/index.tpl" "base"
 git init -q -b master "$pub"
 identificar "$pub"
@@ -103,7 +103,7 @@ sha_ponta="$(commitar "$pub" "ponta sem a ancora")"
 git init -q -b master "$erp"
 identificar "$erp"
 modelo "$erp/src/hardness3/smarty/templates/index.tpl" "base"
-printf '%s\n' "$sha_base" >"$erp/bin/ponto"
+printf '%s\n' "$sha_base" >"$erp/ferramentas/ponto"
 commitar "$erp" "template na base" >/dev/null
 antes_head="$(git -C "$erp" rev-parse HEAD)"
 
@@ -113,7 +113,7 @@ fi
 if ! grep -q "não encaixa" "$erro"; then
   reclamar "a parada não explicou a âncora: $(cat "$erro")"
 fi
-if [ "$(tr -d '[:space:]' <"$erp/bin/ponto")" != "$sha_base" ]; then
+if [ "$(tr -d '[:space:]' <"$erp/ferramentas/ponto")" != "$sha_base" ]; then
   reclamar "a âncora ausente avançou o ponto"
 fi
 if [ -n "$(git -C "$erp" branch --list 'publicacao/*')" ]; then
@@ -128,7 +128,7 @@ fi
 erp="$trabalho/erp-uma-vez"
 pub="$trabalho/pub-uma-vez"
 clone="$trabalho/clone-uma-vez"
-mkdir -p "$erp/src/hardness3/smarty/templates" "$erp/bin" "$pub/smarty/templates"
+mkdir -p "$erp/src/hardness3/smarty/templates" "$erp/ferramentas" "$pub/smarty/templates"
 modelo "$pub/smarty/templates/index.tpl" "base"
 git init -q -b master "$pub"
 identificar "$pub"
@@ -148,7 +148,7 @@ identificar "$erp"
   printf '<!-- fixar -->\n'
   printf '\t<body style="overflow: hidden;">\n'
 } >"$erp/src/hardness3/smarty/templates/index.tpl"
-printf '%s\n' "$sha_base" >"$erp/bin/ponto"
+printf '%s\n' "$sha_base" >"$erp/ferramentas/ponto"
 commitar "$erp" "template com gancho" >/dev/null
 
 if ! bash "$comando" trazer --raiz "$erp" --publicacao "$clone" >"$saida" 2>"$erro"; then

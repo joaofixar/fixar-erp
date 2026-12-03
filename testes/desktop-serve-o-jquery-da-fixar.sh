@@ -7,7 +7,7 @@ set -euo pipefail
 raiz_repo="$(cd "$(dirname "$0")/.." && pwd)"
 pagina="$raiz_repo/src/hardness3/sistema/index-framework.php"
 nosso="$raiz_repo/backend/publico/jquery.js"
-adaptador="$raiz_repo/bin/adaptar-hardness.py"
+adaptador="$raiz_repo/ferramentas/adaptar-hardness.py"
 falhou=0
 
 reclamar() {
@@ -33,7 +33,7 @@ if [ ! -f "$pagina" ]; then
   reclamar "falta src/hardness3/sistema/index-framework.php, que monta a lista de scripts do desktop"
 else
   if grep -q -F -- "$deles" "$pagina"; then
-    reclamar "o desktop voltou a pedir static/js/jquery-1.6.2.min.js. Rode bin/adaptar-hardness.py em src/hardness3"
+    reclamar "o desktop voltou a pedir static/js/jquery-1.6.2.min.js. Rode ferramentas/adaptar-hardness.py em src/hardness3"
   fi
   vezes="$({ grep -o -F -- "$pedido" "$pagina" || true; } | wc -l | tr -d ' ')"
   if [ "$vezes" != "1" ]; then
@@ -65,7 +65,7 @@ elif command -v python3 >/dev/null 2>&1; then
   python="python3"
 else
   python=""
-  reclamar "falta o Python para rodar bin/adaptar-hardness.py"
+  reclamar "falta o Python para rodar ferramentas/adaptar-hardness.py"
 fi
 
 if [ -n "$python" ] && [ -f "$pagina" ]; then

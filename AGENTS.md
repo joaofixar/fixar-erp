@@ -2,7 +2,7 @@
 
 Para achar uma regra de negócio no Hardness, consulte primeiro o grafo pelo MCP `graphify` (servido a partir de `graphify-out/graph.json`). Depois confirme no arquivo em `src/hardness3` e cite `arquivo:linha`. Não invente coluna, tabela, rotina nem regra. Se o grafo e o código não disserem, pergunte.
 
-Se `graphify-out/graph.json` não existir, gere localmente com `bin/grafo` (`graphifyy==0.9.118` e `GRAPHIFY_BACKEND=none`). Não faça commit da saída.
+Se `graphify-out/graph.json` não existir, gere localmente com `ferramentas/grafo` (`graphifyy==0.9.118` e `GRAPHIFY_BACKEND=none`). Não faça commit da saída.
 
 ## Agent skills
 
