@@ -6,7 +6,7 @@ final class Contexto
 {
     public function __construct(
         public array $camadas = array(),
-        public ?\mysqli $conexao = null,
+        public ?Banco\Conexao $banco = null,
         public array $permissoes = array(),
         public ?string $preCadastro = null,
     ) {

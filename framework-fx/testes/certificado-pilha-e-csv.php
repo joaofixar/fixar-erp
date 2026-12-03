@@ -41,7 +41,8 @@ file_put_contents($diretorio . '/app.php', <<<'PHP'
 <?php
 return array('ocultar' => array('T140_Tipo_Certificado'));
 PHP);
-file_put_contents($diretorio . '/usuario.php', <<<'PHP'
+mkdir($diretorio . '/usuario');
+file_put_contents($diretorio . '/usuario/7.php', <<<'PHP'
 <?php
 return array(
     'rotulos' => array('T140_Certificadora' => 'Quem certificou'),
@@ -51,7 +52,9 @@ return array(
 );
 PHP);
 
-$camadas = Pilha::doDiretorio($diretorio);
+$camadas = Pilha::doDiretorio($diretorio, 0, 7);
+exigir(!isset(Pilha::doDiretorio($diretorio, 0, 8)['usuario']), 'a camada do usuario 7 nao vale para o 8');
+exigir(!isset(Pilha::doDiretorio($diretorio)['usuario']), 'sem usuario nao ha camada de usuario');
 $definicao = Definicao::grade(
     array(
         array('colunaValor' => 'T140_Tipo_Certificado', 'colunaTitulo' => 'Tipo'),
@@ -69,7 +72,8 @@ exigir($titulos['T140_Certificadora'] === 'Quem certificou', 'o rotulo do usuari
 exigir(!isset($camadas['global']) && !isset($camadas['perfil']), 'camada ausente nao entra');
 
 unlink($diretorio . '/app.php');
-unlink($diretorio . '/usuario.php');
+unlink($diretorio . '/usuario/7.php');
+rmdir($diretorio . '/usuario');
 rmdir($diretorio);
 
 $colunas = array(

@@ -29,20 +29,17 @@ final class Tela
         $linhas = array();
         $total = null;
         $erros = array();
-        if ($contexto->conexao instanceof \mysqli) {
+        if ($contexto->banco !== null) {
             $consulta = $pedido->exportar ? $base : $sql;
-            $resultado = $contexto->conexao->query($consulta);
-            if ($resultado === false) {
-                $erros['sql'] = $contexto->conexao->error;
+            $lidas = $contexto->banco->consultar($consulta);
+            if ($lidas === false) {
+                $erros['sql'] = $contexto->banco->erro();
             } else {
-                $linhas = self::linhas($resultado);
-                $resultado->free();
+                $linhas = $lidas;
             }
-            $contagemResultado = $contexto->conexao->query($contagem);
-            if ($contagemResultado !== false) {
-                $linha = $contagemResultado->fetch_row();
-                $total = (int) ($linha[0] ?? 0);
-                $contagemResultado->free();
+            $contadas = $contexto->banco->consultar($contagem);
+            if (is_array($contadas) && isset($contadas[0]) && is_array($contadas[0])) {
+                $total = (int) reset($contadas[0]);
             }
         }
         $csv = $pedido->exportar ? Csv::montar(Sql::visiveis($definicao->colunas), $linhas) : '';
@@ -84,18 +81,5 @@ final class Tela
             return new Resposta('', $colunas, array('_formulario' => 'Nenhum campo para gravar.'));
         }
         return new Resposta($sql, $colunas, array(), comandos: $definicao->comandos);
-    }
-
-    private static function linhas(\mysqli_result $resultado): array
-    {
-        if (method_exists($resultado, 'fetch_all')) {
-            $linhas = $resultado->fetch_all(MYSQLI_ASSOC);
-            return is_array($linhas) ? $linhas : array();
-        }
-        $linhas = array();
-        while ($linha = $resultado->fetch_assoc()) {
-            $linhas[] = $linha;
-        }
-        return $linhas;
     }
 }

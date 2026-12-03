@@ -40,10 +40,18 @@ final class Sql
             $posicao = $encaixe[0][1];
             $antes = rtrim(substr($extra, 0, $posicao));
             $depois = ltrim(substr($extra, $posicao));
-            $meio = ($antes === '' ? '' : $antes . "\n") . 'WHERE ' . $where;
+            $meio = self::onde($antes, $where);
             return $sql . "\n" . $meio . "\n" . $depois;
         }
-        return $sql . "\n" . $extra . "\nWHERE " . $where;
+        return $sql . "\n" . self::onde($extra, $where);
+    }
+
+    private static function onde(string $antes, string $where): string
+    {
+        if (preg_match('/\bWHERE\b/i', $antes) === 1) {
+            return $antes . ' AND ' . $where;
+        }
+        return ($antes === '' ? '' : $antes . "\n") . 'WHERE ' . $where;
     }
 
     public static function contagem(Definicao $definicao, string $where): string

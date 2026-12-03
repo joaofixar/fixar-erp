@@ -29,11 +29,23 @@ final class Pilha
         return self::repor($definicao, $colunas, $definicao->campos);
     }
 
-    public static function doDiretorio(string $diretorio): array
+    /**
+     * app.php e global.php valem para todos; perfil/<id>.php e usuario/<id>.php só para aquele perfil e usuário.
+     */
+    public static function doDiretorio(string $diretorio, int $perfil = 0, int $usuario = 0): array
     {
+        $arquivos = array(
+            'app' => 'app.php',
+            'global' => 'global.php',
+            'perfil' => $perfil > 0 ? 'perfil' . DIRECTORY_SEPARATOR . $perfil . '.php' : '',
+            'usuario' => $usuario > 0 ? 'usuario' . DIRECTORY_SEPARATOR . $usuario . '.php' : '',
+        );
         $camadas = array();
         foreach (self::ORDEM as $nome) {
-            $arquivo = $diretorio . DIRECTORY_SEPARATOR . $nome . '.php';
+            if ($arquivos[$nome] === '') {
+                continue;
+            }
+            $arquivo = $diretorio . DIRECTORY_SEPARATOR . $arquivos[$nome];
             if (!is_file($arquivo)) {
                 continue;
             }

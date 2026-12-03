@@ -4,20 +4,133 @@ $autoload = array(
     '/framework-fx/autoload.php',
     dirname(__DIR__, 2) . '/framework-fx/autoload.php',
 );
-foreach ($autoload as $caminho) {
-    if (is_file($caminho)) {
-        require_once $caminho;
+foreach ($autoload as $caminhoAutoload) {
+    if (is_file($caminhoAutoload)) {
+        require_once $caminhoAutoload;
         break;
     }
 }
+
+use Fx\Framework\Banco\Mysqli as BancoMysqli;
+use Fx\Framework\Literal;
+use Fx\Framework\Rota\Certificado;
 
 if (session_status() !== PHP_SESSION_ACTIVE) {
     session_start();
 }
 
 $temEmpresa = !empty($_SESSION['Empresa_Atual']);
-// No contêiner o document root é src/, então o Hardness fica ao lado deste arquivo.
-$resposta = Fx\Framework\Rota\Certificado::atender($temEmpresa, dirname(__DIR__) . '/hardness3');
+$raiz = dirname(__DIR__) . '/hardness3';
+$banco = null;
+$diretorioArquivo = '';
+$permissoes = array();
+$preCadastro = null;
+$query = (string) ($_SERVER['QUERY_STRING'] ?? '');
+$modulo = (string) ($_GET['modulo'] ?? 'cad');
+$tela = (string) ($_GET['tela'] ?? 'cad007');
+$nomeBanco = '';
+
+if ($temEmpresa && is_file($raiz . '/bibliotecas/confUsuario.php')) {
+    require $raiz . '/bibliotecas/confUsuario.php';
+    if (
+        isset($confUsuario['dbHost'], $confUsuario['dbUser'], $confUsuario['dbPass'], $confUsuario['dbDatabase'])
+        && class_exists('mysqli')
+    ) {
+        mysqli_report(MYSQLI_REPORT_OFF);
+        $conexao = @new mysqli(
+            (string) $confUsuario['dbHost'],
+            (string) $confUsuario['dbUser'],
+            (string) $confUsuario['dbPass'],
+            (string) $confUsuario['dbDatabase']
+        );
+        if ($conexao->connect_errno === 0) {
+            $conexao->set_charset('utf8mb4');
+            $banco = new BancoMysqli($conexao);
+            $nomeBanco = (string) $confUsuario['dbDatabase'];
+        }
+    }
+}
+
+$perfil = isset($_SESSION['Perfil_Usuario']) ? (int) $_SESSION['Perfil_Usuario'] : 0;
+if ($banco !== null) {
+    if ($perfil > 0) {
+        $liberadas = $banco->consultar(
+            'SELECT C030_C029_Id FROM C030 WHERE C030_C021_Id = ' . $perfil . " AND C030_Acesso_Liberado = 'S'"
+        );
+        if (is_array($liberadas)) {
+            foreach ($liberadas as $liberada) {
+                if (isset($liberada['C030_C029_Id'])) {
+                    $permissoes[] = (int) $liberada['C030_C029_Id'];
+                }
+            }
+        }
+    }
+    $acaoId = Certificado::consulta($query, 'acaoId');
+    if ($acaoId !== '' && $modulo === 'cad' && $tela === 'cad007') {
+        $flag = $banco->consultar(
+            'SELECT D001_Flag_Pre_Cadastro AS flag FROM T140 LEFT JOIN D001 ON D001_Id = T140_D001_Id WHERE T140_Id = '
+            . Literal::texto($acaoId) . ' LIMIT 1'
+        );
+        if (is_array($flag) && isset($flag[0]['flag']) && $flag[0]['flag'] !== null && $flag[0]['flag'] !== '') {
+            $preCadastro = (string) $flag[0]['flag'];
+        }
+    }
+}
+
+$arquivoFiltro = '';
+$diretorioPilha = '';
+$usuario = isset($_SESSION['Usuario_Atual']) ? (int) $_SESSION['Usuario_Atual'] : 0;
+$telaConhecida = preg_match('/^[a-z0-9]+$/', $modulo) === 1 && preg_match('/^[a-z0-9]+$/', $tela) === 1;
+if ($nomeBanco !== '' && preg_match('/^[A-Za-z0-9_]+$/', $nomeBanco) === 1 && $telaConhecida) {
+    if ($modulo === 'cad' && $tela === 'cad007') {
+        $diretorioArquivo = $raiz . '/dados_usuarios/' . $nomeBanco . '/certificados';
+    }
+    if ($usuario > 0) {
+        $baseFx = $raiz . '/dados_usuarios/' . $nomeBanco . '/fx';
+        $arquivoFiltro = $baseFx . '/' . $usuario . '/gridFiltro/' . $modulo . '-' . $tela . '.json';
+        $diretorioPilha = $baseFx . '/' . $modulo . '/' . $tela;
+    }
+}
+
+$arquivo = null;
+if (isset($_FILES['uploadArquivo']) && is_array($_FILES['uploadArquivo'])) {
+    $envio = $_FILES['uploadArquivo'];
+    $erroEnvio = (int) ($envio['error'] ?? UPLOAD_ERR_NO_FILE);
+    $nomeEnvio = (string) ($envio['name'] ?? '');
+    $origemEnvio = (string) ($envio['tmp_name'] ?? '');
+    if ($erroEnvio === UPLOAD_ERR_OK && $nomeEnvio !== '' && is_uploaded_file($origemEnvio)) {
+        $arquivo = array(
+            'nome' => $nomeEnvio,
+            'origem' => $origemEnvio,
+        );
+    }
+}
+
+$divId = Certificado::identificador((string) ($_POST['divId'] ?? ''));
+$divPai = Certificado::identificador((string) ($_POST['divIdParent'] ?? ''));
+$gravar = ($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && (string) ($_POST['gravar'] ?? '') === '1';
+
+$resposta = Certificado::atender(
+    $temEmpresa,
+    $raiz,
+    $banco,
+    (string) ($_GET['caminho'] ?? ''),
+    $query,
+    $_POST,
+    $gravar,
+    $arquivo,
+    $diretorioArquivo,
+    $permissoes,
+    $preCadastro,
+    $divId,
+    $divPai,
+    $modulo,
+    $tela,
+    $arquivoFiltro,
+    $diretorioPilha,
+    $perfil,
+    $usuario,
+);
 http_response_code($resposta['status']);
 if ($resposta['destino'] !== '') {
     header('Location: ' . $resposta['destino']);

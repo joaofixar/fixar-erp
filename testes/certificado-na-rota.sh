@@ -45,7 +45,15 @@ grep -q 'Certificadora' "$corpo" || {
   echo "FALHOU: a grade nao mostrou a coluna" >&2
   exit 1
 }
-grep -q 'abrirJanela(' "$corpo" || {
-  echo "FALHOU: a grade nao emitiu abrirJanela" >&2
+grep -q 'divToScroll' "$corpo" || {
+  echo "FALHOU: a grade nao ficou em divToScroll" >&2
+  exit 1
+}
+grep -q 'gridFiltro' "$corpo" || {
+  echo "FALHOU: a grade nao trouxe o filtro" >&2
+  exit 1
+}
+grep -q 'buttonsBottomTop' "$corpo" || {
+  echo "FALHOU: a grade nao trouxe a barra" >&2
   exit 1
 }

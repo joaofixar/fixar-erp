@@ -6,6 +6,7 @@ if (PHP_SAPI !== 'cli') {
 
 require_once dirname(__DIR__) . '/autoload.php';
 
+use Fx\Framework\Banco\Mysqli as BancoMysqli;
 use Fx\Framework\Contexto;
 use Fx\Framework\Leitor\Certificado;
 use Fx\Framework\Pedido;
@@ -37,7 +38,7 @@ $definicao = Certificado::grade();
 $pedido = new Pedido('cad/cad007/grid/cad007grid01', tamanho: 20, pagina: 1);
 $mysqli->begin_transaction();
 try {
-    $resposta = Tela::abrir(new Contexto(conexao: $mysqli), $definicao, $pedido);
+    $resposta = Tela::abrir(new Contexto(banco: new BancoMysqli($mysqli)), $definicao, $pedido);
 } finally {
     $mysqli->rollback();
     $mysqli->close();

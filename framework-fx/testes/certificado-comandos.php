@@ -28,9 +28,10 @@ function exigir($ok, $mensagem)
 $grade = Certificado::grade();
 $resposta = Tela::abrir(new Contexto(), $grade, new Pedido('cad/cad007/grid/cad007grid01', divId: 'div-grade'));
 $html = Fragmento::grade($grade, $resposta, new Pedido('cad/cad007/grid/cad007grid01', divId: 'div-grade'));
-exigir(strpos($html, '/cad/cad007/content/cad007content02Editar/') !== false, 'o clique abre a edicao');
+exigir(strpos($html, '/fx/cad/cad007/form/') !== false, 'o clique abre a edicao');
+exigir(strpos($html, '&acaoId=') !== false, 'a edicao leva o id');
 exigir(strpos($html, '[1200,700]') !== false, 'a edicao abre em 1200 por 700');
-exigir(strpos($html, '/cad/cad007/content/cad007content02/') !== false, 'incluir abre o cadastro');
+exigir(strpos($html, 'buttonsBottomTop') !== false, 'incluir fica na barra');
 exigir(strpos($html, '[520,280]') !== false, 'incluir abre em 520 por 280');
 exigir(strpos($html, 'abrirJanela(') !== false, 'o fragmento emite abrirJanela');
 

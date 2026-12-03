@@ -1,0 +1,92 @@
+<?php
+
+namespace Fx\Framework\Leitor;
+
+final class Programa
+{
+    public static function capturar(?string $raiz, string $arquivo, string $case, ?string $acaoId = null): array
+    {
+        require_once __DIR__ . '/Stubs.php';
+        $g = array(
+            'r' => array(3 => $case),
+            'r_' => $arquivo,
+            'divId' => 'fx-div',
+            'divIdRoot' => 'fx-raiz',
+            'ui' => new class {
+                public function gridFiltroExtra(mixed ...$argumentos): string
+                {
+                    $extra = $argumentos[2] ?? '';
+                    return is_string($extra) ? $extra : '';
+                }
+
+                public function gridFiltroPrint(mixed $filtro): string
+                {
+                    return '';
+                }
+
+                public function grid(mixed $grid, mixed $dados): array
+                {
+                    return array('thead' => '', 'tbody' => '', 'tfoot' => '');
+                }
+            },
+            'sqlAuto' => new class {
+                public function gerarSQLGrid(mixed ...$argumentos): array
+                {
+                    return array('', array());
+                }
+            },
+            'smarty' => new class {
+                public function assign(mixed ...$argumentos): void
+                {
+                }
+
+                public function display(mixed $template): void
+                {
+                }
+
+                public function fetch(mixed $template): string
+                {
+                    return '';
+                }
+            },
+        );
+        $r_acaoId = $acaoId;
+        $_REQUEST['acaoId'] = $acaoId ?? '';
+        unset($_REQUEST['tab']);
+        $grid = null;
+        $from = null;
+        $extra = null;
+        $gridFiltro = null;
+        $form = null;
+        $form_tabela = null;
+        $form_campo_pk = null;
+        $tabsList = array();
+        $diretorio = getcwd();
+        $base = self::raiz($raiz);
+        chdir($base);
+        ob_start();
+        try {
+            include $arquivo;
+        } finally {
+            ob_end_clean();
+            if ($diretorio !== false) {
+                chdir($diretorio);
+            }
+        }
+        return compact('grid', 'from', 'extra', 'gridFiltro', 'form', 'form_tabela', 'form_campo_pk');
+    }
+
+    public static function raiz(?string $raiz): string
+    {
+        if ($raiz !== null && $raiz !== '') {
+            return $raiz;
+        }
+        return dirname(__DIR__, 3) . '/src/hardness3';
+    }
+
+    public static function texto(string $valor): string
+    {
+        $valor = str_replace("\r\n", "\n", $valor);
+        return str_replace("\r", "\n", $valor);
+    }
+}
