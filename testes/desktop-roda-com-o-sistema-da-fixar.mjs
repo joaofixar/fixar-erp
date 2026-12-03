@@ -115,18 +115,13 @@ async function item(nome) {
   return botao;
 }
 
-// A inclusão monta os campos em pedidos seguidos; o formulário está pronto quando a rede
-// sossega e a conta para.
-async function camposDepoisDeAssentar(janela) {
+// A conta fica na primeira aba. As outras chegam depois, uma por vez, com segundos de
+// intervalo, e a conta da janela inteira muda conforme a hora em que se olha.
+async function camposDaPrimeiraAba(janela) {
+  const painel = janela.locator(".ui-tabs-panel").first();
+  await painel.locator("input, select, textarea").first().waitFor({ state: "attached" });
   await pagina.waitForLoadState("networkidle").catch(() => {});
-  let campos = -1;
-  for (let iguais = 0, voltas = 0; iguais < 4 && voltas < 40; voltas++) {
-    await pagina.waitForTimeout(700);
-    const agora = await janela.locator("input, select, textarea").count();
-    iguais = agora === campos ? iguais + 1 : 0;
-    campos = agora;
-  }
-  return campos;
+  return painel.locator("input, select, textarea").count();
 }
 
 try {
@@ -191,12 +186,13 @@ try {
     .filter({ has: pagina.locator(".ui-dialog-titlebar", { hasText: "Clientes/Fornecedores" }) })
     .last();
   await janela.waitFor();
-  await janela.locator("input, select, textarea").first().waitFor({ state: "attached" });
-  const campos = await camposDepoisDeAssentar(janela);
+  const campos = await camposDaPrimeiraAba(janela);
   const abas = await janela.locator(".ui-tabs-nav li").count();
-  assert.ok(campos > 20, "a inclusão abriu com " + campos + " campos");
+  assert.ok(campos > 20, "a primeira aba da inclusão abriu com " + campos + " campos");
   assert.ok(abas > 1, "a inclusão abriu com " + abas + " abas");
-  dizer("  " + filtros + " campos de filtro; inclusão com " + campos + " campos e " + abas + " abas");
+  dizer(
+    "  " + filtros + " campos de filtro; inclusão com " + abas + " abas e " + campos + " campos na primeira",
+  );
 
   dizer("A janela e a aba fecham");
   const fechar = janela.locator("> .ui-dialog-titlebar .ui-dialog-titlebar-close");
