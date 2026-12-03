@@ -20,4 +20,4 @@ O shell é a primeira entrada. Ele continua na frente das globais do `sistema.js
 - `testes/desktop-sai-das-fontes.sh` falha quando a fonte não passa nos tipos ou quando a saída no repositório não é a que o build produz. Ele precisa de Node e de `npm ci` em `framework-fx/desktop`.
 - O Tailwind lê as classes do `shell.js` gerado. Classe montada por concatenação não entra no CSS.
 - Os testes do shell em `testes/*.mjs` rodam sobre o `src/fx/shell.js` gerado.
-- Os tipos do jQuery são os da versão atual, e a página roda a 1.6.2. O tipo aceita chamada que a 1.6.2 não tem, como `.on`. Vale até o jQuery subir.
+- Os tipos do jQuery são os da versão atual, e a página roda a 1.8.3 (ADR 0017). O tipo aceita chamada que a 1.8.3 não tem, como `.finish`. Vale até o jQuery chegar à versão dos tipos.
