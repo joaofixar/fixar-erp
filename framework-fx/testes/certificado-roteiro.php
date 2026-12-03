@@ -8,7 +8,7 @@ require_once dirname(__DIR__) . '/autoload.php';
 
 use Fx\Framework\Banco\Conexao;
 use Fx\Framework\Regra\Certificado as Regra;
-use Fx\Framework\Rota\Certificado;
+use Fx\Framework\Rota\Tela as Rota;
 
 function falhar($mensagem)
 {
@@ -71,7 +71,7 @@ final class BancoRoteiro implements Conexao
 }
 
 $banco = new BancoRoteiro();
-Certificado::atender(true, null, $banco, '', 'T140_Certificadora=ACME');
+Rota::atender(true, null, $banco, '', 'T140_Certificadora=ACME');
 $filtrou = false;
 foreach ($banco->consultas as $sql) {
     if (str_contains($sql, 'T140_Certificadora LIKE ')) {
@@ -85,7 +85,7 @@ $campos = array(
     'T140_Data_Emissao' => '01/02/2024',
 );
 $soLink = new BancoRoteiro();
-$link = Certificado::atender(
+$link = Rota::atender(
     true,
     null,
     $soLink,
@@ -109,7 +109,7 @@ if (!is_dir($destino)) {
     mkdir($destino);
 }
 $soArquivo = new BancoRoteiro();
-$arquivo = Certificado::atender(
+$arquivo = Rota::atender(
     true,
     null,
     $soArquivo,
@@ -127,7 +127,7 @@ exigir($soArquivo->confirmou, 'so o arquivo confirma');
 exigir(strpos($arquivo['corpo'], "dialog('close')") !== false, 'so o arquivo fecha a janela');
 
 $juntos = new BancoRoteiro();
-$recusa = Certificado::atender(
+$recusa = Rota::atender(
     true,
     null,
     $juntos,

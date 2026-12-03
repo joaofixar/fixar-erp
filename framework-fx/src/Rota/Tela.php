@@ -14,9 +14,9 @@ use Fx\Framework\Pedido;
 use Fx\Framework\Pilha;
 use Fx\Framework\Regra\Certificado as RegraCertificado;
 use Fx\Framework\Resposta;
-use Fx\Framework\Tela;
+use Fx\Framework\Tela as Motor;
 
-final class Certificado
+final class Tela
 {
     public const SEM_PERMISSAO = 'Você não possui permissão para gravar neste cadastro.';
 
@@ -314,7 +314,7 @@ final class Certificado
             tamanho: 20,
             divId: $divId !== '' ? $divId : 'fx-' . $tela,
         );
-        $resposta = Tela::abrir(
+        $resposta = Motor::abrir(
             new Contexto(camadas: $camadas, banco: $banco),
             $definicao,
             $pedido,
@@ -377,7 +377,7 @@ final class Certificado
         if (!$gravar) {
             return self::mostrar($definicao, $pedido, array());
         }
-        $resposta = Tela::abrir(
+        $resposta = Motor::abrir(
             new Contexto(permissoes: $permissoes, preCadastro: $preCadastro),
             $definicao,
             $pedido,

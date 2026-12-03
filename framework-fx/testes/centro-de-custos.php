@@ -7,7 +7,7 @@ if (PHP_SAPI !== 'cli') {
 require_once dirname(__DIR__) . '/autoload.php';
 
 use Fx\Framework\Banco\Conexao;
-use Fx\Framework\Rota\Certificado;
+use Fx\Framework\Rota\Tela as Rota;
 
 function falhar($mensagem)
 {
@@ -66,11 +66,11 @@ final class BancoCentro implements Conexao
     }
 }
 
-$ausente = Certificado::atender(true, modulo: 'cad', tela: 'cad999');
+$ausente = Rota::atender(true, modulo: 'cad', tela: 'cad999');
 exigir($ausente['status'] === 404, 'tela fora do registro responde 404');
 
 $banco = new BancoCentro();
-$grade = Certificado::atender(true, null, $banco, '', 'D073_Nome=Alpha', modulo: 'cad', tela: 'cad015');
+$grade = Rota::atender(true, null, $banco, '', 'D073_Nome=Alpha', modulo: 'cad', tela: 'cad015');
 exigir($grade['status'] === 200, 'centro de custos responde 200');
 exigir(strpos($grade['corpo'], 'Centro custos') !== false, 'a grade mostra o nome');
 exigir(strpos($grade['corpo'], '/fx/cad/cad015/form/') !== false, 'incluir abre o formulario novo');
@@ -88,10 +88,10 @@ foreach ($banco->consultas as $sql) {
     exigir(str_contains($sql, 'AND'), 'o filtro entra com and: ' . $sql);
 }
 
-$pagina = Certificado::atender(true, null, $banco, '', 'pagina=2', modulo: 'cad', tela: 'cad015');
+$pagina = Rota::atender(true, null, $banco, '', 'pagina=2', modulo: 'cad', tela: 'cad015');
 exigir(strpos($pagina['corpo'], '>Anterior<') !== false, 'a segunda pagina oferece a anterior');
 
-$form = Certificado::atender(true, caminho: 'form', modulo: 'cad', tela: 'cad015');
+$form = Rota::atender(true, caminho: 'form', modulo: 'cad', tela: 'cad015');
 exigir(strpos($form['corpo'], '<select') !== false, 'ativo vira select');
 exigir(strpos($form['corpo'], 'value="S"') !== false, 'sim vale S');
 exigir(strpos($form['corpo'], 'value="N"') !== false, 'nao vale N');
@@ -99,7 +99,7 @@ exigir(strpos($form['corpo'], '/fx/cad/cad015/form/') !== false, 'o formulario p
 exigir(strpos($form['corpo'], "dialog('close')") === false, 'abrir o formulario nao fecha a janela');
 
 $grava = new BancoCentro();
-$gravado = Certificado::atender(
+$gravado = Rota::atender(
     true,
     null,
     $grava,
@@ -116,7 +116,7 @@ exigir(str_contains($grava->sqls[0], "'S'"), 'o select grava S');
 exigir(strpos($gravado['corpo'], "dialog('close')") !== false, 'gravar fecha a janela');
 
 $semPermissao = new BancoCentro();
-$barrado = Certificado::atender(
+$barrado = Rota::atender(
     true,
     null,
     $semPermissao,
@@ -129,7 +129,7 @@ $barrado = Certificado::atender(
     tela: 'cad015',
 );
 exigir($semPermissao->sqls === array(), 'sem a permissao 9 nao grava');
-exigir(strpos($barrado['corpo'], Certificado::SEM_PERMISSAO) !== false, 'sem a permissao 9 avisa');
+exigir(strpos($barrado['corpo'], Rota::SEM_PERMISSAO) !== false, 'sem a permissao 9 avisa');
 
 $diretorio = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'fx-centro-' . getmypid();
 $arquivo = $diretorio . DIRECTORY_SEPARATOR . 'cad-cad015.json';
@@ -137,18 +137,18 @@ if (!is_dir($diretorio)) {
     mkdir($diretorio);
 }
 file_put_contents($arquivo, 'a:1:{s:9:"D073_Nome";s:5:"Velho";}');
-$serial = Certificado::atender(true, modulo: 'cad', tela: 'cad015', arquivoFiltro: $arquivo);
+$serial = Rota::atender(true, modulo: 'cad', tela: 'cad015', arquivoFiltro: $arquivo);
 exigir(strpos($serial['corpo'], 'value="Velho"') === false, 'arquivo serializado do hardness nao e lido');
 
-Certificado::atender(true, null, null, '', 'D073_Nome=Alpha', modulo: 'cad', tela: 'cad015', arquivoFiltro: $arquivo);
+Rota::atender(true, null, null, '', 'D073_Nome=Alpha', modulo: 'cad', tela: 'cad015', arquivoFiltro: $arquivo);
 $texto = file_get_contents($arquivo);
 exigir(is_string($texto) && str_starts_with(ltrim($texto), '{'), 'filtrar grava json');
-$lembrado = Certificado::atender(true, modulo: 'cad', tela: 'cad015', arquivoFiltro: $arquivo);
+$lembrado = Rota::atender(true, modulo: 'cad', tela: 'cad015', arquivoFiltro: $arquivo);
 exigir(strpos($lembrado['corpo'], 'value="Alpha"') !== false, 'sem query a grade reabre o ultimo filtro');
 $antes = file_get_contents($arquivo);
-Certificado::atender(true, null, null, '', 'pagina=2', modulo: 'cad', tela: 'cad015', arquivoFiltro: $arquivo);
+Rota::atender(true, null, null, '', 'pagina=2', modulo: 'cad', tela: 'cad015', arquivoFiltro: $arquivo);
 exigir(file_get_contents($arquivo) === $antes, 'paginar nao regrava o filtro');
-Certificado::atender(true, null, null, '', 'limpar=1', modulo: 'cad', tela: 'cad015', arquivoFiltro: $arquivo);
+Rota::atender(true, null, null, '', 'limpar=1', modulo: 'cad', tela: 'cad015', arquivoFiltro: $arquivo);
 exigir(!is_file($arquivo), 'limpar apaga o json');
 
 $pilha = $diretorio . DIRECTORY_SEPARATOR . 'pilha';
@@ -160,13 +160,13 @@ if (!is_dir($pilha . DIRECTORY_SEPARATOR . 'usuario')) {
 }
 $camadaUsuario = $pilha . DIRECTORY_SEPARATOR . 'usuario' . DIRECTORY_SEPARATOR . '5.php';
 file_put_contents($camadaUsuario, "<?php\nreturn array('ocultar' => array('D073_Id'));\n");
-$outro = Certificado::atender(true, modulo: 'cad', tela: 'cad015', diretorioPilha: $pilha, usuario: 6);
+$outro = Rota::atender(true, modulo: 'cad', tela: 'cad015', diretorioPilha: $pilha, usuario: 6);
 exigir(strpos($outro['corpo'], '>Id<') !== false, 'a camada de um usuario nao vale para outro');
-$oculto = Certificado::atender(true, modulo: 'cad', tela: 'cad015', diretorioPilha: $pilha, usuario: 5);
+$oculto = Rota::atender(true, modulo: 'cad', tela: 'cad015', diretorioPilha: $pilha, usuario: 5);
 exigir(strpos($oculto['corpo'], 'Centro custos') !== false, 'a pilha conserva a coluna de nome');
 exigir(strpos($oculto['corpo'], '>Id<') === false, 'a pilha oculta a coluna pedida');
 file_put_contents($camadaUsuario, "<?php\nreturn array('ocultar' => array('D073_Nome'));\n");
-$campoOculto = Certificado::atender(true, caminho: 'form', modulo: 'cad', tela: 'cad015', diretorioPilha: $pilha, usuario: 5);
+$campoOculto = Rota::atender(true, caminho: 'form', modulo: 'cad', tela: 'cad015', diretorioPilha: $pilha, usuario: 5);
 exigir(strpos($campoOculto['corpo'], '<label>Nome') === false, 'a pilha oculta o campo do formulario');
 exigir(strpos($campoOculto['corpo'], '<label>Ativo') !== false, 'a pilha conserva o campo ativo');
 

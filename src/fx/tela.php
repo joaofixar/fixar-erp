@@ -13,7 +13,7 @@ foreach ($autoload as $caminhoAutoload) {
 
 use Fx\Framework\Banco\Mysqli as BancoMysqli;
 use Fx\Framework\Literal;
-use Fx\Framework\Rota\Certificado;
+use Fx\Framework\Rota\Tela;
 
 if (session_status() !== PHP_SESSION_ACTIVE) {
     session_start();
@@ -65,7 +65,7 @@ if ($banco !== null) {
             }
         }
     }
-    $acaoId = Certificado::consulta($query, 'acaoId');
+    $acaoId = Tela::consulta($query, 'acaoId');
     if ($acaoId !== '' && $modulo === 'cad' && $tela === 'cad007') {
         $flag = $banco->consultar(
             'SELECT D001_Flag_Pre_Cadastro AS flag FROM T140 LEFT JOIN D001 ON D001_Id = T140_D001_Id WHERE T140_Id = '
@@ -106,11 +106,11 @@ if (isset($_FILES['uploadArquivo']) && is_array($_FILES['uploadArquivo'])) {
     }
 }
 
-$divId = Certificado::identificador((string) ($_POST['divId'] ?? ''));
-$divPai = Certificado::identificador((string) ($_POST['divIdParent'] ?? ''));
+$divId = Tela::identificador((string) ($_POST['divId'] ?? ''));
+$divPai = Tela::identificador((string) ($_POST['divIdParent'] ?? ''));
 $gravar = ($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && (string) ($_POST['gravar'] ?? '') === '1';
 
-$resposta = Certificado::atender(
+$resposta = Tela::atender(
     $temEmpresa,
     $raiz,
     $banco,

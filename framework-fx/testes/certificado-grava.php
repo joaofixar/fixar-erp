@@ -8,7 +8,7 @@ require_once dirname(__DIR__) . '/autoload.php';
 
 use Fx\Framework\Banco\Conexao;
 use Fx\Framework\Regra\Certificado as Regra;
-use Fx\Framework\Rota\Certificado;
+use Fx\Framework\Rota\Tela as Rota;
 
 function falhar($mensagem)
 {
@@ -71,7 +71,7 @@ $campos = array(
 );
 
 $conflito = new BancoMemoria();
-$recusa = Certificado::atender(
+$recusa = Rota::atender(
     true,
     null,
     $conflito,
@@ -89,7 +89,7 @@ exigir($conflito->sqls === array(), 'o conflito nao grava');
 
 foreach (array('shell.php', 'shell.PHTML', 'cert.pdf.php', 'semextensao', '.htaccess') as $perigoso) {
     $script = new BancoMemoria();
-    $barrado = Certificado::atender(
+    $barrado = Rota::atender(
         true,
         null,
         $script,
@@ -111,7 +111,7 @@ $origem = tempnam(sys_get_temp_dir(), 'fxc');
 $diretorio = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'fx-cert-' . uniqid();
 file_put_contents($origem, 'pdf');
 $grava = new BancoMemoria();
-$ok = Certificado::atender(
+$ok = Rota::atender(
     true,
     null,
     $grava,
@@ -139,7 +139,7 @@ unlink($origem);
 rmdir($diretorio);
 
 $soLink = new BancoMemoria();
-$link = Certificado::atender(
+$link = Rota::atender(
     true,
     null,
     $soLink,
@@ -156,7 +156,7 @@ exigir(strpos($soLink->sqls[0], 'T140_Nome_Arquivo') === false, 'so o link nao g
 exigir($soLink->confirmou === true && $soLink->desfez === false, 'o link confirma a gravacao');
 
 $falha = new BancoMemoria();
-$quebrado = Certificado::atender(
+$quebrado = Rota::atender(
     true,
     null,
     $falha,

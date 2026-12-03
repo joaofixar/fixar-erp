@@ -12,7 +12,7 @@ use Fx\Framework\Html\Fragmento;
 use Fx\Framework\Leitor\Certificado;
 use Fx\Framework\Pedido;
 use Fx\Framework\Resposta;
-use Fx\Framework\Rota\Certificado as Rota;
+use Fx\Framework\Rota\Tela as Rota;
 use Fx\Framework\Tela;
 
 function falhar($mensagem)

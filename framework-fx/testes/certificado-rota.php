@@ -6,7 +6,7 @@ if (PHP_SAPI !== 'cli') {
 
 require_once dirname(__DIR__) . '/autoload.php';
 
-use Fx\Framework\Rota\Certificado;
+use Fx\Framework\Rota\Tela as Rota;
 
 function falhar($mensagem)
 {
@@ -21,12 +21,12 @@ function exigir($ok, $mensagem)
     }
 }
 
-$anonimo = Certificado::atender(false);
+$anonimo = Rota::atender(false);
 exigir($anonimo['status'] === 302, 'sem empresa responde como o login');
 exigir($anonimo['destino'] === '/login', 'sem empresa vai para /login');
 exigir(strpos($anonimo['corpo'], 'T140_') === false, 'sem empresa a grade nao abre');
 
-$logado = Certificado::atender(true);
+$logado = Rota::atender(true);
 exigir($logado['status'] === 200, 'com empresa a grade responde 200');
 exigir(strpos($logado['corpo'], 'Certificadora') !== false, 'a grade mostra a coluna');
 exigir(strpos($logado['corpo'], 'abrirJanela(') !== false, 'a grade emite o comando da janela');
