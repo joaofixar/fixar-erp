@@ -79,6 +79,8 @@ src/hardness3/**/*[Vv]edapar*
 /ferramentas/deofuscar/vendor/
 # Dependências do deofuscador de JavaScript. Instalar com npm ci em ferramentas/deofuscar-js.
 /ferramentas/deofuscar-js/node_modules/
+# Dependências do build do desktop. Instalar com npm ci em framework-fx/desktop.
+/framework-fx/desktop/node_modules/
 
 # Grafo do Graphify: só local. Gerar com bin/grafo.
 /graphify-out/

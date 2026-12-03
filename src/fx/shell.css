@@ -93,7 +93,7 @@
   .tw\:z-200001 {
     z-index: 200001;
   }
-  .tw\:z-\[200002\] {
+  .tw\:z-200002 {
     z-index: 200002;
   }
   .tw\:m-0 {
@@ -158,8 +158,8 @@
   .tw\:h-8 {
     height: calc(var(--tw-spacing) * 8);
   }
-  .tw\:h-\[52px\] {
-    height: 52px;
+  .tw\:h-13 {
+    height: calc(var(--tw-spacing) * 13);
   }
   .tw\:h-dvh {
     height: 100dvh;
