@@ -12,7 +12,13 @@ import { estado, indiceDaAba } from "./estado";
 import { fecharJanelasSoltas, medirArea, semDialogoVisivel } from "./janelas";
 import { ehTelaDoMenu, entradaDaRaiz, tamanhoDeTela } from "./menu";
 
-// Posições da lista de argumentos do abrirJanela (src/fx/sistema.js).
+// O abrirJanela é o de src/sistema/janelas.ts. O shell repassa a lista de argumentos como
+// chegou e só troca posições dela.
+type AbrirJanela = typeof abrirJanela;
+type Argumentos = Parameters<AbrirJanela>;
+type Devolvido = ReturnType<AbrirJanela>;
+
+// Posições da lista de argumentos.
 const RAIZ = 1;
 const PAI = 2;
 const ID = 3;
@@ -37,10 +43,10 @@ function deveOcuparAArea(tamanho: unknown, posicao: unknown): boolean {
 
 // O abrirJanela troca o tamanho pedido pelo que a pessoa guardou para a URL.
 // A aba ocupa a área inteira.
-function abrirSemTamanhoGuardado(contexto: unknown, argumentos: unknown[]): unknown {
+function abrirSemTamanhoGuardado(contexto: unknown, argumentos: Argumentos): Devolvido {
   const original = abrirOriginal as AbrirJanela;
   const guardados = window.g?.tamanhosJanelas;
-  const url = argumentos[URL_DA_TELA] as string;
+  const url = argumentos[URL_DA_TELA];
   if (!guardados || !Object.prototype.hasOwnProperty.call(guardados, url)) {
     return original.apply(contexto, argumentos);
   }
@@ -53,9 +59,9 @@ function abrirSemTamanhoGuardado(contexto: unknown, argumentos: unknown[]): unkn
   }
 }
 
-function aoAbrirJanela(this: unknown, ...argumentos: unknown[]): unknown {
+function aoAbrirJanela(this: unknown, ...argumentos: Argumentos): Devolvido | undefined {
   const original = abrirOriginal as AbrirJanela;
-  const evento = argumentos[0] as { ctrlKey?: boolean } | null | undefined;
+  const evento = argumentos[0];
   let raiz = argumentos[RAIZ];
   let titulo = argumentos[TITULO];
   const tamanho = argumentos[TAMANHO];
@@ -93,7 +99,9 @@ function aoAbrirJanela(this: unknown, ...argumentos: unknown[]): unknown {
 
 export function ficarNaFrenteDoAbrirJanela(): void {
   abrirOriginal = window.abrirJanela ?? null;
-  window.abrirJanela = aoAbrirJanela;
+  // A versão do shell devolve undefined quando barra o cockpit do login; o tipo do
+  // abrirJanela só conhece true e false.
+  window.abrirJanela = aoAbrirJanela as AbrirJanela;
 }
 
 // O Hardness fecha a janela que deixou de ser a visível. A aba precisa ficar.

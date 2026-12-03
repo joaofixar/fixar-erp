@@ -69,14 +69,18 @@ export function tirarAtalhosDoMenu(): void {
 
 const TECLAS_DO_MENU = ["Up", "Down", "Left", "Right", "Enter", "Esc"];
 
+// O eventosTeclado é o de src/sistema/teclado.ts. O shell marca a versão dele para não
+// embrulhar duas vezes.
+type EventosTeclado = typeof eventosTeclado & { fxSemMenu?: boolean };
+
 // O eventosTeclado do Hardness anda no menu do topo quando um grupo dele está aberto.
 // O shell fecha esse grupo antes, e a tecla segue para o miolo.
 export function tirarTeclasDoMenu(): void {
-  const original = window.eventosTeclado;
+  const original: EventosTeclado = window.eventosTeclado;
   if (typeof original !== "function") return;
   if (original.fxSemMenu) return;
-  const semMenu: EventosTeclado = function (this: unknown, ...argumentos: unknown[]) {
-    if (TECLAS_DO_MENU.includes(argumentos[0] as string)) {
+  const semMenu: EventosTeclado = function (this: unknown, ...argumentos) {
+    if (TECLAS_DO_MENU.includes(argumentos[0])) {
       const aberto = document.querySelector("#topoMenu #barra li a.hover");
       if (aberto && window.jQuery) {
         window.jQuery("#topoMenu #barra li a.hover").trigger("mouseout");

@@ -1,9 +1,15 @@
 /**
+ * Gerado de framework-fx/desktop/src/sistema por construir.mjs. Não editar aqui:
+ * mudar a fonte e rodar npm run build em framework-fx/desktop.
+ *
  * Nasceu do sistema.js que o Hardness publica ofuscado, reescrito por ferramentas/deofuscar-js.
  * Os nomes _0x… são os que o ofuscador deixou; cada um ganha nome quando a parte dele for reescrita.
  *
  * Origem: sha256 fa5a915b00e18643cddeb5cb5c9fcc1771ab4118999ce7b3c1a1ba347412c999
  */
+
+// --- src/sistema/partida.ts
+// O que roda quando a página fica pronta.
 
 $(document).ready(function () {
   if (device == "mobile") {
@@ -1142,8 +1148,23 @@ $(document).ready(function () {
     false,
   );
 });
-var desktopHeight,
-  desktopWidth,
+
+// --- src/sistema/estado.ts
+// O estado do desktop, em variáveis globais que as telas também leem e escrevem.
+// O tipo de cada uma vem do uso nas partes de src/sistema. A que nenhuma parte usa fica
+// com o tipo do valor inicial. As partes ainda sem checagem não são conferidas contra
+// estes tipos; o shell é.
+
+/** Uma janela em windows[raiz][id]. O abrirJanela cria; o close do diálogo marca remove. */
+                        
+                
+                  
+                    
+                   
+ 
+
+var desktopHeight        , // sem valor até o primeiro fixDesktopSize
+  desktopWidth        , // idem
   desktopUp = 51,
   desktopUpFull = 51,
   desktopDown = 0,
@@ -1156,306 +1177,49 @@ var desktopHeight,
   closeLastBtn = true,
   spaceBtw = 0,
   ctrlAltPressed = false,
-  windows = {},
-  windowsHistory = [],
-  menuUniques = {},
+  windows                                               = {},
+  /** Ids de janela, na ordem em que o janelasHistorico anotou. */
+  windowsHistory           = [],
+  /** Id de janela que o menuId sorteou para cada código de tela. */
+  menuUniques                         = {},
   oneWindow = true,
-  currentFocus = null,
+  /** O campo do ui.form que está com o foco. */
+  currentFocus                     = null,
   prevenirColunaEditarDuplo = false,
-  diagramaNodeDataArray = [],
-  diagramaLinkDataArray = [],
-  diagramaProgs = [],
-  myDiagram = {},
+  diagramaNodeDataArray                                 = [],
+  diagramaLinkDataArray                                 = [],
+  diagramaProgs           = [],
+  myDiagram                          = {},
   diagramaId = "",
   messageAlertHover = false,
   fontSizeOption = false,
   codBarraLastTime = 0,
   codBarraScan = "",
   codBarraLendo = false,
-  alertasRemovidos = [],
+  /** Por id de alerta: [0] o momento em que saiu (getTime() / 100), [1] o style que tinha. */
+  alertasRemovidos              = [],
   abrirJanelaPermissao = "",
-  funcoesMensagens = {},
-  canvasImg,
-  notificacoesSuporte = [],
-  ultimoCampoTab = [],
+  funcoesMensagens                             = {},
+  canvasImg        , // sem valor até o abrirEmailSuporte
+  notificacoesSuporte            = [],
+  /** Vazio, ou o id da linha e o índice da célula em que o Tab clicou por último. */
+  ultimoCampoTab                                                   = [],
   menuOut = true,
-  menuKeyboardTimeout = false,
+  /** false, ou o id do setTimeout em curso. */
+  menuKeyboardTimeout                 = false,
   linhaSelecionadaModoCelula = true,
   colunaSelecionadaBackgroud = "",
   cabecalhoeditorTelaItemSelecionado = false,
   corpoeditorTelaItemSelecionado = false,
   rodapeeditorTelaItemSelecionado = false,
-  contadorAnterior,
+  contadorAnterior        , // sem valor até a primeira contagem de alertas
   contador = 0,
-  requisicoesAjax = {};
-function fixDesktopSize() {
-  if ($("#desktop").css("top") != "0px" && $("#desktop").css("top") != "auto") {
-    oneWindow = false;
-  }
-  var _0x149886 = $("#desktop");
-  _0x149886.css({
-    width: "100%",
-    height: "100%",
-  });
-  desktopHeight = _0x149886.height();
-  desktopWidth = _0x149886.width();
-  if (!oneWindow) {
-    _0x149886.height(desktopHeight - (desktopUp + desktopDown));
-    _0x149886.width(desktopWidth);
-    desktopHeight = _0x149886.height();
-  } else {
-    desktopHeight = desktopHeight - 4;
-    desktopWidth = desktopWidth - 17;
-  }
-}
-function acoesNotificacoes() {
-  $("#messageAlert .click")
-    .unbind()
-    .click(function (_0x4116b9) {
-      $("#messageAlert").css("z-index", 99999);
-      $("#messageAlert .messages span:first").html("Notificações");
-      $("#messageAlert .mensagemenviada").hide();
-      $("#messageAlert .body").show();
-      $("#messageAlert .body .itemAgendado").remove();
-      $("#messageAlert .alerts").data("piscando", 0);
-      $("#messageAlert .alerts").css({
-        "font-size": "14px",
-        background: "none",
-      });
-      if (!messageAlertHover) {
-        $("#messageAlert .boxenviarmensagem").hide();
-        $("#messageAlert .messages").show();
-        messageAlertHover = true;
-        $("body")
-          .unbind("click.message")
-          .bind("click.message", function (_0x54855a) {
-            $("#messageAlert .alerts").data("piscando", 0);
-            $("#messageAlert .alerts").css("font-size", "14px");
-            if (
-              !$(_0x54855a.target).hasClass("icone") &&
-              !$(_0x54855a.target).hasClass("alerts") &&
-              !$(_0x54855a.target).hasClass("exibirOcultarNotificacoes") &&
-              !$(_0x54855a.target).hasClass("refreshNotifications") &&
-              $(_0x54855a.target).closest(".ui-datepicker-calendar").size() == 0
-            ) {
-              $("#messageAlert").css("z-index", 1);
-              $("#messageAlert .messages").hide();
-              $("#messageAlert .exibirOcultarNotificacoes")
-                .attr({
-                  src: "/hardness3/static/img/check.png",
-                  title: "Exibir notificações ocultas",
-                })
-                .css({
-                  "-webkit-filter": "opacity(70%)",
-                  filter: "opacity(70%)",
-                })
-                .removeClass("exibindo");
-              var _0x569740 = $("#messageAlert .messages li.msgalert").each(function () {
-                var _0x45b8a3 = $(this).attr("style");
-                if (!_0x45b8a3.match(/lightgreen/)) {
-                  $(this).attr("style", "");
-                }
-              });
-              messageAlertHover = false;
-              $("body").unbind("click.message");
-            }
-          });
-        $("#messageAlert .messages .body").css("height", "auto");
-        if ($("#messageAlert .messages .body").height() > $("#desktop").height() - 50) {
-          $("#messageAlert .messages .body").height($("#desktop").height() - 50);
-        }
-      } else {
-        $("#messageAlert").css("z-index", 1);
-        $("#messageAlert .messages").hide();
-        var _0x194433 = $("#messageAlert .messages li.msgalert").each(function () {
-          var _0x5d1556 = $(this).attr("style");
-          if (!_0x5d1556.match(/lightgreen/)) {
-            $(this).attr("style", "");
-          }
-        });
-        messageAlertHover = false;
-        $("body").unbind("click.message");
-      }
-    });
-  $("#messageAlert .enviarMensagem")
-    .unbind()
-    .click(function (_0x490073) {
-      acaoListarAgendadas();
-      $("#messageAlert .messages span:first").html("Enviar uma Mensagem");
-      $("#messageAlert .body").show();
-      var _0x223e2a = $("#messageAlert .boxenviarmensagem");
-      if (_0x223e2a.is(":visible")) {
-        setTimeout(function () {
-          $("#messageAlert .body .itemAgendado").slideUp("fast");
-        }, 100);
-        $("#messageAlert .messages span:first").html("Notificações");
-        $("#messageAlert .boxenviarmensagem").slideUp("normal");
-      } else {
-        $("#messageAlert .messages span:first").html("Enviar uma Mensagem");
-        var _0xd2842b = $("#messageAlert .body .campoData");
-        _0xd2842b.datepicker({
-          dateFormat: "dd/mm/yy",
-        });
-        _0xd2842b.datepicker("option", "dayNamesMin", [
-          "Dom",
-          "Seg",
-          "Ter",
-          "Qua",
-          "Qui",
-          "Sex",
-          "Sab",
-        ]);
-        _0xd2842b.datepicker("option", "monthNames", [
-          "Janeiro",
-          "Fevereiro",
-          "Março",
-          "Abril",
-          "Maio",
-          "Junho",
-          "Julho",
-          "Agosto",
-          "Setembro",
-          "Outubro",
-          "Novembro",
-          "Dezembro",
-        ]);
-        $(".ui-datepicker-div")
-          .unbind("click")
-          .bind("click", function (_0x45ae6c) {
-            return false;
-          });
-        $("#messageAlert .body").slideDown("normal", function () {
-          _0x223e2a.find(".campoData").val("");
-          _0x223e2a.find(".campoTempo").val("00:00");
-          _0x223e2a.find("select").val(g.usuarioAtual);
-          _0x223e2a.find("textarea").val("");
-        });
-        _0x223e2a.find("select").val(0);
-        _0x223e2a.find("textarea").val("");
-        $("#messageAlert .boxenviarmensagem").slideDown("normal", function () {
-          $("#messageAlert .boxenviarmensagem select").focus();
-        });
-      }
-      return false;
-    });
-  $("#messageAlert .boxenviarmensagem")
-    .unbind()
-    .click(function (_0x34baad) {
-      if (_0x34baad.target.nodeName != "INPUT") return false;
-      else _0x34baad.stopPropagation();
-    });
-  $("#messageAlert .enviarSuporte")
-    .unbind()
-    .click(function (_0x26b26e) {
-      abrirEmailSuporte();
-    });
-  $("#topo .notificacoesSuporte")
-    .unbind()
-    .click(function (_0x479fa3) {
-      abrirEmailSuporte();
-    });
-  $("#messageAlert .refreshNotifications")
-    .unbind()
-    .click(function (_0xc5f77a) {
-      atualizarNotificacoes();
-    });
-  $("#messageAlert .exibirOcultarNotificacoes")
-    .unbind()
-    .click(function (_0x4c7e63) {
-      if ($(this).hasClass("exibindo")) {
-        $(this)
-          .attr({
-            src: "/hardness3/static/img/check.png",
-            title: "Exibir notificações desabilitadas",
-          })
-          .css({
-            "-webkit-filter": "opacity(70%)",
-            filter: "opacity(70%)",
-          })
-          .removeClass("exibindo");
-        $("#messageAlert .messages li[class*='alertidrootcache'].notifOculta").each(
-          function (_0x4f7ed1, _0x574a48) {
-            $(_0x574a48).css("display", "none");
-          },
-        );
-      } else {
-        $(this)
-          .attr({
-            src: "/hardness3/static/img/remove.png",
-            title: "Remover notificações desabilitadas",
-          })
-          .css({
-            "-webkit-filter": "opacity(70%)",
-            filter: "opacity(70%)",
-          })
-          .addClass("exibindo");
-        $("#messageAlert .messages li[class*='alertidrootcache']").each(
-          function (_0x3b0cbb, _0x22b46d) {
-            $(_0x22b46d).css("display", "flex");
-          },
-        );
-      }
-      $("#messageAlert .messages .body").css("height", "auto");
-      if ($("#messageAlert .messages .body").height() > $("#desktop").height() - 50) {
-        $("#messageAlert .messages .body").height($("#desktop").height() - 50);
-      }
-    });
-  $("#messageAlert .boxenviarmensagem button")
-    .unbind()
-    .click(function (_0x1cab17) {
-      var _0x542a33 = $("#messageAlert .boxenviarmensagem"),
-        _0x3e2919 = _0x542a33.find("select").val(),
-        _0x344940 = _0x542a33.find("textarea").val(),
-        _0x78f46a = _0x542a33.find("input").prop("checked") ? "S" : "N",
-        _0x2ff4ef = _0x542a33.find(".campoTempo").val(),
-        _0x166a36 = _0x542a33.find(".campoData").val();
-      if (isempty(_0x3e2919) || isempty(_0x344940) || _0x3e2919 <= 0) {
-        $("#messageAlert .boxenviarmensagem span").show();
-        setTimeout(function () {
-          $("#messageAlert .boxenviarmensagem span").hide();
-        }, 2000);
-      } else {
-        $.ajax({
-          url: "/sistema/funcoes/chat/enviarMensagem/",
-          dataType: "html",
-          data:
-            "ajax=true&C007_Id=" +
-            encodeURIComponent(_0x3e2919) +
-            "&Mensagem=" +
-            encodeURIComponent(_0x344940) +
-            "&travar=" +
-            encodeURIComponent(_0x78f46a) +
-            "&Tempo=" +
-            encodeURIComponent(_0x2ff4ef) +
-            "&Data=" +
-            encodeURIComponent(_0x166a36),
-          type: "post",
-          success: function (_0x2a75a5) {
-            $("#messageAlert .boxenviarmensagem").slideUp("fast", function () {
-              $("#messageAlert .messages span:first").html("Notificações");
-              $("#messageAlert .mensagemenviada").slideDown("fast");
-              if (isempty(_0x166a36)) {
-                setTimeout(function () {
-                  $("#messageAlert .body .itemAgendado").slideUp("fast");
-                }, 100);
-              }
-              setTimeout(function () {
-                $("#messageAlert .mensagemenviada").slideUp("fast");
-              }, 2000);
-              acaoListarAgendadas();
-              var _0x5ccafe = $("#messageAlert .boxenviarmensagem");
-              _0x5ccafe.find(".campoData").val("");
-              _0x5ccafe.find(".campoTempo").val("00:00");
-              _0x5ccafe.find("select").val(g.usuarioAtual);
-              _0x5ccafe.find("textarea").val("");
-            });
-            return false;
-          },
-        });
-      }
-      return false;
-    });
-}
+  /** Por id de div, os pedidos que o abortarRequisicoesAjax aborta. */
+  requisicoesAjax                                 = {};
+
+// --- src/sistema/senha.ts
+// O aviso de segurança da senha, pedido ao servidor quando a página fica pronta.
+
 $(function () {
   $.getJSON("/sistema/funcoes/senha/status/?ajax=true").done(function (_0x175cff) {
     if (!_0x175cff || !_0x175cff.code || typeof dialogConfirm === "undefined") return;
@@ -1793,151 +1557,76 @@ $(function () {
     }
   });
 });
-function opcoesZoom() {
-  $(".zoomButton")
-    .unbind()
-    .bind("click", function (_0x25a2d2) {
-      if (!fontSizeOption) {
-        var _0x10d761 = $(this);
-        _0x10d761.css("z-index", 99999);
-        var _0x90834 = $("<ul></ul>")
-            .addClass("dropdown-menu pull-left zoomOptions")
-            .attr("role", "menu")
-            .css({
-              display: "block",
-              top: "32px",
-              "margin-left": "-55px",
-              position: "absolute",
-              "min-width": "0px",
-              width: "180px",
-            }),
-          _0x56784c = parseInt($("body").css("font-size")),
-          _0x2b9c9d = "principal";
-        $('link[rel~="stylesheet"]').each(function () {
-          var _0x43af6d = ($(this).attr("href") || "").split(/[?#]/)[0],
-            _0x42b0e0 = _0x43af6d.match(
-              /\/static\/css\/tema-(2021|azul-claro-contraste|claro|escuro)\.css$/,
-            );
-          if (_0x42b0e0) {
-            _0x2b9c9d = _0x42b0e0[1] == "2021" ? "azul-claro" : _0x42b0e0[1];
-          }
-        });
-        var _0x235576 = $('<div id="layout">').appendTo("body").css("font-family");
-        $(
-          '<li style="color: var(--letra-dropdown-menu); text-align: center; border-bottom: 1px solid #e6e6e6; padding: 4px; margin-bottom: 4px;">Tamanho da fonte</li>',
-        ).appendTo(_0x90834);
-        $(
-          '<li role="presentation" onclick="alterarTamanhoFonte(12);" style="text-align: left; padding: 0 10px 0 6px;"><button class="ui-button ui-widget ui-state-default ui-corner-all ui-button-text-only zoomButtonOption-P zoomButtonOption' +
-            (_0x56784c == 12 ? " active" : "") +
-            '">Pequena</button></li>',
-        ).appendTo(_0x90834);
-        $(
-          '<li role="presentation" onclick="alterarTamanhoFonte(13);" style="text-align: left; padding: 0 10px 0 6px;"><button class="ui-button ui-widget ui-state-default ui-corner-all ui-button-text-only zoomButtonOption-M zoomButtonOption' +
-            (_0x56784c == 13 ? " active" : "") +
-            '">Média</button></li>',
-        ).appendTo(_0x90834);
-        $(
-          '<li role="presentation" onclick="alterarTamanhoFonte(14);" style="text-align: left; padding: 0 10px 0 6px;"><button class="ui-button ui-widget ui-state-default ui-corner-all ui-button-text-only zoomButtonOption-G zoomButtonOption' +
-            (_0x56784c == 14 ? " active" : "") +
-            '">Grande</button></li>',
-        ).appendTo(_0x90834);
-        $(
-          '<li style="color: var(--letra-dropdown-menu); text-align: center; border-bottom: 1px solid #e6e6e6; border-top: 1px solid #e6e6e6; padding: 4px; padding-top: 8px; margin-bottom: 4px; margin-top: 4px;">Tema de cores</li>',
-        ).appendTo(_0x90834);
-        $(
-          '<li role="presentation" onclick="alterarTema(\'principal\');"            style="text-align: left; padding: 0 10px 0 6px;"><button class="ui-button ui-widget ui-state-default ui-corner-all ui-button-text-only zoomButtonOption-P zoomButtonOption' +
-            (!_0x2b9c9d || _0x2b9c9d == "principal" ? " active" : "") +
-            '">Padrão</button></li>',
-        ).appendTo(_0x90834);
-        $(
-          '<li role="presentation" onclick="alterarTema(\'2021\');"                 style="text-align: left; padding: 0 10px 0 6px;"><button class="ui-button ui-widget ui-state-default ui-corner-all ui-button-text-only zoomButtonOption-P zoomButtonOption' +
-            (_0x2b9c9d == "azul-claro" ? " active" : "") +
-            '">Azul claro</button></li>',
-        ).appendTo(_0x90834);
-        $(
-          '<li role="presentation" onclick="alterarTema(\'azul-claro-contraste\');" style="text-align: left; padding: 0 10px 0 6px;"><button class="ui-button ui-widget ui-state-default ui-corner-all ui-button-text-only zoomButtonOption-P zoomButtonOption' +
-            (_0x2b9c9d == "azul-claro-contraste" ? " active" : "") +
-            '">Azul claro contraste</button></li>',
-        ).appendTo(_0x90834);
-        $(
-          '<li role="presentation" onclick="alterarTema(\'claro\');"                style="text-align: left; padding: 0 10px 0 6px;"><button class="ui-button ui-widget ui-state-default ui-corner-all ui-button-text-only zoomButtonOption-P zoomButtonOption' +
-            (_0x2b9c9d == "claro" ? " active" : "") +
-            '">Branco</button></li>',
-        ).appendTo(_0x90834);
-        $(
-          '<li role="presentation" onclick="alterarTema(\'escuro\');"               style="text-align: left; padding: 0 10px 0 6px;"><button class="ui-button ui-widget ui-state-default ui-corner-all ui-button-text-only zoomButtonOption-P zoomButtonOption' +
-            (_0x2b9c9d == "escuro" ? " active" : "") +
-            '">Preto</button></li>',
-        ).appendTo(_0x90834);
-        $(
-          '<li style="color: var(--letra-dropdown-menu); text-align: center; border-bottom: 1px solid #e6e6e6; border-top: 1px solid #e6e6e6; padding: 4px; padding-top: 8px; margin-bottom: 4px; margin-top: 4px;">Layout</li>',
-        ).appendTo(_0x90834);
-        $(
-          '<li role="presentation" onclick="alterarLayout(\'padrao\');" style="text-align: left; padding: 0 10px 0 6px;"><button class="ui-button ui-widget ui-state-default ui-corner-all ui-button-text-only zoomButtonOption-P zoomButtonOption' +
-            (!_0x235576 || _0x235576 == "padrao" ? " active" : "") +
-            '">Padrão</button></li>',
-        ).appendTo(_0x90834);
-        $(
-          '<li role="presentation" onclick="alterarLayout(\'expandido\');" style="text-align: left; padding: 0 10px 0 6px;"><button class="ui-button ui-widget ui-state-default ui-corner-all ui-button-text-only zoomButtonOption-P zoomButtonOption' +
-            (!_0x235576 || _0x235576 == "expandido" ? " active" : "") +
-            '">Expandido</button></li>',
-        ).appendTo(_0x90834);
-        fontSizeOption = true;
-        _0x90834.appendTo(_0x10d761);
-        $("body")
-          .unbind("click.zoomButton")
-          .bind("click.zoomButton", function (_0x212a11) {
-            if (
-              !$(_0x212a11.target).hasClass("zoomButton") &&
-              !$(_0x212a11.target).hasClass("zoom")
-            ) {
-              $(".zoomOptions").hide();
-              $("#topo .zoomButton").css("z-index", 1);
-              fontSizeOption = false;
-              $("body").unbind("click.zoomButton");
-            }
-          });
-        $('<div class="arrow"></div>').appendTo(_0x90834);
-      } else {
-        $(".zoomOptions").hide();
-        $("#topo .zoomButton").css("z-index", 1);
-        fontSizeOption = false;
-        $("body").unbind("click.zoomButton");
-      }
-    });
+
+// --- src/sistema/janelas.ts
+// Janelas do desktop: abrir, empilhar, fechar, medir e os botões da barra de título.
+
+function fixDesktopSize() {
+  if ($("#desktop").css("top") != "0px" && $("#desktop").css("top") != "auto") {
+    oneWindow = false;
+  }
+  var _0x149886 = $("#desktop");
+  _0x149886.css({
+    width: "100%",
+    height: "100%",
+  });
+  desktopHeight = _0x149886.height();
+  desktopWidth = _0x149886.width();
+  if (!oneWindow) {
+    _0x149886.height(desktopHeight - (desktopUp + desktopDown));
+    _0x149886.width(desktopWidth);
+    desktopHeight = _0x149886.height();
+  } else {
+    desktopHeight = desktopHeight - 4;
+    desktopWidth = desktopWidth - 17;
+  }
 }
+
+/**
+ * O primeiro argumento do abrirJanela: o evento do clique, do jQuery ou do navegador, ou
+ * false. O abrirJanela só lê ctrlKey, currentTarget e target.
+ */
+                                                                                              
+
+/** "auto", "forcarAuto", "full" ou [largura, altura]. */
+                                                                  
+
+// Os tipos dos parâmetros saíram do corpo da função e das chamadas nas telas. Aqui dentro
+// nada é conferido contra eles; quem chama de uma parte com checagem, é.
+// Sem variaveis, tamanho, tamanhoMinimo, posicao e comMoldura valem "", "auto", false,
+// "center" e true. Com Ctrl no evento, a tela abre em outra janela do navegador.
 function abrirJanela(
-  _0x2132be,
-  _0x2b6de4,
-  _0xca15a1,
-  _0x190987,
-  _0x5ad507,
-  _0x2a71b1,
-  _0x5e3073,
-  _0x3a3a46,
-  _0x51d157,
-  _0x4bad90,
-  _0x4a83d5,
-  _0x2ec88d,
+  evento               ,
+  raiz        ,
+  pai                            ,
+  id        ,
+  tituloDoBotao        ,
+  tituloDaJanela        ,
+  url        ,
+  variaveis         ,
+  tamanho                  ,
+  tamanhoMinimo                                            ,
+  posicao         ,
+  comMoldura          ,
 ) {
   if (
-    _0x51d157 != "forcarAuto" &&
+    tamanho != "forcarAuto" &&
     isset(g.tamanhosJanelas) &&
-    isset(g.tamanhosJanelas[_0x5e3073])
+    isset(g.tamanhosJanelas[url])
   ) {
-    if (typeof _0x51d157 === "string") {
-      _0x4bad90 = [600, 400];
+    if (typeof tamanho === "string") {
+      tamanhoMinimo = [600, 400];
     } else {
-      _0x4bad90 = _0x51d157;
+      tamanhoMinimo = tamanho;
     }
-    _0x51d157 = g.tamanhosJanelas[_0x5e3073];
+    tamanho = g.tamanhosJanelas[url];
   }
-  if (_0x51d157 == "forcarAuto") {
-    _0x51d157 = "auto";
+  if (tamanho == "forcarAuto") {
+    tamanho = "auto";
   }
-  if (_0x2132be.ctrlKey) {
+  if (evento.ctrlKey) {
     nova_janela(
-      _0x5e3073 + "?oneWindow=true" + _0x3a3a46,
+      url + "?oneWindow=true" + variaveis,
       0,
       0,
       1010,
@@ -1953,26 +1642,26 @@ function abrirJanela(
     return false;
   }
   fixDesktopSize();
-  var _0x3a3a46 = typeof _0x3a3a46 == "undefined" ? "" : _0x3a3a46,
-    _0x51d157 = typeof _0x51d157 == "undefined" ? "auto" : _0x51d157,
-    _0x4bad90 = typeof _0x4bad90 == "undefined" ? false : _0x4bad90,
-    _0xca15a1 = typeof _0xca15a1 == "undefined" ? "" : _0xca15a1,
-    _0x4a83d5 = typeof _0x4a83d5 == "undefined" ? "center" : _0x4a83d5,
-    _0x2ec88d = typeof _0x2ec88d == "undefined" ? true : _0x2ec88d;
-  if (!isset(windows[_0x2b6de4])) {
-    windows[_0x2b6de4] = {};
+  var variaveis = typeof variaveis == "undefined" ? "" : variaveis,
+    tamanho = typeof tamanho == "undefined" ? "auto" : tamanho,
+    tamanhoMinimo = typeof tamanhoMinimo == "undefined" ? false : tamanhoMinimo,
+    pai = typeof pai == "undefined" ? "" : pai,
+    posicao = typeof posicao == "undefined" ? "center" : posicao,
+    comMoldura = typeof comMoldura == "undefined" ? true : comMoldura;
+  if (!isset(windows[raiz])) {
+    windows[raiz] = {};
   }
-  if (isempty(windows[_0x2b6de4])) {
+  if (isempty(windows[raiz])) {
   } else {
     var _0x1b31c7 = false,
       _0x31e818 = false,
       _0x3d211e = false;
     for (var _0x337aba in windows) {
-      if (_0x2b6de4 == _0x337aba && !isempty(windows[_0x337aba])) {
+      if (raiz == _0x337aba && !isempty(windows[_0x337aba])) {
         _0x31e818 = _0x337aba;
-        for (var _0x247084 in windows[_0x2b6de4]) {
+        for (var _0x247084 in windows[raiz]) {
           _0x3d211e = _0x247084;
-          if (_0x247084 == _0x190987) {
+          if (_0x247084 == id) {
             _0x1b31c7 = true;
           }
         }
@@ -1986,20 +1675,20 @@ function abrirJanela(
     refreshBtns();
   }
   janelasDesativar();
-  windows[_0x2b6de4][_0x190987] = {
+  windows[raiz][id] = {
     open: true,
     active: true,
-    tituloBtn: _0x5ad507,
+    tituloBtn: tituloDoBotao,
   };
   refreshBtns();
   setTimeout(function () {
     var _0x3dd7e6,
-      _0x596949 = $(_0x2132be.currentTarget);
+      _0x596949 = $(evento.currentTarget);
     if (!(_0x596949 && _0x596949.get(0) && _0x596949.get(0).nodeName && _0x596949.is("tr"))) {
-      _0x596949 = $(_0x2132be.target);
+      _0x596949 = $(evento.target);
     }
     if (
-      _0x3a3a46.indexOf("naoAtualizarLinha") === -1 &&
+      variaveis.indexOf("naoAtualizarLinha") === -1 &&
       _0x596949 &&
       _0x596949.get(0) &&
       _0x596949.get(0).nodeName &&
@@ -2007,63 +1696,64 @@ function abrirJanela(
       _0x596949.closest("table").hasClass("grid")
     ) {
       _0x3dd7e6 = function () {
-        divRefresh(_0xca15a1, true, false, false, _0x596949.attr("id"), false);
+        divRefresh(pai, true, false, false, _0x596949.attr("id"), false);
       };
     }
     novoDialog(
-      _0x2b6de4,
-      _0x190987,
-      _0x5ad507,
-      _0x2a71b1,
-      _0x51d157,
-      _0x4bad90,
-      _0x4a83d5,
-      _0x2ec88d,
-      _0x5e3073,
+      raiz,
+      id,
+      tituloDoBotao,
+      tituloDaJanela,
+      tamanho,
+      tamanhoMinimo,
+      posicao,
+      comMoldura,
+      url,
       _0x3dd7e6,
     );
-    var _0x495400 = $("#" + _0xca15a1).data("divIdChain");
-    $("#" + _0x190987).data({
-      janelaIdRoot: _0x2b6de4,
-      janelaIdParent: _0xca15a1,
+    var _0x495400 = $("#" + pai).data("divIdChain");
+    $("#" + id).data({
+      janelaIdRoot: raiz,
+      janelaIdParent: pai,
       janelaIdParentChain: _0x495400,
-      janelaId: _0x190987,
-      janelaHref: _0x5e3073,
-      janelaVars: _0x3a3a46,
-      janelaTituloBtn: _0x5ad507,
-      janelaTituloWin: _0x2a71b1,
+      janelaId: id,
+      janelaHref: url,
+      janelaVars: variaveis,
+      janelaTituloBtn: tituloDoBotao,
+      janelaTituloWin: tituloDaJanela,
       janelaPermissao: abrirJanelaPermissao,
     });
-    if (!isempty(_0x5e3073)) {
-      $("#" + _0x190987).showLoading();
+    if (!isempty(url)) {
+      $("#" + id).showLoading();
       var _0xe17355 = $.ajax({
-        url: _0x5e3073,
+        url: url,
         dataType: "html",
         data:
           "ajax=true&divId=" +
-          encodeURIComponent(_0x190987) +
+          encodeURIComponent(id) +
           "&divIdParent=" +
-          encodeURIComponent(_0xca15a1) +
+          encodeURIComponent(pai) +
           "&divIdParentChain=" +
           encodeURIComponent(_0x495400) +
           "&divIdRoot=" +
-          encodeURIComponent(_0x2b6de4) +
-          _0x3a3a46,
+          encodeURIComponent(raiz) +
+          variaveis,
         type: "post",
         success: function (_0x4e9a04) {
-          $("#" + _0x190987).hideLoading();
-          $("#" + _0x190987).html(_0x4e9a04);
-          reloadUI(_0x190987);
+          $("#" + id).hideLoading();
+          $("#" + id).html(_0x4e9a04);
+          reloadUI(id);
         },
       });
       if (typeof requisicoesAjax["{$value[0]}"] == "undefined") {
-        requisicoesAjax[_0x190987] = [];
+        requisicoesAjax[id] = [];
       }
-      requisicoesAjax[_0x190987].push(_0xe17355);
+      requisicoesAjax[id].push(_0xe17355);
     }
   }, 100);
   return true;
 }
+
 function novoDialog(
   _0x42b7f0,
   _0x40e4cd,
@@ -2444,6 +2134,7 @@ function novoDialog(
   janelasHistorico(_0x40e4cd);
   return true;
 }
+
 function refreshBtns() {
   for (var _0x260d6f in windows) {
     var _0x186e58 = $("#toolbar-btn-" + _0x260d6f);
@@ -2554,6 +2245,7 @@ function refreshBtns() {
     }
   }
 }
+
 function refreshWins() {
   var _0x147f5e, _0x41be6e;
   for (var _0x11fef9 in windows) {
@@ -2631,6 +2323,7 @@ function refreshWins() {
   }
   fixZindex();
 }
+
 function fixZindex() {
   var _0x31a49e = null,
     _0x273970 = null;
@@ -2668,6 +2361,7 @@ function fixZindex() {
     });
   }
 }
+
 function janelasDesativar() {
   for (var _0x4130bf in windows) {
     for (var _0x3650cf in windows[_0x4130bf]) {
@@ -2675,6 +2369,7 @@ function janelasDesativar() {
     }
   }
 }
+
 function janelasHistorico(_0x37104e) {
   var _0x253586 = windowsHistory.length;
   if (_0x253586 == 0) {
@@ -2683,6 +2378,7 @@ function janelasHistorico(_0x37104e) {
     windowsHistory[_0x253586] = _0x37104e;
   }
 }
+
 function janelasAtivarUltima() {
   if ($("#toolbar > .toolbar-btn").size() > 0) {
     var _0xf08995 = false;
@@ -2704,6 +2400,7 @@ function janelasAtivarUltima() {
     }
   }
 }
+
 function fecharJanela(_0x1ce1dc) {
   if ($("#" + _0x1ce1dc).hasClass("ui-dialog-content")) {
     if (oneWindow) {
@@ -2729,6 +2426,7 @@ function fecharJanela(_0x1ce1dc) {
       .dialog("close");
   }
 }
+
 (function (_0x2cd00c) {
   var _0x4d9f73 = _0x2cd00c.ui.dialog.prototype._init;
   _0x2cd00c.ui.dialog.prototype._init = function () {
@@ -3230,6 +2928,4606 @@ function fecharJanela(_0x1ce1dc) {
     },
   });
 })(jQuery);
+
+function dialogConfirm(
+  _0x3dcd80,
+  _0x5216b5,
+  _0x578520,
+  _0x226278,
+  _0x31bfcb,
+  _0x363aac,
+  _0x509b02,
+) {
+  var _0x226278 = typeof _0x226278 == "undefined" || !_0x226278 ? false : _0x226278,
+    _0x31bfcb = typeof _0x31bfcb == "undefined" || !_0x31bfcb ? false : _0x31bfcb,
+    _0x509b02 = typeof _0x509b02 == "undefined" || !_0x509b02 ? false : _0x509b02,
+    _0x363aac = typeof _0x363aac == "undefined" || !_0x363aac ? false : _0x363aac;
+  if (typeof _0x578520 == "undefined" || !_0x578520 || _0x509b02) {
+    if (_0x509b02)
+      var _0x578520 = {
+        Fechar: function () {
+          $(this).dialog("destroy").remove();
+        },
+      };
+    else
+      var _0x578520 = {
+        Fechar: function () {
+          $(this).dialog("destroy").remove();
+        },
+      };
+  }
+  if (typeof _0x363aac != "undefined" && _0x363aac) {
+    _0x5216b5 = _0x363aac.html();
+  }
+  var _0xcb14bc = unique(),
+    _0x4c7257 = $("<div>")
+      .addClass("dialogConfirm")
+      .attr({
+        id: "dc-" + _0xcb14bc,
+      })
+      .appendTo("body");
+  if (_0x31bfcb) {
+    $("<p id='" + _0x31bfcb + "'>")
+      .html(_0x5216b5)
+      .appendTo(_0x4c7257);
+  } else {
+    $("<p>").html(_0x5216b5).appendTo(_0x4c7257);
+  }
+  $("#dc-" + _0xcb14bc).dialog({
+    width: "auto",
+    height: "auto",
+    minWidth: 250,
+    resizable: false,
+    modal: true,
+    title: _0x3dcd80,
+    buttons: _0x578520,
+    zIndex: 9999,
+    dialogClass: _0x226278 ? "ui-dialog-big" : _0x509b02 ? "ui-dialog-error" : "",
+    open: function (_0x351089, _0x2fd1cc) {
+      var _0x560e1f = $(this).parent().find("button:first");
+      _0x560e1f.focus();
+    },
+  });
+  var _0x23093a = $("#dc-" + _0xcb14bc).parent();
+  _0x23093a.find(".ui-dialog-titlebar a").remove();
+  if (_0x509b02) {
+    _0x23093a
+      .find(".ui-dialog-buttonset")
+      .css("width", "100%")
+      .find("button:last")
+      .css("float", "left");
+    _0x23093a.find(".ui-dialog-buttonset").find("button:first").css("float", "right");
+  }
+  return _0xcb14bc;
+}
+
+function dialogAlert(_0x18b13c, _0x25a5b4, _0xd874b8, _0x4c86d1, _0x30e385, _0x1ff868, _0x272061) {
+  var _0x4c86d1 = typeof _0x4c86d1 == "undefined" || !_0x4c86d1 ? false : _0x4c86d1,
+    _0x30e385 = typeof _0x30e385 == "undefined" || !_0x30e385 ? false : _0x30e385,
+    _0x272061 = typeof _0x272061 == "undefined" || !_0x272061 ? false : _0x272061,
+    _0x1ff868 = typeof _0x1ff868 == "undefined" || !_0x1ff868 ? false : _0x1ff868;
+  if (_0x18b13c.match(/erro/gi)) {
+    _0x272061 = true;
+  }
+  if (typeof _0x1ff868 != "undefined" && _0x1ff868) {
+    _0x25a5b4 = _0x1ff868.html();
+  }
+  var _0x120797 = unique(),
+    _0x3b6fc0 = $("<div>")
+      .addClass("dialogConfirm")
+      .attr({
+        id: "dc-" + _0x120797,
+      })
+      .appendTo("body");
+  if (_0x30e385) {
+    $("<p id='" + _0x30e385 + "'>")
+      .html(_0x25a5b4)
+      .appendTo(_0x3b6fc0);
+  } else {
+    $("<p>").html(_0x25a5b4).appendTo(_0x3b6fc0);
+  }
+  $("#dc-" + _0x120797).dialog({
+    width: "auto",
+    height: "auto",
+    minWidth: 250,
+    resizable: false,
+    modal: true,
+    title: _0x18b13c,
+    zIndex: 9999,
+    dialogClass: _0x4c86d1 ? "ui-dialog-big" : _0x272061 ? "ui-dialog-error" : "",
+  });
+  var _0x1b064f = $("#dc-" + _0x120797).parent();
+  _0x1b064f.find(".ui-dialog-titlebar a").remove();
+  if (_0x272061) {
+    _0x1b064f
+      .find(".ui-dialog-buttonset")
+      .css("width", "100%")
+      .find("button:last")
+      .css("float", "left");
+    _0x1b064f.find(".ui-dialog-buttonset").find("button:first").css("float", "right");
+  }
+  return _0x120797;
+}
+
+function janelaMaisOpcoes(_0x5598b2) {
+  $(".colunaAcoes").remove();
+  $(".list-options-form").remove();
+  $(".janelaMaisOpcoes").remove();
+  $("body")
+    .unbind("click.janelaMaisOpcoes")
+    .bind("click.janelaMaisOpcoes", function (_0x375de6) {
+      if (
+        !$(_0x375de6.target).hasClass("gridTheadTh") &&
+        !$(_0x375de6.target).hasClass("fa-bars")
+      ) {
+        $(".janelaMaisOpcoes").remove();
+      }
+    });
+  var _0x494788 = $("<ul></ul>")
+      .addClass("dropdown-menu pull-left janelaMaisOpcoes")
+      .attr("role", "menu")
+      .css({
+        display: "block",
+        top: "11px",
+        left: "-134px",
+        position: "absolute",
+      }),
+    _0x1999aa = 1,
+    _0x463559 = 1,
+    _0x39c165 = false,
+    _0x20ce7c = _0x5598b2.data("exibirAuditoria") ? "" : "disabled";
+  $(
+    '<li class="' +
+      _0x20ce7c +
+      '" role="presentation" style="text-align: left;"><a role="menuitem" tabindex="-1" href="#" onclick="janelaMaisOpcoesExecutar(this, \'auditoria\');"><div class="icone ui-icon ui-icon-note" style="margin-left: -4px; margin-top: -1px"></div>&nbsp;Auditoria</a></li>',
+  ).appendTo(_0x494788);
+  if (_0x5598b2.data("exibirTrocarEmp"))
+    var _0x20ce7c = "",
+      _0x142b78 = "janelaMaisOpcoesExecutar(this, 'trocaremp');";
+  else
+    var _0x20ce7c = "disabled",
+      _0x142b78 = "";
+  $(
+    '<li class="' +
+      _0x20ce7c +
+      '" role="presentation" style="text-align: left;"><a role="menuitem" tabindex="-1" href="#" onclick="' +
+      _0x142b78 +
+      '"><div class="icone ui-icon ui-icon-transfer-e-w" style="margin-left: -4px; margin-top: -1px"></div>&nbsp;Trocar de Empresa</a></li>',
+  ).appendTo(_0x494788);
+  var _0x20ce7c = _0x5598b2.data("exibirDuplicar") ? "" : "disabled";
+  $(
+    '<li class="' +
+      _0x20ce7c +
+      '" role="presentation" style="text-align: left;"><a role="menuitem" tabindex="-1" href="#" onclick="janelaMaisOpcoesExecutar(this, \'duplicar\');"><div class="icone ui-icon ui-icon-extlink" style="margin-left: -4px; margin-top: -1px"></div>&nbsp;Duplicar</a></li>',
+  ).appendTo(_0x494788);
+  $(
+    '<li class="' +
+      _0x20ce7c +
+      '" role="presentation" style="text-align: left;" class="divider"></li>',
+  ).appendTo(_0x494788);
+  var _0x20ce7c = _0x5598b2.data("exibirBusca") ? "" : "disabled";
+  $(
+    '<li class="' +
+      _0x20ce7c +
+      '" role="presentation" style="text-align: left;"><a role="menuitem" tabindex="-1" href="#" onclick="janelaMaisOpcoesExecutar(this, \'busca\');"><div class="icone ui-icon ui-icon-search" style="margin-left: -4px; margin-top: -1px"></div>&nbsp;Pesquisar</a></li>',
+  ).appendTo(_0x494788);
+  var _0x20ce7c = _0x5598b2.data("exibirPrimeiro") ? "" : "disabled";
+  $(
+    '<li class="' +
+      _0x20ce7c +
+      '" role="presentation" style="text-align: left;"><a role="menuitem" tabindex="-1" href="#" onclick="janelaMaisOpcoesExecutar(this, \'primeiro\');"><div class="icone ui-icon ui-icon-seek-first" style="margin-left: -4px; margin-top: -1px"></div>&nbsp;Ir para o Primeiro Registro</a></li>',
+  ).appendTo(_0x494788);
+  var _0x20ce7c = _0x5598b2.data("exibirAnterior") ? "" : "disabled";
+  $(
+    '<li class="' +
+      _0x20ce7c +
+      '" role="presentation" style="text-align: left;"><a role="menuitem" tabindex="-1" href="#" onclick="janelaMaisOpcoesExecutar(this, \'anterior\');"><div class="icone ui-icon ui-icon-triangle-1-w" style="margin-left: -4px; margin-top: -1px"></div>&nbsp;Registro Anterior</a></li>',
+  ).appendTo(_0x494788);
+  var _0x20ce7c = _0x5598b2.data("exibirProximo") ? "" : "disabled";
+  $(
+    '<li class="' +
+      _0x20ce7c +
+      '" role="presentation" style="text-align: left;"><a role="menuitem" tabindex="-1" href="#" onclick="janelaMaisOpcoesExecutar(this, \'proximo\');"><div class="icone ui-icon ui-icon-triangle-1-e" style="margin-left: -4px; margin-top: -1px"></div>&nbsp;Próximo Registro</a></li>',
+  ).appendTo(_0x494788);
+  var _0x20ce7c = _0x5598b2.data("exibirUltimo") ? "" : "disabled";
+  $(
+    '<li class="' +
+      _0x20ce7c +
+      '" role="presentation" style="text-align: left;"><a role="menuitem" tabindex="-1" href="#" onclick="janelaMaisOpcoesExecutar(this, \'ultimo\');"><div class="icone ui-icon ui-icon-seek-end" style="margin-left: -4px; margin-top: -1px"></div>&nbsp;Ir para o Último Registro</a></li>',
+  ).appendTo(_0x494788);
+  $('<li role="presentation" style="text-align: left;" class="divider"></li>').appendTo(_0x494788);
+  $(
+    '<li role="presentation" style="text-align: left;"><a role="menuitem" tabindex="-1" href="#" onclick="wikiAjuda(\'' +
+      _0x5598b2.closest(".ui-dialog").find(".ui-dialog-content:first").attr("id") +
+      '\'); return false;"><div class="icone ui-icon ui-icon-help" style="margin-left: -4px; margin-top: -1px"></div>&nbsp;Ajuda</a></li>',
+  ).appendTo(_0x494788);
+  $(
+    '<li role="presentation" style="text-align: left;"><a role="menuitem" tabindex="-1" href="#" onclick="janelaMaisOpcoesExecutar(this, \'fechar\');"><div class="icone ui-icon ui-icon-closethick" style="margin-left: -4px; margin-top: -1px"></div>&nbsp;Fechar</a></li>',
+  ).appendTo(_0x494788);
+  _0x494788.appendTo(_0x5598b2.parent());
+}
+
+function janelaMaisOpcoesExecutar(_0x30dbc3, _0x40af72) {
+  var _0x3c4f4e = $(_0x30dbc3).parent().closest("a").find(".fa-bars"),
+    _0x16dd6f = _0x3c4f4e.closest(".ui-dialog").find(".content:eq(0)"),
+    _0x5bc0b4 = _0x3c4f4e.data("table"),
+    _0x6f4a76 = _0x3c4f4e.data("id");
+  if (_0x40af72 == "fechar")
+    setTimeout(function () {
+      $(".janelaMaisOpcoes").remove();
+      $(".fa-bars").parent().removeClass("ui-state-hover");
+    }, 100);
+  else {
+    if (_0x40af72 == "auditoria") {
+      setTimeout(function () {
+        $(".janelaMaisOpcoes").remove();
+        $(".fa-bars").parent().removeClass("ui-state-hover");
+      }, 100);
+      gridAudit(_0x16dd6f, _0x5bc0b4, _0x6f4a76);
+    } else {
+      if (_0x40af72 == "trocaremp") {
+        setTimeout(function () {
+          $(".janelaMaisOpcoes").remove();
+          $(".fa-bars").parent().removeClass("ui-state-hover");
+        }, 100);
+        trocarEmp(_0x16dd6f, _0x5bc0b4, _0x6f4a76);
+      } else {
+        if (_0x40af72 == "duplicar") {
+          setTimeout(function () {
+            $(".janelaMaisOpcoes").remove();
+            $(".fa-bars").parent().removeClass("ui-state-hover");
+          }, 100);
+          var _0x4f5ede = _0x16dd6f.find(".ui-tabs-panel:visible:first").data("divId"),
+            _0x21fc04 = $("#" + _0x4f5ede + " form:first")
+              .parent()
+              .data("href"),
+            _0x4436d9 = $("#" + _0x4f5ede + " form:first")
+              .parent()
+              .data("divIdRoot");
+          if (typeof _0x21fc04 == "undefined") {
+            _0x21fc04 = $("#" + _0x4f5ede).data("href");
+            _0x4436d9 = $("#" + _0x4f5ede).data("divIdRoot");
+          }
+          if (typeof _0x21fc04 != "undefined") {
+            var _0x458df1 = _0x21fc04.split("/");
+            if (_0x458df1[3] == "form") {
+              classe = _0x458df1[2].toUpperCase();
+              method = _0x458df1[4];
+              var _0x373e2c = {
+                Sim: function () {
+                  $.getJSON(
+                    "/sistema/funcoes/controleFormulario/duplicarRegistro/?ajax=true&classe=" +
+                      encodeURIComponent(classe) +
+                      "&case=" +
+                      encodeURIComponent(method) +
+                      "&divIdRoot=" +
+                      encodeURIComponent(_0x4436d9) +
+                      "&divId=" +
+                      encodeURIComponent(_0x4f5ede) +
+                      "&tabela=" +
+                      encodeURIComponent(_0x5bc0b4) +
+                      "&id=" +
+                      encodeURIComponent(_0x6f4a76) +
+                      "&callback=?",
+                    function (_0x400ffc) {
+                      eval(_0x400ffc.data);
+                    },
+                  );
+                  $(this).dialog("destroy").remove();
+                },
+                Não: function () {
+                  $(this).dialog("destroy").remove();
+                },
+              };
+              dialogConfirm("Atenção", "Você deseja duplicar este registro? ", _0x373e2c);
+            }
+          }
+        } else {
+          if (_0x40af72 == "busca") {
+            setTimeout(function () {
+              $(".janelaMaisOpcoes").remove();
+              $(".fa-bars").parent().removeClass("ui-state-hover");
+            }, 100);
+            var _0xe769d4 = _0x16dd6f.data("divId"),
+              _0x4f5ede = _0x16dd6f.find(".ui-tabs-panel:visible:first").data("divId"),
+              _0x7a66f = _0x3c4f4e.parent().find(".ui-dialog-content:first").attr("id");
+            _0x7a66f = $("#" + _0x7a66f).data("janelaHref");
+            var _0x4436d9 = $("#" + _0x4f5ede + " form:first")
+                .parent()
+                .data("divIdRoot"),
+              _0x528b1c = $("#" + _0x4f5ede + " form:first")
+                .parent()
+                .data("divId"),
+              _0x21fc04 = $("#" + _0x4f5ede + " form:first")
+                .parent()
+                .data("href");
+            if (typeof _0x21fc04 == "undefined") {
+              _0x21fc04 = $("#" + _0x4f5ede).data("href");
+              _0x4436d9 = $("#" + _0x4f5ede).data("divIdRoot");
+              _0x528b1c = $("#" + _0x4f5ede).data("divId");
+            }
+            if (typeof _0x21fc04 != "undefined") {
+              var _0x458df1 = _0x21fc04.split("/");
+              if (_0x458df1[3] == "form") {
+                var _0x6396c9 = $("#" + _0x528b1c).data("sqlPesquisa"),
+                  _0xf423d0 = $("#" + _0x528b1c).data("labelPesquisa"),
+                  _0x36fbb1 = $("#" + _0x528b1c).data("sqlExtra");
+                if (_0x6396c9) {
+                  eval(
+                    "var _0x529d95 = _0x9b9adc;abrirJanela(![], _0x4436d9, _0x4f5ede, unique(), '', 'Pesquisa', '/sistema/funcoes/contentPesquisaFormulario/contentPesquisaFormulario/', '&sql=' + encodeURIComponent(_0x6396c9) + _0x529d95(910) + encodeURIComponent(_0x36fbb1) + _0x529d95(1686) + encodeURIComponent(_0xf423d0) + _0x529d95(1299) + encodeURIComponent(_0xe769d4), [\n    375,\n    75\n]);",
+                  );
+                }
+              }
+            }
+          } else {
+            if (_0x40af72 == "primeiro") primeiroId(_0x16dd6f, _0x6f4a76, _0x5bc0b4, _0x3c4f4e);
+            else {
+              if (_0x40af72 == "anterior") voltarId(_0x16dd6f, _0x6f4a76, _0x5bc0b4, _0x3c4f4e);
+              else {
+                if (_0x40af72 == "proximo") avancarId(_0x16dd6f, _0x6f4a76, _0x5bc0b4, _0x3c4f4e);
+                else if (_0x40af72 == "ultimo") {
+                  ultimoId(_0x16dd6f, _0x6f4a76, _0x5bc0b4, _0x3c4f4e);
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
+
+function nova_janela(
+  _0x47f240,
+  _0x4f81ae,
+  _0x2803cc,
+  _0x4a6aaa,
+  _0x51a5b8,
+  _0x1c8e0f,
+  _0x45a098,
+  _0x7d9fa4,
+  _0x396526,
+  _0x267e59,
+  _0x45191b,
+  _0x2a52e0,
+) {
+  if (!_0x1c8e0f) var _0x1c8e0f = "yes";
+  if (!_0x267e59) var _0x267e59 = "yes";
+  if (!_0x45191b) var _0x45191b = "yes";
+  if (!_0x396526) var _0x396526 = "yes";
+  param =
+    "menubar=" +
+    _0x45191b +
+    ",toolbar=" +
+    _0x45a098 +
+    ",location=" +
+    _0x7d9fa4 +
+    ",status=" +
+    _0x396526 +
+    ",scrollbars=" +
+    _0x267e59 +
+    ",resizable=" +
+    _0x1c8e0f +
+    ",width=" +
+    _0x4a6aaa +
+    ",height=" +
+    _0x51a5b8 +
+    ",top=" +
+    _0x4f81ae +
+    ",left=" +
+    _0x2803cc;
+  window.open(_0x47f240, _0x2a52e0, param);
+}
+
+function divIdRootAberto() {
+  var _0x22154c = $(".content:first").data("divIdRoot");
+  if (isempty(_0x22154c)) {
+    _0x22154c = unique();
+  }
+  return _0x22154c;
+}
+
+function acaoFecharJanela(_0x2c9c82, _0xa097ba) {
+  $("#" + _0x2c9c82)
+    .closest(".ui-dialog-content")
+    .bind("dialogclose", _0xa097ba);
+}
+
+function abrirJanelaEnviarEmail(_0x13b943) {
+  abrirJanela(
+    false,
+    divIdRootAberto(),
+    false,
+    unique(),
+    "",
+    "Enviar um Email",
+    "/etc/etc020/content/etc020ContentEnviarEmail/",
+    "&options=" + encodeURIComponent(JSON.stringify(_0x13b943)),
+    [900, 550],
+  );
+}
+
+function abortarRequisicoesAjax(_0x14ace6) {
+  if (typeof requisicoesAjax[_0x14ace6.attr("id")] !== "undefined")
+    for (const _0xd6368e of requisicoesAjax[_0x14ace6.attr("id")]) {
+      _0xd6368e.abort();
+    }
+  _0x14ace6.find(".content, .ui-tabs-panel").each(function () {
+    if (typeof requisicoesAjax[$(this).attr("id")] !== "undefined")
+      for (const _0x384f3c of requisicoesAjax[$(this).attr("id")]) {
+        _0x384f3c.abort();
+      }
+  });
+}
+
+function getFullHeight(_0x59c2b0) {
+  if (_0x59c2b0.length == 0) return 0;
+  const _0x2bc383 = _0x59c2b0[0],
+    _0x230149 = _0x2bc383.getBoundingClientRect(),
+    _0x5311f3 = window.getComputedStyle(_0x2bc383),
+    _0x3ab4cc = (_0x5f13df) => parseFloat(_0x5f13df) || 0,
+    _0x531f3d = _0x3ab4cc(_0x5311f3.marginTop),
+    _0x506f31 = _0x3ab4cc(_0x5311f3.marginBottom);
+  return _0x230149.height + _0x531f3d + _0x506f31;
+}
+
+function getExtraVerticalSpace(_0xf9e402) {
+  if (_0xf9e402.length == 0) return 0;
+  const _0x477ca0 = _0xf9e402[0],
+    _0x14542c = window.getComputedStyle(_0x477ca0),
+    _0x14283d = (_0x973cd9) => parseFloat(_0x973cd9) || 0;
+  return (
+    _0x14283d(_0x14542c.marginTop) +
+    _0x14283d(_0x14542c.marginBottom) +
+    _0x14283d(_0x14542c.borderTopWidth) +
+    _0x14283d(_0x14542c.borderBottomWidth) +
+    _0x14283d(_0x14542c.paddingTop) +
+    _0x14283d(_0x14542c.paddingBottom)
+  );
+}
+
+function getExtraHorizontalSpace(_0x5c7d0e) {
+  if (_0x5c7d0e.length == 0) return 0;
+  const _0x1d5014 = _0x5c7d0e[0],
+    _0x4e2bed = window.getComputedStyle(_0x1d5014),
+    _0xf450d7 = (_0x5e7de0) => parseFloat(_0x5e7de0) || 0;
+  return (
+    _0xf450d7(_0x4e2bed.marginLeft) +
+    _0xf450d7(_0x4e2bed.marginRight) +
+    _0xf450d7(_0x4e2bed.borderLeftWidth) +
+    _0xf450d7(_0x4e2bed.borderRightWidth) +
+    _0xf450d7(_0x4e2bed.paddingLeft) +
+    _0xf450d7(_0x4e2bed.paddingRight)
+  );
+}
+
+function maximizeDialog(_0x3a6b58, _0x492aca = false) {
+  var _0x9af4c0 = _0x3a6b58.find(".ui-dialog-content:first"),
+    _0x8e24ab = parseFloat(
+      getComputedStyle(_0x9af4c0[0]).getPropertyValue("width").replace("px", ""),
+    ),
+    _0x45ba7d = parseFloat(
+      getComputedStyle(_0x9af4c0[0]).getPropertyValue("height").replace("px", ""),
+    );
+  _0x3a6b58.hide();
+  var _0x5773f7 = _0x9af4c0.data("minWidth"),
+    _0x4d869d = _0x9af4c0.data("minHeight");
+  if (
+    g.tamanhosJanelas[_0x9af4c0.data("janelaHref")] != "full" ||
+    _0x492aca ||
+    _0x9af4c0.data("forceFull") == true
+  ) {
+    _0x9af4c0.data("forceFull", "");
+    _0x3a6b58.addClass("is-maximized");
+    _0x9af4c0.dialog(
+      "option",
+      "width",
+      desktopWidth - (desktopLeft + desktopRight) - dialogBorder * 4,
+    );
+    _0x9af4c0.dialog("option", "height", desktopHeight - dialogBorder * 6 + 7);
+    g.tamanhosJanelas[_0x9af4c0.data("janelaHref")] = "full";
+    _0x3a6b58.css({
+      display: "flex",
+      "flex-direction": "column",
+      height: "calc(100% - " + desktopUp + "px - " + getExtraVerticalSpace(_0x3a6b58) + "px)",
+      width: "calc(100% - " + desktopLeft + "px - " + getExtraHorizontalSpace(_0x3a6b58) + "px)",
+      top: desktopUp,
+      left: desktopLeft,
+    });
+    _0x9af4c0.css({
+      flex: "1",
+    });
+  } else {
+    var _0xeab16a = false,
+      _0x2cf298 = false;
+    _0x3a6b58.removeClass("is-maximized");
+    _0x9af4c0.data("originalHeight", _0x45ba7d);
+    _0x9af4c0.data("originalWidth", _0x8e24ab);
+    if (_0x5773f7 > desktopWidth) {
+      _0xeab16a = true;
+      _0x5773f7 = desktopWidth - getExtraHorizontalSpace(_0x3a6b58);
+    }
+    _0x9af4c0.dialog("option", "width", _0x5773f7);
+    if (_0x4d869d > desktopHeight) {
+      _0x2cf298 = true;
+      _0x4d869d = desktopHeight - getExtraVerticalSpace(_0x3a6b58);
+    }
+    _0x9af4c0.dialog("option", "height", _0x4d869d);
+    _0x9af4c0.dialog("option", "position", {
+      my: "center",
+      at: "center",
+      of: $("#desktop"),
+    });
+    if (_0xeab16a && _0x2cf298) {
+      g.tamanhosJanelas[_0x9af4c0.data("janelaHref")] = "full";
+    } else {
+      g.tamanhosJanelas[_0x9af4c0.data("janelaHref")] = [_0x5773f7, _0x4d869d];
+    }
+  }
+  $.ajax({
+    url: "/sistema/funcoes/tamanhosJanelas/salvar/",
+    dataType: "html",
+    data: "ajax=true&json=" + encodeURIComponent(JSON.stringify(g.tamanhosJanelas)),
+    type: "post",
+  });
+  _0x3a6b58.show();
+  _0x9af4c0.find(".content:visible").each(function (_0x56bc1d, _0x598fc1) {
+    corrigeConteudo($(this).attr("id"));
+    corrigeGrid($(this).attr("id"));
+  });
+  $(".colunaAcoes").remove();
+  $(".list-options-form").remove();
+}
+
+// --- src/sistema/formulario.ts
+// Formulário: o widget ui.form, o limpaForm e o estado dos campos.
+
+function formSalvarEstado(_0x4c2c06) {
+  var _0x3bd7b4 = $("#" + _0x4c2c06);
+  _0x3bd7b4.find(".itemForm").each(function () {
+    $(this).data("itemFormVal", $(this).val());
+  });
+}
+
+function formCarregarEstado(_0x3bd52d) {
+  var _0x30e9ce = $("#" + _0x3bd52d);
+  _0x30e9ce.find(".itemForm").each(function () {
+    if ($(this).attr("type") != "button") {
+      $(this).val($(this).data("itemFormVal"));
+    }
+  });
+  _0x30e9ce.find(".itemForm:visible:first").focus();
+}
+
+function recarregarCampo(_0x54f074, _0x4d2255, _0x31f45b) {
+  var _0x69dfed = $("#" + _0x54f074),
+    _0x562a3f = $("#" + _0x54f074 + " .itemForm-" + _0x4d2255);
+  _0x31f45b = typeof _0x31f45b == "undefined" ? "" : _0x31f45b;
+  $.ajax({
+    url: _0x69dfed.data("href"),
+    dataType: "html",
+    data:
+      "&ajax=true" +
+      _0x69dfed.data("vars") +
+      "&divId=" +
+      _0x54f074 +
+      "&campoRefresh=" +
+      encodeURIComponent(_0x4d2255) +
+      _0x31f45b +
+      "&campoRefreshVars=" +
+      encodeURIComponent(_0x31f45b),
+    success: function (_0x3ad431) {
+      _0x562a3f.closest("div").html(_0x3ad431);
+      _0x69dfed.form();
+    },
+  });
+}
+
+$.widget("ui.form", {
+  _init: function () {
+    var _0x34fe36 = this,
+      _0x37ce72 = this.element,
+      _0x1e4f34 = _0x37ce72.find("input, select, textarea");
+    _0x1e4f34.each(function () {
+      var _0x450c25 = $(this);
+      if (_0x450c25.attr("type") != "button" && _0x450c25.attr("type") != "submit") {
+        _0x450c25.addClass("formInput");
+      }
+    });
+    _0x37ce72.find("fieldset").addClass("ui-widget-content");
+    _0x37ce72.find("legend").addClass("ui-widget-header ui-corner-all");
+    _0x37ce72.addClass("ui-widget");
+    $.each(_0x1e4f34, function () {
+      var _0x411ade = $(this);
+      _0x411ade
+        .focusin(function () {
+          currentFocus = this;
+        })
+        .focusout(function () {
+          currentFocus = null;
+        });
+      _0x411ade.addClass("ui-state-default ui-corner-all");
+      _0x411ade.wrap("<label />");
+      if (_0x411ade.is(":reset ,:submit")) _0x34fe36.buttons(this);
+      else {
+        if (_0x411ade.is(":checkbox")) _0x34fe36.checkboxes(this);
+        else {
+          if (
+            _0x411ade.is("input[type='text']") ||
+            _0x411ade.is("textarea") ||
+            _0x411ade.is("input[type='password']") ||
+            _0x411ade.is("input[type='file']")
+          )
+            _0x34fe36.textelements(this);
+          else {
+            if (_0x411ade.is(":radio")) _0x34fe36.radio(this);
+            else {
+              if (_0x411ade.is("select")) _0x34fe36.selector(this);
+            }
+          }
+        }
+      }
+      if (_0x411ade.hasClass("date")) _0x411ade.datepicker();
+    });
+    var _0xdaf6cb = jQuery("<div />", {
+        css: {
+          width: 20,
+          height: 20,
+          margin: 10,
+          textAlign: "center",
+        },
+      }).addClass("ui-state-default drag"),
+      _0x1e4b23 = Math.ceil(Math.random() * 4),
+      _0x22b402 = jQuery("<div />", {
+        id: "droppable",
+        text: "Drop the box with " + _0x1e4b23 + " here",
+        css: {
+          width: 100,
+          height: 100,
+          float: "right",
+          fontWeight: "bold",
+        },
+      }).addClass("ui-state-default");
+    $(_0x37ce72).find("fieldset").append(_0x22b402);
+    for (var _0x237d41 = 1; _0x237d41 < 5; _0x237d41++) {
+      $(_0x37ce72).find("fieldset").append(_0xdaf6cb.clone().html(_0x237d41).attr("id", _0x237d41));
+    }
+    $(".drag").draggable({
+      containment: "parent",
+    });
+    $("#droppable").droppable({
+      accept: "#" + _0x1e4b23,
+      drop: function (_0x5c7dce, _0x22a3d8) {
+        $(this).addClass("ui-state-highlight").html("Right One");
+        _0x37ce72.find(":submit").removeClass("ui-state-disabled").unbind("click");
+      },
+    });
+    $(".input-hover").hover(
+      function () {
+        $(this).addClass("ui-state-hover");
+      },
+      function () {
+        $(this).removeClass("ui-state-hover");
+      },
+    );
+  },
+  textelements: function (_0x56099b) {
+    var _0x420450 = $(_0x56099b),
+      _0x127bdd = false;
+    if (_0x420450.hasClass("form-input-error")) {
+      _0x127bdd = true;
+      _0x420450.removeClass("state-default").addClass("ui-state-error");
+      _0x420450.parent().addClass("ui-state-error").css({
+        background: "none",
+        border: "none",
+      });
+    }
+    if (_0x420450.hasClass("campo_input_pesquisa")) {
+      var _0x180de7 = 2,
+        _0x8510fd = 19;
+      if (device == "mobile") {
+        _0x180de7 = 9;
+        _0x8510fd = 20;
+      }
+      $("<span>")
+        .addClass("ui-icon ui-icon-search")
+        .attr("title", "Digite no campo para pesquisar")
+        .css({
+          "margin-left": "-16px",
+          position: "relative",
+          float: "left",
+          top: _0x180de7 + "px",
+          left: _0x8510fd + "px",
+        })
+        .prependTo(_0x420450.parent());
+      _0x420450.css("width", _0x420450.width() + "px");
+      if (device == "mobile") {
+        _0x420450[0].style.setProperty("padding-left", "18px", "important");
+      } else {
+        _0x420450.css("padding-left", "17px");
+      }
+      _0x420450.unbind("keypress");
+      _0x420450.bind("keypress", function (_0x28b085) {
+        if (_0x28b085.keyCode == 13) {
+          if (!isempty(_0x420450.closest("form").data("func"))) {
+            window[_0x420450.closest("form").data("func")]();
+            return false;
+          }
+        }
+      });
+    } else {
+      if (
+        _0x420450.hasClass("campo_input_pesquisa_grid") &&
+        !_0x420450.hasClass("campo_input_pesquisa_grid_ok")
+      ) {
+        var _0x180de7 = 2,
+          _0x8510fd = 19;
+        if (device == "mobile") {
+          _0x180de7 = 9;
+          _0x8510fd = 20;
+        }
+        $("<span>")
+          .attr("title", "Aperte ENTER dentro do campo para pesquisar")
+          .addClass("ui-icon ui-icon-calculator")
+          .css({
+            "margin-left": "-17px",
+            position: "relative",
+            float: "left",
+            top: _0x180de7 + "px",
+            left: _0x8510fd + "px",
+          })
+          .prependTo(_0x420450.parent());
+        _0x420450.addClass("campo_input_pesquisa_grid_ok").css("width", _0x420450.width() + "px");
+        if (device == "mobile") {
+          _0x420450[0].style.setProperty("padding-left", "18px", "important");
+        } else {
+          _0x420450.css("padding-left", "17px");
+        }
+      } else if (!_0x420450.is("textarea")) {
+        if (!_0x420450.hasClass("temAcaoEnter")) {
+          _0x420450.unbind("keypress");
+        } else {
+          $("<span>")
+            .addClass("ui-icon ui-icon-newwin")
+            .css({
+              "margin-left": "-17px",
+              position: "relative",
+              float: "left",
+              top: "2px",
+              left: "19px",
+            })
+            .prependTo(_0x420450.parent());
+          _0x420450.css({
+            "padding-left": "17px",
+            width: _0x420450.width() + "px",
+          });
+        }
+        _0x420450.bind("keypress", function (_0xd1ee8c) {
+          if (_0xd1ee8c.keyCode == 13 && !_0x420450.hasClass("temAcaoEnter")) {
+            if (_0x420450.hasClass("input-editar-campo")) {
+              _0x420450.removeClass("campo_input_data");
+              _0x420450.removeClass("campo_input_datahora");
+              _0x420450.trigger("blur");
+            } else {
+              if (!isempty(_0x420450.closest("form").data("func"))) {
+                window[_0x420450.closest("form").data("func")]();
+                return false;
+              }
+            }
+          } else {
+            if (_0xd1ee8c.keyCode == 9) {
+              if (_0x420450.hasClass("input-editar-campo")) {
+                _0x420450.trigger("blur");
+                _0x420450.removeClass("campo_input_data");
+                _0x420450.removeClass("campo_input_datahora");
+                var _0x6e0aa0 = _0x420450.closest("td"),
+                  _0x588c99 = _0x6e0aa0.parent().children().index(_0x6e0aa0);
+                if (_0xd1ee8c.shiftKey) {
+                  setTimeout(function () {
+                    _0x6e0aa0
+                      .parent()
+                      .prev()
+                      .find("td:eq(" + _0x588c99 + ")")
+                      .trigger("click");
+                  }, 100);
+                  setTimeout(function () {
+                    _0x6e0aa0
+                      .parent()
+                      .prev()
+                      .find("td:eq(" + _0x588c99 + ")")
+                      .find("input")
+                      .focus();
+                  }, 200);
+                } else {
+                  setTimeout(function () {
+                    _0x6e0aa0
+                      .parent()
+                      .next()
+                      .find("td:eq(" + _0x588c99 + ")")
+                      .trigger("click");
+                  }, 100);
+                  setTimeout(function () {
+                    _0x6e0aa0
+                      .parent()
+                      .next()
+                      .find("td:eq(" + _0x588c99 + ")")
+                      .find("input")
+                      .focus();
+                  }, 200);
+                }
+                return false;
+              }
+            }
+          }
+        });
+      }
+    }
+    $(_0x56099b).bind({
+      focusin: function () {
+        $(this).toggleClass("ui-state-focus");
+      },
+      focusout: function () {
+        $(this).toggleClass("ui-state-focus");
+      },
+    });
+  },
+  buttons: function (_0x2a82df) {},
+  checkboxes: function (_0x49e8a9) {},
+  radio: function (_0x49431a) {
+    return false;
+    if (!$(_0x49431a).hasClass("noStyle")) {
+      $(_0x49431a).parent("label").after("<span />");
+      var _0x5b5e9a = $(_0x49431a).parent("label").next();
+      $(_0x49431a).addClass("ui-helper-hidden");
+      _0x5b5e9a.addClass("ui-icon ui-icon-radio-off");
+      _0x5b5e9a.wrap(
+        "<span class='ui-state-default ui-corner-all' style='display:inline-block;width:16px;height:16px;margin-right:5px;'/>",
+      );
+      _0x5b5e9a.parent().addClass("input-hover");
+      _0x5b5e9a.parent("span").click(function (_0x1c8013) {
+        $(this).toggleClass("ui-state-active");
+        _0x5b5e9a.toggleClass("ui-icon-radio-off ui-icon-bullet");
+        $(_0x49431a).click();
+      });
+    }
+  },
+  selector: function (_0x55fc82) {
+    var _0x25426d = $(_0x55fc82);
+    if (device == "mobile") {
+      const _0x8be0ae = _0x25426d.parent();
+      _0x8be0ae.css({
+        position: "relative",
+      });
+      const _0x1d88fc = _0x8be0ae.siblings(".ui-icon-refresh");
+      _0x8be0ae.prepend(_0x1d88fc);
+    }
+    var _0x36e387 = false;
+    if (_0x25426d.hasClass("form-input-error")) {
+      _0x36e387 = true;
+      _0x25426d.removeClass("state-default").addClass("ui-state-error");
+      _0x25426d.parent().addClass("ui-state-error").css({
+        background: "none",
+        border: "none",
+      });
+    }
+    _0x25426d.unbind("keypress");
+    _0x25426d.bind("keypress", function (_0x14aafb) {
+      if (_0x14aafb.keyCode == 13) {
+        if (!isempty(_0x25426d.closest("form").data("func"))) {
+          window[_0x25426d.closest("form").data("func")]();
+          return false;
+        }
+      }
+    });
+  },
+});
+
+$.fn.limpaForm = function () {
+  return this.each(function () {
+    var _0x8ecd57 = this.type,
+      _0x5c5f3d = this.tagName.toLowerCase();
+    if (_0x5c5f3d == "form") return $(":input", this).limpaForm();
+    if (_0x8ecd57 == "text" || _0x8ecd57 == "password" || _0x5c5f3d == "textarea") this.value = "";
+    else {
+      if (_0x8ecd57 == "checkbox" || _0x8ecd57 == "radio") this.checked = false;
+      else {
+        if (_0x5c5f3d == "select") this.selectedIndex = 0;
+      }
+    }
+  });
+};
+
+function mostrarOcultarCamposForm(_0x2df4f6, _0xd3f514, _0x136e5e, _0x53aff2) {
+  $(_0xd3f514 + " " + _0x136e5e).change(function () {
+    $.each(_0x2df4f6, function (_0x97895d, _0x49040b) {
+      var _0x382e8c = parseInt($(_0x136e5e).val());
+      if (jQuery.inArray(_0x382e8c, _0x49040b[_0x53aff2]) !== -1) {
+        $(_0xd3f514 + " #" + _0x97895d)
+          .closest(".formEditor")
+          .show();
+        $(_0xd3f514 + " #" + _0x97895d).removeAttr("disabled");
+      } else {
+        $(_0xd3f514 + " #" + _0x97895d).attr("disabled", "disabled");
+        $(_0xd3f514 + " #" + _0x97895d)
+          .closest(".formEditor")
+          .hide();
+      }
+      $(_0xd3f514 + " #" + _0x97895d).trigger("change");
+    });
+  });
+  $(_0xd3f514 + " " + _0x136e5e).trigger("change");
+}
+
+// --- src/sistema/conteudo.ts
+// Conteúdo que chega do servidor: recarregar a div, arrumar o que chegou e achar a div de cada coisa.
+
+function reloadUI(_0x1d3878, _0x8c095b, _0x484eb8) {
+  var _0x8c095b =
+      typeof _0x8c095b == "undefined"
+        ? $(":focus").hasClass("ui-button") || $(":focus").hasClass("input-editar-campo")
+          ? false
+          : true
+        : _0x8c095b,
+    _0x484eb8 = typeof _0x484eb8 == "undefined" ? "" : " ." + _0x484eb8,
+    _0x53f278 = $("#" + _0x1d3878 + _0x484eb8);
+  _0x53f278.find(".tabs").tabs({
+    show: function (_0x3f9806, _0x4da6bd) {
+      $(".colunaAcoes").remove();
+      $(".list-options-form").remove();
+      var _0xbefcfb = $(_0x4da6bd.tab).attr("href").replace(/^#/, ""),
+        _0x335bde = $("#" + _0xbefcfb);
+      _0x335bde.find(".content").each(function (_0x2fa675, _0x1b185e) {
+        corrigeConteudo($(this).attr("id"));
+        corrigeGrid($(this).attr("id"));
+      });
+      if (!_0x335bde.data("loadOnClick") && _0x335bde.data("loaded")) moveBtnsToContent(_0xbefcfb);
+      else {
+        if (_0x335bde.data("href").indexOf("naocarregar") !== -1) return;
+        _0x335bde.showLoading();
+        var _0x5a968f = $.ajax({
+          url: _0x335bde.data("href"),
+          dataType: "html",
+          type: "POST",
+          data:
+            "ajax=true&divIdRoot=" +
+            _0x335bde.data("divIdRoot") +
+            "&divIdParent=" +
+            _0x335bde.data("divIdParent") +
+            "&divIdParentChain=" +
+            _0x335bde.data("divIdParentChain") +
+            "&divId=" +
+            _0x335bde.data("divId") +
+            "&divIdChain=" +
+            _0x335bde.data("divIdChain") +
+            _0x335bde.data("vars"),
+          success: function (_0x191a78) {
+            _0x335bde.hideLoading();
+            _0x335bde.html(_0x191a78);
+            reloadUI(_0x335bde.attr("id"));
+            corrigeGrid(_0x335bde.attr("id"));
+            _0x335bde.data({
+              loaded: true,
+            });
+            moveBtnsToContent(_0x335bde.attr("id"));
+            if (!isempty(_0x335bde.data("callback"))) {
+              eval(_0x335bde.data("callback"));
+            }
+            return false;
+          },
+        });
+        if (typeof requisicoesAjax[_0x335bde.data("divId")] == "undefined") {
+          requisicoesAjax[_0x335bde.data("divId")] = [];
+        }
+        requisicoesAjax[_0x335bde.data("divId")].push(_0x5a968f);
+      }
+      if (
+        _0x335bde.closest(".ui-dialog").find(".ui-dialog-content:first").attr("id") ==
+        $(".ui-dialog:visible:last .ui-dialog-content:visible:first").attr("id")
+      ) {
+        var _0x2f59a3 = false;
+        _0x335bde.find("label:visible").each(function () {
+          if (_0x2f59a3) return false;
+          var _0x7d22ae = $(this).find("input:visible,textarea:visible,select:visible");
+          if (_0x7d22ae.size() != 0) {
+            _0x2f59a3 = true;
+            if (_0x7d22ae.closest(".ui-tabs-panel").data("divIdRoot") != "B.I.") {
+              if (!_0x7d22ae.hasClass("campo_input_data")) {
+                _0x7d22ae.focus();
+              }
+            }
+          }
+        });
+      }
+      corrigirDirectWrite();
+    },
+    create: function (_0x525ccc, _0x3e3c84) {
+      _0x53f278.find(".tabs .ui-tabs-nav > li:visible:first > a").trigger("click");
+    },
+  });
+  _0x53f278.find("button").button();
+  if ($.timepicker && $.timepicker.regional && $.timepicker.regional["pt-BR"]) {
+    $.timepicker.setDefaults($.timepicker.regional["pt-BR"]);
+  }
+  var _0x2849cf = _0x53f278.find(".campo_input_data");
+  _0x2849cf.datepicker({
+    dateFormat: "dd/mm/yy",
+  });
+  _0x2849cf.datepicker("option", "dayNamesMin", ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sab"]);
+  _0x2849cf.datepicker("option", "monthNames", [
+    "Janeiro",
+    "Fevereiro",
+    "Março",
+    "Abril",
+    "Maio",
+    "Junho",
+    "Julho",
+    "Agosto",
+    "Setembro",
+    "Outubro",
+    "Novembro",
+    "Dezembro",
+  ]);
+  var _0x65eb71 = _0x53f278.find(".campo_input_datahora");
+  if (_0x65eb71.size() > 0 && $.fn.datetimepicker) {
+    _0x65eb71.datetimepicker({
+      dateFormat: "dd/mm/yy",
+      timeFormat: "HH:mm:ss",
+      controlType: "select",
+      closeText: "Enviar",
+      dayNamesMin: ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sab"],
+      monthNames: [
+        "Janeiro",
+        "Fevereiro",
+        "Março",
+        "Abril",
+        "Maio",
+        "Junho",
+        "Julho",
+        "Agosto",
+        "Setembro",
+        "Outubro",
+        "Novembro",
+        "Dezembro",
+      ],
+      timeInput: true,
+      onClose: function () {
+        var _0x2b00e3 = $(this);
+        if (
+          _0x2b00e3.hasClass("input-editar-campo") ||
+          _0x2b00e3.hasClass("input-editar-campo-rapido")
+        ) {
+          _0x2b00e3.data("datetimepickerSubmit", true);
+          _0x2b00e3.removeClass("campo_input_datahora");
+          _0x2b00e3.trigger("blur");
+        }
+      },
+    });
+  }
+  _0x53f278.find(".grid").each(function () {
+    var _0x5a037c = $(this);
+    if (_0x5a037c.hasClass("grid-select"))
+      _0x5a037c.find("tbody > tr").css({
+        cursor: "pointer",
+      });
+    else {
+    }
+  });
+  _0x53f278.form();
+  if (
+    _0x53f278.closest(".ui-dialog").find(".ui-dialog-content:first").attr("id") ==
+    $(".ui-dialog:visible:last .ui-dialog-content:last:first").attr("id")
+  ) {
+    if (_0x8c095b && $("#gGeraAlertMsgErroForm").size() == 0) {
+      var _0x53f278 = $("#" + _0x1d3878),
+        _0x9dafa5 = false;
+      _0x53f278.find("label:visible").each(function () {
+        if (_0x9dafa5) return false;
+        var _0x398052 = $(this).find("input:visible,textarea:visible,select:visible");
+        if (_0x398052.size() != 0) {
+          _0x9dafa5 = true;
+          if (_0x398052.closest(".ui-tabs-panel").data("divIdRoot") != "B.I.") {
+            if (!_0x398052.hasClass("campo_input_data")) {
+              _0x398052.focus();
+            }
+          }
+        }
+      });
+    }
+  }
+  corrigirDirectWrite();
+}
+
+function corrigeConteudo(_0x425e5e) {
+  var _0x4e5c71 = $("#" + _0x425e5e);
+  if (_0x4e5c71.closest(".ui-dialog-content").data("callFixEditor") == "true") {
+    fixEditorSize();
+  }
+  if (_0x4e5c71.hasClass("content")) {
+    if (_0x4e5c71.hasClass("content-2rows")) _0x4e5c71.css("height", "49.9%");
+    else if (_0x4e5c71.hasClass("content-3rows")) {
+      _0x4e5c71.css("height", "33.3%");
+    } else {
+      _0x4e5c71.css("height", "100%");
+    }
+    var _0x12aeb6 = _0x4e5c71.parent(),
+      _0x28c752 = _0x12aeb6.find("> .buttonsBottom");
+    if (_0x28c752.length > 0) {
+      if (
+        !_0x4e5c71.hasClass("content-2rows") ||
+        (_0x4e5c71.hasClass("content-2rows") && _0x4e5c71.hasClass("content-2rows-last"))
+      ) {
+        const _0x39d518 = getFullHeight(_0x28c752);
+        _0x4e5c71.height(getFullHeight(_0x4e5c71) - _0x39d518 - 3);
+        if (_0x12aeb6.closest(".content").size() != 0) {
+          _0x28c752.css("bottom", "2px");
+          _0x28c752.find(".buttonsRight").css("margin-right", "0");
+        }
+      }
+    }
+  }
+  if (_0x4e5c71.hasClass("content-2rows")) {
+    if (_0x4e5c71.css("overflow") == "hidden") {
+      _0x4e5c71.css({
+        height: "49.9%",
+        overflow: "auto",
+      });
+    }
+    if (_0x4e5c71.hasClass("content-2rows-width")) {
+      var _0x490594 = _0x4e5c71.attr("class"),
+        _0x22e8c0 = _0x490594.match(/content-2rows-width-([0-9]+)px/);
+      _0x4e5c71.height(_0x22e8c0[1]);
+    } else {
+      if (_0x4e5c71.prev().hasClass("content-2rows-width")) {
+        var _0x490594 = _0x4e5c71.prev().attr("class"),
+          _0x22e8c0 = _0x490594.match(/content-2rows-width-([0-9]+)px/),
+          _0x30d666 = _0x22e8c0[1],
+          _0x12aeb6 = _0x4e5c71.parent(),
+          _0x192dad = 0;
+        if (!_0x12aeb6.hasClass("ui-tabs-panel")) {
+          var _0x28c752 = _0x12aeb6.find("> .buttonsBottom");
+          if (_0x28c752.length > 0) {
+            _0x192dad = getFullHeight(_0x28c752);
+          }
+        }
+        _0x4e5c71.height(getFullHeight(_0x12aeb6) - _0x30d666 - _0x192dad - 4);
+      }
+    }
+    if (_0x4e5c71.find("> .divToScroll > .grid").size() != 0) {
+      _0x4e5c71.css("overflow", "hidden");
+    }
+  }
+  _0x4e5c71.find(".ui-tabs").each(function (_0x35b743, _0x37aa2f) {
+    var _0xb6320 = $(this);
+    if (_0xb6320.closest(".content").size() == 0) return false;
+    var _0x35f09d = false;
+    if (_0xb6320.parent().parent().hasClass("ui-tabs-hide")) {
+      _0x35f09d = true;
+      _0xb6320.parent().parent().removeClass("ui-tabs-hide");
+    }
+    var _0x478fe7 = getFullHeight(_0x4e5c71.find("> .contentCabecalho"));
+    _0x478fe7 = getFullHeight(_0x4e5c71) - Number(_0x478fe7);
+    if (_0xb6320.closest(".ui-dialog").is($(".ui-dialog:first"))) {
+      _0xb6320.height("100%");
+    } else {
+      _0xb6320.height(_0x478fe7);
+    }
+    var _0x35eaa2 = _0xb6320.height(),
+      _0x54c045 = getFullHeight(_0xb6320.find("> .ui-tabs-nav"));
+    _0xb6320.find("> .ui-tabs-panel").each(function (_0x316382, _0x3c3ccf) {
+      $(this).height(_0x35eaa2 - _0x54c045 - getExtraVerticalSpace($(this)));
+    });
+    if (_0x35f09d) {
+      _0xb6320.parent().parent().addClass("ui-tabs-hide");
+    }
+  });
+  if (_0x4e5c71.hasClass("content-3rows")) {
+    _0x4e5c71.css({
+      height: "33.3%",
+      overflow: "auto",
+    });
+    if (_0x4e5c71.hasClass("content-3rows-width")) {
+      var _0x490594 = _0x4e5c71.attr("class"),
+        _0x22e8c0 = _0x490594.match(/content-3rows-width-([0-9]+)px/),
+        _0x3189d4 = _0x4e5c71.height() - _0x22e8c0[1];
+      if (_0x3189d4 > 0) {
+        _0x4e5c71.height(_0x22e8c0[1]);
+        _0x4e5c71.data({
+          "3RowsHeightDiff": _0x3189d4,
+        });
+        _0x4e5c71.find(".ui-tabs").height(_0x4e5c71.find(".ui-tabs").height() - _0x3189d4);
+        _0x4e5c71
+          .find(".ui-tabs-panel")
+          .height(_0x4e5c71.find(".ui-tabs-panel").height() - _0x3189d4);
+      }
+    } else {
+      var _0x4d6c7a = 0,
+        _0x42ffa4 = _0x4e5c71.parent().find(".content-3rows-width");
+      if (_0x42ffa4.size() > 0) {
+        _0x4d6c7a = _0x42ffa4.data("3RowsHeightDiff");
+      }
+      if (_0x4e5c71.hasClass("content-3rows-last")) {
+        _0x4e5c71.css("margin-top", spaceBtw + "px");
+        _0x4d6c7a = _0x4d6c7a - spaceBtw;
+      }
+      _0x4e5c71.height(_0x4e5c71.height() + _0x4d6c7a);
+      _0x4e5c71.find(".ui-tabs").height(_0x4e5c71.find(".ui-tabs").height() + _0x4d6c7a);
+      _0x4e5c71
+        .find(".ui-tabs-panel")
+        .height(_0x4e5c71.find(".ui-tabs-panel").height() + _0x4d6c7a);
+    }
+    if (_0x4e5c71.find("> .divToScroll > .grid").size() != 0) {
+      _0x4e5c71.css("overflow", "hidden");
+    }
+  }
+  if (_0x4e5c71.hasClass("content-2columns")) {
+    _0x4e5c71.css({
+      width: "10px",
+    });
+    _0x4e5c71.css({
+      width: "49.9%",
+      overflow: "auto",
+    });
+    if (_0x4e5c71.hasClass("content-2columns-width")) {
+      var _0x490594 = _0x4e5c71.attr("class"),
+        _0x22e8c0 = _0x490594.match(/content-2columns-width-([0-9]+)px/),
+        _0x3189d4 = _0x4e5c71.width() - _0x22e8c0[1];
+      if (_0x3189d4 > 0) {
+        _0x4e5c71.width(_0x22e8c0[1]);
+        _0x4e5c71.data({
+          "2ColumnsHeightDiff": _0x3189d4,
+        });
+      }
+    } else {
+      var _0x4d6c7a = 0,
+        _0x42ffa4 = _0x4e5c71.parent().find(".content-2columns-width");
+      if (_0x42ffa4.size() > 0) {
+        _0x4d6c7a = _0x42ffa4.data("2ColumnsHeightDiff");
+      }
+      _0x4e5c71.css({
+        width: "10px",
+      });
+      _0x4e5c71.css({
+        width: "49.9%",
+        overflow: "auto",
+      });
+      _0x4e5c71.width(_0x4e5c71.width() + _0x4d6c7a);
+    }
+  }
+}
+
+function divRefresh(_0x4d1241, _0x458978, _0x10dc18, _0x48c026, _0x586d7e, _0x4e920c, _0x2dc38c) {
+  var _0x458978 = typeof _0x458978 == "undefined" ? false : _0x458978,
+    _0x10dc18 = typeof _0x10dc18 == "undefined" ? false : _0x10dc18,
+    _0x48c026 = typeof _0x48c026 == "undefined" ? true : _0x48c026,
+    _0x586d7e = typeof _0x586d7e == "undefined" ? false : _0x586d7e,
+    _0x4e920c = typeof _0x4e920c == "undefined" ? false : _0x4e920c,
+    _0x2dc38c = typeof _0x2dc38c == "undefined" ? true : _0x2dc38c,
+    _0x33783b = $("#" + _0x4d1241);
+  if (_0x33783b.size() == 0) return false;
+  $(".colunaAcoes").remove();
+  $(".list-options-form").remove();
+  abortarRequisicoesAjax(_0x33783b);
+  if (_0x33783b.hasClass("ui-dialog-content")) {
+    _0x458978 = false;
+  }
+  if (_0x48c026 && _0x48c026 != 2) {
+    if (_0x48c026 == "manual") {
+      _0x33783b.append(
+        $(
+          '<div class="loading-indicator-overlay-manual" style="width: 100%; height: 100%; position: absolute; left: 0; top: 0;"><div class="loading-indicator-manual" style="margin: auto; height: 100%;"></div></div>',
+        ),
+      );
+    } else {
+      _0x33783b.showLoading();
+      _0x33783b.data("loading", 0);
+    }
+  }
+  var _0x58cd97 =
+    "ajax=true&divIdRoot=" +
+    _0x33783b.data("divIdRoot") +
+    "&divIdParent=" +
+    _0x33783b.data("divIdParent") +
+    "&divIdParentChain=" +
+    _0x33783b.data("divIdParentChain") +
+    "&divId=" +
+    _0x33783b.data("divId") +
+    "&divIdChain=" +
+    _0x33783b.data("divIdChain") +
+    _0x33783b.data("vars");
+  if (_0x33783b.hasClass("ui-dialog-content")) {
+    _0x58cd97 =
+      "ajax=true&divIdRoot=" +
+      _0x33783b.data("janelaIdRoot") +
+      "&divIdParent=" +
+      _0x33783b.data("janelaIdParent") +
+      "&divIdParentChain=" +
+      _0x33783b.data("janelaIdParentChain") +
+      "&divId=" +
+      _0x33783b.data("janelaId") +
+      _0x33783b.data("janelaVars");
+  }
+  if (_0x586d7e) {
+    _0x58cd97 = _0x58cd97 + "&linhaGridId=" + encodeURIComponent(_0x586d7e);
+  }
+  if (!_0x586d7e && !_0x48c026) {
+    var _0x1eea14 = isempty(_0x33783b.data("loading")) ? 0 : _0x33783b.data("loading");
+    _0x33783b.data("loading", _0x1eea14 + 1);
+    _0x58cd97 += "&loading=" + (_0x1eea14 + 1);
+  }
+  if (_0x586d7e && _0x2dc38c) {
+    if (!_0x4e920c) var _0x4bbbcb = _0x33783b.find('tr[id="' + _0x586d7e + '"]:first');
+    else
+      var _0x4bbbcb = _0x33783b.find('tbody > tr[id*="' + _0x4e920c + "-" + _0x586d7e + '"]:first');
+    _0x4bbbcb.addClass("gridLinhaRefresh");
+  }
+  var _0x53e475 = $.ajax({
+    url: _0x33783b.hasClass("ui-dialog-content")
+      ? _0x33783b.data("janelaHref")
+      : _0x33783b.data("href"),
+    dataType: "html",
+    data: _0x58cd97,
+    type: "post",
+    success: function (_0x1407b2) {
+      if (_0x48c026 && _0x48c026 != 2 && _0x48c026 != "manual") {
+        _0x33783b.hideLoading();
+      }
+      if (_0x48c026 && _0x48c026 != "pular") {
+        const _0x2666f0 = _0x33783b.data("maximizado");
+        if (_0x2666f0) {
+          minimizarGrid(_0x4d1241);
+        }
+        _0x33783b.html(_0x1407b2);
+        reloadUI(_0x4d1241);
+        corrigeConteudo(_0x4d1241);
+        if (_0x458978) {
+          _0x33783b.find("> .buttonsBottom").remove();
+        }
+        corrigeGrid(_0x4d1241);
+        if (_0x2666f0) {
+          setTimeout(function () {
+            _0x33783b
+              .find(".gridTheadMaximizar")
+              .find("span")
+              .removeClass("ui-icon-triangle-1-n")
+              .addClass("ui-icon-triangle-1-s");
+            maximizarGrid(_0x4d1241);
+            $("#gridMaxOverlayReload").remove();
+          }, 200);
+        }
+      }
+      if (_0x586d7e) {
+        var _0x42d866 = $("<div></div>").html(_0x1407b2);
+        _0x42d866.find(".gridFiltroAvancado > table").remove();
+        if (_0x2dc38c) {
+          _0x42d866.find("tbody > tr:not(.grid-group-divisor):first").addClass("gridLinhaRefresh");
+        }
+        if (!_0x4e920c) var _0x219d65 = _0x33783b.find('tr[id="' + _0x586d7e + '"]:first');
+        else
+          var _0x219d65 = _0x33783b.find(
+            'tbody > tr[id*="' + _0x4e920c + "-" + _0x586d7e + '"]:first',
+          );
+        if (_0x219d65.hasClass("linhaSelecionada")) {
+          _0x42d866.find("tbody > tr:not(.grid-group-divisor):first").addClass("linhaSelecionada");
+        }
+        if (_0x42d866.find(".gridAgrupado").length > 0) {
+          if (_0x219d65.find("td[rowspan]").length > 0) {
+            _0x42d866
+              .find("td[rowspan=1]")
+              .attr("rowspan", _0x219d65.find("td[rowspan]:first").attr("rowspan"));
+          } else {
+            _0x42d866.find("td[rowspan=1]").remove();
+          }
+        }
+        if (_0x219d65.size()) {
+          if (_0x42d866.find("tbody > tr:not(.grid-group-divisor):first").size() > 0) {
+            var _0x15f2ea = _0x219d65.closest(".grid").find("thead.theadnormal > tr:last"),
+              _0x4d254b = _0x42d866.find("thead.theadnormal > tr:last"),
+              _0x52acc7 = _0x42d866.find("tbody > tr:not(.grid-group-divisor):first");
+            _0x15f2ea.find("> th").each(function () {
+              var _0x54983d = $(this).index();
+              if (
+                $(this).attr("valor") !== _0x4d254b.find("th:eq(" + _0x54983d + ")").attr("valor")
+              ) {
+                _0x4d254b.find("th:eq(" + _0x54983d + ")").before($(this).clone());
+                _0x219d65.find("td:eq(" + _0x54983d + ")").html("-");
+                _0x52acc7
+                  .find("td:eq(" + _0x54983d + ")")
+                  .before(_0x219d65.find("td:eq(" + _0x54983d + ")").clone());
+              } else if ($(this).hasClass("colunaNaoAtualizar")) {
+                _0x52acc7
+                  .find("td:eq(" + _0x54983d + ")")
+                  .html(_0x219d65.find("td:eq(" + _0x54983d + ")").html());
+              }
+            });
+            var _0x1413ea = _0x219d65.find("td.colunaSelecionada"),
+              _0x1ee1b6 = _0x1413ea.data("background"),
+              _0x4aa318 = _0x219d65.find("td").index(_0x1413ea),
+              _0xd6fc3a = _0x219d65.hasClass("linhaModoCelula");
+            _0x219d65.find("> td").each(function () {
+              var _0x302ce6 = $(this).index(),
+                _0x1c2a20 = $(this).css("left");
+              if (_0x1c2a20 != "auto") {
+                _0x52acc7.find("td:eq(" + _0x302ce6 + ")").css("left", $(this).css("left"));
+              }
+            });
+            _0x219d65.html(_0x42d866.find("tbody > tr:not(.grid-group-divisor):first").html());
+            _0x219d65.find("td:first span.linhaCount").html(_0x219d65.attr("count"));
+            if (_0xd6fc3a && linhaSelecionadaModoCelula) {
+              _0x219d65.addClass("linhaModoCelula");
+              var _0x4e59c2 = _0x219d65.find("td:eq(" + _0x4aa318 + ")");
+              _0x4e59c2.data("background", _0x1ee1b6);
+              _0x4e59c2.addClass("colunaSelecionada").css("background", colunaSelecionadaBackgroud);
+            }
+            _0x42d866.remove();
+            _0x33783b.find(".grid tbody tr").unbind("click");
+            var _0x42d866 = $("<div></div>").html(_0x1407b2);
+            if (ultimoCampoTab.length > 0 && ultimoCampoTab[0] == _0x4e920c + "-" + _0x586d7e) {
+              _0x219d65.find("td:eq(" + ultimoCampoTab[1] + ")").trigger("click");
+            }
+          } else {
+            _0x219d65.remove();
+            var _0x1f136a = 0;
+            _0x33783b.find(".grid tr[count]").each(function () {
+              _0x1f136a++;
+              $(this).attr("count", _0x1f136a);
+              $(this).find("td:first span.linhaCount").html(_0x1f136a);
+            });
+          }
+        } else {
+          var _0x2fc462 = _0x42d866.find("tbody > tr:not(.grid-group-divisor):first").attr("id"),
+            _0x2dadda = _0x33783b.find('tr[id*="' + _0x2fc462 + '"]:first');
+          if (!_0x2dadda.size()) {
+            _0x42d866
+              .find("tbody > tr:not(.grid-group-divisor):first")
+              .prependTo(_0x33783b.find(".grid tbody"));
+          }
+          _0x42d866.remove();
+          _0x33783b.find(".grid tbody tr").unbind("click");
+          var _0x42d866 = $("<div></div>").html(_0x1407b2),
+            _0x1f136a = 0;
+          _0x33783b.find(".grid tr[count]").each(function () {
+            _0x1f136a++;
+            $(this).attr("count", _0x1f136a);
+            $(this).find("td:first span.linhaCount").html(_0x1f136a);
+          });
+        }
+        corrigeGrid(_0x4d1241);
+        _0x42d866.remove();
+      }
+      if (_0x10dc18) {
+        _0x10dc18(_0x1407b2, _0x33783b);
+      }
+      return false;
+    },
+  });
+  if (typeof requisicoesAjax[_0x4d1241] == "undefined") {
+    requisicoesAjax[_0x4d1241] = [];
+  }
+  requisicoesAjax[_0x4d1241].push(_0x53e475);
+}
+
+function divSetarAcaoId(_0x597a1d, _0x2335e1, _0xe16699) {
+  var _0xe16699 = typeof _0xe16699 == "undefined" ? "acaoId" : _0xe16699,
+    _0x1c0126 = $("#" + _0x597a1d),
+    _0x41ecc9 = _0x1c0126.data("vars"),
+    _0xbdb259 = false;
+  if (!_0x41ecc9) {
+    _0x41ecc9 = _0x1c0126.data("janelaVars");
+    if (_0x41ecc9) {
+      _0xbdb259 = true;
+    }
+  }
+  if (typeof _0x41ecc9 == "undefined") {
+    _0x41ecc9 = "";
+  }
+  var _0x179a34 = "";
+  if (_0x41ecc9.match(_0xe16699 + "=")) {
+    var _0x1afd65 = _0x41ecc9.split("&");
+    $.each(_0x1afd65, function (_0x270042, _0x4fd48e) {
+      if (_0x270042 != 0) {
+        if (_0x4fd48e.match(_0xe16699 + "=")) {
+          var _0x3b5d59 = _0x4fd48e.split("=");
+          _0x179a34 = _0x179a34 + "&" + _0x3b5d59[0] + "=" + _0x2335e1;
+        } else _0x179a34 = _0x179a34 + "&" + _0x4fd48e;
+      }
+    });
+    if (_0xbdb259) {
+      _0x1c0126.data({
+        janelaVars: _0x179a34,
+      });
+    } else {
+      _0x1c0126.data({
+        vars: _0x179a34,
+      });
+    }
+  } else if (_0xbdb259) {
+    _0x1c0126.data({
+      janelaVars: _0x41ecc9 + "&" + _0xe16699 + "=" + _0x2335e1,
+    });
+  } else {
+    _0x1c0126.data({
+      vars: _0x41ecc9 + "&" + _0xe16699 + "=" + _0x2335e1,
+    });
+  }
+  return true;
+}
+
+function moveBtnsToContent(_0x450289) {
+  var _0x34a40e = $("#" + _0x450289);
+  if (_0x34a40e.closest(".content").parent().find("> .buttonsBottom").size() > 0) {
+    if (
+      typeof _0x34a40e.closest(".content").parent().find("> .buttonsBottom").attr("id") ==
+      "undefined"
+    )
+      return false;
+    if (
+      _0x34a40e.find(".buttonsBottom").attr("id") !=
+      _0x34a40e.closest(".content").parent().find("> .buttonsBottom").attr("id")
+    ) {
+      var _0x58237f = _0x34a40e.closest(".content").parent().find("> .buttonsBottom"),
+        _0x2542c3 = _0x58237f.attr("id").replace(/^btns\-/, "");
+      _0x58237f.appendTo($("#" + _0x2542c3));
+    }
+    _0x34a40e.closest(".content").parent().find("> .buttonsBottom").remove();
+  }
+  if (_0x34a40e.find(".buttonsBottom").size() > 0) {
+    if (
+      _0x34a40e.closest(".content").size() == 0 ||
+      typeof _0x34a40e.find(".buttonsBottom").attr("id") == "undefined"
+    )
+      return false;
+    _0x34a40e.find(".buttonsBottom").appendTo(_0x34a40e.closest(".content").parent());
+    _0x34a40e.find(".buttonsBottom").remove();
+  }
+  _0x34a40e
+    .closest(".ui-dialog")
+    .find(".content")
+    .each(function (_0x49c7cb, _0x2dbcd1) {
+      corrigeConteudo($(this).attr("id"));
+    });
+}
+
+(function (_0x348bcb) {
+  var _0x219a60 = _0x348bcb.fn.html;
+  _0x348bcb.fn.html = function (_0x20f4e8) {
+    return _0x219a60.call(this, _0x20f4e8);
+  };
+})(jQuery);
+
+function getDivIdTab(_0x34d1cc) {
+  if (_0x34d1cc.find("> thead").size() != 0) var _0x1e107c = _0x34d1cc.attr("id");
+  else {
+    if (_0x34d1cc.closest(".content-2rows").size() != 0) {
+      var _0x1e107c = _0x34d1cc.closest(".content-2rows").attr("id");
+      if (_0x34d1cc.parent().parent().parent().parent().parent().hasClass("ui-tabs-panel")) {
+        var _0x1e107c = _0x34d1cc.closest(".ui-tabs-panel").attr("id");
+        if (_0x34d1cc.closest(".ui-tabs-panel").find(".content").size() != 0)
+          var _0x1e107c = _0x34d1cc.closest(".ui-tabs-panel").find(".content").attr("id");
+      }
+    } else {
+      if (_0x34d1cc.closest(".content-3rows").size() != 0) {
+        var _0x1e107c = _0x34d1cc.closest(".content-3rows").attr("id");
+        if (_0x34d1cc.parent().parent().parent().parent().parent().hasClass("ui-tabs-panel")) {
+          var _0x1e107c = _0x34d1cc.closest(".ui-tabs-panel").attr("id");
+          if (_0x34d1cc.closest(".ui-tabs-panel").find(".content").size() != 0)
+            var _0x1e107c = _0x34d1cc.closest(".ui-tabs-panel").find(".content").attr("id");
+        }
+      } else {
+        if (_0x34d1cc.closest(".ui-tabs-panel").size() != 0) {
+          var _0x1e107c = _0x34d1cc.closest(".ui-tabs-panel").attr("id");
+          if (_0x34d1cc.closest(".ui-tabs-panel").find(".content").size() != 0)
+            var _0x1e107c = _0x34d1cc.closest(".ui-tabs-panel").find(".content").attr("id");
+        } else var _0x1e107c = _0x34d1cc.closest(".content").attr("id");
+      }
+    }
+  }
+  return _0x1e107c;
+}
+
+function divIdContentAcima(_0x15e371) {
+  return $("#" + _0x15e371)
+    .prev(".content")
+    .attr("id");
+}
+
+function divIdContentAbaixo(_0x438f9b) {
+  return $("#" + _0x438f9b)
+    .next(".content")
+    .attr("id");
+}
+
+// --- src/sistema/grade.ts
+// Grade: montagem, navegação entre registros, filtro, totais e as janelas que ela abre.
+
+function corrigeGrid(_0x4dcec0, _0x19e43d) {
+  _0x19e43d = typeof _0x19e43d == "undefined" ? false : _0x19e43d;
+  var _0x55100a = $("#" + _0x4dcec0);
+  setTimeout(function () {
+    _0x55100a.find(".grid").each(function () {
+      $this = $(this);
+      if ($this.closest(".visuEmail").size() > 0) return false;
+      $this.parent().prev().find(".dropdown-toggle").dropdown();
+      if ($this.closest(".nicEdit-main").size() > 0) return true;
+      $div = $this.parent();
+      if (!$div.is(":visible")) {
+        $('li [href="#' + _0x4dcec0 + '"]').one("click", function () {
+          corrigeGrid(_0x4dcec0);
+        });
+        return true;
+      }
+      if (_0x19e43d) {
+        $div.removeClass("divToScroll");
+        $div.parent().find(".gridTheadMaximizar").remove();
+      }
+      if ($div.hasClass("divToScroll")) {
+        if (!$this.hasClass("noScrollLoading")) {
+          $div.unbind("scroll");
+          $div.bind("scroll", function () {
+            $(".colunaAcoes").remove();
+            $(".popover").prev().popover("destroy").data("clicked", false).data("show", false);
+            var _0xea7fee = $(this).find("table").height() - $(this).height();
+            if ($(this).scrollTop() > 0 && $(this).scrollTop() + 100 > _0xea7fee) {
+              var _0x55164a = false;
+              if ($(this).scrollTop() > _0xea7fee) {
+                _0x55164a = true;
+              }
+              var _0xcd0683 = gridPegarDivId($(this));
+              $(this).unbind("scroll");
+              $(
+                '<tr class="trLoading"><td colspan="300" style="text-align: left; padding-left: 128px;">Carregando mais resultados! Por favor, aguarde ...</td></tr>',
+              ).appendTo($(this).find("table.grid > tbody:last"));
+              if (_0x55164a) {
+                $(this).scrollTop($(this).find("table").height());
+              }
+              divRefresh(
+                _0xcd0683,
+                false,
+                function (_0x13f4b4, _0x99052c) {
+                  const _0x469fbb = _0x99052c.find(".divToScroll");
+                  _0x469fbb.find("table.grid > tbody:last tr.trLoading").remove();
+                  var _0x3dedfd = $(_0x13f4b4).find("table.grid > tbody:first > *");
+                  if ($(_0x13f4b4).find("table.grid > tbody > *").size() > 0) {
+                    _0x3dedfd.appendTo(_0x469fbb.find("table.grid > tbody"));
+                    $("<div></div>")
+                      .css({
+                        display: "none",
+                        width: 0,
+                        height: 0,
+                        position: "fixed",
+                      })
+                      .html(_0x13f4b4)
+                      .appendTo("body")
+                      .remove();
+                    corrigeGrid(_0xcd0683);
+                  } else {
+                    _0x469fbb.bind("scroll", function () {
+                      $(".popover")
+                        .prev()
+                        .popover("destroy")
+                        .data("clicked", false)
+                        .data("show", false);
+                    });
+                  }
+                },
+                false,
+              );
+            }
+          });
+        }
+        if (
+          !$this.hasClass("gridCabecalho") &&
+          $this.find("tr").length > 0 &&
+          !$div.parent().hasClass("removerGridTheadMaximizar")
+        ) {
+          $div
+            .parent()
+            .find(".gridTheadMaximizar")
+            .css("top", $div.position().top - 2);
+        }
+        updateGridHeadersWidth($this);
+        return true;
+      }
+      $parent = $div.parent();
+      $div.addClass("divToScroll");
+      $parent.css({
+        overflow: "hidden",
+        display: "flex",
+        "flex-direction": "column",
+      });
+      $div.css({
+        width: "100%",
+        height: "100%",
+      });
+      if ($this.closest("#oneWindow").size() != 0) return false;
+      if ($div.find(".naoProcessarThead").size() > 0) return false;
+      if ($parent.data("divIdRoot") == "importacaoCSV") return false;
+      if ($this.hasClass("gridCabecalho")) return false;
+      if (
+        !$this.hasClass("gridCabecalho") &&
+        $this.find("tr").length > 0 &&
+        !$div.parent().hasClass("removerGridTheadMaximizar")
+      ) {
+        var _0x1da70c = unique(),
+          _0x2c9789 = $("<div>")
+            .attr({
+              id: _0x1da70c,
+            })
+            .css({
+              top: $div.position().top - 2,
+            })
+            .addClass("gridTheadMaximizar");
+        _0x2c9789.append(
+          '<span class="ui-icon ui-icon-triangle-1-n" style="cursor: pointer;"></span>',
+        );
+        _0x2c9789.find("span").bind("click", function () {
+          if ($(this).hasClass("ui-icon-triangle-1-n")) {
+            $(this).removeClass("ui-icon-triangle-1-n").addClass("ui-icon-triangle-1-s");
+            maximizarGrid(_0x4dcec0);
+          } else {
+            $(this).removeClass("ui-icon-triangle-1-s").addClass("ui-icon-triangle-1-n");
+            minimizarGrid(_0x4dcec0);
+          }
+        });
+        _0x2c9789.prependTo($div.parent());
+      }
+      var _0x114e3c = [],
+        _0x526564 = 0,
+        _0x373f5a = 0;
+      $this.find("thead th.grid-column-header").each(function () {
+        var _0xd6dfd2 = $(this),
+          _0x5e5b2c = _0xd6dfd2.width();
+        _0xd6dfd2.css("width", _0x5e5b2c + "px");
+        if (_0xd6dfd2.hasClass("grid-column-freeze")) {
+          _0x526564++;
+          if (_0x526564 > 1) {
+            _0x373f5a += _0xd6dfd2.prevAll(".grid-column-freeze").first().outerWidth();
+            _0x114e3c.push(_0x373f5a);
+          }
+        }
+      });
+      if (_0x114e3c.length > 0) {
+        $this.find("tr").each(function () {
+          $(this)
+            .find("th.grid-column-freeze, td.grid-column-freeze")
+            .each(function (_0x52ba7d) {
+              if (_0x52ba7d > 0) {
+                $(this).css("left", 1 + _0x114e3c[_0x52ba7d - 1] + "px");
+              }
+            });
+        });
+      }
+      const _0x436dca = $this.find("> thead tr");
+      if (_0x436dca.length > 1) {
+        _0x436dca.each(function (_0x5e51d3) {
+          if (_0x5e51d3 == 0) return;
+          var _0x5538c4 = 0;
+          let _0x1da568 = $(this);
+          _0x1da568.prevAll("tr").each(function () {
+            _0x5538c4 += $(this).outerHeight(true);
+          });
+          _0x1da568.find("> th").each(function () {
+            $(this).css("top", _0x5538c4 + "px");
+          });
+        });
+      }
+      if ($parent.data("divIdRoot") != "B.I.") {
+        if (_0x436dca.length == 1) {
+          var _0x342b7f =
+            'th.grid-column-header:not([valor="Y291bnRMaW5oYQ=="]):not([valor="cm93RGF0YQ=="]):not([valor="YWRkQ29sdW5h"])';
+          $this
+            .find("> thead")
+            .sortable({
+              items: _0x342b7f,
+              axis: "x",
+              helper: "clone",
+              opacity: 0.7,
+              distance: 3,
+              start: function (_0xbc6a8b, _0x2c0a84) {
+                $(".colunaAcoes").remove();
+                var _0x4b84af = $(_0x2c0a84.item[0]);
+                if (_0x4b84af.hasClass("grid-column-freeze")) {
+                  _0x4b84af.css("left", "");
+                }
+                $(_0x2c0a84.helper[0]).css("top", "auto");
+                $(this).closest("table.grid").css("table-layout", "auto");
+                var _0x2e117b = $(_0x2c0a84.item.context).attr("valor"),
+                  _0x5807af = 0,
+                  _0x35716b = 0;
+                $(this)
+                  .find("th")
+                  .each(function () {
+                    if (!$(this).attr("valor") || $(this).attr("valor") == "Y291bnRMaW5oYQ==")
+                      return;
+                    _0x35716b++;
+                    if (_0x2e117b == $(this).attr("valor")) {
+                      _0x5807af = _0x35716b;
+                      return false;
+                    }
+                  });
+                g.ordemAlteracao = false;
+                g.colunaOrdemOriginal = _0x5807af;
+              },
+              stop: function (_0x1e308f, _0x38f7b9) {
+                $(this)
+                  .find(_0x342b7f)
+                  .each(function () {
+                    $(this).css("width", $(this).width() + "px");
+                  });
+                $(_0x38f7b9.item[0]).closest("table.grid").css("table-layout", "fixed");
+                if (g.ordemAlteracao) {
+                  var _0x3d4b71 = $(_0x38f7b9.item.context).attr("valor");
+                  if (
+                    !_0x3d4b71 ||
+                    _0x3d4b71 == "Y291bnRMaW5oYQ==" ||
+                    $(_0x38f7b9.item.context).data("disable-order")
+                  )
+                    return;
+                  var _0x13461a = 0,
+                    _0x472dd6 = 0;
+                  $(this)
+                    .find("th")
+                    .each(function () {
+                      if (!$(this).attr("valor") || $(this).attr("valor") == "Y291bnRMaW5oYQ==")
+                        return;
+                      _0x472dd6++;
+                      if (_0x3d4b71 == $(this).attr("valor")) {
+                        _0x13461a = _0x472dd6;
+                      }
+                    });
+                  var _0x3790f4 = $(".content:visible:last");
+                  if (_0x3790f4.find(".ui-tabs-panel:visible:last").size() > 0) {
+                    _0x3790f4 = _0x3790f4.find(".ui-tabs-panel:visible:last");
+                  }
+                  $.getJSON(
+                    "/sistema/personalizacaoGrid/form_func-ajax/personalizarGrid/?ajax=true&colunaValor=" +
+                      encodeURIComponent(_0x3d4b71) +
+                      "&grid=" +
+                      encodeURIComponent(_0x3790f4.data("md5")) +
+                      "&opcao=" +
+                      encodeURIComponent("colunaOrdem") +
+                      "&opcaoValor=" +
+                      encodeURIComponent(_0x13461a) +
+                      "&colunaOrdemAntigo=" +
+                      encodeURIComponent(g.colunaOrdemOriginal) +
+                      "&callback=?",
+                    function (_0x29e077) {
+                      return false;
+                    },
+                  );
+                }
+              },
+              change: function (_0x479438, _0x4bc0c0) {
+                g.ordemAlteracao = true;
+              },
+            })
+            .disableSelection();
+        }
+        $this.find("> thead th.grid-column-header").each(function () {
+          var _0x19c06a = $(this),
+            _0x9605e9 = {
+              handles: "e",
+              start: function (_0x1aad82, _0x3ba2e5) {
+                $(".colunaAcoes").remove();
+              },
+              stop: function (_0x270df4, _0xfda9d1) {
+                var _0x4994b9 = $(".content:visible:last");
+                if (_0x4994b9.find(".ui-tabs-panel:visible:last").size() > 0) {
+                  _0x4994b9 = _0x4994b9.find(".ui-tabs-panel:visible:last");
+                }
+                var _0x2c47bb =
+                  typeof _0x4994b9.data("pesquisaGridId") == "undefined"
+                    ? ""
+                    : _0x4994b9.data("pesquisaGridId");
+                $.ajax({
+                  url: "/sistema/personalizacaoGrid/form_func-ajax/width/",
+                  dataType: "jsonp",
+                  type: "post",
+                  data:
+                    "ajax=true&coluna=" +
+                    encodeURIComponent($(this).attr("valor")) +
+                    "&width=" +
+                    encodeURIComponent($(this).width()) +
+                    "&pesquisaGridId=" +
+                    encodeURIComponent(_0x2c47bb) +
+                    "&grid=" +
+                    encodeURIComponent(_0x4994b9.data("href")) +
+                    _0x4994b9.data("vars"),
+                });
+              },
+            };
+          if (_0x436dca.length > 1) {
+            _0x9605e9.alsoResize = _0x19c06a
+              .closest("thead")
+              .find("tr:first th")
+              .eq(_0x19c06a.index());
+          }
+          _0x19c06a.resizable(_0x9605e9);
+        });
+      }
+      $div.unbind("scroll");
+      $div.bind("scroll", function () {
+        $(".colunaAcoes").remove();
+        $(".popover").prev().popover("destroy").data("clicked", false).data("show", false);
+        if ($(this).find(".grid").hasClass("noScrollLoading")) return true;
+        var _0x454dfa = $(this).find("table").height() - $(this).height();
+        if ($(this).scrollTop() > 0 && $(this).scrollTop() + 100 > _0x454dfa) {
+          var _0x1fa41f = false;
+          if ($(this).scrollTop() > _0x454dfa) {
+            _0x1fa41f = true;
+          }
+          var _0x5a635f = gridPegarDivId($(this));
+          $(this).unbind("scroll");
+          $(
+            '<tr class="trLoading"><td colspan="300" style="text-align: left; padding-left: 128px;">Carregando mais resultados! Por favor, aguarde ...</td></tr>',
+          ).appendTo($(this).find("table.grid > tbody:last"));
+          if (_0x1fa41f) {
+            $(this).scrollTop($(this).find("table").height());
+          }
+          divRefresh(
+            _0x5a635f,
+            false,
+            function (_0x2c3ed8, _0x4a3618) {
+              const _0x31be01 = _0x4a3618.find(".divToScroll");
+              _0x31be01.find("table.grid > tbody:last tr.trLoading").remove();
+              var _0x39ebca = false,
+                _0x436790;
+              if (_0x31be01.find("table.grid thead.theadagrupamento").length > 0) {
+                _0x39ebca = true;
+                _0x436790 = $(_0x2c3ed8).find("table.grid > *");
+              } else {
+                _0x436790 = $(_0x2c3ed8).find("table.grid > tbody:first > *");
+              }
+              if ($(_0x2c3ed8).find("table.grid > tbody > *").size() > 0) {
+                if (_0x39ebca) {
+                  _0x436790.appendTo(_0x31be01.find("table.grid"));
+                } else {
+                  _0x436790.appendTo(_0x31be01.find("table.grid > tbody"));
+                }
+                $("<div></div>")
+                  .css({
+                    display: "none",
+                    width: 0,
+                    height: 0,
+                    position: "fixed",
+                  })
+                  .html(_0x2c3ed8)
+                  .appendTo("body")
+                  .remove();
+                corrigeGrid(_0x5a635f);
+              } else {
+                _0x31be01.bind("scroll", function () {
+                  $(".popover")
+                    .prev()
+                    .popover("destroy")
+                    .data("clicked", false)
+                    .data("show", false);
+                });
+              }
+            },
+            false,
+          );
+        }
+      });
+      $(this).closest("table.grid").css("table-layout", "fixed");
+      if (typeof gridTheadCallback != "undefined") {
+        gridTheadCallback();
+      }
+      var _0x59f02d = 0;
+      $('.gridFiltro input[type="submit"]:visible').each(function () {
+        _0x59f02d = $(this).attr("tabindex") > _0x59f02d ? $(this).attr("tabindex") : _0x59f02d;
+      });
+      $parent.find(".gridFiltro .formInput:visible").each(function () {
+        _0x59f02d++;
+        $(this).attr("tabindex", _0x59f02d);
+      });
+      $parent.find('.gridFiltro input[type="submit"]').each(function () {
+        _0x59f02d++;
+        $(this).attr("tabindex", _0x59f02d);
+      });
+    });
+  }, 100);
+}
+
+function filtroOcultar(_0x11eb2b, _0x23a454, _0x449a1e, _0x1631f6, _0x2077fa) {
+  _0x11eb2b.stopPropagation();
+  $("#" + _0x23a454).showLoading();
+  $.getJSON(
+    "/sistema/personalizacaoGrid/form_func-ajax/ocultar/?ajax=true&campo=" +
+      encodeURIComponent(_0x1631f6) +
+      "&grid=" +
+      encodeURIComponent(_0x449a1e) +
+      "&titulo=" +
+      encodeURIComponent(_0x2077fa) +
+      "&callback=?",
+    function (_0x3b25f5) {
+      $("#" + _0x23a454).hideLoading();
+      if (_0x3b25f5.code) divRefresh(_0x23a454, true);
+      else {
+        var _0x5cddab = {
+          Fechar: function () {
+            $(this).dialog("destroy").remove();
+          },
+        };
+        dialogConfirm("Erro", _0x3b25f5.data, _0x5cddab);
+      }
+    },
+  );
+  return false;
+}
+
+function filtroMostrar(_0xdf49a5, _0x1b55dd, _0x1e5b4e) {
+  $("#" + _0xdf49a5).showLoading();
+  $.getJSON(
+    "/sistema/personalizacaoGrid/form_func-ajax/mostrar/?ajax=true&campo=" +
+      encodeURIComponent(_0x1e5b4e) +
+      "&grid=" +
+      encodeURIComponent(_0x1b55dd) +
+      "&callback=?",
+    function (_0x289255) {
+      $("#" + _0xdf49a5).hideLoading();
+      if (_0x289255.code) divRefresh(_0xdf49a5, true);
+      else {
+        var _0x3bfe50 = {
+          Fechar: function () {
+            $(this).dialog("destroy").remove();
+          },
+        };
+        dialogConfirm("Erro", _0x289255.data, _0x3bfe50);
+      }
+    },
+  );
+  return false;
+}
+
+function filtroOrdem(_0x46ea93, _0x56f06d, _0x407bbe, _0xc65229, _0x1062fa) {
+  _0x46ea93.stopPropagation();
+  $("#" + _0x56f06d).showLoading();
+  var _0x133afc = "";
+  if (_0x46ea93.ctrlKey) {
+    _0x133afc = "true";
+  }
+  $.getJSON(
+    "/sistema/funcoes/gridFiltro/ordenar/?ajax=true&ordem=" +
+      encodeURIComponent(_0xc65229) +
+      "&grid=" +
+      encodeURIComponent(_0x407bbe) +
+      "&ascdesc=" +
+      encodeURIComponent(_0x1062fa) +
+      "&ctrlKey=" +
+      _0x133afc +
+      "&callback=?",
+    function (_0x57f9ba) {
+      $("#" + _0x56f06d).hideLoading();
+      if (_0x57f9ba.code) divRefresh(_0x56f06d, true);
+      else {
+        var _0x531981 = {
+          Fechar: function () {
+            $(this).dialog("destroy").remove();
+          },
+        };
+        dialogConfirm("Erro", _0x57f9ba.data, _0x531981);
+      }
+    },
+  );
+  return false;
+}
+
+function gridAudit(_0x3a70e6, _0x8febfc, _0x43a135) {
+  var _0x43a135 = typeof _0x43a135 == "undefined" ? "" : _0x43a135,
+    _0x3c2659 = gridPegarDivId(_0x3a70e6),
+    _0x4b10de = $("#" + _0x3c2659);
+  abrirJanela(
+    false,
+    _0x4b10de.data("divIdRoot"),
+    _0x4b10de.data("divId"),
+    unique(),
+    "",
+    "Auditoria de inclusão/alteração/exclusão de registros",
+    "/etc/etc007/content/etc007ContentAuditoria/",
+    "&tabela=" + encodeURIComponent(_0x8febfc) + "&id=" + encodeURIComponent(_0x43a135),
+  );
+}
+
+function trocarEmp(_0xc20158, _0x54d600, _0x2bf515) {
+  var _0x2bf515 = typeof _0x2bf515 == "undefined" ? "" : _0x2bf515,
+    _0x1fac8e = gridPegarDivId(_0xc20158),
+    _0xa148a1 = $("#" + _0x1fac8e);
+  abrirJanela(
+    false,
+    _0xa148a1.data("divIdRoot"),
+    _0xa148a1.data("divId"),
+    unique(),
+    "",
+    "Trocar para outra empresa",
+    "/sistema/funcoes/trocarEmpresa/content/",
+    "&tabela=" +
+      encodeURIComponent(_0x54d600) +
+      "&id=" +
+      encodeURIComponent(_0x2bf515) +
+      "&divRefresh=" +
+      encodeURIComponent(_0xa148a1.data("divIdParent")),
+    [550, 140],
+  );
+}
+
+function voltarId(_0x15aa9e, _0xc27a72, _0xe8d081, _0x16d8a0) {
+  var _0xc27a72 = typeof _0xc27a72 == "undefined" ? "" : _0xc27a72,
+    _0x450009 = _0x15aa9e.find("form:first").attr("navSql"),
+    _0x56ec82 = _0x15aa9e.find("form:first").attr("orderSql");
+  $.getJSON(
+    "/sistema/funcoes/controleFormulario/idAnterior/?ajax=true&id=" +
+      encodeURIComponent(_0xc27a72) +
+      "&tabela=" +
+      encodeURIComponent(_0xe8d081) +
+      "&navSql=" +
+      encodeURIComponent(_0x450009) +
+      "&orderSql=" +
+      encodeURIComponent(_0x56ec82) +
+      "&callback=?",
+    function (_0x26d38a) {
+      if (_0x26d38a.code) {
+        var _0x419358 = _0x26d38a.data,
+          _0x399779 = gridPegarDivId(_0x15aa9e);
+        divSetarAcaoId(_0x399779, _0x419358);
+        $(_0x16d8a0).data("id", _0x419358);
+        divRefresh(_0x399779, true);
+      }
+    },
+  );
+}
+
+function avancarId(_0xd54945, _0x13458f, _0x8788f0, _0x5a1d9a) {
+  var _0x13458f = typeof _0x13458f == "undefined" ? "" : _0x13458f,
+    _0x1a9943 = _0xd54945.find("form:first").attr("navSql"),
+    _0x564730 = _0xd54945.find("form:first").attr("orderSql");
+  $.getJSON(
+    "/sistema/funcoes/controleFormulario/idProximo/?ajax=true&id=" +
+      encodeURIComponent(_0x13458f) +
+      "&tabela=" +
+      encodeURIComponent(_0x8788f0) +
+      "&navSql=" +
+      encodeURIComponent(_0x1a9943) +
+      "&orderSql=" +
+      encodeURIComponent(_0x564730) +
+      "&callback=?",
+    function (_0x145bae) {
+      if (_0x145bae.code) {
+        var _0x104e59 = _0x145bae.data,
+          _0x6e1dac = gridPegarDivId(_0xd54945);
+        divSetarAcaoId(_0x6e1dac, _0x104e59);
+        $(_0x5a1d9a).data("id", _0x104e59);
+        divRefresh(_0x6e1dac, true);
+      }
+    },
+  );
+}
+
+function primeiroId(_0x5ab2d5, _0x40a46a, _0x396dd8, _0x83ffcf) {
+  var _0x40a46a = typeof _0x40a46a == "undefined" ? "" : _0x40a46a,
+    _0x7c57e5 = _0x5ab2d5.find("form:first").attr("navSql"),
+    _0x144511 = _0x5ab2d5.find("form:first").attr("orderSql");
+  $.getJSON(
+    "/sistema/funcoes/controleFormulario/idPrimeiro/?ajax=true&id=" +
+      encodeURIComponent(_0x40a46a) +
+      "&tabela=" +
+      encodeURIComponent(_0x396dd8) +
+      "&navSql=" +
+      encodeURIComponent(_0x7c57e5) +
+      "&orderSql=" +
+      encodeURIComponent(_0x144511) +
+      "&callback=?",
+    function (_0x57350) {
+      if (_0x57350.code) {
+        var _0x1ce989 = _0x57350.data,
+          _0x2e4a59 = gridPegarDivId(_0x5ab2d5);
+        divSetarAcaoId(_0x2e4a59, _0x1ce989);
+        $(_0x83ffcf).data("id", _0x1ce989);
+        divRefresh(_0x2e4a59, true);
+      }
+    },
+  );
+}
+
+function ultimoId(_0x276f07, _0x30c7ed, _0x2dcbc1, _0x499c1a) {
+  var _0x30c7ed = typeof _0x30c7ed == "undefined" ? "" : _0x30c7ed,
+    _0x4427ab = _0x276f07.find("form:first").attr("navSql"),
+    _0x39a387 = _0x276f07.find("form:first").attr("orderSql");
+  $.getJSON(
+    "/sistema/funcoes/controleFormulario/idUltimo/?ajax=true&id=" +
+      encodeURIComponent(_0x30c7ed) +
+      "&tabela=" +
+      encodeURIComponent(_0x2dcbc1) +
+      "&navSql=" +
+      encodeURIComponent(_0x4427ab) +
+      "&orderSql=" +
+      encodeURIComponent(_0x39a387) +
+      "&callback=?",
+    function (_0x5138f5) {
+      if (_0x5138f5.code) {
+        var _0x39fa68 = _0x5138f5.data,
+          _0x36d498 = gridPegarDivId(_0x276f07);
+        divSetarAcaoId(_0x36d498, _0x39fa68);
+        $(_0x499c1a).data("id", _0x39fa68);
+        divRefresh(_0x36d498, true);
+      }
+    },
+  );
+}
+
+function gridRefresh(_0x209704) {
+  divRefresh(gridPegarDivId(_0x209704), true);
+  return false;
+}
+
+function gridPegarDivId(_0x7f90e5) {
+  var _0x329ae7 = $(_0x7f90e5),
+    _0x331266 = false;
+  if (_0x329ae7.closest(".gridOptTop").size() != 0) {
+    _0x329ae7 = _0x329ae7.closest(".gridOptTop");
+  }
+  if (_0x329ae7.parent().hasClass("ui-tabs-panel")) var _0x331266 = _0x329ae7.parent().attr("id");
+  else {
+    if (_0x329ae7.closest(".content-2columnsOrcamento").size() != 0)
+      var _0x331266 = _0x329ae7.closest(".content-2columnsOrcamento").attr("id");
+    else {
+      if (_0x329ae7.closest(".content-2columnsPedido").size() != 0)
+        var _0x331266 = _0x329ae7.closest(".content-2columnsPedido").attr("id");
+      else {
+        if (_0x329ae7.closest(".content-2rows").size() != 0)
+          var _0x331266 = _0x329ae7.closest(".content-2rows").attr("id");
+        else {
+          if (_0x329ae7.closest(".content-3rows").size() != 0)
+            var _0x331266 = _0x329ae7.closest(".content-3rows").attr("id");
+          else {
+            if (_0x329ae7.closest(".ui-tabs-panel").size() != 0)
+              var _0x331266 = _0x329ae7.closest(".ui-tabs-panel").attr("id");
+            else {
+              if (_0x329ae7.closest(".content").size() != 0)
+                var _0x331266 = _0x329ae7.closest(".content").attr("id");
+              else var _0x331266 = _0x329ae7.closest(".ui-dialog-content").attr("id");
+            }
+          }
+        }
+      }
+    }
+  }
+  return _0x331266;
+}
+
+function abrirAgrupamento(_0x53fae8) {
+  var _0x5cb9f2 = $(".content:visible:last");
+  if (_0x5cb9f2.find(".ui-tabs-panel:visible:last").size() > 0) {
+    _0x5cb9f2 = _0x5cb9f2.find(".ui-tabs-panel:visible:last");
+  }
+  var _0x4b3a25 = _0x5cb9f2.data("href") + "?ajax=true" + _0x5cb9f2.data("vars"),
+    _0x3eb010 = $("#" + getDivIdTab(_0x5cb9f2))
+      .data("titleTab")
+      .split("||");
+  _0x3eb010 = _0x3eb010[1];
+  abrirJanela(
+    false,
+    _0x5cb9f2.data("divIdRoot"),
+    _0x5cb9f2.data("divId"),
+    unique(),
+    "",
+    "Agrupamento",
+    "/sistema/funcoes/agrupamento/content/",
+    "&dados=" +
+      encodeURIComponent(_0x53fae8) +
+      "&href=" +
+      encodeURIComponent(_0x4b3a25) +
+      "&tituloGrid=" +
+      encodeURIComponent(_0x3eb010),
+    [900, 480],
+  );
+}
+
+function importacaoDeDados(_0x2e7f3b) {
+  _0x2e7f3b = $("#" + gridPegarDivId(_0x2e7f3b));
+  abrirJanela(
+    false,
+    _0x2e7f3b.data("divIdRoot"),
+    _0x2e7f3b.data("divId"),
+    unique(),
+    "",
+    "Importação de Dados",
+    "/sistema/funcoes/importacaoDeDados/content/",
+    "&href=" + encodeURIComponent(_0x2e7f3b.data("href")) + _0x2e7f3b.data("vars"),
+  );
+}
+
+function duplicarGrid(_0xf665c5) {
+  var _0x532384 = gridPegarDivId(_0xf665c5),
+    _0x374bbe = $("#" + _0x532384),
+    _0x1fd7ae = trim(
+      $(_0xf665c5).closest(".tabs:visible").find(".ui-tabs-nav > li.ui-tabs-selected").text(),
+    ),
+    _0x31f21b = $(_0xf665c5).closest(".tabs:visible").closest(".content");
+  if (!_0x1fd7ae) {
+    _0x1fd7ae = "Grid";
+  }
+  divSetarAcaoId(_0x532384, _0x1fd7ae, "duplicarGrid");
+  divSetarAcaoId(_0x532384, _0x31f21b.data("href"), "duplicarGridTabHref");
+  divRefresh(
+    _0x532384,
+    true,
+    function () {
+      divSetarAcaoId(_0x532384, "", "duplicarGrid");
+      divRefresh(_0x31f21b.data("divId"), false);
+    },
+    false,
+  );
+}
+
+function inclusaoMultiProdutos(_0x5cb9f8) {
+  _0x5cb9f8 = $("#" + gridPegarDivId(_0x5cb9f8));
+  abrirJanela(
+    false,
+    _0x5cb9f8.data("divIdRoot"),
+    _0x5cb9f8.data("divId"),
+    unique(),
+    "",
+    "Inclusão de Produtos",
+    "/sistema/funcoes/inclusaoMultiProdutos/content/",
+    "&href=" + encodeURIComponent(_0x5cb9f8.data("href")) + _0x5cb9f8.data("vars"),
+  );
+}
+
+function carregarTotais(_0x1bd51d) {
+  var _0x3bc024 = $("#" + _0x1bd51d);
+  $.ajax({
+    url: _0x3bc024.data("href"),
+    dataType: "html",
+    data:
+      "ajax=true" +
+      "&divId=" +
+      encodeURIComponent(_0x3bc024.data("divId")) +
+      "&divIdChain=" +
+      encodeURIComponent(_0x3bc024.data("divIdChain")) +
+      "&divIdParent=" +
+      encodeURIComponent(_0x3bc024.data("divIdParent")) +
+      "&divIdParentChain=" +
+      encodeURIComponent(_0x3bc024.data("divIdParentChain")) +
+      "&divIdRoot=" +
+      encodeURIComponent(_0x3bc024.data("divIdRoot")) +
+      _0x3bc024.data("vars") +
+      "&exibirTotais=true",
+    success: function (_0x88174d) {
+      var _0x3c62cd = $("<div></div>").html(_0x88174d);
+      _0x3bc024.find(".exibirTotais").html(_0x3c62cd.find(".buttonsBottomTop").html());
+      reloadUI(_0x1bd51d, true, "exibirTotais");
+    },
+  });
+}
+
+function chavePrimaria(_0x1708f5, _0x174d6f) {
+  _0x1708f5 = _0x1708f5.split("|");
+  var _0x2c25d8 = 0;
+  $.each(_0x1708f5, function (_0x17ad2b, _0x520268) {
+    var _0x476cfc = _0x520268.split("-");
+    if (_0x476cfc[0] == _0x174d6f) {
+      _0x2c25d8 = _0x476cfc[1];
+    }
+  });
+  return _0x2c25d8;
+}
+
+function salvarGridGlobal(_0x15b389) {
+  $("#" + _0x15b389).showLoading();
+  var _0x6d6cf6 = $(".content:visible:last");
+  if (_0x6d6cf6.find(".ui-tabs-panel:visible:last").size() > 0) {
+    _0x6d6cf6 = _0x6d6cf6.find(".ui-tabs-panel:visible:last");
+  }
+  $.getJSON(
+    "/sistema/personalizacaoGrid/form_func-ajax/salvarGridGlobal/?ajax=true&grid=" +
+      encodeURIComponent(_0x6d6cf6.data("href")) +
+      "&callback=?",
+    function (_0x1eac96) {
+      $("#" + _0x15b389).hideLoading();
+      if (_0x1eac96.code) {
+        var _0x31325d = {
+          Fechar: function () {
+            $(this).dialog("destroy").remove();
+          },
+        };
+        dialogConfirm(
+          "Operação Ok",
+          "As configurações do grid foram salvas com sucesso!",
+          _0x31325d,
+        );
+      } else {
+        var _0x31325d = {
+          Fechar: function () {
+            $(this).dialog("destroy").remove();
+          },
+        };
+        dialogConfirm("Erro", _0x1eac96.data, _0x31325d);
+      }
+    },
+  );
+  return false;
+}
+
+function maximizarGrid(_0x3363be) {
+  var _0x42add2 = $("#" + _0x3363be),
+    _0x5d1c61 = _0x42add2.find(".gridTheadMaximizar:first"),
+    _0x2fd141 = _0x42add2.find("table.grid:first"),
+    _0x51d3d7 = _0x5d1c61.closest(".ui-dialog").find(".content:first");
+  _0x51d3d7.find(".ui-tabs-panel").css("overflow", "visible");
+  _0x51d3d7.find(".content").css("overflow", "visible");
+  _0x51d3d7.css("position", "relative");
+  _0x51d3d7.find(".ui-tabs").css("position", "initial");
+  _0x5d1c61.data("topOriginal", _0x5d1c61.css("top"));
+  _0x5d1c61.css({
+    "z-index": "100003",
+    top: "5px",
+  });
+  _0x2fd141.parent().data("heightOriginal", _0x2fd141.parent().height());
+  _0x2fd141.parent().data("widthOriginal", _0x2fd141.parent().width());
+  _0x2fd141.parent().data("marginTopOriginal", _0x2fd141.parent().css("margin-top"));
+  _0x2fd141.parent().css({
+    "z-index": "100002",
+    top: 7 + parseInt(_0x2fd141.parent().data("marginTopOriginal")),
+    left: "0",
+    right: "0",
+    bottom: "0",
+    position: "absolute",
+    "margin-top": "",
+    height: _0x51d3d7.height() - 7,
+    overflow: "hidden",
+  });
+  setTimeout(function () {
+    _0x2fd141.parent().css({
+      overflow: "auto",
+    });
+  }, 100);
+  $(
+    '<div class="gridMaxOverlay" style="height: 100%; width: 100%; z-index: 100001; background: #EDE7E6 url(/hardness3/static/css/temas/padrao/images/ui-bg_dots-small_100_ede7de_2x2.png) 50% 50% repeat; position: absolute; top: 0;">',
+  ).appendTo(_0x51d3d7);
+  _0x42add2.data("maximizado", true);
+}
+
+function minimizarGrid(_0x48e969) {
+  var _0x42f0ed = $("#" + _0x48e969),
+    _0x1d9af1 = _0x42f0ed.find(".gridTheadMaximizar:first"),
+    _0x27e318 = _0x42f0ed.find("table.grid:first"),
+    _0x2f49e2 = _0x1d9af1.closest(".ui-dialog").find(".content:first");
+  _0x2f49e2.find(".ui-tabs-panel").css("overflow", "");
+  _0x2f49e2.find(".content").css("overflow", "");
+  _0x2f49e2.css("position", "");
+  _0x2f49e2.find(".ui-tabs").css("position", "");
+  _0x1d9af1.css({
+    "z-index": "",
+    top: _0x1d9af1.data("topOriginal"),
+  });
+  _0x27e318.parent().css({
+    "z-index": "",
+    top: "",
+    left: "",
+    right: "",
+    bottom: "",
+    position: "",
+    "margin-top": parseInt(_0x27e318.parent().data("marginTopOriginal")),
+    height: _0x27e318.parent().data("heightOriginal"),
+  });
+  _0x2f49e2.find(".gridMaxOverlay").remove();
+  _0x42f0ed.data("maximizado", false);
+}
+
+function removerLinhaGrid(_0x444374, _0x1eab8a, _0x14e60f) {
+  var _0x3cef1e = $("#" + _0x444374),
+    _0x379b94;
+  if (_0x14e60f) {
+    _0x379b94 = _0x3cef1e.find('tr[id*="' + _0x1eab8a + "-" + _0x14e60f + '"]');
+  } else {
+    _0x379b94 = _0x3cef1e.find('tr[id*="' + _0x1eab8a + '"]');
+  }
+  if (_0x379b94.hasClass("linhaSelecionada")) {
+    var _0x2946d2;
+    _0x2946d2 = _0x379b94.prev().size() > 0 ? _0x379b94.prev() : _0x379b94.next();
+    _0x2946d2.addClass("linhaSelecionada");
+    if (linhaSelecionadaModoCelula) {
+      _0x2946d2.addClass("linhaModoCelula");
+      var _0x19ec27 = _0x2946d2.find(
+        "td:eq(" + _0x379b94.find("td").index(_0x379b94.find("td.colunaSelecionada")) + ")",
+      );
+      _0x19ec27.data("background", _0x19ec27.css("background"));
+      _0x19ec27.addClass("colunaSelecionada").css("background", colunaSelecionadaBackgroud);
+    }
+  }
+  _0x379b94.remove();
+  var _0x3af3f4 = 0;
+  _0x3cef1e.find(".grid tr[count]").each(function () {
+    _0x3af3f4++;
+    $(this).attr("count", _0x3af3f4);
+    $(this).find("td:first span.linhaCount").html(_0x3af3f4);
+  });
+}
+
+function selecionarCelula(_0x4d8845) {
+  var _0x4de094 = _0x4d8845.closest("table.grid");
+  if (_0x4d8845.size() > 0 && _0x4de094.size() > 0) {
+    var _0x121edd = _0x4d8845.closest("tr");
+    _0x4de094
+      .find("tr.linhaSelecionada")
+      .removeClass("linhaSelecionada")
+      .removeClass("linhaModoCelula");
+    _0x121edd.addClass("linhaSelecionada");
+    if (linhaSelecionadaModoCelula) {
+      _0x121edd.addClass("linhaModoCelula");
+      var _0x2a5ba = _0x4de094.find("td.colunaSelecionada:first");
+      if (_0x2a5ba.size() > 0) {
+        _0x2a5ba.removeClass("colunaSelecionada");
+        _0x2a5ba.css("background", _0x2a5ba.data("background"));
+      }
+      _0x4d8845.data("background", _0x4d8845.css("background"));
+      _0x4d8845.addClass("colunaSelecionada");
+      _0x4d8845.css("background", colunaSelecionadaBackgroud);
+    }
+  }
+}
+
+function executarCallbackRegistroGrid(
+  _0x2ecf33,
+  _0x56906d,
+  _0x57bf68,
+  _0x2cbd90,
+  _0x409034,
+  _0x462c37,
+  _0xed300e,
+  _0x554053,
+  _0x560c87,
+  _0xe57e35,
+) {
+  var _0x130630 = $(this),
+    _0x3a07e9 = unique(),
+    _0x3c4d7b =
+      typeof _0x2ecf33 === "object"
+        ? gridPegarDivId($(_0x2ecf33.target).closest(".frameworkBotoes"))
+        : _0x2ecf33,
+    _0x152458 = $("#" + _0x3c4d7b);
+  if (_0xed300e) {
+    const _0x264749 = {
+      titulo: _0x56906d,
+      gridId: _0x57bf68,
+      id: _0x2cbd90,
+      recarregar: _0x409034,
+      lote: _0x462c37,
+      divId: _0x3c4d7b,
+      parametros: _0x560c87,
+      confirmacao: _0xe57e35,
+    };
+    _0xed300e = _0xed300e.split(";");
+    abrirJanela(
+      false,
+      divIdRootAberto(),
+      "",
+      menuId("botaoGridForm"),
+      "",
+      "Entrada de parâmetros",
+      _0xed300e[0].replace("/form/", "/content/"),
+      "&executarCallbackRegistroGrid=" + encodeURIComponent(JSON.stringify(_0x264749)),
+      _0xed300e[1] ? JSON.parse(_0xed300e[1]) : [700, 200],
+    );
+    return;
+  }
+  _0x130630.prop("disabled", true);
+  if (_0x462c37 === 0) {
+    var _0x49e309 = _0xe57e35 ? _0xe57e35 : "Deseja iniciar o processamento?",
+      _0x47715c = {
+        Sim: function () {
+          $(this).dialog("destroy").remove();
+          idProgressBar = dialogAlert(
+            _0x56906d,
+            "<div id='progressBar' style='margin: 40px 10px; display: flex'><div><img src='/hardness3/static/img/loading.gif' style='width: 24px; height: 24px; margin: 6px; float: left;' /></div><div style='margin-left: 10px; line-height: 32px;'>Processando...</div></div>",
+          );
+          processaEtapasLoopGrid(
+            idProgressBar,
+            0,
+            _0x56906d,
+            false,
+            false,
+            _0x57bf68,
+            _0x2cbd90,
+            _0x3c4d7b,
+            _0x462c37,
+            _0x554053,
+            _0x560c87,
+            _0x3a07e9,
+          );
+        },
+        Não: function () {
+          $(this).dialog("destroy").remove();
+        },
+      };
+    $(this).dialog("destroy").remove();
+    dialogConfirm(_0x56906d, _0x49e309, _0x47715c);
+  } else {
+    if (_0x462c37 === "js") {
+      if (_0xe57e35) {
+        var _0x47715c = {
+          Sim: function () {
+            $(this).dialog("destroy").remove();
+            processaEtapasLoopGrid(
+              false,
+              0,
+              _0x56906d,
+              false,
+              false,
+              _0x57bf68,
+              _0x2cbd90,
+              _0x3c4d7b,
+              _0x462c37,
+              _0x554053,
+              _0x560c87,
+              _0x3a07e9,
+            );
+          },
+          Não: function () {
+            $(this).dialog("destroy").remove();
+          },
+        };
+        $(this).dialog("destroy").remove();
+        dialogConfirm(_0x56906d, _0xe57e35, _0x47715c);
+      } else
+        processaEtapasLoopGrid(
+          false,
+          0,
+          _0x56906d,
+          false,
+          false,
+          _0x57bf68,
+          _0x2cbd90,
+          _0x3c4d7b,
+          _0x462c37,
+          _0x554053,
+          _0x560c87,
+          _0x3a07e9,
+        );
+    } else {
+      divSetarAcaoId(_0x3c4d7b, _0x3a07e9, "cacheDados");
+      divRefresh(
+        _0x152458.attr("id"),
+        true,
+        function (_0x3cf7da) {
+          var _0x1cd4cb = _0x3cf7da.match(/cacheDados \[([0-9]+)\]/);
+          if (_0x1cd4cb) {
+            _0x1cd4cb = _0x1cd4cb[1];
+            divSetarAcaoId(_0x3c4d7b, "", "cacheDados");
+            processarEtapasGrid(
+              _0x56906d,
+              _0x1cd4cb,
+              _0x3a07e9,
+              _0x57bf68,
+              _0x2cbd90,
+              _0x409034 ? _0x3c4d7b : false,
+              _0x462c37,
+              _0x554053,
+              _0x560c87,
+              _0x3a07e9,
+              _0xe57e35,
+            );
+          }
+        },
+        "pular",
+      );
+    }
+  }
+}
+
+function acaoClickLinha(_0x2c6050, _0x58fae5) {
+  let _0x147c32 = false;
+  $("#" + _0x2c6050 + " .grid tr")
+    .unbind("click")
+    .unbind("click")
+    .bind("click", function (_0x2e84ad) {
+      if (_0x147c32) return false;
+      _0x147c32 = true;
+      setTimeout(function () {
+        _0x147c32 = false;
+      }, 500);
+      if (_0x2e84ad.target.nodeName != "TD" && _0x2e84ad.target.nodeName != "TR") return true;
+      const _0x211e5a = JSON.parse($(this).closest(".linha").attr("todosCampos")),
+        _0x51278f = gridPegarDivId($(this)),
+        _0x420ec7 = {};
+      let _0x4bc0cf = $("#" + _0x51278f)
+        .data("vars")
+        .split("&");
+      $.each(_0x4bc0cf, function (_0x373712, _0x21d45d) {
+        let _0x41ffdb = _0x21d45d.split("=");
+        if (!_0x41ffdb[0]) return;
+        _0x420ec7[_0x41ffdb[0]] = _0x41ffdb[1];
+      });
+      _0x58fae5(_0x2e84ad, {
+        todosCampos: _0x211e5a,
+        divId: $("#" + _0x51278f).data("divId"),
+        divIdChain: $("#" + _0x51278f).data("divIdChain"),
+        divIdRoot: $("#" + _0x51278f).data("divIdRoot"),
+        divIdParent: $("#" + _0x51278f).data("divIdParent"),
+        divIdParentChain: $("#" + _0x51278f).data("divIdParentChain"),
+        href: $("#" + _0x51278f).data("href"),
+        md5: $("#" + _0x51278f).data("md5"),
+        parametros: _0x420ec7,
+      });
+    });
+}
+
+function atualizarLinhaGrid(_0x37b75a) {
+  divRefresh(
+    _0x37b75a,
+    true,
+    false,
+    false,
+    $("#" + _0x37b75a + " .grid .linhaSelecionada:first").attr("id"),
+    false,
+  );
+}
+
+function updateGridHeadersWidth(_0xbd4bb) {
+  _0xbd4bb.css("table-layout", "auto");
+  _0xbd4bb.find("thead:first th").css("width", "");
+  _0xbd4bb.find("thead:first th").each(function () {
+    var _0x539348 = $(this),
+      _0x42cc83 = _0x539348.width();
+    _0x539348.css("width", _0x42cc83 + "px");
+  });
+  _0xbd4bb.css("table-layout", "fixed");
+}
+
+// --- src/sistema/grade-edicao.ts
+// Edição na grade: campo, coluna, linha e totais.
+
+function gExcluirLinha(_0x3b7c4a, _0x459f29, _0x413bdc, _0x580d4a, _0x326340, _0x2513ca) {
+  var _0x515bd8 = {
+    Deletar: function () {
+      $("#" + _0x413bdc).showLoading();
+      $.getJSON(
+        "/sistema/funcoes/excluirLinha/excluir/?ajax=true&pk=" +
+          encodeURIComponent(_0x3b7c4a) +
+          "&pkValor=" +
+          encodeURIComponent(_0x459f29) +
+          "&divId=" +
+          encodeURIComponent(_0x413bdc) +
+          "&campoParent=" +
+          encodeURIComponent(_0x580d4a) +
+          "&valorParent=" +
+          encodeURIComponent(_0x326340) +
+          "&divReload=" +
+          encodeURIComponent(_0x2513ca) +
+          "&callback=?",
+        function (_0x41ca3a) {
+          $("#" + _0x413bdc).hideLoading();
+          if (_0x41ca3a.code) {
+            removerLinhaGrid(_0x413bdc, _0x41ca3a.data);
+            divRefresh(_0x2513ca);
+            reloadUI(_0x413bdc);
+          } else {
+            var _0x4a7cc4 = {
+              Fechar: function () {
+                $(this).dialog("destroy").remove();
+              },
+            };
+            dialogConfirm("Erro ao Excluir Item", _0x41ca3a.data, _0x4a7cc4);
+          }
+        },
+      );
+      $(this).dialog("destroy").remove();
+    },
+    Cancelar: function () {
+      $(this).dialog("destroy").remove();
+    },
+  };
+  dialogConfirm("Deseja Remover?", "Atenção! Você deseja realmente remover este item?", _0x515bd8);
+}
+
+function gEditarCampo(
+  _0x3c88ed,
+  _0x2d5df6,
+  _0x28a193,
+  _0x25f80a,
+  _0x3fe9d4,
+  _0x5520fd,
+  _0x1bc54b,
+  _0x10dbde,
+  _0xb43d84,
+) {
+  var _0x28a193 = typeof _0x28a193 == "undefined" ? "" : _0x28a193,
+    _0x25f80a = typeof _0x25f80a == "undefined" ? "" : _0x25f80a,
+    _0x5520fd = typeof _0x5520fd == "undefined" ? "" : _0x5520fd,
+    _0x3fe9d4 = typeof _0x3fe9d4 == "undefined" ? "" : _0x3fe9d4,
+    _0x1bc54b = typeof _0x1bc54b == "undefined" ? true : _0x1bc54b,
+    _0x10dbde = typeof _0x10dbde == "undefined" ? false : _0x10dbde,
+    _0xb43d84 = typeof _0xb43d84 == "undefined" ? true : _0xb43d84,
+    _0xa68780 = _0x2d5df6.closest("tr").attr("id"),
+    _0x19393e = _0x2d5df6.data("pk");
+  if (_0x19393e) {
+    _0xa68780 = _0xa68780 ? _0xa68780 + "|" + _0x19393e : _0x19393e;
+  }
+  if (linhaSelecionadaModoCelula) {
+    selecionarCelula(_0x2d5df6);
+  }
+  if (!isempty(_0x3fe9d4)) {
+    $.getJSON(
+      "/sistema/funcoes/editarCampo/gGeraSelect/?ajax=true&gGeraSelect=" +
+        encodeURIComponent(_0x3fe9d4) +
+        "&callback=?",
+      function (_0x5120aa) {
+        if (_0x2d5df6.prop("nodeName") != "TD") {
+          _0x2d5df6 = _0x2d5df6.closest("td");
+        }
+        _0x2d5df6.css("width", "auto");
+        _0x2d5df6.width(_0x2d5df6.width());
+        if (typeof _0x2d5df6.find("span:eq(0)").data("valorAtual") == "undefined") {
+          _0x2d5df6
+            .find("span:eq(0)")
+            .data("valorAtual", _0x2d5df6.find("span:eq(0)").find("div").text());
+          _0x2d5df6.find("span:eq(0)").find("div").remove();
+        }
+        var _0x13b79c = _0x2d5df6.find("span:eq(0)").html(),
+          _0x426a08 = _0x2d5df6.find("span:eq(0)").data("valorAtual");
+        _0x2d5df6.html("");
+        if (_0x2d5df6.find("select").size() == 0) {
+          var _0x34ad81 = $("<select>")
+            .html(_0x5120aa.data)
+            .appendTo(_0x2d5df6)
+            .bind("click", function (_0x4c8ab5) {
+              _0x4c8ab5.stopPropagation();
+            })
+            .bind("change", function (_0x145645) {
+              if (typeof _0x145645.originalEvent == "undefined") return true;
+              var _0x507854 = $(this),
+                _0x28016b = _0x507854.closest("td"),
+                _0x55d5c4 = _0x507854.closest(".content");
+              if (_0xb43d84) {
+                _0x55d5c4.showLoading();
+              }
+              var _0x58e24d = _0x28016b.data("campo-original");
+              $.getJSON(
+                "/sistema/funcoes/editarCampo/editar/?ajax=true&chave=" +
+                  encodeURIComponent(_0xa68780) +
+                  "&campo=" +
+                  encodeURIComponent(_0x3c88ed) +
+                  "&valor=" +
+                  encodeURIComponent(_0x507854.val()) +
+                  "&tipo=" +
+                  encodeURIComponent(_0x25f80a) +
+                  "&insert=" +
+                  encodeURIComponent(_0x10dbde) +
+                  "&callback=?",
+                function (_0x3c03ff) {
+                  if (_0xb43d84) {
+                    _0x55d5c4.hideLoading();
+                  }
+                  if (_0x3c03ff.code) {
+                    var _0x113271 = _0x507854.data("oldValue"),
+                      _0x4663ac = _0x507854.val();
+                    _0x28016b.html("");
+                    $("<span></span>")
+                      .html(_0x507854.find("option:selected").text())
+                      .appendTo(_0x28016b)
+                      .data("valorAtual", _0x4663ac);
+                    var _0x30440f = false;
+                    _0x28016b.find("label:visible").each(function () {
+                      if (_0x30440f) return false;
+                      var _0x17c08a = $(this).find("input:visible,textarea:visible,select:visible");
+                      if (_0x17c08a.size() != 0) {
+                        _0x30440f = true;
+                        if (_0x17c08a.closest(".ui-tabs-panel").data("divIdRoot") != "B.I.") {
+                          if (!_0x17c08a.hasClass("campo_input_data")) {
+                            _0x17c08a.focus();
+                          }
+                        }
+                      }
+                    });
+                    if (!isempty(_0x28a193) && _0x28a193 !== "callback")
+                      window[_0x28a193](_0xa68780, _0x3c88ed, _0x113271, _0x4663ac);
+                    else {
+                      if (_0x28a193 == "callback") {
+                        const _0x4d1741 = gridPegarDivId(_0x28016b);
+                        $.ajax({
+                          url: "/sistema/personalizacaoGrid/form_func-ajax/colunaEditarCallback/",
+                          dataType: "html",
+                          type: "POST",
+                          data: {
+                            ajax: true,
+                            divId: _0x4d1741,
+                            divIdChain: $("#" + _0x4d1741).data("divIdChain"),
+                            divIdParent: $("#" + _0x4d1741).data("divIdParent"),
+                            divIdParentChain: $("#" + _0x4d1741).data("divIdParentChain"),
+                            gridId: $("#" + _0x4d1741).data("md5"),
+                            campoId: _0x58e24d ? _0x58e24d : _0x3c88ed,
+                            campoAtual: _0x4663ac,
+                            campoAtualAntigo: _0x113271,
+                            todosCampos: _0x28016b.closest(".linha").attr("todosCampos"),
+                          },
+                          success: function (_0x4eccc8) {
+                            $("#" + _0x4d1741).append(_0x4eccc8);
+                            return false;
+                          },
+                        });
+                      }
+                    }
+                  } else {
+                    divRefresh(
+                      gridPegarDivId(_0x28016b),
+                      true,
+                      false,
+                      false,
+                      _0xa68780,
+                      false,
+                      false,
+                    );
+                    var _0x2fd334 = {
+                      Fechar: function () {
+                        $(this).dialog("destroy").remove();
+                      },
+                    };
+                    dialogConfirm("Erro ao Editar Campo", _0x3c03ff.data, _0x2fd334);
+                  }
+                },
+              );
+              _0x145645.stopPropagation();
+            });
+          if (_0x1bc54b) {
+            _0x34ad81.val(_0x426a08);
+          }
+          corrigeGrid(_0x2d5df6.closest(".content").attr("id"));
+          setTimeout(function () {
+            _0x34ad81.focus();
+          }, 100);
+        }
+        reloadUI(_0x2d5df6.closest(".content").attr("id"), false);
+      },
+    );
+    return false;
+  }
+  var _0x21e67a = "",
+    _0xbbfaf7 = "",
+    _0x21712e = "";
+  if (_0x25f80a.match("moeda")) {
+    var _0x571b72 = _0x25f80a.split("-");
+    _0xbbfaf7 = "return(Corrige_Valor(event, this," + _0x571b72[1] + "))";
+    _0x21e67a = "return(Verifica_Caracter(event, this))";
+  }
+  if (_0x25f80a.match("tempo")) {
+    _0x21712e = "return(Formatar_Tempo(this))";
+  }
+  if (_0x2d5df6.find("input").size() == 0) {
+    var _0x5f520d = _0x2d5df6.attr("editarRapido");
+    _0x2d5df6.css("width", "auto");
+    _0x2d5df6.width(_0x2d5df6.width());
+    var _0x1ab336 = _0x2d5df6.find("span:eq(0)").html();
+    _0x2d5df6.html("");
+    _0x366de2 = "none";
+    if (_0x5f520d) var _0x366de2 = "1px solid silver";
+    var _0x3e7c75 = $("<input>")
+      .addClass("input-editar-campo")
+      .css({
+        width: _0x2d5df6.width() - 10 + "px",
+        "text-transform": "none",
+        border: _0x366de2,
+      })
+      .attr({
+        type: "text",
+        value: _0x1ab336,
+        onchange: _0xbbfaf7,
+        onkeypress: _0x21e67a,
+        onkeyup: _0x21712e,
+        tabindex: 999999,
+      })
+      .data({
+        oldValue: _0x1ab336,
+      })
+      .appendTo(_0x2d5df6);
+    if (_0x5520fd == true) {
+      _0x3e7c75.css("text-transform", "uppercase");
+    }
+    if (_0x25f80a.match("moeda")) {
+      _0x3e7c75.css("text-align", "right");
+    }
+    if (_0x25f80a.match("dataHora")) _0x3e7c75.addClass("campo_input_datahora");
+    else if (_0x25f80a.match("data") && !_0x25f80a.match("dataHora")) {
+      _0x3e7c75.addClass("campo_input_data");
+    }
+    reloadUI(_0x2d5df6.closest(".content").attr("id"), false);
+    corrigeGrid(_0x2d5df6.closest(".content").attr("id"));
+    _0x3e7c75
+      .focus()
+      .select()
+      .bind("change", function (_0x2804e6) {
+        var _0x3676f0 = $(this);
+        if (_0x3676f0.hasClass("campo_input_data")) {
+          _0x3676f0.removeClass("campo_input_data");
+          _0x3676f0.trigger("focus");
+          _0x3676f0.trigger("blur");
+        } else {
+          if (_0x3676f0.hasClass("campo_input_datahora")) {
+            _0x3676f0.trigger("focus");
+            return false;
+          }
+        }
+      })
+      .bind("blur", function (_0x2cc41a) {
+        var _0x2933ec = $(this),
+          _0x22ff2b = _0x2933ec.data("datetimepickerSubmit") === true;
+        if (typeof _0x2cc41a.originalEvent == "undefined" && !_0x22ff2b) return true;
+        if (_0x22ff2b) {
+          _0x2933ec.removeData("datetimepickerSubmit");
+        }
+        if (_0x2933ec.hasClass("campo_input_data") || _0x2933ec.hasClass("campo_input_datahora"))
+          return true;
+        var _0x1df9ab = _0x2933ec.closest("td"),
+          _0x5be8a4 = _0x2933ec.closest(".content"),
+          _0x493d70 = _0x1df9ab.data("campo-original");
+        if (_0x2933ec.data("oldValue") == _0x2933ec.val()) {
+          if (!_0x5f520d) {
+            _0x1df9ab.html("");
+            $("<span></span>").html(_0x1ab336).appendTo(_0x1df9ab);
+          }
+          return true;
+        }
+        if (_0xb43d84) {
+          _0x5be8a4.showLoading();
+        }
+        if (prevenirColunaEditarDuplo) return true;
+        prevenirColunaEditarDuplo = true;
+        $.getJSON(
+          "/sistema/funcoes/editarCampo/editar/?ajax=true&chave=" +
+            encodeURIComponent(_0xa68780) +
+            "&campo=" +
+            encodeURIComponent(_0x3c88ed) +
+            "&valor=" +
+            encodeURIComponent(_0x2933ec.val()) +
+            "&tipo=" +
+            encodeURIComponent(_0x25f80a) +
+            "&uppercase=" +
+            encodeURIComponent(_0x5520fd) +
+            "&insert=" +
+            encodeURIComponent(_0x10dbde) +
+            "&callback=?",
+          function (_0xcbf902) {
+            prevenirColunaEditarDuplo = false;
+            if (_0xb43d84) {
+              _0x5be8a4.hideLoading();
+            }
+            if (_0xcbf902.code) {
+              var _0x26b7ef = _0x2933ec.data("oldValue");
+              if (isset(_0xcbf902.valor)) var _0x302961 = _0xcbf902.valor;
+              else var _0x302961 = _0x2933ec.val();
+              if (_0x5520fd == true) {
+                _0x302961 = _0x302961.toUpperCase();
+              }
+              if (!_0x5f520d) {
+                _0x1df9ab.html("");
+                $("<span></span>").html(_0x302961).appendTo(_0x1df9ab);
+              }
+              corrigeGrid(_0x5be8a4.attr("id"));
+              if (!isempty(_0x28a193) && _0x28a193 !== "callback")
+                window[_0x28a193](_0xa68780, _0x3c88ed, _0x26b7ef, _0x302961);
+              else {
+                if (_0x28a193 == "callback") {
+                  const _0xc717ee = gridPegarDivId(_0x1df9ab);
+                  $.ajax({
+                    url: "/sistema/personalizacaoGrid/form_func-ajax/colunaEditarCallback/",
+                    dataType: "html",
+                    type: "POST",
+                    data: {
+                      ajax: true,
+                      divId: _0xc717ee,
+                      divIdChain: $("#" + _0xc717ee).data("divIdChain"),
+                      divIdParent: $("#" + _0xc717ee).data("divIdParent"),
+                      divIdParentChain: $("#" + _0xc717ee).data("divIdParentChain"),
+                      gridId: $("#" + _0xc717ee).data("md5"),
+                      campoId: _0x493d70 ? _0x493d70 : _0x3c88ed,
+                      campoAtual: _0x302961,
+                      campoAtualAntigo: _0x26b7ef,
+                      todosCampos: _0x1df9ab.closest(".linha").attr("todosCampos"),
+                    },
+                    success: function (_0x42f271) {
+                      $("#" + _0xc717ee).append(_0x42f271);
+                      return false;
+                    },
+                  });
+                }
+              }
+            } else {
+              divRefresh(gridPegarDivId(_0x1df9ab), true, false, false, _0xa68780, false, false);
+              var _0xaedebd = {
+                Fechar: function () {
+                  $(this).dialog("destroy").remove();
+                },
+              };
+              dialogConfirm("Erro ao Editar Campo", _0xcbf902.data, _0xaedebd);
+            }
+          },
+        );
+      });
+  }
+  return false;
+}
+
+function gEditarCampoRapido(
+  _0x2308b7,
+  _0x317dc7,
+  _0x4f4104,
+  _0x5dec90,
+  _0x1f3f32,
+  _0x4cedf9,
+  _0x341cd1,
+  _0x489473,
+  _0x460a0e,
+) {
+  var _0x5dec90 = typeof _0x5dec90 == "undefined" ? "" : _0x5dec90,
+    _0x4cedf9 = typeof _0x4cedf9 == "undefined" ? "" : _0x4cedf9,
+    _0x489473 = typeof _0x489473 == "undefined" ? false : _0x489473,
+    _0x480423 = _0x317dc7.closest("tr").attr("id"),
+    _0x460a0e = typeof _0x460a0e == "undefined" ? true : _0x460a0e,
+    _0x26246e = "",
+    _0x42df9a = "",
+    _0x2deda1 = "";
+  if (_0x5dec90.match("moeda")) {
+    var _0x321f87 = _0x5dec90.split("-");
+    _0x42df9a = "return(Corrige_Valor(event, this," + _0x321f87[1] + "))";
+    _0x26246e = "return(Verifica_Caracter(event, this))";
+  }
+  if (_0x5dec90.match("tempo")) {
+    _0x2deda1 = "return(Formatar_Tempo(this))";
+  }
+  if (_0x317dc7.find("input").size() == 0) {
+    _0x317dc7.css("width", "auto");
+    _0x317dc7.width(_0x317dc7.width());
+    var _0x4f5e48 = _0x317dc7.find("span:eq(0)").html();
+    _0x317dc7.html("");
+    var _0x3b9542 = $("<input>")
+      .addClass("input-editar-campo-rapido")
+      .css({
+        width: _0x317dc7.width() - 10 + "px",
+        "text-transform": "none",
+        border: "1px solid silver",
+      })
+      .attr({
+        type: "text",
+        value: _0x4f5e48,
+        onchange: _0x42df9a,
+        onkeypress: _0x26246e,
+        onkeyup: _0x2deda1,
+        tabindex: 999999,
+      })
+      .data({
+        oldValue: _0x4f5e48,
+      })
+      .appendTo(_0x317dc7);
+    if (_0x4cedf9 == true) {
+      _0x3b9542.css("text-transform", "uppercase");
+    }
+    if (_0x5dec90.match("moeda")) {
+      _0x3b9542.css("text-align", "right");
+    }
+    if (_0x5dec90.match("dataHora")) _0x3b9542.addClass("campo_input_datahora");
+    else if (_0x5dec90.match("data")) {
+      _0x3b9542.addClass("campo_input_data");
+    }
+    _0x3b9542
+      .bind("change", function (_0x1bd751) {
+        var _0x4132bf = $(this);
+        if (_0x4132bf.hasClass("campo_input_data")) {
+          _0x4132bf.removeClass("campo_input_data");
+          _0x4132bf.trigger("focus");
+          _0x4132bf.trigger("blur");
+        } else {
+          if (_0x4132bf.hasClass("campo_input_datahora")) {
+            _0x4132bf.trigger("focus");
+            return false;
+          }
+        }
+      })
+      .bind("blur", function (_0x29b54a) {
+        var _0x4056ed = $(this),
+          _0x510a41 = _0x4056ed.data("datetimepickerSubmit") === true;
+        if (typeof _0x29b54a.originalEvent == "undefined" && !_0x510a41) return true;
+        if (_0x510a41) {
+          _0x4056ed.removeData("datetimepickerSubmit");
+        }
+        if (_0x4056ed.hasClass("campo_input_data") || _0x4056ed.hasClass("campo_input_datahora"))
+          return true;
+        var _0x6577cc = _0x4056ed.closest("td"),
+          _0x48b0f1 = _0x4056ed.closest(".content");
+        if (_0x460a0e) {
+          _0x48b0f1.showLoading();
+        }
+        if (prevenirColunaEditarDuplo) return true;
+        prevenirColunaEditarDuplo = true;
+        $.getJSON(
+          "/sistema/funcoes/editarCampo/editar/?ajax=true&chave=" +
+            encodeURIComponent(_0x480423) +
+            "&campo=" +
+            encodeURIComponent(_0x2308b7) +
+            "&valor=" +
+            encodeURIComponent(_0x4056ed.val()) +
+            "&tipo=" +
+            encodeURIComponent(_0x5dec90) +
+            "&uppercase=" +
+            encodeURIComponent(_0x4cedf9) +
+            "&insert=" +
+            encodeURIComponent(_0x489473) +
+            "&callback=?",
+          function (_0x30d11d) {
+            prevenirColunaEditarDuplo = false;
+            if (_0x460a0e) {
+              _0x48b0f1.hideLoading();
+            }
+            if (!_0x30d11d.code) {
+              campoTabela = _0x480423.split("-");
+              divRefresh(
+                gridPegarDivId(_0x6577cc),
+                true,
+                false,
+                false,
+                campoTabela[1],
+                campoTabela[0],
+                false,
+              );
+              var _0xb38d2 = {
+                Fechar: function () {
+                  $(this).dialog("destroy").remove();
+                },
+              };
+              dialogConfirm("Erro ao Editar Campo", _0x30d11d.data, _0xb38d2);
+            }
+          },
+        );
+      });
+  }
+  return false;
+}
+
+function gEditarColuna(_0xed645d, _0x57dc0e, _0xe4df17, _0x1d221b, _0x950c56, _0x59ded6) {
+  var _0xe4df17 = typeof _0xe4df17 == "undefined" ? "" : _0xe4df17,
+    _0x1d221b = typeof _0x1d221b == "undefined" ? "" : _0x1d221b,
+    _0x950c56 = typeof _0x950c56 == "undefined" ? "" : _0x950c56,
+    _0x586bde = $(".divToScroll:visible:last").attr("gridsql"),
+    _0x20b0f3 = gridPegarDivId(_0xed645d),
+    _0x20b0f3 = gridPegarDivId($(".divToScroll:visible:last")),
+    _0x27afb7 = $("#" + _0x20b0f3);
+  $(".colunaAcoes").remove();
+  if (_0xe4df17 == "form")
+    abrirJanela(
+      false,
+      _0x27afb7.data("divIdRoot"),
+      _0x27afb7.data("divId"),
+      unique(),
+      "",
+      "Edição de todos campos da coluna",
+      _0x1d221b[0],
+      "&campo=" +
+        encodeURIComponent(_0x57dc0e) +
+        "&tipo=" +
+        encodeURIComponent(_0xe4df17) +
+        "&sql=" +
+        encodeURIComponent(_0x586bde) +
+        "&triggerPHP=" +
+        encodeURIComponent(_0x59ded6),
+      [_0x1d221b[1], _0x1d221b[2]],
+    );
+  else {
+    if (_0xe4df17 == "flag") {
+      var _0x20b363 = _0x1d221b.split("|"),
+        _0x580eae = {
+          "Marcar Todos": function () {
+            $("#" + _0x20b0f3).showLoading();
+            $.ajax({
+              url: "/sistema/funcoes/editarColuna/update/",
+              type: "POST",
+              dataType: "jsonp",
+              data: {
+                ajax: true,
+                campo: encodeURIComponent(_0x57dc0e),
+                valor: encodeURIComponent(_0x20b363[0]),
+                sql: encodeURIComponent(_0x586bde),
+                triggerPHP: encodeURIComponent(_0x59ded6),
+                operacao: "valor",
+                tipo: encodeURIComponent(_0xe4df17),
+                extra: encodeURIComponent(_0x1d221b),
+                usuario: encodeURIComponent(_0x950c56),
+              },
+            }).done(function (_0x5a0312, _0x37ca6c, _0x4dc04c) {
+              $("#" + _0x20b0f3).hideLoading();
+              if (_0x5a0312.code) {
+                divRefresh(_0x20b0f3);
+              } else {
+                dialogConfirm("Erro!", _0x5a0312.data);
+              }
+            });
+            $(this).dialog("destroy").remove();
+          },
+          "Desmarcar Todos": function () {
+            $("#" + _0x20b0f3).showLoading();
+            $.ajax({
+              url: "/sistema/funcoes/editarColuna/update/",
+              type: "POST",
+              dataType: "jsonp",
+              data: {
+                ajax: true,
+                campo: encodeURIComponent(_0x57dc0e),
+                valor: encodeURIComponent(_0x20b363[1]),
+                sql: encodeURIComponent(_0x586bde),
+                triggerPHP: encodeURIComponent(_0x59ded6),
+                operacao: "valor",
+                tipo: encodeURIComponent(_0xe4df17),
+                extra: encodeURIComponent(_0x1d221b),
+                usuario: encodeURIComponent(_0x950c56),
+              },
+            }).done(function (_0x54312a, _0x598344, _0x127019) {
+              $("#" + _0x20b0f3).hideLoading();
+              if (_0x54312a.code) {
+                divRefresh(_0x20b0f3);
+              } else {
+                dialogConfirm("Erro!", _0x54312a.data);
+              }
+            });
+            $(this).dialog("destroy").remove();
+          },
+          Cancelar: function () {
+            $(this).dialog("destroy").remove();
+          },
+        };
+      dialogConfirm("Marcar/Desmarcar Todos", "Você deseja marcar ou desmarcar todos?", _0x580eae);
+    } else
+      abrirJanela(
+        false,
+        _0x27afb7.data("divIdRoot"),
+        _0x27afb7.data("divId"),
+        unique(),
+        "",
+        "Edição de todos campos da coluna",
+        "/sistema/funcoes/editarColuna/contentOpcoes/",
+        "&campo=" +
+          encodeURIComponent(_0x57dc0e) +
+          "&tipo=" +
+          encodeURIComponent(_0xe4df17) +
+          "&extra=" +
+          encodeURIComponent(_0x1d221b) +
+          "&sql=" +
+          encodeURIComponent(_0x586bde) +
+          "&triggerPHP=" +
+          encodeURIComponent(_0x59ded6),
+        [580, 200],
+      );
+  }
+  return false;
+}
+
+function gRecarregaSelect(_0x593fe7, _0x47b1ee, _0x523748) {
+  var _0x1de7cc = $("#" + _0x593fe7 + " .itemForm-" + _0x47b1ee).val();
+  $("#" + _0x593fe7).showLoading();
+  $.getJSON(
+    "/sistema/funcoes/recarregarSelect/refresh/?ajax=true&array=" +
+      encodeURIComponent(_0x523748) +
+      "&callback=?",
+    function (_0x2b90d2) {
+      $("#" + _0x593fe7).hideLoading();
+      if (_0x2b90d2.code) {
+        $("#" + _0x593fe7 + " .itemForm-" + _0x47b1ee).html(_0x2b90d2.data);
+        $("#" + _0x593fe7 + " .itemForm-" + _0x47b1ee).val(_0x1de7cc);
+      } else {
+        var _0x2a31cd = {
+          Fechar: function () {
+            $(this).dialog("destroy").remove();
+          },
+        };
+        dialogConfirm("Erro!", _0x2b90d2.data, _0x2a31cd);
+      }
+    },
+  );
+}
+
+function editarTotais(_0x46c859, _0x131d05) {
+  var _0x33ac95 = gridPegarDivId(_0x46c859.target),
+    _0x238cf5 = $("#" + _0x33ac95);
+  abrirJanela(
+    _0x46c859,
+    divIdRootAberto(),
+    _0x33ac95,
+    unique(),
+    "",
+    "Totais",
+    "/sistema/personalizacaoLowCode/content/editarTotais/",
+    "&gridId=" +
+      encodeURIComponent(_0x238cf5.data("md5")) +
+      "&acaoId=" +
+      (_0x131d05 ? encodeURIComponent(_0x131d05) : "") +
+      "&path=" +
+      encodeURIComponent(_0x238cf5.data("href")),
+    [700, 450],
+    false,
+    false,
+    "center",
+  );
+}
+
+// --- src/sistema/grade-acoes.ts
+// Ações da grade: o menu da coluna, exportar e imprimir.
+
+function colunaAcoes(
+  _0x511d92,
+  _0x395b8b,
+  _0x561e56,
+  _0x452040,
+  _0x21a3ab,
+  _0x489ab5,
+  _0x30edfe,
+  _0x43d41d,
+  _0x24d850,
+  _0x2e1fc6,
+  _0x4bd7af,
+  _0x18395f,
+  _0x370e77,
+  _0x227164,
+  _0x1e4724,
+  _0x58e4f5,
+  _0x43ec75,
+  _0x3ce97c,
+  _0x44d0b3,
+  _0x577d77,
+  _0x31a022,
+  _0x47137e,
+  _0x5c0db8,
+  _0x4e715e,
+  _0x35bdf6,
+  _0x453499,
+  _0x5d1e6a,
+  _0x2617d4,
+  _0x58d386,
+  _0x2fe242,
+  _0x36b93b,
+  _0x34e697,
+  _0x41ad66,
+  _0x5ac5e8,
+  _0x14621d,
+  _0x4e99bb,
+  _0x311480,
+) {
+  var _0x3cf50a = _0x5ac5e8 ? _0x5ac5e8 : _0x452040,
+    _0x155bfb = _0x14621d ? _0x14621d : _0x452040;
+  if (!$(_0x511d92.target).hasClass("ui-widget-header")) return false;
+  $(".colunaAcoes").remove();
+  var _0x17b0ec = $(_0x395b8b),
+    _0x5c2954 = _0x511d92.pageX,
+    _0x1a5eb6 = _0x17b0ec.offset().top + _0x17b0ec.outerHeight() + 2,
+    _0x2f5b28 = $("body").width() - 550,
+    _0x3a20d3 = _0x5c2954 > _0x2f5b28;
+  const _0x3aad0d = _0x36b93b ? window.atob(_0x36b93b) : "";
+  var _0x3dc6ed = $("<ul></ul>").addClass("dropdown-menu colunaAcoes").attr("role", "menu").css({
+    position: "absolute",
+    display: "block",
+    top: _0x1a5eb6,
+    left: _0x5c2954,
+  });
+  if (_0x24d850) {
+    $(
+      '<li role="presentation" style="text-align: left;"><a role="menuitem" tabindex="-1" href="#" onclick="filtroOrdem(event, \'' +
+        _0x18395f +
+        "', '" +
+        _0x561e56 +
+        "', '" +
+        _0x452040 +
+        "', 'ASC'); return false;\"><div class=\"icone ui-icon ui-icon-circle-triangle-s\"></div>&nbsp;Ordenar crescente</a></li>",
+    ).appendTo(_0x3dc6ed);
+    $(
+      '<li role="presentation" style="text-align: left;"><a role="menuitem" tabindex="-1" href="#" onclick="filtroOrdem(event, \'' +
+        _0x18395f +
+        "', '" +
+        _0x561e56 +
+        "', '" +
+        _0x452040 +
+        "', 'DESC'); return false;\"><div class=\"icone ui-icon ui-icon-circle-triangle-n\"></div>&nbsp;Ordenar decrescente</a></li>",
+    ).appendTo(_0x3dc6ed);
+  }
+  if (_0x311480.toUpperCase() == "S") {
+    $(
+      '<li role="presentation" style="text-align: left;"><a role="menuitem" tabindex="-1" href="#" onclick="personalizarGrid(event, this, \'' +
+        _0x18395f +
+        "', '" +
+        _0x58e4f5 +
+        "', '" +
+        _0x561e56 +
+        "', '" +
+        _0x3cf50a +
+        "', 'colunaCongelar', '" +
+        "" +
+        '\'); return false;"><div class="icone ui-icon ui-icon-unlocked"></div>&nbsp;Descongelar coluna</a></li>',
+    ).appendTo(_0x3dc6ed);
+  } else {
+    $(
+      '<li role="presentation" style="text-align: left;"><a role="menuitem" tabindex="-1" href="#" onclick="personalizarGrid(event, this, \'' +
+        _0x18395f +
+        "', '" +
+        _0x58e4f5 +
+        "', '" +
+        _0x561e56 +
+        "', '" +
+        _0x3cf50a +
+        "', 'colunaCongelar', '" +
+        "S" +
+        '\'); return false;"><div class="icone ui-icon ui-icon-locked"></div>&nbsp;Congelar coluna</a></li>',
+    ).appendTo(_0x3dc6ed);
+  }
+  if (!_0x41ad66 && _0x2e1fc6) {
+    $(
+      '<li role="presentation" style="text-align: left;"><a role="menuitem" tabindex="-1" href="#" onclick="filtroOcultar(event, \'' +
+        _0x18395f +
+        "', '" +
+        _0x561e56 +
+        "', '" +
+        _0x452040 +
+        "', '" +
+        _0x58e4f5 +
+        '\'); return false;"><div class="icone ui-icon ui-icon-minusthick"></div>&nbsp;Ocultar coluna</a></li>',
+    ).appendTo(_0x3dc6ed);
+  }
+  if (_0x21a3ab || _0x5c0db8 != "0") {
+    $('<li role="presentation" style="text-align: left;" class="divider"></li>').appendTo(
+      _0x3dc6ed,
+    );
+  }
+  if (_0x21a3ab)
+    $(
+      '<li role="presentation" style="text-align: left;"><a role="menuitem" tabindex="-1" href="#" onclick="$(\'.colunaAcoes\').remove(); gEditarColuna(this, \'' +
+        _0x21a3ab +
+        "', '" +
+        _0x489ab5 +
+        "', '" +
+        _0x30edfe +
+        "', '" +
+        _0x43d41d +
+        "', '" +
+        _0x4bd7af +
+        '\'); event.stopPropagation(); event.preventDefault(); return false;"><div class="icone ui-icon ui-icon-pencil"></div>&nbsp;Editar todos</a></li>',
+    ).appendTo(_0x3dc6ed);
+  else {
+  }
+  if (_0x5c0db8 != "0") {
+    $(
+      '<li role="presentation" style="text-align: left;"><a role="menuitem" tabindex="-1" href="#" onclick="$(\'.colunaAcoes\').remove(); divSetarAcaoId(\'' +
+        _0x18395f +
+        "', '1', 'colunasOcultas[" +
+        _0x5c0db8 +
+        "]'); divRefresh('" +
+        _0x18395f +
+        '\'); event.stopPropagation(); event.preventDefault(); return false;"><div class="icone ui-icon ui-icon-pencil"></div>&nbsp;Editar coluna</a></li>',
+    ).appendTo(_0x3dc6ed);
+  }
+  if (_0x370e77 != "0") {
+  }
+  if (_0x24d850 || _0x2e1fc6) {
+    $('<li role="presentation" style="text-align: left;" class="divider"></li>').appendTo(
+      _0x3dc6ed,
+    );
+  }
+  if (true || _0x227164 == "1") {
+    var _0x488e44 =
+      '\n\t\t\t<li class="dropdown-submenu ' +
+      (_0x3a20d3 ? "pull-left" : "") +
+      '" style="text-align: left;">\n\t\t\t\t<a tabindex="-1" href="#"><div class="icone"></div>&nbsp;Personalizar</a>\n\t\t\t\t<ul class="dropdown-menu dropup">\n\t\t';
+    if (_0x1e4724 == "0") {
+      _0x488e44 +=
+        '<li role="presentation" style="text-align: left;"><a role="menuitem" tabindex="-1" href="#" onclick="personalizarAddDelFiltro(event, \'' +
+        _0x18395f +
+        "', '" +
+        _0x58e4f5 +
+        "', '" +
+        _0x561e56 +
+        "', '" +
+        _0x155bfb +
+        "', 'add', " +
+        (!!_0x5ac5e8 || _0x4e99bb == "1") +
+        '); return false;"><div></div>&nbsp;Adicionar ao filtro</a></li>';
+    } else {
+      _0x488e44 +=
+        '<li role="presentation" style="text-align: left;"><a role="menuitem" tabindex="-1" href="#" onclick="personalizarAddDelFiltro(event, \'' +
+        _0x18395f +
+        "', '" +
+        _0x58e4f5 +
+        "', '" +
+        _0x561e56 +
+        "', '" +
+        _0x155bfb +
+        "', 'del', " +
+        (!!_0x5ac5e8 || _0x4e99bb == "1") +
+        '); return false;"><div></div>&nbsp;Remover do filtro</a></li>';
+    }
+    _0x2617d4 = _0x2617d4 ? JSON.parse(window.atob(_0x2617d4)) : {};
+    _0x488e44 +=
+      '\n\t\t\t<li class="dropdown-submenu ' +
+      (_0x3a20d3 ? "pull-left" : "") +
+      '" style="text-align: left;">\n\t\t\t\t<a tabindex="-1" href="#">&nbsp;Totais</a>\n\t\t\t\t<ul class="dropdown-menu dropup">\n\t\t';
+    var _0x46b24e = function (_0x2e40f3, _0x485e40) {
+      _0x2e40f3 = _0x2617d4[_0x485e40] ? "Remover " + _0x2e40f3 : "Adicionar " + _0x2e40f3;
+      const _0x56644e = _0x2617d4[_0x485e40] ? "del" : "add";
+      _0x488e44 +=
+        '<li role="presentation" style="text-align: left;"><a role="menuitem" tabindex="-1" href="#" onclick="personalizarAddDelTotais(event, \'' +
+        _0x18395f +
+        "', '" +
+        _0x58e4f5 +
+        "', '" +
+        _0x561e56 +
+        "', '" +
+        _0x452040 +
+        "', '" +
+        _0x56644e +
+        "', '" +
+        _0x485e40 +
+        '\'); return false;"><div style="margin-left: -4px; margin-top: 3px;"></div>&nbsp;' +
+        _0x2e40f3 +
+        "</a></li>";
+    };
+    _0x46b24e("soma", "soma");
+    _0x46b24e("média", "media");
+    _0x46b24e("contador", "count");
+    _0x46b24e("contador único", "distinct");
+    _0x46b24e("menor valor", "min");
+    _0x46b24e("maior valor", "max");
+    _0x488e44 += "\n\t\t\t\t</ul>\n\t\t\t</li>\n\t\t";
+    if (_0x2e1fc6) {
+      _0x488e44 +=
+        '\n\t\t\t\t<li class="dropdown-submenu ' +
+        (_0x3a20d3 ? "pull-left" : "") +
+        '" style="text-align: left;">\n\t\t\t\t\t<a tabindex="-1" href="#">&nbsp;Exibir</a>\n\t\t\t\t\t<ul class="dropdown-menu dropup">\n\t\t\t';
+      _0x488e44 +=
+        '<li role="presentation" style="text-align: left;"><a role="menuitem" tabindex="-1" href="#" onclick="personalizarGrid(event, this, \'' +
+        _0x18395f +
+        "', '" +
+        _0x58e4f5 +
+        "', '" +
+        _0x561e56 +
+        "', '" +
+        _0x3cf50a +
+        "', 'colunaExibir'); return false;\"><div></div>&nbsp;Não exibir</a></li>";
+      _0x488e44 +=
+        '\n\t\t\t\t<li class="dropdown-submenu ' +
+        (_0x3a20d3 ? "pull-left" : "") +
+        '" style="text-align: left;">\n\t\t\t\t\t<a tabindex="-1" href="#">&nbsp;Nível mínimo para exibir</a>\n\t\t\t\t\t<ul class="dropdown-menu dropup">\n\t\t\t';
+      var _0x2f0a4f = function (_0x535bb0, _0x193d86) {
+        bold = _0x47137e == _0x193d86 || (_0x193d86 == 1 && !_0x47137e) ? "font-weight: bold;" : "";
+        _0x488e44 +=
+          '<li role="presentation" style="text-align: left;"><a role="menuitem" tabindex="-1" href="#" onclick="personalizarGrid(event, this, \'' +
+          _0x18395f +
+          "', '" +
+          _0x58e4f5 +
+          "', '" +
+          _0x561e56 +
+          "', '" +
+          _0x3cf50a +
+          "', 'colunaExibirNivel', '" +
+          _0x193d86 +
+          '\'); return false;" style="' +
+          bold +
+          '"><div style="margin-left: -4px; margin-top: 3px;"></div>&nbsp;' +
+          _0x535bb0 +
+          "</a></li>";
+      };
+      _0x2f0a4f("1", "1");
+      _0x2f0a4f("2", "2");
+      _0x2f0a4f("3", "3");
+      _0x2f0a4f("4", "4");
+      _0x488e44 += "\n\t\t\t\t\t</ul>\n\t\t\t\t</li>\n\t\t\t";
+      _0x488e44 += "\n\t\t\t\t\t</ul>\n\t\t\t\t</li>\n\t\t\t";
+    }
+    _0x488e44 +=
+      '<li role="presentation" style="text-align: left;"><a role="menuitem" tabindex="-1" href="#" onclick="personalizarGrid(event, this, \'' +
+      _0x18395f +
+      "', '" +
+      _0x58e4f5 +
+      "', '" +
+      _0x561e56 +
+      "', '" +
+      _0x452040 +
+      "', 'colunaTitulo'); return false;\"><div></div>&nbsp;Título</a></li>";
+    _0x488e44 +=
+      '\n\t\t\t<li class="dropdown-submenu ' +
+      (_0x3a20d3 ? "pull-left" : "") +
+      '" style="text-align: left;">\n\t\t\t\t<a tabindex="-1" href="#">&nbsp;Alinhamento</a>\n\t\t\t\t<ul class="dropdown-menu dropup">\n\t\t';
+    var _0x26bdd0 = function (_0x25fd1e, _0x391f3f) {
+      bold = _0x577d77 == _0x391f3f ? "font-weight: bold;" : "";
+      _0x488e44 +=
+        '<li role="presentation" style="text-align: left;"><a role="menuitem" tabindex="-1" href="#" onclick="personalizarGrid(event, this, \'' +
+        _0x18395f +
+        "', '" +
+        _0x58e4f5 +
+        "', '" +
+        _0x561e56 +
+        "', '" +
+        _0x3cf50a +
+        "', 'colunaAlinhar', '" +
+        _0x391f3f +
+        '\'); return false;" style="' +
+        bold +
+        '"><div style="margin-left: -4px; margin-top: 3px;"></div>&nbsp;' +
+        _0x25fd1e +
+        "</a></li>";
+    };
+    _0x26bdd0("Esquerda", "left");
+    _0x26bdd0("Centralizado", "center");
+    _0x26bdd0("Direita", "right");
+    _0x488e44 += "\n\t\t\t\t</ul>\n\t\t\t</li>\n\t\t";
+    _0x488e44 +=
+      '\n\t\t\t<li class="dropdown-submenu ' +
+      (_0x3a20d3 ? "pull-left" : "") +
+      '" style="text-align: left;">\n\t\t\t\t<a tabindex="-1" href="#">&nbsp;Visual</a>\n\t\t\t\t<ul class="dropdown-menu dropup">\n\t\t';
+    if (_0x43ec75) {
+      _0x488e44 +=
+        '<li role="presentation" style="text-align: left;"><a role="menuitem" tabindex="-1" href="#" onclick="personalizarGrid(event, this, \'' +
+        _0x18395f +
+        "', '" +
+        _0x58e4f5 +
+        "', '" +
+        _0x561e56 +
+        "', '" +
+        _0x3cf50a +
+        "', 'colunaCorDeFundo', 'remover'); return false;\"><div></div>&nbsp;Remover cor de fundo</a></li>";
+    } else {
+      _0x488e44 +=
+        '<li role="presentation" style="text-align: left;"><a role="menuitem" tabindex="-1" href="#" onclick="personalizarGrid(event, this, \'' +
+        _0x18395f +
+        "', '" +
+        _0x58e4f5 +
+        "', '" +
+        _0x561e56 +
+        "', '" +
+        _0x3cf50a +
+        "', 'colunaCorDeFundo'); return false;\"><div></div>&nbsp;Alterar cor de fundo</a></li>";
+    }
+    _0x488e44 +=
+      "<li role=\"presentation\" style=\"text-align: left;\"><a role=\"menuitem\" tabindex=\"-1\" href=\"#\" onclick=\"abrirJanela(event, divIdRootAberto(), '', menuId('personalizacaoLowCode'), 'Personalização Grid', '.: Personalização :.', '/sistema/personalizacaoLowCode/content/editarCSS/', '&divIdRefresh=' + encodeURIComponent('" +
+      _0x18395f +
+      "') + '&gridId=' + encodeURIComponent('" +
+      _0x561e56 +
+      "') + '&acaoId=' + encodeURIComponent('" +
+      _0x3cf50a +
+      "') + '&path=' + encodeURIComponent($('#" +
+      _0x18395f +
+      "').data('href')), [700,250], false, false, 'center'); return false;\"><div></div>&nbsp;Editar CSS</a></li>";
+    _0x488e44 += "\n\t\t\t\t</ul>\n\t\t\t</li>\n\t\t";
+    _0x488e44 +=
+      "<li role=\"presentation\" style=\"text-align: left;\"><a role=\"menuitem\" tabindex=\"-1\" href=\"#\" onclick=\"abrirJanela(event, divIdRootAberto(), '', menuId('personalizacaoLowCode'), 'Personalização Grid', '.: Personalização :.', '/sistema/personalizacaoLowCode/content/editarAdicionarCampo/', '&divIdRefresh=' + encodeURIComponent('" +
+      _0x18395f +
+      "') + '&gridId=' + encodeURIComponent('" +
+      _0x561e56 +
+      "') + '&acaoId=' + encodeURIComponent('" +
+      _0x452040 +
+      "') + '&titulo=' + encodeURIComponent('" +
+      _0x58e4f5 +
+      "'), [800,250], false, false, 'center'); return false;\"><div></div>&nbsp;Valor</a></li>";
+    if (_0x227164 == "1") {
+      _0x488e44 +=
+        '\n\t\t\t<li class="dropdown-submenu ' +
+        (_0x3a20d3 ? "pull-left" : "") +
+        '" style="text-align: left;">\n\t\t\t\t<a tabindex="-1" href="#">&nbsp;Callback</a>\n\t\t\t\t<ul class="dropdown-menu dropup">\n\t\t';
+      _0x488e44 +=
+        '<li role="presentation" style="text-align: left;"><a role="menuitem" tabindex="-1" href="#" onclick="personalizarGrid(event, this, \'' +
+        _0x18395f +
+        "', '" +
+        _0x58e4f5 +
+        "', '" +
+        _0x561e56 +
+        "', '" +
+        _0x3cf50a +
+        "', 'callback', '" +
+        _0x4e715e +
+        "'); return false;\"><div></div>&nbsp;Nome callback</a></li>";
+      _0x488e44 +=
+        "<li role=\"presentation\" style=\"text-align: left;\"><a role=\"menuitem\" tabindex=\"-1\" href=\"#\" onclick=\"abrirJanela(event, divIdRootAberto(), '', menuId('personalizacaoLowCode'), 'Personalização Grid', '.: Personalização :.', '/sistema/personalizacaoLowCode/content/editarCallbackParameter/', '&divIdRefresh=' + encodeURIComponent('" +
+        _0x18395f +
+        "') + '&gridId=' + encodeURIComponent('" +
+        _0x561e56 +
+        "') + '&acaoId=' + encodeURIComponent('" +
+        _0x3cf50a +
+        "') + '&callback=' + encodeURIComponent('" +
+        _0x4e715e +
+        "') + '&callbackParameter=' + encodeURIComponent('" +
+        _0x35bdf6 +
+        "'), [800,200], false, false, 'center'); return false;\"><div></div>&nbsp;Parâmetros</a></li>";
+      _0x488e44 +=
+        "<li role=\"presentation\" style=\"text-align: left;\"><a role=\"menuitem\" tabindex=\"-1\" href=\"#\" onclick=\"abrirJanela(event, divIdRootAberto(), '', menuId('personalizacaoLowCode'), 'Personalização Grid', '.: Personalização :.', '/sistema/personalizacaoLowCode/content/editarCallback/', '&divIdRefresh=' + encodeURIComponent('" +
+        _0x18395f +
+        "') + '&gridId=' + encodeURIComponent('" +
+        _0x561e56 +
+        "') + '&acaoId=' + encodeURIComponent('" +
+        _0x3cf50a +
+        "') + '&callback=' + encodeURIComponent('" +
+        _0x4e715e +
+        "') + '&callbackParameter=' + encodeURIComponent('" +
+        _0x35bdf6 +
+        "') + '&path=' + encodeURIComponent($('#" +
+        _0x18395f +
+        "').data('href')), [900,500], false, false, 'center'); return false;\"><div></div>&nbsp;Editar código</a></li>";
+      _0x488e44 += "\n\t\t\t\t</ul>\n\t\t\t</li>\n\t\t";
+    } else {
+      _0x488e44 +=
+        '<li role="presentation" style="text-align: left;" class="disabled"><a role="menuitem" tabindex="-1" href="#"><div></div>&nbsp;Callback</a></li>';
+    }
+    _0x488e44 +=
+      '\n\t\t\t<li class="' +
+      (_0x3a20d3 ? "pull-left" : "") +
+      " " +
+      (_0x5d1e6a == "false" ? "disabled" : "dropdown-submenu") +
+      '" style="text-align: left;">\n\t\t\t\t<a tabindex="-1" href="#">&nbsp;Edição</a>\n\t\t\t\t<ul class="dropdown-menu dropup">\n\t\t';
+    if (_0x5d1e6a == "true") {
+      if (_0x3ce97c == "0") {
+        _0x488e44 +=
+          '<li role="presentation" style="text-align: left;"><a role="menuitem" tabindex="-1" href="#" onclick="personalizarGrid(event, this, \'' +
+          _0x18395f +
+          "', '" +
+          _0x58e4f5 +
+          "', '" +
+          _0x561e56 +
+          "', '" +
+          _0x3cf50a +
+          "', 'colunaEditar', 'S'); return false;\"><div></div>&nbsp;Habilitar editar célula</a></li>";
+      } else {
+        _0x488e44 +=
+          '<li role="presentation" style="text-align: left;"><a role="menuitem" tabindex="-1" href="#" onclick="personalizarGrid(event, this, \'' +
+          _0x18395f +
+          "', '" +
+          _0x58e4f5 +
+          "', '" +
+          _0x561e56 +
+          "', '" +
+          _0x3cf50a +
+          "', 'colunaEditar', ''); return false;\"><div></div>&nbsp;Desabilitar editar célula</a></li>";
+      }
+      if (!_0x5ac5e8) {
+        if (_0x44d0b3 == "0") {
+          _0x488e44 +=
+            '<li role="presentation" style="text-align: left;"><a role="menuitem" tabindex="-1" href="#" onclick="personalizarGrid(event, this, \'' +
+            _0x18395f +
+            "', '" +
+            _0x58e4f5 +
+            "', '" +
+            _0x561e56 +
+            "', '" +
+            _0x3cf50a +
+            "', 'colunaEditarTodos', 'S'); return false;\"><div></div>&nbsp;Habilitar editar todos</a></li>";
+        } else {
+          _0x488e44 +=
+            '<li role="presentation" style="text-align: left;"><a role="menuitem" tabindex="-1" href="#" onclick="personalizarGrid(event, this, \'' +
+            _0x18395f +
+            "', '" +
+            _0x58e4f5 +
+            "', '" +
+            _0x561e56 +
+            "', '" +
+            _0x3cf50a +
+            "', 'colunaEditarTodos', ''); return false;\"><div></div>&nbsp;Desabilitar editar todos</a></li>";
+        }
+      }
+      if (_0x5c0db8 == "0") {
+        _0x488e44 +=
+          '<li role="presentation" style="text-align: left;"><a role="menuitem" tabindex="-1" href="#" onclick="personalizarGrid(event, this, \'' +
+          _0x18395f +
+          "', '" +
+          _0x58e4f5 +
+          "', '" +
+          _0x561e56 +
+          "', '" +
+          _0x3cf50a +
+          "', 'colunaEditarOculto', 'S'); return false;\"><div></div>&nbsp;Habilitar editar coluna</a></li>";
+      } else {
+        _0x488e44 +=
+          '<li role="presentation" style="text-align: left;"><a role="menuitem" tabindex="-1" href="#" onclick="personalizarGrid(event, this, \'' +
+          _0x18395f +
+          "', '" +
+          _0x58e4f5 +
+          "', '" +
+          _0x561e56 +
+          "', '" +
+          _0x3cf50a +
+          "', 'colunaEditarOculto', ''); return false;\"><div></div>&nbsp;Desabilitar editar coluna</a></li>";
+      }
+      _0x488e44 +=
+        '\n\t\t\t<li class="dropdown-submenu ' +
+        (_0x3a20d3 ? "pull-left" : "") +
+        '" style="text-align: left;">\n\t\t\t\t<a tabindex="-1" href="#">&nbsp;Nível mínimo para editar</a>\n\t\t\t\t<ul class="dropdown-menu dropup">\n\t\t\t';
+      var _0xd1e197 = function (_0x43a1a6, _0x82ec9d) {
+        bold = _0x31a022 == _0x82ec9d || (_0x82ec9d == 1 && !_0x31a022) ? "font-weight: bold;" : "";
+        _0x488e44 +=
+          '<li role="presentation" style="text-align: left;"><a role="menuitem" tabindex="-1" href="#" onclick="personalizarGrid(event, this, \'' +
+          _0x18395f +
+          "', '" +
+          _0x58e4f5 +
+          "', '" +
+          _0x561e56 +
+          "', '" +
+          _0x3cf50a +
+          "', 'colunaEditarNivel', '" +
+          _0x82ec9d +
+          '\'); return false;" style="' +
+          bold +
+          '"><div style="margin-left: -4px; margin-top: 3px;"></div>&nbsp;' +
+          _0x43a1a6 +
+          "</a></li>";
+      };
+      _0xd1e197("1", "1");
+      _0xd1e197("2", "2");
+      _0xd1e197("3", "3");
+      _0xd1e197("4", "4");
+      _0x488e44 += "\n\t\t\t\t</ul>\n\t\t\t</li>\n\t\t\t";
+      _0x488e44 +=
+        "<li role=\"presentation\" style=\"text-align: left;\"><a role=\"menuitem\" tabindex=\"-1\" href=\"#\" onclick=\"abrirJanela(event, divIdRootAberto(), '', menuId('personalizacaoLowCode'), 'Personalização Grid', '.: Personalização :.', '/sistema/personalizacaoLowCode/content/editarCallback/', '&divIdRefresh=' + encodeURIComponent('" +
+        _0x18395f +
+        "') + '&gridId=' + encodeURIComponent('" +
+        _0x561e56 +
+        "') + '&acaoId=' + encodeURIComponent('" +
+        _0x3cf50a +
+        "') + '&callback=' + encodeURIComponent('" +
+        _0x34e697 +
+        "') + '&callbackParameter=' + encodeURIComponent('" +
+        _0x35bdf6 +
+        "') + '&path=' + encodeURIComponent($('#" +
+        _0x18395f +
+        "').data('href')) + '&tipo=colunaEditarCallback', [900,500], false, false, 'center'); return false;\"><div></div>&nbsp;Callback</a></li>";
+    }
+    _0x488e44 += "\n\t\t\t\t</ul>\n\t\t\t</li>\n\t\t";
+    _0x488e44 +=
+      '<li role="presentation" style="text-align: left;"><a role="menuitem" tabindex="-1" href="#" onclick="personalizarGrid(event, this, \'' +
+      _0x18395f +
+      "', '" +
+      _0x58e4f5 +
+      "', '" +
+      _0x561e56 +
+      "', '" +
+      _0x3cf50a +
+      "', 'colunaCasasDecimais', '" +
+      _0x453499 +
+      "'); return false;\"><div></div>&nbsp;Casas decimais</a></li>";
+    _0x488e44 +=
+      '\n\t\t\t<li class="dropdown-submenu ' +
+      (_0x3a20d3 ? "pull-left" : "") +
+      '" style="text-align: left;">\n\t\t\t\t<a tabindex="-1" href="#">&nbsp;Agrupamento</a>\n\t\t\t\t<ul class="dropdown-menu dropup">\n\t\t';
+    if (_0x58d386 == 1) {
+      _0x488e44 +=
+        '<li role="presentation" style="text-align: left;"><a role="menuitem" tabindex="-1" href="#" onclick="personalizarGrid(event, this, \'' +
+        _0x18395f +
+        "', '" +
+        _0x58e4f5 +
+        "', '" +
+        _0x561e56 +
+        "', '" +
+        _0x452040 +
+        "', 'colunaDimensao', ''); return false;\"><div></div>&nbsp;Remover dimensão</a></li>";
+    } else if (_0x3aad0d.match(/group_concat/i)) {
+      _0x488e44 +=
+        '<li role="presentation" style="text-align: left;" class="disabled"><a role="menuitem" tabindex="-1" href="#"><div></div>&nbsp;Adicionar dimensão</a></li>';
+    } else {
+      _0x488e44 +=
+        '<li role="presentation" style="text-align: left;"><a role="menuitem" tabindex="-1" href="#" onclick="personalizarGrid(event, this, \'' +
+        _0x18395f +
+        "', '" +
+        _0x58e4f5 +
+        "', '" +
+        _0x561e56 +
+        "', '" +
+        _0x452040 +
+        "', 'colunaDimensao', 'S'); return false;\"><div></div>&nbsp;Adicionar dimensão</a></li>";
+    }
+    if (_0x2fe242 == 1) {
+      _0x488e44 +=
+        '<li role="presentation" style="text-align: left;"><a role="menuitem" tabindex="-1" href="#" onclick="personalizarGrid(event, this, \'' +
+        _0x18395f +
+        "', '" +
+        _0x58e4f5 +
+        "', '" +
+        _0x561e56 +
+        "', '" +
+        _0x452040 +
+        "', 'colunaMetrica', ''); return false;\"><div></div>&nbsp;Remover métrica</a></li>";
+    } else {
+      _0x488e44 +=
+        '<li role="presentation" style="text-align: left;"><a role="menuitem" tabindex="-1" href="#" onclick="personalizarGrid(event, this, \'' +
+        _0x18395f +
+        "', '" +
+        _0x58e4f5 +
+        "', '" +
+        _0x561e56 +
+        "', '" +
+        _0x452040 +
+        "', 'colunaMetrica', 'S'); return false;\"><div></div>&nbsp;Adicionar métrica</a></li>";
+    }
+    _0x488e44 += "\n\t\t\t\t</ul>\n\t\t\t</li>\n\t\t";
+    _0x488e44 += "\n\t\t\t\t</ul>\n\t\t\t</li>\n\t\t";
+    $(_0x488e44).appendTo(_0x3dc6ed);
+    $('<li role="presentation" style="text-align: left;" class="divider"></li>').appendTo(
+      _0x3dc6ed,
+    );
+  }
+  $(
+    '<li role="presentation" style="text-align: left;"><a role="menuitem" tabindex="-1" href="#" onclick="event.stopPropagation(); wikiAjuda(\'' +
+      _0x18395f +
+      "', 'GRID', 'COLUNA', '" +
+      _0x452040 +
+      "', '" +
+      _0x58e4f5 +
+      '\'); return false;"><div class="icone ui-icon ui-icon-help"></div>&nbsp;Ajuda</a></li>',
+  ).appendTo(_0x3dc6ed);
+  $(
+    '<li role="presentation" style="text-align: left;"><a role="menuitem" tabindex="-1" href="#" onclick="event.stopPropagation(); $(\'.colunaAcoes\').remove(); return false;"><div class="icone ui-icon ui-icon-closethick"></div>&nbsp;Fechar</a></li>',
+  ).appendTo(_0x3dc6ed);
+  _0x3dc6ed.appendTo("body");
+  var _0x1dbb54 = $("body").height() - 409;
+  if (_0x1a5eb6 > _0x1dbb54) {
+    _0x3dc6ed.addClass("dropup");
+  }
+  if (_0x3dc6ed.outerHeight() + _0x3dc6ed.offset().top > $("body").height() - 10) {
+    _0x1a5eb6 -= _0x3dc6ed.outerHeight() + _0x17b0ec.outerHeight() + 5;
+    _0x3dc6ed.css({
+      top: _0x1a5eb6,
+    });
+    _0x3dc6ed.addClass("dropup");
+  }
+  if (_0x3dc6ed.hasClass("dropup") && _0x1a5eb6 - 331 < desktopUp) {
+    var _0x45ccec = _0x3dc6ed.find(".dropdown-menu .dropdown-menu:first");
+    _0x45ccec.css({
+      top: "0",
+      bottom: "unset",
+    });
+  }
+  if (_0x3dc6ed.outerWidth() + _0x3dc6ed.offset().left > $("body").width() - 10) {
+    _0x5c2954 -= _0x3dc6ed.outerWidth();
+    _0x3dc6ed.css({
+      left: _0x5c2954,
+    });
+  }
+  _0x3dc6ed.data("th", _0x395b8b);
+  _0x511d92.stopPropagation();
+  _0x511d92.preventDefault();
+}
+
+function colunaAcoesCountLinha(_0x56096d, _0xd0f696, _0x148abd, _0xcb9f45, _0x4041c8) {
+  $(".colunaAcoes").remove();
+  var _0x232498 = $(_0xd0f696),
+    _0x284e8e = _0x56096d.pageX,
+    _0xcfee8 = _0x232498.offset().top + _0x232498.outerHeight() + 2,
+    _0x5ee5c8 = $("<ul></ul>").addClass("dropdown-menu colunaAcoes").attr("role", "menu").css({
+      display: "block",
+      position: "absolute",
+      top: _0xcfee8,
+      left: _0x284e8e,
+    });
+  menuPersonalizar = "";
+  menuPersonalizar +=
+    "<li role=\"presentation\" style=\"text-align: left;\"><a role=\"menuitem\" tabindex=\"-1\" href=\"#\" onclick=\"abrirJanela(event, divIdRootAberto(), '', menuId('personalizacaoLowCode'), 'Personalização Grid', '.: Personalização :.', '/sistema/personalizacaoLowCode/content/editarGridLinha/', '&divIdRefresh=' + encodeURIComponent('" +
+    _0x4041c8 +
+    "') + '&gridId=' + encodeURIComponent('" +
+    _0x148abd +
+    "') + '&acaoId=' + encodeURIComponent('" +
+    _0xcb9f45 +
+    "') + '&path=' + encodeURIComponent($('#" +
+    _0x4041c8 +
+    "').data('href')), [900,500], false, false, 'center'); return false;\"><div></div>&nbsp;Editar Função Linha</a></li>";
+  $(menuPersonalizar).appendTo(_0x5ee5c8);
+  $('<li role="presentation" style="text-align: left;" class="divider"></li>').appendTo(_0x5ee5c8);
+  $(
+    '<li role="presentation" style="text-align: left;"><a role="menuitem" tabindex="-1" href="#" onclick="event.stopPropagation(); $(\'.colunaAcoes\').remove(); return false;"><div class="icone ui-icon ui-icon-closethick"></div>&nbsp;Fechar</a></li>',
+  ).appendTo(_0x5ee5c8);
+  _0x5ee5c8.appendTo("body");
+  _0x56096d.stopPropagation();
+  _0x56096d.preventDefault();
+}
+
+function acoesGrid(_0x213e4b, _0x1a3553, _0x67fd3e, _0x231767, _0xa43107, _0x44cf0, _0x49970b) {
+  var _0x1a3553 = typeof _0x1a3553 == "undefined" ? false : _0x1a3553,
+    _0x67fd3e = typeof _0x67fd3e == "undefined" ? false : _0x67fd3e,
+    _0x231767 = typeof _0x231767 == "undefined" ? false : _0x231767,
+    _0xa43107 = typeof _0xa43107 == "undefined" ? false : _0xa43107,
+    _0x44cf0 = typeof _0x44cf0 == "undefined" ? true : _0x44cf0,
+    _0x49970b = typeof _0x49970b == "undefined" ? false : _0x49970b,
+    _0x210771 = $(_0x213e4b),
+    _0x2ef8a4 = getDivIdTab(_0x210771);
+  if (_0x1a3553) {
+    var _0x4b030d = $("#" + _0x2ef8a4);
+    _0x4b030d.showLoading();
+    $.ajax({
+      url: _0x4b030d.data("href"),
+      dataType: "html",
+      data:
+        "ajax=true&clearFILTER=true&divIdRoot=" +
+        _0x4b030d.data("divIdRoot") +
+        "&divIdParent=" +
+        _0x4b030d.data("divIdParent") +
+        "&divIdParentChain=" +
+        _0x4b030d.data("divIdParentChain") +
+        "&divId=" +
+        _0x4b030d.data("divId") +
+        "&divIdChain=" +
+        _0x4b030d.data("divIdChain") +
+        _0x4b030d.data("vars"),
+      success: function (_0x270fb) {
+        _0x4b030d.hideLoading();
+        divRefresh(_0x2ef8a4);
+        return false;
+      },
+    });
+  }
+  if (_0x231767 || _0xa43107 || _0x49970b || _0x67fd3e) {
+    var _0x4b030d = $("#" + _0x2ef8a4),
+      _0x49eed2 = _0x4b030d.data("href").match(/\/(.*)/);
+    _0x49eed2 = _0x49eed2[1];
+    if (_0x49eed2.match(/etc011GridPivot/)) {
+      acoesGridImpHtml(_0x2ef8a4, "", _0x231767, _0xa43107, false, _0x49970b);
+      return false;
+    } else {
+      _0x4b030d.showLoading();
+      $.ajax({
+        url: _0x4b030d.data("href"),
+        dataType: "html",
+        data: "ajax=true&gridFiltrado=true&pegarHTMLColunas=true" + _0x4b030d.data("vars"),
+        type: "post",
+        success: function (_0x7f4c2f) {
+          _0x4b030d.hideLoading();
+          var _0x1c4c76 = _0x7f4c2f.match(/<pegarHTMLColunas>([\s\S]*)<\/pegarHTMLColunas>/m),
+            _0x4d3e87 = _0x1c4c76[1];
+          acoesGridImpHtml(
+            _0x2ef8a4,
+            _0x4d3e87,
+            _0x231767,
+            _0xa43107,
+            _0x44cf0,
+            _0x49970b,
+            _0x67fd3e,
+          );
+          return false;
+        },
+      });
+    }
+    return false;
+  }
+  return false;
+}
+
+function acoesGridImpHtml(
+  _0x33d4e1,
+  _0xee598e,
+  _0x11de9f,
+  _0x425b02,
+  _0x354648,
+  _0x3f2257,
+  _0x4da697,
+) {
+  var _0x409fb2 = $("#" + _0x33d4e1),
+    _0x5e58cd = "<form><table>",
+    _0x1e258c = _0xee598e.split("---"),
+    _0x1a4fb0 = -1,
+    _0x6b0960 = "";
+  $.each(_0x1e258c, function (_0x4be913, _0x36ae66) {
+    if (!isempty(_0x36ae66)) {
+      var _0x208d35 = "",
+        _0x2d5be5 = "",
+        _0xef3bb0 = "",
+        _0x545f20 = true,
+        _0x49852e = true,
+        _0x1a1563 = _0x36ae66.split(/\n|\r\n/);
+      $.each(_0x1a1563, function (_0x26a29d, _0x19f2f9) {
+        _0x19f2f9 = trim(_0x19f2f9);
+        if (!isempty(_0x19f2f9)) {
+          var _0x19f2f9 = _0x19f2f9.match(/(.*) ?\[([\s\S]*)\]/i);
+          if (!_0x19f2f9) return true;
+          if ($.trim(_0x19f2f9[1]) == "colunaExibir" && isempty($.trim(_0x19f2f9[2]))) {
+            _0x545f20 = false;
+          }
+          if ($.trim(_0x19f2f9[1]) == "colunaValor") {
+            _0x208d35 = $.trim(_0x19f2f9[2]);
+          }
+          if ($.trim(_0x19f2f9[1]) == "colunaValor64") {
+            _0x2d5be5 = $.trim(_0x19f2f9[2]);
+          }
+          if ($.trim(_0x19f2f9[1]) == "colunaTitulo") {
+            _0xef3bb0 = $.trim(_0x19f2f9[2]);
+          }
+          if ($.trim(_0x19f2f9[1]) == "colunaMarcado") {
+            _0x49852e = $.trim(_0x19f2f9[2]);
+          }
+        }
+      });
+      if (!isempty(_0xef3bb0) && (_0x545f20 || _0x49852e)) {
+        if (isempty(_0xef3bb0)) {
+          _0xef3bb0 = _0x208d35;
+        }
+        if (_0x545f20) {
+          _0x1a4fb0++;
+          if (_0x1a4fb0 == 0 || _0x1a4fb0 % 4 == 0) {
+            if (_0x1a4fb0 % 4 == 0) {
+              _0x5e58cd += "</tr>";
+            }
+            _0x5e58cd += "<tr>";
+          }
+          if (_0x49852e) {
+            _0x6b0960 += "&" + _0x2d5be5 + "=1";
+            _0x5e58cd +=
+              '<td><input type="checkbox" name="' +
+              _0x2d5be5 +
+              '" value="1" checked="checked" onclick="impSelecionar(\'' +
+              _0x33d4e1 +
+              "', this);\" /> " +
+              _0xef3bb0 +
+              "</td>";
+          } else {
+            _0x5e58cd +=
+              '<td><input type="checkbox" name="' +
+              _0x2d5be5 +
+              '" value="1" onclick="impSelecionar(\'' +
+              _0x33d4e1 +
+              "', this);\" /> " +
+              _0xef3bb0 +
+              "</td>";
+          }
+        }
+      }
+    }
+  });
+  _0x5e58cd += "</table></form>";
+  var _0x3c86e1,
+    _0x474c2d = function (_0x9cc31) {
+      $.ajax({
+        url: "/sistema/personalizacaoGrid/form_func-ajax/listarSelecao/",
+        dataType: "jsonp",
+        data:
+          "ajax=true&md5=" +
+          encodeURIComponent(_0x409fb2.data("md5")) +
+          "&nome=" +
+          encodeURIComponent(_0x9cc31),
+        type: "get",
+        success: function (_0x1f6378) {
+          var _0x4de0bb = $(".ui-dialog-content:last");
+          _0x4de0bb.find("#selecaoSalvos").remove();
+          if (isempty(_0x9cc31)) {
+            $(".ui-dialog-buttonset:last").find("button:eq(3)").hide();
+          } else {
+            $(".ui-dialog-buttonset:last").find("button:eq(3)").show();
+          }
+          if (_0x1f6378.code) {
+            _0x3c86e1 = _0x1f6378.data;
+            $(
+              '<tr id="selecaoSalvos"><td colspan="10" style="padding: 0 10px 9px 6px;">Relatórios: ' +
+                _0x1f6378.html +
+                "</td></tr>",
+            ).prependTo(_0x4de0bb.find("table"));
+            _0x4de0bb.find("#selecaoSalvos select").change(function () {
+              if (!isempty($(this).val()))
+                $(".ui-dialog-buttonset:last").find("button:eq(3)").show();
+              else {
+                _0x4de0bb.find("p:first").html(_0x5e58cd);
+                _0x474c2d();
+                return true;
+              }
+              _0x4de0bb.find('input[type="checkbox"]').prop("checked", false);
+              $.each(_0x3c86e1[$(this).val()], function (_0x2d37b6, _0x1425e5) {
+                _0x4de0bb
+                  .find('input[type="checkbox"][name="' + _0x1425e5 + '"]')
+                  .prop("checked", true);
+              });
+            });
+          }
+        },
+      });
+    };
+  if (_0x425b02) {
+    if (!_0x354648) {
+      abrirJanela(
+        false,
+        _0x409fb2.data("divIdRoot"),
+        _0x33d4e1,
+        unique(),
+        "",
+        "Enviar um Email",
+        "/etc/etc006/content/etc006ContentEmailEnviar/",
+        "&sendGriHTML=" + encodeURIComponent(_0x6b0960),
+        [900, 550],
+      );
+      return false;
+    }
+    var _0x49780f = {
+      "Enviar via E-mail": function () {
+        abrirJanela(
+          false,
+          _0x409fb2.data("divIdRoot"),
+          _0x33d4e1,
+          unique(),
+          "",
+          "Enviar um Email",
+          "/etc/etc006/content/etc006ContentEmailEnviar/",
+          "&sendGriHTML=" +
+            encodeURIComponent($(this).closest(".ui-dialog").find("form").serialize()),
+          [900, 550],
+        );
+        $(this).dialog("destroy").remove();
+      },
+      Fechar: function () {
+        $(this).dialog("destroy").remove();
+      },
+    };
+  } else {
+    if (!_0x354648) {
+      if (_0x3f2257) {
+        _0x409fb2.showLoading();
+        $.ajax({
+          url: "/sistema/funcoes/gerar/pdf/",
+          dataType: "html",
+          data:
+            "ajax=true&link=" +
+            encodeURIComponent(
+              _0x409fb2.data("href") +
+                "?ajax=true&generateHTML=true&titleTab=" +
+                _0x409fb2.data("titleTab") +
+                _0x409fb2.data("vars") +
+                "&" +
+                _0x6b0960,
+            ),
+          success: function (_0x329728) {
+            _0x409fb2.hideLoading();
+            $("<div>")
+              .addClass("dummyTmp")
+              .css({
+                display: "none",
+                position: "fixed",
+              })
+              .html(_0x329728)
+              .appendTo("body");
+            return false;
+          },
+        });
+        $(this).dialog("destroy").remove();
+      } else if (_0x4da697) {
+        _0x409fb2.showLoading();
+        $.ajax({
+          url: _0x409fb2.data("href"),
+          dataType: "html",
+          data:
+            "ajax=true&gridFiltrado=true&generateCSV=true&divIdRoot=" +
+            _0x409fb2.data("divIdRoot") +
+            "&divIdParent=" +
+            _0x409fb2.data("divIdParent") +
+            "&divIdParentChain=" +
+            _0x409fb2.data("divIdParentChain") +
+            "&divId=" +
+            _0x409fb2.data("divId") +
+            "&divIdChain=" +
+            _0x409fb2.data("divIdChain") +
+            _0x409fb2.data("vars"),
+          success: function (_0x298f87) {
+            _0x409fb2.hideLoading();
+            $("<div>")
+              .addClass("dummyTmp")
+              .css({
+                display: "none",
+                position: "fixed",
+              })
+              .html(_0x298f87)
+              .appendTo("body");
+            return false;
+          },
+          error: function () {
+            _0x409fb2.hideLoading();
+            alert(
+              "Não foi possível gerar o CSV. Tente novamente em alguns instantes ou refine os filtros.",
+            );
+          },
+        });
+      } else {
+        nova_janela(
+          _0x409fb2.data("href") +
+            "?ajax=true&generateHTML=true&titleTab=" +
+            _0x409fb2.data("titleTab") +
+            _0x409fb2.data("vars") +
+            "&" +
+            $("<div></div>").html(_0x5e58cd).find("form").serialize(),
+          20,
+          20,
+          900,
+          700,
+          "no",
+          "no",
+          "no",
+          "no",
+          "yes",
+          "yes",
+          0,
+        );
+      }
+      return false;
+    }
+    var _0x49780f = {
+      Fechar: function () {
+        $(this).dialog("destroy").remove();
+      },
+      Imprimir: function () {
+        var _0x9463e2 = $("#selecaoSalvos select").val();
+        if (typeof _0x9463e2 == "undefined") {
+          _0x9463e2 = "";
+        }
+        if (_0x3f2257) {
+          _0x409fb2.showLoading();
+          $.ajax({
+            url: "/sistema/funcoes/gerar/pdf/",
+            dataType: "html",
+            data:
+              "ajax=true&titulo=" +
+              encodeURIComponent(_0x9463e2) +
+              "&link=" +
+              encodeURIComponent(
+                _0x409fb2.data("href") +
+                  "?ajax=true&generateHTML=true&titleTab=" +
+                  _0x409fb2.data("titleTab") +
+                  _0x409fb2.data("vars") +
+                  "&" +
+                  $(this).closest(".ui-dialog").find("form").serialize(),
+              ),
+            type: "post",
+            success: function (_0x5b9c39) {
+              _0x409fb2.hideLoading();
+              $("<div>")
+                .addClass("dummyTmp")
+                .css({
+                  display: "none",
+                  position: "fixed",
+                })
+                .html(_0x5b9c39)
+                .appendTo("body");
+              return false;
+            },
+          });
+          $(this).dialog("destroy").remove();
+        } else if (_0x4da697) {
+          _0x409fb2.showLoading();
+          $.ajax({
+            url: _0x409fb2.data("href"),
+            dataType: "html",
+            data:
+              "ajax=true&gridFiltrado=true&generateCSV=true&divIdRoot=" +
+              _0x409fb2.data("divIdRoot") +
+              "&divIdParent=" +
+              _0x409fb2.data("divIdParent") +
+              "&divIdParentChain=" +
+              _0x409fb2.data("divIdParentChain") +
+              "&divId=" +
+              _0x409fb2.data("divId") +
+              "&divIdChain=" +
+              _0x409fb2.data("divIdChain") +
+              _0x409fb2.data("vars") +
+              "&" +
+              $(this).closest(".ui-dialog").find("form").serialize(),
+            type: "post",
+            success: function (_0x33ccf7) {
+              _0x409fb2.hideLoading();
+              $("<div>")
+                .addClass("dummyTmp")
+                .css({
+                  display: "none",
+                  position: "fixed",
+                })
+                .html(_0x33ccf7)
+                .appendTo("body");
+              return false;
+            },
+            error: function () {
+              _0x409fb2.hideLoading();
+              alert(
+                "Não foi possível gerar o CSV. Tente novamente em alguns instantes ou refine os filtros.",
+              );
+            },
+          });
+        } else {
+          nova_janela(
+            _0x409fb2.data("href") +
+              "?ajax=true&titulo=" +
+              encodeURIComponent(_0x9463e2) +
+              "&generateHTML=true&titleTab=" +
+              _0x409fb2.data("titleTab") +
+              _0x409fb2.data("vars") +
+              "&" +
+              $(this).closest(".ui-dialog").find("form").serialize(),
+            20,
+            20,
+            900,
+            700,
+            "no",
+            "no",
+            "no",
+            "no",
+            "yes",
+            "yes",
+            0,
+          );
+          $(this).dialog("destroy").remove();
+        }
+      },
+      "Salvar relatório": function () {
+        var _0x333a3e = [];
+        $('.ui-dialog:last input[type="checkbox"]').each(function () {
+          if ($(this).is(":checked")) {
+            _0x333a3e.push($(this).attr("name"));
+          }
+        });
+        var _0xbfacc8 = prompt("Nome do relatório");
+        if (typeof _0xbfacc8 == "string") {
+          if (isempty(_0xbfacc8)) {
+            alert("É necessário informar um nome.");
+          } else {
+            $.ajax({
+              url: "/sistema/personalizacaoGrid/form_func-ajax/salvarSelecao/",
+              dataType: "jsonp",
+              data:
+                "ajax=true&md5=" +
+                encodeURIComponent(_0x409fb2.data("md5")) +
+                "&campos=" +
+                encodeURIComponent(JSON.stringify(_0x333a3e)) +
+                "&titulo=" +
+                encodeURIComponent(_0xbfacc8),
+              type: "post",
+              success: function (_0x503e1a) {
+                _0x474c2d(_0xbfacc8);
+                alert("O relatório foi salvo!");
+              },
+            });
+          }
+        }
+      },
+      "Apagar relatório": function () {
+        var _0x37ceaf = $("#selecaoSalvos select").val();
+        if (!isempty(_0x37ceaf)) {
+          $.ajax({
+            url: "/sistema/personalizacaoGrid/form_func-ajax/apagarSelecao/",
+            dataType: "jsonp",
+            data:
+              "ajax=true&md5=" +
+              encodeURIComponent(_0x409fb2.data("md5")) +
+              "&titulo=" +
+              encodeURIComponent(_0x37ceaf),
+            type: "post",
+            success: function (_0x37e5ea) {
+              _0x474c2d();
+              alert("O relatório salvo foi apagado!");
+            },
+          });
+        }
+      },
+    };
+  }
+  dialogConfirm("Relatório", _0x5e58cd, _0x49780f);
+  $(".ui-dialog-buttonset:last").css("width", "100%").find("button").css("float", "right");
+  $(".ui-dialog-buttonset:last").find("button:eq(2)").css({
+    float: "left",
+  });
+  $(".ui-dialog-buttonset:last").find("button:eq(3)").css({
+    float: "left",
+    display: "none",
+  });
+  _0x474c2d();
+}
+
+function impSelecionar(_0x340817, _0x4f54f1) {
+  var _0x1a83d7 = $("#" + _0x340817);
+  $.ajax({
+    url: "/sistema/personalizacaoGrid/form_func-ajax/impSelecionar/",
+    dataType: "jsonp",
+    type: "post",
+    data:
+      "ajax=true&coluna=" +
+      encodeURIComponent($(_0x4f54f1).attr("name")) +
+      "&valor=" +
+      encodeURIComponent($(_0x4f54f1).is(":checked") ? "1" : "") +
+      "&pesquisaGridId=" +
+      "&grid=" +
+      encodeURIComponent(_0x1a83d7.data("href")) +
+      _0x1a83d7.data("vars"),
+    success: function (_0x4f997f) {
+      return false;
+    },
+  });
+}
+
+// --- src/sistema/personalizacao.ts
+// Personalização de tela: abas, conteúdos, botões, formulário e grade, e o editor de formulário.
+
 function showHideTabs(_0x495cd1, _0x214651) {
   var _0x495cd1 = typeof _0x495cd1 == "undefined" ? false : _0x495cd1,
     _0x214651 = typeof _0x214651 == "undefined" ? -2 : _0x214651;
@@ -3329,6 +7627,7 @@ function showHideTabs(_0x495cd1, _0x214651) {
     return false;
   }
 }
+
 function personalizacaoTabs() {
   var _0x9889c1 = [];
   $(".ui-dialog:visible:last .tabs:visible").each(function () {
@@ -3352,6 +7651,7 @@ function personalizacaoTabs() {
     );
   }
 }
+
 function personalizacaoContents() {
   var _0x18dea2 = [];
   $(".ui-dialog:visible:last .ui-dialog-content, .ui-dialog:visible:last .content").each(
@@ -3383,6 +7683,7 @@ function personalizacaoContents() {
     );
   }
 }
+
 function personalizacaoBotoes() {
   $(".frameworkBotoes:visible").each(function () {
     var _0x57ec4b = $(this),
@@ -3414,6 +7715,7 @@ function personalizacaoBotoes() {
     }
   });
 }
+
 function personalizacaoForms() {
   var _0x520778 = [];
   $(".ui-dialog:visible:last .formFormulario").each(function () {
@@ -3456,6 +7758,7 @@ function personalizacaoForms() {
     );
   }
 }
+
 function showHideFormEditor(_0x256833) {
   var _0x256833 = typeof _0x256833 == "undefined" ? false : true;
   if (_0x256833) {
@@ -4150,6 +8453,7 @@ function showHideFormEditor(_0x256833) {
     }
   }
 }
+
 function novoCampoFormEditor() {
   var _0x47e32e = $(".formFormulario .formFormatoEditor:visible:last");
   if (_0x47e32e.parent().is("form")) {
@@ -4168,6 +8472,7 @@ function novoCampoFormEditor() {
     [850, 580],
   );
 }
+
 function gerarCodeFormEditor() {
   if ($("form .formEmEdicao").size() > 0) {
     var _0xff7ca8 = {};
@@ -4195,6 +8500,7 @@ function gerarCodeFormEditor() {
     return JSON.stringify(_0xff7ca8);
   }
 }
+
 function gridPersonalizacao(_0x317a68, _0x315bbb) {
   _0x317a68[3] = typeof _0x317a68[3] == "undefined" ? "" : _0x317a68[3];
   _0x315bbb = typeof _0x315bbb == "undefined" ? "" : 1;
@@ -4216,1816 +8522,374 @@ function gridPersonalizacao(_0x317a68, _0x315bbb) {
     [1000, 550],
   );
 }
-function dialogConfirm(
-  _0x3dcd80,
-  _0x5216b5,
-  _0x578520,
-  _0x226278,
-  _0x31bfcb,
-  _0x363aac,
-  _0x509b02,
+
+function personalizarAddDelFiltro(
+  _0x34bc09,
+  _0x21e685,
+  _0x17931e,
+  _0x3c8946,
+  _0x178d95,
+  _0x431c09,
+  _0x5aa2a0,
 ) {
-  var _0x226278 = typeof _0x226278 == "undefined" || !_0x226278 ? false : _0x226278,
-    _0x31bfcb = typeof _0x31bfcb == "undefined" || !_0x31bfcb ? false : _0x31bfcb,
-    _0x509b02 = typeof _0x509b02 == "undefined" || !_0x509b02 ? false : _0x509b02,
-    _0x363aac = typeof _0x363aac == "undefined" || !_0x363aac ? false : _0x363aac;
-  if (typeof _0x578520 == "undefined" || !_0x578520 || _0x509b02) {
-    if (_0x509b02)
-      var _0x578520 = {
-        Fechar: function () {
-          $(this).dialog("destroy").remove();
-        },
-      };
-    else
-      var _0x578520 = {
-        Fechar: function () {
-          $(this).dialog("destroy").remove();
-        },
-      };
-  }
-  if (typeof _0x363aac != "undefined" && _0x363aac) {
-    _0x5216b5 = _0x363aac.html();
-  }
-  var _0xcb14bc = unique(),
-    _0x4c7257 = $("<div>")
-      .addClass("dialogConfirm")
-      .attr({
-        id: "dc-" + _0xcb14bc,
-      })
-      .appendTo("body");
-  if (_0x31bfcb) {
-    $("<p id='" + _0x31bfcb + "'>")
-      .html(_0x5216b5)
-      .appendTo(_0x4c7257);
-  } else {
-    $("<p>").html(_0x5216b5).appendTo(_0x4c7257);
-  }
-  $("#dc-" + _0xcb14bc).dialog({
-    width: "auto",
-    height: "auto",
-    minWidth: 250,
-    resizable: false,
-    modal: true,
-    title: _0x3dcd80,
-    buttons: _0x578520,
-    zIndex: 9999,
-    dialogClass: _0x226278 ? "ui-dialog-big" : _0x509b02 ? "ui-dialog-error" : "",
-    open: function (_0x351089, _0x2fd1cc) {
-      var _0x560e1f = $(this).parent().find("button:first");
-      _0x560e1f.focus();
-    },
-  });
-  var _0x23093a = $("#dc-" + _0xcb14bc).parent();
-  _0x23093a.find(".ui-dialog-titlebar a").remove();
-  if (_0x509b02) {
-    _0x23093a
-      .find(".ui-dialog-buttonset")
-      .css("width", "100%")
-      .find("button:last")
-      .css("float", "left");
-    _0x23093a.find(".ui-dialog-buttonset").find("button:first").css("float", "right");
-  }
-  return _0xcb14bc;
-}
-function dialogAlert(_0x18b13c, _0x25a5b4, _0xd874b8, _0x4c86d1, _0x30e385, _0x1ff868, _0x272061) {
-  var _0x4c86d1 = typeof _0x4c86d1 == "undefined" || !_0x4c86d1 ? false : _0x4c86d1,
-    _0x30e385 = typeof _0x30e385 == "undefined" || !_0x30e385 ? false : _0x30e385,
-    _0x272061 = typeof _0x272061 == "undefined" || !_0x272061 ? false : _0x272061,
-    _0x1ff868 = typeof _0x1ff868 == "undefined" || !_0x1ff868 ? false : _0x1ff868;
-  if (_0x18b13c.match(/erro/gi)) {
-    _0x272061 = true;
-  }
-  if (typeof _0x1ff868 != "undefined" && _0x1ff868) {
-    _0x25a5b4 = _0x1ff868.html();
-  }
-  var _0x120797 = unique(),
-    _0x3b6fc0 = $("<div>")
-      .addClass("dialogConfirm")
-      .attr({
-        id: "dc-" + _0x120797,
-      })
-      .appendTo("body");
-  if (_0x30e385) {
-    $("<p id='" + _0x30e385 + "'>")
-      .html(_0x25a5b4)
-      .appendTo(_0x3b6fc0);
-  } else {
-    $("<p>").html(_0x25a5b4).appendTo(_0x3b6fc0);
-  }
-  $("#dc-" + _0x120797).dialog({
-    width: "auto",
-    height: "auto",
-    minWidth: 250,
-    resizable: false,
-    modal: true,
-    title: _0x18b13c,
-    zIndex: 9999,
-    dialogClass: _0x4c86d1 ? "ui-dialog-big" : _0x272061 ? "ui-dialog-error" : "",
-  });
-  var _0x1b064f = $("#dc-" + _0x120797).parent();
-  _0x1b064f.find(".ui-dialog-titlebar a").remove();
-  if (_0x272061) {
-    _0x1b064f
-      .find(".ui-dialog-buttonset")
-      .css("width", "100%")
-      .find("button:last")
-      .css("float", "left");
-    _0x1b064f.find(".ui-dialog-buttonset").find("button:first").css("float", "right");
-  }
-  return _0x120797;
-}
-function reloadUI(_0x1d3878, _0x8c095b, _0x484eb8) {
-  var _0x8c095b =
-      typeof _0x8c095b == "undefined"
-        ? $(":focus").hasClass("ui-button") || $(":focus").hasClass("input-editar-campo")
-          ? false
-          : true
-        : _0x8c095b,
-    _0x484eb8 = typeof _0x484eb8 == "undefined" ? "" : " ." + _0x484eb8,
-    _0x53f278 = $("#" + _0x1d3878 + _0x484eb8);
-  _0x53f278.find(".tabs").tabs({
-    show: function (_0x3f9806, _0x4da6bd) {
-      $(".colunaAcoes").remove();
-      $(".list-options-form").remove();
-      var _0xbefcfb = $(_0x4da6bd.tab).attr("href").replace(/^#/, ""),
-        _0x335bde = $("#" + _0xbefcfb);
-      _0x335bde.find(".content").each(function (_0x2fa675, _0x1b185e) {
-        corrigeConteudo($(this).attr("id"));
-        corrigeGrid($(this).attr("id"));
-      });
-      if (!_0x335bde.data("loadOnClick") && _0x335bde.data("loaded")) moveBtnsToContent(_0xbefcfb);
-      else {
-        if (_0x335bde.data("href").indexOf("naocarregar") !== -1) return;
-        _0x335bde.showLoading();
-        var _0x5a968f = $.ajax({
-          url: _0x335bde.data("href"),
-          dataType: "html",
-          type: "POST",
-          data:
-            "ajax=true&divIdRoot=" +
-            _0x335bde.data("divIdRoot") +
-            "&divIdParent=" +
-            _0x335bde.data("divIdParent") +
-            "&divIdParentChain=" +
-            _0x335bde.data("divIdParentChain") +
-            "&divId=" +
-            _0x335bde.data("divId") +
-            "&divIdChain=" +
-            _0x335bde.data("divIdChain") +
-            _0x335bde.data("vars"),
-          success: function (_0x191a78) {
-            _0x335bde.hideLoading();
-            _0x335bde.html(_0x191a78);
-            reloadUI(_0x335bde.attr("id"));
-            corrigeGrid(_0x335bde.attr("id"));
-            _0x335bde.data({
-              loaded: true,
-            });
-            moveBtnsToContent(_0x335bde.attr("id"));
-            if (!isempty(_0x335bde.data("callback"))) {
-              eval(_0x335bde.data("callback"));
-            }
-            return false;
-          },
-        });
-        if (typeof requisicoesAjax[_0x335bde.data("divId")] == "undefined") {
-          requisicoesAjax[_0x335bde.data("divId")] = [];
-        }
-        requisicoesAjax[_0x335bde.data("divId")].push(_0x5a968f);
-      }
-      if (
-        _0x335bde.closest(".ui-dialog").find(".ui-dialog-content:first").attr("id") ==
-        $(".ui-dialog:visible:last .ui-dialog-content:visible:first").attr("id")
-      ) {
-        var _0x2f59a3 = false;
-        _0x335bde.find("label:visible").each(function () {
-          if (_0x2f59a3) return false;
-          var _0x7d22ae = $(this).find("input:visible,textarea:visible,select:visible");
-          if (_0x7d22ae.size() != 0) {
-            _0x2f59a3 = true;
-            if (_0x7d22ae.closest(".ui-tabs-panel").data("divIdRoot") != "B.I.") {
-              if (!_0x7d22ae.hasClass("campo_input_data")) {
-                _0x7d22ae.focus();
-              }
-            }
-          }
-        });
-      }
-      corrigirDirectWrite();
-    },
-    create: function (_0x525ccc, _0x3e3c84) {
-      _0x53f278.find(".tabs .ui-tabs-nav > li:visible:first > a").trigger("click");
-    },
-  });
-  _0x53f278.find("button").button();
-  if ($.timepicker && $.timepicker.regional && $.timepicker.regional["pt-BR"]) {
-    $.timepicker.setDefaults($.timepicker.regional["pt-BR"]);
-  }
-  var _0x2849cf = _0x53f278.find(".campo_input_data");
-  _0x2849cf.datepicker({
-    dateFormat: "dd/mm/yy",
-  });
-  _0x2849cf.datepicker("option", "dayNamesMin", ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sab"]);
-  _0x2849cf.datepicker("option", "monthNames", [
-    "Janeiro",
-    "Fevereiro",
-    "Março",
-    "Abril",
-    "Maio",
-    "Junho",
-    "Julho",
-    "Agosto",
-    "Setembro",
-    "Outubro",
-    "Novembro",
-    "Dezembro",
-  ]);
-  var _0x65eb71 = _0x53f278.find(".campo_input_datahora");
-  if (_0x65eb71.size() > 0 && $.fn.datetimepicker) {
-    _0x65eb71.datetimepicker({
-      dateFormat: "dd/mm/yy",
-      timeFormat: "HH:mm:ss",
-      controlType: "select",
-      closeText: "Enviar",
-      dayNamesMin: ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sab"],
-      monthNames: [
-        "Janeiro",
-        "Fevereiro",
-        "Março",
-        "Abril",
-        "Maio",
-        "Junho",
-        "Julho",
-        "Agosto",
-        "Setembro",
-        "Outubro",
-        "Novembro",
-        "Dezembro",
-      ],
-      timeInput: true,
-      onClose: function () {
-        var _0x2b00e3 = $(this);
-        if (
-          _0x2b00e3.hasClass("input-editar-campo") ||
-          _0x2b00e3.hasClass("input-editar-campo-rapido")
-        ) {
-          _0x2b00e3.data("datetimepickerSubmit", true);
-          _0x2b00e3.removeClass("campo_input_datahora");
-          _0x2b00e3.trigger("blur");
-        }
-      },
-    });
-  }
-  _0x53f278.find(".grid").each(function () {
-    var _0x5a037c = $(this);
-    if (_0x5a037c.hasClass("grid-select"))
-      _0x5a037c.find("tbody > tr").css({
-        cursor: "pointer",
-      });
-    else {
-    }
-  });
-  _0x53f278.form();
-  if (
-    _0x53f278.closest(".ui-dialog").find(".ui-dialog-content:first").attr("id") ==
-    $(".ui-dialog:visible:last .ui-dialog-content:last:first").attr("id")
-  ) {
-    if (_0x8c095b && $("#gGeraAlertMsgErroForm").size() == 0) {
-      var _0x53f278 = $("#" + _0x1d3878),
-        _0x9dafa5 = false;
-      _0x53f278.find("label:visible").each(function () {
-        if (_0x9dafa5) return false;
-        var _0x398052 = $(this).find("input:visible,textarea:visible,select:visible");
-        if (_0x398052.size() != 0) {
-          _0x9dafa5 = true;
-          if (_0x398052.closest(".ui-tabs-panel").data("divIdRoot") != "B.I.") {
-            if (!_0x398052.hasClass("campo_input_data")) {
-              _0x398052.focus();
-            }
-          }
-        }
-      });
-    }
-  }
-  corrigirDirectWrite();
-}
-function corrigeConteudo(_0x425e5e) {
-  var _0x4e5c71 = $("#" + _0x425e5e);
-  if (_0x4e5c71.closest(".ui-dialog-content").data("callFixEditor") == "true") {
-    fixEditorSize();
-  }
-  if (_0x4e5c71.hasClass("content")) {
-    if (_0x4e5c71.hasClass("content-2rows")) _0x4e5c71.css("height", "49.9%");
-    else if (_0x4e5c71.hasClass("content-3rows")) {
-      _0x4e5c71.css("height", "33.3%");
-    } else {
-      _0x4e5c71.css("height", "100%");
-    }
-    var _0x12aeb6 = _0x4e5c71.parent(),
-      _0x28c752 = _0x12aeb6.find("> .buttonsBottom");
-    if (_0x28c752.length > 0) {
-      if (
-        !_0x4e5c71.hasClass("content-2rows") ||
-        (_0x4e5c71.hasClass("content-2rows") && _0x4e5c71.hasClass("content-2rows-last"))
-      ) {
-        const _0x39d518 = getFullHeight(_0x28c752);
-        _0x4e5c71.height(getFullHeight(_0x4e5c71) - _0x39d518 - 3);
-        if (_0x12aeb6.closest(".content").size() != 0) {
-          _0x28c752.css("bottom", "2px");
-          _0x28c752.find(".buttonsRight").css("margin-right", "0");
-        }
-      }
-    }
-  }
-  if (_0x4e5c71.hasClass("content-2rows")) {
-    if (_0x4e5c71.css("overflow") == "hidden") {
-      _0x4e5c71.css({
-        height: "49.9%",
-        overflow: "auto",
-      });
-    }
-    if (_0x4e5c71.hasClass("content-2rows-width")) {
-      var _0x490594 = _0x4e5c71.attr("class"),
-        _0x22e8c0 = _0x490594.match(/content-2rows-width-([0-9]+)px/);
-      _0x4e5c71.height(_0x22e8c0[1]);
-    } else {
-      if (_0x4e5c71.prev().hasClass("content-2rows-width")) {
-        var _0x490594 = _0x4e5c71.prev().attr("class"),
-          _0x22e8c0 = _0x490594.match(/content-2rows-width-([0-9]+)px/),
-          _0x30d666 = _0x22e8c0[1],
-          _0x12aeb6 = _0x4e5c71.parent(),
-          _0x192dad = 0;
-        if (!_0x12aeb6.hasClass("ui-tabs-panel")) {
-          var _0x28c752 = _0x12aeb6.find("> .buttonsBottom");
-          if (_0x28c752.length > 0) {
-            _0x192dad = getFullHeight(_0x28c752);
-          }
-        }
-        _0x4e5c71.height(getFullHeight(_0x12aeb6) - _0x30d666 - _0x192dad - 4);
-      }
-    }
-    if (_0x4e5c71.find("> .divToScroll > .grid").size() != 0) {
-      _0x4e5c71.css("overflow", "hidden");
-    }
-  }
-  _0x4e5c71.find(".ui-tabs").each(function (_0x35b743, _0x37aa2f) {
-    var _0xb6320 = $(this);
-    if (_0xb6320.closest(".content").size() == 0) return false;
-    var _0x35f09d = false;
-    if (_0xb6320.parent().parent().hasClass("ui-tabs-hide")) {
-      _0x35f09d = true;
-      _0xb6320.parent().parent().removeClass("ui-tabs-hide");
-    }
-    var _0x478fe7 = getFullHeight(_0x4e5c71.find("> .contentCabecalho"));
-    _0x478fe7 = getFullHeight(_0x4e5c71) - Number(_0x478fe7);
-    if (_0xb6320.closest(".ui-dialog").is($(".ui-dialog:first"))) {
-      _0xb6320.height("100%");
-    } else {
-      _0xb6320.height(_0x478fe7);
-    }
-    var _0x35eaa2 = _0xb6320.height(),
-      _0x54c045 = getFullHeight(_0xb6320.find("> .ui-tabs-nav"));
-    _0xb6320.find("> .ui-tabs-panel").each(function (_0x316382, _0x3c3ccf) {
-      $(this).height(_0x35eaa2 - _0x54c045 - getExtraVerticalSpace($(this)));
-    });
-    if (_0x35f09d) {
-      _0xb6320.parent().parent().addClass("ui-tabs-hide");
-    }
-  });
-  if (_0x4e5c71.hasClass("content-3rows")) {
-    _0x4e5c71.css({
-      height: "33.3%",
-      overflow: "auto",
-    });
-    if (_0x4e5c71.hasClass("content-3rows-width")) {
-      var _0x490594 = _0x4e5c71.attr("class"),
-        _0x22e8c0 = _0x490594.match(/content-3rows-width-([0-9]+)px/),
-        _0x3189d4 = _0x4e5c71.height() - _0x22e8c0[1];
-      if (_0x3189d4 > 0) {
-        _0x4e5c71.height(_0x22e8c0[1]);
-        _0x4e5c71.data({
-          "3RowsHeightDiff": _0x3189d4,
-        });
-        _0x4e5c71.find(".ui-tabs").height(_0x4e5c71.find(".ui-tabs").height() - _0x3189d4);
-        _0x4e5c71
-          .find(".ui-tabs-panel")
-          .height(_0x4e5c71.find(".ui-tabs-panel").height() - _0x3189d4);
-      }
-    } else {
-      var _0x4d6c7a = 0,
-        _0x42ffa4 = _0x4e5c71.parent().find(".content-3rows-width");
-      if (_0x42ffa4.size() > 0) {
-        _0x4d6c7a = _0x42ffa4.data("3RowsHeightDiff");
-      }
-      if (_0x4e5c71.hasClass("content-3rows-last")) {
-        _0x4e5c71.css("margin-top", spaceBtw + "px");
-        _0x4d6c7a = _0x4d6c7a - spaceBtw;
-      }
-      _0x4e5c71.height(_0x4e5c71.height() + _0x4d6c7a);
-      _0x4e5c71.find(".ui-tabs").height(_0x4e5c71.find(".ui-tabs").height() + _0x4d6c7a);
-      _0x4e5c71
-        .find(".ui-tabs-panel")
-        .height(_0x4e5c71.find(".ui-tabs-panel").height() + _0x4d6c7a);
-    }
-    if (_0x4e5c71.find("> .divToScroll > .grid").size() != 0) {
-      _0x4e5c71.css("overflow", "hidden");
-    }
-  }
-  if (_0x4e5c71.hasClass("content-2columns")) {
-    _0x4e5c71.css({
-      width: "10px",
-    });
-    _0x4e5c71.css({
-      width: "49.9%",
-      overflow: "auto",
-    });
-    if (_0x4e5c71.hasClass("content-2columns-width")) {
-      var _0x490594 = _0x4e5c71.attr("class"),
-        _0x22e8c0 = _0x490594.match(/content-2columns-width-([0-9]+)px/),
-        _0x3189d4 = _0x4e5c71.width() - _0x22e8c0[1];
-      if (_0x3189d4 > 0) {
-        _0x4e5c71.width(_0x22e8c0[1]);
-        _0x4e5c71.data({
-          "2ColumnsHeightDiff": _0x3189d4,
-        });
-      }
-    } else {
-      var _0x4d6c7a = 0,
-        _0x42ffa4 = _0x4e5c71.parent().find(".content-2columns-width");
-      if (_0x42ffa4.size() > 0) {
-        _0x4d6c7a = _0x42ffa4.data("2ColumnsHeightDiff");
-      }
-      _0x4e5c71.css({
-        width: "10px",
-      });
-      _0x4e5c71.css({
-        width: "49.9%",
-        overflow: "auto",
-      });
-      _0x4e5c71.width(_0x4e5c71.width() + _0x4d6c7a);
-    }
-  }
-}
-function corrigeGrid(_0x4dcec0, _0x19e43d) {
-  _0x19e43d = typeof _0x19e43d == "undefined" ? false : _0x19e43d;
-  var _0x55100a = $("#" + _0x4dcec0);
-  setTimeout(function () {
-    _0x55100a.find(".grid").each(function () {
-      $this = $(this);
-      if ($this.closest(".visuEmail").size() > 0) return false;
-      $this.parent().prev().find(".dropdown-toggle").dropdown();
-      if ($this.closest(".nicEdit-main").size() > 0) return true;
-      $div = $this.parent();
-      if (!$div.is(":visible")) {
-        $('li [href="#' + _0x4dcec0 + '"]').one("click", function () {
-          corrigeGrid(_0x4dcec0);
-        });
-        return true;
-      }
-      if (_0x19e43d) {
-        $div.removeClass("divToScroll");
-        $div.parent().find(".gridTheadMaximizar").remove();
-      }
-      if ($div.hasClass("divToScroll")) {
-        if (!$this.hasClass("noScrollLoading")) {
-          $div.unbind("scroll");
-          $div.bind("scroll", function () {
-            $(".colunaAcoes").remove();
-            $(".popover").prev().popover("destroy").data("clicked", false).data("show", false);
-            var _0xea7fee = $(this).find("table").height() - $(this).height();
-            if ($(this).scrollTop() > 0 && $(this).scrollTop() + 100 > _0xea7fee) {
-              var _0x55164a = false;
-              if ($(this).scrollTop() > _0xea7fee) {
-                _0x55164a = true;
-              }
-              var _0xcd0683 = gridPegarDivId($(this));
-              $(this).unbind("scroll");
-              $(
-                '<tr class="trLoading"><td colspan="300" style="text-align: left; padding-left: 128px;">Carregando mais resultados! Por favor, aguarde ...</td></tr>',
-              ).appendTo($(this).find("table.grid > tbody:last"));
-              if (_0x55164a) {
-                $(this).scrollTop($(this).find("table").height());
-              }
-              divRefresh(
-                _0xcd0683,
-                false,
-                function (_0x13f4b4, _0x99052c) {
-                  const _0x469fbb = _0x99052c.find(".divToScroll");
-                  _0x469fbb.find("table.grid > tbody:last tr.trLoading").remove();
-                  var _0x3dedfd = $(_0x13f4b4).find("table.grid > tbody:first > *");
-                  if ($(_0x13f4b4).find("table.grid > tbody > *").size() > 0) {
-                    _0x3dedfd.appendTo(_0x469fbb.find("table.grid > tbody"));
-                    $("<div></div>")
-                      .css({
-                        display: "none",
-                        width: 0,
-                        height: 0,
-                        position: "fixed",
-                      })
-                      .html(_0x13f4b4)
-                      .appendTo("body")
-                      .remove();
-                    corrigeGrid(_0xcd0683);
-                  } else {
-                    _0x469fbb.bind("scroll", function () {
-                      $(".popover")
-                        .prev()
-                        .popover("destroy")
-                        .data("clicked", false)
-                        .data("show", false);
-                    });
-                  }
-                },
-                false,
-              );
-            }
-          });
-        }
-        if (
-          !$this.hasClass("gridCabecalho") &&
-          $this.find("tr").length > 0 &&
-          !$div.parent().hasClass("removerGridTheadMaximizar")
-        ) {
-          $div
-            .parent()
-            .find(".gridTheadMaximizar")
-            .css("top", $div.position().top - 2);
-        }
-        updateGridHeadersWidth($this);
-        return true;
-      }
-      $parent = $div.parent();
-      $div.addClass("divToScroll");
-      $parent.css({
-        overflow: "hidden",
-        display: "flex",
-        "flex-direction": "column",
-      });
-      $div.css({
-        width: "100%",
-        height: "100%",
-      });
-      if ($this.closest("#oneWindow").size() != 0) return false;
-      if ($div.find(".naoProcessarThead").size() > 0) return false;
-      if ($parent.data("divIdRoot") == "importacaoCSV") return false;
-      if ($this.hasClass("gridCabecalho")) return false;
-      if (
-        !$this.hasClass("gridCabecalho") &&
-        $this.find("tr").length > 0 &&
-        !$div.parent().hasClass("removerGridTheadMaximizar")
-      ) {
-        var _0x1da70c = unique(),
-          _0x2c9789 = $("<div>")
-            .attr({
-              id: _0x1da70c,
-            })
-            .css({
-              top: $div.position().top - 2,
-            })
-            .addClass("gridTheadMaximizar");
-        _0x2c9789.append(
-          '<span class="ui-icon ui-icon-triangle-1-n" style="cursor: pointer;"></span>',
-        );
-        _0x2c9789.find("span").bind("click", function () {
-          if ($(this).hasClass("ui-icon-triangle-1-n")) {
-            $(this).removeClass("ui-icon-triangle-1-n").addClass("ui-icon-triangle-1-s");
-            maximizarGrid(_0x4dcec0);
-          } else {
-            $(this).removeClass("ui-icon-triangle-1-s").addClass("ui-icon-triangle-1-n");
-            minimizarGrid(_0x4dcec0);
-          }
-        });
-        _0x2c9789.prependTo($div.parent());
-      }
-      var _0x114e3c = [],
-        _0x526564 = 0,
-        _0x373f5a = 0;
-      $this.find("thead th.grid-column-header").each(function () {
-        var _0xd6dfd2 = $(this),
-          _0x5e5b2c = _0xd6dfd2.width();
-        _0xd6dfd2.css("width", _0x5e5b2c + "px");
-        if (_0xd6dfd2.hasClass("grid-column-freeze")) {
-          _0x526564++;
-          if (_0x526564 > 1) {
-            _0x373f5a += _0xd6dfd2.prevAll(".grid-column-freeze").first().outerWidth();
-            _0x114e3c.push(_0x373f5a);
-          }
-        }
-      });
-      if (_0x114e3c.length > 0) {
-        $this.find("tr").each(function () {
-          $(this)
-            .find("th.grid-column-freeze, td.grid-column-freeze")
-            .each(function (_0x52ba7d) {
-              if (_0x52ba7d > 0) {
-                $(this).css("left", 1 + _0x114e3c[_0x52ba7d - 1] + "px");
-              }
-            });
-        });
-      }
-      const _0x436dca = $this.find("> thead tr");
-      if (_0x436dca.length > 1) {
-        _0x436dca.each(function (_0x5e51d3) {
-          if (_0x5e51d3 == 0) return;
-          var _0x5538c4 = 0;
-          let _0x1da568 = $(this);
-          _0x1da568.prevAll("tr").each(function () {
-            _0x5538c4 += $(this).outerHeight(true);
-          });
-          _0x1da568.find("> th").each(function () {
-            $(this).css("top", _0x5538c4 + "px");
-          });
-        });
-      }
-      if ($parent.data("divIdRoot") != "B.I.") {
-        if (_0x436dca.length == 1) {
-          var _0x342b7f =
-            'th.grid-column-header:not([valor="Y291bnRMaW5oYQ=="]):not([valor="cm93RGF0YQ=="]):not([valor="YWRkQ29sdW5h"])';
-          $this
-            .find("> thead")
-            .sortable({
-              items: _0x342b7f,
-              axis: "x",
-              helper: "clone",
-              opacity: 0.7,
-              distance: 3,
-              start: function (_0xbc6a8b, _0x2c0a84) {
-                $(".colunaAcoes").remove();
-                var _0x4b84af = $(_0x2c0a84.item[0]);
-                if (_0x4b84af.hasClass("grid-column-freeze")) {
-                  _0x4b84af.css("left", "");
-                }
-                $(_0x2c0a84.helper[0]).css("top", "auto");
-                $(this).closest("table.grid").css("table-layout", "auto");
-                var _0x2e117b = $(_0x2c0a84.item.context).attr("valor"),
-                  _0x5807af = 0,
-                  _0x35716b = 0;
-                $(this)
-                  .find("th")
-                  .each(function () {
-                    if (!$(this).attr("valor") || $(this).attr("valor") == "Y291bnRMaW5oYQ==")
-                      return;
-                    _0x35716b++;
-                    if (_0x2e117b == $(this).attr("valor")) {
-                      _0x5807af = _0x35716b;
-                      return false;
-                    }
-                  });
-                g.ordemAlteracao = false;
-                g.colunaOrdemOriginal = _0x5807af;
-              },
-              stop: function (_0x1e308f, _0x38f7b9) {
-                $(this)
-                  .find(_0x342b7f)
-                  .each(function () {
-                    $(this).css("width", $(this).width() + "px");
-                  });
-                $(_0x38f7b9.item[0]).closest("table.grid").css("table-layout", "fixed");
-                if (g.ordemAlteracao) {
-                  var _0x3d4b71 = $(_0x38f7b9.item.context).attr("valor");
-                  if (
-                    !_0x3d4b71 ||
-                    _0x3d4b71 == "Y291bnRMaW5oYQ==" ||
-                    $(_0x38f7b9.item.context).data("disable-order")
-                  )
-                    return;
-                  var _0x13461a = 0,
-                    _0x472dd6 = 0;
-                  $(this)
-                    .find("th")
-                    .each(function () {
-                      if (!$(this).attr("valor") || $(this).attr("valor") == "Y291bnRMaW5oYQ==")
-                        return;
-                      _0x472dd6++;
-                      if (_0x3d4b71 == $(this).attr("valor")) {
-                        _0x13461a = _0x472dd6;
-                      }
-                    });
-                  var _0x3790f4 = $(".content:visible:last");
-                  if (_0x3790f4.find(".ui-tabs-panel:visible:last").size() > 0) {
-                    _0x3790f4 = _0x3790f4.find(".ui-tabs-panel:visible:last");
-                  }
-                  $.getJSON(
-                    "/sistema/personalizacaoGrid/form_func-ajax/personalizarGrid/?ajax=true&colunaValor=" +
-                      encodeURIComponent(_0x3d4b71) +
-                      "&grid=" +
-                      encodeURIComponent(_0x3790f4.data("md5")) +
-                      "&opcao=" +
-                      encodeURIComponent("colunaOrdem") +
-                      "&opcaoValor=" +
-                      encodeURIComponent(_0x13461a) +
-                      "&colunaOrdemAntigo=" +
-                      encodeURIComponent(g.colunaOrdemOriginal) +
-                      "&callback=?",
-                    function (_0x29e077) {
-                      return false;
-                    },
-                  );
-                }
-              },
-              change: function (_0x479438, _0x4bc0c0) {
-                g.ordemAlteracao = true;
-              },
-            })
-            .disableSelection();
-        }
-        $this.find("> thead th.grid-column-header").each(function () {
-          var _0x19c06a = $(this),
-            _0x9605e9 = {
-              handles: "e",
-              start: function (_0x1aad82, _0x3ba2e5) {
-                $(".colunaAcoes").remove();
-              },
-              stop: function (_0x270df4, _0xfda9d1) {
-                var _0x4994b9 = $(".content:visible:last");
-                if (_0x4994b9.find(".ui-tabs-panel:visible:last").size() > 0) {
-                  _0x4994b9 = _0x4994b9.find(".ui-tabs-panel:visible:last");
-                }
-                var _0x2c47bb =
-                  typeof _0x4994b9.data("pesquisaGridId") == "undefined"
-                    ? ""
-                    : _0x4994b9.data("pesquisaGridId");
-                $.ajax({
-                  url: "/sistema/personalizacaoGrid/form_func-ajax/width/",
-                  dataType: "jsonp",
-                  type: "post",
-                  data:
-                    "ajax=true&coluna=" +
-                    encodeURIComponent($(this).attr("valor")) +
-                    "&width=" +
-                    encodeURIComponent($(this).width()) +
-                    "&pesquisaGridId=" +
-                    encodeURIComponent(_0x2c47bb) +
-                    "&grid=" +
-                    encodeURIComponent(_0x4994b9.data("href")) +
-                    _0x4994b9.data("vars"),
-                });
-              },
-            };
-          if (_0x436dca.length > 1) {
-            _0x9605e9.alsoResize = _0x19c06a
-              .closest("thead")
-              .find("tr:first th")
-              .eq(_0x19c06a.index());
-          }
-          _0x19c06a.resizable(_0x9605e9);
-        });
-      }
-      $div.unbind("scroll");
-      $div.bind("scroll", function () {
-        $(".colunaAcoes").remove();
-        $(".popover").prev().popover("destroy").data("clicked", false).data("show", false);
-        if ($(this).find(".grid").hasClass("noScrollLoading")) return true;
-        var _0x454dfa = $(this).find("table").height() - $(this).height();
-        if ($(this).scrollTop() > 0 && $(this).scrollTop() + 100 > _0x454dfa) {
-          var _0x1fa41f = false;
-          if ($(this).scrollTop() > _0x454dfa) {
-            _0x1fa41f = true;
-          }
-          var _0x5a635f = gridPegarDivId($(this));
-          $(this).unbind("scroll");
-          $(
-            '<tr class="trLoading"><td colspan="300" style="text-align: left; padding-left: 128px;">Carregando mais resultados! Por favor, aguarde ...</td></tr>',
-          ).appendTo($(this).find("table.grid > tbody:last"));
-          if (_0x1fa41f) {
-            $(this).scrollTop($(this).find("table").height());
-          }
-          divRefresh(
-            _0x5a635f,
-            false,
-            function (_0x2c3ed8, _0x4a3618) {
-              const _0x31be01 = _0x4a3618.find(".divToScroll");
-              _0x31be01.find("table.grid > tbody:last tr.trLoading").remove();
-              var _0x39ebca = false,
-                _0x436790;
-              if (_0x31be01.find("table.grid thead.theadagrupamento").length > 0) {
-                _0x39ebca = true;
-                _0x436790 = $(_0x2c3ed8).find("table.grid > *");
-              } else {
-                _0x436790 = $(_0x2c3ed8).find("table.grid > tbody:first > *");
-              }
-              if ($(_0x2c3ed8).find("table.grid > tbody > *").size() > 0) {
-                if (_0x39ebca) {
-                  _0x436790.appendTo(_0x31be01.find("table.grid"));
-                } else {
-                  _0x436790.appendTo(_0x31be01.find("table.grid > tbody"));
-                }
-                $("<div></div>")
-                  .css({
-                    display: "none",
-                    width: 0,
-                    height: 0,
-                    position: "fixed",
-                  })
-                  .html(_0x2c3ed8)
-                  .appendTo("body")
-                  .remove();
-                corrigeGrid(_0x5a635f);
-              } else {
-                _0x31be01.bind("scroll", function () {
-                  $(".popover")
-                    .prev()
-                    .popover("destroy")
-                    .data("clicked", false)
-                    .data("show", false);
-                });
-              }
-            },
-            false,
-          );
-        }
-      });
-      $(this).closest("table.grid").css("table-layout", "fixed");
-      if (typeof gridTheadCallback != "undefined") {
-        gridTheadCallback();
-      }
-      var _0x59f02d = 0;
-      $('.gridFiltro input[type="submit"]:visible').each(function () {
-        _0x59f02d = $(this).attr("tabindex") > _0x59f02d ? $(this).attr("tabindex") : _0x59f02d;
-      });
-      $parent.find(".gridFiltro .formInput:visible").each(function () {
-        _0x59f02d++;
-        $(this).attr("tabindex", _0x59f02d);
-      });
-      $parent.find('.gridFiltro input[type="submit"]').each(function () {
-        _0x59f02d++;
-        $(this).attr("tabindex", _0x59f02d);
-      });
-    });
-  }, 100);
-}
-function menuId(_0x3e2e18) {
-  if (!isset(menuUniques[_0x3e2e18])) {
-    menuUniques[_0x3e2e18] = unique();
-  }
-  return menuUniques[_0x3e2e18];
-}
-function divRefresh(_0x4d1241, _0x458978, _0x10dc18, _0x48c026, _0x586d7e, _0x4e920c, _0x2dc38c) {
-  var _0x458978 = typeof _0x458978 == "undefined" ? false : _0x458978,
-    _0x10dc18 = typeof _0x10dc18 == "undefined" ? false : _0x10dc18,
-    _0x48c026 = typeof _0x48c026 == "undefined" ? true : _0x48c026,
-    _0x586d7e = typeof _0x586d7e == "undefined" ? false : _0x586d7e,
-    _0x4e920c = typeof _0x4e920c == "undefined" ? false : _0x4e920c,
-    _0x2dc38c = typeof _0x2dc38c == "undefined" ? true : _0x2dc38c,
-    _0x33783b = $("#" + _0x4d1241);
-  if (_0x33783b.size() == 0) return false;
-  $(".colunaAcoes").remove();
-  $(".list-options-form").remove();
-  abortarRequisicoesAjax(_0x33783b);
-  if (_0x33783b.hasClass("ui-dialog-content")) {
-    _0x458978 = false;
-  }
-  if (_0x48c026 && _0x48c026 != 2) {
-    if (_0x48c026 == "manual") {
-      _0x33783b.append(
-        $(
-          '<div class="loading-indicator-overlay-manual" style="width: 100%; height: 100%; position: absolute; left: 0; top: 0;"><div class="loading-indicator-manual" style="margin: auto; height: 100%;"></div></div>',
-        ),
-      );
-    } else {
-      _0x33783b.showLoading();
-      _0x33783b.data("loading", 0);
-    }
-  }
-  var _0x58cd97 =
-    "ajax=true&divIdRoot=" +
-    _0x33783b.data("divIdRoot") +
-    "&divIdParent=" +
-    _0x33783b.data("divIdParent") +
-    "&divIdParentChain=" +
-    _0x33783b.data("divIdParentChain") +
-    "&divId=" +
-    _0x33783b.data("divId") +
-    "&divIdChain=" +
-    _0x33783b.data("divIdChain") +
-    _0x33783b.data("vars");
-  if (_0x33783b.hasClass("ui-dialog-content")) {
-    _0x58cd97 =
-      "ajax=true&divIdRoot=" +
-      _0x33783b.data("janelaIdRoot") +
-      "&divIdParent=" +
-      _0x33783b.data("janelaIdParent") +
-      "&divIdParentChain=" +
-      _0x33783b.data("janelaIdParentChain") +
-      "&divId=" +
-      _0x33783b.data("janelaId") +
-      _0x33783b.data("janelaVars");
-  }
-  if (_0x586d7e) {
-    _0x58cd97 = _0x58cd97 + "&linhaGridId=" + encodeURIComponent(_0x586d7e);
-  }
-  if (!_0x586d7e && !_0x48c026) {
-    var _0x1eea14 = isempty(_0x33783b.data("loading")) ? 0 : _0x33783b.data("loading");
-    _0x33783b.data("loading", _0x1eea14 + 1);
-    _0x58cd97 += "&loading=" + (_0x1eea14 + 1);
-  }
-  if (_0x586d7e && _0x2dc38c) {
-    if (!_0x4e920c) var _0x4bbbcb = _0x33783b.find('tr[id="' + _0x586d7e + '"]:first');
-    else
-      var _0x4bbbcb = _0x33783b.find('tbody > tr[id*="' + _0x4e920c + "-" + _0x586d7e + '"]:first');
-    _0x4bbbcb.addClass("gridLinhaRefresh");
-  }
-  var _0x53e475 = $.ajax({
-    url: _0x33783b.hasClass("ui-dialog-content")
-      ? _0x33783b.data("janelaHref")
-      : _0x33783b.data("href"),
-    dataType: "html",
-    data: _0x58cd97,
-    type: "post",
-    success: function (_0x1407b2) {
-      if (_0x48c026 && _0x48c026 != 2 && _0x48c026 != "manual") {
-        _0x33783b.hideLoading();
-      }
-      if (_0x48c026 && _0x48c026 != "pular") {
-        const _0x2666f0 = _0x33783b.data("maximizado");
-        if (_0x2666f0) {
-          minimizarGrid(_0x4d1241);
-        }
-        _0x33783b.html(_0x1407b2);
-        reloadUI(_0x4d1241);
-        corrigeConteudo(_0x4d1241);
-        if (_0x458978) {
-          _0x33783b.find("> .buttonsBottom").remove();
-        }
-        corrigeGrid(_0x4d1241);
-        if (_0x2666f0) {
-          setTimeout(function () {
-            _0x33783b
-              .find(".gridTheadMaximizar")
-              .find("span")
-              .removeClass("ui-icon-triangle-1-n")
-              .addClass("ui-icon-triangle-1-s");
-            maximizarGrid(_0x4d1241);
-            $("#gridMaxOverlayReload").remove();
-          }, 200);
-        }
-      }
-      if (_0x586d7e) {
-        var _0x42d866 = $("<div></div>").html(_0x1407b2);
-        _0x42d866.find(".gridFiltroAvancado > table").remove();
-        if (_0x2dc38c) {
-          _0x42d866.find("tbody > tr:not(.grid-group-divisor):first").addClass("gridLinhaRefresh");
-        }
-        if (!_0x4e920c) var _0x219d65 = _0x33783b.find('tr[id="' + _0x586d7e + '"]:first');
-        else
-          var _0x219d65 = _0x33783b.find(
-            'tbody > tr[id*="' + _0x4e920c + "-" + _0x586d7e + '"]:first',
-          );
-        if (_0x219d65.hasClass("linhaSelecionada")) {
-          _0x42d866.find("tbody > tr:not(.grid-group-divisor):first").addClass("linhaSelecionada");
-        }
-        if (_0x42d866.find(".gridAgrupado").length > 0) {
-          if (_0x219d65.find("td[rowspan]").length > 0) {
-            _0x42d866
-              .find("td[rowspan=1]")
-              .attr("rowspan", _0x219d65.find("td[rowspan]:first").attr("rowspan"));
-          } else {
-            _0x42d866.find("td[rowspan=1]").remove();
-          }
-        }
-        if (_0x219d65.size()) {
-          if (_0x42d866.find("tbody > tr:not(.grid-group-divisor):first").size() > 0) {
-            var _0x15f2ea = _0x219d65.closest(".grid").find("thead.theadnormal > tr:last"),
-              _0x4d254b = _0x42d866.find("thead.theadnormal > tr:last"),
-              _0x52acc7 = _0x42d866.find("tbody > tr:not(.grid-group-divisor):first");
-            _0x15f2ea.find("> th").each(function () {
-              var _0x54983d = $(this).index();
-              if (
-                $(this).attr("valor") !== _0x4d254b.find("th:eq(" + _0x54983d + ")").attr("valor")
-              ) {
-                _0x4d254b.find("th:eq(" + _0x54983d + ")").before($(this).clone());
-                _0x219d65.find("td:eq(" + _0x54983d + ")").html("-");
-                _0x52acc7
-                  .find("td:eq(" + _0x54983d + ")")
-                  .before(_0x219d65.find("td:eq(" + _0x54983d + ")").clone());
-              } else if ($(this).hasClass("colunaNaoAtualizar")) {
-                _0x52acc7
-                  .find("td:eq(" + _0x54983d + ")")
-                  .html(_0x219d65.find("td:eq(" + _0x54983d + ")").html());
-              }
-            });
-            var _0x1413ea = _0x219d65.find("td.colunaSelecionada"),
-              _0x1ee1b6 = _0x1413ea.data("background"),
-              _0x4aa318 = _0x219d65.find("td").index(_0x1413ea),
-              _0xd6fc3a = _0x219d65.hasClass("linhaModoCelula");
-            _0x219d65.find("> td").each(function () {
-              var _0x302ce6 = $(this).index(),
-                _0x1c2a20 = $(this).css("left");
-              if (_0x1c2a20 != "auto") {
-                _0x52acc7.find("td:eq(" + _0x302ce6 + ")").css("left", $(this).css("left"));
-              }
-            });
-            _0x219d65.html(_0x42d866.find("tbody > tr:not(.grid-group-divisor):first").html());
-            _0x219d65.find("td:first span.linhaCount").html(_0x219d65.attr("count"));
-            if (_0xd6fc3a && linhaSelecionadaModoCelula) {
-              _0x219d65.addClass("linhaModoCelula");
-              var _0x4e59c2 = _0x219d65.find("td:eq(" + _0x4aa318 + ")");
-              _0x4e59c2.data("background", _0x1ee1b6);
-              _0x4e59c2.addClass("colunaSelecionada").css("background", colunaSelecionadaBackgroud);
-            }
-            _0x42d866.remove();
-            _0x33783b.find(".grid tbody tr").unbind("click");
-            var _0x42d866 = $("<div></div>").html(_0x1407b2);
-            if (ultimoCampoTab.length > 0 && ultimoCampoTab[0] == _0x4e920c + "-" + _0x586d7e) {
-              _0x219d65.find("td:eq(" + ultimoCampoTab[1] + ")").trigger("click");
-            }
-          } else {
-            _0x219d65.remove();
-            var _0x1f136a = 0;
-            _0x33783b.find(".grid tr[count]").each(function () {
-              _0x1f136a++;
-              $(this).attr("count", _0x1f136a);
-              $(this).find("td:first span.linhaCount").html(_0x1f136a);
-            });
-          }
-        } else {
-          var _0x2fc462 = _0x42d866.find("tbody > tr:not(.grid-group-divisor):first").attr("id"),
-            _0x2dadda = _0x33783b.find('tr[id*="' + _0x2fc462 + '"]:first');
-          if (!_0x2dadda.size()) {
-            _0x42d866
-              .find("tbody > tr:not(.grid-group-divisor):first")
-              .prependTo(_0x33783b.find(".grid tbody"));
-          }
-          _0x42d866.remove();
-          _0x33783b.find(".grid tbody tr").unbind("click");
-          var _0x42d866 = $("<div></div>").html(_0x1407b2),
-            _0x1f136a = 0;
-          _0x33783b.find(".grid tr[count]").each(function () {
-            _0x1f136a++;
-            $(this).attr("count", _0x1f136a);
-            $(this).find("td:first span.linhaCount").html(_0x1f136a);
-          });
-        }
-        corrigeGrid(_0x4d1241);
-        _0x42d866.remove();
-      }
-      if (_0x10dc18) {
-        _0x10dc18(_0x1407b2, _0x33783b);
-      }
-      return false;
-    },
-  });
-  if (typeof requisicoesAjax[_0x4d1241] == "undefined") {
-    requisicoesAjax[_0x4d1241] = [];
-  }
-  requisicoesAjax[_0x4d1241].push(_0x53e475);
-}
-function divSetarAcaoId(_0x597a1d, _0x2335e1, _0xe16699) {
-  var _0xe16699 = typeof _0xe16699 == "undefined" ? "acaoId" : _0xe16699,
-    _0x1c0126 = $("#" + _0x597a1d),
-    _0x41ecc9 = _0x1c0126.data("vars"),
-    _0xbdb259 = false;
-  if (!_0x41ecc9) {
-    _0x41ecc9 = _0x1c0126.data("janelaVars");
-    if (_0x41ecc9) {
-      _0xbdb259 = true;
-    }
-  }
-  if (typeof _0x41ecc9 == "undefined") {
-    _0x41ecc9 = "";
-  }
-  var _0x179a34 = "";
-  if (_0x41ecc9.match(_0xe16699 + "=")) {
-    var _0x1afd65 = _0x41ecc9.split("&");
-    $.each(_0x1afd65, function (_0x270042, _0x4fd48e) {
-      if (_0x270042 != 0) {
-        if (_0x4fd48e.match(_0xe16699 + "=")) {
-          var _0x3b5d59 = _0x4fd48e.split("=");
-          _0x179a34 = _0x179a34 + "&" + _0x3b5d59[0] + "=" + _0x2335e1;
-        } else _0x179a34 = _0x179a34 + "&" + _0x4fd48e;
-      }
-    });
-    if (_0xbdb259) {
-      _0x1c0126.data({
-        janelaVars: _0x179a34,
-      });
-    } else {
-      _0x1c0126.data({
-        vars: _0x179a34,
-      });
-    }
-  } else if (_0xbdb259) {
-    _0x1c0126.data({
-      janelaVars: _0x41ecc9 + "&" + _0xe16699 + "=" + _0x2335e1,
-    });
-  } else {
-    _0x1c0126.data({
-      vars: _0x41ecc9 + "&" + _0xe16699 + "=" + _0x2335e1,
-    });
-  }
-  return true;
-}
-function moveBtnsToContent(_0x450289) {
-  var _0x34a40e = $("#" + _0x450289);
-  if (_0x34a40e.closest(".content").parent().find("> .buttonsBottom").size() > 0) {
-    if (
-      typeof _0x34a40e.closest(".content").parent().find("> .buttonsBottom").attr("id") ==
-      "undefined"
-    )
-      return false;
-    if (
-      _0x34a40e.find(".buttonsBottom").attr("id") !=
-      _0x34a40e.closest(".content").parent().find("> .buttonsBottom").attr("id")
-    ) {
-      var _0x58237f = _0x34a40e.closest(".content").parent().find("> .buttonsBottom"),
-        _0x2542c3 = _0x58237f.attr("id").replace(/^btns\-/, "");
-      _0x58237f.appendTo($("#" + _0x2542c3));
-    }
-    _0x34a40e.closest(".content").parent().find("> .buttonsBottom").remove();
-  }
-  if (_0x34a40e.find(".buttonsBottom").size() > 0) {
-    if (
-      _0x34a40e.closest(".content").size() == 0 ||
-      typeof _0x34a40e.find(".buttonsBottom").attr("id") == "undefined"
-    )
-      return false;
-    _0x34a40e.find(".buttonsBottom").appendTo(_0x34a40e.closest(".content").parent());
-    _0x34a40e.find(".buttonsBottom").remove();
-  }
-  _0x34a40e
-    .closest(".ui-dialog")
-    .find(".content")
-    .each(function (_0x49c7cb, _0x2dbcd1) {
-      corrigeConteudo($(this).attr("id"));
-    });
-}
-function formSalvarEstado(_0x4c2c06) {
-  var _0x3bd7b4 = $("#" + _0x4c2c06);
-  _0x3bd7b4.find(".itemForm").each(function () {
-    $(this).data("itemFormVal", $(this).val());
-  });
-}
-function formCarregarEstado(_0x3bd52d) {
-  var _0x30e9ce = $("#" + _0x3bd52d);
-  _0x30e9ce.find(".itemForm").each(function () {
-    if ($(this).attr("type") != "button") {
-      $(this).val($(this).data("itemFormVal"));
-    }
-  });
-  _0x30e9ce.find(".itemForm:visible:first").focus();
-}
-function gExcluirLinha(_0x3b7c4a, _0x459f29, _0x413bdc, _0x580d4a, _0x326340, _0x2513ca) {
-  var _0x515bd8 = {
-    Deletar: function () {
-      $("#" + _0x413bdc).showLoading();
-      $.getJSON(
-        "/sistema/funcoes/excluirLinha/excluir/?ajax=true&pk=" +
-          encodeURIComponent(_0x3b7c4a) +
-          "&pkValor=" +
-          encodeURIComponent(_0x459f29) +
-          "&divId=" +
-          encodeURIComponent(_0x413bdc) +
-          "&campoParent=" +
-          encodeURIComponent(_0x580d4a) +
-          "&valorParent=" +
-          encodeURIComponent(_0x326340) +
-          "&divReload=" +
-          encodeURIComponent(_0x2513ca) +
-          "&callback=?",
-        function (_0x41ca3a) {
-          $("#" + _0x413bdc).hideLoading();
-          if (_0x41ca3a.code) {
-            removerLinhaGrid(_0x413bdc, _0x41ca3a.data);
-            divRefresh(_0x2513ca);
-            reloadUI(_0x413bdc);
-          } else {
-            var _0x4a7cc4 = {
-              Fechar: function () {
-                $(this).dialog("destroy").remove();
-              },
-            };
-            dialogConfirm("Erro ao Excluir Item", _0x41ca3a.data, _0x4a7cc4);
-          }
-        },
-      );
-      $(this).dialog("destroy").remove();
-    },
-    Cancelar: function () {
-      $(this).dialog("destroy").remove();
-    },
-  };
-  dialogConfirm("Deseja Remover?", "Atenção! Você deseja realmente remover este item?", _0x515bd8);
-}
-function gEditarCampo(
-  _0x3c88ed,
-  _0x2d5df6,
-  _0x28a193,
-  _0x25f80a,
-  _0x3fe9d4,
-  _0x5520fd,
-  _0x1bc54b,
-  _0x10dbde,
-  _0xb43d84,
-) {
-  var _0x28a193 = typeof _0x28a193 == "undefined" ? "" : _0x28a193,
-    _0x25f80a = typeof _0x25f80a == "undefined" ? "" : _0x25f80a,
-    _0x5520fd = typeof _0x5520fd == "undefined" ? "" : _0x5520fd,
-    _0x3fe9d4 = typeof _0x3fe9d4 == "undefined" ? "" : _0x3fe9d4,
-    _0x1bc54b = typeof _0x1bc54b == "undefined" ? true : _0x1bc54b,
-    _0x10dbde = typeof _0x10dbde == "undefined" ? false : _0x10dbde,
-    _0xb43d84 = typeof _0xb43d84 == "undefined" ? true : _0xb43d84,
-    _0xa68780 = _0x2d5df6.closest("tr").attr("id"),
-    _0x19393e = _0x2d5df6.data("pk");
-  if (_0x19393e) {
-    _0xa68780 = _0xa68780 ? _0xa68780 + "|" + _0x19393e : _0x19393e;
-  }
-  if (linhaSelecionadaModoCelula) {
-    selecionarCelula(_0x2d5df6);
-  }
-  if (!isempty(_0x3fe9d4)) {
-    $.getJSON(
-      "/sistema/funcoes/editarCampo/gGeraSelect/?ajax=true&gGeraSelect=" +
-        encodeURIComponent(_0x3fe9d4) +
-        "&callback=?",
-      function (_0x5120aa) {
-        if (_0x2d5df6.prop("nodeName") != "TD") {
-          _0x2d5df6 = _0x2d5df6.closest("td");
-        }
-        _0x2d5df6.css("width", "auto");
-        _0x2d5df6.width(_0x2d5df6.width());
-        if (typeof _0x2d5df6.find("span:eq(0)").data("valorAtual") == "undefined") {
-          _0x2d5df6
-            .find("span:eq(0)")
-            .data("valorAtual", _0x2d5df6.find("span:eq(0)").find("div").text());
-          _0x2d5df6.find("span:eq(0)").find("div").remove();
-        }
-        var _0x13b79c = _0x2d5df6.find("span:eq(0)").html(),
-          _0x426a08 = _0x2d5df6.find("span:eq(0)").data("valorAtual");
-        _0x2d5df6.html("");
-        if (_0x2d5df6.find("select").size() == 0) {
-          var _0x34ad81 = $("<select>")
-            .html(_0x5120aa.data)
-            .appendTo(_0x2d5df6)
-            .bind("click", function (_0x4c8ab5) {
-              _0x4c8ab5.stopPropagation();
-            })
-            .bind("change", function (_0x145645) {
-              if (typeof _0x145645.originalEvent == "undefined") return true;
-              var _0x507854 = $(this),
-                _0x28016b = _0x507854.closest("td"),
-                _0x55d5c4 = _0x507854.closest(".content");
-              if (_0xb43d84) {
-                _0x55d5c4.showLoading();
-              }
-              var _0x58e24d = _0x28016b.data("campo-original");
-              $.getJSON(
-                "/sistema/funcoes/editarCampo/editar/?ajax=true&chave=" +
-                  encodeURIComponent(_0xa68780) +
-                  "&campo=" +
-                  encodeURIComponent(_0x3c88ed) +
-                  "&valor=" +
-                  encodeURIComponent(_0x507854.val()) +
-                  "&tipo=" +
-                  encodeURIComponent(_0x25f80a) +
-                  "&insert=" +
-                  encodeURIComponent(_0x10dbde) +
-                  "&callback=?",
-                function (_0x3c03ff) {
-                  if (_0xb43d84) {
-                    _0x55d5c4.hideLoading();
-                  }
-                  if (_0x3c03ff.code) {
-                    var _0x113271 = _0x507854.data("oldValue"),
-                      _0x4663ac = _0x507854.val();
-                    _0x28016b.html("");
-                    $("<span></span>")
-                      .html(_0x507854.find("option:selected").text())
-                      .appendTo(_0x28016b)
-                      .data("valorAtual", _0x4663ac);
-                    var _0x30440f = false;
-                    _0x28016b.find("label:visible").each(function () {
-                      if (_0x30440f) return false;
-                      var _0x17c08a = $(this).find("input:visible,textarea:visible,select:visible");
-                      if (_0x17c08a.size() != 0) {
-                        _0x30440f = true;
-                        if (_0x17c08a.closest(".ui-tabs-panel").data("divIdRoot") != "B.I.") {
-                          if (!_0x17c08a.hasClass("campo_input_data")) {
-                            _0x17c08a.focus();
-                          }
-                        }
-                      }
-                    });
-                    if (!isempty(_0x28a193) && _0x28a193 !== "callback")
-                      window[_0x28a193](_0xa68780, _0x3c88ed, _0x113271, _0x4663ac);
-                    else {
-                      if (_0x28a193 == "callback") {
-                        const _0x4d1741 = gridPegarDivId(_0x28016b);
-                        $.ajax({
-                          url: "/sistema/personalizacaoGrid/form_func-ajax/colunaEditarCallback/",
-                          dataType: "html",
-                          type: "POST",
-                          data: {
-                            ajax: true,
-                            divId: _0x4d1741,
-                            divIdChain: $("#" + _0x4d1741).data("divIdChain"),
-                            divIdParent: $("#" + _0x4d1741).data("divIdParent"),
-                            divIdParentChain: $("#" + _0x4d1741).data("divIdParentChain"),
-                            gridId: $("#" + _0x4d1741).data("md5"),
-                            campoId: _0x58e24d ? _0x58e24d : _0x3c88ed,
-                            campoAtual: _0x4663ac,
-                            campoAtualAntigo: _0x113271,
-                            todosCampos: _0x28016b.closest(".linha").attr("todosCampos"),
-                          },
-                          success: function (_0x4eccc8) {
-                            $("#" + _0x4d1741).append(_0x4eccc8);
-                            return false;
-                          },
-                        });
-                      }
-                    }
-                  } else {
-                    divRefresh(
-                      gridPegarDivId(_0x28016b),
-                      true,
-                      false,
-                      false,
-                      _0xa68780,
-                      false,
-                      false,
-                    );
-                    var _0x2fd334 = {
-                      Fechar: function () {
-                        $(this).dialog("destroy").remove();
-                      },
-                    };
-                    dialogConfirm("Erro ao Editar Campo", _0x3c03ff.data, _0x2fd334);
-                  }
-                },
-              );
-              _0x145645.stopPropagation();
-            });
-          if (_0x1bc54b) {
-            _0x34ad81.val(_0x426a08);
-          }
-          corrigeGrid(_0x2d5df6.closest(".content").attr("id"));
-          setTimeout(function () {
-            _0x34ad81.focus();
-          }, 100);
-        }
-        reloadUI(_0x2d5df6.closest(".content").attr("id"), false);
-      },
-    );
-    return false;
-  }
-  var _0x21e67a = "",
-    _0xbbfaf7 = "",
-    _0x21712e = "";
-  if (_0x25f80a.match("moeda")) {
-    var _0x571b72 = _0x25f80a.split("-");
-    _0xbbfaf7 = "return(Corrige_Valor(event, this," + _0x571b72[1] + "))";
-    _0x21e67a = "return(Verifica_Caracter(event, this))";
-  }
-  if (_0x25f80a.match("tempo")) {
-    _0x21712e = "return(Formatar_Tempo(this))";
-  }
-  if (_0x2d5df6.find("input").size() == 0) {
-    var _0x5f520d = _0x2d5df6.attr("editarRapido");
-    _0x2d5df6.css("width", "auto");
-    _0x2d5df6.width(_0x2d5df6.width());
-    var _0x1ab336 = _0x2d5df6.find("span:eq(0)").html();
-    _0x2d5df6.html("");
-    _0x366de2 = "none";
-    if (_0x5f520d) var _0x366de2 = "1px solid silver";
-    var _0x3e7c75 = $("<input>")
-      .addClass("input-editar-campo")
-      .css({
-        width: _0x2d5df6.width() - 10 + "px",
-        "text-transform": "none",
-        border: _0x366de2,
-      })
-      .attr({
-        type: "text",
-        value: _0x1ab336,
-        onchange: _0xbbfaf7,
-        onkeypress: _0x21e67a,
-        onkeyup: _0x21712e,
-        tabindex: 999999,
-      })
-      .data({
-        oldValue: _0x1ab336,
-      })
-      .appendTo(_0x2d5df6);
-    if (_0x5520fd == true) {
-      _0x3e7c75.css("text-transform", "uppercase");
-    }
-    if (_0x25f80a.match("moeda")) {
-      _0x3e7c75.css("text-align", "right");
-    }
-    if (_0x25f80a.match("dataHora")) _0x3e7c75.addClass("campo_input_datahora");
-    else if (_0x25f80a.match("data") && !_0x25f80a.match("dataHora")) {
-      _0x3e7c75.addClass("campo_input_data");
-    }
-    reloadUI(_0x2d5df6.closest(".content").attr("id"), false);
-    corrigeGrid(_0x2d5df6.closest(".content").attr("id"));
-    _0x3e7c75
-      .focus()
-      .select()
-      .bind("change", function (_0x2804e6) {
-        var _0x3676f0 = $(this);
-        if (_0x3676f0.hasClass("campo_input_data")) {
-          _0x3676f0.removeClass("campo_input_data");
-          _0x3676f0.trigger("focus");
-          _0x3676f0.trigger("blur");
-        } else {
-          if (_0x3676f0.hasClass("campo_input_datahora")) {
-            _0x3676f0.trigger("focus");
-            return false;
-          }
-        }
-      })
-      .bind("blur", function (_0x2cc41a) {
-        var _0x2933ec = $(this),
-          _0x22ff2b = _0x2933ec.data("datetimepickerSubmit") === true;
-        if (typeof _0x2cc41a.originalEvent == "undefined" && !_0x22ff2b) return true;
-        if (_0x22ff2b) {
-          _0x2933ec.removeData("datetimepickerSubmit");
-        }
-        if (_0x2933ec.hasClass("campo_input_data") || _0x2933ec.hasClass("campo_input_datahora"))
-          return true;
-        var _0x1df9ab = _0x2933ec.closest("td"),
-          _0x5be8a4 = _0x2933ec.closest(".content"),
-          _0x493d70 = _0x1df9ab.data("campo-original");
-        if (_0x2933ec.data("oldValue") == _0x2933ec.val()) {
-          if (!_0x5f520d) {
-            _0x1df9ab.html("");
-            $("<span></span>").html(_0x1ab336).appendTo(_0x1df9ab);
-          }
-          return true;
-        }
-        if (_0xb43d84) {
-          _0x5be8a4.showLoading();
-        }
-        if (prevenirColunaEditarDuplo) return true;
-        prevenirColunaEditarDuplo = true;
-        $.getJSON(
-          "/sistema/funcoes/editarCampo/editar/?ajax=true&chave=" +
-            encodeURIComponent(_0xa68780) +
-            "&campo=" +
-            encodeURIComponent(_0x3c88ed) +
-            "&valor=" +
-            encodeURIComponent(_0x2933ec.val()) +
-            "&tipo=" +
-            encodeURIComponent(_0x25f80a) +
-            "&uppercase=" +
-            encodeURIComponent(_0x5520fd) +
-            "&insert=" +
-            encodeURIComponent(_0x10dbde) +
-            "&callback=?",
-          function (_0xcbf902) {
-            prevenirColunaEditarDuplo = false;
-            if (_0xb43d84) {
-              _0x5be8a4.hideLoading();
-            }
-            if (_0xcbf902.code) {
-              var _0x26b7ef = _0x2933ec.data("oldValue");
-              if (isset(_0xcbf902.valor)) var _0x302961 = _0xcbf902.valor;
-              else var _0x302961 = _0x2933ec.val();
-              if (_0x5520fd == true) {
-                _0x302961 = _0x302961.toUpperCase();
-              }
-              if (!_0x5f520d) {
-                _0x1df9ab.html("");
-                $("<span></span>").html(_0x302961).appendTo(_0x1df9ab);
-              }
-              corrigeGrid(_0x5be8a4.attr("id"));
-              if (!isempty(_0x28a193) && _0x28a193 !== "callback")
-                window[_0x28a193](_0xa68780, _0x3c88ed, _0x26b7ef, _0x302961);
-              else {
-                if (_0x28a193 == "callback") {
-                  const _0xc717ee = gridPegarDivId(_0x1df9ab);
-                  $.ajax({
-                    url: "/sistema/personalizacaoGrid/form_func-ajax/colunaEditarCallback/",
-                    dataType: "html",
-                    type: "POST",
-                    data: {
-                      ajax: true,
-                      divId: _0xc717ee,
-                      divIdChain: $("#" + _0xc717ee).data("divIdChain"),
-                      divIdParent: $("#" + _0xc717ee).data("divIdParent"),
-                      divIdParentChain: $("#" + _0xc717ee).data("divIdParentChain"),
-                      gridId: $("#" + _0xc717ee).data("md5"),
-                      campoId: _0x493d70 ? _0x493d70 : _0x3c88ed,
-                      campoAtual: _0x302961,
-                      campoAtualAntigo: _0x26b7ef,
-                      todosCampos: _0x1df9ab.closest(".linha").attr("todosCampos"),
-                    },
-                    success: function (_0x42f271) {
-                      $("#" + _0xc717ee).append(_0x42f271);
-                      return false;
-                    },
-                  });
-                }
-              }
-            } else {
-              divRefresh(gridPegarDivId(_0x1df9ab), true, false, false, _0xa68780, false, false);
-              var _0xaedebd = {
-                Fechar: function () {
-                  $(this).dialog("destroy").remove();
-                },
-              };
-              dialogConfirm("Erro ao Editar Campo", _0xcbf902.data, _0xaedebd);
-            }
-          },
-        );
-      });
-  }
-  return false;
-}
-function gEditarCampoRapido(
-  _0x2308b7,
-  _0x317dc7,
-  _0x4f4104,
-  _0x5dec90,
-  _0x1f3f32,
-  _0x4cedf9,
-  _0x341cd1,
-  _0x489473,
-  _0x460a0e,
-) {
-  var _0x5dec90 = typeof _0x5dec90 == "undefined" ? "" : _0x5dec90,
-    _0x4cedf9 = typeof _0x4cedf9 == "undefined" ? "" : _0x4cedf9,
-    _0x489473 = typeof _0x489473 == "undefined" ? false : _0x489473,
-    _0x480423 = _0x317dc7.closest("tr").attr("id"),
-    _0x460a0e = typeof _0x460a0e == "undefined" ? true : _0x460a0e,
-    _0x26246e = "",
-    _0x42df9a = "",
-    _0x2deda1 = "";
-  if (_0x5dec90.match("moeda")) {
-    var _0x321f87 = _0x5dec90.split("-");
-    _0x42df9a = "return(Corrige_Valor(event, this," + _0x321f87[1] + "))";
-    _0x26246e = "return(Verifica_Caracter(event, this))";
-  }
-  if (_0x5dec90.match("tempo")) {
-    _0x2deda1 = "return(Formatar_Tempo(this))";
-  }
-  if (_0x317dc7.find("input").size() == 0) {
-    _0x317dc7.css("width", "auto");
-    _0x317dc7.width(_0x317dc7.width());
-    var _0x4f5e48 = _0x317dc7.find("span:eq(0)").html();
-    _0x317dc7.html("");
-    var _0x3b9542 = $("<input>")
-      .addClass("input-editar-campo-rapido")
-      .css({
-        width: _0x317dc7.width() - 10 + "px",
-        "text-transform": "none",
-        border: "1px solid silver",
-      })
-      .attr({
-        type: "text",
-        value: _0x4f5e48,
-        onchange: _0x42df9a,
-        onkeypress: _0x26246e,
-        onkeyup: _0x2deda1,
-        tabindex: 999999,
-      })
-      .data({
-        oldValue: _0x4f5e48,
-      })
-      .appendTo(_0x317dc7);
-    if (_0x4cedf9 == true) {
-      _0x3b9542.css("text-transform", "uppercase");
-    }
-    if (_0x5dec90.match("moeda")) {
-      _0x3b9542.css("text-align", "right");
-    }
-    if (_0x5dec90.match("dataHora")) _0x3b9542.addClass("campo_input_datahora");
-    else if (_0x5dec90.match("data")) {
-      _0x3b9542.addClass("campo_input_data");
-    }
-    _0x3b9542
-      .bind("change", function (_0x1bd751) {
-        var _0x4132bf = $(this);
-        if (_0x4132bf.hasClass("campo_input_data")) {
-          _0x4132bf.removeClass("campo_input_data");
-          _0x4132bf.trigger("focus");
-          _0x4132bf.trigger("blur");
-        } else {
-          if (_0x4132bf.hasClass("campo_input_datahora")) {
-            _0x4132bf.trigger("focus");
-            return false;
-          }
-        }
-      })
-      .bind("blur", function (_0x29b54a) {
-        var _0x4056ed = $(this),
-          _0x510a41 = _0x4056ed.data("datetimepickerSubmit") === true;
-        if (typeof _0x29b54a.originalEvent == "undefined" && !_0x510a41) return true;
-        if (_0x510a41) {
-          _0x4056ed.removeData("datetimepickerSubmit");
-        }
-        if (_0x4056ed.hasClass("campo_input_data") || _0x4056ed.hasClass("campo_input_datahora"))
-          return true;
-        var _0x6577cc = _0x4056ed.closest("td"),
-          _0x48b0f1 = _0x4056ed.closest(".content");
-        if (_0x460a0e) {
-          _0x48b0f1.showLoading();
-        }
-        if (prevenirColunaEditarDuplo) return true;
-        prevenirColunaEditarDuplo = true;
-        $.getJSON(
-          "/sistema/funcoes/editarCampo/editar/?ajax=true&chave=" +
-            encodeURIComponent(_0x480423) +
-            "&campo=" +
-            encodeURIComponent(_0x2308b7) +
-            "&valor=" +
-            encodeURIComponent(_0x4056ed.val()) +
-            "&tipo=" +
-            encodeURIComponent(_0x5dec90) +
-            "&uppercase=" +
-            encodeURIComponent(_0x4cedf9) +
-            "&insert=" +
-            encodeURIComponent(_0x489473) +
-            "&callback=?",
-          function (_0x30d11d) {
-            prevenirColunaEditarDuplo = false;
-            if (_0x460a0e) {
-              _0x48b0f1.hideLoading();
-            }
-            if (!_0x30d11d.code) {
-              campoTabela = _0x480423.split("-");
-              divRefresh(
-                gridPegarDivId(_0x6577cc),
-                true,
-                false,
-                false,
-                campoTabela[1],
-                campoTabela[0],
-                false,
-              );
-              var _0xb38d2 = {
-                Fechar: function () {
-                  $(this).dialog("destroy").remove();
-                },
-              };
-              dialogConfirm("Erro ao Editar Campo", _0x30d11d.data, _0xb38d2);
-            }
-          },
-        );
-      });
-  }
-  return false;
-}
-function gEditarColuna(_0xed645d, _0x57dc0e, _0xe4df17, _0x1d221b, _0x950c56, _0x59ded6) {
-  var _0xe4df17 = typeof _0xe4df17 == "undefined" ? "" : _0xe4df17,
-    _0x1d221b = typeof _0x1d221b == "undefined" ? "" : _0x1d221b,
-    _0x950c56 = typeof _0x950c56 == "undefined" ? "" : _0x950c56,
-    _0x586bde = $(".divToScroll:visible:last").attr("gridsql"),
-    _0x20b0f3 = gridPegarDivId(_0xed645d),
-    _0x20b0f3 = gridPegarDivId($(".divToScroll:visible:last")),
-    _0x27afb7 = $("#" + _0x20b0f3);
-  $(".colunaAcoes").remove();
-  if (_0xe4df17 == "form")
-    abrirJanela(
-      false,
-      _0x27afb7.data("divIdRoot"),
-      _0x27afb7.data("divId"),
-      unique(),
-      "",
-      "Edição de todos campos da coluna",
-      _0x1d221b[0],
-      "&campo=" +
-        encodeURIComponent(_0x57dc0e) +
-        "&tipo=" +
-        encodeURIComponent(_0xe4df17) +
-        "&sql=" +
-        encodeURIComponent(_0x586bde) +
-        "&triggerPHP=" +
-        encodeURIComponent(_0x59ded6),
-      [_0x1d221b[1], _0x1d221b[2]],
-    );
-  else {
-    if (_0xe4df17 == "flag") {
-      var _0x20b363 = _0x1d221b.split("|"),
-        _0x580eae = {
-          "Marcar Todos": function () {
-            $("#" + _0x20b0f3).showLoading();
-            $.ajax({
-              url: "/sistema/funcoes/editarColuna/update/",
-              type: "POST",
-              dataType: "jsonp",
-              data: {
-                ajax: true,
-                campo: encodeURIComponent(_0x57dc0e),
-                valor: encodeURIComponent(_0x20b363[0]),
-                sql: encodeURIComponent(_0x586bde),
-                triggerPHP: encodeURIComponent(_0x59ded6),
-                operacao: "valor",
-                tipo: encodeURIComponent(_0xe4df17),
-                extra: encodeURIComponent(_0x1d221b),
-                usuario: encodeURIComponent(_0x950c56),
-              },
-            }).done(function (_0x5a0312, _0x37ca6c, _0x4dc04c) {
-              $("#" + _0x20b0f3).hideLoading();
-              if (_0x5a0312.code) {
-                divRefresh(_0x20b0f3);
-              } else {
-                dialogConfirm("Erro!", _0x5a0312.data);
-              }
-            });
-            $(this).dialog("destroy").remove();
-          },
-          "Desmarcar Todos": function () {
-            $("#" + _0x20b0f3).showLoading();
-            $.ajax({
-              url: "/sistema/funcoes/editarColuna/update/",
-              type: "POST",
-              dataType: "jsonp",
-              data: {
-                ajax: true,
-                campo: encodeURIComponent(_0x57dc0e),
-                valor: encodeURIComponent(_0x20b363[1]),
-                sql: encodeURIComponent(_0x586bde),
-                triggerPHP: encodeURIComponent(_0x59ded6),
-                operacao: "valor",
-                tipo: encodeURIComponent(_0xe4df17),
-                extra: encodeURIComponent(_0x1d221b),
-                usuario: encodeURIComponent(_0x950c56),
-              },
-            }).done(function (_0x54312a, _0x598344, _0x127019) {
-              $("#" + _0x20b0f3).hideLoading();
-              if (_0x54312a.code) {
-                divRefresh(_0x20b0f3);
-              } else {
-                dialogConfirm("Erro!", _0x54312a.data);
-              }
-            });
-            $(this).dialog("destroy").remove();
-          },
-          Cancelar: function () {
-            $(this).dialog("destroy").remove();
-          },
-        };
-      dialogConfirm("Marcar/Desmarcar Todos", "Você deseja marcar ou desmarcar todos?", _0x580eae);
-    } else
-      abrirJanela(
-        false,
-        _0x27afb7.data("divIdRoot"),
-        _0x27afb7.data("divId"),
-        unique(),
-        "",
-        "Edição de todos campos da coluna",
-        "/sistema/funcoes/editarColuna/contentOpcoes/",
-        "&campo=" +
-          encodeURIComponent(_0x57dc0e) +
-          "&tipo=" +
-          encodeURIComponent(_0xe4df17) +
-          "&extra=" +
-          encodeURIComponent(_0x1d221b) +
-          "&sql=" +
-          encodeURIComponent(_0x586bde) +
-          "&triggerPHP=" +
-          encodeURIComponent(_0x59ded6),
-        [580, 200],
-      );
-  }
-  return false;
-}
-function gRecarregaSelect(_0x593fe7, _0x47b1ee, _0x523748) {
-  var _0x1de7cc = $("#" + _0x593fe7 + " .itemForm-" + _0x47b1ee).val();
-  $("#" + _0x593fe7).showLoading();
+  _0x34bc09.stopPropagation();
+  $("#" + _0x21e685).showLoading();
   $.getJSON(
-    "/sistema/funcoes/recarregarSelect/refresh/?ajax=true&array=" +
-      encodeURIComponent(_0x523748) +
+    "/sistema/personalizacaoGrid/form_func-ajax/adicionarRemoverFiltro/?ajax=true&colunaValor=" +
+      encodeURIComponent(_0x178d95) +
+      "&titulo=" +
+      encodeURIComponent(_0x17931e) +
+      "&grid=" +
+      encodeURIComponent(_0x3c8946) +
+      "&acao=" +
+      encodeURIComponent(_0x431c09) +
+      "&having=" +
+      (_0x5aa2a0 ? "S" : "") +
       "&callback=?",
-    function (_0x2b90d2) {
-      $("#" + _0x593fe7).hideLoading();
-      if (_0x2b90d2.code) {
-        $("#" + _0x593fe7 + " .itemForm-" + _0x47b1ee).html(_0x2b90d2.data);
-        $("#" + _0x593fe7 + " .itemForm-" + _0x47b1ee).val(_0x1de7cc);
-      } else {
-        var _0x2a31cd = {
+    function (_0x29c0ab) {
+      $("#" + _0x21e685).hideLoading();
+      if (_0x29c0ab.code) divRefresh(_0x21e685, true);
+      else {
+        var _0x3de84f = {
           Fechar: function () {
             $(this).dialog("destroy").remove();
           },
         };
-        dialogConfirm("Erro!", _0x2b90d2.data, _0x2a31cd);
+        dialogConfirm("Erro", _0x29c0ab.data, _0x3de84f);
       }
     },
   );
+  return false;
 }
-function recarregarCampo(_0x54f074, _0x4d2255, _0x31f45b) {
-  var _0x69dfed = $("#" + _0x54f074),
-    _0x562a3f = $("#" + _0x54f074 + " .itemForm-" + _0x4d2255);
-  _0x31f45b = typeof _0x31f45b == "undefined" ? "" : _0x31f45b;
-  $.ajax({
-    url: _0x69dfed.data("href"),
-    dataType: "html",
-    data:
-      "&ajax=true" +
-      _0x69dfed.data("vars") +
-      "&divId=" +
-      _0x54f074 +
-      "&campoRefresh=" +
-      encodeURIComponent(_0x4d2255) +
-      _0x31f45b +
-      "&campoRefreshVars=" +
-      encodeURIComponent(_0x31f45b),
-    success: function (_0x3ad431) {
-      _0x562a3f.closest("div").html(_0x3ad431);
-      _0x69dfed.form();
+
+function personalizarAddDelTotais(
+  _0x9f91dd,
+  _0x2be316,
+  _0x52f829,
+  _0x205c94,
+  _0x5af05c,
+  _0x7ff201,
+  _0x329142,
+) {
+  _0x9f91dd.stopPropagation();
+  $("#" + _0x2be316).showLoading();
+  $.getJSON(
+    "/sistema/personalizacaoGrid/form_func-ajax/adicionarRemoverTotais/?ajax=true&colunaValor=" +
+      encodeURIComponent(_0x5af05c) +
+      "&titulo=" +
+      encodeURIComponent(_0x52f829) +
+      "&grid=" +
+      encodeURIComponent(_0x205c94) +
+      "&acao=" +
+      encodeURIComponent(_0x7ff201) +
+      "&totalizador=" +
+      encodeURIComponent(_0x329142) +
+      "&callback=?",
+    function (_0x1a05c2) {
+      $("#" + _0x2be316).hideLoading();
+      if (_0x1a05c2.code) divRefresh(_0x2be316, true);
+      else {
+        var _0x49f8c0 = {
+          Fechar: function () {
+            $(this).dialog("destroy").remove();
+          },
+        };
+        dialogConfirm("Erro", _0x1a05c2.data, _0x49f8c0);
+      }
     },
+  );
+  return false;
+}
+
+function personalizarGrid(
+  _0x2b3a97,
+  _0x31de77,
+  _0x3b32a5,
+  _0x57d91d,
+  _0x2df982,
+  _0x202187,
+  _0x257fc8,
+  _0x32db77,
+) {
+  _0x2b3a97.stopPropagation();
+  if (_0x257fc8 != "colunaCorDeFundo" || _0x32db77 == "remover") {
+    $("#" + _0x3b32a5).showLoading();
+  }
+  let _0x54b06a = "";
+  if (_0x257fc8 == "colunaExibir") _0x54b06a = "";
+  else {
+    if (_0x257fc8 == "colunaTitulo") {
+      _0x54b06a = prompt("Alterar título da coluna", _0x57d91d);
+      if (!_0x54b06a) {
+        $(".colunaAcoes").remove();
+        $("#" + _0x3b32a5).hideLoading();
+        return false;
+      }
+    } else {
+      if (_0x257fc8 == "colunaCorDeFundo" && _0x32db77 != "remover") {
+        var _0x427cc2 = $(".colunaAcoes:first"),
+          _0x34ad0f = $(_0x427cc2.data("th")),
+          _0x2c2364 = false,
+          _0x358fa3 = +25;
+        if (_0x427cc2.hasClass("dropup")) {
+          _0x2c2364 = true;
+          _0x358fa3 = -5;
+        }
+        var _0x568276 = _0x34ad0f.offset().left + _0x34ad0f.width() + _0x358fa3,
+          _0x2899f1 = false;
+        if (250 + _0x568276 > $("body").width() - 10) {
+          _0x2899f1 = true;
+          _0x568276 = _0x34ad0f.offset().left;
+        }
+        $('<span id="picker"></span>')
+          .css({
+            display: "block",
+            position: "absolute",
+            float: "left",
+            top: _0x34ad0f.offset().top + _0x34ad0f.height() - 14,
+            left: _0x568276,
+            "z-index": 10000,
+          })
+          .appendTo("body");
+        var _0x57305b = new Picker({
+          parent: document.querySelector("#picker"),
+          color: "gray",
+          popup: _0x2c2364 ? "top" : _0x2899f1 ? "left" : "right",
+          onDone: function (_0x2489b4) {
+            _0x54b06a = _0x2489b4.hex + "," + shadeColor(_0x2489b4.hex, -20);
+            $("#picker").remove();
+            $.getJSON(
+              "/sistema/personalizacaoGrid/form_func-ajax/personalizarGrid/?ajax=true&colunaValor=" +
+                encodeURIComponent(_0x202187) +
+                "&colunaTitulo=" +
+                encodeURIComponent(_0x57d91d) +
+                "&grid=" +
+                encodeURIComponent(_0x2df982) +
+                "&opcao=" +
+                encodeURIComponent(_0x257fc8) +
+                "&opcaoValor=" +
+                encodeURIComponent(_0x54b06a) +
+                "&callback=?",
+              function (_0x5e22e3) {
+                $("#" + _0x3b32a5).hideLoading();
+                if (_0x5e22e3.code) divRefresh(_0x3b32a5, true);
+                else {
+                  var _0x507a84 = {
+                    Fechar: function () {
+                      $(this).dialog("destroy").remove();
+                    },
+                  };
+                  dialogConfirm("Erro", _0x5e22e3.data, _0x507a84);
+                }
+              },
+            );
+          },
+          onClose: function () {
+            _0x57305b.destroy();
+            $("#picker").remove();
+          },
+        });
+        _0x57305b.show();
+        $(".colunaAcoes").remove();
+        return false;
+      } else {
+        if (_0x257fc8 == "colunaCorDeFundo" && _0x32db77 == "remover") _0x54b06a = "";
+        else {
+          if (_0x257fc8 == "callback") {
+            _0x54b06a = prompt("Alterar nome do callback", _0x32db77);
+            if (_0x54b06a == null) {
+              $(".colunaAcoes").remove();
+              $("#" + _0x3b32a5).hideLoading();
+              return false;
+            }
+          } else {
+            if (_0x257fc8 == "colunaCasasDecimais") {
+              _0x54b06a = prompt("Número de casas decimais", _0x32db77);
+              if (_0x54b06a == null) {
+                $(".colunaAcoes").remove();
+                $("#" + _0x3b32a5).hideLoading();
+                return false;
+              }
+            } else _0x54b06a = _0x32db77;
+          }
+        }
+      }
+    }
+  }
+  extra = _0x257fc8 == "callback" ? "&alterandoPara=" : "";
+  $.getJSON(
+    "/sistema/personalizacaoGrid/form_func-ajax/personalizarGrid/?ajax=true" +
+      "&colunaValor=" +
+      encodeURIComponent(_0x202187) +
+      "&colunaTitulo=" +
+      encodeURIComponent(_0x57d91d) +
+      "&grid=" +
+      encodeURIComponent(_0x2df982) +
+      "&opcao=" +
+      encodeURIComponent(_0x257fc8) +
+      "&opcaoValor=" +
+      encodeURIComponent(_0x54b06a) +
+      extra +
+      "&callback=?",
+    function (_0x3399af) {
+      $("#" + _0x3b32a5).hideLoading();
+      if (_0x3399af.code) divRefresh(_0x3b32a5, true);
+      else {
+        var _0x4b2bab = {
+          Fechar: function () {
+            $(this).dialog("destroy").remove();
+          },
+        };
+        dialogConfirm("Erro", _0x3399af.data, _0x4b2bab);
+      }
+    },
+  );
+  return false;
+}
+
+function temPersonalizacao(_0x2a9ef8) {
+  var _0x852930 = _0x2a9ef8.replace(/^\//, "");
+  _0x852930 = _0x852930.replace(/\/$/, "");
+  _0x852930 = _0x852930 + "-alterarPrograma.php";
+  _0x852930 = _0x852930.replace(/\//g, "-");
+  var _0x16367 = "";
+  $.each(g.personalizacaoConf, function (_0x55cacc, _0x42b6b7) {
+    if (_0x42b6b7 == _0x852930 || _0x42b6b7 == g.empresaAtual + _0x852930) {
+      _0x16367 = "(P)";
+    }
+  });
+  return _0x16367;
+}
+
+function temPersonalizacaoCallback(_0x490c2e) {
+  var _0x247a37 = trim(_0x490c2e, "()") + "-alterarCallback.php";
+  _0x247a37 = _0x247a37.replace(/\//g, "-");
+  var _0x87ca8a = "(P)";
+  $.each(g.personalizacaoConf, function (_0x3d7a28, _0x49f54f) {
+    if (_0x49f54f == _0x247a37 || _0x49f54f == g.empresaAtual + _0x247a37) {
+      _0x87ca8a = "(P)";
+    }
+  });
+  return _0x87ca8a;
+}
+
+function corrigirDirectWrite() {
+  $(".formFormatoEditor:visible .formInput:visible").each(function () {
+    var _0x1ba844 = $(this).closest(".formEditor"),
+      _0x5db9b2 = $(this).position(),
+      _0x35394e = _0x1ba844.position();
+    if (_0x5db9b2.left > 0) {
+      var _0xc47b7a = 16,
+        _0x4e9443 = (_0x5db9b2.left + _0x35394e.left) % _0xc47b7a;
+      if (_0x4e9443 <= 8) {
+        if (_0x4e9443 > 0) {
+          _0x1ba844.css({
+            left: _0x35394e.left - _0x4e9443 + "px",
+          });
+        }
+      } else {
+        _0x1ba844.css({
+          left: _0x35394e.left - _0x4e9443 + _0xc47b7a + "px",
+        });
+      }
+    }
   });
 }
+
+function editarBotao(_0x52ff49, _0x2edd97) {
+  var _0x1a60be = gridPegarDivId($(_0x52ff49.target).closest(".frameworkBotoes")),
+    _0x57d176 = $("#" + _0x1a60be),
+    _0x5b77f3 = _0x57d176.data("href");
+  if (typeof _0x5b77f3 == "undefined") {
+    _0x5b77f3 = _0x57d176.data("janelaHref");
+  }
+  abrirJanela(
+    _0x52ff49,
+    divIdRootAberto(),
+    _0x1a60be,
+    unique(),
+    "",
+    "Botões",
+    "/sistema/personalizacaoLowCode/content/editarBotao/",
+    "&acaoId=" +
+      (_0x2edd97 ? encodeURIComponent(_0x2edd97) : "") +
+      "&path=" +
+      encodeURIComponent(_0x5b77f3),
+    [800, 600],
+    false,
+    false,
+    "center",
+  );
+}
+
+function editarBotaoExibirCallback(_0x314687) {
+  var _0x531c4d = gridPegarDivId(_0x314687.target),
+    _0x3eac0a = $("#" + _0x531c4d);
+  abrirJanela(
+    _0x314687,
+    divIdRootAberto(),
+    _0x531c4d,
+    unique(),
+    "",
+    "Exibir via Regra",
+    "/sistema/personalizacaoLowCode/content/editarBotaoExibirCallback/",
+    "",
+    [780, 300],
+    false,
+    false,
+    "center",
+  );
+}
+
+function removerElementosEditorTela(_0xaa178c) {
+  _0xaa178c.find(".moveHandle").remove();
+  _0xaa178c.find(".telaItemWidth").remove();
+  _0xaa178c.find(".telaItemHeight").remove();
+  _0xaa178c.find(".ui-draggable").each(function () {
+    $(this).removeClass("ui-draggable");
+  });
+  _0xaa178c.find(".telaItem").each(function () {
+    $(this).css({
+      cursor: "",
+    });
+  });
+  _0xaa178c.find(".editorTelaReguaVertical").parent().remove();
+  $("p").each(function () {
+    if (
+      $(this)
+        .html()
+        .replace(/\s|&nbsp;/g, "").length == 0
+    ) {
+      $(this).remove();
+    }
+  });
+  return _0xaa178c;
+}
+
+function modoDesenvolvedorApp(_0xbfc986) {
+  $.getJSON("/sistema/ajax/verificaRoot/?ajax=true&callback=?", function (_0x3e5976) {
+    if (_0x3e5976.code) {
+      $.getJSON(
+        "/sistema/ajax/modoDesenvolvedorApp/?ajax=true&appId=" +
+          encodeURIComponent(_0xbfc986) +
+          "&callback=?",
+        function (_0x3fb836) {
+          if (_0x3fb836.code) {
+            location.reload();
+          } else {
+            alert(_0x3fb836.data);
+          }
+        },
+      );
+    } else {
+      alert("Acesso negado! Somente o administrador tem acesso a esta opção.");
+    }
+  });
+}
+
+// --- src/sistema/diagrama.ts
+// Diagrama dos programas.
+
 function diagramaPrimeraJanela(_0x3c4548) {
   if (_0x3c4548.data("janelaId")) {
     $("#" + _0x3c4548.data("janelaId")).showLoading();
@@ -6035,12 +8899,14 @@ function diagramaPrimeraJanela(_0x3c4548) {
     $("#" + _0x3c4548.data("janelaId")).hideLoading();
   }
 }
+
 function diagramaLimparVars() {
   diagramaNodeDataArray = [];
   diagramaLinkDataArray = [];
   diagramaId = unique();
   diagramaProgs = [];
 }
+
 function diagramaAbrirProg(_0x5b205a, _0x528543, _0x3b5dfd, _0x30a6c8) {
   $.ajax({
     url: "/sistema/funcoes/informacoes/parser/",
@@ -6168,6 +9034,7 @@ function diagramaAbrirProg(_0x5b205a, _0x528543, _0x3b5dfd, _0x30a6c8) {
     },
   });
 }
+
 function diagramaAbrirProgClasses(_0x19f6ed, _0x3a8121, _0x530944, _0x276522) {
   $.each(_0x19f6ed, function (_0x4b1e99, _0x18b56e) {
     var _0x4f618a = "";
@@ -6233,6 +9100,7 @@ function diagramaAbrirProgClasses(_0x19f6ed, _0x3a8121, _0x530944, _0x276522) {
     });
   });
 }
+
 function diagramaAbrirProgProgs(_0x3f7539, _0x55751a, _0x86d60b, _0x6b7fe0) {
   var _0x56197d = _0x55751a;
   $.each(_0x3f7539, function (_0x448a95, _0x5e73d8) {
@@ -6297,6 +9165,7 @@ function diagramaAbrirProgProgs(_0x3f7539, _0x55751a, _0x86d60b, _0x6b7fe0) {
     _0x55751a = _0x56197d;
   });
 }
+
 function diagramaAbrirProgBotoes(_0x183ac7, _0x1eac87, _0x105639, _0x466800) {
   $.each(_0x183ac7, function (_0x4af077, _0xa6868d) {
     keyBotao = "BOTAO|||" + _0x1eac87 + "|||" + _0xa6868d[0];
@@ -6321,6 +9190,7 @@ function diagramaAbrirProgBotoes(_0x183ac7, _0x1eac87, _0x105639, _0x466800) {
     }
   });
 }
+
 function diagramaAbrirProgJs(_0x192fa8, _0x380e10, _0x2a9011, _0x263931) {
   $.each(_0x192fa8, function (_0x2a8f13, _0x8ab7dc) {
     keyJs = "JS|||" + _0x380e10 + "|||" + _0x8ab7dc[0];
@@ -6345,6 +9215,7 @@ function diagramaAbrirProgJs(_0x192fa8, _0x380e10, _0x2a9011, _0x263931) {
     }
   });
 }
+
 function hrefCor(_0x287dbf) {
   _0x287dbf = _0x287dbf.split("/");
   if (_0x287dbf[3] == "content") return "lightblue";
@@ -6362,6 +9233,7 @@ function hrefCor(_0x287dbf) {
     }
   }
 }
+
 function docDiagramaDesenhar() {
   var _0x3047b6 = {
     Fechar: function () {
@@ -6666,6 +9538,10 @@ function docDiagramaDesenhar() {
     jQuery("#myDiagram" + diagramaId).focus();
   }, 200);
 }
+
+// --- src/sistema/utilitarios.ts
+// Funções soltas que o resto usa: teste de valor, formatação, texto, cor e cookie.
+
 function isset() {
   var _0x572f09 = arguments,
     _0x46087b = _0x572f09.length,
@@ -6680,12 +9556,14 @@ function isset() {
   }
   return true;
 }
+
 function isempty(_0x548b59) {
   for (var _0x4dd745 in _0x548b59) {
     if (_0x548b59.hasOwnProperty(_0x4dd745)) return false;
   }
   return _0x548b59 == "" || _0x548b59 == null || _0x548b59 == false ? true : false;
 }
+
 function unique() {
   var _0x52212a = "",
     _0x383881 = "0123456789abcdefghijklmnopqurstuvwxyzABCDEFGHIJKLMNOPQURSTUVWXYZ";
@@ -6694,6 +9572,7 @@ function unique() {
   }
   return _0x52212a;
 }
+
 function mt_rand(_0x5711b7, _0x2254dc) {
   var _0x50dff4 = arguments.length;
   if (_0x50dff4 === 0) {
@@ -6705,6 +9584,7 @@ function mt_rand(_0x5711b7, _0x2254dc) {
   }
   return Math.floor(Math.random() * (_0x2254dc - _0x5711b7 + 1)) + _0x5711b7;
 }
+
 function countObj(_0x537cec) {
   var _0x5edc2b = 0;
   for (var _0x3c51a7 in _0x537cec) {
@@ -6712,6 +9592,7 @@ function countObj(_0x537cec) {
   }
   return _0x5edc2b;
 }
+
 function Formatar_Valor(
   _0x323fb9,
   _0x4cec70,
@@ -6784,6 +9665,7 @@ function Formatar_Valor(
   }
   return false;
 }
+
 function Corrige_Valor(_0x3c0013, _0x3569a4, _0x12e5d8) {
   var _0x10dc95 = $(_0x3569a4).val();
   _0x10dc95 = _0x10dc95.replace(".", "");
@@ -6791,6 +9673,7 @@ function Corrige_Valor(_0x3c0013, _0x3569a4, _0x12e5d8) {
   _0x10dc95 = number_format(_0x10dc95, _0x12e5d8, ",", ".");
   $(_0x3569a4).val(_0x10dc95);
 }
+
 function Verifica_Caracter(_0xac46e7, _0x2c9c10) {
   var _0x337087 = window.Event ? _0xac46e7.which : _0xac46e7.keyCode;
   return (_0x337087 > 47 && _0x337087 < 58) ||
@@ -6802,6 +9685,7 @@ function Verifica_Caracter(_0xac46e7, _0x2c9c10) {
     ? true
     : false;
 }
+
 function number_format(_0x3c68c4, _0x23e79b, _0x25f1b9, _0x2fd25c) {
   var _0x4a42c6 = _0x3c68c4,
     _0x5aed05 = _0x23e79b;
@@ -6826,6 +9710,7 @@ function number_format(_0x3c68c4, _0x23e79b, _0x25f1b9, _0x2fd25c) {
   }
   return _0x17b12f;
 }
+
 function Formatar_Tempo(_0x1ecf5a) {
   var _0x4f61d7 = $(_0x1ecf5a),
     _0x5c8b6c = _0x4f61d7.val(),
@@ -6860,6 +9745,7 @@ function Formatar_Tempo(_0x1ecf5a) {
   _0x4f61d7.val(_0x13b68e);
   return false;
 }
+
 function Formatar_Data(_0x567e9e, _0x2e0c33, _0x1eaea1, _0x110514, _0x11d7bc) {
   var _0x13db84 = "0123456789",
     _0xdb37f5 = "",
@@ -6877,6 +9763,7 @@ function Formatar_Data(_0x567e9e, _0x2e0c33, _0x1eaea1, _0x110514, _0x11d7bc) {
     _0x2e0c33.value = _0x3337ec;
   } else _0x2e0c33.value = _0x2e0c33.value.substring(0, _0x43a069 - 1);
 }
+
 function Formatar_Cnpj(_0xb7f376, _0x3c88c6, _0x1eb796, _0x3b1250) {
   var _0x1ed5c3 = _0x3c88c6.value,
     _0x16db4d = _0x1ed5c3.length,
@@ -6893,6 +9780,7 @@ function Formatar_Cnpj(_0xb7f376, _0x3c88c6, _0x1eb796, _0x3b1250) {
   if (_0x16db4d == 15) _0x51638d = _0x1ed5c3.substr(0, 15) + "-";
   _0x3c88c6.value = _0x51638d;
 }
+
 function Formatar_Cpf(_0x41b827, _0x8bfa0a, _0x5852bf, _0x3db10c) {
   var _0x2c0826 = _0x8bfa0a.value,
     _0x48cde6 = _0x2c0826.length,
@@ -6908,1198 +9796,7 @@ function Formatar_Cpf(_0x41b827, _0x8bfa0a, _0x5852bf, _0x3db10c) {
   if (_0x48cde6 == 11) _0x11dbb6 = _0x2c0826.substr(0, 11) + "-";
   _0x8bfa0a.value = _0x11dbb6;
 }
-function colunaAcoes(
-  _0x511d92,
-  _0x395b8b,
-  _0x561e56,
-  _0x452040,
-  _0x21a3ab,
-  _0x489ab5,
-  _0x30edfe,
-  _0x43d41d,
-  _0x24d850,
-  _0x2e1fc6,
-  _0x4bd7af,
-  _0x18395f,
-  _0x370e77,
-  _0x227164,
-  _0x1e4724,
-  _0x58e4f5,
-  _0x43ec75,
-  _0x3ce97c,
-  _0x44d0b3,
-  _0x577d77,
-  _0x31a022,
-  _0x47137e,
-  _0x5c0db8,
-  _0x4e715e,
-  _0x35bdf6,
-  _0x453499,
-  _0x5d1e6a,
-  _0x2617d4,
-  _0x58d386,
-  _0x2fe242,
-  _0x36b93b,
-  _0x34e697,
-  _0x41ad66,
-  _0x5ac5e8,
-  _0x14621d,
-  _0x4e99bb,
-  _0x311480,
-) {
-  var _0x3cf50a = _0x5ac5e8 ? _0x5ac5e8 : _0x452040,
-    _0x155bfb = _0x14621d ? _0x14621d : _0x452040;
-  if (!$(_0x511d92.target).hasClass("ui-widget-header")) return false;
-  $(".colunaAcoes").remove();
-  var _0x17b0ec = $(_0x395b8b),
-    _0x5c2954 = _0x511d92.pageX,
-    _0x1a5eb6 = _0x17b0ec.offset().top + _0x17b0ec.outerHeight() + 2,
-    _0x2f5b28 = $("body").width() - 550,
-    _0x3a20d3 = _0x5c2954 > _0x2f5b28;
-  const _0x3aad0d = _0x36b93b ? window.atob(_0x36b93b) : "";
-  var _0x3dc6ed = $("<ul></ul>").addClass("dropdown-menu colunaAcoes").attr("role", "menu").css({
-    position: "absolute",
-    display: "block",
-    top: _0x1a5eb6,
-    left: _0x5c2954,
-  });
-  if (_0x24d850) {
-    $(
-      '<li role="presentation" style="text-align: left;"><a role="menuitem" tabindex="-1" href="#" onclick="filtroOrdem(event, \'' +
-        _0x18395f +
-        "', '" +
-        _0x561e56 +
-        "', '" +
-        _0x452040 +
-        "', 'ASC'); return false;\"><div class=\"icone ui-icon ui-icon-circle-triangle-s\"></div>&nbsp;Ordenar crescente</a></li>",
-    ).appendTo(_0x3dc6ed);
-    $(
-      '<li role="presentation" style="text-align: left;"><a role="menuitem" tabindex="-1" href="#" onclick="filtroOrdem(event, \'' +
-        _0x18395f +
-        "', '" +
-        _0x561e56 +
-        "', '" +
-        _0x452040 +
-        "', 'DESC'); return false;\"><div class=\"icone ui-icon ui-icon-circle-triangle-n\"></div>&nbsp;Ordenar decrescente</a></li>",
-    ).appendTo(_0x3dc6ed);
-  }
-  if (_0x311480.toUpperCase() == "S") {
-    $(
-      '<li role="presentation" style="text-align: left;"><a role="menuitem" tabindex="-1" href="#" onclick="personalizarGrid(event, this, \'' +
-        _0x18395f +
-        "', '" +
-        _0x58e4f5 +
-        "', '" +
-        _0x561e56 +
-        "', '" +
-        _0x3cf50a +
-        "', 'colunaCongelar', '" +
-        "" +
-        '\'); return false;"><div class="icone ui-icon ui-icon-unlocked"></div>&nbsp;Descongelar coluna</a></li>',
-    ).appendTo(_0x3dc6ed);
-  } else {
-    $(
-      '<li role="presentation" style="text-align: left;"><a role="menuitem" tabindex="-1" href="#" onclick="personalizarGrid(event, this, \'' +
-        _0x18395f +
-        "', '" +
-        _0x58e4f5 +
-        "', '" +
-        _0x561e56 +
-        "', '" +
-        _0x3cf50a +
-        "', 'colunaCongelar', '" +
-        "S" +
-        '\'); return false;"><div class="icone ui-icon ui-icon-locked"></div>&nbsp;Congelar coluna</a></li>',
-    ).appendTo(_0x3dc6ed);
-  }
-  if (!_0x41ad66 && _0x2e1fc6) {
-    $(
-      '<li role="presentation" style="text-align: left;"><a role="menuitem" tabindex="-1" href="#" onclick="filtroOcultar(event, \'' +
-        _0x18395f +
-        "', '" +
-        _0x561e56 +
-        "', '" +
-        _0x452040 +
-        "', '" +
-        _0x58e4f5 +
-        '\'); return false;"><div class="icone ui-icon ui-icon-minusthick"></div>&nbsp;Ocultar coluna</a></li>',
-    ).appendTo(_0x3dc6ed);
-  }
-  if (_0x21a3ab || _0x5c0db8 != "0") {
-    $('<li role="presentation" style="text-align: left;" class="divider"></li>').appendTo(
-      _0x3dc6ed,
-    );
-  }
-  if (_0x21a3ab)
-    $(
-      '<li role="presentation" style="text-align: left;"><a role="menuitem" tabindex="-1" href="#" onclick="$(\'.colunaAcoes\').remove(); gEditarColuna(this, \'' +
-        _0x21a3ab +
-        "', '" +
-        _0x489ab5 +
-        "', '" +
-        _0x30edfe +
-        "', '" +
-        _0x43d41d +
-        "', '" +
-        _0x4bd7af +
-        '\'); event.stopPropagation(); event.preventDefault(); return false;"><div class="icone ui-icon ui-icon-pencil"></div>&nbsp;Editar todos</a></li>',
-    ).appendTo(_0x3dc6ed);
-  else {
-  }
-  if (_0x5c0db8 != "0") {
-    $(
-      '<li role="presentation" style="text-align: left;"><a role="menuitem" tabindex="-1" href="#" onclick="$(\'.colunaAcoes\').remove(); divSetarAcaoId(\'' +
-        _0x18395f +
-        "', '1', 'colunasOcultas[" +
-        _0x5c0db8 +
-        "]'); divRefresh('" +
-        _0x18395f +
-        '\'); event.stopPropagation(); event.preventDefault(); return false;"><div class="icone ui-icon ui-icon-pencil"></div>&nbsp;Editar coluna</a></li>',
-    ).appendTo(_0x3dc6ed);
-  }
-  if (_0x370e77 != "0") {
-  }
-  if (_0x24d850 || _0x2e1fc6) {
-    $('<li role="presentation" style="text-align: left;" class="divider"></li>').appendTo(
-      _0x3dc6ed,
-    );
-  }
-  if (true || _0x227164 == "1") {
-    var _0x488e44 =
-      '\n\t\t\t<li class="dropdown-submenu ' +
-      (_0x3a20d3 ? "pull-left" : "") +
-      '" style="text-align: left;">\n\t\t\t\t<a tabindex="-1" href="#"><div class="icone"></div>&nbsp;Personalizar</a>\n\t\t\t\t<ul class="dropdown-menu dropup">\n\t\t';
-    if (_0x1e4724 == "0") {
-      _0x488e44 +=
-        '<li role="presentation" style="text-align: left;"><a role="menuitem" tabindex="-1" href="#" onclick="personalizarAddDelFiltro(event, \'' +
-        _0x18395f +
-        "', '" +
-        _0x58e4f5 +
-        "', '" +
-        _0x561e56 +
-        "', '" +
-        _0x155bfb +
-        "', 'add', " +
-        (!!_0x5ac5e8 || _0x4e99bb == "1") +
-        '); return false;"><div></div>&nbsp;Adicionar ao filtro</a></li>';
-    } else {
-      _0x488e44 +=
-        '<li role="presentation" style="text-align: left;"><a role="menuitem" tabindex="-1" href="#" onclick="personalizarAddDelFiltro(event, \'' +
-        _0x18395f +
-        "', '" +
-        _0x58e4f5 +
-        "', '" +
-        _0x561e56 +
-        "', '" +
-        _0x155bfb +
-        "', 'del', " +
-        (!!_0x5ac5e8 || _0x4e99bb == "1") +
-        '); return false;"><div></div>&nbsp;Remover do filtro</a></li>';
-    }
-    _0x2617d4 = _0x2617d4 ? JSON.parse(window.atob(_0x2617d4)) : {};
-    _0x488e44 +=
-      '\n\t\t\t<li class="dropdown-submenu ' +
-      (_0x3a20d3 ? "pull-left" : "") +
-      '" style="text-align: left;">\n\t\t\t\t<a tabindex="-1" href="#">&nbsp;Totais</a>\n\t\t\t\t<ul class="dropdown-menu dropup">\n\t\t';
-    var _0x46b24e = function (_0x2e40f3, _0x485e40) {
-      _0x2e40f3 = _0x2617d4[_0x485e40] ? "Remover " + _0x2e40f3 : "Adicionar " + _0x2e40f3;
-      const _0x56644e = _0x2617d4[_0x485e40] ? "del" : "add";
-      _0x488e44 +=
-        '<li role="presentation" style="text-align: left;"><a role="menuitem" tabindex="-1" href="#" onclick="personalizarAddDelTotais(event, \'' +
-        _0x18395f +
-        "', '" +
-        _0x58e4f5 +
-        "', '" +
-        _0x561e56 +
-        "', '" +
-        _0x452040 +
-        "', '" +
-        _0x56644e +
-        "', '" +
-        _0x485e40 +
-        '\'); return false;"><div style="margin-left: -4px; margin-top: 3px;"></div>&nbsp;' +
-        _0x2e40f3 +
-        "</a></li>";
-    };
-    _0x46b24e("soma", "soma");
-    _0x46b24e("média", "media");
-    _0x46b24e("contador", "count");
-    _0x46b24e("contador único", "distinct");
-    _0x46b24e("menor valor", "min");
-    _0x46b24e("maior valor", "max");
-    _0x488e44 += "\n\t\t\t\t</ul>\n\t\t\t</li>\n\t\t";
-    if (_0x2e1fc6) {
-      _0x488e44 +=
-        '\n\t\t\t\t<li class="dropdown-submenu ' +
-        (_0x3a20d3 ? "pull-left" : "") +
-        '" style="text-align: left;">\n\t\t\t\t\t<a tabindex="-1" href="#">&nbsp;Exibir</a>\n\t\t\t\t\t<ul class="dropdown-menu dropup">\n\t\t\t';
-      _0x488e44 +=
-        '<li role="presentation" style="text-align: left;"><a role="menuitem" tabindex="-1" href="#" onclick="personalizarGrid(event, this, \'' +
-        _0x18395f +
-        "', '" +
-        _0x58e4f5 +
-        "', '" +
-        _0x561e56 +
-        "', '" +
-        _0x3cf50a +
-        "', 'colunaExibir'); return false;\"><div></div>&nbsp;Não exibir</a></li>";
-      _0x488e44 +=
-        '\n\t\t\t\t<li class="dropdown-submenu ' +
-        (_0x3a20d3 ? "pull-left" : "") +
-        '" style="text-align: left;">\n\t\t\t\t\t<a tabindex="-1" href="#">&nbsp;Nível mínimo para exibir</a>\n\t\t\t\t\t<ul class="dropdown-menu dropup">\n\t\t\t';
-      var _0x2f0a4f = function (_0x535bb0, _0x193d86) {
-        bold = _0x47137e == _0x193d86 || (_0x193d86 == 1 && !_0x47137e) ? "font-weight: bold;" : "";
-        _0x488e44 +=
-          '<li role="presentation" style="text-align: left;"><a role="menuitem" tabindex="-1" href="#" onclick="personalizarGrid(event, this, \'' +
-          _0x18395f +
-          "', '" +
-          _0x58e4f5 +
-          "', '" +
-          _0x561e56 +
-          "', '" +
-          _0x3cf50a +
-          "', 'colunaExibirNivel', '" +
-          _0x193d86 +
-          '\'); return false;" style="' +
-          bold +
-          '"><div style="margin-left: -4px; margin-top: 3px;"></div>&nbsp;' +
-          _0x535bb0 +
-          "</a></li>";
-      };
-      _0x2f0a4f("1", "1");
-      _0x2f0a4f("2", "2");
-      _0x2f0a4f("3", "3");
-      _0x2f0a4f("4", "4");
-      _0x488e44 += "\n\t\t\t\t\t</ul>\n\t\t\t\t</li>\n\t\t\t";
-      _0x488e44 += "\n\t\t\t\t\t</ul>\n\t\t\t\t</li>\n\t\t\t";
-    }
-    _0x488e44 +=
-      '<li role="presentation" style="text-align: left;"><a role="menuitem" tabindex="-1" href="#" onclick="personalizarGrid(event, this, \'' +
-      _0x18395f +
-      "', '" +
-      _0x58e4f5 +
-      "', '" +
-      _0x561e56 +
-      "', '" +
-      _0x452040 +
-      "', 'colunaTitulo'); return false;\"><div></div>&nbsp;Título</a></li>";
-    _0x488e44 +=
-      '\n\t\t\t<li class="dropdown-submenu ' +
-      (_0x3a20d3 ? "pull-left" : "") +
-      '" style="text-align: left;">\n\t\t\t\t<a tabindex="-1" href="#">&nbsp;Alinhamento</a>\n\t\t\t\t<ul class="dropdown-menu dropup">\n\t\t';
-    var _0x26bdd0 = function (_0x25fd1e, _0x391f3f) {
-      bold = _0x577d77 == _0x391f3f ? "font-weight: bold;" : "";
-      _0x488e44 +=
-        '<li role="presentation" style="text-align: left;"><a role="menuitem" tabindex="-1" href="#" onclick="personalizarGrid(event, this, \'' +
-        _0x18395f +
-        "', '" +
-        _0x58e4f5 +
-        "', '" +
-        _0x561e56 +
-        "', '" +
-        _0x3cf50a +
-        "', 'colunaAlinhar', '" +
-        _0x391f3f +
-        '\'); return false;" style="' +
-        bold +
-        '"><div style="margin-left: -4px; margin-top: 3px;"></div>&nbsp;' +
-        _0x25fd1e +
-        "</a></li>";
-    };
-    _0x26bdd0("Esquerda", "left");
-    _0x26bdd0("Centralizado", "center");
-    _0x26bdd0("Direita", "right");
-    _0x488e44 += "\n\t\t\t\t</ul>\n\t\t\t</li>\n\t\t";
-    _0x488e44 +=
-      '\n\t\t\t<li class="dropdown-submenu ' +
-      (_0x3a20d3 ? "pull-left" : "") +
-      '" style="text-align: left;">\n\t\t\t\t<a tabindex="-1" href="#">&nbsp;Visual</a>\n\t\t\t\t<ul class="dropdown-menu dropup">\n\t\t';
-    if (_0x43ec75) {
-      _0x488e44 +=
-        '<li role="presentation" style="text-align: left;"><a role="menuitem" tabindex="-1" href="#" onclick="personalizarGrid(event, this, \'' +
-        _0x18395f +
-        "', '" +
-        _0x58e4f5 +
-        "', '" +
-        _0x561e56 +
-        "', '" +
-        _0x3cf50a +
-        "', 'colunaCorDeFundo', 'remover'); return false;\"><div></div>&nbsp;Remover cor de fundo</a></li>";
-    } else {
-      _0x488e44 +=
-        '<li role="presentation" style="text-align: left;"><a role="menuitem" tabindex="-1" href="#" onclick="personalizarGrid(event, this, \'' +
-        _0x18395f +
-        "', '" +
-        _0x58e4f5 +
-        "', '" +
-        _0x561e56 +
-        "', '" +
-        _0x3cf50a +
-        "', 'colunaCorDeFundo'); return false;\"><div></div>&nbsp;Alterar cor de fundo</a></li>";
-    }
-    _0x488e44 +=
-      "<li role=\"presentation\" style=\"text-align: left;\"><a role=\"menuitem\" tabindex=\"-1\" href=\"#\" onclick=\"abrirJanela(event, divIdRootAberto(), '', menuId('personalizacaoLowCode'), 'Personalização Grid', '.: Personalização :.', '/sistema/personalizacaoLowCode/content/editarCSS/', '&divIdRefresh=' + encodeURIComponent('" +
-      _0x18395f +
-      "') + '&gridId=' + encodeURIComponent('" +
-      _0x561e56 +
-      "') + '&acaoId=' + encodeURIComponent('" +
-      _0x3cf50a +
-      "') + '&path=' + encodeURIComponent($('#" +
-      _0x18395f +
-      "').data('href')), [700,250], false, false, 'center'); return false;\"><div></div>&nbsp;Editar CSS</a></li>";
-    _0x488e44 += "\n\t\t\t\t</ul>\n\t\t\t</li>\n\t\t";
-    _0x488e44 +=
-      "<li role=\"presentation\" style=\"text-align: left;\"><a role=\"menuitem\" tabindex=\"-1\" href=\"#\" onclick=\"abrirJanela(event, divIdRootAberto(), '', menuId('personalizacaoLowCode'), 'Personalização Grid', '.: Personalização :.', '/sistema/personalizacaoLowCode/content/editarAdicionarCampo/', '&divIdRefresh=' + encodeURIComponent('" +
-      _0x18395f +
-      "') + '&gridId=' + encodeURIComponent('" +
-      _0x561e56 +
-      "') + '&acaoId=' + encodeURIComponent('" +
-      _0x452040 +
-      "') + '&titulo=' + encodeURIComponent('" +
-      _0x58e4f5 +
-      "'), [800,250], false, false, 'center'); return false;\"><div></div>&nbsp;Valor</a></li>";
-    if (_0x227164 == "1") {
-      _0x488e44 +=
-        '\n\t\t\t<li class="dropdown-submenu ' +
-        (_0x3a20d3 ? "pull-left" : "") +
-        '" style="text-align: left;">\n\t\t\t\t<a tabindex="-1" href="#">&nbsp;Callback</a>\n\t\t\t\t<ul class="dropdown-menu dropup">\n\t\t';
-      _0x488e44 +=
-        '<li role="presentation" style="text-align: left;"><a role="menuitem" tabindex="-1" href="#" onclick="personalizarGrid(event, this, \'' +
-        _0x18395f +
-        "', '" +
-        _0x58e4f5 +
-        "', '" +
-        _0x561e56 +
-        "', '" +
-        _0x3cf50a +
-        "', 'callback', '" +
-        _0x4e715e +
-        "'); return false;\"><div></div>&nbsp;Nome callback</a></li>";
-      _0x488e44 +=
-        "<li role=\"presentation\" style=\"text-align: left;\"><a role=\"menuitem\" tabindex=\"-1\" href=\"#\" onclick=\"abrirJanela(event, divIdRootAberto(), '', menuId('personalizacaoLowCode'), 'Personalização Grid', '.: Personalização :.', '/sistema/personalizacaoLowCode/content/editarCallbackParameter/', '&divIdRefresh=' + encodeURIComponent('" +
-        _0x18395f +
-        "') + '&gridId=' + encodeURIComponent('" +
-        _0x561e56 +
-        "') + '&acaoId=' + encodeURIComponent('" +
-        _0x3cf50a +
-        "') + '&callback=' + encodeURIComponent('" +
-        _0x4e715e +
-        "') + '&callbackParameter=' + encodeURIComponent('" +
-        _0x35bdf6 +
-        "'), [800,200], false, false, 'center'); return false;\"><div></div>&nbsp;Parâmetros</a></li>";
-      _0x488e44 +=
-        "<li role=\"presentation\" style=\"text-align: left;\"><a role=\"menuitem\" tabindex=\"-1\" href=\"#\" onclick=\"abrirJanela(event, divIdRootAberto(), '', menuId('personalizacaoLowCode'), 'Personalização Grid', '.: Personalização :.', '/sistema/personalizacaoLowCode/content/editarCallback/', '&divIdRefresh=' + encodeURIComponent('" +
-        _0x18395f +
-        "') + '&gridId=' + encodeURIComponent('" +
-        _0x561e56 +
-        "') + '&acaoId=' + encodeURIComponent('" +
-        _0x3cf50a +
-        "') + '&callback=' + encodeURIComponent('" +
-        _0x4e715e +
-        "') + '&callbackParameter=' + encodeURIComponent('" +
-        _0x35bdf6 +
-        "') + '&path=' + encodeURIComponent($('#" +
-        _0x18395f +
-        "').data('href')), [900,500], false, false, 'center'); return false;\"><div></div>&nbsp;Editar código</a></li>";
-      _0x488e44 += "\n\t\t\t\t</ul>\n\t\t\t</li>\n\t\t";
-    } else {
-      _0x488e44 +=
-        '<li role="presentation" style="text-align: left;" class="disabled"><a role="menuitem" tabindex="-1" href="#"><div></div>&nbsp;Callback</a></li>';
-    }
-    _0x488e44 +=
-      '\n\t\t\t<li class="' +
-      (_0x3a20d3 ? "pull-left" : "") +
-      " " +
-      (_0x5d1e6a == "false" ? "disabled" : "dropdown-submenu") +
-      '" style="text-align: left;">\n\t\t\t\t<a tabindex="-1" href="#">&nbsp;Edição</a>\n\t\t\t\t<ul class="dropdown-menu dropup">\n\t\t';
-    if (_0x5d1e6a == "true") {
-      if (_0x3ce97c == "0") {
-        _0x488e44 +=
-          '<li role="presentation" style="text-align: left;"><a role="menuitem" tabindex="-1" href="#" onclick="personalizarGrid(event, this, \'' +
-          _0x18395f +
-          "', '" +
-          _0x58e4f5 +
-          "', '" +
-          _0x561e56 +
-          "', '" +
-          _0x3cf50a +
-          "', 'colunaEditar', 'S'); return false;\"><div></div>&nbsp;Habilitar editar célula</a></li>";
-      } else {
-        _0x488e44 +=
-          '<li role="presentation" style="text-align: left;"><a role="menuitem" tabindex="-1" href="#" onclick="personalizarGrid(event, this, \'' +
-          _0x18395f +
-          "', '" +
-          _0x58e4f5 +
-          "', '" +
-          _0x561e56 +
-          "', '" +
-          _0x3cf50a +
-          "', 'colunaEditar', ''); return false;\"><div></div>&nbsp;Desabilitar editar célula</a></li>";
-      }
-      if (!_0x5ac5e8) {
-        if (_0x44d0b3 == "0") {
-          _0x488e44 +=
-            '<li role="presentation" style="text-align: left;"><a role="menuitem" tabindex="-1" href="#" onclick="personalizarGrid(event, this, \'' +
-            _0x18395f +
-            "', '" +
-            _0x58e4f5 +
-            "', '" +
-            _0x561e56 +
-            "', '" +
-            _0x3cf50a +
-            "', 'colunaEditarTodos', 'S'); return false;\"><div></div>&nbsp;Habilitar editar todos</a></li>";
-        } else {
-          _0x488e44 +=
-            '<li role="presentation" style="text-align: left;"><a role="menuitem" tabindex="-1" href="#" onclick="personalizarGrid(event, this, \'' +
-            _0x18395f +
-            "', '" +
-            _0x58e4f5 +
-            "', '" +
-            _0x561e56 +
-            "', '" +
-            _0x3cf50a +
-            "', 'colunaEditarTodos', ''); return false;\"><div></div>&nbsp;Desabilitar editar todos</a></li>";
-        }
-      }
-      if (_0x5c0db8 == "0") {
-        _0x488e44 +=
-          '<li role="presentation" style="text-align: left;"><a role="menuitem" tabindex="-1" href="#" onclick="personalizarGrid(event, this, \'' +
-          _0x18395f +
-          "', '" +
-          _0x58e4f5 +
-          "', '" +
-          _0x561e56 +
-          "', '" +
-          _0x3cf50a +
-          "', 'colunaEditarOculto', 'S'); return false;\"><div></div>&nbsp;Habilitar editar coluna</a></li>";
-      } else {
-        _0x488e44 +=
-          '<li role="presentation" style="text-align: left;"><a role="menuitem" tabindex="-1" href="#" onclick="personalizarGrid(event, this, \'' +
-          _0x18395f +
-          "', '" +
-          _0x58e4f5 +
-          "', '" +
-          _0x561e56 +
-          "', '" +
-          _0x3cf50a +
-          "', 'colunaEditarOculto', ''); return false;\"><div></div>&nbsp;Desabilitar editar coluna</a></li>";
-      }
-      _0x488e44 +=
-        '\n\t\t\t<li class="dropdown-submenu ' +
-        (_0x3a20d3 ? "pull-left" : "") +
-        '" style="text-align: left;">\n\t\t\t\t<a tabindex="-1" href="#">&nbsp;Nível mínimo para editar</a>\n\t\t\t\t<ul class="dropdown-menu dropup">\n\t\t\t';
-      var _0xd1e197 = function (_0x43a1a6, _0x82ec9d) {
-        bold = _0x31a022 == _0x82ec9d || (_0x82ec9d == 1 && !_0x31a022) ? "font-weight: bold;" : "";
-        _0x488e44 +=
-          '<li role="presentation" style="text-align: left;"><a role="menuitem" tabindex="-1" href="#" onclick="personalizarGrid(event, this, \'' +
-          _0x18395f +
-          "', '" +
-          _0x58e4f5 +
-          "', '" +
-          _0x561e56 +
-          "', '" +
-          _0x3cf50a +
-          "', 'colunaEditarNivel', '" +
-          _0x82ec9d +
-          '\'); return false;" style="' +
-          bold +
-          '"><div style="margin-left: -4px; margin-top: 3px;"></div>&nbsp;' +
-          _0x43a1a6 +
-          "</a></li>";
-      };
-      _0xd1e197("1", "1");
-      _0xd1e197("2", "2");
-      _0xd1e197("3", "3");
-      _0xd1e197("4", "4");
-      _0x488e44 += "\n\t\t\t\t</ul>\n\t\t\t</li>\n\t\t\t";
-      _0x488e44 +=
-        "<li role=\"presentation\" style=\"text-align: left;\"><a role=\"menuitem\" tabindex=\"-1\" href=\"#\" onclick=\"abrirJanela(event, divIdRootAberto(), '', menuId('personalizacaoLowCode'), 'Personalização Grid', '.: Personalização :.', '/sistema/personalizacaoLowCode/content/editarCallback/', '&divIdRefresh=' + encodeURIComponent('" +
-        _0x18395f +
-        "') + '&gridId=' + encodeURIComponent('" +
-        _0x561e56 +
-        "') + '&acaoId=' + encodeURIComponent('" +
-        _0x3cf50a +
-        "') + '&callback=' + encodeURIComponent('" +
-        _0x34e697 +
-        "') + '&callbackParameter=' + encodeURIComponent('" +
-        _0x35bdf6 +
-        "') + '&path=' + encodeURIComponent($('#" +
-        _0x18395f +
-        "').data('href')) + '&tipo=colunaEditarCallback', [900,500], false, false, 'center'); return false;\"><div></div>&nbsp;Callback</a></li>";
-    }
-    _0x488e44 += "\n\t\t\t\t</ul>\n\t\t\t</li>\n\t\t";
-    _0x488e44 +=
-      '<li role="presentation" style="text-align: left;"><a role="menuitem" tabindex="-1" href="#" onclick="personalizarGrid(event, this, \'' +
-      _0x18395f +
-      "', '" +
-      _0x58e4f5 +
-      "', '" +
-      _0x561e56 +
-      "', '" +
-      _0x3cf50a +
-      "', 'colunaCasasDecimais', '" +
-      _0x453499 +
-      "'); return false;\"><div></div>&nbsp;Casas decimais</a></li>";
-    _0x488e44 +=
-      '\n\t\t\t<li class="dropdown-submenu ' +
-      (_0x3a20d3 ? "pull-left" : "") +
-      '" style="text-align: left;">\n\t\t\t\t<a tabindex="-1" href="#">&nbsp;Agrupamento</a>\n\t\t\t\t<ul class="dropdown-menu dropup">\n\t\t';
-    if (_0x58d386 == 1) {
-      _0x488e44 +=
-        '<li role="presentation" style="text-align: left;"><a role="menuitem" tabindex="-1" href="#" onclick="personalizarGrid(event, this, \'' +
-        _0x18395f +
-        "', '" +
-        _0x58e4f5 +
-        "', '" +
-        _0x561e56 +
-        "', '" +
-        _0x452040 +
-        "', 'colunaDimensao', ''); return false;\"><div></div>&nbsp;Remover dimensão</a></li>";
-    } else if (_0x3aad0d.match(/group_concat/i)) {
-      _0x488e44 +=
-        '<li role="presentation" style="text-align: left;" class="disabled"><a role="menuitem" tabindex="-1" href="#"><div></div>&nbsp;Adicionar dimensão</a></li>';
-    } else {
-      _0x488e44 +=
-        '<li role="presentation" style="text-align: left;"><a role="menuitem" tabindex="-1" href="#" onclick="personalizarGrid(event, this, \'' +
-        _0x18395f +
-        "', '" +
-        _0x58e4f5 +
-        "', '" +
-        _0x561e56 +
-        "', '" +
-        _0x452040 +
-        "', 'colunaDimensao', 'S'); return false;\"><div></div>&nbsp;Adicionar dimensão</a></li>";
-    }
-    if (_0x2fe242 == 1) {
-      _0x488e44 +=
-        '<li role="presentation" style="text-align: left;"><a role="menuitem" tabindex="-1" href="#" onclick="personalizarGrid(event, this, \'' +
-        _0x18395f +
-        "', '" +
-        _0x58e4f5 +
-        "', '" +
-        _0x561e56 +
-        "', '" +
-        _0x452040 +
-        "', 'colunaMetrica', ''); return false;\"><div></div>&nbsp;Remover métrica</a></li>";
-    } else {
-      _0x488e44 +=
-        '<li role="presentation" style="text-align: left;"><a role="menuitem" tabindex="-1" href="#" onclick="personalizarGrid(event, this, \'' +
-        _0x18395f +
-        "', '" +
-        _0x58e4f5 +
-        "', '" +
-        _0x561e56 +
-        "', '" +
-        _0x452040 +
-        "', 'colunaMetrica', 'S'); return false;\"><div></div>&nbsp;Adicionar métrica</a></li>";
-    }
-    _0x488e44 += "\n\t\t\t\t</ul>\n\t\t\t</li>\n\t\t";
-    _0x488e44 += "\n\t\t\t\t</ul>\n\t\t\t</li>\n\t\t";
-    $(_0x488e44).appendTo(_0x3dc6ed);
-    $('<li role="presentation" style="text-align: left;" class="divider"></li>').appendTo(
-      _0x3dc6ed,
-    );
-  }
-  $(
-    '<li role="presentation" style="text-align: left;"><a role="menuitem" tabindex="-1" href="#" onclick="event.stopPropagation(); wikiAjuda(\'' +
-      _0x18395f +
-      "', 'GRID', 'COLUNA', '" +
-      _0x452040 +
-      "', '" +
-      _0x58e4f5 +
-      '\'); return false;"><div class="icone ui-icon ui-icon-help"></div>&nbsp;Ajuda</a></li>',
-  ).appendTo(_0x3dc6ed);
-  $(
-    '<li role="presentation" style="text-align: left;"><a role="menuitem" tabindex="-1" href="#" onclick="event.stopPropagation(); $(\'.colunaAcoes\').remove(); return false;"><div class="icone ui-icon ui-icon-closethick"></div>&nbsp;Fechar</a></li>',
-  ).appendTo(_0x3dc6ed);
-  _0x3dc6ed.appendTo("body");
-  var _0x1dbb54 = $("body").height() - 409;
-  if (_0x1a5eb6 > _0x1dbb54) {
-    _0x3dc6ed.addClass("dropup");
-  }
-  if (_0x3dc6ed.outerHeight() + _0x3dc6ed.offset().top > $("body").height() - 10) {
-    _0x1a5eb6 -= _0x3dc6ed.outerHeight() + _0x17b0ec.outerHeight() + 5;
-    _0x3dc6ed.css({
-      top: _0x1a5eb6,
-    });
-    _0x3dc6ed.addClass("dropup");
-  }
-  if (_0x3dc6ed.hasClass("dropup") && _0x1a5eb6 - 331 < desktopUp) {
-    var _0x45ccec = _0x3dc6ed.find(".dropdown-menu .dropdown-menu:first");
-    _0x45ccec.css({
-      top: "0",
-      bottom: "unset",
-    });
-  }
-  if (_0x3dc6ed.outerWidth() + _0x3dc6ed.offset().left > $("body").width() - 10) {
-    _0x5c2954 -= _0x3dc6ed.outerWidth();
-    _0x3dc6ed.css({
-      left: _0x5c2954,
-    });
-  }
-  _0x3dc6ed.data("th", _0x395b8b);
-  _0x511d92.stopPropagation();
-  _0x511d92.preventDefault();
-}
-function colunaAcoesCountLinha(_0x56096d, _0xd0f696, _0x148abd, _0xcb9f45, _0x4041c8) {
-  $(".colunaAcoes").remove();
-  var _0x232498 = $(_0xd0f696),
-    _0x284e8e = _0x56096d.pageX,
-    _0xcfee8 = _0x232498.offset().top + _0x232498.outerHeight() + 2,
-    _0x5ee5c8 = $("<ul></ul>").addClass("dropdown-menu colunaAcoes").attr("role", "menu").css({
-      display: "block",
-      position: "absolute",
-      top: _0xcfee8,
-      left: _0x284e8e,
-    });
-  menuPersonalizar = "";
-  menuPersonalizar +=
-    "<li role=\"presentation\" style=\"text-align: left;\"><a role=\"menuitem\" tabindex=\"-1\" href=\"#\" onclick=\"abrirJanela(event, divIdRootAberto(), '', menuId('personalizacaoLowCode'), 'Personalização Grid', '.: Personalização :.', '/sistema/personalizacaoLowCode/content/editarGridLinha/', '&divIdRefresh=' + encodeURIComponent('" +
-    _0x4041c8 +
-    "') + '&gridId=' + encodeURIComponent('" +
-    _0x148abd +
-    "') + '&acaoId=' + encodeURIComponent('" +
-    _0xcb9f45 +
-    "') + '&path=' + encodeURIComponent($('#" +
-    _0x4041c8 +
-    "').data('href')), [900,500], false, false, 'center'); return false;\"><div></div>&nbsp;Editar Função Linha</a></li>";
-  $(menuPersonalizar).appendTo(_0x5ee5c8);
-  $('<li role="presentation" style="text-align: left;" class="divider"></li>').appendTo(_0x5ee5c8);
-  $(
-    '<li role="presentation" style="text-align: left;"><a role="menuitem" tabindex="-1" href="#" onclick="event.stopPropagation(); $(\'.colunaAcoes\').remove(); return false;"><div class="icone ui-icon ui-icon-closethick"></div>&nbsp;Fechar</a></li>',
-  ).appendTo(_0x5ee5c8);
-  _0x5ee5c8.appendTo("body");
-  _0x56096d.stopPropagation();
-  _0x56096d.preventDefault();
-}
-function filtroOcultar(_0x11eb2b, _0x23a454, _0x449a1e, _0x1631f6, _0x2077fa) {
-  _0x11eb2b.stopPropagation();
-  $("#" + _0x23a454).showLoading();
-  $.getJSON(
-    "/sistema/personalizacaoGrid/form_func-ajax/ocultar/?ajax=true&campo=" +
-      encodeURIComponent(_0x1631f6) +
-      "&grid=" +
-      encodeURIComponent(_0x449a1e) +
-      "&titulo=" +
-      encodeURIComponent(_0x2077fa) +
-      "&callback=?",
-    function (_0x3b25f5) {
-      $("#" + _0x23a454).hideLoading();
-      if (_0x3b25f5.code) divRefresh(_0x23a454, true);
-      else {
-        var _0x5cddab = {
-          Fechar: function () {
-            $(this).dialog("destroy").remove();
-          },
-        };
-        dialogConfirm("Erro", _0x3b25f5.data, _0x5cddab);
-      }
-    },
-  );
-  return false;
-}
-function filtroMostrar(_0xdf49a5, _0x1b55dd, _0x1e5b4e) {
-  $("#" + _0xdf49a5).showLoading();
-  $.getJSON(
-    "/sistema/personalizacaoGrid/form_func-ajax/mostrar/?ajax=true&campo=" +
-      encodeURIComponent(_0x1e5b4e) +
-      "&grid=" +
-      encodeURIComponent(_0x1b55dd) +
-      "&callback=?",
-    function (_0x289255) {
-      $("#" + _0xdf49a5).hideLoading();
-      if (_0x289255.code) divRefresh(_0xdf49a5, true);
-      else {
-        var _0x3bfe50 = {
-          Fechar: function () {
-            $(this).dialog("destroy").remove();
-          },
-        };
-        dialogConfirm("Erro", _0x289255.data, _0x3bfe50);
-      }
-    },
-  );
-  return false;
-}
-function janelaMaisOpcoes(_0x5598b2) {
-  $(".colunaAcoes").remove();
-  $(".list-options-form").remove();
-  $(".janelaMaisOpcoes").remove();
-  $("body")
-    .unbind("click.janelaMaisOpcoes")
-    .bind("click.janelaMaisOpcoes", function (_0x375de6) {
-      if (
-        !$(_0x375de6.target).hasClass("gridTheadTh") &&
-        !$(_0x375de6.target).hasClass("fa-bars")
-      ) {
-        $(".janelaMaisOpcoes").remove();
-      }
-    });
-  var _0x494788 = $("<ul></ul>")
-      .addClass("dropdown-menu pull-left janelaMaisOpcoes")
-      .attr("role", "menu")
-      .css({
-        display: "block",
-        top: "11px",
-        left: "-134px",
-        position: "absolute",
-      }),
-    _0x1999aa = 1,
-    _0x463559 = 1,
-    _0x39c165 = false,
-    _0x20ce7c = _0x5598b2.data("exibirAuditoria") ? "" : "disabled";
-  $(
-    '<li class="' +
-      _0x20ce7c +
-      '" role="presentation" style="text-align: left;"><a role="menuitem" tabindex="-1" href="#" onclick="janelaMaisOpcoesExecutar(this, \'auditoria\');"><div class="icone ui-icon ui-icon-note" style="margin-left: -4px; margin-top: -1px"></div>&nbsp;Auditoria</a></li>',
-  ).appendTo(_0x494788);
-  if (_0x5598b2.data("exibirTrocarEmp"))
-    var _0x20ce7c = "",
-      _0x142b78 = "janelaMaisOpcoesExecutar(this, 'trocaremp');";
-  else
-    var _0x20ce7c = "disabled",
-      _0x142b78 = "";
-  $(
-    '<li class="' +
-      _0x20ce7c +
-      '" role="presentation" style="text-align: left;"><a role="menuitem" tabindex="-1" href="#" onclick="' +
-      _0x142b78 +
-      '"><div class="icone ui-icon ui-icon-transfer-e-w" style="margin-left: -4px; margin-top: -1px"></div>&nbsp;Trocar de Empresa</a></li>',
-  ).appendTo(_0x494788);
-  var _0x20ce7c = _0x5598b2.data("exibirDuplicar") ? "" : "disabled";
-  $(
-    '<li class="' +
-      _0x20ce7c +
-      '" role="presentation" style="text-align: left;"><a role="menuitem" tabindex="-1" href="#" onclick="janelaMaisOpcoesExecutar(this, \'duplicar\');"><div class="icone ui-icon ui-icon-extlink" style="margin-left: -4px; margin-top: -1px"></div>&nbsp;Duplicar</a></li>',
-  ).appendTo(_0x494788);
-  $(
-    '<li class="' +
-      _0x20ce7c +
-      '" role="presentation" style="text-align: left;" class="divider"></li>',
-  ).appendTo(_0x494788);
-  var _0x20ce7c = _0x5598b2.data("exibirBusca") ? "" : "disabled";
-  $(
-    '<li class="' +
-      _0x20ce7c +
-      '" role="presentation" style="text-align: left;"><a role="menuitem" tabindex="-1" href="#" onclick="janelaMaisOpcoesExecutar(this, \'busca\');"><div class="icone ui-icon ui-icon-search" style="margin-left: -4px; margin-top: -1px"></div>&nbsp;Pesquisar</a></li>',
-  ).appendTo(_0x494788);
-  var _0x20ce7c = _0x5598b2.data("exibirPrimeiro") ? "" : "disabled";
-  $(
-    '<li class="' +
-      _0x20ce7c +
-      '" role="presentation" style="text-align: left;"><a role="menuitem" tabindex="-1" href="#" onclick="janelaMaisOpcoesExecutar(this, \'primeiro\');"><div class="icone ui-icon ui-icon-seek-first" style="margin-left: -4px; margin-top: -1px"></div>&nbsp;Ir para o Primeiro Registro</a></li>',
-  ).appendTo(_0x494788);
-  var _0x20ce7c = _0x5598b2.data("exibirAnterior") ? "" : "disabled";
-  $(
-    '<li class="' +
-      _0x20ce7c +
-      '" role="presentation" style="text-align: left;"><a role="menuitem" tabindex="-1" href="#" onclick="janelaMaisOpcoesExecutar(this, \'anterior\');"><div class="icone ui-icon ui-icon-triangle-1-w" style="margin-left: -4px; margin-top: -1px"></div>&nbsp;Registro Anterior</a></li>',
-  ).appendTo(_0x494788);
-  var _0x20ce7c = _0x5598b2.data("exibirProximo") ? "" : "disabled";
-  $(
-    '<li class="' +
-      _0x20ce7c +
-      '" role="presentation" style="text-align: left;"><a role="menuitem" tabindex="-1" href="#" onclick="janelaMaisOpcoesExecutar(this, \'proximo\');"><div class="icone ui-icon ui-icon-triangle-1-e" style="margin-left: -4px; margin-top: -1px"></div>&nbsp;Próximo Registro</a></li>',
-  ).appendTo(_0x494788);
-  var _0x20ce7c = _0x5598b2.data("exibirUltimo") ? "" : "disabled";
-  $(
-    '<li class="' +
-      _0x20ce7c +
-      '" role="presentation" style="text-align: left;"><a role="menuitem" tabindex="-1" href="#" onclick="janelaMaisOpcoesExecutar(this, \'ultimo\');"><div class="icone ui-icon ui-icon-seek-end" style="margin-left: -4px; margin-top: -1px"></div>&nbsp;Ir para o Último Registro</a></li>',
-  ).appendTo(_0x494788);
-  $('<li role="presentation" style="text-align: left;" class="divider"></li>').appendTo(_0x494788);
-  $(
-    '<li role="presentation" style="text-align: left;"><a role="menuitem" tabindex="-1" href="#" onclick="wikiAjuda(\'' +
-      _0x5598b2.closest(".ui-dialog").find(".ui-dialog-content:first").attr("id") +
-      '\'); return false;"><div class="icone ui-icon ui-icon-help" style="margin-left: -4px; margin-top: -1px"></div>&nbsp;Ajuda</a></li>',
-  ).appendTo(_0x494788);
-  $(
-    '<li role="presentation" style="text-align: left;"><a role="menuitem" tabindex="-1" href="#" onclick="janelaMaisOpcoesExecutar(this, \'fechar\');"><div class="icone ui-icon ui-icon-closethick" style="margin-left: -4px; margin-top: -1px"></div>&nbsp;Fechar</a></li>',
-  ).appendTo(_0x494788);
-  _0x494788.appendTo(_0x5598b2.parent());
-}
-function janelaMaisOpcoesExecutar(_0x30dbc3, _0x40af72) {
-  var _0x3c4f4e = $(_0x30dbc3).parent().closest("a").find(".fa-bars"),
-    _0x16dd6f = _0x3c4f4e.closest(".ui-dialog").find(".content:eq(0)"),
-    _0x5bc0b4 = _0x3c4f4e.data("table"),
-    _0x6f4a76 = _0x3c4f4e.data("id");
-  if (_0x40af72 == "fechar")
-    setTimeout(function () {
-      $(".janelaMaisOpcoes").remove();
-      $(".fa-bars").parent().removeClass("ui-state-hover");
-    }, 100);
-  else {
-    if (_0x40af72 == "auditoria") {
-      setTimeout(function () {
-        $(".janelaMaisOpcoes").remove();
-        $(".fa-bars").parent().removeClass("ui-state-hover");
-      }, 100);
-      gridAudit(_0x16dd6f, _0x5bc0b4, _0x6f4a76);
-    } else {
-      if (_0x40af72 == "trocaremp") {
-        setTimeout(function () {
-          $(".janelaMaisOpcoes").remove();
-          $(".fa-bars").parent().removeClass("ui-state-hover");
-        }, 100);
-        trocarEmp(_0x16dd6f, _0x5bc0b4, _0x6f4a76);
-      } else {
-        if (_0x40af72 == "duplicar") {
-          setTimeout(function () {
-            $(".janelaMaisOpcoes").remove();
-            $(".fa-bars").parent().removeClass("ui-state-hover");
-          }, 100);
-          var _0x4f5ede = _0x16dd6f.find(".ui-tabs-panel:visible:first").data("divId"),
-            _0x21fc04 = $("#" + _0x4f5ede + " form:first")
-              .parent()
-              .data("href"),
-            _0x4436d9 = $("#" + _0x4f5ede + " form:first")
-              .parent()
-              .data("divIdRoot");
-          if (typeof _0x21fc04 == "undefined") {
-            _0x21fc04 = $("#" + _0x4f5ede).data("href");
-            _0x4436d9 = $("#" + _0x4f5ede).data("divIdRoot");
-          }
-          if (typeof _0x21fc04 != "undefined") {
-            var _0x458df1 = _0x21fc04.split("/");
-            if (_0x458df1[3] == "form") {
-              classe = _0x458df1[2].toUpperCase();
-              method = _0x458df1[4];
-              var _0x373e2c = {
-                Sim: function () {
-                  $.getJSON(
-                    "/sistema/funcoes/controleFormulario/duplicarRegistro/?ajax=true&classe=" +
-                      encodeURIComponent(classe) +
-                      "&case=" +
-                      encodeURIComponent(method) +
-                      "&divIdRoot=" +
-                      encodeURIComponent(_0x4436d9) +
-                      "&divId=" +
-                      encodeURIComponent(_0x4f5ede) +
-                      "&tabela=" +
-                      encodeURIComponent(_0x5bc0b4) +
-                      "&id=" +
-                      encodeURIComponent(_0x6f4a76) +
-                      "&callback=?",
-                    function (_0x400ffc) {
-                      eval(_0x400ffc.data);
-                    },
-                  );
-                  $(this).dialog("destroy").remove();
-                },
-                Não: function () {
-                  $(this).dialog("destroy").remove();
-                },
-              };
-              dialogConfirm("Atenção", "Você deseja duplicar este registro? ", _0x373e2c);
-            }
-          }
-        } else {
-          if (_0x40af72 == "busca") {
-            setTimeout(function () {
-              $(".janelaMaisOpcoes").remove();
-              $(".fa-bars").parent().removeClass("ui-state-hover");
-            }, 100);
-            var _0xe769d4 = _0x16dd6f.data("divId"),
-              _0x4f5ede = _0x16dd6f.find(".ui-tabs-panel:visible:first").data("divId"),
-              _0x7a66f = _0x3c4f4e.parent().find(".ui-dialog-content:first").attr("id");
-            _0x7a66f = $("#" + _0x7a66f).data("janelaHref");
-            var _0x4436d9 = $("#" + _0x4f5ede + " form:first")
-                .parent()
-                .data("divIdRoot"),
-              _0x528b1c = $("#" + _0x4f5ede + " form:first")
-                .parent()
-                .data("divId"),
-              _0x21fc04 = $("#" + _0x4f5ede + " form:first")
-                .parent()
-                .data("href");
-            if (typeof _0x21fc04 == "undefined") {
-              _0x21fc04 = $("#" + _0x4f5ede).data("href");
-              _0x4436d9 = $("#" + _0x4f5ede).data("divIdRoot");
-              _0x528b1c = $("#" + _0x4f5ede).data("divId");
-            }
-            if (typeof _0x21fc04 != "undefined") {
-              var _0x458df1 = _0x21fc04.split("/");
-              if (_0x458df1[3] == "form") {
-                var _0x6396c9 = $("#" + _0x528b1c).data("sqlPesquisa"),
-                  _0xf423d0 = $("#" + _0x528b1c).data("labelPesquisa"),
-                  _0x36fbb1 = $("#" + _0x528b1c).data("sqlExtra");
-                if (_0x6396c9) {
-                  eval(
-                    "var _0x529d95 = _0x9b9adc;abrirJanela(![], _0x4436d9, _0x4f5ede, unique(), '', 'Pesquisa', '/sistema/funcoes/contentPesquisaFormulario/contentPesquisaFormulario/', '&sql=' + encodeURIComponent(_0x6396c9) + _0x529d95(910) + encodeURIComponent(_0x36fbb1) + _0x529d95(1686) + encodeURIComponent(_0xf423d0) + _0x529d95(1299) + encodeURIComponent(_0xe769d4), [\n    375,\n    75\n]);",
-                  );
-                }
-              }
-            }
-          } else {
-            if (_0x40af72 == "primeiro") primeiroId(_0x16dd6f, _0x6f4a76, _0x5bc0b4, _0x3c4f4e);
-            else {
-              if (_0x40af72 == "anterior") voltarId(_0x16dd6f, _0x6f4a76, _0x5bc0b4, _0x3c4f4e);
-              else {
-                if (_0x40af72 == "proximo") avancarId(_0x16dd6f, _0x6f4a76, _0x5bc0b4, _0x3c4f4e);
-                else if (_0x40af72 == "ultimo") {
-                  ultimoId(_0x16dd6f, _0x6f4a76, _0x5bc0b4, _0x3c4f4e);
-                }
-              }
-            }
-          }
-        }
-      }
-    }
-  }
-}
-function filtroOrdem(_0x46ea93, _0x56f06d, _0x407bbe, _0xc65229, _0x1062fa) {
-  _0x46ea93.stopPropagation();
-  $("#" + _0x56f06d).showLoading();
-  var _0x133afc = "";
-  if (_0x46ea93.ctrlKey) {
-    _0x133afc = "true";
-  }
-  $.getJSON(
-    "/sistema/funcoes/gridFiltro/ordenar/?ajax=true&ordem=" +
-      encodeURIComponent(_0xc65229) +
-      "&grid=" +
-      encodeURIComponent(_0x407bbe) +
-      "&ascdesc=" +
-      encodeURIComponent(_0x1062fa) +
-      "&ctrlKey=" +
-      _0x133afc +
-      "&callback=?",
-    function (_0x57f9ba) {
-      $("#" + _0x56f06d).hideLoading();
-      if (_0x57f9ba.code) divRefresh(_0x56f06d, true);
-      else {
-        var _0x531981 = {
-          Fechar: function () {
-            $(this).dialog("destroy").remove();
-          },
-        };
-        dialogConfirm("Erro", _0x57f9ba.data, _0x531981);
-      }
-    },
-  );
-  return false;
-}
-function personalizarAddDelFiltro(
-  _0x34bc09,
-  _0x21e685,
-  _0x17931e,
-  _0x3c8946,
-  _0x178d95,
-  _0x431c09,
-  _0x5aa2a0,
-) {
-  _0x34bc09.stopPropagation();
-  $("#" + _0x21e685).showLoading();
-  $.getJSON(
-    "/sistema/personalizacaoGrid/form_func-ajax/adicionarRemoverFiltro/?ajax=true&colunaValor=" +
-      encodeURIComponent(_0x178d95) +
-      "&titulo=" +
-      encodeURIComponent(_0x17931e) +
-      "&grid=" +
-      encodeURIComponent(_0x3c8946) +
-      "&acao=" +
-      encodeURIComponent(_0x431c09) +
-      "&having=" +
-      (_0x5aa2a0 ? "S" : "") +
-      "&callback=?",
-    function (_0x29c0ab) {
-      $("#" + _0x21e685).hideLoading();
-      if (_0x29c0ab.code) divRefresh(_0x21e685, true);
-      else {
-        var _0x3de84f = {
-          Fechar: function () {
-            $(this).dialog("destroy").remove();
-          },
-        };
-        dialogConfirm("Erro", _0x29c0ab.data, _0x3de84f);
-      }
-    },
-  );
-  return false;
-}
-function personalizarAddDelTotais(
-  _0x9f91dd,
-  _0x2be316,
-  _0x52f829,
-  _0x205c94,
-  _0x5af05c,
-  _0x7ff201,
-  _0x329142,
-) {
-  _0x9f91dd.stopPropagation();
-  $("#" + _0x2be316).showLoading();
-  $.getJSON(
-    "/sistema/personalizacaoGrid/form_func-ajax/adicionarRemoverTotais/?ajax=true&colunaValor=" +
-      encodeURIComponent(_0x5af05c) +
-      "&titulo=" +
-      encodeURIComponent(_0x52f829) +
-      "&grid=" +
-      encodeURIComponent(_0x205c94) +
-      "&acao=" +
-      encodeURIComponent(_0x7ff201) +
-      "&totalizador=" +
-      encodeURIComponent(_0x329142) +
-      "&callback=?",
-    function (_0x1a05c2) {
-      $("#" + _0x2be316).hideLoading();
-      if (_0x1a05c2.code) divRefresh(_0x2be316, true);
-      else {
-        var _0x49f8c0 = {
-          Fechar: function () {
-            $(this).dialog("destroy").remove();
-          },
-        };
-        dialogConfirm("Erro", _0x1a05c2.data, _0x49f8c0);
-      }
-    },
-  );
-  return false;
-}
-function personalizarGrid(
-  _0x2b3a97,
-  _0x31de77,
-  _0x3b32a5,
-  _0x57d91d,
-  _0x2df982,
-  _0x202187,
-  _0x257fc8,
-  _0x32db77,
-) {
-  _0x2b3a97.stopPropagation();
-  if (_0x257fc8 != "colunaCorDeFundo" || _0x32db77 == "remover") {
-    $("#" + _0x3b32a5).showLoading();
-  }
-  let _0x54b06a = "";
-  if (_0x257fc8 == "colunaExibir") _0x54b06a = "";
-  else {
-    if (_0x257fc8 == "colunaTitulo") {
-      _0x54b06a = prompt("Alterar título da coluna", _0x57d91d);
-      if (!_0x54b06a) {
-        $(".colunaAcoes").remove();
-        $("#" + _0x3b32a5).hideLoading();
-        return false;
-      }
-    } else {
-      if (_0x257fc8 == "colunaCorDeFundo" && _0x32db77 != "remover") {
-        var _0x427cc2 = $(".colunaAcoes:first"),
-          _0x34ad0f = $(_0x427cc2.data("th")),
-          _0x2c2364 = false,
-          _0x358fa3 = +25;
-        if (_0x427cc2.hasClass("dropup")) {
-          _0x2c2364 = true;
-          _0x358fa3 = -5;
-        }
-        var _0x568276 = _0x34ad0f.offset().left + _0x34ad0f.width() + _0x358fa3,
-          _0x2899f1 = false;
-        if (250 + _0x568276 > $("body").width() - 10) {
-          _0x2899f1 = true;
-          _0x568276 = _0x34ad0f.offset().left;
-        }
-        $('<span id="picker"></span>')
-          .css({
-            display: "block",
-            position: "absolute",
-            float: "left",
-            top: _0x34ad0f.offset().top + _0x34ad0f.height() - 14,
-            left: _0x568276,
-            "z-index": 10000,
-          })
-          .appendTo("body");
-        var _0x57305b = new Picker({
-          parent: document.querySelector("#picker"),
-          color: "gray",
-          popup: _0x2c2364 ? "top" : _0x2899f1 ? "left" : "right",
-          onDone: function (_0x2489b4) {
-            _0x54b06a = _0x2489b4.hex + "," + shadeColor(_0x2489b4.hex, -20);
-            $("#picker").remove();
-            $.getJSON(
-              "/sistema/personalizacaoGrid/form_func-ajax/personalizarGrid/?ajax=true&colunaValor=" +
-                encodeURIComponent(_0x202187) +
-                "&colunaTitulo=" +
-                encodeURIComponent(_0x57d91d) +
-                "&grid=" +
-                encodeURIComponent(_0x2df982) +
-                "&opcao=" +
-                encodeURIComponent(_0x257fc8) +
-                "&opcaoValor=" +
-                encodeURIComponent(_0x54b06a) +
-                "&callback=?",
-              function (_0x5e22e3) {
-                $("#" + _0x3b32a5).hideLoading();
-                if (_0x5e22e3.code) divRefresh(_0x3b32a5, true);
-                else {
-                  var _0x507a84 = {
-                    Fechar: function () {
-                      $(this).dialog("destroy").remove();
-                    },
-                  };
-                  dialogConfirm("Erro", _0x5e22e3.data, _0x507a84);
-                }
-              },
-            );
-          },
-          onClose: function () {
-            _0x57305b.destroy();
-            $("#picker").remove();
-          },
-        });
-        _0x57305b.show();
-        $(".colunaAcoes").remove();
-        return false;
-      } else {
-        if (_0x257fc8 == "colunaCorDeFundo" && _0x32db77 == "remover") _0x54b06a = "";
-        else {
-          if (_0x257fc8 == "callback") {
-            _0x54b06a = prompt("Alterar nome do callback", _0x32db77);
-            if (_0x54b06a == null) {
-              $(".colunaAcoes").remove();
-              $("#" + _0x3b32a5).hideLoading();
-              return false;
-            }
-          } else {
-            if (_0x257fc8 == "colunaCasasDecimais") {
-              _0x54b06a = prompt("Número de casas decimais", _0x32db77);
-              if (_0x54b06a == null) {
-                $(".colunaAcoes").remove();
-                $("#" + _0x3b32a5).hideLoading();
-                return false;
-              }
-            } else _0x54b06a = _0x32db77;
-          }
-        }
-      }
-    }
-  }
-  extra = _0x257fc8 == "callback" ? "&alterandoPara=" : "";
-  $.getJSON(
-    "/sistema/personalizacaoGrid/form_func-ajax/personalizarGrid/?ajax=true" +
-      "&colunaValor=" +
-      encodeURIComponent(_0x202187) +
-      "&colunaTitulo=" +
-      encodeURIComponent(_0x57d91d) +
-      "&grid=" +
-      encodeURIComponent(_0x2df982) +
-      "&opcao=" +
-      encodeURIComponent(_0x257fc8) +
-      "&opcaoValor=" +
-      encodeURIComponent(_0x54b06a) +
-      extra +
-      "&callback=?",
-    function (_0x3399af) {
-      $("#" + _0x3b32a5).hideLoading();
-      if (_0x3399af.code) divRefresh(_0x3b32a5, true);
-      else {
-        var _0x4b2bab = {
-          Fechar: function () {
-            $(this).dialog("destroy").remove();
-          },
-        };
-        dialogConfirm("Erro", _0x3399af.data, _0x4b2bab);
-      }
-    },
-  );
-  return false;
-}
+
 function shadeColor(_0xc12dfb, _0x2c87d4) {
   var _0x26bd94 = parseInt(_0xc12dfb.substring(1, 3), 16),
     _0x1b12a8 = parseInt(_0xc12dfb.substring(3, 5), 16),
@@ -8118,688 +9815,110 @@ function shadeColor(_0xc12dfb, _0x2c87d4) {
       _0x469023.toString(16).length == 1 ? "0" + _0x469023.toString(16) : _0x469023.toString(16);
   return "#" + _0x21f2f8 + _0x37a0b3 + _0x153920;
 }
-function acoesGrid(_0x213e4b, _0x1a3553, _0x67fd3e, _0x231767, _0xa43107, _0x44cf0, _0x49970b) {
-  var _0x1a3553 = typeof _0x1a3553 == "undefined" ? false : _0x1a3553,
-    _0x67fd3e = typeof _0x67fd3e == "undefined" ? false : _0x67fd3e,
-    _0x231767 = typeof _0x231767 == "undefined" ? false : _0x231767,
-    _0xa43107 = typeof _0xa43107 == "undefined" ? false : _0xa43107,
-    _0x44cf0 = typeof _0x44cf0 == "undefined" ? true : _0x44cf0,
-    _0x49970b = typeof _0x49970b == "undefined" ? false : _0x49970b,
-    _0x210771 = $(_0x213e4b),
-    _0x2ef8a4 = getDivIdTab(_0x210771);
-  if (_0x1a3553) {
-    var _0x4b030d = $("#" + _0x2ef8a4);
-    _0x4b030d.showLoading();
-    $.ajax({
-      url: _0x4b030d.data("href"),
-      dataType: "html",
-      data:
-        "ajax=true&clearFILTER=true&divIdRoot=" +
-        _0x4b030d.data("divIdRoot") +
-        "&divIdParent=" +
-        _0x4b030d.data("divIdParent") +
-        "&divIdParentChain=" +
-        _0x4b030d.data("divIdParentChain") +
-        "&divId=" +
-        _0x4b030d.data("divId") +
-        "&divIdChain=" +
-        _0x4b030d.data("divIdChain") +
-        _0x4b030d.data("vars"),
-      success: function (_0x270fb) {
-        _0x4b030d.hideLoading();
-        divRefresh(_0x2ef8a4);
-        return false;
-      },
-    });
-  }
-  if (_0x231767 || _0xa43107 || _0x49970b || _0x67fd3e) {
-    var _0x4b030d = $("#" + _0x2ef8a4),
-      _0x49eed2 = _0x4b030d.data("href").match(/\/(.*)/);
-    _0x49eed2 = _0x49eed2[1];
-    if (_0x49eed2.match(/etc011GridPivot/)) {
-      acoesGridImpHtml(_0x2ef8a4, "", _0x231767, _0xa43107, false, _0x49970b);
-      return false;
-    } else {
-      _0x4b030d.showLoading();
-      $.ajax({
-        url: _0x4b030d.data("href"),
-        dataType: "html",
-        data: "ajax=true&gridFiltrado=true&pegarHTMLColunas=true" + _0x4b030d.data("vars"),
-        type: "post",
-        success: function (_0x7f4c2f) {
-          _0x4b030d.hideLoading();
-          var _0x1c4c76 = _0x7f4c2f.match(/<pegarHTMLColunas>([\s\S]*)<\/pegarHTMLColunas>/m),
-            _0x4d3e87 = _0x1c4c76[1];
-          acoesGridImpHtml(
-            _0x2ef8a4,
-            _0x4d3e87,
-            _0x231767,
-            _0xa43107,
-            _0x44cf0,
-            _0x49970b,
-            _0x67fd3e,
-          );
-          return false;
-        },
-      });
-    }
-    return false;
-  }
-  return false;
+
+function setCookie(_0x55a013, _0x449acc, _0x34539b, _0x44c30b) {
+  var _0x44c30b = typeof _0x44c30b == "undefined" ? true : false,
+    _0x4db6eb = new Date();
+  _0x4db6eb.setTime(_0x4db6eb.getTime() + _0x34539b * 1000);
+  if (_0x44c30b)
+    var _0x450e0c =
+      escape(_0x449acc) + (_0x34539b == null ? "" : "; expires=" + _0x4db6eb.toUTCString());
+  else var _0x450e0c = escape(_0x449acc);
+  document.cookie = _0x55a013 + "=" + _0x450e0c + "; path=/";
 }
-function acoesGridImpHtml(
-  _0x33d4e1,
-  _0xee598e,
-  _0x11de9f,
-  _0x425b02,
-  _0x354648,
-  _0x3f2257,
-  _0x4da697,
-) {
-  var _0x409fb2 = $("#" + _0x33d4e1),
-    _0x5e58cd = "<form><table>",
-    _0x1e258c = _0xee598e.split("---"),
-    _0x1a4fb0 = -1,
-    _0x6b0960 = "";
-  $.each(_0x1e258c, function (_0x4be913, _0x36ae66) {
-    if (!isempty(_0x36ae66)) {
-      var _0x208d35 = "",
-        _0x2d5be5 = "",
-        _0xef3bb0 = "",
-        _0x545f20 = true,
-        _0x49852e = true,
-        _0x1a1563 = _0x36ae66.split(/\n|\r\n/);
-      $.each(_0x1a1563, function (_0x26a29d, _0x19f2f9) {
-        _0x19f2f9 = trim(_0x19f2f9);
-        if (!isempty(_0x19f2f9)) {
-          var _0x19f2f9 = _0x19f2f9.match(/(.*) ?\[([\s\S]*)\]/i);
-          if (!_0x19f2f9) return true;
-          if ($.trim(_0x19f2f9[1]) == "colunaExibir" && isempty($.trim(_0x19f2f9[2]))) {
-            _0x545f20 = false;
-          }
-          if ($.trim(_0x19f2f9[1]) == "colunaValor") {
-            _0x208d35 = $.trim(_0x19f2f9[2]);
-          }
-          if ($.trim(_0x19f2f9[1]) == "colunaValor64") {
-            _0x2d5be5 = $.trim(_0x19f2f9[2]);
-          }
-          if ($.trim(_0x19f2f9[1]) == "colunaTitulo") {
-            _0xef3bb0 = $.trim(_0x19f2f9[2]);
-          }
-          if ($.trim(_0x19f2f9[1]) == "colunaMarcado") {
-            _0x49852e = $.trim(_0x19f2f9[2]);
-          }
-        }
-      });
-      if (!isempty(_0xef3bb0) && (_0x545f20 || _0x49852e)) {
-        if (isempty(_0xef3bb0)) {
-          _0xef3bb0 = _0x208d35;
-        }
-        if (_0x545f20) {
-          _0x1a4fb0++;
-          if (_0x1a4fb0 == 0 || _0x1a4fb0 % 4 == 0) {
-            if (_0x1a4fb0 % 4 == 0) {
-              _0x5e58cd += "</tr>";
-            }
-            _0x5e58cd += "<tr>";
-          }
-          if (_0x49852e) {
-            _0x6b0960 += "&" + _0x2d5be5 + "=1";
-            _0x5e58cd +=
-              '<td><input type="checkbox" name="' +
-              _0x2d5be5 +
-              '" value="1" checked="checked" onclick="impSelecionar(\'' +
-              _0x33d4e1 +
-              "', this);\" /> " +
-              _0xef3bb0 +
-              "</td>";
-          } else {
-            _0x5e58cd +=
-              '<td><input type="checkbox" name="' +
-              _0x2d5be5 +
-              '" value="1" onclick="impSelecionar(\'' +
-              _0x33d4e1 +
-              "', this);\" /> " +
-              _0xef3bb0 +
-              "</td>";
-          }
-        }
-      }
-    }
-  });
-  _0x5e58cd += "</table></form>";
-  var _0x3c86e1,
-    _0x474c2d = function (_0x9cc31) {
-      $.ajax({
-        url: "/sistema/personalizacaoGrid/form_func-ajax/listarSelecao/",
-        dataType: "jsonp",
-        data:
-          "ajax=true&md5=" +
-          encodeURIComponent(_0x409fb2.data("md5")) +
-          "&nome=" +
-          encodeURIComponent(_0x9cc31),
-        type: "get",
-        success: function (_0x1f6378) {
-          var _0x4de0bb = $(".ui-dialog-content:last");
-          _0x4de0bb.find("#selecaoSalvos").remove();
-          if (isempty(_0x9cc31)) {
-            $(".ui-dialog-buttonset:last").find("button:eq(3)").hide();
-          } else {
-            $(".ui-dialog-buttonset:last").find("button:eq(3)").show();
-          }
-          if (_0x1f6378.code) {
-            _0x3c86e1 = _0x1f6378.data;
-            $(
-              '<tr id="selecaoSalvos"><td colspan="10" style="padding: 0 10px 9px 6px;">Relatórios: ' +
-                _0x1f6378.html +
-                "</td></tr>",
-            ).prependTo(_0x4de0bb.find("table"));
-            _0x4de0bb.find("#selecaoSalvos select").change(function () {
-              if (!isempty($(this).val()))
-                $(".ui-dialog-buttonset:last").find("button:eq(3)").show();
-              else {
-                _0x4de0bb.find("p:first").html(_0x5e58cd);
-                _0x474c2d();
-                return true;
-              }
-              _0x4de0bb.find('input[type="checkbox"]').prop("checked", false);
-              $.each(_0x3c86e1[$(this).val()], function (_0x2d37b6, _0x1425e5) {
-                _0x4de0bb
-                  .find('input[type="checkbox"][name="' + _0x1425e5 + '"]')
-                  .prop("checked", true);
-              });
-            });
-          }
-        },
-      });
-    };
-  if (_0x425b02) {
-    if (!_0x354648) {
-      abrirJanela(
-        false,
-        _0x409fb2.data("divIdRoot"),
-        _0x33d4e1,
-        unique(),
-        "",
-        "Enviar um Email",
-        "/etc/etc006/content/etc006ContentEmailEnviar/",
-        "&sendGriHTML=" + encodeURIComponent(_0x6b0960),
-        [900, 550],
-      );
-      return false;
-    }
-    var _0x49780f = {
-      "Enviar via E-mail": function () {
-        abrirJanela(
-          false,
-          _0x409fb2.data("divIdRoot"),
-          _0x33d4e1,
-          unique(),
-          "",
-          "Enviar um Email",
-          "/etc/etc006/content/etc006ContentEmailEnviar/",
-          "&sendGriHTML=" +
-            encodeURIComponent($(this).closest(".ui-dialog").find("form").serialize()),
-          [900, 550],
-        );
-        $(this).dialog("destroy").remove();
-      },
-      Fechar: function () {
-        $(this).dialog("destroy").remove();
-      },
-    };
+
+function getCookie(_0x2bcacd) {
+  var _0x49f59c,
+    _0x5796eb,
+    _0x47f6d6,
+    _0x5ac383 = document.cookie.split(";");
+  for (_0x49f59c = 0; _0x49f59c < _0x5ac383.length; _0x49f59c++) {
+    _0x5796eb = _0x5ac383[_0x49f59c].substr(0, _0x5ac383[_0x49f59c].indexOf("="));
+    _0x47f6d6 = _0x5ac383[_0x49f59c].substr(_0x5ac383[_0x49f59c].indexOf("=") + 1);
+    _0x5796eb = _0x5796eb.replace(/^\s+|\s+$/g, "");
+    if (_0x5796eb == _0x2bcacd) return unescape(_0x47f6d6);
+  }
+}
+
+function trim(_0x21b417, _0x1a18f0) {
+  var _0x1cf284,
+    _0x55d18f = 0,
+    _0x100d25 = 0;
+  _0x21b417 += "";
+  if (!_0x1a18f0) {
+    _0x1cf284 =
+      " \n\r\t\f\xA0\u2000\u2001\u2002\u2003\u2004\u2005\u2006\u2007\u2008\u2009\u200A​\u2028\u2029\u3000";
   } else {
-    if (!_0x354648) {
-      if (_0x3f2257) {
-        _0x409fb2.showLoading();
-        $.ajax({
-          url: "/sistema/funcoes/gerar/pdf/",
-          dataType: "html",
-          data:
-            "ajax=true&link=" +
-            encodeURIComponent(
-              _0x409fb2.data("href") +
-                "?ajax=true&generateHTML=true&titleTab=" +
-                _0x409fb2.data("titleTab") +
-                _0x409fb2.data("vars") +
-                "&" +
-                _0x6b0960,
-            ),
-          success: function (_0x329728) {
-            _0x409fb2.hideLoading();
-            $("<div>")
-              .addClass("dummyTmp")
-              .css({
-                display: "none",
-                position: "fixed",
-              })
-              .html(_0x329728)
-              .appendTo("body");
-            return false;
-          },
-        });
-        $(this).dialog("destroy").remove();
-      } else if (_0x4da697) {
-        _0x409fb2.showLoading();
-        $.ajax({
-          url: _0x409fb2.data("href"),
-          dataType: "html",
-          data:
-            "ajax=true&gridFiltrado=true&generateCSV=true&divIdRoot=" +
-            _0x409fb2.data("divIdRoot") +
-            "&divIdParent=" +
-            _0x409fb2.data("divIdParent") +
-            "&divIdParentChain=" +
-            _0x409fb2.data("divIdParentChain") +
-            "&divId=" +
-            _0x409fb2.data("divId") +
-            "&divIdChain=" +
-            _0x409fb2.data("divIdChain") +
-            _0x409fb2.data("vars"),
-          success: function (_0x298f87) {
-            _0x409fb2.hideLoading();
-            $("<div>")
-              .addClass("dummyTmp")
-              .css({
-                display: "none",
-                position: "fixed",
-              })
-              .html(_0x298f87)
-              .appendTo("body");
-            return false;
-          },
-          error: function () {
-            _0x409fb2.hideLoading();
-            alert(
-              "Não foi possível gerar o CSV. Tente novamente em alguns instantes ou refine os filtros.",
-            );
-          },
-        });
-      } else {
-        nova_janela(
-          _0x409fb2.data("href") +
-            "?ajax=true&generateHTML=true&titleTab=" +
-            _0x409fb2.data("titleTab") +
-            _0x409fb2.data("vars") +
-            "&" +
-            $("<div></div>").html(_0x5e58cd).find("form").serialize(),
-          20,
-          20,
-          900,
-          700,
-          "no",
-          "no",
-          "no",
-          "no",
-          "yes",
-          "yes",
-          0,
-        );
-      }
-      return false;
-    }
-    var _0x49780f = {
-      Fechar: function () {
-        $(this).dialog("destroy").remove();
-      },
-      Imprimir: function () {
-        var _0x9463e2 = $("#selecaoSalvos select").val();
-        if (typeof _0x9463e2 == "undefined") {
-          _0x9463e2 = "";
-        }
-        if (_0x3f2257) {
-          _0x409fb2.showLoading();
-          $.ajax({
-            url: "/sistema/funcoes/gerar/pdf/",
-            dataType: "html",
-            data:
-              "ajax=true&titulo=" +
-              encodeURIComponent(_0x9463e2) +
-              "&link=" +
-              encodeURIComponent(
-                _0x409fb2.data("href") +
-                  "?ajax=true&generateHTML=true&titleTab=" +
-                  _0x409fb2.data("titleTab") +
-                  _0x409fb2.data("vars") +
-                  "&" +
-                  $(this).closest(".ui-dialog").find("form").serialize(),
-              ),
-            type: "post",
-            success: function (_0x5b9c39) {
-              _0x409fb2.hideLoading();
-              $("<div>")
-                .addClass("dummyTmp")
-                .css({
-                  display: "none",
-                  position: "fixed",
-                })
-                .html(_0x5b9c39)
-                .appendTo("body");
-              return false;
-            },
-          });
-          $(this).dialog("destroy").remove();
-        } else if (_0x4da697) {
-          _0x409fb2.showLoading();
-          $.ajax({
-            url: _0x409fb2.data("href"),
-            dataType: "html",
-            data:
-              "ajax=true&gridFiltrado=true&generateCSV=true&divIdRoot=" +
-              _0x409fb2.data("divIdRoot") +
-              "&divIdParent=" +
-              _0x409fb2.data("divIdParent") +
-              "&divIdParentChain=" +
-              _0x409fb2.data("divIdParentChain") +
-              "&divId=" +
-              _0x409fb2.data("divId") +
-              "&divIdChain=" +
-              _0x409fb2.data("divIdChain") +
-              _0x409fb2.data("vars") +
-              "&" +
-              $(this).closest(".ui-dialog").find("form").serialize(),
-            type: "post",
-            success: function (_0x33ccf7) {
-              _0x409fb2.hideLoading();
-              $("<div>")
-                .addClass("dummyTmp")
-                .css({
-                  display: "none",
-                  position: "fixed",
-                })
-                .html(_0x33ccf7)
-                .appendTo("body");
-              return false;
-            },
-            error: function () {
-              _0x409fb2.hideLoading();
-              alert(
-                "Não foi possível gerar o CSV. Tente novamente em alguns instantes ou refine os filtros.",
-              );
-            },
-          });
-        } else {
-          nova_janela(
-            _0x409fb2.data("href") +
-              "?ajax=true&titulo=" +
-              encodeURIComponent(_0x9463e2) +
-              "&generateHTML=true&titleTab=" +
-              _0x409fb2.data("titleTab") +
-              _0x409fb2.data("vars") +
-              "&" +
-              $(this).closest(".ui-dialog").find("form").serialize(),
-            20,
-            20,
-            900,
-            700,
-            "no",
-            "no",
-            "no",
-            "no",
-            "yes",
-            "yes",
-            0,
-          );
-          $(this).dialog("destroy").remove();
-        }
-      },
-      "Salvar relatório": function () {
-        var _0x333a3e = [];
-        $('.ui-dialog:last input[type="checkbox"]').each(function () {
-          if ($(this).is(":checked")) {
-            _0x333a3e.push($(this).attr("name"));
-          }
-        });
-        var _0xbfacc8 = prompt("Nome do relatório");
-        if (typeof _0xbfacc8 == "string") {
-          if (isempty(_0xbfacc8)) {
-            alert("É necessário informar um nome.");
-          } else {
-            $.ajax({
-              url: "/sistema/personalizacaoGrid/form_func-ajax/salvarSelecao/",
-              dataType: "jsonp",
-              data:
-                "ajax=true&md5=" +
-                encodeURIComponent(_0x409fb2.data("md5")) +
-                "&campos=" +
-                encodeURIComponent(JSON.stringify(_0x333a3e)) +
-                "&titulo=" +
-                encodeURIComponent(_0xbfacc8),
-              type: "post",
-              success: function (_0x503e1a) {
-                _0x474c2d(_0xbfacc8);
-                alert("O relatório foi salvo!");
-              },
-            });
-          }
-        }
-      },
-      "Apagar relatório": function () {
-        var _0x37ceaf = $("#selecaoSalvos select").val();
-        if (!isempty(_0x37ceaf)) {
-          $.ajax({
-            url: "/sistema/personalizacaoGrid/form_func-ajax/apagarSelecao/",
-            dataType: "jsonp",
-            data:
-              "ajax=true&md5=" +
-              encodeURIComponent(_0x409fb2.data("md5")) +
-              "&titulo=" +
-              encodeURIComponent(_0x37ceaf),
-            type: "post",
-            success: function (_0x37e5ea) {
-              _0x474c2d();
-              alert("O relatório salvo foi apagado!");
-            },
-          });
-        }
-      },
-    };
+    _0x1a18f0 += "";
+    _0x1cf284 = _0x1a18f0.replace(/([\[\]\(\)\.\?\/\*\{\}\+\$\^\:])/g, "$1");
   }
-  dialogConfirm("Relatório", _0x5e58cd, _0x49780f);
-  $(".ui-dialog-buttonset:last").css("width", "100%").find("button").css("float", "right");
-  $(".ui-dialog-buttonset:last").find("button:eq(2)").css({
-    float: "left",
-  });
-  $(".ui-dialog-buttonset:last").find("button:eq(3)").css({
-    float: "left",
-    display: "none",
-  });
-  _0x474c2d();
-}
-function impSelecionar(_0x340817, _0x4f54f1) {
-  var _0x1a83d7 = $("#" + _0x340817);
-  $.ajax({
-    url: "/sistema/personalizacaoGrid/form_func-ajax/impSelecionar/",
-    dataType: "jsonp",
-    type: "post",
-    data:
-      "ajax=true&coluna=" +
-      encodeURIComponent($(_0x4f54f1).attr("name")) +
-      "&valor=" +
-      encodeURIComponent($(_0x4f54f1).is(":checked") ? "1" : "") +
-      "&pesquisaGridId=" +
-      "&grid=" +
-      encodeURIComponent(_0x1a83d7.data("href")) +
-      _0x1a83d7.data("vars"),
-    success: function (_0x4f997f) {
-      return false;
-    },
-  });
-}
-function gridAudit(_0x3a70e6, _0x8febfc, _0x43a135) {
-  var _0x43a135 = typeof _0x43a135 == "undefined" ? "" : _0x43a135,
-    _0x3c2659 = gridPegarDivId(_0x3a70e6),
-    _0x4b10de = $("#" + _0x3c2659);
-  abrirJanela(
-    false,
-    _0x4b10de.data("divIdRoot"),
-    _0x4b10de.data("divId"),
-    unique(),
-    "",
-    "Auditoria de inclusão/alteração/exclusão de registros",
-    "/etc/etc007/content/etc007ContentAuditoria/",
-    "&tabela=" + encodeURIComponent(_0x8febfc) + "&id=" + encodeURIComponent(_0x43a135),
-  );
-}
-function trocarEmp(_0xc20158, _0x54d600, _0x2bf515) {
-  var _0x2bf515 = typeof _0x2bf515 == "undefined" ? "" : _0x2bf515,
-    _0x1fac8e = gridPegarDivId(_0xc20158),
-    _0xa148a1 = $("#" + _0x1fac8e);
-  abrirJanela(
-    false,
-    _0xa148a1.data("divIdRoot"),
-    _0xa148a1.data("divId"),
-    unique(),
-    "",
-    "Trocar para outra empresa",
-    "/sistema/funcoes/trocarEmpresa/content/",
-    "&tabela=" +
-      encodeURIComponent(_0x54d600) +
-      "&id=" +
-      encodeURIComponent(_0x2bf515) +
-      "&divRefresh=" +
-      encodeURIComponent(_0xa148a1.data("divIdParent")),
-    [550, 140],
-  );
-}
-function voltarId(_0x15aa9e, _0xc27a72, _0xe8d081, _0x16d8a0) {
-  var _0xc27a72 = typeof _0xc27a72 == "undefined" ? "" : _0xc27a72,
-    _0x450009 = _0x15aa9e.find("form:first").attr("navSql"),
-    _0x56ec82 = _0x15aa9e.find("form:first").attr("orderSql");
-  $.getJSON(
-    "/sistema/funcoes/controleFormulario/idAnterior/?ajax=true&id=" +
-      encodeURIComponent(_0xc27a72) +
-      "&tabela=" +
-      encodeURIComponent(_0xe8d081) +
-      "&navSql=" +
-      encodeURIComponent(_0x450009) +
-      "&orderSql=" +
-      encodeURIComponent(_0x56ec82) +
-      "&callback=?",
-    function (_0x26d38a) {
-      if (_0x26d38a.code) {
-        var _0x419358 = _0x26d38a.data,
-          _0x399779 = gridPegarDivId(_0x15aa9e);
-        divSetarAcaoId(_0x399779, _0x419358);
-        $(_0x16d8a0).data("id", _0x419358);
-        divRefresh(_0x399779, true);
-      }
-    },
-  );
-}
-function avancarId(_0xd54945, _0x13458f, _0x8788f0, _0x5a1d9a) {
-  var _0x13458f = typeof _0x13458f == "undefined" ? "" : _0x13458f,
-    _0x1a9943 = _0xd54945.find("form:first").attr("navSql"),
-    _0x564730 = _0xd54945.find("form:first").attr("orderSql");
-  $.getJSON(
-    "/sistema/funcoes/controleFormulario/idProximo/?ajax=true&id=" +
-      encodeURIComponent(_0x13458f) +
-      "&tabela=" +
-      encodeURIComponent(_0x8788f0) +
-      "&navSql=" +
-      encodeURIComponent(_0x1a9943) +
-      "&orderSql=" +
-      encodeURIComponent(_0x564730) +
-      "&callback=?",
-    function (_0x145bae) {
-      if (_0x145bae.code) {
-        var _0x104e59 = _0x145bae.data,
-          _0x6e1dac = gridPegarDivId(_0xd54945);
-        divSetarAcaoId(_0x6e1dac, _0x104e59);
-        $(_0x5a1d9a).data("id", _0x104e59);
-        divRefresh(_0x6e1dac, true);
-      }
-    },
-  );
-}
-function primeiroId(_0x5ab2d5, _0x40a46a, _0x396dd8, _0x83ffcf) {
-  var _0x40a46a = typeof _0x40a46a == "undefined" ? "" : _0x40a46a,
-    _0x7c57e5 = _0x5ab2d5.find("form:first").attr("navSql"),
-    _0x144511 = _0x5ab2d5.find("form:first").attr("orderSql");
-  $.getJSON(
-    "/sistema/funcoes/controleFormulario/idPrimeiro/?ajax=true&id=" +
-      encodeURIComponent(_0x40a46a) +
-      "&tabela=" +
-      encodeURIComponent(_0x396dd8) +
-      "&navSql=" +
-      encodeURIComponent(_0x7c57e5) +
-      "&orderSql=" +
-      encodeURIComponent(_0x144511) +
-      "&callback=?",
-    function (_0x57350) {
-      if (_0x57350.code) {
-        var _0x1ce989 = _0x57350.data,
-          _0x2e4a59 = gridPegarDivId(_0x5ab2d5);
-        divSetarAcaoId(_0x2e4a59, _0x1ce989);
-        $(_0x83ffcf).data("id", _0x1ce989);
-        divRefresh(_0x2e4a59, true);
-      }
-    },
-  );
-}
-function ultimoId(_0x276f07, _0x30c7ed, _0x2dcbc1, _0x499c1a) {
-  var _0x30c7ed = typeof _0x30c7ed == "undefined" ? "" : _0x30c7ed,
-    _0x4427ab = _0x276f07.find("form:first").attr("navSql"),
-    _0x39a387 = _0x276f07.find("form:first").attr("orderSql");
-  $.getJSON(
-    "/sistema/funcoes/controleFormulario/idUltimo/?ajax=true&id=" +
-      encodeURIComponent(_0x30c7ed) +
-      "&tabela=" +
-      encodeURIComponent(_0x2dcbc1) +
-      "&navSql=" +
-      encodeURIComponent(_0x4427ab) +
-      "&orderSql=" +
-      encodeURIComponent(_0x39a387) +
-      "&callback=?",
-    function (_0x5138f5) {
-      if (_0x5138f5.code) {
-        var _0x39fa68 = _0x5138f5.data,
-          _0x36d498 = gridPegarDivId(_0x276f07);
-        divSetarAcaoId(_0x36d498, _0x39fa68);
-        $(_0x499c1a).data("id", _0x39fa68);
-        divRefresh(_0x36d498, true);
-      }
-    },
-  );
-}
-function gridRefresh(_0x209704) {
-  divRefresh(gridPegarDivId(_0x209704), true);
-  return false;
-}
-function gridPegarDivId(_0x7f90e5) {
-  var _0x329ae7 = $(_0x7f90e5),
-    _0x331266 = false;
-  if (_0x329ae7.closest(".gridOptTop").size() != 0) {
-    _0x329ae7 = _0x329ae7.closest(".gridOptTop");
-  }
-  if (_0x329ae7.parent().hasClass("ui-tabs-panel")) var _0x331266 = _0x329ae7.parent().attr("id");
-  else {
-    if (_0x329ae7.closest(".content-2columnsOrcamento").size() != 0)
-      var _0x331266 = _0x329ae7.closest(".content-2columnsOrcamento").attr("id");
-    else {
-      if (_0x329ae7.closest(".content-2columnsPedido").size() != 0)
-        var _0x331266 = _0x329ae7.closest(".content-2columnsPedido").attr("id");
-      else {
-        if (_0x329ae7.closest(".content-2rows").size() != 0)
-          var _0x331266 = _0x329ae7.closest(".content-2rows").attr("id");
-        else {
-          if (_0x329ae7.closest(".content-3rows").size() != 0)
-            var _0x331266 = _0x329ae7.closest(".content-3rows").attr("id");
-          else {
-            if (_0x329ae7.closest(".ui-tabs-panel").size() != 0)
-              var _0x331266 = _0x329ae7.closest(".ui-tabs-panel").attr("id");
-            else {
-              if (_0x329ae7.closest(".content").size() != 0)
-                var _0x331266 = _0x329ae7.closest(".content").attr("id");
-              else var _0x331266 = _0x329ae7.closest(".ui-dialog-content").attr("id");
-            }
-          }
-        }
-      }
+  _0x55d18f = _0x21b417.length;
+  for (_0x100d25 = 0; _0x100d25 < _0x55d18f; _0x100d25++) {
+    if (_0x1cf284.indexOf(_0x21b417.charAt(_0x100d25)) === -1) {
+      _0x21b417 = _0x21b417.substring(_0x100d25);
+      break;
     }
   }
-  return _0x331266;
+  _0x55d18f = _0x21b417.length;
+  for (_0x100d25 = _0x55d18f - 1; _0x100d25 >= 0; _0x100d25--) {
+    if (_0x1cf284.indexOf(_0x21b417.charAt(_0x100d25)) === -1) {
+      _0x21b417 = _0x21b417.substring(0, _0x100d25 + 1);
+      break;
+    }
+  }
+  return _0x1cf284.indexOf(_0x21b417.charAt(0)) === -1 ? _0x21b417 : "";
 }
+
+function strpos(_0x21ebc7, _0x166d79, _0x5189c6) {
+  var _0x3867be = (_0x21ebc7 + "").indexOf(_0x166d79, _0x5189c6 || 0);
+  return _0x3867be === -1 ? false : _0x3867be;
+}
+
+function Corrige_Numero(_0x331a9a) {
+  _0x331a9a = _0x331a9a.replace(",", "");
+  _0x331a9a = _0x331a9a.replace(".", ",");
+  return _0x331a9a;
+}
+
+function Corrige_Numero_Inverte(_0x22e07b) {
+  _0x22e07b = _0x22e07b.replace(".", "");
+  _0x22e07b = _0x22e07b.replace(",", ".");
+  return _0x22e07b;
+}
+
+function strPad(_0x53b604, _0x12313c, _0x3f4740) {
+  _0x3f4740 = _0x3f4740 || "0";
+  _0x53b604 = _0x53b604 + "";
+  return _0x53b604.length >= _0x12313c
+    ? _0x53b604
+    : new Array(_0x12313c - _0x53b604.length + 1).join(_0x3f4740) + _0x53b604;
+}
+
+async function copyToClipboard(_0x3efa4e) {
+  const _0x3a7dea = $("<textarea>");
+  $("body").append(_0x3a7dea);
+  _0x3a7dea.val(_0x3efa4e).select();
+  try {
+    const _0x2c92eb = document.execCommand("copy");
+    return _0x2c92eb;
+  } catch (_0x54d987) {
+    console.error("execCommand error:", _0x54d987);
+    return false;
+  } finally {
+    _0x3a7dea.remove();
+  }
+}
+
+// --- src/sistema/menu.ts
+// O menu do topo do Hardness.
+
+function menuId(_0x3e2e18) {
+  if (!isset(menuUniques[_0x3e2e18])) {
+    menuUniques[_0x3e2e18] = unique();
+  }
+  return menuUniques[_0x3e2e18];
+}
+
 function carregaMenu() {
   $(".menuvertical a").bind("mouseover", function (_0x3b0492) {
     var _0x15fff7 = $("#topoMenu #barra li a.hover");
@@ -8867,6 +9986,7 @@ function carregaMenu() {
   });
   $(".menuvertical a").bind("click", function () {});
 }
+
 function carregaMenuMobile() {
   $("#barra").bind("scroll", function (_0x37fca6) {
     $(".menuvertical .menu").hide();
@@ -8916,745 +10036,270 @@ function carregaMenuMobile() {
     }, 50);
   });
 }
-$.widget("ui.form", {
-  _init: function () {
-    var _0x34fe36 = this,
-      _0x37ce72 = this.element,
-      _0x1e4f34 = _0x37ce72.find("input, select, textarea");
-    _0x1e4f34.each(function () {
-      var _0x450c25 = $(this);
-      if (_0x450c25.attr("type") != "button" && _0x450c25.attr("type") != "submit") {
-        _0x450c25.addClass("formInput");
-      }
-    });
-    _0x37ce72.find("fieldset").addClass("ui-widget-content");
-    _0x37ce72.find("legend").addClass("ui-widget-header ui-corner-all");
-    _0x37ce72.addClass("ui-widget");
-    $.each(_0x1e4f34, function () {
-      var _0x411ade = $(this);
-      _0x411ade
-        .focusin(function () {
-          currentFocus = this;
-        })
-        .focusout(function () {
-          currentFocus = null;
-        });
-      _0x411ade.addClass("ui-state-default ui-corner-all");
-      _0x411ade.wrap("<label />");
-      if (_0x411ade.is(":reset ,:submit")) _0x34fe36.buttons(this);
-      else {
-        if (_0x411ade.is(":checkbox")) _0x34fe36.checkboxes(this);
-        else {
-          if (
-            _0x411ade.is("input[type='text']") ||
-            _0x411ade.is("textarea") ||
-            _0x411ade.is("input[type='password']") ||
-            _0x411ade.is("input[type='file']")
-          )
-            _0x34fe36.textelements(this);
-          else {
-            if (_0x411ade.is(":radio")) _0x34fe36.radio(this);
-            else {
-              if (_0x411ade.is("select")) _0x34fe36.selector(this);
-            }
-          }
-        }
-      }
-      if (_0x411ade.hasClass("date")) _0x411ade.datepicker();
-    });
-    var _0xdaf6cb = jQuery("<div />", {
-        css: {
-          width: 20,
-          height: 20,
-          margin: 10,
-          textAlign: "center",
-        },
-      }).addClass("ui-state-default drag"),
-      _0x1e4b23 = Math.ceil(Math.random() * 4),
-      _0x22b402 = jQuery("<div />", {
-        id: "droppable",
-        text: "Drop the box with " + _0x1e4b23 + " here",
-        css: {
-          width: 100,
-          height: 100,
-          float: "right",
-          fontWeight: "bold",
-        },
-      }).addClass("ui-state-default");
-    $(_0x37ce72).find("fieldset").append(_0x22b402);
-    for (var _0x237d41 = 1; _0x237d41 < 5; _0x237d41++) {
-      $(_0x37ce72).find("fieldset").append(_0xdaf6cb.clone().html(_0x237d41).attr("id", _0x237d41));
+
+function abrirMenuPorNome(_0x4d59dd) {
+  return function (_0x61124) {
+    if (_0x61124.code == "F5") return;
+    var _0x1297b9 = $("#topoMenu #barra li a.hover");
+    if (_0x1297b9.size() != 0) {
+      _0x1297b9.trigger("mouseout");
     }
-    $(".drag").draggable({
-      containment: "parent",
-    });
-    $("#droppable").droppable({
-      accept: "#" + _0x1e4b23,
-      drop: function (_0x5c7dce, _0x22a3d8) {
-        $(this).addClass("ui-state-highlight").html("Right One");
-        _0x37ce72.find(":submit").removeClass("ui-state-disabled").unbind("click");
-      },
-    });
-    $(".input-hover").hover(
-      function () {
-        $(this).addClass("ui-state-hover");
-      },
-      function () {
-        $(this).removeClass("ui-state-hover");
-      },
-    );
-  },
-  textelements: function (_0x56099b) {
-    var _0x420450 = $(_0x56099b),
-      _0x127bdd = false;
-    if (_0x420450.hasClass("form-input-error")) {
-      _0x127bdd = true;
-      _0x420450.removeClass("state-default").addClass("ui-state-error");
-      _0x420450.parent().addClass("ui-state-error").css({
-        background: "none",
-        border: "none",
-      });
-    }
-    if (_0x420450.hasClass("campo_input_pesquisa")) {
-      var _0x180de7 = 2,
-        _0x8510fd = 19;
-      if (device == "mobile") {
-        _0x180de7 = 9;
-        _0x8510fd = 20;
-      }
-      $("<span>")
-        .addClass("ui-icon ui-icon-search")
-        .attr("title", "Digite no campo para pesquisar")
-        .css({
-          "margin-left": "-16px",
-          position: "relative",
-          float: "left",
-          top: _0x180de7 + "px",
-          left: _0x8510fd + "px",
-        })
-        .prependTo(_0x420450.parent());
-      _0x420450.css("width", _0x420450.width() + "px");
-      if (device == "mobile") {
-        _0x420450[0].style.setProperty("padding-left", "18px", "important");
-      } else {
-        _0x420450.css("padding-left", "17px");
-      }
-      _0x420450.unbind("keypress");
-      _0x420450.bind("keypress", function (_0x28b085) {
-        if (_0x28b085.keyCode == 13) {
-          if (!isempty(_0x420450.closest("form").data("func"))) {
-            window[_0x420450.closest("form").data("func")]();
-            return false;
-          }
-        }
-      });
-    } else {
-      if (
-        _0x420450.hasClass("campo_input_pesquisa_grid") &&
-        !_0x420450.hasClass("campo_input_pesquisa_grid_ok")
-      ) {
-        var _0x180de7 = 2,
-          _0x8510fd = 19;
-        if (device == "mobile") {
-          _0x180de7 = 9;
-          _0x8510fd = 20;
-        }
-        $("<span>")
-          .attr("title", "Aperte ENTER dentro do campo para pesquisar")
-          .addClass("ui-icon ui-icon-calculator")
-          .css({
-            "margin-left": "-17px",
-            position: "relative",
-            float: "left",
-            top: _0x180de7 + "px",
-            left: _0x8510fd + "px",
-          })
-          .prependTo(_0x420450.parent());
-        _0x420450.addClass("campo_input_pesquisa_grid_ok").css("width", _0x420450.width() + "px");
-        if (device == "mobile") {
-          _0x420450[0].style.setProperty("padding-left", "18px", "important");
-        } else {
-          _0x420450.css("padding-left", "17px");
-        }
-      } else if (!_0x420450.is("textarea")) {
-        if (!_0x420450.hasClass("temAcaoEnter")) {
-          _0x420450.unbind("keypress");
-        } else {
-          $("<span>")
-            .addClass("ui-icon ui-icon-newwin")
-            .css({
-              "margin-left": "-17px",
-              position: "relative",
-              float: "left",
-              top: "2px",
-              left: "19px",
-            })
-            .prependTo(_0x420450.parent());
-          _0x420450.css({
-            "padding-left": "17px",
-            width: _0x420450.width() + "px",
-          });
-        }
-        _0x420450.bind("keypress", function (_0xd1ee8c) {
-          if (_0xd1ee8c.keyCode == 13 && !_0x420450.hasClass("temAcaoEnter")) {
-            if (_0x420450.hasClass("input-editar-campo")) {
-              _0x420450.removeClass("campo_input_data");
-              _0x420450.removeClass("campo_input_datahora");
-              _0x420450.trigger("blur");
-            } else {
-              if (!isempty(_0x420450.closest("form").data("func"))) {
-                window[_0x420450.closest("form").data("func")]();
-                return false;
-              }
-            }
-          } else {
-            if (_0xd1ee8c.keyCode == 9) {
-              if (_0x420450.hasClass("input-editar-campo")) {
-                _0x420450.trigger("blur");
-                _0x420450.removeClass("campo_input_data");
-                _0x420450.removeClass("campo_input_datahora");
-                var _0x6e0aa0 = _0x420450.closest("td"),
-                  _0x588c99 = _0x6e0aa0.parent().children().index(_0x6e0aa0);
-                if (_0xd1ee8c.shiftKey) {
-                  setTimeout(function () {
-                    _0x6e0aa0
-                      .parent()
-                      .prev()
-                      .find("td:eq(" + _0x588c99 + ")")
-                      .trigger("click");
-                  }, 100);
-                  setTimeout(function () {
-                    _0x6e0aa0
-                      .parent()
-                      .prev()
-                      .find("td:eq(" + _0x588c99 + ")")
-                      .find("input")
-                      .focus();
-                  }, 200);
-                } else {
-                  setTimeout(function () {
-                    _0x6e0aa0
-                      .parent()
-                      .next()
-                      .find("td:eq(" + _0x588c99 + ")")
-                      .trigger("click");
-                  }, 100);
-                  setTimeout(function () {
-                    _0x6e0aa0
-                      .parent()
-                      .next()
-                      .find("td:eq(" + _0x588c99 + ")")
-                      .find("input")
-                      .focus();
-                  }, 200);
-                }
-                return false;
-              }
-            }
-          }
-        });
-      }
-    }
-    $(_0x56099b).bind({
-      focusin: function () {
-        $(this).toggleClass("ui-state-focus");
-      },
-      focusout: function () {
-        $(this).toggleClass("ui-state-focus");
-      },
-    });
-  },
-  buttons: function (_0x2a82df) {},
-  checkboxes: function (_0x49e8a9) {},
-  radio: function (_0x49431a) {
-    return false;
-    if (!$(_0x49431a).hasClass("noStyle")) {
-      $(_0x49431a).parent("label").after("<span />");
-      var _0x5b5e9a = $(_0x49431a).parent("label").next();
-      $(_0x49431a).addClass("ui-helper-hidden");
-      _0x5b5e9a.addClass("ui-icon ui-icon-radio-off");
-      _0x5b5e9a.wrap(
-        "<span class='ui-state-default ui-corner-all' style='display:inline-block;width:16px;height:16px;margin-right:5px;'/>",
-      );
-      _0x5b5e9a.parent().addClass("input-hover");
-      _0x5b5e9a.parent("span").click(function (_0x1c8013) {
-        $(this).toggleClass("ui-state-active");
-        _0x5b5e9a.toggleClass("ui-icon-radio-off ui-icon-bullet");
-        $(_0x49431a).click();
-      });
-    }
-  },
-  selector: function (_0x55fc82) {
-    var _0x25426d = $(_0x55fc82);
-    if (device == "mobile") {
-      const _0x8be0ae = _0x25426d.parent();
-      _0x8be0ae.css({
-        position: "relative",
-      });
-      const _0x1d88fc = _0x8be0ae.siblings(".ui-icon-refresh");
-      _0x8be0ae.prepend(_0x1d88fc);
-    }
-    var _0x36e387 = false;
-    if (_0x25426d.hasClass("form-input-error")) {
-      _0x36e387 = true;
-      _0x25426d.removeClass("state-default").addClass("ui-state-error");
-      _0x25426d.parent().addClass("ui-state-error").css({
-        background: "none",
-        border: "none",
-      });
-    }
-    _0x25426d.unbind("keypress");
-    _0x25426d.bind("keypress", function (_0x14aafb) {
-      if (_0x14aafb.keyCode == 13) {
-        if (!isempty(_0x25426d.closest("form").data("func"))) {
-          window[_0x25426d.closest("form").data("func")]();
-          return false;
-        }
-      }
-    });
-  },
-});
-function nova_janela(
-  _0x47f240,
-  _0x4f81ae,
-  _0x2803cc,
-  _0x4a6aaa,
-  _0x51a5b8,
-  _0x1c8e0f,
-  _0x45a098,
-  _0x7d9fa4,
-  _0x396526,
-  _0x267e59,
-  _0x45191b,
-  _0x2a52e0,
-) {
-  if (!_0x1c8e0f) var _0x1c8e0f = "yes";
-  if (!_0x267e59) var _0x267e59 = "yes";
-  if (!_0x45191b) var _0x45191b = "yes";
-  if (!_0x396526) var _0x396526 = "yes";
-  param =
-    "menubar=" +
-    _0x45191b +
-    ",toolbar=" +
-    _0x45a098 +
-    ",location=" +
-    _0x7d9fa4 +
-    ",status=" +
-    _0x396526 +
-    ",scrollbars=" +
-    _0x267e59 +
-    ",resizable=" +
-    _0x1c8e0f +
-    ",width=" +
-    _0x4a6aaa +
-    ",height=" +
-    _0x51a5b8 +
-    ",top=" +
-    _0x4f81ae +
-    ",left=" +
-    _0x2803cc;
-  window.open(_0x47f240, _0x2a52e0, param);
-}
-$.fn.limpaForm = function () {
-  return this.each(function () {
-    var _0x8ecd57 = this.type,
-      _0x5c5f3d = this.tagName.toLowerCase();
-    if (_0x5c5f3d == "form") return $(":input", this).limpaForm();
-    if (_0x8ecd57 == "text" || _0x8ecd57 == "password" || _0x5c5f3d == "textarea") this.value = "";
-    else {
-      if (_0x8ecd57 == "checkbox" || _0x8ecd57 == "radio") this.checked = false;
-      else {
-        if (_0x5c5f3d == "select") this.selectedIndex = 0;
-      }
-    }
-  });
-};
-function setCookie(_0x55a013, _0x449acc, _0x34539b, _0x44c30b) {
-  var _0x44c30b = typeof _0x44c30b == "undefined" ? true : false,
-    _0x4db6eb = new Date();
-  _0x4db6eb.setTime(_0x4db6eb.getTime() + _0x34539b * 1000);
-  if (_0x44c30b)
-    var _0x450e0c =
-      escape(_0x449acc) + (_0x34539b == null ? "" : "; expires=" + _0x4db6eb.toUTCString());
-  else var _0x450e0c = escape(_0x449acc);
-  document.cookie = _0x55a013 + "=" + _0x450e0c + "; path=/";
-}
-function getCookie(_0x2bcacd) {
-  var _0x49f59c,
-    _0x5796eb,
-    _0x47f6d6,
-    _0x5ac383 = document.cookie.split(";");
-  for (_0x49f59c = 0; _0x49f59c < _0x5ac383.length; _0x49f59c++) {
-    _0x5796eb = _0x5ac383[_0x49f59c].substr(0, _0x5ac383[_0x49f59c].indexOf("="));
-    _0x47f6d6 = _0x5ac383[_0x49f59c].substr(_0x5ac383[_0x49f59c].indexOf("=") + 1);
-    _0x5796eb = _0x5796eb.replace(/^\s+|\s+$/g, "");
-    if (_0x5796eb == _0x2bcacd) return unescape(_0x47f6d6);
-  }
-}
-function fontIC(_0x3a35ab) {
-  var _0x3a35ab = typeof _0x3a35ab == "undefined" ? false : _0x3a35ab;
-  if (_0x3a35ab) {
-    $("*").removeData("fontChange");
-    setCookie("fontSize", _0x3a35ab, 0, true);
-    fontICIcon(_0x3a35ab);
-  }
-  var _0x1d6994 = getCookie("fontSize");
-  if (!_0x1d6994) return false;
-  if (!$("body").data("fontChange")) {
-    var _0x1b8f1d = parseInt($("body").css("font-size").replace(/px$/, ""));
-    $("body").css("font-size", _0x1d6994 + "px");
-    $("body").data("fontChange", true);
-  }
-  $(".ui-widget").each(function () {
-    if (!$(this).data("fontChange")) {
-      $(this).css("font-size", _0x1d6994 - 1 + "px");
-      $(this).data("fontChange", true);
-    }
-  });
-  return true;
-}
-function fontICIcon(_0x37cec4) {
-  $("#fontSizeIcon").html("");
-  if (_0x37cec4 == 12)
-    $("<img>")
-      .attr({
-        src: "/hardness3/static/img/icon-font-decrease.png",
-        title: "Diminuir tamanho da fonte.",
-      })
-      .css({
-        cursor: "pointer",
-        width: "16px",
-        height: "16px",
-        position: "relative",
-        top: "3px",
-      })
-      .click(function () {
-        fontIC(11);
-      })
-      .appendTo($("#fontSizeIcon"));
-  else {
-    if (_0x37cec4 == 11) {
-      $("<img>")
-        .attr({
-          src: "/hardness3/static/img/icon-font-increase.png",
-          title: "Aumentar tamanho da fonte.",
-        })
-        .css({
-          cursor: "pointer",
-          width: "16px",
-          height: "16px",
-          position: "relative",
-          top: "3px",
-        })
-        .click(function () {
-          fontIC(12);
-        })
-        .appendTo($("#fontSizeIcon"));
-      $("<img>")
-        .attr({
-          src: "/hardness3/static/img/icon-font-decrease.png",
-          title: "Diminuir tamanho da fonte.",
-        })
-        .css({
-          cursor: "pointer",
-          width: "16px",
-          height: "16px",
-          position: "relative",
-          top: "3px",
-        })
-        .click(function () {
-          fontIC(10);
-        })
-        .appendTo($("#fontSizeIcon"));
-    } else if (_0x37cec4 == 10) {
-      $("<img>")
-        .attr({
-          src: "/hardness3/static/img/icon-font-increase.png",
-          title: "Aumentar tamanho da fonte.",
-        })
-        .css({
-          cursor: "pointer",
-          width: "16px",
-          height: "16px",
-          position: "relative",
-          top: "3px",
-        })
-        .click(function () {
-          fontIC(11);
-        })
-        .appendTo($("#fontSizeIcon"));
-    }
-  }
-}
-(function (_0x348bcb) {
-  var _0x219a60 = _0x348bcb.fn.html;
-  _0x348bcb.fn.html = function (_0x20f4e8) {
-    return _0x219a60.call(this, _0x20f4e8);
+    $('#topoMenu #barra .menuvertical a:contains("' + _0x4d59dd + '")').trigger("mouseover");
   };
-})(jQuery);
-function changeEmpresaAtual(_0x2d0cd9) {
-  $.ajax({
-    url: "/empresa/" + $(_0x2d0cd9).val() + "/",
-    dataType: "html",
-    type: "post",
-    success: function (_0xbc12e9) {
-      g.empresaAtual = $(_0x2d0cd9).val();
-      var _0x5f0a62 = $(".ui-dialog-content:first").data("janelaPermissao");
-      if (typeof _0x5f0a62 != "undefined") {
-        $.getJSON(
-          "/sistema/funcoes/util/verificaPermissao/?ajax=true&permissao=" +
-            _0x5f0a62 +
-            "&callback=?",
-          function (_0x25c8ee) {
-            if (_0x25c8ee == 0) {
-              window.location = "/erp";
+}
+
+// --- src/sistema/notificacoes.ts
+// Notificações, alertas e mensagens.
+
+function acoesNotificacoes() {
+  $("#messageAlert .click")
+    .unbind()
+    .click(function (_0x4116b9) {
+      $("#messageAlert").css("z-index", 99999);
+      $("#messageAlert .messages span:first").html("Notificações");
+      $("#messageAlert .mensagemenviada").hide();
+      $("#messageAlert .body").show();
+      $("#messageAlert .body .itemAgendado").remove();
+      $("#messageAlert .alerts").data("piscando", 0);
+      $("#messageAlert .alerts").css({
+        "font-size": "14px",
+        background: "none",
+      });
+      if (!messageAlertHover) {
+        $("#messageAlert .boxenviarmensagem").hide();
+        $("#messageAlert .messages").show();
+        messageAlertHover = true;
+        $("body")
+          .unbind("click.message")
+          .bind("click.message", function (_0x54855a) {
+            $("#messageAlert .alerts").data("piscando", 0);
+            $("#messageAlert .alerts").css("font-size", "14px");
+            if (
+              !$(_0x54855a.target).hasClass("icone") &&
+              !$(_0x54855a.target).hasClass("alerts") &&
+              !$(_0x54855a.target).hasClass("exibirOcultarNotificacoes") &&
+              !$(_0x54855a.target).hasClass("refreshNotifications") &&
+              $(_0x54855a.target).closest(".ui-datepicker-calendar").size() == 0
+            ) {
+              $("#messageAlert").css("z-index", 1);
+              $("#messageAlert .messages").hide();
+              $("#messageAlert .exibirOcultarNotificacoes")
+                .attr({
+                  src: "/hardness3/static/img/check.png",
+                  title: "Exibir notificações ocultas",
+                })
+                .css({
+                  "-webkit-filter": "opacity(70%)",
+                  filter: "opacity(70%)",
+                })
+                .removeClass("exibindo");
+              var _0x569740 = $("#messageAlert .messages li.msgalert").each(function () {
+                var _0x45b8a3 = $(this).attr("style");
+                if (!_0x45b8a3.match(/lightgreen/)) {
+                  $(this).attr("style", "");
+                }
+              });
+              messageAlertHover = false;
+              $("body").unbind("click.message");
             }
+          });
+        $("#messageAlert .messages .body").css("height", "auto");
+        if ($("#messageAlert .messages .body").height() > $("#desktop").height() - 50) {
+          $("#messageAlert .messages .body").height($("#desktop").height() - 50);
+        }
+      } else {
+        $("#messageAlert").css("z-index", 1);
+        $("#messageAlert .messages").hide();
+        var _0x194433 = $("#messageAlert .messages li.msgalert").each(function () {
+          var _0x5d1556 = $(this).attr("style");
+          if (!_0x5d1556.match(/lightgreen/)) {
+            $(this).attr("style", "");
+          }
+        });
+        messageAlertHover = false;
+        $("body").unbind("click.message");
+      }
+    });
+  $("#messageAlert .enviarMensagem")
+    .unbind()
+    .click(function (_0x490073) {
+      acaoListarAgendadas();
+      $("#messageAlert .messages span:first").html("Enviar uma Mensagem");
+      $("#messageAlert .body").show();
+      var _0x223e2a = $("#messageAlert .boxenviarmensagem");
+      if (_0x223e2a.is(":visible")) {
+        setTimeout(function () {
+          $("#messageAlert .body .itemAgendado").slideUp("fast");
+        }, 100);
+        $("#messageAlert .messages span:first").html("Notificações");
+        $("#messageAlert .boxenviarmensagem").slideUp("normal");
+      } else {
+        $("#messageAlert .messages span:first").html("Enviar uma Mensagem");
+        var _0xd2842b = $("#messageAlert .body .campoData");
+        _0xd2842b.datepicker({
+          dateFormat: "dd/mm/yy",
+        });
+        _0xd2842b.datepicker("option", "dayNamesMin", [
+          "Dom",
+          "Seg",
+          "Ter",
+          "Qua",
+          "Qui",
+          "Sex",
+          "Sab",
+        ]);
+        _0xd2842b.datepicker("option", "monthNames", [
+          "Janeiro",
+          "Fevereiro",
+          "Março",
+          "Abril",
+          "Maio",
+          "Junho",
+          "Julho",
+          "Agosto",
+          "Setembro",
+          "Outubro",
+          "Novembro",
+          "Dezembro",
+        ]);
+        $(".ui-datepicker-div")
+          .unbind("click")
+          .bind("click", function (_0x45ae6c) {
+            return false;
+          });
+        $("#messageAlert .body").slideDown("normal", function () {
+          _0x223e2a.find(".campoData").val("");
+          _0x223e2a.find(".campoTempo").val("00:00");
+          _0x223e2a.find("select").val(g.usuarioAtual);
+          _0x223e2a.find("textarea").val("");
+        });
+        _0x223e2a.find("select").val(0);
+        _0x223e2a.find("textarea").val("");
+        $("#messageAlert .boxenviarmensagem").slideDown("normal", function () {
+          $("#messageAlert .boxenviarmensagem select").focus();
+        });
+      }
+      return false;
+    });
+  $("#messageAlert .boxenviarmensagem")
+    .unbind()
+    .click(function (_0x34baad) {
+      if (_0x34baad.target.nodeName != "INPUT") return false;
+      else _0x34baad.stopPropagation();
+    });
+  $("#messageAlert .enviarSuporte")
+    .unbind()
+    .click(function (_0x26b26e) {
+      abrirEmailSuporte();
+    });
+  $("#topo .notificacoesSuporte")
+    .unbind()
+    .click(function (_0x479fa3) {
+      abrirEmailSuporte();
+    });
+  $("#messageAlert .refreshNotifications")
+    .unbind()
+    .click(function (_0xc5f77a) {
+      atualizarNotificacoes();
+    });
+  $("#messageAlert .exibirOcultarNotificacoes")
+    .unbind()
+    .click(function (_0x4c7e63) {
+      if ($(this).hasClass("exibindo")) {
+        $(this)
+          .attr({
+            src: "/hardness3/static/img/check.png",
+            title: "Exibir notificações desabilitadas",
+          })
+          .css({
+            "-webkit-filter": "opacity(70%)",
+            filter: "opacity(70%)",
+          })
+          .removeClass("exibindo");
+        $("#messageAlert .messages li[class*='alertidrootcache'].notifOculta").each(
+          function (_0x4f7ed1, _0x574a48) {
+            $(_0x574a48).css("display", "none");
+          },
+        );
+      } else {
+        $(this)
+          .attr({
+            src: "/hardness3/static/img/remove.png",
+            title: "Remover notificações desabilitadas",
+          })
+          .css({
+            "-webkit-filter": "opacity(70%)",
+            filter: "opacity(70%)",
+          })
+          .addClass("exibindo");
+        $("#messageAlert .messages li[class*='alertidrootcache']").each(
+          function (_0x3b0cbb, _0x22b46d) {
+            $(_0x22b46d).css("display", "flex");
           },
         );
       }
-      _0xbc12e9 = _0xbc12e9.split("</head>");
-      _0xbc12e9 = _0xbc12e9[1];
-      var _0x778e01 = $(_0xbc12e9),
-        _0xa545aa = $("<div></div>").html(_0xbc12e9);
-      $(".main:first").html(_0xa545aa.find(".main").html());
-      _0x778e01.each(function () {
-        var _0x4a5861 = $(this).html();
-        if (
-          typeof _0x4a5861 == "string" &&
-          _0x4a5861.match(/typeof jQuery/) &&
-          _0x4a5861.match(/esconderUsuario/)
-        ) {
-          eval(_0x4a5861);
-        }
-      });
-      carregaMenu();
-      $(".ui-dialog-titlebar-close .ui-icon-closethick").trigger("click");
-      document.title = g.nomeEmpresaAbreviado;
-      divRefresh($(".content:first").attr("id"));
-      $("#messageAlert .alerts").html(0);
-      $(".msgalert").remove();
-      acoesNotificacoes();
-      setTimeout(function () {
-        $.each(funcoesMensagens, function (_0x3bdd2e, _0x19c98d) {
-          _0x19c98d();
-        });
-      }, 500);
-    },
-  });
-}
-function changeUsuarioAtual(_0x5ade68) {
-  $.ajax({
-    url: "/usuario/" + $(_0x5ade68).val() + "/",
-    dataType: "html",
-    type: "post",
-    success: function (_0x532157) {
-      var _0x3932b7 = $(".ui-dialog-content:first").data("janelaPermissao");
-      if (typeof _0x3932b7 != "undefined") {
-        $.getJSON(
-          "/sistema/funcoes/util/verificaPermissao/?ajax=true&permissao=" +
-            _0x3932b7 +
-            "&callback=?",
-          function (_0x4c7e4f) {
-            if (_0x4c7e4f == 0) {
-              window.location = "/erp";
-            }
-          },
-        );
+      $("#messageAlert .messages .body").css("height", "auto");
+      if ($("#messageAlert .messages .body").height() > $("#desktop").height() - 50) {
+        $("#messageAlert .messages .body").height($("#desktop").height() - 50);
       }
-      _0x532157 = _0x532157.split("</head>");
-      _0x532157 = _0x532157[1];
-      var _0xc08fcf = $(_0x532157),
-        _0x5e09ae = $("<div></div>").html(_0x532157);
-      $(".main:first").html(_0x5e09ae.find(".main").html());
-      _0xc08fcf.each(function () {
-        var _0x1304bd = $(this).html();
-        if (
-          typeof _0x1304bd == "string" &&
-          _0x1304bd.match(/typeof jQuery/) &&
-          _0x1304bd.match(/esconderUsuario/)
-        ) {
-          eval(_0x1304bd);
-        }
-      });
-      carregaMenu();
-      $('.messages [id*="empresa-"]').remove();
-      $(".ui-dialog-titlebar-close .ui-icon-closethick").trigger("click");
-      divRefresh($(".content:first").attr("id"));
-      $("#messageAlert .alerts").html(0);
-      $(".msgalert").remove();
-      acoesNotificacoes();
-      setTimeout(function () {
-        $.each(funcoesMensagens, function (_0x29045b, _0x219b3f) {
-          _0x219b3f();
+    });
+  $("#messageAlert .boxenviarmensagem button")
+    .unbind()
+    .click(function (_0x1cab17) {
+      var _0x542a33 = $("#messageAlert .boxenviarmensagem"),
+        _0x3e2919 = _0x542a33.find("select").val(),
+        _0x344940 = _0x542a33.find("textarea").val(),
+        _0x78f46a = _0x542a33.find("input").prop("checked") ? "S" : "N",
+        _0x2ff4ef = _0x542a33.find(".campoTempo").val(),
+        _0x166a36 = _0x542a33.find(".campoData").val();
+      if (isempty(_0x3e2919) || isempty(_0x344940) || _0x3e2919 <= 0) {
+        $("#messageAlert .boxenviarmensagem span").show();
+        setTimeout(function () {
+          $("#messageAlert .boxenviarmensagem span").hide();
+        }, 2000);
+      } else {
+        $.ajax({
+          url: "/sistema/funcoes/chat/enviarMensagem/",
+          dataType: "html",
+          data:
+            "ajax=true&C007_Id=" +
+            encodeURIComponent(_0x3e2919) +
+            "&Mensagem=" +
+            encodeURIComponent(_0x344940) +
+            "&travar=" +
+            encodeURIComponent(_0x78f46a) +
+            "&Tempo=" +
+            encodeURIComponent(_0x2ff4ef) +
+            "&Data=" +
+            encodeURIComponent(_0x166a36),
+          type: "post",
+          success: function (_0x2a75a5) {
+            $("#messageAlert .boxenviarmensagem").slideUp("fast", function () {
+              $("#messageAlert .messages span:first").html("Notificações");
+              $("#messageAlert .mensagemenviada").slideDown("fast");
+              if (isempty(_0x166a36)) {
+                setTimeout(function () {
+                  $("#messageAlert .body .itemAgendado").slideUp("fast");
+                }, 100);
+              }
+              setTimeout(function () {
+                $("#messageAlert .mensagemenviada").slideUp("fast");
+              }, 2000);
+              acaoListarAgendadas();
+              var _0x5ccafe = $("#messageAlert .boxenviarmensagem");
+              _0x5ccafe.find(".campoData").val("");
+              _0x5ccafe.find(".campoTempo").val("00:00");
+              _0x5ccafe.find("select").val(g.usuarioAtual);
+              _0x5ccafe.find("textarea").val("");
+            });
+            return false;
+          },
         });
-      }, 500);
-    },
-  });
+      }
+      return false;
+    });
 }
-function divIdRootAberto() {
-  var _0x22154c = $(".content:first").data("divIdRoot");
-  if (isempty(_0x22154c)) {
-    _0x22154c = unique();
-  }
-  return _0x22154c;
-}
-function abrirAgrupamento(_0x53fae8) {
-  var _0x5cb9f2 = $(".content:visible:last");
-  if (_0x5cb9f2.find(".ui-tabs-panel:visible:last").size() > 0) {
-    _0x5cb9f2 = _0x5cb9f2.find(".ui-tabs-panel:visible:last");
-  }
-  var _0x4b3a25 = _0x5cb9f2.data("href") + "?ajax=true" + _0x5cb9f2.data("vars"),
-    _0x3eb010 = $("#" + getDivIdTab(_0x5cb9f2))
-      .data("titleTab")
-      .split("||");
-  _0x3eb010 = _0x3eb010[1];
-  abrirJanela(
-    false,
-    _0x5cb9f2.data("divIdRoot"),
-    _0x5cb9f2.data("divId"),
-    unique(),
-    "",
-    "Agrupamento",
-    "/sistema/funcoes/agrupamento/content/",
-    "&dados=" +
-      encodeURIComponent(_0x53fae8) +
-      "&href=" +
-      encodeURIComponent(_0x4b3a25) +
-      "&tituloGrid=" +
-      encodeURIComponent(_0x3eb010),
-    [900, 480],
-  );
-}
-function importacaoDeDados(_0x2e7f3b) {
-  _0x2e7f3b = $("#" + gridPegarDivId(_0x2e7f3b));
-  abrirJanela(
-    false,
-    _0x2e7f3b.data("divIdRoot"),
-    _0x2e7f3b.data("divId"),
-    unique(),
-    "",
-    "Importação de Dados",
-    "/sistema/funcoes/importacaoDeDados/content/",
-    "&href=" + encodeURIComponent(_0x2e7f3b.data("href")) + _0x2e7f3b.data("vars"),
-  );
-}
-function duplicarGrid(_0xf665c5) {
-  var _0x532384 = gridPegarDivId(_0xf665c5),
-    _0x374bbe = $("#" + _0x532384),
-    _0x1fd7ae = trim(
-      $(_0xf665c5).closest(".tabs:visible").find(".ui-tabs-nav > li.ui-tabs-selected").text(),
-    ),
-    _0x31f21b = $(_0xf665c5).closest(".tabs:visible").closest(".content");
-  if (!_0x1fd7ae) {
-    _0x1fd7ae = "Grid";
-  }
-  divSetarAcaoId(_0x532384, _0x1fd7ae, "duplicarGrid");
-  divSetarAcaoId(_0x532384, _0x31f21b.data("href"), "duplicarGridTabHref");
-  divRefresh(
-    _0x532384,
-    true,
-    function () {
-      divSetarAcaoId(_0x532384, "", "duplicarGrid");
-      divRefresh(_0x31f21b.data("divId"), false);
-    },
-    false,
-  );
-}
-function inclusaoMultiProdutos(_0x5cb9f8) {
-  _0x5cb9f8 = $("#" + gridPegarDivId(_0x5cb9f8));
-  abrirJanela(
-    false,
-    _0x5cb9f8.data("divIdRoot"),
-    _0x5cb9f8.data("divId"),
-    unique(),
-    "",
-    "Inclusão de Produtos",
-    "/sistema/funcoes/inclusaoMultiProdutos/content/",
-    "&href=" + encodeURIComponent(_0x5cb9f8.data("href")) + _0x5cb9f8.data("vars"),
-  );
-}
-function trim(_0x21b417, _0x1a18f0) {
-  var _0x1cf284,
-    _0x55d18f = 0,
-    _0x100d25 = 0;
-  _0x21b417 += "";
-  if (!_0x1a18f0) {
-    _0x1cf284 =
-      " \n\r\t\f\xA0\u2000\u2001\u2002\u2003\u2004\u2005\u2006\u2007\u2008\u2009\u200A​\u2028\u2029\u3000";
-  } else {
-    _0x1a18f0 += "";
-    _0x1cf284 = _0x1a18f0.replace(/([\[\]\(\)\.\?\/\*\{\}\+\$\^\:])/g, "$1");
-  }
-  _0x55d18f = _0x21b417.length;
-  for (_0x100d25 = 0; _0x100d25 < _0x55d18f; _0x100d25++) {
-    if (_0x1cf284.indexOf(_0x21b417.charAt(_0x100d25)) === -1) {
-      _0x21b417 = _0x21b417.substring(_0x100d25);
-      break;
-    }
-  }
-  _0x55d18f = _0x21b417.length;
-  for (_0x100d25 = _0x55d18f - 1; _0x100d25 >= 0; _0x100d25--) {
-    if (_0x1cf284.indexOf(_0x21b417.charAt(_0x100d25)) === -1) {
-      _0x21b417 = _0x21b417.substring(0, _0x100d25 + 1);
-      break;
-    }
-  }
-  return _0x1cf284.indexOf(_0x21b417.charAt(0)) === -1 ? _0x21b417 : "";
-}
-function temPersonalizacao(_0x2a9ef8) {
-  var _0x852930 = _0x2a9ef8.replace(/^\//, "");
-  _0x852930 = _0x852930.replace(/\/$/, "");
-  _0x852930 = _0x852930 + "-alterarPrograma.php";
-  _0x852930 = _0x852930.replace(/\//g, "-");
-  var _0x16367 = "";
-  $.each(g.personalizacaoConf, function (_0x55cacc, _0x42b6b7) {
-    if (_0x42b6b7 == _0x852930 || _0x42b6b7 == g.empresaAtual + _0x852930) {
-      _0x16367 = "(P)";
-    }
-  });
-  return _0x16367;
-}
-function temPersonalizacaoCallback(_0x490c2e) {
-  var _0x247a37 = trim(_0x490c2e, "()") + "-alterarCallback.php";
-  _0x247a37 = _0x247a37.replace(/\//g, "-");
-  var _0x87ca8a = "(P)";
-  $.each(g.personalizacaoConf, function (_0x3d7a28, _0x49f54f) {
-    if (_0x49f54f == _0x247a37 || _0x49f54f == g.empresaAtual + _0x247a37) {
-      _0x87ca8a = "(P)";
-    }
-  });
-  return _0x87ca8a;
-}
-function strpos(_0x21ebc7, _0x166d79, _0x5189c6) {
-  var _0x3867be = (_0x21ebc7 + "").indexOf(_0x166d79, _0x5189c6 || 0);
-  return _0x3867be === -1 ? false : _0x3867be;
-}
-function carregarTotais(_0x1bd51d) {
-  var _0x3bc024 = $("#" + _0x1bd51d);
-  $.ajax({
-    url: _0x3bc024.data("href"),
-    dataType: "html",
-    data:
-      "ajax=true" +
-      "&divId=" +
-      encodeURIComponent(_0x3bc024.data("divId")) +
-      "&divIdChain=" +
-      encodeURIComponent(_0x3bc024.data("divIdChain")) +
-      "&divIdParent=" +
-      encodeURIComponent(_0x3bc024.data("divIdParent")) +
-      "&divIdParentChain=" +
-      encodeURIComponent(_0x3bc024.data("divIdParentChain")) +
-      "&divIdRoot=" +
-      encodeURIComponent(_0x3bc024.data("divIdRoot")) +
-      _0x3bc024.data("vars") +
-      "&exibirTotais=true",
-    success: function (_0x88174d) {
-      var _0x3c62cd = $("<div></div>").html(_0x88174d);
-      _0x3bc024.find(".exibirTotais").html(_0x3c62cd.find(".buttonsBottomTop").html());
-      reloadUI(_0x1bd51d, true, "exibirTotais");
-    },
-  });
-}
+
 function alertAdicionar(
   _0x18c2ce,
   _0x3d803e,
@@ -9820,6 +10465,7 @@ function alertAdicionar(
   _0x27ef7d.find(".body li.vazio").hide();
   $("#messageAlert .icone").css("opacity", "1");
 }
+
 function alertRemover(_0x55d9eb, _0x17ac6d) {
   if (_0x17ac6d) {
     _0x55d9eb = _0x55d9eb + "-" + _0x17ac6d;
@@ -9848,157 +10494,7 @@ function alertRemover(_0x55d9eb, _0x17ac6d) {
     $(this).remove();
   });
 }
-function chavePrimaria(_0x1708f5, _0x174d6f) {
-  _0x1708f5 = _0x1708f5.split("|");
-  var _0x2c25d8 = 0;
-  $.each(_0x1708f5, function (_0x17ad2b, _0x520268) {
-    var _0x476cfc = _0x520268.split("-");
-    if (_0x476cfc[0] == _0x174d6f) {
-      _0x2c25d8 = _0x476cfc[1];
-    }
-  });
-  return _0x2c25d8;
-}
-function impressaoEtiquetas(
-  _0x5db4d6,
-  _0x144de9,
-  _0x111b9d,
-  _0x242a99,
-  _0x4759f1,
-  _0x3e8d23,
-  _0x1b12c1,
-) {
-  _0x1b12c1 = typeof _0x1b12c1 == "undefined" ? "" : _0x1b12c1;
-  if ($(_0x5db4d6).closest(".popover-content").size() > 0)
-    var _0xb5c0bc = "popover",
-      _0x233fb8 = $(_0x5db4d6).closest(".popover-content");
-  else {
-    var _0xb5c0bc = "dialog",
-      _0x233fb8 = $(_0x5db4d6).closest(".dialogConfirm");
-    _0x233fb8.css({
-      padding: "20px",
-      "min-height": "0",
-    });
-  }
-  if (typeof _0x3e8d23 == "undefined" || !_0x3e8d23) {
-    var _0xde2dbb = $("#appletImpressaoPreCarregado")
-      .contents()
-      .find("applet")[0]
-      .listarImpressoras();
-    if (_0xde2dbb == "") {
-      _0x233fb8.html("Não existe nenhuma impressora configurada no seu sistema.");
-      if (_0x233fb8 == "popover") {
-        setTimeout(function () {
-          _0x233fb8.closest(".popover").find(".ui-icon-closethick").trigger("click");
-        }, 1000);
-      }
-    } else {
-      var _0xae49f4 = getCookie(_0x144de9 + _0x242a99);
-      _0xde2dbb = _0xde2dbb.split("\n");
-      var _0x369a41 = '<select id="selecionarImpressora">';
-      $.each(_0xde2dbb, function (_0x31fa7a, _0x2c13c5) {
-        _0x369a41 +=
-          '<option value="' +
-          _0x2c13c5 +
-          '" ' +
-          (_0x2c13c5 == _0xae49f4 ? " selected" : "") +
-          ">" +
-          _0x2c13c5 +
-          "</option>";
-      });
-      _0x369a41 += "</select>";
-      _0x369a41 +=
-        "&nbsp;&nbsp;<button onclick=\"impressaoEtiquetas(this, '" +
-        _0x144de9 +
-        "', '" +
-        _0x111b9d +
-        "', '" +
-        _0x242a99 +
-        "', '" +
-        _0x4759f1 +
-        "', $('#selecionarImpressora').val(), '" +
-        _0x1b12c1 +
-        "'); return false;\";>Imprimir</button>";
-      $(_0x5db4d6).parent().css("display", "none");
-      $("<div></div>").html(_0x369a41).appendTo(_0x233fb8);
-      $("#selecionarImpressora").focus();
-      return false;
-    }
-  } else {
-    setCookie(_0x144de9 + _0x242a99, _0x3e8d23, 0, true);
-    $.ajax({
-      url: _0x144de9,
-      dataType: "html",
-      data:
-        "ajax=true&acaoId=" +
-        encodeURIComponent(_0x111b9d) +
-        "&imprimir=" +
-        encodeURIComponent(_0x242a99) +
-        "&quantidade=" +
-        encodeURIComponent(_0x4759f1) +
-        "&impressora=" +
-        encodeURIComponent(_0x3e8d23) +
-        _0x1b12c1,
-      type: "post",
-      success: function (_0x546ecf) {
-        var _0x1dbd81 = $("#appletImpressaoPreCarregado")
-          .contents()
-          .find("applet")[0]
-          .imprimir(_0x3e8d23, _0x546ecf.replace("\n", ""));
-        _0x1dbd81 = _0x1dbd81.replace("\n", "<br/>");
-        _0x233fb8.html(_0x1dbd81);
-        setTimeout(
-          function () {
-            _0x233fb8.closest(".popover").find(".ui-icon-closethick").trigger("click");
-          },
-          _0x1dbd81.match(/conclu.da/g) ? 1500 : 5000,
-        );
-      },
-    });
-  }
-}
-function impressaoPreCarregarApplet() {
-  if ($("#appletImpressaoPreCarregado").size() == 0) {
-    $("<iframe></iframe>")
-      .attr("id", "appletImpressaoPreCarregado")
-      .css({
-        width: "0",
-        height: "0",
-        position: "fixed",
-        top: "-1000px",
-        right: "-1000px",
-      })
-      .attr("src", "/hardness3/static/java/ImpByApplet.html")
-      .appendTo("body");
-  } else {
-    alert("não carregar");
-  }
-}
-function mp2032PreCarregarApplet() {
-  if ($("#appletmp2032PreCarregado").size() == 0) {
-    $("<iframe></iframe>")
-      .attr("id", "appletmp2032PreCarregado")
-      .css({
-        width: "0",
-        height: "0",
-        position: "fixed",
-        top: "-1000px",
-        right: "-1000px",
-      })
-      .attr("src", "/hardness3/static/java/mp2032/Mp2032.html")
-      .appendTo("body");
-  }
-}
-function Corrige_Numero(_0x331a9a) {
-  _0x331a9a = _0x331a9a.replace(",", "");
-  _0x331a9a = _0x331a9a.replace(".", ",");
-  return _0x331a9a;
-}
-function Corrige_Numero_Inverte(_0x22e07b) {
-  _0x22e07b = _0x22e07b.replace(".", "");
-  _0x22e07b = _0x22e07b.replace(",", ".");
-  return _0x22e07b;
-}
+
 function removerNotificacao(_0x5a84b0, _0x2de2e4, _0x3c1e7a) {
   console.log("UniqueId " + _0x3c1e7a);
   $.getJSON(
@@ -10012,6 +10508,7 @@ function removerNotificacao(_0x5a84b0, _0x2de2e4, _0x3c1e7a) {
     function (_0x58ebaa) {},
   );
 }
+
 function acaoClickMensagemChat(_0x2eeb5a, _0x3cd9c4, _0x20a082) {
   var _0x20a082 = typeof _0x20a082 == "undefined" ? false : _0x20a082,
     _0x3099dd = $("#messageAlert .messages").find("li.alertid" + _0x2eeb5a);
@@ -10065,6 +10562,7 @@ function acaoClickMensagemChat(_0x2eeb5a, _0x3cd9c4, _0x20a082) {
       .appendTo(_0x58071b);
   }
 }
+
 function acaoClickLidoChat(_0x5862a9, _0x281638) {
   id = _0x5862a9.attr("class").split("-");
   $.ajax({
@@ -10091,6 +10589,7 @@ function acaoClickLidoChat(_0x5862a9, _0x281638) {
     },
   });
 }
+
 function acaoListarAgendadas() {
   $.ajax({
     url: "/sistema/funcoes/chat/verificarAgenda/",
@@ -10104,6 +10603,7 @@ function acaoListarAgendadas() {
     },
   });
 }
+
 function acaoClickRemoverAgenda(_0x35f7cc) {
   id = _0x35f7cc.attr("class").split("-");
   $.ajax({
@@ -10119,7 +10619,9 @@ function acaoClickRemoverAgenda(_0x35f7cc) {
     },
   });
 }
+
 function pulsate() {}
+
 function mostrarMais(_0x21d647) {
   var _0x21d647 = $(_0x21d647);
   if (!_0x21d647.data("titleDefinido")) {
@@ -10127,36 +10629,9 @@ function mostrarMais(_0x21d647) {
   }
   _0x21d647.data("titleDefinido", 1);
 }
+
 function mostrarMenos(_0x3b032b) {}
-function strPad(_0x53b604, _0x12313c, _0x3f4740) {
-  _0x3f4740 = _0x3f4740 || "0";
-  _0x53b604 = _0x53b604 + "";
-  return _0x53b604.length >= _0x12313c
-    ? _0x53b604
-    : new Array(_0x12313c - _0x53b604.length + 1).join(_0x3f4740) + _0x53b604;
-}
-function corrigirDirectWrite() {
-  $(".formFormatoEditor:visible .formInput:visible").each(function () {
-    var _0x1ba844 = $(this).closest(".formEditor"),
-      _0x5db9b2 = $(this).position(),
-      _0x35394e = _0x1ba844.position();
-    if (_0x5db9b2.left > 0) {
-      var _0xc47b7a = 16,
-        _0x4e9443 = (_0x5db9b2.left + _0x35394e.left) % _0xc47b7a;
-      if (_0x4e9443 <= 8) {
-        if (_0x4e9443 > 0) {
-          _0x1ba844.css({
-            left: _0x35394e.left - _0x4e9443 + "px",
-          });
-        }
-      } else {
-        _0x1ba844.css({
-          left: _0x35394e.left - _0x4e9443 + _0xc47b7a + "px",
-        });
-      }
-    }
-  });
-}
+
 function abrirEmailSuporte() {
   $(".click").trigger("click");
   $(".dialogConfirm").parent().css("z-index", "999999999999");
@@ -10188,6 +10663,7 @@ function abrirEmailSuporte() {
     });
   }, 50);
 }
+
 function atualizarNotificacoes() {
   $.getJSON(
     "/sistema/funcoes/mensagens/atualizarNotificacoes/?ajax=true&callback=?",
@@ -10243,6 +10719,7 @@ function atualizarNotificacoes() {
     },
   );
 }
+
 function exibirOcultarNotificacao(_0x14ebcb, _0x1d334f, _0xf3bca4) {
   var _0x1df4c2 = "",
     _0xe4f2ef = "";
@@ -10321,45 +10798,226 @@ function exibirOcultarNotificacao(_0x14ebcb, _0x1d334f, _0xf3bca4) {
   };
   dialogConfirm(_0x1df4c2, _0xe4f2ef, _0x37dbbf);
 }
-function salvarGridGlobal(_0x15b389) {
-  $("#" + _0x15b389).showLoading();
-  var _0x6d6cf6 = $(".content:visible:last");
-  if (_0x6d6cf6.find(".ui-tabs-panel:visible:last").size() > 0) {
-    _0x6d6cf6 = _0x6d6cf6.find(".ui-tabs-panel:visible:last");
-  }
-  $.getJSON(
-    "/sistema/personalizacaoGrid/form_func-ajax/salvarGridGlobal/?ajax=true&grid=" +
-      encodeURIComponent(_0x6d6cf6.data("href")) +
-      "&callback=?",
-    function (_0x1eac96) {
-      $("#" + _0x15b389).hideLoading();
-      if (_0x1eac96.code) {
-        var _0x31325d = {
-          Fechar: function () {
-            $(this).dialog("destroy").remove();
-          },
-        };
-        dialogConfirm(
-          "Operação Ok",
-          "As configurações do grid foram salvas com sucesso!",
-          _0x31325d,
-        );
+
+// --- src/sistema/aparencia.ts
+// Aparência: zoom, tamanho da fonte, tema e layout.
+
+function opcoesZoom() {
+  $(".zoomButton")
+    .unbind()
+    .bind("click", function (_0x25a2d2) {
+      if (!fontSizeOption) {
+        var _0x10d761 = $(this);
+        _0x10d761.css("z-index", 99999);
+        var _0x90834 = $("<ul></ul>")
+            .addClass("dropdown-menu pull-left zoomOptions")
+            .attr("role", "menu")
+            .css({
+              display: "block",
+              top: "32px",
+              "margin-left": "-55px",
+              position: "absolute",
+              "min-width": "0px",
+              width: "180px",
+            }),
+          _0x56784c = parseInt($("body").css("font-size")),
+          _0x2b9c9d = "principal";
+        $('link[rel~="stylesheet"]').each(function () {
+          var _0x43af6d = ($(this).attr("href") || "").split(/[?#]/)[0],
+            _0x42b0e0 = _0x43af6d.match(
+              /\/static\/css\/tema-(2021|azul-claro-contraste|claro|escuro)\.css$/,
+            );
+          if (_0x42b0e0) {
+            _0x2b9c9d = _0x42b0e0[1] == "2021" ? "azul-claro" : _0x42b0e0[1];
+          }
+        });
+        var _0x235576 = $('<div id="layout">').appendTo("body").css("font-family");
+        $(
+          '<li style="color: var(--letra-dropdown-menu); text-align: center; border-bottom: 1px solid #e6e6e6; padding: 4px; margin-bottom: 4px;">Tamanho da fonte</li>',
+        ).appendTo(_0x90834);
+        $(
+          '<li role="presentation" onclick="alterarTamanhoFonte(12);" style="text-align: left; padding: 0 10px 0 6px;"><button class="ui-button ui-widget ui-state-default ui-corner-all ui-button-text-only zoomButtonOption-P zoomButtonOption' +
+            (_0x56784c == 12 ? " active" : "") +
+            '">Pequena</button></li>',
+        ).appendTo(_0x90834);
+        $(
+          '<li role="presentation" onclick="alterarTamanhoFonte(13);" style="text-align: left; padding: 0 10px 0 6px;"><button class="ui-button ui-widget ui-state-default ui-corner-all ui-button-text-only zoomButtonOption-M zoomButtonOption' +
+            (_0x56784c == 13 ? " active" : "") +
+            '">Média</button></li>',
+        ).appendTo(_0x90834);
+        $(
+          '<li role="presentation" onclick="alterarTamanhoFonte(14);" style="text-align: left; padding: 0 10px 0 6px;"><button class="ui-button ui-widget ui-state-default ui-corner-all ui-button-text-only zoomButtonOption-G zoomButtonOption' +
+            (_0x56784c == 14 ? " active" : "") +
+            '">Grande</button></li>',
+        ).appendTo(_0x90834);
+        $(
+          '<li style="color: var(--letra-dropdown-menu); text-align: center; border-bottom: 1px solid #e6e6e6; border-top: 1px solid #e6e6e6; padding: 4px; padding-top: 8px; margin-bottom: 4px; margin-top: 4px;">Tema de cores</li>',
+        ).appendTo(_0x90834);
+        $(
+          '<li role="presentation" onclick="alterarTema(\'principal\');"            style="text-align: left; padding: 0 10px 0 6px;"><button class="ui-button ui-widget ui-state-default ui-corner-all ui-button-text-only zoomButtonOption-P zoomButtonOption' +
+            (!_0x2b9c9d || _0x2b9c9d == "principal" ? " active" : "") +
+            '">Padrão</button></li>',
+        ).appendTo(_0x90834);
+        $(
+          '<li role="presentation" onclick="alterarTema(\'2021\');"                 style="text-align: left; padding: 0 10px 0 6px;"><button class="ui-button ui-widget ui-state-default ui-corner-all ui-button-text-only zoomButtonOption-P zoomButtonOption' +
+            (_0x2b9c9d == "azul-claro" ? " active" : "") +
+            '">Azul claro</button></li>',
+        ).appendTo(_0x90834);
+        $(
+          '<li role="presentation" onclick="alterarTema(\'azul-claro-contraste\');" style="text-align: left; padding: 0 10px 0 6px;"><button class="ui-button ui-widget ui-state-default ui-corner-all ui-button-text-only zoomButtonOption-P zoomButtonOption' +
+            (_0x2b9c9d == "azul-claro-contraste" ? " active" : "") +
+            '">Azul claro contraste</button></li>',
+        ).appendTo(_0x90834);
+        $(
+          '<li role="presentation" onclick="alterarTema(\'claro\');"                style="text-align: left; padding: 0 10px 0 6px;"><button class="ui-button ui-widget ui-state-default ui-corner-all ui-button-text-only zoomButtonOption-P zoomButtonOption' +
+            (_0x2b9c9d == "claro" ? " active" : "") +
+            '">Branco</button></li>',
+        ).appendTo(_0x90834);
+        $(
+          '<li role="presentation" onclick="alterarTema(\'escuro\');"               style="text-align: left; padding: 0 10px 0 6px;"><button class="ui-button ui-widget ui-state-default ui-corner-all ui-button-text-only zoomButtonOption-P zoomButtonOption' +
+            (_0x2b9c9d == "escuro" ? " active" : "") +
+            '">Preto</button></li>',
+        ).appendTo(_0x90834);
+        $(
+          '<li style="color: var(--letra-dropdown-menu); text-align: center; border-bottom: 1px solid #e6e6e6; border-top: 1px solid #e6e6e6; padding: 4px; padding-top: 8px; margin-bottom: 4px; margin-top: 4px;">Layout</li>',
+        ).appendTo(_0x90834);
+        $(
+          '<li role="presentation" onclick="alterarLayout(\'padrao\');" style="text-align: left; padding: 0 10px 0 6px;"><button class="ui-button ui-widget ui-state-default ui-corner-all ui-button-text-only zoomButtonOption-P zoomButtonOption' +
+            (!_0x235576 || _0x235576 == "padrao" ? " active" : "") +
+            '">Padrão</button></li>',
+        ).appendTo(_0x90834);
+        $(
+          '<li role="presentation" onclick="alterarLayout(\'expandido\');" style="text-align: left; padding: 0 10px 0 6px;"><button class="ui-button ui-widget ui-state-default ui-corner-all ui-button-text-only zoomButtonOption-P zoomButtonOption' +
+            (!_0x235576 || _0x235576 == "expandido" ? " active" : "") +
+            '">Expandido</button></li>',
+        ).appendTo(_0x90834);
+        fontSizeOption = true;
+        _0x90834.appendTo(_0x10d761);
+        $("body")
+          .unbind("click.zoomButton")
+          .bind("click.zoomButton", function (_0x212a11) {
+            if (
+              !$(_0x212a11.target).hasClass("zoomButton") &&
+              !$(_0x212a11.target).hasClass("zoom")
+            ) {
+              $(".zoomOptions").hide();
+              $("#topo .zoomButton").css("z-index", 1);
+              fontSizeOption = false;
+              $("body").unbind("click.zoomButton");
+            }
+          });
+        $('<div class="arrow"></div>').appendTo(_0x90834);
       } else {
-        var _0x31325d = {
-          Fechar: function () {
-            $(this).dialog("destroy").remove();
-          },
-        };
-        dialogConfirm("Erro", _0x1eac96.data, _0x31325d);
+        $(".zoomOptions").hide();
+        $("#topo .zoomButton").css("z-index", 1);
+        fontSizeOption = false;
+        $("body").unbind("click.zoomButton");
       }
-    },
-  );
-  return false;
+    });
 }
-function alterarTamanhoFonte(_0x4590b5) {
+
+function fontIC(_0x3a35ab) {
+  var _0x3a35ab = typeof _0x3a35ab == "undefined" ? false : _0x3a35ab;
+  if (_0x3a35ab) {
+    $("*").removeData("fontChange");
+    setCookie("fontSize", _0x3a35ab, 0, true);
+    fontICIcon(_0x3a35ab);
+  }
+  var _0x1d6994 = getCookie("fontSize");
+  if (!_0x1d6994) return false;
+  if (!$("body").data("fontChange")) {
+    var _0x1b8f1d = parseInt($("body").css("font-size").replace(/px$/, ""));
+    $("body").css("font-size", _0x1d6994 + "px");
+    $("body").data("fontChange", true);
+  }
+  $(".ui-widget").each(function () {
+    if (!$(this).data("fontChange")) {
+      $(this).css("font-size", _0x1d6994 - 1 + "px");
+      $(this).data("fontChange", true);
+    }
+  });
+  return true;
+}
+
+function fontICIcon(_0x37cec4) {
+  $("#fontSizeIcon").html("");
+  if (_0x37cec4 == 12)
+    $("<img>")
+      .attr({
+        src: "/hardness3/static/img/icon-font-decrease.png",
+        title: "Diminuir tamanho da fonte.",
+      })
+      .css({
+        cursor: "pointer",
+        width: "16px",
+        height: "16px",
+        position: "relative",
+        top: "3px",
+      })
+      .click(function () {
+        fontIC(11);
+      })
+      .appendTo($("#fontSizeIcon"));
+  else {
+    if (_0x37cec4 == 11) {
+      $("<img>")
+        .attr({
+          src: "/hardness3/static/img/icon-font-increase.png",
+          title: "Aumentar tamanho da fonte.",
+        })
+        .css({
+          cursor: "pointer",
+          width: "16px",
+          height: "16px",
+          position: "relative",
+          top: "3px",
+        })
+        .click(function () {
+          fontIC(12);
+        })
+        .appendTo($("#fontSizeIcon"));
+      $("<img>")
+        .attr({
+          src: "/hardness3/static/img/icon-font-decrease.png",
+          title: "Diminuir tamanho da fonte.",
+        })
+        .css({
+          cursor: "pointer",
+          width: "16px",
+          height: "16px",
+          position: "relative",
+          top: "3px",
+        })
+        .click(function () {
+          fontIC(10);
+        })
+        .appendTo($("#fontSizeIcon"));
+    } else if (_0x37cec4 == 10) {
+      $("<img>")
+        .attr({
+          src: "/hardness3/static/img/icon-font-increase.png",
+          title: "Aumentar tamanho da fonte.",
+        })
+        .css({
+          cursor: "pointer",
+          width: "16px",
+          height: "16px",
+          position: "relative",
+          top: "3px",
+        })
+        .click(function () {
+          fontIC(11);
+        })
+        .appendTo($("#fontSizeIcon"));
+    }
+  }
+}
+
+// O menu de zoom chama com 12, 13 ou 14; o shell, com o mesmo passo em texto.
+function alterarTamanhoFonte(tamanho                 ) {
   $.getJSON(
     "/sistema/funcoes/util/alterarTamanhoFonte/?ajax=true&tamanhoFonte=" +
-      encodeURIComponent(_0x4590b5) +
+      encodeURIComponent(tamanho) +
       "&callback=?",
     function (_0x79b4d) {
       if (_0x79b4d.code) {
@@ -10378,6 +11036,7 @@ function alterarTamanhoFonte(_0x4590b5) {
     },
   );
 }
+
 function alterarTema(_0x324d4d, _0x4f4266 = true) {
   $.getJSON(
     "/sistema/funcoes/util/alterarTema/?ajax=true&tema=" +
@@ -10402,6 +11061,7 @@ function alterarTema(_0x324d4d, _0x4f4266 = true) {
     },
   );
 }
+
 function alterarLayout(_0x44564b, _0x9399e6 = true) {
   $.getJSON(
     "/sistema/funcoes/util/alterarLayout/?ajax=true&layout=" +
@@ -10426,146 +11086,147 @@ function alterarLayout(_0x44564b, _0x9399e6 = true) {
     },
   );
 }
-function mostrarOcultarCamposForm(_0x2df4f6, _0xd3f514, _0x136e5e, _0x53aff2) {
-  $(_0xd3f514 + " " + _0x136e5e).change(function () {
-    $.each(_0x2df4f6, function (_0x97895d, _0x49040b) {
-      var _0x382e8c = parseInt($(_0x136e5e).val());
-      if (jQuery.inArray(_0x382e8c, _0x49040b[_0x53aff2]) !== -1) {
-        $(_0xd3f514 + " #" + _0x97895d)
-          .closest(".formEditor")
-          .show();
-        $(_0xd3f514 + " #" + _0x97895d).removeAttr("disabled");
-      } else {
-        $(_0xd3f514 + " #" + _0x97895d).attr("disabled", "disabled");
-        $(_0xd3f514 + " #" + _0x97895d)
-          .closest(".formEditor")
-          .hide();
+
+// --- src/sistema/acesso.ts
+// Troca da empresa e do usuário em uso.
+
+// index.tpl chama as duas com o select da empresa e o do usuário: onchange com this.
+function changeEmpresaAtual(select                   ) {
+  $.ajax({
+    url: "/empresa/" + $(select).val() + "/",
+    dataType: "html",
+    type: "post",
+    success: function (_0xbc12e9) {
+      g.empresaAtual = $(select).val();
+      var _0x5f0a62 = $(".ui-dialog-content:first").data("janelaPermissao");
+      if (typeof _0x5f0a62 != "undefined") {
+        $.getJSON(
+          "/sistema/funcoes/util/verificaPermissao/?ajax=true&permissao=" +
+            _0x5f0a62 +
+            "&callback=?",
+          function (_0x25c8ee) {
+            if (_0x25c8ee == 0) {
+              window.location = "/erp";
+            }
+          },
+        );
       }
-      $(_0xd3f514 + " #" + _0x97895d).trigger("change");
-    });
-  });
-  $(_0xd3f514 + " " + _0x136e5e).trigger("change");
-}
-function maximizarGrid(_0x3363be) {
-  var _0x42add2 = $("#" + _0x3363be),
-    _0x5d1c61 = _0x42add2.find(".gridTheadMaximizar:first"),
-    _0x2fd141 = _0x42add2.find("table.grid:first"),
-    _0x51d3d7 = _0x5d1c61.closest(".ui-dialog").find(".content:first");
-  _0x51d3d7.find(".ui-tabs-panel").css("overflow", "visible");
-  _0x51d3d7.find(".content").css("overflow", "visible");
-  _0x51d3d7.css("position", "relative");
-  _0x51d3d7.find(".ui-tabs").css("position", "initial");
-  _0x5d1c61.data("topOriginal", _0x5d1c61.css("top"));
-  _0x5d1c61.css({
-    "z-index": "100003",
-    top: "5px",
-  });
-  _0x2fd141.parent().data("heightOriginal", _0x2fd141.parent().height());
-  _0x2fd141.parent().data("widthOriginal", _0x2fd141.parent().width());
-  _0x2fd141.parent().data("marginTopOriginal", _0x2fd141.parent().css("margin-top"));
-  _0x2fd141.parent().css({
-    "z-index": "100002",
-    top: 7 + parseInt(_0x2fd141.parent().data("marginTopOriginal")),
-    left: "0",
-    right: "0",
-    bottom: "0",
-    position: "absolute",
-    "margin-top": "",
-    height: _0x51d3d7.height() - 7,
-    overflow: "hidden",
-  });
-  setTimeout(function () {
-    _0x2fd141.parent().css({
-      overflow: "auto",
-    });
-  }, 100);
-  $(
-    '<div class="gridMaxOverlay" style="height: 100%; width: 100%; z-index: 100001; background: #EDE7E6 url(/hardness3/static/css/temas/padrao/images/ui-bg_dots-small_100_ede7de_2x2.png) 50% 50% repeat; position: absolute; top: 0;">',
-  ).appendTo(_0x51d3d7);
-  _0x42add2.data("maximizado", true);
-}
-function minimizarGrid(_0x48e969) {
-  var _0x42f0ed = $("#" + _0x48e969),
-    _0x1d9af1 = _0x42f0ed.find(".gridTheadMaximizar:first"),
-    _0x27e318 = _0x42f0ed.find("table.grid:first"),
-    _0x2f49e2 = _0x1d9af1.closest(".ui-dialog").find(".content:first");
-  _0x2f49e2.find(".ui-tabs-panel").css("overflow", "");
-  _0x2f49e2.find(".content").css("overflow", "");
-  _0x2f49e2.css("position", "");
-  _0x2f49e2.find(".ui-tabs").css("position", "");
-  _0x1d9af1.css({
-    "z-index": "",
-    top: _0x1d9af1.data("topOriginal"),
-  });
-  _0x27e318.parent().css({
-    "z-index": "",
-    top: "",
-    left: "",
-    right: "",
-    bottom: "",
-    position: "",
-    "margin-top": parseInt(_0x27e318.parent().data("marginTopOriginal")),
-    height: _0x27e318.parent().data("heightOriginal"),
-  });
-  _0x2f49e2.find(".gridMaxOverlay").remove();
-  _0x42f0ed.data("maximizado", false);
-}
-function removerLinhaGrid(_0x444374, _0x1eab8a, _0x14e60f) {
-  var _0x3cef1e = $("#" + _0x444374),
-    _0x379b94;
-  if (_0x14e60f) {
-    _0x379b94 = _0x3cef1e.find('tr[id*="' + _0x1eab8a + "-" + _0x14e60f + '"]');
-  } else {
-    _0x379b94 = _0x3cef1e.find('tr[id*="' + _0x1eab8a + '"]');
-  }
-  if (_0x379b94.hasClass("linhaSelecionada")) {
-    var _0x2946d2;
-    _0x2946d2 = _0x379b94.prev().size() > 0 ? _0x379b94.prev() : _0x379b94.next();
-    _0x2946d2.addClass("linhaSelecionada");
-    if (linhaSelecionadaModoCelula) {
-      _0x2946d2.addClass("linhaModoCelula");
-      var _0x19ec27 = _0x2946d2.find(
-        "td:eq(" + _0x379b94.find("td").index(_0x379b94.find("td.colunaSelecionada")) + ")",
-      );
-      _0x19ec27.data("background", _0x19ec27.css("background"));
-      _0x19ec27.addClass("colunaSelecionada").css("background", colunaSelecionadaBackgroud);
-    }
-  }
-  _0x379b94.remove();
-  var _0x3af3f4 = 0;
-  _0x3cef1e.find(".grid tr[count]").each(function () {
-    _0x3af3f4++;
-    $(this).attr("count", _0x3af3f4);
-    $(this).find("td:first span.linhaCount").html(_0x3af3f4);
+      _0xbc12e9 = _0xbc12e9.split("</head>");
+      _0xbc12e9 = _0xbc12e9[1];
+      var _0x778e01 = $(_0xbc12e9),
+        _0xa545aa = $("<div></div>").html(_0xbc12e9);
+      $(".main:first").html(_0xa545aa.find(".main").html());
+      _0x778e01.each(function () {
+        var _0x4a5861 = $(this).html();
+        if (
+          typeof _0x4a5861 == "string" &&
+          _0x4a5861.match(/typeof jQuery/) &&
+          _0x4a5861.match(/esconderUsuario/)
+        ) {
+          eval(_0x4a5861);
+        }
+      });
+      carregaMenu();
+      $(".ui-dialog-titlebar-close .ui-icon-closethick").trigger("click");
+      document.title = g.nomeEmpresaAbreviado;
+      divRefresh($(".content:first").attr("id"));
+      $("#messageAlert .alerts").html(0);
+      $(".msgalert").remove();
+      acoesNotificacoes();
+      setTimeout(function () {
+        $.each(funcoesMensagens, function (_0x3bdd2e, _0x19c98d) {
+          _0x19c98d();
+        });
+      }, 500);
+    },
   });
 }
-function eventosTeclado(_0x1bb78d, _0x594c31, _0x4e530b) {
-  var _0x4e530b = typeof _0x4e530b == "undefined" ? false : _0x4e530b,
+
+function changeUsuarioAtual(select                   ) {
+  $.ajax({
+    url: "/usuario/" + $(select).val() + "/",
+    dataType: "html",
+    type: "post",
+    success: function (_0x532157) {
+      var _0x3932b7 = $(".ui-dialog-content:first").data("janelaPermissao");
+      if (typeof _0x3932b7 != "undefined") {
+        $.getJSON(
+          "/sistema/funcoes/util/verificaPermissao/?ajax=true&permissao=" +
+            _0x3932b7 +
+            "&callback=?",
+          function (_0x4c7e4f) {
+            if (_0x4c7e4f == 0) {
+              window.location = "/erp";
+            }
+          },
+        );
+      }
+      _0x532157 = _0x532157.split("</head>");
+      _0x532157 = _0x532157[1];
+      var _0xc08fcf = $(_0x532157),
+        _0x5e09ae = $("<div></div>").html(_0x532157);
+      $(".main:first").html(_0x5e09ae.find(".main").html());
+      _0xc08fcf.each(function () {
+        var _0x1304bd = $(this).html();
+        if (
+          typeof _0x1304bd == "string" &&
+          _0x1304bd.match(/typeof jQuery/) &&
+          _0x1304bd.match(/esconderUsuario/)
+        ) {
+          eval(_0x1304bd);
+        }
+      });
+      carregaMenu();
+      $('.messages [id*="empresa-"]').remove();
+      $(".ui-dialog-titlebar-close .ui-icon-closethick").trigger("click");
+      divRefresh($(".content:first").attr("id"));
+      $("#messageAlert .alerts").html(0);
+      $(".msgalert").remove();
+      acoesNotificacoes();
+      setTimeout(function () {
+        $.each(funcoesMensagens, function (_0x29045b, _0x219b3f) {
+          _0x219b3f();
+        });
+      }, 500);
+    },
+  });
+}
+
+// --- src/sistema/teclado.ts
+// Teclado e foco.
+
+/** O evento que o atalho entrega ao eventosTeclado. Só isto é usado dele. */
+                                                                                           
+
+// tecla é o nome que a partida dá ao atalho: "Up", "Down", "Enter", "Esc", "Tab",
+// "Shift_Tab"… interna só chega true nas chamadas que o eventosTeclado faz a si mesmo.
+function eventosTeclado(tecla        , evento               , interna          ) {
+  var interna = typeof interna == "undefined" ? false : interna,
     _0x3ef70c = $(":focus");
   if (
-    !_0x4e530b &&
+    !interna &&
     _0x3ef70c.size() > 0 &&
     (_0x3ef70c.is("textarea") ||
       _0x3ef70c.hasClass("nicEdit-main") ||
       _0x3ef70c.is("select") ||
-      (_0x594c31.target && $(_0x594c31.target).is("select")) ||
+      (evento.target && $(evento.target).is("select")) ||
       (_0x3ef70c.hasClass("campo_input_pesquisa") &&
         $(".ui-autocomplete:visible:first").size() != 0)) &&
-    _0x1bb78d != "Tab" &&
-    _0x1bb78d != "Shift_Tab"
+    tecla != "Tab" &&
+    tecla != "Shift_Tab"
   ) {
     if (
-      _0x594c31.target &&
-      $(_0x594c31.target).is("select") &&
-      $(_0x594c31.target).closest("tr.linhaSelecionada").size() > 0
+      evento.target &&
+      $(evento.target).is("select") &&
+      $(evento.target).closest("tr.linhaSelecionada").size() > 0
     ) {
-      if (_0x1bb78d == "Esc") {
-        _0x594c31.stopPropagation();
-        _0x594c31.preventDefault();
-        $(_0x594c31.target).blur();
+      if (tecla == "Esc") {
+        evento.stopPropagation();
+        evento.preventDefault();
+        $(evento.target).blur();
         return true;
       } else {
-        if (_0x1bb78d == "Left" || _0x1bb78d == "Right") $(_0x594c31.target).blur();
+        if (tecla == "Left" || tecla == "Right") $(evento.target).blur();
         else return true;
       }
     } else return true;
@@ -10588,11 +11249,11 @@ function eventosTeclado(_0x1bb78d, _0x594c31, _0x4e530b) {
     }
   var _0x4e8f2a = $("#topoMenu #barra li a.hover");
   if (_0x4e8f2a.size() != 0) {
-    if (_0x1bb78d == "Up" || _0x1bb78d == "Down") {
+    if (tecla == "Up" || tecla == "Down") {
       var _0x1a1ef2 = _0x4e8f2a.closest(".menuvertical"),
         _0x5a67f5 = _0x1a1ef2.find("a"),
         _0x114e9b = _0x5a67f5.index(_0x4e8f2a),
-        _0x4a6712 = _0x1bb78d == "Up" ? _0x114e9b - 1 : _0x114e9b + 1;
+        _0x4a6712 = tecla == "Up" ? _0x114e9b - 1 : _0x114e9b + 1;
       if (_0x4a6712 > -1 && _0x4a6712 < _0x5a67f5.size()) {
         var _0x513be4 = _0x5a67f5.eq(_0x4a6712);
         _0x4e8f2a.trigger("mouseout");
@@ -10605,28 +11266,28 @@ function eventosTeclado(_0x1bb78d, _0x594c31, _0x4e530b) {
         }
       }
     } else {
-      if (_0x1bb78d == "Left" || _0x1bb78d == "Right") {
+      if (tecla == "Left" || tecla == "Right") {
         _0x4e8f2a = _0x4e8f2a.closest(".menuvertical").find("a:first");
         var _0x1a1ef2 = _0x4e8f2a.closest("#barra"),
           _0x5a67f5 = _0x1a1ef2.find(".menuvertical > a"),
           _0x114e9b = _0x5a67f5.index(_0x4e8f2a),
-          _0x4a6712 = _0x1bb78d == "Left" ? _0x114e9b - 1 : _0x114e9b + 1;
+          _0x4a6712 = tecla == "Left" ? _0x114e9b - 1 : _0x114e9b + 1;
         if (_0x4a6712 > -1 && _0x4a6712 < _0x5a67f5.size()) {
           var _0x513be4 = _0x5a67f5.eq(_0x4a6712);
           _0x4e8f2a.trigger("mouseout");
           _0x513be4.trigger("mouseover");
         }
       } else {
-        if (_0x1bb78d == "Esc") {
+        if (tecla == "Esc") {
           $("#topoMenu #barra li a.hover").trigger("mouseout");
           if (_0xd66d54 && $(":focus").size() == 0) {
             var _0x1c8e52 = $("#" + _0xd66d54);
             escolherFoco(_0x1c8e52);
           }
         } else {
-          if (_0x1bb78d == "Enter") {
-            _0x594c31.preventDefault();
-            _0x594c31.stopPropagation();
+          if (tecla == "Enter") {
+            evento.preventDefault();
+            evento.stopPropagation();
             if (_0x4e8f2a.attr("onclick")) {
               _0x4e8f2a.trigger("click");
             }
@@ -10645,9 +11306,9 @@ function eventosTeclado(_0x1bb78d, _0x594c31, _0x4e530b) {
     var _0x1c8e52 = $("#" + _0xd66d54);
     if ($(".popover").size() > 0) {
       $("body").trigger("mousedown");
-      if (_0x1bb78d == "Esc" || _0x1bb78d == "Enter") {
-        _0x594c31.preventDefault();
-        _0x594c31.stopPropagation();
+      if (tecla == "Esc" || tecla == "Enter") {
+        evento.preventDefault();
+        evento.stopPropagation();
         return true;
       }
     }
@@ -10658,9 +11319,9 @@ function eventosTeclado(_0x1bb78d, _0x594c31, _0x4e530b) {
       _0x3ef70c = _0x1c8e52.find(".grid:visible .linhaSelecionada:visible:first");
       _0x2d804a = ["Tab", "Shift_Tab", "Up", "Down"];
     }
-    if (_0x2d804a.includes(_0x1bb78d)) {
+    if (_0x2d804a.includes(tecla)) {
       var _0x52dadd = _0x1c8e52.find(".grid:visible tr.linhaSelecionada:first");
-      if (_0x4e33a3 && _0x1bb78d == "Up" && _0x52dadd.attr("count") == 1) {
+      if (_0x4e33a3 && tecla == "Up" && _0x52dadd.attr("count") == 1) {
         $gridMaxBtn = $(".gridTheadMaximizar:visible:last");
         if ($gridMaxBtn.find("span").hasClass("ui-icon-triangle-1-s")) return true;
         var _0x22dc90 = _0x52dadd.find("td.colunaSelecionada");
@@ -10679,7 +11340,7 @@ function eventosTeclado(_0x1bb78d, _0x594c31, _0x4e530b) {
       _0x1bd9e6 = parseInt(_0x52dadd.attr("count"));
       if (
         _0x4e33a3 &&
-        _0x1bb78d == "Down" &&
+        tecla == "Down" &&
         $("#" + _0xd66d54 + " .grid:visible:last")
           .find('tr[count="' + (_0x1bd9e6 + 1) + '"]')
           .size() == 0
@@ -10690,7 +11351,7 @@ function eventosTeclado(_0x1bb78d, _0x594c31, _0x4e530b) {
           _0x22dc90.css("background", _0x22dc90.data("background"));
         }
       }
-      if (_0x4e33a3 && (_0x1bb78d == "Shift_Tab" || _0x1bb78d == "Tab")) {
+      if (_0x4e33a3 && (tecla == "Shift_Tab" || tecla == "Tab")) {
         var _0x22dc90 = _0x52dadd.find("td.colunaSelecionada");
         _0x22dc90.data("backgroundColunaSelecionada", _0x22dc90.css("background"));
         _0x22dc90.css("background", _0x22dc90.data("background"));
@@ -10720,15 +11381,15 @@ function eventosTeclado(_0x1bb78d, _0x594c31, _0x4e530b) {
             !_0x3ef70c.hasClass("input-editar-campo-rapido"))
         ) {
           if (
-            _0x1bb78d != "Enter" &&
-            _0x1bb78d != "Right" &&
-            _0x1bb78d != "Left" &&
+            tecla != "Enter" &&
+            tecla != "Right" &&
+            tecla != "Left" &&
             !_0x2634ac.hasClass("formFormulario")
           ) {
-            _0x594c31.stopPropagation();
-            _0x594c31.preventDefault();
+            evento.stopPropagation();
+            evento.preventDefault();
           }
-          if ((!_0x4e33a3 || _0x4e530b) && (_0x1bb78d == "Up" || _0x1bb78d == "Down")) {
+          if ((!_0x4e33a3 || interna) && (tecla == "Up" || tecla == "Down")) {
             if (_0x2634ac.hasClass("ui-dialog-buttonpane")) {
               if (_0x2634ac.closest(".ui-dialog").find(".dialogConfirm").size() > 0) return true;
             }
@@ -10753,7 +11414,7 @@ function eventosTeclado(_0x1bb78d, _0x594c31, _0x4e530b) {
               }
             }
             var _0x114e9b = _0x5a67f5.index(_0x2634ac),
-              _0x4a6712 = _0x1bb78d == "Up" ? _0x114e9b - 1 : _0x114e9b + 1,
+              _0x4a6712 = tecla == "Up" ? _0x114e9b - 1 : _0x114e9b + 1,
               _0x513be4 = _0x5a67f5.eq(_0x4a6712),
               _0x639025 = 0;
             while (
@@ -10774,7 +11435,7 @@ function eventosTeclado(_0x1bb78d, _0x594c31, _0x4e530b) {
                     0))
             ) {
               _0x639025++;
-              _0x4a6712 = _0x1bb78d == "Up" ? _0x4a6712 - 1 : _0x4a6712 + 1;
+              _0x4a6712 = tecla == "Up" ? _0x4a6712 - 1 : _0x4a6712 + 1;
               _0x513be4 = _0x5a67f5.eq(_0x4a6712);
             }
             if (_0x3ef70c.hasClass("campo_input_data")) _0x3ef70c.datepicker("hide");
@@ -10810,13 +11471,13 @@ function eventosTeclado(_0x1bb78d, _0x594c31, _0x4e530b) {
                 }
               }
               if (_0x513be4.hasClass("grid")) {
-                if (_0x1bb78d != "Esc") {
+                if (tecla != "Esc") {
                   _0x22dc90 = _0x52dadd.find("td.colunaSelecionada");
                   _0x22dc90.css("background", _0x22dc90.data("backgroundColunaSelecionada"));
                 }
               } else return true;
             }
-            if (_0x1bb78d == "Up" && _0x4a6712 <= -1) {
+            if (tecla == "Up" && _0x4a6712 <= -1) {
               if ($("#topoMenu #barra li a.hover").size() == 0) {
                 $("#topoMenu #barra .menuvertical:eq(0) a:first").trigger("mouseover");
               }
@@ -10827,10 +11488,10 @@ function eventosTeclado(_0x1bb78d, _0x594c31, _0x4e530b) {
             }
           } else {
             if (
-              _0x1bb78d == "Tab" ||
-              _0x1bb78d == "Shift_Tab" ||
-              _0x1bb78d == "Right" ||
-              _0x1bb78d == "Left"
+              tecla == "Tab" ||
+              tecla == "Shift_Tab" ||
+              tecla == "Right" ||
+              tecla == "Left"
             ) {
               if (_0x2634ac.hasClass("buttonsBottomTop"))
                 var _0x2d3f00 = _0x2634ac.find("button:visible:not([disabled])");
@@ -10839,7 +11500,7 @@ function eventosTeclado(_0x1bb78d, _0x594c31, _0x4e530b) {
                   var _0x2d3f00 = _0x2634ac.find("li:visible:not([disabled])");
                 else {
                   if (_0x2634ac.hasClass("gridFiltro")) {
-                    if (_0x1bb78d == "Right" || _0x1bb78d == "Left") return true;
+                    if (tecla == "Right" || tecla == "Left") return true;
                     var _0x2d3f00 = _0x2634ac.find("input:visible:not([disabled])");
                   } else {
                     if (_0x2634ac.hasClass("gridFiltroBotoes"))
@@ -10851,10 +11512,10 @@ function eventosTeclado(_0x1bb78d, _0x594c31, _0x4e530b) {
                           var _0x2d3f00 = _0x2634ac.find("button:visible:not([disabled])");
                         else {
                           if (_0x2634ac.hasClass("grid")) {
-                            if (_0x1bb78d == "Tab") {
-                              eventosTeclado("Down", _0x594c31, true);
+                            if (tecla == "Tab") {
+                              eventosTeclado("Down", evento, true);
                             } else {
-                              eventosTeclado("Up", _0x594c31, true);
+                              eventosTeclado("Up", evento, true);
                             }
                             return true;
                           } else {
@@ -10869,15 +11530,15 @@ function eventosTeclado(_0x1bb78d, _0x594c31, _0x4e530b) {
               }
               var _0x362d2d = _0x2d3f00.index(_0x3ef70c),
                 _0x279ceb =
-                  _0x1bb78d == "Tab" || _0x1bb78d == "Right" ? _0x362d2d + 1 : _0x362d2d - 1;
+                  tecla == "Tab" || tecla == "Right" ? _0x362d2d + 1 : _0x362d2d - 1;
               if (_0x279ceb == -1) {
                 if (!_0x2634ac.hasClass("ui-dialog-buttonpane")) {
-                  eventosTeclado("Up", _0x594c31, true);
+                  eventosTeclado("Up", evento, true);
                 }
               } else {
                 if (_0x279ceb == _0x2d3f00.size()) {
                   if (!_0x2634ac.hasClass("ui-dialog-buttonpane")) {
-                    eventosTeclado("Down", _0x594c31, true);
+                    eventosTeclado("Down", evento, true);
                   }
                 } else {
                   var _0x479bb5 = _0x2d3f00.eq(_0x279ceb);
@@ -10886,11 +11547,11 @@ function eventosTeclado(_0x1bb78d, _0x594c31, _0x4e530b) {
               }
               return true;
             } else {
-              if (_0x1bb78d == "Enter") {
+              if (tecla == "Enter") {
                 if (_0x2634ac.hasClass("ui-tabs-nav")) {
                   _0x3ef70c.find("a:visible:not([disabled]):first").trigger("click");
-                  _0x594c31.stopPropagation();
-                  _0x594c31.preventDefault();
+                  evento.stopPropagation();
+                  evento.preventDefault();
                   return true;
                 }
               }
@@ -10910,7 +11571,7 @@ function eventosTeclado(_0x1bb78d, _0x594c31, _0x4e530b) {
       }
     }
     if (
-      (_0x1bb78d == "Right" || _0x1bb78d == "Left" || _0x1bb78d == "Home" || _0x1bb78d == "End") &&
+      (tecla == "Right" || tecla == "Left" || tecla == "Home" || tecla == "End") &&
       (_0x3ef70c.hasClass("input-editar-campo") ||
         _0x3ef70c.hasClass("formInput") ||
         _0x3ef70c.hasClass("input-editar-campo-rapido"))
@@ -10929,11 +11590,11 @@ function eventosTeclado(_0x1bb78d, _0x594c31, _0x4e530b) {
       return true;
     if (_0x3d36ee.size() > 0) {
       var _0x52dadd = _0x3d36ee.find(".linhaSelecionada");
-      if (!currentFocus && _0x1bb78d != "Enter" && _0x1bb78d != "Esc") {
-        _0x594c31.stopPropagation();
-        _0x594c31.preventDefault();
+      if (!currentFocus && tecla != "Enter" && tecla != "Esc") {
+        evento.stopPropagation();
+        evento.preventDefault();
       }
-      if (_0x1bb78d != "Esc") {
+      if (tecla != "Esc") {
         _0x22dc90 = _0x52dadd.find("td.colunaSelecionada");
         if (_0x22dc90.data("backgroundColunaSelecionada")) {
           _0x22dc90.css("background", _0x22dc90.data("backgroundColunaSelecionada"));
@@ -10941,17 +11602,17 @@ function eventosTeclado(_0x1bb78d, _0x594c31, _0x4e530b) {
         }
       }
       if (
-        _0x1bb78d == "Esc" &&
-        _0x594c31.target &&
-        $(_0x594c31.target).hasClass("input-editar-campo")
+        tecla == "Esc" &&
+        evento.target &&
+        $(evento.target).hasClass("input-editar-campo")
       ) {
-        _0x594c31.stopPropagation();
-        _0x594c31.preventDefault();
+        evento.stopPropagation();
+        evento.preventDefault();
         $(currentFocus).val($(currentFocus).data("oldValue"));
         $(currentFocus).blur();
         return false;
       }
-      if (_0x1bb78d == "Esc" && _0x52dadd.size() > 0) {
+      if (tecla == "Esc" && _0x52dadd.size() > 0) {
         var _0x1587c1 = $.Event("keydown", {
           keyCode: 27,
         });
@@ -10963,7 +11624,7 @@ function eventosTeclado(_0x1bb78d, _0x594c31, _0x4e530b) {
         if (linhaSelecionadaModoCelula) {
           _0x54f214 = _0x52dadd.find("td").index(_0x52dadd.find("td.colunaSelecionada"));
         }
-      } else if (_0x1bb78d == "Down") {
+      } else if (tecla == "Down") {
         _0x1bd9e6 = 0;
         _0x54f214 = 0;
       } else {
@@ -10972,7 +11633,7 @@ function eventosTeclado(_0x1bb78d, _0x594c31, _0x4e530b) {
       }
       var _0x4a2c50 = false,
         _0xbe8da8 = false;
-      if (_0x1bb78d == "Page_up") {
+      if (tecla == "Page_up") {
         if (_0x1bd9e6 == 1) {
           _0x1c8e52.find(".gridFiltro input:visible:first").focus();
           _0x3d36ee.find("tr.linhaSelecionada").removeClass("linhaSelecionada");
@@ -10987,7 +11648,7 @@ function eventosTeclado(_0x1bb78d, _0x594c31, _0x4e530b) {
           _0xbe8da8 = _0x4a2c50.find("td:eq(" + _0x54f214 + ")");
         }
       } else {
-        if (_0x1bb78d == "Page_down") {
+        if (tecla == "Page_down") {
           if (currentFocus) {
             $(currentFocus).blur();
           }
@@ -11003,7 +11664,7 @@ function eventosTeclado(_0x1bb78d, _0x594c31, _0x4e530b) {
             _0xbe8da8 = _0x4a2c50.find("td:eq(" + _0x54f214 + ")");
           }
         } else {
-          if (_0x1bb78d == "Up") {
+          if (tecla == "Up") {
             _0x3ef70c.blur();
             var _0x4a2c50 = _0x3d36ee.find('tr[count="' + (_0x1bd9e6 - 1) + '"]');
             if (_0x1bd9e6 == 1) return false;
@@ -11011,7 +11672,7 @@ function eventosTeclado(_0x1bb78d, _0x594c31, _0x4e530b) {
               _0xbe8da8 = _0x4a2c50.find("td:eq(" + _0x54f214 + ")");
             }
           } else {
-            if (_0x1bb78d == "Down") {
+            if (tecla == "Down") {
               _0x3ef70c.blur();
               var _0x4a2c50 = _0x3d36ee.find('tr[count="' + (_0x1bd9e6 + 1) + '"]');
               if (_0x4a2c50.size() == 0) {
@@ -11019,20 +11680,20 @@ function eventosTeclado(_0x1bb78d, _0x594c31, _0x4e530b) {
                   _0x3d36ee.parent().scrollTop(_0x3d36ee.height() + 100);
                   return false;
                 }
-                eventosTeclado("Down", _0x594c31, true);
+                eventosTeclado("Down", evento, true);
                 return true;
               }
               if (linhaSelecionadaModoCelula) {
                 _0xbe8da8 = _0x4a2c50.find("td:eq(" + _0x54f214 + ")");
               }
             } else {
-              if (_0x1bb78d == "Enter") {
+              if (tecla == "Enter") {
                 if (
                   _0x3ef70c.hasClass("input-editar-campo") &&
                   !_0x3ef70c.hasClass("input-editar-campo-rapido")
                 ) {
                   if (_0x3ef70c.closest("tr").next().size() > 0) {
-                    eventosTeclado("Down", _0x594c31);
+                    eventosTeclado("Down", evento);
                   }
                   return true;
                 }
@@ -11066,7 +11727,7 @@ function eventosTeclado(_0x1bb78d, _0x594c31, _0x4e530b) {
                 }, 10);
                 return false;
               } else {
-                if (_0x1bb78d == "Home") {
+                if (tecla == "Home") {
                   if (!linhaSelecionadaModoCelula) {
                     var _0x277d99 = _0x1c8e52.find(".divToScroll:visible").scrollLeft(),
                       _0x4a901c = _0x1c8e52.find(".divToScroll:visible").width();
@@ -11082,7 +11743,7 @@ function eventosTeclado(_0x1bb78d, _0x594c31, _0x4e530b) {
                     }
                   }
                 } else {
-                  if (_0x1bb78d == "End") {
+                  if (tecla == "End") {
                     if (!linhaSelecionadaModoCelula) {
                       var _0x277d99 = _0x1c8e52.find(".divToScroll:visible").scrollLeft(),
                         _0x4a901c = _0x1c8e52.find(".divToScroll:visible").width();
@@ -11100,26 +11761,26 @@ function eventosTeclado(_0x1bb78d, _0x594c31, _0x4e530b) {
                       }
                     }
                   } else {
-                    if (_0x1bb78d == "Alt_E") {
+                    if (tecla == "Alt_E") {
                       var _0x52dadd = _0x3d36ee.find(".linhaSelecionada");
                       if (_0x52dadd.size() > 0) {
                         _0x52dadd.find(".campoEditavel:first").trigger("click");
                       }
                     } else {
-                      if (_0x1bb78d == "Alt_D") {
+                      if (tecla == "Alt_D") {
                         var _0x52dadd = _0x3d36ee.find(".linhaSelecionada");
                         if (_0x52dadd.size() > 0) {
                           _0x52dadd.find(".ui-icon-circle-close:first").parent().trigger("click");
                         }
                       } else {
-                        if (_0x1bb78d == "Tab" || _0x1bb78d == "Shift_Tab") {
+                        if (tecla == "Tab" || tecla == "Shift_Tab") {
                           ultimoCampoTab = [];
                           if (
                             ($(currentFocus).hasClass("input-editar-campo") ||
                               $(currentFocus).hasClass("formInput")) &&
                             !$(currentFocus).hasClass("input-editar-campo-rapido")
                           ) {
-                            if (_0x1bb78d == "Tab")
+                            if (tecla == "Tab")
                               var _0x4c1cd6 = $(currentFocus)
                                 .closest("td")
                                 .nextAll(".campoEditavel:first");
@@ -11128,7 +11789,7 @@ function eventosTeclado(_0x1bb78d, _0x594c31, _0x4e530b) {
                                 .closest("td")
                                 .prevAll(".campoEditavel:first");
                             if (_0x4c1cd6.size() == 0) {
-                              if (_0x1bb78d == "Tab")
+                              if (tecla == "Tab")
                                 var _0x4c1cd6 = $(currentFocus)
                                   .closest("tr")
                                   .next()
@@ -11139,13 +11800,13 @@ function eventosTeclado(_0x1bb78d, _0x594c31, _0x4e530b) {
                                   .prev()
                                   .find(".campoEditavel:last");
                               if (_0x4c1cd6.size() > 0) {
-                                if (_0x1bb78d == "Tab") {
-                                  eventosTeclado("Down", _0x594c31);
+                                if (tecla == "Tab") {
+                                  eventosTeclado("Down", evento);
                                 } else {
-                                  eventosTeclado("Up", _0x594c31);
+                                  eventosTeclado("Up", evento);
                                 }
-                                _0x594c31.stopPropagation();
-                                _0x594c31.preventDefault();
+                                evento.stopPropagation();
+                                evento.preventDefault();
                               }
                             } else {
                               if (linhaSelecionadaModoCelula) {
@@ -11157,19 +11818,19 @@ function eventosTeclado(_0x1bb78d, _0x594c31, _0x4e530b) {
                                 _0x4c1cd6.closest("tr").find("td").index(_0x4c1cd6),
                               ];
                               _0x4c1cd6.trigger("click");
-                              _0x594c31.stopPropagation();
-                              _0x594c31.preventDefault();
+                              evento.stopPropagation();
+                              evento.preventDefault();
                             }
                           }
                         } else {
-                          if (_0x1bb78d == "Left") {
+                          if (tecla == "Left") {
                             _0x3ef70c.blur();
                             if (linhaSelecionadaModoCelula && _0x52dadd.size() > 0) {
                               var _0x4a2c50 = _0x52dadd;
                               _0xbe8da8 = _0x4a2c50.find("td:eq(" + (_0x54f214 - 1) + ")");
                             }
                           } else {
-                            if (_0x1bb78d == "Right") {
+                            if (tecla == "Right") {
                               _0x3ef70c.blur();
                               if (linhaSelecionadaModoCelula && _0x52dadd.size() > 0) {
                                 var _0x4a2c50 = _0x52dadd;
@@ -11245,15 +11906,16 @@ function eventosTeclado(_0x1bb78d, _0x594c31, _0x4e530b) {
     }
   } else {
     if ($("#topoMenu #barra li a.hover").size() == 0) {
-      if (_0x1bb78d == "Up" || _0x1bb78d == "Down" || _0x1bb78d == "Left")
+      if (tecla == "Up" || tecla == "Down" || tecla == "Left")
         $("#topoMenu #barra .menuvertical:eq(0) a:first").trigger("mouseover");
-      else if (_0x1bb78d == "Right") {
+      else if (tecla == "Right") {
         $("#topoMenu #barra .menuvertical:eq(1) a:first").trigger("mouseover");
       }
     }
     return true;
   }
 }
+
 function escolherFoco(_0x5eab83, _0x2bfed0) {
   var _0x2bfed0 = typeof _0x2bfed0 == "undefined" ? false : _0x2bfed0,
     _0x349b05;
@@ -11319,38 +11981,10 @@ function escolherFoco(_0x5eab83, _0x2bfed0) {
     return true;
   }
 }
-function abrirMenuPorNome(_0x4d59dd) {
-  return function (_0x61124) {
-    if (_0x61124.code == "F5") return;
-    var _0x1297b9 = $("#topoMenu #barra li a.hover");
-    if (_0x1297b9.size() != 0) {
-      _0x1297b9.trigger("mouseout");
-    }
-    $('#topoMenu #barra .menuvertical a:contains("' + _0x4d59dd + '")').trigger("mouseover");
-  };
-}
-function selecionarCelula(_0x4d8845) {
-  var _0x4de094 = _0x4d8845.closest("table.grid");
-  if (_0x4d8845.size() > 0 && _0x4de094.size() > 0) {
-    var _0x121edd = _0x4d8845.closest("tr");
-    _0x4de094
-      .find("tr.linhaSelecionada")
-      .removeClass("linhaSelecionada")
-      .removeClass("linhaModoCelula");
-    _0x121edd.addClass("linhaSelecionada");
-    if (linhaSelecionadaModoCelula) {
-      _0x121edd.addClass("linhaModoCelula");
-      var _0x2a5ba = _0x4de094.find("td.colunaSelecionada:first");
-      if (_0x2a5ba.size() > 0) {
-        _0x2a5ba.removeClass("colunaSelecionada");
-        _0x2a5ba.css("background", _0x2a5ba.data("background"));
-      }
-      _0x4d8845.data("background", _0x4d8845.css("background"));
-      _0x4d8845.addClass("colunaSelecionada");
-      _0x4d8845.css("background", colunaSelecionadaBackgroud);
-    }
-  }
-}
+
+// --- src/sistema/etapas.ts
+// Processamento em etapas, com barra de progresso.
+
 function processaEtapas(
   _0x424034,
   _0x2a823b,
@@ -11462,6 +12096,7 @@ function processaEtapas(
     }
   }
 }
+
 function processaEtapasLoop(
   _0x2bd0ba,
   _0x27872c,
@@ -11561,6 +12196,7 @@ function processaEtapasLoop(
     },
   );
 }
+
 function processaEtapaUnica(
   _0xb05eac,
   _0x571159,
@@ -11624,6 +12260,7 @@ function processaEtapaUnica(
     },
   );
 }
+
 function processaEtapasAsync(
   _0x4efb46,
   _0x844839,
@@ -11653,6 +12290,7 @@ function processaEtapasAsync(
     );
   });
 }
+
 function processaEtapasProgressBar(
   _0x4f2eef,
   _0x849d44,
@@ -11684,6 +12322,7 @@ function processaEtapasProgressBar(
     );
   }
 }
+
 function processarEtapasGrid(
   _0x51a1b0,
   _0x47a8e9,
@@ -11738,6 +12377,7 @@ function processarEtapasGrid(
   $(this).dialog("destroy").remove();
   dialogConfirm(_0x51a1b0, _0x2101cb, _0xcf38b7);
 }
+
 function processaEtapasLoopGrid(
   _0x3daa29,
   _0x40bbab,
@@ -11861,565 +12501,143 @@ function processaEtapasLoopGrid(
     },
   });
 }
-function editarTotais(_0x46c859, _0x131d05) {
-  var _0x33ac95 = gridPegarDivId(_0x46c859.target),
-    _0x238cf5 = $("#" + _0x33ac95);
-  abrirJanela(
-    _0x46c859,
-    divIdRootAberto(),
-    _0x33ac95,
-    unique(),
-    "",
-    "Totais",
-    "/sistema/personalizacaoLowCode/content/editarTotais/",
-    "&gridId=" +
-      encodeURIComponent(_0x238cf5.data("md5")) +
-      "&acaoId=" +
-      (_0x131d05 ? encodeURIComponent(_0x131d05) : "") +
-      "&path=" +
-      encodeURIComponent(_0x238cf5.data("href")),
-    [700, 450],
-    false,
-    false,
-    "center",
-  );
-}
-function editarBotao(_0x52ff49, _0x2edd97) {
-  var _0x1a60be = gridPegarDivId($(_0x52ff49.target).closest(".frameworkBotoes")),
-    _0x57d176 = $("#" + _0x1a60be),
-    _0x5b77f3 = _0x57d176.data("href");
-  if (typeof _0x5b77f3 == "undefined") {
-    _0x5b77f3 = _0x57d176.data("janelaHref");
-  }
-  abrirJanela(
-    _0x52ff49,
-    divIdRootAberto(),
-    _0x1a60be,
-    unique(),
-    "",
-    "Botões",
-    "/sistema/personalizacaoLowCode/content/editarBotao/",
-    "&acaoId=" +
-      (_0x2edd97 ? encodeURIComponent(_0x2edd97) : "") +
-      "&path=" +
-      encodeURIComponent(_0x5b77f3),
-    [800, 600],
-    false,
-    false,
-    "center",
-  );
-}
-function editarBotaoExibirCallback(_0x314687) {
-  var _0x531c4d = gridPegarDivId(_0x314687.target),
-    _0x3eac0a = $("#" + _0x531c4d);
-  abrirJanela(
-    _0x314687,
-    divIdRootAberto(),
-    _0x531c4d,
-    unique(),
-    "",
-    "Exibir via Regra",
-    "/sistema/personalizacaoLowCode/content/editarBotaoExibirCallback/",
-    "",
-    [780, 300],
-    false,
-    false,
-    "center",
-  );
-}
-function executarCallbackRegistroGrid(
-  _0x2ecf33,
-  _0x56906d,
-  _0x57bf68,
-  _0x2cbd90,
-  _0x409034,
-  _0x462c37,
-  _0xed300e,
-  _0x554053,
-  _0x560c87,
-  _0xe57e35,
+
+// --- src/sistema/impressao.ts
+// Etiquetas, applets de impressão e QR code.
+
+function impressaoEtiquetas(
+  _0x5db4d6,
+  _0x144de9,
+  _0x111b9d,
+  _0x242a99,
+  _0x4759f1,
+  _0x3e8d23,
+  _0x1b12c1,
 ) {
-  var _0x130630 = $(this),
-    _0x3a07e9 = unique(),
-    _0x3c4d7b =
-      typeof _0x2ecf33 === "object"
-        ? gridPegarDivId($(_0x2ecf33.target).closest(".frameworkBotoes"))
-        : _0x2ecf33,
-    _0x152458 = $("#" + _0x3c4d7b);
-  if (_0xed300e) {
-    const _0x264749 = {
-      titulo: _0x56906d,
-      gridId: _0x57bf68,
-      id: _0x2cbd90,
-      recarregar: _0x409034,
-      lote: _0x462c37,
-      divId: _0x3c4d7b,
-      parametros: _0x560c87,
-      confirmacao: _0xe57e35,
-    };
-    _0xed300e = _0xed300e.split(";");
-    abrirJanela(
-      false,
-      divIdRootAberto(),
-      "",
-      menuId("botaoGridForm"),
-      "",
-      "Entrada de parâmetros",
-      _0xed300e[0].replace("/form/", "/content/"),
-      "&executarCallbackRegistroGrid=" + encodeURIComponent(JSON.stringify(_0x264749)),
-      _0xed300e[1] ? JSON.parse(_0xed300e[1]) : [700, 200],
-    );
-    return;
-  }
-  _0x130630.prop("disabled", true);
-  if (_0x462c37 === 0) {
-    var _0x49e309 = _0xe57e35 ? _0xe57e35 : "Deseja iniciar o processamento?",
-      _0x47715c = {
-        Sim: function () {
-          $(this).dialog("destroy").remove();
-          idProgressBar = dialogAlert(
-            _0x56906d,
-            "<div id='progressBar' style='margin: 40px 10px; display: flex'><div><img src='/hardness3/static/img/loading.gif' style='width: 24px; height: 24px; margin: 6px; float: left;' /></div><div style='margin-left: 10px; line-height: 32px;'>Processando...</div></div>",
-          );
-          processaEtapasLoopGrid(
-            idProgressBar,
-            0,
-            _0x56906d,
-            false,
-            false,
-            _0x57bf68,
-            _0x2cbd90,
-            _0x3c4d7b,
-            _0x462c37,
-            _0x554053,
-            _0x560c87,
-            _0x3a07e9,
-          );
-        },
-        Não: function () {
-          $(this).dialog("destroy").remove();
-        },
-      };
-    $(this).dialog("destroy").remove();
-    dialogConfirm(_0x56906d, _0x49e309, _0x47715c);
-  } else {
-    if (_0x462c37 === "js") {
-      if (_0xe57e35) {
-        var _0x47715c = {
-          Sim: function () {
-            $(this).dialog("destroy").remove();
-            processaEtapasLoopGrid(
-              false,
-              0,
-              _0x56906d,
-              false,
-              false,
-              _0x57bf68,
-              _0x2cbd90,
-              _0x3c4d7b,
-              _0x462c37,
-              _0x554053,
-              _0x560c87,
-              _0x3a07e9,
-            );
-          },
-          Não: function () {
-            $(this).dialog("destroy").remove();
-          },
-        };
-        $(this).dialog("destroy").remove();
-        dialogConfirm(_0x56906d, _0xe57e35, _0x47715c);
-      } else
-        processaEtapasLoopGrid(
-          false,
-          0,
-          _0x56906d,
-          false,
-          false,
-          _0x57bf68,
-          _0x2cbd90,
-          _0x3c4d7b,
-          _0x462c37,
-          _0x554053,
-          _0x560c87,
-          _0x3a07e9,
-        );
-    } else {
-      divSetarAcaoId(_0x3c4d7b, _0x3a07e9, "cacheDados");
-      divRefresh(
-        _0x152458.attr("id"),
-        true,
-        function (_0x3cf7da) {
-          var _0x1cd4cb = _0x3cf7da.match(/cacheDados \[([0-9]+)\]/);
-          if (_0x1cd4cb) {
-            _0x1cd4cb = _0x1cd4cb[1];
-            divSetarAcaoId(_0x3c4d7b, "", "cacheDados");
-            processarEtapasGrid(
-              _0x56906d,
-              _0x1cd4cb,
-              _0x3a07e9,
-              _0x57bf68,
-              _0x2cbd90,
-              _0x409034 ? _0x3c4d7b : false,
-              _0x462c37,
-              _0x554053,
-              _0x560c87,
-              _0x3a07e9,
-              _0xe57e35,
-            );
-          }
-        },
-        "pular",
-      );
-    }
-  }
-}
-function acaoClickLinha(_0x2c6050, _0x58fae5) {
-  let _0x147c32 = false;
-  $("#" + _0x2c6050 + " .grid tr")
-    .unbind("click")
-    .unbind("click")
-    .bind("click", function (_0x2e84ad) {
-      if (_0x147c32) return false;
-      _0x147c32 = true;
-      setTimeout(function () {
-        _0x147c32 = false;
-      }, 500);
-      if (_0x2e84ad.target.nodeName != "TD" && _0x2e84ad.target.nodeName != "TR") return true;
-      const _0x211e5a = JSON.parse($(this).closest(".linha").attr("todosCampos")),
-        _0x51278f = gridPegarDivId($(this)),
-        _0x420ec7 = {};
-      let _0x4bc0cf = $("#" + _0x51278f)
-        .data("vars")
-        .split("&");
-      $.each(_0x4bc0cf, function (_0x373712, _0x21d45d) {
-        let _0x41ffdb = _0x21d45d.split("=");
-        if (!_0x41ffdb[0]) return;
-        _0x420ec7[_0x41ffdb[0]] = _0x41ffdb[1];
-      });
-      _0x58fae5(_0x2e84ad, {
-        todosCampos: _0x211e5a,
-        divId: $("#" + _0x51278f).data("divId"),
-        divIdChain: $("#" + _0x51278f).data("divIdChain"),
-        divIdRoot: $("#" + _0x51278f).data("divIdRoot"),
-        divIdParent: $("#" + _0x51278f).data("divIdParent"),
-        divIdParentChain: $("#" + _0x51278f).data("divIdParentChain"),
-        href: $("#" + _0x51278f).data("href"),
-        md5: $("#" + _0x51278f).data("md5"),
-        parametros: _0x420ec7,
-      });
-    });
-}
-function acaoFecharJanela(_0x2c9c82, _0xa097ba) {
-  $("#" + _0x2c9c82)
-    .closest(".ui-dialog-content")
-    .bind("dialogclose", _0xa097ba);
-}
-function getDivIdTab(_0x34d1cc) {
-  if (_0x34d1cc.find("> thead").size() != 0) var _0x1e107c = _0x34d1cc.attr("id");
+  _0x1b12c1 = typeof _0x1b12c1 == "undefined" ? "" : _0x1b12c1;
+  if ($(_0x5db4d6).closest(".popover-content").size() > 0)
+    var _0xb5c0bc = "popover",
+      _0x233fb8 = $(_0x5db4d6).closest(".popover-content");
   else {
-    if (_0x34d1cc.closest(".content-2rows").size() != 0) {
-      var _0x1e107c = _0x34d1cc.closest(".content-2rows").attr("id");
-      if (_0x34d1cc.parent().parent().parent().parent().parent().hasClass("ui-tabs-panel")) {
-        var _0x1e107c = _0x34d1cc.closest(".ui-tabs-panel").attr("id");
-        if (_0x34d1cc.closest(".ui-tabs-panel").find(".content").size() != 0)
-          var _0x1e107c = _0x34d1cc.closest(".ui-tabs-panel").find(".content").attr("id");
+    var _0xb5c0bc = "dialog",
+      _0x233fb8 = $(_0x5db4d6).closest(".dialogConfirm");
+    _0x233fb8.css({
+      padding: "20px",
+      "min-height": "0",
+    });
+  }
+  if (typeof _0x3e8d23 == "undefined" || !_0x3e8d23) {
+    var _0xde2dbb = $("#appletImpressaoPreCarregado")
+      .contents()
+      .find("applet")[0]
+      .listarImpressoras();
+    if (_0xde2dbb == "") {
+      _0x233fb8.html("Não existe nenhuma impressora configurada no seu sistema.");
+      if (_0x233fb8 == "popover") {
+        setTimeout(function () {
+          _0x233fb8.closest(".popover").find(".ui-icon-closethick").trigger("click");
+        }, 1000);
       }
     } else {
-      if (_0x34d1cc.closest(".content-3rows").size() != 0) {
-        var _0x1e107c = _0x34d1cc.closest(".content-3rows").attr("id");
-        if (_0x34d1cc.parent().parent().parent().parent().parent().hasClass("ui-tabs-panel")) {
-          var _0x1e107c = _0x34d1cc.closest(".ui-tabs-panel").attr("id");
-          if (_0x34d1cc.closest(".ui-tabs-panel").find(".content").size() != 0)
-            var _0x1e107c = _0x34d1cc.closest(".ui-tabs-panel").find(".content").attr("id");
-        }
-      } else {
-        if (_0x34d1cc.closest(".ui-tabs-panel").size() != 0) {
-          var _0x1e107c = _0x34d1cc.closest(".ui-tabs-panel").attr("id");
-          if (_0x34d1cc.closest(".ui-tabs-panel").find(".content").size() != 0)
-            var _0x1e107c = _0x34d1cc.closest(".ui-tabs-panel").find(".content").attr("id");
-        } else var _0x1e107c = _0x34d1cc.closest(".content").attr("id");
-      }
+      var _0xae49f4 = getCookie(_0x144de9 + _0x242a99);
+      _0xde2dbb = _0xde2dbb.split("\n");
+      var _0x369a41 = '<select id="selecionarImpressora">';
+      $.each(_0xde2dbb, function (_0x31fa7a, _0x2c13c5) {
+        _0x369a41 +=
+          '<option value="' +
+          _0x2c13c5 +
+          '" ' +
+          (_0x2c13c5 == _0xae49f4 ? " selected" : "") +
+          ">" +
+          _0x2c13c5 +
+          "</option>";
+      });
+      _0x369a41 += "</select>";
+      _0x369a41 +=
+        "&nbsp;&nbsp;<button onclick=\"impressaoEtiquetas(this, '" +
+        _0x144de9 +
+        "', '" +
+        _0x111b9d +
+        "', '" +
+        _0x242a99 +
+        "', '" +
+        _0x4759f1 +
+        "', $('#selecionarImpressora').val(), '" +
+        _0x1b12c1 +
+        "'); return false;\";>Imprimir</button>";
+      $(_0x5db4d6).parent().css("display", "none");
+      $("<div></div>").html(_0x369a41).appendTo(_0x233fb8);
+      $("#selecionarImpressora").focus();
+      return false;
     }
-  }
-  return _0x1e107c;
-}
-function removerElementosEditorTela(_0xaa178c) {
-  _0xaa178c.find(".moveHandle").remove();
-  _0xaa178c.find(".telaItemWidth").remove();
-  _0xaa178c.find(".telaItemHeight").remove();
-  _0xaa178c.find(".ui-draggable").each(function () {
-    $(this).removeClass("ui-draggable");
-  });
-  _0xaa178c.find(".telaItem").each(function () {
-    $(this).css({
-      cursor: "",
-    });
-  });
-  _0xaa178c.find(".editorTelaReguaVertical").parent().remove();
-  $("p").each(function () {
-    if (
-      $(this)
-        .html()
-        .replace(/\s|&nbsp;/g, "").length == 0
-    ) {
-      $(this).remove();
-    }
-  });
-  return _0xaa178c;
-}
-function wikiAjuda(_0xa8c4d0, _0x55cae1, _0x278507, _0x436f0d, _0x40704c) {
-  $(".colunaAcoes").remove();
-  $(".list-options-form").remove();
-  $elem = $("#" + _0xa8c4d0);
-  $janela = $elem.closest(".ui-dialog-content");
-  titulo = $elem.data("titleTab");
-  if (!titulo) {
-    titulo = $elem.closest(".ui-tabs-panel").data("titleTab");
-  }
-  if (!titulo) {
-    titulo = "?";
-  }
-  var _0x1934bb =
-    "&janelaTipo=JANELA" +
-    "&janelaHref=" +
-    encodeURIComponent($janela.data("janelaHref")) +
-    "&janelaTitulo=" +
-    encodeURIComponent($janela.data("janelaTituloWin"));
-  if (_0x55cae1) {
-    _0x1934bb +=
-      "&itemTipo=" +
-      encodeURIComponent(_0x55cae1) +
-      "&itemHref=" +
-      encodeURIComponent($elem.data("href")) +
-      "&itemTitulo=" +
-      encodeURIComponent(titulo);
-  }
-  if (_0x278507) {
-    _0x1934bb +=
-      "&subitemTipo=" +
-      encodeURIComponent(_0x278507) +
-      "&subitemHref=" +
-      encodeURIComponent(_0x436f0d) +
-      "&subitemTitulo=" +
-      encodeURIComponent(_0x40704c);
-  }
-  const _0xf0f5f = $elem.data("divIdRoot") ? $elem.data("divIdRoot") : divIdRootAberto();
-  abrirJanela(
-    false,
-    _0xf0f5f,
-    _0xa8c4d0,
-    unique(),
-    "",
-    "Ajuda",
-    "/etc/etc019/outro/etc019OutroAjuda/",
-    _0x1934bb,
-  );
-}
-function abrirJanelaEnviarEmail(_0x13b943) {
-  abrirJanela(
-    false,
-    divIdRootAberto(),
-    false,
-    unique(),
-    "",
-    "Enviar um Email",
-    "/etc/etc020/content/etc020ContentEnviarEmail/",
-    "&options=" + encodeURIComponent(JSON.stringify(_0x13b943)),
-    [900, 550],
-  );
-}
-function modoDesenvolvedorApp(_0xbfc986) {
-  $.getJSON("/sistema/ajax/verificaRoot/?ajax=true&callback=?", function (_0x3e5976) {
-    if (_0x3e5976.code) {
-      $.getJSON(
-        "/sistema/ajax/modoDesenvolvedorApp/?ajax=true&appId=" +
-          encodeURIComponent(_0xbfc986) +
-          "&callback=?",
-        function (_0x3fb836) {
-          if (_0x3fb836.code) {
-            location.reload();
-          } else {
-            alert(_0x3fb836.data);
-          }
-        },
-      );
-    } else {
-      alert("Acesso negado! Somente o administrador tem acesso a esta opção.");
-    }
-  });
-}
-function atualizarLinhaGrid(_0x37b75a) {
-  divRefresh(
-    _0x37b75a,
-    true,
-    false,
-    false,
-    $("#" + _0x37b75a + " .grid .linhaSelecionada:first").attr("id"),
-    false,
-  );
-}
-function divIdContentAcima(_0x15e371) {
-  return $("#" + _0x15e371)
-    .prev(".content")
-    .attr("id");
-}
-function divIdContentAbaixo(_0x438f9b) {
-  return $("#" + _0x438f9b)
-    .next(".content")
-    .attr("id");
-}
-function abortarRequisicoesAjax(_0x14ace6) {
-  if (typeof requisicoesAjax[_0x14ace6.attr("id")] !== "undefined")
-    for (const _0xd6368e of requisicoesAjax[_0x14ace6.attr("id")]) {
-      _0xd6368e.abort();
-    }
-  _0x14ace6.find(".content, .ui-tabs-panel").each(function () {
-    if (typeof requisicoesAjax[$(this).attr("id")] !== "undefined")
-      for (const _0x384f3c of requisicoesAjax[$(this).attr("id")]) {
-        _0x384f3c.abort();
-      }
-  });
-}
-function updateGridHeadersWidth(_0xbd4bb) {
-  _0xbd4bb.css("table-layout", "auto");
-  _0xbd4bb.find("thead:first th").css("width", "");
-  _0xbd4bb.find("thead:first th").each(function () {
-    var _0x539348 = $(this),
-      _0x42cc83 = _0x539348.width();
-    _0x539348.css("width", _0x42cc83 + "px");
-  });
-  _0xbd4bb.css("table-layout", "fixed");
-}
-function getFullHeight(_0x59c2b0) {
-  if (_0x59c2b0.length == 0) return 0;
-  const _0x2bc383 = _0x59c2b0[0],
-    _0x230149 = _0x2bc383.getBoundingClientRect(),
-    _0x5311f3 = window.getComputedStyle(_0x2bc383),
-    _0x3ab4cc = (_0x5f13df) => parseFloat(_0x5f13df) || 0,
-    _0x531f3d = _0x3ab4cc(_0x5311f3.marginTop),
-    _0x506f31 = _0x3ab4cc(_0x5311f3.marginBottom);
-  return _0x230149.height + _0x531f3d + _0x506f31;
-}
-function getExtraVerticalSpace(_0xf9e402) {
-  if (_0xf9e402.length == 0) return 0;
-  const _0x477ca0 = _0xf9e402[0],
-    _0x14542c = window.getComputedStyle(_0x477ca0),
-    _0x14283d = (_0x973cd9) => parseFloat(_0x973cd9) || 0;
-  return (
-    _0x14283d(_0x14542c.marginTop) +
-    _0x14283d(_0x14542c.marginBottom) +
-    _0x14283d(_0x14542c.borderTopWidth) +
-    _0x14283d(_0x14542c.borderBottomWidth) +
-    _0x14283d(_0x14542c.paddingTop) +
-    _0x14283d(_0x14542c.paddingBottom)
-  );
-}
-function getExtraHorizontalSpace(_0x5c7d0e) {
-  if (_0x5c7d0e.length == 0) return 0;
-  const _0x1d5014 = _0x5c7d0e[0],
-    _0x4e2bed = window.getComputedStyle(_0x1d5014),
-    _0xf450d7 = (_0x5e7de0) => parseFloat(_0x5e7de0) || 0;
-  return (
-    _0xf450d7(_0x4e2bed.marginLeft) +
-    _0xf450d7(_0x4e2bed.marginRight) +
-    _0xf450d7(_0x4e2bed.borderLeftWidth) +
-    _0xf450d7(_0x4e2bed.borderRightWidth) +
-    _0xf450d7(_0x4e2bed.paddingLeft) +
-    _0xf450d7(_0x4e2bed.paddingRight)
-  );
-}
-async function copyToClipboard(_0x3efa4e) {
-  const _0x3a7dea = $("<textarea>");
-  $("body").append(_0x3a7dea);
-  _0x3a7dea.val(_0x3efa4e).select();
-  try {
-    const _0x2c92eb = document.execCommand("copy");
-    return _0x2c92eb;
-  } catch (_0x54d987) {
-    console.error("execCommand error:", _0x54d987);
-    return false;
-  } finally {
-    _0x3a7dea.remove();
-  }
-}
-function maximizeDialog(_0x3a6b58, _0x492aca = false) {
-  var _0x9af4c0 = _0x3a6b58.find(".ui-dialog-content:first"),
-    _0x8e24ab = parseFloat(
-      getComputedStyle(_0x9af4c0[0]).getPropertyValue("width").replace("px", ""),
-    ),
-    _0x45ba7d = parseFloat(
-      getComputedStyle(_0x9af4c0[0]).getPropertyValue("height").replace("px", ""),
-    );
-  _0x3a6b58.hide();
-  var _0x5773f7 = _0x9af4c0.data("minWidth"),
-    _0x4d869d = _0x9af4c0.data("minHeight");
-  if (
-    g.tamanhosJanelas[_0x9af4c0.data("janelaHref")] != "full" ||
-    _0x492aca ||
-    _0x9af4c0.data("forceFull") == true
-  ) {
-    _0x9af4c0.data("forceFull", "");
-    _0x3a6b58.addClass("is-maximized");
-    _0x9af4c0.dialog(
-      "option",
-      "width",
-      desktopWidth - (desktopLeft + desktopRight) - dialogBorder * 4,
-    );
-    _0x9af4c0.dialog("option", "height", desktopHeight - dialogBorder * 6 + 7);
-    g.tamanhosJanelas[_0x9af4c0.data("janelaHref")] = "full";
-    _0x3a6b58.css({
-      display: "flex",
-      "flex-direction": "column",
-      height: "calc(100% - " + desktopUp + "px - " + getExtraVerticalSpace(_0x3a6b58) + "px)",
-      width: "calc(100% - " + desktopLeft + "px - " + getExtraHorizontalSpace(_0x3a6b58) + "px)",
-      top: desktopUp,
-      left: desktopLeft,
-    });
-    _0x9af4c0.css({
-      flex: "1",
-    });
   } else {
-    var _0xeab16a = false,
-      _0x2cf298 = false;
-    _0x3a6b58.removeClass("is-maximized");
-    _0x9af4c0.data("originalHeight", _0x45ba7d);
-    _0x9af4c0.data("originalWidth", _0x8e24ab);
-    if (_0x5773f7 > desktopWidth) {
-      _0xeab16a = true;
-      _0x5773f7 = desktopWidth - getExtraHorizontalSpace(_0x3a6b58);
-    }
-    _0x9af4c0.dialog("option", "width", _0x5773f7);
-    if (_0x4d869d > desktopHeight) {
-      _0x2cf298 = true;
-      _0x4d869d = desktopHeight - getExtraVerticalSpace(_0x3a6b58);
-    }
-    _0x9af4c0.dialog("option", "height", _0x4d869d);
-    _0x9af4c0.dialog("option", "position", {
-      my: "center",
-      at: "center",
-      of: $("#desktop"),
+    setCookie(_0x144de9 + _0x242a99, _0x3e8d23, 0, true);
+    $.ajax({
+      url: _0x144de9,
+      dataType: "html",
+      data:
+        "ajax=true&acaoId=" +
+        encodeURIComponent(_0x111b9d) +
+        "&imprimir=" +
+        encodeURIComponent(_0x242a99) +
+        "&quantidade=" +
+        encodeURIComponent(_0x4759f1) +
+        "&impressora=" +
+        encodeURIComponent(_0x3e8d23) +
+        _0x1b12c1,
+      type: "post",
+      success: function (_0x546ecf) {
+        var _0x1dbd81 = $("#appletImpressaoPreCarregado")
+          .contents()
+          .find("applet")[0]
+          .imprimir(_0x3e8d23, _0x546ecf.replace("\n", ""));
+        _0x1dbd81 = _0x1dbd81.replace("\n", "<br/>");
+        _0x233fb8.html(_0x1dbd81);
+        setTimeout(
+          function () {
+            _0x233fb8.closest(".popover").find(".ui-icon-closethick").trigger("click");
+          },
+          _0x1dbd81.match(/conclu.da/g) ? 1500 : 5000,
+        );
+      },
     });
-    if (_0xeab16a && _0x2cf298) {
-      g.tamanhosJanelas[_0x9af4c0.data("janelaHref")] = "full";
-    } else {
-      g.tamanhosJanelas[_0x9af4c0.data("janelaHref")] = [_0x5773f7, _0x4d869d];
-    }
   }
-  $.ajax({
-    url: "/sistema/funcoes/tamanhosJanelas/salvar/",
-    dataType: "html",
-    data: "ajax=true&json=" + encodeURIComponent(JSON.stringify(g.tamanhosJanelas)),
-    type: "post",
-  });
-  _0x3a6b58.show();
-  _0x9af4c0.find(".content:visible").each(function (_0x56bc1d, _0x598fc1) {
-    corrigeConteudo($(this).attr("id"));
-    corrigeGrid($(this).attr("id"));
-  });
-  $(".colunaAcoes").remove();
-  $(".list-options-form").remove();
 }
+
+function impressaoPreCarregarApplet() {
+  if ($("#appletImpressaoPreCarregado").size() == 0) {
+    $("<iframe></iframe>")
+      .attr("id", "appletImpressaoPreCarregado")
+      .css({
+        width: "0",
+        height: "0",
+        position: "fixed",
+        top: "-1000px",
+        right: "-1000px",
+      })
+      .attr("src", "/hardness3/static/java/ImpByApplet.html")
+      .appendTo("body");
+  } else {
+    alert("não carregar");
+  }
+}
+
+function mp2032PreCarregarApplet() {
+  if ($("#appletmp2032PreCarregado").size() == 0) {
+    $("<iframe></iframe>")
+      .attr("id", "appletmp2032PreCarregado")
+      .css({
+        width: "0",
+        height: "0",
+        position: "fixed",
+        top: "-1000px",
+        right: "-1000px",
+      })
+      .attr("src", "/hardness3/static/java/mp2032/Mp2032.html")
+      .appendTo("body");
+  }
+}
+
 function qrCode(_0x464a35, _0xf63a4c, _0x1ef4d3, _0x2ca6b8, _0x305565) {
   console.log("qrCode chamado:", {
     string: _0x464a35,
@@ -12503,4 +12721,56 @@ function qrCode(_0x464a35, _0xf63a4c, _0x1ef4d3, _0x2ca6b8, _0x305565) {
       console.error("AJAX error:", _0x3a2f26, _0x13f385, _0x499515 && _0x499515.responseText);
     },
   });
+}
+
+// --- src/sistema/ajuda.ts
+// Ajuda da tela.
+
+function wikiAjuda(_0xa8c4d0, _0x55cae1, _0x278507, _0x436f0d, _0x40704c) {
+  $(".colunaAcoes").remove();
+  $(".list-options-form").remove();
+  $elem = $("#" + _0xa8c4d0);
+  $janela = $elem.closest(".ui-dialog-content");
+  titulo = $elem.data("titleTab");
+  if (!titulo) {
+    titulo = $elem.closest(".ui-tabs-panel").data("titleTab");
+  }
+  if (!titulo) {
+    titulo = "?";
+  }
+  var _0x1934bb =
+    "&janelaTipo=JANELA" +
+    "&janelaHref=" +
+    encodeURIComponent($janela.data("janelaHref")) +
+    "&janelaTitulo=" +
+    encodeURIComponent($janela.data("janelaTituloWin"));
+  if (_0x55cae1) {
+    _0x1934bb +=
+      "&itemTipo=" +
+      encodeURIComponent(_0x55cae1) +
+      "&itemHref=" +
+      encodeURIComponent($elem.data("href")) +
+      "&itemTitulo=" +
+      encodeURIComponent(titulo);
+  }
+  if (_0x278507) {
+    _0x1934bb +=
+      "&subitemTipo=" +
+      encodeURIComponent(_0x278507) +
+      "&subitemHref=" +
+      encodeURIComponent(_0x436f0d) +
+      "&subitemTitulo=" +
+      encodeURIComponent(_0x40704c);
+  }
+  const _0xf0f5f = $elem.data("divIdRoot") ? $elem.data("divIdRoot") : divIdRootAberto();
+  abrirJanela(
+    false,
+    _0xf0f5f,
+    _0xa8c4d0,
+    unique(),
+    "",
+    "Ajuda",
+    "/etc/etc019/outro/etc019OutroAjuda/",
+    _0x1934bb,
+  );
 }
