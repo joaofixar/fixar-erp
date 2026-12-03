@@ -6,6 +6,8 @@ use Fx\Framework\Banco\Conexao;
 use Fx\Framework\Contexto;
 use Fx\Framework\Definicao;
 use Fx\Framework\Formulario\Arquivo;
+use Fx\Framework\Formulario\Auditoria;
+use Fx\Framework\Formulario\Opcoes;
 use Fx\Framework\Html\Fragmento;
 use Fx\Framework\Leitor\Certificado as LeitorCertificado;
 use Fx\Framework\Leitor\Programa;
@@ -40,6 +42,8 @@ final class Tela
         string $diretorioPilha = '',
         int $perfil = 0,
         int $usuario = 0,
+        // O $g do Hardness para o Leitor: C031, empresaAtual, usuarioAtual, c029Ids; e o ip da auditoria.
+        array $hardness = array(),
     ): array {
         if (!$temEmpresa) {
             return self::pagina(302, '', '/login');
@@ -67,9 +71,10 @@ final class Tela
                 $tela,
                 $registro,
                 $camadas,
+                $hardness,
             );
         }
-        return self::grade($raiz, $banco, $query, $divId, $modulo, $tela, $registro, $arquivoFiltro, $camadas);
+        return self::grade($raiz, $banco, $query, $divId, $modulo, $tela, $registro, $arquivoFiltro, $camadas, $hardness);
     }
 
     private static function registro(string $modulo, string $tela): ?array
@@ -99,24 +104,74 @@ final class Tela
                 'tituloEditar' => 'Incluir Cadastro de Custos',
                 'tamanhoEditar' => array(400, 200),
             ),
+            'cad/cad001' => array(
+                'arquivo' => false,
+                // C029 da entrada do menu (menu.php: Cliente/Fornecedor [1]).
+                'permissao' => 1,
+                'arquivoGrade' => 'prog/cad/cad001/grid.php',
+                'caseGrade' => 'cad001gridPrincipal',
+                'arquivoFormulario' => 'prog/cad/cad001/form.php',
+                'caseFormulario' => 'cad001FormCadastro',
+                // Protótipo: só a primeira aba do cadastro.
+                'aba' => 'cadastro',
+                'tituloIncluir' => 'Clientes e Fornecedores',
+                'tamanhoIncluir' => array(930, 583),
+                'tituloEditar' => 'Editar Cliente/Fornecedor',
+                'tamanhoEditar' => array(930, 583),
+                // Protótipo: só as colunas sem callback; as demais seguem no SELECT, ocultas.
+                'colunas' => array(
+                    'D024_Id',
+                    'D024_Flag_Ativo',
+                    'D024_Nome_Empresa',
+                    'D024_Nome_Fantasia',
+                    'D024_CNPJ',
+                    'D024_CPF',
+                    'D020_Nome_Cidade',
+                    'D018_UF',
+                ),
+                // gridLinha do cad001: os inativos já ficam fora da grade.
+                'classeLinha' => array('D024_Flag_Pre_Cadastro' => array('S' => 'linhaVermelho')),
+                // O legado filtra a cidade pela UF gravada ($WHERE_D020).
+                'dependencias' => array('D024_D020_Id' => array('coluna' => 'D020_D018_Id', 'campo' => 'D024_D018_Id')),
+                // Gatilho updateAfter da D024 (configuracoes/D024.php). O vendedor e o WMS ficam fora:
+                // o vendedor está na aba comercial e a Base local não fala com o mundo.
+                'aoAlterar' => array('UPDATE D024 SET D024_Data_Atualizacao = NOW() WHERE D024_Id = {id}'),
+                // cad001FormCadastro: com separarClientePorEmpresa, o cliente nasce na empresa atual.
+                'aoIncluir' => array(
+                    array(
+                        'C031' => 'separarClientePorEmpresa',
+                        'sql' => 'UPDATE D024 SET D024_C004_Id = {empresa} WHERE D024_Id = {id}',
+                    ),
+                ),
+            ),
         );
         return $telas[$modulo . '/' . $tela] ?? null;
     }
 
-    private static function definicaoGrade(?string $raiz, string $modulo, string $tela, array $registro): Definicao
-    {
+    private static function definicaoGrade(
+        ?string $raiz,
+        string $modulo,
+        string $tela,
+        array $registro,
+        array $hardness,
+    ): Definicao {
         if ($modulo === 'cad' && $tela === 'cad007') {
             return LeitorCertificado::grade($raiz);
         }
-        return self::definicaoDeRegistro($raiz, $registro, $modulo, $tela, true);
+        return self::definicaoDeRegistro($raiz, $registro, $modulo, $tela, true, $hardness);
     }
 
-    private static function definicaoFormulario(?string $raiz, string $modulo, string $tela, array $registro): Definicao
-    {
+    private static function definicaoFormulario(
+        ?string $raiz,
+        string $modulo,
+        string $tela,
+        array $registro,
+        array $hardness,
+    ): Definicao {
         if ($modulo === 'cad' && $tela === 'cad007') {
             return LeitorCertificado::formulario($raiz);
         }
-        return self::definicaoDeRegistro($raiz, $registro, $modulo, $tela, false);
+        return self::definicaoDeRegistro($raiz, $registro, $modulo, $tela, false, $hardness);
     }
 
     private static function definicaoDeRegistro(
@@ -125,16 +180,25 @@ final class Tela
         string $modulo,
         string $tela,
         bool $grade,
+        array $hardness,
     ): Definicao {
         $base = '/fx/' . $modulo . '/' . $tela . '/';
         if ($grade) {
-            $capturado = Programa::capturar($raiz, $registro['arquivoGrade'], $registro['caseGrade']);
+            $capturado = Programa::capturar($raiz, $registro['arquivoGrade'], $registro['caseGrade'], null, $hardness);
             $definicao = Definicao::grade(
                 is_array($capturado['grid'] ?? null) ? $capturado['grid'] : array(),
                 (string) ($capturado['from'] ?? ''),
                 Programa::texto((string) ($capturado['extra'] ?? '')),
                 is_array($capturado['gridFiltro'] ?? null) ? $capturado['gridFiltro'] : array(),
             );
+            $definicao->classeLinha = $registro['classeLinha'] ?? array();
+            if (isset($registro['colunas'])) {
+                foreach ($definicao->colunas as $indice => $coluna) {
+                    if (is_array($coluna) && !in_array($coluna['colunaValor'] ?? '', $registro['colunas'], true)) {
+                        $definicao->colunas[$indice]['colunaExibir'] = false;
+                    }
+                }
+            }
             $definicao->comandos = array(
                 array(
                     'acao' => 'abrir',
@@ -153,18 +217,25 @@ final class Tela
             );
             return $definicao;
         }
-        $capturado = Programa::capturar($raiz, $registro['arquivoFormulario'], $registro['caseFormulario']);
+        $capturado = Programa::capturar($raiz, $registro['arquivoFormulario'], $registro['caseFormulario'], null, $hardness);
         $form = $capturado['form'] ?? null;
         $abas = (is_object($form) && isset($form->formArray['campos']) && is_array($form->formArray['campos']))
             ? $form->formArray['campos']
             : array();
+        if (isset($registro['aba'])) {
+            $abas = array($registro['aba'] => $abas[$registro['aba']] ?? array());
+        }
+        $editor = is_array($capturado['form_editor'] ?? null) ? $capturado['form_editor'] : array();
         $campos = array();
-        foreach ($abas as $lista) {
+        foreach ($abas as $nomeAba => $lista) {
             if (!is_array($lista)) {
                 continue;
             }
+            // Campo oculto no editor do layout não aparece nem grava (gerarSQLInsert do legado).
+            // shortcut: só o $form_editor do programa; o arquivo de editor por base ainda não é lido.
+            $layout = json_decode((string) ($editor[$nomeAba] ?? ''), true);
             foreach ($lista as $id => $campo) {
-                if (is_array($campo)) {
+                if (is_array($campo) && empty($layout[$id]['hidden'])) {
                     $campos[$id] = $campo;
                 }
             }
@@ -304,8 +375,9 @@ final class Tela
         array $registro,
         string $arquivoFiltro,
         array $camadas,
+        array $hardness,
     ): array {
-        $definicao = self::definicaoGrade($raiz, $modulo, $tela, $registro);
+        $definicao = self::definicaoGrade($raiz, $modulo, $tela, $registro, $hardness);
         $pagina = (int) self::consulta($query, 'pagina');
         $pedido = new Pedido(
             '/fx/' . $modulo . '/' . $tela . '/',
@@ -338,8 +410,9 @@ final class Tela
         string $tela,
         array $registro,
         array $camadas,
+        array $hardness,
     ): array {
-        $definicao = self::definicaoFormulario($raiz, $modulo, $tela, $registro);
+        $definicao = self::definicaoFormulario($raiz, $modulo, $tela, $registro, $hardness);
         $definicao = Pilha::aplicar($definicao, $camadas);
         $acaoId = self::consulta($query, 'acaoId');
         if ($acaoId === '' && isset($post['acaoId'])) {
@@ -364,6 +437,7 @@ final class Tela
         }
         unset($post['uploadArquivo']);
         $valores = $gravar ? self::enviados($definicao, $post) : self::carregar($banco, $definicao, $acaoId);
+        $definicao->campos = Opcoes::resolver($banco, $definicao->campos, $valores, $registro['dependencias'] ?? array());
         $pedido = new Pedido(
             '/fx/' . $modulo . '/' . $tela . '/form/',
             array(),
@@ -391,8 +465,9 @@ final class Tela
         if (!$banco->iniciar()) {
             return self::mostrar($definicao, $pedido, array('_banco' => 'Não foi possível gravar na base local.'));
         }
-        $idExecutado = $banco->executar($resposta->sql);
         $inserindo = $pedido->acaoId === null || $pedido->acaoId === '';
+        $antes = $inserindo ? array() : self::registroAtual($banco, $definicao, (string) $pedido->acaoId);
+        $idExecutado = $banco->executar($resposta->sql);
         if ($idExecutado === false || ($inserindo && ($idExecutado === '' || $idExecutado === '0'))) {
             $banco->desfazer();
             $erro = $banco->erro();
@@ -400,6 +475,17 @@ final class Tela
                 '_banco' => $erro !== '' ? $erro : 'Não foi possível gravar na base local.',
             ));
         }
+        $idRegistro = $inserindo ? (string) $idExecutado : (string) $pedido->acaoId;
+        foreach (self::gatilhos($registro, $inserindo, $idRegistro, $hardness) as $gatilho) {
+            if ($banco->executar($gatilho) === false) {
+                $banco->desfazer();
+                $erro = $banco->erro();
+                return self::mostrar($definicao, $pedido, array(
+                    '_banco' => $erro !== '' ? $erro : 'Não foi possível gravar na base local.',
+                ));
+            }
+        }
+        $depois = self::registroAtual($banco, $definicao, $idRegistro);
         if ($nomeArquivo !== '') {
             $idGravado = $inserindo ? $idExecutado : (string) $pedido->acaoId;
             if (preg_match('/^[A-Za-z0-9_-]+$/', $idGravado) !== 1 || $diretorioArquivo === '') {
@@ -416,7 +502,61 @@ final class Tela
             $banco->desfazer();
             return self::mostrar($definicao, $pedido, array('_banco' => 'Não foi possível gravar na base local.'));
         }
+        // A T162 é MyISAM e não entra na transação: só audita o que foi confirmado.
+        // shortcut: falha na auditoria não desfaz a gravação nem avisa; quando houver log do fx, registrar ali.
+        $auditoria = Auditoria::sql(
+            $inserindo ? 'I' : 'U',
+            $definicao->tabela,
+            $idRegistro,
+            Auditoria::alterados($antes, $depois),
+            $resposta->sql,
+            (int) ($hardness['usuarioAtual'] ?? 0),
+            (string) ($hardness['ip'] ?? ''),
+        );
+        if ($auditoria !== '') {
+            $banco->executar($auditoria);
+        }
         return self::pagina(200, Fragmento::comandos($resposta->comandos, $pedido));
+    }
+
+    /**
+     * @return list<string> SQL dos gatilhos do registro, com {id} e {empresa} trocados
+     */
+    private static function gatilhos(array $registro, bool $inserindo, string $id, array $hardness): array
+    {
+        if (preg_match('/^\d+$/', $id) !== 1) {
+            return array();
+        }
+        $empresa = (int) ($hardness['empresaAtual'] ?? 0);
+        $sqls = array();
+        foreach ($registro[$inserindo ? 'aoIncluir' : 'aoAlterar'] ?? array() as $gatilho) {
+            if (is_array($gatilho)) {
+                $chave = (string) ($gatilho['C031'] ?? '');
+                if ($chave !== '' && (string) ($hardness['C031'][$chave] ?? '') !== 'S') {
+                    continue;
+                }
+                $gatilho = (string) ($gatilho['sql'] ?? '');
+            }
+            if ($gatilho !== '') {
+                $sqls[] = str_replace(array('{id}', '{empresa}'), array($id, (string) $empresa), $gatilho);
+            }
+        }
+        return $sqls;
+    }
+
+    private static function registroAtual(Conexao $banco, Definicao $definicao, string $id): array
+    {
+        if (
+            $id === ''
+            || preg_match('/^[A-Za-z_][A-Za-z0-9_]*$/', $definicao->tabela) !== 1
+            || preg_match('/^[A-Za-z_][A-Za-z0-9_]*$/', $definicao->chave) !== 1
+        ) {
+            return array();
+        }
+        $linhas = $banco->consultar(
+            'SELECT * FROM ' . $definicao->tabela . ' WHERE ' . $definicao->chave . ' = ' . Literal::texto($id) . ' LIMIT 1'
+        );
+        return is_array($linhas) && isset($linhas[0]) && is_array($linhas[0]) ? $linhas[0] : array();
     }
 
     private static function carregar(?Conexao $banco, Definicao $definicao, string $acaoId): array

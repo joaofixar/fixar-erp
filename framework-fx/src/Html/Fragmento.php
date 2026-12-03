@@ -184,6 +184,13 @@ HTML;
             }
             $id = self::idLinha($definicao, $linha);
             $attr = $id !== '' ? ' id="' . htmlspecialchars($id, ENT_QUOTES, 'UTF-8') . '"' : '';
+            foreach ($definicao->classeLinha as $coluna => $classes) {
+                $classe = is_array($classes) ? ($classes[(string) ($linha[$coluna] ?? '')] ?? '') : '';
+                if ($classe !== '') {
+                    $attr .= ' class="' . htmlspecialchars((string) $classe, ENT_QUOTES, 'UTF-8') . '"';
+                    break;
+                }
+            }
             $html .= '<tr' . $attr . '>';
             $livres = Celula::html($definicao, $linha, $pedido->divId);
             foreach ($resposta->colunas as $coluna) {

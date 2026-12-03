@@ -71,6 +71,7 @@ final class Pilha
             travar: $origem->travar,
             comandos: $origem->comandos,
             callbacks: $origem->callbacks,
+            classeLinha: $origem->classeLinha,
         );
     }
 

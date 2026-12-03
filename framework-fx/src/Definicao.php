@@ -16,6 +16,8 @@ final class Definicao
         public mixed $travar = null,
         public array $comandos = array(),
         public array $callbacks = array(),
+        // coluna => valor => classe CSS da linha (o gridLinha do legado).
+        public array $classeLinha = array(),
     ) {
     }
 

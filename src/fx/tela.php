@@ -106,6 +106,22 @@ if (isset($_FILES['uploadArquivo']) && is_array($_FILES['uploadArquivo'])) {
     }
 }
 
+// O $g que o programa legado lê durante a captura (Leitor\Programa).
+$empresa = (int) ($_SESSION['Empresa_Atual'] ?? 0);
+$hardness = array(
+    'C031' => array(),
+    'empresaAtual' => $empresa,
+    'usuarioAtual' => $usuario,
+    'c029Ids' => array_fill_keys($permissoes, true),
+    'ip' => (string) ($_SERVER['REMOTE_ADDR'] ?? ''),
+);
+if ($banco !== null && $empresa > 0) {
+    $configuracoes = $banco->consultar('SELECT C031_Campo, C031_Valor FROM C031 WHERE C031_C004_Id = ' . $empresa);
+    foreach (is_array($configuracoes) ? $configuracoes : array() as $configuracao) {
+        $hardness['C031'][(string) $configuracao['C031_Campo']] = (string) $configuracao['C031_Valor'];
+    }
+}
+
 $divId = Tela::identificador((string) ($_POST['divId'] ?? ''));
 $divPai = Tela::identificador((string) ($_POST['divIdParent'] ?? ''));
 $gravar = ($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && (string) ($_POST['gravar'] ?? '') === '1';
@@ -130,6 +146,7 @@ $resposta = Tela::atender(
     $diretorioPilha,
     $perfil,
     $usuario,
+    $hardness,
 );
 http_response_code($resposta['status']);
 if ($resposta['destino'] !== '') {

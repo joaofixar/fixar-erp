@@ -6,6 +6,9 @@ final class Programa
 {
     /**
      * $hardness traz o que o legado lê do $g real: C031, empresaAtual, usuarioAtual e c029Ids.
+     *
+     * shortcut: programa que declara função no case (o grid.php do cad001 declara gridLinha) só é
+     * capturado uma vez por processo; basta na web (uma captura por pedido), nos testes use outro processo.
      */
     public static function capturar(
         ?string $raiz,
@@ -74,6 +77,7 @@ final class Programa
         $form = null;
         $form_tabela = null;
         $form_campo_pk = null;
+        $form_editor = null;
         $tabsList = array();
         $diretorio = getcwd();
         $base = self::raiz($raiz);
@@ -96,7 +100,7 @@ final class Programa
                 chdir($diretorio);
             }
         }
-        return compact('grid', 'from', 'extra', 'gridFiltro', 'form', 'form_tabela', 'form_campo_pk');
+        return compact('grid', 'from', 'extra', 'gridFiltro', 'form', 'form_tabela', 'form_campo_pk', 'form_editor');
     }
 
     public static function raiz(?string $raiz): string
