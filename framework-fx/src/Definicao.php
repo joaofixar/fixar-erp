@@ -18,6 +18,8 @@ final class Definicao
         public array $callbacks = array(),
         // coluna => valor => classe CSS da linha (o gridLinha do legado).
         public array $classeLinha = array(),
+        // campo do formulário => array('coluna' => ..., 'campo' => ...): opções filtradas por outro campo.
+        public array $dependencias = array(),
     ) {
     }
 

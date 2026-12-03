@@ -72,6 +72,7 @@ final class Pilha
             comandos: $origem->comandos,
             callbacks: $origem->callbacks,
             classeLinha: $origem->classeLinha,
+            dependencias: $origem->dependencias,
         );
     }
 
