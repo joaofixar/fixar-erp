@@ -1,24 +1,92 @@
-// Abas dentro de uma tela ou janela: uma parada do Tab, setas entre as abas.
+// Abas dentro de uma tela ou janela: uma parada do Tab, setas entre as abas. A aba aberta
+// leva o sublinhado da cor de acento.
 //
 // Num formulário as abas são seções dele: os campos das abas de trás continuam na página e
 // vão no mesmo envio. A aba com erro mostra quantos.
+//
+// Abas entrega a lista e os painéis juntos. Quem precisa da lista num lugar e dos painéis em
+// outro (a ficha põe a lista no cabeçalho) monta com GrupoDeAbas, ListaDeAbas e PainelDeAba.
 import { Tabs, TabsList, TabsPanel, TabsTab } from "@ui-sdk/react/tabs";
 import type * as React from "react";
+import { cx } from "../classes";
 
-export type Aba = {
+export type RotuloDaAba = {
   id: string;
   rotulo: string;
-  conteudo: React.ReactNode;
   desabilitada?: boolean;
   // Quantos campos da aba estão com erro.
   erros?: number;
 };
 
+export type Aba = RotuloDaAba & { conteudo: React.ReactNode };
+
+type PropsDoGrupo = {
+  inicial?: string;
+  // Com valor, quem escolhe a aba é quem usa o componente.
+  valor?: string;
+  aoMudar?: (id: string) => void;
+  className?: string;
+  children: React.ReactNode;
+};
+
+/** O que liga uma lista de abas aos painéis dela. Os dois ficam dentro, em qualquer lugar. */
+export function GrupoDeAbas({ inicial, valor, aoMudar, className, children }: PropsDoGrupo) {
+  return (
+    <Tabs
+      value={valor}
+      defaultValue={valor === undefined ? inicial : undefined}
+      onValueChange={(id) => typeof id === "string" && aoMudar?.(id)}
+      className={className}
+    >
+      {children}
+    </Tabs>
+  );
+}
+
+const ABA =
+  "tw:-mb-px tw:h-(--fx-aba) tw:border-b-2 tw:border-transparent tw:text-passo tw:text-muted tw:outline-none tw:hover:text-ink " +
+  "tw:focus-visible:shadow-foco tw:data-disabled:opacity-55 tw:data-selected:border-accent tw:data-selected:font-semibold tw:data-selected:text-ink";
+
+export function ListaDeAbas({ rotulo, abas, className }: { rotulo: string; abas: RotuloDaAba[]; className?: string }) {
+  return (
+    <TabsList aria-label={rotulo} className={cx("tw:flex tw:shrink-0 tw:gap-5", className)}>
+      {abas.map((aba) => (
+        <TabsTab key={aba.id} value={aba.id} disabled={aba.desabilitada} className={ABA}>
+          {aba.rotulo}
+          {aba.erros ? (
+            <span
+              aria-label={aba.erros === 1 ? "1 campo com erro" : aba.erros + " campos com erro"}
+              className="tw:ml-1.5 tw:rounded-sm tw:bg-danger-soft tw:px-1 tw:text-cromado-rotulo tw:font-semibold tw:text-danger tw:tabular-nums"
+            >
+              {aba.erros}
+            </span>
+          ) : null}
+        </TabsTab>
+      ))}
+    </TabsList>
+  );
+}
+
+type PropsDoPainel = {
+  id: string;
+  // A aba de trás fica na página, escondida.
+  manterMontada?: boolean;
+  className?: string;
+  children: React.ReactNode;
+};
+
+export function PainelDeAba({ id, manterMontada, className, children }: PropsDoPainel) {
+  return (
+    <TabsPanel value={id} keepMounted={manterMontada} className={cx("tw:outline-none", className)}>
+      {children}
+    </TabsPanel>
+  );
+}
+
 type Props = {
   rotulo: string;
   abas: Aba[];
   inicial?: string;
-  // Com valor, quem escolhe a aba é quem usa o componente.
   valor?: string;
   aoMudar?: (id: string) => void;
   // As abas de trás ficam na página, escondidas.
@@ -27,43 +95,19 @@ type Props = {
 
 export function Abas({ rotulo, abas, inicial, valor, aoMudar, manterMontadas }: Props) {
   return (
-    <Tabs
-      value={valor}
-      defaultValue={valor === undefined ? (inicial ?? abas[0]?.id) : undefined}
-      onValueChange={(id) => typeof id === "string" && aoMudar?.(id)}
-      className="tw:flex tw:min-h-0 tw:flex-1 tw:flex-col"
-    >
-      <TabsList aria-label={rotulo} className="tw:flex tw:shrink-0 tw:gap-0.5 tw:border-b tw:border-line">
-        {abas.map((aba) => (
-          <TabsTab
-            key={aba.id}
-            value={aba.id}
-            disabled={aba.desabilitada}
-            className="tw:-mb-px tw:h-(--fx-aba) tw:rounded-t-md tw:border tw:border-transparent tw:px-3 tw:text-passo tw:text-muted tw:outline-none tw:hover:text-ink tw:focus-visible:shadow-foco tw:data-disabled:opacity-55 tw:data-selected:border-line tw:data-selected:border-b-paper tw:data-selected:bg-paper tw:data-selected:font-semibold tw:data-selected:text-ink"
-          >
-            {aba.rotulo}
-            {aba.erros ? (
-              <span
-                aria-label={aba.erros === 1 ? "1 campo com erro" : aba.erros + " campos com erro"}
-                className="tw:ml-1.5 tw:rounded-sm tw:bg-danger-soft tw:px-1 tw:text-cromado-rotulo tw:font-semibold tw:text-danger tw:tabular-nums"
-              >
-                {aba.erros}
-              </span>
-            ) : null}
-          </TabsTab>
-        ))}
-      </TabsList>
+    <GrupoDeAbas valor={valor} inicial={inicial ?? abas[0]?.id} aoMudar={aoMudar} className="tw:flex tw:min-h-0 tw:flex-1 tw:flex-col">
+      <ListaDeAbas rotulo={rotulo} abas={abas} className="tw:border-b tw:border-line" />
       {abas.map((aba) => (
-        <TabsPanel
+        <PainelDeAba
           key={aba.id}
-          value={aba.id}
-          keepMounted={manterMontadas}
+          id={aba.id}
+          manterMontada={manterMontadas}
           // A folga dos lados é do anel de foco, que a rolagem cortaria.
-          className="tw:-mx-1 tw:min-h-0 tw:flex-1 tw:overflow-auto tw:px-1 tw:pt-3 tw:pb-1 tw:outline-none"
+          className="tw:-mx-1 tw:min-h-0 tw:flex-1 tw:overflow-auto tw:px-1 tw:pt-3 tw:pb-1"
         >
           {aba.conteudo}
-        </TabsPanel>
+        </PainelDeAba>
       ))}
-    </Tabs>
+    </GrupoDeAbas>
   );
 }

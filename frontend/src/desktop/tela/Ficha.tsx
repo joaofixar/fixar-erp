@@ -1,7 +1,9 @@
 // A ficha: o registro inteiro numa aba do desktop, para o cadastro que não cabe numa janela.
-// Em cima, quem é o registro e a ação principal (Gravar). Embaixo, um formulário só: as
-// seções viram abas dele, os campos de cada seção vão por assunto numa grade de 12 colunas,
-// e tudo segue no mesmo envio.
+// Em cima, uma faixa branca que não rola: quem é o registro, as ações à direita com a
+// principal (Gravar) por último, e as seções em abas. Embaixo, sobre o fundo da área, um
+// formulário só: cada assunto da seção é um cartão com os campos numa grade de 12 colunas, e
+// tudo segue no mesmo envio. O conteúdo fica numa coluna centrada de largura máxima: em
+// monitor largo o campo não estica até a borda.
 //
 // Quem diz o que está errado é o servidor, no campo: a seção com erro mostra quantos, a
 // ficha vai para a primeira e o foco para o primeiro campo errado. O que foi digitado fica.
@@ -10,9 +12,8 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tansta
 import * as React from "react";
 import { ATALHOS, LugarDosAtalhosProvider, useEscopoDaTela } from "../atalhos";
 import { cx } from "../classes";
-import { Abas } from "../componentes/Abas";
+import { GrupoDeAbas, ListaDeAbas, PainelDeAba } from "../componentes/Abas";
 import { Aviso } from "../componentes/Aviso";
-import { Barra } from "../componentes/Barra";
 import { Botao } from "../componentes/Botao";
 import { Campo } from "../componentes/Campo";
 import { Icone } from "../icones";
@@ -49,7 +50,30 @@ const LARGURAS: Record<number, string> = {
 const EDITAVEL =
   "input:not([type='hidden']):not([readonly]):not([disabled]), textarea:not([readonly]), [data-slot='select-trigger']:not([data-readonly])";
 
-const SELO = "tw:rounded-sm tw:bg-accent-soft tw:px-1.5 tw:text-cromado-rotulo tw:font-medium tw:text-accent";
+const SELO = "tw:shrink-0 tw:rounded-sm tw:bg-accent-soft tw:px-1.5 tw:text-cromado-rotulo tw:font-medium tw:text-accent";
+
+// A coluna do conteúdo. O cabeçalho e o corpo usam a mesma, para começarem na mesma linha.
+const COLUNA = "tw:mx-auto tw:w-full tw:max-w-ficha";
+const CORPO = "tw:min-h-0 tw:flex-1 tw:overflow-auto tw:p-4";
+
+// Um assunto da seção: um cartão com o nome dele e os campos na grade de 12 colunas.
+function Grupo({ rotulo, children }: { rotulo: string; children: React.ReactNode }) {
+  const id = React.useId();
+  return (
+    <div
+      role="group"
+      aria-labelledby={rotulo ? id : undefined}
+      className="tw:rounded-lg tw:border tw:border-line tw:bg-paper tw:p-3 tw:shadow-campo"
+    >
+      {rotulo && (
+        <h2 id={id} className="tw:mb-2 tw:font-semibold">
+          {rotulo}
+        </h2>
+      )}
+      <div className="tw:grid tw:grid-cols-12 tw:items-start tw:gap-x-3 tw:gap-y-2">{children}</div>
+    </div>
+  );
+}
 
 // Formulário sem seções: uma só, com os campos na ordem em que vieram.
 function secoesDe(dados: Formulario): Secao[] {
@@ -65,8 +89,6 @@ type CorpoProps = {
   fonte: Fonte;
   dados: Formulario;
   secoes: Secao[];
-  secao: string;
-  aoMudarSecao: (id: string) => void;
   erros: Record<string, string>;
   aoMudar: (id: string) => void;
   aoAbrirOutro: (chave: string, titulo: string) => void;
@@ -76,7 +98,7 @@ type CorpoProps = {
 // Os campos, e o que só existe enquanto a pessoa edita: o valor dos campos de que outros
 // dependem, as opções pedidas de novo e o que o servidor disse de um valor conferido.
 // Nasce de novo a cada leitura do servidor.
-function Corpo({ fonte, dados, secoes, secao, aoMudarSecao, erros, aoMudar, aoAbrirOutro, aoTrocarDeRegistro }: CorpoProps) {
+function Corpo({ fonte, dados, secoes, erros, aoMudar, aoAbrirOutro, aoTrocarDeRegistro }: CorpoProps) {
   const porId = React.useMemo(() => new Map(dados.campos.map((campo) => [campo.id, campo])), [dados]);
   const [valores, setValores] = React.useState<Record<string, string>>(() =>
     Object.fromEntries(dados.campos.map((campo) => [campo.id, campo.valor])),
@@ -216,23 +238,16 @@ function Corpo({ fonte, dados, secoes, secao, aoMudarSecao, erros, aoMudar, aoAb
 
   function desenharSecao(daSecao: Secao): React.ReactNode {
     return (
-      <div className="tw:flex tw:max-w-6xl tw:flex-col tw:gap-4">
+      <div className={cx(COLUNA, "tw:flex tw:flex-col tw:gap-3")}>
         {daSecao.grupos.map((grupo, indice) => (
-          <fieldset key={grupo.rotulo || indice} className="tw:min-w-0">
-            {grupo.rotulo && (
-              <legend className="tw:mb-1.5 tw:w-full tw:border-b tw:border-line tw:pb-0.5 tw:text-cromado-rotulo tw:font-semibold tw:text-muted">
-                {grupo.rotulo}
-              </legend>
-            )}
-            <div className="tw:grid tw:grid-cols-12 tw:items-start tw:gap-x-3 tw:gap-y-2">{grupo.campos.map(desenhar)}</div>
-          </fieldset>
+          <Grupo key={grupo.rotulo || indice} rotulo={grupo.rotulo}>
+            {grupo.campos.map(desenhar)}
+          </Grupo>
         ))}
       </div>
     );
   }
 
-  const naSecao = (daSecao: Secao) =>
-    daSecao.grupos.flatMap((grupo) => grupo.campos).filter((id) => id in erros).length;
   const ocultos = dados.campos.filter((campo) => campo.tipo === "oculto");
 
   return (
@@ -240,22 +255,14 @@ function Corpo({ fonte, dados, secoes, secao, aoMudarSecao, erros, aoMudar, aoAb
       {ocultos.map((campo) => (
         <input key={campo.id} type="hidden" name={campo.id} defaultValue={campo.valor} />
       ))}
-      {secoes.length > 1 ? (
-        <Abas
-          rotulo="Seções do cadastro"
-          valor={secao}
-          aoMudar={aoMudarSecao}
-          manterMontadas
-          abas={secoes.map((daSecao) => ({
-            id: daSecao.id,
-            rotulo: daSecao.rotulo,
-            erros: naSecao(daSecao),
-            conteudo: desenharSecao(daSecao),
-          }))}
-        />
-      ) : (
-        secoes[0] && <div className="tw:-mx-1 tw:min-h-0 tw:flex-1 tw:overflow-auto tw:px-1 tw:pb-1">{desenharSecao(secoes[0])}</div>
-      )}
+      {secoes.length > 1
+        ? // As seções de trás ficam na página: os campos delas vão no mesmo envio.
+          secoes.map((daSecao) => (
+            <PainelDeAba key={daSecao.id} id={daSecao.id} manterMontada className={CORPO}>
+              {desenharSecao(daSecao)}
+            </PainelDeAba>
+          ))
+        : secoes[0] && <div className={CORPO}>{desenharSecao(secoes[0])}</div>}
     </>
   );
 }
@@ -442,6 +449,7 @@ export function Ficha({ fonte, chave: chaveInicial, hospede, tomarFoco = true }:
 
   const cabecalho = dados.cabecalho;
   const podeGravar = dados.gravar.permitido;
+  const temAbas = secoes.length > 1;
 
   return (
     <LugarDosAtalhosProvider value={lugar}>
@@ -453,93 +461,114 @@ export function Ficha({ fonte, chave: chaveInicial, hospede, tomarFoco = true }:
         role="region"
         onFocus={aoFocar}
         onBlur={aoDesfocar}
-        className="tw:flex tw:h-full tw:min-h-0 tw:flex-col tw:gap-2 tw:bg-paper tw:p-3"
+        className="tw:h-full tw:min-h-0 tw:bg-canvas"
       >
-        {cabecalho && (
-          <header className="tw:flex tw:shrink-0 tw:flex-wrap tw:items-baseline tw:gap-x-2 tw:gap-y-1">
-            <h1 className="tw:min-w-0 tw:truncate tw:text-cromado-titulo tw:font-semibold">{cabecalho.titulo}</h1>
-            {cabecalho.selos.map((selo) => (
-              <span key={selo} className={SELO}>
-                {selo}
-              </span>
-            ))}
-            <dl className="tw:ml-auto tw:flex tw:flex-wrap tw:gap-x-4 tw:text-muted">
-              {cabecalho.resumo.map((item) => (
-                <div key={item.rotulo} className="tw:flex tw:gap-1">
-                  <dt>{item.rotulo}</dt>
-                  <dd className="tw:font-medium tw:text-ink tw:tabular-nums">{item.valor}</dd>
+        <GrupoDeAbas valor={secaoAberta} aoMudar={setSecao} className="tw:flex tw:h-full tw:min-h-0 tw:flex-col">
+          <header className={cx("tw:shrink-0 tw:border-b tw:border-line tw:bg-paper tw:px-4 tw:pt-3", !temAbas && "tw:pb-3")}>
+            <div className={cx(COLUNA, "tw:flex tw:flex-wrap tw:items-start tw:gap-x-3 tw:gap-y-2")}>
+              <div className="tw:min-w-0 tw:flex-1">
+                {cabecalho && (
+                  <>
+                    <div className="tw:flex tw:items-center tw:gap-2">
+                      <h1 className="tw:min-w-0 tw:truncate tw:text-ficha-titulo tw:font-semibold">{cabecalho.titulo}</h1>
+                      {cabecalho.selos.map((selo) => (
+                        <span key={selo} data-fx-selo="" className={SELO}>
+                          {selo}
+                        </span>
+                      ))}
+                    </div>
+                    {cabecalho.resumo.length > 0 && (
+                      <dl className="tw:flex tw:flex-wrap tw:gap-x-4 tw:text-muted">
+                        {cabecalho.resumo.map((item) => (
+                          <div key={item.rotulo} className="tw:flex tw:gap-1">
+                            <dt>{item.rotulo}</dt>
+                            <dd className="tw:font-medium tw:text-ink tw:tabular-nums">{item.valor}</dd>
+                          </div>
+                        ))}
+                      </dl>
+                    )}
+                  </>
+                )}
+              </div>
+
+              {perguntando ? (
+                // As chaves separam os dois grupos: sem elas o React reaproveita o botão apertado.
+                <div key="pergunta" role="alert" className="tw:flex tw:shrink-0 tw:items-center tw:gap-1.5">
+                  <span className="tw:mr-0.5 tw:font-medium tw:text-atencao">Há alterações não gravadas.</span>
+                  <Botao autoFocus onClick={continuar}>
+                    Continuar editando
+                  </Botao>
+                  <Botao variante="perigo" onClick={() => hospede?.fechar()}>
+                    Descartar e fechar
+                  </Botao>
                 </div>
-              ))}
-            </dl>
-          </header>
-        )}
+              ) : (
+                // A ação principal fica na ponta: é onde o olho termina a linha do registro.
+                <div key="acoes" role="group" aria-label="Ações" className="tw:flex tw:shrink-0 tw:items-center tw:gap-1.5">
+                  {situacao && (
+                    <span role="status" className="tw:mr-1 tw:flex tw:items-center tw:gap-1 tw:text-success">
+                      <Icone nome="sucesso" />
+                      {situacao}
+                    </span>
+                  )}
+                  {hospede && <Botao onClick={pedirFechamento}>Fechar</Botao>}
+                  <Botao
+                    type="submit"
+                    form={idDoFormulario}
+                    variante="primario"
+                    atalho={ATALHOS.gravar}
+                    disabled={gravacao.isPending || !podeGravar}
+                    motivo={podeGravar ? undefined : dados.gravar.motivo}
+                    aria-busy={gravacao.isPending || undefined}
+                  >
+                    Gravar
+                  </Botao>
+                </div>
+              )}
+            </div>
 
-        {perguntando ? (
-          // As chaves separam as duas barras: sem elas o React reaproveita o botão apertado.
-          <div key="pergunta" role="alert" className="tw:flex tw:shrink-0 tw:items-center tw:gap-2">
-            <span className="tw:font-medium tw:text-atencao">Há alterações não gravadas.</span>
-            <Botao autoFocus onClick={continuar}>
-              Continuar editando
-            </Botao>
-            <Botao variante="perigo" onClick={() => hospede?.fechar()}>
-              Descartar e fechar
-            </Botao>
-          </div>
-        ) : (
-          <Barra
-            key="acoes"
-            ladoDireito={
-              situacao && (
-                <span role="status" className="tw:flex tw:items-center tw:gap-1 tw:text-success">
-                  <Icone nome="sucesso" />
-                  {situacao}
-                </span>
-              )
-            }
-          >
-            <Botao
-              type="submit"
-              form={idDoFormulario}
-              variante="primario"
-              atalho={ATALHOS.gravar}
-              disabled={gravacao.isPending || !podeGravar}
-              motivo={podeGravar ? undefined : dados.gravar.motivo}
-              aria-busy={gravacao.isPending || undefined}
-            >
-              Gravar
-            </Botao>
-            {hospede && (
-              <Botao onClick={pedirFechamento}>
-                Fechar
-              </Botao>
+            {temAbas && (
+              <ListaDeAbas
+                rotulo="Seções do cadastro"
+                className={cx(COLUNA, "tw:mt-2")}
+                abas={secoes.map((daSecao) => ({
+                  id: daSecao.id,
+                  rotulo: daSecao.rotulo,
+                  erros: daSecao.grupos.flatMap((grupo) => grupo.campos).filter((id) => id in erros).length,
+                }))}
+              />
             )}
-          </Barra>
-        )}
+          </header>
 
-        {geral && <Aviso tom="erro">{geral}</Aviso>}
+          {geral && (
+            <div className="tw:shrink-0 tw:px-4 tw:pt-3">
+              <div className={COLUNA}>
+                <Aviso tom="erro">{geral}</Aviso>
+              </div>
+            </div>
+          )}
 
-        <form
-          ref={formulario}
-          id={idDoFormulario}
-          onSubmit={gravar}
-          noValidate
-          aria-busy={consulta.isFetching || undefined}
-          className="tw:flex tw:min-h-0 tw:flex-1 tw:flex-col"
-        >
-          <Corpo
-            // O que o servidor leu de novo é a verdade: os campos nascem com ela.
-            key={lidoEm}
-            fonte={fonte}
-            dados={dados}
-            secoes={secoes}
-            secao={secaoAberta}
-            aoMudarSecao={setSecao}
-            erros={erros}
-            aoMudar={mudou}
-            aoAbrirOutro={(outra, nome) => hospede?.abrirFicha(outra, nome)}
-            aoTrocarDeRegistro={trocarDeRegistro}
-          />
-        </form>
+          <form
+            ref={formulario}
+            id={idDoFormulario}
+            onSubmit={gravar}
+            noValidate
+            aria-busy={consulta.isFetching || undefined}
+            className="tw:flex tw:min-h-0 tw:flex-1 tw:flex-col"
+          >
+            <Corpo
+              // O que o servidor leu de novo é a verdade: os campos nascem com ela.
+              key={lidoEm}
+              fonte={fonte}
+              dados={dados}
+              secoes={secoes}
+              erros={erros}
+              aoMudar={mudou}
+              aoAbrirOutro={(outra, nome) => hospede?.abrirFicha(outra, nome)}
+              aoTrocarDeRegistro={trocarDeRegistro}
+            />
+          </form>
+        </GrupoDeAbas>
       </div>
     </LugarDosAtalhosProvider>
   );

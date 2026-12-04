@@ -15,6 +15,9 @@
   --text-cromado--line-height: 18px;
   --text-cromado-titulo: 14px;
   --text-cromado-titulo--line-height: 20px;
+  /* O nome do registro no cabeçalho da ficha. */
+  --text-ficha-titulo: 17px;
+  --text-ficha-titulo--line-height: 24px;
 
   /* Cor por papel (ADR 0010). Cromado quieto; a cor fica no status,
      no erro, na seleção e no acento. Primária: navy #2f5d9e. */
@@ -78,4 +81,6 @@
   --spacing-controle: 36px;
   --spacing-cartao: 24px;
   --container-cartao: 384px;
+  /* A coluna do conteúdo da ficha: em monitor largo o campo não estica até a borda. */
+  --container-ficha: 72rem;
 }

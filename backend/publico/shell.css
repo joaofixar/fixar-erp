@@ -24,6 +24,8 @@
     --tw-text-cromado--line-height: 18px;
     --tw-text-cromado-titulo: 14px;
     --tw-text-cromado-titulo--line-height: 20px;
+    --tw-text-ficha-titulo: 17px;
+    --tw-text-ficha-titulo--line-height: 24px;
     --tw-color-side: #1b2430;
     --tw-color-side-ink: #e8edf2;
     --tw-color-side-muted: #9aa6b4;
@@ -65,6 +67,7 @@
     --tw-spacing-controle: 36px;
     --tw-spacing-cartao: 24px;
     --tw-container-cartao: 384px;
+    --tw-container-ficha: 72rem;
   }
 }
 @layer utilities {

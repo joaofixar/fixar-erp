@@ -86,7 +86,7 @@ const ficha = () => pagina.locator("[data-fx-ficha-aberta]:visible");
 const campo = (id) => ficha().locator("[data-fx-campo='" + id + "']");
 const entrada = (id) => campo(id).locator("input").first();
 const abas = () => pagina.locator("#fx-faixa [data-fx-aba]").allTextContents().then((nomes) => nomes.map((nome) => nome.trim()));
-const selos = () => ficha().locator("header span").allTextContents();
+const selos = () => ficha().locator("[data-fx-selo]").allTextContents();
 const secoes = () => ficha().getByRole("tab").allTextContents();
 const comFoco = () =>
   pagina.evaluate(() => {
@@ -158,6 +158,8 @@ test("clientes e fornecedores no desktop", async (t) => {
     assert.deepEqual(await abas(), ["Clientes", "Novo cliente"], "a ficha abre em aba própria");
     assert.deepEqual(await secoes(), ["Cadastro", "Comercial", "Financeiro", "Fiscal"]);
     assert.equal(await sobraAbaixo(ficha()), 0, "a ficha passa do fim da área visível");
+    const acoes = await ficha().locator("header").getByRole("group", { name: "Ações" }).getByRole("button").allTextContents();
+    assert.deepEqual(acoes.map((texto) => texto.match(/^[\p{L} ]+/u)?.[0].trim()), ["Fechar", "Gravar"], "as ações ficam no cabeçalho, com o Gravar por último");
 
     await pagina.keyboard.press("Control+s");
     await ate(async () => (await comFoco()) === "campo D024_Nome_Empresa", "o foco não foi ao primeiro campo com erro");
