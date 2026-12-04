@@ -47,9 +47,18 @@ final class Programa
                 }
             },
             'sqlAuto' => new class {
-                public function gerarSQLGrid(mixed ...$argumentos): array
+                public function gerarSQLGrid(mixed ...$argumentos): array|string
                 {
+                    // O sétimo argumento pede só o SQL, como string (cad002/grid.php:289).
+                    if (($argumentos[6] ?? false) === true) {
+                        return '';
+                    }
                     return array('', array());
+                }
+
+                public function pegarSqlCampo(mixed ...$argumentos): string
+                {
+                    return '0';
                 }
             },
             'smarty' => new class {

@@ -153,3 +153,11 @@ if (!function_exists('hardness\\unique')) {
         return 'fx';
     }
 }
+
+// A lista de produtos escolhe o modelo (e-Commerce) por esta função. Fora do modelo, vale a grade padrão.
+if (!function_exists('hardness\\modoModelo')) {
+    function modoModelo(...$argumentos): bool
+    {
+        return false;
+    }
+}
