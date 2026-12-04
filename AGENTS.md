@@ -11,7 +11,7 @@ Se `graphify-out/graph.json` não existir, gere localmente com `ferramentas/graf
 - `framework/`: o motor, `Fx\Framework\`.
 - `src/hardness3/`: o Hardness.
 - `infra/`: imagens, banco e preparo da Base local.
-- `ferramentas/`: publicação do fornecedor, deofuscadores e grafo.
+- `ferramentas/`: publicação do fornecedor, deofuscadores, grafo e o gerador de tela (`ferramentas/tela`).
 
 O porquê e o de/para: `docs/adr/0018-raiz-separa-frontend-backend-e-framework.md`.
 

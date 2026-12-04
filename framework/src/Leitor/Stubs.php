@@ -50,6 +50,13 @@ if (!function_exists('hardness\\gBotaoAuditoria')) {
     }
 }
 
+// No legado só escreve o script dos botões anterior/próximo da janela.
+if (!function_exists('hardness\\gHabilitaNavegacao')) {
+    function gHabilitaNavegacao(...$argumentos): void
+    {
+    }
+}
+
 if (!function_exists('hardness\\gGeraCamposForm')) {
     function gGeraCamposForm(...$argumentos): array
     {
