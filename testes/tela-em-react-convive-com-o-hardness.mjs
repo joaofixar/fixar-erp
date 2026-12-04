@@ -159,7 +159,9 @@ test("o teclado da tela em React não aciona o Hardness", async () => {
   const pedidos = [];
   pagina.on("request", (pedido) => {
     const url = pedido.url();
-    if (url.startsWith(base) && !url.includes("verificaEmpresaAtual")) pedidos.push(pedido.method() + " " + url.slice(base.length));
+    // Os dois pedidos de relógio do Hardness saem sozinhos, sem tecla nenhuma.
+    const deRelogio = url.includes("verificaEmpresaAtual") || url.includes("montarNotificacoes");
+    if (url.startsWith(base) && !deRelogio) pedidos.push(pedido.method() + " " + url.slice(base.length));
   });
   const naTela = () => pagina.evaluate(() => !!document.activeElement?.closest("[data-fx-tela-de-lista]"));
   const janela = tela.getByRole("dialog");
