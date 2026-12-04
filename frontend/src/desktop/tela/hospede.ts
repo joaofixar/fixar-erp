@@ -17,6 +17,11 @@ export type Hospede = {
    * segura o fechamento (tem alteração não gravada e vai perguntar). Devolve o desligar.
    */
   aoPedirFechamento(ouvinte: () => boolean): () => void;
+  /**
+   * A tela passou a ter, ou deixou de ter, alteração não gravada. Quem hospeda usa para
+   * avisar antes de fechar várias telas de uma vez (a troca de empresa).
+   */
+  marcarAlterada(alterada: boolean): void;
 };
 
 // O que o shell oferece ao pacote das telas. O nó é o [data-fx-tela] em que a tela está.
@@ -34,4 +39,6 @@ export type TelasDoDesktop = {
   retomar(no: HTMLElement): void;
   /** true: a tela segurou o fechamento e está perguntando. */
   seguraFechamento(no: HTMLElement): boolean;
+  /** true: a tela tem alteração não gravada. Só responde; não pergunta nada a ninguém. */
+  alterada(no: HTMLElement): boolean;
 };

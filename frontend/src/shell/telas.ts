@@ -8,7 +8,7 @@
 // lista que a abriu.
 import type { DesktopDasTelas, TelasDoDesktop } from "../desktop/tela/hospede";
 import { desenharFaixa, fecharAba, mostrarAba } from "./abas";
-import { estado, indiceDaAba } from "./estado";
+import { estado, indiceDaAba, type Aba } from "./estado";
 
 const PACOTE = { js: "/fx/telas.js", css: "/fx/telas.css" };
 const NOVA = ".ui-dialog-content > [data-fx-tela]:not([data-fx-montada])";
@@ -102,6 +102,11 @@ const desktop: DesktopDasTelas = {
     if (raiz) fecharTela(raiz, true);
   },
 };
+
+/** As abas com alteração não gravada em alguma tela, na ordem da faixa. */
+export function abasAlteradas(): Aba[] {
+  return estado.abas.filter((aba) => telasDaRaiz(aba.raiz).some((no) => window.fxTelas?.alterada(no)));
+}
 
 /**
  * Fecha a aba. A tela com alteração não gravada segura o fechamento e pergunta, a não ser

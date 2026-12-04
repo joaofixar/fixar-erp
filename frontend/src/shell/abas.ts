@@ -7,7 +7,6 @@ import { aplicarMiolo, esperarMiolo, fecharJanelas } from "./janelas";
 import { entradaDaRaiz, iconeDoGrupo } from "./menu";
 import { abrirGrupoDaAba, atualizarMenu } from "./sidebar";
 import { escapar } from "./texto";
-import { pintarCaminho } from "./topo";
 import { atualizarTrabalho, montarTrabalho } from "./trabalho";
 
 function htmlFaixa(): string {
@@ -73,13 +72,12 @@ function mostrarVisivel(faixa: HTMLElement): void {
   }
 }
 
-/** Repinta o que depende das abas: a faixa, o caminho, o item ativo do menu e a área de trabalho. */
+/** Repinta o que depende das abas: a faixa, o item ativo do menu e a área de trabalho. */
 export function desenharFaixa(): void {
   const faixa = document.getElementById("fx-faixa");
   if (!faixa) return;
   faixa.innerHTML = htmlFaixa();
   mostrarVisivel(faixa);
-  pintarCaminho();
   atualizarMenu();
   if (!document.getElementById("fx-trabalho")) montarTrabalho();
   atualizarTrabalho();

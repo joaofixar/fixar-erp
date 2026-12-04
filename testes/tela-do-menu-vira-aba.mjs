@@ -89,8 +89,6 @@ test("o cadastro do menu abre como aba que ocupa a área", () => {
   assert.equal(chamada[10], "topleft");
   assert.equal(chamada[11], false);
   assert.deepEqual(abas(window), ["Clientes e Fornecedores"]);
-  const caminho = window.document.getElementById("fx-caminho").textContent;
-  assert.equal(caminho, "CadastrosCliente/Fornecedor");
   assert.equal(
     item(window, "Cliente/Fornecedor").getAttribute("aria-current"),
     "page",
@@ -121,7 +119,6 @@ test("Início mostra a área de trabalho e a aba continua na faixa", () => {
   assert.deepEqual(abas(window), ["Clientes e Fornecedores"]);
   assert.equal(doc.querySelector("#fx-faixa [aria-selected='true']"), null);
   assert.equal(doc.querySelector("[data-fx-inicio]").getAttribute("aria-current"), "page");
-  assert.equal(doc.getElementById("fx-caminho").textContent, "Início");
   assert.equal(doc.getElementById("fx-trabalho").hidden, false);
 
   doc.querySelector("#fx-faixa [data-fx-aba]").click();

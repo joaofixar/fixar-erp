@@ -21,6 +21,8 @@
     #fx-shell *,
     #fx-paleta,
     #fx-paleta *,
+    #fx-pergunta,
+    #fx-pergunta *,
     [data-fx-pop],
     [data-fx-pop] *
   ) {
@@ -32,6 +34,7 @@
     #fx-shell input,
     #fx-paleta button,
     #fx-paleta input,
+    #fx-pergunta button,
     [data-fx-pop] button
   ) {
     font: inherit;
@@ -58,18 +61,6 @@
   display: none;
 }
 
-/* O ::before do controle da empresa cobre o bloco da marca. */
-#fx-shell [data-fx-empresa]::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  cursor: pointer;
-}
-
-#fx-shell [data-fx-marca]:has([data-fx-empresa]:hover) {
-  background: rgb(255 255 255 / 0.05);
-}
-
 #fx-shell [data-fx-seta] svg {
   transition: transform 0.15s ease;
 }
@@ -84,15 +75,8 @@
   padding: 0;
 }
 
-/* Recolhida, a marca fica só com o logo. O rótulo encolhe em vez de sumir
-   para o ::before da empresa continuar cobrindo o logo. */
-#fx-shell[data-fx-recolhida] [data-fx-marca] > [data-fx-rotulo] {
-  flex: none;
-  width: 0;
-  overflow: hidden;
-}
-
-#fx-shell[data-fx-recolhida] [data-fx-marca] > [data-fx-troca],
+/* Recolhida, a marca fica só com o logo. */
+#fx-shell[data-fx-recolhida] [data-fx-marca] > [data-fx-rotulo],
 #fx-shell[data-fx-recolhida] [data-fx-grupo-titulo] [data-fx-rotulo],
 #fx-shell[data-fx-recolhida] [data-fx-inicio] [data-fx-rotulo],
 #fx-shell[data-fx-recolhida] [data-fx-itens] {

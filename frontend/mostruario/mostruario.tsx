@@ -340,6 +340,7 @@ function ListaComFicha({ fonte, tomarFoco }: { fonte: Fonte; tomarFoco: boolean 
       },
       // Aqui ninguém fecha a ficha por fora dela.
       aoPedirFechamento: () => () => {},
+      marcarAlterada: () => {},
     }),
     [],
   );

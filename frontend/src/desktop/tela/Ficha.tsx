@@ -337,6 +337,9 @@ export function Ficha({ fonte, chave: chaveInicial, hospede, tomarFoco = true }:
     [hospede, suja],
   );
 
+  // Quem hospeda sabe se há o que perder aqui, sem precisar perguntar.
+  React.useEffect(() => hospede?.marcarAlterada(suja), [hospede, suja]);
+
   function campoComFoco(): string {
     const comFoco = document.activeElement;
     return (comFoco instanceof Element && comFoco.closest("[data-fx-campo]")?.getAttribute("data-fx-campo")) || "";

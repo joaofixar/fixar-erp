@@ -209,7 +209,7 @@ try {
   await pagina.locator("#fx-shell").waitFor({ timeout: 45000 });
   await pagina.getByText("FX ERP", { exact: true }).waitFor();
 
-  dizer("A marca, a empresa e o menu");
+  dizer("A marca, a empresa no topo e o menu");
   const marca = pagina.locator("#fx-shell aside p").first();
   assert.equal((await marca.innerText()).trim(), "FX ERP");
   assert.ok(
@@ -226,11 +226,12 @@ try {
   } else {
     assert.equal(await botaoEmpresa.count(), 1);
   }
-  const nomeSobAMarca = (await visivelEmpresa.innerText()).replace(/\s+/g, " ").trim();
+  const nomeNoTopo = (await visivelEmpresa.innerText()).replace(/\s+/g, " ").trim();
   const nomeCompleto = await visivelEmpresa.getAttribute("title");
-  assert.ok(nomeSobAMarca, "a marca não mostra a empresa");
+  assert.ok(nomeNoTopo, "o topo não mostra a empresa");
+  assert.equal(await pagina.locator("#fx-shell header #fx-empresa").count(), 1, "a empresa não está no topo");
   assert.ok(
-    nomeCompleto && nomeCompleto.includes(nomeSobAMarca),
+    nomeCompleto && nomeCompleto.includes(nomeNoTopo),
     "o título não mostra o nome completo",
   );
 
@@ -291,10 +292,10 @@ try {
   const relatorios = await textoDoModulo();
 
   dizer("A faixa abre, troca, reordena, fecha e recarrega vazia");
-  const caminho = (await pagina.locator("#fx-caminho").innerText()).replace(/\s+/g, " ").trim();
+  assert.equal(await pagina.locator("#fx-caminho").count(), 0, "o caminho da aba voltou ao topo");
   assert.ok(
-    caminho.includes("Gerencial") && caminho.includes("Relatórios"),
-    "o caminho não mostra o grupo e o item da aba visível: " + caminho,
+    nomeCompleto.includes((await visivelEmpresa.innerText()).replace(/\s+/g, " ").trim()),
+    "com a aba aberta o topo deixou de mostrar a empresa",
   );
 
   const segundos = await pagina.locator("#fx-menu [data-fx-item]").evaluateAll((botoes) =>
@@ -408,11 +409,6 @@ try {
   await (await item("Cliente/Fornecedor")).click();
   await pagina.locator("#fx-faixa [role=tab]", { hasText: "Clientes e Fornecedores" }).waitFor();
   assert.deepEqual(await titulos(), [segundo.titulo, "Clientes e Fornecedores"]);
-  const caminhoCliente = (await pagina.locator("#fx-caminho").innerText()).replace(/\s+/g, " ").trim();
-  assert.ok(
-    caminhoCliente.includes("Cadastros") && caminhoCliente.includes("Cliente/Fornecedor"),
-    "o caminho não mostra o cadastro: " + caminhoCliente,
-  );
   const incluir = pagina.locator("#cad001Incluir, button[botaoid='cad001Incluir']");
   await incluir.first().waitFor();
   assert.equal(await modulosVisiveis(), 1, "a aba do cadastro não é a única visível");

@@ -43575,6 +43575,7 @@
       }),
       [hospede, suja]
     );
+    React20.useEffect(() => hospede?.marcarAlterada(suja), [hospede, suja]);
     function campoComFoco() {
       const comFoco = document.activeElement;
       return comFoco instanceof Element && comFoco.closest("[data-fx-campo]")?.getAttribute("data-fx-campo") || "";
@@ -45505,7 +45506,7 @@
       if (montadas.has(no)) return;
       const rota = no.getAttribute("data-fx-tela") ?? "";
       const ficha = no.getAttribute("data-fx-ficha");
-      const montada = { raiz: (0, import_client.createRoot)(no), aoRetomar: /* @__PURE__ */ new Set(), aoPedirFechamento: /* @__PURE__ */ new Set() };
+      const montada = { raiz: (0, import_client.createRoot)(no), aoRetomar: /* @__PURE__ */ new Set(), aoPedirFechamento: /* @__PURE__ */ new Set(), alterada: false };
       montadas.set(no, montada);
       const fonte = fonteHttp(rota);
       const hospede = {
@@ -45513,7 +45514,10 @@
         identificar: (chave, titulo) => desktop.identificar(no, chave, titulo),
         fechar: () => desktop.fechar(no),
         aoRetomar: (ouvinte) => assinar(montada.aoRetomar, ouvinte),
-        aoPedirFechamento: (ouvinte) => assinar(montada.aoPedirFechamento, ouvinte)
+        aoPedirFechamento: (ouvinte) => assinar(montada.aoPedirFechamento, ouvinte),
+        marcarAlterada: (alterada) => {
+          montada.alterada = alterada;
+        }
       };
       montada.raiz.render(
         /* @__PURE__ */ (0, import_jsx_runtime31.jsx)(QueryClientProvider, { client: guardado, children: ficha === null ? /* @__PURE__ */ (0, import_jsx_runtime31.jsx)(TelaDeLista, { fonte, hospede }) : /* @__PURE__ */ (0, import_jsx_runtime31.jsx)(Ficha, { fonte, chave: ficha, hospede }) })
@@ -45530,6 +45534,9 @@
       let segura = false;
       for (const ouvinte of montadas.get(no)?.aoPedirFechamento ?? []) segura = ouvinte() || segura;
       return segura;
+    },
+    alterada(no) {
+      return montadas.get(no)?.alterada ?? false;
     }
   };
   window.fxTelas = telas;
