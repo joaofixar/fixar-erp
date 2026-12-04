@@ -110,17 +110,26 @@ register_shutdown_function(static function () use ($pasta, $raiz): void {
 
 // Do legado: a grade monta o mesmo SQL e o formulário tem os campos do legado, menos os botões.
 $contexto = new Contexto();
-foreach (array('centro' => array('prog/cad/cad015', 9), 'representantes' => array('prog/cad/cad003', 3)) as $tela => [$legado, $c029]) {
-    [$codigo, $saida] = gerar('gerado', $tela, '--legado', $legado);
+// A cad004 tem coluna com callback, duas marcadas chavePrimaria e campos da tabela auxiliar D022A.
+$telas = array(
+    'centro' => array('prog/cad/cad015', 9, null),
+    'representantes' => array('prog/cad/cad003', 3, null),
+    'transportes' => array('prog/cad/cad004', 2, 'transportadoras'),
+);
+foreach ($telas as $tela => [$legado, $c029, $caseDaGrade]) {
+    [$codigo, $saida] = $caseDaGrade === null
+        ? gerar('gerado', $tela, '--legado', $legado)
+        // A cad004 saiu do menu (a entrada abre cad/transportadoras): a C029 vai informada.
+        : gerar('gerado', $tela, '--legado', $legado, '--grade', $caseDaGrade, '--permissao', (string) $c029);
     exigir($codigo === 0, "gera {$tela}: {$saida}");
     $classe = 'Fx\\Prog\\Gerado\\' . ucfirst($tela) . '\\';
-    exigir((new ($classe . 'Tela')())->permissao() === $c029, "{$tela}: a C029 vem do menu");
+    exigir((new ($classe . 'Tela')())->permissao() === $c029, "{$tela}: a C029 vem do menu ou do --permissao");
     exigir((new ($classe . 'Tela')())->desenho() === 'react', "{$tela}: desenha em react");
 
     $nivel = error_reporting(E_ALL & ~E_WARNING);
     $grid = file_get_contents($raiz . '/src/hardness3/' . $legado . '/grid.php');
     preg_match("/case\\s+'([A-Za-z0-9_]+)'/", $grid, $case);
-    $gradeLegado = Grade::doLegado($legado . '/grid.php', $case[1], $contexto)->definicao();
+    $gradeLegado = Grade::doLegado($legado . '/grid.php', $caseDaGrade ?? $case[1], $contexto)->definicao();
     $form = file_get_contents($raiz . '/src/hardness3/' . $legado . '/form.php');
     preg_match("/case\\s+'([A-Za-z0-9_]+)'/", $form, $case);
     $formLegado = Formulario::doLegado($legado . '/form.php', $case[1], $contexto)->definicao();
@@ -132,8 +141,17 @@ foreach (array('centro' => array('prog/cad/cad015', 9), 'representantes' => arra
 
     $formGerado = (new ($classe . 'Formulario')())->definicao($contexto);
     exigir($formGerado->tabela === $formLegado->tabela && $formGerado->chave === $formLegado->chave, "{$tela}: tabela e chave do form.php");
-    $semBotao = array_keys(array_filter($formLegado->campos, static fn (array $campo): bool => ($campo['type'] ?? '') !== 'button'));
-    exigir(array_keys($formGerado->campos) === $semBotao, "{$tela}: os campos sao os do legado, menos os botoes");
+    $auxiliar = strtoupper($formLegado->tabela) . 'A_';
+    $esperados = array_keys(array_filter(
+        $formLegado->campos,
+        static fn (array $campo, string $id): bool => ($campo['type'] ?? '') !== 'button' && !str_starts_with(strtoupper($id), $auxiliar),
+        ARRAY_FILTER_USE_BOTH,
+    ));
+    exigir(array_keys($formGerado->campos) === $esperados, "{$tela}: os campos sao os do legado, menos os botoes e os da tabela auxiliar");
+    $chaves = array_column(array_filter($gradeGerada->colunas, static fn (array $coluna): bool => !empty($coluna['chavePrimaria'])), 'colunaValor');
+    exigir($chaves === array($formGerado->chave), "{$tela}: a linha abre a ficha pela chave do formulario");
+    $comCallback = array_column(array_filter($gradeLegado->colunas, static fn (array $coluna): bool => isset($coluna['callback']) && ($coluna['colunaTipo'] ?? '') !== 'livre'), 'colunaValor');
+    exigir(array_diff($comCallback, array_column($gradeGerada->colunas, 'colunaValor')) === array(), "{$tela}: a coluna com callback fica na lista");
 
     exec(escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg("{$raiz}/backend/testes/gerado-{$tela}.php") . ' 2>&1', $saidaDoTeste, $codigoDoTeste);
     exigir($codigoDoTeste === 0, "{$tela}: o teste gerado passa: " . implode("\n", $saidaDoTeste));

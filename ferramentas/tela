@@ -151,11 +151,15 @@ function extra(string $extra): array
     return $linhas;
 }
 
-/** @return array{tabela: string, linhas: list<string>, colunas: list<string>} */
-function grade(?\Fx\Framework\Definicao $legado, string $tabela): array
+/**
+ * $chave é a do formulário: a linha abre a ficha por ela. O Desenho fica com a última coluna
+ * marcada chavePrimaria, e o legado às vezes marca também a da tabela auxiliar.
+ *
+ * @return array{tabela: string, linhas: list<string>, colunas: list<string>}
+ */
+function grade(?\Fx\Framework\Definicao $legado, string $tabela, string $chave): array
 {
     if ($legado === null) {
-        $chave = $tabela . '_Id';
         return array('tabela' => $tabela, 'linhas' => array(
             '->ordenar(' . literal($chave) . ')',
             '->coluna(' . literal($chave) . ", 'Código', array('chavePrimaria' => true))",
@@ -163,13 +167,22 @@ function grade(?\Fx\Framework\Definicao $legado, string $tabela): array
     }
     $linhas = extra($legado->extra);
     $colunas = array();
+    $chaves = array_column(array_filter($legado->colunas, static fn (array $coluna): bool => !empty($coluna['chavePrimaria'])), 'colunaValor');
+    $daLinha = in_array($chave, $chaves, true) ? $chave : ($chaves[0] ?? '');
     foreach ($legado->colunas as $coluna) {
         $valor = (string) ($coluna['colunaValor'] ?? '');
-        if (($coluna['colunaTipo'] ?? '') === 'livre' || isset($coluna['callback'])) {
-            $linhas[] = '// Fica de fora a coluna ' . $valor . ' (' . ($coluna['callback'] ?? 'livre') . ').';
+        // A coluna livre é a de excluir (gExcluirLinha) ou HTML montado pelo legado.
+        if (($coluna['colunaTipo'] ?? '') === 'livre') {
+            $linhas[] = '// Fica de fora a coluna livre ' . $valor . ' (' . ($coluna['callback'] ?? '') . ').';
             continue;
         }
+        if (isset($coluna['callback'])) {
+            $linhas[] = '// ' . $valor . ': o legado formatava com ' . $coluna['callback'] . '(); aqui vai o valor da coluna.';
+        }
         $opcoes = array_intersect_key($coluna, array_flip(array('chavePrimaria', 'colunaAlinhar', 'colunaExibir', 'colunaTipo')));
+        if (!empty($opcoes['chavePrimaria']) && $valor !== $daLinha) {
+            unset($opcoes['chavePrimaria']);
+        }
         if (($opcoes['colunaExibir'] ?? false) === true) {
             unset($opcoes['colunaExibir']);
         }
@@ -208,6 +221,11 @@ function formulario(?\Fx\Framework\Definicao $legado, string $tabela): array
             static fn (mixed $valor): bool => $valor !== null && $valor !== false,
         );
         $resto = $opcoes === array() ? '' : ', ' . literal($opcoes);
+        // Formulario\Gravacao ainda não grava a tabela auxiliar <T>A: o campo pareceria gravar.
+        if (str_starts_with(strtoupper($id), strtoupper($legado->tabela) . 'A_')) {
+            $linhas[] = "// Fica de fora {$id}, da tabela auxiliar {$legado->tabela}A (o fx ainda não grava nela).";
+            continue;
+        }
         if (isset($campo['callbackRestricao'])) {
             $linhas[] = "// {$id}: a callbackRestricao do legado não foi portada; ponha a regra em Regras::erros.";
         }
@@ -277,8 +295,8 @@ function arquivos(string $modulo, string $tela, array $opcoes, string $hardness)
         throw new \InvalidArgumentException('não achei a C029 no menu do Hardness; informe --permissao <C029> ou --permissao nenhuma');
     }
     $titulo = $opcoes['titulo'] ?? ($menu[1] ?? ucfirst($tela));
-    $grade = grade($definicaoGrade, $tabela);
     $form = formulario($definicaoForm, $tabela);
+    $grade = grade($definicaoGrade, $tabela, $form['chave']);
     $namespace = 'Fx\\Prog\\' . ucfirst($modulo) . '\\' . ucfirst($tela);
     $pasta = "backend/prog/{$modulo}/{$tela}";
     $c029 = $permissao === 'nenhuma' ? 'null' : $permissao;

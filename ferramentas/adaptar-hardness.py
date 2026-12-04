@@ -249,6 +249,12 @@ PONTUAIS = (
         b"$mT084['T084_Flag_Entrada_Saida'] == S)",
         b"$mT084['T084_Flag_Entrada_Saida'] == 'S')",
     ),
+    # Um EOT; solto, sem heredoc aberto, depois do formulário das transportadoras.
+    (
+        "prog/cad/cad004/form.php",
+        b"$form->definirFormularioArray($formArray);\r\n\t\t\r\nEOT;\r\n",
+        b"$form->definirFormularioArray($formArray);\r\n\t\t\r\n",
+    ),
     # A vírgula antes do <?php sai na resposta e derruba o namespace.
     (
         "bibliotecas/classes/CAD012.php",
