@@ -18,7 +18,7 @@ use Fx\Framework\Tela\Base;
  *   coluna: id (estável), tipo ('texto', 'numero', 'data'), estreita, titulo (nomeia o registro)
  *   campo:  secao, grupo, largura (de 1 a 12), desenho (tipo no desktop, quando difere do type),
  *           quando (array('campo' => ..., 'valores' => array(...))), confere (nome da consulta),
- *           descricao, maximo
+ *           descricao, maximo, vazio (o valor que a coluna guarda quando o campo está vazio)
  */
 final class Desenho
 {
@@ -34,6 +34,8 @@ final class Desenho
     );
 
     private const FILTROS = array('texto' => 'texto', 'numero' => 'numero', 'select' => 'escolha');
+
+    private const DATA_VAZIA = '00/00/0000';
 
     public static function lista(Base $tela, Definicao $definicao, Resposta $resposta, Pedido $pedido, ?string $recusa): array
     {
@@ -121,6 +123,10 @@ final class Desenho
             );
             if ($tipo === 'escolha') {
                 $item['opcoes'] = self::opcoes($campo['select'] ?? array());
+                // Valor que não é opção (o 0 de uma chave sem vínculo) não tem o que mostrar.
+                if (!in_array($item['valor'], array_column($item['opcoes'], 'valor'), true)) {
+                    $item['valor'] = '';
+                }
             }
             if (($campo['validacao'] ?? '') === 'naoVazio') {
                 $item['obrigatorio'] = true;
@@ -254,7 +260,10 @@ final class Desenho
     private static function valor(array $campo, array $valores, string $id, ?string $acaoId): string
     {
         if (array_key_exists($id, $valores)) {
-            return is_array($valores[$id]) ? '' : (string) $valores[$id];
+            $valor = is_array($valores[$id]) ? '' : (string) $valores[$id];
+            // A data vazia do MariaDB chega formatada como 00/00/0000. 'vazio' é o que a coluna
+            // guarda quando o campo não foi preenchido (o 0 de um inteiro).
+            return $valor === self::DATA_VAZIA || $valor === (string) ($campo['vazio'] ?? self::DATA_VAZIA) ? '' : $valor;
         }
         // Na inclusão vale o valor inicial que o formulário declara.
         if (($acaoId === null || $acaoId === '') && isset($campo['value']) && is_scalar($campo['value'])) {

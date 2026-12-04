@@ -34,6 +34,7 @@ final class BancoD024 implements Conexao
             'D024_Id' => '15', 'D024_Nome_Empresa' => 'ACME LTDA', 'D024_Cnpj' => '11.222.333/0001-81', 'D024_Cpf' => '',
             'D024_Flag_Cliente' => 'S', 'D024_Flag_Fornecedor' => 'N', 'D024_Flag_Ativo' => 'S',
             'D024_Flag_Pre_Cadastro' => 'S', 'D024_Flag_Pessoa_Fisica_Juridica' => 'J', 'D024_C007_Vendedor_Interno' => '4',
+            'D024_DDD_Telefone_1' => '11', 'D024_DDD_Celular' => '0',
         ),
         16 => array(
             'D024_Id' => '16', 'D024_Nome_Empresa' => 'BETA SA', 'D024_Cnpj' => '45.723.174/0001-10', 'D024_Cpf' => '',
@@ -59,6 +60,9 @@ final class BancoD024 implements Conexao
         }
         if (str_contains($sql, 'FROM D030 WHERE')) {
             return array(array('D030_Id' => '271'));
+        }
+        if (str_contains($sql, 'fx_valor') && str_contains($sql, 'FROM D030')) {
+            return array(array('fx_valor' => '271', 'fx_texto' => 'BRASIL'));
         }
         if (str_contains($sql, 'fx_valor')) {
             return str_contains($sql, "D020_D018_Id = '20'") ? array(array('fx_valor' => '4075', 'fx_texto' => 'SAO PAULO')) : array();
@@ -229,6 +233,11 @@ exigir(pedir('clientes', 'form/opcoes', 'campo=D024_Nome_Empresa&valor=1')[0] ==
 exigir($status === 200 && $edicao['chave'] === '15', 'o cliente 15 abre em clientes');
 exigir($edicao['cabecalho']['titulo'] === 'ACME LTDA' && $edicao['cabecalho']['selos'] === array('Cliente', 'Pré-cadastro'), 'o cabecalho traz nome e selos');
 exigir($edicao['cabecalho']['resumo'][1] === array('rotulo' => 'Cidade', 'valor' => 'SAO PAULO'), 'o cabecalho traz a cidade');
+// O 4 do vendedor não é opção (a C007 de mentira não tem ninguém): o campo abre vazio, como o
+// select do Hardness abriria, em vez de mostrar um número solto.
+exigir(campo($edicao, 'D024_C007_Vendedor_Interno')['valor'] === '', 'valor que nao e opcao abre vazio');
+exigir(campo($edicao, 'D024_DDD_Celular')['valor'] === '', 'o 0 do DDD nao preenchido abre vazio');
+exigir(campo($edicao, 'D024_DDD_Telefone_1')['valor'] === '11', 'o DDD preenchido abre como esta');
 exigir(pedir('fornecedores', 'form', 'acaoId=15')[0] === 404, 'o cliente 15 nao abre em fornecedores');
 exigir(pedir('clientes', 'form', 'acaoId=999')[0] === 404, 'registro que nao existe responde 404');
 [, $travado] = pedir('fornecedores', 'form', 'acaoId=16', permissoes: array(1));

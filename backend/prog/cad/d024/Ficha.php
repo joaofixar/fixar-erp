@@ -39,11 +39,11 @@ final class Ficha
                 array('D024_Cnpj', 3, 'label' => 'CNPJ', 'quando' => array('J'), 'confere' => 'documento'),
                 array('D024_Cpf', 3, 'label' => 'CPF', 'quando' => array('F'), 'confere' => 'documento'),
                 array('D024_Nome_Empresa', 7, 'label' => 'Razão social', 'obrigatorio' => 20),
-                array('D024_Nome_Fantasia', 5, 'label' => 'Nome fantasia', 'obrigatorio' => 26),
+                array('D024_Nome_Fantasia', 4, 'label' => 'Nome fantasia', 'obrigatorio' => 26),
                 array('D024_Inscricao_Estadual', 2, 'label' => 'Inscrição estadual'),
                 array('D024_Rg', 2, 'label' => 'RG', 'quando' => array('F')),
                 array('D024_Flag_Contribuinte', 3, 'label' => 'Tipo de contribuinte', 'obrigatorio' => 32),
-                array('D024_Codigo_Regime_Tributario', 4, 'label' => 'Regime tributário (CRT)'),
+                array('D024_Codigo_Regime_Tributario', 3, 'label' => 'Regime tributário (CRT)'),
                 array('D024_Data_Fundacao', 2, 'label' => 'Fundação ou nascimento'),
                 array('D024_D046_Id', 3, 'label' => 'Grupo'),
             ),
@@ -61,12 +61,12 @@ final class Ficha
                 array('D024_Nome_Contato', 4, 'label' => 'Contato'),
                 array('D024_DDD_Telefone_1', 1, 'label' => 'DDD', 'desenho' => 'inteiro', 'obrigatorio' => 145),
                 array('D024_Telefone_1', 3, 'label' => 'Telefone', 'desenho' => 'telefone', 'obrigatorio' => 148),
-                array('D024_DDD_Celular', 1, 'label' => 'DDD', 'desenho' => 'inteiro'),
+                array('D024_DDD_Celular', 1, 'label' => 'DDD', 'desenho' => 'inteiro', 'vazio' => '0'),
                 array('D024_Celular', 3, 'label' => 'Celular', 'desenho' => 'telefone'),
                 array('D024_E_Mail', 4, 'label' => 'E-mail'),
                 array('D024_E_Mail_Nota', 4, 'label' => 'E-mail para NF-e'),
                 array('D024_E_Mail_Boleto', 4, 'label' => 'E-mail para boleto'),
-                array('D024_DDD_Telefone_2', 1, 'label' => 'DDD', 'desenho' => 'inteiro'),
+                array('D024_DDD_Telefone_2', 1, 'label' => 'DDD', 'desenho' => 'inteiro', 'vazio' => '0'),
                 array('D024_Telefone_2', 3, 'label' => 'Telefone 2', 'desenho' => 'telefone'),
                 array('D024_Web_Site', 4, 'label' => 'Site'),
             ),
@@ -153,7 +153,7 @@ final class Ficha
                     $campo['secao'] = $secao;
                     $campo['grupo'] = $grupo;
                     $campo['largura'] = $item[1];
-                    foreach (array('desenho', 'confere', 'readonly') as $chave) {
+                    foreach (array('desenho', 'confere', 'readonly', 'vazio') as $chave) {
                         if (isset($item[$chave])) {
                             $campo[$chave] = $item[$chave];
                         }
