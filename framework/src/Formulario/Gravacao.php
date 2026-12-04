@@ -25,7 +25,7 @@ final class Gravacao
             if (!in_array($tipo, self::TIPOS, true)) {
                 continue;
             }
-            $pares[$id] = self::valor($tipo, $enviados[$id], !array_key_exists('uppercase', $campo));
+            $pares[$id] = self::valor($tipo, $enviados[$id], !array_key_exists('uppercase', $campo), self::casas($campo));
         }
         if ($pares === array() || !self::nomeAceito($definicao->tabela)) {
             return '';
@@ -47,7 +47,7 @@ final class Gravacao
             . ' WHERE ' . $definicao->chave . ' = ' . Literal::texto($acaoId);
     }
 
-    private const TIPOS = array('text', 'data', 'hidden', 'pesquisa', 'select', 'textarea', 'cep', 'cnpj', 'cpf');
+    private const TIPOS = array('text', 'data', 'hidden', 'pesquisa', 'select', 'textarea', 'cep', 'cnpj', 'cpf', 'moeda', 'dataHora', 'tempo');
 
     /**
      * reject é botão ou campo de apoio; disabled e readonly a tela não deixa editar.
@@ -57,7 +57,15 @@ final class Gravacao
         return !empty($campo['reject']) || !empty($campo['disabled']) || !empty($campo['readonly']);
     }
 
-    private static function valor(string $tipo, mixed $enviado, bool $maiusculas): string
+    /** Casas decimais do campo de valor: as que ele declara, 2 por padrão, como o legado. */
+    public static function casas(array $campo): int
+    {
+        // shortcut: o legado deixa a empresa mudar as casas (conf->camposTipo); aqui não. Ler
+        // quando o framework ler a personalização de campos.
+        return isset($campo['casasDecimais']) && is_numeric($campo['casasDecimais']) ? (int) $campo['casasDecimais'] : 2;
+    }
+
+    private static function valor(string $tipo, mixed $enviado, bool $maiusculas, int $casas): string
     {
         if (is_array($enviado)) {
             return Literal::texto('');
@@ -67,8 +75,13 @@ final class Gravacao
             return Literal::texto($iso ?? '');
         }
         $texto = trim((string) $enviado);
-        if ($tipo === 'cep') {
-            $texto = str_replace('-', '', $texto);
+        if (in_array($tipo, array('moeda', 'dataHora', 'tempo'), true)) {
+            return Literal::texto($texto === '' ? '' : (Validacao::convertido($tipo, $texto, $casas) ?? ''));
+        }
+        // Documento sem a pontuação (decisão do dono, ticket 06): o legado gravava como digitado,
+        // e a base guarda os dois formatos; quem compara tira a pontuação dos dois lados.
+        if (in_array($tipo, array('cep', 'cnpj', 'cpf'), true)) {
+            $texto = Documento::limpo($texto);
         }
         // Como o gerarSQLInsert/Update do legado: maiúsculas, salvo campo que declara 'uppercase'.
         return Literal::texto($maiusculas ? mb_strtoupper($texto, 'UTF-8') : $texto);

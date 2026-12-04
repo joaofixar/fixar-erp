@@ -60,7 +60,8 @@ export const Lista = z.object({
 });
 export type Lista = z.infer<typeof Lista>;
 
-// O tipo diz o controle e o formato: cep, cnpj, cpf, telefone, data e inteiro têm máscara.
+// O tipo diz o controle e o formato: cep, cnpj, cpf, telefone, data, dataHora, tempo, inteiro e
+// valor têm máscara.
 export const TipoDeCampo = z.enum([
   "texto",
   "numero",
@@ -73,6 +74,10 @@ export const TipoDeCampo = z.enum([
   "cnpj",
   "cpf",
   "telefone",
+  "dataHora",
+  "tempo",
+  // Número com casas decimais, mostrado como 1.234,56 (o "moeda" do legado).
+  "valor",
 ]);
 export type TipoDeCampo = z.infer<typeof TipoDeCampo>;
 
@@ -87,6 +92,8 @@ export const CampoDoFormulario = z.object({
   descricao: z.optional(z.string()),
   // Quantos caracteres cabem.
   maximo: z.optional(z.number()),
+  // As casas decimais do valor.
+  casas: z.optional(z.number()),
   // O servidor grava em maiúsculas: o campo já mostra assim.
   maiusculas: z.optional(z.boolean()),
   // Quantas das 12 colunas da grade do formulário o campo ocupa.

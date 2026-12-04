@@ -32,6 +32,9 @@ final class Desenho
         'cep' => 'cep',
         'cnpj' => 'cnpj',
         'cpf' => 'cpf',
+        'moeda' => 'valor',
+        'dataHora' => 'dataHora',
+        'tempo' => 'tempo',
     );
 
     private const FILTROS = array('texto' => 'texto', 'numero' => 'numero', 'select' => 'escolha');
@@ -128,6 +131,9 @@ final class Desenho
                 if (!in_array($item['valor'], array_column($item['opcoes'], 'valor'), true)) {
                     $item['valor'] = '';
                 }
+            }
+            if ($tipo === 'valor') {
+                $item['casas'] = Gravacao::casas($campo);
             }
             if (($campo['validacao'] ?? '') === 'naoVazio') {
                 $item['obrigatorio'] = true;

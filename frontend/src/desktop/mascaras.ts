@@ -44,6 +44,10 @@ export const MASCARAS = {
         : [...vezes(DIGITO, 4), "-", ...vezes(DIGITO, 4)],
   },
   data: { mask: [...vezes(DIGITO, 2), "/", ...vezes(DIGITO, 2), "/", ...vezes(DIGITO, 4)] },
+  dataHora: {
+    mask: [...vezes(DIGITO, 2), "/", ...vezes(DIGITO, 2), "/", ...vezes(DIGITO, 4), " ", ...vezes(DIGITO, 2), ":", ...vezes(DIGITO, 2)],
+  },
+  tempo: { mask: [...vezes(DIGITO, 2), ":", ...vezes(DIGITO, 2)] },
   inteiro: { mask: /^\d*$/ },
 } as const satisfies Record<string, MaskitoOptions>;
 
@@ -56,8 +60,18 @@ export const EXEMPLOS: Record<Mascara, string> = {
   cep: "00000-000",
   telefone: "0000-0000",
   data: "dd/mm/aaaa",
+  dataHora: "dd/mm/aaaa hh:mm",
+  tempo: "hh:mm",
   inteiro: "",
 };
+
+/**
+ * O valor (o "moeda" do legado): o servidor manda 1.234,56 e entende o que vier com ou sem o
+ * ponto de milhar. O campo só não deixa passar das casas nem digitar o que não é número.
+ */
+export function mascaraDeValor(casas: number): MaskitoOptions {
+  return { mask: new RegExp(String.raw`^-?[\d.]*` + (casas > 0 ? String.raw`(,\d{0,` + casas + "})?" : "") + "$") };
+}
 
 /** O valor que veio do servidor (com ou sem pontuação) no formato da máscara. */
 export function comMascara(valor: string, mascara: Mascara): string {

@@ -4,6 +4,7 @@ namespace Fx\Prog\Cad\D024;
 
 use Fx\Framework\Contexto;
 use Fx\Framework\Formulario\Auditoria;
+use Fx\Framework\Formulario\Documento as Conta;
 use Fx\Framework\Json\Desenho;
 use Fx\Framework\Tela\Base;
 
@@ -94,7 +95,7 @@ abstract class TelaDoPapel extends Base
         if ($valor === '') {
             return array('tom' => 'ok');
         }
-        $invalido = $campo === 'D024_Cnpj' ? Documento::cnpj($valor) : Documento::cpf($valor);
+        $invalido = $campo === 'D024_Cnpj' ? Conta::cnpj($valor) : Conta::cpf($valor);
         if ($invalido !== null) {
             return array('tom' => 'erro', 'mensagem' => $invalido);
         }

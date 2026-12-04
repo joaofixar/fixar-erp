@@ -77,6 +77,37 @@ final class Formulario
         return $this->campo($id, 'data', $rotulo, $opcoes + array('validacao' => 'data'));
     }
 
+    public function dataHora(string $id, string $rotulo, array $opcoes = array()): self
+    {
+        return $this->campo($id, 'dataHora', $rotulo, $opcoes);
+    }
+
+    public function tempo(string $id, string $rotulo, array $opcoes = array()): self
+    {
+        return $this->campo($id, 'tempo', $rotulo, $opcoes);
+    }
+
+    /** O 'moeda' do legado: número com $casas decimais, mostrado como 1.234,56. */
+    public function valor(string $id, string $rotulo, int $casas = 2, array $opcoes = array()): self
+    {
+        return $this->campo($id, 'moeda', $rotulo, $opcoes + array('casasDecimais' => $casas));
+    }
+
+    public function cnpj(string $id, string $rotulo, array $opcoes = array()): self
+    {
+        return $this->campo($id, 'cnpj', $rotulo, $opcoes + array('validacao' => 'cnpj'));
+    }
+
+    public function cpf(string $id, string $rotulo, array $opcoes = array()): self
+    {
+        return $this->campo($id, 'cpf', $rotulo, $opcoes + array('validacao' => 'cpf'));
+    }
+
+    public function cep(string $id, string $rotulo, array $opcoes = array()): self
+    {
+        return $this->campo($id, 'cep', $rotulo, $opcoes);
+    }
+
     /** @param array<string, string> $opcoes valor => texto */
     public function escolha(string $id, string $rotulo, array $opcoes, array $extra = array()): self
     {

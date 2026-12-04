@@ -3,6 +3,7 @@
 namespace Fx\Prog\Cad\D024;
 
 use Fx\Framework\Contexto;
+use Fx\Framework\Formulario\Documento as Conta;
 use Fx\Framework\Literal;
 use Fx\Framework\Pedido;
 use Fx\Framework\Tela\Base as Tela;
@@ -86,9 +87,8 @@ abstract class Regras extends Base
             }
             return $erros;
         }
-        $invalido = $campo === 'D024_Cnpj' ? Documento::cnpj($documento) : Documento::cpf($documento);
-        if ($invalido !== null) {
-            $erros[$campo] = $invalido;
+        // A conta dos dígitos é a validação do campo (Ficha::PLANO); o inválido não chega aqui.
+        if (($campo === 'D024_Cnpj' ? Conta::cnpj($documento) : Conta::cpf($documento)) !== null) {
             return $erros;
         }
         if (self::confereDuplicidade($contexto, $campo)) {

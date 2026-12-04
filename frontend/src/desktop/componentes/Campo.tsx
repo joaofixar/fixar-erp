@@ -7,6 +7,7 @@
 import { Field, FieldDescription, FieldError, FieldLabel } from "@ui-sdk/react/field";
 import { Input } from "@ui-sdk/react/input";
 import { Textarea } from "@ui-sdk/react/textarea";
+import type { MaskitoOptions } from "@maskito/core";
 import { useMaskito } from "@maskito/react";
 import type * as React from "react";
 import { CONTROLE, CONTROLE_SEM_ALTURA, cx } from "../classes";
@@ -62,11 +63,13 @@ type EntradaProps = Omit<React.ComponentProps<typeof Input>, "className" | "defa
   numero?: boolean;
   // O formato do dado (mascaras.ts): o campo põe a pontuação e mostra o exemplo vazio.
   mascara?: Mascara;
+  // Formato que depende do campo, como as casas de um valor (mascaraDeValor).
+  formato?: MaskitoOptions;
   className?: string;
 };
 
-export function Entrada({ numero, mascara, defaultValue, placeholder, className, ...resto }: EntradaProps) {
-  const comFormato = useMaskito({ options: mascara ? MASCARAS[mascara] : null });
+export function Entrada({ numero, mascara, formato, defaultValue, placeholder, className, ...resto }: EntradaProps) {
+  const comFormato = useMaskito({ options: mascara ? MASCARAS[mascara] : (formato ?? null) });
   return (
     <Input
       autoComplete="off"

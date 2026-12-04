@@ -16,8 +16,8 @@ use Fx\Framework\Formulario\Gravacao;
  * e rótulo. No Hardness, Cadastro, Comercial, Financeiro e Fiscal são abas do mesmo formulário
  * (tab.php:53-58); aqui são seções de uma tela, com um Gravar.
  *
- * Ficam de fora, por ora: o que o layout do legado já esconde, fax, os campos de moeda e de
- * pesquisa (Formulario\Gravacao ainda não grava esses tipos) e os da tabela auxiliar D024A.
+ * Ficam de fora, por ora: o que o layout do legado já esconde, fax, os campos de pesquisa
+ * (Formulario\Gravacao ainda não grava esse tipo) e os da tabela auxiliar D024A.
  */
 final class Ficha
 {
@@ -36,8 +36,8 @@ final class Ficha
         self::CADASTRO => array(
             'Identificação' => array(
                 array(self::PESSOA, 2, 'label' => 'Pessoa', 'obrigatorio' => 23),
-                array('D024_Cnpj', 3, 'label' => 'CNPJ', 'quando' => array('J'), 'confere' => 'documento'),
-                array('D024_Cpf', 3, 'label' => 'CPF', 'quando' => array('F'), 'confere' => 'documento'),
+                array('D024_Cnpj', 3, 'label' => 'CNPJ', 'quando' => array('J'), 'confere' => 'documento', 'validacao' => 'cnpj'),
+                array('D024_Cpf', 3, 'label' => 'CPF', 'quando' => array('F'), 'confere' => 'documento', 'validacao' => 'cpf'),
                 array('D024_Nome_Empresa', 7, 'label' => 'Razão social', 'obrigatorio' => 20),
                 array('D024_Nome_Fantasia', 4, 'label' => 'Nome fantasia', 'obrigatorio' => 26),
                 array('D024_Inscricao_Estadual', 2, 'label' => 'Inscrição estadual'),
@@ -78,10 +78,15 @@ final class Ficha
         ),
         self::COMERCIAL => array(
             'Venda' => array(
-                array('D024_Flag_Lista_Preco', 2, 'label' => 'Lista de preço', 'obrigatorio' => 50),
-                array('D024_C007_Vendedor_Interno', 3, 'label' => 'Vendedor principal'),
-                array('D024_C007_Vendedor_Externo', 3, 'label' => 'Vendedor externo'),
+                // Cada comissão ao lado de quem a recebe, como no layout do legado (form.php:62).
+                array('D024_Flag_Lista_Preco', 3, 'label' => 'Lista de preço', 'obrigatorio' => 50),
+                array('D024_IPV_1', 3, 'label' => 'IPV de venda'),
+                array('D024_C007_Vendedor_Interno', 4, 'label' => 'Vendedor principal'),
+                array('D024_Percentual_Comissao_Interno', 2, 'label' => '% comissão'),
+                array('D024_C007_Vendedor_Externo', 4, 'label' => 'Vendedor externo'),
+                array('D024_Percentual_Comissao_Externo', 2, 'label' => '% comissão'),
                 array('D024_D021_Id', 4, 'label' => 'Representante'),
+                array('D024_Percentual_Comissao', 2, 'label' => '% comissão'),
             ),
             'Entrega' => array(
                 array('D024_D022_Id', 4, 'label' => 'Transportadora'),
@@ -102,6 +107,7 @@ final class Ficha
                 array('D024_Flag_Liberado', 2, 'label' => 'Crédito liberado', 'so' => 'cliente'),
                 array('D024_Flag_Protestar', 2, 'label' => 'Protestar', 'so' => 'cliente'),
                 array('D024_D027_Id', 3, 'label' => 'Portador', 'so' => 'cliente'),
+                array('D024_Valor_Limite', 3, 'label' => 'Limite de crédito ou faturamento mínimo'),
                 array('D024_Flag_Empresas_Grupo', 3, 'label' => 'Empresa do grupo'),
                 array('D024_Observacao_Administracao', 12, 'label' => 'Observação do financeiro'),
             ),
@@ -153,7 +159,7 @@ final class Ficha
                     $campo['secao'] = $secao;
                     $campo['grupo'] = $grupo;
                     $campo['largura'] = $item[1];
-                    foreach (array('desenho', 'confere', 'readonly', 'vazio') as $chave) {
+                    foreach (array('desenho', 'confere', 'readonly', 'vazio', 'validacao') as $chave) {
                         if (isset($item[$chave])) {
                             $campo[$chave] = $item[$chave];
                         }

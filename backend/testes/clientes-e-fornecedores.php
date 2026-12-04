@@ -11,7 +11,7 @@ require_once dirname(__DIR__) . '/autoload.php';
 require_once dirname(__DIR__, 2) . '/framework/testes/apoio/teste-de-tela.php';
 
 use Fx\Framework\Rota\Tela as Rota;
-use Fx\Prog\Cad\D024\Documento;
+use Fx\Framework\Formulario\Documento;
 
 /** Três cadastros: 15 cliente em pré-cadastro, 16 fornecedor, 17 cliente inativo. */
 function bancoD024(): BancoFalso
@@ -21,7 +21,7 @@ function bancoD024(): BancoFalso
             'D024_Id' => '15', 'D024_Nome_Empresa' => 'ACME LTDA', 'D024_Cnpj' => '11.222.333/0001-81', 'D024_Cpf' => '',
             'D024_Flag_Cliente' => 'S', 'D024_Flag_Fornecedor' => 'N', 'D024_Flag_Ativo' => 'S',
             'D024_Flag_Pre_Cadastro' => 'S', 'D024_Flag_Pessoa_Fisica_Juridica' => 'J', 'D024_C007_Vendedor_Interno' => '4',
-            'D024_DDD_Telefone_1' => '11', 'D024_DDD_Celular' => '0',
+            'D024_DDD_Telefone_1' => '11', 'D024_DDD_Celular' => '0', 'D024_Valor_Limite' => '1234.5', 'D024_IPV_1' => '1.25',
         ),
         16 => array(
             'D024_Id' => '16', 'D024_Nome_Empresa' => 'BETA SA', 'D024_Cnpj' => '45.723.174/0001-10', 'D024_Cpf' => '',
@@ -136,6 +136,9 @@ exigir(array_column(campo($novo, 'D024_Flag_Pre_Cadastro')['opcoes'], 'valor') =
 exigir(campo($novo, 'D024_Flag_Cliente') === null && campo($novo, 'D024_Flag_Fornecedor') === null, 'o papel nao e campo: quem decide e a tela');
 exigir(campo($novo, 'buttonSearchCnpj') === null && campo($novo, 'D024_Fax') === null, 'botao do legado e fax ficam fora');
 exigir($novo['cabecalho']['titulo'] === 'Novo cliente', 'o cabecalho da inclusao');
+exigir(campo($novo, 'D024_Valor_Limite')['tipo'] === 'valor' && campo($novo, 'D024_Valor_Limite')['casas'] === 2, 'o limite e valor com 2 casas');
+exigir(campo($novo, 'D024_IPV_1')['casas'] === 4 && campo($novo, 'D024_IPV_1')['valor'] === '0,0000', 'o IPV tem as 4 casas do legado');
+exigir(campo($novo, 'D024_Cnpj')['tipo'] === 'cnpj', 'o cnpj segue com mascara na tela');
 
 [, $semA103] = pedir('clientes', 'form', permissoes: array(1));
 exigir(array_column($semA103['secoes'], 'rotulo') === array('Cadastro'), 'sem a 103 so a secao cadastro');
@@ -158,6 +161,8 @@ exigir($edicao['cabecalho']['resumo'][1] === array('rotulo' => 'Cidade', 'valor'
 exigir(campo($edicao, 'D024_C007_Vendedor_Interno')['valor'] === '', 'valor que nao e opcao abre vazio');
 exigir(campo($edicao, 'D024_DDD_Celular')['valor'] === '', 'o 0 do DDD nao preenchido abre vazio');
 exigir(campo($edicao, 'D024_DDD_Telefone_1')['valor'] === '11', 'o DDD preenchido abre como esta');
+exigir(campo($edicao, 'D024_Valor_Limite')['valor'] === '1.234,50', 'o valor abre com milhar e casas');
+exigir(campo($edicao, 'D024_IPV_1')['valor'] === '1,2500', 'o IPV abre nas 4 casas');
 exigir(pedir('fornecedores', 'form', 'acaoId=15')[0] === 404, 'o cliente 15 nao abre em fornecedores');
 exigir(pedir('clientes', 'form', 'acaoId=999')[0] === 404, 'registro que nao existe responde 404');
 [, $travado] = pedir('fornecedores', 'form', 'acaoId=16', permissoes: array(1));
@@ -189,6 +194,11 @@ exigir($banco->passos === array(), 'com erro nada e gravado');
 [, $recusa, $banco] = pedir('clientes', 'form', post: array('D024_Cnpj' => '33.000.167/0001-02') + $validos, envio: true);
 exigir($recusa['erros'] === array('D024_Cnpj' => Documento::CNPJ_INVALIDO) && $banco->passos === array(), 'cnpj com digito errado nao grava');
 
+[, $recusa, $banco] = pedir('clientes', 'form', post: array('D024_Valor_Limite' => 'mil') + $validos, envio: true);
+exigir($recusa['erros'] === array('D024_Valor_Limite' => 'Informe um número.') && $banco->passos === array(), 'valor que nao e numero nao grava');
+[, , $banco] = pedir('clientes', 'form', post: array('D024_Valor_Limite' => '12.345,6') + $validos, envio: true);
+exigir(str_contains($banco->passos[0], "'12345.60'"), 'o valor e gravado com ponto decimal: ' . $banco->passos[0]);
+
 [, $recusa] = pedir('clientes', 'form', post: array('D024_Cnpj' => '') + $validos, envio: true);
 exigir($recusa['erros'] === array('D024_Cnpj' => 'Preencha o campo.'), 'fora do pre-cadastro o cnpj e obrigatorio');
 [, $aceito] = pedir('clientes', 'form', post: array('D024_Cnpj' => '', 'D024_Flag_Pre_Cadastro' => 'S') + $validos, envio: true);
@@ -206,6 +216,7 @@ exigir(str_contains($recusa['erros']['D024_Cnpj'] ?? '', 'ACME LTDA (15)') && $b
 [$status, $gravado, $banco] = pedir('clientes', 'form', post: $validos, envio: true);
 exigir($status === 200 && $gravado === array('ok' => true, 'chave' => '77'), 'a inclusao devolve a chave: ' . json_encode($gravado));
 exigir(str_starts_with($banco->passos[0], 'INSERT INTO D024 ') && str_contains($banco->passos[0], "'DELTA LTDA'"), 'inclui em maiusculas');
+exigir(str_contains($banco->passos[0], "'33000167000101'"), 'o cnpj e gravado sem a pontuacao: ' . $banco->passos[0]);
 exigir(!str_contains($banco->passos[0], 'D024_Flag_Cliente'), 'o papel nao vem do envio');
 exigir(
     $banco->passos[1] === "UPDATE D024 SET D024_Flag_Cliente = 'S', D024_Flag_Fornecedor = 'N', D024_Data_Cadastro = CURDATE() WHERE D024_Id = 77",

@@ -3,7 +3,7 @@
 import { AreaDeTexto, Entrada } from "../componentes/Campo";
 import { Escolha } from "../componentes/Escolha";
 import { Procura } from "../componentes/Procura";
-import type { Mascara } from "../mascaras";
+import { mascaraDeValor, type Mascara } from "../mascaras";
 import type { CampoDoFormulario, Opcao, TipoDeCampo } from "./contrato";
 
 const MASCARA_DO_TIPO: Partial<Record<TipoDeCampo, Mascara>> = {
@@ -12,6 +12,8 @@ const MASCARA_DO_TIPO: Partial<Record<TipoDeCampo, Mascara>> = {
   cpf: "cpf",
   telefone: "telefone",
   data: "data",
+  dataHora: "dataHora",
+  tempo: "tempo",
   inteiro: "inteiro",
 };
 
@@ -59,8 +61,10 @@ export function ControleDoCampo({ campo, opcoes = campo.opcoes ?? [], exigir = t
   return (
     <Entrada
       defaultValue={campo.valor}
-      numero={campo.tipo === "numero"}
+      numero={campo.tipo === "numero" || campo.tipo === "valor"}
       mascara={MASCARA_DO_TIPO[campo.tipo]}
+      formato={campo.tipo === "valor" ? mascaraDeValor(campo.casas ?? 2) : undefined}
+      placeholder={placeholder ?? (campo.tipo === "valor" ? "0," + "0".repeat(campo.casas ?? 2) : undefined)}
       required={obrigatorio}
       readOnly={campo.somenteLeitura}
       maxLength={campo.maximo}

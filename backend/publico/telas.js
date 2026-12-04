@@ -40921,6 +40921,10 @@
       mask: ({ value }) => value.replace(/\D/g, "").length > 8 ? [...vezes(DIGITO, 5), "-", ...vezes(DIGITO, 4)] : [...vezes(DIGITO, 4), "-", ...vezes(DIGITO, 4)]
     },
     data: { mask: [...vezes(DIGITO, 2), "/", ...vezes(DIGITO, 2), "/", ...vezes(DIGITO, 4)] },
+    dataHora: {
+      mask: [...vezes(DIGITO, 2), "/", ...vezes(DIGITO, 2), "/", ...vezes(DIGITO, 4), " ", ...vezes(DIGITO, 2), ":", ...vezes(DIGITO, 2)]
+    },
+    tempo: { mask: [...vezes(DIGITO, 2), ":", ...vezes(DIGITO, 2)] },
     inteiro: { mask: /^\d*$/ }
   };
   var EXEMPLOS = {
@@ -40929,8 +40933,13 @@
     cep: "00000-000",
     telefone: "0000-0000",
     data: "dd/mm/aaaa",
+    dataHora: "dd/mm/aaaa hh:mm",
+    tempo: "hh:mm",
     inteiro: ""
   };
+  function mascaraDeValor(casas) {
+    return { mask: new RegExp(String.raw`^-?[\d.]*` + (casas > 0 ? String.raw`(,\d{0,` + casas + "})?" : "") + "$") };
+  }
   function comMascara(valor, mascara) {
     return valor === "" ? "" : maskitoTransform(valor, MASCARAS[mascara]);
   }
@@ -40959,8 +40968,8 @@
       }
     );
   }
-  function Entrada({ numero, mascara, defaultValue, placeholder, className, ...resto }) {
-    const comFormato = useMaskito({ options: mascara ? MASCARAS[mascara] : null });
+  function Entrada({ numero, mascara, formato, defaultValue, placeholder, className, ...resto }) {
+    const comFormato = useMaskito({ options: mascara ? MASCARAS[mascara] : formato ?? null });
     return /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(
       Input,
       {
@@ -42622,7 +42631,11 @@
     "cep",
     "cnpj",
     "cpf",
-    "telefone"
+    "telefone",
+    "dataHora",
+    "tempo",
+    // Número com casas decimais, mostrado como 1.234,56 (o "moeda" do legado).
+    "valor"
   ]);
   var CampoDoFormulario = object({
     id: string2(),
@@ -42635,6 +42648,8 @@
     descricao: optional(string2()),
     // Quantos caracteres cabem.
     maximo: optional(number2()),
+    // As casas decimais do valor.
+    casas: optional(number2()),
     // O servidor grava em maiúsculas: o campo já mostra assim.
     maiusculas: optional(boolean2()),
     // Quantas das 12 colunas da grade do formulário o campo ocupa.
@@ -43440,6 +43455,8 @@
     cpf: "cpf",
     telefone: "telefone",
     data: "data",
+    dataHora: "dataHora",
+    tempo: "tempo",
     inteiro: "inteiro"
   };
   var LISTA_LONGA = 30;
@@ -43476,8 +43493,10 @@
       Entrada,
       {
         defaultValue: campo.valor,
-        numero: campo.tipo === "numero",
+        numero: campo.tipo === "numero" || campo.tipo === "valor",
         mascara: MASCARA_DO_TIPO[campo.tipo],
+        formato: campo.tipo === "valor" ? mascaraDeValor(campo.casas ?? 2) : void 0,
+        placeholder: placeholder ?? (campo.tipo === "valor" ? "0," + "0".repeat(campo.casas ?? 2) : void 0),
         required: obrigatorio,
         readOnly: campo.somenteLeitura,
         maxLength: campo.maximo,

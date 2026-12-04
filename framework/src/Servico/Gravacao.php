@@ -8,6 +8,7 @@ use Fx\Framework\Contexto;
 use Fx\Framework\Definicao;
 use Fx\Framework\Formulario\Arquivo;
 use Fx\Framework\Formulario\Auditoria;
+use Fx\Framework\Formulario\Gravacao as FormularioGravacao;
 use Fx\Framework\Formulario\Opcoes;
 use Fx\Framework\Html\Fragmento;
 use Fx\Framework\Literal;
@@ -226,8 +227,15 @@ final class Gravacao
         $valores = array();
         foreach ($linhas[0] as $coluna => $valor) {
             $texto = $valor === null ? '' : (string) $valor;
-            if (($definicao->campos[$coluna]['type'] ?? '') === 'data' && preg_match('/^(\d{4})-(\d{2})-(\d{2})/', $texto, $data)) {
-                $texto = $data[3] . '/' . $data[2] . '/' . $data[1];
+            $campo = $definicao->campos[$coluna] ?? array();
+            $tipo = (string) ($campo['type'] ?? '');
+            // Como o automacaoFormulario.php do legado mostra (1478-1503).
+            if (($tipo === 'data' || $tipo === 'dataHora') && preg_match('/^(\d{4})-(\d{2})-(\d{2})(?: (\d{2}:\d{2}))?/', $texto, $data)) {
+                $texto = $tipo === 'dataHora' && $data[1] === '0000' ? '' : $data[3] . '/' . $data[2] . '/' . $data[1] . ($tipo === 'dataHora' ? ' ' . ($data[4] ?? '00:00') : '');
+            } elseif ($tipo === 'moeda' && is_numeric($texto)) {
+                $texto = number_format((float) $texto, FormularioGravacao::casas($campo), ',', '.');
+            } elseif ($tipo === 'tempo' && preg_match('/^(\d{2}:\d{2})/', $texto, $hora)) {
+                $texto = $hora[1];
             }
             $valores[(string) $coluna] = $texto;
         }
