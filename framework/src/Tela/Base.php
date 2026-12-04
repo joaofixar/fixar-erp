@@ -158,6 +158,15 @@ abstract class Base
         return null;
     }
 
+    /**
+     * A ficha tem o comando Excluir, que apaga o registro de verdade (Servico\Exclusao). Por
+     * padrão nenhuma tela exclui; a que exclui diz aqui.
+     */
+    public function exclui(): bool
+    {
+        return false;
+    }
+
     public function regras(): Regras
     {
         $classe = $this->vizinha('Regras');

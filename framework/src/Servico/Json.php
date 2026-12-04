@@ -21,6 +21,7 @@ use Fx\Framework\Tela\Base;
  *   GET   form/opcoes/?campo=&valor=   as opções de um campo que depende de outro (cidade pela UF)
  *   GET   consulta/{nome}/      pergunta da tela, sem gravar (Tela\Base::consulta)
  *   POST  comando/{nome}/       ação da tela fora do formulário (Tela\Base::comando)
+ *   POST  comando/excluir/      exclui o registro, se a tela exclui() (Servico\Exclusao)
  *
  * Quem não tem a C029 da tela não lê nada dela: aqui a permissão vale também para abrir.
  */
@@ -55,6 +56,9 @@ final class Json
         if ($primeira === 'consulta' && $segunda !== '' && !$envio) {
             $resposta = $tela->consulta($segunda, $contexto, Consulta::valores($query));
             return $resposta === null ? self::erro(404, self::NAO_ACHADO) : array('status' => 200, 'dados' => $resposta);
+        }
+        if ($primeira === 'comando' && $segunda === Exclusao::NOME && $envio && $tela->exclui()) {
+            return array('status' => 200, 'dados' => Exclusao::executar($tela, $contexto, $post));
         }
         if ($primeira === 'comando' && $segunda !== '' && $envio) {
             $resposta = $tela->comando($segunda, $contexto, $post);
@@ -109,6 +113,9 @@ final class Json
             $tela->cabecalho($contexto, $resultado->pedido->campos, $acaoId),
         );
         $comandos = $acaoId === null ? array() : $tela->comandos($contexto, $acaoId);
+        if ($acaoId !== null && $tela->exclui()) {
+            $comandos[] = Exclusao::comando($tela);
+        }
         if ($comandos !== array()) {
             $dados['comandos'] = Desenho::comandos($comandos, $contexto);
         }

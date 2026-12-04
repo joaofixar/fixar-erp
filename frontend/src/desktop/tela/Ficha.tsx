@@ -566,7 +566,10 @@ export function Ficha({ fonte, chave: chaveInicial, hospede, tomarFoco = true }:
           aoFechar={() => setComandoAberto(null)}
           aoConcluir={(outra) => {
             setComandoAberto(null);
+            // Sem chave: o registro foi excluído; a lista se atualiza e a ficha fecha (sem aba,
+            // vira inclusão).
             trocarDeRegistro(outra);
+            if (outra === "") hospede?.fechar();
           }}
         />
       </div>

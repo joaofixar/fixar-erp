@@ -43,6 +43,12 @@ abstract class Regras extends Base
         return self::travado($contexto, self::registro($contexto, $pedido->acaoId)) ? Tela::SEM_PERMISSAO : null;
     }
 
+    /** restricaoTravar (D024.php:5-15): excluir também exige a 103 fora do pré-cadastro. */
+    public function recusaExcluir(Contexto $contexto, string $id): ?string
+    {
+        return self::travado($contexto, self::registro($contexto, $id)) ? Tela::SEM_PERMISSAO : null;
+    }
+
     /**
      * restricaoIncluirUpdate de CRT, CNPJ e CPF (D024.php:53-56 e 61-126). As que só pedem o campo
      * preenchido estão no formulário (Ficha::PLANO, 'obrigatorio').

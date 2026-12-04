@@ -323,6 +323,63 @@ $banco->recusar = array('UPDATE T005 ');
 [, $falhou] = $juntar(array('chave' => '15', 'D024_Id_Novo' => '16', 'confirmado' => 'S'), banco: $banco);
 exigir(str_contains($falhou['geral'] ?? '', 'T005') && $banco->passos === array('ROLLBACK'), 'falha fora da restricao desfaz tudo: ' . json_encode($banco->passos));
 
+// Excluir: a lixeira do cad001 (excluirLinha), na ficha, depois dos comandos da tela.
+exigir(array_column($ficha['comandos'], 'nome') === array('juntar', 'excluir'), 'a ficha oferece excluir depois de juntar');
+exigir($ficha['comandos'][1]['perigo'] === true && !isset($ficha['comandos'][1]['campos']), 'excluir e perigoso e nao pede campos');
+$semExcluir = new class extends Fx\Framework\Tela\Base {
+    public function permissao(): ?int
+    {
+        return null;
+    }
+
+    public function titulo(): string
+    {
+        return 'X';
+    }
+};
+exigir($semExcluir->exclui() === false, 'por padrao a tela nao exclui');
+
+$excluir = static fn (array $post, string $tela = 'clientes', array $permissoes = array(1, 103), ?BancoFalso $banco = null): array
+    => pedir($tela, 'comando/excluir', post: $post, envio: true, permissoes: $permissoes, banco: $banco);
+// T005 aponta para a D024; a D024A é a estendida, apagada junto; T009_D024_Id_Cliente não é referência pelo nome.
+$comReferencias = static fn (bool $usado): BancoFalso => bancoD024()
+    ->quando('SELECT 1 FROM', $usado ? array(array('1' => '1')) : array())
+    ->quando('INFORMATION_SCHEMA.COLUMNS', array(
+        array('TABLE_NAME' => 'D024A', 'COLUMN_NAME' => 'D024A_D024_Id', 'TABLE_COMMENT' => ''),
+        array('TABLE_NAME' => 'T005', 'COLUMN_NAME' => 'T005_D024_Id', 'TABLE_COMMENT' => 'Pedidos'),
+        array('TABLE_NAME' => 'T009', 'COLUMN_NAME' => 'T009_D024_Id_Cliente', 'TABLE_COMMENT' => ''),
+    ));
+
+[, $pergunta, $banco] = $excluir(array('chave' => '15'), banco: $comReferencias(false));
+exigir($pergunta === array('ok' => false, 'confirmar' => 'Excluir o registro 15? Não dá para desfazer.'), 'excluir pergunta antes: ' . json_encode($pergunta));
+exigir($banco->passos === array(), 'sem confirmar nada e excluido');
+exigir($banco->ultima('SELECT 1 FROM T005') === "SELECT 1 FROM T005 WHERE T005_D024_Id = '15' LIMIT 1", 'excluir confere a referencia');
+exigir($banco->ultima('SELECT 1 FROM D024A') === '' && $banco->ultima('SELECT 1 FROM T009') === '', 'a estendida e a coluna de outro nome nao travam');
+
+[, $usado, $banco] = $excluir(array('chave' => '15', 'confirmado' => 'S'), banco: $comReferencias(true));
+exigir(str_contains($usado['geral'] ?? '', 'usado em T005 - Pedidos') && $banco->passos === array(), 'registro usado nao e excluido: ' . json_encode($usado));
+
+[, $travado, $banco] = $excluir(array('chave' => '16', 'confirmado' => 'S'), 'fornecedores', array(1), $comReferencias(false));
+exigir(($travado['geral'] ?? '') === Fx\Framework\Tela\Base::SEM_PERMISSAO && $banco->passos === array(), 'fora do pre-cadastro excluir exige a 103');
+[, $fora, $banco] = $excluir(array('chave' => '16', 'confirmado' => 'S'), banco: $comReferencias(false));
+exigir(($fora['geral'] ?? '') === Fx\Framework\Servico\Gravacao::FORA_DA_TELA && $banco->passos === array(), 'clientes nao exclui fornecedor');
+[$status, , $banco] = $excluir(array('chave' => '15', 'confirmado' => 'S'), permissoes: array(103), banco: $comReferencias(false));
+exigir($status === 403 && $banco->passos === array(), 'sem a C029 da tela nada e excluido');
+
+[, $excluiu, $banco] = $excluir(array('chave' => '15', 'confirmado' => 'S'), banco: $comReferencias(false));
+exigir($excluiu === array('ok' => true, 'chave' => ''), 'excluir devolve ok sem chave: ' . json_encode($excluiu));
+exigir(array_slice($banco->passos, 0, 3) === array(
+    'DELETE FROM D024A WHERE D024A_D024_Id = 15',
+    'DELETE FROM D024 WHERE D024_Id = 15',
+    'COMMIT',
+), 'excluir apaga a estendida e o registro na transacao: ' . json_encode($banco->passos));
+exigir(str_starts_with($banco->passos[3] ?? '', 'INSERT INTO T162 ') && str_contains($banco->passos[3], "'D'"), 'excluir audita com a acao D');
+
+$banco = $comReferencias(false);
+$banco->recusar = array('DELETE FROM D024 ');
+[, $falhou] = $excluir(array('chave' => '15', 'confirmado' => 'S'), banco: $banco);
+exigir(($falhou['geral'] ?? '') !== '' && end($banco->passos) === 'ROLLBACK' && !in_array('COMMIT', $banco->passos, true), 'falha ao apagar desfaz tudo: ' . json_encode($banco->passos));
+
 // O menu abre as duas telas, e o cadastro antigo continua lá.
 $menu = (string) file_get_contents(dirname(__DIR__, 2) . '/src/hardness3/bibliotecas/menu.php');
 foreach (array('Clientes' => 'clientes', 'Fornecedores' => 'fornecedores') as $nome => $pasta) {

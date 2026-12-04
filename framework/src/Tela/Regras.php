@@ -29,6 +29,15 @@ class Regras
     }
 
     /**
+     * Recusa de excluir o registro $id (o restricaoTravar com operação excluir), antes da conferência
+     * das referências. Texto = não exclui. Só vale para a tela que exclui().
+     */
+    public function recusaExcluir(Contexto $contexto, string $id): ?string
+    {
+        return null;
+    }
+
+    /**
      * Erros por campo, depois da validação do formulário e antes de gravar (o restricaoIncluirUpdate
      * da configuracoes/<T>.php). Lista vazia = pode gravar.
      *

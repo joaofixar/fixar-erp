@@ -44781,6 +44781,7 @@
               aoConcluir: (outra) => {
                 setComandoAberto(null);
                 trocarDeRegistro(outra);
+                if (outra === "") hospede?.fechar();
               }
             }
           )

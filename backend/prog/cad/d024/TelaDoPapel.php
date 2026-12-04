@@ -106,6 +106,12 @@ abstract class TelaDoPapel extends Base
         return $this->jaCadastrado($contexto, $campo, $dono);
     }
 
+    /** A lixeira da grade do cad001 (grid.php:30), que o excluirLinha do legado atende. */
+    public function exclui(): bool
+    {
+        return true;
+    }
+
     /** Juntar fica na ficha do cadastro que sai, com a 103 do botão do cad001 (grid.php:152). */
     public function comandos(Contexto $contexto, ?string $acaoId): array
     {
