@@ -42509,23 +42509,6 @@
     // A linha é de outro registro (um contato) e abre a ficha deste, não a da chave.
     abre: optional(string2())
   });
-  var Lista = object({
-    // Como a tela se chama, no termo do GLOSSARY.md.
-    titulo: string2(),
-    colunas: array(Coluna),
-    filtros: array(CampoDoFiltro),
-    linhas: array(Linha),
-    total: number2(),
-    pagina: number2(),
-    porPagina: number2(),
-    incluir: Permissao,
-    // Onde o registro abre: numa janela sobre a lista, ou numa ficha, em aba própria.
-    edicao: optional(_enum(["janela", "ficha"])),
-    // Títulos da inclusão e da edição, e a largura quando é janela.
-    janela: object({ incluir: string2(), editar: string2(), largura: optional(number2()) }),
-    // Só na principal: as listas da tela, em abas. A primeira é a principal, com id vazio.
-    abas: optional(array(object({ id: string2(), rotulo: string2() })))
-  });
   var TipoDeCampo = _enum([
     "texto",
     "numero",
@@ -42565,7 +42548,9 @@
     // O campo só aparece enquanto o outro tem um destes valores.
     quando: optional(object({ campo: string2(), valores: array(string2()) })),
     // A consulta que confere o valor quando a pessoa sai do campo.
-    confere: optional(string2())
+    confere: optional(string2()),
+    // Ao sair do campo, o servidor calcula outros a partir do que foi digitado (o func-js do legado).
+    calcula: optional(boolean2())
   });
   var Secao = object({
     id: string2(),
@@ -42584,7 +42569,27 @@
     permitido: Permissao,
     // Apaga ou junta: o botão avisa pela cor.
     perigo: optional(boolean2()),
+    onde: optional(_enum(["lista", "selecao"])),
     campos: optional(array(CampoDoFormulario))
+  });
+  var Lista = object({
+    // Como a tela se chama, no termo do GLOSSARY.md.
+    titulo: string2(),
+    colunas: array(Coluna),
+    filtros: array(CampoDoFiltro),
+    linhas: array(Linha),
+    total: number2(),
+    pagina: number2(),
+    porPagina: number2(),
+    incluir: Permissao,
+    // Onde o registro abre: numa janela sobre a lista, ou numa ficha, em aba própria.
+    edicao: optional(_enum(["janela", "ficha"])),
+    // Títulos da inclusão e da edição, e a largura quando é janela.
+    janela: object({ incluir: string2(), editar: string2(), largura: optional(number2()) }),
+    // Só na principal: as listas da tela, em abas. A primeira é a principal, com id vazio.
+    abas: optional(array(object({ id: string2(), rotulo: string2() }))),
+    // Os comandos da barra da lista: sem registro, ou sobre as linhas marcadas.
+    comandos: optional(array(Comando))
   });
   var Formulario = object({
     // Vazia na inclusão.
@@ -42612,6 +42617,10 @@
     mensagem: optional(string2()),
     registro: optional(object({ chave: string2(), titulo: string2() })),
     acao: optional(object({ comando: optional(string2()), rotulo: string2() }))
+  });
+  var Calculo = object({
+    valores: record(string2(), string2()),
+    aviso: optional(string2())
   });
   var Opcoes = object({ opcoes: array(Opcao) });
   var GUARDADO = {
@@ -46860,7 +46869,7 @@
     const janela = useJanela();
     return /* @__PURE__ */ (0, import_jsx_runtime26.jsx)(Botao, { onClick: janela.pedirFechamento, children: "Cancelar" });
   }
-  function JanelaDoComando({ fonte, chave, comando, aoFechar, aoConcluir }) {
+  function JanelaDoComando({ fonte, chave, chaves, aba, comando, aoFechar, aoConcluir }) {
     const idDoFormulario = React25.useId();
     const [erros, setErros] = React25.useState({});
     const [geral, setGeral] = React25.useState("");
@@ -46872,7 +46881,7 @@
       setEnviando(true);
       setGeral("");
       try {
-        const resultado = await fonte.comando(comando.nome, chave, dados);
+        const resultado = await fonte.comando(comando.nome, chave, aba ? { ...dados, aba } : dados, chaves);
         if (resultado.ok) {
           aoConcluir(resultado.chave);
           return;
@@ -47000,7 +47009,16 @@
       },
       opcoes: async (campo, valor) => (await pedir(Opcoes, rota + "form/opcoes/" + consulta({ campo, valor }))).opcoes,
       conferir: (nome, dados) => pedir(Conferencia, rota + "consulta/" + encodeURIComponent(nome) + "/" + consulta(dados)),
-      comando: (nome, chave, dados = {}) => pedir(Gravacao, rota + "comando/" + encodeURIComponent(nome) + "/", new URLSearchParams({ ...dados, chave }))
+      calcular(campo, valores, chave) {
+        const corpo = new URLSearchParams({ ...valores, campo });
+        if (chave) corpo.set("acaoId", chave);
+        return pedir(Calculo, rota + "form/calcular/", corpo);
+      },
+      comando(nome, chave, dados = {}, chaves = []) {
+        const corpo = new URLSearchParams({ ...dados, chave });
+        for (const marcada of chaves) corpo.append("chaves[]", marcada);
+        return pedir(Gravacao, rota + "comando/" + encodeURIComponent(nome) + "/", corpo);
+      }
     };
   }
 
@@ -47056,11 +47074,15 @@
     const [falhaDoComando, setFalhaDoComando] = React26.useState({});
     const [comandando, setComandando] = React26.useState(false);
     const conferido = React26.useRef({});
+    const [calculados, setCalculados] = React26.useState({});
+    const [avisos, setAvisos] = React26.useState({});
+    const mexidas = React26.useRef({});
     function visivel(campo) {
       return !campo.quando || campo.quando.valores.includes(valores[campo.quando.campo] ?? "");
     }
     async function mudou(campo, valor) {
       aoMudar(campo.id);
+      mexidas.current[campo.id] = (mexidas.current[campo.id] ?? 0) + 1;
       setValores((atuais) => ({ ...atuais, [campo.id]: valor }));
       if (campo.confere) {
         delete conferido.current[campo.id];
@@ -47069,6 +47091,7 @@
       }
       for (const dependente of dados.campos) {
         if (dependente.dependeDe !== campo.id) continue;
+        setCalculados(({ [dependente.id]: _antigo, ...outros }) => outros);
         const trocar = (opcoes) => setDependentes((atuais) => ({
           ...atuais,
           [dependente.id]: { opcoes, versao: (atuais[dependente.id]?.versao ?? 0) + 1 }
@@ -47091,6 +47114,26 @@
         setConferencias((atuais) => ({ ...atuais, [campo.id]: resposta }));
       } catch {
         delete conferido.current[campo.id];
+      }
+    }
+    async function calcular(campo, valor) {
+      if (!campo.calcula || !fonte.calcular) return;
+      const antes = { ...mexidas.current };
+      try {
+        const resposta = await fonte.calcular(campo.id, { ...valores, [campo.id]: valor }, dados.chave);
+        setAvisos(({ [campo.id]: _antigo, ...outros }) => resposta.aviso ? { ...outros, [campo.id]: resposta.aviso } : outros);
+        const trocar = Object.entries(resposta.valores).filter(
+          ([id]) => porId.has(id) && mexidas.current[id] === antes[id] && !document.activeElement?.closest("[data-fx-campo='" + id + "']")
+        );
+        if (trocar.length === 0) return;
+        setValores((atuais) => ({ ...atuais, ...Object.fromEntries(trocar) }));
+        setCalculados((atuais) => {
+          const novos = { ...atuais };
+          for (const [id, valor2] of trocar) novos[id] = { valor: valor2, versao: (atuais[id]?.versao ?? 0) + 1 };
+          return novos;
+        });
+        for (const [id] of trocar) aoMudar(id);
+      } catch {
       }
     }
     async function agir(campo, conferencia) {
@@ -47117,6 +47160,13 @@
     }
     function complemento(campo) {
       const conferencia = conferencias[campo.id];
+      const aviso = avisos[campo.id];
+      if (aviso && (!conferencia || conferencia.tom === "ok")) {
+        return /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("p", { role: "status", className: "tw:flex tw:gap-1 tw:text-cromado-rotulo tw:text-atencao", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(Icone, { nome: "atencao", className: "tw:mt-[0.1em]" }),
+          aviso
+        ] });
+      }
       if (!conferencia || conferencia.tom === "ok") return null;
       return /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("div", { "data-fx-conferencia": conferencia.tom, className: "tw:flex tw:flex-col tw:items-start tw:gap-1", children: [
         conferencia.tom === "atencao" && /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("p", { role: "status", className: "tw:flex tw:gap-1 tw:text-cromado-rotulo tw:text-atencao", children: [
@@ -47131,6 +47181,7 @@
       const campo = porId.get(id);
       if (!campo || campo.tipo === "oculto" || !visivel(campo)) return null;
       const dependente = dependentes[campo.id];
+      const calculado = calculados[campo.id];
       const conferencia = conferencias[campo.id];
       const pai = campo.dependeDe ? porId.get(campo.dependeDe) : void 0;
       const semPai = !!pai && (valores[pai.id] ?? "") === "";
@@ -47146,14 +47197,17 @@
           children: /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(
             ControleDoCampo,
             {
-              campo: dependente ? { ...campo, valor: "" } : campo,
+              campo: calculado ? { ...campo, valor: calculado.valor } : dependente ? { ...campo, valor: "" } : campo,
               opcoes: dependente?.opcoes,
               exigir: false,
               placeholder: semPai && pai ? "Escolha " + pai.rotulo + " primeiro" : void 0,
               aoMudar: (valor) => void mudou(campo, valor),
-              aoSair: campo.confere ? (valor) => void conferir(campo, valor) : void 0
+              aoSair: campo.confere || campo.calcula ? (valor) => {
+                void conferir(campo, valor);
+                void calcular(campo, valor);
+              } : void 0
             },
-            dependente?.versao ?? 0
+            (dependente?.versao ?? 0) + "-" + (calculado?.versao ?? 0)
           )
         }
       ) }, campo.id);
@@ -47653,7 +47707,7 @@
   // src/desktop/componentes/grade-primitivo.ts
   var grade = definePrimitive({
     name: "grade",
-    options: { linhas: "number", colunas: "number", porPagina: "number", onAbrir: "callback" },
+    options: { linhas: "number", colunas: "number", porPagina: "number", onAbrir: "callback", onMarcar: "callback" },
     state: (_opcoes) => ({ ativa: null }),
     api: (context2) => {
       const foco = createGridFocus(context2, {
@@ -47670,7 +47724,13 @@
       });
       return {
         foco,
-        abrir: (linha) => context2.options().onAbrir?.(linha)
+        abrir: (linha) => context2.options().onAbrir?.(linha),
+        // false: a grade não marca linhas, e o Espaço segue o caminho dele.
+        marcar: (linha) => {
+          const marcar = context2.options().onMarcar;
+          marcar?.(linha);
+          return marcar !== void 0;
+        }
       };
     },
     slots: (slot) => ({
@@ -47691,7 +47751,7 @@
         role: "gridcell",
         focus: "roving",
         selects: selects({ ativa: byCell }),
-        keys: ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Home", "End", "mod+Home", "mod+End", "PageUp", "PageDown", "Enter"],
+        keys: ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Home", "End", "mod+Home", "mod+End", "PageUp", "PageDown", "Enter", " "],
         attrs: (state, { props, api }) => ({
           tabindex: api.foco.tabIndex(state, props),
           "data-ativa": api.foco.isActive(state, props) ? "" : void 0
@@ -47704,6 +47764,7 @@
               evento.preventDefault();
               api.abrir(props.row);
             }
+            if (evento.key === " " && api.marcar(props.row)) evento.preventDefault();
           },
           pointerdown: (evento, { api, props }) => {
             api.foco.focus(props, { reason: "item-press", event: evento });
@@ -47712,7 +47773,7 @@
         bind: (el, { api, props }) => api.foco.bind(el, props)
       })
     }),
-    agent: { actions: ["abrir"] }
+    agent: { actions: ["abrir", "marcar"] }
   });
 
   // src/desktop/componentes/Grade.tsx
@@ -47733,9 +47794,43 @@
     centro: "tw:text-center",
     direita: "tw:text-right tw:tabular-nums"
   };
-  function Grade({ rotulo, colunas, linhas, total, primeira = 0, salto = 10, ocupada, aoAbrir, vazio, controle }) {
+  function Caixa({ marcada, parcial = false, rotulo, aoMudar }) {
+    const caixa = React27.useRef(null);
+    React27.useEffect(() => {
+      if (caixa.current) caixa.current.indeterminate = parcial;
+    }, [parcial]);
+    return /* @__PURE__ */ (0, import_jsx_runtime29.jsx)(
+      "input",
+      {
+        ref: caixa,
+        type: "checkbox",
+        tabIndex: -1,
+        "aria-label": rotulo,
+        checked: marcada,
+        onChange: aoMudar,
+        className: "tw:block tw:size-3.5 tw:cursor-pointer tw:accent-accent"
+      }
+    );
+  }
+  function Grade({
+    rotulo,
+    colunas,
+    linhas,
+    total,
+    primeira = 0,
+    salto = 10,
+    ocupada,
+    aoAbrir,
+    marcadas,
+    aoMarcar,
+    vazio,
+    controle
+  }) {
     const prefixo = React27.useId();
     const rolagem = React27.useRef(null);
+    const marca = aoMarcar !== void 0;
+    const quantas = marca ? linhas.filter((linha) => marcadas?.has(linha.chave)).length : 0;
+    const todas = linhas.length > 0 && quantas === linhas.length;
     React27.useImperativeHandle(controle, () => ({
       focar() {
         const celulas = rolagem.current?.querySelectorAll('[data-slot="grade-celula"]');
@@ -47761,45 +47856,72 @@
                 const linha = linhas[indice];
                 if (linha) aoAbrir?.(linha);
               },
+              onMarcar: marca ? (indice) => {
+                const linha = linhas[indice];
+                if (linha) aoMarcar([linha.chave], !marcadas?.has(linha.chave));
+              } : void 0,
               "aria-label": rotulo,
+              "aria-multiselectable": marca || void 0,
               "aria-rowcount": total === void 0 ? void 0 : total + 1,
               className: cx("tw:w-full tw:text-passo", ocupada && "tw:opacity-60"),
               children: [
-                /* @__PURE__ */ (0, import_jsx_runtime29.jsx)("thead", { children: /* @__PURE__ */ (0, import_jsx_runtime29.jsx)(Linha2, { id: prefixo + "titulos", "aria-rowindex": 1, children: colunas.map((coluna) => /* @__PURE__ */ (0, import_jsx_runtime29.jsx)(
-                  Titulo,
-                  {
-                    id: prefixo + "t:" + coluna.id,
-                    className: cx(
-                      "tw:sticky tw:top-0 tw:z-1 tw:border-b tw:border-line tw:bg-header tw:p-(--fx-cabeca) tw:font-semibold tw:whitespace-nowrap tw:text-muted",
-                      ALINHAR[coluna.alinhar ?? "esquerda"],
-                      coluna.estreita && "tw:w-px"
-                    ),
-                    children: coluna.rotulo
-                  },
-                  coluna.id
-                )) }) }),
-                /* @__PURE__ */ (0, import_jsx_runtime29.jsx)("tbody", { children: linhas.map((linha, indice) => /* @__PURE__ */ (0, import_jsx_runtime29.jsx)(
+                /* @__PURE__ */ (0, import_jsx_runtime29.jsx)("thead", { children: /* @__PURE__ */ (0, import_jsx_runtime29.jsxs)(Linha2, { id: prefixo + "titulos", "aria-rowindex": 1, children: [
+                  marca && /* @__PURE__ */ (0, import_jsx_runtime29.jsx)("th", { className: "tw:sticky tw:top-0 tw:z-1 tw:w-px tw:border-b tw:border-line tw:bg-header tw:p-(--fx-cabeca)", children: /* @__PURE__ */ (0, import_jsx_runtime29.jsx)(
+                    Caixa,
+                    {
+                      marcada: todas,
+                      parcial: quantas > 0 && !todas,
+                      rotulo: "Marcar as linhas da página",
+                      aoMudar: () => aoMarcar(linhas.map((linha) => linha.chave), !todas)
+                    }
+                  ) }),
+                  colunas.map((coluna) => /* @__PURE__ */ (0, import_jsx_runtime29.jsx)(
+                    Titulo,
+                    {
+                      id: prefixo + "t:" + coluna.id,
+                      className: cx(
+                        "tw:sticky tw:top-0 tw:z-1 tw:border-b tw:border-line tw:bg-header tw:p-(--fx-cabeca) tw:font-semibold tw:whitespace-nowrap tw:text-muted",
+                        ALINHAR[coluna.alinhar ?? "esquerda"],
+                        coluna.estreita && "tw:w-px"
+                      ),
+                      children: coluna.rotulo
+                    },
+                    coluna.id
+                  ))
+                ] }) }),
+                /* @__PURE__ */ (0, import_jsx_runtime29.jsx)("tbody", { children: linhas.map((linha, indice) => /* @__PURE__ */ (0, import_jsx_runtime29.jsxs)(
                   Linha2,
                   {
                     id: prefixo + "l:" + linha.chave,
                     "aria-rowindex": primeira + indice + 2,
-                    className: "tw:group",
-                    children: colunas.map((coluna, posicao) => /* @__PURE__ */ (0, import_jsx_runtime29.jsx)(
-                      Celula,
-                      {
-                        id: prefixo + "c:" + linha.chave + ":" + posicao,
-                        row: indice,
-                        col: posicao,
-                        className: cx(
-                          "tw:border-b tw:border-grid-line tw:p-(--fx-celula) tw:outline-none tw:group-hover:bg-hover",
-                          "tw:focus-visible:bg-selected-cell tw:focus-visible:shadow-celula",
-                          ALINHAR[coluna.alinhar ?? "esquerda"],
-                          coluna.estreita && "tw:whitespace-nowrap"
-                        ),
-                        children: linha.celulas[posicao] ?? ""
-                      },
-                      coluna.id
-                    ))
+                    "aria-selected": marca ? marcadas?.has(linha.chave) === true : void 0,
+                    className: "tw:group tw:aria-selected:bg-accent-soft",
+                    children: [
+                      marca && /* @__PURE__ */ (0, import_jsx_runtime29.jsx)("td", { className: "tw:w-px tw:border-b tw:border-grid-line tw:p-(--fx-celula) tw:group-hover:bg-hover", children: /* @__PURE__ */ (0, import_jsx_runtime29.jsx)(
+                        Caixa,
+                        {
+                          marcada: marcadas?.has(linha.chave) === true,
+                          rotulo: "Marcar a linha " + (linha.celulas[0] ?? linha.chave),
+                          aoMudar: () => aoMarcar([linha.chave], !marcadas?.has(linha.chave))
+                        }
+                      ) }),
+                      colunas.map((coluna, posicao) => /* @__PURE__ */ (0, import_jsx_runtime29.jsx)(
+                        Celula,
+                        {
+                          id: prefixo + "c:" + linha.chave + ":" + posicao,
+                          row: indice,
+                          col: posicao,
+                          className: cx(
+                            "tw:border-b tw:border-grid-line tw:p-(--fx-celula) tw:outline-none tw:group-hover:bg-hover",
+                            "tw:focus-visible:bg-selected-cell tw:focus-visible:shadow-celula",
+                            ALINHAR[coluna.alinhar ?? "esquerda"],
+                            coluna.estreita && "tw:whitespace-nowrap"
+                          ),
+                          children: linha.celulas[posicao] ?? ""
+                        },
+                        coluna.id
+                      ))
+                    ]
                   },
                   linha.chave
                 )) })
@@ -48314,6 +48436,20 @@
     const [limpezas, setLimpezas] = React29.useState(0);
     const [janela, setJanela] = React29.useState(null);
     const [aberta, setAberta] = React29.useState(false);
+    const [marcadas, setMarcadas] = React29.useState(/* @__PURE__ */ new Set());
+    const [comandoAberto, setComandoAberto] = React29.useState(null);
+    const guardado2 = useQueryClient();
+    React29.useEffect(() => setMarcadas(/* @__PURE__ */ new Set()), [filtro, pagina]);
+    function marcar(chaves, marcar2) {
+      setMarcadas((antes) => {
+        const depois = new Set(antes);
+        for (const chave of chaves) {
+          if (marcar2) depois.add(chave);
+          else depois.delete(chave);
+        }
+        return depois;
+      });
+    }
     const consulta2 = useQuery({
       queryKey: [...GUARDADO.lista(fonte), aba, filtro, pagina],
       queryFn: () => fonte.lista(filtro, pagina, aba),
@@ -48374,6 +48510,9 @@
       ] }) : /* @__PURE__ */ (0, import_jsx_runtime34.jsx)("p", { className: "tw:text-muted", children: "Carregando…" }) });
     }
     const filtrado = Object.keys(filtro).length > 0;
+    const comandos = lista.comandos ?? [];
+    const marca = comandos.some((comando) => comando.onde === "selecao");
+    const marcadasAVista = lista.linhas.filter((linha) => marcadas.has(linha.chave)).map((linha) => linha.chave);
     return /* @__PURE__ */ (0, import_jsx_runtime34.jsx)(LugarDosAtalhosProvider, { value: lugar, children: /* @__PURE__ */ (0, import_jsx_runtime34.jsxs)(
       "div",
       {
@@ -48398,7 +48537,22 @@
                 children: "Incluir"
               }
             ),
-            /* @__PURE__ */ (0, import_jsx_runtime34.jsx)(Botao, { atalho: ATALHOS.atualizar, onClick: atualizar, children: "Atualizar" })
+            /* @__PURE__ */ (0, import_jsx_runtime34.jsx)(Botao, { atalho: ATALHOS.atualizar, onClick: atualizar, children: "Atualizar" }),
+            comandos.map((comando) => {
+              const naSelecao = comando.onde === "selecao";
+              const semLinha = naSelecao && marcadasAVista.length === 0;
+              return /* @__PURE__ */ (0, import_jsx_runtime34.jsx)(
+                Botao,
+                {
+                  variante: comando.perigo ? "perigo" : "padrao",
+                  disabled: !comando.permitido.permitido || semLinha,
+                  motivo: !comando.permitido.permitido ? comando.permitido.motivo : "Marque as linhas na grade (Espaço).",
+                  onClick: () => setComandoAberto(comando),
+                  children: comando.rotulo + (naSelecao && marcadasAVista.length > 0 ? " (" + marcadasAVista.length + ")" : "")
+                },
+                comando.nome
+              );
+            })
           ] }),
           lista.filtros.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime34.jsxs)(
             "form",
@@ -48430,6 +48584,8 @@
               primeira: (lista.pagina - 1) * lista.porPagina,
               ocupada: carregando,
               aoAbrir: (linha) => abrir(lista.linhas.find((lida) => lida.chave === linha.chave)?.abre ?? linha.chave),
+              marcadas: marca ? marcadas : void 0,
+              aoMarcar: marca ? marcar : void 0,
               vazio: filtrado ? /* @__PURE__ */ (0, import_jsx_runtime34.jsx)(Vazio, { titulo: "Nenhum registro com este filtro", texto: "Mude o filtro ou limpe para ver todos.", children: /* @__PURE__ */ (0, import_jsx_runtime34.jsx)(Botao, { onClick: limpar, children: "Limpar filtro" }) }) : /* @__PURE__ */ (0, import_jsx_runtime34.jsx)(Vazio, { titulo: "Nenhum registro", texto: "O primeiro aparece aqui depois de incluído." })
             }
           ),
@@ -48445,6 +48601,23 @@
               }
             )
           ] }),
+          /* @__PURE__ */ (0, import_jsx_runtime34.jsx)(
+            JanelaDoComando,
+            {
+              fonte,
+              chave: "",
+              chaves: comandoAberto?.onde === "selecao" ? marcadasAVista : void 0,
+              aba,
+              comando: comandoAberto,
+              aoFechar: () => setComandoAberto(null),
+              aoConcluir: () => {
+                setComandoAberto(null);
+                setMarcadas(/* @__PURE__ */ new Set());
+                focoAoChegar.current = "grade";
+                void guardado2.invalidateQueries({ queryKey: GUARDADO.lista(fonte) });
+              }
+            }
+          ),
           /* @__PURE__ */ (0, import_jsx_runtime34.jsx)(
             JanelaDoFormulario,
             {

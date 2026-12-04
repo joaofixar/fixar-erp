@@ -112,6 +112,11 @@ function Corpo({ fonte, dados, secoes, erros, aoMudar, aoAbrirOutro, aoTrocarDeR
   const [comandando, setComandando] = React.useState(false);
   // O último valor conferido de cada campo: sair do campo sem mudar não pergunta de novo.
   const conferido = React.useRef<Record<string, string>>({});
+  // O que o servidor calculou: o controle nasce de novo com o valor (versão nova).
+  const [calculados, setCalculados] = React.useState<Record<string, { valor: string; versao: number }>>({});
+  const [avisos, setAvisos] = React.useState<Record<string, string>>({});
+  // Quantas vezes a pessoa mexeu em cada campo: o cálculo não troca o que ela mexeu enquanto ele vinha.
+  const mexidas = React.useRef<Record<string, number>>({});
 
   function visivel(campo: CampoDoFormulario): boolean {
     return !campo.quando || campo.quando.valores.includes(valores[campo.quando.campo] ?? "");
@@ -119,6 +124,7 @@ function Corpo({ fonte, dados, secoes, erros, aoMudar, aoAbrirOutro, aoTrocarDeR
 
   async function mudou(campo: CampoDoFormulario, valor: string) {
     aoMudar(campo.id);
+    mexidas.current[campo.id] = (mexidas.current[campo.id] ?? 0) + 1;
     setValores((atuais) => ({ ...atuais, [campo.id]: valor }));
     if (campo.confere) {
       delete conferido.current[campo.id];
@@ -128,6 +134,7 @@ function Corpo({ fonte, dados, secoes, erros, aoMudar, aoAbrirOutro, aoTrocarDeR
     // Quem depende deste campo perde o valor e ganha as opções do valor novo.
     for (const dependente of dados.campos) {
       if (dependente.dependeDe !== campo.id) continue;
+      setCalculados(({ [dependente.id]: _antigo, ...outros }) => outros);
       const trocar = (opcoes: Opcao[]) =>
         setDependentes((atuais) => ({
           ...atuais,
@@ -158,6 +165,31 @@ function Corpo({ fonte, dados, secoes, erros, aoMudar, aoAbrirOutro, aoTrocarDeR
     }
   }
 
+  async function calcular(campo: CampoDoFormulario, valor: string) {
+    if (!campo.calcula || !fonte.calcular) return;
+    const antes = { ...mexidas.current };
+    try {
+      const resposta = await fonte.calcular(campo.id, { ...valores, [campo.id]: valor }, dados.chave);
+      setAvisos(({ [campo.id]: _antigo, ...outros }) => (resposta.aviso ? { ...outros, [campo.id]: resposta.aviso } : outros));
+      const trocar = Object.entries(resposta.valores).filter(
+        ([id]) =>
+          porId.has(id) &&
+          mexidas.current[id] === antes[id] &&
+          !document.activeElement?.closest("[data-fx-campo='" + id + "']"),
+      );
+      if (trocar.length === 0) return;
+      setValores((atuais) => ({ ...atuais, ...Object.fromEntries(trocar) }));
+      setCalculados((atuais) => {
+        const novos = { ...atuais };
+        for (const [id, valor] of trocar) novos[id] = { valor, versao: (atuais[id]?.versao ?? 0) + 1 };
+        return novos;
+      });
+      for (const [id] of trocar) aoMudar(id);
+    } catch {
+      // Sem o cálculo o campo segue como está; a gravação calcula de novo.
+    }
+  }
+
   async function agir(campo: CampoDoFormulario, conferencia: Conferencia) {
     const registro = conferencia.registro;
     const comando = conferencia.acao?.comando;
@@ -183,6 +215,15 @@ function Corpo({ fonte, dados, secoes, erros, aoMudar, aoAbrirOutro, aoTrocarDeR
 
   function complemento(campo: CampoDoFormulario): React.ReactNode {
     const conferencia = conferencias[campo.id];
+    const aviso = avisos[campo.id];
+    if (aviso && (!conferencia || conferencia.tom === "ok")) {
+      return (
+        <p role="status" className="tw:flex tw:gap-1 tw:text-cromado-rotulo tw:text-atencao">
+          <Icone nome="atencao" className="tw:mt-[0.1em]" />
+          {aviso}
+        </p>
+      );
+    }
     if (!conferencia || conferencia.tom === "ok") return null;
     return (
       <div data-fx-conferencia={conferencia.tom} className="tw:flex tw:flex-col tw:items-start tw:gap-1">
@@ -210,6 +251,7 @@ function Corpo({ fonte, dados, secoes, erros, aoMudar, aoAbrirOutro, aoTrocarDeR
     const campo = porId.get(id);
     if (!campo || campo.tipo === "oculto" || !visivel(campo)) return null;
     const dependente = dependentes[campo.id];
+    const calculado = calculados[campo.id];
     const conferencia = conferencias[campo.id];
     const pai = campo.dependeDe ? porId.get(campo.dependeDe) : undefined;
     const semPai = !!pai && (valores[pai.id] ?? "") === "";
@@ -225,13 +267,20 @@ function Corpo({ fonte, dados, secoes, erros, aoMudar, aoAbrirOutro, aoTrocarDeR
         >
           <ControleDoCampo
             // Opções novas, controle novo: o valor antigo não vale para elas.
-            key={dependente?.versao ?? 0}
-            campo={dependente ? { ...campo, valor: "" } : campo}
+            key={(dependente?.versao ?? 0) + "-" + (calculado?.versao ?? 0)}
+            campo={calculado ? { ...campo, valor: calculado.valor } : dependente ? { ...campo, valor: "" } : campo}
             opcoes={dependente?.opcoes}
             exigir={false}
             placeholder={semPai && pai ? "Escolha " + pai.rotulo + " primeiro" : undefined}
             aoMudar={(valor) => void mudou(campo, valor)}
-            aoSair={campo.confere ? (valor) => void conferir(campo, valor) : undefined}
+            aoSair={
+              campo.confere || campo.calcula
+                ? (valor) => {
+                    void conferir(campo, valor);
+                    void calcular(campo, valor);
+                  }
+                : undefined
+            }
           />
         </Campo>
       </div>

@@ -194,6 +194,9 @@
   .tw\:ml-auto {
     margin-left: auto;
   }
+  .tw\:block {
+    display: block;
+  }
   .tw\:flex {
     display: flex;
   }
@@ -208,6 +211,10 @@
   }
   .tw\:inline-flex {
     display: inline-flex;
+  }
+  .tw\:size-3\.5 {
+    width: calc(var(--tw-spacing) * 3.5);
+    height: calc(var(--tw-spacing) * 3.5);
   }
   .tw\:size-7 {
     width: calc(var(--tw-spacing) * 7);
@@ -298,6 +305,9 @@
   }
   .tw\:rotate-90 {
     rotate: 90deg;
+  }
+  .tw\:cursor-pointer {
+    cursor: pointer;
   }
   .tw\:resize-y {
     resize: vertical;
@@ -613,6 +623,9 @@
     --tw-numeric-spacing: tabular-nums;
     font-variant-numeric: var(--tw-ordinal, ) var(--tw-slashed-zero, ) var(--tw-numeric-figure, ) var(--tw-numeric-spacing, ) var(--tw-numeric-fraction, );
   }
+  .tw\:accent-accent {
+    accent-color: var(--tw-color-accent);
+  }
   .tw\:opacity-60 {
     opacity: 60%;
   }
@@ -685,6 +698,9 @@
   }
   :where([data-required]) .tw\:in-data-required\:inline {
     display: inline;
+  }
+  .tw\:aria-selected\:bg-accent-soft[aria-selected="true"] {
+    background-color: var(--tw-color-accent-soft);
   }
   .tw\:data-current\:border-line-strong[data-current] {
     border-color: var(--tw-color-line-strong);

@@ -213,6 +213,16 @@ exigir(isset($recusa['erros']['D024_Codigo_Regime_Tributario']), 'fora do pre-ca
 [, $recusa, $banco] = pedir('clientes', 'form', post: array('D024_Cnpj' => '11222333000181') + $validos, envio: true);
 exigir(str_contains($recusa['erros']['D024_Cnpj'] ?? '', 'ACME LTDA (15)') && $banco->passos === array(), 'cnpj de outro cadastro nao grava: ' . json_encode($recusa));
 
+// O nome fantasia vazio recebe a razão social (prog/cad/cad001/form_func-js.php:57-61).
+$ficha = pedir('clientes', 'form')[1];
+exigir((campo($ficha, 'D024_Nome_Empresa')['calcula'] ?? false) === true, 'a razao social calcula ao sair');
+[, $calculo] = pedir('clientes', 'form/calcular', post: array('campo' => 'D024_Nome_Empresa', 'D024_Nome_Empresa' => 'delta ltda', 'D024_Nome_Fantasia' => ''), envio: true);
+exigir(($calculo['valores'] ?? null) === array('D024_Nome_Fantasia' => 'delta ltda'), 'sair do nome com o fantasia vazio traz o nome: ' . json_encode($calculo));
+[, $calculo] = pedir('clientes', 'form/calcular', post: array('campo' => 'D024_Nome_Empresa', 'D024_Nome_Empresa' => 'delta ltda', 'D024_Nome_Fantasia' => 'delta'), envio: true);
+exigir(($calculo['valores'] ?? null) === array(), 'o fantasia preenchido fica');
+[, $aceito, $banco] = pedir('clientes', 'form', post: array('D024_Nome_Fantasia' => '') + $validos, envio: true);
+exigir(($aceito['ok'] ?? false) === true && substr_count($banco->passos[0] ?? '', "'DELTA LTDA'") === 2, 'gravar com o fantasia vazio grava a razao social nele: ' . json_encode($aceito));
+
 [$status, $gravado, $banco] = pedir('clientes', 'form', post: $validos, envio: true);
 exigir($status === 200 && $gravado === array('ok' => true, 'chave' => '77'), 'a inclusao devolve a chave: ' . json_encode($gravado));
 exigir(str_starts_with($banco->passos[0], 'INSERT INTO D024 ') && str_contains($banco->passos[0], "'DELTA LTDA'"), 'inclui em maiusculas');

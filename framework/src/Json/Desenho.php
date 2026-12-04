@@ -161,6 +161,9 @@ final class Desenho
             if (isset($definicao->dependencias[$id]['campo'])) {
                 $item['dependeDe'] = (string) $definicao->dependencias[$id]['campo'];
             }
+            if (!empty($campo['calcula'])) {
+                $item['calcula'] = true;
+            }
             foreach (array('largura', 'quando', 'confere', 'descricao') as $chave) {
                 if (isset($campo[$chave])) {
                     $item[$chave] = $campo[$chave];
@@ -240,6 +243,9 @@ final class Desenho
             );
             if (!empty($comando['perigo'])) {
                 $item['perigo'] = true;
+            }
+            if (isset($comando['onde'])) {
+                $item['onde'] = (string) $comando['onde'];
             }
             foreach ($comando['campos'] ?? array() as $campo) {
                 $item['campos'][] = array('id' => (string) $campo['id'], 'rotulo' => (string) $campo['rotulo'], 'tipo' => (string) $campo['tipo'], 'valor' => '');

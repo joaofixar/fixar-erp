@@ -1,5 +1,6 @@
 // A grade de dados do desktop. Cabeça fixa, linha na altura do passo de densidade, número
-// à direita com as casas alinhadas. O teclado é o do grade-primitivo.
+// à direita com as casas alinhadas. O teclado é o do grade-primitivo. Com aoMarcar, a
+// primeira coluna marca linhas: Espaço na célula ou clique na caixa.
 import { createParts } from "@ui-sdk/react/primitive";
 import * as React from "react";
 import { cx } from "../classes";
@@ -45,6 +46,9 @@ type Props = {
   salto?: number;
   ocupada?: boolean;
   aoAbrir?: (linha: LinhaDaGrade) => void;
+  // As chaves marcadas, e quem as muda: marcar=true marca, false desmarca.
+  marcadas?: ReadonlySet<string>;
+  aoMarcar?: (chaves: string[], marcar: boolean) => void;
   // O que aparece no lugar das linhas quando não há nenhuma.
   vazio?: React.ReactNode;
   controle?: React.Ref<ControleDaGrade>;
@@ -56,9 +60,44 @@ const ALINHAR: Record<Alinhamento, string> = {
   direita: "tw:text-right tw:tabular-nums",
 };
 
-export function Grade({ rotulo, colunas, linhas, total, primeira = 0, salto = 10, ocupada, aoAbrir, vazio, controle }: Props) {
+// A caixa de marcar não é parada do Tab: na grade quem marca é o Espaço na célula.
+function Caixa({ marcada, parcial = false, rotulo, aoMudar }: { marcada: boolean; parcial?: boolean; rotulo: string; aoMudar: () => void }) {
+  const caixa = React.useRef<HTMLInputElement>(null);
+  React.useEffect(() => {
+    if (caixa.current) caixa.current.indeterminate = parcial;
+  }, [parcial]);
+  return (
+    <input
+      ref={caixa}
+      type="checkbox"
+      tabIndex={-1}
+      aria-label={rotulo}
+      checked={marcada}
+      onChange={aoMudar}
+      className="tw:block tw:size-3.5 tw:cursor-pointer tw:accent-accent"
+    />
+  );
+}
+
+export function Grade({
+  rotulo,
+  colunas,
+  linhas,
+  total,
+  primeira = 0,
+  salto = 10,
+  ocupada,
+  aoAbrir,
+  marcadas,
+  aoMarcar,
+  vazio,
+  controle,
+}: Props) {
   const prefixo = React.useId();
   const rolagem = React.useRef<HTMLDivElement>(null);
+  const marca = aoMarcar !== undefined;
+  const quantas = marca ? linhas.filter((linha) => marcadas?.has(linha.chave)).length : 0;
+  const todas = linhas.length > 0 && quantas === linhas.length;
 
   React.useImperativeHandle(controle, () => ({
     focar() {
@@ -83,12 +122,31 @@ export function Grade({ rotulo, colunas, linhas, total, primeira = 0, salto = 10
           const linha = linhas[indice];
           if (linha) aoAbrir?.(linha);
         }}
+        onMarcar={
+          marca
+            ? (indice: number) => {
+                const linha = linhas[indice];
+                if (linha) aoMarcar([linha.chave], !marcadas?.has(linha.chave));
+              }
+            : undefined
+        }
         aria-label={rotulo}
+        aria-multiselectable={marca || undefined}
         aria-rowcount={total === undefined ? undefined : total + 1}
         className={cx("tw:w-full tw:text-passo", ocupada && "tw:opacity-60")}
       >
         <thead>
           <Linha id={prefixo + "titulos"} aria-rowindex={1}>
+            {marca && (
+              <th className="tw:sticky tw:top-0 tw:z-1 tw:w-px tw:border-b tw:border-line tw:bg-header tw:p-(--fx-cabeca)">
+                <Caixa
+                  marcada={todas}
+                  parcial={quantas > 0 && !todas}
+                  rotulo="Marcar as linhas da página"
+                  aoMudar={() => aoMarcar(linhas.map((linha) => linha.chave), !todas)}
+                />
+              </th>
+            )}
             {colunas.map((coluna) => (
               <Titulo
                 key={coluna.id}
@@ -110,8 +168,18 @@ export function Grade({ rotulo, colunas, linhas, total, primeira = 0, salto = 10
               key={linha.chave}
               id={prefixo + "l:" + linha.chave}
               aria-rowindex={primeira + indice + 2}
-              className="tw:group"
+              aria-selected={marca ? marcadas?.has(linha.chave) === true : undefined}
+              className="tw:group tw:aria-selected:bg-accent-soft"
             >
+              {marca && (
+                <td className="tw:w-px tw:border-b tw:border-grid-line tw:p-(--fx-celula) tw:group-hover:bg-hover">
+                  <Caixa
+                    marcada={marcadas?.has(linha.chave) === true}
+                    rotulo={"Marcar a linha " + (linha.celulas[0] ?? linha.chave)}
+                    aoMudar={() => aoMarcar([linha.chave], !marcadas?.has(linha.chave))}
+                  />
+                </td>
+              )}
               {colunas.map((coluna, posicao) => (
                 <Celula
                   key={coluna.id}

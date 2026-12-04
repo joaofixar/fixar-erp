@@ -9,7 +9,8 @@ $menu['Cadastros']['Cliente/Fornecedor'][1] 							= array('(F2)', "abrirJanela(
 // Telas do desktop novo sobre a D024, uma por papel (backend/prog/cad/clientes e fornecedores, docs/adr/0020).
 $menu['Cadastros']['Clientes'][1]										= "abrirJanela(event, divIdRootAberto(), '', menuId('clientes'), 'Clientes', '.: Clientes :.', '/fx/cad/clientes/', '', 'auto', false, 'center');";
 $menu['Cadastros']['Fornecedores'][1]									= "abrirJanela(event, divIdRootAberto(), '', menuId('fornecedores'), 'Fornecedores', '.: Fornecedores :.', '/fx/cad/fornecedores/', '', 'auto', false, 'center');";
-$menu['Cadastros']['Transportadoras'][2]								= "abrirJanela(event, divIdRootAberto(), '', menuId('cad004'), 'Transportadoras', '.: Transportadoras :.', '/cad/cad004/content/grid1/', '', 'auto', false, 'center');";
+// Tela do desktop novo (backend/prog/cad/transportadoras), gerada por ferramentas/tela.
+$menu['Cadastros']['Transportadoras'][2]								= "abrirJanela(event, divIdRootAberto(), '', menuId('transportadoras'), 'Transportadoras', '.: Transportadoras :.', '/fx/cad/transportadoras/', '', 'auto', false, 'center');";
 $menu['Cadastros']['Representantes'][3]									= "abrirJanela(event, divIdRootAberto(), '', menuId('cad003'), 'Representantes', '.: Representantes :.', '/cad/cad003/content/cad003ContentRepresentantes/', '', 'auto', false, 'center');";
 $menu['Cadastros']['Agenda de Contatos'][4] 							= "abrirJanela(event, divIdRootAberto(), '', menuId('cad013'), 'Agenda de Contatos', '.: Agenda de Contatos :.', '/cad/cad013/content/cad013ContentAgendaContatos/', '', 'auto', false, 'center');";
 $menu['Cadastros']['Produtos'][5]										= array('(F3)', "abrirJanela(event, divIdRootAberto(), '', menuId('cad002'), 'Produtos', '.:Produtos:.', '/cad/cad002/content/grid1/', '', 'forcarAuto', false, 'center');");

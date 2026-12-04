@@ -8,8 +8,9 @@
 //
 // O percurso inteiro se faz pelo teclado: a tela abre com o foco no filtro, Enter filtra e
 // leva o foco para a grade, as setas andam, Enter abre a linha, Ctrl+S grava e o foco
-// volta para a célula.
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
+// volta para a célula. Com comando nas linhas marcadas, Espaço marca a linha; a marcação
+// vale para a página à vista e some quando o filtro ou a página mudam.
+import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
 import * as React from "react";
 import { ATALHOS, LugarDosAtalhosProvider, useAtalho, useEscopoDaTela } from "../atalhos";
 import { Abas } from "../componentes/Abas";
@@ -23,9 +24,10 @@ import { Grade, type ColunaDaGrade, type ControleDaGrade } from "../componentes/
 import { Paginacao } from "../componentes/Paginacao";
 import { Tecla } from "../componentes/Tecla";
 import { Vazio } from "../componentes/Vazio";
-import { GUARDADO, mensagemDe, type CampoDoFiltro, type Coluna, type Fonte, type ValoresDoFiltro } from "./contrato";
+import { GUARDADO, mensagemDe, type CampoDoFiltro, type Coluna, type Comando, type Fonte, type ValoresDoFiltro } from "./contrato";
 import type { Hospede } from "./hospede";
 import { SessaoTerminada } from "./http";
+import { JanelaDoComando } from "./JanelaDoComando";
 import { JanelaDoFormulario } from "./JanelaDoFormulario";
 
 type Janela = { chave: string; titulo: string };
@@ -118,6 +120,23 @@ function ListaDaAba({ fonte, aba = "", naAba = false, selo, tomarFoco = true, ho
   const [limpezas, setLimpezas] = React.useState(0);
   const [janela, setJanela] = React.useState<Janela | null>(null);
   const [aberta, setAberta] = React.useState(false);
+  const [marcadas, setMarcadas] = React.useState<ReadonlySet<string>>(new Set());
+  const [comandoAberto, setComandoAberto] = React.useState<Comando | null>(null);
+  const guardado = useQueryClient();
+
+  // Outro filtro ou outra página: o que estava marcado não está mais à vista.
+  React.useEffect(() => setMarcadas(new Set()), [filtro, pagina]);
+
+  function marcar(chaves: string[], marcar: boolean) {
+    setMarcadas((antes) => {
+      const depois = new Set(antes);
+      for (const chave of chaves) {
+        if (marcar) depois.add(chave);
+        else depois.delete(chave);
+      }
+      return depois;
+    });
+  }
 
   const consulta = useQuery({
     queryKey: [...GUARDADO.lista(fonte), aba, filtro, pagina],
@@ -209,6 +228,10 @@ function ListaDaAba({ fonte, aba = "", naAba = false, selo, tomarFoco = true, ho
   }
 
   const filtrado = Object.keys(filtro).length > 0;
+  const comandos = lista.comandos ?? [];
+  const marca = comandos.some((comando) => comando.onde === "selecao");
+  // Só o que está na página que chegou: a linha que saiu numa atualização não vai junto.
+  const marcadasAVista = lista.linhas.filter((linha) => marcadas.has(linha.chave)).map((linha) => linha.chave);
 
   return (
     <LugarDosAtalhosProvider value={lugar}>
@@ -235,6 +258,21 @@ function ListaDaAba({ fonte, aba = "", naAba = false, selo, tomarFoco = true, ho
           <Botao atalho={ATALHOS.atualizar} onClick={atualizar}>
             Atualizar
           </Botao>
+          {comandos.map((comando) => {
+            const naSelecao = comando.onde === "selecao";
+            const semLinha = naSelecao && marcadasAVista.length === 0;
+            return (
+              <Botao
+                key={comando.nome}
+                variante={comando.perigo ? "perigo" : "padrao"}
+                disabled={!comando.permitido.permitido || semLinha}
+                motivo={!comando.permitido.permitido ? comando.permitido.motivo : "Marque as linhas na grade (Espaço)."}
+                onClick={() => setComandoAberto(comando)}
+              >
+                {comando.rotulo + (naSelecao && marcadasAVista.length > 0 ? " (" + marcadasAVista.length + ")" : "")}
+              </Botao>
+            );
+          })}
         </Barra>
 
         {lista.filtros.length > 0 && (
@@ -273,6 +311,8 @@ function ListaDaAba({ fonte, aba = "", naAba = false, selo, tomarFoco = true, ho
           primeira={(lista.pagina - 1) * lista.porPagina}
           ocupada={carregando}
           aoAbrir={(linha) => abrir(lista.linhas.find((lida) => lida.chave === linha.chave)?.abre ?? linha.chave)}
+          marcadas={marca ? marcadas : undefined}
+          aoMarcar={marca ? marcar : undefined}
           vazio={
             filtrado ? (
               <Vazio titulo="Nenhum registro com este filtro" texto="Mude o filtro ou limpe para ver todos.">
@@ -297,6 +337,22 @@ function ListaDaAba({ fonte, aba = "", naAba = false, selo, tomarFoco = true, ho
             />
           )}
         </div>
+
+        <JanelaDoComando
+          fonte={fonte}
+          chave=""
+          chaves={comandoAberto?.onde === "selecao" ? marcadasAVista : undefined}
+          aba={aba}
+          comando={comandoAberto}
+          aoFechar={() => setComandoAberto(null)}
+          aoConcluir={() => {
+            setComandoAberto(null);
+            setMarcadas(new Set());
+            focoAoChegar.current = "grade";
+            // Todas as listas da tela: o que saiu desta aba pode entrar em outra.
+            void guardado.invalidateQueries({ queryKey: GUARDADO.lista(fonte) });
+          }}
+        />
 
         <JanelaDoFormulario
           fonte={fonte}

@@ -1,7 +1,7 @@
 // Clientes de exemplo: a lista que abre ficha. Seções, grupos, máscara, cidade que depende
 // da UF e o CNPJ conferido ao sair do campo, nas três situações: já é cliente, é só
 // fornecedor, está inativo. Tudo na memória da página.
-import type { CampoDoFormulario, Conferencia, Fonte, Formulario, Gravacao, Lista, Opcao, ValoresDoFiltro } from "../src/desktop";
+import type { Calculo, CampoDoFormulario, Conferencia, Fonte, Formulario, Gravacao, Lista, Opcao, ValoresDoFiltro } from "../src/desktop";
 
 const espera = (ms: number) => new Promise((resolver) => window.setTimeout(resolver, ms));
 
@@ -61,7 +61,7 @@ export function clientes(): Fonte {
   function formulario(cliente: Cliente | undefined): Formulario {
     const campos: CampoDoFormulario[] = [
       { id: "cnpj", rotulo: "CNPJ", tipo: "cnpj", valor: cliente?.cnpj ?? "", largura: 3, confere: "documento" },
-      { id: "nome", rotulo: "Razão social", tipo: "texto", valor: cliente?.nome ?? "", largura: 5, obrigatorio: true, maximo: 60, maiusculas: true },
+      { id: "nome", rotulo: "Razão social", tipo: "texto", valor: cliente?.nome ?? "", largura: 5, obrigatorio: true, maximo: 60, maiusculas: true, calcula: true },
       { id: "fantasia", rotulo: "Nome fantasia", tipo: "texto", valor: cliente?.fantasia ?? "", largura: 4, maximo: 40, maiusculas: true },
       { id: "uf", rotulo: "UF", tipo: "escolha", valor: cliente?.uf ?? "", largura: 2, obrigatorio: true, opcoes: opcoesDe(Object.keys(CIDADES)) },
       {
@@ -149,6 +149,7 @@ export function clientes(): Fonte {
         incluir: { permitido: true },
         edicao: "ficha",
         janela: { incluir: "Novo cliente", editar: "Cliente" },
+        comandos: [{ nome: "inativar", rotulo: "Inativar", permitido: { permitido: true }, perigo: true, onde: "selecao" }],
       };
     },
     async formulario(chave: string) {
@@ -188,6 +189,12 @@ export function clientes(): Fonte {
       await espera(120);
       return opcoesDe(CIDADES[valor] ?? []);
     },
+    // O nome fantasia vazio recebe a razão social (Regras::calcular da d024).
+    async calcular(_campo: string, valores: Record<string, string>): Promise<Calculo> {
+      await espera(120);
+      const nome = (valores["nome"] ?? "").trim().toUpperCase();
+      return (valores["fantasia"] ?? "").trim() === "" && nome !== "" ? { valores: { fantasia: nome } } : { valores: {} };
+    },
     async conferir(_consulta: string, dados: Record<string, string>): Promise<Conferencia> {
       await espera(120);
       const valor = dados["valor"] ?? "";
@@ -214,8 +221,15 @@ export function clientes(): Fonte {
         acao: { comando: "tornar", rotulo: "Tornar também cliente" },
       };
     },
-    async comando(_nome: string, chave: string): Promise<Gravacao> {
+    async comando(nome: string, chave: string, dados: Record<string, string> = {}, chaves: string[] = []): Promise<Gravacao> {
       await espera(200);
+      if (nome === "inativar") {
+        const marcados = todos.filter((item) => chaves.includes(String(item.id)));
+        if (marcados.length === 0) return { ok: false, geral: "Marque ao menos uma linha." };
+        if (dados["confirmado"] !== "S") return { ok: false, confirmar: "Inativar " + marcados.length + " cliente(s)? Eles saem da lista." };
+        for (const item of marcados) item.ativo = false;
+        return { ok: true, chave: "" };
+      }
       const cliente = todos.find((item) => String(item.id) === chave);
       if (!cliente) return { ok: false, geral: "Registro não encontrado." };
       cliente.cliente = true;

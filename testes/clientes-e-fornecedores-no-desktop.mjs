@@ -19,6 +19,8 @@ const capturas = process.env.CAPTURAS || "";
 
 // CNPJs de exemplo, com dígito verificador certo.
 const CNPJ = { digitos: "11444777000161", escrito: "11.444.777/0001-61" };
+// A gravação guarda o documento sem pontuação (Formulario\Gravacao, ticket 06); a base tem os dois.
+const DO_CNPJ = "D024_Cnpj IN ('" + CNPJ.digitos + "', '" + CNPJ.escrito + "')";
 const RAZAO = "PROVA FX TECLADO LTDA";
 
 function chrome() {
@@ -46,6 +48,24 @@ function limpar() {
   banco("DELETE FROM D024 WHERE D024_Nome_Empresa LIKE 'PROVA FX %'");
 }
 
+// O perfil da Base local libera todas as C029, até as que desabilitam as abas Cadastros, Fiscal,
+// Comercial e Financeiro (231, 234, 235 e 236; prog/cad/cad001/form.php:79-95): com elas a ficha
+// nasce só para leitura. O teste as tira do perfil do usuário e as devolve no fim.
+let travas = "";
+
+function tirarTravas() {
+  travas = banco(
+    "SELECT IFNULL(GROUP_CONCAT(C030_Id), '') FROM C030 WHERE C030_C029_Id IN (231, 234, 235, 236)"
+      + " AND C030_Acesso_Liberado = 'S' AND C030_C021_Id IN (SELECT C019_C021_Id FROM C019"
+      + " JOIN C007 ON C007_Id = C019_C007_Id WHERE C007_Login = '" + usuario + "')",
+  );
+  if (/^\d+(,\d+)*$/.test(travas)) banco("UPDATE C030 SET C030_Acesso_Liberado = 'N' WHERE C030_Id IN (" + travas + ")");
+}
+
+function devolverTravas() {
+  if (/^\d+(,\d+)*$/.test(travas)) banco("UPDATE C030 SET C030_Acesso_Liberado = 'S' WHERE C030_Id IN (" + travas + ")");
+}
+
 let navegador;
 let pagina;
 const erros = [];
@@ -56,8 +76,9 @@ before(async () => {
     throw new Error("Este teste grava. Só roda contra a Base local, e a base informada é " + base + ".");
   }
   limpar();
-  const ocupado = banco("SELECT COUNT(*) FROM D024 WHERE D024_Cnpj = '" + CNPJ.escrito + "'");
+  const ocupado = banco("SELECT COUNT(*) FROM D024 WHERE " + DO_CNPJ);
   if (ocupado !== "0") throw new Error("O CNPJ de prova " + CNPJ.escrito + " já está na D024 da Base local.");
+  tirarTravas();
 
   navegador = await carregarPlaywright().chromium.launch({
     executablePath: chrome(),
@@ -79,6 +100,7 @@ before(async () => {
 after(async () => {
   await navegador?.close();
   limpar();
+  devolverTravas();
 });
 
 const lista = () => pagina.locator("[data-fx-tela-de-lista]:visible");
@@ -203,7 +225,7 @@ test("clientes e fornecedores no desktop", async (t) => {
     assert.equal(await entrada("D024_DDD_Celular").inputValue(), "", "o DDD não preenchido abre vazio, não 0");
     assert.equal(
       banco("SELECT CONCAT_WS('|', D024_Flag_Cliente, D024_Flag_Fornecedor, D024_Cnpj, D024_Nome_Fantasia) FROM D024 WHERE D024_Nome_Empresa = '" + RAZAO + "'"),
-      "S|N|" + CNPJ.escrito + "|PROVA FX",
+      "S|N|" + CNPJ.digitos + "|PROVA FX",
     );
     await foto("3-gravado");
   });
@@ -244,7 +266,7 @@ test("clientes e fornecedores no desktop", async (t) => {
     await campo("D024_Cnpj").getByRole("button", { name: "Abrir cadastro" }).click();
     // O cadastro que já existe abre na aba dele; a inclusão fica onde estava, sem perder o digitado.
     await ate(async () => (await abas()).join("|") === "Clientes|Novo cliente|" + RAZAO, "o atalho não abriu o cadastro que já existe");
-    assert.equal(banco("SELECT COUNT(*) FROM D024 WHERE D024_Cnpj = '" + CNPJ.escrito + "'"), "1");
+    assert.equal(banco("SELECT COUNT(*) FROM D024 WHERE " + DO_CNPJ), "1");
     await ficha().getByRole("button", { name: "Fechar" }).click();
     await ate(async () => (await abas()).join("|") === "Clientes|Novo cliente", "a ficha do cadastro não fechou");
     await ficha().getByRole("button", { name: "Fechar" }).click();
@@ -265,7 +287,7 @@ test("clientes e fornecedores no desktop", async (t) => {
     await ate(async () => (await selos()).includes("Fornecedor"), "o registro não ganhou o papel de fornecedor");
     assert.deepEqual(await secoes(), ["Cadastro", "Financeiro", "Fiscal"], "fornecedor não tem a seção Comercial");
     assert.equal(
-      banco("SELECT CONCAT_WS('|', COUNT(*), MAX(D024_Flag_Cliente), MAX(D024_Flag_Fornecedor)) FROM D024 WHERE D024_Cnpj = '" + CNPJ.escrito + "'"),
+      banco("SELECT CONCAT_WS('|', COUNT(*), MAX(D024_Flag_Cliente), MAX(D024_Flag_Fornecedor)) FROM D024 WHERE " + DO_CNPJ),
       "1|S|S",
     );
     await foto("8-tambem-fornecedor");
@@ -289,7 +311,7 @@ test("clientes e fornecedores no desktop", async (t) => {
     await campo("D024_Cnpj").getByRole("button", { name: "Reativar como fornecedor" }).click();
     await ate(async () => (await abas()).includes(RAZAO), "a ficha não virou a do registro");
     await ate(async () => !(await selos()).includes("Inativo") && (await selos()).includes("Fornecedor"), "o registro não voltou a ficar ativo");
-    assert.equal(banco("SELECT CONCAT_WS('|', COUNT(*), MAX(D024_Flag_Ativo)) FROM D024 WHERE D024_Cnpj = '" + CNPJ.escrito + "'"), "1|S");
+    assert.equal(banco("SELECT CONCAT_WS('|', COUNT(*), MAX(D024_Flag_Ativo)) FROM D024 WHERE " + DO_CNPJ), "1|S");
     await foto("10-reativado");
   });
 

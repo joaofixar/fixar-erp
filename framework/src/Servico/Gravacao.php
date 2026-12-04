@@ -90,6 +90,9 @@ final class Gravacao
         }
         unset($post['uploadArquivo']);
         $valores = $gravar ? self::enviados($definicao, $post) : self::carregar($banco, $definicao, $acaoId);
+        if ($gravar) {
+            $valores = self::calculo($regras, $contexto, $definicao, $valores, '')['valores'] + $valores;
+        }
         $definicao->campos = Opcoes::resolver($banco, $definicao->campos, $valores, $definicao->dependencias);
         $pedido = new Pedido(
             $tela->rota() . 'form/',
@@ -240,6 +243,27 @@ final class Gravacao
             $valores[(string) $coluna] = $texto;
         }
         return $valores;
+    }
+
+    /**
+     * Regras::calcular, só com o que a tela pode receber: campo dela, que não é somente leitura.
+     *
+     * @return array{valores: array<string, string>, aviso?: string}
+     */
+    public static function calculo(Regras $regras, Contexto $contexto, Definicao $definicao, array $valores, string $campo): array
+    {
+        $resposta = $regras->calcular($contexto, $valores, $campo);
+        $saida = array('valores' => array());
+        foreach ((array) ($resposta['valores'] ?? array()) as $id => $valor) {
+            $definido = $definicao->campos[$id] ?? null;
+            if (is_array($definido) && !FormularioGravacao::bloqueado($definido)) {
+                $saida['valores'][(string) $id] = (string) $valor;
+            }
+        }
+        if (($resposta['aviso'] ?? '') !== '') {
+            $saida['aviso'] = (string) $resposta['aviso'];
+        }
+        return $saida;
     }
 
     private static function enviados(Definicao $definicao, array $post): array

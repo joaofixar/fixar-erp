@@ -119,7 +119,6 @@ switch ($g['r'][3]) {
 		);
 		$form->definirFormularioArray($formArray);
 		
-EOT;
 
 		/**
 		* Na maioria dos casos não será necessário alterar nada daqui para baixo

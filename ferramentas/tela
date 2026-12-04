@@ -1,0 +1,467 @@
+#!/usr/bin/env php
+<?php
+
+// Cria o esqueleto de uma tela do fx em backend/prog/<modulo>/<tela>/ (ADR 0013), com o teste
+// dela em backend/testes/. Com --legado, parte do grid.php e do form.php do Hardness: lê uma vez,
+// pelo Leitor, e escreve código nativo; a tela gerada não depende do legado em execução.
+//
+//   ferramentas/tela <modulo> <tela> --legado prog/cad/cad003 [--grade <case>] [--form <case>]
+//   ferramentas/tela <modulo> <tela> --tabela D073 --permissao 9 [--titulo "Centro de custos"]
+//
+// --permissao é a C029 do menu; com --legado sai do menu do Hardness. "nenhuma" deixa a tela
+// aberta a todo perfil.
+
+namespace Fx\Ferramentas\Tela;
+
+use Fx\Framework\Construtor\Formulario;
+use Fx\Framework\Construtor\Grade;
+use Fx\Framework\Contexto;
+use Fx\Framework\Leitor\Programa;
+
+require_once dirname(__DIR__) . '/backend/autoload.php';
+
+const USO = 'uso: ferramentas/tela <modulo> <tela> (--legado prog/<modulo>/<tela> | --tabela <T>) [--permissao <C029>|nenhuma] [--titulo <texto>] [--grade <case>] [--form <case>]';
+
+/** Os argumentos: [modulo, tela, opções]. Recusa o que a rota não acharia (Rota\Tela::classe). */
+function argumentos(array $argv): array
+{
+    $soltos = array();
+    $opcoes = array();
+    for ($i = 1; $i < count($argv); $i++) {
+        if (str_starts_with($argv[$i], '--')) {
+            $nome = substr($argv[$i], 2);
+            if (!in_array($nome, array('legado', 'tabela', 'permissao', 'titulo', 'grade', 'form'), true) || !isset($argv[$i + 1])) {
+                throw new \InvalidArgumentException(USO);
+            }
+            $opcoes[$nome] = $argv[++$i];
+            continue;
+        }
+        $soltos[] = $argv[$i];
+    }
+    if (count($soltos) !== 2 || (!isset($opcoes['legado']) && !isset($opcoes['tabela']))) {
+        throw new \InvalidArgumentException(USO);
+    }
+    foreach ($soltos as $nome) {
+        if (preg_match('/^[a-z][a-z0-9]*$/', $nome) !== 1) {
+            throw new \InvalidArgumentException("nome inválido: {$nome} (use [a-z][a-z0-9]*)");
+        }
+    }
+    if (isset($opcoes['tabela']) && preg_match('/^[A-Za-z]\w*$/', $opcoes['tabela']) !== 1) {
+        throw new \InvalidArgumentException("tabela inválida: {$opcoes['tabela']}");
+    }
+    if (isset($opcoes['legado']) && preg_match('#^prog/[a-z0-9_]+/[a-z0-9_]+$#', $opcoes['legado']) !== 1) {
+        throw new \InvalidArgumentException("--legado é prog/<modulo>/<tela>: {$opcoes['legado']}");
+    }
+    if (isset($opcoes['permissao']) && $opcoes['permissao'] !== 'nenhuma' && preg_match('/^[1-9]\d*$/', $opcoes['permissao']) !== 1) {
+        throw new \InvalidArgumentException("--permissao é o número da C029 ou nenhuma: {$opcoes['permissao']}");
+    }
+    return array($soltos[0], $soltos[1], $opcoes);
+}
+
+/** O primeiro case do programa do legado. */
+function primeiroCase(string $hardness, string $arquivo): ?string
+{
+    $fonte = is_file($hardness . '/' . $arquivo) ? (string) file_get_contents($hardness . '/' . $arquivo) : '';
+    return preg_match("/case\\s+'([A-Za-z0-9_]+)'\\s*:/", $fonte, $achado) === 1 ? $achado[1] : null;
+}
+
+/** [C029, título] da entrada ativa do menu do Hardness que abre a tela $legado, ou null. */
+function doMenu(string $hardness, string $legado): ?array
+{
+    $menu = $hardness . '/bibliotecas/menu.php';
+    foreach (is_file($menu) ? file($menu) : array() as $linha) {
+        if (str_starts_with(ltrim($linha), '//') || !str_contains($linha, "menuId('{$legado}')")) {
+            continue;
+        }
+        if (preg_match("/^\\s*\\\$menu(?:\\['[^']*'\\])*\\['([^']+)'\\]\\[(\\d+)\\]/", $linha, $achado) === 1) {
+            return array((int) $achado[2], $achado[1]);
+        }
+    }
+    return null;
+}
+
+/** Captura sem o barulho do legado; a falha vira null e um aviso. */
+function capturar(callable $leitura, string $oque): mixed
+{
+    $nivel = error_reporting(E_ALL & ~E_WARNING & ~E_NOTICE & ~E_DEPRECATED);
+    ob_start();
+    try {
+        return $leitura();
+    } catch (\Throwable $erro) {
+        fwrite(STDERR, "aviso: não li {$oque} do legado ({$erro->getMessage()}); fica o esqueleto\n");
+        return null;
+    } finally {
+        ob_end_clean();
+        error_reporting($nivel);
+    }
+}
+
+/** Valor PHP como o repositório escreve: array(...) numa linha, texto entre aspas simples. */
+function literal(mixed $valor): string
+{
+    if (!is_array($valor)) {
+        return $valor === null ? 'null' : var_export($valor, true);
+    }
+    $lista = array_is_list($valor);
+    $itens = array();
+    foreach ($valor as $chave => $item) {
+        $itens[] = ($lista ? '' : var_export($chave, true) . ' => ') . literal($item);
+    }
+    return 'array(' . implode(', ', $itens) . ')';
+}
+
+/** O rótulo do legado traz "<br>", tags e entidades. */
+function rotulo(mixed $texto): string
+{
+    $limpo = preg_replace('/\s+/u', ' ', strip_tags(str_ireplace(array('<br>', '</br>', '<br/>', '<br />'), ' ', (string) $texto)));
+    return trim(html_entity_decode((string) $limpo, ENT_QUOTES | ENT_HTML5, 'UTF-8'));
+}
+
+/**
+ * O extra do grid.php em juntar/onde/agrupar/ordenar. O que não se separa assim fica num comentário.
+ *
+ * @return list<string> as linhas do construtor
+ */
+function extra(string $extra): array
+{
+    // O comentário SQL sai antes de juntar as linhas: o "-- JOIN" engoliria o resto.
+    $semComentario = preg_replace(array('/--[^\n]*/', '#/\*.*?\*/#s'), '', $extra);
+    $texto = trim((string) preg_replace('/\s+/', ' ', (string) $semComentario));
+    if ($texto === '') {
+        return array();
+    }
+    $partes = '/^(?<juntas>.*?)(?:\bWHERE\b(?<onde>.*?))?(?:\bGROUP BY\b(?<agrupar>.*?))?(?:\bORDER BY\b(?<ordem>.*?))?$/i';
+    preg_match($partes, $texto, $achado);
+    $juntas = trim($achado['juntas'] ?? '');
+    $juncao = '(?:(?:left|right|inner|cross)\s+)?(?:outer\s+)?join\s';
+    preg_match_all('/' . $juncao . '.*?(?=\s' . $juncao . '|$)/i', $juntas, $lista);
+    // Só serve se as junções, juntas, são o trecho inteiro.
+    if (implode(' ', $lista[0]) !== $juntas) {
+        return array('// O extra do grid.php não se separou; ajuste à mão: ' . $texto);
+    }
+    $linhas = array();
+    foreach ($lista[0] as $uma) {
+        $linhas[] = '->juntar(' . literal(trim($uma)) . ')';
+    }
+    foreach (array('onde' => 'onde', 'agrupar' => 'agrupar', 'ordem' => 'ordenar') as $grupo => $metodo) {
+        if (trim($achado[$grupo] ?? '') !== '') {
+            $linhas[] = '->' . $metodo . '(' . literal(trim($achado[$grupo])) . ')';
+        }
+    }
+    return $linhas;
+}
+
+/**
+ * $chave é a do formulário: a linha abre a ficha por ela. O Desenho fica com a última coluna
+ * marcada chavePrimaria, e o legado às vezes marca também a da tabela auxiliar.
+ *
+ * @return array{tabela: string, linhas: list<string>, colunas: list<string>}
+ */
+function grade(?\Fx\Framework\Definicao $legado, string $tabela, string $chave): array
+{
+    if ($legado === null) {
+        return array('tabela' => $tabela, 'linhas' => array(
+            '->ordenar(' . literal($chave) . ')',
+            '->coluna(' . literal($chave) . ", 'Código', array('chavePrimaria' => true))",
+        ), 'colunas' => array($chave));
+    }
+    $linhas = extra($legado->extra);
+    $colunas = array();
+    $chaves = array_column(array_filter($legado->colunas, static fn (array $coluna): bool => !empty($coluna['chavePrimaria'])), 'colunaValor');
+    $daLinha = in_array($chave, $chaves, true) ? $chave : ($chaves[0] ?? '');
+    foreach ($legado->colunas as $coluna) {
+        $valor = (string) ($coluna['colunaValor'] ?? '');
+        // A coluna livre é a de excluir (gExcluirLinha) ou HTML montado pelo legado.
+        if (($coluna['colunaTipo'] ?? '') === 'livre') {
+            $linhas[] = '// Fica de fora a coluna livre ' . $valor . ' (' . ($coluna['callback'] ?? '') . ').';
+            continue;
+        }
+        if (isset($coluna['callback'])) {
+            $linhas[] = '// ' . $valor . ': o legado formatava com ' . $coluna['callback'] . '(); aqui vai o valor da coluna.';
+        }
+        $opcoes = array_intersect_key($coluna, array_flip(array('chavePrimaria', 'colunaAlinhar', 'colunaExibir', 'colunaTipo')));
+        if (!empty($opcoes['chavePrimaria']) && $valor !== $daLinha) {
+            unset($opcoes['chavePrimaria']);
+        }
+        if (($opcoes['colunaExibir'] ?? false) === true) {
+            unset($opcoes['colunaExibir']);
+        }
+        $linhas[] = '->coluna(' . literal($valor) . ', ' . literal(rotulo($coluna['colunaTitulo'] ?? '')) . ($opcoes === array() ? '' : ', ' . literal($opcoes)) . ')';
+        // A coluna oculta vai no SELECT, mas não na lista.
+        if (($coluna['colunaExibir'] ?? true) !== false) {
+            $colunas[] = $valor;
+        }
+    }
+    foreach ($legado->filtros as $coluna => $filtro) {
+        $tipo = (string) ($filtro['tipo'] ?? 'texto');
+        $linhas[] = in_array($tipo, array('texto', 'numero', 'data'), true)
+            ? '->filtro(' . literal((string) $coluna) . ', ' . literal(rotulo($filtro['titulo'] ?? '')) . ($tipo === 'texto' ? '' : ', ' . literal($tipo)) . ')'
+            : '// Filtro ' . $coluna . ' do tipo ' . $tipo . ' não traduzido.';
+    }
+    return array('tabela' => $legado->origem, 'linhas' => $linhas, 'colunas' => $colunas);
+}
+
+/** @return array{tabela: string, chave: string, linhas: list<string>, campos: list<string>} */
+function formulario(?\Fx\Framework\Definicao $legado, string $tabela): array
+{
+    if ($legado === null) {
+        return array('tabela' => $tabela, 'chave' => $tabela . '_Id', 'campos' => array(), 'linhas' => array(
+            "// Os campos: ->texto('{$tabela}_Nome', 'Nome'), ->escolha(...), ->escolhaDaBase(...).",
+        ));
+    }
+    $simples = array('text' => 'texto', 'textarea' => 'areaDeTexto', 'data' => 'data', 'dataHora' => 'dataHora', 'tempo' => 'tempo', 'cnpj' => 'cnpj', 'cpf' => 'cpf', 'cep' => 'cep');
+    $linhas = array();
+    $campos = array();
+    foreach ($legado->campos as $id => $campo) {
+        $id = (string) $id;
+        $tipo = (string) ($campo['type'] ?? 'text');
+        $texto = rotulo($campo['label'] ?? '');
+        $opcoes = array_filter(
+            array_intersect_key($campo, array_flip(array('length', 'readonly', 'uppercase', 'value'))),
+            static fn (mixed $valor): bool => $valor !== null && $valor !== false,
+        );
+        $resto = $opcoes === array() ? '' : ', ' . literal($opcoes);
+        // Formulario\Gravacao ainda não grava a tabela auxiliar <T>A: o campo pareceria gravar.
+        if (str_starts_with(strtoupper($id), strtoupper($legado->tabela) . 'A_')) {
+            $linhas[] = "// Fica de fora {$id}, da tabela auxiliar {$legado->tabela}A (o fx ainda não grava nela).";
+            continue;
+        }
+        if (isset($campo['callbackRestricao'])) {
+            $linhas[] = "// {$id}: a callbackRestricao do legado não foi portada; ponha a regra em Regras::erros.";
+        }
+        if (isset($simples[$tipo])) {
+            $linha = '->' . $simples[$tipo] . '(' . literal($id) . ', ' . literal($texto) . $resto . ')';
+        } elseif (strtolower($tipo) === 'moeda') {
+            $casas = (int) ($campo['casasDecimais'] ?? 2);
+            $linha = '->valor(' . literal($id) . ', ' . literal($texto) . ', ' . $casas . $resto . ')';
+        } elseif ($tipo === 'select' && isset($campo['select']['fxOpcoes'])) {
+            $base = $campo['select']['fxOpcoes'];
+            $linha = '->escolhaDaBase(' . implode(', ', array_map('Fx\Ferramentas\Tela\literal', array(
+                $id, $texto, (string) $base['tabela'], (string) $base['id'], (string) $base['texto'], (string) $base['extra'], (bool) $base['primeira'],
+            ))) . ')';
+        } elseif ($tipo === 'select') {
+            $lista = array();
+            foreach (is_array($campo['select'] ?? null) ? $campo['select'] : array() as $opcao) {
+                $lista[(string) ($opcao['value'] ?? '')] = rotulo($opcao['title'] ?? '');
+            }
+            $linha = '->escolha(' . literal($id) . ', ' . literal($texto) . ', ' . literal($lista) . $resto . ')';
+        } elseif ($tipo === 'hidden') {
+            $linha = '->campo(' . literal($id) . ", 'hidden', " . literal($texto) . $resto . ')';
+        } else {
+            $linhas[] = "// Fica de fora {$id}, do tipo {$tipo}.";
+            continue;
+        }
+        $linhas[] = $linha;
+        $campos[] = $id;
+    }
+    return array('tabela' => $legado->tabela, 'chave' => $legado->chave, 'linhas' => $linhas, 'campos' => $campos);
+}
+
+function encadear(array $linhas): string
+{
+    return implode('', array_map(static fn (string $linha): string => "\n            " . $linha, $linhas));
+}
+
+/** @return array<string, string> caminho relativo à raiz => conteúdo */
+function arquivos(string $modulo, string $tela, array $opcoes, string $hardness): array
+{
+    $legado = $opcoes['legado'] ?? null;
+    $origem = '';
+    $definicaoGrade = null;
+    $definicaoForm = null;
+    $menu = null;
+    if ($legado !== null) {
+        if (!is_dir($hardness . '/' . $legado)) {
+            throw new \InvalidArgumentException("não existe {$legado} no Hardness");
+        }
+        $caseGrade = $opcoes['grade'] ?? primeiroCase($hardness, $legado . '/grid.php');
+        $caseForm = $opcoes['form'] ?? primeiroCase($hardness, $legado . '/form.php');
+        $contexto = new Contexto(raiz: $hardness);
+        if ($caseGrade !== null) {
+            $definicaoGrade = capturar(fn () => Grade::doLegado($legado . '/grid.php', $caseGrade, $contexto)->definicao(), "{$legado}/grid.php ({$caseGrade})");
+        }
+        if ($caseForm !== null) {
+            $definicaoForm = capturar(fn () => Formulario::doLegado($legado . '/form.php', $caseForm, $contexto)->definicao(), "{$legado}/form.php ({$caseForm})");
+        }
+        $origem = " a partir de {$legado} (grid.php: " . ($caseGrade ?? '-') . '; form.php: ' . ($caseForm ?? '-') . ')';
+        $menu = doMenu($hardness, basename($legado));
+    }
+    $tabela = $opcoes['tabela'] ?? ($definicaoForm?->tabela ?: ($definicaoGrade?->origem ?: ''));
+    if (preg_match('/^[A-Za-z]\w*$/', $tabela) !== 1) {
+        throw new \InvalidArgumentException('não achei a tabela no legado; informe --tabela');
+    }
+    $permissao = $opcoes['permissao'] ?? ($menu === null ? null : (string) $menu[0]);
+    if ($permissao === null) {
+        throw new \InvalidArgumentException('não achei a C029 no menu do Hardness; informe --permissao <C029> ou --permissao nenhuma');
+    }
+    $titulo = $opcoes['titulo'] ?? ($menu[1] ?? ucfirst($tela));
+    $form = formulario($definicaoForm, $tabela);
+    $grade = grade($definicaoGrade, $tabela, $form['chave']);
+    $namespace = 'Fx\\Prog\\' . ucfirst($modulo) . '\\' . ucfirst($tela);
+    $pasta = "backend/prog/{$modulo}/{$tela}";
+    $c029 = $permissao === 'nenhuma' ? 'null' : $permissao;
+    $deOnde = $menu === null ? '' : "\n        // menu.php: {$menu[1]} [{$menu[0]}].";
+    $semPermissao = $permissao === 'nenhuma' ? "\n        // Aberta a todo perfil (ferramentas/tela --permissao nenhuma)." : '';
+    $lit = 'Fx\Ferramentas\Tela\literal';
+    $enc = 'Fx\Ferramentas\Tela\encadear';
+    $regrasDoLegado = is_file($hardness . "/configuracoes/{$form['tabela']}.php")
+        ? " As do legado estão em\n * src/hardness3/configuracoes/{$form['tabela']}.php."
+        : '';
+
+    $saida = array();
+    $saida["{$pasta}/Tela.php"] = <<<PHP
+<?php
+
+namespace {$namespace};
+
+use Fx\\Framework\\Tela\\Base;
+
+/**
+ * {$titulo} ({$form['tabela']}). Gerada por ferramentas/tela{$origem}.
+ */
+final class Tela extends Base
+{
+    public function permissao(): ?int
+    {{$deOnde}{$semPermissao}
+        return {$c029};
+    }
+
+    public function titulo(): string
+    {
+        return {$lit($titulo)};
+    }
+
+    public function desenho(): string
+    {
+        return 'react';
+    }
+}
+
+PHP;
+    $saida["{$pasta}/Grade.php"] = <<<PHP
+<?php
+
+namespace {$namespace};
+
+use Fx\\Framework\\Construtor\\Grade as Construtor;
+use Fx\\Framework\\Contexto;
+use Fx\\Framework\\Definicao;
+use Fx\\Framework\\Tela\\Parte;
+
+final class Grade implements Parte
+{
+    public function definicao(Contexto \$contexto): Definicao
+    {
+        return Construtor::de({$lit($grade['tabela'])}){$enc($grade['linhas'])}
+            ->definicao();
+    }
+}
+
+PHP;
+    $saida["{$pasta}/Formulario.php"] = <<<PHP
+<?php
+
+namespace {$namespace};
+
+use Fx\\Framework\\Construtor\\Formulario as Construtor;
+use Fx\\Framework\\Contexto;
+use Fx\\Framework\\Definicao;
+use Fx\\Framework\\Tela\\Parte;
+
+final class Formulario implements Parte
+{
+    public function definicao(Contexto \$contexto): Definicao
+    {
+        return Construtor::de({$lit($form['tabela'])}, {$lit($form['chave'])}){$enc($form['linhas'])}
+            ->definicao();
+    }
+}
+
+PHP;
+    $saida["{$pasta}/Regras.php"] = <<<PHP
+<?php
+
+namespace {$namespace};
+
+use Fx\\Framework\\Tela\\Regras as Base;
+
+/**
+ * As regras da tela: recusa, erros, depoisDeIncluir e depoisDeAlterar (Tela\\Regras).{$regrasDoLegado}
+ */
+final class Regras extends Base
+{
+}
+
+PHP;
+    $saida["backend/testes/{$modulo}-{$tela}.php"] = teste($modulo, $tela, $c029, $grade, $form);
+    return $saida;
+}
+
+/** O teste da tela gerada, no harness (framework/testes/apoio/teste-de-tela.php). */
+function teste(string $modulo, string $tela, string $c029, array $grade, array $form): string
+{
+    $permissoes = $c029 === 'null' ? 'array()' : "array({$c029})";
+    $m = literal($modulo);
+    $t = literal($tela);
+    $recusa = $c029 === 'null' ? '' : <<<PHP
+
+[\$status] = pedirJson({$m}, {$t}, permissoes: array());
+exigir(\$status === 403, 'sem a C029 {$c029} a tela recusa');
+
+PHP;
+    $grava = '';
+    if ($form['campos'] !== array()) {
+        $post = literal(array_fill_keys($form['campos'], ''));
+        $tabela = $form['tabela'];
+        $grava = <<<PHP
+
+[\$status, , \$banco] = pedirJson({$m}, {$t}, 'form', post: {$post}, envio: true, permissoes: {$permissoes});
+exigir(\$status === 200 && str_starts_with(\$banco->passos[0] ?? '', 'INSERT INTO {$tabela} '), 'a ficha grava na {$tabela}');
+
+PHP;
+    }
+    $colunas = literal($grade['colunas']);
+    $campos = literal($form['campos']);
+    return <<<PHP
+<?php
+
+// A tela {$modulo}/{$tela}, gerada por ferramentas/tela, responde em JSON. Acrescente as regras dela.
+
+if (PHP_SAPI !== 'cli') {
+    exit(1);
+}
+
+require_once dirname(__DIR__) . '/autoload.php';
+require_once dirname(__DIR__, 2) . '/framework/testes/apoio/teste-de-tela.php';
+{$recusa}
+[\$status, \$lista] = pedirJson({$m}, {$t}, permissoes: {$permissoes});
+exigir(\$status === 200 && array_column(\$lista['colunas'], 'id') === {$colunas}, 'a lista leva as colunas');
+
+[\$status, \$ficha] = pedirJson({$m}, {$t}, 'form', permissoes: {$permissoes});
+exigir(\$status === 200 && array_column(\$ficha['campos'], 'id') === {$campos}, 'a ficha leva os campos');
+{$grava}
+PHP;
+}
+
+// O teste carrega as funções sem rodar o gerador.
+if (PHP_SAPI !== 'cli' || defined('FX_TELA_SEM_EXECUTAR')) {
+    return;
+}
+
+$raiz = dirname(__DIR__);
+try {
+    [$modulo, $tela, $opcoes] = argumentos($argv);
+    $pasta = "{$raiz}/backend/prog/{$modulo}/{$tela}";
+    if (file_exists($pasta) || file_exists("{$raiz}/backend/testes/{$modulo}-{$tela}.php")) {
+        throw new \InvalidArgumentException("já existe a tela {$modulo}/{$tela}");
+    }
+    $gerados = arquivos($modulo, $tela, $opcoes, Programa::raiz(null));
+    foreach ($gerados as $caminho => $conteudo) {
+        @mkdir(dirname("{$raiz}/{$caminho}"), 0777, true);
+        file_put_contents("{$raiz}/{$caminho}", $conteudo);
+        echo "criado: {$caminho}\n";
+    }
+} catch (\InvalidArgumentException $erro) {
+    fwrite(STDERR, "ferramentas/tela: {$erro->getMessage()}\n");
+    exit(1);
+}

@@ -1,7 +1,7 @@
 // A Fonte do servidor: a tela pedida em JSON na própria rota dela (docs/adr/0020).
 // Toda resposta é conferida contra o contrato antes de chegar à tela.
 import type * as z from "zod/mini";
-import { Conferencia, Formulario, Gravacao, Lista, Opcoes, type Fonte } from "./contrato";
+import { Calculo, Conferencia, Formulario, Gravacao, Lista, Opcoes, type Fonte } from "./contrato";
 
 // A sessão acabou (401). A tela oferece entrar de novo em vez de tentar de novo.
 export class SessaoTerminada extends Error {}
@@ -71,7 +71,15 @@ export function fonteHttp(rota: string): Fonte {
     },
     opcoes: async (campo, valor) => (await pedir(Opcoes, rota + "form/opcoes/" + consulta({ campo, valor }))).opcoes,
     conferir: (nome, dados) => pedir(Conferencia, rota + "consulta/" + encodeURIComponent(nome) + "/" + consulta(dados)),
-    comando: (nome, chave, dados = {}) =>
-      pedir(Gravacao, rota + "comando/" + encodeURIComponent(nome) + "/", new URLSearchParams({ ...dados, chave })),
+    calcular(campo, valores, chave) {
+      const corpo = new URLSearchParams({ ...valores, campo });
+      if (chave) corpo.set("acaoId", chave);
+      return pedir(Calculo, rota + "form/calcular/", corpo);
+    },
+    comando(nome, chave, dados = {}, chaves = []) {
+      const corpo = new URLSearchParams({ ...dados, chave });
+      for (const marcada of chaves) corpo.append("chaves[]", marcada);
+      return pedir(Gravacao, rota + "comando/" + encodeURIComponent(nome) + "/", corpo);
+    },
   };
 }

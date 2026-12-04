@@ -327,3 +327,63 @@ test("a tela diz quando o servidor não responde e deixa tentar de novo", async 
     await fechar();
   }
 });
+
+test("Espaço marca linhas e o comando da seleção leva as marcadas", async () => {
+  const { pagina, erros, fechar } = await abrir("/?tela=clientes");
+  try {
+    await linhas(pagina).first().waitFor();
+    const inativar = pagina.getByRole("button", { name: /^Inativar/ });
+    assert.equal(await inativar.getAttribute("aria-disabled"), "true", "sem linha marcada o comando espera");
+
+    await linhas(pagina).first().locator("td").nth(1).focus();
+    await pagina.keyboard.press("Space");
+    await pagina.keyboard.press("ArrowDown");
+    await pagina.keyboard.press("Space");
+    await pagina.keyboard.press("ArrowUp");
+    await pagina.keyboard.press("Space");
+    assert.equal(await linhas(pagina).first().getAttribute("aria-selected"), "false", "Espaço de novo desmarca");
+    assert.equal(await linhas(pagina).nth(1).getAttribute("aria-selected"), "true");
+    assert.equal((await inativar.textContent())?.trim(), "Inativar (1)", "o botão conta as marcadas");
+
+    await inativar.click();
+    await janela(pagina).getByText("Inativar 1 cliente(s)? Eles saem da lista.").waitFor();
+    await janela(pagina).getByRole("button", { name: "Confirmar" }).click();
+    await janela(pagina).waitFor({ state: "detached" });
+    await pagina.waitForFunction(() => document.querySelectorAll("[data-fx-tela-de-lista] tbody tr").length === 1);
+    assert.equal(await inativar.getAttribute("aria-disabled"), "true", "depois de agir nada fica marcado");
+    assert.deepEqual(erros, []);
+  } finally {
+    await fechar();
+  }
+});
+
+test("sair da razão social preenche o nome fantasia vazio, sem trocar o que a pessoa digitou", async () => {
+  const { pagina, erros, fechar } = await abrir("/?tela=clientes");
+  try {
+    await linhas(pagina).first().waitFor();
+    await pagina.getByRole("button", { name: "Incluir" }).click();
+    const nome = pagina.getByLabel("Razão social");
+    const fantasia = pagina.getByLabel("Nome fantasia");
+    await nome.waitFor();
+
+    await nome.fill("delta ltda");
+    await fantasia.focus();
+    // Com o foco no fantasia, o cálculo não troca o campo em uso.
+    await pagina.waitForTimeout(300);
+    assert.equal(await fantasia.inputValue(), "", "o campo com o foco fica como está");
+
+    await nome.focus();
+    await nome.fill("delta ltda");
+    await pagina.getByLabel("Telefone").focus();
+    await pagina.waitForFunction(() => document.querySelector("[data-fx-campo='fantasia'] input")?.value === "DELTA LTDA");
+
+    await fantasia.fill("DELTA");
+    await nome.focus();
+    await pagina.getByLabel("Telefone").focus();
+    await pagina.waitForTimeout(300);
+    assert.equal(await fantasia.inputValue(), "DELTA", "o fantasia preenchido fica");
+    assert.deepEqual(erros, []);
+  } finally {
+    await fechar();
+  }
+});
