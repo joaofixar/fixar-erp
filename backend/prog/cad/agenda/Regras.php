@@ -5,8 +5,8 @@ namespace Fx\Prog\Cad\Agenda;
 use Fx\Framework\Tela\Regras as Base;
 
 /**
- * As regras da tela: recusa, erros, depoisDeIncluir e depoisDeAlterar (Tela\Regras). As do legado estão em
- * src/hardness3/configuracoes/D117.php.
+ * O nome obrigatório está no formulário (D117.php:12-14). E-mail, cidade e o restante estão
+ * comentados nesse arquivo.
  */
 final class Regras extends Base
 {

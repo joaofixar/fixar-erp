@@ -12,10 +12,14 @@ final class Formulario implements Parte
     public function definicao(Contexto $contexto): Definicao
     {
         return Construtor::de('D109', 'D109_Id')
+            ->secao('Cadastro')
+            ->grupo('Identificação')
             ->texto('D109_Nome', 'Nome', array('length' => array(50, 120)))
+            ->texto('D109_Funcao', 'Função', array('length' => array(50, 90)))
             ->texto('D109_Rg', 'RG', array('length' => array(10, 15)))
             ->cpf('D109_Cpf', 'CPF')
             ->data('D109_Nascimento', 'Data Nascimento', array('length' => array(10, 15)))
+            ->grupo('Endereço')
             ->cep('D109_Cep', 'CEP', array('length' => array(10, 10)))
             // Fica de fora buttonSearchCep, do tipo button.
             ->texto('D109_Endereco', 'Endereço', array('length' => array(50, 120)))
@@ -27,6 +31,7 @@ final class Formulario implements Parte
             ->texto('D109_DDD_Telefone', 'Telefone', array('length' => array(1, 2)))
             ->texto('D109_Telefone', '', array('length' => array(14, 14)))
             ->texto('D109_Email', 'Email', array('length' => array(50, 120)))
+            ->grupo('Vínculo')
             ->data('D109_Data_Admissao', 'Admissão', array('length' => array(10, 15)))
             ->data('D109_Data_Demissao', 'Demissão', array('length' => array(10, 15)))
             ->data('D109_Data_Cadastro', 'Data Cadastro', array('value' => '04/12/2026', 'length' => array(10, 15)))
@@ -36,7 +41,8 @@ final class Formulario implements Parte
             ->tempo('D109_Carga_Horaria', 'Carga Horária Diária', array('length' => array(10, 15)))
             ->escolha('D109_Flag_Ativo', 'Ativo', array('S' => 'Sim', 'N' => 'Não'), array('value' => 'S'))
             ->texto('D109_Codigo_Barras', 'Código de barras', array('length' => array(50, 120)))
-            ->texto('D109_Funcao', 'Função', array('length' => array(50, 90)))
+            // Nome e função não vazios (D109.php:5-10). CPF e senha estão comentados lá.
+            ->obrigatorio('D109_Nome', 'D109_Funcao')
             ->definicao();
     }
 }

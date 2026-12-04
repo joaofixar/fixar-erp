@@ -146,6 +146,11 @@ $semSecao = ConstrutorFormulario::doLegado('prog/cad/cad015/form.php', 'cad015Fo
 exigir($semSecao->campos === array(), 'o usado e removido fica fora do recorte');
 exigir(!isset(ConstrutorFormulario::doLegado('prog/cad/cad015/form.php', 'cad015FormCentroDeCustos', $legado)
     ->usar('D073_Nome', 12, 'Nome')->definicao()->campos['D073_Nome']['secao']), 'sem secao, o campo nao ganha secao');
+$declarado = ConstrutorFormulario::de('D073', 'D073_Id')->secao('Cadastro')->grupo('Nome')->texto('D073_Nome', 'Nome')->definicao();
+exigir(
+    $declarado->campos['D073_Nome']['secao'] === 'Cadastro' && $declarado->campos['D073_Nome']['grupo'] === 'Nome' && $declarado->campos['D073_Nome']['largura'] === 4,
+    'o campo declarado entra na secao aberta'
+);
 
 // O select do legado: "..." vira a opção vazia sem texto, valor repetido some, e o campo nasce na
 // opção marcada. O form.php da cad001 avisa sem o $r_formId da tela.

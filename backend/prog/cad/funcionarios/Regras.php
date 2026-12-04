@@ -5,8 +5,8 @@ namespace Fx\Prog\Cad\Funcionarios;
 use Fx\Framework\Tela\Regras as Base;
 
 /**
- * As regras da tela: recusa, erros, depoisDeIncluir e depoisDeAlterar (Tela\Regras). As do legado estão em
- * src/hardness3/configuracoes/D109.php.
+ * Nome e função obrigatórios estão no formulário (D109.php:5-10). CPF, código de barras e senha
+ * estão comentados nesse arquivo. A carga horária já nasce como tempo, que é o camposTipo de lá.
  */
 final class Regras extends Base
 {

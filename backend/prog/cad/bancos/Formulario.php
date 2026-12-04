@@ -12,6 +12,8 @@ final class Formulario implements Parte
     public function definicao(Contexto $contexto): Definicao
     {
         return Construtor::de('D007', 'D007_Id')
+            ->secao('Cadastro')
+            ->grupo('Conta')
             ->texto('D007_Nome_Banco', 'Nome da Conta', array('length' => array(20, 30)))
             // Fica de fora D007_D062_Id, do tipo pesquisa.
             ->texto('D007_Numero_Agencia', 'Agência', array('length' => array(6, 6)))
@@ -19,6 +21,7 @@ final class Formulario implements Parte
             ->texto('D007_Numero_Conta', 'Número da Conta', array('length' => array(10, 10)))
             ->texto('D007_Digito_Verificador_Conta', 'Dígito Conta', array('length' => array(1, 3)))
             ->cnpj('D007_CNPJ', 'CNPJ')
+            ->grupo('Contato')
             ->texto('D007_Nome_Contato', 'Contato', array('length' => array(18, 30)))
             ->texto('D007_DDD_Telefone', 'Telefone', array('length' => array(1, 2)))
             ->texto('D007_Telefone', '', array('length' => array(10, 9)))
@@ -27,6 +30,8 @@ final class Formulario implements Parte
             ->areaDeTexto('D007_Observacao', 'Observação', array('length' => array(3, 60)))
             ->escolha('D007_Flag_Emite_Cupom', 'Emite Cupom', array('N' => 'Não', 'S' => 'Sim'), array('value' => 'N'))
             ->texto('D007_Posto_Cooperativa', 'Posto Cooperativa', array('length' => array(2, 2)))
+            ->secao('Configuração')
+            ->grupo('Cobrança')
             ->texto('D007_Nome_Conta', 'Nome Empresa', array('length' => array(30, 30)))
             ->texto('D007_Codigo_Cedente', 'Código Cedente', array('length' => array(12, 12)))
             ->texto('D007_Numero_Range', 'Número Range', array('length' => array(12, 12)))
@@ -37,6 +42,7 @@ final class Formulario implements Parte
             ->texto('D007_Numero_Contrato', 'Número do Contrato', array('length' => array(10, 10)))
             ->texto('D007_Codigo_Baixa', 'Código da Baixa', array('length' => array(30, 30)))
             ->texto('D007_Nosso_Numero', 'Nosso Número(Último)', array('length' => array(15, 15)))
+            ->grupo('Boleto')
             ->escolha('D007_Aceite', 'Aceite', array('S' => 'Sim', 'N' => 'Não'), array('value' => 'N'))
             ->texto('D007_Especie', 'Espécie', array('value' => 'R$', 'length' => array(30, 30)))
             ->texto('D007_Especie_Documento', 'Espécie Doc', array('length' => array(30, 30)))
@@ -45,6 +51,7 @@ final class Formulario implements Parte
             ->valor('D007_Percentual_Multa', '% Multa após o vencimento', 2, array('length' => array(15, 15)))
             ->areaDeTexto('D007_Instrucoes_Boleto', 'Instruções Boleto', array('length' => array(3, 60)))
             ->campo('D007_C004_Id', 'hidden', 'EmpresaAtual', array('value' => (string) $contexto->empresa))
+            ->grupo('Protesto')
             ->texto('D007_Instrucao_Protesto_1', 'Instr.Protesto 1', array('length' => array(30, 30)))
             ->texto('D007_Instrucao_Protesto_2', 'Instr.Protesto 2', array('length' => array(30, 30)))
             ->texto('D007_Instrucao_Cobranca_2', 'Instr.Cobrança', array('length' => array(30, 30)))

@@ -22,6 +22,8 @@ final class Formulario implements Parte
             ->escolhaDaBase('D117_D018_Id', 'Estado', 'D018', 'D018_Id', 'D018_UF', '', true)
             ->escolhaDaBase('D117_D020_Id', 'Cidade', 'D020', 'D020_Id', 'D020_Nome_Cidade', '', true)
             ->areaDeTexto('D117_Observacao', 'Obervação', array('length' => array(3, 27)))
+            // O nome não pode ficar vazio (D117.php:12-14). O resto do arquivo está comentado.
+            ->obrigatorio('D117_Nome')
             ->definicao();
     }
 }

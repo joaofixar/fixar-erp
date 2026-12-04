@@ -132,7 +132,20 @@ final class Formulario
     /** Campo com as chaves do legado ($opcoes: required, length, readonly, uppercase...). */
     public function campo(string $id, string $tipo, string $rotulo, array $opcoes = array()): self
     {
-        $this->campos[$id] = array('name' => $id, 'label' => $rotulo, 'type' => $tipo) + $opcoes;
+        $campo = array('name' => $id, 'label' => $rotulo, 'type' => $tipo) + $opcoes;
+        // A seção aberta vale para o campo declarado, como o usar() vale para o campo do legado.
+        if ($this->secao !== '' && !isset($campo['secao'])) {
+            $campo['secao'] = $this->secao;
+            $campo['grupo'] = $this->grupo;
+            if (!isset($campo['largura']) && $tipo !== 'hidden') {
+                $campo['largura'] = match ($tipo) {
+                    'textarea' => 12,
+                    'moeda', 'data', 'dataHora', 'tempo', 'cep', 'cnpj', 'cpf' => 3,
+                    default => 4,
+                };
+            }
+        }
+        $this->campos[$id] = $campo;
         return $this;
     }
 

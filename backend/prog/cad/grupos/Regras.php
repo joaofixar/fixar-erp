@@ -5,7 +5,7 @@ namespace Fx\Prog\Cad\Grupos;
 use Fx\Framework\Tela\Regras as Base;
 
 /**
- * As regras da tela: recusa, erros, depoisDeIncluir e depoisDeAlterar (Tela\Regras).
+ * Não há configuracoes para a D046.
  */
 final class Regras extends Base
 {
