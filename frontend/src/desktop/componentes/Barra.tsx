@@ -1,5 +1,6 @@
-// A barra de ações da tela. Fica sempre no mesmo lugar, em cima, com a ação principal
-// primeiro. O que sobra à direita é lugar de informação, não de ação.
+// A barra de ações da tela de lista. Fica sempre no mesmo lugar, em cima, com a ação
+// principal primeiro. O que sobra à direita é lugar de informação, não de ação.
+// A ficha não usa a barra: as ações dela ficam no cabeçalho, ao lado do nome do registro.
 import type * as React from "react";
 
 type Props = {

@@ -34,7 +34,7 @@ function colocarPop(html: string, ancora: Element | null, lado: Lado): void {
   }
   pop.style.top = rect.bottom + 4 + "px";
   pop.style.left = "0px";
-  let esquerda = lado === "direita" ? rect.right - pop.offsetWidth : rect.left + 8;
+  let esquerda = lado === "direita" ? rect.right - pop.offsetWidth : rect.left;
   if (esquerda < 8) esquerda = 8;
   pop.style.left = esquerda + "px";
 }
@@ -42,7 +42,7 @@ function colocarPop(html: string, ancora: Element | null, lado: Lado): void {
 function sincronizarPop(): void {
   switch (estado.pop) {
     case "empresa":
-      colocarPop(htmlPopEmpresa(), document.querySelector("[data-fx-marca]"), "esquerda");
+      colocarPop(htmlPopEmpresa(), document.querySelector("[data-fx-empresa]"), "esquerda");
       return;
     case "grupo":
       colocarPop(

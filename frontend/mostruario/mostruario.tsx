@@ -340,6 +340,7 @@ function ListaComFicha({ fonte, tomarFoco }: { fonte: Fonte; tomarFoco: boolean 
       },
       // Aqui ninguém fecha a ficha por fora dela.
       aoPedirFechamento: () => () => {},
+      marcarAlterada: () => {},
     }),
     [],
   );
@@ -430,7 +431,7 @@ function Mostruario() {
       <Secao id="campos" titulo="Campos">
         <Campos />
       </Secao>
-      <Secao id="icones" titulo="Ícones, por função">
+      <Secao id="icones" titulo="Ícones, por estado">
         <Icones />
       </Secao>
       <Secao id="avisos" titulo="Aviso">

@@ -205,6 +205,7 @@
     sino: '<path d="M6 9a6 6 0 1 1 12 0c0 7 3 7 3 9H3c0-2 3-2 3-9"/><path d="M10 20a2 2 0 0 0 4 0"/>',
     sair: '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/>',
     marcado: '<path d="M20 6 9 17l-5-5"/>',
+    empresa: '<path d="M12 10h.01"/><path d="M12 14h.01"/><path d="M12 6h.01"/><path d="M16 10h.01"/><path d="M16 14h.01"/><path d="M16 6h.01"/><path d="M8 10h.01"/><path d="M8 14h.01"/><path d="M8 6h.01"/><path d="M9 22v-3a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v3"/><rect x="4" y="2" width="16" height="20" rx="2"/>',
     casa: '<path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
     fora: '<path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>',
     funil: '<path d="M10 20a1 1 0 0 0 .553.895l2 1A1 1 0 0 0 14 21v-7a2 2 0 0 1 .517-1.341L21.74 4.67A1 1 0 0 0 21 3H3a1 1 0 0 0-.742 1.67l7.225 7.989A2 2 0 0 1 10 14z"/>',
@@ -616,32 +617,16 @@
 
   // src/shell/topo.ts
   var ROTULO_DO_POP2 = 'class="tw:px-2 tw:pb-1 tw:pt-1.5 tw:text-cromado-rotulo tw:font-semibold tw:uppercase tw:tracking-wide tw:text-muted"';
-  function pintarCaminho() {
-    const caminho = document.getElementById("fx-caminho");
-    if (!caminho) return;
-    const separador = icone("seta", 14, "tw:shrink-0 tw:text-scroll-handle");
-    if (estado.visivel == null) {
-      caminho.innerHTML = icone("casa", 15, "tw:shrink-0 tw:text-muted") + '<span class="tw:truncate tw:font-medium tw:text-ink">Início</span>';
-      return;
-    }
-    const entrada = entradaDaRaiz(estado.visivel);
-    const aba = estado.abas[indiceDaAba(estado.visivel)];
-    const atual = entrada ? entrada.nome : aba ? aba.titulo : String(estado.visivel);
-    caminho.innerHTML = (entrada ? '<span class="tw:shrink-0 tw:text-muted">' + escapar(entrada.grupo) + "</span>" + separador : "") + '<span class="tw:truncate tw:font-medium tw:text-ink" aria-current="page">' + escapar(atual) + "</span>";
-  }
   function pintarEmpresa() {
     const caixa = document.getElementById("fx-empresa");
     if (!caixa) return;
-    const curto = nomeCurto();
-    const completo = nomeCompleto();
-    const lista = empresas();
-    if (lista.length < 2) {
-      caixa.innerHTML = '<p class="tw:m-0 tw:truncate tw:text-cromado-rotulo tw:text-side-muted" title="' + escapar(completo) + '">' + escapar(curto) + "</p>";
-    } else {
-      caixa.innerHTML = '<button type="button" data-fx-empresa class="tw:block tw:w-full tw:truncate tw:p-0 tw:text-left tw:text-cromado-rotulo tw:text-side-muted" title="' + escapar(completo) + '" aria-expanded="' + (estado.pop === "empresa" ? "true" : "false") + '" aria-label="Empresa">' + escapar(curto) + "</button>";
+    const nome = nomeCompleto();
+    const miolo = icone("empresa", 16, "tw:shrink-0 tw:text-muted") + '<span class="tw:min-w-0 tw:truncate tw:font-medium">' + escapar(nome) + "</span>";
+    if (empresas().length < 2) {
+      caixa.innerHTML = '<p class="tw:m-0 tw:flex tw:min-w-0 tw:items-center tw:gap-2 tw:px-2 tw:text-ink" title="' + escapar(nome) + '">' + miolo + "</p>";
+      return;
     }
-    const troca = document.querySelector("[data-fx-troca]");
-    if (troca) troca.hidden = lista.length < 2;
+    caixa.innerHTML = '<button type="button" data-fx-empresa class="tw:flex tw:h-8 tw:min-w-0 tw:items-center tw:gap-2 tw:rounded-md tw:px-2 tw:text-ink tw:hover:bg-black/5" title="' + escapar(nome) + '" aria-label="Empresa: ' + escapar(nome) + '. Trocar de empresa" aria-haspopup="listbox" aria-expanded="' + (estado.pop === "empresa" ? "true" : "false") + '">' + miolo + icone("subirDescer", 14, "tw:shrink-0 tw:text-muted") + "</button>";
   }
   function htmlPopEmpresa() {
     const atual = empresaAtual();
@@ -709,14 +694,14 @@
     }
     pop.style.top = rect.bottom + 4 + "px";
     pop.style.left = "0px";
-    let esquerda = lado === "direita" ? rect.right - pop.offsetWidth : rect.left + 8;
+    let esquerda = lado === "direita" ? rect.right - pop.offsetWidth : rect.left;
     if (esquerda < 8) esquerda = 8;
     pop.style.left = esquerda + "px";
   }
   function sincronizarPop() {
     switch (estado.pop) {
       case "empresa":
-        colocarPop(htmlPopEmpresa(), document.querySelector("[data-fx-marca]"), "esquerda");
+        colocarPop(htmlPopEmpresa(), document.querySelector("[data-fx-empresa]"), "esquerda");
         return;
       case "grupo":
         colocarPop(
@@ -990,7 +975,6 @@
     if (!faixa) return;
     faixa.innerHTML = htmlFaixa();
     mostrarVisivel(faixa);
-    pintarCaminho();
     atualizarMenu();
     if (!document.getElementById("fx-trabalho")) montarTrabalho();
     atualizarTrabalho();
@@ -1132,6 +1116,7 @@
   var carga = null;
   var montadas = /* @__PURE__ */ new Set();
   var origens = /* @__PURE__ */ new Map();
+  var pedidas = /* @__PURE__ */ new Map();
   var fichas = 0;
   function carregar() {
     carga ?? (carga = new Promise((pronto, falhou) => {
@@ -1158,6 +1143,12 @@
   var desktop = {
     abrirFicha(no, chave, titulo) {
       const rota = no.getAttribute("data-fx-tela") ?? "";
+      const pedida = chave === "" ? void 0 : pedidas.get(rota + "?" + chave);
+      if (pedida && indiceDaAba(pedida) >= 0) {
+        mostrarAba(pedida);
+        for (const outra of telasDaRaiz(pedida)) window.fxTelas?.retomar(outra);
+        return;
+      }
       for (const outra of montadas) {
         const raiz2 = raizDe(outra);
         if (chave === "" || !raiz2 || !outra.isConnected) continue;
@@ -1171,6 +1162,7 @@
       const raiz = "fx-ficha-" + fichas;
       const origem = raizDe(no);
       if (origem) origens.set(raiz, origem);
+      if (chave !== "") pedidas.set(rota + "?" + chave, raiz);
       window.abrirJanela(
         false,
         raiz,
@@ -1198,6 +1190,9 @@
       if (raiz) fecharTela(raiz, true);
     }
   };
+  function abasAlteradas() {
+    return estado.abas.filter((aba) => telasDaRaiz(aba.raiz).some((no) => window.fxTelas?.alterada(no)));
+  }
   function fecharTela(raiz, decidido = false) {
     if (raiz == null) return;
     if (!decidido) {
@@ -1448,12 +1443,66 @@
     arrumar();
   }
 
+  // src/shell/pergunta.ts
+  var aoConfirmar = null;
+  var focoDeAntes = null;
+  function perguntaAberta() {
+    return document.getElementById("fx-pergunta") !== null;
+  }
+  function fecharPergunta() {
+    const camada = document.getElementById("fx-pergunta");
+    if (!camada) return;
+    camada.remove();
+    aoConfirmar = null;
+    if (focoDeAntes instanceof HTMLElement && focoDeAntes.isConnected) focoDeAntes.focus();
+    focoDeAntes = null;
+  }
+  var BOTAO = "tw:h-8 tw:rounded-md tw:border tw:border-solid tw:bg-paper tw:px-3 tw:font-medium tw:outline-none tw:focus-visible:shadow-foco";
+  function perguntar(pergunta) {
+    fecharPergunta();
+    focoDeAntes = document.activeElement;
+    aoConfirmar = pergunta.aoConfirmar;
+    const camada = document.createElement("div");
+    camada.id = "fx-pergunta";
+    camada.innerHTML = '<div data-fx-pergunta-fundo class="tw:fixed tw:inset-0 tw:z-200000 tw:bg-side/40"></div><div role="alertdialog" aria-modal="true" aria-labelledby="fx-pergunta-titulo" aria-describedby="fx-pergunta-texto" class="tw:fixed tw:top-1/2 tw:left-1/2 tw:z-200001 tw:flex tw:w-[min(440px,calc(100%-32px))] tw:-translate-x-1/2 tw:-translate-y-1/2 tw:flex-col tw:gap-3 tw:rounded-xl tw:border tw:border-solid tw:border-line tw:bg-paper tw:p-4 tw:font-sans tw:text-cromado tw:text-ink tw:shadow-flutuante"><h2 id="fx-pergunta-titulo" class="tw:m-0 tw:text-cromado-titulo tw:font-semibold">' + escapar(pergunta.titulo) + '</h2><div id="fx-pergunta-texto" class="tw:flex tw:flex-col tw:gap-2"><p class="tw:m-0 tw:text-muted">' + escapar(pergunta.texto) + '</p><ul class="tw:m-0 tw:max-h-40 tw:list-none tw:overflow-auto tw:rounded-md tw:border tw:border-solid tw:border-line tw:bg-header tw:p-0">' + pergunta.itens.map(
+      (item) => '<li class="tw:truncate tw:border-0 tw:border-b tw:border-solid tw:border-grid-line tw:px-2.5 tw:py-1.5 tw:font-medium tw:last:border-b-0">' + escapar(item) + "</li>"
+    ).join("") + '</ul></div><div class="tw:flex tw:justify-end tw:gap-1.5"><button type="button" data-fx-pergunta-voltar class="' + BOTAO + ' tw:border-line-strong tw:text-ink tw:hover:bg-hover">Voltar</button><button type="button" data-fx-pergunta-confirmar class="' + BOTAO + ' tw:border-danger-line tw:text-danger tw:hover:bg-danger-soft">' + escapar(pergunta.confirmar) + "</button></div></div>";
+    document.body.appendChild(camada);
+    camada.querySelector("[data-fx-pergunta-fundo]")?.addEventListener("click", fecharPergunta);
+    camada.querySelector("[data-fx-pergunta-voltar]")?.addEventListener("click", fecharPergunta);
+    camada.querySelector("[data-fx-pergunta-confirmar]")?.addEventListener("click", () => {
+      const seguir = aoConfirmar;
+      fecharPergunta();
+      seguir?.();
+    });
+    camada.querySelector("[data-fx-pergunta-voltar]")?.focus();
+  }
+  function andarNaPergunta(paraTras) {
+    const botoes = Array.from(document.querySelectorAll("#fx-pergunta button"));
+    if (!botoes.length) return;
+    const atual = botoes.indexOf(document.activeElement);
+    const proximo = (atual + (paraTras ? -1 : 1) + botoes.length) % botoes.length;
+    botoes[proximo]?.focus();
+  }
+
   // src/shell/teclado.ts
   function consumir(evento) {
     evento.preventDefault();
     evento.stopPropagation();
   }
   function aoTecla(evento) {
+    if (perguntaAberta()) {
+      if (evento.key === "Escape") {
+        consumir(evento);
+        fecharPergunta();
+      } else if (evento.key === "Tab") {
+        consumir(evento);
+        andarNaPergunta(evento.shiftKey);
+      } else {
+        evento.stopPropagation();
+      }
+      return;
+    }
     const ctrlK = evento.ctrlKey && !evento.metaKey && !evento.altKey && !evento.shiftKey && evento.key && evento.key.toLowerCase() === "k";
     if (ctrlK) {
       if (!document.getElementById("fx-shell")) return;
@@ -1582,6 +1631,25 @@
       fecharPops();
       return;
     }
+    const alteradas = abasAlteradas();
+    if (!alteradas.length) {
+      executar(select2, nomeDaTroca, id);
+      return;
+    }
+    fecharPops();
+    const deEmpresa = nomeDaTroca === "changeEmpresaAtual";
+    perguntar({
+      titulo: "Há alterações não gravadas",
+      texto: "Trocar de " + (deEmpresa ? "empresa" : "usuário") + " fecha todas as abas. O que não foi gravado " + (alteradas.length === 1 ? "nesta aba" : "nestas abas") + " se perde:",
+      itens: alteradas.map((aba) => aba.titulo),
+      confirmar: "Descartar e trocar",
+      aoConfirmar: () => executar(select2, nomeDaTroca, id)
+    });
+  }
+  function executar(select2, nomeDaTroca, id) {
+    const troca = window[nomeDaTroca];
+    const jq2 = window.jQuery;
+    if (typeof troca !== "function" || !jq2) return;
     select2.value = String(id);
     const ajax = jq2.ajax;
     jq2.ajax = function(...argumentos) {
@@ -1615,7 +1683,7 @@
     }
   }
   function htmlShell() {
-    return '<aside class="tw:flex tw:min-h-0 tw:min-w-0 tw:flex-col tw:overflow-hidden tw:bg-side tw:text-side-ink"><div data-fx-marca class="tw:relative tw:flex tw:h-13 tw:shrink-0 tw:items-center tw:gap-2.5 tw:border-b tw:border-white/10 tw:px-3"><img data-fx-logo src="/fx/fixar-branca.png" alt="Fixar Industrial" width="48" height="24" class="tw:block tw:h-6 tw:w-12 tw:shrink-0"><div data-fx-rotulo class="tw:min-w-0 tw:flex-1"><p class="tw:m-0 tw:truncate tw:text-cromado-titulo tw:font-semibold tw:leading-tight tw:text-white">FX ERP</p><div id="fx-empresa"></div></div><span data-fx-rotulo data-fx-troca hidden class="tw:pointer-events-none tw:shrink-0 tw:text-side-muted">' + icone("subirDescer", 16) + '</span></div><nav id="fx-menu" aria-label="Menu" class="tw:min-h-0 tw:flex-1 tw:overflow-y-auto tw:overflow-x-hidden tw:pb-4">' + htmlMenu() + '</nav></aside><div class="tw:grid tw:min-h-0 tw:min-w-0 tw:grid-rows-[52px_40px_minmax(0,1fr)]"><header class="tw:flex tw:min-w-0 tw:items-center tw:gap-2 tw:border-b tw:border-line tw:bg-paper tw:pl-2 tw:pr-3"><button type="button" data-fx-recolher class="tw:grid tw:size-8 tw:shrink-0 tw:place-items-center tw:rounded-md tw:text-muted tw:hover:bg-black/5 tw:hover:text-ink">' + icone("painel", 18) + '</button><span aria-hidden="true" class="tw:h-4 tw:w-px tw:shrink-0 tw:bg-line"></span><nav id="fx-caminho" aria-label="Caminho" class="tw:flex tw:min-w-0 tw:flex-1 tw:items-center tw:gap-1.5 tw:px-1"></nav><button type="button" data-fx-pesquisar class="tw:flex tw:h-8 tw:w-56 tw:shrink-0 tw:items-center tw:gap-2 tw:rounded-md tw:border tw:border-solid tw:border-line tw:bg-header tw:px-2.5 tw:text-muted tw:hover:border-scroll-handle tw:hover:text-ink" aria-label="Pesquisar o menu">' + icone("lupa", 15, "tw:shrink-0") + '<span class="tw:flex-1 tw:text-left">Pesquisar…</span><kbd data-fx-tecla>Ctrl K</kbd></button><button type="button" data-fx-apps hidden class="tw:grid tw:size-8 tw:shrink-0 tw:place-items-center tw:rounded-md tw:text-muted tw:hover:bg-black/5 tw:hover:text-ink" aria-label="Apps" title="Apps" aria-haspopup="menu" aria-expanded="false">' + icone("grade", 18) + '</button><button type="button" data-fx-sino class="tw:relative tw:grid tw:size-8 tw:shrink-0 tw:place-items-center tw:rounded-md tw:text-muted tw:hover:bg-black/5 tw:hover:text-ink" aria-label="Alertas" aria-haspopup="dialog" aria-expanded="false">' + icone("sino", 18) + '<span data-fx-sino-contagem hidden aria-hidden="true" class="tw:pointer-events-none tw:absolute tw:top-0.5 tw:right-0.5 tw:min-w-3.5 tw:rounded-full tw:bg-accent tw:px-0.5 tw:text-center tw:text-[10px] tw:font-semibold tw:leading-3.5 tw:text-white"></span></button><div id="fx-avatar" class="tw:relative tw:shrink-0"></div></header><div id="fx-faixa" role="tablist" aria-label="Telas abertas" class="tw:flex tw:min-w-0 tw:items-center tw:gap-1 tw:overflow-x-auto tw:bg-canvas tw:px-2"></div><div id="fx-area" class="tw:min-h-0 tw:min-w-0"></div></div>';
+    return '<aside class="tw:flex tw:min-h-0 tw:min-w-0 tw:flex-col tw:overflow-hidden tw:bg-side tw:text-side-ink"><div data-fx-marca class="tw:relative tw:flex tw:h-13 tw:shrink-0 tw:items-center tw:gap-2.5 tw:border-b tw:border-white/10 tw:px-3"><img data-fx-logo src="/fx/fixar-branca.png" alt="Fixar Industrial" width="48" height="24" class="tw:block tw:h-6 tw:w-12 tw:shrink-0"><p data-fx-rotulo class="tw:m-0 tw:min-w-0 tw:flex-1 tw:truncate tw:text-cromado-titulo tw:font-semibold tw:text-white">FX ERP</p></div><nav id="fx-menu" aria-label="Menu" class="tw:min-h-0 tw:flex-1 tw:overflow-y-auto tw:overflow-x-hidden tw:pb-4">' + htmlMenu() + '</nav></aside><div class="tw:grid tw:min-h-0 tw:min-w-0 tw:grid-rows-[52px_40px_minmax(0,1fr)]"><header class="tw:flex tw:min-w-0 tw:items-center tw:gap-2 tw:border-b tw:border-line tw:bg-paper tw:pl-2 tw:pr-3"><button type="button" data-fx-recolher class="tw:grid tw:size-8 tw:shrink-0 tw:place-items-center tw:rounded-md tw:text-muted tw:hover:bg-black/5 tw:hover:text-ink">' + icone("painel", 18) + '</button><span aria-hidden="true" class="tw:h-4 tw:w-px tw:shrink-0 tw:bg-line"></span><div id="fx-empresa" class="tw:flex tw:min-w-0 tw:flex-1 tw:items-center"></div><button type="button" data-fx-pesquisar class="tw:flex tw:h-8 tw:w-56 tw:shrink-0 tw:items-center tw:gap-2 tw:rounded-md tw:border tw:border-solid tw:border-line tw:bg-header tw:px-2.5 tw:text-muted tw:hover:border-scroll-handle tw:hover:text-ink" aria-label="Pesquisar o menu">' + icone("lupa", 15, "tw:shrink-0") + '<span class="tw:flex-1 tw:text-left">Pesquisar…</span><kbd data-fx-tecla>Ctrl K</kbd></button><button type="button" data-fx-apps hidden class="tw:grid tw:size-8 tw:shrink-0 tw:place-items-center tw:rounded-md tw:text-muted tw:hover:bg-black/5 tw:hover:text-ink" aria-label="Apps" title="Apps" aria-haspopup="menu" aria-expanded="false">' + icone("grade", 18) + '</button><button type="button" data-fx-sino class="tw:relative tw:grid tw:size-8 tw:shrink-0 tw:place-items-center tw:rounded-md tw:text-muted tw:hover:bg-black/5 tw:hover:text-ink" aria-label="Alertas" aria-haspopup="dialog" aria-expanded="false">' + icone("sino", 18) + '<span data-fx-sino-contagem hidden aria-hidden="true" class="tw:pointer-events-none tw:absolute tw:top-0.5 tw:right-0.5 tw:min-w-3.5 tw:rounded-full tw:bg-accent tw:px-0.5 tw:text-center tw:text-[10px] tw:font-semibold tw:leading-3.5 tw:text-white"></span></button><div id="fx-avatar" class="tw:relative tw:shrink-0"></div></header><div id="fx-faixa" role="tablist" aria-label="Telas abertas" class="tw:flex tw:min-w-0 tw:items-center tw:gap-1 tw:overflow-x-auto tw:bg-canvas tw:px-2"></div><div id="fx-area" class="tw:min-h-0 tw:min-w-0"></div></div>';
   }
   function alternarRecolhida() {
     estado.recolhida = !estado.recolhida;
@@ -1778,7 +1846,6 @@
     shell.innerHTML = htmlShell();
     document.body.appendChild(shell);
     aplicarRecolhida();
-    pintarCaminho();
     observarContagem();
     document.getElementById("messageAlert")?.addEventListener("click", aoClicarNoPainel);
     redesenharAcesso();

@@ -23,7 +23,6 @@ import { gravarPreferencia } from "./shell/preferencias";
 import { alternarGrupo, aplicarRecolhida, htmlMenu } from "./shell/sidebar";
 import { aoTecla, cercarAtalhosDoHardness, tirarAtalhosDoMenu, tirarTeclasDoMenu } from "./shell/teclado";
 import { fecharTela } from "./shell/telas";
-import { pintarCaminho } from "./shell/topo";
 import { atualizarTrabalho, montarTrabalho } from "./shell/trabalho";
 import { trocar } from "./shell/troca";
 
@@ -42,12 +41,8 @@ function htmlShell(): string {
     '<aside class="tw:flex tw:min-h-0 tw:min-w-0 tw:flex-col tw:overflow-hidden tw:bg-side tw:text-side-ink">' +
     '<div data-fx-marca class="tw:relative tw:flex tw:h-13 tw:shrink-0 tw:items-center tw:gap-2.5 tw:border-b tw:border-white/10 tw:px-3">' +
     '<img data-fx-logo src="/fx/fixar-branca.png" alt="Fixar Industrial" width="48" height="24" class="tw:block tw:h-6 tw:w-12 tw:shrink-0">' +
-    '<div data-fx-rotulo class="tw:min-w-0 tw:flex-1">' +
-    '<p class="tw:m-0 tw:truncate tw:text-cromado-titulo tw:font-semibold tw:leading-tight tw:text-white">FX ERP</p>' +
-    '<div id="fx-empresa"></div></div>' +
-    '<span data-fx-rotulo data-fx-troca hidden class="tw:pointer-events-none tw:shrink-0 tw:text-side-muted">' +
-    icone("subirDescer", 16) +
-    "</span></div>" +
+    '<p data-fx-rotulo class="tw:m-0 tw:min-w-0 tw:flex-1 tw:truncate tw:text-cromado-titulo tw:font-semibold tw:text-white">FX ERP</p>' +
+    "</div>" +
     '<nav id="fx-menu" aria-label="Menu" class="tw:min-h-0 tw:flex-1 tw:overflow-y-auto tw:overflow-x-hidden tw:pb-4">' +
     htmlMenu() +
     "</nav></aside>" +
@@ -57,7 +52,7 @@ function htmlShell(): string {
     icone("painel", 18) +
     "</button>" +
     '<span aria-hidden="true" class="tw:h-4 tw:w-px tw:shrink-0 tw:bg-line"></span>' +
-    '<nav id="fx-caminho" aria-label="Caminho" class="tw:flex tw:min-w-0 tw:flex-1 tw:items-center tw:gap-1.5 tw:px-1"></nav>' +
+    '<div id="fx-empresa" class="tw:flex tw:min-w-0 tw:flex-1 tw:items-center"></div>' +
     '<button type="button" data-fx-pesquisar class="tw:flex tw:h-8 tw:w-56 tw:shrink-0 tw:items-center tw:gap-2 tw:rounded-md tw:border tw:border-solid tw:border-line tw:bg-header tw:px-2.5 tw:text-muted tw:hover:border-scroll-handle tw:hover:text-ink" aria-label="Pesquisar o menu">' +
     icone("lupa", 15, "tw:shrink-0") +
     '<span class="tw:flex-1 tw:text-left">Pesquisar…</span>' +
@@ -259,7 +254,6 @@ function montar(): void {
   shell.innerHTML = htmlShell();
   document.body.appendChild(shell);
   aplicarRecolhida();
-  pintarCaminho();
   observarContagem();
   document.getElementById("messageAlert")?.addEventListener("click", aoClicarNoPainel);
   redesenharAcesso();

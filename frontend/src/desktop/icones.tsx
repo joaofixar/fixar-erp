@@ -1,42 +1,15 @@
-// Os ícones do desktop, num lugar só: a mesma função tem o mesmo ícone em toda tela
-// (CODING_STANDARDS.md, Frontend), como o atalho em atalhos.ts. A tela pede o ícone pelo
-// nome da função, não pelo desenho: trocar o desenho de "incluir" é mexer só aqui.
+// Os ícones do desktop, num lugar só: o mesmo estado tem o mesmo ícone em toda tela
+// (CODING_STANDARDS.md, Frontend). A tela pede o ícone pelo nome, não pelo desenho: trocar o
+// desenho de "atencao" é mexer só aqui.
+//
+// Botão com rótulo não leva ícone: o rótulo e o atalho já dizem o que ele faz. O ícone fica
+// para o estado (aviso, confirmação) e para o controle que não tem rótulo.
 //
 // Os desenhos são do lucide-react. O empacotador leva só os que esta tabela cita.
-import {
-  ArrowLeft,
-  ChevronDown,
-  CircleAlert,
-  CircleCheck,
-  FilterX,
-  Info,
-  ListFilter,
-  Plus,
-  RefreshCw,
-  RotateCcw,
-  Save,
-  SquareArrowOutUpRight,
-  TriangleAlert,
-  UserPlus,
-  X,
-  type LucideIcon,
-} from "lucide-react";
+import { ChevronDown, CircleAlert, CircleCheck, Info, TriangleAlert, type LucideIcon } from "lucide-react";
 import { cx } from "./classes";
 
 export const ICONES = {
-  incluir: Plus,
-  atualizar: RefreshCw,
-  filtrar: ListFilter,
-  limpar: FilterX,
-  gravar: Save,
-  cancelar: X,
-  fechar: X,
-  voltar: ArrowLeft,
-  // Abre o registro em outra aba do desktop.
-  abrir: SquareArrowOutUpRight,
-  // Dá mais um papel ao mesmo cadastro (cliente que passa a ser também fornecedor).
-  tornar: UserPlus,
-  reativar: RotateCcw,
   seta: ChevronDown,
   erro: CircleAlert,
   atencao: TriangleAlert,

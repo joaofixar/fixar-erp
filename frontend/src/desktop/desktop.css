@@ -41,6 +41,8 @@
     text-indent: 0;
     text-shadow: none;
     white-space: normal;
+    /* A raiz ocupa a altura de quem a abriga com o respiro dela por dentro. */
+    box-sizing: border-box;
   }
 
   :where([data-fx-react]) :where(*, ::before, ::after) {

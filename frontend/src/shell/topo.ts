@@ -1,75 +1,56 @@
-// O topo e a marca: o caminho da aba visível, a empresa sob a marca, o avatar e o botão
-// Apps. A empresa é rótulo quando há uma só; com mais de uma, o controle abre a lista pelo
-// nome completo. O avatar mostra o login e, abaixo, o perfil; a lista de usuários vem em
-// seguida, só se o rodapé já oferece a troca. Depois dela ficam Pequeno, Médio e Grande,
-// com o passo atual marcado. O nome da pessoa fica de fora.
+// O topo: a empresa em uso, o avatar e o botão Apps. A empresa fica onde a pessoa olha em
+// qualquer tela, para saber de que empresa são os dados. É rótulo quando há uma só; com mais
+// de uma, o nome é o controle que abre a lista da troca. O avatar mostra o login e, abaixo,
+// o perfil; a lista de usuários vem em seguida, só se o rodapé já oferece a troca. Depois
+// dela ficam Pequeno, Médio e Grande, com o passo atual marcado. O nome da pessoa fica de
+// fora.
 import {
   empresaAtual,
   empresas,
   loginDoAcesso,
   nomeCompleto,
-  nomeCurto,
   passoAtual,
   perfilDoAcesso,
   usuarioAtual,
   usuariosDoAcesso,
 } from "./acesso";
-import { estado, indiceDaAba } from "./estado";
+import { estado } from "./estado";
 import { icone } from "./icones";
-import { entradaDaRaiz, grupoApps } from "./menu";
+import { grupoApps } from "./menu";
 import { escapar } from "./texto";
 
 const ROTULO_DO_POP =
   'class="tw:px-2 tw:pb-1 tw:pt-1.5 tw:text-cromado-rotulo tw:font-semibold tw:uppercase tw:tracking-wide tw:text-muted"';
 
-// O caminho é o grupo e o item da aba visível, ou o Início com a faixa vazia.
-export function pintarCaminho(): void {
-  const caminho = document.getElementById("fx-caminho");
-  if (!caminho) return;
-  const separador = icone("seta", 14, "tw:shrink-0 tw:text-scroll-handle");
-  if (estado.visivel == null) {
-    caminho.innerHTML =
-      icone("casa", 15, "tw:shrink-0 tw:text-muted") +
-      '<span class="tw:truncate tw:font-medium tw:text-ink">Início</span>';
-    return;
-  }
-  const entrada = entradaDaRaiz(estado.visivel);
-  const aba = estado.abas[indiceDaAba(estado.visivel)];
-  const atual = entrada ? entrada.nome : aba ? aba.titulo : String(estado.visivel);
-  caminho.innerHTML =
-    (entrada
-      ? '<span class="tw:shrink-0 tw:text-muted">' + escapar(entrada.grupo) + "</span>" + separador
-      : "") +
-    '<span class="tw:truncate tw:font-medium tw:text-ink" aria-current="page">' +
-    escapar(atual) +
-    "</span>";
-}
-
 export function pintarEmpresa(): void {
   const caixa = document.getElementById("fx-empresa");
   if (!caixa) return;
-  const curto = nomeCurto();
-  const completo = nomeCompleto();
-  const lista = empresas();
-  if (lista.length < 2) {
+  const nome = nomeCompleto();
+  const miolo =
+    icone("empresa", 16, "tw:shrink-0 tw:text-muted") +
+    '<span class="tw:min-w-0 tw:truncate tw:font-medium">' +
+    escapar(nome) +
+    "</span>";
+  if (empresas().length < 2) {
     caixa.innerHTML =
-      '<p class="tw:m-0 tw:truncate tw:text-cromado-rotulo tw:text-side-muted" title="' +
-      escapar(completo) +
+      '<p class="tw:m-0 tw:flex tw:min-w-0 tw:items-center tw:gap-2 tw:px-2 tw:text-ink" title="' +
+      escapar(nome) +
       '">' +
-      escapar(curto) +
+      miolo +
       "</p>";
-  } else {
-    caixa.innerHTML =
-      '<button type="button" data-fx-empresa class="tw:block tw:w-full tw:truncate tw:p-0 tw:text-left tw:text-cromado-rotulo tw:text-side-muted" title="' +
-      escapar(completo) +
-      '" aria-expanded="' +
-      (estado.pop === "empresa" ? "true" : "false") +
-      '" aria-label="Empresa">' +
-      escapar(curto) +
-      "</button>";
+    return;
   }
-  const troca = document.querySelector<HTMLElement>("[data-fx-troca]");
-  if (troca) troca.hidden = lista.length < 2;
+  caixa.innerHTML =
+    '<button type="button" data-fx-empresa class="tw:flex tw:h-8 tw:min-w-0 tw:items-center tw:gap-2 tw:rounded-md tw:px-2 tw:text-ink tw:hover:bg-black/5" title="' +
+    escapar(nome) +
+    '" aria-label="Empresa: ' +
+    escapar(nome) +
+    '. Trocar de empresa" aria-haspopup="listbox" aria-expanded="' +
+    (estado.pop === "empresa" ? "true" : "false") +
+    '">' +
+    miolo +
+    icone("subirDescer", 14, "tw:shrink-0 tw:text-muted") +
+    "</button>";
 }
 
 export function htmlPopEmpresa(): string {

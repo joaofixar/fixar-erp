@@ -1,11 +1,14 @@
 // Trocar de empresa ou de usuário chama a troca do Hardness (changeEmpresaAtual e
 // changeUsuarioAtual, em sistema.js) e, no retorno, esvazia a faixa e as janelas, repinta
-// o menu e a área.
+// o menu e a área. A troca fecha todas as abas: se alguma tela tem alteração não gravada,
+// o shell pergunta antes e diz quais são.
 import { desenharFaixa } from "./abas";
 import { estado } from "./estado";
 import { fecharPops, redesenharAcesso } from "./flutuantes";
 import { fecharJanelasSoltas, medirArea } from "./janelas";
+import { perguntar } from "./pergunta";
 import { atualizarMenu } from "./sidebar";
+import { abasAlteradas } from "./telas";
 import { decodificar } from "./texto";
 
 type Troca = "changeEmpresaAtual" | "changeUsuarioAtual";
@@ -48,6 +51,31 @@ export function trocar(selectId: string, nomeDaTroca: Troca, id: string | null):
     fecharPops();
     return;
   }
+  const alteradas = abasAlteradas();
+  if (!alteradas.length) {
+    executar(select, nomeDaTroca, id);
+    return;
+  }
+  fecharPops();
+  const deEmpresa = nomeDaTroca === "changeEmpresaAtual";
+  perguntar({
+    titulo: "Há alterações não gravadas",
+    texto:
+      "Trocar de " +
+      (deEmpresa ? "empresa" : "usuário") +
+      " fecha todas as abas. O que não foi gravado " +
+      (alteradas.length === 1 ? "nesta aba" : "nestas abas") +
+      " se perde:",
+    itens: alteradas.map((aba) => aba.titulo),
+    confirmar: "Descartar e trocar",
+    aoConfirmar: () => executar(select, nomeDaTroca, id),
+  });
+}
+
+function executar(select: HTMLSelectElement, nomeDaTroca: Troca, id: string | null): void {
+  const troca = window[nomeDaTroca];
+  const jq = window.jQuery;
+  if (typeof troca !== "function" || !jq) return;
   select.value = String(id);
   const ajax = jq.ajax;
   jq.ajax = function (this: unknown, ...argumentos: unknown[]) {

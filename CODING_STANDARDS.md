@@ -94,9 +94,10 @@ Tela nova é React com o UI SDK, em `frontend/src/desktop/` (ADR 0019).
   | Gravar | Ctrl+S |
 
 - Ação indisponível é `Botao disabled motivo="…"`.
-- O ícone é o da função: `Botao icone="gravar"`, com o nome da tabela de `icones.tsx`. Ícone importado direto do `lucide-react` numa tela é defeito de revisão.
+- Botão com rótulo não leva ícone. O ícone fica para o estado (aviso, erro, confirmação) e para o controle sem rótulo, com o nome da tabela de `icones.tsx`. Ícone importado direto do `lucide-react` numa tela é defeito de revisão.
 - O campo com formato usa a máscara do tipo (`MASCARAS`, em `mascaras.ts`). Lista com mais de 30 opções, ou que depende de outro campo, é `Procura`.
 - Cadastro com muito campo edita em `Ficha`, numa aba própria, com um formulário só dividido em seções. Tela pequena edita em janela (ADR 0020).
+- Na lista as ações ficam na `Barra`, em cima à esquerda, com a principal primeiro. Na ficha ficam no cabeçalho, à direita, com o Gravar por último. O conteúdo da ficha fica na coluna `tw:max-w-ficha`, um cartão por assunto.
 - A tela fala com o servidor por uma `Fonte`. A de verdade é `fonteHttp(rota)`; a resposta passa pelos esquemas de `tela/contrato.ts`. Campo novo no contrato entra no esquema e no `Fx\Framework\Json\Desenho`.
 - Componente novo ou alterado aparece no mostruário (`frontend/mostruario/`), em cada estado, e se confere nos três passos com `npm run mostruario`.
 - Mudança em componente roda `node --test testes/tela-de-lista-anda-pelo-teclado.mjs`. Mudança em `desktop.css`, no shell ou na versão do UI SDK roda também `node --test testes/tela-em-react-convive-com-o-hardness.mjs`, com a Base local no ar.

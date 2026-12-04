@@ -86,7 +86,7 @@ const ficha = () => pagina.locator("[data-fx-ficha-aberta]:visible");
 const campo = (id) => ficha().locator("[data-fx-campo='" + id + "']");
 const entrada = (id) => campo(id).locator("input").first();
 const abas = () => pagina.locator("#fx-faixa [data-fx-aba]").allTextContents().then((nomes) => nomes.map((nome) => nome.trim()));
-const selos = () => ficha().locator("header span").allTextContents();
+const selos = () => ficha().locator("[data-fx-selo]").allTextContents();
 const secoes = () => ficha().getByRole("tab").allTextContents();
 const comFoco = () =>
   pagina.evaluate(() => {
@@ -106,6 +106,13 @@ async function ate(condicao, mensagem) {
     await pagina.waitForTimeout(100);
   }
   assert.fail(mensagem + (visto === undefined ? "" : " (visto: " + JSON.stringify(visto) + ")"));
+}
+
+// Quanto do elemento passa do fim da área do desktop, em px. Zero = cabe inteiro.
+async function sobraAbaixo(local) {
+  const fim = await local.evaluate((el) => el.getBoundingClientRect().bottom);
+  const area = await pagina.locator("#fx-area").evaluate((el) => el.getBoundingClientRect().bottom);
+  return Math.max(0, Math.round(fim - area));
 }
 
 async function semCarga() {
@@ -146,9 +153,13 @@ test("clientes e fornecedores no desktop", async (t) => {
   await t.test("a inclusão vazia mostra o erro no campo, conta na seção e leva o foco ao primeiro", async () => {
     await menu("Clientes");
     assert.deepEqual(await abas(), ["Clientes"]);
+    assert.equal(await sobraAbaixo(lista().getByRole("status")), 0, "a contagem de registros fica fora da área visível");
     await incluir();
     assert.deepEqual(await abas(), ["Clientes", "Novo cliente"], "a ficha abre em aba própria");
     assert.deepEqual(await secoes(), ["Cadastro", "Comercial", "Financeiro", "Fiscal"]);
+    assert.equal(await sobraAbaixo(ficha()), 0, "a ficha passa do fim da área visível");
+    const acoes = await ficha().locator("header").getByRole("group", { name: "Ações" }).getByRole("button").allTextContents();
+    assert.deepEqual(acoes.map((texto) => texto.match(/^[\p{L} ]+/u)?.[0].trim()), ["Fechar", "Gravar"], "as ações ficam no cabeçalho, com o Gravar por último");
 
     await pagina.keyboard.press("Control+s");
     await ate(async () => (await comFoco()) === "campo D024_Nome_Empresa", "o foco não foi ao primeiro campo com erro");
@@ -212,6 +223,16 @@ test("clientes e fornecedores no desktop", async (t) => {
     assert.match(await linha.textContent(), /JOINVILLE/, "a lista já mostra o registro gravado");
     assert.equal(banco("SELECT D024_Nome_Fantasia FROM D024 WHERE D024_Nome_Empresa = '" + RAZAO + "'"), "PROVA FX", "o descarte não gravou");
     await foto("5-lista");
+  });
+
+  await t.test("o duplo clique na linha abre uma ficha só", async () => {
+    await lista().locator("tbody tr").filter({ hasText: RAZAO }).dblclick();
+    await ficha().waitFor({ timeout: 20000 });
+    assert.deepEqual(await abas(), ["Clientes", RAZAO], "o segundo clique abriu outra ficha do mesmo registro");
+
+    await ficha().getByRole("button", { name: /^Fechar/ }).click();
+    await ate(async () => (await abas()).length === 1, "a ficha não fechou");
+    await ate(async () => (await comFoco()).startsWith("linha "), "o foco não voltou para a grade");
   });
 
   await t.test("o CNPJ que já é cliente não vira segundo cliente", async () => {

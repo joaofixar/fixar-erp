@@ -19,7 +19,7 @@ const guardado = new QueryClient({
   },
 });
 
-type Montada = { raiz: Root; aoRetomar: Set<() => void>; aoPedirFechamento: Set<() => boolean> };
+type Montada = { raiz: Root; aoRetomar: Set<() => void>; aoPedirFechamento: Set<() => boolean>; alterada: boolean };
 
 const montadas = new WeakMap<HTMLElement, Montada>();
 
@@ -35,7 +35,7 @@ const telas: TelasDoDesktop = {
     if (montadas.has(no)) return;
     const rota = no.getAttribute("data-fx-tela") ?? "";
     const ficha = no.getAttribute("data-fx-ficha");
-    const montada: Montada = { raiz: createRoot(no), aoRetomar: new Set(), aoPedirFechamento: new Set() };
+    const montada: Montada = { raiz: createRoot(no), aoRetomar: new Set(), aoPedirFechamento: new Set(), alterada: false };
     montadas.set(no, montada);
     const fonte = fonteHttp(rota);
     const hospede: Hospede = {
@@ -44,6 +44,9 @@ const telas: TelasDoDesktop = {
       fechar: () => desktop.fechar(no),
       aoRetomar: (ouvinte) => assinar(montada.aoRetomar, ouvinte),
       aoPedirFechamento: (ouvinte) => assinar(montada.aoPedirFechamento, ouvinte),
+      marcarAlterada: (alterada) => {
+        montada.alterada = alterada;
+      },
     };
     montada.raiz.render(
       <QueryClientProvider client={guardado}>
@@ -65,6 +68,10 @@ const telas: TelasDoDesktop = {
     let segura = false;
     for (const ouvinte of montadas.get(no)?.aoPedirFechamento ?? []) segura = ouvinte() || segura;
     return segura;
+  },
+
+  alterada(no: HTMLElement) {
+    return montadas.get(no)?.alterada ?? false;
   },
 };
 

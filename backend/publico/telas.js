@@ -37217,48 +37217,49 @@
 
   // src/desktop/componentes/Abas.tsx
   var import_jsx_runtime4 = __toESM(require_jsx_runtime(), 1);
-  function Abas({ rotulo, abas, inicial, valor, aoMudar, manterMontadas }) {
-    return /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)(
+  function GrupoDeAbas({ inicial, valor, aoMudar, className, children }) {
+    return /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(
       Tabs,
       {
         value: valor,
-        defaultValue: valor === void 0 ? inicial ?? abas[0]?.id : void 0,
+        defaultValue: valor === void 0 ? inicial : void 0,
         onValueChange: (id) => typeof id === "string" && aoMudar?.(id),
-        className: "tw:flex tw:min-h-0 tw:flex-1 tw:flex-col",
-        children: [
-          /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(TabsList, { "aria-label": rotulo, className: "tw:flex tw:shrink-0 tw:gap-0.5 tw:border-b tw:border-line", children: abas.map((aba) => /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)(
-            TabsTab,
-            {
-              value: aba.id,
-              disabled: aba.desabilitada,
-              className: "tw:-mb-px tw:h-(--fx-aba) tw:rounded-t-md tw:border tw:border-transparent tw:px-3 tw:text-passo tw:text-muted tw:outline-none tw:hover:text-ink tw:focus-visible:shadow-foco tw:data-disabled:opacity-55 tw:data-selected:border-line tw:data-selected:border-b-paper tw:data-selected:bg-paper tw:data-selected:font-semibold tw:data-selected:text-ink",
-              children: [
-                aba.rotulo,
-                aba.erros ? /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(
-                  "span",
-                  {
-                    "aria-label": aba.erros === 1 ? "1 campo com erro" : aba.erros + " campos com erro",
-                    className: "tw:ml-1.5 tw:rounded-sm tw:bg-danger-soft tw:px-1 tw:text-cromado-rotulo tw:font-semibold tw:text-danger tw:tabular-nums",
-                    children: aba.erros
-                  }
-                ) : null
-              ]
-            },
-            aba.id
-          )) }),
-          abas.map((aba) => /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(
-            TabsPanel,
-            {
-              value: aba.id,
-              keepMounted: manterMontadas,
-              className: "tw:-mx-1 tw:min-h-0 tw:flex-1 tw:overflow-auto tw:px-1 tw:pt-3 tw:pb-1 tw:outline-none",
-              children: aba.conteudo
-            },
-            aba.id
-          ))
-        ]
+        className,
+        children
       }
     );
+  }
+  var ABA = "tw:-mb-px tw:h-(--fx-aba) tw:border-b-2 tw:border-transparent tw:text-passo tw:text-muted tw:outline-none tw:hover:text-ink tw:focus-visible:shadow-foco tw:data-disabled:opacity-55 tw:data-selected:border-accent tw:data-selected:font-semibold tw:data-selected:text-ink";
+  function ListaDeAbas({ rotulo, abas, className }) {
+    return /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(TabsList, { "aria-label": rotulo, className: cx("tw:flex tw:shrink-0 tw:gap-5", className), children: abas.map((aba) => /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)(TabsTab, { value: aba.id, disabled: aba.desabilitada, className: ABA, children: [
+      aba.rotulo,
+      aba.erros ? /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(
+        "span",
+        {
+          "aria-label": aba.erros === 1 ? "1 campo com erro" : aba.erros + " campos com erro",
+          className: "tw:ml-1.5 tw:rounded-sm tw:bg-danger-soft tw:px-1 tw:text-cromado-rotulo tw:font-semibold tw:text-danger tw:tabular-nums",
+          children: aba.erros
+        }
+      ) : null
+    ] }, aba.id)) });
+  }
+  function PainelDeAba({ id, manterMontada, className, children }) {
+    return /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(TabsPanel, { value: id, keepMounted: manterMontada, className: cx("tw:outline-none", className), children });
+  }
+  function Abas({ rotulo, abas, inicial, valor, aoMudar, manterMontadas }) {
+    return /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)(GrupoDeAbas, { valor, inicial: inicial ?? abas[0]?.id, aoMudar, className: "tw:flex tw:min-h-0 tw:flex-1 tw:flex-col", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(ListaDeAbas, { rotulo, abas, className: "tw:border-b tw:border-line" }),
+      abas.map((aba) => /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(
+        PainelDeAba,
+        {
+          id: aba.id,
+          manterMontada: manterMontadas,
+          className: "tw:-mx-1 tw:min-h-0 tw:flex-1 tw:overflow-auto tw:px-1 tw:pt-3 tw:pb-1",
+          children: aba.conteudo
+        },
+        aba.id
+      ))
+    ] });
   }
 
   // node_modules/lucide-react/dist/esm/createLucideIcon.mjs
@@ -37494,29 +37495,17 @@
     return Component;
   }
 
-  // node_modules/lucide-react/dist/esm/icons/arrow-left.mjs
-  var __iconData = {
-    name: "arrow-left",
-    size: 24,
-    node: [
-      ["path", { d: "m12 19-7-7 7-7", key: "1l729n" }],
-      ["path", { d: "M19 12H5", key: "x3x0zl" }]
-    ]
-  };
-  __iconData.node;
-  var ArrowLeft = createLucideIcon(__iconData);
-
   // node_modules/lucide-react/dist/esm/icons/chevron-down.mjs
-  var __iconData2 = {
+  var __iconData = {
     name: "chevron-down",
     size: 24,
     node: [["path", { d: "m6 9 6 6 6-6", key: "qrunsl" }]]
   };
-  __iconData2.node;
-  var ChevronDown = createLucideIcon(__iconData2);
+  __iconData.node;
+  var ChevronDown = createLucideIcon(__iconData);
 
   // node_modules/lucide-react/dist/esm/icons/circle-check.mjs
-  var __iconData3 = {
+  var __iconData2 = {
     name: "circle-check",
     size: 24,
     node: [
@@ -37525,11 +37514,11 @@
     ],
     aliases: ["check-circle-2"]
   };
-  __iconData3.node;
-  var CircleCheck = createLucideIcon(__iconData3);
+  __iconData2.node;
+  var CircleCheck = createLucideIcon(__iconData2);
 
   // node_modules/lucide-react/dist/esm/icons/circle-exclamation-point.mjs
-  var __iconData4 = {
+  var __iconData3 = {
     name: "circle-exclamation-point",
     size: 24,
     node: [
@@ -37539,31 +37528,11 @@
     ],
     aliases: ["alert-circle", "circle-alert"]
   };
-  __iconData4.node;
-  var CircleExclamationPoint = createLucideIcon(__iconData4);
-
-  // node_modules/lucide-react/dist/esm/icons/funnel-x.mjs
-  var __iconData5 = {
-    name: "funnel-x",
-    size: 24,
-    node: [
-      [
-        "path",
-        {
-          d: "M12.531 3H3a1 1 0 0 0-.742 1.67l7.225 7.989A2 2 0 0 1 10 14v6a1 1 0 0 0 .553.895l2 1A1 1 0 0 0 14 21v-7a2 2 0 0 1 .517-1.341l.427-.473",
-          key: "ol2ft2"
-        }
-      ],
-      ["path", { d: "m16.5 3.5 5 5", key: "15e6fa" }],
-      ["path", { d: "m21.5 3.5-5 5", key: "m0lwru" }]
-    ],
-    aliases: ["filter-x"]
-  };
-  __iconData5.node;
-  var FunnelX = createLucideIcon(__iconData5);
+  __iconData3.node;
+  var CircleExclamationPoint = createLucideIcon(__iconData3);
 
   // node_modules/lucide-react/dist/esm/icons/info.mjs
-  var __iconData6 = {
+  var __iconData4 = {
     name: "info",
     size: 24,
     node: [
@@ -37572,95 +37541,11 @@
       ["path", { d: "M12 8h.01", key: "e9boi3" }]
     ]
   };
-  __iconData6.node;
-  var Info = createLucideIcon(__iconData6);
-
-  // node_modules/lucide-react/dist/esm/icons/list-filter.mjs
-  var __iconData7 = {
-    name: "list-filter",
-    size: 24,
-    node: [
-      ["path", { d: "M2 5h20", key: "1fs1ex" }],
-      ["path", { d: "M6 12h12", key: "8npq4p" }],
-      ["path", { d: "M9 19h6", key: "456am0" }]
-    ]
-  };
-  __iconData7.node;
-  var ListFilter = createLucideIcon(__iconData7);
-
-  // node_modules/lucide-react/dist/esm/icons/plus.mjs
-  var __iconData8 = {
-    name: "plus",
-    size: 24,
-    node: [
-      ["path", { d: "M5 12h14", key: "1ays0h" }],
-      ["path", { d: "M12 5v14", key: "s699le" }]
-    ]
-  };
-  __iconData8.node;
-  var Plus = createLucideIcon(__iconData8);
-
-  // node_modules/lucide-react/dist/esm/icons/refresh-cw.mjs
-  var __iconData9 = {
-    name: "refresh-cw",
-    size: 24,
-    node: [
-      ["path", { d: "M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8", key: "v9h5vc" }],
-      ["path", { d: "M21 3v5h-5", key: "1q7to0" }],
-      ["path", { d: "M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16", key: "3uifl3" }],
-      ["path", { d: "M8 16H3v5", key: "1cv678" }]
-    ]
-  };
-  __iconData9.node;
-  var RefreshCw = createLucideIcon(__iconData9);
-
-  // node_modules/lucide-react/dist/esm/icons/rotate-ccw.mjs
-  var __iconData10 = {
-    name: "rotate-ccw",
-    size: 24,
-    node: [
-      ["path", { d: "M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8", key: "1357e3" }],
-      ["path", { d: "M3 3v5h5", key: "1xhq8a" }]
-    ]
-  };
-  __iconData10.node;
-  var RotateCcw = createLucideIcon(__iconData10);
-
-  // node_modules/lucide-react/dist/esm/icons/save.mjs
-  var __iconData11 = {
-    name: "save",
-    size: 24,
-    node: [
-      [
-        "path",
-        {
-          d: "M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z",
-          key: "1c8476"
-        }
-      ],
-      ["path", { d: "M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7", key: "1ydtos" }],
-      ["path", { d: "M7 3v4a1 1 0 0 0 1 1h7", key: "t51u73" }]
-    ]
-  };
-  __iconData11.node;
-  var Save = createLucideIcon(__iconData11);
-
-  // node_modules/lucide-react/dist/esm/icons/square-arrow-up-right-exit.mjs
-  var __iconData12 = {
-    name: "square-arrow-up-right-exit",
-    size: 24,
-    node: [
-      ["path", { d: "M21 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h6", key: "y09zxi" }],
-      ["path", { d: "m21 3-9 9", key: "mpx6sq" }],
-      ["path", { d: "M15 3h6v6", key: "1q9fwt" }]
-    ],
-    aliases: ["arrow-up-right-from-square", "square-arrow-out-up-right"]
-  };
-  __iconData12.node;
-  var SquareArrowUpRightExit = createLucideIcon(__iconData12);
+  __iconData4.node;
+  var Info = createLucideIcon(__iconData4);
 
   // node_modules/lucide-react/dist/esm/icons/triangle-exclamation-point.mjs
-  var __iconData13 = {
+  var __iconData5 = {
     name: "triangle-exclamation-point",
     size: 24,
     node: [
@@ -37676,51 +37561,12 @@
     ],
     aliases: ["alert-triangle", "triangle-alert"]
   };
-  __iconData13.node;
-  var TriangleExclamationPoint = createLucideIcon(__iconData13);
-
-  // node_modules/lucide-react/dist/esm/icons/user-plus.mjs
-  var __iconData14 = {
-    name: "user-plus",
-    size: 24,
-    node: [
-      ["path", { d: "M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2", key: "1yyitq" }],
-      ["circle", { cx: "9", cy: "7", r: "4", key: "nufk8" }],
-      ["line", { x1: "19", x2: "19", y1: "8", y2: "14", key: "1bvyxn" }],
-      ["line", { x1: "22", x2: "16", y1: "11", y2: "11", key: "1shjgl" }]
-    ]
-  };
-  __iconData14.node;
-  var UserPlus = createLucideIcon(__iconData14);
-
-  // node_modules/lucide-react/dist/esm/icons/x.mjs
-  var __iconData15 = {
-    name: "x",
-    size: 24,
-    node: [
-      ["path", { d: "M18 6 6 18", key: "1bl5f8" }],
-      ["path", { d: "m6 6 12 12", key: "d8bk6v" }]
-    ]
-  };
-  __iconData15.node;
-  var X = createLucideIcon(__iconData15);
+  __iconData5.node;
+  var TriangleExclamationPoint = createLucideIcon(__iconData5);
 
   // src/desktop/icones.tsx
   var import_jsx_runtime5 = __toESM(require_jsx_runtime(), 1);
   var ICONES = {
-    incluir: Plus,
-    atualizar: RefreshCw,
-    filtrar: ListFilter,
-    limpar: FunnelX,
-    gravar: Save,
-    cancelar: X,
-    fechar: X,
-    voltar: ArrowLeft,
-    // Abre o registro em outra aba do desktop.
-    abrir: SquareArrowUpRightExit,
-    // Dá mais um papel ao mesmo cadastro (cliente que passa a ser também fornecedor).
-    tornar: UserPlus,
-    reativar: RotateCcw,
     seta: ChevronDown,
     erro: CircleExclamationPoint,
     atencao: TriangleExclamationPoint,
@@ -37762,15 +37608,6 @@
         ]
       }
     );
-  }
-
-  // src/desktop/componentes/Barra.tsx
-  var import_jsx_runtime7 = __toESM(require_jsx_runtime(), 1);
-  function Barra({ rotulo = "Ações", ladoDireito, children }) {
-    return /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { className: "tw:flex tw:shrink-0 tw:items-center tw:gap-2", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("div", { role: "group", "aria-label": rotulo, className: "tw:flex tw:items-center tw:gap-1.5", children }),
-      ladoDireito && /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("div", { className: "tw:ml-auto tw:flex tw:items-center tw:gap-2 tw:text-muted", children: ladoDireito })
-    ] });
   }
 
   // node_modules/@ui-sdk/core/dist/components/button/button.js
@@ -38460,7 +38297,7 @@
   }
 
   // node_modules/@ui-sdk/react/dist/popup.js
-  var import_jsx_runtime8 = __toESM(require_jsx_runtime(), 1);
+  var import_jsx_runtime7 = __toESM(require_jsx_runtime(), 1);
   var InheritedContainer = React12.createContext(void 0);
   function usePopupContainer(own2) {
     const inherited = React12.useContext(InheritedContainer);
@@ -38471,7 +38308,7 @@
     return own2 ?? fromRoot;
   }
   function renderPopup(element, container) {
-    return /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(Popup, { element, container });
+    return /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(Popup, { element, container });
   }
   function Popup({
     element,
@@ -38488,9 +38325,9 @@
     const tracked = React12.cloneElement(part, {
       ref: mergeRefs(part.props.ref ?? null, tree.track)
     });
-    const content = container ? /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(InheritedContainer.Provider, { value: container, children: tracked }) : tracked;
-    return /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)(import_jsx_runtime8.Fragment, { children: [
-      /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(TreeEffect, { tree, target }),
+    const content = container ? /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(InheritedContainer.Provider, { value: container, children: tracked }) : tracked;
+    return /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)(import_jsx_runtime7.Fragment, { children: [
+      /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(TreeEffect, { tree, target }),
       target ? (0, import_react_dom.createPortal)(content, target) : content
     ] });
   }
@@ -38590,13 +38427,13 @@
   function sheetViewport(popup, render) {
     return (props, state) => {
       const element = renderElement("div", props, render, state);
-      return presentIn(popup, "viewport") ? /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("div", { ...slotIn(popup, "viewport", {}), children: element }) : element;
+      return presentIn(popup, "viewport") ? /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("div", { ...slotIn(popup, "viewport", {}), children: element }) : element;
     };
   }
   var SheetHeaderContext = /* @__PURE__ */ React12.createContext([null, () => {
   }]);
   function sheetHeader(popup, setHeader) {
-    return presentIn(popup, "header") ? /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("div", { ...slotIn(popup, "header", {}, { ref: setHeader }) }) : null;
+    return presentIn(popup, "header") ? /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("div", { ...slotIn(popup, "header", {}, { ref: setHeader }) }) : null;
   }
   function inSheetHeader(element, header) {
     return header ? (0, import_react_dom.createPortal)(element, header) : element;
@@ -38612,31 +38449,31 @@
     if (!handle) {
       return fallback();
     }
-    return controller ? /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(HandleScope, { handle, children }) : children;
+    return controller ? /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(HandleScope, { handle, children }) : children;
   }
 
   // node_modules/@ui-sdk/react/dist/tooltip.js
-  var import_jsx_runtime9 = __toESM(require_jsx_runtime(), 1);
+  var import_jsx_runtime8 = __toESM(require_jsx_runtime(), 1);
   var parts2 = createParts(tooltip, { trigger: "button", arrow: "div" });
   var ContainerContext = React13.createContext(void 0);
   var InTriggerContext = React13.createContext(false);
   function Tooltip({ children, container, ...options }) {
     const handle = usePrimitive(tooltip, options);
     useControllerEntry(options.controller, handle);
-    return /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(HandleScope, { handle, children: /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(ContainerContext.Provider, { value: container, children }) });
+    return /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(HandleScope, { handle, children: /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(ContainerContext.Provider, { value: container, children }) });
   }
   function TooltipTrigger({ controller, ...props }) {
     const { payload: _, render, ...rest } = props;
     const unconnected = () => renderElement("button", { type: "button", ...rest }, render, {
       open: false
     });
-    return /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(InTriggerContext.Provider, { value: true, children: /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(
+    return /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(InTriggerContext.Provider, { value: true, children: /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(
       Connected,
       {
         primitive: tooltip,
         controller,
         fallback: unconnected,
-        children: /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(parts2.Trigger, { ...props })
+        children: /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(parts2.Trigger, { ...props })
       }
     ) });
   }
@@ -38675,10 +38512,10 @@
   var React14 = __toESM(require_react(), 1);
 
   // src/desktop/componentes/Tecla.tsx
-  var import_jsx_runtime10 = __toESM(require_jsx_runtime(), 1);
+  var import_jsx_runtime9 = __toESM(require_jsx_runtime(), 1);
   function Tecla({ atalho, sobreAcento }) {
     const dica = useShortcutHint(atalho);
-    return /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(
+    return /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(
       "kbd",
       {
         "aria-hidden": "true",
@@ -38692,7 +38529,7 @@
   }
 
   // src/desktop/componentes/Botao.tsx
-  var import_jsx_runtime11 = __toESM(require_jsx_runtime(), 1);
+  var import_jsx_runtime10 = __toESM(require_jsx_runtime(), 1);
   var BASE = "tw:inline-flex tw:h-campo tw:shrink-0 tw:items-center tw:justify-center tw:gap-1.5 tw:rounded-md tw:border tw:px-2.5 tw:text-passo tw:font-medium tw:whitespace-nowrap tw:outline-none tw:select-none tw:focus-visible:shadow-foco tw:data-disabled:opacity-55 tw:data-pending:opacity-70";
   var VARIANTES = {
     primario: "tw:border-accent tw:bg-accent tw:text-on-accent tw:hover:bg-accent-strong tw:focus-visible:border-accent-strong",
@@ -38701,11 +38538,11 @@
     discreto: "tw:border-transparent tw:text-ink tw:hover:bg-hover tw:focus-visible:border-accent"
   };
   var DICA = "tw:max-w-64 tw:rounded-md tw:bg-side tw:px-2 tw:py-1 tw:text-cromado-rotulo tw:text-side-ink tw:shadow-flutuante";
-  function Botao({ variante = "padrao", icone, atalho, motivo, className, children, disabled, ...resto }) {
+  function Botao({ variante = "padrao", atalho, motivo, className, children, disabled, ...resto }) {
     const botao = React14.useRef(null);
     const dica = useShortcutHint(atalho ?? "");
     useAtalho(atalho, () => botao.current?.click(), typeof children === "string" ? children : void 0);
-    const pronto = /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)(
+    const pronto = /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)(
       Button,
       {
         ...resto,
@@ -38716,16 +38553,15 @@
         "data-variante": variante,
         className: cx(BASE, VARIANTES[variante], className),
         children: [
-          icone && /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(Icone, { nome: icone }),
           children,
-          atalho && /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(Tecla, { atalho, sobreAcento: variante === "primario" })
+          atalho && /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(Tecla, { atalho, sobreAcento: variante === "primario" })
         ]
       }
     );
     if (!disabled || !motivo) return pronto;
-    return /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)(Tooltip, { children: [
-      /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(TooltipTrigger, { render: pronto }),
-      /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(TooltipContent, { side: "bottom", align: "start", sideOffset: 4, className: DICA, children: motivo })
+    return /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)(Tooltip, { children: [
+      /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(TooltipTrigger, { render: pronto }),
+      /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(TooltipContent, { side: "bottom", align: "start", sideOffset: 4, className: DICA, children: motivo })
     ] });
   }
 
@@ -39572,7 +39408,7 @@
   }
 
   // node_modules/@ui-sdk/react/dist/field.js
-  var import_jsx_runtime12 = __toESM(require_jsx_runtime(), 1);
+  var import_jsx_runtime11 = __toESM(require_jsx_runtime(), 1);
   var DescribedContext = React16.createContext(null);
   var outsideRefs = {
     label: (el) => checkFieldOutside(
@@ -39612,14 +39448,14 @@
       () => extendHandle(field2, { name, disabled }),
       [field2, name, disabled]
     );
-    return /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(FieldContext.Provider, { value: context2, children: /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(DescribedContext.Provider, { value: field2, children: usePart(field2, "root", {}, props, "div") }) });
+    return /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(FieldContext.Provider, { value: context2, children: /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(DescribedContext.Provider, { value: field2, children: usePart(field2, "root", {}, props, "div") }) });
   }
   function FieldLabel(props) {
     const field2 = React16.useContext(FieldContext);
     if (!field2) {
       return outside("label", "label", props);
     }
-    return /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(
+    return /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(
       InField,
       {
         field: field2,
@@ -39637,7 +39473,7 @@
       return outside("description", "p", props);
     }
     const owner = described;
-    return /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(
+    return /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(
       InField,
       {
         field: owner,
@@ -39658,7 +39494,7 @@
     if (!field2) {
       return fieldOutsideErrorShown({ match }) ? outside("error", "div", { ...props, children }) : null;
     }
-    return /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(
+    return /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(
       InField,
       {
         field: field2,
@@ -40945,9 +40781,9 @@
   }
 
   // src/desktop/componentes/Campo.tsx
-  var import_jsx_runtime13 = __toESM(require_jsx_runtime(), 1);
+  var import_jsx_runtime12 = __toESM(require_jsx_runtime(), 1);
   function Campo({ rotulo, nome, erro, descricao, obrigatorio, complemento, desabilitado, className, children }) {
-    return /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)(
+    return /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)(
       Field,
       {
         name: nome,
@@ -40955,14 +40791,14 @@
         invalid: erro ? true : void 0,
         className: cx("tw:flex tw:min-w-0 tw:flex-col tw:gap-0.5", className),
         children: [
-          /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)(FieldLabel, { className: "tw:text-cromado-rotulo tw:font-medium tw:text-muted tw:data-invalid:text-danger", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)(FieldLabel, { className: "tw:text-cromado-rotulo tw:font-medium tw:text-muted tw:data-invalid:text-danger", children: [
             rotulo,
-            /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("span", { "aria-hidden": "true", className: cx("tw:text-danger", !obrigatorio && "tw:hidden tw:in-data-required:inline"), children: " *" })
+            /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("span", { "aria-hidden": "true", className: cx("tw:text-danger", !obrigatorio && "tw:hidden tw:in-data-required:inline"), children: " *" })
           ] }),
           children,
-          descricao && /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(FieldDescription, { className: "tw:text-cromado-rotulo tw:text-muted", children: descricao }),
-          /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(FieldError, { match: "valueMissing", className: "tw:text-cromado-rotulo tw:text-danger", children: "Preencha este campo." }),
-          erro && /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(FieldError, { match: true, className: "tw:text-cromado-rotulo tw:text-danger", children: erro }),
+          descricao && /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(FieldDescription, { className: "tw:text-cromado-rotulo tw:text-muted", children: descricao }),
+          /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(FieldError, { match: "valueMissing", className: "tw:text-cromado-rotulo tw:text-danger", children: "Preencha este campo." }),
+          erro && /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(FieldError, { match: true, className: "tw:text-cromado-rotulo tw:text-danger", children: erro }),
           complemento
         ]
       }
@@ -40970,7 +40806,7 @@
   }
   function Entrada({ numero, mascara, formato, defaultValue, placeholder, className, ...resto }) {
     const comFormato = useMaskito({ options: mascara ? MASCARAS[mascara] : formato ?? null });
-    return /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(
+    return /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(
       Input,
       {
         autoComplete: "off",
@@ -40984,7 +40820,7 @@
     );
   }
   function AreaDeTexto({ className, ...resto }) {
-    return /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(Textarea, { rows: 3, ...resto, className: cx(CONTROLE_SEM_ALTURA, "tw:resize-y tw:py-1", className) });
+    return /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(Textarea, { rows: 3, ...resto, className: cx(CONTROLE_SEM_ALTURA, "tw:resize-y tw:py-1", className) });
   }
 
   // node_modules/zod/v4/core/util.js
@@ -42872,17 +42708,17 @@
   }
 
   // node_modules/@ui-sdk/react/dist/form-inputs.js
-  var import_jsx_runtime14 = __toESM(require_jsx_runtime(), 1);
+  var import_jsx_runtime13 = __toESM(require_jsx_runtime(), 1);
   function FormInputs({ handle }) {
-    const inputs = ({ value, ...input2 }) => /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)(import_jsx_runtime14.Fragment, { children: [
-      /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("textarea", { ...input2, defaultValue: value }),
+    const inputs = ({ value, ...input2 }) => /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)(import_jsx_runtime13.Fragment, { children: [
+      /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("textarea", { ...input2, defaultValue: value }),
       handle.state.multiple && readIn(handle, () => handle.api.internal.serialized()).map(
         (key) => {
           const { value: value2, ...hidden3 } = slotIn(handle, "value-input", {
             id: key,
             value: key
           });
-          return /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("input", { ...hidden3, defaultValue: value2 }, key);
+          return /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("input", { ...hidden3, defaultValue: value2 }, key);
         }
       )
     ] });
@@ -42890,7 +42726,7 @@
   }
 
   // node_modules/@ui-sdk/react/dist/list-items.js
-  var import_jsx_runtime15 = __toESM(require_jsx_runtime(), 1);
+  var import_jsx_runtime14 = __toESM(require_jsx_runtime(), 1);
   function ListItems({
     items,
     parts: parts8,
@@ -42899,19 +42735,19 @@
     const { Item, Group, GroupLabel, Separator } = parts8;
     return items.map((entry, index) => {
       if (typeof entry === "string") {
-        return /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(Item, { value: entry, children: entry }, entry);
+        return /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(Item, { value: entry, children: entry }, entry);
       }
       if ("type" in entry && entry.type === "separator") {
-        return /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(Separator, {}, `separator-${index}`);
+        return /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(Separator, {}, `separator-${index}`);
       }
       if ("type" in entry && entry.type === "group") {
-        return /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)(Group, { children: [
-          entry.label && /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(GroupLabel, { children: entry.label }),
-          /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(ListItems, { items: entry.items, parts: parts8, keyOf })
+        return /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)(Group, { children: [
+          entry.label && /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(GroupLabel, { children: entry.label }),
+          /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(ListItems, { items: entry.items, parts: parts8, keyOf })
         ] }, `group-${entry.label ?? index}`);
       }
       const { value, label, disabled, keywords } = entry;
-      return /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(
+      return /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(
         Item,
         {
           value,
@@ -42926,7 +42762,7 @@
   }
 
   // node_modules/@ui-sdk/react/dist/select.js
-  var import_jsx_runtime16 = __toESM(require_jsx_runtime(), 1);
+  var import_jsx_runtime15 = __toESM(require_jsx_runtime(), 1);
   var parts4 = createParts(select2, {
     label: "div",
     input: "input",
@@ -42961,10 +42797,10 @@
     const found2 = hasChild(children, SelectContent);
     const [placed, place2] = usePlacedContent(!!options.items && !found2);
     const own2 = placed || found2;
-    return /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(HandleScope, { handle: select3, children: /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)(ContainerContext2.Provider, { value: container, children: [
-      /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(Placed, { value: place2, children }),
-      /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(Placed, { value: null, children: options.items && !own2 && /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(SelectContent, {}) }),
-      /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(FormInputs, { handle: select3 })
+    return /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(HandleScope, { handle: select3, children: /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)(ContainerContext2.Provider, { value: container, children: [
+      /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(Placed, { value: place2, children }),
+      /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(Placed, { value: null, children: options.items && !own2 && /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(SelectContent, {}) }),
+      /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(FormInputs, { handle: select3 })
     ] }) });
   }
   var SelectLabel = parts4.Label;
@@ -42987,13 +42823,13 @@
         placeholder: true
       }
     );
-    return /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(
+    return /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(
       Connected,
       {
         primitive: select2,
         controller,
         fallback: unconnected,
-        children: /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(
+        children: /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(
           TriggerPart,
           {
             field: field2,
@@ -43009,7 +42845,7 @@
     field: field2,
     disabled,
     render,
-    children = /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(SelectValue, {}),
+    children = /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(SelectValue, {}),
     ...props
   }) {
     const element = {
@@ -43047,7 +42883,7 @@
         unselected
       );
     }
-    return /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(
+    return /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(
       ValuePart,
       {
         part: { placeholder, maxLabels, getMoreLabel },
@@ -43103,7 +42939,7 @@
       alignItemWithTrigger,
       keepMounted
     };
-    const body = (state) => typeof children === "function" ? children(state) : children ?? (state.items && select3.state.items && /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(SelectItems, { items: state.items }));
+    const body = (state) => typeof children === "function" ? children(state) : children ?? (state.items && select3.state.items && /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(SelectItems, { items: state.items }));
     const element = usePart(select3, "content", content, {
       ...props,
       children: body,
@@ -43125,7 +42961,7 @@
   var SelectScrollDownArrow = parts4.ScrollDownArrow;
   function SelectItems({ items }) {
     const select3 = useSelect();
-    return /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(
+    return /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(
       ListItems,
       {
         items,
@@ -43142,10 +42978,10 @@
   };
 
   // src/desktop/componentes/Escolha.tsx
-  var import_jsx_runtime17 = __toESM(require_jsx_runtime(), 1);
+  var import_jsx_runtime16 = __toESM(require_jsx_runtime(), 1);
   var texto = (opcao) => opcao.rotulo || " ";
   function Escolha({ opcoes, defaultValue, aoMudar, className, ...resto }) {
-    return /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)(
+    return /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)(
       Select,
       {
         ...resto,
@@ -43153,7 +42989,7 @@
         defaultValue,
         onValueChange: (valor) => aoMudar?.(typeof valor === "string" ? valor : ""),
         children: [
-          /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)(
+          /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)(
             SelectTrigger,
             {
               className: cx(
@@ -43162,17 +42998,17 @@
                 className
               ),
               children: [
-                /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(SelectValue, { className: "tw:min-w-0 tw:truncate" }),
-                /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(Icone, { nome: "seta", className: "tw:text-muted" })
+                /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(SelectValue, { className: "tw:min-w-0 tw:truncate" }),
+                /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(Icone, { nome: "seta", className: "tw:text-muted" })
               ]
             }
           ),
-          /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(
+          /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(
             SelectContent,
             {
               sideOffset: 2,
               className: "tw:max-h-(--available-height) tw:min-w-(--anchor-width) tw:overflow-auto tw:rounded-md tw:border tw:border-line tw:bg-paper tw:p-1 tw:text-passo tw:text-ink tw:shadow-flutuante",
-              children: opcoes.map((opcao) => /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(
+              children: opcoes.map((opcao) => /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(
                 SelectItem,
                 {
                   value: opcao.valor,
@@ -43247,7 +43083,7 @@
 
   // node_modules/@ui-sdk/react/dist/combobox.js
   var React19 = __toESM(require_react(), 1);
-  var import_jsx_runtime18 = __toESM(require_jsx_runtime(), 1);
+  var import_jsx_runtime17 = __toESM(require_jsx_runtime(), 1);
   var parts5 = createParts(combobox, {
     label: "label",
     trigger: "button",
@@ -43282,10 +43118,10 @@
     const found2 = hasChild(children, ComboboxContent);
     const [placed, place2] = usePlacedContent(!!options.items && !found2);
     const own2 = placed || found2;
-    return /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(HandleScope, { handle: combobox2, children: /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(ContainerContext3.Provider, { value: container, children: /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)(SheetHeaderContext.Provider, { value: header, children: [
-      /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(Placed, { value: place2, children }),
-      /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(Placed, { value: null, children: options.items && !own2 && /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(ComboboxContent, {}) }),
-      /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(FormInputs, { handle: combobox2 })
+    return /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(HandleScope, { handle: combobox2, children: /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(ContainerContext3.Provider, { value: container, children: /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)(SheetHeaderContext.Provider, { value: header, children: [
+      /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(Placed, { value: place2, children }),
+      /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(Placed, { value: null, children: options.items && !own2 && /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(ComboboxContent, {}) }),
+      /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(FormInputs, { handle: combobox2 })
     ] }) }) });
   }
   var ComboboxLabel = parts5.Label;
@@ -43330,9 +43166,9 @@
       keepMounted
     };
     const [, setHeader] = React19.useContext(SheetHeaderContext);
-    const body = (state) => /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)(import_jsx_runtime18.Fragment, { children: [
+    const body = (state) => /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)(import_jsx_runtime17.Fragment, { children: [
       sheetHeader(combobox2, setHeader),
-      typeof children === "function" ? children(state) : children ?? (state.items && combobox2.state.items && /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(ComboboxList, {}))
+      typeof children === "function" ? children(state) : children ?? (state.items && combobox2.state.items && /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(ComboboxList, {}))
     ] });
     const element = usePart(combobox2, "content", content, {
       ...props,
@@ -43347,7 +43183,7 @@
   }) {
     return usePart(combobox, "list", {}, { ...props, children });
   }
-  var listItems = (state) => /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(ComboboxItems, { items: state.items });
+  var listItems = (state) => /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(ComboboxItems, { items: state.items });
   var ComboboxItem = parts5.Item;
   var ComboboxItemIndicator = parts5.ItemIndicator;
   var itemDecorations2 = /* @__PURE__ */ new Set([ComboboxItemIndicator]);
@@ -43371,7 +43207,7 @@
   var ComboboxArrow = parts5.Arrow;
   function ComboboxItems({ items }) {
     const combobox2 = useCombobox();
-    return /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(
+    return /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(
       ListItems,
       {
         items,
@@ -43388,7 +43224,7 @@
   };
 
   // src/desktop/componentes/Procura.tsx
-  var import_jsx_runtime19 = __toESM(require_jsx_runtime(), 1);
+  var import_jsx_runtime18 = __toESM(require_jsx_runtime(), 1);
   function semAcento(texto2) {
     return texto2.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
   }
@@ -43397,7 +43233,7 @@
   }
   function Procura({ opcoes, defaultValue, aoMudar, placeholder, semResultado, className, ...resto }) {
     const escolhiveis = opcoes.filter((opcao) => opcao.valor !== "");
-    return /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)(
+    return /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)(
       Combobox,
       {
         ...resto,
@@ -43407,8 +43243,8 @@
         itemToLabel: (valor) => opcoes.find((opcao) => opcao.valor === valor)?.rotulo ?? "",
         autoHighlight: true,
         children: [
-          /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)("div", { className: "tw:relative tw:flex tw:min-w-0", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(
+          /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("div", { className: "tw:relative tw:flex tw:min-w-0", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(
               ComboboxInput,
               {
                 autoComplete: "off",
@@ -43416,24 +43252,24 @@
                 className: cx(CONTROLE, "tw:pr-7 tw:data-open:border-accent", className)
               }
             ),
-            /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(
+            /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(
               ComboboxTrigger,
               {
                 tabIndex: -1,
                 "aria-label": "Mostrar as opções",
                 className: "tw:absolute tw:inset-y-0 tw:right-0 tw:grid tw:w-7 tw:place-items-center tw:text-muted tw:outline-none tw:data-disabled:opacity-55",
-                children: /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(Icone, { nome: "seta" })
+                children: /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(Icone, { nome: "seta" })
               }
             )
           ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)(
+          /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)(
             ComboboxContent,
             {
               sideOffset: 2,
               className: "tw:max-h-[min(var(--available-height),20rem)] tw:min-w-(--anchor-width) tw:overflow-auto tw:rounded-md tw:border tw:border-line tw:bg-paper tw:p-1 tw:text-passo tw:text-ink tw:shadow-flutuante",
               children: [
-                /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(ComboboxEmpty, { className: "tw:px-2 tw:py-1 tw:text-muted", children: semResultado ?? "Nenhuma opção com este texto." }),
-                /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(ComboboxList, { children: escolhiveis.map((opcao) => /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(
+                /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(ComboboxEmpty, { className: "tw:px-2 tw:py-1 tw:text-muted", children: semResultado ?? "Nenhuma opção com este texto." }),
+                /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(ComboboxList, { children: escolhiveis.map((opcao) => /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(
                   ComboboxItem,
                   {
                     value: opcao.valor,
@@ -43452,7 +43288,7 @@
   }
 
   // src/desktop/tela/ControleDoCampo.tsx
-  var import_jsx_runtime20 = __toESM(require_jsx_runtime(), 1);
+  var import_jsx_runtime19 = __toESM(require_jsx_runtime(), 1);
   var MASCARA_DO_TIPO = {
     cep: "cep",
     cnpj: "cnpj",
@@ -43468,7 +43304,7 @@
     const obrigatorio = exigir && campo.obrigatorio;
     if (campo.tipo === "escolha") {
       const Lista2 = campo.dependeDe || opcoes.length > LISTA_LONGA ? Procura : Escolha;
-      return /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(
+      return /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(
         Lista2,
         {
           opcoes,
@@ -43481,7 +43317,7 @@
       );
     }
     if (campo.tipo === "area") {
-      return /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(
+      return /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(
         AreaDeTexto,
         {
           defaultValue: campo.valor,
@@ -43493,7 +43329,7 @@
         }
       );
     }
-    return /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(
+    return /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(
       Entrada,
       {
         defaultValue: campo.valor,
@@ -44014,7 +43850,7 @@
 
   // node_modules/@ui-sdk/react/dist/dialog-parts.js
   var React20 = __toESM(require_react(), 1);
-  var import_jsx_runtime21 = __toESM(require_jsx_runtime(), 1);
+  var import_jsx_runtime20 = __toESM(require_jsx_runtime(), 1);
   var TriggerContext = React20.createContext(null);
   var text = (state) => state.text;
   function dialogParts(primitive, name, viewport) {
@@ -44032,7 +43868,7 @@
     }) {
       const handle = usePrimitive(primitive, options);
       useControllerEntry(options.controller, handle);
-      return /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(HandleScope, { handle, children: /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(ContainerContext4.Provider, { value: container, children }) });
+      return /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(HandleScope, { handle, children: /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(ContainerContext4.Provider, { value: container, children }) });
     }
     function Trigger({
       controller,
@@ -44060,13 +43896,13 @@
           disabled: !!disabled
         }
       );
-      return /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(TriggerContext.Provider, { value: { shortcut }, children: /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(
+      return /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(TriggerContext.Provider, { value: { shortcut }, children: /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(
         Connected,
         {
           primitive,
           controller,
           fallback: unconnected,
-          children: /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(parts8.Trigger, { ...props })
+          children: /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(parts8.Trigger, { ...props })
         }
       ) });
     }
@@ -44103,7 +43939,7 @@
     function Shortcut(props) {
       const trigger = React20.useContext(TriggerContext);
       if (useNearest(primitive)) {
-        return /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(ShortcutPart, { inherited: trigger?.shortcut, ...props });
+        return /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(ShortcutPart, { inherited: trigger?.shortcut, ...props });
       }
       if (trigger) {
         return null;
@@ -44137,7 +43973,7 @@
   }
 
   // node_modules/@ui-sdk/react/dist/dialog.js
-  var import_jsx_runtime22 = __toESM(require_jsx_runtime(), 1);
+  var import_jsx_runtime21 = __toESM(require_jsx_runtime(), 1);
   var parts6 = dialogParts(dialog, "Dialog", sheetViewport);
   var Dialog = parts6.Root;
   var DialogBackdrop = parts6.Backdrop;
@@ -44149,7 +43985,7 @@
 
   // src/desktop/componentes/Janela.tsx
   var React21 = __toESM(require_react(), 1);
-  var import_jsx_runtime23 = __toESM(require_jsx_runtime(), 1);
+  var import_jsx_runtime22 = __toESM(require_jsx_runtime(), 1);
   var PedidosDaJanela = React21.createContext({ pedirFechamento: () => {
   } });
   function useJanela() {
@@ -44180,7 +44016,7 @@
       () => ({ pedirFechamento: () => suja ? perguntar() : aoFechar() }),
       [suja, aoFechar, perguntar]
     );
-    return /* @__PURE__ */ (0, import_jsx_runtime23.jsxs)(
+    return /* @__PURE__ */ (0, import_jsx_runtime22.jsxs)(
       Dialog,
       {
         open: aberta,
@@ -44192,34 +44028,34 @@
         dismissible: !suja,
         onDismissAttempt: perguntar,
         children: [
-          /* @__PURE__ */ (0, import_jsx_runtime23.jsx)(DialogBackdrop, { className: "tw:absolute tw:inset-0 tw:z-2 tw:bg-veu" }),
-          /* @__PURE__ */ (0, import_jsx_runtime23.jsx)(
+          /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(DialogBackdrop, { className: "tw:absolute tw:inset-0 tw:z-2 tw:bg-veu" }),
+          /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(
             DialogContent,
             {
               ref: conteudo,
               inline: true,
               style: { width: largura },
               className: "tw:absolute tw:top-12 tw:left-1/2 tw:z-3 tw:flex tw:max-h-[calc(100%-4rem)] tw:max-w-[calc(100%-2rem)] tw:-translate-x-1/2 tw:flex-col tw:overflow-hidden tw:rounded-lg tw:border tw:border-line tw:bg-paper tw:text-ink tw:shadow-flutuante tw:outline-none",
-              children: /* @__PURE__ */ (0, import_jsx_runtime23.jsx)(LugarDosAtalhosProvider, { value: lugar, children: /* @__PURE__ */ (0, import_jsx_runtime23.jsxs)(PedidosDaJanela.Provider, { value: pedidos, children: [
-                /* @__PURE__ */ (0, import_jsx_runtime23.jsx)(DialogTitle, { className: "tw:shrink-0 tw:border-b tw:border-line tw:bg-header tw:px-3 tw:py-2 tw:text-cromado-titulo tw:font-semibold", children: titulo }),
-                /* @__PURE__ */ (0, import_jsx_runtime23.jsx)("div", { ref: corpo, className: "tw:min-h-0 tw:flex-1 tw:overflow-auto tw:p-3", children }),
+              children: /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(LugarDosAtalhosProvider, { value: lugar, children: /* @__PURE__ */ (0, import_jsx_runtime22.jsxs)(PedidosDaJanela.Provider, { value: pedidos, children: [
+                /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(DialogTitle, { className: "tw:shrink-0 tw:border-b tw:border-line tw:bg-header tw:px-3 tw:py-2 tw:text-cromado-titulo tw:font-semibold", children: titulo }),
+                /* @__PURE__ */ (0, import_jsx_runtime22.jsx)("div", { ref: corpo, className: "tw:min-h-0 tw:flex-1 tw:overflow-auto tw:p-3", children }),
                 perguntando ? (
                   // As chaves separam os dois rodapés: sem elas o React reaproveita o botão
                   // apertado, que viraria o Gravar ainda dentro do mesmo clique.
-                  /* @__PURE__ */ (0, import_jsx_runtime23.jsxs)(
+                  /* @__PURE__ */ (0, import_jsx_runtime22.jsxs)(
                     "div",
                     {
                       role: "alert",
                       className: "tw:flex tw:shrink-0 tw:items-center tw:justify-end tw:gap-2 tw:border-t tw:border-line tw:bg-header tw:px-3 tw:py-2",
                       children: [
-                        /* @__PURE__ */ (0, import_jsx_runtime23.jsx)("span", { className: "tw:mr-auto tw:font-medium tw:text-atencao", children: "Há alterações não gravadas." }),
-                        /* @__PURE__ */ (0, import_jsx_runtime23.jsx)(Botao, { autoFocus: true, onClick: continuar, children: "Continuar editando" }),
-                        /* @__PURE__ */ (0, import_jsx_runtime23.jsx)(Botao, { variante: "perigo", onClick: aoFechar, children: "Descartar" })
+                        /* @__PURE__ */ (0, import_jsx_runtime22.jsx)("span", { className: "tw:mr-auto tw:font-medium tw:text-atencao", children: "Há alterações não gravadas." }),
+                        /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(Botao, { autoFocus: true, onClick: continuar, children: "Continuar editando" }),
+                        /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(Botao, { variante: "perigo", onClick: aoFechar, children: "Descartar" })
                       ]
                     },
                     "pergunta"
                   )
-                ) : rodape && /* @__PURE__ */ (0, import_jsx_runtime23.jsx)(
+                ) : rodape && /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(
                   "div",
                   {
                     className: "tw:flex tw:shrink-0 tw:items-center tw:justify-end tw:gap-2 tw:border-t tw:border-line tw:bg-header tw:px-3 tw:py-2",
@@ -44236,10 +44072,10 @@
   }
 
   // src/desktop/tela/JanelaDoComando.tsx
-  var import_jsx_runtime24 = __toESM(require_jsx_runtime(), 1);
+  var import_jsx_runtime23 = __toESM(require_jsx_runtime(), 1);
   function Cancelar() {
     const janela = useJanela();
-    return /* @__PURE__ */ (0, import_jsx_runtime24.jsx)(Botao, { onClick: janela.pedirFechamento, children: "Cancelar" });
+    return /* @__PURE__ */ (0, import_jsx_runtime23.jsx)(Botao, { onClick: janela.pedirFechamento, children: "Cancelar" });
   }
   function JanelaDoComando({ fonte, chave, comando, aoFechar, aoConcluir }) {
     const idDoFormulario = React22.useId();
@@ -44282,15 +44118,15 @@
       }
       void enviar(dados);
     }
-    return /* @__PURE__ */ (0, import_jsx_runtime24.jsx)(
+    return /* @__PURE__ */ (0, import_jsx_runtime23.jsx)(
       Janela,
       {
         aberta: comando !== null,
         titulo: comando?.rotulo ?? "",
         aoFechar,
-        rodape: /* @__PURE__ */ (0, import_jsx_runtime24.jsxs)(import_jsx_runtime24.Fragment, { children: [
-          /* @__PURE__ */ (0, import_jsx_runtime24.jsx)(Cancelar, {}),
-          pergunta ? /* @__PURE__ */ (0, import_jsx_runtime24.jsx)(
+        rodape: /* @__PURE__ */ (0, import_jsx_runtime23.jsxs)(import_jsx_runtime23.Fragment, { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime23.jsx)(Cancelar, {}),
+          pergunta ? /* @__PURE__ */ (0, import_jsx_runtime23.jsx)(
             Botao,
             {
               autoFocus: true,
@@ -44302,19 +44138,19 @@
             }
           ) : (
             // Sem campos não há o que continuar: o envio já saiu ao abrir.
-            comando?.campos?.length ? /* @__PURE__ */ (0, import_jsx_runtime24.jsx)(Botao, { type: "submit", form: idDoFormulario, variante: "primario", disabled: enviando, "aria-busy": enviando || void 0, children: "Continuar" }) : null
+            comando?.campos?.length ? /* @__PURE__ */ (0, import_jsx_runtime23.jsx)(Botao, { type: "submit", form: idDoFormulario, variante: "primario", disabled: enviando, "aria-busy": enviando || void 0, children: "Continuar" }) : null
           )
         ] }),
-        children: /* @__PURE__ */ (0, import_jsx_runtime24.jsxs)("form", { id: idDoFormulario, onSubmit: submeter, className: "tw:flex tw:flex-col tw:gap-3", children: [
-          geral && /* @__PURE__ */ (0, import_jsx_runtime24.jsx)(Aviso, { tom: "erro", children: geral }),
-          pergunta ? /* @__PURE__ */ (0, import_jsx_runtime24.jsx)(Aviso, { tom: "atencao", children: pergunta }) : comando?.campos?.map((campo) => /* @__PURE__ */ (0, import_jsx_runtime24.jsx)(Campo, { nome: campo.id, rotulo: campo.rotulo, erro: erros[campo.id], children: /* @__PURE__ */ (0, import_jsx_runtime24.jsx)(
+        children: /* @__PURE__ */ (0, import_jsx_runtime23.jsxs)("form", { id: idDoFormulario, onSubmit: submeter, className: "tw:flex tw:flex-col tw:gap-3", children: [
+          geral && /* @__PURE__ */ (0, import_jsx_runtime23.jsx)(Aviso, { tom: "erro", children: geral }),
+          pergunta ? /* @__PURE__ */ (0, import_jsx_runtime23.jsx)(Aviso, { tom: "atencao", children: pergunta }) : comando?.campos?.map((campo) => /* @__PURE__ */ (0, import_jsx_runtime23.jsx)(Campo, { nome: campo.id, rotulo: campo.rotulo, erro: erros[campo.id], children: /* @__PURE__ */ (0, import_jsx_runtime23.jsx)(
             ControleDoCampo,
             {
               campo,
               aoMudar: () => setErros(({ [campo.id]: _corrigido, ...outros }) => outros)
             }
           ) }, campo.id)),
-          enviando && !comando?.campos?.length && !pergunta && /* @__PURE__ */ (0, import_jsx_runtime24.jsx)("p", { className: "tw:text-muted", children: "Conferindo…" })
+          enviando && !comando?.campos?.length && !pergunta && /* @__PURE__ */ (0, import_jsx_runtime23.jsx)("p", { className: "tw:text-muted", children: "Conferindo…" })
         ] })
       }
     );
@@ -44386,7 +44222,7 @@
   }
 
   // src/desktop/tela/Ficha.tsx
-  var import_jsx_runtime25 = __toESM(require_jsx_runtime(), 1);
+  var import_jsx_runtime24 = __toESM(require_jsx_runtime(), 1);
   var LARGURAS = {
     1: "tw:col-span-1",
     2: "tw:col-span-2",
@@ -44402,7 +44238,24 @@
     12: "tw:col-span-12"
   };
   var EDITAVEL = "input:not([type='hidden']):not([readonly]):not([disabled]), textarea:not([readonly]), [data-slot='select-trigger']:not([data-readonly])";
-  var SELO = "tw:rounded-sm tw:bg-accent-soft tw:px-1.5 tw:text-cromado-rotulo tw:font-medium tw:text-accent";
+  var SELO = "tw:shrink-0 tw:rounded-sm tw:bg-accent-soft tw:px-1.5 tw:text-cromado-rotulo tw:font-medium tw:text-accent";
+  var COLUNA = "tw:mx-auto tw:w-full tw:max-w-ficha";
+  var CORPO = "tw:min-h-0 tw:flex-1 tw:overflow-auto tw:p-4";
+  function Grupo({ rotulo, children }) {
+    const id = React23.useId();
+    return /* @__PURE__ */ (0, import_jsx_runtime24.jsxs)(
+      "div",
+      {
+        role: "group",
+        "aria-labelledby": rotulo ? id : void 0,
+        className: "tw:rounded-lg tw:border tw:border-line tw:bg-paper tw:p-3 tw:shadow-campo",
+        children: [
+          rotulo && /* @__PURE__ */ (0, import_jsx_runtime24.jsx)("h2", { id, className: "tw:mb-2 tw:font-semibold", children: rotulo }),
+          /* @__PURE__ */ (0, import_jsx_runtime24.jsx)("div", { className: "tw:grid tw:grid-cols-12 tw:items-start tw:gap-x-3 tw:gap-y-2", children })
+        ]
+      }
+    );
+  }
   function secoesDe(dados) {
     if (dados.secoes?.length) return dados.secoes;
     return [{ id: "campos", rotulo: "", grupos: [{ rotulo: "", campos: dados.campos.map((campo) => campo.id) }] }];
@@ -44410,7 +44263,7 @@
   function hora() {
     return (/* @__PURE__ */ new Date()).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
   }
-  function Corpo({ fonte, dados, secoes, secao, aoMudarSecao, erros, aoMudar, aoAbrirOutro, aoTrocarDeRegistro }) {
+  function Corpo({ fonte, dados, secoes, erros, aoMudar, aoAbrirOutro, aoTrocarDeRegistro }) {
     const porId = React23.useMemo(() => new Map(dados.campos.map((campo) => [campo.id, campo])), [dados]);
     const [valores, setValores] = React23.useState(
       () => Object.fromEntries(dados.campos.map((campo) => [campo.id, campo.valor]))
@@ -44482,15 +44335,13 @@
     function complemento(campo) {
       const conferencia = conferencias[campo.id];
       if (!conferencia || conferencia.tom === "ok") return null;
-      const comando = conferencia.acao?.comando;
-      const icone = comando && comando in ICONES ? comando : "abrir";
-      return /* @__PURE__ */ (0, import_jsx_runtime25.jsxs)("div", { "data-fx-conferencia": conferencia.tom, className: "tw:flex tw:flex-col tw:items-start tw:gap-1", children: [
-        conferencia.tom === "atencao" && /* @__PURE__ */ (0, import_jsx_runtime25.jsxs)("p", { role: "status", className: "tw:flex tw:gap-1 tw:text-cromado-rotulo tw:text-atencao", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime25.jsx)(Icone, { nome: "atencao", className: "tw:mt-[0.1em]" }),
+      return /* @__PURE__ */ (0, import_jsx_runtime24.jsxs)("div", { "data-fx-conferencia": conferencia.tom, className: "tw:flex tw:flex-col tw:items-start tw:gap-1", children: [
+        conferencia.tom === "atencao" && /* @__PURE__ */ (0, import_jsx_runtime24.jsxs)("p", { role: "status", className: "tw:flex tw:gap-1 tw:text-cromado-rotulo tw:text-atencao", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime24.jsx)(Icone, { nome: "atencao", className: "tw:mt-[0.1em]" }),
           conferencia.mensagem
         ] }),
-        conferencia.registro && conferencia.acao && /* @__PURE__ */ (0, import_jsx_runtime25.jsx)(Botao, { icone, disabled: comandando, onClick: () => void agir(campo, conferencia), children: conferencia.acao.rotulo }),
-        falhaDoComando[campo.id] && /* @__PURE__ */ (0, import_jsx_runtime25.jsx)("p", { role: "alert", className: "tw:text-cromado-rotulo tw:text-danger", children: falhaDoComando[campo.id] })
+        conferencia.registro && conferencia.acao && /* @__PURE__ */ (0, import_jsx_runtime24.jsx)(Botao, { disabled: comandando, onClick: () => void agir(campo, conferencia), children: conferencia.acao.rotulo }),
+        falhaDoComando[campo.id] && /* @__PURE__ */ (0, import_jsx_runtime24.jsx)("p", { role: "alert", className: "tw:text-cromado-rotulo tw:text-danger", children: falhaDoComando[campo.id] })
       ] });
     }
     function desenhar(id) {
@@ -44500,7 +44351,7 @@
       const conferencia = conferencias[campo.id];
       const pai = campo.dependeDe ? porId.get(campo.dependeDe) : void 0;
       const semPai = !!pai && (valores[pai.id] ?? "") === "";
-      return /* @__PURE__ */ (0, import_jsx_runtime25.jsx)("div", { "data-fx-campo": campo.id, className: cx("tw:min-w-0", LARGURAS[campo.largura ?? 12]), children: /* @__PURE__ */ (0, import_jsx_runtime25.jsx)(
+      return /* @__PURE__ */ (0, import_jsx_runtime24.jsx)("div", { "data-fx-campo": campo.id, className: cx("tw:min-w-0", LARGURAS[campo.largura ?? 12]), children: /* @__PURE__ */ (0, import_jsx_runtime24.jsx)(
         Campo,
         {
           nome: campo.id,
@@ -44509,7 +44360,7 @@
           erro: erros[campo.id] ?? (conferencia?.tom === "erro" ? conferencia.mensagem : void 0),
           descricao: campo.descricao,
           complemento: complemento(campo),
-          children: /* @__PURE__ */ (0, import_jsx_runtime25.jsx)(
+          children: /* @__PURE__ */ (0, import_jsx_runtime24.jsx)(
             ControleDoCampo,
             {
               campo: dependente ? { ...campo, valor: "" } : campo,
@@ -44525,30 +44376,15 @@
       ) }, campo.id);
     }
     function desenharSecao(daSecao) {
-      return /* @__PURE__ */ (0, import_jsx_runtime25.jsx)("div", { className: "tw:flex tw:max-w-6xl tw:flex-col tw:gap-4", children: daSecao.grupos.map((grupo, indice) => /* @__PURE__ */ (0, import_jsx_runtime25.jsxs)("fieldset", { className: "tw:min-w-0", children: [
-        grupo.rotulo && /* @__PURE__ */ (0, import_jsx_runtime25.jsx)("legend", { className: "tw:mb-1.5 tw:w-full tw:border-b tw:border-line tw:pb-0.5 tw:text-cromado-rotulo tw:font-semibold tw:text-muted", children: grupo.rotulo }),
-        /* @__PURE__ */ (0, import_jsx_runtime25.jsx)("div", { className: "tw:grid tw:grid-cols-12 tw:items-start tw:gap-x-3 tw:gap-y-2", children: grupo.campos.map(desenhar) })
-      ] }, grupo.rotulo || indice)) });
+      return /* @__PURE__ */ (0, import_jsx_runtime24.jsx)("div", { className: cx(COLUNA, "tw:flex tw:flex-col tw:gap-3"), children: daSecao.grupos.map((grupo, indice) => /* @__PURE__ */ (0, import_jsx_runtime24.jsx)(Grupo, { rotulo: grupo.rotulo, children: grupo.campos.map(desenhar) }, grupo.rotulo || indice)) });
     }
-    const naSecao = (daSecao) => daSecao.grupos.flatMap((grupo) => grupo.campos).filter((id) => id in erros).length;
     const ocultos = dados.campos.filter((campo) => campo.tipo === "oculto");
-    return /* @__PURE__ */ (0, import_jsx_runtime25.jsxs)(import_jsx_runtime25.Fragment, { children: [
-      ocultos.map((campo) => /* @__PURE__ */ (0, import_jsx_runtime25.jsx)("input", { type: "hidden", name: campo.id, defaultValue: campo.valor }, campo.id)),
-      secoes.length > 1 ? /* @__PURE__ */ (0, import_jsx_runtime25.jsx)(
-        Abas,
-        {
-          rotulo: "Seções do cadastro",
-          valor: secao,
-          aoMudar: aoMudarSecao,
-          manterMontadas: true,
-          abas: secoes.map((daSecao) => ({
-            id: daSecao.id,
-            rotulo: daSecao.rotulo,
-            erros: naSecao(daSecao),
-            conteudo: desenharSecao(daSecao)
-          }))
-        }
-      ) : secoes[0] && /* @__PURE__ */ (0, import_jsx_runtime25.jsx)("div", { className: "tw:-mx-1 tw:min-h-0 tw:flex-1 tw:overflow-auto tw:px-1 tw:pb-1", children: desenharSecao(secoes[0]) })
+    return /* @__PURE__ */ (0, import_jsx_runtime24.jsxs)(import_jsx_runtime24.Fragment, { children: [
+      ocultos.map((campo) => /* @__PURE__ */ (0, import_jsx_runtime24.jsx)("input", { type: "hidden", name: campo.id, defaultValue: campo.valor }, campo.id)),
+      secoes.length > 1 ? (
+        // As seções de trás ficam na página: os campos delas vão no mesmo envio.
+        secoes.map((daSecao) => /* @__PURE__ */ (0, import_jsx_runtime24.jsx)(PainelDeAba, { id: daSecao.id, manterMontada: true, className: CORPO, children: desenharSecao(daSecao) }, daSecao.id))
+      ) : secoes[0] && /* @__PURE__ */ (0, import_jsx_runtime24.jsx)("div", { className: CORPO, children: desenharSecao(secoes[0]) })
     ] });
   }
   function Ficha({ fonte, chave: chaveInicial, hospede, tomarFoco = true }) {
@@ -44602,6 +44438,7 @@
       }),
       [hospede, suja]
     );
+    React23.useEffect(() => hospede?.marcarAlterada(suja), [hospede, suja]);
     function campoComFoco() {
       const comFoco = document.activeElement;
       return comFoco instanceof Element && comFoco.closest("[data-fx-campo]")?.getAttribute("data-fx-campo") || "";
@@ -44673,17 +44510,18 @@
     }
     if (!dados) {
       const falha = consulta2.error;
-      return /* @__PURE__ */ (0, import_jsx_runtime25.jsx)("div", { "data-fx-react": "", "aria-busy": consulta2.isFetching, className: "tw:flex tw:h-full tw:flex-col tw:gap-2 tw:bg-paper tw:p-3", children: falha ? /* @__PURE__ */ (0, import_jsx_runtime25.jsxs)(import_jsx_runtime25.Fragment, { children: [
-        /* @__PURE__ */ (0, import_jsx_runtime25.jsx)(Aviso, { tom: "erro", children: mensagemDe(falha) }),
-        /* @__PURE__ */ (0, import_jsx_runtime25.jsxs)("div", { className: "tw:flex tw:gap-1.5", children: [
-          falha instanceof SessaoTerminada ? /* @__PURE__ */ (0, import_jsx_runtime25.jsx)(Botao, { variante: "primario", onClick: () => window.location.assign("/login"), children: "Entrar de novo" }) : /* @__PURE__ */ (0, import_jsx_runtime25.jsx)(Botao, { icone: "atualizar", onClick: () => void consulta2.refetch(), children: "Tentar de novo" }),
-          hospede && /* @__PURE__ */ (0, import_jsx_runtime25.jsx)(Botao, { icone: "fechar", onClick: () => hospede.fechar(), children: "Fechar" })
+      return /* @__PURE__ */ (0, import_jsx_runtime24.jsx)("div", { "data-fx-react": "", "aria-busy": consulta2.isFetching, className: "tw:flex tw:h-full tw:flex-col tw:gap-2 tw:bg-paper tw:p-3", children: falha ? /* @__PURE__ */ (0, import_jsx_runtime24.jsxs)(import_jsx_runtime24.Fragment, { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime24.jsx)(Aviso, { tom: "erro", children: mensagemDe(falha) }),
+        /* @__PURE__ */ (0, import_jsx_runtime24.jsxs)("div", { className: "tw:flex tw:gap-1.5", children: [
+          falha instanceof SessaoTerminada ? /* @__PURE__ */ (0, import_jsx_runtime24.jsx)(Botao, { variante: "primario", onClick: () => window.location.assign("/login"), children: "Entrar de novo" }) : /* @__PURE__ */ (0, import_jsx_runtime24.jsx)(Botao, { onClick: () => void consulta2.refetch(), children: "Tentar de novo" }),
+          hospede && /* @__PURE__ */ (0, import_jsx_runtime24.jsx)(Botao, { onClick: () => hospede.fechar(), children: "Fechar" })
         ] })
-      ] }) : /* @__PURE__ */ (0, import_jsx_runtime25.jsx)("p", { className: "tw:text-muted", children: "Carregando…" }) });
+      ] }) : /* @__PURE__ */ (0, import_jsx_runtime24.jsx)("p", { className: "tw:text-muted", children: "Carregando…" }) });
     }
     const cabecalho = dados.cabecalho;
     const podeGravar = dados.gravar.permitido;
-    return /* @__PURE__ */ (0, import_jsx_runtime25.jsx)(LugarDosAtalhosProvider, { value: lugar, children: /* @__PURE__ */ (0, import_jsx_runtime25.jsxs)(
+    const temAbas = secoes.length > 1;
+    return /* @__PURE__ */ (0, import_jsx_runtime24.jsx)(LugarDosAtalhosProvider, { value: lugar, children: /* @__PURE__ */ (0, import_jsx_runtime24.jsxs)(
       "div",
       {
         ref: raiz,
@@ -44693,89 +44531,103 @@
         role: "region",
         onFocus: aoFocar,
         onBlur: aoDesfocar,
-        className: "tw:flex tw:h-full tw:min-h-0 tw:flex-col tw:gap-2 tw:bg-paper tw:p-3",
+        className: "tw:h-full tw:min-h-0 tw:bg-canvas",
         children: [
-          cabecalho && /* @__PURE__ */ (0, import_jsx_runtime25.jsxs)("header", { className: "tw:flex tw:shrink-0 tw:flex-wrap tw:items-baseline tw:gap-x-2 tw:gap-y-1", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime25.jsx)("h1", { className: "tw:min-w-0 tw:truncate tw:text-cromado-titulo tw:font-semibold", children: cabecalho.titulo }),
-            cabecalho.selos.map((selo) => /* @__PURE__ */ (0, import_jsx_runtime25.jsx)("span", { className: SELO, children: selo }, selo)),
-            /* @__PURE__ */ (0, import_jsx_runtime25.jsx)("dl", { className: "tw:ml-auto tw:flex tw:flex-wrap tw:gap-x-4 tw:text-muted", children: cabecalho.resumo.map((item) => /* @__PURE__ */ (0, import_jsx_runtime25.jsxs)("div", { className: "tw:flex tw:gap-1", children: [
-              /* @__PURE__ */ (0, import_jsx_runtime25.jsx)("dt", { children: item.rotulo }),
-              /* @__PURE__ */ (0, import_jsx_runtime25.jsx)("dd", { className: "tw:font-medium tw:text-ink tw:tabular-nums", children: item.valor })
-            ] }, item.rotulo)) })
-          ] }),
-          perguntando ? (
-            // As chaves separam as duas barras: sem elas o React reaproveita o botão apertado.
-            /* @__PURE__ */ (0, import_jsx_runtime25.jsxs)("div", { role: "alert", className: "tw:flex tw:shrink-0 tw:items-center tw:gap-2", children: [
-              /* @__PURE__ */ (0, import_jsx_runtime25.jsx)("span", { className: "tw:font-medium tw:text-atencao", children: "Há alterações não gravadas." }),
-              /* @__PURE__ */ (0, import_jsx_runtime25.jsx)(Botao, { autoFocus: true, onClick: continuar, children: "Continuar editando" }),
-              /* @__PURE__ */ (0, import_jsx_runtime25.jsx)(Botao, { variante: "perigo", onClick: () => hospede?.fechar(), children: "Descartar e fechar" })
-            ] }, "pergunta")
-          ) : /* @__PURE__ */ (0, import_jsx_runtime25.jsxs)(
-            Barra,
-            {
-              ladoDireito: situacao && /* @__PURE__ */ (0, import_jsx_runtime25.jsxs)("span", { role: "status", className: "tw:flex tw:items-center tw:gap-1 tw:text-success", children: [
-                /* @__PURE__ */ (0, import_jsx_runtime25.jsx)(Icone, { nome: "sucesso" }),
-                situacao
+          /* @__PURE__ */ (0, import_jsx_runtime24.jsxs)(GrupoDeAbas, { valor: secaoAberta, aoMudar: setSecao, className: "tw:flex tw:h-full tw:min-h-0 tw:flex-col", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime24.jsxs)("header", { className: cx("tw:shrink-0 tw:border-b tw:border-line tw:bg-paper tw:px-4 tw:pt-3", !temAbas && "tw:pb-3"), children: [
+              /* @__PURE__ */ (0, import_jsx_runtime24.jsxs)("div", { className: cx(COLUNA, "tw:flex tw:flex-wrap tw:items-start tw:gap-x-3 tw:gap-y-2"), children: [
+                /* @__PURE__ */ (0, import_jsx_runtime24.jsx)("div", { className: "tw:min-w-0 tw:flex-1", children: cabecalho && /* @__PURE__ */ (0, import_jsx_runtime24.jsxs)(import_jsx_runtime24.Fragment, { children: [
+                  /* @__PURE__ */ (0, import_jsx_runtime24.jsxs)("div", { className: "tw:flex tw:items-center tw:gap-2", children: [
+                    /* @__PURE__ */ (0, import_jsx_runtime24.jsx)("h1", { className: "tw:min-w-0 tw:truncate tw:text-ficha-titulo tw:font-semibold", children: cabecalho.titulo }),
+                    cabecalho.selos.map((selo) => /* @__PURE__ */ (0, import_jsx_runtime24.jsx)("span", { "data-fx-selo": "", className: SELO, children: selo }, selo))
+                  ] }),
+                  cabecalho.resumo.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime24.jsx)("dl", { className: "tw:flex tw:flex-wrap tw:gap-x-4 tw:text-muted", children: cabecalho.resumo.map((item) => /* @__PURE__ */ (0, import_jsx_runtime24.jsxs)("div", { className: "tw:flex tw:gap-1", children: [
+                    /* @__PURE__ */ (0, import_jsx_runtime24.jsx)("dt", { children: item.rotulo }),
+                    /* @__PURE__ */ (0, import_jsx_runtime24.jsx)("dd", { className: "tw:font-medium tw:text-ink tw:tabular-nums", children: item.valor })
+                  ] }, item.rotulo)) })
+                ] }) }),
+                perguntando ? (
+                  // As chaves separam os dois grupos: sem elas o React reaproveita o botão apertado.
+                  /* @__PURE__ */ (0, import_jsx_runtime24.jsxs)("div", { role: "alert", className: "tw:flex tw:shrink-0 tw:items-center tw:gap-1.5", children: [
+                    /* @__PURE__ */ (0, import_jsx_runtime24.jsx)("span", { className: "tw:mr-0.5 tw:font-medium tw:text-atencao", children: "Há alterações não gravadas." }),
+                    /* @__PURE__ */ (0, import_jsx_runtime24.jsx)(Botao, { autoFocus: true, onClick: continuar, children: "Continuar editando" }),
+                    /* @__PURE__ */ (0, import_jsx_runtime24.jsx)(Botao, { variante: "perigo", onClick: () => hospede?.fechar(), children: "Descartar e fechar" })
+                  ] }, "pergunta")
+                ) : (
+                  // A ação principal fica na ponta: é onde o olho termina a linha do registro.
+                  /* @__PURE__ */ (0, import_jsx_runtime24.jsxs)("div", { role: "group", "aria-label": "Ações", className: "tw:flex tw:shrink-0 tw:items-center tw:gap-1.5", children: [
+                    situacao && /* @__PURE__ */ (0, import_jsx_runtime24.jsxs)("span", { role: "status", className: "tw:mr-1 tw:flex tw:items-center tw:gap-1 tw:text-success", children: [
+                      /* @__PURE__ */ (0, import_jsx_runtime24.jsx)(Icone, { nome: "sucesso" }),
+                      situacao
+                    ] }),
+                    dados.comandos?.map((comando) => /* @__PURE__ */ (0, import_jsx_runtime24.jsx)(
+                      Botao,
+                      {
+                        variante: comando.perigo ? "perigo" : "padrao",
+                        disabled: !comando.permitido.permitido || suja,
+                        motivo: suja ? "Grave ou descarte as alterações antes." : comando.permitido.motivo,
+                        onClick: () => setComandoAberto(comando),
+                        children: comando.rotulo
+                      },
+                      comando.nome
+                    )),
+                    hospede && /* @__PURE__ */ (0, import_jsx_runtime24.jsx)(Botao, { onClick: pedirFechamento, children: "Fechar" }),
+                    /* @__PURE__ */ (0, import_jsx_runtime24.jsx)(
+                      Botao,
+                      {
+                        type: "submit",
+                        form: idDoFormulario,
+                        variante: "primario",
+                        atalho: ATALHOS.gravar,
+                        disabled: gravacao.isPending || !podeGravar,
+                        motivo: podeGravar ? void 0 : dados.gravar.motivo,
+                        "aria-busy": gravacao.isPending || void 0,
+                        children: "Gravar"
+                      }
+                    )
+                  ] }, "acoes")
+                )
               ] }),
-              children: [
-                /* @__PURE__ */ (0, import_jsx_runtime25.jsx)(
-                  Botao,
-                  {
-                    type: "submit",
-                    form: idDoFormulario,
-                    variante: "primario",
-                    icone: "gravar",
-                    atalho: ATALHOS.gravar,
-                    disabled: gravacao.isPending || !podeGravar,
-                    motivo: podeGravar ? void 0 : dados.gravar.motivo,
-                    "aria-busy": gravacao.isPending || void 0,
-                    children: "Gravar"
-                  }
-                ),
-                dados.comandos?.map((comando) => /* @__PURE__ */ (0, import_jsx_runtime25.jsx)(
-                  Botao,
-                  {
-                    variante: comando.perigo ? "perigo" : "padrao",
-                    disabled: !comando.permitido.permitido || suja,
-                    motivo: suja ? "Grave ou descarte as alterações antes." : comando.permitido.motivo,
-                    onClick: () => setComandoAberto(comando),
-                    children: comando.rotulo
-                  },
-                  comando.nome
-                )),
-                hospede && /* @__PURE__ */ (0, import_jsx_runtime25.jsx)(Botao, { icone: "fechar", onClick: pedirFechamento, children: "Fechar" })
-              ]
-            },
-            "acoes"
-          ),
-          geral && /* @__PURE__ */ (0, import_jsx_runtime25.jsx)(Aviso, { tom: "erro", children: geral }),
-          /* @__PURE__ */ (0, import_jsx_runtime25.jsx)(
-            "form",
-            {
-              ref: formulario,
-              id: idDoFormulario,
-              onSubmit: gravar,
-              noValidate: true,
-              "aria-busy": consulta2.isFetching || void 0,
-              className: "tw:flex tw:min-h-0 tw:flex-1 tw:flex-col",
-              children: /* @__PURE__ */ (0, import_jsx_runtime25.jsx)(
-                Corpo,
+              temAbas && /* @__PURE__ */ (0, import_jsx_runtime24.jsx)(
+                ListaDeAbas,
                 {
-                  fonte,
-                  dados,
-                  secoes,
-                  secao: secaoAberta,
-                  aoMudarSecao: setSecao,
-                  erros,
-                  aoMudar: mudou,
-                  aoAbrirOutro: (outra, nome) => hospede?.abrirFicha(outra, nome),
-                  aoTrocarDeRegistro: trocarDeRegistro
-                },
-                lidoEm
+                  rotulo: "Seções do cadastro",
+                  className: cx(COLUNA, "tw:mt-2"),
+                  abas: secoes.map((daSecao) => ({
+                    id: daSecao.id,
+                    rotulo: daSecao.rotulo,
+                    erros: daSecao.grupos.flatMap((grupo) => grupo.campos).filter((id) => id in erros).length
+                  }))
+                }
               )
-            }
-          ),
-          /* @__PURE__ */ (0, import_jsx_runtime25.jsx)(
+            ] }),
+            geral && /* @__PURE__ */ (0, import_jsx_runtime24.jsx)("div", { className: "tw:shrink-0 tw:px-4 tw:pt-3", children: /* @__PURE__ */ (0, import_jsx_runtime24.jsx)("div", { className: COLUNA, children: /* @__PURE__ */ (0, import_jsx_runtime24.jsx)(Aviso, { tom: "erro", children: geral }) }) }),
+            /* @__PURE__ */ (0, import_jsx_runtime24.jsx)(
+              "form",
+              {
+                ref: formulario,
+                id: idDoFormulario,
+                onSubmit: gravar,
+                noValidate: true,
+                "aria-busy": consulta2.isFetching || void 0,
+                className: "tw:flex tw:min-h-0 tw:flex-1 tw:flex-col",
+                children: /* @__PURE__ */ (0, import_jsx_runtime24.jsx)(
+                  Corpo,
+                  {
+                    fonte,
+                    dados,
+                    secoes,
+                    erros,
+                    aoMudar: mudou,
+                    aoAbrirOutro: (outra, nome) => hospede?.abrirFicha(outra, nome),
+                    aoTrocarDeRegistro: trocarDeRegistro
+                  },
+                  lidoEm
+                )
+              }
+            )
+          ] }),
+          /* @__PURE__ */ (0, import_jsx_runtime24.jsx)(
             JanelaDoComando,
             {
               fonte,
@@ -44796,6 +44648,15 @@
 
   // src/desktop/tela/TelaDeLista.tsx
   var React26 = __toESM(require_react(), 1);
+
+  // src/desktop/componentes/Barra.tsx
+  var import_jsx_runtime25 = __toESM(require_jsx_runtime(), 1);
+  function Barra({ rotulo = "Ações", ladoDireito, children }) {
+    return /* @__PURE__ */ (0, import_jsx_runtime25.jsxs)("div", { className: "tw:flex tw:shrink-0 tw:items-center tw:gap-2", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime25.jsx)("div", { role: "group", "aria-label": rotulo, className: "tw:flex tw:items-center tw:gap-1.5", children }),
+      ladoDireito && /* @__PURE__ */ (0, import_jsx_runtime25.jsx)("div", { className: "tw:ml-auto tw:flex tw:items-center tw:gap-2 tw:text-muted", children: ladoDireito })
+    ] });
+  }
 
   // src/desktop/componentes/Grade.tsx
   var React24 = __toESM(require_react(), 1);
@@ -45575,7 +45436,6 @@
               type: "submit",
               form: idDoFormulario,
               variante: "primario",
-              icone: "gravar",
               atalho: ATALHOS.gravar,
               disabled: !dados || gravando || !podeGravar,
               motivo: dados && !podeGravar ? dados.gravar.motivo : void 0,
@@ -45726,7 +45586,7 @@
     if (!lista) {
       return /* @__PURE__ */ (0, import_jsx_runtime31.jsx)("div", { "data-fx-react": "", "aria-busy": carregando, className: "tw:flex tw:h-full tw:flex-col tw:gap-2 tw:bg-paper tw:p-3", children: falha ? /* @__PURE__ */ (0, import_jsx_runtime31.jsxs)(import_jsx_runtime31.Fragment, { children: [
         /* @__PURE__ */ (0, import_jsx_runtime31.jsx)(Aviso, { tom: "erro", children: falha }),
-        /* @__PURE__ */ (0, import_jsx_runtime31.jsx)("div", { children: consulta2.error instanceof SessaoTerminada ? /* @__PURE__ */ (0, import_jsx_runtime31.jsx)(Botao, { variante: "primario", onClick: () => window.location.assign("/login"), children: "Entrar de novo" }) : /* @__PURE__ */ (0, import_jsx_runtime31.jsx)(Botao, { icone: "atualizar", onClick: atualizar, children: "Tentar de novo" }) })
+        /* @__PURE__ */ (0, import_jsx_runtime31.jsx)("div", { children: consulta2.error instanceof SessaoTerminada ? /* @__PURE__ */ (0, import_jsx_runtime31.jsx)(Botao, { variante: "primario", onClick: () => window.location.assign("/login"), children: "Entrar de novo" }) : /* @__PURE__ */ (0, import_jsx_runtime31.jsx)(Botao, { onClick: atualizar, children: "Tentar de novo" }) })
       ] }) : /* @__PURE__ */ (0, import_jsx_runtime31.jsx)("p", { className: "tw:text-muted", children: "Carregando…" }) });
     }
     const filtrado = Object.keys(filtro).length > 0;
@@ -45747,7 +45607,6 @@
               Botao,
               {
                 variante: "primario",
-                icone: "incluir",
                 atalho: ATALHOS.incluir,
                 disabled: !lista.incluir.permitido,
                 motivo: lista.incluir.motivo,
@@ -45755,7 +45614,7 @@
                 children: "Incluir"
               }
             ),
-            /* @__PURE__ */ (0, import_jsx_runtime31.jsx)(Botao, { icone: "atualizar", atalho: ATALHOS.atualizar, onClick: atualizar, children: "Atualizar" })
+            /* @__PURE__ */ (0, import_jsx_runtime31.jsx)(Botao, { atalho: ATALHOS.atualizar, onClick: atualizar, children: "Atualizar" })
           ] }),
           lista.filtros.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime31.jsxs)(
             "form",
@@ -45768,8 +45627,8 @@
                 lista.filtros.map((campo) => /* @__PURE__ */ (0, import_jsx_runtime31.jsx)(Campo, { nome: campo.id, rotulo: campo.rotulo, className: "tw:w-52", children: /* @__PURE__ */ (0, import_jsx_runtime31.jsx)(ControleDoFiltro, { campo, valor: filtro[campo.id] ?? "" }) }, campo.id)),
                 /* @__PURE__ */ (0, import_jsx_runtime31.jsxs)("div", { className: "tw:ml-auto tw:flex tw:items-center tw:gap-1.5", children: [
                   /* @__PURE__ */ (0, import_jsx_runtime31.jsx)(AtalhoDoFiltro, { filtro: formularioDoFiltro }),
-                  /* @__PURE__ */ (0, import_jsx_runtime31.jsx)(Botao, { type: "submit", icone: "filtrar", children: "Filtrar" }),
-                  /* @__PURE__ */ (0, import_jsx_runtime31.jsx)(Botao, { icone: "limpar", onClick: limpar, disabled: !filtrado, motivo: "Nenhum filtro aplicado.", children: "Limpar" })
+                  /* @__PURE__ */ (0, import_jsx_runtime31.jsx)(Botao, { type: "submit", children: "Filtrar" }),
+                  /* @__PURE__ */ (0, import_jsx_runtime31.jsx)(Botao, { onClick: limpar, disabled: !filtrado, motivo: "Nenhum filtro aplicado.", children: "Limpar" })
                 ] })
               ]
             },
@@ -45843,7 +45702,7 @@
       if (montadas.has(no)) return;
       const rota = no.getAttribute("data-fx-tela") ?? "";
       const ficha = no.getAttribute("data-fx-ficha");
-      const montada = { raiz: (0, import_client.createRoot)(no), aoRetomar: /* @__PURE__ */ new Set(), aoPedirFechamento: /* @__PURE__ */ new Set() };
+      const montada = { raiz: (0, import_client.createRoot)(no), aoRetomar: /* @__PURE__ */ new Set(), aoPedirFechamento: /* @__PURE__ */ new Set(), alterada: false };
       montadas.set(no, montada);
       const fonte = fonteHttp(rota);
       const hospede = {
@@ -45851,7 +45710,10 @@
         identificar: (chave, titulo) => desktop.identificar(no, chave, titulo),
         fechar: () => desktop.fechar(no),
         aoRetomar: (ouvinte) => assinar(montada.aoRetomar, ouvinte),
-        aoPedirFechamento: (ouvinte) => assinar(montada.aoPedirFechamento, ouvinte)
+        aoPedirFechamento: (ouvinte) => assinar(montada.aoPedirFechamento, ouvinte),
+        marcarAlterada: (alterada) => {
+          montada.alterada = alterada;
+        }
       };
       montada.raiz.render(
         /* @__PURE__ */ (0, import_jsx_runtime32.jsx)(QueryClientProvider, { client: guardado, children: ficha === null ? /* @__PURE__ */ (0, import_jsx_runtime32.jsx)(TelaDeLista, { fonte, hospede }) : /* @__PURE__ */ (0, import_jsx_runtime32.jsx)(Ficha, { fonte, chave: ficha, hospede }) })
@@ -45868,6 +45730,9 @@
       let segura = false;
       for (const ouvinte of montadas.get(no)?.aoPedirFechamento ?? []) segura = ouvinte() || segura;
       return segura;
+    },
+    alterada(no) {
+      return montadas.get(no)?.alterada ?? false;
     }
   };
   window.fxTelas = telas;

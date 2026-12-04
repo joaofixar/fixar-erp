@@ -8,7 +8,7 @@
 // lista que a abriu.
 import type { DesktopDasTelas, TelasDoDesktop } from "../desktop/tela/hospede";
 import { desenharFaixa, fecharAba, mostrarAba } from "./abas";
-import { estado, indiceDaAba } from "./estado";
+import { estado, indiceDaAba, type Aba } from "./estado";
 
 const PACOTE = { js: "/fx/telas.js", css: "/fx/telas.css" };
 const NOVA = ".ui-dialog-content > [data-fx-tela]:not([data-fx-montada])";
@@ -18,6 +18,9 @@ let carga: Promise<TelasDoDesktop> | null = null;
 const montadas = new Set<HTMLElement>();
 // Raiz da aba da ficha -> raiz da aba que a abriu.
 const origens = new Map<string, string>();
+// Tela e registro -> raiz da aba pedida para ele. A ficha só diz de que registro é depois
+// de ler o servidor; até lá é isto que impede o segundo clique de abrir outra.
+const pedidas = new Map<string, string>();
 let fichas = 0;
 
 function carregar(): Promise<TelasDoDesktop> {
@@ -49,6 +52,12 @@ const desktop: DesktopDasTelas = {
   abrirFicha(no, chave, titulo) {
     const rota = no.getAttribute("data-fx-tela") ?? "";
     // O registro que já tem ficha aberta volta para a frente: um registro, uma ficha.
+    const pedida = chave === "" ? undefined : pedidas.get(rota + "?" + chave);
+    if (pedida && indiceDaAba(pedida) >= 0) {
+      mostrarAba(pedida);
+      for (const outra of telasDaRaiz(pedida)) window.fxTelas?.retomar(outra);
+      return;
+    }
     for (const outra of montadas) {
       const raiz = raizDe(outra);
       if (chave === "" || !raiz || !outra.isConnected) continue;
@@ -62,6 +71,7 @@ const desktop: DesktopDasTelas = {
     const raiz = "fx-ficha-" + fichas;
     const origem = raizDe(no);
     if (origem) origens.set(raiz, origem);
+    if (chave !== "") pedidas.set(rota + "?" + chave, raiz);
     // Sem evento: a ficha não nasce de um clique numa linha de grade do Hardness.
     window.abrirJanela(
       false,
@@ -92,6 +102,11 @@ const desktop: DesktopDasTelas = {
     if (raiz) fecharTela(raiz, true);
   },
 };
+
+/** As abas com alteração não gravada em alguma tela, na ordem da faixa. */
+export function abasAlteradas(): Aba[] {
+  return estado.abas.filter((aba) => telasDaRaiz(aba.raiz).some((no) => window.fxTelas?.alterada(no)));
+}
 
 /**
  * Fecha a aba. A tela com alteração não gravada segura o fechamento e pergunta, a não ser

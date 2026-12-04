@@ -4,6 +4,7 @@
 import { estado } from "./estado";
 import { alternarPaleta, fecharPaleta, fecharPops, paletaAberta } from "./flutuantes";
 import { escolherDestaque, moverDestaque } from "./paleta";
+import { andarNaPergunta, fecharPergunta, perguntaAberta } from "./pergunta";
 
 function consumir(evento: KeyboardEvent): void {
   evento.preventDefault();
@@ -11,6 +12,20 @@ function consumir(evento: KeyboardEvent): void {
 }
 
 export function aoTecla(evento: KeyboardEvent): void {
+  // Com a pergunta aberta o teclado é dela: Esc volta, o Tab fica entre as respostas e
+  // nenhum atalho alcança o que está atrás.
+  if (perguntaAberta()) {
+    if (evento.key === "Escape") {
+      consumir(evento);
+      fecharPergunta();
+    } else if (evento.key === "Tab") {
+      consumir(evento);
+      andarNaPergunta(evento.shiftKey);
+    } else {
+      evento.stopPropagation();
+    }
+    return;
+  }
   const ctrlK =
     evento.ctrlKey &&
     !evento.metaKey &&
