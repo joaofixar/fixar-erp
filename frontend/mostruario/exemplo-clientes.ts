@@ -1,7 +1,7 @@
 // Clientes de exemplo: a lista que abre ficha. Seções, grupos, máscara, cidade que depende
 // da UF e o CNPJ conferido ao sair do campo, nas três situações: já é cliente, é só
 // fornecedor, está inativo. Tudo na memória da página.
-import type { CampoDoFormulario, Conferencia, Fonte, Formulario, Gravacao, Lista, Opcao, ValoresDoFiltro } from "../src/desktop";
+import type { Calculo, CampoDoFormulario, Conferencia, Fonte, Formulario, Gravacao, Lista, Opcao, ValoresDoFiltro } from "../src/desktop";
 
 const espera = (ms: number) => new Promise((resolver) => window.setTimeout(resolver, ms));
 
@@ -61,7 +61,7 @@ export function clientes(): Fonte {
   function formulario(cliente: Cliente | undefined): Formulario {
     const campos: CampoDoFormulario[] = [
       { id: "cnpj", rotulo: "CNPJ", tipo: "cnpj", valor: cliente?.cnpj ?? "", largura: 3, confere: "documento" },
-      { id: "nome", rotulo: "Razão social", tipo: "texto", valor: cliente?.nome ?? "", largura: 5, obrigatorio: true, maximo: 60, maiusculas: true },
+      { id: "nome", rotulo: "Razão social", tipo: "texto", valor: cliente?.nome ?? "", largura: 5, obrigatorio: true, maximo: 60, maiusculas: true, calcula: true },
       { id: "fantasia", rotulo: "Nome fantasia", tipo: "texto", valor: cliente?.fantasia ?? "", largura: 4, maximo: 40, maiusculas: true },
       { id: "uf", rotulo: "UF", tipo: "escolha", valor: cliente?.uf ?? "", largura: 2, obrigatorio: true, opcoes: opcoesDe(Object.keys(CIDADES)) },
       {
@@ -188,6 +188,12 @@ export function clientes(): Fonte {
     async opcoes(_campo: string, valor: string) {
       await espera(120);
       return opcoesDe(CIDADES[valor] ?? []);
+    },
+    // O nome fantasia vazio recebe a razão social (Regras::calcular da d024).
+    async calcular(_campo: string, valores: Record<string, string>): Promise<Calculo> {
+      await espera(120);
+      const nome = (valores["nome"] ?? "").trim().toUpperCase();
+      return (valores["fantasia"] ?? "").trim() === "" && nome !== "" ? { valores: { fantasia: nome } } : { valores: {} };
     },
     async conferir(_consulta: string, dados: Record<string, string>): Promise<Conferencia> {
       await espera(120);

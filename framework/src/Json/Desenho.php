@@ -162,6 +162,9 @@ final class Desenho
             if (isset($definicao->dependencias[$id]['campo'])) {
                 $item['dependeDe'] = (string) $definicao->dependencias[$id]['campo'];
             }
+            if (!empty($campo['calcula'])) {
+                $item['calcula'] = true;
+            }
             foreach (array('largura', 'quando', 'confere', 'descricao') as $chave) {
                 if (isset($campo[$chave])) {
                     $item[$chave] = $campo[$chave];

@@ -356,3 +356,34 @@ test("Espaço marca linhas e o comando da seleção leva as marcadas", async () 
     await fechar();
   }
 });
+
+test("sair da razão social preenche o nome fantasia vazio, sem trocar o que a pessoa digitou", async () => {
+  const { pagina, erros, fechar } = await abrir("/?tela=clientes");
+  try {
+    await linhas(pagina).first().waitFor();
+    await pagina.getByRole("button", { name: "Incluir" }).click();
+    const nome = pagina.getByLabel("Razão social");
+    const fantasia = pagina.getByLabel("Nome fantasia");
+    await nome.waitFor();
+
+    await nome.fill("delta ltda");
+    await fantasia.focus();
+    // Com o foco no fantasia, o cálculo não troca o campo em uso.
+    await pagina.waitForTimeout(300);
+    assert.equal(await fantasia.inputValue(), "", "o campo com o foco fica como está");
+
+    await nome.focus();
+    await nome.fill("delta ltda");
+    await pagina.getByLabel("Telefone").focus();
+    await pagina.waitForFunction(() => document.querySelector("[data-fx-campo='fantasia'] input")?.value === "DELTA LTDA");
+
+    await fantasia.fill("DELTA");
+    await nome.focus();
+    await pagina.getByLabel("Telefone").focus();
+    await pagina.waitForTimeout(300);
+    assert.equal(await fantasia.inputValue(), "DELTA", "o fantasia preenchido fica");
+    assert.deepEqual(erros, []);
+  } finally {
+    await fechar();
+  }
+});

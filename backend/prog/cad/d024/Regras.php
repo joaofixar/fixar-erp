@@ -50,6 +50,20 @@ abstract class Regras extends Base
     }
 
     /**
+     * O nome fantasia vazio recebe a razão social (prog/cad/cad001/form_func-js.php:57-61, ligado no
+     * onchange do nome em form.php:109). O Fantasia que não veio no envio fica como está gravado.
+     */
+    public function calcular(Contexto $contexto, array $valores, string $campo): array
+    {
+        $fantasia = $valores['D024_Nome_Fantasia'] ?? null;
+        $nome = trim((string) ($valores['D024_Nome_Empresa'] ?? ''));
+        if (!is_string($fantasia) || trim($fantasia) !== '' || $nome === '') {
+            return array();
+        }
+        return array('valores' => array('D024_Nome_Fantasia' => $nome));
+    }
+
+    /**
      * restricaoIncluirUpdate de CRT, CNPJ e CPF (D024.php:53-56 e 61-126). As que só pedem o campo
      * preenchido estão no formulário (Ficha, 'obrigatorio').
      */

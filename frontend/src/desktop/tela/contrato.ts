@@ -89,6 +89,8 @@ export const CampoDoFormulario = z.object({
   quando: z.optional(z.object({ campo: z.string(), valores: z.array(z.string()) })),
   // A consulta que confere o valor quando a pessoa sai do campo.
   confere: z.optional(z.string()),
+  // Ao sair do campo, o servidor calcula outros a partir do que foi digitado (o func-js do legado).
+  calcula: z.optional(z.boolean()),
 });
 export type CampoDoFormulario = z.infer<typeof CampoDoFormulario>;
 
@@ -177,6 +179,13 @@ export const Conferencia = z.object({
 });
 export type Conferencia = z.infer<typeof Conferencia>;
 
+// O que o servidor calculou ao sair de um campo: valores a trocar, pelo id, e um aviso.
+export const Calculo = z.object({
+  valores: z.record(z.string(), z.string()),
+  aviso: z.optional(z.string()),
+});
+export type Calculo = z.infer<typeof Calculo>;
+
 export const Opcoes = z.object({ opcoes: z.array(Opcao) });
 
 export type ValoresDoFiltro = Record<string, string>;
@@ -191,6 +200,8 @@ export type Fonte = {
   // As opções de um campo para o valor do campo de que ele depende.
   opcoes?(campo: string, valor: string): Promise<Opcao[]>;
   conferir?(consulta: string, dados: Record<string, string>): Promise<Conferencia>;
+  // campo: de onde a pessoa saiu; valores: o formulário como está; chave: vazia na inclusão.
+  calcular?(campo: string, valores: Record<string, string>, chave: string): Promise<Calculo>;
   // chaves: as linhas marcadas, no comando da lista; dados.aba diz de que aba ele é.
   comando?(nome: string, chave: string, dados?: Record<string, string>, chaves?: string[]): Promise<Gravacao>;
 };

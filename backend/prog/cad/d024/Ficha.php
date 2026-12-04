@@ -51,7 +51,7 @@ final class Ficha
             ->usar(self::PESSOA, 2, 'Pessoa', array('obrigatorio' => true, 'value' => 'J')) // D024.php:23
             ->usar('D024_Cnpj', 3, 'CNPJ', array('quando' => self::JURIDICA, 'confere' => 'documento', 'validacao' => 'cnpj'))
             ->usar('D024_Cpf', 3, 'CPF', array('quando' => self::FISICA, 'confere' => 'documento', 'validacao' => 'cpf'))
-            ->usar('D024_Nome_Empresa', 7, 'Razão social', array('obrigatorio' => true)) // D024.php:20
+            ->usar('D024_Nome_Empresa', 7, 'Razão social', array('obrigatorio' => true, 'calcula' => true)) // D024.php:20
             ->usar('D024_Nome_Fantasia', 4, 'Nome fantasia', array('obrigatorio' => true)) // D024.php:26
             ->usar('D024_Inscricao_Estadual', 2, 'Inscrição estadual')
             ->usar('D024_Rg', 2, 'RG', array('quando' => self::FISICA))

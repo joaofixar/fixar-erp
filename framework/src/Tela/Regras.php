@@ -49,6 +49,18 @@ class Regras
     }
 
     /**
+     * O que o servidor calcula a partir do que foi digitado (o func-js do legado). $campo é o campo de
+     * onde a pessoa saiu, que o declara com 'calcula' => true; '' é a gravação, que refaz a conta e
+     * não confia no navegador. Só valem os campos da tela que não são somente leitura.
+     *
+     * @return array{valores?: array<string, string>, aviso?: string}
+     */
+    public function calcular(Contexto $contexto, array $valores, string $campo): array
+    {
+        return array();
+    }
+
+    /**
      * SQL que roda na mesma transação, depois do INSERT (o insertAfter da configuracoes/<T>.php).
      *
      * @return list<string>

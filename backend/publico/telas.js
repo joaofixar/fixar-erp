@@ -42482,7 +42482,9 @@
     // O campo só aparece enquanto o outro tem um destes valores.
     quando: optional(object({ campo: string2(), valores: array(string2()) })),
     // A consulta que confere o valor quando a pessoa sai do campo.
-    confere: optional(string2())
+    confere: optional(string2()),
+    // Ao sair do campo, o servidor calcula outros a partir do que foi digitado (o func-js do legado).
+    calcula: optional(boolean2())
   });
   var Secao = object({
     id: string2(),
@@ -42549,6 +42551,10 @@
     mensagem: optional(string2()),
     registro: optional(object({ chave: string2(), titulo: string2() })),
     acao: optional(object({ comando: optional(string2()), rotulo: string2() }))
+  });
+  var Calculo = object({
+    valores: record(string2(), string2()),
+    aviso: optional(string2())
   });
   var Opcoes = object({ opcoes: array(Opcao) });
   var GUARDADO = {
@@ -44220,6 +44226,11 @@
       },
       opcoes: async (campo, valor) => (await pedir(Opcoes, rota + "form/opcoes/" + consulta({ campo, valor }))).opcoes,
       conferir: (nome, dados) => pedir(Conferencia, rota + "consulta/" + encodeURIComponent(nome) + "/" + consulta(dados)),
+      calcular(campo, valores, chave) {
+        const corpo = new URLSearchParams({ ...valores, campo });
+        if (chave) corpo.set("acaoId", chave);
+        return pedir(Calculo, rota + "form/calcular/", corpo);
+      },
       comando(nome, chave, dados = {}, chaves = []) {
         const corpo = new URLSearchParams({ ...dados, chave });
         for (const marcada of chaves) corpo.append("chaves[]", marcada);
@@ -44280,11 +44291,15 @@
     const [falhaDoComando, setFalhaDoComando] = React23.useState({});
     const [comandando, setComandando] = React23.useState(false);
     const conferido = React23.useRef({});
+    const [calculados, setCalculados] = React23.useState({});
+    const [avisos, setAvisos] = React23.useState({});
+    const mexidas = React23.useRef({});
     function visivel(campo) {
       return !campo.quando || campo.quando.valores.includes(valores[campo.quando.campo] ?? "");
     }
     async function mudou(campo, valor) {
       aoMudar(campo.id);
+      mexidas.current[campo.id] = (mexidas.current[campo.id] ?? 0) + 1;
       setValores((atuais) => ({ ...atuais, [campo.id]: valor }));
       if (campo.confere) {
         delete conferido.current[campo.id];
@@ -44293,6 +44308,7 @@
       }
       for (const dependente of dados.campos) {
         if (dependente.dependeDe !== campo.id) continue;
+        setCalculados(({ [dependente.id]: _antigo, ...outros }) => outros);
         const trocar = (opcoes) => setDependentes((atuais) => ({
           ...atuais,
           [dependente.id]: { opcoes, versao: (atuais[dependente.id]?.versao ?? 0) + 1 }
@@ -44315,6 +44331,26 @@
         setConferencias((atuais) => ({ ...atuais, [campo.id]: resposta }));
       } catch {
         delete conferido.current[campo.id];
+      }
+    }
+    async function calcular(campo, valor) {
+      if (!campo.calcula || !fonte.calcular) return;
+      const antes = { ...mexidas.current };
+      try {
+        const resposta = await fonte.calcular(campo.id, { ...valores, [campo.id]: valor }, dados.chave);
+        setAvisos(({ [campo.id]: _antigo, ...outros }) => resposta.aviso ? { ...outros, [campo.id]: resposta.aviso } : outros);
+        const trocar = Object.entries(resposta.valores).filter(
+          ([id]) => porId.has(id) && mexidas.current[id] === antes[id] && !document.activeElement?.closest("[data-fx-campo='" + id + "']")
+        );
+        if (trocar.length === 0) return;
+        setValores((atuais) => ({ ...atuais, ...Object.fromEntries(trocar) }));
+        setCalculados((atuais) => {
+          const novos = { ...atuais };
+          for (const [id, valor2] of trocar) novos[id] = { valor: valor2, versao: (atuais[id]?.versao ?? 0) + 1 };
+          return novos;
+        });
+        for (const [id] of trocar) aoMudar(id);
+      } catch {
       }
     }
     async function agir(campo, conferencia) {
@@ -44341,6 +44377,13 @@
     }
     function complemento(campo) {
       const conferencia = conferencias[campo.id];
+      const aviso = avisos[campo.id];
+      if (aviso && (!conferencia || conferencia.tom === "ok")) {
+        return /* @__PURE__ */ (0, import_jsx_runtime24.jsxs)("p", { role: "status", className: "tw:flex tw:gap-1 tw:text-cromado-rotulo tw:text-atencao", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime24.jsx)(Icone, { nome: "atencao", className: "tw:mt-[0.1em]" }),
+          aviso
+        ] });
+      }
       if (!conferencia || conferencia.tom === "ok") return null;
       return /* @__PURE__ */ (0, import_jsx_runtime24.jsxs)("div", { "data-fx-conferencia": conferencia.tom, className: "tw:flex tw:flex-col tw:items-start tw:gap-1", children: [
         conferencia.tom === "atencao" && /* @__PURE__ */ (0, import_jsx_runtime24.jsxs)("p", { role: "status", className: "tw:flex tw:gap-1 tw:text-cromado-rotulo tw:text-atencao", children: [
@@ -44355,6 +44398,7 @@
       const campo = porId.get(id);
       if (!campo || campo.tipo === "oculto" || !visivel(campo)) return null;
       const dependente = dependentes[campo.id];
+      const calculado = calculados[campo.id];
       const conferencia = conferencias[campo.id];
       const pai = campo.dependeDe ? porId.get(campo.dependeDe) : void 0;
       const semPai = !!pai && (valores[pai.id] ?? "") === "";
@@ -44370,14 +44414,17 @@
           children: /* @__PURE__ */ (0, import_jsx_runtime24.jsx)(
             ControleDoCampo,
             {
-              campo: dependente ? { ...campo, valor: "" } : campo,
+              campo: calculado ? { ...campo, valor: calculado.valor } : dependente ? { ...campo, valor: "" } : campo,
               opcoes: dependente?.opcoes,
               exigir: false,
               placeholder: semPai && pai ? "Escolha " + pai.rotulo + " primeiro" : void 0,
               aoMudar: (valor) => void mudou(campo, valor),
-              aoSair: campo.confere ? (valor) => void conferir(campo, valor) : void 0
+              aoSair: campo.confere || campo.calcula ? (valor) => {
+                void conferir(campo, valor);
+                void calcular(campo, valor);
+              } : void 0
             },
-            dependente?.versao ?? 0
+            (dependente?.versao ?? 0) + "-" + (calculado?.versao ?? 0)
           )
         }
       ) }, campo.id);

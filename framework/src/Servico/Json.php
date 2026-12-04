@@ -20,6 +20,7 @@ use Fx\Framework\Tela\Base;
  *   GET   form/?acaoId=         o formulário, com o registro ou os valores iniciais
  *   POST  form/                 grava; devolve a chave, ou os erros por campo
  *   GET   form/opcoes/?campo=&valor=   as opções de um campo que depende de outro (cidade pela UF)
+ *   POST  form/calcular/        o que o servidor calcula ao sair de um campo (Regras::calcular); não grava
  *   GET   consulta/{nome}/      pergunta da tela, sem gravar (Tela\Base::consulta)
  *   POST  comando/{nome}/       ação da tela fora do formulário (Tela\Base::comando); o da lista
  *                               leva a 'aba' e, na seleção, as 'chaves' marcadas
@@ -55,6 +56,9 @@ final class Json
         }
         if ($primeira === 'form' && $segunda === 'opcoes' && !$envio) {
             return self::opcoes($tela, $contexto, $query);
+        }
+        if ($primeira === 'form' && $segunda === 'calcular' && $envio) {
+            return self::calcular($tela, $contexto, $post);
         }
         if ($primeira === 'form' && $segunda === '') {
             return $envio ? self::gravar($tela, $contexto, $query, $post) : self::formulario($tela, $contexto, $query);
@@ -159,6 +163,28 @@ final class Json
             return array('status' => 200, 'dados' => Desenho::recusa($resultado->erros));
         }
         return array('status' => 200, 'dados' => array('ok' => true, 'chave' => $resultado->id));
+    }
+
+    private static function calcular(Base $tela, Contexto $contexto, array $post): array
+    {
+        $definicao = $tela->formulario($contexto);
+        $campo = (string) ($post['campo'] ?? '');
+        if ($definicao === null) {
+            return self::erro(404, self::NAO_ACHADO);
+        }
+        $definicao = Pilha::aplicar($definicao, $contexto->camadas);
+        if (empty($definicao->campos[$campo]['calcula'])) {
+            return self::erro(404, self::NAO_ACHADO);
+        }
+        $regras = $tela->regras();
+        $acaoId = trim((string) ($post['acaoId'] ?? ''));
+        if ($acaoId !== '' && !$regras->pertence($contexto, $acaoId)) {
+            return array('status' => 200, 'dados' => array('valores' => new \stdClass(), 'aviso' => Gravacao::FORA_DA_TELA));
+        }
+        $dados = Gravacao::calculo($regras, $contexto, $definicao, array_intersect_key($post, $definicao->campos), $campo);
+        // Sem valores, o JSON leva {} e não [].
+        $dados['valores'] = (object) $dados['valores'];
+        return array('status' => 200, 'dados' => $dados);
     }
 
     private static function opcoes(Base $tela, Contexto $contexto, string $query): array
