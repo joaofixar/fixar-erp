@@ -37494,29 +37494,17 @@
     return Component;
   }
 
-  // node_modules/lucide-react/dist/esm/icons/arrow-left.mjs
-  var __iconData = {
-    name: "arrow-left",
-    size: 24,
-    node: [
-      ["path", { d: "m12 19-7-7 7-7", key: "1l729n" }],
-      ["path", { d: "M19 12H5", key: "x3x0zl" }]
-    ]
-  };
-  __iconData.node;
-  var ArrowLeft = createLucideIcon(__iconData);
-
   // node_modules/lucide-react/dist/esm/icons/chevron-down.mjs
-  var __iconData2 = {
+  var __iconData = {
     name: "chevron-down",
     size: 24,
     node: [["path", { d: "m6 9 6 6 6-6", key: "qrunsl" }]]
   };
-  __iconData2.node;
-  var ChevronDown = createLucideIcon(__iconData2);
+  __iconData.node;
+  var ChevronDown = createLucideIcon(__iconData);
 
   // node_modules/lucide-react/dist/esm/icons/circle-check.mjs
-  var __iconData3 = {
+  var __iconData2 = {
     name: "circle-check",
     size: 24,
     node: [
@@ -37525,11 +37513,11 @@
     ],
     aliases: ["check-circle-2"]
   };
-  __iconData3.node;
-  var CircleCheck = createLucideIcon(__iconData3);
+  __iconData2.node;
+  var CircleCheck = createLucideIcon(__iconData2);
 
   // node_modules/lucide-react/dist/esm/icons/circle-exclamation-point.mjs
-  var __iconData4 = {
+  var __iconData3 = {
     name: "circle-exclamation-point",
     size: 24,
     node: [
@@ -37539,31 +37527,11 @@
     ],
     aliases: ["alert-circle", "circle-alert"]
   };
-  __iconData4.node;
-  var CircleExclamationPoint = createLucideIcon(__iconData4);
-
-  // node_modules/lucide-react/dist/esm/icons/funnel-x.mjs
-  var __iconData5 = {
-    name: "funnel-x",
-    size: 24,
-    node: [
-      [
-        "path",
-        {
-          d: "M12.531 3H3a1 1 0 0 0-.742 1.67l7.225 7.989A2 2 0 0 1 10 14v6a1 1 0 0 0 .553.895l2 1A1 1 0 0 0 14 21v-7a2 2 0 0 1 .517-1.341l.427-.473",
-          key: "ol2ft2"
-        }
-      ],
-      ["path", { d: "m16.5 3.5 5 5", key: "15e6fa" }],
-      ["path", { d: "m21.5 3.5-5 5", key: "m0lwru" }]
-    ],
-    aliases: ["filter-x"]
-  };
-  __iconData5.node;
-  var FunnelX = createLucideIcon(__iconData5);
+  __iconData3.node;
+  var CircleExclamationPoint = createLucideIcon(__iconData3);
 
   // node_modules/lucide-react/dist/esm/icons/info.mjs
-  var __iconData6 = {
+  var __iconData4 = {
     name: "info",
     size: 24,
     node: [
@@ -37572,95 +37540,11 @@
       ["path", { d: "M12 8h.01", key: "e9boi3" }]
     ]
   };
-  __iconData6.node;
-  var Info = createLucideIcon(__iconData6);
-
-  // node_modules/lucide-react/dist/esm/icons/list-filter.mjs
-  var __iconData7 = {
-    name: "list-filter",
-    size: 24,
-    node: [
-      ["path", { d: "M2 5h20", key: "1fs1ex" }],
-      ["path", { d: "M6 12h12", key: "8npq4p" }],
-      ["path", { d: "M9 19h6", key: "456am0" }]
-    ]
-  };
-  __iconData7.node;
-  var ListFilter = createLucideIcon(__iconData7);
-
-  // node_modules/lucide-react/dist/esm/icons/plus.mjs
-  var __iconData8 = {
-    name: "plus",
-    size: 24,
-    node: [
-      ["path", { d: "M5 12h14", key: "1ays0h" }],
-      ["path", { d: "M12 5v14", key: "s699le" }]
-    ]
-  };
-  __iconData8.node;
-  var Plus = createLucideIcon(__iconData8);
-
-  // node_modules/lucide-react/dist/esm/icons/refresh-cw.mjs
-  var __iconData9 = {
-    name: "refresh-cw",
-    size: 24,
-    node: [
-      ["path", { d: "M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8", key: "v9h5vc" }],
-      ["path", { d: "M21 3v5h-5", key: "1q7to0" }],
-      ["path", { d: "M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16", key: "3uifl3" }],
-      ["path", { d: "M8 16H3v5", key: "1cv678" }]
-    ]
-  };
-  __iconData9.node;
-  var RefreshCw = createLucideIcon(__iconData9);
-
-  // node_modules/lucide-react/dist/esm/icons/rotate-ccw.mjs
-  var __iconData10 = {
-    name: "rotate-ccw",
-    size: 24,
-    node: [
-      ["path", { d: "M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8", key: "1357e3" }],
-      ["path", { d: "M3 3v5h5", key: "1xhq8a" }]
-    ]
-  };
-  __iconData10.node;
-  var RotateCcw = createLucideIcon(__iconData10);
-
-  // node_modules/lucide-react/dist/esm/icons/save.mjs
-  var __iconData11 = {
-    name: "save",
-    size: 24,
-    node: [
-      [
-        "path",
-        {
-          d: "M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z",
-          key: "1c8476"
-        }
-      ],
-      ["path", { d: "M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7", key: "1ydtos" }],
-      ["path", { d: "M7 3v4a1 1 0 0 0 1 1h7", key: "t51u73" }]
-    ]
-  };
-  __iconData11.node;
-  var Save = createLucideIcon(__iconData11);
-
-  // node_modules/lucide-react/dist/esm/icons/square-arrow-up-right-exit.mjs
-  var __iconData12 = {
-    name: "square-arrow-up-right-exit",
-    size: 24,
-    node: [
-      ["path", { d: "M21 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h6", key: "y09zxi" }],
-      ["path", { d: "m21 3-9 9", key: "mpx6sq" }],
-      ["path", { d: "M15 3h6v6", key: "1q9fwt" }]
-    ],
-    aliases: ["arrow-up-right-from-square", "square-arrow-out-up-right"]
-  };
-  __iconData12.node;
-  var SquareArrowUpRightExit = createLucideIcon(__iconData12);
+  __iconData4.node;
+  var Info = createLucideIcon(__iconData4);
 
   // node_modules/lucide-react/dist/esm/icons/triangle-exclamation-point.mjs
-  var __iconData13 = {
+  var __iconData5 = {
     name: "triangle-exclamation-point",
     size: 24,
     node: [
@@ -37676,51 +37560,12 @@
     ],
     aliases: ["alert-triangle", "triangle-alert"]
   };
-  __iconData13.node;
-  var TriangleExclamationPoint = createLucideIcon(__iconData13);
-
-  // node_modules/lucide-react/dist/esm/icons/user-plus.mjs
-  var __iconData14 = {
-    name: "user-plus",
-    size: 24,
-    node: [
-      ["path", { d: "M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2", key: "1yyitq" }],
-      ["circle", { cx: "9", cy: "7", r: "4", key: "nufk8" }],
-      ["line", { x1: "19", x2: "19", y1: "8", y2: "14", key: "1bvyxn" }],
-      ["line", { x1: "22", x2: "16", y1: "11", y2: "11", key: "1shjgl" }]
-    ]
-  };
-  __iconData14.node;
-  var UserPlus = createLucideIcon(__iconData14);
-
-  // node_modules/lucide-react/dist/esm/icons/x.mjs
-  var __iconData15 = {
-    name: "x",
-    size: 24,
-    node: [
-      ["path", { d: "M18 6 6 18", key: "1bl5f8" }],
-      ["path", { d: "m6 6 12 12", key: "d8bk6v" }]
-    ]
-  };
-  __iconData15.node;
-  var X = createLucideIcon(__iconData15);
+  __iconData5.node;
+  var TriangleExclamationPoint = createLucideIcon(__iconData5);
 
   // src/desktop/icones.tsx
   var import_jsx_runtime5 = __toESM(require_jsx_runtime(), 1);
   var ICONES = {
-    incluir: Plus,
-    atualizar: RefreshCw,
-    filtrar: ListFilter,
-    limpar: FunnelX,
-    gravar: Save,
-    cancelar: X,
-    fechar: X,
-    voltar: ArrowLeft,
-    // Abre o registro em outra aba do desktop.
-    abrir: SquareArrowUpRightExit,
-    // Dá mais um papel ao mesmo cadastro (cliente que passa a ser também fornecedor).
-    tornar: UserPlus,
-    reativar: RotateCcw,
     seta: ChevronDown,
     erro: CircleExclamationPoint,
     atencao: TriangleExclamationPoint,
@@ -38701,7 +38546,7 @@
     discreto: "tw:border-transparent tw:text-ink tw:hover:bg-hover tw:focus-visible:border-accent"
   };
   var DICA = "tw:max-w-64 tw:rounded-md tw:bg-side tw:px-2 tw:py-1 tw:text-cromado-rotulo tw:text-side-ink tw:shadow-flutuante";
-  function Botao({ variante = "padrao", icone, atalho, motivo, className, children, disabled, ...resto }) {
+  function Botao({ variante = "padrao", atalho, motivo, className, children, disabled, ...resto }) {
     const botao = React14.useRef(null);
     const dica = useShortcutHint(atalho ?? "");
     useAtalho(atalho, () => botao.current?.click(), typeof children === "string" ? children : void 0);
@@ -38716,7 +38561,6 @@
         "data-variante": variante,
         className: cx(BASE, VARIANTES[variante], className),
         children: [
-          icone && /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(Icone, { nome: icone }),
           children,
           atalho && /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(Tecla, { atalho, sobreAcento: variante === "primario" })
         ]
@@ -43635,14 +43479,12 @@
     function complemento(campo) {
       const conferencia = conferencias[campo.id];
       if (!conferencia || conferencia.tom === "ok") return null;
-      const comando = conferencia.acao?.comando;
-      const icone = comando && comando in ICONES ? comando : "abrir";
       return /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("div", { "data-fx-conferencia": conferencia.tom, className: "tw:flex tw:flex-col tw:items-start tw:gap-1", children: [
         conferencia.tom === "atencao" && /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("p", { role: "status", className: "tw:flex tw:gap-1 tw:text-cromado-rotulo tw:text-atencao", children: [
           /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(Icone, { nome: "atencao", className: "tw:mt-[0.1em]" }),
           conferencia.mensagem
         ] }),
-        conferencia.registro && conferencia.acao && /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(Botao, { icone, disabled: comandando, onClick: () => void agir(campo, conferencia), children: conferencia.acao.rotulo }),
+        conferencia.registro && conferencia.acao && /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(Botao, { disabled: comandando, onClick: () => void agir(campo, conferencia), children: conferencia.acao.rotulo }),
         falhaDoComando[campo.id] && /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("p", { role: "alert", className: "tw:text-cromado-rotulo tw:text-danger", children: falhaDoComando[campo.id] })
       ] });
     }
@@ -43828,8 +43670,8 @@
       return /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("div", { "data-fx-react": "", "aria-busy": consulta2.isFetching, className: "tw:flex tw:h-full tw:flex-col tw:gap-2 tw:bg-paper tw:p-3", children: falha ? /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)(import_jsx_runtime21.Fragment, { children: [
         /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(Aviso, { tom: "erro", children: mensagemDe(falha) }),
         /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("div", { className: "tw:flex tw:gap-1.5", children: [
-          falha instanceof SessaoTerminada ? /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(Botao, { variante: "primario", onClick: () => window.location.assign("/login"), children: "Entrar de novo" }) : /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(Botao, { icone: "atualizar", onClick: () => void consulta2.refetch(), children: "Tentar de novo" }),
-          hospede && /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(Botao, { icone: "fechar", onClick: () => hospede.fechar(), children: "Fechar" })
+          falha instanceof SessaoTerminada ? /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(Botao, { variante: "primario", onClick: () => window.location.assign("/login"), children: "Entrar de novo" }) : /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(Botao, { onClick: () => void consulta2.refetch(), children: "Tentar de novo" }),
+          hospede && /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(Botao, { onClick: () => hospede.fechar(), children: "Fechar" })
         ] })
       ] }) : /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("p", { className: "tw:text-muted", children: "Carregando…" }) });
     }
@@ -43876,7 +43718,6 @@
                     type: "submit",
                     form: idDoFormulario,
                     variante: "primario",
-                    icone: "gravar",
                     atalho: ATALHOS.gravar,
                     disabled: gravacao.isPending || !podeGravar,
                     motivo: podeGravar ? void 0 : dados.gravar.motivo,
@@ -43884,7 +43725,7 @@
                     children: "Gravar"
                   }
                 ),
-                hospede && /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(Botao, { icone: "fechar", onClick: pedirFechamento, children: "Fechar" })
+                hospede && /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(Botao, { onClick: pedirFechamento, children: "Fechar" })
               ]
             },
             "acoes"
@@ -45425,7 +45266,6 @@
               type: "submit",
               form: idDoFormulario,
               variante: "primario",
-              icone: "gravar",
               atalho: ATALHOS.gravar,
               disabled: !dados || gravando || !podeGravar,
               motivo: dados && !podeGravar ? dados.gravar.motivo : void 0,
@@ -45547,7 +45387,7 @@
     if (!lista) {
       return /* @__PURE__ */ (0, import_jsx_runtime30.jsx)("div", { "data-fx-react": "", "aria-busy": carregando, className: "tw:flex tw:h-full tw:flex-col tw:gap-2 tw:bg-paper tw:p-3", children: falha ? /* @__PURE__ */ (0, import_jsx_runtime30.jsxs)(import_jsx_runtime30.Fragment, { children: [
         /* @__PURE__ */ (0, import_jsx_runtime30.jsx)(Aviso, { tom: "erro", children: falha }),
-        /* @__PURE__ */ (0, import_jsx_runtime30.jsx)("div", { children: consulta2.error instanceof SessaoTerminada ? /* @__PURE__ */ (0, import_jsx_runtime30.jsx)(Botao, { variante: "primario", onClick: () => window.location.assign("/login"), children: "Entrar de novo" }) : /* @__PURE__ */ (0, import_jsx_runtime30.jsx)(Botao, { icone: "atualizar", onClick: atualizar, children: "Tentar de novo" }) })
+        /* @__PURE__ */ (0, import_jsx_runtime30.jsx)("div", { children: consulta2.error instanceof SessaoTerminada ? /* @__PURE__ */ (0, import_jsx_runtime30.jsx)(Botao, { variante: "primario", onClick: () => window.location.assign("/login"), children: "Entrar de novo" }) : /* @__PURE__ */ (0, import_jsx_runtime30.jsx)(Botao, { onClick: atualizar, children: "Tentar de novo" }) })
       ] }) : /* @__PURE__ */ (0, import_jsx_runtime30.jsx)("p", { className: "tw:text-muted", children: "Carregando…" }) });
     }
     const filtrado = Object.keys(filtro).length > 0;
@@ -45568,7 +45408,6 @@
               Botao,
               {
                 variante: "primario",
-                icone: "incluir",
                 atalho: ATALHOS.incluir,
                 disabled: !lista.incluir.permitido,
                 motivo: lista.incluir.motivo,
@@ -45576,7 +45415,7 @@
                 children: "Incluir"
               }
             ),
-            /* @__PURE__ */ (0, import_jsx_runtime30.jsx)(Botao, { icone: "atualizar", atalho: ATALHOS.atualizar, onClick: atualizar, children: "Atualizar" })
+            /* @__PURE__ */ (0, import_jsx_runtime30.jsx)(Botao, { atalho: ATALHOS.atualizar, onClick: atualizar, children: "Atualizar" })
           ] }),
           lista.filtros.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime30.jsxs)(
             "form",
@@ -45589,8 +45428,8 @@
                 lista.filtros.map((campo) => /* @__PURE__ */ (0, import_jsx_runtime30.jsx)(Campo, { nome: campo.id, rotulo: campo.rotulo, className: "tw:w-52", children: /* @__PURE__ */ (0, import_jsx_runtime30.jsx)(ControleDoFiltro, { campo, valor: filtro[campo.id] ?? "" }) }, campo.id)),
                 /* @__PURE__ */ (0, import_jsx_runtime30.jsxs)("div", { className: "tw:ml-auto tw:flex tw:items-center tw:gap-1.5", children: [
                   /* @__PURE__ */ (0, import_jsx_runtime30.jsx)(AtalhoDoFiltro, { filtro: formularioDoFiltro }),
-                  /* @__PURE__ */ (0, import_jsx_runtime30.jsx)(Botao, { type: "submit", icone: "filtrar", children: "Filtrar" }),
-                  /* @__PURE__ */ (0, import_jsx_runtime30.jsx)(Botao, { icone: "limpar", onClick: limpar, disabled: !filtrado, motivo: "Nenhum filtro aplicado.", children: "Limpar" })
+                  /* @__PURE__ */ (0, import_jsx_runtime30.jsx)(Botao, { type: "submit", children: "Filtrar" }),
+                  /* @__PURE__ */ (0, import_jsx_runtime30.jsx)(Botao, { onClick: limpar, disabled: !filtrado, motivo: "Nenhum filtro aplicado.", children: "Limpar" })
                 ] })
               ]
             },

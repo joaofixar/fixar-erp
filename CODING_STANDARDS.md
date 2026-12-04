@@ -94,7 +94,7 @@ Tela nova é React com o UI SDK, em `frontend/src/desktop/` (ADR 0019).
   | Gravar | Ctrl+S |
 
 - Ação indisponível é `Botao disabled motivo="…"`.
-- O ícone é o da função: `Botao icone="gravar"`, com o nome da tabela de `icones.tsx`. Ícone importado direto do `lucide-react` numa tela é defeito de revisão.
+- Botão com rótulo não leva ícone. O ícone fica para o estado (aviso, erro, confirmação) e para o controle sem rótulo, com o nome da tabela de `icones.tsx`. Ícone importado direto do `lucide-react` numa tela é defeito de revisão.
 - O campo com formato usa a máscara do tipo (`MASCARAS`, em `mascaras.ts`). Lista com mais de 30 opções, ou que depende de outro campo, é `Procura`.
 - Cadastro com muito campo edita em `Ficha`, numa aba própria, com um formulário só dividido em seções. Tela pequena edita em janela (ADR 0020).
 - A tela fala com o servidor por uma `Fonte`. A de verdade é `fonteHttp(rota)`; a resposta passa pelos esquemas de `tela/contrato.ts`. Campo novo no contrato entra no esquema e no `Fx\Framework\Json\Desenho`.

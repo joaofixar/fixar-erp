@@ -108,7 +108,6 @@ export function JanelaDoFormulario({ fonte, aberta, chave, titulo, largura, aoFe
             type="submit"
             form={idDoFormulario}
             variante="primario"
-            icone="gravar"
             atalho={ATALHOS.gravar}
             disabled={!dados || gravando || !podeGravar}
             motivo={dados && !podeGravar ? dados.gravar.motivo : undefined}

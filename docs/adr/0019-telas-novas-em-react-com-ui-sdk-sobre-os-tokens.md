@@ -27,6 +27,6 @@ Uma tela se monta com os componentes de `componentes/` e, quando é lista com fo
 - O mostruário (`npm run mostruario` em `frontend`) mostra os tokens, cada componente nos seus estados e a tela de lista, com dados de exemplo, nos três passos. A saída dele fica em `frontend/.mostruario/`, fora do git.
 - `testes/tela-de-lista-anda-pelo-teclado.mjs` roda o percurso de teclado no mostruário. `testes/tela-em-react-convive-com-o-hardness.mjs` monta a tela de exemplo numa aba do desktop logado e compara o estilo calculado, elemento a elemento, com o da tela sozinha.
 - O pacote das telas vai para `backend/publico` como `telas.js` e `telas.css`, e o shell o carrega quando a primeira tela nova abre (ADR 0020).
-- O ícone é o da função, não o da tela: `Icone nome=…` e `Botao icone=…` leem a tabela de `desktop/icones.tsx`, desenhada com o `lucide-react`. Função nova ganha uma linha na tabela.
+- Botão com rótulo não leva ícone: o rótulo e o atalho já dizem o que ele faz. O ícone fica para o estado (aviso, erro, confirmação) e para o controle sem rótulo, e sai da tabela de `desktop/icones.tsx`, desenhada com o `lucide-react`.
 - A máscara é do tipo do campo (`desktop/mascaras.ts`, com o `@maskito`): CNPJ, CPF, CEP, telefone, data e inteiro. A lista longa ou que depende de outro campo usa `Procura`, que acha sem acento.
 - O UI SDK está em beta (`0.1.0-beta.24`). A versão fica travada no `package.json`, e subir de versão pede rodar os dois testes acima.

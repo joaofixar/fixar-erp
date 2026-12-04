@@ -15,7 +15,7 @@ import { Aviso } from "../componentes/Aviso";
 import { Barra } from "../componentes/Barra";
 import { Botao } from "../componentes/Botao";
 import { Campo } from "../componentes/Campo";
-import { ICONES, Icone, type NomeDoIcone } from "../icones";
+import { Icone } from "../icones";
 import {
   GUARDADO,
   mensagemDe,
@@ -160,8 +160,6 @@ function Corpo({ fonte, dados, secoes, secao, aoMudarSecao, erros, aoMudar, aoAb
   function complemento(campo: CampoDoFormulario): React.ReactNode {
     const conferencia = conferencias[campo.id];
     if (!conferencia || conferencia.tom === "ok") return null;
-    const comando = conferencia.acao?.comando;
-    const icone: NomeDoIcone = comando && comando in ICONES ? (comando as NomeDoIcone) : "abrir";
     return (
       <div data-fx-conferencia={conferencia.tom} className="tw:flex tw:flex-col tw:items-start tw:gap-1">
         {conferencia.tom === "atencao" && (
@@ -171,7 +169,7 @@ function Corpo({ fonte, dados, secoes, secao, aoMudarSecao, erros, aoMudar, aoAb
           </p>
         )}
         {conferencia.registro && conferencia.acao && (
-          <Botao icone={icone} disabled={comandando} onClick={() => void agir(campo, conferencia)}>
+          <Botao disabled={comandando} onClick={() => void agir(campo, conferencia)}>
             {conferencia.acao.rotulo}
           </Botao>
         )}
@@ -424,12 +422,12 @@ export function Ficha({ fonte, chave: chaveInicial, hospede, tomarFoco = true }:
                   Entrar de novo
                 </Botao>
               ) : (
-                <Botao icone="atualizar" onClick={() => void consulta.refetch()}>
+                <Botao onClick={() => void consulta.refetch()}>
                   Tentar de novo
                 </Botao>
               )}
               {hospede && (
-                <Botao icone="fechar" onClick={() => hospede.fechar()}>
+                <Botao onClick={() => hospede.fechar()}>
                   Fechar
                 </Botao>
               )}
@@ -503,7 +501,6 @@ export function Ficha({ fonte, chave: chaveInicial, hospede, tomarFoco = true }:
               type="submit"
               form={idDoFormulario}
               variante="primario"
-              icone="gravar"
               atalho={ATALHOS.gravar}
               disabled={gravacao.isPending || !podeGravar}
               motivo={podeGravar ? undefined : dados.gravar.motivo}
@@ -512,7 +509,7 @@ export function Ficha({ fonte, chave: chaveInicial, hospede, tomarFoco = true }:
               Gravar
             </Botao>
             {hospede && (
-              <Botao icone="fechar" onClick={pedirFechamento}>
+              <Botao onClick={pedirFechamento}>
                 Fechar
               </Botao>
             )}
