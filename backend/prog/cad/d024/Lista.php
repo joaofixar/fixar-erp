@@ -58,7 +58,8 @@ final class Lista
             ->filtro('D024_Id', 'Código', 'numero')
             ->filtro('D024_Cnpj, D024_Cpf', 'CNPJ/CPF')
             ->filtro('D020_Nome_Cidade', 'Cidade')
-            ->filtro('D018_UF', 'UF');
+            ->filtro('D018_UF', 'UF')
+            ->filtro('D024_Data_Cadastro', 'Data de cadastro', 'data');
         return self::daEmpresa($grade, $contexto)->definicao();
     }
 

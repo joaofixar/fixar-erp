@@ -12,7 +12,7 @@ import {
 } from "@ui-sdk/react/combobox";
 import { CONTROLE, cx } from "../classes";
 import { Icone } from "../icones";
-import type { Opcao } from "./Escolha";
+import { SEM_OPCOES, type Opcao } from "./Escolha";
 
 type Props = {
   opcoes: Opcao[];
@@ -39,7 +39,8 @@ function casa(item: { label?: string }, procurado: string): boolean {
 
 export function Procura({ opcoes, defaultValue, aoMudar, placeholder, semResultado, className, ...resto }: Props) {
   // A opção vazia que o servidor manda é o "nenhum": aqui, apagar o texto já é isso.
-  const escolhiveis = opcoes.filter((opcao) => opcao.valor !== "");
+  // Rótulo vazio (o "..." do legado) não vira uma linha em branco.
+  const escolhiveis = opcoes.filter((opcao) => opcao.valor !== "" && opcao.rotulo.trim() !== "");
   return (
     <Combobox
       {...resto}
@@ -67,7 +68,9 @@ export function Procura({ opcoes, defaultValue, aoMudar, placeholder, semResulta
         sideOffset={2}
         className="tw:max-h-[min(var(--available-height),20rem)] tw:min-w-(--anchor-width) tw:overflow-auto tw:rounded-md tw:border tw:border-line tw:bg-paper tw:p-1 tw:text-passo tw:text-ink tw:shadow-flutuante"
       >
-        <ComboboxEmpty className="tw:px-2 tw:py-1 tw:text-muted">{semResultado ?? "Nenhuma opção com este texto."}</ComboboxEmpty>
+        <ComboboxEmpty className="tw:px-2 tw:py-1 tw:text-muted">
+          {escolhiveis.length === 0 ? (placeholder ?? SEM_OPCOES) : (semResultado ?? "Nenhuma opção com este texto.")}
+        </ComboboxEmpty>
         <ComboboxList>
           {escolhiveis.map((opcao) => (
             <ComboboxItem

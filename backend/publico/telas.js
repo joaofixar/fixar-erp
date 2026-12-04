@@ -857,7 +857,7 @@
   var require_react_dom_production = __commonJS({
     "node_modules/react-dom/cjs/react-dom.production.js"(exports) {
       "use strict";
-      var React27 = require_react();
+      var React30 = require_react();
       function formatProdErrorMessage(code) {
         var url = "https://react.dev/errors/" + code;
         if (1 < arguments.length) {
@@ -899,7 +899,7 @@
           implementation
         };
       }
-      var ReactSharedInternals = React27.__CLIENT_INTERNALS_DO_NOT_USE_OR_WARN_USERS_THEY_CANNOT_UPGRADE;
+      var ReactSharedInternals = React30.__CLIENT_INTERNALS_DO_NOT_USE_OR_WARN_USERS_THEY_CANNOT_UPGRADE;
       function getCrossOriginStringAs(as, input2) {
         if ("font" === as) return "";
         if ("string" === typeof input2)
@@ -1041,7 +1041,7 @@
     "node_modules/react-dom/cjs/react-dom-client.production.js"(exports) {
       "use strict";
       var Scheduler = require_scheduler();
-      var React27 = require_react();
+      var React30 = require_react();
       var ReactDOM = require_react_dom();
       function formatProdErrorMessage(code) {
         var url = "https://react.dev/errors/" + code;
@@ -1332,7 +1332,7 @@
         return null;
       }
       var isArrayImpl = Array.isArray;
-      var ReactSharedInternals = React27.__CLIENT_INTERNALS_DO_NOT_USE_OR_WARN_USERS_THEY_CANNOT_UPGRADE;
+      var ReactSharedInternals = React30.__CLIENT_INTERNALS_DO_NOT_USE_OR_WARN_USERS_THEY_CANNOT_UPGRADE;
       var ReactDOMSharedInternals = ReactDOM.__DOM_INTERNALS_DO_NOT_USE_OR_WARN_USERS_THEY_CANNOT_UPGRADE;
       var sharedNotPendingObject = {
         pending: false,
@@ -3552,10 +3552,10 @@
           refCount: 0
         };
       }
-      function releaseCache(cache) {
-        cache.refCount--;
-        0 === cache.refCount && scheduleCallback$2(NormalPriority, function() {
-          cache.controller.abort();
+      function releaseCache(cache2) {
+        cache2.refCount--;
+        0 === cache2.refCount && scheduleCallback$2(NormalPriority, function() {
+          cache2.controller.abort();
         });
       }
       function queueTransitionTypes(root2, transitionTypes) {
@@ -4726,7 +4726,7 @@
         var hook = updateWorkInProgressHook(), queue = hook.queue;
         if (null === queue) throw Error(formatProdErrorMessage(311));
         queue.lastRenderedReducer = reducer;
-        var dispatch = queue.dispatch, lastRenderPhaseUpdate = queue.pending, newState = hook.memoizedState;
+        var dispatch2 = queue.dispatch, lastRenderPhaseUpdate = queue.pending, newState = hook.memoizedState;
         if (null !== lastRenderPhaseUpdate) {
           queue.pending = null;
           var update = lastRenderPhaseUpdate = lastRenderPhaseUpdate.next;
@@ -4738,7 +4738,7 @@
           null === hook.baseQueue && (hook.baseState = newState);
           queue.lastRenderedState = newState;
         }
-        return [newState, dispatch];
+        return [newState, dispatch2];
       }
       function updateSyncExternalStore(subscribe2, getSnapshot, getServerSnapshot) {
         var fiber = currentlyRenderingFiber, hook = updateWorkInProgressHook(), isHydrating$jscomp$0 = isHydrating;
@@ -5015,14 +5015,14 @@
           }
         else state = currentStateHook;
         currentStateHook = updateWorkInProgressHook();
-        var actionQueue = currentStateHook.queue, dispatch = actionQueue.dispatch;
+        var actionQueue = currentStateHook.queue, dispatch2 = actionQueue.dispatch;
         action !== currentStateHook.memoizedState && (currentlyRenderingFiber.flags |= 2048, pushSimpleEffect(
           9,
           { destroy: void 0 },
           actionStateActionEffect.bind(null, actionQueue, action),
           null
         ));
-        return [state, dispatch, stateHook];
+        return [state, dispatch2, stateHook];
       }
       function actionStateActionEffect(actionQueue, action) {
         actionQueue.action = action;
@@ -5034,9 +5034,9 @@
         updateWorkInProgressHook();
         stateHook = stateHook.memoizedState;
         currentStateHook = updateWorkInProgressHook();
-        var dispatch = currentStateHook.queue.dispatch;
+        var dispatch2 = currentStateHook.queue.dispatch;
         currentStateHook.memoizedState = action;
-        return [stateHook, dispatch, false];
+        return [stateHook, dispatch2, false];
       }
       function pushSimpleEffect(tag, inst, create, deps) {
         tag = { tag, create, deps, inst, next: null };
@@ -5481,9 +5481,9 @@
         },
         useState: function(initialState2) {
           initialState2 = mountStateImpl(initialState2);
-          var queue = initialState2.queue, dispatch = dispatchSetState.bind(null, currentlyRenderingFiber, queue);
-          queue.dispatch = dispatch;
-          return [initialState2.memoizedState, dispatch];
+          var queue = initialState2.queue, dispatch2 = dispatchSetState.bind(null, currentlyRenderingFiber, queue);
+          queue.dispatch = dispatch2;
+          return [initialState2.memoizedState, dispatch2];
         },
         useDebugValue: mountDebugValue,
         useDeferredValue: function(value, initialValue) {
@@ -9728,21 +9728,21 @@
             case 23:
             case 22:
               if (null !== fiber.memoizedState && null !== fiber.memoizedState.cachePool) {
-                var cache = fiber.memoizedState.cachePool.pool;
-                null != cache && cache.refCount++;
+                var cache2 = fiber.memoizedState.cachePool.pool;
+                null != cache2 && cache2.refCount++;
               }
               break;
             case 24:
               releaseCache(fiber.memoizedState.cache);
           }
-          cache = fiber.child;
-          if (null !== cache) cache.return = fiber, nextEffect = cache;
+          cache2 = fiber.child;
+          if (null !== cache2) cache2.return = fiber, nextEffect = cache2;
           else
             a: for (fiber = deletedSubtreeRoot; null !== nextEffect; ) {
-              cache = nextEffect;
-              var sibling = cache.sibling, returnFiber = cache.return;
-              detachFiberAfterEffects(cache);
-              if (cache === fiber) {
+              cache2 = nextEffect;
+              var sibling = cache2.sibling, returnFiber = cache2.return;
+              detachFiberAfterEffects(cache2);
+              if (cache2 === fiber) {
                 nextEffect = null;
                 break a;
               }
@@ -9757,8 +9757,8 @@
       }
       var DefaultAsyncDispatcher = {
         getCacheForType: function(resourceType) {
-          var cache = readContext(CacheContext), cacheForType = cache.data.get(resourceType);
-          void 0 === cacheForType && (cacheForType = resourceType(), cache.data.set(resourceType, cacheForType));
+          var cache2 = readContext(CacheContext), cacheForType = cache2.data.get(resourceType);
+          void 0 === cacheForType && (cacheForType = resourceType(), cache2.data.set(resourceType, cacheForType));
           return cacheForType;
         },
         cacheSignal: function() {
@@ -13684,24 +13684,24 @@
       var tagCaches = null;
       function getHydratableHoistableCache(type, keyAttribute, ownerDocument) {
         if (null === tagCaches) {
-          var cache = /* @__PURE__ */ new Map();
+          var cache2 = /* @__PURE__ */ new Map();
           var caches = tagCaches = /* @__PURE__ */ new Map();
-          caches.set(ownerDocument, cache);
+          caches.set(ownerDocument, cache2);
         } else
-          caches = tagCaches, cache = caches.get(ownerDocument), cache || (cache = /* @__PURE__ */ new Map(), caches.set(ownerDocument, cache));
-        if (cache.has(type)) return cache;
-        cache.set(type, null);
+          caches = tagCaches, cache2 = caches.get(ownerDocument), cache2 || (cache2 = /* @__PURE__ */ new Map(), caches.set(ownerDocument, cache2));
+        if (cache2.has(type)) return cache2;
+        cache2.set(type, null);
         ownerDocument = ownerDocument.getElementsByTagName(type);
         for (caches = 0; caches < ownerDocument.length; caches++) {
           var node = ownerDocument[caches];
           if (!(node[internalHoistableMarker] || node[internalInstanceKey] || "link" === type && "stylesheet" === node.getAttribute("rel")) && "http://www.w3.org/2000/svg" !== node.namespaceURI) {
             var nodeKey = node.getAttribute(keyAttribute) || "";
             nodeKey = type + nodeKey;
-            var existing = cache.get(nodeKey);
-            existing ? existing.push(node) : cache.set(nodeKey, [node]);
+            var existing = cache2.get(nodeKey);
+            existing ? existing.push(node) : cache2.set(nodeKey, [node]);
           }
         }
-        return cache;
+        return cache2;
       }
       function mountHoistable(hoistableRoot, type, instance) {
         hoistableRoot = hoistableRoot.ownerDocument || hoistableRoot;
@@ -14481,7 +14481,7 @@
           0 === i && attemptExplicitHydrationTarget(target);
         }
       };
-      var isomorphicReactPackageVersion$jscomp$inline_2043 = React27.version;
+      var isomorphicReactPackageVersion$jscomp$inline_2043 = React30.version;
       if ("19.3.1" !== isomorphicReactPackageVersion$jscomp$inline_2043)
         throw Error(
           formatProdErrorMessage(
@@ -15726,12 +15726,12 @@
     }
   }
   function ordered(owner) {
-    const { parts: parts8 } = owner;
+    const { parts: parts9 } = owner;
     if (owner.unordered) {
       owner.unordered = false;
       let last = 0;
       let sorted = true;
-      for (const part of parts8.values()) {
+      for (const part of parts9.values()) {
         if (part.rank < last) {
           sorted = false;
           break;
@@ -15739,20 +15739,20 @@
         last = part.rank;
       }
       if (!sorted) {
-        const all = [...parts8.values()].sort((a, b) => a.rank - b.rank);
-        parts8.clear();
+        const all = [...parts9.values()].sort((a, b) => a.rank - b.rank);
+        parts9.clear();
         for (const part of all) {
-          parts8.set(part.mapKey, part);
+          parts9.set(part.mapKey, part);
         }
       }
     }
-    return parts8;
+    return parts9;
   }
   function enlist(part) {
     const { owner } = part;
-    const { parts: parts8, keyed } = owner;
+    const { parts: parts9, keyed } = owner;
     part.rank = ++owner.rank;
-    parts8.set(part.mapKey, part);
+    parts9.set(part.mapKey, part);
     const slot = keyed.get(part.slot);
     if (!slot) {
       keyed.set(part.slot, part);
@@ -16059,8 +16059,8 @@
       if (part.el !== el || !bound.isConnected || !el.isConnected) {
         return;
       }
-      const { parts: parts8, label } = ownerOf(part);
-      for (const other of parts8.values()) {
+      const { parts: parts9, label: label2 } = ownerOf(part);
+      for (const other of parts9.values()) {
         if (other.el === bound) {
           return;
         }
@@ -16068,7 +16068,7 @@
       warn(
         `two "${part.slot}" parts share the key "${part.key}". Give each an id or a unique value.`,
         {
-          component: label,
+          component: label2,
           id: part.id
         }
       );
@@ -16190,11 +16190,11 @@
     owner.unread.add(part);
   }
   function readIds(owner, store) {
-    const parts8 = owner.unread;
+    const parts9 = owner.unread;
     owner.unread = void 0;
     let renamed = owner.renamed === true;
     owner.renamed = void 0;
-    for (const part of parts8) {
+    for (const part of parts9) {
       renamed = rename(part, part.el && idOf(part.el)) || renamed;
     }
     if (renamed) {
@@ -17791,7 +17791,7 @@
       );
       shown = extent;
     }
-    function dispatch(event, source) {
+    function dispatch2(event, source) {
       if (destroyed) {
         return;
       }
@@ -17936,7 +17936,7 @@
     }
     function finishSettle() {
       stopAnimation();
-      dispatch({ type: "settled" });
+      dispatch2({ type: "settled" });
       if (state.phase !== "idle") {
         return;
       }
@@ -18008,7 +18008,7 @@
       tracker.reset();
       axisPoint(options.side(), first.clientX, first.clientY, point);
       tracker.add(event.timeStamp, point.y);
-      dispatch(
+      dispatch2(
         {
           type: "down",
           time: event.timeStamp,
@@ -18028,7 +18028,7 @@
       tracker.add(event.timeStamp, point.y);
       const wasDragging = state.phase === "dragging";
       const context2 = scroll(event.target);
-      dispatch(
+      dispatch2(
         {
           type: "move",
           time: event.timeStamp,
@@ -18081,7 +18081,7 @@
         area.style.removeProperty("overscroll-behavior");
       }
       const velocity = event.type === "touchcancel" ? 0 : tracker.velocity(event.timeStamp);
-      dispatch({ type: "up", time: event.timeStamp, velocity }, event);
+      dispatch2({ type: "up", time: event.timeStamp, velocity }, event);
     }
     function findTouch(touches) {
       if (!touch2) {
@@ -18116,7 +18116,7 @@
         on(doc, "pointercancel", onPointerUp, { capture: true })
       ];
       const pointer = event.pointerType === "pen" ? "pen" : "mouse";
-      dispatch(
+      dispatch2(
         { type: "down", time: event.timeStamp, x: point.x, y: point.y, pointer },
         event
       );
@@ -18137,7 +18137,7 @@
         );
       }
       axisPoint(options.side(), event.clientX, event.clientY, point);
-      dispatch(
+      dispatch2(
         {
           type: "move",
           time: event.timeStamp,
@@ -18180,9 +18180,9 @@
       const index = options.config().snapPoints.findIndex((point2) => point2.id === resume);
       if (resume !== null && index >= 0) {
         state = initialState(state.extent, index);
-        dispatch({ type: "snap-to", time: time2, id: resume, reason: "imperative" });
+        dispatch2({ type: "snap-to", time: time2, id: resume, reason: "imperative" });
       } else {
-        dispatch({ type: "up", time: time2, velocity }, event);
+        dispatch2({ type: "up", time: time2, velocity }, event);
       }
       if (mouseDragged) {
         swallowNextClick(doc);
@@ -18201,7 +18201,7 @@
         }
         state = initialState(0, -1);
         writeTranslate(options.closedExtent());
-        dispatch({
+        dispatch2({
           type: "snap-to",
           time: performance.now() + openHold,
           id,
@@ -18224,7 +18224,7 @@
         const wasClosing = closing;
         closing = "close";
         if (!wasClosing) {
-          dispatch({ type: "close", time: performance.now() });
+          dispatch2({ type: "close", time: performance.now() });
         }
       },
       snapTo(id, reason) {
@@ -18232,14 +18232,14 @@
           return;
         }
         closing = null;
-        dispatch({ type: "snap-to", time: performance.now(), id, reason });
+        dispatch2({ type: "snap-to", time: performance.now(), id, reason });
         if (state.phase === "settling") {
           targetId = options.config().snapPoints[state.targetIndex]?.id ?? targetId;
         }
       },
       nudge() {
         if (!closing && !options.reducedMotion()) {
-          dispatch({ type: "nudge", time: performance.now() });
+          dispatch2({ type: "nudge", time: performance.now() });
         }
       },
       relayout(immediate, fallback) {
@@ -18273,7 +18273,7 @@
             return options.onRest(id);
           }
         }
-        dispatch({
+        dispatch2({
           type: "snap-to",
           time: performance.now(),
           id,
@@ -23176,7 +23176,7 @@
   var import_client = __toESM(require_client(), 1);
 
   // src/desktop/tela/Ficha.tsx
-  var React23 = __toESM(require_react(), 1);
+  var React26 = __toESM(require_react(), 1);
 
   // node_modules/@ui-sdk/core/dist/components/combobox/combobox-parts.js
   init_dev_stub();
@@ -23355,10 +23355,10 @@
     return shortcut.split(/\s+/).filter(Boolean);
   }
   function matchesKeys(event, shortcut, apple2) {
-    const cache = parsed[+apple2];
-    let keys = cache.get(shortcut);
+    const cache2 = parsed[+apple2];
+    let keys = cache2.get(shortcut);
     if (!keys) {
-      cache.set(shortcut, keys = ariaKeys(shortcut, apple2).split("+"));
+      cache2.set(shortcut, keys = ariaKeys(shortcut, apple2).split("+"));
     }
     const key = keys.at(-1);
     const shift = keys.includes("Shift");
@@ -24062,7 +24062,7 @@
     };
     let indexedList;
     let indexedKeys;
-    function indexOf(list, key) {
+    function indexOf2(list, key) {
       if (indexedList !== list) {
         indexedList = list;
         indexedKeys = /* @__PURE__ */ new Map();
@@ -24134,16 +24134,16 @@
     }
     function liveLabel(key, registered3) {
       const meta2 = registered3.meta();
-      const label = meta2.label ?? labelOf(registered3.el);
+      const label2 = meta2.label ?? labelOf(registered3.el);
       if (meta2.pinned) {
-        return label;
+        return label2;
       }
       const previous = known.get(key);
-      if (previous?.label !== label) {
-        known.set(key, { ...previous, label, value: meta2.value });
+      if (previous?.label !== label2) {
+        known.set(key, { ...previous, label: label2, value: meta2.value });
         labelsVersion++;
       }
-      return label;
+      return label2;
     }
     function registeredEntry(key, registered3) {
       const meta2 = registered3.meta();
@@ -24181,9 +24181,9 @@
     }
     function composedMatches(key, meta2) {
       const registered3 = registry2.get(key);
-      const label = meta2.label ?? (registered3 ? liveLabel(key, registered3) : known.get(key)?.label) ?? (typeof meta2.value === "string" ? meta2.value : "");
+      const label2 = meta2.label ?? (registered3 ? liveLabel(key, registered3) : known.get(key)?.label) ?? (typeof meta2.value === "string" ? meta2.value : "");
       return filtering2.matches(
-        { value: meta2.value, label, keywords: meta2.keywords },
+        { value: meta2.value, label: label2, keywords: meta2.keywords },
         config2.query(),
         config2.filter()
       );
@@ -24277,7 +24277,7 @@
       store.set({ highlighted: key });
       if (config2.onHighlight || config2.onLastReached) {
         const list = entries();
-        const index = key === null ? -1 : indexOf(list, key);
+        const index = key === null ? -1 : indexOf2(list, key);
         config2.onHighlight?.(key, index, event);
         if (config2.onLastReached && index !== -1) {
           let last = list.length - 1;
@@ -24308,7 +24308,7 @@
       }
       const current = store.get().highlighted;
       if (!config2.skipDisabled) {
-        const index2 = current === null ? -1 : indexOf(all, current);
+        const index2 = current === null ? -1 : indexOf2(all, current);
         if (index2 !== -1 || typeof step !== "number") {
           return all[moveIndex(index2, step, count2, loop)].key;
         }
@@ -24330,7 +24330,7 @@
         }
         return void 0;
       }
-      const currentIndex = current === null ? -1 : indexOf(all, current);
+      const currentIndex = current === null ? -1 : indexOf2(all, current);
       if (currentIndex === -1) {
         if (step > 0) {
           for (let index2 = 0; index2 < count2; index2++) {
@@ -24740,10 +24740,10 @@
       // Counts every label change, so a part showing a label can re-render.
       labelsVersion: () => labelsVersion,
       // Remembers a label, like the one an item had when it was chosen.
-      remember(key, label, value, keywords) {
+      remember(key, label2, value, keywords) {
         const current = known.get(key);
         const words = current?.keywords;
-        const sameText = current?.label === label && (!keywords || words?.length === keywords.length && keywords.every((word, index) => word === words[index]));
+        const sameText = current?.label === label2 && (!keywords || words?.length === keywords.length && keywords.every((word, index) => word === words[index]));
         if (current && sameText) {
           if (current.value !== value) {
             known.set(key, { ...current, value });
@@ -24752,7 +24752,7 @@
         }
         known.set(key, {
           ...current,
-          label,
+          label: label2,
           value,
           ...keywords && { keywords }
         });
@@ -27504,14 +27504,14 @@
       return shown.join(", ");
     }
     const joined = getMoreLabel ? locale : "en-US";
-    let format = listFormats.get(joined);
-    if (!format) {
+    let format2 = listFormats.get(joined);
+    if (!format2) {
       listFormats.set(
         joined,
-        format = new Intl.ListFormat(joined, { type: "conjunction" })
+        format2 = new Intl.ListFormat(joined, { type: "conjunction" })
       );
     }
-    return format.format(shown);
+    return format2.format(shown);
   }
   function listOf(value) {
     return Array.isArray(value) ? value : value === null || value === void 0 ? [] : [value];
@@ -27620,9 +27620,9 @@
       if (itemToLabel) {
         return itemToLabel(value);
       }
-      const label = listbox.labelOf(toKey(value));
-      if (label !== void 0) {
-        return label;
+      const label2 = listbox.labelOf(toKey(value));
+      if (label2 !== void 0) {
+        return label2;
       }
       return typeof value === "string" ? value : toKey(value);
     }
@@ -27647,7 +27647,7 @@
       // Each value's label, the same list while nothing changed, so a part that reads it doesn't re-render.
       labels() {
         const next2 = values().map(labelOf2);
-        if (next2.length !== lastLabels.length || next2.some((label, index) => label !== lastLabels[index])) {
+        if (next2.length !== lastLabels.length || next2.some((label2, index) => label2 !== lastLabels[index])) {
           lastLabels = next2;
         }
         return lastLabels;
@@ -27665,8 +27665,8 @@
           return false;
         }
         const version2 = listbox.labelsVersion();
-        for (const { value, label } of find(unmounted)) {
-          listbox.remember(toKey(value), label, value);
+        for (const { value, label: label2 } of find(unmounted)) {
+          listbox.remember(toKey(value), label2, value);
         }
         const changed = listbox.labelsVersion() !== version2;
         if (changed && learned) {
@@ -28005,7 +28005,7 @@
     return root.getElementById?.(id) ?? null;
   }
   function labelledByOf(el) {
-    return (el.getAttribute("aria-labelledby") ?? "").split(/\s+/).map((id) => id && byId(el, id)).filter((label) => !!label).map((label) => label.getAttribute("aria-label") ?? contentOf(label, true)).join(" ");
+    return (el.getAttribute("aria-labelledby") ?? "").split(/\s+/).map((id) => id && byId(el, id)).filter((label2) => !!label2).map((label2) => label2.getAttribute("aria-label") ?? contentOf(label2, true)).join(" ");
   }
   function embeddedName(el) {
     if (el.localName === "img") {
@@ -28062,7 +28062,7 @@
     const labels3 = el.labels;
     return labels3 && typeof labels3.item === "function" ? [...labels3] : [];
   }
-  var labelsOf = (el) => labelElements(el).map((label) => contentOf(label)).join(" ");
+  var labelsOf = (el) => labelElements(el).map((label2) => contentOf(label2)).join(" ");
   var nameSources = [
     labelledByOf,
     (el) => el.getAttribute("aria-label") ?? "",
@@ -28094,12 +28094,12 @@
     if (labelledBy2 && labelledBy2 !== `${id}-label`) {
       return { labelledBy: labelledBy2 };
     }
-    const labels3 = labelElements(el).map((label2) => label2.id).filter(Boolean);
+    const labels3 = labelElements(el).map((label22) => label22.id).filter(Boolean);
     if (labels3.length) {
       return { labelledBy: labels3.join(" ") };
     }
-    const label = el.getAttribute("aria-label");
-    return label ? { label } : null;
+    const label2 = el.getAttribute("aria-label");
+    return label2 ? { label: label2 } : null;
   }
   function bindFieldName(el, store, id) {
     later(store, (draft) => {
@@ -28195,16 +28195,16 @@
   var watchers = {};
   var earlier = /* @__PURE__ */ new Set();
   var watchLater = /* @__PURE__ */ new WeakMap();
-  function watchWhileKept(instance, parts8, definition, options) {
+  function watchWhileKept(instance, parts9, definition, options) {
     whenKept(() => {
       let unwatch;
       let waiting;
       let entry;
       if (watchers.add) {
-        unwatch = watchers.add(instance, parts8, definition, options);
+        unwatch = watchers.add(instance, parts9, definition, options);
       } else if (typeof document !== "undefined") {
         earlier.add(waiting = new WeakRef(instance));
-        entry = { parts: parts8, definition, options };
+        entry = { parts: parts9, definition, options };
         watchLater.set(instance, entry);
         if (earlier.size % 1e3 === 0) {
           for (const old of earlier) {
@@ -28378,6 +28378,23 @@
   }
   function createChange(context2, source = inputSource()) {
     return changeFrom(context2, source);
+  }
+  function dispatch(context2, name, value, details) {
+    const callbackDetails = createDetails(
+      details,
+      details.source ?? changeSource(details.reason, details.event)
+    );
+    const callback = context2.options()[name];
+    if (typeof callback === "function") {
+      withSource(
+        callbackDetails.source,
+        () => callback(
+          value,
+          callbackDetails
+        )
+      );
+    }
+    return callbackDetails.canceled;
   }
 
   // node_modules/@ui-sdk/core/dist/foundation/kernel/elements.js
@@ -30726,6 +30743,12 @@
     placement,
     presentation: sheetPresentation
   };
+  var datePickerPreset = {
+    behavior: "popover",
+    dismissal: createDismissal,
+    placement,
+    presentation: sheetPresentation
+  };
 
   // node_modules/@ui-sdk/core/dist/foundation/kernel/early-text.js
   var early3;
@@ -30887,6 +30910,9 @@
     return messages.get(type);
   }
   var validityListeners = /* @__PURE__ */ new Set();
+  function validityChanged(el) {
+    validityListeners.forEach((listener) => listener(el));
+  }
   function onValidityChange(listener) {
     validityListeners.add(listener);
     return () => {
@@ -30894,6 +30920,31 @@
     };
   }
   var heldMessages = /* @__PURE__ */ new WeakMap();
+  function setComponentValidity(el, message2, flag) {
+    const held4 = heldMessages.get(el);
+    if ((held4?.message ?? "") === message2 && held4?.flag === flag) {
+      return;
+    }
+    if (message2) {
+      if (held4) {
+        held4.message = message2;
+        held4.flag = flag;
+      } else {
+        heldMessages.set(el, {
+          message: message2,
+          app: el.validity.customError ? el.validationMessage : "",
+          flag
+        });
+      }
+      el.setCustomValidity(message2);
+    } else {
+      heldMessages.delete(el);
+      if (!el.willValidate || el.validationMessage === held4.message) {
+        el.setCustomValidity(held4.app);
+      }
+    }
+    validityChanged(el);
+  }
   function componentFlagOf(el) {
     const held4 = heldMessages.get(el);
     return held4 && el.validationMessage === held4.message ? held4.flag : void 0;
@@ -31056,9 +31107,9 @@
     }
     if (el.id) {
       const root = el.getRootNode();
-      root.querySelectorAll(`label[for="${CSS.escape(el.id)}"]`).forEach((label) => {
-        if (label !== around && label.control === el) {
-          labels3.push(label);
+      root.querySelectorAll(`label[for="${CSS.escape(el.id)}"]`).forEach((label2) => {
+        if (label2 !== around && label2.control === el) {
+          labels3.push(label2);
         }
       });
     }
@@ -31079,12 +31130,12 @@
         return;
       }
       const labels3 = findLabels();
-      for (const label of labels3) {
-        if (!label.id) {
-          label.id = `ui-sdk-native-label-${++labelCount.count}`;
+      for (const label2 of labels3) {
+        if (!label2.id) {
+          label2.id = `ui-sdk-native-label-${++labelCount.count}`;
         }
       }
-      const ids = labels3.map((label) => label.id).join(" ");
+      const ids = labels3.map((label2) => label2.id).join(" ");
       if (!ids) {
         if (written !== void 0) {
           el.removeAttribute("aria-labelledby");
@@ -31470,17 +31521,17 @@
     const stateOf = (api, key, text2) => {
       const { matchQuery: matchQuery2, matchMode: mode } = api.internal;
       const query = mode() ? matchQuery2() : "";
-      let cache = memo.get(api);
-      if (!cache) {
-        memo.set(api, cache = /* @__PURE__ */ new Map());
+      let cache2 = memo.get(api);
+      if (!cache2) {
+        memo.set(api, cache2 = /* @__PURE__ */ new Map());
       }
-      const last = cache.get(key);
+      const last = cache2.get(key);
       if (last && last.text === text2 && last.query === query) {
         return last.state;
       }
       const ranges = query.trim() ? matchRanges(text2, query, mode()) : [];
       const state = ranges.length ? { segments: matchSegments(text2, ranges), matched: true } : last && !last.state.matched && last.text === text2 ? last.state : unmatched(text2);
-      cache.set(key, { text: text2, query, state });
+      cache2.set(key, { text: text2, query, state });
       return state;
     };
     return {
@@ -31841,8 +31892,8 @@
       ...options.query === void 0 ? {} : { query: options.query }
     };
   }
-  function announceRemoved(label, announcement) {
-    const message2 = (announcement ?? describeList)({ type: "removed", label });
+  function announceRemoved(label2, announcement) {
+    const message2 = (announcement ?? describeList)({ type: "removed", label: label2 });
     if (message2) {
       announce(message2);
     }
@@ -31860,12 +31911,12 @@
         return;
       }
       if ("value" in synced && synced.value !== state.value) {
-        const label = initialQuery(next2, synced.value, listbox.labelOf);
-        if (label === state.query) {
+        const label2 = initialQuery(next2, synced.value, listbox.labelOf);
+        if (label2 === state.query) {
           return;
         }
-        shownQuery = { from: state.query, to: label };
-        return { query: label };
+        shownQuery = { from: state.query, to: label2 };
+        return { query: label2 };
       }
       if (synced.items === state.items) {
         return;
@@ -32513,9 +32564,9 @@
       if (multiple || dirty || first === void 0 || options().query !== void 0) {
         return;
       }
-      const label = selection.labelOf(first);
-      if (query === toKey(first) && label !== query) {
-        store.set({ query: label });
+      const label2 = selection.labelOf(first);
+      if (query === toKey(first) && label2 !== query) {
+        store.set({ query: label2 });
       }
     }
     let highlighted = store.get().highlighted;
@@ -32581,14 +32632,14 @@
         return;
       }
       const first = listOf(value)[0];
-      const label = first === void 0 ? "" : selection.labelOf(first);
-      if (store.get().query === label) {
+      const label2 = first === void 0 ? "" : selection.labelOf(first);
+      if (store.get().query === label2) {
         return;
       }
       if (selection.isFilling() && options().query === void 0) {
-        store.set({ query: label, dirty: false });
+        store.set({ query: label2, dirty: false });
       } else {
-        setQuery(label, { reason: "imperative" });
+        setQuery(label2, { reason: "imperative" });
       }
     });
     return api;
@@ -33661,8 +33712,8 @@
     };
   }
   function shortcutOf(context2, slot, el, { beside = false } = {}) {
-    const parts8 = "parts" in context2 ? context2 : { parts: () => partsOf(context2) };
-    const owner = elements(parts8, slot).find(
+    const parts9 = "parts" in context2 ? context2 : { parts: () => partsOf(context2) };
+    const owner = elements(parts9, slot).find(
       (entry) => entry.el.contains(el) || beside && !!el.parentElement?.contains(entry.el)
     );
     return owner?.props?.shortcut;
@@ -35015,13 +35066,13 @@
       ).some((spec) => (typeof spec === "object" ? spec.kind : spec) === "key")
     );
     const name = definition.name;
-    const label = definition.label ?? name;
+    const label2 = definition.label ?? name;
     const slotNames = {};
     for (const slot in slots) {
       slotNames[slot] = slot === "root" ? name : `${name}-${slot}`;
     }
     if (dev) {
-      checkRoles(slots, { component: label });
+      checkRoles(slots, { component: label2 });
     }
     const make = (initialOptions2) => {
       let options = initialOptions2;
@@ -35032,7 +35083,7 @@
       const store = createStore(initial, definition.live ?? noLive);
       let destroys;
       let optionsListeners;
-      const from = dev ? { component: label, id } : void 0;
+      const from = dev ? { component: label2, id } : void 0;
       const controlled2 = dev ? (definition.controlled ?? ["open", "value", "checked"]).filter(
         (key) => key in store.get()
       ) : noControlled;
@@ -35057,14 +35108,14 @@
       }
       const owner = {
         name,
-        label,
+        label: label2,
         slots: baseSlots,
         slotNames,
         parts: /* @__PURE__ */ new Map(),
         keyed: /* @__PURE__ */ new Map(),
         rank: 0
       };
-      const { parts: parts8 } = owner;
+      const { parts: parts9 } = owner;
       function keyOf(props = {}) {
         return props.id ?? (props.value == null ? "" : String(props.value));
       }
@@ -35107,12 +35158,12 @@
           }
           return;
         }
-        const el = parts8.get(`${slot}:${key}`)?.el;
+        const el = parts9.get(`${slot}:${key}`)?.el;
         return el?.isConnected ? el : void 0;
       }
       const context2 = {
         id,
-        label,
+        label: label2,
         store,
         options: () => options,
         onOptions: (listener) => {
@@ -35127,7 +35178,7 @@
         element,
         props: (slot, key = "") => {
           const shown = viewedParts?.[slot];
-          return shown && keyOf(shown) === key ? shown : parts8.get(`${slot}:${key}`)?.props;
+          return shown && keyOf(shown) === key ? shown : parts9.get(`${slot}:${key}`)?.props;
         }
       };
       let api = void 0;
@@ -35309,7 +35360,7 @@
         }
       };
       standFor(instance, store);
-      watchWhileKept(instance, parts8, definition, context2.options);
+      watchWhileKept(instance, parts9, definition, context2.options);
       if (dev) {
         emit({ type: "instance", action: "create", ...from, controlled: controlled2 });
       }
@@ -37112,7 +37163,7 @@
       }
     }
     const name = pascal(primitive.name ?? "");
-    const parts8 = {};
+    const parts9 = {};
     const rootOwn = schema.slots.root ?? {};
     const hasRootOwn = Object.keys(rootOwn).length > 0;
     function Root(props) {
@@ -37128,7 +37179,7 @@
       return /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(HandleScope, { handle, children: props.children });
     }
     Root.displayName = name;
-    parts8.Root = Root;
+    parts9.Root = Root;
     for (const [slot, tag] of Object.entries(tags)) {
       if (slot === "root") {
         continue;
@@ -37194,9 +37245,9 @@
         );
       };
       Part.displayName = name + pascal(slot);
-      parts8[pascal(slot)] = Part;
+      parts9[pascal(slot)] = Part;
     }
-    return parts8;
+    return parts9;
   }
 
   // node_modules/@ui-sdk/react/dist/tabs.js
@@ -37495,17 +37546,31 @@
     return Component;
   }
 
-  // node_modules/lucide-react/dist/esm/icons/chevron-down.mjs
+  // node_modules/lucide-react/dist/esm/icons/calendar.mjs
   var __iconData = {
+    name: "calendar",
+    size: 24,
+    node: [
+      ["path", { d: "M8 2v3", key: "1ioesn" }],
+      ["path", { d: "M16 2v3", key: "otl347" }],
+      ["rect", { x: "3", y: "3", width: "18", height: "18", rx: "2", key: "h1oib" }],
+      ["path", { d: "M3 9h18", key: "1pudct" }]
+    ]
+  };
+  __iconData.node;
+  var Calendar = createLucideIcon(__iconData);
+
+  // node_modules/lucide-react/dist/esm/icons/chevron-down.mjs
+  var __iconData2 = {
     name: "chevron-down",
     size: 24,
     node: [["path", { d: "m6 9 6 6 6-6", key: "qrunsl" }]]
   };
-  __iconData.node;
-  var ChevronDown = createLucideIcon(__iconData);
+  __iconData2.node;
+  var ChevronDown = createLucideIcon(__iconData2);
 
   // node_modules/lucide-react/dist/esm/icons/circle-check.mjs
-  var __iconData2 = {
+  var __iconData3 = {
     name: "circle-check",
     size: 24,
     node: [
@@ -37514,11 +37579,11 @@
     ],
     aliases: ["check-circle-2"]
   };
-  __iconData2.node;
-  var CircleCheck = createLucideIcon(__iconData2);
+  __iconData3.node;
+  var CircleCheck = createLucideIcon(__iconData3);
 
   // node_modules/lucide-react/dist/esm/icons/circle-exclamation-point.mjs
-  var __iconData3 = {
+  var __iconData4 = {
     name: "circle-exclamation-point",
     size: 24,
     node: [
@@ -37528,11 +37593,11 @@
     ],
     aliases: ["alert-circle", "circle-alert"]
   };
-  __iconData3.node;
-  var CircleExclamationPoint = createLucideIcon(__iconData3);
+  __iconData4.node;
+  var CircleExclamationPoint = createLucideIcon(__iconData4);
 
   // node_modules/lucide-react/dist/esm/icons/info.mjs
-  var __iconData4 = {
+  var __iconData5 = {
     name: "info",
     size: 24,
     node: [
@@ -37541,11 +37606,11 @@
       ["path", { d: "M12 8h.01", key: "e9boi3" }]
     ]
   };
-  __iconData4.node;
-  var Info = createLucideIcon(__iconData4);
+  __iconData5.node;
+  var Info = createLucideIcon(__iconData5);
 
   // node_modules/lucide-react/dist/esm/icons/triangle-exclamation-point.mjs
-  var __iconData5 = {
+  var __iconData6 = {
     name: "triangle-exclamation-point",
     size: 24,
     node: [
@@ -37561,13 +37626,14 @@
     ],
     aliases: ["alert-triangle", "triangle-alert"]
   };
-  __iconData5.node;
-  var TriangleExclamationPoint = createLucideIcon(__iconData5);
+  __iconData6.node;
+  var TriangleExclamationPoint = createLucideIcon(__iconData6);
 
   // src/desktop/icones.tsx
   var import_jsx_runtime5 = __toESM(require_jsx_runtime(), 1);
   var ICONES = {
     seta: ChevronDown,
+    calendario: Calendar,
     erro: CircleExclamationPoint,
     atencao: TriangleExclamationPoint,
     sucesso: CircleCheck,
@@ -37986,15 +38052,15 @@
         return;
       }
       const spoken = spokenText(el);
-      const label = spoken === collapse2(readText(el, false)) ? null : spoken;
-      if (label === written) {
+      const label2 = spoken === collapse2(readText(el, false)) ? null : spoken;
+      if (label2 === written) {
         return;
       }
-      written = label;
-      if (label === null) {
+      written = label2;
+      if (label2 === null) {
         el.removeAttribute("aria-label");
       } else {
-        el.setAttribute("aria-label", label);
+        el.setAttribute("aria-label", label2);
       }
     };
     write();
@@ -38130,11 +38196,11 @@
           }),
           attrs: (state, { id, key }) => {
             const active2 = state.trigger === null || state.trigger === key;
-            const label = labels2(state);
+            const label2 = labels2(state);
             return {
               type: "button",
-              "aria-labelledby": label ? `${id}-content` : void 0,
-              "aria-describedby": !label && active2 ? `${id}-content` : void 0,
+              "aria-labelledby": label2 ? `${id}-content` : void 0,
+              "aria-describedby": !label2 && active2 ? `${id}-content` : void 0,
               "aria-keyshortcuts": state.shortcut ? ariaKeyshortcuts(state.shortcut, state.apple) : void 0
             };
           },
@@ -38601,8 +38667,8 @@
     }
     event?.preventDefault();
   }
-  function unfocusableControl(label) {
-    const control = label instanceof HTMLLabelElement ? label.control : null;
+  function unfocusableControl(label2) {
+    const control = label2 instanceof HTMLLabelElement ? label2.control : null;
     return control instanceof HTMLElement && control.tabIndex < 0 && !control.hasAttribute("tabindex") ? control : void 0;
   }
   function pressesInside(event, el, control) {
@@ -38886,8 +38952,8 @@
     }
     return control.matches("input, select, textarea") ? control : void 0;
   }
-  function descriptionId(parts8, id, key) {
-    const first = [...parts8].find((part) => part.slot === "description")?.key;
+  function descriptionId(parts9, id, key) {
+    const first = [...parts9].find((part) => part.slot === "description")?.key;
     return !key || first === key ? `${id}-description` : `${id}-description-${key}`;
   }
 
@@ -38919,14 +38985,14 @@
   var matchAttribute = (attribute) => attribute === null ? void 0 : attribute === "" || attribute === "true" ? true : attribute === "false" ? false : attribute;
   var ownControl = (root) => (el) => fieldOf(el) === root;
   function fieldApiBody(context2) {
-    const { id, store, element, parts: parts8 } = context2;
+    const { id, store, element, parts: parts9 } = context2;
     let root;
     const shown = () => store.get().external ?? store.get().revealed;
     const disabled = () => store.get().disabled || store.get().formDisabled;
     const invalid = () => store.get().external ?? !store.get().validity.valid;
     const errorInPage = () => {
       const state = store.get();
-      for (const part of parts8()) {
+      for (const part of parts9()) {
         if (part.slot !== "error" || !held2(part) || part.el?.isConnected === false) {
           continue;
         }
@@ -38938,7 +39004,7 @@
     };
     let holder;
     const errorId = (state, key) => {
-      const first = holder ?? [...parts8()].find(
+      const first = holder ?? [...parts9()].find(
         (part) => part.slot === "error" && part.props.id === void 0 && errorShown(state, api, part.props)
       )?.key;
       return !key || first === key ? `${id}-error` : `${id}-error-${key}`;
@@ -38997,7 +39063,7 @@
       },
       internal: {
         errorId,
-        descriptionId: (key) => descriptionId(parts8(), id, key),
+        descriptionId: (key) => descriptionId(parts9(), id, key),
         bindRoot(el) {
           root = el;
           const release4 = holdRoot(el);
@@ -39052,11 +39118,11 @@
             return () => {
             };
           }
-          const textOf2 = () => el.textContent?.replace(/\s+/g, " ").trim() ?? "";
+          const textOf3 = () => el.textContent?.replace(/\s+/g, " ").trim() ?? "";
           let silent = quiet;
           let said = "";
           const say = () => {
-            const text2 = textOf2();
+            const text2 = textOf3();
             if (!text2 || text2 === said) {
               return;
             }
@@ -39072,7 +39138,7 @@
           };
           const timer = setTimeout(() => {
             if (silent) {
-              said = textOf2();
+              said = textOf3();
             }
             silent = false;
             say();
@@ -39269,8 +39335,8 @@
         // same, and so does a native one whose control takes no focus itself,
         // like a color picker's group, which the browser would leave unfocused.
         press({ api, el }, event) {
-          const label = el instanceof HTMLLabelElement ? el : void 0;
-          if (label?.control && (!unfocusableControl(label) || event && pressesInside(event, label, label.control))) {
+          const label2 = el instanceof HTMLLabelElement ? el : void 0;
+          if (label2?.control && (!unfocusableControl(label2) || event && pressesInside(event, label2, label2.control))) {
             return;
           }
           api.activate(event);
@@ -39362,7 +39428,7 @@
       // keeping the control's own description ahead of the field's. The field
       // decides the id.
       props: (props) => {
-        const label = props["aria-labelledby"];
+        const label2 = props["aria-labelledby"];
         const merged = slotIn(
           field2,
           "control",
@@ -39370,12 +39436,12 @@
           {
             ...props,
             id: void 0,
-            "aria-labelledby": madeLabel(label) ? void 0 : label
+            "aria-labelledby": madeLabel(label2) ? void 0 : label2
           }
         );
         return {
           ...merged,
-          "aria-labelledby": merged["aria-labelledby"] ?? label,
+          "aria-labelledby": merged["aria-labelledby"] ?? label2,
           "data-slot": props["data-slot"]
         };
       }
@@ -41926,8 +41992,8 @@
     });
     defineLazyInternal(inst, "pattern", (zod) => {
       if (zod.def.options.every((o) => o._zod.pattern)) {
-        const patterns = zod.def.options.map((o) => o._zod.pattern);
-        return new RegExp(`^(${patterns.map((p) => cleanRegex(p.source)).join("|")})$`);
+        const patterns2 = zod.def.options.map((o) => o._zod.pattern);
+        return new RegExp(`^(${patterns2.map((p) => cleanRegex(p.source)).join("|")})$`);
       }
       return void 0;
     });
@@ -42430,7 +42496,7 @@
   var CampoDoFiltro = object({
     id: string2(),
     rotulo: string2(),
-    tipo: _enum(["texto", "numero", "escolha"]),
+    tipo: _enum(["texto", "numero", "escolha", "data"]),
     opcoes: optional(array(Opcao))
   });
   var Linha = object({
@@ -42556,6 +42622,2707 @@
     return erro instanceof Error ? erro.message : String(erro);
   }
 
+  // node_modules/@ui-sdk/core/dist/foundation/date/plain-date.js
+  var firstDay = toDays(1, 1, 1);
+  var lastDay = toDays(9999, 12, 31);
+  function isISODate(value) {
+    return typeof value === "string" && dateParts(value) !== void 0;
+  }
+  function dateParts(date2) {
+    const match = date2 ? /^(\d{4})-(\d{2})-(\d{2})$/.exec(date2) : null;
+    if (!match) {
+      return void 0;
+    }
+    const parts9 = {
+      year: Number(match[1]),
+      month: Number(match[2]),
+      day: Number(match[3])
+    };
+    return isRealDate(parts9) ? parts9 : void 0;
+  }
+  function isoDate(year, month, day) {
+    const parts9 = { year, month, day };
+    return isRealDate(parts9) ? format(parts9) : void 0;
+  }
+  function daysInMonth(year, month) {
+    return month === 2 && isLeapYear(year) ? 29 : monthLengths[month - 1] ?? 0;
+  }
+  var monthLengths = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+  function addDays(date2, days) {
+    return fromDays(clampDays(daysOf(date2) + days));
+  }
+  function addMonths(date2, months2) {
+    const { year, month, day } = partsOf2(date2);
+    const index = year * 12 + month - 1 + months2;
+    const nextYear = Math.floor(index / 12);
+    if (nextYear < 1) {
+      return format(fromDayNumber(firstDay));
+    }
+    if (nextYear > 9999) {
+      return format(fromDayNumber(lastDay));
+    }
+    const nextMonth = index - nextYear * 12 + 1;
+    return format({
+      year: nextYear,
+      month: nextMonth,
+      day: Math.min(day, daysInMonth(nextYear, nextMonth))
+    });
+  }
+  function addYears(date2, years) {
+    return addMonths(date2, years * 12);
+  }
+  function daysBetween(from, to) {
+    return daysOf(to) - daysOf(from);
+  }
+  function weekday(date2) {
+    return ((daysOf(date2) + 4) % 7 + 7) % 7;
+  }
+  function startOfWeek(date2, weekStartsOn = 0) {
+    return addDays(date2, -((weekday(date2) - weekStartsOn + 7) % 7));
+  }
+  function endOfWeek(date2, weekStartsOn = 0) {
+    return addDays(startOfWeek(date2, weekStartsOn), 6);
+  }
+  function startOfMonth(date2) {
+    return `${date2.slice(0, 8)}01`;
+  }
+  function endOfMonth(date2) {
+    const { year, month } = partsOf2(date2);
+    return format({ year, month, day: daysInMonth(year, month) });
+  }
+  function clampDate(date2, min, max) {
+    if (min && date2 < min) {
+      return min;
+    }
+    if (max && date2 > max) {
+      return max;
+    }
+    return date2;
+  }
+  function monthGrid(month, options = {}) {
+    const first = startOfMonth(month);
+    const start = daysOf(startOfWeek(first, options.weekStartsOn ?? 0));
+    const end = daysOf(endOfMonth(first));
+    const count2 = options.fixedWeeks === false ? Math.ceil((end - start + 1) / 7) : 6;
+    const weeks = [];
+    for (let row = 0; row < count2; row++) {
+      const week = [];
+      for (let column = 0; column < 7; column++) {
+        week.push(fromDays(clampDays(start + row * 7 + column)));
+      }
+      weeks.push(week);
+    }
+    return weeks;
+  }
+  function toDays(year, month, day) {
+    const shifted = month <= 2 ? year - 1 : year;
+    const era = Math.floor(shifted / 400);
+    const yearOfEra = shifted - era * 400;
+    const dayOfYear = Math.floor((153 * ((month + 9) % 12) + 2) / 5) + day - 1;
+    const dayOfEra = yearOfEra * 365 + Math.floor(yearOfEra / 4) - Math.floor(yearOfEra / 100) + dayOfYear;
+    return era * 146097 + dayOfEra - 719468;
+  }
+  function fromDayNumber(days) {
+    const shifted = days + 719468;
+    const era = Math.floor(shifted / 146097);
+    const dayOfEra = shifted - era * 146097;
+    const yearOfEra = Math.floor(
+      (dayOfEra - Math.floor(dayOfEra / 1460) + Math.floor(dayOfEra / 36524) - Math.floor(dayOfEra / 146096)) / 365
+    );
+    const dayOfYear = dayOfEra - (365 * yearOfEra + Math.floor(yearOfEra / 4) - Math.floor(yearOfEra / 100));
+    const shiftedMonth = Math.floor((5 * dayOfYear + 2) / 153);
+    const month = shiftedMonth < 10 ? shiftedMonth + 3 : shiftedMonth - 9;
+    const day = dayOfYear - Math.floor((153 * shiftedMonth + 2) / 5) + 1;
+    return { year: yearOfEra + era * 400 + (month <= 2 ? 1 : 0), month, day };
+  }
+  var fromDays = (days) => format(fromDayNumber(days));
+  var clampDays = (days) => Math.min(Math.max(days, firstDay), lastDay);
+  function partsOf2(date2) {
+    const parts9 = dateParts(date2);
+    if (!parts9) {
+      throw new RangeError(`"${date2}" is not an ISO date (YYYY-MM-DD).`);
+    }
+    return parts9;
+  }
+  function daysOf(date2) {
+    const { year, month, day } = partsOf2(date2);
+    return toDays(year, month, day);
+  }
+  var isLeapYear = (year) => year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0);
+  function isRealDate({ year, month, day }) {
+    return Number.isInteger(year) && Number.isInteger(month) && Number.isInteger(day) && year >= 1 && year <= 9999 && month >= 1 && month <= 12 && day >= 1 && day <= daysInMonth(year, month);
+  }
+  var pad = (value, length) => String(value).padStart(length, "0");
+  function format({ year, month, day }) {
+    return `${pad(year, 4)}-${pad(month, 2)}-${pad(day, 2)}`;
+  }
+
+  // node_modules/@ui-sdk/core/dist/components/calendar/calendar-model.js
+  function matchesDate(date2, matchers) {
+    if (!matchers) {
+      return false;
+    }
+    const list = Array.isArray(matchers) ? matchers : [matchers];
+    return list.some((matcher) => matchesOne(date2, matcher));
+  }
+  function matchesOne(date2, matcher) {
+    if (typeof matcher === "string") {
+      return date2 === matcher;
+    }
+    if (typeof matcher === "function") {
+      return matcher(date2);
+    }
+    if ("from" in matcher) {
+      return date2 >= matcher.from && date2 <= matcher.to;
+    }
+    if ("weekday" in matcher) {
+      return matcher.weekday.includes(weekday(date2));
+    }
+    if ("before" in matcher) {
+      return date2 < matcher.before;
+    }
+    return date2 > matcher.after;
+  }
+  var monthOf = (date2) => date2.slice(0, 7);
+  var addMonthsTo = (month, months2) => monthOf(addMonths(`${month}-01`, months2));
+  var isISOMonth = (value) => typeof value === "string" && /^\d{4}-\d{2}$/.test(value) && isISODate(`${value}-01`);
+  function selectedDates(value) {
+    if (typeof value === "string") {
+      return isISODate(value) ? [value] : [];
+    }
+    if (!Array.isArray(value)) {
+      return [];
+    }
+    return value.filter(isISODate).sort();
+  }
+  function normalizeValue(mode, value) {
+    const dates = selectedDates(value);
+    if (mode === "multiple") {
+      return [...new Set(dates)];
+    }
+    if (mode === "range") {
+      return dates.length === 2 ? [dates[0], dates[1]] : null;
+    }
+    return dates[0] ?? null;
+  }
+  function isAllowedRange(start, end, rules) {
+    const length = daysBetween(start, end) + 1;
+    if (rules.minDays !== void 0 && length < rules.minDays) {
+      return false;
+    }
+    if (rules.maxDays !== void 0 && length > rules.maxDays) {
+      return false;
+    }
+    if (rules.allowUnavailable) {
+      return true;
+    }
+    for (let date2 = start; date2 <= end; date2 = addDays(date2, 1)) {
+      if (rules.isUnavailable(date2)) {
+        return false;
+      }
+    }
+    return true;
+  }
+  function rangeTo(anchor, date2, rules) {
+    const range = date2 < anchor ? [date2, anchor] : [anchor, date2];
+    return isAllowedRange(range[0], range[1], rules) ? range : null;
+  }
+  function pressRange(anchor, date2, rules) {
+    if (anchor === null) {
+      return { anchor: date2, value: void 0 };
+    }
+    const value = rangeTo(anchor, date2, rules);
+    return value ? { anchor: null, value } : { anchor, value: void 0 };
+  }
+  function dateForKey(event, from, options) {
+    const back = options.rtl ? 1 : -1;
+    switch (event.key) {
+      case "ArrowLeft":
+        return addDays(from, back);
+      case "ArrowRight":
+        return addDays(from, -back);
+      case "ArrowUp":
+        return addDays(from, -7);
+      case "ArrowDown":
+        return addDays(from, 7);
+      case "Home":
+        return startOfWeek(from, options.weekStartsOn);
+      case "End":
+        return endOfWeek(from, options.weekStartsOn);
+      case "PageUp":
+        return event.shiftKey ? addYears(from, -1) : addMonths(from, -1);
+      case "PageDown":
+        return event.shiftKey ? addYears(from, 1) : addMonths(from, 1);
+    }
+  }
+  function moveDate(event, from, options) {
+    const to = dateForKey(event, from, options);
+    return to === void 0 ? void 0 : clampDate(to, options.min, options.max);
+  }
+  function monthToShow(date2, first, count2, pageBy) {
+    const target = monthOf(date2);
+    const last = addMonthsTo(first, count2 - 1);
+    if (target >= first && target <= last) {
+      return first;
+    }
+    const offset = monthsBetween(first, target);
+    if (pageBy === "page") {
+      return addMonthsTo(first, Math.floor(offset / count2) * count2);
+    }
+    return target < first ? target : addMonthsTo(target, -(count2 - 1));
+  }
+  function monthsBetween(from, to) {
+    const [fromYear, fromMonth] = from.split("-").map(Number);
+    const [toYear, toMonth] = to.split("-").map(Number);
+    return (toYear - fromYear) * 12 + toMonth - fromMonth;
+  }
+  function gridWeeks(month, options) {
+    return monthGrid(`${month}-01`, options).map(
+      (week) => week.map((date2) => {
+        const outside2 = monthOf(date2) !== month;
+        const hidden3 = outside2 && (!options.showOutsideDays || (date2 < `${month}-01` ? !options.first : !options.last));
+        return { date: date2, outside: outside2, hidden: hidden3 };
+      })
+    );
+  }
+  function visibleRange(first, count2) {
+    return {
+      start: `${first}-01`,
+      end: addDays(`${addMonthsTo(first, count2)}-01`, -1)
+    };
+  }
+
+  // node_modules/@ui-sdk/core/dist/foundation/date/week.js
+  var regionDays = /* @__PURE__ */ new Map();
+  for (const [day, regions2] of [
+    [
+      0,
+      "AG AS BD BR BS BT BW BZ CA CO DM DO ET GT GU HK HN ID IL IN IS JM JP KE KH KR LA MH MM MO MT MX MZ NI NP PA PE PH PK PR PT PY SA SG SV TH TT TW UM US VE VI WS YE ZA ZW"
+    ],
+    [5, "MV"],
+    [6, "AF BH DJ DZ EG IQ IR JO KW LY OM QA SD SY"]
+  ]) {
+    for (const region of regions2.split(" ")) {
+      regionDays.set(region, day);
+    }
+  }
+  var extensionDays = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"];
+  var cache = /* @__PURE__ */ new Map();
+  function firstDayOfWeek(locale) {
+    const key = locale ?? "";
+    let day = cache.get(key);
+    if (day === void 0) {
+      cache.set(key, day = resolveFirstDay(locale));
+    }
+    return day;
+  }
+  function resolveFirstDay(locale) {
+    let tag;
+    try {
+      tag = new Intl.Locale(
+        locale ?? new Intl.DateTimeFormat().resolvedOptions().locale
+      );
+    } catch {
+      return 1;
+    }
+    const extension = /-u(?:-[a-z0-9]{2,8})*?-fw-([a-z]{3})\b/i.exec(tag.toString())?.[1]?.toLowerCase();
+    if (extension && extensionDays.includes(extension)) {
+      return extensionDays.indexOf(extension);
+    }
+    const info = weekInfo(tag);
+    if (info) {
+      return info.firstDay % 7;
+    }
+    return regionDays.get(tag.maximize().region ?? "") ?? 1;
+  }
+  function weekInfo(tag) {
+    const locale = tag;
+    try {
+      return locale.getWeekInfo?.() ?? locale.weekInfo;
+    } catch {
+      return void 0;
+    }
+  }
+
+  // node_modules/@ui-sdk/core/dist/foundation/date/format.js
+  var gregorianMonths = /* @__PURE__ */ new Set([
+    "gregory",
+    "iso8601",
+    "buddhist",
+    "japanese",
+    "roc"
+  ]);
+  var formatters = /* @__PURE__ */ new Map();
+  function dateFormatter(locale, options = {}) {
+    const key = `${locale ?? ""}|${JSON.stringify(options)}`;
+    let formatter = formatters.get(key);
+    if (!formatter) {
+      formatter = new Intl.DateTimeFormat(locale, { ...options, timeZone: "UTC" });
+      if (!gregorianMonths.has(formatter.resolvedOptions().calendar)) {
+        formatter = new Intl.DateTimeFormat(locale, {
+          ...options,
+          calendar: "gregory",
+          timeZone: "UTC"
+        });
+      }
+      formatters.set(key, formatter);
+    }
+    return formatter;
+  }
+  function utc(date2) {
+    const parts9 = dateParts(date2);
+    if (!parts9) {
+      throw new RangeError(`"${date2}" is not an ISO date (YYYY-MM-DD).`);
+    }
+    const time2 = /* @__PURE__ */ new Date(0);
+    time2.setUTCFullYear(parts9.year, parts9.month - 1, parts9.day);
+    return time2;
+  }
+  function formatDate(date2, locale, options = longDate) {
+    return dateFormatter(locale, options).format(utc(date2));
+  }
+  function formatDateRange(start, end, locale, options = mediumDate) {
+    return dateFormatter(locale, options).formatRange(utc(start), utc(end)).replace(thinSpaces, " ");
+  }
+  function monthNames(locale, width = "long") {
+    const formatter = dateFormatter(locale, { month: width });
+    return Array.from(
+      { length: 12 },
+      (_, index) => formatter.format(Date.UTC(2026, index, 1))
+    );
+  }
+  function twoLetter(names3) {
+    const graphemes = new Intl.Segmenter(void 0, { granularity: "grapheme" });
+    const cut = names3.map(
+      (name) => Array.from(
+        graphemes.segment(name.replace(/\.$/, "")),
+        (part) => part.segment
+      ).slice(0, 2).join("")
+    );
+    return new Set(cut).size === names3.length ? cut : names3;
+  }
+  function weekdayNames(locale, width = "short", weekStartsOn = 0) {
+    const formatter = dateFormatter(locale, {
+      weekday: width === "two-letter" ? "short" : width
+    });
+    const names3 = Array.from(
+      { length: 7 },
+      (_, index) => formatter.format(Date.UTC(2026, 0, 4 + (weekStartsOn + index) % 7))
+    );
+    return width === "two-letter" ? twoLetter(names3) : names3;
+  }
+  function todayDate(timeZone) {
+    const parts9 = todayFormatter(timeZone).formatToParts(Date.now());
+    const read = (type) => parts9.find((part) => part.type === type).value;
+    return `${read("year").padStart(4, "0")}-${read("month")}-${read("day")}`;
+  }
+  var todayFormatters = /* @__PURE__ */ new Map();
+  function todayFormatter(timeZone) {
+    const key = timeZone ?? "";
+    let formatter = todayFormatters.get(key);
+    if (!formatter) {
+      formatter = new Intl.DateTimeFormat("en-US-u-ca-gregory-nu-latn", {
+        timeZone,
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit"
+      });
+      todayFormatters.set(key, formatter);
+    }
+    return formatter;
+  }
+  var longDate = {
+    weekday: "long",
+    year: "numeric",
+    month: "long",
+    day: "numeric"
+  };
+  var mediumDate = {
+    year: "numeric",
+    month: "short",
+    day: "numeric"
+  };
+  var thinSpaces = /[\u2009\u202F]/g;
+
+  // node_modules/@ui-sdk/core/dist/foundation/focus/focus-recovery.js
+  function createFocusRecovery(options) {
+    const bound = /* @__PURE__ */ new WeakMap();
+    let holder = null;
+    const innermost = (node) => {
+      for (let el = node instanceof Element ? node : null; el; el = el.parentElement) {
+        if (bound.has(el)) {
+          return el;
+        }
+      }
+      return null;
+    };
+    return {
+      /** Tracks a bound part. Call it from the slot's `bind` and return its cleanup. */
+      bind(el, part) {
+        bound.set(el, part);
+        const focusin = (event) => {
+          if (innermost(event.target) === el) {
+            holder = el;
+          }
+        };
+        const focusout = () => queueMicrotask(() => {
+          if (holder === el && el.isConnected && !el.contains(document.activeElement)) {
+            holder = null;
+          }
+        });
+        el.addEventListener("focusin", focusin);
+        el.addEventListener("focusout", focusout);
+        return () => {
+          el.removeEventListener("focusin", focusin);
+          el.removeEventListener("focusout", focusout);
+          bound.delete(el);
+          const active2 = typeof document === "undefined" ? null : document.activeElement;
+          const held4 = el.contains(active2) || holder === el && (!active2 || active2 === document.body);
+          if (holder === el) {
+            holder = null;
+          }
+          if (!held4) {
+            return;
+          }
+          const lost = { key: part.key, props: part.props, el };
+          queueMicrotask(() => {
+            const now = document.activeElement;
+            if (now && now !== document.body && now.isConnected && !el.contains(now)) {
+              return;
+            }
+            const target = options.fallback(lost);
+            if (target?.isConnected) {
+              target.focus({ preventScroll: true });
+            }
+          });
+        };
+      }
+    };
+  }
+
+  // node_modules/@ui-sdk/core/dist/components/calendar/calendar-api.js
+  init_selects();
+  var dateOrNull = (value) => isISODate(value) ? value : null;
+  var calendarSettings = (options) => ({
+    mode: options.mode ?? "single",
+    min: dateOrNull(options.min),
+    max: dateOrNull(options.max),
+    unavailable: options.unavailable ?? null,
+    disabled: !!options.disabled,
+    readOnly: !!options.readOnly,
+    deselectable: !!options.deselectable,
+    months: Number.isFinite(options.months) ? Math.max(1, Math.floor(options.months)) : 1,
+    pageBy: options.pageBy ?? "month",
+    locale: options.locale ?? null,
+    weekStartsOn: options.weekStartsOn === void 0 ? null : (options.weekStartsOn % 7 + 7) % 7,
+    weekdayFormat: options.weekdayFormat ?? "short",
+    monthFormat: options.monthFormat ?? "long",
+    fixedWeeks: options.fixedWeeks ?? false,
+    showOutsideDays: options.showOutsideDays ?? true,
+    minDays: options.minDays,
+    maxDays: options.maxDays,
+    allowUnavailable: options.allowUnavailable ?? false
+  });
+  var weekStartOf = (state) => state.weekStartsOn ?? firstDayOfWeek(localeOf(state));
+  var unavailableDate = (state, date2) => matchesDate(date2, state.unavailable);
+  var outOfBounds = (state, date2) => state.min !== null && date2 < state.min || state.max !== null && date2 > state.max;
+  var blockedDate = (state, date2) => outOfBounds(state, date2) || unavailableDate(state, date2);
+  var sameDates = (a, b) => String(a) === String(b);
+  var gridMonth = (state, offset) => addMonthsTo(state.month, offset ?? 0);
+  var isOutside = (state, props) => monthOf(props.value) !== gridMonth(state, props.offset);
+  var rangeRules = (state) => ({
+    minDays: state.minDays,
+    maxDays: state.maxDays,
+    allowUnavailable: state.allowUnavailable,
+    isUnavailable: (date2) => unavailableDate(state, date2)
+  });
+  function isPickable(state, value) {
+    if (isDisabled(state) || state.readOnly) {
+      return false;
+    }
+    const dates = selectedDates(normalizeValue(state.mode, value));
+    if ([value].flat().some((date2) => date2 != null && !dates.includes(date2)) || dates.some((date2) => blockedDate(state, date2))) {
+      return false;
+    }
+    return state.mode !== "range" || !dates.length || isAllowedRange(dates[0], dates[1], rangeRules(state));
+  }
+  var refusedEnd = (state, date2) => state.mode === "range" && state.anchor !== null && date2 !== state.anchor && rangeTo(state.anchor, date2, rangeRules(state)) === null;
+  function initialMonth(options, value) {
+    if (isISOMonth(options.month)) {
+      return options.month;
+    }
+    if (isISOMonth(options.defaultMonth)) {
+      return options.defaultMonth;
+    }
+    const [selected] = selectedDates(value);
+    if (selected) {
+      return monthOf(selected);
+    }
+    const today = dateOrNull(options.today) ?? todayDate(options.timeZone);
+    return monthOf(
+      clampDate(today, dateOrNull(options.min), dateOrNull(options.max))
+    );
+  }
+  function shownRange(state) {
+    if (state.mode !== "range") {
+      return null;
+    }
+    if (state.anchor !== null) {
+      const preview = state.hover === null ? null : rangeTo(state.anchor, state.hover, rangeRules(state));
+      return preview ?? [state.anchor, state.anchor];
+    }
+    return state.value;
+  }
+  var preferredFor;
+  function preferredDate(state) {
+    if (preferredFor?.state === state) {
+      return preferredFor.date;
+    }
+    const { start, end } = visibleRange(state.month, state.months);
+    const shows = (date22) => date22 >= start && date22 <= end && !blockedDate(state, date22);
+    let date2 = selectedDates(state.value).find(shows) ?? (state.today !== null && shows(state.today) ? state.today : void 0);
+    if (date2 === void 0) {
+      const first = clampDate(start, state.min, state.max);
+      date2 = first;
+      for (let day = first; day <= end; day = addDays(day, 1)) {
+        if (!blockedDate(state, day)) {
+          date2 = day;
+          break;
+        }
+      }
+    }
+    preferredFor = { state, date: date2 };
+    return date2;
+  }
+  function headingLabel(state) {
+    const locale = localeOf(state);
+    const options = { month: state.monthFormat, year: "numeric" };
+    const first = `${state.month}-01`;
+    if (state.months === 1) {
+      return formatDate(first, locale, options);
+    }
+    return formatDateRange(
+      first,
+      `${addMonthsTo(state.month, state.months - 1)}-01`,
+      locale,
+      options
+    );
+  }
+  var selectCache = /* @__PURE__ */ new Map();
+  function selectState(state, kind) {
+    const locale = localeOf(state);
+    const key = `${kind}|${state.month}|${locale}|${state.monthFormat}|${state.min}|${state.max}|${isDisabled(state)}`;
+    let cached2 = selectCache.get(key);
+    if (!cached2) {
+      if (selectCache.size > 50) {
+        selectCache.clear();
+      }
+      selectCache.set(key, cached2 = buildSelectState(state, kind, locale));
+    }
+    return cached2;
+  }
+  function buildSelectState(state, kind, locale) {
+    const year = Number(state.month.slice(0, 4));
+    const first = state.min && monthOf(state.min);
+    const last = state.max && monthOf(state.max);
+    const months2 = kind === "month";
+    const from = months2 ? 1 : Math.min(year, first ? Number(first.slice(0, 4)) : year - 10);
+    const to = months2 ? 12 : Math.max(year, last ? Number(last.slice(0, 4)) : year + 10);
+    const names3 = monthNames(locale, state.monthFormat);
+    const format2 = dateFormatter(locale, { year: "numeric" });
+    const select3 = {
+      value: months2 ? Number(state.month.slice(5, 7)) : year,
+      options: Array.from({ length: to - from + 1 }, (_, index) => {
+        const value = from + index;
+        const month = `${year}-${String(value).padStart(2, "0")}`;
+        return {
+          value,
+          // `setUTCFullYear` keeps years below 100 as they are, which `Date.UTC` doesn't.
+          label: months2 ? names3[index] : format2.format((/* @__PURE__ */ new Date(0)).setUTCFullYear(value, 0, 1)),
+          disabled: months2 && (!!first && month < first || !!last && month > last)
+        };
+      }),
+      disabled: isDisabled(state)
+    };
+    return select3;
+  }
+  function selectedMonth(state, kind, picked) {
+    const [year, month] = state.month.split("-");
+    const target = kind === "month" ? `${year}-${String(picked).padStart(2, "0")}` : `${String(picked).padStart(4, "0")}-${month}`;
+    if (state.min !== null && target < monthOf(state.min)) {
+      return monthOf(state.min);
+    }
+    if (state.max !== null && target > monthOf(state.max)) {
+      return monthOf(state.max);
+    }
+    return target;
+  }
+  function stepTarget(state, direction) {
+    const by = state.pageBy === "page" ? state.months : 1;
+    const month = addMonthsTo(state.month, direction * by);
+    const disabled = isDisabled(state) || (direction < 0 ? state.min !== null && monthOf(state.min) >= state.month : state.max !== null && monthOf(state.max) <= addMonthsTo(state.month, state.months - 1));
+    return { month, disabled };
+  }
+  var grids = /* @__PURE__ */ new Map();
+  function gridState(state, offset) {
+    const month = gridMonth(state, offset);
+    const weekStartsOn = weekStartOf(state);
+    const locale = localeOf(state);
+    const first = offset === 0;
+    const last = offset === state.months - 1;
+    const key = `${month}|${locale}|${state.monthFormat}|${weekStartsOn}|${state.fixedWeeks}|${state.showOutsideDays}|${first}|${last}`;
+    let grid = grids.get(key);
+    if (!grid) {
+      if (grids.size > 50) {
+        grids.clear();
+      }
+      grid = {
+        month,
+        label: formatDate(`${month}-01`, locale, {
+          month: state.monthFormat,
+          year: "numeric"
+        }),
+        weekdays: Array.from(
+          { length: 7 },
+          (_, index) => (weekStartsOn + index) % 7
+        ),
+        weeks: gridWeeks(month, {
+          weekStartsOn,
+          fixedWeeks: state.fixedWeeks,
+          showOutsideDays: state.showOutsideDays,
+          first,
+          last
+        })
+      };
+      grids.set(key, grid);
+    }
+    return grid;
+  }
+  function dayState(state, props) {
+    const date2 = props.value;
+    const range = shownRange(state);
+    const selected = range ? date2 >= range[0] && date2 <= range[1] : state.mode === "multiple" ? state.value.includes(date2) : state.value === date2;
+    return {
+      date: date2,
+      label: dateFormatter(localeOf(state), { day: "numeric" }).format(
+        Date.UTC(2e3, 0, Number(date2.slice(8)))
+      ),
+      selected,
+      today: state.today === date2,
+      outside: isOutside(state, props),
+      disabled: isDisabled(state) || blockedDate(state, date2) || refusedEnd(state, date2),
+      unavailable: unavailableDate(state, date2),
+      rangeStart: !!range && range[0] === date2,
+      rangeEnd: !!range && range[1] === date2,
+      inRange: selected && !!range
+    };
+  }
+  function calendarApi(shared2, hooks = {}) {
+    const context2 = shared2;
+    const { store, options, element } = context2;
+    const change = createChange(context2);
+    const roving = createRovingFocus(context2, {
+      slot: "day",
+      key: "focused",
+      // Unavailable dates stay focusable, as the date picker pattern asks; they just can't be picked.
+      disabled: (day) => blockedDate(store.get(), day.key),
+      // Days of the months around a grid show it, but focus moves through each
+      // grid's own. Days past min and max can't take focus at all.
+      focusable: (day) => !isDisabled(store.get()) && !isOutside(store.get(), day.props) && !outOfBounds(store.get(), day.key),
+      preferred: (day) => day.key === preferredDate(store.get()),
+      claims: (state, day) => !isOutside(state, day.props) && day.key === preferredDate(state),
+      move: (event, { from, rtl }) => {
+        if (event.ctrlKey || event.metaKey) {
+          return;
+        }
+        const state = store.get();
+        const to = moveDate(event, from.key, {
+          rtl,
+          weekStartsOn: weekStartOf(state),
+          min: state.min,
+          max: state.max
+        });
+        return to === void 0 || moveFocus2(to, "list-navigation", event) ? to : from.key;
+      }
+    });
+    const recovery = createFocusRecovery({
+      fallback: (lost) => element("day", lost.key)
+    });
+    let approved = null;
+    let pointer;
+    let refused = null;
+    function moveFocus2(date2, reason, event) {
+      if (date2 === store.get().focused) {
+        return true;
+      }
+      if (dispatch(context2, "onFocusedChange", date2, { reason, event })) {
+        return false;
+      }
+      approved = date2;
+      return true;
+    }
+    function focusLanded(date2, event) {
+      const from = store.get().focused;
+      const press2 = pointer;
+      pointer = void 0;
+      if (date2 === approved) {
+        approved = null;
+      } else if (date2 !== from && from !== null && dispatch(
+        context2,
+        "onFocusedChange",
+        date2,
+        press2 ? { reason: "item-press", event: press2 } : { reason: "focus-in", event }
+      )) {
+        event.stopImmediatePropagation();
+        if (press2) {
+          refused = date2;
+        }
+        roving.focus(from);
+      }
+    }
+    function setAnchor(anchor, hover, reason, event) {
+      if (anchor !== store.get().anchor && dispatch(context2, "onAnchorChange", anchor, { reason, event })) {
+        return false;
+      }
+      store.set({ anchor, hover });
+      return true;
+    }
+    function setMonth(month, reason, event) {
+      if (!isISOMonth(month)) {
+        return false;
+      }
+      return change("month", month, { reason, event });
+    }
+    function setValue(value, reason, event) {
+      const state = store.get();
+      return change("value", normalizeValue(state.mode, value), { reason, event });
+    }
+    function reveal(date2, reason, event) {
+      const state = store.get();
+      const first = monthToShow(date2, state.month, state.months, state.pageBy);
+      if (first !== state.month) {
+        setMonth(first, reason, event);
+      }
+    }
+    function step(direction, reason, event) {
+      const target = stepTarget(store.get(), direction);
+      return !target.disabled && setMonth(target.month, reason, event);
+    }
+    function pick2(date2, event) {
+      const state = store.get();
+      if (isDisabled(state) || state.readOnly || blockedDate(state, date2)) {
+        return;
+      }
+      if (state.mode === "multiple") {
+        const value = state.value;
+        setValue(
+          value.includes(date2) ? value.filter((selected) => selected !== date2) : [...value, date2],
+          "item-press",
+          event
+        );
+      } else if (state.mode === "range") {
+        const pressed = pressRange(state.anchor, date2, rangeRules(state));
+        if (!setAnchor(
+          pressed.anchor,
+          pressed.anchor === null ? null : date2,
+          "item-press",
+          event
+        )) {
+          return;
+        }
+        if (pressed.value && (setValue(pressed.value, "item-press", event) || sameDates(store.get().value, pressed.value))) {
+          hooks.picked?.(event);
+        }
+      } else if (state.deselectable && state.value === date2) {
+        setValue(null, "item-press", event);
+      } else if (setValue(date2, "item-press", event) || store.get().value === date2) {
+        hooks.picked?.(event);
+      }
+    }
+    const api = {
+      getValue: () => store.get().value,
+      setValue: (value, {
+        reason = "imperative",
+        event
+      } = {}) => isPickable(store.get(), value) && setValue(value, reason, event),
+      getMonth: () => store.get().month,
+      setMonth: (month, {
+        reason = "imperative",
+        event
+      } = {}) => setMonth(month, reason, event),
+      previous: ({
+        reason = "imperative",
+        event
+      } = {}) => step(-1, reason, event),
+      next: ({
+        reason = "imperative",
+        event
+      } = {}) => step(1, reason, event),
+      focus(date2) {
+        if (date2 === void 0) {
+          return roving.focus(store.get().focused ?? void 0);
+        }
+        if (!isISODate(date2)) {
+          return;
+        }
+        const state = store.get();
+        const target = clampDate(date2, state.min, state.max);
+        if (!moveFocus2(target, "imperative")) {
+          return;
+        }
+        reveal(target, "imperative");
+        roving.focus(target);
+      },
+      internal: {
+        roving,
+        recovery,
+        focusLanded,
+        setValue,
+        setMonth,
+        reveal,
+        // A press on a day, or Enter or Space on one. A day of another month turns the months to it.
+        press(props, event, el) {
+          const state = store.get();
+          if (isDisabled(state)) {
+            return;
+          }
+          if (el && !isOutside(state, props) && !outOfBounds(state, props.value) && el.ownerDocument.activeElement !== el && // Only the refused press's own click counts clicks; a script's click() on that day still focuses it.
+          (refused !== props.value || !event?.detail)) {
+            el.focus({ preventScroll: true });
+          }
+          pointer = void 0;
+          refused = null;
+          pick2(props.value, event);
+          if (isOutside(store.get(), props) && !outOfBounds(state, props.value) && moveFocus2(props.value, "item-press", event)) {
+            reveal(props.value, "item-press", event);
+            roving.focus(props.value);
+          }
+        },
+        step: (direction, event) => step(direction, direction < 0 ? "previous-press" : "next-press", event),
+        select(kind, value, event) {
+          if (Number.isInteger(value)) {
+            setMonth(
+              selectedMonth(store.get(), kind, value),
+              "select-change",
+              event
+            );
+          }
+        },
+        keydown(event, el, props) {
+          if (event.defaultPrevented) {
+            return;
+          }
+          const state = store.get();
+          if ((event.key === "Enter" || event.key === " ") && !event.altKey && !event.ctrlKey && !event.metaKey) {
+            event.preventDefault();
+            pick2(props.value, event);
+            return;
+          }
+          if (event.key === "Escape" && state.anchor !== null && setAnchor(null, null, "escape-key", event)) {
+            event.preventDefault();
+            return;
+          }
+          const moved = roving.keydown(event, el);
+          if (!moved || moved.key === moved.from) {
+            return;
+          }
+          reveal(moved.key, "list-navigation", event);
+          if (store.get().anchor !== null) {
+            store.set({ hover: moved.key });
+          }
+        },
+        pointerdown(event) {
+          pointer = event;
+          refused = null;
+        },
+        // A press on a day past min or max changes nothing, so the focused day
+        // keeps focus. That cell has no tabindex, and the page would blur it.
+        mousedown(event, props) {
+          if (outOfBounds(store.get(), props.value)) {
+            event.preventDefault();
+          }
+        },
+        hover(date2) {
+          if (store.get().anchor !== null) {
+            store.set({ hover: date2 });
+          }
+        },
+        bindRoot(el) {
+          bindPageLocale(el, (pageLocale2) => store.set({ pageLocale: pageLocale2 }));
+          if (options().today === void 0) {
+            store.set({ today: todayDate(options().timeZone) });
+          }
+        }
+      }
+    };
+    return api;
+  }
+  function calendarState(options) {
+    const mode = options.mode ?? "single";
+    const value = normalizeValue(
+      mode,
+      options.value ?? options.defaultValue ?? null
+    );
+    const state = {
+      ...calendarSettings(options),
+      value,
+      month: initialMonth(options, value),
+      focused: null,
+      anchor: null,
+      hover: null,
+      today: dateOrNull(options.today),
+      pageLocale: null,
+      formDisabled: false
+    };
+    return state;
+  }
+  var calendarSync = (options) => ({
+    ...calendarSettings(options),
+    ...options.value === void 0 ? {} : { value: normalizeValue(options.mode ?? "single", options.value) },
+    ...isISOMonth(options.month) ? { month: options.month } : {},
+    ...options.today === void 0 ? {} : { today: dateOrNull(options.today) }
+  });
+  function selectSlot(slot, kind) {
+    return slot({
+      state: (state) => selectState(state, kind),
+      attrs: (state) => ({
+        value: String(selectState(state, kind).value),
+        "aria-label": kind === "month" ? "Month" : "Year",
+        disabled: isDisabled(state) ? "" : void 0,
+        "data-disabled": isDisabled(state) ? "" : void 0
+      }),
+      on: {
+        change: (event, { api, el }) => el && api.internal.select(
+          kind,
+          Number(el.value),
+          event
+        )
+      },
+      // The selected option is written here, after the framework renders the options.
+      bind(el, { store }) {
+        const select3 = el;
+        const write = () => {
+          const value = String(selectState(store.get(), kind).value);
+          if (select3.value !== value) {
+            select3.value = value;
+          }
+        };
+        write();
+        return store.subscribe(write);
+      }
+    });
+  }
+  function calendarSlots(slot) {
+    return {
+      heading: slot({
+        state: (state) => ({ month: state.month, label: headingLabel(state) }),
+        // Screen readers hear the month change after Previous, Next or a key turns it.
+        attrs: (state, { id }) => ({
+          id: `${id}-heading`,
+          "aria-live": "polite"
+        })
+      }),
+      previous: slot({
+        state: (state) => stepTarget(state, -1),
+        attrs: (state) => {
+          const { disabled } = stepTarget(state, -1);
+          return {
+            type: "button",
+            "aria-label": "Previous month",
+            "aria-disabled": disabled ? "true" : void 0,
+            "data-disabled": disabled ? "" : void 0
+          };
+        },
+        press: ({ api }, event) => api.internal.step(-1, event)
+      }),
+      next: slot({
+        state: (state) => stepTarget(state, 1),
+        attrs: (state) => {
+          const { disabled } = stepTarget(state, 1);
+          return {
+            type: "button",
+            "aria-label": "Next month",
+            "aria-disabled": disabled ? "true" : void 0,
+            "data-disabled": disabled ? "" : void 0
+          };
+        },
+        press: ({ api }, event) => api.internal.step(1, event)
+      }),
+      "month-select": selectSlot(slot, "month"),
+      "year-select": selectSlot(slot, "year"),
+      grid: slot({
+        role: "grid",
+        keys: { none: "Focus stays on a day, whose keydown handles them." },
+        props: { offset: "number" },
+        state: (state, { props }) => gridState(state, props.offset ?? 0),
+        attrs: (state, { props }) => {
+          const month = gridMonth(state, props.offset);
+          return {
+            "aria-label": formatDate(`${month}-01`, localeOf(state), {
+              month: "long",
+              year: "numeric"
+            }),
+            "aria-multiselectable": state.mode === "single" ? void 0 : "true",
+            "aria-readonly": state.readOnly ? "true" : void 0,
+            "aria-disabled": isDisabled(state) ? "true" : void 0,
+            "data-disabled": isDisabled(state) ? "" : void 0
+          };
+        }
+      }),
+      weekdays: slot({ role: "row" }),
+      weekday: slot({
+        role: "columnheader",
+        props: { index: "number" },
+        state: (state, { props }) => {
+          const weekStartsOn = weekStartOf(state);
+          const locale = localeOf(state);
+          return {
+            weekday: (weekStartsOn + props.index) % 7,
+            label: weekdayNames(locale, state.weekdayFormat, weekStartsOn)[props.index],
+            name: weekdayNames(locale, "long", weekStartsOn)[props.index]
+          };
+        },
+        attrs: (state, { props }) => ({
+          "aria-label": weekdayNames(localeOf(state), "long", weekStartOf(state))[props.index]
+        })
+      }),
+      week: slot({ role: "row" }),
+      day: slot({
+        role: "gridcell",
+        focus: (state, { props }) => dayState(state, props).outside ? {
+          none: "Days of the months around show here, but focus moves through each grid's own."
+        } : "roving",
+        props: { value: "string", offset: { kind: "number", from: "grid" } },
+        // A key press moves the stop between two days; only they render again.
+        selects: selects({
+          focused: ({ key }) => [key, null]
+        }),
+        state: (state, { props }) => dayState(state, props),
+        attrs: (state, part) => {
+          const { props, api } = part;
+          const day = dayState(state, props);
+          const range = shownRange(state);
+          return {
+            tabindex: isDisabled(state) || day.outside || outOfBounds(state, props.value) ? void 0 : api.internal.roving.tabIndex(state, part),
+            "aria-label": formatDate(props.value, localeOf(state)),
+            "aria-selected": day.outside ? void 0 : String(day.selected),
+            "aria-disabled": day.disabled ? "true" : void 0,
+            "aria-current": day.today ? "date" : void 0,
+            "data-value": props.value,
+            "data-selected": day.selected ? "" : void 0,
+            "data-today": day.today ? "" : void 0,
+            "data-outside": day.outside ? "" : void 0,
+            "data-disabled": day.disabled ? "" : void 0,
+            "data-unavailable": day.unavailable ? "" : void 0,
+            "data-range-start": day.rangeStart ? "" : void 0,
+            "data-range-end": day.rangeEnd ? "" : void 0,
+            "data-range-middle": day.inRange && !day.rangeStart && !day.rangeEnd ? "" : void 0,
+            "data-preview": range && state.anchor !== null && day.inRange ? "" : void 0
+          };
+        },
+        press: ({ api, props, el }, event) => api.internal.press(props, event, el),
+        on: {
+          keydown: (event, { api, el, props }) => api.internal.keydown(event, el, props),
+          pointerdown: (event, { api }) => api.internal.pointerdown(event),
+          mousedown: (event, { api, props }) => api.internal.mousedown(event, props),
+          pointerenter: (_event, { api, props }) => api.internal.hover(props.value)
+        },
+        bind: (el, part) => {
+          const landed = (event) => part.api.internal.focusLanded(part.props.value, event);
+          el.addEventListener("focus", landed);
+          const cleanups = [
+            part.api.internal.roving.bind(el, part),
+            part.api.internal.recovery.bind(el, part),
+            () => el.removeEventListener("focus", landed)
+          ];
+          return () => cleanups.forEach((cleanup) => cleanup());
+        }
+      })
+    };
+  }
+
+  // node_modules/@ui-sdk/react/dist/calendar.js
+  var React18 = __toESM(require_react(), 1);
+
+  // node_modules/@ui-sdk/react/dist/calendar-context.js
+  var React17 = __toESM(require_react(), 1);
+  var CalendarContext = React17.createContext(null);
+  var GridContext = React17.createContext(null);
+
+  // node_modules/@ui-sdk/react/dist/calendar.js
+  var import_jsx_runtime13 = __toESM(require_jsx_runtime(), 1);
+  function useCalendar(part) {
+    const context2 = React18.useContext(CalendarContext);
+    if (!context2) {
+      throw new Error(
+        `${part} must be used inside <Calendar> or <DatePickerContent>.`
+      );
+    }
+    return context2;
+  }
+  function useGrid(part) {
+    const context2 = React18.useContext(GridContext);
+    if (!context2) {
+      throw new Error(`${part} must be used inside <CalendarGrid>.`);
+    }
+    return context2;
+  }
+  function CalendarHeading({
+    children = label,
+    ...props
+  }) {
+    return usePart(
+      useCalendar("CalendarHeading"),
+      "heading",
+      {},
+      { ...props, children },
+      "h2"
+    );
+  }
+  var label = (state) => state.label;
+  function useStep(name, part, { children, ...props }) {
+    const content = children ?? (name === "previous" ? "‹" : "›");
+    return usePart(
+      useCalendar(part),
+      name,
+      {},
+      { ...props, children: content },
+      "button"
+    );
+  }
+  function CalendarPrevious(props) {
+    return useStep("previous", "CalendarPrevious", props);
+  }
+  function CalendarNext(props) {
+    return useStep("next", "CalendarNext", props);
+  }
+  function CalendarGrid({
+    offset = 0,
+    children = defaultGrid,
+    ...props
+  }) {
+    const content = (state) => /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(GridScope, { offset, state, children: typeof children === "function" ? children(state) : children });
+    return usePart(
+      useCalendar("CalendarGrid"),
+      "grid",
+      { offset, id: String(offset) },
+      { ...props, children: content },
+      "table"
+    );
+  }
+  var defaultGrid = /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)(import_jsx_runtime13.Fragment, { children: [
+    /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(CalendarWeekdays, {}),
+    /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(CalendarWeeks, {})
+  ] });
+  function GridScope({
+    offset,
+    state,
+    children
+  }) {
+    const grid = React18.useMemo(
+      () => ({ offset, state }),
+      [offset, state.month, state.weeks]
+    );
+    return /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(GridContext.Provider, { value: grid, children });
+  }
+  function CalendarWeekdays({
+    children,
+    ...props
+  }) {
+    const calendar = useCalendar("CalendarWeekdays");
+    const { offset, state } = useGrid("CalendarWeekdays");
+    return /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("thead", { ...props, children: /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("tr", { ...slotIn(calendar, "weekdays", { id: String(offset) }), children: state.weekdays.map((weekday2, index) => /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(React18.Fragment, { children: children ? children(index) : /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(CalendarWeekday, { index }) }, weekday2)) }) });
+  }
+  function CalendarWeekday({
+    index,
+    children = label,
+    ...props
+  }) {
+    const { offset } = useGrid("CalendarWeekday");
+    const part = { index, id: `${offset}-${index}` };
+    return usePart(
+      useCalendar("CalendarWeekday"),
+      "weekday",
+      part,
+      { scope: "col", ...props, children },
+      "th"
+    );
+  }
+  function CalendarWeeks({
+    children,
+    ...props
+  }) {
+    const calendar = useCalendar("CalendarWeeks");
+    const { offset, state } = useGrid("CalendarWeeks");
+    return /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("tbody", { ...props, children: state.weeks.map((week, index) => /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(
+      "tr",
+      {
+        ...slotIn(calendar, "week", { id: `${offset}-${index}` }),
+        children: week.map(
+          (cell) => cell.hidden ? /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("td", {}, cell.date) : /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(React18.Fragment, { children: children ? children(cell) : /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(CalendarDay, { value: cell.date }) }, cell.date)
+        )
+      },
+      week[0].date
+    )) });
+  }
+  function CalendarDay({
+    value,
+    children = label,
+    ...props
+  }) {
+    const grid = React18.useContext(GridContext);
+    const part = { value, offset: grid?.offset ?? 0 };
+    return usePart(
+      useCalendar("CalendarDay"),
+      "day",
+      part,
+      { ...props, children },
+      "td"
+    );
+  }
+
+  // node_modules/@ui-sdk/core/dist/foundation/date/parse.js
+  var directionMarks = /[‎‏؜]/g;
+  var fieldLetters = { year: "Y", month: "M", day: "D" };
+  var numericDate = {
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit"
+  };
+  var patterns = /* @__PURE__ */ new Map();
+  function datePattern(locale) {
+    const key = locale ?? "";
+    let pattern = patterns.get(key);
+    if (!pattern) {
+      patterns.set(key, pattern = readPattern(locale));
+    }
+    return pattern;
+  }
+  function readPattern(locale) {
+    const year = (/* @__PURE__ */ new Date()).getFullYear();
+    const parts9 = dateFormatter(locale, numericDate).formatToParts(
+      Date.UTC(year, 11, 31)
+    );
+    const names3 = fieldNames(locale);
+    const fields2 = [];
+    let separator = "";
+    let placeholder = "";
+    for (const part of parts9) {
+      const value = part.value.replace(directionMarks, "");
+      if (part.type === "year" || part.type === "month" || part.type === "day") {
+        fields2.push(part.type);
+        placeholder += names3[part.type].repeat(part.type === "year" ? 4 : 2);
+      } else {
+        if (fields2.length === 1 && !separator) {
+          separator = value;
+        }
+        placeholder += value;
+      }
+    }
+    const example = parts9.map((part) => part.value.replace(directionMarks, "")).join("");
+    return { fields: fields2, separator, placeholder, example };
+  }
+  function fieldNames(locale) {
+    try {
+      const names3 = new Intl.DisplayNames(locale, { type: "dateTimeField" });
+      const letter = (field2) => {
+        const first = names3.of(field2)?.[0]?.toLocaleUpperCase(locale);
+        return first && first !== first.toLocaleLowerCase(locale) ? first : fieldLetters[field2];
+      };
+      return { year: letter("year"), month: letter("month"), day: letter("day") };
+    } catch {
+      return fieldLetters;
+    }
+  }
+  function parseDate(text2, locale, options = {}) {
+    const normalized = toLatinDigits(
+      text2.replace(directionMarks, "").trim(),
+      locale
+    );
+    if (!normalized) {
+      return void 0;
+    }
+    const { fields: fields2, separator } = datePattern(locale);
+    if (!(separator === "-" && fields2[0] === "year" && fields2[1] !== "month") && dateParts(normalized)) {
+      return normalized;
+    }
+    const referenceYear = Number((options.referenceDate ?? "").slice(0, 4)) || (/* @__PURE__ */ new Date()).getFullYear();
+    let namedMonth;
+    let words = normalized.toLocaleLowerCase(locale);
+    const { named: named2, first } = eras(locale);
+    for (const [name] of named2) {
+      for (const word of first) {
+        words = words.replaceAll(name + word, `${name}1`);
+      }
+    }
+    const era = named2.find(([name]) => wordIndex(words, name, true) >= 0);
+    if (era) {
+      const at = wordIndex(words, era[0], true);
+      words = `${words.slice(0, at)} ${words.slice(at + era[0].length)}`;
+    }
+    for (const [name, month] of months(locale).spaced) {
+      const at = wordIndex(words, name);
+      if (at >= 0) {
+        namedMonth = month;
+        words = `${words.slice(0, at)} ${words.slice(at + name.length)}`;
+        break;
+      }
+    }
+    const numbers = [];
+    for (const token of words.match(/\p{N}+|[\p{L}\p{M}]+/gu) ?? []) {
+      if (/^\d+$/.test(token)) {
+        numbers.push(token);
+        continue;
+      }
+      const month = monthFromName(token, locale);
+      if (month !== void 0 && namedMonth === void 0) {
+        namedMonth = month;
+      } else if (!isPatternWord(token, locale)) {
+        return void 0;
+      }
+    }
+    const values = {};
+    if (namedMonth !== void 0) {
+      if (numbers.length > 2 || numbers.length === 0) {
+        return void 0;
+      }
+      const orders = numbers.length === 1 ? [["day"]] : [namedOrder(locale), fields2];
+      for (const order of orders) {
+        const named22 = {
+          month: String(namedMonth)
+        };
+        order.filter((field2) => field2 !== "month").forEach((field2, index) => named22[field2] = numbers[index]);
+        const date2 = dateOf(named22, locale, referenceYear, era);
+        if (date2) {
+          return date2;
+        }
+      }
+      return void 0;
+    } else if (numbers.length === 1) {
+      const digits = numbers[0];
+      if (digits.length !== 8 && digits.length !== 6) {
+        return void 0;
+      }
+      const yearLength = digits.length - 4;
+      let offset = 0;
+      for (const field2 of fields2) {
+        const length = field2 === "year" ? yearLength : 2;
+        values[field2] = digits.slice(offset, offset += length);
+      }
+    } else if (numbers.length === 2 || numbers.length === 3) {
+      const short = shortPattern(locale);
+      const typed = normalized.match(/\d(\D+)\d/)?.[1]?.trim();
+      const all = typed === short.separator && short.separator !== separator.trim() ? short.fields : fields2;
+      const order = numbers.length === 3 ? all : all.filter((field2) => field2 !== "year");
+      order.forEach((field2, index) => values[field2] = numbers[index]);
+    } else {
+      return void 0;
+    }
+    return dateOf(values, locale, referenceYear, era);
+  }
+  function dateOf(values, locale, referenceYear, era) {
+    if (era) {
+      if (values.year === void 0) {
+        return void 0;
+      }
+      const date2 = isoDate(
+        Number(values.year) + era[1],
+        Number(values.month),
+        Number(values.day)
+      );
+      return date2 && eraNamesOf(date2, locale).includes(era[0]) ? date2 : void 0;
+    }
+    const offset = yearOffset(locale);
+    const year = values.year === void 0 ? referenceYear : fullYear(values.year, referenceYear + offset) - offset;
+    return isoDate(year, Number(values.month), Number(values.day));
+  }
+  var eraStyles = [
+    numericDate,
+    { dateStyle: "short" },
+    { dateStyle: "long" }
+  ];
+  var eraLists = /* @__PURE__ */ new Map();
+  function eras(locale) {
+    const key = locale ?? "";
+    let list = eraLists.get(key);
+    if (!list) {
+      eraLists.set(key, list = readEras(locale));
+    }
+    return list;
+  }
+  function readEras(locale) {
+    if (!eraNamesOf("2026-10-16", locale).length) {
+      return { named: [], first: [] };
+    }
+    const offsets = /* @__PURE__ */ new Map();
+    const counting = /* @__PURE__ */ new Set();
+    const first = /* @__PURE__ */ new Set();
+    for (let year = 1868; year <= 2100; year++) {
+      for (const style of eraStyles) {
+        const parts9 = dateFormatter(locale, style).formatToParts(
+          Date.UTC(year, 6, 1)
+        );
+        const name = parts9.find((part) => part.type === "era");
+        const written = parts9.find((part) => part.type === "year");
+        if (!name || !written) {
+          continue;
+        }
+        const era = name.value.replace(directionMarks, "").toLocaleLowerCase(locale);
+        const offset = year - Number(toLatinDigits(written.value, locale));
+        if (Number.isNaN(offset)) {
+          first.add(written.value.toLocaleLowerCase(locale));
+          continue;
+        }
+        if (offsets.has(era) && offsets.get(era) !== offset) {
+          counting.add(era);
+        }
+        offsets.set(era, offset);
+      }
+    }
+    const named2 = [...offsets].filter(([name]) => !counting.has(name)).sort(([a], [b]) => b.length - a.length);
+    return { named: named2, first: [...first] };
+  }
+  function eraNamesOf(date2, locale) {
+    const [year, month, day] = date2.split("-").map(Number);
+    return eraStyles.flatMap(
+      (style) => dateFormatter(locale, style).formatToParts(Date.UTC(year, month - 1, day)).filter((part) => part.type === "era").map(
+        (part) => part.value.replace(directionMarks, "").toLocaleLowerCase(locale)
+      )
+    );
+  }
+  var yearOffsets = /* @__PURE__ */ new Map();
+  function yearOffset(locale) {
+    const key = locale ?? "";
+    let offset = yearOffsets.get(key);
+    if (offset === void 0) {
+      yearOffsets.set(key, offset = readYearOffset(locale));
+    }
+    return offset;
+  }
+  function readYearOffset(locale) {
+    const formatter = dateFormatter(locale, numericDate);
+    const parts9 = formatter.formatToParts(Date.UTC(2026, 11, 31));
+    const year = Number(
+      toLatinDigits(
+        parts9.find((part) => part.type === "year")?.value ?? "",
+        locale
+      )
+    );
+    if (!year || formatter.resolvedOptions().calendar === "japanese") {
+      return 0;
+    }
+    return year - 2026;
+  }
+  function fullYear(text2, referenceYear) {
+    const year = Number(text2);
+    if (text2.length > 2) {
+      return year;
+    }
+    const century = Math.floor((referenceYear + 20) / 100) * 100;
+    return century + year > referenceYear + 20 ? century - 100 + year : century + year;
+  }
+  var fieldOrders = /* @__PURE__ */ new Map();
+  function fieldOrdersOf(locale) {
+    const key = locale ?? "";
+    let orders = fieldOrders.get(key);
+    if (!orders) {
+      const fieldsOf = (options) => dateFormatter(locale, options).formatToParts(Date.UTC(2026, 9, 16)).filter(
+        (part) => ["year", "month", "day"].includes(part.type)
+      );
+      const shortParts = dateFormatter(locale, {
+        dateStyle: "short"
+      }).formatToParts(Date.UTC(2026, 9, 16));
+      const firstField = shortParts.findIndex(
+        (part) => ["year", "month", "day"].includes(part.type)
+      );
+      orders = {
+        named: fieldsOf({ year: "numeric", month: "long", day: "numeric" }).map(
+          (part) => part.type
+        ),
+        short: {
+          ...datePattern(locale),
+          fields: fieldsOf({ dateStyle: "short" }).map((part) => part.type),
+          separator: shortParts[firstField + 1]?.value.replace(directionMarks, "").trim() ?? ""
+        }
+      };
+      fieldOrders.set(key, orders);
+    }
+    return orders;
+  }
+  var namedOrder = (locale) => fieldOrdersOf(locale).named;
+  var shortPattern = (locale) => fieldOrdersOf(locale).short;
+  function wordIndex(text2, name, beforeDigits = false) {
+    for (let at = text2.indexOf(name); at >= 0; at = text2.indexOf(name, at + 1)) {
+      const after = text2[at + name.length] ?? "";
+      if (!(beforeDigits ? /[\p{L}\p{M}]/u : /[\p{L}\p{M}\p{N}]/u).test(after) && !/[\p{L}\p{M}]/u.test(text2[at - 1] ?? "")) {
+        return at;
+      }
+    }
+    return -1;
+  }
+  var monthLookups = /* @__PURE__ */ new Map();
+  function months(locale) {
+    const key = locale ?? "";
+    let found2 = monthLookups.get(key);
+    if (!found2) {
+      const lookup = monthLookup(locale);
+      const spaced = [...lookup].filter(([name]) => /\p{L}/u.test(name) && /[^\p{L}\p{M}]/u.test(name)).sort(([a], [b]) => b.length - a.length);
+      monthLookups.set(key, found2 = { lookup, spaced });
+    }
+    return found2;
+  }
+  function monthFromName(word, locale) {
+    const { lookup } = months(locale);
+    const exact = lookup.get(word);
+    if (exact !== void 0) {
+      return exact;
+    }
+    for (let index = 1; index < word.length - 2; index++) {
+      const month = lookup.get(word.slice(index));
+      if (month !== void 0 && isPatternWord(word.slice(0, index), locale)) {
+        return month;
+      }
+    }
+    if (word.length < 3) {
+      return void 0;
+    }
+    let found2;
+    for (const [name, month] of lookup) {
+      if (name.startsWith(word)) {
+        if (found2 !== void 0 && found2 !== month) {
+          return void 0;
+        }
+        found2 = month;
+      }
+    }
+    return found2;
+  }
+  function monthLookup(locale) {
+    const lookup = /* @__PURE__ */ new Map();
+    const add = (name, month) => lookup.set(name.toLocaleLowerCase(locale).replace(/\.$/, ""), month);
+    for (const width of ["long", "short"]) {
+      monthNames(locale, width).forEach((name, index) => add(name, index + 1));
+      const inDate = dateFormatter(locale, { day: "numeric", month: width });
+      for (let index = 0; index < 12; index++) {
+        const name = inDate.formatToParts(Date.UTC(2026, index, 16)).find((part) => part.type === "month");
+        if (name) {
+          add(name.value, index + 1);
+        }
+      }
+    }
+    const short = dateFormatter(locale, { dateStyle: "short" });
+    for (let index = 0; index < 12; index++) {
+      const name = short.formatToParts(Date.UTC(2026, index, 16)).find((part) => part.type === "month");
+      if (name && /\p{L}/u.test(name.value)) {
+        add(name.value, index + 1);
+      }
+    }
+    return lookup;
+  }
+  var patternWords = /* @__PURE__ */ new Map();
+  function isPatternWord(word, locale) {
+    const key = locale ?? "";
+    let words = patternWords.get(key);
+    if (!words) {
+      words = /* @__PURE__ */ new Set();
+      for (const options of [
+        { dateStyle: "short" },
+        { dateStyle: "medium" },
+        { dateStyle: "long" },
+        { dateStyle: "full" }
+      ]) {
+        for (const part of dateFormatter(locale, options).formatToParts(
+          Date.UTC(2026, 9, 16)
+        )) {
+          if (part.type === "literal") {
+            for (const literal2 of part.value.toLocaleLowerCase(locale).match(/[\p{L}\p{M}]+/gu) ?? []) {
+              words.add(literal2);
+            }
+          }
+        }
+      }
+      for (const width of ["long", "short"]) {
+        for (const name of weekdayNames(locale, width)) {
+          words.add(name.toLocaleLowerCase(locale).replace(/\.$/, ""));
+        }
+      }
+      patternWords.set(key, words);
+    }
+    return words.has(word);
+  }
+  var digitMaps = /* @__PURE__ */ new Map();
+  function toLatinDigits(text2, locale) {
+    const key = locale ?? "";
+    let digits = digitMaps.get(key);
+    if (!digits) {
+      const native = new Intl.NumberFormat(locale, { useGrouping: false }).format(
+        9876543210
+      );
+      digits = new Map(
+        [...native].map((digit, index) => [digit, String(9 - index)])
+      );
+      digitMaps.set(key, digits);
+    }
+    const latin2 = digits;
+    return text2.replace(
+      /\p{Nd}/gu,
+      (digit) => latin2.get(digit) ?? digit.normalize("NFKC")
+    );
+  }
+
+  // node_modules/@ui-sdk/core/dist/components/date-picker/date-picker-api.js
+  var valueKey = (value) => JSON.stringify(value ?? null);
+  var shortDate = (date2, locale) => formatDate(date2, locale, {
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit"
+  }).replace(/[‎‏]/g, "");
+  function dateAt(state, index) {
+    if (state.mode !== "range") {
+      return index ? null : state.value;
+    }
+    if (state.anchor !== null) {
+      return index ? null : state.anchor;
+    }
+    return state.value?.[index] ?? null;
+  }
+  function textOf2(state, index) {
+    const draft = state.draftFor === valueKey(state.value) ? state.drafts[index] : null;
+    if (draft !== null) {
+      return draft;
+    }
+    const date2 = dateAt(state, index);
+    return date2 ? shortDate(date2, localeOf(state)) : "";
+  }
+  var invalidAt = (state, index) => state.draftFor === valueKey(state.value) && state.invalid[index];
+  var settings = (options) => ({
+    closeOnSelect: options.closeOnSelect ?? true,
+    name: options.name,
+    startName: options.startName,
+    endName: options.endName,
+    form: options.form,
+    required: !!options.required
+  });
+  function nameAt(state, index) {
+    if (state.mode !== "range") {
+      return index ? void 0 : state.name;
+    }
+    return (index ? state.endName : state.startName) ?? state.name;
+  }
+  function submitted(state) {
+    const start = dateAt(state, 0);
+    if (state.mode !== "range") {
+      return start ?? "";
+    }
+    const data = new FormData();
+    const value = state.value;
+    for (const index of [0, 1]) {
+      const name = nameAt(state, index);
+      if (name) {
+        data.append(name, value?.[index] ?? "");
+      }
+    }
+    return data;
+  }
+  function datePickerApiBody(context2) {
+    const { store, element } = context2;
+    deriveOpen(
+      context2,
+      ["focused"],
+      (open) => open ? { focused: null } : void 0
+    );
+    const calendar = calendarApi(context2, {
+      picked(event) {
+        if (store.get().closeOnSelect) {
+          control.hide({ reason: "item-press", event });
+        }
+      }
+    });
+    const { setValue, setMonth, reveal } = calendar.internal;
+    function showValue() {
+      const [first] = selectedDates(store.get().value);
+      if (first) {
+        reveal(first, "imperative");
+      }
+    }
+    let awaited = false;
+    let last = store.get().value;
+    let opened = store.get().open;
+    const firstMonth = store.get().month;
+    store.subscribe(() => {
+      const state = store.get();
+      if (state.open !== opened) {
+        opened = state.open;
+        const [date2] = selectedDates(state.value);
+        if (opened && date2) {
+          reveal(clampDate(date2, state.min, state.max), "imperative");
+        } else if (opened && state.month !== firstMonth) {
+          setMonth(firstMonth, "imperative");
+        }
+      }
+      if (state.value === last) {
+        return;
+      }
+      last = state.value;
+      if (awaited) {
+        awaited = false;
+        showValue();
+      }
+    });
+    const triggerElement = () => element("trigger") ?? element("input", "start") ?? element("input");
+    const inputElement = () => element("input", "start") ?? element("input");
+    const invalidInput = () => {
+      const state = store.get();
+      return elements(context2, "input").find(
+        ({ props }) => invalidAt(state, props.end ? 1 : 0)
+      )?.el;
+    };
+    const kit = createPopup(context2, {
+      preset: datePickerPreset,
+      rules: () => ({
+        trigger: triggerElement,
+        // Pressing the trigger toggles the popup, and pressing an input leaves it to focus.
+        contains: (target) => elements(context2, "trigger").some(({ el }) => el.contains(target)),
+        onOpenChange(open) {
+          if (open) {
+            store.set({ focused: null });
+          }
+        }
+      })
+    });
+    const { control, popup } = kit.internal;
+    const presentation = kit.internal.presentation;
+    const contentProps = () => kit.internal.contentProps();
+    function clearDrafts() {
+      store.set({ drafts: [null, null], invalid: [false, false] });
+    }
+    function setText(index, text2) {
+      const state = store.get();
+      const key = valueKey(state.value);
+      const fresh = state.draftFor === key;
+      const drafts = fresh ? [...state.drafts] : [null, null];
+      drafts[index] = text2;
+      store.set({
+        drafts,
+        draftFor: key,
+        invalid: fresh ? state.invalid : [false, false]
+      });
+    }
+    function markInvalid(index) {
+      const invalid = [...store.get().invalid];
+      invalid[index] = true;
+      store.set({ invalid });
+    }
+    function read(text2) {
+      const state = store.get();
+      if (text2.trim() === "") {
+        return null;
+      }
+      return parseDate(text2, localeOf(state), {
+        referenceDate: state.today ?? void 0
+      });
+    }
+    function commit2(index, event) {
+      const state = store.get();
+      if (state.draftFor !== valueKey(state.value)) {
+        return;
+      }
+      const text2 = state.drafts[index];
+      if (text2 === null) {
+        return;
+      }
+      const parsed2 = read(text2);
+      if (parsed2 === void 0 || parsed2 !== null && blockedDate(state, parsed2)) {
+        return markInvalid(index);
+      }
+      if (state.mode !== "range") {
+        setValue(parsed2, "input-commit", event);
+        clearDrafts();
+        if (parsed2) {
+          reveal(parsed2, "input-commit", event);
+        }
+        return;
+      }
+      const ends = [0, 1].map((at) => {
+        if (at === index) {
+          return parsed2;
+        }
+        const draft = state.drafts[at];
+        return draft === null ? dateAt(state, at) : read(draft);
+      });
+      const [start, end] = ends;
+      if (start && end) {
+        if (start > end || !isAllowedRange(start, end, rangeRules(state))) {
+          return markInvalid(index);
+        }
+        setValue([start, end], "input-commit", event);
+        store.set({ anchor: null, hover: null });
+        clearDrafts();
+        if (parsed2) {
+          reveal(parsed2, "input-commit", event);
+        }
+        return;
+      }
+      if (start === null && end === null) {
+        setValue(null, "input-commit", event);
+        store.set({ anchor: null, hover: null });
+        clearDrafts();
+        return;
+      }
+      setValue(null, "input-commit", event);
+      const drafts = ends.map(
+        (date2, at) => date2 ? shortDate(date2, localeOf(state)) : date2 === null ? "" : state.drafts[at]
+      );
+      const invalid = [false, false];
+      invalid[1 - index] = state.invalid[1 - index];
+      store.set({
+        anchor: start ?? null,
+        hover: start ?? null,
+        drafts,
+        draftFor: valueKey(store.get().value),
+        invalid
+      });
+      if (parsed2) {
+        reveal(parsed2, "input-commit", event);
+      }
+    }
+    function pickValue(value, reason, event) {
+      const state = store.get();
+      if (!isPickable(state, value)) {
+        return false;
+      }
+      const normalized = normalizeValue(state.mode, value);
+      store.set({ anchor: null, hover: null });
+      clearDrafts();
+      const changed = setValue(normalized, reason, event);
+      const first = Array.isArray(normalized) ? normalized[0] : normalized;
+      if (first && isISODate(first) && reason === "preset-press") {
+        reveal(first, reason, event);
+      }
+      return changed;
+    }
+    function reset() {
+      const { value, defaultValue } = context2.options();
+      if (keepsValueOnReset(value, defaultValue)) {
+        return;
+      }
+      store.set({ anchor: null, hover: null });
+      clearDrafts();
+      setValue(store.get().initial, "reset");
+    }
+    function restore(saved) {
+      try {
+        setValue(
+          normalizeValue(store.get().mode, JSON.parse(saved)),
+          "restore"
+        );
+      } catch {
+      }
+    }
+    const api = {
+      isOpen: kit.isOpen,
+      setOpen: kit.setOpen,
+      open: kit.open,
+      close: kit.close,
+      toggle: kit.toggle,
+      getValue: () => store.get().value,
+      setValue: (value, {
+        reason = "imperative",
+        event
+      } = {}) => {
+        if (!isPickable(store.get(), value)) {
+          return false;
+        }
+        store.set({ anchor: null, hover: null });
+        const before = store.get().value;
+        const result = setValue(value, reason, event);
+        const held4 = store.get().value;
+        const asked = normalizeValue(store.get().mode, value);
+        if (held4 !== before || valueKey(held4) === valueKey(asked)) {
+          showValue();
+        } else if (result && context2.options().value !== void 0) {
+          awaited = true;
+        }
+        return result;
+      },
+      clear: ({
+        reason = "imperative",
+        event
+      } = {}) => pickValue(null, reason, event),
+      getMonth: calendar.getMonth,
+      setMonth: (month, {
+        reason = "imperative",
+        event
+      } = {}) => setMonth(month, reason, event),
+      previous: (options) => calendar.previous(options),
+      next: (options) => calendar.next(options),
+      focus: calendar.focus,
+      internal: {
+        ...calendar.internal,
+        show: control.show,
+        hide: control.hide,
+        popup,
+        presentation,
+        commit: commit2,
+        setText,
+        pickValue,
+        reset,
+        restore,
+        submitted: () => submitted(store.get()),
+        setFormDisabled: (formDisabled) => store.set({ formDisabled }),
+        // The input whose text isn't a date, else the start's.
+        focusInput: () => (invalidInput() ?? inputElement())?.focus(),
+        invalidInput,
+        // A form-associated root, like a custom element's, reports the inputs' problems itself.
+        rootValidates: () => !!formInternals(element("root")),
+        contentProps,
+        // The popup lines up with the start input, or the trigger without one.
+        anchorElement: () => inputElement() ?? element("trigger"),
+        // Focus goes to the calendar's tab stop: the selected date, else today, else the first that can be picked.
+        initialFocus() {
+          const state = store.get();
+          const content = popup.element();
+          return element("day", state.focused ?? preferredDate(state)) ?? content;
+        },
+        inputKeydown(event, index) {
+          if (event.key === "Enter") {
+            commit2(index, event);
+          } else if (event.key === "ArrowDown" && event.altKey && !store.get().open) {
+            event.preventDefault();
+            control.show({ event, by: "keyboard" });
+          }
+        }
+      }
+    };
+    return api;
+  }
+  var datePickerApi = datePickerApiBody;
+  var initialDatePickerState = (options) => {
+    const calendar = calendarState(options);
+    return {
+      ...calendar,
+      ...settings(options),
+      ...popupState(options),
+      presentation: "popover",
+      apple: initialApple(),
+      drafts: [null, null],
+      draftFor: "",
+      invalid: [false, false],
+      initial: normalizeValue(
+        calendar.mode,
+        options.defaultValue ?? null
+      ),
+      hinted: false
+    };
+  };
+  var syncDatePickerState = (options) => ({
+    ...calendarSync(options),
+    ...settings(options),
+    ...options.defaultValue === void 0 ? {} : {
+      initial: normalizeValue(
+        calendarSettings(options).mode,
+        options.defaultValue
+      )
+    },
+    ...options.open === void 0 ? {} : { open: options.open }
+  });
+
+  // node_modules/@ui-sdk/core/dist/components/date-picker/date-picker-parts.js
+  init_part();
+  var indexOf = (props) => props.end ? 1 : 0;
+  var invalidDateMessage = "Enter a valid date.";
+  function triggerLabel(state) {
+    const label2 = state.mode === "range" ? "Choose dates" : "Choose date";
+    const locale = localeOf(state);
+    if (state.value === null) {
+      return label2;
+    }
+    if (state.mode === "range") {
+      const [start, end] = state.value;
+      return `${label2}, ${formatDate(start, locale)} to ${formatDate(end, locale)}`;
+    }
+    return `${label2}, ${formatDate(state.value, locale)}`;
+  }
+  var presetDisabled = (state, value) => !isPickable(state, value);
+  var datePickerSlots = (slot) => ({
+    root: slot({
+      state: (state) => ({
+        value: state.value,
+        mode: state.mode,
+        open: state.open,
+        disabled: isDisabled(state),
+        readOnly: state.readOnly,
+        invalid: invalidAt(state, 0) || invalidAt(state, 1)
+      }),
+      attrs: (state) => ({
+        "data-mode": state.mode,
+        ...openAttrs(state.open),
+        "data-disabled": isDisabled(state) ? "" : void 0,
+        "data-readonly": state.readOnly ? "" : void 0,
+        "data-invalid": invalidAt(state, 0) || invalidAt(state, 1) ? "" : void 0
+      }),
+      // A field can disable it without the `disabled` attribute the browser
+      // leaves a control out of the form by, so disabled it submits and
+      // validates nothing.
+      bind(el, { api, store }) {
+        const cleanups = [
+          api.internal.bindRoot(el),
+          bindInternals(el, {
+            value: () => isDisabled(store.get()) ? null : api.internal.submitted(),
+            state: () => valueKey(store.get().value),
+            restore: api.internal.restore,
+            valueMissing: () => false,
+            message: () => "",
+            // Text that isn't a date is a bad input, like a native date input's.
+            invalid: () => {
+              const state = store.get();
+              if (isDisabled(state) || !invalidAt(state, 0) && !invalidAt(state, 1)) {
+                return void 0;
+              }
+              return {
+                flags: { badInput: true },
+                message: invalidDateMessage,
+                anchor: api.internal.invalidInput()
+              };
+            },
+            focus: api.internal.focusInput,
+            reset: api.internal.reset,
+            disabled: api.internal.setFormDisabled,
+            subscribe: store.subscribe
+          })
+        ];
+        return () => cleanups.forEach((cleanup) => cleanup?.());
+      }
+    }),
+    // A text input that reads a date typed in the locale's order, with any
+    // separator, month names or digits alone, on Enter or blur.
+    input: slot({
+      props: { end: "boolean" },
+      state: (state, { props }) => ({
+        invalid: invalidAt(state, indexOf(props)),
+        disabled: isDisabled(state),
+        readOnly: state.readOnly
+      }),
+      attrs: (state, { id, props }) => {
+        const index = indexOf(props);
+        const invalid = invalidAt(state, index);
+        return {
+          type: "text",
+          value: textOf2(state, index),
+          autocomplete: "off",
+          autocorrect: "off",
+          spellcheck: "false",
+          required: state.required ? "" : void 0,
+          disabled: isDisabled(state) ? "" : void 0,
+          readonly: state.readOnly ? "" : void 0,
+          "aria-invalid": invalid ? "true" : void 0,
+          "aria-describedby": state.hinted ? `${id}-hint` : void 0,
+          "data-invalid": invalid ? "" : void 0,
+          "data-disabled": isDisabled(state) ? "" : void 0
+        };
+      },
+      on: {
+        input: (event, { api, el, props }) => el && api.internal.setText(indexOf(props), el.value),
+        keydown: (event, { api, props }) => api.internal.inputKeydown(event, indexOf(props)),
+        focusout: (event, { api, props }) => api.internal.commit(indexOf(props), event)
+      },
+      bind(el, { api, store, props }) {
+        const input2 = el;
+        const write = () => {
+          const state = store.get();
+          const text2 = textOf2(state, indexOf(props));
+          if (input2.value !== text2) {
+            input2.value = text2;
+          }
+          if (api.internal.rootValidates()) {
+            return;
+          }
+          setComponentValidity(
+            input2,
+            invalidAt(state, indexOf(props)) ? invalidDateMessage : ""
+          );
+        };
+        takeTypedText(
+          input2,
+          () => {
+            const state = store.get();
+            return [
+              textOf2(state, indexOf(props)),
+              textOf2({ ...state, pageLocale: null }, indexOf(props))
+            ];
+          },
+          () => {
+            if (store.get().pageLocale === null) {
+              store.set({ pageLocale: pageLocale(input2) ?? null });
+            }
+            api.internal.setText(indexOf(props), input2.value);
+            if (!input2.matches(":focus")) {
+              api.internal.commit(indexOf(props));
+            }
+          }
+        );
+        const onReset = (event) => {
+          if (event.target === input2.form) {
+            afterReset(
+              event,
+              () => setTimeout(() => {
+                input2.value = textOf2(store.get(), indexOf(props));
+              })
+            );
+          }
+        };
+        input2.ownerDocument.addEventListener("reset", onReset, true);
+        write();
+        const unsubscribe = store.subscribe(write);
+        return () => {
+          input2.ownerDocument.removeEventListener("reset", onReset, true);
+          unsubscribe();
+          if (!input2.isConnected) {
+            setComponentValidity(input2, "");
+          }
+        };
+      }
+    }),
+    // React and Vue: the hidden input a date, or a range's end, submits with.
+    "hidden-input": slot({
+      props: { end: "boolean" },
+      attrs: (state, { props }) => ({
+        type: "hidden",
+        name: nameAt(state, indexOf(props)),
+        value: dateAt(state, indexOf(props)) ?? "",
+        form: state.form,
+        disabled: isDisabled(state) ? "" : void 0
+      }),
+      bind: (el, { api, store, props }) => bindValueInput(el, {
+        value: () => {
+          const state = store.get();
+          return state.mode === "range" ? state.value?.[indexOf(props)] ?? "" : state.value ?? "";
+        },
+        subscribe: store.subscribe,
+        focus: api.internal.focusInput,
+        reset: api.internal.reset,
+        disabled: api.internal.setFormDisabled
+      })
+    }),
+    trigger: slot({
+      state: (state) => ({ open: state.open, disabled: isDisabled(state) }),
+      attrs: (state, { id }) => ({
+        ...popupTriggerAttrs(state, id, "dialog"),
+        type: "button",
+        // English by default, like Calendar's Previous and Next. Pass `aria-label` in another language.
+        "aria-label": triggerLabel(state),
+        disabled: isDisabled(state) ? "" : void 0,
+        "data-disabled": isDisabled(state) ? "" : void 0
+      }),
+      on: {
+        keydown: (event, { api }) => api.internal.popup.triggerKeydown(event)
+      },
+      press({ api, store }, event) {
+        if (isDisabled(store.get())) {
+          return;
+        }
+        if (api.isOpen()) {
+          return api.internal.hide({ reason: "trigger-press", event });
+        }
+        api.internal.show({ event, by: openerOf(event), reason: "trigger-press" });
+      }
+    }),
+    content: slot({
+      role: "dialog",
+      props: {
+        side: "string",
+        align: "string",
+        sideOffset: "number",
+        alignOffset: "number",
+        collisionPadding: "number",
+        arrowPadding: "number",
+        container: "value",
+        anchor: "string",
+        finalFocus: "string",
+        keepMounted: "boolean"
+      },
+      connect: registerPopupElement,
+      state: (state) => ({ open: state.open, presentation: state.presentation }),
+      present: (state, { props }) => state.mounted || !!props.keepMounted,
+      attrs: (state, { id }) => ({
+        ...popupContentAttrs(state, id),
+        // English by default. Pass `aria-label` in another language.
+        "aria-label": state.mode === "range" ? "Choose dates" : "Choose date",
+        "data-presentation": state.presentation
+      }),
+      on: {
+        keydown(event, { api, el }) {
+          if (ownsEvent(el, event)) {
+            api.internal.popup.keydown(event);
+          }
+        }
+      },
+      bind(el, part) {
+        const { internal } = part.api;
+        return internal.presentation.bind(el, {
+          anchor: () => contentAnchor(
+            el,
+            internal.contentProps().anchor,
+            internal.anchorElement
+          ),
+          position: () => placementOptions(internal.contentProps(), { align: "start" }),
+          rendered: (listener) => onProps(part, listener),
+          initialFocus: internal.initialFocus
+        });
+      }
+    }),
+    // The full-screen element a popup presented as a sheet sits in.
+    viewport: slot({ present: (state) => state.presentation === "sheet" }),
+    // The format to type, like "MM/DD/YYYY". Inputs are described by it.
+    hint: slot({
+      state: (state) => {
+        const { placeholder, example } = datePattern(localeOf(state));
+        return { placeholder, example };
+      },
+      attrs: (state, { id }) => ({ id: `${id}-hint` }),
+      bind: (el, { store }) => flagWhileBound(store, "hinted")
+    }),
+    clear: slot({
+      state: (state) => ({
+        empty: state.value === null && state.anchor === null,
+        disabled: isDisabled(state) || state.readOnly
+      }),
+      attrs: (state) => ({
+        type: "button",
+        disabled: isDisabled(state) || state.readOnly ? "" : void 0,
+        "data-empty": state.value === null && state.anchor === null ? "" : void 0
+      }),
+      press({ api }, event) {
+        api.internal.pickValue(null, "clear-press", event);
+        api.internal.focusInput();
+      }
+    }),
+    // Selects a value it holds, like "Last 7 days". Relative dates are the app's to work out.
+    preset: slot({
+      props: { value: "list" },
+      state: (state, { props }) => ({
+        selected: valueKey(state.value) === valueKey(normalizeValue(state.mode, props.value)),
+        disabled: presetDisabled(state, props.value)
+      }),
+      attrs: (state, { props }) => {
+        const selected = valueKey(state.value) === valueKey(normalizeValue(state.mode, props.value));
+        return {
+          type: "button",
+          disabled: presetDisabled(state, props.value) ? "" : void 0,
+          "aria-pressed": String(selected),
+          "data-selected": selected ? "" : void 0
+        };
+      },
+      press({ api, props, store }, event) {
+        if (presetDisabled(store.get(), props.value)) {
+          return;
+        }
+        api.internal.pickValue(props.value, "preset-press", event);
+        if (store.get().closeOnSelect) {
+          api.internal.hide({ reason: "preset-press", event });
+        }
+      }
+    }),
+    ...asCalendar(calendarSlots(slot))
+  });
+  function asCalendar(slots) {
+    for (const key in slots) {
+      const attrs2 = slots[key].attrs;
+      slots[key] = {
+        ...slots[key],
+        attrs: (...args) => ({
+          "data-slot": `calendar-${key}`,
+          ...attrs2?.(...args)
+        })
+      };
+    }
+    return slots;
+  }
+
+  // node_modules/@ui-sdk/core/dist/components/date-picker/date-picker.js
+  var datePickerPrimitive = /* @__PURE__ */ definePrimitive({
+    name: "date-picker",
+    options: {
+      month: "string",
+      defaultMonth: "string",
+      min: "string",
+      max: "string",
+      unavailable: "list",
+      disabled: "boolean",
+      readOnly: "boolean",
+      months: "number",
+      pageBy: "string",
+      locale: "string",
+      weekStartsOn: "number",
+      weekdayFormat: "string",
+      monthFormat: "string",
+      fixedWeeks: "boolean",
+      showOutsideDays: "boolean",
+      today: "string",
+      timeZone: "string",
+      minDays: "number",
+      maxDays: "number",
+      allowUnavailable: "boolean",
+      container: "value",
+      mode: "string",
+      value: "list",
+      defaultValue: "list",
+      onValueChange: "callback",
+      onMonthChange: "callback",
+      open: "boolean",
+      defaultOpen: "boolean",
+      onOpenChange: "callback",
+      onOpenChangeComplete: "callback",
+      closeOnSelect: "boolean",
+      presentation: "string",
+      name: "string",
+      startName: "string",
+      endName: "string",
+      form: "string",
+      required: "boolean",
+      controller: "value",
+      dismissible: "boolean",
+      onDismissAttempt: "callback"
+    },
+    state: initialDatePickerState,
+    controlled: ["value", "month", "open"],
+    sync: syncDatePickerState,
+    api: datePickerApi,
+    // An arrow function, so TypeScript infers the slot names before it checks the parts.
+    slots: (slot) => datePickerSlots(slot),
+    agent: {
+      actions: ["setOpen", "setValue", "clear", "setMonth", "previous", "next"],
+      // Its value is a date, not an item, so a step never opens the calendar to look for one.
+      items: () => []
+    }
+  });
+  var datePicker = datePickerPrimitive;
+
+  // node_modules/@ui-sdk/react/dist/date-picker.js
+  var React19 = __toESM(require_react(), 1);
+  var import_jsx_runtime14 = __toESM(require_jsx_runtime(), 1);
+  var parts4 = createParts(datePicker, { clear: "button" });
+  var DatePickerContext = React19.createContext(
+    null
+  );
+  var ContainerContext2 = React19.createContext(void 0);
+  function useDatePicker(part) {
+    const context2 = React19.useContext(DatePickerContext);
+    if (!context2) {
+      throw new Error(`${part} must be used inside <DatePicker>.`);
+    }
+    return context2;
+  }
+  function DatePicker({
+    mode,
+    value,
+    defaultValue,
+    onValueChange,
+    month,
+    defaultMonth,
+    onMonthChange,
+    open,
+    defaultOpen,
+    onOpenChange,
+    onOpenChangeComplete,
+    closeOnSelect,
+    presentation,
+    dismissible,
+    onDismissAttempt,
+    min,
+    max,
+    unavailable,
+    disabled,
+    readOnly,
+    months: months2,
+    pageBy,
+    locale,
+    weekStartsOn,
+    weekdayFormat,
+    monthFormat,
+    fixedWeeks,
+    showOutsideDays,
+    today,
+    timeZone,
+    minDays,
+    maxDays,
+    allowUnavailable,
+    name,
+    startName,
+    endName,
+    form,
+    required: required2,
+    container,
+    controller,
+    debug: debug2,
+    children,
+    ...props
+  }) {
+    const field2 = useFieldControl();
+    const picker = usePrimitive(datePicker, {
+      mode,
+      value,
+      defaultValue,
+      onValueChange,
+      month,
+      defaultMonth,
+      onMonthChange,
+      open,
+      defaultOpen,
+      onOpenChange,
+      onOpenChangeComplete,
+      closeOnSelect,
+      presentation,
+      dismissible,
+      onDismissAttempt,
+      min,
+      max,
+      unavailable,
+      disabled: disabled || field2?.disabled,
+      readOnly,
+      months: months2,
+      pageBy,
+      locale,
+      weekStartsOn,
+      weekdayFormat,
+      monthFormat,
+      fixedWeeks,
+      showOutsideDays,
+      today,
+      timeZone,
+      minDays,
+      maxDays,
+      allowUnavailable,
+      name: name ?? field2?.name,
+      startName,
+      endName,
+      form,
+      required: required2,
+      controller,
+      debug: debug2
+    });
+    const context2 = React19.useMemo(
+      () => extendHandle(picker, { field: field2 }),
+      [picker, field2]
+    );
+    const content = (state) => {
+      const range = state.mode === "range";
+      const submitsStart = range ? startName ?? name ?? field2?.name : name ?? field2?.name;
+      const submitsEnd = range && (endName ?? name ?? field2?.name);
+      return /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)(import_jsx_runtime14.Fragment, { children: [
+        children === void 0 ? /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)(import_jsx_runtime14.Fragment, { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(DatePickerInput, {}),
+          range && /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(DatePickerInput, { end: true }),
+          /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(DatePickerTrigger, {}),
+          /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(DatePickerContent, {})
+        ] }) : typeof children === "function" ? children(state) : children,
+        submitsStart && /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("input", { ...slotIn(picker, "hidden-input", { id: "start" }) }),
+        submitsEnd && /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(
+          "input",
+          {
+            ...slotIn(picker, "hidden-input", { end: true, id: "end" })
+          }
+        )
+      ] });
+    };
+    return /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(DatePickerContext.Provider, { value: context2, children: /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(CalendarContext.Provider, { value: picker, children: /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(ContainerContext2.Provider, { value: container, children: usePart(picker, "root", {}, { ...props, children: content }) }) }) });
+  }
+  function DatePickerInput({
+    end,
+    render,
+    ...props
+  }) {
+    const picker = useDatePicker("DatePickerInput");
+    const start = React19.useRef(void 0);
+    const input2 = (merged, state) => {
+      const field2 = picker.field && !end ? picker.field : void 0;
+      const [own2, element] = field2 ? ownDescription(merged, render) : [merged, render];
+      const { value, ...rest } = field2 ? field2.props(own2) : own2;
+      start.current ?? (start.current = { text: value });
+      return renderElement(
+        "input",
+        { ...rest, defaultValue: start.current.text },
+        element,
+        state
+      );
+    };
+    return usePart(
+      picker,
+      "input",
+      { end, id: end ? "end" : "start" },
+      { ...props, render: input2 },
+      "input"
+    );
+  }
+  var calendarIcon = /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)(
+    "svg",
+    {
+      width: "16",
+      height: "16",
+      viewBox: "0 0 16 16",
+      fill: "none",
+      stroke: "currentColor",
+      "aria-hidden": "true",
+      children: [
+        /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("rect", { x: "2", y: "3", width: "12", height: "11", rx: "1.5" }),
+        /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("path", { d: "M2 6.5h12M5.5 1.5v3M10.5 1.5v3" })
+      ]
+    }
+  );
+  function DatePickerTrigger({
+    children = calendarIcon,
+    ...props
+  }) {
+    return usePart(
+      useDatePicker("DatePickerTrigger"),
+      "trigger",
+      {},
+      { ...props, children },
+      "button"
+    );
+  }
+  function DatePickerContent({
+    side,
+    align,
+    sideOffset,
+    alignOffset,
+    collisionPadding,
+    arrowPadding,
+    anchor,
+    finalFocus,
+    keepMounted,
+    container,
+    render,
+    children,
+    ...props
+  }) {
+    const picker = useDatePicker("DatePickerContent");
+    const target = usePopupContainer(useOwnContainer(container, ContainerContext2));
+    const content = {
+      side,
+      align,
+      sideOffset,
+      alignOffset,
+      collisionPadding,
+      arrowPadding,
+      anchor,
+      finalFocus,
+      keepMounted
+    };
+    const { months: months2 } = picker.state;
+    const body = children === void 0 ? /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)(import_jsx_runtime14.Fragment, { children: [
+      /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)("div", { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(CalendarPrevious, {}),
+        /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(CalendarHeading, {}),
+        /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(CalendarNext, {})
+      ] }),
+      Array.from({ length: months2 }, (_, offset) => /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(CalendarGrid, { offset }, offset))
+    ] }) : children;
+    const element = usePart(picker, "content", content, {
+      ...props,
+      children: body,
+      render: sheetViewport(picker, render)
+    });
+    return element && renderPopup(element, target);
+  }
+  var DatePickerClear = parts4.Clear;
+
+  // src/desktop/componentes/Data.tsx
+  var import_jsx_runtime15 = __toESM(require_jsx_runtime(), 1);
+  var GATILHO = "tw:absolute tw:inset-y-0 tw:right-0 tw:grid tw:w-7 tw:place-items-center tw:border-0 tw:bg-transparent tw:p-0 tw:text-muted tw:outline-none tw:focus-visible:shadow-foco tw:data-disabled:opacity-55";
+  var PASSO = "tw:grid tw:size-7 tw:place-items-center tw:rounded-sm tw:border-0 tw:bg-transparent tw:p-0 tw:text-ink tw:outline-none tw:hover:bg-accent-soft tw:focus-visible:shadow-foco tw:data-disabled:opacity-40";
+  var DIA = "tw:size-7 tw:rounded-sm tw:border-0 tw:bg-transparent tw:p-0 tw:text-center tw:align-middle tw:text-passo tw:text-ink tw:tabular-nums tw:outline-none tw:hover:bg-accent-soft tw:data-selected:bg-accent tw:data-selected:text-on-accent tw:data-selected:hover:bg-accent tw:data-range-start:bg-accent tw:data-range-end:bg-accent tw:data-range-start:text-on-accent tw:data-range-end:text-on-accent tw:data-range-middle:bg-accent-soft tw:data-range-middle:text-ink tw:data-range-middle:data-selected:bg-accent-soft tw:data-range-middle:data-selected:text-ink tw:data-today:font-semibold tw:data-outside:text-muted tw:data-disabled:opacity-40 tw:focus-visible:shadow-foco";
+  function isoDe(valor) {
+    const texto = valor.trim();
+    const iso = /^(\d{4})-(\d{2})-(\d{2})/.exec(texto);
+    const br = /^(\d{2})\/(\d{2})\/(\d{4})/.exec(texto);
+    const dia = iso?.[3] ?? br?.[1];
+    const mes = iso?.[2] ?? br?.[2];
+    const ano = iso?.[1] ?? br?.[3];
+    if (!dia || !mes || !ano || dia === "00" || mes === "00" || ano === "0000") return null;
+    return `${ano}-${mes}-${dia}`;
+  }
+  function Gatilho({ rotulo }) {
+    return /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(DatePickerTrigger, { "aria-label": rotulo, className: GATILHO, children: /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(Icone, { nome: "calendario" }) });
+  }
+  function Calendario() {
+    return /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)(
+      DatePickerContent,
+      {
+        sideOffset: 2,
+        className: "tw:z-30 tw:rounded-md tw:border tw:border-line tw:bg-paper tw:p-2 tw:text-passo tw:text-ink tw:shadow-flutuante tw:outline-none",
+        children: [
+          /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)("div", { className: "tw:mb-1 tw:flex tw:items-center tw:gap-1", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(CalendarPrevious, { "aria-label": "Mês anterior", className: PASSO, children: /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(Icone, { nome: "seta", className: "tw:rotate-90" }) }),
+            /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(CalendarHeading, { className: "tw:min-w-0 tw:flex-1 tw:text-center tw:text-passo tw:font-medium tw:text-ink" }),
+            /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(CalendarNext, { "aria-label": "Próximo mês", className: PASSO, children: /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(Icone, { nome: "seta", className: "tw:-rotate-90" }) })
+          ] }),
+          /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)(CalendarGrid, { className: "tw:w-full tw:border-collapse", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(CalendarWeekdays, { children: (indice) => /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(
+              CalendarWeekday,
+              {
+                index: indice,
+                className: "tw:pb-1 tw:text-center tw:text-cromado-rotulo tw:font-medium tw:text-muted"
+              }
+            ) }),
+            /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(CalendarWeeks, { children: (celula) => /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(CalendarDay, { value: celula.date, className: DIA }) })
+          ] })
+        ]
+      }
+    );
+  }
+  function Data({ valor, aoMudar, aoSair, required: required2, readOnly }) {
+    return /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)(
+      DatePicker,
+      {
+        locale: "pt-BR",
+        weekStartsOn: 0,
+        defaultValue: isoDe(valor),
+        readOnly,
+        required: required2,
+        closeOnSelect: true,
+        onValueChange: (proxima) => aoMudar(typeof proxima === "string" ? proxima : ""),
+        children: [
+          /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)("div", { className: "tw:relative tw:flex tw:min-w-0", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(
+              DatePickerInput,
+              {
+                name: "",
+                className: cx(CONTROLE, !readOnly && "tw:pr-7"),
+                onBlur: aoSair ? (evento) => aoSair(evento.currentTarget.value) : void 0
+              }
+            ),
+            !readOnly && /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(Gatilho, { rotulo: "Escolher a data" })
+          ] }),
+          /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(Calendario, {})
+        ]
+      }
+    );
+  }
+  function Intervalo({ nome }) {
+    return /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)(
+      DatePicker,
+      {
+        mode: "range",
+        locale: "pt-BR",
+        weekStartsOn: 0,
+        startName: `${nome}[0]`,
+        endName: `${nome}[1]`,
+        children: [
+          /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)("div", { className: "tw:flex tw:items-center tw:gap-1", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("div", { className: "tw:w-28", children: /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(DatePickerInput, { name: "", "aria-label": "De", className: CONTROLE }) }),
+            /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("span", { "aria-hidden": "true", className: "tw:text-muted", children: "–" }),
+            /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)("div", { className: "tw:relative tw:w-28", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(DatePickerInput, { end: true, name: "", "aria-label": "Até", className: cx(CONTROLE, "tw:pr-7") }),
+              /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(Gatilho, { rotulo: "Escolher o período" })
+            ] })
+          ] }),
+          /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(Calendario, {})
+        ]
+      }
+    );
+  }
+
   // node_modules/@ui-sdk/core/dist/foundation/popups/modal-attribute.js
   function modalAttribute(attribute) {
     if (attribute === null) {
@@ -42638,31 +45405,31 @@
   var select2 = selectPrimitive;
 
   // node_modules/@ui-sdk/react/dist/select.js
-  var React18 = __toESM(require_react(), 1);
+  var React21 = __toESM(require_react(), 1);
 
   // node_modules/@ui-sdk/react/dist/children.js
-  var React17 = __toESM(require_react(), 1);
+  var React20 = __toESM(require_react(), 1);
   function hasChild(children, type) {
-    for (const child of React17.Children.toArray(children)) {
-      if (React17.isValidElement(child) && (child.type === type || hasChild(child.props.children, type))) {
+    for (const child of React20.Children.toArray(children)) {
+      if (React20.isValidElement(child) && (child.type === type || hasChild(child.props.children, type))) {
         return true;
       }
     }
     return false;
   }
-  var PlacedContext = React17.createContext(null);
+  var PlacedContext = React20.createContext(null);
   function usePlacedContent(wanted) {
-    const placed = React17.useRef(0);
-    const rendersOwn = React17.useRef(wanted);
-    const [, rerender] = React17.useReducer((count2) => count2 + 1, 0);
+    const placed = React20.useRef(0);
+    const rendersOwn = React20.useRef(wanted);
+    const [, rerender] = React20.useReducer((count2) => count2 + 1, 0);
     const seen = placed.current > 0;
-    React17.useLayoutEffect(() => {
+    React20.useLayoutEffect(() => {
       rendersOwn.current = wanted;
       if (wanted && placed.current > 0 !== seen) {
         rerender();
       }
     });
-    const register2 = React17.useCallback(() => {
+    const register2 = React20.useCallback(() => {
       placed.current += 1;
       if (rendersOwn.current) {
         rerender();
@@ -42678,26 +45445,26 @@
   }
   var Placed = PlacedContext.Provider;
   function usePlaceContent() {
-    const register2 = React17.useContext(PlacedContext);
-    React17.useLayoutEffect(() => register2?.(), [register2]);
+    const register2 = React20.useContext(PlacedContext);
+    React20.useLayoutEffect(() => register2?.(), [register2]);
   }
   var notLabelKey = /* @__PURE__ */ Symbol.for("ui-sdk.not-label");
   function learnLabels(internal, children, skip) {
     internal.learnLabels((keys) => {
       const found2 = [];
-      const text2 = (node) => typeof node === "string" || typeof node === "number" ? String(node) : Array.isArray(node) ? node.map(text2).join("") : React17.isValidElement(node) && !skip.has(node.type) && !node.type[notLabelKey] && !node.props["aria-hidden"] ? text2(node.props.children) : "";
+      const text2 = (node) => typeof node === "string" || typeof node === "number" ? String(node) : Array.isArray(node) ? node.map(text2).join("") : React20.isValidElement(node) && !skip.has(node.type) && !node.type[notLabelKey] && !node.props["aria-hidden"] ? text2(node.props.children) : "";
       const visit = (node) => {
         if (Array.isArray(node)) {
           return node.forEach(visit);
         }
-        if (!React17.isValidElement(node)) {
+        if (!React20.isValidElement(node)) {
           return;
         }
-        const { value, label, children: children2 } = node.props;
+        const { value, label: label2, children: children2 } = node.props;
         if (value === void 0 || typeof node.type === "string" || !keys.has(internal.keyOf(value))) {
           return visit(children2);
         }
-        const shown = typeof label === "string" ? label : text2(children2).replace(/\s+/g, " ").trim();
+        const shown = typeof label2 === "string" ? label2 : text2(children2).replace(/\s+/g, " ").trim();
         if (shown) {
           found2.push({ value, label: shown });
         }
@@ -42708,17 +45475,17 @@
   }
 
   // node_modules/@ui-sdk/react/dist/form-inputs.js
-  var import_jsx_runtime13 = __toESM(require_jsx_runtime(), 1);
+  var import_jsx_runtime16 = __toESM(require_jsx_runtime(), 1);
   function FormInputs({ handle }) {
-    const inputs = ({ value, ...input2 }) => /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)(import_jsx_runtime13.Fragment, { children: [
-      /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("textarea", { ...input2, defaultValue: value }),
+    const inputs = ({ value, ...input2 }) => /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)(import_jsx_runtime16.Fragment, { children: [
+      /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("textarea", { ...input2, defaultValue: value }),
       handle.state.multiple && readIn(handle, () => handle.api.internal.serialized()).map(
         (key) => {
           const { value: value2, ...hidden3 } = slotIn(handle, "value-input", {
             id: key,
             value: key
           });
-          return /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("input", { ...hidden3, defaultValue: value2 }, key);
+          return /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("input", { ...hidden3, defaultValue: value2 }, key);
         }
       )
     ] });
@@ -42726,35 +45493,35 @@
   }
 
   // node_modules/@ui-sdk/react/dist/list-items.js
-  var import_jsx_runtime14 = __toESM(require_jsx_runtime(), 1);
+  var import_jsx_runtime17 = __toESM(require_jsx_runtime(), 1);
   function ListItems({
     items,
-    parts: parts8,
+    parts: parts9,
     keyOf
   }) {
-    const { Item, Group, GroupLabel, Separator } = parts8;
+    const { Item, Group, GroupLabel, Separator } = parts9;
     return items.map((entry, index) => {
       if (typeof entry === "string") {
-        return /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(Item, { value: entry, children: entry }, entry);
+        return /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(Item, { value: entry, children: entry }, entry);
       }
       if ("type" in entry && entry.type === "separator") {
-        return /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(Separator, {}, `separator-${index}`);
+        return /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(Separator, {}, `separator-${index}`);
       }
       if ("type" in entry && entry.type === "group") {
-        return /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)(Group, { children: [
-          entry.label && /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(GroupLabel, { children: entry.label }),
-          /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(ListItems, { items: entry.items, parts: parts8, keyOf })
+        return /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)(Group, { children: [
+          entry.label && /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(GroupLabel, { children: entry.label }),
+          /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(ListItems, { items: entry.items, parts: parts9, keyOf })
         ] }, `group-${entry.label ?? index}`);
       }
-      const { value, label, disabled, keywords } = entry;
-      return /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(
+      const { value, label: label2, disabled, keywords } = entry;
+      return /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(
         Item,
         {
           value,
-          label,
+          label: label2,
           disabled,
           ...keywords && { keywords },
-          children: label
+          children: label2
         },
         keyOf(value)
       );
@@ -42762,8 +45529,8 @@
   }
 
   // node_modules/@ui-sdk/react/dist/select.js
-  var import_jsx_runtime15 = __toESM(require_jsx_runtime(), 1);
-  var parts4 = createParts(select2, {
+  var import_jsx_runtime18 = __toESM(require_jsx_runtime(), 1);
+  var parts5 = createParts(select2, {
     label: "div",
     input: "input",
     status: "div",
@@ -42777,7 +45544,7 @@
     "scroll-up-arrow": "div",
     "scroll-down-arrow": "div"
   });
-  var ContainerContext2 = React18.createContext(void 0);
+  var ContainerContext3 = React21.createContext(void 0);
   function useSelect() {
     return useHandle(select2);
   }
@@ -42797,13 +45564,13 @@
     const found2 = hasChild(children, SelectContent);
     const [placed, place2] = usePlacedContent(!!options.items && !found2);
     const own2 = placed || found2;
-    return /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(HandleScope, { handle: select3, children: /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)(ContainerContext2.Provider, { value: container, children: [
-      /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(Placed, { value: place2, children }),
-      /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(Placed, { value: null, children: options.items && !own2 && /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(SelectContent, {}) }),
-      /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(FormInputs, { handle: select3 })
+    return /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(HandleScope, { handle: select3, children: /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)(ContainerContext3.Provider, { value: container, children: [
+      /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(Placed, { value: place2, children }),
+      /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(Placed, { value: null, children: options.items && !own2 && /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(SelectContent, {}) }),
+      /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(FormInputs, { handle: select3 })
     ] }) });
   }
-  var SelectLabel = parts4.Label;
+  var SelectLabel = parts5.Label;
   function SelectTrigger({
     disabled,
     controller,
@@ -42823,13 +45590,13 @@
         placeholder: true
       }
     );
-    return /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(
+    return /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(
       Connected,
       {
         primitive: select2,
         controller,
         fallback: unconnected,
-        children: /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(
+        children: /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(
           TriggerPart,
           {
             field: field2,
@@ -42845,7 +45612,7 @@
     field: field2,
     disabled,
     render,
-    children = /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(SelectValue, {}),
+    children = /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(SelectValue, {}),
     ...props
   }) {
     const element = {
@@ -42883,7 +45650,7 @@
         unselected
       );
     }
-    return /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(
+    return /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(
       ValuePart,
       {
         part: { placeholder, maxLabels, getMoreLabel },
@@ -42927,7 +45694,7 @@
   }) {
     usePlaceContent();
     const select3 = useSelect();
-    const target = usePopupContainer(useOwnContainer(container, ContainerContext2));
+    const target = usePopupContainer(useOwnContainer(container, ContainerContext3));
     const content = {
       side,
       align,
@@ -42939,7 +45706,7 @@
       alignItemWithTrigger,
       keepMounted
     };
-    const body = (state) => typeof children === "function" ? children(state) : children ?? (state.items && select3.state.items && /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(SelectItems, { items: state.items }));
+    const body = (state) => typeof children === "function" ? children(state) : children ?? (state.items && select3.state.items && /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(SelectItems, { items: state.items }));
     const element = usePart(select3, "content", content, {
       ...props,
       children: body,
@@ -42947,21 +45714,21 @@
     });
     return element && renderPopup(element, target);
   }
-  var SelectInput = parts4.Input;
-  var SelectStatus = parts4.Status;
-  var SelectItem = parts4.Item;
-  var SelectItemIndicator = parts4.ItemIndicator;
+  var SelectInput = parts5.Input;
+  var SelectStatus = parts5.Status;
+  var SelectItem = parts5.Item;
+  var SelectItemIndicator = parts5.ItemIndicator;
   var itemDecorations = /* @__PURE__ */ new Set([SelectItemIndicator]);
-  var SelectGroup = parts4.Group;
-  var SelectGroupLabel = parts4.GroupLabel;
-  var SelectSeparator = parts4.Separator;
-  var SelectClear = parts4.Clear;
-  var SelectArrow = parts4.Arrow;
-  var SelectScrollUpArrow = parts4.ScrollUpArrow;
-  var SelectScrollDownArrow = parts4.ScrollDownArrow;
+  var SelectGroup = parts5.Group;
+  var SelectGroupLabel = parts5.GroupLabel;
+  var SelectSeparator = parts5.Separator;
+  var SelectClear = parts5.Clear;
+  var SelectArrow = parts5.Arrow;
+  var SelectScrollUpArrow = parts5.ScrollUpArrow;
+  var SelectScrollDownArrow = parts5.ScrollDownArrow;
   function SelectItems({ items }) {
     const select3 = useSelect();
-    return /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(
+    return /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(
       ListItems,
       {
         items,
@@ -42978,18 +45745,23 @@
   };
 
   // src/desktop/componentes/Escolha.tsx
-  var import_jsx_runtime16 = __toESM(require_jsx_runtime(), 1);
-  var texto = (opcao) => opcao.rotulo || " ";
-  function Escolha({ opcoes, defaultValue, aoMudar, className, ...resto }) {
-    return /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)(
+  var import_jsx_runtime19 = __toESM(require_jsx_runtime(), 1);
+  var SEM_OPCOES = "Nenhuma opção disponível.";
+  function comRotulo(opcao) {
+    return opcao.rotulo.trim() !== "";
+  }
+  function Escolha({ opcoes, defaultValue, aoMudar, placeholder, className, ...resto }) {
+    const mostradas = opcoes.filter(comRotulo);
+    const valorInicial = mostradas.some((opcao) => opcao.valor === defaultValue) ? defaultValue : void 0;
+    return /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)(
       Select,
       {
         ...resto,
-        items: opcoes.map((opcao) => ({ value: opcao.valor, label: texto(opcao) })),
-        defaultValue,
+        items: mostradas.map((opcao) => ({ value: opcao.valor, label: opcao.rotulo })),
+        defaultValue: valorInicial,
         onValueChange: (valor) => aoMudar?.(typeof valor === "string" ? valor : ""),
         children: [
-          /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)(
+          /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)(
             SelectTrigger,
             {
               className: cx(
@@ -42998,24 +45770,24 @@
                 className
               ),
               children: [
-                /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(SelectValue, { className: "tw:min-w-0 tw:truncate" }),
-                /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(Icone, { nome: "seta", className: "tw:text-muted" })
+                /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(SelectValue, { className: "tw:min-w-0 tw:truncate", placeholder }),
+                /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(Icone, { nome: "seta", className: "tw:text-muted" })
               ]
             }
           ),
-          /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(
+          /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(
             SelectContent,
             {
               sideOffset: 2,
               className: "tw:max-h-(--available-height) tw:min-w-(--anchor-width) tw:overflow-auto tw:rounded-md tw:border tw:border-line tw:bg-paper tw:p-1 tw:text-passo tw:text-ink tw:shadow-flutuante",
-              children: opcoes.map((opcao) => /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(
+              children: mostradas.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("div", { className: "tw:px-2 tw:py-1 tw:text-muted", children: placeholder ?? SEM_OPCOES }) : mostradas.map((opcao) => /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(
                 SelectItem,
                 {
                   value: opcao.valor,
                   className: "tw:flex tw:h-campo tw:items-center tw:rounded-sm tw:px-2 tw:outline-none tw:data-highlighted:bg-accent-soft tw:data-selected:font-semibold",
-                  children: texto(opcao)
+                  children: opcao.rotulo
                 },
-                opcao.valor
+                opcao.valor === "" ? "vazio" : opcao.valor
               ))
             }
           )
@@ -43082,9 +45854,9 @@
   var combobox = comboboxPrimitive;
 
   // node_modules/@ui-sdk/react/dist/combobox.js
-  var React19 = __toESM(require_react(), 1);
-  var import_jsx_runtime17 = __toESM(require_jsx_runtime(), 1);
-  var parts5 = createParts(combobox, {
+  var React22 = __toESM(require_react(), 1);
+  var import_jsx_runtime20 = __toESM(require_jsx_runtime(), 1);
+  var parts6 = createParts(combobox, {
     label: "label",
     trigger: "button",
     item: "div",
@@ -43096,8 +45868,8 @@
     clear: "button",
     arrow: "div"
   });
-  var ContainerContext3 = React19.createContext(void 0);
-  var ChipContext = React19.createContext(null);
+  var ContainerContext4 = React22.createContext(void 0);
+  var ChipContext = React22.createContext(null);
   function useCombobox() {
     return useHandle(combobox);
   }
@@ -43114,22 +45886,22 @@
     });
     useControllerEntry(options.controller, combobox2);
     learnLabels(combobox2.api.internal, children, itemDecorations2);
-    const header = React19.useState(null);
+    const header = React22.useState(null);
     const found2 = hasChild(children, ComboboxContent);
     const [placed, place2] = usePlacedContent(!!options.items && !found2);
     const own2 = placed || found2;
-    return /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(HandleScope, { handle: combobox2, children: /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(ContainerContext3.Provider, { value: container, children: /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)(SheetHeaderContext.Provider, { value: header, children: [
-      /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(Placed, { value: place2, children }),
-      /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(Placed, { value: null, children: options.items && !own2 && /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(ComboboxContent, {}) }),
-      /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(FormInputs, { handle: combobox2 })
+    return /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(HandleScope, { handle: combobox2, children: /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(ContainerContext4.Provider, { value: container, children: /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)(SheetHeaderContext.Provider, { value: header, children: [
+      /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(Placed, { value: place2, children }),
+      /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(Placed, { value: null, children: options.items && !own2 && /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(ComboboxContent, {}) }),
+      /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(FormInputs, { handle: combobox2 })
     ] }) }) });
   }
-  var ComboboxLabel = parts5.Label;
+  var ComboboxLabel = parts6.Label;
   function ComboboxInput({
     render,
     ...props
   }) {
-    const [header] = React19.useContext(SheetHeaderContext);
+    const [header] = React22.useContext(SheetHeaderContext);
     const element = {
       ...props,
       render: controlRender(useFieldControl(props), "input", render)
@@ -43137,7 +45909,7 @@
     const input2 = usePart(combobox, "input", {}, element, "input");
     return input2 && inSheetHeader(input2, header);
   }
-  var ComboboxTrigger = parts5.Trigger;
+  var ComboboxTrigger = parts6.Trigger;
   function ComboboxContent({
     side,
     align,
@@ -43154,7 +45926,7 @@
   }) {
     usePlaceContent();
     const combobox2 = useCombobox();
-    const target = usePopupContainer(useOwnContainer(container, ContainerContext3));
+    const target = usePopupContainer(useOwnContainer(container, ContainerContext4));
     const content = {
       side,
       align,
@@ -43165,10 +45937,10 @@
       anchor,
       keepMounted
     };
-    const [, setHeader] = React19.useContext(SheetHeaderContext);
-    const body = (state) => /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)(import_jsx_runtime17.Fragment, { children: [
+    const [, setHeader] = React22.useContext(SheetHeaderContext);
+    const body = (state) => /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)(import_jsx_runtime20.Fragment, { children: [
       sheetHeader(combobox2, setHeader),
-      typeof children === "function" ? children(state) : children ?? (state.items && combobox2.state.items && /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(ComboboxList, {}))
+      typeof children === "function" ? children(state) : children ?? (state.items && combobox2.state.items && /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(ComboboxList, {}))
     ] });
     const element = usePart(combobox2, "content", content, {
       ...props,
@@ -43183,13 +45955,13 @@
   }) {
     return usePart(combobox, "list", {}, { ...props, children });
   }
-  var listItems = (state) => /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(ComboboxItems, { items: state.items });
-  var ComboboxItem = parts5.Item;
-  var ComboboxItemIndicator = parts5.ItemIndicator;
+  var listItems = (state) => /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(ComboboxItems, { items: state.items });
+  var ComboboxItem = parts6.Item;
+  var ComboboxItemIndicator = parts6.ItemIndicator;
   var itemDecorations2 = /* @__PURE__ */ new Set([ComboboxItemIndicator]);
-  var ComboboxGroup = parts5.Group;
-  var ComboboxGroupLabel = parts5.GroupLabel;
-  var ComboboxSeparator = parts5.Separator;
+  var ComboboxGroup = parts6.Group;
+  var ComboboxGroupLabel = parts6.GroupLabel;
+  var ComboboxSeparator = parts6.Separator;
   function ComboboxEmpty({
     children,
     ...props
@@ -43202,12 +45974,12 @@
       { ...props, children: content }
     );
   }
-  var ComboboxStatus = parts5.Status;
-  var ComboboxClear = parts5.Clear;
-  var ComboboxArrow = parts5.Arrow;
+  var ComboboxStatus = parts6.Status;
+  var ComboboxClear = parts6.Clear;
+  var ComboboxArrow = parts6.Arrow;
   function ComboboxItems({ items }) {
     const combobox2 = useCombobox();
-    return /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(
+    return /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(
       ListItems,
       {
         items,
@@ -43224,16 +45996,16 @@
   };
 
   // src/desktop/componentes/Procura.tsx
-  var import_jsx_runtime18 = __toESM(require_jsx_runtime(), 1);
-  function semAcento(texto2) {
-    return texto2.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  var import_jsx_runtime21 = __toESM(require_jsx_runtime(), 1);
+  function semAcento(texto) {
+    return texto.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
   }
   function casa(item, procurado) {
     return semAcento(item.label ?? "").includes(semAcento(procurado));
   }
   function Procura({ opcoes, defaultValue, aoMudar, placeholder, semResultado, className, ...resto }) {
-    const escolhiveis = opcoes.filter((opcao) => opcao.valor !== "");
-    return /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)(
+    const escolhiveis = opcoes.filter((opcao) => opcao.valor !== "" && opcao.rotulo.trim() !== "");
+    return /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)(
       Combobox,
       {
         ...resto,
@@ -43243,8 +46015,8 @@
         itemToLabel: (valor) => opcoes.find((opcao) => opcao.valor === valor)?.rotulo ?? "",
         autoHighlight: true,
         children: [
-          /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("div", { className: "tw:relative tw:flex tw:min-w-0", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(
+          /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("div", { className: "tw:relative tw:flex tw:min-w-0", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(
               ComboboxInput,
               {
                 autoComplete: "off",
@@ -43252,24 +46024,24 @@
                 className: cx(CONTROLE, "tw:pr-7 tw:data-open:border-accent", className)
               }
             ),
-            /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(
+            /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(
               ComboboxTrigger,
               {
                 tabIndex: -1,
                 "aria-label": "Mostrar as opções",
                 className: "tw:absolute tw:inset-y-0 tw:right-0 tw:grid tw:w-7 tw:place-items-center tw:text-muted tw:outline-none tw:data-disabled:opacity-55",
-                children: /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(Icone, { nome: "seta" })
+                children: /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(Icone, { nome: "seta" })
               }
             )
           ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)(
+          /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)(
             ComboboxContent,
             {
               sideOffset: 2,
               className: "tw:max-h-[min(var(--available-height),20rem)] tw:min-w-(--anchor-width) tw:overflow-auto tw:rounded-md tw:border tw:border-line tw:bg-paper tw:p-1 tw:text-passo tw:text-ink tw:shadow-flutuante",
               children: [
-                /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(ComboboxEmpty, { className: "tw:px-2 tw:py-1 tw:text-muted", children: semResultado ?? "Nenhuma opção com este texto." }),
-                /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(ComboboxList, { children: escolhiveis.map((opcao) => /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(
+                /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(ComboboxEmpty, { className: "tw:px-2 tw:py-1 tw:text-muted", children: escolhiveis.length === 0 ? placeholder ?? SEM_OPCOES : semResultado ?? "Nenhuma opção com este texto." }),
+                /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(ComboboxList, { children: escolhiveis.map((opcao) => /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(
                   ComboboxItem,
                   {
                     value: opcao.valor,
@@ -43288,13 +46060,12 @@
   }
 
   // src/desktop/tela/ControleDoCampo.tsx
-  var import_jsx_runtime19 = __toESM(require_jsx_runtime(), 1);
+  var import_jsx_runtime22 = __toESM(require_jsx_runtime(), 1);
   var MASCARA_DO_TIPO = {
     cep: "cep",
     cnpj: "cnpj",
     cpf: "cpf",
     telefone: "telefone",
-    data: "data",
     dataHora: "dataHora",
     tempo: "tempo",
     inteiro: "inteiro"
@@ -43304,7 +46075,7 @@
     const obrigatorio = exigir && campo.obrigatorio;
     if (campo.tipo === "escolha") {
       const Lista2 = campo.dependeDe || opcoes.length > LISTA_LONGA ? Procura : Escolha;
-      return /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(
+      return /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(
         Lista2,
         {
           opcoes,
@@ -43316,8 +46087,20 @@
         }
       );
     }
+    if (campo.tipo === "data") {
+      return /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(
+        Data,
+        {
+          valor: campo.valor,
+          required: obrigatorio,
+          readOnly: campo.somenteLeitura,
+          aoMudar,
+          aoSair
+        }
+      );
+    }
     if (campo.tipo === "area") {
-      return /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(
+      return /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(
         AreaDeTexto,
         {
           defaultValue: campo.valor,
@@ -43329,7 +46112,7 @@
         }
       );
     }
-    return /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(
+    return /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(
       Entrada,
       {
         defaultValue: campo.valor,
@@ -43348,7 +46131,7 @@
   }
 
   // src/desktop/tela/JanelaDoComando.tsx
-  var React22 = __toESM(require_react(), 1);
+  var React25 = __toESM(require_react(), 1);
 
   // node_modules/@ui-sdk/core/dist/components/dialog/dialog-api.js
   init_keyboard();
@@ -43849,18 +46632,18 @@
   var import_react6 = __toESM(require_react(), 1);
 
   // node_modules/@ui-sdk/react/dist/dialog-parts.js
-  var React20 = __toESM(require_react(), 1);
-  var import_jsx_runtime20 = __toESM(require_jsx_runtime(), 1);
-  var TriggerContext = React20.createContext(null);
+  var React23 = __toESM(require_react(), 1);
+  var import_jsx_runtime23 = __toESM(require_jsx_runtime(), 1);
+  var TriggerContext = React23.createContext(null);
   var text = (state) => state.text;
   function dialogParts(primitive, name, viewport) {
-    const parts8 = createParts(primitive, {
+    const parts9 = createParts(primitive, {
       title: "h2",
       description: "p",
       close: "button",
       trigger: "button"
     });
-    const ContainerContext4 = React20.createContext(void 0);
+    const ContainerContext5 = React23.createContext(void 0);
     function Root({
       children,
       container,
@@ -43868,7 +46651,7 @@
     }) {
       const handle = usePrimitive(primitive, options);
       useControllerEntry(options.controller, handle);
-      return /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(HandleScope, { handle, children: /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(ContainerContext4.Provider, { value: container, children }) });
+      return /* @__PURE__ */ (0, import_jsx_runtime23.jsx)(HandleScope, { handle, children: /* @__PURE__ */ (0, import_jsx_runtime23.jsx)(ContainerContext5.Provider, { value: container, children }) });
     }
     function Trigger({
       controller,
@@ -43896,18 +46679,18 @@
           disabled: !!disabled
         }
       );
-      return /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(TriggerContext.Provider, { value: { shortcut }, children: /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(
+      return /* @__PURE__ */ (0, import_jsx_runtime23.jsx)(TriggerContext.Provider, { value: { shortcut }, children: /* @__PURE__ */ (0, import_jsx_runtime23.jsx)(
         Connected,
         {
           primitive,
           controller,
           fallback: unconnected,
-          children: /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(parts8.Trigger, { ...props })
+          children: /* @__PURE__ */ (0, import_jsx_runtime23.jsx)(parts9.Trigger, { ...props })
         }
       ) });
     }
     function Backdrop(props) {
-      const target = usePopupContainer(React20.useContext(ContainerContext4));
+      const target = usePopupContainer(React23.useContext(ContainerContext5));
       const element = usePart(primitive, "backdrop", {}, props);
       return element && renderPopup(element, target);
     }
@@ -43922,7 +46705,7 @@
     }) {
       const handle = useHandle(primitive);
       const target = usePopupContainer(
-        useOwnContainer(container, ContainerContext4)
+        useOwnContainer(container, ContainerContext5)
       );
       const partProps = {
         ...props,
@@ -43937,9 +46720,9 @@
       return element && (inline ? element : renderPopup(element, target));
     }
     function Shortcut(props) {
-      const trigger = React20.useContext(TriggerContext);
+      const trigger = React23.useContext(TriggerContext);
       if (useNearest(primitive)) {
-        return /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(ShortcutPart, { inherited: trigger?.shortcut, ...props });
+        return /* @__PURE__ */ (0, import_jsx_runtime23.jsx)(ShortcutPart, { inherited: trigger?.shortcut, ...props });
       }
       if (trigger) {
         return null;
@@ -43965,43 +46748,43 @@
       Trigger,
       Backdrop,
       Content,
-      Title: parts8.Title,
-      Description: parts8.Description,
-      Close: parts8.Close,
+      Title: parts9.Title,
+      Description: parts9.Description,
+      Close: parts9.Close,
       Shortcut
     };
   }
 
   // node_modules/@ui-sdk/react/dist/dialog.js
-  var import_jsx_runtime21 = __toESM(require_jsx_runtime(), 1);
-  var parts6 = dialogParts(dialog, "Dialog", sheetViewport);
-  var Dialog = parts6.Root;
-  var DialogBackdrop = parts6.Backdrop;
-  var DialogContent = parts6.Content;
-  var DialogTitle = parts6.Title;
-  var DialogDescription = parts6.Description;
-  var DialogClose = parts6.Close;
-  var DialogShortcut = parts6.Shortcut;
+  var import_jsx_runtime24 = __toESM(require_jsx_runtime(), 1);
+  var parts7 = dialogParts(dialog, "Dialog", sheetViewport);
+  var Dialog = parts7.Root;
+  var DialogBackdrop = parts7.Backdrop;
+  var DialogContent = parts7.Content;
+  var DialogTitle = parts7.Title;
+  var DialogDescription = parts7.Description;
+  var DialogClose = parts7.Close;
+  var DialogShortcut = parts7.Shortcut;
 
   // src/desktop/componentes/Janela.tsx
-  var React21 = __toESM(require_react(), 1);
-  var import_jsx_runtime22 = __toESM(require_jsx_runtime(), 1);
-  var PedidosDaJanela = React21.createContext({ pedirFechamento: () => {
+  var React24 = __toESM(require_react(), 1);
+  var import_jsx_runtime25 = __toESM(require_jsx_runtime(), 1);
+  var PedidosDaJanela = React24.createContext({ pedirFechamento: () => {
   } });
   function useJanela() {
-    return React21.useContext(PedidosDaJanela);
+    return React24.useContext(PedidosDaJanela);
   }
   function Janela({ aberta, titulo, largura = 480, suja = false, aoFechar, rodape, children }) {
-    const conteudo = React21.useRef(null);
-    const [perguntando, setPerguntando] = React21.useState(false);
+    const conteudo = React24.useRef(null);
+    const [perguntando, setPerguntando] = React24.useState(false);
     const daTela = useLugarDosAtalhos();
-    const lugar = React21.useMemo(() => ({ ...daTela, camada: conteudo }), [daTela]);
-    React21.useEffect(() => {
+    const lugar = React24.useMemo(() => ({ ...daTela, camada: conteudo }), [daTela]);
+    React24.useEffect(() => {
       if (!aberta || !suja) setPerguntando(false);
     }, [aberta, suja]);
-    const antesDaPergunta = React21.useRef(null);
-    const corpo = React21.useRef(null);
-    const perguntar = React21.useCallback(() => {
+    const antesDaPergunta = React24.useRef(null);
+    const corpo = React24.useRef(null);
+    const perguntar = React24.useCallback(() => {
       const comFoco = document.activeElement;
       antesDaPergunta.current = comFoco instanceof HTMLElement ? comFoco : null;
       setPerguntando(true);
@@ -44012,11 +46795,11 @@
       alvo?.focus();
       setPerguntando(false);
     }
-    const pedidos = React21.useMemo(
+    const pedidos = React24.useMemo(
       () => ({ pedirFechamento: () => suja ? perguntar() : aoFechar() }),
       [suja, aoFechar, perguntar]
     );
-    return /* @__PURE__ */ (0, import_jsx_runtime22.jsxs)(
+    return /* @__PURE__ */ (0, import_jsx_runtime25.jsxs)(
       Dialog,
       {
         open: aberta,
@@ -44028,34 +46811,34 @@
         dismissible: !suja,
         onDismissAttempt: perguntar,
         children: [
-          /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(DialogBackdrop, { className: "tw:absolute tw:inset-0 tw:z-2 tw:bg-veu" }),
-          /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(
+          /* @__PURE__ */ (0, import_jsx_runtime25.jsx)(DialogBackdrop, { className: "tw:absolute tw:inset-0 tw:z-2 tw:bg-veu" }),
+          /* @__PURE__ */ (0, import_jsx_runtime25.jsx)(
             DialogContent,
             {
               ref: conteudo,
               inline: true,
               style: { width: largura },
               className: "tw:absolute tw:top-12 tw:left-1/2 tw:z-3 tw:flex tw:max-h-[calc(100%-4rem)] tw:max-w-[calc(100%-2rem)] tw:-translate-x-1/2 tw:flex-col tw:overflow-hidden tw:rounded-lg tw:border tw:border-line tw:bg-paper tw:text-ink tw:shadow-flutuante tw:outline-none",
-              children: /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(LugarDosAtalhosProvider, { value: lugar, children: /* @__PURE__ */ (0, import_jsx_runtime22.jsxs)(PedidosDaJanela.Provider, { value: pedidos, children: [
-                /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(DialogTitle, { className: "tw:shrink-0 tw:border-b tw:border-line tw:bg-header tw:px-3 tw:py-2 tw:text-cromado-titulo tw:font-semibold", children: titulo }),
-                /* @__PURE__ */ (0, import_jsx_runtime22.jsx)("div", { ref: corpo, className: "tw:min-h-0 tw:flex-1 tw:overflow-auto tw:p-3", children }),
+              children: /* @__PURE__ */ (0, import_jsx_runtime25.jsx)(LugarDosAtalhosProvider, { value: lugar, children: /* @__PURE__ */ (0, import_jsx_runtime25.jsxs)(PedidosDaJanela.Provider, { value: pedidos, children: [
+                /* @__PURE__ */ (0, import_jsx_runtime25.jsx)(DialogTitle, { className: "tw:shrink-0 tw:border-b tw:border-line tw:bg-header tw:px-3 tw:py-2 tw:text-cromado-titulo tw:font-semibold", children: titulo }),
+                /* @__PURE__ */ (0, import_jsx_runtime25.jsx)("div", { ref: corpo, className: "tw:min-h-0 tw:flex-1 tw:overflow-auto tw:p-3", children }),
                 perguntando ? (
                   // As chaves separam os dois rodapés: sem elas o React reaproveita o botão
                   // apertado, que viraria o Gravar ainda dentro do mesmo clique.
-                  /* @__PURE__ */ (0, import_jsx_runtime22.jsxs)(
+                  /* @__PURE__ */ (0, import_jsx_runtime25.jsxs)(
                     "div",
                     {
                       role: "alert",
                       className: "tw:flex tw:shrink-0 tw:items-center tw:justify-end tw:gap-2 tw:border-t tw:border-line tw:bg-header tw:px-3 tw:py-2",
                       children: [
-                        /* @__PURE__ */ (0, import_jsx_runtime22.jsx)("span", { className: "tw:mr-auto tw:font-medium tw:text-atencao", children: "Há alterações não gravadas." }),
-                        /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(Botao, { autoFocus: true, onClick: continuar, children: "Continuar editando" }),
-                        /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(Botao, { variante: "perigo", onClick: aoFechar, children: "Descartar" })
+                        /* @__PURE__ */ (0, import_jsx_runtime25.jsx)("span", { className: "tw:mr-auto tw:font-medium tw:text-atencao", children: "Há alterações não gravadas." }),
+                        /* @__PURE__ */ (0, import_jsx_runtime25.jsx)(Botao, { autoFocus: true, onClick: continuar, children: "Continuar editando" }),
+                        /* @__PURE__ */ (0, import_jsx_runtime25.jsx)(Botao, { variante: "perigo", onClick: aoFechar, children: "Descartar" })
                       ]
                     },
                     "pergunta"
                   )
-                ) : rodape && /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(
+                ) : rodape && /* @__PURE__ */ (0, import_jsx_runtime25.jsx)(
                   "div",
                   {
                     className: "tw:flex tw:shrink-0 tw:items-center tw:justify-end tw:gap-2 tw:border-t tw:border-line tw:bg-header tw:px-3 tw:py-2",
@@ -44072,18 +46855,18 @@
   }
 
   // src/desktop/tela/JanelaDoComando.tsx
-  var import_jsx_runtime23 = __toESM(require_jsx_runtime(), 1);
+  var import_jsx_runtime26 = __toESM(require_jsx_runtime(), 1);
   function Cancelar() {
     const janela = useJanela();
-    return /* @__PURE__ */ (0, import_jsx_runtime23.jsx)(Botao, { onClick: janela.pedirFechamento, children: "Cancelar" });
+    return /* @__PURE__ */ (0, import_jsx_runtime26.jsx)(Botao, { onClick: janela.pedirFechamento, children: "Cancelar" });
   }
   function JanelaDoComando({ fonte, chave, comando, aoFechar, aoConcluir }) {
-    const idDoFormulario = React22.useId();
-    const [erros, setErros] = React22.useState({});
-    const [geral, setGeral] = React22.useState("");
-    const [pergunta, setPergunta] = React22.useState("");
-    const [enviando, setEnviando] = React22.useState(false);
-    const enviado = React22.useRef({});
+    const idDoFormulario = React25.useId();
+    const [erros, setErros] = React25.useState({});
+    const [geral, setGeral] = React25.useState("");
+    const [pergunta, setPergunta] = React25.useState("");
+    const [enviando, setEnviando] = React25.useState(false);
+    const enviado = React25.useRef({});
     async function enviar(dados) {
       if (!comando || !fonte.comando || enviando) return;
       setEnviando(true);
@@ -44103,7 +46886,7 @@
       }
       setEnviando(false);
     }
-    React22.useEffect(() => {
+    React25.useEffect(() => {
       setErros({});
       setGeral("");
       setPergunta("");
@@ -44118,15 +46901,15 @@
       }
       void enviar(dados);
     }
-    return /* @__PURE__ */ (0, import_jsx_runtime23.jsx)(
+    return /* @__PURE__ */ (0, import_jsx_runtime26.jsx)(
       Janela,
       {
         aberta: comando !== null,
         titulo: comando?.rotulo ?? "",
         aoFechar,
-        rodape: /* @__PURE__ */ (0, import_jsx_runtime23.jsxs)(import_jsx_runtime23.Fragment, { children: [
-          /* @__PURE__ */ (0, import_jsx_runtime23.jsx)(Cancelar, {}),
-          pergunta ? /* @__PURE__ */ (0, import_jsx_runtime23.jsx)(
+        rodape: /* @__PURE__ */ (0, import_jsx_runtime26.jsxs)(import_jsx_runtime26.Fragment, { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime26.jsx)(Cancelar, {}),
+          pergunta ? /* @__PURE__ */ (0, import_jsx_runtime26.jsx)(
             Botao,
             {
               autoFocus: true,
@@ -44138,19 +46921,19 @@
             }
           ) : (
             // Sem campos não há o que continuar: o envio já saiu ao abrir.
-            comando?.campos?.length ? /* @__PURE__ */ (0, import_jsx_runtime23.jsx)(Botao, { type: "submit", form: idDoFormulario, variante: "primario", disabled: enviando, "aria-busy": enviando || void 0, children: "Continuar" }) : null
+            comando?.campos?.length ? /* @__PURE__ */ (0, import_jsx_runtime26.jsx)(Botao, { type: "submit", form: idDoFormulario, variante: "primario", disabled: enviando, "aria-busy": enviando || void 0, children: "Continuar" }) : null
           )
         ] }),
-        children: /* @__PURE__ */ (0, import_jsx_runtime23.jsxs)("form", { id: idDoFormulario, onSubmit: submeter, className: "tw:flex tw:flex-col tw:gap-3", children: [
-          geral && /* @__PURE__ */ (0, import_jsx_runtime23.jsx)(Aviso, { tom: "erro", children: geral }),
-          pergunta ? /* @__PURE__ */ (0, import_jsx_runtime23.jsx)(Aviso, { tom: "atencao", children: pergunta }) : comando?.campos?.map((campo) => /* @__PURE__ */ (0, import_jsx_runtime23.jsx)(Campo, { nome: campo.id, rotulo: campo.rotulo, erro: erros[campo.id], children: /* @__PURE__ */ (0, import_jsx_runtime23.jsx)(
+        children: /* @__PURE__ */ (0, import_jsx_runtime26.jsxs)("form", { id: idDoFormulario, onSubmit: submeter, className: "tw:flex tw:flex-col tw:gap-3", children: [
+          geral && /* @__PURE__ */ (0, import_jsx_runtime26.jsx)(Aviso, { tom: "erro", children: geral }),
+          pergunta ? /* @__PURE__ */ (0, import_jsx_runtime26.jsx)(Aviso, { tom: "atencao", children: pergunta }) : comando?.campos?.map((campo) => /* @__PURE__ */ (0, import_jsx_runtime26.jsx)(Campo, { nome: campo.id, rotulo: campo.rotulo, erro: erros[campo.id], children: /* @__PURE__ */ (0, import_jsx_runtime26.jsx)(
             ControleDoCampo,
             {
               campo,
               aoMudar: () => setErros(({ [campo.id]: _corrigido, ...outros }) => outros)
             }
           ) }, campo.id)),
-          enviando && !comando?.campos?.length && !pergunta && /* @__PURE__ */ (0, import_jsx_runtime23.jsx)("p", { className: "tw:text-muted", children: "Conferindo…" })
+          enviando && !comando?.campos?.length && !pergunta && /* @__PURE__ */ (0, import_jsx_runtime26.jsx)("p", { className: "tw:text-muted", children: "Conferindo…" })
         ] })
       }
     );
@@ -44195,8 +46978,8 @@
     return lido.data;
   }
   function consulta(valores) {
-    const texto2 = new URLSearchParams(valores).toString();
-    return texto2 ? "?" + texto2 : "";
+    const texto = new URLSearchParams(valores).toString();
+    return texto ? "?" + texto : "";
   }
   function emTexto(dados) {
     const corpo = new URLSearchParams();
@@ -44222,7 +47005,7 @@
   }
 
   // src/desktop/tela/Ficha.tsx
-  var import_jsx_runtime24 = __toESM(require_jsx_runtime(), 1);
+  var import_jsx_runtime27 = __toESM(require_jsx_runtime(), 1);
   var LARGURAS = {
     1: "tw:col-span-1",
     2: "tw:col-span-2",
@@ -44242,16 +47025,16 @@
   var COLUNA = "tw:mx-auto tw:w-full tw:max-w-ficha";
   var CORPO = "tw:min-h-0 tw:flex-1 tw:overflow-auto tw:p-4";
   function Grupo({ rotulo, children }) {
-    const id = React23.useId();
-    return /* @__PURE__ */ (0, import_jsx_runtime24.jsxs)(
+    const id = React26.useId();
+    return /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)(
       "div",
       {
         role: "group",
         "aria-labelledby": rotulo ? id : void 0,
         className: "tw:rounded-lg tw:border tw:border-line tw:bg-paper tw:p-3 tw:shadow-campo",
         children: [
-          rotulo && /* @__PURE__ */ (0, import_jsx_runtime24.jsx)("h2", { id, className: "tw:mb-2 tw:font-semibold", children: rotulo }),
-          /* @__PURE__ */ (0, import_jsx_runtime24.jsx)("div", { className: "tw:grid tw:grid-cols-12 tw:items-start tw:gap-x-3 tw:gap-y-2", children })
+          rotulo && /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("h2", { id, className: "tw:mb-2 tw:font-semibold", children: rotulo }),
+          /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("div", { className: "tw:grid tw:grid-cols-12 tw:items-start tw:gap-x-3 tw:gap-y-2", children })
         ]
       }
     );
@@ -44264,15 +47047,15 @@
     return (/* @__PURE__ */ new Date()).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
   }
   function Corpo({ fonte, dados, secoes, erros, aoMudar, aoAbrirOutro, aoTrocarDeRegistro }) {
-    const porId = React23.useMemo(() => new Map(dados.campos.map((campo) => [campo.id, campo])), [dados]);
-    const [valores, setValores] = React23.useState(
+    const porId = React26.useMemo(() => new Map(dados.campos.map((campo) => [campo.id, campo])), [dados]);
+    const [valores, setValores] = React26.useState(
       () => Object.fromEntries(dados.campos.map((campo) => [campo.id, campo.valor]))
     );
-    const [dependentes, setDependentes] = React23.useState({});
-    const [conferencias, setConferencias] = React23.useState({});
-    const [falhaDoComando, setFalhaDoComando] = React23.useState({});
-    const [comandando, setComandando] = React23.useState(false);
-    const conferido = React23.useRef({});
+    const [dependentes, setDependentes] = React26.useState({});
+    const [conferencias, setConferencias] = React26.useState({});
+    const [falhaDoComando, setFalhaDoComando] = React26.useState({});
+    const [comandando, setComandando] = React26.useState(false);
+    const conferido = React26.useRef({});
     function visivel(campo) {
       return !campo.quando || campo.quando.valores.includes(valores[campo.quando.campo] ?? "");
     }
@@ -44335,13 +47118,13 @@
     function complemento(campo) {
       const conferencia = conferencias[campo.id];
       if (!conferencia || conferencia.tom === "ok") return null;
-      return /* @__PURE__ */ (0, import_jsx_runtime24.jsxs)("div", { "data-fx-conferencia": conferencia.tom, className: "tw:flex tw:flex-col tw:items-start tw:gap-1", children: [
-        conferencia.tom === "atencao" && /* @__PURE__ */ (0, import_jsx_runtime24.jsxs)("p", { role: "status", className: "tw:flex tw:gap-1 tw:text-cromado-rotulo tw:text-atencao", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime24.jsx)(Icone, { nome: "atencao", className: "tw:mt-[0.1em]" }),
+      return /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("div", { "data-fx-conferencia": conferencia.tom, className: "tw:flex tw:flex-col tw:items-start tw:gap-1", children: [
+        conferencia.tom === "atencao" && /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("p", { role: "status", className: "tw:flex tw:gap-1 tw:text-cromado-rotulo tw:text-atencao", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(Icone, { nome: "atencao", className: "tw:mt-[0.1em]" }),
           conferencia.mensagem
         ] }),
-        conferencia.registro && conferencia.acao && /* @__PURE__ */ (0, import_jsx_runtime24.jsx)(Botao, { disabled: comandando, onClick: () => void agir(campo, conferencia), children: conferencia.acao.rotulo }),
-        falhaDoComando[campo.id] && /* @__PURE__ */ (0, import_jsx_runtime24.jsx)("p", { role: "alert", className: "tw:text-cromado-rotulo tw:text-danger", children: falhaDoComando[campo.id] })
+        conferencia.registro && conferencia.acao && /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(Botao, { disabled: comandando, onClick: () => void agir(campo, conferencia), children: conferencia.acao.rotulo }),
+        falhaDoComando[campo.id] && /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("p", { role: "alert", className: "tw:text-cromado-rotulo tw:text-danger", children: falhaDoComando[campo.id] })
       ] });
     }
     function desenhar(id) {
@@ -44351,7 +47134,7 @@
       const conferencia = conferencias[campo.id];
       const pai = campo.dependeDe ? porId.get(campo.dependeDe) : void 0;
       const semPai = !!pai && (valores[pai.id] ?? "") === "";
-      return /* @__PURE__ */ (0, import_jsx_runtime24.jsx)("div", { "data-fx-campo": campo.id, className: cx("tw:min-w-0", LARGURAS[campo.largura ?? 12]), children: /* @__PURE__ */ (0, import_jsx_runtime24.jsx)(
+      return /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("div", { "data-fx-campo": campo.id, className: cx("tw:min-w-0", LARGURAS[campo.largura ?? 12]), children: /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(
         Campo,
         {
           nome: campo.id,
@@ -44360,7 +47143,7 @@
           erro: erros[campo.id] ?? (conferencia?.tom === "erro" ? conferencia.mensagem : void 0),
           descricao: campo.descricao,
           complemento: complemento(campo),
-          children: /* @__PURE__ */ (0, import_jsx_runtime24.jsx)(
+          children: /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(
             ControleDoCampo,
             {
               campo: dependente ? { ...campo, valor: "" } : campo,
@@ -44376,33 +47159,33 @@
       ) }, campo.id);
     }
     function desenharSecao(daSecao) {
-      return /* @__PURE__ */ (0, import_jsx_runtime24.jsx)("div", { className: cx(COLUNA, "tw:flex tw:flex-col tw:gap-3"), children: daSecao.grupos.map((grupo, indice) => /* @__PURE__ */ (0, import_jsx_runtime24.jsx)(Grupo, { rotulo: grupo.rotulo, children: grupo.campos.map(desenhar) }, grupo.rotulo || indice)) });
+      return /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("div", { className: cx(COLUNA, "tw:flex tw:flex-col tw:gap-3"), children: daSecao.grupos.map((grupo, indice) => /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(Grupo, { rotulo: grupo.rotulo, children: grupo.campos.map(desenhar) }, grupo.rotulo || indice)) });
     }
     const ocultos = dados.campos.filter((campo) => campo.tipo === "oculto");
-    return /* @__PURE__ */ (0, import_jsx_runtime24.jsxs)(import_jsx_runtime24.Fragment, { children: [
-      ocultos.map((campo) => /* @__PURE__ */ (0, import_jsx_runtime24.jsx)("input", { type: "hidden", name: campo.id, defaultValue: campo.valor }, campo.id)),
+    return /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)(import_jsx_runtime27.Fragment, { children: [
+      ocultos.map((campo) => /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("input", { type: "hidden", name: campo.id, defaultValue: campo.valor }, campo.id)),
       secoes.length > 1 ? (
         // As seções de trás ficam na página: os campos delas vão no mesmo envio.
-        secoes.map((daSecao) => /* @__PURE__ */ (0, import_jsx_runtime24.jsx)(PainelDeAba, { id: daSecao.id, manterMontada: true, className: CORPO, children: desenharSecao(daSecao) }, daSecao.id))
-      ) : secoes[0] && /* @__PURE__ */ (0, import_jsx_runtime24.jsx)("div", { className: CORPO, children: desenharSecao(secoes[0]) })
+        secoes.map((daSecao) => /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(PainelDeAba, { id: daSecao.id, manterMontada: true, className: CORPO, children: desenharSecao(daSecao) }, daSecao.id))
+      ) : secoes[0] && /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("div", { className: CORPO, children: desenharSecao(secoes[0]) })
     ] });
   }
   function Ficha({ fonte, chave: chaveInicial, hospede, tomarFoco = true }) {
-    const raiz = React23.useRef(null);
-    const formulario = React23.useRef(null);
-    const idDoFormulario = React23.useId();
+    const raiz = React26.useRef(null);
+    const formulario = React26.useRef(null);
+    const idDoFormulario = React26.useId();
     const { lugar, aoFocar, aoDesfocar } = useEscopoDaTela(raiz);
     const guardado2 = useQueryClient();
-    const [chave, setChave] = React23.useState(chaveInicial);
-    const [secao, setSecao] = React23.useState("");
-    const [erros, setErros] = React23.useState({});
-    const [geral, setGeral] = React23.useState("");
-    const [situacao, setSituacao] = React23.useState("");
-    const [suja, setSuja] = React23.useState(false);
-    const [perguntando, setPerguntando] = React23.useState(false);
-    const [comandoAberto, setComandoAberto] = React23.useState(null);
-    const focoPendente = React23.useRef(tomarFoco ? "" : null);
-    const [focos, setFocos] = React23.useState(0);
+    const [chave, setChave] = React26.useState(chaveInicial);
+    const [secao, setSecao] = React26.useState("");
+    const [erros, setErros] = React26.useState({});
+    const [geral, setGeral] = React26.useState("");
+    const [situacao, setSituacao] = React26.useState("");
+    const [suja, setSuja] = React26.useState(false);
+    const [perguntando, setPerguntando] = React26.useState(false);
+    const [comandoAberto, setComandoAberto] = React26.useState(null);
+    const focoPendente = React26.useRef(tomarFoco ? "" : null);
+    const [focos, setFocos] = React26.useState(0);
     const consulta2 = useQuery({
       queryKey: GUARDADO.formulario(fonte, chave),
       queryFn: () => fonte.formulario(chave),
@@ -44413,24 +47196,24 @@
     });
     const gravacao = useMutation({ mutationFn: (envio) => fonte.gravar(chave, envio) });
     const dados = consulta2.data;
-    const ultimaLeitura = React23.useRef(0);
+    const ultimaLeitura = React26.useRef(0);
     if (!consulta2.isPlaceholderData) ultimaLeitura.current = consulta2.dataUpdatedAt;
     const lidoEm = ultimaLeitura.current;
-    const secoes = React23.useMemo(() => dados ? secoesDe(dados) : [], [dados]);
+    const secoes = React26.useMemo(() => dados ? secoesDe(dados) : [], [dados]);
     const secaoAberta = secoes.some((daSecao) => daSecao.id === secao) ? secao : secoes[0]?.id ?? "";
     const titulo = dados?.cabecalho?.titulo ?? "";
     const chaveLida = dados?.chave ?? "";
-    React23.useEffect(() => {
+    React26.useEffect(() => {
       if (chaveLida && titulo) hospede?.identificar(chaveLida, titulo);
     }, [hospede, chaveLida, titulo]);
-    React23.useEffect(() => {
+    React26.useEffect(() => {
       const pendente = focoPendente.current;
       if (pendente === null || !formulario.current) return;
       focoPendente.current = null;
       const campo = pendente ? formulario.current.querySelector("[data-fx-campo='" + CSS.escape(pendente) + "']") : null;
       (campo ?? formulario.current).querySelector(EDITAVEL)?.focus();
     }, [lidoEm, focos]);
-    React23.useEffect(
+    React26.useEffect(
       () => hospede?.aoPedirFechamento(() => {
         if (!suja) return false;
         setPerguntando(true);
@@ -44438,7 +47221,7 @@
       }),
       [hospede, suja]
     );
-    React23.useEffect(() => hospede?.marcarAlterada(suja), [hospede, suja]);
+    React26.useEffect(() => hospede?.marcarAlterada(suja), [hospede, suja]);
     function campoComFoco() {
       const comFoco = document.activeElement;
       return comFoco instanceof Element && comFoco.closest("[data-fx-campo]")?.getAttribute("data-fx-campo") || "";
@@ -44510,18 +47293,18 @@
     }
     if (!dados) {
       const falha = consulta2.error;
-      return /* @__PURE__ */ (0, import_jsx_runtime24.jsx)("div", { "data-fx-react": "", "aria-busy": consulta2.isFetching, className: "tw:flex tw:h-full tw:flex-col tw:gap-2 tw:bg-paper tw:p-3", children: falha ? /* @__PURE__ */ (0, import_jsx_runtime24.jsxs)(import_jsx_runtime24.Fragment, { children: [
-        /* @__PURE__ */ (0, import_jsx_runtime24.jsx)(Aviso, { tom: "erro", children: mensagemDe(falha) }),
-        /* @__PURE__ */ (0, import_jsx_runtime24.jsxs)("div", { className: "tw:flex tw:gap-1.5", children: [
-          falha instanceof SessaoTerminada ? /* @__PURE__ */ (0, import_jsx_runtime24.jsx)(Botao, { variante: "primario", onClick: () => window.location.assign("/login"), children: "Entrar de novo" }) : /* @__PURE__ */ (0, import_jsx_runtime24.jsx)(Botao, { onClick: () => void consulta2.refetch(), children: "Tentar de novo" }),
-          hospede && /* @__PURE__ */ (0, import_jsx_runtime24.jsx)(Botao, { onClick: () => hospede.fechar(), children: "Fechar" })
+      return /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("div", { "data-fx-react": "", "aria-busy": consulta2.isFetching, className: "tw:flex tw:h-full tw:flex-col tw:gap-2 tw:bg-paper tw:p-3", children: falha ? /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)(import_jsx_runtime27.Fragment, { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(Aviso, { tom: "erro", children: mensagemDe(falha) }),
+        /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("div", { className: "tw:flex tw:gap-1.5", children: [
+          falha instanceof SessaoTerminada ? /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(Botao, { variante: "primario", onClick: () => window.location.assign("/login"), children: "Entrar de novo" }) : /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(Botao, { onClick: () => void consulta2.refetch(), children: "Tentar de novo" }),
+          hospede && /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(Botao, { onClick: () => hospede.fechar(), children: "Fechar" })
         ] })
-      ] }) : /* @__PURE__ */ (0, import_jsx_runtime24.jsx)("p", { className: "tw:text-muted", children: "Carregando…" }) });
+      ] }) : /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("p", { className: "tw:text-muted", children: "Carregando…" }) });
     }
     const cabecalho = dados.cabecalho;
     const podeGravar = dados.gravar.permitido;
     const temAbas = secoes.length > 1;
-    return /* @__PURE__ */ (0, import_jsx_runtime24.jsx)(LugarDosAtalhosProvider, { value: lugar, children: /* @__PURE__ */ (0, import_jsx_runtime24.jsxs)(
+    return /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(LugarDosAtalhosProvider, { value: lugar, children: /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)(
       "div",
       {
         ref: raiz,
@@ -44533,34 +47316,34 @@
         onBlur: aoDesfocar,
         className: "tw:h-full tw:min-h-0 tw:bg-canvas",
         children: [
-          /* @__PURE__ */ (0, import_jsx_runtime24.jsxs)(GrupoDeAbas, { valor: secaoAberta, aoMudar: setSecao, className: "tw:flex tw:h-full tw:min-h-0 tw:flex-col", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime24.jsxs)("header", { className: cx("tw:shrink-0 tw:border-b tw:border-line tw:bg-paper tw:px-4 tw:pt-3", !temAbas && "tw:pb-3"), children: [
-              /* @__PURE__ */ (0, import_jsx_runtime24.jsxs)("div", { className: cx(COLUNA, "tw:flex tw:flex-wrap tw:items-start tw:gap-x-3 tw:gap-y-2"), children: [
-                /* @__PURE__ */ (0, import_jsx_runtime24.jsx)("div", { className: "tw:min-w-0 tw:flex-1", children: cabecalho && /* @__PURE__ */ (0, import_jsx_runtime24.jsxs)(import_jsx_runtime24.Fragment, { children: [
-                  /* @__PURE__ */ (0, import_jsx_runtime24.jsxs)("div", { className: "tw:flex tw:items-center tw:gap-2", children: [
-                    /* @__PURE__ */ (0, import_jsx_runtime24.jsx)("h1", { className: "tw:min-w-0 tw:truncate tw:text-ficha-titulo tw:font-semibold", children: cabecalho.titulo }),
-                    cabecalho.selos.map((selo) => /* @__PURE__ */ (0, import_jsx_runtime24.jsx)("span", { "data-fx-selo": "", className: SELO, children: selo }, selo))
+          /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)(GrupoDeAbas, { valor: secaoAberta, aoMudar: setSecao, className: "tw:flex tw:h-full tw:min-h-0 tw:flex-col", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("header", { className: cx("tw:shrink-0 tw:border-b tw:border-line tw:bg-paper tw:px-4 tw:pt-3", !temAbas && "tw:pb-3"), children: [
+              /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("div", { className: cx(COLUNA, "tw:flex tw:flex-wrap tw:items-start tw:gap-x-3 tw:gap-y-2"), children: [
+                /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("div", { className: "tw:min-w-0 tw:flex-1", children: cabecalho && /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)(import_jsx_runtime27.Fragment, { children: [
+                  /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("div", { className: "tw:flex tw:items-center tw:gap-2", children: [
+                    /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("h1", { className: "tw:min-w-0 tw:truncate tw:text-ficha-titulo tw:font-semibold", children: cabecalho.titulo }),
+                    cabecalho.selos.map((selo) => /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("span", { "data-fx-selo": "", className: SELO, children: selo }, selo))
                   ] }),
-                  cabecalho.resumo.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime24.jsx)("dl", { className: "tw:flex tw:flex-wrap tw:gap-x-4 tw:text-muted", children: cabecalho.resumo.map((item) => /* @__PURE__ */ (0, import_jsx_runtime24.jsxs)("div", { className: "tw:flex tw:gap-1", children: [
-                    /* @__PURE__ */ (0, import_jsx_runtime24.jsx)("dt", { children: item.rotulo }),
-                    /* @__PURE__ */ (0, import_jsx_runtime24.jsx)("dd", { className: "tw:font-medium tw:text-ink tw:tabular-nums", children: item.valor })
+                  cabecalho.resumo.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("dl", { className: "tw:flex tw:flex-wrap tw:gap-x-4 tw:text-muted", children: cabecalho.resumo.map((item) => /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("div", { className: "tw:flex tw:gap-1", children: [
+                    /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("dt", { children: item.rotulo }),
+                    /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("dd", { className: "tw:font-medium tw:text-ink tw:tabular-nums", children: item.valor })
                   ] }, item.rotulo)) })
                 ] }) }),
                 perguntando ? (
                   // As chaves separam os dois grupos: sem elas o React reaproveita o botão apertado.
-                  /* @__PURE__ */ (0, import_jsx_runtime24.jsxs)("div", { role: "alert", className: "tw:flex tw:shrink-0 tw:items-center tw:gap-1.5", children: [
-                    /* @__PURE__ */ (0, import_jsx_runtime24.jsx)("span", { className: "tw:mr-0.5 tw:font-medium tw:text-atencao", children: "Há alterações não gravadas." }),
-                    /* @__PURE__ */ (0, import_jsx_runtime24.jsx)(Botao, { autoFocus: true, onClick: continuar, children: "Continuar editando" }),
-                    /* @__PURE__ */ (0, import_jsx_runtime24.jsx)(Botao, { variante: "perigo", onClick: () => hospede?.fechar(), children: "Descartar e fechar" })
+                  /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("div", { role: "alert", className: "tw:flex tw:shrink-0 tw:items-center tw:gap-1.5", children: [
+                    /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("span", { className: "tw:mr-0.5 tw:font-medium tw:text-atencao", children: "Há alterações não gravadas." }),
+                    /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(Botao, { autoFocus: true, onClick: continuar, children: "Continuar editando" }),
+                    /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(Botao, { variante: "perigo", onClick: () => hospede?.fechar(), children: "Descartar e fechar" })
                   ] }, "pergunta")
                 ) : (
                   // A ação principal fica na ponta: é onde o olho termina a linha do registro.
-                  /* @__PURE__ */ (0, import_jsx_runtime24.jsxs)("div", { role: "group", "aria-label": "Ações", className: "tw:flex tw:shrink-0 tw:items-center tw:gap-1.5", children: [
-                    situacao && /* @__PURE__ */ (0, import_jsx_runtime24.jsxs)("span", { role: "status", className: "tw:mr-1 tw:flex tw:items-center tw:gap-1 tw:text-success", children: [
-                      /* @__PURE__ */ (0, import_jsx_runtime24.jsx)(Icone, { nome: "sucesso" }),
+                  /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("div", { role: "group", "aria-label": "Ações", className: "tw:flex tw:shrink-0 tw:items-center tw:gap-1.5", children: [
+                    situacao && /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("span", { role: "status", className: "tw:mr-1 tw:flex tw:items-center tw:gap-1 tw:text-success", children: [
+                      /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(Icone, { nome: "sucesso" }),
                       situacao
                     ] }),
-                    dados.comandos?.map((comando) => /* @__PURE__ */ (0, import_jsx_runtime24.jsx)(
+                    dados.comandos?.map((comando) => /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(
                       Botao,
                       {
                         variante: comando.perigo ? "perigo" : "padrao",
@@ -44571,8 +47354,8 @@
                       },
                       comando.nome
                     )),
-                    hospede && /* @__PURE__ */ (0, import_jsx_runtime24.jsx)(Botao, { onClick: pedirFechamento, children: "Fechar" }),
-                    /* @__PURE__ */ (0, import_jsx_runtime24.jsx)(
+                    hospede && /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(Botao, { onClick: pedirFechamento, children: "Fechar" }),
+                    /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(
                       Botao,
                       {
                         type: "submit",
@@ -44588,7 +47371,7 @@
                   ] }, "acoes")
                 )
               ] }),
-              temAbas && /* @__PURE__ */ (0, import_jsx_runtime24.jsx)(
+              temAbas && /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(
                 ListaDeAbas,
                 {
                   rotulo: "Seções do cadastro",
@@ -44601,8 +47384,8 @@
                 }
               )
             ] }),
-            geral && /* @__PURE__ */ (0, import_jsx_runtime24.jsx)("div", { className: "tw:shrink-0 tw:px-4 tw:pt-3", children: /* @__PURE__ */ (0, import_jsx_runtime24.jsx)("div", { className: COLUNA, children: /* @__PURE__ */ (0, import_jsx_runtime24.jsx)(Aviso, { tom: "erro", children: geral }) }) }),
-            /* @__PURE__ */ (0, import_jsx_runtime24.jsx)(
+            geral && /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("div", { className: "tw:shrink-0 tw:px-4 tw:pt-3", children: /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("div", { className: COLUNA, children: /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(Aviso, { tom: "erro", children: geral }) }) }),
+            /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(
               "form",
               {
                 ref: formulario,
@@ -44611,7 +47394,7 @@
                 noValidate: true,
                 "aria-busy": consulta2.isFetching || void 0,
                 className: "tw:flex tw:min-h-0 tw:flex-1 tw:flex-col",
-                children: /* @__PURE__ */ (0, import_jsx_runtime24.jsx)(
+                children: /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(
                   Corpo,
                   {
                     fonte,
@@ -44627,7 +47410,7 @@
               }
             )
           ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime24.jsx)(
+          /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(
             JanelaDoComando,
             {
               fonte,
@@ -44647,19 +47430,19 @@
   }
 
   // src/desktop/tela/TelaDeLista.tsx
-  var React26 = __toESM(require_react(), 1);
+  var React29 = __toESM(require_react(), 1);
 
   // src/desktop/componentes/Barra.tsx
-  var import_jsx_runtime25 = __toESM(require_jsx_runtime(), 1);
+  var import_jsx_runtime28 = __toESM(require_jsx_runtime(), 1);
   function Barra({ rotulo = "Ações", ladoDireito, children }) {
-    return /* @__PURE__ */ (0, import_jsx_runtime25.jsxs)("div", { className: "tw:flex tw:shrink-0 tw:items-center tw:gap-2", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime25.jsx)("div", { role: "group", "aria-label": rotulo, className: "tw:flex tw:items-center tw:gap-1.5", children }),
-      ladoDireito && /* @__PURE__ */ (0, import_jsx_runtime25.jsx)("div", { className: "tw:ml-auto tw:flex tw:items-center tw:gap-2 tw:text-muted", children: ladoDireito })
+    return /* @__PURE__ */ (0, import_jsx_runtime28.jsxs)("div", { className: "tw:flex tw:shrink-0 tw:items-center tw:gap-2", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime28.jsx)("div", { role: "group", "aria-label": rotulo, className: "tw:flex tw:items-center tw:gap-1.5", children }),
+      ladoDireito && /* @__PURE__ */ (0, import_jsx_runtime28.jsx)("div", { className: "tw:ml-auto tw:flex tw:items-center tw:gap-2 tw:text-muted", children: ladoDireito })
     ] });
   }
 
   // src/desktop/componentes/Grade.tsx
-  var React24 = __toESM(require_react(), 1);
+  var React27 = __toESM(require_react(), 1);
 
   // node_modules/@ui-sdk/core/dist/foundation/focus/grid-focus.js
   init_env();
@@ -44933,7 +47716,7 @@
   });
 
   // src/desktop/componentes/Grade.tsx
-  var import_jsx_runtime26 = __toESM(require_jsx_runtime(), 1);
+  var import_jsx_runtime29 = __toESM(require_jsx_runtime(), 1);
   var {
     Root: Raiz,
     Linha: Linha2,
@@ -44951,9 +47734,9 @@
     direita: "tw:text-right tw:tabular-nums"
   };
   function Grade({ rotulo, colunas, linhas, total, primeira = 0, salto = 10, ocupada, aoAbrir, vazio, controle }) {
-    const prefixo = React24.useId();
-    const rolagem = React24.useRef(null);
-    React24.useImperativeHandle(controle, () => ({
+    const prefixo = React27.useId();
+    const rolagem = React27.useRef(null);
+    React27.useImperativeHandle(controle, () => ({
       focar() {
         const celulas = rolagem.current?.querySelectorAll('[data-slot="grade-celula"]');
         if (!celulas?.length) return;
@@ -44961,14 +47744,14 @@
         (ativa ?? celulas[0])?.focus();
       }
     }));
-    return /* @__PURE__ */ (0, import_jsx_runtime26.jsxs)(
+    return /* @__PURE__ */ (0, import_jsx_runtime29.jsxs)(
       "div",
       {
         ref: rolagem,
         "aria-busy": ocupada || void 0,
         className: "tw:min-h-0 tw:flex-1 tw:overflow-auto tw:rounded-lg tw:border tw:border-line tw:bg-paper",
         children: [
-          /* @__PURE__ */ (0, import_jsx_runtime26.jsxs)(
+          /* @__PURE__ */ (0, import_jsx_runtime29.jsxs)(
             Raiz,
             {
               linhas: linhas.length,
@@ -44982,7 +47765,7 @@
               "aria-rowcount": total === void 0 ? void 0 : total + 1,
               className: cx("tw:w-full tw:text-passo", ocupada && "tw:opacity-60"),
               children: [
-                /* @__PURE__ */ (0, import_jsx_runtime26.jsx)("thead", { children: /* @__PURE__ */ (0, import_jsx_runtime26.jsx)(Linha2, { id: prefixo + "titulos", "aria-rowindex": 1, children: colunas.map((coluna) => /* @__PURE__ */ (0, import_jsx_runtime26.jsx)(
+                /* @__PURE__ */ (0, import_jsx_runtime29.jsx)("thead", { children: /* @__PURE__ */ (0, import_jsx_runtime29.jsx)(Linha2, { id: prefixo + "titulos", "aria-rowindex": 1, children: colunas.map((coluna) => /* @__PURE__ */ (0, import_jsx_runtime29.jsx)(
                   Titulo,
                   {
                     id: prefixo + "t:" + coluna.id,
@@ -44995,13 +47778,13 @@
                   },
                   coluna.id
                 )) }) }),
-                /* @__PURE__ */ (0, import_jsx_runtime26.jsx)("tbody", { children: linhas.map((linha, indice) => /* @__PURE__ */ (0, import_jsx_runtime26.jsx)(
+                /* @__PURE__ */ (0, import_jsx_runtime29.jsx)("tbody", { children: linhas.map((linha, indice) => /* @__PURE__ */ (0, import_jsx_runtime29.jsx)(
                   Linha2,
                   {
                     id: prefixo + "l:" + linha.chave,
                     "aria-rowindex": primeira + indice + 2,
                     className: "tw:group",
-                    children: colunas.map((coluna, posicao) => /* @__PURE__ */ (0, import_jsx_runtime26.jsx)(
+                    children: colunas.map((coluna, posicao) => /* @__PURE__ */ (0, import_jsx_runtime29.jsx)(
                       Celula,
                       {
                         id: prefixo + "c:" + linha.chave + ":" + posicao,
@@ -45077,7 +47860,7 @@
 
   // node_modules/@ui-sdk/core/dist/components/pagination/pagination.js
   var currentPage = (state) => clampPage(state.page, state.pageCount);
-  function stepTarget(state, step, holds2 = true) {
+  function stepTarget2(state, step, holds2 = true) {
     if (holds2 && state.held?.step === step) {
       return { page: state.held.page, disabled: false };
     }
@@ -45092,7 +47875,7 @@
     return { page: clampPage(target, state.pageCount), disabled: atEnd };
   }
   function stepPart(state, step) {
-    const target = stepTarget(state, step);
+    const target = stepTarget2(state, step);
     return state.disabled ? { ...target, disabled: true } : target;
   }
   function partAttrs(state, page, disabled) {
@@ -45108,7 +47891,7 @@
     }
     return { href: state.getHref(page) };
   }
-  var settings = (options) => ({
+  var settings2 = (options) => ({
     pageCount: options.pageCount !== void 0 ? Math.max(1, Math.floor(options.pageCount) || 1) : options.total !== void 0 ? pageCountOf(options.total, options.pageSize ?? 10) : 1,
     siblings: options.siblings ?? 1,
     boundaries: options.boundaries ?? 1,
@@ -45133,12 +47916,12 @@
     state: (options) => ({
       page: options.page ?? options.defaultPage ?? 1,
       held: null,
-      ...settings(options)
+      ...settings2(options)
     }),
     controlled: ["page"],
     sync: (options) => ({
       ...options.page === void 0 ? {} : { page: options.page },
-      ...settings(options)
+      ...settings2(options)
     }),
     api: (context2) => {
       const { store, element } = context2;
@@ -45187,7 +47970,7 @@
         return change("page", target, { reason, event });
       }
       const step = (kind) => ({ reason = "imperative", event } = {}) => {
-        const target = stepTarget(store.get(), kind, false);
+        const target = stepTarget2(store.get(), kind, false);
         return !target.disabled && go(target.page, reason, event);
       };
       return {
@@ -45294,8 +48077,8 @@
   var pagination = paginationPrimitive;
 
   // node_modules/@ui-sdk/react/dist/pagination.js
-  var import_jsx_runtime27 = __toESM(require_jsx_runtime(), 1);
-  var parts7 = createParts(pagination, {
+  var import_jsx_runtime30 = __toESM(require_jsx_runtime(), 1);
+  var parts8 = createParts(pagination, {
     root: "nav",
     list: "ul",
     item: "li",
@@ -45304,9 +48087,9 @@
   function useTag() {
     return useHandle(pagination).state.getHref ? "a" : "button";
   }
-  var Pagination = parts7.Root;
-  var PaginationList = parts7.List;
-  var PaginationItem = parts7.Item;
+  var Pagination = parts8.Root;
+  var PaginationList = parts8.List;
+  var PaginationItem = parts8.Item;
   function PaginationLink({
     page,
     children = page,
@@ -45320,56 +48103,56 @@
       useTag()
     );
   }
-  function useStep(name, props) {
+  function useStep2(name, props) {
     return usePart(pagination, name, {}, props, useTag());
   }
   function PaginationPrevious(props) {
-    return useStep("previous", props);
+    return useStep2("previous", props);
   }
   function PaginationNext(props) {
-    return useStep("next", props);
+    return useStep2("next", props);
   }
   function PaginationEllipsis({ children = "…", ...props }) {
-    return /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(parts7.Ellipsis, { ...props, children });
+    return /* @__PURE__ */ (0, import_jsx_runtime30.jsx)(parts8.Ellipsis, { ...props, children });
   }
 
   // src/desktop/componentes/Paginacao.tsx
-  var import_jsx_runtime28 = __toESM(require_jsx_runtime(), 1);
+  var import_jsx_runtime31 = __toESM(require_jsx_runtime(), 1);
   var ITEM = "tw:inline-flex tw:h-campo tw:min-w-(--fx-campo) tw:items-center tw:justify-center tw:rounded-md tw:border tw:border-transparent tw:px-1.5 tw:text-passo tw:tabular-nums tw:text-ink tw:outline-none tw:hover:bg-hover tw:focus-visible:border-accent tw:focus-visible:shadow-foco tw:data-current:border-line-strong tw:data-current:bg-paper tw:data-current:font-semibold tw:data-disabled:opacity-55";
   function Paginacao({ total, porPagina, pagina, aoMudar }) {
-    return /* @__PURE__ */ (0, import_jsx_runtime28.jsx)(Pagination, { "aria-label": "Páginas", total, pageSize: porPagina, page: pagina, onPageChange: aoMudar, children: /* @__PURE__ */ (0, import_jsx_runtime28.jsx)(PaginationList, { className: "tw:flex tw:items-center tw:gap-0.5", children: ({ items }) => /* @__PURE__ */ (0, import_jsx_runtime28.jsxs)(import_jsx_runtime28.Fragment, { children: [
-      /* @__PURE__ */ (0, import_jsx_runtime28.jsx)(PaginationItem, { children: /* @__PURE__ */ (0, import_jsx_runtime28.jsx)(PaginationPrevious, { className: ITEM, children: "Anterior" }) }),
-      items.map((item) => /* @__PURE__ */ (0, import_jsx_runtime28.jsx)(PaginationItem, { children: typeof item === "number" ? /* @__PURE__ */ (0, import_jsx_runtime28.jsx)(PaginationLink, { page: item, className: ITEM }) : /* @__PURE__ */ (0, import_jsx_runtime28.jsx)(PaginationEllipsis, { className: "tw:px-1 tw:text-muted" }) }, item)),
-      /* @__PURE__ */ (0, import_jsx_runtime28.jsx)(PaginationItem, { children: /* @__PURE__ */ (0, import_jsx_runtime28.jsx)(PaginationNext, { className: ITEM, children: "Próxima" }) })
+    return /* @__PURE__ */ (0, import_jsx_runtime31.jsx)(Pagination, { "aria-label": "Páginas", total, pageSize: porPagina, page: pagina, onPageChange: aoMudar, children: /* @__PURE__ */ (0, import_jsx_runtime31.jsx)(PaginationList, { className: "tw:flex tw:items-center tw:gap-0.5", children: ({ items }) => /* @__PURE__ */ (0, import_jsx_runtime31.jsxs)(import_jsx_runtime31.Fragment, { children: [
+      /* @__PURE__ */ (0, import_jsx_runtime31.jsx)(PaginationItem, { children: /* @__PURE__ */ (0, import_jsx_runtime31.jsx)(PaginationPrevious, { className: ITEM, children: "Anterior" }) }),
+      items.map((item) => /* @__PURE__ */ (0, import_jsx_runtime31.jsx)(PaginationItem, { children: typeof item === "number" ? /* @__PURE__ */ (0, import_jsx_runtime31.jsx)(PaginationLink, { page: item, className: ITEM }) : /* @__PURE__ */ (0, import_jsx_runtime31.jsx)(PaginationEllipsis, { className: "tw:px-1 tw:text-muted" }) }, item)),
+      /* @__PURE__ */ (0, import_jsx_runtime31.jsx)(PaginationItem, { children: /* @__PURE__ */ (0, import_jsx_runtime31.jsx)(PaginationNext, { className: ITEM, children: "Próxima" }) })
     ] }) }) });
   }
 
   // src/desktop/componentes/Vazio.tsx
-  var import_jsx_runtime29 = __toESM(require_jsx_runtime(), 1);
-  function Vazio({ titulo, texto: texto2, children }) {
-    return /* @__PURE__ */ (0, import_jsx_runtime29.jsxs)("div", { className: "tw:flex tw:flex-col tw:items-center tw:gap-1 tw:px-6 tw:py-10 tw:text-center", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime29.jsx)("p", { className: "tw:text-cromado-titulo tw:font-semibold tw:text-ink", children: titulo }),
-      texto2 && /* @__PURE__ */ (0, import_jsx_runtime29.jsx)("p", { className: "tw:max-w-90 tw:text-passo tw:text-muted", children: texto2 }),
-      children && /* @__PURE__ */ (0, import_jsx_runtime29.jsx)("div", { className: "tw:mt-3", children })
+  var import_jsx_runtime32 = __toESM(require_jsx_runtime(), 1);
+  function Vazio({ titulo, texto, children }) {
+    return /* @__PURE__ */ (0, import_jsx_runtime32.jsxs)("div", { className: "tw:flex tw:flex-col tw:items-center tw:gap-1 tw:px-6 tw:py-10 tw:text-center", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime32.jsx)("p", { className: "tw:text-cromado-titulo tw:font-semibold tw:text-ink", children: titulo }),
+      texto && /* @__PURE__ */ (0, import_jsx_runtime32.jsx)("p", { className: "tw:max-w-90 tw:text-passo tw:text-muted", children: texto }),
+      children && /* @__PURE__ */ (0, import_jsx_runtime32.jsx)("div", { className: "tw:mt-3", children })
     ] });
   }
 
   // src/desktop/tela/JanelaDoFormulario.tsx
-  var React25 = __toESM(require_react(), 1);
-  var import_jsx_runtime30 = __toESM(require_jsx_runtime(), 1);
+  var React28 = __toESM(require_react(), 1);
+  var import_jsx_runtime33 = __toESM(require_jsx_runtime(), 1);
   function Cancelar2() {
     const janela = useJanela();
-    return /* @__PURE__ */ (0, import_jsx_runtime30.jsx)(Botao, { onClick: janela.pedirFechamento, children: "Cancelar" });
+    return /* @__PURE__ */ (0, import_jsx_runtime33.jsx)(Botao, { onClick: janela.pedirFechamento, children: "Cancelar" });
   }
   function JanelaDoFormulario({ fonte, aberta, chave, titulo, largura, aoFechar, aoGravar }) {
-    const idDoFormulario = React25.useId();
-    const [dados, setDados] = React25.useState(null);
-    const [falha, setFalha] = React25.useState("");
-    const [erros, setErros] = React25.useState({});
-    const [geral, setGeral] = React25.useState("");
-    const [gravando, setGravando] = React25.useState(false);
-    const [suja, setSuja] = React25.useState(false);
-    React25.useEffect(() => {
+    const idDoFormulario = React28.useId();
+    const [dados, setDados] = React28.useState(null);
+    const [falha, setFalha] = React28.useState("");
+    const [erros, setErros] = React28.useState({});
+    const [geral, setGeral] = React28.useState("");
+    const [gravando, setGravando] = React28.useState(false);
+    const [suja, setSuja] = React28.useState(false);
+    React28.useEffect(() => {
       if (!aberta) return;
       let vivo = true;
       setDados(null);
@@ -45386,8 +48169,8 @@
         vivo = false;
       };
     }, [fonte, aberta, chave]);
-    const formulario = React25.useRef(null);
-    React25.useEffect(() => {
+    const formulario = React28.useRef(null);
+    React28.useEffect(() => {
       if (!dados) return;
       formulario.current?.querySelector(
         "input:not([type='hidden']):not([readonly]):not([disabled]), textarea:not([readonly]), [data-slot='select-trigger']:not([data-readonly])"
@@ -45420,7 +48203,7 @@
       });
     }
     const podeGravar = dados?.gravar.permitido ?? false;
-    return /* @__PURE__ */ (0, import_jsx_runtime30.jsx)(
+    return /* @__PURE__ */ (0, import_jsx_runtime33.jsx)(
       Janela,
       {
         aberta,
@@ -45428,9 +48211,9 @@
         largura,
         suja,
         aoFechar,
-        rodape: /* @__PURE__ */ (0, import_jsx_runtime30.jsxs)(import_jsx_runtime30.Fragment, { children: [
-          /* @__PURE__ */ (0, import_jsx_runtime30.jsx)(Cancelar2, {}),
-          /* @__PURE__ */ (0, import_jsx_runtime30.jsx)(
+        rodape: /* @__PURE__ */ (0, import_jsx_runtime33.jsxs)(import_jsx_runtime33.Fragment, { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime33.jsx)(Cancelar2, {}),
+          /* @__PURE__ */ (0, import_jsx_runtime33.jsx)(
             Botao,
             {
               type: "submit",
@@ -45444,10 +48227,10 @@
             }
           )
         ] }),
-        children: falha ? /* @__PURE__ */ (0, import_jsx_runtime30.jsx)(Aviso, { tom: "erro", children: falha }) : !dados ? /* @__PURE__ */ (0, import_jsx_runtime30.jsx)("p", { "aria-busy": "true", className: "tw:text-muted", children: "Carregando…" }) : /* @__PURE__ */ (0, import_jsx_runtime30.jsxs)("form", { ref: formulario, id: idDoFormulario, onSubmit: gravar, className: "tw:flex tw:flex-col tw:gap-3", children: [
-          geral && /* @__PURE__ */ (0, import_jsx_runtime30.jsx)(Aviso, { tom: "erro", children: geral }),
-          /* @__PURE__ */ (0, import_jsx_runtime30.jsx)("div", { className: "tw:grid tw:grid-cols-2 tw:gap-x-3 tw:gap-y-2", children: dados.campos.map(
-            (campo) => campo.tipo === "oculto" ? /* @__PURE__ */ (0, import_jsx_runtime30.jsx)("input", { type: "hidden", name: campo.id, defaultValue: campo.valor }, campo.id) : /* @__PURE__ */ (0, import_jsx_runtime30.jsx)(
+        children: falha ? /* @__PURE__ */ (0, import_jsx_runtime33.jsx)(Aviso, { tom: "erro", children: falha }) : !dados ? /* @__PURE__ */ (0, import_jsx_runtime33.jsx)("p", { "aria-busy": "true", className: "tw:text-muted", children: "Carregando…" }) : /* @__PURE__ */ (0, import_jsx_runtime33.jsxs)("form", { ref: formulario, id: idDoFormulario, onSubmit: gravar, className: "tw:flex tw:flex-col tw:gap-3", children: [
+          geral && /* @__PURE__ */ (0, import_jsx_runtime33.jsx)(Aviso, { tom: "erro", children: geral }),
+          /* @__PURE__ */ (0, import_jsx_runtime33.jsx)("div", { className: "tw:grid tw:grid-cols-2 tw:gap-x-3 tw:gap-y-2", children: dados.campos.map(
+            (campo) => campo.tipo === "oculto" ? /* @__PURE__ */ (0, import_jsx_runtime33.jsx)("input", { type: "hidden", name: campo.id, defaultValue: campo.valor }, campo.id) : /* @__PURE__ */ (0, import_jsx_runtime33.jsx)(
               Campo,
               {
                 nome: campo.id,
@@ -45455,7 +48238,7 @@
                 erro: erros[campo.id],
                 descricao: campo.descricao,
                 className: campo.tipo === "texto" || campo.tipo === "area" ? "tw:col-span-2" : void 0,
-                children: /* @__PURE__ */ (0, import_jsx_runtime30.jsx)(ControleDoCampo, { campo, aoMudar: () => mudou(campo.id) })
+                children: /* @__PURE__ */ (0, import_jsx_runtime33.jsx)(ControleDoCampo, { campo, aoMudar: () => mudou(campo.id) })
               },
               campo.id
             )
@@ -45466,7 +48249,7 @@
   }
 
   // src/desktop/tela/TelaDeLista.tsx
-  var import_jsx_runtime31 = __toESM(require_jsx_runtime(), 1);
+  var import_jsx_runtime34 = __toESM(require_jsx_runtime(), 1);
   function colunaDaGrade(coluna) {
     return {
       id: coluna.id,
@@ -45479,8 +48262,9 @@
     return total === 1 ? "1 registro" : total.toLocaleString("pt-BR") + " registros";
   }
   function ControleDoFiltro({ campo, valor }) {
-    if (campo.tipo === "escolha") return /* @__PURE__ */ (0, import_jsx_runtime31.jsx)(Escolha, { opcoes: campo.opcoes ?? [], defaultValue: valor });
-    return /* @__PURE__ */ (0, import_jsx_runtime31.jsx)(Entrada, { defaultValue: valor, numero: campo.tipo === "numero" });
+    if (campo.tipo === "escolha") return /* @__PURE__ */ (0, import_jsx_runtime34.jsx)(Escolha, { opcoes: campo.opcoes ?? [], defaultValue: valor });
+    if (campo.tipo === "data") return /* @__PURE__ */ (0, import_jsx_runtime34.jsx)(Intervalo, { nome: campo.id });
+    return /* @__PURE__ */ (0, import_jsx_runtime34.jsx)(Entrada, { defaultValue: valor, numero: campo.tipo === "numero" });
   }
   function AtalhoDoFiltro({ filtro }) {
     useAtalho(
@@ -45488,7 +48272,7 @@
       () => filtro.current?.querySelector("input, [data-slot='select-trigger']")?.focus(),
       "Ir para o filtro"
     );
-    return /* @__PURE__ */ (0, import_jsx_runtime31.jsx)(Tecla, { atalho: ATALHOS.filtro });
+    return /* @__PURE__ */ (0, import_jsx_runtime34.jsx)(Tecla, { atalho: ATALHOS.filtro });
   }
   function TelaDeLista(props) {
     const { fonte } = props;
@@ -45497,10 +48281,10 @@
       queryFn: () => fonte.lista({}, 1, "")
     });
     const abas = principal.data?.abas ?? [];
-    const [atual, setAtual] = React26.useState("");
-    const [abertas, setAbertas] = React26.useState([""]);
-    if (abas.length < 2) return /* @__PURE__ */ (0, import_jsx_runtime31.jsx)(ListaDaAba, { ...props, aba: "" });
-    return /* @__PURE__ */ (0, import_jsx_runtime31.jsx)("div", { "data-fx-react": "", className: "tw:flex tw:h-full tw:min-h-0 tw:flex-col tw:bg-paper tw:px-2 tw:pt-2", children: /* @__PURE__ */ (0, import_jsx_runtime31.jsx)(
+    const [atual, setAtual] = React29.useState("");
+    const [abertas, setAbertas] = React29.useState([""]);
+    if (abas.length < 2) return /* @__PURE__ */ (0, import_jsx_runtime34.jsx)(ListaDaAba, { ...props, aba: "" });
+    return /* @__PURE__ */ (0, import_jsx_runtime34.jsx)("div", { "data-fx-react": "", className: "tw:flex tw:h-full tw:min-h-0 tw:flex-col tw:bg-paper tw:px-2 tw:pt-2", children: /* @__PURE__ */ (0, import_jsx_runtime34.jsx)(
       Abas,
       {
         rotulo: "Listas da tela",
@@ -45514,22 +48298,22 @@
         abas: abas.map((aba) => ({
           id: "aba:" + aba.id,
           rotulo: aba.rotulo,
-          conteudo: abertas.includes(aba.id) ? /* @__PURE__ */ (0, import_jsx_runtime31.jsx)(ListaDaAba, { ...props, aba: aba.id, naAba: true, tomarFoco: aba.id !== "" || props.tomarFoco }) : null
+          conteudo: abertas.includes(aba.id) ? /* @__PURE__ */ (0, import_jsx_runtime34.jsx)(ListaDaAba, { ...props, aba: aba.id, naAba: true, tomarFoco: aba.id !== "" || props.tomarFoco }) : null
         }))
       }
     ) });
   }
   function ListaDaAba({ fonte, aba = "", naAba = false, selo, tomarFoco = true, hospede }) {
-    const raiz = React26.useRef(null);
+    const raiz = React29.useRef(null);
     const { lugar, aoFocar, aoDesfocar } = useEscopoDaTela(raiz);
-    const formularioDoFiltro = React26.useRef(null);
-    const grade2 = React26.useRef(null);
-    const focoAoChegar = React26.useRef(tomarFoco ? "filtro" : null);
-    const [filtro, setFiltro] = React26.useState({});
-    const [pagina, setPagina] = React26.useState(1);
-    const [limpezas, setLimpezas] = React26.useState(0);
-    const [janela, setJanela] = React26.useState(null);
-    const [aberta, setAberta] = React26.useState(false);
+    const formularioDoFiltro = React29.useRef(null);
+    const grade2 = React29.useRef(null);
+    const focoAoChegar = React29.useRef(tomarFoco ? "filtro" : null);
+    const [filtro, setFiltro] = React29.useState({});
+    const [pagina, setPagina] = React29.useState(1);
+    const [limpezas, setLimpezas] = React29.useState(0);
+    const [janela, setJanela] = React29.useState(null);
+    const [aberta, setAberta] = React29.useState(false);
     const consulta2 = useQuery({
       queryKey: [...GUARDADO.lista(fonte), aba, filtro, pagina],
       queryFn: () => fonte.lista(filtro, pagina, aba),
@@ -45540,15 +48324,15 @@
     const carregando = consulta2.isFetching;
     const falha = consulta2.error ? mensagemDe(consulta2.error) : "";
     const atualizar = () => void consulta2.refetch();
-    const [retomadas, setRetomadas] = React26.useState(0);
-    React26.useEffect(() => {
+    const [retomadas, setRetomadas] = React29.useState(0);
+    React29.useEffect(() => {
       if (carregando || !lista) return;
       const destino = focoAoChegar.current;
       focoAoChegar.current = null;
       if (destino === "grade" && lista.linhas.length > 0) grade2.current?.focar();
       else if (destino) formularioDoFiltro.current?.querySelector("input, [data-slot='select-trigger']")?.focus();
     }, [carregando, lista, retomadas]);
-    React26.useEffect(
+    React29.useEffect(
       () => hospede?.aoRetomar(() => {
         focoAoChegar.current = "grade";
         setRetomadas((quantas) => quantas + 1);
@@ -45584,13 +48368,13 @@
       setAberta(true);
     }
     if (!lista) {
-      return /* @__PURE__ */ (0, import_jsx_runtime31.jsx)("div", { "data-fx-react": "", "aria-busy": carregando, className: "tw:flex tw:h-full tw:flex-col tw:gap-2 tw:bg-paper tw:p-3", children: falha ? /* @__PURE__ */ (0, import_jsx_runtime31.jsxs)(import_jsx_runtime31.Fragment, { children: [
-        /* @__PURE__ */ (0, import_jsx_runtime31.jsx)(Aviso, { tom: "erro", children: falha }),
-        /* @__PURE__ */ (0, import_jsx_runtime31.jsx)("div", { children: consulta2.error instanceof SessaoTerminada ? /* @__PURE__ */ (0, import_jsx_runtime31.jsx)(Botao, { variante: "primario", onClick: () => window.location.assign("/login"), children: "Entrar de novo" }) : /* @__PURE__ */ (0, import_jsx_runtime31.jsx)(Botao, { onClick: atualizar, children: "Tentar de novo" }) })
-      ] }) : /* @__PURE__ */ (0, import_jsx_runtime31.jsx)("p", { className: "tw:text-muted", children: "Carregando…" }) });
+      return /* @__PURE__ */ (0, import_jsx_runtime34.jsx)("div", { "data-fx-react": "", "aria-busy": carregando, className: "tw:flex tw:h-full tw:flex-col tw:gap-2 tw:bg-paper tw:p-3", children: falha ? /* @__PURE__ */ (0, import_jsx_runtime34.jsxs)(import_jsx_runtime34.Fragment, { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime34.jsx)(Aviso, { tom: "erro", children: falha }),
+        /* @__PURE__ */ (0, import_jsx_runtime34.jsx)("div", { children: consulta2.error instanceof SessaoTerminada ? /* @__PURE__ */ (0, import_jsx_runtime34.jsx)(Botao, { variante: "primario", onClick: () => window.location.assign("/login"), children: "Entrar de novo" }) : /* @__PURE__ */ (0, import_jsx_runtime34.jsx)(Botao, { onClick: atualizar, children: "Tentar de novo" }) })
+      ] }) : /* @__PURE__ */ (0, import_jsx_runtime34.jsx)("p", { className: "tw:text-muted", children: "Carregando…" }) });
     }
     const filtrado = Object.keys(filtro).length > 0;
-    return /* @__PURE__ */ (0, import_jsx_runtime31.jsx)(LugarDosAtalhosProvider, { value: lugar, children: /* @__PURE__ */ (0, import_jsx_runtime31.jsxs)(
+    return /* @__PURE__ */ (0, import_jsx_runtime34.jsx)(LugarDosAtalhosProvider, { value: lugar, children: /* @__PURE__ */ (0, import_jsx_runtime34.jsxs)(
       "div",
       {
         ref: raiz,
@@ -45602,8 +48386,8 @@
         onBlur: aoDesfocar,
         className: "tw:relative tw:flex tw:h-full tw:min-h-0 tw:flex-col tw:gap-2 tw:bg-paper " + (naAba ? "tw:pb-1" : "tw:p-3"),
         children: [
-          /* @__PURE__ */ (0, import_jsx_runtime31.jsxs)(Barra, { ladoDireito: selo && /* @__PURE__ */ (0, import_jsx_runtime31.jsx)("span", { className: "tw:rounded-sm tw:bg-accent-soft tw:px-1.5 tw:text-cromado-rotulo tw:text-accent", children: selo }), children: [
-            /* @__PURE__ */ (0, import_jsx_runtime31.jsx)(
+          /* @__PURE__ */ (0, import_jsx_runtime34.jsxs)(Barra, { ladoDireito: selo && /* @__PURE__ */ (0, import_jsx_runtime34.jsx)("span", { className: "tw:rounded-sm tw:bg-accent-soft tw:px-1.5 tw:text-cromado-rotulo tw:text-accent", children: selo }), children: [
+            /* @__PURE__ */ (0, import_jsx_runtime34.jsx)(
               Botao,
               {
                 variante: "primario",
@@ -45614,9 +48398,9 @@
                 children: "Incluir"
               }
             ),
-            /* @__PURE__ */ (0, import_jsx_runtime31.jsx)(Botao, { atalho: ATALHOS.atualizar, onClick: atualizar, children: "Atualizar" })
+            /* @__PURE__ */ (0, import_jsx_runtime34.jsx)(Botao, { atalho: ATALHOS.atualizar, onClick: atualizar, children: "Atualizar" })
           ] }),
-          lista.filtros.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime31.jsxs)(
+          lista.filtros.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime34.jsxs)(
             "form",
             {
               ref: formularioDoFiltro,
@@ -45624,18 +48408,18 @@
               "aria-label": "Filtro",
               className: "tw:flex tw:shrink-0 tw:flex-wrap tw:items-end tw:gap-x-3 tw:gap-y-2 tw:rounded-lg tw:border tw:border-line tw:bg-header tw:px-2.5 tw:py-2",
               children: [
-                lista.filtros.map((campo) => /* @__PURE__ */ (0, import_jsx_runtime31.jsx)(Campo, { nome: campo.id, rotulo: campo.rotulo, className: "tw:w-52", children: /* @__PURE__ */ (0, import_jsx_runtime31.jsx)(ControleDoFiltro, { campo, valor: filtro[campo.id] ?? "" }) }, campo.id)),
-                /* @__PURE__ */ (0, import_jsx_runtime31.jsxs)("div", { className: "tw:ml-auto tw:flex tw:items-center tw:gap-1.5", children: [
-                  /* @__PURE__ */ (0, import_jsx_runtime31.jsx)(AtalhoDoFiltro, { filtro: formularioDoFiltro }),
-                  /* @__PURE__ */ (0, import_jsx_runtime31.jsx)(Botao, { type: "submit", children: "Filtrar" }),
-                  /* @__PURE__ */ (0, import_jsx_runtime31.jsx)(Botao, { onClick: limpar, disabled: !filtrado, motivo: "Nenhum filtro aplicado.", children: "Limpar" })
+                lista.filtros.map((campo) => /* @__PURE__ */ (0, import_jsx_runtime34.jsx)(Campo, { nome: campo.id, rotulo: campo.rotulo, className: campo.tipo === "data" ? "tw:w-auto" : "tw:w-52", children: /* @__PURE__ */ (0, import_jsx_runtime34.jsx)(ControleDoFiltro, { campo, valor: filtro[campo.id] ?? "" }) }, campo.id)),
+                /* @__PURE__ */ (0, import_jsx_runtime34.jsxs)("div", { className: "tw:ml-auto tw:flex tw:items-center tw:gap-1.5", children: [
+                  /* @__PURE__ */ (0, import_jsx_runtime34.jsx)(AtalhoDoFiltro, { filtro: formularioDoFiltro }),
+                  /* @__PURE__ */ (0, import_jsx_runtime34.jsx)(Botao, { type: "submit", children: "Filtrar" }),
+                  /* @__PURE__ */ (0, import_jsx_runtime34.jsx)(Botao, { onClick: limpar, disabled: !filtrado, motivo: "Nenhum filtro aplicado.", children: "Limpar" })
                 ] })
               ]
             },
             limpezas
           ),
-          falha && /* @__PURE__ */ (0, import_jsx_runtime31.jsx)(Aviso, { tom: "erro", children: falha }),
-          /* @__PURE__ */ (0, import_jsx_runtime31.jsx)(
+          falha && /* @__PURE__ */ (0, import_jsx_runtime34.jsx)(Aviso, { tom: "erro", children: falha }),
+          /* @__PURE__ */ (0, import_jsx_runtime34.jsx)(
             Grade,
             {
               controle: grade2,
@@ -45646,12 +48430,12 @@
               primeira: (lista.pagina - 1) * lista.porPagina,
               ocupada: carregando,
               aoAbrir: (linha) => abrir(lista.linhas.find((lida) => lida.chave === linha.chave)?.abre ?? linha.chave),
-              vazio: filtrado ? /* @__PURE__ */ (0, import_jsx_runtime31.jsx)(Vazio, { titulo: "Nenhum registro com este filtro", texto: "Mude o filtro ou limpe para ver todos.", children: /* @__PURE__ */ (0, import_jsx_runtime31.jsx)(Botao, { onClick: limpar, children: "Limpar filtro" }) }) : /* @__PURE__ */ (0, import_jsx_runtime31.jsx)(Vazio, { titulo: "Nenhum registro", texto: "O primeiro aparece aqui depois de incluído." })
+              vazio: filtrado ? /* @__PURE__ */ (0, import_jsx_runtime34.jsx)(Vazio, { titulo: "Nenhum registro com este filtro", texto: "Mude o filtro ou limpe para ver todos.", children: /* @__PURE__ */ (0, import_jsx_runtime34.jsx)(Botao, { onClick: limpar, children: "Limpar filtro" }) }) : /* @__PURE__ */ (0, import_jsx_runtime34.jsx)(Vazio, { titulo: "Nenhum registro", texto: "O primeiro aparece aqui depois de incluído." })
             }
           ),
-          /* @__PURE__ */ (0, import_jsx_runtime31.jsxs)("div", { className: "tw:flex tw:min-h-(--fx-campo) tw:shrink-0 tw:items-center tw:justify-between tw:gap-3", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime31.jsx)("span", { role: "status", className: "tw:tabular-nums tw:text-muted", children: contagem(lista.total) }),
-            lista.total > lista.porPagina && /* @__PURE__ */ (0, import_jsx_runtime31.jsx)(
+          /* @__PURE__ */ (0, import_jsx_runtime34.jsxs)("div", { className: "tw:flex tw:min-h-(--fx-campo) tw:shrink-0 tw:items-center tw:justify-between tw:gap-3", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime34.jsx)("span", { role: "status", className: "tw:tabular-nums tw:text-muted", children: contagem(lista.total) }),
+            lista.total > lista.porPagina && /* @__PURE__ */ (0, import_jsx_runtime34.jsx)(
               Paginacao,
               {
                 total: lista.total,
@@ -45661,7 +48445,7 @@
               }
             )
           ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime31.jsx)(
+          /* @__PURE__ */ (0, import_jsx_runtime34.jsx)(
             JanelaDoFormulario,
             {
               fonte,
@@ -45682,7 +48466,7 @@
   }
 
   // src/telas.tsx
-  var import_jsx_runtime32 = __toESM(require_jsx_runtime(), 1);
+  var import_jsx_runtime35 = __toESM(require_jsx_runtime(), 1);
   var guardado = new QueryClient({
     defaultOptions: {
       // O erro aparece na hora, com o Tentar de novo. Voltar à janela do navegador não
@@ -45716,7 +48500,7 @@
         }
       };
       montada.raiz.render(
-        /* @__PURE__ */ (0, import_jsx_runtime32.jsx)(QueryClientProvider, { client: guardado, children: ficha === null ? /* @__PURE__ */ (0, import_jsx_runtime32.jsx)(TelaDeLista, { fonte, hospede }) : /* @__PURE__ */ (0, import_jsx_runtime32.jsx)(Ficha, { fonte, chave: ficha, hospede }) })
+        /* @__PURE__ */ (0, import_jsx_runtime35.jsx)(QueryClientProvider, { client: guardado, children: ficha === null ? /* @__PURE__ */ (0, import_jsx_runtime35.jsx)(TelaDeLista, { fonte, hospede }) : /* @__PURE__ */ (0, import_jsx_runtime35.jsx)(Ficha, { fonte, chave: ficha, hospede }) })
       );
     },
     desmontar(no) {

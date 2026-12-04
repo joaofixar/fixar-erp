@@ -17,15 +17,22 @@ type Props = {
   className?: string;
 };
 
-// Opção sem texto (o "nenhum" que o servidor manda) ainda precisa de altura na lista.
-const texto = (opcao: Opcao) => opcao.rotulo || "\u00a0";
+export const SEM_OPCOES = "Nenhuma opção disponível.";
 
-export function Escolha({ opcoes, defaultValue, aoMudar, className, ...resto }: Props) {
+// O "..." do legado chega sem texto. Uma faixa em branco não diz nada: opção sem rótulo
+// não entra na lista. Sem nenhuma opção com texto, a lista diz isso.
+function comRotulo(opcao: Opcao): boolean {
+  return opcao.rotulo.trim() !== "";
+}
+
+export function Escolha({ opcoes, defaultValue, aoMudar, placeholder, className, ...resto }: Props) {
+  const mostradas = opcoes.filter(comRotulo);
+  const valorInicial = mostradas.some((opcao) => opcao.valor === defaultValue) ? defaultValue : undefined;
   return (
     <Select
       {...resto}
-      items={opcoes.map((opcao) => ({ value: opcao.valor, label: texto(opcao) }))}
-      defaultValue={defaultValue}
+      items={mostradas.map((opcao) => ({ value: opcao.valor, label: opcao.rotulo }))}
+      defaultValue={valorInicial}
       onValueChange={(valor) => aoMudar?.(typeof valor === "string" ? valor : "")}
     >
       <SelectTrigger
@@ -35,22 +42,26 @@ export function Escolha({ opcoes, defaultValue, aoMudar, className, ...resto }: 
           className,
         )}
       >
-        <SelectValue className="tw:min-w-0 tw:truncate" />
+        <SelectValue className="tw:min-w-0 tw:truncate" placeholder={placeholder} />
         <Icone nome="seta" className="tw:text-muted" />
       </SelectTrigger>
       <SelectContent
         sideOffset={2}
         className="tw:max-h-(--available-height) tw:min-w-(--anchor-width) tw:overflow-auto tw:rounded-md tw:border tw:border-line tw:bg-paper tw:p-1 tw:text-passo tw:text-ink tw:shadow-flutuante"
       >
-        {opcoes.map((opcao) => (
-          <SelectItem
-            key={opcao.valor}
-            value={opcao.valor}
-            className="tw:flex tw:h-campo tw:items-center tw:rounded-sm tw:px-2 tw:outline-none tw:data-highlighted:bg-accent-soft tw:data-selected:font-semibold"
-          >
-            {texto(opcao)}
-          </SelectItem>
-        ))}
+        {mostradas.length === 0 ? (
+          <div className="tw:px-2 tw:py-1 tw:text-muted">{placeholder ?? SEM_OPCOES}</div>
+        ) : (
+          mostradas.map((opcao) => (
+            <SelectItem
+              key={opcao.valor === "" ? "vazio" : opcao.valor}
+              value={opcao.valor}
+              className="tw:flex tw:h-campo tw:items-center tw:rounded-sm tw:px-2 tw:outline-none tw:data-highlighted:bg-accent-soft tw:data-selected:font-semibold"
+            >
+              {opcao.rotulo}
+            </SelectItem>
+          ))
+        )}
       </SelectContent>
     </Select>
   );

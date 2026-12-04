@@ -6,11 +6,12 @@
 // para o estado (aviso, confirmação) e para o controle que não tem rótulo.
 //
 // Os desenhos são do lucide-react. O empacotador leva só os que esta tabela cita.
-import { ChevronDown, CircleAlert, CircleCheck, Info, TriangleAlert, type LucideIcon } from "lucide-react";
+import { Calendar, ChevronDown, CircleAlert, CircleCheck, Info, TriangleAlert, type LucideIcon } from "lucide-react";
 import { cx } from "./classes";
 
 export const ICONES = {
   seta: ChevronDown,
+  calendario: Calendar,
   erro: CircleAlert,
   atencao: TriangleAlert,
   sucesso: CircleCheck,

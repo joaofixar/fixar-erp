@@ -37,7 +37,7 @@ final class Desenho
         'tempo' => 'tempo',
     );
 
-    private const FILTROS = array('texto' => 'texto', 'numero' => 'numero', 'select' => 'escolha');
+    private const FILTROS = array('texto' => 'texto', 'numero' => 'numero', 'select' => 'escolha', 'data' => 'data');
 
     private const DATA_VAZIA = '00/00/0000';
 
@@ -90,7 +90,6 @@ final class Desenho
                 continue;
             }
             $tipo = self::FILTROS[strtolower((string) ($filtro['tipo'] ?? 'texto'))] ?? null;
-            // Filtro de intervalo de data ainda não tem controle no desktop novo.
             if ($tipo === null) {
                 continue;
             }

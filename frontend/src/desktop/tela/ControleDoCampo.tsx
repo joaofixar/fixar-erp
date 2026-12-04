@@ -1,6 +1,7 @@
 // O controle de um campo do formulário, escolhido pelo tipo que o contrato diz. A janela e
 // a ficha desenham o mesmo campo do mesmo jeito.
 import { AreaDeTexto, Entrada } from "../componentes/Campo";
+import { Data } from "../componentes/Data";
 import { Escolha } from "../componentes/Escolha";
 import { Procura } from "../componentes/Procura";
 import { mascaraDeValor, type Mascara } from "../mascaras";
@@ -11,7 +12,6 @@ const MASCARA_DO_TIPO: Partial<Record<TipoDeCampo, Mascara>> = {
   cnpj: "cnpj",
   cpf: "cpf",
   telefone: "telefone",
-  data: "data",
   dataHora: "dataHora",
   tempo: "tempo",
   inteiro: "inteiro",
@@ -43,6 +43,17 @@ export function ControleDoCampo({ campo, opcoes = campo.opcoes ?? [], exigir = t
         readOnly={campo.somenteLeitura}
         placeholder={placeholder}
         aoMudar={aoMudar}
+      />
+    );
+  }
+  if (campo.tipo === "data") {
+    return (
+      <Data
+        valor={campo.valor}
+        required={obrigatorio}
+        readOnly={campo.somenteLeitura}
+        aoMudar={aoMudar}
+        aoSair={aoSair}
       />
     );
   }

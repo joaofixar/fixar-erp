@@ -28,7 +28,7 @@ export type Coluna = z.infer<typeof Coluna>;
 export const CampoDoFiltro = z.object({
   id: z.string(),
   rotulo: z.string(),
-  tipo: z.enum(["texto", "numero", "escolha"]),
+  tipo: z.enum(["texto", "numero", "escolha", "data"]),
   opcoes: z.optional(z.array(Opcao)),
 });
 export type CampoDoFiltro = z.infer<typeof CampoDoFiltro>;
@@ -64,8 +64,8 @@ export const Lista = z.object({
 });
 export type Lista = z.infer<typeof Lista>;
 
-// O tipo diz o controle e o formato: cep, cnpj, cpf, telefone, data, dataHora, tempo, inteiro e
-// valor têm máscara.
+// O tipo diz o controle e o formato: cep, cnpj, cpf, telefone, dataHora, tempo, inteiro e
+// valor têm máscara. data abre o calendário.
 export const TipoDeCampo = z.enum([
   "texto",
   "numero",

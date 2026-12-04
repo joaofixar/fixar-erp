@@ -17,6 +17,7 @@ import { Aviso } from "../componentes/Aviso";
 import { Barra } from "../componentes/Barra";
 import { Botao } from "../componentes/Botao";
 import { Campo, Entrada } from "../componentes/Campo";
+import { Intervalo } from "../componentes/Data";
 import { Escolha } from "../componentes/Escolha";
 import { Grade, type ColunaDaGrade, type ControleDaGrade } from "../componentes/Grade";
 import { Paginacao } from "../componentes/Paginacao";
@@ -44,6 +45,7 @@ function contagem(total: number): string {
 
 function ControleDoFiltro({ campo, valor }: { campo: CampoDoFiltro; valor: string }) {
   if (campo.tipo === "escolha") return <Escolha opcoes={campo.opcoes ?? []} defaultValue={valor} />;
+  if (campo.tipo === "data") return <Intervalo nome={campo.id} />;
   return <Entrada defaultValue={valor} numero={campo.tipo === "numero"} />;
 }
 
@@ -244,7 +246,7 @@ function ListaDaAba({ fonte, aba = "", naAba = false, selo, tomarFoco = true, ho
             className="tw:flex tw:shrink-0 tw:flex-wrap tw:items-end tw:gap-x-3 tw:gap-y-2 tw:rounded-lg tw:border tw:border-line tw:bg-header tw:px-2.5 tw:py-2"
           >
             {lista.filtros.map((campo) => (
-              <Campo key={campo.id} nome={campo.id} rotulo={campo.rotulo} className="tw:w-52">
+              <Campo key={campo.id} nome={campo.id} rotulo={campo.rotulo} className={campo.tipo === "data" ? "tw:w-auto" : "tw:w-52"}>
                 <ControleDoFiltro campo={campo} valor={filtro[campo.id] ?? ""} />
               </Campo>
             ))}

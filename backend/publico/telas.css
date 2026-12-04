@@ -113,6 +113,9 @@
   .tw\:z-3 {
     z-index: 3;
   }
+  .tw\:z-30 {
+    z-index: 30;
+  }
   .tw\:col-span-1 {
     grid-column: span 1 / span 1;
   }
@@ -179,6 +182,9 @@
   .tw\:-mb-px {
     margin-bottom: -1px;
   }
+  .tw\:mb-1 {
+    margin-bottom: var(--tw-spacing);
+  }
   .tw\:mb-2 {
     margin-bottom: calc(var(--tw-spacing) * 2);
   }
@@ -202,6 +208,10 @@
   }
   .tw\:inline-flex {
     display: inline-flex;
+  }
+  .tw\:size-7 {
+    width: calc(var(--tw-spacing) * 7);
+    height: calc(var(--tw-spacing) * 7);
   }
   .tw\:size-icone {
     width: 1.15em;
@@ -234,8 +244,14 @@
   .tw\:w-7 {
     width: calc(var(--tw-spacing) * 7);
   }
+  .tw\:w-28 {
+    width: calc(var(--tw-spacing) * 28);
+  }
   .tw\:w-52 {
     width: calc(var(--tw-spacing) * 52);
+  }
+  .tw\:w-auto {
+    width: auto;
   }
   .tw\:w-full {
     width: 100%;
@@ -270,9 +286,18 @@
   .tw\:shrink-0 {
     flex-shrink: 0;
   }
+  .tw\:border-collapse {
+    border-collapse: collapse;
+  }
   .tw\:-translate-x-1\/2 {
     --tw-translate-x: calc(calc(1 / 2 * 100%) * -1);
     translate: var(--tw-translate-x) var(--tw-translate-y);
+  }
+  .tw\:-rotate-90 {
+    rotate: calc(90deg * -1);
+  }
+  .tw\:rotate-90 {
+    rotate: 90deg;
   }
   .tw\:resize-y {
     resize: vertical;
@@ -361,6 +386,10 @@
     border-style: var(--tw-border-style);
     border-width: 1px;
   }
+  .tw\:border-0 {
+    border-style: var(--tw-border-style);
+    border-width: 0px;
+  }
   .tw\:border-t {
     border-top-style: var(--tw-border-style);
     border-top-width: 1px;
@@ -424,6 +453,9 @@
   .tw\:bg-success-soft {
     background-color: var(--tw-color-success-soft);
   }
+  .tw\:bg-transparent {
+    background-color: transparent;
+  }
   .tw\:bg-veu {
     background-color: var(--tw-color-veu);
   }
@@ -442,8 +474,14 @@
   .tw\:p-\(--fx-celula\) {
     padding: var(--fx-celula);
   }
+  .tw\:p-0 {
+    padding: 0px;
+  }
   .tw\:p-1 {
     padding: var(--tw-spacing);
+  }
+  .tw\:p-2 {
+    padding: calc(var(--tw-spacing) * 2);
   }
   .tw\:p-3 {
     padding: calc(var(--tw-spacing) * 3);
@@ -507,6 +545,9 @@
   }
   .tw\:text-right {
     text-align: right;
+  }
+  .tw\:align-middle {
+    vertical-align: middle;
   }
   .tw\:text-cromado-rotulo {
     font-size: var(--tw-text-cromado-rotulo);
@@ -606,6 +647,9 @@
     color: var(--tw-color-muted);
   }
   @media (hover: hover) {
+    .tw\:hover\:bg-accent-soft:hover {
+      background-color: var(--tw-color-accent-soft);
+    }
     .tw\:hover\:bg-accent-strong:hover {
       background-color: var(--tw-color-accent-strong);
     }
@@ -658,6 +702,9 @@
   .tw\:data-disabled\:text-muted[data-disabled] {
     color: var(--tw-color-muted);
   }
+  .tw\:data-disabled\:opacity-40[data-disabled] {
+    opacity: 40%;
+  }
   .tw\:data-disabled\:opacity-55[data-disabled] {
     opacity: 55%;
   }
@@ -673,8 +720,29 @@
   .tw\:data-open\:border-accent[data-open] {
     border-color: var(--tw-color-accent);
   }
+  .tw\:data-outside\:text-muted[data-outside] {
+    color: var(--tw-color-muted);
+  }
   .tw\:data-pending\:opacity-70[data-pending] {
     opacity: 70%;
+  }
+  .tw\:data-range-end\:bg-accent[data-range-end] {
+    background-color: var(--tw-color-accent);
+  }
+  .tw\:data-range-end\:text-on-accent[data-range-end] {
+    color: var(--tw-color-on-accent);
+  }
+  .tw\:data-range-middle\:bg-accent-soft[data-range-middle] {
+    background-color: var(--tw-color-accent-soft);
+  }
+  .tw\:data-range-middle\:text-ink[data-range-middle] {
+    color: var(--tw-color-ink);
+  }
+  .tw\:data-range-start\:bg-accent[data-range-start] {
+    background-color: var(--tw-color-accent);
+  }
+  .tw\:data-range-start\:text-on-accent[data-range-start] {
+    color: var(--tw-color-on-accent);
   }
   .tw\:data-readonly\:bg-readonly[data-readonly] {
     background-color: var(--tw-color-readonly);
@@ -682,12 +750,33 @@
   .tw\:data-selected\:border-accent[data-selected] {
     border-color: var(--tw-color-accent);
   }
+  .tw\:data-selected\:bg-accent[data-selected] {
+    background-color: var(--tw-color-accent);
+  }
   .tw\:data-selected\:font-semibold[data-selected] {
     --tw-font-weight: var(--tw-font-weight-semibold);
     font-weight: var(--tw-font-weight-semibold);
   }
   .tw\:data-selected\:text-ink[data-selected] {
     color: var(--tw-color-ink);
+  }
+  .tw\:data-selected\:text-on-accent[data-selected] {
+    color: var(--tw-color-on-accent);
+  }
+  @media (hover: hover) {
+    .tw\:data-selected\:hover\:bg-accent[data-selected]:hover {
+      background-color: var(--tw-color-accent);
+    }
+  }
+  .tw\:data-range-middle\:data-selected\:bg-accent-soft[data-range-middle][data-selected] {
+    background-color: var(--tw-color-accent-soft);
+  }
+  .tw\:data-range-middle\:data-selected\:text-ink[data-range-middle][data-selected] {
+    color: var(--tw-color-ink);
+  }
+  .tw\:data-today\:font-semibold[data-today] {
+    --tw-font-weight: var(--tw-font-weight-semibold);
+    font-weight: var(--tw-font-weight-semibold);
   }
 }
 @layer base {
