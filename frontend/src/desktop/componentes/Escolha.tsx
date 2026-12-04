@@ -1,6 +1,7 @@
 // Escolha de um valor numa lista. Dentro de um Campo, o rótulo e o erro são os do campo.
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@ui-sdk/react/select";
 import { CONTROLE, cx } from "../classes";
+import { Icone } from "../icones";
 
 export type Opcao = { valor: string; rotulo: string };
 
@@ -19,18 +20,6 @@ type Props = {
 // Opção sem texto (o "nenhum" que o servidor manda) ainda precisa de altura na lista.
 const texto = (opcao: Opcao) => opcao.rotulo || "\u00a0";
 
-function Seta() {
-  return (
-    <svg
-      aria-hidden="true"
-      viewBox="0 0 24 24"
-      className="tw:size-3.5 tw:shrink-0 tw:fill-none tw:stroke-current tw:stroke-2 tw:text-muted"
-    >
-      <path d="m6 9 6 6 6-6" />
-    </svg>
-  );
-}
-
 export function Escolha({ opcoes, defaultValue, aoMudar, className, ...resto }: Props) {
   return (
     <Select
@@ -47,7 +36,7 @@ export function Escolha({ opcoes, defaultValue, aoMudar, className, ...resto }: 
         )}
       >
         <SelectValue className="tw:min-w-0 tw:truncate" />
-        <Seta />
+        <Icone nome="seta" className="tw:text-muted" />
       </SelectTrigger>
       <SelectContent
         sideOffset={2}

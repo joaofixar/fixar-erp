@@ -5,26 +5,12 @@
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { existsSync } from "node:fs";
-import { createRequire } from "node:module";
 import { createServer } from "node:net";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { after, before, test } from "node:test";
 import { fileURLToPath } from "node:url";
-
-function carregarPlaywright() {
-  const prefixos = [
-    process.env.PLAYWRIGHT_PREFIX,
-    join(homedir(), "AppData", "Local", "Temp", "fx-test-deps"),
-    "/tmp/fx-test-deps",
-  ].filter(Boolean);
-  for (const prefixo of prefixos) {
-    const pacote = join(prefixo, "node_modules", "playwright-core", "package.json");
-    if (!existsSync(pacote)) continue;
-    return createRequire(pacote)("playwright-core");
-  }
-  throw new Error("playwright-core ausente. Instale com: npm install --prefix /tmp/fx-test-deps playwright-core");
-}
+import { carregarPlaywright } from "./apoio/dependencias.mjs";
 
 function chrome() {
   const candidatos = [

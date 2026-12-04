@@ -20,6 +20,8 @@
   --text-passo: var(--fx-fonte);
   --text-passo--line-height: var(--fx-entrelinha);
   --spacing-campo: var(--fx-campo);
+  /* O ícone acompanha o texto ao lado dele. */
+  --spacing-icone: 1.15em;
 }
 
 /* Base dos componentes. O desktop não usa o preflight do Tailwind (ADR 0008): esta base

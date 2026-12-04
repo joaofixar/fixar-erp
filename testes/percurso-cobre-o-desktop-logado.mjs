@@ -3,31 +3,15 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { existsSync } from "node:fs";
-import { createRequire } from "node:module";
 import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { carregarPlaywright } from "./apoio/dependencias.mjs";
 
 const base = process.env.BASE_URL || "http://127.0.0.1:8080";
 const usuario = process.env.USUARIO_LOCAL || "fixar";
 const senha = process.env.SENHA_LOCAL || "fixar-local";
 const vazioDoSino = "Você não possui nenhuma mensagem ou alerta.";
-
-function carregarPlaywright() {
-  const prefixos = [
-    process.env.PLAYWRIGHT_PREFIX,
-    join(homedir(), "AppData", "Local", "Temp", "fx-test-deps"),
-    "/tmp/fx-test-deps",
-  ].filter(Boolean);
-  for (const prefixo of prefixos) {
-    const pacote = join(prefixo, "node_modules", "playwright-core", "package.json");
-    if (!existsSync(pacote)) continue;
-    return createRequire(pacote)("playwright-core");
-  }
-  throw new Error(
-    "playwright-core ausente. Instale com: npm install --prefix /tmp/fx-test-deps playwright-core",
-  );
-}
 
 function chrome() {
   const candidatos = [

@@ -10,6 +10,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@ui-sdk/react/tooltip";
 import * as React from "react";
 import { useAtalho } from "../atalhos";
 import { cx } from "../classes";
+import { Icone, type NomeDoIcone } from "../icones";
 import { Tecla } from "./Tecla";
 
 export type VarianteDoBotao = "primario" | "padrao" | "perigo" | "discreto";
@@ -33,13 +34,14 @@ export const DICA =
 
 type Props = Omit<React.ComponentProps<typeof Button>, "className" | "children"> & {
   variante?: VarianteDoBotao;
+  icone?: NomeDoIcone;
   atalho?: string;
   motivo?: string;
   className?: string;
   children: React.ReactNode;
 };
 
-export function Botao({ variante = "padrao", atalho, motivo, className, children, disabled, ...resto }: Props) {
+export function Botao({ variante = "padrao", icone, atalho, motivo, className, children, disabled, ...resto }: Props) {
   const botao = React.useRef<HTMLButtonElement>(null);
   const dica = useShortcutHint(atalho ?? "");
   useAtalho(atalho, () => botao.current?.click(), typeof children === "string" ? children : undefined);
@@ -55,6 +57,7 @@ export function Botao({ variante = "padrao", atalho, motivo, className, children
       data-variante={variante}
       className={cx(BASE, VARIANTES[variante], className)}
     >
+      {icone && <Icone nome={icone} />}
       {children}
       {atalho && <Tecla atalho={atalho} sobreAcento={variante === "primario"} />}
     </Button>

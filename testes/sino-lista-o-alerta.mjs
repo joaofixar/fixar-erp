@@ -1,27 +1,11 @@
 // O sino do shell abre o pop Alertas em cima da lista que o Hardness já monta.
 // A costura observada é o DOM do desktop: o botão, o pop e a lista #messageAlert.
 import assert from "node:assert/strict";
-import { existsSync, readFileSync } from "node:fs";
-import { createRequire } from "node:module";
+import { readFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
-
-function carregarJsdom() {
-  const prefixos = [
-    process.env.JSDOM_PREFIX,
-    join(homedir(), "AppData", "Local", "Temp", "fx-test-deps"),
-    "/tmp/fx-test-deps",
-  ].filter(Boolean);
-  for (const prefixo of prefixos) {
-    const pacote = join(prefixo, "node_modules", "jsdom", "package.json");
-    if (!existsSync(pacote)) continue;
-    return createRequire(pacote)("jsdom").JSDOM;
-  }
-  throw new Error(
-    "jsdom ausente. Instale com: npm install --prefix /tmp/fx-test-deps jsdom",
-  );
-}
+import { carregarJsdom } from "./apoio/dependencias.mjs";
 
 const JSDOM = carregarJsdom();
 

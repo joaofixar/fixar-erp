@@ -164,6 +164,7 @@ export function TelaDeLista({ fonte, selo, tomarFoco = true }: Props) {
         <Barra ladoDireito={selo && <span className="tw:rounded-sm tw:bg-accent-soft tw:px-1.5 tw:text-cromado-rotulo tw:text-accent">{selo}</span>}>
           <Botao
             variante="primario"
+            icone="incluir"
             atalho={ATALHOS.incluir}
             disabled={!lista.incluir.permitido}
             motivo={lista.incluir.motivo}
@@ -171,7 +172,7 @@ export function TelaDeLista({ fonte, selo, tomarFoco = true }: Props) {
           >
             Incluir
           </Botao>
-          <Botao atalho={ATALHOS.atualizar} onClick={() => setVersao((atual) => atual + 1)}>
+          <Botao icone="atualizar" atalho={ATALHOS.atualizar} onClick={() => setVersao((atual) => atual + 1)}>
             Atualizar
           </Botao>
         </Barra>
@@ -191,8 +192,10 @@ export function TelaDeLista({ fonte, selo, tomarFoco = true }: Props) {
             ))}
             <div className="tw:ml-auto tw:flex tw:items-center tw:gap-1.5">
               <AtalhoDoFiltro filtro={formularioDoFiltro} />
-              <Botao type="submit">Filtrar</Botao>
-              <Botao onClick={limpar} disabled={!filtrado} motivo="Nenhum filtro aplicado.">
+              <Botao type="submit" icone="filtrar">
+                Filtrar
+              </Botao>
+              <Botao icone="limpar" onClick={limpar} disabled={!filtrado} motivo="Nenhum filtro aplicado.">
                 Limpar
               </Botao>
             </div>

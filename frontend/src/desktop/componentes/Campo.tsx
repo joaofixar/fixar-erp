@@ -7,8 +7,10 @@
 import { Field, FieldDescription, FieldError, FieldLabel } from "@ui-sdk/react/field";
 import { Input } from "@ui-sdk/react/input";
 import { Textarea } from "@ui-sdk/react/textarea";
+import { useMaskito } from "@maskito/react";
 import type * as React from "react";
 import { CONTROLE, cx } from "../classes";
+import { comMascara, EXEMPLOS, MASCARAS, type Mascara } from "../mascaras";
 
 type CampoProps = {
   rotulo: string;
@@ -49,19 +51,26 @@ export function Campo({ rotulo, nome, erro, descricao, desabilitado, className, 
   );
 }
 
-type EntradaProps = Omit<React.ComponentProps<typeof Input>, "className"> & {
+type EntradaProps = Omit<React.ComponentProps<typeof Input>, "className" | "defaultValue" | "ref"> & {
+  defaultValue?: string;
   // Número alinha à direita, com as casas alinhadas.
   numero?: boolean;
+  // O formato do dado (mascaras.ts): o campo põe a pontuação e mostra o exemplo vazio.
+  mascara?: Mascara;
   className?: string;
 };
 
-export function Entrada({ numero, className, ...resto }: EntradaProps) {
+export function Entrada({ numero, mascara, defaultValue, placeholder, className, ...resto }: EntradaProps) {
+  const comFormato = useMaskito({ options: mascara ? MASCARAS[mascara] : null });
   return (
     <Input
       autoComplete="off"
-      inputMode={numero ? "decimal" : undefined}
+      inputMode={numero ? "decimal" : mascara && mascara !== "cnpj" ? "numeric" : undefined}
       {...resto}
-      className={cx(CONTROLE, numero && "tw:text-right tw:tabular-nums", className)}
+      ref={comFormato}
+      defaultValue={mascara && defaultValue ? comMascara(defaultValue, mascara) : defaultValue}
+      placeholder={placeholder ?? (mascara ? EXEMPLOS[mascara] || undefined : undefined)}
+      className={cx(CONTROLE, numero && "tw:text-right tw:tabular-nums", mascara && "tw:tabular-nums", className)}
     />
   );
 }

@@ -1,5 +1,6 @@
 // Os componentes do desktop do FX ERP. Tela nova se monta com o que sai daqui.
 export { ATALHOS, useAtalho, type Acao } from "./atalhos";
+export { ICONES, Icone, type NomeDoIcone } from "./icones";
 export { Abas, type Aba } from "./componentes/Abas";
 export { Aviso, type TomDoAviso } from "./componentes/Aviso";
 export { Barra } from "./componentes/Barra";
