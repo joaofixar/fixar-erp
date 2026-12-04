@@ -20,6 +20,26 @@ class Regras
     }
 
     /**
+     * O registro $id é desta tela? Duas telas sobre a mesma tabela (clientes e fornecedores na D024)
+     * respondem cada uma pelo seu recorte. Não sendo, a tela não abre nem grava o registro.
+     */
+    public function pertence(Contexto $contexto, string $id): bool
+    {
+        return true;
+    }
+
+    /**
+     * Erros por campo, depois da validação do formulário e antes de gravar (o restricaoIncluirUpdate
+     * da configuracoes/<T>.php). Lista vazia = pode gravar.
+     *
+     * @return array<string, string> campo => mensagem
+     */
+    public function erros(Contexto $contexto, Pedido $pedido): array
+    {
+        return array();
+    }
+
+    /**
      * SQL que roda na mesma transação, depois do INSERT (o insertAfter da configuracoes/<T>.php).
      *
      * @return list<string>

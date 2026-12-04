@@ -1,0 +1,281 @@
+<?php
+
+namespace Fx\Framework\Json;
+
+use Fx\Framework\Contexto;
+use Fx\Framework\Definicao;
+use Fx\Framework\Formulario\Gravacao;
+use Fx\Framework\Grade\Celula;
+use Fx\Framework\Pedido;
+use Fx\Framework\Resposta;
+use Fx\Framework\Tela\Base;
+
+/**
+ * A mesma Definicao que o Html desenha, no formato que o desktop novo lê
+ * (frontend/src/desktop/tela/contrato.ts, docs/adr/0020). Só monta arrays: quem lê a base é o serviço.
+ *
+ * Chaves que o campo e a coluna podem trazer além das do legado, todas opcionais:
+ *   coluna: id (estável), tipo ('texto', 'numero', 'data'), estreita, titulo (nomeia o registro)
+ *   campo:  secao, grupo, largura (de 1 a 12), desenho (tipo no desktop, quando difere do type),
+ *           quando (array('campo' => ..., 'valores' => array(...))), confere (nome da consulta),
+ *           descricao, maximo
+ */
+final class Desenho
+{
+    private const TIPOS = array(
+        'text' => 'texto',
+        'textarea' => 'area',
+        'select' => 'escolha',
+        'data' => 'data',
+        'hidden' => 'oculto',
+        'cep' => 'cep',
+        'cnpj' => 'cnpj',
+        'cpf' => 'cpf',
+    );
+
+    private const FILTROS = array('texto' => 'texto', 'numero' => 'numero', 'select' => 'escolha');
+
+    public static function lista(Base $tela, Definicao $definicao, Resposta $resposta, Pedido $pedido, ?string $recusa): array
+    {
+        $colunas = array();
+        foreach ($resposta->colunas as $coluna) {
+            if (!is_array($coluna) || ($coluna['colunaTipo'] ?? '') === 'livre') {
+                continue;
+            }
+            $colunas[] = $coluna;
+        }
+        $chave = '';
+        $titulo = '';
+        foreach ($definicao->colunas as $coluna) {
+            if (is_array($coluna) && !empty($coluna['chavePrimaria'])) {
+                $chave = (string) ($coluna['colunaValor'] ?? '');
+            }
+            if (is_array($coluna) && !empty($coluna['titulo'])) {
+                $titulo = (string) ($coluna['colunaValor'] ?? '');
+            }
+        }
+        $linhas = array();
+        foreach ($resposta->linhas as $linha) {
+            if (!is_array($linha)) {
+                continue;
+            }
+            $celulas = array();
+            foreach ($colunas as $coluna) {
+                $celulas[] = Celula::texto($coluna, $linha);
+            }
+            $linhas[] = array(
+                'chave' => (string) ($linha[$chave] ?? ''),
+                'titulo' => (string) ($linha[$titulo] ?? ''),
+                'celulas' => $celulas,
+            );
+        }
+        $filtros = array();
+        foreach ($definicao->filtros as $id => $filtro) {
+            if (!is_array($filtro)) {
+                continue;
+            }
+            $tipo = self::FILTROS[strtolower((string) ($filtro['tipo'] ?? 'texto'))] ?? null;
+            // Filtro de intervalo de data ainda não tem controle no desktop novo.
+            if ($tipo === null) {
+                continue;
+            }
+            $item = array('id' => (string) $id, 'rotulo' => (string) ($filtro['titulo'] ?? ''), 'tipo' => $tipo);
+            if ($tipo === 'escolha') {
+                $item['opcoes'] = self::opcoes($filtro['select'] ?? array());
+            }
+            $filtros[] = $item;
+        }
+        $tamanho = $tela->tamanho();
+        return array(
+            'titulo' => $tela->nome(),
+            'colunas' => array_map(static fn(array $coluna): array => self::coluna($coluna), $colunas),
+            'filtros' => $filtros,
+            'linhas' => $linhas,
+            'total' => $resposta->total ?? count($linhas),
+            'pagina' => max(1, $pedido->pagina),
+            'porPagina' => $pedido->tamanho,
+            'incluir' => self::permissao($recusa),
+            'edicao' => $tela->edicao() === 'ficha' ? 'ficha' : 'janela',
+            'janela' => array('incluir' => $tela->titulo(), 'editar' => $tela->tituloEditar(), 'largura' => $tamanho[0]),
+        );
+    }
+
+    /**
+     * @param array<string, mixed> $valores o registro lido; vazio na inclusão
+     */
+    public static function formulario(Definicao $definicao, array $valores, ?string $acaoId, ?string $recusa, array $cabecalho): array
+    {
+        $campos = array();
+        $secoes = array();
+        foreach ($definicao->campos as $id => $campo) {
+            $id = (string) $id;
+            $tipo = self::tipo($campo);
+            if (!is_array($campo) || $tipo === null) {
+                continue;
+            }
+            $item = array(
+                'id' => $id,
+                'rotulo' => self::rotulo((string) ($campo['label'] ?? '')),
+                'tipo' => $tipo,
+                'valor' => self::valor($campo, $valores, $id, $acaoId),
+            );
+            if ($tipo === 'escolha') {
+                $item['opcoes'] = self::opcoes($campo['select'] ?? array());
+            }
+            if (($campo['validacao'] ?? '') === 'naoVazio') {
+                $item['obrigatorio'] = true;
+            }
+            if (Gravacao::bloqueado($campo)) {
+                $item['somenteLeitura'] = true;
+            }
+            // length do legado: tamanho da caixa e limite do texto. No textarea são linhas e colunas.
+            $maximo = (int) ($campo['maximo'] ?? ($tipo === 'area' ? 0 : ($campo['length'][1] ?? 0)));
+            if ($maximo > 0 && in_array($tipo, array('texto', 'area', 'inteiro'), true)) {
+                $item['maximo'] = $maximo;
+            }
+            // Formulario\Gravacao grava em maiúsculas, salvo campo que declara 'uppercase'.
+            if (in_array($tipo, array('texto', 'area'), true) && !array_key_exists('uppercase', $campo)) {
+                $item['maiusculas'] = true;
+            }
+            if (isset($definicao->dependencias[$id]['campo'])) {
+                $item['dependeDe'] = (string) $definicao->dependencias[$id]['campo'];
+            }
+            foreach (array('largura', 'quando', 'confere', 'descricao') as $chave) {
+                if (isset($campo[$chave])) {
+                    $item[$chave] = $campo[$chave];
+                }
+            }
+            $campos[] = $item;
+            if ($tipo !== 'oculto' && isset($campo['secao'])) {
+                $secao = (string) $campo['secao'];
+                $grupo = (string) ($campo['grupo'] ?? '');
+                $secoes[$secao][$grupo][] = $id;
+            }
+        }
+        $saida = array(
+            'chave' => (string) $acaoId,
+            'campos' => $campos,
+            'gravar' => self::permissao($recusa),
+        );
+        if ($secoes !== array()) {
+            $saida['secoes'] = array();
+            foreach ($secoes as $secao => $grupos) {
+                $lista = array();
+                foreach ($grupos as $grupo => $ids) {
+                    $lista[] = array('rotulo' => (string) $grupo, 'campos' => $ids);
+                }
+                $saida['secoes'][] = array('id' => self::slug((string) $secao), 'rotulo' => (string) $secao, 'grupos' => $lista);
+            }
+        }
+        if ($cabecalho !== array()) {
+            $saida['cabecalho'] = $cabecalho;
+        }
+        return $saida;
+    }
+
+    /**
+     * @param array<string, string> $erros os do Resultado: chave com "_" na frente não é de um campo só
+     */
+    public static function recusa(array $erros): array
+    {
+        $porCampo = array();
+        $gerais = array();
+        foreach ($erros as $campo => $mensagem) {
+            if (str_starts_with((string) $campo, '_')) {
+                $gerais[] = (string) $mensagem;
+            } else {
+                $porCampo[(string) $campo] = (string) $mensagem;
+            }
+        }
+        $saida = array('ok' => false, 'erros' => (object) $porCampo);
+        if ($gerais !== array()) {
+            $saida['geral'] = implode(' ', $gerais);
+        }
+        return $saida;
+    }
+
+    /** As opções de um select do legado (title, value) no formato do desktop. */
+    public static function opcoes(mixed $select): array
+    {
+        $opcoes = array();
+        foreach (is_array($select) ? $select : array() as $opcao) {
+            if (is_array($opcao) && array_key_exists('value', $opcao)) {
+                $opcoes[] = array('valor' => (string) $opcao['value'], 'rotulo' => self::rotulo((string) ($opcao['title'] ?? '')));
+            }
+        }
+        return $opcoes;
+    }
+
+    public static function permissao(?string $recusa): array
+    {
+        return $recusa === null || $recusa === ''
+            ? array('permitido' => true)
+            : array('permitido' => false, 'motivo' => $recusa);
+    }
+
+    private static function coluna(array $coluna): array
+    {
+        $valor = trim((string) ($coluna['colunaValor'] ?? ''));
+        $id = (string) ($coluna['id'] ?? '');
+        if ($id === '') {
+            $id = preg_match('/\bas\s+`?([A-Za-z_][A-Za-z0-9_]*)`?\s*$/i', $valor, $apelido) === 1 ? $apelido[1] : $valor;
+        }
+        $tipo = (string) ($coluna['tipo'] ?? 'texto');
+        $saida = array(
+            'id' => $id,
+            'rotulo' => self::rotulo((string) ($coluna['colunaTitulo'] ?? '')),
+            'tipo' => in_array($tipo, array('texto', 'numero', 'data'), true) ? $tipo : 'texto',
+        );
+        if (!empty($coluna['estreita'])) {
+            $saida['estreita'] = true;
+        }
+        return $saida;
+    }
+
+    /** O tipo do campo no desktop; null = não é campo (botão, título, campo de apoio do legado). */
+    private static function tipo(mixed $campo): ?string
+    {
+        if (!is_array($campo)) {
+            return null;
+        }
+        $tipo = (string) ($campo['type'] ?? 'text');
+        if ($tipo === 'hidden') {
+            return empty($campo['reject']) ? 'oculto' : null;
+        }
+        if (!empty($campo['reject'])) {
+            return null;
+        }
+        if (isset($campo['desenho']) && is_string($campo['desenho'])) {
+            return $campo['desenho'];
+        }
+        return self::TIPOS[$tipo] ?? null;
+    }
+
+    private static function valor(array $campo, array $valores, string $id, ?string $acaoId): string
+    {
+        if (array_key_exists($id, $valores)) {
+            return is_array($valores[$id]) ? '' : (string) $valores[$id];
+        }
+        // Na inclusão vale o valor inicial que o formulário declara.
+        if (($acaoId === null || $acaoId === '') && isset($campo['value']) && is_scalar($campo['value'])) {
+            return (string) $campo['value'];
+        }
+        return '';
+    }
+
+    /** O rótulo do legado traz "<br>" e espaços de alinhamento. */
+    private static function rotulo(string $texto): string
+    {
+        $limpo = preg_replace('/\s+/u', ' ', strip_tags(str_ireplace(array('<br>', '</br>', '<br/>', '<br />'), ' ', $texto)));
+        return trim(html_entity_decode((string) $limpo, ENT_QUOTES | ENT_HTML5, 'UTF-8'));
+    }
+
+    private static function slug(string $texto): string
+    {
+        $semAcento = strtr(mb_strtolower($texto, 'UTF-8'), array(
+            'á' => 'a', 'à' => 'a', 'ã' => 'a', 'â' => 'a', 'é' => 'e', 'ê' => 'e', 'í' => 'i',
+            'ó' => 'o', 'õ' => 'o', 'ô' => 'o', 'ú' => 'u', 'ü' => 'u', 'ç' => 'c',
+        ));
+        return trim((string) preg_replace('/[^a-z0-9]+/', '-', $semAcento), '-');
+    }
+}

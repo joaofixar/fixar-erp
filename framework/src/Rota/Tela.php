@@ -8,15 +8,23 @@ use Fx\Framework\Contexto;
 use Fx\Framework\Pilha;
 use Fx\Framework\Servico\Grade;
 use Fx\Framework\Servico\Gravacao;
+use Fx\Framework\Servico\Json;
 use Fx\Framework\Tela\Base;
 
 /**
  * /fx/{modulo}/{tela}/[form/]: acha a tela em backend/prog/{modulo}/{tela}/ e entrega ao serviço.
  * Não conhece nenhuma tela.
+ *
+ * O mesmo endereço responde de dois jeitos (docs/adr/0020). Sem $formato, o HTML que a janela do
+ * Hardness recebe; para a tela de desenho 'react', esse HTML é só o nó em que o desktop novo a
+ * monta. Com $formato 'json', os dados da tela (Servico\Json), e 401 no lugar do desvio para o
+ * login: quem pede dado não pode receber a página de login como resposta.
  */
 final class Tela
 {
     public const SEM_PERMISSAO = Base::SEM_PERMISSAO;
+    public const SEM_SESSAO = 'A sessão terminou. Entre de novo para continuar.';
+    public const TIPO_JSON = 'application/json; charset=utf-8';
 
     public static function atender(
         bool $temEmpresa,
@@ -40,13 +48,16 @@ final class Tela
         int $usuario = 0,
         // O que o legado lê do $g: C031, empresaAtual, usuarioAtual; e o ip da auditoria.
         array $hardness = array(),
+        string $formato = '',
+        bool $envio = false,
     ): array {
+        $json = $formato === 'json';
         if (!$temEmpresa) {
-            return self::pagina(302, '', '/login');
+            return $json ? self::dados(Json::erro(401, self::SEM_SESSAO)) : self::pagina(302, '', '/login');
         }
         $classe = self::classe($modulo, $tela);
         if ($classe === null) {
-            return self::pagina(404, '');
+            return $json ? self::dados(Json::erro(404, 'Tela não encontrada.')) : self::pagina(404, '');
         }
         /** @var Base $instancia */
         $instancia = new $classe();
@@ -63,6 +74,12 @@ final class Tela
             raiz: $raiz,
         );
         $caminhoLimpo = trim($caminho, '/');
+        if ($json) {
+            return self::dados(Json::atender($instancia, $contexto, $caminhoLimpo, $query, $post, $envio));
+        }
+        if ($instancia->desenho() === 'react') {
+            return self::pagina(200, self::noDoReact($instancia, $caminhoLimpo, $query));
+        }
         if ($caminhoLimpo === 'form' || str_starts_with($caminhoLimpo, 'form/')) {
             $definicao = $instancia->formulario($contexto);
             if ($definicao === null) {
@@ -123,5 +140,32 @@ final class Tela
     private static function pagina(int $status, string $corpo, string $destino = ''): array
     {
         return array('status' => $status, 'destino' => $destino, 'corpo' => $corpo);
+    }
+
+    /**
+     * @param array{status: int, dados: array} $resposta
+     */
+    private static function dados(array $resposta): array
+    {
+        $corpo = json_encode($resposta['dados'], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
+        return array(
+            'status' => $resposta['status'],
+            'destino' => '',
+            'corpo' => $corpo === false ? '{"erro":"Resposta ilegível."}' : $corpo,
+            'tipo' => self::TIPO_JSON,
+        );
+    }
+
+    /**
+     * O nó em que o desktop monta a tela (frontend/src/telas.tsx). ficha/?acaoId= abre o registro
+     * em aba própria; sem acaoId é a inclusão.
+     */
+    private static function noDoReact(Base $tela, string $caminho, string $query): string
+    {
+        $atributos = ' data-fx-tela="' . htmlspecialchars($tela->rota(), ENT_QUOTES) . '"';
+        if ($caminho === 'ficha' || str_starts_with($caminho, 'ficha/')) {
+            $atributos .= ' data-fx-ficha="' . htmlspecialchars(self::identificador(Consulta::valor($query, 'acaoId')), ENT_QUOTES) . '"';
+        }
+        return '<div' . $atributos . '></div>';
     }
 }

@@ -21,10 +21,14 @@ use Fx\Framework\Tela\Regras;
 /**
  * Abre o formulário de uma tela e grava: permissão, validação, transação com os ganchos das Regras,
  * arquivo enviado e a auditoria T162 depois do commit.
+ *
+ * executar() faz o trabalho e devolve o Resultado; atender() desenha esse resultado em HTML.
+ * O desenho em JSON (Servico\Json) parte do mesmo executar().
  */
 final class Gravacao
 {
     private const FALHA_BANCO = 'Não foi possível gravar na base local.';
+    public const FORA_DA_TELA = 'Este registro não é desta tela.';
 
     /**
      * @param array{nome?: string, origem?: string}|null $arquivo o arquivo enviado, já conferido pelo PHP
@@ -40,6 +44,27 @@ final class Gravacao
         string $diretorioArquivo,
         string $divId,
     ): string {
+        $resultado = self::executar($tela, $definicao, $contexto, $query, $post, $gravar, $arquivo, $diretorioArquivo, $divId);
+        if ($resultado->gravou) {
+            return Fragmento::comandos($resultado->comandos, $resultado->pedido);
+        }
+        return self::mostrar($resultado->definicao, $resultado->pedido, $resultado->erros);
+    }
+
+    /**
+     * @param array{nome?: string, origem?: string}|null $arquivo o arquivo enviado, já conferido pelo PHP
+     */
+    public static function executar(
+        Base $tela,
+        Definicao $definicao,
+        Contexto $contexto,
+        string $query,
+        array $post,
+        bool $gravar,
+        ?array $arquivo,
+        string $diretorioArquivo,
+        string $divId,
+    ): Resultado {
         $definicao = Pilha::aplicar($definicao, $contexto->camadas);
         $regras = $tela->regras();
         $banco = $contexto->banco;
@@ -72,21 +97,28 @@ final class Gravacao
             $acaoId !== '' ? $acaoId : null,
             divId: $divId,
         );
+        if ($acaoId !== '' && !$regras->pertence($contexto, $acaoId)) {
+            return new Resultado($definicao, $pedido, array('_permissao' => self::FORA_DA_TELA));
+        }
         if ($recusaArquivo !== null) {
-            return self::mostrar($definicao, $pedido, array('_arquivo' => $recusaArquivo));
+            return new Resultado($definicao, $pedido, array('_arquivo' => $recusaArquivo));
         }
         if (!$gravar) {
-            return self::mostrar($definicao, $pedido, array());
+            return new Resultado($definicao, $pedido);
         }
         // A pilha já foi aplicada acima: o motor não aplica de novo.
         $semCamadas = clone $contexto;
         $semCamadas->camadas = array();
         $resposta = Motor::abrir($semCamadas, $definicao, $pedido);
         if ($resposta->erros !== array() || $resposta->sql === '') {
-            return self::mostrar($definicao, $pedido, $resposta->erros);
+            return new Resultado($definicao, $pedido, $resposta->erros);
+        }
+        $errosDaTela = $regras->erros($contexto, $pedido);
+        if ($errosDaTela !== array()) {
+            return new Resultado($definicao, $pedido, $errosDaTela);
         }
         if ($banco === null || !$banco->iniciar()) {
-            return self::mostrar($definicao, $pedido, array('_banco' => self::FALHA_BANCO));
+            return new Resultado($definicao, $pedido, array('_banco' => self::FALHA_BANCO));
         }
         $inserindo = $pedido->acaoId === null || $pedido->acaoId === '';
         $antes = $inserindo ? array() : self::registroAtual($banco, $definicao, (string) $pedido->acaoId);
@@ -106,12 +138,12 @@ final class Gravacao
             $falha = self::guardarArquivo($regras, $diretorioArquivo, $id, $nomeArquivo, $origemArquivo);
             if ($falha !== null) {
                 $banco->desfazer();
-                return self::mostrar($definicao, $pedido, array('_arquivo' => $falha));
+                return new Resultado($definicao, $pedido, array('_arquivo' => $falha));
             }
         }
         if (!$banco->confirmar()) {
             $banco->desfazer();
-            return self::mostrar($definicao, $pedido, array('_banco' => self::FALHA_BANCO));
+            return new Resultado($definicao, $pedido, array('_banco' => self::FALHA_BANCO));
         }
         // A T162 é MyISAM e não entra na transação: só audita o que foi confirmado.
         // shortcut: falha na auditoria não desfaz a gravação nem avisa; quando houver log do fx, registrar ali.
@@ -127,7 +159,7 @@ final class Gravacao
         if ($auditoria !== '') {
             $banco->executar($auditoria);
         }
-        return Fragmento::comandos($resposta->comandos, $pedido);
+        return new Resultado($definicao, $pedido, gravou: true, comandos: $resposta->comandos, id: $id);
     }
 
     private static function guardarArquivo(Regras $regras, string $diretorio, string $id, string $nome, string $origem): ?string
@@ -138,11 +170,11 @@ final class Gravacao
         return Arquivo::guardar($origem, $regras->destinoArquivo($diretorio, $id, $nome)) ? null : Regras::FALHA_ARQUIVO;
     }
 
-    private static function desfazer(Conexao $banco, Definicao $definicao, Pedido $pedido): string
+    private static function desfazer(Conexao $banco, Definicao $definicao, Pedido $pedido): Resultado
     {
         $banco->desfazer();
         $erro = $banco->erro();
-        return self::mostrar($definicao, $pedido, array('_banco' => $erro !== '' ? $erro : self::FALHA_BANCO));
+        return new Resultado($definicao, $pedido, array('_banco' => $erro !== '' ? $erro : self::FALHA_BANCO));
     }
 
     private static function registroAtual(Conexao $banco, Definicao $definicao, string $id): array

@@ -28,6 +28,12 @@ abstract class Base
         return $this->titulo();
     }
 
+    /** Como a tela se chama no menu e na aba, no termo do GLOSSARY.md. */
+    public function nome(): string
+    {
+        return $this->titulo();
+    }
+
     /** @return array{0: int, 1: int} largura e altura da janela de inclusão */
     public function tamanho(): array
     {
@@ -95,6 +101,50 @@ abstract class Base
     public function abas(?string $acaoId, Contexto $contexto): array
     {
         return array();
+    }
+
+    /**
+     * Quem desenha a tela: 'html' é o fragmento do motor dentro da janela do Hardness; 'react' é a
+     * tela do desktop novo, que pede os dados em JSON pela mesma rota (docs/adr/0020).
+     */
+    public function desenho(): string
+    {
+        return 'html';
+    }
+
+    /**
+     * Como a edição abre no desktop novo: 'janela' sobre a lista, ou 'ficha' em aba própria.
+     */
+    public function edicao(): string
+    {
+        return 'janela';
+    }
+
+    /**
+     * O cabeçalho da ficha de um registro: array('titulo' => ..., 'resumo' => lista de
+     * array('rotulo' => ..., 'valor' => ...), 'selos' => lista de textos). Vazio = sem cabeçalho.
+     */
+    public function cabecalho(Contexto $contexto, array $valores, ?string $acaoId): array
+    {
+        return array();
+    }
+
+    /**
+     * Pergunta que a tela responde sem gravar (GET consulta/{nome}/), como conferir um CNPJ ao sair
+     * do campo. null = a tela não conhece a pergunta.
+     */
+    public function consulta(string $nome, Contexto $contexto, array $dados): ?array
+    {
+        return null;
+    }
+
+    /**
+     * Ação que grava fora do formulário (POST comando/{nome}/), como reativar um cadastro.
+     * null = a tela não conhece a ação.
+     */
+    public function comando(string $nome, Contexto $contexto, array $dados): ?array
+    {
+        return null;
     }
 
     public function regras(): Regras

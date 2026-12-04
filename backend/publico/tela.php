@@ -124,6 +124,11 @@ if ($banco !== null && $empresa > 0) {
     }
 }
 
+// O desktop novo pede os dados da tela em JSON pelo mesmo endereço (docs/adr/0020).
+$formato = (string) ($_GET['formato'] ?? '') === 'json'
+    || str_contains((string) ($_SERVER['HTTP_ACCEPT'] ?? ''), 'application/json') ? 'json' : '';
+$envio = ($_SERVER['REQUEST_METHOD'] ?? '') === 'POST';
+
 $divId = Tela::identificador((string) ($_POST['divId'] ?? ''));
 $divPai = Tela::identificador((string) ($_POST['divIdParent'] ?? ''));
 $gravar = ($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && (string) ($_POST['gravar'] ?? '') === '1';
@@ -149,8 +154,15 @@ $resposta = Tela::atender(
     $perfil,
     $usuario,
     $hardness,
+    $formato,
+    $envio,
 );
 http_response_code($resposta['status']);
+if (isset($resposta['tipo'])) {
+    header('Content-Type: ' . $resposta['tipo']);
+    // Dado de tela não fica em cache de navegador nem de proxy.
+    header('Cache-Control: no-store');
+}
 if ($resposta['destino'] !== '') {
     header('Location: ' . $resposta['destino']);
 }

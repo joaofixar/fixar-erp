@@ -1,0 +1,156 @@
+<?php
+
+namespace Fx\Framework\Servico;
+
+use Fx\Framework\Consulta;
+use Fx\Framework\Contexto;
+use Fx\Framework\Formulario\Opcoes;
+use Fx\Framework\Json\Desenho;
+use Fx\Framework\Pedido;
+use Fx\Framework\Pilha;
+use Fx\Framework\Tela as Motor;
+use Fx\Framework\Tela\Base;
+
+/**
+ * A mesma tela, respondida em JSON para o desktop novo (docs/adr/0020). O caminho depois de
+ * /fx/{modulo}/{tela}/ diz o que se pede:
+ *
+ *   GET   (vazio)               a lista: colunas, filtros, linhas da página e o total
+ *   GET   form/?acaoId=         o formulário, com o registro ou os valores iniciais
+ *   POST  form/                 grava; devolve a chave, ou os erros por campo
+ *   GET   form/opcoes/?campo=&valor=   as opções de um campo que depende de outro (cidade pela UF)
+ *   GET   consulta/{nome}/      pergunta da tela, sem gravar (Tela\Base::consulta)
+ *   POST  comando/{nome}/       ação da tela fora do formulário (Tela\Base::comando)
+ *
+ * Quem não tem a C029 da tela não lê nada dela: aqui a permissão vale também para abrir.
+ */
+final class Json
+{
+    private const TAMANHO = 20;
+    public const SEM_ACESSO = 'Você não possui permissão para abrir esta tela.';
+    public const FALHA_LEITURA = 'Não foi possível ler os dados na base.';
+    private const NAO_ACHADO = 'Não encontrado.';
+
+    /**
+     * @return array{status: int, dados: array}
+     */
+    public static function atender(Base $tela, Contexto $contexto, string $caminho, string $query, array $post, bool $envio): array
+    {
+        $permissao = $tela->permissao();
+        if ($permissao !== null && !$contexto->pode($permissao)) {
+            return self::erro(403, self::SEM_ACESSO);
+        }
+        $partes = $caminho === '' ? array() : explode('/', $caminho);
+        $primeira = $partes[0] ?? '';
+        $segunda = $partes[1] ?? '';
+        if ($primeira === '') {
+            return $envio ? self::erro(405, 'A lista só se lê.') : self::lista($tela, $contexto, $query);
+        }
+        if ($primeira === 'form' && $segunda === 'opcoes' && !$envio) {
+            return self::opcoes($tela, $contexto, $query);
+        }
+        if ($primeira === 'form' && $segunda === '') {
+            return $envio ? self::gravar($tela, $contexto, $query, $post) : self::formulario($tela, $contexto, $query);
+        }
+        if ($primeira === 'consulta' && $segunda !== '' && !$envio) {
+            $resposta = $tela->consulta($segunda, $contexto, Consulta::valores($query));
+            return $resposta === null ? self::erro(404, self::NAO_ACHADO) : array('status' => 200, 'dados' => $resposta);
+        }
+        if ($primeira === 'comando' && $segunda !== '' && $envio) {
+            $resposta = $tela->comando($segunda, $contexto, $post);
+            return $resposta === null ? self::erro(404, self::NAO_ACHADO) : array('status' => 200, 'dados' => $resposta);
+        }
+        return self::erro(404, self::NAO_ACHADO);
+    }
+
+    public static function erro(int $status, string $mensagem): array
+    {
+        return array('status' => $status, 'dados' => array('erro' => $mensagem));
+    }
+
+    private static function lista(Base $tela, Contexto $contexto, string $query): array
+    {
+        $definicao = $tela->grade($contexto);
+        if ($definicao === null) {
+            return self::erro(404, self::NAO_ACHADO);
+        }
+        $pagina = (int) Consulta::valor($query, 'pagina');
+        // O filtro vem inteiro no pedido: quem lembra o filtro da pessoa é a tela do desktop.
+        $pedido = new Pedido(
+            $tela->rota(),
+            Consulta::filtro($query, $definicao->filtros),
+            pagina: $pagina > 0 ? $pagina : 1,
+            tamanho: self::TAMANHO,
+        );
+        $resposta = Motor::abrir($contexto, $definicao, $pedido);
+        if ($resposta->erros !== array()) {
+            return self::erro(500, self::FALHA_LEITURA);
+        }
+        $recusa = self::recusaDeGravar($tela, $contexto, new Pedido($tela->rota() . 'form/'));
+        return array('status' => 200, 'dados' => Desenho::lista($tela, $definicao, $resposta, $pedido, $recusa));
+    }
+
+    private static function formulario(Base $tela, Contexto $contexto, string $query): array
+    {
+        $definicao = $tela->formulario($contexto);
+        if ($definicao === null) {
+            return self::erro(404, self::NAO_ACHADO);
+        }
+        $resultado = Gravacao::executar($tela, $definicao, $contexto, $query, array(), false, null, '', '');
+        $acaoId = $resultado->pedido->acaoId;
+        if ($resultado->erros !== array() || ($acaoId !== null && $resultado->pedido->campos === array())) {
+            return self::erro(404, self::NAO_ACHADO);
+        }
+        return array('status' => 200, 'dados' => Desenho::formulario(
+            $resultado->definicao,
+            $resultado->pedido->campos,
+            $acaoId,
+            self::recusaDeGravar($tela, $contexto, $resultado->pedido),
+            $tela->cabecalho($contexto, $resultado->pedido->campos, $acaoId),
+        ));
+    }
+
+    private static function gravar(Base $tela, Contexto $contexto, string $query, array $post): array
+    {
+        $definicao = $tela->formulario($contexto);
+        if ($definicao === null) {
+            return self::erro(404, self::NAO_ACHADO);
+        }
+        $resultado = Gravacao::executar($tela, $definicao, $contexto, $query, $post, true, null, '', '');
+        if (!$resultado->gravou) {
+            return array('status' => 200, 'dados' => Desenho::recusa($resultado->erros));
+        }
+        return array('status' => 200, 'dados' => array('ok' => true, 'chave' => $resultado->id));
+    }
+
+    private static function opcoes(Base $tela, Contexto $contexto, string $query): array
+    {
+        $definicao = $tela->formulario($contexto);
+        $campo = Consulta::valor($query, 'campo');
+        if ($definicao === null) {
+            return self::erro(404, self::NAO_ACHADO);
+        }
+        $definicao = Pilha::aplicar($definicao, $contexto->camadas);
+        if (!isset($definicao->campos[$campo], $definicao->dependencias[$campo])) {
+            return self::erro(404, self::NAO_ACHADO);
+        }
+        $dependencia = $definicao->dependencias[$campo];
+        $resolvidos = Opcoes::resolver(
+            $contexto->banco,
+            array($campo => $definicao->campos[$campo]),
+            array((string) $dependencia['campo'] => Consulta::valor($query, 'valor')),
+            array($campo => $dependencia),
+        );
+        return array('status' => 200, 'dados' => array('opcoes' => Desenho::opcoes($resolvidos[$campo]['select'] ?? array())));
+    }
+
+    /** A mesma trava que a gravação aplica (C029 da tela e Regras::recusa), dita antes de a pessoa tentar. */
+    private static function recusaDeGravar(Base $tela, Contexto $contexto, Pedido $pedido): ?string
+    {
+        $permissao = $tela->permissao();
+        if ($permissao !== null && !$contexto->pode($permissao)) {
+            return Base::SEM_PERMISSAO;
+        }
+        return $tela->regras()->recusa($contexto, $pedido);
+    }
+}
