@@ -2,7 +2,8 @@
 // Gera o que a base serve em /fx/ a partir das fontes do desktop:
 //   shell.js    empacotado com o esbuild;
 //   shell.css   com o Tailwind, que lê as classes do shell.js gerado;
-//   telas.js    as telas em React e o que elas usam, num pacote que o shell carrega sob demanda;
+//   telas.js    as telas em React e o que elas usam, módulo ES que o shell carrega sob demanda;
+//   telas-*.js  os pedaços do telas.js: cada tela livre e o que só ela usa (docs/adr/0019);
 //   telas.css   com o Tailwind, que lê as classes das fontes de src/desktop;
 //   sistema.js  as partes de src/sistema emendadas, só sem os tipos;
 //   jquery.js   o jQuery oficial de vendor/ com os ajustes de src/jquery/compat.ts;
@@ -18,7 +19,7 @@ import { createHash } from "node:crypto";
 import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { stripTypeScriptTypes } from "node:module";
 import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
+import { basename, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const aqui = dirname(fileURLToPath(import.meta.url));
@@ -28,9 +29,11 @@ const publico = "backend/publico";
 const servido = join(aqui, "..", ...publico.split("/"));
 
 // Cada entrada vira um arquivo de um segmento em /fx/ (ADR 0014).
+// O telas.js é dividido: cada tela livre vira um pedaço telas-*.js, pedido por import() quando
+// ela abre. Os pedaços ficam na mesma pasta, com um segmento só.
 const saidas = [
   { entrada: "src/shell.ts", arquivo: "shell.js" },
-  { entrada: "src/telas.tsx", arquivo: "telas.js" },
+  { entrada: "src/telas.tsx", arquivo: "telas.js", pedacos: "telas-" },
 ];
 
 // O CSS do shell nasce de src/entrada.css, que aponta o Tailwind para o shell.js gerado
@@ -95,12 +98,17 @@ const aviso =
   "/* Gerado de " + fontes + "/%s por construir.mjs. Não editar aqui:\n" +
   "   mudar a fonte e rodar npm run build em " + fontes + ". */";
 
-async function empacotar(entrada) {
+// Devolve [arquivo, texto] de cada saída: só a entrada, ou ela e os pedaços.
+async function empacotar(entrada, arquivo, pedacos) {
+  const dividir = pedacos !== undefined;
   const resultado = await build({
     absWorkingDir: aqui,
     entryPoints: [entrada],
     bundle: true,
-    format: "iife",
+    format: dividir ? "esm" : "iife",
+    ...(dividir
+      ? { splitting: true, outdir: servido, entryNames: arquivo.replace(/\.js$/, ""), chunkNames: pedacos + "[name]-[hash]" }
+      : {}),
     target: ["es2020"],
     charset: "utf8",
     jsx: "automatic",
@@ -112,7 +120,21 @@ async function empacotar(entrada) {
     write: false,
     logLevel: "warning",
   });
-  return resultado.outputFiles[0].text;
+  if (!dividir) return [[arquivo, resultado.outputFiles[0].text]];
+  return resultado.outputFiles.map((saida) => [basename(saida.path), saida.text]);
+}
+
+// Os pedaços de uma construção anterior que esta não gerou: apagados, ou acusados na conferência.
+function limparPedacos(pedacos, gerados) {
+  for (const nome of readdirSync(servido)) {
+    if (!nome.startsWith(pedacos) || !nome.endsWith(".js") || gerados.includes(nome)) continue;
+    if (conferir) {
+      defasados.push([nome, "nenhuma fonte (pedaço que sobrou)"]);
+      continue;
+    }
+    rmSync(join(servido, nome));
+    console.log("apagado: " + publico + "/" + nome);
+  }
 }
 
 function gerarCss(folha) {
@@ -239,8 +261,10 @@ function entregarEstatico(arquivo) {
   console.log("gravado: " + publico + "/" + arquivo + " (" + bytes.length + " bytes)");
 }
 
-for (const { entrada, arquivo } of saidas) {
-  entregar(arquivo, await empacotar(entrada), fontes + "/" + entrada);
+for (const { entrada, arquivo, pedacos } of saidas) {
+  const gerados = await empacotar(entrada, arquivo, pedacos);
+  for (const [nome, texto] of gerados) entregar(nome, texto, fontes + "/" + entrada);
+  if (pedacos !== undefined) limparPedacos(pedacos, gerados.map(([nome]) => nome));
 }
 
 // Com o JavaScript defasado, o CSS sairia das classes antigas: a conferência para antes.

@@ -77,7 +77,7 @@ final class Tela
         if ($json) {
             return self::dados(Json::atender($instancia, $contexto, $caminhoLimpo, $query, $post, $envio));
         }
-        if ($instancia->desenho() === 'react') {
+        if (in_array($instancia->desenho(), array('react', 'livre'), true)) {
             return self::pagina(200, self::noDoReact($instancia, $caminhoLimpo, $query));
         }
         if ($caminhoLimpo === 'form' || str_starts_with($caminhoLimpo, 'form/')) {
@@ -163,6 +163,9 @@ final class Tela
     private static function noDoReact(Base $tela, string $caminho, string $query): string
     {
         $atributos = ' data-fx-tela="' . htmlspecialchars($tela->rota(), ENT_QUOTES) . '"';
+        if ($tela->desenho() === 'livre') {
+            return '<div' . $atributos . ' data-fx-livre=""></div>';
+        }
         if ($caminho === 'ficha' || str_starts_with($caminho, 'ficha/')) {
             $atributos .= ' data-fx-ficha="' . htmlspecialchars(self::identificador(Consulta::valor($query, 'acaoId')), ENT_QUOTES) . '"';
         }

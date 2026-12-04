@@ -1129,16 +1129,17 @@
   var pedidas = /* @__PURE__ */ new Map();
   var fichas = 0;
   function carregar() {
+    if (!carga && window.fxTelas) carga = Promise.resolve(window.fxTelas);
     carga ?? (carga = new Promise((pronto, falhou) => {
       const folha = document.createElement("link");
       folha.rel = "stylesheet";
       folha.href = PACOTE.css;
       document.head.appendChild(folha);
-      const script = document.createElement("script");
-      script.src = PACOTE.js;
-      script.onload = () => window.fxTelas ? pronto(window.fxTelas) : falhou(new Error(FALHA_DE_CARGA));
-      script.onerror = () => falhou(new Error(FALHA_DE_CARGA));
-      document.head.appendChild(script);
+      const modulo = PACOTE.js;
+      import(modulo).then(
+        () => window.fxTelas ? pronto(window.fxTelas) : falhou(new Error(FALHA_DE_CARGA)),
+        () => falhou(new Error(FALHA_DE_CARGA))
+      );
     }));
     return carga;
   }

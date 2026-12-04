@@ -107,7 +107,7 @@ $menu['Outros']['Log Erros'][273]											= "abrirJanela(event, divIdRootAbert
 if ($g['nivelAlcada']==4){
 	$menu['Outros']['Importação CSV']									= "abrirJanela(event, 'importacaoCSV', '', menuId('importacaoCSV'), 'Importação CSV', '.: Importação CSV :.', '/sistema/importacaoCSV/content/sistemaPImpCSVPrincipal/', '', 'full', false, 'topleft', false);"; // [142] 
 }
-$menu['Outros']['Auditoria'][272]  											= "abrirJanela(event, divIdRootAberto(), '', menuId('auditoriaGeral'), 'Auditoria', '.: Auditoria :.', '/etc/etc007/content/etc007ContentAuditoriaGeral/', '', [1024,600], false, 'full');";
+$menu['Outros']['Auditoria'][272]  											= "abrirJanela(event, divIdRootAberto(), '', menuId('auditoriaGeral'), 'Auditoria', '.: Auditoria :.', '/fx/etc/auditoria/', '', [1024,600], false, 'full');";
 $menu['Outros']['Exportar Dados PDV'][184] 								= "abrirJanela(event, divIdRootAberto(), '', menuId('DadosPDV'), 'Exportar Dados PDV', '.: Exportar Dados PDV :.', '/outros/integracaoPDV/integracaoSG/contentExportar/', '', [200,300], false, 'full');";
 $menu['Outros']['Contratos Clientes'][196] 								= "abrirJanela(event, divIdRootAberto(), '', menuId('contCli'), 'Contratos Clientes', '.: Contratos Clientes :.', '/outros/contratosClientes/contratosClientes/content/', '', false, false, 'center');";
 $menu['Outros']['Email - Whitelist'][205] 								= "abrirJanela(event, divIdRootAberto(), '', menuId('mailWhitelist'), 'Email - Whitelist', '.: Email - Whitelist :.', '/etc/etc006/content/etc006ContentWhitelist/', '', [1000,600], false, false, 'center');";

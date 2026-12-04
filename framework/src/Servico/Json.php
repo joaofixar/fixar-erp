@@ -65,7 +65,11 @@ final class Json
         }
         if ($primeira === 'consulta' && $segunda !== '' && !$envio) {
             $resposta = $tela->consulta($segunda, $contexto, Consulta::valores($query));
-            return $resposta === null ? self::erro(404, self::NAO_ACHADO) : array('status' => 200, 'dados' => $resposta);
+            if ($resposta === null) {
+                return self::erro(404, self::NAO_ACHADO);
+            }
+            // Só o 'erro': a tela não conseguiu responder (a base falhou).
+            return array_keys($resposta) === array('erro') ? self::erro(500, (string) $resposta['erro']) : array('status' => 200, 'dados' => $resposta);
         }
         if ($primeira === 'comando' && $segunda === Exclusao::NOME && $envio && $tela->exclui()) {
             return array('status' => 200, 'dados' => Exclusao::executar($tela, $contexto, $post));

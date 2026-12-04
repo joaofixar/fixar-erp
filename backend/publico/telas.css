@@ -19,6 +19,7 @@
   :root, :host {
     --tw-font-sans: "Segoe UI", system-ui, sans-serif;
     --tw-spacing: 0.25rem;
+    --tw-font-weight-normal: 400;
     --tw-font-weight-medium: 500;
     --tw-font-weight-semibold: 600;
     --tw-radius-sm: 5px;
@@ -254,8 +255,14 @@
   .tw\:w-28 {
     width: calc(var(--tw-spacing) * 28);
   }
+  .tw\:w-36 {
+    width: calc(var(--tw-spacing) * 36);
+  }
   .tw\:w-52 {
     width: calc(var(--tw-spacing) * 52);
+  }
+  .tw\:w-96 {
+    width: calc(var(--tw-spacing) * 96);
   }
   .tw\:w-auto {
     width: auto;
@@ -318,6 +325,9 @@
   .tw\:grid-cols-12 {
     grid-template-columns: repeat(12, minmax(0, 1fr));
   }
+  .tw\:grid-cols-\[auto_1fr\] {
+    grid-template-columns: auto 1fr;
+  }
   .tw\:flex-col {
     flex-direction: column;
   }
@@ -368,6 +378,9 @@
   }
   .tw\:gap-x-4 {
     column-gap: calc(var(--tw-spacing) * 4);
+  }
+  .tw\:gap-y-0\.5 {
+    row-gap: calc(var(--tw-spacing) * 0.5);
   }
   .tw\:gap-y-2 {
     row-gap: calc(var(--tw-spacing) * 2);
@@ -538,6 +551,9 @@
   .tw\:pt-3 {
     padding-top: calc(var(--tw-spacing) * 3);
   }
+  .tw\:pr-2 {
+    padding-right: calc(var(--tw-spacing) * 2);
+  }
   .tw\:pr-7 {
     padding-right: calc(var(--tw-spacing) * 7);
   }
@@ -559,6 +575,9 @@
   .tw\:align-middle {
     vertical-align: middle;
   }
+  .tw\:align-top {
+    vertical-align: top;
+  }
   .tw\:text-cromado-rotulo {
     font-size: var(--tw-text-cromado-rotulo);
     line-height: var(--tw-leading, var(--tw-text-cromado-rotulo--line-height));
@@ -579,9 +598,16 @@
     --tw-font-weight: var(--tw-font-weight-medium);
     font-weight: var(--tw-font-weight-medium);
   }
+  .tw\:font-normal {
+    --tw-font-weight: var(--tw-font-weight-normal);
+    font-weight: var(--tw-font-weight-normal);
+  }
   .tw\:font-semibold {
     --tw-font-weight: var(--tw-font-weight-semibold);
     font-weight: var(--tw-font-weight-semibold);
+  }
+  .tw\:break-all {
+    word-break: break-all;
   }
   .tw\:whitespace-nowrap {
     white-space: nowrap;

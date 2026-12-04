@@ -87,9 +87,7 @@ function abrirClientes(window) {
 async function montarTelaDeClientes(window, alterada) {
   const doc = window.document;
   const raiz = doc.querySelector("#fx-faixa [data-fx-aba]").getAttribute("data-fx-aba");
-  doc.getElementById("desktop").innerHTML =
-    '<div class="ui-dialog"><div class="ui-dialog-content" data-raiz="' + raiz + '"><div data-fx-tela="/fx/cad/clientes/"></div></div></div>';
-  await esperar();
+  // O pacote já está na página: o shell usa este em vez de pedir o /fx/telas.js.
   window.fxTelas = {
     montar() {},
     desmontar() {},
@@ -97,7 +95,9 @@ async function montarTelaDeClientes(window, alterada) {
     seguraFechamento: () => false,
     alterada: () => alterada,
   };
-  doc.querySelector('script[src="/fx/telas.js"]').onload();
+  doc.getElementById("desktop").innerHTML =
+    '<div class="ui-dialog"><div class="ui-dialog-content" data-raiz="' + raiz + '"><div data-fx-tela="/fx/cad/clientes/"></div></div></div>';
+  await esperar();
   await esperar();
 }
 

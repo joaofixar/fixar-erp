@@ -9,6 +9,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { Ficha } from "./desktop/tela/Ficha";
 import type { DesktopDasTelas, Hospede, TelasDoDesktop } from "./desktop/tela/hospede";
 import { fonteHttp } from "./desktop/tela/http";
+import { TelaLivre } from "./desktop/tela/TelaLivre";
 import { TelaDeLista } from "./desktop/tela/TelaDeLista";
 
 const guardado = new QueryClient({
@@ -50,7 +51,13 @@ const telas: TelasDoDesktop = {
     };
     montada.raiz.render(
       <QueryClientProvider client={guardado}>
-        {ficha === null ? <TelaDeLista fonte={fonte} hospede={hospede} /> : <Ficha fonte={fonte} chave={ficha} hospede={hospede} />}
+        {no.hasAttribute("data-fx-livre") ? (
+          <TelaLivre rota={rota} fonte={fonte} hospede={hospede} />
+        ) : ficha === null ? (
+          <TelaDeLista fonte={fonte} hospede={hospede} />
+        ) : (
+          <Ficha fonte={fonte} chave={ficha} hospede={hospede} />
+        )}
       </QueryClientProvider>,
     );
   },

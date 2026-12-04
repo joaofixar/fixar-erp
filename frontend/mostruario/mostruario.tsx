@@ -23,6 +23,7 @@ import {
   Procura,
   Tecla,
   TelaDeLista,
+  TelaLivre,
   useJanela,
   Vazio,
   type Fonte,
@@ -31,6 +32,7 @@ import {
   type NomeDoIcone,
 } from "../src/desktop";
 import { centrosDeCusto, clientes, fora, itens } from "./exemplo";
+import { auditoria } from "./exemplo-auditoria";
 
 const espera = (ms: number) => new Promise((resolver) => window.setTimeout(resolver, ms));
 
@@ -488,8 +490,17 @@ function TelaInteira({ qual }: { qual: string }) {
     if (qual === "edicao") return itens({ podeIncluir: true });
     if (qual === "fora") return fora();
     if (qual === "clientes") return clientes();
+    if (qual === "auditoria" || qual === "livre-sem-desenho") return auditoria();
     return centrosDeCusto();
   }, [qual]);
+  // A tela livre acha o desenho pela rota, como no desktop; a sem desenho mostra o erro.
+  if (qual === "auditoria" || qual === "livre-sem-desenho") {
+    return (
+      <div className={no?.hasAttribute("data-tela") ? "tw:h-full" : "tw:h-screen"}>
+        <TelaLivre rota={qual === "auditoria" ? "/fx/etc/auditoria/" : "/fx/nada/nada/"} fonte={fonte} />
+      </div>
+    );
+  }
   return (
     <div className={no?.hasAttribute("data-tela") ? "tw:h-full" : "tw:h-screen"}>
       {qual === "clientes" ? <ListaComFicha fonte={fonte} tomarFoco /> : <TelaDeLista fonte={fonte} selo="Dados de exemplo" />}

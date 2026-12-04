@@ -122,7 +122,9 @@ abstract class Base
 
     /**
      * Quem desenha a tela: 'html' é o fragmento do motor dentro da janela do Hardness; 'react' é a
-     * tela do desktop novo, que pede os dados em JSON pela mesma rota (docs/adr/0020).
+     * tela do desktop novo, que pede os dados em JSON pela mesma rota (docs/adr/0020); 'livre' é a
+     * tela do desktop novo com desenho próprio (frontend/src/desktop/telas/{modulo}/{tela}.tsx),
+     * sem Grade nem Formulario: ela fala só por consulta() e comando() (docs/adr/0019).
      */
     public function desenho(): string
     {
@@ -148,7 +150,8 @@ abstract class Base
 
     /**
      * Pergunta que a tela responde sem gravar (GET consulta/{nome}/), como conferir um CNPJ ao sair
-     * do campo. null = a tela não conhece a pergunta.
+     * do campo. null = a tela não conhece a pergunta (404); array('erro' => texto) = não conseguiu
+     * responder (500).
      */
     public function consulta(string $nome, Contexto $contexto, array $dados): ?array
     {

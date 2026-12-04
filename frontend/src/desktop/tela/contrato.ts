@@ -200,6 +200,9 @@ export type Fonte = {
   // As opções de um campo para o valor do campo de que ele depende.
   opcoes?(campo: string, valor: string): Promise<Opcao[]>;
   conferir?(consulta: string, dados: Record<string, string>): Promise<Conferencia>;
+  // Uma pergunta da tela (GET consulta/{nome}/), com o formato da resposta dito por quem pergunta:
+  // a tela livre declara os dela.
+  consultar?<T>(nome: string, dados: Record<string, string>, esquema: z.ZodMiniType<T>): Promise<T>;
   // campo: de onde a pessoa saiu; valores: o formulário como está; chave: vazia na inclusão.
   calcular?(campo: string, valores: Record<string, string>, chave: string): Promise<Calculo>;
   // chaves: as linhas marcadas, no comando da lista; dados.aba diz de que aba ele é.

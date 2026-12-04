@@ -24,16 +24,20 @@ const pedidas = new Map<string, string>();
 let fichas = 0;
 
 function carregar(): Promise<TelasDoDesktop> {
+  // Pacote já posto na página (o teste do shell põe um de mentira): não há o que carregar.
+  if (!carga && window.fxTelas) carga = Promise.resolve(window.fxTelas);
   carga ??= new Promise<TelasDoDesktop>((pronto, falhou) => {
     const folha = document.createElement("link");
     folha.rel = "stylesheet";
     folha.href = PACOTE.css;
     document.head.appendChild(folha);
-    const script = document.createElement("script");
-    script.src = PACOTE.js;
-    script.onload = () => (window.fxTelas ? pronto(window.fxTelas) : falhou(new Error(FALHA_DE_CARGA)));
-    script.onerror = () => falhou(new Error(FALHA_DE_CARGA));
-    document.head.appendChild(script);
+    // O telas.js é módulo ES: os pedaços das telas livres vêm dele, por import(). A rota fica
+    // numa variável para o esbuild não tentar empacotar o pacote dentro do shell.
+    const modulo: string = PACOTE.js;
+    import(modulo).then(
+      () => (window.fxTelas ? pronto(window.fxTelas) : falhou(new Error(FALHA_DE_CARGA))),
+      () => falhou(new Error(FALHA_DE_CARGA)),
+    );
   });
   return carga;
 }
