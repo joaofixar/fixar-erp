@@ -1386,6 +1386,35 @@
     if (!atalhos || typeof atalhos.remove !== "function") return;
     for (const atalho of ATALHOS_DO_MENU) atalhos.remove(atalho);
   }
+  function daTelaEmReact(evento) {
+    const alvo2 = evento.target;
+    return alvo2 instanceof Element && alvo2.closest("[data-fx-react]") !== null;
+  }
+  function cercar(atalho) {
+    if (atalho.fxCercado) return;
+    const original = atalho.callback;
+    const cercado = function(evento) {
+      if (daTelaEmReact(evento)) return void 0;
+      return original.call(this, evento);
+    };
+    atalho.target.removeEventListener(atalho.event, original, false);
+    atalho.target.addEventListener(atalho.event, cercado, false);
+    atalho.callback = cercado;
+    atalho.fxCercado = true;
+  }
+  function cercarAtalhosDoHardness() {
+    const atalhos = window.shortcut;
+    if (!atalhos || !atalhos.all_shortcuts) return;
+    for (const atalho of Object.values(atalhos.all_shortcuts)) cercar(atalho);
+    const registrar = atalhos.add;
+    if (atalhos.fxCercado || typeof registrar !== "function") return;
+    atalhos.add = function(nome, funcao, opcoes) {
+      registrar.call(this, nome, funcao, opcoes);
+      const registrado = this.all_shortcuts?.[nome.toLowerCase()];
+      if (registrado) cercar(registrado);
+    };
+    atalhos.fxCercado = true;
+  }
   var TECLAS_DO_MENU = ["Up", "Down", "Left", "Right", "Enter", "Esc"];
   function tirarTeclasDoMenu() {
     const original = window.eventosTeclado;
@@ -1644,6 +1673,7 @@
     document.addEventListener("keydown", aoTecla, true);
     tirarAtalhosDoMenu();
     tirarTeclasDoMenu();
+    cercarAtalhosDoHardness();
     window.setTimeout(tirarAtalhosDoMenu, 0);
     ligarFaixa(document.getElementById("fx-faixa"));
     ficarNaFrenteDaRaizAberta();

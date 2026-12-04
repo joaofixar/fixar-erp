@@ -13,9 +13,26 @@ declare global {
     tamanhosJanelas?: Record<string, unknown>;
   }
 
+  /** Um atalho como o shortcut.js o guarda: o ouvinte, onde ele escuta e o tipo do evento. */
+  interface AtalhoDoHardness {
+    callback: (evento: Event) => unknown;
+    target: EventTarget;
+    event: string;
+    /** O shell já cercou este atalho (shell/teclado.ts). */
+    fxCercado?: boolean;
+  }
+
+  interface AtalhosDoHardness {
+    all_shortcuts?: Record<string, AtalhoDoHardness>;
+    add?: (atalho: string, funcao: (evento: Event) => unknown, opcoes?: object) => void;
+    remove?: (atalho: string) => void;
+    /** O add já cerca o que registra. */
+    fxCercado?: boolean;
+  }
+
   interface Window {
     g?: GlobaisDoHardness;
     jQuery?: JQueryStatic;
-    shortcut?: { remove?: (atalho: string) => void };
+    shortcut?: AtalhosDoHardness;
   }
 }

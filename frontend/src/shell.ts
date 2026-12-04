@@ -21,7 +21,7 @@ import { aplicarMiolo, medirArea } from "./shell/janelas";
 import { limparFiltroDoVazio, observarMiolo } from "./shell/miolo";
 import { gravarPreferencia } from "./shell/preferencias";
 import { alternarGrupo, aplicarRecolhida, htmlMenu } from "./shell/sidebar";
-import { aoTecla, tirarAtalhosDoMenu, tirarTeclasDoMenu } from "./shell/teclado";
+import { aoTecla, cercarAtalhosDoHardness, tirarAtalhosDoMenu, tirarTeclasDoMenu } from "./shell/teclado";
 import { pintarCaminho } from "./shell/topo";
 import { atualizarTrabalho, montarTrabalho } from "./shell/trabalho";
 import { trocar } from "./shell/troca";
@@ -268,6 +268,7 @@ function montar(): void {
   document.addEventListener("keydown", aoTecla, true);
   tirarAtalhosDoMenu();
   tirarTeclasDoMenu();
+  cercarAtalhosDoHardness();
   window.setTimeout(tirarAtalhosDoMenu, 0);
 
   ligarFaixa(document.getElementById("fx-faixa") as HTMLElement);
