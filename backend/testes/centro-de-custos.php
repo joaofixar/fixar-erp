@@ -5,71 +5,21 @@ if (PHP_SAPI !== 'cli') {
 }
 
 require_once dirname(__DIR__) . '/autoload.php';
+require_once dirname(__DIR__, 2) . '/framework/testes/apoio/teste-de-tela.php';
 
-use Fx\Framework\Banco\Conexao;
 use Fx\Framework\Rota\Tela as Rota;
 
-function falhar($mensagem)
+function bancoCentro(): BancoFalso
 {
-    fwrite(STDERR, "FALHOU: {$mensagem}\n");
-    exit(1);
-}
-
-function exigir($ok, $mensagem)
-{
-    if (!$ok) {
-        falhar($mensagem);
-    }
-}
-
-final class BancoCentro implements Conexao
-{
-    public array $consultas = array();
-    public array $sqls = array();
-
-    public function consultar(string $sql): array|false
-    {
-        $this->consultas[] = $sql;
-        if (str_contains($sql, 'COUNT(*)')) {
-            return array(array('n' => 25));
-        }
-        if (str_contains($sql, 'FROM D073 WHERE D073_Id')) {
-            return array(array('D073_Nome' => 'Obra', 'D073_Flag_Ativo' => 'S'));
-        }
-        return array(array('D073_Id' => '9', 'D073_Nome' => 'Obra'));
-    }
-
-    public function executar(string $sql): string|false
-    {
-        $this->sqls[] = $sql;
-        return '9';
-    }
-
-    public function erro(): string
-    {
-        return '';
-    }
-
-    public function iniciar(): bool
-    {
-        return true;
-    }
-
-    public function confirmar(): bool
-    {
-        return true;
-    }
-
-    public function desfazer(): bool
-    {
-        return true;
-    }
+    return (new BancoFalso(array(array('D073_Id' => '9', 'D073_Nome' => 'Obra')), '9'))
+        ->quando('COUNT(*)', array(array('n' => 25)))
+        ->quando('FROM D073 WHERE D073_Id', array(array('D073_Nome' => 'Obra', 'D073_Flag_Ativo' => 'S')));
 }
 
 $ausente = Rota::atender(true, modulo: 'cad', tela: 'cad999');
 exigir($ausente['status'] === 404, 'tela fora do registro responde 404');
 
-$banco = new BancoCentro();
+$banco = bancoCentro();
 $grade = Rota::atender(true, null, $banco, '', 'D073_Nome=Alpha', modulo: 'cad', tela: 'cad015');
 exigir($grade['status'] === 200, 'centro de custos responde 200');
 exigir(strpos($grade['corpo'], 'Centro custos') !== false, 'a grade mostra o nome');
@@ -98,7 +48,7 @@ exigir(strpos($form['corpo'], 'value="N"') !== false, 'nao vale N');
 exigir(strpos($form['corpo'], '/fx/cad/cad015/form/') !== false, 'o formulario posta na rota da tela');
 exigir(strpos($form['corpo'], "dialog('close')") === false, 'abrir o formulario nao fecha a janela');
 
-$grava = new BancoCentro();
+$grava = bancoCentro();
 $gravado = Rota::atender(
     true,
     null,
@@ -111,11 +61,11 @@ $gravado = Rota::atender(
     modulo: 'cad',
     tela: 'cad015',
 );
-exigir(isset($grava->sqls[0]) && str_contains($grava->sqls[0], "INSERT INTO D073"), 'sem gatilho o insert segue: ' . ($grava->sqls[0] ?? ''));
-exigir(str_contains($grava->sqls[0], "'S'"), 'o select grava S');
+exigir(isset($grava->passos[0]) && str_contains($grava->passos[0], "INSERT INTO D073"), 'sem gatilho o insert segue: ' . ($grava->passos[0] ?? ''));
+exigir(str_contains($grava->passos[0], "'S'"), 'o select grava S');
 exigir(strpos($gravado['corpo'], "dialog('close')") !== false, 'gravar fecha a janela');
 
-$semPermissao = new BancoCentro();
+$semPermissao = bancoCentro();
 $barrado = Rota::atender(
     true,
     null,
@@ -128,7 +78,7 @@ $barrado = Rota::atender(
     modulo: 'cad',
     tela: 'cad015',
 );
-exigir($semPermissao->sqls === array(), 'sem a permissao 9 nao grava');
+exigir($semPermissao->passos === array(), 'sem a permissao 9 nao grava');
 exigir(strpos($barrado['corpo'], Rota::SEM_PERMISSAO) !== false, 'sem a permissao 9 avisa');
 
 $diretorio = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'fx-centro-' . getmypid();

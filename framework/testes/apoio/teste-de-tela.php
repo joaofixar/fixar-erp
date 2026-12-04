@@ -1,0 +1,137 @@
+<?php
+
+// Apoio dos testes de tela: as asserções, uma conexão de mentira que responde por trecho de SQL
+// e o pedido em JSON pela rota da tela. Quem usa já carregou o autoload do backend.
+
+use Fx\Framework\Banco\Conexao;
+use Fx\Framework\Rota\Tela as Rota;
+
+function falhar($mensagem)
+{
+    fwrite(STDERR, "FALHOU: {$mensagem}\n");
+    exit(1);
+}
+
+function exigir($ok, $mensagem)
+{
+    if (!$ok) {
+        falhar($mensagem);
+    }
+}
+
+/**
+ * Guarda tudo o que recebe e responde a consulta pela primeira regra que casa, na ordem em que
+ * foram dadas; nenhuma casando, devolve o padrão. executar devolve $id como chave gerada.
+ */
+final class BancoFalso implements Conexao
+{
+    /** @var list<string> */
+    public array $consultas = array();
+    /** @var list<string> executar, COMMIT e ROLLBACK, na ordem */
+    public array $passos = array();
+    /** @var list<array{0: string|Closure, 1: array|Closure}> */
+    private array $regras = array();
+
+    public function __construct(private array $padrao = array(), public string $id = '1')
+    {
+    }
+
+    /**
+     * $padrao: trecho que o SQL contém, ou função que recebe o SQL e diz se casa.
+     * $resposta: as linhas, ou função que recebe o SQL e devolve as linhas.
+     */
+    public function quando(string|Closure $padrao, array|Closure $resposta): self
+    {
+        $this->regras[] = array($padrao, $resposta);
+        return $this;
+    }
+
+    /** A última consulta que contém o trecho, ou ''. */
+    public function ultima(string $trecho): string
+    {
+        foreach (array_reverse($this->consultas) as $sql) {
+            if (str_contains($sql, $trecho)) {
+                return $sql;
+            }
+        }
+        return '';
+    }
+
+    public function consultar(string $sql): array|false
+    {
+        $this->consultas[] = $sql;
+        foreach ($this->regras as [$padrao, $resposta]) {
+            if (is_string($padrao) ? str_contains($sql, $padrao) : $padrao($sql)) {
+                return is_array($resposta) ? $resposta : $resposta($sql);
+            }
+        }
+        return $this->padrao;
+    }
+
+    public function executar(string $sql): string|false
+    {
+        $this->passos[] = $sql;
+        return $this->id;
+    }
+
+    public function erro(): string
+    {
+        return '';
+    }
+
+    public function iniciar(): bool
+    {
+        return true;
+    }
+
+    public function confirmar(): bool
+    {
+        $this->passos[] = 'COMMIT';
+        return true;
+    }
+
+    public function desfazer(): bool
+    {
+        $this->passos[] = 'ROLLBACK';
+        return true;
+    }
+}
+
+/**
+ * Pede à tela em JSON, com sessão, e devolve [status, dados, banco]. O caminho diz o quê:
+ * '' a lista, 'form' o formulário (com $envio, grava), 'form/opcoes', 'consulta/{nome}' e
+ * 'comando/{nome}' (com $envio). $hardness completa o que o legado lê do $g (C031...).
+ *
+ * @return array{0: int, 1: mixed, 2: Conexao}
+ */
+function pedirJson(
+    string $modulo,
+    string $tela,
+    string $caminho = '',
+    string $query = '',
+    array $post = array(),
+    bool $envio = false,
+    array $permissoes = array(),
+    ?Conexao $banco = null,
+    array $hardness = array(),
+    int $usuario = 7,
+): array {
+    $banco ??= new BancoFalso();
+    $resposta = Rota::atender(
+        true,
+        null,
+        $banco,
+        $caminho,
+        $query,
+        $post,
+        permissoes: $permissoes,
+        modulo: $modulo,
+        tela: $tela,
+        usuario: $usuario,
+        hardness: $hardness + array('empresaAtual' => 3, 'ip' => '10.0.0.1'),
+        formato: 'json',
+        envio: $envio,
+    );
+    exigir(($resposta['tipo'] ?? '') === Rota::TIPO_JSON, 'a resposta se diz json');
+    return array($resposta['status'], json_decode($resposta['corpo'], true), $banco);
+}

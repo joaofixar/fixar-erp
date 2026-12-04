@@ -8,28 +8,15 @@ if (PHP_SAPI !== 'cli') {
 }
 
 require_once dirname(__DIR__) . '/autoload.php';
+require_once dirname(__DIR__, 2) . '/framework/testes/apoio/teste-de-tela.php';
 
-use Fx\Framework\Banco\Conexao;
 use Fx\Framework\Rota\Tela as Rota;
 use Fx\Prog\Cad\D024\Documento;
 
-function falhar($mensagem)
+/** Três cadastros: 15 cliente em pré-cadastro, 16 fornecedor, 17 cliente inativo. */
+function bancoD024(): BancoFalso
 {
-    fwrite(STDERR, "FALHOU: {$mensagem}\n");
-    exit(1);
-}
-
-function exigir($ok, $mensagem)
-{
-    if (!$ok) {
-        falhar($mensagem);
-    }
-}
-
-final class BancoD024 implements Conexao
-{
-    /** @var array<int, array<string, string>> */
-    public array $registros = array(
+    $registros = array(
         15 => array(
             'D024_Id' => '15', 'D024_Nome_Empresa' => 'ACME LTDA', 'D024_Cnpj' => '11.222.333/0001-81', 'D024_Cpf' => '',
             'D024_Flag_Cliente' => 'S', 'D024_Flag_Fornecedor' => 'N', 'D024_Flag_Ativo' => 'S',
@@ -47,106 +34,44 @@ final class BancoD024 implements Conexao
             'D024_Flag_Pre_Cadastro' => 'S', 'D024_Flag_Pessoa_Fisica_Juridica' => 'F', 'D024_C007_Vendedor_Interno' => '',
         ),
     );
-    /** @var list<string> */
-    public array $consultas = array();
-    /** @var list<string> executar e confirmar, na ordem */
-    public array $passos = array();
-
-    public function consultar(string $sql): array|false
-    {
-        $this->consultas[] = $sql;
-        if (str_contains($sql, 'information_schema')) {
-            return array(array('coluna' => 'D024_Nome_Empresa', 'tamanho' => '100'));
-        }
-        if (str_contains($sql, 'FROM D030 WHERE')) {
-            return array(array('D030_Id' => '271'));
-        }
-        if (str_contains($sql, 'fx_valor') && str_contains($sql, 'FROM D030')) {
-            return array(array('fx_valor' => '271', 'fx_texto' => 'BRASIL'));
-        }
-        if (str_contains($sql, 'fx_valor')) {
-            return str_contains($sql, "D020_D018_Id = '20'") ? array(array('fx_valor' => '4075', 'fx_texto' => 'SAO PAULO')) : array();
-        }
-        if (str_contains($sql, 'FROM C020')) {
-            return array();
-        }
-        if (str_contains($sql, 'COUNT(*)')) {
-            return array(array('n' => 1));
-        }
-        if (str_contains($sql, 'AS cidade')) {
-            return array(array('cidade' => 'SAO PAULO', 'uf' => 'SP'));
-        }
-        if (str_contains($sql, 'REPLACE(REPLACE(REPLACE(UPPER(')) {
+    $padrao = array(array('D024_Id' => '15', 'D024_Nome_Empresa' => 'ACME LTDA', 'documento' => '11.222.333/0001-81'));
+    return (new BancoFalso($padrao, '77'))
+        ->quando('information_schema', array(array('coluna' => 'D024_Nome_Empresa', 'tamanho' => '100')))
+        ->quando('FROM D030 WHERE', array(array('D030_Id' => '271')))
+        ->quando(
+            static fn (string $sql): bool => str_contains($sql, 'fx_valor') && str_contains($sql, 'FROM D030'),
+            array(array('fx_valor' => '271', 'fx_texto' => 'BRASIL'))
+        )
+        ->quando('fx_valor', static fn (string $sql): array => str_contains($sql, "D020_D018_Id = '20'") ? array(array('fx_valor' => '4075', 'fx_texto' => 'SAO PAULO')) : array())
+        ->quando('FROM C020', array())
+        ->quando('COUNT(*)', array(array('n' => 1)))
+        ->quando('AS cidade', array(array('cidade' => 'SAO PAULO', 'uf' => 'SP')))
+        // A procura do documento sem pontuação: devolve o cadastro com o mesmo, fora o próprio.
+        ->quando('REPLACE(REPLACE(REPLACE(UPPER(', static function (string $sql) use ($registros): array {
             preg_match('/UPPER\((D024_\w+)\).*?\) = \'([A-Z0-9]+)\'/', $sql, $partes);
             $fora = preg_match('/D024_Id <> (\d+)/', $sql, $proprio) === 1 ? $proprio[1] : '';
-            foreach ($this->registros as $registro) {
+            foreach ($registros as $registro) {
                 if ($registro['D024_Id'] !== $fora && Documento::limpo($registro[$partes[1]]) === $partes[2]) {
                     return array($registro);
                 }
             }
             return array();
-        }
-        if (preg_match('/FROM D024 WHERE D024_Id = \'?(\d+)/', $sql, $partes) === 1) {
-            return isset($this->registros[(int) $partes[1]]) ? array($this->registros[(int) $partes[1]]) : array();
-        }
-        return array(array('D024_Id' => '15', 'D024_Nome_Empresa' => 'ACME LTDA', 'documento' => '11.222.333/0001-81'));
-    }
-
-    public function executar(string $sql): string|false
-    {
-        $this->passos[] = $sql;
-        return '77';
-    }
-
-    public function erro(): string
-    {
-        return '';
-    }
-
-    public function iniciar(): bool
-    {
-        return true;
-    }
-
-    public function confirmar(): bool
-    {
-        $this->passos[] = 'COMMIT';
-        return true;
-    }
-
-    public function desfazer(): bool
-    {
-        $this->passos[] = 'ROLLBACK';
-        return true;
-    }
+        })
+        ->quando(
+            static fn (string $sql): bool => preg_match('/FROM D024 WHERE D024_Id = \'?(\d+)/', $sql) === 1,
+            static function (string $sql) use ($registros): array {
+                preg_match('/FROM D024 WHERE D024_Id = \'?(\d+)/', $sql, $partes);
+                return isset($registros[(int) $partes[1]]) ? array($registros[(int) $partes[1]]) : array();
+            }
+        );
 }
 
 /** Pede em JSON e devolve [status, dados, banco]. */
-function pedir(string $tela, string $caminho = '', string $query = '', array $post = array(), bool $envio = false, array $permissoes = array(1, 103), ?BancoD024 $banco = null): array
+function pedir(string $tela, string $caminho = '', string $query = '', array $post = array(), bool $envio = false, array $permissoes = array(1, 103)): array
 {
-    $banco ??= new BancoD024();
-    $resposta = Rota::atender(
-        true,
-        null,
-        $banco,
-        $caminho,
-        $query,
-        $post,
-        permissoes: $permissoes,
-        modulo: 'cad',
-        tela: $tela,
-        usuario: 7,
-        hardness: array(
-            'C031' => array('validarCadastroClienteCnpjCpfDuplidade' => 'S'),
-            'empresaAtual' => 3,
-            'c029Ids' => array_fill_keys($permissoes, true),
-            'ip' => '10.0.0.1',
-        ),
-        formato: 'json',
-        envio: $envio,
-    );
-    exigir(($resposta['tipo'] ?? '') === Rota::TIPO_JSON, 'a resposta se diz json');
-    return array($resposta['status'], json_decode($resposta['corpo'], true), $banco);
+    return pedirJson('cad', $tela, $caminho, $query, $post, $envio, $permissoes, bancoD024(), array(
+        'C031' => array('validarCadastroClienteCnpjCpfDuplidade' => 'S'),
+    ));
 }
 
 function campo(array $formulario, string $id): ?array
@@ -188,12 +113,7 @@ exigir($lista['colunas'][0]['tipo'] === 'numero' && $lista['colunas'][0]['estrei
 exigir($lista['linhas'][0] === array('chave' => '15', 'titulo' => 'ACME LTDA', 'celulas' => array('15', 'ACME LTDA', '', '11.222.333/0001-81', '', '')), 'a linha traz chave, titulo e celulas');
 exigir($lista['edicao'] === 'ficha' && $lista['incluir'] === array('permitido' => true), 'a edicao abre em ficha e incluir e permitido');
 exigir($lista['pagina'] === 2 && $lista['porPagina'] === 20 && $lista['total'] === 1, 'a pagina e o total acompanham');
-$select = '';
-foreach ($banco->consultas as $sql) {
-    if (str_contains($sql, 'LIMIT 20, 20')) {
-        $select = $sql;
-    }
-}
+$select = $banco->ultima('LIMIT 20, 20');
 exigir(str_contains($select, "WHERE D024_Flag_Cliente='S' AND D024_Flag_Ativo='S'"), 'clientes consulta so quem e cliente e esta ativo: ' . $select);
 exigir(!str_contains($select, 'D024_Flag_Fornecedor'), 'clientes nao olha o flag de fornecedor');
 exigir(str_contains($select, "(D024_Nome_Empresa LIKE '%acme%' OR D024_Nome_Fantasia LIKE '%acme%')"), 'o filtro do pedido entra na consulta');
