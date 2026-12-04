@@ -123,6 +123,30 @@ $exigido = ConstrutorFormulario::doLegado('prog/cad/cad015/form.php', 'cad015For
 exigir(($exigido->campos['D073_Nome']['validacao'] ?? '') === 'naoVazio', 'obrigatorio marca naoVazio');
 exigir(!isset($exigido->campos['D073_Flag_Ativo']['validacao']), 'campo somente leitura nao e exigido');
 
+// usar põe o campo na seção e no grupo atuais; recortar deixa só os usados, na ordem de uso.
+$arrumado = ConstrutorFormulario::doLegado('prog/cad/cad015/form.php', 'cad015FormCentroDeCustos', $legado)
+    ->secao('Cadastro')->grupo('Situação')
+    ->usar('D073_Flag_Ativo', 3, 'Ativo?', array('obrigatorio' => true, 'confere' => 'x'))
+    ->usar('D073_Inexistente', 2, 'Nada')
+    ->secao('Outra')
+    ->usar('D073_Nome', 9, 'Nome do centro')
+    ->recortar()
+    ->definicao()
+    ->campos;
+exigir(array_keys($arrumado) === array('D073_Flag_Ativo', 'D073_Nome'), 'recortar segue a ordem de uso e ignora o que o legado nao tem');
+$ativo = $arrumado['D073_Flag_Ativo'];
+exigir(
+    $ativo['label'] === 'Ativo?' && $ativo['largura'] === 3 && $ativo['secao'] === 'Cadastro' && $ativo['grupo'] === 'Situação',
+    'usar leva rotulo, largura, secao e grupo'
+);
+exigir($ativo['confere'] === 'x' && $ativo['validacao'] === 'naoVazio' && !isset($ativo['obrigatorio']), 'usar leva as opcoes e o obrigatorio');
+exigir($arrumado['D073_Nome']['secao'] === 'Outra' && $arrumado['D073_Nome']['grupo'] === '', 'secao nova comeca sem grupo');
+$semSecao = ConstrutorFormulario::doLegado('prog/cad/cad015/form.php', 'cad015FormCentroDeCustos', $legado)
+    ->usar('D073_Nome', 12, 'Nome')->remover('D073_Nome')->recortar()->definicao();
+exigir($semSecao->campos === array(), 'o usado e removido fica fora do recorte');
+exigir(!isset(ConstrutorFormulario::doLegado('prog/cad/cad015/form.php', 'cad015FormCentroDeCustos', $legado)
+    ->usar('D073_Nome', 12, 'Nome')->definicao()->campos['D073_Nome']['secao']), 'sem secao, o campo nao ganha secao');
+
 // O select do legado: "..." vira a opção vazia sem texto, valor repetido some, e o campo nasce na
 // opção marcada. O form.php da cad001 avisa sem o $r_formId da tela.
 $nivel = error_reporting(E_ALL & ~E_WARNING);

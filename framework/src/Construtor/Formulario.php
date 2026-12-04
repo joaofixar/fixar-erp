@@ -14,6 +14,10 @@ final class Formulario
 {
     private array $campos = array();
     private array $dependencias = array();
+    /** @var array<string, true> os campos que a tela usou, na ordem em que usou */
+    private array $usados = array();
+    private string $secao = '';
+    private string $grupo = '';
 
     private function __construct(private string $tabela, private string $chave)
     {
@@ -232,6 +236,56 @@ final class Formulario
                 $this->campos[$id]['validacao'] = 'naoVazio';
             }
         }
+        return $this;
+    }
+
+    /** Os próximos campos usados vão para esta seção, sem grupo até grupo(). */
+    public function secao(string $rotulo): self
+    {
+        $this->secao = $rotulo;
+        $this->grupo = '';
+        return $this;
+    }
+
+    public function grupo(string $rotulo): self
+    {
+        $this->grupo = $rotulo;
+        return $this;
+    }
+
+    /**
+     * Põe o campo na seção e no grupo atuais, com $largura de 12 e o rótulo da tela.
+     * $opcoes são chaves do campo (desenho, confere, quando, readonly, vazio, validacao, value...);
+     * 'obrigatorio' => true é o obrigatorio(). Campo que o legado não tem, ou que o layout esconde,
+     * fica de fora sem erro.
+     */
+    public function usar(string $id, int $largura, string $rotulo, array $opcoes = array()): self
+    {
+        if (!isset($this->campos[$id])) {
+            return $this;
+        }
+        $obrigatorio = !empty($opcoes['obrigatorio']);
+        unset($opcoes['obrigatorio']);
+        $this->campos[$id] = array_merge($this->campos[$id], $opcoes, array('label' => $rotulo, 'largura' => $largura));
+        if ($this->secao !== '') {
+            $this->campos[$id]['secao'] = $this->secao;
+            $this->campos[$id]['grupo'] = $this->grupo;
+        }
+        $this->usados[$id] = true;
+        return $obrigatorio ? $this->obrigatorio($id) : $this;
+    }
+
+    /** Ficam só os campos usados, na ordem em que a tela os usou. */
+    public function recortar(): self
+    {
+        $recortados = array();
+        foreach (array_keys($this->usados) as $id) {
+            // O usado e depois removido continua fora.
+            if (isset($this->campos[$id])) {
+                $recortados[$id] = $this->campos[$id];
+            }
+        }
+        $this->campos = $recortados;
         return $this;
     }
 
