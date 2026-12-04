@@ -1,0 +1,73 @@
+// O campo de formulário: rótulo em cima, controle, e o erro embaixo, no próprio campo.
+// O erro diz o que corrigir; o que foi digitado fica.
+//
+//   <Campo rotulo="Nome" nome="D073_Nome" erro={erros.D073_Nome} obrigatorio>
+//     <Entrada defaultValue={valor} />
+//   </Campo>
+import { Field, FieldDescription, FieldError, FieldLabel } from "@ui-sdk/react/field";
+import { Input } from "@ui-sdk/react/input";
+import { Textarea } from "@ui-sdk/react/textarea";
+import type * as React from "react";
+import { CONTROLE, cx } from "../classes";
+
+type CampoProps = {
+  rotulo: string;
+  nome: string;
+  // Erro que o servidor devolveu para este campo.
+  erro?: string;
+  descricao?: string;
+  desabilitado?: boolean;
+  className?: string;
+  children: React.ReactNode;
+};
+
+export function Campo({ rotulo, nome, erro, descricao, desabilitado, className, children }: CampoProps) {
+  return (
+    <Field
+      name={nome}
+      disabled={desabilitado}
+      invalid={erro ? true : undefined}
+      className={cx("tw:flex tw:min-w-0 tw:flex-col tw:gap-0.5", className)}
+    >
+      <FieldLabel className="tw:text-cromado-rotulo tw:font-medium tw:text-muted tw:data-invalid:text-danger">
+        {rotulo}
+        <span aria-hidden="true" className="tw:hidden tw:text-danger tw:in-data-required:inline">
+          {" *"}
+        </span>
+      </FieldLabel>
+      {children}
+      {descricao && <FieldDescription className="tw:text-cromado-rotulo tw:text-muted">{descricao}</FieldDescription>}
+      <FieldError match="valueMissing" className="tw:text-cromado-rotulo tw:text-danger">
+        Preencha este campo.
+      </FieldError>
+      {erro && (
+        <FieldError match className="tw:text-cromado-rotulo tw:text-danger">
+          {erro}
+        </FieldError>
+      )}
+    </Field>
+  );
+}
+
+type EntradaProps = Omit<React.ComponentProps<typeof Input>, "className"> & {
+  // Número alinha à direita, com as casas alinhadas.
+  numero?: boolean;
+  className?: string;
+};
+
+export function Entrada({ numero, className, ...resto }: EntradaProps) {
+  return (
+    <Input
+      autoComplete="off"
+      inputMode={numero ? "decimal" : undefined}
+      {...resto}
+      className={cx(CONTROLE, numero && "tw:text-right tw:tabular-nums", className)}
+    />
+  );
+}
+
+type AreaProps = Omit<React.ComponentProps<typeof Textarea>, "className"> & { className?: string };
+
+export function AreaDeTexto({ className, ...resto }: AreaProps) {
+  return <Textarea rows={3} {...resto} className={cx(CONTROLE, "tw:h-auto tw:resize-y tw:py-1", className)} />;
+}

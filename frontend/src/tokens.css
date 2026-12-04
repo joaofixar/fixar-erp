@@ -1,0 +1,81 @@
+/* Design tokens do FX ERP. Um lugar só (ADR 0009). O shell (entrada.css) e os componentes
+   do desktop (desktop/desktop.css) importam este arquivo.
+   static: o tema.css e o login leem tokens que o shell.js não usa.
+   Com o prefixo tw:, cada token sai como --tw-<nome> no :root.
+   A densidade (passo 12, 13 ou 14) depende do body e fica no tema.css,
+   em body[data-fx-passo] (--fx-fonte, --fx-campo, --fx-celula...). */
+@theme static {
+  /* Valores alinhados ao tema do novo-erp (resources/css/app.css).
+     O prefixo tw: emite --tw-<nome>. */
+  /* Tipografia */
+  --font-sans: "Segoe UI", system-ui, sans-serif;
+  --text-cromado-rotulo: 11px;
+  --text-cromado-rotulo--line-height: 16px;
+  --text-cromado: 13px;
+  --text-cromado--line-height: 18px;
+  --text-cromado-titulo: 14px;
+  --text-cromado-titulo--line-height: 20px;
+
+  /* Cor por papel (ADR 0010). Cromado quieto; a cor fica no status,
+     no erro, na seleção e no acento. Primária: navy #2f5d9e. */
+  --color-side: #1b2430;
+  --color-side-ink: #e8edf2;
+  --color-side-muted: #9aa6b4;
+  --color-accent: #2f5d9e;
+  --color-accent-strong: color-mix(in srgb, #2f5d9e 82%, black);
+  --color-on-accent: #ffffff;
+  --color-accent-soft: #eaf0f8;
+  /* Superfície */
+  --color-canvas: #f2f4f6;
+  --color-paper: #ffffff;
+  --color-header: #fafbfc;
+  --color-readonly: #f3f4f6;
+  /* Texto */
+  --color-ink: #1a1d21;
+  --color-muted: #646d79;
+  /* Borda */
+  --color-line: #e3e6ea;
+  --color-line-strong: #a3adba;
+  /* Grade. O hover é o do novo-erp (ADR 0010, emenda de 2026-12-01). */
+  --color-hover: #f4f6f9;
+  --color-grid-line: #eef0f2;
+  --color-zebra: #f8f9fb;
+  --color-selected-cell: #e1eaf6;
+  /* Perigo e sucesso. --color-error é o fundo do campo com erro do miolo.
+     --color-danger / --color-success seguem erro e ok do novo-erp. */
+  --color-error: #ffaaaa;
+  --color-danger: #c0392b;
+  --color-danger-soft: color-mix(in srgb, #c0392b 7%, #ffffff);
+  --color-danger-line: color-mix(in srgb, #c0392b 30%, #ffffff);
+  --color-success: #2f7d4f;
+  --color-success-soft: color-mix(in srgb, #2f7d4f 7%, #ffffff);
+  --color-success-line: color-mix(in srgb, #2f7d4f 30%, #ffffff);
+  --color-atencao: #966100;
+  /* Sombra */
+  --color-shadow: #141c2833;
+  --color-veu: #141c281a;
+  --color-scroll-handle: #b7c0cb;
+
+  /* Raio: sm campo, md botão, lg cartão — iguais ao novo-erp.
+     --radius-campo e --radius-cartao são apelidos. */
+  --radius-sm: 5px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+  --radius-campo: 5px;
+  --radius-cartao: 8px;
+  --radius-pop: 12px;
+
+  /* Sombra. O var() dentro do @theme já leva o prefixo --tw-. */
+  --shadow-campo: 0 1px 1px rgb(15 23 42 / 0.03);
+  --shadow-superficie: 0 1px 2px rgb(20 28 40 / 0.06), 0 0 0 1px rgb(20 28 40 / 0.05);
+  --shadow-flutuante: 0 16px 40px rgb(20 28 40 / 0.18);
+  --shadow-foco: 0 0 0 3px var(--tw-color-accent-soft);
+  /* A célula da grade com o foco: o contorno fica dentro dela. */
+  --shadow-celula: inset 0 0 0 2px var(--tw-color-accent);
+
+  /* Espaçamento: a escala é a --spacing do Tailwind (4px).
+     O controle do login tem 36px, um passo acima da grade do novo-erp (28px). */
+  --spacing-controle: 36px;
+  --spacing-cartao: 24px;
+  --container-cartao: 384px;
+}

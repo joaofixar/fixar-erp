@@ -1,0 +1,343 @@
+// A tela de lista do desktop novo (frontend/src/desktop) no navegador, com os dados de
+// exemplo do mostruário: o percurso inteiro pelo teclado, o foco, os atalhos, a ação
+// indisponível, o erro no campo e os três passos de densidade.
+// Sobe o mostruário numa porta própria. Não precisa da Base local e não grava nada.
+import assert from "node:assert/strict";
+import { spawn } from "node:child_process";
+import { existsSync } from "node:fs";
+import { createRequire } from "node:module";
+import { createServer } from "node:net";
+import { homedir } from "node:os";
+import { join } from "node:path";
+import { after, before, test } from "node:test";
+import { fileURLToPath } from "node:url";
+
+function carregarPlaywright() {
+  const prefixos = [
+    process.env.PLAYWRIGHT_PREFIX,
+    join(homedir(), "AppData", "Local", "Temp", "fx-test-deps"),
+    "/tmp/fx-test-deps",
+  ].filter(Boolean);
+  for (const prefixo of prefixos) {
+    const pacote = join(prefixo, "node_modules", "playwright-core", "package.json");
+    if (!existsSync(pacote)) continue;
+    return createRequire(pacote)("playwright-core");
+  }
+  throw new Error("playwright-core ausente. Instale com: npm install --prefix /tmp/fx-test-deps playwright-core");
+}
+
+function chrome() {
+  const candidatos = [
+    process.env.CHROME_PATH,
+    "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe",
+    "/usr/bin/google-chrome",
+    "/usr/bin/chromium",
+  ].filter(Boolean);
+  for (const caminho of candidatos) {
+    if (existsSync(caminho)) return caminho;
+  }
+  throw new Error("Chrome ausente. Informe CHROME_PATH.");
+}
+
+function portaLivre() {
+  return new Promise((resolver, rejeitar) => {
+    const servidor = createServer();
+    servidor.on("error", rejeitar);
+    servidor.listen(0, "127.0.0.1", () => {
+      const { port } = servidor.address();
+      servidor.close(() => resolver(port));
+    });
+  });
+}
+
+const frontend = fileURLToPath(new URL("../frontend/", import.meta.url));
+let servidor;
+let navegador;
+let base;
+
+before(async () => {
+  const porta = await portaLivre();
+  base = "http://127.0.0.1:" + porta;
+  servidor = spawn(process.execPath, ["mostruario.mjs"], {
+    cwd: frontend,
+    env: { ...process.env, PORTA: String(porta) },
+    stdio: ["ignore", "pipe", "pipe"],
+  });
+  await new Promise((resolver, rejeitar) => {
+    let erro = "";
+    servidor.stdout.on("data", (texto) => String(texto).includes("Mostruário em") && resolver());
+    servidor.stderr.on("data", (texto) => (erro += texto));
+    servidor.on("exit", (codigo) => rejeitar(new Error("o mostruário saiu com " + codigo + "\n" + erro)));
+  });
+  navegador = await carregarPlaywright().chromium.launch({
+    executablePath: chrome(),
+    headless: true,
+    args: ["--disable-gpu"],
+  });
+});
+
+after(async () => {
+  await navegador?.close();
+  servidor?.kill();
+});
+
+// Uma página nova por teste: os dados de exemplo vivem na memória da página.
+async function abrir(caminho) {
+  const contexto = await navegador.newContext({ viewport: { width: 1280, height: 800 } });
+  const pagina = await contexto.newPage();
+  const erros = [];
+  pagina.on("pageerror", (erro) => erros.push(String(erro.message)));
+  pagina.on("console", (mensagem) => {
+    if (mensagem.type() === "error") erros.push(mensagem.text());
+  });
+  await pagina.goto(base + caminho, { waitUntil: "load" });
+  return { pagina, erros, fechar: () => contexto.close() };
+}
+
+// O que tem o foco, dito de um jeito que se compara: a parte, o nome e o texto.
+function foco(pagina) {
+  return pagina.evaluate(() => {
+    const el = document.activeElement;
+    if (!el || el === document.body) return "nada";
+    const campo = el.closest("[data-slot='field']");
+    const rotulo = campo?.querySelector("[data-slot='field-label']")?.textContent?.replace("*", "").trim();
+    // O texto do atalho vem entre marcas de direção (U+2066 e U+2069), que não se veem.
+    const texto = (rotulo || el.textContent?.trim().slice(0, 40) || "").replace(/[\u2066-\u2069]/g, "");
+    return [el.getAttribute("data-slot") || el.tagName.toLowerCase(), texto].join(": ");
+  });
+}
+
+const linhas = (pagina) => pagina.locator("[data-fx-tela-de-lista] tbody tr");
+const janela = (pagina) => pagina.getByRole("dialog");
+const estavel = (pagina) => pagina.locator("[data-fx-tela-de-lista] [aria-busy='true']").waitFor({ state: "detached" });
+
+test("o percurso de editar um registro se faz só pelo teclado", async () => {
+  const { pagina, erros, fechar } = await abrir("/?tela=centros");
+  try {
+    await linhas(pagina).first().waitFor();
+    assert.equal(await foco(pagina), "input: Centro de custo", "a tela abre com o foco no filtro");
+
+    await pagina.keyboard.type("manut");
+    await pagina.keyboard.press("Enter");
+    await pagina.getByRole("status").filter({ hasText: "3 registros" }).waitFor();
+    assert.equal(await linhas(pagina).count(), 3);
+    assert.match(await foco(pagina), /^grade-celula: /, "filtrar leva o foco para a grade");
+
+    await pagina.keyboard.press("ArrowDown");
+    await pagina.keyboard.press("ArrowRight");
+    assert.equal(await foco(pagina), "grade-celula: MANUTENÇÃO MECÂNICA");
+
+    await pagina.keyboard.press("Enter");
+    await janela(pagina).getByLabel("Nome").waitFor();
+    assert.equal(await foco(pagina), "input: Nome", "a janela abre com o foco no primeiro campo");
+    assert.equal(await janela(pagina).getByLabel("Nome").inputValue(), "MANUTENÇÃO MECÂNICA");
+
+    // O Tab não sai da janela.
+    for (let vez = 0; vez < 8; vez++) {
+      await pagina.keyboard.press("Tab");
+      assert.ok(await pagina.evaluate(() => !!document.activeElement?.closest("[role='dialog']")), "o Tab saiu da janela");
+    }
+
+    await janela(pagina).getByLabel("Nome").focus();
+    await pagina.keyboard.press("End");
+    await pagina.keyboard.type(" pesada");
+
+    // Com alteração não gravada, Esc pergunta antes de fechar.
+    await pagina.keyboard.press("Escape");
+    await janela(pagina).getByText("Há alterações não gravadas.").waitFor();
+    assert.equal(await foco(pagina), "button: Continuar editando");
+    await pagina.keyboard.press("Enter");
+    await janela(pagina).getByRole("button", { name: "Gravar" }).waitFor();
+    assert.equal(await janela(pagina).getByLabel("Nome").inputValue(), "MANUTENÇÃO MECÂNICA pesada");
+    assert.equal(await foco(pagina), "input: Nome", "continuar devolve o foco para o campo");
+
+    await pagina.keyboard.press("Control+s");
+    await janela(pagina).waitFor({ state: "detached" });
+    await pagina.getByRole("gridcell", { name: "MANUTENÇÃO MECÂNICA PESADA" }).waitFor();
+    await estavel(pagina);
+    assert.match(await foco(pagina), /^grade-celula: /, "gravar devolve o foco para a grade");
+    assert.deepEqual(erros, []);
+  } finally {
+    await fechar();
+  }
+});
+
+test("os atalhos da tela ficam ao lado do rótulo e fazem o que o botão faz", async () => {
+  const { pagina, erros, fechar } = await abrir("/?tela=centros");
+  try {
+    await linhas(pagina).first().waitFor();
+    const tela = pagina.locator("[data-fx-tela-de-lista]");
+    assert.equal(await tela.getByRole("button", { name: "Incluir" }).getAttribute("aria-keyshortcuts"), "Alt+I");
+    assert.match(await tela.getByRole("button", { name: "Incluir" }).innerText(), /Alt\+I/);
+    assert.match(await tela.getByRole("button", { name: "Atualizar" }).innerText(), /Alt\+F5/);
+
+    // F3 leva ao filtro de qualquer lugar da tela.
+    await linhas(pagina).first().locator("td").first().focus();
+    await pagina.keyboard.press("F3");
+    assert.equal(await foco(pagina), "input: Centro de custo");
+
+    // Alt+F5 consulta de novo.
+    const ocupada = tela.locator("[aria-busy='true']").waitFor({ state: "attached" });
+    await pagina.keyboard.press("Alt+F5");
+    await ocupada;
+    await estavel(pagina);
+
+    // Alt+I abre a inclusão; com a janela aberta, os atalhos da tela ficam parados.
+    await pagina.keyboard.press("Alt+i");
+    await janela(pagina).getByLabel("Nome").waitFor();
+    assert.equal(await janela(pagina).getByRole("heading").innerText(), "Incluir centro de custo");
+    assert.match(await janela(pagina).getByRole("button", { name: "Gravar" }).innerText(), /Ctrl\+S/);
+    await pagina.keyboard.press("Alt+i");
+    await pagina.keyboard.press("F3");
+    assert.equal(await janela(pagina).count(), 1);
+    assert.equal(await foco(pagina), "input: Nome");
+
+    // Sem alteração, Esc fecha direto e o foco volta para onde estava.
+    await pagina.keyboard.press("Escape");
+    await janela(pagina).waitFor({ state: "detached" });
+    assert.equal(await foco(pagina), "input: Centro de custo");
+    assert.deepEqual(erros, []);
+  } finally {
+    await fechar();
+  }
+});
+
+test("o erro do servidor aparece no campo e sai quando o campo é corrigido", async () => {
+  const { pagina, erros, fechar } = await abrir("/?tela=centros");
+  try {
+    await linhas(pagina).first().waitFor();
+    await pagina.keyboard.press("Alt+i");
+    const nome = janela(pagina).getByLabel("Nome");
+    await nome.waitFor();
+
+    // Campo obrigatório vazio: o erro é do campo, e nada vai ao servidor.
+    await pagina.keyboard.press("Control+s");
+    await janela(pagina).getByText("Preencha este campo.").waitFor();
+    assert.equal(await foco(pagina), "input: Nome");
+
+    await pagina.keyboard.type("compras");
+    await pagina.keyboard.press("Control+s");
+    await janela(pagina).getByText(/Já existe um centro de custo com este nome/).waitFor();
+    assert.equal(await nome.getAttribute("aria-invalid"), "true");
+    assert.equal(await janela(pagina).count(), 1, "a janela continua aberta");
+
+    await pagina.keyboard.type(" 2");
+    assert.equal(await janela(pagina).getByText(/Já existe um centro de custo/).count(), 0);
+    await pagina.keyboard.press("Control+s");
+    await janela(pagina).waitFor({ state: "detached" });
+    await pagina.getByRole("gridcell", { name: "COMPRAS 2", exact: true }).waitFor();
+    assert.deepEqual(erros, []);
+  } finally {
+    await fechar();
+  }
+});
+
+test("a ação indisponível continua visível, alcançável e diz o motivo", async () => {
+  const { pagina, erros, fechar } = await abrir("/?tela=consulta");
+  try {
+    await linhas(pagina).first().waitFor();
+    const incluir = pagina.getByRole("button", { name: "Incluir" });
+    assert.equal(await incluir.getAttribute("aria-disabled"), "true");
+
+    // Do filtro, Shift+Tab duas vezes: Atualizar, Incluir.
+    await pagina.keyboard.press("Shift+Tab");
+    await pagina.keyboard.press("Shift+Tab");
+    assert.equal(await foco(pagina), "button: IncluirAlt+I", "o Tab para no botão desabilitado");
+    await pagina.getByText("Seu perfil só consulta os itens.").waitFor();
+
+    await pagina.keyboard.press("Enter");
+    await pagina.keyboard.press("Alt+i");
+    await pagina.waitForTimeout(300);
+    assert.equal(await janela(pagina).count(), 0, "nem o clique nem o atalho rodam a ação");
+
+    // A consulta abre o registro, e Gravar diz por que não grava.
+    await linhas(pagina).first().locator("td").first().focus();
+    await pagina.keyboard.press("Enter");
+    const gravar = janela(pagina).getByRole("button", { name: "Gravar" });
+    await janela(pagina).getByLabel("Descrição").waitFor();
+    assert.equal(await gravar.getAttribute("aria-disabled"), "true");
+    await pagina.keyboard.press("Control+s");
+    await pagina.waitForTimeout(300);
+    assert.equal(await janela(pagina).count(), 1);
+    assert.deepEqual(erros, []);
+  } finally {
+    await fechar();
+  }
+});
+
+test("número fica à direita e o passo de densidade muda a altura, não o desenho", async () => {
+  const { pagina, erros, fechar } = await abrir("/?tela=consulta");
+  try {
+    await linhas(pagina).first().waitFor();
+    const medir = () =>
+      pagina.evaluate(() => {
+        const celulas = [...document.querySelectorAll("[data-fx-tela-de-lista] tbody tr:first-child td")];
+        const estilo = (el) => getComputedStyle(el);
+        const campo = document.querySelector("[data-fx-tela-de-lista] form input");
+        const botao = document.querySelector("[data-fx-tela-de-lista] button");
+        return {
+          alinhamento: celulas.map((celula) => estilo(celula).textAlign),
+          fonte: estilo(celulas[1]).fontSize,
+          linha: Math.round(celulas[1].closest("tr").getBoundingClientRect().height),
+          campo: Math.round(campo.getBoundingClientRect().height),
+          botao: Math.round(botao.getBoundingClientRect().height),
+          raio: estilo(botao).borderRadius,
+          familia: estilo(celulas[1]).fontFamily,
+        };
+      });
+
+    const medidas = {};
+    for (const passo of ["12", "13", "14"]) {
+      await pagina.evaluate((valor) => document.body.setAttribute("data-fx-passo", valor), passo);
+      medidas[passo] = await medir();
+    }
+    // Código, Preço e Saldo são número; o resto é texto ou data.
+    assert.deepEqual(medidas["12"].alinhamento, ["right", "left", "left", "left", "right", "right", "left", "left"]);
+    assert.deepEqual(
+      ["12", "13", "14"].map((passo) => [medidas[passo].fonte, medidas[passo].campo, medidas[passo].botao]),
+      [
+        ["12px", 24, 24],
+        ["13px", 26, 26],
+        ["14px", 30, 30],
+      ],
+    );
+    assert.ok(medidas["12"].linha < medidas["13"].linha && medidas["13"].linha < medidas["14"].linha);
+    assert.equal(medidas["12"].raio, medidas["14"].raio);
+    assert.equal(medidas["12"].familia, medidas["14"].familia);
+    assert.deepEqual(erros, []);
+  } finally {
+    await fechar();
+  }
+});
+
+test("com duas telas na página, o atalho roda só na tela em uso", async () => {
+  const { pagina, erros, fechar } = await abrir("/");
+  try {
+    const telas = pagina.locator("[data-fx-tela-de-lista]");
+    await telas.nth(2).locator("tbody tr").first().waitFor();
+    assert.equal(await foco(pagina), "nada", "tela dentro de outra página não toma o foco");
+
+    await pagina.keyboard.press("Alt+i");
+    await pagina.waitForTimeout(300);
+    assert.equal(await janela(pagina).count(), 0, "sem tela em uso, o atalho não roda");
+
+    await telas.nth(2).locator("tbody td").first().focus();
+    await pagina.keyboard.press("Alt+i");
+    await janela(pagina).getByLabel("Descrição").waitFor();
+    assert.equal(await janela(pagina).count(), 1);
+    assert.equal(await telas.nth(2).getByRole("dialog").count(), 1, "a janela abre na tela em uso");
+    assert.deepEqual(erros, []);
+  } finally {
+    await fechar();
+  }
+});
+
+test("a tela diz quando o servidor não responde e deixa tentar de novo", async () => {
+  const { pagina, fechar } = await abrir("/?tela=fora");
+  try {
+    await pagina.getByRole("alert").filter({ hasText: "O servidor não respondeu" }).waitFor();
+    await pagina.getByRole("button", { name: "Tentar de novo" }).waitFor();
+  } finally {
+    await fechar();
+  }
+});

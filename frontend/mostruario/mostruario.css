@@ -1,0 +1,3 @@
+/* A folha do mostruário: a dos componentes, mais as classes que o próprio mostruário usa. */
+@import "../src/desktop/desktop.css";
+@source "./";

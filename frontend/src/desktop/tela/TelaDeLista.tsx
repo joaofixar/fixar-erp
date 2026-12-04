@@ -1,0 +1,253 @@
+// O layout único das telas de lista: barra de ações, filtro, grade, rodapé com o total e as
+// páginas, e a janela de inclusão e edição. O que muda de uma tela para outra é só o que a
+// Fonte entrega (contrato.ts).
+//
+// O percurso inteiro se faz pelo teclado: a tela abre com o foco no filtro, Enter filtra e
+// leva o foco para a grade, as setas andam, Enter abre a linha, Ctrl+S grava e o foco
+// volta para a célula.
+import * as React from "react";
+import { ATALHOS, LugarDosAtalhosProvider, useAtalho, useEscopoDaTela } from "../atalhos";
+import { Aviso } from "../componentes/Aviso";
+import { Barra } from "../componentes/Barra";
+import { Botao } from "../componentes/Botao";
+import { Campo, Entrada } from "../componentes/Campo";
+import { Escolha } from "../componentes/Escolha";
+import { Grade, type ColunaDaGrade, type ControleDaGrade } from "../componentes/Grade";
+import { Paginacao } from "../componentes/Paginacao";
+import { Tecla } from "../componentes/Tecla";
+import { Vazio } from "../componentes/Vazio";
+import { mensagemDe, type CampoDoFiltro, type Coluna, type Fonte, type Lista, type ValoresDoFiltro } from "./contrato";
+import { JanelaDoFormulario } from "./JanelaDoFormulario";
+
+type Janela = { chave: string; titulo: string };
+
+function colunaDaGrade(coluna: Coluna): ColunaDaGrade {
+  return {
+    id: coluna.id,
+    rotulo: coluna.rotulo,
+    alinhar: coluna.tipo === "numero" ? "direita" : "esquerda",
+    estreita: coluna.estreita,
+  };
+}
+
+function contagem(total: number): string {
+  return total === 1 ? "1 registro" : total.toLocaleString("pt-BR") + " registros";
+}
+
+function ControleDoFiltro({ campo, valor }: { campo: CampoDoFiltro; valor: string }) {
+  if (campo.tipo === "escolha") return <Escolha opcoes={campo.opcoes ?? []} defaultValue={valor} />;
+  return <Entrada defaultValue={valor} numero={campo.tipo === "numero"} />;
+}
+
+// O atalho do filtro leva o foco para o primeiro campo dele, de qualquer lugar da tela.
+function AtalhoDoFiltro({ filtro }: { filtro: React.RefObject<HTMLFormElement | null> }) {
+  useAtalho(
+    ATALHOS.filtro,
+    () => filtro.current?.querySelector<HTMLElement>("input, [data-slot='select-trigger']")?.focus(),
+    "Ir para o filtro",
+  );
+  return <Tecla atalho={ATALHOS.filtro} />;
+}
+
+type Props = {
+  fonte: Fonte;
+  // Aviso curto à direita da barra, como "Dados de exemplo".
+  selo?: string;
+  // A tela aberta numa aba toma o foco. Dentro de outra página, não.
+  tomarFoco?: boolean;
+};
+
+export function TelaDeLista({ fonte, selo, tomarFoco = true }: Props) {
+  const raiz = React.useRef<HTMLDivElement>(null);
+  const { lugar, aoFocar, aoDesfocar } = useEscopoDaTela(raiz);
+  const formularioDoFiltro = React.useRef<HTMLFormElement>(null);
+  const grade = React.useRef<ControleDaGrade>(null);
+  // Para onde o foco vai quando a consulta em andamento chegar.
+  const focoAoChegar = React.useRef<"filtro" | "grade" | null>(tomarFoco ? "filtro" : null);
+
+  const [filtro, setFiltro] = React.useState<ValoresDoFiltro>({});
+  const [pagina, setPagina] = React.useState(1);
+  const [versao, setVersao] = React.useState(0);
+  const [limpezas, setLimpezas] = React.useState(0);
+  const [lista, setLista] = React.useState<Lista | null>(null);
+  const [falha, setFalha] = React.useState("");
+  const [carregando, setCarregando] = React.useState(true);
+  const [janela, setJanela] = React.useState<Janela | null>(null);
+  const [aberta, setAberta] = React.useState(false);
+
+  React.useEffect(() => {
+    let vivo = true;
+    setCarregando(true);
+    fonte.lista(filtro, pagina).then(
+      (lida) => {
+        if (!vivo) return;
+        setLista(lida);
+        setFalha("");
+        setCarregando(false);
+      },
+      (erro: unknown) => {
+        if (!vivo) return;
+        setFalha(mensagemDe(erro));
+        setCarregando(false);
+      },
+    );
+    return () => {
+      vivo = false;
+    };
+  }, [fonte, filtro, pagina, versao]);
+
+  // O foco anda depois que as linhas novas estão na página.
+  React.useEffect(() => {
+    if (carregando || !lista) return;
+    const destino = focoAoChegar.current;
+    focoAoChegar.current = null;
+    if (destino === "grade" && lista.linhas.length > 0) grade.current?.focar();
+    else if (destino) formularioDoFiltro.current?.querySelector<HTMLElement>("input, [data-slot='select-trigger']")?.focus();
+  }, [carregando, lista]);
+
+  function filtrar(evento: React.FormEvent<HTMLFormElement>) {
+    evento.preventDefault();
+    const valores: ValoresDoFiltro = {};
+    for (const [nome, valor] of new FormData(evento.currentTarget)) {
+      if (typeof valor === "string" && valor.trim() !== "") valores[nome] = valor.trim();
+    }
+    focoAoChegar.current = "grade";
+    setFiltro(valores);
+    setPagina(1);
+    setVersao((atual) => atual + 1);
+  }
+
+  function limpar() {
+    focoAoChegar.current = "filtro";
+    setFiltro({});
+    setPagina(1);
+    setLimpezas((quantas) => quantas + 1);
+  }
+
+  function abrir(chave: string) {
+    if (!lista) return;
+    setJanela({ chave, titulo: chave ? lista.janela.editar + " " + chave : lista.janela.incluir });
+    setAberta(true);
+  }
+
+  if (!lista) {
+    return (
+      <div data-fx-react="" aria-busy={carregando} className="tw:flex tw:h-full tw:flex-col tw:gap-2 tw:bg-paper tw:p-3">
+        {falha ? (
+          <>
+            <Aviso tom="erro">{falha}</Aviso>
+            <div>
+              <Botao onClick={() => setVersao((atual) => atual + 1)}>Tentar de novo</Botao>
+            </div>
+          </>
+        ) : (
+          <p className="tw:text-muted">Carregando…</p>
+        )}
+      </div>
+    );
+  }
+
+  const filtrado = Object.keys(filtro).length > 0;
+
+  return (
+    <LugarDosAtalhosProvider value={lugar}>
+      <div
+        ref={raiz}
+        data-fx-react=""
+        data-fx-tela-de-lista=""
+        aria-label={lista.titulo}
+        role="region"
+        onFocus={aoFocar}
+        onBlur={aoDesfocar}
+        className="tw:relative tw:flex tw:h-full tw:min-h-0 tw:flex-col tw:gap-2 tw:bg-paper tw:p-3"
+      >
+        <Barra ladoDireito={selo && <span className="tw:rounded-sm tw:bg-accent-soft tw:px-1.5 tw:text-cromado-rotulo tw:text-accent">{selo}</span>}>
+          <Botao
+            variante="primario"
+            atalho={ATALHOS.incluir}
+            disabled={!lista.incluir.permitido}
+            motivo={lista.incluir.motivo}
+            onClick={() => abrir("")}
+          >
+            Incluir
+          </Botao>
+          <Botao atalho={ATALHOS.atualizar} onClick={() => setVersao((atual) => atual + 1)}>
+            Atualizar
+          </Botao>
+        </Barra>
+
+        {lista.filtros.length > 0 && (
+          <form
+            key={limpezas}
+            ref={formularioDoFiltro}
+            onSubmit={filtrar}
+            aria-label="Filtro"
+            className="tw:flex tw:shrink-0 tw:flex-wrap tw:items-end tw:gap-x-3 tw:gap-y-2 tw:rounded-lg tw:border tw:border-line tw:bg-header tw:px-2.5 tw:py-2"
+          >
+            {lista.filtros.map((campo) => (
+              <Campo key={campo.id} nome={campo.id} rotulo={campo.rotulo} className="tw:w-52">
+                <ControleDoFiltro campo={campo} valor={filtro[campo.id] ?? ""} />
+              </Campo>
+            ))}
+            <div className="tw:ml-auto tw:flex tw:items-center tw:gap-1.5">
+              <AtalhoDoFiltro filtro={formularioDoFiltro} />
+              <Botao type="submit">Filtrar</Botao>
+              <Botao onClick={limpar} disabled={!filtrado} motivo="Nenhum filtro aplicado.">
+                Limpar
+              </Botao>
+            </div>
+          </form>
+        )}
+
+        {falha && <Aviso tom="erro">{falha}</Aviso>}
+
+        <Grade
+          controle={grade}
+          rotulo={lista.titulo}
+          colunas={lista.colunas.map(colunaDaGrade)}
+          linhas={lista.linhas}
+          total={lista.total}
+          primeira={(lista.pagina - 1) * lista.porPagina}
+          ocupada={carregando}
+          aoAbrir={(linha) => abrir(linha.chave)}
+          vazio={
+            filtrado ? (
+              <Vazio titulo="Nenhum registro com este filtro" texto="Mude o filtro ou limpe para ver todos.">
+                <Botao onClick={limpar}>Limpar filtro</Botao>
+              </Vazio>
+            ) : (
+              <Vazio titulo="Nenhum registro" texto="O primeiro aparece aqui depois de incluído." />
+            )
+          }
+        />
+
+        <div className="tw:flex tw:min-h-(--fx-campo) tw:shrink-0 tw:items-center tw:justify-between tw:gap-3">
+          <span role="status" className="tw:tabular-nums tw:text-muted">
+            {contagem(lista.total)}
+          </span>
+          {lista.total > lista.porPagina && (
+            <Paginacao
+              total={lista.total}
+              porPagina={lista.porPagina}
+              pagina={pagina}
+              aoMudar={setPagina}
+            />
+          )}
+        </div>
+
+        <JanelaDoFormulario
+          fonte={fonte}
+          aberta={aberta}
+          chave={janela?.chave ?? ""}
+          titulo={janela?.titulo ?? ""}
+          largura={lista.janela.largura}
+          aoFechar={() => setAberta(false)}
+          aoGravar={() => {
+            setAberta(false);
+            setVersao((atual) => atual + 1);
+          }}
+        />
+      </div>
+    </LugarDosAtalhosProvider>
+  );
+}

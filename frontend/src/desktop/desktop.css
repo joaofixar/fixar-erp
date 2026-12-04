@@ -1,0 +1,96 @@
+/* Fonte do CSS dos componentes do desktop (React + UI SDK). O visual sai só dos design
+   tokens (tokens.css) e do passo de densidade (tema.css). As partes do UI SDK vêm sem
+   estilo: quem pinta é a classe tw: escrita no componente. */
+
+/* A camada do UI SDK vem antes de todas, para qualquer estilo nosso ganhar dela. A ordem
+   é a mesma que o shell declara (entrada.css), que na página carrega primeiro. */
+@import "@ui-sdk/core/layer.css";
+@layer theme, base, utilities;
+
+@import "tailwindcss/theme.css" layer(theme) prefix(tw) source(none);
+@import "tailwindcss/utilities.css" layer(utilities) prefix(tw) source(none);
+@import "../tokens.css";
+
+/* As classes saem das fontes dos componentes e das telas. */
+@source "./";
+
+/* Densidade: o passo (12, 13 ou 14) mora no body (tema.css). inline faz a utility ler
+   a variável do passo no elemento em que é usada. */
+@theme inline {
+  --text-passo: var(--fx-fonte);
+  --text-passo--line-height: var(--fx-entrelinha);
+  --spacing-campo: var(--fx-campo);
+}
+
+/* Base dos componentes. O desktop não usa o preflight do Tailwind (ADR 0008): esta base
+   vale só dentro de [data-fx-react], onde uma tela em React é montada. */
+@layer base {
+  :where([data-fx-react]) {
+    font-family: var(--tw-font-sans);
+    font-size: var(--fx-fonte);
+    line-height: var(--fx-entrelinha);
+    color: var(--tw-color-ink);
+    text-align: left;
+    /* O que a tela herdaria de onde foi montada. */
+    font-weight: 400;
+    font-style: normal;
+    letter-spacing: normal;
+    text-transform: none;
+    text-indent: 0;
+    text-shadow: none;
+    white-space: normal;
+  }
+
+  :where([data-fx-react]) :where(*, ::before, ::after) {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    border: 0 solid var(--tw-color-line);
+  }
+
+  :where([data-fx-react]) :where(button, input, select, textarea) {
+    font: inherit;
+    color: inherit;
+    background-color: transparent;
+    border-radius: 0;
+  }
+
+  :where([data-fx-react]) :where(button) {
+    cursor: default;
+  }
+
+  :where([data-fx-react]) :where(table) {
+    border-collapse: separate;
+    border-spacing: 0;
+  }
+
+  :where([data-fx-react]) :where(th) {
+    font-weight: inherit;
+    text-align: inherit;
+  }
+
+  :where([data-fx-react]) :where(h1, h2, h3, h4) {
+    font-size: inherit;
+    font-weight: inherit;
+  }
+
+  :where([data-fx-react]) :where(ul, ol) {
+    list-style: none;
+  }
+
+  :where([data-fx-react]) :where(kbd) {
+    font-family: inherit;
+  }
+}
+
+/* Isolamento do CSS do Hardness. Fica fora das camadas, de propósito.
+   O tema do Hardness e o jQuery UI não usam camada, e CSS sem camada ganha de qualquer
+   camada: dentro de uma janela do desktop, .ui-widget button { padding: 0 } tirava o
+   padding dos botões e input:focus { box-shadow: none } o anel de foco dos campos.
+   revert-layer devolve cada propriedade ao que as camadas dizem. O :is(#…, *) só empresta
+   a especificidade de um id, que não existe na página: a regra passa na frente de qualquer
+   seletor do legado que não tenha id. */
+[data-fx-react]:is(#fx-acima-do-legado, *),
+[data-fx-react] :is(#fx-acima-do-legado, *) {
+  all: revert-layer;
+}

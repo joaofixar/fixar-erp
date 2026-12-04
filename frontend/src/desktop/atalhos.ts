@@ -1,0 +1,92 @@
+// Os atalhos do desktop, num lugar só: a mesma função tem o mesmo atalho em toda tela
+// (CODING_STANDARDS.md, Frontend). O atalho mora no botão que mostra a ação: apertar as
+// teclas é apertar o botão, então ação desabilitada ou em andamento não roda por fora.
+//
+// gravar e atualizar repetem o Hardness (frontend/src/sistema/partida.ts, Ctrl+S e
+// Alt+F5). Alt+F, Alt+E e Alt+D ficam de fora: o Chrome abre o menu e a barra de endereço.
+import { shortcuts, useShortcut } from "@ui-sdk/react/shortcuts";
+import * as React from "react";
+
+export const ATALHOS = {
+  incluir: "alt+i",
+  filtro: "f3",
+  atualizar: "alt+f5",
+  gravar: "mod+s",
+} as const;
+
+export type Acao = keyof typeof ATALHOS;
+
+type Lugar = {
+  // A tela em que o atalho vale. Ele só roda enquanto ela é a tela em uso.
+  escopo?: string;
+  // A raiz da tela. Escondida (a aba de trás), a tela não responde.
+  raiz?: React.RefObject<HTMLElement | null>;
+  // A janela em que o atalho vale. Com janela aberta, os atalhos da tela ficam parados.
+  camada?: React.RefObject<Element | null>;
+};
+
+// A tela responde se está à vista. Os atalhos dela param enquanto há janela aberta nela:
+// a janela prende o foco, e o que está atrás do véu não se alcança.
+function responde(lugar: Lugar): boolean {
+  if (!lugar.raiz) return true;
+  const raiz = lugar.raiz.current;
+  if (!raiz || raiz.getClientRects().length === 0) return false;
+  return lugar.camada !== undefined || raiz.querySelector("[role='dialog']") === null;
+}
+
+const LugarDosAtalhos = React.createContext<Lugar>({});
+
+export const LugarDosAtalhosProvider = LugarDosAtalhos.Provider;
+
+export function useLugarDosAtalhos(): Lugar {
+  return React.useContext(LugarDosAtalhos);
+}
+
+// Registra o atalho no lugar em que o componente está: a tela, ou a janela aberta nela.
+export function useAtalho(teclas: string | null | undefined, aoApertar: () => void, descricao?: string): void {
+  const lugar = useLugarDosAtalhos();
+  useShortcut(teclas, aoApertar, {
+    scope: lugar.escopo,
+    layer: lugar.camada,
+    when: () => responde(lugar),
+    allowInInput: true,
+    description: descricao,
+  });
+}
+
+// A tela em uso: a última que recebeu o foco. Uma só por vez, para o mesmo atalho não
+// rodar em duas telas.
+let emUso: string | null = null;
+
+function usar(escopo: string | null): void {
+  if (emUso === escopo) return;
+  if (emUso) shortcuts.setScope(emUso, false);
+  emUso = escopo;
+  if (escopo) shortcuts.setScope(escopo, true);
+}
+
+// Liga os atalhos da tela quando o foco entra nela. Eles continuam ligados se o foco
+// some (a linha focada saiu da grade) e desligam quando o foco vai para outro lugar.
+export function useEscopoDaTela(raiz: React.RefObject<HTMLElement | null>): {
+  lugar: Lugar;
+  aoFocar: () => void;
+  aoDesfocar: (evento: React.FocusEvent<HTMLElement>) => void;
+} {
+  const escopo = "fx-tela-" + React.useId();
+  React.useEffect(
+    () => () => {
+      if (emUso === escopo) usar(null);
+    },
+    [escopo],
+  );
+  const lugar = React.useMemo<Lugar>(() => ({ escopo, raiz }), [escopo, raiz]);
+  return {
+    lugar,
+    aoFocar: () => usar(escopo),
+    aoDesfocar: (evento) => {
+      const destino = evento.relatedTarget;
+      if (!(destino instanceof Node) || evento.currentTarget.contains(destino)) return;
+      if (emUso === escopo) usar(null);
+    },
+  };
+}

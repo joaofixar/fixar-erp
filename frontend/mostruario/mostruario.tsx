@@ -1,0 +1,421 @@
+// O mostruário do desktop: os design tokens, cada componente nos seus estados e a tela de
+// lista inteira, com dados de exemplo. É onde se confere um componente antes de usá-lo
+// numa tela, nos três passos de densidade. Não entra na base: roda com npm run mostruario.
+import * as React from "react";
+import { createRoot } from "react-dom/client";
+import {
+  Abas,
+  AreaDeTexto,
+  Aviso,
+  Barra,
+  Botao,
+  Campo,
+  Entrada,
+  Escolha,
+  Grade,
+  Janela,
+  Paginacao,
+  Tecla,
+  TelaDeLista,
+  useJanela,
+  Vazio,
+} from "../src/desktop";
+import { centrosDeCusto, fora, itens } from "./exemplo";
+
+const espera = (ms: number) => new Promise((resolver) => window.setTimeout(resolver, ms));
+
+// --- Tokens, lidos do CSS que a página carregou: o mostruário não repete nenhum valor.
+
+type Token = { nome: string; valor: string };
+
+function lerTokens(): Token[] {
+  const achados = new Map<string, string>();
+  const visitar = (regras: CSSRuleList) => {
+    for (const regra of regras) {
+      if (regra instanceof CSSStyleRule && regra.selectorText.includes(":root")) {
+        for (const nome of regra.style) {
+          if (nome.startsWith("--tw-")) achados.set(nome, regra.style.getPropertyValue(nome).trim());
+        }
+      } else if ("cssRules" in regra) {
+        visitar((regra as CSSGroupingRule).cssRules);
+      }
+    }
+  };
+  for (const folha of document.styleSheets) {
+    try {
+      visitar(folha.cssRules);
+    } catch {
+      // Folha de outra origem não deixa ler as regras.
+    }
+  }
+  return [...achados].map(([nome, valor]) => ({ nome, valor }));
+}
+
+function doGrupo(tokens: Token[], prefixo: string): Token[] {
+  return tokens.filter((token) => token.nome.startsWith(prefixo) && !token.nome.endsWith("--line-height"));
+}
+
+function Tokens() {
+  const [tokens, setTokens] = React.useState<Token[]>([]);
+  React.useEffect(() => setTokens(lerTokens()), []);
+  const nome = (token: Token, prefixo: string) => token.nome.slice(prefixo.length);
+
+  return (
+    <div className="tw:flex tw:flex-col tw:gap-4">
+      <div>
+        <Subtitulo>Cor por papel</Subtitulo>
+        <ul className="tw:grid tw:grid-cols-[repeat(auto-fill,minmax(11rem,1fr))] tw:gap-x-3 tw:gap-y-1.5">
+          {doGrupo(tokens, "--tw-color-").map((token) => (
+            <li key={token.nome} className="tw:flex tw:items-center tw:gap-2">
+              <span
+                className="tw:size-6 tw:shrink-0 tw:rounded-sm tw:border tw:border-line"
+                style={{ background: "var(" + token.nome + ")" }}
+              />
+              <span className="tw:min-w-0 tw:truncate">{nome(token, "--tw-color-")}</span>
+            </li>
+          ))}
+        </ul>
+      </div>
+      <div className="tw:grid tw:grid-cols-3 tw:gap-4">
+        <div>
+          <Subtitulo>Tipo</Subtitulo>
+          <ul className="tw:flex tw:flex-col tw:gap-1">
+            {doGrupo(tokens, "--tw-text-").map((token) => (
+              <li key={token.nome} style={{ fontSize: "var(" + token.nome + ")" }}>
+                {nome(token, "--tw-text-")} <span className="tw:text-muted">{token.valor}</span>
+              </li>
+            ))}
+            <li className="tw:text-passo">
+              passo <span className="tw:text-muted">a fonte do passo de densidade</span>
+            </li>
+          </ul>
+        </div>
+        <div>
+          <Subtitulo>Raio</Subtitulo>
+          <ul className="tw:flex tw:flex-wrap tw:gap-2">
+            {doGrupo(tokens, "--tw-radius-").map((token) => (
+              <li
+                key={token.nome}
+                className="tw:flex tw:h-10 tw:items-center tw:border tw:border-line-strong tw:bg-header tw:px-2"
+                style={{ borderRadius: "var(" + token.nome + ")" }}
+              >
+                {nome(token, "--tw-radius-")}
+              </li>
+            ))}
+          </ul>
+        </div>
+        <div>
+          <Subtitulo>Sombra</Subtitulo>
+          <ul className="tw:flex tw:flex-wrap tw:gap-3">
+            {doGrupo(tokens, "--tw-shadow-").map((token) => (
+              <li
+                key={token.nome}
+                className="tw:flex tw:h-10 tw:items-center tw:rounded-md tw:bg-paper tw:px-2"
+                style={{ boxShadow: "var(" + token.nome + ")" }}
+              >
+                {nome(token, "--tw-shadow-")}
+              </li>
+            ))}
+          </ul>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// --- Componentes
+
+function Botoes() {
+  const [vezes, setVezes] = React.useState(0);
+  return (
+    <div className="tw:flex tw:flex-col tw:gap-2">
+      <div className="tw:flex tw:flex-wrap tw:items-center tw:gap-2">
+        <Botao variante="primario">Primário</Botao>
+        <Botao>Padrão</Botao>
+        <Botao variante="perigo">Perigo</Botao>
+        <Botao variante="discreto">Discreto</Botao>
+      </div>
+      <div className="tw:flex tw:flex-wrap tw:items-center tw:gap-2">
+        <Botao atalho="alt+b" onClick={() => setVezes((atual) => atual + 1)}>
+          Com atalho
+        </Botao>
+        <span className="tw:text-muted">apertado {vezes} vezes</span>
+        <Botao onClick={() => espera(1500)}>Ação demorada</Botao>
+        <Botao disabled motivo="Selecione um registro para excluir.">
+          Indisponível, com motivo
+        </Botao>
+        <span className="tw:flex tw:items-center tw:gap-1 tw:text-muted">
+          Tecla solta: <Tecla atalho="mod+k" />
+        </span>
+      </div>
+    </div>
+  );
+}
+
+function Campos() {
+  const [erro, setErro] = React.useState("Já existe um cliente com este CNPJ.");
+  return (
+    <form
+      onSubmit={(evento) => evento.preventDefault()}
+      className="tw:grid tw:max-w-3xl tw:grid-cols-3 tw:gap-x-3 tw:gap-y-2"
+    >
+      <Campo rotulo="Texto, obrigatório" nome="texto">
+        <Entrada required />
+      </Campo>
+      <Campo rotulo="Número" nome="numero">
+        <Entrada numero defaultValue="1.234,56" />
+      </Campo>
+      <Campo rotulo="Data" nome="data">
+        <Entrada placeholder="dd/mm/aaaa" />
+      </Campo>
+      <Campo rotulo="Escolha" nome="escolha">
+        <Escolha
+          defaultValue="CT"
+          opcoes={[
+            { valor: "CT", rotulo: "Cento" },
+            { valor: "KG", rotulo: "Quilo" },
+            { valor: "PC", rotulo: "Peça" },
+          ]}
+        />
+      </Campo>
+      <Campo rotulo="Somente leitura" nome="leitura" descricao="O valor vai no envio, mas não muda.">
+        <Entrada readOnly defaultValue="FIXAR INDUSTRIAL" />
+      </Campo>
+      <Campo rotulo="Desabilitado" nome="desabilitado" desabilitado>
+        <Entrada defaultValue="Não se aplica" />
+      </Campo>
+      <Campo rotulo="Com erro do servidor" nome="erro" erro={erro}>
+        <Entrada defaultValue="12.345.678/0001-90" onValueChange={() => setErro("")} />
+      </Campo>
+      <Campo rotulo="Área de texto" nome="area" className="tw:col-span-2">
+        <AreaDeTexto />
+      </Campo>
+      <div className="tw:col-span-3">
+        <Botao type="submit">Validar</Botao>
+      </div>
+    </form>
+  );
+}
+
+const COLUNAS = [
+  { id: "pedido", rotulo: "Pedido", alinhar: "direita" as const, estreita: true },
+  { id: "cliente", rotulo: "Cliente" },
+  { id: "valor", rotulo: "Valor", alinhar: "direita" as const },
+  { id: "situacao", rotulo: "Situação", estreita: true },
+];
+
+const LINHAS = [
+  { chave: "1", celulas: ["10.482", "METALÚRGICA ALVORADA LTDA", "18.940,00", "Faturado"] },
+  { chave: "2", celulas: ["10.483", "CONSTRUTORA HORIZONTE S.A.", "2.315,70", "Em separação"] },
+  { chave: "3", celulas: ["10.484", "ELETRO NORTE COMÉRCIO", "745,12", "Aberto"] },
+  { chave: "4", celulas: ["10.485", "AGRO SUL IMPLEMENTOS", "104.300,00", "Aberto"] },
+  { chave: "5", celulas: ["10.486", "ESTRUTURAS PAINEIRA", "9,90", "Cancelado"] },
+];
+
+function GradeSolta() {
+  const [aberta, setAberta] = React.useState("");
+  const [pagina, setPagina] = React.useState(3);
+  return (
+    <div className="tw:flex tw:flex-col tw:gap-2">
+      <div className="tw:flex tw:h-44 tw:flex-col">
+        <Grade rotulo="Pedidos de exemplo" colunas={COLUNAS} linhas={LINHAS} aoAbrir={(linha) => setAberta(linha.celulas[0] ?? "")} />
+      </div>
+      <div className="tw:flex tw:items-center tw:justify-between">
+        <span className="tw:text-muted">{aberta ? "Aberto o pedido " + aberta : "Setas andam, Enter abre a linha."}</span>
+        <Paginacao total={480} porPagina={20} pagina={pagina} aoMudar={setPagina} />
+      </div>
+      <div className="tw:flex tw:h-44 tw:flex-col">
+        <Grade
+          rotulo="Grade vazia"
+          colunas={COLUNAS}
+          linhas={[]}
+          vazio={
+            <Vazio titulo="Nenhum registro com este filtro" texto="Mude o filtro ou limpe para ver todos.">
+              <Botao>Limpar filtro</Botao>
+            </Vazio>
+          }
+        />
+      </div>
+    </div>
+  );
+}
+
+function CancelarDaJanela() {
+  const janela = useJanela();
+  return <Botao onClick={janela.pedirFechamento}>Cancelar</Botao>;
+}
+
+function JanelaSolta() {
+  const [aberta, setAberta] = React.useState(false);
+  const [suja, setSuja] = React.useState(false);
+  const fechar = () => {
+    setAberta(false);
+    setSuja(false);
+  };
+  return (
+    <div data-fx-moldura="" className="tw:relative tw:h-72 tw:rounded-lg tw:border tw:border-line tw:bg-canvas tw:p-3">
+      <Botao onClick={() => setAberta(true)}>Abrir janela</Botao>
+      <p className="tw:mt-2 tw:max-w-prose tw:text-muted">
+        A janela abre dentro desta moldura, como abre dentro da aba da tela. Digite algo e aperte Esc: ela pergunta
+        antes de fechar.
+      </p>
+      <Janela
+        aberta={aberta}
+        titulo="Janela de exemplo"
+        largura={380}
+        suja={suja}
+        aoFechar={fechar}
+        rodape={
+          <>
+            <CancelarDaJanela />
+            <Botao variante="primario" atalho="mod+s" onClick={fechar}>
+              Gravar
+            </Botao>
+          </>
+        }
+      >
+        <Campo rotulo="Observação" nome="observacao">
+          <Entrada onValueChange={() => setSuja(true)} />
+        </Campo>
+      </Janela>
+    </div>
+  );
+}
+
+function Avisos() {
+  return (
+    <div className="tw:flex tw:max-w-3xl tw:flex-col tw:gap-1.5">
+      <Aviso tom="erro">O servidor não respondeu. Confira a conexão e tente de novo.</Aviso>
+      <Aviso tom="atencao">Há alterações não gravadas.</Aviso>
+      <Aviso tom="sucesso">Pedido 10.486 gravado.</Aviso>
+      <Aviso tom="info">A consulta mostra os primeiros 500 registros. Filtre para ver os demais.</Aviso>
+    </div>
+  );
+}
+
+// --- Página
+
+function Subtitulo({ children }: { children: React.ReactNode }) {
+  return <h3 className="tw:mb-1.5 tw:text-cromado-rotulo tw:font-semibold tw:tracking-wide tw:text-muted tw:uppercase">{children}</h3>;
+}
+
+function Secao({ id, titulo, children }: { id: string; titulo: string; children: React.ReactNode }) {
+  return (
+    <section id={id} aria-labelledby={id + "-titulo"} className="tw:rounded-lg tw:border tw:border-line tw:bg-paper tw:p-4">
+      <h2 id={id + "-titulo"} className="tw:mb-3 tw:text-cromado-titulo tw:font-semibold">
+        {titulo}
+      </h2>
+      {children}
+    </section>
+  );
+}
+
+// A tela dentro de uma moldura com a altura de uma aba do desktop.
+function Moldura({ titulo, children }: { titulo: string; children: React.ReactNode }) {
+  return (
+    <div>
+      <Subtitulo>{titulo}</Subtitulo>
+      <div data-fx-moldura="" className="tw:h-[30rem] tw:overflow-hidden tw:rounded-lg tw:border tw:border-line">
+        {children}
+      </div>
+    </div>
+  );
+}
+
+const PASSOS = ["12", "13", "14"];
+
+function Mostruario() {
+  const [passo, setPasso] = React.useState(() => document.body.getAttribute("data-fx-passo") ?? "12");
+  const fontes = React.useMemo(
+    () => ({ centros: centrosDeCusto(), consulta: itens(), edicao: itens({ podeIncluir: true }), fora: fora() }),
+    [],
+  );
+
+  React.useEffect(() => {
+    document.body.setAttribute("data-fx-passo", passo);
+  }, [passo]);
+
+  return (
+    <div data-fx-react="" className="tw:mx-auto tw:flex tw:max-w-6xl tw:flex-col tw:gap-4 tw:p-4">
+      <header className="tw:flex tw:items-center tw:gap-3">
+        <h1 className="tw:text-cromado-titulo tw:font-semibold">Mostruário do desktop do FX ERP</h1>
+        <span className="tw:text-muted">Dados de exemplo. Nada é gravado.</span>
+        <Barra rotulo="Passo de densidade">
+          <span className="tw:text-muted">Passo</span>
+          {PASSOS.map((valor) => (
+            <Botao key={valor} variante={valor === passo ? "primario" : "padrao"} aria-pressed={valor === passo} onClick={() => setPasso(valor)}>
+              {valor}
+            </Botao>
+          ))}
+        </Barra>
+      </header>
+
+      <Secao id="tokens" titulo="Design tokens">
+        <Tokens />
+      </Secao>
+      <Secao id="botoes" titulo="Botão e tecla">
+        <Botoes />
+      </Secao>
+      <Secao id="campos" titulo="Campos">
+        <Campos />
+      </Secao>
+      <Secao id="avisos" titulo="Aviso">
+        <Avisos />
+      </Secao>
+      <Secao id="grade" titulo="Grade, paginação e vazio">
+        <GradeSolta />
+      </Secao>
+      <Secao id="janela" titulo="Janela">
+        <JanelaSolta />
+      </Secao>
+      <Secao id="abas" titulo="Abas">
+        <Abas
+          rotulo="Cadastro de exemplo"
+          abas={[
+            { id: "cadastro", rotulo: "Cadastro", conteudo: <p>Os campos do cadastro.</p> },
+            { id: "enderecos", rotulo: "Endereços", conteudo: <p>Os endereços do cliente.</p> },
+            { id: "contatos", rotulo: "Contatos", conteudo: <p>Os contatos do cliente.</p> },
+            { id: "historico", rotulo: "Histórico", conteudo: <p>Indisponível.</p>, desabilitada: true },
+          ]}
+        />
+      </Secao>
+      <Secao id="telas" titulo="Tela de lista">
+        <div className="tw:flex tw:flex-col tw:gap-4">
+          <Moldura titulo="Centros de custo: inclui, edita, erro do servidor no campo (grave um nome repetido)">
+            <TelaDeLista fonte={fontes.centros} selo="Dados de exemplo" tomarFoco={false} />
+          </Moldura>
+          <Moldura titulo="Itens: grade larga, perfil que só consulta">
+            <TelaDeLista fonte={fontes.consulta} selo="Dados de exemplo" tomarFoco={false} />
+          </Moldura>
+          <Moldura titulo="Itens: perfil que edita">
+            <TelaDeLista fonte={fontes.edicao} selo="Dados de exemplo" tomarFoco={false} />
+          </Moldura>
+          <Moldura titulo="Servidor fora do ar">
+            <TelaDeLista fonte={fontes.fora} tomarFoco={false} />
+          </Moldura>
+        </div>
+      </Secao>
+    </div>
+  );
+}
+
+// Com ?tela=centros (ou consulta, edicao, fora) a página é só a tela, do tamanho da janela,
+// como ela fica numa aba do desktop: abre com o foco no filtro. O mesmo vale para
+// data-tela no nó de montagem, que é como a prova põe a tela dentro do desktop do Hardness.
+function TelaInteira({ qual }: { qual: string }) {
+  const fonte = React.useMemo(() => {
+    if (qual === "consulta") return itens();
+    if (qual === "edicao") return itens({ podeIncluir: true });
+    if (qual === "fora") return fora();
+    return centrosDeCusto();
+  }, [qual]);
+  return (
+    <div className={no?.hasAttribute("data-tela") ? "tw:h-full" : "tw:h-screen"}>
+      <TelaDeLista fonte={fonte} selo="Dados de exemplo" />
+    </div>
+  );
+}
+
+const no = document.getElementById("mostruario");
+const tela = no?.getAttribute("data-tela") ?? new URLSearchParams(location.search).get("tela");
+if (no) createRoot(no).render(tela ? <TelaInteira qual={tela} /> : <Mostruario />);

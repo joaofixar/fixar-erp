@@ -82,6 +82,8 @@ src/hardness3/**/*[Vv]edapar*
 /ferramentas/deofuscar-js/node_modules/
 # Dependências do build do desktop. Instalar com npm ci em frontend.
 /frontend/node_modules/
+# Saída do mostruário do desktop. Gerar com npm run mostruario em frontend.
+/frontend/.mostruario/
 
 # Grafo do Graphify: só local. Gerar com ferramentas/grafo.
 /graphify-out/
