@@ -42603,7 +42603,9 @@
     // Como o registro se chama: o título da ficha dele.
     titulo: optional(string2()),
     // Uma célula por coluna, na ordem das colunas, já formatada para ler.
-    celulas: array(string2())
+    celulas: array(string2()),
+    // A linha é de outro registro (um contato) e abre a ficha deste, não a da chave.
+    abre: optional(string2())
   });
   var Lista = object({
     // Como a tela se chama, no termo do GLOSSARY.md.
@@ -42618,7 +42620,9 @@
     // Onde o registro abre: numa janela sobre a lista, ou numa ficha, em aba própria.
     edicao: optional(_enum(["janela", "ficha"])),
     // Títulos da inclusão e da edição, e a largura quando é janela.
-    janela: object({ incluir: string2(), editar: string2(), largura: optional(number2()) })
+    janela: object({ incluir: string2(), editar: string2(), largura: optional(number2()) }),
+    // Só na principal: as listas da tela, em abas. A primeira é a principal, com id vazio.
+    abas: optional(array(object({ id: string2(), rotulo: string2() })))
   });
   var TipoDeCampo = _enum([
     "texto",
@@ -44368,7 +44372,7 @@
   function fonteHttp(rota) {
     return {
       id: rota,
-      lista: (filtro, pagina) => pedir(Lista, rota + consulta({ ...filtro, pagina: String(pagina) })),
+      lista: (filtro, pagina, aba = "") => pedir(Lista, rota + (aba ? "lista/" + encodeURIComponent(aba) + "/" : "") + consulta({ ...filtro, pagina: String(pagina) })),
       formulario: (chave) => pedir(Formulario, rota + "form/" + consulta(chave ? { acaoId: chave } : {})),
       gravar(chave, dados) {
         const corpo = emTexto(dados);
@@ -45626,7 +45630,36 @@
     );
     return /* @__PURE__ */ (0, import_jsx_runtime31.jsx)(Tecla, { atalho: ATALHOS.filtro });
   }
-  function TelaDeLista({ fonte, selo, tomarFoco = true, hospede }) {
+  function TelaDeLista(props) {
+    const { fonte } = props;
+    const principal = useQuery({
+      queryKey: [...GUARDADO.lista(fonte), "", {}, 1],
+      queryFn: () => fonte.lista({}, 1, "")
+    });
+    const abas = principal.data?.abas ?? [];
+    const [atual, setAtual] = React26.useState("");
+    const [abertas, setAbertas] = React26.useState([""]);
+    if (abas.length < 2) return /* @__PURE__ */ (0, import_jsx_runtime31.jsx)(ListaDaAba, { ...props, aba: "" });
+    return /* @__PURE__ */ (0, import_jsx_runtime31.jsx)("div", { "data-fx-react": "", className: "tw:flex tw:h-full tw:min-h-0 tw:flex-col tw:bg-paper tw:px-2 tw:pt-2", children: /* @__PURE__ */ (0, import_jsx_runtime31.jsx)(
+      Abas,
+      {
+        rotulo: "Listas da tela",
+        valor: "aba:" + atual,
+        manterMontadas: true,
+        aoMudar: (id) => {
+          const aba = id.slice(4);
+          setAtual(aba);
+          setAbertas((antes) => antes.includes(aba) ? antes : [...antes, aba]);
+        },
+        abas: abas.map((aba) => ({
+          id: "aba:" + aba.id,
+          rotulo: aba.rotulo,
+          conteudo: abertas.includes(aba.id) ? /* @__PURE__ */ (0, import_jsx_runtime31.jsx)(ListaDaAba, { ...props, aba: aba.id, naAba: true, tomarFoco: aba.id !== "" || props.tomarFoco }) : null
+        }))
+      }
+    ) });
+  }
+  function ListaDaAba({ fonte, aba = "", naAba = false, selo, tomarFoco = true, hospede }) {
     const raiz = React26.useRef(null);
     const { lugar, aoFocar, aoDesfocar } = useEscopoDaTela(raiz);
     const formularioDoFiltro = React26.useRef(null);
@@ -45638,8 +45671,8 @@
     const [janela, setJanela] = React26.useState(null);
     const [aberta, setAberta] = React26.useState(false);
     const consulta2 = useQuery({
-      queryKey: [...GUARDADO.lista(fonte), filtro, pagina],
-      queryFn: () => fonte.lista(filtro, pagina),
+      queryKey: [...GUARDADO.lista(fonte), aba, filtro, pagina],
+      queryFn: () => fonte.lista(filtro, pagina, aba),
       // Enquanto a página nova não chega, a anterior continua na tela.
       placeholderData: keepPreviousData
     });
@@ -45683,7 +45716,7 @@
       if (!lista) return;
       const titulo = chave ? lista.janela.editar + " " + chave : lista.janela.incluir;
       if (lista.edicao === "ficha" && hospede) {
-        const nome = lista.linhas.find((linha) => linha.chave === chave)?.titulo;
+        const nome = lista.linhas.find((linha) => (linha.abre ?? linha.chave) === chave)?.titulo;
         hospede.abrirFicha(chave, nome || titulo);
         return;
       }
@@ -45707,7 +45740,7 @@
         role: "region",
         onFocus: aoFocar,
         onBlur: aoDesfocar,
-        className: "tw:relative tw:flex tw:h-full tw:min-h-0 tw:flex-col tw:gap-2 tw:bg-paper tw:p-3",
+        className: "tw:relative tw:flex tw:h-full tw:min-h-0 tw:flex-col tw:gap-2 tw:bg-paper " + (naAba ? "tw:pb-1" : "tw:p-3"),
         children: [
           /* @__PURE__ */ (0, import_jsx_runtime31.jsxs)(Barra, { ladoDireito: selo && /* @__PURE__ */ (0, import_jsx_runtime31.jsx)("span", { className: "tw:rounded-sm tw:bg-accent-soft tw:px-1.5 tw:text-cromado-rotulo tw:text-accent", children: selo }), children: [
             /* @__PURE__ */ (0, import_jsx_runtime31.jsx)(
@@ -45753,7 +45786,7 @@
               total: lista.total,
               primeira: (lista.pagina - 1) * lista.porPagina,
               ocupada: carregando,
-              aoAbrir: (linha) => abrir(linha.chave),
+              aoAbrir: (linha) => abrir(lista.linhas.find((lida) => lida.chave === linha.chave)?.abre ?? linha.chave),
               vazio: filtrado ? /* @__PURE__ */ (0, import_jsx_runtime31.jsx)(Vazio, { titulo: "Nenhum registro com este filtro", texto: "Mude o filtro ou limpe para ver todos.", children: /* @__PURE__ */ (0, import_jsx_runtime31.jsx)(Botao, { onClick: limpar, children: "Limpar filtro" }) }) : /* @__PURE__ */ (0, import_jsx_runtime31.jsx)(Vazio, { titulo: "Nenhum registro", texto: "O primeiro aparece aqui depois de incluído." })
             }
           ),

@@ -95,6 +95,23 @@ abstract class Base
     }
 
     /**
+     * As outras listas da tela, em abas ao lado da principal (o tab.php do legado): nome => título.
+     * Cada uma vem de gradeDaAba() e se pede em GET lista/{nome}/. Vazio = só a lista principal.
+     *
+     * @return array<string, string>
+     */
+    public function abasDaLista(): array
+    {
+        return array();
+    }
+
+    /** A lista da aba $nome; null = a tela não tem essa aba. */
+    public function gradeDaAba(string $nome, Contexto $contexto): ?Definicao
+    {
+        return null;
+    }
+
+    /**
      * Abas da janela de edição (o tab.php do legado), como comando 'abas'.
      * shortcut: só lista; a aba filha ainda abre a tela do legado.
      */

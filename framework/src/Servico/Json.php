@@ -16,6 +16,7 @@ use Fx\Framework\Tela\Base;
  * /fx/{modulo}/{tela}/ diz o que se pede:
  *
  *   GET   (vazio)               a lista: colunas, filtros, linhas da página e o total
+ *   GET   lista/{nome}/         a lista de uma aba ao lado da principal (Tela\Base::abasDaLista)
  *   GET   form/?acaoId=         o formulário, com o registro ou os valores iniciais
  *   POST  form/                 grava; devolve a chave, ou os erros por campo
  *   GET   form/opcoes/?campo=&valor=   as opções de um campo que depende de outro (cidade pela UF)
@@ -45,7 +46,10 @@ final class Json
         $primeira = $partes[0] ?? '';
         $segunda = $partes[1] ?? '';
         if ($primeira === '') {
-            return $envio ? self::erro(405, 'A lista só se lê.') : self::lista($tela, $contexto, $query);
+            return $envio ? self::erro(405, 'A lista só se lê.') : self::lista($tela, $contexto, $query, '');
+        }
+        if ($primeira === 'lista' && $segunda !== '' && !$envio) {
+            return self::lista($tela, $contexto, $query, $segunda);
         }
         if ($primeira === 'form' && $segunda === 'opcoes' && !$envio) {
             return self::opcoes($tela, $contexto, $query);
@@ -72,9 +76,13 @@ final class Json
         return array('status' => $status, 'dados' => array('erro' => $mensagem));
     }
 
-    private static function lista(Base $tela, Contexto $contexto, string $query): array
+    private static function lista(Base $tela, Contexto $contexto, string $query, string $aba): array
     {
-        $definicao = $tela->grade($contexto);
+        $abas = $tela->abasDaLista();
+        if ($aba !== '' && !isset($abas[$aba])) {
+            return self::erro(404, self::NAO_ACHADO);
+        }
+        $definicao = $aba === '' ? $tela->grade($contexto) : $tela->gradeDaAba($aba, $contexto);
         if ($definicao === null) {
             return self::erro(404, self::NAO_ACHADO);
         }
@@ -91,7 +99,15 @@ final class Json
             return self::erro(500, self::FALHA_LEITURA);
         }
         $recusa = self::recusaDeGravar($tela, $contexto, new Pedido($tela->rota() . 'form/'));
-        return array('status' => 200, 'dados' => Desenho::lista($tela, $definicao, $resposta, $pedido, $recusa));
+        $dados = Desenho::lista($tela, $definicao, $resposta, $pedido, $recusa);
+        // A principal diz quais abas a tela tem; a primeira é ela mesma, sem nome.
+        if ($aba === '' && $abas !== array()) {
+            $dados['abas'][] = array('id' => '', 'rotulo' => $tela->nome());
+            foreach ($abas as $nome => $titulo) {
+                $dados['abas'][] = array('id' => (string) $nome, 'rotulo' => (string) $titulo);
+            }
+        }
+        return array('status' => 200, 'dados' => $dados);
     }
 
     private static function formulario(Base $tela, Contexto $contexto, string $query): array

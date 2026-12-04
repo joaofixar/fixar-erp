@@ -61,7 +61,8 @@ function emTexto(dados: FormData): URLSearchParams {
 export function fonteHttp(rota: string): Fonte {
   return {
     id: rota,
-    lista: (filtro, pagina) => pedir(Lista, rota + consulta({ ...filtro, pagina: String(pagina) })),
+    lista: (filtro, pagina, aba = "") =>
+      pedir(Lista, rota + (aba ? "lista/" + encodeURIComponent(aba) + "/" : "") + consulta({ ...filtro, pagina: String(pagina) })),
     formulario: (chave) => pedir(Formulario, rota + "form/" + consulta(chave ? { acaoId: chave } : {})),
     gravar(chave, dados) {
       const corpo = emTexto(dados);

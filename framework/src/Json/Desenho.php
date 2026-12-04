@@ -52,9 +52,14 @@ final class Desenho
         }
         $chave = '';
         $titulo = '';
+        // A linha que é de outro registro (o contato, na aba de contatos) abre a ficha dele.
+        $abre = '';
         foreach ($definicao->colunas as $coluna) {
             if (is_array($coluna) && !empty($coluna['chavePrimaria'])) {
                 $chave = (string) ($coluna['colunaValor'] ?? '');
+            }
+            if (is_array($coluna) && !empty($coluna['abrir'])) {
+                $abre = (string) ($coluna['colunaValor'] ?? '');
             }
             if (is_array($coluna) && !empty($coluna['titulo'])) {
                 $titulo = (string) ($coluna['colunaValor'] ?? '');
@@ -69,11 +74,15 @@ final class Desenho
             foreach ($colunas as $coluna) {
                 $celulas[] = Celula::texto($coluna, $linha);
             }
-            $linhas[] = array(
+            $item = array(
                 'chave' => (string) ($linha[$chave] ?? ''),
                 'titulo' => (string) ($linha[$titulo] ?? ''),
                 'celulas' => $celulas,
             );
+            if ($abre !== '') {
+                $item['abre'] = (string) ($linha[$abre] ?? '');
+            }
+            $linhas[] = $item;
         }
         $filtros = array();
         foreach ($definicao->filtros as $id => $filtro) {

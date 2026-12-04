@@ -40,6 +40,8 @@ export const Linha = z.object({
   titulo: z.optional(z.string()),
   // Uma célula por coluna, na ordem das colunas, já formatada para ler.
   celulas: z.array(z.string()),
+  // A linha é de outro registro (um contato) e abre a ficha deste, não a da chave.
+  abre: z.optional(z.string()),
 });
 export type Linha = z.infer<typeof Linha>;
 
@@ -57,6 +59,8 @@ export const Lista = z.object({
   edicao: z.optional(z.enum(["janela", "ficha"])),
   // Títulos da inclusão e da edição, e a largura quando é janela.
   janela: z.object({ incluir: z.string(), editar: z.string(), largura: z.optional(z.number()) }),
+  // Só na principal: as listas da tela, em abas. A primeira é a principal, com id vazio.
+  abas: z.optional(z.array(z.object({ id: z.string(), rotulo: z.string() }))),
 });
 export type Lista = z.infer<typeof Lista>;
 
@@ -176,7 +180,8 @@ export type ValoresDoFiltro = Record<string, string>;
 export type Fonte = {
   // O que distingue esta tela das outras: a rota dela. É a chave do que fica guardado.
   id: string;
-  lista(filtro: ValoresDoFiltro, pagina: number): Promise<Lista>;
+  // aba: a lista de uma aba ao lado da principal; vazia, a principal.
+  lista(filtro: ValoresDoFiltro, pagina: number, aba?: string): Promise<Lista>;
   formulario(chave: string): Promise<Formulario>;
   gravar(chave: string, dados: FormData): Promise<Gravacao>;
   // As opções de um campo para o valor do campo de que ele depende.

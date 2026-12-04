@@ -3,6 +3,7 @@
 namespace Fx\Prog\Cad\D024;
 
 use Fx\Framework\Contexto;
+use Fx\Framework\Definicao;
 use Fx\Framework\Formulario\Auditoria;
 use Fx\Framework\Formulario\Documento as Conta;
 use Fx\Framework\Json\Desenho;
@@ -104,6 +105,16 @@ abstract class TelaDoPapel extends Base
             return array('tom' => 'ok');
         }
         return $this->jaCadastrado($contexto, $campo, $dono);
+    }
+
+    public function abasDaLista(): array
+    {
+        return Lista::abas();
+    }
+
+    public function gradeDaAba(string $nome, Contexto $contexto): ?Definicao
+    {
+        return Lista::daAba($nome, $contexto, $this->papel());
     }
 
     /** A lixeira da grade do cad001 (grid.php:30), que o excluirLinha do legado atende. */

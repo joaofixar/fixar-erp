@@ -12,6 +12,7 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import * as React from "react";
 import { ATALHOS, LugarDosAtalhosProvider, useAtalho, useEscopoDaTela } from "../atalhos";
+import { Abas } from "../componentes/Abas";
 import { Aviso } from "../componentes/Aviso";
 import { Barra } from "../componentes/Barra";
 import { Botao } from "../componentes/Botao";
@@ -58,6 +59,8 @@ function AtalhoDoFiltro({ filtro }: { filtro: React.RefObject<HTMLFormElement | 
 
 type Props = {
   fonte: Fonte;
+  // A lista de uma aba ao lado da principal; vazia, a principal.
+  aba?: string;
   // Aviso curto à direita da barra, como "Dados de exemplo".
   selo?: string;
   // A tela aberta numa aba toma o foco. Dentro de outra página, não.
@@ -65,7 +68,42 @@ type Props = {
   hospede?: Hospede;
 };
 
-export function TelaDeLista({ fonte, selo, tomarFoco = true, hospede }: Props) {
+// A principal diz quais abas a tela tem. Cada aba carrega quando é aberta pela primeira vez e
+// fica montada depois: o filtro e a página dela continuam lá na volta.
+export function TelaDeLista(props: Props) {
+  const { fonte } = props;
+  // A mesma consulta da primeira página da principal: a resposta vem do que já está guardado.
+  const principal = useQuery({
+    queryKey: [...GUARDADO.lista(fonte), "", {}, 1],
+    queryFn: () => fonte.lista({}, 1, ""),
+  });
+  const abas = principal.data?.abas ?? [];
+  const [atual, setAtual] = React.useState("");
+  const [abertas, setAbertas] = React.useState<string[]>([""]);
+  if (abas.length < 2) return <ListaDaAba {...props} aba="" />;
+  return (
+    <div data-fx-react="" className="tw:flex tw:h-full tw:min-h-0 tw:flex-col tw:bg-paper tw:px-2 tw:pt-2">
+      <Abas
+        rotulo="Listas da tela"
+        // O componente de abas não aceita id vazio.
+        valor={"aba:" + atual}
+        manterMontadas
+        aoMudar={(id) => {
+          const aba = id.slice(4);
+          setAtual(aba);
+          setAbertas((antes) => (antes.includes(aba) ? antes : [...antes, aba]));
+        }}
+        abas={abas.map((aba) => ({
+          id: "aba:" + aba.id,
+          rotulo: aba.rotulo,
+          conteudo: abertas.includes(aba.id) ? <ListaDaAba {...props} aba={aba.id} naAba tomarFoco={aba.id !== "" || props.tomarFoco} /> : null,
+        }))}
+      />
+    </div>
+  );
+}
+
+function ListaDaAba({ fonte, aba = "", naAba = false, selo, tomarFoco = true, hospede }: Props & { naAba?: boolean }) {
   const raiz = React.useRef<HTMLDivElement>(null);
   const { lugar, aoFocar, aoDesfocar } = useEscopoDaTela(raiz);
   const formularioDoFiltro = React.useRef<HTMLFormElement>(null);
@@ -80,8 +118,8 @@ export function TelaDeLista({ fonte, selo, tomarFoco = true, hospede }: Props) {
   const [aberta, setAberta] = React.useState(false);
 
   const consulta = useQuery({
-    queryKey: [...GUARDADO.lista(fonte), filtro, pagina],
-    queryFn: () => fonte.lista(filtro, pagina),
+    queryKey: [...GUARDADO.lista(fonte), aba, filtro, pagina],
+    queryFn: () => fonte.lista(filtro, pagina, aba),
     // Enquanto a página nova não chega, a anterior continua na tela.
     placeholderData: keepPreviousData,
   });
@@ -135,7 +173,7 @@ export function TelaDeLista({ fonte, selo, tomarFoco = true, hospede }: Props) {
     if (!lista) return;
     const titulo = chave ? lista.janela.editar + " " + chave : lista.janela.incluir;
     if (lista.edicao === "ficha" && hospede) {
-      const nome = lista.linhas.find((linha) => linha.chave === chave)?.titulo;
+      const nome = lista.linhas.find((linha) => (linha.abre ?? linha.chave) === chave)?.titulo;
       hospede.abrirFicha(chave, nome || titulo);
       return;
     }
@@ -180,7 +218,7 @@ export function TelaDeLista({ fonte, selo, tomarFoco = true, hospede }: Props) {
         role="region"
         onFocus={aoFocar}
         onBlur={aoDesfocar}
-        className="tw:relative tw:flex tw:h-full tw:min-h-0 tw:flex-col tw:gap-2 tw:bg-paper tw:p-3"
+        className={"tw:relative tw:flex tw:h-full tw:min-h-0 tw:flex-col tw:gap-2 tw:bg-paper " + (naAba ? "tw:pb-1" : "tw:p-3")}
       >
         <Barra ladoDireito={selo && <span className="tw:rounded-sm tw:bg-accent-soft tw:px-1.5 tw:text-cromado-rotulo tw:text-accent">{selo}</span>}>
           <Botao
@@ -233,7 +271,7 @@ export function TelaDeLista({ fonte, selo, tomarFoco = true, hospede }: Props) {
           total={lista.total}
           primeira={(lista.pagina - 1) * lista.porPagina}
           ocupada={carregando}
-          aoAbrir={(linha) => abrir(linha.chave)}
+          aoAbrir={(linha) => abrir(lista.linhas.find((lida) => lida.chave === linha.chave)?.abre ?? linha.chave)}
           vazio={
             filtrado ? (
               <Vazio titulo="Nenhum registro com este filtro" texto="Mude o filtro ou limpe para ver todos.">

@@ -380,6 +380,35 @@ $banco->recusar = array('DELETE FROM D024 ');
 [, $falhou] = $excluir(array('chave' => '15', 'confirmado' => 'S'), banco: $banco);
 exigir(($falhou['geral'] ?? '') !== '' && end($banco->passos) === 'ROLLBACK' && !in_array('COMMIT', $banco->passos, true), 'falha ao apagar desfaz tudo: ' . json_encode($banco->passos));
 
+// Abas da lista (cad001tabPrincipal): a principal diz quais são; cada aba se pede pelo nome.
+[, $principal] = pedir('clientes');
+exigir(($principal['abas'] ?? null) === array(
+    array('id' => '', 'rotulo' => 'Clientes'),
+    array('id' => 'inativos', 'rotulo' => 'Inativos'),
+    array('id' => 'contatos', 'rotulo' => 'Contatos'),
+), 'a lista principal traz as abas: ' . json_encode($principal['abas'] ?? null));
+[$status, $inativos, $banco] = pedir('clientes', 'lista/inativos', 'pagina=1');
+$sql = $banco->ultima('FROM D024');
+exigir($status === 200 && !isset($inativos['abas']), 'a aba responde sem repetir as abas');
+exigir(str_contains($sql, "D024_Flag_Ativo='N'") && str_contains($sql, "D024_Flag_Cliente='S'"), 'inativos sao os inativos do papel: ' . $sql);
+[, , $banco] = pedir('fornecedores', 'lista/contatos', 'D013_Nome_Contato=ana');
+$sql = $banco->ultima('FROM D013');
+exigir(str_contains($sql, 'inner join D024 on D024_Id=D013_D024_Id') && str_contains($sql, "D024_Flag_Fornecedor='S'"), 'contatos sao de quem tem o papel: ' . $sql);
+exigir(str_contains($sql, 'D013_Nome_Contato'), 'a aba usa o proprio filtro: ' . $sql);
+$contatos = bancoD024()->quando('FROM D013', array(
+    array('D013_Id' => '91', 'D024_Id' => '15', 'D024_Nome_Empresa' => 'ACME LTDA', 'D013_Nome_Contato' => 'ANA'),
+    array('D013_Id' => '92', 'D024_Id' => '15', 'D024_Nome_Empresa' => 'ACME LTDA', 'D013_Nome_Contato' => 'RUI'),
+));
+[, $lidos] = pedir('clientes', 'lista/contatos', banco: $contatos);
+exigir(array_map(static fn (array $l): array => array($l['chave'], $l['abre'] ?? '', $l['titulo']), $lidos['linhas']) === array(
+    array('91', '15', 'ACME LTDA'),
+    array('92', '15', 'ACME LTDA'),
+), 'cada contato e uma linha e abre a ficha do dono: ' . json_encode($lidos['linhas']));
+exigir(!in_array('D013_Id', array_column($lidos['colunas'], 'id'), true), 'o id do contato nao aparece');
+exigir(pedir('clientes', 'lista/trabalho')[0] === 404, 'aba que a tela nao tem nao existe');
+[, $semAbre] = pedir('clientes');
+exigir(!isset($semAbre['linhas'][0]['abre']), 'a lista principal abre pela chave');
+
 // O menu abre as duas telas, e o cadastro antigo continua lá.
 $menu = (string) file_get_contents(dirname(__DIR__, 2) . '/src/hardness3/bibliotecas/menu.php');
 foreach (array('Clientes' => 'clientes', 'Fornecedores' => 'fornecedores') as $nome => $pasta) {
