@@ -1,4 +1,4 @@
-// A tela livre (frontend/src/desktop/telas, docs/adr/0019): o código dela sai do telas.js num
+// A tela livre (frontend/src/desktop/livres, docs/adr/0019): o código dela sai do telas.js num
 // pedaço próprio, e a Auditoria de exemplo do mostruário filtra e mostra o detalhe.
 // Sobe o mostruário numa porta própria. Não precisa da Base local e não grava nada.
 import assert from "node:assert/strict";

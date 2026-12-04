@@ -3,6 +3,7 @@
 namespace Fx\Prog\Etc\Auditoria;
 
 use Fx\Framework\Contexto;
+use Fx\Framework\Formulario\Validacao;
 use Fx\Framework\Literal;
 
 /**
@@ -134,13 +135,10 @@ final class Registros
         return $onde;
     }
 
-    /** dd/mm/aaaa da tela para aaaa-mm-dd; outra coisa não filtra. */
+    /** aaaa-mm-dd do calendário, ou dd/mm/aaaa; outra coisa não filtra. */
     private static function dia(string $valor): ?string
     {
-        if (preg_match('#^(\d{2})/(\d{2})/(\d{4})$#', trim($valor), $partes) !== 1 || !checkdate((int) $partes[2], (int) $partes[1], (int) $partes[3])) {
-            return null;
-        }
-        return $partes[3] . '-' . $partes[2] . '-' . $partes[1];
+        return Validacao::dataIso($valor);
     }
 
     private static function data(string $valor): string

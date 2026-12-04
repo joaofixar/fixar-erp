@@ -4,6 +4,7 @@ import {
   Aviso,
   Botao,
   Campo,
+  Data,
   Entrada,
   Escolha,
   Grade,
@@ -20,7 +21,7 @@ import {
   require_react,
   string,
   useQuery
-} from "./telas-chunk-VNMNWR3Q.js";
+} from "./telas-chunk-2S5GX4E4.js";
 import "./telas-chunk-7CXIVOQO.js";
 import "./telas-chunk-GXE63PAK.js";
 import "./telas-chunk-DX7PXALH.js";
@@ -29,7 +30,7 @@ import {
   __toESM
 } from "./telas-chunk-4KS7FWJK.js";
 
-// src/desktop/telas/etc/auditoria.tsx
+// src/desktop/livres/etc/auditoria.tsx
 var React = __toESM(require_react(), 1);
 var import_jsx_runtime = __toESM(require_jsx_runtime(), 1);
 var Linha = object({
@@ -161,8 +162,8 @@ function Auditoria({ fonte }) {
         children: [
           FILTROS.map((campo) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Campo, { nome: campo.id, rotulo: campo.rotulo, className: campo.largura, children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Entrada, { name: campo.id, defaultValue: filtro[campo.id] ?? "", numero: campo.numero }) }, campo.id)),
           /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Campo, { nome: "acao", rotulo: "Ação", className: "tw:w-36", children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Escolha, { name: "acao", opcoes: ACOES, defaultValue: filtro["acao"] ?? "", placeholder: "Todas" }) }),
-          /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Campo, { nome: "de", rotulo: "De", className: "tw:w-auto", children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Entrada, { name: "de", mascara: "data", defaultValue: filtro["de"] ?? "" }) }),
-          /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Campo, { nome: "ate", rotulo: "Até", className: "tw:w-auto", children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Entrada, { name: "ate", mascara: "data", defaultValue: filtro["ate"] ?? "" }) }),
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Campo, { nome: "de", rotulo: "De", className: "tw:w-36", children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Data, { valor: filtro["de"] ?? "", aoMudar: () => void 0 }) }),
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Campo, { nome: "ate", rotulo: "Até", className: "tw:w-36", children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Data, { valor: filtro["ate"] ?? "", aoMudar: () => void 0 }) }),
           /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "tw:ml-auto tw:flex tw:items-center tw:gap-1.5", children: [
             /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Botao, { type: "submit", children: "Filtrar" }),
             /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Botao, { onClick: limpar, disabled: !filtrado, motivo: "Nenhum filtro aplicado.", children: "Limpar" })

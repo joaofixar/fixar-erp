@@ -8,7 +8,7 @@ use Fx\Framework\Tela\Base;
 /**
  * Auditoria (T162), no lugar da etc007 do legado (src/hardness3/prog/etc/etc007: grid.php:118-182,
  * a geral, e outro.php:8-141, o detalhe). Tela livre: o desenho mora em
- * frontend/src/desktop/telas/etc/auditoria.tsx e os dados vêm de consulta().
+ * frontend/src/desktop/livres/etc/auditoria.tsx e os dados vêm de consulta().
  */
 final class Tela extends Base
 {

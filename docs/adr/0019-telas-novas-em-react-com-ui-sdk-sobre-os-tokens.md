@@ -35,7 +35,7 @@ Uma tela se monta com os componentes de `componentes/` e, quando é lista com fo
 
 Algumas telas não são lista com ficha, como relatórios, painéis, processos e assistentes. Para elas há a tela livre: `Tela\Base::desenho()` devolve `'livre'`. A tela livre não tem `Grade.php` nem `Formulario.php` e fala só por `consulta()` e `comando()`, com a mesma C029 e a mesma rota (ADR 0020). O nó que o servidor devolve leva `data-fx-livre`.
 
-- O desenho mora em `frontend/src/desktop/telas/{modulo}/{tela}.tsx` e entra no registro `telas/registro.ts`, pela rota. `tela/TelaLivre.tsx` acha o desenho e o monta com o mesmo `QueryClient` e o mesmo `Hospede`. Rota sem desenho, ou desenho que não carregou, mostra o erro, e a tela nunca fica em branco.
+- O desenho mora em `frontend/src/desktop/livres/{modulo}/{tela}.tsx` e entra no registro `livres/registro.ts`, pela rota. Não fica numa pasta `telas/`: o motor já mora em `tela/`, e o plural ao lado lia como a mesma coisa. `tela/TelaLivre.tsx` acha o desenho e o monta com o mesmo `QueryClient` e o mesmo `Hospede`. Rota sem desenho, ou desenho que não carregou, mostra o erro, e a tela nunca fica em branco.
 - A tela livre declara o formato das próprias respostas (esquemas `zod`) e pergunta por `Fonte.consultar`.
 - O `telas.js` passou a ser módulo ES com divisão do esbuild (`splitting`). Cada tela livre é um `import()` e sai num pedaço `telas-*.js`, ao lado do `telas.js`, com um segmento só (ADR 0014). O shell carrega o `telas.js` por `import()`. O `npm run build` apaga os pedaços velhos, e o `--conferir` acusa pedaço sobrando.
 - Estreia: a Auditoria (`backend/prog/etc/auditoria`, no lugar da `etc007`). O teste dela é `testes/tela-livre-carrega-sob-demanda.mjs`.

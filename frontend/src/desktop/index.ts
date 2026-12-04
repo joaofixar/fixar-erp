@@ -20,4 +20,4 @@ export { Ficha } from "./tela/Ficha";
 export { fonteHttp, SessaoTerminada } from "./tela/http";
 export { TelaDeLista } from "./tela/TelaDeLista";
 export { TelaLivre } from "./tela/TelaLivre";
-export type * from "./telas/registro";
+export type * from "./livres/registro";
