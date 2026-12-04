@@ -16,6 +16,7 @@ foreach ($autoload as $caminhoAutoload) {
 use Fx\Framework\Banco\Mysqli as BancoMysqli;
 use Fx\Framework\Literal;
 use Fx\Framework\Rota\Tela;
+use Fx\Framework\Seguranca\Permissoes;
 
 if (session_status() !== PHP_SESSION_ACTIVE) {
     session_start();
@@ -25,7 +26,6 @@ $temEmpresa = !empty($_SESSION['Empresa_Atual']);
 $raiz = dirname(__DIR__) . '/hardness3';
 $banco = null;
 $diretorioArquivo = '';
-$permissoes = array();
 $preCadastro = null;
 $query = (string) ($_SERVER['QUERY_STRING'] ?? '');
 $modulo = (string) ($_GET['modulo'] ?? 'cad');
@@ -54,19 +54,9 @@ if ($temEmpresa && is_file($raiz . '/bibliotecas/confUsuario.php')) {
 }
 
 $perfil = isset($_SESSION['Perfil_Usuario']) ? (int) $_SESSION['Perfil_Usuario'] : 0;
+$usuario = isset($_SESSION['Usuario_Atual']) ? (int) $_SESSION['Usuario_Atual'] : 0;
+$permissoes = Permissoes::doPerfil($banco, $perfil, $usuario);
 if ($banco !== null) {
-    if ($perfil > 0) {
-        $liberadas = $banco->consultar(
-            'SELECT C030_C029_Id FROM C030 WHERE C030_C021_Id = ' . $perfil . " AND C030_Acesso_Liberado = 'S'"
-        );
-        if (is_array($liberadas)) {
-            foreach ($liberadas as $liberada) {
-                if (isset($liberada['C030_C029_Id'])) {
-                    $permissoes[] = (int) $liberada['C030_C029_Id'];
-                }
-            }
-        }
-    }
     $acaoId = Tela::consulta($query, 'acaoId');
     if ($acaoId !== '' && $modulo === 'cad' && $tela === 'cad007') {
         $flag = $banco->consultar(
@@ -81,7 +71,6 @@ if ($banco !== null) {
 
 $arquivoFiltro = '';
 $diretorioPilha = '';
-$usuario = isset($_SESSION['Usuario_Atual']) ? (int) $_SESSION['Usuario_Atual'] : 0;
 $telaConhecida = preg_match('/^[a-z0-9]+$/', $modulo) === 1 && preg_match('/^[a-z0-9]+$/', $tela) === 1;
 if ($nomeBanco !== '' && preg_match('/^[A-Za-z0-9_]+$/', $nomeBanco) === 1 && $telaConhecida) {
     if ($modulo === 'cad' && $tela === 'cad007') {
