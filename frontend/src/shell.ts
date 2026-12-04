@@ -124,6 +124,11 @@ function aoClicarNoShell(evento: MouseEvent): void {
     alternarPop("empresa");
     return;
   }
+  if (alvo(evento, "[data-fx-trocar]")) {
+    evento.preventDefault();
+    alternarPop("troca");
+    return;
+  }
   if (alvo(evento, "[data-fx-avatar]")) {
     evento.preventDefault();
     alternarPop("avatar");
@@ -180,7 +185,7 @@ function aoClicarNoDocumento(evento: MouseEvent): void {
   if (
     alvo(
       evento,
-      "[data-fx-pop], [data-fx-empresa], [data-fx-avatar], [data-fx-sino], [data-fx-apps], [data-fx-grupo-titulo], #messageAlert, .ui-datepicker",
+      "[data-fx-pop], [data-fx-empresa], [data-fx-avatar], [data-fx-trocar], [data-fx-sino], [data-fx-apps], [data-fx-grupo-titulo], #messageAlert, .ui-datepicker",
     )
   ) {
     return;

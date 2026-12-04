@@ -204,6 +204,7 @@
     lupa: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>',
     sino: '<path d="M6 9a6 6 0 1 1 12 0c0 7 3 7 3 9H3c0-2 3-2 3-9"/><path d="M10 20a2 2 0 0 0 4 0"/>',
     sair: '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/>',
+    trocar: '<path d="m16 3 4 4-4 4"/><path d="M20 7H4"/><path d="m8 21-4-4 4-4"/><path d="M4 17h16"/>',
     marcado: '<path d="M20 6 9 17l-5-5"/>',
     empresa: '<path d="M12 10h.01"/><path d="M12 14h.01"/><path d="M12 6h.01"/><path d="M16 10h.01"/><path d="M16 14h.01"/><path d="M16 6h.01"/><path d="M8 10h.01"/><path d="M8 14h.01"/><path d="M8 6h.01"/><path d="M9 22v-3a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v3"/><rect x="4" y="2" width="16" height="20" rx="2"/>',
     casa: '<path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
@@ -488,7 +489,7 @@
       const secao = secaoDoGrupo(chave) || secaoAtual || SECOES[0].nome;
       if (secao !== secaoAtual) {
         if (secaoAtual !== null) html += "</div>";
-        html += '<div data-fx-secao class="tw:pt-3"><p data-fx-secao-titulo class="tw:m-0 tw:truncate tw:px-4 tw:pb-1.5 tw:text-[10.5px] tw:font-semibold tw:uppercase tw:tracking-wider tw:text-side-muted/80">' + escapar(secao) + "</p>";
+        html += '<div data-fx-secao class="tw:pt-3"><p data-fx-secao-titulo class="tw:m-0 tw:truncate tw:px-4 tw:pb-1.5 tw:text-cromado-rotulo tw:font-semibold tw:uppercase tw:tracking-wide tw:text-side-muted">' + escapar(secao) + "</p>";
         secaoAtual = secao;
       }
       html += htmlGrupo(grupo);
@@ -635,11 +636,15 @@
       return '<button type="button" role="option" data-fx-empresa-item="' + escapar(empresa.id) + '" aria-selected="' + (marcada ? "true" : "false") + '" class="tw:flex tw:w-full tw:items-center tw:gap-2 tw:rounded-md tw:px-2 tw:py-1.5 tw:text-left tw:text-ink' + (marcada ? " tw:font-medium" : "") + ' tw:hover:bg-black/5"><span class="tw:min-w-0 tw:flex-1 tw:truncate">' + escapar(empresa.nome) + "</span>" + (marcada ? icone("marcado", 15, "tw:shrink-0 tw:text-accent") : "") + "</button>";
     }).join("") + "</div>";
   }
+  function htmlInicial(letra) {
+    return '<span aria-hidden="true" class="tw:grid tw:size-7 tw:shrink-0 tw:place-items-center tw:rounded-full tw:bg-accent tw:text-cromado-rotulo tw:font-semibold tw:uppercase tw:text-on-accent">' + escapar(letra) + "</span>";
+  }
   function pintarAvatar() {
     const caixa = document.getElementById("fx-avatar");
     if (!caixa) return;
     const login = loginDoAcesso();
-    caixa.innerHTML = '<button type="button" data-fx-avatar class="tw:ml-1 tw:grid tw:size-8 tw:place-items-center tw:rounded-full tw:bg-accent tw:text-xs tw:font-semibold tw:uppercase tw:text-white tw:hover:shadow-[0_0_0_3px_#e6eef8]" aria-label="Usuário" aria-expanded="' + (estado.pop === "avatar" ? "true" : "false") + '">' + escapar(login ? login.charAt(0) : "") + "</button>";
+    const troca = usuariosDoAcesso().length > 1 ? '<button type="button" data-fx-trocar class="tw:grid tw:size-7 tw:shrink-0 tw:place-items-center tw:rounded-md tw:text-muted tw:hover:bg-black/5 tw:hover:text-ink" aria-label="Trocar de usuário" title="Trocar de usuário" aria-haspopup="menu" aria-expanded="' + (estado.pop === "troca" ? "true" : "false") + '">' + icone("trocar", 15) + "</button>" : "";
+    caixa.innerHTML = '<div class="tw:flex tw:h-8 tw:min-w-0 tw:items-center tw:rounded-md tw:pr-0.5 tw:hover:bg-black/5"><button type="button" data-fx-avatar class="tw:flex tw:h-8 tw:min-w-0 tw:items-center tw:gap-2 tw:rounded-md tw:px-1 tw:text-ink" aria-label="Usuário ' + escapar(login) + '" aria-haspopup="menu" aria-expanded="' + (estado.pop === "avatar" ? "true" : "false") + '">' + htmlInicial(login ? login.charAt(0) : "") + '<span class="tw:max-w-32 tw:truncate tw:font-medium">' + escapar(login) + "</span></button>" + troca + "</div>";
   }
   function htmlDensidade() {
     const atual = passoAtual();
@@ -652,16 +657,18 @@
       return '<button type="button" role="menuitemradio" data-fx-passo="' + item.passo + '" aria-checked="' + (marcada ? "true" : "false") + '" class="tw:rounded tw:py-1 tw:text-center tw:text-xs' + (marcada ? " tw:bg-paper tw:font-medium tw:text-ink tw:shadow-superficie" : " tw:text-muted tw:hover:text-ink") + '">' + item.nome + "</button>";
     }).join("");
   }
+  function htmlUsuario(id, login, marcada) {
+    return '<button type="button" role="menuitem" data-fx-usuario-item="' + escapar(id) + '" class="tw:flex tw:w-full tw:items-center tw:gap-2 tw:rounded-md tw:px-2 tw:py-1.5 tw:text-left tw:text-ink' + (marcada ? " tw:font-medium" : "") + ' tw:hover:bg-black/5">' + htmlInicial(login ? login.charAt(0) : "") + '<span class="tw:min-w-0 tw:flex-1 tw:truncate">' + escapar(login) + "</span>" + (marcada ? icone("marcado", 15, "tw:shrink-0 tw:text-accent") : "") + "</button>";
+  }
+  function htmlPopTroca() {
+    const atual = usuarioAtual();
+    return '<div data-fx-pop role="menu" aria-label="Trocar de usuário" class="tw:fixed tw:z-200002 tw:w-64 tw:rounded-xl tw:border tw:border-solid tw:border-line tw:bg-paper tw:p-1.5 tw:text-cromado tw:text-ink tw:shadow-flutuante">' + usuariosDoAcesso().map((usuario) => htmlUsuario(usuario.id, usuario.login, String(usuario.id) === atual)).join("") + "</div>";
+  }
   function htmlPopAvatar() {
     const login = loginDoAcesso();
     const perfil = perfilDoAcesso();
-    const atual = usuarioAtual();
-    const lista = usuariosDoAcesso().map((usuario) => {
-      const marcada = String(usuario.id) === atual;
-      return '<button type="button" role="menuitem" data-fx-usuario-item="' + escapar(usuario.id) + '" class="tw:flex tw:w-full tw:items-center tw:gap-2 tw:rounded-md tw:px-2 tw:py-1.5 tw:text-left tw:text-ink' + (marcada ? " tw:font-medium" : "") + ' tw:hover:bg-black/5"><span class="tw:min-w-0 tw:flex-1 tw:truncate">' + escapar(usuario.login) + "</span>" + (marcada ? icone("marcado", 15, "tw:shrink-0 tw:text-accent") : "") + "</button>";
-    }).join("");
     const linha = '<div class="tw:mx-1 tw:my-1.5 tw:h-px tw:bg-line"></div>';
-    return '<div data-fx-pop role="menu" aria-label="Usuário" class="tw:fixed tw:z-200002 tw:w-64 tw:rounded-xl tw:border tw:border-solid tw:border-line tw:bg-paper tw:p-1.5 tw:text-cromado tw:text-ink tw:shadow-flutuante"><div class="tw:flex tw:items-center tw:gap-2.5 tw:px-2 tw:py-1.5"><span aria-hidden="true" class="tw:grid tw:size-8 tw:shrink-0 tw:place-items-center tw:rounded-full tw:bg-accent tw:text-xs tw:font-semibold tw:uppercase tw:text-white">' + escapar(login ? login.charAt(0) : "") + '</span><div class="tw:min-w-0"><p class="tw:m-0 tw:truncate tw:font-semibold tw:text-ink">' + escapar(login) + '</p><p class="tw:m-0 tw:truncate tw:text-xs tw:text-muted">' + escapar(perfil) + "</p></div></div>" + (lista ? linha + "<div " + ROTULO_DO_POP2 + ">Trocar de usuário</div>" + lista : "") + linha + "<div " + ROTULO_DO_POP2 + '>Densidade</div><div role="group" aria-label="Densidade" class="tw:mx-2 tw:mb-1 tw:grid tw:grid-cols-3 tw:gap-0.5 tw:rounded-md tw:bg-header tw:p-0.5">' + htmlDensidade() + "</div>" + linha + '<button type="button" data-fx-sair role="menuitem" class="tw:flex tw:w-full tw:items-center tw:gap-2 tw:rounded-md tw:px-2 tw:py-1.5 tw:text-left tw:text-ink tw:hover:bg-black/5">' + icone("sair", 15, "tw:text-muted") + "<span>Sair</span></button></div>";
+    return '<div data-fx-pop role="menu" aria-label="Usuário" class="tw:fixed tw:z-200002 tw:w-64 tw:rounded-xl tw:border tw:border-solid tw:border-line tw:bg-paper tw:p-1.5 tw:text-cromado tw:text-ink tw:shadow-flutuante"><div class="tw:flex tw:items-center tw:gap-2.5 tw:px-2 tw:py-1.5">' + htmlInicial(login ? login.charAt(0) : "") + '<div class="tw:min-w-0"><p class="tw:m-0 tw:truncate tw:font-semibold tw:text-ink">' + escapar(login) + '</p><p class="tw:m-0 tw:truncate tw:text-cromado-rotulo tw:text-muted">' + escapar(perfil) + "</p></div></div>" + linha + "<div " + ROTULO_DO_POP2 + '>Densidade</div><div role="group" aria-label="Densidade" class="tw:mx-2 tw:mb-1 tw:grid tw:grid-cols-3 tw:gap-0.5 tw:rounded-md tw:bg-header tw:p-0.5">' + htmlDensidade() + "</div>" + linha + '<button type="button" data-fx-sair role="menuitem" class="tw:flex tw:w-full tw:items-center tw:gap-2 tw:rounded-md tw:px-2 tw:py-1.5 tw:text-left tw:text-ink tw:hover:bg-black/5">' + icone("sair", 15, "tw:text-muted") + "<span>Sair</span></button></div>";
   }
   function pintarApps() {
     const botao = document.querySelector("[data-fx-apps]");
@@ -712,6 +719,9 @@
         return;
       case "avatar":
         colocarPop(htmlPopAvatar(), document.getElementById("fx-avatar"), "direita");
+        return;
+      case "troca":
+        colocarPop(htmlPopTroca(), document.querySelector("[data-fx-trocar]"), "direita");
         return;
       case "apps":
         colocarPop(htmlPopApps(), document.querySelector("[data-fx-apps]"), "direita");
@@ -1733,6 +1743,11 @@
       alternarPop("empresa");
       return;
     }
+    if (alvo(evento, "[data-fx-trocar]")) {
+      evento.preventDefault();
+      alternarPop("troca");
+      return;
+    }
     if (alvo(evento, "[data-fx-avatar]")) {
       evento.preventDefault();
       alternarPop("avatar");
@@ -1779,7 +1794,7 @@
     }
     if (alvo(
       evento,
-      "[data-fx-pop], [data-fx-empresa], [data-fx-avatar], [data-fx-sino], [data-fx-apps], [data-fx-grupo-titulo], #messageAlert, .ui-datepicker"
+      "[data-fx-pop], [data-fx-empresa], [data-fx-avatar], [data-fx-trocar], [data-fx-sino], [data-fx-apps], [data-fx-grupo-titulo], #messageAlert, .ui-datepicker"
     )) {
       return;
     }

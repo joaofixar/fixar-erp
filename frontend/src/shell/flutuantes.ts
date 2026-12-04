@@ -6,7 +6,7 @@ import { abrirPainelAlertas, fecharPainelAlertas, pintarSino, tituloAlertas } fr
 import { estado, type Pop } from "./estado";
 import { abrirPaleta, fecharPaleta, focarPaleta, paletaAberta } from "./paleta";
 import { htmlPopApps, htmlPopGrupo } from "./sidebar";
-import { htmlPopAvatar, htmlPopEmpresa, pintarApps, pintarAvatar, pintarEmpresa } from "./topo";
+import { htmlPopAvatar, htmlPopEmpresa, htmlPopTroca, pintarApps, pintarAvatar, pintarEmpresa } from "./topo";
 
 type Lado = "esquerda" | "direita" | "lateral";
 
@@ -53,6 +53,9 @@ function sincronizarPop(): void {
       return;
     case "avatar":
       colocarPop(htmlPopAvatar(), document.getElementById("fx-avatar"), "direita");
+      return;
+    case "troca":
+      colocarPop(htmlPopTroca(), document.querySelector("[data-fx-trocar]"), "direita");
       return;
     case "apps":
       colocarPop(htmlPopApps(), document.querySelector("[data-fx-apps]"), "direita");

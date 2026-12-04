@@ -119,7 +119,7 @@ export function htmlMenu(): string {
       if (secaoAtual !== null) html += "</div>";
       html +=
         '<div data-fx-secao class="tw:pt-3">' +
-        '<p data-fx-secao-titulo class="tw:m-0 tw:truncate tw:px-4 tw:pb-1.5 tw:text-[10.5px] tw:font-semibold tw:uppercase tw:tracking-wider tw:text-side-muted/80">' +
+        '<p data-fx-secao-titulo class="tw:m-0 tw:truncate tw:px-4 tw:pb-1.5 tw:text-cromado-rotulo tw:font-semibold tw:uppercase tw:tracking-wide tw:text-side-muted">' +
         escapar(secao) +
         "</p>";
       secaoAtual = secao;

@@ -10,7 +10,7 @@ export interface Aba {
 }
 
 /** Os flutuantes do topo e da sidebar. Só um fica aberto. */
-export type Pop = "empresa" | "grupo" | "avatar" | "apps" | "sino";
+export type Pop = "empresa" | "grupo" | "avatar" | "troca" | "apps" | "sino";
 
 export const estado = {
   abas: [] as Aba[],
