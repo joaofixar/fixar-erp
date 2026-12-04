@@ -9,7 +9,7 @@ import { Input } from "@ui-sdk/react/input";
 import { Textarea } from "@ui-sdk/react/textarea";
 import { useMaskito } from "@maskito/react";
 import type * as React from "react";
-import { CONTROLE, cx } from "../classes";
+import { CONTROLE, CONTROLE_SEM_ALTURA, cx } from "../classes";
 import { comMascara, EXEMPLOS, MASCARAS, type Mascara } from "../mascaras";
 
 type CampoProps = {
@@ -18,12 +18,16 @@ type CampoProps = {
   // Erro que o servidor devolveu para este campo.
   erro?: string;
   descricao?: string;
+  // Marca o rótulo mesmo quando o controle não barra o envio (quem confere é o servidor).
+  obrigatorio?: boolean;
+  // O que vem depois do erro: um aviso sobre o valor e a ação que ele oferece.
+  complemento?: React.ReactNode;
   desabilitado?: boolean;
   className?: string;
   children: React.ReactNode;
 };
 
-export function Campo({ rotulo, nome, erro, descricao, desabilitado, className, children }: CampoProps) {
+export function Campo({ rotulo, nome, erro, descricao, obrigatorio, complemento, desabilitado, className, children }: CampoProps) {
   return (
     <Field
       name={nome}
@@ -33,7 +37,7 @@ export function Campo({ rotulo, nome, erro, descricao, desabilitado, className, 
     >
       <FieldLabel className="tw:text-cromado-rotulo tw:font-medium tw:text-muted tw:data-invalid:text-danger">
         {rotulo}
-        <span aria-hidden="true" className="tw:hidden tw:text-danger tw:in-data-required:inline">
+        <span aria-hidden="true" className={cx("tw:text-danger", !obrigatorio && "tw:hidden tw:in-data-required:inline")}>
           {" *"}
         </span>
       </FieldLabel>
@@ -47,6 +51,7 @@ export function Campo({ rotulo, nome, erro, descricao, desabilitado, className, 
           {erro}
         </FieldError>
       )}
+      {complemento}
     </Field>
   );
 }
@@ -78,5 +83,5 @@ export function Entrada({ numero, mascara, defaultValue, placeholder, className,
 type AreaProps = Omit<React.ComponentProps<typeof Textarea>, "className"> & { className?: string };
 
 export function AreaDeTexto({ className, ...resto }: AreaProps) {
-  return <Textarea rows={3} {...resto} className={cx(CONTROLE, "tw:h-auto tw:resize-y tw:py-1", className)} />;
+  return <Textarea rows={3} {...resto} className={cx(CONTROLE_SEM_ALTURA, "tw:resize-y tw:py-1", className)} />;
 }

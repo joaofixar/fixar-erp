@@ -2,7 +2,7 @@
 // do miolo que o Hardness desenha. Entra pelo gancho de index.tpl (ADR 0006) e sai em
 // backend/publico/shell.js. Cada parte explica a sua regra no arquivo dela, em ./shell.
 // A nuvem sai do topo. Modo IDE e Editando App não são desenhados.
-import { fecharAba, irParaInicio, mostrarAba, soltarAba } from "./shell/abas";
+import { irParaInicio, mostrarAba, soltarAba } from "./shell/abas";
 import { ficarNaFrenteDaRaizAberta, ficarNaFrenteDoAbrirJanela } from "./shell/abrir";
 import { passoAtual } from "./shell/acesso";
 import { observarContagem } from "./shell/alertas";
@@ -22,6 +22,7 @@ import { limparFiltroDoVazio, observarMiolo } from "./shell/miolo";
 import { gravarPreferencia } from "./shell/preferencias";
 import { alternarGrupo, aplicarRecolhida, htmlMenu } from "./shell/sidebar";
 import { aoTecla, cercarAtalhosDoHardness, tirarAtalhosDoMenu, tirarTeclasDoMenu } from "./shell/teclado";
+import { fecharTela } from "./shell/telas";
 import { pintarCaminho } from "./shell/topo";
 import { atualizarTrabalho, montarTrabalho } from "./shell/trabalho";
 import { trocar } from "./shell/troca";
@@ -197,7 +198,7 @@ function ligarFaixa(faixa: HTMLElement): void {
     const fechar = alvo(evento, "[data-fx-fechar]");
     if (fechar) {
       evento.preventDefault();
-      fecharAba(fechar.getAttribute("data-fx-fechar"));
+      fecharTela(fechar.getAttribute("data-fx-fechar"));
       return;
     }
     const aba = alvo(evento, "[data-fx-aba]");

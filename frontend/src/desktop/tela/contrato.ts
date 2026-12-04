@@ -1,82 +1,170 @@
-// O que uma tela de lista precisa receber para ser desenhada. A tela não conhece módulo
-// nem tabela: desenha o que a definição diz, com os componentes do desktop.
+// O acordo entre o desktop e o servidor: o que uma tela recebe para ser desenhada e o que
+// devolve ao gravar. A tela não conhece módulo nem tabela: desenha o que a definição diz,
+// com os componentes do desktop.
 //
-// Quem entrega isto é uma Fonte. Hoje a única é a de exemplo do mostruário
-// (frontend/mostruario/exemplo.ts). A do servidor entra quando o backend responder em
-// JSON; os nomes abaixo são a proposta do desktop para esse acordo.
+// Cada formato é um esquema (zod) e o tipo sai dele: a resposta do servidor é conferida
+// contra o mesmo texto que o TypeScript confere nas telas. Quem entrega os dados é uma
+// Fonte: a do servidor (http.ts) ou a de exemplo do mostruário. As rotas e o porquê estão
+// em docs/adr/0020.
+// zod/mini: o mesmo zod, sem o que a tela não usa (o completo pesava um terço do pacote).
+import * as z from "zod/mini";
 
-export type Opcao = { valor: string; rotulo: string };
+export const Opcao = z.object({ valor: z.string(), rotulo: z.string() });
+export type Opcao = z.infer<typeof Opcao>;
 
 // Uma ação que a pessoa pode não ter: o motivo aparece na dica do botão desabilitado.
-export type Permissao = { permitido: boolean; motivo?: string };
+export const Permissao = z.object({ permitido: z.boolean(), motivo: z.optional(z.string()) });
+export type Permissao = z.infer<typeof Permissao>;
 
-export type TipoDeCampo = "texto" | "numero" | "data" | "escolha" | "area" | "oculto";
-
-export type Coluna = {
+export const Coluna = z.object({
   // Estável: não muda quando o rótulo ou a consulta mudam.
-  id: string;
-  rotulo: string;
-  tipo: "texto" | "numero" | "data";
-  estreita?: boolean;
-};
+  id: z.string(),
+  rotulo: z.string(),
+  tipo: z.enum(["texto", "numero", "data"]),
+  estreita: z.optional(z.boolean()),
+});
+export type Coluna = z.infer<typeof Coluna>;
 
-export type CampoDoFiltro = {
-  id: string;
-  rotulo: string;
-  tipo: "texto" | "numero" | "escolha";
-  opcoes?: Opcao[];
-};
+export const CampoDoFiltro = z.object({
+  id: z.string(),
+  rotulo: z.string(),
+  tipo: z.enum(["texto", "numero", "escolha"]),
+  opcoes: z.optional(z.array(Opcao)),
+});
+export type CampoDoFiltro = z.infer<typeof CampoDoFiltro>;
 
-export type Linha = {
+export const Linha = z.object({
   // O que identifica o registro para abrir a edição.
-  chave: string;
+  chave: z.string(),
+  // Como o registro se chama: o título da ficha dele.
+  titulo: z.optional(z.string()),
   // Uma célula por coluna, na ordem das colunas, já formatada para ler.
-  celulas: string[];
-};
+  celulas: z.array(z.string()),
+});
+export type Linha = z.infer<typeof Linha>;
 
-export type Lista = {
+export const Lista = z.object({
   // Como a tela se chama, no termo do GLOSSARY.md.
-  titulo: string;
-  colunas: Coluna[];
-  filtros: CampoDoFiltro[];
-  linhas: Linha[];
-  total: number;
-  pagina: number;
-  porPagina: number;
-  incluir: Permissao;
-  // Títulos e largura da janela de inclusão e edição.
-  janela: { incluir: string; editar: string; largura?: number };
-};
+  titulo: z.string(),
+  colunas: z.array(Coluna),
+  filtros: z.array(CampoDoFiltro),
+  linhas: z.array(Linha),
+  total: z.number(),
+  pagina: z.number(),
+  porPagina: z.number(),
+  incluir: Permissao,
+  // Onde o registro abre: numa janela sobre a lista, ou numa ficha, em aba própria.
+  edicao: z.optional(z.enum(["janela", "ficha"])),
+  // Títulos da inclusão e da edição, e a largura quando é janela.
+  janela: z.object({ incluir: z.string(), editar: z.string(), largura: z.optional(z.number()) }),
+});
+export type Lista = z.infer<typeof Lista>;
 
-export type CampoDoFormulario = {
-  id: string;
-  rotulo: string;
-  tipo: TipoDeCampo;
-  valor: string;
-  opcoes?: Opcao[];
-  obrigatorio?: boolean;
-  somenteLeitura?: boolean;
-  descricao?: string;
-};
+// O tipo diz o controle e o formato: cep, cnpj, cpf, telefone, data e inteiro têm máscara.
+export const TipoDeCampo = z.enum([
+  "texto",
+  "numero",
+  "inteiro",
+  "data",
+  "escolha",
+  "area",
+  "oculto",
+  "cep",
+  "cnpj",
+  "cpf",
+  "telefone",
+]);
+export type TipoDeCampo = z.infer<typeof TipoDeCampo>;
 
-export type Formulario = {
+export const CampoDoFormulario = z.object({
+  id: z.string(),
+  rotulo: z.string(),
+  tipo: TipoDeCampo,
+  valor: z.string(),
+  opcoes: z.optional(z.array(Opcao)),
+  obrigatorio: z.optional(z.boolean()),
+  somenteLeitura: z.optional(z.boolean()),
+  descricao: z.optional(z.string()),
+  // Quantos caracteres cabem.
+  maximo: z.optional(z.number()),
+  // O servidor grava em maiúsculas: o campo já mostra assim.
+  maiusculas: z.optional(z.boolean()),
+  // Quantas das 12 colunas da grade do formulário o campo ocupa.
+  largura: z.optional(z.int().check(z.minimum(1), z.maximum(12))),
+  // O campo de que as opções deste dependem: mudou lá, as opções são pedidas de novo.
+  dependeDe: z.optional(z.string()),
+  // O campo só aparece enquanto o outro tem um destes valores.
+  quando: z.optional(z.object({ campo: z.string(), valores: z.array(z.string()) })),
+  // A consulta que confere o valor quando a pessoa sai do campo.
+  confere: z.optional(z.string()),
+});
+export type CampoDoFormulario = z.infer<typeof CampoDoFormulario>;
+
+export const Secao = z.object({
+  id: z.string(),
+  rotulo: z.string(),
+  // Os campos da seção, por assunto. Grupo sem rótulo não ganha título.
+  grupos: z.array(z.object({ rotulo: z.string(), campos: z.array(z.string()) })),
+});
+export type Secao = z.infer<typeof Secao>;
+
+export const Cabecalho = z.object({
+  titulo: z.string(),
+  resumo: z.array(z.object({ rotulo: z.string(), valor: z.string() })),
+  selos: z.array(z.string()),
+});
+export type Cabecalho = z.infer<typeof Cabecalho>;
+
+export const Formulario = z.object({
   // Vazia na inclusão.
-  chave: string;
-  campos: CampoDoFormulario[];
-  gravar: Permissao;
-};
+  chave: z.string(),
+  campos: z.array(CampoDoFormulario),
+  gravar: Permissao,
+  // Sem seções, os campos vão na ordem em que vieram.
+  secoes: z.optional(z.array(Secao)),
+  cabecalho: z.optional(Cabecalho),
+});
+export type Formulario = z.infer<typeof Formulario>;
 
-export type Gravacao =
-  | { ok: true; chave: string }
+export const Gravacao = z.union([
+  z.object({ ok: z.literal(true), chave: z.string() }),
   // erros: uma mensagem por campo, pelo id. geral: o que não é de um campo só.
-  | { ok: false; erros: Record<string, string>; geral?: string };
+  z.object({ ok: z.literal(false), erros: z.optional(z.record(z.string(), z.string())), geral: z.optional(z.string()) }),
+]);
+export type Gravacao = z.infer<typeof Gravacao>;
+
+// O que o servidor diz de um valor conferido. Com registro, o valor já é de outro cadastro,
+// e a ação é o que a tela oferece: sem comando, abrir esse cadastro; com comando, pedir o
+// comando para ele.
+export const Conferencia = z.object({
+  tom: z.enum(["ok", "erro", "atencao"]),
+  mensagem: z.optional(z.string()),
+  registro: z.optional(z.object({ chave: z.string(), titulo: z.string() })),
+  acao: z.optional(z.object({ comando: z.optional(z.string()), rotulo: z.string() })),
+});
+export type Conferencia = z.infer<typeof Conferencia>;
+
+export const Opcoes = z.object({ opcoes: z.array(Opcao) });
 
 export type ValoresDoFiltro = Record<string, string>;
 
 export type Fonte = {
+  // O que distingue esta tela das outras: a rota dela. É a chave do que fica guardado.
+  id: string;
   lista(filtro: ValoresDoFiltro, pagina: number): Promise<Lista>;
   formulario(chave: string): Promise<Formulario>;
   gravar(chave: string, dados: FormData): Promise<Gravacao>;
+  // As opções de um campo para o valor do campo de que ele depende.
+  opcoes?(campo: string, valor: string): Promise<Opcao[]>;
+  conferir?(consulta: string, dados: Record<string, string>): Promise<Conferencia>;
+  comando?(nome: string, chave: string): Promise<Gravacao>;
+};
+
+// Onde o que está guardado de uma tela mora (react-query). Gravar um registro invalida a
+// lista da mesma fonte, em qualquer aba em que ela esteja aberta.
+export const GUARDADO = {
+  lista: (fonte: Fonte) => [fonte.id, "lista"] as const,
+  formulario: (fonte: Fonte, chave: string) => [fonte.id, "formulario", chave] as const,
 };
 
 export function mensagemDe(erro: unknown): string {

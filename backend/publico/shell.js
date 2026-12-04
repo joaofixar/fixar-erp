@@ -814,7 +814,7 @@
     const area = document.getElementById("fx-area");
     if (!area) return;
     const rect = area.getBoundingClientRect();
-    const desktop = document.getElementById("desktop");
+    const desktop2 = document.getElementById("desktop");
     window.oneWindow = false;
     window.desktopLeft = Math.round(rect.left);
     window.desktopRight = 0;
@@ -823,13 +823,13 @@
     window.desktopUpFull = window.desktopUp;
     window.desktopWidth = Math.round(rect.right);
     window.desktopHeight = Math.round(rect.height);
-    if (!desktop) return;
-    desktop.style.position = "fixed";
-    desktop.style.top = rect.top + "px";
-    desktop.style.left = rect.left + "px";
-    desktop.style.width = rect.width + "px";
-    desktop.style.height = rect.height + "px";
-    desktop.style.margin = "0";
+    if (!desktop2) return;
+    desktop2.style.position = "fixed";
+    desktop2.style.top = rect.top + "px";
+    desktop2.style.left = rect.left + "px";
+    desktop2.style.width = rect.width + "px";
+    desktop2.style.height = rect.height + "px";
+    desktop2.style.margin = "0";
     if (paletaAberta()) posicionarPaleta();
   }
   function caixas(raiz) {
@@ -882,6 +882,7 @@
       jq()("#w-overlay-" + conteudo.attr("id")).remove();
       if (!conteudo.data("dialog")) continue;
       try {
+        if (!conteudo.dialog("isOpen")) continue;
         conteudo.dialog("close");
       } catch {
       }
@@ -910,22 +911,22 @@
   function dataDaNota(nota) {
     return nota.querySelector("time")?.getAttribute("datetime") || "";
   }
-  function blocoCertificado(desktop) {
-    for (const img of Array.from(desktop.getElementsByTagName("img"))) {
+  function blocoCertificado(desktop2) {
+    for (const img of Array.from(desktop2.getElementsByTagName("img"))) {
       const src = img.getAttribute("src") || "";
       if (!src.includes("certificadoDigital")) continue;
       const card = img.parentElement;
-      if (!card || card === desktop) return null;
+      if (!card || card === desktop2) return null;
       return card;
     }
     return null;
   }
   function montarTrabalho() {
-    const desktop = document.getElementById("desktop");
-    if (!desktop || document.getElementById("fx-trabalho")) return;
-    const certificado = blocoCertificado(desktop);
-    const avisos = Array.from(desktop.querySelectorAll("[data-fx-aviso]"));
-    const notas = Array.from(desktop.querySelectorAll("[data-fx-nota]"));
+    const desktop2 = document.getElementById("desktop");
+    if (!desktop2 || document.getElementById("fx-trabalho")) return;
+    const certificado = blocoCertificado(desktop2);
+    const avisos = Array.from(desktop2.querySelectorAll("[data-fx-aviso]"));
+    const notas = Array.from(desktop2.querySelectorAll("[data-fx-nota]"));
     notas.sort((a, b) => {
       const da = dataDaNota(a);
       const db = dataDaNota(b);
@@ -943,8 +944,8 @@
       for (const midia of Array.from(nota.querySelectorAll("video, iframe"))) midia.remove();
       trabalho.appendChild(nota);
     }
-    desktop.appendChild(trabalho);
-    for (const filho of Array.from(desktop.children)) {
+    desktop2.appendChild(trabalho);
+    for (const filho of Array.from(desktop2.children)) {
       if (filho === trabalho) continue;
       if (filho.classList && filho.classList.contains("ui-dialog")) continue;
       filho.hidden = true;
@@ -1122,6 +1123,119 @@
       if (indiceDaAba(String(raiz)) >= 0) return "fx-inicio-" + Date.now();
       return raiz;
     };
+  }
+
+  // src/shell/telas.ts
+  var PACOTE = { js: "/fx/telas.js", css: "/fx/telas.css" };
+  var NOVA = ".ui-dialog-content > [data-fx-tela]:not([data-fx-montada])";
+  var FALHA_DE_CARGA = "Não foi possível carregar a tela. Atualize a página (F5) e abra de novo.";
+  var carga = null;
+  var montadas = /* @__PURE__ */ new Set();
+  var origens = /* @__PURE__ */ new Map();
+  var fichas = 0;
+  function carregar() {
+    carga ?? (carga = new Promise((pronto, falhou) => {
+      const folha = document.createElement("link");
+      folha.rel = "stylesheet";
+      folha.href = PACOTE.css;
+      document.head.appendChild(folha);
+      const script = document.createElement("script");
+      script.src = PACOTE.js;
+      script.onload = () => window.fxTelas ? pronto(window.fxTelas) : falhou(new Error(FALHA_DE_CARGA));
+      script.onerror = () => falhou(new Error(FALHA_DE_CARGA));
+      document.head.appendChild(script);
+    }));
+    return carga;
+  }
+  function raizDe(no) {
+    const conteudo = no.closest(".ui-dialog-content");
+    const raiz = conteudo && window.jQuery ? window.jQuery(conteudo).data("janelaIdRoot") : null;
+    return typeof raiz === "string" ? raiz : null;
+  }
+  function telasDaRaiz(raiz) {
+    return [...montadas].filter((no) => no.isConnected && raizDe(no) === raiz);
+  }
+  var desktop = {
+    abrirFicha(no, chave, titulo) {
+      const rota = no.getAttribute("data-fx-tela") ?? "";
+      for (const outra of montadas) {
+        const raiz2 = raizDe(outra);
+        if (chave === "" || !raiz2 || !outra.isConnected) continue;
+        if (outra.getAttribute("data-fx-tela") === rota && outra.getAttribute("data-fx-ficha") === chave) {
+          mostrarAba(raiz2);
+          window.fxTelas?.retomar(outra);
+          return;
+        }
+      }
+      fichas += 1;
+      const raiz = "fx-ficha-" + fichas;
+      const origem = raizDe(no);
+      if (origem) origens.set(raiz, origem);
+      window.abrirJanela(
+        false,
+        raiz,
+        "",
+        raiz + "-tela",
+        titulo,
+        ".: " + titulo + " :.",
+        rota + "ficha/" + (chave ? "?acaoId=" + encodeURIComponent(chave) : ""),
+        "",
+        "full",
+        false,
+        "topleft",
+        false
+      );
+    },
+    identificar(no, chave, titulo) {
+      no.setAttribute("data-fx-ficha", chave);
+      const aba = estado.abas[indiceDaAba(raizDe(no))];
+      if (!aba || aba.titulo === titulo) return;
+      aba.titulo = titulo;
+      desenharFaixa();
+    },
+    fechar(no) {
+      const raiz = raizDe(no);
+      if (raiz) fecharTela(raiz, true);
+    }
+  };
+  function fecharTela(raiz, decidido = false) {
+    if (raiz == null) return;
+    if (!decidido) {
+      const seguram = telasDaRaiz(raiz).filter((no) => window.fxTelas?.seguraFechamento(no));
+      if (seguram.length) {
+        mostrarAba(raiz);
+        return;
+      }
+    }
+    const origem = origens.get(raiz);
+    origens.delete(raiz);
+    fecharAba(raiz);
+    if (!origem || indiceDaAba(origem) < 0) return;
+    mostrarAba(origem);
+    for (const no of telasDaRaiz(origem)) window.fxTelas?.retomar(no);
+  }
+  function montarTelas() {
+    for (const no of montadas) {
+      if (no.isConnected) continue;
+      montadas.delete(no);
+      window.fxTelas?.desmontar(no);
+    }
+    const novas = Array.from(document.querySelectorAll(NOVA));
+    if (!novas.length) return;
+    for (const no of novas) no.setAttribute("data-fx-montada", "");
+    carregar().then(
+      (telas) => {
+        for (const no of novas) {
+          if (!no.isConnected) continue;
+          montadas.add(no);
+          telas.montar(no, desktop);
+        }
+      },
+      (erro) => {
+        carga = null;
+        for (const no of novas) no.textContent = erro instanceof Error ? erro.message : FALHA_DE_CARGA;
+      }
+    );
   }
 
   // src/shell/miolo.ts
@@ -1317,6 +1431,7 @@
     pintarVazios();
     marcarAsteriscos();
     arrumarRodapes();
+    montarTelas();
   }
   function observarMiolo() {
     if (typeof MutationObserver !== "function") return;
@@ -1607,7 +1722,7 @@
       const fechar = alvo(evento, "[data-fx-fechar]");
       if (fechar) {
         evento.preventDefault();
-        fecharAba(fechar.getAttribute("data-fx-fechar"));
+        fecharTela(fechar.getAttribute("data-fx-fechar"));
         return;
       }
       const aba = alvo(evento, "[data-fx-aba]");

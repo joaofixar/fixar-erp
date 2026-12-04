@@ -1,0 +1,549 @@
+// A ficha: o registro inteiro numa aba do desktop, para o cadastro que não cabe numa janela.
+// Em cima, quem é o registro e a ação principal (Gravar). Embaixo, um formulário só: as
+// seções viram abas dele, os campos de cada seção vão por assunto numa grade de 12 colunas,
+// e tudo segue no mesmo envio.
+//
+// Quem diz o que está errado é o servidor, no campo: a seção com erro mostra quantos, a
+// ficha vai para a primeira e o foco para o primeiro campo errado. O que foi digitado fica.
+// Depois de gravar a ficha continua aberta, com o que o servidor guardou.
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import * as React from "react";
+import { ATALHOS, LugarDosAtalhosProvider, useEscopoDaTela } from "../atalhos";
+import { cx } from "../classes";
+import { Abas } from "../componentes/Abas";
+import { Aviso } from "../componentes/Aviso";
+import { Barra } from "../componentes/Barra";
+import { Botao } from "../componentes/Botao";
+import { Campo } from "../componentes/Campo";
+import { ICONES, Icone, type NomeDoIcone } from "../icones";
+import {
+  GUARDADO,
+  mensagemDe,
+  type CampoDoFormulario,
+  type Conferencia,
+  type Fonte,
+  type Formulario,
+  type Opcao,
+  type Secao,
+} from "./contrato";
+import { ControleDoCampo } from "./ControleDoCampo";
+import type { Hospede } from "./hospede";
+import { SessaoTerminada } from "./http";
+
+// As classes ficam escritas inteiras: o Tailwind só acha a classe que lê na fonte.
+const LARGURAS: Record<number, string> = {
+  1: "tw:col-span-1",
+  2: "tw:col-span-2",
+  3: "tw:col-span-3",
+  4: "tw:col-span-4",
+  5: "tw:col-span-5",
+  6: "tw:col-span-6",
+  7: "tw:col-span-7",
+  8: "tw:col-span-8",
+  9: "tw:col-span-9",
+  10: "tw:col-span-10",
+  11: "tw:col-span-11",
+  12: "tw:col-span-12",
+};
+
+const EDITAVEL =
+  "input:not([type='hidden']):not([readonly]):not([disabled]), textarea:not([readonly]), [data-slot='select-trigger']:not([data-readonly])";
+
+const SELO = "tw:rounded-sm tw:bg-accent-soft tw:px-1.5 tw:text-cromado-rotulo tw:font-medium tw:text-accent";
+
+// Formulário sem seções: uma só, com os campos na ordem em que vieram.
+function secoesDe(dados: Formulario): Secao[] {
+  if (dados.secoes?.length) return dados.secoes;
+  return [{ id: "campos", rotulo: "", grupos: [{ rotulo: "", campos: dados.campos.map((campo) => campo.id) }] }];
+}
+
+function hora(): string {
+  return new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+}
+
+type CorpoProps = {
+  fonte: Fonte;
+  dados: Formulario;
+  secoes: Secao[];
+  secao: string;
+  aoMudarSecao: (id: string) => void;
+  erros: Record<string, string>;
+  aoMudar: (id: string) => void;
+  aoAbrirOutro: (chave: string, titulo: string) => void;
+  aoTrocarDeRegistro: (chave: string) => void;
+};
+
+// Os campos, e o que só existe enquanto a pessoa edita: o valor dos campos de que outros
+// dependem, as opções pedidas de novo e o que o servidor disse de um valor conferido.
+// Nasce de novo a cada leitura do servidor.
+function Corpo({ fonte, dados, secoes, secao, aoMudarSecao, erros, aoMudar, aoAbrirOutro, aoTrocarDeRegistro }: CorpoProps) {
+  const porId = React.useMemo(() => new Map(dados.campos.map((campo) => [campo.id, campo])), [dados]);
+  const [valores, setValores] = React.useState<Record<string, string>>(() =>
+    Object.fromEntries(dados.campos.map((campo) => [campo.id, campo.valor])),
+  );
+  // Por campo que depende de outro: as opções em vigor e quantas vezes foram trocadas.
+  const [dependentes, setDependentes] = React.useState<Record<string, { opcoes: Opcao[]; versao: number }>>({});
+  const [conferencias, setConferencias] = React.useState<Record<string, Conferencia>>({});
+  const [falhaDoComando, setFalhaDoComando] = React.useState<Record<string, string>>({});
+  const [comandando, setComandando] = React.useState(false);
+  // O último valor conferido de cada campo: sair do campo sem mudar não pergunta de novo.
+  const conferido = React.useRef<Record<string, string>>({});
+
+  function visivel(campo: CampoDoFormulario): boolean {
+    return !campo.quando || campo.quando.valores.includes(valores[campo.quando.campo] ?? "");
+  }
+
+  async function mudou(campo: CampoDoFormulario, valor: string) {
+    aoMudar(campo.id);
+    setValores((atuais) => ({ ...atuais, [campo.id]: valor }));
+    if (campo.confere) {
+      delete conferido.current[campo.id];
+      setConferencias(({ [campo.id]: _antiga, ...outras }) => outras);
+      setFalhaDoComando(({ [campo.id]: _antiga, ...outras }) => outras);
+    }
+    // Quem depende deste campo perde o valor e ganha as opções do valor novo.
+    for (const dependente of dados.campos) {
+      if (dependente.dependeDe !== campo.id) continue;
+      const trocar = (opcoes: Opcao[]) =>
+        setDependentes((atuais) => ({
+          ...atuais,
+          [dependente.id]: { opcoes, versao: (atuais[dependente.id]?.versao ?? 0) + 1 },
+        }));
+      trocar([]);
+      if (valor === "" || !fonte.opcoes) continue;
+      try {
+        trocar(await fonte.opcoes(dependente.id, valor));
+      } catch {
+        // Sem as opções o campo fica vazio; gravar diz o que falta.
+      }
+    }
+  }
+
+  async function conferir(campo: CampoDoFormulario, valor: string) {
+    const digitado = valor.trim();
+    if (!campo.confere || !fonte.conferir || digitado === "" || conferido.current[campo.id] === digitado) return;
+    conferido.current[campo.id] = digitado;
+    try {
+      const resposta = await fonte.conferir(campo.confere, { campo: campo.id, valor: digitado, chave: dados.chave });
+      // A resposta de um valor que a pessoa já trocou não vale mais.
+      if (conferido.current[campo.id] !== digitado) return;
+      setConferencias((atuais) => ({ ...atuais, [campo.id]: resposta }));
+    } catch {
+      // Sem a conferência o campo segue; a gravação confere de novo.
+      delete conferido.current[campo.id];
+    }
+  }
+
+  async function agir(campo: CampoDoFormulario, conferencia: Conferencia) {
+    const registro = conferencia.registro;
+    const comando = conferencia.acao?.comando;
+    if (!registro) return;
+    if (!comando) {
+      aoAbrirOutro(registro.chave, registro.titulo);
+      return;
+    }
+    if (!fonte.comando || comandando) return;
+    setComandando(true);
+    try {
+      const resultado = await fonte.comando(comando, registro.chave);
+      if (resultado.ok) {
+        aoTrocarDeRegistro(resultado.chave);
+        return;
+      }
+      setFalhaDoComando((atuais) => ({ ...atuais, [campo.id]: resultado.geral ?? "O servidor recusou o pedido." }));
+    } catch (erro) {
+      setFalhaDoComando((atuais) => ({ ...atuais, [campo.id]: mensagemDe(erro) }));
+    }
+    setComandando(false);
+  }
+
+  function complemento(campo: CampoDoFormulario): React.ReactNode {
+    const conferencia = conferencias[campo.id];
+    if (!conferencia || conferencia.tom === "ok") return null;
+    const comando = conferencia.acao?.comando;
+    const icone: NomeDoIcone = comando && comando in ICONES ? (comando as NomeDoIcone) : "abrir";
+    return (
+      <div data-fx-conferencia={conferencia.tom} className="tw:flex tw:flex-col tw:items-start tw:gap-1">
+        {conferencia.tom === "atencao" && (
+          <p role="status" className="tw:flex tw:gap-1 tw:text-cromado-rotulo tw:text-atencao">
+            <Icone nome="atencao" className="tw:mt-[0.1em]" />
+            {conferencia.mensagem}
+          </p>
+        )}
+        {conferencia.registro && conferencia.acao && (
+          <Botao icone={icone} disabled={comandando} onClick={() => void agir(campo, conferencia)}>
+            {conferencia.acao.rotulo}
+          </Botao>
+        )}
+        {falhaDoComando[campo.id] && (
+          <p role="alert" className="tw:text-cromado-rotulo tw:text-danger">
+            {falhaDoComando[campo.id]}
+          </p>
+        )}
+      </div>
+    );
+  }
+
+  function desenhar(id: string): React.ReactNode {
+    const campo = porId.get(id);
+    if (!campo || campo.tipo === "oculto" || !visivel(campo)) return null;
+    const dependente = dependentes[campo.id];
+    const conferencia = conferencias[campo.id];
+    const pai = campo.dependeDe ? porId.get(campo.dependeDe) : undefined;
+    const semPai = !!pai && (valores[pai.id] ?? "") === "";
+    return (
+      <div key={campo.id} data-fx-campo={campo.id} className={cx("tw:min-w-0", LARGURAS[campo.largura ?? 12])}>
+        <Campo
+          nome={campo.id}
+          rotulo={campo.rotulo}
+          obrigatorio={campo.obrigatorio}
+          erro={erros[campo.id] ?? (conferencia?.tom === "erro" ? conferencia.mensagem : undefined)}
+          descricao={campo.descricao}
+          complemento={complemento(campo)}
+        >
+          <ControleDoCampo
+            // Opções novas, controle novo: o valor antigo não vale para elas.
+            key={dependente?.versao ?? 0}
+            campo={dependente ? { ...campo, valor: "" } : campo}
+            opcoes={dependente?.opcoes}
+            exigir={false}
+            placeholder={semPai && pai ? "Escolha " + pai.rotulo + " primeiro" : undefined}
+            aoMudar={(valor) => void mudou(campo, valor)}
+            aoSair={campo.confere ? (valor) => void conferir(campo, valor) : undefined}
+          />
+        </Campo>
+      </div>
+    );
+  }
+
+  function desenharSecao(daSecao: Secao): React.ReactNode {
+    return (
+      <div className="tw:flex tw:max-w-6xl tw:flex-col tw:gap-4">
+        {daSecao.grupos.map((grupo, indice) => (
+          <fieldset key={grupo.rotulo || indice} className="tw:min-w-0">
+            {grupo.rotulo && (
+              <legend className="tw:mb-1.5 tw:w-full tw:border-b tw:border-line tw:pb-0.5 tw:text-cromado-rotulo tw:font-semibold tw:text-muted">
+                {grupo.rotulo}
+              </legend>
+            )}
+            <div className="tw:grid tw:grid-cols-12 tw:items-start tw:gap-x-3 tw:gap-y-2">{grupo.campos.map(desenhar)}</div>
+          </fieldset>
+        ))}
+      </div>
+    );
+  }
+
+  const naSecao = (daSecao: Secao) =>
+    daSecao.grupos.flatMap((grupo) => grupo.campos).filter((id) => id in erros).length;
+  const ocultos = dados.campos.filter((campo) => campo.tipo === "oculto");
+
+  return (
+    <>
+      {ocultos.map((campo) => (
+        <input key={campo.id} type="hidden" name={campo.id} defaultValue={campo.valor} />
+      ))}
+      {secoes.length > 1 ? (
+        <Abas
+          rotulo="Seções do cadastro"
+          valor={secao}
+          aoMudar={aoMudarSecao}
+          manterMontadas
+          abas={secoes.map((daSecao) => ({
+            id: daSecao.id,
+            rotulo: daSecao.rotulo,
+            erros: naSecao(daSecao),
+            conteudo: desenharSecao(daSecao),
+          }))}
+        />
+      ) : (
+        secoes[0] && <div className="tw:-mx-1 tw:min-h-0 tw:flex-1 tw:overflow-auto tw:px-1 tw:pb-1">{desenharSecao(secoes[0])}</div>
+      )}
+    </>
+  );
+}
+
+type Props = {
+  fonte: Fonte;
+  // Vazia na inclusão.
+  chave: string;
+  hospede?: Hospede;
+  // A ficha aberta numa aba toma o foco. Dentro de outra página, não.
+  tomarFoco?: boolean;
+};
+
+export function Ficha({ fonte, chave: chaveInicial, hospede, tomarFoco = true }: Props) {
+  const raiz = React.useRef<HTMLDivElement>(null);
+  const formulario = React.useRef<HTMLFormElement>(null);
+  const idDoFormulario = React.useId();
+  const { lugar, aoFocar, aoDesfocar } = useEscopoDaTela(raiz);
+  const guardado = useQueryClient();
+
+  const [chave, setChave] = React.useState(chaveInicial);
+  const [secao, setSecao] = React.useState("");
+  const [erros, setErros] = React.useState<Record<string, string>>({});
+  const [geral, setGeral] = React.useState("");
+  const [situacao, setSituacao] = React.useState("");
+  const [suja, setSuja] = React.useState(false);
+  const [perguntando, setPerguntando] = React.useState(false);
+  // O campo que recebe o foco quando a página se acertar: depois de ler, e depois de um erro.
+  const focoPendente = React.useRef<string | null>(tomarFoco ? "" : null);
+  const [focos, setFocos] = React.useState(0);
+
+  const consulta = useQuery({
+    queryKey: GUARDADO.formulario(fonte, chave),
+    queryFn: () => fonte.formulario(chave),
+    // A ficha só lê de novo quando grava ou troca de registro: nada some debaixo de quem edita.
+    staleTime: Infinity,
+    gcTime: 0,
+    placeholderData: keepPreviousData,
+  });
+  const gravacao = useMutation({ mutationFn: (envio: FormData) => fonte.gravar(chave, envio) });
+  const dados = consulta.data;
+  // Enquanto o registro novo não chega a ficha mostra o anterior, sem refazer os campos.
+  const ultimaLeitura = React.useRef(0);
+  if (!consulta.isPlaceholderData) ultimaLeitura.current = consulta.dataUpdatedAt;
+  const lidoEm = ultimaLeitura.current;
+  const secoes = React.useMemo(() => (dados ? secoesDe(dados) : []), [dados]);
+  const secaoAberta = secoes.some((daSecao) => daSecao.id === secao) ? secao : (secoes[0]?.id ?? "");
+  const titulo = dados?.cabecalho?.titulo ?? "";
+
+  // A aba da ficha acompanha o registro: ganha o nome dele depois de incluir, e o nome novo
+  // depois de alterar.
+  const chaveLida = dados?.chave ?? "";
+  React.useEffect(() => {
+    if (chaveLida && titulo) hospede?.identificar(chaveLida, titulo);
+  }, [hospede, chaveLida, titulo]);
+
+  React.useEffect(() => {
+    const pendente = focoPendente.current;
+    if (pendente === null || !formulario.current) return;
+    focoPendente.current = null;
+    const campo = pendente ? formulario.current.querySelector("[data-fx-campo='" + CSS.escape(pendente) + "']") : null;
+    (campo ?? formulario.current).querySelector<HTMLElement>(EDITAVEL)?.focus();
+  }, [lidoEm, focos]);
+
+  React.useEffect(
+    () =>
+      hospede?.aoPedirFechamento(() => {
+        if (!suja) return false;
+        setPerguntando(true);
+        return true;
+      }),
+    [hospede, suja],
+  );
+
+  function campoComFoco(): string {
+    const comFoco = document.activeElement;
+    return (comFoco instanceof Element && comFoco.closest("[data-fx-campo]")?.getAttribute("data-fx-campo")) || "";
+  }
+
+  async function gravar(evento: React.FormEvent<HTMLFormElement>) {
+    evento.preventDefault();
+    if (!dados || gravacao.isPending) return;
+    const comFoco = campoComFoco();
+    setGeral("");
+    setSituacao("");
+    let resultado;
+    try {
+      resultado = await gravacao.mutateAsync(new FormData(evento.currentTarget));
+    } catch (erro) {
+      setGeral(mensagemDe(erro));
+      return;
+    }
+    if (!resultado.ok) {
+      const doCampo = resultado.erros ?? {};
+      const ordem = secoes.flatMap((daSecao) => daSecao.grupos.flatMap((grupo) => grupo.campos.map((id) => ({ id, secao: daSecao.id }))));
+      // Erro de um campo que a ficha não mostra não pode sumir: vai com o aviso geral.
+      const semLugar = Object.keys(doCampo).filter(
+        (id) => !formulario.current?.querySelector("[data-fx-campo='" + CSS.escape(id) + "']"),
+      );
+      setErros(doCampo);
+      setGeral([resultado.geral, ...semLugar.map((id) => doCampo[id])].filter(Boolean).join(" "));
+      const primeiro = ordem.find(({ id }) => id in doCampo && !semLugar.includes(id));
+      if (primeiro) {
+        setSecao(primeiro.secao);
+        focoPendente.current = primeiro.id;
+        setFocos((quantos) => quantos + 1);
+      }
+      return;
+    }
+    setErros({});
+    setSuja(false);
+    setPerguntando(false);
+    setSituacao("Gravado às " + hora());
+    // O foco volta para o campo em que estava. Se estava no botão, fica nele.
+    focoPendente.current = comFoco || null;
+    void guardado.invalidateQueries({ queryKey: GUARDADO.lista(fonte) });
+    if (resultado.chave !== chave) setChave(resultado.chave);
+    else void consulta.refetch();
+  }
+
+  function mudou(id: string) {
+    setSuja(true);
+    setSituacao("");
+    // Quem mexe no campo já está corrigindo: o erro do servidor sai dele.
+    setErros((atuais) => {
+      if (!(id in atuais)) return atuais;
+      const { [id]: _corrigido, ...outros } = atuais;
+      return outros;
+    });
+  }
+
+  // O registro que já existia ganhou o papel desta tela: a ficha passa a ser a dele.
+  function trocarDeRegistro(outra: string) {
+    setErros({});
+    setGeral("");
+    setSuja(false);
+    setSituacao("");
+    focoPendente.current = "";
+    void guardado.invalidateQueries({ queryKey: GUARDADO.lista(fonte) });
+    setChave(outra);
+  }
+
+  function pedirFechamento() {
+    if (suja) setPerguntando(true);
+    else hospede?.fechar();
+  }
+
+  function continuar() {
+    setPerguntando(false);
+    focoPendente.current = "";
+    setFocos((quantos) => quantos + 1);
+  }
+
+  if (!dados) {
+    const falha = consulta.error;
+    return (
+      <div data-fx-react="" aria-busy={consulta.isFetching} className="tw:flex tw:h-full tw:flex-col tw:gap-2 tw:bg-paper tw:p-3">
+        {falha ? (
+          <>
+            <Aviso tom="erro">{mensagemDe(falha)}</Aviso>
+            <div className="tw:flex tw:gap-1.5">
+              {falha instanceof SessaoTerminada ? (
+                <Botao variante="primario" onClick={() => window.location.assign("/login")}>
+                  Entrar de novo
+                </Botao>
+              ) : (
+                <Botao icone="atualizar" onClick={() => void consulta.refetch()}>
+                  Tentar de novo
+                </Botao>
+              )}
+              {hospede && (
+                <Botao icone="fechar" onClick={() => hospede.fechar()}>
+                  Fechar
+                </Botao>
+              )}
+            </div>
+          </>
+        ) : (
+          <p className="tw:text-muted">Carregando…</p>
+        )}
+      </div>
+    );
+  }
+
+  const cabecalho = dados.cabecalho;
+  const podeGravar = dados.gravar.permitido;
+
+  return (
+    <LugarDosAtalhosProvider value={lugar}>
+      <div
+        ref={raiz}
+        data-fx-react=""
+        data-fx-ficha-aberta={dados.chave}
+        aria-label={titulo || "Ficha"}
+        role="region"
+        onFocus={aoFocar}
+        onBlur={aoDesfocar}
+        className="tw:flex tw:h-full tw:min-h-0 tw:flex-col tw:gap-2 tw:bg-paper tw:p-3"
+      >
+        {cabecalho && (
+          <header className="tw:flex tw:shrink-0 tw:flex-wrap tw:items-baseline tw:gap-x-2 tw:gap-y-1">
+            <h1 className="tw:min-w-0 tw:truncate tw:text-cromado-titulo tw:font-semibold">{cabecalho.titulo}</h1>
+            {cabecalho.selos.map((selo) => (
+              <span key={selo} className={SELO}>
+                {selo}
+              </span>
+            ))}
+            <dl className="tw:ml-auto tw:flex tw:flex-wrap tw:gap-x-4 tw:text-muted">
+              {cabecalho.resumo.map((item) => (
+                <div key={item.rotulo} className="tw:flex tw:gap-1">
+                  <dt>{item.rotulo}</dt>
+                  <dd className="tw:font-medium tw:text-ink tw:tabular-nums">{item.valor}</dd>
+                </div>
+              ))}
+            </dl>
+          </header>
+        )}
+
+        {perguntando ? (
+          // As chaves separam as duas barras: sem elas o React reaproveita o botão apertado.
+          <div key="pergunta" role="alert" className="tw:flex tw:shrink-0 tw:items-center tw:gap-2">
+            <span className="tw:font-medium tw:text-atencao">Há alterações não gravadas.</span>
+            <Botao autoFocus onClick={continuar}>
+              Continuar editando
+            </Botao>
+            <Botao variante="perigo" onClick={() => hospede?.fechar()}>
+              Descartar e fechar
+            </Botao>
+          </div>
+        ) : (
+          <Barra
+            key="acoes"
+            ladoDireito={
+              situacao && (
+                <span role="status" className="tw:flex tw:items-center tw:gap-1 tw:text-success">
+                  <Icone nome="sucesso" />
+                  {situacao}
+                </span>
+              )
+            }
+          >
+            <Botao
+              type="submit"
+              form={idDoFormulario}
+              variante="primario"
+              icone="gravar"
+              atalho={ATALHOS.gravar}
+              disabled={gravacao.isPending || !podeGravar}
+              motivo={podeGravar ? undefined : dados.gravar.motivo}
+              aria-busy={gravacao.isPending || undefined}
+            >
+              Gravar
+            </Botao>
+            {hospede && (
+              <Botao icone="fechar" onClick={pedirFechamento}>
+                Fechar
+              </Botao>
+            )}
+          </Barra>
+        )}
+
+        {geral && <Aviso tom="erro">{geral}</Aviso>}
+
+        <form
+          ref={formulario}
+          id={idDoFormulario}
+          onSubmit={gravar}
+          noValidate
+          aria-busy={consulta.isFetching || undefined}
+          className="tw:flex tw:min-h-0 tw:flex-1 tw:flex-col"
+        >
+          <Corpo
+            // O que o servidor leu de novo é a verdade: os campos nascem com ela.
+            key={lidoEm}
+            fonte={fonte}
+            dados={dados}
+            secoes={secoes}
+            secao={secaoAberta}
+            aoMudarSecao={setSecao}
+            erros={erros}
+            aoMudar={mudou}
+            aoAbrirOutro={(outra, nome) => hospede?.abrirFicha(outra, nome)}
+            aoTrocarDeRegistro={trocarDeRegistro}
+          />
+        </form>
+      </div>
+    </LugarDosAtalhosProvider>
+  );
+}

@@ -1,0 +1,37 @@
+// O que uma tela pede a quem a hospeda, e o acordo entre o shell e o pacote das telas.
+// No desktop o hóspede é a aba do shell; no mostruário, a própria página.
+
+// O que a tela recebe. Sem hóspede ela funciona sozinha: a edição abre em janela e a
+// ficha não tem para onde fechar.
+export type Hospede = {
+  /** Abre a ficha de um registro da mesma tela, em aba própria. Chave vazia é inclusão. */
+  abrirFicha(chave: string, titulo: string): void;
+  /** A ficha passou a ser deste registro, com este nome: a aba dela acompanha. */
+  identificar(chave: string, titulo: string): void;
+  /** Fecha a aba da tela e volta para quem a abriu. */
+  fechar(): void;
+  /** A aba voltou a ser a visível depois de fechar o que a tela abriu. Devolve o desligar. */
+  aoRetomar(ouvinte: () => void): () => void;
+  /**
+   * Alguém pediu para fechar a aba por fora da tela. O ouvinte devolve true quando a tela
+   * segura o fechamento (tem alteração não gravada e vai perguntar). Devolve o desligar.
+   */
+  aoPedirFechamento(ouvinte: () => boolean): () => void;
+};
+
+// O que o shell oferece ao pacote das telas. O nó é o [data-fx-tela] em que a tela está.
+export type DesktopDasTelas = {
+  abrirFicha(no: HTMLElement, chave: string, titulo: string): void;
+  identificar(no: HTMLElement, chave: string, titulo: string): void;
+  fechar(no: HTMLElement): void;
+};
+
+// O que o pacote (backend/publico/telas.js) deixa em window.fxTelas para o shell.
+export type TelasDoDesktop = {
+  /** Monta a tela que o nó pede: data-fx-tela é a rota; com data-fx-ficha, a ficha do registro. */
+  montar(no: HTMLElement, desktop: DesktopDasTelas): void;
+  desmontar(no: HTMLElement): void;
+  retomar(no: HTMLElement): void;
+  /** true: a tela segurou o fechamento e está perguntando. */
+  seguraFechamento(no: HTMLElement): boolean;
+};

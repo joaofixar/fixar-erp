@@ -1,10 +1,15 @@
 // O layout único das telas de lista: barra de ações, filtro, grade, rodapé com o total e as
-// páginas, e a janela de inclusão e edição. O que muda de uma tela para outra é só o que a
-// Fonte entrega (contrato.ts).
+// páginas, e a inclusão e edição. O que muda de uma tela para outra é só o que a Fonte
+// entrega (contrato.ts). O registro abre numa janela sobre a lista ou, quando a lista pede
+// ficha e a tela tem hóspede, numa aba própria.
+//
+// A lista fica guardada pela fonte (react-query): quando uma ficha grava, toda lista da
+// mesma fonte lê de novo, na aba em que estiver.
 //
 // O percurso inteiro se faz pelo teclado: a tela abre com o foco no filtro, Enter filtra e
 // leva o foco para a grade, as setas andam, Enter abre a linha, Ctrl+S grava e o foco
 // volta para a célula.
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import * as React from "react";
 import { ATALHOS, LugarDosAtalhosProvider, useAtalho, useEscopoDaTela } from "../atalhos";
 import { Aviso } from "../componentes/Aviso";
@@ -16,7 +21,9 @@ import { Grade, type ColunaDaGrade, type ControleDaGrade } from "../componentes/
 import { Paginacao } from "../componentes/Paginacao";
 import { Tecla } from "../componentes/Tecla";
 import { Vazio } from "../componentes/Vazio";
-import { mensagemDe, type CampoDoFiltro, type Coluna, type Fonte, type Lista, type ValoresDoFiltro } from "./contrato";
+import { GUARDADO, mensagemDe, type CampoDoFiltro, type Coluna, type Fonte, type ValoresDoFiltro } from "./contrato";
+import type { Hospede } from "./hospede";
+import { SessaoTerminada } from "./http";
 import { JanelaDoFormulario } from "./JanelaDoFormulario";
 
 type Janela = { chave: string; titulo: string };
@@ -55,9 +62,10 @@ type Props = {
   selo?: string;
   // A tela aberta numa aba toma o foco. Dentro de outra página, não.
   tomarFoco?: boolean;
+  hospede?: Hospede;
 };
 
-export function TelaDeLista({ fonte, selo, tomarFoco = true }: Props) {
+export function TelaDeLista({ fonte, selo, tomarFoco = true, hospede }: Props) {
   const raiz = React.useRef<HTMLDivElement>(null);
   const { lugar, aoFocar, aoDesfocar } = useEscopoDaTela(raiz);
   const formularioDoFiltro = React.useRef<HTMLFormElement>(null);
@@ -67,43 +75,41 @@ export function TelaDeLista({ fonte, selo, tomarFoco = true }: Props) {
 
   const [filtro, setFiltro] = React.useState<ValoresDoFiltro>({});
   const [pagina, setPagina] = React.useState(1);
-  const [versao, setVersao] = React.useState(0);
   const [limpezas, setLimpezas] = React.useState(0);
-  const [lista, setLista] = React.useState<Lista | null>(null);
-  const [falha, setFalha] = React.useState("");
-  const [carregando, setCarregando] = React.useState(true);
   const [janela, setJanela] = React.useState<Janela | null>(null);
   const [aberta, setAberta] = React.useState(false);
 
-  React.useEffect(() => {
-    let vivo = true;
-    setCarregando(true);
-    fonte.lista(filtro, pagina).then(
-      (lida) => {
-        if (!vivo) return;
-        setLista(lida);
-        setFalha("");
-        setCarregando(false);
-      },
-      (erro: unknown) => {
-        if (!vivo) return;
-        setFalha(mensagemDe(erro));
-        setCarregando(false);
-      },
-    );
-    return () => {
-      vivo = false;
-    };
-  }, [fonte, filtro, pagina, versao]);
+  const consulta = useQuery({
+    queryKey: [...GUARDADO.lista(fonte), filtro, pagina],
+    queryFn: () => fonte.lista(filtro, pagina),
+    // Enquanto a página nova não chega, a anterior continua na tela.
+    placeholderData: keepPreviousData,
+  });
+  const lista = consulta.data ?? null;
+  const carregando = consulta.isFetching;
+  const falha = consulta.error ? mensagemDe(consulta.error) : "";
+  const atualizar = () => void consulta.refetch();
 
-  // O foco anda depois que as linhas novas estão na página.
+  // O foco anda depois que as linhas novas estão na página. Sem linha, vai para o filtro: a
+  // tela continua em uso e os atalhos dela continuam valendo.
+  const [retomadas, setRetomadas] = React.useState(0);
   React.useEffect(() => {
     if (carregando || !lista) return;
     const destino = focoAoChegar.current;
     focoAoChegar.current = null;
     if (destino === "grade" && lista.linhas.length > 0) grade.current?.focar();
     else if (destino) formularioDoFiltro.current?.querySelector<HTMLElement>("input, [data-slot='select-trigger']")?.focus();
-  }, [carregando, lista]);
+  }, [carregando, lista, retomadas]);
+
+  // Quem fechou a ficha volta para a linha em que estava.
+  React.useEffect(
+    () =>
+      hospede?.aoRetomar(() => {
+        focoAoChegar.current = "grade";
+        setRetomadas((quantas) => quantas + 1);
+      }),
+    [hospede],
+  );
 
   function filtrar(evento: React.FormEvent<HTMLFormElement>) {
     evento.preventDefault();
@@ -112,9 +118,10 @@ export function TelaDeLista({ fonte, selo, tomarFoco = true }: Props) {
       if (typeof valor === "string" && valor.trim() !== "") valores[nome] = valor.trim();
     }
     focoAoChegar.current = "grade";
+    // Filtrar de novo com o mesmo filtro também consulta: é o que a pessoa pediu.
+    if (pagina === 1 && JSON.stringify(valores) === JSON.stringify(filtro)) atualizar();
     setFiltro(valores);
     setPagina(1);
-    setVersao((atual) => atual + 1);
   }
 
   function limpar() {
@@ -126,7 +133,13 @@ export function TelaDeLista({ fonte, selo, tomarFoco = true }: Props) {
 
   function abrir(chave: string) {
     if (!lista) return;
-    setJanela({ chave, titulo: chave ? lista.janela.editar + " " + chave : lista.janela.incluir });
+    const titulo = chave ? lista.janela.editar + " " + chave : lista.janela.incluir;
+    if (lista.edicao === "ficha" && hospede) {
+      const nome = lista.linhas.find((linha) => linha.chave === chave)?.titulo;
+      hospede.abrirFicha(chave, nome || titulo);
+      return;
+    }
+    setJanela({ chave, titulo });
     setAberta(true);
   }
 
@@ -137,7 +150,15 @@ export function TelaDeLista({ fonte, selo, tomarFoco = true }: Props) {
           <>
             <Aviso tom="erro">{falha}</Aviso>
             <div>
-              <Botao onClick={() => setVersao((atual) => atual + 1)}>Tentar de novo</Botao>
+              {consulta.error instanceof SessaoTerminada ? (
+                <Botao variante="primario" onClick={() => window.location.assign("/login")}>
+                  Entrar de novo
+                </Botao>
+              ) : (
+                <Botao icone="atualizar" onClick={atualizar}>
+                  Tentar de novo
+                </Botao>
+              )}
             </div>
           </>
         ) : (
@@ -172,7 +193,7 @@ export function TelaDeLista({ fonte, selo, tomarFoco = true }: Props) {
           >
             Incluir
           </Botao>
-          <Botao icone="atualizar" atalho={ATALHOS.atualizar} onClick={() => setVersao((atual) => atual + 1)}>
+          <Botao icone="atualizar" atalho={ATALHOS.atualizar} onClick={atualizar}>
             Atualizar
           </Botao>
         </Barra>
@@ -247,7 +268,7 @@ export function TelaDeLista({ fonte, selo, tomarFoco = true }: Props) {
           aoFechar={() => setAberta(false)}
           aoGravar={() => {
             setAberta(false);
-            setVersao((atual) => atual + 1);
+            atualizar();
           }}
         />
       </div>

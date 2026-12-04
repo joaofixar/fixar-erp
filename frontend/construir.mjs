@@ -2,6 +2,8 @@
 // Gera o que a base serve em /fx/ a partir das fontes do desktop:
 //   shell.js    empacotado com o esbuild;
 //   shell.css   com o Tailwind, que lê as classes do shell.js gerado;
+//   telas.js    as telas em React e o que elas usam, num pacote que o shell carrega sob demanda;
+//   telas.css   com o Tailwind, que lê as classes das fontes de src/desktop;
 //   sistema.js  as partes de src/sistema emendadas, só sem os tipos;
 //   jquery.js   o jQuery oficial de vendor/ com os ajustes de src/jquery/compat.ts;
 //   tema.css    a folha de src/tema.css, com o aviso no topo;
@@ -26,10 +28,17 @@ const publico = "backend/publico";
 const servido = join(aqui, "..", ...publico.split("/"));
 
 // Cada entrada vira um arquivo de um segmento em /fx/ (ADR 0014).
-const saidas = [{ entrada: "src/shell.ts", arquivo: "shell.js" }];
+const saidas = [
+  { entrada: "src/shell.ts", arquivo: "shell.js" },
+  { entrada: "src/telas.tsx", arquivo: "telas.js" },
+];
 
-// O CSS nasce de src/entrada.css, que aponta o Tailwind para o shell.js gerado (@source).
-const folha = { entrada: "src/entrada.css", arquivo: "shell.css" };
+// O CSS do shell nasce de src/entrada.css, que aponta o Tailwind para o shell.js gerado
+// (@source). O das telas nasce de src/telas.css, que lê as fontes dos componentes.
+const folhas = [
+  { entrada: "src/entrada.css", arquivo: "shell.css", origem: " e às classes de " + publico + "/shell.js" },
+  { entrada: "src/telas.css", arquivo: "telas.css", origem: " e às classes de " + fontes + "/src/desktop" },
+];
 
 // A folha do tema é servida como foi escrita. A imagem do shell também.
 const tema = { fonte: "src/tema.css", arquivo: "tema.css" };
@@ -94,6 +103,10 @@ async function empacotar(entrada) {
     format: "iife",
     target: ["es2020"],
     charset: "utf8",
+    jsx: "automatic",
+    // O React escolhe a versão de produção por esta variável; sem ela o pacote levaria a de
+    // desenvolvimento, maior e mais lenta.
+    define: { "process.env.NODE_ENV": '"production"' },
     legalComments: "none",
     banner: { js: aviso.replace("%s", entrada) },
     write: false,
@@ -102,7 +115,7 @@ async function empacotar(entrada) {
   return resultado.outputFiles[0].text;
 }
 
-function gerarCss() {
+function gerarCss(folha) {
   const pasta = mkdtempSync(join(tmpdir(), "fx-desktop-"));
   try {
     const destino = join(pasta, folha.arquivo);
@@ -232,7 +245,9 @@ for (const { entrada, arquivo } of saidas) {
 
 // Com o JavaScript defasado, o CSS sairia das classes antigas: a conferência para antes.
 if (!defasados.length) {
-  entregar(folha.arquivo, gerarCss(), fontes + "/" + folha.entrada + " e às classes de " + publico + "/shell.js");
+  for (const folha of folhas) {
+    entregar(folha.arquivo, gerarCss(folha), fontes + "/" + folha.entrada + folha.origem);
+  }
 }
 
 entregar(sistema.arquivo, emendarSistema(), fontes + "/" + sistema.pasta);

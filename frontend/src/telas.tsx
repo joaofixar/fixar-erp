@@ -1,0 +1,71 @@
+// O pacote das telas em React do desktop. Sai em backend/publico/telas.js e só é carregado
+// quando a primeira tela nova aparece: o shell acha o nó [data-fx-tela] que o servidor
+// devolveu e pede a montagem (shell/telas.ts, docs/adr/0020).
+//
+// Um QueryClient só para todas as abas: a ficha que grava invalida a lista da mesma fonte,
+// esteja ela na aba que estiver.
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { createRoot, type Root } from "react-dom/client";
+import { Ficha } from "./desktop/tela/Ficha";
+import type { DesktopDasTelas, Hospede, TelasDoDesktop } from "./desktop/tela/hospede";
+import { fonteHttp } from "./desktop/tela/http";
+import { TelaDeLista } from "./desktop/tela/TelaDeLista";
+
+const guardado = new QueryClient({
+  defaultOptions: {
+    // O erro aparece na hora, com o Tentar de novo. Voltar à janela do navegador não
+    // consulta sozinho: quem atualiza é a pessoa (Alt+F5) ou uma gravação.
+    queries: { retry: false, refetchOnWindowFocus: false },
+  },
+});
+
+type Montada = { raiz: Root; aoRetomar: Set<() => void>; aoPedirFechamento: Set<() => boolean> };
+
+const montadas = new WeakMap<HTMLElement, Montada>();
+
+function assinar<T>(ouvintes: Set<T>, ouvinte: T): () => void {
+  ouvintes.add(ouvinte);
+  return () => {
+    ouvintes.delete(ouvinte);
+  };
+}
+
+const telas: TelasDoDesktop = {
+  montar(no: HTMLElement, desktop: DesktopDasTelas) {
+    if (montadas.has(no)) return;
+    const rota = no.getAttribute("data-fx-tela") ?? "";
+    const ficha = no.getAttribute("data-fx-ficha");
+    const montada: Montada = { raiz: createRoot(no), aoRetomar: new Set(), aoPedirFechamento: new Set() };
+    montadas.set(no, montada);
+    const fonte = fonteHttp(rota);
+    const hospede: Hospede = {
+      abrirFicha: (chave, titulo) => desktop.abrirFicha(no, chave, titulo),
+      identificar: (chave, titulo) => desktop.identificar(no, chave, titulo),
+      fechar: () => desktop.fechar(no),
+      aoRetomar: (ouvinte) => assinar(montada.aoRetomar, ouvinte),
+      aoPedirFechamento: (ouvinte) => assinar(montada.aoPedirFechamento, ouvinte),
+    };
+    montada.raiz.render(
+      <QueryClientProvider client={guardado}>
+        {ficha === null ? <TelaDeLista fonte={fonte} hospede={hospede} /> : <Ficha fonte={fonte} chave={ficha} hospede={hospede} />}
+      </QueryClientProvider>,
+    );
+  },
+
+  desmontar(no: HTMLElement) {
+    montadas.get(no)?.raiz.unmount();
+    montadas.delete(no);
+  },
+
+  retomar(no: HTMLElement) {
+    for (const ouvinte of montadas.get(no)?.aoRetomar ?? []) ouvinte();
+  },
+
+  seguraFechamento(no: HTMLElement) {
+    let segura = false;
+    for (const ouvinte of montadas.get(no)?.aoPedirFechamento ?? []) segura = ouvinte() || segura;
+    return segura;
+  },
+};
+
+window.fxTelas = telas;

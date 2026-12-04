@@ -1,0 +1,72 @@
+// O controle de um campo do formulário, escolhido pelo tipo que o contrato diz. A janela e
+// a ficha desenham o mesmo campo do mesmo jeito.
+import { AreaDeTexto, Entrada } from "../componentes/Campo";
+import { Escolha } from "../componentes/Escolha";
+import { Procura } from "../componentes/Procura";
+import type { Mascara } from "../mascaras";
+import type { CampoDoFormulario, Opcao, TipoDeCampo } from "./contrato";
+
+const MASCARA_DO_TIPO: Partial<Record<TipoDeCampo, Mascara>> = {
+  cep: "cep",
+  cnpj: "cnpj",
+  cpf: "cpf",
+  telefone: "telefone",
+  data: "data",
+  inteiro: "inteiro",
+};
+
+// Acima disto a lista não cabe na tela de uma vez: a pessoa procura digitando.
+const LISTA_LONGA = 30;
+
+type Props = {
+  campo: CampoDoFormulario;
+  // As opções em vigor, quando não são as que vieram com o campo (campo que depende de outro).
+  opcoes?: Opcao[];
+  // O formulário não barra o envio: quem diz o que falta é o servidor, no campo.
+  exigir?: boolean;
+  placeholder?: string;
+  aoMudar: (valor: string) => void;
+  aoSair?: (valor: string) => void;
+};
+
+export function ControleDoCampo({ campo, opcoes = campo.opcoes ?? [], exigir = true, placeholder, aoMudar, aoSair }: Props) {
+  const obrigatorio = exigir && campo.obrigatorio;
+  if (campo.tipo === "escolha") {
+    const Lista = campo.dependeDe || opcoes.length > LISTA_LONGA ? Procura : Escolha;
+    return (
+      <Lista
+        opcoes={opcoes}
+        defaultValue={campo.valor}
+        required={obrigatorio}
+        readOnly={campo.somenteLeitura}
+        placeholder={placeholder}
+        aoMudar={aoMudar}
+      />
+    );
+  }
+  if (campo.tipo === "area") {
+    return (
+      <AreaDeTexto
+        defaultValue={campo.valor}
+        required={obrigatorio}
+        readOnly={campo.somenteLeitura}
+        maxLength={campo.maximo}
+        className={campo.maiusculas ? "tw:uppercase" : undefined}
+        onValueChange={(valor) => aoMudar(valor)}
+      />
+    );
+  }
+  return (
+    <Entrada
+      defaultValue={campo.valor}
+      numero={campo.tipo === "numero"}
+      mascara={MASCARA_DO_TIPO[campo.tipo]}
+      required={obrigatorio}
+      readOnly={campo.somenteLeitura}
+      maxLength={campo.maximo}
+      className={campo.maiusculas ? "tw:uppercase" : undefined}
+      onValueChange={(valor) => aoMudar(valor)}
+      onBlur={aoSair && ((evento) => aoSair(evento.currentTarget.value))}
+    />
+  );
+}

@@ -3,6 +3,8 @@
 // erro do servidor, sem depender do backend.
 import type { CampoDoFormulario, Fonte, Gravacao, Lista, ValoresDoFiltro } from "../src/desktop";
 
+export { clientes } from "./exemplo-clientes";
+
 const espera = (ms: number) => new Promise((resolver) => window.setTimeout(resolver, ms));
 
 function pagina<T>(itens: T[], numero: number, tamanho: number): T[] {
@@ -31,6 +33,7 @@ export function centrosDeCusto(): Fonte {
   const porPagina = 20;
 
   return {
+    id: "exemplo/centros",
     async lista(filtro: ValoresDoFiltro, numero: number): Promise<Lista> {
       await espera(150);
       const procurado = (filtro["nome"] ?? "").toUpperCase();
@@ -134,6 +137,7 @@ export function itens(opcoes: { podeIncluir: boolean } = { podeIncluir: false })
   const porPagina = 50;
 
   return {
+    id: "exemplo/itens/" + (opcoes.podeIncluir ? "edicao" : "consulta"),
     async lista(filtro: ValoresDoFiltro, numero: number): Promise<Lista> {
       await espera(250);
       const descricao = (filtro["descricao"] ?? "").toUpperCase();
@@ -238,5 +242,5 @@ export function fora(): Fonte {
     await espera(200);
     throw new Error("O servidor não respondeu. Confira a conexão e tente de novo.");
   };
-  return { lista: falhar, formulario: falhar, gravar: falhar };
+  return { id: "exemplo/fora", lista: falhar, formulario: falhar, gravar: falhar };
 }

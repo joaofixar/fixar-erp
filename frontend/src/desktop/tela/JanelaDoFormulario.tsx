@@ -4,10 +4,10 @@ import * as React from "react";
 import { ATALHOS } from "../atalhos";
 import { Aviso } from "../componentes/Aviso";
 import { Botao } from "../componentes/Botao";
-import { AreaDeTexto, Campo, Entrada } from "../componentes/Campo";
-import { Escolha } from "../componentes/Escolha";
+import { Campo } from "../componentes/Campo";
 import { Janela, useJanela } from "../componentes/Janela";
-import { mensagemDe, type CampoDoFormulario, type Fonte, type Formulario } from "./contrato";
+import { mensagemDe, type Fonte, type Formulario } from "./contrato";
+import { ControleDoCampo } from "./ControleDoCampo";
 
 type Props = {
   fonte: Fonte;
@@ -18,40 +18,6 @@ type Props = {
   aoFechar: () => void;
   aoGravar: (chave: string) => void;
 };
-
-function Controle({ campo, aoMudar }: { campo: CampoDoFormulario; aoMudar: () => void }) {
-  if (campo.tipo === "escolha") {
-    return (
-      <Escolha
-        opcoes={campo.opcoes ?? []}
-        defaultValue={campo.valor}
-        required={campo.obrigatorio}
-        readOnly={campo.somenteLeitura}
-        aoMudar={aoMudar}
-      />
-    );
-  }
-  if (campo.tipo === "area") {
-    return (
-      <AreaDeTexto
-        defaultValue={campo.valor}
-        required={campo.obrigatorio}
-        readOnly={campo.somenteLeitura}
-        onValueChange={aoMudar}
-      />
-    );
-  }
-  return (
-    <Entrada
-      defaultValue={campo.valor}
-      numero={campo.tipo === "numero"}
-      placeholder={campo.tipo === "data" ? "dd/mm/aaaa" : undefined}
-      required={campo.obrigatorio}
-      readOnly={campo.somenteLeitura}
-      onValueChange={aoMudar}
-    />
-  );
-}
 
 function Cancelar() {
   const janela = useJanela();
@@ -108,7 +74,7 @@ export function JanelaDoFormulario({ fonte, aberta, chave, titulo, largura, aoFe
         aoGravar(resultado.chave);
         return;
       }
-      setErros(resultado.erros);
+      setErros(resultado.erros ?? {});
       setGeral(resultado.geral ?? "");
     } catch (erro) {
       setGeral(mensagemDe(erro));
@@ -173,9 +139,9 @@ export function JanelaDoFormulario({ fonte, aberta, chave, titulo, largura, aoFe
                   rotulo={campo.rotulo}
                   erro={erros[campo.id]}
                   descricao={campo.descricao}
-                  className={campo.tipo === "numero" || campo.tipo === "data" || campo.tipo === "escolha" ? undefined : "tw:col-span-2"}
+                  className={campo.tipo === "texto" || campo.tipo === "area" ? "tw:col-span-2" : undefined}
                 >
-                  <Controle campo={campo} aoMudar={() => mudou(campo.id)} />
+                  <ControleDoCampo campo={campo} aoMudar={() => mudou(campo.id)} />
                 </Campo>
               ),
             )}

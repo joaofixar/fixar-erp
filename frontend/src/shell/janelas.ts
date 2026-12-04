@@ -91,6 +91,9 @@ export function fecharJanelas(raiz: string): void {
     jq()("#w-overlay-" + conteudo.attr("id")).remove();
     if (!conteudo.data("dialog")) continue;
     try {
+      // A janela já fechada fica um instante na página até o Hardness tirá-la. Fechá-la de
+      // novo faz o close dele rodar sobre um registro que ele já apagou.
+      if (!conteudo.dialog("isOpen")) continue;
       conteudo.dialog("close");
     } catch {
       // A falha ao fechar uma janela não impede de fechar as outras.

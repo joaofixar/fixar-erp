@@ -1,0 +1,76 @@
+// A Fonte do servidor: a tela pedida em JSON na própria rota dela (docs/adr/0020).
+// Toda resposta é conferida contra o contrato antes de chegar à tela.
+import type * as z from "zod/mini";
+import { Conferencia, Formulario, Gravacao, Lista, Opcoes, type Fonte } from "./contrato";
+
+// A sessão acabou (401). A tela oferece entrar de novo em vez de tentar de novo.
+export class SessaoTerminada extends Error {}
+
+const SEM_RESPOSTA = "Sem resposta do servidor. Confira a conexão e tente de novo.";
+const FORA_DO_ACORDO = "A resposta do servidor não veio no formato esperado";
+
+function mensagemDoServidor(dados: unknown, status: number): string {
+  if (typeof dados === "object" && dados !== null && "erro" in dados && typeof dados.erro === "string") {
+    return dados.erro;
+  }
+  return "O servidor respondeu " + status + ".";
+}
+
+async function pedir<T>(esquema: z.ZodMiniType<T>, url: string, corpo?: URLSearchParams): Promise<T> {
+  let resposta: Response;
+  try {
+    resposta = await fetch(url, {
+      method: corpo ? "POST" : "GET",
+      body: corpo,
+      credentials: "same-origin",
+      headers: { Accept: "application/json" },
+    });
+  } catch {
+    throw new Error(SEM_RESPOSTA);
+  }
+  let dados: unknown = null;
+  try {
+    dados = await resposta.json();
+  } catch {
+    if (resposta.ok) throw new Error(FORA_DO_ACORDO + ".");
+  }
+  if (resposta.status === 401) throw new SessaoTerminada(mensagemDoServidor(dados, 401));
+  if (!resposta.ok) throw new Error(mensagemDoServidor(dados, resposta.status));
+  const lido = esquema.safeParse(dados);
+  if (!lido.success) {
+    const onde = lido.error.issues[0]?.path.join(".") ?? "";
+    throw new Error(FORA_DO_ACORDO + (onde ? " (" + onde + ")." : "."));
+  }
+  return lido.data;
+}
+
+function consulta(valores: Record<string, string>): string {
+  const texto = new URLSearchParams(valores).toString();
+  return texto ? "?" + texto : "";
+}
+
+function emTexto(dados: FormData): URLSearchParams {
+  const corpo = new URLSearchParams();
+  for (const [nome, valor] of dados) {
+    if (typeof valor === "string") corpo.append(nome, valor);
+  }
+  return corpo;
+}
+
+/** rota: a da tela, como "/fx/cad/clientes/". */
+export function fonteHttp(rota: string): Fonte {
+  return {
+    id: rota,
+    lista: (filtro, pagina) => pedir(Lista, rota + consulta({ ...filtro, pagina: String(pagina) })),
+    formulario: (chave) => pedir(Formulario, rota + "form/" + consulta(chave ? { acaoId: chave } : {})),
+    gravar(chave, dados) {
+      const corpo = emTexto(dados);
+      if (chave) corpo.set("acaoId", chave);
+      return pedir(Gravacao, rota + "form/", corpo);
+    },
+    opcoes: async (campo, valor) => (await pedir(Opcoes, rota + "form/opcoes/" + consulta({ campo, valor }))).opcoes,
+    conferir: (nome, dados) => pedir(Conferencia, rota + "consulta/" + encodeURIComponent(nome) + "/" + consulta(dados)),
+    comando: (nome, chave) =>
+      pedir(Gravacao, rota + "comando/" + encodeURIComponent(nome) + "/", new URLSearchParams({ chave })),
+  };
+}

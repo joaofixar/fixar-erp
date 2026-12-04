@@ -1,0 +1,16 @@
+/* Fonte do CSS das telas em React do desktop. Sai em backend/publico/telas.css e é carregado
+   junto com o telas.js, quando a primeira tela nova aparece. */
+@import "./desktop/desktop.css";
+
+/* O nó em que o shell monta a tela ocupa a janela de módulo inteira: quem rola é a tela,
+   por dentro, não a janela do Hardness. */
+.ui-dialog-content:has(> [data-fx-tela]) {
+  position: relative;
+  padding: 0;
+  overflow: hidden;
+}
+
+.ui-dialog-content > [data-fx-tela] {
+  position: absolute;
+  inset: 0;
+}

@@ -34,5 +34,7 @@ declare global {
     g?: GlobaisDoHardness;
     jQuery?: JQueryStatic;
     shortcut?: AtalhosDoHardness;
+    /** O pacote das telas em React (src/telas.tsx), depois de carregado. */
+    fxTelas?: import("./desktop/tela/hospede").TelasDoDesktop;
   }
 }

@@ -1,7 +1,9 @@
 // Acertos no que o Hardness escreve dentro das janelas: o filtro da grade, a grade sem
 // linha, o asterisco do campo obrigatório e o rodapé do formulário. O HTML chega por pedido
-// e muda a toda hora; o shell olha o body e refaz os acertos no quadro seguinte.
+// e muda a toda hora; o shell olha o body e refaz os acertos no quadro seguinte. É nessa
+// mesma olhada que a tela em React é montada no nó que o servidor devolveu (telas.ts).
 import { icone, type NomeDeIcone } from "./icones";
+import { montarTelas } from "./telas";
 import { escapar, umaLinha } from "./texto";
 
 const AVISO_DO_FILTRO = "Por favor, utilize o filtro.";
@@ -262,6 +264,7 @@ function arrumar(): void {
   pintarVazios();
   marcarAsteriscos();
   arrumarRodapes();
+  montarTelas();
 }
 
 export function observarMiolo(): void {

@@ -1,6 +1,7 @@
 // O mostruário do desktop: os design tokens, cada componente nos seus estados e a tela de
 // lista inteira, com dados de exemplo. É onde se confere um componente antes de usá-lo
 // numa tela, nos três passos de densidade. Não entra na base: roda com npm run mostruario.
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import * as React from "react";
 import { createRoot } from "react-dom/client";
 import {
@@ -12,15 +13,24 @@ import {
   Campo,
   Entrada,
   Escolha,
+  Ficha,
   Grade,
+  Icone,
+  ICONES,
   Janela,
+  MASCARAS,
   Paginacao,
+  Procura,
   Tecla,
   TelaDeLista,
   useJanela,
   Vazio,
+  type Fonte,
+  type Hospede,
+  type Mascara,
+  type NomeDoIcone,
 } from "../src/desktop";
-import { centrosDeCusto, fora, itens } from "./exemplo";
+import { centrosDeCusto, clientes, fora, itens } from "./exemplo";
 
 const espera = (ms: number) => new Promise((resolver) => window.setTimeout(resolver, ms));
 
@@ -178,6 +188,17 @@ function Campos() {
           ]}
         />
       </Campo>
+      <Campo rotulo="Procura, para lista longa" nome="procura" descricao="Digite um pedaço do nome, com ou sem acento.">
+        <Procura
+          defaultValue="sp"
+          opcoes={[
+            { valor: "fl", rotulo: "FLORIANÓPOLIS" },
+            { valor: "jv", rotulo: "JOINVILLE" },
+            { valor: "sj", rotulo: "SÃO JOSÉ" },
+            { valor: "sp", rotulo: "SÃO PAULO" },
+          ]}
+        />
+      </Campo>
       <Campo rotulo="Somente leitura" nome="leitura" descricao="O valor vai no envio, mas não muda.">
         <Entrada readOnly defaultValue="FIXAR INDUSTRIAL" />
       </Campo>
@@ -190,6 +211,11 @@ function Campos() {
       <Campo rotulo="Área de texto" nome="area" className="tw:col-span-2">
         <AreaDeTexto />
       </Campo>
+      {(Object.keys(MASCARAS) as Mascara[]).map((mascara) => (
+        <Campo key={mascara} rotulo={"Máscara: " + mascara} nome={"mascara-" + mascara}>
+          <Entrada mascara={mascara} />
+        </Campo>
+      ))}
       <div className="tw:col-span-3">
         <Botao type="submit">Validar</Botao>
       </div>
@@ -282,6 +308,51 @@ function JanelaSolta() {
   );
 }
 
+function Icones() {
+  return (
+    <ul className="tw:grid tw:grid-cols-[repeat(auto-fill,minmax(9rem,1fr))] tw:gap-x-3 tw:gap-y-1.5">
+      {(Object.keys(ICONES) as NomeDoIcone[]).map((nome) => (
+        <li key={nome} className="tw:flex tw:items-center tw:gap-2">
+          <Icone nome={nome} />
+          {nome}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+// A lista que abre ficha, como no desktop: aqui a ficha toma o lugar da lista (lá, é uma
+// aba nova) e fechar volta para a linha.
+function ListaComFicha({ fonte, tomarFoco }: { fonte: Fonte; tomarFoco: boolean }) {
+  const [ficha, setFicha] = React.useState<string | null>(null);
+  const retomar = React.useRef(new Set<() => void>());
+  const hospede = React.useMemo<Hospede>(
+    () => ({
+      abrirFicha: (chave) => setFicha(chave),
+      identificar: () => {},
+      fechar: () => {
+        setFicha(null);
+        window.setTimeout(() => retomar.current.forEach((ouvinte) => ouvinte()));
+      },
+      aoRetomar: (ouvinte) => {
+        retomar.current.add(ouvinte);
+        return () => void retomar.current.delete(ouvinte);
+      },
+      // Aqui ninguém fecha a ficha por fora dela.
+      aoPedirFechamento: () => () => {},
+    }),
+    [],
+  );
+  return (
+    <>
+      <div hidden={ficha !== null} className="tw:h-full">
+        <TelaDeLista fonte={fonte} selo="Dados de exemplo" tomarFoco={tomarFoco} hospede={hospede} />
+      </div>
+      {ficha !== null && <Ficha key={ficha} fonte={fonte} chave={ficha} hospede={hospede} />}
+    </>
+  );
+}
+
 function Avisos() {
   return (
     <div className="tw:flex tw:max-w-3xl tw:flex-col tw:gap-1.5">
@@ -327,7 +398,7 @@ const PASSOS = ["12", "13", "14"];
 function Mostruario() {
   const [passo, setPasso] = React.useState(() => document.body.getAttribute("data-fx-passo") ?? "12");
   const fontes = React.useMemo(
-    () => ({ centros: centrosDeCusto(), consulta: itens(), edicao: itens({ podeIncluir: true }), fora: fora() }),
+    () => ({ centros: centrosDeCusto(), consulta: itens(), edicao: itens({ podeIncluir: true }), fora: fora(), clientes: clientes() }),
     [],
   );
 
@@ -358,6 +429,9 @@ function Mostruario() {
       </Secao>
       <Secao id="campos" titulo="Campos">
         <Campos />
+      </Secao>
+      <Secao id="icones" titulo="Ícones, por função">
+        <Icones />
       </Secao>
       <Secao id="avisos" titulo="Aviso">
         <Avisos />
@@ -395,6 +469,11 @@ function Mostruario() {
           </Moldura>
         </div>
       </Secao>
+      <Secao id="ficha" titulo="Lista que abre ficha">
+        <Moldura titulo="Clientes: seções, máscara, cidade pela UF e CNPJ conferido ao sair do campo (tente 33.000.167/0001-01)">
+          <ListaComFicha fonte={fontes.clientes} tomarFoco={false} />
+        </Moldura>
+      </Secao>
     </div>
   );
 }
@@ -407,15 +486,23 @@ function TelaInteira({ qual }: { qual: string }) {
     if (qual === "consulta") return itens();
     if (qual === "edicao") return itens({ podeIncluir: true });
     if (qual === "fora") return fora();
+    if (qual === "clientes") return clientes();
     return centrosDeCusto();
   }, [qual]);
   return (
     <div className={no?.hasAttribute("data-tela") ? "tw:h-full" : "tw:h-screen"}>
-      <TelaDeLista fonte={fonte} selo="Dados de exemplo" />
+      {qual === "clientes" ? <ListaComFicha fonte={fonte} tomarFoco /> : <TelaDeLista fonte={fonte} selo="Dados de exemplo" />}
     </div>
   );
 }
 
+// Um só para a página: a lista de uma fonte lê de novo quando a ficha da mesma fonte grava.
+const guardado = new QueryClient({ defaultOptions: { queries: { retry: false, refetchOnWindowFocus: false } } });
+
 const no = document.getElementById("mostruario");
 const tela = no?.getAttribute("data-tela") ?? new URLSearchParams(location.search).get("tela");
-if (no) createRoot(no).render(tela ? <TelaInteira qual={tela} /> : <Mostruario />);
+if (no) {
+  createRoot(no).render(
+    <QueryClientProvider client={guardado}>{tela ? <TelaInteira qual={tela} /> : <Mostruario />}</QueryClientProvider>,
+  );
+}
