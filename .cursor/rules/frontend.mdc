@@ -14,6 +14,8 @@ O desktop é ferramenta de quem opera o dia inteiro. Toda escolha de tela, compo
 4. **Descoberta fácil das funções**: toda função está visível ou na paleta (Ctrl+K), com o atalho ao lado do rótulo.
 5. **Baixo custo cognitivo**: uma ação principal por tela, termos do `GLOSSARY.md`, erro no campo dizendo o que corrigir.
 
-Cor, tipo, raio, sombra e espaçamento saem dos design tokens do `@theme` em `frontend/src/entrada.css`. A identidade é uma só, o vocabulário Papéis (ADR 0010).
+Cor, tipo, raio, sombra e espaçamento saem dos design tokens do `@theme` em `frontend/src/tokens.css`. A identidade é uma só, o vocabulário Papéis (ADR 0010).
+
+Tela nova é React com o UI SDK e se monta com os componentes de `frontend/src/desktop/` (ADR 0019). O atalho de uma ação é a prop `atalho` do `Botao`, com as teclas de `ATALHOS` em `atalhos.ts`. Componente novo ou alterado entra no mostruário (`npm run mostruario`).
 
 Os critérios de cada regra: `CODING_STANDARDS.md`, seção Frontend.

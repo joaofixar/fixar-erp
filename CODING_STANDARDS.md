@@ -74,9 +74,28 @@ O desktop do FX ERP é ferramenta de quem opera o dia inteiro. Cinco regras deci
 
 O desktop tem uma identidade só, o vocabulário Papéis (ADR 0010), e ela mora nos design tokens.
 
-- Cor, tipo, raio, sombra e espaçamento saem do `@theme` em `frontend/src/entrada.css` (ADR 0009). A densidade sai de `body[data-fx-passo]` em `frontend/src/tema.css`.
+- Cor, tipo, raio, sombra e espaçamento saem do `@theme` em `frontend/src/tokens.css` (ADR 0009). A densidade sai de `body[data-fx-passo]` em `frontend/src/tema.css`.
 - Componente e tela leem o token. Hex, tamanho de fonte ou sombra escritos no lugar são defeito de revisão.
 - Token novo entra no `@theme` com nome de papel (`--color-danger`), e a aparência fica no valor.
+
+### Componentes do desktop
+
+Tela nova é React com o UI SDK, em `frontend/src/desktop/` (ADR 0019).
+
+- A tela se monta com o que `frontend/src/desktop/index.ts` exporta. Lista com formulário usa `TelaDeLista` e entrega uma `Fonte` (`tela/contrato.ts`).
+- O componente pinta as partes do UI SDK com classes `tw:` que leem os tokens. Tamanho que acompanha a densidade usa `tw:text-passo`, `tw:h-campo`, `tw:p-(--fx-celula)`, `tw:p-(--fx-cabeca)` e `tw:h-(--fx-aba)`.
+- O atalho de uma ação é a prop `atalho` do `Botao`, com as teclas de `ATALHOS` (`atalhos.ts`). Função nova que se repete entre telas ganha uma linha nessa tabela.
+
+  | Função | Teclas |
+  | --- | --- |
+  | Incluir | Alt+I |
+  | Ir para o filtro | F3 |
+  | Atualizar | Alt+F5 |
+  | Gravar | Ctrl+S |
+
+- Ação indisponível é `Botao disabled motivo="…"`.
+- Componente novo ou alterado aparece no mostruário (`frontend/mostruario/`), em cada estado, e se confere nos três passos com `npm run mostruario`.
+- Mudança em componente roda `node --test testes/tela-de-lista-anda-pelo-teclado.mjs`. Mudança em `desktop.css`, no shell ou na versão do UI SDK roda também `node --test testes/tela-em-react-convive-com-o-hardness.mjs`, com a Base local no ar.
 
 ## sistema-legado/
 

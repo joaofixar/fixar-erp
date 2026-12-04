@@ -1,0 +1,30 @@
+---
+status: accepted
+---
+
+# Tela nova do desktop é React com o UI SDK, pintada só pelos tokens
+
+As telas novas do desktop são escritas em React 19 sobre as partes sem estilo do UI SDK da Vercel (`@ui-sdk/core` e `@ui-sdk/react`), em `frontend/src/desktop/`. O UI SDK entrega o comportamento: foco, teclado, popups, formulário e acessibilidade. O visual é o nosso: cada componente pinta as partes com classes `tw:` que leem os design tokens (ADR 0009) e o passo de densidade. A folha pronta do UI SDK (`web.css`) não entra, porque a identidade do desktop é uma só (ADR 0010). O shell e as telas do Hardness seguem como estão, e as duas coisas convivem na mesma página.
+
+Uma tela se monta com os componentes de `componentes/` e, quando é lista com formulário, com o layout único de `tela/`: o que muda de uma tela para outra é o que a `Fonte` entrega (`tela/contrato.ts`).
+
+## Considered Options
+
+- Seguir no jQuery atualizado. As cinco regras do frontend (`CODING_STANDARDS.md`) pedem componente com estado, foco e teclado previsíveis, que no jQuery se escreve à mão em cada tela.
+- Vue ou outra biblioteca. O UI SDK tem as partes para React, e o protótipo da `cad015` provou o convívio com o shell.
+- Usar o `web.css` do UI SDK e ajustar por cima. Seriam dois vocabulários de cor, raio e sombra no mesmo desktop.
+- Pacote de componentes pronto (shadcn e parecidos). Traz visual e densidade de produto web, e a grade de ERP ficaria de fora do mesmo jeito.
+
+## Consequences
+
+- Os tokens saíram de `entrada.css` para `frontend/src/tokens.css`. O shell e os componentes importam o mesmo arquivo. Token novo entra ali.
+- O atalho mora no botão. `Botao atalho=…` mostra as teclas ao lado do rótulo e, quando elas são apertadas, aperta o botão. Ação desabilitada ou em andamento não roda por fora, e não existe atalho sem rótulo. As teclas de cada função ficam numa tabela só, `desktop/atalhos.ts`.
+- O atalho vale na tela em uso, a última que recebeu o foco, e para enquanto há janela aberta nela. Com várias telas em abas, só uma responde.
+- A grade não vem no UI SDK. `componentes/grade-primitivo.ts` é um primitivo nosso, escrito com as peças do `@ui-sdk/core`.
+- A ordem das camadas de CSS é da página inteira e a primeira folha a carregar decide. O `shell.css` declara `ui-sdk, theme, base, utilities`, inclusive as camadas que só os componentes usam. Sem isso a base dos componentes ficava acima das utilities e as apagava.
+- O tema do Hardness e o jQuery UI não usam camada, e CSS sem camada ganha de qualquer camada. Dentro de `[data-fx-react]`, uma regra sem camada com `all: revert-layer` devolve cada propriedade ao que as camadas dizem. O seletor leva `:is(#fx-acima-do-legado, *)` só para ter a especificidade de um id.
+- Os atalhos do Hardness (`shortcut.js`) escutam o `document` inteiro. O shell cerca cada um para ignorar a tecla que nasce dentro de `[data-fx-react]` (`shell/teclado.ts`). Sem a cerca, Enter no filtro de uma tela em React consultava a grade do Hardness que estava atrás.
+- O mostruário (`npm run mostruario` em `frontend`) mostra os tokens, cada componente nos seus estados e a tela de lista, com dados de exemplo, nos três passos. A saída dele fica em `frontend/.mostruario/`, fora do git.
+- `testes/tela-de-lista-anda-pelo-teclado.mjs` roda o percurso de teclado no mostruário. `testes/tela-em-react-convive-com-o-hardness.mjs` monta a tela de exemplo numa aba do desktop logado e compara o estilo calculado, elemento a elemento, com o da tela sozinha.
+- O pacote ainda não vai para `backend/publico`. Ele entra quando a primeira tela real tiver de onde ler: o backend precisa responder em JSON no formato de `tela/contrato.ts`. O pacote com React e os componentes tem 1,4 MB sem minificar (290 kB com gzip) e 524 kB minificado (177 kB com gzip), e a ADR 0015 serve a saída sem minificar: essa escolha se faz na entrega.
+- O UI SDK está em beta (`0.1.0-beta.24`). A versão fica travada no `package.json`, e subir de versão pede rodar os dois testes acima.

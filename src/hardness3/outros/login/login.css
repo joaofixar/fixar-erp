@@ -1,6 +1,6 @@
 /*
  * O login lê os design tokens do FX ERP, que nascem no @theme de
- * frontend/src/entrada.css e chegam pelo /fx/shell.css, ligado antes desta folha.
+ * frontend/src/tokens.css e chegam pelo /fx/shell.css, ligado antes desta folha.
  * Os nomes --login-* só apontam para eles. Primária e foco são os do tema.
  */
 :root {
