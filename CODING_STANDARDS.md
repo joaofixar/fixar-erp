@@ -94,8 +94,14 @@ Tela nova é React com o UI SDK, em `frontend/src/desktop/` (ADR 0019).
   | Gravar | Ctrl+S |
 
 - Ação indisponível é `Botao disabled motivo="…"`.
+- O ícone é o da função: `Botao icone="gravar"`, com o nome da tabela de `icones.tsx`. Ícone importado direto do `lucide-react` numa tela é defeito de revisão.
+- O campo com formato usa a máscara do tipo (`MASCARAS`, em `mascaras.ts`). Lista com mais de 30 opções, ou que depende de outro campo, é `Procura`.
+- Cadastro com muito campo edita em `Ficha`, numa aba própria, com um formulário só dividido em seções. Tela pequena edita em janela (ADR 0020).
+- A tela fala com o servidor por uma `Fonte`. A de verdade é `fonteHttp(rota)`; a resposta passa pelos esquemas de `tela/contrato.ts`. Campo novo no contrato entra no esquema e no `Fx\Framework\Json\Desenho`.
 - Componente novo ou alterado aparece no mostruário (`frontend/mostruario/`), em cada estado, e se confere nos três passos com `npm run mostruario`.
 - Mudança em componente roda `node --test testes/tela-de-lista-anda-pelo-teclado.mjs`. Mudança em `desktop.css`, no shell ou na versão do UI SDK roda também `node --test testes/tela-em-react-convive-com-o-hardness.mjs`, com a Base local no ar.
+- Mudança na ficha, no contrato ou em `backend/prog/cad/d024/` roda `php backend/testes/clientes-e-fornecedores.php` e, com a Base local no ar, `node --test testes/clientes-e-fornecedores-no-desktop.mjs`. O segundo grava na Base local e apaga o que criou.
+- Teste de navegador carrega o Playwright e o jsdom por `testes/apoio/dependencias.mjs`, na versão do `frontend/package-lock.json`.
 
 ## sistema-legado/
 
