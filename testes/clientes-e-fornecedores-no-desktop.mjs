@@ -108,6 +108,13 @@ async function ate(condicao, mensagem) {
   assert.fail(mensagem + (visto === undefined ? "" : " (visto: " + JSON.stringify(visto) + ")"));
 }
 
+// Quanto do elemento passa do fim da área do desktop, em px. Zero = cabe inteiro.
+async function sobraAbaixo(local) {
+  const fim = await local.evaluate((el) => el.getBoundingClientRect().bottom);
+  const area = await pagina.locator("#fx-area").evaluate((el) => el.getBoundingClientRect().bottom);
+  return Math.max(0, Math.round(fim - area));
+}
+
 async function semCarga() {
   await ate(async () => (await lista().locator("[aria-busy='true']").count()) === 0, "a lista não terminou de carregar");
 }
@@ -146,9 +153,11 @@ test("clientes e fornecedores no desktop", async (t) => {
   await t.test("a inclusão vazia mostra o erro no campo, conta na seção e leva o foco ao primeiro", async () => {
     await menu("Clientes");
     assert.deepEqual(await abas(), ["Clientes"]);
+    assert.equal(await sobraAbaixo(lista().getByRole("status")), 0, "a contagem de registros fica fora da área visível");
     await incluir();
     assert.deepEqual(await abas(), ["Clientes", "Novo cliente"], "a ficha abre em aba própria");
     assert.deepEqual(await secoes(), ["Cadastro", "Comercial", "Financeiro", "Fiscal"]);
+    assert.equal(await sobraAbaixo(ficha()), 0, "a ficha passa do fim da área visível");
 
     await pagina.keyboard.press("Control+s");
     await ate(async () => (await comFoco()) === "campo D024_Nome_Empresa", "o foco não foi ao primeiro campo com erro");
