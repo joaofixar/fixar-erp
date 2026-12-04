@@ -51,7 +51,7 @@ abstract class Regras extends Base
 
     /**
      * restricaoIncluirUpdate de CRT, CNPJ e CPF (D024.php:53-56 e 61-126). As que só pedem o campo
-     * preenchido estão no formulário (Ficha::PLANO, 'obrigatorio').
+     * preenchido estão no formulário (Ficha, 'obrigatorio').
      */
     public function erros(Contexto $contexto, Pedido $pedido): array
     {
@@ -93,7 +93,7 @@ abstract class Regras extends Base
             }
             return $erros;
         }
-        // A conta dos dígitos é a validação do campo (Ficha::PLANO); o inválido não chega aqui.
+        // A conta dos dígitos é a validação do campo (Ficha); o inválido não chega aqui.
         if (($campo === 'D024_Cnpj' ? Conta::cnpj($documento) : Conta::cpf($documento)) !== null) {
             return $erros;
         }
