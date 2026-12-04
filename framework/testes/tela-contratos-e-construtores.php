@@ -81,6 +81,59 @@ exigir($formLegado->tabela === 'D073' && array_keys($formLegado->campos) === arr
 $semAba = ConstrutorFormulario::doLegado('prog/cad/cad015/form.php', 'cad015FormCentroDeCustos', $legado, 'outra')->definicao();
 exigir($semAba->campos === array(), 'a aba restringe os campos');
 
+// O limite do texto é o menor entre o length do legado (80) e o que a coluna guarda.
+$colunas = new class implements Fx\Framework\Banco\Conexao {
+    public array $consultas = array();
+    public function consultar(string $sql): array|false
+    {
+        $this->consultas[] = $sql;
+        return str_contains($sql, 'information_schema') ? array(array('coluna' => 'd073_nome', 'tamanho' => '60')) : array();
+    }
+    public function executar(string $sql): string|false
+    {
+        return false;
+    }
+    public function erro(): string
+    {
+        return '';
+    }
+    public function iniciar(): bool
+    {
+        return true;
+    }
+    public function confirmar(): bool
+    {
+        return true;
+    }
+    public function desfazer(): bool
+    {
+        return true;
+    }
+};
+$comBanco = new Contexto(banco: $colunas);
+$limitado = ConstrutorFormulario::doLegado('prog/cad/cad015/form.php', 'cad015FormCentroDeCustos', $comBanco)->definicao();
+exigir($limitado->campos['D073_Nome']['maximo'] === 60, 'o maximo e o da coluna quando ela guarda menos');
+exigir(str_contains($colunas->consultas[0], "TABLE_NAME = 'D073'"), 'os tamanhos sao os da tabela do formulario');
+
+// obrigatorio exige o campo, salvo o que o perfil nao edita (nao chega no envio).
+$exigido = ConstrutorFormulario::doLegado('prog/cad/cad015/form.php', 'cad015FormCentroDeCustos', $legado)
+    ->somenteLeitura('D073_Flag_Ativo')
+    ->obrigatorio('D073_Nome', 'D073_Flag_Ativo', 'D073_Inexistente')
+    ->definicao();
+exigir(($exigido->campos['D073_Nome']['validacao'] ?? '') === 'naoVazio', 'obrigatorio marca naoVazio');
+exigir(!isset($exigido->campos['D073_Flag_Ativo']['validacao']), 'campo somente leitura nao e exigido');
+
+// O select do legado: "..." vira a opção vazia sem texto, valor repetido some, e o campo nasce na
+// opção marcada. O form.php da cad001 avisa sem o $r_formId da tela.
+$nivel = error_reporting(E_ALL & ~E_WARNING);
+$cad001 = ConstrutorFormulario::doLegado('prog/cad/cad001/form.php', 'cad001FormCadastro', $legado, 'cadastro')->definicao()->campos;
+error_reporting($nivel);
+$preCadastro = $cad001['D024_Flag_Pre_Cadastro'];
+exigir($preCadastro['select'] === array(array('title' => 'Sim', 'value' => 'S'), array('title' => 'Não', 'value' => 'N')), 'uma opcao por valor, sem o "..."');
+exigir($preCadastro['value'] === 'S', 'o campo nasce na opcao marcada');
+exigir($cad001['D024_Flag_Pessoa_Fisica_Juridica']['select'][0] === array('title' => '', 'value' => ''), 'a opcao vazia fica sem texto');
+exigir(!isset($cad001['D024_Flag_Pessoa_Fisica_Juridica']['value']), 'com a vazia marcada, o campo nasce vazio');
+
 // A rota acha a tela pela pasta; nome fora do padrão nem chega ao autoload.
 use Fx\Framework\Rota\Tela as Rota;
 

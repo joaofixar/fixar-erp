@@ -4,6 +4,7 @@ namespace Fx\Framework\Construtor;
 
 use Fx\Framework\Contexto;
 use Fx\Framework\Definicao;
+use Fx\Framework\Formulario\Gravacao;
 use Fx\Framework\Leitor\Programa;
 
 /**
@@ -48,11 +49,80 @@ final class Formulario
             $layout = json_decode((string) ($editor[$nomeAba] ?? ''), true);
             foreach ($lista as $id => $campo) {
                 if (is_array($campo) && empty($layout[$id]['hidden'])) {
-                    $formulario->campos[(string) $id] = $campo;
+                    $formulario->campos[(string) $id] = self::escolhaDoLegado($campo);
                 }
             }
         }
+        $formulario->limitarAColuna($contexto);
         return $formulario;
+    }
+
+    /**
+     * O select do legado usa "..." como texto da opção vazia, e às vezes repete o valor da primeira
+     * opção com esse texto (pré-cadastro: S "...", S "Sim", N "Não"). Fica uma opção por valor, e a
+     * vazia sem texto. O campo nasce na opção que o legado marca com 'selected' ou, sem opção
+     * vazia, na primeira, como o select do navegador.
+     */
+    private static function escolhaDoLegado(array $campo): array
+    {
+        if (!is_array($campo['select'] ?? null) || isset($campo['select']['fxOpcoes'])) {
+            return $campo;
+        }
+        $porValor = array();
+        $marcada = null;
+        foreach ($campo['select'] as $opcao) {
+            if (!is_array($opcao) || !array_key_exists('value', $opcao)) {
+                continue;
+            }
+            $valor = (string) $opcao['value'];
+            if (!empty($opcao['selected']) && $marcada === null) {
+                $marcada = $valor;
+            }
+            $texto = trim((string) ($opcao['title'] ?? ''));
+            $texto = $texto === '...' ? '' : $texto;
+            if (!isset($porValor[$valor]) || $porValor[$valor]['title'] === '') {
+                $porValor[$valor] = array('title' => $texto, 'value' => $valor);
+            }
+        }
+        $campo['select'] = array_values($porValor);
+        $valores = array_column($campo['select'], 'value');
+        if (!isset($campo['value'])) {
+            $inicial = $marcada ?? (in_array('', $valores, true) ? '' : (string) ($valores[0] ?? ''));
+            if ($inicial !== '') {
+                $campo['value'] = $inicial;
+            }
+        }
+        return $campo;
+    }
+
+    /**
+     * O limite do texto é o menor entre o que o legado deixa digitar e o que a coluna guarda: o
+     * legado deixa digitar 255 no nome da D024, que guarda 100, e a base corta o resto sem avisar.
+     */
+    private function limitarAColuna(Contexto $contexto): void
+    {
+        if (preg_match('/^\w+$/', $this->tabela) !== 1) {
+            return;
+        }
+        $linhas = $contexto->banco?->consultar(
+            'SELECT COLUMN_NAME AS coluna, CHARACTER_MAXIMUM_LENGTH AS tamanho FROM information_schema.COLUMNS'
+            . " WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = '{$this->tabela}' AND CHARACTER_MAXIMUM_LENGTH IS NOT NULL"
+        );
+        $guardados = array();
+        foreach (is_array($linhas) ? $linhas : array() as $linha) {
+            if (isset($linha['coluna'], $linha['tamanho']) && (int) $linha['tamanho'] > 0) {
+                $guardados[strtolower((string) $linha['coluna'])] = (int) $linha['tamanho'];
+            }
+        }
+        foreach ($this->campos as $id => $campo) {
+            $guardado = $guardados[strtolower($id)] ?? 0;
+            if ($guardado === 0) {
+                continue;
+            }
+            // No textarea o length do legado é linhas e colunas, não o limite do texto.
+            $digitavel = ($campo['type'] ?? '') === 'textarea' ? 0 : (int) ($campo['length'][1] ?? 0);
+            $this->campos[$id]['maximo'] = $digitavel > 0 ? min($digitavel, $guardado) : $guardado;
+        }
     }
 
     /** Campo com as chaves do legado ($opcoes: required, length, readonly, uppercase...). */
@@ -149,6 +219,17 @@ final class Formulario
         foreach ($ids as $id) {
             if (isset($this->campos[$id])) {
                 $this->campos[$id]['readonly'] = true;
+            }
+        }
+        return $this;
+    }
+
+    /** Exige o campo preenchido. Campo que o perfil não edita não chega no envio: exigir seria recusar sempre. */
+    public function obrigatorio(string ...$ids): self
+    {
+        foreach ($ids as $id) {
+            if (isset($this->campos[$id]) && !Gravacao::bloqueado($this->campos[$id])) {
+                $this->campos[$id]['validacao'] = 'naoVazio';
             }
         }
         return $this;

@@ -5,7 +5,6 @@ namespace Fx\Prog\Cad\D024;
 use Fx\Framework\Construtor\Formulario as Construtor;
 use Fx\Framework\Contexto;
 use Fx\Framework\Definicao;
-use Fx\Framework\Formulario\Gravacao;
 
 /**
  * A ficha de quem tem um papel na D024: um formulário só, em seções.
@@ -136,8 +135,8 @@ final class Ficha
         $legado = Construtor::doLegado('prog/cad/cad001/form.php', 'cad001FormCadastro', $contexto)
             // O legado filtra a cidade pela UF gravada ($WHERE_D020, form.php:36-45).
             ->dependeDe('D024_D020_Id', 'D020_D018_Id', 'D024_D018_Id')
+            ->obrigatorio(...self::obrigatorios())
             ->definicao();
-        $maximos = self::tamanhos($contexto);
         $brasil = self::brasil($contexto);
         $campos = array();
         foreach (self::PLANO as $secao => $grupos) {
@@ -167,24 +166,9 @@ final class Ficha
                     if (isset($item['quando'])) {
                         $campo['quando'] = array('campo' => self::PESSOA, 'valores' => $item['quando']);
                     }
-                    // Campo que o perfil não edita não chega no envio: exigir seria recusar sempre.
-                    if (isset($item['obrigatorio']) && !Gravacao::bloqueado($campo)) {
-                        $campo['validacao'] = 'naoVazio';
-                    }
-                    if (isset($maximos[strtolower($id)])) {
-                        // No textarea o length do legado é linhas e colunas, não o limite do texto.
-                        $digitavel = ($campo['type'] ?? '') === 'textarea' ? 0 : (int) ($campo['length'][1] ?? 0);
-                        $guardado = $maximos[strtolower($id)];
-                        $campo['maximo'] = $digitavel > 0 ? min($digitavel, $guardado) : $guardado;
-                    }
-                    if (isset($campo['select']) && is_array($campo['select']) && !isset($campo['select']['fxOpcoes'])) {
-                        $campo['select'] = self::opcoes($campo['select']);
-                    }
-                    if (!isset($campo['value'])) {
-                        $inicial = $id === 'D024_D030_Id' ? $brasil : (self::INICIAIS[$id] ?? self::primeira($campo));
-                        if ($inicial !== '') {
-                            $campo['value'] = $inicial;
-                        }
+                    $inicial = $id === 'D024_D030_Id' ? $brasil : (self::INICIAIS[$id] ?? '');
+                    if ($inicial !== '') {
+                        $campo['value'] = $inicial;
                     }
                     $campos[$id] = $campo;
                 }
@@ -195,58 +179,20 @@ final class Ficha
         return $definicao;
     }
 
-    /**
-     * O legado usa "..." como texto da opção vazia, e às vezes repete o valor da primeira opção
-     * com esse texto (pré-cadastro: S "...", S "Sim", N "Não"). Fica uma opção por valor, e a
-     * vazia sem texto.
-     */
-    private static function opcoes(array $select): array
+    /** @return list<string> os campos que o PLANO marca como 'obrigatorio' */
+    private static function obrigatorios(): array
     {
-        $porValor = array();
-        foreach ($select as $opcao) {
-            if (!is_array($opcao) || !array_key_exists('value', $opcao)) {
-                continue;
-            }
-            $valor = (string) $opcao['value'];
-            $texto = trim((string) ($opcao['title'] ?? ''));
-            $texto = $texto === '...' ? '' : $texto;
-            if (!isset($porValor[$valor]) || $porValor[$valor]['title'] === '') {
-                $porValor[$valor] = array('title' => $texto, 'value' => $valor);
+        $ids = array();
+        foreach (self::PLANO as $grupos) {
+            foreach ($grupos as $itens) {
+                foreach ($itens as $item) {
+                    if (isset($item['obrigatorio'])) {
+                        $ids[] = $item[0];
+                    }
+                }
             }
         }
-        return array_values($porValor);
-    }
-
-    /** Escolha sem opção vazia nasce na primeira opção, como o select do legado. */
-    private static function primeira(array $campo): string
-    {
-        $select = $campo['select'] ?? null;
-        if (!is_array($select) || isset($select['fxOpcoes'])) {
-            return '';
-        }
-        $valores = array_map(static fn(array $opcao): string => (string) $opcao['value'], $select);
-        return $valores === array() || in_array('', $valores, true) ? '' : $valores[0];
-    }
-
-    /**
-     * Quantos caracteres cada coluna de texto da D024 guarda. O legado deixa digitar 255 no nome
-     * (form.php) numa coluna que guarda 100, e a base corta o resto sem avisar.
-     *
-     * @return array<string, int> coluna em minúsculas => tamanho
-     */
-    private static function tamanhos(Contexto $contexto): array
-    {
-        $linhas = $contexto->banco?->consultar(
-            'SELECT COLUMN_NAME AS coluna, CHARACTER_MAXIMUM_LENGTH AS tamanho FROM information_schema.COLUMNS'
-            . " WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'D024' AND CHARACTER_MAXIMUM_LENGTH IS NOT NULL"
-        );
-        $tamanhos = array();
-        foreach (is_array($linhas) ? $linhas : array() as $linha) {
-            if (isset($linha['coluna'], $linha['tamanho']) && (int) $linha['tamanho'] > 0) {
-                $tamanhos[strtolower((string) $linha['coluna'])] = (int) $linha['tamanho'];
-            }
-        }
-        return $tamanhos;
+        return $ids;
     }
 
     /** O país com que o cadastro nasce (configuracoes/D024.php:171-177). */
