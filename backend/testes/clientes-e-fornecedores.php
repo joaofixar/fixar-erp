@@ -1,0 +1,343 @@
+<?php
+
+// Clientes e Fornecedores: duas telas sobre a D024, uma por papel, respondendo em JSON para o
+// desktop novo (docs/adr/0020). Roda sem base: a conexão é de mentira e guarda o que recebeu.
+
+if (PHP_SAPI !== 'cli') {
+    exit(1);
+}
+
+require_once dirname(__DIR__) . '/autoload.php';
+
+use Fx\Framework\Banco\Conexao;
+use Fx\Framework\Rota\Tela as Rota;
+use Fx\Prog\Cad\D024\Documento;
+
+function falhar($mensagem)
+{
+    fwrite(STDERR, "FALHOU: {$mensagem}\n");
+    exit(1);
+}
+
+function exigir($ok, $mensagem)
+{
+    if (!$ok) {
+        falhar($mensagem);
+    }
+}
+
+final class BancoD024 implements Conexao
+{
+    /** @var array<int, array<string, string>> */
+    public array $registros = array(
+        15 => array(
+            'D024_Id' => '15', 'D024_Nome_Empresa' => 'ACME LTDA', 'D024_Cnpj' => '11.222.333/0001-81', 'D024_Cpf' => '',
+            'D024_Flag_Cliente' => 'S', 'D024_Flag_Fornecedor' => 'N', 'D024_Flag_Ativo' => 'S',
+            'D024_Flag_Pre_Cadastro' => 'S', 'D024_Flag_Pessoa_Fisica_Juridica' => 'J', 'D024_C007_Vendedor_Interno' => '4',
+        ),
+        16 => array(
+            'D024_Id' => '16', 'D024_Nome_Empresa' => 'BETA SA', 'D024_Cnpj' => '45.723.174/0001-10', 'D024_Cpf' => '',
+            'D024_Flag_Cliente' => 'N', 'D024_Flag_Fornecedor' => 'S', 'D024_Flag_Ativo' => 'S',
+            'D024_Flag_Pre_Cadastro' => 'N', 'D024_Flag_Pessoa_Fisica_Juridica' => 'J', 'D024_C007_Vendedor_Interno' => '',
+        ),
+        17 => array(
+            'D024_Id' => '17', 'D024_Nome_Empresa' => 'GAMA ME', 'D024_Cnpj' => '', 'D024_Cpf' => '529.982.247-25',
+            'D024_Flag_Cliente' => 'S', 'D024_Flag_Fornecedor' => 'N', 'D024_Flag_Ativo' => 'N',
+            'D024_Flag_Pre_Cadastro' => 'S', 'D024_Flag_Pessoa_Fisica_Juridica' => 'F', 'D024_C007_Vendedor_Interno' => '',
+        ),
+    );
+    /** @var list<string> */
+    public array $consultas = array();
+    /** @var list<string> executar e confirmar, na ordem */
+    public array $passos = array();
+
+    public function consultar(string $sql): array|false
+    {
+        $this->consultas[] = $sql;
+        if (str_contains($sql, 'information_schema')) {
+            return array(array('coluna' => 'D024_Nome_Empresa', 'tamanho' => '100'));
+        }
+        if (str_contains($sql, 'FROM D030 WHERE')) {
+            return array(array('D030_Id' => '271'));
+        }
+        if (str_contains($sql, 'fx_valor')) {
+            return str_contains($sql, "D020_D018_Id = '20'") ? array(array('fx_valor' => '4075', 'fx_texto' => 'SAO PAULO')) : array();
+        }
+        if (str_contains($sql, 'FROM C020')) {
+            return array();
+        }
+        if (str_contains($sql, 'COUNT(*)')) {
+            return array(array('n' => 1));
+        }
+        if (str_contains($sql, 'AS cidade')) {
+            return array(array('cidade' => 'SAO PAULO', 'uf' => 'SP'));
+        }
+        if (str_contains($sql, 'REPLACE(REPLACE(REPLACE(UPPER(')) {
+            preg_match('/UPPER\((D024_\w+)\).*?\) = \'([A-Z0-9]+)\'/', $sql, $partes);
+            $fora = preg_match('/D024_Id <> (\d+)/', $sql, $proprio) === 1 ? $proprio[1] : '';
+            foreach ($this->registros as $registro) {
+                if ($registro['D024_Id'] !== $fora && Documento::limpo($registro[$partes[1]]) === $partes[2]) {
+                    return array($registro);
+                }
+            }
+            return array();
+        }
+        if (preg_match('/FROM D024 WHERE D024_Id = \'?(\d+)/', $sql, $partes) === 1) {
+            return isset($this->registros[(int) $partes[1]]) ? array($this->registros[(int) $partes[1]]) : array();
+        }
+        return array(array('D024_Id' => '15', 'D024_Nome_Empresa' => 'ACME LTDA', 'documento' => '11.222.333/0001-81'));
+    }
+
+    public function executar(string $sql): string|false
+    {
+        $this->passos[] = $sql;
+        return '77';
+    }
+
+    public function erro(): string
+    {
+        return '';
+    }
+
+    public function iniciar(): bool
+    {
+        return true;
+    }
+
+    public function confirmar(): bool
+    {
+        $this->passos[] = 'COMMIT';
+        return true;
+    }
+
+    public function desfazer(): bool
+    {
+        $this->passos[] = 'ROLLBACK';
+        return true;
+    }
+}
+
+/** Pede em JSON e devolve [status, dados, banco]. */
+function pedir(string $tela, string $caminho = '', string $query = '', array $post = array(), bool $envio = false, array $permissoes = array(1, 103), ?BancoD024 $banco = null): array
+{
+    $banco ??= new BancoD024();
+    $resposta = Rota::atender(
+        true,
+        null,
+        $banco,
+        $caminho,
+        $query,
+        $post,
+        permissoes: $permissoes,
+        modulo: 'cad',
+        tela: $tela,
+        usuario: 7,
+        hardness: array(
+            'C031' => array('validarCadastroClienteCnpjCpfDuplidade' => 'S'),
+            'empresaAtual' => 3,
+            'c029Ids' => array_fill_keys($permissoes, true),
+            'ip' => '10.0.0.1',
+        ),
+        formato: 'json',
+        envio: $envio,
+    );
+    exigir(($resposta['tipo'] ?? '') === Rota::TIPO_JSON, 'a resposta se diz json');
+    return array($resposta['status'], json_decode($resposta['corpo'], true), $banco);
+}
+
+function campo(array $formulario, string $id): ?array
+{
+    foreach ($formulario['campos'] as $campo) {
+        if ($campo['id'] === $id) {
+            return $campo;
+        }
+    }
+    return null;
+}
+
+// Quem pede dado sem sessão recebe 401, não a página de login.
+$semSessao = Rota::atender(false, modulo: 'cad', tela: 'clientes', formato: 'json');
+exigir($semSessao['status'] === 401 && $semSessao['destino'] === '', 'sem sessao o json responde 401 e nao desvia');
+exigir(Rota::atender(false, modulo: 'cad', tela: 'clientes')['status'] === 302, 'sem sessao o html continua indo ao login');
+
+// A pasta do que as duas telas têm em comum não é uma tela.
+exigir(Rota::classe('cad', 'd024') === null, 'prog/cad/d024 nao responde como tela');
+
+// Pedida pela janela do Hardness, a tela entrega só o nó em que o desktop novo a monta.
+$no = Rota::atender(true, modulo: 'cad', tela: 'clientes');
+exigir($no['corpo'] === '<div data-fx-tela="/fx/cad/clientes/"></div>', 'o html e o no do react: ' . $no['corpo']);
+$ficha = Rota::atender(true, caminho: 'ficha', query: 'acaoId=15', modulo: 'cad', tela: 'fornecedores');
+exigir(
+    $ficha['corpo'] === '<div data-fx-tela="/fx/cad/fornecedores/" data-fx-ficha="15"></div>',
+    'a ficha abre o registro pedido: ' . $ficha['corpo']
+);
+
+// Sem a C029 da tela não se lê nada dela.
+[$status, $dados] = pedir('clientes', permissoes: array(9));
+exigir($status === 403 && isset($dados['erro']), 'sem a permissao da tela a lista responde 403');
+
+// Lista: cada tela só consulta o seu papel.
+[$status, $lista, $banco] = pedir('clientes', query: 'D024_Nome_Empresa%2C+D024_Nome_Fantasia=acme&pagina=2');
+exigir($status === 200 && $lista['titulo'] === 'Clientes', 'a lista de clientes responde');
+exigir(array_column($lista['colunas'], 'id') === array('D024_Id', 'D024_Nome_Empresa', 'D024_Nome_Fantasia', 'documento', 'D020_Nome_Cidade', 'D018_UF'), 'as colunas tem id estavel');
+exigir($lista['colunas'][0]['tipo'] === 'numero' && $lista['colunas'][0]['estreita'] === true, 'o codigo e numero e estreito');
+exigir($lista['linhas'][0] === array('chave' => '15', 'titulo' => 'ACME LTDA', 'celulas' => array('15', 'ACME LTDA', '', '11.222.333/0001-81', '', '')), 'a linha traz chave, titulo e celulas');
+exigir($lista['edicao'] === 'ficha' && $lista['incluir'] === array('permitido' => true), 'a edicao abre em ficha e incluir e permitido');
+exigir($lista['pagina'] === 2 && $lista['porPagina'] === 20 && $lista['total'] === 1, 'a pagina e o total acompanham');
+$select = '';
+foreach ($banco->consultas as $sql) {
+    if (str_contains($sql, 'LIMIT 20, 20')) {
+        $select = $sql;
+    }
+}
+exigir(str_contains($select, "WHERE D024_Flag_Cliente='S' AND D024_Flag_Ativo='S'"), 'clientes consulta so quem e cliente e esta ativo: ' . $select);
+exigir(!str_contains($select, 'D024_Flag_Fornecedor'), 'clientes nao olha o flag de fornecedor');
+exigir(str_contains($select, "(D024_Nome_Empresa LIKE '%acme%' OR D024_Nome_Fantasia LIKE '%acme%')"), 'o filtro do pedido entra na consulta');
+[, , $banco] = pedir('fornecedores');
+exigir(str_contains(implode("\n", $banco->consultas), "WHERE D024_Flag_Fornecedor='S' AND D024_Flag_Ativo='S'"), 'fornecedores consulta so quem e fornecedor');
+
+// Formulário de inclusão: seções, valores iniciais e o que a 103 libera.
+[$status, $novo] = pedir('clientes', 'form');
+exigir($status === 200 && $novo['chave'] === '', 'o formulario de inclusao abre sem chave');
+exigir(array_column($novo['secoes'], 'rotulo') === array('Cadastro', 'Comercial', 'Financeiro', 'Fiscal'), 'cliente tem as quatro secoes');
+exigir($novo['secoes'][0]['grupos'][0] === array('rotulo' => 'Identificação', 'campos' => $novo['secoes'][0]['grupos'][0]['campos']), 'a secao agrupa os campos');
+exigir(campo($novo, 'D024_Flag_Pessoa_Fisica_Juridica')['valor'] === 'J', 'pessoa nasce juridica');
+exigir(campo($novo, 'D024_D030_Id')['valor'] === '271', 'o pais nasce Brasil');
+exigir(campo($novo, 'D024_Nome_Empresa')['maximo'] === 100, 'o limite do nome e o da coluna, nao o do legado');
+exigir(campo($novo, 'D024_Nome_Empresa')['obrigatorio'] === true, 'razao social e obrigatoria');
+exigir(campo($novo, 'D024_Cnpj')['quando'] === array('campo' => 'D024_Flag_Pessoa_Fisica_Juridica', 'valores' => array('J')), 'o cnpj so aparece para pessoa juridica');
+exigir(campo($novo, 'D024_Cnpj')['confere'] === 'documento' && campo($novo, 'D024_Cnpj')['tipo'] === 'cnpj', 'o cnpj e conferido ao sair do campo');
+exigir(campo($novo, 'D024_D020_Id')['dependeDe'] === 'D024_D018_Id', 'a cidade depende da UF');
+exigir(array_column(campo($novo, 'D024_Flag_Pre_Cadastro')['opcoes'], 'valor') === array('S', 'N'), 'pre-cadastro fica com uma opcao por valor');
+exigir(campo($novo, 'D024_Flag_Cliente') === null && campo($novo, 'D024_Flag_Fornecedor') === null, 'o papel nao e campo: quem decide e a tela');
+exigir(campo($novo, 'buttonSearchCnpj') === null && campo($novo, 'D024_Fax') === null, 'botao do legado e fax ficam fora');
+exigir($novo['cabecalho']['titulo'] === 'Novo cliente', 'o cabecalho da inclusao');
+
+[, $semA103] = pedir('clientes', 'form', permissoes: array(1));
+exigir(array_column($semA103['secoes'], 'rotulo') === array('Cadastro'), 'sem a 103 so a secao cadastro');
+[, $fornecedor] = pedir('fornecedores', 'form');
+exigir(array_column($fornecedor['secoes'], 'rotulo') === array('Cadastro', 'Financeiro', 'Fiscal'), 'fornecedor nao tem a secao comercial');
+exigir(campo($fornecedor, 'D024_Flag_Liberado') === null, 'credito liberado e so do cliente');
+
+// Opções de um campo que depende de outro.
+[$status, $cidades] = pedir('clientes', 'form/opcoes', 'campo=D024_D020_Id&valor=20');
+exigir($status === 200 && in_array(array('valor' => '4075', 'rotulo' => 'SAO PAULO'), $cidades['opcoes'], true), 'as cidades vem pela UF');
+exigir(pedir('clientes', 'form/opcoes', 'campo=D024_Nome_Empresa&valor=1')[0] === 404, 'campo sem dependencia nao tem opcoes a pedir');
+
+// Edição: o registro abre na tela do papel dele, e só nela.
+[$status, $edicao] = pedir('clientes', 'form', 'acaoId=15');
+exigir($status === 200 && $edicao['chave'] === '15', 'o cliente 15 abre em clientes');
+exigir($edicao['cabecalho']['titulo'] === 'ACME LTDA' && $edicao['cabecalho']['selos'] === array('Cliente', 'Pré-cadastro'), 'o cabecalho traz nome e selos');
+exigir($edicao['cabecalho']['resumo'][1] === array('rotulo' => 'Cidade', 'valor' => 'SAO PAULO'), 'o cabecalho traz a cidade');
+exigir(pedir('fornecedores', 'form', 'acaoId=15')[0] === 404, 'o cliente 15 nao abre em fornecedores');
+exigir(pedir('clientes', 'form', 'acaoId=999')[0] === 404, 'registro que nao existe responde 404');
+[, $travado] = pedir('fornecedores', 'form', 'acaoId=16', permissoes: array(1));
+exigir($travado['gravar']['permitido'] === false && $travado['gravar']['motivo'] === Rota::SEM_PERMISSAO, 'fora do pre-cadastro, alterar exige a 103');
+
+// Gravação.
+$validos = array(
+    'D024_Flag_Pessoa_Fisica_Juridica' => 'J',
+    'D024_Cnpj' => '33.000.167/0001-01',
+    'D024_Nome_Empresa' => 'delta ltda',
+    'D024_Nome_Fantasia' => 'delta',
+    'D024_Flag_Contribuinte' => '5',
+    'D024_Bairro' => 'centro',
+    'D024_D018_Id' => '20',
+    'D024_D020_Id' => '4075',
+    'D024_D030_Id' => '271',
+    'D024_DDD_Telefone_1' => '11',
+    'D024_Telefone_1' => '3333-4444',
+    'D024_Flag_Pre_Cadastro' => 'N',
+    'D024_Codigo_Regime_Tributario' => '3',
+    'D024_Flag_Lista_Preco' => '1',
+    'D024_Flag_Ativo' => 'S',
+);
+
+[$status, $recusa, $banco] = pedir('clientes', 'form', post: array('D024_Nome_Empresa' => ''), envio: true);
+exigir($status === 200 && $recusa['ok'] === false && $recusa['erros']['D024_Nome_Empresa'] === 'Preencha o campo.', 'o erro volta no campo');
+exigir($banco->passos === array(), 'com erro nada e gravado');
+
+[, $recusa, $banco] = pedir('clientes', 'form', post: array('D024_Cnpj' => '33.000.167/0001-02') + $validos, envio: true);
+exigir($recusa['erros'] === array('D024_Cnpj' => Documento::CNPJ_INVALIDO) && $banco->passos === array(), 'cnpj com digito errado nao grava');
+
+[, $recusa] = pedir('clientes', 'form', post: array('D024_Cnpj' => '') + $validos, envio: true);
+exigir($recusa['erros'] === array('D024_Cnpj' => 'Preencha o campo.'), 'fora do pre-cadastro o cnpj e obrigatorio');
+[, $aceito] = pedir('clientes', 'form', post: array('D024_Cnpj' => '', 'D024_Flag_Pre_Cadastro' => 'S') + $validos, envio: true);
+exigir($aceito['ok'] === true, 'no pre-cadastro de cliente o cnpj pode ficar vazio');
+[, $recusa] = pedir('fornecedores', 'form', post: array('D024_Cnpj' => '', 'D024_Flag_Pre_Cadastro' => 'S') + $validos, envio: true);
+exigir(($recusa['erros']['D024_Cnpj'] ?? '') === 'Preencha o campo.', 'de fornecedor o cnpj e sempre obrigatorio');
+
+[, $recusa] = pedir('clientes', 'form', post: array('D024_Flag_Pre_Cadastro' => 'N', 'D024_Codigo_Regime_Tributario' => '') + $validos, envio: true);
+exigir(isset($recusa['erros']['D024_Codigo_Regime_Tributario']), 'fora do pre-cadastro o CRT e obrigatorio');
+
+// O documento que já tem dono nunca vira segundo cadastro, com ou sem pontuação.
+[, $recusa, $banco] = pedir('clientes', 'form', post: array('D024_Cnpj' => '11222333000181') + $validos, envio: true);
+exigir(str_contains($recusa['erros']['D024_Cnpj'] ?? '', 'ACME LTDA (15)') && $banco->passos === array(), 'cnpj de outro cadastro nao grava: ' . json_encode($recusa));
+
+[$status, $gravado, $banco] = pedir('clientes', 'form', post: $validos, envio: true);
+exigir($status === 200 && $gravado === array('ok' => true, 'chave' => '77'), 'a inclusao devolve a chave: ' . json_encode($gravado));
+exigir(str_starts_with($banco->passos[0], 'INSERT INTO D024 ') && str_contains($banco->passos[0], "'DELTA LTDA'"), 'inclui em maiusculas');
+exigir(!str_contains($banco->passos[0], 'D024_Flag_Cliente'), 'o papel nao vem do envio');
+exigir(
+    $banco->passos[1] === "UPDATE D024 SET D024_Flag_Cliente = 'S', D024_Flag_Fornecedor = 'N', D024_Data_Cadastro = CURDATE() WHERE D024_Id = 77",
+    'quem nasce em clientes nasce cliente: ' . $banco->passos[1]
+);
+exigir($banco->passos[2] === 'COMMIT' && str_starts_with($banco->passos[3], 'INSERT INTO T162 '), 'confirma e audita');
+[, , $banco] = pedir('fornecedores', 'form', post: $validos, envio: true);
+exigir(str_contains($banco->passos[1] ?? '', "D024_Flag_Fornecedor = 'S', D024_Flag_Cliente = 'N'"), 'quem nasce em fornecedores nasce fornecedor');
+
+// Alteração: o próprio documento não é duplicidade; trocar o vendedor renova a data de ativo.
+[, $alterado, $banco] = pedir('clientes', 'form', post: array('acaoId' => '15', 'D024_Cnpj' => '11.222.333/0001-81', 'D024_Flag_Pre_Cadastro' => 'S') + $validos, envio: true);
+exigir($alterado === array('ok' => true, 'chave' => '15'), 'a alteracao devolve a mesma chave: ' . json_encode($alterado));
+exigir(str_starts_with($banco->passos[0], 'UPDATE D024 SET '), 'altera com update');
+exigir(
+    $banco->passos[1] === "UPDATE D024 SET D024_Data_Ativo = CURDATE() WHERE D024_Id = 15 AND IFNULL(D024_C007_Vendedor_Interno, '') <> '4'",
+    'o gatilho do vendedor compara com o de antes: ' . $banco->passos[1]
+);
+exigir($banco->passos[2] === 'UPDATE D024 SET D024_Data_Atualizacao = NOW() WHERE D024_Id = 15', 'toda alteracao marca a atualizacao');
+[, $fora, $banco] = pedir('fornecedores', 'form', post: array('acaoId' => '15') + $validos, envio: true);
+exigir($fora['ok'] === false && $banco->passos === array(), 'fornecedores nao grava um registro que e so cliente');
+[, $semA103, $banco] = pedir('fornecedores', 'form', post: array('acaoId' => '16', 'D024_Cnpj' => '45.723.174/0001-10') + $validos, envio: true, permissoes: array(1));
+exigir(($semA103['geral'] ?? '') === Rota::SEM_PERMISSAO && $banco->passos === array(), 'fora do pre-cadastro, sem a 103 nao altera');
+
+// Ao sair do campo: quem já usa o documento, e o que a tela oferece.
+[, $livre] = pedir('clientes', 'consulta/documento', 'campo=D024_Cnpj&valor=33.000.167%2F0001-01');
+exigir($livre === array('tom' => 'ok'), 'documento livre');
+[, $errado] = pedir('clientes', 'consulta/documento', 'campo=D024_Cpf&valor=111.111.111-11');
+exigir($errado === array('tom' => 'erro', 'mensagem' => Documento::CPF_INVALIDO), 'cpf invalido e dito no campo');
+[, $mesmo] = pedir('clientes', 'consulta/documento', 'campo=D024_Cnpj&valor=11.222.333%2F0001-81');
+exigir($mesmo['tom'] === 'erro' && $mesmo['mensagem'] === 'Já cadastrado como cliente: ACME LTDA (15).', 'mesmo papel: erro com o nome');
+exigir($mesmo['registro']['chave'] === '15' && $mesmo['acao'] === array('rotulo' => 'Abrir cadastro'), 'mesmo papel: oferece abrir');
+[, $proprio] = pedir('clientes', 'consulta/documento', 'campo=D024_Cnpj&valor=11.222.333%2F0001-81&chave=15');
+exigir($proprio === array('tom' => 'ok'), 'o documento do proprio registro nao e duplicidade');
+[, $outro] = pedir('clientes', 'consulta/documento', 'campo=D024_Cnpj&valor=45723174000110');
+exigir($outro['tom'] === 'atencao' && $outro['mensagem'] === 'Já cadastrado como fornecedor: BETA SA (16).', 'outro papel: aviso');
+exigir($outro['acao'] === array('comando' => 'tornar', 'rotulo' => 'Tornar também cliente'), 'outro papel: oferece dar este papel');
+[, $inativo] = pedir('fornecedores', 'consulta/documento', 'campo=D024_Cpf&valor=529.982.247-25');
+exigir($inativo['tom'] === 'atencao' && $inativo['mensagem'] === 'Já cadastrado e inativo: GAMA ME (17).', 'inativo: aviso');
+exigir($inativo['acao'] === array('comando' => 'reativar', 'rotulo' => 'Reativar como fornecedor'), 'inativo: oferece reativar');
+exigir(pedir('clientes', 'consulta/outra')[0] === 404, 'consulta que a tela nao conhece responde 404');
+
+// Os comandos mexem só no papel e no ativo, e deixam rastro.
+[, $tornou, $banco] = pedir('clientes', 'comando/tornar', post: array('chave' => '16'), envio: true);
+exigir($tornou === array('ok' => true, 'chave' => '16'), 'tornar devolve a chave');
+exigir($banco->passos[0] === "UPDATE D024 SET D024_Flag_Cliente = 'S', D024_Data_Atualizacao = NOW() WHERE D024_Id = 16", 'tornar marca so o flag do papel: ' . $banco->passos[0]);
+exigir(str_starts_with($banco->passos[1] ?? '', 'INSERT INTO T162 '), 'tornar audita');
+[, $negado, $banco] = pedir('clientes', 'comando/tornar', post: array('chave' => '16'), envio: true, permissoes: array(1));
+exigir($negado['ok'] === false && $banco->passos === array(), 'tornar respeita a trava da 103');
+[, $reativou, $banco] = pedir('fornecedores', 'comando/reativar', post: array('chave' => '17'), envio: true);
+exigir($reativou['ok'] === true, 'reativar devolve ok');
+exigir(str_contains($banco->passos[0], "D024_Flag_Fornecedor = 'S', D024_Flag_Ativo = 'S'"), 'reativar ativa e da o papel da tela');
+[, $inativoNaoTorna, $banco] = pedir('fornecedores', 'comando/tornar', post: array('chave' => '17'), envio: true);
+exigir($inativoNaoTorna['ok'] === false && $banco->passos === array(), 'inativo nao ganha papel sem reativar');
+exigir(pedir('clientes', 'comando/tornar', 'x=1')[0] === 404, 'comando so por envio');
+
+// O menu abre as duas telas, e o cadastro antigo continua lá.
+$menu = (string) file_get_contents(dirname(__DIR__, 2) . '/src/hardness3/bibliotecas/menu.php');
+foreach (array('Clientes' => 'clientes', 'Fornecedores' => 'fornecedores') as $nome => $pasta) {
+    exigir(
+        preg_match('/\$menu\[\'Cadastros\'\]\[\'' . $nome . '\'\]\[1\].*\'\\/fx\\/cad\\/' . $pasta . '\\/\'/', $menu) === 1,
+        'o menu abre ' . $nome
+    );
+}
+exigir(str_contains($menu, "/cad/cad001/content/cad001ContentPrincipal/"), 'o cadastro do Hardness continua no menu');
