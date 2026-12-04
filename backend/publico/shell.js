@@ -1132,6 +1132,7 @@
   var carga = null;
   var montadas = /* @__PURE__ */ new Set();
   var origens = /* @__PURE__ */ new Map();
+  var pedidas = /* @__PURE__ */ new Map();
   var fichas = 0;
   function carregar() {
     carga ?? (carga = new Promise((pronto, falhou) => {
@@ -1158,6 +1159,12 @@
   var desktop = {
     abrirFicha(no, chave, titulo) {
       const rota = no.getAttribute("data-fx-tela") ?? "";
+      const pedida = chave === "" ? void 0 : pedidas.get(rota + "?" + chave);
+      if (pedida && indiceDaAba(pedida) >= 0) {
+        mostrarAba(pedida);
+        for (const outra of telasDaRaiz(pedida)) window.fxTelas?.retomar(outra);
+        return;
+      }
       for (const outra of montadas) {
         const raiz2 = raizDe(outra);
         if (chave === "" || !raiz2 || !outra.isConnected) continue;
@@ -1171,6 +1178,7 @@
       const raiz = "fx-ficha-" + fichas;
       const origem = raizDe(no);
       if (origem) origens.set(raiz, origem);
+      if (chave !== "") pedidas.set(rota + "?" + chave, raiz);
       window.abrirJanela(
         false,
         raiz,

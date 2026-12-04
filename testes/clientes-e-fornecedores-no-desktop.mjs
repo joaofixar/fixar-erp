@@ -223,6 +223,16 @@ test("clientes e fornecedores no desktop", async (t) => {
     await foto("5-lista");
   });
 
+  await t.test("o duplo clique na linha abre uma ficha só", async () => {
+    await lista().locator("tbody tr").filter({ hasText: RAZAO }).dblclick();
+    await ficha().waitFor({ timeout: 20000 });
+    assert.deepEqual(await abas(), ["Clientes", RAZAO], "o segundo clique abriu outra ficha do mesmo registro");
+
+    await ficha().getByRole("button", { name: /^Fechar/ }).click();
+    await ate(async () => (await abas()).length === 1, "a ficha não fechou");
+    await ate(async () => (await comFoco()).startsWith("linha "), "o foco não voltou para a grade");
+  });
+
   await t.test("o CNPJ que já é cliente não vira segundo cliente", async () => {
     await incluir();
     assert.equal((await informarCnpj()).tom, "erro");
