@@ -101,13 +101,18 @@ final class Json
         if ($resultado->erros !== array() || ($acaoId !== null && $resultado->pedido->campos === array())) {
             return self::erro(404, self::NAO_ACHADO);
         }
-        return array('status' => 200, 'dados' => Desenho::formulario(
+        $dados = Desenho::formulario(
             $resultado->definicao,
             $resultado->pedido->campos,
             $acaoId,
             self::recusaDeGravar($tela, $contexto, $resultado->pedido),
             $tela->cabecalho($contexto, $resultado->pedido->campos, $acaoId),
-        ));
+        );
+        $comandos = $acaoId === null ? array() : $tela->comandos($contexto, $acaoId);
+        if ($comandos !== array()) {
+            $dados['comandos'] = Desenho::comandos($comandos, $contexto);
+        }
+        return array('status' => 200, 'dados' => $dados);
     }
 
     private static function gravar(Base $tela, Contexto $contexto, string $query, array $post): array

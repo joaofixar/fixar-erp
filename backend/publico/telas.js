@@ -857,7 +857,7 @@
   var require_react_dom_production = __commonJS({
     "node_modules/react-dom/cjs/react-dom.production.js"(exports) {
       "use strict";
-      var React26 = require_react();
+      var React27 = require_react();
       function formatProdErrorMessage(code) {
         var url = "https://react.dev/errors/" + code;
         if (1 < arguments.length) {
@@ -899,7 +899,7 @@
           implementation
         };
       }
-      var ReactSharedInternals = React26.__CLIENT_INTERNALS_DO_NOT_USE_OR_WARN_USERS_THEY_CANNOT_UPGRADE;
+      var ReactSharedInternals = React27.__CLIENT_INTERNALS_DO_NOT_USE_OR_WARN_USERS_THEY_CANNOT_UPGRADE;
       function getCrossOriginStringAs(as, input2) {
         if ("font" === as) return "";
         if ("string" === typeof input2)
@@ -1041,7 +1041,7 @@
     "node_modules/react-dom/cjs/react-dom-client.production.js"(exports) {
       "use strict";
       var Scheduler = require_scheduler();
-      var React26 = require_react();
+      var React27 = require_react();
       var ReactDOM = require_react_dom();
       function formatProdErrorMessage(code) {
         var url = "https://react.dev/errors/" + code;
@@ -1332,7 +1332,7 @@
         return null;
       }
       var isArrayImpl = Array.isArray;
-      var ReactSharedInternals = React26.__CLIENT_INTERNALS_DO_NOT_USE_OR_WARN_USERS_THEY_CANNOT_UPGRADE;
+      var ReactSharedInternals = React27.__CLIENT_INTERNALS_DO_NOT_USE_OR_WARN_USERS_THEY_CANNOT_UPGRADE;
       var ReactDOMSharedInternals = ReactDOM.__DOM_INTERNALS_DO_NOT_USE_OR_WARN_USERS_THEY_CANNOT_UPGRADE;
       var sharedNotPendingObject = {
         pending: false,
@@ -14481,7 +14481,7 @@
           0 === i && attemptExplicitHydrationTarget(target);
         }
       };
-      var isomorphicReactPackageVersion$jscomp$inline_2043 = React26.version;
+      var isomorphicReactPackageVersion$jscomp$inline_2043 = React27.version;
       if ("19.3.1" !== isomorphicReactPackageVersion$jscomp$inline_2043)
         throw Error(
           formatProdErrorMessage(
@@ -23176,7 +23176,7 @@
   var import_client = __toESM(require_client(), 1);
 
   // src/desktop/tela/Ficha.tsx
-  var React20 = __toESM(require_react(), 1);
+  var React23 = __toESM(require_react(), 1);
 
   // node_modules/@ui-sdk/core/dist/components/combobox/combobox-parts.js
   init_dev_stub();
@@ -42657,6 +42657,14 @@
     resumo: array(object({ rotulo: string2(), valor: string2() })),
     selos: array(string2())
   });
+  var Comando = object({
+    nome: string2(),
+    rotulo: string2(),
+    permitido: Permissao,
+    // Apaga ou junta: o botão avisa pela cor.
+    perigo: optional(boolean2()),
+    campos: optional(array(CampoDoFormulario))
+  });
   var Formulario = object({
     // Vazia na inclusão.
     chave: string2(),
@@ -42664,12 +42672,19 @@
     gravar: Permissao,
     // Sem seções, os campos vão na ordem em que vieram.
     secoes: optional(array(Secao)),
-    cabecalho: optional(Cabecalho)
+    cabecalho: optional(Cabecalho),
+    comandos: optional(array(Comando))
   });
   var Gravacao = union([
     object({ ok: literal(true), chave: string2() }),
-    // erros: uma mensagem por campo, pelo id. geral: o que não é de um campo só.
-    object({ ok: literal(false), erros: optional(record(string2(), string2())), geral: optional(string2()) })
+    // erros: uma mensagem por campo, pelo id. geral: o que não é de um campo só. confirmar: o
+    // servidor conferiu e pergunta antes de gravar; quem confirma envia de novo com confirmado=S.
+    object({
+      ok: literal(false),
+      erros: optional(record(string2(), string2())),
+      geral: optional(string2()),
+      confirmar: optional(string2())
+    })
   ]);
   var Conferencia = object({
     tom: _enum(["ok", "erro", "atencao"]),
@@ -43473,1155 +43488,8 @@
     );
   }
 
-  // src/desktop/tela/http.ts
-  var SessaoTerminada = class extends Error {
-  };
-  var SEM_RESPOSTA = "Sem resposta do servidor. Confira a conexão e tente de novo.";
-  var FORA_DO_ACORDO = "A resposta do servidor não veio no formato esperado";
-  function mensagemDoServidor(dados, status) {
-    if (typeof dados === "object" && dados !== null && "erro" in dados && typeof dados.erro === "string") {
-      return dados.erro;
-    }
-    return "O servidor respondeu " + status + ".";
-  }
-  async function pedir(esquema, url, corpo) {
-    let resposta;
-    try {
-      resposta = await fetch(url, {
-        method: corpo ? "POST" : "GET",
-        body: corpo,
-        credentials: "same-origin",
-        headers: { Accept: "application/json" }
-      });
-    } catch {
-      throw new Error(SEM_RESPOSTA);
-    }
-    let dados = null;
-    try {
-      dados = await resposta.json();
-    } catch {
-      if (resposta.ok) throw new Error(FORA_DO_ACORDO + ".");
-    }
-    if (resposta.status === 401) throw new SessaoTerminada(mensagemDoServidor(dados, 401));
-    if (!resposta.ok) throw new Error(mensagemDoServidor(dados, resposta.status));
-    const lido = esquema.safeParse(dados);
-    if (!lido.success) {
-      const onde = lido.error.issues[0]?.path.join(".") ?? "";
-      throw new Error(FORA_DO_ACORDO + (onde ? " (" + onde + ")." : "."));
-    }
-    return lido.data;
-  }
-  function consulta(valores) {
-    const texto2 = new URLSearchParams(valores).toString();
-    return texto2 ? "?" + texto2 : "";
-  }
-  function emTexto(dados) {
-    const corpo = new URLSearchParams();
-    for (const [nome, valor] of dados) {
-      if (typeof valor === "string") corpo.append(nome, valor);
-    }
-    return corpo;
-  }
-  function fonteHttp(rota) {
-    return {
-      id: rota,
-      lista: (filtro, pagina) => pedir(Lista, rota + consulta({ ...filtro, pagina: String(pagina) })),
-      formulario: (chave) => pedir(Formulario, rota + "form/" + consulta(chave ? { acaoId: chave } : {})),
-      gravar(chave, dados) {
-        const corpo = emTexto(dados);
-        if (chave) corpo.set("acaoId", chave);
-        return pedir(Gravacao, rota + "form/", corpo);
-      },
-      opcoes: async (campo, valor) => (await pedir(Opcoes, rota + "form/opcoes/" + consulta({ campo, valor }))).opcoes,
-      conferir: (nome, dados) => pedir(Conferencia, rota + "consulta/" + encodeURIComponent(nome) + "/" + consulta(dados)),
-      comando: (nome, chave) => pedir(Gravacao, rota + "comando/" + encodeURIComponent(nome) + "/", new URLSearchParams({ chave }))
-    };
-  }
-
-  // src/desktop/tela/Ficha.tsx
-  var import_jsx_runtime21 = __toESM(require_jsx_runtime(), 1);
-  var LARGURAS = {
-    1: "tw:col-span-1",
-    2: "tw:col-span-2",
-    3: "tw:col-span-3",
-    4: "tw:col-span-4",
-    5: "tw:col-span-5",
-    6: "tw:col-span-6",
-    7: "tw:col-span-7",
-    8: "tw:col-span-8",
-    9: "tw:col-span-9",
-    10: "tw:col-span-10",
-    11: "tw:col-span-11",
-    12: "tw:col-span-12"
-  };
-  var EDITAVEL = "input:not([type='hidden']):not([readonly]):not([disabled]), textarea:not([readonly]), [data-slot='select-trigger']:not([data-readonly])";
-  var SELO = "tw:rounded-sm tw:bg-accent-soft tw:px-1.5 tw:text-cromado-rotulo tw:font-medium tw:text-accent";
-  function secoesDe(dados) {
-    if (dados.secoes?.length) return dados.secoes;
-    return [{ id: "campos", rotulo: "", grupos: [{ rotulo: "", campos: dados.campos.map((campo) => campo.id) }] }];
-  }
-  function hora() {
-    return (/* @__PURE__ */ new Date()).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
-  }
-  function Corpo({ fonte, dados, secoes, secao, aoMudarSecao, erros, aoMudar, aoAbrirOutro, aoTrocarDeRegistro }) {
-    const porId = React20.useMemo(() => new Map(dados.campos.map((campo) => [campo.id, campo])), [dados]);
-    const [valores, setValores] = React20.useState(
-      () => Object.fromEntries(dados.campos.map((campo) => [campo.id, campo.valor]))
-    );
-    const [dependentes, setDependentes] = React20.useState({});
-    const [conferencias, setConferencias] = React20.useState({});
-    const [falhaDoComando, setFalhaDoComando] = React20.useState({});
-    const [comandando, setComandando] = React20.useState(false);
-    const conferido = React20.useRef({});
-    function visivel(campo) {
-      return !campo.quando || campo.quando.valores.includes(valores[campo.quando.campo] ?? "");
-    }
-    async function mudou(campo, valor) {
-      aoMudar(campo.id);
-      setValores((atuais) => ({ ...atuais, [campo.id]: valor }));
-      if (campo.confere) {
-        delete conferido.current[campo.id];
-        setConferencias(({ [campo.id]: _antiga, ...outras }) => outras);
-        setFalhaDoComando(({ [campo.id]: _antiga, ...outras }) => outras);
-      }
-      for (const dependente of dados.campos) {
-        if (dependente.dependeDe !== campo.id) continue;
-        const trocar = (opcoes) => setDependentes((atuais) => ({
-          ...atuais,
-          [dependente.id]: { opcoes, versao: (atuais[dependente.id]?.versao ?? 0) + 1 }
-        }));
-        trocar([]);
-        if (valor === "" || !fonte.opcoes) continue;
-        try {
-          trocar(await fonte.opcoes(dependente.id, valor));
-        } catch {
-        }
-      }
-    }
-    async function conferir(campo, valor) {
-      const digitado = valor.trim();
-      if (!campo.confere || !fonte.conferir || digitado === "" || conferido.current[campo.id] === digitado) return;
-      conferido.current[campo.id] = digitado;
-      try {
-        const resposta = await fonte.conferir(campo.confere, { campo: campo.id, valor: digitado, chave: dados.chave });
-        if (conferido.current[campo.id] !== digitado) return;
-        setConferencias((atuais) => ({ ...atuais, [campo.id]: resposta }));
-      } catch {
-        delete conferido.current[campo.id];
-      }
-    }
-    async function agir(campo, conferencia) {
-      const registro = conferencia.registro;
-      const comando = conferencia.acao?.comando;
-      if (!registro) return;
-      if (!comando) {
-        aoAbrirOutro(registro.chave, registro.titulo);
-        return;
-      }
-      if (!fonte.comando || comandando) return;
-      setComandando(true);
-      try {
-        const resultado = await fonte.comando(comando, registro.chave);
-        if (resultado.ok) {
-          aoTrocarDeRegistro(resultado.chave);
-          return;
-        }
-        setFalhaDoComando((atuais) => ({ ...atuais, [campo.id]: resultado.geral ?? "O servidor recusou o pedido." }));
-      } catch (erro) {
-        setFalhaDoComando((atuais) => ({ ...atuais, [campo.id]: mensagemDe(erro) }));
-      }
-      setComandando(false);
-    }
-    function complemento(campo) {
-      const conferencia = conferencias[campo.id];
-      if (!conferencia || conferencia.tom === "ok") return null;
-      const comando = conferencia.acao?.comando;
-      const icone = comando && comando in ICONES ? comando : "abrir";
-      return /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("div", { "data-fx-conferencia": conferencia.tom, className: "tw:flex tw:flex-col tw:items-start tw:gap-1", children: [
-        conferencia.tom === "atencao" && /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("p", { role: "status", className: "tw:flex tw:gap-1 tw:text-cromado-rotulo tw:text-atencao", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(Icone, { nome: "atencao", className: "tw:mt-[0.1em]" }),
-          conferencia.mensagem
-        ] }),
-        conferencia.registro && conferencia.acao && /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(Botao, { icone, disabled: comandando, onClick: () => void agir(campo, conferencia), children: conferencia.acao.rotulo }),
-        falhaDoComando[campo.id] && /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("p", { role: "alert", className: "tw:text-cromado-rotulo tw:text-danger", children: falhaDoComando[campo.id] })
-      ] });
-    }
-    function desenhar(id) {
-      const campo = porId.get(id);
-      if (!campo || campo.tipo === "oculto" || !visivel(campo)) return null;
-      const dependente = dependentes[campo.id];
-      const conferencia = conferencias[campo.id];
-      const pai = campo.dependeDe ? porId.get(campo.dependeDe) : void 0;
-      const semPai = !!pai && (valores[pai.id] ?? "") === "";
-      return /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("div", { "data-fx-campo": campo.id, className: cx("tw:min-w-0", LARGURAS[campo.largura ?? 12]), children: /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(
-        Campo,
-        {
-          nome: campo.id,
-          rotulo: campo.rotulo,
-          obrigatorio: campo.obrigatorio,
-          erro: erros[campo.id] ?? (conferencia?.tom === "erro" ? conferencia.mensagem : void 0),
-          descricao: campo.descricao,
-          complemento: complemento(campo),
-          children: /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(
-            ControleDoCampo,
-            {
-              campo: dependente ? { ...campo, valor: "" } : campo,
-              opcoes: dependente?.opcoes,
-              exigir: false,
-              placeholder: semPai && pai ? "Escolha " + pai.rotulo + " primeiro" : void 0,
-              aoMudar: (valor) => void mudou(campo, valor),
-              aoSair: campo.confere ? (valor) => void conferir(campo, valor) : void 0
-            },
-            dependente?.versao ?? 0
-          )
-        }
-      ) }, campo.id);
-    }
-    function desenharSecao(daSecao) {
-      return /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("div", { className: "tw:flex tw:max-w-6xl tw:flex-col tw:gap-4", children: daSecao.grupos.map((grupo, indice) => /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("fieldset", { className: "tw:min-w-0", children: [
-        grupo.rotulo && /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("legend", { className: "tw:mb-1.5 tw:w-full tw:border-b tw:border-line tw:pb-0.5 tw:text-cromado-rotulo tw:font-semibold tw:text-muted", children: grupo.rotulo }),
-        /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("div", { className: "tw:grid tw:grid-cols-12 tw:items-start tw:gap-x-3 tw:gap-y-2", children: grupo.campos.map(desenhar) })
-      ] }, grupo.rotulo || indice)) });
-    }
-    const naSecao = (daSecao) => daSecao.grupos.flatMap((grupo) => grupo.campos).filter((id) => id in erros).length;
-    const ocultos = dados.campos.filter((campo) => campo.tipo === "oculto");
-    return /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)(import_jsx_runtime21.Fragment, { children: [
-      ocultos.map((campo) => /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("input", { type: "hidden", name: campo.id, defaultValue: campo.valor }, campo.id)),
-      secoes.length > 1 ? /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(
-        Abas,
-        {
-          rotulo: "Seções do cadastro",
-          valor: secao,
-          aoMudar: aoMudarSecao,
-          manterMontadas: true,
-          abas: secoes.map((daSecao) => ({
-            id: daSecao.id,
-            rotulo: daSecao.rotulo,
-            erros: naSecao(daSecao),
-            conteudo: desenharSecao(daSecao)
-          }))
-        }
-      ) : secoes[0] && /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("div", { className: "tw:-mx-1 tw:min-h-0 tw:flex-1 tw:overflow-auto tw:px-1 tw:pb-1", children: desenharSecao(secoes[0]) })
-    ] });
-  }
-  function Ficha({ fonte, chave: chaveInicial, hospede, tomarFoco = true }) {
-    const raiz = React20.useRef(null);
-    const formulario = React20.useRef(null);
-    const idDoFormulario = React20.useId();
-    const { lugar, aoFocar, aoDesfocar } = useEscopoDaTela(raiz);
-    const guardado2 = useQueryClient();
-    const [chave, setChave] = React20.useState(chaveInicial);
-    const [secao, setSecao] = React20.useState("");
-    const [erros, setErros] = React20.useState({});
-    const [geral, setGeral] = React20.useState("");
-    const [situacao, setSituacao] = React20.useState("");
-    const [suja, setSuja] = React20.useState(false);
-    const [perguntando, setPerguntando] = React20.useState(false);
-    const focoPendente = React20.useRef(tomarFoco ? "" : null);
-    const [focos, setFocos] = React20.useState(0);
-    const consulta2 = useQuery({
-      queryKey: GUARDADO.formulario(fonte, chave),
-      queryFn: () => fonte.formulario(chave),
-      // A ficha só lê de novo quando grava ou troca de registro: nada some debaixo de quem edita.
-      staleTime: Infinity,
-      gcTime: 0,
-      placeholderData: keepPreviousData
-    });
-    const gravacao = useMutation({ mutationFn: (envio) => fonte.gravar(chave, envio) });
-    const dados = consulta2.data;
-    const ultimaLeitura = React20.useRef(0);
-    if (!consulta2.isPlaceholderData) ultimaLeitura.current = consulta2.dataUpdatedAt;
-    const lidoEm = ultimaLeitura.current;
-    const secoes = React20.useMemo(() => dados ? secoesDe(dados) : [], [dados]);
-    const secaoAberta = secoes.some((daSecao) => daSecao.id === secao) ? secao : secoes[0]?.id ?? "";
-    const titulo = dados?.cabecalho?.titulo ?? "";
-    const chaveLida = dados?.chave ?? "";
-    React20.useEffect(() => {
-      if (chaveLida && titulo) hospede?.identificar(chaveLida, titulo);
-    }, [hospede, chaveLida, titulo]);
-    React20.useEffect(() => {
-      const pendente = focoPendente.current;
-      if (pendente === null || !formulario.current) return;
-      focoPendente.current = null;
-      const campo = pendente ? formulario.current.querySelector("[data-fx-campo='" + CSS.escape(pendente) + "']") : null;
-      (campo ?? formulario.current).querySelector(EDITAVEL)?.focus();
-    }, [lidoEm, focos]);
-    React20.useEffect(
-      () => hospede?.aoPedirFechamento(() => {
-        if (!suja) return false;
-        setPerguntando(true);
-        return true;
-      }),
-      [hospede, suja]
-    );
-    function campoComFoco() {
-      const comFoco = document.activeElement;
-      return comFoco instanceof Element && comFoco.closest("[data-fx-campo]")?.getAttribute("data-fx-campo") || "";
-    }
-    async function gravar(evento) {
-      evento.preventDefault();
-      if (!dados || gravacao.isPending) return;
-      const comFoco = campoComFoco();
-      setGeral("");
-      setSituacao("");
-      let resultado;
-      try {
-        resultado = await gravacao.mutateAsync(new FormData(evento.currentTarget));
-      } catch (erro) {
-        setGeral(mensagemDe(erro));
-        return;
-      }
-      if (!resultado.ok) {
-        const doCampo = resultado.erros ?? {};
-        const ordem = secoes.flatMap((daSecao) => daSecao.grupos.flatMap((grupo) => grupo.campos.map((id) => ({ id, secao: daSecao.id }))));
-        const semLugar = Object.keys(doCampo).filter(
-          (id) => !formulario.current?.querySelector("[data-fx-campo='" + CSS.escape(id) + "']")
-        );
-        setErros(doCampo);
-        setGeral([resultado.geral, ...semLugar.map((id) => doCampo[id])].filter(Boolean).join(" "));
-        const primeiro = ordem.find(({ id }) => id in doCampo && !semLugar.includes(id));
-        if (primeiro) {
-          setSecao(primeiro.secao);
-          focoPendente.current = primeiro.id;
-          setFocos((quantos) => quantos + 1);
-        }
-        return;
-      }
-      setErros({});
-      setSuja(false);
-      setPerguntando(false);
-      setSituacao("Gravado às " + hora());
-      focoPendente.current = comFoco || null;
-      void guardado2.invalidateQueries({ queryKey: GUARDADO.lista(fonte) });
-      if (resultado.chave !== chave) setChave(resultado.chave);
-      else void consulta2.refetch();
-    }
-    function mudou(id) {
-      setSuja(true);
-      setSituacao("");
-      setErros((atuais) => {
-        if (!(id in atuais)) return atuais;
-        const { [id]: _corrigido, ...outros } = atuais;
-        return outros;
-      });
-    }
-    function trocarDeRegistro(outra) {
-      setErros({});
-      setGeral("");
-      setSuja(false);
-      setSituacao("");
-      focoPendente.current = "";
-      void guardado2.invalidateQueries({ queryKey: GUARDADO.lista(fonte) });
-      setChave(outra);
-    }
-    function pedirFechamento() {
-      if (suja) setPerguntando(true);
-      else hospede?.fechar();
-    }
-    function continuar() {
-      setPerguntando(false);
-      focoPendente.current = "";
-      setFocos((quantos) => quantos + 1);
-    }
-    if (!dados) {
-      const falha = consulta2.error;
-      return /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("div", { "data-fx-react": "", "aria-busy": consulta2.isFetching, className: "tw:flex tw:h-full tw:flex-col tw:gap-2 tw:bg-paper tw:p-3", children: falha ? /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)(import_jsx_runtime21.Fragment, { children: [
-        /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(Aviso, { tom: "erro", children: mensagemDe(falha) }),
-        /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("div", { className: "tw:flex tw:gap-1.5", children: [
-          falha instanceof SessaoTerminada ? /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(Botao, { variante: "primario", onClick: () => window.location.assign("/login"), children: "Entrar de novo" }) : /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(Botao, { icone: "atualizar", onClick: () => void consulta2.refetch(), children: "Tentar de novo" }),
-          hospede && /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(Botao, { icone: "fechar", onClick: () => hospede.fechar(), children: "Fechar" })
-        ] })
-      ] }) : /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("p", { className: "tw:text-muted", children: "Carregando…" }) });
-    }
-    const cabecalho = dados.cabecalho;
-    const podeGravar = dados.gravar.permitido;
-    return /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(LugarDosAtalhosProvider, { value: lugar, children: /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)(
-      "div",
-      {
-        ref: raiz,
-        "data-fx-react": "",
-        "data-fx-ficha-aberta": dados.chave,
-        "aria-label": titulo || "Ficha",
-        role: "region",
-        onFocus: aoFocar,
-        onBlur: aoDesfocar,
-        className: "tw:flex tw:h-full tw:min-h-0 tw:flex-col tw:gap-2 tw:bg-paper tw:p-3",
-        children: [
-          cabecalho && /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("header", { className: "tw:flex tw:shrink-0 tw:flex-wrap tw:items-baseline tw:gap-x-2 tw:gap-y-1", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("h1", { className: "tw:min-w-0 tw:truncate tw:text-cromado-titulo tw:font-semibold", children: cabecalho.titulo }),
-            cabecalho.selos.map((selo) => /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("span", { className: SELO, children: selo }, selo)),
-            /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("dl", { className: "tw:ml-auto tw:flex tw:flex-wrap tw:gap-x-4 tw:text-muted", children: cabecalho.resumo.map((item) => /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("div", { className: "tw:flex tw:gap-1", children: [
-              /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("dt", { children: item.rotulo }),
-              /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("dd", { className: "tw:font-medium tw:text-ink tw:tabular-nums", children: item.valor })
-            ] }, item.rotulo)) })
-          ] }),
-          perguntando ? (
-            // As chaves separam as duas barras: sem elas o React reaproveita o botão apertado.
-            /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("div", { role: "alert", className: "tw:flex tw:shrink-0 tw:items-center tw:gap-2", children: [
-              /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("span", { className: "tw:font-medium tw:text-atencao", children: "Há alterações não gravadas." }),
-              /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(Botao, { autoFocus: true, onClick: continuar, children: "Continuar editando" }),
-              /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(Botao, { variante: "perigo", onClick: () => hospede?.fechar(), children: "Descartar e fechar" })
-            ] }, "pergunta")
-          ) : /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)(
-            Barra,
-            {
-              ladoDireito: situacao && /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("span", { role: "status", className: "tw:flex tw:items-center tw:gap-1 tw:text-success", children: [
-                /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(Icone, { nome: "sucesso" }),
-                situacao
-              ] }),
-              children: [
-                /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(
-                  Botao,
-                  {
-                    type: "submit",
-                    form: idDoFormulario,
-                    variante: "primario",
-                    icone: "gravar",
-                    atalho: ATALHOS.gravar,
-                    disabled: gravacao.isPending || !podeGravar,
-                    motivo: podeGravar ? void 0 : dados.gravar.motivo,
-                    "aria-busy": gravacao.isPending || void 0,
-                    children: "Gravar"
-                  }
-                ),
-                hospede && /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(Botao, { icone: "fechar", onClick: pedirFechamento, children: "Fechar" })
-              ]
-            },
-            "acoes"
-          ),
-          geral && /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(Aviso, { tom: "erro", children: geral }),
-          /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(
-            "form",
-            {
-              ref: formulario,
-              id: idDoFormulario,
-              onSubmit: gravar,
-              noValidate: true,
-              "aria-busy": consulta2.isFetching || void 0,
-              className: "tw:flex tw:min-h-0 tw:flex-1 tw:flex-col",
-              children: /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(
-                Corpo,
-                {
-                  fonte,
-                  dados,
-                  secoes,
-                  secao: secaoAberta,
-                  aoMudarSecao: setSecao,
-                  erros,
-                  aoMudar: mudou,
-                  aoAbrirOutro: (outra, nome) => hospede?.abrirFicha(outra, nome),
-                  aoTrocarDeRegistro: trocarDeRegistro
-                },
-                lidoEm
-              )
-            }
-          )
-        ]
-      }
-    ) });
-  }
-
-  // src/desktop/tela/TelaDeLista.tsx
-  var React25 = __toESM(require_react(), 1);
-
-  // src/desktop/componentes/Grade.tsx
-  var React21 = __toESM(require_react(), 1);
-
-  // node_modules/@ui-sdk/core/dist/foundation/focus/grid-focus.js
-  init_env();
-  var sameCell = (a, b) => !!a && !!b && a.row === b.row && a.col === b.col;
-  var cellName = (cell) => `${cell.row}:${cell.col}`;
-  var byCell = {
-    values: ({ props }) => [cellName(props)],
-    moved(previous, next2, notify2) {
-      if (!previous || !next2) {
-        return true;
-      }
-      notify2(cellName(previous));
-      notify2(cellName(next2));
-    }
-  };
-  function createGridFocus(context2, options) {
-    const { store } = context2;
-    const cells = /* @__PURE__ */ new Map();
-    const active2 = () => store.get()[options.key];
-    let pending3 = null;
-    let first;
-    const allowed = (cell) => cell.row >= 0 && cell.col >= 0 && cell.row < options.rows() && cell.col < options.cols() && !options.disabled?.(cell);
-    function firstAllowed(state) {
-      const rows = options.rows();
-      const cols = options.cols();
-      const current = context2.options();
-      if (first?.state === state && first.options === current && first.rows === rows && first.cols === cols) {
-        return first.cell;
-      }
-      let cell = null;
-      for (let row = 0; row < rows && !cell; row++) {
-        for (let col = 0; col < cols && !cell; col++) {
-          if (allowed({ row, col })) {
-            cell = { row, col };
-          }
-        }
-      }
-      first = { state, options: current, rows, cols, cell };
-      return cell;
-    }
-    function step(cell, dr, dc) {
-      let next2 = { row: cell.row + dr, col: cell.col + dc };
-      while (next2.row >= 0 && next2.col >= 0 && next2.row < options.rows() && next2.col < options.cols()) {
-        if (allowed(next2)) {
-          return next2;
-        }
-        next2 = { row: next2.row + dr, col: next2.col + dc };
-      }
-      return cell;
-    }
-    function end(forward) {
-      const rows = options.rows();
-      const col = forward ? -1 : options.cols();
-      for (let i = 0; i < rows; i++) {
-        const row = forward ? i : rows - 1 - i;
-        const cell = step({ row, col }, 0, forward ? 1 : -1);
-        if (cell.col !== col) {
-          return cell;
-        }
-      }
-    }
-    function places() {
-      const rendered2 = new Map(cells);
-      for (const part of context2.parts()) {
-        const props = part.props;
-        if (part.el && cells.has(part.el) && typeof props.row === "number" && typeof props.col === "number") {
-          rendered2.set(part.el, { row: props.row, col: props.col });
-        }
-      }
-      return rendered2;
-    }
-    function elementAt(cell) {
-      let found2;
-      for (const [el, place2] of places()) {
-        if (sameCell(place2, cell)) {
-          found2 = el;
-        }
-      }
-      return found2;
-    }
-    function focusElement(cell) {
-      const el = elementAt(cell);
-      if (el?.isConnected) {
-        pending3 = null;
-        if (el.ownerDocument.activeElement !== el) {
-          el.focus({ preventScroll: false });
-        }
-      } else {
-        pending3 = cell;
-      }
-    }
-    const api = {
-      /** The active cell, which has the tab stop. */
-      active: active2,
-      /**
-       * `"0"` for the active cell, else `"-1"`, for a `tabindex` attribute. Before
-       * the grid is entered, the first cell that isn't disabled has it, row by row.
-       */
-      tabIndex(state, cell) {
-        return sameCell(
-          state[options.key] ?? firstAllowed(state),
-          cell
-        ) ? "0" : "-1";
-      },
-      /** Whether a cell is the active one. */
-      isActive(state, cell) {
-        return sameCell(state[options.key], cell);
-      },
-      /** Where a joined cell's element is now, like the one under a dragging pointer. */
-      placeOf: (el) => places().get(el),
-      /** Joins a rendered cell, so focus can reach it. Return its cleanup from the slot's `bind`. */
-      bind(el, cell) {
-        cells.delete(el);
-        cells.set(el, { row: cell.row, col: cell.col });
-        if (sameCell(pending3, cell)) {
-          queueMicrotask(() => sameCell(pending3, cell) && focusElement(cell));
-        }
-        return () => {
-          cells.delete(el);
-        };
-      },
-      /** Makes a cell active and focuses it, scrolling it in through `reveal` first. */
-      focus(cell, details = {
-        reason: "imperative"
-      }) {
-        if (!allowed(cell)) {
-          return false;
-        }
-        const from = active2();
-        if (!sameCell(from, cell)) {
-          store.set({
-            [options.key]: { row: cell.row, col: cell.col }
-          });
-        }
-        options.reveal?.(cell);
-        focusElement(cell);
-        if (!sameCell(from, cell)) {
-          options.onMove?.(cell, {
-            from,
-            reason: details.reason,
-            event: details.event,
-            shift: !!details.shift
-          });
-        }
-        return true;
-      },
-      /**
-       * Handles a key pressed in the grid and returns whether it moved. Arrows
-       * move a cell, flipped left to right in right-to-left text; Home and End
-       * go to the row's ends, or with Control (Command on a Mac) the grid's;
-       * Page Up and Page Down move `pageSize` rows.
-       */
-      keydown(event) {
-        if (event.defaultPrevented || event.altKey) {
-          return false;
-        }
-        const from = active2() ?? firstAllowed(store.get());
-        if (!from) {
-          return false;
-        }
-        const rtl = event.target instanceof Element && isRTL(event.target);
-        const page = options.pageSize?.() ?? 10;
-        const last = { row: options.rows() - 1, col: options.cols() - 1 };
-        let to;
-        const ctrl = event.ctrlKey || event.metaKey;
-        if (event.key === "ArrowUp" && !ctrl) {
-          to = step(from, -1, 0);
-        } else if (event.key === "ArrowDown" && !ctrl) {
-          to = step(from, 1, 0);
-        } else if (event.key === "ArrowLeft" && !ctrl) {
-          to = step(from, 0, rtl ? 1 : -1);
-        } else if (event.key === "ArrowRight" && !ctrl) {
-          to = step(from, 0, rtl ? -1 : 1);
-        } else if (event.key === "Home") {
-          to = ctrl ? end(true) : step({ row: from.row, col: -1 }, 0, 1);
-        } else if (event.key === "End") {
-          to = ctrl ? end(false) : step({ row: from.row, col: last.col + 1 }, 0, -1);
-        } else if (event.key === "PageUp") {
-          to = step(
-            { row: Math.max(0, from.row - page) + 1, col: from.col },
-            -1,
-            0
-          );
-        } else if (event.key === "PageDown") {
-          to = step(
-            { row: Math.min(last.row, from.row + page) - 1, col: from.col },
-            1,
-            0
-          );
-        }
-        if (!to) {
-          return false;
-        }
-        event.preventDefault();
-        return api.focus(to, {
-          reason: "list-navigation",
-          event,
-          shift: event.shiftKey
-        });
-      }
-    };
-    return api;
-  }
-
-  // node_modules/@ui-sdk/core/dist/index.js
-  init_selects();
-
-  // src/desktop/componentes/grade-primitivo.ts
-  var grade = definePrimitive({
-    name: "grade",
-    options: { linhas: "number", colunas: "number", porPagina: "number", onAbrir: "callback" },
-    state: (_opcoes) => ({ ativa: null }),
-    api: (context2) => {
-      const foco = createGridFocus(context2, {
-        key: "ativa",
-        rows: () => context2.options().linhas,
-        cols: () => context2.options().colunas,
-        pageSize: () => context2.options().porPagina ?? 10
-      });
-      context2.onOptions((opcoes) => {
-        const ativa = context2.store.get().ativa;
-        if (ativa && (ativa.row >= opcoes.linhas || ativa.col >= opcoes.colunas)) {
-          context2.store.set({ ativa: null });
-        }
-      });
-      return {
-        foco,
-        abrir: (linha) => context2.options().onAbrir?.(linha)
-      };
-    },
-    slots: (slot) => ({
-      root: slot({
-        role: "grid",
-        keys: { none: "O foco fica na célula, e o keydown dela trata as teclas." }
-      }),
-      linha: slot({
-        props: { id: "string" },
-        role: "row"
-      }),
-      titulo: slot({
-        props: { id: "string" },
-        role: "columnheader"
-      }),
-      celula: slot({
-        props: { id: "string", row: "number", col: "number" },
-        role: "gridcell",
-        focus: "roving",
-        selects: selects({ ativa: byCell }),
-        keys: ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Home", "End", "mod+Home", "mod+End", "PageUp", "PageDown", "Enter"],
-        attrs: (state, { props, api }) => ({
-          tabindex: api.foco.tabIndex(state, props),
-          "data-ativa": api.foco.isActive(state, props) ? "" : void 0
-        }),
-        press: ({ api, props }) => api.abrir(props.row),
-        on: {
-          keydown: (evento, { api, props }) => {
-            if (api.foco.keydown(evento)) return;
-            if (evento.key === "Enter") {
-              evento.preventDefault();
-              api.abrir(props.row);
-            }
-          },
-          pointerdown: (evento, { api, props }) => {
-            api.foco.focus(props, { reason: "item-press", event: evento });
-          }
-        },
-        bind: (el, { api, props }) => api.foco.bind(el, props)
-      })
-    }),
-    agent: { actions: ["abrir"] }
-  });
-
-  // src/desktop/componentes/Grade.tsx
-  var import_jsx_runtime22 = __toESM(require_jsx_runtime(), 1);
-  var {
-    Root: Raiz,
-    Linha: Linha2,
-    Titulo,
-    Celula
-  } = createParts(grade, {
-    root: "table",
-    linha: "tr",
-    titulo: "th",
-    celula: "td"
-  });
-  var ALINHAR = {
-    esquerda: "tw:text-left",
-    centro: "tw:text-center",
-    direita: "tw:text-right tw:tabular-nums"
-  };
-  function Grade({ rotulo, colunas, linhas, total, primeira = 0, salto = 10, ocupada, aoAbrir, vazio, controle }) {
-    const prefixo = React21.useId();
-    const rolagem = React21.useRef(null);
-    React21.useImperativeHandle(controle, () => ({
-      focar() {
-        const celulas = rolagem.current?.querySelectorAll('[data-slot="grade-celula"]');
-        if (!celulas?.length) return;
-        const ativa = Array.from(celulas).find((celula) => celula.tabIndex === 0);
-        (ativa ?? celulas[0])?.focus();
-      }
-    }));
-    return /* @__PURE__ */ (0, import_jsx_runtime22.jsxs)(
-      "div",
-      {
-        ref: rolagem,
-        "aria-busy": ocupada || void 0,
-        className: "tw:min-h-0 tw:flex-1 tw:overflow-auto tw:rounded-lg tw:border tw:border-line tw:bg-paper",
-        children: [
-          /* @__PURE__ */ (0, import_jsx_runtime22.jsxs)(
-            Raiz,
-            {
-              linhas: linhas.length,
-              colunas: colunas.length,
-              porPagina: salto,
-              onAbrir: (indice) => {
-                const linha = linhas[indice];
-                if (linha) aoAbrir?.(linha);
-              },
-              "aria-label": rotulo,
-              "aria-rowcount": total === void 0 ? void 0 : total + 1,
-              className: cx("tw:w-full tw:text-passo", ocupada && "tw:opacity-60"),
-              children: [
-                /* @__PURE__ */ (0, import_jsx_runtime22.jsx)("thead", { children: /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(Linha2, { id: prefixo + "titulos", "aria-rowindex": 1, children: colunas.map((coluna) => /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(
-                  Titulo,
-                  {
-                    id: prefixo + "t:" + coluna.id,
-                    className: cx(
-                      "tw:sticky tw:top-0 tw:z-1 tw:border-b tw:border-line tw:bg-header tw:p-(--fx-cabeca) tw:font-semibold tw:whitespace-nowrap tw:text-muted",
-                      ALINHAR[coluna.alinhar ?? "esquerda"],
-                      coluna.estreita && "tw:w-px"
-                    ),
-                    children: coluna.rotulo
-                  },
-                  coluna.id
-                )) }) }),
-                /* @__PURE__ */ (0, import_jsx_runtime22.jsx)("tbody", { children: linhas.map((linha, indice) => /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(
-                  Linha2,
-                  {
-                    id: prefixo + "l:" + linha.chave,
-                    "aria-rowindex": primeira + indice + 2,
-                    className: "tw:group",
-                    children: colunas.map((coluna, posicao) => /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(
-                      Celula,
-                      {
-                        id: prefixo + "c:" + linha.chave + ":" + posicao,
-                        row: indice,
-                        col: posicao,
-                        className: cx(
-                          "tw:border-b tw:border-grid-line tw:p-(--fx-celula) tw:outline-none tw:group-hover:bg-hover",
-                          "tw:focus-visible:bg-selected-cell tw:focus-visible:shadow-celula",
-                          ALINHAR[coluna.alinhar ?? "esquerda"],
-                          coluna.estreita && "tw:whitespace-nowrap"
-                        ),
-                        children: linha.celulas[posicao] ?? ""
-                      },
-                      coluna.id
-                    ))
-                  },
-                  linha.chave
-                )) })
-              ]
-            }
-          ),
-          linhas.length === 0 && !ocupada && vazio
-        ]
-      }
-    );
-  }
-
-  // node_modules/@ui-sdk/core/dist/components/pagination/pagination-range.js
-  var count = (value, fallback) => Number.isFinite(value) ? Math.max(0, Math.floor(value)) : fallback;
-  var span = (start, end) => Array.from({ length: end - start + 1 }, (_, index) => start + index);
-  function paginationRange({
-    page,
-    pageCount,
-    siblings,
-    boundaries
-  }) {
-    const total = count(pageCount, 0);
-    const around = count(siblings, 1);
-    const ends = count(boundaries, 1);
-    if (total === 0) {
-      return [];
-    }
-    const current = clampPage(page, total);
-    const slots = 2 * ends + 2 * around + 3;
-    if (total <= slots) {
-      return span(1, total);
-    }
-    const start = Math.min(
-      Math.max(current - around, ends + 2),
-      total - ends - 1 - 2 * around
-    );
-    const end = start + 2 * around;
-    return [
-      ...span(1, ends),
-      start > ends + 2 ? "ellipsis-start" : ends + 1,
-      ...span(start, end),
-      end < total - ends - 1 ? "ellipsis-end" : total - ends,
-      ...span(total - ends + 1, total)
-    ];
-  }
-  function clampPage(page, pageCount) {
-    if (!Number.isFinite(page)) {
-      return 1;
-    }
-    return Math.min(Math.max(Math.round(page), 1), Math.max(1, pageCount));
-  }
-  function pageCountOf(total, pageSize) {
-    if (!Number.isFinite(total) || !Number.isFinite(pageSize) || pageSize <= 0) {
-      return 1;
-    }
-    return Math.max(1, Math.ceil(total / pageSize));
-  }
-
-  // node_modules/@ui-sdk/core/dist/components/pagination/pagination.js
-  var currentPage = (state) => clampPage(state.page, state.pageCount);
-  function stepTarget(state, step, holds2 = true) {
-    if (holds2 && state.held?.step === step) {
-      return { page: state.held.page, disabled: false };
-    }
-    const page = currentPage(state);
-    const target = {
-      previous: page - 1,
-      next: page + 1,
-      first: 1,
-      last: state.pageCount
-    }[step];
-    const atEnd = step === "previous" || step === "first" ? page === 1 : page === state.pageCount;
-    return { page: clampPage(target, state.pageCount), disabled: atEnd };
-  }
-  function stepPart(state, step) {
-    const target = stepTarget(state, step);
-    return state.disabled ? { ...target, disabled: true } : target;
-  }
-  function partAttrs(state, page, disabled) {
-    const disabledAttrs = {
-      "aria-disabled": disabled ? "true" : void 0,
-      "data-disabled": disabled ? "" : void 0
-    };
-    if (!state.getHref) {
-      return { type: "button", ...disabledAttrs };
-    }
-    if (disabled) {
-      return { tabindex: "-1", ...disabledAttrs };
-    }
-    return { href: state.getHref(page) };
-  }
-  var settings = (options) => ({
-    pageCount: options.pageCount !== void 0 ? Math.max(1, Math.floor(options.pageCount) || 1) : options.total !== void 0 ? pageCountOf(options.total, options.pageSize ?? 10) : 1,
-    siblings: options.siblings ?? 1,
-    boundaries: options.boundaries ?? 1,
-    getHref: options.getHref,
-    disabled: !!options.disabled
-  });
-  var paginationPrimitive = /* @__PURE__ */ definePrimitive({
-    name: "pagination",
-    options: {
-      page: "number",
-      defaultPage: "number",
-      onPageChange: "callback",
-      pageCount: "number",
-      total: "number",
-      pageSize: "number",
-      siblings: "number",
-      boundaries: "number",
-      getHref: "value",
-      disabled: "boolean",
-      controller: "value"
-    },
-    state: (options) => ({
-      page: options.page ?? options.defaultPage ?? 1,
-      held: null,
-      ...settings(options)
-    }),
-    controlled: ["page"],
-    sync: (options) => ({
-      ...options.page === void 0 ? {} : { page: options.page },
-      ...settings(options)
-    }),
-    api: (context2) => {
-      const { store, element } = context2;
-      const change = createChange(context2);
-      let cached2;
-      function items() {
-        const state = store.get();
-        const page = currentPage(state);
-        const key = `${page}:${state.pageCount}:${state.siblings}:${state.boundaries}`;
-        if (cached2?.key !== key) {
-          cached2 = {
-            key,
-            items: paginationRange({
-              ...state,
-              page,
-              pageCount: state.pageCount
-            })
-          };
-        }
-        return cached2.items;
-      }
-      function keepFocus(pressed) {
-        const root = element("root");
-        const doc = root?.ownerDocument;
-        if (!pressed || !doc || !root.contains(doc.activeElement)) {
-          return;
-        }
-        requestAnimationFrame(() => {
-          if (doc.activeElement && doc.activeElement !== doc.body) {
-            return;
-          }
-          const page = currentPage(store.get());
-          const target = pressed.el.isConnected ? pressed.el : pressed.slot === "link" ? elements(context2, "link").find(
-            (link) => link.props?.page === page
-          )?.el : element(pressed.slot);
-          target?.focus({ preventScroll: true });
-        });
-      }
-      function go(page, reason, event, pressed) {
-        const state = store.get();
-        const target = clampPage(page, state.pageCount);
-        if (target === currentPage(state)) {
-          return false;
-        }
-        keepFocus(pressed);
-        return change("page", target, { reason, event });
-      }
-      const step = (kind) => ({ reason = "imperative", event } = {}) => {
-        const target = stepTarget(store.get(), kind, false);
-        return !target.disabled && go(target.page, reason, event);
-      };
-      return {
-        getPage: () => currentPage(store.get()),
-        getPageCount: () => store.get().pageCount,
-        setPage: (page, { reason = "imperative", event } = {}) => go(page, reason, event),
-        next: step("next"),
-        previous: step("previous"),
-        first: step("first"),
-        last: step("last"),
-        internal: {
-          items,
-          // A press on a page link or a step part. A link pressed with a
-          // modifier opens elsewhere and leaves the page as it is. A canceled
-          // change stops a link from navigating.
-          press(slot, target, event, el) {
-            if (target.disabled) {
-              return event?.preventDefault();
-            }
-            if (opensElsewhere(event, el) || target.page === currentPage(store.get())) {
-              return;
-            }
-            const reason = slot === "link" ? "item-press" : `${slot}-press`;
-            if (slot !== "link" && el?.matches("a[href]")) {
-              store.set({ held: { step: slot, page: target.page } });
-              setTimeout(() => store.set({ held: null }));
-            }
-            if (!go(target.page, reason, event, el && { el, slot })) {
-              event?.preventDefault();
-            }
-          }
-        }
-      };
-    },
-    slots: (slot) => {
-      const rangeState = (state, { api }) => ({
-        page: currentPage(state),
-        pageCount: state.pageCount,
-        items: api.internal.items()
-      });
-      const stepSlot = (kind) => slot({
-        role: (state) => state.getHref && stepPart(state, kind).disabled ? "link" : void 0,
-        roles: ["link"],
-        focus: "native",
-        state: (state) => stepPart(state, kind),
-        attrs: (state) => {
-          const target = stepPart(state, kind);
-          return partAttrs(state, target.page, target.disabled);
-        },
-        press: ({ api, store, el }, event) => api.internal.press(kind, stepPart(store.get(), kind), event, el)
-      });
-      return {
-        root: slot({
-          // A <nav>, or a web component, which needs the role.
-          role: "navigation",
-          state: rangeState,
-          attrs: (state) => ({
-            "data-disabled": state.disabled ? "" : void 0
-          })
-        }),
-        list: slot({
-          // Safari drops list semantics from lists styled with `list-style: none`, like Tailwind's reset does.
-          role: "list",
-          state: rangeState
-        }),
-        item: slot({ role: "listitem" }),
-        link: slot({
-          props: { page: "number" },
-          role: (state) => state.getHref && state.disabled ? "link" : void 0,
-          roles: ["link"],
-          focus: "native",
-          state: (state, { props }) => ({
-            page: props.page,
-            current: props.page === currentPage(state)
-          }),
-          attrs: (state, { props }) => {
-            const current = props.page === currentPage(state);
-            return {
-              ...partAttrs(state, props.page, state.disabled),
-              "aria-current": current ? "page" : void 0,
-              "data-current": current ? "" : void 0
-            };
-          },
-          press: ({ api, props, store, el }, event) => api.internal.press(
-            "link",
-            { page: props.page, disabled: store.get().disabled },
-            event,
-            el
-          )
-        }),
-        previous: stepSlot("previous"),
-        next: stepSlot("next"),
-        first: stepSlot("first"),
-        last: stepSlot("last"),
-        // Only the gap's look. The links on each side already say which pages there are.
-        ellipsis: slot({ attrs: () => ({ "aria-hidden": "true" }) })
-      };
-    },
-    agent: {
-      actions: ["setPage", "next", "previous", "first", "last"],
-      reveals: true
-    }
-  });
-  var pagination = paginationPrimitive;
-
-  // node_modules/@ui-sdk/react/dist/pagination.js
-  var import_jsx_runtime23 = __toESM(require_jsx_runtime(), 1);
-  var parts6 = createParts(pagination, {
-    root: "nav",
-    list: "ul",
-    item: "li",
-    ellipsis: "span"
-  });
-  function useTag() {
-    return useHandle(pagination).state.getHref ? "a" : "button";
-  }
-  var Pagination = parts6.Root;
-  var PaginationList = parts6.List;
-  var PaginationItem = parts6.Item;
-  function PaginationLink({
-    page,
-    children = page,
-    ...props
-  }) {
-    return usePart(
-      pagination,
-      "link",
-      { page, id: String(page) },
-      { ...props, children },
-      useTag()
-    );
-  }
-  function useStep(name, props) {
-    return usePart(pagination, name, {}, props, useTag());
-  }
-  function PaginationPrevious(props) {
-    return useStep("previous", props);
-  }
-  function PaginationNext(props) {
-    return useStep("next", props);
-  }
-  function PaginationEllipsis({ children = "…", ...props }) {
-    return /* @__PURE__ */ (0, import_jsx_runtime23.jsx)(parts6.Ellipsis, { ...props, children });
-  }
-
-  // src/desktop/componentes/Paginacao.tsx
-  var import_jsx_runtime24 = __toESM(require_jsx_runtime(), 1);
-  var ITEM = "tw:inline-flex tw:h-campo tw:min-w-(--fx-campo) tw:items-center tw:justify-center tw:rounded-md tw:border tw:border-transparent tw:px-1.5 tw:text-passo tw:tabular-nums tw:text-ink tw:outline-none tw:hover:bg-hover tw:focus-visible:border-accent tw:focus-visible:shadow-foco tw:data-current:border-line-strong tw:data-current:bg-paper tw:data-current:font-semibold tw:data-disabled:opacity-55";
-  function Paginacao({ total, porPagina, pagina, aoMudar }) {
-    return /* @__PURE__ */ (0, import_jsx_runtime24.jsx)(Pagination, { "aria-label": "Páginas", total, pageSize: porPagina, page: pagina, onPageChange: aoMudar, children: /* @__PURE__ */ (0, import_jsx_runtime24.jsx)(PaginationList, { className: "tw:flex tw:items-center tw:gap-0.5", children: ({ items }) => /* @__PURE__ */ (0, import_jsx_runtime24.jsxs)(import_jsx_runtime24.Fragment, { children: [
-      /* @__PURE__ */ (0, import_jsx_runtime24.jsx)(PaginationItem, { children: /* @__PURE__ */ (0, import_jsx_runtime24.jsx)(PaginationPrevious, { className: ITEM, children: "Anterior" }) }),
-      items.map((item) => /* @__PURE__ */ (0, import_jsx_runtime24.jsx)(PaginationItem, { children: typeof item === "number" ? /* @__PURE__ */ (0, import_jsx_runtime24.jsx)(PaginationLink, { page: item, className: ITEM }) : /* @__PURE__ */ (0, import_jsx_runtime24.jsx)(PaginationEllipsis, { className: "tw:px-1 tw:text-muted" }) }, item)),
-      /* @__PURE__ */ (0, import_jsx_runtime24.jsx)(PaginationItem, { children: /* @__PURE__ */ (0, import_jsx_runtime24.jsx)(PaginationNext, { className: ITEM, children: "Próxima" }) })
-    ] }) }) });
-  }
-
-  // src/desktop/componentes/Vazio.tsx
-  var import_jsx_runtime25 = __toESM(require_jsx_runtime(), 1);
-  function Vazio({ titulo, texto: texto2, children }) {
-    return /* @__PURE__ */ (0, import_jsx_runtime25.jsxs)("div", { className: "tw:flex tw:flex-col tw:items-center tw:gap-1 tw:px-6 tw:py-10 tw:text-center", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime25.jsx)("p", { className: "tw:text-cromado-titulo tw:font-semibold tw:text-ink", children: titulo }),
-      texto2 && /* @__PURE__ */ (0, import_jsx_runtime25.jsx)("p", { className: "tw:max-w-90 tw:text-passo tw:text-muted", children: texto2 }),
-      children && /* @__PURE__ */ (0, import_jsx_runtime25.jsx)("div", { className: "tw:mt-3", children })
-    ] });
-  }
-
-  // src/desktop/tela/JanelaDoFormulario.tsx
-  var React24 = __toESM(require_react(), 1);
+  // src/desktop/tela/JanelaDoComando.tsx
+  var React22 = __toESM(require_react(), 1);
 
   // node_modules/@ui-sdk/core/dist/components/dialog/dialog-api.js
   init_keyboard();
@@ -45122,9 +43990,9 @@
   var import_react6 = __toESM(require_react(), 1);
 
   // node_modules/@ui-sdk/react/dist/dialog-parts.js
-  var React22 = __toESM(require_react(), 1);
-  var import_jsx_runtime26 = __toESM(require_jsx_runtime(), 1);
-  var TriggerContext = React22.createContext(null);
+  var React20 = __toESM(require_react(), 1);
+  var import_jsx_runtime21 = __toESM(require_jsx_runtime(), 1);
+  var TriggerContext = React20.createContext(null);
   var text = (state) => state.text;
   function dialogParts(primitive, name, viewport) {
     const parts8 = createParts(primitive, {
@@ -45133,7 +44001,7 @@
       close: "button",
       trigger: "button"
     });
-    const ContainerContext4 = React22.createContext(void 0);
+    const ContainerContext4 = React20.createContext(void 0);
     function Root({
       children,
       container,
@@ -45141,7 +44009,7 @@
     }) {
       const handle = usePrimitive(primitive, options);
       useControllerEntry(options.controller, handle);
-      return /* @__PURE__ */ (0, import_jsx_runtime26.jsx)(HandleScope, { handle, children: /* @__PURE__ */ (0, import_jsx_runtime26.jsx)(ContainerContext4.Provider, { value: container, children }) });
+      return /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(HandleScope, { handle, children: /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(ContainerContext4.Provider, { value: container, children }) });
     }
     function Trigger({
       controller,
@@ -45169,18 +44037,18 @@
           disabled: !!disabled
         }
       );
-      return /* @__PURE__ */ (0, import_jsx_runtime26.jsx)(TriggerContext.Provider, { value: { shortcut }, children: /* @__PURE__ */ (0, import_jsx_runtime26.jsx)(
+      return /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(TriggerContext.Provider, { value: { shortcut }, children: /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(
         Connected,
         {
           primitive,
           controller,
           fallback: unconnected,
-          children: /* @__PURE__ */ (0, import_jsx_runtime26.jsx)(parts8.Trigger, { ...props })
+          children: /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(parts8.Trigger, { ...props })
         }
       ) });
     }
     function Backdrop(props) {
-      const target = usePopupContainer(React22.useContext(ContainerContext4));
+      const target = usePopupContainer(React20.useContext(ContainerContext4));
       const element = usePart(primitive, "backdrop", {}, props);
       return element && renderPopup(element, target);
     }
@@ -45210,9 +44078,9 @@
       return element && (inline ? element : renderPopup(element, target));
     }
     function Shortcut(props) {
-      const trigger = React22.useContext(TriggerContext);
+      const trigger = React20.useContext(TriggerContext);
       if (useNearest(primitive)) {
-        return /* @__PURE__ */ (0, import_jsx_runtime26.jsx)(ShortcutPart, { inherited: trigger?.shortcut, ...props });
+        return /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(ShortcutPart, { inherited: trigger?.shortcut, ...props });
       }
       if (trigger) {
         return null;
@@ -45246,35 +44114,35 @@
   }
 
   // node_modules/@ui-sdk/react/dist/dialog.js
-  var import_jsx_runtime27 = __toESM(require_jsx_runtime(), 1);
-  var parts7 = dialogParts(dialog, "Dialog", sheetViewport);
-  var Dialog = parts7.Root;
-  var DialogBackdrop = parts7.Backdrop;
-  var DialogContent = parts7.Content;
-  var DialogTitle = parts7.Title;
-  var DialogDescription = parts7.Description;
-  var DialogClose = parts7.Close;
-  var DialogShortcut = parts7.Shortcut;
+  var import_jsx_runtime22 = __toESM(require_jsx_runtime(), 1);
+  var parts6 = dialogParts(dialog, "Dialog", sheetViewport);
+  var Dialog = parts6.Root;
+  var DialogBackdrop = parts6.Backdrop;
+  var DialogContent = parts6.Content;
+  var DialogTitle = parts6.Title;
+  var DialogDescription = parts6.Description;
+  var DialogClose = parts6.Close;
+  var DialogShortcut = parts6.Shortcut;
 
   // src/desktop/componentes/Janela.tsx
-  var React23 = __toESM(require_react(), 1);
-  var import_jsx_runtime28 = __toESM(require_jsx_runtime(), 1);
-  var PedidosDaJanela = React23.createContext({ pedirFechamento: () => {
+  var React21 = __toESM(require_react(), 1);
+  var import_jsx_runtime23 = __toESM(require_jsx_runtime(), 1);
+  var PedidosDaJanela = React21.createContext({ pedirFechamento: () => {
   } });
   function useJanela() {
-    return React23.useContext(PedidosDaJanela);
+    return React21.useContext(PedidosDaJanela);
   }
   function Janela({ aberta, titulo, largura = 480, suja = false, aoFechar, rodape, children }) {
-    const conteudo = React23.useRef(null);
-    const [perguntando, setPerguntando] = React23.useState(false);
+    const conteudo = React21.useRef(null);
+    const [perguntando, setPerguntando] = React21.useState(false);
     const daTela = useLugarDosAtalhos();
-    const lugar = React23.useMemo(() => ({ ...daTela, camada: conteudo }), [daTela]);
-    React23.useEffect(() => {
+    const lugar = React21.useMemo(() => ({ ...daTela, camada: conteudo }), [daTela]);
+    React21.useEffect(() => {
       if (!aberta || !suja) setPerguntando(false);
     }, [aberta, suja]);
-    const antesDaPergunta = React23.useRef(null);
-    const corpo = React23.useRef(null);
-    const perguntar = React23.useCallback(() => {
+    const antesDaPergunta = React21.useRef(null);
+    const corpo = React21.useRef(null);
+    const perguntar = React21.useCallback(() => {
       const comFoco = document.activeElement;
       antesDaPergunta.current = comFoco instanceof HTMLElement ? comFoco : null;
       setPerguntando(true);
@@ -45285,11 +44153,11 @@
       alvo?.focus();
       setPerguntando(false);
     }
-    const pedidos = React23.useMemo(
+    const pedidos = React21.useMemo(
       () => ({ pedirFechamento: () => suja ? perguntar() : aoFechar() }),
       [suja, aoFechar, perguntar]
     );
-    return /* @__PURE__ */ (0, import_jsx_runtime28.jsxs)(
+    return /* @__PURE__ */ (0, import_jsx_runtime23.jsxs)(
       Dialog,
       {
         open: aberta,
@@ -45301,34 +44169,34 @@
         dismissible: !suja,
         onDismissAttempt: perguntar,
         children: [
-          /* @__PURE__ */ (0, import_jsx_runtime28.jsx)(DialogBackdrop, { className: "tw:absolute tw:inset-0 tw:z-2 tw:bg-veu" }),
-          /* @__PURE__ */ (0, import_jsx_runtime28.jsx)(
+          /* @__PURE__ */ (0, import_jsx_runtime23.jsx)(DialogBackdrop, { className: "tw:absolute tw:inset-0 tw:z-2 tw:bg-veu" }),
+          /* @__PURE__ */ (0, import_jsx_runtime23.jsx)(
             DialogContent,
             {
               ref: conteudo,
               inline: true,
               style: { width: largura },
               className: "tw:absolute tw:top-12 tw:left-1/2 tw:z-3 tw:flex tw:max-h-[calc(100%-4rem)] tw:max-w-[calc(100%-2rem)] tw:-translate-x-1/2 tw:flex-col tw:overflow-hidden tw:rounded-lg tw:border tw:border-line tw:bg-paper tw:text-ink tw:shadow-flutuante tw:outline-none",
-              children: /* @__PURE__ */ (0, import_jsx_runtime28.jsx)(LugarDosAtalhosProvider, { value: lugar, children: /* @__PURE__ */ (0, import_jsx_runtime28.jsxs)(PedidosDaJanela.Provider, { value: pedidos, children: [
-                /* @__PURE__ */ (0, import_jsx_runtime28.jsx)(DialogTitle, { className: "tw:shrink-0 tw:border-b tw:border-line tw:bg-header tw:px-3 tw:py-2 tw:text-cromado-titulo tw:font-semibold", children: titulo }),
-                /* @__PURE__ */ (0, import_jsx_runtime28.jsx)("div", { ref: corpo, className: "tw:min-h-0 tw:flex-1 tw:overflow-auto tw:p-3", children }),
+              children: /* @__PURE__ */ (0, import_jsx_runtime23.jsx)(LugarDosAtalhosProvider, { value: lugar, children: /* @__PURE__ */ (0, import_jsx_runtime23.jsxs)(PedidosDaJanela.Provider, { value: pedidos, children: [
+                /* @__PURE__ */ (0, import_jsx_runtime23.jsx)(DialogTitle, { className: "tw:shrink-0 tw:border-b tw:border-line tw:bg-header tw:px-3 tw:py-2 tw:text-cromado-titulo tw:font-semibold", children: titulo }),
+                /* @__PURE__ */ (0, import_jsx_runtime23.jsx)("div", { ref: corpo, className: "tw:min-h-0 tw:flex-1 tw:overflow-auto tw:p-3", children }),
                 perguntando ? (
                   // As chaves separam os dois rodapés: sem elas o React reaproveita o botão
                   // apertado, que viraria o Gravar ainda dentro do mesmo clique.
-                  /* @__PURE__ */ (0, import_jsx_runtime28.jsxs)(
+                  /* @__PURE__ */ (0, import_jsx_runtime23.jsxs)(
                     "div",
                     {
                       role: "alert",
                       className: "tw:flex tw:shrink-0 tw:items-center tw:justify-end tw:gap-2 tw:border-t tw:border-line tw:bg-header tw:px-3 tw:py-2",
                       children: [
-                        /* @__PURE__ */ (0, import_jsx_runtime28.jsx)("span", { className: "tw:mr-auto tw:font-medium tw:text-atencao", children: "Há alterações não gravadas." }),
-                        /* @__PURE__ */ (0, import_jsx_runtime28.jsx)(Botao, { autoFocus: true, onClick: continuar, children: "Continuar editando" }),
-                        /* @__PURE__ */ (0, import_jsx_runtime28.jsx)(Botao, { variante: "perigo", onClick: aoFechar, children: "Descartar" })
+                        /* @__PURE__ */ (0, import_jsx_runtime23.jsx)("span", { className: "tw:mr-auto tw:font-medium tw:text-atencao", children: "Há alterações não gravadas." }),
+                        /* @__PURE__ */ (0, import_jsx_runtime23.jsx)(Botao, { autoFocus: true, onClick: continuar, children: "Continuar editando" }),
+                        /* @__PURE__ */ (0, import_jsx_runtime23.jsx)(Botao, { variante: "perigo", onClick: aoFechar, children: "Descartar" })
                       ]
                     },
                     "pergunta"
                   )
-                ) : rodape && /* @__PURE__ */ (0, import_jsx_runtime28.jsx)(
+                ) : rodape && /* @__PURE__ */ (0, import_jsx_runtime23.jsx)(
                   "div",
                   {
                     className: "tw:flex tw:shrink-0 tw:items-center tw:justify-end tw:gap-2 tw:border-t tw:border-line tw:bg-header tw:px-3 tw:py-2",
@@ -45344,21 +44212,1279 @@
     );
   }
 
-  // src/desktop/tela/JanelaDoFormulario.tsx
-  var import_jsx_runtime29 = __toESM(require_jsx_runtime(), 1);
+  // src/desktop/tela/JanelaDoComando.tsx
+  var import_jsx_runtime24 = __toESM(require_jsx_runtime(), 1);
   function Cancelar() {
     const janela = useJanela();
-    return /* @__PURE__ */ (0, import_jsx_runtime29.jsx)(Botao, { onClick: janela.pedirFechamento, children: "Cancelar" });
+    return /* @__PURE__ */ (0, import_jsx_runtime24.jsx)(Botao, { onClick: janela.pedirFechamento, children: "Cancelar" });
+  }
+  function JanelaDoComando({ fonte, chave, comando, aoFechar, aoConcluir }) {
+    const idDoFormulario = React22.useId();
+    const [erros, setErros] = React22.useState({});
+    const [geral, setGeral] = React22.useState("");
+    const [pergunta, setPergunta] = React22.useState("");
+    const [enviando, setEnviando] = React22.useState(false);
+    const enviado = React22.useRef({});
+    async function enviar(dados) {
+      if (!comando || !fonte.comando || enviando) return;
+      setEnviando(true);
+      setGeral("");
+      try {
+        const resultado = await fonte.comando(comando.nome, chave, dados);
+        if (resultado.ok) {
+          aoConcluir(resultado.chave);
+          return;
+        }
+        enviado.current = dados;
+        setErros(resultado.erros ?? {});
+        setGeral(resultado.geral ?? "");
+        setPergunta(resultado.confirmar ?? "");
+      } catch (erro) {
+        setGeral(mensagemDe(erro));
+      }
+      setEnviando(false);
+    }
+    React22.useEffect(() => {
+      setErros({});
+      setGeral("");
+      setPergunta("");
+      setEnviando(false);
+      if (comando && !comando.campos?.length) void enviar({});
+    }, [comando]);
+    function submeter(evento) {
+      evento.preventDefault();
+      const dados = {};
+      for (const [nome, valor] of new FormData(evento.currentTarget)) {
+        if (typeof valor === "string") dados[nome] = valor;
+      }
+      void enviar(dados);
+    }
+    return /* @__PURE__ */ (0, import_jsx_runtime24.jsx)(
+      Janela,
+      {
+        aberta: comando !== null,
+        titulo: comando?.rotulo ?? "",
+        aoFechar,
+        rodape: /* @__PURE__ */ (0, import_jsx_runtime24.jsxs)(import_jsx_runtime24.Fragment, { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime24.jsx)(Cancelar, {}),
+          pergunta ? /* @__PURE__ */ (0, import_jsx_runtime24.jsx)(
+            Botao,
+            {
+              autoFocus: true,
+              variante: "perigo",
+              disabled: enviando,
+              "aria-busy": enviando || void 0,
+              onClick: () => void enviar({ ...enviado.current, confirmado: "S" }),
+              children: "Confirmar"
+            }
+          ) : (
+            // Sem campos não há o que continuar: o envio já saiu ao abrir.
+            comando?.campos?.length ? /* @__PURE__ */ (0, import_jsx_runtime24.jsx)(Botao, { type: "submit", form: idDoFormulario, variante: "primario", disabled: enviando, "aria-busy": enviando || void 0, children: "Continuar" }) : null
+          )
+        ] }),
+        children: /* @__PURE__ */ (0, import_jsx_runtime24.jsxs)("form", { id: idDoFormulario, onSubmit: submeter, className: "tw:flex tw:flex-col tw:gap-3", children: [
+          geral && /* @__PURE__ */ (0, import_jsx_runtime24.jsx)(Aviso, { tom: "erro", children: geral }),
+          pergunta ? /* @__PURE__ */ (0, import_jsx_runtime24.jsx)(Aviso, { tom: "atencao", children: pergunta }) : comando?.campos?.map((campo) => /* @__PURE__ */ (0, import_jsx_runtime24.jsx)(Campo, { nome: campo.id, rotulo: campo.rotulo, erro: erros[campo.id], children: /* @__PURE__ */ (0, import_jsx_runtime24.jsx)(
+            ControleDoCampo,
+            {
+              campo,
+              aoMudar: () => setErros(({ [campo.id]: _corrigido, ...outros }) => outros)
+            }
+          ) }, campo.id)),
+          enviando && !comando?.campos?.length && !pergunta && /* @__PURE__ */ (0, import_jsx_runtime24.jsx)("p", { className: "tw:text-muted", children: "Conferindo…" })
+        ] })
+      }
+    );
+  }
+
+  // src/desktop/tela/http.ts
+  var SessaoTerminada = class extends Error {
+  };
+  var SEM_RESPOSTA = "Sem resposta do servidor. Confira a conexão e tente de novo.";
+  var FORA_DO_ACORDO = "A resposta do servidor não veio no formato esperado";
+  function mensagemDoServidor(dados, status) {
+    if (typeof dados === "object" && dados !== null && "erro" in dados && typeof dados.erro === "string") {
+      return dados.erro;
+    }
+    return "O servidor respondeu " + status + ".";
+  }
+  async function pedir(esquema, url, corpo) {
+    let resposta;
+    try {
+      resposta = await fetch(url, {
+        method: corpo ? "POST" : "GET",
+        body: corpo,
+        credentials: "same-origin",
+        headers: { Accept: "application/json" }
+      });
+    } catch {
+      throw new Error(SEM_RESPOSTA);
+    }
+    let dados = null;
+    try {
+      dados = await resposta.json();
+    } catch {
+      if (resposta.ok) throw new Error(FORA_DO_ACORDO + ".");
+    }
+    if (resposta.status === 401) throw new SessaoTerminada(mensagemDoServidor(dados, 401));
+    if (!resposta.ok) throw new Error(mensagemDoServidor(dados, resposta.status));
+    const lido = esquema.safeParse(dados);
+    if (!lido.success) {
+      const onde = lido.error.issues[0]?.path.join(".") ?? "";
+      throw new Error(FORA_DO_ACORDO + (onde ? " (" + onde + ")." : "."));
+    }
+    return lido.data;
+  }
+  function consulta(valores) {
+    const texto2 = new URLSearchParams(valores).toString();
+    return texto2 ? "?" + texto2 : "";
+  }
+  function emTexto(dados) {
+    const corpo = new URLSearchParams();
+    for (const [nome, valor] of dados) {
+      if (typeof valor === "string") corpo.append(nome, valor);
+    }
+    return corpo;
+  }
+  function fonteHttp(rota) {
+    return {
+      id: rota,
+      lista: (filtro, pagina) => pedir(Lista, rota + consulta({ ...filtro, pagina: String(pagina) })),
+      formulario: (chave) => pedir(Formulario, rota + "form/" + consulta(chave ? { acaoId: chave } : {})),
+      gravar(chave, dados) {
+        const corpo = emTexto(dados);
+        if (chave) corpo.set("acaoId", chave);
+        return pedir(Gravacao, rota + "form/", corpo);
+      },
+      opcoes: async (campo, valor) => (await pedir(Opcoes, rota + "form/opcoes/" + consulta({ campo, valor }))).opcoes,
+      conferir: (nome, dados) => pedir(Conferencia, rota + "consulta/" + encodeURIComponent(nome) + "/" + consulta(dados)),
+      comando: (nome, chave, dados = {}) => pedir(Gravacao, rota + "comando/" + encodeURIComponent(nome) + "/", new URLSearchParams({ ...dados, chave }))
+    };
+  }
+
+  // src/desktop/tela/Ficha.tsx
+  var import_jsx_runtime25 = __toESM(require_jsx_runtime(), 1);
+  var LARGURAS = {
+    1: "tw:col-span-1",
+    2: "tw:col-span-2",
+    3: "tw:col-span-3",
+    4: "tw:col-span-4",
+    5: "tw:col-span-5",
+    6: "tw:col-span-6",
+    7: "tw:col-span-7",
+    8: "tw:col-span-8",
+    9: "tw:col-span-9",
+    10: "tw:col-span-10",
+    11: "tw:col-span-11",
+    12: "tw:col-span-12"
+  };
+  var EDITAVEL = "input:not([type='hidden']):not([readonly]):not([disabled]), textarea:not([readonly]), [data-slot='select-trigger']:not([data-readonly])";
+  var SELO = "tw:rounded-sm tw:bg-accent-soft tw:px-1.5 tw:text-cromado-rotulo tw:font-medium tw:text-accent";
+  function secoesDe(dados) {
+    if (dados.secoes?.length) return dados.secoes;
+    return [{ id: "campos", rotulo: "", grupos: [{ rotulo: "", campos: dados.campos.map((campo) => campo.id) }] }];
+  }
+  function hora() {
+    return (/* @__PURE__ */ new Date()).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+  }
+  function Corpo({ fonte, dados, secoes, secao, aoMudarSecao, erros, aoMudar, aoAbrirOutro, aoTrocarDeRegistro }) {
+    const porId = React23.useMemo(() => new Map(dados.campos.map((campo) => [campo.id, campo])), [dados]);
+    const [valores, setValores] = React23.useState(
+      () => Object.fromEntries(dados.campos.map((campo) => [campo.id, campo.valor]))
+    );
+    const [dependentes, setDependentes] = React23.useState({});
+    const [conferencias, setConferencias] = React23.useState({});
+    const [falhaDoComando, setFalhaDoComando] = React23.useState({});
+    const [comandando, setComandando] = React23.useState(false);
+    const conferido = React23.useRef({});
+    function visivel(campo) {
+      return !campo.quando || campo.quando.valores.includes(valores[campo.quando.campo] ?? "");
+    }
+    async function mudou(campo, valor) {
+      aoMudar(campo.id);
+      setValores((atuais) => ({ ...atuais, [campo.id]: valor }));
+      if (campo.confere) {
+        delete conferido.current[campo.id];
+        setConferencias(({ [campo.id]: _antiga, ...outras }) => outras);
+        setFalhaDoComando(({ [campo.id]: _antiga, ...outras }) => outras);
+      }
+      for (const dependente of dados.campos) {
+        if (dependente.dependeDe !== campo.id) continue;
+        const trocar = (opcoes) => setDependentes((atuais) => ({
+          ...atuais,
+          [dependente.id]: { opcoes, versao: (atuais[dependente.id]?.versao ?? 0) + 1 }
+        }));
+        trocar([]);
+        if (valor === "" || !fonte.opcoes) continue;
+        try {
+          trocar(await fonte.opcoes(dependente.id, valor));
+        } catch {
+        }
+      }
+    }
+    async function conferir(campo, valor) {
+      const digitado = valor.trim();
+      if (!campo.confere || !fonte.conferir || digitado === "" || conferido.current[campo.id] === digitado) return;
+      conferido.current[campo.id] = digitado;
+      try {
+        const resposta = await fonte.conferir(campo.confere, { campo: campo.id, valor: digitado, chave: dados.chave });
+        if (conferido.current[campo.id] !== digitado) return;
+        setConferencias((atuais) => ({ ...atuais, [campo.id]: resposta }));
+      } catch {
+        delete conferido.current[campo.id];
+      }
+    }
+    async function agir(campo, conferencia) {
+      const registro = conferencia.registro;
+      const comando = conferencia.acao?.comando;
+      if (!registro) return;
+      if (!comando) {
+        aoAbrirOutro(registro.chave, registro.titulo);
+        return;
+      }
+      if (!fonte.comando || comandando) return;
+      setComandando(true);
+      try {
+        const resultado = await fonte.comando(comando, registro.chave);
+        if (resultado.ok) {
+          aoTrocarDeRegistro(resultado.chave);
+          return;
+        }
+        setFalhaDoComando((atuais) => ({ ...atuais, [campo.id]: resultado.geral ?? "O servidor recusou o pedido." }));
+      } catch (erro) {
+        setFalhaDoComando((atuais) => ({ ...atuais, [campo.id]: mensagemDe(erro) }));
+      }
+      setComandando(false);
+    }
+    function complemento(campo) {
+      const conferencia = conferencias[campo.id];
+      if (!conferencia || conferencia.tom === "ok") return null;
+      const comando = conferencia.acao?.comando;
+      const icone = comando && comando in ICONES ? comando : "abrir";
+      return /* @__PURE__ */ (0, import_jsx_runtime25.jsxs)("div", { "data-fx-conferencia": conferencia.tom, className: "tw:flex tw:flex-col tw:items-start tw:gap-1", children: [
+        conferencia.tom === "atencao" && /* @__PURE__ */ (0, import_jsx_runtime25.jsxs)("p", { role: "status", className: "tw:flex tw:gap-1 tw:text-cromado-rotulo tw:text-atencao", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime25.jsx)(Icone, { nome: "atencao", className: "tw:mt-[0.1em]" }),
+          conferencia.mensagem
+        ] }),
+        conferencia.registro && conferencia.acao && /* @__PURE__ */ (0, import_jsx_runtime25.jsx)(Botao, { icone, disabled: comandando, onClick: () => void agir(campo, conferencia), children: conferencia.acao.rotulo }),
+        falhaDoComando[campo.id] && /* @__PURE__ */ (0, import_jsx_runtime25.jsx)("p", { role: "alert", className: "tw:text-cromado-rotulo tw:text-danger", children: falhaDoComando[campo.id] })
+      ] });
+    }
+    function desenhar(id) {
+      const campo = porId.get(id);
+      if (!campo || campo.tipo === "oculto" || !visivel(campo)) return null;
+      const dependente = dependentes[campo.id];
+      const conferencia = conferencias[campo.id];
+      const pai = campo.dependeDe ? porId.get(campo.dependeDe) : void 0;
+      const semPai = !!pai && (valores[pai.id] ?? "") === "";
+      return /* @__PURE__ */ (0, import_jsx_runtime25.jsx)("div", { "data-fx-campo": campo.id, className: cx("tw:min-w-0", LARGURAS[campo.largura ?? 12]), children: /* @__PURE__ */ (0, import_jsx_runtime25.jsx)(
+        Campo,
+        {
+          nome: campo.id,
+          rotulo: campo.rotulo,
+          obrigatorio: campo.obrigatorio,
+          erro: erros[campo.id] ?? (conferencia?.tom === "erro" ? conferencia.mensagem : void 0),
+          descricao: campo.descricao,
+          complemento: complemento(campo),
+          children: /* @__PURE__ */ (0, import_jsx_runtime25.jsx)(
+            ControleDoCampo,
+            {
+              campo: dependente ? { ...campo, valor: "" } : campo,
+              opcoes: dependente?.opcoes,
+              exigir: false,
+              placeholder: semPai && pai ? "Escolha " + pai.rotulo + " primeiro" : void 0,
+              aoMudar: (valor) => void mudou(campo, valor),
+              aoSair: campo.confere ? (valor) => void conferir(campo, valor) : void 0
+            },
+            dependente?.versao ?? 0
+          )
+        }
+      ) }, campo.id);
+    }
+    function desenharSecao(daSecao) {
+      return /* @__PURE__ */ (0, import_jsx_runtime25.jsx)("div", { className: "tw:flex tw:max-w-6xl tw:flex-col tw:gap-4", children: daSecao.grupos.map((grupo, indice) => /* @__PURE__ */ (0, import_jsx_runtime25.jsxs)("fieldset", { className: "tw:min-w-0", children: [
+        grupo.rotulo && /* @__PURE__ */ (0, import_jsx_runtime25.jsx)("legend", { className: "tw:mb-1.5 tw:w-full tw:border-b tw:border-line tw:pb-0.5 tw:text-cromado-rotulo tw:font-semibold tw:text-muted", children: grupo.rotulo }),
+        /* @__PURE__ */ (0, import_jsx_runtime25.jsx)("div", { className: "tw:grid tw:grid-cols-12 tw:items-start tw:gap-x-3 tw:gap-y-2", children: grupo.campos.map(desenhar) })
+      ] }, grupo.rotulo || indice)) });
+    }
+    const naSecao = (daSecao) => daSecao.grupos.flatMap((grupo) => grupo.campos).filter((id) => id in erros).length;
+    const ocultos = dados.campos.filter((campo) => campo.tipo === "oculto");
+    return /* @__PURE__ */ (0, import_jsx_runtime25.jsxs)(import_jsx_runtime25.Fragment, { children: [
+      ocultos.map((campo) => /* @__PURE__ */ (0, import_jsx_runtime25.jsx)("input", { type: "hidden", name: campo.id, defaultValue: campo.valor }, campo.id)),
+      secoes.length > 1 ? /* @__PURE__ */ (0, import_jsx_runtime25.jsx)(
+        Abas,
+        {
+          rotulo: "Seções do cadastro",
+          valor: secao,
+          aoMudar: aoMudarSecao,
+          manterMontadas: true,
+          abas: secoes.map((daSecao) => ({
+            id: daSecao.id,
+            rotulo: daSecao.rotulo,
+            erros: naSecao(daSecao),
+            conteudo: desenharSecao(daSecao)
+          }))
+        }
+      ) : secoes[0] && /* @__PURE__ */ (0, import_jsx_runtime25.jsx)("div", { className: "tw:-mx-1 tw:min-h-0 tw:flex-1 tw:overflow-auto tw:px-1 tw:pb-1", children: desenharSecao(secoes[0]) })
+    ] });
+  }
+  function Ficha({ fonte, chave: chaveInicial, hospede, tomarFoco = true }) {
+    const raiz = React23.useRef(null);
+    const formulario = React23.useRef(null);
+    const idDoFormulario = React23.useId();
+    const { lugar, aoFocar, aoDesfocar } = useEscopoDaTela(raiz);
+    const guardado2 = useQueryClient();
+    const [chave, setChave] = React23.useState(chaveInicial);
+    const [secao, setSecao] = React23.useState("");
+    const [erros, setErros] = React23.useState({});
+    const [geral, setGeral] = React23.useState("");
+    const [situacao, setSituacao] = React23.useState("");
+    const [suja, setSuja] = React23.useState(false);
+    const [perguntando, setPerguntando] = React23.useState(false);
+    const [comandoAberto, setComandoAberto] = React23.useState(null);
+    const focoPendente = React23.useRef(tomarFoco ? "" : null);
+    const [focos, setFocos] = React23.useState(0);
+    const consulta2 = useQuery({
+      queryKey: GUARDADO.formulario(fonte, chave),
+      queryFn: () => fonte.formulario(chave),
+      // A ficha só lê de novo quando grava ou troca de registro: nada some debaixo de quem edita.
+      staleTime: Infinity,
+      gcTime: 0,
+      placeholderData: keepPreviousData
+    });
+    const gravacao = useMutation({ mutationFn: (envio) => fonte.gravar(chave, envio) });
+    const dados = consulta2.data;
+    const ultimaLeitura = React23.useRef(0);
+    if (!consulta2.isPlaceholderData) ultimaLeitura.current = consulta2.dataUpdatedAt;
+    const lidoEm = ultimaLeitura.current;
+    const secoes = React23.useMemo(() => dados ? secoesDe(dados) : [], [dados]);
+    const secaoAberta = secoes.some((daSecao) => daSecao.id === secao) ? secao : secoes[0]?.id ?? "";
+    const titulo = dados?.cabecalho?.titulo ?? "";
+    const chaveLida = dados?.chave ?? "";
+    React23.useEffect(() => {
+      if (chaveLida && titulo) hospede?.identificar(chaveLida, titulo);
+    }, [hospede, chaveLida, titulo]);
+    React23.useEffect(() => {
+      const pendente = focoPendente.current;
+      if (pendente === null || !formulario.current) return;
+      focoPendente.current = null;
+      const campo = pendente ? formulario.current.querySelector("[data-fx-campo='" + CSS.escape(pendente) + "']") : null;
+      (campo ?? formulario.current).querySelector(EDITAVEL)?.focus();
+    }, [lidoEm, focos]);
+    React23.useEffect(
+      () => hospede?.aoPedirFechamento(() => {
+        if (!suja) return false;
+        setPerguntando(true);
+        return true;
+      }),
+      [hospede, suja]
+    );
+    function campoComFoco() {
+      const comFoco = document.activeElement;
+      return comFoco instanceof Element && comFoco.closest("[data-fx-campo]")?.getAttribute("data-fx-campo") || "";
+    }
+    async function gravar(evento) {
+      evento.preventDefault();
+      if (!dados || gravacao.isPending) return;
+      const comFoco = campoComFoco();
+      setGeral("");
+      setSituacao("");
+      let resultado;
+      try {
+        resultado = await gravacao.mutateAsync(new FormData(evento.currentTarget));
+      } catch (erro) {
+        setGeral(mensagemDe(erro));
+        return;
+      }
+      if (!resultado.ok) {
+        const doCampo = resultado.erros ?? {};
+        const ordem = secoes.flatMap((daSecao) => daSecao.grupos.flatMap((grupo) => grupo.campos.map((id) => ({ id, secao: daSecao.id }))));
+        const semLugar = Object.keys(doCampo).filter(
+          (id) => !formulario.current?.querySelector("[data-fx-campo='" + CSS.escape(id) + "']")
+        );
+        setErros(doCampo);
+        setGeral([resultado.geral, ...semLugar.map((id) => doCampo[id])].filter(Boolean).join(" "));
+        const primeiro = ordem.find(({ id }) => id in doCampo && !semLugar.includes(id));
+        if (primeiro) {
+          setSecao(primeiro.secao);
+          focoPendente.current = primeiro.id;
+          setFocos((quantos) => quantos + 1);
+        }
+        return;
+      }
+      setErros({});
+      setSuja(false);
+      setPerguntando(false);
+      setSituacao("Gravado às " + hora());
+      focoPendente.current = comFoco || null;
+      void guardado2.invalidateQueries({ queryKey: GUARDADO.lista(fonte) });
+      if (resultado.chave !== chave) setChave(resultado.chave);
+      else void consulta2.refetch();
+    }
+    function mudou(id) {
+      setSuja(true);
+      setSituacao("");
+      setErros((atuais) => {
+        if (!(id in atuais)) return atuais;
+        const { [id]: _corrigido, ...outros } = atuais;
+        return outros;
+      });
+    }
+    function trocarDeRegistro(outra) {
+      setErros({});
+      setGeral("");
+      setSuja(false);
+      setSituacao("");
+      focoPendente.current = "";
+      void guardado2.invalidateQueries({ queryKey: GUARDADO.lista(fonte) });
+      setChave(outra);
+    }
+    function pedirFechamento() {
+      if (suja) setPerguntando(true);
+      else hospede?.fechar();
+    }
+    function continuar() {
+      setPerguntando(false);
+      focoPendente.current = "";
+      setFocos((quantos) => quantos + 1);
+    }
+    if (!dados) {
+      const falha = consulta2.error;
+      return /* @__PURE__ */ (0, import_jsx_runtime25.jsx)("div", { "data-fx-react": "", "aria-busy": consulta2.isFetching, className: "tw:flex tw:h-full tw:flex-col tw:gap-2 tw:bg-paper tw:p-3", children: falha ? /* @__PURE__ */ (0, import_jsx_runtime25.jsxs)(import_jsx_runtime25.Fragment, { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime25.jsx)(Aviso, { tom: "erro", children: mensagemDe(falha) }),
+        /* @__PURE__ */ (0, import_jsx_runtime25.jsxs)("div", { className: "tw:flex tw:gap-1.5", children: [
+          falha instanceof SessaoTerminada ? /* @__PURE__ */ (0, import_jsx_runtime25.jsx)(Botao, { variante: "primario", onClick: () => window.location.assign("/login"), children: "Entrar de novo" }) : /* @__PURE__ */ (0, import_jsx_runtime25.jsx)(Botao, { icone: "atualizar", onClick: () => void consulta2.refetch(), children: "Tentar de novo" }),
+          hospede && /* @__PURE__ */ (0, import_jsx_runtime25.jsx)(Botao, { icone: "fechar", onClick: () => hospede.fechar(), children: "Fechar" })
+        ] })
+      ] }) : /* @__PURE__ */ (0, import_jsx_runtime25.jsx)("p", { className: "tw:text-muted", children: "Carregando…" }) });
+    }
+    const cabecalho = dados.cabecalho;
+    const podeGravar = dados.gravar.permitido;
+    return /* @__PURE__ */ (0, import_jsx_runtime25.jsx)(LugarDosAtalhosProvider, { value: lugar, children: /* @__PURE__ */ (0, import_jsx_runtime25.jsxs)(
+      "div",
+      {
+        ref: raiz,
+        "data-fx-react": "",
+        "data-fx-ficha-aberta": dados.chave,
+        "aria-label": titulo || "Ficha",
+        role: "region",
+        onFocus: aoFocar,
+        onBlur: aoDesfocar,
+        className: "tw:flex tw:h-full tw:min-h-0 tw:flex-col tw:gap-2 tw:bg-paper tw:p-3",
+        children: [
+          cabecalho && /* @__PURE__ */ (0, import_jsx_runtime25.jsxs)("header", { className: "tw:flex tw:shrink-0 tw:flex-wrap tw:items-baseline tw:gap-x-2 tw:gap-y-1", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime25.jsx)("h1", { className: "tw:min-w-0 tw:truncate tw:text-cromado-titulo tw:font-semibold", children: cabecalho.titulo }),
+            cabecalho.selos.map((selo) => /* @__PURE__ */ (0, import_jsx_runtime25.jsx)("span", { className: SELO, children: selo }, selo)),
+            /* @__PURE__ */ (0, import_jsx_runtime25.jsx)("dl", { className: "tw:ml-auto tw:flex tw:flex-wrap tw:gap-x-4 tw:text-muted", children: cabecalho.resumo.map((item) => /* @__PURE__ */ (0, import_jsx_runtime25.jsxs)("div", { className: "tw:flex tw:gap-1", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime25.jsx)("dt", { children: item.rotulo }),
+              /* @__PURE__ */ (0, import_jsx_runtime25.jsx)("dd", { className: "tw:font-medium tw:text-ink tw:tabular-nums", children: item.valor })
+            ] }, item.rotulo)) })
+          ] }),
+          perguntando ? (
+            // As chaves separam as duas barras: sem elas o React reaproveita o botão apertado.
+            /* @__PURE__ */ (0, import_jsx_runtime25.jsxs)("div", { role: "alert", className: "tw:flex tw:shrink-0 tw:items-center tw:gap-2", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime25.jsx)("span", { className: "tw:font-medium tw:text-atencao", children: "Há alterações não gravadas." }),
+              /* @__PURE__ */ (0, import_jsx_runtime25.jsx)(Botao, { autoFocus: true, onClick: continuar, children: "Continuar editando" }),
+              /* @__PURE__ */ (0, import_jsx_runtime25.jsx)(Botao, { variante: "perigo", onClick: () => hospede?.fechar(), children: "Descartar e fechar" })
+            ] }, "pergunta")
+          ) : /* @__PURE__ */ (0, import_jsx_runtime25.jsxs)(
+            Barra,
+            {
+              ladoDireito: situacao && /* @__PURE__ */ (0, import_jsx_runtime25.jsxs)("span", { role: "status", className: "tw:flex tw:items-center tw:gap-1 tw:text-success", children: [
+                /* @__PURE__ */ (0, import_jsx_runtime25.jsx)(Icone, { nome: "sucesso" }),
+                situacao
+              ] }),
+              children: [
+                /* @__PURE__ */ (0, import_jsx_runtime25.jsx)(
+                  Botao,
+                  {
+                    type: "submit",
+                    form: idDoFormulario,
+                    variante: "primario",
+                    icone: "gravar",
+                    atalho: ATALHOS.gravar,
+                    disabled: gravacao.isPending || !podeGravar,
+                    motivo: podeGravar ? void 0 : dados.gravar.motivo,
+                    "aria-busy": gravacao.isPending || void 0,
+                    children: "Gravar"
+                  }
+                ),
+                dados.comandos?.map((comando) => /* @__PURE__ */ (0, import_jsx_runtime25.jsx)(
+                  Botao,
+                  {
+                    variante: comando.perigo ? "perigo" : "padrao",
+                    disabled: !comando.permitido.permitido || suja,
+                    motivo: suja ? "Grave ou descarte as alterações antes." : comando.permitido.motivo,
+                    onClick: () => setComandoAberto(comando),
+                    children: comando.rotulo
+                  },
+                  comando.nome
+                )),
+                hospede && /* @__PURE__ */ (0, import_jsx_runtime25.jsx)(Botao, { icone: "fechar", onClick: pedirFechamento, children: "Fechar" })
+              ]
+            },
+            "acoes"
+          ),
+          geral && /* @__PURE__ */ (0, import_jsx_runtime25.jsx)(Aviso, { tom: "erro", children: geral }),
+          /* @__PURE__ */ (0, import_jsx_runtime25.jsx)(
+            "form",
+            {
+              ref: formulario,
+              id: idDoFormulario,
+              onSubmit: gravar,
+              noValidate: true,
+              "aria-busy": consulta2.isFetching || void 0,
+              className: "tw:flex tw:min-h-0 tw:flex-1 tw:flex-col",
+              children: /* @__PURE__ */ (0, import_jsx_runtime25.jsx)(
+                Corpo,
+                {
+                  fonte,
+                  dados,
+                  secoes,
+                  secao: secaoAberta,
+                  aoMudarSecao: setSecao,
+                  erros,
+                  aoMudar: mudou,
+                  aoAbrirOutro: (outra, nome) => hospede?.abrirFicha(outra, nome),
+                  aoTrocarDeRegistro: trocarDeRegistro
+                },
+                lidoEm
+              )
+            }
+          ),
+          /* @__PURE__ */ (0, import_jsx_runtime25.jsx)(
+            JanelaDoComando,
+            {
+              fonte,
+              chave: dados.chave,
+              comando: comandoAberto,
+              aoFechar: () => setComandoAberto(null),
+              aoConcluir: (outra) => {
+                setComandoAberto(null);
+                trocarDeRegistro(outra);
+              }
+            }
+          )
+        ]
+      }
+    ) });
+  }
+
+  // src/desktop/tela/TelaDeLista.tsx
+  var React26 = __toESM(require_react(), 1);
+
+  // src/desktop/componentes/Grade.tsx
+  var React24 = __toESM(require_react(), 1);
+
+  // node_modules/@ui-sdk/core/dist/foundation/focus/grid-focus.js
+  init_env();
+  var sameCell = (a, b) => !!a && !!b && a.row === b.row && a.col === b.col;
+  var cellName = (cell) => `${cell.row}:${cell.col}`;
+  var byCell = {
+    values: ({ props }) => [cellName(props)],
+    moved(previous, next2, notify2) {
+      if (!previous || !next2) {
+        return true;
+      }
+      notify2(cellName(previous));
+      notify2(cellName(next2));
+    }
+  };
+  function createGridFocus(context2, options) {
+    const { store } = context2;
+    const cells = /* @__PURE__ */ new Map();
+    const active2 = () => store.get()[options.key];
+    let pending3 = null;
+    let first;
+    const allowed = (cell) => cell.row >= 0 && cell.col >= 0 && cell.row < options.rows() && cell.col < options.cols() && !options.disabled?.(cell);
+    function firstAllowed(state) {
+      const rows = options.rows();
+      const cols = options.cols();
+      const current = context2.options();
+      if (first?.state === state && first.options === current && first.rows === rows && first.cols === cols) {
+        return first.cell;
+      }
+      let cell = null;
+      for (let row = 0; row < rows && !cell; row++) {
+        for (let col = 0; col < cols && !cell; col++) {
+          if (allowed({ row, col })) {
+            cell = { row, col };
+          }
+        }
+      }
+      first = { state, options: current, rows, cols, cell };
+      return cell;
+    }
+    function step(cell, dr, dc) {
+      let next2 = { row: cell.row + dr, col: cell.col + dc };
+      while (next2.row >= 0 && next2.col >= 0 && next2.row < options.rows() && next2.col < options.cols()) {
+        if (allowed(next2)) {
+          return next2;
+        }
+        next2 = { row: next2.row + dr, col: next2.col + dc };
+      }
+      return cell;
+    }
+    function end(forward) {
+      const rows = options.rows();
+      const col = forward ? -1 : options.cols();
+      for (let i = 0; i < rows; i++) {
+        const row = forward ? i : rows - 1 - i;
+        const cell = step({ row, col }, 0, forward ? 1 : -1);
+        if (cell.col !== col) {
+          return cell;
+        }
+      }
+    }
+    function places() {
+      const rendered2 = new Map(cells);
+      for (const part of context2.parts()) {
+        const props = part.props;
+        if (part.el && cells.has(part.el) && typeof props.row === "number" && typeof props.col === "number") {
+          rendered2.set(part.el, { row: props.row, col: props.col });
+        }
+      }
+      return rendered2;
+    }
+    function elementAt(cell) {
+      let found2;
+      for (const [el, place2] of places()) {
+        if (sameCell(place2, cell)) {
+          found2 = el;
+        }
+      }
+      return found2;
+    }
+    function focusElement(cell) {
+      const el = elementAt(cell);
+      if (el?.isConnected) {
+        pending3 = null;
+        if (el.ownerDocument.activeElement !== el) {
+          el.focus({ preventScroll: false });
+        }
+      } else {
+        pending3 = cell;
+      }
+    }
+    const api = {
+      /** The active cell, which has the tab stop. */
+      active: active2,
+      /**
+       * `"0"` for the active cell, else `"-1"`, for a `tabindex` attribute. Before
+       * the grid is entered, the first cell that isn't disabled has it, row by row.
+       */
+      tabIndex(state, cell) {
+        return sameCell(
+          state[options.key] ?? firstAllowed(state),
+          cell
+        ) ? "0" : "-1";
+      },
+      /** Whether a cell is the active one. */
+      isActive(state, cell) {
+        return sameCell(state[options.key], cell);
+      },
+      /** Where a joined cell's element is now, like the one under a dragging pointer. */
+      placeOf: (el) => places().get(el),
+      /** Joins a rendered cell, so focus can reach it. Return its cleanup from the slot's `bind`. */
+      bind(el, cell) {
+        cells.delete(el);
+        cells.set(el, { row: cell.row, col: cell.col });
+        if (sameCell(pending3, cell)) {
+          queueMicrotask(() => sameCell(pending3, cell) && focusElement(cell));
+        }
+        return () => {
+          cells.delete(el);
+        };
+      },
+      /** Makes a cell active and focuses it, scrolling it in through `reveal` first. */
+      focus(cell, details = {
+        reason: "imperative"
+      }) {
+        if (!allowed(cell)) {
+          return false;
+        }
+        const from = active2();
+        if (!sameCell(from, cell)) {
+          store.set({
+            [options.key]: { row: cell.row, col: cell.col }
+          });
+        }
+        options.reveal?.(cell);
+        focusElement(cell);
+        if (!sameCell(from, cell)) {
+          options.onMove?.(cell, {
+            from,
+            reason: details.reason,
+            event: details.event,
+            shift: !!details.shift
+          });
+        }
+        return true;
+      },
+      /**
+       * Handles a key pressed in the grid and returns whether it moved. Arrows
+       * move a cell, flipped left to right in right-to-left text; Home and End
+       * go to the row's ends, or with Control (Command on a Mac) the grid's;
+       * Page Up and Page Down move `pageSize` rows.
+       */
+      keydown(event) {
+        if (event.defaultPrevented || event.altKey) {
+          return false;
+        }
+        const from = active2() ?? firstAllowed(store.get());
+        if (!from) {
+          return false;
+        }
+        const rtl = event.target instanceof Element && isRTL(event.target);
+        const page = options.pageSize?.() ?? 10;
+        const last = { row: options.rows() - 1, col: options.cols() - 1 };
+        let to;
+        const ctrl = event.ctrlKey || event.metaKey;
+        if (event.key === "ArrowUp" && !ctrl) {
+          to = step(from, -1, 0);
+        } else if (event.key === "ArrowDown" && !ctrl) {
+          to = step(from, 1, 0);
+        } else if (event.key === "ArrowLeft" && !ctrl) {
+          to = step(from, 0, rtl ? 1 : -1);
+        } else if (event.key === "ArrowRight" && !ctrl) {
+          to = step(from, 0, rtl ? -1 : 1);
+        } else if (event.key === "Home") {
+          to = ctrl ? end(true) : step({ row: from.row, col: -1 }, 0, 1);
+        } else if (event.key === "End") {
+          to = ctrl ? end(false) : step({ row: from.row, col: last.col + 1 }, 0, -1);
+        } else if (event.key === "PageUp") {
+          to = step(
+            { row: Math.max(0, from.row - page) + 1, col: from.col },
+            -1,
+            0
+          );
+        } else if (event.key === "PageDown") {
+          to = step(
+            { row: Math.min(last.row, from.row + page) - 1, col: from.col },
+            1,
+            0
+          );
+        }
+        if (!to) {
+          return false;
+        }
+        event.preventDefault();
+        return api.focus(to, {
+          reason: "list-navigation",
+          event,
+          shift: event.shiftKey
+        });
+      }
+    };
+    return api;
+  }
+
+  // node_modules/@ui-sdk/core/dist/index.js
+  init_selects();
+
+  // src/desktop/componentes/grade-primitivo.ts
+  var grade = definePrimitive({
+    name: "grade",
+    options: { linhas: "number", colunas: "number", porPagina: "number", onAbrir: "callback" },
+    state: (_opcoes) => ({ ativa: null }),
+    api: (context2) => {
+      const foco = createGridFocus(context2, {
+        key: "ativa",
+        rows: () => context2.options().linhas,
+        cols: () => context2.options().colunas,
+        pageSize: () => context2.options().porPagina ?? 10
+      });
+      context2.onOptions((opcoes) => {
+        const ativa = context2.store.get().ativa;
+        if (ativa && (ativa.row >= opcoes.linhas || ativa.col >= opcoes.colunas)) {
+          context2.store.set({ ativa: null });
+        }
+      });
+      return {
+        foco,
+        abrir: (linha) => context2.options().onAbrir?.(linha)
+      };
+    },
+    slots: (slot) => ({
+      root: slot({
+        role: "grid",
+        keys: { none: "O foco fica na célula, e o keydown dela trata as teclas." }
+      }),
+      linha: slot({
+        props: { id: "string" },
+        role: "row"
+      }),
+      titulo: slot({
+        props: { id: "string" },
+        role: "columnheader"
+      }),
+      celula: slot({
+        props: { id: "string", row: "number", col: "number" },
+        role: "gridcell",
+        focus: "roving",
+        selects: selects({ ativa: byCell }),
+        keys: ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Home", "End", "mod+Home", "mod+End", "PageUp", "PageDown", "Enter"],
+        attrs: (state, { props, api }) => ({
+          tabindex: api.foco.tabIndex(state, props),
+          "data-ativa": api.foco.isActive(state, props) ? "" : void 0
+        }),
+        press: ({ api, props }) => api.abrir(props.row),
+        on: {
+          keydown: (evento, { api, props }) => {
+            if (api.foco.keydown(evento)) return;
+            if (evento.key === "Enter") {
+              evento.preventDefault();
+              api.abrir(props.row);
+            }
+          },
+          pointerdown: (evento, { api, props }) => {
+            api.foco.focus(props, { reason: "item-press", event: evento });
+          }
+        },
+        bind: (el, { api, props }) => api.foco.bind(el, props)
+      })
+    }),
+    agent: { actions: ["abrir"] }
+  });
+
+  // src/desktop/componentes/Grade.tsx
+  var import_jsx_runtime26 = __toESM(require_jsx_runtime(), 1);
+  var {
+    Root: Raiz,
+    Linha: Linha2,
+    Titulo,
+    Celula
+  } = createParts(grade, {
+    root: "table",
+    linha: "tr",
+    titulo: "th",
+    celula: "td"
+  });
+  var ALINHAR = {
+    esquerda: "tw:text-left",
+    centro: "tw:text-center",
+    direita: "tw:text-right tw:tabular-nums"
+  };
+  function Grade({ rotulo, colunas, linhas, total, primeira = 0, salto = 10, ocupada, aoAbrir, vazio, controle }) {
+    const prefixo = React24.useId();
+    const rolagem = React24.useRef(null);
+    React24.useImperativeHandle(controle, () => ({
+      focar() {
+        const celulas = rolagem.current?.querySelectorAll('[data-slot="grade-celula"]');
+        if (!celulas?.length) return;
+        const ativa = Array.from(celulas).find((celula) => celula.tabIndex === 0);
+        (ativa ?? celulas[0])?.focus();
+      }
+    }));
+    return /* @__PURE__ */ (0, import_jsx_runtime26.jsxs)(
+      "div",
+      {
+        ref: rolagem,
+        "aria-busy": ocupada || void 0,
+        className: "tw:min-h-0 tw:flex-1 tw:overflow-auto tw:rounded-lg tw:border tw:border-line tw:bg-paper",
+        children: [
+          /* @__PURE__ */ (0, import_jsx_runtime26.jsxs)(
+            Raiz,
+            {
+              linhas: linhas.length,
+              colunas: colunas.length,
+              porPagina: salto,
+              onAbrir: (indice) => {
+                const linha = linhas[indice];
+                if (linha) aoAbrir?.(linha);
+              },
+              "aria-label": rotulo,
+              "aria-rowcount": total === void 0 ? void 0 : total + 1,
+              className: cx("tw:w-full tw:text-passo", ocupada && "tw:opacity-60"),
+              children: [
+                /* @__PURE__ */ (0, import_jsx_runtime26.jsx)("thead", { children: /* @__PURE__ */ (0, import_jsx_runtime26.jsx)(Linha2, { id: prefixo + "titulos", "aria-rowindex": 1, children: colunas.map((coluna) => /* @__PURE__ */ (0, import_jsx_runtime26.jsx)(
+                  Titulo,
+                  {
+                    id: prefixo + "t:" + coluna.id,
+                    className: cx(
+                      "tw:sticky tw:top-0 tw:z-1 tw:border-b tw:border-line tw:bg-header tw:p-(--fx-cabeca) tw:font-semibold tw:whitespace-nowrap tw:text-muted",
+                      ALINHAR[coluna.alinhar ?? "esquerda"],
+                      coluna.estreita && "tw:w-px"
+                    ),
+                    children: coluna.rotulo
+                  },
+                  coluna.id
+                )) }) }),
+                /* @__PURE__ */ (0, import_jsx_runtime26.jsx)("tbody", { children: linhas.map((linha, indice) => /* @__PURE__ */ (0, import_jsx_runtime26.jsx)(
+                  Linha2,
+                  {
+                    id: prefixo + "l:" + linha.chave,
+                    "aria-rowindex": primeira + indice + 2,
+                    className: "tw:group",
+                    children: colunas.map((coluna, posicao) => /* @__PURE__ */ (0, import_jsx_runtime26.jsx)(
+                      Celula,
+                      {
+                        id: prefixo + "c:" + linha.chave + ":" + posicao,
+                        row: indice,
+                        col: posicao,
+                        className: cx(
+                          "tw:border-b tw:border-grid-line tw:p-(--fx-celula) tw:outline-none tw:group-hover:bg-hover",
+                          "tw:focus-visible:bg-selected-cell tw:focus-visible:shadow-celula",
+                          ALINHAR[coluna.alinhar ?? "esquerda"],
+                          coluna.estreita && "tw:whitespace-nowrap"
+                        ),
+                        children: linha.celulas[posicao] ?? ""
+                      },
+                      coluna.id
+                    ))
+                  },
+                  linha.chave
+                )) })
+              ]
+            }
+          ),
+          linhas.length === 0 && !ocupada && vazio
+        ]
+      }
+    );
+  }
+
+  // node_modules/@ui-sdk/core/dist/components/pagination/pagination-range.js
+  var count = (value, fallback) => Number.isFinite(value) ? Math.max(0, Math.floor(value)) : fallback;
+  var span = (start, end) => Array.from({ length: end - start + 1 }, (_, index) => start + index);
+  function paginationRange({
+    page,
+    pageCount,
+    siblings,
+    boundaries
+  }) {
+    const total = count(pageCount, 0);
+    const around = count(siblings, 1);
+    const ends = count(boundaries, 1);
+    if (total === 0) {
+      return [];
+    }
+    const current = clampPage(page, total);
+    const slots = 2 * ends + 2 * around + 3;
+    if (total <= slots) {
+      return span(1, total);
+    }
+    const start = Math.min(
+      Math.max(current - around, ends + 2),
+      total - ends - 1 - 2 * around
+    );
+    const end = start + 2 * around;
+    return [
+      ...span(1, ends),
+      start > ends + 2 ? "ellipsis-start" : ends + 1,
+      ...span(start, end),
+      end < total - ends - 1 ? "ellipsis-end" : total - ends,
+      ...span(total - ends + 1, total)
+    ];
+  }
+  function clampPage(page, pageCount) {
+    if (!Number.isFinite(page)) {
+      return 1;
+    }
+    return Math.min(Math.max(Math.round(page), 1), Math.max(1, pageCount));
+  }
+  function pageCountOf(total, pageSize) {
+    if (!Number.isFinite(total) || !Number.isFinite(pageSize) || pageSize <= 0) {
+      return 1;
+    }
+    return Math.max(1, Math.ceil(total / pageSize));
+  }
+
+  // node_modules/@ui-sdk/core/dist/components/pagination/pagination.js
+  var currentPage = (state) => clampPage(state.page, state.pageCount);
+  function stepTarget(state, step, holds2 = true) {
+    if (holds2 && state.held?.step === step) {
+      return { page: state.held.page, disabled: false };
+    }
+    const page = currentPage(state);
+    const target = {
+      previous: page - 1,
+      next: page + 1,
+      first: 1,
+      last: state.pageCount
+    }[step];
+    const atEnd = step === "previous" || step === "first" ? page === 1 : page === state.pageCount;
+    return { page: clampPage(target, state.pageCount), disabled: atEnd };
+  }
+  function stepPart(state, step) {
+    const target = stepTarget(state, step);
+    return state.disabled ? { ...target, disabled: true } : target;
+  }
+  function partAttrs(state, page, disabled) {
+    const disabledAttrs = {
+      "aria-disabled": disabled ? "true" : void 0,
+      "data-disabled": disabled ? "" : void 0
+    };
+    if (!state.getHref) {
+      return { type: "button", ...disabledAttrs };
+    }
+    if (disabled) {
+      return { tabindex: "-1", ...disabledAttrs };
+    }
+    return { href: state.getHref(page) };
+  }
+  var settings = (options) => ({
+    pageCount: options.pageCount !== void 0 ? Math.max(1, Math.floor(options.pageCount) || 1) : options.total !== void 0 ? pageCountOf(options.total, options.pageSize ?? 10) : 1,
+    siblings: options.siblings ?? 1,
+    boundaries: options.boundaries ?? 1,
+    getHref: options.getHref,
+    disabled: !!options.disabled
+  });
+  var paginationPrimitive = /* @__PURE__ */ definePrimitive({
+    name: "pagination",
+    options: {
+      page: "number",
+      defaultPage: "number",
+      onPageChange: "callback",
+      pageCount: "number",
+      total: "number",
+      pageSize: "number",
+      siblings: "number",
+      boundaries: "number",
+      getHref: "value",
+      disabled: "boolean",
+      controller: "value"
+    },
+    state: (options) => ({
+      page: options.page ?? options.defaultPage ?? 1,
+      held: null,
+      ...settings(options)
+    }),
+    controlled: ["page"],
+    sync: (options) => ({
+      ...options.page === void 0 ? {} : { page: options.page },
+      ...settings(options)
+    }),
+    api: (context2) => {
+      const { store, element } = context2;
+      const change = createChange(context2);
+      let cached2;
+      function items() {
+        const state = store.get();
+        const page = currentPage(state);
+        const key = `${page}:${state.pageCount}:${state.siblings}:${state.boundaries}`;
+        if (cached2?.key !== key) {
+          cached2 = {
+            key,
+            items: paginationRange({
+              ...state,
+              page,
+              pageCount: state.pageCount
+            })
+          };
+        }
+        return cached2.items;
+      }
+      function keepFocus(pressed) {
+        const root = element("root");
+        const doc = root?.ownerDocument;
+        if (!pressed || !doc || !root.contains(doc.activeElement)) {
+          return;
+        }
+        requestAnimationFrame(() => {
+          if (doc.activeElement && doc.activeElement !== doc.body) {
+            return;
+          }
+          const page = currentPage(store.get());
+          const target = pressed.el.isConnected ? pressed.el : pressed.slot === "link" ? elements(context2, "link").find(
+            (link) => link.props?.page === page
+          )?.el : element(pressed.slot);
+          target?.focus({ preventScroll: true });
+        });
+      }
+      function go(page, reason, event, pressed) {
+        const state = store.get();
+        const target = clampPage(page, state.pageCount);
+        if (target === currentPage(state)) {
+          return false;
+        }
+        keepFocus(pressed);
+        return change("page", target, { reason, event });
+      }
+      const step = (kind) => ({ reason = "imperative", event } = {}) => {
+        const target = stepTarget(store.get(), kind, false);
+        return !target.disabled && go(target.page, reason, event);
+      };
+      return {
+        getPage: () => currentPage(store.get()),
+        getPageCount: () => store.get().pageCount,
+        setPage: (page, { reason = "imperative", event } = {}) => go(page, reason, event),
+        next: step("next"),
+        previous: step("previous"),
+        first: step("first"),
+        last: step("last"),
+        internal: {
+          items,
+          // A press on a page link or a step part. A link pressed with a
+          // modifier opens elsewhere and leaves the page as it is. A canceled
+          // change stops a link from navigating.
+          press(slot, target, event, el) {
+            if (target.disabled) {
+              return event?.preventDefault();
+            }
+            if (opensElsewhere(event, el) || target.page === currentPage(store.get())) {
+              return;
+            }
+            const reason = slot === "link" ? "item-press" : `${slot}-press`;
+            if (slot !== "link" && el?.matches("a[href]")) {
+              store.set({ held: { step: slot, page: target.page } });
+              setTimeout(() => store.set({ held: null }));
+            }
+            if (!go(target.page, reason, event, el && { el, slot })) {
+              event?.preventDefault();
+            }
+          }
+        }
+      };
+    },
+    slots: (slot) => {
+      const rangeState = (state, { api }) => ({
+        page: currentPage(state),
+        pageCount: state.pageCount,
+        items: api.internal.items()
+      });
+      const stepSlot = (kind) => slot({
+        role: (state) => state.getHref && stepPart(state, kind).disabled ? "link" : void 0,
+        roles: ["link"],
+        focus: "native",
+        state: (state) => stepPart(state, kind),
+        attrs: (state) => {
+          const target = stepPart(state, kind);
+          return partAttrs(state, target.page, target.disabled);
+        },
+        press: ({ api, store, el }, event) => api.internal.press(kind, stepPart(store.get(), kind), event, el)
+      });
+      return {
+        root: slot({
+          // A <nav>, or a web component, which needs the role.
+          role: "navigation",
+          state: rangeState,
+          attrs: (state) => ({
+            "data-disabled": state.disabled ? "" : void 0
+          })
+        }),
+        list: slot({
+          // Safari drops list semantics from lists styled with `list-style: none`, like Tailwind's reset does.
+          role: "list",
+          state: rangeState
+        }),
+        item: slot({ role: "listitem" }),
+        link: slot({
+          props: { page: "number" },
+          role: (state) => state.getHref && state.disabled ? "link" : void 0,
+          roles: ["link"],
+          focus: "native",
+          state: (state, { props }) => ({
+            page: props.page,
+            current: props.page === currentPage(state)
+          }),
+          attrs: (state, { props }) => {
+            const current = props.page === currentPage(state);
+            return {
+              ...partAttrs(state, props.page, state.disabled),
+              "aria-current": current ? "page" : void 0,
+              "data-current": current ? "" : void 0
+            };
+          },
+          press: ({ api, props, store, el }, event) => api.internal.press(
+            "link",
+            { page: props.page, disabled: store.get().disabled },
+            event,
+            el
+          )
+        }),
+        previous: stepSlot("previous"),
+        next: stepSlot("next"),
+        first: stepSlot("first"),
+        last: stepSlot("last"),
+        // Only the gap's look. The links on each side already say which pages there are.
+        ellipsis: slot({ attrs: () => ({ "aria-hidden": "true" }) })
+      };
+    },
+    agent: {
+      actions: ["setPage", "next", "previous", "first", "last"],
+      reveals: true
+    }
+  });
+  var pagination = paginationPrimitive;
+
+  // node_modules/@ui-sdk/react/dist/pagination.js
+  var import_jsx_runtime27 = __toESM(require_jsx_runtime(), 1);
+  var parts7 = createParts(pagination, {
+    root: "nav",
+    list: "ul",
+    item: "li",
+    ellipsis: "span"
+  });
+  function useTag() {
+    return useHandle(pagination).state.getHref ? "a" : "button";
+  }
+  var Pagination = parts7.Root;
+  var PaginationList = parts7.List;
+  var PaginationItem = parts7.Item;
+  function PaginationLink({
+    page,
+    children = page,
+    ...props
+  }) {
+    return usePart(
+      pagination,
+      "link",
+      { page, id: String(page) },
+      { ...props, children },
+      useTag()
+    );
+  }
+  function useStep(name, props) {
+    return usePart(pagination, name, {}, props, useTag());
+  }
+  function PaginationPrevious(props) {
+    return useStep("previous", props);
+  }
+  function PaginationNext(props) {
+    return useStep("next", props);
+  }
+  function PaginationEllipsis({ children = "…", ...props }) {
+    return /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(parts7.Ellipsis, { ...props, children });
+  }
+
+  // src/desktop/componentes/Paginacao.tsx
+  var import_jsx_runtime28 = __toESM(require_jsx_runtime(), 1);
+  var ITEM = "tw:inline-flex tw:h-campo tw:min-w-(--fx-campo) tw:items-center tw:justify-center tw:rounded-md tw:border tw:border-transparent tw:px-1.5 tw:text-passo tw:tabular-nums tw:text-ink tw:outline-none tw:hover:bg-hover tw:focus-visible:border-accent tw:focus-visible:shadow-foco tw:data-current:border-line-strong tw:data-current:bg-paper tw:data-current:font-semibold tw:data-disabled:opacity-55";
+  function Paginacao({ total, porPagina, pagina, aoMudar }) {
+    return /* @__PURE__ */ (0, import_jsx_runtime28.jsx)(Pagination, { "aria-label": "Páginas", total, pageSize: porPagina, page: pagina, onPageChange: aoMudar, children: /* @__PURE__ */ (0, import_jsx_runtime28.jsx)(PaginationList, { className: "tw:flex tw:items-center tw:gap-0.5", children: ({ items }) => /* @__PURE__ */ (0, import_jsx_runtime28.jsxs)(import_jsx_runtime28.Fragment, { children: [
+      /* @__PURE__ */ (0, import_jsx_runtime28.jsx)(PaginationItem, { children: /* @__PURE__ */ (0, import_jsx_runtime28.jsx)(PaginationPrevious, { className: ITEM, children: "Anterior" }) }),
+      items.map((item) => /* @__PURE__ */ (0, import_jsx_runtime28.jsx)(PaginationItem, { children: typeof item === "number" ? /* @__PURE__ */ (0, import_jsx_runtime28.jsx)(PaginationLink, { page: item, className: ITEM }) : /* @__PURE__ */ (0, import_jsx_runtime28.jsx)(PaginationEllipsis, { className: "tw:px-1 tw:text-muted" }) }, item)),
+      /* @__PURE__ */ (0, import_jsx_runtime28.jsx)(PaginationItem, { children: /* @__PURE__ */ (0, import_jsx_runtime28.jsx)(PaginationNext, { className: ITEM, children: "Próxima" }) })
+    ] }) }) });
+  }
+
+  // src/desktop/componentes/Vazio.tsx
+  var import_jsx_runtime29 = __toESM(require_jsx_runtime(), 1);
+  function Vazio({ titulo, texto: texto2, children }) {
+    return /* @__PURE__ */ (0, import_jsx_runtime29.jsxs)("div", { className: "tw:flex tw:flex-col tw:items-center tw:gap-1 tw:px-6 tw:py-10 tw:text-center", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime29.jsx)("p", { className: "tw:text-cromado-titulo tw:font-semibold tw:text-ink", children: titulo }),
+      texto2 && /* @__PURE__ */ (0, import_jsx_runtime29.jsx)("p", { className: "tw:max-w-90 tw:text-passo tw:text-muted", children: texto2 }),
+      children && /* @__PURE__ */ (0, import_jsx_runtime29.jsx)("div", { className: "tw:mt-3", children })
+    ] });
+  }
+
+  // src/desktop/tela/JanelaDoFormulario.tsx
+  var React25 = __toESM(require_react(), 1);
+  var import_jsx_runtime30 = __toESM(require_jsx_runtime(), 1);
+  function Cancelar2() {
+    const janela = useJanela();
+    return /* @__PURE__ */ (0, import_jsx_runtime30.jsx)(Botao, { onClick: janela.pedirFechamento, children: "Cancelar" });
   }
   function JanelaDoFormulario({ fonte, aberta, chave, titulo, largura, aoFechar, aoGravar }) {
-    const idDoFormulario = React24.useId();
-    const [dados, setDados] = React24.useState(null);
-    const [falha, setFalha] = React24.useState("");
-    const [erros, setErros] = React24.useState({});
-    const [geral, setGeral] = React24.useState("");
-    const [gravando, setGravando] = React24.useState(false);
-    const [suja, setSuja] = React24.useState(false);
-    React24.useEffect(() => {
+    const idDoFormulario = React25.useId();
+    const [dados, setDados] = React25.useState(null);
+    const [falha, setFalha] = React25.useState("");
+    const [erros, setErros] = React25.useState({});
+    const [geral, setGeral] = React25.useState("");
+    const [gravando, setGravando] = React25.useState(false);
+    const [suja, setSuja] = React25.useState(false);
+    React25.useEffect(() => {
       if (!aberta) return;
       let vivo = true;
       setDados(null);
@@ -45375,8 +45501,8 @@
         vivo = false;
       };
     }, [fonte, aberta, chave]);
-    const formulario = React24.useRef(null);
-    React24.useEffect(() => {
+    const formulario = React25.useRef(null);
+    React25.useEffect(() => {
       if (!dados) return;
       formulario.current?.querySelector(
         "input:not([type='hidden']):not([readonly]):not([disabled]), textarea:not([readonly]), [data-slot='select-trigger']:not([data-readonly])"
@@ -45409,7 +45535,7 @@
       });
     }
     const podeGravar = dados?.gravar.permitido ?? false;
-    return /* @__PURE__ */ (0, import_jsx_runtime29.jsx)(
+    return /* @__PURE__ */ (0, import_jsx_runtime30.jsx)(
       Janela,
       {
         aberta,
@@ -45417,9 +45543,9 @@
         largura,
         suja,
         aoFechar,
-        rodape: /* @__PURE__ */ (0, import_jsx_runtime29.jsxs)(import_jsx_runtime29.Fragment, { children: [
-          /* @__PURE__ */ (0, import_jsx_runtime29.jsx)(Cancelar, {}),
-          /* @__PURE__ */ (0, import_jsx_runtime29.jsx)(
+        rodape: /* @__PURE__ */ (0, import_jsx_runtime30.jsxs)(import_jsx_runtime30.Fragment, { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime30.jsx)(Cancelar2, {}),
+          /* @__PURE__ */ (0, import_jsx_runtime30.jsx)(
             Botao,
             {
               type: "submit",
@@ -45434,10 +45560,10 @@
             }
           )
         ] }),
-        children: falha ? /* @__PURE__ */ (0, import_jsx_runtime29.jsx)(Aviso, { tom: "erro", children: falha }) : !dados ? /* @__PURE__ */ (0, import_jsx_runtime29.jsx)("p", { "aria-busy": "true", className: "tw:text-muted", children: "Carregando…" }) : /* @__PURE__ */ (0, import_jsx_runtime29.jsxs)("form", { ref: formulario, id: idDoFormulario, onSubmit: gravar, className: "tw:flex tw:flex-col tw:gap-3", children: [
-          geral && /* @__PURE__ */ (0, import_jsx_runtime29.jsx)(Aviso, { tom: "erro", children: geral }),
-          /* @__PURE__ */ (0, import_jsx_runtime29.jsx)("div", { className: "tw:grid tw:grid-cols-2 tw:gap-x-3 tw:gap-y-2", children: dados.campos.map(
-            (campo) => campo.tipo === "oculto" ? /* @__PURE__ */ (0, import_jsx_runtime29.jsx)("input", { type: "hidden", name: campo.id, defaultValue: campo.valor }, campo.id) : /* @__PURE__ */ (0, import_jsx_runtime29.jsx)(
+        children: falha ? /* @__PURE__ */ (0, import_jsx_runtime30.jsx)(Aviso, { tom: "erro", children: falha }) : !dados ? /* @__PURE__ */ (0, import_jsx_runtime30.jsx)("p", { "aria-busy": "true", className: "tw:text-muted", children: "Carregando…" }) : /* @__PURE__ */ (0, import_jsx_runtime30.jsxs)("form", { ref: formulario, id: idDoFormulario, onSubmit: gravar, className: "tw:flex tw:flex-col tw:gap-3", children: [
+          geral && /* @__PURE__ */ (0, import_jsx_runtime30.jsx)(Aviso, { tom: "erro", children: geral }),
+          /* @__PURE__ */ (0, import_jsx_runtime30.jsx)("div", { className: "tw:grid tw:grid-cols-2 tw:gap-x-3 tw:gap-y-2", children: dados.campos.map(
+            (campo) => campo.tipo === "oculto" ? /* @__PURE__ */ (0, import_jsx_runtime30.jsx)("input", { type: "hidden", name: campo.id, defaultValue: campo.valor }, campo.id) : /* @__PURE__ */ (0, import_jsx_runtime30.jsx)(
               Campo,
               {
                 nome: campo.id,
@@ -45445,7 +45571,7 @@
                 erro: erros[campo.id],
                 descricao: campo.descricao,
                 className: campo.tipo === "texto" || campo.tipo === "area" ? "tw:col-span-2" : void 0,
-                children: /* @__PURE__ */ (0, import_jsx_runtime29.jsx)(ControleDoCampo, { campo, aoMudar: () => mudou(campo.id) })
+                children: /* @__PURE__ */ (0, import_jsx_runtime30.jsx)(ControleDoCampo, { campo, aoMudar: () => mudou(campo.id) })
               },
               campo.id
             )
@@ -45456,7 +45582,7 @@
   }
 
   // src/desktop/tela/TelaDeLista.tsx
-  var import_jsx_runtime30 = __toESM(require_jsx_runtime(), 1);
+  var import_jsx_runtime31 = __toESM(require_jsx_runtime(), 1);
   function colunaDaGrade(coluna) {
     return {
       id: coluna.id,
@@ -45469,8 +45595,8 @@
     return total === 1 ? "1 registro" : total.toLocaleString("pt-BR") + " registros";
   }
   function ControleDoFiltro({ campo, valor }) {
-    if (campo.tipo === "escolha") return /* @__PURE__ */ (0, import_jsx_runtime30.jsx)(Escolha, { opcoes: campo.opcoes ?? [], defaultValue: valor });
-    return /* @__PURE__ */ (0, import_jsx_runtime30.jsx)(Entrada, { defaultValue: valor, numero: campo.tipo === "numero" });
+    if (campo.tipo === "escolha") return /* @__PURE__ */ (0, import_jsx_runtime31.jsx)(Escolha, { opcoes: campo.opcoes ?? [], defaultValue: valor });
+    return /* @__PURE__ */ (0, import_jsx_runtime31.jsx)(Entrada, { defaultValue: valor, numero: campo.tipo === "numero" });
   }
   function AtalhoDoFiltro({ filtro }) {
     useAtalho(
@@ -45478,19 +45604,19 @@
       () => filtro.current?.querySelector("input, [data-slot='select-trigger']")?.focus(),
       "Ir para o filtro"
     );
-    return /* @__PURE__ */ (0, import_jsx_runtime30.jsx)(Tecla, { atalho: ATALHOS.filtro });
+    return /* @__PURE__ */ (0, import_jsx_runtime31.jsx)(Tecla, { atalho: ATALHOS.filtro });
   }
   function TelaDeLista({ fonte, selo, tomarFoco = true, hospede }) {
-    const raiz = React25.useRef(null);
+    const raiz = React26.useRef(null);
     const { lugar, aoFocar, aoDesfocar } = useEscopoDaTela(raiz);
-    const formularioDoFiltro = React25.useRef(null);
-    const grade2 = React25.useRef(null);
-    const focoAoChegar = React25.useRef(tomarFoco ? "filtro" : null);
-    const [filtro, setFiltro] = React25.useState({});
-    const [pagina, setPagina] = React25.useState(1);
-    const [limpezas, setLimpezas] = React25.useState(0);
-    const [janela, setJanela] = React25.useState(null);
-    const [aberta, setAberta] = React25.useState(false);
+    const formularioDoFiltro = React26.useRef(null);
+    const grade2 = React26.useRef(null);
+    const focoAoChegar = React26.useRef(tomarFoco ? "filtro" : null);
+    const [filtro, setFiltro] = React26.useState({});
+    const [pagina, setPagina] = React26.useState(1);
+    const [limpezas, setLimpezas] = React26.useState(0);
+    const [janela, setJanela] = React26.useState(null);
+    const [aberta, setAberta] = React26.useState(false);
     const consulta2 = useQuery({
       queryKey: [...GUARDADO.lista(fonte), filtro, pagina],
       queryFn: () => fonte.lista(filtro, pagina),
@@ -45501,15 +45627,15 @@
     const carregando = consulta2.isFetching;
     const falha = consulta2.error ? mensagemDe(consulta2.error) : "";
     const atualizar = () => void consulta2.refetch();
-    const [retomadas, setRetomadas] = React25.useState(0);
-    React25.useEffect(() => {
+    const [retomadas, setRetomadas] = React26.useState(0);
+    React26.useEffect(() => {
       if (carregando || !lista) return;
       const destino = focoAoChegar.current;
       focoAoChegar.current = null;
       if (destino === "grade" && lista.linhas.length > 0) grade2.current?.focar();
       else if (destino) formularioDoFiltro.current?.querySelector("input, [data-slot='select-trigger']")?.focus();
     }, [carregando, lista, retomadas]);
-    React25.useEffect(
+    React26.useEffect(
       () => hospede?.aoRetomar(() => {
         focoAoChegar.current = "grade";
         setRetomadas((quantas) => quantas + 1);
@@ -45545,13 +45671,13 @@
       setAberta(true);
     }
     if (!lista) {
-      return /* @__PURE__ */ (0, import_jsx_runtime30.jsx)("div", { "data-fx-react": "", "aria-busy": carregando, className: "tw:flex tw:h-full tw:flex-col tw:gap-2 tw:bg-paper tw:p-3", children: falha ? /* @__PURE__ */ (0, import_jsx_runtime30.jsxs)(import_jsx_runtime30.Fragment, { children: [
-        /* @__PURE__ */ (0, import_jsx_runtime30.jsx)(Aviso, { tom: "erro", children: falha }),
-        /* @__PURE__ */ (0, import_jsx_runtime30.jsx)("div", { children: consulta2.error instanceof SessaoTerminada ? /* @__PURE__ */ (0, import_jsx_runtime30.jsx)(Botao, { variante: "primario", onClick: () => window.location.assign("/login"), children: "Entrar de novo" }) : /* @__PURE__ */ (0, import_jsx_runtime30.jsx)(Botao, { icone: "atualizar", onClick: atualizar, children: "Tentar de novo" }) })
-      ] }) : /* @__PURE__ */ (0, import_jsx_runtime30.jsx)("p", { className: "tw:text-muted", children: "Carregando…" }) });
+      return /* @__PURE__ */ (0, import_jsx_runtime31.jsx)("div", { "data-fx-react": "", "aria-busy": carregando, className: "tw:flex tw:h-full tw:flex-col tw:gap-2 tw:bg-paper tw:p-3", children: falha ? /* @__PURE__ */ (0, import_jsx_runtime31.jsxs)(import_jsx_runtime31.Fragment, { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime31.jsx)(Aviso, { tom: "erro", children: falha }),
+        /* @__PURE__ */ (0, import_jsx_runtime31.jsx)("div", { children: consulta2.error instanceof SessaoTerminada ? /* @__PURE__ */ (0, import_jsx_runtime31.jsx)(Botao, { variante: "primario", onClick: () => window.location.assign("/login"), children: "Entrar de novo" }) : /* @__PURE__ */ (0, import_jsx_runtime31.jsx)(Botao, { icone: "atualizar", onClick: atualizar, children: "Tentar de novo" }) })
+      ] }) : /* @__PURE__ */ (0, import_jsx_runtime31.jsx)("p", { className: "tw:text-muted", children: "Carregando…" }) });
     }
     const filtrado = Object.keys(filtro).length > 0;
-    return /* @__PURE__ */ (0, import_jsx_runtime30.jsx)(LugarDosAtalhosProvider, { value: lugar, children: /* @__PURE__ */ (0, import_jsx_runtime30.jsxs)(
+    return /* @__PURE__ */ (0, import_jsx_runtime31.jsx)(LugarDosAtalhosProvider, { value: lugar, children: /* @__PURE__ */ (0, import_jsx_runtime31.jsxs)(
       "div",
       {
         ref: raiz,
@@ -45563,8 +45689,8 @@
         onBlur: aoDesfocar,
         className: "tw:relative tw:flex tw:h-full tw:min-h-0 tw:flex-col tw:gap-2 tw:bg-paper tw:p-3",
         children: [
-          /* @__PURE__ */ (0, import_jsx_runtime30.jsxs)(Barra, { ladoDireito: selo && /* @__PURE__ */ (0, import_jsx_runtime30.jsx)("span", { className: "tw:rounded-sm tw:bg-accent-soft tw:px-1.5 tw:text-cromado-rotulo tw:text-accent", children: selo }), children: [
-            /* @__PURE__ */ (0, import_jsx_runtime30.jsx)(
+          /* @__PURE__ */ (0, import_jsx_runtime31.jsxs)(Barra, { ladoDireito: selo && /* @__PURE__ */ (0, import_jsx_runtime31.jsx)("span", { className: "tw:rounded-sm tw:bg-accent-soft tw:px-1.5 tw:text-cromado-rotulo tw:text-accent", children: selo }), children: [
+            /* @__PURE__ */ (0, import_jsx_runtime31.jsx)(
               Botao,
               {
                 variante: "primario",
@@ -45576,9 +45702,9 @@
                 children: "Incluir"
               }
             ),
-            /* @__PURE__ */ (0, import_jsx_runtime30.jsx)(Botao, { icone: "atualizar", atalho: ATALHOS.atualizar, onClick: atualizar, children: "Atualizar" })
+            /* @__PURE__ */ (0, import_jsx_runtime31.jsx)(Botao, { icone: "atualizar", atalho: ATALHOS.atualizar, onClick: atualizar, children: "Atualizar" })
           ] }),
-          lista.filtros.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime30.jsxs)(
+          lista.filtros.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime31.jsxs)(
             "form",
             {
               ref: formularioDoFiltro,
@@ -45586,18 +45712,18 @@
               "aria-label": "Filtro",
               className: "tw:flex tw:shrink-0 tw:flex-wrap tw:items-end tw:gap-x-3 tw:gap-y-2 tw:rounded-lg tw:border tw:border-line tw:bg-header tw:px-2.5 tw:py-2",
               children: [
-                lista.filtros.map((campo) => /* @__PURE__ */ (0, import_jsx_runtime30.jsx)(Campo, { nome: campo.id, rotulo: campo.rotulo, className: "tw:w-52", children: /* @__PURE__ */ (0, import_jsx_runtime30.jsx)(ControleDoFiltro, { campo, valor: filtro[campo.id] ?? "" }) }, campo.id)),
-                /* @__PURE__ */ (0, import_jsx_runtime30.jsxs)("div", { className: "tw:ml-auto tw:flex tw:items-center tw:gap-1.5", children: [
-                  /* @__PURE__ */ (0, import_jsx_runtime30.jsx)(AtalhoDoFiltro, { filtro: formularioDoFiltro }),
-                  /* @__PURE__ */ (0, import_jsx_runtime30.jsx)(Botao, { type: "submit", icone: "filtrar", children: "Filtrar" }),
-                  /* @__PURE__ */ (0, import_jsx_runtime30.jsx)(Botao, { icone: "limpar", onClick: limpar, disabled: !filtrado, motivo: "Nenhum filtro aplicado.", children: "Limpar" })
+                lista.filtros.map((campo) => /* @__PURE__ */ (0, import_jsx_runtime31.jsx)(Campo, { nome: campo.id, rotulo: campo.rotulo, className: "tw:w-52", children: /* @__PURE__ */ (0, import_jsx_runtime31.jsx)(ControleDoFiltro, { campo, valor: filtro[campo.id] ?? "" }) }, campo.id)),
+                /* @__PURE__ */ (0, import_jsx_runtime31.jsxs)("div", { className: "tw:ml-auto tw:flex tw:items-center tw:gap-1.5", children: [
+                  /* @__PURE__ */ (0, import_jsx_runtime31.jsx)(AtalhoDoFiltro, { filtro: formularioDoFiltro }),
+                  /* @__PURE__ */ (0, import_jsx_runtime31.jsx)(Botao, { type: "submit", icone: "filtrar", children: "Filtrar" }),
+                  /* @__PURE__ */ (0, import_jsx_runtime31.jsx)(Botao, { icone: "limpar", onClick: limpar, disabled: !filtrado, motivo: "Nenhum filtro aplicado.", children: "Limpar" })
                 ] })
               ]
             },
             limpezas
           ),
-          falha && /* @__PURE__ */ (0, import_jsx_runtime30.jsx)(Aviso, { tom: "erro", children: falha }),
-          /* @__PURE__ */ (0, import_jsx_runtime30.jsx)(
+          falha && /* @__PURE__ */ (0, import_jsx_runtime31.jsx)(Aviso, { tom: "erro", children: falha }),
+          /* @__PURE__ */ (0, import_jsx_runtime31.jsx)(
             Grade,
             {
               controle: grade2,
@@ -45608,12 +45734,12 @@
               primeira: (lista.pagina - 1) * lista.porPagina,
               ocupada: carregando,
               aoAbrir: (linha) => abrir(linha.chave),
-              vazio: filtrado ? /* @__PURE__ */ (0, import_jsx_runtime30.jsx)(Vazio, { titulo: "Nenhum registro com este filtro", texto: "Mude o filtro ou limpe para ver todos.", children: /* @__PURE__ */ (0, import_jsx_runtime30.jsx)(Botao, { onClick: limpar, children: "Limpar filtro" }) }) : /* @__PURE__ */ (0, import_jsx_runtime30.jsx)(Vazio, { titulo: "Nenhum registro", texto: "O primeiro aparece aqui depois de incluído." })
+              vazio: filtrado ? /* @__PURE__ */ (0, import_jsx_runtime31.jsx)(Vazio, { titulo: "Nenhum registro com este filtro", texto: "Mude o filtro ou limpe para ver todos.", children: /* @__PURE__ */ (0, import_jsx_runtime31.jsx)(Botao, { onClick: limpar, children: "Limpar filtro" }) }) : /* @__PURE__ */ (0, import_jsx_runtime31.jsx)(Vazio, { titulo: "Nenhum registro", texto: "O primeiro aparece aqui depois de incluído." })
             }
           ),
-          /* @__PURE__ */ (0, import_jsx_runtime30.jsxs)("div", { className: "tw:flex tw:min-h-(--fx-campo) tw:shrink-0 tw:items-center tw:justify-between tw:gap-3", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime30.jsx)("span", { role: "status", className: "tw:tabular-nums tw:text-muted", children: contagem(lista.total) }),
-            lista.total > lista.porPagina && /* @__PURE__ */ (0, import_jsx_runtime30.jsx)(
+          /* @__PURE__ */ (0, import_jsx_runtime31.jsxs)("div", { className: "tw:flex tw:min-h-(--fx-campo) tw:shrink-0 tw:items-center tw:justify-between tw:gap-3", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime31.jsx)("span", { role: "status", className: "tw:tabular-nums tw:text-muted", children: contagem(lista.total) }),
+            lista.total > lista.porPagina && /* @__PURE__ */ (0, import_jsx_runtime31.jsx)(
               Paginacao,
               {
                 total: lista.total,
@@ -45623,7 +45749,7 @@
               }
             )
           ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime30.jsx)(
+          /* @__PURE__ */ (0, import_jsx_runtime31.jsx)(
             JanelaDoFormulario,
             {
               fonte,
@@ -45644,7 +45770,7 @@
   }
 
   // src/telas.tsx
-  var import_jsx_runtime31 = __toESM(require_jsx_runtime(), 1);
+  var import_jsx_runtime32 = __toESM(require_jsx_runtime(), 1);
   var guardado = new QueryClient({
     defaultOptions: {
       // O erro aparece na hora, com o Tentar de novo. Voltar à janela do navegador não
@@ -45675,7 +45801,7 @@
         aoPedirFechamento: (ouvinte) => assinar(montada.aoPedirFechamento, ouvinte)
       };
       montada.raiz.render(
-        /* @__PURE__ */ (0, import_jsx_runtime31.jsx)(QueryClientProvider, { client: guardado, children: ficha === null ? /* @__PURE__ */ (0, import_jsx_runtime31.jsx)(TelaDeLista, { fonte, hospede }) : /* @__PURE__ */ (0, import_jsx_runtime31.jsx)(Ficha, { fonte, chave: ficha, hospede }) })
+        /* @__PURE__ */ (0, import_jsx_runtime32.jsx)(QueryClientProvider, { client: guardado, children: ficha === null ? /* @__PURE__ */ (0, import_jsx_runtime32.jsx)(TelaDeLista, { fonte, hospede }) : /* @__PURE__ */ (0, import_jsx_runtime32.jsx)(Ficha, { fonte, chave: ficha, hospede }) })
       );
     },
     desmontar(no) {

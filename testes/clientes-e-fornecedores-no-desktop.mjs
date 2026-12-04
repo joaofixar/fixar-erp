@@ -272,5 +272,32 @@ test("clientes e fornecedores no desktop", async (t) => {
     await foto("10-reativado");
   });
 
+  await t.test("juntar passa o cadastro da ficha para o código que fica e apaga o antigo", async () => {
+    const QUE_FICA = "PROVA FX JUNTAR LTDA";
+    banco(
+      "INSERT INTO D024 (D024_Nome_Empresa, D024_Flag_Cliente, D024_Flag_Fornecedor, D024_Flag_Ativo, D024_Flag_Pre_Cadastro) " +
+        "VALUES ('" + QUE_FICA + "', 'S', 'S', 'S', 'S')",
+    );
+    const antigo = banco("SELECT D024_Id FROM D024 WHERE D024_Nome_Empresa = '" + RAZAO + "'");
+    const fica = banco("SELECT D024_Id FROM D024 WHERE D024_Nome_Empresa = '" + QUE_FICA + "'");
+
+    await ficha().getByRole("button", { name: "Juntar a outro cadastro" }).click();
+    const janela = pagina.getByRole("dialog", { name: "Juntar a outro cadastro" });
+    await janela.locator("input[name='D024_Id_Novo']").fill(antigo);
+    await janela.getByRole("button", { name: "Continuar" }).click();
+    await janela.locator("[data-slot='field-error']").filter({ hasText: "Os códigos não podem ser o mesmo." }).waitFor();
+
+    await janela.locator("input[name='D024_Id_Novo']").fill(fica);
+    await janela.getByRole("button", { name: "Continuar" }).click();
+    await janela.getByText("Juntar " + RAZAO + " (" + antigo + ") em " + QUE_FICA + " (" + fica + ")?", { exact: false }).waitFor();
+    assert.equal(banco("SELECT COUNT(*) FROM D024 WHERE D024_Id = " + antigo), "1", "perguntar não grava");
+    await foto("11-juntar-pergunta");
+
+    await janela.getByRole("button", { name: "Confirmar" }).click();
+    await ate(async () => (await abas()).includes(QUE_FICA), "a ficha não virou a do cadastro que fica");
+    assert.equal(banco("SELECT COUNT(*) FROM D024 WHERE D024_Id = " + antigo), "0", "o antigo foi apagado");
+    await foto("12-juntado");
+  });
+
   assert.deepEqual(erros, [], "a página lançou erro");
 });

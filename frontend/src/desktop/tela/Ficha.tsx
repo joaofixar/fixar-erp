@@ -20,6 +20,7 @@ import {
   GUARDADO,
   mensagemDe,
   type CampoDoFormulario,
+  type Comando,
   type Conferencia,
   type Fonte,
   type Formulario,
@@ -28,6 +29,7 @@ import {
 } from "./contrato";
 import { ControleDoCampo } from "./ControleDoCampo";
 import type { Hospede } from "./hospede";
+import { JanelaDoComando } from "./JanelaDoComando";
 import { SessaoTerminada } from "./http";
 
 // As classes ficam escritas inteiras: o Tailwind só acha a classe que lê na fonte.
@@ -285,6 +287,7 @@ export function Ficha({ fonte, chave: chaveInicial, hospede, tomarFoco = true }:
   const [situacao, setSituacao] = React.useState("");
   const [suja, setSuja] = React.useState(false);
   const [perguntando, setPerguntando] = React.useState(false);
+  const [comandoAberto, setComandoAberto] = React.useState<Comando | null>(null);
   // O campo que recebe o foco quando a página se acertar: depois de ler, e depois de um erro.
   const focoPendente = React.useRef<string | null>(tomarFoco ? "" : null);
   const [focos, setFocos] = React.useState(0);
@@ -511,6 +514,18 @@ export function Ficha({ fonte, chave: chaveInicial, hospede, tomarFoco = true }:
             >
               Gravar
             </Botao>
+            {dados.comandos?.map((comando) => (
+              <Botao
+                key={comando.nome}
+                variante={comando.perigo ? "perigo" : "padrao"}
+                // Comando age sobre o registro gravado: com alteração pendente, a pessoa decide antes.
+                disabled={!comando.permitido.permitido || suja}
+                motivo={suja ? "Grave ou descarte as alterações antes." : comando.permitido.motivo}
+                onClick={() => setComandoAberto(comando)}
+              >
+                {comando.rotulo}
+              </Botao>
+            ))}
             {hospede && (
               <Botao icone="fechar" onClick={pedirFechamento}>
                 Fechar
@@ -543,6 +558,17 @@ export function Ficha({ fonte, chave: chaveInicial, hospede, tomarFoco = true }:
             aoTrocarDeRegistro={trocarDeRegistro}
           />
         </form>
+
+        <JanelaDoComando
+          fonte={fonte}
+          chave={dados.chave}
+          comando={comandoAberto}
+          aoFechar={() => setComandoAberto(null)}
+          aoConcluir={(outra) => {
+            setComandoAberto(null);
+            trocarDeRegistro(outra);
+          }}
+        />
       </div>
     </LugarDosAtalhosProvider>
   );

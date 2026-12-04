@@ -29,6 +29,8 @@ final class BancoFalso implements Conexao
     public array $consultas = array();
     /** @var list<string> executar, COMMIT e ROLLBACK, na ordem */
     public array $passos = array();
+    /** @var list<string> executar falha (devolve false) no SQL que contém um destes trechos */
+    public array $recusar = array();
     /** @var list<array{0: string|Closure, 1: array|Closure}> */
     private array $regras = array();
 
@@ -70,13 +72,18 @@ final class BancoFalso implements Conexao
 
     public function executar(string $sql): string|false
     {
+        foreach ($this->recusar as $trecho) {
+            if (str_contains($sql, $trecho)) {
+                return false;
+            }
+        }
         $this->passos[] = $sql;
         return $this->id;
     }
 
     public function erro(): string
     {
-        return '';
+        return 'recusado';
     }
 
     public function iniciar(): bool

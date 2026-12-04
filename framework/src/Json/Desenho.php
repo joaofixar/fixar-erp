@@ -22,6 +22,7 @@ use Fx\Framework\Tela\Base;
  */
 final class Desenho
 {
+    public const SEM_PERMISSAO_DO_COMANDO = 'Você não possui permissão para esta ação.';
     private const TIPOS = array(
         'text' => 'texto',
         'textarea' => 'area',
@@ -210,6 +211,28 @@ final class Desenho
             }
         }
         return $opcoes;
+    }
+
+    /** Os comandos declarados pela tela (Tela\Base::comandos), com o que a pessoa pode fazer. */
+    public static function comandos(array $comandos, Contexto $contexto): array
+    {
+        $saida = array();
+        foreach ($comandos as $comando) {
+            $permissao = $comando['permissao'] ?? null;
+            $item = array(
+                'nome' => (string) $comando['nome'],
+                'rotulo' => (string) $comando['rotulo'],
+                'permitido' => self::permissao($permissao === null || $contexto->pode((int) $permissao) ? null : self::SEM_PERMISSAO_DO_COMANDO),
+            );
+            if (!empty($comando['perigo'])) {
+                $item['perigo'] = true;
+            }
+            foreach ($comando['campos'] ?? array() as $campo) {
+                $item['campos'][] = array('id' => (string) $campo['id'], 'rotulo' => (string) $campo['rotulo'], 'tipo' => (string) $campo['tipo'], 'valor' => '');
+            }
+            $saida[] = $item;
+        }
+        return $saida;
     }
 
     public static function permissao(?string $recusa): array

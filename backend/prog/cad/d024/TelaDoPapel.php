@@ -4,6 +4,7 @@ namespace Fx\Prog\Cad\D024;
 
 use Fx\Framework\Contexto;
 use Fx\Framework\Formulario\Auditoria;
+use Fx\Framework\Json\Desenho;
 use Fx\Framework\Tela\Base;
 
 /**
@@ -104,8 +105,23 @@ abstract class TelaDoPapel extends Base
         return $this->jaCadastrado($contexto, $campo, $dono);
     }
 
+    /** Juntar fica na ficha do cadastro que sai, com a 103 do botão do cad001 (grid.php:152). */
+    public function comandos(Contexto $contexto, ?string $acaoId): array
+    {
+        return array(array(
+            'nome' => 'juntar',
+            'rotulo' => 'Juntar a outro cadastro',
+            'permissao' => 103,
+            'perigo' => true,
+            'campos' => array(array('id' => 'D024_Id_Novo', 'rotulo' => 'Código do cadastro que fica', 'tipo' => 'inteiro')),
+        ));
+    }
+
     public function comando(string $nome, Contexto $contexto, array $dados): ?array
     {
+        if ($nome === 'juntar') {
+            return $this->juntar($contexto, $dados);
+        }
         if ($nome !== 'tornar' && $nome !== 'reativar') {
             return null;
         }
@@ -146,6 +162,56 @@ abstract class TelaDoPapel extends Base
             $banco->executar($auditoria);
         }
         return array('ok' => true, 'chave' => $id);
+    }
+
+    /**
+     * O cadastro da ficha (chave) sai e o D024_Id_Novo fica com tudo o que apontava para ele. Sem
+     * confirmado=S, só confere e devolve a pergunta com os dois nomes.
+     */
+    private function juntar(Contexto $contexto, array $dados): array
+    {
+        $permissao = $this->permissao();
+        if (($permissao !== null && !$contexto->pode($permissao)) || !$contexto->pode(103)) {
+            return array('ok' => false, 'geral' => Desenho::SEM_PERMISSAO_DO_COMANDO);
+        }
+        $antigoId = (string) ($dados['chave'] ?? '');
+        $novoId = trim((string) ($dados['D024_Id_Novo'] ?? ''));
+        // As mensagens do gJuntarCodigos (funcoesGerais.php:317).
+        if ((int) $antigoId <= 0 || (int) $novoId <= 0 || !ctype_digit($novoId)) {
+            return array('ok' => false, 'erros' => array('D024_Id_Novo' => 'Os dois códigos devem ser preenchidos.'));
+        }
+        if ((int) $antigoId === (int) $novoId) {
+            return array('ok' => false, 'erros' => array('D024_Id_Novo' => 'Os códigos não podem ser o mesmo.'));
+        }
+        $antigo = Regras::registro($contexto, $antigoId);
+        if ($antigo === null || !Regras::daEmpresa($contexto, $antigo)) {
+            return array('ok' => false, 'geral' => 'Cadastro não encontrado.');
+        }
+        $novo = Regras::registro($contexto, $novoId);
+        if ($novo === null || !Regras::daEmpresa($contexto, $novo)) {
+            return array('ok' => false, 'erros' => array('D024_Id_Novo' => 'Cadastro não encontrado.'));
+        }
+        if (($dados['confirmado'] ?? '') !== 'S') {
+            return array('ok' => false, 'confirmar' => 'Juntar ' . Regras::identificar($antigo) . ' em ' . Regras::identificar($novo)
+                . '? Tudo o que aponta para o ' . $antigoId . ' passa para o ' . $novoId . ', e o ' . $antigoId
+                . ' é apagado. Não dá para desfazer.');
+        }
+        $banco = $contexto->banco;
+        if ($banco === null || !$banco->iniciar()) {
+            return array('ok' => false, 'geral' => 'Não foi possível gravar na base local.');
+        }
+        $passos = array();
+        $erro = Juntar::executar($banco, (int) $antigoId, (int) $novoId, $passos);
+        if ($erro !== null || !$banco->confirmar()) {
+            $banco->desfazer();
+            return array('ok' => false, 'geral' => $erro ?? 'Não foi possível gravar na base local.');
+        }
+        // Como a gravação do formulário: a T162 é MyISAM, e só o que foi gravado é auditado.
+        $auditoria = Auditoria::sql('D', 'D024', $antigoId, array_map(static fn ($valor): array => array($valor, null), $antigo), implode('; ', $passos), $contexto->usuario, $contexto->ip);
+        if ($auditoria !== '') {
+            $banco->executar($auditoria);
+        }
+        return array('ok' => true, 'chave' => $novoId);
     }
 
     /**

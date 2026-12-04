@@ -139,6 +139,17 @@ abstract class Base
     }
 
     /**
+     * Os comandos da barra da ficha de um registro já gravado ($acaoId). Cada um:
+     * array('nome' => ..., 'rotulo' => ..., 'permissao' => C029 ou null, 'perigo' => bool,
+     * 'campos' => lista de array('id' => ..., 'rotulo' => ..., 'tipo' => ...)). Os campos são
+     * pedidos numa janela antes do envio. Quem executa é comando(), que confere tudo de novo.
+     */
+    public function comandos(Contexto $contexto, ?string $acaoId): array
+    {
+        return array();
+    }
+
+    /**
      * Ação que grava fora do formulário (POST comando/{nome}/), como reativar um cadastro.
      * null = a tela não conhece a ação.
      */

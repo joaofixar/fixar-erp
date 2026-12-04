@@ -67,9 +67,9 @@ function bancoD024(): BancoFalso
 }
 
 /** Pede em JSON e devolve [status, dados, banco]. */
-function pedir(string $tela, string $caminho = '', string $query = '', array $post = array(), bool $envio = false, array $permissoes = array(1, 103)): array
+function pedir(string $tela, string $caminho = '', string $query = '', array $post = array(), bool $envio = false, array $permissoes = array(1, 103), ?BancoFalso $banco = null): array
 {
-    return pedirJson('cad', $tela, $caminho, $query, $post, $envio, $permissoes, bancoD024(), array(
+    return pedirJson('cad', $tela, $caminho, $query, $post, $envio, $permissoes, $banco ?? bancoD024(), array(
         'C031' => array('validarCadastroClienteCnpjCpfDuplidade' => 'S'),
     ));
 }
@@ -260,6 +260,57 @@ exigir(str_contains($banco->passos[0], "D024_Flag_Fornecedor = 'S', D024_Flag_At
 [, $inativoNaoTorna, $banco] = pedir('fornecedores', 'comando/tornar', post: array('chave' => '17'), envio: true);
 exigir($inativoNaoTorna['ok'] === false && $banco->passos === array(), 'inativo nao ganha papel sem reativar');
 exigir(pedir('clientes', 'comando/tornar', 'x=1')[0] === 404, 'comando so por envio');
+
+// Juntar: na ficha de um cadastro gravado, com a 103 do botão do cad001.
+[, $ficha] = pedir('clientes', 'form', 'acaoId=15');
+exigir($ficha['comandos'][0]['nome'] === 'juntar' && $ficha['comandos'][0]['permitido'] === array('permitido' => true), 'a ficha oferece juntar');
+exigir($ficha['comandos'][0]['perigo'] === true && $ficha['comandos'][0]['campos'][0]['id'] === 'D024_Id_Novo', 'juntar pede o codigo que fica');
+exigir(!isset($novo['comandos']), 'a inclusao nao tem comandos');
+[, $semA103] = pedir('clientes', 'form', 'acaoId=15', permissoes: array(1));
+exigir($semA103['comandos'][0]['permitido']['permitido'] === false, 'sem a 103 juntar aparece desabilitado');
+
+$juntar = static fn (array $post, array $permissoes = array(1, 103), ?BancoFalso $banco = null): array
+    => pedir('clientes', 'comando/juntar', post: $post, envio: true, permissoes: $permissoes, banco: $banco);
+[, $recusa, $banco] = $juntar(array('chave' => '15', 'D024_Id_Novo' => ''));
+exigir($recusa['erros'] === array('D024_Id_Novo' => 'Os dois códigos devem ser preenchidos.') && $banco->passos === array(), 'juntar exige o codigo novo');
+[, $recusa] = $juntar(array('chave' => '15', 'D024_Id_Novo' => '15'));
+exigir($recusa['erros'] === array('D024_Id_Novo' => 'Os códigos não podem ser o mesmo.'), 'juntar recusa o mesmo codigo');
+[, $recusa] = $juntar(array('chave' => '15', 'D024_Id_Novo' => '999'));
+exigir($recusa['erros'] === array('D024_Id_Novo' => 'Cadastro não encontrado.'), 'juntar recusa codigo que nao existe');
+[, $recusa, $banco] = $juntar(array('chave' => '15', 'D024_Id_Novo' => '16', 'confirmado' => 'S'), array(1));
+exigir(($recusa['geral'] ?? '') !== '' && $banco->passos === array(), 'sem a 103 juntar nao grava');
+
+[, $pergunta, $banco] = $juntar(array('chave' => '15', 'D024_Id_Novo' => '16'));
+exigir($pergunta['ok'] === false && str_starts_with($pergunta['confirmar'] ?? '', 'Juntar ACME LTDA (15) em BETA SA (16)?'), 'juntar pergunta com os dois nomes: ' . json_encode($pergunta));
+exigir($banco->passos === array(), 'sem confirmar nada e gravado');
+
+// As colunas da base: entra quem aponta para a D024; a propria chave, JUN, DIM e FAC ficam fora.
+$comColunas = static function (): BancoFalso {
+    return bancoD024()->quando('INFORMATION_SCHEMA.COLUMNS', array(
+        array('TABLE_NAME' => 'D024', 'COLUMN_NAME' => 'D024_Id'),
+        array('TABLE_NAME' => 'T005', 'COLUMN_NAME' => 'T005_D024_Id'),
+        array('TABLE_NAME' => 'D024A', 'COLUMN_NAME' => 'D024A_D024_Id'),
+        array('TABLE_NAME' => 'JUN001', 'COLUMN_NAME' => 'JUN001_D024_Id'),
+        array('TABLE_NAME' => 'FAC001', 'COLUMN_NAME' => 'FAC001_D024_Id'),
+        array('TABLE_NAME' => 'T005', 'COLUMN_NAME' => 'T005_Nome'),
+    ));
+};
+$banco = $comColunas();
+$banco->recusar = array('UPDATE D024A ');
+[, $juntou] = $juntar(array('chave' => '15', 'D024_Id_Novo' => '16', 'confirmado' => 'S'), banco: $banco);
+exigir($juntou === array('ok' => true, 'chave' => '16'), 'juntar devolve o cadastro que fica: ' . json_encode($juntou));
+exigir(array_slice($banco->passos, 0, 4) === array(
+    "UPDATE T005 SET T005_D024_Id = '16' WHERE T005_D024_Id = '15'",
+    "DELETE FROM D024A WHERE D024A_D024_Id = '15'",
+    'DELETE FROM D024 WHERE D024_Id = 15',
+    'COMMIT',
+), 'juntar troca as referencias, apaga na restricao que recusou e apaga o antigo: ' . json_encode($banco->passos));
+exigir(str_starts_with($banco->passos[4] ?? '', "INSERT INTO T162 ") && str_contains($banco->passos[4], "'D'"), 'juntar audita a exclusao');
+
+$banco = $comColunas();
+$banco->recusar = array('UPDATE T005 ');
+[, $falhou] = $juntar(array('chave' => '15', 'D024_Id_Novo' => '16', 'confirmado' => 'S'), banco: $banco);
+exigir(str_contains($falhou['geral'] ?? '', 'T005') && $banco->passos === array('ROLLBACK'), 'falha fora da restricao desfaz tudo: ' . json_encode($banco->passos));
 
 // O menu abre as duas telas, e o cadastro antigo continua lá.
 $menu = (string) file_get_contents(dirname(__DIR__, 2) . '/src/hardness3/bibliotecas/menu.php');

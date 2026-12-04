@@ -115,6 +115,17 @@ export const Cabecalho = z.object({
 });
 export type Cabecalho = z.infer<typeof Cabecalho>;
 
+// Um comando da barra da ficha. Com campos, a ficha os pede numa janela antes de enviar.
+export const Comando = z.object({
+  nome: z.string(),
+  rotulo: z.string(),
+  permitido: Permissao,
+  // Apaga ou junta: o botão avisa pela cor.
+  perigo: z.optional(z.boolean()),
+  campos: z.optional(z.array(CampoDoFormulario)),
+});
+export type Comando = z.infer<typeof Comando>;
+
 export const Formulario = z.object({
   // Vazia na inclusão.
   chave: z.string(),
@@ -123,13 +134,20 @@ export const Formulario = z.object({
   // Sem seções, os campos vão na ordem em que vieram.
   secoes: z.optional(z.array(Secao)),
   cabecalho: z.optional(Cabecalho),
+  comandos: z.optional(z.array(Comando)),
 });
 export type Formulario = z.infer<typeof Formulario>;
 
 export const Gravacao = z.union([
   z.object({ ok: z.literal(true), chave: z.string() }),
-  // erros: uma mensagem por campo, pelo id. geral: o que não é de um campo só.
-  z.object({ ok: z.literal(false), erros: z.optional(z.record(z.string(), z.string())), geral: z.optional(z.string()) }),
+  // erros: uma mensagem por campo, pelo id. geral: o que não é de um campo só. confirmar: o
+  // servidor conferiu e pergunta antes de gravar; quem confirma envia de novo com confirmado=S.
+  z.object({
+    ok: z.literal(false),
+    erros: z.optional(z.record(z.string(), z.string())),
+    geral: z.optional(z.string()),
+    confirmar: z.optional(z.string()),
+  }),
 ]);
 export type Gravacao = z.infer<typeof Gravacao>;
 
@@ -157,7 +175,7 @@ export type Fonte = {
   // As opções de um campo para o valor do campo de que ele depende.
   opcoes?(campo: string, valor: string): Promise<Opcao[]>;
   conferir?(consulta: string, dados: Record<string, string>): Promise<Conferencia>;
-  comando?(nome: string, chave: string): Promise<Gravacao>;
+  comando?(nome: string, chave: string, dados?: Record<string, string>): Promise<Gravacao>;
 };
 
 // Onde o que está guardado de uma tela mora (react-query). Gravar um registro invalida a

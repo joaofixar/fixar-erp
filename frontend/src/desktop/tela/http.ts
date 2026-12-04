@@ -70,7 +70,7 @@ export function fonteHttp(rota: string): Fonte {
     },
     opcoes: async (campo, valor) => (await pedir(Opcoes, rota + "form/opcoes/" + consulta({ campo, valor }))).opcoes,
     conferir: (nome, dados) => pedir(Conferencia, rota + "consulta/" + encodeURIComponent(nome) + "/" + consulta(dados)),
-    comando: (nome, chave) =>
-      pedir(Gravacao, rota + "comando/" + encodeURIComponent(nome) + "/", new URLSearchParams({ chave })),
+    comando: (nome, chave, dados = {}) =>
+      pedir(Gravacao, rota + "comando/" + encodeURIComponent(nome) + "/", new URLSearchParams({ ...dados, chave })),
   };
 }
