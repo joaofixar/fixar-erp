@@ -327,3 +327,32 @@ test("a tela diz quando o servidor não responde e deixa tentar de novo", async 
     await fechar();
   }
 });
+
+test("Espaço marca linhas e o comando da seleção leva as marcadas", async () => {
+  const { pagina, erros, fechar } = await abrir("/?tela=clientes");
+  try {
+    await linhas(pagina).first().waitFor();
+    const inativar = pagina.getByRole("button", { name: /^Inativar/ });
+    assert.equal(await inativar.getAttribute("aria-disabled"), "true", "sem linha marcada o comando espera");
+
+    await linhas(pagina).first().locator("td").nth(1).focus();
+    await pagina.keyboard.press("Space");
+    await pagina.keyboard.press("ArrowDown");
+    await pagina.keyboard.press("Space");
+    await pagina.keyboard.press("ArrowUp");
+    await pagina.keyboard.press("Space");
+    assert.equal(await linhas(pagina).first().getAttribute("aria-selected"), "false", "Espaço de novo desmarca");
+    assert.equal(await linhas(pagina).nth(1).getAttribute("aria-selected"), "true");
+    assert.equal((await inativar.textContent())?.trim(), "Inativar (1)", "o botão conta as marcadas");
+
+    await inativar.click();
+    await janela(pagina).getByText("Inativar 1 cliente(s)? Eles saem da lista.").waitFor();
+    await janela(pagina).getByRole("button", { name: "Confirmar" }).click();
+    await janela(pagina).waitFor({ state: "detached" });
+    await pagina.waitForFunction(() => document.querySelectorAll("[data-fx-tela-de-lista] tbody tr").length === 1);
+    assert.equal(await inativar.getAttribute("aria-disabled"), "true", "depois de agir nada fica marcado");
+    assert.deepEqual(erros, []);
+  } finally {
+    await fechar();
+  }
+});

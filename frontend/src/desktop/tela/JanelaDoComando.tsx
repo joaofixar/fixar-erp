@@ -1,4 +1,4 @@
-// A janela de um comando da ficha (Juntar...). Pede os campos do comando, envia e mostra o
+// A janela de um comando da ficha (Juntar...) ou da lista (Inativar as linhas marcadas). Pede os campos do comando, envia e mostra o
 // que o servidor responde: o erro no campo, o erro geral, ou a pergunta de confirmação. Só
 // quem confirma a pergunta grava: o mesmo envio vai de novo, com confirmado=S.
 import * as React from "react";
@@ -12,6 +12,9 @@ import { ControleDoCampo } from "./ControleDoCampo";
 type Props = {
   fonte: Fonte;
   chave: string;
+  // No comando da lista: as linhas marcadas e a aba em que ele está.
+  chaves?: string[];
+  aba?: string;
   // null: fechada.
   comando: Comando | null;
   aoFechar: () => void;
@@ -24,7 +27,7 @@ function Cancelar() {
   return <Botao onClick={janela.pedirFechamento}>Cancelar</Botao>;
 }
 
-export function JanelaDoComando({ fonte, chave, comando, aoFechar, aoConcluir }: Props) {
+export function JanelaDoComando({ fonte, chave, chaves, aba, comando, aoFechar, aoConcluir }: Props) {
   const idDoFormulario = React.useId();
   const [erros, setErros] = React.useState<Record<string, string>>({});
   const [geral, setGeral] = React.useState("");
@@ -38,7 +41,7 @@ export function JanelaDoComando({ fonte, chave, comando, aoFechar, aoConcluir }:
     setEnviando(true);
     setGeral("");
     try {
-      const resultado = await fonte.comando(comando.nome, chave, dados);
+      const resultado = await fonte.comando(comando.nome, chave, aba ? { ...dados, aba } : dados, chaves);
       if (resultado.ok) {
         aoConcluir(resultado.chave);
         return;

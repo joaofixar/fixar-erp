@@ -3,6 +3,7 @@
 namespace Fx\Prog\Cad\Transportadoras;
 
 use Fx\Framework\Contexto;
+use Fx\Framework\Definicao;
 use Fx\Framework\Tela\Base;
 
 /**
@@ -40,6 +41,35 @@ final class Tela extends Base
     public function edicao(): string
     {
         return 'ficha';
+    }
+
+    public function abasDaLista(): array
+    {
+        return array('inativas' => 'Inativas');
+    }
+
+    public function gradeDaAba(string $nome, Contexto $contexto): ?Definicao
+    {
+        return $nome === 'inativas' ? Grade::inativas() : null;
+    }
+
+    /**
+     * No legado se inativa pelo campo Ativo da ficha (D022A_Flag_Ativo, prog/cad/cad004/form.php:97),
+     * que a ficha nova não tem. Aqui se inativa na lista e se reativa na aba Inativas, várias de uma vez.
+     */
+    public function comandosDaLista(Contexto $contexto, string $aba): array
+    {
+        return $aba === 'inativas'
+            ? array(array('nome' => 'reativar', 'rotulo' => 'Reativar', 'onde' => 'selecao'))
+            : array(array('nome' => 'inativar', 'rotulo' => 'Inativar', 'onde' => 'selecao', 'perigo' => true));
+    }
+
+    public function comando(string $nome, Contexto $contexto, array $dados): ?array
+    {
+        if ($nome !== 'inativar' && $nome !== 'reativar') {
+            return null;
+        }
+        return Situacao::mudar($contexto, $dados['chaves'] ?? array(), $nome === 'inativar' ? 'N' : 'S', ($dados['confirmado'] ?? '') === 'S');
     }
 
     public function cabecalho(Contexto $contexto, array $valores, ?string $acaoId): array

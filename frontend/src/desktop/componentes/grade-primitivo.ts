@@ -1,7 +1,7 @@
 // O comportamento da grade de dados, que o UI SDK não traz pronta. Sai do createGridFocus
 // do @ui-sdk/core: a grade inteira é uma parada só do Tab, e setas, Home, End, Page Up,
 // Page Down e Ctrl+Home/End andam entre as células. Enter ou clique abre a linha, como
-// no Hardness.
+// no Hardness. Na grade que marca linhas, Espaço marca ou desmarca a linha da célula.
 import { byCell, createGridFocus, definePrimitive, selects, type GridCell } from "@ui-sdk/core";
 
 export type OpcoesDaGrade = {
@@ -9,11 +9,12 @@ export type OpcoesDaGrade = {
   colunas: number;
   porPagina?: number;
   onAbrir?: (linha: number) => void;
+  onMarcar?: (linha: number) => void;
 };
 
 export const grade = definePrimitive({
   name: "grade",
-  options: { linhas: "number", colunas: "number", porPagina: "number", onAbrir: "callback" },
+  options: { linhas: "number", colunas: "number", porPagina: "number", onAbrir: "callback", onMarcar: "callback" },
   state: (_opcoes: OpcoesDaGrade) => ({ ativa: null as GridCell | null }),
   api: (context) => {
     const foco = createGridFocus(context, {
@@ -32,6 +33,12 @@ export const grade = definePrimitive({
     return {
       foco,
       abrir: (linha: number) => context.options().onAbrir?.(linha),
+      // false: a grade não marca linhas, e o Espaço segue o caminho dele.
+      marcar: (linha: number) => {
+        const marcar = context.options().onMarcar;
+        marcar?.(linha);
+        return marcar !== undefined;
+      },
     };
   },
   slots: (slot) => ({
@@ -52,7 +59,7 @@ export const grade = definePrimitive({
       role: "gridcell",
       focus: "roving",
       selects: selects({ ativa: byCell }),
-      keys: ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Home", "End", "mod+Home", "mod+End", "PageUp", "PageDown", "Enter"],
+      keys: ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Home", "End", "mod+Home", "mod+End", "PageUp", "PageDown", "Enter", " "],
       attrs: (state, { props, api }) => ({
         tabindex: api.foco.tabIndex(state, props),
         "data-ativa": api.foco.isActive(state, props) ? "" : undefined,
@@ -65,6 +72,7 @@ export const grade = definePrimitive({
             evento.preventDefault();
             api.abrir(props.row);
           }
+          if (evento.key === " " && api.marcar(props.row)) evento.preventDefault();
         },
         pointerdown: (evento, { api, props }) => {
           api.foco.focus(props, { reason: "item-press", event: evento });
@@ -73,5 +81,5 @@ export const grade = definePrimitive({
       bind: (el, { api, props }) => api.foco.bind(el, props),
     }),
   }),
-  agent: { actions: ["abrir"] },
+  agent: { actions: ["abrir", "marcar"] },
 });

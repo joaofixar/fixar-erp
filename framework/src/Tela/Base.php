@@ -167,6 +167,16 @@ abstract class Base
     }
 
     /**
+     * Os comandos da barra da lista ($aba vazia) ou de uma aba dela, no formato de comandos(), mais
+     * 'onde': 'lista' age sem registro; 'selecao' age sobre as linhas marcadas, que chegam a
+     * comando() em $dados['chaves'] já conferidas (a C029 do comando e Regras::pertence de cada uma).
+     */
+    public function comandosDaLista(Contexto $contexto, string $aba): array
+    {
+        return array();
+    }
+
+    /**
      * Ação que grava fora do formulário (POST comando/{nome}/), como reativar um cadastro.
      * null = a tela não conhece a ação.
      */

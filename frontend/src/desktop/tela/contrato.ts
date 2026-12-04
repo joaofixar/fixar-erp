@@ -45,25 +45,6 @@ export const Linha = z.object({
 });
 export type Linha = z.infer<typeof Linha>;
 
-export const Lista = z.object({
-  // Como a tela se chama, no termo do GLOSSARY.md.
-  titulo: z.string(),
-  colunas: z.array(Coluna),
-  filtros: z.array(CampoDoFiltro),
-  linhas: z.array(Linha),
-  total: z.number(),
-  pagina: z.number(),
-  porPagina: z.number(),
-  incluir: Permissao,
-  // Onde o registro abre: numa janela sobre a lista, ou numa ficha, em aba própria.
-  edicao: z.optional(z.enum(["janela", "ficha"])),
-  // Títulos da inclusão e da edição, e a largura quando é janela.
-  janela: z.object({ incluir: z.string(), editar: z.string(), largura: z.optional(z.number()) }),
-  // Só na principal: as listas da tela, em abas. A primeira é a principal, com id vazio.
-  abas: z.optional(z.array(z.object({ id: z.string(), rotulo: z.string() }))),
-});
-export type Lista = z.infer<typeof Lista>;
-
 // O tipo diz o controle e o formato: cep, cnpj, cpf, telefone, data, dataHora, tempo, inteiro e
 // valor têm máscara.
 export const TipoDeCampo = z.enum([
@@ -126,16 +107,39 @@ export const Cabecalho = z.object({
 });
 export type Cabecalho = z.infer<typeof Cabecalho>;
 
-// Um comando da barra da ficha. Com campos, a ficha os pede numa janela antes de enviar.
+// Um comando da barra da ficha ou da lista. Com campos, a tela os pede numa janela antes de
+// enviar. onde: na ficha (sem onde), na lista sem registro, ou nas linhas marcadas da lista.
 export const Comando = z.object({
   nome: z.string(),
   rotulo: z.string(),
   permitido: Permissao,
   // Apaga ou junta: o botão avisa pela cor.
   perigo: z.optional(z.boolean()),
+  onde: z.optional(z.enum(["lista", "selecao"])),
   campos: z.optional(z.array(CampoDoFormulario)),
 });
 export type Comando = z.infer<typeof Comando>;
+
+export const Lista = z.object({
+  // Como a tela se chama, no termo do GLOSSARY.md.
+  titulo: z.string(),
+  colunas: z.array(Coluna),
+  filtros: z.array(CampoDoFiltro),
+  linhas: z.array(Linha),
+  total: z.number(),
+  pagina: z.number(),
+  porPagina: z.number(),
+  incluir: Permissao,
+  // Onde o registro abre: numa janela sobre a lista, ou numa ficha, em aba própria.
+  edicao: z.optional(z.enum(["janela", "ficha"])),
+  // Títulos da inclusão e da edição, e a largura quando é janela.
+  janela: z.object({ incluir: z.string(), editar: z.string(), largura: z.optional(z.number()) }),
+  // Só na principal: as listas da tela, em abas. A primeira é a principal, com id vazio.
+  abas: z.optional(z.array(z.object({ id: z.string(), rotulo: z.string() }))),
+  // Os comandos da barra da lista: sem registro, ou sobre as linhas marcadas.
+  comandos: z.optional(z.array(Comando)),
+});
+export type Lista = z.infer<typeof Lista>;
 
 export const Formulario = z.object({
   // Vazia na inclusão.
@@ -187,7 +191,8 @@ export type Fonte = {
   // As opções de um campo para o valor do campo de que ele depende.
   opcoes?(campo: string, valor: string): Promise<Opcao[]>;
   conferir?(consulta: string, dados: Record<string, string>): Promise<Conferencia>;
-  comando?(nome: string, chave: string, dados?: Record<string, string>): Promise<Gravacao>;
+  // chaves: as linhas marcadas, no comando da lista; dados.aba diz de que aba ele é.
+  comando?(nome: string, chave: string, dados?: Record<string, string>, chaves?: string[]): Promise<Gravacao>;
 };
 
 // Onde o que está guardado de uma tela mora (react-query). Gravar um registro invalida a

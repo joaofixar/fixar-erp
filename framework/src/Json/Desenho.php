@@ -242,6 +242,9 @@ final class Desenho
             if (!empty($comando['perigo'])) {
                 $item['perigo'] = true;
             }
+            if (isset($comando['onde'])) {
+                $item['onde'] = (string) $comando['onde'];
+            }
             foreach ($comando['campos'] ?? array() as $campo) {
                 $item['campos'][] = array('id' => (string) $campo['id'], 'rotulo' => (string) $campo['rotulo'], 'tipo' => (string) $campo['tipo'], 'valor' => '');
             }

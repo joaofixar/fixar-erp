@@ -11,12 +11,24 @@ final class Grade implements Parte
 {
     public function definicao(Contexto $contexto): Definicao
     {
+        // Sem linha na D022A a transportadora é ativa (prog/cad/cad004/grid.php:86).
+        return self::lista('IFNULL(D022A_Flag_Ativo,\'S\') = \'S\'');
+    }
+
+    /** A aba Inativas: a mesma lista, só com D022A_Flag_Ativo = 'N' (prog/cad/cad004/grid.php:232). */
+    public static function inativas(): Definicao
+    {
+        return self::lista('D022A_Flag_Ativo = \'N\'');
+    }
+
+    private static function lista(string $situacao): Definicao
+    {
         return Construtor::de('D022')
             ->juntar('left join D020 on D020_Id=D022_D020_Id')
             ->juntar('left join D018 on D018_Id=D022_D018_Id')
             ->juntar('left join D084 on D084_Id=D020_D084_Id')
             ->juntar('left join D022A on D022_Id=D022A_D022_Id')
-            ->onde('IFNULL(D022A_Flag_Ativo,\'S\') = \'S\'')
+            ->onde($situacao)
             // Fica de fora a coluna livre campoExclusao (gExcluirLinha).
             ->coluna('D022_Id', 'Código', array('chavePrimaria' => true))
             // D022_Nome_Empresa: o legado formatava com nomeEmpresa(); aqui vai o valor da coluna.

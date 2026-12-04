@@ -149,6 +149,7 @@ export function clientes(): Fonte {
         incluir: { permitido: true },
         edicao: "ficha",
         janela: { incluir: "Novo cliente", editar: "Cliente" },
+        comandos: [{ nome: "inativar", rotulo: "Inativar", permitido: { permitido: true }, perigo: true, onde: "selecao" }],
       };
     },
     async formulario(chave: string) {
@@ -214,8 +215,15 @@ export function clientes(): Fonte {
         acao: { comando: "tornar", rotulo: "Tornar também cliente" },
       };
     },
-    async comando(_nome: string, chave: string): Promise<Gravacao> {
+    async comando(nome: string, chave: string, dados: Record<string, string> = {}, chaves: string[] = []): Promise<Gravacao> {
       await espera(200);
+      if (nome === "inativar") {
+        const marcados = todos.filter((item) => chaves.includes(String(item.id)));
+        if (marcados.length === 0) return { ok: false, geral: "Marque ao menos uma linha." };
+        if (dados["confirmado"] !== "S") return { ok: false, confirmar: "Inativar " + marcados.length + " cliente(s)? Eles saem da lista." };
+        for (const item of marcados) item.ativo = false;
+        return { ok: true, chave: "" };
+      }
       const cliente = todos.find((item) => String(item.id) === chave);
       if (!cliente) return { ok: false, geral: "Registro não encontrado." };
       cliente.cliente = true;

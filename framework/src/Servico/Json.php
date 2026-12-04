@@ -21,7 +21,8 @@ use Fx\Framework\Tela\Base;
  *   POST  form/                 grava; devolve a chave, ou os erros por campo
  *   GET   form/opcoes/?campo=&valor=   as opções de um campo que depende de outro (cidade pela UF)
  *   GET   consulta/{nome}/      pergunta da tela, sem gravar (Tela\Base::consulta)
- *   POST  comando/{nome}/       ação da tela fora do formulário (Tela\Base::comando)
+ *   POST  comando/{nome}/       ação da tela fora do formulário (Tela\Base::comando); o da lista
+ *                               leva a 'aba' e, na seleção, as 'chaves' marcadas
  *   POST  comando/excluir/      exclui o registro, se a tela exclui() (Servico\Exclusao)
  *
  * Quem não tem a C029 da tela não lê nada dela: aqui a permissão vale também para abrir.
@@ -32,6 +33,7 @@ final class Json
     public const SEM_ACESSO = 'Você não possui permissão para abrir esta tela.';
     public const FALHA_LEITURA = 'Não foi possível ler os dados na base.';
     private const NAO_ACHADO = 'Não encontrado.';
+    public const SEM_SELECAO = 'Marque ao menos uma linha.';
 
     /**
      * @return array{status: int, dados: array}
@@ -65,6 +67,10 @@ final class Json
             return array('status' => 200, 'dados' => Exclusao::executar($tela, $contexto, $post));
         }
         if ($primeira === 'comando' && $segunda !== '' && $envio) {
+            $recusa = self::conferirComandoDaLista($tela, $contexto, $segunda, $post);
+            if ($recusa !== null) {
+                return array('status' => 200, 'dados' => array('ok' => false, 'geral' => $recusa));
+            }
             $resposta = $tela->comando($segunda, $contexto, $post);
             return $resposta === null ? self::erro(404, self::NAO_ACHADO) : array('status' => 200, 'dados' => $resposta);
         }
@@ -100,6 +106,10 @@ final class Json
         }
         $recusa = self::recusaDeGravar($tela, $contexto, new Pedido($tela->rota() . 'form/'));
         $dados = Desenho::lista($tela, $definicao, $resposta, $pedido, $recusa);
+        $comandos = $tela->comandosDaLista($contexto, $aba);
+        if ($comandos !== array()) {
+            $dados['comandos'] = Desenho::comandos($comandos, $contexto);
+        }
         // A principal diz quais abas a tela tem; a primeira é ela mesma, sem nome.
         if ($aba === '' && $abas !== array()) {
             $dados['abas'][] = array('id' => '', 'rotulo' => $tela->nome());
@@ -170,6 +180,47 @@ final class Json
             array($campo => $dependencia),
         );
         return array('status' => 200, 'dados' => array('opcoes' => Desenho::opcoes($resolvidos[$campo]['select'] ?? array())));
+    }
+
+    /**
+     * O comando da lista passa por aqui antes de chegar à tela: a C029 dele e, na seleção, cada
+     * chave marcada tem de ser desta tela (Regras::pertence). Texto = recusa. O comando que não é da
+     * lista (aba no 'aba' do envio) segue direto para a tela, como antes.
+     */
+    private static function conferirComandoDaLista(Base $tela, Contexto $contexto, string $nome, array &$post): ?string
+    {
+        $aba = (string) ($post['aba'] ?? '');
+        if ($aba !== '' && !isset($tela->abasDaLista()[$aba])) {
+            return null;
+        }
+        $comando = null;
+        foreach ($tela->comandosDaLista($contexto, $aba) as $declarado) {
+            if (($declarado['nome'] ?? '') === $nome) {
+                $comando = $declarado;
+            }
+        }
+        if ($comando === null) {
+            return null;
+        }
+        $permissao = $comando['permissao'] ?? null;
+        if ($permissao !== null && !$contexto->pode((int) $permissao)) {
+            return Desenho::SEM_PERMISSAO_DO_COMANDO;
+        }
+        if (($comando['onde'] ?? '') !== 'selecao') {
+            return null;
+        }
+        $chaves = $post['chaves'] ?? null;
+        if (!is_array($chaves) || $chaves === array()) {
+            return self::SEM_SELECAO;
+        }
+        $regras = $tela->regras();
+        foreach ($chaves as $chave) {
+            if (!is_string($chave) || $chave === '' || !$regras->pertence($contexto, $chave)) {
+                return Gravacao::FORA_DA_TELA;
+            }
+        }
+        $post['chaves'] = array_values(array_unique($chaves));
+        return null;
     }
 
     /** A mesma trava que a gravação aplica (C029 da tela e Regras::recusa), dita antes de a pessoa tentar. */

@@ -43,3 +43,47 @@ exigir(($erros['D022_Cnpj'] ?? '') === 'Já existe uma transportadora com este d
 exigir(str_contains($repetido->ultima('REPLACE(REPLACE(REPLACE(D022_Cnpj'), "= '11222333000181'"), 'a duplicidade compara sem a pontuacao');
 $repetido = (new BancoFalso())->quando('REPLACE(REPLACE(REPLACE(D022_Cnpj', array(array('D022_Id' => '40', 'D022_Nome_Empresa' => 'JA TRANSPORTA')));
 exigir($enviar(array('D022_Flag_Pessoa_Fisica_Juridica' => 'J', 'D022_Cnpj' => '11.222.333/0001-81'), $repetido, 'N') === array(), 'com a duplicidade desligada na C031, o repetido grava');
+
+// Inativar na lista e reativar na aba Inativas (o D022A_Flag_Ativo, prog/cad/cad004/form.php:97).
+[, $lista] = pedirJson('cad', 'transportadoras', permissoes: array(2));
+exigir(array_column($lista['comandos'] ?? array(), 'onde', 'nome') === array('inativar' => 'selecao'), 'a lista tem Inativar, nas linhas marcadas');
+exigir(array_column($lista['abas'] ?? array(), 'rotulo', 'id') === array('' => 'Transportadoras', 'inativas' => 'Inativas'), 'a lista tem a aba Inativas');
+[, $inativas, $banco] = pedirJson('cad', 'transportadoras', 'lista/inativas', permissoes: array(2));
+exigir(array_column($inativas['comandos'] ?? array(), 'nome') === array('reativar'), 'a aba Inativas tem Reativar');
+exigir(str_contains($banco->ultima('FROM D022'), "D022A_Flag_Ativo = 'N'"), 'a aba Inativas so le as inativas (grid.php:232)');
+
+$duas = static fn (): BancoFalso => (new BancoFalso(array(), '90'))
+    ->quando('SELECT D022_Id FROM D022 WHERE D022_Id IN', array(array('D022_Id' => '10'), array('D022_Id' => '11')))
+    ->quando('FROM D022A WHERE', array(array('D022A_Id' => '5', 'D022A_D022_Id' => '10', 'D022A_Flag_Ativo' => 'S')));
+$inativar = static function (array $post, BancoFalso $banco, string $nome = 'inativar'): array {
+    [, $resposta] = pedirJson('cad', 'transportadoras', 'comando/' . $nome, post: $post, envio: true, permissoes: array(2), banco: $banco);
+    return $resposta;
+};
+
+$banco = $duas();
+$resposta = $inativar(array('chaves' => array('10', '11')), $banco);
+exigir(($resposta['confirmar'] ?? '') !== '' && $banco->passos === array(), 'inativar pergunta antes e nao grava nada');
+
+$banco = $duas();
+$resposta = $inativar(array('chaves' => array('10', '11'), 'confirmado' => 'S'), $banco);
+exigir(($resposta['ok'] ?? false) === true, 'confirmado, inativa');
+exigir(in_array("UPDATE D022A SET D022A_Flag_Ativo = 'N' WHERE D022A_D022_Id IN (10)", $banco->passos, true), 'quem tem a D022A muda o flag');
+exigir(in_array("INSERT INTO D022A (D022A_D022_Id, D022A_Flag_Ativo) VALUES (11, 'N')", $banco->passos, true), 'quem nao tem a D022A ganha a linha inativa');
+exigir(count(array_filter($banco->passos, static fn (string $sql): bool => str_starts_with($sql, 'INSERT INTO T162'))) === 2, 'uma auditoria por transportadora');
+exigir(array_search('COMMIT', $banco->passos, true) < array_search(current(array_filter($banco->passos, static fn (string $sql): bool => str_starts_with($sql, 'INSERT INTO T162'))), $banco->passos, true), 'a auditoria vem depois do COMMIT');
+
+$banco = $duas();
+$banco->recusar[] = 'INSERT INTO D022A';
+$resposta = $inativar(array('chaves' => array('10', '11'), 'confirmado' => 'S'), $banco);
+exigir(($resposta['ok'] ?? true) === false && in_array('ROLLBACK', $banco->passos, true), 'falhou uma, desfaz todas');
+
+$soUma = (new BancoFalso())->quando('SELECT D022_Id FROM D022 WHERE D022_Id IN', array(array('D022_Id' => '10')));
+$resposta = $inativar(array('chaves' => array('10', '99'), 'confirmado' => 'S'), $soUma);
+exigir(($resposta['geral'] ?? '') === 'Transportadora não encontrada.', 'chave que nao existe recusa tudo');
+$resposta = $inativar(array('chaves' => array('10 OR 1=1'), 'confirmado' => 'S'), $duas());
+exigir(($resposta['geral'] ?? '') === 'Transportadora não encontrada.', 'chave que nao e numero nao chega ao SQL');
+
+$banco = $duas();
+$resposta = $inativar(array('aba' => 'inativas', 'chaves' => array('10', '11')), $banco, 'reativar');
+exigir(($resposta['ok'] ?? false) === true && in_array("UPDATE D022A SET D022A_Flag_Ativo = 'S' WHERE D022A_D022_Id IN (10)", $banco->passos, true), 'reativar nao pergunta e volta o flag');
+exigir(!in_array("INSERT INTO D022A (D022A_D022_Id, D022A_Flag_Ativo) VALUES (11, 'S')", $banco->passos, true), 'sem linha na D022A ja e ativa: reativar nao cria');
