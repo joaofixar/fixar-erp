@@ -1,0 +1,530 @@
+<?php
+
+namespace Fx\Prog\Ven\Crm;
+
+use Fx\Framework\Contexto;
+
+/**
+ * Gera o pedido a partir do orçamento (VEN001.php gerarPedido, 1896). Uma transação:
+ * cabeçalho, itens de produto confirmados, parcelas, anexos, histórico e o fechamento
+ * do orçamento. Qualquer falha desfaz. Serviço, troca, agregado, engenharia, cotação
+ * e requisição ficam de fora.
+ */
+final class GerarPedido
+{
+    public const SEM_ITEM = 'É necessário confirmar a quantidade de pelo menos um item, serviço ou troca.';
+    public const PARCELAS = 'O valor total das parcelas não confere com o total do orçamento, verifique a forma de pagamento.';
+    public const CLIENTE_PRE = 'O Cliente esta em PRÉ-CADASTRO verificar.';
+
+    public static function gerar(Contexto $contexto, array $dados): array
+    {
+        $banco = $contexto->banco;
+        if ($banco === null || $contexto->empresa <= 0 || $contexto->usuario <= 0) {
+            return Apoio::geral(Apoio::FALHA);
+        }
+        $chave = Apoio::id($dados['chave'] ?? '');
+        if ($chave === '') {
+            return Apoio::geral(Apoio::NAO_ACHADO);
+        }
+
+        $cabecalho = self::cabecalho($contexto, $chave);
+        if (is_string($cabecalho)) {
+            return Apoio::geral($cabecalho);
+        }
+        $itens = self::itens($contexto, $chave);
+        if (is_string($itens)) {
+            return Apoio::geral($itens);
+        }
+        $parcelas = self::parcelas($contexto, $chave);
+        if (is_string($parcelas)) {
+            return Apoio::geral($parcelas);
+        }
+        $anexos = self::anexos($contexto, $chave);
+        if (is_string($anexos)) {
+            return Apoio::geral($anexos);
+        }
+
+        $elegiveis = array();
+        foreach ($itens as $item) {
+            if ((float) ($item['T004_Quantidade_Confirmada'] ?? 0) <= 0) {
+                continue;
+            }
+            $pedidoItem = (string) ($item['T006_Id'] ?? '');
+            // Pedido cancelado (status 8) não segura a linha. T004.php:258.
+            if ($pedidoItem !== '' && $pedidoItem !== '0' && (string) ($item['T005_Flag_Status'] ?? '') !== '8') {
+                continue;
+            }
+            $elegiveis[] = $item;
+        }
+        // VEN001.php:1941. Serviço e troca não entram nesta leva.
+        if ($elegiveis === array()) {
+            return Apoio::geral(self::SEM_ITEM);
+        }
+
+        $recusa = self::conferir($contexto, $cabecalho, $itens, $elegiveis, $parcelas, $chave);
+        if ($recusa !== null) {
+            return Apoio::geral($recusa);
+        }
+
+        $copiar = array();
+        $pulados = array();
+        foreach ($elegiveis as $item) {
+            // VEN001.php:2766. A chave ausente não pula o pré-cadastro.
+            if ($contexto->configuracao('permitePedidoProdutoPreCadastro') === 'N'
+                && (string) ($item['D001_Flag_Pre_Cadastro'] ?? '') === 'S') {
+                $pulados[] = (string) ($item['T004_Codigo_Produto'] ?? '');
+                continue;
+            }
+            $copiar[] = $item;
+        }
+
+        $banco->iniciar();
+        $idPedido = $banco->executar(self::insertPedido($cabecalho, $chave));
+        if ($idPedido === false) {
+            $banco->desfazer();
+            return Apoio::geral(Apoio::FALHA);
+        }
+        if ($copiar === array()) {
+            // VEN001.php:3330. Pedido sem item de produto é desfeito.
+            $banco->desfazer();
+            $texto = '';
+            foreach ($pulados as $codigo) {
+                $texto .= 'O produto ' . $codigo . ' é pré-cadastro. ';
+            }
+            return Apoio::geral(trim($texto) . ' Por favor conclua o cadastro dos itens acima.');
+        }
+
+        $passos = array();
+        $numero = 1;
+        foreach ($copiar as $item) {
+            $passos[] = self::insertItem($item, $idPedido, $numero, $contexto->empresa);
+            $numero++;
+        }
+        $passos = array_merge($passos, self::insertParcelas($contexto, $cabecalho, $parcelas, $idPedido));
+        foreach ($anexos as $anexo) {
+            $passos[] = self::insertAnexo($anexo, $idPedido);
+        }
+        // VEN001.php:2385 e 2387. O status F segue o gatilho da T003 (T003.php:121-134).
+        $passos[] = 'INSERT INTO T178 (T178_T005_Id, T178_C007_Id, T178_Data, T178_Descricao, T178_Observacao)'
+            . ' VALUES (' . $idPedido . ', ' . $contexto->usuario . ", CURRENT_TIMESTAMP(), 'Gerou Pedido', '')";
+        $status = (string) ($cabecalho['T003_Flag_Status_Orcamento'] ?? '');
+        $fecha = "T003_Flag_Perdido = 'F'";
+        if ($status !== 'N' && $status !== 'L') {
+            $fecha .= ", T003_Flag_Status_Orcamento = 'F'";
+        }
+        $passos[] = 'UPDATE T003 SET ' . $fecha . ' WHERE T003_Id = ' . $chave;
+
+        foreach ($passos as $sql) {
+            if ($banco->executar($sql) === false) {
+                $banco->desfazer();
+                return Apoio::geral(Apoio::FALHA);
+            }
+        }
+        $banco->confirmar();
+        return Apoio::ok($idPedido);
+    }
+
+    /** @return array<string, mixed>|string */
+    private static function cabecalho(Contexto $contexto, string $id): array|string
+    {
+        $linhas = $contexto->banco->consultar(
+            'SELECT T003_Id, T003_C004_Id, T003_D024_Id, T003_D006_Id, T003_C007_Id, T003_C007_Id_Vendedor_Interno,'
+            . ' T003_Ordem_Compra, T003_Observacao, T003_Flag_Acp, T003_Flag_Status_Orcamento,'
+            . ' T003_Flag_Lista_Preco, T003_Valor_Frete, T003_Valor_Total, T003_Valor_Total_Produtos,'
+            . ' T003_Valor_Desconto, T003_Valor_Total_Produtos_Sem_Desconto, T003_Flag_Frete,'
+            . ' T003_Validade_Proposta, T003_Prazo_Entrega, T003_Data_Emissao,'
+            . ' D024_Flag_Pre_Cadastro, D024_Flag_Transporta_Diferentes_UF'
+            . ' FROM T003 LEFT JOIN D024 ON D024_Id = T003_D024_Id'
+            . ' WHERE T003_Id = ' . $id . ' AND T003_C004_Id = ' . $contexto->empresa
+        );
+        if ($linhas === false) {
+            return Apoio::FALHA;
+        }
+        if (!isset($linhas[0]) || (string) ($linhas[0]['T003_C004_Id'] ?? '') !== (string) $contexto->empresa) {
+            return Apoio::NAO_ACHADO;
+        }
+        return $linhas[0];
+    }
+
+    /** @return list<array<string, mixed>>|string */
+    private static function itens(Contexto $contexto, string $id): array|string
+    {
+        // VEN001.php:1929. A linha que já tem T006 não entra de novo.
+        $linhas = $contexto->banco->consultar(
+            'SELECT T004_Id, T004_Item, T004_Codigo_Produto, T004_Descricao_Produto, T004_Quantidade,'
+            . ' T004_Quantidade_Confirmada, T004_Valor_Preco_Unitario, T004_Valor_Preco_Tabela,'
+            . ' T004_Valor_Total_Preco, T004_Percentual_Desconto, T004_Valor_Desconto_Unitario,'
+            . ' T004_Valor_Preco_Original, T004_D009_Id, T004_D006_Id, T004_D005_Id, T004_Flag_Origem_Produto,'
+            . ' T004_D037_Id, T004_T219_Id, T004_Valor_Custo_Unitario, T006_Id, T005_Flag_Status,'
+            . ' T004_Valor_Preco_Original_Bruto, T004_Percentual_Desconto_Bruto, T004_Valor_Preco_Bruto,'
+            . ' D009_Quantidade_Estoque_Liquido, D006_Flag_Estoque, D001_Flag_Pre_Cadastro'
+            . ' FROM T004'
+            . ' LEFT JOIN T006 ON T006_T004_Id = T004_Id'
+            . ' LEFT JOIN T005 ON T005_Id = T006_T005_Id'
+            . ' LEFT JOIN D009 ON D009_Id = T004_D009_Id'
+            . ' LEFT JOIN D049 ON D049_Id = D009_D049_Id'
+            . ' LEFT JOIN D001 ON D001_Id = D049_D001_Id'
+            . ' LEFT JOIN D006 ON D006_Id = T004_D006_Id'
+            . ' WHERE T004_T003_Id = ' . $id
+            . " AND T004_Quantidade_Confirmada > 0 AND (T006_T004_Id IS NULL OR T005_Flag_Status = '8')"
+        );
+        if ($linhas === false) {
+            return Apoio::FALHA;
+        }
+        return $linhas;
+    }
+
+    /** @return list<array<string, mixed>>|string */
+    private static function parcelas(Contexto $contexto, string $id): array|string
+    {
+        $linhas = $contexto->banco->consultar(
+            'SELECT T089_Numero_Parcela, T089_Prazos_Dias, T089_Data_Vencimento, T089_Valor_Parcela, T089_D027_Id,'
+            . ' IFNULL(D027_D007_Id, 0) AS D027_D007_Id, IFNULL(D007_Flag_Ativo, 0) AS D007_Flag_Ativo, D027_Portador'
+            . ' FROM T089'
+            . ' LEFT JOIN D027 ON D027_Id = T089_D027_Id'
+            . ' LEFT JOIN D007 ON D007_Id = D027_D007_Id'
+            . ' WHERE T089_T003_Id = ' . $id
+            . ' ORDER BY T089_Numero_Parcela'
+        );
+        return $linhas === false ? Apoio::FALHA : $linhas;
+    }
+
+    /** @return list<array<string, mixed>>|string */
+    private static function anexos(Contexto $contexto, string $id): array|string
+    {
+        $linhas = $contexto->banco->consultar(
+            'SELECT T188_C007_Id, T188_Nome_Arquivo, T188_Descricao, T188_Data_Hora_Upload'
+            . ' FROM T188 WHERE T188_T003_Id = ' . $id
+        );
+        return $linhas === false ? Apoio::FALHA : $linhas;
+    }
+
+    /**
+     * @param array<string, mixed> $cabecalho
+     * @param list<array<string, mixed>> $itens
+     * @param list<array<string, mixed>> $elegiveis
+     * @param list<array<string, mixed>> $parcelas
+     */
+    private static function conferir(Contexto $contexto, array $cabecalho, array $itens, array $elegiveis, array $parcelas, string $chave): ?string
+    {
+        $total = (float) ($cabecalho['T003_Valor_Total'] ?? 0);
+        $soma = 0.0;
+        foreach ($parcelas as $parcela) {
+            $soma += (float) ($parcela['T089_Valor_Parcela'] ?? 0);
+        }
+        // A spec recusa a soma diferente sempre, salvo cupom (Flag_Acp 4). O Hardness ainda
+        // exige a chave obrigatorioGerarParcelaOrcamento (VEN001.php:1954).
+        $cupom = (string) ($cabecalho['T003_Flag_Acp'] ?? '') === '4';
+        if (!$cupom && number_format($soma, 2, '.', '') !== number_format($total, 2, '.', '')) {
+            return self::PARCELAS;
+        }
+
+        foreach ($parcelas as $parcela) {
+            // VEN001.php:1967.
+            if ((int) ($parcela['D027_D007_Id'] ?? 0) > 0 && (string) ($parcela['D007_Flag_Ativo'] ?? '') !== 'S') {
+                return 'O portador "' . (string) ($parcela['D027_Portador'] ?? '') . '" está com a conta bancária inativa. Por favor verifique com o setor financeiro';
+            }
+        }
+
+        $dados = self::dadosDosItens($itens);
+        if ($dados !== null) {
+            return $dados;
+        }
+
+        $estoque = self::estoque($contexto, $elegiveis);
+        if ($estoque !== null) {
+            return $estoque;
+        }
+
+        $pre = self::preCadastroProduto($contexto, $elegiveis);
+        if ($pre !== null) {
+            return $pre;
+        }
+
+        $desconto = self::desconto($contexto, $itens);
+        if ($desconto !== null) {
+            return $desconto;
+        }
+
+        // VEN001.php:2133. Chave ausente não bloqueia.
+        if ((string) ($cabecalho['D024_Flag_Pre_Cadastro'] ?? '') === 'S'
+            && $contexto->configuracao('permitePedidoClientePreCadastro') === 'N') {
+            return self::CLIENTE_PRE;
+        }
+
+        return self::uf($contexto, $cabecalho, $chave);
+    }
+
+    /** @param list<array<string, mixed>> $itens */
+    private static function dadosDosItens(array $itens): ?string
+    {
+        // VEN001.php verificaDadosOrcamento, 12875. Sem o HTML do botão.
+        $origens = array('0', '1', '2', '3', '4', '5', '6', '7', '8');
+        $texto = '';
+        foreach ($itens as $item) {
+            $codigo = (string) ($item['T004_Codigo_Produto'] ?? '');
+            $parte = '';
+            if ((int) ($item['T004_D006_Id'] ?? 0) <= 0) {
+                $parte = $codigo . ' está com a CFOP em branco';
+            }
+            if ((int) ($item['T004_D005_Id'] ?? 0) <= 0) {
+                $parte .= $parte === '' ? $codigo . ' está com a NCM em branco' : ', com a NCM em branco';
+            }
+            $origem = (string) ($item['T004_Flag_Origem_Produto'] ?? '');
+            if (!in_array($origem, $origens, true)) {
+                $parte .= $parte === ''
+                    ? $codigo . ' a origem da mercadoria não é valida (origens válidas 0, 1, 2, 3, 4, 5, 6, 7, 8)'
+                    : ', e a origem da mercadoria não é valida (origens válidas 0, 1, 2, 3, 4, 5, 6, 7, 8)';
+            }
+            if ($parte !== '') {
+                $texto .= $parte . '. ';
+            }
+        }
+        return $texto === '' ? null : 'Verifique os itens abaixo: ' . trim($texto);
+    }
+
+    /** @param list<array<string, mixed>> $elegiveis */
+    private static function estoque(Contexto $contexto, array $elegiveis): ?string
+    {
+        // VEN001.php:1979. Chave vazia vale N.
+        $permite = $contexto->configuracao('permitirVendaSemEstoque');
+        if ($permite === '') {
+            $permite = 'N';
+        }
+        if ($permite === 'S') {
+            return null;
+        }
+        $faltam = 0;
+        foreach ($elegiveis as $item) {
+            if ((string) ($item['D006_Flag_Estoque'] ?? '') !== 'D') {
+                continue;
+            }
+            if ((float) ($item['T004_Quantidade_Confirmada'] ?? 0) > (float) ($item['D009_Quantidade_Estoque_Liquido'] ?? 0)) {
+                $faltam++;
+            }
+        }
+        if ($faltam === 0) {
+            return null;
+        }
+        return $faltam > 1
+            ? 'Há itens sem estoque suficiente, favor verificar'
+            : 'Existe item sem estoque suficiente, favor verificar';
+    }
+
+    /** @param list<array<string, mixed>> $elegiveis */
+    private static function preCadastroProduto(Contexto $contexto, array $elegiveis): ?string
+    {
+        // VEN001.php:2014. Chave ausente não bloqueia.
+        if ($contexto->configuracao('permitePedidoProdutoPreCadastro') !== 'N') {
+            return null;
+        }
+        $faltam = 0;
+        foreach ($elegiveis as $item) {
+            if ((string) ($item['D001_Flag_Pre_Cadastro'] ?? '') !== 'S') {
+                continue;
+            }
+            if ((int) ($item['T004_T219_Id'] ?? 0) > 0) {
+                continue;
+            }
+            if ((float) ($item['T004_Valor_Custo_Unitario'] ?? 0) > 0) {
+                continue;
+            }
+            $faltam++;
+        }
+        if ($faltam === 0) {
+            return null;
+        }
+        return $faltam > 1
+            ? 'Há itens PRÉ-CADASTRO que não possuem retorno de cotação de compra, favor verificar'
+            : 'Existe item PRÉ-CADASTRO que não possui retorno de cotação de compra, favor verificar';
+    }
+
+    /** @param list<array<string, mixed>> $itens */
+    private static function desconto(Contexto $contexto, array $itens): ?string
+    {
+        // VEN001.php validaDescontoAplicado, 15271.
+        if ($contexto->configuracao('utilizaUnidadeConversaoVenda') === 'S') {
+            return null;
+        }
+        foreach ($itens as $item) {
+            $desconto = (float) ($item['T004_Valor_Desconto_Unitario'] ?? 0);
+            if ($desconto < 0.05 && $desconto > -0.05) {
+                continue;
+            }
+            if ((float) ($item['T004_Percentual_Desconto'] ?? 0) !== 0.0) {
+                continue;
+            }
+            $calculado = round((float) ($item['T004_Valor_Preco_Unitario'] ?? 0) * (float) ($item['T004_Quantidade'] ?? 0), 2);
+            if (abs($calculado - (float) ($item['T004_Valor_Total_Preco'] ?? 0)) < 0.01) {
+                continue;
+            }
+            if ((float) ($item['T004_Valor_Preco_Original'] ?? 0) <= 0) {
+                continue;
+            }
+            return 'Identificamos uma inconsistência nos valores. Os produtos abaixo possuem desconto/acréscimo mas não está sendo aplicado, fazendo com que o valor final do item não esteja fechando. Favor verificar e corrigir conforme necessário.';
+        }
+        return null;
+    }
+
+    /** @param array<string, mixed> $cabecalho */
+    private static function uf(Contexto $contexto, array $cabecalho, string $chave): ?string
+    {
+        // VEN001.php:2138. Chave ausente não bloqueia.
+        if ((string) ($cabecalho['T003_Flag_Frete'] ?? '') === '9') {
+            return null;
+        }
+        if ($contexto->configuracao('permiteTransportarDiferentesUF') !== 'N') {
+            return null;
+        }
+        if ((string) ($cabecalho['D024_Flag_Transporta_Diferentes_UF'] ?? '') !== 'N') {
+            return null;
+        }
+        $linhas = $contexto->banco->consultar(
+            'SELECT UFFaturamento.D018_UF AS faturamento, UFEntrega.D018_UF AS entrega'
+            . ' FROM T003'
+            . ' LEFT JOIN D022 ON D022_Id = T003_D022_Id'
+            . ' LEFT JOIN D018 AS UFFaturamento ON UFFaturamento.D018_Id = D022_D018_Id'
+            . ' LEFT JOIN D148 ON D148_Id = T003_D148_Id_Entrega'
+            . ' LEFT JOIN D018 AS UFEntrega ON UFEntrega.D018_Id = D148_D018_Id'
+            . ' WHERE T003_Id = ' . $chave
+        );
+        if ($linhas === false) {
+            return Apoio::FALHA;
+        }
+        $faturamento = (string) ($linhas[0]['faturamento'] ?? '');
+        $entrega = (string) ($linhas[0]['entrega'] ?? '');
+        if ($faturamento === '' || $faturamento === $entrega) {
+            return null;
+        }
+        return 'UF ' . $faturamento . ' da transportadora é diferente da UF ' . $entrega . ' do cliente, favor verificar.';
+    }
+
+    /** @param array<string, mixed> $cabecalho */
+    private static function insertPedido(array $cabecalho, string $orcamento): string
+    {
+        // VEN001.php:2185. Flag_Status 0 é Pendente (2274). O nome gravado é o que a lista lê.
+        $colunas = array(
+            'T005_T003_Id' => $orcamento,
+            'T005_D024_Id' => self::numero($cabecalho['T003_D024_Id'] ?? ''),
+            'T005_C004_Id' => self::numero($cabecalho['T003_C004_Id'] ?? ''),
+            'T005_D006_Id' => self::numero($cabecalho['T003_D006_Id'] ?? ''),
+            'T005_C007_Id' => self::numero($cabecalho['T003_C007_Id'] ?? ''),
+            'T005_C007_Id_Vendedor_Interno' => self::numero($cabecalho['T003_C007_Id_Vendedor_Interno'] ?? ''),
+            'T005_Ordem_Compra' => Apoio::texto((string) ($cabecalho['T003_Ordem_Compra'] ?? '')),
+            'T005_Observacao' => Apoio::texto((string) ($cabecalho['T003_Observacao'] ?? '')),
+            'T005_Flag_ACP' => Apoio::texto((string) ($cabecalho['T003_Flag_Acp'] ?? '')),
+            'T005_Flag_Status' => Apoio::texto('0'),
+            'T005_Nome_Status' => Apoio::texto('Pendente'),
+            'T005_Data_Emissao' => 'CURDATE()',
+            'T005_Flag_Lista_Preco' => Apoio::texto((string) ($cabecalho['T003_Flag_Lista_Preco'] ?? '')),
+            'T005_Valor_Frete' => self::numero($cabecalho['T003_Valor_Frete'] ?? '0'),
+            'T005_Flag_Frete' => Apoio::texto((string) ($cabecalho['T003_Flag_Frete'] ?? '')),
+            'T005_Validade_Proposta' => Apoio::texto((string) ($cabecalho['T003_Validade_Proposta'] ?? '')),
+            'T005_Prazo_Entrega' => Apoio::texto((string) ($cabecalho['T003_Prazo_Entrega'] ?? '')),
+            'T005_Valor_Total' => self::numero($cabecalho['T003_Valor_Total'] ?? '0'),
+            'T005_Valor_Total_Produtos' => self::numero($cabecalho['T003_Valor_Total_Produtos'] ?? '0'),
+            'T005_Valor_Desconto' => self::numero($cabecalho['T003_Valor_Desconto'] ?? '0'),
+            'T005_Valor_Total_Produtos_Sem_Desconto' => self::numero($cabecalho['T003_Valor_Total_Produtos_Sem_Desconto'] ?? '0'),
+        );
+        return 'INSERT INTO T005 (' . implode(', ', array_keys($colunas)) . ') VALUES (' . implode(', ', array_values($colunas)) . ')';
+    }
+
+    /** @param array<string, mixed> $item */
+    private static function insertItem(array $item, string $pedido, int $numero, int $empresa): string
+    {
+        $quantidade = number_format((float) ($item['T004_Quantidade_Confirmada'] ?? 0), 3, '.', '');
+        $colunas = array(
+            'T006_T005_Id' => $pedido,
+            'T006_T004_Id' => self::numero($item['T004_Id'] ?? ''),
+            'T006_Item' => (string) $numero,
+            'T006_C004_Id' => (string) $empresa,
+            'T006_Codigo_Produto' => Apoio::texto((string) ($item['T004_Codigo_Produto'] ?? '')),
+            'T006_Descricao_Produto' => Apoio::texto((string) ($item['T004_Descricao_Produto'] ?? '')),
+            'T006_Quantidade' => $quantidade,
+            'T006_D009_Id' => self::numero($item['T004_D009_Id'] ?? ''),
+            'T006_D006_Id' => self::numero($item['T004_D006_Id'] ?? ''),
+            'T006_D005_Id' => self::numero($item['T004_D005_Id'] ?? ''),
+            'T006_Flag_Origem_Produto' => Apoio::texto((string) ($item['T004_Flag_Origem_Produto'] ?? '')),
+            'T006_Valor_Preco_Tabela' => self::numero($item['T004_Valor_Preco_Tabela'] ?? '0'),
+            'T006_Valor_Preco_Unitario' => self::numero($item['T004_Valor_Preco_Unitario'] ?? '0'),
+            'T006_Valor_Total_Preco' => self::numero($item['T004_Valor_Total_Preco'] ?? '0'),
+            'T006_Percentual_Desconto' => self::numero($item['T004_Percentual_Desconto'] ?? '0'),
+        );
+        if (isset($item['T004_Valor_Preco_Bruto']) && (string) $item['T004_Valor_Preco_Bruto'] !== '') {
+            $colunas['T006_Valor_Preco_Original_Bruto'] = self::numero($item['T004_Valor_Preco_Original_Bruto'] ?? '0');
+            $colunas['T006_Percentual_Desconto_Bruto'] = self::numero($item['T004_Percentual_Desconto_Bruto'] ?? '0');
+            $colunas['T006_Valor_Preco_Bruto'] = self::numero($item['T004_Valor_Preco_Bruto']);
+        }
+        return 'INSERT INTO T006 (' . implode(', ', array_keys($colunas)) . ') VALUES (' . implode(', ', array_values($colunas)) . ')';
+    }
+
+    /**
+     * Com o total igual, portador, valor e prazo do orçamento voltam (o trecho comentado em
+     * VEN001.php:2391). Com o total diferente — só o cupom chega aqui — a condição refaz os valores.
+     *
+     * @param array<string, mixed> $cabecalho
+     * @param list<array<string, mixed>> $parcelas
+     * @return list<string>
+     */
+    private static function insertParcelas(Contexto $contexto, array $cabecalho, array $parcelas, string $pedido): array
+    {
+        if ($parcelas === array()) {
+            return array();
+        }
+        $soma = 0.0;
+        foreach ($parcelas as $parcela) {
+            $soma += (float) ($parcela['T089_Valor_Parcela'] ?? 0);
+        }
+        $total = (float) ($cabecalho['T003_Valor_Total'] ?? 0);
+        $iguais = number_format($soma, 2, '.', '') === number_format($total, 2, '.', '');
+        if ($iguais) {
+            $sql = array();
+            foreach ($parcelas as $parcela) {
+                $portador = Apoio::id((string) ($parcela['T089_D027_Id'] ?? ''));
+                $sql[] = 'INSERT INTO T090 (T090_T005_Id, T090_D027_Id, T090_Numero_Parcela, T090_Prazos_Dias, T090_Data_Vencimento, T090_Valor_Parcela) VALUES ('
+                    . $pedido . ', ' . ($portador === '' ? 'NULL' : $portador) . ', '
+                    . self::numero($parcela['T089_Numero_Parcela'] ?? '1') . ', '
+                    . Apoio::texto((string) ($parcela['T089_Prazos_Dias'] ?? '')) . ', '
+                    . Apoio::texto((string) ($parcela['T089_Data_Vencimento'] ?? '')) . ', '
+                    . self::numero($parcela['T089_Valor_Parcela'] ?? '0') . ')';
+            }
+            return $sql;
+        }
+        $prazos = array();
+        foreach ($parcelas as $parcela) {
+            $prazo = trim((string) ($parcela['T089_Prazos_Dias'] ?? ''));
+            if ($prazo !== '') {
+                $prazos[] = $prazo;
+            }
+        }
+        $emissao = substr((string) ($cabecalho['T003_Data_Emissao'] ?? ''), 0, 10);
+        if ($emissao === '') {
+            $emissao = date('Y-m-d');
+        }
+        $geradas = Parcelas::aplicar($contexto, 'T090', 'T090_T005_Id', $pedido, implode('/', $prazos), $emissao, $total);
+        if (is_string($geradas)) {
+            return array();
+        }
+        return array_values(array_filter($geradas, static fn (string $sql): bool => !str_starts_with($sql, 'DELETE')));
+    }
+
+    /** @param array<string, mixed> $anexo */
+    private static function insertAnexo(array $anexo, string $pedido): string
+    {
+        // VEN001.php:2420. O arquivo copiado é o nome gravado no orçamento.
+        return 'INSERT INTO T167 (T167_T005_Id, T167_C007_Id, T167_Nome_Arquivo, T167_Descricao, T167_Data_Hora_Upload) VALUES ('
+            . $pedido . ', ' . self::numero($anexo['T188_C007_Id'] ?? '0') . ', '
+            . Apoio::texto((string) ($anexo['T188_Nome_Arquivo'] ?? '')) . ', '
+            . Apoio::texto((string) ($anexo['T188_Descricao'] ?? '')) . ', '
+            . Apoio::texto((string) ($anexo['T188_Data_Hora_Upload'] ?? '')) . ')';
+    }
+
+    private static function numero(mixed $valor): string
+    {
+        $texto = trim((string) $valor);
+        if ($texto === '' || !is_numeric($texto)) {
+            return '0';
+        }
+        return $texto;
+    }
+}

@@ -9,9 +9,9 @@ use Fx\Framework\Tela\Base;
 /**
  * C.R.M. de orçamentos e pedidos no desktop novo. A lista é a padrão: os orçamentos da T003
  * e, na aba ao lado, os pedidos da T005 (Grade.php). O clique na linha abre a janela livre
- * do documento (frontend/src/desktop/livres/ven/crm.tsx), que lê por consulta(). Leitura:
- * gravar fica para depois (.scratch/crm/), e as linhas de menu do ven001 e do ven002 seguem
- * comentadas (docs/adr/0002).
+ * do documento (frontend/src/desktop/livres/ven/crm.tsx). Gravar, o item, a parcela, o anexo,
+ * gerar o pedido e pedir aprovação são comando() nesta mesma rota. As linhas de menu do
+ * ven001 e do ven002 seguem comentadas (docs/adr/0002).
  */
 final class Tela extends Base
 {
@@ -55,6 +55,23 @@ final class Tela extends Base
     {
         return match ($nome) {
             'documento' => Documentos::documento($contexto, (string) ($dados['tipo'] ?? ''), (string) ($dados['id'] ?? '')),
+            'novo' => Documentos::novo($contexto),
+            'produtos' => Itens::procurar($contexto, $dados),
+            'clientes' => Cabecalho::procurar($contexto, $dados),
+            'arquivo' => Anexos::abrir($contexto, $dados),
+            default => null,
+        };
+    }
+
+    public function comando(string $nome, Contexto $contexto, array $dados): ?array
+    {
+        return match ($nome) {
+            'gravar' => Cabecalho::gravar($contexto, $dados),
+            'item' => Itens::comando($contexto, $dados),
+            'parcela' => Parcelas::editar($contexto, $dados),
+            'anexo' => Anexos::incluir($contexto, $dados),
+            'gerar' => GerarPedido::gerar($contexto, $dados),
+            'aprovar' => Aprovacao::pedir($contexto, $dados),
             default => null,
         };
     }

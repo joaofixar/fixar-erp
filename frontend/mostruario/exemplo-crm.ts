@@ -143,8 +143,8 @@ const ORCAMENTOS: Orcamento[] = [
     aprovacao: "Não exige",
     anexos: 2,
     historico: [
-      { quando: "04/12/2026 09:12", quem: "ANA", texto: "Incluiu o Orçamento." },
       { quando: "04/12/2026 10:40", quem: "ANA", texto: "Gerou o Pedido Nº 9." },
+      { quando: "04/12/2026 09:12", quem: "ANA", texto: "Incluiu o Orçamento." },
     ],
     flag: "P",
     vendedor: "ANA",

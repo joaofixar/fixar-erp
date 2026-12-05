@@ -6,8 +6,8 @@ use Fx\Framework\Contexto;
 
 /**
  * O documento da janela livre: o cabeçalho da T003 ou da T005, os vínculos entre eles e os
- * itens (T004 e T006). As listas são a Grade.php. Sem gravar, sem gerar pedido e sem a
- * personalização (docs/adr/0002). Os próximos passos estão em .scratch/crm/.
+ * itens (T004 e T006). As listas são a Grade.php. Gravar, gerar e pedir aprovação são
+ * comandos da mesma rota. Sem a personalização (docs/adr/0002).
  */
 final class Documentos
 {
@@ -24,6 +24,54 @@ final class Documentos
         'L' => 'Análise',
     );
 
+    /**
+     * O orçamento ainda sem linha: Pendente, emissão de hoje, o usuário como vendedor interno.
+     * A gravação é o comando gravar.
+     */
+    public static function novo(Contexto $contexto): array
+    {
+        $nome = '';
+        $linhas = $contexto->banco?->consultar(
+            'SELECT C007_Primeiro_Nome FROM C007 WHERE C007_Id = ' . $contexto->usuario
+        );
+        if (is_array($linhas) && isset($linhas[0])) {
+            $nome = (string) ($linhas[0]['C007_Primeiro_Nome'] ?? '');
+        }
+        return array(
+            'tipo' => 'orcamento',
+            'id' => '',
+            'titulo' => 'Novo orçamento',
+            'emissao' => date('d/m/Y'),
+            'cliente' => '',
+            'clienteId' => '',
+            'documentoCliente' => '',
+            'cfop' => '',
+            'ordemCompra' => '',
+            'prazoEntrega' => '',
+            'observacao' => '',
+            'listaPreco' => '',
+            'forma' => '',
+            'validade' => '',
+            'condicoes' => array(),
+            'parcelas' => array(),
+            'prazoMedio' => '',
+            'totais' => array('tabela' => '', 'desconto' => '', 'descontoPercentual' => '', 'produtos' => '', 'frete' => '', 'total' => ''),
+            'status' => 'Pendente',
+            'alcada' => '',
+            'aprovacao' => '',
+            'anexos' => 0,
+            'historico' => array(),
+            'vendedor' => $nome,
+            'precoBruto' => $contexto->configuracao('precopadraoVendaProduto') === 'bruto',
+            'vinculos' => array(),
+            'itens' => array(),
+            'gravar' => array('permitido' => true),
+            'editarItens' => array('permitido' => false, 'motivo' => 'Grave o orçamento antes de incluir o item.'),
+            'gerar' => array('permitido' => false, 'motivo' => 'Grave o orçamento antes de gerar o pedido.'),
+            'aprovar' => array('permitido' => false, 'motivo' => 'Grave o orçamento antes de pedir aprovação.'),
+        );
+    }
+
     /** null = não há esse documento (404). */
     public static function documento(Contexto $contexto, string $tipo, string $id): ?array
     {
@@ -37,7 +85,7 @@ final class Documentos
         // C031 precopadraoVendaProduto (ven001/grid.php:298-302): bruto troca as colunas de preço do item.
         $precoBruto = $contexto->configuracao('precopadraoVendaProduto') === 'bruto';
         if ($tipo === 'orcamento') {
-            return self::orcamento($banco, $contexto->empresa, $id, $precoBruto);
+            return self::orcamento($banco, $contexto->empresa, $id, $precoBruto, $contexto->configuracao('bloqueioOrcamentoConfirmado') === 'S');
         }
         if ($tipo === 'pedido') {
             return self::pedido($banco, $contexto->empresa, $id, $precoBruto);
@@ -46,13 +94,13 @@ final class Documentos
     }
 
     /** @param \Fx\Framework\Banco\Conexao $banco */
-    private static function orcamento($banco, int $empresa, string $id, bool $precoBruto): ?array
+    private static function orcamento($banco, int $empresa, string $id, bool $precoBruto, bool $bloqueiaIncluir): ?array
     {
         // O documento do cliente como na tela de clientes (prog/cad/d024/Lista.php); ordem de compra,
         // prazo de entrega e observação são os campos do form do ven001 (form.php:325-333). Os totais
         // são as colunas gravadas da T003: tabela (sem desconto), desconto, produtos, frete e total.
         $linhas = $banco->consultar(
-            'SELECT T003_Id, T003_Data_Emissao, D024_Nome_Fantasia, D006_Codigo_CFOP, T003_Valor_Total,'
+            'SELECT T003_Id, T003_D024_Id, T003_Data_Emissao, D024_Nome_Fantasia, D006_Codigo_CFOP, T003_Valor_Total,'
             . " IF(D024_Flag_Pessoa_Fisica_Juridica = 'F', D024_Cpf, D024_Cnpj) AS Documento,"
             . ' T003_Ordem_Compra, T003_Prazo_Entrega, T003_Observacao,'
             . ' T003_Flag_Lista_Preco, T003_Forma_Pagamento, T003_Validade_Proposta,'
@@ -93,12 +141,13 @@ final class Documentos
         if ($pedidos === false || $itens === false || $condicoes === false || $parcelas === false) {
             return array('erro' => self::FALHA);
         }
-        return array(
+        $documento = array(
             'tipo' => 'orcamento',
             'id' => $id,
             'titulo' => 'Orçamento Nº ' . $id,
             'emissao' => self::dia((string) ($linha['T003_Data_Emissao'] ?? '')),
             'cliente' => (string) ($linha['D024_Nome_Fantasia'] ?? ''),
+            'clienteId' => (string) ($linha['T003_D024_Id'] ?? ''),
             'documentoCliente' => (string) ($linha['Documento'] ?? ''),
             'cfop' => (string) ($linha['D006_Codigo_CFOP'] ?? ''),
             'ordemCompra' => trim((string) ($linha['T003_Ordem_Compra'] ?? '')),
@@ -115,10 +164,8 @@ final class Documentos
             'status' => self::STATUS_ORCAMENTO[(string) ($linha['T003_Flag_Status_Orcamento'] ?? '')] ?? '',
             // A observação da alçada quando o orçamento foi negado (campoStatus, grid_func-callback.php:49-72).
             'alcada' => ($linha['T003_Flag_Status_Orcamento'] ?? '') === 'N' ? trim((string) ($linha['T003_Liberou_Alcada_Observacao_Nao_Liberado'] ?? '')) : '',
-            // O eixo de aprovação, a contagem de anexos e o histórico ainda não saem da base.
             'aprovacao' => '',
             'anexos' => 0,
-            'historico' => array(),
             'vendedor' => (string) ($linha['Vendedor'] ?? ''),
             'precoBruto' => $precoBruto,
             'vinculos' => array_map(static fn (array $pedido): array => array(
@@ -128,6 +175,24 @@ final class Documentos
             ), $pedidos),
             'itens' => array_map(static fn (array $item): array => self::item($item, 'T004', 3, $precoBruto), $itens),
         );
+        $idsPedidos = array_map(static fn (array $pedido): string => (string) $pedido['T005_Id'], $pedidos);
+        $historico = Historico::orcamento($banco, $id, $idsPedidos);
+        if ($historico === null) {
+            return array('erro' => self::FALHA);
+        }
+        $documento['historico'] = $historico;
+        $temPedido = $pedidos !== array();
+        // O cabeçalho trava (T003.php:209). Gerar de novo continua: a linha que já tem T006 fica de fora.
+        // Incluir outro item só trava com bloqueioOrcamentoConfirmado (T004.php:270).
+        $documento['gravar'] = $temPedido
+            ? array('permitido' => false, 'motivo' => Apoio::JA_GEROU)
+            : array('permitido' => true);
+        $documento['gerar'] = array('permitido' => true);
+        $documento['editarItens'] = $temPedido && $bloqueiaIncluir
+            ? array('permitido' => false, 'motivo' => Apoio::JA_GEROU)
+            : array('permitido' => true);
+        $documento['aprovar'] = array('permitido' => true);
+        return Anexos::completar($banco, $documento, (string) ($linha['T003_D024_Id'] ?? ''), 'T188', 'T188_T003_Id', $id);
     }
 
     /** @param \Fx\Framework\Banco\Conexao $banco */
@@ -136,7 +201,7 @@ final class Documentos
         // Os mesmos campos do form do ven002 (form.php:235), o documento do cliente da D024 e os
         // totais gravados da T005, espelhos dos da T003.
         $linhas = $banco->consultar(
-            'SELECT T005_Id, T005_T003_Id, T005_Data_Emissao, D024_Nome_Fantasia, D006_Codigo_CFOP, T005_Valor_Total,'
+            'SELECT T005_Id, T005_T003_Id, T005_D024_Id, T005_Flag_Status, T005_Data_Emissao, D024_Nome_Fantasia, D006_Codigo_CFOP, T005_Valor_Total,'
             . " IF(D024_Flag_Pessoa_Fisica_Juridica = 'F', D024_Cpf, D024_Cnpj) AS Documento,"
             . ' T005_Ordem_Compra, T005_Prazo_Entrega, T005_Observacao,'
             . ' T005_Flag_Lista_Preco, T005_Validade_Proposta,'
@@ -180,12 +245,13 @@ final class Documentos
         $vinculos = ctype_digit($orcamento) && (int) $orcamento > 0
             ? array(array('tipo' => 'orcamento', 'id' => $orcamento, 'rotulo' => 'Orçamento Nº ' . $orcamento))
             : array();
-        return array(
+        $documento = array(
             'tipo' => 'pedido',
             'id' => $id,
             'titulo' => 'Pedido Nº ' . $id,
             'emissao' => self::dia((string) ($linha['T005_Data_Emissao'] ?? '')),
             'cliente' => (string) ($linha['D024_Nome_Fantasia'] ?? ''),
+            'clienteId' => (string) ($linha['T005_D024_Id'] ?? ''),
             'documentoCliente' => (string) ($linha['Documento'] ?? ''),
             'cfop' => (string) ($linha['D006_Codigo_CFOP'] ?? ''),
             'ordemCompra' => trim((string) ($linha['T005_Ordem_Compra'] ?? '')),
@@ -201,15 +267,26 @@ final class Documentos
             'totais' => self::totais($linha, 'T005'),
             'status' => (string) ($linha['T005_Nome_Status'] ?? ''),
             'alcada' => '',
-            // O eixo de aprovação, a contagem de anexos e o histórico ainda não saem da base.
             'aprovacao' => '',
             'anexos' => 0,
-            'historico' => array(),
             'vendedor' => (string) ($linha['Vendedor'] ?? ''),
             'precoBruto' => $precoBruto,
             'vinculos' => $vinculos,
             'itens' => array_map(static fn (array $item): array => self::item($item, 'T006', 2, $precoBruto), $itens),
         );
+        $historico = Historico::pedido($banco, $id);
+        if ($historico === null) {
+            return array('erro' => self::FALHA);
+        }
+        $documento['historico'] = $historico;
+        $flag = (string) ($linha['T005_Flag_Status'] ?? '');
+        $nome = (string) ($linha['T005_Nome_Status'] ?? '');
+        $pendente = $flag === '0' || ($flag === '' && $nome === 'Pendente');
+        $documento['gravar'] = $pendente
+            ? array('permitido' => true)
+            : array('permitido' => false, 'motivo' => Apoio::PEDIDO_FECHADO);
+        $documento['editarItens'] = $documento['gravar'];
+        return Anexos::completar($banco, $documento, (string) ($linha['T005_D024_Id'] ?? ''), 'T167', 'T167_T005_Id', $id);
     }
 
     /**
