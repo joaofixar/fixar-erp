@@ -24,11 +24,13 @@ import { Grade, type ColunaDaGrade, type ControleDaGrade } from "../componentes/
 import { Paginacao } from "../componentes/Paginacao";
 import { Tecla } from "../componentes/Tecla";
 import { Vazio } from "../componentes/Vazio";
+import type { CargaDaJanelaLivre } from "../livres/registro";
 import { GUARDADO, mensagemDe, type CampoDoFiltro, type Coluna, type Comando, type Fonte, type ValoresDoFiltro } from "./contrato";
 import type { Hospede } from "./hospede";
 import { SessaoTerminada } from "./http";
 import { JanelaDoComando } from "./JanelaDoComando";
 import { JanelaDoFormulario } from "./JanelaDoFormulario";
+import { JanelaLivre } from "./JanelaLivre";
 
 type Janela = { chave: string; titulo: string };
 
@@ -70,6 +72,8 @@ type Props = {
   // A tela aberta numa aba toma o foco. Dentro de outra página, não.
   tomarFoco?: boolean;
   hospede?: Hospede;
+  // O registro das janelas livres (edicao "livre"); o mostruário passa o dele.
+  janelas?: Record<string, CargaDaJanelaLivre>;
 };
 
 // A principal diz quais abas a tela tem. Cada aba carrega quando é aberta pela primeira vez e
@@ -107,7 +111,7 @@ export function TelaDeLista(props: Props) {
   );
 }
 
-function ListaDaAba({ fonte, aba = "", naAba = false, selo, tomarFoco = true, hospede }: Props & { naAba?: boolean }) {
+function ListaDaAba({ fonte, aba = "", naAba = false, selo, tomarFoco = true, hospede, janelas }: Props & { naAba?: boolean }) {
   const raiz = React.useRef<HTMLDivElement>(null);
   const { lugar, aoFocar, aoDesfocar } = useEscopoDaTela(raiz);
   const formularioDoFiltro = React.useRef<HTMLFormElement>(null);
@@ -354,18 +358,34 @@ function ListaDaAba({ fonte, aba = "", naAba = false, selo, tomarFoco = true, ho
           }}
         />
 
-        <JanelaDoFormulario
-          fonte={fonte}
-          aberta={aberta}
-          chave={janela?.chave ?? ""}
-          titulo={janela?.titulo ?? ""}
-          largura={lista.janela.largura}
-          aoFechar={() => setAberta(false)}
-          aoGravar={() => {
-            setAberta(false);
-            atualizar();
-          }}
-        />
+        {lista.edicao === "livre" ? (
+          // A janela livre monta a própria Janela, então só entra na página enquanto está aberta.
+          aberta &&
+          janela && (
+            <JanelaLivre
+              rota={fonte.id}
+              fonte={fonte}
+              chave={janela.chave}
+              aba={aba}
+              titulo={janela.titulo}
+              aoFechar={() => setAberta(false)}
+              janelas={janelas}
+            />
+          )
+        ) : (
+          <JanelaDoFormulario
+            fonte={fonte}
+            aberta={aberta}
+            chave={janela?.chave ?? ""}
+            titulo={janela?.titulo ?? ""}
+            largura={lista.janela.largura}
+            aoFechar={() => setAberta(false)}
+            aoGravar={() => {
+              setAberta(false);
+              atualizar();
+            }}
+          />
+        )}
       </div>
     </LugarDosAtalhosProvider>
   );

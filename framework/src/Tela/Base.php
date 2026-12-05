@@ -132,7 +132,10 @@ abstract class Base
     }
 
     /**
-     * Como a edição abre no desktop novo: 'janela' sobre a lista, ou 'ficha' em aba própria.
+     * Como a edição abre no desktop novo: 'janela' sobre a lista, 'ficha' em aba própria, ou
+     * 'livre', a janela sobre a lista com desenho próprio (a janela livre de docs/adr/0019):
+     * o corpo vem de frontend/src/desktop/livres/{modulo}/{tela}.tsx, registrado pela rota,
+     * e fala por consulta() e comando(), sem o Formulario.
      */
     public function edicao(): string
     {

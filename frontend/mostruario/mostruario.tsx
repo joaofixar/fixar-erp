@@ -33,6 +33,7 @@ import {
 } from "../src/desktop";
 import { centrosDeCusto, clientes, fora, itens } from "./exemplo";
 import { auditoria } from "./exemplo-auditoria";
+import { crm } from "./exemplo-crm";
 
 const espera = (ms: number) => new Promise((resolver) => window.setTimeout(resolver, ms));
 
@@ -491,13 +492,23 @@ function TelaInteira({ qual }: { qual: string }) {
     if (qual === "fora") return fora();
     if (qual === "clientes") return clientes();
     if (qual === "auditoria" || qual === "livre-sem-desenho") return auditoria();
+    if (qual === "crm") return crm();
     return centrosDeCusto();
   }, [qual]);
   // A tela livre acha o desenho pela rota, como no desktop; a sem desenho mostra o erro.
   if (qual === "auditoria" || qual === "livre-sem-desenho") {
+    const rota = qual === "auditoria" ? "/fx/etc/auditoria/" : "/fx/nada/nada/";
     return (
       <div className={no?.hasAttribute("data-tela") ? "tw:h-full" : "tw:h-screen"}>
-        <TelaLivre rota={qual === "auditoria" ? "/fx/etc/auditoria/" : "/fx/nada/nada/"} fonte={fonte} />
+        <TelaLivre rota={rota} fonte={fonte} />
+      </div>
+    );
+  }
+  // O C.R.M. é a lista padrão com a janela livre: o registro aqui aponta pela fonte de exemplo.
+  if (qual === "crm") {
+    return (
+      <div className={no?.hasAttribute("data-tela") ? "tw:h-full" : "tw:h-screen"}>
+        <TelaDeLista fonte={fonte} selo="Dados de exemplo" janelas={{ "exemplo/crm": () => import("../src/desktop/livres/ven/crm") }} />
       </div>
     );
   }

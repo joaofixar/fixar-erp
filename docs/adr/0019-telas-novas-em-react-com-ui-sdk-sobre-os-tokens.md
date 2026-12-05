@@ -39,3 +39,11 @@ Algumas telas não são lista com ficha, como relatórios, painéis, processos e
 - A tela livre declara o formato das próprias respostas (esquemas `zod`) e pergunta por `Fonte.consultar`.
 - O `telas.js` passou a ser módulo ES com divisão do esbuild (`splitting`). Cada tela livre é um `import()` e sai num pedaço `telas-*.js`, ao lado do `telas.js`, com um segmento só (ADR 0014). O shell carrega o `telas.js` por `import()`. O `npm run build` apaga os pedaços velhos, e o `--conferir` acusa pedaço sobrando.
 - Estreia: a Auditoria (`backend/prog/etc/auditoria`, no lugar da `etc007`). O teste dela é `testes/tela-livre-carrega-sob-demanda.mjs`.
+
+## Emenda (2026-12-04): janela livre
+
+Há tela que é lista padrão, mas cuja edição não cabe num formulário de campos: o orçamento carrega cabeçalho, itens e resumo numa janela só. Para ela há a janela livre: a tela segue `desenho()` `'react'`, com `Grade.php`, filtros e abas da lista padrão, e `Tela\Base::edicao()` devolve `'livre'`. No contrato, `Lista.edicao` leva o mesmo valor.
+
+- Só o corpo da janela é desenho próprio: mora em `frontend/src/desktop/livres/{modulo}/{tela}.tsx` e entra no registro `JANELAS_LIVRES` (`livres/registro.ts`), pela rota. `tela/JanelaLivre.tsx` o acha e o carrega sob demanda, como o `TelaLivre`; rota sem desenho, ou desenho que não carregou, vira uma janela de aviso.
+- O desenho monta a própria `Janela` — título, largura e rodapé são dele — e recebe a `Fonte`, a chave da linha, a aba da lista e o `aoFechar`. Os dados vêm por `Fonte.consultar`, com esquemas `zod` do próprio desenho, e o que gravar vier a precisar fala por `comando()`.
+- Estreia: o C.R.M. (`backend/prog/ven/crm`): orçamentos e a aba Pedidos na lista padrão, e o documento na janela livre, com o vínculo empilhando outra janela.

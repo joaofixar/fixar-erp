@@ -1,0 +1,334 @@
+// C.R.M. de exemplo: a lista padrão de backend/prog/ven/crm (orçamentos e a aba Pedidos),
+// com a edição na janela livre, e o documento por consultar(). Dois orçamentos e um pedido.
+import type * as z from "zod/mini";
+import type { Fonte, Lista, ValoresDoFiltro } from "../src/desktop";
+
+type Item = {
+  id: string;
+  item: string;
+  codigo: string;
+  produto: string;
+  unidade: string;
+  quantidade: string;
+  precoTabela: string;
+  desconto: string;
+  precoVenda: string;
+  total: string;
+};
+
+type Parcela = { numero: string; prazo: string; vencimento: string; valor: string };
+
+type Totais = {
+  tabela: string;
+  desconto: string;
+  descontoPercentual: string;
+  produtos: string;
+  frete: string;
+  total: string;
+};
+
+type Orcamento = {
+  id: string;
+  emissao: string;
+  cliente: string;
+  documentoCliente: string;
+  cfop: string;
+  ordemCompra: string;
+  prazoEntrega: string;
+  observacao: string;
+  listaPreco: string;
+  forma: string;
+  validade: string;
+  condicoes: string[];
+  parcelas: Parcela[];
+  prazoMedio: string;
+  total: string;
+  totais: Totais;
+  status: string;
+  alcada: string;
+  flag: string;
+  vendedor: string;
+  pedido: string | null;
+  itens: Item[];
+};
+
+type Pedido = {
+  id: string;
+  emissao: string;
+  cliente: string;
+  documentoCliente: string;
+  cfop: string;
+  ordemCompra: string;
+  prazoEntrega: string;
+  observacao: string;
+  listaPreco: string;
+  forma: string;
+  validade: string;
+  condicoes: string[];
+  parcelas: Parcela[];
+  prazoMedio: string;
+  total: string;
+  totais: Totais;
+  status: string;
+  alcada: string;
+  vendedor: string;
+  orcamento: string;
+  itens: Item[];
+};
+
+const PARA = {
+  id: "1",
+  item: "1",
+  codigo: "M8",
+  produto: "Parafuso sextavado M8",
+  unidade: "UN",
+  quantidade: "100,000",
+  precoTabela: "15,80",
+  desconto: "5,0",
+  precoVenda: "15,01",
+  total: "1.501,00",
+};
+
+const TOTAIS_PARA: Totais = {
+  tabela: "1.580,00",
+  desconto: "79,00",
+  descontoPercentual: "5,0",
+  produtos: "1.501,00",
+  frete: "0,00",
+  total: "1.501,00",
+};
+
+const ORCAMENTOS: Orcamento[] = [
+  {
+    id: "40",
+    emissao: "04/12/2026",
+    cliente: "ACME",
+    documentoCliente: "33.000.167/0001-01",
+    cfop: "5102",
+    ordemCompra: "OC-2026-118",
+    prazoEntrega: "10 DIAS",
+    observacao: "Entregar no galpão 2, com agendamento.",
+    listaPreco: "Preço 1",
+    forma: "Boleto",
+    validade: "07/12/2026",
+    condicoes: ["28", "35", "28/42", "28/35/42"],
+    parcelas: [
+      { numero: "1", prazo: "28", vencimento: "01/01/2027", valor: "500,33" },
+      { numero: "2", prazo: "35", vencimento: "08/01/2027", valor: "500,33" },
+      { numero: "3", prazo: "42", vencimento: "15/01/2027", valor: "500,34" },
+    ],
+    prazoMedio: "35",
+    total: "1.501,00",
+    totais: TOTAIS_PARA,
+    status: "Pendente",
+    alcada: "",
+    flag: "P",
+    vendedor: "ANA",
+    pedido: "9",
+    itens: [PARA],
+  },
+  {
+    id: "39",
+    emissao: "02/12/2026",
+    cliente: "VELHA",
+    documentoCliente: "191.000.000-00",
+    cfop: "5102",
+    ordemCompra: "",
+    prazoEntrega: "",
+    observacao: "",
+    listaPreco: "",
+    forma: "",
+    validade: "",
+    condicoes: [],
+    parcelas: [],
+    prazoMedio: "",
+    total: "80,00",
+    totais: { tabela: "80,00", desconto: "0,00", descontoPercentual: "", produtos: "80,00", frete: "0,00", total: "80,00" },
+    status: "Vencido",
+    alcada: "",
+    flag: "V",
+    vendedor: "BRUNO",
+    pedido: null,
+    itens: [],
+  },
+];
+
+const PEDIDOS: Pedido[] = [
+  {
+    id: "9",
+    emissao: "04/12/2026",
+    cliente: "ACME",
+    documentoCliente: "33.000.167/0001-01",
+    cfop: "5102",
+    ordemCompra: "OC-2026-118",
+    prazoEntrega: "10 DIAS",
+    observacao: "Entregar no galpão 2, com agendamento.",
+    listaPreco: "Preço 1",
+    forma: "",
+    validade: "07/12/2026",
+    condicoes: ["28", "35", "28/42", "28/35/42"],
+    parcelas: [
+      { numero: "1", prazo: "28", vencimento: "01/01/2027", valor: "500,33" },
+      { numero: "2", prazo: "35", vencimento: "08/01/2027", valor: "500,33" },
+      { numero: "3", prazo: "42", vencimento: "15/01/2027", valor: "500,34" },
+    ],
+    prazoMedio: "35",
+    total: "1.501,00",
+    totais: TOTAIS_PARA,
+    status: "Pendente",
+    alcada: "",
+    vendedor: "ANA",
+    orcamento: "40",
+    itens: [{ ...PARA, quantidade: "100,00" }],
+  },
+];
+
+const STATUS = [
+  { valor: "", rotulo: "Todos" },
+  { valor: "P", rotulo: "Pendente" },
+  { valor: "F", rotulo: "Finalizado" },
+  { valor: "C", rotulo: "Cancelado" },
+  { valor: "V", rotulo: "Vencido" },
+  { valor: "A", rotulo: "Aprovado" },
+  { valor: "N", rotulo: "Negado" },
+  { valor: "L", rotulo: "Análise" },
+];
+
+const INCLUIR = { permitido: false, motivo: "A inclusão e a edição ainda não estão no desktop novo." };
+
+const espera = (ms: number) => new Promise((pronto) => setTimeout(pronto, ms));
+
+function diaIso(valor: string | undefined): string | null {
+  if (!valor) return null;
+  const iso = /^(\d{4}-\d{2}-\d{2})/.exec(valor.trim());
+  if (iso?.[1]) return iso[1];
+  const br = /^(\d{2})\/(\d{2})\/(\d{4})/.exec(valor.trim());
+  return br?.[1] && br[2] && br[3] ? `${br[3]}-${br[2]}-${br[1]}` : null;
+}
+
+function noPeriodo(emissao: string, de: string | undefined, ate: string | undefined): boolean {
+  const dia = diaIso(emissao);
+  const inicio = diaIso(de);
+  const fim = diaIso(ate);
+  return (inicio === null || (dia !== null && dia >= inicio)) && (fim === null || (dia !== null && dia <= fim));
+}
+
+// O filtro da lista, com os nomes das colunas como no servidor; o período vem como campo[0]/campo[1].
+function cabe(tabela: "T003" | "T005", filtro: ValoresDoFiltro, item: { id: string; cliente: string; vendedor: string; emissao: string; flag?: string }): boolean {
+  const cliente = filtro["D024_Nome_Empresa, D024_Nome_Fantasia"];
+  const vendedor = filtro["Vendedor.C007_Primeiro_Nome"];
+  return (
+    (!filtro[tabela + "_Id"] || item.id === filtro[tabela + "_Id"]) &&
+    (!cliente || item.cliente.toLowerCase().includes(cliente.toLowerCase())) &&
+    (!vendedor || item.vendedor.toLowerCase().includes(vendedor.toLowerCase())) &&
+    (!filtro["T003_Flag_Status_Orcamento"] || item.flag === filtro["T003_Flag_Status_Orcamento"]) &&
+    noPeriodo(item.emissao, filtro[tabela + "_Data_Emissao[0]"], filtro[tabela + "_Data_Emissao[1]"])
+  );
+}
+
+function orcamentos(filtro: ValoresDoFiltro): Lista {
+  const linhas = ORCAMENTOS.filter((item) => cabe("T003", filtro, item));
+  return {
+    titulo: "Orçamentos",
+    colunas: [
+      { id: "T003_Id", rotulo: "Orçamento", tipo: "numero", estreita: true },
+      { id: "T003_Data_Emissao", rotulo: "Emissão", tipo: "texto", estreita: true },
+      { id: "D024_Nome_Fantasia", rotulo: "Nome fantasia", tipo: "texto" },
+      { id: "D006_Codigo_CFOP", rotulo: "CFOP", tipo: "texto", estreita: true },
+      { id: "Total", rotulo: "Valor total", tipo: "numero", estreita: true },
+      { id: "Status", rotulo: "Status", tipo: "texto", estreita: true },
+      { id: "Vendedor", rotulo: "Vendedor", tipo: "texto" },
+    ],
+    filtros: [
+      { id: "T003_Id", rotulo: "Orçamento", tipo: "numero" },
+      { id: "D024_Nome_Empresa, D024_Nome_Fantasia", rotulo: "Cliente", tipo: "texto" },
+      { id: "Vendedor.C007_Primeiro_Nome", rotulo: "Vendedor", tipo: "texto" },
+      { id: "T003_Flag_Status_Orcamento", rotulo: "Status", tipo: "escolha", opcoes: STATUS },
+      { id: "T003_Data_Emissao", rotulo: "Emissão", tipo: "data" },
+    ],
+    linhas: linhas.map((item) => ({
+      chave: item.id,
+      titulo: "Orçamento Nº " + item.id,
+      celulas: [item.id, item.emissao, item.cliente, item.cfop, item.total, item.status, item.vendedor],
+    })),
+    total: linhas.length,
+    pagina: 1,
+    porPagina: 20,
+    incluir: INCLUIR,
+    edicao: "livre",
+    janela: { incluir: "Orçamento", editar: "Orçamento", largura: 840 },
+    abas: [
+      { id: "", rotulo: "Orçamentos" },
+      { id: "pedidos", rotulo: "Pedidos" },
+    ],
+  };
+}
+
+function pedidos(filtro: ValoresDoFiltro): Lista {
+  const linhas = PEDIDOS.filter((item) => cabe("T005", filtro, item));
+  return {
+    titulo: "Pedidos",
+    colunas: [
+      { id: "T005_Id", rotulo: "Pedido", tipo: "numero", estreita: true },
+      { id: "T005_Data_Emissao", rotulo: "Emissão", tipo: "texto", estreita: true },
+      { id: "D024_Nome_Fantasia", rotulo: "Nome fantasia", tipo: "texto" },
+      { id: "Total", rotulo: "Valor total", tipo: "numero", estreita: true },
+      { id: "T005_Nome_Status", rotulo: "Status", tipo: "texto" },
+      { id: "Vendedor", rotulo: "Vendedor", tipo: "texto" },
+    ],
+    filtros: [
+      { id: "T005_Id", rotulo: "Pedido", tipo: "numero" },
+      { id: "D024_Nome_Empresa, D024_Nome_Fantasia", rotulo: "Cliente", tipo: "texto" },
+      { id: "Vendedor.C007_Primeiro_Nome", rotulo: "Vendedor", tipo: "texto" },
+      { id: "T005_Nome_Status", rotulo: "Status", tipo: "texto" },
+      { id: "T005_Data_Emissao", rotulo: "Emissão", tipo: "data" },
+    ],
+    linhas: linhas.map((item) => ({
+      chave: item.id,
+      titulo: "Pedido Nº " + item.id,
+      celulas: [item.id, item.emissao, item.cliente, item.total, item.status, item.vendedor],
+    })),
+    total: linhas.length,
+    pagina: 1,
+    porPagina: 20,
+    incluir: INCLUIR,
+    edicao: "livre",
+    janela: { incluir: "Pedido", editar: "Pedido", largura: 840 },
+  };
+}
+
+export function crm(): Fonte {
+  return {
+    id: "exemplo/crm",
+    async lista(filtro: ValoresDoFiltro, _pagina: number, aba = ""): Promise<Lista> {
+      await espera(150);
+      return aba === "pedidos" ? pedidos(filtro) : orcamentos(filtro);
+    },
+    formulario: () => Promise.reject(new Error("O C.R.M. edita na janela livre.")),
+    gravar: () => Promise.reject(new Error("O C.R.M. não grava.")),
+    async consultar<T>(nome: string, dados: Record<string, string>, esquema: z.ZodMiniType<T>): Promise<T> {
+      await espera(80);
+      if (nome === "documento" && dados["tipo"] === "orcamento") {
+        const achado = ORCAMENTOS.find((item) => item.id === dados["id"]);
+        if (!achado) throw new Error("Não encontrado.");
+        return esquema.parse({
+          ...achado,
+          tipo: "orcamento",
+          titulo: "Orçamento Nº " + achado.id,
+          vinculos: achado.pedido ? [{ tipo: "pedido", id: achado.pedido, rotulo: "Pedido Nº " + achado.pedido }] : [],
+        });
+      }
+      if (nome === "documento" && dados["tipo"] === "pedido") {
+        const achado = PEDIDOS.find((item) => item.id === dados["id"]);
+        if (!achado) throw new Error("Não encontrado.");
+        return esquema.parse({
+          ...achado,
+          tipo: "pedido",
+          titulo: "Pedido Nº " + achado.id,
+          vinculos: [{ tipo: "orcamento", id: achado.orcamento, rotulo: "Orçamento Nº " + achado.orcamento }],
+        });
+      }
+      throw new Error("Consulta desconhecida.");
+    },
+  };
+}

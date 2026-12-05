@@ -1,14 +1,16 @@
 /* Gerado de frontend/src/telas.tsx por construir.mjs. Não editar aqui:
    mudar a fonte e rodar npm run build em frontend. */
 import {
+  Data,
+  Paginacao
+} from "./telas-chunk-PK5Q5JYC.js";
+import {
   Aviso,
   Botao,
   Campo,
-  Data,
   Entrada,
   Escolha,
   Grade,
-  Paginacao,
   Vazio,
   array,
   boolean,
@@ -21,7 +23,7 @@ import {
   require_react,
   string,
   useQuery
-} from "./telas-chunk-2S5GX4E4.js";
+} from "./telas-chunk-OCAX2SMB.js";
 import "./telas-chunk-7CXIVOQO.js";
 import "./telas-chunk-GXE63PAK.js";
 import "./telas-chunk-DX7PXALH.js";

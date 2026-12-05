@@ -1,9 +1,15 @@
 /* Gerado de frontend/src/telas.tsx por construir.mjs. Não editar aqui:
    mudar a fonte e rodar npm run build em frontend. */
 import {
-  measureViewportEarly,
-  trackKeyboard
-} from "./telas-chunk-XOLG7Q67.js";
+  Data,
+  Intervalo,
+  Paginacao
+} from "./telas-chunk-PK5Q5JYC.js";
+import {
+  Janela,
+  useJanela
+} from "./telas-chunk-2UMGUQYO.js";
+import "./telas-chunk-XOLG7Q67.js";
 import {
   ATALHOS,
   AreaDeTexto,
@@ -13,8 +19,6 @@ import {
   Calculo,
   Campo,
   Conferencia,
-  Connected,
-  Data,
   Entrada,
   Escolha,
   FormInputs,
@@ -24,12 +28,10 @@ import {
   Gravacao,
   HandleScope,
   Icone,
-  Intervalo,
   ListItems,
   Lista,
   LugarDosAtalhosProvider,
   Opcoes,
-  Paginacao,
   Placed,
   QueryClient,
   QueryClientProvider,
@@ -37,84 +39,48 @@ import {
   SheetHeaderContext,
   Tecla,
   Vazio,
-  activeElement,
-  alertDialogPreset,
-  announcePending,
-  ariaKeyshortcuts,
-  bindPartShortcut,
-  bindPopupContent,
   bindTabStop,
-  bindTrigger,
   buttonElement,
-  changeSource,
-  checkName,
   comboboxApi,
   comboboxSlots,
   controlRender,
   createChange,
   createParts,
-  createPopup,
   createRovingFocus,
   cx,
   definePrimitive,
   deriveFromOptions,
-  dialogPreset,
-  disabledTriggerAttrs,
-  elements,
   filterAttribute,
   hasChild,
   idPart,
   inSheetHeader,
-  initialApple,
   initialComboboxState,
-  isDismissal,
-  isTabbable,
   itemIconPart,
   keepPreviousData,
   learnLabels,
   live,
-  log,
   mascaraDeValor,
-  measureScrollerEarly,
   mensagemDe,
-  modalAttribute,
   moveIndex,
-  openAttrs,
   opensElsewhere,
   orientationOf,
   pointerModalAttribute,
-  popupContentAttrs,
-  popupDescription,
-  popupTitle,
-  popupTrigger,
-  popupTriggerAttrs,
-  popupViewport,
-  registerPopupElement,
-  renderElement,
   renderPopup,
   require_jsx_runtime,
   require_react,
   require_react_dom,
   resolveSource,
-  runAction,
   scrollToShow,
-  settleFlag,
   sheetHeader,
   sheetViewport,
-  shortcutOf,
-  shortcutSlot,
   stepFor,
-  styleReset,
   syncComboboxState,
-  trackInput,
   useAtalho,
   useControllerEntry,
   useEscopoDaTela,
   useFieldControl,
   useHandle,
-  useLugarDosAtalhos,
   useMutation,
-  useNearest,
   useOwnContainer,
   usePart,
   usePlaceContent,
@@ -123,26 +89,19 @@ import {
   usePrimitive,
   useQuery,
   useQueryClient
-} from "./telas-chunk-2S5GX4E4.js";
+} from "./telas-chunk-OCAX2SMB.js";
 import "./telas-chunk-7CXIVOQO.js";
 import {
-  isBrowser,
   isRTL
 } from "./telas-chunk-GXE63PAK.js";
 import {
   animateIn,
   animateOut,
-  awake,
   bindFindable,
-  dev,
-  firstAsleep,
   hiddenAttrs,
-  nextAsleep,
   onProps,
-  propsAsleep,
   selects,
-  subscribe,
-  warn
+  subscribe
 } from "./telas-chunk-DX7PXALH.js";
 import "./telas-chunk-BXD244GH.js";
 import {
@@ -440,7 +399,7 @@ var require_react_dom_client_production = __commonJS({
   "node_modules/react-dom/cjs/react-dom-client.production.js"(exports) {
     "use strict";
     var Scheduler = require_scheduler();
-    var React9 = require_react();
+    var React8 = require_react();
     var ReactDOM = require_react_dom();
     function formatProdErrorMessage(code) {
       var url = "https://react.dev/errors/" + code;
@@ -731,7 +690,7 @@ var require_react_dom_client_production = __commonJS({
       return null;
     }
     var isArrayImpl = Array.isArray;
-    var ReactSharedInternals = React9.__CLIENT_INTERNALS_DO_NOT_USE_OR_WARN_USERS_THEY_CANNOT_UPGRADE;
+    var ReactSharedInternals = React8.__CLIENT_INTERNALS_DO_NOT_USE_OR_WARN_USERS_THEY_CANNOT_UPGRADE;
     var ReactDOMSharedInternals = ReactDOM.__DOM_INTERNALS_DO_NOT_USE_OR_WARN_USERS_THEY_CANNOT_UPGRADE;
     var sharedNotPendingObject = {
       pending: false,
@@ -982,11 +941,11 @@ var require_react_dom_client_production = __commonJS({
         }
     }
     var clz32 = Math.clz32 ? Math.clz32 : clz32Fallback;
-    var log2 = Math.log;
+    var log = Math.log;
     var LN2 = Math.LN2;
     function clz32Fallback(x) {
       x >>>= 0;
-      return 0 === x ? 32 : 31 - (log2(x) / LN2 | 0) | 0;
+      return 0 === x ? 32 : 31 - (log(x) / LN2 | 0) | 0;
     }
     var nextTransitionUpdateLane = 256;
     var nextTransitionDeferredLane = 262144;
@@ -1531,15 +1490,15 @@ var require_react_dom_client_production = __commonJS({
       children === defaultValue && "" !== children && null !== children && (element.value = children);
       track(element);
     }
-    function setTextContent(node, text2) {
-      if (text2) {
+    function setTextContent(node, text) {
+      if (text) {
         var firstChild = node.firstChild;
         if (firstChild && firstChild === node.lastChild && 3 === firstChild.nodeType) {
-          firstChild.nodeValue = text2;
+          firstChild.nodeValue = text;
           return;
         }
       }
-      node.textContent = text2;
+      node.textContent = text;
     }
     var unitlessNumbers = new Set(
       "animationIterationCount aspectRatio borderImageOutset borderImageSlice borderImageWidth boxFlex boxFlexGroup boxOrdinalGroup columnCount columns flex flexGrow flexPositive flexShrink flexNegative flexOrder gridArea gridRow gridRowEnd gridRowSpan gridRowStart gridColumn gridColumnEnd gridColumnSpan gridColumnStart fontWeight lineClamp lineHeight opacity order orphans scale tabSize widows zIndex zoom fillOpacity floodOpacity stopOpacity strokeDasharray strokeDashoffset strokeMiterlimit strokeOpacity strokeWidth MozAnimationIterationCount MozBoxFlex MozBoxFlexGroup MozLineClamp msAnimationIterationCount msFlex msZoom msFlexGrow msFlexNegative msFlexOrder msFlexPositive msFlexShrink msGridColumn msGridColumnSpan msGridRow msGridRowSpan WebkitAnimationIterationCount WebkitBoxFlex WebKitBoxFlexGroup WebkitBoxOrdinalGroup WebkitColumnCount WebkitColumns WebkitFlex WebkitFlexGrow WebkitFlexPositive WebkitFlexShrink WebkitLineClamp".split(
@@ -2268,13 +2227,13 @@ var require_react_dom_client_production = __commonJS({
       return nodeName && ("input" === nodeName && ("text" === elem.type || "search" === elem.type || "tel" === elem.type || "url" === elem.type || "password" === elem.type) || "textarea" === nodeName || "true" === elem.contentEditable);
     }
     var skipSelectionChangeEvent = canUseDOM && "documentMode" in document && 11 >= document.documentMode;
-    var activeElement2 = null;
+    var activeElement = null;
     var activeElementInst = null;
     var lastSelection = null;
     var mouseDown = false;
     function constructSelectEvent(dispatchQueue, nativeEvent, nativeEventTarget) {
       var doc = nativeEventTarget.window === nativeEventTarget ? nativeEventTarget.document : 9 === nativeEventTarget.nodeType ? nativeEventTarget : nativeEventTarget.ownerDocument;
-      mouseDown || null == activeElement2 || activeElement2 !== getActiveElement(doc) || (doc = activeElement2, "selectionStart" in doc && hasSelectionCapabilities(doc) ? doc = { start: doc.selectionStart, end: doc.selectionEnd } : (doc = (doc.ownerDocument && doc.ownerDocument.defaultView || window).getSelection(), doc = {
+      mouseDown || null == activeElement || activeElement !== getActiveElement(doc) || (doc = activeElement, "selectionStart" in doc && hasSelectionCapabilities(doc) ? doc = { start: doc.selectionStart, end: doc.selectionEnd } : (doc = (doc.ownerDocument && doc.ownerDocument.defaultView || window).getSelection(), doc = {
         anchorNode: doc.anchorNode,
         anchorOffset: doc.anchorOffset,
         focusNode: doc.focusNode,
@@ -2285,7 +2244,7 @@ var require_react_dom_client_production = __commonJS({
         null,
         nativeEvent,
         nativeEventTarget
-      ), dispatchQueue.push({ event: nativeEvent, listeners: doc }), nativeEvent.target = activeElement2)));
+      ), dispatchQueue.push({ event: nativeEvent, listeners: doc }), nativeEvent.target = activeElement)));
     }
     function makePrefixMap(styleProp, eventName) {
       var prefixes = {};
@@ -2446,9 +2405,9 @@ var require_react_dom_client_production = __commonJS({
     function createFiberImplClass(tag, pendingProps, key, mode) {
       return new FiberNode(tag, pendingProps, key, mode);
     }
-    function shouldConstruct(Component2) {
-      Component2 = Component2.prototype;
-      return !(!Component2 || !Component2.isReactComponent);
+    function shouldConstruct(Component3) {
+      Component3 = Component3.prototype;
+      return !(!Component3 || !Component3.isReactComponent);
     }
     function createWorkInProgress(current, pendingProps) {
       var workInProgress2 = current.alternate;
@@ -2548,10 +2507,10 @@ var require_react_dom_client_production = __commonJS({
       key.lanes = lanes;
       return key;
     }
-    function createFiberFromFragment(elements2, mode, lanes, key) {
-      elements2 = createFiberImplClass(7, elements2, key, mode);
-      elements2.lanes = lanes;
-      return elements2;
+    function createFiberFromFragment(elements, mode, lanes, key) {
+      elements = createFiberImplClass(7, elements, key, mode);
+      elements.lanes = lanes;
+      return elements;
     }
     function createFiberFromText(content, mode, lanes) {
       content = createFiberImplClass(6, content, null, mode);
@@ -3878,7 +3837,7 @@ var require_react_dom_client_production = __commonJS({
         if (!objectIs(nextDeps[i], prevDeps[i])) return false;
       return true;
     }
-    function renderWithHooks(current, workInProgress2, Component2, props, secondArg, nextRenderLanes) {
+    function renderWithHooks(current, workInProgress2, Component3, props, secondArg, nextRenderLanes) {
       renderLanes = nextRenderLanes;
       currentlyRenderingFiber = workInProgress2;
       workInProgress2.memoizedState = null;
@@ -3886,11 +3845,11 @@ var require_react_dom_client_production = __commonJS({
       workInProgress2.lanes = 0;
       ReactSharedInternals.H = null === current || null === current.memoizedState ? HooksDispatcherOnMount : HooksDispatcherOnUpdate;
       shouldDoubleInvokeUserFnsInHooksDEV = false;
-      nextRenderLanes = Component2(props, secondArg);
+      nextRenderLanes = Component3(props, secondArg);
       shouldDoubleInvokeUserFnsInHooksDEV = false;
       didScheduleRenderPhaseUpdateDuringThisPass && (nextRenderLanes = renderWithHooksAgain(
         workInProgress2,
-        Component2,
+        Component3,
         props,
         secondArg
       ));
@@ -3908,7 +3867,7 @@ var require_react_dom_client_production = __commonJS({
       if (didRenderTooFewHooks) throw Error(formatProdErrorMessage(300));
       null === current || didReceiveUpdate || (current = current.dependencies, null !== current && checkIfContextChanged(current) && (didReceiveUpdate = true));
     }
-    function renderWithHooksAgain(workInProgress2, Component2, props, secondArg) {
+    function renderWithHooksAgain(workInProgress2, Component3, props, secondArg) {
       currentlyRenderingFiber = workInProgress2;
       var numberOfReRenders = 0;
       do {
@@ -3926,7 +3885,7 @@ var require_react_dom_client_production = __commonJS({
           null != children.memoCache && (children.memoCache.index = 0);
         }
         ReactSharedInternals.H = HooksDispatcherOnRerender;
-        children = Component2(props, secondArg);
+        children = Component3(props, secondArg);
       } while (didScheduleRenderPhaseUpdateDuringThisPass);
       return children;
     }
@@ -5125,17 +5084,17 @@ var require_react_dom_client_production = __commonJS({
       "function" === typeof instance.UNSAFE_componentWillReceiveProps && instance.UNSAFE_componentWillReceiveProps(newProps, nextContext);
       instance.state !== workInProgress2 && classComponentUpdater.enqueueReplaceState(instance, instance.state, null);
     }
-    function resolveClassComponentProps(Component2, baseProps) {
+    function resolveClassComponentProps(Component3, baseProps) {
       var newProps = baseProps;
       if ("ref" in baseProps) {
         newProps = {};
         for (var propName in baseProps)
           "ref" !== propName && (newProps[propName] = baseProps[propName]);
       }
-      if (Component2 = Component2.defaultProps) {
+      if (Component3 = Component3.defaultProps) {
         newProps === baseProps && (newProps = assign({}, newProps));
-        for (var propName$77 in Component2)
-          void 0 === newProps[propName$77] && (newProps[propName$77] = Component2[propName$77]);
+        for (var propName$77 in Component3)
+          void 0 === newProps[propName$77] && (newProps[propName$77] = Component3[propName$77]);
       }
       return newProps;
     }
@@ -5286,8 +5245,8 @@ var require_react_dom_client_production = __commonJS({
         renderLanes2
       );
     }
-    function updateForwardRef(current, workInProgress2, Component2, nextProps, renderLanes2) {
-      Component2 = Component2.render;
+    function updateForwardRef(current, workInProgress2, Component3, nextProps, renderLanes2) {
+      Component3 = Component3.render;
       var ref = workInProgress2.ref;
       if ("ref" in nextProps) {
         var propsWithoutRef = {};
@@ -5298,7 +5257,7 @@ var require_react_dom_client_production = __commonJS({
       nextProps = renderWithHooks(
         current,
         workInProgress2,
-        Component2,
+        Component3,
         propsWithoutRef,
         ref,
         renderLanes2
@@ -5311,10 +5270,10 @@ var require_react_dom_client_production = __commonJS({
       reconcileChildren(current, workInProgress2, nextProps, renderLanes2);
       return workInProgress2.child;
     }
-    function updateMemoComponent(current, workInProgress2, Component2, nextProps, renderLanes2) {
+    function updateMemoComponent(current, workInProgress2, Component3, nextProps, renderLanes2) {
       if (null === current) {
-        var type = Component2.type;
-        if ("function" === typeof type && !shouldConstruct(type) && void 0 === type.defaultProps && null === Component2.compare)
+        var type = Component3.type;
+        if ("function" === typeof type && !shouldConstruct(type) && void 0 === type.defaultProps && null === Component3.compare)
           return workInProgress2.tag = 15, workInProgress2.type = type, updateSimpleMemoComponent(
             current,
             workInProgress2,
@@ -5323,7 +5282,7 @@ var require_react_dom_client_production = __commonJS({
             renderLanes2
           );
         current = createFiberFromTypeAndProps(
-          Component2.type,
+          Component3.type,
           null,
           nextProps,
           workInProgress2,
@@ -5337,9 +5296,9 @@ var require_react_dom_client_production = __commonJS({
       type = current.child;
       if (!checkScheduledUpdateOrContext(current, renderLanes2)) {
         var prevProps = type.memoizedProps;
-        Component2 = Component2.compare;
-        Component2 = null !== Component2 ? Component2 : shallowEqual;
-        if (Component2(prevProps, nextProps) && current.ref === workInProgress2.ref)
+        Component3 = Component3.compare;
+        Component3 = null !== Component3 ? Component3 : shallowEqual;
+        if (Component3(prevProps, nextProps) && current.ref === workInProgress2.ref)
           return bailoutOnAlreadyFinishedWork(current, workInProgress2, renderLanes2);
       }
       workInProgress2.flags |= 1;
@@ -5348,7 +5307,7 @@ var require_react_dom_client_production = __commonJS({
       current.return = workInProgress2;
       return workInProgress2.child = current;
     }
-    function updateSimpleMemoComponent(current, workInProgress2, Component2, nextProps, renderLanes2) {
+    function updateSimpleMemoComponent(current, workInProgress2, Component3, nextProps, renderLanes2) {
       if (null !== current) {
         var prevProps = current.memoizedProps;
         if (shallowEqual(prevProps, nextProps) && current.ref === workInProgress2.ref)
@@ -5360,7 +5319,7 @@ var require_react_dom_client_production = __commonJS({
       return updateFunctionComponent(
         current,
         workInProgress2,
-        Component2,
+        Component3,
         nextProps,
         renderLanes2
       );
@@ -5522,12 +5481,12 @@ var require_react_dom_client_production = __commonJS({
           workInProgress2.flags |= 4194816;
       }
     }
-    function updateFunctionComponent(current, workInProgress2, Component2, nextProps, renderLanes2) {
+    function updateFunctionComponent(current, workInProgress2, Component3, nextProps, renderLanes2) {
       prepareToReadContext(workInProgress2);
-      Component2 = renderWithHooks(
+      Component3 = renderWithHooks(
         current,
         workInProgress2,
-        Component2,
+        Component3,
         nextProps,
         void 0,
         renderLanes2
@@ -5537,33 +5496,33 @@ var require_react_dom_client_production = __commonJS({
         return bailoutHooks(current, workInProgress2, renderLanes2), bailoutOnAlreadyFinishedWork(current, workInProgress2, renderLanes2);
       isHydrating && nextProps && pushMaterializedTreeId(workInProgress2);
       workInProgress2.flags |= 1;
-      reconcileChildren(current, workInProgress2, Component2, renderLanes2);
+      reconcileChildren(current, workInProgress2, Component3, renderLanes2);
       return workInProgress2.child;
     }
-    function replayFunctionComponent(current, workInProgress2, nextProps, Component2, secondArg, renderLanes2) {
+    function replayFunctionComponent(current, workInProgress2, nextProps, Component3, secondArg, renderLanes2) {
       prepareToReadContext(workInProgress2);
       workInProgress2.updateQueue = null;
       nextProps = renderWithHooksAgain(
         workInProgress2,
-        Component2,
+        Component3,
         nextProps,
         secondArg
       );
       finishRenderingHooks(current);
-      Component2 = checkDidRenderIdHook();
+      Component3 = checkDidRenderIdHook();
       if (null !== current && !didReceiveUpdate)
         return bailoutHooks(current, workInProgress2, renderLanes2), bailoutOnAlreadyFinishedWork(current, workInProgress2, renderLanes2);
-      isHydrating && Component2 && pushMaterializedTreeId(workInProgress2);
+      isHydrating && Component3 && pushMaterializedTreeId(workInProgress2);
       workInProgress2.flags |= 1;
       reconcileChildren(current, workInProgress2, nextProps, renderLanes2);
       return workInProgress2.child;
     }
-    function updateClassComponent(current, workInProgress2, Component2, nextProps, renderLanes2) {
+    function updateClassComponent(current, workInProgress2, Component3, nextProps, renderLanes2) {
       prepareToReadContext(workInProgress2);
       if (null === workInProgress2.stateNode) {
-        var context = emptyContextObject, contextType = Component2.contextType;
+        var context = emptyContextObject, contextType = Component3.contextType;
         "object" === typeof contextType && null !== contextType && (context = readContext(contextType));
-        context = new Component2(nextProps, context);
+        context = new Component3(nextProps, context);
         workInProgress2.memoizedState = null !== context.state && void 0 !== context.state ? context.state : null;
         context.updater = classComponentUpdater;
         workInProgress2.stateNode = context;
@@ -5573,27 +5532,27 @@ var require_react_dom_client_production = __commonJS({
         context.state = workInProgress2.memoizedState;
         context.refs = {};
         initializeUpdateQueue(workInProgress2);
-        contextType = Component2.contextType;
+        contextType = Component3.contextType;
         context.context = "object" === typeof contextType && null !== contextType ? readContext(contextType) : emptyContextObject;
         context.state = workInProgress2.memoizedState;
-        contextType = Component2.getDerivedStateFromProps;
+        contextType = Component3.getDerivedStateFromProps;
         "function" === typeof contextType && (applyDerivedStateFromProps(
           workInProgress2,
-          Component2,
+          Component3,
           contextType,
           nextProps
         ), context.state = workInProgress2.memoizedState);
-        "function" === typeof Component2.getDerivedStateFromProps || "function" === typeof context.getSnapshotBeforeUpdate || "function" !== typeof context.UNSAFE_componentWillMount && "function" !== typeof context.componentWillMount || (contextType = context.state, "function" === typeof context.componentWillMount && context.componentWillMount(), "function" === typeof context.UNSAFE_componentWillMount && context.UNSAFE_componentWillMount(), contextType !== context.state && classComponentUpdater.enqueueReplaceState(context, context.state, null), processUpdateQueue(workInProgress2, nextProps, context, renderLanes2), suspendIfUpdateReadFromEntangledAsyncAction(), context.state = workInProgress2.memoizedState);
+        "function" === typeof Component3.getDerivedStateFromProps || "function" === typeof context.getSnapshotBeforeUpdate || "function" !== typeof context.UNSAFE_componentWillMount && "function" !== typeof context.componentWillMount || (contextType = context.state, "function" === typeof context.componentWillMount && context.componentWillMount(), "function" === typeof context.UNSAFE_componentWillMount && context.UNSAFE_componentWillMount(), contextType !== context.state && classComponentUpdater.enqueueReplaceState(context, context.state, null), processUpdateQueue(workInProgress2, nextProps, context, renderLanes2), suspendIfUpdateReadFromEntangledAsyncAction(), context.state = workInProgress2.memoizedState);
         "function" === typeof context.componentDidMount && (workInProgress2.flags |= 4194308);
         nextProps = true;
       } else if (null === current) {
         context = workInProgress2.stateNode;
-        var unresolvedOldProps = workInProgress2.memoizedProps, oldProps = resolveClassComponentProps(Component2, unresolvedOldProps);
+        var unresolvedOldProps = workInProgress2.memoizedProps, oldProps = resolveClassComponentProps(Component3, unresolvedOldProps);
         context.props = oldProps;
-        var oldContext = context.context, contextType$jscomp$0 = Component2.contextType;
+        var oldContext = context.context, contextType$jscomp$0 = Component3.contextType;
         contextType = emptyContextObject;
         "object" === typeof contextType$jscomp$0 && null !== contextType$jscomp$0 && (contextType = readContext(contextType$jscomp$0));
-        var getDerivedStateFromProps = Component2.getDerivedStateFromProps;
+        var getDerivedStateFromProps = Component3.getDerivedStateFromProps;
         contextType$jscomp$0 = "function" === typeof getDerivedStateFromProps || "function" === typeof context.getSnapshotBeforeUpdate;
         unresolvedOldProps = workInProgress2.pendingProps !== unresolvedOldProps;
         contextType$jscomp$0 || "function" !== typeof context.UNSAFE_componentWillReceiveProps && "function" !== typeof context.componentWillReceiveProps || (unresolvedOldProps || oldContext !== contextType) && callComponentWillReceiveProps(
@@ -5610,12 +5569,12 @@ var require_react_dom_client_production = __commonJS({
         oldContext = workInProgress2.memoizedState;
         unresolvedOldProps || oldState !== oldContext || hasForceUpdate ? ("function" === typeof getDerivedStateFromProps && (applyDerivedStateFromProps(
           workInProgress2,
-          Component2,
+          Component3,
           getDerivedStateFromProps,
           nextProps
         ), oldContext = workInProgress2.memoizedState), (oldProps = hasForceUpdate || checkShouldComponentUpdate(
           workInProgress2,
-          Component2,
+          Component3,
           oldProps,
           nextProps,
           oldState,
@@ -5626,14 +5585,14 @@ var require_react_dom_client_production = __commonJS({
         context = workInProgress2.stateNode;
         cloneUpdateQueue(current, workInProgress2);
         contextType = workInProgress2.memoizedProps;
-        contextType$jscomp$0 = resolveClassComponentProps(Component2, contextType);
+        contextType$jscomp$0 = resolveClassComponentProps(Component3, contextType);
         context.props = contextType$jscomp$0;
         getDerivedStateFromProps = workInProgress2.pendingProps;
         oldState = context.context;
-        oldContext = Component2.contextType;
+        oldContext = Component3.contextType;
         oldProps = emptyContextObject;
         "object" === typeof oldContext && null !== oldContext && (oldProps = readContext(oldContext));
-        unresolvedOldProps = Component2.getDerivedStateFromProps;
+        unresolvedOldProps = Component3.getDerivedStateFromProps;
         (oldContext = "function" === typeof unresolvedOldProps || "function" === typeof context.getSnapshotBeforeUpdate) || "function" !== typeof context.UNSAFE_componentWillReceiveProps && "function" !== typeof context.componentWillReceiveProps || (contextType !== getDerivedStateFromProps || oldState !== oldProps) && callComponentWillReceiveProps(
           workInProgress2,
           context,
@@ -5648,12 +5607,12 @@ var require_react_dom_client_production = __commonJS({
         var newState = workInProgress2.memoizedState;
         contextType !== getDerivedStateFromProps || oldState !== newState || hasForceUpdate || null !== current && null !== current.dependencies && checkIfContextChanged(current.dependencies) ? ("function" === typeof unresolvedOldProps && (applyDerivedStateFromProps(
           workInProgress2,
-          Component2,
+          Component3,
           unresolvedOldProps,
           nextProps
         ), newState = workInProgress2.memoizedState), (contextType$jscomp$0 = hasForceUpdate || checkShouldComponentUpdate(
           workInProgress2,
-          Component2,
+          Component3,
           contextType$jscomp$0,
           nextProps,
           oldState,
@@ -5668,7 +5627,7 @@ var require_react_dom_client_production = __commonJS({
       context = nextProps;
       markRef(current, workInProgress2);
       nextProps = 0 !== (workInProgress2.flags & 128);
-      context || nextProps ? (context = workInProgress2.stateNode, Component2 = nextProps && "function" !== typeof Component2.getDerivedStateFromError ? null : context.render(), workInProgress2.flags |= 1, null !== current && nextProps ? (workInProgress2.child = reconcileChildFibers(
+      context || nextProps ? (context = workInProgress2.stateNode, Component3 = nextProps && "function" !== typeof Component3.getDerivedStateFromError ? null : context.render(), workInProgress2.flags |= 1, null !== current && nextProps ? (workInProgress2.child = reconcileChildFibers(
         workInProgress2,
         current.child,
         null,
@@ -5676,9 +5635,9 @@ var require_react_dom_client_production = __commonJS({
       ), workInProgress2.child = reconcileChildFibers(
         workInProgress2,
         null,
-        Component2,
+        Component3,
         renderLanes2
-      )) : reconcileChildren(current, workInProgress2, Component2, renderLanes2), workInProgress2.memoizedState = context.state, current = workInProgress2.child) : current = bailoutOnAlreadyFinishedWork(
+      )) : reconcileChildren(current, workInProgress2, Component3, renderLanes2), workInProgress2.memoizedState = context.state, current = workInProgress2.child) : current = bailoutOnAlreadyFinishedWork(
         current,
         workInProgress2,
         renderLanes2
@@ -10783,10 +10742,10 @@ var require_react_dom_client_production = __commonJS({
           switch (domEventName) {
             case "focusin":
               if (isTextInputElement(handleEventFunc) || "true" === handleEventFunc.contentEditable)
-                activeElement2 = handleEventFunc, activeElementInst = targetInst, lastSelection = null;
+                activeElement = handleEventFunc, activeElementInst = targetInst, lastSelection = null;
               break;
             case "focusout":
-              lastSelection = activeElementInst = activeElement2 = null;
+              lastSelection = activeElementInst = activeElement = null;
               break;
             case "mousedown":
               mouseDown = true;
@@ -12207,10 +12166,10 @@ var require_react_dom_client_production = __commonJS({
         void 0
       ));
     };
-    function blurActiveElementWithinFragment(child, activeElement3) {
+    function blurActiveElementWithinFragment(child, activeElement2) {
       if (6 === child.tag) return false;
       child = getInstanceFromHostFiber(child);
-      return child === activeElement3 || child.contains(activeElement3) ? (activeElement3.blur(), true) : false;
+      return child === activeElement2 || child.contains(activeElement2) ? (activeElement2.blur(), true) : false;
     }
     FragmentInstance.prototype.observeUsing = function(observer) {
       null === this._observers && (this._observers = /* @__PURE__ */ new Set());
@@ -12571,8 +12530,8 @@ var require_react_dom_client_production = __commonJS({
       }
       return null;
     }
-    function canHydrateTextInstance(instance, text2, inRootOrSingleton) {
-      if ("" === text2) return null;
+    function canHydrateTextInstance(instance, text, inRootOrSingleton) {
+      if ("" === text) return null;
       for (; 3 !== instance.nodeType; ) {
         if ((1 !== instance.nodeType || "INPUT" !== instance.nodeName || "hidden" !== instance.type) && !inRootOrSingleton)
           return null;
@@ -13880,7 +13839,7 @@ var require_react_dom_client_production = __commonJS({
         0 === i && attemptExplicitHydrationTarget(target);
       }
     };
-    var isomorphicReactPackageVersion$jscomp$inline_2043 = React9.version;
+    var isomorphicReactPackageVersion$jscomp$inline_2043 = React8.version;
     if ("19.3.1" !== isomorphicReactPackageVersion$jscomp$inline_2043)
       throw Error(
         formatProdErrorMessage(
@@ -14009,7 +13968,7 @@ var require_client = __commonJS({
 var import_client = __toESM(require_client(), 1);
 
 // src/desktop/tela/Ficha.tsx
-var React5 = __toESM(require_react(), 1);
+var React3 = __toESM(require_react(), 1);
 
 // node_modules/@ui-sdk/core/dist/foundation/platform/layout.js
 var isTransformed = (style) => style.transform !== "none" || style.translate !== "none" || style.scale !== "none" || style.rotate !== "none";
@@ -14494,9 +14453,9 @@ function tabsApiBody(context) {
       arrived,
       setElement(key, el) {
         const element2 = buttonElement(el);
-        const { elements: elements2 } = store.get();
-        if ((elements2[key] ?? "button") !== element2) {
-          store.set({ elements: { ...elements2, [key]: element2 } });
+        const { elements } = store.get();
+        if ((elements[key] ?? "button") !== element2) {
+          store.set({ elements: { ...elements, [key]: element2 } });
         }
       },
       finishExit(key) {
@@ -15202,737 +15161,19 @@ function ControleDoCampo({ campo, opcoes = campo.opcoes ?? [], exigir = true, pl
 }
 
 // src/desktop/tela/JanelaDoComando.tsx
-var React4 = __toESM(require_react(), 1);
-
-// node_modules/@ui-sdk/core/dist/components/dialog/dialog-api.js
-var dialogLayers = /* @__PURE__ */ new WeakMap();
-var contents = /* @__PURE__ */ new WeakSet();
-function ownsKey(el, event) {
-  for (let node = event.target; node; node = node.parentElement) {
-    if (contents.has(node)) {
-      return node === el;
-    }
-  }
-  return false;
-}
-var closesWhilePending = ["imperative", "action", "parent-close"];
-function dialogRefusal(reason, policy) {
-  const dismissal = isDismissal(reason);
-  const refused = policy.pending && !closesWhilePending.includes(reason) || dismissal && (!policy.dismissible || reason === "outside-press" && !policy.outsidePress);
-  if (!refused) {
-    return void 0;
-  }
-  return dismissal && !(reason === "outside-press" && policy.beside) ? "attempt" : "silent";
-}
-function resolveElements(list) {
-  if (!list || !isBrowser) {
-    return [];
-  }
-  if (typeof list === "function") {
-    return list();
-  }
-  return list.flatMap(
-    (item) => typeof item === "string" ? Array.from(document.querySelectorAll(item)) : [item]
-  );
-}
-function dialogApiBody(context, alert, extra = {}) {
-  const { store, element } = context;
-  const options = context.options;
-  announcePending(context, () => store.get().pending !== null);
-  const modal = () => store.get().modal;
-  let session = 0;
-  const closesOnOutsidePress = () => !alert && (options().closeOnOutsidePress ?? modal() !== false);
-  let parent;
-  const children = /* @__PURE__ */ new Set();
-  function restack() {
-    const stack = children.size ? Math.max(...[...children].map((child) => child.stack() + 1)) : 0;
-    if (stack === store.get().stack) {
-      return;
-    }
-    store.set({ stack });
-    parent?.add(nesting);
-  }
-  const nesting = {
-    close: (reason) => control.hide({ reason }),
-    stack: () => store.get().stack,
-    add(child) {
-      children.add(child);
-      restack();
-    },
-    remove(child) {
-      children.delete(child);
-      restack();
-    }
-  };
-  const popup = createPopup(
-    context,
-    {
-      // A modal dialog wraps Tab, pauses the page's shortcuts and blocks the
-      // page, its trigger included. A non-modal one is part of the page, and
-      // focus leaving doesn't close it. Either stays open whatever has focus.
-      preset: extra.preset ?? alertDialogPreset,
-      role: alert ? "alertdialog" : "dialog",
-      rules: (core) => ({
-        persistent: () => resolveElements(options().persistentElements),
-        // A non-modal dialog closes on Escape only while focus is inside it.
-        takesEscape: () => modal() !== false || !!core.popup.element()?.contains(activeElement()),
-        onEscape(event) {
-          core.control.hide({ reason: "escape-key", event });
-        },
-        onShow(layer) {
-          dialogLayers.set(layer, nesting);
-          parent = void 0;
-          for (let up = layer.parent; up && !parent; up = up.parent) {
-            parent = dialogLayers.get(up);
-          }
-          parent?.add(nesting);
-          store.set({ nested: !!parent });
-          const cleanup = extra.onShow?.(layer);
-          return () => {
-            cleanup?.();
-            dialogLayers.delete(layer);
-          };
-        },
-        onOpenChange(open) {
-          extra.onOpenChange?.(open);
-          if (open) {
-            if (isBrowser) {
-              const doc = core.triggerElement()?.ownerDocument ?? document;
-              if (modal() === true) {
-                measureScrollerEarly(doc);
-              }
-              measureViewportEarly(doc.defaultView);
-            }
-            return;
-          }
-          session++;
-          store.set({ pending: null });
-          for (const child of [...children]) {
-            child.close("parent-close");
-          }
-          parent?.remove(nesting);
-          parent = void 0;
-        },
-        // Close parts' errors are from the last time it was open.
-        open(_, open) {
-          store.set({ errors: {} });
-          open();
-        },
-        // How Dialog refuses a close, before any rule hears it.
-        refusal: (reason) => dialogRefusal(reason, {
-          dismissible: options().dismissible !== false,
-          outsidePress: closesOnOutsidePress(),
-          pending: store.get().pending !== null,
-          beside: modal() !== true && !alert
-        }),
-        refused: (reason) => extra.onRefuse?.(reason),
-        dismiss(reason, details) {
-          if (!extra.intercept?.(reason, details.event)) {
-            core.control.hide({ reason, ...details });
-          }
-        },
-        // `"auto"` focuses an autofocused element first, and an alert dialog its
-        // least destructive action, before the first focusable element.
-        preferredFocus() {
-          const content = core.popup.element();
-          const auto = content?.querySelector(
-            "[autofocus], [data-autofocus]"
-          );
-          if (auto && isTabbable(auto)) {
-            return auto;
-          }
-          if (alert) {
-            return elements(context, "close").find(({ el }) => isTabbable(el))?.el;
-          }
-        },
-        bind: extra.bind
-      })
-    }
-  );
-  const { control } = popup.internal;
-  function closePress(key, props, event) {
-    if (!store.get().open || store.get().pending !== null) {
-      return;
-    }
-    const action = props.action;
-    if (!action) {
-      return control.hide({
-        reason: "close-press",
-        event,
-        returnValue: props.value
-      });
-    }
-    const { [key]: _, ...errors } = store.get().errors;
-    store.set({ errors });
-    const source = changeSource("action", event);
-    let waited = false;
-    const started = session;
-    runAction((details) => action(event, details), source, {
-      pending(pending) {
-        if (started !== session) {
-          return;
-        }
-        waited = true;
-        store.set({ pending: pending ? key : null });
-        log(context, "pending", pending, { reason: "action", source });
-      },
-      done() {
-        if (started !== session) {
-          return;
-        }
-        control.hide({
-          reason: "action",
-          event: waited ? void 0 : event,
-          returnValue: props.value
-        });
-      },
-      failed: (error) => {
-        if (started !== session) {
-          return;
-        }
-        store.set({ errors: { ...store.get().errors, [key]: error } });
-        log(context, "error", error, { reason: "action", source });
-      }
-    });
-  }
-  function shortcutPress(key, event) {
-    const props = context.props("trigger", key) ?? {};
-    if (props.disabled) {
-      return;
-    }
-    if (store.get().open) {
-      return control.hide({ reason: "shortcut", event });
-    }
-    control.show({
-      event,
-      by: "keyboard",
-      reason: "shortcut",
-      trigger: key,
-      payload: props.payload
-    });
-  }
-  return {
-    ...popup,
-    // Internal. Used by slots and adapters.
-    internal: Object.assign(popup.internal, {
-      options,
-      show: control.show,
-      hide: control.hide,
-      takeOver: control.takeOver,
-      alert,
-      // Where focus goes on open, for a drawer, which binds its content itself.
-      initialFocus: () => {
-        const { press, popup: layer, contentProps, rules } = popup.internal;
-        return press.initialFocus(
-          layer.element(),
-          contentProps().initialFocus,
-          rules?.preferredFocus
-        );
-      },
-      chosenFocus: () => (popup.internal.contentProps().initialFocus ?? "auto") !== "auto",
-      closePress,
-      shortcutPress,
-      // The shortcut of the trigger an element sits in or beside.
-      shortcutOf: (el) => shortcutOf(context, "trigger", el, { beside: true }),
-      backdropElement: () => element("backdrop")
-    })
-  };
-}
-var dialogApi = dialogApiBody;
-
-// node_modules/@ui-sdk/core/dist/components/dialog/dialog-parts.js
-function dialogSlots(slot, { name, alert = false }) {
-  const trigger = popupTrigger(slot);
-  return {
-    // A popup trigger whose `shortcut` presses it. A modal dialog's trigger
-    // is inert while it's open, and "collapsed" once it closes says nothing
-    // useful, so it leaves `aria-expanded` out. A non-modal one keeps it, and
-    // so does one that only traps focus, since the page still takes presses.
-    trigger: slot({
-      props: {
-        id: "id",
-        disabled: "boolean",
-        focusableWhenDisabled: "boolean",
-        payload: "value",
-        shortcut: "string"
-      },
-      state: trigger.state,
-      attrs: (state, part) => ({
-        ...popupTriggerAttrs(
-          state,
-          part.id,
-          "dialog",
-          part.key,
-          state.trigger === null ? firstAsleep(part, "trigger") ?? part.api.internal.firstTrigger() : void 0
-        ),
-        "aria-haspopup": "dialog",
-        type: "button",
-        ...disabledTriggerAttrs(part.props),
-        ...state.modal === true && { "aria-expanded": void 0 },
-        "aria-keyshortcuts": part.props.shortcut ? ariaKeyshortcuts(part.props.shortcut, state.apple) : void 0
-      }),
-      on: { keydown: trigger.on.keydown },
-      press: trigger.press,
-      asleep(el, part) {
-        const { key, id, store } = part;
-        if (dev) {
-          checkName(el, "The trigger", { component: name, id });
-        }
-        styleReset.prepareClient(name, "content");
-        trackInput();
-        const unbind = bindTrigger(
-          store,
-          key,
-          (leaving) => nextAsleep(part, "trigger", leaving)
-        );
-        if (store.get().trigger === key && !el.hasAttribute("id")) {
-          el.id = `${id}-trigger`;
-        }
-        const offShortcut = bindPartShortcut(
-          () => part.props.shortcut,
-          (event) => awake(part).internal.shortcutPress(key, event),
-          { layer: el },
-          (listener) => onProps(part, listener),
-          store
-        );
-        return () => {
-          offShortcut();
-          unbind();
-        };
-      }
-    }),
-    backdrop: slot({
-      state: (state) => ({
-        open: state.open,
-        nested: state.nested,
-        nestedOpen: state.stack > 0
-      }),
-      // Kept mounted with the content, so both show together.
-      present: (state, part) => state.mounted || !!(propsAsleep(part, "content") ?? part.api.internal.contentProps()).keepMounted,
-      role: "presentation",
-      attrs: (state) => ({
-        hidden: state.mounted ? void 0 : "",
-        ...openAttrs(state.open),
-        "data-nested": state.nested ? "" : void 0,
-        "data-nested-open": state.stack > 0 ? "" : void 0
-      }),
-      bind(el, { api }) {
-        api.internal.preset.resetStyles?.bind(el);
-        return api.internal.popup.backdrop(el);
-      }
-    }),
-    content: slot({
-      props: {
-        container: "value",
-        initialFocus: "string",
-        finalFocus: "string",
-        keepMounted: "boolean",
-        inline: "boolean"
-      },
-      connect: registerPopupElement,
-      role: alert ? "alertdialog" : "dialog",
-      state: (state) => ({
-        open: state.open,
-        modal: state.modal,
-        nested: state.nested,
-        nestedOpen: state.stack > 0,
-        stack: state.stack,
-        payload: state.payload,
-        pending: state.pending !== null,
-        presentation: state.presentation
-      }),
-      present: (state, { props }) => state.mounted || !!props.keepMounted,
-      attrs: (state, { id, api }) => ({
-        ...popupContentAttrs(state, id),
-        ...api.internal.triggerName?.contentAttrs(state, id),
-        "aria-describedby": state.described ? `${id}-description` : void 0,
-        "data-nested": state.nested ? "" : void 0,
-        "data-nested-open": state.stack > 0 ? "" : void 0,
-        // Only a dialog presents, so only a dialog says how.
-        "data-presentation": api.internal.presentation && state.presentation
-      }),
-      on: {
-        keydown(event, { api, el }) {
-          if (ownsKey(el, event)) {
-            api.internal.popup.keydown(event);
-          }
-        }
-      },
-      bind(el, { api, store, id, key }) {
-        const stack = () => el.style.setProperty("--dialog-stack", String(store.get().stack));
-        stack();
-        const offStack = store.subscribe(stack);
-        if (dev && el.parentElement?.closest("form")) {
-          warn(
-            "The content renders inside a form, so its fields belong to that form and Enter in one can submit it. Pass `container` to render it elsewhere.",
-            { component: name, id }
-          );
-        }
-        contents.add(el);
-        const unbind = bindPopupContent(el, api.internal, key);
-        settleFlag(store, "titled");
-        const offKeyboard = store.get().presentation === "sheet" ? void 0 : trackKeyboard(el);
-        return () => {
-          offStack();
-          offKeyboard?.();
-          unbind();
-          contents.delete(el);
-          el.style.removeProperty("--dialog-stack");
-        };
-      }
-    }),
-    title: popupTitle(slot),
-    description: popupDescription(slot),
-    close: slot({
-      props: { id: "id", value: "string", action: "action" },
-      state: (state, { key }) => ({
-        pending: state.pending === key,
-        error: state.errors[key]
-      }),
-      attrs: (state, { key }) => {
-        const blocked = state.pending !== null && state.pending !== key;
-        return {
-          type: "button",
-          "data-pending": state.pending === key ? "" : void 0,
-          "aria-busy": state.pending === key ? "true" : void 0,
-          // Presses on every Close part do nothing while one is pending. Not the
-          // native attribute, which would drop focus.
-          "aria-disabled": state.pending !== null ? "true" : void 0,
-          "data-disabled": blocked ? "" : void 0
-        };
-      },
-      press: ({ api, key, props }, event) => api.internal.closePress(key, props, event)
-    }),
-    // Without keys of its own, it shows the shortcut of the trigger it sits in.
-    shortcut: shortcutSlot(
-      slot,
-      (_state, el, part) => el && part && shortcutOf(part, "trigger", el, { beside: true })
-    )
-  };
-}
-
-// node_modules/@ui-sdk/core/dist/components/dialog/dialog-primitive.js
-function defineDialog(name, alert, options, extension) {
-  return definePrimitive({
-    name,
-    // Spread from the shared and own schemas, which TypeScript can't check
-    // against `Options` while it's generic. Each half `satisfies` its type.
-    options: {
-      container: "value",
-      open: "boolean",
-      defaultOpen: "boolean",
-      onOpenChangeComplete: "callback",
-      dismissible: "boolean",
-      onDismissAttempt: "callback",
-      persistentElements: "list",
-      pendingAnnouncement: "string",
-      ...options
-    },
-    state: (options2) => ({
-      open: options2.defaultOpen ?? false,
-      mounted: options2.open ?? options2.defaultOpen ?? false,
-      // Unknown until the parts bind: the server names an open dialog by its title.
-      titled: null,
-      described: false,
-      trigger: null,
-      payload: void 0,
-      modal: true,
-      nested: false,
-      stack: 0,
-      pending: null,
-      errors: {},
-      apple: initialApple(),
-      presentation: "dialog"
-    }),
-    // A dialog that may present as a sheet sets that up as it mounts.
-    asleep: (options2) => options2.open === void 0 && !options2.defaultOpen && !options2.controller && !options2.presentation,
-    sync: (options2) => ({
-      ...options2.open !== void 0 && { open: options2.open },
-      // An alert dialog is always modal.
-      modal: alert ? true : options2.modal ?? true
-    }),
-    api: (context) => dialogApi(
-      context,
-      alert,
-      extension?.rules(context.store, context.options)
-    ),
-    // Without an extension there are no extra parts, and spreading undefined adds none.
-    slots: (slot) => ({
-      ...dialogSlots(slot, { name, alert }),
-      ...extension?.slots(slot)
-    }),
-    agent: { actions: ["setOpen"] }
-  });
-}
-
-// node_modules/@ui-sdk/core/dist/components/dialog/dialog.js
-var presentable = {
-  rules() {
-    let sheet;
-    return {
-      preset: dialogPreset,
-      bind: () => ({ onSheet: (next) => sheet = next }),
-      onRefuse: () => sheet?.nudge()
-    };
-  },
-  slots: (slot) => ({
-    viewport: popupViewport(slot)
-  })
-};
-var dialogPrimitive = /* @__PURE__ */ defineDialog(
-  "dialog",
-  false,
-  {
-    onOpenChange: "callback",
-    onPayloadChange: "callback",
-    modal: modalAttribute,
-    closeOnOutsidePress: "boolean",
-    presentation: "string",
-    controller: "value"
-  },
-  presentable
-);
-var dialog = dialogPrimitive;
-
-// node_modules/@ui-sdk/react/dist/dialog.js
-var import_react = __toESM(require_react(), 1);
-
-// node_modules/@ui-sdk/react/dist/dialog-parts.js
 var React2 = __toESM(require_react(), 1);
 var import_jsx_runtime5 = __toESM(require_jsx_runtime(), 1);
-var TriggerContext = React2.createContext(null);
-var text = (state) => state.text;
-function dialogParts(primitive, name, viewport) {
-  const parts4 = createParts(primitive, {
-    title: "h2",
-    description: "p",
-    close: "button",
-    trigger: "button"
-  });
-  const ContainerContext2 = React2.createContext(void 0);
-  function Root({
-    children,
-    container,
-    ...options
-  }) {
-    const handle = usePrimitive(primitive, options);
-    useControllerEntry(options.controller, handle);
-    return /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(HandleScope, { handle, children: /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(ContainerContext2.Provider, { value: container, children }) });
-  }
-  function Trigger({
-    controller,
-    ...props
-  }) {
-    const {
-      disabled,
-      focusableWhenDisabled,
-      payload: _,
-      shortcut,
-      render,
-      ...rest
-    } = props;
-    const unconnected = () => renderElement(
-      "button",
-      {
-        type: "button",
-        disabled: disabled && !focusableWhenDisabled,
-        "aria-disabled": disabled && focusableWhenDisabled || void 0,
-        ...rest
-      },
-      render,
-      {
-        open: false,
-        disabled: !!disabled
-      }
-    );
-    return /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(TriggerContext.Provider, { value: { shortcut }, children: /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(
-      Connected,
-      {
-        primitive,
-        controller,
-        fallback: unconnected,
-        children: /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(parts4.Trigger, { ...props })
-      }
-    ) });
-  }
-  function Backdrop(props) {
-    const target = usePopupContainer(React2.useContext(ContainerContext2));
-    const element = usePart(primitive, "backdrop", {}, props);
-    return element && renderPopup(element, target);
-  }
-  function Content({
-    initialFocus,
-    finalFocus,
-    keepMounted,
-    inline,
-    container,
-    render,
-    ...props
-  }) {
-    const handle = useHandle(primitive);
-    const target = usePopupContainer(
-      useOwnContainer(container, ContainerContext2)
-    );
-    const partProps = {
-      ...props,
-      render: viewport ? viewport(handle, render) : render
-    };
-    const element = usePart(
-      handle,
-      "content",
-      { initialFocus, finalFocus, keepMounted, inline },
-      partProps
-    );
-    return element && (inline ? element : renderPopup(element, target));
-  }
-  function Shortcut(props) {
-    const trigger = React2.useContext(TriggerContext);
-    if (useNearest(primitive)) {
-      return /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(ShortcutPart, { inherited: trigger?.shortcut, ...props });
-    }
-    if (trigger) {
-      return null;
-    }
-    throw new Error(`${name} parts must be used inside <${name}>.`);
-  }
-  function ShortcutPart({
-    inherited,
-    shortcut,
-    children = text,
-    ...props
-  }) {
-    return usePart(
-      primitive,
-      "shortcut",
-      { shortcut: shortcut ?? inherited },
-      { ...props, children },
-      "span"
-    );
-  }
-  return {
-    Root,
-    Trigger,
-    Backdrop,
-    Content,
-    Title: parts4.Title,
-    Description: parts4.Description,
-    Close: parts4.Close,
-    Shortcut
-  };
-}
-
-// node_modules/@ui-sdk/react/dist/dialog.js
-var import_jsx_runtime6 = __toESM(require_jsx_runtime(), 1);
-var parts3 = dialogParts(dialog, "Dialog", sheetViewport);
-var Dialog = parts3.Root;
-var DialogBackdrop = parts3.Backdrop;
-var DialogContent = parts3.Content;
-var DialogTitle = parts3.Title;
-var DialogDescription = parts3.Description;
-var DialogClose = parts3.Close;
-var DialogShortcut = parts3.Shortcut;
-
-// src/desktop/componentes/Janela.tsx
-var React3 = __toESM(require_react(), 1);
-var import_jsx_runtime7 = __toESM(require_jsx_runtime(), 1);
-var PedidosDaJanela = React3.createContext({ pedirFechamento: () => {
-} });
-function useJanela() {
-  return React3.useContext(PedidosDaJanela);
-}
-function Janela({ aberta, titulo, largura = 480, suja = false, aoFechar, rodape, children }) {
-  const conteudo = React3.useRef(null);
-  const [perguntando, setPerguntando] = React3.useState(false);
-  const daTela = useLugarDosAtalhos();
-  const lugar = React3.useMemo(() => ({ ...daTela, camada: conteudo }), [daTela]);
-  React3.useEffect(() => {
-    if (!aberta || !suja) setPerguntando(false);
-  }, [aberta, suja]);
-  const antesDaPergunta = React3.useRef(null);
-  const corpo = React3.useRef(null);
-  const perguntar = React3.useCallback(() => {
-    const comFoco = document.activeElement;
-    antesDaPergunta.current = comFoco instanceof HTMLElement ? comFoco : null;
-    setPerguntando(true);
-  }, []);
-  function continuar() {
-    const antes = antesDaPergunta.current;
-    const alvo = antes && corpo.current?.contains(antes) ? antes : corpo.current?.querySelector("input:not([type='hidden']), textarea, [data-slot='select-trigger']");
-    alvo?.focus();
-    setPerguntando(false);
-  }
-  const pedidos = React3.useMemo(
-    () => ({ pedirFechamento: () => suja ? perguntar() : aoFechar() }),
-    [suja, aoFechar, perguntar]
-  );
-  return /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)(
-    Dialog,
-    {
-      open: aberta,
-      onOpenChange: (abrindo) => {
-        if (!abrindo) aoFechar();
-      },
-      modal: "trap-focus",
-      closeOnOutsidePress: false,
-      dismissible: !suja,
-      onDismissAttempt: perguntar,
-      children: [
-        /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(DialogBackdrop, { className: "tw:absolute tw:inset-0 tw:z-2 tw:bg-veu" }),
-        /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(
-          DialogContent,
-          {
-            ref: conteudo,
-            inline: true,
-            style: { width: largura },
-            className: "tw:absolute tw:top-12 tw:left-1/2 tw:z-3 tw:flex tw:max-h-[calc(100%-4rem)] tw:max-w-[calc(100%-2rem)] tw:-translate-x-1/2 tw:flex-col tw:overflow-hidden tw:rounded-lg tw:border tw:border-line tw:bg-paper tw:text-ink tw:shadow-flutuante tw:outline-none",
-            children: /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(LugarDosAtalhosProvider, { value: lugar, children: /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)(PedidosDaJanela.Provider, { value: pedidos, children: [
-              /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(DialogTitle, { className: "tw:shrink-0 tw:border-b tw:border-line tw:bg-header tw:px-3 tw:py-2 tw:text-cromado-titulo tw:font-semibold", children: titulo }),
-              /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("div", { ref: corpo, className: "tw:min-h-0 tw:flex-1 tw:overflow-auto tw:p-3", children }),
-              perguntando ? (
-                // As chaves separam os dois rodapés: sem elas o React reaproveita o botão
-                // apertado, que viraria o Gravar ainda dentro do mesmo clique.
-                /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)(
-                  "div",
-                  {
-                    role: "alert",
-                    className: "tw:flex tw:shrink-0 tw:items-center tw:justify-end tw:gap-2 tw:border-t tw:border-line tw:bg-header tw:px-3 tw:py-2",
-                    children: [
-                      /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("span", { className: "tw:mr-auto tw:font-medium tw:text-atencao", children: "Há alterações não gravadas." }),
-                      /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(Botao, { autoFocus: true, onClick: continuar, children: "Continuar editando" }),
-                      /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(Botao, { variante: "perigo", onClick: aoFechar, children: "Descartar" })
-                    ]
-                  },
-                  "pergunta"
-                )
-              ) : rodape && /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(
-                "div",
-                {
-                  className: "tw:flex tw:shrink-0 tw:items-center tw:justify-end tw:gap-2 tw:border-t tw:border-line tw:bg-header tw:px-3 tw:py-2",
-                  children: rodape
-                },
-                "rodape"
-              )
-            ] }) })
-          }
-        )
-      ]
-    }
-  );
-}
-
-// src/desktop/tela/JanelaDoComando.tsx
-var import_jsx_runtime8 = __toESM(require_jsx_runtime(), 1);
 function Cancelar() {
   const janela = useJanela();
-  return /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(Botao, { onClick: janela.pedirFechamento, children: "Cancelar" });
+  return /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(Botao, { onClick: janela.pedirFechamento, children: "Cancelar" });
 }
 function JanelaDoComando({ fonte, chave, chaves, aba, comando, aoFechar, aoConcluir }) {
-  const idDoFormulario = React4.useId();
-  const [erros, setErros] = React4.useState({});
-  const [geral, setGeral] = React4.useState("");
-  const [pergunta, setPergunta] = React4.useState("");
-  const [enviando, setEnviando] = React4.useState(false);
-  const enviado = React4.useRef({});
+  const idDoFormulario = React2.useId();
+  const [erros, setErros] = React2.useState({});
+  const [geral, setGeral] = React2.useState("");
+  const [pergunta, setPergunta] = React2.useState("");
+  const [enviando, setEnviando] = React2.useState(false);
+  const enviado = React2.useRef({});
   async function enviar(dados) {
     if (!comando || !fonte.comando || enviando) return;
     setEnviando(true);
@@ -15952,7 +15193,7 @@ function JanelaDoComando({ fonte, chave, chaves, aba, comando, aoFechar, aoConcl
     }
     setEnviando(false);
   }
-  React4.useEffect(() => {
+  React2.useEffect(() => {
     setErros({});
     setGeral("");
     setPergunta("");
@@ -15967,15 +15208,15 @@ function JanelaDoComando({ fonte, chave, chaves, aba, comando, aoFechar, aoConcl
     }
     void enviar(dados);
   }
-  return /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(
+  return /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(
     Janela,
     {
       aberta: comando !== null,
       titulo: comando?.rotulo ?? "",
       aoFechar,
-      rodape: /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)(import_jsx_runtime8.Fragment, { children: [
-        /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(Cancelar, {}),
-        pergunta ? /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(
+      rodape: /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)(import_jsx_runtime5.Fragment, { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(Cancelar, {}),
+        pergunta ? /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(
           Botao,
           {
             autoFocus: true,
@@ -15987,19 +15228,19 @@ function JanelaDoComando({ fonte, chave, chaves, aba, comando, aoFechar, aoConcl
           }
         ) : (
           // Sem campos não há o que continuar: o envio já saiu ao abrir.
-          comando?.campos?.length ? /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(Botao, { type: "submit", form: idDoFormulario, variante: "primario", disabled: enviando, "aria-busy": enviando || void 0, children: "Continuar" }) : null
+          comando?.campos?.length ? /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(Botao, { type: "submit", form: idDoFormulario, variante: "primario", disabled: enviando, "aria-busy": enviando || void 0, children: "Continuar" }) : null
         )
       ] }),
-      children: /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("form", { id: idDoFormulario, onSubmit: submeter, className: "tw:flex tw:flex-col tw:gap-3", children: [
-        geral && /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(Aviso, { tom: "erro", children: geral }),
-        pergunta ? /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(Aviso, { tom: "atencao", children: pergunta }) : comando?.campos?.map((campo) => /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(Campo, { nome: campo.id, rotulo: campo.rotulo, erro: erros[campo.id], children: /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(
+      children: /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("form", { id: idDoFormulario, onSubmit: submeter, className: "tw:flex tw:flex-col tw:gap-3", children: [
+        geral && /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(Aviso, { tom: "erro", children: geral }),
+        pergunta ? /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(Aviso, { tom: "atencao", children: pergunta }) : comando?.campos?.map((campo) => /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(Campo, { nome: campo.id, rotulo: campo.rotulo, erro: erros[campo.id], children: /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(
           ControleDoCampo,
           {
             campo,
             aoMudar: () => setErros(({ [campo.id]: _corrigido, ...outros }) => outros)
           }
         ) }, campo.id)),
-        enviando && !comando?.campos?.length && !pergunta && /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("p", { className: "tw:text-muted", children: "Conferindo…" })
+        enviando && !comando?.campos?.length && !pergunta && /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("p", { className: "tw:text-muted", children: "Conferindo…" })
       ] })
     }
   );
@@ -16081,7 +15322,7 @@ function fonteHttp(rota) {
 }
 
 // src/desktop/tela/Ficha.tsx
-var import_jsx_runtime9 = __toESM(require_jsx_runtime(), 1);
+var import_jsx_runtime6 = __toESM(require_jsx_runtime(), 1);
 var LARGURAS = {
   1: "tw:col-span-1",
   2: "tw:col-span-2",
@@ -16101,16 +15342,16 @@ var SELO = "tw:shrink-0 tw:rounded-sm tw:bg-accent-soft tw:px-1.5 tw:text-cromad
 var COLUNA = "tw:mx-auto tw:w-full tw:max-w-ficha";
 var CORPO = "tw:min-h-0 tw:flex-1 tw:overflow-auto tw:p-4";
 function Grupo({ rotulo, children }) {
-  const id = React5.useId();
-  return /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)(
+  const id = React3.useId();
+  return /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)(
     "div",
     {
       role: "group",
       "aria-labelledby": rotulo ? id : void 0,
       className: "tw:rounded-lg tw:border tw:border-line tw:bg-paper tw:p-3 tw:shadow-campo",
       children: [
-        rotulo && /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("h2", { id, className: "tw:mb-2 tw:font-semibold", children: rotulo }),
-        /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("div", { className: "tw:grid tw:grid-cols-12 tw:items-start tw:gap-x-3 tw:gap-y-2", children })
+        rotulo && /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("h2", { id, className: "tw:mb-2 tw:font-semibold", children: rotulo }),
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "tw:grid tw:grid-cols-12 tw:items-start tw:gap-x-3 tw:gap-y-2", children })
       ]
     }
   );
@@ -16123,18 +15364,18 @@ function hora() {
   return (/* @__PURE__ */ new Date()).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
 }
 function Corpo({ fonte, dados, secoes, erros, aoMudar, aoAbrirOutro, aoTrocarDeRegistro }) {
-  const porId = React5.useMemo(() => new Map(dados.campos.map((campo) => [campo.id, campo])), [dados]);
-  const [valores, setValores] = React5.useState(
+  const porId = React3.useMemo(() => new Map(dados.campos.map((campo) => [campo.id, campo])), [dados]);
+  const [valores, setValores] = React3.useState(
     () => Object.fromEntries(dados.campos.map((campo) => [campo.id, campo.valor]))
   );
-  const [dependentes, setDependentes] = React5.useState({});
-  const [conferencias, setConferencias] = React5.useState({});
-  const [falhaDoComando, setFalhaDoComando] = React5.useState({});
-  const [comandando, setComandando] = React5.useState(false);
-  const conferido = React5.useRef({});
-  const [calculados, setCalculados] = React5.useState({});
-  const [avisos, setAvisos] = React5.useState({});
-  const mexidas = React5.useRef({});
+  const [dependentes, setDependentes] = React3.useState({});
+  const [conferencias, setConferencias] = React3.useState({});
+  const [falhaDoComando, setFalhaDoComando] = React3.useState({});
+  const [comandando, setComandando] = React3.useState(false);
+  const conferido = React3.useRef({});
+  const [calculados, setCalculados] = React3.useState({});
+  const [avisos, setAvisos] = React3.useState({});
+  const mexidas = React3.useRef({});
   function visivel(campo) {
     return !campo.quando || campo.quando.valores.includes(valores[campo.quando.campo] ?? "");
   }
@@ -16220,19 +15461,19 @@ function Corpo({ fonte, dados, secoes, erros, aoMudar, aoAbrirOutro, aoTrocarDeR
     const conferencia = conferencias[campo.id];
     const aviso = avisos[campo.id];
     if (aviso && (!conferencia || conferencia.tom === "ok")) {
-      return /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("p", { role: "status", className: "tw:flex tw:gap-1 tw:text-cromado-rotulo tw:text-atencao", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Icone, { nome: "atencao", className: "tw:mt-[0.1em]" }),
+      return /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("p", { role: "status", className: "tw:flex tw:gap-1 tw:text-cromado-rotulo tw:text-atencao", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Icone, { nome: "atencao", className: "tw:mt-[0.1em]" }),
         aviso
       ] });
     }
     if (!conferencia || conferencia.tom === "ok") return null;
-    return /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { "data-fx-conferencia": conferencia.tom, className: "tw:flex tw:flex-col tw:items-start tw:gap-1", children: [
-      conferencia.tom === "atencao" && /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("p", { role: "status", className: "tw:flex tw:gap-1 tw:text-cromado-rotulo tw:text-atencao", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Icone, { nome: "atencao", className: "tw:mt-[0.1em]" }),
+    return /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { "data-fx-conferencia": conferencia.tom, className: "tw:flex tw:flex-col tw:items-start tw:gap-1", children: [
+      conferencia.tom === "atencao" && /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("p", { role: "status", className: "tw:flex tw:gap-1 tw:text-cromado-rotulo tw:text-atencao", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Icone, { nome: "atencao", className: "tw:mt-[0.1em]" }),
         conferencia.mensagem
       ] }),
-      conferencia.registro && conferencia.acao && /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Botao, { disabled: comandando, onClick: () => void agir(campo, conferencia), children: conferencia.acao.rotulo }),
-      falhaDoComando[campo.id] && /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("p", { role: "alert", className: "tw:text-cromado-rotulo tw:text-danger", children: falhaDoComando[campo.id] })
+      conferencia.registro && conferencia.acao && /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Botao, { disabled: comandando, onClick: () => void agir(campo, conferencia), children: conferencia.acao.rotulo }),
+      falhaDoComando[campo.id] && /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { role: "alert", className: "tw:text-cromado-rotulo tw:text-danger", children: falhaDoComando[campo.id] })
     ] });
   }
   function desenhar(id) {
@@ -16243,7 +15484,7 @@ function Corpo({ fonte, dados, secoes, erros, aoMudar, aoAbrirOutro, aoTrocarDeR
     const conferencia = conferencias[campo.id];
     const pai = campo.dependeDe ? porId.get(campo.dependeDe) : void 0;
     const semPai = !!pai && (valores[pai.id] ?? "") === "";
-    return /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("div", { "data-fx-campo": campo.id, className: cx("tw:min-w-0", LARGURAS[campo.largura ?? 12]), children: /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(
+    return /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { "data-fx-campo": campo.id, className: cx("tw:min-w-0", LARGURAS[campo.largura ?? 12]), children: /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
       Campo,
       {
         nome: campo.id,
@@ -16252,7 +15493,7 @@ function Corpo({ fonte, dados, secoes, erros, aoMudar, aoAbrirOutro, aoTrocarDeR
         erro: erros[campo.id] ?? (conferencia?.tom === "erro" ? conferencia.mensagem : void 0),
         descricao: campo.descricao,
         complemento: complemento(campo),
-        children: /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(
+        children: /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
           ControleDoCampo,
           {
             campo: calculado ? { ...campo, valor: calculado.valor } : dependente ? { ...campo, valor: "" } : campo,
@@ -16271,33 +15512,33 @@ function Corpo({ fonte, dados, secoes, erros, aoMudar, aoAbrirOutro, aoTrocarDeR
     ) }, campo.id);
   }
   function desenharSecao(daSecao) {
-    return /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("div", { className: cx(COLUNA, "tw:flex tw:flex-col tw:gap-3"), children: daSecao.grupos.map((grupo, indice) => /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Grupo, { rotulo: grupo.rotulo, children: grupo.campos.map(desenhar) }, grupo.rotulo || indice)) });
+    return /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: cx(COLUNA, "tw:flex tw:flex-col tw:gap-3"), children: daSecao.grupos.map((grupo, indice) => /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Grupo, { rotulo: grupo.rotulo, children: grupo.campos.map(desenhar) }, grupo.rotulo || indice)) });
   }
   const ocultos = dados.campos.filter((campo) => campo.tipo === "oculto");
-  return /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)(import_jsx_runtime9.Fragment, { children: [
-    ocultos.map((campo) => /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("input", { type: "hidden", name: campo.id, defaultValue: campo.valor }, campo.id)),
+  return /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)(import_jsx_runtime6.Fragment, { children: [
+    ocultos.map((campo) => /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("input", { type: "hidden", name: campo.id, defaultValue: campo.valor }, campo.id)),
     secoes.length > 1 ? (
       // As seções de trás ficam na página: os campos delas vão no mesmo envio.
-      secoes.map((daSecao) => /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(PainelDeAba, { id: daSecao.id, manterMontada: true, className: CORPO, children: desenharSecao(daSecao) }, daSecao.id))
-    ) : secoes[0] && /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("div", { className: CORPO, children: desenharSecao(secoes[0]) })
+      secoes.map((daSecao) => /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(PainelDeAba, { id: daSecao.id, manterMontada: true, className: CORPO, children: desenharSecao(daSecao) }, daSecao.id))
+    ) : secoes[0] && /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: CORPO, children: desenharSecao(secoes[0]) })
   ] });
 }
 function Ficha({ fonte, chave: chaveInicial, hospede, tomarFoco = true }) {
-  const raiz = React5.useRef(null);
-  const formulario = React5.useRef(null);
-  const idDoFormulario = React5.useId();
+  const raiz = React3.useRef(null);
+  const formulario = React3.useRef(null);
+  const idDoFormulario = React3.useId();
   const { lugar, aoFocar, aoDesfocar } = useEscopoDaTela(raiz);
   const guardado2 = useQueryClient();
-  const [chave, setChave] = React5.useState(chaveInicial);
-  const [secao, setSecao] = React5.useState("");
-  const [erros, setErros] = React5.useState({});
-  const [geral, setGeral] = React5.useState("");
-  const [situacao, setSituacao] = React5.useState("");
-  const [suja, setSuja] = React5.useState(false);
-  const [perguntando, setPerguntando] = React5.useState(false);
-  const [comandoAberto, setComandoAberto] = React5.useState(null);
-  const focoPendente = React5.useRef(tomarFoco ? "" : null);
-  const [focos, setFocos] = React5.useState(0);
+  const [chave, setChave] = React3.useState(chaveInicial);
+  const [secao, setSecao] = React3.useState("");
+  const [erros, setErros] = React3.useState({});
+  const [geral, setGeral] = React3.useState("");
+  const [situacao, setSituacao] = React3.useState("");
+  const [suja, setSuja] = React3.useState(false);
+  const [perguntando, setPerguntando] = React3.useState(false);
+  const [comandoAberto, setComandoAberto] = React3.useState(null);
+  const focoPendente = React3.useRef(tomarFoco ? "" : null);
+  const [focos, setFocos] = React3.useState(0);
   const consulta2 = useQuery({
     queryKey: GUARDADO.formulario(fonte, chave),
     queryFn: () => fonte.formulario(chave),
@@ -16308,24 +15549,24 @@ function Ficha({ fonte, chave: chaveInicial, hospede, tomarFoco = true }) {
   });
   const gravacao = useMutation({ mutationFn: (envio) => fonte.gravar(chave, envio) });
   const dados = consulta2.data;
-  const ultimaLeitura = React5.useRef(0);
+  const ultimaLeitura = React3.useRef(0);
   if (!consulta2.isPlaceholderData) ultimaLeitura.current = consulta2.dataUpdatedAt;
   const lidoEm = ultimaLeitura.current;
-  const secoes = React5.useMemo(() => dados ? secoesDe(dados) : [], [dados]);
+  const secoes = React3.useMemo(() => dados ? secoesDe(dados) : [], [dados]);
   const secaoAberta = secoes.some((daSecao) => daSecao.id === secao) ? secao : secoes[0]?.id ?? "";
   const titulo = dados?.cabecalho?.titulo ?? "";
   const chaveLida = dados?.chave ?? "";
-  React5.useEffect(() => {
+  React3.useEffect(() => {
     if (chaveLida && titulo) hospede?.identificar(chaveLida, titulo);
   }, [hospede, chaveLida, titulo]);
-  React5.useEffect(() => {
+  React3.useEffect(() => {
     const pendente = focoPendente.current;
     if (pendente === null || !formulario.current) return;
     focoPendente.current = null;
     const campo = pendente ? formulario.current.querySelector("[data-fx-campo='" + CSS.escape(pendente) + "']") : null;
     (campo ?? formulario.current).querySelector(EDITAVEL)?.focus();
   }, [lidoEm, focos]);
-  React5.useEffect(
+  React3.useEffect(
     () => hospede?.aoPedirFechamento(() => {
       if (!suja) return false;
       setPerguntando(true);
@@ -16333,7 +15574,7 @@ function Ficha({ fonte, chave: chaveInicial, hospede, tomarFoco = true }) {
     }),
     [hospede, suja]
   );
-  React5.useEffect(() => hospede?.marcarAlterada(suja), [hospede, suja]);
+  React3.useEffect(() => hospede?.marcarAlterada(suja), [hospede, suja]);
   function campoComFoco() {
     const comFoco = document.activeElement;
     return comFoco instanceof Element && comFoco.closest("[data-fx-campo]")?.getAttribute("data-fx-campo") || "";
@@ -16405,18 +15646,18 @@ function Ficha({ fonte, chave: chaveInicial, hospede, tomarFoco = true }) {
   }
   if (!dados) {
     const falha = consulta2.error;
-    return /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("div", { "data-fx-react": "", "aria-busy": consulta2.isFetching, className: "tw:flex tw:h-full tw:flex-col tw:gap-2 tw:bg-paper tw:p-3", children: falha ? /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)(import_jsx_runtime9.Fragment, { children: [
-      /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Aviso, { tom: "erro", children: mensagemDe(falha) }),
-      /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { className: "tw:flex tw:gap-1.5", children: [
-        falha instanceof SessaoTerminada ? /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Botao, { variante: "primario", onClick: () => window.location.assign("/login"), children: "Entrar de novo" }) : /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Botao, { onClick: () => void consulta2.refetch(), children: "Tentar de novo" }),
-        hospede && /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Botao, { onClick: () => hospede.fechar(), children: "Fechar" })
+    return /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { "data-fx-react": "", "aria-busy": consulta2.isFetching, className: "tw:flex tw:h-full tw:flex-col tw:gap-2 tw:bg-paper tw:p-3", children: falha ? /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)(import_jsx_runtime6.Fragment, { children: [
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Aviso, { tom: "erro", children: mensagemDe(falha) }),
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "tw:flex tw:gap-1.5", children: [
+        falha instanceof SessaoTerminada ? /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Botao, { variante: "primario", onClick: () => window.location.assign("/login"), children: "Entrar de novo" }) : /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Botao, { onClick: () => void consulta2.refetch(), children: "Tentar de novo" }),
+        hospede && /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Botao, { onClick: () => hospede.fechar(), children: "Fechar" })
       ] })
-    ] }) : /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("p", { className: "tw:text-muted", children: "Carregando…" }) });
+    ] }) : /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { className: "tw:text-muted", children: "Carregando…" }) });
   }
   const cabecalho = dados.cabecalho;
   const podeGravar = dados.gravar.permitido;
   const temAbas = secoes.length > 1;
-  return /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(LugarDosAtalhosProvider, { value: lugar, children: /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)(
+  return /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(LugarDosAtalhosProvider, { value: lugar, children: /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)(
     "div",
     {
       ref: raiz,
@@ -16428,34 +15669,34 @@ function Ficha({ fonte, chave: chaveInicial, hospede, tomarFoco = true }) {
       onBlur: aoDesfocar,
       className: "tw:h-full tw:min-h-0 tw:bg-canvas",
       children: [
-        /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)(GrupoDeAbas, { valor: secaoAberta, aoMudar: setSecao, className: "tw:flex tw:h-full tw:min-h-0 tw:flex-col", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("header", { className: cx("tw:shrink-0 tw:border-b tw:border-line tw:bg-paper tw:px-4 tw:pt-3", !temAbas && "tw:pb-3"), children: [
-            /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { className: cx(COLUNA, "tw:flex tw:flex-wrap tw:items-start tw:gap-x-3 tw:gap-y-2"), children: [
-              /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("div", { className: "tw:min-w-0 tw:flex-1", children: cabecalho && /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)(import_jsx_runtime9.Fragment, { children: [
-                /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { className: "tw:flex tw:items-center tw:gap-2", children: [
-                  /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("h1", { className: "tw:min-w-0 tw:truncate tw:text-ficha-titulo tw:font-semibold", children: cabecalho.titulo }),
-                  cabecalho.selos.map((selo) => /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("span", { "data-fx-selo": "", className: SELO, children: selo }, selo))
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)(GrupoDeAbas, { valor: secaoAberta, aoMudar: setSecao, className: "tw:flex tw:h-full tw:min-h-0 tw:flex-col", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("header", { className: cx("tw:shrink-0 tw:border-b tw:border-line tw:bg-paper tw:px-4 tw:pt-3", !temAbas && "tw:pb-3"), children: [
+            /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: cx(COLUNA, "tw:flex tw:flex-wrap tw:items-start tw:gap-x-3 tw:gap-y-2"), children: [
+              /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "tw:min-w-0 tw:flex-1", children: cabecalho && /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)(import_jsx_runtime6.Fragment, { children: [
+                /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "tw:flex tw:items-center tw:gap-2", children: [
+                  /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("h1", { className: "tw:min-w-0 tw:truncate tw:text-ficha-titulo tw:font-semibold", children: cabecalho.titulo }),
+                  cabecalho.selos.map((selo) => /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { "data-fx-selo": "", className: SELO, children: selo }, selo))
                 ] }),
-                cabecalho.resumo.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("dl", { className: "tw:flex tw:flex-wrap tw:gap-x-4 tw:text-muted", children: cabecalho.resumo.map((item) => /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { className: "tw:flex tw:gap-1", children: [
-                  /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("dt", { children: item.rotulo }),
-                  /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("dd", { className: "tw:font-medium tw:text-ink tw:tabular-nums", children: item.valor })
+                cabecalho.resumo.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("dl", { className: "tw:flex tw:flex-wrap tw:gap-x-4 tw:text-muted", children: cabecalho.resumo.map((item) => /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "tw:flex tw:gap-1", children: [
+                  /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("dt", { children: item.rotulo }),
+                  /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("dd", { className: "tw:font-medium tw:text-ink tw:tabular-nums", children: item.valor })
                 ] }, item.rotulo)) })
               ] }) }),
               perguntando ? (
                 // As chaves separam os dois grupos: sem elas o React reaproveita o botão apertado.
-                /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { role: "alert", className: "tw:flex tw:shrink-0 tw:items-center tw:gap-1.5", children: [
-                  /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("span", { className: "tw:mr-0.5 tw:font-medium tw:text-atencao", children: "Há alterações não gravadas." }),
-                  /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Botao, { autoFocus: true, onClick: continuar, children: "Continuar editando" }),
-                  /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Botao, { variante: "perigo", onClick: () => hospede?.fechar(), children: "Descartar e fechar" })
+                /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { role: "alert", className: "tw:flex tw:shrink-0 tw:items-center tw:gap-1.5", children: [
+                  /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { className: "tw:mr-0.5 tw:font-medium tw:text-atencao", children: "Há alterações não gravadas." }),
+                  /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Botao, { autoFocus: true, onClick: continuar, children: "Continuar editando" }),
+                  /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Botao, { variante: "perigo", onClick: () => hospede?.fechar(), children: "Descartar e fechar" })
                 ] }, "pergunta")
               ) : (
                 // A ação principal fica na ponta: é onde o olho termina a linha do registro.
-                /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { role: "group", "aria-label": "Ações", className: "tw:flex tw:shrink-0 tw:items-center tw:gap-1.5", children: [
-                  situacao && /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("span", { role: "status", className: "tw:mr-1 tw:flex tw:items-center tw:gap-1 tw:text-success", children: [
-                    /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Icone, { nome: "sucesso" }),
+                /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { role: "group", "aria-label": "Ações", className: "tw:flex tw:shrink-0 tw:items-center tw:gap-1.5", children: [
+                  situacao && /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("span", { role: "status", className: "tw:mr-1 tw:flex tw:items-center tw:gap-1 tw:text-success", children: [
+                    /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Icone, { nome: "sucesso" }),
                     situacao
                   ] }),
-                  dados.comandos?.map((comando) => /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(
+                  dados.comandos?.map((comando) => /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
                     Botao,
                     {
                       variante: comando.perigo ? "perigo" : "padrao",
@@ -16466,8 +15707,8 @@ function Ficha({ fonte, chave: chaveInicial, hospede, tomarFoco = true }) {
                     },
                     comando.nome
                   )),
-                  hospede && /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Botao, { onClick: pedirFechamento, children: "Fechar" }),
-                  /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(
+                  hospede && /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Botao, { onClick: pedirFechamento, children: "Fechar" }),
+                  /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
                     Botao,
                     {
                       type: "submit",
@@ -16483,7 +15724,7 @@ function Ficha({ fonte, chave: chaveInicial, hospede, tomarFoco = true }) {
                 ] }, "acoes")
               )
             ] }),
-            temAbas && /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(
+            temAbas && /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
               ListaDeAbas,
               {
                 rotulo: "Seções do cadastro",
@@ -16496,8 +15737,8 @@ function Ficha({ fonte, chave: chaveInicial, hospede, tomarFoco = true }) {
               }
             )
           ] }),
-          geral && /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("div", { className: "tw:shrink-0 tw:px-4 tw:pt-3", children: /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("div", { className: COLUNA, children: /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Aviso, { tom: "erro", children: geral }) }) }),
-          /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(
+          geral && /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "tw:shrink-0 tw:px-4 tw:pt-3", children: /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: COLUNA, children: /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Aviso, { tom: "erro", children: geral }) }) }),
+          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
             "form",
             {
               ref: formulario,
@@ -16506,7 +15747,7 @@ function Ficha({ fonte, chave: chaveInicial, hospede, tomarFoco = true }) {
               noValidate: true,
               "aria-busy": consulta2.isFetching || void 0,
               className: "tw:flex tw:min-h-0 tw:flex-1 tw:flex-col",
-              children: /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(
+              children: /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
                 Corpo,
                 {
                   fonte,
@@ -16522,7 +15763,7 @@ function Ficha({ fonte, chave: chaveInicial, hospede, tomarFoco = true }) {
             }
           )
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
           JanelaDoComando,
           {
             fonte,
@@ -16542,22 +15783,25 @@ function Ficha({ fonte, chave: chaveInicial, hospede, tomarFoco = true }) {
 }
 
 // src/desktop/tela/TelaLivre.tsx
-var React6 = __toESM(require_react(), 1);
+var React4 = __toESM(require_react(), 1);
 
 // src/desktop/livres/registro.ts
 var TELAS_LIVRES = {
-  "/fx/etc/auditoria/": () => import("./telas-auditoria-BBPZM7RT.js")
+  "/fx/etc/auditoria/": () => import("./telas-auditoria-34BY5OSG.js")
+};
+var JANELAS_LIVRES = {
+  "/fx/ven/crm/": () => import("./telas-crm-KWYFXJPT.js")
 };
 
 // src/desktop/tela/TelaLivre.tsx
-var import_jsx_runtime10 = __toESM(require_jsx_runtime(), 1);
+var import_jsx_runtime7 = __toESM(require_jsx_runtime(), 1);
 var SEM_DESENHO = "Esta tela ainda não tem desenho no desktop novo.";
 var FALHA_DE_CARGA = "Não foi possível carregar a tela. Atualize a página (F5) e abra de novo.";
 var carregadas = /* @__PURE__ */ new Map();
 function Falha({ texto }) {
-  return /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("div", { "data-fx-react": "", className: "tw:h-full tw:bg-paper tw:p-3", children: /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(Aviso, { tom: "erro", children: texto }) });
+  return /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("div", { "data-fx-react": "", className: "tw:h-full tw:bg-paper tw:p-3", children: /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(Aviso, { tom: "erro", children: texto }) });
 }
-var Barreira = class extends React6.Component {
+var Barreira = class extends React4.Component {
   constructor() {
     super(...arguments);
     this.state = { falhou: false };
@@ -16566,54 +15810,54 @@ var Barreira = class extends React6.Component {
     return { falhou: true };
   }
   render() {
-    return this.state.falhou ? /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(Falha, { texto: FALHA_DE_CARGA }) : this.props.children;
+    return this.state.falhou ? /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(Falha, { texto: FALHA_DE_CARGA }) : this.props.children;
   }
 };
 function TelaLivre({ rota, fonte, hospede, telas: telas2 = TELAS_LIVRES }) {
   const carga = telas2[rota];
-  if (!carga) return /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(Falha, { texto: SEM_DESENHO });
+  if (!carga) return /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(Falha, { texto: SEM_DESENHO });
   let Desenho = carregadas.get(carga);
   if (!Desenho) {
-    Desenho = React6.lazy(carga);
+    Desenho = React4.lazy(carga);
     carregadas.set(carga, Desenho);
   }
-  return /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(Barreira, { children: /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(
-    React6.Suspense,
+  return /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(Barreira, { children: /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(
+    React4.Suspense,
     {
-      fallback: /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("p", { role: "status", className: "tw:p-3 tw:text-muted", children: "Carregando…" }),
-      children: /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(Desenho, { fonte, hospede })
+      fallback: /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("p", { role: "status", className: "tw:p-3 tw:text-muted", children: "Carregando…" }),
+      children: /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(Desenho, { fonte, hospede })
     }
   ) });
 }
 
 // src/desktop/tela/TelaDeLista.tsx
-var React8 = __toESM(require_react(), 1);
+var React7 = __toESM(require_react(), 1);
 
 // src/desktop/componentes/Barra.tsx
-var import_jsx_runtime11 = __toESM(require_jsx_runtime(), 1);
+var import_jsx_runtime8 = __toESM(require_jsx_runtime(), 1);
 function Barra({ rotulo = "Ações", ladoDireito, children }) {
-  return /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("div", { className: "tw:flex tw:shrink-0 tw:items-center tw:gap-2", children: [
-    /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("div", { role: "group", "aria-label": rotulo, className: "tw:flex tw:items-center tw:gap-1.5", children }),
-    ladoDireito && /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("div", { className: "tw:ml-auto tw:flex tw:items-center tw:gap-2 tw:text-muted", children: ladoDireito })
+  return /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { className: "tw:flex tw:shrink-0 tw:items-center tw:gap-2", children: [
+    /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("div", { role: "group", "aria-label": rotulo, className: "tw:flex tw:items-center tw:gap-1.5", children }),
+    ladoDireito && /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("div", { className: "tw:ml-auto tw:flex tw:items-center tw:gap-2 tw:text-muted", children: ladoDireito })
   ] });
 }
 
 // src/desktop/tela/JanelaDoFormulario.tsx
-var React7 = __toESM(require_react(), 1);
-var import_jsx_runtime12 = __toESM(require_jsx_runtime(), 1);
+var React5 = __toESM(require_react(), 1);
+var import_jsx_runtime9 = __toESM(require_jsx_runtime(), 1);
 function Cancelar2() {
   const janela = useJanela();
-  return /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(Botao, { onClick: janela.pedirFechamento, children: "Cancelar" });
+  return /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Botao, { onClick: janela.pedirFechamento, children: "Cancelar" });
 }
 function JanelaDoFormulario({ fonte, aberta, chave, titulo, largura, aoFechar, aoGravar }) {
-  const idDoFormulario = React7.useId();
-  const [dados, setDados] = React7.useState(null);
-  const [falha, setFalha] = React7.useState("");
-  const [erros, setErros] = React7.useState({});
-  const [geral, setGeral] = React7.useState("");
-  const [gravando, setGravando] = React7.useState(false);
-  const [suja, setSuja] = React7.useState(false);
-  React7.useEffect(() => {
+  const idDoFormulario = React5.useId();
+  const [dados, setDados] = React5.useState(null);
+  const [falha, setFalha] = React5.useState("");
+  const [erros, setErros] = React5.useState({});
+  const [geral, setGeral] = React5.useState("");
+  const [gravando, setGravando] = React5.useState(false);
+  const [suja, setSuja] = React5.useState(false);
+  React5.useEffect(() => {
     if (!aberta) return;
     let vivo = true;
     setDados(null);
@@ -16630,8 +15874,8 @@ function JanelaDoFormulario({ fonte, aberta, chave, titulo, largura, aoFechar, a
       vivo = false;
     };
   }, [fonte, aberta, chave]);
-  const formulario = React7.useRef(null);
-  React7.useEffect(() => {
+  const formulario = React5.useRef(null);
+  React5.useEffect(() => {
     if (!dados) return;
     formulario.current?.querySelector(
       "input:not([type='hidden']):not([readonly]):not([disabled]), textarea:not([readonly]), [data-slot='select-trigger']:not([data-readonly])"
@@ -16664,7 +15908,7 @@ function JanelaDoFormulario({ fonte, aberta, chave, titulo, largura, aoFechar, a
     });
   }
   const podeGravar = dados?.gravar.permitido ?? false;
-  return /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(
+  return /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(
     Janela,
     {
       aberta,
@@ -16672,9 +15916,9 @@ function JanelaDoFormulario({ fonte, aberta, chave, titulo, largura, aoFechar, a
       largura,
       suja,
       aoFechar,
-      rodape: /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)(import_jsx_runtime12.Fragment, { children: [
-        /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(Cancelar2, {}),
-        /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(
+      rodape: /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)(import_jsx_runtime9.Fragment, { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Cancelar2, {}),
+        /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(
           Botao,
           {
             type: "submit",
@@ -16688,10 +15932,10 @@ function JanelaDoFormulario({ fonte, aberta, chave, titulo, largura, aoFechar, a
           }
         )
       ] }),
-      children: falha ? /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(Aviso, { tom: "erro", children: falha }) : !dados ? /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("p", { "aria-busy": "true", className: "tw:text-muted", children: "Carregando…" }) : /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("form", { ref: formulario, id: idDoFormulario, onSubmit: gravar, className: "tw:flex tw:flex-col tw:gap-3", children: [
-        geral && /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(Aviso, { tom: "erro", children: geral }),
-        /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("div", { className: "tw:grid tw:grid-cols-2 tw:gap-x-3 tw:gap-y-2", children: dados.campos.map(
-          (campo) => campo.tipo === "oculto" ? /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("input", { type: "hidden", name: campo.id, defaultValue: campo.valor }, campo.id) : /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(
+      children: falha ? /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Aviso, { tom: "erro", children: falha }) : !dados ? /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("p", { "aria-busy": "true", className: "tw:text-muted", children: "Carregando…" }) : /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("form", { ref: formulario, id: idDoFormulario, onSubmit: gravar, className: "tw:flex tw:flex-col tw:gap-3", children: [
+        geral && /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Aviso, { tom: "erro", children: geral }),
+        /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("div", { className: "tw:grid tw:grid-cols-2 tw:gap-x-3 tw:gap-y-2", children: dados.campos.map(
+          (campo) => campo.tipo === "oculto" ? /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("input", { type: "hidden", name: campo.id, defaultValue: campo.valor }, campo.id) : /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(
             Campo,
             {
               nome: campo.id,
@@ -16699,7 +15943,7 @@ function JanelaDoFormulario({ fonte, aberta, chave, titulo, largura, aoFechar, a
               erro: erros[campo.id],
               descricao: campo.descricao,
               className: campo.tipo === "texto" || campo.tipo === "area" ? "tw:col-span-2" : void 0,
-              children: /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(ControleDoCampo, { campo, aoMudar: () => mudou(campo.id) })
+              children: /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(ControleDoCampo, { campo, aoMudar: () => mudou(campo.id) })
             },
             campo.id
           )
@@ -16709,8 +15953,44 @@ function JanelaDoFormulario({ fonte, aberta, chave, titulo, largura, aoFechar, a
   );
 }
 
+// src/desktop/tela/JanelaLivre.tsx
+var React6 = __toESM(require_react(), 1);
+var import_jsx_runtime10 = __toESM(require_jsx_runtime(), 1);
+var carregadas2 = /* @__PURE__ */ new Map();
+function JanelaDeAviso({ titulo, texto, aoFechar }) {
+  return /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(Janela, { aberta: true, titulo, aoFechar, rodape: /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(Botao, { onClick: aoFechar, children: "Fechar" }), children: /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(Aviso, { tom: "erro", children: texto }) });
+}
+var Barreira2 = class extends React6.Component {
+  constructor() {
+    super(...arguments);
+    this.state = { falhou: false };
+  }
+  static getDerivedStateFromError() {
+    return { falhou: true };
+  }
+  render() {
+    return this.state.falhou ? this.props.falha : this.props.children;
+  }
+};
+function JanelaLivre({ rota, fonte, chave, aba, titulo, aoFechar, janelas = JANELAS_LIVRES }) {
+  const carga = janelas[rota];
+  if (!carga) return /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(JanelaDeAviso, { titulo, texto: SEM_DESENHO, aoFechar });
+  let Desenho = carregadas2.get(carga);
+  if (!Desenho) {
+    Desenho = React6.lazy(carga);
+    carregadas2.set(carga, Desenho);
+  }
+  return /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(Barreira2, { falha: /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(JanelaDeAviso, { titulo, texto: FALHA_DE_CARGA, aoFechar }), children: /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(
+    React6.Suspense,
+    {
+      fallback: /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(Janela, { aberta: true, titulo, aoFechar, children: /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("p", { role: "status", className: "tw:text-muted", children: "Carregando…" }) }),
+      children: /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(Desenho, { fonte, chave, aba, aoFechar })
+    }
+  ) });
+}
+
 // src/desktop/tela/TelaDeLista.tsx
-var import_jsx_runtime13 = __toESM(require_jsx_runtime(), 1);
+var import_jsx_runtime11 = __toESM(require_jsx_runtime(), 1);
 function colunaDaGrade(coluna) {
   return {
     id: coluna.id,
@@ -16723,9 +16003,9 @@ function contagem(total) {
   return total === 1 ? "1 registro" : total.toLocaleString("pt-BR") + " registros";
 }
 function ControleDoFiltro({ campo, valor }) {
-  if (campo.tipo === "escolha") return /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(Escolha, { opcoes: campo.opcoes ?? [], defaultValue: valor });
-  if (campo.tipo === "data") return /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(Intervalo, { nome: campo.id });
-  return /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(Entrada, { defaultValue: valor, numero: campo.tipo === "numero" });
+  if (campo.tipo === "escolha") return /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(Escolha, { opcoes: campo.opcoes ?? [], defaultValue: valor });
+  if (campo.tipo === "data") return /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(Intervalo, { nome: campo.id });
+  return /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(Entrada, { defaultValue: valor, numero: campo.tipo === "numero" });
 }
 function AtalhoDoFiltro({ filtro }) {
   useAtalho(
@@ -16733,7 +16013,7 @@ function AtalhoDoFiltro({ filtro }) {
     () => filtro.current?.querySelector("input, [data-slot='select-trigger']")?.focus(),
     "Ir para o filtro"
   );
-  return /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(Tecla, { atalho: ATALHOS.filtro });
+  return /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(Tecla, { atalho: ATALHOS.filtro });
 }
 function TelaDeLista(props) {
   const { fonte } = props;
@@ -16742,10 +16022,10 @@ function TelaDeLista(props) {
     queryFn: () => fonte.lista({}, 1, "")
   });
   const abas = principal.data?.abas ?? [];
-  const [atual, setAtual] = React8.useState("");
-  const [abertas, setAbertas] = React8.useState([""]);
-  if (abas.length < 2) return /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(ListaDaAba, { ...props, aba: "" });
-  return /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("div", { "data-fx-react": "", className: "tw:flex tw:h-full tw:min-h-0 tw:flex-col tw:bg-paper tw:px-2 tw:pt-2", children: /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(
+  const [atual, setAtual] = React7.useState("");
+  const [abertas, setAbertas] = React7.useState([""]);
+  if (abas.length < 2) return /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(ListaDaAba, { ...props, aba: "" });
+  return /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("div", { "data-fx-react": "", className: "tw:flex tw:h-full tw:min-h-0 tw:flex-col tw:bg-paper tw:px-2 tw:pt-2", children: /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(
     Abas,
     {
       rotulo: "Listas da tela",
@@ -16759,26 +16039,26 @@ function TelaDeLista(props) {
       abas: abas.map((aba) => ({
         id: "aba:" + aba.id,
         rotulo: aba.rotulo,
-        conteudo: abertas.includes(aba.id) ? /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(ListaDaAba, { ...props, aba: aba.id, naAba: true, tomarFoco: aba.id !== "" || props.tomarFoco }) : null
+        conteudo: abertas.includes(aba.id) ? /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(ListaDaAba, { ...props, aba: aba.id, naAba: true, tomarFoco: aba.id !== "" || props.tomarFoco }) : null
       }))
     }
   ) });
 }
-function ListaDaAba({ fonte, aba = "", naAba = false, selo, tomarFoco = true, hospede }) {
-  const raiz = React8.useRef(null);
+function ListaDaAba({ fonte, aba = "", naAba = false, selo, tomarFoco = true, hospede, janelas }) {
+  const raiz = React7.useRef(null);
   const { lugar, aoFocar, aoDesfocar } = useEscopoDaTela(raiz);
-  const formularioDoFiltro = React8.useRef(null);
-  const grade = React8.useRef(null);
-  const focoAoChegar = React8.useRef(tomarFoco ? "filtro" : null);
-  const [filtro, setFiltro] = React8.useState({});
-  const [pagina, setPagina] = React8.useState(1);
-  const [limpezas, setLimpezas] = React8.useState(0);
-  const [janela, setJanela] = React8.useState(null);
-  const [aberta, setAberta] = React8.useState(false);
-  const [marcadas, setMarcadas] = React8.useState(/* @__PURE__ */ new Set());
-  const [comandoAberto, setComandoAberto] = React8.useState(null);
+  const formularioDoFiltro = React7.useRef(null);
+  const grade = React7.useRef(null);
+  const focoAoChegar = React7.useRef(tomarFoco ? "filtro" : null);
+  const [filtro, setFiltro] = React7.useState({});
+  const [pagina, setPagina] = React7.useState(1);
+  const [limpezas, setLimpezas] = React7.useState(0);
+  const [janela, setJanela] = React7.useState(null);
+  const [aberta, setAberta] = React7.useState(false);
+  const [marcadas, setMarcadas] = React7.useState(/* @__PURE__ */ new Set());
+  const [comandoAberto, setComandoAberto] = React7.useState(null);
   const guardado2 = useQueryClient();
-  React8.useEffect(() => setMarcadas(/* @__PURE__ */ new Set()), [filtro, pagina]);
+  React7.useEffect(() => setMarcadas(/* @__PURE__ */ new Set()), [filtro, pagina]);
   function marcar(chaves, marcar2) {
     setMarcadas((antes) => {
       const depois = new Set(antes);
@@ -16799,15 +16079,15 @@ function ListaDaAba({ fonte, aba = "", naAba = false, selo, tomarFoco = true, ho
   const carregando = consulta2.isFetching;
   const falha = consulta2.error ? mensagemDe(consulta2.error) : "";
   const atualizar = () => void consulta2.refetch();
-  const [retomadas, setRetomadas] = React8.useState(0);
-  React8.useEffect(() => {
+  const [retomadas, setRetomadas] = React7.useState(0);
+  React7.useEffect(() => {
     if (carregando || !lista) return;
     const destino = focoAoChegar.current;
     focoAoChegar.current = null;
     if (destino === "grade" && lista.linhas.length > 0) grade.current?.focar();
     else if (destino) formularioDoFiltro.current?.querySelector("input, [data-slot='select-trigger']")?.focus();
   }, [carregando, lista, retomadas]);
-  React8.useEffect(
+  React7.useEffect(
     () => hospede?.aoRetomar(() => {
       focoAoChegar.current = "grade";
       setRetomadas((quantas) => quantas + 1);
@@ -16843,16 +16123,16 @@ function ListaDaAba({ fonte, aba = "", naAba = false, selo, tomarFoco = true, ho
     setAberta(true);
   }
   if (!lista) {
-    return /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("div", { "data-fx-react": "", "aria-busy": carregando, className: "tw:flex tw:h-full tw:flex-col tw:gap-2 tw:bg-paper tw:p-3", children: falha ? /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)(import_jsx_runtime13.Fragment, { children: [
-      /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(Aviso, { tom: "erro", children: falha }),
-      /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("div", { children: consulta2.error instanceof SessaoTerminada ? /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(Botao, { variante: "primario", onClick: () => window.location.assign("/login"), children: "Entrar de novo" }) : /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(Botao, { onClick: atualizar, children: "Tentar de novo" }) })
-    ] }) : /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("p", { className: "tw:text-muted", children: "Carregando…" }) });
+    return /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("div", { "data-fx-react": "", "aria-busy": carregando, className: "tw:flex tw:h-full tw:flex-col tw:gap-2 tw:bg-paper tw:p-3", children: falha ? /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)(import_jsx_runtime11.Fragment, { children: [
+      /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(Aviso, { tom: "erro", children: falha }),
+      /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("div", { children: consulta2.error instanceof SessaoTerminada ? /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(Botao, { variante: "primario", onClick: () => window.location.assign("/login"), children: "Entrar de novo" }) : /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(Botao, { onClick: atualizar, children: "Tentar de novo" }) })
+    ] }) : /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("p", { className: "tw:text-muted", children: "Carregando…" }) });
   }
   const filtrado = Object.keys(filtro).length > 0;
   const comandos = lista.comandos ?? [];
   const marca = comandos.some((comando) => comando.onde === "selecao");
   const marcadasAVista = lista.linhas.filter((linha) => marcadas.has(linha.chave)).map((linha) => linha.chave);
-  return /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(LugarDosAtalhosProvider, { value: lugar, children: /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)(
+  return /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(LugarDosAtalhosProvider, { value: lugar, children: /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)(
     "div",
     {
       ref: raiz,
@@ -16864,8 +16144,8 @@ function ListaDaAba({ fonte, aba = "", naAba = false, selo, tomarFoco = true, ho
       onBlur: aoDesfocar,
       className: "tw:relative tw:flex tw:h-full tw:min-h-0 tw:flex-col tw:gap-2 tw:bg-paper " + (naAba ? "tw:pb-1" : "tw:p-3"),
       children: [
-        /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)(Barra, { ladoDireito: selo && /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("span", { className: "tw:rounded-sm tw:bg-accent-soft tw:px-1.5 tw:text-cromado-rotulo tw:text-accent", children: selo }), children: [
-          /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(
+        /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)(Barra, { ladoDireito: selo && /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("span", { className: "tw:rounded-sm tw:bg-accent-soft tw:px-1.5 tw:text-cromado-rotulo tw:text-accent", children: selo }), children: [
+          /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(
             Botao,
             {
               variante: "primario",
@@ -16876,11 +16156,11 @@ function ListaDaAba({ fonte, aba = "", naAba = false, selo, tomarFoco = true, ho
               children: "Incluir"
             }
           ),
-          /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(Botao, { atalho: ATALHOS.atualizar, onClick: atualizar, children: "Atualizar" }),
+          /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(Botao, { atalho: ATALHOS.atualizar, onClick: atualizar, children: "Atualizar" }),
           comandos.map((comando) => {
             const naSelecao = comando.onde === "selecao";
             const semLinha = naSelecao && marcadasAVista.length === 0;
-            return /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(
+            return /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(
               Botao,
               {
                 variante: comando.perigo ? "perigo" : "padrao",
@@ -16893,7 +16173,7 @@ function ListaDaAba({ fonte, aba = "", naAba = false, selo, tomarFoco = true, ho
             );
           })
         ] }),
-        lista.filtros.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)(
+        lista.filtros.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)(
           "form",
           {
             ref: formularioDoFiltro,
@@ -16901,18 +16181,18 @@ function ListaDaAba({ fonte, aba = "", naAba = false, selo, tomarFoco = true, ho
             "aria-label": "Filtro",
             className: "tw:flex tw:shrink-0 tw:flex-wrap tw:items-end tw:gap-x-3 tw:gap-y-2 tw:rounded-lg tw:border tw:border-line tw:bg-header tw:px-2.5 tw:py-2",
             children: [
-              lista.filtros.map((campo) => /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(Campo, { nome: campo.id, rotulo: campo.rotulo, className: campo.tipo === "data" ? "tw:w-auto" : "tw:w-52", children: /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(ControleDoFiltro, { campo, valor: filtro[campo.id] ?? "" }) }, campo.id)),
-              /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("div", { className: "tw:ml-auto tw:flex tw:items-center tw:gap-1.5", children: [
-                /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(AtalhoDoFiltro, { filtro: formularioDoFiltro }),
-                /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(Botao, { type: "submit", children: "Filtrar" }),
-                /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(Botao, { onClick: limpar, disabled: !filtrado, motivo: "Nenhum filtro aplicado.", children: "Limpar" })
+              lista.filtros.map((campo) => /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(Campo, { nome: campo.id, rotulo: campo.rotulo, className: campo.tipo === "data" ? "tw:w-auto" : "tw:w-52", children: /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(ControleDoFiltro, { campo, valor: filtro[campo.id] ?? "" }) }, campo.id)),
+              /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("div", { className: "tw:ml-auto tw:flex tw:items-center tw:gap-1.5", children: [
+                /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(AtalhoDoFiltro, { filtro: formularioDoFiltro }),
+                /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(Botao, { type: "submit", children: "Filtrar" }),
+                /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(Botao, { onClick: limpar, disabled: !filtrado, motivo: "Nenhum filtro aplicado.", children: "Limpar" })
               ] })
             ]
           },
           limpezas
         ),
-        falha && /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(Aviso, { tom: "erro", children: falha }),
-        /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(
+        falha && /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(Aviso, { tom: "erro", children: falha }),
+        /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(
           Grade,
           {
             controle: grade,
@@ -16925,12 +16205,12 @@ function ListaDaAba({ fonte, aba = "", naAba = false, selo, tomarFoco = true, ho
             aoAbrir: (linha) => abrir(lista.linhas.find((lida) => lida.chave === linha.chave)?.abre ?? linha.chave),
             marcadas: marca ? marcadas : void 0,
             aoMarcar: marca ? marcar : void 0,
-            vazio: filtrado ? /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(Vazio, { titulo: "Nenhum registro com este filtro", texto: "Mude o filtro ou limpe para ver todos.", children: /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(Botao, { onClick: limpar, children: "Limpar filtro" }) }) : /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(Vazio, { titulo: "Nenhum registro", texto: "O primeiro aparece aqui depois de incluído." })
+            vazio: filtrado ? /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(Vazio, { titulo: "Nenhum registro com este filtro", texto: "Mude o filtro ou limpe para ver todos.", children: /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(Botao, { onClick: limpar, children: "Limpar filtro" }) }) : /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(Vazio, { titulo: "Nenhum registro", texto: "O primeiro aparece aqui depois de incluído." })
           }
         ),
-        /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("div", { className: "tw:flex tw:min-h-(--fx-campo) tw:shrink-0 tw:items-center tw:justify-between tw:gap-3", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("span", { role: "status", className: "tw:tabular-nums tw:text-muted", children: contagem(lista.total) }),
-          lista.total > lista.porPagina && /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(
+        /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("div", { className: "tw:flex tw:min-h-(--fx-campo) tw:shrink-0 tw:items-center tw:justify-between tw:gap-3", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("span", { role: "status", className: "tw:tabular-nums tw:text-muted", children: contagem(lista.total) }),
+          lista.total > lista.porPagina && /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(
             Paginacao,
             {
               total: lista.total,
@@ -16940,7 +16220,7 @@ function ListaDaAba({ fonte, aba = "", naAba = false, selo, tomarFoco = true, ho
             }
           )
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(
+        /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(
           JanelaDoComando,
           {
             fonte,
@@ -16957,7 +16237,21 @@ function ListaDaAba({ fonte, aba = "", naAba = false, selo, tomarFoco = true, ho
             }
           }
         ),
-        /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(
+        lista.edicao === "livre" ? (
+          // A janela livre monta a própria Janela, então só entra na página enquanto está aberta.
+          aberta && janela && /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(
+            JanelaLivre,
+            {
+              rota: fonte.id,
+              fonte,
+              chave: janela.chave,
+              aba,
+              titulo: janela.titulo,
+              aoFechar: () => setAberta(false),
+              janelas
+            }
+          )
+        ) : /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(
           JanelaDoFormulario,
           {
             fonte,
@@ -16978,7 +16272,7 @@ function ListaDaAba({ fonte, aba = "", naAba = false, selo, tomarFoco = true, ho
 }
 
 // src/telas.tsx
-var import_jsx_runtime14 = __toESM(require_jsx_runtime(), 1);
+var import_jsx_runtime12 = __toESM(require_jsx_runtime(), 1);
 var guardado = new QueryClient({
   defaultOptions: {
     // O erro aparece na hora, com o Tentar de novo. Voltar à janela do navegador não
@@ -17012,7 +16306,7 @@ var telas = {
       }
     };
     montada.raiz.render(
-      /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(QueryClientProvider, { client: guardado, children: no.hasAttribute("data-fx-livre") ? /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(TelaLivre, { rota, fonte, hospede }) : ficha === null ? /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(TelaDeLista, { fonte, hospede }) : /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(Ficha, { fonte, chave: ficha, hospede }) })
+      /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(QueryClientProvider, { client: guardado, children: no.hasAttribute("data-fx-livre") ? /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(TelaLivre, { rota, fonte, hospede }) : ficha === null ? /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(TelaDeLista, { fonte, hospede }) : /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(Ficha, { fonte, chave: ficha, hospede }) })
     );
   },
   desmontar(no) {

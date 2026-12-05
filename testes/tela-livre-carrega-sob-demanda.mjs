@@ -1,5 +1,6 @@
-// A tela livre (frontend/src/desktop/livres, docs/adr/0019): o código dela sai do telas.js num
-// pedaço próprio, e a Auditoria de exemplo do mostruário filtra e mostra o detalhe.
+// A tela livre e a janela livre (frontend/src/desktop/livres, docs/adr/0019): o código delas
+// sai do telas.js num pedaço próprio. A Auditoria de exemplo do mostruário filtra e mostra o
+// detalhe; o C.R.M. abre o documento na janela livre e o vínculo empilha outra janela.
 // Sobe o mostruário numa porta própria. Não precisa da Base local e não grava nada.
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
@@ -109,6 +110,38 @@ test("a auditoria filtra e mostra o que mudou, de e para", async () => {
     const nome = detalhe.getByRole("row", { name: /Nome_Empresa/ });
     assert.deepEqual(await nome.locator("td").allInnerTexts(), ["TRANSPORTES VELHA", "TRANSPORTES NOVA"]);
     assert.ok(await detalhe.getByText("600 caracteres").first().isVisible(), "o valor longo vem fechado");
+    assert.deepEqual(erros, []);
+  } finally {
+    await fechar();
+  }
+});
+
+test("o código da janela livre do crm também sai num pedaço próprio", () => {
+  const principal = readFileSync(join(publico, "telas.js"), "utf8");
+  assert.ok(!principal.includes("data-fx-documento"), "o telas.js não leva o documento do crm");
+  const pedacos = readdirSync(publico).filter((nome) => /^telas-crm-[A-Z0-9]+\.js$/.test(nome));
+  assert.equal(pedacos.length, 1, "o crm tem um pedaço só");
+  assert.ok(readFileSync(join(publico, pedacos[0]), "utf8").includes("data-fx-documento"));
+});
+
+test("a lista do crm abre o documento na janela livre, e o vínculo empilha outra", async () => {
+  const { pagina, erros, fechar } = await abrir("/?tela=crm");
+  try {
+    await pagina.getByRole("status").filter({ hasText: "2 registros" }).waitFor();
+    await pagina.getByRole("gridcell", { name: "ACME" }).click();
+
+    const orcamento = pagina.locator("[data-fx-documento='orcamento-40']");
+    await orcamento.waitFor();
+    await pagina.getByRole("button", { name: "Pedido Nº 9" }).click();
+    const pedido = pagina.locator("[data-fx-documento='pedido-9']");
+    await pedido.waitFor();
+
+    // Esc fecha só a janela de cima; a de baixo continua.
+    await pagina.keyboard.press("Escape");
+    await pedido.waitFor({ state: "detached" });
+    assert.ok(await orcamento.isVisible(), "o orçamento segue aberto atrás");
+    await pagina.keyboard.press("Escape");
+    await orcamento.waitFor({ state: "detached" });
     assert.deepEqual(erros, []);
   } finally {
     await fechar();

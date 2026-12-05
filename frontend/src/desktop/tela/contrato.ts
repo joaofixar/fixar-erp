@@ -132,8 +132,9 @@ export const Lista = z.object({
   pagina: z.number(),
   porPagina: z.number(),
   incluir: Permissao,
-  // Onde o registro abre: numa janela sobre a lista, ou numa ficha, em aba própria.
-  edicao: z.optional(z.enum(["janela", "ficha"])),
+  // Onde o registro abre: numa janela sobre a lista, numa ficha em aba própria, ou numa
+  // janela com desenho próprio (livre), registrado pela rota em livres/registro.ts.
+  edicao: z.optional(z.enum(["janela", "ficha", "livre"])),
   // Títulos da inclusão e da edição, e a largura quando é janela.
   janela: z.object({ incluir: z.string(), editar: z.string(), largura: z.optional(z.number()) }),
   // Só na principal: as listas da tela, em abas. A primeira é a principal, com id vazio.

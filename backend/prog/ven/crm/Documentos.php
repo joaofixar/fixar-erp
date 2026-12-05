@@ -1,0 +1,328 @@
+<?php
+
+namespace Fx\Prog\Ven\Crm;
+
+use Fx\Framework\Contexto;
+
+/**
+ * O documento da janela livre: o cabeçalho da T003 ou da T005, os vínculos entre eles e os
+ * itens (T004 e T006). As listas são a Grade.php. Sem gravar, sem gerar pedido e sem a
+ * personalização (docs/adr/0002). Os próximos passos estão em .scratch/crm/.
+ */
+final class Documentos
+{
+    public const FALHA = 'Não foi possível ler os documentos na base.';
+
+    /** campoStatus (ven001/grid_func-callback.php:49-72), sem o HTML. */
+    public const STATUS_ORCAMENTO = array(
+        'P' => 'Pendente',
+        'F' => 'Finalizado',
+        'C' => 'Cancelado',
+        'V' => 'Vencido',
+        'A' => 'Aprovado',
+        'N' => 'Negado',
+        'L' => 'Análise',
+    );
+
+    /** null = não há esse documento (404). */
+    public static function documento(Contexto $contexto, string $tipo, string $id): ?array
+    {
+        $banco = $contexto->banco;
+        if ($banco === null) {
+            return array('erro' => self::FALHA);
+        }
+        if (!ctype_digit($id)) {
+            return null;
+        }
+        if ($tipo === 'orcamento') {
+            return self::orcamento($banco, $contexto->empresa, $id);
+        }
+        if ($tipo === 'pedido') {
+            return self::pedido($banco, $contexto->empresa, $id);
+        }
+        return null;
+    }
+
+    /** @param \Fx\Framework\Banco\Conexao $banco */
+    private static function orcamento($banco, int $empresa, string $id): ?array
+    {
+        // O documento do cliente como na tela de clientes (prog/cad/d024/Lista.php); ordem de compra,
+        // prazo de entrega e observação são os campos do form do ven001 (form.php:325-333). Os totais
+        // são as colunas gravadas da T003: tabela (sem desconto), desconto, produtos, frete e total.
+        $linhas = $banco->consultar(
+            'SELECT T003_Id, T003_Data_Emissao, D024_Nome_Fantasia, D006_Codigo_CFOP, T003_Valor_Total,'
+            . " IF(D024_Flag_Pessoa_Fisica_Juridica = 'F', D024_Cpf, D024_Cnpj) AS Documento,"
+            . ' T003_Ordem_Compra, T003_Prazo_Entrega, T003_Observacao,'
+            . ' T003_Flag_Lista_Preco, T003_Forma_Pagamento, T003_Validade_Proposta,'
+            . ' T003_Valor_Total_Produtos_Sem_Desconto, T003_Valor_Desconto, T003_Valor_Total_Produtos, T003_Valor_Frete,'
+            . ' T003_Flag_Status_Orcamento, T003_Liberou_Alcada_Observacao_Nao_Liberado, Vendedor.C007_Primeiro_Nome AS Vendedor'
+            . ' FROM T003'
+            . ' LEFT JOIN D024 ON D024_Id = T003_D024_Id'
+            . ' LEFT JOIN D006 ON D006_Id = T003_D006_Id'
+            . ' LEFT JOIN C007 AS Vendedor ON Vendedor.C007_Id = T003_C007_Id_Vendedor_Interno'
+            . ' WHERE T003_Id = ' . $id . ' AND T003_C004_Id = ' . $empresa
+        );
+        if ($linhas === false) {
+            return array('erro' => self::FALHA);
+        }
+        if (!isset($linhas[0])) {
+            return null;
+        }
+        $linha = $linhas[0];
+        $pedidos = $banco->consultar(
+            'SELECT T005_Id FROM T005 WHERE T005_T003_Id = ' . $id . " AND T005_Flag_Status != '8' AND T005_C004_Id = " . $empresa . ' ORDER BY T005_Id'
+        );
+        $itens = $banco->consultar(
+            'SELECT T004_Id, T004_Item, T004_Codigo_Produto, T004_Descricao_Produto, unPadrao.D037_Unidade, T004_Quantidade,'
+            . ' T004_Valor_Preco_Tabela, T004_Percentual_Desconto, T004_Valor_Preco_Unitario, T004_Valor_Total_Preco'
+            . ' FROM T004 LEFT JOIN D037 AS unPadrao ON unPadrao.D037_Id = T004_D037_Id'
+            . ' WHERE T004_T003_Id = ' . $id
+            . ' ORDER BY T004_Item, T004_Id'
+        );
+        $condicoes = self::condicoes($banco, (float) ($linha['T003_Valor_Total'] ?? 0));
+        $parcelas = self::parcelas($banco, 'T089', 'T089_T003_Id', $id);
+        if ($pedidos === false || $itens === false || $condicoes === false || $parcelas === false) {
+            return array('erro' => self::FALHA);
+        }
+        return array(
+            'tipo' => 'orcamento',
+            'id' => $id,
+            'titulo' => 'Orçamento Nº ' . $id,
+            'emissao' => self::dia((string) ($linha['T003_Data_Emissao'] ?? '')),
+            'cliente' => (string) ($linha['D024_Nome_Fantasia'] ?? ''),
+            'documentoCliente' => (string) ($linha['Documento'] ?? ''),
+            'cfop' => (string) ($linha['D006_Codigo_CFOP'] ?? ''),
+            'ordemCompra' => trim((string) ($linha['T003_Ordem_Compra'] ?? '')),
+            'prazoEntrega' => trim((string) ($linha['T003_Prazo_Entrega'] ?? '')),
+            'observacao' => trim((string) ($linha['T003_Observacao'] ?? '')),
+            // Lista, forma e validade são os campos do form do ven001 (form.php:311, 321 e 326).
+            'listaPreco' => self::listaPreco($linha['T003_Flag_Lista_Preco'] ?? ''),
+            'forma' => trim((string) ($linha['T003_Forma_Pagamento'] ?? '')),
+            'validade' => trim((string) ($linha['T003_Validade_Proposta'] ?? '')),
+            'condicoes' => $condicoes,
+            'parcelas' => $parcelas['parcelas'],
+            'prazoMedio' => $parcelas['prazoMedio'],
+            'totais' => self::totais($linha, 'T003'),
+            'status' => self::STATUS_ORCAMENTO[(string) ($linha['T003_Flag_Status_Orcamento'] ?? '')] ?? '',
+            // A observação da alçada quando o orçamento foi negado (campoStatus, grid_func-callback.php:49-72).
+            'alcada' => ($linha['T003_Flag_Status_Orcamento'] ?? '') === 'N' ? trim((string) ($linha['T003_Liberou_Alcada_Observacao_Nao_Liberado'] ?? '')) : '',
+            'vendedor' => (string) ($linha['Vendedor'] ?? ''),
+            'vinculos' => array_map(static fn (array $pedido): array => array(
+                'tipo' => 'pedido',
+                'id' => (string) $pedido['T005_Id'],
+                'rotulo' => 'Pedido Nº ' . $pedido['T005_Id'],
+            ), $pedidos),
+            'itens' => array_map(static fn (array $item): array => self::item($item, 'T004', 3), $itens),
+        );
+    }
+
+    /** @param \Fx\Framework\Banco\Conexao $banco */
+    private static function pedido($banco, int $empresa, string $id): ?array
+    {
+        // Os mesmos campos do form do ven002 (form.php:235), o documento do cliente da D024 e os
+        // totais gravados da T005, espelhos dos da T003.
+        $linhas = $banco->consultar(
+            'SELECT T005_Id, T005_T003_Id, T005_Data_Emissao, D024_Nome_Fantasia, D006_Codigo_CFOP, T005_Valor_Total,'
+            . " IF(D024_Flag_Pessoa_Fisica_Juridica = 'F', D024_Cpf, D024_Cnpj) AS Documento,"
+            . ' T005_Ordem_Compra, T005_Prazo_Entrega, T005_Observacao,'
+            . ' T005_Flag_Lista_Preco, T005_Validade_Proposta,'
+            . ' T005_Valor_Total_Produtos_Sem_Desconto, T005_Valor_Desconto, T005_Valor_Total_Produtos, T005_Valor_Frete,'
+            . ' T005_Nome_Status, Vendedor.C007_Primeiro_Nome AS Vendedor'
+            . ' FROM T005'
+            . ' LEFT JOIN D024 ON D024_Id = T005_D024_Id'
+            . ' LEFT JOIN D006 ON D006_Id = T005_D006_Id'
+            . ' LEFT JOIN C007 AS Vendedor ON Vendedor.C007_Id = T005_C007_Id_Vendedor_Interno'
+            . ' WHERE T005_Id = ' . $id . ' AND T005_C004_Id = ' . $empresa
+        );
+        if ($linhas === false) {
+            return array('erro' => self::FALHA);
+        }
+        if (!isset($linhas[0])) {
+            return null;
+        }
+        $linha = $linhas[0];
+        // Os preços do item como na grade do ven002 (grid.php:351-352).
+        $itens = $banco->consultar(
+            'SELECT T006_Id, T006_Item, T006_Codigo_Produto, T006_Descricao_Produto, unPadrao.D037_Unidade, T006_Quantidade,'
+            . ' T006_Valor_Preco_Tabela, T006_Percentual_Desconto, T006_Valor_Preco_Unitario, T006_Valor_Total_Preco'
+            . ' FROM T006 LEFT JOIN D037 AS unPadrao ON unPadrao.D037_Id = T006_D037_Id'
+            . ' WHERE T006_T005_Id = ' . $id
+            . ' ORDER BY T006_Item, T006_Id'
+        );
+        $condicoes = self::condicoes($banco, (float) ($linha['T005_Valor_Total'] ?? 0));
+        // As parcelas do pedido são a T090, espelho da T089 (VEN002.php, T090_T005_Id).
+        $parcelas = self::parcelas($banco, 'T090', 'T090_T005_Id', $id);
+        if ($itens === false || $condicoes === false || $parcelas === false) {
+            return array('erro' => self::FALHA);
+        }
+        $orcamento = (string) ($linha['T005_T003_Id'] ?? '');
+        $vinculos = ctype_digit($orcamento) && (int) $orcamento > 0
+            ? array(array('tipo' => 'orcamento', 'id' => $orcamento, 'rotulo' => 'Orçamento Nº ' . $orcamento))
+            : array();
+        return array(
+            'tipo' => 'pedido',
+            'id' => $id,
+            'titulo' => 'Pedido Nº ' . $id,
+            'emissao' => self::dia((string) ($linha['T005_Data_Emissao'] ?? '')),
+            'cliente' => (string) ($linha['D024_Nome_Fantasia'] ?? ''),
+            'documentoCliente' => (string) ($linha['Documento'] ?? ''),
+            'cfop' => (string) ($linha['D006_Codigo_CFOP'] ?? ''),
+            'ordemCompra' => trim((string) ($linha['T005_Ordem_Compra'] ?? '')),
+            'prazoEntrega' => trim((string) ($linha['T005_Prazo_Entrega'] ?? '')),
+            'observacao' => trim((string) ($linha['T005_Observacao'] ?? '')),
+            // Lista e validade são os campos do form do ven002 (form.php:356 e 421). A forma não está na T005.
+            'listaPreco' => self::listaPreco($linha['T005_Flag_Lista_Preco'] ?? ''),
+            'forma' => '',
+            'validade' => trim((string) ($linha['T005_Validade_Proposta'] ?? '')),
+            'condicoes' => $condicoes,
+            'parcelas' => $parcelas['parcelas'],
+            'prazoMedio' => $parcelas['prazoMedio'],
+            'totais' => self::totais($linha, 'T005'),
+            'status' => (string) ($linha['T005_Nome_Status'] ?? ''),
+            'alcada' => '',
+            'vendedor' => (string) ($linha['Vendedor'] ?? ''),
+            'vinculos' => $vinculos,
+            'itens' => array_map(static fn (array $item): array => self::item($item, 'T006', 2), $itens),
+        );
+    }
+
+    /** @return array{id: string, item: string, codigo: string, produto: string, unidade: string, quantidade: string, precoTabela: string, desconto: string, precoVenda: string, total: string} */
+    private static function item(array $linha, string $prefixo, int $casas): array
+    {
+        return array(
+            'id' => (string) ($linha[$prefixo . '_Id'] ?? ''),
+            'item' => (string) ($linha[$prefixo . '_Item'] ?? ''),
+            'codigo' => (string) ($linha[$prefixo . '_Codigo_Produto'] ?? ''),
+            'produto' => (string) ($linha[$prefixo . '_Descricao_Produto'] ?? ''),
+            'unidade' => (string) ($linha['D037_Unidade'] ?? ''),
+            'quantidade' => self::quantidade($linha[$prefixo . '_Quantidade'] ?? '', $casas),
+            'precoTabela' => self::moeda($linha[$prefixo . '_Valor_Preco_Tabela'] ?? ''),
+            'desconto' => self::percentual($linha[$prefixo . '_Percentual_Desconto'] ?? ''),
+            'precoVenda' => self::moeda($linha[$prefixo . '_Valor_Preco_Unitario'] ?? ''),
+            'total' => self::moeda($linha[$prefixo . '_Valor_Total_Preco'] ?? ''),
+        );
+    }
+
+    /**
+     * Os totais gravados do documento: tabela (sem desconto), desconto (valor e %), produtos, frete e total.
+     *
+     * @return array{tabela: string, desconto: string, descontoPercentual: string, produtos: string, frete: string, total: string}
+     */
+    private static function totais(array $linha, string $prefixo): array
+    {
+        $tabela = (float) ($linha[$prefixo . '_Valor_Total_Produtos_Sem_Desconto'] ?? 0);
+        $desconto = (float) ($linha[$prefixo . '_Valor_Desconto'] ?? 0);
+        return array(
+            'tabela' => self::moeda($linha[$prefixo . '_Valor_Total_Produtos_Sem_Desconto'] ?? ''),
+            'desconto' => self::moeda($linha[$prefixo . '_Valor_Desconto'] ?? ''),
+            'descontoPercentual' => $tabela > 0 && $desconto > 0 ? number_format($desconto / $tabela * 100, 1, ',', '.') : '',
+            'produtos' => self::moeda($linha[$prefixo . '_Valor_Total_Produtos'] ?? ''),
+            'frete' => self::moeda($linha[$prefixo . '_Valor_Frete'] ?? ''),
+            'total' => self::moeda($linha[$prefixo . '_Valor_Total'] ?? ''),
+        );
+    }
+
+    /**
+     * As condições da faixa em que o total cai (docs/adr/0021). Sem faixa, lista vazia.
+     * false = a consulta falhou.
+     *
+     * @return list<string>|false
+     */
+    private static function condicoes($banco, float $total): array|false
+    {
+        $valor = number_format($total, 2, '.', '');
+        $linhas = $banco->consultar(
+            'SELECT c.prazos FROM fx_condicao_pagamento c'
+            . ' INNER JOIN fx_faixa_pagamento f ON f.id = c.faixa_id'
+            . ' WHERE f.valor_minimo <= ' . $valor . ' AND f.valor_maximo >= ' . $valor
+            . ' AND f.id = (SELECT id FROM fx_faixa_pagamento WHERE valor_minimo <= ' . $valor
+            . ' AND valor_maximo >= ' . $valor . ' ORDER BY valor_minimo DESC LIMIT 1)'
+            . ' ORDER BY c.ordem'
+        );
+        if ($linhas === false) {
+            return false;
+        }
+        return array_map(static fn (array $linha): string => (string) ($linha['prazos'] ?? ''), $linhas);
+    }
+
+    /**
+     * As parcelas gravadas do documento (T089 no orçamento, T090 no pedido).
+     *
+     * @return array{parcelas: list<array{numero: string, prazo: string, vencimento: string, valor: string}>, prazoMedio: string}|false
+     */
+    private static function parcelas($banco, string $tabela, string $coluna, string $id): array|false
+    {
+        $linhas = $banco->consultar(
+            'SELECT ' . $tabela . '_Numero_Parcela AS numero, ' . $tabela . '_Prazos_Dias AS prazo, '
+            . $tabela . '_Data_Vencimento AS vencimento, ' . $tabela . '_Valor_Parcela AS valor'
+            . ' FROM ' . $tabela . ' WHERE ' . $coluna . ' = ' . $id
+            . ' ORDER BY ' . $tabela . '_Numero_Parcela, ' . $tabela . '_Id'
+        );
+        if ($linhas === false) {
+            return false;
+        }
+        $parcelas = array();
+        $soma = 0.0;
+        $quantas = 0;
+        foreach ($linhas as $linha) {
+            $prazo = trim((string) ($linha['prazo'] ?? ''));
+            $parcelas[] = array(
+                'numero' => (string) ($linha['numero'] ?? ''),
+                'prazo' => $prazo,
+                'vencimento' => self::dia((string) ($linha['vencimento'] ?? '')),
+                'valor' => self::moeda($linha['valor'] ?? ''),
+            );
+            if (is_numeric($prazo)) {
+                $soma += (float) $prazo;
+                $quantas++;
+            }
+        }
+        return array(
+            'parcelas' => $parcelas,
+            'prazoMedio' => $quantas > 0 ? (string) (int) round($soma / $quantas) : '',
+        );
+    }
+
+    /** Preço 1 a 5, como o select do form (ven001/form.php:311-318). */
+    private static function listaPreco(mixed $flag): string
+    {
+        $flag = (string) $flag;
+        return in_array($flag, array('1', '2', '3', '4', '5'), true) ? 'Preço ' . $flag : '';
+    }
+
+    private static function dia(string $valor): string
+    {
+        $texto = substr(trim($valor), 0, 10);
+        if ($texto === '' || $texto === '0000-00-00') {
+            return '';
+        }
+        $data = \DateTime::createFromFormat('!Y-m-d', $texto);
+        return $data instanceof \DateTime && $data->format('Y-m-d') === $texto ? $data->format('d/m/Y') : '';
+    }
+
+    private static function moeda(mixed $valor): string
+    {
+        if ($valor === null || $valor === '') {
+            return '';
+        }
+        return number_format((float) $valor, 2, ',', '.');
+    }
+
+    private static function quantidade(mixed $valor, int $casas): string
+    {
+        if ($valor === null || $valor === '') {
+            return '';
+        }
+        return number_format((float) $valor, $casas, ',', '.');
+    }
+
+    /** O percentual de desconto do item; zero sai vazio, como na grade do legado. */
+    private static function percentual(mixed $valor): string
+    {
+        $numero = (float) $valor;
+        if ($valor === null || $valor === '' || abs($numero) < 0.005) {
+            return '';
+        }
+        return number_format($numero, 1, ',', '.');
+    }
+}

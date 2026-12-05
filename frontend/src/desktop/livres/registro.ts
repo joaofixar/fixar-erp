@@ -12,3 +12,21 @@ export type CargaDaTelaLivre = () => Promise<{ default: React.ComponentType<Prop
 export const TELAS_LIVRES: Record<string, CargaDaTelaLivre> = {
   "/fx/etc/auditoria/": () => import("./etc/auditoria"),
 };
+
+// A janela livre: a tela é a lista padrão (edicao 'livre' no contrato), e só o corpo da
+// janela de edição é um desenho próprio. O desenho monta a própria Janela — título, largura
+// e rodapé são dele — e fala pela Fonte (consulta/comando).
+export type PropsDaJanelaLivre = {
+  fonte: Fonte;
+  // A chave da linha aberta; vazia na inclusão.
+  chave: string;
+  // A aba da lista de onde a linha veio; vazia, a principal.
+  aba: string;
+  aoFechar: () => void;
+};
+
+export type CargaDaJanelaLivre = () => Promise<{ default: React.ComponentType<PropsDaJanelaLivre> }>;
+
+export const JANELAS_LIVRES: Record<string, CargaDaJanelaLivre> = {
+  "/fx/ven/crm/": () => import("./ven/crm"),
+};
