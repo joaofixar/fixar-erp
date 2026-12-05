@@ -132,6 +132,7 @@ final class GerarPedido
             . ' T003_Ordem_Compra, T003_Observacao, T003_Flag_Acp, T003_Flag_Status_Orcamento,'
             . ' T003_Flag_Lista_Preco, T003_Valor_Frete, T003_Valor_Total, T003_Valor_Total_Produtos,'
             . ' T003_Valor_Desconto, T003_Valor_Total_Produtos_Sem_Desconto, T003_Flag_Frete,'
+            . ' T003_D022_Id, T003_Nome_Transportadora, T003_D036_Id, T003_D027_Id,'
             . ' T003_Validade_Proposta, T003_Prazo_Entrega, T003_Data_Emissao,'
             . ' D024_Flag_Pre_Cadastro, D024_Flag_Transporta_Diferentes_UF'
             . ' FROM T003 LEFT JOIN D024 ON D024_Id = T003_D024_Id'
@@ -419,6 +420,10 @@ final class GerarPedido
             'T005_Flag_Lista_Preco' => Apoio::texto((string) ($cabecalho['T003_Flag_Lista_Preco'] ?? '')),
             'T005_Valor_Frete' => self::numero($cabecalho['T003_Valor_Frete'] ?? '0'),
             'T005_Flag_Frete' => Apoio::texto((string) ($cabecalho['T003_Flag_Frete'] ?? '')),
+            'T005_D022_Id' => self::idOuNulo($cabecalho['T003_D022_Id'] ?? ''),
+            'T005_Nome_Transportadora' => Apoio::texto((string) ($cabecalho['T003_Nome_Transportadora'] ?? '')),
+            'T005_D036_Id' => self::idOuNulo($cabecalho['T003_D036_Id'] ?? ''),
+            'T005_D027_Id' => self::idOuNulo($cabecalho['T003_D027_Id'] ?? ''),
             'T005_Validade_Proposta' => Apoio::texto((string) ($cabecalho['T003_Validade_Proposta'] ?? '')),
             'T005_Prazo_Entrega' => Apoio::texto((string) ($cabecalho['T003_Prazo_Entrega'] ?? '')),
             'T005_Valor_Total' => self::numero($cabecalho['T003_Valor_Total'] ?? '0'),
@@ -501,7 +506,8 @@ final class GerarPedido
         if ($emissao === '') {
             $emissao = date('Y-m-d');
         }
-        $geradas = Parcelas::aplicar($contexto, 'T090', 'T090_T005_Id', $pedido, implode('/', $prazos), $emissao, $total);
+        $portador = Apoio::id((string) ($cabecalho['T003_D027_Id'] ?? ''));
+        $geradas = Parcelas::aplicar($contexto, 'T090', 'T090_T005_Id', $pedido, implode('/', $prazos), $emissao, $total, $portador);
         if (is_string($geradas)) {
             return array();
         }
@@ -517,6 +523,13 @@ final class GerarPedido
             . Apoio::texto((string) ($anexo['T188_Nome_Arquivo'] ?? '')) . ', '
             . Apoio::texto((string) ($anexo['T188_Descricao'] ?? '')) . ', '
             . Apoio::texto((string) ($anexo['T188_Data_Hora_Upload'] ?? '')) . ')';
+    }
+
+    /** Id vazio grava NULL. O zero numérico do cabeçalho não serve para transportadora, tipo e portador. */
+    private static function idOuNulo(mixed $valor): string
+    {
+        $id = Apoio::id(trim((string) $valor));
+        return $id === '' ? 'NULL' : $id;
     }
 
     private static function numero(mixed $valor): string

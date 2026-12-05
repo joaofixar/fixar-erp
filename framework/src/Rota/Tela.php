@@ -71,6 +71,7 @@ final class Tela
             perfil: $perfil,
             configuracoes: is_array($hardness['C031'] ?? null) ? $hardness['C031'] : array(),
             ip: (string) ($hardness['ip'] ?? ''),
+            alcada: (int) ($hardness['nivelAlcada'] ?? 0),
             raiz: $raiz,
         );
         $caminhoLimpo = trim($caminho, '/');

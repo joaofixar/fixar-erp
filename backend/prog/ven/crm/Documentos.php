@@ -37,6 +37,10 @@ final class Documentos
         if (is_array($linhas) && isset($linhas[0])) {
             $nome = (string) ($linhas[0]['C007_Primeiro_Nome'] ?? '');
         }
+        $listas = $contexto->banco === null ? array('portadores' => array(), 'tipos' => array()) : self::listas($contexto->banco);
+        if ($listas === null) {
+            return array('erro' => self::FALHA);
+        }
         return array(
             'tipo' => 'orcamento',
             'id' => '',
@@ -45,17 +49,25 @@ final class Documentos
             'cliente' => '',
             'clienteId' => '',
             'documentoCliente' => '',
-            'cfop' => '',
             'ordemCompra' => '',
             'prazoEntrega' => '',
             'observacao' => '',
             'listaPreco' => '',
-            'forma' => '',
             'validade' => '',
+            'fretePorConta' => '9',
+            'transportadoraId' => '',
+            'transportadora' => '',
+            'tipoTransporteId' => '',
+            'tipoTransporte' => '',
+            'portadorId' => '',
+            'portador' => '',
+            'portadorSomenteLeitura' => false,
+            'portadores' => $listas['portadores'],
+            'tiposTransporte' => $listas['tipos'],
             'condicoes' => array(),
             'parcelas' => array(),
             'prazoMedio' => '',
-            'totais' => array('tabela' => '', 'desconto' => '', 'descontoPercentual' => '', 'produtos' => '', 'frete' => '', 'total' => ''),
+            'totais' => array('tabela' => '', 'desconto' => '', 'descontoPercentual' => '', 'produtos' => '', 'frete' => '0,00', 'total' => ''),
             'status' => 'Pendente',
             'alcada' => '',
             'aprovacao' => '',
@@ -84,31 +96,36 @@ final class Documentos
         }
         // C031 precopadraoVendaProduto (ven001/grid.php:298-302): bruto troca as colunas de preço do item.
         $precoBruto = $contexto->configuracao('precopadraoVendaProduto') === 'bruto';
+        $travaPortador = $contexto->configuracao('desabilitarEdicaoPortador') === 'S' && $contexto->alcada !== 4;
         if ($tipo === 'orcamento') {
-            return self::orcamento($banco, $contexto->empresa, $id, $precoBruto, $contexto->configuracao('bloqueioOrcamentoConfirmado') === 'S');
+            return self::orcamento($banco, $contexto->empresa, $id, $precoBruto, $contexto->configuracao('bloqueioOrcamentoConfirmado') === 'S', $travaPortador);
         }
         if ($tipo === 'pedido') {
-            return self::pedido($banco, $contexto->empresa, $id, $precoBruto);
+            return self::pedido($banco, $contexto->empresa, $id, $precoBruto, $travaPortador);
         }
         return null;
     }
 
     /** @param \Fx\Framework\Banco\Conexao $banco */
-    private static function orcamento($banco, int $empresa, string $id, bool $precoBruto, bool $bloqueiaIncluir): ?array
+    private static function orcamento($banco, int $empresa, string $id, bool $precoBruto, bool $bloqueiaIncluir, bool $travaPortador): ?array
     {
         // O documento do cliente como na tela de clientes (prog/cad/d024/Lista.php); ordem de compra,
         // prazo de entrega e observação são os campos do form do ven001 (form.php:325-333). Os totais
         // são as colunas gravadas da T003: tabela (sem desconto), desconto, produtos, frete e total.
         $linhas = $banco->consultar(
-            'SELECT T003_Id, T003_D024_Id, T003_Data_Emissao, D024_Nome_Fantasia, D006_Codigo_CFOP, T003_Valor_Total,'
+            'SELECT T003_Id, T003_D024_Id, T003_Data_Emissao, D024_Nome_Fantasia, T003_Valor_Total,'
             . " IF(D024_Flag_Pessoa_Fisica_Juridica = 'F', D024_Cpf, D024_Cnpj) AS Documento,"
             . ' T003_Ordem_Compra, T003_Prazo_Entrega, T003_Observacao,'
-            . ' T003_Flag_Lista_Preco, T003_Forma_Pagamento, T003_Validade_Proposta,'
+            . ' T003_Flag_Lista_Preco, T003_Validade_Proposta,'
             . ' T003_Valor_Total_Produtos_Sem_Desconto, T003_Valor_Desconto, T003_Valor_Total_Produtos, T003_Valor_Frete,'
+            . ' T003_Flag_Frete, T003_D022_Id, T003_D036_Id, T003_D027_Id, D024_D027_Id,'
+            . ' D022_Nome_Empresa AS Transportadora, D036_Tipo_Transporte AS TipoTransporte, D027_Portador AS Portador,'
             . ' T003_Flag_Status_Orcamento, T003_Liberou_Alcada_Observacao_Nao_Liberado, Vendedor.C007_Primeiro_Nome AS Vendedor'
             . ' FROM T003'
             . ' LEFT JOIN D024 ON D024_Id = T003_D024_Id'
-            . ' LEFT JOIN D006 ON D006_Id = T003_D006_Id'
+            . ' LEFT JOIN D022 ON D022_Id = T003_D022_Id'
+            . ' LEFT JOIN D036 ON D036_Id = T003_D036_Id'
+            . ' LEFT JOIN D027 ON D027_Id = T003_D027_Id'
             . ' LEFT JOIN C007 AS Vendedor ON Vendedor.C007_Id = T003_C007_Id_Vendedor_Interno'
             . ' WHERE T003_Id = ' . $id . ' AND T003_C004_Id = ' . $empresa
         );
@@ -128,8 +145,10 @@ final class Documentos
             . ' D009_Quantidade_Estoque_Liquido AS Estoque, D009_Quantidade_OC AS OC,'
             . ' unPadrao.D037_Unidade, T004_Quantidade,'
             . ' T004_Valor_Preco_Tabela, T004_Percentual_Desconto, T004_Valor_Preco_Unitario, T004_Valor_Total_Preco,'
-            . ' T004_Valor_Preco_Original_Bruto, T004_Percentual_Desconto_Bruto, T004_Valor_Preco_Bruto'
+            . ' T004_Valor_Preco_Original_Bruto, T004_Percentual_Desconto_Bruto, T004_Valor_Preco_Bruto,'
+            . ' CfopItem.D006_Codigo_CFOP AS CfopItem'
             . ' FROM T004 LEFT JOIN D037 AS unPadrao ON unPadrao.D037_Id = T004_D037_Id'
+            . ' LEFT JOIN D006 AS CfopItem ON CfopItem.D006_Id = T004_D006_Id'
             . ' LEFT JOIN D009 ON D009_Id = T004_D009_Id'
             . ' LEFT JOIN D049 ON D049_Id = D009_D049_Id'
             . ' LEFT JOIN D082 ON D082_Id = D049_D082_Id'
@@ -149,13 +168,11 @@ final class Documentos
             'cliente' => (string) ($linha['D024_Nome_Fantasia'] ?? ''),
             'clienteId' => (string) ($linha['T003_D024_Id'] ?? ''),
             'documentoCliente' => (string) ($linha['Documento'] ?? ''),
-            'cfop' => (string) ($linha['D006_Codigo_CFOP'] ?? ''),
             'ordemCompra' => trim((string) ($linha['T003_Ordem_Compra'] ?? '')),
             'prazoEntrega' => trim((string) ($linha['T003_Prazo_Entrega'] ?? '')),
             'observacao' => trim((string) ($linha['T003_Observacao'] ?? '')),
-            // Lista, forma e validade são os campos do form do ven001 (form.php:311, 321 e 326).
+            // Lista e validade são os campos do form do ven001 (form.php:311 e 326). A forma de pagamento não volta.
             'listaPreco' => self::listaPreco($linha['T003_Flag_Lista_Preco'] ?? ''),
-            'forma' => trim((string) ($linha['T003_Forma_Pagamento'] ?? '')),
             'validade' => trim((string) ($linha['T003_Validade_Proposta'] ?? '')),
             'condicoes' => $condicoes,
             'parcelas' => $parcelas['parcelas'],
@@ -192,24 +209,32 @@ final class Documentos
             ? array('permitido' => false, 'motivo' => Apoio::JA_GEROU)
             : array('permitido' => true);
         $documento['aprovar'] = array('permitido' => true);
-        return Anexos::completar($banco, $documento, (string) ($linha['T003_D024_Id'] ?? ''), 'T188', 'T188_T003_Id', $id);
+        $listas = self::listas($banco);
+        if ($listas === null) {
+            return array('erro' => self::FALHA);
+        }
+        return Anexos::completar($banco, self::comFrete($documento, $linha, 'T003', $travaPortador, $listas), (string) ($linha['T003_D024_Id'] ?? ''), 'T188', 'T188_T003_Id', $id);
     }
 
     /** @param \Fx\Framework\Banco\Conexao $banco */
-    private static function pedido($banco, int $empresa, string $id, bool $precoBruto): ?array
+    private static function pedido($banco, int $empresa, string $id, bool $precoBruto, bool $travaPortador): ?array
     {
         // Os mesmos campos do form do ven002 (form.php:235), o documento do cliente da D024 e os
         // totais gravados da T005, espelhos dos da T003.
         $linhas = $banco->consultar(
-            'SELECT T005_Id, T005_T003_Id, T005_D024_Id, T005_Flag_Status, T005_Data_Emissao, D024_Nome_Fantasia, D006_Codigo_CFOP, T005_Valor_Total,'
+            'SELECT T005_Id, T005_T003_Id, T005_D024_Id, T005_Flag_Status, T005_Data_Emissao, D024_Nome_Fantasia, T005_Valor_Total,'
             . " IF(D024_Flag_Pessoa_Fisica_Juridica = 'F', D024_Cpf, D024_Cnpj) AS Documento,"
             . ' T005_Ordem_Compra, T005_Prazo_Entrega, T005_Observacao,'
             . ' T005_Flag_Lista_Preco, T005_Validade_Proposta,'
             . ' T005_Valor_Total_Produtos_Sem_Desconto, T005_Valor_Desconto, T005_Valor_Total_Produtos, T005_Valor_Frete,'
+            . ' T005_Flag_Frete, T005_D022_Id, T005_D036_Id, T005_D027_Id, D024_D027_Id,'
+            . ' D022_Nome_Empresa AS Transportadora, D036_Tipo_Transporte AS TipoTransporte, D027_Portador AS Portador,'
             . ' T005_Nome_Status, Vendedor.C007_Primeiro_Nome AS Vendedor'
             . ' FROM T005'
             . ' LEFT JOIN D024 ON D024_Id = T005_D024_Id'
-            . ' LEFT JOIN D006 ON D006_Id = T005_D006_Id'
+            . ' LEFT JOIN D022 ON D022_Id = T005_D022_Id'
+            . ' LEFT JOIN D036 ON D036_Id = T005_D036_Id'
+            . ' LEFT JOIN D027 ON D027_Id = T005_D027_Id'
             . ' LEFT JOIN C007 AS Vendedor ON Vendedor.C007_Id = T005_C007_Id_Vendedor_Interno'
             . ' WHERE T005_Id = ' . $id . ' AND T005_C004_Id = ' . $empresa
         );
@@ -227,8 +252,10 @@ final class Documentos
             . ' T006_Quantidade_Estoque AS Estoque, T006_Quantidade_OC AS OC, T006_Quantidade_OP AS OP,'
             . ' unPadrao.D037_Unidade, T006_Quantidade,'
             . ' T006_Valor_Preco_Tabela, T006_Percentual_Desconto, T006_Valor_Preco_Unitario, T006_Valor_Total_Preco,'
-            . ' T006_Valor_Preco_Original_Bruto, T006_Percentual_Desconto_Bruto, T006_Valor_Preco_Bruto'
+            . ' T006_Valor_Preco_Original_Bruto, T006_Percentual_Desconto_Bruto, T006_Valor_Preco_Bruto,'
+            . ' CfopItem.D006_Codigo_CFOP AS CfopItem'
             . ' FROM T006 LEFT JOIN D037 AS unPadrao ON unPadrao.D037_Id = T006_D037_Id'
+            . ' LEFT JOIN D006 AS CfopItem ON CfopItem.D006_Id = T006_D006_Id'
             . ' LEFT JOIN D009 ON D009_Id = T006_D009_Id'
             . ' LEFT JOIN D049 ON D049_Id = D009_D049_Id'
             . ' LEFT JOIN D082 ON D082_Id = D049_D082_Id'
@@ -253,13 +280,11 @@ final class Documentos
             'cliente' => (string) ($linha['D024_Nome_Fantasia'] ?? ''),
             'clienteId' => (string) ($linha['T005_D024_Id'] ?? ''),
             'documentoCliente' => (string) ($linha['Documento'] ?? ''),
-            'cfop' => (string) ($linha['D006_Codigo_CFOP'] ?? ''),
             'ordemCompra' => trim((string) ($linha['T005_Ordem_Compra'] ?? '')),
             'prazoEntrega' => trim((string) ($linha['T005_Prazo_Entrega'] ?? '')),
             'observacao' => trim((string) ($linha['T005_Observacao'] ?? '')),
-            // Lista e validade são os campos do form do ven002 (form.php:356 e 421). A forma não está na T005.
+            // Lista e validade são os campos do form do ven002 (form.php:356 e 421).
             'listaPreco' => self::listaPreco($linha['T005_Flag_Lista_Preco'] ?? ''),
-            'forma' => '',
             'validade' => trim((string) ($linha['T005_Validade_Proposta'] ?? '')),
             'condicoes' => $condicoes,
             'parcelas' => $parcelas['parcelas'],
@@ -286,7 +311,11 @@ final class Documentos
             ? array('permitido' => true)
             : array('permitido' => false, 'motivo' => Apoio::PEDIDO_FECHADO);
         $documento['editarItens'] = $documento['gravar'];
-        return Anexos::completar($banco, $documento, (string) ($linha['T005_D024_Id'] ?? ''), 'T167', 'T167_T005_Id', $id);
+        $listas = self::listas($banco);
+        if ($listas === null) {
+            return array('erro' => self::FALHA);
+        }
+        return Anexos::completar($banco, self::comFrete($documento, $linha, 'T005', $travaPortador, $listas), (string) ($linha['T005_D024_Id'] ?? ''), 'T167', 'T167_T005_Id', $id);
     }
 
     /**
@@ -319,6 +348,7 @@ final class Documentos
             'desconto' => self::percentual($desconto),
             'precoVenda' => self::moeda($preco),
             'total' => self::moeda($total),
+            'cfop' => trim((string) ($linha['CfopItem'] ?? '')),
         );
     }
 
@@ -443,5 +473,60 @@ final class Documentos
             return '';
         }
         return number_format($numero, 1, ',', '.');
+    }
+
+    /**
+     * @param array<string, mixed> $documento
+     * @param array<string, mixed> $linha
+     * @param array{portadores: list<array{valor: string, rotulo: string}>, tipos: list<array{valor: string, rotulo: string}>} $listas
+     * @return array<string, mixed>
+     */
+    private static function comFrete(array $documento, array $linha, string $prefixo, bool $trava, array $listas): array
+    {
+        $flag = trim((string) ($linha[$prefixo . '_Flag_Frete'] ?? ''));
+        $documento['fretePorConta'] = in_array($flag, array('0', '1', '2', '3', '4', '9'), true) ? $flag : '';
+        $documento['transportadoraId'] = trim((string) ($linha[$prefixo . '_D022_Id'] ?? ''));
+        $documento['transportadora'] = trim((string) ($linha['Transportadora'] ?? ''));
+        $documento['tipoTransporteId'] = trim((string) ($linha[$prefixo . '_D036_Id'] ?? ''));
+        $documento['tipoTransporte'] = trim((string) ($linha['TipoTransporte'] ?? ''));
+        $documento['portadorId'] = trim((string) ($linha[$prefixo . '_D027_Id'] ?? ''));
+        $documento['portador'] = trim((string) ($linha['Portador'] ?? ''));
+        $documento['portadorSomenteLeitura'] = $trava && trim((string) ($linha['D024_D027_Id'] ?? '')) !== '';
+        $documento['portadores'] = $listas['portadores'];
+        $documento['tiposTransporte'] = $listas['tipos'];
+        return $documento;
+    }
+
+    /**
+     * @return array{portadores: list<array{valor: string, rotulo: string}>, tipos: list<array{valor: string, rotulo: string}>}|null
+     */
+    private static function listas($banco): ?array
+    {
+        $portadores = $banco->consultar(
+            "SELECT D027_Id, D027_Portador FROM D027 WHERE D027_Flag_Ativo = 'S' AND D027_Flag_Exibe_CRM = 'S' ORDER BY D027_Portador"
+        );
+        $tipos = $banco->consultar('SELECT D036_Id, D036_Tipo_Transporte FROM D036 ORDER BY D036_Tipo_Transporte');
+        if ($portadores === false || $tipos === false) {
+            return null;
+        }
+        $opcoesPortador = array();
+        foreach ($portadores as $linha) {
+            $rotulo = trim((string) ($linha['D027_Portador'] ?? ''));
+            $valor = trim((string) ($linha['D027_Id'] ?? ''));
+            if ($rotulo === '' || $valor === '') {
+                continue;
+            }
+            $opcoesPortador[] = array('valor' => $valor, 'rotulo' => $rotulo);
+        }
+        $opcoesTipo = array();
+        foreach ($tipos as $linha) {
+            $rotulo = trim((string) ($linha['D036_Tipo_Transporte'] ?? ''));
+            $valor = trim((string) ($linha['D036_Id'] ?? ''));
+            if ($rotulo === '' || $valor === '') {
+                continue;
+            }
+            $opcoesTipo[] = array('valor' => $valor, 'rotulo' => $rotulo);
+        }
+        return array('portadores' => $opcoesPortador, 'tipos' => $opcoesTipo);
     }
 }

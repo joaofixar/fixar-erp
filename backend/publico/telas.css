@@ -163,6 +163,9 @@
   .tw\:my-0\.5 {
     margin-block: calc(var(--tw-spacing) * 0.5);
   }
+  .tw\:ms-auto {
+    margin-inline-start: auto;
+  }
   .tw\:mt-2 {
     margin-top: calc(var(--tw-spacing) * 2);
   }
@@ -231,6 +234,12 @@
   }
   .tw\:h-\(--fx-aba\) {
     height: var(--fx-aba);
+  }
+  .tw\:h-6 {
+    height: calc(var(--tw-spacing) * 6);
+  }
+  .tw\:h-\[calc\(100\%-4rem\)\] {
+    height: calc(100% - 4rem);
   }
   .tw\:h-campo {
     height: var(--fx-campo);
@@ -326,6 +335,9 @@
   .tw\:resize-y {
     resize: vertical;
   }
+  .tw\:list-none {
+    list-style-type: none;
+  }
   .tw\:grid-cols-2 {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -403,9 +415,6 @@
   }
   .tw\:gap-y-2\.5 {
     row-gap: calc(var(--tw-spacing) * 2.5);
-  }
-  .tw\:self-start {
-    align-self: flex-start;
   }
   .tw\:truncate {
     overflow: hidden;

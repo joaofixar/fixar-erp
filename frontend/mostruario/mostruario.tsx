@@ -21,6 +21,7 @@ import {
   MASCARAS,
   Paginacao,
   Procura,
+  LinhaDoTempo,
   Tecla,
   TelaDeLista,
   TelaLivre,
@@ -202,6 +203,25 @@ function Campos() {
           ]}
         />
       </Campo>
+      <Campo rotulo="Procura no servidor" nome="procura-servidor" descricao="A lista é a resposta da busca. Sem casar, diz que nada casou.">
+        <Procura
+          aoBuscar={async (texto) => {
+            const pedaco = texto.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+            return [
+              { valor: "fl", rotulo: "FLORIANÓPOLIS" },
+              { valor: "jv", rotulo: "JOINVILLE" },
+              { valor: "sj", rotulo: "SÃO JOSÉ" },
+              { valor: "sp", rotulo: "SÃO PAULO" },
+            ].filter((opcao) => opcao.rotulo.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().includes(pedaco));
+          }}
+          opcoes={[]}
+          placeholder="Cidade"
+          semResultado="Nada casou."
+        />
+      </Campo>
+      <Campo rotulo="Procura desabilitada" nome="procura-off" desabilitado>
+        <Procura disabled defaultValue="sp" opcoes={[{ valor: "sp", rotulo: "SÃO PAULO" }]} />
+      </Campo>
       <Campo rotulo="Somente leitura" nome="leitura" descricao="O valor vai no envio, mas não muda.">
         <Entrada readOnly defaultValue="FIXAR INDUSTRIAL" />
       </Campo>
@@ -276,6 +296,7 @@ function CancelarDaJanela() {
 
 function JanelaSolta() {
   const [aberta, setAberta] = React.useState(false);
+  const [alta, setAlta] = React.useState(false);
   const [suja, setSuja] = React.useState(false);
   const fechar = () => {
     setAberta(false);
@@ -306,6 +327,12 @@ function JanelaSolta() {
         <Campo rotulo="Observação" nome="observacao">
           <Entrada onValueChange={() => setSuja(true)} />
         </Campo>
+      </Janela>
+      <Botao className="tw:mt-3" onClick={() => setAlta(true)}>
+        Abrir janela alta
+      </Botao>
+      <Janela aberta={alta} alta titulo="Janela alta" largura={420} aoFechar={() => setAlta(false)} rodape={<Botao onClick={() => setAlta(false)}>Fechar</Botao>}>
+        <p>A janela ocupa a altura da moldura. O que sobra rola no miolo.</p>
       </Janela>
     </div>
   );
@@ -459,6 +486,14 @@ function Mostruario() {
       </Secao>
       <Secao id="janela" titulo="Janela">
         <JanelaSolta />
+      </Secao>
+      <Secao id="linha-do-tempo" titulo="Linha do tempo">
+        <LinhaDoTempo
+          eventos={[
+            { quando: "04/12/2026 10:40", quem: "ANA", texto: "Gerou o Pedido Nº 9." },
+            { quando: "04/12/2026 09:12", quem: "ANA", texto: "Incluiu o Orçamento." },
+          ]}
+        />
       </Secao>
       <Secao id="abas" titulo="Abas">
         <Abas

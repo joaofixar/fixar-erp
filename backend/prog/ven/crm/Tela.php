@@ -58,6 +58,7 @@ final class Tela extends Base
             'novo' => Documentos::novo($contexto),
             'produtos' => Itens::procurar($contexto, $dados),
             'clientes' => Cabecalho::procurar($contexto, $dados),
+            'transportadoras' => Cabecalho::transportadoras($contexto, $dados),
             'arquivo' => Anexos::abrir($contexto, $dados),
             default => null,
         };

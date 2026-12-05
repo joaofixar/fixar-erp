@@ -105,6 +105,7 @@ $hardness = array(
     'usuarioAtual' => $usuario,
     'c029Ids' => array_fill_keys($permissoes, true),
     'ip' => (string) ($_SERVER['REMOTE_ADDR'] ?? ''),
+    'nivelAlcada' => (int) ($_SESSION['nivelAlcadaUsuarioSistema'] ?? 0),
 );
 if ($banco !== null && $empresa > 0) {
     $configuracoes = $banco->consultar('SELECT C031_Campo, C031_Valor FROM C031 WHERE C031_C004_Id = ' . $empresa);

@@ -9,6 +9,7 @@ export { AreaDeTexto, Campo, Entrada } from "./componentes/Campo";
 export { Escolha } from "./componentes/Escolha";
 export { Grade, type ColunaDaGrade, type ControleDaGrade, type LinhaDaGrade } from "./componentes/Grade";
 export { Janela, useJanela } from "./componentes/Janela";
+export { LinhaDoTempo, type EventoDaLinha } from "./componentes/LinhaDoTempo";
 export { Paginacao } from "./componentes/Paginacao";
 export { Procura } from "./componentes/Procura";
 export { Tecla } from "./componentes/Tecla";

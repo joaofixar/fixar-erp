@@ -19,6 +19,8 @@ final class Contexto
         /** @var array<string, string> C031: campo => valor da empresa atual */
         public array $configuracoes = array(),
         public string $ip = '',
+        /** $g['nivelAlcada']. 4 é a alçada que edita o portador travado. */
+        public int $alcada = 0,
         /** Raiz do Hardness, para o Leitor; null usa src/hardness3. */
         public ?string $raiz = null,
     ) {

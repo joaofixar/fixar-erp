@@ -11,10 +11,12 @@ import * as z from "zod/mini";
 import { ATALHOS } from "../../atalhos";
 import { Aviso } from "../../componentes/Aviso";
 import { Botao } from "../../componentes/Botao";
-import { Campo, Entrada } from "../../componentes/Campo";
+import { AreaDeTexto, Campo, Entrada } from "../../componentes/Campo";
 import { Escolha } from "../../componentes/Escolha";
 import { Grade, type ColunaDaGrade } from "../../componentes/Grade";
 import { Janela } from "../../componentes/Janela";
+import { LinhaDoTempo } from "../../componentes/LinhaDoTempo";
+import { Procura } from "../../componentes/Procura";
 import { Tecla } from "../../componentes/Tecla";
 import { Vazio } from "../../componentes/Vazio";
 import { GUARDADO, Opcoes, mensagemDe, type Fonte, type Gravacao } from "../../tela/contrato";
@@ -30,13 +32,21 @@ const Documento = z.object({
   cliente: z.string(),
   clienteId: z.optional(z.string()),
   documentoCliente: z.string(),
-  cfop: z.string(),
   ordemCompra: z.string(),
   prazoEntrega: z.string(),
   observacao: z.string(),
   listaPreco: z.string(),
-  forma: z.string(),
   validade: z.string(),
+  fretePorConta: z.optional(z.string()),
+  transportadoraId: z.optional(z.string()),
+  transportadora: z.optional(z.string()),
+  tipoTransporteId: z.optional(z.string()),
+  tipoTransporte: z.optional(z.string()),
+  portadorId: z.optional(z.string()),
+  portador: z.optional(z.string()),
+  portadorSomenteLeitura: z.optional(z.boolean()),
+  portadores: z.optional(z.array(z.object({ valor: z.string(), rotulo: z.string() }))),
+  tiposTransporte: z.optional(z.array(z.object({ valor: z.string(), rotulo: z.string() }))),
   condicoes: z.array(z.string()),
   parcelas: z.array(z.object({ numero: z.string(), prazo: z.string(), vencimento: z.string(), valor: z.string() })),
   prazoMedio: z.string(),
@@ -89,10 +99,25 @@ const Documento = z.object({
       desconto: z.string(),
       precoVenda: z.string(),
       total: z.string(),
+      cfop: z.optional(z.string()),
     }),
   ),
 });
 type Documento = z.infer<typeof Documento>;
+
+// Os rótulos do select de frete do ven001 (form.php:338-347). "Remetente", não "emitente".
+const FRETE = [
+  { valor: "0", rotulo: "0 - Contratação por conta do Remetente" },
+  { valor: "1", rotulo: "1 - Contratação por conta do Destinatário" },
+  { valor: "2", rotulo: "2 - Contratação por conta de Terceiros" },
+  { valor: "3", rotulo: "3 - Próprio por conta do Remetente" },
+  { valor: "4", rotulo: "4 - Próprio por conta do Destinatário" },
+  { valor: "9", rotulo: "9 - Sem frete" },
+];
+
+function freteEditavel(flag: string): boolean {
+  return flag === "0" || flag === "1" || flag === "2" || flag === "3" || flag === "4";
+}
 
 type Tipo = "orcamento" | "pedido";
 type Aberto = { tipo: Tipo; id: string };
@@ -127,6 +152,7 @@ function colunasDoItem(documento: Documento): ColunaDaGrade[] {
     { id: "item", rotulo: "It", estreita: true },
     { id: "codigo", rotulo: "Código", estreita: true },
     { id: "produto", rotulo: "Produto" },
+    { id: "cfop", rotulo: "CFOP", estreita: true },
     ...meio,
     { id: "unidade", rotulo: "Un", estreita: true },
     { id: "quantidade", rotulo: "Qtde", ...direita },
@@ -136,7 +162,7 @@ function colunasDoItem(documento: Documento): ColunaDaGrade[] {
 
 function celulasDoItem(documento: Documento, item: Documento["itens"][number]): string[] {
   const meio = documento.tipo === "pedido" ? [item.marca, item.oc, item.op, item.estoque] : [item.marca, item.oc, item.estoque];
-  return [item.item, item.codigo, item.produto, ...meio, item.unidade, item.quantidade, item.precoTabela, item.desconto, item.precoVenda, item.total];
+  return [item.item, item.codigo, item.produto, item.cfop ?? "", ...meio, item.unidade, item.quantidade, item.precoTabela, item.desconto, item.precoVenda, item.total];
 }
 
 // A cor da bolinha da etiqueta de status (os rótulos do campoStatus,
@@ -177,37 +203,17 @@ function Leitura({ rotulo, valor, span }: { rotulo: string; valor: string; span:
 }
 
 // O cabeçalho do documento, no arranjo largo da variante B: duas linhas de 12 colunas.
-function Condicao({ documento }: { documento: Documento }) {
-  if (documento.condicoes.length === 0) {
-    return <Leitura rotulo="Condição de pagamento" valor="Não há condição para este valor." span="tw:col-span-4" />;
-  }
-  return (
-    <Campo nome="Condição de pagamento" rotulo="Condição de pagamento" className="tw:col-span-4" desabilitado>
-      <Escolha
-        disabled
-        opcoes={documento.condicoes.map((condicao) => ({ valor: condicao, rotulo: condicao }))}
-        placeholder="Escolha a condição"
-      />
-    </Campo>
-  );
-}
-
 function Cabecalho({ documento }: { documento: Documento }) {
   return (
-    <div className="tw:grid tw:grid-cols-12 tw:gap-x-3 tw:gap-y-2.5">
+    <div className="tw:grid tw:shrink-0 tw:grid-cols-12 tw:gap-x-3 tw:gap-y-2.5">
       <Leitura rotulo="Cliente" valor={documento.cliente} span="tw:col-span-5" />
+      <Leitura rotulo="CNPJ/CPF" valor={documento.documentoCliente} span="tw:col-span-3" />
       <Leitura rotulo="Lista de preço" valor={documento.listaPreco} span="tw:col-span-2" />
-      <Leitura rotulo="Vendedor" valor={documento.vendedor} span="tw:col-span-3" />
+      <Leitura rotulo="Vendedor" valor={documento.vendedor} span="tw:col-span-2" />
       <Leitura rotulo="Emissão" valor={documento.emissao} span="tw:col-span-2" />
-      <Condicao documento={documento} />
-      <Leitura rotulo="Forma de pagamento" valor={documento.forma} span="tw:col-span-3" />
       <Leitura rotulo="Validade" valor={documento.validade} span="tw:col-span-2" />
-      <Leitura rotulo="Frete" valor={documento.totais.frete} span="tw:col-span-1" />
-      <Leitura rotulo="CNPJ/CPF" valor={documento.documentoCliente} span="tw:col-span-2" />
-      <Leitura rotulo="CFOP" valor={documento.cfop} span="tw:col-span-2" />
-      <Leitura rotulo="Ordem de compra" valor={documento.ordemCompra} span="tw:col-span-3" />
-      <Leitura rotulo="Prazo de entrega" valor={documento.prazoEntrega} span="tw:col-span-2" />
-      <Leitura rotulo="Observação" valor={documento.observacao} span="tw:col-span-5" />
+      <Leitura rotulo="Ordem de compra" valor={documento.ordemCompra} span="tw:col-span-4" />
+      <Leitura rotulo="Prazo de entrega" valor={documento.prazoEntrega} span="tw:col-span-4" />
     </div>
   );
 }
@@ -231,8 +237,7 @@ function EntradaDeItem({
   aoMudar,
   aoEnviar,
   produtoRef,
-  opcoes,
-  aoProcurar,
+  aoBuscarProduto,
 }: {
   editavel: boolean;
   motivo: string;
@@ -240,12 +245,11 @@ function EntradaDeItem({
   aoMudar: (item: ItemRascunho) => void;
   aoEnviar: () => void;
   produtoRef: React.RefObject<HTMLDivElement | null>;
-  opcoes: { valor: string; rotulo: string }[];
-  aoProcurar: (texto: string) => void;
+  aoBuscarProduto: (texto: string) => Promise<{ valor: string; rotulo: string }[]>;
 }) {
   if (!editavel) {
     return (
-      <div className="tw:rounded-md tw:border tw:border-line tw:bg-header tw:p-2">
+      <div className="tw:shrink-0 tw:rounded-md tw:border tw:border-line tw:bg-header tw:p-2">
         <div className="tw:grid tw:grid-cols-[minmax(0,1fr)_96px_80px_112px_112px_auto] tw:items-end tw:gap-2">
           <Campo nome="Produto" rotulo="Produto" desabilitado>
             <Entrada disabled placeholder="Código ou descrição" />
@@ -271,7 +275,7 @@ function EntradaDeItem({
   }
   return (
     <form
-      className="tw:rounded-md tw:border tw:border-line tw:bg-header tw:p-2"
+      className="tw:shrink-0 tw:rounded-md tw:border tw:border-line tw:bg-header tw:p-2"
       onSubmit={(evento) => {
         evento.preventDefault();
         aoEnviar();
@@ -280,12 +284,19 @@ function EntradaDeItem({
       <div className="tw:grid tw:grid-cols-[minmax(0,1fr)_96px_80px_112px_112px_auto] tw:items-end tw:gap-2">
         <div ref={produtoRef}>
           <Campo nome="Produto" rotulo="Produto">
-            <Entrada
-              value={item.texto}
+            <Procura
+              key={item.id + ":" + (item.produto || item.texto)}
+              aoBuscar={aoBuscarProduto}
+              opcoes={item.texto === "" ? [] : [{ valor: item.produto || "atual", rotulo: item.texto }]}
+              defaultValue={item.produto || (item.texto === "" ? "" : "atual")}
               placeholder="Código ou descrição"
-              onChange={(evento) => {
-                aoMudar({ ...item, texto: evento.target.value, produto: "" });
-                aoProcurar(evento.target.value);
+              semResultado="Nada casou."
+              aoMudar={(valor, rotulo) => {
+                if (valor === "" || valor === "atual") {
+                  aoMudar({ ...item, produto: "", texto: valor === "atual" ? item.texto : "" });
+                  return;
+                }
+                aoMudar({ ...item, produto: valor, texto: rotulo ?? "" });
               }}
             />
           </Campo>
@@ -304,22 +315,6 @@ function EntradaDeItem({
         </Campo>
         <Botao type="submit">{item.id ? "Alterar" : "Incluir"}</Botao>
       </div>
-      {opcoes.length > 0 && item.produto === "" && (
-        <div className="tw:mt-1 tw:flex tw:flex-col tw:items-start">
-          {opcoes.map((opcao) => (
-            <Botao
-              key={opcao.valor}
-              type="button"
-              onClick={() => {
-                aoMudar({ ...item, produto: opcao.valor, texto: opcao.rotulo });
-                aoProcurar("");
-              }}
-            >
-              {opcao.rotulo}
-            </Botao>
-          ))}
-        </div>
-      )}
     </form>
   );
 }
@@ -358,23 +353,39 @@ function Totais({ totais }: { totais: Documento["totais"] }) {
   );
 }
 
-// O painel lateral da variante B: badges, alçada, totais, documentos ligados e o histórico.
+function comAtual(opcoes: { valor: string; rotulo: string }[], valor: string, rotulo: string): { valor: string; rotulo: string }[] {
+  if (valor === "" || rotulo === "" || opcoes.some((opcao) => opcao.valor === valor)) return opcoes;
+  return [{ valor, rotulo }, ...opcoes];
+}
+
+// O painel: frete, parcelas, observação, totais, alçada, documentos e o histórico.
 function Painel({
   documento,
   aoAbrir,
   aoParcela,
+  editavel,
+  campos,
+  aoCampos,
+  aoBuscarTransportadora,
 }: {
   documento: Documento;
   aoAbrir: (tipo: Tipo, id: string) => void;
   aoParcela?: (numero: string, campos: Record<string, string>) => void;
+  editavel: boolean;
+  campos: Campos;
+  aoCampos: (campos: Campos) => void;
+  aoBuscarTransportadora: (texto: string) => Promise<{ valor: string; rotulo: string }[]>;
 }) {
   const dentro = documento.aprovacao === "Não exige";
   const nota = documento.alcada !== "";
   const eventos = documento.historico;
+  const freteAberto = editavel && freteEditavel(campos.fretePorConta);
+  const portadores = comAtual(documento.portadores ?? [], campos.portadorId, documento.portador ?? "");
+  const tipos = comAtual(documento.tiposTransporte ?? [], campos.tipoTransporteId, documento.tipoTransporte ?? "");
   return (
     <aside
       aria-label="Resumo do documento"
-      className="tw:flex tw:w-75 tw:shrink-0 tw:flex-col tw:gap-4 tw:self-start tw:rounded-lg tw:border tw:border-line tw:bg-header tw:p-2.5"
+      className="tw:flex tw:w-75 tw:shrink-0 tw:flex-col tw:gap-4 tw:overflow-auto tw:rounded-lg tw:border tw:border-line tw:bg-header tw:p-2.5"
     >
       <div className="tw:flex tw:flex-wrap tw:items-center tw:gap-1.5">
         <Etiqueta cor={corDoStatus(documento)}>{documento.status || "—"}</Etiqueta>
@@ -388,10 +399,84 @@ function Painel({
           {nota && <p className="tw:text-danger">{documento.alcada}</p>}
         </Secao>
       )}
-      <Secao titulo="Totais">
-        <Totais totais={documento.totais} />
+      <Secao titulo="Frete">
+        <Campo nome="Frete por conta" rotulo="Por conta de quem" desabilitado={!editavel}>
+          <Escolha
+            key={documento.tipo + documento.id + ":" + (documento.fretePorConta ?? "")}
+            disabled={!editavel}
+            opcoes={FRETE}
+            defaultValue={campos.fretePorConta}
+            placeholder="Selecione"
+            aoMudar={(valor) => {
+              if (valor === "9") {
+                aoCampos({ ...campos, fretePorConta: "9", frete: "0,00", transportadoraId: "", transportadora: "", tipoTransporteId: "" });
+                return;
+              }
+              aoCampos({ ...campos, fretePorConta: valor });
+            }}
+          />
+        </Campo>
+        <Campo nome="Valor do frete" rotulo="Valor" desabilitado={!freteAberto}>
+          <Entrada
+            numero
+            disabled={!freteAberto}
+            value={campos.frete}
+            onChange={(evento) => aoCampos({ ...campos, frete: evento.target.value })}
+          />
+        </Campo>
+        <Campo nome="Transportadora" rotulo="Transportadora" desabilitado={!freteAberto}>
+          <Procura
+            key={documento.id + ":" + campos.fretePorConta + ":" + campos.transportadoraId}
+            disabled={!freteAberto}
+            aoBuscar={aoBuscarTransportadora}
+            opcoes={campos.transportadoraId === "" ? [] : [{ valor: campos.transportadoraId, rotulo: campos.transportadora }]}
+            defaultValue={campos.transportadoraId}
+            placeholder="Nome da transportadora"
+            semResultado="Nada casou."
+            aoMudar={(valor, rotulo) => aoCampos({ ...campos, transportadoraId: valor, transportadora: rotulo ?? "" })}
+          />
+        </Campo>
+        <Campo nome="Tipo de transporte" rotulo="Tipo" desabilitado={!freteAberto}>
+          <Escolha
+            key={documento.id + ":" + campos.fretePorConta + ":" + campos.tipoTransporteId}
+            disabled={!freteAberto}
+            opcoes={tipos}
+            defaultValue={campos.tipoTransporteId}
+            placeholder="Selecione"
+            aoMudar={(valor) => aoCampos({ ...campos, tipoTransporteId: valor })}
+          />
+        </Campo>
       </Secao>
       <Secao titulo={documento.prazoMedio ? "Parcelas · prazo médio " + documento.prazoMedio + " dias" : "Parcelas"}>
+        {documento.condicoes.length === 0 ? (
+          <p className="tw:text-muted">Não há condição para este valor.</p>
+        ) : (
+          <Campo nome="Condição de pagamento" rotulo="Condição de pagamento" desabilitado={!editavel}>
+            <Escolha
+              key={campos.condicaoInicial}
+              disabled={!editavel}
+              opcoes={documento.condicoes.map((condicao) => ({ valor: condicao, rotulo: condicao }))}
+              defaultValue={campos.condicao}
+              placeholder="Escolha a condição"
+              aoMudar={(valor) => aoCampos({ ...campos, condicao: valor })}
+            />
+          </Campo>
+        )}
+        <Campo
+          nome="Portador"
+          rotulo="Portador"
+          desabilitado={!editavel || documento.portadorSomenteLeitura === true}
+          descricao={documento.portadorSomenteLeitura ? "O portador do cliente não se troca nesta alçada." : undefined}
+        >
+          <Escolha
+            key={documento.id + ":" + (documento.portadorId ?? "")}
+            disabled={!editavel || documento.portadorSomenteLeitura === true}
+            opcoes={portadores}
+            defaultValue={campos.portadorId}
+            placeholder="Selecione"
+            aoMudar={(valor) => aoCampos({ ...campos, portadorId: valor })}
+          />
+        </Campo>
         {documento.parcelas.length === 0 ? (
           <p className="tw:text-muted">Nenhuma parcela gravada.</p>
         ) : (
@@ -456,6 +541,18 @@ function Painel({
           </table>
         )}
       </Secao>
+      <Secao titulo="Observação">
+        <Campo nome="Observação" rotulo="Observação" desabilitado={!editavel}>
+          <AreaDeTexto
+            disabled={!editavel}
+            value={campos.observacao}
+            onChange={(evento) => aoCampos({ ...campos, observacao: evento.target.value })}
+          />
+        </Campo>
+      </Secao>
+      <Secao titulo="Totais">
+        <Totais totais={documento.totais} />
+      </Secao>
       <Secao titulo="Documentos ligados">
         {documento.vinculos.length === 0 ? (
           <p className="tw:text-muted">{documento.tipo === "orcamento" ? "Nenhum Pedido gerado." : "Sem Orçamento de origem."}</p>
@@ -470,20 +567,7 @@ function Painel({
         )}
       </Secao>
       <Secao titulo="Histórico">
-        {eventos.length === 0 ? (
-          <p className="tw:text-muted">Nada registrado ainda.</p>
-        ) : (
-          <ol className="tw:flex tw:list-none tw:flex-col tw:gap-1.5 tw:p-0">
-            {eventos.map((evento) => (
-              <li key={evento.quando + evento.quem + evento.texto}>
-                <div>{evento.texto}</div>
-                <div className="tw:text-cromado-rotulo tw:text-muted">
-                  {evento.quando} · {evento.quem}
-                </div>
-              </li>
-            ))}
-          </ol>
-        )}
+        {eventos.length === 0 ? <p className="tw:text-muted">Nada registrado ainda.</p> : <LinhaDoTempo eventos={eventos} />}
       </Secao>
     </aside>
   );
@@ -513,10 +597,13 @@ type Campos = {
   cliente: string;
   condicao: string;
   condicaoInicial: string;
-  forma: string;
   validade: string;
+  fretePorConta: string;
   frete: string;
-  cfop: string;
+  transportadoraId: string;
+  transportadora: string;
+  tipoTransporteId: string;
+  portadorId: string;
   ordemCompra: string;
   prazoEntrega: string;
   observacao: string;
@@ -538,10 +625,13 @@ function camposDe(documento: Documento): Campos {
     cliente: documento.cliente,
     condicao,
     condicaoInicial: condicao,
-    forma: documento.forma,
     validade: documento.validade,
+    fretePorConta: documento.fretePorConta ?? "",
     frete: documento.totais.frete,
-    cfop: documento.cfop,
+    transportadoraId: documento.transportadoraId ?? "",
+    transportadora: documento.transportadora ?? "",
+    tipoTransporteId: documento.tipoTransporteId ?? "",
+    portadorId: documento.portadorId ?? "",
     ordemCompra: documento.ordemCompra,
     prazoEntrega: documento.prazoEntrega,
     observacao: documento.observacao,
@@ -597,8 +687,6 @@ function JanelaDoDocumento({
     setCampos(camposDe(dados));
   }
   const [item, setItem] = React.useState<ItemRascunho>(ITEM_VAZIO);
-  const [opcoes, setOpcoes] = React.useState<{ valor: string; rotulo: string }[]>([]);
-  const [clientes, setClientes] = React.useState<{ valor: string; rotulo: string }[]>([]);
   const [aviso, setAviso] = React.useState<{ tom: "erro" | "info"; texto: string }>({ tom: "erro", texto: "" });
   const [anexos, setAnexos] = React.useState(false);
   const [enviando, setEnviando] = React.useState(false);
@@ -619,7 +707,13 @@ function JanelaDoDocumento({
       setAviso({ tom: "erro", texto });
       if (!resultado.ok) return null;
       void guardado.invalidateQueries({ queryKey: GUARDADO.lista(fonte) });
-      if (chave !== "") await documento.refetch();
+      if (chave !== "") {
+        const renovado = await documento.refetch();
+        if (renovado.data) {
+          setCampos(camposDe(renovado.data));
+          setBase(renovado.data.tipo + ":" + renovado.data.id);
+        }
+      }
       return resultado.chave;
     } catch (erro) {
       setAviso({ tom: "erro", texto: mensagemDe(erro) });
@@ -634,21 +728,20 @@ function JanelaDoDocumento({
     const post: Record<string, string> = {
       tipo: dados.tipo,
       validade: campos.validade,
-      frete: campos.frete,
-      cfop: campos.cfop,
       ordemCompra: campos.ordemCompra,
       prazoEntrega: campos.prazoEntrega,
       observacao: campos.observacao,
+      fretePorConta: campos.fretePorConta,
+      frete: campos.frete,
+      transportadora: campos.transportadoraId,
+      tipoTransporte: campos.tipoTransporteId,
+      portador: campos.portadorId,
     };
     if (campos.condicao !== campos.condicaoInicial) post.condicao = campos.condicao;
-    if (dados.tipo === "orcamento") {
-      post.cliente = campos.clienteId;
-      post.forma = campos.forma;
-    }
+    if (dados.tipo === "orcamento") post.cliente = campos.clienteId;
     const chaveNova = await comando("gravar", post);
     if (chaveNova === null) return;
     if (dados.id === "" && chaveNova !== "") aoTrocar(chaveNova);
-    else setCampos({ ...campos, condicaoInicial: campos.condicao });
   }
 
   async function gerarPedido() {
@@ -676,16 +769,13 @@ function JanelaDoDocumento({
     await comando("item", { tipo: dados.tipo, acao: "remover", item: id });
   }
 
-  async function procurar(nome: string, texto: string, guardar: (opcoes: { valor: string; rotulo: string }[]) => void) {
-    if (!consultar || texto.trim() === "") {
-      guardar([]);
-      return;
-    }
+  async function buscar(nome: string, texto: string): Promise<{ valor: string; rotulo: string }[]> {
+    if (!consultar || texto.trim() === "") return [];
     try {
       const resposta = await consultar(nome, { q: texto }, Opcoes);
-      guardar(resposta.opcoes);
+      return resposta.opcoes;
     } catch {
-      guardar([]);
+      return [];
     }
   }
 
@@ -696,6 +786,7 @@ function JanelaDoDocumento({
       aberta
       titulo={titulo}
       largura={1200}
+      alta
       suja={suja}
       aoFechar={aoFechar}
       rodape={
@@ -735,16 +826,11 @@ function JanelaDoDocumento({
           motivo={motivoItens}
           campos={campos}
           aoCampos={setCampos}
-          clientes={clientes}
-          aoProcurarCliente={(texto) => void procurar("clientes", texto, setClientes)}
-          aoEscolherCliente={(valor, rotulo) => {
-            setCampos({ ...campos, clienteId: valor, cliente: rotulo });
-            setClientes([]);
-          }}
+          aoBuscarCliente={(texto) => buscar("clientes", texto)}
+          aoBuscarProduto={(texto) => buscar("produtos", texto)}
+          aoBuscarTransportadora={(texto) => buscar("transportadoras", texto)}
           item={item}
           aoItem={setItem}
-          opcoes={opcoes}
-          aoProcurarProduto={(texto) => void procurar("produtos", texto, setOpcoes)}
           aoEnviarItem={() => void enviarItem()}
           aoRemoverItem={(id) => void removerItem(id)}
           produtoRef={produtoRef}
@@ -783,13 +869,11 @@ function Corpo({
   motivo,
   campos,
   aoCampos,
-  clientes,
-  aoProcurarCliente,
-  aoEscolherCliente,
+  aoBuscarCliente,
+  aoBuscarProduto,
+  aoBuscarTransportadora,
   item,
   aoItem,
-  opcoes,
-  aoProcurarProduto,
   aoEnviarItem,
   aoRemoverItem,
   produtoRef,
@@ -806,13 +890,11 @@ function Corpo({
   motivo: string;
   campos: Campos;
   aoCampos: (campos: Campos) => void;
-  clientes: { valor: string; rotulo: string }[];
-  aoProcurarCliente: (texto: string) => void;
-  aoEscolherCliente: (valor: string, rotulo: string) => void;
+  aoBuscarCliente: (texto: string) => Promise<{ valor: string; rotulo: string }[]>;
+  aoBuscarProduto: (texto: string) => Promise<{ valor: string; rotulo: string }[]>;
+  aoBuscarTransportadora: (texto: string) => Promise<{ valor: string; rotulo: string }[]>;
   item: ItemRascunho;
   aoItem: (item: ItemRascunho) => void;
-  opcoes: { valor: string; rotulo: string }[];
-  aoProcurarProduto: (texto: string) => void;
   aoEnviarItem: () => void;
   aoRemoverItem: (id: string) => void;
   produtoRef: React.RefObject<HTMLDivElement | null>;
@@ -826,7 +908,7 @@ function Corpo({
   return (
     <div
       data-fx-documento={documento.tipo + "-" + (documento.id || "novo")}
-      className="tw:flex tw:min-w-0 tw:flex-col tw:gap-3"
+      className="tw:flex tw:min-h-0 tw:min-w-0 tw:flex-1 tw:flex-col tw:gap-3 tw:overflow-hidden"
       onKeyDown={(evento) => {
         if (!editavelItens) return;
         if (evento.key === "Insert") {
@@ -844,7 +926,7 @@ function Corpo({
     >
       {aviso.texto !== "" && <Aviso tom={aviso.tom}>{aviso.texto}</Aviso>}
       {anexos && (
-        <section aria-label="Anexos" className="tw:flex tw:flex-col tw:gap-2 tw:rounded-md tw:border tw:border-line tw:p-2">
+        <section aria-label="Anexos" className="tw:flex tw:shrink-0 tw:flex-col tw:gap-2 tw:rounded-md tw:border tw:border-line tw:p-2">
           {(documento.arquivos ?? []).length === 0 ? (
             <p className="tw:text-muted">Nenhum anexo.</p>
           ) : (
@@ -884,17 +966,10 @@ function Corpo({
           )}
         </section>
       )}
-      <div className="tw:flex tw:min-w-0 tw:gap-3">
-        <div className="tw:flex tw:min-w-0 tw:flex-1 tw:flex-col tw:gap-3">
+      <div className="tw:flex tw:min-h-0 tw:min-w-0 tw:flex-1 tw:gap-3">
+        <div className="tw:flex tw:min-h-0 tw:min-w-0 tw:flex-1 tw:flex-col tw:gap-3">
           {editavel ? (
-            <CabecalhoEditavel
-              documento={documento}
-              campos={campos}
-              aoMudar={aoCampos}
-              clientes={clientes}
-              aoProcurarCliente={aoProcurarCliente}
-              aoEscolherCliente={aoEscolherCliente}
-            />
+            <CabecalhoEditavel documento={documento} campos={campos} aoMudar={aoCampos} aoBuscarCliente={aoBuscarCliente} />
           ) : (
             <Cabecalho documento={documento} />
           )}
@@ -905,8 +980,7 @@ function Corpo({
             aoMudar={aoItem}
             aoEnviar={aoEnviarItem}
             produtoRef={produtoRef}
-            opcoes={opcoes}
-            aoProcurar={aoProcurarProduto}
+            aoBuscarProduto={aoBuscarProduto}
           />
           <div className="tw:flex tw:min-h-0 tw:flex-1 tw:flex-col tw:gap-1">
             <Grade
@@ -938,7 +1012,15 @@ function Corpo({
             <AjudaDosItens quantidade={documento.itens.length} />
           </div>
         </div>
-        <Painel documento={documento} aoAbrir={aoAbrir} aoParcela={aoParcela} />
+        <Painel
+          documento={documento}
+          aoAbrir={aoAbrir}
+          aoParcela={aoParcela}
+          editavel={editavel}
+          campos={campos}
+          aoCampos={aoCampos}
+          aoBuscarTransportadora={aoBuscarTransportadora}
+        />
       </div>
     </div>
   );
@@ -948,80 +1030,43 @@ function CabecalhoEditavel({
   documento,
   campos,
   aoMudar,
-  clientes,
-  aoProcurarCliente,
-  aoEscolherCliente,
+  aoBuscarCliente,
 }: {
   documento: Documento;
   campos: Campos;
   aoMudar: (campos: Campos) => void;
-  clientes: { valor: string; rotulo: string }[];
-  aoProcurarCliente: (texto: string) => void;
-  aoEscolherCliente: (valor: string, rotulo: string) => void;
+  aoBuscarCliente: (texto: string) => Promise<{ valor: string; rotulo: string }[]>;
 }) {
   const pedido = documento.tipo === "pedido";
   return (
-    <div className="tw:grid tw:grid-cols-12 tw:gap-x-3 tw:gap-y-2.5">
-      <Campo nome="Cliente" rotulo="Cliente" className="tw:col-span-5">
-        <Entrada
-          value={campos.cliente}
-          readOnly={pedido}
-          onChange={(evento) => {
-            aoMudar({ ...campos, cliente: evento.target.value, clienteId: "" });
-            aoProcurarCliente(evento.target.value);
-          }}
-        />
-      </Campo>
-      {clientes.length > 0 && (
-        <div className="tw:col-span-12 tw:flex tw:flex-col tw:items-start">
-          {clientes.map((opcao) => (
-            <Botao key={opcao.valor} type="button" onClick={() => aoEscolherCliente(opcao.valor, opcao.rotulo)}>
-              {opcao.rotulo}
-            </Botao>
-          ))}
-        </div>
-      )}
-      <Leitura rotulo="Lista de preço" valor={documento.listaPreco} span="tw:col-span-2" />
-      <Leitura rotulo="Vendedor" valor={documento.vendedor} span="tw:col-span-3" />
-      <Leitura rotulo="Emissão" valor={documento.emissao} span="tw:col-span-2" />
-      {documento.condicoes.length === 0 ? (
-        <Leitura rotulo="Condição de pagamento" valor="Não há condição para este valor." span="tw:col-span-4" />
+    <div className="tw:grid tw:shrink-0 tw:grid-cols-12 tw:gap-x-3 tw:gap-y-2.5">
+      {pedido ? (
+        <Leitura rotulo="Cliente" valor={documento.cliente} span="tw:col-span-5" />
       ) : (
-        <Campo nome="Condição de pagamento" rotulo="Condição de pagamento" className="tw:col-span-4">
-          <Escolha
-            key={campos.condicaoInicial}
-            opcoes={documento.condicoes.map((condicao) => ({ valor: condicao, rotulo: condicao }))}
-            defaultValue={campos.condicao}
-            placeholder="Escolha a condição"
-            aoMudar={(valor) => aoMudar({ ...campos, condicao: valor })}
+        <Campo nome="Cliente" rotulo="Cliente" className="tw:col-span-5">
+          <Procura
+            key={documento.id + ":" + campos.clienteId}
+            aoBuscar={aoBuscarCliente}
+            opcoes={campos.clienteId === "" ? [] : [{ valor: campos.clienteId, rotulo: campos.cliente }]}
+            defaultValue={campos.clienteId}
+            placeholder="Nome do cliente"
+            semResultado="Nada casou."
+            aoMudar={(valor, rotulo) => aoMudar({ ...campos, clienteId: valor, cliente: rotulo ?? "" })}
           />
         </Campo>
       )}
-      {pedido ? (
-        <Leitura rotulo="Forma de pagamento" valor={documento.forma} span="tw:col-span-3" />
-      ) : (
-        <Campo nome="Forma de pagamento" rotulo="Forma de pagamento" className="tw:col-span-3">
-          <Entrada value={campos.forma} onChange={(evento) => aoMudar({ ...campos, forma: evento.target.value })} />
-        </Campo>
-      )}
+      <Leitura rotulo="CNPJ/CPF" valor={documento.documentoCliente} span="tw:col-span-3" />
+      <Leitura rotulo="Lista de preço" valor={documento.listaPreco} span="tw:col-span-2" />
+      <Leitura rotulo="Vendedor" valor={documento.vendedor} span="tw:col-span-2" />
+      <Leitura rotulo="Emissão" valor={documento.emissao} span="tw:col-span-2" />
       <Campo nome="Validade" rotulo="Validade" className="tw:col-span-2">
         <Entrada value={campos.validade} onChange={(evento) => aoMudar({ ...campos, validade: evento.target.value })} />
       </Campo>
-      <Campo nome="Frete" rotulo="Frete" className="tw:col-span-1">
-        <Entrada numero value={campos.frete} onChange={(evento) => aoMudar({ ...campos, frete: evento.target.value })} />
-      </Campo>
-      <Leitura rotulo="CNPJ/CPF" valor={documento.documentoCliente} span="tw:col-span-2" />
-      <Campo nome="CFOP" rotulo="CFOP" className="tw:col-span-2">
-        <Entrada value={campos.cfop} onChange={(evento) => aoMudar({ ...campos, cfop: evento.target.value })} />
-      </Campo>
-      <Campo nome="Ordem de compra" rotulo="Ordem de compra" className="tw:col-span-3">
+      <Campo nome="Ordem de compra" rotulo="Ordem de compra" className="tw:col-span-4">
         <Entrada value={campos.ordemCompra} onChange={(evento) => aoMudar({ ...campos, ordemCompra: evento.target.value })} />
       </Campo>
-      <Campo nome="Prazo de entrega" rotulo="Prazo de entrega" className="tw:col-span-2">
+      <Campo nome="Prazo de entrega" rotulo="Prazo de entrega" className="tw:col-span-4">
         <Entrada value={campos.prazoEntrega} onChange={(evento) => aoMudar({ ...campos, prazoEntrega: evento.target.value })} />
-      </Campo>
-      <Campo nome="Observação" rotulo="Observação" className="tw:col-span-5">
-        <Entrada value={campos.observacao} onChange={(evento) => aoMudar({ ...campos, observacao: evento.target.value })} />
       </Campo>
     </div>
   );

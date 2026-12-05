@@ -24,7 +24,7 @@ final class Parcelas
      *
      * @return list<string>|string os SQL, ou a recusa
      */
-    public static function aplicar(Contexto $contexto, string $tabela, string $colunaPai, string $id, string $condicao, string $emissao, float $total): array|string
+    public static function aplicar(Contexto $contexto, string $tabela, string $colunaPai, string $id, string $condicao, string $emissao, float $total, string $portador = ''): array|string
     {
         if (self::aCombinar($condicao)) {
             return array('DELETE FROM ' . $tabela . ' WHERE ' . $colunaPai . ' = ' . $id);
@@ -35,15 +35,24 @@ final class Parcelas
         }
         $valores = self::valores($contexto, $total, count($prazos));
         $sql = array('DELETE FROM ' . $tabela . ' WHERE ' . $colunaPai . ' = ' . $id);
+        $portadorSql = $portador !== '' ? $portador : 'NULL';
         foreach ($prazos as $indice => $prazo) {
             $vencimento = self::somarDias($emissao, $prazo);
+            // O portador é o do documento: a parcela não tem instrumento próprio.
             $sql[] = 'INSERT INTO ' . $tabela . ' ('
-                . $colunaPai . ', ' . $tabela . '_Numero_Parcela, ' . $tabela . '_Prazos_Dias, '
+                . $colunaPai . ', ' . $tabela . '_D027_Id, ' . $tabela . '_Numero_Parcela, ' . $tabela . '_Prazos_Dias, '
                 . $tabela . '_Data_Vencimento, ' . $tabela . '_Valor_Parcela) VALUES ('
-                . $id . ', ' . ($indice + 1) . ', ' . Apoio::texto((string) $prazo) . ', '
+                . $id . ', ' . $portadorSql . ', ' . ($indice + 1) . ', ' . Apoio::texto((string) $prazo) . ', '
                 . Apoio::texto($vencimento) . ', ' . $valores[$indice] . ')';
         }
         return $sql;
+    }
+
+    /** O portador do documento em cada parcela já gravada, sem refazer prazo nem valor. */
+    public static function aplicarPortador(string $tabela, string $colunaPai, string $id, string $portador): string
+    {
+        $valor = $portador !== '' ? $portador : 'NULL';
+        return 'UPDATE ' . $tabela . ' SET ' . $tabela . '_D027_Id = ' . $valor . ' WHERE ' . $colunaPai . ' = ' . $id;
     }
 
     public static function aCombinar(string $condicao): bool

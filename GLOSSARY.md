@@ -64,6 +64,14 @@ _Avoid_: parcela, forma de pagamento, faixa de pagamento
 Prestação já gravada num documento, com número, prazo, vencimento e valor.
 _Avoid_: condição de pagamento, faixa de pagamento
 
+**Portador**:
+Instrumento de recebimento de um orçamento ou pedido.
+_Avoid_: forma de pagamento, condição de pagamento, parcela
+
+**Frete**:
+Contratação do transporte de um orçamento ou pedido.
+_Avoid_: emitente
+
 **App**:
 Pacote publicado pela Hardness.
 _Avoid_: personalização, módulo, tela
@@ -103,6 +111,10 @@ _Avoid_: menu, atalho, busca de cliente, recente, ação da aba
 **Miolo**:
 O que a aba ou a janela desenha por dentro.
 _Avoid_: shell, tema
+
+**Seção**:
+Grupo titulado dentro do miolo.
+_Avoid_: aba, janela
 
 **Tema**:
 O conjunto único de tokens do desktop.

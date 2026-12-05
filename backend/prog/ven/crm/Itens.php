@@ -120,6 +120,10 @@ final class Itens
         if ($unidadeId === '' && !$alterar) {
             return Apoio::erros(array('unidade' => 'Selecione um valor.'));
         }
+        $cfopItem = self::cfopDoItem($contexto, (string) ($documento['T003_D024_Id'] ?? ''), $produtoId, $descricao);
+        if (is_string($cfopItem) && !ctype_digit($cfopItem)) {
+            return Apoio::geral($cfopItem);
+        }
 
         $tabela = self::tabela((float) $preco, (float) $desconto);
         $totalLinha = number_format(round($quantidade * (float) $preco, 2), 2, '.', '');
@@ -163,9 +167,8 @@ final class Itens
                 $valores['T004_Flag_Origem_Produto'] = Literal::texto((string) $produto['D001_Flag_Origem_Produto']);
             }
         }
-        $cfop = Apoio::id((string) ($documento['T003_D006_Id'] ?? ''));
-        if ($cfop !== '') {
-            $valores['T004_D006_Id'] = $cfop;
+        if (is_string($cfopItem) && $cfopItem !== '') {
+            $valores['T004_D006_Id'] = $cfopItem;
         }
 
         $existentes = self::linhas($contexto, 'T004', 'T004_T003_Id', $chave);
@@ -263,6 +266,22 @@ final class Itens
         return Apoio::ok($chave);
     }
 
+    /**
+     * null = o item não troca de produto, o CFOP fica. A string de dígitos é o D006_Id.
+     * O texto é a recusa, citando o produto.
+     */
+    private static function cfopDoItem(Contexto $contexto, string $clienteId, string $produtoId, string $descricao): ?string
+    {
+        if ($produtoId === '') {
+            return null;
+        }
+        $cfop = Cfop::doItem($contexto, Apoio::id($clienteId), $produtoId);
+        if ($cfop === 0 || $cfop === false || $cfop === '0' || $cfop === '') {
+            return Cfop::semRegra($descricao);
+        }
+        return (string) $cfop;
+    }
+
     /** @return array<string, mixed>|string */
     private static function orcamento(Contexto $contexto, string $id): array|string
     {
@@ -270,7 +289,7 @@ final class Itens
             return Apoio::NAO_ACHADO;
         }
         $linhas = $contexto->banco->consultar(
-            'SELECT T003_Id, T003_C004_Id, T003_Data_Emissao, T003_Valor_Frete, T003_D006_Id'
+            'SELECT T003_Id, T003_C004_Id, T003_D024_Id, T003_Data_Emissao, T003_Valor_Frete, T003_D006_Id'
             . ' FROM T003 WHERE T003_Id = ' . $id
         );
         if ($linhas === false) {
@@ -453,6 +472,10 @@ final class Itens
         if ($descricao === '') {
             return Apoio::erros(array('produto' => 'Não pode ser vazio.'));
         }
+        $cfopItem = self::cfopDoItem($contexto, (string) ($documento['T005_D024_Id'] ?? ''), $produtoId, $descricao);
+        if (is_string($cfopItem) && !ctype_digit($cfopItem)) {
+            return Apoio::geral($cfopItem);
+        }
         $tabela = self::tabela((float) $preco, (float) $desconto);
         $totalLinha = number_format(round($quantidade * (float) $preco, 2), 2, '.', '');
         $itemId = Apoio::id($dados['item'] ?? '');
@@ -475,6 +498,9 @@ final class Itens
             $valores['T006_D009_Id'] = $produtoId;
             $valores['T006_Codigo_Produto'] = Literal::texto((string) ($produto['D001_Codigo_Produto'] ?? ''));
             $valores['T006_Descricao_Produto'] = Literal::texto($descricao);
+        }
+        if (is_string($cfopItem) && $cfopItem !== '') {
+            $valores['T006_D006_Id'] = $cfopItem;
         }
         $existentes = self::linhas($contexto, 'T006', 'T006_T005_Id', $chave);
         if ($existentes === null) {

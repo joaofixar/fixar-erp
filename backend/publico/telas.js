@@ -4,92 +4,64 @@ import {
   Data,
   Intervalo,
   Paginacao
-} from "./telas-chunk-PK5Q5JYC.js";
+} from "./telas-chunk-7ALWKNOY.js";
 import {
   Janela,
+  Procura,
   useJanela
-} from "./telas-chunk-2UMGUQYO.js";
+} from "./telas-chunk-HAO6NIU6.js";
 import "./telas-chunk-XOLG7Q67.js";
 import {
   ATALHOS,
   AreaDeTexto,
   Aviso,
   Botao,
-  CONTROLE,
   Calculo,
   Campo,
   Conferencia,
   Entrada,
   Escolha,
-  FormInputs,
   Formulario,
   GUARDADO,
   Grade,
   Gravacao,
-  HandleScope,
   Icone,
-  ListItems,
   Lista,
   LugarDosAtalhosProvider,
   Opcoes,
-  Placed,
   QueryClient,
   QueryClientProvider,
-  SEM_OPCOES,
-  SheetHeaderContext,
   Tecla,
   Vazio,
   bindTabStop,
   buttonElement,
-  comboboxApi,
-  comboboxSlots,
-  controlRender,
   createChange,
   createParts,
   createRovingFocus,
   cx,
   definePrimitive,
   deriveFromOptions,
-  filterAttribute,
-  hasChild,
   idPart,
-  inSheetHeader,
-  initialComboboxState,
   itemIconPart,
   keepPreviousData,
-  learnLabels,
   live,
   mascaraDeValor,
   mensagemDe,
   moveIndex,
   opensElsewhere,
   orientationOf,
-  pointerModalAttribute,
-  renderPopup,
   require_jsx_runtime,
   require_react,
   require_react_dom,
   resolveSource,
   scrollToShow,
-  sheetHeader,
-  sheetViewport,
   stepFor,
-  syncComboboxState,
   useAtalho,
-  useControllerEntry,
   useEscopoDaTela,
-  useFieldControl,
-  useHandle,
   useMutation,
-  useOwnContainer,
-  usePart,
-  usePlaceContent,
-  usePlacedContent,
-  usePopupContainer,
-  usePrimitive,
   useQuery,
   useQueryClient
-} from "./telas-chunk-OCAX2SMB.js";
+} from "./telas-chunk-TXCEQDMD.js";
 import "./telas-chunk-7CXIVOQO.js";
 import {
   isRTL
@@ -399,7 +371,7 @@ var require_react_dom_client_production = __commonJS({
   "node_modules/react-dom/cjs/react-dom-client.production.js"(exports) {
     "use strict";
     var Scheduler = require_scheduler();
-    var React8 = require_react();
+    var React7 = require_react();
     var ReactDOM = require_react_dom();
     function formatProdErrorMessage(code) {
       var url = "https://react.dev/errors/" + code;
@@ -690,7 +662,7 @@ var require_react_dom_client_production = __commonJS({
       return null;
     }
     var isArrayImpl = Array.isArray;
-    var ReactSharedInternals = React8.__CLIENT_INTERNALS_DO_NOT_USE_OR_WARN_USERS_THEY_CANNOT_UPGRADE;
+    var ReactSharedInternals = React7.__CLIENT_INTERNALS_DO_NOT_USE_OR_WARN_USERS_THEY_CANNOT_UPGRADE;
     var ReactDOMSharedInternals = ReactDOM.__DOM_INTERNALS_DO_NOT_USE_OR_WARN_USERS_THEY_CANNOT_UPGRADE;
     var sharedNotPendingObject = {
       pending: false,
@@ -13839,7 +13811,7 @@ var require_react_dom_client_production = __commonJS({
         0 === i && attemptExplicitHydrationTarget(target);
       }
     };
-    var isomorphicReactPackageVersion$jscomp$inline_2043 = React8.version;
+    var isomorphicReactPackageVersion$jscomp$inline_2043 = React7.version;
     if ("19.3.1" !== isomorphicReactPackageVersion$jscomp$inline_2043)
       throw Error(
         formatProdErrorMessage(
@@ -13968,7 +13940,7 @@ var require_client = __commonJS({
 var import_client = __toESM(require_client(), 1);
 
 // src/desktop/tela/Ficha.tsx
-var React3 = __toESM(require_react(), 1);
+var React2 = __toESM(require_react(), 1);
 
 // node_modules/@ui-sdk/core/dist/foundation/platform/layout.js
 var isTransformed = (style) => style.transform !== "none" || style.translate !== "none" || style.scale !== "none" || style.rotate !== "none";
@@ -14826,271 +14798,8 @@ function Abas({ rotulo, abas, inicial, valor, aoMudar, manterMontadas }) {
   ] });
 }
 
-// node_modules/@ui-sdk/core/dist/components/combobox/combobox.js
-var comboboxPrimitive = /* @__PURE__ */ definePrimitive({
-  name: "combobox",
-  options: {
-    container: "value",
-    value: "string",
-    defaultValue: "string",
-    onValueChange: "callback",
-    query: "string",
-    defaultQuery: "string",
-    onQueryChange: "callback",
-    open: "boolean",
-    defaultOpen: "boolean",
-    onOpenChange: "callback",
-    onOpenChangeComplete: "callback",
-    multiple: "boolean",
-    maxSelected: "number",
-    pendingAnnouncement: "string",
-    items: "value",
-    emptyItems: "value",
-    filter: filterAttribute(["contains", "startsWith"], "contains"),
-    itemToValue: "value",
-    itemToLabel: "value",
-    isItemEqualToValue: "value",
-    autoHighlight: (attribute) => attribute === null ? void 0 : attribute === "always" || attribute === "selected" ? attribute : attribute !== "false",
-    keepQuery: "boolean",
-    allowCustomValue: "boolean",
-    status: "string",
-    onHighlight: "callback",
-    onLoadMore: "callback",
-    announcement: "value",
-    loop: "boolean",
-    modal: pointerModalAttribute,
-    presentation: "string",
-    disabled: "boolean",
-    readOnly: "boolean",
-    required: "boolean",
-    name: "string",
-    form: "string",
-    controller: "value",
-    dismissible: "boolean",
-    onDismissAttempt: "callback"
-  },
-  state: initialComboboxState,
-  live: ["highlighted", "labels"],
-  controlled: ["open", "value", "query"],
-  sync: syncComboboxState,
-  api: comboboxApi,
-  // An arrow function, so TypeScript infers the slot names before it checks the parts.
-  slots: (slot) => comboboxSlots(slot),
-  agent: {
-    actions: ["setOpen", "setValue", "clear", "setQuery"],
-    closed: true
-  }
-});
-var combobox = comboboxPrimitive;
-
-// node_modules/@ui-sdk/react/dist/combobox.js
-var React = __toESM(require_react(), 1);
-var import_jsx_runtime2 = __toESM(require_jsx_runtime(), 1);
-var parts2 = createParts(combobox, {
-  label: "label",
-  trigger: "button",
-  item: "div",
-  "item-indicator": "span",
-  group: "div",
-  "group-label": "div",
-  separator: "div",
-  status: "div",
-  clear: "button",
-  arrow: "div"
-});
-var ContainerContext = React.createContext(void 0);
-var ChipContext = React.createContext(null);
-function useCombobox() {
-  return useHandle(combobox);
-}
-function Combobox({
-  children,
-  container,
-  ...options
-}) {
-  const field = useFieldControl();
-  const combobox2 = usePrimitive(combobox, {
-    ...options,
-    name: options.name ?? field?.name,
-    disabled: options.disabled || field?.disabled
-  });
-  useControllerEntry(options.controller, combobox2);
-  learnLabels(combobox2.api.internal, children, itemDecorations);
-  const header = React.useState(null);
-  const found = hasChild(children, ComboboxContent);
-  const [placed, place] = usePlacedContent(!!options.items && !found);
-  const own = placed || found;
-  return /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(HandleScope, { handle: combobox2, children: /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(ContainerContext.Provider, { value: container, children: /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)(SheetHeaderContext.Provider, { value: header, children: [
-    /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Placed, { value: place, children }),
-    /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Placed, { value: null, children: options.items && !own && /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(ComboboxContent, {}) }),
-    /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(FormInputs, { handle: combobox2 })
-  ] }) }) });
-}
-var ComboboxLabel = parts2.Label;
-function ComboboxInput({
-  render,
-  ...props
-}) {
-  const [header] = React.useContext(SheetHeaderContext);
-  const element = {
-    ...props,
-    render: controlRender(useFieldControl(props), "input", render)
-  };
-  const input = usePart(combobox, "input", {}, element, "input");
-  return input && inSheetHeader(input, header);
-}
-var ComboboxTrigger = parts2.Trigger;
-function ComboboxContent({
-  side,
-  align,
-  sideOffset,
-  alignOffset,
-  collisionPadding,
-  arrowPadding,
-  anchor,
-  keepMounted,
-  container,
-  render,
-  children,
-  ...props
-}) {
-  usePlaceContent();
-  const combobox2 = useCombobox();
-  const target = usePopupContainer(useOwnContainer(container, ContainerContext));
-  const content = {
-    side,
-    align,
-    sideOffset,
-    alignOffset,
-    collisionPadding,
-    arrowPadding,
-    anchor,
-    keepMounted
-  };
-  const [, setHeader] = React.useContext(SheetHeaderContext);
-  const body = (state) => /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)(import_jsx_runtime2.Fragment, { children: [
-    sheetHeader(combobox2, setHeader),
-    typeof children === "function" ? children(state) : children ?? (state.items && combobox2.state.items && /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(ComboboxList, {}))
-  ] });
-  const element = usePart(combobox2, "content", content, {
-    ...props,
-    children: body,
-    render: sheetViewport(combobox2, render)
-  });
-  return element && renderPopup(element, target);
-}
-function ComboboxList({
-  children = listItems,
-  ...props
-}) {
-  return usePart(combobox, "list", {}, { ...props, children });
-}
-var listItems = (state) => /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(ComboboxItems, { items: state.items });
-var ComboboxItem = parts2.Item;
-var ComboboxItemIndicator = parts2.ItemIndicator;
-var itemDecorations = /* @__PURE__ */ new Set([ComboboxItemIndicator]);
-var ComboboxGroup = parts2.Group;
-var ComboboxGroupLabel = parts2.GroupLabel;
-var ComboboxSeparator = parts2.Separator;
-function ComboboxEmpty({
-  children,
-  ...props
-}) {
-  const content = (state) => typeof children === "function" ? children(state) : state.empty ? children : null;
-  return usePart(
-    combobox,
-    "empty",
-    {},
-    { ...props, children: content }
-  );
-}
-var ComboboxStatus = parts2.Status;
-var ComboboxClear = parts2.Clear;
-var ComboboxArrow = parts2.Arrow;
-function ComboboxItems({ items }) {
-  const combobox2 = useCombobox();
-  return /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
-    ListItems,
-    {
-      items,
-      parts: listParts,
-      keyOf: combobox2.api.internal.keyOf
-    }
-  );
-}
-var listParts = {
-  Item: ComboboxItem,
-  Group: ComboboxGroup,
-  GroupLabel: ComboboxGroupLabel,
-  Separator: ComboboxSeparator
-};
-
-// src/desktop/componentes/Procura.tsx
-var import_jsx_runtime3 = __toESM(require_jsx_runtime(), 1);
-function semAcento(texto) {
-  return texto.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
-}
-function casa(item, procurado) {
-  return semAcento(item.label ?? "").includes(semAcento(procurado));
-}
-function Procura({ opcoes, defaultValue, aoMudar, placeholder, semResultado, className, ...resto }) {
-  const escolhiveis = opcoes.filter((opcao) => opcao.valor !== "" && opcao.rotulo.trim() !== "");
-  return /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(
-    Combobox,
-    {
-      ...resto,
-      defaultValue: defaultValue || null,
-      onValueChange: (valor) => aoMudar?.(typeof valor === "string" ? valor : ""),
-      filter: casa,
-      itemToLabel: (valor) => opcoes.find((opcao) => opcao.valor === valor)?.rotulo ?? "",
-      autoHighlight: true,
-      children: [
-        /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "tw:relative tw:flex tw:min-w-0", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
-            ComboboxInput,
-            {
-              autoComplete: "off",
-              placeholder,
-              className: cx(CONTROLE, "tw:pr-7 tw:data-open:border-accent", className)
-            }
-          ),
-          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
-            ComboboxTrigger,
-            {
-              tabIndex: -1,
-              "aria-label": "Mostrar as opções",
-              className: "tw:absolute tw:inset-y-0 tw:right-0 tw:grid tw:w-7 tw:place-items-center tw:text-muted tw:outline-none tw:data-disabled:opacity-55",
-              children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Icone, { nome: "seta" })
-            }
-          )
-        ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(
-          ComboboxContent,
-          {
-            sideOffset: 2,
-            className: "tw:max-h-[min(var(--available-height),20rem)] tw:min-w-(--anchor-width) tw:overflow-auto tw:rounded-md tw:border tw:border-line tw:bg-paper tw:p-1 tw:text-passo tw:text-ink tw:shadow-flutuante",
-            children: [
-              /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(ComboboxEmpty, { className: "tw:px-2 tw:py-1 tw:text-muted", children: escolhiveis.length === 0 ? placeholder ?? SEM_OPCOES : semResultado ?? "Nenhuma opção com este texto." }),
-              /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(ComboboxList, { children: escolhiveis.map((opcao) => /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
-                ComboboxItem,
-                {
-                  value: opcao.valor,
-                  label: opcao.rotulo,
-                  className: "tw:flex tw:h-campo tw:items-center tw:rounded-sm tw:px-2 tw:outline-none tw:data-highlighted:bg-accent-soft tw:data-selected:font-semibold",
-                  children: opcao.rotulo
-                },
-                opcao.valor
-              )) })
-            ]
-          }
-        )
-      ]
-    }
-  );
-}
-
 // src/desktop/tela/ControleDoCampo.tsx
-var import_jsx_runtime4 = __toESM(require_jsx_runtime(), 1);
+var import_jsx_runtime2 = __toESM(require_jsx_runtime(), 1);
 var MASCARA_DO_TIPO = {
   cep: "cep",
   cnpj: "cnpj",
@@ -15105,7 +14814,7 @@ function ControleDoCampo({ campo, opcoes = campo.opcoes ?? [], exigir = true, pl
   const obrigatorio = exigir && campo.obrigatorio;
   if (campo.tipo === "escolha") {
     const Lista2 = campo.dependeDe || opcoes.length > LISTA_LONGA ? Procura : Escolha;
-    return /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(
+    return /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
       Lista2,
       {
         opcoes,
@@ -15118,7 +14827,7 @@ function ControleDoCampo({ campo, opcoes = campo.opcoes ?? [], exigir = true, pl
     );
   }
   if (campo.tipo === "data") {
-    return /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(
+    return /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
       Data,
       {
         valor: campo.valor,
@@ -15130,7 +14839,7 @@ function ControleDoCampo({ campo, opcoes = campo.opcoes ?? [], exigir = true, pl
     );
   }
   if (campo.tipo === "area") {
-    return /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(
+    return /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
       AreaDeTexto,
       {
         defaultValue: campo.valor,
@@ -15142,7 +14851,7 @@ function ControleDoCampo({ campo, opcoes = campo.opcoes ?? [], exigir = true, pl
       }
     );
   }
-  return /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(
+  return /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
     Entrada,
     {
       defaultValue: campo.valor,
@@ -15161,19 +14870,19 @@ function ControleDoCampo({ campo, opcoes = campo.opcoes ?? [], exigir = true, pl
 }
 
 // src/desktop/tela/JanelaDoComando.tsx
-var React2 = __toESM(require_react(), 1);
-var import_jsx_runtime5 = __toESM(require_jsx_runtime(), 1);
+var React = __toESM(require_react(), 1);
+var import_jsx_runtime3 = __toESM(require_jsx_runtime(), 1);
 function Cancelar() {
   const janela = useJanela();
-  return /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(Botao, { onClick: janela.pedirFechamento, children: "Cancelar" });
+  return /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Botao, { onClick: janela.pedirFechamento, children: "Cancelar" });
 }
 function JanelaDoComando({ fonte, chave, chaves, aba, comando, aoFechar, aoConcluir }) {
-  const idDoFormulario = React2.useId();
-  const [erros, setErros] = React2.useState({});
-  const [geral, setGeral] = React2.useState("");
-  const [pergunta, setPergunta] = React2.useState("");
-  const [enviando, setEnviando] = React2.useState(false);
-  const enviado = React2.useRef({});
+  const idDoFormulario = React.useId();
+  const [erros, setErros] = React.useState({});
+  const [geral, setGeral] = React.useState("");
+  const [pergunta, setPergunta] = React.useState("");
+  const [enviando, setEnviando] = React.useState(false);
+  const enviado = React.useRef({});
   async function enviar(dados) {
     if (!comando || !fonte.comando || enviando) return;
     setEnviando(true);
@@ -15193,7 +14902,7 @@ function JanelaDoComando({ fonte, chave, chaves, aba, comando, aoFechar, aoConcl
     }
     setEnviando(false);
   }
-  React2.useEffect(() => {
+  React.useEffect(() => {
     setErros({});
     setGeral("");
     setPergunta("");
@@ -15208,15 +14917,15 @@ function JanelaDoComando({ fonte, chave, chaves, aba, comando, aoFechar, aoConcl
     }
     void enviar(dados);
   }
-  return /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(
+  return /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
     Janela,
     {
       aberta: comando !== null,
       titulo: comando?.rotulo ?? "",
       aoFechar,
-      rodape: /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)(import_jsx_runtime5.Fragment, { children: [
-        /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(Cancelar, {}),
-        pergunta ? /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(
+      rodape: /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(import_jsx_runtime3.Fragment, { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Cancelar, {}),
+        pergunta ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
           Botao,
           {
             autoFocus: true,
@@ -15228,19 +14937,19 @@ function JanelaDoComando({ fonte, chave, chaves, aba, comando, aoFechar, aoConcl
           }
         ) : (
           // Sem campos não há o que continuar: o envio já saiu ao abrir.
-          comando?.campos?.length ? /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(Botao, { type: "submit", form: idDoFormulario, variante: "primario", disabled: enviando, "aria-busy": enviando || void 0, children: "Continuar" }) : null
+          comando?.campos?.length ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Botao, { type: "submit", form: idDoFormulario, variante: "primario", disabled: enviando, "aria-busy": enviando || void 0, children: "Continuar" }) : null
         )
       ] }),
-      children: /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("form", { id: idDoFormulario, onSubmit: submeter, className: "tw:flex tw:flex-col tw:gap-3", children: [
-        geral && /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(Aviso, { tom: "erro", children: geral }),
-        pergunta ? /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(Aviso, { tom: "atencao", children: pergunta }) : comando?.campos?.map((campo) => /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(Campo, { nome: campo.id, rotulo: campo.rotulo, erro: erros[campo.id], children: /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(
+      children: /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("form", { id: idDoFormulario, onSubmit: submeter, className: "tw:flex tw:flex-col tw:gap-3", children: [
+        geral && /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Aviso, { tom: "erro", children: geral }),
+        pergunta ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Aviso, { tom: "atencao", children: pergunta }) : comando?.campos?.map((campo) => /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Campo, { nome: campo.id, rotulo: campo.rotulo, erro: erros[campo.id], children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
           ControleDoCampo,
           {
             campo,
             aoMudar: () => setErros(({ [campo.id]: _corrigido, ...outros }) => outros)
           }
         ) }, campo.id)),
-        enviando && !comando?.campos?.length && !pergunta && /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("p", { className: "tw:text-muted", children: "Conferindo…" })
+        enviando && !comando?.campos?.length && !pergunta && /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { className: "tw:text-muted", children: "Conferindo…" })
       ] })
     }
   );
@@ -15322,7 +15031,7 @@ function fonteHttp(rota) {
 }
 
 // src/desktop/tela/Ficha.tsx
-var import_jsx_runtime6 = __toESM(require_jsx_runtime(), 1);
+var import_jsx_runtime4 = __toESM(require_jsx_runtime(), 1);
 var LARGURAS = {
   1: "tw:col-span-1",
   2: "tw:col-span-2",
@@ -15342,16 +15051,16 @@ var SELO = "tw:shrink-0 tw:rounded-sm tw:bg-accent-soft tw:px-1.5 tw:text-cromad
 var COLUNA = "tw:mx-auto tw:w-full tw:max-w-ficha";
 var CORPO = "tw:min-h-0 tw:flex-1 tw:overflow-auto tw:p-4";
 function Grupo({ rotulo, children }) {
-  const id = React3.useId();
-  return /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)(
+  const id = React2.useId();
+  return /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)(
     "div",
     {
       role: "group",
       "aria-labelledby": rotulo ? id : void 0,
       className: "tw:rounded-lg tw:border tw:border-line tw:bg-paper tw:p-3 tw:shadow-campo",
       children: [
-        rotulo && /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("h2", { id, className: "tw:mb-2 tw:font-semibold", children: rotulo }),
-        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "tw:grid tw:grid-cols-12 tw:items-start tw:gap-x-3 tw:gap-y-2", children })
+        rotulo && /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("h2", { id, className: "tw:mb-2 tw:font-semibold", children: rotulo }),
+        /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("div", { className: "tw:grid tw:grid-cols-12 tw:items-start tw:gap-x-3 tw:gap-y-2", children })
       ]
     }
   );
@@ -15364,18 +15073,18 @@ function hora() {
   return (/* @__PURE__ */ new Date()).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
 }
 function Corpo({ fonte, dados, secoes, erros, aoMudar, aoAbrirOutro, aoTrocarDeRegistro }) {
-  const porId = React3.useMemo(() => new Map(dados.campos.map((campo) => [campo.id, campo])), [dados]);
-  const [valores, setValores] = React3.useState(
+  const porId = React2.useMemo(() => new Map(dados.campos.map((campo) => [campo.id, campo])), [dados]);
+  const [valores, setValores] = React2.useState(
     () => Object.fromEntries(dados.campos.map((campo) => [campo.id, campo.valor]))
   );
-  const [dependentes, setDependentes] = React3.useState({});
-  const [conferencias, setConferencias] = React3.useState({});
-  const [falhaDoComando, setFalhaDoComando] = React3.useState({});
-  const [comandando, setComandando] = React3.useState(false);
-  const conferido = React3.useRef({});
-  const [calculados, setCalculados] = React3.useState({});
-  const [avisos, setAvisos] = React3.useState({});
-  const mexidas = React3.useRef({});
+  const [dependentes, setDependentes] = React2.useState({});
+  const [conferencias, setConferencias] = React2.useState({});
+  const [falhaDoComando, setFalhaDoComando] = React2.useState({});
+  const [comandando, setComandando] = React2.useState(false);
+  const conferido = React2.useRef({});
+  const [calculados, setCalculados] = React2.useState({});
+  const [avisos, setAvisos] = React2.useState({});
+  const mexidas = React2.useRef({});
   function visivel(campo) {
     return !campo.quando || campo.quando.valores.includes(valores[campo.quando.campo] ?? "");
   }
@@ -15461,19 +15170,19 @@ function Corpo({ fonte, dados, secoes, erros, aoMudar, aoAbrirOutro, aoTrocarDeR
     const conferencia = conferencias[campo.id];
     const aviso = avisos[campo.id];
     if (aviso && (!conferencia || conferencia.tom === "ok")) {
-      return /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("p", { role: "status", className: "tw:flex tw:gap-1 tw:text-cromado-rotulo tw:text-atencao", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Icone, { nome: "atencao", className: "tw:mt-[0.1em]" }),
+      return /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("p", { role: "status", className: "tw:flex tw:gap-1 tw:text-cromado-rotulo tw:text-atencao", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(Icone, { nome: "atencao", className: "tw:mt-[0.1em]" }),
         aviso
       ] });
     }
     if (!conferencia || conferencia.tom === "ok") return null;
-    return /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { "data-fx-conferencia": conferencia.tom, className: "tw:flex tw:flex-col tw:items-start tw:gap-1", children: [
-      conferencia.tom === "atencao" && /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("p", { role: "status", className: "tw:flex tw:gap-1 tw:text-cromado-rotulo tw:text-atencao", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Icone, { nome: "atencao", className: "tw:mt-[0.1em]" }),
+    return /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { "data-fx-conferencia": conferencia.tom, className: "tw:flex tw:flex-col tw:items-start tw:gap-1", children: [
+      conferencia.tom === "atencao" && /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("p", { role: "status", className: "tw:flex tw:gap-1 tw:text-cromado-rotulo tw:text-atencao", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(Icone, { nome: "atencao", className: "tw:mt-[0.1em]" }),
         conferencia.mensagem
       ] }),
-      conferencia.registro && conferencia.acao && /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Botao, { disabled: comandando, onClick: () => void agir(campo, conferencia), children: conferencia.acao.rotulo }),
-      falhaDoComando[campo.id] && /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { role: "alert", className: "tw:text-cromado-rotulo tw:text-danger", children: falhaDoComando[campo.id] })
+      conferencia.registro && conferencia.acao && /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(Botao, { disabled: comandando, onClick: () => void agir(campo, conferencia), children: conferencia.acao.rotulo }),
+      falhaDoComando[campo.id] && /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("p", { role: "alert", className: "tw:text-cromado-rotulo tw:text-danger", children: falhaDoComando[campo.id] })
     ] });
   }
   function desenhar(id) {
@@ -15484,7 +15193,7 @@ function Corpo({ fonte, dados, secoes, erros, aoMudar, aoAbrirOutro, aoTrocarDeR
     const conferencia = conferencias[campo.id];
     const pai = campo.dependeDe ? porId.get(campo.dependeDe) : void 0;
     const semPai = !!pai && (valores[pai.id] ?? "") === "";
-    return /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { "data-fx-campo": campo.id, className: cx("tw:min-w-0", LARGURAS[campo.largura ?? 12]), children: /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
+    return /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("div", { "data-fx-campo": campo.id, className: cx("tw:min-w-0", LARGURAS[campo.largura ?? 12]), children: /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(
       Campo,
       {
         nome: campo.id,
@@ -15493,7 +15202,7 @@ function Corpo({ fonte, dados, secoes, erros, aoMudar, aoAbrirOutro, aoTrocarDeR
         erro: erros[campo.id] ?? (conferencia?.tom === "erro" ? conferencia.mensagem : void 0),
         descricao: campo.descricao,
         complemento: complemento(campo),
-        children: /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
+        children: /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(
           ControleDoCampo,
           {
             campo: calculado ? { ...campo, valor: calculado.valor } : dependente ? { ...campo, valor: "" } : campo,
@@ -15512,33 +15221,33 @@ function Corpo({ fonte, dados, secoes, erros, aoMudar, aoAbrirOutro, aoTrocarDeR
     ) }, campo.id);
   }
   function desenharSecao(daSecao) {
-    return /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: cx(COLUNA, "tw:flex tw:flex-col tw:gap-3"), children: daSecao.grupos.map((grupo, indice) => /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Grupo, { rotulo: grupo.rotulo, children: grupo.campos.map(desenhar) }, grupo.rotulo || indice)) });
+    return /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("div", { className: cx(COLUNA, "tw:flex tw:flex-col tw:gap-3"), children: daSecao.grupos.map((grupo, indice) => /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(Grupo, { rotulo: grupo.rotulo, children: grupo.campos.map(desenhar) }, grupo.rotulo || indice)) });
   }
   const ocultos = dados.campos.filter((campo) => campo.tipo === "oculto");
-  return /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)(import_jsx_runtime6.Fragment, { children: [
-    ocultos.map((campo) => /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("input", { type: "hidden", name: campo.id, defaultValue: campo.valor }, campo.id)),
+  return /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)(import_jsx_runtime4.Fragment, { children: [
+    ocultos.map((campo) => /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("input", { type: "hidden", name: campo.id, defaultValue: campo.valor }, campo.id)),
     secoes.length > 1 ? (
       // As seções de trás ficam na página: os campos delas vão no mesmo envio.
-      secoes.map((daSecao) => /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(PainelDeAba, { id: daSecao.id, manterMontada: true, className: CORPO, children: desenharSecao(daSecao) }, daSecao.id))
-    ) : secoes[0] && /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: CORPO, children: desenharSecao(secoes[0]) })
+      secoes.map((daSecao) => /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(PainelDeAba, { id: daSecao.id, manterMontada: true, className: CORPO, children: desenharSecao(daSecao) }, daSecao.id))
+    ) : secoes[0] && /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("div", { className: CORPO, children: desenharSecao(secoes[0]) })
   ] });
 }
 function Ficha({ fonte, chave: chaveInicial, hospede, tomarFoco = true }) {
-  const raiz = React3.useRef(null);
-  const formulario = React3.useRef(null);
-  const idDoFormulario = React3.useId();
+  const raiz = React2.useRef(null);
+  const formulario = React2.useRef(null);
+  const idDoFormulario = React2.useId();
   const { lugar, aoFocar, aoDesfocar } = useEscopoDaTela(raiz);
   const guardado2 = useQueryClient();
-  const [chave, setChave] = React3.useState(chaveInicial);
-  const [secao, setSecao] = React3.useState("");
-  const [erros, setErros] = React3.useState({});
-  const [geral, setGeral] = React3.useState("");
-  const [situacao, setSituacao] = React3.useState("");
-  const [suja, setSuja] = React3.useState(false);
-  const [perguntando, setPerguntando] = React3.useState(false);
-  const [comandoAberto, setComandoAberto] = React3.useState(null);
-  const focoPendente = React3.useRef(tomarFoco ? "" : null);
-  const [focos, setFocos] = React3.useState(0);
+  const [chave, setChave] = React2.useState(chaveInicial);
+  const [secao, setSecao] = React2.useState("");
+  const [erros, setErros] = React2.useState({});
+  const [geral, setGeral] = React2.useState("");
+  const [situacao, setSituacao] = React2.useState("");
+  const [suja, setSuja] = React2.useState(false);
+  const [perguntando, setPerguntando] = React2.useState(false);
+  const [comandoAberto, setComandoAberto] = React2.useState(null);
+  const focoPendente = React2.useRef(tomarFoco ? "" : null);
+  const [focos, setFocos] = React2.useState(0);
   const consulta2 = useQuery({
     queryKey: GUARDADO.formulario(fonte, chave),
     queryFn: () => fonte.formulario(chave),
@@ -15549,24 +15258,24 @@ function Ficha({ fonte, chave: chaveInicial, hospede, tomarFoco = true }) {
   });
   const gravacao = useMutation({ mutationFn: (envio) => fonte.gravar(chave, envio) });
   const dados = consulta2.data;
-  const ultimaLeitura = React3.useRef(0);
+  const ultimaLeitura = React2.useRef(0);
   if (!consulta2.isPlaceholderData) ultimaLeitura.current = consulta2.dataUpdatedAt;
   const lidoEm = ultimaLeitura.current;
-  const secoes = React3.useMemo(() => dados ? secoesDe(dados) : [], [dados]);
+  const secoes = React2.useMemo(() => dados ? secoesDe(dados) : [], [dados]);
   const secaoAberta = secoes.some((daSecao) => daSecao.id === secao) ? secao : secoes[0]?.id ?? "";
   const titulo = dados?.cabecalho?.titulo ?? "";
   const chaveLida = dados?.chave ?? "";
-  React3.useEffect(() => {
+  React2.useEffect(() => {
     if (chaveLida && titulo) hospede?.identificar(chaveLida, titulo);
   }, [hospede, chaveLida, titulo]);
-  React3.useEffect(() => {
+  React2.useEffect(() => {
     const pendente = focoPendente.current;
     if (pendente === null || !formulario.current) return;
     focoPendente.current = null;
     const campo = pendente ? formulario.current.querySelector("[data-fx-campo='" + CSS.escape(pendente) + "']") : null;
     (campo ?? formulario.current).querySelector(EDITAVEL)?.focus();
   }, [lidoEm, focos]);
-  React3.useEffect(
+  React2.useEffect(
     () => hospede?.aoPedirFechamento(() => {
       if (!suja) return false;
       setPerguntando(true);
@@ -15574,7 +15283,7 @@ function Ficha({ fonte, chave: chaveInicial, hospede, tomarFoco = true }) {
     }),
     [hospede, suja]
   );
-  React3.useEffect(() => hospede?.marcarAlterada(suja), [hospede, suja]);
+  React2.useEffect(() => hospede?.marcarAlterada(suja), [hospede, suja]);
   function campoComFoco() {
     const comFoco = document.activeElement;
     return comFoco instanceof Element && comFoco.closest("[data-fx-campo]")?.getAttribute("data-fx-campo") || "";
@@ -15646,18 +15355,18 @@ function Ficha({ fonte, chave: chaveInicial, hospede, tomarFoco = true }) {
   }
   if (!dados) {
     const falha = consulta2.error;
-    return /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { "data-fx-react": "", "aria-busy": consulta2.isFetching, className: "tw:flex tw:h-full tw:flex-col tw:gap-2 tw:bg-paper tw:p-3", children: falha ? /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)(import_jsx_runtime6.Fragment, { children: [
-      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Aviso, { tom: "erro", children: mensagemDe(falha) }),
-      /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "tw:flex tw:gap-1.5", children: [
-        falha instanceof SessaoTerminada ? /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Botao, { variante: "primario", onClick: () => window.location.assign("/login"), children: "Entrar de novo" }) : /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Botao, { onClick: () => void consulta2.refetch(), children: "Tentar de novo" }),
-        hospede && /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Botao, { onClick: () => hospede.fechar(), children: "Fechar" })
+    return /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("div", { "data-fx-react": "", "aria-busy": consulta2.isFetching, className: "tw:flex tw:h-full tw:flex-col tw:gap-2 tw:bg-paper tw:p-3", children: falha ? /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)(import_jsx_runtime4.Fragment, { children: [
+      /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(Aviso, { tom: "erro", children: mensagemDe(falha) }),
+      /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: "tw:flex tw:gap-1.5", children: [
+        falha instanceof SessaoTerminada ? /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(Botao, { variante: "primario", onClick: () => window.location.assign("/login"), children: "Entrar de novo" }) : /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(Botao, { onClick: () => void consulta2.refetch(), children: "Tentar de novo" }),
+        hospede && /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(Botao, { onClick: () => hospede.fechar(), children: "Fechar" })
       ] })
-    ] }) : /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { className: "tw:text-muted", children: "Carregando…" }) });
+    ] }) : /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("p", { className: "tw:text-muted", children: "Carregando…" }) });
   }
   const cabecalho = dados.cabecalho;
   const podeGravar = dados.gravar.permitido;
   const temAbas = secoes.length > 1;
-  return /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(LugarDosAtalhosProvider, { value: lugar, children: /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)(
+  return /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(LugarDosAtalhosProvider, { value: lugar, children: /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)(
     "div",
     {
       ref: raiz,
@@ -15669,34 +15378,34 @@ function Ficha({ fonte, chave: chaveInicial, hospede, tomarFoco = true }) {
       onBlur: aoDesfocar,
       className: "tw:h-full tw:min-h-0 tw:bg-canvas",
       children: [
-        /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)(GrupoDeAbas, { valor: secaoAberta, aoMudar: setSecao, className: "tw:flex tw:h-full tw:min-h-0 tw:flex-col", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("header", { className: cx("tw:shrink-0 tw:border-b tw:border-line tw:bg-paper tw:px-4 tw:pt-3", !temAbas && "tw:pb-3"), children: [
-            /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: cx(COLUNA, "tw:flex tw:flex-wrap tw:items-start tw:gap-x-3 tw:gap-y-2"), children: [
-              /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "tw:min-w-0 tw:flex-1", children: cabecalho && /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)(import_jsx_runtime6.Fragment, { children: [
-                /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "tw:flex tw:items-center tw:gap-2", children: [
-                  /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("h1", { className: "tw:min-w-0 tw:truncate tw:text-ficha-titulo tw:font-semibold", children: cabecalho.titulo }),
-                  cabecalho.selos.map((selo) => /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { "data-fx-selo": "", className: SELO, children: selo }, selo))
+        /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)(GrupoDeAbas, { valor: secaoAberta, aoMudar: setSecao, className: "tw:flex tw:h-full tw:min-h-0 tw:flex-col", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("header", { className: cx("tw:shrink-0 tw:border-b tw:border-line tw:bg-paper tw:px-4 tw:pt-3", !temAbas && "tw:pb-3"), children: [
+            /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: cx(COLUNA, "tw:flex tw:flex-wrap tw:items-start tw:gap-x-3 tw:gap-y-2"), children: [
+              /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("div", { className: "tw:min-w-0 tw:flex-1", children: cabecalho && /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)(import_jsx_runtime4.Fragment, { children: [
+                /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: "tw:flex tw:items-center tw:gap-2", children: [
+                  /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("h1", { className: "tw:min-w-0 tw:truncate tw:text-ficha-titulo tw:font-semibold", children: cabecalho.titulo }),
+                  cabecalho.selos.map((selo) => /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("span", { "data-fx-selo": "", className: SELO, children: selo }, selo))
                 ] }),
-                cabecalho.resumo.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("dl", { className: "tw:flex tw:flex-wrap tw:gap-x-4 tw:text-muted", children: cabecalho.resumo.map((item) => /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "tw:flex tw:gap-1", children: [
-                  /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("dt", { children: item.rotulo }),
-                  /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("dd", { className: "tw:font-medium tw:text-ink tw:tabular-nums", children: item.valor })
+                cabecalho.resumo.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("dl", { className: "tw:flex tw:flex-wrap tw:gap-x-4 tw:text-muted", children: cabecalho.resumo.map((item) => /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: "tw:flex tw:gap-1", children: [
+                  /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("dt", { children: item.rotulo }),
+                  /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("dd", { className: "tw:font-medium tw:text-ink tw:tabular-nums", children: item.valor })
                 ] }, item.rotulo)) })
               ] }) }),
               perguntando ? (
                 // As chaves separam os dois grupos: sem elas o React reaproveita o botão apertado.
-                /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { role: "alert", className: "tw:flex tw:shrink-0 tw:items-center tw:gap-1.5", children: [
-                  /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { className: "tw:mr-0.5 tw:font-medium tw:text-atencao", children: "Há alterações não gravadas." }),
-                  /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Botao, { autoFocus: true, onClick: continuar, children: "Continuar editando" }),
-                  /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Botao, { variante: "perigo", onClick: () => hospede?.fechar(), children: "Descartar e fechar" })
+                /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { role: "alert", className: "tw:flex tw:shrink-0 tw:items-center tw:gap-1.5", children: [
+                  /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("span", { className: "tw:mr-0.5 tw:font-medium tw:text-atencao", children: "Há alterações não gravadas." }),
+                  /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(Botao, { autoFocus: true, onClick: continuar, children: "Continuar editando" }),
+                  /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(Botao, { variante: "perigo", onClick: () => hospede?.fechar(), children: "Descartar e fechar" })
                 ] }, "pergunta")
               ) : (
                 // A ação principal fica na ponta: é onde o olho termina a linha do registro.
-                /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { role: "group", "aria-label": "Ações", className: "tw:flex tw:shrink-0 tw:items-center tw:gap-1.5", children: [
-                  situacao && /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("span", { role: "status", className: "tw:mr-1 tw:flex tw:items-center tw:gap-1 tw:text-success", children: [
-                    /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Icone, { nome: "sucesso" }),
+                /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { role: "group", "aria-label": "Ações", className: "tw:flex tw:shrink-0 tw:items-center tw:gap-1.5", children: [
+                  situacao && /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("span", { role: "status", className: "tw:mr-1 tw:flex tw:items-center tw:gap-1 tw:text-success", children: [
+                    /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(Icone, { nome: "sucesso" }),
                     situacao
                   ] }),
-                  dados.comandos?.map((comando) => /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
+                  dados.comandos?.map((comando) => /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(
                     Botao,
                     {
                       variante: comando.perigo ? "perigo" : "padrao",
@@ -15707,8 +15416,8 @@ function Ficha({ fonte, chave: chaveInicial, hospede, tomarFoco = true }) {
                     },
                     comando.nome
                   )),
-                  hospede && /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Botao, { onClick: pedirFechamento, children: "Fechar" }),
-                  /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
+                  hospede && /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(Botao, { onClick: pedirFechamento, children: "Fechar" }),
+                  /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(
                     Botao,
                     {
                       type: "submit",
@@ -15724,7 +15433,7 @@ function Ficha({ fonte, chave: chaveInicial, hospede, tomarFoco = true }) {
                 ] }, "acoes")
               )
             ] }),
-            temAbas && /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
+            temAbas && /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(
               ListaDeAbas,
               {
                 rotulo: "Seções do cadastro",
@@ -15737,8 +15446,8 @@ function Ficha({ fonte, chave: chaveInicial, hospede, tomarFoco = true }) {
               }
             )
           ] }),
-          geral && /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "tw:shrink-0 tw:px-4 tw:pt-3", children: /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: COLUNA, children: /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Aviso, { tom: "erro", children: geral }) }) }),
-          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
+          geral && /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("div", { className: "tw:shrink-0 tw:px-4 tw:pt-3", children: /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("div", { className: COLUNA, children: /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(Aviso, { tom: "erro", children: geral }) }) }),
+          /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(
             "form",
             {
               ref: formulario,
@@ -15747,7 +15456,7 @@ function Ficha({ fonte, chave: chaveInicial, hospede, tomarFoco = true }) {
               noValidate: true,
               "aria-busy": consulta2.isFetching || void 0,
               className: "tw:flex tw:min-h-0 tw:flex-1 tw:flex-col",
-              children: /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
+              children: /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(
                 Corpo,
                 {
                   fonte,
@@ -15763,7 +15472,7 @@ function Ficha({ fonte, chave: chaveInicial, hospede, tomarFoco = true }) {
             }
           )
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
+        /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(
           JanelaDoComando,
           {
             fonte,
@@ -15783,25 +15492,25 @@ function Ficha({ fonte, chave: chaveInicial, hospede, tomarFoco = true }) {
 }
 
 // src/desktop/tela/TelaLivre.tsx
-var React4 = __toESM(require_react(), 1);
+var React3 = __toESM(require_react(), 1);
 
 // src/desktop/livres/registro.ts
 var TELAS_LIVRES = {
-  "/fx/etc/auditoria/": () => import("./telas-auditoria-34BY5OSG.js")
+  "/fx/etc/auditoria/": () => import("./telas-auditoria-WDQV7GS4.js")
 };
 var JANELAS_LIVRES = {
-  "/fx/ven/crm/": () => import("./telas-crm-TNET2UIW.js")
+  "/fx/ven/crm/": () => import("./telas-crm-3DSBKME7.js")
 };
 
 // src/desktop/tela/TelaLivre.tsx
-var import_jsx_runtime7 = __toESM(require_jsx_runtime(), 1);
+var import_jsx_runtime5 = __toESM(require_jsx_runtime(), 1);
 var SEM_DESENHO = "Esta tela ainda não tem desenho no desktop novo.";
 var FALHA_DE_CARGA = "Não foi possível carregar a tela. Atualize a página (F5) e abra de novo.";
 var carregadas = /* @__PURE__ */ new Map();
 function Falha({ texto }) {
-  return /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("div", { "data-fx-react": "", className: "tw:h-full tw:bg-paper tw:p-3", children: /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(Aviso, { tom: "erro", children: texto }) });
+  return /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("div", { "data-fx-react": "", className: "tw:h-full tw:bg-paper tw:p-3", children: /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(Aviso, { tom: "erro", children: texto }) });
 }
-var Barreira = class extends React4.Component {
+var Barreira = class extends React3.Component {
   constructor() {
     super(...arguments);
     this.state = { falhou: false };
@@ -15810,54 +15519,54 @@ var Barreira = class extends React4.Component {
     return { falhou: true };
   }
   render() {
-    return this.state.falhou ? /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(Falha, { texto: FALHA_DE_CARGA }) : this.props.children;
+    return this.state.falhou ? /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(Falha, { texto: FALHA_DE_CARGA }) : this.props.children;
   }
 };
 function TelaLivre({ rota, fonte, hospede, telas: telas2 = TELAS_LIVRES }) {
   const carga = telas2[rota];
-  if (!carga) return /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(Falha, { texto: SEM_DESENHO });
+  if (!carga) return /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(Falha, { texto: SEM_DESENHO });
   let Desenho = carregadas.get(carga);
   if (!Desenho) {
-    Desenho = React4.lazy(carga);
+    Desenho = React3.lazy(carga);
     carregadas.set(carga, Desenho);
   }
-  return /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(Barreira, { children: /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(
-    React4.Suspense,
+  return /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(Barreira, { children: /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(
+    React3.Suspense,
     {
-      fallback: /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("p", { role: "status", className: "tw:p-3 tw:text-muted", children: "Carregando…" }),
-      children: /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(Desenho, { fonte, hospede })
+      fallback: /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("p", { role: "status", className: "tw:p-3 tw:text-muted", children: "Carregando…" }),
+      children: /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(Desenho, { fonte, hospede })
     }
   ) });
 }
 
 // src/desktop/tela/TelaDeLista.tsx
-var React7 = __toESM(require_react(), 1);
+var React6 = __toESM(require_react(), 1);
 
 // src/desktop/componentes/Barra.tsx
-var import_jsx_runtime8 = __toESM(require_jsx_runtime(), 1);
+var import_jsx_runtime6 = __toESM(require_jsx_runtime(), 1);
 function Barra({ rotulo = "Ações", ladoDireito, children }) {
-  return /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { className: "tw:flex tw:shrink-0 tw:items-center tw:gap-2", children: [
-    /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("div", { role: "group", "aria-label": rotulo, className: "tw:flex tw:items-center tw:gap-1.5", children }),
-    ladoDireito && /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("div", { className: "tw:ml-auto tw:flex tw:items-center tw:gap-2 tw:text-muted", children: ladoDireito })
+  return /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "tw:flex tw:shrink-0 tw:items-center tw:gap-2", children: [
+    /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { role: "group", "aria-label": rotulo, className: "tw:flex tw:items-center tw:gap-1.5", children }),
+    ladoDireito && /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "tw:ml-auto tw:flex tw:items-center tw:gap-2 tw:text-muted", children: ladoDireito })
   ] });
 }
 
 // src/desktop/tela/JanelaDoFormulario.tsx
-var React5 = __toESM(require_react(), 1);
-var import_jsx_runtime9 = __toESM(require_jsx_runtime(), 1);
+var React4 = __toESM(require_react(), 1);
+var import_jsx_runtime7 = __toESM(require_jsx_runtime(), 1);
 function Cancelar2() {
   const janela = useJanela();
-  return /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Botao, { onClick: janela.pedirFechamento, children: "Cancelar" });
+  return /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(Botao, { onClick: janela.pedirFechamento, children: "Cancelar" });
 }
 function JanelaDoFormulario({ fonte, aberta, chave, titulo, largura, aoFechar, aoGravar }) {
-  const idDoFormulario = React5.useId();
-  const [dados, setDados] = React5.useState(null);
-  const [falha, setFalha] = React5.useState("");
-  const [erros, setErros] = React5.useState({});
-  const [geral, setGeral] = React5.useState("");
-  const [gravando, setGravando] = React5.useState(false);
-  const [suja, setSuja] = React5.useState(false);
-  React5.useEffect(() => {
+  const idDoFormulario = React4.useId();
+  const [dados, setDados] = React4.useState(null);
+  const [falha, setFalha] = React4.useState("");
+  const [erros, setErros] = React4.useState({});
+  const [geral, setGeral] = React4.useState("");
+  const [gravando, setGravando] = React4.useState(false);
+  const [suja, setSuja] = React4.useState(false);
+  React4.useEffect(() => {
     if (!aberta) return;
     let vivo = true;
     setDados(null);
@@ -15874,8 +15583,8 @@ function JanelaDoFormulario({ fonte, aberta, chave, titulo, largura, aoFechar, a
       vivo = false;
     };
   }, [fonte, aberta, chave]);
-  const formulario = React5.useRef(null);
-  React5.useEffect(() => {
+  const formulario = React4.useRef(null);
+  React4.useEffect(() => {
     if (!dados) return;
     formulario.current?.querySelector(
       "input:not([type='hidden']):not([readonly]):not([disabled]), textarea:not([readonly]), [data-slot='select-trigger']:not([data-readonly])"
@@ -15908,7 +15617,7 @@ function JanelaDoFormulario({ fonte, aberta, chave, titulo, largura, aoFechar, a
     });
   }
   const podeGravar = dados?.gravar.permitido ?? false;
-  return /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(
+  return /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(
     Janela,
     {
       aberta,
@@ -15916,9 +15625,9 @@ function JanelaDoFormulario({ fonte, aberta, chave, titulo, largura, aoFechar, a
       largura,
       suja,
       aoFechar,
-      rodape: /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)(import_jsx_runtime9.Fragment, { children: [
-        /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Cancelar2, {}),
-        /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(
+      rodape: /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)(import_jsx_runtime7.Fragment, { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(Cancelar2, {}),
+        /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(
           Botao,
           {
             type: "submit",
@@ -15932,10 +15641,10 @@ function JanelaDoFormulario({ fonte, aberta, chave, titulo, largura, aoFechar, a
           }
         )
       ] }),
-      children: falha ? /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Aviso, { tom: "erro", children: falha }) : !dados ? /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("p", { "aria-busy": "true", className: "tw:text-muted", children: "Carregando…" }) : /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("form", { ref: formulario, id: idDoFormulario, onSubmit: gravar, className: "tw:flex tw:flex-col tw:gap-3", children: [
-        geral && /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Aviso, { tom: "erro", children: geral }),
-        /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("div", { className: "tw:grid tw:grid-cols-2 tw:gap-x-3 tw:gap-y-2", children: dados.campos.map(
-          (campo) => campo.tipo === "oculto" ? /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("input", { type: "hidden", name: campo.id, defaultValue: campo.valor }, campo.id) : /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(
+      children: falha ? /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(Aviso, { tom: "erro", children: falha }) : !dados ? /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("p", { "aria-busy": "true", className: "tw:text-muted", children: "Carregando…" }) : /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("form", { ref: formulario, id: idDoFormulario, onSubmit: gravar, className: "tw:flex tw:flex-col tw:gap-3", children: [
+        geral && /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(Aviso, { tom: "erro", children: geral }),
+        /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("div", { className: "tw:grid tw:grid-cols-2 tw:gap-x-3 tw:gap-y-2", children: dados.campos.map(
+          (campo) => campo.tipo === "oculto" ? /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("input", { type: "hidden", name: campo.id, defaultValue: campo.valor }, campo.id) : /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(
             Campo,
             {
               nome: campo.id,
@@ -15943,7 +15652,7 @@ function JanelaDoFormulario({ fonte, aberta, chave, titulo, largura, aoFechar, a
               erro: erros[campo.id],
               descricao: campo.descricao,
               className: campo.tipo === "texto" || campo.tipo === "area" ? "tw:col-span-2" : void 0,
-              children: /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(ControleDoCampo, { campo, aoMudar: () => mudou(campo.id) })
+              children: /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(ControleDoCampo, { campo, aoMudar: () => mudou(campo.id) })
             },
             campo.id
           )
@@ -15954,13 +15663,13 @@ function JanelaDoFormulario({ fonte, aberta, chave, titulo, largura, aoFechar, a
 }
 
 // src/desktop/tela/JanelaLivre.tsx
-var React6 = __toESM(require_react(), 1);
-var import_jsx_runtime10 = __toESM(require_jsx_runtime(), 1);
+var React5 = __toESM(require_react(), 1);
+var import_jsx_runtime8 = __toESM(require_jsx_runtime(), 1);
 var carregadas2 = /* @__PURE__ */ new Map();
 function JanelaDeAviso({ titulo, texto, aoFechar }) {
-  return /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(Janela, { aberta: true, titulo, aoFechar, rodape: /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(Botao, { onClick: aoFechar, children: "Fechar" }), children: /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(Aviso, { tom: "erro", children: texto }) });
+  return /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(Janela, { aberta: true, titulo, aoFechar, rodape: /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(Botao, { onClick: aoFechar, children: "Fechar" }), children: /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(Aviso, { tom: "erro", children: texto }) });
 }
-var Barreira2 = class extends React6.Component {
+var Barreira2 = class extends React5.Component {
   constructor() {
     super(...arguments);
     this.state = { falhou: false };
@@ -15974,23 +15683,23 @@ var Barreira2 = class extends React6.Component {
 };
 function JanelaLivre({ rota, fonte, chave, aba, titulo, aoFechar, janelas = JANELAS_LIVRES }) {
   const carga = janelas[rota];
-  if (!carga) return /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(JanelaDeAviso, { titulo, texto: SEM_DESENHO, aoFechar });
+  if (!carga) return /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(JanelaDeAviso, { titulo, texto: SEM_DESENHO, aoFechar });
   let Desenho = carregadas2.get(carga);
   if (!Desenho) {
-    Desenho = React6.lazy(carga);
+    Desenho = React5.lazy(carga);
     carregadas2.set(carga, Desenho);
   }
-  return /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(Barreira2, { falha: /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(JanelaDeAviso, { titulo, texto: FALHA_DE_CARGA, aoFechar }), children: /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(
-    React6.Suspense,
+  return /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(Barreira2, { falha: /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(JanelaDeAviso, { titulo, texto: FALHA_DE_CARGA, aoFechar }), children: /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(
+    React5.Suspense,
     {
-      fallback: /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(Janela, { aberta: true, titulo, aoFechar, children: /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("p", { role: "status", className: "tw:text-muted", children: "Carregando…" }) }),
-      children: /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(Desenho, { fonte, chave, aba, aoFechar })
+      fallback: /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(Janela, { aberta: true, titulo, aoFechar, children: /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("p", { role: "status", className: "tw:text-muted", children: "Carregando…" }) }),
+      children: /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(Desenho, { fonte, chave, aba, aoFechar })
     }
   ) });
 }
 
 // src/desktop/tela/TelaDeLista.tsx
-var import_jsx_runtime11 = __toESM(require_jsx_runtime(), 1);
+var import_jsx_runtime9 = __toESM(require_jsx_runtime(), 1);
 function colunaDaGrade(coluna) {
   return {
     id: coluna.id,
@@ -16003,9 +15712,9 @@ function contagem(total) {
   return total === 1 ? "1 registro" : total.toLocaleString("pt-BR") + " registros";
 }
 function ControleDoFiltro({ campo, valor }) {
-  if (campo.tipo === "escolha") return /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(Escolha, { opcoes: campo.opcoes ?? [], defaultValue: valor });
-  if (campo.tipo === "data") return /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(Intervalo, { nome: campo.id });
-  return /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(Entrada, { defaultValue: valor, numero: campo.tipo === "numero" });
+  if (campo.tipo === "escolha") return /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Escolha, { opcoes: campo.opcoes ?? [], defaultValue: valor });
+  if (campo.tipo === "data") return /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Intervalo, { nome: campo.id });
+  return /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Entrada, { defaultValue: valor, numero: campo.tipo === "numero" });
 }
 function AtalhoDoFiltro({ filtro }) {
   useAtalho(
@@ -16013,7 +15722,7 @@ function AtalhoDoFiltro({ filtro }) {
     () => filtro.current?.querySelector("input, [data-slot='select-trigger']")?.focus(),
     "Ir para o filtro"
   );
-  return /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(Tecla, { atalho: ATALHOS.filtro });
+  return /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Tecla, { atalho: ATALHOS.filtro });
 }
 function TelaDeLista(props) {
   const { fonte } = props;
@@ -16022,10 +15731,10 @@ function TelaDeLista(props) {
     queryFn: () => fonte.lista({}, 1, "")
   });
   const abas = principal.data?.abas ?? [];
-  const [atual, setAtual] = React7.useState("");
-  const [abertas, setAbertas] = React7.useState([""]);
-  if (abas.length < 2) return /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(ListaDaAba, { ...props, aba: "" });
-  return /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("div", { "data-fx-react": "", className: "tw:flex tw:h-full tw:min-h-0 tw:flex-col tw:bg-paper tw:px-2 tw:pt-2", children: /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(
+  const [atual, setAtual] = React6.useState("");
+  const [abertas, setAbertas] = React6.useState([""]);
+  if (abas.length < 2) return /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(ListaDaAba, { ...props, aba: "" });
+  return /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("div", { "data-fx-react": "", className: "tw:flex tw:h-full tw:min-h-0 tw:flex-col tw:bg-paper tw:px-2 tw:pt-2", children: /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(
     Abas,
     {
       rotulo: "Listas da tela",
@@ -16039,26 +15748,26 @@ function TelaDeLista(props) {
       abas: abas.map((aba) => ({
         id: "aba:" + aba.id,
         rotulo: aba.rotulo,
-        conteudo: abertas.includes(aba.id) ? /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(ListaDaAba, { ...props, aba: aba.id, naAba: true, tomarFoco: aba.id !== "" || props.tomarFoco }) : null
+        conteudo: abertas.includes(aba.id) ? /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(ListaDaAba, { ...props, aba: aba.id, naAba: true, tomarFoco: aba.id !== "" || props.tomarFoco }) : null
       }))
     }
   ) });
 }
 function ListaDaAba({ fonte, aba = "", naAba = false, selo, tomarFoco = true, hospede, janelas }) {
-  const raiz = React7.useRef(null);
+  const raiz = React6.useRef(null);
   const { lugar, aoFocar, aoDesfocar } = useEscopoDaTela(raiz);
-  const formularioDoFiltro = React7.useRef(null);
-  const grade = React7.useRef(null);
-  const focoAoChegar = React7.useRef(tomarFoco ? "filtro" : null);
-  const [filtro, setFiltro] = React7.useState({});
-  const [pagina, setPagina] = React7.useState(1);
-  const [limpezas, setLimpezas] = React7.useState(0);
-  const [janela, setJanela] = React7.useState(null);
-  const [aberta, setAberta] = React7.useState(false);
-  const [marcadas, setMarcadas] = React7.useState(/* @__PURE__ */ new Set());
-  const [comandoAberto, setComandoAberto] = React7.useState(null);
+  const formularioDoFiltro = React6.useRef(null);
+  const grade = React6.useRef(null);
+  const focoAoChegar = React6.useRef(tomarFoco ? "filtro" : null);
+  const [filtro, setFiltro] = React6.useState({});
+  const [pagina, setPagina] = React6.useState(1);
+  const [limpezas, setLimpezas] = React6.useState(0);
+  const [janela, setJanela] = React6.useState(null);
+  const [aberta, setAberta] = React6.useState(false);
+  const [marcadas, setMarcadas] = React6.useState(/* @__PURE__ */ new Set());
+  const [comandoAberto, setComandoAberto] = React6.useState(null);
   const guardado2 = useQueryClient();
-  React7.useEffect(() => setMarcadas(/* @__PURE__ */ new Set()), [filtro, pagina]);
+  React6.useEffect(() => setMarcadas(/* @__PURE__ */ new Set()), [filtro, pagina]);
   function marcar(chaves, marcar2) {
     setMarcadas((antes) => {
       const depois = new Set(antes);
@@ -16079,15 +15788,15 @@ function ListaDaAba({ fonte, aba = "", naAba = false, selo, tomarFoco = true, ho
   const carregando = consulta2.isFetching;
   const falha = consulta2.error ? mensagemDe(consulta2.error) : "";
   const atualizar = () => void consulta2.refetch();
-  const [retomadas, setRetomadas] = React7.useState(0);
-  React7.useEffect(() => {
+  const [retomadas, setRetomadas] = React6.useState(0);
+  React6.useEffect(() => {
     if (carregando || !lista) return;
     const destino = focoAoChegar.current;
     focoAoChegar.current = null;
     if (destino === "grade" && lista.linhas.length > 0) grade.current?.focar();
     else if (destino) formularioDoFiltro.current?.querySelector("input, [data-slot='select-trigger']")?.focus();
   }, [carregando, lista, retomadas]);
-  React7.useEffect(
+  React6.useEffect(
     () => hospede?.aoRetomar(() => {
       focoAoChegar.current = "grade";
       setRetomadas((quantas) => quantas + 1);
@@ -16123,16 +15832,16 @@ function ListaDaAba({ fonte, aba = "", naAba = false, selo, tomarFoco = true, ho
     setAberta(true);
   }
   if (!lista) {
-    return /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("div", { "data-fx-react": "", "aria-busy": carregando, className: "tw:flex tw:h-full tw:flex-col tw:gap-2 tw:bg-paper tw:p-3", children: falha ? /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)(import_jsx_runtime11.Fragment, { children: [
-      /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(Aviso, { tom: "erro", children: falha }),
-      /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("div", { children: consulta2.error instanceof SessaoTerminada ? /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(Botao, { variante: "primario", onClick: () => window.location.assign("/login"), children: "Entrar de novo" }) : /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(Botao, { onClick: atualizar, children: "Tentar de novo" }) })
-    ] }) : /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("p", { className: "tw:text-muted", children: "Carregando…" }) });
+    return /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("div", { "data-fx-react": "", "aria-busy": carregando, className: "tw:flex tw:h-full tw:flex-col tw:gap-2 tw:bg-paper tw:p-3", children: falha ? /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)(import_jsx_runtime9.Fragment, { children: [
+      /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Aviso, { tom: "erro", children: falha }),
+      /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("div", { children: consulta2.error instanceof SessaoTerminada ? /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Botao, { variante: "primario", onClick: () => window.location.assign("/login"), children: "Entrar de novo" }) : /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Botao, { onClick: atualizar, children: "Tentar de novo" }) })
+    ] }) : /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("p", { className: "tw:text-muted", children: "Carregando…" }) });
   }
   const filtrado = Object.keys(filtro).length > 0;
   const comandos = lista.comandos ?? [];
   const marca = comandos.some((comando) => comando.onde === "selecao");
   const marcadasAVista = lista.linhas.filter((linha) => marcadas.has(linha.chave)).map((linha) => linha.chave);
-  return /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(LugarDosAtalhosProvider, { value: lugar, children: /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)(
+  return /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(LugarDosAtalhosProvider, { value: lugar, children: /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)(
     "div",
     {
       ref: raiz,
@@ -16144,8 +15853,8 @@ function ListaDaAba({ fonte, aba = "", naAba = false, selo, tomarFoco = true, ho
       onBlur: aoDesfocar,
       className: "tw:relative tw:flex tw:h-full tw:min-h-0 tw:flex-col tw:gap-2 tw:bg-paper " + (naAba ? "tw:pb-1" : "tw:p-3"),
       children: [
-        /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)(Barra, { ladoDireito: selo && /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("span", { className: "tw:rounded-sm tw:bg-accent-soft tw:px-1.5 tw:text-cromado-rotulo tw:text-accent", children: selo }), children: [
-          /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(
+        /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)(Barra, { ladoDireito: selo && /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("span", { className: "tw:rounded-sm tw:bg-accent-soft tw:px-1.5 tw:text-cromado-rotulo tw:text-accent", children: selo }), children: [
+          /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(
             Botao,
             {
               variante: "primario",
@@ -16156,11 +15865,11 @@ function ListaDaAba({ fonte, aba = "", naAba = false, selo, tomarFoco = true, ho
               children: "Incluir"
             }
           ),
-          /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(Botao, { atalho: ATALHOS.atualizar, onClick: atualizar, children: "Atualizar" }),
+          /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Botao, { atalho: ATALHOS.atualizar, onClick: atualizar, children: "Atualizar" }),
           comandos.map((comando) => {
             const naSelecao = comando.onde === "selecao";
             const semLinha = naSelecao && marcadasAVista.length === 0;
-            return /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(
+            return /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(
               Botao,
               {
                 variante: comando.perigo ? "perigo" : "padrao",
@@ -16173,7 +15882,7 @@ function ListaDaAba({ fonte, aba = "", naAba = false, selo, tomarFoco = true, ho
             );
           })
         ] }),
-        lista.filtros.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)(
+        lista.filtros.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)(
           "form",
           {
             ref: formularioDoFiltro,
@@ -16181,18 +15890,18 @@ function ListaDaAba({ fonte, aba = "", naAba = false, selo, tomarFoco = true, ho
             "aria-label": "Filtro",
             className: "tw:flex tw:shrink-0 tw:flex-wrap tw:items-end tw:gap-x-3 tw:gap-y-2 tw:rounded-lg tw:border tw:border-line tw:bg-header tw:px-2.5 tw:py-2",
             children: [
-              lista.filtros.map((campo) => /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(Campo, { nome: campo.id, rotulo: campo.rotulo, className: campo.tipo === "data" ? "tw:w-auto" : "tw:w-52", children: /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(ControleDoFiltro, { campo, valor: filtro[campo.id] ?? "" }) }, campo.id)),
-              /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("div", { className: "tw:ml-auto tw:flex tw:items-center tw:gap-1.5", children: [
-                /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(AtalhoDoFiltro, { filtro: formularioDoFiltro }),
-                /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(Botao, { type: "submit", children: "Filtrar" }),
-                /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(Botao, { onClick: limpar, disabled: !filtrado, motivo: "Nenhum filtro aplicado.", children: "Limpar" })
+              lista.filtros.map((campo) => /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Campo, { nome: campo.id, rotulo: campo.rotulo, className: campo.tipo === "data" ? "tw:w-auto" : "tw:w-52", children: /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(ControleDoFiltro, { campo, valor: filtro[campo.id] ?? "" }) }, campo.id)),
+              /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { className: "tw:ml-auto tw:flex tw:items-center tw:gap-1.5", children: [
+                /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(AtalhoDoFiltro, { filtro: formularioDoFiltro }),
+                /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Botao, { type: "submit", children: "Filtrar" }),
+                /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Botao, { onClick: limpar, disabled: !filtrado, motivo: "Nenhum filtro aplicado.", children: "Limpar" })
               ] })
             ]
           },
           limpezas
         ),
-        falha && /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(Aviso, { tom: "erro", children: falha }),
-        /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(
+        falha && /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Aviso, { tom: "erro", children: falha }),
+        /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(
           Grade,
           {
             controle: grade,
@@ -16205,12 +15914,12 @@ function ListaDaAba({ fonte, aba = "", naAba = false, selo, tomarFoco = true, ho
             aoAbrir: (linha) => abrir(lista.linhas.find((lida) => lida.chave === linha.chave)?.abre ?? linha.chave),
             marcadas: marca ? marcadas : void 0,
             aoMarcar: marca ? marcar : void 0,
-            vazio: filtrado ? /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(Vazio, { titulo: "Nenhum registro com este filtro", texto: "Mude o filtro ou limpe para ver todos.", children: /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(Botao, { onClick: limpar, children: "Limpar filtro" }) }) : /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(Vazio, { titulo: "Nenhum registro", texto: "O primeiro aparece aqui depois de incluído." })
+            vazio: filtrado ? /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Vazio, { titulo: "Nenhum registro com este filtro", texto: "Mude o filtro ou limpe para ver todos.", children: /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Botao, { onClick: limpar, children: "Limpar filtro" }) }) : /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Vazio, { titulo: "Nenhum registro", texto: "O primeiro aparece aqui depois de incluído." })
           }
         ),
-        /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("div", { className: "tw:flex tw:min-h-(--fx-campo) tw:shrink-0 tw:items-center tw:justify-between tw:gap-3", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("span", { role: "status", className: "tw:tabular-nums tw:text-muted", children: contagem(lista.total) }),
-          lista.total > lista.porPagina && /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(
+        /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { className: "tw:flex tw:min-h-(--fx-campo) tw:shrink-0 tw:items-center tw:justify-between tw:gap-3", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("span", { role: "status", className: "tw:tabular-nums tw:text-muted", children: contagem(lista.total) }),
+          lista.total > lista.porPagina && /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(
             Paginacao,
             {
               total: lista.total,
@@ -16220,7 +15929,7 @@ function ListaDaAba({ fonte, aba = "", naAba = false, selo, tomarFoco = true, ho
             }
           )
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(
+        /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(
           JanelaDoComando,
           {
             fonte,
@@ -16239,7 +15948,7 @@ function ListaDaAba({ fonte, aba = "", naAba = false, selo, tomarFoco = true, ho
         ),
         lista.edicao === "livre" ? (
           // A janela livre monta a própria Janela, então só entra na página enquanto está aberta.
-          aberta && janela && /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(
+          aberta && janela && /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(
             JanelaLivre,
             {
               rota: fonte.id,
@@ -16251,7 +15960,7 @@ function ListaDaAba({ fonte, aba = "", naAba = false, selo, tomarFoco = true, ho
               janelas
             }
           )
-        ) : /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(
+        ) : /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(
           JanelaDoFormulario,
           {
             fonte,
@@ -16272,7 +15981,7 @@ function ListaDaAba({ fonte, aba = "", naAba = false, selo, tomarFoco = true, ho
 }
 
 // src/telas.tsx
-var import_jsx_runtime12 = __toESM(require_jsx_runtime(), 1);
+var import_jsx_runtime10 = __toESM(require_jsx_runtime(), 1);
 var guardado = new QueryClient({
   defaultOptions: {
     // O erro aparece na hora, com o Tentar de novo. Voltar à janela do navegador não
@@ -16306,7 +16015,7 @@ var telas = {
       }
     };
     montada.raiz.render(
-      /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(QueryClientProvider, { client: guardado, children: no.hasAttribute("data-fx-livre") ? /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(TelaLivre, { rota, fonte, hospede }) : ficha === null ? /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(TelaDeLista, { fonte, hospede }) : /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(Ficha, { fonte, chave: ficha, hospede }) })
+      /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(QueryClientProvider, { client: guardado, children: no.hasAttribute("data-fx-livre") ? /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(TelaLivre, { rota, fonte, hospede }) : ficha === null ? /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(TelaDeLista, { fonte, hospede }) : /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(Ficha, { fonte, chave: ficha, hospede }) })
     );
   },
   desmontar(no) {
