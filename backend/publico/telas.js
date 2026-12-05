@@ -15790,7 +15790,7 @@ var TELAS_LIVRES = {
   "/fx/etc/auditoria/": () => import("./telas-auditoria-34BY5OSG.js")
 };
 var JANELAS_LIVRES = {
-  "/fx/ven/crm/": () => import("./telas-crm-KWYFXJPT.js")
+  "/fx/ven/crm/": () => import("./telas-crm-TNET2UIW.js")
 };
 
 // src/desktop/tela/TelaLivre.tsx

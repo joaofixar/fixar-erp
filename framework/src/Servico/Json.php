@@ -110,7 +110,9 @@ final class Json
         );
         $resposta = Motor::abrir($contexto, $definicao, $pedido);
         if ($resposta->erros !== array()) {
-            return self::erro(500, self::FALHA_LEITURA);
+            // O HTML da grade já mostra o texto do banco (Html\Grade). A lista em JSON leva o mesmo motivo.
+            $motivo = trim((string) ($resposta->erros['sql'] ?? ''));
+            return self::erro(500, $motivo === '' ? self::FALHA_LEITURA : self::FALHA_LEITURA . ' ' . $motivo);
         }
         $recusa = self::recusaDeGravar($tela, $contexto, new Pedido($tela->rota() . 'form/'));
         $dados = Desenho::lista($tela, $definicao, $resposta, $pedido, $recusa);

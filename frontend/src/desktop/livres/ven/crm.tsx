@@ -1,10 +1,11 @@
 // A janela livre do C.R.M. (docs/adr/0019): a lista é a padrão (backend/prog/ven/crm), e só o
 // corpo da janela do orçamento e do pedido é desenho próprio, no traço da variante B do
 // protótipo de referência (novo-erp/resources/js/prototype/documento, "Painel lateral"): o
-// cabeçalho em cima, os itens no centro e o painel à direita com a situação, a alçada, os
-// totais, as parcelas gravadas e os documentos ligados, que empilham outra janela. A linha
-// de entrada e os botões Gravar e Gerar Pedido ficam visíveis e desabilitados: gravar o
-// documento, incluir item e gerar pedido ficam para depois (.scratch/crm/).
+// cabeçalho em cima, os itens no centro e o painel à direita com os badges de situação e de
+// aprovação, a alçada, os totais, as parcelas gravadas, os documentos ligados e o histórico.
+// O vínculo empilha outra janela. A linha de entrada, os anexos e os botões Gravar e Gerar
+// Pedido ficam visíveis e desabilitados: gravar, incluir item, abrir anexo e gerar pedido
+// ficam para depois (.scratch/crm/).
 import { useQuery } from "@tanstack/react-query";
 import * as React from "react";
 import * as z from "zod/mini";
@@ -14,6 +15,7 @@ import { Campo, Entrada } from "../../componentes/Campo";
 import { Escolha } from "../../componentes/Escolha";
 import { Grade, type ColunaDaGrade } from "../../componentes/Grade";
 import { Janela } from "../../componentes/Janela";
+import { Tecla } from "../../componentes/Tecla";
 import { Vazio } from "../../componentes/Vazio";
 import { mensagemDe, type Fonte } from "../../tela/contrato";
 import type { PropsDaJanelaLivre } from "../registro";
@@ -47,7 +49,12 @@ const Documento = z.object({
   }),
   status: z.string(),
   alcada: z.string(),
+  // O eixo de aprovação (Não exige, Exige aprovação, Aguardando, Aprovada, Negada). Vazio quando a base ainda não o conhece.
+  aprovacao: z.string(),
+  anexos: z.number(),
+  historico: z.array(z.object({ quando: z.string(), quem: z.string(), texto: z.string() })),
   vendedor: z.string(),
+  precoBruto: z.boolean(),
   vinculos: z.array(Vinculo),
   itens: z.array(
     z.object({
@@ -55,6 +62,10 @@ const Documento = z.object({
       item: z.string(),
       codigo: z.string(),
       produto: z.string(),
+      marca: z.string(),
+      estoque: z.string(),
+      oc: z.string(),
+      op: z.string(),
       unidade: z.string(),
       quantidade: z.string(),
       precoTabela: z.string(),
@@ -72,18 +83,44 @@ type Aberto = { tipo: Tipo; id: string };
 // O mesmo motivo do Incluir da lista (backend/prog/ven/crm/Regras.php): a ação aparece, e não grava.
 const AINDA_NAO_GRAVA = "A inclusão e a edição ainda não estão no desktop novo.";
 
-// As colunas da grade de itens, as mesmas da grade do legado (ven002/grid.php:351-352).
-const COLUNAS_ITEM: ColunaDaGrade[] = [
-  { id: "item", rotulo: "It", estreita: true },
-  { id: "codigo", rotulo: "Código", estreita: true },
-  { id: "produto", rotulo: "Produto" },
-  { id: "unidade", rotulo: "Un", estreita: true },
-  { id: "quantidade", rotulo: "Qtde", alinhar: "direita", estreita: true },
-  { id: "precoTabela", rotulo: "Preço tabela", alinhar: "direita", estreita: true },
-  { id: "desconto", rotulo: "Desc. %", alinhar: "direita", estreita: true },
-  { id: "precoVenda", rotulo: "Preço venda", alinhar: "direita", estreita: true },
-  { id: "total", rotulo: "Total", alinhar: "direita", estreita: true },
-];
+// Marca, OC, OP e Estoque são as da grade de itens (ven001/grid.php:351, 358 e 382; ven002/grid.php:316, 323, 324 e 329).
+// A OP só existe na grade do pedido. Com preço bruto, os rótulos de preço são os da grade (ven001/grid.php:408-411).
+function colunasDoItem(documento: Documento): ColunaDaGrade[] {
+  const direita = { alinhar: "direita" as const, estreita: true };
+  const precos: ColunaDaGrade[] = documento.precoBruto
+    ? [
+        { id: "precoTabela", rotulo: "Tabela", ...direita },
+        { id: "desconto", rotulo: "% Desc", ...direita },
+        { id: "precoVenda", rotulo: "Preço", ...direita },
+        { id: "total", rotulo: "Total", ...direita },
+      ]
+    : [
+        { id: "precoTabela", rotulo: "Preço tabela", ...direita },
+        { id: "desconto", rotulo: "Desc. %", ...direita },
+        { id: "precoVenda", rotulo: "Preço venda", ...direita },
+        { id: "total", rotulo: "Total", ...direita },
+      ];
+  const meio: ColunaDaGrade[] = [
+    { id: "marca", rotulo: "Marca", estreita: true },
+    { id: "oc", rotulo: "OC", ...direita },
+    ...(documento.tipo === "pedido" ? [{ id: "op", rotulo: "OP", ...direita }] : []),
+    { id: "estoque", rotulo: "Estoque", ...direita },
+  ];
+  return [
+    { id: "item", rotulo: "It", estreita: true },
+    { id: "codigo", rotulo: "Código", estreita: true },
+    { id: "produto", rotulo: "Produto" },
+    ...meio,
+    { id: "unidade", rotulo: "Un", estreita: true },
+    { id: "quantidade", rotulo: "Qtde", ...direita },
+    ...precos,
+  ];
+}
+
+function celulasDoItem(documento: Documento, item: Documento["itens"][number]): string[] {
+  const meio = documento.tipo === "pedido" ? [item.marca, item.oc, item.op, item.estoque] : [item.marca, item.oc, item.estoque];
+  return [item.item, item.codigo, item.produto, ...meio, item.unidade, item.quantidade, item.precoTabela, item.desconto, item.precoVenda, item.total];
+}
 
 // A cor da bolinha da etiqueta de status (os rótulos do campoStatus,
 // ven001/grid_func-callback.php:49-72). O status do pedido é texto livre da T005 e fica neutro.
@@ -92,6 +129,14 @@ function corDoStatus(documento: Documento): string {
   if (documento.status === "Negado") return "tw:text-danger";
   if (documento.status === "Vencido" || documento.status === "Cancelado") return "tw:text-atencao";
   return "tw:text-accent";
+}
+
+// A cor da bolinha do eixo de aprovação, no critério da variante B.
+function corDaAprovacao(aprovacao: string): string {
+  if (aprovacao === "Aprovada") return "tw:text-success";
+  if (aprovacao === "Negada") return "tw:text-danger";
+  if (aprovacao === "Exige aprovação" || aprovacao === "Aguardando") return "tw:text-atencao";
+  return "tw:text-muted";
 }
 
 function Etiqueta({ cor, children }: { cor: string; children: React.ReactNode }) {
@@ -212,21 +257,26 @@ function Totais({ totais }: { totais: Documento["totais"] }) {
   );
 }
 
-// O painel lateral da variante B: situação, alçada, totais e os documentos ligados.
+// O painel lateral da variante B: badges, alçada, totais, documentos ligados e o histórico.
 function Painel({ documento, aoAbrir }: { documento: Documento; aoAbrir: (tipo: Tipo, id: string) => void }) {
+  const dentro = documento.aprovacao === "Não exige";
+  const nota = documento.alcada !== "";
+  const eventos = [...documento.historico].reverse();
   return (
     <aside
       aria-label="Resumo do documento"
       className="tw:flex tw:w-75 tw:shrink-0 tw:flex-col tw:gap-4 tw:self-start tw:rounded-lg tw:border tw:border-line tw:bg-header tw:p-2.5"
     >
-      <Secao titulo="Situação">
-        <div className="tw:flex tw:flex-wrap tw:gap-1.5">
-          <Etiqueta cor={corDoStatus(documento)}>{documento.status || "—"}</Etiqueta>
-        </div>
-      </Secao>
-      {documento.alcada !== "" && (
+      <div className="tw:flex tw:flex-wrap tw:items-center tw:gap-1.5">
+        <Etiqueta cor={corDoStatus(documento)}>{documento.status || "—"}</Etiqueta>
+        {documento.aprovacao !== "" && (
+          <Etiqueta cor={corDaAprovacao(documento.aprovacao)}>Aprovação: {documento.aprovacao}</Etiqueta>
+        )}
+      </div>
+      {(dentro || nota) && (
         <Secao titulo="Alçada">
-          <p className="tw:text-danger">{documento.alcada}</p>
+          {dentro && <p className="tw:text-success">Dentro da Alçada.</p>}
+          {nota && <p className="tw:text-danger">{documento.alcada}</p>}
         </Secao>
       )}
       <Secao titulo="Totais">
@@ -271,7 +321,42 @@ function Painel({ documento, aoAbrir }: { documento: Documento; aoAbrir: (tipo: 
           </div>
         )}
       </Secao>
+      <Secao titulo="Histórico">
+        {eventos.length === 0 ? (
+          <p className="tw:text-muted">Nada registrado ainda.</p>
+        ) : (
+          <ol className="tw:flex tw:list-none tw:flex-col tw:gap-1.5 tw:p-0">
+            {eventos.map((evento) => (
+              <li key={evento.quando + evento.quem + evento.texto}>
+                <div>{evento.texto}</div>
+                <div className="tw:text-cromado-rotulo tw:text-muted">
+                  {evento.quando} · {evento.quem}
+                </div>
+              </li>
+            ))}
+          </ol>
+        )}
+      </Secao>
     </aside>
+  );
+}
+
+// Ajuda da grade de itens da variante B. As teclas ainda não editam: a grade é só leitura.
+function AjudaDosItens({ quantidade }: { quantidade: number }) {
+  const conta = quantidade === 1 ? "1 item" : quantidade + " itens";
+  return (
+    <div className="tw:flex tw:h-6 tw:shrink-0 tw:items-center tw:gap-3 tw:text-cromado-rotulo tw:text-muted">
+      <span>
+        <Tecla atalho="Enter" /> altera a linha
+      </span>
+      <span>
+        <Tecla atalho="Del" /> remove
+      </span>
+      <span>
+        <Tecla atalho="Ins" /> novo item
+      </span>
+      <span className="tw:ms-auto">{conta}</span>
+    </div>
   );
 }
 
@@ -304,6 +389,9 @@ function JanelaDoDocumento({
       aoFechar={aoFechar}
       rodape={
         <>
+          <Botao className="tw:mr-auto" disabled motivo={AINDA_NAO_GRAVA}>
+            {"Anexos " + (dados?.anexos ?? 0)}
+          </Botao>
           <Botao disabled motivo={AINDA_NAO_GRAVA}>
             Gerar Pedido
           </Botao>
@@ -333,26 +421,19 @@ function Corpo({ documento, aoAbrir }: { documento: Documento; aoAbrir: (tipo: T
       <div className="tw:flex tw:min-w-0 tw:flex-1 tw:flex-col tw:gap-3">
         <Cabecalho documento={documento} />
         <EntradaDeItem />
-        <Grade
-          rotulo="Itens"
-          colunas={COLUNAS_ITEM}
-          linhas={documento.itens.map((item) => ({
-            chave: item.id,
-            celulas: [
-              item.item,
-              item.codigo,
-              item.produto,
-              item.unidade,
-              item.quantidade,
-              item.precoTabela,
-              item.desconto,
-              item.precoVenda,
-              item.total,
-            ],
-          }))}
-          total={documento.itens.length}
-          vazio={<Vazio titulo="Nenhum item" />}
-        />
+        <div className="tw:flex tw:min-h-0 tw:flex-1 tw:flex-col tw:gap-1">
+          <Grade
+            rotulo="Itens"
+            colunas={colunasDoItem(documento)}
+            linhas={documento.itens.map((item) => ({
+              chave: item.id,
+              celulas: celulasDoItem(documento, item),
+            }))}
+            total={documento.itens.length}
+            vazio={<Vazio titulo="Nenhum item" />}
+          />
+          <AjudaDosItens quantidade={documento.itens.length} />
+        </div>
       </div>
       <Painel documento={documento} aoAbrir={aoAbrir} />
     </div>

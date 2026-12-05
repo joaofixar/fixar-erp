@@ -14,6 +14,7 @@ import {
   Vazio,
   _enum,
   array,
+  boolean,
   mensagemDe,
   object,
   require_jsx_runtime,
@@ -61,6 +62,7 @@ var Documento = object({
   status: string(),
   alcada: string(),
   vendedor: string(),
+  precoBruto: boolean(),
   vinculos: array(Vinculo),
   itens: array(
     object({
@@ -68,6 +70,10 @@ var Documento = object({
       item: string(),
       codigo: string(),
       produto: string(),
+      marca: string(),
+      estoque: string(),
+      oc: string(),
+      op: string(),
       unidade: string(),
       quantidade: string(),
       precoTabela: string(),
@@ -78,17 +84,39 @@ var Documento = object({
   )
 });
 var AINDA_NAO_GRAVA = "A inclusão e a edição ainda não estão no desktop novo.";
-var COLUNAS_ITEM = [
-  { id: "item", rotulo: "It", estreita: true },
-  { id: "codigo", rotulo: "Código", estreita: true },
-  { id: "produto", rotulo: "Produto" },
-  { id: "unidade", rotulo: "Un", estreita: true },
-  { id: "quantidade", rotulo: "Qtde", alinhar: "direita", estreita: true },
-  { id: "precoTabela", rotulo: "Preço tabela", alinhar: "direita", estreita: true },
-  { id: "desconto", rotulo: "Desc. %", alinhar: "direita", estreita: true },
-  { id: "precoVenda", rotulo: "Preço venda", alinhar: "direita", estreita: true },
-  { id: "total", rotulo: "Total", alinhar: "direita", estreita: true }
-];
+function colunasDoItem(documento) {
+  const direita = { alinhar: "direita", estreita: true };
+  const precos = documento.precoBruto ? [
+    { id: "precoTabela", rotulo: "Tabela", ...direita },
+    { id: "desconto", rotulo: "% Desc", ...direita },
+    { id: "precoVenda", rotulo: "Preço", ...direita },
+    { id: "total", rotulo: "Total", ...direita }
+  ] : [
+    { id: "precoTabela", rotulo: "Preço tabela", ...direita },
+    { id: "desconto", rotulo: "Desc. %", ...direita },
+    { id: "precoVenda", rotulo: "Preço venda", ...direita },
+    { id: "total", rotulo: "Total", ...direita }
+  ];
+  const meio = [
+    { id: "marca", rotulo: "Marca", estreita: true },
+    { id: "oc", rotulo: "OC", ...direita },
+    ...documento.tipo === "pedido" ? [{ id: "op", rotulo: "OP", ...direita }] : [],
+    { id: "estoque", rotulo: "Estoque", ...direita }
+  ];
+  return [
+    { id: "item", rotulo: "It", estreita: true },
+    { id: "codigo", rotulo: "Código", estreita: true },
+    { id: "produto", rotulo: "Produto" },
+    ...meio,
+    { id: "unidade", rotulo: "Un", estreita: true },
+    { id: "quantidade", rotulo: "Qtde", ...direita },
+    ...precos
+  ];
+}
+function celulasDoItem(documento, item) {
+  const meio = documento.tipo === "pedido" ? [item.marca, item.oc, item.op, item.estoque] : [item.marca, item.oc, item.estoque];
+  return [item.item, item.codigo, item.produto, ...meio, item.unidade, item.quantidade, item.precoTabela, item.desconto, item.precoVenda, item.total];
+}
 function corDoStatus(documento) {
   if (documento.tipo !== "orcamento") return "tw:text-muted";
   if (documento.status === "Negado") return "tw:text-danger";
@@ -238,20 +266,10 @@ function Corpo({ documento, aoAbrir }) {
         Grade,
         {
           rotulo: "Itens",
-          colunas: COLUNAS_ITEM,
+          colunas: colunasDoItem(documento),
           linhas: documento.itens.map((item) => ({
             chave: item.id,
-            celulas: [
-              item.item,
-              item.codigo,
-              item.produto,
-              item.unidade,
-              item.quantidade,
-              item.precoTabela,
-              item.desconto,
-              item.precoVenda,
-              item.total
-            ]
+            celulas: celulasDoItem(documento, item)
           })),
           total: documento.itens.length,
           vazio: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Vazio, { titulo: "Nenhum item" })

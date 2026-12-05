@@ -386,11 +386,18 @@ function Secao({ id, titulo, children }: { id: string; titulo: string; children:
 }
 
 // A tela dentro de uma moldura com a altura de uma aba do desktop.
-function Moldura({ titulo, children }: { titulo: string; children: React.ReactNode }) {
+function Moldura({ titulo, children, alta = false }: { titulo: string; children: React.ReactNode; alta?: boolean }) {
   return (
     <div>
       <Subtitulo>{titulo}</Subtitulo>
-      <div data-fx-moldura="" className="tw:h-[30rem] tw:overflow-hidden tw:rounded-lg tw:border tw:border-line">
+      <div
+        data-fx-moldura=""
+        className={
+          alta
+            ? "tw:h-[42rem] tw:overflow-hidden tw:rounded-lg tw:border tw:border-line"
+            : "tw:h-[30rem] tw:overflow-hidden tw:rounded-lg tw:border tw:border-line"
+        }
+      >
         {children}
       </div>
     </div>
@@ -402,7 +409,14 @@ const PASSOS = ["12", "13", "14"];
 function Mostruario() {
   const [passo, setPasso] = React.useState(() => document.body.getAttribute("data-fx-passo") ?? "12");
   const fontes = React.useMemo(
-    () => ({ centros: centrosDeCusto(), consulta: itens(), edicao: itens({ podeIncluir: true }), fora: fora(), clientes: clientes() }),
+    () => ({
+      centros: centrosDeCusto(),
+      consulta: itens(),
+      edicao: itens({ podeIncluir: true }),
+      fora: fora(),
+      clientes: clientes(),
+      crm: crm(),
+    }),
     [],
   );
 
@@ -472,6 +486,16 @@ function Mostruario() {
             <TelaDeLista fonte={fontes.fora} tomarFoco={false} />
           </Moldura>
         </div>
+      </Secao>
+      <Secao id="crm" titulo="C.R.M.">
+        <Moldura alta titulo="Orçamentos e pedidos: a lista abre o documento numa janela livre">
+          <TelaDeLista
+            fonte={fontes.crm}
+            selo="Dados de exemplo"
+            tomarFoco={false}
+            janelas={{ "exemplo/crm": () => import("../src/desktop/livres/ven/crm") }}
+          />
+        </Moldura>
       </Secao>
       <Secao id="ficha" titulo="Lista que abre ficha">
         <Moldura titulo="Clientes: seções, máscara, cidade pela UF e CNPJ conferido ao sair do campo (tente 33.000.167/0001-01)">

@@ -10,6 +10,10 @@ type Item = {
   produto: string;
   unidade: string;
   quantidade: string;
+  marca: string;
+  estoque: string;
+  oc: string;
+  op: string;
   precoTabela: string;
   desconto: string;
   precoVenda: string;
@@ -17,6 +21,8 @@ type Item = {
 };
 
 type Parcela = { numero: string; prazo: string; vencimento: string; valor: string };
+
+type Evento = { quando: string; quem: string; texto: string };
 
 type Totais = {
   tabela: string;
@@ -46,8 +52,12 @@ type Orcamento = {
   totais: Totais;
   status: string;
   alcada: string;
+  aprovacao: string;
+  anexos: number;
+  historico: Evento[];
   flag: string;
   vendedor: string;
+  precoBruto: boolean;
   pedido: string | null;
   itens: Item[];
 };
@@ -71,7 +81,11 @@ type Pedido = {
   totais: Totais;
   status: string;
   alcada: string;
+  aprovacao: string;
+  anexos: number;
+  historico: Evento[];
   vendedor: string;
+  precoBruto: boolean;
   orcamento: string;
   itens: Item[];
 };
@@ -83,6 +97,10 @@ const PARA = {
   produto: "Parafuso sextavado M8",
   unidade: "UN",
   quantidade: "100,000",
+  marca: "CISER",
+  estoque: "1.200,00",
+  oc: "40,00",
+  op: "",
   precoTabela: "15,80",
   desconto: "5,0",
   precoVenda: "15,01",
@@ -120,10 +138,17 @@ const ORCAMENTOS: Orcamento[] = [
     prazoMedio: "35",
     total: "1.501,00",
     totais: TOTAIS_PARA,
-    status: "Pendente",
+    status: "Em aberto",
     alcada: "",
+    aprovacao: "Não exige",
+    anexos: 2,
+    historico: [
+      { quando: "04/12/2026 09:12", quem: "ANA", texto: "Incluiu o Orçamento." },
+      { quando: "04/12/2026 10:40", quem: "ANA", texto: "Gerou o Pedido Nº 9." },
+    ],
     flag: "P",
     vendedor: "ANA",
+    precoBruto: false,
     pedido: "9",
     itens: [PARA],
   },
@@ -146,8 +171,12 @@ const ORCAMENTOS: Orcamento[] = [
     totais: { tabela: "80,00", desconto: "0,00", descontoPercentual: "", produtos: "80,00", frete: "0,00", total: "80,00" },
     status: "Vencido",
     alcada: "",
+    aprovacao: "Não exige",
+    anexos: 0,
+    historico: [],
     flag: "V",
     vendedor: "BRUNO",
+    precoBruto: false,
     pedido: null,
     itens: [],
   },
@@ -177,7 +206,11 @@ const PEDIDOS: Pedido[] = [
     totais: TOTAIS_PARA,
     status: "Pendente",
     alcada: "",
+    aprovacao: "Não exige",
+    anexos: 0,
+    historico: [{ quando: "04/12/2026 10:40", quem: "ANA", texto: "Gerado do Orçamento Nº 40." }],
     vendedor: "ANA",
+    precoBruto: false,
     orcamento: "40",
     itens: [{ ...PARA, quantidade: "100,00" }],
   },

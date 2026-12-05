@@ -34,17 +34,19 @@ final class Documentos
         if (!ctype_digit($id)) {
             return null;
         }
+        // C031 precopadraoVendaProduto (ven001/grid.php:298-302): bruto troca as colunas de preço do item.
+        $precoBruto = $contexto->configuracao('precopadraoVendaProduto') === 'bruto';
         if ($tipo === 'orcamento') {
-            return self::orcamento($banco, $contexto->empresa, $id);
+            return self::orcamento($banco, $contexto->empresa, $id, $precoBruto);
         }
         if ($tipo === 'pedido') {
-            return self::pedido($banco, $contexto->empresa, $id);
+            return self::pedido($banco, $contexto->empresa, $id, $precoBruto);
         }
         return null;
     }
 
     /** @param \Fx\Framework\Banco\Conexao $banco */
-    private static function orcamento($banco, int $empresa, string $id): ?array
+    private static function orcamento($banco, int $empresa, string $id, bool $precoBruto): ?array
     {
         // O documento do cliente como na tela de clientes (prog/cad/d024/Lista.php); ordem de compra,
         // prazo de entrega e observação são os campos do form do ven001 (form.php:325-333). Os totais
@@ -72,10 +74,17 @@ final class Documentos
         $pedidos = $banco->consultar(
             'SELECT T005_Id FROM T005 WHERE T005_T003_Id = ' . $id . " AND T005_Flag_Status != '8' AND T005_C004_Id = " . $empresa . ' ORDER BY T005_Id'
         );
+        // Marca, estoque e OC da grade de itens (ven001/grid.php:351, 358 e 382). A OP não está nessa grade.
         $itens = $banco->consultar(
-            'SELECT T004_Id, T004_Item, T004_Codigo_Produto, T004_Descricao_Produto, unPadrao.D037_Unidade, T004_Quantidade,'
-            . ' T004_Valor_Preco_Tabela, T004_Percentual_Desconto, T004_Valor_Preco_Unitario, T004_Valor_Total_Preco'
+            'SELECT T004_Id, T004_Item, T004_Codigo_Produto, T004_Descricao_Produto, SUBSTRING(D082_Marca, 1, 15) AS Marca,'
+            . ' D009_Quantidade_Estoque_Liquido AS Estoque, D009_Quantidade_OC AS OC,'
+            . ' unPadrao.D037_Unidade, T004_Quantidade,'
+            . ' T004_Valor_Preco_Tabela, T004_Percentual_Desconto, T004_Valor_Preco_Unitario, T004_Valor_Total_Preco,'
+            . ' T004_Valor_Preco_Original_Bruto, T004_Percentual_Desconto_Bruto, T004_Valor_Preco_Bruto'
             . ' FROM T004 LEFT JOIN D037 AS unPadrao ON unPadrao.D037_Id = T004_D037_Id'
+            . ' LEFT JOIN D009 ON D009_Id = T004_D009_Id'
+            . ' LEFT JOIN D049 ON D049_Id = D009_D049_Id'
+            . ' LEFT JOIN D082 ON D082_Id = D049_D082_Id'
             . ' WHERE T004_T003_Id = ' . $id
             . ' ORDER BY T004_Item, T004_Id'
         );
@@ -106,18 +115,23 @@ final class Documentos
             'status' => self::STATUS_ORCAMENTO[(string) ($linha['T003_Flag_Status_Orcamento'] ?? '')] ?? '',
             // A observação da alçada quando o orçamento foi negado (campoStatus, grid_func-callback.php:49-72).
             'alcada' => ($linha['T003_Flag_Status_Orcamento'] ?? '') === 'N' ? trim((string) ($linha['T003_Liberou_Alcada_Observacao_Nao_Liberado'] ?? '')) : '',
+            // O eixo de aprovação, a contagem de anexos e o histórico ainda não saem da base.
+            'aprovacao' => '',
+            'anexos' => 0,
+            'historico' => array(),
             'vendedor' => (string) ($linha['Vendedor'] ?? ''),
+            'precoBruto' => $precoBruto,
             'vinculos' => array_map(static fn (array $pedido): array => array(
                 'tipo' => 'pedido',
                 'id' => (string) $pedido['T005_Id'],
                 'rotulo' => 'Pedido Nº ' . $pedido['T005_Id'],
             ), $pedidos),
-            'itens' => array_map(static fn (array $item): array => self::item($item, 'T004', 3), $itens),
+            'itens' => array_map(static fn (array $item): array => self::item($item, 'T004', 3, $precoBruto), $itens),
         );
     }
 
     /** @param \Fx\Framework\Banco\Conexao $banco */
-    private static function pedido($banco, int $empresa, string $id): ?array
+    private static function pedido($banco, int $empresa, string $id, bool $precoBruto): ?array
     {
         // Os mesmos campos do form do ven002 (form.php:235), o documento do cliente da D024 e os
         // totais gravados da T005, espelhos dos da T003.
@@ -142,10 +156,17 @@ final class Documentos
         }
         $linha = $linhas[0];
         // Os preços do item como na grade do ven002 (grid.php:351-352).
+        // Marca, OC, OP e estoque da grade de itens (ven002/grid.php:316, 323, 324 e 329).
         $itens = $banco->consultar(
-            'SELECT T006_Id, T006_Item, T006_Codigo_Produto, T006_Descricao_Produto, unPadrao.D037_Unidade, T006_Quantidade,'
-            . ' T006_Valor_Preco_Tabela, T006_Percentual_Desconto, T006_Valor_Preco_Unitario, T006_Valor_Total_Preco'
+            'SELECT T006_Id, T006_Item, T006_Codigo_Produto, T006_Descricao_Produto, SUBSTRING(D082_Marca, 1, 15) AS Marca,'
+            . ' T006_Quantidade_Estoque AS Estoque, T006_Quantidade_OC AS OC, T006_Quantidade_OP AS OP,'
+            . ' unPadrao.D037_Unidade, T006_Quantidade,'
+            . ' T006_Valor_Preco_Tabela, T006_Percentual_Desconto, T006_Valor_Preco_Unitario, T006_Valor_Total_Preco,'
+            . ' T006_Valor_Preco_Original_Bruto, T006_Percentual_Desconto_Bruto, T006_Valor_Preco_Bruto'
             . ' FROM T006 LEFT JOIN D037 AS unPadrao ON unPadrao.D037_Id = T006_D037_Id'
+            . ' LEFT JOIN D009 ON D009_Id = T006_D009_Id'
+            . ' LEFT JOIN D049 ON D049_Id = D009_D049_Id'
+            . ' LEFT JOIN D082 ON D082_Id = D049_D082_Id'
             . ' WHERE T006_T005_Id = ' . $id
             . ' ORDER BY T006_Item, T006_Id'
         );
@@ -180,26 +201,47 @@ final class Documentos
             'totais' => self::totais($linha, 'T005'),
             'status' => (string) ($linha['T005_Nome_Status'] ?? ''),
             'alcada' => '',
+            // O eixo de aprovação, a contagem de anexos e o histórico ainda não saem da base.
+            'aprovacao' => '',
+            'anexos' => 0,
+            'historico' => array(),
             'vendedor' => (string) ($linha['Vendedor'] ?? ''),
+            'precoBruto' => $precoBruto,
             'vinculos' => $vinculos,
-            'itens' => array_map(static fn (array $item): array => self::item($item, 'T006', 2), $itens),
+            'itens' => array_map(static fn (array $item): array => self::item($item, 'T006', 2, $precoBruto), $itens),
         );
     }
 
-    /** @return array{id: string, item: string, codigo: string, produto: string, unidade: string, quantidade: string, precoTabela: string, desconto: string, precoVenda: string, total: string} */
-    private static function item(array $linha, string $prefixo, int $casas): array
+    /**
+     * @return array{id: string, item: string, codigo: string, produto: string, marca: string, estoque: string, oc: string, op: string, unidade: string, quantidade: string, precoTabela: string, desconto: string, precoVenda: string, total: string}
+     */
+    private static function item(array $linha, string $prefixo, int $casas, bool $precoBruto): array
     {
+        // Com preço bruto, a grade esconde tabela/desconto/preço/total líquidos e mostra os brutos
+        // (ven001/grid.php:408-411). O total bruto é preço vezes quantidade, como na própria grade.
+        $tabela = $precoBruto ? ($linha[$prefixo . '_Valor_Preco_Original_Bruto'] ?? '') : ($linha[$prefixo . '_Valor_Preco_Tabela'] ?? '');
+        $desconto = $precoBruto ? ($linha[$prefixo . '_Percentual_Desconto_Bruto'] ?? '') : ($linha[$prefixo . '_Percentual_Desconto'] ?? '');
+        $preco = $precoBruto ? ($linha[$prefixo . '_Valor_Preco_Bruto'] ?? '') : ($linha[$prefixo . '_Valor_Preco_Unitario'] ?? '');
+        $total = $precoBruto
+            ? (is_numeric($linha[$prefixo . '_Valor_Preco_Bruto'] ?? null) && is_numeric($linha[$prefixo . '_Quantidade'] ?? null)
+                ? (float) $linha[$prefixo . '_Valor_Preco_Bruto'] * (float) $linha[$prefixo . '_Quantidade']
+                : '')
+            : ($linha[$prefixo . '_Valor_Total_Preco'] ?? '');
         return array(
             'id' => (string) ($linha[$prefixo . '_Id'] ?? ''),
             'item' => (string) ($linha[$prefixo . '_Item'] ?? ''),
             'codigo' => (string) ($linha[$prefixo . '_Codigo_Produto'] ?? ''),
             'produto' => (string) ($linha[$prefixo . '_Descricao_Produto'] ?? ''),
+            'marca' => (string) ($linha['Marca'] ?? ''),
+            'estoque' => self::quantidade($linha['Estoque'] ?? '', 2),
+            'oc' => self::quantidade($linha['OC'] ?? '', 2),
+            'op' => self::quantidade($linha['OP'] ?? '', 2),
             'unidade' => (string) ($linha['D037_Unidade'] ?? ''),
             'quantidade' => self::quantidade($linha[$prefixo . '_Quantidade'] ?? '', $casas),
-            'precoTabela' => self::moeda($linha[$prefixo . '_Valor_Preco_Tabela'] ?? ''),
-            'desconto' => self::percentual($linha[$prefixo . '_Percentual_Desconto'] ?? ''),
-            'precoVenda' => self::moeda($linha[$prefixo . '_Valor_Preco_Unitario'] ?? ''),
-            'total' => self::moeda($linha[$prefixo . '_Valor_Total_Preco'] ?? ''),
+            'precoTabela' => self::moeda($tabela),
+            'desconto' => self::percentual($desconto),
+            'precoVenda' => self::moeda($preco),
+            'total' => self::moeda($total),
         );
     }
 
