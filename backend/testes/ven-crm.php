@@ -987,4 +987,50 @@ $banco = (new BancoFalso())
 [, $recusa] = $gravar(array('chave' => '40', 'cliente' => '13', 'fretePorConta' => '0', 'frete' => '10'), $banco);
 exigir(($recusa['ok'] ?? true) === false && str_contains((string) ($recusa['geral'] ?? ''), 'Parafuso ficou sem CFOP') && $banco->passos === array(), 'troca sem regra nao grava e cita o produto: ' . json_encode($recusa));
 
+// Sem a linha de ICMS da empresa, o WHERE do Hardness (VEN001.php:8808) não devolve o cliente.
+// O CFOP é o de dentro do estado, não o de fora que a UF do cadastro casaria.
+$semLinhaDeIcms = static function (string $sql): array {
+    if (preg_match('/WHERE D024_Id = \d+ AND D053_C004_Id = \d+/', $sql) === 1) {
+        return array();
+    }
+    return array(array(
+        'D018_Id' => '2', 'C004_D018_Id' => '1', 'D018_UF' => 'RJ',
+        'D053_Flag_ST' => '', 'D149_Flag_ST' => 'N',
+        'C004_Codigo_Regime_Tributario' => '1', 'D024_Codigo_Regime_Tributario' => '1',
+    ));
+};
+$regrasSemIcms = array(
+    array(
+        'D006_Id' => '7', 'qtdeRegras' => '9',
+        'D137_Flag_Destino_Produto' => '1',
+        'D137_Dentro_Fora_Estado' => 'F',
+        'D137_Estados_Especificos' => 'RJ',
+        'D137_C004_Codigo_Regime_Tributario' => '1',
+        'D137_D024_Codigo_Regime_Tributario' => '1',
+    ),
+    array(
+        'D006_Id' => '4', 'qtdeRegras' => '1',
+        'D137_Flag_Destino_Produto' => '1',
+        'D137_Dentro_Fora_Estado' => 'D',
+    ),
+);
+$banco = (new BancoFalso())
+    ->quando($casaContexto, $semLinhaDeIcms)
+    ->quando('retornaCFOP', $regrasSemIcms)
+    ->quando('FROM D009', $produto)
+    ->quando('FROM T003', array($documentoDestino))
+    ->quando('FROM T004', array());
+[, $gravou] = $item(array('acao' => 'incluir', 'chave' => '40', 'produto' => '15', 'quantidade' => '1', 'preco' => '9'), $banco);
+$insert = '';
+foreach ($banco->passos as $passo) {
+    if (str_contains($passo, 'INSERT INTO T004')) {
+        $insert = $passo;
+    }
+}
+preg_match('/INSERT INTO T004 \(([^)]+)\) VALUES \(([^)]+)\)/', $insert, $casou);
+$colunas = array_map('trim', explode(',', $casou[1] ?? ''));
+$valores = array_map('trim', explode(',', $casou[2] ?? ''));
+$indice = array_search('T004_D006_Id', $colunas, true);
+exigir(($gravou['ok'] ?? false) === true && $indice !== false && ($valores[$indice] ?? '') === '4', 'sem ICMS da empresa o cliente some e o CFOP e o de dentro: ' . $insert);
+
 echo "ok\n";

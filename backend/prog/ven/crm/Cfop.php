@@ -73,8 +73,9 @@ final class Cfop
 
     private static function sqlContexto(int $empresa, string $clienteId, string $produtoId): string
     {
-        // O cadastro que a regra compara (VEN001.php:8775-8808). O marcador é o mesmo
-        // da lista de regras para o banco de teste responder os dois.
+        // O cadastro que a regra compara (VEN001.php:8775-8808). A empresa da ST fica
+        // no WHERE, como lá: sem a linha de ICMS, o cliente não volta. O marcador é o
+        // mesmo da lista de regras para o banco de teste responder os dois.
         return 'SELECT D024_Id, D024_D006_Id, D024_Flag_Contribuinte, D024_Flag_Pessoa_Fisica_Juridica,'
             . ' D024_Codigo_Regime_Tributario, D024_Flag_ICMS_Substituicao_Tributaria_Substituto,'
             . ' D018_UF, D018_Id, C004_D018_Id, C004_Codigo_Regime_Tributario,'
@@ -83,13 +84,13 @@ final class Cfop
             . ' FROM D024'
             . ' LEFT JOIN C004 ON C004_Id = ' . $empresa
             . ' LEFT JOIN D018 ON D018_Id = D024_D018_Id'
-            . ' LEFT JOIN D053 ON D053_D018_Id = D018_Id AND D053_C004_Id = ' . $empresa
+            . ' LEFT JOIN D053 ON D053_D018_Id = D018_Id'
             . ' LEFT JOIN D009 ON D009_Id = ' . $produtoId
             . ' LEFT JOIN D049 ON D049_Id = D009_D049_Id'
             . ' LEFT JOIN D001 ON D001_Id = D049_D001_Id'
             . ' LEFT JOIN D005 ON D005_Id = D001_D005_Id'
             . ' LEFT JOIN D149 ON D149_D005_Id = D005_Id AND D149_C004_Id = ' . $empresa
-            . ' WHERE D024_Id = ' . $clienteId
+            . ' WHERE D024_Id = ' . $clienteId . ' AND D053_C004_Id = ' . $empresa
             . ' /* retornaCFOP */';
     }
 
