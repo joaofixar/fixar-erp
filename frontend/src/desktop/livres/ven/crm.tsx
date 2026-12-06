@@ -1,14 +1,15 @@
 // A janela livre do C.R.M. (docs/adr/0019): a lista é a padrão (backend/prog/ven/crm), e só o
-// corpo da janela do orçamento e do pedido é desenho próprio, no traço da variante B do
-// protótipo de referência (novo-erp/resources/js/prototype/documento, "Painel lateral"): o
-// cabeçalho em cima, os itens no centro e o painel à direita com os badges de situação e de
-// aprovação, a alçada, os totais, as parcelas gravadas, os documentos ligados e o histórico.
-// O vínculo empilha outra janela. Sem gravar/gerar/aprovar no documento (o mostruário), os
-// botões ficam visíveis e desabilitados. Com a permissão do servidor, a janela grava.
+// corpo da janela do orçamento e do pedido é desenho próprio. A coluna principal tem três
+// seções, Itens, Frete e Parcelas, no controle sublinhado da ficha (ADR 0020). O painel à
+// direita não rola: situação, aprovação, alçada, totais e documentos ligados ficam à vista,
+// e a linha do tempo ocupa a altura que sobra. O vínculo empilha outra janela. Sem
+// gravar/gerar/aprovar no documento (o mostruário), os botões ficam visíveis e desabilitados.
+// Com a permissão do servidor, a janela grava o documento inteiro a partir de qualquer seção.
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import * as React from "react";
 import * as z from "zod/mini";
 import { ATALHOS } from "../../atalhos";
+import { GrupoDeAbas, ListaDeAbas, PainelDeAba } from "../../componentes/Abas";
 import { Aviso } from "../../componentes/Aviso";
 import { Botao } from "../../componentes/Botao";
 import { AreaDeTexto, Campo, Entrada } from "../../componentes/Campo";
@@ -19,6 +20,7 @@ import { LinhaDoTempo } from "../../componentes/LinhaDoTempo";
 import { Procura } from "../../componentes/Procura";
 import { Tecla } from "../../componentes/Tecla";
 import { Vazio } from "../../componentes/Vazio";
+import { cx } from "../../classes";
 import { GUARDADO, Opcoes, mensagemDe, type Fonte, type Gravacao } from "../../tela/contrato";
 import type { PropsDaJanelaLivre } from "../registro";
 
@@ -319,11 +321,11 @@ function EntradaDeItem({
   );
 }
 
-// Uma seção do painel lateral, com o título pequeno da variante B.
-function Secao({ titulo, children }: { titulo: string; children: React.ReactNode }) {
+// Um grupo do resumo, com o título pequeno. A linha do tempo é a que cresce.
+function Secao({ titulo, children, className }: { titulo: string; children: React.ReactNode; className?: string }) {
   return (
-    <section aria-label={titulo} className="tw:flex tw:flex-col tw:gap-1.5">
-      <h3 className="tw:text-cromado-rotulo tw:font-semibold tw:uppercase tw:tracking-wide tw:text-muted">{titulo}</h3>
+    <section aria-label={titulo} className={cx("tw:flex tw:flex-col tw:gap-1.5", className)}>
+      <h3 className="tw:shrink-0 tw:text-cromado-rotulo tw:font-semibold tw:uppercase tw:tracking-wide tw:text-muted">{titulo}</h3>
       {children}
     </section>
   );
@@ -358,11 +360,56 @@ function comAtual(opcoes: { valor: string; rotulo: string }[], valor: string, ro
   return [{ valor, rotulo }, ...opcoes];
 }
 
-// O painel: frete, parcelas, observação, totais, alçada, documentos e o histórico.
-function Painel({
+// O resumo fica à vista em qualquer seção. Não rola: a linha do tempo é que ocupa o que sobra.
+function Resumo({ documento, aoAbrir }: { documento: Documento; aoAbrir: (tipo: Tipo, id: string) => void }) {
+  const dentro = documento.aprovacao === "Não exige";
+  const nota = documento.alcada !== "";
+  const eventos = documento.historico;
+  return (
+    <aside
+      aria-label="Resumo do documento"
+      className="tw:flex tw:min-h-0 tw:w-75 tw:shrink-0 tw:flex-col tw:gap-4 tw:overflow-hidden tw:rounded-lg tw:border tw:border-line tw:bg-header tw:p-2.5"
+    >
+      <div className="tw:flex tw:shrink-0 tw:flex-wrap tw:items-center tw:gap-1.5">
+        <Etiqueta cor={corDoStatus(documento)}>{documento.status || "—"}</Etiqueta>
+        {documento.aprovacao !== "" && (
+          <Etiqueta cor={corDaAprovacao(documento.aprovacao)}>Aprovação: {documento.aprovacao}</Etiqueta>
+        )}
+      </div>
+      {(dentro || nota) && (
+        <Secao titulo="Alçada" className="tw:shrink-0">
+          {dentro && <p className="tw:text-success">Dentro da Alçada.</p>}
+          {nota && <p className="tw:text-danger">{documento.alcada}</p>}
+        </Secao>
+      )}
+      <Secao titulo="Totais" className="tw:shrink-0">
+        <Totais totais={documento.totais} />
+      </Secao>
+      <Secao titulo="Documentos ligados" className="tw:shrink-0">
+        {documento.vinculos.length === 0 ? (
+          <p className="tw:text-muted">{documento.tipo === "orcamento" ? "Nenhum Pedido gerado." : "Sem Orçamento de origem."}</p>
+        ) : (
+          <div className="tw:flex tw:flex-col tw:items-start tw:gap-1">
+            {documento.vinculos.map((vinculo) => (
+              <Botao key={vinculo.tipo + vinculo.id} onClick={() => aoAbrir(vinculo.tipo, vinculo.id)}>
+                {vinculo.rotulo}
+              </Botao>
+            ))}
+          </div>
+        )}
+      </Secao>
+      <Secao titulo="Histórico" className="tw:min-h-0 tw:flex-1">
+        <div className="tw:min-h-0 tw:flex-1 tw:overflow-auto">
+          {eventos.length === 0 ? <p className="tw:text-muted">Nada registrado ainda.</p> : <LinhaDoTempo eventos={eventos} />}
+        </div>
+      </Secao>
+    </aside>
+  );
+}
+
+// Opção 9 zera e trava a contratação. Opção vazia aparece sem escolha e também trava.
+function SecaoDeFrete({
   documento,
-  aoAbrir,
-  aoParcela,
   editavel,
   campos,
   aoCampos,
@@ -370,38 +417,17 @@ function Painel({
   aoBuscarTransportadora,
 }: {
   documento: Documento;
-  aoAbrir: (tipo: Tipo, id: string) => void;
-  aoParcela?: (numero: string, campos: Record<string, string>) => void;
   editavel: boolean;
   campos: Campos;
   aoCampos: (campos: Campos) => void;
   erros: Record<string, string>;
   aoBuscarTransportadora: (texto: string) => Promise<{ valor: string; rotulo: string }[]>;
 }) {
-  const dentro = documento.aprovacao === "Não exige";
-  const nota = documento.alcada !== "";
-  const eventos = documento.historico;
   const freteAberto = editavel && freteEditavel(campos.fretePorConta);
-  const portadores = comAtual(documento.portadores ?? [], campos.portadorId, documento.portador ?? "");
   const tipos = comAtual(documento.tiposTransporte ?? [], campos.tipoTransporteId, documento.tipoTransporte ?? "");
   return (
-    <aside
-      aria-label="Resumo do documento"
-      className="tw:flex tw:w-75 tw:shrink-0 tw:flex-col tw:gap-4 tw:overflow-auto tw:rounded-lg tw:border tw:border-line tw:bg-header tw:p-2.5"
-    >
-      <div className="tw:flex tw:flex-wrap tw:items-center tw:gap-1.5">
-        <Etiqueta cor={corDoStatus(documento)}>{documento.status || "—"}</Etiqueta>
-        {documento.aprovacao !== "" && (
-          <Etiqueta cor={corDaAprovacao(documento.aprovacao)}>Aprovação: {documento.aprovacao}</Etiqueta>
-        )}
-      </div>
-      {(dentro || nota) && (
-        <Secao titulo="Alçada">
-          {dentro && <p className="tw:text-success">Dentro da Alçada.</p>}
-          {nota && <p className="tw:text-danger">{documento.alcada}</p>}
-        </Secao>
-      )}
-      <Secao titulo="Frete">
+    <div className="tw:grid tw:min-w-0 tw:grid-cols-12 tw:gap-x-3 tw:gap-y-2.5">
+      <div data-fx-campo="fretePorConta" className="tw:col-span-8">
         <Campo nome="Frete por conta" rotulo="Por conta de quem" desabilitado={!editavel} erro={erros.fretePorConta}>
           <Escolha
             key={documento.tipo + documento.id + ":" + (documento.fretePorConta ?? "")}
@@ -418,6 +444,8 @@ function Painel({
             }}
           />
         </Campo>
+      </div>
+      <div data-fx-campo="frete" className="tw:col-span-4">
         <Campo nome="Valor do frete" rotulo="Valor" desabilitado={!freteAberto} erro={erros.frete}>
           <Entrada
             numero
@@ -426,34 +454,54 @@ function Painel({
             onChange={(evento) => aoCampos({ ...campos, frete: evento.target.value })}
           />
         </Campo>
-        <Campo nome="Transportadora" rotulo="Transportadora" desabilitado={!freteAberto}>
-          <Procura
-            key={documento.id + ":" + campos.fretePorConta + ":" + campos.transportadoraId}
-            disabled={!freteAberto}
-            aoBuscar={aoBuscarTransportadora}
-            opcoes={campos.transportadoraId === "" ? [] : [{ valor: campos.transportadoraId, rotulo: campos.transportadora }]}
-            defaultValue={campos.transportadoraId}
-            placeholder="Nome da transportadora"
-            semResultado="Nada casou."
-            aoMudar={(valor, rotulo) => aoCampos({ ...campos, transportadoraId: valor, transportadora: rotulo ?? "" })}
-          />
-        </Campo>
-        <Campo nome="Tipo de transporte" rotulo="Tipo" desabilitado={!freteAberto}>
-          <Escolha
-            key={documento.id + ":" + campos.fretePorConta + ":" + campos.tipoTransporteId}
-            disabled={!freteAberto}
-            opcoes={tipos}
-            defaultValue={campos.tipoTransporteId}
-            placeholder="Selecione"
-            aoMudar={(valor) => aoCampos({ ...campos, tipoTransporteId: valor })}
-          />
-        </Campo>
-      </Secao>
-      <Secao titulo={documento.prazoMedio ? "Parcelas · prazo médio " + documento.prazoMedio + " dias" : "Parcelas"}>
+      </div>
+      <Campo nome="Transportadora" rotulo="Transportadora" desabilitado={!freteAberto} className="tw:col-span-6">
+        <Procura
+          key={documento.id + ":" + campos.fretePorConta + ":" + campos.transportadoraId}
+          disabled={!freteAberto}
+          aoBuscar={aoBuscarTransportadora}
+          opcoes={campos.transportadoraId === "" ? [] : [{ valor: campos.transportadoraId, rotulo: campos.transportadora }]}
+          defaultValue={campos.transportadoraId}
+          placeholder="Nome da transportadora"
+          semResultado="Nada casou."
+          aoMudar={(valor, rotulo) => aoCampos({ ...campos, transportadoraId: valor, transportadora: rotulo ?? "" })}
+        />
+      </Campo>
+      <Campo nome="Tipo de transporte" rotulo="Tipo" desabilitado={!freteAberto} className="tw:col-span-6">
+        <Escolha
+          key={documento.id + ":" + campos.fretePorConta + ":" + campos.tipoTransporteId}
+          disabled={!freteAberto}
+          opcoes={tipos}
+          defaultValue={campos.tipoTransporteId}
+          placeholder="Selecione"
+          aoMudar={(valor) => aoCampos({ ...campos, tipoTransporteId: valor })}
+        />
+      </Campo>
+    </div>
+  );
+}
+
+function SecaoDeParcelas({
+  documento,
+  editavel,
+  campos,
+  aoCampos,
+  aoParcela,
+}: {
+  documento: Documento;
+  editavel: boolean;
+  campos: Campos;
+  aoCampos: (campos: Campos) => void;
+  aoParcela?: (numero: string, campos: Record<string, string>) => void;
+}) {
+  const portadores = comAtual(documento.portadores ?? [], campos.portadorId, documento.portador ?? "");
+  return (
+    <div className="tw:flex tw:min-w-0 tw:flex-col tw:gap-3">
+      <div className="tw:grid tw:grid-cols-12 tw:gap-x-3 tw:gap-y-2.5">
         {documento.condicoes.length === 0 ? (
-          <p className="tw:text-muted">Não há condição para este valor.</p>
+          <p className="tw:col-span-6 tw:text-muted">Não há condição para este valor.</p>
         ) : (
-          <Campo nome="Condição de pagamento" rotulo="Condição de pagamento" desabilitado={!editavel}>
+          <Campo nome="Condição de pagamento" rotulo="Condição de pagamento" desabilitado={!editavel} className="tw:col-span-6">
             <Escolha
               key={campos.condicaoInicial}
               disabled={!editavel}
@@ -467,6 +515,7 @@ function Painel({
         <Campo
           nome="Portador"
           rotulo="Portador"
+          className="tw:col-span-6"
           desabilitado={!editavel || documento.portadorSomenteLeitura === true}
           descricao={documento.portadorSomenteLeitura ? "O portador do cliente não se troca nesta alçada." : undefined}
         >
@@ -479,103 +528,78 @@ function Painel({
             aoMudar={(valor) => aoCampos({ ...campos, portadorId: valor })}
           />
         </Campo>
-        {documento.parcelas.length === 0 ? (
-          <p className="tw:text-muted">Nenhuma parcela gravada.</p>
-        ) : (
-          <table className="tw:w-full">
-            <thead>
-              <tr className="tw:text-muted">
-                <th className="tw:text-left tw:font-medium">#</th>
-                <th className="tw:text-right tw:font-medium">Prazo</th>
-                <th className="tw:text-right tw:font-medium">Vencimento</th>
-                <th className="tw:text-right tw:font-medium">Valor</th>
+      </div>
+      {documento.prazoMedio !== "" && <p className="tw:text-muted">Prazo médio {documento.prazoMedio} dias</p>}
+      {documento.parcelas.length === 0 ? (
+        <p className="tw:text-muted">Nenhuma parcela gravada.</p>
+      ) : (
+        <table className="tw:w-full">
+          <thead>
+            <tr className="tw:text-muted">
+              <th className="tw:text-left tw:font-medium">#</th>
+              <th className="tw:text-right tw:font-medium">Prazo</th>
+              <th className="tw:text-right tw:font-medium">Vencimento</th>
+              <th className="tw:text-right tw:font-medium">Valor</th>
+            </tr>
+          </thead>
+          <tbody>
+            {documento.parcelas.map((parcela) => (
+              <tr key={parcela.numero}>
+                <td>{parcela.numero}</td>
+                <td className="tw:text-right tw:tabular-nums">
+                  {aoParcela ? (
+                    <Entrada
+                      key={parcela.numero + ":" + parcela.prazo}
+                      numero
+                      defaultValue={parcela.prazo}
+                      aria-label={"Prazo da parcela " + parcela.numero}
+                      onBlur={(evento) => {
+                        if (evento.target.value !== parcela.prazo) aoParcela(parcela.numero, { prazo: evento.target.value });
+                      }}
+                    />
+                  ) : (
+                    parcela.prazo
+                  )}
+                </td>
+                <td className="tw:text-right tw:tabular-nums">
+                  {aoParcela ? (
+                    <Entrada
+                      key={parcela.numero + ":" + parcela.vencimento}
+                      defaultValue={parcela.vencimento}
+                      aria-label={"Vencimento da parcela " + parcela.numero}
+                      onBlur={(evento) => {
+                        if (evento.target.value !== parcela.vencimento) aoParcela(parcela.numero, { vencimento: evento.target.value });
+                      }}
+                    />
+                  ) : (
+                    parcela.vencimento
+                  )}
+                </td>
+                <td className="tw:text-right tw:tabular-nums">
+                  {aoParcela ? (
+                    <Entrada
+                      key={parcela.numero + ":" + parcela.valor}
+                      numero
+                      defaultValue={parcela.valor}
+                      aria-label={"Valor da parcela " + parcela.numero}
+                      onBlur={(evento) => {
+                        if (evento.target.value !== parcela.valor) aoParcela(parcela.numero, { valor: evento.target.value });
+                      }}
+                    />
+                  ) : (
+                    parcela.valor
+                  )}
+                </td>
               </tr>
-            </thead>
-            <tbody>
-              {documento.parcelas.map((parcela) => (
-                <tr key={parcela.numero}>
-                  <td>{parcela.numero}</td>
-                  <td className="tw:text-right tw:tabular-nums">
-                    {aoParcela ? (
-                      <Entrada
-                        numero
-                        defaultValue={parcela.prazo}
-                        aria-label={"Prazo da parcela " + parcela.numero}
-                        onBlur={(evento) => {
-                          if (evento.target.value !== parcela.prazo) aoParcela(parcela.numero, { prazo: evento.target.value });
-                        }}
-                      />
-                    ) : (
-                      parcela.prazo
-                    )}
-                  </td>
-                  <td className="tw:text-right tw:tabular-nums">
-                    {aoParcela ? (
-                      <Entrada
-                        defaultValue={parcela.vencimento}
-                        aria-label={"Vencimento da parcela " + parcela.numero}
-                        onBlur={(evento) => {
-                          if (evento.target.value !== parcela.vencimento) aoParcela(parcela.numero, { vencimento: evento.target.value });
-                        }}
-                      />
-                    ) : (
-                      parcela.vencimento
-                    )}
-                  </td>
-                  <td className="tw:text-right tw:tabular-nums">
-                    {aoParcela ? (
-                      <Entrada
-                        key={parcela.numero + parcela.valor}
-                        numero
-                        defaultValue={parcela.valor}
-                        aria-label={"Valor da parcela " + parcela.numero}
-                        onBlur={(evento) => {
-                          if (evento.target.value !== parcela.valor) aoParcela(parcela.numero, { valor: evento.target.value });
-                        }}
-                      />
-                    ) : (
-                      parcela.valor
-                    )}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        )}
-      </Secao>
-      <Secao titulo="Observação">
-        <Campo nome="Observação" rotulo="Observação" desabilitado={!editavel}>
-          <AreaDeTexto
-            disabled={!editavel}
-            value={campos.observacao}
-            onChange={(evento) => aoCampos({ ...campos, observacao: evento.target.value })}
-          />
-        </Campo>
-      </Secao>
-      <Secao titulo="Totais">
-        <Totais totais={documento.totais} />
-      </Secao>
-      <Secao titulo="Documentos ligados">
-        {documento.vinculos.length === 0 ? (
-          <p className="tw:text-muted">{documento.tipo === "orcamento" ? "Nenhum Pedido gerado." : "Sem Orçamento de origem."}</p>
-        ) : (
-          <div className="tw:flex tw:flex-col tw:items-start tw:gap-1">
-            {documento.vinculos.map((vinculo) => (
-              <Botao key={vinculo.tipo + vinculo.id} onClick={() => aoAbrir(vinculo.tipo, vinculo.id)}>
-                {vinculo.rotulo}
-              </Botao>
             ))}
-          </div>
-        )}
-      </Secao>
-      <Secao titulo="Histórico">
-        {eventos.length === 0 ? <p className="tw:text-muted">Nada registrado ainda.</p> : <LinhaDoTempo eventos={eventos} />}
-      </Secao>
-    </aside>
+          </tbody>
+        </table>
+      )}
+    </div>
   );
 }
 
-// Ajuda da grade de itens da variante B. As teclas ainda não editam: a grade é só leitura.
+// Ajuda da grade. Enter, Del e Ins só chegam aqui: o ouvinte está nesta seção.
 function AjudaDosItens({ quantidade }: { quantidade: number }) {
   const conta = quantidade === 1 ? "1 item" : quantidade + " itens";
   return (
@@ -640,13 +664,33 @@ function camposDe(documento: Documento): Campos {
   };
 }
 
-// O erro de frete fica no campo. O aviso geral não leva o que já tem lugar.
-const ERRO_NO_CAMPO = ["fretePorConta", "frete"];
+// O erro destes campos fica no campo, na ordem do formulário. A seção mostra quantos.
+const CAMPOS_COM_LUGAR = ["fretePorConta", "frete"] as const;
+const SECAO_DO_CAMPO: Record<(typeof CAMPOS_COM_LUGAR)[number], string> = {
+  fretePorConta: "frete",
+  frete: "frete",
+};
+
+const SECOES = [
+  { id: "itens", rotulo: "Itens" },
+  { id: "frete", rotulo: "Frete" },
+  { id: "parcelas", rotulo: "Parcelas" },
+] as const;
+
+function contagemDe(secao: string, erros: Record<string, string>): number {
+  return CAMPOS_COM_LUGAR.filter((campo) => SECAO_DO_CAMPO[campo] === secao && Boolean(erros[campo])).length;
+}
+
+function primeiroErrado(erros: Record<string, string>): (typeof CAMPOS_COM_LUGAR)[number] | undefined {
+  return CAMPOS_COM_LUGAR.find((campo) => Boolean(erros[campo]));
+}
+
+const FOCAVEL = "input:not([type='hidden']):not([disabled]), textarea:not([disabled]), button:not([disabled])";
 
 function textoDo(resultado: Gravacao): string {
   if (resultado.ok) return "";
   const soltos = Object.entries(resultado.erros ?? {})
-    .filter(([campo, texto]) => Boolean(texto) && !ERRO_NO_CAMPO.includes(campo))
+    .filter(([campo, texto]) => Boolean(texto) && !CAMPOS_COM_LUGAR.includes(campo as (typeof CAMPOS_COM_LUGAR)[number]))
     .map(([, texto]) => texto);
   return [resultado.geral, ...soltos].filter(Boolean).join(" ");
 }
@@ -696,6 +740,8 @@ function JanelaDoDocumento({
   const [item, setItem] = React.useState<ItemRascunho>(ITEM_VAZIO);
   const [aviso, setAviso] = React.useState<{ tom: "erro" | "info"; texto: string }>({ tom: "erro", texto: "" });
   const [erros, setErros] = React.useState<Record<string, string>>({});
+  const [secao, setSecao] = React.useState<string>("itens");
+  const [foco, setFoco] = React.useState<{ id: string; n: number } | null>(null);
   const [anexos, setAnexos] = React.useState(false);
   const [enviando, setEnviando] = React.useState(false);
   const produtoRef = React.useRef<HTMLDivElement>(null);
@@ -714,7 +760,13 @@ function JanelaDoDocumento({
       const texto = textoDo(resultado);
       setAviso({ tom: "erro", texto });
       if (!resultado.ok) {
-        setErros(resultado.erros ?? {});
+        const doCampo = resultado.erros ?? {};
+        setErros(doCampo);
+        const primeiro = primeiroErrado(doCampo);
+        if (primeiro) {
+          setSecao(SECAO_DO_CAMPO[primeiro]);
+          setFoco((atual) => ({ id: primeiro, n: (atual?.n ?? 0) + 1 }));
+        }
         return null;
       }
       setErros({});
@@ -859,6 +911,9 @@ function JanelaDoDocumento({
           aoRemoverItem={(id) => void removerItem(id)}
           produtoRef={produtoRef}
           aviso={aviso}
+          secao={secao}
+          aoSecao={setSecao}
+          foco={foco}
           anexos={anexos}
           aoAnexo={(descricao, nome) => void comando("anexo", { tipo: dados.tipo, descricao, nome })}
           aoAbrirArquivo={async (id, tipo) => {
@@ -903,6 +958,9 @@ function Corpo({
   aoRemoverItem,
   produtoRef,
   aviso,
+  secao,
+  aoSecao,
+  foco,
   anexos,
   aoAnexo,
   aoAbrirArquivo,
@@ -925,30 +983,26 @@ function Corpo({
   aoRemoverItem: (id: string) => void;
   produtoRef: React.RefObject<HTMLDivElement | null>;
   aviso: { tom: "erro" | "info"; texto: string };
+  secao: string;
+  aoSecao: (id: string) => void;
+  foco: { id: string; n: number } | null;
   anexos: boolean;
   aoAnexo: (descricao: string, nome: string) => void;
   aoAbrirArquivo: (id: string, tipo: string) => void;
   aoParcela?: (numero: string, campos: Record<string, string>) => void;
 }) {
   const [novoAnexo, setNovoAnexo] = React.useState({ descricao: "", nome: "" });
+  const raiz = React.useRef<HTMLDivElement>(null);
+  React.useEffect(() => {
+    if (!foco) return;
+    const campo = raiz.current?.querySelector("[data-fx-campo='" + CSS.escape(foco.id) + "']");
+    campo?.querySelector<HTMLElement>(FOCAVEL)?.focus();
+  }, [foco]);
   return (
     <div
+      ref={raiz}
       data-fx-documento={documento.tipo + "-" + (documento.id || "novo")}
       className="tw:flex tw:min-h-0 tw:min-w-0 tw:flex-1 tw:flex-col tw:gap-3 tw:overflow-hidden"
-      onKeyDown={(evento) => {
-        if (!editavelItens) return;
-        if (evento.key === "Insert") {
-          evento.preventDefault();
-          produtoRef.current?.querySelector("input")?.focus();
-        }
-        if (evento.key === "Delete" && evento.target instanceof HTMLElement && evento.target.closest("table")) {
-          const id = chaveDaLinha(evento.target);
-          if (id !== "") {
-            evento.preventDefault();
-            aoRemoverItem(id);
-          }
-        }
-      }}
     >
       {aviso.texto !== "" && <Aviso tom={aviso.tom}>{aviso.texto}</Aviso>}
       {anexos && (
@@ -993,61 +1047,101 @@ function Corpo({
         </section>
       )}
       <div className="tw:flex tw:min-h-0 tw:min-w-0 tw:flex-1 tw:gap-3">
-        <div className="tw:flex tw:min-h-0 tw:min-w-0 tw:flex-1 tw:flex-col tw:gap-3">
-          {editavel ? (
-            <CabecalhoEditavel documento={documento} campos={campos} aoMudar={aoCampos} aoBuscarCliente={aoBuscarCliente} />
-          ) : (
-            <Cabecalho documento={documento} />
-          )}
-          <EntradaDeItem
-            editavel={editavelItens}
-            motivo={motivo}
-            item={item}
-            aoMudar={aoItem}
-            aoEnviar={aoEnviarItem}
-            produtoRef={produtoRef}
-            aoBuscarProduto={aoBuscarProduto}
+        <GrupoDeAbas valor={secao} aoMudar={aoSecao} className="tw:flex tw:min-h-0 tw:min-w-0 tw:flex-1 tw:flex-col">
+          <ListaDeAbas
+            rotulo="Seções do documento"
+            className="tw:border-b tw:border-line"
+            abas={SECOES.map((daSecao) => ({ id: daSecao.id, rotulo: daSecao.rotulo, erros: contagemDe(daSecao.id, erros) }))}
           />
-          <div className="tw:flex tw:min-h-0 tw:flex-1 tw:flex-col tw:gap-1">
-            <Grade
-              rotulo="Itens"
-              colunas={colunasDoItem(documento)}
-              linhas={documento.itens.map((linha) => ({
-                chave: linha.id,
-                celulas: celulasDoItem(documento, linha),
-              }))}
-              total={documento.itens.length}
-              aoAbrir={
-                editavelItens
-                  ? (linha) => {
-                      const achado = documento.itens.find((atual) => atual.id === linha.chave);
-                      if (!achado) return;
-                      aoItem({
-                        id: achado.id,
-                        produto: "",
-                        texto: achado.produto,
-                        quantidade: achado.quantidade,
-                        desconto: achado.desconto,
-                        preco: achado.precoVenda,
-                      });
-                    }
-                  : undefined
-              }
-              vazio={<Vazio titulo="Nenhum item" />}
+          <PainelDeAba
+            id="itens"
+            manterMontada
+            className="tw:flex tw:min-h-0 tw:flex-1 tw:flex-col tw:gap-3 tw:overflow-hidden tw:pt-3"
+          >
+            <div
+              className="tw:flex tw:min-h-0 tw:flex-1 tw:flex-col tw:gap-3"
+              onKeyDown={(evento) => {
+                if (!editavelItens) return;
+                if (evento.key === "Insert") {
+                  evento.preventDefault();
+                  produtoRef.current?.querySelector("input")?.focus();
+                }
+                if (evento.key === "Delete" && evento.target instanceof HTMLElement && evento.target.closest("table")) {
+                  const id = chaveDaLinha(evento.target);
+                  if (id !== "") {
+                    evento.preventDefault();
+                    aoRemoverItem(id);
+                  }
+                }
+              }}
+            >
+              {editavel ? (
+                <CabecalhoEditavel documento={documento} campos={campos} aoMudar={aoCampos} aoBuscarCliente={aoBuscarCliente} />
+              ) : (
+                <Cabecalho documento={documento} />
+              )}
+              <Campo nome="Observação" rotulo="Observação" desabilitado={!editavel} className="tw:shrink-0">
+                <AreaDeTexto
+                  disabled={!editavel}
+                  value={campos.observacao}
+                  onChange={(evento) => aoCampos({ ...campos, observacao: evento.target.value })}
+                />
+              </Campo>
+              <EntradaDeItem
+                editavel={editavelItens}
+                motivo={motivo}
+                item={item}
+                aoMudar={aoItem}
+                aoEnviar={aoEnviarItem}
+                produtoRef={produtoRef}
+                aoBuscarProduto={aoBuscarProduto}
+              />
+              <div className="tw:flex tw:min-h-0 tw:flex-1 tw:flex-col tw:gap-1">
+                <Grade
+                  rotulo="Itens"
+                  colunas={colunasDoItem(documento)}
+                  linhas={documento.itens.map((linha) => ({
+                    chave: linha.id,
+                    celulas: celulasDoItem(documento, linha),
+                  }))}
+                  total={documento.itens.length}
+                  aoAbrir={
+                    editavelItens
+                      ? (linha) => {
+                          const achado = documento.itens.find((atual) => atual.id === linha.chave);
+                          if (!achado) return;
+                          aoItem({
+                            id: achado.id,
+                            produto: "",
+                            texto: achado.produto,
+                            quantidade: achado.quantidade,
+                            desconto: achado.desconto,
+                            preco: achado.precoVenda,
+                          });
+                        }
+                      : undefined
+                  }
+                  vazio={<Vazio titulo="Nenhum item" />}
+                />
+                <AjudaDosItens quantidade={documento.itens.length} />
+              </div>
+            </div>
+          </PainelDeAba>
+          <PainelDeAba id="frete" manterMontada className="tw:min-h-0 tw:flex-1 tw:overflow-auto tw:pt-3">
+            <SecaoDeFrete
+              documento={documento}
+              editavel={editavel}
+              campos={campos}
+              aoCampos={aoCampos}
+              erros={erros}
+              aoBuscarTransportadora={aoBuscarTransportadora}
             />
-            <AjudaDosItens quantidade={documento.itens.length} />
-          </div>
-        </div>
-        <Painel
-          documento={documento}
-          aoAbrir={aoAbrir}
-          aoParcela={aoParcela}
-          editavel={editavel}
-          campos={campos}
-          aoCampos={aoCampos}
-          erros={erros}
-          aoBuscarTransportadora={aoBuscarTransportadora}
-        />
+          </PainelDeAba>
+          <PainelDeAba id="parcelas" manterMontada className="tw:min-h-0 tw:flex-1 tw:overflow-auto tw:pt-3">
+            <SecaoDeParcelas documento={documento} editavel={editavel} campos={campos} aoCampos={aoCampos} aoParcela={aoParcela} />
+          </PainelDeAba>
+        </GrupoDeAbas>
+        <Resumo documento={documento} aoAbrir={aoAbrir} />
       </div>
     </div>
   );
