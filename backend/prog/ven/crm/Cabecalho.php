@@ -32,8 +32,9 @@ final class Cabecalho
         if ($chave !== '') {
             $linhas = $banco->consultar(
                 'SELECT T003_Id, T003_C004_Id, T003_D024_Id, T003_Data_Emissao, T003_Valor_Total_Produtos, T003_Valor_Frete,'
-                . ' T003_Flag_Frete, T003_D022_Id, T003_D036_Id, T003_D027_Id'
-                . ' FROM T003 WHERE T003_Id = ' . $chave
+                . ' T003_Flag_Frete, T003_D022_Id, T003_D036_Id, T003_D027_Id, T003_Flag_Destino_Produto,'
+                . ' D148_D018_Id AS ufEntrega'
+                . ' FROM T003 LEFT JOIN D148 ON D148_Id = T003_D148_Id_Entrega WHERE T003_Id = ' . $chave
             );
             if ($linhas === false) {
                 return Apoio::geral(Apoio::FALHA);
@@ -69,13 +70,13 @@ final class Cabecalho
             return Apoio::erros(array('cliente' => $cliente));
         }
         $frete = self::frete($dados, $atual);
-        if (is_string($frete)) {
-            return Apoio::erros(array('frete' => $frete));
+        if (isset($frete['campo'])) {
+            return Apoio::erros(array((string) $frete['campo'] => (string) $frete['mensagem']));
         }
         $trocouCliente = $atual !== null && (string) ($atual['T003_D024_Id'] ?? '') !== $clienteId;
         $portador = self::portador($contexto, $cliente, $dados, $atual, 'T003_D027_Id', $trocouCliente);
         if ($trocouCliente) {
-            $itens = self::cfopDosItens($contexto, 'T004', 'T004_T003_Id', $chave, $clienteId);
+            $itens = self::cfopDosItens($contexto, 'T004', 'T004_T003_Id', $chave, $clienteId, trim((string) ($atual['ufEntrega'] ?? '')));
             if (is_string($itens)) {
                 return Apoio::geral($itens);
             }
@@ -191,9 +192,9 @@ final class Cabecalho
      *
      * @param array<string, mixed> $dados
      * @param array<string, mixed>|null $atual
-     * @return array{flag: string, valor: string, tipo: string}|string
+     * @return array{flag: string, valor: string, tipo: string}|array{campo: string, mensagem: string}
      */
-    private static function frete(array $dados, ?array $atual): array|string
+    private static function frete(array $dados, ?array $atual): array
     {
         $novo = $atual === null;
         $opcao = array_key_exists('fretePorConta', $dados)
@@ -203,7 +204,7 @@ final class Cabecalho
             $opcao = '9';
         }
         if (!in_array($opcao, array('', '0', '1', '2', '3', '4', '9'), true)) {
-            return 'Selecione um valor.';
+            return array('campo' => 'fretePorConta', 'mensagem' => 'Selecione um valor.');
         }
         if ($opcao === '9') {
             return array('flag' => '9', 'valor' => '0.00', 'tipo' => 'NULL');
@@ -221,7 +222,7 @@ final class Cabecalho
         } else {
             $valor = Apoio::decimal((string) ($dados['frete'] ?? ''));
             if ($valor === null) {
-                return 'Tem que ser um número.';
+                return array('campo' => 'frete', 'mensagem' => 'Tem que ser um número.');
             }
         }
         if (!array_key_exists('tipoTransporte', $dados) && $atual !== null) {
@@ -269,8 +270,9 @@ final class Cabecalho
     }
 
     /**
-     * Com opção 0 a 4, a transportadora do cliente entra quando ele tem uma.
-     * Sem isso, fica a do documento. Apagar o texto tira a transportadora. A opção 9 não carrega.
+     * Com opção 0 a 4, a transportadora do cliente entra ao trocar o cliente, quando ele tem uma.
+     * No documento novo fica a escolhida no campo. Sem transportadora no cliente, fica a do documento.
+     * Apagar o texto tira a transportadora. A opção 9 não carrega.
      *
      * @param array<string, mixed> $cliente
      * @param array<string, mixed> $dados
@@ -287,7 +289,8 @@ final class Cabecalho
             $id = Apoio::id((string) ($atual[$coluna] ?? ''));
             return array('id' => $id === '' ? 'NULL' : $id, 'nome' => self::nomeTransportadora($contexto, $id));
         }
-        $doCliente = ($trocouCliente || $atual === null) ? Apoio::id((string) ($cliente['D024_D022_Id'] ?? '')) : '';
+        // A do cliente só entra ao trocar o cliente. No documento novo fica a escolhida no campo.
+        $doCliente = $trocouCliente ? Apoio::id((string) ($cliente['D024_D022_Id'] ?? '')) : '';
         if ($doCliente !== '') {
             return array('id' => $doCliente, 'nome' => self::nomeTransportadora($contexto, $doCliente));
         }
@@ -354,10 +357,11 @@ final class Cabecalho
      *
      * @return list<string>|string
      */
-    private static function cfopDosItens(Contexto $contexto, string $tabela, string $colunaPai, string $id, string $clienteId): array|string
+    private static function cfopDosItens(Contexto $contexto, string $tabela, string $colunaPai, string $id, string $clienteId, string $ufEntrega = ''): array|string
     {
         $linhas = $contexto->banco->consultar(
-            'SELECT ' . $tabela . '_Id AS id, ' . $tabela . '_D009_Id AS produto, ' . $tabela . '_Descricao_Produto AS descricao'
+            'SELECT ' . $tabela . '_Id AS id, ' . $tabela . '_D009_Id AS produto, ' . $tabela . '_Descricao_Produto AS descricao,'
+            . ' ' . $tabela . '_Flag_Destino_Produto AS destino'
             . ' FROM ' . $tabela . ' WHERE ' . $colunaPai . ' = ' . $id
             . ' ORDER BY ' . $tabela . '_Item, ' . $tabela . '_Id'
         );
@@ -375,7 +379,9 @@ final class Cabecalho
             if ($produto === '') {
                 return Cfop::semRegra($descricao !== '' ? $descricao : $item);
             }
-            $cfop = Cfop::doItem($contexto, $clienteId, $produto);
+            // Destino vazio no item permanece vazio: a regra não herda o do cabeçalho (VEN001.php:8898).
+            $destinoItem = trim((string) ($linha['destino'] ?? $linha[$tabela . '_Flag_Destino_Produto'] ?? ''));
+            $cfop = Cfop::doItem($contexto, $clienteId, $produto, $destinoItem, $ufEntrega);
             if ($cfop === 0 || $cfop === false || $cfop === '0' || $cfop === '') {
                 return Cfop::semRegra($descricao !== '' ? $descricao : $produto);
             }
@@ -518,8 +524,8 @@ final class Cabecalho
             return Apoio::NAO_ACHADO;
         }
         $linhas = $contexto->banco->consultar(
-            'SELECT T005_Id, T005_C004_Id, T005_D024_Id, T005_Flag_Status, T005_Nome_Status, T005_Data_Emissao, T005_Valor_Frete, T005_Flag_Frete, T005_D022_Id, T005_D036_Id, T005_D027_Id, T005_Valor_Total_Produtos, T005_Valor_Total, T005_D006_Id'
-            . ' FROM T005 WHERE T005_Id = ' . $id
+            'SELECT T005_Id, T005_C004_Id, T005_D024_Id, T005_Flag_Status, T005_Nome_Status, T005_Data_Emissao, T005_Valor_Frete, T005_Flag_Frete, T005_D022_Id, T005_D036_Id, T005_D027_Id, T005_Valor_Total_Produtos, T005_Valor_Total, T005_D006_Id, T005_Flag_Destino_Produto, D148_D018_Id AS ufEntrega'
+            . ' FROM T005 LEFT JOIN D148 ON D148_Id = T005_D148_Id_Entrega WHERE T005_Id = ' . $id
         );
         if ($linhas === false) {
             return Apoio::FALHA;
@@ -547,8 +553,8 @@ final class Cabecalho
             return Apoio::geral($atual);
         }
         $frete = self::frete($dados, $atual);
-        if (is_string($frete)) {
-            return Apoio::erros(array('frete' => $frete));
+        if (isset($frete['campo'])) {
+            return Apoio::erros(array((string) $frete['campo'] => (string) $frete['mensagem']));
         }
         $clienteId = Apoio::id((string) ($dados['cliente'] ?? ''));
         $cliente = null;
@@ -558,7 +564,7 @@ final class Cabecalho
             if (is_string($cliente)) {
                 return Apoio::erros(array('cliente' => $cliente));
             }
-            $itens = self::cfopDosItens($contexto, 'T006', 'T006_T005_Id', $chave, $clienteId);
+            $itens = self::cfopDosItens($contexto, 'T006', 'T006_T005_Id', $chave, $clienteId, trim((string) ($atual['ufEntrega'] ?? '')));
             if (is_string($itens)) {
                 return Apoio::geral($itens);
             }

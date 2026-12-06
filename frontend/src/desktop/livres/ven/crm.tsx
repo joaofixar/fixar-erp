@@ -366,6 +366,7 @@ function Painel({
   editavel,
   campos,
   aoCampos,
+  erros,
   aoBuscarTransportadora,
 }: {
   documento: Documento;
@@ -374,6 +375,7 @@ function Painel({
   editavel: boolean;
   campos: Campos;
   aoCampos: (campos: Campos) => void;
+  erros: Record<string, string>;
   aoBuscarTransportadora: (texto: string) => Promise<{ valor: string; rotulo: string }[]>;
 }) {
   const dentro = documento.aprovacao === "Não exige";
@@ -400,7 +402,7 @@ function Painel({
         </Secao>
       )}
       <Secao titulo="Frete">
-        <Campo nome="Frete por conta" rotulo="Por conta de quem" desabilitado={!editavel}>
+        <Campo nome="Frete por conta" rotulo="Por conta de quem" desabilitado={!editavel} erro={erros.fretePorConta}>
           <Escolha
             key={documento.tipo + documento.id + ":" + (documento.fretePorConta ?? "")}
             disabled={!editavel}
@@ -416,7 +418,7 @@ function Painel({
             }}
           />
         </Campo>
-        <Campo nome="Valor do frete" rotulo="Valor" desabilitado={!freteAberto}>
+        <Campo nome="Valor do frete" rotulo="Valor" desabilitado={!freteAberto} erro={erros.frete}>
           <Entrada
             numero
             disabled={!freteAberto}
@@ -638,10 +640,15 @@ function camposDe(documento: Documento): Campos {
   };
 }
 
+// O erro de frete fica no campo. O aviso geral não leva o que já tem lugar.
+const ERRO_NO_CAMPO = ["fretePorConta", "frete"];
+
 function textoDo(resultado: Gravacao): string {
   if (resultado.ok) return "";
-  if (resultado.geral) return resultado.geral;
-  return Object.values(resultado.erros ?? {}).filter(Boolean).join(" ");
+  const soltos = Object.entries(resultado.erros ?? {})
+    .filter(([campo, texto]) => Boolean(texto) && !ERRO_NO_CAMPO.includes(campo))
+    .map(([, texto]) => texto);
+  return [resultado.geral, ...soltos].filter(Boolean).join(" ");
 }
 
 function chaveDaLinha(alvo: EventTarget | null): string {
@@ -688,6 +695,7 @@ function JanelaDoDocumento({
   }
   const [item, setItem] = React.useState<ItemRascunho>(ITEM_VAZIO);
   const [aviso, setAviso] = React.useState<{ tom: "erro" | "info"; texto: string }>({ tom: "erro", texto: "" });
+  const [erros, setErros] = React.useState<Record<string, string>>({});
   const [anexos, setAnexos] = React.useState(false);
   const [enviando, setEnviando] = React.useState(false);
   const produtoRef = React.useRef<HTMLDivElement>(null);
@@ -705,7 +713,11 @@ function JanelaDoDocumento({
       const resultado = await fonte.comando(nome, chave, dadosPost);
       const texto = textoDo(resultado);
       setAviso({ tom: "erro", texto });
-      if (!resultado.ok) return null;
+      if (!resultado.ok) {
+        setErros(resultado.erros ?? {});
+        return null;
+      }
+      setErros({});
       void guardado.invalidateQueries({ queryKey: GUARDADO.lista(fonte) });
       if (chave !== "") {
         const renovado = await documento.refetch();
@@ -721,6 +733,17 @@ function JanelaDoDocumento({
     } finally {
       setEnviando(false);
     }
+  }
+
+  function mudarCampos(proximos: Campos) {
+    setErros((atuais) => {
+      if (!campos || (proximos.fretePorConta === campos.fretePorConta && proximos.frete === campos.frete)) return atuais;
+      const seguintes = { ...atuais };
+      if (proximos.fretePorConta !== campos.fretePorConta) delete seguintes.fretePorConta;
+      if (proximos.frete !== campos.frete) delete seguintes.frete;
+      return seguintes;
+    });
+    setCampos(proximos);
   }
 
   async function gravar() {
@@ -825,7 +848,8 @@ function JanelaDoDocumento({
           editavelItens={editavelItens}
           motivo={motivoItens}
           campos={campos}
-          aoCampos={setCampos}
+          aoCampos={mudarCampos}
+          erros={erros}
           aoBuscarCliente={(texto) => buscar("clientes", texto)}
           aoBuscarProduto={(texto) => buscar("produtos", texto)}
           aoBuscarTransportadora={(texto) => buscar("transportadoras", texto)}
@@ -869,6 +893,7 @@ function Corpo({
   motivo,
   campos,
   aoCampos,
+  erros,
   aoBuscarCliente,
   aoBuscarProduto,
   aoBuscarTransportadora,
@@ -890,6 +915,7 @@ function Corpo({
   motivo: string;
   campos: Campos;
   aoCampos: (campos: Campos) => void;
+  erros: Record<string, string>;
   aoBuscarCliente: (texto: string) => Promise<{ valor: string; rotulo: string }[]>;
   aoBuscarProduto: (texto: string) => Promise<{ valor: string; rotulo: string }[]>;
   aoBuscarTransportadora: (texto: string) => Promise<{ valor: string; rotulo: string }[]>;
@@ -1019,6 +1045,7 @@ function Corpo({
           editavel={editavel}
           campos={campos}
           aoCampos={aoCampos}
+          erros={erros}
           aoBuscarTransportadora={aoBuscarTransportadora}
         />
       </div>

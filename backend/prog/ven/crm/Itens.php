@@ -120,7 +120,10 @@ final class Itens
         if ($unidadeId === '' && !$alterar) {
             return Apoio::erros(array('unidade' => 'Selecione um valor.'));
         }
-        $cfopItem = self::cfopDoItem($contexto, (string) ($documento['T003_D024_Id'] ?? ''), $produtoId, $descricao);
+        $destino = $alterar
+            ? self::destinoGravado($contexto, 'T004', Apoio::id($dados['item'] ?? ''))
+            : trim((string) ($documento['T003_Flag_Destino_Produto'] ?? ''));
+        $cfopItem = self::cfopDoItem($contexto, (string) ($documento['T003_D024_Id'] ?? ''), $produtoId, $descricao, $destino, trim((string) ($documento['ufEntrega'] ?? '')));
         if (is_string($cfopItem) && !ctype_digit($cfopItem)) {
             return Apoio::geral($cfopItem);
         }
@@ -270,12 +273,28 @@ final class Itens
      * null = o item não troca de produto, o CFOP fica. A string de dígitos é o D006_Id.
      * O texto é a recusa, citando o produto.
      */
-    private static function cfopDoItem(Contexto $contexto, string $clienteId, string $produtoId, string $descricao): ?string
+    /** Na alteração, o destino é o gravado no item. Vazio não herda o do cabeçalho. */
+    private static function destinoGravado(Contexto $contexto, string $tabela, string $itemId): string
+    {
+        if ($itemId === '' || $contexto->banco === null) {
+            return '';
+        }
+        $linhas = $contexto->banco->consultar(
+            'SELECT ' . $tabela . '_Flag_Destino_Produto AS destino FROM ' . $tabela
+            . ' WHERE ' . $tabela . '_Id = ' . $itemId
+        );
+        if (!is_array($linhas) || !isset($linhas[0])) {
+            return '';
+        }
+        return trim((string) ($linhas[0]['destino'] ?? $linhas[0][$tabela . '_Flag_Destino_Produto'] ?? ''));
+    }
+
+    private static function cfopDoItem(Contexto $contexto, string $clienteId, string $produtoId, string $descricao, string $destino = '', string $ufEntrega = ''): ?string
     {
         if ($produtoId === '') {
             return null;
         }
-        $cfop = Cfop::doItem($contexto, Apoio::id($clienteId), $produtoId);
+        $cfop = Cfop::doItem($contexto, Apoio::id($clienteId), $produtoId, $destino, $ufEntrega);
         if ($cfop === 0 || $cfop === false || $cfop === '0' || $cfop === '') {
             return Cfop::semRegra($descricao);
         }
@@ -289,8 +308,8 @@ final class Itens
             return Apoio::NAO_ACHADO;
         }
         $linhas = $contexto->banco->consultar(
-            'SELECT T003_Id, T003_C004_Id, T003_D024_Id, T003_Data_Emissao, T003_Valor_Frete, T003_D006_Id'
-            . ' FROM T003 WHERE T003_Id = ' . $id
+            'SELECT T003_Id, T003_C004_Id, T003_D024_Id, T003_Data_Emissao, T003_Valor_Frete, T003_D006_Id, T003_Flag_Destino_Produto, D148_D018_Id AS ufEntrega'
+            . ' FROM T003 LEFT JOIN D148 ON D148_Id = T003_D148_Id_Entrega WHERE T003_Id = ' . $id
         );
         if ($linhas === false) {
             return Apoio::FALHA;
@@ -472,7 +491,10 @@ final class Itens
         if ($descricao === '') {
             return Apoio::erros(array('produto' => 'Não pode ser vazio.'));
         }
-        $cfopItem = self::cfopDoItem($contexto, (string) ($documento['T005_D024_Id'] ?? ''), $produtoId, $descricao);
+        $destino = $alterar
+            ? self::destinoGravado($contexto, 'T006', Apoio::id($dados['item'] ?? ''))
+            : trim((string) ($documento['T005_Flag_Destino_Produto'] ?? ''));
+        $cfopItem = self::cfopDoItem($contexto, (string) ($documento['T005_D024_Id'] ?? ''), $produtoId, $descricao, $destino, trim((string) ($documento['ufEntrega'] ?? '')));
         if (is_string($cfopItem) && !ctype_digit($cfopItem)) {
             return Apoio::geral($cfopItem);
         }

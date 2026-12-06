@@ -828,4 +828,163 @@ $banco = (new BancoFalso())
 $sql = implode("\n", $banco->passos);
 exigir(($gravou['ok'] ?? false) === true && str_contains($sql, 'T005_D024_Id = 12') && str_contains($sql, 'T006_D006_Id = 7') && str_contains($sql, 'T005_D027_Id = 6'), 'pedido pendente troca o cliente no mesmo gravar: ' . $sql);
 
+// Frete inválido volta no campo, não no aviso geral. Vale no orçamento e no pedido pendente.
+$bancoFrete = static fn (array $documento): BancoFalso => (new BancoFalso())
+    ->quando('FROM T003', array($documento))
+    ->quando('FROM T005', array())
+    ->quando('FROM D024', $clientePronto);
+$banco = $bancoFrete($aberto);
+[, $recusa] = $gravar(array('chave' => '40', 'cliente' => '8', 'fretePorConta' => '7', 'frete' => '10'), $banco);
+exigir(($recusa['erros']['fretePorConta'] ?? '') === 'Selecione um valor.' && !isset($recusa['geral']) && $banco->passos === array(), 'opcao de frete que nao existe fica no campo: ' . json_encode($recusa));
+$banco = $bancoFrete($aberto);
+[, $recusa] = $gravar(array('chave' => '40', 'cliente' => '8', 'fretePorConta' => '0', 'frete' => 'dez'), $banco);
+exigir(($recusa['erros']['frete'] ?? '') === 'Tem que ser um número.' && !isset($recusa['geral']) && ($recusa['erros']['fretePorConta'] ?? '') === '' && $banco->passos === array(), 'valor de frete que nao e numero fica no campo: ' . json_encode($recusa));
+$banco = (new BancoFalso())->quando('FROM T005', array($pedidoAberto));
+[, $recusa] = $gravar(array('tipo' => 'pedido', 'chave' => '9', 'fretePorConta' => '8', 'frete' => '0'), $banco);
+exigir(($recusa['erros']['fretePorConta'] ?? '') === 'Selecione um valor.' && !isset($recusa['geral']) && $banco->passos === array(), 'pedido pendente: opcao invalida no campo: ' . json_encode($recusa));
+$banco = (new BancoFalso())->quando('FROM T005', array($pedidoAberto));
+[, $recusa] = $gravar(array('tipo' => 'pedido', 'chave' => '9', 'fretePorConta' => '1', 'frete' => 'abc'), $banco);
+exigir(($recusa['erros']['frete'] ?? '') === 'Tem que ser um número.' && !isset($recusa['geral']) && $banco->passos === array(), 'pedido pendente: valor que nao e numero no campo: ' . json_encode($recusa));
+
+// Documento novo grava a transportadora escolhida, mesmo com transportadora no cliente.
+$banco = (new BancoFalso(array(), '41'))
+    ->quando('FROM D024', array(array_merge($clientePronto[0], array('D024_D022_Id' => '99'))))
+    ->quando('FROM T005', array())
+    ->quando('FROM D022', array(array('D022_Id' => '44', 'D022_Nome_Empresa' => 'Escolhida')));
+[, $gravou] = $gravar(array('cliente' => '8', 'fretePorConta' => '0', 'frete' => '15', 'transportadora' => '44', 'tipoTransporte' => '3'), $banco);
+$sql = implode("\n", $banco->passos);
+exigir(($gravou['ok'] ?? false) === true && str_contains($sql, 'T003_D022_Id') && str_contains($sql, '44') && !str_contains($sql, '99') && str_contains($sql, 'T003_D036_Id') && str_contains($sql, '3'), 'orcamento novo grava a transportadora e o tipo escolhidos: ' . $sql);
+
+$semTransportadora = array(array_merge($outroCliente[0], array('D024_D022_Id' => '')));
+$banco = (new BancoFalso())
+    ->quando('retornaCFOP', array(array('D006_Id' => '7')))
+    ->quando('FROM T003', array($aberto))
+    ->quando('FROM T005', array())
+    ->quando('FROM D024', $semTransportadora)
+    ->quando('FROM T004', $itemTrocado)
+    ->quando('FROM D022', array(array('D022_Id' => '2', 'D022_Nome_Empresa' => 'Rapida')));
+[, $gravou] = $gravar(array('chave' => '40', 'cliente' => '12', 'fretePorConta' => '0', 'frete' => '10', 'transportadora' => '2'), $banco);
+$sql = implode("\n", $banco->passos);
+exigir(($gravou['ok'] ?? false) === true && str_contains($sql, 'T003_D022_Id = 2') && !str_contains($sql, 'T003_D022_Id = NULL'), 'troca sem transportadora no cliente mantem a do documento: ' . $sql);
+
+// O CFOP é o da regra: destino, UF, substituição tributária e regime entram na conta.
+$contextoCfop = static function (string $sql): array {
+    if (str_contains($sql, 'D024_Id = 12')) {
+        return array(array(
+            'D018_Id' => '2', 'C004_D018_Id' => '1', 'D018_UF' => 'RJ',
+            'D053_Flag_ST' => 'S', 'D149_Flag_ST' => 'S',
+            'C004_Codigo_Regime_Tributario' => '1', 'D024_Codigo_Regime_Tributario' => '1',
+        ));
+    }
+    if (str_contains($sql, 'D024_Id = 13')) {
+        return array(array(
+            'D018_Id' => '1', 'C004_D018_Id' => '1', 'D018_UF' => 'SP',
+            'D053_Flag_ST' => 'N', 'D149_Flag_ST' => 'N',
+            'C004_Codigo_Regime_Tributario' => '9', 'D024_Codigo_Regime_Tributario' => '9',
+        ));
+    }
+    return array(array(
+        'D018_Id' => '1', 'C004_D018_Id' => '1', 'D018_UF' => 'SP',
+        'D053_Flag_ST' => 'N', 'D149_Flag_ST' => 'N',
+        'C004_Codigo_Regime_Tributario' => '3', 'D024_Codigo_Regime_Tributario' => '3',
+    ));
+};
+$regrasDestino = array(
+    array(
+        'D006_Id' => '6', 'qtdeRegras' => '9',
+        'D137_Flag_Destino_Produto' => '6',
+        'D137_Dentro_Fora_Estado' => 'D',
+        'D137_UF_Tem_ST' => 'N',
+        'D137_NCM_Tem_ST' => 'N',
+        'D137_C004_Codigo_Regime_Tributario' => '3',
+        'D137_D024_Codigo_Regime_Tributario' => '3',
+    ),
+    array(
+        'D006_Id' => '7', 'qtdeRegras' => '5',
+        'D137_Flag_Destino_Produto' => '1',
+        'D137_Dentro_Fora_Estado' => 'F',
+        'D137_Estados_Especificos' => 'RJ,MG',
+        'D137_UF_Tem_ST' => 'S',
+        'D137_NCM_Tem_ST' => 'S',
+        'D137_C004_Codigo_Regime_Tributario' => '1',
+        'D137_D024_Codigo_Regime_Tributario' => '1',
+    ),
+    array(
+        'D006_Id' => '8', 'qtdeRegras' => '2',
+        'D137_Flag_Destino_Produto' => '1',
+        'D137_Dentro_Fora_Estado' => 'D',
+        'D137_UF_Tem_ST' => 'N',
+        'D137_NCM_Tem_ST' => 'N',
+        'D137_C004_Codigo_Regime_Tributario' => '3',
+        'D137_D024_Codigo_Regime_Tributario' => '3',
+    ),
+);
+$casaContexto = static fn (string $sql): bool => str_contains($sql, 'retornaCFOP') && str_contains($sql, 'FROM D024');
+$documentoDestino = array_merge($orcamentoAberto[0], array('T003_Flag_Destino_Produto' => '1'));
+$banco = (new BancoFalso())
+    ->quando($casaContexto, $contextoCfop)
+    ->quando('retornaCFOP', $regrasDestino)
+    ->quando('FROM D009', $produto)
+    ->quando('FROM T003', array($documentoDestino))
+    ->quando('FROM T004', array());
+[, $gravou] = $item(array('acao' => 'incluir', 'chave' => '40', 'produto' => '15', 'quantidade' => '1', 'preco' => '9'), $banco);
+$insert = '';
+foreach ($banco->passos as $passo) {
+    if (str_contains($passo, 'INSERT INTO T004')) {
+        $insert = $passo;
+    }
+}
+preg_match('/INSERT INTO T004 \(([^)]+)\) VALUES \(([^)]+)\)/', $insert, $casou);
+$colunas = array_map('trim', explode(',', $casou[1] ?? ''));
+$valores = array_map('trim', explode(',', $casou[2] ?? ''));
+$indice = array_search('T004_D006_Id', $colunas, true);
+exigir(($gravou['ok'] ?? false) === true && $indice !== false && ($valores[$indice] ?? '') === '8', 'incluir grava o CFOP da regra que casa destino, UF, ST e regime: ' . $insert);
+
+$banco = (new BancoFalso())
+    ->quando($casaContexto, $contextoCfop)
+    ->quando('retornaCFOP', $regrasDestino)
+    ->quando('FROM D009', $produto)
+    ->quando('FROM T003', array($documentoDestino))
+    ->quando('FROM T004', array(array(
+        'T004_Id' => '1', 'T004_Item' => '1', 'destino' => '6',
+        'T004_Quantidade' => '1', 'T004_Valor_Preco_Tabela' => '9', 'T004_Valor_Preco_Unitario' => '9', 'T004_Valor_Total_Preco' => '9',
+    )))
+    ->quando('FROM T006', array());
+[, $gravou] = $item(array('acao' => 'alterar', 'chave' => '40', 'item' => '1', 'produto' => '15', 'quantidade' => '1', 'preco' => '9', 'descricao' => 'Parafuso'), $banco);
+$sql = implode("\n", $banco->passos);
+exigir(($gravou['ok'] ?? false) === true && str_contains($sql, 'T004_D006_Id = 6') && !str_contains($sql, 'T004_D006_Id = 8'), 'trocar o produto usa o destino do item: ' . $sql);
+
+$clienteTreze = array(array(
+    'D024_Id' => '13', 'D024_Nome_Fantasia' => 'GAMA', 'D024_Nome_Empresa' => 'GAMA LTDA',
+    'D024_Flag_Lista_Preco' => '1', 'D024_Flag_Contribuinte' => '1', 'D024_C004_Id' => '3',
+    'D024_Flag_Cliente' => 'S', 'D024_Flag_Ativo' => 'S',
+));
+$banco = (new BancoFalso())
+    ->quando($casaContexto, $contextoCfop)
+    ->quando('retornaCFOP', $regrasDestino)
+    ->quando('FROM T003', array(array_merge($aberto, array('T003_Flag_Destino_Produto' => '1'))))
+    ->quando('FROM T005', array())
+    ->quando('FROM D024', array(array_merge($outroCliente[0], array('D024_D022_Id' => '3'))))
+    ->quando('FROM T004', array(array_merge($itemTrocado[0], array('destino' => '1'))))
+    ->quando('FROM D022', array(array('D022_Id' => '3', 'D022_Nome_Empresa' => 'Beta Log')));
+[, $gravou] = $gravar(array('chave' => '40', 'cliente' => '12', 'fretePorConta' => '0', 'frete' => '10'), $banco);
+$sql = implode("\n", $banco->passos);
+$itemSql = '';
+foreach ($banco->passos as $passo) {
+    if (str_contains($passo, 'UPDATE T004')) {
+        $itemSql = $passo;
+    }
+}
+exigir(($gravou['ok'] ?? false) === true && str_contains($itemSql, 'T004_D006_Id = 7') && !str_contains($itemSql, 'T004_Valor_Preco'), 'trocar o cliente recalcula o CFOP da regra e deixa o preco: ' . $itemSql);
+
+$banco = (new BancoFalso())
+    ->quando($casaContexto, $contextoCfop)
+    ->quando('retornaCFOP', $regrasDestino)
+    ->quando('FROM T003', array(array_merge($aberto, array('T003_Flag_Destino_Produto' => '1'))))
+    ->quando('FROM T005', array())
+    ->quando('FROM D024', $clienteTreze)
+    ->quando('FROM T004', array(array_merge($itemTrocado[0], array('destino' => '1'))));
+[, $recusa] = $gravar(array('chave' => '40', 'cliente' => '13', 'fretePorConta' => '0', 'frete' => '10'), $banco);
+exigir(($recusa['ok'] ?? true) === false && str_contains((string) ($recusa['geral'] ?? ''), 'Parafuso ficou sem CFOP') && $banco->passos === array(), 'troca sem regra nao grava e cita o produto: ' . json_encode($recusa));
+
 echo "ok\n";
