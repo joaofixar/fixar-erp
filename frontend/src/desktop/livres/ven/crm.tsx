@@ -362,8 +362,8 @@ function comAtual(opcoes: { valor: string; rotulo: string }[], valor: string, ro
 
 // O resumo fica à vista em qualquer seção. Não rola: a linha do tempo é que ocupa o que sobra.
 function Resumo({ documento, aoAbrir }: { documento: Documento; aoAbrir: (tipo: Tipo, id: string) => void }) {
-  const dentro = documento.aprovacao === "Não exige";
-  const nota = documento.alcada !== "";
+  const dentroDaAlcada = documento.aprovacao === "Não exige";
+  const notaDaAlcada = documento.alcada !== "";
   const eventos = documento.historico;
   return (
     <aside
@@ -376,10 +376,10 @@ function Resumo({ documento, aoAbrir }: { documento: Documento; aoAbrir: (tipo: 
           <Etiqueta cor={corDaAprovacao(documento.aprovacao)}>Aprovação: {documento.aprovacao}</Etiqueta>
         )}
       </div>
-      {(dentro || nota) && (
+      {(dentroDaAlcada || notaDaAlcada) && (
         <Secao titulo="Alçada" className="tw:shrink-0">
-          {dentro && <p className="tw:text-success">Dentro da Alçada.</p>}
-          {nota && <p className="tw:text-danger">{documento.alcada}</p>}
+          {dentroDaAlcada && <p className="tw:text-success">Dentro da Alçada.</p>}
+          {notaDaAlcada && <p className="tw:text-danger">{documento.alcada}</p>}
         </Secao>
       )}
       <Secao titulo="Totais" className="tw:shrink-0">
@@ -685,7 +685,9 @@ function primeiroErrado(erros: Record<string, string>): (typeof CAMPOS_COM_LUGAR
   return CAMPOS_COM_LUGAR.find((campo) => Boolean(erros[campo]));
 }
 
-const FOCAVEL = "input:not([type='hidden']):not([disabled]), textarea:not([disabled]), button:not([disabled])";
+// O mesmo alvo da ficha: o controle editável, e na Escolha o gatilho, não um botão qualquer.
+const FOCAVEL =
+  "input:not([type='hidden']):not([readonly]):not([disabled]), textarea:not([readonly]), [data-slot='select-trigger']:not([data-readonly])";
 
 function textoDo(resultado: Gravacao): string {
   if (resultado.ok) return "";
@@ -741,7 +743,7 @@ function JanelaDoDocumento({
   const [aviso, setAviso] = React.useState<{ tom: "erro" | "info"; texto: string }>({ tom: "erro", texto: "" });
   const [erros, setErros] = React.useState<Record<string, string>>({});
   const [secao, setSecao] = React.useState<string>("itens");
-  const [foco, setFoco] = React.useState<{ id: string; n: number } | null>(null);
+  const [foco, setFoco] = React.useState<{ id: string; vez: number } | null>(null);
   const [anexos, setAnexos] = React.useState(false);
   const [enviando, setEnviando] = React.useState(false);
   const produtoRef = React.useRef<HTMLDivElement>(null);
@@ -765,7 +767,7 @@ function JanelaDoDocumento({
         const primeiro = primeiroErrado(doCampo);
         if (primeiro) {
           setSecao(SECAO_DO_CAMPO[primeiro]);
-          setFoco((atual) => ({ id: primeiro, n: (atual?.n ?? 0) + 1 }));
+          setFoco((atual) => ({ id: primeiro, vez: (atual?.vez ?? 0) + 1 }));
         }
         return null;
       }
@@ -985,7 +987,7 @@ function Corpo({
   aviso: { tom: "erro" | "info"; texto: string };
   secao: string;
   aoSecao: (id: string) => void;
-  foco: { id: string; n: number } | null;
+  foco: { id: string; vez: number } | null;
   anexos: boolean;
   aoAnexo: (descricao: string, nome: string) => void;
   aoAbrirArquivo: (id: string, tipo: string) => void;

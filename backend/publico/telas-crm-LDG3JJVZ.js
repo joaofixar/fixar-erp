@@ -616,8 +616,8 @@ function comAtual(opcoes, valor, rotulo) {
   return [{ valor, rotulo }, ...opcoes];
 }
 function Resumo({ documento, aoAbrir }) {
-  const dentro = documento.aprovacao === "Não exige";
-  const nota = documento.alcada !== "";
+  const dentroDaAlcada = documento.aprovacao === "Não exige";
+  const notaDaAlcada = documento.alcada !== "";
   const eventos = documento.historico;
   return /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)(
     "aside",
@@ -632,9 +632,9 @@ function Resumo({ documento, aoAbrir }) {
             documento.aprovacao
           ] })
         ] }),
-        (dentro || nota) && /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)(Secao, { titulo: "Alçada", className: "tw:shrink-0", children: [
-          dentro && /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("p", { className: "tw:text-success", children: "Dentro da Alçada." }),
-          nota && /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("p", { className: "tw:text-danger", children: documento.alcada })
+        (dentroDaAlcada || notaDaAlcada) && /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)(Secao, { titulo: "Alçada", className: "tw:shrink-0", children: [
+          dentroDaAlcada && /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("p", { className: "tw:text-success", children: "Dentro da Alçada." }),
+          notaDaAlcada && /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("p", { className: "tw:text-danger", children: documento.alcada })
         ] }),
         /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Secao, { titulo: "Totais", className: "tw:shrink-0", children: /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Totais, { totais: documento.totais }) }),
         /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Secao, { titulo: "Documentos ligados", className: "tw:shrink-0", children: documento.vinculos.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("p", { className: "tw:text-muted", children: documento.tipo === "orcamento" ? "Nenhum Pedido gerado." : "Sem Orçamento de origem." }) : /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("div", { className: "tw:flex tw:flex-col tw:items-start tw:gap-1", children: documento.vinculos.map((vinculo) => /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Botao, { onClick: () => aoAbrir(vinculo.tipo, vinculo.id), children: vinculo.rotulo }, vinculo.tipo + vinculo.id)) }) }),
@@ -863,7 +863,7 @@ function contagemDe(secao, erros) {
 function primeiroErrado(erros) {
   return CAMPOS_COM_LUGAR.find((campo) => Boolean(erros[campo]));
 }
-var FOCAVEL = "input:not([type='hidden']):not([disabled]), textarea:not([disabled]), button:not([disabled])";
+var FOCAVEL = "input:not([type='hidden']):not([readonly]):not([disabled]), textarea:not([readonly]), [data-slot='select-trigger']:not([data-readonly])";
 function textoDo(resultado) {
   if (resultado.ok) return "";
   const soltos = Object.entries(resultado.erros ?? {}).filter(([campo, texto]) => Boolean(texto) && !CAMPOS_COM_LUGAR.includes(campo)).map(([, texto]) => texto);
@@ -931,7 +931,7 @@ function JanelaDoDocumento({
         const primeiro = primeiroErrado(doCampo);
         if (primeiro) {
           setSecao(SECAO_DO_CAMPO[primeiro]);
-          setFoco((atual) => ({ id: primeiro, n: (atual?.n ?? 0) + 1 }));
+          setFoco((atual) => ({ id: primeiro, vez: (atual?.vez ?? 0) + 1 }));
         }
         return null;
       }

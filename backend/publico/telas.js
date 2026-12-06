@@ -14621,7 +14621,7 @@ var TELAS_LIVRES = {
   "/fx/etc/auditoria/": () => import("./telas-auditoria-WDQV7GS4.js")
 };
 var JANELAS_LIVRES = {
-  "/fx/ven/crm/": () => import("./telas-crm-NPSWFDFH.js")
+  "/fx/ven/crm/": () => import("./telas-crm-LDG3JJVZ.js")
 };
 
 // src/desktop/tela/TelaLivre.tsx
