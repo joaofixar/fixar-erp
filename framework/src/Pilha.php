@@ -74,6 +74,7 @@ final class Pilha
             classeLinha: $origem->classeLinha,
             dependencias: $origem->dependencias,
             filtroObrigatorio: $origem->filtroObrigatorio,
+            vinculo: $origem->vinculo,
         );
     }
 

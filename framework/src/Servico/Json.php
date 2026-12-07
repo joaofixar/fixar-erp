@@ -8,10 +8,12 @@ use Fx\Framework\Definicao;
 use Fx\Framework\Formulario\Busca;
 use Fx\Framework\Formulario\Opcoes;
 use Fx\Framework\Json\Desenho;
+use Fx\Framework\Literal;
 use Fx\Framework\Pedido;
 use Fx\Framework\Pilha;
 use Fx\Framework\Tela as Motor;
 use Fx\Framework\Tela\Base;
+use Fx\Framework\Tela\Filha;
 
 /**
  * A mesma tela, respondida em JSON para o desktop novo (docs/adr/0020). O caminho depois de
@@ -29,6 +31,8 @@ use Fx\Framework\Tela\Base;
  *   POST  comando/{nome}/       ação da tela fora do formulário (Tela\Base::comando); o da lista
  *                               leva a 'aba' e, na seleção, as 'chaves' marcadas
  *   POST  comando/excluir/      exclui o registro, se a tela exclui() (Servico\Exclusao)
+ *   *     filha/{nome}/{chave}/...   a lista filha do registro {chave} (Tela\Base::filhas): os
+ *                               mesmos caminhos acima, na tela filha, recortada por este registro
  *
  * Quem não tem a C029 da tela não lê nada dela: aqui a permissão vale também para abrir.
  */
@@ -52,6 +56,9 @@ final class Json
         $partes = $caminho === '' ? array() : explode('/', $caminho);
         $primeira = $partes[0] ?? '';
         $segunda = $partes[1] ?? '';
+        if ($primeira === 'filha') {
+            return self::filha($tela, $contexto, $partes, $query, $post, $envio);
+        }
         if ($primeira === '') {
             return $envio ? self::erro(405, 'A lista só se lê.') : self::lista($tela, $contexto, $query, '');
         }
@@ -87,6 +94,65 @@ final class Json
             return $resposta === null ? self::erro(404, self::NAO_ACHADO) : array('status' => 200, 'dados' => $resposta);
         }
         return self::erro(404, self::NAO_ACHADO);
+    }
+
+    /**
+     * filha/{nome}/{chave}/{resto}: a tela filha atende o resto, recortada pelo registro {chave}
+     * desta tela. O registro tem de ser desta tela (Regras::pertence) e existir; senão, 404.
+     * A coluna do vínculo grava sempre a chave da rota, o que vier no envio não vale.
+     */
+    private static function filha(Base $tela, Contexto $contexto, array $partes, string $query, array $post, bool $envio): array
+    {
+        $nome = $partes[1] ?? '';
+        $pai = rawurldecode($partes[2] ?? '');
+        $declarada = $tela->filhas()[$nome] ?? null;
+        $formulario = $tela->formulario($contexto);
+        $filha = is_array($declarada) ? Busca::tela((string) $declarada['tela']) : null;
+        $coluna = (string) ($declarada['coluna'] ?? '');
+        if ($filha === null || $pai === '' || $formulario === null || preg_match('/^[A-Za-z]\w*$/', $coluna) !== 1
+            || !$tela->regras()->pertence($contexto, $pai) || !self::existe($contexto, $formulario, $pai)) {
+            return self::erro(404, self::NAO_ACHADO);
+        }
+        if ($envio) {
+            $post[$coluna] = $pai;
+        }
+        return self::atender(new Filha($filha, $tela, $nome, $coluna, $pai), $contexto, implode('/', array_slice($partes, 3)), $query, $post, $envio);
+    }
+
+    /**
+     * As listas filhas que a pessoa pode abrir. Na inclusão o registro ainda não tem chave: a
+     * lista vem sem rota e desabilitada, para a ficha mostrar que ela existe.
+     *
+     * @return list<array{id: string, rotulo: string, rota: string, habilitada: bool}>
+     */
+    private static function filhasDoRegistro(Base $tela, Contexto $contexto, ?string $acaoId): array
+    {
+        $filhas = array();
+        foreach ($tela->filhas() as $nome => $filha) {
+            $alvo = Busca::tela((string) $filha['tela']);
+            $permissao = $alvo?->permissao();
+            if ($alvo === null || ($permissao !== null && !$contexto->pode($permissao))) {
+                continue;
+            }
+            $filhas[] = array(
+                'id' => (string) $nome,
+                'rotulo' => (string) $filha['rotulo'],
+                'rota' => $acaoId === null ? '' : $tela->rota() . 'filha/' . $nome . '/' . rawurlencode($acaoId) . '/',
+                'habilitada' => $acaoId !== null,
+            );
+        }
+        return $filhas;
+    }
+
+    private static function existe(Contexto $contexto, Definicao $formulario, string $chave): bool
+    {
+        if ($contexto->banco === null || preg_match('/^[A-Za-z]\w*$/', $formulario->tabela) !== 1 || preg_match('/^[A-Za-z]\w*$/', $formulario->chave) !== 1) {
+            return false;
+        }
+        $linhas = $contexto->banco->consultar(
+            'SELECT 1 FROM ' . $formulario->tabela . ' WHERE ' . $formulario->chave . ' = ' . Literal::texto($chave) . ' LIMIT 1'
+        );
+        return is_array($linhas) && $linhas !== array();
     }
 
     public static function erro(int $status, string $mensagem): array
@@ -197,6 +263,10 @@ final class Json
         }
         if ($comandos !== array()) {
             $dados['comandos'] = Desenho::comandos($comandos, $contexto);
+        }
+        $filhas = self::filhasDoRegistro($tela, $contexto, $acaoId);
+        if ($filhas !== array()) {
+            $dados['filhas'] = $filhas;
         }
         return array('status' => 200, 'dados' => $dados);
     }

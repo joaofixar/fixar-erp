@@ -22,6 +22,8 @@ final class Definicao
         public array $dependencias = array(),
         // Texto que a grade mostra no lugar das linhas enquanto nenhum filtro foi preenchido; vazio = livre.
         public string $filtroObrigatorio = '',
+        // Condição fixa da grade, fora do filtro da pessoa: a lista filha só vê os registros do pai.
+        public string $vinculo = '',
     ) {
     }
 

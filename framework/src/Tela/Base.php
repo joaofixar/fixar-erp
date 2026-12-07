@@ -105,6 +105,19 @@ abstract class Base
         return array();
     }
 
+    /**
+     * Listas de outra tela presas ao registro desta (Contatos e Endereços na ficha do cliente):
+     * nome => [rotulo, tela 'modulo/tela', coluna da filha que guarda a chave deste registro].
+     * Cada uma responde em filha/{nome}/{chave}/, com a lista, o formulário e os comandos da filha
+     * (Tela\Filha). Vazio = a ficha não tem listas.
+     *
+     * @return array<string, array{rotulo: string, tela: string, coluna: string}>
+     */
+    public function filhas(): array
+    {
+        return array();
+    }
+
     /** A lista da aba $nome; null = a tela não tem essa aba. */
     public function gradeDaAba(string $nome, Contexto $contexto): ?Definicao
     {

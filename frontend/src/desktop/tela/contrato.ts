@@ -169,6 +169,12 @@ export const Formulario = z.object({
   secoes: z.optional(z.array(Secao)),
   cabecalho: z.optional(Cabecalho),
   comandos: z.optional(z.array(Comando)),
+  // Listas de outra tela presas a este registro (Contatos do cliente). A rota responde como uma
+  // tela inteira (lista, form/, comando/...), já recortada pelo registro. Na inclusão vêm
+  // desabilitadas e sem rota: só existem depois de gravar.
+  filhas: z.optional(
+    z.array(z.object({ id: z.string(), rotulo: z.string(), rota: z.string(), habilitada: z.boolean() })),
+  ),
 });
 export type Formulario = z.infer<typeof Formulario>;
 
