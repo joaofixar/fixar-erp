@@ -6,8 +6,6 @@ import { icone, type NomeDeIcone } from "./icones";
 import { montarTelas } from "./telas";
 import { escapar, umaLinha } from "./texto";
 
-const AVISO_DO_FILTRO = "Por favor, utilize o filtro.";
-
 function htmlVazio(nomeIcone: NomeDeIcone, titulo: string, texto: string, limpar: boolean): string {
   return (
     '<div data-fx-vazio role="status">' +
@@ -26,21 +24,17 @@ function htmlVazio(nomeIcone: NomeDeIcone, titulo: string, texto: string, limpar
 }
 
 // O Hardness escreve o aviso do filtro obrigatório e a grade sem linha
-// (interfaceUsuario.php). O shell troca os dois pelo mesmo estado vazio.
+// (interfaceUsuario.php). A frase da tela não entra: o vazio é o mesmo.
 function pintarVazios(): void {
   const avisos = document.querySelectorAll(".ui-dialog .gridMsgFiltre:not([data-fx-vazio-pronto])");
   for (const aviso of Array.from(avisos)) {
-    const texto = umaLinha(aviso.textContent);
     aviso.setAttribute("data-fx-vazio-pronto", "");
-    aviso.innerHTML =
-      texto === AVISO_DO_FILTRO
-        ? htmlVazio(
-            "funil",
-            "Utilize o filtro",
-            "Preencha um campo do filtro e clique em Filtrar para ver os registros.",
-            false,
-          )
-        : htmlVazio("funil", texto, "", false);
+    aviso.innerHTML = htmlVazio(
+      "funil",
+      "Utilize o filtro",
+      "Preencha um campo do filtro e clique em Filtrar para ver os registros.",
+      false,
+    );
   }
   const tabelas = document.querySelectorAll<HTMLTableElement>(
     ".ui-dialog .divToScroll > table.grid",

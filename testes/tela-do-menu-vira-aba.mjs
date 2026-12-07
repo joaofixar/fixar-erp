@@ -177,12 +177,17 @@ test("o aviso do filtro vira estado vazio", () => {
   assert.equal(window.document.querySelectorAll("[data-fx-vazio]").length, 1);
 });
 
-test("o aviso próprio da tela continua o texto dela", () => {
+test("a frase própria do filtro mostra o mesmo vazio", () => {
   const window = pagina(
     '<div class="ui-dialog"><div class="gridMsgFiltre">Informe o período.</div></div>',
   );
-  const titulo = window.document.querySelector(".gridMsgFiltre [data-fx-vazio-titulo]");
-  assert.equal(titulo.textContent, "Informe o período.");
+  const vazio = window.document.querySelector(".gridMsgFiltre [data-fx-vazio]");
+  assert.equal(vazio.querySelector("[data-fx-vazio-titulo]").textContent, "Utilize o filtro");
+  assert.equal(
+    vazio.querySelector("[data-fx-vazio-texto]").textContent,
+    "Preencha um campo do filtro e clique em Filtrar para ver os registros.",
+  );
+  assert.equal(vazio.textContent.includes("Informe o período."), false);
 });
 
 test("a grade sem linha mostra o estado vazio e limpa o filtro", async () => {

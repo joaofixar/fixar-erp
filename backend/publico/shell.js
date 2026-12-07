@@ -1245,21 +1245,19 @@
   }
 
   // src/shell/miolo.ts
-  var AVISO_DO_FILTRO = "Por favor, utilize o filtro.";
   function htmlVazio(nomeIcone, titulo, texto, limpar) {
     return '<div data-fx-vazio role="status"><span data-fx-vazio-icone>' + icone(nomeIcone, 22) + "</span><p data-fx-vazio-titulo>" + escapar(titulo) + "</p>" + (texto ? "<p data-fx-vazio-texto>" + escapar(texto) + "</p>" : "") + (limpar ? '<button type="button" data-fx-vazio-limpar>' + icone("fechar", 14) + "Limpar filtro</button>" : "") + "</div>";
   }
   function pintarVazios() {
     const avisos = document.querySelectorAll(".ui-dialog .gridMsgFiltre:not([data-fx-vazio-pronto])");
     for (const aviso of Array.from(avisos)) {
-      const texto = umaLinha(aviso.textContent);
       aviso.setAttribute("data-fx-vazio-pronto", "");
-      aviso.innerHTML = texto === AVISO_DO_FILTRO ? htmlVazio(
+      aviso.innerHTML = htmlVazio(
         "funil",
         "Utilize o filtro",
         "Preencha um campo do filtro e clique em Filtrar para ver os registros.",
         false
-      ) : htmlVazio("funil", texto, "", false);
+      );
     }
     const tabelas = document.querySelectorAll(
       ".ui-dialog .divToScroll > table.grid"

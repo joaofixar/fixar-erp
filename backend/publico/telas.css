@@ -82,6 +82,9 @@
   .tw\:absolute {
     position: absolute;
   }
+  .tw\:fixed {
+    position: fixed;
+  }
   .tw\:relative {
     position: relative;
   }
@@ -102,6 +105,9 @@
   }
   .tw\:right-0 {
     right: 0px;
+  }
+  .tw\:bottom-0 {
+    bottom: 0px;
   }
   .tw\:left-1\/2 {
     left: calc(1 / 2 * 100%);
@@ -286,6 +292,9 @@
   .tw\:w-full {
     width: 100%;
   }
+  .tw\:w-max {
+    width: max-content;
+  }
   .tw\:w-px {
     width: 1px;
   }
@@ -309,6 +318,9 @@
   }
   .tw\:min-w-0 {
     min-width: 0px;
+  }
+  .tw\:min-w-44 {
+    min-width: calc(var(--tw-spacing) * 44);
   }
   .tw\:flex-1 {
     flex: 1;
@@ -534,6 +546,9 @@
   .tw\:p-0 {
     padding: 0px;
   }
+  .tw\:p-0\.5 {
+    padding: calc(var(--tw-spacing) * 0.5);
+  }
   .tw\:p-1 {
     padding: var(--tw-spacing);
   }
@@ -755,6 +770,9 @@
   .tw\:focus-visible\:border-danger:focus-visible {
     border-color: var(--tw-color-danger);
   }
+  .tw\:focus-visible\:bg-hover:focus-visible {
+    background-color: var(--tw-color-hover);
+  }
   .tw\:focus-visible\:bg-selected-cell:focus-visible {
     background-color: var(--tw-color-selected-cell);
   }
@@ -768,6 +786,9 @@
   }
   :where([data-required]) .tw\:in-data-required\:inline {
     display: inline;
+  }
+  .tw\:aria-disabled\:opacity-55[aria-disabled="true"] {
+    opacity: 55%;
   }
   .tw\:aria-selected\:bg-accent-soft[aria-selected="true"] {
     background-color: var(--tw-color-accent-soft);
