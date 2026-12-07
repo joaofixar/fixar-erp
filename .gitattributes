@@ -1,0 +1,3 @@
+# Script de shell roda no WSL e nos contêineres: sempre com LF, mesmo no checkout do Windows.
+*.sh text eol=lf
+subir text eol=lf
