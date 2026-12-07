@@ -83,7 +83,7 @@ final class Filtro
         if ($texto === '') {
             return '';
         }
-        if ($tipo === 'select') {
+        if ($tipo === 'select' || $tipo === 'busca') {
             return $campo . ' = ' . Literal::texto($texto);
         }
         return $campo . ' LIKE ' . Literal::contem($texto);

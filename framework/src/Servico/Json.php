@@ -5,6 +5,7 @@ namespace Fx\Framework\Servico;
 use Fx\Framework\Consulta;
 use Fx\Framework\Contexto;
 use Fx\Framework\Definicao;
+use Fx\Framework\Formulario\Busca;
 use Fx\Framework\Formulario\Opcoes;
 use Fx\Framework\Json\Desenho;
 use Fx\Framework\Pedido;
@@ -183,6 +184,13 @@ final class Json
             self::recusaDeGravar($tela, $contexto, $resultado->pedido),
             $tela->cabecalho($contexto, $resultado->pedido->campos, $acaoId),
         );
+        foreach ($dados['campos'] as $indice => $campo) {
+            if ($campo['tipo'] === 'busca' && $campo['valor'] !== '') {
+                $texto = Busca::texto($contexto, (string) ($resultado->definicao->campos[$campo['id']]['busca'] ?? ''), $campo['valor']);
+                // O id que não está mais entre os da tela de destino, ou sem nome, aparece como está.
+                $dados['campos'][$indice]['texto'] = $texto === null || $texto === '' ? $campo['valor'] : $texto;
+            }
+        }
         $comandos = $acaoId === null ? array() : $tela->comandos($contexto, $acaoId);
         if ($acaoId !== null && $tela->exclui()) {
             $comandos[] = Exclusao::comando($tela);

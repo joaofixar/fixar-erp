@@ -113,6 +113,13 @@ final class Grade
         return $this;
     }
 
+    /** Filtro de busca (lupa): escolhe um registro de outra tela ("cad/clientes") e filtra pelo id dele. */
+    public function filtroBusca(string $coluna, string $titulo, string $rota): self
+    {
+        $this->filtros[$coluna] = array('titulo' => $titulo, 'tipo' => 'busca', 'busca' => $rota);
+        return $this;
+    }
+
     public function juntar(string $juncao): self
     {
         $this->juntas[] = $juncao;

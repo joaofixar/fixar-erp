@@ -149,6 +149,15 @@ final class Formulario
         return $this;
     }
 
+    /**
+     * Campo de busca (lupa): grava o id de um registro de outra tela do framework e mostra o
+     * nome dele. $rota é a tela de destino, "modulo/tela" (ex.: "cad/clientes").
+     */
+    public function busca(string $id, string $rotulo, string $rota, array $opcoes = array()): self
+    {
+        return $this->campo($id, 'busca', $rotulo, array('busca' => $rota) + $opcoes);
+    }
+
     public function texto(string $id, string $rotulo, array $opcoes = array()): self
     {
         return $this->campo($id, 'text', $rotulo, $opcoes);

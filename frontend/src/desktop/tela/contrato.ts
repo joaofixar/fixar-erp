@@ -32,8 +32,10 @@ export type Coluna = z.infer<typeof Coluna>;
 export const CampoDoFiltro = z.object({
   id: z.string(),
   rotulo: z.string(),
-  tipo: z.enum(["texto", "numero", "escolha", "data"]),
+  tipo: z.enum(["texto", "numero", "escolha", "data", "busca"]),
   opcoes: z.optional(z.array(Opcao)),
+  // Só na busca: a tela cuja lista se abre. O filtro manda a chave escolhida.
+  busca: z.optional(z.object({ rota: z.string() })),
 });
 export type CampoDoFiltro = z.infer<typeof CampoDoFiltro>;
 
@@ -67,6 +69,9 @@ export const TipoDeCampo = z.enum([
   "tempo",
   // Número com casas decimais, mostrado como 1.234,56 (o "moeda" do legado).
   "valor",
+  // Lupa: escolhe um registro na lista de outra tela (busca.rota); grava a chave da linha e
+  // mostra o título dela.
+  "busca",
 ]);
 export type TipoDeCampo = z.infer<typeof TipoDeCampo>;
 
@@ -75,6 +80,10 @@ export const CampoDoFormulario = z.object({
   rotulo: z.string(),
   tipo: TipoDeCampo,
   valor: z.string(),
+  // Só na busca: a tela cuja lista se abre (/fx/{modulo}/{tela}/; vazia se não existe) e o nome
+  // do registro gravado em valor.
+  busca: z.optional(z.object({ rota: z.string() })),
+  texto: z.optional(z.string()),
   opcoes: z.optional(z.array(Opcao)),
   obrigatorio: z.optional(z.boolean()),
   somenteLeitura: z.optional(z.boolean()),

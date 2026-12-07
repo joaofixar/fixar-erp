@@ -4,6 +4,7 @@ namespace Fx\Framework\Json;
 
 use Fx\Framework\Contexto;
 use Fx\Framework\Definicao;
+use Fx\Framework\Formulario\Busca;
 use Fx\Framework\Formulario\Gravacao;
 use Fx\Framework\Grade\Celula;
 use Fx\Framework\Grade\Sql;
@@ -36,9 +37,10 @@ final class Desenho
         'moeda' => 'valor',
         'dataHora' => 'dataHora',
         'tempo' => 'tempo',
+        'busca' => 'busca',
     );
 
-    private const FILTROS = array('texto' => 'texto', 'numero' => 'numero', 'select' => 'escolha', 'data' => 'data');
+    private const FILTROS = array('texto' => 'texto', 'numero' => 'numero', 'select' => 'escolha', 'data' => 'data', 'busca' => 'busca');
 
     private const DATA_VAZIA = '00/00/0000';
 
@@ -62,10 +64,10 @@ final class Desenho
             if (is_array($coluna) && !empty($coluna['abrir'])) {
                 $abre = (string) ($coluna['colunaValor'] ?? '');
             }
-            if (is_array($coluna) && !empty($coluna['titulo'])) {
-                $titulo = (string) ($coluna['colunaValor'] ?? '');
-            }
         }
+        // O nome da linha: o título da ficha e o texto que a busca devolve ao campo de origem.
+        $colunaDoTitulo = Busca::colunaDoTexto($definicao);
+        $titulo = $colunaDoTitulo === null ? '' : (string) ($colunaDoTitulo['colunaValor'] ?? '');
         $linhas = array();
         foreach ($resposta->linhas as $linha) {
             if (!is_array($linha)) {
@@ -97,6 +99,9 @@ final class Desenho
             $item = array('id' => (string) $id, 'rotulo' => (string) ($filtro['titulo'] ?? ''), 'tipo' => $tipo);
             if ($tipo === 'escolha') {
                 $item['opcoes'] = self::opcoes($filtro['select'] ?? array());
+            }
+            if ($tipo === 'busca') {
+                $item['busca'] = array('rota' => Busca::rota((string) ($filtro['busca'] ?? '')));
             }
             $filtros[] = $item;
         }
@@ -148,6 +153,10 @@ final class Desenho
             }
             if ($tipo === 'valor') {
                 $item['casas'] = Gravacao::casas($campo);
+            }
+            if ($tipo === 'busca') {
+                // O texto do valor gravado vem de Servico\Json, que tem a base.
+                $item['busca'] = array('rota' => Busca::rota((string) ($campo['busca'] ?? '')));
             }
             if (($campo['validacao'] ?? '') === 'naoVazio') {
                 $item['obrigatorio'] = true;

@@ -8,6 +8,7 @@ use Fx\Framework\Contexto;
 use Fx\Framework\Definicao;
 use Fx\Framework\Formulario\Arquivo;
 use Fx\Framework\Formulario\Auditoria;
+use Fx\Framework\Formulario\Busca;
 use Fx\Framework\Formulario\Gravacao as FormularioGravacao;
 use Fx\Framework\Formulario\Opcoes;
 use Fx\Framework\Html\Fragmento;
@@ -117,7 +118,7 @@ final class Gravacao
         if ($resposta->erros !== array() || $resposta->sql === '') {
             return new Resultado($definicao, $pedido, $resposta->erros);
         }
-        $errosDaTela = $regras->erros($contexto, $pedido);
+        $errosDaTela = self::buscasNaoAchadas($contexto, $definicao, $pedido->campos) + $regras->erros($contexto, $pedido);
         if ($errosDaTela !== array()) {
             return new Resultado($definicao, $pedido, $errosDaTela);
         }
@@ -292,5 +293,28 @@ final class Gravacao
     private static function nome(string $nome): bool
     {
         return preg_match('/^[A-Za-z_][A-Za-z0-9_]*$/', $nome) === 1;
+    }
+
+    /**
+     * O campo de busca só grava um id que a tela de destino tem: o id vem do navegador.
+     *
+     * @return array<string, string> campo => mensagem
+     */
+    private static function buscasNaoAchadas(Contexto $contexto, Definicao $definicao, array $valores): array
+    {
+        $erros = array();
+        foreach ($definicao->campos as $id => $campo) {
+            if (!is_array($campo) || ($campo['type'] ?? '') !== 'busca' || FormularioGravacao::bloqueado($campo)) {
+                continue;
+            }
+            $valor = $valores[$id] ?? '';
+            if (is_array($valor) || trim((string) $valor) === '') {
+                continue;
+            }
+            if (Busca::texto($contexto, (string) ($campo['busca'] ?? ''), (string) $valor) === null) {
+                $erros[(string) $id] = Busca::NAO_ACHADO;
+            }
+        }
+        return $erros;
     }
 }
