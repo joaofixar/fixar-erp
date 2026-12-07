@@ -76,7 +76,7 @@ final class Json
             return self::calcular($tela, $contexto, $post);
         }
         if ($primeira === 'form' && $segunda === '') {
-            return $envio ? self::gravar($tela, $contexto, $query, $post) : self::formulario($tela, $contexto, $query);
+            return $envio ? self::gravar($tela, $contexto, $query, $post, $arquivos) : self::formulario($tela, $contexto, $query);
         }
         if ($primeira === 'consulta' && $segunda !== '' && !$envio) {
             $resposta = $tela->consulta($segunda, $contexto, Consulta::valores($query));
@@ -255,7 +255,7 @@ final class Json
         if ($definicao === null) {
             return self::erro(404, self::NAO_ACHADO);
         }
-        $resultado = Gravacao::executar($tela, $definicao, $contexto, $query, array(), false, null, '', '');
+        $resultado = Gravacao::executar($tela, $definicao, $contexto, $query, array(), false, null);
         $acaoId = $resultado->pedido->acaoId;
         if ($resultado->erros !== array() || ($acaoId !== null && $resultado->pedido->campos === array())) {
             return self::erro(404, self::NAO_ACHADO);
@@ -288,13 +288,16 @@ final class Json
         return array('status' => 200, 'dados' => $dados);
     }
 
-    private static function gravar(Base $tela, Contexto $contexto, string $query, array $post): array
+    /** @param array<string, array{nome: string, origem: string}> $arquivos o do campo Regras::campoArquivo() é o que grava */
+    private static function gravar(Base $tela, Contexto $contexto, string $query, array $post, array $arquivos): array
     {
         $definicao = $tela->formulario($contexto);
         if ($definicao === null) {
             return self::erro(404, self::NAO_ACHADO);
         }
-        $resultado = Gravacao::executar($tela, $definicao, $contexto, $query, $post, true, null, '', '');
+        $campoArquivo = $tela->regras()->campoArquivo();
+        $arquivo = $campoArquivo === '' ? null : ($arquivos[$campoArquivo] ?? null);
+        $resultado = Gravacao::executar($tela, $definicao, $contexto, $query, $post, true, $arquivo);
         if (!$resultado->gravou) {
             return array('status' => 200, 'dados' => Desenho::recusa($resultado->erros));
         }

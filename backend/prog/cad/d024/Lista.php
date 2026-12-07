@@ -7,8 +7,8 @@ use Fx\Framework\Contexto;
 use Fx\Framework\Definicao;
 
 /**
- * A lista de quem tem um papel na D024. Parte da grade do cad001 (backend/prog/cad/cad001/Grade.php,
- * que vem do cad001gridPrincipal do legado), com o flag do papel fixo na consulta: a tela de
+ * A lista de quem tem um papel na D024. Parte da grade do cad001 (src/hardness3/prog/cad/cad001/grid.php,
+ * cad001gridPrincipal), com o flag do papel fixo na consulta: a tela de
  * clientes não lista fornecedor, e a de fornecedores não lista cliente.
  *
  * As abas ao lado vêm do cad001tabPrincipal (prog/cad/cad001/tab.php:17): Inativos é a mesma

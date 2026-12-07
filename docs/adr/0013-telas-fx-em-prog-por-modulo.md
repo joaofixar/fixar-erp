@@ -51,3 +51,5 @@ Estado em 2026-12-03:
   - as ações AJAX (`*_func-ajax.php`) ainda não têm rota;
   - não há gerador de esqueleto de tela.
 - A grade nativa do cad001 deixou fora os joins que nenhuma coluna nem filtro usa (D084, D013 e C004).
+
+O caminho HTML (`Html\*`, `Servico\Grade`) e o Leitor em execução (`doLegado`) foram tirados pelo ADR 0022. O Leitor ficou só no gerador, em `ferramentas/legado/`, e o cad001 foi apagado.

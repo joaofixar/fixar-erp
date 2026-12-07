@@ -39,6 +39,7 @@ final class Desenho
         'dataHora' => 'dataHora',
         'tempo' => 'tempo',
         'busca' => 'busca',
+        'arquivo' => 'arquivo',
     );
 
     private const FILTROS = array('texto' => 'texto', 'numero' => 'numero', 'select' => 'escolha', 'data' => 'data', 'busca' => 'busca');
@@ -164,6 +165,10 @@ final class Desenho
             }
             if (Gravacao::bloqueado($campo)) {
                 $item['somenteLeitura'] = true;
+            }
+            // O valor do campo arquivo é o nome do que já está guardado; o envio leva o arquivo novo.
+            if ($tipo === 'arquivo' && isset($campo['extensoes'])) {
+                $item['extensoes'] = array_values(array_map('strval', $campo['extensoes']));
             }
             // length do legado: tamanho da caixa e limite do texto. No textarea são linhas e colunas.
             $maximo = (int) ($campo['maximo'] ?? ($tipo === 'area' ? 0 : ($campo['length'][1] ?? 0)));

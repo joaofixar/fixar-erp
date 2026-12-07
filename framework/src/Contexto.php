@@ -3,7 +3,7 @@
 namespace Fx\Framework;
 
 /**
- * Quem pede e onde: o que o legado espalha no $g (empresa, usuário, C029, C031) num objeto só.
+ * Quem pede e onde: empresa, usuário, C029 liberadas, C031 e as pastas da base.
  */
 final class Contexto
 {
@@ -12,15 +12,14 @@ final class Contexto
         public ?Banco\Conexao $banco = null,
         /** @var list<int> C029 liberadas para o perfil */
         public array $permissoes = array(),
-        public ?string $preCadastro = null,
         public int $empresa = 0,
         public int $usuario = 0,
         public int $perfil = 0,
         /** @var array<string, string> C031: campo => valor da empresa atual */
         public array $configuracoes = array(),
         public string $ip = '',
-        /** Raiz do Hardness, para o Leitor; null usa src/hardness3. */
-        public ?string $raiz = null,
+        /** A pasta de dados da base (dados_usuarios/{base}), onde Regras::destinoArquivo guarda os arquivos. */
+        public string $dados = '',
         /** A pasta da pessoa onde o arquivo devolvido por um comando espera ser buscado (Servico\Entrega). */
         public string $entregas = '',
     ) {
@@ -34,18 +33,5 @@ final class Contexto
     public function configuracao(string $campo): string
     {
         return (string) ($this->configuracoes[$campo] ?? '');
-    }
-
-    /**
-     * O $g que os programas do legado leem, para o Leitor capturar com os valores reais.
-     */
-    public function g(): array
-    {
-        return array(
-            'C031' => $this->configuracoes,
-            'empresaAtual' => $this->empresa,
-            'usuarioAtual' => $this->usuario,
-            'c029Ids' => array_fill_keys($this->permissoes, true),
-        );
     }
 }

@@ -13,7 +13,7 @@ require_once dirname(__DIR__, 2) . '/framework/testes/apoio/teste-de-tela.php';
 use Fx\Framework\Rota\Tela as Rota;
 use Fx\Prog\Etc\Auditoria\Registros;
 
-$html = Rota::atender(true, null, new BancoFalso(), permissoes: array(272), modulo: 'etc', tela: 'auditoria');
+$html = Rota::atender(true, new BancoFalso(), permissoes: array(272), modulo: 'etc', tela: 'auditoria');
 exigir(str_contains($html['corpo'], 'data-fx-livre'), 'a auditoria e tela livre');
 
 [$status] = pedirJson('etc', 'auditoria', 'consulta/registros', permissoes: array());

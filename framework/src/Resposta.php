@@ -9,7 +9,6 @@ final class Resposta
         public array $colunas,
         public array $erros,
         public string $sqlContagem = '',
-        public array $comandos = array(),
         public array $linhas = array(),
         public string $csv = '',
         public ?int $total = null,

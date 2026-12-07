@@ -5,40 +5,24 @@ namespace Fx\Prog\Cad\Cad007;
 use Fx\Framework\Construtor\Formulario as Construtor;
 use Fx\Framework\Contexto;
 use Fx\Framework\Definicao;
-use Fx\Framework\Leitor\Programa;
 use Fx\Framework\Tela\Parte;
 
 /**
- * O cad007form01 do form.php, com a validação de data da configuracoes/T140.php.
+ * O cad007form01 (src/hardness3/prog/cad/cad007/form.php). As datas são data na
+ * camposTipo da configuracoes/T140.php. O arquivo e o link não andam juntos (Regras::recusaArquivo).
  */
 final class Formulario implements Parte
 {
     public function definicao(Contexto $contexto): Definicao
     {
-        $definicao = Construtor::doLegado('prog/cad/cad007/form.php', 'cad007form01', $contexto)->definicao();
-        foreach (self::camposData($contexto) as $campo) {
-            if (isset($definicao->campos[$campo])) {
-                $definicao->campos[$campo]['validacao'] = 'data';
-            }
-        }
-        return $definicao;
-    }
-
-    /** @return list<string> os campos que a camposTipo da T140 marca como data */
-    private static function camposData(Contexto $contexto): array
-    {
-        $caminho = Programa::raiz($contexto->raiz) . '/configuracoes/T140.php';
-        if (!is_file($caminho)) {
-            return array();
-        }
-        $conf = array();
-        include $caminho;
-        $datas = array();
-        foreach (is_array($conf['camposTipo'] ?? null) ? $conf['camposTipo'] : array() as $campo => $tipos) {
-            if (in_array('data', (array) $tipos, true)) {
-                $datas[] = (string) $campo;
-            }
-        }
-        return $datas;
+        return Construtor::de('T140', 'T140_Id')
+            ->busca('T140_D024_Id', 'Fornecedor', 'cad/fornecedores', array('largura' => 6))
+            ->data('T140_Data_Emissao', 'Data de emissão', array('largura' => 3))
+            ->data('T140_Data_Validade', 'Data de validade', array('largura' => 3))
+            ->texto('T140_Tipo_Certificado', 'Tipo', array('largura' => 6, 'maximo' => 30))
+            ->texto('T140_Certificadora', 'Certificadora', array('largura' => 6, 'maximo' => 30))
+            ->arquivo(Regras::CAMPO_ARQUIVO, 'Arquivo do certificado', Regras::EXTENSOES, array('largura' => 6))
+            ->texto('T140_Link', 'Link do certificado', array('largura' => 6, 'maximo' => 1000, 'uppercase' => false))
+            ->definicao();
     }
 }

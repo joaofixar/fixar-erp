@@ -34,45 +34,19 @@ abstract class Base
         return $this->titulo();
     }
 
-    /** @return array{0: int, 1: int} largura e altura da janela de inclusão */
+    /** @return array{0: int, 1: int} largura e altura da janela de edição (a largura vai no JSON) */
     public function tamanho(): array
     {
         return array(930, 583);
     }
 
-    /** @return array{0: int, 1: int} */
-    public function tamanhoEditar(): array
-    {
-        return $this->tamanho();
-    }
-
-    /** A Grade.php da pasta, com os botões de incluir e o clique na linha que abrem o formulário. */
+    /** A Grade.php da pasta. */
     public function grade(Contexto $contexto): ?Definicao
     {
-        $definicao = $this->parte('Grade', $contexto);
-        if ($definicao === null) {
-            return null;
-        }
-        $definicao->comandos = array(
-            array(
-                'acao' => 'abrir',
-                'quando' => 'incluir',
-                'titulo' => $this->titulo(),
-                'rota' => $this->rota() . 'form/',
-                'tamanho' => $this->tamanho(),
-            ),
-            array(
-                'acao' => 'abrir',
-                'quando' => 'clique',
-                'titulo' => $this->tituloEditar(),
-                'rota' => $this->rota() . 'form/',
-                'tamanho' => $this->tamanhoEditar(),
-            ),
-        );
-        return $definicao;
+        return $this->parte('Grade', $contexto);
     }
 
-    /** O Formulario.php da pasta, travado pela C029 da tela e pelas Regras; gravar fecha e atualiza a grade. */
+    /** O Formulario.php da pasta, travado pela C029 da tela e pelas Regras. */
     public function formulario(Contexto $contexto): ?Definicao
     {
         $definicao = $this->parte('Formulario', $contexto);
@@ -87,10 +61,6 @@ abstract class Base
             }
             return $regras->recusa($contexto, $pedido);
         };
-        $definicao->comandos = array(
-            array('acao' => 'fechar'),
-            array('acao' => 'atualizar', 'alvo' => 'pai'),
-        );
         return $definicao;
     }
 
@@ -127,23 +97,14 @@ abstract class Base
     }
 
     /**
-     * Abas da janela de edição (o tab.php do legado), como comando 'abas'.
-     * shortcut: só lista; a aba filha ainda abre a tela do legado.
-     */
-    public function abas(?string $acaoId, Contexto $contexto): array
-    {
-        return array();
-    }
-
-    /**
-     * Quem desenha a tela: 'html' é o fragmento do motor dentro da janela do Hardness; 'react' é a
-     * tela do desktop novo, que pede os dados em JSON pela mesma rota (docs/adr/0020); 'livre' é a
-     * tela do desktop novo com desenho próprio (frontend/src/desktop/telas/{modulo}/{tela}.tsx),
-     * sem Grade nem Formulario: ela fala só por consulta() e comando() (docs/adr/0019).
+     * Quem desenha a tela no desktop novo: 'react' a desenha pela Grade e pelo Formulario, que ela
+     * pede em JSON pela mesma rota (docs/adr/0020); 'livre' tem desenho próprio
+     * (frontend/src/desktop/telas/{modulo}/{tela}.tsx), sem Grade nem Formulario: ela fala só por
+     * consulta() e comando() (docs/adr/0019).
      */
     public function desenho(): string
     {
-        return 'html';
+        return 'react';
     }
 
     /**

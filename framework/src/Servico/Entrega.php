@@ -18,6 +18,8 @@ final class Entrega
         'application/zip',
         'image/png',
         'image/jpeg',
+        'image/gif',
+        'image/webp',
         'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
     );
     private const GENERICO = 'application/octet-stream';

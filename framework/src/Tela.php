@@ -29,7 +29,6 @@ final class Tela
                 sql: '',
                 colunas: Sql::visiveis($definicao->colunas),
                 erros: array(),
-                comandos: $definicao->comandos,
                 total: 0,
                 pedeFiltro: $definicao->filtroObrigatorio,
             );
@@ -65,7 +64,6 @@ final class Tela
             colunas: Sql::visiveis($definicao->colunas),
             erros: $erros,
             sqlContagem: $contagem,
-            comandos: $definicao->comandos,
             linhas: $linhas,
             csv: $csv,
             total: $total,
@@ -127,6 +125,6 @@ final class Tela
         if ($sql === '') {
             return new Resposta('', $colunas, array('_formulario' => 'Nenhum campo para gravar.'));
         }
-        return new Resposta($sql, $colunas, array(), comandos: $definicao->comandos);
+        return new Resposta($sql, $colunas, array());
     }
 }

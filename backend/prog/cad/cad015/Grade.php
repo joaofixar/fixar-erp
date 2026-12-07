@@ -8,7 +8,7 @@ use Fx\Framework\Definicao;
 use Fx\Framework\Tela\Parte;
 
 /**
- * O cad015GridCentroDeCustos do grid.php, sem a coluna de excluir (o fx ainda não exclui).
+ * O cad015GridCentroDeCustos do grid.php, sem a coluna de excluir.
  */
 final class Grade implements Parte
 {

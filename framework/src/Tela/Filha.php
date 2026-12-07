@@ -49,11 +49,6 @@ final class Filha extends Base
         return $this->tela->tamanho();
     }
 
-    public function tamanhoEditar(): array
-    {
-        return $this->tela->tamanhoEditar();
-    }
-
     public function grade(Contexto $contexto): ?Definicao
     {
         $definicao = $this->tela->grade($contexto);

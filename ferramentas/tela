@@ -3,7 +3,7 @@
 
 // Cria o esqueleto de uma tela do fx em backend/prog/<modulo>/<tela>/ (ADR 0013), com o teste
 // dela em backend/testes/. Com --legado, parte do grid.php e do form.php do Hardness: lê uma vez,
-// pelo Leitor, e escreve código nativo; a tela gerada não depende do legado em execução.
+// por ferramentas/legado, e escreve código nativo; a tela gerada não depende do legado em execução.
 //
 //   ferramentas/tela <modulo> <tela> --legado prog/cad/cad003 [--grade <case>] [--form <case>]
 //   ferramentas/tela <modulo> <tela> --tabela D073 --permissao 9 [--titulo "Centro de custos"]
@@ -13,12 +13,11 @@
 
 namespace Fx\Ferramentas\Tela;
 
-use Fx\Framework\Construtor\Formulario;
-use Fx\Framework\Construtor\Grade;
-use Fx\Framework\Contexto;
-use Fx\Framework\Leitor\Programa;
+use Fx\Ferramentas\Legado\Captura;
+use Fx\Ferramentas\Legado\Programa;
 
 require_once dirname(__DIR__) . '/backend/autoload.php';
+require_once __DIR__ . '/legado/Captura.php';
 
 const USO = 'uso: ferramentas/tela <modulo> <tela> (--legado prog/<modulo>/<tela> | --tabela <T>) [--permissao <C029>|nenhuma] [--titulo <texto>] [--grade <case>] [--form <case>]';
 
@@ -506,12 +505,11 @@ function arquivos(string $modulo, string $tela, array $opcoes, string $hardness)
         }
         $caseGrade = $opcoes['grade'] ?? primeiroCase($hardness, $legado . '/grid.php');
         $caseForm = $opcoes['form'] ?? primeiroCase($hardness, $legado . '/form.php');
-        $contexto = new Contexto(raiz: $hardness);
         if ($caseGrade !== null) {
-            $definicaoGrade = capturar(fn () => Grade::doLegado($legado . '/grid.php', $caseGrade, $contexto)->definicao(), "{$legado}/grid.php ({$caseGrade})");
+            $definicaoGrade = capturar(fn () => Captura::grade($legado . '/grid.php', $caseGrade, $hardness), "{$legado}/grid.php ({$caseGrade})");
         }
         if ($caseForm !== null) {
-            $definicaoForm = capturar(fn () => Formulario::doLegado($legado . '/form.php', $caseForm, $contexto)->definicao(), "{$legado}/form.php ({$caseForm})");
+            $definicaoForm = capturar(fn () => Captura::formulario($legado . '/form.php', $caseForm, $hardness), "{$legado}/form.php ({$caseForm})");
         }
         $origem = " a partir de {$legado} (grid.php: " . ($caseGrade ?? '-') . '; form.php: ' . ($caseForm ?? '-') . ')';
         $menu = doMenu($hardness, basename($legado));
@@ -561,11 +559,6 @@ final class Tela extends Base
     public function titulo(): string
     {
         return {$lit($titulo)};
-    }
-
-    public function desenho(): string
-    {
-        return 'react';
     }
 }
 

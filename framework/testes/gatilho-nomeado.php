@@ -8,7 +8,6 @@ require_once dirname(__DIR__) . '/autoload.php';
 
 use Fx\Framework\Contexto;
 use Fx\Framework\Definicao;
-use Fx\Framework\Leitor\Programa;
 use Fx\Framework\Pedido;
 use Fx\Framework\Tela;
 
@@ -38,19 +37,3 @@ $resposta = Tela::abrir(
 );
 exigir(($resposta->erros['_permissao'] ?? '') === 'recusado pelo gatilho', 'o gatilho nomeado recusa');
 exigir($resposta->sql === '', 'a recusa nao gera sql');
-
-$raiz = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'fx-gatilho-' . getmypid();
-if (!is_dir($raiz)) {
-    mkdir($raiz);
-}
-$GLOBALS['fx_eval_rodou'] = false;
-file_put_contents($raiz . DIRECTORY_SEPARATOR . 'solto.php', <<<'PHP'
-<?php
-namespace hardness;
-$GLOBALS['fx_eval_rodou'] = false;
-$solto = 'eval(\'$GLOBALS["fx_eval_rodou"] = true;\')';
-PHP);
-Programa::capturar($raiz, 'solto.php', 'nenhum');
-exigir($GLOBALS['fx_eval_rodou'] === false, 'texto solto com eval nao roda');
-@unlink($raiz . DIRECTORY_SEPARATOR . 'solto.php');
-@rmdir($raiz);

@@ -36,7 +36,6 @@ function bancoD024(): BancoFalso
     );
     $padrao = array(array('D024_Id' => '15', 'D024_Nome_Empresa' => 'ACME LTDA', 'documento' => '11.222.333/0001-81'));
     return (new BancoFalso($padrao, '77'))
-        ->quando('information_schema', array(array('coluna' => 'D024_Nome_Empresa', 'tamanho' => '100')))
         ->quando('FROM D030 WHERE', array(array('D030_Id' => '271')))
         ->quando(
             static fn (string $sql): bool => str_contains($sql, 'fx_valor') && str_contains($sql, 'FROM D030'),
@@ -138,6 +137,14 @@ exigir(campo($novo, 'buttonSearchCnpj') === null && campo($novo, 'D024_Fax') ===
 exigir($novo['cabecalho']['titulo'] === 'Novo cliente', 'o cabecalho da inclusao');
 exigir(campo($novo, 'D024_Valor_Limite')['tipo'] === 'valor' && campo($novo, 'D024_Valor_Limite')['casas'] === 2, 'o limite e valor com 2 casas');
 exigir(campo($novo, 'D024_IPV_1')['casas'] === 4 && campo($novo, 'D024_IPV_1')['valor'] === '0,0000', 'o IPV tem as 4 casas do legado');
+
+// Cada aba tem o perfil que só a consulta (form.php:79-97); o frete fica livre na comercial.
+[, $travado] = pedir('clientes', 'form', permissoes: array(1, 103, 231, 235));
+exigir(!empty(campo($travado, 'D024_Nome_Empresa')['somenteLeitura']) && empty(campo($travado, 'D024_Nome_Empresa')['obrigatorio']), 'a 231 trava o cadastro e nao exige o que trava');
+exigir(!empty(campo($travado, 'D024_D021_Id')['somenteLeitura']) && empty(campo($travado, 'D024_Flag_Frete')['somenteLeitura']), 'a 235 trava o comercial, menos o frete');
+exigir(empty(campo($travado, 'D024_Flag_Ativo')['somenteLeitura']) && empty(campo($novo, 'D024_Nome_Empresa')['somenteLeitura']), 'sem a trava o campo fica editavel');
+[, $preCadastro] = pedir('clientes', 'form', permissoes: array(1, 183));
+exigir(!empty(campo($preCadastro, 'D024_Flag_Pre_Cadastro')['somenteLeitura']), 'quem so faz pre-cadastro nao muda o pre-cadastro');
 exigir(campo($novo, 'D024_Cnpj')['tipo'] === 'cnpj', 'o cnpj segue com mascara na tela');
 
 [, $semA103] = pedir('clientes', 'form', permissoes: array(1));

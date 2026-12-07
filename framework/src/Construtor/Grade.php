@@ -2,9 +2,7 @@
 
 namespace Fx\Framework\Construtor;
 
-use Fx\Framework\Contexto;
 use Fx\Framework\Definicao;
-use Fx\Framework\Leitor\Programa;
 
 /**
  * Monta a grade de uma tela sem o array solto do grid.php: o resultado é a mesma Definicao que o motor já usa.
@@ -21,10 +19,6 @@ final class Grade
     private array $condicoes = array();
     private string $agrupamento = '';
     private string $ordem = '';
-    /** Extra do legado, quando a grade vem do grid.php. */
-    private string $extraLegado = '';
-    private array $classeLinha = array();
-    private array $callbacks = array();
     private string $filtroObrigatorio = '';
 
     private function __construct(private string $origem)
@@ -36,29 +30,7 @@ final class Grade
         return new self($origem);
     }
 
-    /**
-     * Parte do que o grid.php do legado declara, para a tela ajustar. Só para a migração.
-     *
-     * shortcut: juntar/onde/agrupar/ordenar não se somam ao extra do legado; quando a tela precisar, ela vira nativa.
-     */
-    public static function doLegado(string $arquivo, string $case, Contexto $contexto): self
-    {
-        $capturado = Programa::capturar($contexto->raiz, $arquivo, $case, null, $contexto->g());
-        $grade = new self((string) ($capturado['from'] ?? ''));
-        $grade->colunas = is_array($capturado['grid'] ?? null) ? array_values($capturado['grid']) : array();
-        $grade->filtros = is_array($capturado['gridFiltro'] ?? null) ? $capturado['gridFiltro'] : array();
-        $grade->extraLegado = Programa::texto((string) ($capturado['extra'] ?? ''));
-        // O legado aceita true (texto padrão) ou o próprio texto, com mais de 2 letras (interfaceUsuario.php:940).
-        $obrigatorio = $capturado['filtroObrigatorio'] ?? null;
-        if (is_string($obrigatorio) && strlen($obrigatorio) > 2) {
-            $grade->filtroObrigatorio($obrigatorio);
-        } elseif ($obrigatorio === true) {
-            $grade->filtroObrigatorio();
-        }
-        return $grade;
-    }
-
-    /** Coluna do SELECT; $opcoes leva as chaves do legado (colunaAlinhar, callback...). */
+    /** Coluna do SELECT; $opcoes leva as chaves do legado (colunaAlinhar, tipo, estreita...). */
     public function coluna(string $valor, string $titulo, array $opcoes = array()): self
     {
         $this->colunas[] = array('colunaValor' => $valor, 'colunaTitulo' => $titulo) + $opcoes;
@@ -144,34 +116,15 @@ final class Grade
         return $this;
     }
 
-    /** @param array<string, string> $classes valor da coluna => classe CSS da linha */
-    public function corDaLinha(string $coluna, array $classes): self
-    {
-        $this->classeLinha[$coluna] = $classes;
-        return $this;
-    }
-
-    /** Coluna livre: callable(array $linha, string $divId): string, ligada pelo 'callback' da coluna. */
-    public function celula(string $nome, callable $html): self
-    {
-        $this->callbacks[$nome] = $html;
-        return $this;
-    }
-
     public function definicao(): Definicao
     {
         $definicao = Definicao::grade($this->colunas, $this->origem, $this->extra(), $this->filtros);
-        $definicao->classeLinha = $this->classeLinha;
-        $definicao->callbacks = $this->callbacks;
         $definicao->filtroObrigatorio = $this->filtroObrigatorio;
         return $definicao;
     }
 
     private function extra(): string
     {
-        if ($this->extraLegado !== '') {
-            return $this->extraLegado;
-        }
         $partes = $this->juntas;
         if ($this->condicoes !== array()) {
             $partes[] = 'WHERE ' . implode(' AND ', $this->condicoes);

@@ -34,8 +34,7 @@ namespace Fx\Prog\Tst\Tst001 {
                 ->coluna('X001_Id', 'Código')
                 ->oculta('X001_Cor')
                 ->filtro('X001_Nome, X001_Apelido', 'Nome')
-                ->filtroEscolha('X001_Tipo', 'Tipo', array('A' => 'Alfa'))
-                ->corDaLinha('X001_Cor', array('V' => 'linhaVermelho'));
+                ->filtroEscolha('X001_Tipo', 'Tipo', array('A' => 'Alfa'));
             if ($contexto->configuracao('separar') === 'S') {
                 $grade->onde('X001_Empresa = ' . $contexto->empresa);
             }

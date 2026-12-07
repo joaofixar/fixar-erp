@@ -107,7 +107,7 @@ final class BancoFalso implements Conexao
 /**
  * Pede à tela em JSON, com sessão, e devolve [status, dados, banco]. O caminho diz o quê:
  * '' a lista, 'form' o formulário (com $envio, grava), 'form/opcoes', 'consulta/{nome}' e
- * 'comando/{nome}' (com $envio). $hardness completa o que o legado lê do $g (C031...).
+ * 'comando/{nome}' (com $envio). $hardness completa a sessão (C031, empresaAtual...).
  *
  * @return array{0: int, 1: mixed, 2: Conexao}
  */
@@ -124,11 +124,11 @@ function pedirJson(
     int $usuario = 7,
     array $arquivos = array(),
     string $entregas = '',
+    string $dados = '',
 ): array {
     $banco ??= new BancoFalso();
     $resposta = Rota::atender(
         true,
-        null,
         $banco,
         $caminho,
         $query,
@@ -142,6 +142,7 @@ function pedirJson(
         envio: $envio,
         arquivos: $arquivos,
         diretorioEntregas: $entregas,
+        diretorioDados: $dados,
     );
     exigir(($resposta['tipo'] ?? '') === Rota::TIPO_JSON, 'a resposta se diz json');
     return array($resposta['status'], json_decode($resposta['corpo'], true), $banco);

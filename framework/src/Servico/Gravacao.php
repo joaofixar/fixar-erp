@@ -12,11 +12,9 @@ use Fx\Framework\Formulario\Busca;
 use Fx\Framework\Formulario\Gravacao as FormularioGravacao;
 use Fx\Framework\Formulario\Opcoes;
 use Fx\Framework\Formulario\Validacao;
-use Fx\Framework\Html\Fragmento;
 use Fx\Framework\Literal;
 use Fx\Framework\Pedido;
 use Fx\Framework\Pilha;
-use Fx\Framework\Resposta;
 use Fx\Framework\Tela as Motor;
 use Fx\Framework\Tela\Base;
 use Fx\Framework\Tela\Regras;
@@ -25,34 +23,12 @@ use Fx\Framework\Tela\Regras;
  * Abre o formulário de uma tela e grava: permissão, validação, transação com os ganchos das Regras,
  * arquivo enviado e a auditoria T162 depois do commit.
  *
- * executar() faz o trabalho e devolve o Resultado; atender() desenha esse resultado em HTML.
- * O desenho em JSON (Servico\Json) parte do mesmo executar().
+ * executar() faz o trabalho e devolve o Resultado; Servico\Json o desenha.
  */
 final class Gravacao
 {
     private const FALHA_BANCO = 'Não foi possível gravar na base local.';
     public const FORA_DA_TELA = 'Este registro não é desta tela.';
-
-    /**
-     * @param array{nome?: string, origem?: string}|null $arquivo o arquivo enviado, já conferido pelo PHP
-     */
-    public static function atender(
-        Base $tela,
-        Definicao $definicao,
-        Contexto $contexto,
-        string $query,
-        array $post,
-        bool $gravar,
-        ?array $arquivo,
-        string $diretorioArquivo,
-        string $divId,
-    ): string {
-        $resultado = self::executar($tela, $definicao, $contexto, $query, $post, $gravar, $arquivo, $diretorioArquivo, $divId);
-        if ($resultado->gravou) {
-            return Fragmento::comandos($resultado->comandos, $resultado->pedido);
-        }
-        return self::mostrar($resultado->definicao, $resultado->pedido, $resultado->erros);
-    }
 
     /**
      * @param array{nome?: string, origem?: string}|null $arquivo o arquivo enviado, já conferido pelo PHP
@@ -65,8 +41,6 @@ final class Gravacao
         array $post,
         bool $gravar,
         ?array $arquivo,
-        string $diretorioArquivo,
-        string $divId,
     ): Resultado {
         $definicao = Pilha::aplicar($definicao, $contexto->camadas);
         $regras = $tela->regras();
@@ -101,7 +75,6 @@ final class Gravacao
             array(),
             $valores,
             $acaoId !== '' ? $acaoId : null,
-            divId: $divId,
         );
         if ($acaoId !== '' && !$regras->pertence($contexto, $acaoId)) {
             return new Resultado($definicao, $pedido, array('_permissao' => self::FORA_DA_TELA));
@@ -141,7 +114,7 @@ final class Gravacao
         }
         $depois = self::registroAtual($banco, $definicao, $id);
         if ($nomeArquivo !== '') {
-            $falha = self::guardarArquivo($regras, $diretorioArquivo, $id, $nomeArquivo, $origemArquivo);
+            $falha = self::guardarArquivo($regras, $contexto->dados, $id, $nomeArquivo, $origemArquivo);
             if ($falha !== null) {
                 $banco->desfazer();
                 return new Resultado($definicao, $pedido, array('_arquivo' => $falha));
@@ -165,7 +138,7 @@ final class Gravacao
         if ($auditoria !== '') {
             $banco->executar($auditoria);
         }
-        return new Resultado($definicao, $pedido, gravou: true, comandos: $resposta->comandos, id: $id);
+        return new Resultado($definicao, $pedido, gravou: true, id: $id);
     }
 
     private static function guardarArquivo(Regras $regras, string $diretorio, string $id, string $nome, string $origem): ?string
@@ -277,18 +250,6 @@ final class Gravacao
             }
         }
         return $saida;
-    }
-
-    private static function mostrar(Definicao $definicao, Pedido $pedido, array $erros): string
-    {
-        $colunas = array();
-        foreach ($definicao->campos as $id => $campo) {
-            if (is_array($campo)) {
-                $campo['id'] = (string) $id;
-                $colunas[] = $campo;
-            }
-        }
-        return Fragmento::formulario(new Resposta('', $colunas, $erros), $pedido, true);
     }
 
     private static function nome(string $nome): bool

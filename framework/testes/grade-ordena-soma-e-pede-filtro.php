@@ -111,7 +111,6 @@ namespace {
     // CSV: a lista inteira, na ordem pedida, com o proprio tipo; o filtro obrigatorio nao vale (como o legado).
     $csv = static fn (string $caminho, string $query, array $permissoes = array(5)): array => Rota::atender(
         true,
-        null,
         $banco,
         $caminho,
         $query,

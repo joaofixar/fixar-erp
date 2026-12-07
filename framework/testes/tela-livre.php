@@ -46,7 +46,7 @@ namespace {
 
     use Fx\Framework\Rota\Tela as Rota;
 
-    $html = Rota::atender(true, null, new BancoFalso(), permissoes: array(5), modulo: 'tst', tela: 'tst005');
+    $html = Rota::atender(true, new BancoFalso(), permissoes: array(5), modulo: 'tst', tela: 'tst005');
     exigir($html['status'] === 200 && $html['corpo'] === '<div data-fx-tela="/fx/tst/tst005/" data-fx-livre=""></div>', 'o HTML e o no da tela livre: ' . $html['corpo']);
 
     [$status, $resposta] = pedirJson('tst', 'tst005', 'consulta/eco', 'valor=oi', permissoes: array(5));

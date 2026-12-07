@@ -14,13 +14,16 @@ final class Regras extends Base
 
     public const EXTENSAO_RECUSADA = 'Envie o certificado em PDF ou imagem (jpg, png, gif, webp).';
 
+    public const CAMPO_ARQUIVO = 'T140_Nome_Arquivo';
+
     // A pasta dos certificados é servida pelo Apache: extensão fora da lista poderia virar código executável.
-    private const EXTENSOES = array('pdf', 'jpg', 'jpeg', 'png', 'gif', 'webp');
+    public const EXTENSOES = array('pdf', 'jpg', 'jpeg', 'png', 'gif', 'webp');
 
     public function recusa(Contexto $contexto, Pedido $pedido): ?string
     {
-        $operacao = ($pedido->acaoId === null || $pedido->acaoId === '') ? 'incluir' : 'alterar';
-        return self::pode($operacao, $contexto->permissoes, $contexto->preCadastro) ? null : self::MENSAGEM;
+        $alterando = $pedido->acaoId !== null && $pedido->acaoId !== '';
+        $preCadastro = $alterando ? self::preCadastro($contexto, $pedido->acaoId) : null;
+        return self::pode($alterando ? 'alterar' : 'incluir', $contexto->permissoes, $preCadastro) ? null : self::MENSAGEM;
     }
 
     /** 186 altera o cadastro completo, 187 o pré-cadastro; incluir aceita qualquer uma. */
@@ -38,15 +41,44 @@ final class Regras extends Base
         return $tem(186);
     }
 
+    /** O pré-cadastro do produto do certificado; null quando não há produto. */
+    private static function preCadastro(Contexto $contexto, string $id): ?string
+    {
+        if ($contexto->banco === null || !ctype_digit($id)) {
+            return null;
+        }
+        $linhas = $contexto->banco->consultar(
+            'SELECT D001_Flag_Pre_Cadastro AS flag FROM T140 LEFT JOIN D001 ON D001_Id = T140_D001_Id WHERE T140_Id = ' . $id . ' LIMIT 1'
+        );
+        $flag = is_array($linhas) && isset($linhas[0]['flag']) ? (string) $linhas[0]['flag'] : '';
+        return $flag === '' ? null : $flag;
+    }
+
     public function campoArquivo(): string
     {
-        return 'T140_Nome_Arquivo';
+        return self::CAMPO_ARQUIVO;
     }
 
     public function recusaArquivo(string $nome, array $campos): ?string
     {
         return self::conflitoArquivo($nome, trim((string) ($campos['T140_Link'] ?? '')))
             ?? self::extensaoRecusada($nome);
+    }
+
+    /** dados_usuarios/{base}/certificados/{id}.{extensão}, onde o legado guarda e abre (grid_func-ajax.php:39). */
+    public function destinoArquivo(string $diretorio, string $id, string $nome): string
+    {
+        return parent::destinoArquivo(rtrim($diretorio, "/\\") . DIRECTORY_SEPARATOR . 'certificados', $id, $nome);
+    }
+
+    /**
+     * O legado exclui sem conferir a 186/187 (grid_func-ajax.php:19-30); aqui excluir pede o mesmo
+     * que alterar, porque a tela não tem C029 própria. Certificado com produto na T303 a
+     * conferência de referências já recusa (Servico\Exclusao).
+     */
+    public function recusaExcluir(Contexto $contexto, string $id): ?string
+    {
+        return self::pode('alterar', $contexto->permissoes, self::preCadastro($contexto, $id)) ? null : self::MENSAGEM;
     }
 
     public static function conflitoArquivo(string $nomeArquivo, string $link): ?string

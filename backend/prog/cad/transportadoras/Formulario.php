@@ -9,7 +9,7 @@ use Fx\Framework\Tela\Parte;
 
 /**
  * A ficha da transportadora: os campos do form1 da cad004 (src/hardness3/prog/cad/cad004/form.php:49-117),
- * arrumados em seções. As abas geral, mais e frete do legado viram Cadastro, Etiqueta e Frete.
+ * com tipo e opções de lá, arrumados em seções. As abas geral, mais e frete do legado viram Cadastro, Etiqueta e Frete.
  *
  * Os rótulos seguem o camposLabelForm (configuracoes/D022.php:15-19): na D022 o complemento é o nome
  * do contato, os telefones são o contato direto e o das coletas, e o fax guarda o e-mail.
@@ -24,50 +24,49 @@ final class Formulario implements Parte
 
     public function definicao(Contexto $contexto): Definicao
     {
-        return Construtor::doLegado('prog/cad/cad004/form.php', 'form1', $contexto)
+        return Construtor::de('D022', 'D022_Id')
             // O legado recarrega as cidades ao trocar a UF (alteraEstadoTransportadoras, form.php:72).
             ->dependeDe('D022_D020_Id', 'D020_D018_Id', 'D022_D018_Id')
             ->secao('Cadastro')
             ->grupo('Identificação')
-            ->usar('D022_Flag_Pessoa_Fisica_Juridica', 2, 'Pessoa', array('obrigatorio' => true)) // D022.php:7
-            ->usar('D022_Cnpj', 3, 'CNPJ', array('quando' => self::JURIDICA, 'validacao' => 'cnpj'))
-            ->usar('D022_Cpf', 3, 'CPF', array('quando' => self::FISICA, 'validacao' => 'cpf'))
-            ->usar('D022_Nome_Empresa', 7, 'Nome', array('obrigatorio' => true)) // D022.php:10
-            ->usar('D022_Inscricao_Estadual', 3, 'Inscrição estadual')
-            ->usar('D022_D036_Id', 3, 'Tipo de transporte')
+            ->escolha('D022_Flag_Pessoa_Fisica_Juridica', 'Pessoa', array('' => '', 'J' => 'Jurídica', 'F' => 'Física'), array('largura' => 2))->obrigatorio('D022_Flag_Pessoa_Fisica_Juridica') // D022.php:7
+            ->cnpj('D022_Cnpj', 'CNPJ', array('largura' => 3, 'quando' => self::JURIDICA, 'validacao' => 'cnpj', 'maximo' => 18))
+            ->cpf('D022_Cpf', 'CPF', array('largura' => 3, 'quando' => self::FISICA, 'validacao' => 'cpf', 'maximo' => 14))
+            ->texto('D022_Nome_Empresa', 'Nome', array('largura' => 7, 'maximo' => 40))->obrigatorio('D022_Nome_Empresa') // D022.php:10
+            ->texto('D022_Inscricao_Estadual', 'Inscrição estadual', array('largura' => 3, 'maximo' => 20))
+            ->escolhaDaBase('D022_D036_Id', 'Tipo de transporte', 'D036', 'D036_Id', 'D036_Tipo_Transporte', 'order by D036_Tipo_Transporte', true, array('largura' => 3))
             ->grupo('Endereço')
-            ->usar('D022_Cep', 2, 'CEP')
-            ->usar('D022_Endereco', 6, 'Endereço')
-            ->usar('D022_Bairro', 4, 'Bairro')
-            ->usar('D022_D018_Id', 2, 'UF')
-            ->usar('D022_D020_Id', 4, 'Cidade')
-            ->usar('D022_D030_Id', 3, 'País', array('value' => '271')) // D022.php:21
+            ->cep('D022_Cep', 'CEP', array('largura' => 2, 'maximo' => 9))
+            ->texto('D022_Endereco', 'Endereço', array('largura' => 6, 'maximo' => 40))
+            ->texto('D022_Bairro', 'Bairro', array('largura' => 4, 'maximo' => 25))
+            ->escolhaDaBase('D022_D018_Id', 'UF', 'D018', 'D018_Id', 'D018_UF', 'order by D018_UF', true, array('largura' => 2))
+            ->escolhaDaBase('D022_D020_Id', 'Cidade', 'D020', 'D020_Id', 'D020_Nome_Cidade', 'order by D020_Nome_Cidade', true, array('largura' => 4))
+            ->escolhaDaBase('D022_D030_Id', 'País', 'D030', 'D030_Id', 'D030_Codigo_Area,D030_Nome_Pais', '', false, array('largura' => 3, 'value' => '271')) // D022.php:21
             ->grupo('Contato')
-            ->usar('D022_Complemento', 4, 'Contato')
-            ->usar('D022_Fax', 4, 'E-mail')
-            ->usar('D022_DDD_Telefone_1', 1, 'DDD', array('desenho' => 'inteiro', 'vazio' => '0'))
-            ->usar('D022_Telefone_1', 3, 'Contato direto', array('desenho' => 'telefone'))
-            ->usar('D022_DDD_Telefone_2', 1, 'DDD', array('desenho' => 'inteiro', 'vazio' => '0'))
-            ->usar('D022_Telefone_2', 3, 'Coletas', array('desenho' => 'telefone'))
+            ->texto('D022_Complemento', 'Contato', array('largura' => 4, 'maximo' => 15))
+            ->texto('D022_Fax', 'E-mail', array('largura' => 4, 'maximo' => 100))
+            ->texto('D022_DDD_Telefone_1', 'DDD', array('largura' => 1, 'desenho' => 'inteiro', 'vazio' => '0'))
+            ->texto('D022_Telefone_1', 'Contato direto', array('largura' => 3, 'desenho' => 'telefone', 'maximo' => 20))
+            ->texto('D022_DDD_Telefone_2', 'DDD', array('largura' => 1, 'desenho' => 'inteiro', 'vazio' => '0'))
+            ->texto('D022_Telefone_2', 'Coletas', array('largura' => 3, 'desenho' => 'telefone', 'maximo' => 20))
             ->secao('Etiqueta')
-            ->usar('D022_Flag_Tipo_Etiqueta_Transporte', 4, 'Tipo de etiqueta')
-            ->usar('D022_Url_Rastreio', 8, 'URL de rastreio')
-            ->usar('D022_Descricao_Ecommerce', 12, 'Descrição no e-commerce')
-            ->usar('D022_Logo_Etiqueta', 12, 'Logo da etiqueta')
+            ->escolha('D022_Flag_Tipo_Etiqueta_Transporte', 'Tipo de etiqueta', array('' => '', 1 => 'Padrão do sistema', 2 => 'Controle Interno', 3 => 'Mercado Livre'), array('largura' => 4))
+            ->texto('D022_Url_Rastreio', 'URL de rastreio', array('largura' => 8, 'uppercase' => false))
+            ->areaDeTexto('D022_Descricao_Ecommerce', 'Descrição no e-commerce', array('largura' => 12, 'maximo' => 250, 'uppercase' => false))
+            ->areaDeTexto('D022_Logo_Etiqueta', 'Logo da etiqueta', array('largura' => 12, 'uppercase' => false))
             ->secao('Frete')
             ->grupo('Valores')
-            ->usar('D022_Taxa_Frete', 3, 'Percentual da nota (%)')
-            ->usar('D022_Valor_Frete_Peso', 3, 'Frete por kg (R$)')
-            ->usar('D022_Valor_Frete_Cubagem', 3, 'Cubagem (kg/m³)')
-            ->usar('D022_Valor_Frete_Minimo', 3, 'Frete mínimo (R$)')
+            ->valor('D022_Taxa_Frete', 'Percentual da nota (%)', 2, array('largura' => 3))
+            ->valor('D022_Valor_Frete_Peso', 'Frete por kg (R$)', 2, array('largura' => 3))
+            ->valor('D022_Valor_Frete_Cubagem', 'Cubagem (kg/m³)', 2, array('largura' => 3))
+            ->valor('D022_Valor_Frete_Minimo', 'Frete mínimo (R$)', 2, array('largura' => 3))
             ->grupo('Pedágio')
-            ->usar('D022_Valor_Taxa_Pedagio', 3, 'Pedágio (R$)')
-            ->usar('D022_Valor_Fracao_Pedagio', 3, 'Fração do pedágio (kg)')
+            ->valor('D022_Valor_Taxa_Pedagio', 'Pedágio (R$)', 2, array('largura' => 3))
+            ->valor('D022_Valor_Fracao_Pedagio', 'Fração do pedágio (kg)', 3, array('largura' => 3))
             ->grupo('Impostos e taxas')
-            ->usar('D022_Taxa_ICMS_Dentro_Estado', 3, 'ICMS dentro do estado (%)')
-            ->usar('D022_Taxa_ICMS_Fora_Estado', 3, 'ICMS fora do estado (%)')
-            ->usar('D022_Taxa_GRIS', 3, 'GRIS (%)')
-            ->recortar()
+            ->valor('D022_Taxa_ICMS_Dentro_Estado', 'ICMS dentro do estado (%)', 2, array('largura' => 3))
+            ->valor('D022_Taxa_ICMS_Fora_Estado', 'ICMS fora do estado (%)', 2, array('largura' => 3))
+            ->valor('D022_Taxa_GRIS', 'GRIS (%)', 2, array('largura' => 3))
             ->definicao();
     }
 }

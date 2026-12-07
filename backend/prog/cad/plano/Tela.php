@@ -20,11 +20,6 @@ final class Tela extends Base
         return 'Plano de Contas';
     }
 
-    public function desenho(): string
-    {
-        return 'react';
-    }
-
     public function edicao(): string
     {
         return 'ficha';

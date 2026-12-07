@@ -19,9 +19,4 @@ final class Tela extends Base
     {
         return 'Cliente - Grupos';
     }
-
-    public function desenho(): string
-    {
-        return 'react';
-    }
 }

@@ -22,11 +22,6 @@ abstract class TelaDoPapel extends Base
 {
     abstract public function papel(): Papel;
 
-    public function desenho(): string
-    {
-        return 'react';
-    }
-
     public function edicao(): string
     {
         return 'ficha';

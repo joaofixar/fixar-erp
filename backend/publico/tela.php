@@ -14,7 +14,6 @@ foreach ($autoload as $caminhoAutoload) {
 }
 
 use Fx\Framework\Banco\Mysqli as BancoMysqli;
-use Fx\Framework\Literal;
 use Fx\Framework\Rota\Tela;
 use Fx\Framework\Seguranca\Permissoes;
 
@@ -23,13 +22,12 @@ if (session_status() !== PHP_SESSION_ACTIVE) {
 }
 
 $temEmpresa = !empty($_SESSION['Empresa_Atual']);
+// O Hardness guarda a conexão da base e os arquivos dela; o fx só lê dali.
 $raiz = dirname(__DIR__) . '/hardness3';
 $banco = null;
-$diretorioArquivo = '';
-$preCadastro = null;
 $query = (string) ($_SERVER['QUERY_STRING'] ?? '');
-$modulo = (string) ($_GET['modulo'] ?? 'cad');
-$tela = (string) ($_GET['tela'] ?? 'cad007');
+$modulo = (string) ($_GET['modulo'] ?? '');
+$tela = (string) ($_GET['tela'] ?? '');
 $nomeBanco = '';
 
 if ($temEmpresa && is_file($raiz . '/bibliotecas/confUsuario.php')) {
@@ -56,50 +54,21 @@ if ($temEmpresa && is_file($raiz . '/bibliotecas/confUsuario.php')) {
 $perfil = isset($_SESSION['Perfil_Usuario']) ? (int) $_SESSION['Perfil_Usuario'] : 0;
 $usuario = isset($_SESSION['Usuario_Atual']) ? (int) $_SESSION['Usuario_Atual'] : 0;
 $permissoes = Permissoes::doPerfil($banco, $perfil, $usuario);
-if ($banco !== null) {
-    $acaoId = Tela::consulta($query, 'acaoId');
-    if ($acaoId !== '' && $modulo === 'cad' && $tela === 'cad007') {
-        $flag = $banco->consultar(
-            'SELECT D001_Flag_Pre_Cadastro AS flag FROM T140 LEFT JOIN D001 ON D001_Id = T140_D001_Id WHERE T140_Id = '
-            . Literal::texto($acaoId) . ' LIMIT 1'
-        );
-        if (is_array($flag) && isset($flag[0]['flag']) && $flag[0]['flag'] !== null && $flag[0]['flag'] !== '') {
-            $preCadastro = (string) $flag[0]['flag'];
-        }
-    }
-}
 
-$arquivoFiltro = '';
+$diretorioDados = '';
 $diretorioPilha = '';
 $diretorioEntregas = '';
 $telaConhecida = preg_match('/^[a-z0-9]+$/', $modulo) === 1 && preg_match('/^[a-z0-9]+$/', $tela) === 1;
 if ($nomeBanco !== '' && preg_match('/^[A-Za-z0-9_]+$/', $nomeBanco) === 1 && $telaConhecida) {
-    if ($modulo === 'cad' && $tela === 'cad007') {
-        $diretorioArquivo = $raiz . '/dados_usuarios/' . $nomeBanco . '/certificados';
-    }
+    $diretorioDados = $raiz . '/dados_usuarios/' . $nomeBanco;
     if ($usuario > 0) {
-        $baseFx = $raiz . '/dados_usuarios/' . $nomeBanco . '/fx';
-        $arquivoFiltro = $baseFx . '/' . $usuario . '/gridFiltro/' . $modulo . '-' . $tela . '.json';
+        $baseFx = $diretorioDados . '/fx';
         $diretorioPilha = $baseFx . '/' . $modulo . '/' . $tela;
         $diretorioEntregas = $baseFx . '/' . $usuario . '/entregas';
     }
 }
 
-$arquivo = null;
-if (isset($_FILES['uploadArquivo']) && is_array($_FILES['uploadArquivo'])) {
-    $envio = $_FILES['uploadArquivo'];
-    $erroEnvio = (int) ($envio['error'] ?? UPLOAD_ERR_NO_FILE);
-    $nomeEnvio = (string) ($envio['name'] ?? '');
-    $origemEnvio = (string) ($envio['tmp_name'] ?? '');
-    if ($erroEnvio === UPLOAD_ERR_OK && $nomeEnvio !== '' && is_uploaded_file($origemEnvio)) {
-        $arquivo = array(
-            'nome' => $nomeEnvio,
-            'origem' => $origemEnvio,
-        );
-    }
-}
-
-// Os arquivos dos comandos JSON (importar CSV), pelo id do campo: só o que o PHP recebeu inteiro.
+// Os arquivos enviados, pelo id do campo: só o que o PHP recebeu inteiro.
 $arquivos = array();
 foreach ($_FILES as $campoEnvio => $envioDoCampo) {
     if (is_string($campoEnvio) && is_array($envioDoCampo) && is_string($envioDoCampo['name'] ?? null)
@@ -109,13 +78,11 @@ foreach ($_FILES as $campoEnvio => $envioDoCampo) {
     }
 }
 
-// O $g que o programa legado lê durante a captura (Leitor\Programa).
 $empresa = (int) ($_SESSION['Empresa_Atual'] ?? 0);
 $hardness = array(
     'C031' => array(),
     'empresaAtual' => $empresa,
     'usuarioAtual' => $usuario,
-    'c029Ids' => array_fill_keys($permissoes, true),
     'ip' => (string) ($_SERVER['REMOTE_ADDR'] ?? ''),
 );
 if ($banco !== null && $empresa > 0) {
@@ -130,27 +97,15 @@ $formato = (string) ($_GET['formato'] ?? '') === 'json'
     || str_contains((string) ($_SERVER['HTTP_ACCEPT'] ?? ''), 'application/json') ? 'json' : '';
 $envio = ($_SERVER['REQUEST_METHOD'] ?? '') === 'POST';
 
-$divId = Tela::identificador((string) ($_POST['divId'] ?? ''));
-$divPai = Tela::identificador((string) ($_POST['divIdParent'] ?? ''));
-$gravar = ($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && (string) ($_POST['gravar'] ?? '') === '1';
-
 $resposta = Tela::atender(
     $temEmpresa,
-    $raiz,
     $banco,
     (string) ($_GET['caminho'] ?? ''),
     $query,
     $_POST,
-    $gravar,
-    $arquivo,
-    $diretorioArquivo,
     $permissoes,
-    $preCadastro,
-    $divId,
-    $divPai,
     $modulo,
     $tela,
-    $arquivoFiltro,
     $diretorioPilha,
     $perfil,
     $usuario,
@@ -159,6 +114,7 @@ $resposta = Tela::atender(
     $envio,
     $arquivos,
     $diretorioEntregas,
+    $diretorioDados,
 );
 http_response_code($resposta['status']);
 if (isset($resposta['tipo'])) {

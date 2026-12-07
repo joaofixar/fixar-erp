@@ -29,9 +29,4 @@ final class Tela extends Base
     {
         return 'Incluir Cadastro de Custos';
     }
-
-    public function tamanhoEditar(): array
-    {
-        return array(400, 200);
-    }
 }

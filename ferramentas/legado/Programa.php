@@ -1,7 +1,12 @@
 <?php
 
-namespace Fx\Framework\Leitor;
+namespace Fx\Ferramentas\Legado;
 
+/**
+ * Roda um case de grid.php, form.php ou tab.php do Hardness com stubs no lugar do framework do
+ * legado e devolve as variáveis que ele declara. Só para o gerador (ferramentas/tela): nenhuma
+ * tela lê o legado em execução (docs/adr/0021).
+ */
 final class Programa
 {
     /**
@@ -118,7 +123,7 @@ final class Programa
         if ($raiz !== null && $raiz !== '') {
             return $raiz;
         }
-        return dirname(__DIR__, 3) . '/src/hardness3';
+        return dirname(__DIR__, 2) . '/src/hardness3';
     }
 
     public static function texto(string $valor): string

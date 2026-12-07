@@ -19,9 +19,4 @@ final class Tela extends Base
     {
         return 'Agenda de Contatos';
     }
-
-    public function desenho(): string
-    {
-        return 'react';
-    }
 }

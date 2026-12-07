@@ -20,11 +20,6 @@ final class Tela extends Base
         return 'Bancos/Caixas';
     }
 
-    public function desenho(): string
-    {
-        return 'react';
-    }
-
     public function edicao(): string
     {
         return 'ficha';

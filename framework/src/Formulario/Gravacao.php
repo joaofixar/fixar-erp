@@ -47,7 +47,8 @@ final class Gravacao
             . ' WHERE ' . $definicao->chave . ' = ' . Literal::texto($acaoId);
     }
 
-    private const TIPOS = array('text', 'data', 'hidden', 'pesquisa', 'busca', 'select', 'textarea', 'cep', 'cnpj', 'cpf', 'moeda', 'dataHora', 'tempo');
+    // arquivo grava o nome; o arquivo vai para Regras::destinoArquivo (Servico\Gravacao).
+    private const TIPOS = array('text', 'data', 'hidden', 'pesquisa', 'busca', 'select', 'textarea', 'cep', 'cnpj', 'cpf', 'moeda', 'dataHora', 'tempo', 'arquivo');
 
     /**
      * reject é botão ou campo de apoio; disabled e readonly a tela não deixa editar.

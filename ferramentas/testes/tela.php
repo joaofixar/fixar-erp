@@ -11,8 +11,7 @@ define('FX_TELA_SEM_EXECUTAR', true);
 $raiz = dirname(__DIR__, 2);
 require $raiz . '/ferramentas/tela';
 
-use Fx\Framework\Construtor\Formulario;
-use Fx\Framework\Construtor\Grade;
+use Fx\Ferramentas\Legado\Captura;
 use Fx\Framework\Contexto;
 use Fx\Framework\Grade\Sql;
 use function Fx\Ferramentas\Tela\argumentos;
@@ -135,10 +134,10 @@ foreach ($telas as $tela => [$legado, $c029, $caseDaGrade, $doMenu]) {
     $nivel = error_reporting(E_ALL & ~E_WARNING);
     $grid = file_get_contents($raiz . '/src/hardness3/' . $legado . '/grid.php');
     preg_match("/case\\s+'([A-Za-z0-9_]+)'/", $grid, $case);
-    $gradeLegado = Grade::doLegado($legado . '/grid.php', $caseDaGrade ?? $case[1], $contexto)->definicao();
+    $gradeLegado = Captura::grade($legado . '/grid.php', $caseDaGrade ?? $case[1]);
     $form = file_get_contents($raiz . '/src/hardness3/' . $legado . '/form.php');
     preg_match("/case\\s+'([A-Za-z0-9_]+)'/", $form, $case);
-    $formLegado = Formulario::doLegado($legado . '/form.php', $case[1], $contexto)->definicao();
+    $formLegado = Captura::formulario($legado . '/form.php', $case[1]);
     error_reporting($nivel);
 
     $gradeGerada = (new ($classe . 'Grade')())->definicao($contexto);

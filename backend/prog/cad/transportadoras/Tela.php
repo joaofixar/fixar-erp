@@ -33,11 +33,6 @@ final class Tela extends Base
         return 'Transportadora';
     }
 
-    public function desenho(): string
-    {
-        return 'react';
-    }
-
     public function edicao(): string
     {
         return 'ficha';

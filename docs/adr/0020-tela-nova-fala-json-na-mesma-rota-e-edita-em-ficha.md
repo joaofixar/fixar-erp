@@ -37,3 +37,5 @@ A primeira tela real são duas, Clientes e Fornecedores, sobre a mesma D024 do H
 - O que a D024 guarda como zero ou data vazia (`0`, `00/00/0000`) abre vazio no campo. O plano da ficha diz qual valor é o vazio de cada coluna (`'vazio' => '0'`).
 - Ficam para depois, com o registro já gravado: Contatos, Endereços, Documentos, Agenda, Créditos e Sintegra, que carregam só quando abertos.
 - `testes/clientes-e-fornecedores-no-desktop.mjs` faz o percurso no navegador contra a Base local e apaga o que criou. `backend/testes/clientes-e-fornecedores.php` cobre o contrato sem banco.
+
+A resposta em HTML foi tirada pelo ADR 0022. Toda tela desenha em React, e o pedido sem `formato=json` recebe só o nó da tela.
