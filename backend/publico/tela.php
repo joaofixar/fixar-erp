@@ -71,6 +71,7 @@ if ($banco !== null) {
 
 $arquivoFiltro = '';
 $diretorioPilha = '';
+$diretorioEntregas = '';
 $telaConhecida = preg_match('/^[a-z0-9]+$/', $modulo) === 1 && preg_match('/^[a-z0-9]+$/', $tela) === 1;
 if ($nomeBanco !== '' && preg_match('/^[A-Za-z0-9_]+$/', $nomeBanco) === 1 && $telaConhecida) {
     if ($modulo === 'cad' && $tela === 'cad007') {
@@ -80,6 +81,7 @@ if ($nomeBanco !== '' && preg_match('/^[A-Za-z0-9_]+$/', $nomeBanco) === 1 && $t
         $baseFx = $raiz . '/dados_usuarios/' . $nomeBanco . '/fx';
         $arquivoFiltro = $baseFx . '/' . $usuario . '/gridFiltro/' . $modulo . '-' . $tela . '.json';
         $diretorioPilha = $baseFx . '/' . $modulo . '/' . $tela;
+        $diretorioEntregas = $baseFx . '/' . $usuario . '/entregas';
     }
 }
 
@@ -156,12 +158,17 @@ $resposta = Tela::atender(
     $formato,
     $envio,
     $arquivos,
+    $diretorioEntregas,
 );
 http_response_code($resposta['status']);
 if (isset($resposta['tipo'])) {
     header('Content-Type: ' . $resposta['tipo']);
     // Dado de tela não fica em cache de navegador nem de proxy.
     header('Cache-Control: no-store');
+    header('X-Content-Type-Options: nosniff');
+}
+if (isset($resposta['disposicao'])) {
+    header('Content-Disposition: ' . $resposta['disposicao']);
 }
 if ($resposta['destino'] !== '') {
     header('Location: ' . $resposta['destino']);

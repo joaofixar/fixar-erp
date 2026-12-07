@@ -196,7 +196,14 @@ export type Formulario = z.infer<typeof Formulario>;
 export const Gravacao = z.union([
   // atualizarPai: gravou ou excluiu numa lista filha, e o pai mudou com isso (os totais do
   // pedido): a ficha do pai se recarrega.
-  z.object({ ok: z.literal(true), chave: z.string(), atualizarPai: z.optional(z.boolean()) }),
+  // arquivo: o comando gerou um arquivo (PDF, planilha). A rota o entrega uma vez só: o PDF abre
+  // numa aba do navegador, o resto baixa (o servidor diz qual pelo Content-Disposition).
+  z.object({
+    ok: z.literal(true),
+    chave: z.string(),
+    atualizarPai: z.optional(z.boolean()),
+    arquivo: z.optional(z.object({ nome: z.string(), rota: z.string() })),
+  }),
   // erros: uma mensagem por campo, pelo id. geral: o que não é de um campo só. confirmar: o
   // servidor conferiu e pergunta antes de gravar; quem confirma envia de novo com confirmado=S.
   z.object({

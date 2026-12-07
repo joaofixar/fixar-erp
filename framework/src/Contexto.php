@@ -21,6 +21,8 @@ final class Contexto
         public string $ip = '',
         /** Raiz do Hardness, para o Leitor; null usa src/hardness3. */
         public ?string $raiz = null,
+        /** A pasta da pessoa onde o arquivo devolvido por um comando espera ser buscado (Servico\Entrega). */
+        public string $entregas = '',
     ) {
     }
 

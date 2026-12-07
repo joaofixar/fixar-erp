@@ -45,6 +45,7 @@ final class Json
     private const NAO_ACHADO = 'Não encontrado.';
     public const SEM_SELECAO = 'Marque ao menos uma linha.';
     public const SEM_ARQUIVO = 'Escolha o arquivo.';
+    public const SEM_ENTREGA = 'Não foi possível preparar o arquivo.';
 
     /**
      * @return array{status: int, dados: array}
@@ -98,7 +99,10 @@ final class Json
                 return array('status' => 200, 'dados' => array('ok' => false, 'erros' => $erros));
             }
             $resposta = $tela->comando($segunda, $contexto, $post);
-            return $resposta === null ? self::erro(404, self::NAO_ACHADO) : array('status' => 200, 'dados' => $resposta);
+            if ($resposta === null) {
+                return self::erro(404, self::NAO_ACHADO);
+            }
+            return array('status' => 200, 'dados' => is_array($resposta['arquivo'] ?? null) ? self::entregar($tela, $contexto, $resposta) : $resposta);
         }
         return self::erro(404, self::NAO_ACHADO);
     }
@@ -419,6 +423,22 @@ final class Json
             break;
         }
         return $erros;
+    }
+
+    /**
+     * O comando devolveu arquivo {nome, tipo, conteudo}: ele fica guardado e a resposta leva só o
+     * endereço de uso único, na rota da tela (GET arquivo/{chave}/).
+     */
+    private static function entregar(Base $tela, Contexto $contexto, array $resposta): array
+    {
+        $arquivo = $resposta['arquivo'];
+        $nome = (string) ($arquivo['nome'] ?? '');
+        $chave = Entrega::guardar($contexto->entregas, $nome, (string) ($arquivo['tipo'] ?? ''), (string) ($arquivo['conteudo'] ?? ''));
+        if ($chave === null) {
+            return array('ok' => false, 'geral' => self::SEM_ENTREGA);
+        }
+        $resposta['arquivo'] = array('nome' => $nome, 'rota' => $tela->rota() . 'arquivo/' . $chave . '/');
+        return $resposta;
     }
 
     /** A mesma trava que a gravação aplica (C029 da tela e Regras::recusa), dita antes de a pessoa tentar. */

@@ -123,6 +123,7 @@ function pedirJson(
     array $hardness = array(),
     int $usuario = 7,
     array $arquivos = array(),
+    string $entregas = '',
 ): array {
     $banco ??= new BancoFalso();
     $resposta = Rota::atender(
@@ -140,6 +141,7 @@ function pedirJson(
         formato: 'json',
         envio: $envio,
         arquivos: $arquivos,
+        diretorioEntregas: $entregas,
     );
     exigir(($resposta['tipo'] ?? '') === Rota::TIPO_JSON, 'a resposta se diz json');
     return array($resposta['status'], json_decode($resposta['corpo'], true), $banco);

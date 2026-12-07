@@ -6,6 +6,7 @@ use Fx\Framework\Banco\Conexao;
 use Fx\Framework\Consulta;
 use Fx\Framework\Contexto;
 use Fx\Framework\Pilha;
+use Fx\Framework\Servico\Entrega;
 use Fx\Framework\Servico\Grade;
 use Fx\Framework\Servico\Gravacao;
 use Fx\Framework\Servico\Json;
@@ -53,6 +54,8 @@ final class Tela
         bool $envio = false,
         // Os arquivos enviados aos comandos JSON, pelo id do campo, já conferidos pelo PHP.
         array $arquivos = array(),
+        // A pasta da pessoa para os arquivos que os comandos devolvem (Servico\Entrega).
+        string $diretorioEntregas = '',
     ): array {
         $json = $formato === 'json';
         if (!$temEmpresa) {
@@ -75,8 +78,13 @@ final class Tela
             configuracoes: is_array($hardness['C031'] ?? null) ? $hardness['C031'] : array(),
             ip: (string) ($hardness['ip'] ?? ''),
             raiz: $raiz,
+            entregas: $diretorioEntregas,
         );
         $caminhoLimpo = trim($caminho, '/');
+        // O arquivo de um comando sai uma vez, com o próprio tipo; a chave só vale na pasta da pessoa.
+        if (preg_match('#(?:^|/)arquivo/([a-f0-9]{32})$#', $caminhoLimpo, $entrega) === 1) {
+            return self::entrega($instancia, $contexto, $entrega[1]);
+        }
         // O CSV é arquivo, não JSON: sai com o próprio tipo, peça ou não o formato json.
         if ($caminhoLimpo === 'csv' || preg_match('#^lista/([^/]+)/csv$#', $caminhoLimpo, $aba) === 1) {
             $csv = Json::csv($instancia, $contexto, $query, $aba[1] ?? '');
@@ -143,6 +151,25 @@ final class Tela
             return array();
         }
         return Pilha::doDiretorio($diretorio, $perfil, $usuario);
+    }
+
+    private static function entrega(Base $tela, Contexto $contexto, string $chave): array
+    {
+        $permissao = $tela->permissao();
+        if ($permissao !== null && !$contexto->pode($permissao)) {
+            return self::pagina(403, Json::SEM_ACESSO);
+        }
+        $arquivo = Entrega::tirar($contexto->entregas, $chave);
+        if ($arquivo === null) {
+            return self::pagina(404, 'O arquivo não existe mais. Peça de novo.');
+        }
+        return array(
+            'status' => 200,
+            'destino' => '',
+            'corpo' => $arquivo['conteudo'],
+            'tipo' => $arquivo['tipo'],
+            'disposicao' => Entrega::disposicao($arquivo['nome'], $arquivo['tipo']),
+        );
     }
 
     private static function pagina(int $status, string $corpo, string $destino = ''): array
