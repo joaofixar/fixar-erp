@@ -1,0 +1,32 @@
+// As telas livres do desktop (docs/adr/0019): a rota da tela no servidor, que vem no nó
+// [data-fx-tela], e o arquivo dela em src/desktop/livres/{modulo}/{tela}.tsx. Cada uma é um
+// import() próprio: o código dela só chega quando a tela abre (o pedaço telas-*.js).
+import type * as React from "react";
+import type { Fonte } from "../tela/contrato";
+import type { Hospede } from "../tela/hospede";
+
+export type PropsDaTelaLivre = { fonte: Fonte; hospede?: Hospede };
+
+export type CargaDaTelaLivre = () => Promise<{ default: React.ComponentType<PropsDaTelaLivre> }>;
+
+export const TELAS_LIVRES: Record<string, CargaDaTelaLivre> = {
+  "/fx/etc/auditoria/": () => import("./etc/auditoria"),
+};
+
+// A janela livre: a tela é a lista padrão (edicao 'livre' no contrato), e só o corpo da
+// janela de edição é um desenho próprio. O desenho monta a própria Janela — título, largura
+// e rodapé são dele — e fala pela Fonte (consulta/comando).
+export type PropsDaJanelaLivre = {
+  fonte: Fonte;
+  // A chave da linha aberta; vazia na inclusão.
+  chave: string;
+  // A aba da lista de onde a linha veio; vazia, a principal.
+  aba: string;
+  aoFechar: () => void;
+};
+
+export type CargaDaJanelaLivre = () => Promise<{ default: React.ComponentType<PropsDaJanelaLivre> }>;
+
+export const JANELAS_LIVRES: Record<string, CargaDaJanelaLivre> = {
+  "/fx/ven/crm/": () => import("./ven/crm"),
+};

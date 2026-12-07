@@ -58,14 +58,28 @@ const REGISTROS: Registro[] = [
 
 const ACOES: Record<string, string> = { I: "Inclusão", U: "Alteração", D: "Exclusão" };
 
+function diaIso(valor: string | undefined): string | null {
+  if (!valor) return null;
+  const iso = /^(\d{4}-\d{2}-\d{2})/.exec(valor.trim());
+  if (iso?.[1]) return iso[1];
+  const br = /^(\d{2})\/(\d{2})\/(\d{4})/.exec(valor.trim());
+  return br?.[1] && br[2] && br[3] ? `${br[3]}-${br[2]}-${br[1]}` : null;
+}
+
 function filtrar(dados: Record<string, string>): Registro[] {
-  return REGISTROS.filter(
-    (item) =>
+  const de = diaIso(dados["de"]);
+  const ate = diaIso(dados["ate"]);
+  return REGISTROS.filter((item) => {
+    const dia = diaIso(item.quando.slice(0, 10));
+    return (
       (!dados["tabela"] || item.tabela === dados["tabela"].toUpperCase()) &&
       (!dados["registro"] || item.registro === dados["registro"]) &&
       (!dados["acao"] || item.acao === ACOES[dados["acao"]]) &&
-      (!dados["quem"] || (item.quem + " " + item.login).toLowerCase().includes(dados["quem"].toLowerCase())),
-  );
+      (!dados["quem"] || (item.quem + " " + item.login).toLowerCase().includes(dados["quem"].toLowerCase())) &&
+      (de === null || (dia !== null && dia >= de)) &&
+      (ate === null || (dia !== null && dia <= ate))
+    );
+  });
 }
 
 export function auditoria(): Fonte {

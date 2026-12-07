@@ -12,6 +12,8 @@ type Props = {
   aberta: boolean;
   titulo: string;
   largura?: number;
+  // A janela ocupa a altura da tela, e o miolo rola no que a tela puser em flex-1.
+  alta?: boolean;
   suja?: boolean;
   aoFechar: () => void;
   rodape?: React.ReactNode;
@@ -29,7 +31,7 @@ export function useJanela(): Pedidos {
   return React.useContext(PedidosDaJanela);
 }
 
-export function Janela({ aberta, titulo, largura = 480, suja = false, aoFechar, rodape, children }: Props) {
+export function Janela({ aberta, titulo, largura = 480, alta = false, suja = false, aoFechar, rodape, children }: Props) {
   const conteudo = React.useRef<HTMLDivElement>(null);
   const [perguntando, setPerguntando] = React.useState(false);
   const daTela = useLugarDosAtalhos();
@@ -83,14 +85,24 @@ export function Janela({ aberta, titulo, largura = 480, suja = false, aoFechar, 
         ref={conteudo}
         inline
         style={{ width: largura }}
-        className="tw:absolute tw:top-12 tw:left-1/2 tw:z-3 tw:flex tw:max-h-[calc(100%-4rem)] tw:max-w-[calc(100%-2rem)] tw:-translate-x-1/2 tw:flex-col tw:overflow-hidden tw:rounded-lg tw:border tw:border-line tw:bg-paper tw:text-ink tw:shadow-flutuante tw:outline-none"
+        className={
+          "tw:absolute tw:top-12 tw:left-1/2 tw:z-3 tw:flex tw:max-h-[calc(100%-4rem)] tw:max-w-[calc(100%-2rem)] tw:-translate-x-1/2 tw:flex-col tw:overflow-hidden tw:rounded-lg tw:border tw:border-line tw:bg-paper tw:text-ink tw:shadow-flutuante tw:outline-none" +
+          (alta ? " tw:h-[calc(100%-4rem)]" : "")
+        }
       >
         <LugarDosAtalhosProvider value={lugar}>
           <PedidosDaJanela.Provider value={pedidos}>
             <DialogTitle className="tw:shrink-0 tw:border-b tw:border-line tw:bg-header tw:px-3 tw:py-2 tw:text-cromado-titulo tw:font-semibold">
               {titulo}
             </DialogTitle>
-            <div ref={corpo} className="tw:min-h-0 tw:flex-1 tw:overflow-auto tw:p-3">
+            <div
+              ref={corpo}
+              className={
+                alta
+                  ? "tw:flex tw:min-h-0 tw:flex-1 tw:flex-col tw:overflow-hidden tw:p-3"
+                  : "tw:min-h-0 tw:flex-1 tw:overflow-auto tw:p-3"
+              }
+            >
               {children}
             </div>
             {perguntando ? (

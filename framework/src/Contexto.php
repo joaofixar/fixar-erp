@@ -22,6 +22,8 @@ final class Contexto
         public string $dados = '',
         /** A pasta da pessoa onde o arquivo devolvido por um comando espera ser buscado (Servico\Entrega). */
         public string $entregas = '',
+        /** $g['nivelAlcada']. 4 é a alçada que edita o portador travado. */
+        public int $alcada = 0,
     ) {
     }
 

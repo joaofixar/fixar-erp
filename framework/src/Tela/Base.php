@@ -99,7 +99,7 @@ abstract class Base
     /**
      * Quem desenha a tela no desktop novo: 'react' a desenha pela Grade e pelo Formulario, que ela
      * pede em JSON pela mesma rota (docs/adr/0020); 'livre' tem desenho próprio
-     * (frontend/src/desktop/telas/{modulo}/{tela}.tsx), sem Grade nem Formulario: ela fala só por
+     * (frontend/src/desktop/livres/{modulo}/{tela}.tsx), sem Grade nem Formulario: ela fala só por
      * consulta() e comando() (docs/adr/0019).
      */
     public function desenho(): string
@@ -108,7 +108,10 @@ abstract class Base
     }
 
     /**
-     * Como a edição abre no desktop novo: 'janela' sobre a lista, ou 'ficha' em aba própria.
+     * Como a edição abre no desktop novo: 'janela' sobre a lista, 'ficha' em aba própria, ou
+     * 'livre', a janela sobre a lista com desenho próprio (a janela livre de docs/adr/0019):
+     * o corpo vem de frontend/src/desktop/livres/{modulo}/{tela}.tsx, registrado pela rota,
+     * e fala por consulta() e comando(), sem o Formulario.
      */
     public function edicao(): string
     {

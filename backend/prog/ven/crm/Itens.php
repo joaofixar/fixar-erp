@@ -1,0 +1,603 @@
+<?php
+
+namespace Fx\Prog\Ven\Crm;
+
+use Fx\Framework\Contexto;
+use Fx\Framework\Literal;
+
+/**
+ * O item do orçamento (T004) e do pedido Pendente (T006). Quantidade e preço maiores que
+ * zero vêm de configuracoes/T004.php:32-40 (a chave permitirPrecoZeradoOrcamento libera o
+ * zero). O total da linha e os totais do cabeçalho gravam juntos. Preço bruto usa as
+ * colunas que a grade troca (ven001/grid.php:302 e 408).
+ */
+final class Itens
+{
+    public static function procurar(Contexto $contexto, array $dados): ?array
+    {
+        $banco = $contexto->banco;
+        if ($banco === null) {
+            return array('erro' => Documentos::FALHA);
+        }
+        $texto = trim((string) ($dados['q'] ?? ''));
+        if ($texto === '') {
+            return array('opcoes' => array());
+        }
+        $como = Literal::contem($texto);
+        $linhas = $banco->consultar(
+            'SELECT D009_Id, D009_C004_Id, D001_Codigo_Produto, D001_Descricao_Produto, D037_Unidade'
+            . ' FROM D009'
+            . ' INNER JOIN D049 ON D049_Id = D009_D049_Id'
+            . ' INNER JOIN D001 ON D001_Id = D049_D001_Id'
+            . ' LEFT JOIN D037 ON D037_Id = D001_D037_Id'
+            . ' WHERE D009_C004_Id = ' . $contexto->empresa
+            . ' AND (D001_Codigo_Produto LIKE ' . $como . ' OR D001_Descricao_Produto LIKE ' . $como . ')'
+            . ' ORDER BY D001_Codigo_Produto LIMIT 20'
+        );
+        if ($linhas === false) {
+            return array('erro' => Documentos::FALHA);
+        }
+        $opcoes = array();
+        foreach ($linhas as $linha) {
+            if ((string) ($linha['D009_C004_Id'] ?? '') !== (string) $contexto->empresa) {
+                continue;
+            }
+            $opcoes[] = array(
+                'valor' => (string) ($linha['D009_Id'] ?? ''),
+                'rotulo' => trim((string) ($linha['D001_Codigo_Produto'] ?? '') . ' ' . (string) ($linha['D001_Descricao_Produto'] ?? '')),
+                'unidade' => (string) ($linha['D037_Unidade'] ?? ''),
+            );
+        }
+        return array('opcoes' => $opcoes);
+    }
+
+    public static function comando(Contexto $contexto, array $dados): array
+    {
+        $acao = (string) ($dados['acao'] ?? '');
+        if ($acao === 'remover') {
+            return self::remover($contexto, $dados);
+        }
+        if ($acao === 'incluir' || $acao === 'alterar') {
+            return self::gravar($contexto, $dados, $acao === 'alterar');
+        }
+        return Apoio::geral(Apoio::NAO_ACHADO);
+    }
+
+    /** @param array<string, mixed> $dados */
+    private static function gravar(Contexto $contexto, array $dados, bool $alterar): array
+    {
+        $banco = $contexto->banco;
+        if ($banco === null) {
+            return Apoio::geral(Apoio::FALHA);
+        }
+        $tipo = ($dados['tipo'] ?? '') === 'pedido' ? 'pedido' : 'orcamento';
+        if ($tipo === 'pedido') {
+            return self::gravarPedido($contexto, $dados, $alterar);
+        }
+        $chave = Apoio::id($dados['chave'] ?? '');
+        $documento = self::orcamento($contexto, $chave);
+        if (is_string($documento)) {
+            return Apoio::geral($documento);
+        }
+        $trava = self::travaDeIncluir($contexto, $chave);
+        if ($trava !== null) {
+            return Apoio::geral($trava);
+        }
+
+        $quantidade = self::quantidade((string) ($dados['quantidade'] ?? ''));
+        if (is_string($quantidade)) {
+            return Apoio::erros(array('quantidade' => $quantidade));
+        }
+        $preco = Apoio::decimal((string) ($dados['preco'] ?? ''));
+        if ($preco === null) {
+            return Apoio::erros(array('preco' => 'Tem que ser um número.'));
+        }
+        // configuracoes/T004.php:33. Chave ausente não é 'S': o zero recusa.
+        if ((float) $preco <= 0 && $contexto->configuracao('permitirPrecoZeradoOrcamento') !== 'S') {
+            return Apoio::erros(array('preco' => 'Tem que ser um número maior que zero.'));
+        }
+        $desconto = self::percentual((string) ($dados['desconto'] ?? ''));
+        if ($desconto === null) {
+            return Apoio::erros(array('desconto' => 'Tem que ser um número.'));
+        }
+
+        $produtoId = Apoio::id((string) ($dados['produto'] ?? ''));
+        $produto = $produtoId === '' ? null : self::produto($contexto, $produtoId);
+        if ($alterar && $produto === null) {
+            $produto = array();
+        }
+        if (!$alterar && $produto === null) {
+            return Apoio::erros(array('produto' => 'O produto não foi encontrado.'));
+        }
+        if (is_string($produto)) {
+            return Apoio::erros(array('produto' => $produto));
+        }
+        $descricao = trim((string) ($dados['descricao'] ?? ($produto['D001_Descricao_Produto'] ?? '')));
+        $unidadeId = Apoio::id((string) ($produto['D037_Id'] ?? ''));
+        if ($descricao === '') {
+            return Apoio::erros(array('produto' => 'Não pode ser vazio.'));
+        }
+        if ($unidadeId === '' && !$alterar) {
+            return Apoio::erros(array('unidade' => 'Selecione um valor.'));
+        }
+        $destino = $alterar
+            ? self::destinoGravado($contexto, 'T004', Apoio::id($dados['item'] ?? ''))
+            : trim((string) ($documento['T003_Flag_Destino_Produto'] ?? ''));
+        $cfopItem = self::cfopDoItem($contexto, (string) ($documento['T003_D024_Id'] ?? ''), $produtoId, $descricao, $destino, trim((string) ($documento['ufEntrega'] ?? '')));
+        if (is_string($cfopItem) && !ctype_digit($cfopItem)) {
+            return Apoio::geral($cfopItem);
+        }
+
+        $tabela = self::tabela((float) $preco, (float) $desconto);
+        $totalLinha = number_format(round($quantidade * (float) $preco, 2), 2, '.', '');
+        $bruto = $contexto->configuracao('precopadraoVendaProduto') === 'bruto';
+        $itemId = Apoio::id($dados['item'] ?? '');
+        if ($alterar && $itemId === '') {
+            return Apoio::geral(Apoio::NAO_ACHADO);
+        }
+        if ($alterar) {
+            $travaItem = self::travaDoItem($contexto, $itemId);
+            if ($travaItem !== null) {
+                return Apoio::geral($travaItem);
+            }
+        }
+
+        $valores = array(
+            'T004_Quantidade' => number_format($quantidade, 3, '.', ''),
+            'T004_Quantidade_Confirmada' => number_format($quantidade, 3, '.', ''),
+            'T004_Percentual_Desconto' => number_format((float) $desconto, 1, '.', ''),
+            'T004_Valor_Preco_Tabela' => number_format($tabela, 2, '.', ''),
+            'T004_Valor_Preco_Unitario' => $preco,
+            'T004_Valor_Total_Preco' => $totalLinha,
+        );
+        if ($bruto) {
+            $valores['T004_Valor_Preco_Original_Bruto'] = number_format($tabela, 2, '.', '');
+            $valores['T004_Percentual_Desconto_Bruto'] = number_format((float) $desconto, 1, '.', '');
+            $valores['T004_Valor_Preco_Bruto'] = $preco;
+        }
+        if ($produtoId !== '') {
+            $valores['T004_D009_Id'] = $produtoId;
+            $valores['T004_Codigo_Produto'] = Literal::texto((string) ($produto['D001_Codigo_Produto'] ?? ''));
+            $valores['T004_Descricao_Produto'] = Literal::texto($descricao);
+            if ($unidadeId !== '') {
+                $valores['T004_D037_Id'] = $unidadeId;
+            }
+            $ncm = Apoio::id((string) ($produto['D001_D005_Id'] ?? ''));
+            if ($ncm !== '') {
+                $valores['T004_D005_Id'] = $ncm;
+            }
+            if (isset($produto['D001_Flag_Origem_Produto']) && $produto['D001_Flag_Origem_Produto'] !== '') {
+                $valores['T004_Flag_Origem_Produto'] = Literal::texto((string) $produto['D001_Flag_Origem_Produto']);
+            }
+        }
+        if (is_string($cfopItem) && $cfopItem !== '') {
+            $valores['T004_D006_Id'] = $cfopItem;
+        }
+
+        $existentes = self::linhas($contexto, 'T004', 'T004_T003_Id', $chave);
+        if ($existentes === null) {
+            return Apoio::geral(Apoio::FALHA);
+        }
+        if ($alterar) {
+            $sets = array();
+            foreach ($valores as $coluna => $valor) {
+                $sets[] = $coluna . ' = ' . $valor;
+            }
+            $passos = array('UPDATE T004 SET ' . implode(', ', $sets) . ' WHERE T004_Id = ' . $itemId . ' AND T004_T003_Id = ' . $chave);
+            $existentes = array_values(array_filter($existentes, static fn (array $linha): bool => (string) ($linha['T004_Id'] ?? '') !== $itemId));
+        } else {
+            $proximo = 1;
+            foreach ($existentes as $linha) {
+                $proximo = max($proximo, ((int) ($linha['T004_Item'] ?? 0)) + 1);
+            }
+            $valores['T004_T003_Id'] = $chave;
+            $valores['T004_Item'] = (string) $proximo;
+            $valores['T004_C004_Id'] = (string) $contexto->empresa;
+            $passos = array(
+                'INSERT INTO T004 (' . implode(', ', array_keys($valores)) . ') VALUES (' . implode(', ', array_values($valores)) . ')',
+            );
+        }
+        $existentes[] = array(
+            'T004_Quantidade' => $quantidade,
+            'T004_Valor_Preco_Tabela' => $tabela,
+            'T004_Valor_Preco_Unitario' => (float) $preco,
+            'T004_Valor_Total_Preco' => (float) $totalLinha,
+        );
+        $passos[] = self::totais('T003', 'T003_Id', $chave, $existentes, 'T004', (float) ($documento['T003_Valor_Frete'] ?? 0));
+        [$gerado, $gravou] = Apoio::gravar($banco, $passos);
+        if ($gravou === null) {
+            return Apoio::geral(Apoio::FALHA);
+        }
+        return Apoio::ok($alterar ? $itemId : ($gerado !== '' ? $gerado : $chave));
+    }
+
+    /** @param array<string, mixed> $dados */
+    private static function remover(Contexto $contexto, array $dados): array
+    {
+        $banco = $contexto->banco;
+        if ($banco === null) {
+            return Apoio::geral(Apoio::FALHA);
+        }
+        $chave = Apoio::id($dados['chave'] ?? '');
+        $itemId = Apoio::id($dados['item'] ?? '');
+        if ($chave === '' || $itemId === '') {
+            return Apoio::geral(Apoio::NAO_ACHADO);
+        }
+        $tipo = ($dados['tipo'] ?? '') === 'pedido' ? 'pedido' : 'orcamento';
+        if ($tipo === 'pedido') {
+            return self::removerPedido($contexto, $chave, $itemId);
+        }
+        $documento = self::orcamento($contexto, $chave);
+        if (is_string($documento)) {
+            return Apoio::geral($documento);
+        }
+        $trava = self::travaDoItem($contexto, $itemId);
+        if ($trava !== null) {
+            return Apoio::geral($trava);
+        }
+        $linhas = self::linhas($contexto, 'T004', 'T004_T003_Id', $chave);
+        if ($linhas === null) {
+            return Apoio::geral(Apoio::FALHA);
+        }
+        $ficam = array();
+        $achou = false;
+        foreach ($linhas as $linha) {
+            if ((string) ($linha['T004_Id'] ?? '') === $itemId) {
+                $achou = true;
+                continue;
+            }
+            $ficam[] = $linha;
+        }
+        if (!$achou) {
+            return Apoio::geral(Apoio::NAO_ACHADO);
+        }
+        usort($ficam, static fn (array $a, array $b): int => ((int) ($a['T004_Item'] ?? 0)) <=> ((int) ($b['T004_Item'] ?? 0)));
+        $passos = array('DELETE FROM T004 WHERE T004_Id = ' . $itemId . ' AND T004_T003_Id = ' . $chave);
+        $numero = 1;
+        foreach ($ficam as $linha) {
+            $id = Apoio::id((string) ($linha['T004_Id'] ?? ''));
+            if ($id !== '' && (int) ($linha['T004_Item'] ?? 0) !== $numero) {
+                $passos[] = 'UPDATE T004 SET T004_Item = ' . $numero . ' WHERE T004_Id = ' . $id . ' AND T004_T003_Id = ' . $chave;
+            }
+            $numero++;
+        }
+        $passos[] = self::totais('T003', 'T003_Id', $chave, $ficam, 'T004', (float) ($documento['T003_Valor_Frete'] ?? 0));
+        [, $gravou] = Apoio::gravar($banco, $passos);
+        if ($gravou === null) {
+            return Apoio::geral(Apoio::FALHA);
+        }
+        return Apoio::ok($chave);
+    }
+
+    /**
+     * null = o item não troca de produto, o CFOP fica. A string de dígitos é o D006_Id.
+     * O texto é a recusa, citando o produto.
+     */
+    /** Na alteração, o destino é o gravado no item. Vazio não herda o do cabeçalho. */
+    private static function destinoGravado(Contexto $contexto, string $tabela, string $itemId): string
+    {
+        if ($itemId === '' || $contexto->banco === null) {
+            return '';
+        }
+        $linhas = $contexto->banco->consultar(
+            'SELECT ' . $tabela . '_Flag_Destino_Produto AS destino FROM ' . $tabela
+            . ' WHERE ' . $tabela . '_Id = ' . $itemId
+        );
+        if (!is_array($linhas) || !isset($linhas[0])) {
+            return '';
+        }
+        return trim((string) ($linhas[0]['destino'] ?? $linhas[0][$tabela . '_Flag_Destino_Produto'] ?? ''));
+    }
+
+    private static function cfopDoItem(Contexto $contexto, string $clienteId, string $produtoId, string $descricao, string $destino = '', string $ufEntrega = ''): ?string
+    {
+        if ($produtoId === '') {
+            return null;
+        }
+        $cfop = Cfop::doItem($contexto, Apoio::id($clienteId), $produtoId, $destino, $ufEntrega);
+        if ($cfop === 0 || $cfop === false || $cfop === '0' || $cfop === '') {
+            return Cfop::semRegra($descricao);
+        }
+        return (string) $cfop;
+    }
+
+    /** @return array<string, mixed>|string */
+    private static function orcamento(Contexto $contexto, string $id): array|string
+    {
+        if ($id === '') {
+            return Apoio::NAO_ACHADO;
+        }
+        $linhas = $contexto->banco->consultar(
+            'SELECT T003_Id, T003_C004_Id, T003_D024_Id, T003_Data_Emissao, T003_Valor_Frete, T003_D006_Id, T003_Flag_Destino_Produto, D148_D018_Id AS ufEntrega'
+            . ' FROM T003 LEFT JOIN D148 ON D148_Id = T003_D148_Id_Entrega WHERE T003_Id = ' . $id
+        );
+        if ($linhas === false) {
+            return Apoio::FALHA;
+        }
+        if (!isset($linhas[0]) || (string) ($linhas[0]['T003_C004_Id'] ?? '') !== (string) $contexto->empresa) {
+            return Apoio::NAO_ACHADO;
+        }
+        return $linhas[0];
+    }
+
+    /** @return array<string, mixed>|string|null null = não pedido */
+    private static function produto(Contexto $contexto, string $id): array|string|null
+    {
+        $linhas = $contexto->banco->consultar(
+            'SELECT D009_Id, D009_C004_Id, D001_Codigo_Produto, D001_Descricao_Produto, D037_Id, D037_Unidade,'
+            . ' D001_D005_Id, D001_Flag_Origem_Produto, D001_Flag_Pre_Cadastro'
+            . ' FROM D009'
+            . ' INNER JOIN D049 ON D049_Id = D009_D049_Id'
+            . ' INNER JOIN D001 ON D001_Id = D049_D001_Id'
+            . ' LEFT JOIN D037 ON D037_Id = D001_D037_Id'
+            . ' WHERE D009_Id = ' . $id . ' AND D009_C004_Id = ' . $contexto->empresa
+        );
+        if ($linhas === false) {
+            return Apoio::FALHA;
+        }
+        if (!isset($linhas[0]) || (string) ($linhas[0]['D009_C004_Id'] ?? '') !== (string) $contexto->empresa) {
+            return null;
+        }
+        return $linhas[0];
+    }
+
+    /** @return list<array<string, mixed>>|null */
+    private static function linhas(Contexto $contexto, string $tabela, string $coluna, string $id): ?array
+    {
+        $prefixo = $tabela;
+        $linhas = $contexto->banco->consultar(
+            'SELECT ' . $prefixo . '_Id, ' . $prefixo . '_Item, ' . $prefixo . '_Quantidade, '
+            . $prefixo . '_Valor_Preco_Tabela, ' . $prefixo . '_Valor_Preco_Unitario, ' . $prefixo . '_Valor_Total_Preco'
+            . ' FROM ' . $tabela . ' WHERE ' . $coluna . ' = ' . $id
+            . ' ORDER BY ' . $prefixo . '_Item, ' . $prefixo . '_Id'
+        );
+        return $linhas === false ? null : $linhas;
+    }
+
+    /** @param list<array<string, mixed>> $linhas */
+    public static function totais(string $pai, string $colunaId, string $id, array $linhas, string $item, float $frete): string
+    {
+        $sem = 0.0;
+        $com = 0.0;
+        foreach ($linhas as $linha) {
+            $quantidade = (float) ($linha[$item . '_Quantidade'] ?? 0);
+            $tabela = (float) ($linha[$item . '_Valor_Preco_Tabela'] ?? 0);
+            $total = (float) ($linha[$item . '_Valor_Total_Preco'] ?? 0);
+            $sem += round($tabela * $quantidade, 2);
+            $com += round($total, 2);
+        }
+        $desconto = max(0, round($sem - $com, 2));
+        return 'UPDATE ' . $pai . ' SET '
+            . $pai . '_Valor_Total_Produtos_Sem_Desconto = ' . number_format($sem, 2, '.', '') . ', '
+            . $pai . '_Valor_Desconto = ' . number_format($desconto, 2, '.', '') . ', '
+            . $pai . '_Valor_Total_Produtos = ' . number_format($com, 2, '.', '') . ', '
+            . $pai . '_Valor_Total = ' . number_format($com + $frete, 2, '.', '')
+            . ' WHERE ' . $colunaId . ' = ' . $id;
+    }
+
+    private static function tabela(float $preco, float $desconto): float
+    {
+        if ($desconto > 0 && $desconto < 100) {
+            return round($preco / (1 - $desconto / 100), 2);
+        }
+        return round($preco, 2);
+    }
+
+    /** @return float|string */
+    private static function quantidade(string $valor): float|string
+    {
+        $texto = trim($valor);
+        if (str_contains($texto, ',')) {
+            $texto = str_replace('.', '', $texto);
+            $texto = str_replace(',', '.', $texto);
+        }
+        if (!is_numeric($texto) || (float) $texto <= 0) {
+            return 'Tem que ser um número maior que zero.';
+        }
+        return (float) $texto;
+    }
+
+    private static function percentual(string $valor): ?string
+    {
+        $texto = trim($valor);
+        if ($texto === '') {
+            return '0.0';
+        }
+        if (str_contains($texto, ',')) {
+            $texto = str_replace('.', '', $texto);
+            $texto = str_replace(',', '.', $texto);
+        }
+        if (!is_numeric($texto)) {
+            return null;
+        }
+        return number_format((float) $texto, 1, '.', '');
+    }
+
+    /** configuracoes/T004.php:270. Chave ausente não bloqueia. */
+    private static function travaDeIncluir(Contexto $contexto, string $orcamento): ?string
+    {
+        if ($contexto->configuracao('bloqueioOrcamentoConfirmado') !== 'S') {
+            return null;
+        }
+        $linhas = $contexto->banco->consultar(
+            'SELECT T005_Id, T005_Flag_Status FROM T005 WHERE T005_T003_Id = ' . $orcamento . " AND T005_Flag_Status != '8'"
+        );
+        if ($linhas === false) {
+            return Apoio::FALHA;
+        }
+        foreach ($linhas as $linha) {
+            if ((string) ($linha['T005_Flag_Status'] ?? '') !== '8') {
+                return Apoio::JA_GEROU;
+            }
+        }
+        return null;
+    }
+
+    /** configuracoes/T004.php:263. Pedido cancelado (status 8) não trava o item. */
+    private static function travaDoItem(Contexto $contexto, string $item): ?string
+    {
+        $linhas = $contexto->banco->consultar(
+            'SELECT T006_Id, T005_Flag_Status FROM T006'
+            . ' INNER JOIN T005 ON T005_Id = T006_T005_Id AND T005_Flag_Status != \'8\''
+            . ' WHERE T006_T004_Id = ' . $item
+        );
+        if ($linhas === false) {
+            return Apoio::FALHA;
+        }
+        foreach ($linhas as $linha) {
+            if ((string) ($linha['T005_Flag_Status'] ?? '') !== '8') {
+                return Apoio::ITEM_GEROU;
+            }
+        }
+        return null;
+    }
+
+    /** @param array<string, mixed> $dados */
+    private static function gravarPedido(Contexto $contexto, array $dados, bool $alterar): array
+    {
+        $banco = $contexto->banco;
+        $chave = Apoio::id($dados['chave'] ?? '');
+        $documento = Cabecalho::pedidoDaEmpresa($contexto, $chave);
+        if (is_string($documento)) {
+            return Apoio::geral($documento);
+        }
+        $quantidade = self::quantidade((string) ($dados['quantidade'] ?? ''));
+        if (is_string($quantidade)) {
+            return Apoio::erros(array('quantidade' => $quantidade));
+        }
+        $preco = Apoio::decimal((string) ($dados['preco'] ?? ''));
+        if ($preco === null) {
+            return Apoio::erros(array('preco' => 'Tem que ser um número.'));
+        }
+        if ((float) $preco <= 0 && $contexto->configuracao('permitirPrecoZeradoOrcamento') !== 'S') {
+            return Apoio::erros(array('preco' => 'Tem que ser um número maior que zero.'));
+        }
+        $desconto = self::percentual((string) ($dados['desconto'] ?? ''));
+        if ($desconto === null) {
+            return Apoio::erros(array('desconto' => 'Tem que ser um número.'));
+        }
+        $produtoId = Apoio::id((string) ($dados['produto'] ?? ''));
+        $produto = $produtoId === '' ? null : self::produto($contexto, $produtoId);
+        if ($alterar && $produto === null) {
+            $produto = array();
+        }
+        if (!$alterar && $produto === null) {
+            return Apoio::erros(array('produto' => 'O produto não foi encontrado.'));
+        }
+        if (is_string($produto)) {
+            return Apoio::erros(array('produto' => $produto));
+        }
+        $descricao = trim((string) ($dados['descricao'] ?? ($produto['D001_Descricao_Produto'] ?? '')));
+        if ($descricao === '') {
+            return Apoio::erros(array('produto' => 'Não pode ser vazio.'));
+        }
+        $destino = $alterar
+            ? self::destinoGravado($contexto, 'T006', Apoio::id($dados['item'] ?? ''))
+            : trim((string) ($documento['T005_Flag_Destino_Produto'] ?? ''));
+        $cfopItem = self::cfopDoItem($contexto, (string) ($documento['T005_D024_Id'] ?? ''), $produtoId, $descricao, $destino, trim((string) ($documento['ufEntrega'] ?? '')));
+        if (is_string($cfopItem) && !ctype_digit($cfopItem)) {
+            return Apoio::geral($cfopItem);
+        }
+        $tabela = self::tabela((float) $preco, (float) $desconto);
+        $totalLinha = number_format(round($quantidade * (float) $preco, 2), 2, '.', '');
+        $itemId = Apoio::id($dados['item'] ?? '');
+        if ($alterar && $itemId === '') {
+            return Apoio::geral(Apoio::NAO_ACHADO);
+        }
+        $valores = array(
+            'T006_Quantidade' => number_format($quantidade, 3, '.', ''),
+            'T006_Percentual_Desconto' => number_format((float) $desconto, 1, '.', ''),
+            'T006_Valor_Preco_Tabela' => number_format($tabela, 2, '.', ''),
+            'T006_Valor_Preco_Unitario' => $preco,
+            'T006_Valor_Total_Preco' => $totalLinha,
+        );
+        if ($contexto->configuracao('precopadraoVendaProduto') === 'bruto') {
+            $valores['T006_Valor_Preco_Original_Bruto'] = number_format($tabela, 2, '.', '');
+            $valores['T006_Percentual_Desconto_Bruto'] = number_format((float) $desconto, 1, '.', '');
+            $valores['T006_Valor_Preco_Bruto'] = $preco;
+        }
+        if ($produtoId !== '') {
+            $valores['T006_D009_Id'] = $produtoId;
+            $valores['T006_Codigo_Produto'] = Literal::texto((string) ($produto['D001_Codigo_Produto'] ?? ''));
+            $valores['T006_Descricao_Produto'] = Literal::texto($descricao);
+        }
+        if (is_string($cfopItem) && $cfopItem !== '') {
+            $valores['T006_D006_Id'] = $cfopItem;
+        }
+        $existentes = self::linhas($contexto, 'T006', 'T006_T005_Id', $chave);
+        if ($existentes === null) {
+            return Apoio::geral(Apoio::FALHA);
+        }
+        if ($alterar) {
+            $sets = array();
+            foreach ($valores as $coluna => $valor) {
+                $sets[] = $coluna . ' = ' . $valor;
+            }
+            $passos = array('UPDATE T006 SET ' . implode(', ', $sets) . ' WHERE T006_Id = ' . $itemId . ' AND T006_T005_Id = ' . $chave);
+            $existentes = array_values(array_filter($existentes, static fn (array $linha): bool => (string) ($linha['T006_Id'] ?? '') !== $itemId));
+        } else {
+            $proximo = 1;
+            foreach ($existentes as $linha) {
+                $proximo = max($proximo, ((int) ($linha['T006_Item'] ?? 0)) + 1);
+            }
+            $valores['T006_T005_Id'] = $chave;
+            $valores['T006_Item'] = (string) $proximo;
+            $valores['T006_C004_Id'] = (string) $contexto->empresa;
+            $passos = array(
+                'INSERT INTO T006 (' . implode(', ', array_keys($valores)) . ') VALUES (' . implode(', ', array_values($valores)) . ')',
+            );
+        }
+        $existentes[] = array(
+            'T006_Quantidade' => $quantidade,
+            'T006_Valor_Preco_Tabela' => $tabela,
+            'T006_Valor_Preco_Unitario' => (float) $preco,
+            'T006_Valor_Total_Preco' => (float) $totalLinha,
+        );
+        $passos[] = self::totais('T005', 'T005_Id', $chave, $existentes, 'T006', (float) ($documento['T005_Valor_Frete'] ?? 0));
+        [$gerado, $gravou] = Apoio::gravar($banco, $passos);
+        if ($gravou === null) {
+            return Apoio::geral(Apoio::FALHA);
+        }
+        return Apoio::ok($alterar ? $itemId : ($gerado !== '' ? $gerado : $chave));
+    }
+
+    private static function removerPedido(Contexto $contexto, string $chave, string $item): array
+    {
+        $documento = Cabecalho::pedidoDaEmpresa($contexto, $chave);
+        if (is_string($documento)) {
+            return Apoio::geral($documento);
+        }
+        $linhas = self::linhas($contexto, 'T006', 'T006_T005_Id', $chave);
+        if ($linhas === null) {
+            return Apoio::geral(Apoio::FALHA);
+        }
+        $ficam = array();
+        $achou = false;
+        foreach ($linhas as $linha) {
+            if ((string) ($linha['T006_Id'] ?? '') === $item) {
+                $achou = true;
+                continue;
+            }
+            $ficam[] = $linha;
+        }
+        if (!$achou) {
+            return Apoio::geral(Apoio::NAO_ACHADO);
+        }
+        usort($ficam, static fn (array $a, array $b): int => ((int) ($a['T006_Item'] ?? 0)) <=> ((int) ($b['T006_Item'] ?? 0)));
+        $passos = array('DELETE FROM T006 WHERE T006_Id = ' . $item . ' AND T006_T005_Id = ' . $chave);
+        $numero = 1;
+        foreach ($ficam as $linha) {
+            $id = Apoio::id((string) ($linha['T006_Id'] ?? ''));
+            if ($id !== '' && (int) ($linha['T006_Item'] ?? 0) !== $numero) {
+                $passos[] = 'UPDATE T006 SET T006_Item = ' . $numero . ' WHERE T006_Id = ' . $id . ' AND T006_T005_Id = ' . $chave;
+            }
+            $numero++;
+        }
+        $passos[] = self::totais('T005', 'T005_Id', $chave, $ficam, 'T006', (float) ($documento['T005_Valor_Frete'] ?? 0));
+        [, $gravou] = Apoio::gravar($contexto->banco, $passos);
+        if ($gravou === null) {
+            return Apoio::geral(Apoio::FALHA);
+        }
+        return Apoio::ok($item);
+    }
+}

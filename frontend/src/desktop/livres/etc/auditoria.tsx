@@ -7,6 +7,7 @@ import * as z from "zod/mini";
 import { Aviso } from "../../componentes/Aviso";
 import { Botao } from "../../componentes/Botao";
 import { Campo, Entrada } from "../../componentes/Campo";
+import { Data } from "../../componentes/Data";
 import { Escolha } from "../../componentes/Escolha";
 import { Grade, type ColunaDaGrade } from "../../componentes/Grade";
 import { Paginacao } from "../../componentes/Paginacao";
@@ -188,11 +189,12 @@ export default function Auditoria({ fonte }: PropsDaTelaLivre) {
         <Campo nome="acao" rotulo="Ação" className="tw:w-36">
           <Escolha name="acao" opcoes={ACOES} defaultValue={filtro["acao"] ?? ""} placeholder="Todas" />
         </Campo>
-        <Campo nome="de" rotulo="De" className="tw:w-auto">
-          <Entrada name="de" mascara="data" defaultValue={filtro["de"] ?? ""} />
+        <Campo nome="de" rotulo="De" className="tw:w-36">
+          {/* O calendário grava a data no input escondido; o envio lê o formulário. */}
+          <Data valor={filtro["de"] ?? ""} aoMudar={() => undefined} />
         </Campo>
-        <Campo nome="ate" rotulo="Até" className="tw:w-auto">
-          <Entrada name="ate" mascara="data" defaultValue={filtro["ate"] ?? ""} />
+        <Campo nome="ate" rotulo="Até" className="tw:w-36">
+          <Data valor={filtro["ate"] ?? ""} aoMudar={() => undefined} />
         </Campo>
         <div className="tw:ml-auto tw:flex tw:items-center tw:gap-1.5">
           <Botao type="submit">Filtrar</Botao>

@@ -70,6 +70,7 @@ final class Tela
             ip: (string) ($hardness['ip'] ?? ''),
             dados: $diretorioDados,
             entregas: $diretorioEntregas,
+            alcada: (int) ($hardness['nivelAlcada'] ?? 0),
         );
         $caminhoLimpo = trim($caminho, '/');
         // O arquivo de um comando sai uma vez, com o próprio tipo; a chave só vale na pasta da pessoa.

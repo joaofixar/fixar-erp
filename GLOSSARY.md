@@ -52,6 +52,26 @@ _Avoid_: repositório, código
 Regra da Fixar gravada à parte do Hardness. Cobre orçamento, pedido, boleto, histórico de produto e a totalização que os acompanha.
 _Avoid_: Hardness, empresa, cliente, app
 
+**Faixa de pagamento**:
+Intervalo de valor do documento que libera um conjunto de condições de pagamento.
+_Avoid_: parcela, tabela de preço, condição de pagamento
+
+**Condição de pagamento**:
+Sequência de prazos em dias que cabe numa faixa de pagamento. Várias condições da mesma faixa são alternativas.
+_Avoid_: parcela, forma de pagamento, faixa de pagamento
+
+**Parcela**:
+Prestação já gravada num documento, com número, prazo, vencimento e valor.
+_Avoid_: condição de pagamento, faixa de pagamento
+
+**Portador**:
+Instrumento de recebimento de um orçamento ou pedido.
+_Avoid_: forma de pagamento, condição de pagamento, parcela
+
+**Frete**:
+Contratação do transporte de um orçamento ou pedido.
+_Avoid_: emitente
+
 **App**:
 Pacote publicado pela Hardness.
 _Avoid_: personalização, módulo, tela
@@ -91,6 +111,10 @@ _Avoid_: menu, atalho, busca de cliente, recente, ação da aba
 **Miolo**:
 O que a aba ou a janela desenha por dentro.
 _Avoid_: shell, tema
+
+**Seção**:
+Grupo titulado dentro do miolo.
+_Avoid_: aba, janela
 
 **Tema**:
 O conjunto único de tokens do desktop.

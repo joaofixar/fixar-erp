@@ -1,0 +1,79 @@
+<?php
+
+namespace Fx\Prog\Ven\Crm;
+
+use Fx\Framework\Contexto;
+use Fx\Framework\Definicao;
+use Fx\Framework\Tela\Base;
+
+/**
+ * C.R.M. de orçamentos e pedidos no desktop novo. A lista é a padrão: os orçamentos da T003
+ * e, na aba ao lado, os pedidos da T005 (Grade.php). O clique na linha abre a janela livre
+ * do documento (frontend/src/desktop/livres/ven/crm.tsx). Gravar, o item, a parcela, o anexo,
+ * gerar o pedido e pedir aprovação são comando() nesta mesma rota. As linhas de menu do
+ * ven001 e do ven002 seguem comentadas (docs/adr/0002).
+ */
+final class Tela extends Base
+{
+    public function permissao(): ?int
+    {
+        // menu.php:185, Vendas > Orçamentos [14], comentada. O item novo usa a mesma C029.
+        return 14;
+    }
+
+    public function nome(): string
+    {
+        return 'Orçamentos';
+    }
+
+    public function titulo(): string
+    {
+        return 'Orçamento';
+    }
+
+    public function desenho(): string
+    {
+        return 'react';
+    }
+
+    public function edicao(): string
+    {
+        return 'livre';
+    }
+
+    public function abasDaLista(): array
+    {
+        return array('pedidos' => 'Pedidos');
+    }
+
+    public function gradeDaAba(string $nome, Contexto $contexto): ?Definicao
+    {
+        return $nome === 'pedidos' ? Grade::pedidos($contexto) : null;
+    }
+
+    public function consulta(string $nome, Contexto $contexto, array $dados): ?array
+    {
+        return match ($nome) {
+            'documento' => Documentos::documento($contexto, (string) ($dados['tipo'] ?? ''), (string) ($dados['id'] ?? '')),
+            'novo' => Documentos::novo($contexto),
+            'produtos' => Itens::procurar($contexto, $dados),
+            'clientes' => Cabecalho::procurar($contexto, $dados),
+            'transportadoras' => Cabecalho::transportadoras($contexto, $dados),
+            'arquivo' => Anexos::abrir($contexto, $dados),
+            default => null,
+        };
+    }
+
+    public function comando(string $nome, Contexto $contexto, array $dados): ?array
+    {
+        return match ($nome) {
+            'gravar' => Cabecalho::gravar($contexto, $dados),
+            'item' => Itens::comando($contexto, $dados),
+            'parcela' => Parcelas::editar($contexto, $dados),
+            'anexo' => Anexos::incluir($contexto, $dados),
+            'gerar' => GerarPedido::gerar($contexto, $dados),
+            'aprovar' => Aprovacao::pedir($contexto, $dados),
+            default => null,
+        };
+    }
+}

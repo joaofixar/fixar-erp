@@ -21,6 +21,7 @@ import {
   MASCARAS,
   Paginacao,
   Procura,
+  LinhaDoTempo,
   Tecla,
   TelaDeLista,
   TelaLivre,
@@ -33,6 +34,7 @@ import {
 } from "../src/desktop";
 import { centrosDeCusto, clientes, fora, itens } from "./exemplo";
 import { auditoria } from "./exemplo-auditoria";
+import { crm } from "./exemplo-crm";
 
 const espera = (ms: number) => new Promise((resolver) => window.setTimeout(resolver, ms));
 
@@ -201,6 +203,25 @@ function Campos() {
           ]}
         />
       </Campo>
+      <Campo rotulo="Procura no servidor" nome="procura-servidor" descricao="A lista é a resposta da busca. Sem casar, diz que nada casou.">
+        <Procura
+          aoBuscar={async (texto) => {
+            const pedaco = texto.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+            return [
+              { valor: "fl", rotulo: "FLORIANÓPOLIS" },
+              { valor: "jv", rotulo: "JOINVILLE" },
+              { valor: "sj", rotulo: "SÃO JOSÉ" },
+              { valor: "sp", rotulo: "SÃO PAULO" },
+            ].filter((opcao) => opcao.rotulo.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().includes(pedaco));
+          }}
+          opcoes={[]}
+          placeholder="Cidade"
+          semResultado="Nada casou."
+        />
+      </Campo>
+      <Campo rotulo="Procura desabilitada" nome="procura-off" desabilitado>
+        <Procura disabled defaultValue="sp" opcoes={[{ valor: "sp", rotulo: "SÃO PAULO" }]} />
+      </Campo>
       <Campo rotulo="Somente leitura" nome="leitura" descricao="O valor vai no envio, mas não muda.">
         <Entrada readOnly defaultValue="FIXAR INDUSTRIAL" />
       </Campo>
@@ -275,6 +296,7 @@ function CancelarDaJanela() {
 
 function JanelaSolta() {
   const [aberta, setAberta] = React.useState(false);
+  const [alta, setAlta] = React.useState(false);
   const [suja, setSuja] = React.useState(false);
   const fechar = () => {
     setAberta(false);
@@ -305,6 +327,12 @@ function JanelaSolta() {
         <Campo rotulo="Observação" nome="observacao">
           <Entrada onValueChange={() => setSuja(true)} />
         </Campo>
+      </Janela>
+      <Botao className="tw:mt-3" onClick={() => setAlta(true)}>
+        Abrir janela alta
+      </Botao>
+      <Janela aberta={alta} alta titulo="Janela alta" largura={420} aoFechar={() => setAlta(false)} rodape={<Botao onClick={() => setAlta(false)}>Fechar</Botao>}>
+        <p>A janela ocupa a altura da moldura. O que sobra rola no miolo.</p>
       </Janela>
     </div>
   );
@@ -385,11 +413,18 @@ function Secao({ id, titulo, children }: { id: string; titulo: string; children:
 }
 
 // A tela dentro de uma moldura com a altura de uma aba do desktop.
-function Moldura({ titulo, children }: { titulo: string; children: React.ReactNode }) {
+function Moldura({ titulo, children, alta = false }: { titulo: string; children: React.ReactNode; alta?: boolean }) {
   return (
     <div>
       <Subtitulo>{titulo}</Subtitulo>
-      <div data-fx-moldura="" className="tw:h-[30rem] tw:overflow-hidden tw:rounded-lg tw:border tw:border-line">
+      <div
+        data-fx-moldura=""
+        className={
+          alta
+            ? "tw:h-[42rem] tw:overflow-hidden tw:rounded-lg tw:border tw:border-line"
+            : "tw:h-[30rem] tw:overflow-hidden tw:rounded-lg tw:border tw:border-line"
+        }
+      >
         {children}
       </div>
     </div>
@@ -401,7 +436,14 @@ const PASSOS = ["12", "13", "14"];
 function Mostruario() {
   const [passo, setPasso] = React.useState(() => document.body.getAttribute("data-fx-passo") ?? "12");
   const fontes = React.useMemo(
-    () => ({ centros: centrosDeCusto(), consulta: itens(), edicao: itens({ podeIncluir: true }), fora: fora(), clientes: clientes() }),
+    () => ({
+      centros: centrosDeCusto(),
+      consulta: itens(),
+      edicao: itens({ podeIncluir: true }),
+      fora: fora(),
+      clientes: clientes(),
+      crm: crm(),
+    }),
     [],
   );
 
@@ -445,6 +487,14 @@ function Mostruario() {
       <Secao id="janela" titulo="Janela">
         <JanelaSolta />
       </Secao>
+      <Secao id="linha-do-tempo" titulo="Linha do tempo">
+        <LinhaDoTempo
+          eventos={[
+            { quando: "04/12/2026 10:40", quem: "ANA", texto: "Gerou o Pedido Nº 9." },
+            { quando: "04/12/2026 09:12", quem: "ANA", texto: "Incluiu o Orçamento." },
+          ]}
+        />
+      </Secao>
       <Secao id="abas" titulo="Abas">
         <Abas
           rotulo="Cadastro de exemplo"
@@ -472,6 +522,16 @@ function Mostruario() {
           </Moldura>
         </div>
       </Secao>
+      <Secao id="crm" titulo="C.R.M.">
+        <Moldura alta titulo="Orçamentos e pedidos: a lista abre o documento numa janela livre">
+          <TelaDeLista
+            fonte={fontes.crm}
+            selo="Dados de exemplo"
+            tomarFoco={false}
+            janelas={{ "exemplo/crm": () => import("../src/desktop/livres/ven/crm") }}
+          />
+        </Moldura>
+      </Secao>
       <Secao id="ficha" titulo="Lista que abre ficha">
         <Moldura titulo="Clientes: seções, máscara, cidade pela UF e CNPJ conferido ao sair do campo (tente 33.000.167/0001-01)">
           <ListaComFicha fonte={fontes.clientes} tomarFoco={false} />
@@ -491,13 +551,23 @@ function TelaInteira({ qual }: { qual: string }) {
     if (qual === "fora") return fora();
     if (qual === "clientes") return clientes();
     if (qual === "auditoria" || qual === "livre-sem-desenho") return auditoria();
+    if (qual === "crm") return crm();
     return centrosDeCusto();
   }, [qual]);
   // A tela livre acha o desenho pela rota, como no desktop; a sem desenho mostra o erro.
   if (qual === "auditoria" || qual === "livre-sem-desenho") {
+    const rota = qual === "auditoria" ? "/fx/etc/auditoria/" : "/fx/nada/nada/";
     return (
       <div className={no?.hasAttribute("data-tela") ? "tw:h-full" : "tw:h-screen"}>
-        <TelaLivre rota={qual === "auditoria" ? "/fx/etc/auditoria/" : "/fx/nada/nada/"} fonte={fonte} />
+        <TelaLivre rota={rota} fonte={fonte} />
+      </div>
+    );
+  }
+  // O C.R.M. é a lista padrão com a janela livre: o registro aqui aponta pela fonte de exemplo.
+  if (qual === "crm") {
+    return (
+      <div className={no?.hasAttribute("data-tela") ? "tw:h-full" : "tw:h-screen"}>
+        <TelaDeLista fonte={fonte} selo="Dados de exemplo" janelas={{ "exemplo/crm": () => import("../src/desktop/livres/ven/crm") }} />
       </div>
     );
   }

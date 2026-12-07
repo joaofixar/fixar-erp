@@ -146,8 +146,46 @@ final class Sql
     public static function contagem(Definicao $definicao, string $where): string
     {
         $consulta = self::montar($definicao, $where);
-        $interno = preg_replace('/^SELECT\s.+?\sFROM\s/s', 'SELECT 1 FROM ', $consulta, 1);
+        // O FROM da consulta, não o de uma subconsulta na lista de colunas.
+        $interno = self::semColunas($consulta);
         return 'SELECT COUNT(*) FROM (' . $interno . ') fx_contagem';
+    }
+
+    /** Troca a lista de colunas por 1, a partir do FROM que está fora de parênteses e de aspas. */
+    private static function semColunas(string $consulta): string
+    {
+        $profundidade = 0;
+        $aspas = false;
+        $tamanho = strlen($consulta);
+        for ($i = 0; $i < $tamanho; $i++) {
+            $caractere = $consulta[$i];
+            if ($aspas) {
+                if ($caractere === "'" && ($consulta[$i + 1] ?? '') === "'") {
+                    $i++;
+                    continue;
+                }
+                if ($caractere === "'") {
+                    $aspas = false;
+                }
+                continue;
+            }
+            if ($caractere === "'") {
+                $aspas = true;
+                continue;
+            }
+            if ($caractere === '(') {
+                $profundidade++;
+                continue;
+            }
+            if ($caractere === ')') {
+                $profundidade--;
+                continue;
+            }
+            if ($profundidade === 0 && preg_match('/^FROM\s/i', substr($consulta, $i)) === 1) {
+                return 'SELECT 1 ' . substr($consulta, $i);
+            }
+        }
+        return $consulta;
     }
 
     public static function limite(string $sql, int $pagina, int $tamanho): string

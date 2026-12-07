@@ -3,7 +3,7 @@
 // componente, ou que não carregou, diz o que houve: nunca fica em branco.
 import * as React from "react";
 import { Aviso } from "../componentes/Aviso";
-import { TELAS_LIVRES, type CargaDaTelaLivre, type PropsDaTelaLivre } from "../telas/registro";
+import { TELAS_LIVRES, type CargaDaTelaLivre, type PropsDaTelaLivre } from "../livres/registro";
 import type { Fonte } from "./contrato";
 import type { Hospede } from "./hospede";
 

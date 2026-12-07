@@ -117,7 +117,7 @@ final class Desenho
             'pagina' => max(1, $pedido->pagina),
             'porPagina' => $pedido->tamanho,
             'incluir' => self::permissao($recusa),
-            'edicao' => $tela->edicao() === 'ficha' ? 'ficha' : 'janela',
+            'edicao' => in_array($tela->edicao(), array('ficha', 'livre'), true) ? $tela->edicao() : 'janela',
             'janela' => array('incluir' => $tela->titulo(), 'editar' => $tela->tituloEditar(), 'largura' => $tamanho[0]),
         ) + array_filter(array(
             // A coluna pela qual a lista veio ordenada, como o pedido mandou ("-Id" é decrescente).

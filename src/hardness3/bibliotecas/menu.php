@@ -20,6 +20,8 @@ $menu['Cadastros']['Funcionários'][10]									= "abrirJanela(event, divIdRootA
 $menu['Cadastros']['Plano de Contas'][12]								= "abrirJanela(event, divIdRootAberto(), '', menuId('plano'), 'Plano de Contas', '.: Plano de Contas :.', '/fx/cad/plano/', '', 'auto', false, 'center');";
 $menu['Cadastros']['Cliente - Grupos'][240] 							= "abrirJanela(event, divIdRootAberto(), '', menuId('grupos'), 'Cliente - Grupos', '.: Cliente - Grupos :.', '/fx/cad/grupos/', '', 'auto', false, 'center');";
 $menu['Vendas']['C.R.M.'][104]                  						= "abrirJanela(event, 'crm001', '', menuId('crm001'), 'C.R.M', '.: C.R.M :.', '/crm/crm001/content/crm001ContentPrincipal/', '', 'full', false, 'topleft', false);";
+// Orçamentos e pedidos no desktop novo (backend/prog/ven/crm). O ven001 e o ven002 seguem comentados (ADR 0002). A C029 é a de Orçamentos.
+$menu['Vendas']['Orçamentos e pedidos'][14]							= "abrirJanela(event, divIdRootAberto(), '', menuId('crm'), 'Orçamentos e pedidos', '.: Orçamentos e pedidos :.', '/fx/ven/crm/', '', 'full', false, 'topleft', false);";
 $menu['Vendas']['Emails'][13]											= "abrirJanela(event, 'etc006', '', menuId('etc006'), 'Emails', 'Emails Recebidos/Enviados', '/etc/etc006/content/etc006ContentLeitura/', '', 'full', false, 'topleft', false);";
 $menu['Vendas']['Notas Fiscais'][16]									= "abrirJanela(event, 'ven003', '', menuId('ven003'), 'Notas Fiscais', '.:Notas Fiscais:.', '/ven/ven003/content/ven003ContentPrincipal/', '', 'full', false, 'topleft', false);";
 $menu['Vendas']['Emitir Notas Fiscais (Loja)'][17] 						= "abrirJanela(event, 'ven012', '', menuId('ven012'), 'Gerar Notas Fiscais', '.:Gerar Notas Fiscais:.', '/ven/ven012/content/ven012ContentPrincipal/', '', 'full', false, 'topleft', false);";
@@ -118,6 +120,8 @@ $menu['Configuração']['Produtos'][63]									= "abrirJanela(event, divIdRootA
 if(isset($g['c029Ids'][71]) || isset($g['c029Ids'][92]) || isset($g['c029Ids'][194]) || isset($g['c029Ids'][197]) || isset($g['c029Ids'][204])){
 	$menu['Configuração']['Comercial']									= "abrirJanela(event, divIdRootAberto(), '', menuId('cad046'), 'Comercial', '.: Comercial :.', '/crm/crm001/content/crm001ContentConfiguracoesComerciais/', '', [950,550], false, false, 'center');";
 }
+// Faixas de condição de pagamento do sistema novo (backend/prog/ven/condicoes, docs/adr/0021). A C029 é a de Orçamentos.
+$menu['Configuração']['Condições de pagamento'][14]					= "abrirJanela(event, divIdRootAberto(), '', menuId('condicoes'), 'Condições de pagamento', '.: Condições de pagamento :.', '/fx/ven/condicoes/', '', 'auto', false, 'center');";
 if(isset($g['c029Ids'][60]) || isset($g['c029Ids'][62]) || isset($g['c029Ids'][168])){
 	$menu['Configuração']['Financeiro']									= "abrirJanela(event, divIdRootAberto(), '', menuId('cad022'), 'Financeiro', '.: Financeiro :.', '/fin/fin001/content/fin001ContentConfiguracoesFinanceiro/', '', [950,550], false, false, 'center');";	
 }

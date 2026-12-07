@@ -34,6 +34,13 @@ exigir(str_contains($sql, "T162_Acao != 'S'"), 'a acao S nao aparece (grid.php:1
 exigir(str_contains($sql, "T162_Tabela = 'D022'") && str_contains($sql, 'T162_Registro_Id = 10') && str_contains($sql, "T162_Acao = 'U'"), 'tabela, registro e acao filtram');
 exigir(str_contains($sql, "C007_Login LIKE '%an\\'a%'"), 'quem filtra escapado');
 exigir(str_contains($sql, "T162_DataHora >= '2026-12-01 00:00:00'") && str_contains($sql, "T162_DataHora <= '2026-12-04 23:59:59'"), 'o periodo vira datas da base');
+
+$bancoIso = (new BancoFalso())
+    ->quando('COUNT(*)', array(array('total' => '1')))
+    ->quando('FROM T162', array($linha));
+pedirJson('etc', 'auditoria', 'consulta/registros', 'de=2026-12-01&ate=2026-12-04', permissoes: array(272), banco: $bancoIso);
+$sqlIso = $bancoIso->ultima('LIMIT');
+exigir(str_contains($sqlIso, "T162_DataHora >= '2026-12-01 00:00:00'") && str_contains($sqlIso, "T162_DataHora <= '2026-12-04 23:59:59'"), 'o calendario manda aaaa-mm-dd');
 exigir(str_contains($sql, 'ORDER BY T162_DataHora DESC') && str_contains($sql, 'LIMIT 40, 20'), 'a mais nova primeiro, pagina 3');
 
 $banco = new BancoFalso();

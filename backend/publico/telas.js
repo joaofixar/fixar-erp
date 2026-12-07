@@ -1,171 +1,58 @@
 /* Gerado de frontend/src/telas.tsx por construir.mjs. Não editar aqui:
    mudar a fonte e rodar npm run build em frontend. */
 import {
-  measureViewportEarly,
-  trackKeyboard
-} from "./telas-chunk-XOLG7Q67.js";
+  Data,
+  Intervalo,
+  Paginacao
+} from "./telas-chunk-TDSWQ2SK.js";
+import {
+  Abas,
+  GrupoDeAbas,
+  Janela,
+  ListaDeAbas,
+  PainelDeAba,
+  Procura,
+  useJanela
+} from "./telas-chunk-XPYBRIDS.js";
+import "./telas-chunk-XOLG7Q67.js";
 import {
   ATALHOS,
   AreaDeTexto,
   Aviso,
   Botao,
-  CONTROLE,
   Calculo,
   Campo,
   Conferencia,
-  Connected,
   Entrada,
   Escolha,
-  FormInputs,
   Formulario,
   GUARDADO,
   Grade,
   Gravacao,
-  HandleScope,
   Icone,
-  ListItems,
   Lista,
   LugarDosAtalhosProvider,
   Opcoes,
-  Paginacao,
-  Placed,
   QueryClient,
   QueryClientProvider,
-  SEM_OPCOES,
-  SheetHeaderContext,
   Tecla,
   Vazio,
-  activeElement,
-  afterReset,
-  alertDialogPreset,
-  announcePending,
-  ariaKeyshortcuts,
-  bindInternals,
-  bindPageLocale,
-  bindPartShortcut,
-  bindPopupContent,
-  bindTabStop,
-  bindTrigger,
-  bindValueInput,
-  buttonElement,
-  changeSource,
-  checkName,
-  comboboxApi,
-  comboboxSlots,
-  contentAnchor,
-  controlRender,
-  createChange,
-  createFocusRecovery,
-  createParts,
-  createPopup,
-  createRovingFocus,
   cx,
-  datePickerPreset,
-  definePrimitive,
-  deriveFromOptions,
-  deriveOpen,
-  dialogPreset,
-  disabledTriggerAttrs,
-  dispatch,
-  elements,
-  extendHandle,
-  filterAttribute,
-  flagWhileBound,
-  formInternals,
-  hasChild,
-  idPart,
-  inSheetHeader,
-  initialApple,
-  initialComboboxState,
-  isDisabled,
-  isDismissal,
-  isTabbable,
-  itemIconPart,
   keepPreviousData,
-  keepsValueOnReset,
-  learnLabels,
-  live,
-  localeOf,
-  log,
   mascaraDeValor,
-  measureScrollerEarly,
   mensagemDe,
-  modalAttribute,
-  moveIndex,
-  openAttrs,
-  openerOf,
-  opensElsewhere,
-  orientationOf,
-  ownDescription,
-  ownsEvent,
-  pageLocale,
-  placementOptions,
-  pointerModalAttribute,
-  popupContentAttrs,
-  popupDescription,
-  popupState,
-  popupTitle,
-  popupTrigger,
-  popupTriggerAttrs,
-  popupViewport,
-  registerPopupElement,
-  renderElement,
-  renderPopup,
   require_jsx_runtime,
   require_react,
   require_react_dom,
-  resolveSource,
-  runAction,
-  scrollToShow,
-  setComponentValidity,
-  settleFlag,
-  sheetHeader,
-  sheetViewport,
-  shortcutOf,
-  shortcutSlot,
-  slotIn,
-  stepFor,
-  styleReset,
-  syncComboboxState,
-  takeTypedText,
-  trackInput,
   useAtalho,
-  useControllerEntry,
   useEscopoDaTela,
-  useFieldControl,
-  useHandle,
-  useLugarDosAtalhos,
   useMutation,
-  useNearest,
-  useOwnContainer,
-  usePart,
-  usePlaceContent,
-  usePlacedContent,
-  usePopupContainer,
-  usePrimitive,
   useQuery,
   useQueryClient
-} from "./telas-chunk-VNMNWR3Q.js";
+} from "./telas-chunk-6GOLHIOJ.js";
 import "./telas-chunk-7CXIVOQO.js";
-import {
-  isBrowser,
-  isRTL
-} from "./telas-chunk-GXE63PAK.js";
-import {
-  animateIn,
-  animateOut,
-  awake,
-  bindFindable,
-  dev,
-  firstAsleep,
-  hiddenAttrs,
-  nextAsleep,
-  onProps,
-  propsAsleep,
-  selects,
-  subscribe,
-  warn
-} from "./telas-chunk-DX7PXALH.js";
+import "./telas-chunk-GXE63PAK.js";
+import "./telas-chunk-DX7PXALH.js";
 import "./telas-chunk-BXD244GH.js";
 import {
   __commonJS,
@@ -462,7 +349,7 @@ var require_react_dom_client_production = __commonJS({
   "node_modules/react-dom/cjs/react-dom-client.production.js"(exports) {
     "use strict";
     var Scheduler = require_scheduler();
-    var React12 = require_react();
+    var React7 = require_react();
     var ReactDOM = require_react_dom();
     function formatProdErrorMessage(code) {
       var url = "https://react.dev/errors/" + code;
@@ -753,7 +640,7 @@ var require_react_dom_client_production = __commonJS({
       return null;
     }
     var isArrayImpl = Array.isArray;
-    var ReactSharedInternals = React12.__CLIENT_INTERNALS_DO_NOT_USE_OR_WARN_USERS_THEY_CANNOT_UPGRADE;
+    var ReactSharedInternals = React7.__CLIENT_INTERNALS_DO_NOT_USE_OR_WARN_USERS_THEY_CANNOT_UPGRADE;
     var ReactDOMSharedInternals = ReactDOM.__DOM_INTERNALS_DO_NOT_USE_OR_WARN_USERS_THEY_CANNOT_UPGRADE;
     var sharedNotPendingObject = {
       pending: false,
@@ -1004,11 +891,11 @@ var require_react_dom_client_production = __commonJS({
         }
     }
     var clz32 = Math.clz32 ? Math.clz32 : clz32Fallback;
-    var log2 = Math.log;
+    var log = Math.log;
     var LN2 = Math.LN2;
     function clz32Fallback(x) {
       x >>>= 0;
-      return 0 === x ? 32 : 31 - (log2(x) / LN2 | 0) | 0;
+      return 0 === x ? 32 : 31 - (log(x) / LN2 | 0) | 0;
     }
     var nextTransitionUpdateLane = 256;
     var nextTransitionDeferredLane = 262144;
@@ -1553,15 +1440,15 @@ var require_react_dom_client_production = __commonJS({
       children === defaultValue && "" !== children && null !== children && (element.value = children);
       track(element);
     }
-    function setTextContent(node, text2) {
-      if (text2) {
+    function setTextContent(node, text) {
+      if (text) {
         var firstChild = node.firstChild;
         if (firstChild && firstChild === node.lastChild && 3 === firstChild.nodeType) {
-          firstChild.nodeValue = text2;
+          firstChild.nodeValue = text;
           return;
         }
       }
-      node.textContent = text2;
+      node.textContent = text;
     }
     var unitlessNumbers = new Set(
       "animationIterationCount aspectRatio borderImageOutset borderImageSlice borderImageWidth boxFlex boxFlexGroup boxOrdinalGroup columnCount columns flex flexGrow flexPositive flexShrink flexNegative flexOrder gridArea gridRow gridRowEnd gridRowSpan gridRowStart gridColumn gridColumnEnd gridColumnSpan gridColumnStart fontWeight lineClamp lineHeight opacity order orphans scale tabSize widows zIndex zoom fillOpacity floodOpacity stopOpacity strokeDasharray strokeDashoffset strokeMiterlimit strokeOpacity strokeWidth MozAnimationIterationCount MozBoxFlex MozBoxFlexGroup MozLineClamp msAnimationIterationCount msFlex msZoom msFlexGrow msFlexNegative msFlexOrder msFlexPositive msFlexShrink msGridColumn msGridColumnSpan msGridRow msGridRowSpan WebkitAnimationIterationCount WebkitBoxFlex WebKitBoxFlexGroup WebkitBoxOrdinalGroup WebkitColumnCount WebkitColumns WebkitFlex WebkitFlexGrow WebkitFlexPositive WebkitFlexShrink WebkitLineClamp".split(
@@ -2290,13 +2177,13 @@ var require_react_dom_client_production = __commonJS({
       return nodeName && ("input" === nodeName && ("text" === elem.type || "search" === elem.type || "tel" === elem.type || "url" === elem.type || "password" === elem.type) || "textarea" === nodeName || "true" === elem.contentEditable);
     }
     var skipSelectionChangeEvent = canUseDOM && "documentMode" in document && 11 >= document.documentMode;
-    var activeElement2 = null;
+    var activeElement = null;
     var activeElementInst = null;
     var lastSelection = null;
     var mouseDown = false;
     function constructSelectEvent(dispatchQueue, nativeEvent, nativeEventTarget) {
       var doc = nativeEventTarget.window === nativeEventTarget ? nativeEventTarget.document : 9 === nativeEventTarget.nodeType ? nativeEventTarget : nativeEventTarget.ownerDocument;
-      mouseDown || null == activeElement2 || activeElement2 !== getActiveElement(doc) || (doc = activeElement2, "selectionStart" in doc && hasSelectionCapabilities(doc) ? doc = { start: doc.selectionStart, end: doc.selectionEnd } : (doc = (doc.ownerDocument && doc.ownerDocument.defaultView || window).getSelection(), doc = {
+      mouseDown || null == activeElement || activeElement !== getActiveElement(doc) || (doc = activeElement, "selectionStart" in doc && hasSelectionCapabilities(doc) ? doc = { start: doc.selectionStart, end: doc.selectionEnd } : (doc = (doc.ownerDocument && doc.ownerDocument.defaultView || window).getSelection(), doc = {
         anchorNode: doc.anchorNode,
         anchorOffset: doc.anchorOffset,
         focusNode: doc.focusNode,
@@ -2307,7 +2194,7 @@ var require_react_dom_client_production = __commonJS({
         null,
         nativeEvent,
         nativeEventTarget
-      ), dispatchQueue.push({ event: nativeEvent, listeners: doc }), nativeEvent.target = activeElement2)));
+      ), dispatchQueue.push({ event: nativeEvent, listeners: doc }), nativeEvent.target = activeElement)));
     }
     function makePrefixMap(styleProp, eventName) {
       var prefixes = {};
@@ -2468,9 +2355,9 @@ var require_react_dom_client_production = __commonJS({
     function createFiberImplClass(tag, pendingProps, key, mode) {
       return new FiberNode(tag, pendingProps, key, mode);
     }
-    function shouldConstruct(Component2) {
-      Component2 = Component2.prototype;
-      return !(!Component2 || !Component2.isReactComponent);
+    function shouldConstruct(Component3) {
+      Component3 = Component3.prototype;
+      return !(!Component3 || !Component3.isReactComponent);
     }
     function createWorkInProgress(current, pendingProps) {
       var workInProgress2 = current.alternate;
@@ -2570,10 +2457,10 @@ var require_react_dom_client_production = __commonJS({
       key.lanes = lanes;
       return key;
     }
-    function createFiberFromFragment(elements2, mode, lanes, key) {
-      elements2 = createFiberImplClass(7, elements2, key, mode);
-      elements2.lanes = lanes;
-      return elements2;
+    function createFiberFromFragment(elements, mode, lanes, key) {
+      elements = createFiberImplClass(7, elements, key, mode);
+      elements.lanes = lanes;
+      return elements;
     }
     function createFiberFromText(content, mode, lanes) {
       content = createFiberImplClass(6, content, null, mode);
@@ -2973,10 +2860,10 @@ var require_react_dom_client_production = __commonJS({
         refCount: 0
       };
     }
-    function releaseCache(cache2) {
-      cache2.refCount--;
-      0 === cache2.refCount && scheduleCallback$2(NormalPriority, function() {
-        cache2.controller.abort();
+    function releaseCache(cache) {
+      cache.refCount--;
+      0 === cache.refCount && scheduleCallback$2(NormalPriority, function() {
+        cache.controller.abort();
       });
     }
     function queueTransitionTypes(root2, transitionTypes) {
@@ -3900,7 +3787,7 @@ var require_react_dom_client_production = __commonJS({
         if (!objectIs(nextDeps[i], prevDeps[i])) return false;
       return true;
     }
-    function renderWithHooks(current, workInProgress2, Component2, props, secondArg, nextRenderLanes) {
+    function renderWithHooks(current, workInProgress2, Component3, props, secondArg, nextRenderLanes) {
       renderLanes = nextRenderLanes;
       currentlyRenderingFiber = workInProgress2;
       workInProgress2.memoizedState = null;
@@ -3908,11 +3795,11 @@ var require_react_dom_client_production = __commonJS({
       workInProgress2.lanes = 0;
       ReactSharedInternals.H = null === current || null === current.memoizedState ? HooksDispatcherOnMount : HooksDispatcherOnUpdate;
       shouldDoubleInvokeUserFnsInHooksDEV = false;
-      nextRenderLanes = Component2(props, secondArg);
+      nextRenderLanes = Component3(props, secondArg);
       shouldDoubleInvokeUserFnsInHooksDEV = false;
       didScheduleRenderPhaseUpdateDuringThisPass && (nextRenderLanes = renderWithHooksAgain(
         workInProgress2,
-        Component2,
+        Component3,
         props,
         secondArg
       ));
@@ -3930,7 +3817,7 @@ var require_react_dom_client_production = __commonJS({
       if (didRenderTooFewHooks) throw Error(formatProdErrorMessage(300));
       null === current || didReceiveUpdate || (current = current.dependencies, null !== current && checkIfContextChanged(current) && (didReceiveUpdate = true));
     }
-    function renderWithHooksAgain(workInProgress2, Component2, props, secondArg) {
+    function renderWithHooksAgain(workInProgress2, Component3, props, secondArg) {
       currentlyRenderingFiber = workInProgress2;
       var numberOfReRenders = 0;
       do {
@@ -3948,7 +3835,7 @@ var require_react_dom_client_production = __commonJS({
           null != children.memoCache && (children.memoCache.index = 0);
         }
         ReactSharedInternals.H = HooksDispatcherOnRerender;
-        children = Component2(props, secondArg);
+        children = Component3(props, secondArg);
       } while (didScheduleRenderPhaseUpdateDuringThisPass);
       return children;
     }
@@ -4147,7 +4034,7 @@ var require_react_dom_client_production = __commonJS({
       var hook = updateWorkInProgressHook(), queue = hook.queue;
       if (null === queue) throw Error(formatProdErrorMessage(311));
       queue.lastRenderedReducer = reducer;
-      var dispatch2 = queue.dispatch, lastRenderPhaseUpdate = queue.pending, newState = hook.memoizedState;
+      var dispatch = queue.dispatch, lastRenderPhaseUpdate = queue.pending, newState = hook.memoizedState;
       if (null !== lastRenderPhaseUpdate) {
         queue.pending = null;
         var update = lastRenderPhaseUpdate = lastRenderPhaseUpdate.next;
@@ -4159,9 +4046,9 @@ var require_react_dom_client_production = __commonJS({
         null === hook.baseQueue && (hook.baseState = newState);
         queue.lastRenderedState = newState;
       }
-      return [newState, dispatch2];
+      return [newState, dispatch];
     }
-    function updateSyncExternalStore(subscribe2, getSnapshot, getServerSnapshot) {
+    function updateSyncExternalStore(subscribe, getSnapshot, getServerSnapshot) {
       var fiber = currentlyRenderingFiber, hook = updateWorkInProgressHook(), isHydrating$jscomp$0 = isHydrating;
       if (isHydrating$jscomp$0) {
         if (void 0 === getServerSnapshot) throw Error(formatProdErrorMessage(407));
@@ -4173,17 +4060,17 @@ var require_react_dom_client_production = __commonJS({
       );
       snapshotChanged && (hook.memoizedState = getServerSnapshot, didReceiveUpdate = true);
       hook = hook.queue;
-      updateEffect(subscribeToStore.bind(null, fiber, hook, subscribe2), [
-        subscribe2
+      updateEffect(subscribeToStore.bind(null, fiber, hook, subscribe), [
+        subscribe
       ]);
-      subscribe2 = hook.getSnapshot !== getSnapshot || snapshotChanged || null !== workInProgressHook && 0 !== (workInProgressHook.memoizedState.tag & 1);
+      subscribe = hook.getSnapshot !== getSnapshot || snapshotChanged || null !== workInProgressHook && 0 !== (workInProgressHook.memoizedState.tag & 1);
       pushSimpleEffect(
-        subscribe2 ? 9 : 8,
+        subscribe ? 9 : 8,
         { destroy: void 0 },
         updateStoreInstance.bind(null, fiber, hook, getServerSnapshot, getSnapshot),
         null
       );
-      if (subscribe2) {
+      if (subscribe) {
         fiber.flags |= 2048;
         if (null === workInProgressRoot) throw Error(formatProdErrorMessage(349));
         isHydrating$jscomp$0 || 0 !== (renderLanes & 127) || pushStoreConsistencyCheck(fiber, getSnapshot, getServerSnapshot);
@@ -4201,8 +4088,8 @@ var require_react_dom_client_production = __commonJS({
       inst.getSnapshot = getSnapshot;
       checkIfSnapshotChanged(inst) && forceStoreRerender(fiber);
     }
-    function subscribeToStore(fiber, inst, subscribe2) {
-      return subscribe2(function() {
+    function subscribeToStore(fiber, inst, subscribe) {
+      return subscribe(function() {
         checkIfSnapshotChanged(inst) && forceStoreRerender(fiber);
       });
     }
@@ -4436,14 +4323,14 @@ var require_react_dom_client_production = __commonJS({
         }
       else state = currentStateHook;
       currentStateHook = updateWorkInProgressHook();
-      var actionQueue = currentStateHook.queue, dispatch2 = actionQueue.dispatch;
+      var actionQueue = currentStateHook.queue, dispatch = actionQueue.dispatch;
       action !== currentStateHook.memoizedState && (currentlyRenderingFiber.flags |= 2048, pushSimpleEffect(
         9,
         { destroy: void 0 },
         actionStateActionEffect.bind(null, actionQueue, action),
         null
       ));
-      return [state, dispatch2, stateHook];
+      return [state, dispatch, stateHook];
     }
     function actionStateActionEffect(actionQueue, action) {
       actionQueue.action = action;
@@ -4455,9 +4342,9 @@ var require_react_dom_client_production = __commonJS({
       updateWorkInProgressHook();
       stateHook = stateHook.memoizedState;
       currentStateHook = updateWorkInProgressHook();
-      var dispatch2 = currentStateHook.queue.dispatch;
+      var dispatch = currentStateHook.queue.dispatch;
       currentStateHook.memoizedState = action;
-      return [stateHook, dispatch2, false];
+      return [stateHook, dispatch, false];
     }
     function pushSimpleEffect(tag, inst, create, deps) {
       tag = { tag, create, deps, inst, next: null };
@@ -4902,9 +4789,9 @@ var require_react_dom_client_production = __commonJS({
       },
       useState: function(initialState) {
         initialState = mountStateImpl(initialState);
-        var queue = initialState.queue, dispatch2 = dispatchSetState.bind(null, currentlyRenderingFiber, queue);
-        queue.dispatch = dispatch2;
-        return [initialState.memoizedState, dispatch2];
+        var queue = initialState.queue, dispatch = dispatchSetState.bind(null, currentlyRenderingFiber, queue);
+        queue.dispatch = dispatch;
+        return [initialState.memoizedState, dispatch];
       },
       useDebugValue: mountDebugValue,
       useDeferredValue: function(value, initialValue) {
@@ -4923,7 +4810,7 @@ var require_react_dom_client_production = __commonJS({
         mountWorkInProgressHook().memoizedState = stateHook;
         return [false, stateHook];
       },
-      useSyncExternalStore: function(subscribe2, getSnapshot, getServerSnapshot) {
+      useSyncExternalStore: function(subscribe, getSnapshot, getServerSnapshot) {
         var fiber = currentlyRenderingFiber, hook = mountWorkInProgressHook();
         if (isHydrating) {
           if (void 0 === getServerSnapshot)
@@ -4938,8 +4825,8 @@ var require_react_dom_client_production = __commonJS({
         hook.memoizedState = getServerSnapshot;
         var inst = { value: getServerSnapshot, getSnapshot };
         hook.queue = inst;
-        mountEffect(subscribeToStore.bind(null, fiber, inst, subscribe2), [
-          subscribe2
+        mountEffect(subscribeToStore.bind(null, fiber, inst, subscribe), [
+          subscribe
         ]);
         fiber.flags |= 2048;
         pushSimpleEffect(
@@ -5147,17 +5034,17 @@ var require_react_dom_client_production = __commonJS({
       "function" === typeof instance.UNSAFE_componentWillReceiveProps && instance.UNSAFE_componentWillReceiveProps(newProps, nextContext);
       instance.state !== workInProgress2 && classComponentUpdater.enqueueReplaceState(instance, instance.state, null);
     }
-    function resolveClassComponentProps(Component2, baseProps) {
+    function resolveClassComponentProps(Component3, baseProps) {
       var newProps = baseProps;
       if ("ref" in baseProps) {
         newProps = {};
         for (var propName in baseProps)
           "ref" !== propName && (newProps[propName] = baseProps[propName]);
       }
-      if (Component2 = Component2.defaultProps) {
+      if (Component3 = Component3.defaultProps) {
         newProps === baseProps && (newProps = assign({}, newProps));
-        for (var propName$77 in Component2)
-          void 0 === newProps[propName$77] && (newProps[propName$77] = Component2[propName$77]);
+        for (var propName$77 in Component3)
+          void 0 === newProps[propName$77] && (newProps[propName$77] = Component3[propName$77]);
       }
       return newProps;
     }
@@ -5308,8 +5195,8 @@ var require_react_dom_client_production = __commonJS({
         renderLanes2
       );
     }
-    function updateForwardRef(current, workInProgress2, Component2, nextProps, renderLanes2) {
-      Component2 = Component2.render;
+    function updateForwardRef(current, workInProgress2, Component3, nextProps, renderLanes2) {
+      Component3 = Component3.render;
       var ref = workInProgress2.ref;
       if ("ref" in nextProps) {
         var propsWithoutRef = {};
@@ -5320,7 +5207,7 @@ var require_react_dom_client_production = __commonJS({
       nextProps = renderWithHooks(
         current,
         workInProgress2,
-        Component2,
+        Component3,
         propsWithoutRef,
         ref,
         renderLanes2
@@ -5333,10 +5220,10 @@ var require_react_dom_client_production = __commonJS({
       reconcileChildren(current, workInProgress2, nextProps, renderLanes2);
       return workInProgress2.child;
     }
-    function updateMemoComponent(current, workInProgress2, Component2, nextProps, renderLanes2) {
+    function updateMemoComponent(current, workInProgress2, Component3, nextProps, renderLanes2) {
       if (null === current) {
-        var type = Component2.type;
-        if ("function" === typeof type && !shouldConstruct(type) && void 0 === type.defaultProps && null === Component2.compare)
+        var type = Component3.type;
+        if ("function" === typeof type && !shouldConstruct(type) && void 0 === type.defaultProps && null === Component3.compare)
           return workInProgress2.tag = 15, workInProgress2.type = type, updateSimpleMemoComponent(
             current,
             workInProgress2,
@@ -5345,7 +5232,7 @@ var require_react_dom_client_production = __commonJS({
             renderLanes2
           );
         current = createFiberFromTypeAndProps(
-          Component2.type,
+          Component3.type,
           null,
           nextProps,
           workInProgress2,
@@ -5359,9 +5246,9 @@ var require_react_dom_client_production = __commonJS({
       type = current.child;
       if (!checkScheduledUpdateOrContext(current, renderLanes2)) {
         var prevProps = type.memoizedProps;
-        Component2 = Component2.compare;
-        Component2 = null !== Component2 ? Component2 : shallowEqual;
-        if (Component2(prevProps, nextProps) && current.ref === workInProgress2.ref)
+        Component3 = Component3.compare;
+        Component3 = null !== Component3 ? Component3 : shallowEqual;
+        if (Component3(prevProps, nextProps) && current.ref === workInProgress2.ref)
           return bailoutOnAlreadyFinishedWork(current, workInProgress2, renderLanes2);
       }
       workInProgress2.flags |= 1;
@@ -5370,7 +5257,7 @@ var require_react_dom_client_production = __commonJS({
       current.return = workInProgress2;
       return workInProgress2.child = current;
     }
-    function updateSimpleMemoComponent(current, workInProgress2, Component2, nextProps, renderLanes2) {
+    function updateSimpleMemoComponent(current, workInProgress2, Component3, nextProps, renderLanes2) {
       if (null !== current) {
         var prevProps = current.memoizedProps;
         if (shallowEqual(prevProps, nextProps) && current.ref === workInProgress2.ref)
@@ -5382,7 +5269,7 @@ var require_react_dom_client_production = __commonJS({
       return updateFunctionComponent(
         current,
         workInProgress2,
-        Component2,
+        Component3,
         nextProps,
         renderLanes2
       );
@@ -5544,12 +5431,12 @@ var require_react_dom_client_production = __commonJS({
           workInProgress2.flags |= 4194816;
       }
     }
-    function updateFunctionComponent(current, workInProgress2, Component2, nextProps, renderLanes2) {
+    function updateFunctionComponent(current, workInProgress2, Component3, nextProps, renderLanes2) {
       prepareToReadContext(workInProgress2);
-      Component2 = renderWithHooks(
+      Component3 = renderWithHooks(
         current,
         workInProgress2,
-        Component2,
+        Component3,
         nextProps,
         void 0,
         renderLanes2
@@ -5559,33 +5446,33 @@ var require_react_dom_client_production = __commonJS({
         return bailoutHooks(current, workInProgress2, renderLanes2), bailoutOnAlreadyFinishedWork(current, workInProgress2, renderLanes2);
       isHydrating && nextProps && pushMaterializedTreeId(workInProgress2);
       workInProgress2.flags |= 1;
-      reconcileChildren(current, workInProgress2, Component2, renderLanes2);
+      reconcileChildren(current, workInProgress2, Component3, renderLanes2);
       return workInProgress2.child;
     }
-    function replayFunctionComponent(current, workInProgress2, nextProps, Component2, secondArg, renderLanes2) {
+    function replayFunctionComponent(current, workInProgress2, nextProps, Component3, secondArg, renderLanes2) {
       prepareToReadContext(workInProgress2);
       workInProgress2.updateQueue = null;
       nextProps = renderWithHooksAgain(
         workInProgress2,
-        Component2,
+        Component3,
         nextProps,
         secondArg
       );
       finishRenderingHooks(current);
-      Component2 = checkDidRenderIdHook();
+      Component3 = checkDidRenderIdHook();
       if (null !== current && !didReceiveUpdate)
         return bailoutHooks(current, workInProgress2, renderLanes2), bailoutOnAlreadyFinishedWork(current, workInProgress2, renderLanes2);
-      isHydrating && Component2 && pushMaterializedTreeId(workInProgress2);
+      isHydrating && Component3 && pushMaterializedTreeId(workInProgress2);
       workInProgress2.flags |= 1;
       reconcileChildren(current, workInProgress2, nextProps, renderLanes2);
       return workInProgress2.child;
     }
-    function updateClassComponent(current, workInProgress2, Component2, nextProps, renderLanes2) {
+    function updateClassComponent(current, workInProgress2, Component3, nextProps, renderLanes2) {
       prepareToReadContext(workInProgress2);
       if (null === workInProgress2.stateNode) {
-        var context = emptyContextObject, contextType = Component2.contextType;
+        var context = emptyContextObject, contextType = Component3.contextType;
         "object" === typeof contextType && null !== contextType && (context = readContext(contextType));
-        context = new Component2(nextProps, context);
+        context = new Component3(nextProps, context);
         workInProgress2.memoizedState = null !== context.state && void 0 !== context.state ? context.state : null;
         context.updater = classComponentUpdater;
         workInProgress2.stateNode = context;
@@ -5595,27 +5482,27 @@ var require_react_dom_client_production = __commonJS({
         context.state = workInProgress2.memoizedState;
         context.refs = {};
         initializeUpdateQueue(workInProgress2);
-        contextType = Component2.contextType;
+        contextType = Component3.contextType;
         context.context = "object" === typeof contextType && null !== contextType ? readContext(contextType) : emptyContextObject;
         context.state = workInProgress2.memoizedState;
-        contextType = Component2.getDerivedStateFromProps;
+        contextType = Component3.getDerivedStateFromProps;
         "function" === typeof contextType && (applyDerivedStateFromProps(
           workInProgress2,
-          Component2,
+          Component3,
           contextType,
           nextProps
         ), context.state = workInProgress2.memoizedState);
-        "function" === typeof Component2.getDerivedStateFromProps || "function" === typeof context.getSnapshotBeforeUpdate || "function" !== typeof context.UNSAFE_componentWillMount && "function" !== typeof context.componentWillMount || (contextType = context.state, "function" === typeof context.componentWillMount && context.componentWillMount(), "function" === typeof context.UNSAFE_componentWillMount && context.UNSAFE_componentWillMount(), contextType !== context.state && classComponentUpdater.enqueueReplaceState(context, context.state, null), processUpdateQueue(workInProgress2, nextProps, context, renderLanes2), suspendIfUpdateReadFromEntangledAsyncAction(), context.state = workInProgress2.memoizedState);
+        "function" === typeof Component3.getDerivedStateFromProps || "function" === typeof context.getSnapshotBeforeUpdate || "function" !== typeof context.UNSAFE_componentWillMount && "function" !== typeof context.componentWillMount || (contextType = context.state, "function" === typeof context.componentWillMount && context.componentWillMount(), "function" === typeof context.UNSAFE_componentWillMount && context.UNSAFE_componentWillMount(), contextType !== context.state && classComponentUpdater.enqueueReplaceState(context, context.state, null), processUpdateQueue(workInProgress2, nextProps, context, renderLanes2), suspendIfUpdateReadFromEntangledAsyncAction(), context.state = workInProgress2.memoizedState);
         "function" === typeof context.componentDidMount && (workInProgress2.flags |= 4194308);
         nextProps = true;
       } else if (null === current) {
         context = workInProgress2.stateNode;
-        var unresolvedOldProps = workInProgress2.memoizedProps, oldProps = resolveClassComponentProps(Component2, unresolvedOldProps);
+        var unresolvedOldProps = workInProgress2.memoizedProps, oldProps = resolveClassComponentProps(Component3, unresolvedOldProps);
         context.props = oldProps;
-        var oldContext = context.context, contextType$jscomp$0 = Component2.contextType;
+        var oldContext = context.context, contextType$jscomp$0 = Component3.contextType;
         contextType = emptyContextObject;
         "object" === typeof contextType$jscomp$0 && null !== contextType$jscomp$0 && (contextType = readContext(contextType$jscomp$0));
-        var getDerivedStateFromProps = Component2.getDerivedStateFromProps;
+        var getDerivedStateFromProps = Component3.getDerivedStateFromProps;
         contextType$jscomp$0 = "function" === typeof getDerivedStateFromProps || "function" === typeof context.getSnapshotBeforeUpdate;
         unresolvedOldProps = workInProgress2.pendingProps !== unresolvedOldProps;
         contextType$jscomp$0 || "function" !== typeof context.UNSAFE_componentWillReceiveProps && "function" !== typeof context.componentWillReceiveProps || (unresolvedOldProps || oldContext !== contextType) && callComponentWillReceiveProps(
@@ -5632,12 +5519,12 @@ var require_react_dom_client_production = __commonJS({
         oldContext = workInProgress2.memoizedState;
         unresolvedOldProps || oldState !== oldContext || hasForceUpdate ? ("function" === typeof getDerivedStateFromProps && (applyDerivedStateFromProps(
           workInProgress2,
-          Component2,
+          Component3,
           getDerivedStateFromProps,
           nextProps
         ), oldContext = workInProgress2.memoizedState), (oldProps = hasForceUpdate || checkShouldComponentUpdate(
           workInProgress2,
-          Component2,
+          Component3,
           oldProps,
           nextProps,
           oldState,
@@ -5648,14 +5535,14 @@ var require_react_dom_client_production = __commonJS({
         context = workInProgress2.stateNode;
         cloneUpdateQueue(current, workInProgress2);
         contextType = workInProgress2.memoizedProps;
-        contextType$jscomp$0 = resolveClassComponentProps(Component2, contextType);
+        contextType$jscomp$0 = resolveClassComponentProps(Component3, contextType);
         context.props = contextType$jscomp$0;
         getDerivedStateFromProps = workInProgress2.pendingProps;
         oldState = context.context;
-        oldContext = Component2.contextType;
+        oldContext = Component3.contextType;
         oldProps = emptyContextObject;
         "object" === typeof oldContext && null !== oldContext && (oldProps = readContext(oldContext));
-        unresolvedOldProps = Component2.getDerivedStateFromProps;
+        unresolvedOldProps = Component3.getDerivedStateFromProps;
         (oldContext = "function" === typeof unresolvedOldProps || "function" === typeof context.getSnapshotBeforeUpdate) || "function" !== typeof context.UNSAFE_componentWillReceiveProps && "function" !== typeof context.componentWillReceiveProps || (contextType !== getDerivedStateFromProps || oldState !== oldProps) && callComponentWillReceiveProps(
           workInProgress2,
           context,
@@ -5670,12 +5557,12 @@ var require_react_dom_client_production = __commonJS({
         var newState = workInProgress2.memoizedState;
         contextType !== getDerivedStateFromProps || oldState !== newState || hasForceUpdate || null !== current && null !== current.dependencies && checkIfContextChanged(current.dependencies) ? ("function" === typeof unresolvedOldProps && (applyDerivedStateFromProps(
           workInProgress2,
-          Component2,
+          Component3,
           unresolvedOldProps,
           nextProps
         ), newState = workInProgress2.memoizedState), (contextType$jscomp$0 = hasForceUpdate || checkShouldComponentUpdate(
           workInProgress2,
-          Component2,
+          Component3,
           contextType$jscomp$0,
           nextProps,
           oldState,
@@ -5690,7 +5577,7 @@ var require_react_dom_client_production = __commonJS({
       context = nextProps;
       markRef(current, workInProgress2);
       nextProps = 0 !== (workInProgress2.flags & 128);
-      context || nextProps ? (context = workInProgress2.stateNode, Component2 = nextProps && "function" !== typeof Component2.getDerivedStateFromError ? null : context.render(), workInProgress2.flags |= 1, null !== current && nextProps ? (workInProgress2.child = reconcileChildFibers(
+      context || nextProps ? (context = workInProgress2.stateNode, Component3 = nextProps && "function" !== typeof Component3.getDerivedStateFromError ? null : context.render(), workInProgress2.flags |= 1, null !== current && nextProps ? (workInProgress2.child = reconcileChildFibers(
         workInProgress2,
         current.child,
         null,
@@ -5698,9 +5585,9 @@ var require_react_dom_client_production = __commonJS({
       ), workInProgress2.child = reconcileChildFibers(
         workInProgress2,
         null,
-        Component2,
+        Component3,
         renderLanes2
-      )) : reconcileChildren(current, workInProgress2, Component2, renderLanes2), workInProgress2.memoizedState = context.state, current = workInProgress2.child) : current = bailoutOnAlreadyFinishedWork(
+      )) : reconcileChildren(current, workInProgress2, Component3, renderLanes2), workInProgress2.memoizedState = context.state, current = workInProgress2.child) : current = bailoutOnAlreadyFinishedWork(
         current,
         workInProgress2,
         renderLanes2
@@ -9149,21 +9036,21 @@ var require_react_dom_client_production = __commonJS({
           case 23:
           case 22:
             if (null !== fiber.memoizedState && null !== fiber.memoizedState.cachePool) {
-              var cache2 = fiber.memoizedState.cachePool.pool;
-              null != cache2 && cache2.refCount++;
+              var cache = fiber.memoizedState.cachePool.pool;
+              null != cache && cache.refCount++;
             }
             break;
           case 24:
             releaseCache(fiber.memoizedState.cache);
         }
-        cache2 = fiber.child;
-        if (null !== cache2) cache2.return = fiber, nextEffect = cache2;
+        cache = fiber.child;
+        if (null !== cache) cache.return = fiber, nextEffect = cache;
         else
           a: for (fiber = deletedSubtreeRoot; null !== nextEffect; ) {
-            cache2 = nextEffect;
-            var sibling = cache2.sibling, returnFiber = cache2.return;
-            detachFiberAfterEffects(cache2);
-            if (cache2 === fiber) {
+            cache = nextEffect;
+            var sibling = cache.sibling, returnFiber = cache.return;
+            detachFiberAfterEffects(cache);
+            if (cache === fiber) {
               nextEffect = null;
               break a;
             }
@@ -9178,8 +9065,8 @@ var require_react_dom_client_production = __commonJS({
     }
     var DefaultAsyncDispatcher = {
       getCacheForType: function(resourceType) {
-        var cache2 = readContext(CacheContext), cacheForType = cache2.data.get(resourceType);
-        void 0 === cacheForType && (cacheForType = resourceType(), cache2.data.set(resourceType, cacheForType));
+        var cache = readContext(CacheContext), cacheForType = cache.data.get(resourceType);
+        void 0 === cacheForType && (cacheForType = resourceType(), cache.data.set(resourceType, cacheForType));
         return cacheForType;
       },
       cacheSignal: function() {
@@ -10805,10 +10692,10 @@ var require_react_dom_client_production = __commonJS({
           switch (domEventName) {
             case "focusin":
               if (isTextInputElement(handleEventFunc) || "true" === handleEventFunc.contentEditable)
-                activeElement2 = handleEventFunc, activeElementInst = targetInst, lastSelection = null;
+                activeElement = handleEventFunc, activeElementInst = targetInst, lastSelection = null;
               break;
             case "focusout":
-              lastSelection = activeElementInst = activeElement2 = null;
+              lastSelection = activeElementInst = activeElement = null;
               break;
             case "mousedown":
               mouseDown = true;
@@ -12229,10 +12116,10 @@ var require_react_dom_client_production = __commonJS({
         void 0
       ));
     };
-    function blurActiveElementWithinFragment(child, activeElement3) {
+    function blurActiveElementWithinFragment(child, activeElement2) {
       if (6 === child.tag) return false;
       child = getInstanceFromHostFiber(child);
-      return child === activeElement3 || child.contains(activeElement3) ? (activeElement3.blur(), true) : false;
+      return child === activeElement2 || child.contains(activeElement2) ? (activeElement2.blur(), true) : false;
     }
     FragmentInstance.prototype.observeUsing = function(observer) {
       null === this._observers && (this._observers = /* @__PURE__ */ new Set());
@@ -12593,8 +12480,8 @@ var require_react_dom_client_production = __commonJS({
       }
       return null;
     }
-    function canHydrateTextInstance(instance, text2, inRootOrSingleton) {
-      if ("" === text2) return null;
+    function canHydrateTextInstance(instance, text, inRootOrSingleton) {
+      if ("" === text) return null;
       for (; 3 !== instance.nodeType; ) {
         if ((1 !== instance.nodeType || "INPUT" !== instance.nodeName || "hidden" !== instance.type) && !inRootOrSingleton)
           return null;
@@ -13105,24 +12992,24 @@ var require_react_dom_client_production = __commonJS({
     var tagCaches = null;
     function getHydratableHoistableCache(type, keyAttribute, ownerDocument) {
       if (null === tagCaches) {
-        var cache2 = /* @__PURE__ */ new Map();
+        var cache = /* @__PURE__ */ new Map();
         var caches = tagCaches = /* @__PURE__ */ new Map();
-        caches.set(ownerDocument, cache2);
+        caches.set(ownerDocument, cache);
       } else
-        caches = tagCaches, cache2 = caches.get(ownerDocument), cache2 || (cache2 = /* @__PURE__ */ new Map(), caches.set(ownerDocument, cache2));
-      if (cache2.has(type)) return cache2;
-      cache2.set(type, null);
+        caches = tagCaches, cache = caches.get(ownerDocument), cache || (cache = /* @__PURE__ */ new Map(), caches.set(ownerDocument, cache));
+      if (cache.has(type)) return cache;
+      cache.set(type, null);
       ownerDocument = ownerDocument.getElementsByTagName(type);
       for (caches = 0; caches < ownerDocument.length; caches++) {
         var node = ownerDocument[caches];
         if (!(node[internalHoistableMarker] || node[internalInstanceKey] || "link" === type && "stylesheet" === node.getAttribute("rel")) && "http://www.w3.org/2000/svg" !== node.namespaceURI) {
           var nodeKey = node.getAttribute(keyAttribute) || "";
           nodeKey = type + nodeKey;
-          var existing = cache2.get(nodeKey);
-          existing ? existing.push(node) : cache2.set(nodeKey, [node]);
+          var existing = cache.get(nodeKey);
+          existing ? existing.push(node) : cache.set(nodeKey, [node]);
         }
       }
-      return cache2;
+      return cache;
     }
     function mountHoistable(hoistableRoot, type, instance) {
       hoistableRoot = hoistableRoot.ownerDocument || hoistableRoot;
@@ -13902,7 +13789,7 @@ var require_react_dom_client_production = __commonJS({
         0 === i && attemptExplicitHydrationTarget(target);
       }
     };
-    var isomorphicReactPackageVersion$jscomp$inline_2043 = React12.version;
+    var isomorphicReactPackageVersion$jscomp$inline_2043 = React7.version;
     if ("19.3.1" !== isomorphicReactPackageVersion$jscomp$inline_2043)
       throw Error(
         formatProdErrorMessage(
@@ -14031,3772 +13918,10 @@ var require_client = __commonJS({
 var import_client = __toESM(require_client(), 1);
 
 // src/desktop/tela/Ficha.tsx
-var React8 = __toESM(require_react(), 1);
-
-// node_modules/@ui-sdk/core/dist/foundation/platform/layout.js
-var isTransformed = (style) => style.transform !== "none" || style.translate !== "none" || style.scale !== "none" || style.rotate !== "none";
-function movesRects(node, parent) {
-  for (let el = node; el && el !== parent; ) {
-    const scrolled = el !== node && (el.scrollLeft || el.scrollTop);
-    if (scrolled || isTransformed(getComputedStyle(el))) {
-      return true;
-    }
-    el = el.parentElement;
-  }
-  return false;
-}
-function offsetIn(node, parent) {
-  const offset = {
-    x: node.offsetLeft + parent.clientLeft,
-    y: node.offsetTop + parent.clientTop
-  };
-  if (parent === node.ownerDocument.body || movesRects(node, parent)) {
-    return offset;
-  }
-  const rect = node.getBoundingClientRect();
-  const parentRect = parent.getBoundingClientRect();
-  const size = layoutSize(parent);
-  const x = (rect.left - parentRect.left) * size.width / parentRect.width + parent.scrollLeft;
-  const y = (rect.top - parentRect.top) * size.height / parentRect.height + parent.scrollTop;
-  return {
-    x: Math.abs(x - offset.x) < 1 ? x : offset.x,
-    y: Math.abs(y - offset.y) < 1 ? y : offset.y
-  };
-}
-function layoutOrigin(el) {
-  let x = 0;
-  let y = 0;
-  for (let node = el; node; node = node.offsetParent) {
-    const parent = node.offsetParent;
-    if (!parent) {
-      x += node.offsetLeft;
-      y += node.offsetTop;
-      continue;
-    }
-    const offset = offsetIn(node, parent);
-    x += offset.x;
-    y += offset.y;
-  }
-  return { x, y };
-}
-function layoutSize(el) {
-  const style = getComputedStyle(el);
-  const total = (...names) => names.reduce(
-    (sum, name) => sum + (parseFloat(style.getPropertyValue(name)) || 0),
-    0
-  );
-  const contentBox = style.boxSizing !== "border-box";
-  const width = parseFloat(style.width) + (contentBox ? total(
-    "padding-left",
-    "padding-right",
-    "border-left-width",
-    "border-right-width"
-  ) : 0);
-  const height = parseFloat(style.height) + (contentBox ? total(
-    "padding-top",
-    "padding-bottom",
-    "border-top-width",
-    "border-bottom-width"
-  ) : 0);
-  return {
-    width: Number.isFinite(width) ? width : el.offsetWidth,
-    height: Number.isFinite(height) ? height : el.offsetHeight
-  };
-}
-function scrollArea(container) {
-  const style = getComputedStyle(container);
-  const size = layoutSize(container);
-  const edge = (start, end) => (parseFloat(style.getPropertyValue(start)) || 0) + (parseFloat(style.getPropertyValue(end)) || 0);
-  const padding = (outer, border, offset, client) => {
-    const inner = outer - border;
-    return Math.abs(inner - client) < 1 ? inner : inner - Math.max(0, offset - client - Math.round(border));
-  };
-  return {
-    width: container.scrollWidth > container.clientWidth ? container.scrollWidth : padding(
-      size.width,
-      edge("border-left-width", "border-right-width"),
-      container.offsetWidth,
-      container.clientWidth
-    ),
-    height: container.scrollHeight > container.clientHeight ? container.scrollHeight : padding(
-      size.height,
-      edge("border-top-width", "border-bottom-width"),
-      container.offsetHeight,
-      container.clientHeight
-    )
-  };
-}
-function layoutBox(el, container) {
-  const at = layoutOrigin(el);
-  const origin = layoutOrigin(container);
-  const left = at.x - origin.x - container.clientLeft;
-  const top = at.y - origin.y - container.clientTop;
-  const { width, height } = layoutSize(el);
-  const area = scrollArea(container);
-  return {
-    left,
-    top,
-    width,
-    height,
-    right: area.width - (left + width),
-    bottom: area.height - (top + height)
-  };
-}
-
-// node_modules/@ui-sdk/core/dist/foundation/selection/indicator.js
-function trackHover(options) {
-  let hovered;
-  let listened;
-  const set = (item) => {
-    if (item !== hovered) {
-      hovered = item;
-      options.onChange();
-    }
-  };
-  const over = (event) => {
-    if (event.pointerType === "touch" || !options.enabled()) {
-      return;
-    }
-    const item = options.itemOf(event.target);
-    if (item && !item.matches('[disabled], [aria-disabled="true"]')) {
-      set(item);
-    }
-  };
-  const leave = () => set(void 0);
-  const stop = () => {
-    listened?.removeEventListener("pointerover", over);
-    listened?.removeEventListener("pointerleave", leave);
-    listened = void 0;
-  };
-  return {
-    hovered: () => options.enabled() && hovered && listened?.contains(hovered) ? hovered : void 0,
-    listen() {
-      const list = options.list() ?? void 0;
-      if (list === listened) {
-        return;
-      }
-      stop();
-      hovered = void 0;
-      list?.addEventListener("pointerover", over);
-      list?.addEventListener("pointerleave", leave);
-      listened = list;
-    },
-    stop
-  };
-}
-function bindIndicator(options) {
-  const update = () => {
-    const list2 = options.list();
-    if (list2?.checkVisibility?.() === false) {
-      return;
-    }
-    const item = hover.hovered() ?? options.active();
-    options.write(item && list2 ? layoutBox(item, list2) : void 0);
-  };
-  const hover = trackHover({
-    list: options.list,
-    itemOf: (target) => {
-      const item = target.closest(options.itemSelector);
-      return item && options.list()?.contains(item) ? item : void 0;
-    },
-    enabled: options.followHover,
-    onChange: update
-  });
-  const observer = typeof ResizeObserver === "undefined" ? void 0 : new ResizeObserver(update);
-  const observed = /* @__PURE__ */ new Set();
-  const remeasure = () => {
-    const list2 = options.list();
-    const targets = new Set(
-      list2 ? [list2, ...list2.querySelectorAll(options.itemSelector)] : []
-    );
-    for (const target of observed) {
-      if (!targets.has(target)) {
-        observed.delete(target);
-        observer?.unobserve(target);
-      }
-    }
-    for (const target of targets) {
-      if (observed.has(target)) {
-        continue;
-      }
-      observed.add(target);
-      observer?.observe(target);
-    }
-    hover.listen();
-    update();
-  };
-  const unsubscribe = options.subscribe(remeasure);
-  const flips = typeof MutationObserver === "undefined" ? void 0 : new MutationObserver(update);
-  const list = options.list();
-  const root = list && (list.ownerDocument.documentElement ?? globalThis.document?.documentElement);
-  if (root) {
-    flips?.observe(root, { attributeFilter: ["dir"], subtree: true });
-  }
-  queueMicrotask(remeasure);
-  return () => {
-    unsubscribe();
-    observer?.disconnect();
-    flips?.disconnect();
-    hover.stop();
-  };
-}
-function directionBetween(from, to, orientation) {
-  if (!from || !to) {
-    return "none";
-  }
-  const [a, b] = orientation === "vertical" ? [from.top, to.top] : [from.left, to.left];
-  if (b === a) {
-    return "none";
-  }
-  if (orientation === "vertical") {
-    return b > a ? "down" : "up";
-  }
-  return b > a ? "right" : "left";
-}
-
-// node_modules/@ui-sdk/core/dist/components/tabs/tabs.js
-var indicatorVariables = [
-  "left",
-  "right",
-  "top",
-  "bottom",
-  "width",
-  "height"
-];
-function writeIndicator(el, rect) {
-  for (const name of indicatorVariables) {
-    if (rect) {
-      el.style.setProperty(`--active-tab-${name}`, `${rect[name]}px`);
-    } else {
-      el.style.removeProperty(`--active-tab-${name}`);
-    }
-  }
-  el.toggleAttribute("data-visible", rect !== void 0);
-}
-function tabsApiBody(context) {
-  const { id, store, options, element, props } = context;
-  const change = createChange(context);
-  const panels = /* @__PURE__ */ new Set();
-  let changed = false;
-  let checked = false;
-  let awaited = options().defaultValue ?? null;
-  let standIn = null;
-  let agentOn = null;
-  const tabsChanged = /* @__PURE__ */ new Set();
-  const orientation = () => store.get().orientation;
-  const controlled = () => options().value !== void 0;
-  const enabled = (tab) => !tab.props?.disabled;
-  const roving = createRovingFocus(context, {
-    slot: "tab",
-    key: "stop",
-    orientation,
-    loop: () => options().loop ?? true,
-    remember: false,
-    disabled: (tab) => !enabled(tab),
-    preferred: (tab) => store.get().value === tab.key,
-    claims: (state, tab) => state.value === null ? enabled(tab) : state.value === tab.key,
-    // Tabs the page hides, like one shown only in some states, are out of the
-    // arrows' reach. They stay tabs, so a hidden selected tab keeps its value.
-    move: (event, { from, items, rtl }) => {
-      const step = stepFor(event.key, orientation(), rtl);
-      if (step === void 0) {
-        return;
-      }
-      const shown = items.filter((tab) => tab === from || rendered(tab.el));
-      return shown[moveIndex(
-        shown.indexOf(from),
-        step,
-        shown.length,
-        options().loop ?? true
-      )]?.key;
-    },
-    onItemsChange: check
-  });
-  let navigation2;
-  const tabs2 = roving.items;
-  function check() {
-    const list = tabs2();
-    if (list.length) {
-      const initial = !checked;
-      checked = true;
-      const has = (key) => list.some((tab) => tab.key === key);
-      let { value } = store.get();
-      if (controlled()) {
-        awaited = null;
-      }
-      if (awaited !== null && has(awaited)) {
-        const from = value;
-        value = awaited;
-        awaited = standIn = null;
-        if (from !== value) {
-          store.set({ value });
-        }
-      }
-      const streamed = awaited !== null && value === awaited && !!list[0].el.ownerDocument.getElementById(
-        `${id}-tab-${idPart(awaited)}`
-      );
-      if (!controlled() && !has(value) && !streamed) {
-        const first = list.find(enabled);
-        if (first && initial) {
-          standIn = awaited === null ? null : first.key;
-          store.set({ value: first.key });
-        } else if (first) {
-          change("value", first.key, { reason: "item-removed" });
-        }
-      }
-    }
-    for (const listener of tabsChanged) {
-      listener();
-    }
-  }
-  function shows(state, key) {
-    if (checked || state.value !== null || controlled()) {
-      return state.value === key;
-    }
-    const tab = props("tab", key);
-    return !!tab && roving.tabIndex(state, { key, props: tab }) === "0";
-  }
-  function reveal(value) {
-    const list = element("list");
-    const tab = value === null ? void 0 : element("tab", value);
-    if (!list || !tab) {
-      return;
-    }
-    if (list.scrollWidth <= list.clientWidth && list.scrollHeight <= list.clientHeight) {
-      return;
-    }
-    const rect = layoutBox(tab, list);
-    const rtl = isRTL(list);
-    const scrolled = scrollToShow(
-      rtl ? -list.scrollLeft : list.scrollLeft,
-      list.clientWidth,
-      rtl ? list.clientWidth - rect.left - rect.width : rect.left,
-      rect.width
-    );
-    list.scrollLeft = rtl ? -scrolled : scrolled;
-    list.scrollTop = scrollToShow(
-      list.scrollTop,
-      list.clientHeight,
-      rect.top,
-      rect.height
-    );
-  }
-  let arriving;
-  function arrived(key, el) {
-    if (arriving?.value !== key || store.get().value !== key) {
-      return;
-    }
-    const { from } = arriving;
-    arriving = void 0;
-    const to = el.getBoundingClientRect();
-    store.set({
-      direction: directionBetween(
-        from,
-        to,
-        store.get().orientation
-      )
-    });
-    reveal(key);
-  }
-  function selecting(state, value) {
-    const from = state.value;
-    const rect = (key) => key === null ? void 0 : element("tab", key)?.getBoundingClientRect();
-    const start = rect(from);
-    arriving = value !== null && start && !element("tab", value) ? { value, from: start } : void 0;
-    return {
-      direction: directionBetween(
-        start,
-        rect(value),
-        state.orientation
-      ),
-      exiting: [
-        ...state.exiting.filter((key) => key !== value),
-        ...from !== null && panels.has(from) && !state.exiting.includes(from) ? [from] : []
-      ]
-    };
-  }
-  deriveFromOptions(
-    context,
-    ["direction", "exiting", "kept", "stop"],
-    (synced, state) => {
-      if (!("value" in synced) || synced.value === state.value) {
-        return;
-      }
-      const value = synced.value ?? null;
-      const stop = roving.stopFor((tab) => tab.key === value);
-      const left = value === agentOn ? null : state.value;
-      agentOn = value === agentOn ? agentOn : null;
-      return {
-        ...selecting(state, value),
-        ...stop !== void 0 && { stop },
-        ...left !== null && state.kept.includes(left) && {
-          kept: state.kept.filter((key) => key !== left)
-        }
-      };
-    }
-  );
-  let previous = store.get().value;
-  store.subscribe(() => {
-    const state = store.get();
-    if (state.value === previous) {
-      return;
-    }
-    const from = previous;
-    previous = state.value;
-    if (state.value !== standIn) {
-      awaited = null;
-    }
-    changed = true;
-    store.set(selecting({ ...state, value: from }, state.value));
-    roving.check();
-    reveal(state.value);
-  });
-  const release = (key) => {
-    const { kept } = store.get();
-    if (kept.includes(key)) {
-      store.set({ kept: kept.filter((value) => value !== key) });
-    }
-  };
-  function select(value, { reason = "imperative", event } = {}) {
-    if (value !== null && props("tab", value)?.disabled) {
-      return false;
-    }
-    const { value: from, kept } = store.get();
-    const leaves = from !== null && from !== value;
-    const agent = resolveSource(reason) === "agent";
-    const was = agentOn;
-    const keeps = leaves && agent && from !== was && !kept.includes(from);
-    if (keeps) {
-      store.set({ kept: [...kept, from] });
-    }
-    agentOn = agent ? value : null;
-    if (!change("value", value, { reason, event })) {
-      agentOn = was;
-      if (keeps) {
-        release(from);
-      }
-      return false;
-    }
-    if (leaves && !agent) {
-      release(from);
-    }
-    return true;
-  }
-  const api = {
-    getValue: () => store.get().value,
-    setValue: select,
-    select,
-    // Moves focus to the tab that holds the tab stop, the selected one unless it left.
-    focus: () => roving.focus(),
-    internal: {
-      id,
-      options,
-      orientation,
-      shows,
-      isChanged: () => changed,
-      listElement: () => element("list"),
-      tabElement: (value) => element("tab", value),
-      onTabsChange(listener) {
-        tabsChanged.add(listener);
-        return () => tabsChanged.delete(listener);
-      },
-      roving,
-      registerPanel(key) {
-        panels.add(key);
-        store.set({ panels: [...panels] });
-        return () => {
-          panels.delete(key);
-          const { exiting } = store.get();
-          store.set({
-            panels: [...panels],
-            exiting: exiting.filter((value) => value !== key)
-          });
-        };
-      },
-      arrived,
-      setElement(key, el) {
-        const element2 = buttonElement(el);
-        const { elements: elements2 } = store.get();
-        if ((elements2[key] ?? "button") !== element2) {
-          store.set({ elements: { ...elements2, [key]: element2 } });
-        }
-      },
-      finishExit(key) {
-        store.set({
-          exiting: store.get().exiting.filter((value) => value !== key)
-        });
-      },
-      // How a press selects: as a press, or as the arrow key that clicked a link tab.
-      pressDetails: (event) => navigation2 ? { reason: "list-navigation", event: navigation2 } : { reason: "item-press", event },
-      onKeyDown(event) {
-        if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) {
-          return;
-        }
-        const current = tabs2().find((tab) => tab.el === event.target);
-        if (!current) {
-          return;
-        }
-        const el = current.el;
-        if (event.key === "Enter" || event.key === " ") {
-          const native = el.tagName === "BUTTON" || event.key === "Enter" && el.matches("a[href]");
-          if (native) {
-            return;
-          }
-          event.preventDefault();
-          if (el.matches("a[href]")) {
-            el.click();
-          } else if (enabled(current)) {
-            select(current.key, { reason: "item-press", event });
-          }
-          return;
-        }
-        const moved = roving.keydown(event, el);
-        const next = moved && moved.key !== moved.from ? tabs2().find((tab) => tab.key === moved.key) : void 0;
-        if (!next || options().activation === "manual" || !enabled(next)) {
-          return;
-        }
-        if (next.el.matches("a[href]")) {
-          navigation2 = event;
-          try {
-            next.el.click();
-          } finally {
-            navigation2 = void 0;
-          }
-        } else {
-          select(next.key, { reason: "list-navigation", event });
-        }
-      }
-    }
-  };
-  return api;
-}
-var tabsApi = tabsApiBody;
-var rendered = (el) => !el.closest("[inert]") && (el.checkVisibility?.({ visibilityProperty: true }) ?? !el.closest("[hidden]"));
-var findable = (state, props) => props.hiddenUntilFound ?? state.hiddenUntilFound;
-var tabsPrimitive = /* @__PURE__ */ definePrimitive({
-  name: "tabs",
-  options: {
-    value: "string",
-    defaultValue: "string",
-    onValueChange: "callback",
-    orientation: "string",
-    activation: "string",
-    loop: "boolean",
-    hiddenUntilFound: "boolean",
-    controller: "value"
-  },
-  state: (options) => ({
-    value: options.defaultValue ?? null,
-    orientation: orientationOf(options.orientation, "horizontal"),
-    hiddenUntilFound: options.hiddenUntilFound ?? false,
-    direction: "none",
-    exiting: [],
-    kept: [],
-    stop: null,
-    panels: [],
-    elements: {}
-  }),
-  live: ["panels"],
-  sync: (options) => ({
-    orientation: orientationOf(options.orientation, "horizontal"),
-    hiddenUntilFound: options.hiddenUntilFound ?? false,
-    ...options.value === void 0 ? {} : { value: options.value }
-  }),
-  api: tabsApi,
-  slots: (slot) => ({
-    root: slot({
-      state: (state, { api }) => ({
-        value: state.value,
-        orientation: api.internal.orientation(),
-        direction: state.direction
-      }),
-      attrs: (state, { api }) => ({
-        "data-orientation": api.internal.orientation(),
-        "data-activation-direction": state.direction
-      })
-    }),
-    list: slot({
-      role: "tablist",
-      keys: (state) => [
-        ...state.orientation === "vertical" ? ["ArrowUp", "ArrowDown"] : ["ArrowLeft", "ArrowRight"],
-        "Home",
-        "End",
-        "Enter",
-        " "
-      ],
-      state: (state, { api }) => ({ orientation: api.internal.orientation() }),
-      attrs: (state, { api }) => ({
-        "aria-orientation": api.internal.orientation() === "vertical" ? "vertical" : void 0,
-        "data-orientation": api.internal.orientation(),
-        "data-activation-direction": state.direction
-      }),
-      on: {
-        keydown: (event, { api }) => api.internal.onKeyDown(event)
-      }
-    }),
-    tab: slot({
-      role: "tab",
-      focus: "roving",
-      props: { value: "string", disabled: "boolean" },
-      // Until there's a stop, the selected tab holds it, or with nothing
-      // selected, the first enabled one claims it: those hear a change to null.
-      // Tabs never read which panels are exiting, which changes on every
-      // switch, and point only at their own panel.
-      selects: selects({
-        value: ({ key }) => [key, null],
-        stop: ({ key }) => [key, null],
-        exiting: [],
-        kept: [],
-        panels: ({ key }) => [key],
-        elements: ({ key }) => [key]
-      }),
-      state: (state, { key, props, api }) => ({
-        selected: api.internal.shows(state, key),
-        disabled: !!props.disabled
-      }),
-      attrs: (state, part) => {
-        const { id, key, props, api } = part;
-        const selected = api.internal.shows(state, key);
-        return {
-          id: `${id}-tab-${idPart(key)}`,
-          // On a link, `type` names the linked file's kind, so only a button gets one.
-          type: (state.elements[key] ?? "button") === "button" ? "button" : void 0,
-          tabindex: api.internal.roving.tabIndex(state, part),
-          "aria-selected": String(selected),
-          "aria-disabled": props.disabled ? "true" : void 0,
-          "data-selected": selected ? "" : void 0,
-          "data-disabled": props.disabled ? "" : void 0,
-          "data-orientation": api.internal.orientation(),
-          "data-activation-direction": state.direction
-        };
-      },
-      // Only panels in the page can be pointed at.
-      live: live((state, { id, key }) => ({
-        "aria-controls": state.panels.includes(key) ? `${id}-panel-${idPart(key)}` : void 0
-      })),
-      press({ api, el, key, props }, event) {
-        if (props.disabled) {
-          event?.preventDefault();
-          return;
-        }
-        if (opensElsewhere(event, el)) {
-          return;
-        }
-        if (el && document.activeElement !== el) {
-          el.focus({ preventScroll: true });
-        }
-        api.select(key, api.internal.pressDetails(event));
-      },
-      bind(el, part) {
-        part.api.internal.setElement(part.key, el);
-        part.api.internal.arrived(part.key, el);
-        return part.api.internal.roving.bind(el, part);
-      }
-    }),
-    "tab-icon": slot(
-      itemIconPart({
-        component: "tabs",
-        item: '[role="tab"]',
-        list: '[role="tablist"]'
-      })
-    ),
-    indicator: slot({
-      role: "presentation",
-      props: { followHover: "boolean" },
-      state: (state, { api }) => ({
-        orientation: api.internal.orientation(),
-        direction: state.direction
-      }),
-      attrs: (state, { api }) => ({
-        "data-orientation": api.internal.orientation(),
-        "data-activation-direction": state.direction
-      }),
-      bind(el, part) {
-        const { api, store } = part;
-        let value = store.get().value;
-        return bindIndicator({
-          followHover: () => !!part.props.followHover,
-          list: () => api.internal.listElement() ?? el.parentElement,
-          active: () => {
-            const { value: value2 } = store.get();
-            return value2 === null ? void 0 : api.internal.tabElement(value2);
-          },
-          itemSelector: '[role="tab"]',
-          subscribe(remeasure) {
-            const unsubscribe = store.subscribe(() => {
-              if (store.get().value === value) {
-                return;
-              }
-              value = store.get().value;
-              el.setAttribute(
-                "data-activation-direction",
-                store.get().direction
-              );
-              remeasure();
-            });
-            const offTabsChange = api.internal.onTabsChange(remeasure);
-            return () => {
-              unsubscribe();
-              offTabsChange();
-            };
-          },
-          write: (box) => writeIndicator(el, box)
-        });
-      }
-    }),
-    panel: slot({
-      role: "tabpanel",
-      props: {
-        value: "string",
-        keepMounted: "boolean",
-        hiddenUntilFound: "boolean"
-      },
-      // Panels never read the tab stop, which moves with every arrow key, or
-      // which panels are in the page, and only ask whether they're exiting.
-      // The one showing through the claim hears a change to or from null.
-      selects: selects({
-        value: ({ key }) => [key, null],
-        stop: [],
-        exiting: ({ key }) => [key],
-        kept: ({ key }) => [key],
-        panels: [],
-        elements: []
-      }),
-      present: (state, { key, props, api }) => !!props.keepMounted || findable(state, props) || api.internal.shows(state, key) || state.exiting.includes(key) || state.kept.includes(key),
-      state: (state, { key, api }) => ({
-        selected: api.internal.shows(state, key)
-      }),
-      attrs: (state, { id, key, props, api }) => ({
-        id: `${id}-panel-${idPart(key)}`,
-        "aria-labelledby": `${id}-tab-${idPart(key)}`,
-        ...hiddenAttrs(
-          api.internal.shows(state, key) || state.exiting.includes(key),
-          findable(state, props)
-        ),
-        "data-selected": api.internal.shows(state, key) ? "" : void 0,
-        "data-orientation": api.internal.orientation(),
-        "data-activation-direction": state.direction
-      }),
-      bind(el, part) {
-        const { api, key, store } = part;
-        const cleanups = [api.internal.registerPanel(key)];
-        const found = bindFindable(el, {
-          shown: () => api.internal.shows(store.get(), key) || store.get().exiting.includes(key),
-          findable: () => findable(store.get(), part.props),
-          reveal: (event) => api.select(key, { reason: "find-in-page", event })
-        });
-        cleanups.push(
-          found,
-          subscribe(part, found.check),
-          onProps(part, found.check)
-        );
-        const tabStop = bindTabStop(el, () => true);
-        cleanups.push(tabStop.stop);
-        let stop;
-        let selected = api.internal.shows(store.get(), key);
-        if (selected && api.internal.isChanged()) {
-          stop = animateIn(el);
-        }
-        cleanups.push(
-          subscribe(part, () => {
-            const { exiting } = store.get();
-            if (api.internal.shows(store.get(), key) === selected) {
-              return;
-            }
-            selected = !selected;
-            stop?.();
-            stop = void 0;
-            el.toggleAttribute("data-selected", selected);
-            if (selected) {
-              stop = animateIn(el);
-            } else if (exiting.includes(key)) {
-              stop = animateOut(el, () => {
-                stop = void 0;
-                api.internal.finishExit(key);
-              });
-            }
-          })
-        );
-        cleanups.push(() => stop?.());
-        return () => cleanups.forEach((cleanup) => cleanup());
-      }
-    })
-  }),
-  agent: { actions: ["setValue"], closed: true, reveals: true }
-});
-var tabs = tabsPrimitive;
-
-// node_modules/@ui-sdk/react/dist/tabs.js
-var parts = createParts(tabs, {
-  root: "div",
-  list: "div",
-  tab: "button",
-  "tab-icon": "span",
-  indicator: "span",
-  panel: "div"
-});
-var Tabs = parts.Root;
-var TabsList = parts.List;
-var TabsTab = parts.Tab;
-var TabsTabIcon = parts.TabIcon;
-var TabsIndicator = parts.Indicator;
-var TabsPanel = parts.Panel;
-
-// src/desktop/componentes/Abas.tsx
-var import_jsx_runtime = __toESM(require_jsx_runtime(), 1);
-function GrupoDeAbas({ inicial, valor, aoMudar, className, children }) {
-  return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
-    Tabs,
-    {
-      value: valor,
-      defaultValue: valor === void 0 ? inicial : void 0,
-      onValueChange: (id) => typeof id === "string" && aoMudar?.(id),
-      className,
-      children
-    }
-  );
-}
-var ABA = "tw:-mb-px tw:h-(--fx-aba) tw:border-b-2 tw:border-transparent tw:text-passo tw:text-muted tw:outline-none tw:hover:text-ink tw:focus-visible:shadow-foco tw:data-disabled:opacity-55 tw:data-selected:border-accent tw:data-selected:font-semibold tw:data-selected:text-ink";
-function ListaDeAbas({ rotulo, abas, className }) {
-  return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(TabsList, { "aria-label": rotulo, className: cx("tw:flex tw:shrink-0 tw:gap-5", className), children: abas.map((aba) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(TabsTab, { value: aba.id, disabled: aba.desabilitada, className: ABA, children: [
-    aba.rotulo,
-    aba.erros ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
-      "span",
-      {
-        "aria-label": aba.erros === 1 ? "1 campo com erro" : aba.erros + " campos com erro",
-        className: "tw:ml-1.5 tw:rounded-sm tw:bg-danger-soft tw:px-1 tw:text-cromado-rotulo tw:font-semibold tw:text-danger tw:tabular-nums",
-        children: aba.erros
-      }
-    ) : null
-  ] }, aba.id)) });
-}
-function PainelDeAba({ id, manterMontada, className, children }) {
-  return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(TabsPanel, { value: id, keepMounted: manterMontada, className: cx("tw:outline-none", className), children });
-}
-function Abas({ rotulo, abas, inicial, valor, aoMudar, manterMontadas }) {
-  return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(GrupoDeAbas, { valor, inicial: inicial ?? abas[0]?.id, aoMudar, className: "tw:flex tw:min-h-0 tw:flex-1 tw:flex-col", children: [
-    /* @__PURE__ */ (0, import_jsx_runtime.jsx)(ListaDeAbas, { rotulo, abas, className: "tw:border-b tw:border-line" }),
-    abas.map((aba) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
-      PainelDeAba,
-      {
-        id: aba.id,
-        manterMontada: manterMontadas,
-        className: "tw:-mx-1 tw:min-h-0 tw:flex-1 tw:overflow-auto tw:px-1 tw:pt-3 tw:pb-1",
-        children: aba.conteudo
-      },
-      aba.id
-    ))
-  ] });
-}
-
-// node_modules/@ui-sdk/core/dist/foundation/date/plain-date.js
-var firstDay = toDays(1, 1, 1);
-var lastDay = toDays(9999, 12, 31);
-function isISODate(value) {
-  return typeof value === "string" && dateParts(value) !== void 0;
-}
-function dateParts(date) {
-  const match = date ? /^(\d{4})-(\d{2})-(\d{2})$/.exec(date) : null;
-  if (!match) {
-    return void 0;
-  }
-  const parts5 = {
-    year: Number(match[1]),
-    month: Number(match[2]),
-    day: Number(match[3])
-  };
-  return isRealDate(parts5) ? parts5 : void 0;
-}
-function isoDate(year, month, day) {
-  const parts5 = { year, month, day };
-  return isRealDate(parts5) ? format(parts5) : void 0;
-}
-function daysInMonth(year, month) {
-  return month === 2 && isLeapYear(year) ? 29 : monthLengths[month - 1] ?? 0;
-}
-var monthLengths = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
-function addDays(date, days) {
-  return fromDays(clampDays(daysOf(date) + days));
-}
-function addMonths(date, months2) {
-  const { year, month, day } = partsOf(date);
-  const index = year * 12 + month - 1 + months2;
-  const nextYear = Math.floor(index / 12);
-  if (nextYear < 1) {
-    return format(fromDayNumber(firstDay));
-  }
-  if (nextYear > 9999) {
-    return format(fromDayNumber(lastDay));
-  }
-  const nextMonth = index - nextYear * 12 + 1;
-  return format({
-    year: nextYear,
-    month: nextMonth,
-    day: Math.min(day, daysInMonth(nextYear, nextMonth))
-  });
-}
-function addYears(date, years) {
-  return addMonths(date, years * 12);
-}
-function daysBetween(from, to) {
-  return daysOf(to) - daysOf(from);
-}
-function weekday(date) {
-  return ((daysOf(date) + 4) % 7 + 7) % 7;
-}
-function startOfWeek(date, weekStartsOn = 0) {
-  return addDays(date, -((weekday(date) - weekStartsOn + 7) % 7));
-}
-function endOfWeek(date, weekStartsOn = 0) {
-  return addDays(startOfWeek(date, weekStartsOn), 6);
-}
-function startOfMonth(date) {
-  return `${date.slice(0, 8)}01`;
-}
-function endOfMonth(date) {
-  const { year, month } = partsOf(date);
-  return format({ year, month, day: daysInMonth(year, month) });
-}
-function clampDate(date, min, max) {
-  if (min && date < min) {
-    return min;
-  }
-  if (max && date > max) {
-    return max;
-  }
-  return date;
-}
-function monthGrid(month, options = {}) {
-  const first = startOfMonth(month);
-  const start = daysOf(startOfWeek(first, options.weekStartsOn ?? 0));
-  const end = daysOf(endOfMonth(first));
-  const count = options.fixedWeeks === false ? Math.ceil((end - start + 1) / 7) : 6;
-  const weeks = [];
-  for (let row = 0; row < count; row++) {
-    const week = [];
-    for (let column = 0; column < 7; column++) {
-      week.push(fromDays(clampDays(start + row * 7 + column)));
-    }
-    weeks.push(week);
-  }
-  return weeks;
-}
-function toDays(year, month, day) {
-  const shifted = month <= 2 ? year - 1 : year;
-  const era = Math.floor(shifted / 400);
-  const yearOfEra = shifted - era * 400;
-  const dayOfYear = Math.floor((153 * ((month + 9) % 12) + 2) / 5) + day - 1;
-  const dayOfEra = yearOfEra * 365 + Math.floor(yearOfEra / 4) - Math.floor(yearOfEra / 100) + dayOfYear;
-  return era * 146097 + dayOfEra - 719468;
-}
-function fromDayNumber(days) {
-  const shifted = days + 719468;
-  const era = Math.floor(shifted / 146097);
-  const dayOfEra = shifted - era * 146097;
-  const yearOfEra = Math.floor(
-    (dayOfEra - Math.floor(dayOfEra / 1460) + Math.floor(dayOfEra / 36524) - Math.floor(dayOfEra / 146096)) / 365
-  );
-  const dayOfYear = dayOfEra - (365 * yearOfEra + Math.floor(yearOfEra / 4) - Math.floor(yearOfEra / 100));
-  const shiftedMonth = Math.floor((5 * dayOfYear + 2) / 153);
-  const month = shiftedMonth < 10 ? shiftedMonth + 3 : shiftedMonth - 9;
-  const day = dayOfYear - Math.floor((153 * shiftedMonth + 2) / 5) + 1;
-  return { year: yearOfEra + era * 400 + (month <= 2 ? 1 : 0), month, day };
-}
-var fromDays = (days) => format(fromDayNumber(days));
-var clampDays = (days) => Math.min(Math.max(days, firstDay), lastDay);
-function partsOf(date) {
-  const parts5 = dateParts(date);
-  if (!parts5) {
-    throw new RangeError(`"${date}" is not an ISO date (YYYY-MM-DD).`);
-  }
-  return parts5;
-}
-function daysOf(date) {
-  const { year, month, day } = partsOf(date);
-  return toDays(year, month, day);
-}
-var isLeapYear = (year) => year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0);
-function isRealDate({ year, month, day }) {
-  return Number.isInteger(year) && Number.isInteger(month) && Number.isInteger(day) && year >= 1 && year <= 9999 && month >= 1 && month <= 12 && day >= 1 && day <= daysInMonth(year, month);
-}
-var pad = (value, length) => String(value).padStart(length, "0");
-function format({ year, month, day }) {
-  return `${pad(year, 4)}-${pad(month, 2)}-${pad(day, 2)}`;
-}
-
-// node_modules/@ui-sdk/core/dist/components/calendar/calendar-model.js
-function matchesDate(date, matchers) {
-  if (!matchers) {
-    return false;
-  }
-  const list = Array.isArray(matchers) ? matchers : [matchers];
-  return list.some((matcher) => matchesOne(date, matcher));
-}
-function matchesOne(date, matcher) {
-  if (typeof matcher === "string") {
-    return date === matcher;
-  }
-  if (typeof matcher === "function") {
-    return matcher(date);
-  }
-  if ("from" in matcher) {
-    return date >= matcher.from && date <= matcher.to;
-  }
-  if ("weekday" in matcher) {
-    return matcher.weekday.includes(weekday(date));
-  }
-  if ("before" in matcher) {
-    return date < matcher.before;
-  }
-  return date > matcher.after;
-}
-var monthOf = (date) => date.slice(0, 7);
-var addMonthsTo = (month, months2) => monthOf(addMonths(`${month}-01`, months2));
-var isISOMonth = (value) => typeof value === "string" && /^\d{4}-\d{2}$/.test(value) && isISODate(`${value}-01`);
-function selectedDates(value) {
-  if (typeof value === "string") {
-    return isISODate(value) ? [value] : [];
-  }
-  if (!Array.isArray(value)) {
-    return [];
-  }
-  return value.filter(isISODate).sort();
-}
-function normalizeValue(mode, value) {
-  const dates = selectedDates(value);
-  if (mode === "multiple") {
-    return [...new Set(dates)];
-  }
-  if (mode === "range") {
-    return dates.length === 2 ? [dates[0], dates[1]] : null;
-  }
-  return dates[0] ?? null;
-}
-function isAllowedRange(start, end, rules) {
-  const length = daysBetween(start, end) + 1;
-  if (rules.minDays !== void 0 && length < rules.minDays) {
-    return false;
-  }
-  if (rules.maxDays !== void 0 && length > rules.maxDays) {
-    return false;
-  }
-  if (rules.allowUnavailable) {
-    return true;
-  }
-  for (let date = start; date <= end; date = addDays(date, 1)) {
-    if (rules.isUnavailable(date)) {
-      return false;
-    }
-  }
-  return true;
-}
-function rangeTo(anchor, date, rules) {
-  const range = date < anchor ? [date, anchor] : [anchor, date];
-  return isAllowedRange(range[0], range[1], rules) ? range : null;
-}
-function pressRange(anchor, date, rules) {
-  if (anchor === null) {
-    return { anchor: date, value: void 0 };
-  }
-  const value = rangeTo(anchor, date, rules);
-  return value ? { anchor: null, value } : { anchor, value: void 0 };
-}
-function dateForKey(event, from, options) {
-  const back = options.rtl ? 1 : -1;
-  switch (event.key) {
-    case "ArrowLeft":
-      return addDays(from, back);
-    case "ArrowRight":
-      return addDays(from, -back);
-    case "ArrowUp":
-      return addDays(from, -7);
-    case "ArrowDown":
-      return addDays(from, 7);
-    case "Home":
-      return startOfWeek(from, options.weekStartsOn);
-    case "End":
-      return endOfWeek(from, options.weekStartsOn);
-    case "PageUp":
-      return event.shiftKey ? addYears(from, -1) : addMonths(from, -1);
-    case "PageDown":
-      return event.shiftKey ? addYears(from, 1) : addMonths(from, 1);
-  }
-}
-function moveDate(event, from, options) {
-  const to = dateForKey(event, from, options);
-  return to === void 0 ? void 0 : clampDate(to, options.min, options.max);
-}
-function monthToShow(date, first, count, pageBy) {
-  const target = monthOf(date);
-  const last = addMonthsTo(first, count - 1);
-  if (target >= first && target <= last) {
-    return first;
-  }
-  const offset = monthsBetween(first, target);
-  if (pageBy === "page") {
-    return addMonthsTo(first, Math.floor(offset / count) * count);
-  }
-  return target < first ? target : addMonthsTo(target, -(count - 1));
-}
-function monthsBetween(from, to) {
-  const [fromYear, fromMonth] = from.split("-").map(Number);
-  const [toYear, toMonth] = to.split("-").map(Number);
-  return (toYear - fromYear) * 12 + toMonth - fromMonth;
-}
-function gridWeeks(month, options) {
-  return monthGrid(`${month}-01`, options).map(
-    (week) => week.map((date) => {
-      const outside = monthOf(date) !== month;
-      const hidden = outside && (!options.showOutsideDays || (date < `${month}-01` ? !options.first : !options.last));
-      return { date, outside, hidden };
-    })
-  );
-}
-function visibleRange(first, count) {
-  return {
-    start: `${first}-01`,
-    end: addDays(`${addMonthsTo(first, count)}-01`, -1)
-  };
-}
-
-// node_modules/@ui-sdk/core/dist/foundation/date/week.js
-var regionDays = /* @__PURE__ */ new Map();
-for (const [day, regions] of [
-  [
-    0,
-    "AG AS BD BR BS BT BW BZ CA CO DM DO ET GT GU HK HN ID IL IN IS JM JP KE KH KR LA MH MM MO MT MX MZ NI NP PA PE PH PK PR PT PY SA SG SV TH TT TW UM US VE VI WS YE ZA ZW"
-  ],
-  [5, "MV"],
-  [6, "AF BH DJ DZ EG IQ IR JO KW LY OM QA SD SY"]
-]) {
-  for (const region of regions.split(" ")) {
-    regionDays.set(region, day);
-  }
-}
-var extensionDays = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"];
-var cache = /* @__PURE__ */ new Map();
-function firstDayOfWeek(locale) {
-  const key = locale ?? "";
-  let day = cache.get(key);
-  if (day === void 0) {
-    cache.set(key, day = resolveFirstDay(locale));
-  }
-  return day;
-}
-function resolveFirstDay(locale) {
-  let tag;
-  try {
-    tag = new Intl.Locale(
-      locale ?? new Intl.DateTimeFormat().resolvedOptions().locale
-    );
-  } catch {
-    return 1;
-  }
-  const extension = /-u(?:-[a-z0-9]{2,8})*?-fw-([a-z]{3})\b/i.exec(tag.toString())?.[1]?.toLowerCase();
-  if (extension && extensionDays.includes(extension)) {
-    return extensionDays.indexOf(extension);
-  }
-  const info = weekInfo(tag);
-  if (info) {
-    return info.firstDay % 7;
-  }
-  return regionDays.get(tag.maximize().region ?? "") ?? 1;
-}
-function weekInfo(tag) {
-  const locale = tag;
-  try {
-    return locale.getWeekInfo?.() ?? locale.weekInfo;
-  } catch {
-    return void 0;
-  }
-}
-
-// node_modules/@ui-sdk/core/dist/foundation/date/format.js
-var gregorianMonths = /* @__PURE__ */ new Set([
-  "gregory",
-  "iso8601",
-  "buddhist",
-  "japanese",
-  "roc"
-]);
-var formatters = /* @__PURE__ */ new Map();
-function dateFormatter(locale, options = {}) {
-  const key = `${locale ?? ""}|${JSON.stringify(options)}`;
-  let formatter = formatters.get(key);
-  if (!formatter) {
-    formatter = new Intl.DateTimeFormat(locale, { ...options, timeZone: "UTC" });
-    if (!gregorianMonths.has(formatter.resolvedOptions().calendar)) {
-      formatter = new Intl.DateTimeFormat(locale, {
-        ...options,
-        calendar: "gregory",
-        timeZone: "UTC"
-      });
-    }
-    formatters.set(key, formatter);
-  }
-  return formatter;
-}
-function utc(date) {
-  const parts5 = dateParts(date);
-  if (!parts5) {
-    throw new RangeError(`"${date}" is not an ISO date (YYYY-MM-DD).`);
-  }
-  const time = /* @__PURE__ */ new Date(0);
-  time.setUTCFullYear(parts5.year, parts5.month - 1, parts5.day);
-  return time;
-}
-function formatDate(date, locale, options = longDate) {
-  return dateFormatter(locale, options).format(utc(date));
-}
-function formatDateRange(start, end, locale, options = mediumDate) {
-  return dateFormatter(locale, options).formatRange(utc(start), utc(end)).replace(thinSpaces, " ");
-}
-function monthNames(locale, width = "long") {
-  const formatter = dateFormatter(locale, { month: width });
-  return Array.from(
-    { length: 12 },
-    (_, index) => formatter.format(Date.UTC(2026, index, 1))
-  );
-}
-function twoLetter(names) {
-  const graphemes = new Intl.Segmenter(void 0, { granularity: "grapheme" });
-  const cut = names.map(
-    (name) => Array.from(
-      graphemes.segment(name.replace(/\.$/, "")),
-      (part) => part.segment
-    ).slice(0, 2).join("")
-  );
-  return new Set(cut).size === names.length ? cut : names;
-}
-function weekdayNames(locale, width = "short", weekStartsOn = 0) {
-  const formatter = dateFormatter(locale, {
-    weekday: width === "two-letter" ? "short" : width
-  });
-  const names = Array.from(
-    { length: 7 },
-    (_, index) => formatter.format(Date.UTC(2026, 0, 4 + (weekStartsOn + index) % 7))
-  );
-  return width === "two-letter" ? twoLetter(names) : names;
-}
-function todayDate(timeZone) {
-  const parts5 = todayFormatter(timeZone).formatToParts(Date.now());
-  const read = (type) => parts5.find((part) => part.type === type).value;
-  return `${read("year").padStart(4, "0")}-${read("month")}-${read("day")}`;
-}
-var todayFormatters = /* @__PURE__ */ new Map();
-function todayFormatter(timeZone) {
-  const key = timeZone ?? "";
-  let formatter = todayFormatters.get(key);
-  if (!formatter) {
-    formatter = new Intl.DateTimeFormat("en-US-u-ca-gregory-nu-latn", {
-      timeZone,
-      year: "numeric",
-      month: "2-digit",
-      day: "2-digit"
-    });
-    todayFormatters.set(key, formatter);
-  }
-  return formatter;
-}
-var longDate = {
-  weekday: "long",
-  year: "numeric",
-  month: "long",
-  day: "numeric"
-};
-var mediumDate = {
-  year: "numeric",
-  month: "short",
-  day: "numeric"
-};
-var thinSpaces = /[\u2009\u202F]/g;
-
-// node_modules/@ui-sdk/core/dist/components/calendar/calendar-api.js
-var dateOrNull = (value) => isISODate(value) ? value : null;
-var calendarSettings = (options) => ({
-  mode: options.mode ?? "single",
-  min: dateOrNull(options.min),
-  max: dateOrNull(options.max),
-  unavailable: options.unavailable ?? null,
-  disabled: !!options.disabled,
-  readOnly: !!options.readOnly,
-  deselectable: !!options.deselectable,
-  months: Number.isFinite(options.months) ? Math.max(1, Math.floor(options.months)) : 1,
-  pageBy: options.pageBy ?? "month",
-  locale: options.locale ?? null,
-  weekStartsOn: options.weekStartsOn === void 0 ? null : (options.weekStartsOn % 7 + 7) % 7,
-  weekdayFormat: options.weekdayFormat ?? "short",
-  monthFormat: options.monthFormat ?? "long",
-  fixedWeeks: options.fixedWeeks ?? false,
-  showOutsideDays: options.showOutsideDays ?? true,
-  minDays: options.minDays,
-  maxDays: options.maxDays,
-  allowUnavailable: options.allowUnavailable ?? false
-});
-var weekStartOf = (state) => state.weekStartsOn ?? firstDayOfWeek(localeOf(state));
-var unavailableDate = (state, date) => matchesDate(date, state.unavailable);
-var outOfBounds = (state, date) => state.min !== null && date < state.min || state.max !== null && date > state.max;
-var blockedDate = (state, date) => outOfBounds(state, date) || unavailableDate(state, date);
-var sameDates = (a, b) => String(a) === String(b);
-var gridMonth = (state, offset) => addMonthsTo(state.month, offset ?? 0);
-var isOutside = (state, props) => monthOf(props.value) !== gridMonth(state, props.offset);
-var rangeRules = (state) => ({
-  minDays: state.minDays,
-  maxDays: state.maxDays,
-  allowUnavailable: state.allowUnavailable,
-  isUnavailable: (date) => unavailableDate(state, date)
-});
-function isPickable(state, value) {
-  if (isDisabled(state) || state.readOnly) {
-    return false;
-  }
-  const dates = selectedDates(normalizeValue(state.mode, value));
-  if ([value].flat().some((date) => date != null && !dates.includes(date)) || dates.some((date) => blockedDate(state, date))) {
-    return false;
-  }
-  return state.mode !== "range" || !dates.length || isAllowedRange(dates[0], dates[1], rangeRules(state));
-}
-var refusedEnd = (state, date) => state.mode === "range" && state.anchor !== null && date !== state.anchor && rangeTo(state.anchor, date, rangeRules(state)) === null;
-function initialMonth(options, value) {
-  if (isISOMonth(options.month)) {
-    return options.month;
-  }
-  if (isISOMonth(options.defaultMonth)) {
-    return options.defaultMonth;
-  }
-  const [selected] = selectedDates(value);
-  if (selected) {
-    return monthOf(selected);
-  }
-  const today = dateOrNull(options.today) ?? todayDate(options.timeZone);
-  return monthOf(
-    clampDate(today, dateOrNull(options.min), dateOrNull(options.max))
-  );
-}
-function shownRange(state) {
-  if (state.mode !== "range") {
-    return null;
-  }
-  if (state.anchor !== null) {
-    const preview = state.hover === null ? null : rangeTo(state.anchor, state.hover, rangeRules(state));
-    return preview ?? [state.anchor, state.anchor];
-  }
-  return state.value;
-}
-var preferredFor;
-function preferredDate(state) {
-  if (preferredFor?.state === state) {
-    return preferredFor.date;
-  }
-  const { start, end } = visibleRange(state.month, state.months);
-  const shows = (date2) => date2 >= start && date2 <= end && !blockedDate(state, date2);
-  let date = selectedDates(state.value).find(shows) ?? (state.today !== null && shows(state.today) ? state.today : void 0);
-  if (date === void 0) {
-    const first = clampDate(start, state.min, state.max);
-    date = first;
-    for (let day = first; day <= end; day = addDays(day, 1)) {
-      if (!blockedDate(state, day)) {
-        date = day;
-        break;
-      }
-    }
-  }
-  preferredFor = { state, date };
-  return date;
-}
-function headingLabel(state) {
-  const locale = localeOf(state);
-  const options = { month: state.monthFormat, year: "numeric" };
-  const first = `${state.month}-01`;
-  if (state.months === 1) {
-    return formatDate(first, locale, options);
-  }
-  return formatDateRange(
-    first,
-    `${addMonthsTo(state.month, state.months - 1)}-01`,
-    locale,
-    options
-  );
-}
-var selectCache = /* @__PURE__ */ new Map();
-function selectState(state, kind) {
-  const locale = localeOf(state);
-  const key = `${kind}|${state.month}|${locale}|${state.monthFormat}|${state.min}|${state.max}|${isDisabled(state)}`;
-  let cached = selectCache.get(key);
-  if (!cached) {
-    if (selectCache.size > 50) {
-      selectCache.clear();
-    }
-    selectCache.set(key, cached = buildSelectState(state, kind, locale));
-  }
-  return cached;
-}
-function buildSelectState(state, kind, locale) {
-  const year = Number(state.month.slice(0, 4));
-  const first = state.min && monthOf(state.min);
-  const last = state.max && monthOf(state.max);
-  const months2 = kind === "month";
-  const from = months2 ? 1 : Math.min(year, first ? Number(first.slice(0, 4)) : year - 10);
-  const to = months2 ? 12 : Math.max(year, last ? Number(last.slice(0, 4)) : year + 10);
-  const names = monthNames(locale, state.monthFormat);
-  const format2 = dateFormatter(locale, { year: "numeric" });
-  const select = {
-    value: months2 ? Number(state.month.slice(5, 7)) : year,
-    options: Array.from({ length: to - from + 1 }, (_, index) => {
-      const value = from + index;
-      const month = `${year}-${String(value).padStart(2, "0")}`;
-      return {
-        value,
-        // `setUTCFullYear` keeps years below 100 as they are, which `Date.UTC` doesn't.
-        label: months2 ? names[index] : format2.format((/* @__PURE__ */ new Date(0)).setUTCFullYear(value, 0, 1)),
-        disabled: months2 && (!!first && month < first || !!last && month > last)
-      };
-    }),
-    disabled: isDisabled(state)
-  };
-  return select;
-}
-function selectedMonth(state, kind, picked) {
-  const [year, month] = state.month.split("-");
-  const target = kind === "month" ? `${year}-${String(picked).padStart(2, "0")}` : `${String(picked).padStart(4, "0")}-${month}`;
-  if (state.min !== null && target < monthOf(state.min)) {
-    return monthOf(state.min);
-  }
-  if (state.max !== null && target > monthOf(state.max)) {
-    return monthOf(state.max);
-  }
-  return target;
-}
-function stepTarget(state, direction) {
-  const by = state.pageBy === "page" ? state.months : 1;
-  const month = addMonthsTo(state.month, direction * by);
-  const disabled = isDisabled(state) || (direction < 0 ? state.min !== null && monthOf(state.min) >= state.month : state.max !== null && monthOf(state.max) <= addMonthsTo(state.month, state.months - 1));
-  return { month, disabled };
-}
-var grids = /* @__PURE__ */ new Map();
-function gridState(state, offset) {
-  const month = gridMonth(state, offset);
-  const weekStartsOn = weekStartOf(state);
-  const locale = localeOf(state);
-  const first = offset === 0;
-  const last = offset === state.months - 1;
-  const key = `${month}|${locale}|${state.monthFormat}|${weekStartsOn}|${state.fixedWeeks}|${state.showOutsideDays}|${first}|${last}`;
-  let grid = grids.get(key);
-  if (!grid) {
-    if (grids.size > 50) {
-      grids.clear();
-    }
-    grid = {
-      month,
-      label: formatDate(`${month}-01`, locale, {
-        month: state.monthFormat,
-        year: "numeric"
-      }),
-      weekdays: Array.from(
-        { length: 7 },
-        (_, index) => (weekStartsOn + index) % 7
-      ),
-      weeks: gridWeeks(month, {
-        weekStartsOn,
-        fixedWeeks: state.fixedWeeks,
-        showOutsideDays: state.showOutsideDays,
-        first,
-        last
-      })
-    };
-    grids.set(key, grid);
-  }
-  return grid;
-}
-function dayState(state, props) {
-  const date = props.value;
-  const range = shownRange(state);
-  const selected = range ? date >= range[0] && date <= range[1] : state.mode === "multiple" ? state.value.includes(date) : state.value === date;
-  return {
-    date,
-    label: dateFormatter(localeOf(state), { day: "numeric" }).format(
-      Date.UTC(2e3, 0, Number(date.slice(8)))
-    ),
-    selected,
-    today: state.today === date,
-    outside: isOutside(state, props),
-    disabled: isDisabled(state) || blockedDate(state, date) || refusedEnd(state, date),
-    unavailable: unavailableDate(state, date),
-    rangeStart: !!range && range[0] === date,
-    rangeEnd: !!range && range[1] === date,
-    inRange: selected && !!range
-  };
-}
-function calendarApi(shared, hooks = {}) {
-  const context = shared;
-  const { store, options, element } = context;
-  const change = createChange(context);
-  const roving = createRovingFocus(context, {
-    slot: "day",
-    key: "focused",
-    // Unavailable dates stay focusable, as the date picker pattern asks; they just can't be picked.
-    disabled: (day) => blockedDate(store.get(), day.key),
-    // Days of the months around a grid show it, but focus moves through each
-    // grid's own. Days past min and max can't take focus at all.
-    focusable: (day) => !isDisabled(store.get()) && !isOutside(store.get(), day.props) && !outOfBounds(store.get(), day.key),
-    preferred: (day) => day.key === preferredDate(store.get()),
-    claims: (state, day) => !isOutside(state, day.props) && day.key === preferredDate(state),
-    move: (event, { from, rtl }) => {
-      if (event.ctrlKey || event.metaKey) {
-        return;
-      }
-      const state = store.get();
-      const to = moveDate(event, from.key, {
-        rtl,
-        weekStartsOn: weekStartOf(state),
-        min: state.min,
-        max: state.max
-      });
-      return to === void 0 || moveFocus(to, "list-navigation", event) ? to : from.key;
-    }
-  });
-  const recovery = createFocusRecovery({
-    fallback: (lost) => element("day", lost.key)
-  });
-  let approved = null;
-  let pointer;
-  let refused = null;
-  function moveFocus(date, reason, event) {
-    if (date === store.get().focused) {
-      return true;
-    }
-    if (dispatch(context, "onFocusedChange", date, { reason, event })) {
-      return false;
-    }
-    approved = date;
-    return true;
-  }
-  function focusLanded(date, event) {
-    const from = store.get().focused;
-    const press = pointer;
-    pointer = void 0;
-    if (date === approved) {
-      approved = null;
-    } else if (date !== from && from !== null && dispatch(
-      context,
-      "onFocusedChange",
-      date,
-      press ? { reason: "item-press", event: press } : { reason: "focus-in", event }
-    )) {
-      event.stopImmediatePropagation();
-      if (press) {
-        refused = date;
-      }
-      roving.focus(from);
-    }
-  }
-  function setAnchor(anchor, hover, reason, event) {
-    if (anchor !== store.get().anchor && dispatch(context, "onAnchorChange", anchor, { reason, event })) {
-      return false;
-    }
-    store.set({ anchor, hover });
-    return true;
-  }
-  function setMonth(month, reason, event) {
-    if (!isISOMonth(month)) {
-      return false;
-    }
-    return change("month", month, { reason, event });
-  }
-  function setValue(value, reason, event) {
-    const state = store.get();
-    return change("value", normalizeValue(state.mode, value), { reason, event });
-  }
-  function reveal(date, reason, event) {
-    const state = store.get();
-    const first = monthToShow(date, state.month, state.months, state.pageBy);
-    if (first !== state.month) {
-      setMonth(first, reason, event);
-    }
-  }
-  function step(direction, reason, event) {
-    const target = stepTarget(store.get(), direction);
-    return !target.disabled && setMonth(target.month, reason, event);
-  }
-  function pick(date, event) {
-    const state = store.get();
-    if (isDisabled(state) || state.readOnly || blockedDate(state, date)) {
-      return;
-    }
-    if (state.mode === "multiple") {
-      const value = state.value;
-      setValue(
-        value.includes(date) ? value.filter((selected) => selected !== date) : [...value, date],
-        "item-press",
-        event
-      );
-    } else if (state.mode === "range") {
-      const pressed = pressRange(state.anchor, date, rangeRules(state));
-      if (!setAnchor(
-        pressed.anchor,
-        pressed.anchor === null ? null : date,
-        "item-press",
-        event
-      )) {
-        return;
-      }
-      if (pressed.value && (setValue(pressed.value, "item-press", event) || sameDates(store.get().value, pressed.value))) {
-        hooks.picked?.(event);
-      }
-    } else if (state.deselectable && state.value === date) {
-      setValue(null, "item-press", event);
-    } else if (setValue(date, "item-press", event) || store.get().value === date) {
-      hooks.picked?.(event);
-    }
-  }
-  const api = {
-    getValue: () => store.get().value,
-    setValue: (value, {
-      reason = "imperative",
-      event
-    } = {}) => isPickable(store.get(), value) && setValue(value, reason, event),
-    getMonth: () => store.get().month,
-    setMonth: (month, {
-      reason = "imperative",
-      event
-    } = {}) => setMonth(month, reason, event),
-    previous: ({
-      reason = "imperative",
-      event
-    } = {}) => step(-1, reason, event),
-    next: ({
-      reason = "imperative",
-      event
-    } = {}) => step(1, reason, event),
-    focus(date) {
-      if (date === void 0) {
-        return roving.focus(store.get().focused ?? void 0);
-      }
-      if (!isISODate(date)) {
-        return;
-      }
-      const state = store.get();
-      const target = clampDate(date, state.min, state.max);
-      if (!moveFocus(target, "imperative")) {
-        return;
-      }
-      reveal(target, "imperative");
-      roving.focus(target);
-    },
-    internal: {
-      roving,
-      recovery,
-      focusLanded,
-      setValue,
-      setMonth,
-      reveal,
-      // A press on a day, or Enter or Space on one. A day of another month turns the months to it.
-      press(props, event, el) {
-        const state = store.get();
-        if (isDisabled(state)) {
-          return;
-        }
-        if (el && !isOutside(state, props) && !outOfBounds(state, props.value) && el.ownerDocument.activeElement !== el && // Only the refused press's own click counts clicks; a script's click() on that day still focuses it.
-        (refused !== props.value || !event?.detail)) {
-          el.focus({ preventScroll: true });
-        }
-        pointer = void 0;
-        refused = null;
-        pick(props.value, event);
-        if (isOutside(store.get(), props) && !outOfBounds(state, props.value) && moveFocus(props.value, "item-press", event)) {
-          reveal(props.value, "item-press", event);
-          roving.focus(props.value);
-        }
-      },
-      step: (direction, event) => step(direction, direction < 0 ? "previous-press" : "next-press", event),
-      select(kind, value, event) {
-        if (Number.isInteger(value)) {
-          setMonth(
-            selectedMonth(store.get(), kind, value),
-            "select-change",
-            event
-          );
-        }
-      },
-      keydown(event, el, props) {
-        if (event.defaultPrevented) {
-          return;
-        }
-        const state = store.get();
-        if ((event.key === "Enter" || event.key === " ") && !event.altKey && !event.ctrlKey && !event.metaKey) {
-          event.preventDefault();
-          pick(props.value, event);
-          return;
-        }
-        if (event.key === "Escape" && state.anchor !== null && setAnchor(null, null, "escape-key", event)) {
-          event.preventDefault();
-          return;
-        }
-        const moved = roving.keydown(event, el);
-        if (!moved || moved.key === moved.from) {
-          return;
-        }
-        reveal(moved.key, "list-navigation", event);
-        if (store.get().anchor !== null) {
-          store.set({ hover: moved.key });
-        }
-      },
-      pointerdown(event) {
-        pointer = event;
-        refused = null;
-      },
-      // A press on a day past min or max changes nothing, so the focused day
-      // keeps focus. That cell has no tabindex, and the page would blur it.
-      mousedown(event, props) {
-        if (outOfBounds(store.get(), props.value)) {
-          event.preventDefault();
-        }
-      },
-      hover(date) {
-        if (store.get().anchor !== null) {
-          store.set({ hover: date });
-        }
-      },
-      bindRoot(el) {
-        bindPageLocale(el, (pageLocale2) => store.set({ pageLocale: pageLocale2 }));
-        if (options().today === void 0) {
-          store.set({ today: todayDate(options().timeZone) });
-        }
-      }
-    }
-  };
-  return api;
-}
-function calendarState(options) {
-  const mode = options.mode ?? "single";
-  const value = normalizeValue(
-    mode,
-    options.value ?? options.defaultValue ?? null
-  );
-  const state = {
-    ...calendarSettings(options),
-    value,
-    month: initialMonth(options, value),
-    focused: null,
-    anchor: null,
-    hover: null,
-    today: dateOrNull(options.today),
-    pageLocale: null,
-    formDisabled: false
-  };
-  return state;
-}
-var calendarSync = (options) => ({
-  ...calendarSettings(options),
-  ...options.value === void 0 ? {} : { value: normalizeValue(options.mode ?? "single", options.value) },
-  ...isISOMonth(options.month) ? { month: options.month } : {},
-  ...options.today === void 0 ? {} : { today: dateOrNull(options.today) }
-});
-function selectSlot(slot, kind) {
-  return slot({
-    state: (state) => selectState(state, kind),
-    attrs: (state) => ({
-      value: String(selectState(state, kind).value),
-      "aria-label": kind === "month" ? "Month" : "Year",
-      disabled: isDisabled(state) ? "" : void 0,
-      "data-disabled": isDisabled(state) ? "" : void 0
-    }),
-    on: {
-      change: (event, { api, el }) => el && api.internal.select(
-        kind,
-        Number(el.value),
-        event
-      )
-    },
-    // The selected option is written here, after the framework renders the options.
-    bind(el, { store }) {
-      const select = el;
-      const write = () => {
-        const value = String(selectState(store.get(), kind).value);
-        if (select.value !== value) {
-          select.value = value;
-        }
-      };
-      write();
-      return store.subscribe(write);
-    }
-  });
-}
-function calendarSlots(slot) {
-  return {
-    heading: slot({
-      state: (state) => ({ month: state.month, label: headingLabel(state) }),
-      // Screen readers hear the month change after Previous, Next or a key turns it.
-      attrs: (state, { id }) => ({
-        id: `${id}-heading`,
-        "aria-live": "polite"
-      })
-    }),
-    previous: slot({
-      state: (state) => stepTarget(state, -1),
-      attrs: (state) => {
-        const { disabled } = stepTarget(state, -1);
-        return {
-          type: "button",
-          "aria-label": "Previous month",
-          "aria-disabled": disabled ? "true" : void 0,
-          "data-disabled": disabled ? "" : void 0
-        };
-      },
-      press: ({ api }, event) => api.internal.step(-1, event)
-    }),
-    next: slot({
-      state: (state) => stepTarget(state, 1),
-      attrs: (state) => {
-        const { disabled } = stepTarget(state, 1);
-        return {
-          type: "button",
-          "aria-label": "Next month",
-          "aria-disabled": disabled ? "true" : void 0,
-          "data-disabled": disabled ? "" : void 0
-        };
-      },
-      press: ({ api }, event) => api.internal.step(1, event)
-    }),
-    "month-select": selectSlot(slot, "month"),
-    "year-select": selectSlot(slot, "year"),
-    grid: slot({
-      role: "grid",
-      keys: { none: "Focus stays on a day, whose keydown handles them." },
-      props: { offset: "number" },
-      state: (state, { props }) => gridState(state, props.offset ?? 0),
-      attrs: (state, { props }) => {
-        const month = gridMonth(state, props.offset);
-        return {
-          "aria-label": formatDate(`${month}-01`, localeOf(state), {
-            month: "long",
-            year: "numeric"
-          }),
-          "aria-multiselectable": state.mode === "single" ? void 0 : "true",
-          "aria-readonly": state.readOnly ? "true" : void 0,
-          "aria-disabled": isDisabled(state) ? "true" : void 0,
-          "data-disabled": isDisabled(state) ? "" : void 0
-        };
-      }
-    }),
-    weekdays: slot({ role: "row" }),
-    weekday: slot({
-      role: "columnheader",
-      props: { index: "number" },
-      state: (state, { props }) => {
-        const weekStartsOn = weekStartOf(state);
-        const locale = localeOf(state);
-        return {
-          weekday: (weekStartsOn + props.index) % 7,
-          label: weekdayNames(locale, state.weekdayFormat, weekStartsOn)[props.index],
-          name: weekdayNames(locale, "long", weekStartsOn)[props.index]
-        };
-      },
-      attrs: (state, { props }) => ({
-        "aria-label": weekdayNames(localeOf(state), "long", weekStartOf(state))[props.index]
-      })
-    }),
-    week: slot({ role: "row" }),
-    day: slot({
-      role: "gridcell",
-      focus: (state, { props }) => dayState(state, props).outside ? {
-        none: "Days of the months around show here, but focus moves through each grid's own."
-      } : "roving",
-      props: { value: "string", offset: { kind: "number", from: "grid" } },
-      // A key press moves the stop between two days; only they render again.
-      selects: selects({
-        focused: ({ key }) => [key, null]
-      }),
-      state: (state, { props }) => dayState(state, props),
-      attrs: (state, part) => {
-        const { props, api } = part;
-        const day = dayState(state, props);
-        const range = shownRange(state);
-        return {
-          tabindex: isDisabled(state) || day.outside || outOfBounds(state, props.value) ? void 0 : api.internal.roving.tabIndex(state, part),
-          "aria-label": formatDate(props.value, localeOf(state)),
-          "aria-selected": day.outside ? void 0 : String(day.selected),
-          "aria-disabled": day.disabled ? "true" : void 0,
-          "aria-current": day.today ? "date" : void 0,
-          "data-value": props.value,
-          "data-selected": day.selected ? "" : void 0,
-          "data-today": day.today ? "" : void 0,
-          "data-outside": day.outside ? "" : void 0,
-          "data-disabled": day.disabled ? "" : void 0,
-          "data-unavailable": day.unavailable ? "" : void 0,
-          "data-range-start": day.rangeStart ? "" : void 0,
-          "data-range-end": day.rangeEnd ? "" : void 0,
-          "data-range-middle": day.inRange && !day.rangeStart && !day.rangeEnd ? "" : void 0,
-          "data-preview": range && state.anchor !== null && day.inRange ? "" : void 0
-        };
-      },
-      press: ({ api, props, el }, event) => api.internal.press(props, event, el),
-      on: {
-        keydown: (event, { api, el, props }) => api.internal.keydown(event, el, props),
-        pointerdown: (event, { api }) => api.internal.pointerdown(event),
-        mousedown: (event, { api, props }) => api.internal.mousedown(event, props),
-        pointerenter: (_event, { api, props }) => api.internal.hover(props.value)
-      },
-      bind: (el, part) => {
-        const landed = (event) => part.api.internal.focusLanded(part.props.value, event);
-        el.addEventListener("focus", landed);
-        const cleanups = [
-          part.api.internal.roving.bind(el, part),
-          part.api.internal.recovery.bind(el, part),
-          () => el.removeEventListener("focus", landed)
-        ];
-        return () => cleanups.forEach((cleanup) => cleanup());
-      }
-    })
-  };
-}
-
-// node_modules/@ui-sdk/react/dist/calendar.js
 var React2 = __toESM(require_react(), 1);
 
-// node_modules/@ui-sdk/react/dist/calendar-context.js
-var React = __toESM(require_react(), 1);
-var CalendarContext = React.createContext(null);
-var GridContext = React.createContext(null);
-
-// node_modules/@ui-sdk/react/dist/calendar.js
-var import_jsx_runtime2 = __toESM(require_jsx_runtime(), 1);
-function useCalendar(part) {
-  const context = React2.useContext(CalendarContext);
-  if (!context) {
-    throw new Error(
-      `${part} must be used inside <Calendar> or <DatePickerContent>.`
-    );
-  }
-  return context;
-}
-function useGrid(part) {
-  const context = React2.useContext(GridContext);
-  if (!context) {
-    throw new Error(`${part} must be used inside <CalendarGrid>.`);
-  }
-  return context;
-}
-function CalendarHeading({
-  children = label,
-  ...props
-}) {
-  return usePart(
-    useCalendar("CalendarHeading"),
-    "heading",
-    {},
-    { ...props, children },
-    "h2"
-  );
-}
-var label = (state) => state.label;
-function useStep(name, part, { children, ...props }) {
-  const content = children ?? (name === "previous" ? "‹" : "›");
-  return usePart(
-    useCalendar(part),
-    name,
-    {},
-    { ...props, children: content },
-    "button"
-  );
-}
-function CalendarPrevious(props) {
-  return useStep("previous", "CalendarPrevious", props);
-}
-function CalendarNext(props) {
-  return useStep("next", "CalendarNext", props);
-}
-function CalendarGrid({
-  offset = 0,
-  children = defaultGrid,
-  ...props
-}) {
-  const content = (state) => /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(GridScope, { offset, state, children: typeof children === "function" ? children(state) : children });
-  return usePart(
-    useCalendar("CalendarGrid"),
-    "grid",
-    { offset, id: String(offset) },
-    { ...props, children: content },
-    "table"
-  );
-}
-var defaultGrid = /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)(import_jsx_runtime2.Fragment, { children: [
-  /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(CalendarWeekdays, {}),
-  /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(CalendarWeeks, {})
-] });
-function GridScope({
-  offset,
-  state,
-  children
-}) {
-  const grid = React2.useMemo(
-    () => ({ offset, state }),
-    [offset, state.month, state.weeks]
-  );
-  return /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(GridContext.Provider, { value: grid, children });
-}
-function CalendarWeekdays({
-  children,
-  ...props
-}) {
-  const calendar = useCalendar("CalendarWeekdays");
-  const { offset, state } = useGrid("CalendarWeekdays");
-  return /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("thead", { ...props, children: /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("tr", { ...slotIn(calendar, "weekdays", { id: String(offset) }), children: state.weekdays.map((weekday2, index) => /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(React2.Fragment, { children: children ? children(index) : /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(CalendarWeekday, { index }) }, weekday2)) }) });
-}
-function CalendarWeekday({
-  index,
-  children = label,
-  ...props
-}) {
-  const { offset } = useGrid("CalendarWeekday");
-  const part = { index, id: `${offset}-${index}` };
-  return usePart(
-    useCalendar("CalendarWeekday"),
-    "weekday",
-    part,
-    { scope: "col", ...props, children },
-    "th"
-  );
-}
-function CalendarWeeks({
-  children,
-  ...props
-}) {
-  const calendar = useCalendar("CalendarWeeks");
-  const { offset, state } = useGrid("CalendarWeeks");
-  return /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("tbody", { ...props, children: state.weeks.map((week, index) => /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
-    "tr",
-    {
-      ...slotIn(calendar, "week", { id: `${offset}-${index}` }),
-      children: week.map(
-        (cell) => cell.hidden ? /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("td", {}, cell.date) : /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(React2.Fragment, { children: children ? children(cell) : /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(CalendarDay, { value: cell.date }) }, cell.date)
-      )
-    },
-    week[0].date
-  )) });
-}
-function CalendarDay({
-  value,
-  children = label,
-  ...props
-}) {
-  const grid = React2.useContext(GridContext);
-  const part = { value, offset: grid?.offset ?? 0 };
-  return usePart(
-    useCalendar("CalendarDay"),
-    "day",
-    part,
-    { ...props, children },
-    "td"
-  );
-}
-
-// node_modules/@ui-sdk/core/dist/foundation/date/parse.js
-var directionMarks = /[‎‏؜]/g;
-var fieldLetters = { year: "Y", month: "M", day: "D" };
-var numericDate = {
-  year: "numeric",
-  month: "2-digit",
-  day: "2-digit"
-};
-var patterns = /* @__PURE__ */ new Map();
-function datePattern(locale) {
-  const key = locale ?? "";
-  let pattern = patterns.get(key);
-  if (!pattern) {
-    patterns.set(key, pattern = readPattern(locale));
-  }
-  return pattern;
-}
-function readPattern(locale) {
-  const year = (/* @__PURE__ */ new Date()).getFullYear();
-  const parts5 = dateFormatter(locale, numericDate).formatToParts(
-    Date.UTC(year, 11, 31)
-  );
-  const names = fieldNames(locale);
-  const fields = [];
-  let separator = "";
-  let placeholder = "";
-  for (const part of parts5) {
-    const value = part.value.replace(directionMarks, "");
-    if (part.type === "year" || part.type === "month" || part.type === "day") {
-      fields.push(part.type);
-      placeholder += names[part.type].repeat(part.type === "year" ? 4 : 2);
-    } else {
-      if (fields.length === 1 && !separator) {
-        separator = value;
-      }
-      placeholder += value;
-    }
-  }
-  const example = parts5.map((part) => part.value.replace(directionMarks, "")).join("");
-  return { fields, separator, placeholder, example };
-}
-function fieldNames(locale) {
-  try {
-    const names = new Intl.DisplayNames(locale, { type: "dateTimeField" });
-    const letter = (field) => {
-      const first = names.of(field)?.[0]?.toLocaleUpperCase(locale);
-      return first && first !== first.toLocaleLowerCase(locale) ? first : fieldLetters[field];
-    };
-    return { year: letter("year"), month: letter("month"), day: letter("day") };
-  } catch {
-    return fieldLetters;
-  }
-}
-function parseDate(text2, locale, options = {}) {
-  const normalized = toLatinDigits(
-    text2.replace(directionMarks, "").trim(),
-    locale
-  );
-  if (!normalized) {
-    return void 0;
-  }
-  const { fields, separator } = datePattern(locale);
-  if (!(separator === "-" && fields[0] === "year" && fields[1] !== "month") && dateParts(normalized)) {
-    return normalized;
-  }
-  const referenceYear = Number((options.referenceDate ?? "").slice(0, 4)) || (/* @__PURE__ */ new Date()).getFullYear();
-  let namedMonth;
-  let words = normalized.toLocaleLowerCase(locale);
-  const { named, first } = eras(locale);
-  for (const [name] of named) {
-    for (const word of first) {
-      words = words.replaceAll(name + word, `${name}1`);
-    }
-  }
-  const era = named.find(([name]) => wordIndex(words, name, true) >= 0);
-  if (era) {
-    const at = wordIndex(words, era[0], true);
-    words = `${words.slice(0, at)} ${words.slice(at + era[0].length)}`;
-  }
-  for (const [name, month] of months(locale).spaced) {
-    const at = wordIndex(words, name);
-    if (at >= 0) {
-      namedMonth = month;
-      words = `${words.slice(0, at)} ${words.slice(at + name.length)}`;
-      break;
-    }
-  }
-  const numbers = [];
-  for (const token of words.match(/\p{N}+|[\p{L}\p{M}]+/gu) ?? []) {
-    if (/^\d+$/.test(token)) {
-      numbers.push(token);
-      continue;
-    }
-    const month = monthFromName(token, locale);
-    if (month !== void 0 && namedMonth === void 0) {
-      namedMonth = month;
-    } else if (!isPatternWord(token, locale)) {
-      return void 0;
-    }
-  }
-  const values = {};
-  if (namedMonth !== void 0) {
-    if (numbers.length > 2 || numbers.length === 0) {
-      return void 0;
-    }
-    const orders = numbers.length === 1 ? [["day"]] : [namedOrder(locale), fields];
-    for (const order of orders) {
-      const named2 = {
-        month: String(namedMonth)
-      };
-      order.filter((field) => field !== "month").forEach((field, index) => named2[field] = numbers[index]);
-      const date = dateOf(named2, locale, referenceYear, era);
-      if (date) {
-        return date;
-      }
-    }
-    return void 0;
-  } else if (numbers.length === 1) {
-    const digits = numbers[0];
-    if (digits.length !== 8 && digits.length !== 6) {
-      return void 0;
-    }
-    const yearLength = digits.length - 4;
-    let offset = 0;
-    for (const field of fields) {
-      const length = field === "year" ? yearLength : 2;
-      values[field] = digits.slice(offset, offset += length);
-    }
-  } else if (numbers.length === 2 || numbers.length === 3) {
-    const short = shortPattern(locale);
-    const typed = normalized.match(/\d(\D+)\d/)?.[1]?.trim();
-    const all = typed === short.separator && short.separator !== separator.trim() ? short.fields : fields;
-    const order = numbers.length === 3 ? all : all.filter((field) => field !== "year");
-    order.forEach((field, index) => values[field] = numbers[index]);
-  } else {
-    return void 0;
-  }
-  return dateOf(values, locale, referenceYear, era);
-}
-function dateOf(values, locale, referenceYear, era) {
-  if (era) {
-    if (values.year === void 0) {
-      return void 0;
-    }
-    const date = isoDate(
-      Number(values.year) + era[1],
-      Number(values.month),
-      Number(values.day)
-    );
-    return date && eraNamesOf(date, locale).includes(era[0]) ? date : void 0;
-  }
-  const offset = yearOffset(locale);
-  const year = values.year === void 0 ? referenceYear : fullYear(values.year, referenceYear + offset) - offset;
-  return isoDate(year, Number(values.month), Number(values.day));
-}
-var eraStyles = [
-  numericDate,
-  { dateStyle: "short" },
-  { dateStyle: "long" }
-];
-var eraLists = /* @__PURE__ */ new Map();
-function eras(locale) {
-  const key = locale ?? "";
-  let list = eraLists.get(key);
-  if (!list) {
-    eraLists.set(key, list = readEras(locale));
-  }
-  return list;
-}
-function readEras(locale) {
-  if (!eraNamesOf("2026-10-16", locale).length) {
-    return { named: [], first: [] };
-  }
-  const offsets = /* @__PURE__ */ new Map();
-  const counting = /* @__PURE__ */ new Set();
-  const first = /* @__PURE__ */ new Set();
-  for (let year = 1868; year <= 2100; year++) {
-    for (const style of eraStyles) {
-      const parts5 = dateFormatter(locale, style).formatToParts(
-        Date.UTC(year, 6, 1)
-      );
-      const name = parts5.find((part) => part.type === "era");
-      const written = parts5.find((part) => part.type === "year");
-      if (!name || !written) {
-        continue;
-      }
-      const era = name.value.replace(directionMarks, "").toLocaleLowerCase(locale);
-      const offset = year - Number(toLatinDigits(written.value, locale));
-      if (Number.isNaN(offset)) {
-        first.add(written.value.toLocaleLowerCase(locale));
-        continue;
-      }
-      if (offsets.has(era) && offsets.get(era) !== offset) {
-        counting.add(era);
-      }
-      offsets.set(era, offset);
-    }
-  }
-  const named = [...offsets].filter(([name]) => !counting.has(name)).sort(([a], [b]) => b.length - a.length);
-  return { named, first: [...first] };
-}
-function eraNamesOf(date, locale) {
-  const [year, month, day] = date.split("-").map(Number);
-  return eraStyles.flatMap(
-    (style) => dateFormatter(locale, style).formatToParts(Date.UTC(year, month - 1, day)).filter((part) => part.type === "era").map(
-      (part) => part.value.replace(directionMarks, "").toLocaleLowerCase(locale)
-    )
-  );
-}
-var yearOffsets = /* @__PURE__ */ new Map();
-function yearOffset(locale) {
-  const key = locale ?? "";
-  let offset = yearOffsets.get(key);
-  if (offset === void 0) {
-    yearOffsets.set(key, offset = readYearOffset(locale));
-  }
-  return offset;
-}
-function readYearOffset(locale) {
-  const formatter = dateFormatter(locale, numericDate);
-  const parts5 = formatter.formatToParts(Date.UTC(2026, 11, 31));
-  const year = Number(
-    toLatinDigits(
-      parts5.find((part) => part.type === "year")?.value ?? "",
-      locale
-    )
-  );
-  if (!year || formatter.resolvedOptions().calendar === "japanese") {
-    return 0;
-  }
-  return year - 2026;
-}
-function fullYear(text2, referenceYear) {
-  const year = Number(text2);
-  if (text2.length > 2) {
-    return year;
-  }
-  const century = Math.floor((referenceYear + 20) / 100) * 100;
-  return century + year > referenceYear + 20 ? century - 100 + year : century + year;
-}
-var fieldOrders = /* @__PURE__ */ new Map();
-function fieldOrdersOf(locale) {
-  const key = locale ?? "";
-  let orders = fieldOrders.get(key);
-  if (!orders) {
-    const fieldsOf = (options) => dateFormatter(locale, options).formatToParts(Date.UTC(2026, 9, 16)).filter(
-      (part) => ["year", "month", "day"].includes(part.type)
-    );
-    const shortParts = dateFormatter(locale, {
-      dateStyle: "short"
-    }).formatToParts(Date.UTC(2026, 9, 16));
-    const firstField = shortParts.findIndex(
-      (part) => ["year", "month", "day"].includes(part.type)
-    );
-    orders = {
-      named: fieldsOf({ year: "numeric", month: "long", day: "numeric" }).map(
-        (part) => part.type
-      ),
-      short: {
-        ...datePattern(locale),
-        fields: fieldsOf({ dateStyle: "short" }).map((part) => part.type),
-        separator: shortParts[firstField + 1]?.value.replace(directionMarks, "").trim() ?? ""
-      }
-    };
-    fieldOrders.set(key, orders);
-  }
-  return orders;
-}
-var namedOrder = (locale) => fieldOrdersOf(locale).named;
-var shortPattern = (locale) => fieldOrdersOf(locale).short;
-function wordIndex(text2, name, beforeDigits = false) {
-  for (let at = text2.indexOf(name); at >= 0; at = text2.indexOf(name, at + 1)) {
-    const after = text2[at + name.length] ?? "";
-    if (!(beforeDigits ? /[\p{L}\p{M}]/u : /[\p{L}\p{M}\p{N}]/u).test(after) && !/[\p{L}\p{M}]/u.test(text2[at - 1] ?? "")) {
-      return at;
-    }
-  }
-  return -1;
-}
-var monthLookups = /* @__PURE__ */ new Map();
-function months(locale) {
-  const key = locale ?? "";
-  let found = monthLookups.get(key);
-  if (!found) {
-    const lookup = monthLookup(locale);
-    const spaced = [...lookup].filter(([name]) => /\p{L}/u.test(name) && /[^\p{L}\p{M}]/u.test(name)).sort(([a], [b]) => b.length - a.length);
-    monthLookups.set(key, found = { lookup, spaced });
-  }
-  return found;
-}
-function monthFromName(word, locale) {
-  const { lookup } = months(locale);
-  const exact = lookup.get(word);
-  if (exact !== void 0) {
-    return exact;
-  }
-  for (let index = 1; index < word.length - 2; index++) {
-    const month = lookup.get(word.slice(index));
-    if (month !== void 0 && isPatternWord(word.slice(0, index), locale)) {
-      return month;
-    }
-  }
-  if (word.length < 3) {
-    return void 0;
-  }
-  let found;
-  for (const [name, month] of lookup) {
-    if (name.startsWith(word)) {
-      if (found !== void 0 && found !== month) {
-        return void 0;
-      }
-      found = month;
-    }
-  }
-  return found;
-}
-function monthLookup(locale) {
-  const lookup = /* @__PURE__ */ new Map();
-  const add = (name, month) => lookup.set(name.toLocaleLowerCase(locale).replace(/\.$/, ""), month);
-  for (const width of ["long", "short"]) {
-    monthNames(locale, width).forEach((name, index) => add(name, index + 1));
-    const inDate = dateFormatter(locale, { day: "numeric", month: width });
-    for (let index = 0; index < 12; index++) {
-      const name = inDate.formatToParts(Date.UTC(2026, index, 16)).find((part) => part.type === "month");
-      if (name) {
-        add(name.value, index + 1);
-      }
-    }
-  }
-  const short = dateFormatter(locale, { dateStyle: "short" });
-  for (let index = 0; index < 12; index++) {
-    const name = short.formatToParts(Date.UTC(2026, index, 16)).find((part) => part.type === "month");
-    if (name && /\p{L}/u.test(name.value)) {
-      add(name.value, index + 1);
-    }
-  }
-  return lookup;
-}
-var patternWords = /* @__PURE__ */ new Map();
-function isPatternWord(word, locale) {
-  const key = locale ?? "";
-  let words = patternWords.get(key);
-  if (!words) {
-    words = /* @__PURE__ */ new Set();
-    for (const options of [
-      { dateStyle: "short" },
-      { dateStyle: "medium" },
-      { dateStyle: "long" },
-      { dateStyle: "full" }
-    ]) {
-      for (const part of dateFormatter(locale, options).formatToParts(
-        Date.UTC(2026, 9, 16)
-      )) {
-        if (part.type === "literal") {
-          for (const literal of part.value.toLocaleLowerCase(locale).match(/[\p{L}\p{M}]+/gu) ?? []) {
-            words.add(literal);
-          }
-        }
-      }
-    }
-    for (const width of ["long", "short"]) {
-      for (const name of weekdayNames(locale, width)) {
-        words.add(name.toLocaleLowerCase(locale).replace(/\.$/, ""));
-      }
-    }
-    patternWords.set(key, words);
-  }
-  return words.has(word);
-}
-var digitMaps = /* @__PURE__ */ new Map();
-function toLatinDigits(text2, locale) {
-  const key = locale ?? "";
-  let digits = digitMaps.get(key);
-  if (!digits) {
-    const native = new Intl.NumberFormat(locale, { useGrouping: false }).format(
-      9876543210
-    );
-    digits = new Map(
-      [...native].map((digit, index) => [digit, String(9 - index)])
-    );
-    digitMaps.set(key, digits);
-  }
-  const latin = digits;
-  return text2.replace(
-    /\p{Nd}/gu,
-    (digit) => latin.get(digit) ?? digit.normalize("NFKC")
-  );
-}
-
-// node_modules/@ui-sdk/core/dist/components/date-picker/date-picker-api.js
-var valueKey = (value) => JSON.stringify(value ?? null);
-var shortDate = (date, locale) => formatDate(date, locale, {
-  year: "numeric",
-  month: "2-digit",
-  day: "2-digit"
-}).replace(/[‎‏]/g, "");
-function dateAt(state, index) {
-  if (state.mode !== "range") {
-    return index ? null : state.value;
-  }
-  if (state.anchor !== null) {
-    return index ? null : state.anchor;
-  }
-  return state.value?.[index] ?? null;
-}
-function textOf(state, index) {
-  const draft = state.draftFor === valueKey(state.value) ? state.drafts[index] : null;
-  if (draft !== null) {
-    return draft;
-  }
-  const date = dateAt(state, index);
-  return date ? shortDate(date, localeOf(state)) : "";
-}
-var invalidAt = (state, index) => state.draftFor === valueKey(state.value) && state.invalid[index];
-var settings = (options) => ({
-  closeOnSelect: options.closeOnSelect ?? true,
-  name: options.name,
-  startName: options.startName,
-  endName: options.endName,
-  form: options.form,
-  required: !!options.required
-});
-function nameAt(state, index) {
-  if (state.mode !== "range") {
-    return index ? void 0 : state.name;
-  }
-  return (index ? state.endName : state.startName) ?? state.name;
-}
-function submitted(state) {
-  const start = dateAt(state, 0);
-  if (state.mode !== "range") {
-    return start ?? "";
-  }
-  const data = new FormData();
-  const value = state.value;
-  for (const index of [0, 1]) {
-    const name = nameAt(state, index);
-    if (name) {
-      data.append(name, value?.[index] ?? "");
-    }
-  }
-  return data;
-}
-function datePickerApiBody(context) {
-  const { store, element } = context;
-  deriveOpen(
-    context,
-    ["focused"],
-    (open) => open ? { focused: null } : void 0
-  );
-  const calendar = calendarApi(context, {
-    picked(event) {
-      if (store.get().closeOnSelect) {
-        control.hide({ reason: "item-press", event });
-      }
-    }
-  });
-  const { setValue, setMonth, reveal } = calendar.internal;
-  function showValue() {
-    const [first] = selectedDates(store.get().value);
-    if (first) {
-      reveal(first, "imperative");
-    }
-  }
-  let awaited = false;
-  let last = store.get().value;
-  let opened = store.get().open;
-  const firstMonth = store.get().month;
-  store.subscribe(() => {
-    const state = store.get();
-    if (state.open !== opened) {
-      opened = state.open;
-      const [date] = selectedDates(state.value);
-      if (opened && date) {
-        reveal(clampDate(date, state.min, state.max), "imperative");
-      } else if (opened && state.month !== firstMonth) {
-        setMonth(firstMonth, "imperative");
-      }
-    }
-    if (state.value === last) {
-      return;
-    }
-    last = state.value;
-    if (awaited) {
-      awaited = false;
-      showValue();
-    }
-  });
-  const triggerElement = () => element("trigger") ?? element("input", "start") ?? element("input");
-  const inputElement = () => element("input", "start") ?? element("input");
-  const invalidInput = () => {
-    const state = store.get();
-    return elements(context, "input").find(
-      ({ props }) => invalidAt(state, props.end ? 1 : 0)
-    )?.el;
-  };
-  const kit = createPopup(context, {
-    preset: datePickerPreset,
-    rules: () => ({
-      trigger: triggerElement,
-      // Pressing the trigger toggles the popup, and pressing an input leaves it to focus.
-      contains: (target) => elements(context, "trigger").some(({ el }) => el.contains(target)),
-      onOpenChange(open) {
-        if (open) {
-          store.set({ focused: null });
-        }
-      }
-    })
-  });
-  const { control, popup } = kit.internal;
-  const presentation = kit.internal.presentation;
-  const contentProps = () => kit.internal.contentProps();
-  function clearDrafts() {
-    store.set({ drafts: [null, null], invalid: [false, false] });
-  }
-  function setText(index, text2) {
-    const state = store.get();
-    const key = valueKey(state.value);
-    const fresh = state.draftFor === key;
-    const drafts = fresh ? [...state.drafts] : [null, null];
-    drafts[index] = text2;
-    store.set({
-      drafts,
-      draftFor: key,
-      invalid: fresh ? state.invalid : [false, false]
-    });
-  }
-  function markInvalid(index) {
-    const invalid = [...store.get().invalid];
-    invalid[index] = true;
-    store.set({ invalid });
-  }
-  function read(text2) {
-    const state = store.get();
-    if (text2.trim() === "") {
-      return null;
-    }
-    return parseDate(text2, localeOf(state), {
-      referenceDate: state.today ?? void 0
-    });
-  }
-  function commit(index, event) {
-    const state = store.get();
-    if (state.draftFor !== valueKey(state.value)) {
-      return;
-    }
-    const text2 = state.drafts[index];
-    if (text2 === null) {
-      return;
-    }
-    const parsed = read(text2);
-    if (parsed === void 0 || parsed !== null && blockedDate(state, parsed)) {
-      return markInvalid(index);
-    }
-    if (state.mode !== "range") {
-      setValue(parsed, "input-commit", event);
-      clearDrafts();
-      if (parsed) {
-        reveal(parsed, "input-commit", event);
-      }
-      return;
-    }
-    const ends = [0, 1].map((at) => {
-      if (at === index) {
-        return parsed;
-      }
-      const draft = state.drafts[at];
-      return draft === null ? dateAt(state, at) : read(draft);
-    });
-    const [start, end] = ends;
-    if (start && end) {
-      if (start > end || !isAllowedRange(start, end, rangeRules(state))) {
-        return markInvalid(index);
-      }
-      setValue([start, end], "input-commit", event);
-      store.set({ anchor: null, hover: null });
-      clearDrafts();
-      if (parsed) {
-        reveal(parsed, "input-commit", event);
-      }
-      return;
-    }
-    if (start === null && end === null) {
-      setValue(null, "input-commit", event);
-      store.set({ anchor: null, hover: null });
-      clearDrafts();
-      return;
-    }
-    setValue(null, "input-commit", event);
-    const drafts = ends.map(
-      (date, at) => date ? shortDate(date, localeOf(state)) : date === null ? "" : state.drafts[at]
-    );
-    const invalid = [false, false];
-    invalid[1 - index] = state.invalid[1 - index];
-    store.set({
-      anchor: start ?? null,
-      hover: start ?? null,
-      drafts,
-      draftFor: valueKey(store.get().value),
-      invalid
-    });
-    if (parsed) {
-      reveal(parsed, "input-commit", event);
-    }
-  }
-  function pickValue(value, reason, event) {
-    const state = store.get();
-    if (!isPickable(state, value)) {
-      return false;
-    }
-    const normalized = normalizeValue(state.mode, value);
-    store.set({ anchor: null, hover: null });
-    clearDrafts();
-    const changed = setValue(normalized, reason, event);
-    const first = Array.isArray(normalized) ? normalized[0] : normalized;
-    if (first && isISODate(first) && reason === "preset-press") {
-      reveal(first, reason, event);
-    }
-    return changed;
-  }
-  function reset() {
-    const { value, defaultValue } = context.options();
-    if (keepsValueOnReset(value, defaultValue)) {
-      return;
-    }
-    store.set({ anchor: null, hover: null });
-    clearDrafts();
-    setValue(store.get().initial, "reset");
-  }
-  function restore(saved) {
-    try {
-      setValue(
-        normalizeValue(store.get().mode, JSON.parse(saved)),
-        "restore"
-      );
-    } catch {
-    }
-  }
-  const api = {
-    isOpen: kit.isOpen,
-    setOpen: kit.setOpen,
-    open: kit.open,
-    close: kit.close,
-    toggle: kit.toggle,
-    getValue: () => store.get().value,
-    setValue: (value, {
-      reason = "imperative",
-      event
-    } = {}) => {
-      if (!isPickable(store.get(), value)) {
-        return false;
-      }
-      store.set({ anchor: null, hover: null });
-      const before = store.get().value;
-      const result = setValue(value, reason, event);
-      const held = store.get().value;
-      const asked = normalizeValue(store.get().mode, value);
-      if (held !== before || valueKey(held) === valueKey(asked)) {
-        showValue();
-      } else if (result && context.options().value !== void 0) {
-        awaited = true;
-      }
-      return result;
-    },
-    clear: ({
-      reason = "imperative",
-      event
-    } = {}) => pickValue(null, reason, event),
-    getMonth: calendar.getMonth,
-    setMonth: (month, {
-      reason = "imperative",
-      event
-    } = {}) => setMonth(month, reason, event),
-    previous: (options) => calendar.previous(options),
-    next: (options) => calendar.next(options),
-    focus: calendar.focus,
-    internal: {
-      ...calendar.internal,
-      show: control.show,
-      hide: control.hide,
-      popup,
-      presentation,
-      commit,
-      setText,
-      pickValue,
-      reset,
-      restore,
-      submitted: () => submitted(store.get()),
-      setFormDisabled: (formDisabled) => store.set({ formDisabled }),
-      // The input whose text isn't a date, else the start's.
-      focusInput: () => (invalidInput() ?? inputElement())?.focus(),
-      invalidInput,
-      // A form-associated root, like a custom element's, reports the inputs' problems itself.
-      rootValidates: () => !!formInternals(element("root")),
-      contentProps,
-      // The popup lines up with the start input, or the trigger without one.
-      anchorElement: () => inputElement() ?? element("trigger"),
-      // Focus goes to the calendar's tab stop: the selected date, else today, else the first that can be picked.
-      initialFocus() {
-        const state = store.get();
-        const content = popup.element();
-        return element("day", state.focused ?? preferredDate(state)) ?? content;
-      },
-      inputKeydown(event, index) {
-        if (event.key === "Enter") {
-          commit(index, event);
-        } else if (event.key === "ArrowDown" && event.altKey && !store.get().open) {
-          event.preventDefault();
-          control.show({ event, by: "keyboard" });
-        }
-      }
-    }
-  };
-  return api;
-}
-var datePickerApi = datePickerApiBody;
-var initialDatePickerState = (options) => {
-  const calendar = calendarState(options);
-  return {
-    ...calendar,
-    ...settings(options),
-    ...popupState(options),
-    presentation: "popover",
-    apple: initialApple(),
-    drafts: [null, null],
-    draftFor: "",
-    invalid: [false, false],
-    initial: normalizeValue(
-      calendar.mode,
-      options.defaultValue ?? null
-    ),
-    hinted: false
-  };
-};
-var syncDatePickerState = (options) => ({
-  ...calendarSync(options),
-  ...settings(options),
-  ...options.defaultValue === void 0 ? {} : {
-    initial: normalizeValue(
-      calendarSettings(options).mode,
-      options.defaultValue
-    )
-  },
-  ...options.open === void 0 ? {} : { open: options.open }
-});
-
-// node_modules/@ui-sdk/core/dist/components/date-picker/date-picker-parts.js
-var indexOf = (props) => props.end ? 1 : 0;
-var invalidDateMessage = "Enter a valid date.";
-function triggerLabel(state) {
-  const label2 = state.mode === "range" ? "Choose dates" : "Choose date";
-  const locale = localeOf(state);
-  if (state.value === null) {
-    return label2;
-  }
-  if (state.mode === "range") {
-    const [start, end] = state.value;
-    return `${label2}, ${formatDate(start, locale)} to ${formatDate(end, locale)}`;
-  }
-  return `${label2}, ${formatDate(state.value, locale)}`;
-}
-var presetDisabled = (state, value) => !isPickable(state, value);
-var datePickerSlots = (slot) => ({
-  root: slot({
-    state: (state) => ({
-      value: state.value,
-      mode: state.mode,
-      open: state.open,
-      disabled: isDisabled(state),
-      readOnly: state.readOnly,
-      invalid: invalidAt(state, 0) || invalidAt(state, 1)
-    }),
-    attrs: (state) => ({
-      "data-mode": state.mode,
-      ...openAttrs(state.open),
-      "data-disabled": isDisabled(state) ? "" : void 0,
-      "data-readonly": state.readOnly ? "" : void 0,
-      "data-invalid": invalidAt(state, 0) || invalidAt(state, 1) ? "" : void 0
-    }),
-    // A field can disable it without the `disabled` attribute the browser
-    // leaves a control out of the form by, so disabled it submits and
-    // validates nothing.
-    bind(el, { api, store }) {
-      const cleanups = [
-        api.internal.bindRoot(el),
-        bindInternals(el, {
-          value: () => isDisabled(store.get()) ? null : api.internal.submitted(),
-          state: () => valueKey(store.get().value),
-          restore: api.internal.restore,
-          valueMissing: () => false,
-          message: () => "",
-          // Text that isn't a date is a bad input, like a native date input's.
-          invalid: () => {
-            const state = store.get();
-            if (isDisabled(state) || !invalidAt(state, 0) && !invalidAt(state, 1)) {
-              return void 0;
-            }
-            return {
-              flags: { badInput: true },
-              message: invalidDateMessage,
-              anchor: api.internal.invalidInput()
-            };
-          },
-          focus: api.internal.focusInput,
-          reset: api.internal.reset,
-          disabled: api.internal.setFormDisabled,
-          subscribe: store.subscribe
-        })
-      ];
-      return () => cleanups.forEach((cleanup) => cleanup?.());
-    }
-  }),
-  // A text input that reads a date typed in the locale's order, with any
-  // separator, month names or digits alone, on Enter or blur.
-  input: slot({
-    props: { end: "boolean" },
-    state: (state, { props }) => ({
-      invalid: invalidAt(state, indexOf(props)),
-      disabled: isDisabled(state),
-      readOnly: state.readOnly
-    }),
-    attrs: (state, { id, props }) => {
-      const index = indexOf(props);
-      const invalid = invalidAt(state, index);
-      return {
-        type: "text",
-        value: textOf(state, index),
-        autocomplete: "off",
-        autocorrect: "off",
-        spellcheck: "false",
-        required: state.required ? "" : void 0,
-        disabled: isDisabled(state) ? "" : void 0,
-        readonly: state.readOnly ? "" : void 0,
-        "aria-invalid": invalid ? "true" : void 0,
-        "aria-describedby": state.hinted ? `${id}-hint` : void 0,
-        "data-invalid": invalid ? "" : void 0,
-        "data-disabled": isDisabled(state) ? "" : void 0
-      };
-    },
-    on: {
-      input: (event, { api, el, props }) => el && api.internal.setText(indexOf(props), el.value),
-      keydown: (event, { api, props }) => api.internal.inputKeydown(event, indexOf(props)),
-      focusout: (event, { api, props }) => api.internal.commit(indexOf(props), event)
-    },
-    bind(el, { api, store, props }) {
-      const input = el;
-      const write = () => {
-        const state = store.get();
-        const text2 = textOf(state, indexOf(props));
-        if (input.value !== text2) {
-          input.value = text2;
-        }
-        if (api.internal.rootValidates()) {
-          return;
-        }
-        setComponentValidity(
-          input,
-          invalidAt(state, indexOf(props)) ? invalidDateMessage : ""
-        );
-      };
-      takeTypedText(
-        input,
-        () => {
-          const state = store.get();
-          return [
-            textOf(state, indexOf(props)),
-            textOf({ ...state, pageLocale: null }, indexOf(props))
-          ];
-        },
-        () => {
-          if (store.get().pageLocale === null) {
-            store.set({ pageLocale: pageLocale(input) ?? null });
-          }
-          api.internal.setText(indexOf(props), input.value);
-          if (!input.matches(":focus")) {
-            api.internal.commit(indexOf(props));
-          }
-        }
-      );
-      const onReset = (event) => {
-        if (event.target === input.form) {
-          afterReset(
-            event,
-            () => setTimeout(() => {
-              input.value = textOf(store.get(), indexOf(props));
-            })
-          );
-        }
-      };
-      input.ownerDocument.addEventListener("reset", onReset, true);
-      write();
-      const unsubscribe = store.subscribe(write);
-      return () => {
-        input.ownerDocument.removeEventListener("reset", onReset, true);
-        unsubscribe();
-        if (!input.isConnected) {
-          setComponentValidity(input, "");
-        }
-      };
-    }
-  }),
-  // React and Vue: the hidden input a date, or a range's end, submits with.
-  "hidden-input": slot({
-    props: { end: "boolean" },
-    attrs: (state, { props }) => ({
-      type: "hidden",
-      name: nameAt(state, indexOf(props)),
-      value: dateAt(state, indexOf(props)) ?? "",
-      form: state.form,
-      disabled: isDisabled(state) ? "" : void 0
-    }),
-    bind: (el, { api, store, props }) => bindValueInput(el, {
-      value: () => {
-        const state = store.get();
-        return state.mode === "range" ? state.value?.[indexOf(props)] ?? "" : state.value ?? "";
-      },
-      subscribe: store.subscribe,
-      focus: api.internal.focusInput,
-      reset: api.internal.reset,
-      disabled: api.internal.setFormDisabled
-    })
-  }),
-  trigger: slot({
-    state: (state) => ({ open: state.open, disabled: isDisabled(state) }),
-    attrs: (state, { id }) => ({
-      ...popupTriggerAttrs(state, id, "dialog"),
-      type: "button",
-      // English by default, like Calendar's Previous and Next. Pass `aria-label` in another language.
-      "aria-label": triggerLabel(state),
-      disabled: isDisabled(state) ? "" : void 0,
-      "data-disabled": isDisabled(state) ? "" : void 0
-    }),
-    on: {
-      keydown: (event, { api }) => api.internal.popup.triggerKeydown(event)
-    },
-    press({ api, store }, event) {
-      if (isDisabled(store.get())) {
-        return;
-      }
-      if (api.isOpen()) {
-        return api.internal.hide({ reason: "trigger-press", event });
-      }
-      api.internal.show({ event, by: openerOf(event), reason: "trigger-press" });
-    }
-  }),
-  content: slot({
-    role: "dialog",
-    props: {
-      side: "string",
-      align: "string",
-      sideOffset: "number",
-      alignOffset: "number",
-      collisionPadding: "number",
-      arrowPadding: "number",
-      container: "value",
-      anchor: "string",
-      finalFocus: "string",
-      keepMounted: "boolean"
-    },
-    connect: registerPopupElement,
-    state: (state) => ({ open: state.open, presentation: state.presentation }),
-    present: (state, { props }) => state.mounted || !!props.keepMounted,
-    attrs: (state, { id }) => ({
-      ...popupContentAttrs(state, id),
-      // English by default. Pass `aria-label` in another language.
-      "aria-label": state.mode === "range" ? "Choose dates" : "Choose date",
-      "data-presentation": state.presentation
-    }),
-    on: {
-      keydown(event, { api, el }) {
-        if (ownsEvent(el, event)) {
-          api.internal.popup.keydown(event);
-        }
-      }
-    },
-    bind(el, part) {
-      const { internal } = part.api;
-      return internal.presentation.bind(el, {
-        anchor: () => contentAnchor(
-          el,
-          internal.contentProps().anchor,
-          internal.anchorElement
-        ),
-        position: () => placementOptions(internal.contentProps(), { align: "start" }),
-        rendered: (listener) => onProps(part, listener),
-        initialFocus: internal.initialFocus
-      });
-    }
-  }),
-  // The full-screen element a popup presented as a sheet sits in.
-  viewport: slot({ present: (state) => state.presentation === "sheet" }),
-  // The format to type, like "MM/DD/YYYY". Inputs are described by it.
-  hint: slot({
-    state: (state) => {
-      const { placeholder, example } = datePattern(localeOf(state));
-      return { placeholder, example };
-    },
-    attrs: (state, { id }) => ({ id: `${id}-hint` }),
-    bind: (el, { store }) => flagWhileBound(store, "hinted")
-  }),
-  clear: slot({
-    state: (state) => ({
-      empty: state.value === null && state.anchor === null,
-      disabled: isDisabled(state) || state.readOnly
-    }),
-    attrs: (state) => ({
-      type: "button",
-      disabled: isDisabled(state) || state.readOnly ? "" : void 0,
-      "data-empty": state.value === null && state.anchor === null ? "" : void 0
-    }),
-    press({ api }, event) {
-      api.internal.pickValue(null, "clear-press", event);
-      api.internal.focusInput();
-    }
-  }),
-  // Selects a value it holds, like "Last 7 days". Relative dates are the app's to work out.
-  preset: slot({
-    props: { value: "list" },
-    state: (state, { props }) => ({
-      selected: valueKey(state.value) === valueKey(normalizeValue(state.mode, props.value)),
-      disabled: presetDisabled(state, props.value)
-    }),
-    attrs: (state, { props }) => {
-      const selected = valueKey(state.value) === valueKey(normalizeValue(state.mode, props.value));
-      return {
-        type: "button",
-        disabled: presetDisabled(state, props.value) ? "" : void 0,
-        "aria-pressed": String(selected),
-        "data-selected": selected ? "" : void 0
-      };
-    },
-    press({ api, props, store }, event) {
-      if (presetDisabled(store.get(), props.value)) {
-        return;
-      }
-      api.internal.pickValue(props.value, "preset-press", event);
-      if (store.get().closeOnSelect) {
-        api.internal.hide({ reason: "preset-press", event });
-      }
-    }
-  }),
-  ...asCalendar(calendarSlots(slot))
-});
-function asCalendar(slots) {
-  for (const key in slots) {
-    const attrs = slots[key].attrs;
-    slots[key] = {
-      ...slots[key],
-      attrs: (...args) => ({
-        "data-slot": `calendar-${key}`,
-        ...attrs?.(...args)
-      })
-    };
-  }
-  return slots;
-}
-
-// node_modules/@ui-sdk/core/dist/components/date-picker/date-picker.js
-var datePickerPrimitive = /* @__PURE__ */ definePrimitive({
-  name: "date-picker",
-  options: {
-    month: "string",
-    defaultMonth: "string",
-    min: "string",
-    max: "string",
-    unavailable: "list",
-    disabled: "boolean",
-    readOnly: "boolean",
-    months: "number",
-    pageBy: "string",
-    locale: "string",
-    weekStartsOn: "number",
-    weekdayFormat: "string",
-    monthFormat: "string",
-    fixedWeeks: "boolean",
-    showOutsideDays: "boolean",
-    today: "string",
-    timeZone: "string",
-    minDays: "number",
-    maxDays: "number",
-    allowUnavailable: "boolean",
-    container: "value",
-    mode: "string",
-    value: "list",
-    defaultValue: "list",
-    onValueChange: "callback",
-    onMonthChange: "callback",
-    open: "boolean",
-    defaultOpen: "boolean",
-    onOpenChange: "callback",
-    onOpenChangeComplete: "callback",
-    closeOnSelect: "boolean",
-    presentation: "string",
-    name: "string",
-    startName: "string",
-    endName: "string",
-    form: "string",
-    required: "boolean",
-    controller: "value",
-    dismissible: "boolean",
-    onDismissAttempt: "callback"
-  },
-  state: initialDatePickerState,
-  controlled: ["value", "month", "open"],
-  sync: syncDatePickerState,
-  api: datePickerApi,
-  // An arrow function, so TypeScript infers the slot names before it checks the parts.
-  slots: (slot) => datePickerSlots(slot),
-  agent: {
-    actions: ["setOpen", "setValue", "clear", "setMonth", "previous", "next"],
-    // Its value is a date, not an item, so a step never opens the calendar to look for one.
-    items: () => []
-  }
-});
-var datePicker = datePickerPrimitive;
-
-// node_modules/@ui-sdk/react/dist/date-picker.js
-var React3 = __toESM(require_react(), 1);
-var import_jsx_runtime3 = __toESM(require_jsx_runtime(), 1);
-var parts2 = createParts(datePicker, { clear: "button" });
-var DatePickerContext = React3.createContext(
-  null
-);
-var ContainerContext = React3.createContext(void 0);
-function useDatePicker(part) {
-  const context = React3.useContext(DatePickerContext);
-  if (!context) {
-    throw new Error(`${part} must be used inside <DatePicker>.`);
-  }
-  return context;
-}
-function DatePicker({
-  mode,
-  value,
-  defaultValue,
-  onValueChange,
-  month,
-  defaultMonth,
-  onMonthChange,
-  open,
-  defaultOpen,
-  onOpenChange,
-  onOpenChangeComplete,
-  closeOnSelect,
-  presentation,
-  dismissible,
-  onDismissAttempt,
-  min,
-  max,
-  unavailable,
-  disabled,
-  readOnly,
-  months: months2,
-  pageBy,
-  locale,
-  weekStartsOn,
-  weekdayFormat,
-  monthFormat,
-  fixedWeeks,
-  showOutsideDays,
-  today,
-  timeZone,
-  minDays,
-  maxDays,
-  allowUnavailable,
-  name,
-  startName,
-  endName,
-  form,
-  required,
-  container,
-  controller,
-  debug,
-  children,
-  ...props
-}) {
-  const field = useFieldControl();
-  const picker = usePrimitive(datePicker, {
-    mode,
-    value,
-    defaultValue,
-    onValueChange,
-    month,
-    defaultMonth,
-    onMonthChange,
-    open,
-    defaultOpen,
-    onOpenChange,
-    onOpenChangeComplete,
-    closeOnSelect,
-    presentation,
-    dismissible,
-    onDismissAttempt,
-    min,
-    max,
-    unavailable,
-    disabled: disabled || field?.disabled,
-    readOnly,
-    months: months2,
-    pageBy,
-    locale,
-    weekStartsOn,
-    weekdayFormat,
-    monthFormat,
-    fixedWeeks,
-    showOutsideDays,
-    today,
-    timeZone,
-    minDays,
-    maxDays,
-    allowUnavailable,
-    name: name ?? field?.name,
-    startName,
-    endName,
-    form,
-    required,
-    controller,
-    debug
-  });
-  const context = React3.useMemo(
-    () => extendHandle(picker, { field }),
-    [picker, field]
-  );
-  const content = (state) => {
-    const range = state.mode === "range";
-    const submitsStart = range ? startName ?? name ?? field?.name : name ?? field?.name;
-    const submitsEnd = range && (endName ?? name ?? field?.name);
-    return /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(import_jsx_runtime3.Fragment, { children: [
-      children === void 0 ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(import_jsx_runtime3.Fragment, { children: [
-        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(DatePickerInput, {}),
-        range && /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(DatePickerInput, { end: true }),
-        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(DatePickerTrigger, {}),
-        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(DatePickerContent, {})
-      ] }) : typeof children === "function" ? children(state) : children,
-      submitsStart && /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("input", { ...slotIn(picker, "hidden-input", { id: "start" }) }),
-      submitsEnd && /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
-        "input",
-        {
-          ...slotIn(picker, "hidden-input", { end: true, id: "end" })
-        }
-      )
-    ] });
-  };
-  return /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(DatePickerContext.Provider, { value: context, children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(CalendarContext.Provider, { value: picker, children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(ContainerContext.Provider, { value: container, children: usePart(picker, "root", {}, { ...props, children: content }) }) }) });
-}
-function DatePickerInput({
-  end,
-  render,
-  ...props
-}) {
-  const picker = useDatePicker("DatePickerInput");
-  const start = React3.useRef(void 0);
-  const input = (merged, state) => {
-    const field = picker.field && !end ? picker.field : void 0;
-    const [own, element] = field ? ownDescription(merged, render) : [merged, render];
-    const { value, ...rest } = field ? field.props(own) : own;
-    start.current ?? (start.current = { text: value });
-    return renderElement(
-      "input",
-      { ...rest, defaultValue: start.current.text },
-      element,
-      state
-    );
-  };
-  return usePart(
-    picker,
-    "input",
-    { end, id: end ? "end" : "start" },
-    { ...props, render: input },
-    "input"
-  );
-}
-var calendarIcon = /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(
-  "svg",
-  {
-    width: "16",
-    height: "16",
-    viewBox: "0 0 16 16",
-    fill: "none",
-    stroke: "currentColor",
-    "aria-hidden": "true",
-    children: [
-      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("rect", { x: "2", y: "3", width: "12", height: "11", rx: "1.5" }),
-      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("path", { d: "M2 6.5h12M5.5 1.5v3M10.5 1.5v3" })
-    ]
-  }
-);
-function DatePickerTrigger({
-  children = calendarIcon,
-  ...props
-}) {
-  return usePart(
-    useDatePicker("DatePickerTrigger"),
-    "trigger",
-    {},
-    { ...props, children },
-    "button"
-  );
-}
-function DatePickerContent({
-  side,
-  align,
-  sideOffset,
-  alignOffset,
-  collisionPadding,
-  arrowPadding,
-  anchor,
-  finalFocus,
-  keepMounted,
-  container,
-  render,
-  children,
-  ...props
-}) {
-  const picker = useDatePicker("DatePickerContent");
-  const target = usePopupContainer(useOwnContainer(container, ContainerContext));
-  const content = {
-    side,
-    align,
-    sideOffset,
-    alignOffset,
-    collisionPadding,
-    arrowPadding,
-    anchor,
-    finalFocus,
-    keepMounted
-  };
-  const { months: months2 } = picker.state;
-  const body = children === void 0 ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(import_jsx_runtime3.Fragment, { children: [
-    /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { children: [
-      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(CalendarPrevious, {}),
-      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(CalendarHeading, {}),
-      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(CalendarNext, {})
-    ] }),
-    Array.from({ length: months2 }, (_, offset) => /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(CalendarGrid, { offset }, offset))
-  ] }) : children;
-  const element = usePart(picker, "content", content, {
-    ...props,
-    children: body,
-    render: sheetViewport(picker, render)
-  });
-  return element && renderPopup(element, target);
-}
-var DatePickerClear = parts2.Clear;
-
-// src/desktop/componentes/Data.tsx
-var import_jsx_runtime4 = __toESM(require_jsx_runtime(), 1);
-var GATILHO = "tw:absolute tw:inset-y-0 tw:right-0 tw:grid tw:w-7 tw:place-items-center tw:border-0 tw:bg-transparent tw:p-0 tw:text-muted tw:outline-none tw:focus-visible:shadow-foco tw:data-disabled:opacity-55";
-var PASSO = "tw:grid tw:size-7 tw:place-items-center tw:rounded-sm tw:border-0 tw:bg-transparent tw:p-0 tw:text-ink tw:outline-none tw:hover:bg-accent-soft tw:focus-visible:shadow-foco tw:data-disabled:opacity-40";
-var DIA = "tw:size-7 tw:rounded-sm tw:border-0 tw:bg-transparent tw:p-0 tw:text-center tw:align-middle tw:text-passo tw:text-ink tw:tabular-nums tw:outline-none tw:hover:bg-accent-soft tw:data-selected:bg-accent tw:data-selected:text-on-accent tw:data-selected:hover:bg-accent tw:data-range-start:bg-accent tw:data-range-end:bg-accent tw:data-range-start:text-on-accent tw:data-range-end:text-on-accent tw:data-range-middle:bg-accent-soft tw:data-range-middle:text-ink tw:data-range-middle:data-selected:bg-accent-soft tw:data-range-middle:data-selected:text-ink tw:data-today:font-semibold tw:data-outside:text-muted tw:data-disabled:opacity-40 tw:focus-visible:shadow-foco";
-function isoDe(valor) {
-  const texto = valor.trim();
-  const iso = /^(\d{4})-(\d{2})-(\d{2})/.exec(texto);
-  const br = /^(\d{2})\/(\d{2})\/(\d{4})/.exec(texto);
-  const dia = iso?.[3] ?? br?.[1];
-  const mes = iso?.[2] ?? br?.[2];
-  const ano = iso?.[1] ?? br?.[3];
-  if (!dia || !mes || !ano || dia === "00" || mes === "00" || ano === "0000") return null;
-  return `${ano}-${mes}-${dia}`;
-}
-function Gatilho({ rotulo }) {
-  return /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(DatePickerTrigger, { "aria-label": rotulo, className: GATILHO, children: /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(Icone, { nome: "calendario" }) });
-}
-function Calendario() {
-  return /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)(
-    DatePickerContent,
-    {
-      sideOffset: 2,
-      className: "tw:z-30 tw:rounded-md tw:border tw:border-line tw:bg-paper tw:p-2 tw:text-passo tw:text-ink tw:shadow-flutuante tw:outline-none",
-      children: [
-        /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: "tw:mb-1 tw:flex tw:items-center tw:gap-1", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(CalendarPrevious, { "aria-label": "Mês anterior", className: PASSO, children: /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(Icone, { nome: "seta", className: "tw:rotate-90" }) }),
-          /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(CalendarHeading, { className: "tw:min-w-0 tw:flex-1 tw:text-center tw:text-passo tw:font-medium tw:text-ink" }),
-          /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(CalendarNext, { "aria-label": "Próximo mês", className: PASSO, children: /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(Icone, { nome: "seta", className: "tw:-rotate-90" }) })
-        ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)(CalendarGrid, { className: "tw:w-full tw:border-collapse", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(CalendarWeekdays, { children: (indice) => /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(
-            CalendarWeekday,
-            {
-              index: indice,
-              className: "tw:pb-1 tw:text-center tw:text-cromado-rotulo tw:font-medium tw:text-muted"
-            }
-          ) }),
-          /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(CalendarWeeks, { children: (celula) => /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(CalendarDay, { value: celula.date, className: DIA }) })
-        ] })
-      ]
-    }
-  );
-}
-function Data({ valor, aoMudar, aoSair, required, readOnly }) {
-  return /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)(
-    DatePicker,
-    {
-      locale: "pt-BR",
-      weekStartsOn: 0,
-      defaultValue: isoDe(valor),
-      readOnly,
-      required,
-      closeOnSelect: true,
-      onValueChange: (proxima) => aoMudar(typeof proxima === "string" ? proxima : ""),
-      children: [
-        /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: "tw:relative tw:flex tw:min-w-0", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(
-            DatePickerInput,
-            {
-              name: "",
-              className: cx(CONTROLE, !readOnly && "tw:pr-7"),
-              onBlur: aoSair ? (evento) => aoSair(evento.currentTarget.value) : void 0
-            }
-          ),
-          !readOnly && /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(Gatilho, { rotulo: "Escolher a data" })
-        ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(Calendario, {})
-      ]
-    }
-  );
-}
-function Intervalo({ nome }) {
-  return /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)(
-    DatePicker,
-    {
-      mode: "range",
-      locale: "pt-BR",
-      weekStartsOn: 0,
-      startName: `${nome}[0]`,
-      endName: `${nome}[1]`,
-      children: [
-        /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: "tw:flex tw:items-center tw:gap-1", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("div", { className: "tw:w-28", children: /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(DatePickerInput, { name: "", "aria-label": "De", className: CONTROLE }) }),
-          /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("span", { "aria-hidden": "true", className: "tw:text-muted", children: "–" }),
-          /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: "tw:relative tw:w-28", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(DatePickerInput, { end: true, name: "", "aria-label": "Até", className: cx(CONTROLE, "tw:pr-7") }),
-            /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(Gatilho, { rotulo: "Escolher o período" })
-          ] })
-        ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(Calendario, {})
-      ]
-    }
-  );
-}
-
-// node_modules/@ui-sdk/core/dist/components/combobox/combobox.js
-var comboboxPrimitive = /* @__PURE__ */ definePrimitive({
-  name: "combobox",
-  options: {
-    container: "value",
-    value: "string",
-    defaultValue: "string",
-    onValueChange: "callback",
-    query: "string",
-    defaultQuery: "string",
-    onQueryChange: "callback",
-    open: "boolean",
-    defaultOpen: "boolean",
-    onOpenChange: "callback",
-    onOpenChangeComplete: "callback",
-    multiple: "boolean",
-    maxSelected: "number",
-    pendingAnnouncement: "string",
-    items: "value",
-    emptyItems: "value",
-    filter: filterAttribute(["contains", "startsWith"], "contains"),
-    itemToValue: "value",
-    itemToLabel: "value",
-    isItemEqualToValue: "value",
-    autoHighlight: (attribute) => attribute === null ? void 0 : attribute === "always" || attribute === "selected" ? attribute : attribute !== "false",
-    keepQuery: "boolean",
-    allowCustomValue: "boolean",
-    status: "string",
-    onHighlight: "callback",
-    onLoadMore: "callback",
-    announcement: "value",
-    loop: "boolean",
-    modal: pointerModalAttribute,
-    presentation: "string",
-    disabled: "boolean",
-    readOnly: "boolean",
-    required: "boolean",
-    name: "string",
-    form: "string",
-    controller: "value",
-    dismissible: "boolean",
-    onDismissAttempt: "callback"
-  },
-  state: initialComboboxState,
-  live: ["highlighted", "labels"],
-  controlled: ["open", "value", "query"],
-  sync: syncComboboxState,
-  api: comboboxApi,
-  // An arrow function, so TypeScript infers the slot names before it checks the parts.
-  slots: (slot) => comboboxSlots(slot),
-  agent: {
-    actions: ["setOpen", "setValue", "clear", "setQuery"],
-    closed: true
-  }
-});
-var combobox = comboboxPrimitive;
-
-// node_modules/@ui-sdk/react/dist/combobox.js
-var React4 = __toESM(require_react(), 1);
-var import_jsx_runtime5 = __toESM(require_jsx_runtime(), 1);
-var parts3 = createParts(combobox, {
-  label: "label",
-  trigger: "button",
-  item: "div",
-  "item-indicator": "span",
-  group: "div",
-  "group-label": "div",
-  separator: "div",
-  status: "div",
-  clear: "button",
-  arrow: "div"
-});
-var ContainerContext2 = React4.createContext(void 0);
-var ChipContext = React4.createContext(null);
-function useCombobox() {
-  return useHandle(combobox);
-}
-function Combobox({
-  children,
-  container,
-  ...options
-}) {
-  const field = useFieldControl();
-  const combobox2 = usePrimitive(combobox, {
-    ...options,
-    name: options.name ?? field?.name,
-    disabled: options.disabled || field?.disabled
-  });
-  useControllerEntry(options.controller, combobox2);
-  learnLabels(combobox2.api.internal, children, itemDecorations);
-  const header = React4.useState(null);
-  const found = hasChild(children, ComboboxContent);
-  const [placed, place] = usePlacedContent(!!options.items && !found);
-  const own = placed || found;
-  return /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(HandleScope, { handle: combobox2, children: /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(ContainerContext2.Provider, { value: container, children: /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)(SheetHeaderContext.Provider, { value: header, children: [
-    /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(Placed, { value: place, children }),
-    /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(Placed, { value: null, children: options.items && !own && /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(ComboboxContent, {}) }),
-    /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(FormInputs, { handle: combobox2 })
-  ] }) }) });
-}
-var ComboboxLabel = parts3.Label;
-function ComboboxInput({
-  render,
-  ...props
-}) {
-  const [header] = React4.useContext(SheetHeaderContext);
-  const element = {
-    ...props,
-    render: controlRender(useFieldControl(props), "input", render)
-  };
-  const input = usePart(combobox, "input", {}, element, "input");
-  return input && inSheetHeader(input, header);
-}
-var ComboboxTrigger = parts3.Trigger;
-function ComboboxContent({
-  side,
-  align,
-  sideOffset,
-  alignOffset,
-  collisionPadding,
-  arrowPadding,
-  anchor,
-  keepMounted,
-  container,
-  render,
-  children,
-  ...props
-}) {
-  usePlaceContent();
-  const combobox2 = useCombobox();
-  const target = usePopupContainer(useOwnContainer(container, ContainerContext2));
-  const content = {
-    side,
-    align,
-    sideOffset,
-    alignOffset,
-    collisionPadding,
-    arrowPadding,
-    anchor,
-    keepMounted
-  };
-  const [, setHeader] = React4.useContext(SheetHeaderContext);
-  const body = (state) => /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)(import_jsx_runtime5.Fragment, { children: [
-    sheetHeader(combobox2, setHeader),
-    typeof children === "function" ? children(state) : children ?? (state.items && combobox2.state.items && /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(ComboboxList, {}))
-  ] });
-  const element = usePart(combobox2, "content", content, {
-    ...props,
-    children: body,
-    render: sheetViewport(combobox2, render)
-  });
-  return element && renderPopup(element, target);
-}
-function ComboboxList({
-  children = listItems,
-  ...props
-}) {
-  return usePart(combobox, "list", {}, { ...props, children });
-}
-var listItems = (state) => /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(ComboboxItems, { items: state.items });
-var ComboboxItem = parts3.Item;
-var ComboboxItemIndicator = parts3.ItemIndicator;
-var itemDecorations = /* @__PURE__ */ new Set([ComboboxItemIndicator]);
-var ComboboxGroup = parts3.Group;
-var ComboboxGroupLabel = parts3.GroupLabel;
-var ComboboxSeparator = parts3.Separator;
-function ComboboxEmpty({
-  children,
-  ...props
-}) {
-  const content = (state) => typeof children === "function" ? children(state) : state.empty ? children : null;
-  return usePart(
-    combobox,
-    "empty",
-    {},
-    { ...props, children: content }
-  );
-}
-var ComboboxStatus = parts3.Status;
-var ComboboxClear = parts3.Clear;
-var ComboboxArrow = parts3.Arrow;
-function ComboboxItems({ items }) {
-  const combobox2 = useCombobox();
-  return /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(
-    ListItems,
-    {
-      items,
-      parts: listParts,
-      keyOf: combobox2.api.internal.keyOf
-    }
-  );
-}
-var listParts = {
-  Item: ComboboxItem,
-  Group: ComboboxGroup,
-  GroupLabel: ComboboxGroupLabel,
-  Separator: ComboboxSeparator
-};
-
-// src/desktop/componentes/Procura.tsx
-var import_jsx_runtime6 = __toESM(require_jsx_runtime(), 1);
-function semAcento(texto) {
-  return texto.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
-}
-function casa(item, procurado) {
-  return semAcento(item.label ?? "").includes(semAcento(procurado));
-}
-function Procura({ opcoes, defaultValue, aoMudar, placeholder, semResultado, className, ...resto }) {
-  const escolhiveis = opcoes.filter((opcao) => opcao.valor !== "" && opcao.rotulo.trim() !== "");
-  return /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)(
-    Combobox,
-    {
-      ...resto,
-      defaultValue: defaultValue || null,
-      onValueChange: (valor) => aoMudar?.(typeof valor === "string" ? valor : ""),
-      filter: casa,
-      itemToLabel: (valor) => opcoes.find((opcao) => opcao.valor === valor)?.rotulo ?? "",
-      autoHighlight: true,
-      children: [
-        /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "tw:relative tw:flex tw:min-w-0", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
-            ComboboxInput,
-            {
-              autoComplete: "off",
-              placeholder,
-              className: cx(CONTROLE, "tw:pr-7 tw:data-open:border-accent", className)
-            }
-          ),
-          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
-            ComboboxTrigger,
-            {
-              tabIndex: -1,
-              "aria-label": "Mostrar as opções",
-              className: "tw:absolute tw:inset-y-0 tw:right-0 tw:grid tw:w-7 tw:place-items-center tw:text-muted tw:outline-none tw:data-disabled:opacity-55",
-              children: /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Icone, { nome: "seta" })
-            }
-          )
-        ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)(
-          ComboboxContent,
-          {
-            sideOffset: 2,
-            className: "tw:max-h-[min(var(--available-height),20rem)] tw:min-w-(--anchor-width) tw:overflow-auto tw:rounded-md tw:border tw:border-line tw:bg-paper tw:p-1 tw:text-passo tw:text-ink tw:shadow-flutuante",
-            children: [
-              /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(ComboboxEmpty, { className: "tw:px-2 tw:py-1 tw:text-muted", children: escolhiveis.length === 0 ? placeholder ?? SEM_OPCOES : semResultado ?? "Nenhuma opção com este texto." }),
-              /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(ComboboxList, { children: escolhiveis.map((opcao) => /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
-                ComboboxItem,
-                {
-                  value: opcao.valor,
-                  label: opcao.rotulo,
-                  className: "tw:flex tw:h-campo tw:items-center tw:rounded-sm tw:px-2 tw:outline-none tw:data-highlighted:bg-accent-soft tw:data-selected:font-semibold",
-                  children: opcao.rotulo
-                },
-                opcao.valor
-              )) })
-            ]
-          }
-        )
-      ]
-    }
-  );
-}
-
 // src/desktop/tela/ControleDoCampo.tsx
-var import_jsx_runtime7 = __toESM(require_jsx_runtime(), 1);
+var import_jsx_runtime = __toESM(require_jsx_runtime(), 1);
 var MASCARA_DO_TIPO = {
   cep: "cep",
   cnpj: "cnpj",
@@ -17811,7 +13936,7 @@ function ControleDoCampo({ campo, opcoes = campo.opcoes ?? [], exigir = true, pl
   const obrigatorio = exigir && campo.obrigatorio;
   if (campo.tipo === "escolha") {
     const Lista2 = campo.dependeDe || opcoes.length > LISTA_LONGA ? Procura : Escolha;
-    return /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(
+    return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
       Lista2,
       {
         opcoes,
@@ -17824,7 +13949,7 @@ function ControleDoCampo({ campo, opcoes = campo.opcoes ?? [], exigir = true, pl
     );
   }
   if (campo.tipo === "data") {
-    return /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(
+    return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
       Data,
       {
         valor: campo.valor,
@@ -17836,7 +13961,7 @@ function ControleDoCampo({ campo, opcoes = campo.opcoes ?? [], exigir = true, pl
     );
   }
   if (campo.tipo === "area") {
-    return /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(
+    return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
       AreaDeTexto,
       {
         defaultValue: campo.valor,
@@ -17848,7 +13973,7 @@ function ControleDoCampo({ campo, opcoes = campo.opcoes ?? [], exigir = true, pl
       }
     );
   }
-  return /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(
+  return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
     Entrada,
     {
       defaultValue: campo.valor,
@@ -17867,737 +13992,19 @@ function ControleDoCampo({ campo, opcoes = campo.opcoes ?? [], exigir = true, pl
 }
 
 // src/desktop/tela/JanelaDoComando.tsx
-var React7 = __toESM(require_react(), 1);
-
-// node_modules/@ui-sdk/core/dist/components/dialog/dialog-api.js
-var dialogLayers = /* @__PURE__ */ new WeakMap();
-var contents = /* @__PURE__ */ new WeakSet();
-function ownsKey(el, event) {
-  for (let node = event.target; node; node = node.parentElement) {
-    if (contents.has(node)) {
-      return node === el;
-    }
-  }
-  return false;
-}
-var closesWhilePending = ["imperative", "action", "parent-close"];
-function dialogRefusal(reason, policy) {
-  const dismissal = isDismissal(reason);
-  const refused = policy.pending && !closesWhilePending.includes(reason) || dismissal && (!policy.dismissible || reason === "outside-press" && !policy.outsidePress);
-  if (!refused) {
-    return void 0;
-  }
-  return dismissal && !(reason === "outside-press" && policy.beside) ? "attempt" : "silent";
-}
-function resolveElements(list) {
-  if (!list || !isBrowser) {
-    return [];
-  }
-  if (typeof list === "function") {
-    return list();
-  }
-  return list.flatMap(
-    (item) => typeof item === "string" ? Array.from(document.querySelectorAll(item)) : [item]
-  );
-}
-function dialogApiBody(context, alert, extra = {}) {
-  const { store, element } = context;
-  const options = context.options;
-  announcePending(context, () => store.get().pending !== null);
-  const modal = () => store.get().modal;
-  let session = 0;
-  const closesOnOutsidePress = () => !alert && (options().closeOnOutsidePress ?? modal() !== false);
-  let parent;
-  const children = /* @__PURE__ */ new Set();
-  function restack() {
-    const stack = children.size ? Math.max(...[...children].map((child) => child.stack() + 1)) : 0;
-    if (stack === store.get().stack) {
-      return;
-    }
-    store.set({ stack });
-    parent?.add(nesting);
-  }
-  const nesting = {
-    close: (reason) => control.hide({ reason }),
-    stack: () => store.get().stack,
-    add(child) {
-      children.add(child);
-      restack();
-    },
-    remove(child) {
-      children.delete(child);
-      restack();
-    }
-  };
-  const popup = createPopup(
-    context,
-    {
-      // A modal dialog wraps Tab, pauses the page's shortcuts and blocks the
-      // page, its trigger included. A non-modal one is part of the page, and
-      // focus leaving doesn't close it. Either stays open whatever has focus.
-      preset: extra.preset ?? alertDialogPreset,
-      role: alert ? "alertdialog" : "dialog",
-      rules: (core) => ({
-        persistent: () => resolveElements(options().persistentElements),
-        // A non-modal dialog closes on Escape only while focus is inside it.
-        takesEscape: () => modal() !== false || !!core.popup.element()?.contains(activeElement()),
-        onEscape(event) {
-          core.control.hide({ reason: "escape-key", event });
-        },
-        onShow(layer) {
-          dialogLayers.set(layer, nesting);
-          parent = void 0;
-          for (let up = layer.parent; up && !parent; up = up.parent) {
-            parent = dialogLayers.get(up);
-          }
-          parent?.add(nesting);
-          store.set({ nested: !!parent });
-          const cleanup = extra.onShow?.(layer);
-          return () => {
-            cleanup?.();
-            dialogLayers.delete(layer);
-          };
-        },
-        onOpenChange(open) {
-          extra.onOpenChange?.(open);
-          if (open) {
-            if (isBrowser) {
-              const doc = core.triggerElement()?.ownerDocument ?? document;
-              if (modal() === true) {
-                measureScrollerEarly(doc);
-              }
-              measureViewportEarly(doc.defaultView);
-            }
-            return;
-          }
-          session++;
-          store.set({ pending: null });
-          for (const child of [...children]) {
-            child.close("parent-close");
-          }
-          parent?.remove(nesting);
-          parent = void 0;
-        },
-        // Close parts' errors are from the last time it was open.
-        open(_, open) {
-          store.set({ errors: {} });
-          open();
-        },
-        // How Dialog refuses a close, before any rule hears it.
-        refusal: (reason) => dialogRefusal(reason, {
-          dismissible: options().dismissible !== false,
-          outsidePress: closesOnOutsidePress(),
-          pending: store.get().pending !== null,
-          beside: modal() !== true && !alert
-        }),
-        refused: (reason) => extra.onRefuse?.(reason),
-        dismiss(reason, details) {
-          if (!extra.intercept?.(reason, details.event)) {
-            core.control.hide({ reason, ...details });
-          }
-        },
-        // `"auto"` focuses an autofocused element first, and an alert dialog its
-        // least destructive action, before the first focusable element.
-        preferredFocus() {
-          const content = core.popup.element();
-          const auto = content?.querySelector(
-            "[autofocus], [data-autofocus]"
-          );
-          if (auto && isTabbable(auto)) {
-            return auto;
-          }
-          if (alert) {
-            return elements(context, "close").find(({ el }) => isTabbable(el))?.el;
-          }
-        },
-        bind: extra.bind
-      })
-    }
-  );
-  const { control } = popup.internal;
-  function closePress(key, props, event) {
-    if (!store.get().open || store.get().pending !== null) {
-      return;
-    }
-    const action = props.action;
-    if (!action) {
-      return control.hide({
-        reason: "close-press",
-        event,
-        returnValue: props.value
-      });
-    }
-    const { [key]: _, ...errors } = store.get().errors;
-    store.set({ errors });
-    const source = changeSource("action", event);
-    let waited = false;
-    const started = session;
-    runAction((details) => action(event, details), source, {
-      pending(pending) {
-        if (started !== session) {
-          return;
-        }
-        waited = true;
-        store.set({ pending: pending ? key : null });
-        log(context, "pending", pending, { reason: "action", source });
-      },
-      done() {
-        if (started !== session) {
-          return;
-        }
-        control.hide({
-          reason: "action",
-          event: waited ? void 0 : event,
-          returnValue: props.value
-        });
-      },
-      failed: (error) => {
-        if (started !== session) {
-          return;
-        }
-        store.set({ errors: { ...store.get().errors, [key]: error } });
-        log(context, "error", error, { reason: "action", source });
-      }
-    });
-  }
-  function shortcutPress(key, event) {
-    const props = context.props("trigger", key) ?? {};
-    if (props.disabled) {
-      return;
-    }
-    if (store.get().open) {
-      return control.hide({ reason: "shortcut", event });
-    }
-    control.show({
-      event,
-      by: "keyboard",
-      reason: "shortcut",
-      trigger: key,
-      payload: props.payload
-    });
-  }
-  return {
-    ...popup,
-    // Internal. Used by slots and adapters.
-    internal: Object.assign(popup.internal, {
-      options,
-      show: control.show,
-      hide: control.hide,
-      takeOver: control.takeOver,
-      alert,
-      // Where focus goes on open, for a drawer, which binds its content itself.
-      initialFocus: () => {
-        const { press, popup: layer, contentProps, rules } = popup.internal;
-        return press.initialFocus(
-          layer.element(),
-          contentProps().initialFocus,
-          rules?.preferredFocus
-        );
-      },
-      chosenFocus: () => (popup.internal.contentProps().initialFocus ?? "auto") !== "auto",
-      closePress,
-      shortcutPress,
-      // The shortcut of the trigger an element sits in or beside.
-      shortcutOf: (el) => shortcutOf(context, "trigger", el, { beside: true }),
-      backdropElement: () => element("backdrop")
-    })
-  };
-}
-var dialogApi = dialogApiBody;
-
-// node_modules/@ui-sdk/core/dist/components/dialog/dialog-parts.js
-function dialogSlots(slot, { name, alert = false }) {
-  const trigger = popupTrigger(slot);
-  return {
-    // A popup trigger whose `shortcut` presses it. A modal dialog's trigger
-    // is inert while it's open, and "collapsed" once it closes says nothing
-    // useful, so it leaves `aria-expanded` out. A non-modal one keeps it, and
-    // so does one that only traps focus, since the page still takes presses.
-    trigger: slot({
-      props: {
-        id: "id",
-        disabled: "boolean",
-        focusableWhenDisabled: "boolean",
-        payload: "value",
-        shortcut: "string"
-      },
-      state: trigger.state,
-      attrs: (state, part) => ({
-        ...popupTriggerAttrs(
-          state,
-          part.id,
-          "dialog",
-          part.key,
-          state.trigger === null ? firstAsleep(part, "trigger") ?? part.api.internal.firstTrigger() : void 0
-        ),
-        "aria-haspopup": "dialog",
-        type: "button",
-        ...disabledTriggerAttrs(part.props),
-        ...state.modal === true && { "aria-expanded": void 0 },
-        "aria-keyshortcuts": part.props.shortcut ? ariaKeyshortcuts(part.props.shortcut, state.apple) : void 0
-      }),
-      on: { keydown: trigger.on.keydown },
-      press: trigger.press,
-      asleep(el, part) {
-        const { key, id, store } = part;
-        if (dev) {
-          checkName(el, "The trigger", { component: name, id });
-        }
-        styleReset.prepareClient(name, "content");
-        trackInput();
-        const unbind = bindTrigger(
-          store,
-          key,
-          (leaving) => nextAsleep(part, "trigger", leaving)
-        );
-        if (store.get().trigger === key && !el.hasAttribute("id")) {
-          el.id = `${id}-trigger`;
-        }
-        const offShortcut = bindPartShortcut(
-          () => part.props.shortcut,
-          (event) => awake(part).internal.shortcutPress(key, event),
-          { layer: el },
-          (listener) => onProps(part, listener),
-          store
-        );
-        return () => {
-          offShortcut();
-          unbind();
-        };
-      }
-    }),
-    backdrop: slot({
-      state: (state) => ({
-        open: state.open,
-        nested: state.nested,
-        nestedOpen: state.stack > 0
-      }),
-      // Kept mounted with the content, so both show together.
-      present: (state, part) => state.mounted || !!(propsAsleep(part, "content") ?? part.api.internal.contentProps()).keepMounted,
-      role: "presentation",
-      attrs: (state) => ({
-        hidden: state.mounted ? void 0 : "",
-        ...openAttrs(state.open),
-        "data-nested": state.nested ? "" : void 0,
-        "data-nested-open": state.stack > 0 ? "" : void 0
-      }),
-      bind(el, { api }) {
-        api.internal.preset.resetStyles?.bind(el);
-        return api.internal.popup.backdrop(el);
-      }
-    }),
-    content: slot({
-      props: {
-        container: "value",
-        initialFocus: "string",
-        finalFocus: "string",
-        keepMounted: "boolean",
-        inline: "boolean"
-      },
-      connect: registerPopupElement,
-      role: alert ? "alertdialog" : "dialog",
-      state: (state) => ({
-        open: state.open,
-        modal: state.modal,
-        nested: state.nested,
-        nestedOpen: state.stack > 0,
-        stack: state.stack,
-        payload: state.payload,
-        pending: state.pending !== null,
-        presentation: state.presentation
-      }),
-      present: (state, { props }) => state.mounted || !!props.keepMounted,
-      attrs: (state, { id, api }) => ({
-        ...popupContentAttrs(state, id),
-        ...api.internal.triggerName?.contentAttrs(state, id),
-        "aria-describedby": state.described ? `${id}-description` : void 0,
-        "data-nested": state.nested ? "" : void 0,
-        "data-nested-open": state.stack > 0 ? "" : void 0,
-        // Only a dialog presents, so only a dialog says how.
-        "data-presentation": api.internal.presentation && state.presentation
-      }),
-      on: {
-        keydown(event, { api, el }) {
-          if (ownsKey(el, event)) {
-            api.internal.popup.keydown(event);
-          }
-        }
-      },
-      bind(el, { api, store, id, key }) {
-        const stack = () => el.style.setProperty("--dialog-stack", String(store.get().stack));
-        stack();
-        const offStack = store.subscribe(stack);
-        if (dev && el.parentElement?.closest("form")) {
-          warn(
-            "The content renders inside a form, so its fields belong to that form and Enter in one can submit it. Pass `container` to render it elsewhere.",
-            { component: name, id }
-          );
-        }
-        contents.add(el);
-        const unbind = bindPopupContent(el, api.internal, key);
-        settleFlag(store, "titled");
-        const offKeyboard = store.get().presentation === "sheet" ? void 0 : trackKeyboard(el);
-        return () => {
-          offStack();
-          offKeyboard?.();
-          unbind();
-          contents.delete(el);
-          el.style.removeProperty("--dialog-stack");
-        };
-      }
-    }),
-    title: popupTitle(slot),
-    description: popupDescription(slot),
-    close: slot({
-      props: { id: "id", value: "string", action: "action" },
-      state: (state, { key }) => ({
-        pending: state.pending === key,
-        error: state.errors[key]
-      }),
-      attrs: (state, { key }) => {
-        const blocked = state.pending !== null && state.pending !== key;
-        return {
-          type: "button",
-          "data-pending": state.pending === key ? "" : void 0,
-          "aria-busy": state.pending === key ? "true" : void 0,
-          // Presses on every Close part do nothing while one is pending. Not the
-          // native attribute, which would drop focus.
-          "aria-disabled": state.pending !== null ? "true" : void 0,
-          "data-disabled": blocked ? "" : void 0
-        };
-      },
-      press: ({ api, key, props }, event) => api.internal.closePress(key, props, event)
-    }),
-    // Without keys of its own, it shows the shortcut of the trigger it sits in.
-    shortcut: shortcutSlot(
-      slot,
-      (_state, el, part) => el && part && shortcutOf(part, "trigger", el, { beside: true })
-    )
-  };
-}
-
-// node_modules/@ui-sdk/core/dist/components/dialog/dialog-primitive.js
-function defineDialog(name, alert, options, extension) {
-  return definePrimitive({
-    name,
-    // Spread from the shared and own schemas, which TypeScript can't check
-    // against `Options` while it's generic. Each half `satisfies` its type.
-    options: {
-      container: "value",
-      open: "boolean",
-      defaultOpen: "boolean",
-      onOpenChangeComplete: "callback",
-      dismissible: "boolean",
-      onDismissAttempt: "callback",
-      persistentElements: "list",
-      pendingAnnouncement: "string",
-      ...options
-    },
-    state: (options2) => ({
-      open: options2.defaultOpen ?? false,
-      mounted: options2.open ?? options2.defaultOpen ?? false,
-      // Unknown until the parts bind: the server names an open dialog by its title.
-      titled: null,
-      described: false,
-      trigger: null,
-      payload: void 0,
-      modal: true,
-      nested: false,
-      stack: 0,
-      pending: null,
-      errors: {},
-      apple: initialApple(),
-      presentation: "dialog"
-    }),
-    // A dialog that may present as a sheet sets that up as it mounts.
-    asleep: (options2) => options2.open === void 0 && !options2.defaultOpen && !options2.controller && !options2.presentation,
-    sync: (options2) => ({
-      ...options2.open !== void 0 && { open: options2.open },
-      // An alert dialog is always modal.
-      modal: alert ? true : options2.modal ?? true
-    }),
-    api: (context) => dialogApi(
-      context,
-      alert,
-      extension?.rules(context.store, context.options)
-    ),
-    // Without an extension there are no extra parts, and spreading undefined adds none.
-    slots: (slot) => ({
-      ...dialogSlots(slot, { name, alert }),
-      ...extension?.slots(slot)
-    }),
-    agent: { actions: ["setOpen"] }
-  });
-}
-
-// node_modules/@ui-sdk/core/dist/components/dialog/dialog.js
-var presentable = {
-  rules() {
-    let sheet;
-    return {
-      preset: dialogPreset,
-      bind: () => ({ onSheet: (next) => sheet = next }),
-      onRefuse: () => sheet?.nudge()
-    };
-  },
-  slots: (slot) => ({
-    viewport: popupViewport(slot)
-  })
-};
-var dialogPrimitive = /* @__PURE__ */ defineDialog(
-  "dialog",
-  false,
-  {
-    onOpenChange: "callback",
-    onPayloadChange: "callback",
-    modal: modalAttribute,
-    closeOnOutsidePress: "boolean",
-    presentation: "string",
-    controller: "value"
-  },
-  presentable
-);
-var dialog = dialogPrimitive;
-
-// node_modules/@ui-sdk/react/dist/dialog.js
-var import_react = __toESM(require_react(), 1);
-
-// node_modules/@ui-sdk/react/dist/dialog-parts.js
-var React5 = __toESM(require_react(), 1);
-var import_jsx_runtime8 = __toESM(require_jsx_runtime(), 1);
-var TriggerContext = React5.createContext(null);
-var text = (state) => state.text;
-function dialogParts(primitive, name, viewport) {
-  const parts5 = createParts(primitive, {
-    title: "h2",
-    description: "p",
-    close: "button",
-    trigger: "button"
-  });
-  const ContainerContext3 = React5.createContext(void 0);
-  function Root({
-    children,
-    container,
-    ...options
-  }) {
-    const handle = usePrimitive(primitive, options);
-    useControllerEntry(options.controller, handle);
-    return /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(HandleScope, { handle, children: /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(ContainerContext3.Provider, { value: container, children }) });
-  }
-  function Trigger({
-    controller,
-    ...props
-  }) {
-    const {
-      disabled,
-      focusableWhenDisabled,
-      payload: _,
-      shortcut,
-      render,
-      ...rest
-    } = props;
-    const unconnected = () => renderElement(
-      "button",
-      {
-        type: "button",
-        disabled: disabled && !focusableWhenDisabled,
-        "aria-disabled": disabled && focusableWhenDisabled || void 0,
-        ...rest
-      },
-      render,
-      {
-        open: false,
-        disabled: !!disabled
-      }
-    );
-    return /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(TriggerContext.Provider, { value: { shortcut }, children: /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(
-      Connected,
-      {
-        primitive,
-        controller,
-        fallback: unconnected,
-        children: /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(parts5.Trigger, { ...props })
-      }
-    ) });
-  }
-  function Backdrop(props) {
-    const target = usePopupContainer(React5.useContext(ContainerContext3));
-    const element = usePart(primitive, "backdrop", {}, props);
-    return element && renderPopup(element, target);
-  }
-  function Content({
-    initialFocus,
-    finalFocus,
-    keepMounted,
-    inline,
-    container,
-    render,
-    ...props
-  }) {
-    const handle = useHandle(primitive);
-    const target = usePopupContainer(
-      useOwnContainer(container, ContainerContext3)
-    );
-    const partProps = {
-      ...props,
-      render: viewport ? viewport(handle, render) : render
-    };
-    const element = usePart(
-      handle,
-      "content",
-      { initialFocus, finalFocus, keepMounted, inline },
-      partProps
-    );
-    return element && (inline ? element : renderPopup(element, target));
-  }
-  function Shortcut(props) {
-    const trigger = React5.useContext(TriggerContext);
-    if (useNearest(primitive)) {
-      return /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(ShortcutPart, { inherited: trigger?.shortcut, ...props });
-    }
-    if (trigger) {
-      return null;
-    }
-    throw new Error(`${name} parts must be used inside <${name}>.`);
-  }
-  function ShortcutPart({
-    inherited,
-    shortcut,
-    children = text,
-    ...props
-  }) {
-    return usePart(
-      primitive,
-      "shortcut",
-      { shortcut: shortcut ?? inherited },
-      { ...props, children },
-      "span"
-    );
-  }
-  return {
-    Root,
-    Trigger,
-    Backdrop,
-    Content,
-    Title: parts5.Title,
-    Description: parts5.Description,
-    Close: parts5.Close,
-    Shortcut
-  };
-}
-
-// node_modules/@ui-sdk/react/dist/dialog.js
-var import_jsx_runtime9 = __toESM(require_jsx_runtime(), 1);
-var parts4 = dialogParts(dialog, "Dialog", sheetViewport);
-var Dialog = parts4.Root;
-var DialogBackdrop = parts4.Backdrop;
-var DialogContent = parts4.Content;
-var DialogTitle = parts4.Title;
-var DialogDescription = parts4.Description;
-var DialogClose = parts4.Close;
-var DialogShortcut = parts4.Shortcut;
-
-// src/desktop/componentes/Janela.tsx
-var React6 = __toESM(require_react(), 1);
-var import_jsx_runtime10 = __toESM(require_jsx_runtime(), 1);
-var PedidosDaJanela = React6.createContext({ pedirFechamento: () => {
-} });
-function useJanela() {
-  return React6.useContext(PedidosDaJanela);
-}
-function Janela({ aberta, titulo, largura = 480, suja = false, aoFechar, rodape, children }) {
-  const conteudo = React6.useRef(null);
-  const [perguntando, setPerguntando] = React6.useState(false);
-  const daTela = useLugarDosAtalhos();
-  const lugar = React6.useMemo(() => ({ ...daTela, camada: conteudo }), [daTela]);
-  React6.useEffect(() => {
-    if (!aberta || !suja) setPerguntando(false);
-  }, [aberta, suja]);
-  const antesDaPergunta = React6.useRef(null);
-  const corpo = React6.useRef(null);
-  const perguntar = React6.useCallback(() => {
-    const comFoco = document.activeElement;
-    antesDaPergunta.current = comFoco instanceof HTMLElement ? comFoco : null;
-    setPerguntando(true);
-  }, []);
-  function continuar() {
-    const antes = antesDaPergunta.current;
-    const alvo = antes && corpo.current?.contains(antes) ? antes : corpo.current?.querySelector("input:not([type='hidden']), textarea, [data-slot='select-trigger']");
-    alvo?.focus();
-    setPerguntando(false);
-  }
-  const pedidos = React6.useMemo(
-    () => ({ pedirFechamento: () => suja ? perguntar() : aoFechar() }),
-    [suja, aoFechar, perguntar]
-  );
-  return /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)(
-    Dialog,
-    {
-      open: aberta,
-      onOpenChange: (abrindo) => {
-        if (!abrindo) aoFechar();
-      },
-      modal: "trap-focus",
-      closeOnOutsidePress: false,
-      dismissible: !suja,
-      onDismissAttempt: perguntar,
-      children: [
-        /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(DialogBackdrop, { className: "tw:absolute tw:inset-0 tw:z-2 tw:bg-veu" }),
-        /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(
-          DialogContent,
-          {
-            ref: conteudo,
-            inline: true,
-            style: { width: largura },
-            className: "tw:absolute tw:top-12 tw:left-1/2 tw:z-3 tw:flex tw:max-h-[calc(100%-4rem)] tw:max-w-[calc(100%-2rem)] tw:-translate-x-1/2 tw:flex-col tw:overflow-hidden tw:rounded-lg tw:border tw:border-line tw:bg-paper tw:text-ink tw:shadow-flutuante tw:outline-none",
-            children: /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(LugarDosAtalhosProvider, { value: lugar, children: /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)(PedidosDaJanela.Provider, { value: pedidos, children: [
-              /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(DialogTitle, { className: "tw:shrink-0 tw:border-b tw:border-line tw:bg-header tw:px-3 tw:py-2 tw:text-cromado-titulo tw:font-semibold", children: titulo }),
-              /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("div", { ref: corpo, className: "tw:min-h-0 tw:flex-1 tw:overflow-auto tw:p-3", children }),
-              perguntando ? (
-                // As chaves separam os dois rodapés: sem elas o React reaproveita o botão
-                // apertado, que viraria o Gravar ainda dentro do mesmo clique.
-                /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)(
-                  "div",
-                  {
-                    role: "alert",
-                    className: "tw:flex tw:shrink-0 tw:items-center tw:justify-end tw:gap-2 tw:border-t tw:border-line tw:bg-header tw:px-3 tw:py-2",
-                    children: [
-                      /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("span", { className: "tw:mr-auto tw:font-medium tw:text-atencao", children: "Há alterações não gravadas." }),
-                      /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(Botao, { autoFocus: true, onClick: continuar, children: "Continuar editando" }),
-                      /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(Botao, { variante: "perigo", onClick: aoFechar, children: "Descartar" })
-                    ]
-                  },
-                  "pergunta"
-                )
-              ) : rodape && /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(
-                "div",
-                {
-                  className: "tw:flex tw:shrink-0 tw:items-center tw:justify-end tw:gap-2 tw:border-t tw:border-line tw:bg-header tw:px-3 tw:py-2",
-                  children: rodape
-                },
-                "rodape"
-              )
-            ] }) })
-          }
-        )
-      ]
-    }
-  );
-}
-
-// src/desktop/tela/JanelaDoComando.tsx
-var import_jsx_runtime11 = __toESM(require_jsx_runtime(), 1);
+var React = __toESM(require_react(), 1);
+var import_jsx_runtime2 = __toESM(require_jsx_runtime(), 1);
 function Cancelar() {
   const janela = useJanela();
-  return /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(Botao, { onClick: janela.pedirFechamento, children: "Cancelar" });
+  return /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Botao, { onClick: janela.pedirFechamento, children: "Cancelar" });
 }
 function JanelaDoComando({ fonte, chave, chaves, aba, comando, aoFechar, aoConcluir }) {
-  const idDoFormulario = React7.useId();
-  const [erros, setErros] = React7.useState({});
-  const [geral, setGeral] = React7.useState("");
-  const [pergunta, setPergunta] = React7.useState("");
-  const [enviando, setEnviando] = React7.useState(false);
-  const enviado = React7.useRef({});
+  const idDoFormulario = React.useId();
+  const [erros, setErros] = React.useState({});
+  const [geral, setGeral] = React.useState("");
+  const [pergunta, setPergunta] = React.useState("");
+  const [enviando, setEnviando] = React.useState(false);
+  const enviado = React.useRef({});
   async function enviar(dados) {
     if (!comando || !fonte.comando || enviando) return;
     setEnviando(true);
@@ -18617,7 +14024,7 @@ function JanelaDoComando({ fonte, chave, chaves, aba, comando, aoFechar, aoConcl
     }
     setEnviando(false);
   }
-  React7.useEffect(() => {
+  React.useEffect(() => {
     setErros({});
     setGeral("");
     setPergunta("");
@@ -18632,15 +14039,15 @@ function JanelaDoComando({ fonte, chave, chaves, aba, comando, aoFechar, aoConcl
     }
     void enviar(dados);
   }
-  return /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(
+  return /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
     Janela,
     {
       aberta: comando !== null,
       titulo: comando?.rotulo ?? "",
       aoFechar,
-      rodape: /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)(import_jsx_runtime11.Fragment, { children: [
-        /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(Cancelar, {}),
-        pergunta ? /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(
+      rodape: /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)(import_jsx_runtime2.Fragment, { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Cancelar, {}),
+        pergunta ? /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
           Botao,
           {
             autoFocus: true,
@@ -18652,19 +14059,19 @@ function JanelaDoComando({ fonte, chave, chaves, aba, comando, aoFechar, aoConcl
           }
         ) : (
           // Sem campos não há o que continuar: o envio já saiu ao abrir.
-          comando?.campos?.length ? /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(Botao, { type: "submit", form: idDoFormulario, variante: "primario", disabled: enviando, "aria-busy": enviando || void 0, children: "Continuar" }) : null
+          comando?.campos?.length ? /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Botao, { type: "submit", form: idDoFormulario, variante: "primario", disabled: enviando, "aria-busy": enviando || void 0, children: "Continuar" }) : null
         )
       ] }),
-      children: /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("form", { id: idDoFormulario, onSubmit: submeter, className: "tw:flex tw:flex-col tw:gap-3", children: [
-        geral && /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(Aviso, { tom: "erro", children: geral }),
-        pergunta ? /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(Aviso, { tom: "atencao", children: pergunta }) : comando?.campos?.map((campo) => /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(Campo, { nome: campo.id, rotulo: campo.rotulo, erro: erros[campo.id], children: /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(
+      children: /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("form", { id: idDoFormulario, onSubmit: submeter, className: "tw:flex tw:flex-col tw:gap-3", children: [
+        geral && /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Aviso, { tom: "erro", children: geral }),
+        pergunta ? /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Aviso, { tom: "atencao", children: pergunta }) : comando?.campos?.map((campo) => /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Campo, { nome: campo.id, rotulo: campo.rotulo, erro: erros[campo.id], children: /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
           ControleDoCampo,
           {
             campo,
             aoMudar: () => setErros(({ [campo.id]: _corrigido, ...outros }) => outros)
           }
         ) }, campo.id)),
-        enviando && !comando?.campos?.length && !pergunta && /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("p", { className: "tw:text-muted", children: "Conferindo…" })
+        enviando && !comando?.campos?.length && !pergunta && /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("p", { className: "tw:text-muted", children: "Conferindo…" })
       ] })
     }
   );
@@ -18746,7 +14153,7 @@ function fonteHttp(rota) {
 }
 
 // src/desktop/tela/Ficha.tsx
-var import_jsx_runtime12 = __toESM(require_jsx_runtime(), 1);
+var import_jsx_runtime3 = __toESM(require_jsx_runtime(), 1);
 var LARGURAS = {
   1: "tw:col-span-1",
   2: "tw:col-span-2",
@@ -18766,16 +14173,16 @@ var SELO = "tw:shrink-0 tw:rounded-sm tw:bg-accent-soft tw:px-1.5 tw:text-cromad
 var COLUNA = "tw:mx-auto tw:w-full tw:max-w-ficha";
 var CORPO = "tw:min-h-0 tw:flex-1 tw:overflow-auto tw:p-4";
 function Grupo({ rotulo, children }) {
-  const id = React8.useId();
-  return /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)(
+  const id = React2.useId();
+  return /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(
     "div",
     {
       role: "group",
       "aria-labelledby": rotulo ? id : void 0,
       className: "tw:rounded-lg tw:border tw:border-line tw:bg-paper tw:p-3 tw:shadow-campo",
       children: [
-        rotulo && /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("h2", { id, className: "tw:mb-2 tw:font-semibold", children: rotulo }),
-        /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("div", { className: "tw:grid tw:grid-cols-12 tw:items-start tw:gap-x-3 tw:gap-y-2", children })
+        rotulo && /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("h2", { id, className: "tw:mb-2 tw:font-semibold", children: rotulo }),
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "tw:grid tw:grid-cols-12 tw:items-start tw:gap-x-3 tw:gap-y-2", children })
       ]
     }
   );
@@ -18788,20 +14195,20 @@ function hora() {
   return (/* @__PURE__ */ new Date()).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
 }
 function Corpo({ fonte, dados, secoes, erros, aoMudar, aoAbrirOutro, aoTrocarDeRegistro }) {
-  const porId = React8.useMemo(() => new Map(dados.campos.map((campo) => [campo.id, campo])), [dados]);
-  const [valores, setValores] = React8.useState(
+  const porId = React2.useMemo(() => new Map(dados.campos.map((campo) => [campo.id, campo])), [dados]);
+  const [valores, setValores] = React2.useState(
     () => Object.fromEntries(dados.campos.map((campo) => [campo.id, campo.valor]))
   );
-  const [dependentes, setDependentes] = React8.useState({});
-  const [conferencias, setConferencias] = React8.useState({});
-  const [falhaDoComando, setFalhaDoComando] = React8.useState({});
-  const [comandando, setComandando] = React8.useState(false);
-  const conferido = React8.useRef({});
-  const [calculados, setCalculados] = React8.useState({});
-  const [avisos, setAvisos] = React8.useState({});
-  const mexidas = React8.useRef({});
-  const refocar = React8.useRef(null);
-  React8.useEffect(() => {
+  const [dependentes, setDependentes] = React2.useState({});
+  const [conferencias, setConferencias] = React2.useState({});
+  const [falhaDoComando, setFalhaDoComando] = React2.useState({});
+  const [comandando, setComandando] = React2.useState(false);
+  const conferido = React2.useRef({});
+  const [calculados, setCalculados] = React2.useState({});
+  const [avisos, setAvisos] = React2.useState({});
+  const mexidas = React2.useRef({});
+  const refocar = React2.useRef(null);
+  React2.useEffect(() => {
     const id = refocar.current;
     if (id === null) return;
     refocar.current = null;
@@ -18893,19 +14300,19 @@ function Corpo({ fonte, dados, secoes, erros, aoMudar, aoAbrirOutro, aoTrocarDeR
     const conferencia = conferencias[campo.id];
     const aviso = avisos[campo.id];
     if (aviso && (!conferencia || conferencia.tom === "ok")) {
-      return /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("p", { role: "status", className: "tw:flex tw:gap-1 tw:text-cromado-rotulo tw:text-atencao", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(Icone, { nome: "atencao", className: "tw:mt-[0.1em]" }),
+      return /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("p", { role: "status", className: "tw:flex tw:gap-1 tw:text-cromado-rotulo tw:text-atencao", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Icone, { nome: "atencao", className: "tw:mt-[0.1em]" }),
         aviso
       ] });
     }
     if (!conferencia || conferencia.tom === "ok") return null;
-    return /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { "data-fx-conferencia": conferencia.tom, className: "tw:flex tw:flex-col tw:items-start tw:gap-1", children: [
-      conferencia.tom === "atencao" && /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("p", { role: "status", className: "tw:flex tw:gap-1 tw:text-cromado-rotulo tw:text-atencao", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(Icone, { nome: "atencao", className: "tw:mt-[0.1em]" }),
+    return /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { "data-fx-conferencia": conferencia.tom, className: "tw:flex tw:flex-col tw:items-start tw:gap-1", children: [
+      conferencia.tom === "atencao" && /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("p", { role: "status", className: "tw:flex tw:gap-1 tw:text-cromado-rotulo tw:text-atencao", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Icone, { nome: "atencao", className: "tw:mt-[0.1em]" }),
         conferencia.mensagem
       ] }),
-      conferencia.registro && conferencia.acao && /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(Botao, { disabled: comandando, onClick: () => void agir(campo, conferencia), children: conferencia.acao.rotulo }),
-      falhaDoComando[campo.id] && /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("p", { role: "alert", className: "tw:text-cromado-rotulo tw:text-danger", children: falhaDoComando[campo.id] })
+      conferencia.registro && conferencia.acao && /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Botao, { disabled: comandando, onClick: () => void agir(campo, conferencia), children: conferencia.acao.rotulo }),
+      falhaDoComando[campo.id] && /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { role: "alert", className: "tw:text-cromado-rotulo tw:text-danger", children: falhaDoComando[campo.id] })
     ] });
   }
   function desenhar(id) {
@@ -18916,7 +14323,7 @@ function Corpo({ fonte, dados, secoes, erros, aoMudar, aoAbrirOutro, aoTrocarDeR
     const conferencia = conferencias[campo.id];
     const pai = campo.dependeDe ? porId.get(campo.dependeDe) : void 0;
     const semPai = !!pai && (valores[pai.id] ?? "") === "";
-    return /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("div", { "data-fx-campo": campo.id, className: cx("tw:min-w-0", LARGURAS[campo.largura ?? 12]), children: /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(
+    return /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { "data-fx-campo": campo.id, className: cx("tw:min-w-0", LARGURAS[campo.largura ?? 12]), children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
       Campo,
       {
         nome: campo.id,
@@ -18925,7 +14332,7 @@ function Corpo({ fonte, dados, secoes, erros, aoMudar, aoAbrirOutro, aoTrocarDeR
         erro: erros[campo.id] ?? (conferencia?.tom === "erro" ? conferencia.mensagem : void 0),
         descricao: campo.descricao,
         complemento: complemento(campo),
-        children: /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(
+        children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
           ControleDoCampo,
           {
             campo: calculado ? { ...campo, valor: calculado.valor } : dependente ? { ...campo, valor: "" } : campo,
@@ -18944,33 +14351,33 @@ function Corpo({ fonte, dados, secoes, erros, aoMudar, aoAbrirOutro, aoTrocarDeR
     ) }, campo.id);
   }
   function desenharSecao(daSecao) {
-    return /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("div", { className: cx(COLUNA, "tw:flex tw:flex-col tw:gap-3"), children: daSecao.grupos.map((grupo, indice) => /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(Grupo, { rotulo: grupo.rotulo, children: grupo.campos.map(desenhar) }, grupo.rotulo || indice)) });
+    return /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: cx(COLUNA, "tw:flex tw:flex-col tw:gap-3"), children: daSecao.grupos.map((grupo, indice) => /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Grupo, { rotulo: grupo.rotulo, children: grupo.campos.map(desenhar) }, grupo.rotulo || indice)) });
   }
   const ocultos = dados.campos.filter((campo) => campo.tipo === "oculto");
-  return /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)(import_jsx_runtime12.Fragment, { children: [
-    ocultos.map((campo) => /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("input", { type: "hidden", name: campo.id, defaultValue: campo.valor }, campo.id)),
+  return /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(import_jsx_runtime3.Fragment, { children: [
+    ocultos.map((campo) => /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("input", { type: "hidden", name: campo.id, defaultValue: campo.valor }, campo.id)),
     secoes.length > 1 ? (
       // As seções de trás ficam na página: os campos delas vão no mesmo envio.
-      secoes.map((daSecao) => /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(PainelDeAba, { id: daSecao.id, manterMontada: true, className: CORPO, children: desenharSecao(daSecao) }, daSecao.id))
-    ) : secoes[0] && /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("div", { className: CORPO, children: desenharSecao(secoes[0]) })
+      secoes.map((daSecao) => /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(PainelDeAba, { id: daSecao.id, manterMontada: true, className: CORPO, children: desenharSecao(daSecao) }, daSecao.id))
+    ) : secoes[0] && /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: CORPO, children: desenharSecao(secoes[0]) })
   ] });
 }
 function Ficha({ fonte, chave: chaveInicial, hospede, tomarFoco = true }) {
-  const raiz = React8.useRef(null);
-  const formulario = React8.useRef(null);
-  const idDoFormulario = React8.useId();
+  const raiz = React2.useRef(null);
+  const formulario = React2.useRef(null);
+  const idDoFormulario = React2.useId();
   const { lugar, aoFocar, aoDesfocar } = useEscopoDaTela(raiz);
   const guardado2 = useQueryClient();
-  const [chave, setChave] = React8.useState(chaveInicial);
-  const [secao, setSecao] = React8.useState("");
-  const [erros, setErros] = React8.useState({});
-  const [geral, setGeral] = React8.useState("");
-  const [situacao, setSituacao] = React8.useState("");
-  const [suja, setSuja] = React8.useState(false);
-  const [perguntando, setPerguntando] = React8.useState(false);
-  const [comandoAberto, setComandoAberto] = React8.useState(null);
-  const focoPendente = React8.useRef(tomarFoco ? "" : null);
-  const [focos, setFocos] = React8.useState(0);
+  const [chave, setChave] = React2.useState(chaveInicial);
+  const [secao, setSecao] = React2.useState("");
+  const [erros, setErros] = React2.useState({});
+  const [geral, setGeral] = React2.useState("");
+  const [situacao, setSituacao] = React2.useState("");
+  const [suja, setSuja] = React2.useState(false);
+  const [perguntando, setPerguntando] = React2.useState(false);
+  const [comandoAberto, setComandoAberto] = React2.useState(null);
+  const focoPendente = React2.useRef(tomarFoco ? "" : null);
+  const [focos, setFocos] = React2.useState(0);
   const consulta2 = useQuery({
     queryKey: GUARDADO.formulario(fonte, chave),
     queryFn: () => fonte.formulario(chave),
@@ -18981,24 +14388,24 @@ function Ficha({ fonte, chave: chaveInicial, hospede, tomarFoco = true }) {
   });
   const gravacao = useMutation({ mutationFn: (envio) => fonte.gravar(chave, envio) });
   const dados = consulta2.data;
-  const ultimaLeitura = React8.useRef(0);
+  const ultimaLeitura = React2.useRef(0);
   if (!consulta2.isPlaceholderData) ultimaLeitura.current = consulta2.dataUpdatedAt;
   const lidoEm = ultimaLeitura.current;
-  const secoes = React8.useMemo(() => dados ? secoesDe(dados) : [], [dados]);
+  const secoes = React2.useMemo(() => dados ? secoesDe(dados) : [], [dados]);
   const secaoAberta = secoes.some((daSecao) => daSecao.id === secao) ? secao : secoes[0]?.id ?? "";
   const titulo = dados?.cabecalho?.titulo ?? "";
   const chaveLida = dados?.chave ?? "";
-  React8.useEffect(() => {
+  React2.useEffect(() => {
     if (chaveLida && titulo) hospede?.identificar(chaveLida, titulo);
   }, [hospede, chaveLida, titulo]);
-  React8.useEffect(() => {
+  React2.useEffect(() => {
     const pendente = focoPendente.current;
     if (pendente === null || !formulario.current) return;
     focoPendente.current = null;
     const campo = pendente ? formulario.current.querySelector("[data-fx-campo='" + CSS.escape(pendente) + "']") : null;
     (campo ?? formulario.current).querySelector(EDITAVEL)?.focus();
   }, [lidoEm, focos]);
-  React8.useEffect(
+  React2.useEffect(
     () => hospede?.aoPedirFechamento(() => {
       if (!suja) return false;
       setPerguntando(true);
@@ -19006,7 +14413,7 @@ function Ficha({ fonte, chave: chaveInicial, hospede, tomarFoco = true }) {
     }),
     [hospede, suja]
   );
-  React8.useEffect(() => hospede?.marcarAlterada(suja), [hospede, suja]);
+  React2.useEffect(() => hospede?.marcarAlterada(suja), [hospede, suja]);
   function campoComFoco() {
     const comFoco = document.activeElement;
     return comFoco instanceof Element && comFoco.closest("[data-fx-campo]")?.getAttribute("data-fx-campo") || "";
@@ -19078,18 +14485,18 @@ function Ficha({ fonte, chave: chaveInicial, hospede, tomarFoco = true }) {
   }
   if (!dados) {
     const falha = consulta2.error;
-    return /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("div", { "data-fx-react": "", "aria-busy": consulta2.isFetching, className: "tw:flex tw:h-full tw:flex-col tw:gap-2 tw:bg-paper tw:p-3", children: falha ? /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)(import_jsx_runtime12.Fragment, { children: [
-      /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(Aviso, { tom: "erro", children: mensagemDe(falha) }),
-      /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { className: "tw:flex tw:gap-1.5", children: [
-        falha instanceof SessaoTerminada ? /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(Botao, { variante: "primario", onClick: () => window.location.assign("/login"), children: "Entrar de novo" }) : /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(Botao, { onClick: () => void consulta2.refetch(), children: "Tentar de novo" }),
-        hospede && /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(Botao, { onClick: () => hospede.fechar(), children: "Fechar" })
+    return /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { "data-fx-react": "", "aria-busy": consulta2.isFetching, className: "tw:flex tw:h-full tw:flex-col tw:gap-2 tw:bg-paper tw:p-3", children: falha ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(import_jsx_runtime3.Fragment, { children: [
+      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Aviso, { tom: "erro", children: mensagemDe(falha) }),
+      /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "tw:flex tw:gap-1.5", children: [
+        falha instanceof SessaoTerminada ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Botao, { variante: "primario", onClick: () => window.location.assign("/login"), children: "Entrar de novo" }) : /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Botao, { onClick: () => void consulta2.refetch(), children: "Tentar de novo" }),
+        hospede && /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Botao, { onClick: () => hospede.fechar(), children: "Fechar" })
       ] })
-    ] }) : /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("p", { className: "tw:text-muted", children: "Carregando…" }) });
+    ] }) : /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { className: "tw:text-muted", children: "Carregando…" }) });
   }
   const cabecalho = dados.cabecalho;
   const podeGravar = dados.gravar.permitido;
   const temAbas = secoes.length > 1;
-  return /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(LugarDosAtalhosProvider, { value: lugar, children: /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)(
+  return /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(LugarDosAtalhosProvider, { value: lugar, children: /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(
     "div",
     {
       ref: raiz,
@@ -19101,34 +14508,34 @@ function Ficha({ fonte, chave: chaveInicial, hospede, tomarFoco = true }) {
       onBlur: aoDesfocar,
       className: "tw:h-full tw:min-h-0 tw:bg-canvas",
       children: [
-        /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)(GrupoDeAbas, { valor: secaoAberta, aoMudar: setSecao, className: "tw:flex tw:h-full tw:min-h-0 tw:flex-col", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("header", { className: cx("tw:shrink-0 tw:border-b tw:border-line tw:bg-paper tw:px-4 tw:pt-3", !temAbas && "tw:pb-3"), children: [
-            /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { className: cx(COLUNA, "tw:flex tw:flex-wrap tw:items-start tw:gap-x-3 tw:gap-y-2"), children: [
-              /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("div", { className: "tw:min-w-0 tw:flex-1", children: cabecalho && /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)(import_jsx_runtime12.Fragment, { children: [
-                /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { className: "tw:flex tw:items-center tw:gap-2", children: [
-                  /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("h1", { className: "tw:min-w-0 tw:truncate tw:text-ficha-titulo tw:font-semibold", children: cabecalho.titulo }),
-                  cabecalho.selos.map((selo) => /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("span", { "data-fx-selo": "", className: SELO, children: selo }, selo))
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(GrupoDeAbas, { valor: secaoAberta, aoMudar: setSecao, className: "tw:flex tw:h-full tw:min-h-0 tw:flex-col", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("header", { className: cx("tw:shrink-0 tw:border-b tw:border-line tw:bg-paper tw:px-4 tw:pt-3", !temAbas && "tw:pb-3"), children: [
+            /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: cx(COLUNA, "tw:flex tw:flex-wrap tw:items-start tw:gap-x-3 tw:gap-y-2"), children: [
+              /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "tw:min-w-0 tw:flex-1", children: cabecalho && /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(import_jsx_runtime3.Fragment, { children: [
+                /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "tw:flex tw:items-center tw:gap-2", children: [
+                  /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("h1", { className: "tw:min-w-0 tw:truncate tw:text-ficha-titulo tw:font-semibold", children: cabecalho.titulo }),
+                  cabecalho.selos.map((selo) => /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { "data-fx-selo": "", className: SELO, children: selo }, selo))
                 ] }),
-                cabecalho.resumo.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("dl", { className: "tw:flex tw:flex-wrap tw:gap-x-4 tw:text-muted", children: cabecalho.resumo.map((item) => /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { className: "tw:flex tw:gap-1", children: [
-                  /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("dt", { children: item.rotulo }),
-                  /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("dd", { className: "tw:font-medium tw:text-ink tw:tabular-nums", children: item.valor })
+                cabecalho.resumo.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("dl", { className: "tw:flex tw:flex-wrap tw:gap-x-4 tw:text-muted", children: cabecalho.resumo.map((item) => /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "tw:flex tw:gap-1", children: [
+                  /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("dt", { children: item.rotulo }),
+                  /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("dd", { className: "tw:font-medium tw:text-ink tw:tabular-nums", children: item.valor })
                 ] }, item.rotulo)) })
               ] }) }),
               perguntando ? (
                 // As chaves separam os dois grupos: sem elas o React reaproveita o botão apertado.
-                /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { role: "alert", className: "tw:flex tw:shrink-0 tw:items-center tw:gap-1.5", children: [
-                  /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("span", { className: "tw:mr-0.5 tw:font-medium tw:text-atencao", children: "Há alterações não gravadas." }),
-                  /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(Botao, { autoFocus: true, onClick: continuar, children: "Continuar editando" }),
-                  /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(Botao, { variante: "perigo", onClick: () => hospede?.fechar(), children: "Descartar e fechar" })
+                /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { role: "alert", className: "tw:flex tw:shrink-0 tw:items-center tw:gap-1.5", children: [
+                  /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "tw:mr-0.5 tw:font-medium tw:text-atencao", children: "Há alterações não gravadas." }),
+                  /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Botao, { autoFocus: true, onClick: continuar, children: "Continuar editando" }),
+                  /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Botao, { variante: "perigo", onClick: () => hospede?.fechar(), children: "Descartar e fechar" })
                 ] }, "pergunta")
               ) : (
                 // A ação principal fica na ponta: é onde o olho termina a linha do registro.
-                /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { role: "group", "aria-label": "Ações", className: "tw:flex tw:shrink-0 tw:items-center tw:gap-1.5", children: [
-                  situacao && /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("span", { role: "status", className: "tw:mr-1 tw:flex tw:items-center tw:gap-1 tw:text-success", children: [
-                    /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(Icone, { nome: "sucesso" }),
+                /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { role: "group", "aria-label": "Ações", className: "tw:flex tw:shrink-0 tw:items-center tw:gap-1.5", children: [
+                  situacao && /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("span", { role: "status", className: "tw:mr-1 tw:flex tw:items-center tw:gap-1 tw:text-success", children: [
+                    /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Icone, { nome: "sucesso" }),
                     situacao
                   ] }),
-                  dados.comandos?.map((comando) => /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(
+                  dados.comandos?.map((comando) => /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
                     Botao,
                     {
                       variante: comando.perigo ? "perigo" : "padrao",
@@ -19139,8 +14546,8 @@ function Ficha({ fonte, chave: chaveInicial, hospede, tomarFoco = true }) {
                     },
                     comando.nome
                   )),
-                  hospede && /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(Botao, { onClick: pedirFechamento, children: "Fechar" }),
-                  /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(
+                  hospede && /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Botao, { onClick: pedirFechamento, children: "Fechar" }),
+                  /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
                     Botao,
                     {
                       type: "submit",
@@ -19156,7 +14563,7 @@ function Ficha({ fonte, chave: chaveInicial, hospede, tomarFoco = true }) {
                 ] }, "acoes")
               )
             ] }),
-            temAbas && /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(
+            temAbas && /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
               ListaDeAbas,
               {
                 rotulo: "Seções do cadastro",
@@ -19169,8 +14576,8 @@ function Ficha({ fonte, chave: chaveInicial, hospede, tomarFoco = true }) {
               }
             )
           ] }),
-          geral && /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("div", { className: "tw:shrink-0 tw:px-4 tw:pt-3", children: /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("div", { className: COLUNA, children: /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(Aviso, { tom: "erro", children: geral }) }) }),
-          /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(
+          geral && /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "tw:shrink-0 tw:px-4 tw:pt-3", children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: COLUNA, children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Aviso, { tom: "erro", children: geral }) }) }),
+          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
             "form",
             {
               ref: formulario,
@@ -19179,7 +14586,7 @@ function Ficha({ fonte, chave: chaveInicial, hospede, tomarFoco = true }) {
               noValidate: true,
               "aria-busy": consulta2.isFetching || void 0,
               className: "tw:flex tw:min-h-0 tw:flex-1 tw:flex-col",
-              children: /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(
+              children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
                 Corpo,
                 {
                   fonte,
@@ -19195,7 +14602,7 @@ function Ficha({ fonte, chave: chaveInicial, hospede, tomarFoco = true }) {
             }
           )
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
           JanelaDoComando,
           {
             fonte,
@@ -19215,22 +14622,25 @@ function Ficha({ fonte, chave: chaveInicial, hospede, tomarFoco = true }) {
 }
 
 // src/desktop/tela/TelaLivre.tsx
-var React9 = __toESM(require_react(), 1);
+var React3 = __toESM(require_react(), 1);
 
-// src/desktop/telas/registro.ts
+// src/desktop/livres/registro.ts
 var TELAS_LIVRES = {
-  "/fx/etc/auditoria/": () => import("./telas-auditoria-BWEE6UQN.js")
+  "/fx/etc/auditoria/": () => import("./telas-auditoria-GREJ2EIA.js")
+};
+var JANELAS_LIVRES = {
+  "/fx/ven/crm/": () => import("./telas-crm-DZUQSXZE.js")
 };
 
 // src/desktop/tela/TelaLivre.tsx
-var import_jsx_runtime13 = __toESM(require_jsx_runtime(), 1);
+var import_jsx_runtime4 = __toESM(require_jsx_runtime(), 1);
 var SEM_DESENHO = "Esta tela ainda não tem desenho no desktop novo.";
 var FALHA_DE_CARGA = "Não foi possível carregar a tela. Atualize a página (F5) e abra de novo.";
 var carregadas = /* @__PURE__ */ new Map();
 function Falha({ texto }) {
-  return /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("div", { "data-fx-react": "", className: "tw:h-full tw:bg-paper tw:p-3", children: /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(Aviso, { tom: "erro", children: texto }) });
+  return /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("div", { "data-fx-react": "", className: "tw:h-full tw:bg-paper tw:p-3", children: /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(Aviso, { tom: "erro", children: texto }) });
 }
-var Barreira = class extends React9.Component {
+var Barreira = class extends React3.Component {
   constructor() {
     super(...arguments);
     this.state = { falhou: false };
@@ -19239,54 +14649,54 @@ var Barreira = class extends React9.Component {
     return { falhou: true };
   }
   render() {
-    return this.state.falhou ? /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(Falha, { texto: FALHA_DE_CARGA }) : this.props.children;
+    return this.state.falhou ? /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(Falha, { texto: FALHA_DE_CARGA }) : this.props.children;
   }
 };
 function TelaLivre({ rota, fonte, hospede, telas: telas2 = TELAS_LIVRES }) {
   const carga = telas2[rota];
-  if (!carga) return /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(Falha, { texto: SEM_DESENHO });
+  if (!carga) return /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(Falha, { texto: SEM_DESENHO });
   let Desenho = carregadas.get(carga);
   if (!Desenho) {
-    Desenho = React9.lazy(carga);
+    Desenho = React3.lazy(carga);
     carregadas.set(carga, Desenho);
   }
-  return /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(Barreira, { children: /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(
-    React9.Suspense,
+  return /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(Barreira, { children: /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(
+    React3.Suspense,
     {
-      fallback: /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("p", { role: "status", className: "tw:p-3 tw:text-muted", children: "Carregando…" }),
-      children: /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(Desenho, { fonte, hospede })
+      fallback: /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("p", { role: "status", className: "tw:p-3 tw:text-muted", children: "Carregando…" }),
+      children: /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(Desenho, { fonte, hospede })
     }
   ) });
 }
 
 // src/desktop/tela/TelaDeLista.tsx
-var React11 = __toESM(require_react(), 1);
+var React6 = __toESM(require_react(), 1);
 
 // src/desktop/componentes/Barra.tsx
-var import_jsx_runtime14 = __toESM(require_jsx_runtime(), 1);
+var import_jsx_runtime5 = __toESM(require_jsx_runtime(), 1);
 function Barra({ rotulo = "Ações", ladoDireito, children }) {
-  return /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)("div", { className: "tw:flex tw:shrink-0 tw:items-center tw:gap-2", children: [
-    /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("div", { role: "group", "aria-label": rotulo, className: "tw:flex tw:items-center tw:gap-1.5", children }),
-    ladoDireito && /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("div", { className: "tw:ml-auto tw:flex tw:items-center tw:gap-2 tw:text-muted", children: ladoDireito })
+  return /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: "tw:flex tw:shrink-0 tw:items-center tw:gap-2", children: [
+    /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("div", { role: "group", "aria-label": rotulo, className: "tw:flex tw:items-center tw:gap-1.5", children }),
+    ladoDireito && /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("div", { className: "tw:ml-auto tw:flex tw:items-center tw:gap-2 tw:text-muted", children: ladoDireito })
   ] });
 }
 
 // src/desktop/tela/JanelaDoFormulario.tsx
-var React10 = __toESM(require_react(), 1);
-var import_jsx_runtime15 = __toESM(require_jsx_runtime(), 1);
+var React4 = __toESM(require_react(), 1);
+var import_jsx_runtime6 = __toESM(require_jsx_runtime(), 1);
 function Cancelar2() {
   const janela = useJanela();
-  return /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(Botao, { onClick: janela.pedirFechamento, children: "Cancelar" });
+  return /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Botao, { onClick: janela.pedirFechamento, children: "Cancelar" });
 }
 function JanelaDoFormulario({ fonte, aberta, chave, titulo, largura, aoFechar, aoGravar }) {
-  const idDoFormulario = React10.useId();
-  const [dados, setDados] = React10.useState(null);
-  const [falha, setFalha] = React10.useState("");
-  const [erros, setErros] = React10.useState({});
-  const [geral, setGeral] = React10.useState("");
-  const [gravando, setGravando] = React10.useState(false);
-  const [suja, setSuja] = React10.useState(false);
-  React10.useEffect(() => {
+  const idDoFormulario = React4.useId();
+  const [dados, setDados] = React4.useState(null);
+  const [falha, setFalha] = React4.useState("");
+  const [erros, setErros] = React4.useState({});
+  const [geral, setGeral] = React4.useState("");
+  const [gravando, setGravando] = React4.useState(false);
+  const [suja, setSuja] = React4.useState(false);
+  React4.useEffect(() => {
     if (!aberta) return;
     let vivo = true;
     setDados(null);
@@ -19303,8 +14713,8 @@ function JanelaDoFormulario({ fonte, aberta, chave, titulo, largura, aoFechar, a
       vivo = false;
     };
   }, [fonte, aberta, chave]);
-  const formulario = React10.useRef(null);
-  React10.useEffect(() => {
+  const formulario = React4.useRef(null);
+  React4.useEffect(() => {
     if (!dados) return;
     formulario.current?.querySelector(
       "input:not([type='hidden']):not([readonly]):not([disabled]), textarea:not([readonly]), [data-slot='select-trigger']:not([data-readonly])"
@@ -19337,7 +14747,7 @@ function JanelaDoFormulario({ fonte, aberta, chave, titulo, largura, aoFechar, a
     });
   }
   const podeGravar = dados?.gravar.permitido ?? false;
-  return /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(
+  return /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
     Janela,
     {
       aberta,
@@ -19345,9 +14755,9 @@ function JanelaDoFormulario({ fonte, aberta, chave, titulo, largura, aoFechar, a
       largura,
       suja,
       aoFechar,
-      rodape: /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)(import_jsx_runtime15.Fragment, { children: [
-        /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(Cancelar2, {}),
-        /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(
+      rodape: /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)(import_jsx_runtime6.Fragment, { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Cancelar2, {}),
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
           Botao,
           {
             type: "submit",
@@ -19361,10 +14771,10 @@ function JanelaDoFormulario({ fonte, aberta, chave, titulo, largura, aoFechar, a
           }
         )
       ] }),
-      children: falha ? /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(Aviso, { tom: "erro", children: falha }) : !dados ? /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("p", { "aria-busy": "true", className: "tw:text-muted", children: "Carregando…" }) : /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)("form", { ref: formulario, id: idDoFormulario, onSubmit: gravar, className: "tw:flex tw:flex-col tw:gap-3", children: [
-        geral && /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(Aviso, { tom: "erro", children: geral }),
-        /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("div", { className: "tw:grid tw:grid-cols-2 tw:gap-x-3 tw:gap-y-2", children: dados.campos.map(
-          (campo) => campo.tipo === "oculto" ? /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("input", { type: "hidden", name: campo.id, defaultValue: campo.valor }, campo.id) : /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(
+      children: falha ? /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Aviso, { tom: "erro", children: falha }) : !dados ? /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { "aria-busy": "true", className: "tw:text-muted", children: "Carregando…" }) : /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("form", { ref: formulario, id: idDoFormulario, onSubmit: gravar, className: "tw:flex tw:flex-col tw:gap-3", children: [
+        geral && /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Aviso, { tom: "erro", children: geral }),
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "tw:grid tw:grid-cols-2 tw:gap-x-3 tw:gap-y-2", children: dados.campos.map(
+          (campo) => campo.tipo === "oculto" ? /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("input", { type: "hidden", name: campo.id, defaultValue: campo.valor }, campo.id) : /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
             Campo,
             {
               nome: campo.id,
@@ -19372,7 +14782,7 @@ function JanelaDoFormulario({ fonte, aberta, chave, titulo, largura, aoFechar, a
               erro: erros[campo.id],
               descricao: campo.descricao,
               className: campo.tipo === "texto" || campo.tipo === "area" ? "tw:col-span-2" : void 0,
-              children: /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(ControleDoCampo, { campo, aoMudar: () => mudou(campo.id) })
+              children: /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(ControleDoCampo, { campo, aoMudar: () => mudou(campo.id) })
             },
             campo.id
           )
@@ -19382,8 +14792,44 @@ function JanelaDoFormulario({ fonte, aberta, chave, titulo, largura, aoFechar, a
   );
 }
 
+// src/desktop/tela/JanelaLivre.tsx
+var React5 = __toESM(require_react(), 1);
+var import_jsx_runtime7 = __toESM(require_jsx_runtime(), 1);
+var carregadas2 = /* @__PURE__ */ new Map();
+function JanelaDeAviso({ titulo, texto, aoFechar }) {
+  return /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(Janela, { aberta: true, titulo, aoFechar, rodape: /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(Botao, { onClick: aoFechar, children: "Fechar" }), children: /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(Aviso, { tom: "erro", children: texto }) });
+}
+var Barreira2 = class extends React5.Component {
+  constructor() {
+    super(...arguments);
+    this.state = { falhou: false };
+  }
+  static getDerivedStateFromError() {
+    return { falhou: true };
+  }
+  render() {
+    return this.state.falhou ? this.props.falha : this.props.children;
+  }
+};
+function JanelaLivre({ rota, fonte, chave, aba, titulo, aoFechar, janelas = JANELAS_LIVRES }) {
+  const carga = janelas[rota];
+  if (!carga) return /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(JanelaDeAviso, { titulo, texto: SEM_DESENHO, aoFechar });
+  let Desenho = carregadas2.get(carga);
+  if (!Desenho) {
+    Desenho = React5.lazy(carga);
+    carregadas2.set(carga, Desenho);
+  }
+  return /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(Barreira2, { falha: /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(JanelaDeAviso, { titulo, texto: FALHA_DE_CARGA, aoFechar }), children: /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(
+    React5.Suspense,
+    {
+      fallback: /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(Janela, { aberta: true, titulo, aoFechar, children: /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("p", { role: "status", className: "tw:text-muted", children: "Carregando…" }) }),
+      children: /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(Desenho, { fonte, chave, aba, aoFechar })
+    }
+  ) });
+}
+
 // src/desktop/tela/TelaDeLista.tsx
-var import_jsx_runtime16 = __toESM(require_jsx_runtime(), 1);
+var import_jsx_runtime8 = __toESM(require_jsx_runtime(), 1);
 function colunaDaGrade(coluna) {
   return {
     id: coluna.id,
@@ -19396,9 +14842,9 @@ function contagem(total) {
   return total === 1 ? "1 registro" : total.toLocaleString("pt-BR") + " registros";
 }
 function ControleDoFiltro({ campo, valor }) {
-  if (campo.tipo === "escolha") return /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(Escolha, { opcoes: campo.opcoes ?? [], defaultValue: valor });
-  if (campo.tipo === "data") return /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(Intervalo, { nome: campo.id });
-  return /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(Entrada, { defaultValue: valor, numero: campo.tipo === "numero" });
+  if (campo.tipo === "escolha") return /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(Escolha, { opcoes: campo.opcoes ?? [], defaultValue: valor });
+  if (campo.tipo === "data") return /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(Intervalo, { nome: campo.id });
+  return /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(Entrada, { defaultValue: valor, numero: campo.tipo === "numero" });
 }
 function AtalhoDoFiltro({ filtro }) {
   useAtalho(
@@ -19406,7 +14852,7 @@ function AtalhoDoFiltro({ filtro }) {
     () => filtro.current?.querySelector("input, [data-slot='select-trigger']")?.focus(),
     "Ir para o filtro"
   );
-  return /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(Tecla, { atalho: ATALHOS.filtro });
+  return /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(Tecla, { atalho: ATALHOS.filtro });
 }
 function TelaDeLista(props) {
   const { fonte } = props;
@@ -19415,10 +14861,10 @@ function TelaDeLista(props) {
     queryFn: () => fonte.lista({}, 1, "")
   });
   const abas = principal.data?.abas ?? [];
-  const [atual, setAtual] = React11.useState("");
-  const [abertas, setAbertas] = React11.useState([""]);
-  if (abas.length < 2) return /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(ListaDaAba, { ...props, aba: "" });
-  return /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("div", { "data-fx-react": "", className: "tw:flex tw:h-full tw:min-h-0 tw:flex-col tw:bg-paper tw:px-2 tw:pt-2", children: /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(
+  const [atual, setAtual] = React6.useState("");
+  const [abertas, setAbertas] = React6.useState([""]);
+  if (abas.length < 2) return /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(ListaDaAba, { ...props, aba: "" });
+  return /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("div", { "data-fx-react": "", className: "tw:flex tw:h-full tw:min-h-0 tw:flex-col tw:bg-paper tw:px-2 tw:pt-2", children: /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(
     Abas,
     {
       rotulo: "Listas da tela",
@@ -19432,26 +14878,26 @@ function TelaDeLista(props) {
       abas: abas.map((aba) => ({
         id: "aba:" + aba.id,
         rotulo: aba.rotulo,
-        conteudo: abertas.includes(aba.id) ? /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(ListaDaAba, { ...props, aba: aba.id, naAba: true, tomarFoco: aba.id !== "" || props.tomarFoco }) : null
+        conteudo: abertas.includes(aba.id) ? /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(ListaDaAba, { ...props, aba: aba.id, naAba: true, tomarFoco: aba.id !== "" || props.tomarFoco }) : null
       }))
     }
   ) });
 }
-function ListaDaAba({ fonte, aba = "", naAba = false, selo, tomarFoco = true, hospede }) {
-  const raiz = React11.useRef(null);
+function ListaDaAba({ fonte, aba = "", naAba = false, selo, tomarFoco = true, hospede, janelas }) {
+  const raiz = React6.useRef(null);
   const { lugar, aoFocar, aoDesfocar } = useEscopoDaTela(raiz);
-  const formularioDoFiltro = React11.useRef(null);
-  const grade = React11.useRef(null);
-  const focoAoChegar = React11.useRef(tomarFoco ? "filtro" : null);
-  const [filtro, setFiltro] = React11.useState({});
-  const [pagina, setPagina] = React11.useState(1);
-  const [limpezas, setLimpezas] = React11.useState(0);
-  const [janela, setJanela] = React11.useState(null);
-  const [aberta, setAberta] = React11.useState(false);
-  const [marcadas, setMarcadas] = React11.useState(/* @__PURE__ */ new Set());
-  const [comandoAberto, setComandoAberto] = React11.useState(null);
+  const formularioDoFiltro = React6.useRef(null);
+  const grade = React6.useRef(null);
+  const focoAoChegar = React6.useRef(tomarFoco ? "filtro" : null);
+  const [filtro, setFiltro] = React6.useState({});
+  const [pagina, setPagina] = React6.useState(1);
+  const [limpezas, setLimpezas] = React6.useState(0);
+  const [janela, setJanela] = React6.useState(null);
+  const [aberta, setAberta] = React6.useState(false);
+  const [marcadas, setMarcadas] = React6.useState(/* @__PURE__ */ new Set());
+  const [comandoAberto, setComandoAberto] = React6.useState(null);
   const guardado2 = useQueryClient();
-  React11.useEffect(() => setMarcadas(/* @__PURE__ */ new Set()), [filtro, pagina]);
+  React6.useEffect(() => setMarcadas(/* @__PURE__ */ new Set()), [filtro, pagina]);
   function marcar(chaves, marcar2) {
     setMarcadas((antes) => {
       const depois = new Set(antes);
@@ -19472,15 +14918,15 @@ function ListaDaAba({ fonte, aba = "", naAba = false, selo, tomarFoco = true, ho
   const carregando = consulta2.isFetching;
   const falha = consulta2.error ? mensagemDe(consulta2.error) : "";
   const atualizar = () => void consulta2.refetch();
-  const [retomadas, setRetomadas] = React11.useState(0);
-  React11.useEffect(() => {
+  const [retomadas, setRetomadas] = React6.useState(0);
+  React6.useEffect(() => {
     if (carregando || !lista) return;
     const destino = focoAoChegar.current;
     focoAoChegar.current = null;
     if (destino === "grade" && lista.linhas.length > 0) grade.current?.focar();
     else if (destino) formularioDoFiltro.current?.querySelector("input, [data-slot='select-trigger']")?.focus();
   }, [carregando, lista, retomadas]);
-  React11.useEffect(
+  React6.useEffect(
     () => hospede?.aoRetomar(() => {
       focoAoChegar.current = "grade";
       setRetomadas((quantas) => quantas + 1);
@@ -19516,16 +14962,16 @@ function ListaDaAba({ fonte, aba = "", naAba = false, selo, tomarFoco = true, ho
     setAberta(true);
   }
   if (!lista) {
-    return /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("div", { "data-fx-react": "", "aria-busy": carregando, className: "tw:flex tw:h-full tw:flex-col tw:gap-2 tw:bg-paper tw:p-3", children: falha ? /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)(import_jsx_runtime16.Fragment, { children: [
-      /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(Aviso, { tom: "erro", children: falha }),
-      /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("div", { children: consulta2.error instanceof SessaoTerminada ? /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(Botao, { variante: "primario", onClick: () => window.location.assign("/login"), children: "Entrar de novo" }) : /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(Botao, { onClick: atualizar, children: "Tentar de novo" }) })
-    ] }) : /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("p", { className: "tw:text-muted", children: "Carregando…" }) });
+    return /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("div", { "data-fx-react": "", "aria-busy": carregando, className: "tw:flex tw:h-full tw:flex-col tw:gap-2 tw:bg-paper tw:p-3", children: falha ? /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)(import_jsx_runtime8.Fragment, { children: [
+      /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(Aviso, { tom: "erro", children: falha }),
+      /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("div", { children: consulta2.error instanceof SessaoTerminada ? /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(Botao, { variante: "primario", onClick: () => window.location.assign("/login"), children: "Entrar de novo" }) : /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(Botao, { onClick: atualizar, children: "Tentar de novo" }) })
+    ] }) : /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("p", { className: "tw:text-muted", children: "Carregando…" }) });
   }
   const filtrado = Object.keys(filtro).length > 0;
   const comandos = lista.comandos ?? [];
   const marca = comandos.some((comando) => comando.onde === "selecao");
   const marcadasAVista = lista.linhas.filter((linha) => marcadas.has(linha.chave)).map((linha) => linha.chave);
-  return /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(LugarDosAtalhosProvider, { value: lugar, children: /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)(
+  return /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(LugarDosAtalhosProvider, { value: lugar, children: /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)(
     "div",
     {
       ref: raiz,
@@ -19537,8 +14983,8 @@ function ListaDaAba({ fonte, aba = "", naAba = false, selo, tomarFoco = true, ho
       onBlur: aoDesfocar,
       className: "tw:relative tw:flex tw:h-full tw:min-h-0 tw:flex-col tw:gap-2 tw:bg-paper " + (naAba ? "tw:pb-1" : "tw:p-3"),
       children: [
-        /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)(Barra, { ladoDireito: selo && /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("span", { className: "tw:rounded-sm tw:bg-accent-soft tw:px-1.5 tw:text-cromado-rotulo tw:text-accent", children: selo }), children: [
-          /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(
+        /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)(Barra, { ladoDireito: selo && /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("span", { className: "tw:rounded-sm tw:bg-accent-soft tw:px-1.5 tw:text-cromado-rotulo tw:text-accent", children: selo }), children: [
+          /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(
             Botao,
             {
               variante: "primario",
@@ -19549,11 +14995,11 @@ function ListaDaAba({ fonte, aba = "", naAba = false, selo, tomarFoco = true, ho
               children: "Incluir"
             }
           ),
-          /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(Botao, { atalho: ATALHOS.atualizar, onClick: atualizar, children: "Atualizar" }),
+          /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(Botao, { atalho: ATALHOS.atualizar, onClick: atualizar, children: "Atualizar" }),
           comandos.map((comando) => {
             const naSelecao = comando.onde === "selecao";
             const semLinha = naSelecao && marcadasAVista.length === 0;
-            return /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(
+            return /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(
               Botao,
               {
                 variante: comando.perigo ? "perigo" : "padrao",
@@ -19566,7 +15012,7 @@ function ListaDaAba({ fonte, aba = "", naAba = false, selo, tomarFoco = true, ho
             );
           })
         ] }),
-        lista.filtros.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)(
+        lista.filtros.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)(
           "form",
           {
             ref: formularioDoFiltro,
@@ -19574,18 +15020,18 @@ function ListaDaAba({ fonte, aba = "", naAba = false, selo, tomarFoco = true, ho
             "aria-label": "Filtro",
             className: "tw:flex tw:shrink-0 tw:flex-wrap tw:items-end tw:gap-x-3 tw:gap-y-2 tw:rounded-lg tw:border tw:border-line tw:bg-header tw:px-2.5 tw:py-2",
             children: [
-              lista.filtros.map((campo) => /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(Campo, { nome: campo.id, rotulo: campo.rotulo, className: campo.tipo === "data" ? "tw:w-auto" : "tw:w-52", children: /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(ControleDoFiltro, { campo, valor: filtro[campo.id] ?? "" }) }, campo.id)),
-              /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("div", { className: "tw:ml-auto tw:flex tw:items-center tw:gap-1.5", children: [
-                /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(AtalhoDoFiltro, { filtro: formularioDoFiltro }),
-                /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(Botao, { type: "submit", children: "Filtrar" }),
-                /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(Botao, { onClick: limpar, disabled: !filtrado, motivo: "Nenhum filtro aplicado.", children: "Limpar" })
+              lista.filtros.map((campo) => /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(Campo, { nome: campo.id, rotulo: campo.rotulo, className: campo.tipo === "data" ? "tw:w-auto" : "tw:w-52", children: /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(ControleDoFiltro, { campo, valor: filtro[campo.id] ?? "" }) }, campo.id)),
+              /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { className: "tw:ml-auto tw:flex tw:items-center tw:gap-1.5", children: [
+                /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(AtalhoDoFiltro, { filtro: formularioDoFiltro }),
+                /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(Botao, { type: "submit", children: "Filtrar" }),
+                /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(Botao, { onClick: limpar, disabled: !filtrado, motivo: "Nenhum filtro aplicado.", children: "Limpar" })
               ] })
             ]
           },
           limpezas
         ),
-        falha && /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(Aviso, { tom: "erro", children: falha }),
-        /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(
+        falha && /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(Aviso, { tom: "erro", children: falha }),
+        /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(
           Grade,
           {
             controle: grade,
@@ -19598,12 +15044,12 @@ function ListaDaAba({ fonte, aba = "", naAba = false, selo, tomarFoco = true, ho
             aoAbrir: (linha) => abrir(lista.linhas.find((lida) => lida.chave === linha.chave)?.abre ?? linha.chave),
             marcadas: marca ? marcadas : void 0,
             aoMarcar: marca ? marcar : void 0,
-            vazio: filtrado ? /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(Vazio, { titulo: "Nenhum registro com este filtro", texto: "Mude o filtro ou limpe para ver todos.", children: /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(Botao, { onClick: limpar, children: "Limpar filtro" }) }) : /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(Vazio, { titulo: "Nenhum registro", texto: "O primeiro aparece aqui depois de incluído." })
+            vazio: filtrado ? /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(Vazio, { titulo: "Nenhum registro com este filtro", texto: "Mude o filtro ou limpe para ver todos.", children: /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(Botao, { onClick: limpar, children: "Limpar filtro" }) }) : /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(Vazio, { titulo: "Nenhum registro", texto: "O primeiro aparece aqui depois de incluído." })
           }
         ),
-        /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("div", { className: "tw:flex tw:min-h-(--fx-campo) tw:shrink-0 tw:items-center tw:justify-between tw:gap-3", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("span", { role: "status", className: "tw:tabular-nums tw:text-muted", children: contagem(lista.total) }),
-          lista.total > lista.porPagina && /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(
+        /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { className: "tw:flex tw:min-h-(--fx-campo) tw:shrink-0 tw:items-center tw:justify-between tw:gap-3", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("span", { role: "status", className: "tw:tabular-nums tw:text-muted", children: contagem(lista.total) }),
+          lista.total > lista.porPagina && /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(
             Paginacao,
             {
               total: lista.total,
@@ -19613,7 +15059,7 @@ function ListaDaAba({ fonte, aba = "", naAba = false, selo, tomarFoco = true, ho
             }
           )
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(
+        /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(
           JanelaDoComando,
           {
             fonte,
@@ -19630,7 +15076,21 @@ function ListaDaAba({ fonte, aba = "", naAba = false, selo, tomarFoco = true, ho
             }
           }
         ),
-        /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(
+        lista.edicao === "livre" ? (
+          // A janela livre monta a própria Janela, então só entra na página enquanto está aberta.
+          aberta && janela && /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(
+            JanelaLivre,
+            {
+              rota: fonte.id,
+              fonte,
+              chave: janela.chave,
+              aba,
+              titulo: janela.titulo,
+              aoFechar: () => setAberta(false),
+              janelas
+            }
+          )
+        ) : /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(
           JanelaDoFormulario,
           {
             fonte,
@@ -19651,7 +15111,7 @@ function ListaDaAba({ fonte, aba = "", naAba = false, selo, tomarFoco = true, ho
 }
 
 // src/telas.tsx
-var import_jsx_runtime17 = __toESM(require_jsx_runtime(), 1);
+var import_jsx_runtime9 = __toESM(require_jsx_runtime(), 1);
 var guardado = new QueryClient({
   defaultOptions: {
     // O erro aparece na hora, com o Tentar de novo. Voltar à janela do navegador não
@@ -19685,7 +15145,7 @@ var telas = {
       }
     };
     montada.raiz.render(
-      /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(QueryClientProvider, { client: guardado, children: no.hasAttribute("data-fx-livre") ? /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(TelaLivre, { rota, fonte, hospede }) : ficha === null ? /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(TelaDeLista, { fonte, hospede }) : /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(Ficha, { fonte, chave: ficha, hospede }) })
+      /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(QueryClientProvider, { client: guardado, children: no.hasAttribute("data-fx-livre") ? /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(TelaLivre, { rota, fonte, hospede }) : ficha === null ? /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(TelaDeLista, { fonte, hospede }) : /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Ficha, { fonte, chave: ficha, hospede }) })
     );
   },
   desmontar(no) {
