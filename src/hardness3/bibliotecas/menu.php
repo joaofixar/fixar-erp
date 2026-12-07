@@ -5,9 +5,9 @@ namespace hardness;
 */
 $menu = array();
 $menu['Cadastros'] = array();
-$menu['Cadastros']['Cliente/Fornecedor'][1] 							= array('(F2)', "abrirJanela(event, divIdRootAberto(), '', menuId('cad001'), 'Clientes e Fornecedores', '.: Clientes e Fornecedores :.', '/cad/cad001/content/cad001ContentPrincipal/', '', 'auto', false, 'center');");
+// O F2 abria o cad001 (Cliente/Fornecedor); a entrada saiu e o F2 abre Clientes (ticket 21).
 // Telas do desktop novo sobre a D024, uma por papel (backend/prog/cad/clientes e fornecedores, docs/adr/0020).
-$menu['Cadastros']['Clientes'][1]										= "abrirJanela(event, divIdRootAberto(), '', menuId('clientes'), 'Clientes', '.: Clientes :.', '/fx/cad/clientes/', '', 'auto', false, 'center');";
+$menu['Cadastros']['Clientes'][1]										= array('(F2)', "abrirJanela(event, divIdRootAberto(), '', menuId('clientes'), 'Clientes', '.: Clientes :.', '/fx/cad/clientes/', '', 'auto', false, 'center');");
 $menu['Cadastros']['Fornecedores'][1]									= "abrirJanela(event, divIdRootAberto(), '', menuId('fornecedores'), 'Fornecedores', '.: Fornecedores :.', '/fx/cad/fornecedores/', '', 'auto', false, 'center');";
 // Tela do desktop novo (backend/prog/cad/transportadoras), gerada por ferramentas/tela.
 $menu['Cadastros']['Transportadoras'][2]								= "abrirJanela(event, divIdRootAberto(), '', menuId('transportadoras'), 'Transportadoras', '.: Transportadoras :.', '/fx/cad/transportadoras/', '', 'auto', false, 'center');";

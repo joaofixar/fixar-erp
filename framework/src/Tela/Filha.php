@@ -197,8 +197,8 @@ final class RegrasDaFilha extends Regras
         return $this->regras->recusaArquivo($nome, $campos);
     }
 
-    public function destinoArquivo(string $diretorio, string $id, string $nome): string
+    public function destinoArquivo(string $diretorio, string $id, string $nome, array $registro = array()): string
     {
-        return $this->regras->destinoArquivo($diretorio, $id, $nome);
+        return $this->regras->destinoArquivo($diretorio, $id, $nome, $registro);
     }
 }

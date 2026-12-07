@@ -114,7 +114,7 @@ final class Gravacao
         }
         $depois = self::registroAtual($banco, $definicao, $id);
         if ($nomeArquivo !== '') {
-            $falha = self::guardarArquivo($regras, $contexto->dados, $id, $nomeArquivo, $origemArquivo);
+            $falha = self::guardarArquivo($regras, $contexto->dados, $id, $nomeArquivo, $origemArquivo, $depois);
             if ($falha !== null) {
                 $banco->desfazer();
                 return new Resultado($definicao, $pedido, array('_arquivo' => $falha));
@@ -141,12 +141,12 @@ final class Gravacao
         return new Resultado($definicao, $pedido, gravou: true, id: $id);
     }
 
-    private static function guardarArquivo(Regras $regras, string $diretorio, string $id, string $nome, string $origem): ?string
+    private static function guardarArquivo(Regras $regras, string $diretorio, string $id, string $nome, string $origem, array $registro): ?string
     {
         if (preg_match('/^[A-Za-z0-9_-]+$/', $id) !== 1 || $diretorio === '') {
             return Regras::FALHA_ARQUIVO;
         }
-        return Arquivo::guardar($origem, $regras->destinoArquivo($diretorio, $id, $nome)) ? null : Regras::FALHA_ARQUIVO;
+        return Arquivo::guardar($origem, $regras->destinoArquivo($diretorio, $id, $nome, $registro)) ? null : Regras::FALHA_ARQUIVO;
     }
 
     private static function desfazer(Conexao $banco, Definicao $definicao, Pedido $pedido): Resultado

@@ -103,8 +103,8 @@ class Regras
         return null;
     }
 
-    /** Caminho onde o arquivo do registro $id fica guardado. */
-    public function destinoArquivo(string $diretorio, string $id, string $nome): string
+    /** Caminho onde o arquivo do registro $id fica guardado. $registro é a linha gravada, quando a pasta depende dela. */
+    public function destinoArquivo(string $diretorio, string $id, string $nome, array $registro = array()): string
     {
         $extensao = pathinfo($nome, PATHINFO_EXTENSION);
         return rtrim($diretorio, "/\\") . DIRECTORY_SEPARATOR . $id . '.' . ($extensao !== '' ? $extensao : 'tmp');

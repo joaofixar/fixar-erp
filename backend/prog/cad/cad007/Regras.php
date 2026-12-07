@@ -66,7 +66,7 @@ final class Regras extends Base
     }
 
     /** dados_usuarios/{base}/certificados/{id}.{extensão}, onde o legado guarda e abre (grid_func-ajax.php:39). */
-    public function destinoArquivo(string $diretorio, string $id, string $nome): string
+    public function destinoArquivo(string $diretorio, string $id, string $nome, array $registro = array()): string
     {
         return parent::destinoArquivo(rtrim($diretorio, "/\\") . DIRECTORY_SEPARATOR . 'certificados', $id, $nome);
     }

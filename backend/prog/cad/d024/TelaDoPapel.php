@@ -112,6 +112,21 @@ abstract class TelaDoPapel extends Base
         return Lista::daAba($nome, $contexto, $this->papel());
     }
 
+    /**
+     * As abas do registro gravado no cad001tabCadastro (src/hardness3/prog/cad/cad001/tab.php:54-71).
+     * Contatos e Documentos punham o formulário em cima da lista; Endereços abria em janela.
+     * Ficam de fora Agenda (vai com o CRM), Créditos (vai com o fin001) e Sintegra (consulta de
+     * CNPJ, ticket 34).
+     */
+    public function filhas(): array
+    {
+        return array(
+            'contatos' => array('rotulo' => 'Contatos', 'tela' => 'cad/contatos', 'coluna' => 'D013_D024_Id', 'edicao' => 'aoLado'),
+            'enderecos' => array('rotulo' => 'Endereços', 'tela' => 'cad/enderecos', 'coluna' => 'D148_D024_Id'),
+            'documentos' => array('rotulo' => 'Documentos', 'tela' => 'cad/documentos', 'coluna' => 'D087_D024_Id', 'edicao' => 'aoLado'),
+        );
+    }
+
     /** A lixeira da grade do cad001 (grid.php:30), que o excluirLinha do legado atende. */
     public function exclui(): bool
     {
