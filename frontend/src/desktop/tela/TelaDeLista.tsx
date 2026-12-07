@@ -47,6 +47,28 @@ function contagem(total: number): string {
   return total === 1 ? "1 registro" : total.toLocaleString("pt-BR") + " registros";
 }
 
+// O texto que o servidor manda quando a grade tem filtro obrigatório e ninguém filtrou
+// (Construtor\Grade::USE_O_FILTRO). O shell troca esse mesmo texto pelo estado vazio
+// (frontend/src/shell/miolo.ts); um texto próprio da tela entra no lugar.
+const AVISO_DO_FILTRO = "Por favor, utilize o filtro.";
+
+function vazioDaLista(pedeFiltro: string | undefined, filtrado: boolean, limpar: () => void) {
+  if (pedeFiltro === AVISO_DO_FILTRO) {
+    return (
+      <Vazio titulo="Utilize o filtro" texto="Preencha um campo do filtro e clique em Filtrar para ver os registros." />
+    );
+  }
+  if (pedeFiltro) return <Vazio titulo={pedeFiltro} />;
+  if (filtrado) {
+    return (
+      <Vazio titulo="Nenhum registro com este filtro" texto="Mude o filtro ou limpe para ver todos.">
+        <Botao onClick={limpar}>Limpar filtro</Botao>
+      </Vazio>
+    );
+  }
+  return <Vazio titulo="Nenhum registro" texto="O primeiro aparece aqui depois de incluído." />;
+}
+
 function ControleDoFiltro({ campo, valor }: { campo: CampoDoFiltro; valor: string }) {
   if (campo.tipo === "escolha") return <Escolha opcoes={campo.opcoes ?? []} defaultValue={valor} />;
   if (campo.tipo === "data") return <Intervalo nome={campo.id} />;
@@ -317,15 +339,7 @@ function ListaDaAba({ fonte, aba = "", naAba = false, selo, tomarFoco = true, ho
           aoAbrir={(linha) => abrir(lista.linhas.find((lida) => lida.chave === linha.chave)?.abre ?? linha.chave)}
           marcadas={marca ? marcadas : undefined}
           aoMarcar={marca ? marcar : undefined}
-          vazio={
-            filtrado ? (
-              <Vazio titulo="Nenhum registro com este filtro" texto="Mude o filtro ou limpe para ver todos.">
-                <Botao onClick={limpar}>Limpar filtro</Botao>
-              </Vazio>
-            ) : (
-              <Vazio titulo="Nenhum registro" texto="O primeiro aparece aqui depois de incluído." />
-            )
-          }
+          vazio={vazioDaLista(lista.pedeFiltro, filtrado, limpar)}
         />
 
         <div className="tw:flex tw:min-h-(--fx-campo) tw:shrink-0 tw:items-center tw:justify-between tw:gap-3">

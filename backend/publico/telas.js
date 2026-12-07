@@ -14841,6 +14841,17 @@ function colunaDaGrade(coluna) {
 function contagem(total) {
   return total === 1 ? "1 registro" : total.toLocaleString("pt-BR") + " registros";
 }
+var AVISO_DO_FILTRO = "Por favor, utilize o filtro.";
+function vazioDaLista(pedeFiltro, filtrado, limpar) {
+  if (pedeFiltro === AVISO_DO_FILTRO) {
+    return /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(Vazio, { titulo: "Utilize o filtro", texto: "Preencha um campo do filtro e clique em Filtrar para ver os registros." });
+  }
+  if (pedeFiltro) return /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(Vazio, { titulo: pedeFiltro });
+  if (filtrado) {
+    return /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(Vazio, { titulo: "Nenhum registro com este filtro", texto: "Mude o filtro ou limpe para ver todos.", children: /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(Botao, { onClick: limpar, children: "Limpar filtro" }) });
+  }
+  return /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(Vazio, { titulo: "Nenhum registro", texto: "O primeiro aparece aqui depois de incluído." });
+}
 function ControleDoFiltro({ campo, valor }) {
   if (campo.tipo === "escolha") return /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(Escolha, { opcoes: campo.opcoes ?? [], defaultValue: valor });
   if (campo.tipo === "data") return /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(Intervalo, { nome: campo.id });
@@ -15044,7 +15055,7 @@ function ListaDaAba({ fonte, aba = "", naAba = false, selo, tomarFoco = true, ho
             aoAbrir: (linha) => abrir(lista.linhas.find((lida) => lida.chave === linha.chave)?.abre ?? linha.chave),
             marcadas: marca ? marcadas : void 0,
             aoMarcar: marca ? marcar : void 0,
-            vazio: filtrado ? /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(Vazio, { titulo: "Nenhum registro com este filtro", texto: "Mude o filtro ou limpe para ver todos.", children: /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(Botao, { onClick: limpar, children: "Limpar filtro" }) }) : /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(Vazio, { titulo: "Nenhum registro", texto: "O primeiro aparece aqui depois de incluído." })
+            vazio: vazioDaLista(lista.pedeFiltro, filtrado, limpar)
           }
         ),
         /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { className: "tw:flex tw:min-h-(--fx-campo) tw:shrink-0 tw:items-center tw:justify-between tw:gap-3", children: [
