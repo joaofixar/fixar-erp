@@ -201,8 +201,12 @@ function grade(?\Fx\Framework\Definicao $legado, string $tabela, string $chave):
     return array('tabela' => $legado->origem, 'linhas' => $linhas, 'colunas' => $colunas);
 }
 
-/** @return array{tabela: string, chave: string, linhas: list<string>, campos: list<string>} */
-function formulario(?\Fx\Framework\Definicao $legado, string $tabela): array
+/**
+ * $conf é o que configuracoes() leu da tabela: rótulo, valor padrão, campo fora, casas e regras.
+ *
+ * @return array{tabela: string, chave: string, linhas: list<string>, campos: list<string>}
+ */
+function formulario(?\Fx\Framework\Definicao $legado, string $tabela, array $conf = array()): array
 {
     if ($legado === null) {
         return array('tabela' => $tabela, 'chave' => $tabela . '_Id', 'campos' => array(), 'linhas' => array(
@@ -215,7 +219,23 @@ function formulario(?\Fx\Framework\Definicao $legado, string $tabela): array
     foreach ($legado->campos as $id => $campo) {
         $id = (string) $id;
         $tipo = (string) ($campo['type'] ?? 'text');
-        $texto = rotulo($campo['label'] ?? '');
+        $deOnde = isset($conf['origem'][$id]) ? " ({$conf['origem'][$id]})" : '';
+        if (in_array($id, $conf['fora'] ?? array(), true)) {
+            $linhas[] = "// Fica de fora {$id}: camposNaoUsar{$deOnde}.";
+            continue;
+        }
+        // O camposTipo da configuracoes troca o tipo do form.php.
+        if (isset($conf['casas'][$id]) && in_array($tipo, array('text', 'moeda'), true)) {
+            $tipo = 'moeda';
+            $campo['casasDecimais'] = $conf['casas'][$id];
+        }
+        if (in_array($id, $conf['datas'] ?? array(), true) && $tipo === 'text') {
+            $tipo = 'data';
+        }
+        $texto = rotulo($conf['rotulos'][$id] ?? ($campo['label'] ?? ''));
+        if (isset($conf['padroes'][$id])) {
+            $campo['value'] = $conf['padroes'][$id];
+        }
         $opcoes = array_filter(
             array_intersect_key($campo, array_flip(array('length', 'readonly', 'uppercase', 'value'))),
             static fn (mixed $valor): bool => $valor !== null && $valor !== false,
@@ -254,7 +274,217 @@ function formulario(?\Fx\Framework\Definicao $legado, string $tabela): array
         $linhas[] = $linha;
         $campos[] = $id;
     }
-    return array('tabela' => $legado->tabela, 'chave' => $legado->chave, 'linhas' => $linhas, 'campos' => $campos);
+    $exemplos = array_fill_keys($campos, '');
+    foreach ($conf['regras'] ?? array() as $id => $regras) {
+        $deOnde = $conf['origem'][$id] ?? '';
+        if (!in_array($id, $campos, true)) {
+            $linhas[] = "// {$deOnde}: a restrição de {$id} fica de fora, o campo não está no formulário.";
+            continue;
+        }
+        $linhas[] = "// {$deOnde}: restricaoIncluirUpdate de {$id}.";
+        $exemplos[$id] = exemplo($regras);
+        foreach ($regras as $regra) {
+            $linhas[] = match (true) {
+                $regra === 'naoVazio' => '->obrigatorio(' . literal($id) . ')',
+                str_starts_with($regra, 'existe:') => '->existe(' . literal($id) . ', ' . literal(substr($regra, 7)) . ')',
+                default => '->validar(' . literal($id) . ', ' . literal($regra) . ')',
+            };
+        }
+    }
+    return array('tabela' => $legado->tabela, 'chave' => $legado->chave, 'linhas' => $linhas, 'campos' => $campos, 'exemplos' => $exemplos);
+}
+
+/** Um valor que passa nas regras do campo, para o teste gerado gravar. */
+function exemplo(array $regras): string
+{
+    foreach (array('data' => '01/01/2026', 'cnpj' => '11222333000181', 'cpf' => '52998224725', 'maiorQueZero' => '1', 'naoSelecionado' => '1') as $regra => $valor) {
+        if (in_array($regra, $regras, true)) {
+            return $valor;
+        }
+    }
+    foreach ($regras as $regra) {
+        if (str_starts_with($regra, 'existe:')) {
+            return '1';
+        }
+    }
+    return in_array('naoVazio', $regras, true) ? 'A' : '';
+}
+
+/**
+ * As atribuições da configuracoes/<T>.php, lidas como texto: o arquivo tem expressões ($g, date())
+ * que valeriam na hora de gerar, não na de usar. Linha comentada fica de fora.
+ *
+ * @return list<array{chave: string, indices: list<string>, valor: string, linha: int}>
+ */
+function lerConfiguracoes(string $arquivo): array
+{
+    $linhas = is_file($arquivo) ? file($arquivo, FILE_IGNORE_NEW_LINES) : array();
+    $itens = array();
+    for ($i = 0; $i < count($linhas); $i++) {
+        if (preg_match("/^\\s*\\\$conf\\['(\\w+)'\\]((?:\\['[^']*'\\])*)\\s*=\\s*(.*)$/", $linhas[$i], $achado) !== 1) {
+            continue;
+        }
+        $inicio = $i;
+        preg_match_all("/\\['([^']*)'\\]/", $achado[2], $indices);
+        $resto = trim($achado[3]);
+        if (preg_match("/^<<<'?(\\w+)'?$/", $resto, $marca) === 1) {
+            // heredoc/nowdoc: o corpo vai até a linha que fecha a marca.
+            $corpo = array();
+            while (++$i < count($linhas) && preg_match('/^\s*' . $marca[1] . ';/', $linhas[$i]) !== 1) {
+                $corpo[] = $linhas[$i];
+            }
+            $valor = implode("\n", $corpo);
+        } else {
+            // Até o ";" com os parênteses fechados (o array_merge vai em várias linhas).
+            $valor = $resto;
+            while ((substr_count($valor, '(') > substr_count($valor, ')') || !str_ends_with(rtrim(preg_replace('#\s*//[^\'"]*$#', '', $valor) ?? $valor), ';')) && ++$i < count($linhas)) {
+                $valor .= "\n" . $linhas[$i];
+            }
+            $valor = rtrim(preg_replace('#\s*//[^\'"]*$#', '', trim($valor)) ?? $valor);
+            $valor = substr($valor, 0, -1);
+        }
+        $itens[] = array('chave' => $achado[1], 'indices' => $indices[1], 'valor' => trim($valor), 'linha' => $inicio + 1);
+    }
+    return $itens;
+}
+
+/** O literal PHP simples ('texto', "texto", 10) como texto; null se é expressão. */
+function literalSimples(string $valor): ?string
+{
+    if (preg_match('/^-?\d+(\.\d+)?$/', $valor) === 1) {
+        return $valor;
+    }
+    if (preg_match("/^'((?:[^'\\\\]|\\\\.)*)'$/s", $valor, $achado) === 1) {
+        return stripslashes($achado[1]);
+    }
+    if (preg_match('/^"([^"$\\\\]*)"$/', $valor, $achado) === 1) {
+        return $achado[1];
+    }
+    return null;
+}
+
+/** Os textos entre aspas de um array(...) ou array_merge(..., array(...)), sem o $conf de dentro. */
+function textosDaLista(string $valor): array
+{
+    $semConf = preg_replace("/\\\$conf\\['\\w+'\\]/", '', $valor) ?? $valor;
+    preg_match_all("/'([^']+)'/", $semConf, $achados);
+    return $achados[1];
+}
+
+/**
+ * A regra do restricaoIncluirUpdate que o construtor diz sozinho; null = é código, vai à mão.
+ * Os rótulos são os do bibliotecas/restricoes.php.
+ *
+ * @return list<string>|null as regras de Formulario\Validacao, na ordem
+ */
+function regraDaRestricao(string $codigo): ?array
+{
+    $texto = trim((string) preg_replace('/\s+/', ' ', $codigo));
+    $texto = (string) preg_replace('/\s*;\s*$/', '', $texto);
+    $simples = array(
+        "\$retorno = rRegx('naoVazio', \$valor)" => array('naoVazio'),
+        "\$retorno = rRegx('naoSelecionado', \$valor)" => array('naoSelecionado'),
+        "\$retorno = rRegx('data', \$valor)" => array('naoVazio', 'data'),
+        '$retorno = rNumeroMaiorQueZero($valor)' => array('maiorQueZero'),
+        '$retorno = rValidarCnpj($valor)' => array('naoVazio', 'cnpj'),
+        '$retorno = rValidarCpf($valor)' => array('naoVazio', 'cpf'),
+    );
+    if (isset($simples[$texto])) {
+        return $simples[$texto];
+    }
+    // rVerificaFK recusa o vazio e o id que a tabela não tem (restricoes.php:223).
+    if (preg_match("/^\\\$retorno = rVerificaFK\\('([A-Za-z][A-Za-z0-9]*_[A-Za-z0-9_]+)', \\\$valor\\)$/", $texto, $achado) === 1) {
+        return array('naoVazio', 'existe:' . $achado[1]);
+    }
+    // O documento vazio passa; o preenchido confere os dígitos (configuracoes/C007.php:22).
+    if (preg_match("/^if ?\\(\\\$valores\\['\\w+'\\] == ''\\) ?\\{ \\\$retorno = true; \\} ?else ?\\{ \\\$retorno = rValidar(Cnpj|Cpf)\\(\\\$valor\\); \\}$/", $texto, $achado) === 1) {
+        return array(strtolower($achado[1]));
+    }
+    return null;
+}
+
+/**
+ * O que a configuracoes/<T>.php diz para a tela gerada: o que o construtor traduz e o que vai
+ * comentado para portar à mão.
+ *
+ * @return array{rotulos: array<string, string>, padroes: array<string, string>, fora: list<string>,
+ *   casas: array<string, int>, datas: list<string>, regras: array<string, list<string>>,
+ *   origem: array<string, string>, comentarios: list<string>}
+ */
+function configuracoes(string $hardness, string $tabela): array
+{
+    $relativo = "src/hardness3/configuracoes/{$tabela}.php";
+    $saida = array('rotulos' => array(), 'padroes' => array(), 'fora' => array(), 'casas' => array(), 'datas' => array(), 'regras' => array(), 'origem' => array(), 'comentarios' => array());
+    foreach (lerConfiguracoes("{$hardness}/configuracoes/{$tabela}.php") as $item) {
+        $onde = "{$relativo}:{$item['linha']}";
+        $campo = $item['indices'][0] ?? '';
+        $literal = literalSimples($item['valor']);
+        switch ($item['chave']) {
+            case 'camposLabelForm':
+                if ($literal !== null && $campo !== '') {
+                    $saida['rotulos'][$campo] = rotulo($literal);
+                    $saida['origem'][$campo] = $onde;
+                    continue 2;
+                }
+                break;
+            case 'camposValorPadrao':
+                if ($literal !== null && $campo !== '') {
+                    $saida['padroes'][$campo] = $literal;
+                    $saida['origem'][$campo] = $onde;
+                    continue 2;
+                }
+                break;
+            case 'camposNaoUsar':
+                foreach (textosDaLista($item['valor']) as $fora) {
+                    $saida['fora'][] = $fora;
+                    $saida['origem'][$fora] = $onde;
+                }
+                continue 2;
+            case 'camposTipo':
+                if (preg_match("/^array\\('numero', ?(\\d+)\\)$/", $item['valor'], $achado) === 1) {
+                    $saida['casas'][$campo] = (int) $achado[1];
+                    continue 2;
+                }
+                if ($item['valor'] === "array('data')") {
+                    $saida['datas'][] = $campo;
+                    continue 2;
+                }
+                break;
+            case 'restricaoIncluirUpdate':
+                $regras = regraDaRestricao($item['valor']);
+                if ($regras !== null && $campo !== '') {
+                    $saida['regras'][$campo] = $regras;
+                    $saida['origem'][$campo] = $onde;
+                    continue 2;
+                }
+                break;
+            case 'ini':
+            case 'auditoriaCampos':
+            case 'altText':
+            case 'tabsNaoUsar':
+                // Fora do recorte do ticket 28: ini só liga a carga; os outros quase não se usam.
+                continue 2;
+        }
+        $saida['comentarios'][] = comentario($item, $onde);
+    }
+    return $saida;
+}
+
+/** O código que não se traduz, comentado na Regras.php, com o que ele vira no fx. */
+function comentario(array $item, string $onde): string
+{
+    $nome = $item['chave'] . implode('', array_map(static fn (string $indice): string => "['{$indice}']", $item['indices']));
+    $destino = match ($item['chave']) {
+        'restricaoIncluirUpdate' => 'Regras::erros',
+        'restricaoTravar' => 'Regras::recusa e Regras::recusaExcluir',
+        'triggers' => 'Regras::depoisDeIncluir / depoisDeAlterar',
+        'trocarEmpresa' => 'um comando da ficha "Trocar empresa" (ticket 24), na mesma transação',
+        'ignorarRelacionamentoExcluir' => 'a conferência das referências ao excluir (Servico\\Exclusao)',
+        default => 'a regra equivalente da tela',
+    };
+    // A marca de fim do PHP dentro de um comentário de linha fecharia o PHP gerado.
+    $codigo = array_map(static fn (string $linha): string => '    //     ' . rtrim(str_replace(array("\t", '?>'), array('    ', '? >'), $linha)), explode("\n", $item['valor']));
+    return "    // {$onde} {$nome}: portar para {$destino}.\n" . implode("\n", $codigo);
 }
 
 function encadear(array $linhas): string
@@ -295,7 +525,8 @@ function arquivos(string $modulo, string $tela, array $opcoes, string $hardness)
         throw new \InvalidArgumentException('não achei a C029 no menu do Hardness; informe --permissao <C029> ou --permissao nenhuma');
     }
     $titulo = $opcoes['titulo'] ?? ($menu[1] ?? ucfirst($tela));
-    $form = formulario($definicaoForm, $tabela);
+    $conf = configuracoes($hardness, $definicaoForm?->tabela ?: $tabela);
+    $form = formulario($definicaoForm, $tabela, $conf);
     $grade = grade($definicaoGrade, $tabela, $form['chave']);
     $namespace = 'Fx\\Prog\\' . ucfirst($modulo) . '\\' . ucfirst($tela);
     $pasta = "backend/prog/{$modulo}/{$tela}";
@@ -305,8 +536,9 @@ function arquivos(string $modulo, string $tela, array $opcoes, string $hardness)
     $lit = 'Fx\Ferramentas\Tela\literal';
     $enc = 'Fx\Ferramentas\Tela\encadear';
     $regrasDoLegado = is_file($hardness . "/configuracoes/{$form['tabela']}.php")
-        ? " As do legado estão em\n * src/hardness3/configuracoes/{$form['tabela']}.php."
+        ? " As do legado estão em\n * src/hardness3/configuracoes/{$form['tabela']}.php; o que não se traduziu vai abaixo."
         : '';
+    $paraPortar = $conf['comentarios'] === array() ? "\n" : "\n" . implode("\n\n", $conf['comentarios']) . "\n";
 
     $saida = array();
     $saida["{$pasta}/Tela.php"] = <<<PHP
@@ -389,8 +621,7 @@ use Fx\\Framework\\Tela\\Regras as Base;
  * As regras da tela: recusa, erros, depoisDeIncluir e depoisDeAlterar (Tela\\Regras).{$regrasDoLegado}
  */
 final class Regras extends Base
-{
-}
+{{$paraPortar}}
 
 PHP;
     $saida["backend/testes/{$modulo}-{$tela}.php"] = teste($modulo, $tela, $c029, $grade, $form);
@@ -411,11 +642,12 @@ exigir(\$status === 403, 'sem a C029 {$c029} a tela recusa');
 PHP;
     $grava = '';
     if ($form['campos'] !== array()) {
-        $post = literal(array_fill_keys($form['campos'], ''));
+        $post = literal($form['exemplos'] ?? array_fill_keys($form['campos'], ''));
         $tabela = $form['tabela'];
         $grava = <<<PHP
 
-[\$status, , \$banco] = pedirJson({$m}, {$t}, 'form', post: {$post}, envio: true, permissoes: {$permissoes});
+// A base responde a toda consulta com uma linha: o existe:<coluna> acha o id.
+[\$status, , \$banco] = pedirJson({$m}, {$t}, 'form', post: {$post}, envio: true, permissoes: {$permissoes}, banco: new BancoFalso(array(array('existe' => '1'))));
 exigir(\$status === 200 && str_starts_with(\$banco->passos[0] ?? '', 'INSERT INTO {$tabela} '), 'a ficha grava na {$tabela}');
 
 PHP;

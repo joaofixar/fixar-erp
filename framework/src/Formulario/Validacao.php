@@ -19,7 +19,13 @@ final class Validacao
                 continue;
             }
             $valor = array_key_exists($id, $enviados) ? $enviados[$id] : null;
-            $mensagem = isset($campo['validacao']) && is_string($campo['validacao']) ? self::regra($campo['validacao'], $valor) : null;
+            $mensagem = null;
+            foreach (self::regras($campo) as $regra) {
+                $mensagem = self::regra($regra, $valor);
+                if ($mensagem !== null) {
+                    break;
+                }
+            }
             // O valor que não cabe no tipo não vira SQL: a gravação converte só o que entende.
             $tipo = (string) ($campo['type'] ?? '');
             if ($mensagem === null && isset(self::FORMATOS[$tipo]) && is_string($valor) && trim($valor) !== ''
@@ -91,8 +97,44 @@ final class Validacao
         return null;
     }
 
+    /**
+     * As regras do campo: 'validacao' é uma regra ou a lista delas, conferidas na ordem (a
+     * obrigatória vem antes da do formato).
+     *
+     * @return list<string>
+     */
+    public static function regras(array $campo): array
+    {
+        $validacao = $campo['validacao'] ?? array();
+        return array_values(array_filter(is_array($validacao) ? $validacao : array($validacao), 'is_string'));
+    }
+
+    /** A coluna do "existe:D009_Id" do campo, que Servico\Gravacao confere na base; null se não há. */
+    public static function existe(array $campo): ?string
+    {
+        foreach (self::regras($campo) as $regra) {
+            if (str_starts_with($regra, 'existe:') && preg_match('/^[A-Za-z][A-Za-z0-9]*_[A-Za-z0-9_]+$/', substr($regra, 7)) === 1) {
+                return substr($regra, 7);
+            }
+        }
+        return null;
+    }
+
     private static function regra(string $regra, mixed $valor): ?string
     {
+        // Precisa da base: quem confere é Servico\Gravacao.
+        if (str_starts_with($regra, 'existe:')) {
+            return null;
+        }
+        // Como o rRegx('naoSelecionado') do legado (bibliotecas/restricoes.php:5): o 0 é "nenhum".
+        if ($regra === 'naoSelecionado') {
+            return is_array($valor) || preg_match('/^[^0]([0-9]+)?$/', trim((string) $valor)) !== 1 ? 'Selecione um valor.' : null;
+        }
+        // Como o rNumeroMaiorQueZero do legado (bibliotecas/restricoes.php:49): vazio também recusa.
+        if ($regra === 'maiorQueZero') {
+            $numero = is_array($valor) ? '' : str_replace(array('.', ','), array('', '.'), trim((string) $valor));
+            return is_numeric($numero) && (float) $numero > 0 ? null : 'Tem que ser um número maior que zero.';
+        }
         if ($regra === 'naoVazio') {
             if ($valor === null || is_array($valor) || trim((string) $valor) === '') {
                 return 'Preencha o campo.';

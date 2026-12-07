@@ -111,16 +111,22 @@ register_shutdown_function(static function () use ($pasta, $raiz): void {
 // Do legado: a grade monta o mesmo SQL e o formulário tem os campos do legado, menos os botões.
 $contexto = new Contexto();
 // A cad004 tem coluna com callback, duas marcadas chavePrimaria e campos da tabela auxiliar D022A.
+// A cad003 e a cad004 saíram do menu (as entradas abrem cad/representantes e cad/transportadoras):
+// a C029 delas vai informada.
 $telas = array(
-    'centro' => array('prog/cad/cad015', 9, null),
-    'representantes' => array('prog/cad/cad003', 3, null),
-    'transportes' => array('prog/cad/cad004', 2, 'transportadoras'),
+    'centro' => array('prog/cad/cad015', 9, null, true),
+    'representantes' => array('prog/cad/cad003', 3, null, false),
+    'transportes' => array('prog/cad/cad004', 2, 'transportadoras', false),
 );
-foreach ($telas as $tela => [$legado, $c029, $caseDaGrade]) {
-    [$codigo, $saida] = $caseDaGrade === null
-        ? gerar('gerado', $tela, '--legado', $legado)
-        // A cad004 saiu do menu (a entrada abre cad/transportadoras): a C029 vai informada.
-        : gerar('gerado', $tela, '--legado', $legado, '--grade', $caseDaGrade, '--permissao', (string) $c029);
+foreach ($telas as $tela => [$legado, $c029, $caseDaGrade, $doMenu]) {
+    $argumentos = array('gerado', $tela, '--legado', $legado);
+    if ($caseDaGrade !== null) {
+        array_push($argumentos, '--grade', $caseDaGrade);
+    }
+    if (!$doMenu) {
+        array_push($argumentos, '--permissao', (string) $c029);
+    }
+    [$codigo, $saida] = gerar(...$argumentos);
     exigir($codigo === 0, "gera {$tela}: {$saida}");
     $classe = 'Fx\\Prog\\Gerado\\' . ucfirst($tela) . '\\';
     exigir((new ($classe . 'Tela')())->permissao() === $c029, "{$tela}: a C029 vem do menu ou do --permissao");
@@ -163,5 +169,81 @@ exigir($codigo === 0, 'gera sem o legado: ' . $saida);
 exigir((new Fx\Prog\Gerado\Vazia\Tela())->permissao() === null && (new Fx\Prog\Gerado\Vazia\Tela())->titulo() === 'Vazia', 'sem o legado: C029 e titulo informados');
 exec(escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg("{$raiz}/backend/testes/gerado-vazia.php") . ' 2>&1', $saidaVazia, $codigoVazia);
 exigir($codigoVazia === 0, 'o teste do esqueleto passa: ' . implode("\n", $saidaVazia));
+
+// A configuracoes/<T>.php (ticket 28): o que o construtor diz vai no formulário, o código vai
+// comentado na Regras.php, com arquivo:linha.
+$hardnessFalso = sys_get_temp_dir() . '/fx-tela-conf-' . getmypid();
+@mkdir($hardnessFalso . '/configuracoes', 0777, true);
+file_put_contents($hardnessFalso . '/configuracoes/X028.php', <<<'PHP'
+<?php
+$conf['camposLabelForm']['X028_Nome'] = 'Razão social';
+$conf['camposValorPadrao']['X028_Tipo'] = 'J';
+$conf['camposValorPadrao']['X028_Pais'] = $D030_Id;
+$conf['camposNaoUsar'] = array_merge($conf['camposNaoUsar'], array(
+    'X028_Foto'
+));
+$conf['camposTipo']['X028_Peso'] = array('numero', 3);
+//$conf['camposValorPadrao']['X028_Nome'] = 'COMENTADO';
+$conf['restricaoIncluirUpdate']['X028_Nome'] = <<<'EOT'
+	$retorno = rRegx('naoVazio', $valor);
+EOT;
+$conf['restricaoIncluirUpdate']['X028_Grupo'] = <<<'EOT'
+	$retorno = rVerificaFK('D003_Id', $valor);
+EOT;
+$conf['restricaoIncluirUpdate']['X028_Peso'] = <<<'EOT'
+	$retorno = rNumeroMaiorQueZero($valor);
+EOT;
+$conf['restricaoIncluirUpdate']['X028_Cnpj'] = <<<'EOT'
+	if($valores['X028_Cnpj'] == ''){
+		$retorno = true;
+	}else{
+		$retorno = rValidarCnpj($valor);
+	}
+EOT;
+$conf['restricaoIncluirUpdate']['X028_Codigo'] = <<<'EOT'
+	$retorno = rDuplicidade($campo, $valor, $acaoId, 'Código'); ?>
+EOT;
+$conf['triggers']['X028']['insertAfter'] = <<<'EOT'
+	mysql_query("UPDATE X028 SET X028_Novo = 'S' WHERE X028_Id = '{$chaveValor}'");
+EOT;
+$conf['trocarEmpresa']['tabelaFilho'] = 'X029';
+$conf['ignorarRelacionamentoExcluir'] = array_merge($conf['ignorarRelacionamentoExcluir'], array('X030_X028_Id'));
+$conf['ini'] = true;
+PHP);
+$conf = Fx\Ferramentas\Tela\configuracoes($hardnessFalso, 'X028');
+exigir($conf['rotulos'] === array('X028_Nome' => 'Razão social'), 'camposLabelForm vira o rotulo');
+exigir($conf['padroes'] === array('X028_Tipo' => 'J'), 'camposValorPadrao literal vira o valor inicial; a expressao e a linha comentada nao');
+exigir($conf['fora'] === array('X028_Foto') && $conf['casas'] === array('X028_Peso' => 3), 'camposNaoUsar e camposTipo');
+exigir(
+    $conf['regras'] === array('X028_Nome' => array('naoVazio'), 'X028_Grupo' => array('naoVazio', 'existe:D003_Id'), 'X028_Peso' => array('maiorQueZero'), 'X028_Cnpj' => array('cnpj')),
+    'as restricoes simples viram regras: ' . json_encode($conf['regras'])
+);
+$comentado = implode("\n", $conf['comentarios']);
+foreach (array('X028.php:4 camposValorPadrao', 'X028.php:26 restricaoIncluirUpdate', 'X028.php:29 triggers', 'X028.php:32 trocarEmpresa', 'X028.php:33 ignorarRelacionamentoExcluir') as $trecho) {
+    exigir(str_contains($comentado, $trecho), "o que e codigo vai comentado com arquivo:linha ({$trecho}): " . $comentado);
+}
+exigir(!str_contains($comentado, '?>') && !str_contains($comentado, 'ini'), 'o ?> nao fecha o PHP e o ini fica de fora');
+
+$legadoFalso = Fx\Framework\Definicao::formulario('X028', 'X028_Id', array(
+    'X028_Nome' => array('type' => 'text', 'label' => 'Nome'),
+    'X028_Tipo' => array('type' => 'select', 'label' => 'Tipo', 'select' => array(array('title' => 'Jurídica', 'value' => 'J'))),
+    'X028_Foto' => array('type' => 'text', 'label' => 'Foto'),
+    'X028_Peso' => array('type' => 'text', 'label' => 'Peso'),
+    'X028_Grupo' => array('type' => 'text', 'label' => 'Grupo'),
+    'X028_Cnpj' => array('type' => 'cnpj', 'label' => 'CNPJ'),
+));
+$gerado = Fx\Ferramentas\Tela\formulario($legadoFalso, 'X028', $conf);
+$codigo = implode("\n", $gerado['linhas']);
+exigir(str_contains($codigo, "->texto('X028_Nome', 'Razão social')") && str_contains($codigo, "array('value' => 'J')"), 'o formulario leva o rotulo e o valor inicial');
+exigir(str_contains($codigo, "// Fica de fora X028_Foto: camposNaoUsar") && !in_array('X028_Foto', $gerado['campos'], true), 'o campo do camposNaoUsar sai');
+exigir(str_contains($codigo, "->valor('X028_Peso', 'Peso', 3)") && str_contains($codigo, "->validar('X028_Peso', 'maiorQueZero')"), 'camposTipo vira valor com as casas, e a regra vai junto');
+exigir(str_contains($codigo, "->obrigatorio('X028_Grupo')\n->existe('X028_Grupo', 'D003_Id')"), 'o rVerificaFK vira obrigatorio e existe');
+$definicao = eval('return Fx\Framework\Construtor\Formulario::de(\'X028\', \'X028_Id\')' . implode('', array_filter($gerado['linhas'], static fn (string $linha): bool => !str_starts_with($linha, '//'))) . '->definicao();');
+exigir(($definicao->campos['X028_Cnpj']['validacao'] ?? null) === array('cnpj'), 'o cnpj confere os digitos sem ficar obrigatorio');
+exigir(($definicao->campos['X028_Grupo']['validacao'] ?? null) === array('naoVazio', 'existe:D003_Id'), 'o codigo gerado monta as regras');
+exigir($gerado['exemplos']['X028_Grupo'] === '1' && $gerado['exemplos']['X028_Nome'] === 'A', 'o teste gerado manda valores que passam nas regras');
+array_map('unlink', glob($hardnessFalso . '/configuracoes/*'));
+rmdir($hardnessFalso . '/configuracoes');
+rmdir($hardnessFalso);
 
 echo "ok\n";

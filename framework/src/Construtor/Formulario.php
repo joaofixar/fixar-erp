@@ -5,6 +5,7 @@ namespace Fx\Framework\Construtor;
 use Fx\Framework\Contexto;
 use Fx\Framework\Definicao;
 use Fx\Framework\Formulario\Gravacao;
+use Fx\Framework\Formulario\Validacao;
 use Fx\Framework\Leitor\Programa;
 
 /**
@@ -255,10 +256,32 @@ final class Formulario
     {
         foreach ($ids as $id) {
             if (isset($this->campos[$id]) && !Gravacao::bloqueado($this->campos[$id])) {
-                $this->campos[$id]['validacao'] = 'naoVazio';
+                $this->validar($id, 'naoVazio');
             }
         }
         return $this;
+    }
+
+    /**
+     * Soma uma regra às do campo (Formulario\Validacao): naoVazio, naoSelecionado, maiorQueZero,
+     * data, cnpj, cpf ou existe:<coluna>. A obrigatória vai na frente, a do formato fica.
+     */
+    public function validar(string $id, string $regra): self
+    {
+        if (!isset($this->campos[$id])) {
+            return $this;
+        }
+        $regras = array_values(array_diff(Validacao::regras($this->campos[$id]), array($regra)));
+        $this->campos[$id]['validacao'] = in_array($regra, array('naoVazio', 'naoSelecionado'), true)
+            ? array_merge(array($regra), $regras)
+            : array_merge($regras, array($regra));
+        return $this;
+    }
+
+    /** O id gravado tem de existir na tabela da coluna (o rVerificaFK do legado): "D009_Id" confere na D009. */
+    public function existe(string $id, string $coluna): self
+    {
+        return $this->validar($id, 'existe:' . $coluna);
     }
 
     /** Os próximos campos usados vão para esta seção, sem grupo até grupo(). */

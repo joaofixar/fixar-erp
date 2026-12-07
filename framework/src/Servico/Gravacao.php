@@ -11,6 +11,7 @@ use Fx\Framework\Formulario\Auditoria;
 use Fx\Framework\Formulario\Busca;
 use Fx\Framework\Formulario\Gravacao as FormularioGravacao;
 use Fx\Framework\Formulario\Opcoes;
+use Fx\Framework\Formulario\Validacao;
 use Fx\Framework\Html\Fragmento;
 use Fx\Framework\Literal;
 use Fx\Framework\Pedido;
@@ -118,7 +119,7 @@ final class Gravacao
         if ($resposta->erros !== array() || $resposta->sql === '') {
             return new Resultado($definicao, $pedido, $resposta->erros);
         }
-        $errosDaTela = self::buscasNaoAchadas($contexto, $definicao, $pedido->campos) + $regras->erros($contexto, $pedido);
+        $errosDaTela = self::naoAchados($contexto, $definicao, $pedido->campos) + $regras->erros($contexto, $pedido);
         if ($errosDaTela !== array()) {
             return new Resultado($definicao, $pedido, $errosDaTela);
         }
@@ -296,25 +297,44 @@ final class Gravacao
     }
 
     /**
-     * O campo de busca só grava um id que a tela de destino tem: o id vem do navegador.
+     * O id que o campo grava tem de existir: o da busca entre os da tela de destino, o do
+     * existe:<coluna> na tabela da coluna. O id vem do navegador.
      *
      * @return array<string, string> campo => mensagem
      */
-    private static function buscasNaoAchadas(Contexto $contexto, Definicao $definicao, array $valores): array
+    private static function naoAchados(Contexto $contexto, Definicao $definicao, array $valores): array
     {
         $erros = array();
         foreach ($definicao->campos as $id => $campo) {
-            if (!is_array($campo) || ($campo['type'] ?? '') !== 'busca' || FormularioGravacao::bloqueado($campo)) {
+            if (!is_array($campo) || FormularioGravacao::bloqueado($campo)) {
                 continue;
             }
             $valor = $valores[$id] ?? '';
             if (is_array($valor) || trim((string) $valor) === '') {
                 continue;
             }
-            if (Busca::texto($contexto, (string) ($campo['busca'] ?? ''), (string) $valor) === null) {
+            $valor = trim((string) $valor);
+            if (($campo['type'] ?? '') === 'busca' && Busca::texto($contexto, (string) ($campo['busca'] ?? ''), $valor) === null) {
                 $erros[(string) $id] = Busca::NAO_ACHADO;
+                continue;
+            }
+            $coluna = Validacao::existe($campo);
+            if ($coluna !== null && !self::existeNaBase($contexto, $coluna, $valor)) {
+                // Como o rVerificaFK do legado (bibliotecas/restricoes.php:236), sem o SQL na mensagem.
+                $erros[(string) $id] = 'A entrada (' . $valor . ') não existe na tabela (' . strstr($coluna, '_', true) . ').';
             }
         }
         return $erros;
+    }
+
+    /** "D009_Id" = '7' existe na D009? Sem base, não existe. */
+    private static function existeNaBase(Contexto $contexto, string $coluna, string $valor): bool
+    {
+        if ($contexto->banco === null) {
+            return false;
+        }
+        $tabela = strstr($coluna, '_', true);
+        $linhas = $contexto->banco->consultar('SELECT ' . $coluna . ' FROM ' . $tabela . ' WHERE ' . $coluna . ' = ' . Literal::texto($valor) . ' LIMIT 1');
+        return is_array($linhas) && $linhas !== array();
     }
 }

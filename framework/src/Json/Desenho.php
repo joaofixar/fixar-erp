@@ -6,6 +6,7 @@ use Fx\Framework\Contexto;
 use Fx\Framework\Definicao;
 use Fx\Framework\Formulario\Busca;
 use Fx\Framework\Formulario\Gravacao;
+use Fx\Framework\Formulario\Validacao;
 use Fx\Framework\Grade\Celula;
 use Fx\Framework\Grade\Sql;
 use Fx\Framework\Pedido;
@@ -158,7 +159,7 @@ final class Desenho
                 // O texto do valor gravado vem de Servico\Json, que tem a base.
                 $item['busca'] = array('rota' => Busca::rota((string) ($campo['busca'] ?? '')));
             }
-            if (($campo['validacao'] ?? '') === 'naoVazio') {
+            if (array_intersect(Validacao::regras($campo), array('naoVazio', 'naoSelecionado', 'maiorQueZero')) !== array()) {
                 $item['obrigatorio'] = true;
             }
             if (Gravacao::bloqueado($campo)) {

@@ -120,7 +120,7 @@ $exigido = ConstrutorFormulario::doLegado('prog/cad/cad015/form.php', 'cad015For
     ->somenteLeitura('D073_Flag_Ativo')
     ->obrigatorio('D073_Nome', 'D073_Flag_Ativo', 'D073_Inexistente')
     ->definicao();
-exigir(($exigido->campos['D073_Nome']['validacao'] ?? '') === 'naoVazio', 'obrigatorio marca naoVazio');
+exigir(($exigido->campos['D073_Nome']['validacao'] ?? '') === array('naoVazio'), 'obrigatorio marca naoVazio');
 exigir(!isset($exigido->campos['D073_Flag_Ativo']['validacao']), 'campo somente leitura nao e exigido');
 
 // usar põe o campo na seção e no grupo atuais; recortar deixa só os usados, na ordem de uso.
@@ -139,7 +139,7 @@ exigir(
     $ativo['label'] === 'Ativo?' && $ativo['largura'] === 3 && $ativo['secao'] === 'Cadastro' && $ativo['grupo'] === 'Situação',
     'usar leva rotulo, largura, secao e grupo'
 );
-exigir($ativo['confere'] === 'x' && $ativo['validacao'] === 'naoVazio' && !isset($ativo['obrigatorio']), 'usar leva as opcoes e o obrigatorio');
+exigir($ativo['confere'] === 'x' && $ativo['validacao'] === array('naoVazio') && !isset($ativo['obrigatorio']), 'usar leva as opcoes e o obrigatorio');
 exigir($arrumado['D073_Nome']['secao'] === 'Outra' && $arrumado['D073_Nome']['grupo'] === '', 'secao nova comeca sem grupo');
 $semSecao = ConstrutorFormulario::doLegado('prog/cad/cad015/form.php', 'cad015FormCentroDeCustos', $legado)
     ->usar('D073_Nome', 12, 'Nome')->remover('D073_Nome')->recortar()->definicao();
