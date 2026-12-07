@@ -18800,6 +18800,15 @@ function Corpo({ fonte, dados, secoes, erros, aoMudar, aoAbrirOutro, aoTrocarDeR
   const [calculados, setCalculados] = React8.useState({});
   const [avisos, setAvisos] = React8.useState({});
   const mexidas = React8.useRef({});
+  const refocar = React8.useRef(null);
+  React8.useEffect(() => {
+    const id = refocar.current;
+    if (id === null) return;
+    refocar.current = null;
+    const controle = document.querySelector("[data-fx-campo='" + CSS.escape(id) + "']")?.querySelector(EDITAVEL);
+    controle?.focus();
+    if (controle instanceof HTMLInputElement) controle.select();
+  }, [calculados]);
   function visivel(campo) {
     return !campo.quando || campo.quando.valores.includes(valores[campo.quando.campo] ?? "");
   }
@@ -18845,10 +18854,9 @@ function Corpo({ fonte, dados, secoes, erros, aoMudar, aoAbrirOutro, aoTrocarDeR
     try {
       const resposta = await fonte.calcular(campo.id, { ...valores, [campo.id]: valor }, dados.chave);
       setAvisos(({ [campo.id]: _antigo, ...outros }) => resposta.aviso ? { ...outros, [campo.id]: resposta.aviso } : outros);
-      const trocar = Object.entries(resposta.valores).filter(
-        ([id]) => porId.has(id) && mexidas.current[id] === antes[id] && !document.activeElement?.closest("[data-fx-campo='" + id + "']")
-      );
+      const trocar = Object.entries(resposta.valores).filter(([id]) => porId.has(id) && mexidas.current[id] === antes[id]);
       if (trocar.length === 0) return;
+      refocar.current = trocar.find(([id]) => document.activeElement?.closest("[data-fx-campo='" + CSS.escape(id) + "']"))?.[0] ?? null;
       setValores((atuais) => ({ ...atuais, ...Object.fromEntries(trocar) }));
       setCalculados((atuais) => {
         const novos = { ...atuais };

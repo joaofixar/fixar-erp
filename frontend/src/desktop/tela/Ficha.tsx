@@ -117,6 +117,17 @@ function Corpo({ fonte, dados, secoes, erros, aoMudar, aoAbrirOutro, aoTrocarDeR
   const [avisos, setAvisos] = React.useState<Record<string, string>>({});
   // Quantas vezes a pessoa mexeu em cada campo: o cálculo não troca o que ela mexeu enquanto ele vinha.
   const mexidas = React.useRef<Record<string, number>>({});
+  // O campo calculado que tinha o foco: o controle nasce de novo e o foco precisa voltar.
+  const refocar = React.useRef<string | null>(null);
+  React.useEffect(() => {
+    const id = refocar.current;
+    if (id === null) return;
+    refocar.current = null;
+    const controle = document.querySelector("[data-fx-campo='" + CSS.escape(id) + "']")?.querySelector<HTMLElement>(EDITAVEL);
+    controle?.focus();
+    // Como o Tab faz: o texto vem selecionado, e o que a pessoa digitar troca o calculado.
+    if (controle instanceof HTMLInputElement) controle.select();
+  }, [calculados]);
 
   function visivel(campo: CampoDoFormulario): boolean {
     return !campo.quando || campo.quando.valores.includes(valores[campo.quando.campo] ?? "");
@@ -171,13 +182,10 @@ function Corpo({ fonte, dados, secoes, erros, aoMudar, aoAbrirOutro, aoTrocarDeR
     try {
       const resposta = await fonte.calcular(campo.id, { ...valores, [campo.id]: valor }, dados.chave);
       setAvisos(({ [campo.id]: _antigo, ...outros }) => (resposta.aviso ? { ...outros, [campo.id]: resposta.aviso } : outros));
-      const trocar = Object.entries(resposta.valores).filter(
-        ([id]) =>
-          porId.has(id) &&
-          mexidas.current[id] === antes[id] &&
-          !document.activeElement?.closest("[data-fx-campo='" + id + "']"),
-      );
+      const trocar = Object.entries(resposta.valores).filter(([id]) => porId.has(id) && mexidas.current[id] === antes[id]);
       if (trocar.length === 0) return;
+      // O Tab costuma levar ao campo calculado: ele recebe o valor e o foco volta para ele.
+      refocar.current = trocar.find(([id]) => document.activeElement?.closest("[data-fx-campo='" + CSS.escape(id) + "']"))?.[0] ?? null;
       setValores((atuais) => ({ ...atuais, ...Object.fromEntries(trocar) }));
       setCalculados((atuais) => {
         const novos = { ...atuais };

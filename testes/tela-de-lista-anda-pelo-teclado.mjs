@@ -367,15 +367,19 @@ test("sair da razão social preenche o nome fantasia vazio, sem trocar o que a p
     await nome.waitFor();
 
     await nome.fill("delta ltda");
+    // O Tab leva ao fantasia: ele recebe o valor, fica com o foco e com o texto selecionado.
     await fantasia.focus();
-    // Com o foco no fantasia, o cálculo não troca o campo em uso.
-    await pagina.waitForTimeout(300);
-    assert.equal(await fantasia.inputValue(), "", "o campo com o foco fica como está");
-
-    await nome.focus();
-    await nome.fill("delta ltda");
-    await pagina.getByLabel("Telefone").focus();
     await pagina.waitForFunction(() => document.querySelector("[data-fx-campo='fantasia'] input")?.value === "DELTA LTDA");
+    assert.equal(
+      await pagina.evaluate(() => {
+        const ativo = document.activeElement;
+        return ativo instanceof HTMLInputElement && ativo.closest("[data-fx-campo='fantasia']") !== null && ativo.selectionEnd - ativo.selectionStart;
+      }),
+      "DELTA LTDA".length,
+      "o foco volta ao fantasia, com o texto selecionado",
+    );
+    await pagina.keyboard.type("delta");
+    assert.equal(await fantasia.inputValue(), "delta", "o que a pessoa digita troca o calculado");
 
     await fantasia.fill("DELTA");
     await nome.focus();
