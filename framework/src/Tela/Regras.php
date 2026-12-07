@@ -80,6 +80,17 @@ class Regras
         return array();
     }
 
+    /**
+     * SQL que roda na mesma transação, depois do DELETE. $registro é a linha apagada: por ela o
+     * item sabe de que pedido era, para refazer o total.
+     *
+     * @return list<string>
+     */
+    public function depoisDeExcluir(Contexto $contexto, string $id, array $registro): array
+    {
+        return array();
+    }
+
     /** Coluna que recebe o nome do arquivo enviado; '' = a tela não recebe arquivo. */
     public function campoArquivo(): string
     {

@@ -110,8 +110,10 @@ abstract class Base
      * nome => [rotulo, tela 'modulo/tela', coluna da filha que guarda a chave deste registro].
      * Cada uma responde em filha/{nome}/{chave}/, com a lista, o formulário e os comandos da filha
      * (Tela\Filha). Vazio = a ficha não tem listas.
+     * edicao (opcional): 'janela', o padrão, abre o registro filho numa janela; 'aoLado' põe o
+     * formulário ao lado da lista e o esvazia depois de gravar, para o próximo (os itens do pedido).
      *
-     * @return array<string, array{rotulo: string, tela: string, coluna: string}>
+     * @return array<string, array{rotulo: string, tela: string, coluna: string, edicao?: string}>
      */
     public function filhas(): array
     {

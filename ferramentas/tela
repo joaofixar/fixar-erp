@@ -477,7 +477,7 @@ function comentario(array $item, string $onde): string
     $destino = match ($item['chave']) {
         'restricaoIncluirUpdate' => 'Regras::erros',
         'restricaoTravar' => 'Regras::recusa e Regras::recusaExcluir',
-        'triggers' => 'Regras::depoisDeIncluir / depoisDeAlterar',
+        'triggers' => 'Regras::depoisDeIncluir / depoisDeAlterar / depoisDeExcluir',
         'trocarEmpresa' => 'um comando da ficha "Trocar empresa" (ticket 24), na mesma transação',
         'ignorarRelacionamentoExcluir' => 'a conferência das referências ao excluir (Servico\\Exclusao)',
         default => 'a regra equivalente da tela',
@@ -618,7 +618,7 @@ namespace {$namespace};
 use Fx\\Framework\\Tela\\Regras as Base;
 
 /**
- * As regras da tela: recusa, erros, depoisDeIncluir e depoisDeAlterar (Tela\\Regras).{$regrasDoLegado}
+ * As regras da tela: recusa, erros, depoisDeIncluir, depoisDeAlterar e depoisDeExcluir (Tela\\Regras).{$regrasDoLegado}
  */
 final class Regras extends Base
 {{$paraPortar}}

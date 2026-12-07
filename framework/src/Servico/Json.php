@@ -116,14 +116,19 @@ final class Json
         if ($envio) {
             $post[$coluna] = $pai;
         }
-        return self::atender(new Filha($filha, $tela, $nome, $coluna, $pai), $contexto, implode('/', array_slice($partes, 3)), $query, $post, $envio);
+        $resposta = self::atender(new Filha($filha, $tela, $nome, $coluna, $pai), $contexto, implode('/', array_slice($partes, 3)), $query, $post, $envio);
+        // O item gravado ou excluído muda o pai (os totais do pedido): a ficha o recarrega.
+        if ($envio && ($resposta['dados']['ok'] ?? false) === true) {
+            $resposta['dados']['atualizarPai'] = true;
+        }
+        return $resposta;
     }
 
     /**
      * As listas filhas que a pessoa pode abrir. Na inclusão o registro ainda não tem chave: a
      * lista vem sem rota e desabilitada, para a ficha mostrar que ela existe.
      *
-     * @return list<array{id: string, rotulo: string, rota: string, habilitada: bool}>
+     * @return list<array{id: string, rotulo: string, rota: string, habilitada: bool, edicao: string}>
      */
     private static function filhasDoRegistro(Base $tela, Contexto $contexto, ?string $acaoId): array
     {
@@ -139,6 +144,7 @@ final class Json
                 'rotulo' => (string) $filha['rotulo'],
                 'rota' => $acaoId === null ? '' : $tela->rota() . 'filha/' . $nome . '/' . rawurlencode($acaoId) . '/',
                 'habilitada' => $acaoId !== null,
+                'edicao' => ($filha['edicao'] ?? '') === 'aoLado' ? 'aoLado' : 'janela',
             );
         }
         return $filhas;

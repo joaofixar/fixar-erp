@@ -187,6 +187,11 @@ final class RegrasDaFilha extends Regras
         return $this->regras->depoisDeAlterar($contexto, $id);
     }
 
+    public function depoisDeExcluir(Contexto $contexto, string $id, array $registro): array
+    {
+        return $this->regras->depoisDeExcluir($contexto, $id, $registro);
+    }
+
     public function campoArquivo(): string
     {
         return $this->regras->campoArquivo();

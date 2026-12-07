@@ -171,15 +171,26 @@ export const Formulario = z.object({
   comandos: z.optional(z.array(Comando)),
   // Listas de outra tela presas a este registro (Contatos do cliente). A rota responde como uma
   // tela inteira (lista, form/, comando/...), já recortada pelo registro. Na inclusão vêm
-  // desabilitadas e sem rota: só existem depois de gravar.
+  // desabilitadas e sem rota: só existem depois de gravar. edicao: 'janela' abre o registro filho
+  // numa janela; 'aoLado' põe o formulário ao lado da lista e o esvazia depois de gravar (itens).
   filhas: z.optional(
-    z.array(z.object({ id: z.string(), rotulo: z.string(), rota: z.string(), habilitada: z.boolean() })),
+    z.array(
+      z.object({
+        id: z.string(),
+        rotulo: z.string(),
+        rota: z.string(),
+        habilitada: z.boolean(),
+        edicao: z.enum(["janela", "aoLado"]),
+      }),
+    ),
   ),
 });
 export type Formulario = z.infer<typeof Formulario>;
 
 export const Gravacao = z.union([
-  z.object({ ok: z.literal(true), chave: z.string() }),
+  // atualizarPai: gravou ou excluiu numa lista filha, e o pai mudou com isso (os totais do
+  // pedido): a ficha do pai se recarrega.
+  z.object({ ok: z.literal(true), chave: z.string(), atualizarPai: z.optional(z.boolean()) }),
   // erros: uma mensagem por campo, pelo id. geral: o que não é de um campo só. confirmar: o
   // servidor conferiu e pergunta antes de gravar; quem confirma envia de novo com confirmado=S.
   z.object({

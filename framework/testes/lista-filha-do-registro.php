@@ -129,7 +129,7 @@ namespace {
     // A ficha do pai diz as listas, com a rota já presa ao registro; a tela que não existe não vai.
     [$status, $ficha] = pedirJson('tst', 'tst011', 'form', 'acaoId=5', permissoes: $todas, banco: $banco());
     exigir($status === 200, 'a ficha abre');
-    exigir(($ficha['filhas'] ?? null) === array(array('id' => 'contatos', 'rotulo' => 'Contatos', 'rota' => '/fx/tst/tst011/filha/contatos/5/', 'habilitada' => true)), 'a ficha leva a lista filha: ' . json_encode($ficha['filhas'] ?? null));
+    exigir(($ficha['filhas'] ?? null) === array(array('id' => 'contatos', 'rotulo' => 'Contatos', 'rota' => '/fx/tst/tst011/filha/contatos/5/', 'habilitada' => true, 'edicao' => 'janela')), 'a ficha leva a lista filha: ' . json_encode($ficha['filhas'] ?? null));
     [, $ficha] = pedirJson('tst', 'tst011', 'form', permissoes: $todas, banco: $banco());
     exigir(($ficha['filhas'][0]['habilitada'] ?? null) === false && ($ficha['filhas'][0]['rota'] ?? null) === '', 'na inclusao a lista existe, desabilitada');
     [, $ficha] = pedirJson('tst', 'tst011', 'form', 'acaoId=5', permissoes: array(11), banco: $banco());
