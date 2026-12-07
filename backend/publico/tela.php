@@ -97,6 +97,16 @@ if (isset($_FILES['uploadArquivo']) && is_array($_FILES['uploadArquivo'])) {
     }
 }
 
+// Os arquivos dos comandos JSON (importar CSV), pelo id do campo: só o que o PHP recebeu inteiro.
+$arquivos = array();
+foreach ($_FILES as $campoEnvio => $envioDoCampo) {
+    if (is_string($campoEnvio) && is_array($envioDoCampo) && is_string($envioDoCampo['name'] ?? null)
+        && (int) ($envioDoCampo['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_OK
+        && is_uploaded_file((string) ($envioDoCampo['tmp_name'] ?? ''))) {
+        $arquivos[$campoEnvio] = array('nome' => $envioDoCampo['name'], 'origem' => (string) $envioDoCampo['tmp_name']);
+    }
+}
+
 // O $g que o programa legado lê durante a captura (Leitor\Programa).
 $empresa = (int) ($_SESSION['Empresa_Atual'] ?? 0);
 $hardness = array(
@@ -145,6 +155,7 @@ $resposta = Tela::atender(
     $hardness,
     $formato,
     $envio,
+    $arquivos,
 );
 http_response_code($resposta['status']);
 if (isset($resposta['tipo'])) {

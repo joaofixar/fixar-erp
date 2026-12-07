@@ -263,8 +263,15 @@ final class Desenho
             if (isset($comando['onde'])) {
                 $item['onde'] = (string) $comando['onde'];
             }
+            if (isset($comando['descricao'])) {
+                $item['descricao'] = (string) $comando['descricao'];
+            }
             foreach ($comando['campos'] ?? array() as $campo) {
-                $item['campos'][] = array('id' => (string) $campo['id'], 'rotulo' => (string) $campo['rotulo'], 'tipo' => (string) $campo['tipo'], 'valor' => '');
+                $saidaDoCampo = array('id' => (string) $campo['id'], 'rotulo' => (string) $campo['rotulo'], 'tipo' => (string) $campo['tipo'], 'valor' => '');
+                if (isset($campo['extensoes'])) {
+                    $saidaDoCampo['extensoes'] = array_values(array_map('strval', $campo['extensoes']));
+                }
+                $item['campos'][] = $saidaDoCampo;
             }
             $saida[] = $item;
         }

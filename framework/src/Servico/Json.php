@@ -29,7 +29,8 @@ use Fx\Framework\Tela\Filha;
  *   POST  form/calcular/        o que o servidor calcula ao sair de um campo (Regras::calcular); não grava
  *   GET   consulta/{nome}/      pergunta da tela, sem gravar (Tela\Base::consulta)
  *   POST  comando/{nome}/       ação da tela fora do formulário (Tela\Base::comando); o da lista
- *                               leva a 'aba' e, na seleção, as 'chaves' marcadas
+ *                               leva a 'aba' e, na seleção, as 'chaves' marcadas; o campo
+ *                               'arquivo' vem em multipart/form-data, com o id do campo
  *   POST  comando/excluir/      exclui o registro, se a tela exclui() (Servico\Exclusao)
  *   *     filha/{nome}/{chave}/...   a lista filha do registro {chave} (Tela\Base::filhas): os
  *                               mesmos caminhos acima, na tela filha, recortada por este registro
@@ -43,11 +44,13 @@ final class Json
     public const FALHA_LEITURA = 'Não foi possível ler os dados na base.';
     private const NAO_ACHADO = 'Não encontrado.';
     public const SEM_SELECAO = 'Marque ao menos uma linha.';
+    public const SEM_ARQUIVO = 'Escolha o arquivo.';
 
     /**
      * @return array{status: int, dados: array}
      */
-    public static function atender(Base $tela, Contexto $contexto, string $caminho, string $query, array $post, bool $envio): array
+    /** @param array<string, array{nome: string, origem: string}> $arquivos os enviados ao comando, pelo id do campo */
+    public static function atender(Base $tela, Contexto $contexto, string $caminho, string $query, array $post, bool $envio, array $arquivos = array()): array
     {
         $permissao = $tela->permissao();
         if ($permissao !== null && !$contexto->pode($permissao)) {
@@ -57,7 +60,7 @@ final class Json
         $primeira = $partes[0] ?? '';
         $segunda = $partes[1] ?? '';
         if ($primeira === 'filha') {
-            return self::filha($tela, $contexto, $partes, $query, $post, $envio);
+            return self::filha($tela, $contexto, $partes, $query, $post, $envio, $arquivos);
         }
         if ($primeira === '') {
             return $envio ? self::erro(405, 'A lista só se lê.') : self::lista($tela, $contexto, $query, '');
@@ -90,6 +93,10 @@ final class Json
             if ($recusa !== null) {
                 return array('status' => 200, 'dados' => array('ok' => false, 'geral' => $recusa));
             }
+            $erros = self::conferirArquivos($tela, $contexto, $segunda, $post, $arquivos);
+            if ($erros !== array()) {
+                return array('status' => 200, 'dados' => array('ok' => false, 'erros' => $erros));
+            }
             $resposta = $tela->comando($segunda, $contexto, $post);
             return $resposta === null ? self::erro(404, self::NAO_ACHADO) : array('status' => 200, 'dados' => $resposta);
         }
@@ -101,7 +108,7 @@ final class Json
      * desta tela. O registro tem de ser desta tela (Regras::pertence) e existir; senão, 404.
      * A coluna do vínculo grava sempre a chave da rota, o que vier no envio não vale.
      */
-    private static function filha(Base $tela, Contexto $contexto, array $partes, string $query, array $post, bool $envio): array
+    private static function filha(Base $tela, Contexto $contexto, array $partes, string $query, array $post, bool $envio, array $arquivos): array
     {
         $nome = $partes[1] ?? '';
         $pai = rawurldecode($partes[2] ?? '');
@@ -116,7 +123,7 @@ final class Json
         if ($envio) {
             $post[$coluna] = $pai;
         }
-        $resposta = self::atender(new Filha($filha, $tela, $nome, $coluna, $pai), $contexto, implode('/', array_slice($partes, 3)), $query, $post, $envio);
+        $resposta = self::atender(new Filha($filha, $tela, $nome, $coluna, $pai), $contexto, implode('/', array_slice($partes, 3)), $query, $post, $envio, $arquivos);
         // O item gravado ou excluído muda o pai (os totais do pedido): a ficha o recarrega.
         if ($envio && ($resposta['dados']['ok'] ?? false) === true) {
             $resposta['dados']['atualizarPai'] = true;
@@ -372,6 +379,46 @@ final class Json
         }
         $post['chaves'] = array_values(array_unique($chaves));
         return null;
+    }
+
+    /**
+     * Os campos 'arquivo' do comando declarado (na lista ou na ficha): o arquivo enviado vai para
+     * $post[id] como {nome, origem}; o texto que vier no POST com esse id não vale. Sem arquivo,
+     * ou com extensão fora de 'extensoes', o campo é recusado: erros por id.
+     *
+     * @return array<string, string>
+     */
+    private static function conferirArquivos(Base $tela, Contexto $contexto, string $nome, array &$post, array $arquivos): array
+    {
+        $chave = (string) ($post['chave'] ?? '');
+        $declarados = array_merge(
+            $tela->comandosDaLista($contexto, (string) ($post['aba'] ?? '')),
+            $tela->comandos($contexto, $chave === '' ? null : $chave),
+        );
+        $erros = array();
+        foreach ($declarados as $comando) {
+            if (($comando['nome'] ?? '') !== $nome) {
+                continue;
+            }
+            foreach ($comando['campos'] ?? array() as $campo) {
+                if (($campo['tipo'] ?? '') !== 'arquivo') {
+                    continue;
+                }
+                $id = (string) $campo['id'];
+                unset($post[$id]);
+                $arquivo = $arquivos[$id] ?? null;
+                $extensoes = array_map('strtolower', $campo['extensoes'] ?? array());
+                if (!is_array($arquivo) || ($arquivo['nome'] ?? '') === '') {
+                    $erros[$id] = self::SEM_ARQUIVO;
+                } elseif ($extensoes !== array() && !in_array(strtolower(pathinfo((string) $arquivo['nome'], PATHINFO_EXTENSION)), $extensoes, true)) {
+                    $erros[$id] = 'O arquivo tem de ser ' . implode(' ou ', array_map(static fn (string $e): string => '.' . $e, $extensoes)) . '.';
+                } else {
+                    $post[$id] = array('nome' => (string) $arquivo['nome'], 'origem' => (string) $arquivo['origem']);
+                }
+            }
+            break;
+        }
+        return $erros;
     }
 
     /** A mesma trava que a gravação aplica (C029 da tela e Regras::recusa), dita antes de a pessoa tentar. */

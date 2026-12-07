@@ -72,6 +72,8 @@ export const TipoDeCampo = z.enum([
   // Lupa: escolhe um registro na lista de outra tela (busca.rota); grava a chave da linha e
   // mostra o título dela.
   "busca",
+  // Só nos campos do comando: o arquivo vai em multipart/form-data, com o id do campo.
+  "arquivo",
 ]);
 export type TipoDeCampo = z.infer<typeof TipoDeCampo>;
 
@@ -104,6 +106,8 @@ export const CampoDoFormulario = z.object({
   confere: z.optional(z.string()),
   // Ao sair do campo, o servidor calcula outros a partir do que foi digitado (o func-js do legado).
   calcula: z.optional(z.boolean()),
+  // No arquivo: as extensões aceitas, sem o ponto (csv). Vazio: qualquer uma.
+  extensoes: z.optional(z.array(z.string())),
 });
 export type CampoDoFormulario = z.infer<typeof CampoDoFormulario>;
 
@@ -131,6 +135,8 @@ export const Comando = z.object({
   // Apaga ou junta: o botão avisa pela cor.
   perigo: z.optional(z.boolean()),
   onde: z.optional(z.enum(["lista", "selecao"])),
+  // O texto que a janela do comando mostra acima dos campos (o layout esperado do CSV).
+  descricao: z.optional(z.string()),
   campos: z.optional(z.array(CampoDoFormulario)),
 });
 export type Comando = z.infer<typeof Comando>;
@@ -198,6 +204,8 @@ export const Gravacao = z.union([
     erros: z.optional(z.record(z.string(), z.string())),
     geral: z.optional(z.string()),
     confirmar: z.optional(z.string()),
+    // Na importação: um erro por linha do arquivo, para a janela listar e a pessoa copiar.
+    linhas: z.optional(z.array(z.object({ linha: z.number(), mensagem: z.string() }))),
   }),
 ]);
 export type Gravacao = z.infer<typeof Gravacao>;

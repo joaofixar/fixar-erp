@@ -51,6 +51,8 @@ final class Tela
         array $hardness = array(),
         string $formato = '',
         bool $envio = false,
+        // Os arquivos enviados aos comandos JSON, pelo id do campo, já conferidos pelo PHP.
+        array $arquivos = array(),
     ): array {
         $json = $formato === 'json';
         if (!$temEmpresa) {
@@ -81,7 +83,7 @@ final class Tela
             return array('status' => $csv['status'], 'destino' => '', 'corpo' => $csv['corpo'], 'tipo' => self::TIPO_CSV);
         }
         if ($json) {
-            return self::dados(Json::atender($instancia, $contexto, $caminhoLimpo, $query, $post, $envio));
+            return self::dados(Json::atender($instancia, $contexto, $caminhoLimpo, $query, $post, $envio, $arquivos));
         }
         if (in_array($instancia->desenho(), array('react', 'livre'), true)) {
             return self::pagina(200, self::noDoReact($instancia, $caminhoLimpo, $query));
