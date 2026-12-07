@@ -285,8 +285,9 @@ namespace {
     exigir(($filha9['arranjo']['ordem'] ?? '') === '-X022_Nome', 'o segundo pai ve o mesmo arranjo');
     [, $pai] = $pedir('', '', array(), false, $banco);
     exigir(($pai['arranjo']['colunas'][0] ?? '') === 'X020_Cidade', 'o pai continua com o arranjo dele');
-    [, , $banco] = $pedir('filha/contatos/5', '', array('ordem' => 'X022_Id', 'colunas' => array('X022_Id', 'X022_Nome')), true, $bancoDaLista());
+    [, $gravou, $banco] = $pedir('filha/contatos/5', '', array('ordem' => 'X022_Id', 'colunas' => array('X022_Id', 'X022_Nome')), true, $bancoDaLista());
     exigir(str_contains($banco->passos[0] ?? '', '/fx/tst/tst022/') && !str_contains($banco->passos[0] ?? '', 'filha/contatos/5'), 'a filha grava pela rota dela: ' . ($banco->passos[0] ?? ''));
+    exigir(($gravou['ok'] ?? false) === true && !isset($gravou['atualizarPai']), 'gravar o arranjo da filha nao recarrega o pai');
 
     // Filtro obrigatório: só a marca, sem frase. As colunas e o arranjo vêm mesmo sem linhas.
     Tela::$obrigatorio = true;

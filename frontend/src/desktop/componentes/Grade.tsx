@@ -188,7 +188,11 @@ function TituloDaColuna({ coluna }: { coluna: ColunaDaGrade }) {
   if (!acoes) return coluna.rotulo;
 
   const itens: { rotulo: string; motivo?: string; aoAtivar: () => void }[] = [];
-  if (acoes.podeEsconder) itens.push({ rotulo: "Esconder", aoAtivar: acoes.aoEsconder });
+  itens.push(
+    acoes.podeEsconder
+      ? { rotulo: "Esconder", aoAtivar: acoes.aoEsconder }
+      : { rotulo: "Esconder", motivo: "A grade precisa de ao menos uma coluna visível.", aoAtivar: () => {} },
+  );
   if (acoes.escondidas.length === 0) {
     itens.push({ rotulo: "Mostrar coluna", motivo: "Nenhuma coluna escondida.", aoAtivar: () => {} });
   } else {
@@ -196,8 +200,16 @@ function TituloDaColuna({ coluna }: { coluna: ColunaDaGrade }) {
       itens.push({ rotulo: "Mostrar " + escondida.rotulo, aoAtivar: () => acoes.aoMostrar(escondida.id) });
     }
   }
-  if (acoes.podeMoverEsquerda) itens.push({ rotulo: "Mover para a esquerda", aoAtivar: () => acoes.aoMover("esquerda") });
-  if (acoes.podeMoverDireita) itens.push({ rotulo: "Mover para a direita", aoAtivar: () => acoes.aoMover("direita") });
+  itens.push(
+    acoes.podeMoverEsquerda
+      ? { rotulo: "Mover para a esquerda", aoAtivar: () => acoes.aoMover("esquerda") }
+      : { rotulo: "Mover para a esquerda", motivo: "Esta é a primeira coluna.", aoAtivar: () => {} },
+  );
+  itens.push(
+    acoes.podeMoverDireita
+      ? { rotulo: "Mover para a direita", aoAtivar: () => acoes.aoMover("direita") }
+      : { rotulo: "Mover para a direita", motivo: "Esta é a última coluna.", aoAtivar: () => {} },
+  );
   itens.push({ rotulo: "Restaurar", aoAtivar: acoes.aoRestaurar });
 
   return (

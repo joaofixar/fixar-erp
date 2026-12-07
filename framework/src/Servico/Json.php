@@ -132,9 +132,12 @@ final class Json
         if ($envio) {
             $post[$coluna] = $pai;
         }
-        $resposta = self::atender(new Filha($filha, $tela, $nome, $coluna, $pai), $contexto, implode('/', array_slice($partes, 3)), $query, $post, $envio, $arquivos);
+        $resto = array_slice($partes, 3);
+        $resposta = self::atender(new Filha($filha, $tela, $nome, $coluna, $pai), $contexto, implode('/', $resto), $query, $post, $envio, $arquivos);
         // O item gravado ou excluído muda o pai (os totais do pedido): a ficha o recarrega.
-        if ($envio && ($resposta['dados']['ok'] ?? false) === true) {
+        // O arranjo da lista filha não: é a grade da pessoa, não o registro.
+        $gravaRegistro = ($resto[0] ?? '') === 'form' || ($resto[0] ?? '') === 'comando';
+        if ($envio && $gravaRegistro && ($resposta['dados']['ok'] ?? false) === true) {
             $resposta['dados']['atualizarPai'] = true;
         }
         return $resposta;

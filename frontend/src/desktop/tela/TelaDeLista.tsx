@@ -30,7 +30,7 @@ import { Tecla } from "../componentes/Tecla";
 import { Vazio } from "../componentes/Vazio";
 import type { CargaDaJanelaLivre } from "../livres/registro";
 import { alternarOrdem, arranjoInicial, esconderColuna, mostrarColuna, moverColuna, type ArranjoLocal } from "./arranjo";
-import { GUARDADO, mensagemDe, type CampoDoFiltro, type Coluna, type Comando, type Fonte, type Linha, type ValoresDoFiltro } from "./contrato";
+import { GUARDADO, mensagemDe, type CampoDoFiltro, type Coluna, type Comando, type Fonte, type Linha, type Lista, type ValoresDoFiltro } from "./contrato";
 import type { Hospede } from "./hospede";
 import { SessaoTerminada } from "./http";
 import { JanelaDoComando } from "./JanelaDoComando";
@@ -134,6 +134,27 @@ export function TelaDeLista(props: Props) {
   );
 }
 
+// A ordenação e o restaurar trocam as linhas. A próxima abertura usa outro número na chave
+// da consulta, para não reaproveitar a página que foi pedida antes dessa gravação.
+const versaoDaLista = new Map<string, number>();
+
+function versaoAtual(fonte: Fonte, aba: string): number {
+  return versaoDaLista.get(fonte.id + "\0" + aba) ?? 0;
+}
+
+function avancarVersao(fonte: Fonte, aba: string): void {
+  versaoDaLista.set(fonte.id + "\0" + aba, versaoAtual(fonte, aba) + 1);
+}
+
+function mesmoArranjo(um: ArranjoLocal | null, outro: ArranjoLocal): boolean {
+  return (
+    um !== null &&
+    um.ordem === outro.ordem &&
+    um.colunas.join("\0") === outro.colunas.join("\0") &&
+    um.escondidas.join("\0") === outro.escondidas.join("\0")
+  );
+}
+
 function ListaDaAba({ fonte, aba = "", naAba = false, selo, tomarFoco = true, hospede, janelas }: Props & { naAba?: boolean }) {
   const raiz = React.useRef<HTMLDivElement>(null);
   const { lugar, aoFocar, aoDesfocar } = useEscopoDaTela(raiz);
@@ -146,10 +167,12 @@ function ListaDaAba({ fonte, aba = "", naAba = false, selo, tomarFoco = true, ho
   const [pagina, setPagina] = React.useState(1);
   // undefined: o pedido não traz ordem, e vale a gravada ou a da tela. Com valor, o pedido usa essa.
   const [ordemPedida, setOrdemPedida] = React.useState<string | undefined>(undefined);
-  const [leitura, setLeitura] = React.useState(0);
+  const [versao, setVersao] = React.useState(() => versaoAtual(fonte, aba));
   const [arranjo, setArranjo] = React.useState<ArranjoLocal | null>(null);
   const [erroDoArranjo, setErroDoArranjo] = React.useState("");
   const filaDoArranjo = React.useRef(Promise.resolve());
+  // Enquanto for falso, a resposta do servidor manda no arranjo. A primeira mudança da pessoa trava.
+  const mexeu = React.useRef(false);
   // A gravação que a pessoa pediu por último. Uma anterior que termina depois não pede a lista de novo.
   const geracao = React.useRef(0);
   const [limpezas, setLimpezas] = React.useState(0);
@@ -174,16 +197,20 @@ function ListaDaAba({ fonte, aba = "", naAba = false, selo, tomarFoco = true, ho
   }
 
   const consulta = useQuery({
-    queryKey: [...GUARDADO.lista(fonte), aba, filtro, pagina, ordemPedida ?? "", leitura],
+    queryKey: [...GUARDADO.lista(fonte), aba, filtro, pagina, ordemPedida ?? "", versao],
     queryFn: () => fonte.lista(filtro, pagina, aba, ordemPedida),
     // Enquanto a página nova não chega, a anterior continua na tela.
     placeholderData: keepPreviousData,
   });
   const lista = consulta.data ?? null;
-  // A primeira leitura monta o arranjo. As seguintes não: a grade aberta é quem manda.
-  if (lista && arranjo === null) setArranjo(arranjoInicial(lista));
+  // Antes da pessoa mexer, a resposta manda: uma abertura reaproveita o que está guardado
+  // e, se essa página estiver velha, a leitura nova corrige. Depois, a grade aberta manda.
+  if (lista && !mexeu.current) {
+    const proximo = arranjoInicial(lista);
+    if (!mesmoArranjo(arranjo, proximo)) setArranjo(proximo);
+  }
   const vigente = arranjo ?? (lista ? arranjoInicial(lista) : null);
-  const ordemEmUso = ordemPedida ?? (vigente?.ordem || lista?.ordem || "");
+  const ordemEmUso = mexeu.current ? (vigente?.ordem ?? "") : (ordemPedida ?? (vigente?.ordem || lista?.ordem || ""));
   const carregando = consulta.isFetching;
   const falha = consulta.error ? mensagemDe(consulta.error) : "";
   const atualizar = () => void consulta.refetch();
@@ -241,10 +268,31 @@ function ListaDaAba({ fonte, aba = "", naAba = false, selo, tomarFoco = true, ho
     setAberta(true);
   }
 
-  function gravar(corpo: ArranjoLocal | { restaurar: true }): Promise<boolean> {
+  function lembrar(corpo: ArranjoLocal | { restaurar: true }) {
+    guardado.setQueriesData<Lista>({ queryKey: [...GUARDADO.lista(fonte), aba] }, (atual) => {
+      if (!atual) return atual;
+      if ("restaurar" in corpo) {
+        const copia = { ...atual };
+        delete copia.arranjo;
+        delete copia.ordem;
+        return copia;
+      }
+      return {
+        ...atual,
+        ordem: corpo.ordem || undefined,
+        arranjo: { colunas: corpo.colunas, escondidas: corpo.escondidas, ...(corpo.ordem ? { ordem: corpo.ordem } : {}) },
+      };
+    });
+  }
+
+  // buscarDeNovo: ordenar e restaurar mudam as linhas. A próxima abertura não reusa a página anterior.
+  function gravar(corpo: ArranjoLocal | { restaurar: true }, buscarDeNovo = false): Promise<boolean> {
     const pedido = fonte.gravarArranjo;
     const execucao = filaDoArranjo.current.then(async () => {
-      if (!pedido) return true;
+      if (!pedido) {
+        if (buscarDeNovo) avancarVersao(fonte, aba);
+        return true;
+      }
       try {
         const resposta = await pedido(aba, corpo);
         if (!resposta.ok) {
@@ -252,6 +300,8 @@ function ListaDaAba({ fonte, aba = "", naAba = false, selo, tomarFoco = true, ho
           return false;
         }
         setErroDoArranjo("");
+        lembrar(corpo);
+        if (buscarDeNovo) avancarVersao(fonte, aba);
         return true;
       } catch (erro) {
         setErroDoArranjo(mensagemDe(erro));
@@ -267,6 +317,7 @@ function ListaDaAba({ fonte, aba = "", naAba = false, selo, tomarFoco = true, ho
 
   function aplicar(proximo: ArranjoLocal | null) {
     if (!proximo) return;
+    mexeu.current = true;
     geracao.current += 1;
     setArranjo(proximo);
     void gravar(proximo);
@@ -275,24 +326,26 @@ function ListaDaAba({ fonte, aba = "", naAba = false, selo, tomarFoco = true, ho
   function ordenar(id: string) {
     if (!vigente || !lista?.colunas.some((coluna) => coluna.id === id && coluna.ordenavel)) return;
     const proximo = { ...vigente, ordem: alternarOrdem(ordemEmUso, id) };
+    mexeu.current = true;
     geracao.current += 1;
     setArranjo(proximo);
     setOrdemPedida(proximo.ordem);
     setPagina(1);
     focoAoChegar.current = "grade";
-    void gravar(proximo);
+    void gravar(proximo, true);
   }
 
   async function restaurar() {
     if (!lista) return;
     const esta = ++geracao.current;
+    mexeu.current = true;
     setArranjo({ ordem: "", colunas: lista.colunas.map((coluna) => coluna.id), escondidas: [] });
     focoAoChegar.current = "grade";
-    const ok = await gravar({ restaurar: true });
+    const ok = await gravar({ restaurar: true }, true);
     if (!ok || geracao.current !== esta) return;
     setOrdemPedida(undefined);
     setPagina(1);
-    setLeitura((quantas) => quantas + 1);
+    setVersao(versaoAtual(fonte, aba));
   }
 
   const definicoes = React.useMemo<ColumnDef<Linha>[]>(
