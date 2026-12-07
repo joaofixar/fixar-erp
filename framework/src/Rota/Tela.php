@@ -25,6 +25,7 @@ final class Tela
     public const SEM_PERMISSAO = Base::SEM_PERMISSAO;
     public const SEM_SESSAO = 'A sessão terminou. Entre de novo para continuar.';
     public const TIPO_JSON = 'application/json; charset=utf-8';
+    public const TIPO_CSV = 'text/csv; charset=utf-8';
 
     public static function atender(
         bool $temEmpresa,
@@ -74,6 +75,11 @@ final class Tela
             raiz: $raiz,
         );
         $caminhoLimpo = trim($caminho, '/');
+        // O CSV é arquivo, não JSON: sai com o próprio tipo, peça ou não o formato json.
+        if ($caminhoLimpo === 'csv' || preg_match('#^lista/([^/]+)/csv$#', $caminhoLimpo, $aba) === 1) {
+            $csv = Json::csv($instancia, $contexto, $query, $aba[1] ?? '');
+            return array('status' => $csv['status'], 'destino' => '', 'corpo' => $csv['corpo'], 'tipo' => self::TIPO_CSV);
+        }
         if ($json) {
             return self::dados(Json::atender($instancia, $contexto, $caminhoLimpo, $query, $post, $envio));
         }

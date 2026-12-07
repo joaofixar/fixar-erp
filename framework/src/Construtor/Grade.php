@@ -11,6 +11,8 @@ use Fx\Framework\Leitor\Programa;
  */
 final class Grade
 {
+    public const USE_O_FILTRO = 'Por favor, utilize o filtro.';
+
     private array $colunas = array();
     private array $filtros = array();
     /** @var list<string> */
@@ -23,6 +25,7 @@ final class Grade
     private string $extraLegado = '';
     private array $classeLinha = array();
     private array $callbacks = array();
+    private string $filtroObrigatorio = '';
 
     private function __construct(private string $origem)
     {
@@ -45,6 +48,13 @@ final class Grade
         $grade->colunas = is_array($capturado['grid'] ?? null) ? array_values($capturado['grid']) : array();
         $grade->filtros = is_array($capturado['gridFiltro'] ?? null) ? $capturado['gridFiltro'] : array();
         $grade->extraLegado = Programa::texto((string) ($capturado['extra'] ?? ''));
+        // O legado aceita true (texto padrão) ou o próprio texto, com mais de 2 letras (interfaceUsuario.php:940).
+        $obrigatorio = $capturado['filtroObrigatorio'] ?? null;
+        if (is_string($obrigatorio) && strlen($obrigatorio) > 2) {
+            $grade->filtroObrigatorio($obrigatorio);
+        } elseif ($obrigatorio === true) {
+            $grade->filtroObrigatorio();
+        }
         return $grade;
     }
 
@@ -96,6 +106,13 @@ final class Grade
         return $this;
     }
 
+    /** A lista só consulta depois que a pessoa preenche algum filtro. */
+    public function filtroObrigatorio(string $texto = self::USE_O_FILTRO): self
+    {
+        $this->filtroObrigatorio = $texto;
+        return $this;
+    }
+
     public function juntar(string $juncao): self
     {
         $this->juntas[] = $juncao;
@@ -139,6 +156,7 @@ final class Grade
         $definicao = Definicao::grade($this->colunas, $this->origem, $this->extra(), $this->filtros);
         $definicao->classeLinha = $this->classeLinha;
         $definicao->callbacks = $this->callbacks;
+        $definicao->filtroObrigatorio = $this->filtroObrigatorio;
         return $definicao;
     }
 

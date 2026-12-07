@@ -6,26 +6,27 @@ use Fx\Framework\Definicao;
 
 final class Sql
 {
-    public static function montar(Definicao $definicao, string $where): string
+    /**
+     * @param string $ordem "N ASC|DESC", de Sql::ordem: troca o ORDER BY do extra
+     * @param list<string> $mais expressões que entram no fim do SELECT (os totais)
+     */
+    public static function montar(Definicao $definicao, string $where, string $ordem = '', array $mais = array()): string
     {
         $campos = array();
         foreach ($definicao->colunas as $coluna) {
-            if (!is_array($coluna)) {
-                continue;
+            if (self::doSelect($coluna)) {
+                $campos[] = trim((string) $coluna['colunaValor']);
             }
-            $tipo = isset($coluna['colunaTipo']) ? (string) $coluna['colunaTipo'] : '';
-            if ($tipo !== '' && $tipo !== 'banco') {
-                continue;
-            }
-            $valor = isset($coluna['colunaValor']) ? trim((string) $coluna['colunaValor']) : '';
-            if ($valor === '') {
-                continue;
-            }
-            $campos[] = $valor;
         }
+        $campos = array_merge($campos, $mais);
         $sql = 'SELECT ' . ($campos === array() ? '1' : implode(', ', $campos)) . ' FROM ' . $definicao->origem;
         // O legado marca as partes do extra com "-- WHERE", "-- GROUP BY": o comentário não pode receber o filtro.
         $extra = trim(preg_replace('/--[^\n]*/', '', $definicao->extra) ?? $definicao->extra);
+        if ($ordem !== '') {
+            // Como o legado (interfaceUsuario.php:909-916): o último ORDER BY do extra dá lugar ao escolhido.
+            $corte = strripos($extra, 'ORDER BY');
+            $extra = ltrim(($corte === false ? $extra : rtrim(substr($extra, 0, $corte))) . "\nORDER BY " . $ordem);
+        }
         $where = trim($where);
         if ($extra === '' && $where === '') {
             return $sql;
@@ -53,6 +54,93 @@ final class Sql
             return $antes . ' AND ' . $where;
         }
         return ($antes === '' ? '' : $antes . "\n") . 'WHERE ' . $where;
+    }
+
+    /** A coluna entra no SELECT: é do banco e tem valor. */
+    public static function doSelect(mixed $coluna): bool
+    {
+        if (!is_array($coluna)) {
+            return false;
+        }
+        $tipo = isset($coluna['colunaTipo']) ? (string) $coluna['colunaTipo'] : '';
+        return ($tipo === '' || $tipo === 'banco') && trim((string) ($coluna['colunaValor'] ?? '')) !== '';
+    }
+
+    /** Como a coluna se chama no pedido e no contrato: o apelido de "expr as Apelido", ou a expressão. */
+    public static function id(array $coluna): string
+    {
+        $id = (string) ($coluna['id'] ?? '');
+        if ($id !== '') {
+            return $id;
+        }
+        $valor = trim((string) ($coluna['colunaValor'] ?? ''));
+        return preg_match('/\bas\s+`?([A-Za-z_][A-Za-z0-9_]*)`?\s*$/i', $valor, $apelido) === 1 ? $apelido[1] : $valor;
+    }
+
+    /** A expressão sem o "as Apelido", para usar fora do SELECT. */
+    public static function expressao(array $coluna): string
+    {
+        $valor = trim((string) ($coluna['colunaValor'] ?? ''));
+        return trim(preg_replace('/\s+as\s+`?[A-Za-z_][A-Za-z0-9_]*`?\s*$/i', '', $valor) ?? $valor);
+    }
+
+    /** A coluna ordena: está no SELECT e não diz colunaOrdenar => false. */
+    public static function ordenavel(array $coluna): bool
+    {
+        return self::doSelect($coluna) && ($coluna['colunaOrdenar'] ?? true) !== false;
+    }
+
+    /**
+     * O ORDER BY do pedido: "Id" ou "-Id" (decrescente), pelo id da coluna. A coluna vai pela posição
+     * no SELECT, então nada do pedido entra no SQL. Coluna que não ordena: vazio (fica a ordem da tela).
+     */
+    public static function ordem(Definicao $definicao, string $pedido): string
+    {
+        $pedido = trim($pedido);
+        $desc = str_starts_with($pedido, '-');
+        $alvo = $desc ? substr($pedido, 1) : $pedido;
+        if ($alvo === '') {
+            return '';
+        }
+        $posicao = 0;
+        foreach ($definicao->colunas as $coluna) {
+            if (!self::doSelect($coluna)) {
+                continue;
+            }
+            $posicao++;
+            if (self::id($coluna) === $alvo) {
+                return self::ordenavel($coluna) ? $posicao . ($desc ? ' DESC' : ' ASC') : '';
+            }
+        }
+        return '';
+    }
+
+    /** A coluna soma no rodapé: colunaTotal true ou 'S', como no legado. */
+    public static function totaliza(array $coluna): bool
+    {
+        $total = $coluna['colunaTotal'] ?? false;
+        return self::doSelect($coluna) && ($total === true || $total === 'S');
+    }
+
+    /**
+     * A soma das colunas de total, com o mesmo filtro e sem paginar. Vazio se nenhuma coluna soma.
+     * As expressões vão no fim do SELECT com apelido próprio: o HAVING da tela continua lendo os dela.
+     */
+    public static function totais(Definicao $definicao, string $where): string
+    {
+        $mais = array();
+        $somas = array();
+        foreach ($definicao->colunas as $coluna) {
+            if (is_array($coluna) && self::totaliza($coluna)) {
+                $apelido = 'fx_total_' . count($mais);
+                $mais[] = self::expressao($coluna) . ' AS ' . $apelido;
+                $somas[] = 'SUM(' . $apelido . ') AS ' . $apelido;
+            }
+        }
+        if ($mais === array()) {
+            return '';
+        }
+        return 'SELECT ' . implode(', ', $somas) . ' FROM (' . self::montar($definicao, $where, '', $mais) . ') fx_totais';
     }
 
     public static function contagem(Definicao $definicao, string $where): string

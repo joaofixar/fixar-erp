@@ -1,0 +1,137 @@
+<?php
+
+// Ticket 13: a lista ordena pela coluna, soma as colunas de total, pede filtro antes de consultar
+// e sai inteira em CSV.
+
+namespace {
+    if (PHP_SAPI !== 'cli') {
+        exit(1);
+    }
+
+    require_once dirname(__DIR__) . '/autoload.php';
+    require_once __DIR__ . '/apoio/teste-de-tela.php';
+}
+
+namespace Fx\Prog\Tst\Tst006 {
+
+    use Fx\Framework\Construtor\Grade as Construtor;
+    use Fx\Framework\Contexto;
+    use Fx\Framework\Definicao;
+    use Fx\Framework\Tela\Base;
+    use Fx\Framework\Tela\Parte;
+
+    final class Tela extends Base
+    {
+        public static bool $obrigatorio = false;
+
+        public function permissao(): ?int
+        {
+            return 5;
+        }
+
+        public function titulo(): string
+        {
+            return 'Lista com totais';
+        }
+    }
+
+    final class Grade implements Parte
+    {
+        public function definicao(Contexto $contexto): Definicao
+        {
+            $grade = Construtor::de('X006')
+                ->coluna('X006_Id', 'Código', array('chavePrimaria' => true))
+                ->coluna('X006_Nome', 'Nome', array('colunaOrdenar' => false))
+                ->coluna('X006_Valor*X006_Qtd as Total', 'Total', array('colunaTotal' => true))
+                ->coluna('X006_Peso', 'Peso', array('colunaTotal' => 'S', 'colunaCasasDecimais' => '3'))
+                ->filtro('X006_Nome', 'Nome')
+                ->ordenar('X006_Id DESC');
+            return (Tela::$obrigatorio ? $grade->filtroObrigatorio() : $grade)->definicao();
+        }
+    }
+}
+
+namespace {
+
+    use Fx\Framework\Construtor\Grade as Construtor;
+    use Fx\Framework\Definicao;
+    use Fx\Framework\Grade\Sql;
+    use Fx\Framework\Rota\Tela as Rota;
+    use Fx\Prog\Tst\Tst006\Tela;
+
+    // SQL: a ordem vai pela posição da coluna no SELECT e troca o ORDER BY da tela.
+    $definicao = (new Fx\Prog\Tst\Tst006\Grade())->definicao(new Fx\Framework\Contexto());
+    exigir(Sql::ordem($definicao, 'Total') === '3 ASC', 'o apelido ordena pela posicao: ' . Sql::ordem($definicao, 'Total'));
+    exigir(Sql::ordem($definicao, '-X006_Id') === '1 DESC', 'o menos e decrescente');
+    exigir(Sql::ordem($definicao, 'X006_Nome') === '', 'colunaOrdenar false nao ordena');
+    exigir(Sql::ordem($definicao, "1; DROP TABLE X") === '', 'o que nao e coluna nao entra');
+    exigir(
+        Sql::montar($definicao, "X006_Nome LIKE '%a%'", '3 DESC') === "SELECT X006_Id, X006_Nome, X006_Valor*X006_Qtd as Total, X006_Peso FROM X006\nWHERE X006_Nome LIKE '%a%'\nORDER BY 3 DESC",
+        'a ordem escolhida troca a da tela: ' . Sql::montar($definicao, "X006_Nome LIKE '%a%'", '3 DESC')
+    );
+    $comGrupo = Definicao::grade(array(array('colunaValor' => 'A')), 'T', "GROUP BY A\nHAVING COUNT(*) > 1");
+    exigir(Sql::montar($comGrupo, '', '1 ASC') === "SELECT A FROM T\nGROUP BY A\nHAVING COUNT(*) > 1\nORDER BY 1 ASC", 'sem ORDER BY na tela a ordem vai no fim');
+    exigir(
+        Sql::totais($definicao, '') === 'SELECT SUM(fx_total_0) AS fx_total_0, SUM(fx_total_1) AS fx_total_1 FROM (SELECT X006_Id, X006_Nome, X006_Valor*X006_Qtd as Total, X006_Peso, X006_Valor*X006_Qtd AS fx_total_0, X006_Peso AS fx_total_1 FROM X006'
+            . "\nORDER BY X006_Id DESC) fx_totais",
+        'os totais somam com o mesmo filtro, sem paginar: ' . Sql::totais($definicao, '')
+    );
+    exigir(Sql::totais(Definicao::grade(array(array('colunaValor' => 'A')), 'T'), '') === '', 'sem coluna de total nao ha soma');
+
+    // A lista em JSON: ordem, colunas ordenaveis e o total no rodape.
+    $banco = (new BancoFalso())
+        ->quando('fx_totais', array(array('fx_total_0' => '1234.5', 'fx_total_1' => '2')))
+        ->quando('COUNT(*)', array(array('n' => '2')))
+        ->quando('SELECT', array(array('X006_Id' => '1', 'X006_Nome' => 'a', 'Total' => '10', 'X006_Peso' => '1')));
+    [$status, $lista] = pedirJson('tst', 'tst006', '', 'ordem=-Total', permissoes: array(5), banco: $banco);
+    exigir($status === 200, 'a lista abre');
+    exigir(str_contains($banco->ultima('LIMIT'), "ORDER BY 3 DESC LIMIT 0, 20"), 'a pagina vem na ordem pedida: ' . $banco->ultima('LIMIT'));
+    exigir(($lista['ordem'] ?? '') === '-Total', 'a lista diz a ordem em que veio');
+    $colunas = array_column($lista['colunas'], null, 'id');
+    exigir(($colunas['X006_Id']['ordenavel'] ?? false) === true && !isset($colunas['X006_Nome']['ordenavel']), 'a lista diz quais colunas ordenam');
+    exigir(($colunas['Total']['total'] ?? '') === '1234.50' && ($colunas['X006_Peso']['total'] ?? '') === '2.000', 'o total vem com as casas da coluna');
+    exigir(!isset($colunas['X006_Id']['total']) && !isset($lista['pedeFiltro']), 'so as colunas de total somam, e a lista nao pede filtro');
+
+    [, $lista] = pedirJson('tst', 'tst006', '', 'ordem=X006_Nome', permissoes: array(5), banco: $banco);
+    exigir(!isset($lista['ordem']) && str_contains($banco->ultima('LIMIT'), 'ORDER BY X006_Id DESC LIMIT'), 'coluna que nao ordena fica na ordem da tela');
+
+    $falha = (new BancoFalso())->quando('fx_totais', static fn (): array => array())->quando('SELECT', array());
+    [$status, $lista] = pedirJson('tst', 'tst006', '', '', permissoes: array(5), banco: $falha);
+    exigir($status === 200 && !isset(array_column($lista['colunas'], null, 'id')['Total']['total']), 'sem a soma a lista abre sem o rodape');
+
+    // Filtro obrigatorio: sem filtro nao se pergunta a base.
+    Tela::$obrigatorio = true;
+    $banco = (new BancoFalso())->quando('SELECT', array(array('X006_Id' => '1')));
+    [$status, $lista] = pedirJson('tst', 'tst006', '', '', permissoes: array(5), banco: $banco);
+    exigir($status === 200 && ($lista['pedeFiltro'] ?? '') === Construtor::USE_O_FILTRO, 'sem filtro a lista pede filtro');
+    exigir($banco->consultas === array() && $lista['linhas'] === array() && $lista['total'] === 0, 'e nao consulta a base');
+    [, $lista] = pedirJson('tst', 'tst006', '', 'X006_Nome=ana', permissoes: array(5), banco: $banco);
+    exigir(!isset($lista['pedeFiltro']) && count($lista['linhas']) === 1, 'com filtro a lista consulta');
+
+    // CSV: a lista inteira, na ordem pedida, com o proprio tipo; o filtro obrigatorio nao vale (como o legado).
+    $csv = static fn (string $caminho, string $query, array $permissoes = array(5)): array => Rota::atender(
+        true,
+        null,
+        $banco,
+        $caminho,
+        $query,
+        permissoes: $permissoes,
+        modulo: 'tst',
+        tela: 'tst006',
+        hardness: array('empresaAtual' => 3),
+    );
+    $banco->consultas = array();
+    $resposta = $csv('csv', 'ordem=-X006_Id');
+    exigir($resposta['status'] === 200 && $resposta['tipo'] === Rota::TIPO_CSV, 'o csv sai como csv');
+    exigir(str_starts_with($resposta['corpo'], "Código,Nome,Total,Peso\n1,"), 'o csv traz titulos e linhas: ' . $resposta['corpo']);
+    $consulta = $banco->consultas[0] ?? '';
+    exigir(str_contains($consulta, 'ORDER BY 1 DESC') && !str_contains($consulta, 'LIMIT'), 'o csv nao pagina e segue a ordem: ' . $consulta);
+    exigir($csv('csv', '', array())['status'] === 403, 'sem a C029 da tela nao ha csv');
+    exigir($csv('lista/nada/csv', '')['status'] === 404, 'aba que nao existe nao tem csv');
+
+    // O legado: $filtroObrigatorio = true ou o proprio texto.
+    $definicao = Construtor::de('X')->filtroObrigatorio('Escolha o periodo.')->definicao();
+    exigir($definicao->filtroObrigatorio === 'Escolha o periodo.', 'o texto proprio do filtro obrigatorio');
+
+    echo "ok\n";
+}

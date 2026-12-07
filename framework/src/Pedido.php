@@ -13,6 +13,8 @@ final class Pedido
         public int $tamanho = 0,
         public bool $exportar = false,
         public string $divId = '',
+        // A coluna pela qual a pessoa ordenou: o id dela, com "-" na frente quando é decrescente.
+        public string $ordem = '',
     ) {
     }
 }

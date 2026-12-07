@@ -73,6 +73,7 @@ final class Pilha
             callbacks: $origem->callbacks,
             classeLinha: $origem->classeLinha,
             dependencias: $origem->dependencias,
+            filtroObrigatorio: $origem->filtroObrigatorio,
         );
     }
 

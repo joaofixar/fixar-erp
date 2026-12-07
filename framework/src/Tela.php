@@ -22,12 +22,24 @@ final class Tela
     private static function grade(Contexto $contexto, Definicao $definicao, Pedido $pedido): Resposta
     {
         $where = Filtro::where($definicao, $pedido->filtro);
-        $base = Sql::montar($definicao, $where);
+        // Como o legado (interfaceUsuario.php:920): sem filtro não se consulta; o CSV não pede filtro.
+        if ($definicao->filtroObrigatorio !== '' && trim($where) === '' && !$pedido->exportar) {
+            return new Resposta(
+                sql: '',
+                colunas: Sql::visiveis($definicao->colunas),
+                erros: array(),
+                comandos: $definicao->comandos,
+                total: 0,
+                pedeFiltro: $definicao->filtroObrigatorio,
+            );
+        }
+        $base = Sql::montar($definicao, $where, Sql::ordem($definicao, $pedido->ordem));
         $contagem = Sql::contagem($definicao, $where);
         $paginar = $pedido->tamanho > 0 && !$pedido->exportar;
         $sql = $paginar ? Sql::limite($base, $pedido->pagina, $pedido->tamanho) : $base;
         $linhas = array();
         $total = null;
+        $totais = array();
         $erros = array();
         if ($contexto->banco !== null) {
             $consulta = $pedido->exportar ? $base : $sql;
@@ -41,6 +53,9 @@ final class Tela
             if (is_array($contadas) && isset($contadas[0]) && is_array($contadas[0])) {
                 $total = (int) reset($contadas[0]);
             }
+            if (!$pedido->exportar) {
+                $totais = self::totais($contexto, $definicao, $where);
+            }
         }
         $csv = $pedido->exportar ? Csv::montar(Sql::visiveis($definicao->colunas), $linhas) : '';
         return new Resposta(
@@ -52,7 +67,37 @@ final class Tela
             linhas: $linhas,
             csv: $csv,
             total: $total,
+            totais: $totais,
         );
+    }
+
+    /**
+     * id da coluna => soma, com as casas da coluna (colunaCasasDecimais, 2 se não disser). A soma
+     * que falha não derruba a lista: o rodapé só fica sem ela.
+     *
+     * @return array<string, string>
+     */
+    private static function totais(Contexto $contexto, Definicao $definicao, string $where): array
+    {
+        $sql = Sql::totais($definicao, $where);
+        if ($sql === '' || $contexto->banco === null) {
+            return array();
+        }
+        $lidas = $contexto->banco->consultar($sql);
+        if (!is_array($lidas) || !isset($lidas[0]) || !is_array($lidas[0])) {
+            return array();
+        }
+        $somas = array_values($lidas[0]);
+        $saida = array();
+        foreach ($definicao->colunas as $coluna) {
+            if (!is_array($coluna) || !Sql::totaliza($coluna)) {
+                continue;
+            }
+            $soma = array_shift($somas);
+            $casas = isset($coluna['colunaCasasDecimais']) ? max(0, (int) $coluna['colunaCasasDecimais']) : 2;
+            $saida[Sql::id($coluna)] = number_format((float) $soma, $casas, '.', '');
+        }
+        return $saida;
     }
 
     private static function formulario(Contexto $contexto, Definicao $definicao, Pedido $pedido): Resposta

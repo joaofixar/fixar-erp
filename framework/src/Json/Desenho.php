@@ -6,6 +6,7 @@ use Fx\Framework\Contexto;
 use Fx\Framework\Definicao;
 use Fx\Framework\Formulario\Gravacao;
 use Fx\Framework\Grade\Celula;
+use Fx\Framework\Grade\Sql;
 use Fx\Framework\Pedido;
 use Fx\Framework\Resposta;
 use Fx\Framework\Tela\Base;
@@ -102,7 +103,7 @@ final class Desenho
         $tamanho = $tela->tamanho();
         return array(
             'titulo' => $tela->nome(),
-            'colunas' => array_map(static fn(array $coluna): array => self::coluna($coluna), $colunas),
+            'colunas' => array_map(static fn(array $coluna): array => self::coluna($coluna, $resposta->totais), $colunas),
             'filtros' => $filtros,
             'linhas' => $linhas,
             'total' => $resposta->total ?? count($linhas),
@@ -111,7 +112,12 @@ final class Desenho
             'incluir' => self::permissao($recusa),
             'edicao' => $tela->edicao() === 'ficha' ? 'ficha' : 'janela',
             'janela' => array('incluir' => $tela->titulo(), 'editar' => $tela->tituloEditar(), 'largura' => $tamanho[0]),
-        );
+        ) + array_filter(array(
+            // A coluna pela qual a lista veio ordenada, como o pedido mandou ("-Id" é decrescente).
+            'ordem' => Sql::ordem($definicao, $pedido->ordem) !== '' ? $pedido->ordem : '',
+            // Sem filtro, a lista não consultou: o texto vai no lugar das linhas.
+            'pedeFiltro' => $resposta->pedeFiltro,
+        ), static fn(string $valor): bool => $valor !== '');
     }
 
     /**
@@ -262,13 +268,10 @@ final class Desenho
             : array('permitido' => false, 'motivo' => $recusa);
     }
 
-    private static function coluna(array $coluna): array
+    /** @param array<string, string> $totais id da coluna => soma */
+    private static function coluna(array $coluna, array $totais = array()): array
     {
-        $valor = trim((string) ($coluna['colunaValor'] ?? ''));
-        $id = (string) ($coluna['id'] ?? '');
-        if ($id === '') {
-            $id = preg_match('/\bas\s+`?([A-Za-z_][A-Za-z0-9_]*)`?\s*$/i', $valor, $apelido) === 1 ? $apelido[1] : $valor;
-        }
+        $id = Sql::id($coluna);
         $tipo = (string) ($coluna['tipo'] ?? 'texto');
         $saida = array(
             'id' => $id,
@@ -277,6 +280,12 @@ final class Desenho
         );
         if (!empty($coluna['estreita'])) {
             $saida['estreita'] = true;
+        }
+        if (Sql::ordenavel($coluna)) {
+            $saida['ordenavel'] = true;
+        }
+        if (isset($totais[$id])) {
+            $saida['total'] = $totais[$id];
         }
         return $saida;
     }

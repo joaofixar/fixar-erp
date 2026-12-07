@@ -83,6 +83,7 @@ final class Programa
         $from = null;
         $extra = null;
         $gridFiltro = null;
+        $filtroObrigatorio = null;
         $form = null;
         $form_tabela = null;
         $form_campo_pk = null;
@@ -109,7 +110,7 @@ final class Programa
                 chdir($diretorio);
             }
         }
-        return compact('grid', 'from', 'extra', 'gridFiltro', 'form', 'form_tabela', 'form_campo_pk', 'form_editor');
+        return compact('grid', 'from', 'extra', 'gridFiltro', 'filtroObrigatorio', 'form', 'form_tabela', 'form_campo_pk', 'form_editor');
     }
 
     public static function raiz(?string $raiz): string

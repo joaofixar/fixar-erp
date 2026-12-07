@@ -22,6 +22,10 @@ export const Coluna = z.object({
   rotulo: z.string(),
   tipo: z.enum(["texto", "numero", "data"]),
   estreita: z.optional(z.boolean()),
+  // A lista aceita ordem={id} (ou -{id}, decrescente) por esta coluna.
+  ordenavel: z.optional(z.boolean()),
+  // A soma da coluna com o filtro, em todas as páginas, para o rodapé ("1234.50").
+  total: z.optional(z.string()),
 });
 export type Coluna = z.infer<typeof Coluna>;
 
@@ -140,6 +144,10 @@ export const Lista = z.object({
   abas: z.optional(z.array(z.object({ id: z.string(), rotulo: z.string() }))),
   // Os comandos da barra da lista: sem registro, ou sobre as linhas marcadas.
   comandos: z.optional(z.array(Comando)),
+  // A ordem em que as linhas vieram, como foi pedida; sem ela, a ordem é a da tela.
+  ordem: z.optional(z.string()),
+  // A tela só consulta com filtro: sem ele, as linhas vêm vazias e este é o texto a mostrar.
+  pedeFiltro: z.optional(z.string()),
 });
 export type Lista = z.infer<typeof Lista>;
 

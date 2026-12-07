@@ -4,6 +4,7 @@ namespace Fx\Framework\Servico;
 
 use Fx\Framework\Consulta;
 use Fx\Framework\Contexto;
+use Fx\Framework\Definicao;
 use Fx\Framework\Formulario\Opcoes;
 use Fx\Framework\Json\Desenho;
 use Fx\Framework\Pedido;
@@ -17,6 +18,8 @@ use Fx\Framework\Tela\Base;
  *
  *   GET   (vazio)               a lista: colunas, filtros, linhas da página e o total
  *   GET   lista/{nome}/         a lista de uma aba ao lado da principal (Tela\Base::abasDaLista)
+ *         A lista aceita ordem={id da coluna} ou ordem=-{id} (decrescente), nas colunas ordenaveis.
+ *   GET   csv/, lista/{nome}/csv/   a lista inteira em CSV, sem paginar (Json::csv; responde text/csv)
  *   GET   form/?acaoId=         o formulário, com o registro ou os valores iniciais
  *   POST  form/                 grava; devolve a chave, ou os erros por campo
  *   GET   form/opcoes/?campo=&valor=   as opções de um campo que depende de outro (cidade pela UF)
@@ -90,13 +93,46 @@ final class Json
         return array('status' => $status, 'dados' => array('erro' => $mensagem));
     }
 
+    /**
+     * A lista inteira em CSV, com o filtro e a ordem da tela, sem paginar (GET csv/ ou lista/{nome}/csv/).
+     *
+     * @return array{status: int, corpo: string}
+     */
+    public static function csv(Base $tela, Contexto $contexto, string $query, string $aba): array
+    {
+        $permissao = $tela->permissao();
+        if ($permissao !== null && !$contexto->pode($permissao)) {
+            return array('status' => 403, 'corpo' => self::SEM_ACESSO);
+        }
+        $definicao = self::gradeDe($tela, $contexto, $aba);
+        if ($definicao === null) {
+            return array('status' => 404, 'corpo' => self::NAO_ACHADO);
+        }
+        $pedido = new Pedido(
+            $tela->rota(),
+            Consulta::filtro($query, $definicao->filtros),
+            exportar: true,
+            ordem: Consulta::valor($query, 'ordem'),
+        );
+        $resposta = Motor::abrir($contexto, $definicao, $pedido);
+        if ($resposta->erros !== array()) {
+            return array('status' => 500, 'corpo' => self::FALHA_LEITURA);
+        }
+        return array('status' => 200, 'corpo' => $resposta->csv);
+    }
+
+    private static function gradeDe(Base $tela, Contexto $contexto, string $aba): ?Definicao
+    {
+        if ($aba !== '' && !isset($tela->abasDaLista()[$aba])) {
+            return null;
+        }
+        return $aba === '' ? $tela->grade($contexto) : $tela->gradeDaAba($aba, $contexto);
+    }
+
     private static function lista(Base $tela, Contexto $contexto, string $query, string $aba): array
     {
         $abas = $tela->abasDaLista();
-        if ($aba !== '' && !isset($abas[$aba])) {
-            return self::erro(404, self::NAO_ACHADO);
-        }
-        $definicao = $aba === '' ? $tela->grade($contexto) : $tela->gradeDaAba($aba, $contexto);
+        $definicao = self::gradeDe($tela, $contexto, $aba);
         if ($definicao === null) {
             return self::erro(404, self::NAO_ACHADO);
         }
@@ -107,6 +143,7 @@ final class Json
             Consulta::filtro($query, $definicao->filtros),
             pagina: $pagina > 0 ? $pagina : 1,
             tamanho: self::TAMANHO,
+            ordem: Consulta::valor($query, 'ordem'),
         );
         $resposta = Motor::abrir($contexto, $definicao, $pedido);
         if ($resposta->erros !== array()) {
