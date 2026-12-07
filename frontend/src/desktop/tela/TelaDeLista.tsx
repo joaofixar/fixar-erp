@@ -9,8 +9,12 @@
 // O percurso inteiro se faz pelo teclado: a tela abre com o foco no filtro, Enter filtra e
 // leva o foco para a grade, as setas andam, Enter abre a linha, Ctrl+S grava e o foco
 // volta para a célula. Com comando nas linhas marcadas, Espaço marca a linha; a marcação
-// vale para a página à vista e some quando o filtro ou a página mudam.
+// vale para a página à vista e some quando o filtro, a página ou a ordem das linhas mudam.
+// O arranjo (ordem das linhas, ordem das colunas, colunas escondidas) fica nesta grade
+// enquanto ela está aberta: esconder, mostrar e mover desenham na hora e gravam sem
+// outra consulta. Ordenar grava e pede a lista de novo, na página 1.
 import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
+import { getCoreRowModel, useReactTable, type ColumnDef, type VisibilityState } from "@tanstack/react-table";
 import * as React from "react";
 import { ATALHOS, LugarDosAtalhosProvider, useAtalho, useEscopoDaTela } from "../atalhos";
 import { Abas } from "../componentes/Abas";
@@ -20,12 +24,13 @@ import { Botao } from "../componentes/Botao";
 import { Campo, Entrada } from "../componentes/Campo";
 import { Intervalo } from "../componentes/Data";
 import { Escolha } from "../componentes/Escolha";
-import { Grade, type ColunaDaGrade, type ControleDaGrade } from "../componentes/Grade";
+import { Grade, type AcoesDaColuna, type ColunaDaGrade, type ControleDaGrade } from "../componentes/Grade";
 import { Paginacao } from "../componentes/Paginacao";
 import { Tecla } from "../componentes/Tecla";
 import { Vazio } from "../componentes/Vazio";
 import type { CargaDaJanelaLivre } from "../livres/registro";
-import { GUARDADO, mensagemDe, type CampoDoFiltro, type Coluna, type Comando, type Fonte, type ValoresDoFiltro } from "./contrato";
+import { alternarOrdem, arranjoInicial, esconderColuna, mostrarColuna, moverColuna, type ArranjoLocal } from "./arranjo";
+import { GUARDADO, mensagemDe, type CampoDoFiltro, type Coluna, type Comando, type Fonte, type Linha, type ValoresDoFiltro } from "./contrato";
 import type { Hospede } from "./hospede";
 import { SessaoTerminada } from "./http";
 import { JanelaDoComando } from "./JanelaDoComando";
@@ -47,18 +52,14 @@ function contagem(total: number): string {
   return total === 1 ? "1 registro" : total.toLocaleString("pt-BR") + " registros";
 }
 
-// O texto que o servidor manda quando a grade tem filtro obrigatório e ninguém filtrou
-// (Construtor\Grade::USE_O_FILTRO). O shell troca esse mesmo texto pelo estado vazio
-// (frontend/src/shell/miolo.ts); um texto próprio da tela entra no lugar.
-const AVISO_DO_FILTRO = "Por favor, utilize o filtro.";
-
-function vazioDaLista(pedeFiltro: string | undefined, filtrado: boolean, limpar: () => void) {
-  if (pedeFiltro === AVISO_DO_FILTRO) {
+// A lista só marca que pede filtro. O vazio é o mesmo em toda tela; a frase que uma tela
+// mandava deixou de existir.
+function vazioDaLista(pedeFiltro: boolean | undefined, filtrado: boolean, limpar: () => void) {
+  if (pedeFiltro && !filtrado) {
     return (
       <Vazio titulo="Utilize o filtro" texto="Preencha um campo do filtro e clique em Filtrar para ver os registros." />
     );
   }
-  if (pedeFiltro) return <Vazio titulo={pedeFiltro} />;
   if (filtrado) {
     return (
       <Vazio titulo="Nenhum registro com este filtro" texto="Mude o filtro ou limpe para ver todos.">
@@ -104,7 +105,7 @@ export function TelaDeLista(props: Props) {
   const { fonte } = props;
   // A mesma consulta da primeira página da principal: a resposta vem do que já está guardado.
   const principal = useQuery({
-    queryKey: [...GUARDADO.lista(fonte), "", {}, 1],
+    queryKey: [...GUARDADO.lista(fonte), "", {}, 1, "", 0],
     queryFn: () => fonte.lista({}, 1, ""),
   });
   const abas = principal.data?.abas ?? [];
@@ -143,6 +144,14 @@ function ListaDaAba({ fonte, aba = "", naAba = false, selo, tomarFoco = true, ho
 
   const [filtro, setFiltro] = React.useState<ValoresDoFiltro>({});
   const [pagina, setPagina] = React.useState(1);
+  // undefined: o pedido não traz ordem, e vale a gravada ou a da tela. Com valor, o pedido usa essa.
+  const [ordemPedida, setOrdemPedida] = React.useState<string | undefined>(undefined);
+  const [leitura, setLeitura] = React.useState(0);
+  const [arranjo, setArranjo] = React.useState<ArranjoLocal | null>(null);
+  const [erroDoArranjo, setErroDoArranjo] = React.useState("");
+  const filaDoArranjo = React.useRef(Promise.resolve());
+  // A gravação que a pessoa pediu por último. Uma anterior que termina depois não pede a lista de novo.
+  const geracao = React.useRef(0);
   const [limpezas, setLimpezas] = React.useState(0);
   const [janela, setJanela] = React.useState<Janela | null>(null);
   const [aberta, setAberta] = React.useState(false);
@@ -150,8 +159,8 @@ function ListaDaAba({ fonte, aba = "", naAba = false, selo, tomarFoco = true, ho
   const [comandoAberto, setComandoAberto] = React.useState<Comando | null>(null);
   const guardado = useQueryClient();
 
-  // Outro filtro ou outra página: o que estava marcado não está mais à vista.
-  React.useEffect(() => setMarcadas(new Set()), [filtro, pagina]);
+  // Outro filtro, outra página ou outra ordem das linhas: o que estava marcado não está mais à vista.
+  React.useEffect(() => setMarcadas(new Set()), [filtro, pagina, ordemPedida, arranjo?.ordem]);
 
   function marcar(chaves: string[], marcar: boolean) {
     setMarcadas((antes) => {
@@ -165,12 +174,16 @@ function ListaDaAba({ fonte, aba = "", naAba = false, selo, tomarFoco = true, ho
   }
 
   const consulta = useQuery({
-    queryKey: [...GUARDADO.lista(fonte), aba, filtro, pagina],
-    queryFn: () => fonte.lista(filtro, pagina, aba),
+    queryKey: [...GUARDADO.lista(fonte), aba, filtro, pagina, ordemPedida ?? "", leitura],
+    queryFn: () => fonte.lista(filtro, pagina, aba, ordemPedida),
     // Enquanto a página nova não chega, a anterior continua na tela.
     placeholderData: keepPreviousData,
   });
   const lista = consulta.data ?? null;
+  // A primeira leitura monta o arranjo. As seguintes não: a grade aberta é quem manda.
+  if (lista && arranjo === null) setArranjo(arranjoInicial(lista));
+  const vigente = arranjo ?? (lista ? arranjoInicial(lista) : null);
+  const ordemEmUso = ordemPedida ?? (vigente?.ordem || lista?.ordem || "");
   const carregando = consulta.isFetching;
   const falha = consulta.error ? mensagemDe(consulta.error) : "";
   const atualizar = () => void consulta.refetch();
@@ -228,7 +241,86 @@ function ListaDaAba({ fonte, aba = "", naAba = false, selo, tomarFoco = true, ho
     setAberta(true);
   }
 
-  if (!lista) {
+  function gravar(corpo: ArranjoLocal | { restaurar: true }): Promise<boolean> {
+    const pedido = fonte.gravarArranjo;
+    const execucao = filaDoArranjo.current.then(async () => {
+      if (!pedido) return true;
+      try {
+        const resposta = await pedido(aba, corpo);
+        if (!resposta.ok) {
+          setErroDoArranjo(resposta.geral ?? "Não foi possível gravar o arranjo.");
+          return false;
+        }
+        setErroDoArranjo("");
+        return true;
+      } catch (erro) {
+        setErroDoArranjo(mensagemDe(erro));
+        return false;
+      }
+    });
+    filaDoArranjo.current = execucao.then(
+      () => undefined,
+      () => undefined,
+    );
+    return execucao;
+  }
+
+  function aplicar(proximo: ArranjoLocal | null) {
+    if (!proximo) return;
+    geracao.current += 1;
+    setArranjo(proximo);
+    void gravar(proximo);
+  }
+
+  function ordenar(id: string) {
+    if (!vigente || !lista?.colunas.some((coluna) => coluna.id === id && coluna.ordenavel)) return;
+    const proximo = { ...vigente, ordem: alternarOrdem(ordemEmUso, id) };
+    geracao.current += 1;
+    setArranjo(proximo);
+    setOrdemPedida(proximo.ordem);
+    setPagina(1);
+    focoAoChegar.current = "grade";
+    void gravar(proximo);
+  }
+
+  async function restaurar() {
+    if (!lista) return;
+    const esta = ++geracao.current;
+    setArranjo({ ordem: "", colunas: lista.colunas.map((coluna) => coluna.id), escondidas: [] });
+    focoAoChegar.current = "grade";
+    const ok = await gravar({ restaurar: true });
+    if (!ok || geracao.current !== esta) return;
+    setOrdemPedida(undefined);
+    setPagina(1);
+    setLeitura((quantas) => quantas + 1);
+  }
+
+  const definicoes = React.useMemo<ColumnDef<Linha>[]>(
+    () =>
+      (lista?.colunas ?? []).map((coluna, indice) => ({
+        id: coluna.id,
+        accessorFn: (linha: Linha) => linha.celulas[indice] ?? "",
+      })),
+    [lista],
+  );
+  const visibilidade = React.useMemo<VisibilityState>(() => {
+    const mapa: VisibilityState = {};
+    for (const id of vigente?.colunas ?? []) mapa[id] = !vigente?.escondidas.includes(id);
+    return mapa;
+  }, [vigente]);
+  const ordenacao = React.useMemo(
+    () => (ordemEmUso ? [{ id: ordemEmUso.replace(/^-/, ""), desc: ordemEmUso.startsWith("-") }] : []),
+    [ordemEmUso],
+  );
+  const tabela = useReactTable({
+    data: lista?.linhas ?? [],
+    columns: definicoes,
+    state: { columnOrder: vigente?.colunas ?? [], columnVisibility: visibilidade, sorting: ordenacao },
+    manualSorting: true,
+    getCoreRowModel: getCoreRowModel(),
+  });
+
+  if (!lista || !vigente) {
     return (
       <div data-fx-react="" aria-busy={carregando} className="tw:flex tw:h-full tw:flex-col tw:gap-2 tw:bg-paper tw:p-3">
         {falha ? (
@@ -254,6 +346,36 @@ function ListaDaAba({ fonte, aba = "", naAba = false, selo, tomarFoco = true, ho
   }
 
   const filtrado = Object.keys(filtro).length > 0;
+  const folhas = tabela.getVisibleLeafColumns();
+  const idsVisiveis = folhas.map((folha) => folha.id);
+  const escondidas = vigente.escondidas.flatMap((id) => {
+    const coluna = lista.colunas.find((item) => item.id === id);
+    return coluna ? [{ id, rotulo: coluna.rotulo }] : [];
+  });
+  const colunasDaGrade: ColunaDaGrade[] = folhas.flatMap((folha) => {
+    const coluna = lista.colunas.find((item) => item.id === folha.id);
+    if (!coluna) return [];
+    const indice = idsVisiveis.indexOf(folha.id);
+    const sentido = ordenacao.find((item) => item.id === folha.id);
+    const acoes: AcoesDaColuna = {
+      ordenavel: coluna.ordenavel === true,
+      ordenada: sentido ? (sentido.desc ? "desc" : "asc") : undefined,
+      aoOrdenar: () => ordenar(folha.id),
+      podeEsconder: idsVisiveis.length > 1,
+      aoEsconder: () => aplicar(esconderColuna(vigente, folha.id)),
+      escondidas,
+      aoMostrar: (id) => aplicar(mostrarColuna(vigente, id)),
+      podeMoverEsquerda: indice > 0,
+      podeMoverDireita: indice >= 0 && indice < idsVisiveis.length - 1,
+      aoMover: (direcao) => aplicar(moverColuna(vigente, folha.id, direcao)),
+      aoRestaurar: () => void restaurar(),
+    };
+    return [{ ...colunaDaGrade(coluna), total: coluna.total, acoes }];
+  });
+  const linhasDaGrade = tabela.getRowModel().rows.map((row) => ({
+    chave: row.original.chave,
+    celulas: folhas.map((folha) => String(row.getValue(folha.id) ?? "")),
+  }));
   const comandos = lista.comandos ?? [];
   const marca = comandos.some((comando) => comando.onde === "selecao");
   // Só o que está na página que chegou: a linha que saiu numa atualização não vai junto.
@@ -327,12 +449,13 @@ function ListaDaAba({ fonte, aba = "", naAba = false, selo, tomarFoco = true, ho
         )}
 
         {falha && <Aviso tom="erro">{falha}</Aviso>}
+        {erroDoArranjo && <Aviso tom="erro">{erroDoArranjo}</Aviso>}
 
         <Grade
           controle={grade}
           rotulo={lista.titulo}
-          colunas={lista.colunas.map(colunaDaGrade)}
-          linhas={lista.linhas}
+          colunas={colunasDaGrade}
+          linhas={linhasDaGrade}
           total={lista.total}
           primeira={(lista.pagina - 1) * lista.porPagina}
           ocupada={carregando}

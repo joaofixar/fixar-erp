@@ -1,7 +1,7 @@
 // A Fonte do servidor: a tela pedida em JSON na própria rota dela (docs/adr/0020).
 // Toda resposta é conferida contra o contrato antes de chegar à tela.
 import type * as z from "zod/mini";
-import { Calculo, Conferencia, Formulario, Gravacao, Lista, Opcoes, type Fonte } from "./contrato";
+import { Calculo, Conferencia, Formulario, Gravacao, GravacaoDoArranjo, Lista, Opcoes, type Fonte } from "./contrato";
 
 // A sessão acabou (401). A tela oferece entrar de novo em vez de tentar de novo.
 export class SessaoTerminada extends Error {}
@@ -61,8 +61,24 @@ function emTexto(dados: FormData): URLSearchParams {
 export function fonteHttp(rota: string): Fonte {
   return {
     id: rota,
-    lista: (filtro, pagina, aba = "") =>
-      pedir(Lista, rota + (aba ? "lista/" + encodeURIComponent(aba) + "/" : "") + consulta({ ...filtro, pagina: String(pagina) })),
+    lista: (filtro, pagina, aba = "", ordem = "") =>
+      pedir(
+        Lista,
+        rota +
+          (aba ? "lista/" + encodeURIComponent(aba) + "/" : "") +
+          consulta({ ...filtro, pagina: String(pagina), ...(ordem ? { ordem } : {}) }),
+      ),
+    gravarArranjo(aba, arranjo) {
+      const corpo = new URLSearchParams();
+      if ("restaurar" in arranjo) {
+        corpo.set("restaurar", "1");
+      } else {
+        if (arranjo.ordem) corpo.set("ordem", arranjo.ordem);
+        for (const id of arranjo.colunas) corpo.append("colunas[]", id);
+        for (const id of arranjo.escondidas) corpo.append("escondidas[]", id);
+      }
+      return pedir(GravacaoDoArranjo, rota + (aba ? "lista/" + encodeURIComponent(aba) + "/" : ""), corpo);
+    },
     formulario: (chave) => pedir(Formulario, rota + "form/" + consulta(chave ? { acaoId: chave } : {})),
     gravar(chave, dados) {
       const corpo = emTexto(dados);

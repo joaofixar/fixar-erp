@@ -127,3 +127,15 @@ _Avoid_: tema
 **Densidade**:
 O passo de tipo e espaçamento do miolo. O usuário escolhe o passo.
 _Avoid_: zoom, fonte, tema
+
+**Filtro obrigatório**:
+Lista que só consulta depois que a pessoa preenche algum filtro.
+_Avoid_: pesquisa obrigatória, filtro lembrado
+
+**Arranjo**:
+A escolha do usuário sobre uma lista: a ordem das linhas, a ordem das colunas e as colunas escondidas. Acompanha o usuário, em qualquer empresa.
+_Avoid_: personalização, filtro, densidade
+
+**Coluna escondida**:
+Coluna de uma lista que o usuário tirou da grade e pode trazer de volta.
+_Avoid_: coluna oculta, filtro

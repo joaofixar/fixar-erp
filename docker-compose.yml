@@ -49,6 +49,7 @@ services:
       - ./infra/banco/fotografia.sql:/docker-entrypoint-initdb.d/fotografia.sql:ro
       - ./infra/banco/geografia-e-tributos.sql:/docker-entrypoint-initdb.d/geografia-e-tributos.sql:ro
       - ./infra/banco/condicoes-de-pagamento.sql:/docker-entrypoint-initdb.d/condicoes-de-pagamento.sql:ro
+      - ./infra/banco/arranjo-da-grade.sql:/docker-entrypoint-initdb.d/arranjo-da-grade.sql:ro
       - ./infra/banco/unificar-cidades.sh:/docker-entrypoint-initdb.d/geografia-unificar-cidades.sh:ro
       - ./infra/banco/de-para-cidades.csv:/dados/de-para-cidades.csv:ro
       - ./infra/banco/correcoes-cidade-d024.csv:/dados/correcoes-cidade-d024.csv:ro

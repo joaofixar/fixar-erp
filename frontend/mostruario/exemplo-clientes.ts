@@ -124,26 +124,45 @@ export function clientes(): Fonte {
 
   return {
     id: "exemplo/clientes",
-    async lista(filtro: ValoresDoFiltro, numero: number): Promise<Lista> {
+    async lista(filtro: ValoresDoFiltro, numero: number, _aba = "", ordem = ""): Promise<Lista> {
       await espera(150);
       const procurado = (filtro["nome"] ?? "").toUpperCase();
       const achados = todos.filter((item) => item.cliente && item.ativo && item.nome.includes(procurado));
+      const decrescente = ordem.startsWith("-");
+      const campo = decrescente ? ordem.slice(1) : ordem;
+      const ler: Record<string, (item: Cliente) => string | number> = {
+        id: (item) => item.id,
+        nome: (item) => item.nome,
+        cnpj: (item) => item.cnpj,
+        cidade: (item) => item.cidade,
+        uf: (item) => item.uf,
+      };
+      const valor = ler[campo];
+      const ordenados = valor
+        ? achados.slice().sort((a, b) => {
+            const esquerda = valor(a);
+            const direita = valor(b);
+            const comparado = typeof esquerda === "number" && typeof direita === "number" ? esquerda - direita : String(esquerda).localeCompare(String(direita), "pt-BR");
+            return decrescente ? -comparado : comparado;
+          })
+        : achados;
       return {
         titulo: "Clientes",
         colunas: [
-          { id: "id", rotulo: "Código", tipo: "numero", estreita: true },
-          { id: "nome", rotulo: "Razão social", tipo: "texto" },
-          { id: "cnpj", rotulo: "CNPJ", tipo: "texto" },
-          { id: "cidade", rotulo: "Cidade", tipo: "texto" },
-          { id: "uf", rotulo: "UF", tipo: "texto", estreita: true },
+          { id: "id", rotulo: "Código", tipo: "numero", estreita: true, ordenavel: true },
+          { id: "nome", rotulo: "Razão social", tipo: "texto", ordenavel: true },
+          { id: "cnpj", rotulo: "CNPJ", tipo: "texto", ordenavel: true },
+          { id: "cidade", rotulo: "Cidade", tipo: "texto", ordenavel: true },
+          { id: "uf", rotulo: "UF", tipo: "texto", estreita: true, ordenavel: true },
         ],
         filtros: [{ id: "nome", rotulo: "Nome", tipo: "texto" }],
-        linhas: achados.slice((numero - 1) * 20, numero * 20).map((item) => ({
+        linhas: ordenados.slice((numero - 1) * 20, numero * 20).map((item) => ({
           chave: String(item.id),
           titulo: item.nome,
           celulas: [String(item.id), item.nome, item.cnpj, item.cidade.toUpperCase(), item.uf],
         })),
         total: achados.length,
+        ...(valor ? { ordem } : {}),
         pagina: numero,
         porPagina: 20,
         incluir: { permitido: true },

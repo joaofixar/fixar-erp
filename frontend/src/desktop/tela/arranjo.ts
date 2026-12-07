@@ -1,0 +1,51 @@
+// O arranjo que a grade segura enquanto está aberta. Esconder, mostrar e mover
+// devolvem o arranjo novo; quem grava é a tela. A ordem das colunas inclui as escondidas.
+
+import type { Lista } from "./contrato";
+
+export type ArranjoLocal = {
+  ordem: string;
+  colunas: string[];
+  escondidas: string[];
+};
+
+export type Direcao = "esquerda" | "direita";
+
+// A primeira leitura monta o arranjo. Sem um gravado, a ordem das colunas é a da tela.
+export function arranjoInicial(lista: Lista): ArranjoLocal {
+  if (lista.arranjo) {
+    return { ordem: lista.arranjo.ordem ?? "", colunas: lista.arranjo.colunas, escondidas: lista.arranjo.escondidas };
+  }
+  return { ordem: lista.ordem ?? "", colunas: lista.colunas.map((coluna) => coluna.id), escondidas: [] };
+}
+
+// A primeira ativação é crescente; a seguinte, decrescente. Outra coluna recomeça crescente.
+export function alternarOrdem(atual: string, id: string): string {
+  return atual === id ? "-" + id : id;
+}
+
+export function esconderColuna(arranjo: ArranjoLocal, id: string): ArranjoLocal | null {
+  const visiveis = arranjo.colunas.filter((coluna) => !arranjo.escondidas.includes(coluna));
+  if (visiveis.length <= 1 || !visiveis.includes(id)) return null;
+  return { ...arranjo, escondidas: [...arranjo.escondidas, id] };
+}
+
+export function mostrarColuna(arranjo: ArranjoLocal, id: string): ArranjoLocal {
+  return { ...arranjo, escondidas: arranjo.escondidas.filter((coluna) => coluna !== id) };
+}
+
+// Troca com a próxima visível naquela direção, pulando as escondidas.
+export function moverColuna(arranjo: ArranjoLocal, id: string, direcao: Direcao): ArranjoLocal | null {
+  const visiveis = arranjo.colunas.filter((coluna) => !arranjo.escondidas.includes(coluna));
+  const indice = visiveis.indexOf(id);
+  const vizinho = indice + (direcao === "esquerda" ? -1 : 1);
+  if (indice < 0 || vizinho < 0 || vizinho >= visiveis.length) return null;
+  const colunas = arranjo.colunas.slice();
+  const aqui = colunas.indexOf(id);
+  const ali = colunas.indexOf(visiveis[vizinho] ?? "");
+  const outra = visiveis[vizinho];
+  if (aqui < 0 || ali < 0 || outra === undefined) return null;
+  colunas[aqui] = outra;
+  colunas[ali] = id;
+  return { ...arranjo, colunas };
+}

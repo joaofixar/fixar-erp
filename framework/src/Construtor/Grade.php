@@ -9,8 +9,6 @@ use Fx\Framework\Definicao;
  */
 final class Grade
 {
-    public const USE_O_FILTRO = 'Por favor, utilize o filtro.';
-
     private array $colunas = array();
     private array $filtros = array();
     /** @var list<string> */
@@ -19,7 +17,7 @@ final class Grade
     private array $condicoes = array();
     private string $agrupamento = '';
     private string $ordem = '';
-    private string $filtroObrigatorio = '';
+    private bool $filtroObrigatorio = false;
 
     private function __construct(private string $origem)
     {
@@ -78,10 +76,10 @@ final class Grade
         return $this;
     }
 
-    /** A lista só consulta depois que a pessoa preenche algum filtro. */
-    public function filtroObrigatorio(string $texto = self::USE_O_FILTRO): self
+    /** A lista só consulta depois que a pessoa preenche algum filtro. A frase fica no desktop. */
+    public function filtroObrigatorio(): self
     {
-        $this->filtroObrigatorio = $texto;
+        $this->filtroObrigatorio = true;
         return $this;
     }
 

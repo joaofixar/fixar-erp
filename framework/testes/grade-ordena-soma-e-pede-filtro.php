@@ -103,8 +103,8 @@ namespace {
     Tela::$obrigatorio = true;
     $banco = (new BancoFalso())->quando('SELECT', array(array('X006_Id' => '1')));
     [$status, $lista] = pedirJson('tst', 'tst006', '', '', permissoes: array(5), banco: $banco);
-    exigir($status === 200 && ($lista['pedeFiltro'] ?? '') === Construtor::USE_O_FILTRO, 'sem filtro a lista pede filtro');
-    exigir($banco->consultas === array() && $lista['linhas'] === array() && $lista['total'] === 0, 'e nao consulta a base');
+    exigir($status === 200 && ($lista['pedeFiltro'] ?? false) === true, 'sem filtro a lista pede filtro');
+    exigir($banco->ultima('FROM X006') === '' && $lista['linhas'] === array() && $lista['total'] === 0, 'e nao consulta a lista');
     [, $lista] = pedirJson('tst', 'tst006', '', 'X006_Nome=ana', permissoes: array(5), banco: $banco);
     exigir(!isset($lista['pedeFiltro']) && count($lista['linhas']) === 1, 'com filtro a lista consulta');
 
@@ -123,14 +123,14 @@ namespace {
     $resposta = $csv('csv', 'ordem=-X006_Id');
     exigir($resposta['status'] === 200 && $resposta['tipo'] === Rota::TIPO_CSV, 'o csv sai como csv');
     exigir(str_starts_with($resposta['corpo'], "Código,Nome,Total,Peso\n1,"), 'o csv traz titulos e linhas: ' . $resposta['corpo']);
-    $consulta = $banco->consultas[0] ?? '';
-    exigir(str_contains($consulta, 'ORDER BY 1 DESC') && !str_contains($consulta, 'LIMIT'), 'o csv nao pagina e segue a ordem: ' . $consulta);
+    $consulta = $banco->ultima('ORDER BY 1 DESC');
+    exigir($consulta !== '' && !str_contains($consulta, 'LIMIT'), 'o csv nao pagina e segue a ordem: ' . $consulta);
     exigir($csv('csv', '', array())['status'] === 403, 'sem a C029 da tela nao ha csv');
     exigir($csv('lista/nada/csv', '')['status'] === 404, 'aba que nao existe nao tem csv');
 
-    // O legado: $filtroObrigatorio = true ou o proprio texto.
-    $definicao = Construtor::de('X')->filtroObrigatorio('Escolha o periodo.')->definicao();
-    exigir($definicao->filtroObrigatorio === 'Escolha o periodo.', 'o texto proprio do filtro obrigatorio');
+    // A frase que a tela mandava deixou de existir: o filtro obrigatório é só a marca.
+    $definicao = Construtor::de('X')->filtroObrigatorio()->definicao();
+    exigir($definicao->filtroObrigatorio === true, 'o filtro obrigatorio e uma marca, sem frase');
 
     echo "ok\n";
 }

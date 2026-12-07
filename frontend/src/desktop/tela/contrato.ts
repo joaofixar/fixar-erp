@@ -141,6 +141,22 @@ export const Comando = z.object({
 });
 export type Comando = z.infer<typeof Comando>;
 
+// A escolha do usuário sobre a lista: ordem das linhas, ordem das colunas (incluindo as
+// escondidas) e as colunas escondidas. A ordem das linhas, quando vem, é a que esta
+// resposta usou ("-Id" é decrescente).
+export const Arranjo = z.object({
+  ordem: z.optional(z.string()),
+  colunas: z.array(z.string()),
+  escondidas: z.array(z.string()),
+});
+export type Arranjo = z.infer<typeof Arranjo>;
+
+export const GravacaoDoArranjo = z.union([
+  z.object({ ok: z.literal(true) }),
+  z.object({ ok: z.literal(false), geral: z.optional(z.string()) }),
+]);
+export type GravacaoDoArranjo = z.infer<typeof GravacaoDoArranjo>;
+
 export const Lista = z.object({
   // Como a tela se chama, no termo do GLOSSARY.md.
   titulo: z.string(),
@@ -162,8 +178,11 @@ export const Lista = z.object({
   comandos: z.optional(z.array(Comando)),
   // A ordem em que as linhas vieram, como foi pedida; sem ela, a ordem é a da tela.
   ordem: z.optional(z.string()),
-  // A tela só consulta com filtro: sem ele, as linhas vêm vazias e este é o texto a mostrar.
-  pedeFiltro: z.optional(z.string()),
+  // A escolha desta conta nesta lista. Sem ela, vale o padrão da tela. As colunas e as
+  // células acima continuam na ordem da tela; a escondida continua aqui para voltar.
+  arranjo: z.optional(Arranjo),
+  // A lista só consulta com filtro. Sem ele, as linhas vêm vazias e o vazio é sempre o mesmo.
+  pedeFiltro: z.optional(z.boolean()),
 });
 export type Lista = z.infer<typeof Lista>;
 
@@ -244,7 +263,10 @@ export type Fonte = {
   // O que distingue esta tela das outras: a rota dela. É a chave do que fica guardado.
   id: string;
   // aba: a lista de uma aba ao lado da principal; vazia, a principal.
-  lista(filtro: ValoresDoFiltro, pagina: number, aba?: string): Promise<Lista>;
+  // ordem: a coluna pela qual ordenar ("-id" é decrescente). Sem ela, vale o arranjo.
+  lista(filtro: ValoresDoFiltro, pagina: number, aba?: string, ordem?: string): Promise<Lista>;
+  // Grava o arranjo inteiro desta conta, ou apaga quando restaurar. A conta é a da sessão.
+  gravarArranjo?(aba: string, arranjo: Arranjo | { restaurar: true }): Promise<GravacaoDoArranjo>;
   formulario(chave: string): Promise<Formulario>;
   gravar(chave: string, dados: FormData): Promise<Gravacao>;
   // As opções de um campo para o valor do campo de que ele depende.
