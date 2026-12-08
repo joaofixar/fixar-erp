@@ -31,7 +31,7 @@ final class Formulario implements Parte
             ->escolhaDaBase('D021_D030_Id', 'País', 'D030', 'D030_Id', 'D030_Nome_Pais,D030_Codigo_Area', '', false)
             // D021_E_Mail: a callbackRestricao do legado não foi portada; ponha a regra em Regras::erros.
             ->grupo('Contato')
-            ->texto('D021_E_Mail', 'E-mail', array('length' => array(40, 254)))
+            ->texto('D021_E_Mail', 'E-mail', array('length' => array(40, 254), 'uppercase' => false))
             ->texto('D021_DDD_Telefone_1', 'Telefone', array('length' => array(2, 2)))
             ->texto('D021_Telefone_1', '', array('length' => array(15, 15)))
             ->texto('D021_DDD_Fax', 'Fax', array('length' => array(2, 2)))
