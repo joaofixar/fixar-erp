@@ -17,6 +17,23 @@ final class Regras extends Base
     public const SEM_PRODUTO = 'Você não possui permissão para incluir/alterar/excluir produtos';
 
     /**
+     * CAD002::incluirMarca (bibliotecas/classes/CAD002.php:496-600): a marca, a D041 e uma D009 com a
+     * D009A para cada empresa, com o ICF e o IPV padrão dela. A ficha grava depois a marca e os preços
+     * da empresa atual (ADR 0026).
+     */
+    public function depoisDeIncluir(Contexto $contexto, string $id): array
+    {
+        $produto = Literal::texto($id);
+        return array(
+            'INSERT INTO D049 (D049_D001_Id) VALUES (' . $produto . ')',
+            'INSERT INTO D041 (D041_D049_Id) SELECT D049_Id FROM D049 WHERE D049_D001_Id = ' . $produto,
+            'INSERT INTO D009 (D009_D049_Id, D009_D001_Id, D009_C004_Id, D009_ICF_1, D009_IPV_1)'
+                . ' SELECT D049_Id, D049_D001_Id, C004_Id, C004_ICF_Padrao, C004_IPV_Padrao FROM D049 CROSS JOIN C004 WHERE D049_D001_Id = ' . $produto,
+            'INSERT INTO D009A (D009A_D009_Id) SELECT D009_Id FROM D009 WHERE D009_D001_Id = ' . $produto,
+        );
+    }
+
+    /**
      * restricaoTravar (D001.php:134-152): incluir passa; alterar um pré-cadastro exige a 187, e um
      * produto que já saiu do pré-cadastro exige a 186.
      */

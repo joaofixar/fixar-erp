@@ -11,7 +11,11 @@ final class Formulario implements Parte
 {
     public function definicao(Contexto $contexto): Definicao
     {
-        $definicao = Construtor::de('D001', 'D001_Id')
+        // A marca (D049) e o preço da empresa atual (D009) gravam pela ficha (ADR 0026), como o
+        // CAD002::atualizarMarca: em todas as marcas do produto e em todas as D009 dele na empresa.
+        return Construtor::de('D001', 'D001_Id')
+            ->ligada('D049', 'D049_D001_Id = {chave}')
+            ->ligada('D009', 'D009_D049_Id = D049_Id AND D009_C004_Id = {empresa}')
             ->secao('Cadastro')
             ->grupo('Identificação')
             ->texto('D001_Codigo_Produto', 'Código Produto', array('length' => array(30, 20)))
@@ -45,6 +49,12 @@ final class Formulario implements Parte
             ->data('D049_Data_Cadastro', 'Data Cadastro', array('length' => array(10, 15)))
             ->escolha('D049_Flag_Nao_Comprar', 'Comprar', array('N' => 'Sim', 'S' => 'Não'), array('value' => 'N'))
             ->valor('D049_Quantidade_Embalagem_Compra', 'Qtd embalagem compra', 2, array('length' => array(10, 15)))
+            ->grupo('Outros')
+            // prog/cad/cad002/form.php:1059-1076, na D001A.
+            ->escolha('D001A_Flag_Validade', 'Tem validade', array('N' => 'Não', 'S' => 'Sim'), array('value' => 'N'))
+            ->escolha('D001A_Flag_Produto_Emite_Certificado', 'Envia Certificado', array('N' => 'Não', 'S' => 'Sim'), array('value' => 'N'))
+            ->texto('D001A_Codigo_IMPA', 'Código IMPA', array('length' => array(20, 20)))
+            ->escolhaDaBase('D001A_D187_Id', 'Tipo Produto', 'D187', 'D187_Id', 'D187_Codigo, D187_Descricao', 'order by D187_Codigo', true)
             ->grupo('Textos')
             ->areaDeTexto('D001_Especificacoes', 'Especificações', array('length' => array(3, 61)))
             ->areaDeTexto('D001_Observacao_Compra', 'Observação Venda', array('length' => array(3, 61)))
@@ -94,10 +104,6 @@ final class Formulario implements Parte
             ->campo('C007_Id', 'hidden', '')
             ->campo('file', 'hidden', '')
             ->campo('divId', 'hidden', '', array('value' => 'fx-div'))
-            // Fica de fora D001A_Flag_Produto_Emite_Certificado, da tabela auxiliar D001A (o fx ainda não grava nela).
-            // Fica de fora D001A_Flag_Validade, da tabela auxiliar D001A (o fx ainda não grava nela).
-            // Fica de fora D001A_Codigo_IMPA, da tabela auxiliar D001A (o fx ainda não grava nela).
-            // Fica de fora D001A_D187_Id, da tabela auxiliar D001A (o fx ainda não grava nela).
             // O que a D001.php exige sempre (5-16, 22-24, 43-45, 57-62). Tipo e sub-itens não estão nesta ficha.
             ->obrigatorio(
                 'D001_Codigo_Produto',
@@ -108,14 +114,27 @@ final class Formulario implements Parte
                 'D001_Flag_Ativo',
                 'D001_Flag_Pre_Cadastro',
             )
+            // O que o CAD002::atualizarMarca não grava: custos, estoque e datas vêm de outras rotinas.
+            ->somenteLeitura(
+                'D049_Id',
+                'D009_Data_Ultima_Entrada',
+                'D009_Data_Atualizacao_Custo_Fornecedor',
+                'D009_Valor_Custo_Unitario',
+                'D009_Valor_Custo_Medio_Unitario',
+                'D009_Valor_Custo_Ultima_Compra',
+                'D009_Valor_Custo_Tabela',
+                'D009_Valor_Custo_Importado',
+                'D009_Preco_Loja_Real',
+                'D009_Data_Atualizacao_Preco_Tabela',
+                'D009_Data_Ultima_Venda',
+                'D009_Quantidade_Estoque_Liquido',
+                'D009_Quantidade_Estoque_Loja',
+                'D009_Quantidade_Estoque_Fora',
+                'D009_Quantidade_Estoque_Similar',
+                'D009_Quantidade_Estoque',
+                'D009_Quantidade_OC',
+                'Pedido',
+            )
             ->definicao();
-        // Preço, estoque e marca estão na D009 e na D049. A gravação só escreve a D001;
-        // o desktop recebe o resto como somente leitura.
-        foreach ($definicao->campos as $id => $campo) {
-            if (is_array($campo) && !str_starts_with((string) $id, 'D001_')) {
-                $definicao->campos[$id]['readonly'] = true;
-            }
-        }
-        return $definicao;
     }
 }
