@@ -53,6 +53,7 @@ final class Grade implements Parte
             ->filtro('D018_UF', 'UF')
             ->filtro('D022_CNPJ', 'CNPJ')
             ->filtro('D022_CPF', 'CPF')
+            ->filtroObrigatorio()
             ->definicao();
     }
 }

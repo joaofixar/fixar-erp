@@ -34,6 +34,7 @@ final class Grade implements Parte
             ->filtro('D020_Nome_Cidade', 'Cidade')
             ->filtro('D117_Cep', 'CEP')
             ->filtro('D117_Observacao', 'Observacao')
+            ->filtroObrigatorio()
             ->definicao();
     }
 }

@@ -14,6 +14,7 @@ exigir($status === 403, 'sem a C029 4 a tela recusa');
 
 [$status, $lista] = pedirJson('cad', 'agenda', permissoes: array(4));
 exigir($status === 200 && array_column($lista['colunas'], 'id') === array('D117_Id', 'D117_Nome', 'D117_Telefone', 'D117_Email', 'D117_Endereco', 'D018_Estado', 'D020_Nome_Cidade', 'D117_Cep', 'D117_Observacao'), 'a lista leva as colunas');
+exigir(($lista['pedeFiltro'] ?? '') !== '' && ($lista['linhas'] ?? null) === array(), 'a agenda pede o filtro antes de consultar');
 
 [$status, $ficha] = pedirJson('cad', 'agenda', 'form', permissoes: array(4));
 exigir($status === 200 && array_column($ficha['campos'], 'id') === array('D117_Nome', 'D117_DDD_Telefone', 'D117_Telefone', 'D117_Email', 'D117_Cep', 'D117_Endereco', 'D117_D018_Id', 'D117_D020_Id', 'D117_Observacao'), 'a ficha leva os campos');

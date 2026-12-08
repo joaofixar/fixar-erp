@@ -48,7 +48,9 @@ exigir($enviar(array('D022_Flag_Pessoa_Fisica_Juridica' => 'J', 'D022_Cnpj' => '
 [, $lista] = pedirJson('cad', 'transportadoras', permissoes: array(2));
 exigir(array_column($lista['comandos'] ?? array(), 'onde', 'nome') === array('inativar' => 'selecao'), 'a lista tem Inativar, nas linhas marcadas');
 exigir(array_column($lista['abas'] ?? array(), 'rotulo', 'id') === array('' => 'Transportadoras', 'inativas' => 'Inativas'), 'a lista tem a aba Inativas');
-[, $inativas, $banco] = pedirJson('cad', 'transportadoras', 'lista/inativas', permissoes: array(2));
+// A lista só consulta depois de algum filtro (Grade::filtroObrigatorio).
+exigir(($lista['pedeFiltro'] ?? '') !== '' && ($lista['linhas'] ?? null) === array(), 'a lista pede o filtro antes de consultar');
+[, $inativas, $banco] = pedirJson('cad', 'transportadoras', 'lista/inativas', query: 'D022_Nome_Empresa=TESTE', permissoes: array(2));
 exigir(array_column($inativas['comandos'] ?? array(), 'nome') === array('reativar'), 'a aba Inativas tem Reativar');
 exigir(str_contains($banco->ultima('FROM D022'), "D022A_Flag_Ativo = 'N'"), 'a aba Inativas so le as inativas (grid.php:232)');
 
