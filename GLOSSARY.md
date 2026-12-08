@@ -88,6 +88,10 @@ _Avoid_: perfil, empresa
 Conjunto de permissões de um usuário dentro de uma empresa. O perfil local abre todas as telas do Hardness.
 _Avoid_: usuário, empresa
 
+**Sessão**:
+O período em que um usuário está dentro do FX ERP, do login até sair ou expirar. Guarda a empresa escolhida no login; trocar de empresa é entrar de novo.
+_Avoid_: login
+
 **Shell**:
 O desktop logado em volta da área de trabalho. Reúne a marca, a empresa, o menu, o usuário e as abas.
 _Avoid_: menu, paleta, tema

@@ -13,16 +13,22 @@ foreach ($autoload as $caminhoAutoload) {
     }
 }
 
-use Fx\Framework\Banco\Mysqli as BancoMysqli;
+use Fx\Framework\Banco\Configuracao;
 use Fx\Framework\Rota\Tela;
 use Fx\Framework\Seguranca\Permissoes;
+use Fx\Framework\Seguranca\Sessao;
 
 if (session_status() !== PHP_SESSION_ACTIVE) {
     session_start();
 }
 
-$temEmpresa = !empty($_SESSION['Empresa_Atual']);
-// O Hardness guarda a conexão da base e os arquivos dela; o fx só lê dali.
+// O login ainda é do Hardness: o fx só lê a sessão dele (docs/adr/0023).
+$sessao = Sessao::doLegado($_SESSION);
+$temEmpresa = $sessao->temEmpresa();
+$empresa = $sessao->empresa;
+$perfil = $sessao->perfil;
+$usuario = $sessao->usuario;
+// Os arquivos da base continuam na pasta do Hardness: é dado, não código.
 $raiz = dirname(__DIR__) . '/hardness3';
 $banco = null;
 $query = (string) ($_SERVER['QUERY_STRING'] ?? '');
@@ -30,36 +36,19 @@ $modulo = (string) ($_GET['modulo'] ?? '');
 $tela = (string) ($_GET['tela'] ?? '');
 $nomeBanco = '';
 
-if ($temEmpresa && is_file($raiz . '/bibliotecas/confUsuario.php')) {
-    require $raiz . '/bibliotecas/confUsuario.php';
-    if (
-        isset($confUsuario['dbHost'], $confUsuario['dbUser'], $confUsuario['dbPass'], $confUsuario['dbDatabase'])
-        && class_exists('mysqli')
-    ) {
-        mysqli_report(MYSQLI_REPORT_OFF);
-        $conexao = @new mysqli(
-            (string) $confUsuario['dbHost'],
-            (string) $confUsuario['dbUser'],
-            (string) $confUsuario['dbPass'],
-            (string) $confUsuario['dbDatabase']
-        );
-        if ($conexao->connect_errno === 0) {
-            $conexao->set_charset('utf8mb4');
-            $banco = new BancoMysqli($conexao);
-            $nomeBanco = (string) $confUsuario['dbDatabase'];
-        }
-    }
+$configuracaoBanco = Configuracao::doAmbiente(getenv());
+if ($temEmpresa && $configuracaoBanco !== null) {
+    $banco = $configuracaoBanco->conectar();
+    $nomeBanco = $banco !== null ? $configuracaoBanco->nome : '';
 }
 
-$perfil = isset($_SESSION['Perfil_Usuario']) ? (int) $_SESSION['Perfil_Usuario'] : 0;
-$usuario = isset($_SESSION['Usuario_Atual']) ? (int) $_SESSION['Usuario_Atual'] : 0;
 $permissoes = Permissoes::doPerfil($banco, $perfil, $usuario);
 
 $diretorioDados = '';
 $diretorioPilha = '';
 $diretorioEntregas = '';
 $telaConhecida = preg_match('/^[a-z0-9]+$/', $modulo) === 1 && preg_match('/^[a-z0-9]+$/', $tela) === 1;
-if ($nomeBanco !== '' && preg_match('/^[A-Za-z0-9_]+$/', $nomeBanco) === 1 && $telaConhecida) {
+if ($nomeBanco !== '' && $telaConhecida) {
     $diretorioDados = $raiz . '/dados_usuarios/' . $nomeBanco;
     if ($usuario > 0) {
         $baseFx = $diretorioDados . '/fx';
@@ -78,13 +67,12 @@ foreach ($_FILES as $campoEnvio => $envioDoCampo) {
     }
 }
 
-$empresa = (int) ($_SESSION['Empresa_Atual'] ?? 0);
 $hardness = array(
     'C031' => array(),
     'empresaAtual' => $empresa,
     'usuarioAtual' => $usuario,
     'ip' => (string) ($_SERVER['REMOTE_ADDR'] ?? ''),
-    'nivelAlcada' => (int) ($_SESSION['nivelAlcadaUsuarioSistema'] ?? 0),
+    'nivelAlcada' => $sessao->alcada,
 );
 if ($banco !== null && $empresa > 0) {
     $configuracoes = $banco->consultar('SELECT C031_Campo, C031_Valor FROM C031 WHERE C031_C004_Id = ' . $empresa);

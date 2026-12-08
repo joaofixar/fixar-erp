@@ -4,6 +4,12 @@ services:
     build: ./infra/docker/php
     ports:
       - "8080:80"
+    # A conexão do fx (docs/adr/0023); a mesma base e o mesmo usuário do serviço db.
+    environment:
+      FX_DB_HOST: db
+      FX_DB_NOME: fixar
+      FX_DB_USUARIO: fixar
+      FX_DB_SENHA: fixar
     volumes:
       - ./src:/var/www/html
       # O que é nosso entra por cima do Hardness: a pasta servida em /fx/, as telas e o motor.
