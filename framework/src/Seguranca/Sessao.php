@@ -48,9 +48,11 @@ final readonly class Sessao
             . Literal::texto($login) . ' LIMIT 1'
         );
         $usuario = is_array($usuarios) ? ($usuarios[0] ?? null) : null;
+        // O usuário 63 é a conta especial e fica na porta do Hardness (ADR 0027).
         if (
             !is_array($usuario)
             || (string) ($usuario['C007_Ativo'] ?? '') !== 'S'
+            || (int) ($usuario['C007_Id'] ?? 0) === 63
             || !self::senhaConfere($senha, (string) ($usuario['C007_Senha'] ?? ''))
         ) {
             return new Recusa('Login ou senha inválidos.');

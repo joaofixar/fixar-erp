@@ -172,6 +172,10 @@ $recusaSuporte = Sessao::entrar($root, 'hard_ana', 'segredo', $naQuarta, '127.0.
 exigir($recusaSuporte instanceof Recusa, 'login hard_ nao abre a sessao');
 exigir($recusaSuporte->mensagem === 'Login ou senha inválidos.', 'login hard_ recebe a mesma recusa');
 
+$recusaEspecial = Sessao::entrar($root, 'ana', 'segredo', $naQuarta, '127.0.0.1');
+exigir($recusaEspecial instanceof Recusa, 'usuario 63 nao abre a sessao por outro nome');
+exigir($recusaEspecial->mensagem === 'Login ou senha inválidos.', 'usuario 63 recebe a mesma recusa');
+
 $semEmpresa = (new BancoFalso())
     ->quando('FROM C007', array(array(
         'C007_Id' => '7',
