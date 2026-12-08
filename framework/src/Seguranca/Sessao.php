@@ -8,7 +8,8 @@ use Fx\Framework\Literal;
 /**
  * A sessão do usuário: empresa, usuário, perfil e alçada, o instante em que abriu e o limite
  * de inatividade. doLegado lê o que a porta do Hardness gravou. entrar abre a sessão de um
- * usuário comum sem chamar código do Hardness (ADR 0021, ADR 0027).
+ * usuário comum sem chamar código do Hardness (ADR 0021, ADR 0027). trocarEmpresa devolve
+ * outra sessão na empresa pedida, com o perfil da ligação.
  */
 final readonly class Sessao
 {
@@ -254,5 +255,67 @@ final readonly class Sessao
             $instante,
             $this->limite,
         );
+    }
+
+    /**
+     * Outra sessão na empresa pedida. A rota empresa do legado grava Empresa_Atual e, quando
+     * o perfil muda, Perfil_Usuario com o C021 da ligação C019. O instante, o limite e o
+     * horário de origem ficam. Sem ligação, a origem não muda.
+     */
+    public function trocarEmpresa(Conexao $conexao, int $empresa): self|Recusa
+    {
+        $ligacao = $this->ligacaoComEmpresa($conexao, $empresa);
+        if (!is_array($ligacao)) {
+            return new Recusa('Você não tem acesso a esta empresa.');
+        }
+        return new self(
+            (int) $ligacao['C019_C004_Id'],
+            $this->usuario,
+            self::perfilDaLigacao($ligacao),
+            $this->alcada,
+            $this->abertaEm,
+            $this->limite,
+        );
+    }
+
+    /**
+     * A ligação deste usuário com a empresa. A consulta pode trazer as outras ligações;
+     * vale a linha cujo id é o pedido. Sem essa linha, não há ligação.
+     *
+     * @return array<string, mixed>|null
+     */
+    private function ligacaoComEmpresa(Conexao $conexao, int $empresa): ?array
+    {
+        if ($empresa <= 0) {
+            return null;
+        }
+        $linhas = $conexao->consultar(
+            'SELECT C019_C004_Id, C019_C021_Id, C021_Id FROM C019'
+            . ' LEFT JOIN C021 ON C021_Id = C019_C021_Id WHERE C019_C007_Id = ' . $this->usuario
+            . ' AND C019_C004_Id = ' . $empresa
+        );
+        if (!is_array($linhas)) {
+            return null;
+        }
+        foreach ($linhas as $linha) {
+            if ((int) ($linha['C019_C004_Id'] ?? 0) === $empresa) {
+                return $linha;
+            }
+        }
+        return null;
+    }
+
+    /**
+     * O perfil que a rota grava: o C021 da ligação. Sem a linha de perfil, o id que a ligação guarda.
+     *
+     * @param array<string, mixed> $ligacao
+     */
+    private static function perfilDaLigacao(array $ligacao): int
+    {
+        $peloPerfil = $ligacao['C021_Id'] ?? null;
+        if ($peloPerfil !== null && $peloPerfil !== '') {
+            return (int) $peloPerfil;
+        }
+        return (int) ($ligacao['C019_C021_Id'] ?? 0);
     }
 }
