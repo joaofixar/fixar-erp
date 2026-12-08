@@ -14130,9 +14130,10 @@ function emTexto(dados) {
 function fonteHttp(rota) {
   return {
     id: rota,
-    lista: (filtro, pagina, aba = "", ordem = "") => pedir(
+    // ordem ausente: vale a gravada. ordem vazia: esta leitura pede a ordem da tela.
+    lista: (filtro, pagina, aba = "", ordem) => pedir(
       Lista,
-      rota + (aba ? "lista/" + encodeURIComponent(aba) + "/" : "") + consulta({ ...filtro, pagina: String(pagina), ...ordem ? { ordem } : {} })
+      rota + (aba ? "lista/" + encodeURIComponent(aba) + "/" : "") + consulta({ ...filtro, pagina: String(pagina), ...ordem !== void 0 ? { ordem } : {} })
     ),
     gravarArranjo(aba, arranjo) {
       const corpo = new URLSearchParams();
@@ -17360,7 +17361,9 @@ function arranjoInicial(lista) {
   return { ordem: lista.ordem ?? "", colunas: lista.colunas.map((coluna) => coluna.id), escondidas: [] };
 }
 function alternarOrdem(atual, id) {
-  return atual === id ? "-" + id : id;
+  if (atual === id) return "-" + id;
+  if (atual === "-" + id) return "";
+  return id;
 }
 function esconderColuna(arranjo, id) {
   const visiveis = arranjo.colunas.filter((coluna) => !arranjo.escondidas.includes(coluna));
@@ -17603,6 +17606,12 @@ function versaoAtual(fonte, aba) {
 function avancarVersao(fonte, aba) {
   versaoDaLista.set(fonte.id + "\0" + aba, versaoAtual(fonte, aba) + 1);
 }
+var CHAVE_DA_ORDEM_DA_TELA = "ordem-da-tela";
+function chaveDaOrdem(ordem) {
+  if (ordem === void 0) return "";
+  if (ordem === "") return CHAVE_DA_ORDEM_DA_TELA;
+  return ordem;
+}
 function mesmoArranjo(um, outro) {
   return um !== null && um.ordem === outro.ordem && um.colunas.join("\0") === outro.colunas.join("\0") && um.escondidas.join("\0") === outro.escondidas.join("\0");
 }
@@ -17639,7 +17648,7 @@ function ListaDaAba({ fonte, aba = "", naAba = false, selo, tomarFoco = true, ho
     });
   }
   const consulta2 = useQuery({
-    queryKey: [...GUARDADO.lista(fonte), aba, filtro, pagina, ordemPedida ?? "", versao],
+    queryKey: [...GUARDADO.lista(fonte), aba, filtro, pagina, chaveDaOrdem(ordemPedida), versao],
     queryFn: () => fonte.lista(filtro, pagina, aba, ordemPedida),
     // Enquanto a página nova não chega, a anterior continua na tela.
     placeholderData: keepPreviousData

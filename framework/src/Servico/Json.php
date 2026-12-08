@@ -25,7 +25,7 @@ use Fx\Framework\Tela\Filha;
  *   GET   lista/{nome}/         a lista de uma aba ao lado da principal (Tela\Base::abasDaLista)
  *   POST  lista/{nome}/         grava o arranjo dessa aba
  *         A lista aceita ordem={id da coluna} ou ordem=-{id} (decrescente), nas colunas ordenaveis.
- *         Sem ordem no pedido, vale a do arranjo, se a coluna ainda ordenar.
+ *         ordem= vazio pede a ordem da tela nesta resposta. Sem o parâmetro, vale a do arranjo.
  *   GET   csv/, lista/{nome}/csv/   a lista inteira em CSV, sem paginar (Json::csv; responde text/csv),
  *         com as colunas visíveis do arranjo de quem está na sessão
  *   GET   form/?acaoId=         o formulário, com o registro ou os valores iniciais
@@ -236,7 +236,12 @@ final class Json
         }
         $definicao = Pilha::aplicar($definicao, $contexto->camadas);
         $gravada = Arranjo::ler($contexto, $tela->chaveDaLista($aba));
-        return array($definicao, $gravada, Arranjo::ordemEmUso($definicao, Consulta::valor($query, 'ordem'), $gravada));
+        $valores = Consulta::valores($query);
+        $bruta = $valores['ordem'] ?? null;
+        $pedida = is_string($bruta) ? $bruta : '';
+        // ordem= (string vazia) é a terceira ativação: esta resposta volta à ordem da tela.
+        $pedeOrdemDaTela = is_string($bruta) && trim($bruta) === '';
+        return array($definicao, $gravada, Arranjo::ordemEmUso($definicao, $pedida, $gravada, $pedeOrdemDaTela));
     }
 
     /** POST na rota da lista: grava o arranjo inteiro, ou apaga quando o corpo pede restaurar. */

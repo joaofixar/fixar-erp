@@ -263,7 +263,8 @@ export type Fonte = {
   // O que distingue esta tela das outras: a rota dela. É a chave do que fica guardado.
   id: string;
   // aba: a lista de uma aba ao lado da principal; vazia, a principal.
-  // ordem: a coluna pela qual ordenar ("-id" é decrescente). Sem ela, vale o arranjo.
+  // ordem: a coluna pela qual ordenar ("-id" é decrescente). Vazia, esta leitura pede a
+  // ordem da tela. Sem ela, vale o arranjo.
   lista(filtro: ValoresDoFiltro, pagina: number, aba?: string, ordem?: string): Promise<Lista>;
   // Grava o arranjo inteiro desta conta, ou apaga quando restaurar. A conta é a da sessão.
   gravarArranjo?(aba: string, arranjo: Arranjo | { restaurar: true }): Promise<GravacaoDoArranjo>;

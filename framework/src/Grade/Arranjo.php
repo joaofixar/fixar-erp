@@ -79,14 +79,18 @@ final class Arranjo
     }
 
     /**
-     * A ordem das linhas que esta resposta usa. A do pedido, se a coluna ordena; senão a gravada,
-     * se ainda ordena; senão vazia, e a lista fica na ordem da tela.
+     * A ordem das linhas que esta resposta usa. A do pedido, se a coluna ordena. ordem= vazio
+     * pede a ordem da tela nesta resposta e não cai na gravada. Sem o parâmetro, vale a gravada,
+     * se a coluna ainda ordena; senão vazia, e a lista fica na ordem da tela.
      *
      * @param array{ordem: string, colunas: list<string>, escondidas: list<string>}|null $gravada
      */
-    public static function ordemEmUso(Definicao $definicao, string $pedida, ?array $gravada): string
+    public static function ordemEmUso(Definicao $definicao, string $pedida, ?array $gravada, bool $pedeOrdemDaTela = false): string
     {
         $pedida = trim($pedida);
+        if ($pedeOrdemDaTela && $pedida === '') {
+            return '';
+        }
         if (Sql::ordem($definicao, $pedida) !== '') {
             return $pedida;
         }

@@ -170,7 +170,8 @@ export function itens(opcoes: { podeIncluir: boolean } = { podeIncluir: false })
         colunas: [
           { id: "codigo", rotulo: "Código", tipo: "numero", estreita: true, ordenavel: true },
           { id: "descricao", rotulo: "Descrição", tipo: "texto", ordenavel: true },
-          { id: "unidade", rotulo: "Un.", tipo: "texto", estreita: true, ordenavel: true },
+          // A tela não deixa ordenar esta coluna (colunaOrdenar false no servidor).
+          { id: "unidade", rotulo: "Un.", tipo: "texto", estreita: true },
           { id: "grupo", rotulo: "Grupo", tipo: "texto", ordenavel: true },
           { id: "preco", rotulo: "Preço", tipo: "numero", ordenavel: true, total: soma.toFixed(2) },
           { id: "saldo", rotulo: "Saldo", tipo: "numero", ordenavel: true },

@@ -337,6 +337,45 @@ namespace {
     $semGravar = Rota::atender(false, new BancoFalso(), '', '', array('restaurar' => '1'), modulo: 'tst', tela: 'tst020', formato: 'json', envio: true);
     exigir($semLista['status'] === 401 && $semGravar['status'] === 401 && $semLista['corpo'] === $semGravar['corpo'], 'sem sessao, ler e gravar recusam como a lista');
 
+    // A terceira ativação grava a ordem vazia. A lista e o CSV voltam à ordem da tela,
+    // e a ordem das colunas e as escondidas ficam.
+    $semOrdem = array(
+        'ordem' => '',
+        'colunas' => '["X020_Cidade","X020_Id","X020_Valor","X020_Nome"]',
+        'escondidas' => '["X020_Valor"]',
+    );
+    $banco = $bancoDaLista($semOrdem);
+    [, $lista] = $pedir('', '', array(), false, $banco);
+    exigir(!isset($lista['ordem']) && !isset($lista['arranjo']['ordem']), 'ordem vazia nao vem no json: ' . json_encode($lista['ordem'] ?? null));
+    exigir(str_contains($banco->ultima('LIMIT'), 'ORDER BY X020_Id LIMIT'), 'sem ordem da pessoa a lista abre na ordem da tela: ' . $banco->ultima('LIMIT'));
+    exigir(($lista['arranjo']['colunas'] ?? null) === array('X020_Cidade', 'X020_Id', 'X020_Valor', 'X020_Nome'), 'a ordem das colunas fica');
+    exigir(($lista['arranjo']['escondidas'] ?? null) === array('X020_Valor'), 'a coluna escondida fica');
+    $banco = $bancoDaLista($semOrdem);
+    $resposta = $csv($banco, 'csv', '');
+    exigir($resposta['corpo'] === "Cidade,Código,Nome\nPoa,1,Ana", 'sem ordem da pessoa o csv sai na ordem da tela e nas colunas da pessoa: ' . $resposta['corpo']);
+    exigir(str_contains($banco->ultima('ORDER BY X020_Id'), 'ORDER BY X020_Id') && !str_contains($banco->ultima('ORDER BY X020_Id'), 'LIMIT'), 'o csv nao pagina e nao usa ordem de coluna: ' . $banco->ultima('ORDER BY X020_Id'));
+
+    // A crescente gravada, igual à da tela, continua na resposta: o ícone aparece.
+    $banco = $bancoDaLista(array('ordem' => 'X020_Id', 'colunas' => '["X020_Id","X020_Nome","X020_Valor","X020_Cidade"]', 'escondidas' => '[]'));
+    [, $lista] = $pedir('', '', array(), false, $banco);
+    exigir(($lista['ordem'] ?? '') === 'X020_Id' && str_contains($banco->ultima('LIMIT'), 'ORDER BY 1 ASC'), 'a ordem da pessoa vale mesmo quando coincide com a da tela: ' . $banco->ultima('LIMIT'));
+
+    // ordem= vazio nesta resposta pede a ordem da tela, mesmo com outra gravada.
+    $banco = $bancoDaLista($gravado);
+    [, $lista] = $pedir('', 'ordem=', array(), false, $banco);
+    exigir(!isset($lista['ordem']) && !isset($lista['arranjo']['ordem']), 'ordem vazia no pedido devolve a ordem da tela: ' . json_encode($lista['ordem'] ?? null));
+    exigir(str_contains($banco->ultima('LIMIT'), 'ORDER BY X020_Id LIMIT'), 'e o sql e o da tela: ' . $banco->ultima('LIMIT'));
+    exigir(($lista['arranjo']['colunas'] ?? null) === array('X020_Cidade', 'X020_Id', 'X020_Valor', 'X020_Nome'), 'pedir a ordem da tela nao mexe nas colunas');
+    exigir(($lista['arranjo']['escondidas'] ?? null) === array('X020_Valor'), 'pedir a ordem da tela nao mexe nas escondidas');
+
+    // Gravar sem ordem apaga a ordem e preserva colunas e escondidas. A gravação seguinte vale.
+    $banco = $bancoDaLista();
+    $pedir('', '', array('ordem' => '-X020_Cidade', 'colunas' => array('X020_Cidade', 'X020_Id', 'X020_Nome', 'X020_Valor'), 'escondidas' => array('X020_Id')), true, $banco);
+    $pedir('', '', array('colunas' => array('X020_Cidade', 'X020_Id', 'X020_Nome', 'X020_Valor'), 'escondidas' => array('X020_Id')), true, $banco);
+    $ultima = $banco->passos[1] ?? '';
+    exigir(str_contains($ultima, ", ''") && !str_contains($ultima, '-X020_Cidade'), 'a terceira ativacao grava a ordem vazia: ' . $ultima);
+    exigir(str_contains($ultima, '["X020_Cidade","X020_Id","X020_Nome","X020_Valor"]') && str_contains($ultima, '["X020_Id"]'), 'e nao mexe nas colunas nem nas escondidas: ' . $ultima);
+
     // A gravação que a base recusa volta erro e não deixa passo.
     $falha = $bancoDaLista();
     $falha->recusar = array('INSERT INTO fx_arranjo_grade');

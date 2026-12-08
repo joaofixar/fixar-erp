@@ -146,6 +146,16 @@ function avancarVersao(fonte: Fonte, aba: string): void {
   versaoDaLista.set(fonte.id + "\0" + aba, versaoAtual(fonte, aba) + 1);
 }
 
+// A pré-leitura da principal usa "". A terceira ativação pede a ordem da tela e não
+// reaproveita a página lida com a ordem gravada, então a chave dela é outra.
+const CHAVE_DA_ORDEM_DA_TELA = "ordem-da-tela";
+
+function chaveDaOrdem(ordem: string | undefined): string {
+  if (ordem === undefined) return "";
+  if (ordem === "") return CHAVE_DA_ORDEM_DA_TELA;
+  return ordem;
+}
+
 function mesmoArranjo(um: ArranjoLocal | null, outro: ArranjoLocal): boolean {
   return (
     um !== null &&
@@ -165,7 +175,8 @@ function ListaDaAba({ fonte, aba = "", naAba = false, selo, tomarFoco = true, ho
 
   const [filtro, setFiltro] = React.useState<ValoresDoFiltro>({});
   const [pagina, setPagina] = React.useState(1);
-  // undefined: o pedido não traz ordem, e vale a gravada ou a da tela. Com valor, o pedido usa essa.
+  // undefined: o pedido não traz ordem, e vale a gravada ou a da tela. "" pede a ordem da
+  // tela nesta leitura (a terceira ativação). Com coluna, o pedido usa essa.
   const [ordemPedida, setOrdemPedida] = React.useState<string | undefined>(undefined);
   const [versao, setVersao] = React.useState(() => versaoAtual(fonte, aba));
   const [arranjo, setArranjo] = React.useState<ArranjoLocal | null>(null);
@@ -197,7 +208,7 @@ function ListaDaAba({ fonte, aba = "", naAba = false, selo, tomarFoco = true, ho
   }
 
   const consulta = useQuery({
-    queryKey: [...GUARDADO.lista(fonte), aba, filtro, pagina, ordemPedida ?? "", versao],
+    queryKey: [...GUARDADO.lista(fonte), aba, filtro, pagina, chaveDaOrdem(ordemPedida), versao],
     queryFn: () => fonte.lista(filtro, pagina, aba, ordemPedida),
     // Enquanto a página nova não chega, a anterior continua na tela.
     placeholderData: keepPreviousData,

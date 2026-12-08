@@ -19,9 +19,12 @@ export function arranjoInicial(lista: Lista): ArranjoLocal {
   return { ordem: lista.ordem ?? "", colunas: lista.colunas.map((coluna) => coluna.id), escondidas: [] };
 }
 
-// A primeira ativação é crescente; a seguinte, decrescente. Outra coluna recomeça crescente.
+// Crescente, decrescente, e a terceira ativação da mesma coluna devolve a ordem da tela.
+// Outra coluna recomeça crescente. Vazio é a ordem da tela, sem ícone.
 export function alternarOrdem(atual: string, id: string): string {
-  return atual === id ? "-" + id : id;
+  if (atual === id) return "-" + id;
+  if (atual === "-" + id) return "";
+  return id;
 }
 
 export function esconderColuna(arranjo: ArranjoLocal, id: string): ArranjoLocal | null {

@@ -61,12 +61,13 @@ function emTexto(dados: FormData): URLSearchParams {
 export function fonteHttp(rota: string): Fonte {
   return {
     id: rota,
-    lista: (filtro, pagina, aba = "", ordem = "") =>
+    // ordem ausente: vale a gravada. ordem vazia: esta leitura pede a ordem da tela.
+    lista: (filtro, pagina, aba = "", ordem?: string) =>
       pedir(
         Lista,
         rota +
           (aba ? "lista/" + encodeURIComponent(aba) + "/" : "") +
-          consulta({ ...filtro, pagina: String(pagina), ...(ordem ? { ordem } : {}) }),
+          consulta({ ...filtro, pagina: String(pagina), ...(ordem !== undefined ? { ordem } : {}) }),
       ),
     gravarArranjo(aba, arranjo) {
       const corpo = new URLSearchParams();
