@@ -51,6 +51,14 @@ exigir(Configuracao::doAmbiente(array('FX_DB_NOME' => '../x') + $ambiente) === n
 // A senha pode ser vazia, como no MariaDB sem senha.
 exigir(Configuracao::doAmbiente(array('FX_DB_SENHA' => '') + $ambiente) !== null, 'senha vazia vale');
 
+// As duas subidas, a local e a do Coolify, passam as quatro variáveis ao serviço web.
+foreach (array('docker-compose.yml', 'docker-compose.prod.yml') as $subida) {
+    $texto = (string) file_get_contents(dirname(__DIR__, 2) . '/' . $subida);
+    foreach (array_keys($ambiente) as $variavel) {
+        exigir(str_contains($texto, $variavel . ':'), "{$subida} define {$variavel}");
+    }
+}
+
 // O ponto de entrada não lê mais o $_SESSION nem o confUsuario.php do Hardness.
 $entrada = (string) file_get_contents(dirname(__DIR__, 2) . '/backend/publico/tela.php');
 exigir(!str_contains($entrada, "\$_SESSION['"), 'o tela.php nao le chave do $_SESSION');
