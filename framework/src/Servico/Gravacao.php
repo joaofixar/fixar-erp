@@ -32,6 +32,8 @@ final class Gravacao
 
     /**
      * @param array{nome?: string, origem?: string}|null $arquivo o arquivo enviado, já conferido pelo PHP
+     * @param bool $emLote quem chama abriu a transação e a fecha (o editar todos da grade): aqui não se
+     *                     inicia, confirma nem desfaz, e a auditoria volta em Resultado::$auditoria para depois do commit
      */
     public static function executar(
         Base $tela,
@@ -41,6 +43,7 @@ final class Gravacao
         array $post,
         bool $gravar,
         ?array $arquivo,
+        bool $emLote = false,
     ): Resultado {
         $definicao = Pilha::aplicar($definicao, $contexto->camadas);
         $regras = $tela->regras();
@@ -96,20 +99,20 @@ final class Gravacao
         if ($errosDaTela !== array()) {
             return new Resultado($definicao, $pedido, $errosDaTela);
         }
-        if ($banco === null || !$banco->iniciar()) {
+        if ($banco === null || (!$emLote && !$banco->iniciar())) {
             return new Resultado($definicao, $pedido, array('_banco' => self::FALHA_BANCO));
         }
         $inserindo = $pedido->acaoId === null || $pedido->acaoId === '';
         $antes = $inserindo ? array() : self::registroAtual($banco, $definicao, (string) $pedido->acaoId);
         $idExecutado = $banco->executar($resposta->sql);
         if ($idExecutado === false || ($inserindo && ($idExecutado === '' || $idExecutado === '0'))) {
-            return self::desfazer($banco, $definicao, $pedido);
+            return self::desfazer($banco, $definicao, $pedido, $emLote);
         }
         $id = $inserindo ? (string) $idExecutado : (string) $pedido->acaoId;
         $gatilhos = $inserindo ? $regras->depoisDeIncluir($contexto, $id) : $regras->depoisDeAlterar($contexto, $id);
         foreach ($gatilhos as $gatilho) {
             if ($banco->executar($gatilho) === false) {
-                return self::desfazer($banco, $definicao, $pedido);
+                return self::desfazer($banco, $definicao, $pedido, $emLote);
             }
         }
         $depois = self::registroAtual($banco, $definicao, $id);
@@ -120,7 +123,7 @@ final class Gravacao
                 return new Resultado($definicao, $pedido, array('_arquivo' => $falha));
             }
         }
-        if (!$banco->confirmar()) {
+        if (!$emLote && !$banco->confirmar()) {
             $banco->desfazer();
             return new Resultado($definicao, $pedido, array('_banco' => self::FALHA_BANCO));
         }
@@ -135,6 +138,9 @@ final class Gravacao
             $contexto->usuario,
             $contexto->ip,
         );
+        if ($emLote) {
+            return new Resultado($definicao, $pedido, gravou: true, id: $id, auditoria: $auditoria);
+        }
         if ($auditoria !== '') {
             $banco->executar($auditoria);
         }
@@ -149,9 +155,11 @@ final class Gravacao
         return Arquivo::guardar($origem, $regras->destinoArquivo($diretorio, $id, $nome, $registro)) ? null : Regras::FALHA_ARQUIVO;
     }
 
-    private static function desfazer(Conexao $banco, Definicao $definicao, Pedido $pedido): Resultado
+    private static function desfazer(Conexao $banco, Definicao $definicao, Pedido $pedido, bool $emLote = false): Resultado
     {
-        $banco->desfazer();
+        if (!$emLote) {
+            $banco->desfazer();
+        }
         $erro = $banco->erro();
         return new Resultado($definicao, $pedido, array('_banco' => $erro !== '' ? $erro : self::FALHA_BANCO));
     }

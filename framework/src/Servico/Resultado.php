@@ -18,6 +18,8 @@ final class Resultado
         public array $erros = array(),
         public bool $gravou = false,
         public string $id = '',
+        /** Em lote (Gravacao::executar $emLote): a T162 a gravar depois do commit. */
+        public string $auditoria = '',
     ) {
     }
 }

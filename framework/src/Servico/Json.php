@@ -32,6 +32,9 @@ use Fx\Framework\Tela\Filha;
  *                               leva a 'aba' e, na seleção, as 'chaves' marcadas; o campo
  *                               'arquivo' vem em multipart/form-data, com o id do campo
  *   POST  comando/excluir/      exclui o registro, se a tela exclui() (Servico\Exclusao)
+ *   POST  celula/, lista/{nome}/celula/   grava a célula editável: chave, campo, valor (Servico\Edicao)
+ *   POST  coluna/, lista/{nome}/coluna/   o editar todos, com os filtros da lista na query: campo,
+ *                               modo (valor, desconto, acrescimo), valor (Servico\Edicao)
  *   *     filha/{nome}/{chave}/...   a lista filha do registro {chave} (Tela\Base::filhas): os
  *                               mesmos caminhos acima, na tela filha, recortada por este registro
  *
@@ -65,6 +68,14 @@ final class Json
         }
         if ($primeira === '') {
             return $envio ? self::erro(405, 'A lista só se lê.') : self::lista($tela, $contexto, $query, '');
+        }
+        // A célula editável e o editar todos (Servico\Edicao), na lista principal ou numa aba.
+        $terceira = $partes[2] ?? '';
+        if ($envio && ($primeira === 'celula' || ($primeira === 'lista' && $segunda !== '' && $terceira === 'celula'))) {
+            return Edicao::celula($tela, $contexto, self::gradeDe($tela, $contexto, $primeira === 'lista' ? $segunda : ''), $post);
+        }
+        if ($envio && ($primeira === 'coluna' || ($primeira === 'lista' && $segunda !== '' && $terceira === 'coluna'))) {
+            return Edicao::coluna($tela, $contexto, self::gradeDe($tela, $contexto, $primeira === 'lista' ? $segunda : ''), $query, $post);
         }
         if ($primeira === 'lista' && $segunda !== '' && !$envio) {
             return self::lista($tela, $contexto, $query, $segunda);
@@ -237,6 +248,13 @@ final class Json
         }
         $recusa = self::recusaDeGravar($tela, $contexto, new Pedido($tela->rota() . 'form/'));
         $dados = Desenho::lista($tela, $definicao, $resposta, $pedido, $recusa);
+        // Quem não grava a ficha não edita a célula.
+        $editaveis = $recusa === null ? Edicao::editaveis($tela, $contexto, $definicao) : array();
+        foreach ($dados['colunas'] as $indice => $coluna) {
+            if (isset($editaveis[$coluna['id']])) {
+                $dados['colunas'][$indice]['editavel'] = $editaveis[$coluna['id']];
+            }
+        }
         $comandos = $tela->comandosDaLista($contexto, $aba);
         if ($comandos !== array()) {
             $dados['comandos'] = Desenho::comandos($comandos, $contexto);
