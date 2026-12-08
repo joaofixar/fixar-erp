@@ -11,7 +11,7 @@
 // volta para a célula. Com comando nas linhas marcadas, Espaço marca a linha; a marcação
 // vale para a página à vista e some quando o filtro, a página ou a ordem das linhas mudam.
 // O arranjo (ordem das linhas, ordem das colunas, colunas escondidas) fica nesta grade
-// enquanto ela está aberta: esconder, mostrar e mover desenham na hora e gravam sem
+// enquanto ela está aberta: esconder, mostrar, mover e soltar desenham na hora e gravam sem
 // outra consulta. Ordenar grava e pede a lista de novo, na página 1.
 import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
 import { getCoreRowModel, useReactTable, type ColumnDef, type VisibilityState } from "@tanstack/react-table";
@@ -29,7 +29,7 @@ import { Paginacao } from "../componentes/Paginacao";
 import { Tecla } from "../componentes/Tecla";
 import { Vazio } from "../componentes/Vazio";
 import type { CargaDaJanelaLivre } from "../livres/registro";
-import { alternarOrdem, arranjoInicial, esconderColuna, mostrarColuna, moverColuna, type ArranjoLocal } from "./arranjo";
+import { alternarOrdem, arranjoInicial, esconderColuna, mostrarColuna, moverColuna, soltarColuna, type ArranjoLocal } from "./arranjo";
 import { GUARDADO, mensagemDe, type CampoDoFiltro, type Coluna, type Comando, type Fonte, type Linha, type Lista, type ValoresDoFiltro } from "./contrato";
 import type { Hospede } from "./hospede";
 import { SessaoTerminada } from "./http";
@@ -526,6 +526,7 @@ function ListaDaAba({ fonte, aba = "", naAba = false, selo, tomarFoco = true, ho
           aoAbrir={(linha) => abrir(lista.linhas.find((lida) => lida.chave === linha.chave)?.abre ?? linha.chave)}
           marcadas={marca ? marcadas : undefined}
           aoMarcar={marca ? marcar : undefined}
+          aoSoltar={(id, indice) => aplicar(soltarColuna(vigente, id, indice))}
           vazio={vazioDaLista(lista.pedeFiltro, filtrado, limpar)}
         />
 

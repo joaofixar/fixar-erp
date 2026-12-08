@@ -1,6 +1,7 @@
 // A grade de dados do desktop. Cabeça fixa, linha na altura do passo de densidade, número
 // à direita com as casas alinhadas. O teclado é o do grade-primitivo. Com aoMarcar, a
-// primeira coluna marca linhas: Espaço na célula ou clique na caixa.
+// primeira coluna marca linhas: Espaço na célula ou clique na caixa. Com aoSoltar, o
+// rótulo arrasta: o ponteiro anda, a marca aparece no intervalo e soltar reordena.
 import { createParts } from "@ui-sdk/react/primitive";
 import * as React from "react";
 import { createPortal } from "react-dom";
@@ -76,6 +77,8 @@ type Props = {
   // O que aparece no lugar das linhas quando não há nenhuma.
   vazio?: React.ReactNode;
   controle?: React.Ref<ControleDaGrade>;
+  // Soltar o título no índice visível. Sem isto, o rótulo não arrasta.
+  aoSoltar?: (id: string, indice: number) => void;
 };
 
 const ALINHAR: Record<Alinhamento, string> = {
@@ -103,7 +106,36 @@ function Caixa({ marcada, parcial = false, rotulo, aoMudar }: { marcada: boolean
   );
 }
 
+const PASSO_DO_ARRASTE = 4;
 const MOTIVO_ULTIMA = "A grade precisa de ao menos uma coluna visível.";
+
+type MarcaDaQueda = { left: number; top: number; height: number };
+
+// O índice visível em que a coluna cai, e a marca no intervalo. Meio da coluna: passou, conta.
+// O intervalo da própria coluna não move. A coluna de marcar não entra nesta conta.
+function quedaNoPonto(rolagem: HTMLElement, id: string, x: number): { indice: number; marca: MarcaDaQueda } | null {
+  const caixas = [...rolagem.querySelectorAll<HTMLElement>("[data-fx-coluna]")].flatMap((th) => {
+    const coluna = th.dataset.fxColuna;
+    return coluna ? [{ id: coluna, caixa: th.getBoundingClientRect() }] : [];
+  });
+  const origem = caixas.findIndex((item) => item.id === id);
+  const primeira = caixas[0];
+  if (origem < 0 || !primeira) return null;
+  let bruto = 0;
+  for (const item of caixas) {
+    if (x > item.caixa.left + item.caixa.width / 2) bruto += 1;
+    else break;
+  }
+  const indice = bruto > origem ? bruto - 1 : bruto;
+  if (indice === origem) return null;
+  const referencia = bruto < caixas.length ? caixas[bruto]?.caixa.left : caixas[caixas.length - 1]?.caixa.right;
+  if (referencia === undefined) return null;
+  const topo = primeira.caixa.top;
+  return {
+    indice,
+    marca: { left: referencia, top: topo, height: Math.max(rolagem.getBoundingClientRect().bottom - topo, primeira.caixa.height) },
+  };
+}
 const MOTIVO_ESQUERDA = "Esta é a primeira coluna.";
 const MOTIVO_DIREITA = "Esta é a última coluna.";
 
@@ -168,12 +200,22 @@ function CaixaDaColuna({
   );
 }
 
+type ArrasteDoTitulo = {
+  aoMover: (id: string, x: number) => void;
+  aoSoltar: (id: string) => void;
+  aoCancelar: () => void;
+};
+
 // O título é um controle: ativar ordena. O menu cola na borda direita; a ordenação, quando
 // existe, fica imediatamente à esquerda dele. Colunas abre o painel de caixas.
-function TituloDaColuna({ coluna }: { coluna: ColunaDaGrade }) {
+// O arraste começa quando o ponteiro anda a partir do rótulo. O clique parado ordena.
+// O botão do menu não arrasta.
+function TituloDaColuna({ coluna, arraste }: { coluna: ColunaDaGrade; arraste?: ArrasteDoTitulo }) {
   const acoes = coluna.acoes;
   const menu = React.useRef<HTMLButtonElement>(null);
   const painel = React.useRef<HTMLDivElement>(null);
+  const inicio = React.useRef<{ x: number; y: number } | null>(null);
+  const arrastou = React.useRef(false);
   const [modo, setModo] = React.useState<"menu" | "colunas" | null>(null);
   const [lugar, setLugar] = React.useState({ top: 0, left: 0 });
 
@@ -264,7 +306,36 @@ function TituloDaColuna({ coluna }: { coluna: ColunaDaGrade }) {
       <button
         type="button"
         onClick={() => {
+          if (arrastou.current) {
+            arrastou.current = false;
+            return;
+          }
           if (acoes.ordenavel) acoes.aoOrdenar();
+        }}
+        onPointerDown={(evento) => {
+          if (!arraste || evento.button !== 0) return;
+          inicio.current = { x: evento.clientX, y: evento.clientY };
+          arrastou.current = false;
+          evento.currentTarget.setPointerCapture(evento.pointerId);
+        }}
+        onPointerMove={(evento) => {
+          const ponto = inicio.current;
+          if (!ponto || !arraste) return;
+          if (!arrastou.current && Math.hypot(evento.clientX - ponto.x, evento.clientY - ponto.y) < PASSO_DO_ARRASTE) return;
+          arrastou.current = true;
+          arraste.aoMover(coluna.id, evento.clientX);
+        }}
+        onPointerUp={(evento) => {
+          if (!inicio.current || !arraste) return;
+          inicio.current = null;
+          if (arrastou.current) arraste.aoSoltar(coluna.id);
+          if (evento.currentTarget.hasPointerCapture(evento.pointerId)) evento.currentTarget.releasePointerCapture(evento.pointerId);
+        }}
+        onPointerCancel={() => {
+          const foi = arrastou.current;
+          inicio.current = null;
+          arrastou.current = false;
+          if (foi) arraste?.aoCancelar();
         }}
         onKeyDown={(evento) => {
           if (evento.key === "ArrowDown") {
@@ -346,9 +417,32 @@ export function Grade({
   aoMarcar,
   vazio,
   controle,
+  aoSoltar,
 }: Props) {
   const prefixo = React.useId();
   const rolagem = React.useRef<HTMLDivElement>(null);
+  const queda = React.useRef<{ id: string; indice: number } | null>(null);
+  const [risca, setRisca] = React.useState<MarcaDaQueda | null>(null);
+  const arraste = React.useMemo<ArrasteDoTitulo | undefined>(() => {
+    if (!aoSoltar) return undefined;
+    return {
+      aoMover(id, x) {
+        const achada = rolagem.current ? quedaNoPonto(rolagem.current, id, x) : null;
+        queda.current = achada ? { id, indice: achada.indice } : null;
+        setRisca(achada?.marca ?? null);
+      },
+      aoSoltar(id) {
+        const destino = queda.current;
+        queda.current = null;
+        setRisca(null);
+        if (destino && destino.id === id) aoSoltar(id, destino.indice);
+      },
+      aoCancelar() {
+        queda.current = null;
+        setRisca(null);
+      },
+    };
+  }, [aoSoltar]);
   const marca = aoMarcar !== undefined;
   const temTotal = colunas.some((coluna) => coluna.total !== undefined);
   const quantas = marca ? linhas.filter((linha) => marcadas?.has(linha.chave)).length : 0;
@@ -406,6 +500,7 @@ export function Grade({
               <Titulo
                 key={coluna.id}
                 id={prefixo + "t:" + coluna.id}
+                data-fx-coluna={coluna.id}
                 aria-sort={
                   coluna.acoes?.ordenada === "asc"
                     ? "ascending"
@@ -421,7 +516,7 @@ export function Grade({
                   coluna.estreita && "tw:w-px",
                 )}
               >
-                <TituloDaColuna coluna={coluna} />
+                <TituloDaColuna coluna={coluna} arraste={coluna.acoes ? arraste : undefined} />
               </Titulo>
             ))}
           </Linha>
@@ -482,6 +577,17 @@ export function Grade({
           </tfoot>
         )}
       </Raiz>
+      {risca &&
+        createPortal(
+          <div
+            role="separator"
+            aria-orientation="vertical"
+            aria-label="A coluna cai aqui"
+            style={{ left: risca.left, top: risca.top, height: risca.height }}
+            className="tw:pointer-events-none tw:fixed tw:z-20 tw:w-0.5 tw:-translate-x-1/2 tw:bg-accent"
+          />,
+          document.body,
+        )}
       {linhas.length === 0 && !ocupada && vazio}
     </div>
   );

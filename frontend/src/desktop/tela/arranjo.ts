@@ -1,4 +1,4 @@
-// O arranjo que a grade segura enquanto está aberta. Esconder, mostrar e mover
+// O arranjo que a grade segura enquanto está aberta. Esconder, mostrar, mover e soltar
 // devolvem o arranjo novo; quem grava é a tela. A ordem das colunas inclui as escondidas.
 
 import type { Lista } from "./contrato";
@@ -51,4 +51,20 @@ export function moverColuna(arranjo: ArranjoLocal, id: string, direcao: Direcao)
   colunas[aqui] = outra;
   colunas[ali] = id;
   return { ...arranjo, colunas };
+}
+
+// Leva a coluna ao índice entre as visíveis, um passo de cada vez: a mesma troca do mover.
+// A escondida fica no lugar dela. A primeira não anda para a esquerda e a última não anda para a direita.
+export function soltarColuna(arranjo: ArranjoLocal, id: string, indice: number): ArranjoLocal | null {
+  const visiveis = arranjo.colunas.filter((coluna) => !arranjo.escondidas.includes(coluna));
+  const origem = visiveis.indexOf(id);
+  if (origem < 0 || indice < 0 || indice >= visiveis.length || indice === origem) return null;
+  const direcao: Direcao = indice < origem ? "esquerda" : "direita";
+  let atual: ArranjoLocal = arranjo;
+  for (let passo = 0; passo < Math.abs(indice - origem); passo++) {
+    const proximo = moverColuna(atual, id, direcao);
+    if (!proximo) return null;
+    atual = proximo;
+  }
+  return atual;
 }

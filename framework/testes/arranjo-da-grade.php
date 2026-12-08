@@ -438,6 +438,42 @@ namespace {
     $resposta = $csv($banco, 'csv', '');
     exigir($resposta['corpo'] === "Código,Cidade,Nome\n1,Poa,Ana", 'o csv pula a escondida e segue a ordem movida: ' . $resposta['corpo']);
 
+    // Soltar o título entre duas colunas: a mesma ordem do mover, pulando a escondida.
+    // Código sai da frente e cai depois de Cidade; Valor continua escondido no lugar dela.
+    [$status, $gravou, $banco] = $pedir('', '', array(
+        'ordem' => '-X020_Valor',
+        'colunas' => array('X020_Nome', 'X020_Cidade', 'X020_Valor', 'X020_Id'),
+        'escondidas' => array('X020_Valor'),
+    ), true, $bancoDaLista());
+    $sql = $banco->passos[0] ?? '';
+    exigir($status === 200 && ($gravou['ok'] ?? false) === true && str_contains($sql, '["X020_Nome","X020_Cidade","X020_Valor","X020_Id"]'), 'soltar grava a ordem, com a escondida no lugar: ' . $sql);
+    $solta = array(
+        'ordem' => '-X020_Valor',
+        'colunas' => '["X020_Nome","X020_Cidade","X020_Valor","X020_Id"]',
+        'escondidas' => '["X020_Valor"]',
+    );
+    $banco = $bancoDaLista($solta);
+    [, $lista] = $pedir('', '', array(), false, $banco);
+    exigir(($lista['arranjo']['colunas'] ?? null) === array('X020_Nome', 'X020_Cidade', 'X020_Valor', 'X020_Id'), 'abrir de novo mostra a ordem solta: ' . json_encode($lista['arranjo']['colunas'] ?? null));
+    exigir(($lista['arranjo']['escondidas'] ?? null) === array('X020_Valor'), 'a escondida continua no lugar dela');
+    $banco = $bancoDaLista($solta);
+    $resposta = $csv($banco, 'csv', '');
+    exigir($resposta['corpo'] === "Nome,Cidade,Código\nAna,Poa,1", 'o csv segue a ordem solta e pula a escondida: ' . $resposta['corpo']);
+    $banco = $bancoDaLista($solta);
+    [, $alheia] = $pedir('', '', array(), false, $banco, 8);
+    exigir(!isset($alheia['arranjo']) && str_contains($banco->ultima('fx_arranjo_grade'), 'usuario_id = 8'), 'outra conta nao ve a ordem solta');
+    $banco = $bancoDaLista($solta);
+    [, $aba] = $pedir('lista/inativas', '', array(), false, $banco);
+    exigir(($aba['arranjo']['colunas'][0] ?? '') === 'X020_Cidade', 'a aba nao usa a ordem solta da principal: ' . json_encode($aba['arranjo']['colunas'] ?? null));
+    [, , $banco] = $pedir('lista/inativas', '', array(
+        'colunas' => array('X020_Id', 'X020_Nome', 'X020_Cidade', 'X020_Valor'),
+        'escondidas' => array('X020_Valor'),
+    ), true, $bancoDaLista());
+    exigir(str_contains($banco->passos[0] ?? '', '/fx/tst/tst020/lista/inativas/') && str_contains($banco->passos[0] ?? '', '["X020_Id","X020_Nome","X020_Cidade","X020_Valor"]'), 'a aba grava a ordem solta na chave dela: ' . ($banco->passos[0] ?? ''));
+    $banco = $bancoDaLista($solta);
+    [, $filha] = $pedir('filha/contatos/5', '', array(), false, $banco);
+    exigir(($filha['arranjo']['colunas'] ?? null) === array('X022_Nome', 'X022_Id'), 'a filha nao usa a ordem solta do pai: ' . json_encode($filha['arranjo']['colunas'] ?? null));
+
     [$status, $apagou, $banco] = $pedir('', '', array('restaurar' => '1'), true, $bancoDaLista($movida));
     exigir($status === 200 && ($apagou['ok'] ?? false) === true && str_contains($banco->passos[0] ?? '', 'DELETE FROM fx_arranjo_grade'), 'restaurar apaga o que esconder e mover gravaram: ' . ($banco->passos[0] ?? ''));
     $banco = $bancoDaLista();
