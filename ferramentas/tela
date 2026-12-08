@@ -180,7 +180,7 @@ function grade(?\Fx\Framework\Definicao $legado, string $tabela, string $chave):
         if (isset($coluna['callback'])) {
             $linhas[] = '// ' . $valor . ': o legado formatava com ' . $coluna['callback'] . '(); aqui vai o valor da coluna.';
         }
-        $opcoes = array_intersect_key($coluna, array_flip(array('chavePrimaria', 'colunaAlinhar', 'colunaCasasDecimais', 'colunaExibir', 'colunaTipo')));
+        $opcoes = array_intersect_key($coluna, array_flip(array('chavePrimaria', 'colunaAlinhar', 'colunaCasasDecimais', 'colunaEditar', 'colunaEditarTodos', 'colunaExibir', 'colunaTipo')));
         if (!empty($opcoes['chavePrimaria']) && $valor !== $daLinha) {
             unset($opcoes['chavePrimaria']);
         }

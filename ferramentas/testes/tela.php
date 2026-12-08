@@ -90,15 +90,15 @@ exigir(
 );
 exigir(str_starts_with(extra('D073 x')[0], '// O extra do grid.php não se separou'), 'o que nao se separa vira comentario');
 
-// A grade leva as casas decimais da coluna, e o filtro 'text' do legado vira texto.
+// A grade leva as casas decimais e a edição da coluna, e o filtro 'text' do legado vira texto.
 $gradeFalsa = Fx\Framework\Definicao::grade(
-    array(array('colunaValor' => 'X1_Valor', 'colunaTitulo' => 'Valor', 'colunaCasasDecimais' => 2)),
+    array(array('colunaValor' => 'X1_Valor', 'colunaTitulo' => 'Valor', 'colunaCasasDecimais' => 2, 'colunaEditar' => true, 'colunaEditarTodos' => true)),
     'X1',
     '',
     array('X1_Tipo' => array('titulo' => 'Tipo', 'tipo' => 'text')),
 );
 $linhasDaGrade = implode("\n", Fx\Ferramentas\Tela\grade($gradeFalsa, 'X1', 'X1_Id')['linhas']);
-exigir(str_contains($linhasDaGrade, "->coluna('X1_Valor', 'Valor', array('colunaCasasDecimais' => 2))"), 'a coluna leva as casas: ' . $linhasDaGrade);
+exigir(str_contains($linhasDaGrade, "->coluna('X1_Valor', 'Valor', array('colunaCasasDecimais' => 2, 'colunaEditar' => true, 'colunaEditarTodos' => true))"), 'a coluna leva as casas e a edicao: ' . $linhasDaGrade);
 exigir(str_contains($linhasDaGrade, "->filtro('X1_Tipo', 'Tipo')"), "o filtro 'text' vira texto: " . $linhasDaGrade);
 
 // Tela que já existe, e tela sem C029 achada.
