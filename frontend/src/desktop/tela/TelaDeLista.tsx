@@ -412,9 +412,9 @@ function ListaDaAba({ fonte, aba = "", naAba = false, selo, tomarFoco = true, ho
   const filtrado = Object.keys(filtro).length > 0;
   const folhas = tabela.getVisibleLeafColumns();
   const idsVisiveis = folhas.map((folha) => folha.id);
-  const escondidas = vigente.escondidas.flatMap((id) => {
+  const colunasDoPainel = vigente.colunas.flatMap((id) => {
     const coluna = lista.colunas.find((item) => item.id === id);
-    return coluna ? [{ id, rotulo: coluna.rotulo }] : [];
+    return coluna ? [{ id, rotulo: coluna.rotulo, visivel: !vigente.escondidas.includes(id) }] : [];
   });
   const colunasDaGrade: ColunaDaGrade[] = folhas.flatMap((folha) => {
     const coluna = lista.colunas.find((item) => item.id === folha.id);
@@ -427,8 +427,8 @@ function ListaDaAba({ fonte, aba = "", naAba = false, selo, tomarFoco = true, ho
       aoOrdenar: () => ordenar(folha.id),
       podeEsconder: idsVisiveis.length > 1,
       aoEsconder: () => aplicar(esconderColuna(vigente, folha.id)),
-      escondidas,
-      aoMostrar: (id) => aplicar(mostrarColuna(vigente, id)),
+      colunas: colunasDoPainel,
+      aoAlternar: (id, visivel) => aplicar(visivel ? mostrarColuna(vigente, id) : esconderColuna(vigente, id)),
       podeMoverEsquerda: indice > 0,
       podeMoverDireita: indice >= 0 && indice < idsVisiveis.length - 1,
       aoMover: (direcao) => aplicar(moverColuna(vigente, folha.id, direcao)),

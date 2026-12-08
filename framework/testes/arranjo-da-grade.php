@@ -376,6 +376,77 @@ namespace {
     exigir(str_contains($ultima, ", ''") && !str_contains($ultima, '-X020_Cidade'), 'a terceira ativacao grava a ordem vazia: ' . $ultima);
     exigir(str_contains($ultima, '["X020_Cidade","X020_Id","X020_Nome","X020_Valor"]') && str_contains($ultima, '["X020_Id"]'), 'e nao mexe nas colunas nem nas escondidas: ' . $ultima);
 
+    // Esconder, mostrar, mover e restaurar: o json da lista, o csv e o que foi gravado.
+    // A coluna que a tela declara oculta não entra em nenhum dos três.
+    [$status, $gravou, $banco] = $pedir('', '', array(
+        'ordem' => '-X020_Valor',
+        'colunas' => array('X020_Cidade', 'X020_Id', 'X020_Valor', 'X020_Nome'),
+        'escondidas' => array('X020_Valor'),
+    ), true, $bancoDaLista());
+    $sql = $banco->passos[0] ?? '';
+    exigir($status === 200 && ($gravou['ok'] ?? false) === true, 'esconder grava: ' . json_encode($gravou));
+    exigir(str_contains($sql, '["X020_Cidade","X020_Id","X020_Valor","X020_Nome"]') && str_contains($sql, '["X020_Valor"]'), 'esconder guarda a coluna no lugar e na lista de escondidas: ' . $sql);
+    $escondida = array(
+        'ordem' => '-X020_Valor',
+        'colunas' => '["X020_Cidade","X020_Id","X020_Valor","X020_Nome"]',
+        'escondidas' => '["X020_Valor"]',
+    );
+    $banco = $bancoDaLista($escondida);
+    [, $lista] = $pedir('', '', array(), false, $banco);
+    exigir(array_column($lista['colunas'], 'id') === array('X020_Id', 'X020_Nome', 'X020_Valor', 'X020_Cidade'), 'esconder nao tira a coluna do json');
+    exigir(!in_array('X020_Cor', array_column($lista['colunas'], 'id'), true), 'a coluna oculta da tela continua de fora');
+    exigir(($lista['linhas'][0]['celulas'] ?? null) === array('1', 'Ana', '10', 'Poa'), 'a celula da escondida continua na resposta');
+    exigir(($lista['arranjo']['escondidas'] ?? null) === array('X020_Valor') && ($lista['arranjo']['colunas'][2] ?? '') === 'X020_Valor', 'a escondida fica no lugar dela no arranjo');
+    $banco = $bancoDaLista($escondida);
+    $resposta = $csv($banco, 'csv', '');
+    exigir($resposta['corpo'] === "Cidade,Código,Nome\nPoa,1,Ana", 'o csv de quem escondeu nao traz a coluna: ' . $resposta['corpo']);
+
+    [$status, $gravou, $banco] = $pedir('', '', array(
+        'ordem' => '-X020_Valor',
+        'colunas' => array('X020_Cidade', 'X020_Id', 'X020_Valor', 'X020_Nome'),
+    ), true, $bancoDaLista());
+    $sql = $banco->passos[0] ?? '';
+    exigir($status === 200 && ($gravou['ok'] ?? false) === true && str_contains($sql, '[]') && !str_contains($sql, '["X020_Valor"]'), 'mostrar tira a coluna das escondidas e a deixa no lugar: ' . $sql);
+    $mostrada = array(
+        'ordem' => '-X020_Valor',
+        'colunas' => '["X020_Cidade","X020_Id","X020_Valor","X020_Nome"]',
+        'escondidas' => '[]',
+    );
+    $banco = $bancoDaLista($mostrada);
+    [, $lista] = $pedir('', '', array(), false, $banco);
+    exigir(($lista['arranjo']['escondidas'] ?? null) === array() && ($lista['arranjo']['colunas'] ?? null) === array('X020_Cidade', 'X020_Id', 'X020_Valor', 'X020_Nome'), 'mostrar devolve a coluna ao lugar no json');
+    $banco = $bancoDaLista($mostrada);
+    $resposta = $csv($banco, 'csv', '');
+    exigir($resposta['corpo'] === "Cidade,Código,Valor,Nome\nPoa,1,10,Ana", 'o csv de quem mostrou traz a coluna no lugar: ' . $resposta['corpo']);
+
+    [$status, $gravou, $banco] = $pedir('', '', array(
+        'ordem' => '-X020_Valor',
+        'colunas' => array('X020_Id', 'X020_Cidade', 'X020_Valor', 'X020_Nome'),
+        'escondidas' => array('X020_Valor'),
+    ), true, $bancoDaLista());
+    $sql = $banco->passos[0] ?? '';
+    exigir($status === 200 && ($gravou['ok'] ?? false) === true && str_contains($sql, '["X020_Id","X020_Cidade","X020_Valor","X020_Nome"]'), 'mover grava a ordem nova, com a escondida no lugar: ' . $sql);
+    $movida = array(
+        'ordem' => '-X020_Valor',
+        'colunas' => '["X020_Id","X020_Cidade","X020_Valor","X020_Nome"]',
+        'escondidas' => '["X020_Valor"]',
+    );
+    $banco = $bancoDaLista($movida);
+    [, $lista] = $pedir('', '', array(), false, $banco);
+    exigir(($lista['arranjo']['colunas'] ?? null) === array('X020_Id', 'X020_Cidade', 'X020_Valor', 'X020_Nome'), 'o json fica com a ordem movida');
+    $banco = $bancoDaLista($movida);
+    $resposta = $csv($banco, 'csv', '');
+    exigir($resposta['corpo'] === "Código,Cidade,Nome\n1,Poa,Ana", 'o csv pula a escondida e segue a ordem movida: ' . $resposta['corpo']);
+
+    [$status, $apagou, $banco] = $pedir('', '', array('restaurar' => '1'), true, $bancoDaLista($movida));
+    exigir($status === 200 && ($apagou['ok'] ?? false) === true && str_contains($banco->passos[0] ?? '', 'DELETE FROM fx_arranjo_grade'), 'restaurar apaga o que esconder e mover gravaram: ' . ($banco->passos[0] ?? ''));
+    $banco = $bancoDaLista();
+    [, $lista] = $pedir('', '', array(), false, $banco);
+    exigir(!isset($lista['arranjo']) && array_column($lista['colunas'], 'id') === array('X020_Id', 'X020_Nome', 'X020_Valor', 'X020_Cidade'), 'depois de restaurar o json volta ao padrao da tela');
+    $banco = $bancoDaLista();
+    $resposta = $csv($banco, 'csv', '');
+    exigir($resposta['corpo'] === "Código,Nome,Valor,Cidade\n1,Ana,10,Poa", 'o csv restaurado e o da tela: ' . $resposta['corpo']);
+
     // A gravação que a base recusa volta erro e não deixa passo.
     $falha = $bancoDaLista();
     $falha->recusar = array('INSERT INTO fx_arranjo_grade');

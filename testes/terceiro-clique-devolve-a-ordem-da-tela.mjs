@@ -108,7 +108,7 @@ test("o terceiro clique no título devolve a ordem da tela e tira o ícone", asy
     await botaoDoTitulo(pagina, "Centro de custo").click();
     await estavel(pagina);
     assert.equal(await titulo(pagina, "Centro de custo").getAttribute("aria-sort"), "ascending");
-    assert.match(await botaoDoTitulo(pagina, "Centro de custo").innerText(), /↑/);
+    assert.equal(await titulo(pagina, "Centro de custo").getByRole("img", { name: "Ordem crescente" }).count(), 1);
     assert.equal(await titulo(pagina, "Id").getAttribute("aria-sort"), "none", "a ordem é uma coluna só");
     assert.equal((await nomes(pagina))[0], "ADMINISTRATIVO");
     assert.equal((await nomes(pagina))[3], "COMERCIAL EXTERNO");
@@ -116,7 +116,7 @@ test("o terceiro clique no título devolve a ordem da tela e tira o ícone", asy
     await botaoDoTitulo(pagina, "Centro de custo").click();
     await estavel(pagina);
     assert.equal(await titulo(pagina, "Centro de custo").getAttribute("aria-sort"), "descending");
-    assert.match(await botaoDoTitulo(pagina, "Centro de custo").innerText(), /↓/);
+    assert.equal(await titulo(pagina, "Centro de custo").getByRole("img", { name: "Ordem decrescente" }).count(), 1);
     assert.equal((await nomes(pagina))[0], "ZINCAGEM");
 
     // Outra coluna recomeça em crescente.
@@ -135,7 +135,7 @@ test("o terceiro clique no título devolve a ordem da tela e tira o ícone", asy
     await estavel(pagina);
     assert.equal(await titulo(pagina, "Id").getAttribute("aria-sort"), "none", "a terceira ativação tira o ícone");
     assert.equal(await titulo(pagina, "Centro de custo").getAttribute("aria-sort"), "none");
-    assert.doesNotMatch(await titulo(pagina, "Id").innerText(), /[↑↓]/);
+    assert.equal(await titulo(pagina, "Id").getByRole("img", { name: /^Ordem / }).count(), 0);
     assert.equal((await nomes(pagina))[0], "ADMINISTRATIVO");
     assert.equal((await nomes(pagina))[3], "COMERCIAL EXTERNO", "a lista volta à ordem da tela, não à crescente da coluna");
     assert.deepEqual(erros, []);
@@ -230,7 +230,8 @@ test("a terceira ativação não mexe na ordem das colunas nem nas escondidas", 
     assert.equal(await titulo(pagina, "Centro de custo").getAttribute("aria-sort"), "none");
     assert.deepEqual(await rotulos(pagina), ["Centro de custo"], "a terceira ativação não traz a coluna escondida nem desfaz a ordem");
     await abrirAcoes(pagina, "Centro de custo");
-    await pagina.getByRole("menuitem", { name: "Mostrar Id" }).waitFor();
+    await pagina.getByRole("menuitem", { name: "Colunas", exact: true }).click();
+    assert.equal(await pagina.getByRole("checkbox", { name: "Id", exact: true }).isChecked(), false, "a coluna escondida continua desmarcada");
     assert.deepEqual(erros, []);
   } finally {
     await fechar();
@@ -295,7 +296,7 @@ test("um título que a tela não deixa ordenar não muda a ordem e não mostra �
     await pagina.waitForTimeout(400);
     assert.equal(await un.getAttribute("aria-sort"), null, "não mostra ícone");
     assert.equal(await linhas(pagina).first().innerText(), antes, "a ordem das linhas não muda");
-    assert.doesNotMatch(await un.innerText(), /[↑↓]/);
+    assert.equal(await un.getByRole("img", { name: /^Ordem / }).count(), 0);
     assert.deepEqual(erros, []);
   } finally {
     await fechar();

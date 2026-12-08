@@ -261,6 +261,55 @@ const LINHAS = [
   { chave: "5", celulas: ["10.486", "ESTRUTURAS PAINEIRA", "9,90", "Cancelado"] },
 ];
 
+// Os quatro estados do cabeçalho, para julgar o desenho sem percorrer a lista.
+function CabecalhosDaGrade() {
+  const painel = [
+    { id: "pedido", rotulo: "Pedido", visivel: true },
+    { id: "cliente", rotulo: "Cliente", visivel: true },
+    { id: "situacao", rotulo: "Situação", visivel: true },
+  ];
+  const escondida = painel.map((item) => (item.id === "situacao" ? { ...item, visivel: false } : item));
+  const acoes = (colunas: typeof painel, ordenada?: "asc" | "desc", podeEsquerda = false) => ({
+    ordenavel: true,
+    ...(ordenada ? { ordenada } : {}),
+    aoOrdenar: () => {},
+    podeEsconder: true,
+    aoEsconder: () => {},
+    colunas,
+    aoAlternar: () => {},
+    podeMoverEsquerda: podeEsquerda,
+    podeMoverDireita: true,
+    aoMover: () => {},
+    aoRestaurar: () => {},
+  });
+  const linha = [{ chave: "1", celulas: ["10.482", "METALÚRGICA ALVORADA"] }];
+  const pedido = { id: "pedido", rotulo: "Pedido", alinhar: "direita" as const, estreita: true };
+  const cliente = { id: "cliente", rotulo: "Cliente" };
+  const estados = [
+    { rotulo: "Cabeçalho sem ordem", legenda: "Sem ordem", colunas: painel, ordenada: undefined },
+    { rotulo: "Cabeçalho em crescente", legenda: "Crescente", colunas: painel, ordenada: "asc" as const },
+    { rotulo: "Cabeçalho em decrescente", legenda: "Decrescente", colunas: painel, ordenada: "desc" as const },
+    { rotulo: "Cabeçalho com coluna escondida", legenda: "Coluna escondida", colunas: escondida, ordenada: undefined },
+  ];
+  return (
+    <div className="tw:mt-4 tw:grid tw:grid-cols-2 tw:gap-3">
+      {estados.map((estado) => (
+        <div key={estado.rotulo} role="group" aria-label={estado.rotulo} className="tw:flex tw:h-28 tw:flex-col tw:gap-1">
+          <span className="tw:text-muted">{estado.legenda}</span>
+          <Grade
+            rotulo={estado.rotulo}
+            colunas={[
+              { ...pedido, acoes: acoes(estado.colunas) },
+              { ...cliente, acoes: acoes(estado.colunas, estado.ordenada, true) },
+            ]}
+            linhas={linha}
+          />
+        </div>
+      ))}
+    </div>
+  );
+}
+
 function GradeSolta() {
   const [aberta, setAberta] = React.useState("");
   const [pagina, setPagina] = React.useState(3);
@@ -483,6 +532,7 @@ function Mostruario() {
       </Secao>
       <Secao id="grade" titulo="Grade, paginação e vazio">
         <GradeSolta />
+        <CabecalhosDaGrade />
       </Secao>
       <Secao id="janela" titulo="Janela">
         <JanelaSolta />

@@ -23,15 +23,18 @@ const {
 export type Alinhamento = "esquerda" | "centro" | "direita";
 
 // O que sai do título, na lista do servidor. A grade desenhada na mão não traz isto.
+// Uma coluna do painel, na ordem do arranjo. A que a tela declara oculta não chega aqui.
+type ColunaDoPainel = { id: string; rotulo: string; visivel: boolean };
+
 export type AcoesDaColuna = {
   ordenavel: boolean;
   ordenada?: "asc" | "desc";
   aoOrdenar: () => void;
-  // false: esta é a última visível, e esconder não aparece.
+  // false: esta é a última visível. Esconder fica indisponível e diz o motivo.
   podeEsconder: boolean;
   aoEsconder: () => void;
-  escondidas: { id: string; rotulo: string }[];
-  aoMostrar: (id: string) => void;
+  colunas: ColunaDoPainel[];
+  aoAlternar: (id: string, visivel: boolean) => void;
   podeMoverEsquerda: boolean;
   podeMoverDireita: boolean;
   aoMover: (direcao: "esquerda" | "direita") => void;
@@ -100,6 +103,11 @@ function Caixa({ marcada, parcial = false, rotulo, aoMudar }: { marcada: boolean
   );
 }
 
+const MOTIVO_ULTIMA = "A grade precisa de ao menos uma coluna visível.";
+const MOTIVO_ESQUERDA = "Esta é a primeira coluna.";
+const MOTIVO_DIREITA = "Esta é a última coluna.";
+
+// O item tem a altura do campo, como a opção da Escolha. O realce é o do desktop.
 function ItemDoMenu({ rotulo, motivo, aoAtivar }: { rotulo: string; motivo?: string; aoAtivar: () => void }) {
   return (
     <button
@@ -111,7 +119,11 @@ function ItemDoMenu({ rotulo, motivo, aoAtivar }: { rotulo: string; motivo?: str
       onClick={() => {
         if (!motivo) aoAtivar();
       }}
-      className="tw:block tw:w-full tw:rounded-sm tw:px-2 tw:py-1 tw:text-left tw:text-passo tw:whitespace-nowrap tw:text-ink tw:outline-none tw:hover:bg-hover tw:focus-visible:bg-hover tw:aria-disabled:opacity-55"
+      className={cx(
+        "tw:flex tw:w-full tw:flex-col tw:justify-center tw:rounded-sm tw:px-2 tw:text-left tw:whitespace-nowrap tw:text-ink tw:outline-none",
+        "tw:hover:bg-accent-soft tw:focus-visible:bg-accent-soft tw:aria-disabled:opacity-55",
+        motivo ? "tw:min-h-campo tw:py-1" : "tw:h-campo",
+      )}
     >
       <span className="tw:block">{rotulo}</span>
       {motivo && <span className="tw:block tw:text-cromado-rotulo tw:text-muted">{motivo}</span>}
@@ -119,44 +131,81 @@ function ItemDoMenu({ rotulo, motivo, aoAtivar }: { rotulo: string; motivo?: str
   );
 }
 
-// O título é um controle: ativar ordena, e do mesmo título saem esconder, mostrar, mover e restaurar.
+function CaixaDaColuna({
+  coluna,
+  ultima,
+  aoAlternar,
+}: {
+  coluna: ColunaDoPainel;
+  ultima: boolean;
+  aoAlternar: (id: string, visivel: boolean) => void;
+}) {
+  const motivo = ultima ? MOTIVO_ULTIMA : undefined;
+  return (
+    <label className="tw:flex tw:min-h-campo tw:cursor-pointer tw:items-center tw:gap-2 tw:rounded-sm tw:px-2 tw:text-ink tw:hover:bg-accent-soft">
+      <input
+        type="checkbox"
+        checked={coluna.visivel}
+        aria-disabled={motivo ? true : undefined}
+        aria-label={motivo ? coluna.rotulo + ". " + motivo : coluna.rotulo}
+        title={motivo}
+        onClick={(evento) => {
+          if (motivo) evento.preventDefault();
+        }}
+        onKeyDown={(evento) => {
+          if (motivo && (evento.key === " " || evento.key === "Enter")) evento.preventDefault();
+        }}
+        onChange={() => {
+          if (!motivo) aoAlternar(coluna.id, !coluna.visivel);
+        }}
+        className="tw:size-3.5 tw:accent-accent"
+      />
+      <span>
+        <span className="tw:block">{coluna.rotulo}</span>
+        {motivo && <span className="tw:block tw:text-cromado-rotulo tw:text-muted">{motivo}</span>}
+      </span>
+    </label>
+  );
+}
+
+// O título é um controle: ativar ordena. O menu cola na borda direita; a ordenação, quando
+// existe, fica imediatamente à esquerda dele. Colunas abre o painel de caixas.
 function TituloDaColuna({ coluna }: { coluna: ColunaDaGrade }) {
   const acoes = coluna.acoes;
   const menu = React.useRef<HTMLButtonElement>(null);
   const painel = React.useRef<HTMLDivElement>(null);
-  const [aberto, setAberto] = React.useState(false);
+  const [modo, setModo] = React.useState<"menu" | "colunas" | null>(null);
   const [lugar, setLugar] = React.useState({ top: 0, left: 0 });
 
   function abrirMenu() {
     const caixa = menu.current?.getBoundingClientRect();
     if (!caixa) return;
     setLugar({ top: caixa.bottom + 4, left: caixa.left });
-    setAberto(true);
+    setModo("menu");
   }
 
   function fechar(devolverFoco = true) {
-    setAberto(false);
+    setModo(null);
     if (devolverFoco) menu.current?.focus();
   }
 
-  // O menu abre ao lado do botão e, se não couber, encosta na borda da janela.
+  // O popup abre ao lado do botão e, se não couber, encosta na borda da janela.
   React.useLayoutEffect(() => {
-    if (!aberto || !painel.current) return;
+    if (!modo || !painel.current) return;
     const caixa = painel.current.getBoundingClientRect();
     const margem = 8;
     if (caixa.left < margem - 1) setLugar((antes) => ({ ...antes, left: antes.left + margem - caixa.left }));
     else if (caixa.right > window.innerWidth - margem + 1) {
       setLugar((antes) => ({ ...antes, left: antes.left - (caixa.right - (window.innerWidth - margem)) }));
     }
-  }, [aberto, lugar.left, lugar.top]);
+  }, [modo, lugar.left, lugar.top]);
 
   React.useEffect(() => {
-    if (!aberto) return;
-    painel.current?.querySelector<HTMLButtonElement>("[role='menuitem']")?.focus();
+    if (!modo) return;
+    const seletor = modo === "menu" ? "[role='menuitem']" : "input[type='checkbox']";
+    painel.current?.querySelector<HTMLElement>(seletor)?.focus();
     function teclado(evento: KeyboardEvent) {
       if (!painel.current) return;
-      const botoes = [...painel.current.querySelectorAll<HTMLButtonElement>("[role='menuitem']")];
-      const indice = botoes.indexOf(document.activeElement as HTMLButtonElement);
       if (evento.key === "Escape") {
         evento.preventDefault();
         evento.stopPropagation();
@@ -166,11 +215,13 @@ function TituloDaColuna({ coluna }: { coluna: ColunaDaGrade }) {
       if (evento.key !== "ArrowDown" && evento.key !== "ArrowUp" && evento.key !== "Home" && evento.key !== "End") return;
       evento.preventDefault();
       evento.stopPropagation();
-      if (evento.key === "Home") botoes[0]?.focus();
-      else if (evento.key === "End") botoes[botoes.length - 1]?.focus();
+      const itens = [...painel.current.querySelectorAll<HTMLElement>(seletor)];
+      const indice = itens.indexOf(document.activeElement as HTMLElement);
+      if (evento.key === "Home") itens[0]?.focus();
+      else if (evento.key === "End") itens[itens.length - 1]?.focus();
       else {
         const passo = evento.key === "ArrowDown" ? 1 : -1;
-        botoes[(indice + passo + botoes.length) % botoes.length]?.focus();
+        itens[(indice + passo + itens.length) % itens.length]?.focus();
       }
     }
     function fora(evento: MouseEvent) {
@@ -183,37 +234,33 @@ function TituloDaColuna({ coluna }: { coluna: ColunaDaGrade }) {
       document.removeEventListener("keydown", teclado, true);
       document.removeEventListener("mousedown", fora);
     };
-  }, [aberto]);
+  }, [modo]);
 
   if (!acoes) return coluna.rotulo;
 
-  const itens: { rotulo: string; motivo?: string; aoAtivar: () => void }[] = [];
+  const alinhamento = coluna.alinhar ?? "esquerda";
+  const visiveis = acoes.colunas.filter((item) => item.visivel).length;
+  const itens: { rotulo: string; motivo?: string; fecha?: boolean; aoAtivar: () => void }[] = [];
   itens.push(
     acoes.podeEsconder
       ? { rotulo: "Esconder", aoAtivar: acoes.aoEsconder }
-      : { rotulo: "Esconder", motivo: "A grade precisa de ao menos uma coluna visível.", aoAtivar: () => {} },
+      : { rotulo: "Esconder", motivo: MOTIVO_ULTIMA, aoAtivar: () => {} },
   );
-  if (acoes.escondidas.length === 0) {
-    itens.push({ rotulo: "Mostrar coluna", motivo: "Nenhuma coluna escondida.", aoAtivar: () => {} });
-  } else {
-    for (const escondida of acoes.escondidas) {
-      itens.push({ rotulo: "Mostrar " + escondida.rotulo, aoAtivar: () => acoes.aoMostrar(escondida.id) });
-    }
-  }
   itens.push(
     acoes.podeMoverEsquerda
       ? { rotulo: "Mover para a esquerda", aoAtivar: () => acoes.aoMover("esquerda") }
-      : { rotulo: "Mover para a esquerda", motivo: "Esta é a primeira coluna.", aoAtivar: () => {} },
+      : { rotulo: "Mover para a esquerda", motivo: MOTIVO_ESQUERDA, aoAtivar: () => {} },
   );
   itens.push(
     acoes.podeMoverDireita
       ? { rotulo: "Mover para a direita", aoAtivar: () => acoes.aoMover("direita") }
-      : { rotulo: "Mover para a direita", motivo: "Esta é a última coluna.", aoAtivar: () => {} },
+      : { rotulo: "Mover para a direita", motivo: MOTIVO_DIREITA, aoAtivar: () => {} },
   );
+  itens.push({ rotulo: "Colunas", fecha: false, aoAtivar: () => setModo("colunas") });
   itens.push({ rotulo: "Restaurar", aoAtivar: acoes.aoRestaurar });
 
   return (
-    <div className={cx("tw:relative tw:flex tw:items-center tw:gap-0.5", coluna.alinhar === "direita" && "tw:justify-end")}>
+    <div className="tw:flex tw:w-full tw:min-w-0 tw:items-center tw:gap-1">
       <button
         type="button"
         onClick={() => {
@@ -225,44 +272,60 @@ function TituloDaColuna({ coluna }: { coluna: ColunaDaGrade }) {
             abrirMenu();
           }
         }}
-        className="tw:rounded-sm tw:font-semibold tw:outline-none tw:focus-visible:shadow-foco"
+        className={cx(
+          "tw:min-w-0 tw:flex-1 tw:truncate tw:rounded-sm tw:font-semibold tw:outline-none tw:focus-visible:shadow-foco",
+          alinhamento === "direita" && "tw:text-right",
+          alinhamento === "centro" && "tw:text-center",
+          alinhamento === "esquerda" && "tw:text-left",
+        )}
       >
         {coluna.rotulo}
-        {acoes.ordenada === "asc" && <span aria-hidden="true"> ↑</span>}
-        {acoes.ordenada === "desc" && <span aria-hidden="true"> ↓</span>}
       </button>
-      <button
-        ref={menu}
-        type="button"
-        tabIndex={-1}
-        aria-label="Ações"
-        aria-haspopup="menu"
-        aria-expanded={aberto}
-        onClick={() => (aberto ? fechar(false) : abrirMenu())}
-        className="tw:grid tw:place-items-center tw:rounded-sm tw:p-0.5 tw:text-muted tw:outline-none tw:hover:bg-hover tw:hover:text-ink tw:focus-visible:shadow-foco"
-      >
-        <Icone nome="seta" />
-      </button>
-      {aberto &&
+      <span className="tw:flex tw:shrink-0 tw:items-center tw:gap-0.5">
+        {acoes.ordenada === "asc" && <Icone nome="crescente" rotulo="Ordem crescente" className="tw:text-muted" />}
+        {acoes.ordenada === "desc" && <Icone nome="decrescente" rotulo="Ordem decrescente" className="tw:text-muted" />}
+        <button
+          ref={menu}
+          type="button"
+          tabIndex={-1}
+          aria-label="Ações"
+          aria-haspopup="menu"
+          aria-expanded={modo !== null}
+          onClick={() => (modo ? fechar(false) : abrirMenu())}
+          className="tw:grid tw:place-items-center tw:rounded-sm tw:p-0.5 tw:text-muted tw:outline-none tw:hover:bg-hover tw:hover:text-ink tw:focus-visible:shadow-foco"
+        >
+          <Icone nome="seta" />
+        </button>
+      </span>
+      {modo &&
         createPortal(
           <div
             ref={painel}
-            role="menu"
-            aria-label={"Ações da coluna " + coluna.rotulo}
+            role={modo === "menu" ? "menu" : "group"}
+            aria-label={modo === "menu" ? "Ações da coluna " + coluna.rotulo : "Colunas"}
             style={{ top: lugar.top, left: lugar.left }}
-            className="tw:fixed tw:z-30 tw:w-max tw:min-w-44 tw:rounded-md tw:border tw:border-line tw:bg-paper tw:p-1 tw:text-left tw:font-normal tw:shadow-flutuante"
+            className="tw:fixed tw:z-30 tw:max-h-[70vh] tw:w-max tw:min-w-44 tw:overflow-auto tw:rounded-md tw:border tw:border-line tw:bg-paper tw:p-1 tw:text-left tw:text-passo tw:font-normal tw:text-ink tw:shadow-flutuante"
           >
-            {itens.map((item) => (
-              <ItemDoMenu
-                key={item.rotulo}
-                rotulo={item.rotulo}
-                motivo={item.motivo}
-                aoAtivar={() => {
-                  item.aoAtivar();
-                  fechar();
-                }}
-              />
-            ))}
+            {modo === "menu"
+              ? itens.map((item) => (
+                  <ItemDoMenu
+                    key={item.rotulo}
+                    rotulo={item.rotulo}
+                    motivo={item.motivo}
+                    aoAtivar={() => {
+                      item.aoAtivar();
+                      if (item.fecha !== false) fechar();
+                    }}
+                  />
+                ))
+              : acoes.colunas.map((item) => (
+                  <CaixaDaColuna
+                    key={item.id}
+                    coluna={item}
+                    ultima={item.visivel && visiveis <= 1}
+                    aoAlternar={acoes.aoAlternar}
+                  />
+                ))}
           </div>,
           document.body,
         )}
