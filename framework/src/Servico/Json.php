@@ -218,7 +218,8 @@ final class Json
 
     private static function gradeDe(Base $tela, Contexto $contexto, string $aba): ?Definicao
     {
-        if ($aba !== '' && !isset($tela->abasDaLista()[$aba])) {
+        // A aba que aponta para outra tela não tem lista aqui: quem a responde é a tela de destino.
+        if ($aba !== '' && !is_string($tela->abasDaLista()[$aba] ?? null)) {
             return null;
         }
         return $aba === '' ? $tela->grade($contexto) : $tela->gradeDaAba($aba, $contexto);
@@ -248,8 +249,8 @@ final class Json
         }
         $recusa = self::recusaDeGravar($tela, $contexto, new Pedido($tela->rota() . 'form/'));
         $dados = Desenho::lista($tela, $definicao, $resposta, $pedido, $recusa);
-        // Quem não grava a ficha não edita a célula.
-        $editaveis = $recusa === null ? Edicao::editaveis($tela, $contexto, $definicao) : array();
+        // A célula é alteração: vale a C029 da tela, não a recusa de incluir (a D053 não inclui e edita).
+        $editaveis = Edicao::editaveis($tela, $contexto, $definicao);
         foreach ($dados['colunas'] as $indice => $coluna) {
             if (isset($editaveis[$coluna['id']])) {
                 $dados['colunas'][$indice]['editavel'] = $editaveis[$coluna['id']];
@@ -263,7 +264,16 @@ final class Json
         if ($aba === '' && $abas !== array()) {
             $dados['abas'][] = array('id' => '', 'rotulo' => $tela->nome());
             foreach ($abas as $nome => $titulo) {
-                $dados['abas'][] = array('id' => (string) $nome, 'rotulo' => (string) $titulo);
+                if (is_string($titulo)) {
+                    $dados['abas'][] = array('id' => (string) $nome, 'rotulo' => $titulo);
+                    continue;
+                }
+                // A aba de outra tela leva a rota dela; sem a C029 de lá, a aba não aparece.
+                $destino = Busca::tela((string) ($titulo['tela'] ?? ''));
+                $permissao = $destino?->permissao();
+                if ($destino !== null && ($permissao === null || $contexto->pode($permissao))) {
+                    $dados['abas'][] = array('id' => (string) $nome, 'rotulo' => (string) ($titulo['rotulo'] ?? ''), 'rota' => $destino->rota());
+                }
             }
         }
         return array('status' => 200, 'dados' => $dados);

@@ -24,7 +24,8 @@ foreach (glob(dirname(__DIR__) . '/prog/*/*/Tela.php') ?: array() as $arquivo) {
         continue;
     }
     $grades = array('' => $tela->grade($contexto));
-    foreach (array_keys($tela->abasDaLista()) as $aba) {
+    // A aba de outra tela (array) tem a lista lá: o glob passa por ela.
+    foreach (array_keys(array_filter($tela->abasDaLista(), 'is_string')) as $aba) {
         $grades[(string) $aba] = $tela->gradeDaAba((string) $aba, $contexto);
     }
     foreach ($grades as $aba => $grade) {

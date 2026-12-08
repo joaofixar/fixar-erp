@@ -39,7 +39,8 @@ namespace Fx\Prog\Tst\Tst017 {
 
         public function abasDaLista(): array
         {
-            return array('outra' => 'Outra');
+            // 'ponte' é outra tela: a aba só leva a rota dela.
+            return array('outra' => 'Outra', 'ponte' => array('rotulo' => 'Ponte', 'tela' => 'tst/tst017p'));
         }
 
         public function gradeDaAba(string $nome, Contexto $contexto): ?Definicao
@@ -92,6 +93,10 @@ namespace Fx\Prog\Tst\Tst017 {
 
         public function recusa(Contexto $contexto, Pedido $pedido): ?string
         {
+            // Não inclui: a célula, que é alteração, edita assim mesmo.
+            if ($pedido->acaoId === null || $pedido->acaoId === '') {
+                return 'Não inclui.';
+            }
             return $pedido->acaoId === '8' ? 'Registro travado.' : null;
         }
 
@@ -104,6 +109,23 @@ namespace Fx\Prog\Tst\Tst017 {
         public function depoisDeAlterar(Contexto $contexto, string $id): array
         {
             return array("UPDATE X017 SET X017_Mudou = 1 WHERE X017_Id = '{$id}'");
+        }
+    }
+}
+
+namespace Fx\Prog\Tst\Tst017p {
+
+    // O destino da aba 'ponte', com a C029 dele.
+    final class Tela extends \Fx\Framework\Tela\Base
+    {
+        public function permissao(): ?int
+        {
+            return 170;
+        }
+
+        public function titulo(): string
+        {
+            return 'Ponte';
         }
     }
 }
@@ -132,6 +154,13 @@ namespace {
     exigir($editaveis['X017_Sigla'] === array('tipo' => 'texto', 'todos' => false), 'a sigla edita sem o todos e sem maiusculas: ' . json_encode($editaveis['X017_Sigla']));
     [, $aba] = pedirJson('tst', 'tst017', 'lista/outra', permissoes: array(17), banco: $banco($linhas));
     exigir(isset(array_column($aba['colunas'] ?? array(), 'editavel', 'id')['X017_Valor']), 'a aba tambem diz quais colunas editam');
+
+    // A aba de outra tela leva a rota de lá; sem a C029 do destino, some. A lista dela não é daqui.
+    [, $comPonte] = pedirJson('tst', 'tst017', permissoes: array(17, 170), banco: $banco($linhas));
+    exigir(($comPonte['abas'] ?? array()) === array(array('id' => '', 'rotulo' => 'Alíquotas'), array('id' => 'outra', 'rotulo' => 'Outra'), array('id' => 'ponte', 'rotulo' => 'Ponte', 'rota' => '/fx/tst/tst017p/')), 'a aba ponte leva a rota do destino: ' . json_encode($comPonte['abas'] ?? null));
+    exigir(array_column($lista['abas'] ?? array(), 'id') === array('', 'outra'), 'sem a C029 do destino, a aba ponte some: ' . json_encode($lista['abas'] ?? null));
+    [$status] = pedirJson('tst', 'tst017', 'lista/ponte', permissoes: array(17, 170), banco: $banco($linhas));
+    exigir($status === 404, 'a lista da aba ponte nao se pede aqui: ' . $status);
 
     // Uma célula: o caminho da ficha, só com o campo.
     $celula = static function (array $post, string $caminho = 'celula') use ($banco, $linhas): array {
