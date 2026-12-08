@@ -9,28 +9,20 @@ final class Gravacao
 {
     public static function sql(Definicao $definicao, array $enviados, ?string $acaoId): string
     {
-        $pares = array();
-        foreach ($definicao->campos as $id => $campo) {
-            if (!is_array($campo) || !self::colunaAceita((string) $id) || !array_key_exists($id, $enviados)) {
-                continue;
-            }
-            if (self::bloqueado($campo)) {
-                continue;
-            }
-            // Campos <tabela>A_ vão para a tabela auxiliar no legado; o fx ainda não grava nela.
-            if (str_starts_with(strtoupper((string) $id), strtoupper($definicao->tabela) . 'A_')) {
-                continue;
-            }
-            $tipo = isset($campo['type']) ? (string) $campo['type'] : 'text';
-            if (!in_array($tipo, self::TIPOS, true)) {
-                continue;
-            }
-            $pares[$id] = self::valor($tipo, $enviados[$id], !array_key_exists('uppercase', $campo), self::casas($campo));
-        }
-        if ($pares === array() || !self::nomeAceito($definicao->tabela)) {
+        $pares = self::pares($definicao, $enviados, $definicao->tabela);
+        if (!self::nomeAceito($definicao->tabela)) {
             return '';
         }
-        if ($acaoId === null || $acaoId === '') {
+        $inserindo = $acaoId === null || $acaoId === '';
+        if ($pares === array() && (!$inserindo && Tabelas::outras($definicao, $enviados))) {
+            // Só veio campo de outra tabela (a célula da D049): a principal não muda, mas a gravação
+            // passa por ela para seguir com as ligadas (Servico\Gravacao).
+            $pares = array($definicao->chave => $definicao->chave);
+        }
+        if ($pares === array()) {
+            return '';
+        }
+        if ($inserindo) {
             return 'INSERT INTO ' . $definicao->tabela
                 . ' (' . implode(', ', array_keys($pares)) . ')'
                 . ' VALUES (' . implode(', ', array_values($pares)) . ')';
@@ -45,6 +37,32 @@ final class Gravacao
         return 'UPDATE ' . $definicao->tabela
             . ' SET ' . implode(', ', $atribuicoes)
             . ' WHERE ' . $definicao->chave . ' = ' . Literal::texto($acaoId);
+    }
+
+    /**
+     * coluna => valor já em SQL, dos campos de $tabela que vieram no envio e a tela deixa gravar
+     * (Formulario\Tabelas::de diz de qual tabela é o campo).
+     *
+     * @return array<string, string>
+     */
+    public static function pares(Definicao $definicao, array $enviados, string $tabela): array
+    {
+        $pares = array();
+        foreach ($definicao->campos as $id => $campo) {
+            $id = (string) $id;
+            if (!is_array($campo) || !self::colunaAceita($id) || !array_key_exists($id, $enviados) || self::bloqueado($campo)) {
+                continue;
+            }
+            if (Tabelas::de($definicao, $id) !== $tabela) {
+                continue;
+            }
+            $tipo = isset($campo['type']) ? (string) $campo['type'] : 'text';
+            if (!in_array($tipo, self::TIPOS, true)) {
+                continue;
+            }
+            $pares[$id] = self::valor($tipo, $enviados[$id], !array_key_exists('uppercase', $campo), self::casas($campo));
+        }
+        return $pares;
     }
 
     // arquivo grava o nome; o arquivo vai para Regras::destinoArquivo (Servico\Gravacao).

@@ -6,6 +6,7 @@ use Fx\Framework\Consulta;
 use Fx\Framework\Contexto;
 use Fx\Framework\Definicao;
 use Fx\Framework\Formulario\Gravacao as FormularioGravacao;
+use Fx\Framework\Formulario\Tabelas;
 use Fx\Framework\Formulario\Validacao;
 use Fx\Framework\Grade\Celula;
 use Fx\Framework\Json\Desenho;
@@ -117,6 +118,7 @@ final class Edicao
         }
         $recusadas = array();
         $auditorias = array();
+        $alteradas = 0;
         foreach ($resposta->linhas as $linha) {
             $chave = is_array($linha) ? trim((string) ($linha[$chaveDaGrade] ?? '')) : '';
             if ($chave === '') {
@@ -132,7 +134,8 @@ final class Edicao
                 $recusadas[] = array('chave' => $chave, 'erro' => self::mensagem($resultado->erros));
                 continue;
             }
-            $auditorias[] = $resultado->auditoria;
+            $alteradas++;
+            array_push($auditorias, ...$resultado->auditorias);
         }
         if ($recusadas !== array()) {
             $banco->desfazer();
@@ -143,10 +146,10 @@ final class Edicao
             return array('status' => 200, 'dados' => array('ok' => false, 'erro' => self::FALHA_BANCO));
         }
         // A T162 é MyISAM e não entra na transação: só audita o que foi confirmado.
-        foreach (array_filter($auditorias) as $auditoria) {
+        foreach ($auditorias as $auditoria) {
             $banco->executar($auditoria);
         }
-        return array('status' => 200, 'dados' => array('ok' => true, 'alteradas' => count($auditorias)));
+        return array('status' => 200, 'dados' => array('ok' => true, 'alteradas' => $alteradas));
     }
 
     /** O Formulario da tela com as camadas aplicadas, ou null. */
@@ -161,7 +164,8 @@ final class Edicao
     {
         return preg_match('/^[A-Za-z]\w*$/', $id) === 1
             && is_array($formulario->campos[$id] ?? null)
-            && !str_starts_with(strtoupper($id), strtoupper($formulario->tabela) . 'A_');
+            // A auxiliar e a ligada gravam pela ficha (ADR 0026); campo de nenhuma tabela, não.
+            && Tabelas::de($formulario, $id) !== null;
     }
 
     /**

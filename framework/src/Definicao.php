@@ -20,6 +20,8 @@ final class Definicao
         public string $filtroObrigatorio = '',
         // Condição fixa da grade, fora do filtro da pessoa: a lista filha só vê os registros do pai.
         public string $vinculo = '',
+        // Formulário: tabela ligada => condição da ligação, na ordem do JOIN (Formulario\Tabelas).
+        public array $ligadas = array(),
     ) {
     }
 

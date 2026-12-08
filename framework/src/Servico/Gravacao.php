@@ -11,6 +11,7 @@ use Fx\Framework\Formulario\Auditoria;
 use Fx\Framework\Formulario\Busca;
 use Fx\Framework\Formulario\Gravacao as FormularioGravacao;
 use Fx\Framework\Formulario\Opcoes;
+use Fx\Framework\Formulario\Tabelas;
 use Fx\Framework\Formulario\Validacao;
 use Fx\Framework\Literal;
 use Fx\Framework\Pedido;
@@ -68,7 +69,7 @@ final class Gravacao
             }
         }
         unset($post['uploadArquivo']);
-        $valores = $gravar ? self::enviados($definicao, $post) : self::carregar($banco, $definicao, $acaoId);
+        $valores = $gravar ? self::enviados($definicao, $post) : self::carregar($banco, $definicao, $acaoId, $contexto->empresa);
         if ($gravar) {
             $valores = self::calculo($regras, $contexto, $definicao, $valores, '')['valores'] + $valores;
         }
@@ -109,10 +110,28 @@ final class Gravacao
             return self::desfazer($banco, $definicao, $pedido, $emLote);
         }
         $id = $inserindo ? (string) $idExecutado : (string) $pedido->acaoId;
+        // A auxiliar vem logo depois da principal. Na inclusão, os gatilhos criam as linhas ligadas e
+        // as ligadas recebem o enviado depois; na alteração, os gatilhos já leem as ligadas gravadas
+        // (ADR 0026).
+        $outras = Tabelas::gravacoes($definicao, $pedido->campos, $id, $inserindo, $contexto->empresa);
         $gatilhos = $inserindo ? $regras->depoisDeIncluir($contexto, $id) : $regras->depoisDeAlterar($contexto, $id);
-        foreach ($gatilhos as $gatilho) {
-            if ($banco->executar($gatilho) === false) {
+        $passos = array_merge(
+            $outras['auxiliar'],
+            $inserindo ? $gatilhos : $outras['ligadas'],
+            $inserindo ? $outras['ligadas'] : $gatilhos,
+        );
+        $auditorias = array();
+        foreach ($passos as $passo) {
+            $sql = is_array($passo) ? $passo['sql'] : $passo;
+            $antesDoPasso = is_array($passo) ? self::linhas($banco, $passo) : array();
+            if ($banco->executar($sql) === false) {
                 return self::desfazer($banco, $definicao, $pedido, $emLote);
+            }
+            if (is_array($passo)) {
+                $acao = $inserindo && $passo['tabela'] === $definicao->tabela . 'A' ? 'I' : 'U';
+                foreach (self::linhas($banco, $passo) as $linha => $depois) {
+                    $auditorias[] = Auditoria::sql($acao, $passo['tabela'], (string) $linha, Auditoria::alterados($antesDoPasso[$linha] ?? array(), $depois), $sql, $contexto->usuario, $contexto->ip);
+                }
             }
         }
         $depois = self::registroAtual($banco, $definicao, $id);
@@ -129,7 +148,7 @@ final class Gravacao
         }
         // A T162 é MyISAM e não entra na transação: só audita o que foi confirmado.
         // shortcut: falha na auditoria não desfaz a gravação nem avisa; quando houver log do fx, registrar ali.
-        $auditoria = Auditoria::sql(
+        array_unshift($auditorias, Auditoria::sql(
             $inserindo ? 'I' : 'U',
             $definicao->tabela,
             $id,
@@ -137,11 +156,12 @@ final class Gravacao
             $resposta->sql,
             $contexto->usuario,
             $contexto->ip,
-        );
+        ));
+        $auditorias = array_values(array_filter($auditorias));
         if ($emLote) {
-            return new Resultado($definicao, $pedido, gravou: true, id: $id, auditoria: $auditoria);
+            return new Resultado($definicao, $pedido, gravou: true, id: $id, auditorias: $auditorias);
         }
-        if ($auditoria !== '') {
+        foreach ($auditorias as $auditoria) {
             $banco->executar($auditoria);
         }
         return new Resultado($definicao, $pedido, gravou: true, id: $id);
@@ -175,7 +195,27 @@ final class Gravacao
         return is_array($linhas) && isset($linhas[0]) && is_array($linhas[0]) ? $linhas[0] : array();
     }
 
-    private static function carregar(?Conexao $banco, Definicao $definicao, string $acaoId): array
+    /**
+     * As linhas que um passo de Tabelas::gravacoes muda, pela chave delas (<T>_Id), para a T162.
+     *
+     * @param array{tabela: string, linhas: string} $passo
+     * @return array<string, array<string, mixed>>
+     */
+    private static function linhas(Conexao $banco, array $passo): array
+    {
+        $linhas = array();
+        if ($passo['linhas'] === '') {
+            return $linhas;
+        }
+        foreach ($banco->consultar($passo['linhas']) ?: array() as $linha) {
+            if (is_array($linha) && isset($linha[$passo['tabela'] . '_Id'])) {
+                $linhas[(string) $linha[$passo['tabela'] . '_Id']] = $linha;
+            }
+        }
+        return $linhas;
+    }
+
+    private static function carregar(?Conexao $banco, Definicao $definicao, string $acaoId, int $empresa): array
     {
         if (
             $banco === null
@@ -194,6 +234,8 @@ final class Gravacao
                 && empty($campo['reject'])
                 && (string) ($campo['type'] ?? '') !== 'file'
                 && self::nome((string) $id)
+                // Campo de nenhuma tabela (conta da tela, apoio) derrubaria a leitura inteira.
+                && Tabelas::de($definicao, (string) $id) !== null
             ) {
                 $colunas[] = (string) $id;
             }
@@ -201,12 +243,7 @@ final class Gravacao
         if ($colunas === array()) {
             return array();
         }
-        $linhas = $banco->consultar(
-            'SELECT ' . implode(', ', $colunas)
-            . ' FROM ' . $definicao->tabela
-            . ' WHERE ' . $definicao->chave . ' = ' . Literal::texto($acaoId)
-            . ' LIMIT 1'
-        );
+        $linhas = $banco->consultar(Tabelas::leitura($definicao, $colunas, $acaoId, $empresa));
         if (!is_array($linhas) || !isset($linhas[0]) || !is_array($linhas[0])) {
             return array();
         }

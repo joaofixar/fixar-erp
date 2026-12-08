@@ -13,6 +13,7 @@ final class Formulario
 {
     private array $campos = array();
     private array $dependencias = array();
+    private array $ligadas = array();
     private string $secao = '';
     private string $grupo = '';
     private bool $secaoTravada = false;
@@ -146,6 +147,18 @@ final class Formulario
         ))) + $opcoes);
     }
 
+    /**
+     * Os campos com o prefixo $tabela (D049_...) são da tabela ligada: a ficha lê a primeira linha da
+     * ligação e altera todas (Formulario\Tabelas, ADR 0026). $condicao liga a tabela à principal ou a
+     * uma ligada declarada antes, com {chave} (a chave da principal) e {empresa}: 'D049_D001_Id = {chave}'.
+     * Criar as linhas ligadas na inclusão é das Regras (depoisDeIncluir).
+     */
+    public function ligada(string $tabela, string $condicao): self
+    {
+        $this->ligadas[$tabela] = $condicao;
+        return $this;
+    }
+
     /** As opções de $id ficam só as que têm $coluna igual ao valor do campo $campo (cidade pela UF). */
     public function dependeDe(string $id, string $coluna, string $campo): self
     {
@@ -226,6 +239,7 @@ final class Formulario
     {
         $definicao = Definicao::formulario($this->tabela, $this->chave, $this->campos);
         $definicao->dependencias = $this->dependencias;
+        $definicao->ligadas = $this->ligadas;
         return $definicao;
     }
 }
