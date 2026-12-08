@@ -7,8 +7,9 @@ use Fx\Framework\Definicao;
 use Fx\Framework\Literal;
 
 /**
- * O arranjo da lista: a ordem das linhas, a ordem das colunas e as colunas escondidas.
- * Uma linha por usuário e por lista, em qualquer empresa (docs/adr/0023).
+ * O arranjo da lista: a ordem das linhas, a ordem das colunas, as colunas escondidas
+ * e a largura das colunas que a pessoa ajustou. Uma linha por usuário e por lista,
+ * em qualquer empresa (docs/adr/0023, docs/adr/0024).
  */
 final class Arranjo
 {
@@ -19,7 +20,7 @@ final class Arranjo
      * A linha gravada, ou null quando esta conta não tem arranjo nesta lista.
      * Linha que não tem o formato da tabela (a consulta de mentira de outra lista) também é null.
      *
-     * @return array{ordem: string, colunas: list<string>, escondidas: list<string>}|null
+     * @return array{ordem: string, colunas: list<string>, escondidas: list<string>, larguras: array<string, int>}|null
      */
     public static function ler(Contexto $contexto, string $chave): ?array
     {
@@ -27,7 +28,7 @@ final class Arranjo
             return null;
         }
         $linhas = $contexto->banco->consultar(
-            'SELECT ordem, colunas, escondidas FROM fx_arranjo_grade WHERE usuario_id = '
+            'SELECT ordem, colunas, escondidas, larguras FROM fx_arranjo_grade WHERE usuario_id = '
             . $contexto->usuario . ' AND lista = ' . Literal::texto($chave) . ' LIMIT 1'
         );
         if (!is_array($linhas) || !isset($linhas[0]) || !is_array($linhas[0]) || !array_key_exists('colunas', $linhas[0])) {
@@ -38,6 +39,7 @@ final class Arranjo
             'ordem' => is_string($linha['ordem'] ?? null) ? $linha['ordem'] : '',
             'colunas' => self::lista($linha['colunas'] ?? null),
             'escondidas' => self::lista($linha['escondidas'] ?? null),
+            'larguras' => self::mapa($linha['larguras'] ?? null),
         );
     }
 
@@ -65,16 +67,18 @@ final class Arranjo
             self::ids($corpo['colunas'] ?? array()),
             self::ids($corpo['escondidas'] ?? array()),
             trim((string) ($corpo['ordem'] ?? '')),
+            self::mapa($corpo['larguras'] ?? null),
         );
         if ($reconciliado === null) {
             return self::SEM_COLUNA;
         }
-        $sql = 'INSERT INTO fx_arranjo_grade (usuario_id, lista, ordem, colunas, escondidas) VALUES ('
+        $sql = 'INSERT INTO fx_arranjo_grade (usuario_id, lista, ordem, colunas, escondidas, larguras) VALUES ('
             . $usuario . ', ' . $lista . ', '
             . Literal::texto($reconciliado['ordem']) . ', '
             . Literal::texto(self::json($reconciliado['colunas'])) . ', '
-            . Literal::texto(self::json($reconciliado['escondidas']))
-            . ') ON DUPLICATE KEY UPDATE ordem = VALUES(ordem), colunas = VALUES(colunas), escondidas = VALUES(escondidas)';
+            . Literal::texto(self::json($reconciliado['escondidas'])) . ', '
+            . Literal::texto(self::jsonMapa($reconciliado['larguras']))
+            . ') ON DUPLICATE KEY UPDATE ordem = VALUES(ordem), colunas = VALUES(colunas), escondidas = VALUES(escondidas), larguras = VALUES(larguras)';
         return $contexto->banco->executar($sql) === false ? self::FALHA : null;
     }
 
@@ -83,7 +87,7 @@ final class Arranjo
      * pede a ordem da tela nesta resposta e não cai na gravada. Sem o parâmetro, vale a gravada,
      * se a coluna ainda ordena; senão vazia, e a lista fica na ordem da tela.
      *
-     * @param array{ordem: string, colunas: list<string>, escondidas: list<string>}|null $gravada
+     * @param array{ordem: string, colunas: list<string>, escondidas: list<string>, larguras?: array<string, int>}|null $gravada
      */
     public static function ordemEmUso(Definicao $definicao, string $pedida, ?array $gravada, bool $pedeOrdemDaTela = false): string
     {
@@ -102,21 +106,35 @@ final class Arranjo
      * O arranjo que a lista leva. null quando não há linha gravada. A ordem é a que esta
      * resposta usou; as colunas já saíram as que a tela não tem, e a nova entrou no fim.
      *
-     * @param array{ordem: string, colunas: list<string>, escondidas: list<string>}|null $gravada
-     * @return array{colunas: list<string>, escondidas: list<string>, ordem?: string}|null
+     * @param array{ordem: string, colunas: list<string>, escondidas: list<string>, larguras?: array<string, int>}|null $gravada
+     * @return array{colunas: list<string>, escondidas: list<string>, ordem?: string, larguras?: array<string, int>}|null
      */
     public static function paraResposta(Definicao $definicao, ?array $gravada, string $ordemEmUso): ?array
     {
         if ($gravada === null) {
             return null;
         }
-        $reconciliado = self::reconciliar($definicao, $gravada['colunas'], $gravada['escondidas'], $gravada['ordem']);
+        $reconciliado = self::reconciliar(
+            $definicao,
+            $gravada['colunas'],
+            $gravada['escondidas'],
+            $gravada['ordem'],
+            $gravada['larguras'] ?? array(),
+        );
         if ($reconciliado === null) {
-            $reconciliado = array('ordem' => '', 'colunas' => self::idsDaTela($definicao), 'escondidas' => array());
+            $reconciliado = array(
+                'ordem' => '',
+                'colunas' => self::idsDaTela($definicao),
+                'escondidas' => array(),
+                'larguras' => array(),
+            );
         }
         $saida = array('colunas' => $reconciliado['colunas'], 'escondidas' => $reconciliado['escondidas']);
         if ($ordemEmUso !== '') {
             $saida['ordem'] = $ordemEmUso;
+        }
+        if ($reconciliado['larguras'] !== array()) {
+            $saida['larguras'] = $reconciliado['larguras'];
         }
         return $saida;
     }
@@ -124,7 +142,7 @@ final class Arranjo
     /**
      * As colunas do CSV: só as visíveis, na ordem da pessoa. Sem arranjo, as da tela.
      *
-     * @param array{ordem: string, colunas: list<string>, escondidas: list<string>}|null $gravada
+     * @param array{ordem: string, colunas: list<string>, escondidas: list<string>, larguras?: array<string, int>}|null $gravada
      * @return list<array<string, mixed>>
      */
     public static function colunasDoCsv(Definicao $definicao, ?array $gravada): array
@@ -133,7 +151,13 @@ final class Arranjo
         if ($gravada === null) {
             return $visiveis;
         }
-        $reconciliado = self::reconciliar($definicao, $gravada['colunas'], $gravada['escondidas'], $gravada['ordem']);
+        $reconciliado = self::reconciliar(
+            $definicao,
+            $gravada['colunas'],
+            $gravada['escondidas'],
+            $gravada['ordem'],
+            $gravada['larguras'] ?? array(),
+        );
         if ($reconciliado === null) {
             return $visiveis;
         }
@@ -153,9 +177,10 @@ final class Arranjo
     /**
      * @param list<string> $colunas
      * @param list<string> $escondidas
-     * @return array{ordem: string, colunas: list<string>, escondidas: list<string>}|null
+     * @param array<string, int> $larguras
+     * @return array{ordem: string, colunas: list<string>, escondidas: list<string>, larguras: array<string, int>}|null
      */
-    private static function reconciliar(Definicao $definicao, array $colunas, array $escondidas, string $ordem): ?array
+    private static function reconciliar(Definicao $definicao, array $colunas, array $escondidas, string $ordem, array $larguras = array()): ?array
     {
         $ids = self::idsDaTela($definicao);
         $conhecidas = array_fill_keys($ids, true);
@@ -195,10 +220,23 @@ final class Arranjo
         if (count($ordemColunas) - count($listaOcultas) < 1) {
             return null;
         }
+        $aceitas = array();
+        foreach ($larguras as $id => $px) {
+            if (isset($conhecidas[$id])) {
+                $aceitas[$id] = $px;
+            }
+        }
+        $mapa = array();
+        foreach ($ordemColunas as $id) {
+            if (isset($aceitas[$id])) {
+                $mapa[$id] = $aceitas[$id];
+            }
+        }
         return array(
             'ordem' => Sql::ordem($definicao, $ordem) !== '' ? $ordem : '',
             'colunas' => $ordemColunas,
             'escondidas' => $listaOcultas,
+            'larguras' => $mapa,
         );
     }
 
@@ -265,5 +303,51 @@ final class Arranjo
     {
         $json = json_encode(array_values($ids), JSON_UNESCAPED_UNICODE);
         return $json === false ? '[]' : $json;
+    }
+
+    /**
+     * O mapa gravado. Inteiro que não é positivo sai aqui; o id que a tela não tem
+     * sai na reconciliação, para a coluna que saiu levar a largura embora.
+     *
+     * @return array<string, int>
+     */
+    private static function mapa(mixed $valor): array
+    {
+        if (is_string($valor)) {
+            $lido = json_decode($valor, true);
+            $valor = is_array($lido) ? $lido : array();
+        }
+        if (!is_array($valor)) {
+            return array();
+        }
+        $saida = array();
+        foreach ($valor as $id => $px) {
+            $numero = self::inteiroPositivo($px);
+            if (is_string($id) && $numero !== null) {
+                $saida[$id] = $numero;
+            }
+        }
+        return $saida;
+    }
+
+    private static function inteiroPositivo(mixed $valor): ?int
+    {
+        if (is_int($valor) && $valor > 0) {
+            return $valor;
+        }
+        if (is_string($valor) && preg_match('/^[1-9][0-9]*$/', $valor) === 1) {
+            return (int) $valor;
+        }
+        return null;
+    }
+
+    /** @param array<string, int> $mapa */
+    private static function jsonMapa(array $mapa): string
+    {
+        if ($mapa === array()) {
+            return '{}';
+        }
+        $json = json_encode($mapa, JSON_UNESCAPED_UNICODE);
+        return $json === false ? '{}' : $json;
     }
 }

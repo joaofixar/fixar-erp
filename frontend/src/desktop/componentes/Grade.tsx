@@ -40,6 +40,8 @@ export type AcoesDaColuna = {
   podeMoverDireita: boolean;
   aoMover: (direcao: "esquerda" | "direita") => void;
   aoRestaurar: () => void;
+  // Pixels, ou null para devolver o tamanho da tela. Quem grava é a lista.
+  aoAjustarLargura: (pixels: number | null) => void;
 };
 
 export type ColunaDaGrade = {
@@ -48,6 +50,8 @@ export type ColunaDaGrade = {
   alinhar?: Alinhamento;
   // Coluna estreita, do tamanho do conteúdo: id, código, situação.
   estreita?: boolean;
+  // Largura que a pessoa ajustou, em pixels. Sem ela, a coluna segue o tamanho da tela.
+  largura?: number;
   // A soma da coluna, no rodapé. Acompanha a coluna quando ela move ou some.
   total?: string;
   acoes?: AcoesDaColuna;
@@ -107,7 +111,10 @@ function Caixa({ marcada, parcial = false, rotulo, aoMudar }: { marcada: boolean
 }
 
 const PASSO_DO_ARRASTE = 4;
+// O passo de Estreitar e Alargar. Fixo, em pixels, independente da densidade.
+const PASSO_DA_LARGURA = 16;
 const MOTIVO_ULTIMA = "A grade precisa de ao menos uma coluna visível.";
+const MOTIVO_MINIMO = "A coluna já está no tamanho do rótulo e dos ícones.";
 
 type MarcaDaQueda = { left: number; top: number; height: number };
 
@@ -138,6 +145,82 @@ function quedaNoPonto(rolagem: HTMLElement, id: string, x: number): { indice: nu
 }
 const MOTIVO_ESQUERDA = "Esta é a primeira coluna.";
 const MOTIVO_DIREITA = "Esta é a última coluna.";
+
+function estiloDaLargura(px: number | undefined): React.CSSProperties | undefined {
+  if (!px) return undefined;
+  return { width: px, minWidth: px, maxWidth: px };
+}
+
+// O mínimo é a caixa que cabe o rótulo inteiro e os ícones, com o respiro da célula.
+function minimoDoCabecalho(th: HTMLElement): number {
+  const rotulo = th.querySelector<HTMLElement>("[data-fx-rotulo]");
+  const icones = th.querySelector<HTMLElement>("[data-fx-icones]");
+  if (!rotulo || !icones) return 1;
+  const faixa = document.createRange();
+  faixa.selectNodeContents(rotulo);
+  const texto = faixa.getBoundingClientRect().width;
+  const estilo = getComputedStyle(th);
+  const padding = parseFloat(estilo.paddingLeft) + parseFloat(estilo.paddingRight);
+  const borda = parseFloat(estilo.borderLeftWidth) + parseFloat(estilo.borderRightWidth);
+  const miolo = rotulo.parentElement;
+  const intervalo = miolo ? parseFloat(getComputedStyle(miolo).columnGap) : 0;
+  return Math.ceil(texto + icones.getBoundingClientRect().width + padding + borda + (Number.isNaN(intervalo) ? 0 : intervalo));
+}
+
+// A borda direita. Arrastar muda a largura na hora; soltar grava. O duplo clique devolve
+// o tamanho da tela. O clique parado não mexe.
+function BordaDaColuna({ aoMudar, aoSoltar }: { aoMudar: (px: number) => void; aoSoltar: (px: number | null) => void }) {
+  const arrastou = React.useRef(false);
+  const inicio = React.useRef<{ x: number; esquerda: number } | null>(null);
+  const largura = React.useRef(0);
+  return (
+    <div
+      role="separator"
+      aria-orientation="vertical"
+      aria-label="Largura"
+      onPointerDown={(evento) => {
+        if (evento.button !== 0) return;
+        const th = evento.currentTarget.closest("th");
+        if (!th) return;
+        evento.preventDefault();
+        evento.stopPropagation();
+        const caixa = th.getBoundingClientRect();
+        inicio.current = { x: evento.clientX, esquerda: caixa.left };
+        largura.current = Math.round(caixa.width);
+        arrastou.current = false;
+        evento.currentTarget.setPointerCapture(evento.pointerId);
+      }}
+      onPointerMove={(evento) => {
+        const ponto = inicio.current;
+        if (!ponto) return;
+        if (!arrastou.current && Math.abs(evento.clientX - ponto.x) < PASSO_DO_ARRASTE) return;
+        arrastou.current = true;
+        const th = evento.currentTarget.closest("th");
+        const minimo = th ? minimoDoCabecalho(th) : 1;
+        const proxima = Math.max(minimo, Math.round(evento.clientX - ponto.esquerda));
+        largura.current = proxima;
+        aoMudar(proxima);
+      }}
+      onPointerUp={() => {
+        const foi = arrastou.current;
+        const px = largura.current;
+        inicio.current = null;
+        arrastou.current = false;
+        if (foi) aoSoltar(px);
+      }}
+      onDoubleClick={(evento) => {
+        evento.preventDefault();
+        evento.stopPropagation();
+        inicio.current = null;
+        arrastou.current = false;
+        aoSoltar(null);
+      }}
+      className="tw:absolute tw:inset-y-0 tw:right-0 tw:z-2 tw:w-2 tw:cursor-col-resize tw:touch-none"
+    >
+      <span aria-hidden="true" className="tw:absolute tw:inset-y-0 tw:right-0 tw:w-px tw:bg-line" />
+    </div>
+  );
+}
 
 // O item tem a altura do campo, como a opção da Escolha. O realce é o do desktop.
 function ItemDoMenu({ rotulo, motivo, aoAtivar }: { rotulo: string; motivo?: string; aoAtivar: () => void }) {
@@ -212,16 +295,35 @@ type ArrasteDoTitulo = {
 // O botão do menu não arrasta.
 function TituloDaColuna({ coluna, arraste }: { coluna: ColunaDaGrade; arraste?: ArrasteDoTitulo }) {
   const acoes = coluna.acoes;
+  const raiz = React.useRef<HTMLDivElement>(null);
   const menu = React.useRef<HTMLButtonElement>(null);
   const painel = React.useRef<HTMLDivElement>(null);
   const inicio = React.useRef<{ x: number; y: number } | null>(null);
   const arrastou = React.useRef(false);
   const [modo, setModo] = React.useState<"menu" | "colunas" | null>(null);
+  const [noMinimo, setNoMinimo] = React.useState(false);
   const [lugar, setLugar] = React.useState({ top: 0, left: 0 });
+
+  function cabecalho(): HTMLElement | null {
+    return raiz.current?.closest("th") ?? null;
+  }
+
+  function ajustar(delta: number) {
+    const th = cabecalho();
+    if (!th || !acoes) return;
+    const desenhada = Math.round(th.getBoundingClientRect().width);
+    const minimo = minimoDoCabecalho(th);
+    const proxima = delta < 0 ? Math.max(minimo, desenhada + delta) : desenhada + delta;
+    if (proxima === desenhada) return;
+    acoes.aoAjustarLargura(proxima);
+  }
 
   function abrirMenu() {
     const caixa = menu.current?.getBoundingClientRect();
-    if (!caixa) return;
+    const th = cabecalho();
+    if (!caixa || !th) return;
+    const desenhada = Math.round(th.getBoundingClientRect().width);
+    setNoMinimo(desenhada <= minimoDoCabecalho(th));
     setLugar({ top: caixa.bottom + 4, left: caixa.left });
     setModo("menu");
   }
@@ -289,6 +391,12 @@ function TituloDaColuna({ coluna, arraste }: { coluna: ColunaDaGrade; arraste?: 
       : { rotulo: "Esconder", motivo: MOTIVO_ULTIMA, aoAtivar: () => {} },
   );
   itens.push(
+    noMinimo
+      ? { rotulo: "Estreitar", motivo: MOTIVO_MINIMO, aoAtivar: () => {} }
+      : { rotulo: "Estreitar", aoAtivar: () => ajustar(-PASSO_DA_LARGURA) },
+  );
+  itens.push({ rotulo: "Alargar", aoAtivar: () => ajustar(PASSO_DA_LARGURA) });
+  itens.push(
     acoes.podeMoverEsquerda
       ? { rotulo: "Mover para a esquerda", aoAtivar: () => acoes.aoMover("esquerda") }
       : { rotulo: "Mover para a esquerda", motivo: MOTIVO_ESQUERDA, aoAtivar: () => {} },
@@ -302,9 +410,10 @@ function TituloDaColuna({ coluna, arraste }: { coluna: ColunaDaGrade; arraste?: 
   itens.push({ rotulo: "Restaurar", aoAtivar: acoes.aoRestaurar });
 
   return (
-    <div className="tw:flex tw:w-full tw:min-w-0 tw:items-center tw:gap-1">
+    <div ref={raiz} className="tw:flex tw:w-full tw:min-w-0 tw:items-center tw:gap-1">
       <button
         type="button"
+        data-fx-rotulo=""
         onClick={() => {
           if (arrastou.current) {
             arrastou.current = false;
@@ -352,7 +461,7 @@ function TituloDaColuna({ coluna, arraste }: { coluna: ColunaDaGrade; arraste?: 
       >
         {coluna.rotulo}
       </button>
-      <span className="tw:flex tw:shrink-0 tw:items-center tw:gap-0.5">
+      <span data-fx-icones="" className="tw:flex tw:shrink-0 tw:items-center tw:gap-0.5">
         {acoes.ordenada === "asc" && <Icone nome="crescente" rotulo="Ordem crescente" className="tw:text-muted" />}
         {acoes.ordenada === "desc" && <Icone nome="decrescente" rotulo="Ordem decrescente" className="tw:text-muted" />}
         <button
@@ -423,6 +532,11 @@ export function Grade({
   const rolagem = React.useRef<HTMLDivElement>(null);
   const queda = React.useRef<{ id: string; indice: number } | null>(null);
   const [risca, setRisca] = React.useState<MarcaDaQueda | null>(null);
+  const [aoVivo, setAoVivo] = React.useState<{ id: string; largura: number } | null>(null);
+  function larguraDe(coluna: ColunaDaGrade): number | undefined {
+    if (aoVivo?.id === coluna.id) return aoVivo.largura;
+    return coluna.largura;
+  }
   const arraste = React.useMemo<ArrasteDoTitulo | undefined>(() => {
     if (!aoSoltar) return undefined;
     return {
@@ -443,6 +557,10 @@ export function Grade({
       },
     };
   }, [aoSoltar]);
+  const temLargura = colunas.some((coluna) => larguraDe(coluna) !== undefined);
+  // Sem coluna sobrando para absorver o espaço, a tabela acompanha as larguras.
+  // Com sobra, ela continua na largura da grade e a coluna ajustada não estica.
+  const sobra = colunas.some((coluna) => larguraDe(coluna) === undefined && !coluna.estreita);
   const marca = aoMarcar !== undefined;
   const temTotal = colunas.some((coluna) => coluna.total !== undefined);
   const quantas = marca ? linhas.filter((linha) => marcadas?.has(linha.chave)).length : 0;
@@ -482,7 +600,7 @@ export function Grade({
         aria-label={rotulo}
         aria-multiselectable={marca || undefined}
         aria-rowcount={total === undefined ? undefined : total + 1}
-        className={cx("tw:w-full tw:text-passo", ocupada && "tw:opacity-60")}
+        className={cx(temLargura && !sobra ? "tw:w-max" : "tw:w-full", "tw:text-passo", ocupada && "tw:opacity-60")}
       >
         <thead>
           <Linha id={prefixo + "titulos"} aria-rowindex={1}>
@@ -496,7 +614,9 @@ export function Grade({
                 />
               </th>
             )}
-            {colunas.map((coluna) => (
+            {colunas.map((coluna) => {
+              const px = larguraDe(coluna);
+              return (
               <Titulo
                 key={coluna.id}
                 id={prefixo + "t:" + coluna.id}
@@ -510,15 +630,28 @@ export function Grade({
                         ? "none"
                         : undefined
                 }
+                style={estiloDaLargura(px)}
                 className={cx(
                   "tw:sticky tw:top-0 tw:z-1 tw:border-b tw:border-line tw:bg-header tw:p-(--fx-cabeca) tw:font-semibold tw:whitespace-nowrap tw:text-muted",
                   ALINHAR[coluna.alinhar ?? "esquerda"],
-                  coluna.estreita && "tw:w-px",
+                  coluna.acoes && "tw:relative",
+                  coluna.estreita && px === undefined && "tw:w-px",
+                  temLargura && px === undefined && !coluna.estreita && "tw:w-full",
                 )}
               >
                 <TituloDaColuna coluna={coluna} arraste={coluna.acoes ? arraste : undefined} />
+                {coluna.acoes && (
+                  <BordaDaColuna
+                    aoMudar={(largura) => setAoVivo({ id: coluna.id, largura })}
+                    aoSoltar={(largura) => {
+                      setAoVivo(null);
+                      coluna.acoes?.aoAjustarLargura(largura);
+                    }}
+                  />
+                )}
               </Titulo>
-            ))}
+              );
+            })}
           </Linha>
         </thead>
         <tbody>
@@ -539,22 +672,28 @@ export function Grade({
                   />
                 </td>
               )}
-              {colunas.map((coluna, posicao) => (
+              {colunas.map((coluna, posicao) => {
+                const px = larguraDe(coluna);
+                return (
                 <Celula
                   key={coluna.id}
                   id={prefixo + "c:" + linha.chave + ":" + posicao}
                   row={indice}
                   col={posicao}
+                  style={estiloDaLargura(px)}
                   className={cx(
                     "tw:border-b tw:border-grid-line tw:p-(--fx-celula) tw:outline-none tw:group-hover:bg-hover",
                     "tw:focus-visible:bg-selected-cell tw:focus-visible:shadow-celula",
                     ALINHAR[coluna.alinhar ?? "esquerda"],
-                    coluna.estreita && "tw:whitespace-nowrap",
+                    coluna.estreita && px === undefined && "tw:whitespace-nowrap",
+                    temLargura && px === undefined && !coluna.estreita && "tw:w-full",
+                    px !== undefined && "tw:overflow-hidden",
                   )}
                 >
                   {linha.celulas[posicao] ?? ""}
                 </Celula>
-              ))}
+                );
+              })}
             </Linha>
           ))}
         </tbody>
@@ -562,9 +701,12 @@ export function Grade({
           <tfoot>
             <tr>
               {marca && <td className="tw:sticky tw:bottom-0 tw:border-t tw:border-line tw:bg-header tw:p-(--fx-celula)" />}
-              {colunas.map((coluna) => (
+              {colunas.map((coluna) => {
+                const px = larguraDe(coluna);
+                return (
                 <td
                   key={coluna.id}
+                  style={estiloDaLargura(px)}
                   className={cx(
                     "tw:sticky tw:bottom-0 tw:border-t tw:border-line tw:bg-header tw:p-(--fx-celula) tw:font-medium tw:whitespace-nowrap",
                     ALINHAR[coluna.alinhar ?? "esquerda"],
@@ -572,7 +714,8 @@ export function Grade({
                 >
                   {coluna.total ?? ""}
                 </td>
-              ))}
+                );
+              })}
             </tr>
           </tfoot>
         )}

@@ -207,7 +207,7 @@ test("o menu traz as ações e o painel lista uma caixa por coluna, a escondida 
     const itens = await pagina.getByRole("menu").getByRole("menuitem").allInnerTexts();
     assert.deepEqual(
       itens.map((texto) => texto.split("\n")[0].trim()),
-      ["Esconder", "Mover para a esquerda", "Mover para a direita", "Colunas", "Restaurar"],
+      ["Esconder", "Estreitar", "Alargar", "Mover para a esquerda", "Mover para a direita", "Colunas", "Restaurar"],
     );
     assert.equal(itens.some((texto) => texto.includes("Mostrar")), false, "o menu não lista uma opção de mostrar");
 
@@ -385,6 +385,8 @@ test("o título, o menu e o painel se alcançam pelo teclado", async () => {
       await pagina.getByRole("menuitem", { name: "Esconder", exact: true }).evaluate((el) => el === document.activeElement),
       true,
     );
+    await pagina.keyboard.press("ArrowDown");
+    await pagina.keyboard.press("ArrowDown");
     await pagina.keyboard.press("ArrowDown");
     await pagina.keyboard.press("ArrowDown");
     await pagina.keyboard.press("ArrowDown");

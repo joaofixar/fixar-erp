@@ -10,11 +10,11 @@
 // leva o foco para a grade, as setas andam, Enter abre a linha, Ctrl+S grava e o foco
 // volta para a célula. Com comando nas linhas marcadas, Espaço marca a linha; a marcação
 // vale para a página à vista e some quando o filtro, a página ou a ordem das linhas mudam.
-// O arranjo (ordem das linhas, ordem das colunas, colunas escondidas) fica nesta grade
-// enquanto ela está aberta: esconder, mostrar, mover e soltar desenham na hora e gravam sem
-// outra consulta. Ordenar grava e pede a lista de novo, na página 1.
+// O arranjo (ordem das linhas, ordem das colunas, colunas escondidas, largura) fica nesta
+// grade enquanto ela está aberta: esconder, mostrar, mover, soltar e ajustar a largura
+// desenham na hora e gravam sem outra consulta. Ordenar grava e pede a lista de novo, na página 1.
 import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
-import { getCoreRowModel, useReactTable, type ColumnDef, type VisibilityState } from "@tanstack/react-table";
+import { getCoreRowModel, useReactTable, type ColumnDef, type ColumnSizingState, type VisibilityState } from "@tanstack/react-table";
 import * as React from "react";
 import { ATALHOS, LugarDosAtalhosProvider, useAtalho, useEscopoDaTela } from "../atalhos";
 import { Abas } from "../componentes/Abas";
@@ -29,7 +29,7 @@ import { Paginacao } from "../componentes/Paginacao";
 import { Tecla } from "../componentes/Tecla";
 import { Vazio } from "../componentes/Vazio";
 import type { CargaDaJanelaLivre } from "../livres/registro";
-import { alternarOrdem, arranjoInicial, esconderColuna, mostrarColuna, moverColuna, soltarColuna, type ArranjoLocal } from "./arranjo";
+import { alternarOrdem, arranjoInicial, definirLargura, esconderColuna, larguraDaTela, mostrarColuna, moverColuna, soltarColuna, type ArranjoLocal } from "./arranjo";
 import { GUARDADO, mensagemDe, type CampoDoFiltro, type Coluna, type Comando, type Fonte, type Linha, type Lista, type ValoresDoFiltro } from "./contrato";
 import type { Hospede } from "./hospede";
 import { SessaoTerminada } from "./http";
@@ -156,12 +156,18 @@ function chaveDaOrdem(ordem: string | undefined): string {
   return ordem;
 }
 
+function mesmasLarguras(um: Record<string, number>, outro: Record<string, number>): boolean {
+  const chaves = Object.keys(um);
+  return chaves.length === Object.keys(outro).length && chaves.every((chave) => um[chave] === outro[chave]);
+}
+
 function mesmoArranjo(um: ArranjoLocal | null, outro: ArranjoLocal): boolean {
   return (
     um !== null &&
     um.ordem === outro.ordem &&
     um.colunas.join("\0") === outro.colunas.join("\0") &&
-    um.escondidas.join("\0") === outro.escondidas.join("\0")
+    um.escondidas.join("\0") === outro.escondidas.join("\0") &&
+    mesmasLarguras(um.larguras, outro.larguras)
   );
 }
 
@@ -291,7 +297,12 @@ function ListaDaAba({ fonte, aba = "", naAba = false, selo, tomarFoco = true, ho
       return {
         ...atual,
         ordem: corpo.ordem || undefined,
-        arranjo: { colunas: corpo.colunas, escondidas: corpo.escondidas, ...(corpo.ordem ? { ordem: corpo.ordem } : {}) },
+        arranjo: {
+          colunas: corpo.colunas,
+          escondidas: corpo.escondidas,
+          ...(corpo.ordem ? { ordem: corpo.ordem } : {}),
+          ...(Object.keys(corpo.larguras).length > 0 ? { larguras: corpo.larguras } : {}),
+        },
       };
     });
   }
@@ -350,7 +361,7 @@ function ListaDaAba({ fonte, aba = "", naAba = false, selo, tomarFoco = true, ho
     if (!lista) return;
     const esta = ++geracao.current;
     mexeu.current = true;
-    setArranjo({ ordem: "", colunas: lista.colunas.map((coluna) => coluna.id), escondidas: [] });
+    setArranjo({ ordem: "", colunas: lista.colunas.map((coluna) => coluna.id), escondidas: [], larguras: {} });
     focoAoChegar.current = "grade";
     const ok = await gravar({ restaurar: true }, true);
     if (!ok || geracao.current !== esta) return;
@@ -376,10 +387,11 @@ function ListaDaAba({ fonte, aba = "", naAba = false, selo, tomarFoco = true, ho
     () => (ordemEmUso ? [{ id: ordemEmUso.replace(/^-/, ""), desc: ordemEmUso.startsWith("-") }] : []),
     [ordemEmUso],
   );
+  const dimensionamento = React.useMemo<ColumnSizingState>(() => vigente?.larguras ?? {}, [vigente]);
   const tabela = useReactTable({
     data: lista?.linhas ?? [],
     columns: definicoes,
-    state: { columnOrder: vigente?.colunas ?? [], columnVisibility: visibilidade, sorting: ordenacao },
+    state: { columnOrder: vigente?.colunas ?? [], columnVisibility: visibilidade, sorting: ordenacao, columnSizing: dimensionamento },
     manualSorting: true,
     getCoreRowModel: getCoreRowModel(),
   });
@@ -433,8 +445,10 @@ function ListaDaAba({ fonte, aba = "", naAba = false, selo, tomarFoco = true, ho
       podeMoverDireita: indice >= 0 && indice < idsVisiveis.length - 1,
       aoMover: (direcao) => aplicar(moverColuna(vigente, folha.id, direcao)),
       aoRestaurar: () => void restaurar(),
+      aoAjustarLargura: (pixels) =>
+        aplicar(pixels === null ? larguraDaTela(vigente, folha.id) : definirLargura(vigente, folha.id, pixels)),
     };
-    return [{ ...colunaDaGrade(coluna), total: coluna.total, acoes }];
+    return [{ ...colunaDaGrade(coluna), total: coluna.total, largura: vigente.larguras[folha.id], acoes }];
   });
   const linhasDaGrade = tabela.getRowModel().rows.map((row) => ({
     chave: row.original.chave,

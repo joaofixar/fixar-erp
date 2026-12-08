@@ -142,12 +142,14 @@ export const Comando = z.object({
 export type Comando = z.infer<typeof Comando>;
 
 // A escolha do usuário sobre a lista: ordem das linhas, ordem das colunas (incluindo as
-// escondidas) e as colunas escondidas. A ordem das linhas, quando vem, é a que esta
-// resposta usou ("-Id" é decrescente).
+// escondidas), as colunas escondidas e a largura das colunas que a pessoa ajustou. A
+// ordem das linhas, quando vem, é a que esta resposta usou ("-Id" é decrescente). A
+// largura, quando vem, é o id da coluna para um inteiro positivo, em pixels.
 export const Arranjo = z.object({
   ordem: z.optional(z.string()),
   colunas: z.array(z.string()),
   escondidas: z.array(z.string()),
+  larguras: z.optional(z.record(z.string(), z.int().check(z.minimum(1)))),
 });
 export type Arranjo = z.infer<typeof Arranjo>;
 

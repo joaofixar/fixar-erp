@@ -133,9 +133,13 @@ Lista que só consulta depois que a pessoa preenche algum filtro.
 _Avoid_: pesquisa obrigatória, filtro lembrado
 
 **Arranjo**:
-A escolha do usuário sobre uma lista: a ordem das linhas, a ordem das colunas e as colunas escondidas. Acompanha o usuário, em qualquer empresa.
+A escolha do usuário sobre uma lista: a ordem das linhas, a ordem das colunas, as colunas escondidas, a largura das colunas e a coluna congelada. Acompanha o usuário, em qualquer empresa.
 _Avoid_: personalização, filtro, densidade
 
 **Coluna escondida**:
 Coluna de uma lista que o usuário tirou da grade e pode trazer de volta.
 _Avoid_: coluna oculta, filtro
+
+**Coluna congelada**:
+A coluna da lista que o usuário prende na borda esquerda da grade. Uma só por lista, e a ordem dela no arranjo não muda.
+_Avoid_: pin, coluna fixa, freeze

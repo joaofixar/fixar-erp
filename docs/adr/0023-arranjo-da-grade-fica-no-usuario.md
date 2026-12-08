@@ -16,9 +16,9 @@ O arranjo é uma linha por usuário e por lista, na Base local, em tabela do sis
 
 ## Consequences
 
-- A ordem das linhas é uma coluna só. O CSV dessa lista sai com as colunas visíveis, na ordem da pessoa e na ordem das linhas dela.
+- A ordem das linhas é uma coluna só. O terceiro clique, que devolve o padrão da tela, está na ADR 0024. O CSV dessa lista sai com as colunas visíveis, na ordem da pessoa e na ordem das linhas dela.
 - A coluna que a pessoa esconde continua na resposta. A que a tela declara oculta não vem. A última coluna visível permanece. Esconder a coluna que ordena as linhas não tira essa ordem.
-- Coluna que saiu da tela sai do arranjo. Coluna nova entra no fim, visível. Largura e coluna congelada ficam de fora.
+- Coluna que saiu da tela sai do arranjo. Coluna nova entra no fim, visível. A largura e a coluna congelada entram no arranjo pela ADR 0024.
 - A grade desenhada na mão, como a do CRM e a da auditoria, não grava arranjo.
 
 ## Depois
@@ -27,6 +27,5 @@ A grade seguinte, fora deste arranjo:
 
 - O botão de CSV no desktop. O endpoint desta decisão já sai com o arranjo.
 - Desenhar a lista filha na ficha. O arranjo dela já é por rota.
-- A largura da coluna, a coluna congelada e arrastar o título.
 - A ordem das linhas com mais de uma coluna.
 - O arranjo na grade do CRM e na da auditoria, no dia em que elas forem lista do servidor.

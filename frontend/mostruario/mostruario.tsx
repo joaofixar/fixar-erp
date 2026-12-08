@@ -284,6 +284,7 @@ function CabecalhosDaGrade() {
     podeMoverDireita: opcoes.podeDireita !== false,
     aoMover: () => {},
     aoRestaurar: () => {},
+    aoAjustarLargura: () => {},
   });
   const linha = [{ chave: "1", celulas: ["10.482", "METALÚRGICA ALVORADA"] }];
   const pedido = { id: "pedido", rotulo: "Pedido", alinhar: "direita" as const, estreita: true };
@@ -293,7 +294,8 @@ function CabecalhosDaGrade() {
     { rotulo: "Cabeçalho em crescente", legenda: "Crescente", colunas: painel, ordenada: "asc" as const, unica: false },
     { rotulo: "Cabeçalho em decrescente", legenda: "Decrescente", colunas: painel, ordenada: "desc" as const, unica: false },
     { rotulo: "Cabeçalho com coluna escondida", legenda: "Coluna escondida", colunas: escondida, ordenada: undefined, unica: false },
-    { rotulo: "Cabeçalho da última coluna", legenda: "Última coluna", colunas: [{ id: "cliente", rotulo: "Cliente", visivel: true }], ordenada: undefined, unica: true },
+    { rotulo: "Cabeçalho da última coluna", legenda: "Última coluna", colunas: [{ id: "cliente", rotulo: "Cliente", visivel: true }], ordenada: undefined, unica: true, largura: undefined },
+    { rotulo: "Cabeçalho com largura ajustada", legenda: "Largura ajustada", colunas: painel, ordenada: undefined, unica: false, largura: 240 },
   ];
   return (
     <div className="tw:mt-4 tw:grid tw:grid-cols-2 tw:gap-3">
@@ -307,7 +309,7 @@ function CabecalhosDaGrade() {
                 ? [{ ...cliente, acoes: acoes(estado.colunas, { podeEsconder: false, podeDireita: false }) }]
                 : [
                     { ...pedido, acoes: acoes(estado.colunas) },
-                    { ...cliente, acoes: acoes(estado.colunas, { ordenada: estado.ordenada, podeEsquerda: true }) },
+                    { ...cliente, ...(estado.largura ? { largura: estado.largura } : {}), acoes: acoes(estado.colunas, { ordenada: estado.ordenada, podeEsquerda: true }) },
                   ]
             }
             linhas={linha}

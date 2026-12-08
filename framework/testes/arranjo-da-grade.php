@@ -1,8 +1,8 @@
 <?php
 
-// O arranjo da grade (docs/adr/0023): ordem das linhas, ordem das colunas e colunas
-// escondidas, uma linha por usuário e por lista. A lista já chega com ele, cada mudança
-// grava à parte, e o CSV sai como a grade da pessoa.
+// O arranjo da grade (docs/adr/0023, docs/adr/0024): ordem das linhas, ordem das colunas,
+// colunas escondidas e a largura das colunas, uma linha por usuário e por lista. A lista
+// já chega com ele, cada mudança grava à parte, e o CSV sai como a grade da pessoa.
 
 namespace {
     if (PHP_SAPI !== 'cli') {
@@ -153,10 +153,20 @@ namespace {
                     return array($arranjo);
                 }
                 if (str_contains($sql, 'usuario_id = 7') && str_contains($sql, '/lista/inativas/')) {
-                    return array(array('ordem' => 'X020_Cidade', 'colunas' => '["X020_Cidade","X020_Id","X020_Nome","X020_Valor"]', 'escondidas' => '[]'));
+                    return array(array(
+                        'ordem' => 'X020_Cidade',
+                        'colunas' => '["X020_Cidade","X020_Id","X020_Nome","X020_Valor"]',
+                        'escondidas' => '[]',
+                        'larguras' => '{"X020_Cidade":220}',
+                    ));
                 }
                 if (str_contains($sql, '/fx/tst/tst022/')) {
-                    return array(array('ordem' => '-X022_Nome', 'colunas' => '["X022_Nome","X022_Id"]', 'escondidas' => '[]'));
+                    return array(array(
+                        'ordem' => '-X022_Nome',
+                        'colunas' => '["X022_Nome","X022_Id"]',
+                        'escondidas' => '[]',
+                        'larguras' => '{"X022_Nome":200}',
+                    ));
                 }
                 return array();
             });
@@ -488,6 +498,139 @@ namespace {
     $falha->recusar = array('INSERT INTO fx_arranjo_grade');
     [$status, $erro] = $pedir('', '', array('colunas' => array('X020_Id', 'X020_Nome', 'X020_Valor', 'X020_Cidade')), true, $falha);
     exigir($status === 500 && ($erro['erro'] ?? '') !== '' && $falha->passos === array(), 'falha ao gravar: ' . json_encode($erro));
+
+    // A largura é só da coluna que a pessoa ajustou. As outras, inclusive a estreita, não entram.
+    // Esconder guarda a largura. Coluna que saiu da tela leva a largura; coluna nova entra sem.
+    // O CSV não muda. Restaurar apaga. Outra conta, outra aba e a lista filha não usam esta.
+    [$status, $gravou, $banco] = $pedir('', '', array(
+        'colunas' => array('X020_Id', 'X020_Nome', 'X020_Valor', 'X020_Cidade'),
+        'escondidas' => array(),
+        'larguras' => array('X020_Id' => '80', 'X020_Nome' => '240'),
+    ), true, $bancoDaLista());
+    $sql = $banco->passos[0] ?? '';
+    exigir($status === 200 && ($gravou['ok'] ?? false) === true, 'a largura grava: ' . json_encode($gravou));
+    exigir(str_contains($sql, '{"X020_Id":80,"X020_Nome":240}'), 'grava so a coluna ajustada, na ordem da tela: ' . $sql);
+    $comLargura = array(
+        'ordem' => '',
+        'colunas' => '["X020_Id","X020_Nome","X020_Valor","X020_Cidade"]',
+        'escondidas' => '[]',
+        'larguras' => '{"X020_Id":80,"X020_Nome":240}',
+    );
+    $banco = $bancoDaLista($comLargura);
+    [, $lista] = $pedir('', '', array(), false, $banco);
+    exigir(($lista['arranjo']['larguras'] ?? null) === array('X020_Id' => 80, 'X020_Nome' => 240), 'abrir de novo traz as larguras: ' . json_encode($lista['arranjo']['larguras'] ?? null));
+    $banco = $bancoDaLista($comLargura);
+    $resposta = $csv($banco, 'csv', '');
+    exigir($resposta['corpo'] === "Código,Nome,Valor,Cidade\n1,Ana,10,Poa", 'o csv nao muda por causa da largura: ' . $resposta['corpo']);
+
+    [$status, $gravou, $banco] = $pedir('', '', array(
+        'ordem' => '-X020_Valor',
+        'colunas' => array('X020_Cidade', 'X020_Id', 'X020_Valor', 'X020_Nome'),
+        'escondidas' => array('X020_Nome'),
+        'larguras' => array('X020_Nome' => '240'),
+    ), true, $bancoDaLista());
+    $sql = $banco->passos[0] ?? '';
+    exigir($status === 200 && ($gravou['ok'] ?? false) === true && str_contains($sql, '{"X020_Nome":240}') && str_contains($sql, '["X020_Nome"]'), 'esconder guarda a largura: ' . $sql);
+    $escondidaComLargura = array(
+        'ordem' => '-X020_Valor',
+        'colunas' => '["X020_Cidade","X020_Id","X020_Valor","X020_Nome"]',
+        'escondidas' => '["X020_Nome"]',
+        'larguras' => '{"X020_Nome":240}',
+    );
+    $banco = $bancoDaLista($escondidaComLargura);
+    [, $lista] = $pedir('', '', array(), false, $banco);
+    exigir(($lista['arranjo']['larguras'] ?? null) === array('X020_Nome' => 240) && ($lista['arranjo']['escondidas'] ?? null) === array('X020_Nome'), 'a escondida volta com a largura: ' . json_encode($lista['arranjo'] ?? null));
+    $banco = $bancoDaLista($escondidaComLargura);
+    $resposta = $csv($banco, 'csv', '');
+    exigir($resposta['corpo'] === "Cidade,Código,Valor\nPoa,1,10", 'o csv da escondida com largura continua sem ela: ' . $resposta['corpo']);
+
+    [$status, $gravou, $banco] = $pedir('', '', array(
+        'colunas' => array('X020_Id', 'X020_Nome', 'X020_Valor', 'X020_Cidade'),
+        'larguras' => array(
+            'X020_Nome' => '240',
+            'Saiu' => '300',
+            'X020_Cor' => '90',
+            'X020_Valor' => '0',
+            'X020_Cidade' => '12.5',
+            'X020_Id' => '-8',
+        ),
+    ), true, $bancoDaLista());
+    $sql = $banco->passos[0] ?? '';
+    exigir($status === 200 && ($gravou['ok'] ?? false) === true && str_contains($sql, '{"X020_Nome":240}'), 'largura invalida ou de coluna que a tela nao tem sai: ' . $sql);
+    exigir(!str_contains($sql, 'Saiu') && !str_contains($sql, 'X020_Cor') && !str_contains($sql, '12.5') && !str_contains($sql, '-8'), 'o que saiu nao fica no sql: ' . $sql);
+
+    $saiu = array(
+        'ordem' => '-X020_Valor',
+        'colunas' => '["X020_Cidade","X020_Id","X020_Valor","Saiu"]',
+        'escondidas' => '["X020_Valor"]',
+        'larguras' => '{"Saiu":300,"X020_Valor":160}',
+    );
+    $banco = $bancoDaLista($saiu);
+    [, $lista] = $pedir('', '', array(), false, $banco);
+    exigir(in_array('X020_Nome', $lista['arranjo']['colunas'] ?? array(), true), 'a coluna nova entra');
+    exigir(($lista['arranjo']['larguras'] ?? null) === array('X020_Valor' => 160), 'a que saiu leva a largura e a nova entra sem: ' . json_encode($lista['arranjo']['larguras'] ?? null));
+
+    $semLargura = array(
+        'ordem' => '',
+        'colunas' => '["X020_Id","X020_Nome","X020_Valor","X020_Cidade"]',
+        'escondidas' => '[]',
+        'larguras' => '{}',
+    );
+    $banco = $bancoDaLista($semLargura);
+    [, $lista] = $pedir('', '', array(), false, $banco);
+    exigir(isset($lista['arranjo']) && !isset($lista['arranjo']['larguras']), 'mapa vazio nao vem no json: ' . json_encode($lista['arranjo'] ?? null));
+
+    [$status, $apagou, $banco] = $pedir('', '', array('restaurar' => '1'), true, $bancoDaLista($comLargura));
+    exigir($status === 200 && ($apagou['ok'] ?? false) === true && str_contains($banco->passos[0] ?? '', 'DELETE FROM fx_arranjo_grade'), 'restaurar apaga as larguras com o arranjo: ' . ($banco->passos[0] ?? ''));
+    $banco = $bancoDaLista();
+    [, $lista] = $pedir('', '', array(), false, $banco);
+    exigir(!isset($lista['arranjo']), 'depois de restaurar nao ha largura');
+
+    $numa = $bancoDaLista($comLargura);
+    $outra = $bancoDaLista($comLargura);
+    [, $listaNuma] = $pedir('', '', array(), false, $numa, 7, array(20, 22), 3);
+    [, $listaOutra] = $pedir('', '', array(), false, $outra, 7, array(20, 22), 1);
+    exigir(($listaNuma['arranjo']['larguras'] ?? null) === array('X020_Id' => 80, 'X020_Nome' => 240), 'a largura volta na empresa');
+    exigir(($listaOutra['arranjo']['larguras'] ?? null) === ($listaNuma['arranjo']['larguras'] ?? null) && $numa->ultima('fx_arranjo_grade') === $outra->ultima('fx_arranjo_grade'), 'outra empresa le a mesma largura: ' . $outra->ultima('fx_arranjo_grade'));
+    $banco = $bancoDaLista($comLargura);
+    [, $alheia] = $pedir('', '', array(), false, $banco, 8);
+    exigir(!isset($alheia['arranjo']) && str_contains($banco->ultima('fx_arranjo_grade'), 'usuario_id = 8'), 'outra conta nao ve a largura');
+
+    $banco = $bancoDaLista($comLargura);
+    [, $aba] = $pedir('lista/inativas', '', array(), false, $banco);
+    exigir(($aba['arranjo']['larguras'] ?? null) === array('X020_Cidade' => 220), 'a aba tem a largura dela: ' . json_encode($aba['arranjo']['larguras'] ?? null));
+    [, $principal] = $pedir('', '', array(), false, $banco);
+    exigir(($principal['arranjo']['larguras'] ?? null) === array('X020_Id' => 80, 'X020_Nome' => 240), 'a principal nao usa a largura da aba');
+    $banco = $bancoDaLista($comLargura);
+    [, $filha] = $pedir('filha/contatos/5', '', array(), false, $banco);
+    [, $filha9] = $pedir('filha/contatos/9', '', array(), false, $banco);
+    exigir(($filha['arranjo']['larguras'] ?? null) === array('X022_Nome' => 200) && ($filha9['arranjo']['larguras'] ?? null) === array('X022_Nome' => 200), 'qualquer pai le a largura da filha');
+    [, $pai] = $pedir('', '', array(), false, $banco);
+    exigir(($pai['arranjo']['larguras']['X020_Nome'] ?? null) === 240 && !isset($pai['arranjo']['larguras']['X022_Nome']), 'o pai nao usa a largura da filha');
+
+    $banco = $bancoDaLista();
+    $pedir('', '', array(
+        'colunas' => array('X020_Id', 'X020_Nome', 'X020_Valor', 'X020_Cidade'),
+        'larguras' => array('X020_Nome' => '200'),
+    ), true, $banco);
+    $pedir('', '', array(
+        'colunas' => array('X020_Id', 'X020_Nome', 'X020_Valor', 'X020_Cidade'),
+        'larguras' => array('X020_Nome' => '360'),
+    ), true, $banco);
+    $ultima = $banco->passos[1] ?? '';
+    exigir(str_contains($ultima, '{"X020_Nome":360}') && str_contains($ultima, 'larguras = VALUES(larguras)'), 'vale a ultima largura gravada: ' . $ultima);
+
+    $falha = $bancoDaLista();
+    $falha->recusar = array('INSERT INTO fx_arranjo_grade');
+    [$status, $erro] = $pedir('', '', array(
+        'colunas' => array('X020_Id', 'X020_Nome', 'X020_Valor', 'X020_Cidade'),
+        'larguras' => array('X020_Nome' => '240'),
+    ), true, $falha);
+    exigir($status === 500 && ($erro['erro'] ?? '') !== '' && $falha->passos === array(), 'falha ao gravar a largura: ' . json_encode($erro));
+    exigir($pedir('', '', array('larguras' => array('X020_Nome' => '240')), true, $bancoDaLista(), 7, array())[0] === 403, 'sem a C029 nao grava a largura');
+    $semLista = Rota::atender(false, new BancoFalso(), '', '', modulo: 'tst', tela: 'tst020', formato: 'json');
+    $semGravar = Rota::atender(false, new BancoFalso(), '', '', array('larguras' => array('X020_Nome' => '240')), modulo: 'tst', tela: 'tst020', formato: 'json', envio: true);
+    exigir($semLista['status'] === 401 && $semGravar['status'] === 401 && $semLista['corpo'] === $semGravar['corpo'], 'sem sessao, gravar a largura recusa como a lista');
 
     echo "ok\n";
 }

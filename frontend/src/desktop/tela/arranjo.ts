@@ -1,5 +1,6 @@
-// O arranjo que a grade segura enquanto está aberta. Esconder, mostrar, mover e soltar
-// devolvem o arranjo novo; quem grava é a tela. A ordem das colunas inclui as escondidas.
+// O arranjo que a grade segura enquanto está aberta. Esconder, mostrar, mover, soltar
+// e ajustar a largura devolvem o arranjo novo; quem grava é a tela. A ordem das colunas
+// inclui as escondidas. A largura é só da coluna que a pessoa ajustou.
 
 import type { Lista } from "./contrato";
 
@@ -7,6 +8,7 @@ export type ArranjoLocal = {
   ordem: string;
   colunas: string[];
   escondidas: string[];
+  larguras: Record<string, number>;
 };
 
 export type Direcao = "esquerda" | "direita";
@@ -14,9 +16,14 @@ export type Direcao = "esquerda" | "direita";
 // A primeira leitura monta o arranjo. Sem um gravado, a ordem das colunas é a da tela.
 export function arranjoInicial(lista: Lista): ArranjoLocal {
   if (lista.arranjo) {
-    return { ordem: lista.arranjo.ordem ?? "", colunas: lista.arranjo.colunas, escondidas: lista.arranjo.escondidas };
+    return {
+      ordem: lista.arranjo.ordem ?? "",
+      colunas: lista.arranjo.colunas,
+      escondidas: lista.arranjo.escondidas,
+      larguras: lista.arranjo.larguras ?? {},
+    };
   }
-  return { ordem: lista.ordem ?? "", colunas: lista.colunas.map((coluna) => coluna.id), escondidas: [] };
+  return { ordem: lista.ordem ?? "", colunas: lista.colunas.map((coluna) => coluna.id), escondidas: [], larguras: {} };
 }
 
 // Crescente, decrescente, e a terceira ativação da mesma coluna devolve a ordem da tela.
@@ -67,4 +74,18 @@ export function soltarColuna(arranjo: ArranjoLocal, id: string, indice: number):
     atual = proximo;
   }
   return atual;
+}
+
+// A largura é o que a pessoa ajustou, em pixels. As outras colunas não entram.
+export function definirLargura(arranjo: ArranjoLocal, id: string, pixels: number): ArranjoLocal | null {
+  if (!Number.isInteger(pixels) || pixels < 1 || !arranjo.colunas.includes(id) || arranjo.larguras[id] === pixels) return null;
+  return { ...arranjo, larguras: { ...arranjo.larguras, [id]: pixels } };
+}
+
+// O duplo clique na borda: esta coluna volta ao tamanho da tela.
+export function larguraDaTela(arranjo: ArranjoLocal, id: string): ArranjoLocal | null {
+  if (arranjo.larguras[id] === undefined) return null;
+  const larguras = { ...arranjo.larguras };
+  delete larguras[id];
+  return { ...arranjo, larguras };
 }

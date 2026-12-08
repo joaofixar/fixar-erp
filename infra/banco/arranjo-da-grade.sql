@@ -1,7 +1,8 @@
--- Arranjo da grade (docs/adr/0023). Não é tabela do Hardness e não vem da
--- produção: a subida cria aqui, na Base local. Uma linha por usuário e por
--- lista. A empresa não entra na chave. A ordem das colunas inclui as escondidas,
--- para mostrar de novo devolver a coluna ao lugar dela.
+-- Arranjo da grade (docs/adr/0023, docs/adr/0024). Não é tabela do Hardness e
+-- não vem da produção: a subida cria aqui, na Base local. Uma linha por usuário
+-- e por lista. A empresa não entra na chave. A ordem das colunas inclui as
+-- escondidas, para mostrar de novo devolver a coluna ao lugar dela. larguras é
+-- o mapa da coluna que a pessoa ajustou para um inteiro positivo, em pixels.
 
 CREATE TABLE IF NOT EXISTS fx_arranjo_grade (
   usuario_id int unsigned NOT NULL,
@@ -9,5 +10,10 @@ CREATE TABLE IF NOT EXISTS fx_arranjo_grade (
   ordem varchar(255) NOT NULL DEFAULT '',
   colunas text NOT NULL,
   escondidas text NOT NULL,
+  larguras text NOT NULL,
   PRIMARY KEY (usuario_id, lista)
 ) ENGINE=InnoDB;
+
+-- Base que já tem a tabela: a largura entra na subida, na Base local.
+ALTER TABLE fx_arranjo_grade
+  ADD COLUMN IF NOT EXISTS larguras text NOT NULL DEFAULT ('{}');
