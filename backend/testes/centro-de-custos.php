@@ -62,8 +62,7 @@ exigir(array_column($pedir('form', 5)['campos'], 'id') === array('D073_Flag_Ativ
 @rmdir($pilha . DIRECTORY_SEPARATOR . 'usuario');
 @rmdir($pilha);
 
-$menu = file_get_contents(dirname(__DIR__, 2) . '/src/hardness3/bibliotecas/menu.php');
-exigir(
-    is_string($menu) && preg_match('/\$menu\[\'Cadastros\'\]\[\'Centro de Custos\'\]\[9\].*\'\\/fx\\/cad\\/cad015\\//', $menu) === 1,
-    'o menu abre centro de custos com a permissao 9'
-);
+// O menu sai de backend/menu/entradas.php (docs/adr/0024).
+$menu = array_column(array_map(static fn ($e) => array($e['grupo'] . '|' . $e['nome'], $e), require dirname(__DIR__) . '/menu/entradas.php'), 1, 0);
+$entrada = $menu['Cadastros|Centro de Custos'] ?? array();
+exigir(($entrada['c029'] ?? null) === 9 && ($entrada['tela'] ?? '') === 'cad/cad015', 'o menu abre centro de custos com a permissao 9');

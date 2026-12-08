@@ -276,6 +276,15 @@ listar() {
   buscar
   aviso "Listando os commits depois do ponto."
   git --no-pager -C "$publicacao" log --reverse --format='%H %s' "${gravado}..origin/master"
+  avisar_menu "$(git --no-pager -C "$publicacao" log --format='%h %s' "${gravado}..origin/master" -- bibliotecas/menu.php)"
+}
+
+# O menu do desktop sai de backend/menu/entradas.php (docs/adr/0024): mudança no menu.php
+# da publicação não aparece sozinha, é levada à mão.
+avisar_menu() {
+  [ -n "$1" ] || return 0
+  aviso "O bibliotecas/menu.php mudou na publicação. O menu sai de backend/menu/entradas.php (ADR 0024): leve a mudança para lá."
+  printf '%s\n' "$1" >&2
 }
 
 olhar() {
@@ -573,6 +582,10 @@ trazer() {
 
   aviso "Gravando a branch. O checkout atual não muda."
   merged="$(GIT_INDEX_FILE="$indice" git -C "$cmp_tmp" write-tree)"
+  if [ "$(git -C "$cmp_tmp" rev-parse -q --verify "$our_tree:bibliotecas/menu.php" || true)" \
+    != "$(git -C "$cmp_tmp" rev-parse -q --verify "$merged:bibliotecas/menu.php" || true)" ]; then
+    avisar_menu "bibliotecas/menu.php muda na branch publicacao/$tip"
+  fi
   importar_arvore "$our_tree" "$merged"
 
   indice_erp_tmp="$(mktemp)"

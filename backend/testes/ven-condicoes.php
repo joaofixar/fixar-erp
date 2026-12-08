@@ -37,8 +37,10 @@ exigir(array_column($lista['colunas'], 'rotulo') === array('Id', 'Parcelas', 'Va
 exigir($lista['linhas'][0]['celulas'] === array('1', '15 - 21', '300,00', '500,00'), 'a linha sai pronta: ' . json_encode($lista['linhas'][0] ?? null));
 exigir(str_contains($banco->ultima('LIMIT'), 'ORDER BY valor_minimo'), 'a menor faixa vem primeiro');
 
-$menu = (string) file_get_contents(dirname(__DIR__, 2) . '/src/hardness3/bibliotecas/menu.php');
-exigir(str_contains($menu, "['Configuração']['Condições de pagamento'][14]") && str_contains($menu, '/fx/ven/condicoes/'), 'o item fica em Configuracao, na C029 14');
+// O menu sai de backend/menu/entradas.php (docs/adr/0024).
+$menu = array_column(array_map(static fn ($e) => array($e['grupo'] . '|' . $e['nome'], $e), require dirname(__DIR__) . '/menu/entradas.php'), 1, 0);
+$entrada = $menu['Configuração|Condições de pagamento'] ?? array();
+exigir(($entrada['c029'] ?? null) === 14 && ($entrada['tela'] ?? '') === 'ven/condicoes', 'o item fica em Configuracao, na C029 14');
 
 // Gravar parte o texto e repõe as condições da faixa.
 $banco = (new BancoFalso())

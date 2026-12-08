@@ -218,16 +218,90 @@ function fxAcessoDoShell($g): array
     );
 }
 
+// A fonte única do menu (docs/adr/0024). Na base o backend fica em /backend; no repositório, uma pasta acima.
+function fxEntradasDoMenu(): array
+{
+    foreach (array('/backend/menu/entradas.php', dirname(__DIR__) . '/menu/entradas.php') as $arquivo) {
+        if (is_file($arquivo)) {
+            return require $arquivo;
+        }
+    }
+    return array();
+}
+
+// A tela do framework abre do jeito padrão. O título é o nome sem o recuo (&nbsp;&nbsp;> Certificados).
+function fxAcaoDaTela(array $entrada): string
+{
+    list($modulo, $tela) = explode('/', (string) $entrada['tela']);
+    $titulo = trim(ltrim(trim(html_entity_decode((string) $entrada['nome'], ENT_QUOTES, 'UTF-8'), " \u{a0}"), '> '));
+    $titulo = str_replace(array('\\', "'"), array('\\\\', "\\'"), $titulo);
+    $janela = empty($entrada['cheia']) ? "'auto', false, 'center'" : "'full', false, 'topleft', false";
+    return "abrirJanela(event, divIdRootAberto(), '', menuId('{$tela}'), '{$titulo}', '.: {$titulo} :.', '/fx/{$modulo}/{$tela}/', '', {$janela});";
+}
+
+// O menu do perfil no formato que o Hardness desenha: grupo => nome => ação, ou array('(F2)', ação).
+function fxMenuDoPerfil(array $entradas, array $acesso): array
+{
+    $usuario = isset($acesso['usuario']) ? (int) $acesso['usuario'] : 0;
+    $nivel = isset($acesso['nivel']) ? (int) $acesso['nivel'] : 0;
+    $menu = array();
+    foreach ($entradas as $entrada) {
+        $ids = isset($entrada['c029']) ? (array) $entrada['c029'] : array();
+        $liberada = $ids === array();
+        foreach ($ids as $id) {
+            $liberada = $liberada || fxTemPermissao($acesso, (int) $id);
+        }
+        if (!$liberada
+            || (isset($entrada['alcada']) && $nivel !== (int) $entrada['alcada'])
+            || (isset($entrada['usuario']) && $usuario !== (int) $entrada['usuario'])) {
+            continue;
+        }
+        $acao = isset($entrada['tela']) ? fxAcaoDaTela($entrada) : (string) $entrada['legado'];
+        $menu[$entrada['grupo']][$entrada['nome']] = isset($entrada['atalho']) ? array('(' . $entrada['atalho'] . ')', $acao) : $acao;
+    }
+    return $menu;
+}
+
+// O menu para o shell (rota /fx/menu): a tela do framework vai como tela; o resto, como ação.
+function fxMenuEmJson(array $menu, array $entradas): array
+{
+    $telas = array();
+    foreach ($entradas as $entrada) {
+        if (isset($entrada['tela'])) {
+            $telas[$entrada['grupo'] . '|' . $entrada['nome']] = $entrada;
+        }
+    }
+    $grupos = array();
+    foreach ($menu as $grupo => $itens) {
+        $lista = array();
+        foreach ((array) $itens as $nome => $valor) {
+            $item = array('nome' => (string) $nome);
+            if (is_array($valor)) {
+                $item['atalho'] = trim((string) $valor[0], '()');
+                $valor = $valor[1];
+            }
+            $tela = $telas[$grupo . '|' . $nome] ?? null;
+            if ($tela !== null) {
+                $item['tela'] = $tela['tela'];
+                $item['cheia'] = !empty($tela['cheia']);
+            } else {
+                $item['acao'] = (string) $valor;
+            }
+            $lista[] = $item;
+        }
+        $grupos[] = array('nome' => (string) $grupo, 'entradas' => $lista);
+    }
+    return array('grupos' => $grupos);
+}
+
+// O menu que o Hardness entrega é o do menu.php do fornecedor; o fx monta o dele da fonte única.
 function fxMenuDoShell($menu, $g): array
 {
-    if (!is_array($menu)) {
-        $menu = array();
-    }
     if (!is_array($g)) {
         $g = array();
     }
     $acesso = fxAcessoDoShell($g);
     $acesso['dashboard'] = fxUrlDashboard($g);
     $acesso['painel'] = fxUrlPainel();
-    return fxMontarMenu($menu, $acesso);
+    return fxMontarMenu(fxMenuDoPerfil(fxEntradasDoMenu(), $acesso), $acesso);
 }

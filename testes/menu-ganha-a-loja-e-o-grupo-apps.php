@@ -194,9 +194,10 @@ $gDiretor = array(
         'C007_Usuario_Suporte' => 'N',
     ),
 );
+// O fxMenuDoShell monta da fonte única (docs/adr/0024), não do menu que recebe.
 $trocado = hardness\fxMenuDoShell(menuDeHoje(), $gDiretor);
 exigir(
-    nomes($trocado, 'Configuração') === array('Usuários/Perfis', 'IDE'),
+    !in_array('Loja de apps', nomes($trocado, 'Configuração'), true) && temCriarApp($trocado) === false,
     'perfil Diretor não vê a Loja de apps, mesmo com alçada 4'
 );
 

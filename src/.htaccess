@@ -34,6 +34,8 @@ RewriteRule ^\.well-known/oauth-protected-resource/mcp/c/[A-Za-z0-9_-]{24}$ /har
 RewriteRule ^oauth/register/?$ /hardness3/mcp/public/index.php [END]
 RewriteRule ^oauth/authorize/?$ /hardness3/mcp/public/index.php [END]
 RewriteRule ^oauth/token/?$ /hardness3/mcp/public/index.php [END]
+# O menu do perfil em JSON, para o shell (docs/adr/0024).
+RewriteRule ^fx/menu/?$ /fx/menu-do-perfil.php [END]
 # Telas do backend (backend/prog). Arquivo real em /fx/ tem um segmento e não entra aqui.
 RewriteRule ^fx/([a-z0-9]+)/([a-z0-9]+)/?(.*)$ /fx/tela.php?modulo=$1&tela=$2&caminho=$3 [QSA,END]
 RewriteCond %{SCRIPT_FILENAME} !-f

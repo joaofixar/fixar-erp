@@ -73,7 +73,9 @@ $falha = (new BancoFalso())->quando('T162', static fn (): bool => false);
 [$status, $erro] = pedirJson('etc', 'auditoria', 'consulta/registros', permissoes: array(272), banco: $falha);
 exigir($status === 500 && $erro['erro'] === Registros::FALHA, 'a base que falha diz que falhou');
 
-$menu = (string) file_get_contents(dirname(__DIR__, 2) . '/src/hardness3/bibliotecas/menu.php');
-exigir(preg_match("/\\\$menu\\['Outros'\\]\\['Auditoria'\\]\\[272\\].*'\\/fx\\/etc\\/auditoria\\/'/", $menu) === 1, 'o menu abre a auditoria nova');
+// O menu sai de backend/menu/entradas.php (docs/adr/0024).
+$menu = array_column(array_map(static fn ($e) => array($e['grupo'] . '|' . $e['nome'], $e), require dirname(__DIR__) . '/menu/entradas.php'), 1, 0);
+$entrada = $menu['Outros|Auditoria'] ?? array();
+exigir(($entrada['c029'] ?? null) === 272 && ($entrada['tela'] ?? '') === 'etc/auditoria', 'o menu abre a auditoria nova');
 
 echo "ok\n";

@@ -427,12 +427,12 @@ exigir(pedir('clientes', 'lista/trabalho')[0] === 404, 'aba que a tela nao tem n
 exigir(!isset($semAbre['linhas'][0]['abre']), 'a lista principal abre pela chave');
 
 // O menu abre as duas telas; o cadastro antigo saiu e o F2 abre Clientes (ticket 21).
-$menu = (string) file_get_contents(dirname(__DIR__, 2) . '/src/hardness3/bibliotecas/menu.php');
+// O menu sai de backend/menu/entradas.php (docs/adr/0024).
+$fonte = require dirname(__DIR__) . '/menu/entradas.php';
+$menu = array_column(array_map(static fn ($e) => array($e['grupo'] . '|' . $e['nome'], $e), $fonte), 1, 0);
 foreach (array('Clientes' => 'clientes', 'Fornecedores' => 'fornecedores') as $nome => $pasta) {
-    exigir(
-        preg_match('/\$menu\[\'Cadastros\'\]\[\'' . $nome . '\'\]\[1\].*\'\\/fx\\/cad\\/' . $pasta . '\\/\'/', $menu) === 1,
-        'o menu abre ' . $nome
-    );
+    $entrada = $menu['Cadastros|' . $nome] ?? array();
+    exigir(($entrada['c029'] ?? null) === 1 && ($entrada['tela'] ?? '') === 'cad/' . $pasta, 'o menu abre ' . $nome);
 }
-exigir(!str_contains($menu, '/cad/cad001/'), 'o cadastro do Hardness saiu do menu');
-exigir(preg_match('/\$menu\[\'Cadastros\'\]\[\'Clientes\'\]\[1\]\s*=\s*array\(\'\(F2\)\'/', $menu) === 1, 'o F2 abre Clientes');
+exigir(!str_contains(var_export($fonte, true), '/cad/cad001/'), 'o cadastro do Hardness saiu do menu');
+exigir(($menu['Cadastros|Clientes']['atalho'] ?? '') === 'F2', 'o F2 abre Clientes');

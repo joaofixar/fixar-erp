@@ -110,6 +110,9 @@ esperado="$(printf '%s um\n%s dois\n' "$sha_um" "$sha_dois")"
 if [ "$(cat "$saida")" != "$esperado" ]; then
   reclamar "a lista não é o vão do mais antigo ao mais novo: $(cat "$saida")"
 fi
+if grep -q 'menu.php mudou' "$erro"; then
+  reclamar "a olhada avisou do menu sem o menu.php mudar"
+fi
 if [ "$(git -C "$erp" rev-parse HEAD)" != "$antes_head" ]; then
   reclamar "a olhada trocou o checkout"
 fi
@@ -613,6 +616,31 @@ if [ -n "$(git -C "$erp" branch --list 'publicacao/*')" ]; then
 fi
 if [ "$(git -C "$erp" rev-parse HEAD)" != "$antes_head" ]; then
   reclamar "o funcoesGerais irreconhecível trocou o checkout"
+fi
+
+# --- o menu.php que muda na publicação é avisado (docs/adr/0024) ---
+
+erp="$trabalho/erp-menu"
+pub="$trabalho/pub-menu"
+clone="$trabalho/clone-menu"
+preparar_erp "$erp"
+mkdir -p "$pub/bibliotecas"
+printf 'menu base\n' >"$pub/bibliotecas/menu.php"
+git init -q -b master "$pub"
+identificar "$pub"
+sha_base="$(commitar "$pub" "base da copia")"
+git clone -q "$pub" "$clone"
+identificar "$clone"
+printf 'menu novo\n' >"$pub/bibliotecas/menu.php"
+sha_menu="$(commitar "$pub" "muda o menu")"
+mkdir -p "$erp/ferramentas"
+printf '%s\n' "$sha_base" >"$erp/ferramentas/ponto"
+
+if ! bash "$comando" olhar --raiz "$erp" --publicacao "$clone" >"$saida" 2>"$erro"; then
+  reclamar "a olhada com o menu novo terminou em erro: $(cat "$erro")"
+fi
+if ! grep -q 'menu.php mudou' "$erro" || ! grep -q "${sha_menu:0:7} muda o menu" "$erro"; then
+  reclamar "a olhada não avisou que o menu.php mudou: $(cat "$erro")"
 fi
 
 rm -f "$saida" "$erro"
