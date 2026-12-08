@@ -6,7 +6,7 @@ use Fx\Framework\Tela\Base;
 
 /**
  * Configuração > Produtos (prog/cad/cad023, tab.php). A lista própria é a dos Departamentos (C008,
- * cad023GridTipos); as outras abas abrem a tela de cada cadastro. Locações, Importar CSV, Tipos
+ * cad023GridTipos); as outras abas abrem a tela de cada cadastro. Importar CSV, Tipos
  * Agregados, Tipos Serviços, Outros Estoques e Embalagens ficaram fora do lote 3.
  */
 final class Tela extends Base
@@ -46,6 +46,7 @@ final class Tela extends Base
             'aplicacoes' => array('rotulo' => 'Aplicações', 'tela' => 'cad/aplicacoes'),
             'unidades' => array('rotulo' => 'Unidades', 'tela' => 'cad/unidades'),
             'marcas' => array('rotulo' => 'Marcas', 'tela' => 'cad/marcas'),
+            'locacoes' => array('rotulo' => 'Locações', 'tela' => 'cad/locacoes'),
         );
     }
 }

@@ -24,8 +24,8 @@ exigir($status === 200 && str_starts_with($banco->passos[0] ?? '', 'INSERT INTO 
 
 // Ticket 41: Departamentos é a lista própria; as outras seis abas abrem a tela de cada cadastro.
 [, $lista] = pedirJson('cad', 'produtosconfig', permissoes: array(63));
-exigir(array_column($lista['abas'] ?? array(), 'rotulo') === array('Departamentos', 'Setores', 'Grupos', 'Sub-Grupos', 'Aplicações', 'Unidades', 'Marcas'), 'as abas da configuração: ' . json_encode($lista['abas'] ?? null));
-exigir(array_column($lista['abas'], 'rota') === array('/fx/cad/setores/', '/fx/cad/gruposproduto/', '/fx/cad/subgrupos/', '/fx/cad/aplicacoes/', '/fx/cad/unidades/', '/fx/cad/marcas/'), 'cada aba leva a rota da sua tela');
+exigir(array_column($lista['abas'] ?? array(), 'rotulo') === array('Departamentos', 'Setores', 'Grupos', 'Sub-Grupos', 'Aplicações', 'Unidades', 'Marcas', 'Locações'), 'as abas da configuração: ' . json_encode($lista['abas'] ?? null));
+exigir(array_column($lista['abas'], 'rota') === array('/fx/cad/setores/', '/fx/cad/gruposproduto/', '/fx/cad/subgrupos/', '/fx/cad/aplicacoes/', '/fx/cad/unidades/', '/fx/cad/marcas/', '/fx/cad/locacoes/'), 'cada aba leva a rota da sua tela');
 
 // O departamento em uso não sai: a exclusão do framework confere as colunas _C008_Id.
 $emUso = (new BancoFalso())
