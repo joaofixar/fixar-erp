@@ -64,16 +64,18 @@ function primeiroCase(string $hardness, string $arquivo): ?string
     return preg_match("/case\\s+'([A-Za-z0-9_]+)'\\s*:/", $fonte, $achado) === 1 ? $achado[1] : null;
 }
 
-/** [C029, título] da entrada ativa do menu do Hardness que abre a tela $legado, ou null. */
-function doMenu(string $hardness, string $legado): ?array
+/**
+ * [C029, título] da entrada do menu que abre a tela $legado (pelo Hardness ou já em /fx/ com o mesmo nome), ou null. O menu é o
+ * backend/menu/entradas.php (docs/adr/0024); entrada com uma lista de C029 pede --permissao.
+ */
+function doMenu(string $legado): ?array
 {
-    $menu = $hardness . '/bibliotecas/menu.php';
-    foreach (is_file($menu) ? file($menu) : array() as $linha) {
-        if (str_starts_with(ltrim($linha), '//') || !str_contains($linha, "menuId('{$legado}')")) {
-            continue;
-        }
-        if (preg_match("/^\\s*\\\$menu(?:\\['[^']*'\\])*\\['([^']+)'\\]\\[(\\d+)\\]/", $linha, $achado) === 1) {
-            return array((int) $achado[2], $achado[1]);
+    $fonte = dirname(__DIR__) . '/backend/menu/entradas.php';
+    foreach (is_file($fonte) ? require $fonte : array() as $entrada) {
+        $abre = isset($entrada['legado']) ? str_contains($entrada['legado'], "menuId('{$legado}')")
+            : basename($entrada['tela'] ?? '') === $legado;
+        if ($abre && is_int($entrada['c029'] ?? null)) {
+            return array($entrada['c029'], $entrada['nome']);
         }
     }
     return null;
@@ -512,7 +514,7 @@ function arquivos(string $modulo, string $tela, array $opcoes, string $hardness)
             $definicaoForm = capturar(fn () => Captura::formulario($legado . '/form.php', $caseForm, $hardness), "{$legado}/form.php ({$caseForm})");
         }
         $origem = " a partir de {$legado} (grid.php: " . ($caseGrade ?? '-') . '; form.php: ' . ($caseForm ?? '-') . ')';
-        $menu = doMenu($hardness, basename($legado));
+        $menu = doMenu(basename($legado));
     }
     $tabela = $opcoes['tabela'] ?? ($definicaoForm?->tabela ?: ($definicaoGrade?->origem ?: ''));
     if (preg_match('/^[A-Za-z]\w*$/', $tabela) !== 1) {
@@ -520,7 +522,7 @@ function arquivos(string $modulo, string $tela, array $opcoes, string $hardness)
     }
     $permissao = $opcoes['permissao'] ?? ($menu === null ? null : (string) $menu[0]);
     if ($permissao === null) {
-        throw new \InvalidArgumentException('não achei a C029 no menu do Hardness; informe --permissao <C029> ou --permissao nenhuma');
+        throw new \InvalidArgumentException('não achei a C029 no menu (backend/menu/entradas.php); informe --permissao <C029> ou --permissao nenhuma');
     }
     $titulo = $opcoes['titulo'] ?? ($menu[1] ?? ucfirst($tela));
     $conf = configuracoes($hardness, $definicaoForm?->tabela ?: $tabela);
@@ -529,7 +531,7 @@ function arquivos(string $modulo, string $tela, array $opcoes, string $hardness)
     $namespace = 'Fx\\Prog\\' . ucfirst($modulo) . '\\' . ucfirst($tela);
     $pasta = "backend/prog/{$modulo}/{$tela}";
     $c029 = $permissao === 'nenhuma' ? 'null' : $permissao;
-    $deOnde = $menu === null ? '' : "\n        // menu.php: {$menu[1]} [{$menu[0]}].";
+    $deOnde = $menu === null ? '' : "\n        // backend/menu/entradas.php: {$menu[1]} [{$menu[0]}].";
     $semPermissao = $permissao === 'nenhuma' ? "\n        // Aberta a todo perfil (ferramentas/tela --permissao nenhuma)." : '';
     $lit = 'Fx\Ferramentas\Tela\literal';
     $enc = 'Fx\Ferramentas\Tela\encadear';
