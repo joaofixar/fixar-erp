@@ -19,7 +19,8 @@ final class Regras extends Base
     /**
      * CAD002::incluirMarca (bibliotecas/classes/CAD002.php:496-600): a marca, a D041 e uma D009 com a
      * D009A para cada empresa, com o ICF e o IPV padrão dela. A ficha grava depois a marca e os preços
-     * da empresa atual (ADR 0026).
+     * da empresa atual (ADR 0026). Decisão do dono (ticket 40): as outras empresas não recebem os preços
+     * digitados, ao contrário do legado.
      */
     public function depoisDeIncluir(Contexto $contexto, string $id): array
     {
