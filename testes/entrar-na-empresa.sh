@@ -38,33 +38,30 @@ cabecalhos="$(mktemp)"
 biscuits="$(mktemp)"
 trap 'restaurar_banco; rm -f "$corpo" "$cabecalhos" "$biscuits"' EXIT
 
+# A empresa em que o login entra: a primeira empresa ativa do usuário na C019
+# (src/hardness3/outros/login/index.php:57-72). O login não mostra mais o nome dela.
 nome_da_empresa() {
-  python -c '
-import html as html_lib
-import pathlib, re, sys
-pagina = pathlib.Path(sys.argv[1]).read_text(encoding="utf-8", errors="replace")
-achado = re.search(r"id=\"login-company\">([^<]*)", pagina)
-print(html_lib.unescape(achado.group(1)).strip() if achado else "")
-' "$1"
+  docker compose exec -T db mariadb -ufixar -pfixar fixar -N -B -e "
+    SELECT C004_Nome_Abreviado FROM C007
+      JOIN C019 ON C019_C007_Id = C007_Id
+      JOIN C004 ON C004_Id = C019_C004_Id
+     WHERE C007_Login = '${usuario}' AND C007_Ativo = 'S' AND C004_Flag_Ativo = 'S'
+     ORDER BY C004_Ordem_Empresa LIMIT 1"
 }
 
 pagina_tem_empresa() {
-  python -c '
-import pathlib, sys
-nome, pagina = sys.argv[1], pathlib.Path(sys.argv[2]).read_text(encoding="utf-8", errors="replace")
-raise SystemExit(0 if nome and nome in pagina else 1)
-' "$1" "$2"
+  [ -n "$1" ] && grep -qF -- "$1" "$2"
 }
 
-echo "Abrindo o login para ler a empresa"
+echo "Abrindo o login e lendo a empresa do usuário"
 if ! curl -sS -L --max-time 20 -o "$corpo" -c "$biscuits" -b "$biscuits" "$base/login"; then
   reclamar "não foi possível abrir $base/login"
-  nome=""
-else
-  nome="$(nome_da_empresa "$corpo")"
-  if [ -z "$nome" ]; then
-    reclamar "a tela de login não mostrou a empresa"
-  fi
+elif ! grep -q 'name="senha"' "$corpo"; then
+  reclamar "o endereço do login não mostrou o formulário"
+fi
+nome="$(nome_da_empresa || true)"
+if [ -z "$nome" ]; then
+  reclamar "o usuário ${usuario} não tem empresa ativa na base"
 fi
 
 echo "Entrando com o usuário local"
@@ -76,7 +73,7 @@ if ! curl -sS --max-time 30 -o "$corpo" -c "$biscuits" -b "$biscuits" \
 elif ! grep -q "location.replace" "$corpo" || ! grep -q "/erp/" "$corpo"; then
   reclamar "a senha definida aqui não entrou no sistema"
 elif ! curl -sS --max-time 40 -o "$corpo" -c "$biscuits" -b "$biscuits" \
-  "$base/hardness3/erp/"; then
+  "$base/fixar/erp/"; then
   reclamar "a tela interna não abriu depois do login"
 elif ! pagina_tem_empresa "$nome" "$corpo"; then
   reclamar "a tela interna não é a empresa ${nome}"
@@ -96,7 +93,7 @@ elif ! grep -q 'name="senha"' "$corpo"; then
   reclamar "a senha errada saiu da tela de login"
 elif grep -q "location.replace" "$corpo"; then
   reclamar "a senha errada entrou no sistema"
-elif ! curl -sS --max-time 30 -o "$corpo" -c "$biscuits" -b "$biscuits" "$base/hardness3/erp/"; then
+elif ! curl -sS --max-time 30 -o "$corpo" -c "$biscuits" -b "$biscuits" "$base/fixar/erp/"; then
   reclamar "não deu para conferir a sessão depois da senha errada"
 elif grep -q "FIXAR" "$corpo"; then
   reclamar "a senha errada deixou o usuário logado"

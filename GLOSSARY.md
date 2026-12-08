@@ -89,7 +89,7 @@ Conjunto de permissões de um usuário dentro de uma empresa. O perfil local abr
 _Avoid_: usuário, empresa
 
 **Sessão**:
-O período em que um usuário está dentro do FX ERP, do login até sair ou expirar. Guarda a empresa escolhida no login; trocar de empresa é entrar de novo.
+O período em que um usuário está dentro do FX ERP, do login até sair ou expirar. Guarda a empresa em que ele está trabalhando, que ele pode trocar sem sair.
 _Avoid_: login
 
 **Shell**:

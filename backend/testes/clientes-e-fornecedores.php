@@ -426,7 +426,7 @@ exigir(pedir('clientes', 'lista/trabalho')[0] === 404, 'aba que a tela nao tem n
 [, $semAbre] = pedir('clientes');
 exigir(!isset($semAbre['linhas'][0]['abre']), 'a lista principal abre pela chave');
 
-// O menu abre as duas telas, e o cadastro antigo continua lá.
+// O menu abre as duas telas; o cadastro antigo saiu e o F2 abre Clientes (ticket 21).
 $menu = (string) file_get_contents(dirname(__DIR__, 2) . '/src/hardness3/bibliotecas/menu.php');
 foreach (array('Clientes' => 'clientes', 'Fornecedores' => 'fornecedores') as $nome => $pasta) {
     exigir(
@@ -434,4 +434,5 @@ foreach (array('Clientes' => 'clientes', 'Fornecedores' => 'fornecedores') as $n
         'o menu abre ' . $nome
     );
 }
-exigir(str_contains($menu, "/cad/cad001/content/cad001ContentPrincipal/"), 'o cadastro do Hardness continua no menu');
+exigir(!str_contains($menu, '/cad/cad001/'), 'o cadastro do Hardness saiu do menu');
+exigir(preg_match('/\$menu\[\'Cadastros\'\]\[\'Clientes\'\]\[1\]\s*=\s*array\(\'\(F2\)\'/', $menu) === 1, 'o F2 abre Clientes');
