@@ -224,7 +224,7 @@ foreach (array('X028.php:4 camposValorPadrao', 'X028.php:26 restricaoIncluirUpda
 exigir(!str_contains($comentado, '?>') && !str_contains($comentado, 'ini'), 'o ?> nao fecha o PHP e o ini fica de fora');
 
 $legadoFalso = Fx\Framework\Definicao::formulario('X028', 'X028_Id', array(
-    'X028_Nome' => array('type' => 'text', 'label' => 'Nome'),
+    'X028_Nome' => array('type' => 'text', 'label' => 'Nome', 'uppercase' => false),
     'X028_Tipo' => array('type' => 'select', 'label' => 'Tipo', 'select' => array(array('title' => 'Jurídica', 'value' => 'J'))),
     'X028_Foto' => array('type' => 'text', 'label' => 'Foto'),
     'X028_Peso' => array('type' => 'text', 'label' => 'Peso'),
@@ -233,7 +233,7 @@ $legadoFalso = Fx\Framework\Definicao::formulario('X028', 'X028_Id', array(
 ));
 $gerado = Fx\Ferramentas\Tela\formulario($legadoFalso, 'X028', $conf);
 $codigo = implode("\n", $gerado['linhas']);
-exigir(str_contains($codigo, "->texto('X028_Nome', 'Razão social')") && str_contains($codigo, "array('value' => 'J')"), 'o formulario leva o rotulo e o valor inicial');
+exigir(str_contains($codigo, "->texto('X028_Nome', 'Razão social', array('uppercase' => false))") && str_contains($codigo, "array('value' => 'J')"), 'o formulario leva o rotulo e o valor inicial');
 exigir(str_contains($codigo, "// Fica de fora X028_Foto: camposNaoUsar") && !in_array('X028_Foto', $gerado['campos'], true), 'o campo do camposNaoUsar sai');
 exigir(str_contains($codigo, "->valor('X028_Peso', 'Peso', 3)") && str_contains($codigo, "->validar('X028_Peso', 'maiorQueZero')"), 'camposTipo vira valor com as casas, e a regra vai junto');
 exigir(str_contains($codigo, "->obrigatorio('X028_Grupo')\n->existe('X028_Grupo', 'D003_Id')"), 'o rVerificaFK vira obrigatorio e existe');

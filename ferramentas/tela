@@ -239,7 +239,9 @@ function formulario(?\Fx\Framework\Definicao $legado, string $tabela, array $con
         }
         $opcoes = array_filter(
             array_intersect_key($campo, array_flip(array('length', 'readonly', 'uppercase', 'value'))),
-            static fn (mixed $valor): bool => $valor !== null && $valor !== false,
+            // O uppercase vale por existir (Formulario\Gravacao): o false do legado fica.
+            static fn (mixed $valor, string $chave): bool => $valor !== null && ($valor !== false || $chave === 'uppercase'),
+            ARRAY_FILTER_USE_BOTH,
         );
         $resto = $opcoes === array() ? '' : ', ' . literal($opcoes);
         // Formulario\Gravacao ainda não grava a tabela auxiliar <T>A: o campo pareceria gravar.
