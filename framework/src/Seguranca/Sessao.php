@@ -6,31 +6,38 @@ use Fx\Framework\Banco\Conexao;
 use Fx\Framework\Literal;
 
 /**
- * A sessão do usuário: empresa, usuário, perfil e alçada.
- * doLegado lê o que a porta do Hardness gravou. entrar abre a sessão de um usuário comum
- * sem chamar código do Hardness (ADR 0021, ADR 0027).
+ * A sessão do usuário: empresa, usuário, perfil e alçada, o instante em que abriu e o limite
+ * de inatividade. doLegado lê o que a porta do Hardness gravou. entrar abre a sessão de um
+ * usuário comum sem chamar código do Hardness (ADR 0021, ADR 0027).
  */
 final readonly class Sessao
 {
+    /** Segundos sem atividade até a sessão vencer, quando a conta não gravou outro limite. */
+    private const LIMITE_PADRAO = 2400;
+
     private function __construct(
         public int $empresa,
         public int $usuario,
         public int $perfil,
         public int $alcada,
+        private int $abertaEm,
+        private int $limite,
     ) {
     }
 
     /**
      * Abre a sessão do usuário comum. A alçada fica zero: a entrada do login atual não grava
-     * a alçada numérica que doLegado lê.
+     * a alçada numérica que doLegado lê. O instante é unix; a hora sai no fuso do PHP do ERP
+     * (America/Fortaleza), o mesmo relógio de date() no login.
      */
-    public static function entrar(Conexao $conexao, string $login, string $senha, string $ip): self|Recusa
+    public static function entrar(Conexao $conexao, string $login, string $senha, int $instante, string $ip): self|Recusa
     {
         if ($login === 'root' || substr($login, 0, 5) === 'hard_') {
             return new Recusa('Login ou senha inválidos.');
         }
         $usuarios = $conexao->consultar(
-            'SELECT C007_Id, C007_Senha, C007_Ativo, C007_IP_Acesso FROM C007 WHERE C007_Login = '
+            'SELECT C007_Id, C007_Senha, C007_Ativo, C007_IP_Acesso, C007_Acesso_Hora_Inicio, C007_Acesso_Hora_Fim,'
+            . ' C007_Acesso_Dias_Nao_Uteis, C007_D206_Id FROM C007 WHERE C007_Login = '
             . Literal::texto($login) . ' LIMIT 1'
         );
         $usuario = is_array($usuarios) ? ($usuarios[0] ?? null) : null;
@@ -50,6 +57,18 @@ final readonly class Sessao
         if (!is_array($ligacao)) {
             return new Recusa('Não há empresa ativa para este usuário.');
         }
+        $quando = (new \DateTimeImmutable('@' . $instante))->setTimezone(new \DateTimeZone('America/Fortaleza'));
+        if (!self::diaPermitido($conexao, $usuario, $quando)) {
+            return new Recusa('Acesso não permitido neste dia.');
+        }
+        $hora = $quando->format('H:i:s');
+        if (!self::horarioPermitido(
+            (string) ($usuario['C007_Acesso_Hora_Inicio'] ?? ''),
+            (string) ($usuario['C007_Acesso_Hora_Fim'] ?? ''),
+            $hora
+        )) {
+            return new Recusa('Fora do horário de acesso.');
+        }
         if (!self::ipPermitido((string) ($usuario['C007_IP_Acesso'] ?? ''), $ip)) {
             return new Recusa('Acesso não permitido deste endereço.');
         }
@@ -61,6 +80,8 @@ final readonly class Sessao
             (int) $usuario['C007_Id'],
             (int) $ligacao['C019_C021_Id'],
             0,
+            $instante,
+            self::limiteDaConta($usuario),
         );
     }
 
@@ -105,6 +126,47 @@ final readonly class Sessao
     }
 
     /**
+     * Conta com C007_Acesso_Dias_Nao_Uteis = N não entra no sábado, no domingo nem no feriado
+     * do calendário dela (D206 ativo, D207 na data do instante). Sem calendário, só o fim de semana.
+     *
+     * @param array<string, mixed> $usuario
+     */
+    private static function diaPermitido(Conexao $conexao, array $usuario, \DateTimeImmutable $quando): bool
+    {
+        if ((string) ($usuario['C007_Acesso_Dias_Nao_Uteis'] ?? '') !== 'N') {
+            return true;
+        }
+        $dia = (int) $quando->format('N');
+        if ($dia === 6 || $dia === 7) {
+            return false;
+        }
+        $calendario = (int) ($usuario['C007_D206_Id'] ?? 0);
+        if ($calendario <= 0) {
+            return true;
+        }
+        $feriados = $conexao->consultar(
+            'SELECT D207_Data FROM D207 LEFT JOIN D206 ON D206_Id = D207_D206_Id WHERE D206_Id = '
+            . $calendario
+            . " AND D206_Flag_Ativo = 'S' AND D207_Data = "
+            . Literal::texto($quando->format('Y-m-d'))
+            . ' LIMIT 1'
+        );
+        return !is_array($feriados) || $feriados === array();
+    }
+
+    /**
+     * Horário vazio, ou um lado em 00:00:00, não trava. Com os dois lados preenchidos,
+     * a hora do instante precisa cair no intervalo, inclusive nas pontas, como o login atual.
+     */
+    private static function horarioPermitido(string $inicio, string $fim, string $hora): bool
+    {
+        if ($inicio === '' || $fim === '' || $inicio === '00:00:00' || $fim === '00:00:00') {
+            return true;
+        }
+        return $hora >= $inicio && $hora <= $fim;
+    }
+
+    /**
      * A faixa vazia não trava. Com faixa, vale o mesmo critério do login atual:
      * o IP informado sem o último octeto precisa aparecer na faixa.
      */
@@ -134,7 +196,12 @@ final readonly class Sessao
         return hash_equals($armazenada, base64_encode($informada));
     }
 
-    /** @param array<string, mixed> $sessao o $_SESSION do Hardness */
+    /**
+     * Lê as quatro chaves que a porta do Hardness gravou. O instante de abertura não vem
+     * nessas chaves: o relógio fica em zero e o limite no padrão.
+     *
+     * @param array<string, mixed> $sessao o $_SESSION do Hardness
+     */
     public static function doLegado(array $sessao): self
     {
         return new self(
@@ -142,11 +209,50 @@ final readonly class Sessao
             (int) ($sessao['Usuario_Atual'] ?? 0),
             (int) ($sessao['Perfil_Usuario'] ?? 0),
             (int) ($sessao['nivelAlcadaUsuarioSistema'] ?? 0),
+            0,
+            self::LIMITE_PADRAO,
         );
     }
 
     public function temEmpresa(): bool
     {
         return $this->empresa > 0;
+    }
+
+    /**
+     * O shell lê tempoDeslogarInatividade da sessão. C007 não tem essa coluna: o valor vem
+     * na linha da conta quando foi gravado e é maior que zero. Senão, o padrão.
+     *
+     * @param array<string, mixed> $usuario
+     */
+    private static function limiteDaConta(array $usuario): int
+    {
+        $gravado = (int) ($usuario['tempoDeslogarInatividade'] ?? 0);
+        if ($gravado > 0) {
+            return $gravado;
+        }
+        return self::LIMITE_PADRAO;
+    }
+
+    /**
+     * Ainda dentro do prazo de inatividade. No segundo do limite ainda vale;
+     * o segundo seguinte, não. O mesmo corte de verificaUsuarioAtivo (diff > limite).
+     */
+    public function vigente(int $instante): bool
+    {
+        return ($instante - $this->abertaEm) <= $this->limite;
+    }
+
+    /** Outra sessão, com o mesmo conteúdo e o instante novo. A de origem não muda. */
+    public function renovar(int $instante): self
+    {
+        return new self(
+            $this->empresa,
+            $this->usuario,
+            $this->perfil,
+            $this->alcada,
+            $instante,
+            $this->limite,
+        );
     }
 }
