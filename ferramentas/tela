@@ -180,7 +180,7 @@ function grade(?\Fx\Framework\Definicao $legado, string $tabela, string $chave):
         if (isset($coluna['callback'])) {
             $linhas[] = '// ' . $valor . ': o legado formatava com ' . $coluna['callback'] . '(); aqui vai o valor da coluna.';
         }
-        $opcoes = array_intersect_key($coluna, array_flip(array('chavePrimaria', 'colunaAlinhar', 'colunaExibir', 'colunaTipo')));
+        $opcoes = array_intersect_key($coluna, array_flip(array('chavePrimaria', 'colunaAlinhar', 'colunaCasasDecimais', 'colunaExibir', 'colunaTipo')));
         if (!empty($opcoes['chavePrimaria']) && $valor !== $daLinha) {
             unset($opcoes['chavePrimaria']);
         }
@@ -195,6 +195,8 @@ function grade(?\Fx\Framework\Definicao $legado, string $tabela, string $chave):
     }
     foreach ($legado->filtros as $coluna => $filtro) {
         $tipo = (string) ($filtro['tipo'] ?? 'texto');
+        // O legado trata o tipo que não conhece ('text') como texto (referencia/sistema/interfaceUsuario.php:469).
+        $tipo = $tipo === 'text' ? 'texto' : $tipo;
         $linhas[] = in_array($tipo, array('texto', 'numero', 'data'), true)
             ? '->filtro(' . literal((string) $coluna) . ', ' . literal(rotulo($filtro['titulo'] ?? '')) . ($tipo === 'texto' ? '' : ', ' . literal($tipo)) . ')'
             : '// Filtro ' . $coluna . ' do tipo ' . $tipo . ' não traduzido.';
