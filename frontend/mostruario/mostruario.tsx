@@ -269,16 +269,19 @@ function CabecalhosDaGrade() {
     { id: "situacao", rotulo: "Situação", visivel: true },
   ];
   const escondida = painel.map((item) => (item.id === "situacao" ? { ...item, visivel: false } : item));
-  const acoes = (colunas: typeof painel, ordenada?: "asc" | "desc", podeEsquerda = false) => ({
+  const acoes = (
+    colunas: { id: string; rotulo: string; visivel: boolean }[],
+    opcoes: { ordenada?: "asc" | "desc"; podeEsquerda?: boolean; podeDireita?: boolean; podeEsconder?: boolean } = {},
+  ) => ({
     ordenavel: true,
-    ...(ordenada ? { ordenada } : {}),
+    ...(opcoes.ordenada ? { ordenada: opcoes.ordenada } : {}),
     aoOrdenar: () => {},
-    podeEsconder: true,
+    podeEsconder: opcoes.podeEsconder !== false,
     aoEsconder: () => {},
     colunas,
     aoAlternar: () => {},
-    podeMoverEsquerda: podeEsquerda,
-    podeMoverDireita: true,
+    podeMoverEsquerda: opcoes.podeEsquerda === true,
+    podeMoverDireita: opcoes.podeDireita !== false,
     aoMover: () => {},
     aoRestaurar: () => {},
   });
@@ -286,10 +289,11 @@ function CabecalhosDaGrade() {
   const pedido = { id: "pedido", rotulo: "Pedido", alinhar: "direita" as const, estreita: true };
   const cliente = { id: "cliente", rotulo: "Cliente" };
   const estados = [
-    { rotulo: "Cabeçalho sem ordem", legenda: "Sem ordem", colunas: painel, ordenada: undefined },
-    { rotulo: "Cabeçalho em crescente", legenda: "Crescente", colunas: painel, ordenada: "asc" as const },
-    { rotulo: "Cabeçalho em decrescente", legenda: "Decrescente", colunas: painel, ordenada: "desc" as const },
-    { rotulo: "Cabeçalho com coluna escondida", legenda: "Coluna escondida", colunas: escondida, ordenada: undefined },
+    { rotulo: "Cabeçalho sem ordem", legenda: "Sem ordem", colunas: painel, ordenada: undefined, unica: false },
+    { rotulo: "Cabeçalho em crescente", legenda: "Crescente", colunas: painel, ordenada: "asc" as const, unica: false },
+    { rotulo: "Cabeçalho em decrescente", legenda: "Decrescente", colunas: painel, ordenada: "desc" as const, unica: false },
+    { rotulo: "Cabeçalho com coluna escondida", legenda: "Coluna escondida", colunas: escondida, ordenada: undefined, unica: false },
+    { rotulo: "Cabeçalho da última coluna", legenda: "Última coluna", colunas: [{ id: "cliente", rotulo: "Cliente", visivel: true }], ordenada: undefined, unica: true },
   ];
   return (
     <div className="tw:mt-4 tw:grid tw:grid-cols-2 tw:gap-3">
@@ -298,10 +302,14 @@ function CabecalhosDaGrade() {
           <span className="tw:text-muted">{estado.legenda}</span>
           <Grade
             rotulo={estado.rotulo}
-            colunas={[
-              { ...pedido, acoes: acoes(estado.colunas) },
-              { ...cliente, acoes: acoes(estado.colunas, estado.ordenada, true) },
-            ]}
+            colunas={
+              estado.unica
+                ? [{ ...cliente, acoes: acoes(estado.colunas, { podeEsconder: false, podeDireita: false }) }]
+                : [
+                    { ...pedido, acoes: acoes(estado.colunas) },
+                    { ...cliente, acoes: acoes(estado.colunas, { ordenada: estado.ordenada, podeEsquerda: true }) },
+                  ]
+            }
             linhas={linha}
           />
         </div>

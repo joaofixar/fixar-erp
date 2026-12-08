@@ -439,6 +439,15 @@ test("o mostruário mostra o cabeçalho sem ordem, em crescente, em decrescente 
       await pagina.getByRole("group", { name: "Colunas" }).getByRole("checkbox").evaluateAll((els) => els.map((el) => el.getAttribute("aria-label"))),
       ["Pedido", "Cliente", "Situação"],
     );
+    await pagina.keyboard.press("Escape");
+
+    const ultima = pagina.getByRole("group", { name: "Cabeçalho da última coluna" });
+    await ultima.getByRole("button", { name: "Ações" }).click();
+    const esconder = pagina.getByRole("menuitem", { name: /Esconder/ });
+    assert.equal(await esconder.getAttribute("aria-disabled"), "true");
+    assert.match(await esconder.innerText(), /ao menos uma coluna visível/);
+    assert.match(await pagina.getByRole("menuitem", { name: /Mover para a esquerda/ }).innerText(), /Esta é a primeira coluna/);
+    assert.match(await pagina.getByRole("menuitem", { name: /Mover para a direita/ }).innerText(), /Esta é a última coluna/);
     assert.deepEqual(erros, []);
   } finally {
     await fechar();
