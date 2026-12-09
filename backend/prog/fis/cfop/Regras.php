@@ -2,6 +2,7 @@
 
 namespace Fx\Prog\Fis\Cfop;
 
+use Fx\Dominio\Fiscal\ReformaTributaria;
 use Fx\Framework\Contexto;
 use Fx\Framework\Pedido;
 use Fx\Framework\Tela\Regras as Base;
@@ -25,8 +26,62 @@ final class Regras extends Base
         if ($geraContas === 'P' && self::vazio($pedido->campos['D006_D073_Id'] ?? '')) {
             $erros['D006_D073_Id'] = 'Preencha o campo.';
         }
+        // A Reforma: a CST tem de estar no catálogo, e a classificação tem de ser dela. Vazio passa.
+        $reforma = new ReformaTributaria();
+        foreach (self::REFORMA as $cstCampo => [$classificacaoCampo]) {
+            $cst = trim((string) ($pedido->campos[$cstCampo] ?? ''));
+            $classificacao = trim((string) ($pedido->campos[$classificacaoCampo] ?? ''));
+            if ($cst !== '' && !$reforma->existeCst($cst)) {
+                $erros[$cstCampo] = 'CST fora da tabela oficial da Reforma.';
+            } elseif ($classificacao !== '' && !$reforma->pertence($classificacao, $cst)) {
+                $erros[$classificacaoCampo] = 'A classificação não é da CST escolhida.';
+            }
+        }
         return $erros;
     }
+
+    /**
+     * As alíquotas da Reforma, só de conferência (form.php:836-863): saem da classificação de cada par.
+     * Ao sair de um campo, a classificação que não é da CST (a pessoa trocou a CST) volta a vazio, e as
+     * alíquotas a zero. Na gravação ($campo vazio) ela fica, para o erros() recusar.
+     */
+    public function calcular(Contexto $contexto, array $valores, string $campo): array
+    {
+        $reforma = new ReformaTributaria();
+        $saida = array();
+        foreach (self::REFORMA as $cstCampo => [$classificacaoCampo, $sufixo]) {
+            $classificacao = trim((string) ($valores[$classificacaoCampo] ?? ''));
+            if ($classificacao !== '' && !$reforma->pertence($classificacao, trim((string) ($valores[$cstCampo] ?? '')))) {
+                $classificacao = '';
+                if ($campo !== '') {
+                    $saida[$classificacaoCampo] = '';
+                }
+            }
+            foreach ($reforma->aliquotas($classificacao) as $chave => $valor) {
+                $saida['fx_' . self::ALIQUOTAS[$chave] . $sufixo] = number_format($valor, 2, ',', '');
+            }
+        }
+        return array('valores' => $saida);
+    }
+
+    /** CST => array(classificação, sufixo dos campos de conferência). */
+    private const REFORMA = array(
+        'D006_Situacao_Tributaria_CBS_IBS' => array('D006_Classificacao_Tributaria_CBS_IBS', ''),
+        'D006_Situacao_Tributaria_CBS_IBS_Regular' => array('D006_Classificacao_Tributaria_CBS_IBS_Regular', '_Regular'),
+    );
+
+    /** A chave do catálogo => o campo fx_ da ficha. */
+    private const ALIQUOTAS = array(
+        'aliquotaCbs' => 'Aliquota_CBS',
+        'percentualReducaoCbs' => 'Reducao_CBS',
+        'percentualDiferimentoCbs' => 'Diferimento_CBS',
+        'aliquotaIbsUf' => 'Aliquota_IBS_UF',
+        'percentualReducaoIbsUf' => 'Reducao_IBS_UF',
+        'percentualDiferimentoIbsUf' => 'Diferimento_IBS_UF',
+        'aliquotaIbsMunicipal' => 'Aliquota_IBS_Municipal',
+        'percentualReducaoIbsMunicipal' => 'Reducao_IBS_Municipal',
+        'percentualDiferimentoIbsMunicipal' => 'Diferimento_IBS_Municipal',
+    );
 
     public function depoisDeIncluir(Contexto $contexto, string $id): array
     {

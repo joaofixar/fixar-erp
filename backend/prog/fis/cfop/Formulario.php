@@ -2,6 +2,7 @@
 
 namespace Fx\Prog\Fis\Cfop;
 
+use Fx\Dominio\Fiscal\ReformaTributaria;
 use Fx\Framework\Construtor\Formulario as Construtor;
 use Fx\Framework\Contexto;
 use Fx\Framework\Definicao;
@@ -9,8 +10,8 @@ use Fx\Framework\Tela\Parte;
 
 /**
  * A ficha da CFOP (prog/fis/fis001/form.php: fis001form01), nas seções do legado (tab.php:46-80).
- * A seção Reforma não veio: a classificação e as alíquotas dela saem da ReformaTributaria do
- * Hardness (form.php:812-960), que ainda não tem lugar no backend; os campos dela ficam como estão.
+ * A seção Reforma (form.php:808-960) usa o catálogo do domínio fiscal: a classificação depende da
+ * CST, e as alíquotas são só de conferência (campos fx_, que não são coluna nem são gravados).
  */
 final class Formulario implements Parte
 {
@@ -48,6 +49,7 @@ final class Formulario implements Parte
 
     public function definicao(Contexto $contexto): Definicao
     {
+        $reforma = new ReformaTributaria();
         $definicao = Construtor::de('D006', 'D006_Id')
             ->secao('Geral')
             ->texto('D006_Codigo_CFOP', 'Código CFOP', array('length' => array(6, 6)))
@@ -180,10 +182,45 @@ final class Formulario implements Parte
             ->escolha('D006_Flag_ICMS_Deson_DANFE', 'Imprimir ICMS Deson. DANFE', array('N' => 'NÃO', 'S' => 'SIM'), array('value' => 'N'))
             ->texto('D006_Codigo_Beneficio_Credito_Presumido', 'Cód. Benefício Fiscal Cred. Pres.', array('length' => array(10, 10), 'uppercase' => false))
             ->valor('D006_Percentual_Beneficio_Credito_Presumido', '% Benefício Fiscal Cred. Pres', 2, array('length' => array(5, 5)))
+            ->secao('Reforma')
+            ->escolha('D006_Situacao_Tributaria_CBS_IBS', 'CST CBS/IBS', array('' => '...') + $reforma->csts(), array('calcula' => true))
+            ->escolha('D006_Classificacao_Tributaria_CBS_IBS', 'Classificação Trib. CBS/IBS', array('' => '...'), array('calcula' => true))
+            ->valor('fx_Aliquota_CBS', '% CBS', 2, array('readonly' => true))
+            ->valor('fx_Reducao_CBS', '% Red. CBS', 2, array('readonly' => true))
+            ->valor('fx_Diferimento_CBS', '% Dif. CBS', 2, array('readonly' => true))
+            ->valor('fx_Aliquota_IBS_UF', '% IBS UF', 2, array('readonly' => true))
+            ->valor('fx_Reducao_IBS_UF', '% Red. IBS UF', 2, array('readonly' => true))
+            ->valor('fx_Diferimento_IBS_UF', '% Dif. IBS UF', 2, array('readonly' => true))
+            ->valor('fx_Aliquota_IBS_Municipal', '% IBS Mun.', 2, array('readonly' => true))
+            ->valor('fx_Reducao_IBS_Municipal', '% Red. IBS Mun.', 2, array('readonly' => true))
+            ->valor('fx_Diferimento_IBS_Municipal', '% Dif. IBS Mun.', 2, array('readonly' => true))
+            ->escolha('D006_Situacao_Tributaria_CBS_IBS_Regular', 'CST CBS/IBS Reg.', array('' => '...') + $reforma->csts(), array('calcula' => true))
+            ->escolha('D006_Classificacao_Tributaria_CBS_IBS_Regular', 'Classificação Trib. CBS/IBS Reg.', array('' => '...'), array('calcula' => true))
+            ->valor('fx_Aliquota_CBS_Regular', '% CBS Reg.', 2, array('readonly' => true))
+            ->valor('fx_Reducao_CBS_Regular', '% Red. CBS Reg.', 2, array('readonly' => true))
+            ->valor('fx_Diferimento_CBS_Regular', '% Dif. CBS Reg.', 2, array('readonly' => true))
+            ->valor('fx_Aliquota_IBS_UF_Regular', '% IBS UF Reg.', 2, array('readonly' => true))
+            ->valor('fx_Reducao_IBS_UF_Regular', '% Red. IBS UF Reg.', 2, array('readonly' => true))
+            ->valor('fx_Diferimento_IBS_UF_Regular', '% Dif. IBS UF Reg.', 2, array('readonly' => true))
+            ->valor('fx_Aliquota_IBS_Municipal_Regular', '% IBS Mun. Reg.', 2, array('readonly' => true))
+            ->valor('fx_Reducao_IBS_Municipal_Regular', '% Red. IBS Mun. Reg.', 2, array('readonly' => true))
+            ->valor('fx_Diferimento_IBS_Municipal_Regular', '% Dif. IBS Mun. Reg.', 2, array('readonly' => true))
+            ->escolha('D006_Flag_Nao_Somar_IBS_CBS_Valor_Total_Reforma', 'Somar IBS/CBS no total reforma', array('S' => 'Sim', 'N' => 'Não'))
+            ->escolha('D006_Flag_Deduz_PIS_Base_IBS_CBS', 'Deduzir PIS da base', array('S' => 'Sim', 'N' => 'Não'), array('value' => 'S'))
+            ->escolha('D006_Flag_Deduz_COFINS_Base_IBS_CBS', 'Deduzir COFINS da base', array('S' => 'Sim', 'N' => 'Não'), array('value' => 'S'))
+            ->escolha('D006_Flag_Deduz_ICMS_Base_IBS_CBS', 'Deduzir ICMS próprio da base', array('S' => 'Sim', 'N' => 'Não'), array('value' => 'S'))
+            ->escolha('D006_Flag_Deduz_DIFAL_Base_IBS_CBS', 'Deduzir partilha ICMS destino (DIFAL) da base', array('S' => 'Sim', 'N' => 'Não'), array('value' => 'S'))
+            ->escolha('D006_Flag_Deduz_FCP_Base_IBS_CBS', 'Deduzir FCP próprio da base', array('S' => 'Sim', 'N' => 'Não'), array('value' => 'S'))
+            ->escolha('D006_Flag_Deduz_FCP_Dest_Base_IBS_CBS', 'Deduzir partilha FCP destino da base', array('S' => 'Sim', 'N' => 'Não'), array('value' => 'S'))
+            ->escolha('D006_Flag_Deb_Crd_CBS', 'Credita CBS', array('N' => 'Não', 'S' => 'Sim'), array('value' => 'N'))
+            ->escolha('D006_Flag_Deb_Crd_IBS', 'Credita IBS', array('N' => 'Não', 'S' => 'Sim'), array('value' => 'N'))
             ->secao('GNRE')
             ->escolha('D006_Flag_Gera_GNRE_ST', 'Gera GNRE ST', array('N' => 'NÃO', 'S' => 'SIM'), array('value' => 'N'))
             ->escolha('D006_Flag_Gera_GNRE_DIFAL', 'Gera GNRE DIFAL', array('N' => 'NÃO', 'S' => 'SIM'), array('value' => 'N'))
             ->escolha('D006_Flag_Gera_GNRE_FCP', 'Gera GNRE FCP', array('N' => 'NÃO', 'S' => 'SIM'), array('value' => 'N'))
+            // form.php:811-834: a classificação só oferece as da CST escolhida.
+            ->dependeDeOpcoes('D006_Classificacao_Tributaria_CBS_IBS', 'D006_Situacao_Tributaria_CBS_IBS', static fn (string $cst): array => array('' => '...') + $reforma->classificacoes($cst))
+            ->dependeDeOpcoes('D006_Classificacao_Tributaria_CBS_IBS_Regular', 'D006_Situacao_Tributaria_CBS_IBS_Regular', static fn (string $cst): array => array('' => '...') + $reforma->classificacoes($cst))
             // src/hardness3/configuracoes/D006.php:5: restricaoIncluirUpdate de D006_Flag_Devolucao.
             ->obrigatorio('D006_Flag_Devolucao')
             // src/hardness3/configuracoes/D006.php:8: restricaoIncluirUpdate de D006_Flag_Departamento.

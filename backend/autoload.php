@@ -21,3 +21,21 @@ spl_autoload_register(static function (string $classe): void {
         require $caminho;
     }
 });
+
+// Domínio (ADR 0021, ticket 34): Fx\Dominio\Fiscal\ReformaTributaria fica em dominio/Fiscal/ReformaTributaria.php.
+spl_autoload_register(static function (string $classe): void {
+    $prefixo = 'Fx\\Dominio\\';
+    if (!str_starts_with($classe, $prefixo)) {
+        return;
+    }
+    $partes = explode('\\', substr($classe, strlen($prefixo)));
+    foreach ($partes as $parte) {
+        if (preg_match('/^[A-Za-z][A-Za-z0-9]*$/', $parte) !== 1) {
+            return;
+        }
+    }
+    $caminho = __DIR__ . '/dominio/' . implode('/', $partes) . '.php';
+    if (is_file($caminho)) {
+        require $caminho;
+    }
+});

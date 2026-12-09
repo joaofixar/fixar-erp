@@ -27,11 +27,11 @@ exigir(str_contains($banco->ultima('FROM D006'), "D006_Flag_Inativo = 'S'"), 'a 
 [, $lista] = pedirJson('fis', 'cfop', permissoes: array(41), hardness: array('C031' => array('descricaoCFOPExibida' => 'P')));
 exigir(!in_array('Descrição comercial', array_column($lista['colunas'], 'rotulo'), true), 'sem a descrição comercial');
 
-// A ficha: as seções do legado, sem a Reforma, e os campos que dependem da CST e do Gera contas.
+// A ficha: as seções do legado, e os campos que dependem da CST e do Gera contas.
 [$status, $ficha] = pedirJson('fis', 'cfop', 'form', permissoes: array(41));
 $campos = array_column($ficha['campos'], null, 'id');
-exigir($status === 200 && array_column($ficha['secoes'], 'rotulo') === array('Geral', 'Estoque', 'Financeiro', 'Retorno', 'ICMS', 'IPI', 'PIS', 'Cofins', 'Outros', 'GNRE'), 'as seções: ' . json_encode(array_column($ficha['secoes'], 'rotulo'), JSON_UNESCAPED_UNICODE));
-exigir(!isset($campos['D006_Situacao_Tributaria_CBS_IBS']) && !isset($campos['formId']), 'sem a Reforma e sem o formId');
+exigir($status === 200 && array_column($ficha['secoes'], 'rotulo') === array('Geral', 'Estoque', 'Financeiro', 'Retorno', 'ICMS', 'IPI', 'PIS', 'Cofins', 'Outros', 'Reforma', 'GNRE'), 'as seções: ' . json_encode(array_column($ficha['secoes'], 'rotulo'), JSON_UNESCAPED_UNICODE));
+exigir(isset($campos['D006_Situacao_Tributaria_CBS_IBS'], $campos['fx_Aliquota_CBS_Regular']) && !isset($campos['formId']), 'com a Reforma e sem o formId');
 exigir(($campos['D006_Aliquota_ICMS']['quando'] ?? null) === array('campo' => 'D006_D059_Id', 'valores' => array('1', '2', '12', '3', '8', '10', '11', '14', '24')), 'o % ICMS aparece nas CSTs do legado (form.php:1036)');
 exigir(($campos['D006_D073_Id']['quando']['valores'] ?? null) === array('P') && ($campos['D006_D014_Id']['quando']['valores'] ?? null) === array('P', 'R'), 'conta e centro de custos pelo Gera contas');
 exigir(!isset($campos['D006_D059_Id']['obrigatorio']), 'a CST não é obrigatória (D006.php:74 substitui a :71)');
@@ -64,3 +64,43 @@ $emUso = (new BancoFalso())
     ->quando('FROM D137 WHERE D137_D006_Id', array(array('1' => '1')));
 [, $exclusao, $banco] = pedirJson('fis', 'cfop', 'comando/excluir', post: array('chave' => '7', 'confirmado' => 'S'), envio: true, permissoes: array(41), banco: $emUso);
 exigir(($exclusao['ok'] ?? null) === false && str_contains((string) ($exclusao['geral'] ?? ''), 'D137') && $banco->passos === array(), 'a CFOP usada numa regra não é excluída: ' . json_encode($exclusao, JSON_UNESCAPED_UNICODE));
+
+// A Reforma (form.php:808-960), com o catálogo real do domínio fiscal.
+[, $ficha] = pedirJson('fis', 'cfop', 'form', permissoes: array(41));
+$campos = array_column($ficha['campos'], null, 'id');
+exigir(count($campos['D006_Situacao_Tributaria_CBS_IBS']['opcoes'] ?? array()) === 19 && ($campos['D006_Classificacao_Tributaria_CBS_IBS']['dependeDe'] ?? '') === 'D006_Situacao_Tributaria_CBS_IBS', 'a CST traz as 18 da tabela e a classificação depende dela');
+exigir(($campos['fx_Aliquota_CBS']['valor'] ?? null) === '0,00' && ($campos['D006_Flag_Deduz_PIS_Base_IBS_CBS']['valor'] ?? '') === 'S' && ($campos['D006_Flag_Deb_Crd_CBS']['valor'] ?? '') === 'N', 'ficha nova: alíquotas zeradas e as flags com o padrão do legado');
+
+[$status, $opcoes] = pedirJson('fis', 'cfop', 'form/opcoes', query: 'campo=D006_Classificacao_Tributaria_CBS_IBS&valor=200', permissoes: array(41));
+$valores = array_column($opcoes['opcoes'] ?? array(), 'valor');
+exigir($status === 200 && count($valores) === 55 && in_array('200001', $valores, true) && !in_array('000001', $valores, true), 'a classificação só oferece as da CST 200: ' . count($valores));
+
+$calcular = static fn (array $post): array => pedirJson('fis', 'cfop', 'form/calcular', post: $post, envio: true, permissoes: array(41))[1];
+$resposta = $calcular(array('campo' => 'D006_Classificacao_Tributaria_CBS_IBS', 'D006_Situacao_Tributaria_CBS_IBS' => '200', 'D006_Classificacao_Tributaria_CBS_IBS' => '200001'));
+exigir(($resposta['valores']['fx_Aliquota_CBS'] ?? '') === '0,90' && ($resposta['valores']['fx_Reducao_CBS'] ?? '') === '100,00' && ($resposta['valores']['fx_Aliquota_IBS_UF'] ?? '') === '0,10', 'a classificação mostra as alíquotas: ' . json_encode($resposta));
+$resposta = $calcular(array('campo' => 'D006_Classificacao_Tributaria_CBS_IBS_Regular', 'D006_Situacao_Tributaria_CBS_IBS_Regular' => '200', 'D006_Classificacao_Tributaria_CBS_IBS_Regular' => '200022'));
+exigir(($resposta['valores']['fx_Aliquota_CBS_Regular'] ?? '') === '0,00' && ($resposta['valores']['fx_Reducao_CBS_Regular'] ?? '') === '100,00', 'tributação regular não tem alíquota (NT RTC v1.34)');
+$resposta = $calcular(array('campo' => 'D006_Classificacao_Tributaria_CBS_IBS', 'D006_Situacao_Tributaria_CBS_IBS' => '510', 'D006_Classificacao_Tributaria_CBS_IBS' => '510001'));
+exigir(($resposta['valores']['fx_Diferimento_IBS_Municipal'] ?? '') === '100,00', 'a CST que difere dá 100% de diferimento');
+$resposta = $calcular(array('campo' => 'D006_Situacao_Tributaria_CBS_IBS', 'D006_Situacao_Tributaria_CBS_IBS' => '000', 'D006_Classificacao_Tributaria_CBS_IBS' => '200001'));
+exigir(($resposta['valores']['D006_Classificacao_Tributaria_CBS_IBS'] ?? null) === '' && ($resposta['valores']['fx_Aliquota_CBS'] ?? '') === '0,00', 'trocar a CST limpa a classificação de outra CST');
+
+// A ficha aberta mostra as alíquotas da classificação gravada.
+$gravada = (new BancoFalso())->quando('FROM D006', array(array('D006_Id' => '7', 'D006_Situacao_Tributaria_CBS_IBS' => '200', 'D006_Classificacao_Tributaria_CBS_IBS' => '200001')));
+[, $ficha] = pedirJson('fis', 'cfop', 'form', query: 'acaoId=7', permissoes: array(41), banco: $gravada);
+$campos = array_column($ficha['campos'], null, 'id');
+exigir(($campos['fx_Reducao_CBS']['valor'] ?? '') === '100,00' && count($campos['D006_Classificacao_Tributaria_CBS_IBS']['opcoes'] ?? array()) === 55, 'aberta, a ficha traz as alíquotas e as classificações da CST gravada');
+
+// A gravação: a classificação de outra CST é recusada; as alíquotas não entram no SQL.
+$reforma = array('D006_Flag_Gera_Contas' => 'N', 'D006_Situacao_Tributaria_CBS_IBS' => '000', 'D006_Classificacao_Tributaria_CBS_IBS' => '200001') + $envio;
+[, $resposta, $banco] = pedirJson('fis', 'cfop', 'form', post: $reforma, envio: true, permissoes: array(41), banco: new BancoFalso(array(array('existe' => '1'))));
+exigir(isset($resposta['erros']['D006_Classificacao_Tributaria_CBS_IBS']) && $banco->passos === array(), 'classificação de outra CST não grava: ' . json_encode($resposta, JSON_UNESCAPED_UNICODE));
+[, $resposta, $banco] = pedirJson('fis', 'cfop', 'form', post: array('D006_Situacao_Tributaria_CBS_IBS' => '999') + $reforma, envio: true, permissoes: array(41), banco: new BancoFalso(array(array('existe' => '1'))));
+exigir(isset($resposta['erros']['D006_Situacao_Tributaria_CBS_IBS']), 'CST fora do catálogo não grava');
+[$status, $resposta, $banco] = pedirJson('fis', 'cfop', 'form', post: array('D006_Situacao_Tributaria_CBS_IBS' => '200', 'fx_Aliquota_CBS' => '99,00') + $reforma, envio: true, permissoes: array(41), banco: new BancoFalso(array(array('existe' => '1'))));
+$insert = (string) ($banco->passos[0] ?? '');
+exigir($status === 200 && str_contains($insert, "'200001'") && !str_contains($insert, 'fx_') && !str_contains($insert, '99'), 'grava a Reforma sem as alíquotas: ' . json_encode($resposta, JSON_UNESCAPED_UNICODE));
+
+// O menu Fiscal > CFOP abre a tela nova.
+$menu = array_column(require dirname(__DIR__) . '/menu/entradas.php', null, 'nome');
+exigir(($menu['CFOP']['tela'] ?? '') === 'fis/cfop' && !isset($menu['CFOP']['legado']), 'o menu aponta para fis/cfop');

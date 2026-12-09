@@ -50,7 +50,7 @@ return array(
     array('grupo' => 'Financeiro', 'nome' => 'Cobranças', 'c029' => 157, 'legado' => 'abrirJanela(event, \'fin001_\', \'\', menuId(\'fin001_\'), \'Cobranças\', \'.: Cobranças :.\', \'/fin/fin001/content/fin001ContentCobrancas/\', \'\', \'full\', false, \'topleft\', false);'),
     array('grupo' => 'Financeiro', 'nome' => 'Créditos Troca', 'c029' => 35, 'legado' => 'abrirJanela(event, \'fin001CreditoTroca\', \'\', menuId(\'fin001CreditoTroca\'), \'Créditos Troca\', \'.: Créditos Troca :.\', \'/fin/fin001/content/fin001ContentCreditoTrocaCentral/\', \'\', \'full\', false, \'topleft\', false);'),
     array('grupo' => 'Financeiro', 'nome' => 'Serasa - Relato', 'c029' => 178, 'legado' => 'abrirJanela(event, \'fin001Serasa\', \'\', menuId(\'fin001Serasa\'), \'Serasa - Relato\', \'.: Serasa - Relato :.\', \'/fin/fin001/content/fin001ContentSerasaRelato/\', \'\', [500, 200], false, false, \'center\');'),
-    array('grupo' => 'Fiscal', 'nome' => 'CFOP', 'c029' => 41, 'legado' => 'abrirJanela(event, divIdRootAberto(), \'\', menuId(\'fis001\'), \'CFOP\', \'.:CFOP:.\', \'/fis/fis001/content/fis001content01/\', \'\', [1000,600], false, false, \'center\');'),
+    array('grupo' => 'Fiscal', 'nome' => 'CFOP', 'c029' => 41, 'tela' => 'fis/cfop'),
     array('grupo' => 'Fiscal', 'nome' => 'NCM', 'c029' => 42, 'legado' => 'abrirJanela(event, divIdRootAberto(), \'\', menuId(\'fis003\'), \'NCM\', \'.: NCM :.\', \'/fis/fis003/content/fis003ContentNcm/\', \'\', [1000,600], false, false, \'center\');'),
     array('grupo' => 'Fiscal', 'nome' => 'ICMS', 'c029' => 43, 'tela' => 'fis/icms'),
     array('grupo' => 'Fiscal', 'nome' => 'NCM por Grupo', 'c029' => 44, 'tela' => 'fis/ncmgrupo'),
