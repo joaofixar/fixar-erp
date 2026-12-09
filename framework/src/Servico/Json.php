@@ -7,10 +7,12 @@ use Fx\Framework\Contexto;
 use Fx\Framework\Definicao;
 use Fx\Framework\Formulario\Busca;
 use Fx\Framework\Formulario\Opcoes;
+use Fx\Framework\Grade\Pdf;
 use Fx\Framework\Json\Desenho;
 use Fx\Framework\Literal;
 use Fx\Framework\Pedido;
 use Fx\Framework\Pilha;
+use Fx\Framework\Resposta;
 use Fx\Framework\Tela as Motor;
 use Fx\Framework\Tela\Base;
 use Fx\Framework\Tela\Filha;
@@ -23,6 +25,7 @@ use Fx\Framework\Tela\Filha;
  *   GET   lista/{nome}/         a lista de uma aba ao lado da principal (Tela\Base::abasDaLista)
  *         A lista aceita ordem={id da coluna} ou ordem=-{id} (decrescente), nas colunas ordenaveis.
  *   GET   csv/, lista/{nome}/csv/   a lista inteira em CSV, sem paginar (Json::csv; responde text/csv)
+ *   GET   pdf/, lista/{nome}/pdf/   a mesma lista em PDF (Json::pdf; responde application/pdf)
  *   GET   form/?acaoId=         o formulário, com o registro ou os valores iniciais
  *   POST  form/                 grava; devolve a chave, ou os erros por campo
  *   GET   form/opcoes/?campo=&valor=   as opções de um campo que depende de outro (cidade pela UF)
@@ -195,6 +198,24 @@ final class Json
      */
     public static function csv(Base $tela, Contexto $contexto, string $query, string $aba): array
     {
+        $lida = self::exportada($tela, $contexto, $query, $aba);
+        return $lida instanceof Resposta ? array('status' => 200, 'corpo' => $lida->csv) : $lida;
+    }
+
+    /** A mesma lista do CSV em PDF (Grade\Pdf), com o título da tela e o da aba. */
+    public static function pdf(Base $tela, Contexto $contexto, string $query, string $aba): array
+    {
+        $lida = self::exportada($tela, $contexto, $query, $aba);
+        if (!$lida instanceof Resposta) {
+            return $lida;
+        }
+        $titulo = $tela->titulo() . ($aba !== '' ? ' - ' . $tela->abasDaLista()[$aba] : '');
+        return array('status' => 200, 'corpo' => Pdf::montar($titulo, $lida->colunas, $lida->linhas), 'titulo' => $titulo);
+    }
+
+    /** A lista inteira com o filtro e a ordem do pedido, sem paginar; ou o erro a responder. */
+    private static function exportada(Base $tela, Contexto $contexto, string $query, string $aba): Resposta|array
+    {
         $permissao = $tela->permissao();
         if ($permissao !== null && !$contexto->pode($permissao)) {
             return array('status' => 403, 'corpo' => self::SEM_ACESSO);
@@ -213,7 +234,7 @@ final class Json
         if ($resposta->erros !== array()) {
             return array('status' => 500, 'corpo' => self::FALHA_LEITURA);
         }
-        return array('status' => 200, 'corpo' => $resposta->csv);
+        return $resposta;
     }
 
     private static function gradeDe(Base $tela, Contexto $contexto, string $aba): ?Definicao

@@ -38,6 +38,7 @@ COPY framework /framework
 COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 RUN composer install --no-dev --no-interaction --no-progress \
         --working-dir=/var/www/html/hardness3/bibliotecas/composer \
+    && composer install --no-dev --no-interaction --no-progress --working-dir=/framework \
     && rm /usr/bin/composer \
     && chmod +x /usr/local/bin/entrada \
     && mkdir -p /var/lib/php/sessions \

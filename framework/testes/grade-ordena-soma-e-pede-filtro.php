@@ -109,16 +109,18 @@ namespace {
     exigir(!isset($lista['pedeFiltro']) && count($lista['linhas']) === 1, 'com filtro a lista consulta');
 
     // CSV: a lista inteira, na ordem pedida, com o proprio tipo; o filtro obrigatorio nao vale (como o legado).
-    $csv = static fn (string $caminho, string $query, array $permissoes = array(5)): array => Rota::atender(
-        true,
-        $banco,
-        $caminho,
-        $query,
-        permissoes: $permissoes,
-        modulo: 'tst',
-        tela: 'tst006',
-        hardness: array('empresaAtual' => 3),
-    );
+    $csv = static function (string $caminho, string $query, array $permissoes = array(5)) use (&$banco): array {
+        return Rota::atender(
+            true,
+            $banco,
+            $caminho,
+            $query,
+            permissoes: $permissoes,
+            modulo: 'tst',
+            tela: 'tst006',
+            hardness: array('empresaAtual' => 3),
+        );
+    };
     $banco->consultas = array();
     $resposta = $csv('csv', 'ordem=-X006_Id');
     exigir($resposta['status'] === 200 && $resposta['tipo'] === Rota::TIPO_CSV, 'o csv sai como csv');
@@ -127,6 +129,23 @@ namespace {
     exigir(str_contains($consulta, 'ORDER BY 1 DESC') && !str_contains($consulta, 'LIMIT'), 'o csv nao pagina e segue a ordem: ' . $consulta);
     exigir($csv('csv', '', array())['status'] === 403, 'sem a C029 da tela nao ha csv');
     exigir($csv('lista/nada/csv', '')['status'] === 404, 'aba que nao existe nao tem csv');
+
+    // PDF (ticket 29): a mesma lista, com o TCPDF; o cabecalho das colunas repete a cada pagina.
+    $banco->consultas = array();
+    $resposta = $csv('pdf', 'ordem=-X006_Id');
+    exigir($resposta['status'] === 200 && $resposta['tipo'] === 'application/pdf' && str_starts_with($resposta['corpo'], '%PDF-'), 'o pdf sai como pdf');
+    exigir(str_starts_with($resposta['disposicao'] ?? '', 'inline; filename="'), 'o pdf abre no navegador: ' . ($resposta['disposicao'] ?? ''));
+    exigir(str_contains($banco->consultas[0] ?? '', 'ORDER BY 1 DESC') && !str_contains($banco->consultas[0] ?? '', 'LIMIT'), 'o pdf nao pagina e segue a ordem');
+    $paginas = static fn (string $pdf): int => (int) preg_match_all('#/Type /Page\b(?!s)#', $pdf);
+    exigir($paginas($resposta['corpo']) === 1, 'uma linha cabe numa pagina');
+    $muitas = array();
+    for ($i = 1; $i <= 100; $i++) {
+        $muitas[] = array('X006_Id' => (string) $i, 'X006_Nome' => 'Nome ' . $i);
+    }
+    $banco = (new BancoFalso())->quando('SELECT', $muitas);
+    $total = $paginas($csv('pdf', '')['corpo']);
+    exigir($total >= 3, '100 linhas pedem paginas: ' . $total);
+    exigir($csv('pdf', '', array())['status'] === 403 && $csv('lista/nada/pdf', '')['status'] === 404, 'sem a C029 ou sem a aba nao ha pdf');
 
     // O legado: $filtroObrigatorio = true ou o proprio texto.
     $definicao = Construtor::de('X')->filtroObrigatorio('Escolha o periodo.')->definicao();

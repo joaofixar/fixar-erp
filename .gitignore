@@ -90,3 +90,6 @@ src/hardness3/**/*[Vv]edapar*
 
 # Tickets e specs locais. Cada dev tem os seus.
 /.scratch/
+
+# Dependências do motor. Instalar com composer install em framework/ (a imagem de produção instala).
+/framework/vendor/

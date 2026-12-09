@@ -13,3 +13,8 @@ spl_autoload_register(static function (string $classe): void {
         require $caminho;
     }
 });
+
+// As bibliotecas do motor (composer.json: TCPDF). O vendor não entra no git: composer install.
+if (is_file(__DIR__ . '/vendor/autoload.php')) {
+    require_once __DIR__ . '/vendor/autoload.php';
+}

@@ -82,6 +82,13 @@ final class Tela
             $csv = Json::csv($instancia, $contexto, $query, $aba[1] ?? '');
             return array('status' => $csv['status'], 'destino' => '', 'corpo' => $csv['corpo'], 'tipo' => self::TIPO_CSV);
         }
+        if ($caminhoLimpo === 'pdf' || preg_match('#^lista/([^/]+)/pdf$#', $caminhoLimpo, $aba) === 1) {
+            $pdf = Json::pdf($instancia, $contexto, $query, $aba[1] ?? '');
+            if ($pdf['status'] !== 200) {
+                return array('status' => $pdf['status'], 'destino' => '', 'corpo' => $pdf['corpo'], 'tipo' => 'text/plain; charset=utf-8');
+            }
+            return array('status' => 200, 'destino' => '', 'corpo' => $pdf['corpo'], 'tipo' => 'application/pdf', 'disposicao' => Entrega::disposicao($pdf['titulo'] . '.pdf', 'application/pdf'));
+        }
         if ($json) {
             return self::dados(Json::atender($instancia, $contexto, $caminhoLimpo, $query, $post, $envio, $arquivos));
         }
