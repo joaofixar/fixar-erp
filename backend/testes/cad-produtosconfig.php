@@ -34,3 +34,30 @@ $emUso = (new BancoFalso())
     ->quando('FROM D082 WHERE D082_C008_Id', array(array('1' => '1')));
 [$status, $exclusao, $banco] = pedirJson('cad', 'produtosconfig', 'comando/excluir', post: array('chave' => '3', 'confirmado' => 'S'), envio: true, permissoes: array(63), banco: $emUso);
 exigir(($exclusao['ok'] ?? null) === false && str_contains((string) ($exclusao['geral'] ?? ''), 'D082') && $banco->passos === array(), 'o departamento usado numa marca não é excluído: ' . json_encode($exclusao));
+
+// Ticket 33: Importar CSV de departamentos (CAD023::importarCSVDepartamentos, bibliotecas/classes/CAD023.php:13).
+$comando = array_values(array_filter($lista['comandos'] ?? array(), static fn (array $c): bool => ($c['nome'] ?? '') === 'importar'))[0] ?? array();
+exigir(($comando['onde'] ?? '') === 'lista' && ($comando['campos'][0]['extensoes'] ?? null) === array('csv') && str_contains($comando['descricao'] ?? '', 'Departamento'), 'a lista leva o comando de importar: ' . json_encode($comando));
+
+$pasta = sys_get_temp_dir() . '/fx-produtosconfig-' . getmypid();
+@mkdir($pasta);
+$csv = static function (string $conteudo) use ($pasta): array {
+    file_put_contents($pasta . '/dep.csv', $conteudo);
+    return array('csv' => array('nome' => 'dep.csv', 'origem' => $pasta . '/dep.csv'));
+};
+$base = static fn (): BancoFalso => (new BancoFalso())->quando("C008_Tipo = 'VENDAS'", array(array('C008_Id' => '1')));
+$importar = static fn (array $arquivos, BancoFalso $banco): array
+    => pedirJson('cad', 'produtosconfig', 'comando/importar', post: array('aba' => ''), envio: true, permissoes: array(63), banco: $banco, arquivos: $arquivos);
+
+// O departamento que já existe recusa o arquivo inteiro (CAD023.php:95-105).
+$recusou = $base();
+[, $resposta] = $importar($csv("Departamento\nCOMPRAS\nVENDAS\n"), $recusou);
+exigir(($resposta['linhas'] ?? null) === array(array('linha' => 3, 'mensagem' => 'Departamento VENDAS já está cadastrado.')) && $recusou->passos === array(), 'departamento repetido não importa: ' . json_encode($resposta));
+
+// Sem erro, grava cada departamento na C008 numa transação só (CAD023.php:120-160).
+$gravou = $base();
+[, $resposta] = $importar($csv("Departamento\nCOMPRAS\nPEÇAS\n"), $gravou);
+exigir(($resposta['ok'] ?? false) === true && $gravou->passos === array("INSERT INTO C008 (C008_Tipo) VALUES ('COMPRAS')", "INSERT INTO C008 (C008_Tipo) VALUES ('PEÇAS')", 'COMMIT'), 'importa os departamentos: ' . json_encode($gravou->passos));
+
+array_map('unlink', glob($pasta . '/*') ?: array());
+rmdir($pasta);
