@@ -14,7 +14,8 @@ final class Definicao
         public string $chave = '',
         public array $campos = array(),
         public mixed $travar = null,
-        // campo do formulário => array('coluna' => ..., 'campo' => ...): opções filtradas por outro campo.
+        // campo do formulário => array('coluna' => ..., 'campo' => ...) ou array('campo' => ..., 'opcoes' => Closure):
+        // opções filtradas por outro campo.
         public array $dependencias = array(),
         // Texto que a grade mostra no lugar das linhas enquanto nenhum filtro foi preenchido; vazio = livre.
         public string $filtroObrigatorio = '',

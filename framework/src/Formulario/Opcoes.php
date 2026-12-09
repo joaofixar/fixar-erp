@@ -11,11 +11,20 @@ use Fx\Framework\Literal;
 final class Opcoes
 {
     /**
-     * @param array<string, array{coluna: string, campo: string}> $dependencias campo => filtra a coluna pelo valor de outro campo
+     * @param array<string, array{coluna?: string, campo: string, opcoes?: \Closure}> $dependencias campo => filtra
+     *        a coluna pelo valor de outro campo, ou pede as opções a 'opcoes' (valor do outro campo => valor => texto)
      */
     public static function resolver(?Conexao $banco, array $campos, array $valores, array $dependencias = array()): array
     {
         foreach ($campos as $id => $campo) {
+            if (is_array($campo) && isset($dependencias[$id]['opcoes'])) {
+                $origem = $valores[$dependencias[$id]['campo']] ?? '';
+                $campos[$id]['select'] = array();
+                foreach (($dependencias[$id]['opcoes'])(is_array($origem) ? '' : (string) $origem) as $valor => $texto) {
+                    $campos[$id]['select'][] = array('title' => (string) $texto, 'value' => (string) $valor);
+                }
+                continue;
+            }
             if (!is_array($campo) || !isset($campo['select']['fxOpcoes']) || !is_array($campo['select']['fxOpcoes'])) {
                 continue;
             }

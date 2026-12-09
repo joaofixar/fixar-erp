@@ -166,6 +166,16 @@ final class Formulario
         return $this;
     }
 
+    /**
+     * As opções de $id vêm de código, pelo valor do campo $campo: $opcoes(valor) devolve valor => texto
+     * (a classificação tributária pela CST, de um catálogo que não é tabela do banco).
+     */
+    public function dependeDeOpcoes(string $id, string $campo, \Closure $opcoes): self
+    {
+        $this->dependencias[$id] = array('campo' => $campo, 'opcoes' => $opcoes);
+        return $this;
+    }
+
     public function somenteLeitura(string ...$ids): self
     {
         foreach ($ids as $id) {

@@ -72,6 +72,12 @@ final class Gravacao
         $valores = $gravar ? self::enviados($definicao, $post) : self::carregar($banco, $definicao, $acaoId, $contexto->empresa);
         if ($gravar) {
             $valores = self::calculo($regras, $contexto, $definicao, $valores, '')['valores'] + $valores;
+        } elseif (self::temConferencia($definicao)) {
+            // A ficha aberta já mostra o que só se confere (as alíquotas da classificação gravada).
+            $valores = array_intersect_key(
+                self::calculo($regras, $contexto, $definicao, $valores, '')['valores'],
+                array_filter($definicao->campos, static fn (mixed $campo, int|string $id): bool => self::conferencia($definicao, (string) $id), ARRAY_FILTER_USE_BOTH),
+            ) + $valores;
         }
         $definicao->campos = Opcoes::resolver($banco, $definicao->campos, $valores, $definicao->dependencias);
         $pedido = new Pedido(
@@ -276,7 +282,7 @@ final class Gravacao
         $saida = array('valores' => array());
         foreach ((array) ($resposta['valores'] ?? array()) as $id => $valor) {
             $definido = $definicao->campos[$id] ?? null;
-            if (is_array($definido) && !FormularioGravacao::bloqueado($definido)) {
+            if (is_array($definido) && (!FormularioGravacao::bloqueado($definido) || self::conferencia($definicao, (string) $id))) {
                 $saida['valores'][(string) $id] = (string) $valor;
             }
         }
@@ -284,6 +290,27 @@ final class Gravacao
             $saida['aviso'] = (string) $resposta['aviso'];
         }
         return $saida;
+    }
+
+    /**
+     * Campo só de conferência: somente leitura e de nenhuma tabela (fx_...). O cálculo o preenche e a
+     * gravação nunca o lê, porque não é coluna.
+     */
+    private static function conferencia(Definicao $definicao, string $id): bool
+    {
+        $campo = $definicao->campos[$id] ?? null;
+        return is_array($campo) && !empty($campo['readonly']) && empty($campo['reject'])
+            && Tabelas::de($definicao, $id) === null;
+    }
+
+    private static function temConferencia(Definicao $definicao): bool
+    {
+        foreach (array_keys($definicao->campos) as $id) {
+            if (self::conferencia($definicao, (string) $id)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static function enviados(Definicao $definicao, array $post): array
