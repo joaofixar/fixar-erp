@@ -23,9 +23,7 @@ final class Csv
                 if (!is_array($coluna)) {
                     continue;
                 }
-                $chave = isset($coluna['colunaValor']) ? (string) $coluna['colunaValor'] : '';
-                $valor = ($chave !== '' && array_key_exists($chave, $linha)) ? (string) $linha[$chave] : '';
-                $celulas[] = self::celula($valor);
+                $celulas[] = self::celula(Celula::cru($coluna, $linha) ?? '');
             }
             $linhasCsv[] = implode(',', $celulas);
         }

@@ -10,6 +10,7 @@ if (PHP_SAPI !== 'cli') {
 require_once dirname(__DIR__) . '/autoload.php';
 
 use Fx\Framework\Grade\Celula;
+use Fx\Framework\Grade\Csv;
 
 function exigir($ok, $mensagem)
 {
@@ -27,5 +28,14 @@ exigir(Celula::texto(array('colunaValor' => 'Valor'), $linha) === '1234.5', 'sem
 exigir(Celula::texto(array('colunaValor' => 'Texto', 'colunaCasasDecimais' => 2), $linha) === 'ABC', 'o que nao e numero fica como veio');
 exigir(Celula::texto(array('colunaValor' => 'Vazio', 'colunaCasasDecimais' => 2), $linha) === '', 'vazio fica vazio');
 exigir(Celula::texto(array('colunaValor' => 'SUM(x) as Total', 'colunaCasasDecimais' => 2), $linha) === '7,00', 'o apelido tambem formata');
+
+// O CSV le a coluna com apelido pelo apelido, como a celula, mas deixa o valor cru (sem formatar).
+$colunas = array(
+    array('colunaValor' => 'Data', 'colunaTitulo' => 'Data'),
+    array('colunaValor' => "CASE X WHEN 'S' THEN 'Sim' END AS fx_flag", 'colunaTitulo' => 'Flag'),
+    array('colunaValor' => 'SUM(x) as Total', 'colunaTitulo' => 'Total', 'colunaCasasDecimais' => 2),
+);
+$csv = Csv::montar($colunas, array(array('Data' => '2026-12-08', 'fx_flag' => 'Sim', 'Total' => '7')));
+exigir($csv === "Data,Flag,Total\n2026-12-08,Sim,7", 'o csv acha a coluna pelo apelido: ' . json_encode($csv));
 
 echo "ok\n";
