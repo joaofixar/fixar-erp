@@ -272,9 +272,21 @@ final class Desenho
                 $item['descricao'] = (string) $comando['descricao'];
             }
             foreach ($comando['campos'] ?? array() as $campo) {
-                $saidaDoCampo = array('id' => (string) $campo['id'], 'rotulo' => (string) $campo['rotulo'], 'tipo' => (string) $campo['tipo'], 'valor' => '');
+                $saidaDoCampo = array('id' => (string) $campo['id'], 'rotulo' => (string) $campo['rotulo'], 'tipo' => (string) $campo['tipo'], 'valor' => (string) ($campo['valor'] ?? ''));
                 if (isset($campo['extensoes'])) {
                     $saidaDoCampo['extensoes'] = array_values(array_map('strval', $campo['extensoes']));
+                }
+                // Na escolha: valor => rótulo, como no filtroEscolha.
+                if (isset($campo['opcoes'])) {
+                    foreach ($campo['opcoes'] as $valor => $rotulo) {
+                        $saidaDoCampo['opcoes'][] = array('valor' => (string) $valor, 'rotulo' => (string) $rotulo);
+                    }
+                }
+                if (isset($campo['busca'])) {
+                    $saidaDoCampo['busca'] = array('rota' => Busca::rota((string) $campo['busca']));
+                }
+                if (!empty($campo['obrigatorio'])) {
+                    $saidaDoCampo['obrigatorio'] = true;
                 }
                 $item['campos'][] = $saidaDoCampo;
             }
