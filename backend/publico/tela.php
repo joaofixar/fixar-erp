@@ -14,9 +14,20 @@ foreach ($autoload as $caminhoAutoload) {
 }
 
 use Fx\Framework\Banco\Configuracao;
+use Fx\Framework\Rota\Origem;
 use Fx\Framework\Rota\Tela;
 use Fx\Framework\Seguranca\Permissoes;
 use Fx\Framework\Seguranca\Sessao;
+
+// CSRF: envio que não veio de uma página do sistema para aqui, antes da sessão e do banco.
+$recusaDeOrigem = Origem::recusa($_SERVER);
+if ($recusaDeOrigem !== null) {
+    http_response_code(403);
+    header('Content-Type: application/json; charset=utf-8');
+    header('Cache-Control: no-store');
+    echo json_encode(array('ok' => false, 'geral' => $recusaDeOrigem), JSON_UNESCAPED_UNICODE);
+    exit;
+}
 
 if (session_status() !== PHP_SESSION_ACTIVE) {
     session_start();
