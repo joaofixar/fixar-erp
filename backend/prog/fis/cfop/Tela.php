@@ -40,6 +40,12 @@ final class Tela extends Base
         return true;
     }
 
+    /** 11 seções, campos que aparecem conforme outro, a classificação que depende da CST e as alíquotas calculadas: só a ficha desenha isso (a janela é uma lista de campos). O inventário já dava ficha à fis001. */
+    public function edicao(): string
+    {
+        return 'ficha';
+    }
+
     public function abasDaLista(): array
     {
         return array_map(static fn (array $tipo): string => $tipo[0], Grade::TIPOS)

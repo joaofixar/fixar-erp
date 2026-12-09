@@ -16,6 +16,7 @@ require_once dirname(__DIR__, 2) . '/framework/testes/apoio/teste-de-tela.php';
 exigir($status === 403, 'sem a C029 43 a tela recusa');
 
 [$status, $lista, $banco] = pedirJson('fis', 'icms', permissoes: array(43));
+exigir(($lista['edicao'] ?? '') === 'ficha', 'o ICMS edita em ficha: as secoes');
 $sql = $banco->ultima('SELECT D053_Id');
 exigir($status === 200 && str_contains($sql, "D053_C004_Id = '3'") && str_contains($sql, 'ORDER BY D018_UF'), 'a lista so mostra a empresa atual, pela UF: ' . $sql);
 exigir(($lista['incluir']['permitido'] ?? null) === false, 'a lista nao inclui: ' . json_encode($lista['incluir'] ?? null));

@@ -17,6 +17,7 @@ exigir($status === 403, 'sem a C029 41 a tela recusa');
 [$status, $lista, $banco] = pedirJson('fis', 'cfop', permissoes: array(41));
 exigir($status === 200 && array_column($lista['colunas'], 'rotulo') === array('Id', 'CFOP', 'Descrição', 'Descrição comercial', 'Estoque', 'MMF', 'Custo', 'Financeiro', 'ST', 'Conta', 'Centro custo'), 'a lista leva o resumo: ' . json_encode(array_column($lista['colunas'], 'rotulo'), JSON_UNESCAPED_UNICODE));
 exigir(array_column($lista['abas'], 'rotulo') === array('Vendas', 'Compras', 'Transferências', 'Outras saídas', 'Outras entradas', 'Devolução compras', 'Devolução vendas', 'Geral', 'Inativas', 'Regras venda', 'Regras compra'), 'as abas por tipo e as das regras');
+exigir(($lista['edicao'] ?? '') === 'ficha', 'a CFOP edita em ficha: secoes, quando, dependeDe e calculo');
 exigir(str_contains($banco->ultima('FROM D006'), "D006_Flag_Venda_Compra_Outros = 'V' AND IFNULL(D006_Flag_Inativo, 'N') != 'S'"), 'a principal são as vendas ativas');
 [, , $banco] = pedirJson('fis', 'cfop', 'lista/devolucaovendas', permissoes: array(41));
 exigir(str_contains($banco->ultima('FROM D006'), "D006_Flag_Venda_Compra_Outros = 'DV'"), 'a aba Devolução vendas filtra DV');

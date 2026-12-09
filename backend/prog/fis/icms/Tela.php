@@ -24,6 +24,12 @@ final class Tela extends Base
         return 'ICMS';
     }
 
+    /** As 3 seções do formulário (fis002, 3 abas no legado): só a ficha desenha seções. O inventário já dava ficha à fis002. */
+    public function edicao(): string
+    {
+        return 'ficha';
+    }
+
     public function abasDaLista(): array
     {
         return array(
