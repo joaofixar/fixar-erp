@@ -18,6 +18,7 @@ export { MASCARAS, type Mascara } from "./mascaras";
 export * from "./tela/contrato";
 export type * from "./tela/hospede";
 export { Ficha } from "./tela/Ficha";
+export { Lupa } from "./tela/Lupa";
 export { fonteHttp, SessaoTerminada } from "./tela/http";
 export { TelaDeLista } from "./tela/TelaDeLista";
 export { TelaLivre } from "./tela/TelaLivre";

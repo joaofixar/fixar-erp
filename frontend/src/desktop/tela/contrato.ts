@@ -135,6 +135,8 @@ export const Comando = z.object({
   // Apaga ou junta: o botão avisa pela cor.
   perigo: z.optional(z.boolean()),
   onde: z.optional(z.enum(["lista", "selecao"])),
+  // Destino na faixa desta tela: o botão traz esse item ao painel, em vez de abrir o comando.
+  aba: z.optional(z.string()),
   // O texto que a janela do comando mostra acima dos campos (o layout esperado do CSV).
   descricao: z.optional(z.string()),
   campos: z.optional(z.array(CampoDoFormulario)),

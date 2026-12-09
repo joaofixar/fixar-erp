@@ -22,6 +22,7 @@ import {
   Paginacao,
   Procura,
   LinhaDoTempo,
+  Lupa,
   Tecla,
   TelaDeLista,
   TelaLivre,
@@ -35,6 +36,7 @@ import {
 import { centrosDeCusto, clientes, fora, itens } from "./exemplo";
 import { auditoria } from "./exemplo-auditoria";
 import { crm } from "./exemplo-crm";
+import { configuracaoDaFaixa, fornecedoresDaLupa, marcasDaFaixa, ROTA_DAS_MARCAS, ROTA_DOS_FORNECEDORES } from "./exemplo-faixa";
 
 const espera = (ms: number) => new Promise((resolver) => window.setTimeout(resolver, ms));
 
@@ -459,6 +461,26 @@ function ListaComFicha({ fonte, tomarFoco }: { fonte: Fonte; tomarFoco: boolean 
   );
 }
 
+function Lupas() {
+  const fornecedores = React.useMemo(() => fornecedoresDaLupa(), []);
+  return (
+    <div className="tw:grid tw:max-w-3xl tw:grid-cols-2 tw:gap-3">
+      <Campo rotulo="Vazia, abre a lista" nome="lupa-vazia">
+        <Lupa nome="vazia" rotulo="Fornecedor" valor="" texto="" rota={ROTA_DOS_FORNECEDORES} fonte={fornecedores} />
+      </Campo>
+      <Campo rotulo="Com o título do registro" nome="lupa-titulo">
+        <Lupa nome="titulo" rotulo="Fornecedor escolhido" valor="1" texto="ALFA" rota={ROTA_DOS_FORNECEDORES} fonte={fornecedores} />
+      </Campo>
+      <Campo rotulo="Somente leitura" nome="lupa-leitura">
+        <Lupa nome="leitura" rotulo="Fornecedor leitura" valor="2" texto="BETA" rota={ROTA_DOS_FORNECEDORES} fonte={fornecedores} somenteLeitura />
+      </Campo>
+      <Campo rotulo="Sem lista para abrir" nome="lupa-sem" descricao="A tela de destino não existe, ou esta conta não pode abri-la.">
+        <Lupa nome="sem" rotulo="Fornecedor sem lista" valor="" texto="" rota="" />
+      </Campo>
+    </div>
+  );
+}
+
 function Avisos() {
   return (
     <div className="tw:flex tw:max-w-3xl tw:flex-col tw:gap-1.5">
@@ -518,6 +540,9 @@ function Mostruario() {
       fora: fora(),
       clientes: clientes(),
       crm: crm(),
+      faixa: configuracaoDaFaixa(),
+      marcas: marcasDaFaixa(),
+      fornecedores: fornecedoresDaLupa(),
     }),
     [],
   );
@@ -549,6 +574,9 @@ function Mostruario() {
       </Secao>
       <Secao id="campos" titulo="Campos">
         <Campos />
+      </Secao>
+      <Secao id="lupa" titulo="Lupa">
+        <Lupas />
       </Secao>
       <Secao id="icones" titulo="Ícones, por estado">
         <Icones />
@@ -596,6 +624,14 @@ function Mostruario() {
           <Moldura titulo="Servidor fora do ar">
             <TelaDeLista fonte={fontes.fora} tomarFoco={false} />
           </Moldura>
+          <Moldura titulo="Faixa: outra lista, outra tela, lupa no filtro e o botão que traz o item">
+            <TelaDeLista
+              fonte={fontes.faixa}
+              selo="Dados de exemplo"
+              tomarFoco={false}
+              fontes={{ [ROTA_DAS_MARCAS]: fontes.marcas, [ROTA_DOS_FORNECEDORES]: fontes.fornecedores }}
+            />
+          </Moldura>
         </div>
       </Secao>
       <Secao id="crm" titulo="C.R.M.">
@@ -628,6 +664,7 @@ function TelaInteira({ qual }: { qual: string }) {
     if (qual === "clientes") return clientes();
     if (qual === "auditoria" || qual === "livre-sem-desenho") return auditoria();
     if (qual === "crm") return crm();
+    if (qual === "faixa") return configuracaoDaFaixa();
     return centrosDeCusto();
   }, [qual]);
   // A tela livre acha o desenho pela rota, como no desktop; a sem desenho mostra o erro.
@@ -644,6 +681,17 @@ function TelaInteira({ qual }: { qual: string }) {
     return (
       <div className={no?.hasAttribute("data-tela") ? "tw:h-full" : "tw:h-screen"}>
         <TelaDeLista fonte={fonte} selo="Dados de exemplo" janelas={{ "exemplo/crm": () => import("../src/desktop/livres/ven/crm") }} />
+      </div>
+    );
+  }
+  if (qual === "faixa") {
+    return (
+      <div className={no?.hasAttribute("data-tela") ? "tw:h-full" : "tw:h-screen"}>
+        <TelaDeLista
+          fonte={fonte}
+          selo="Dados de exemplo"
+          fontes={{ [ROTA_DAS_MARCAS]: marcasDaFaixa(), [ROTA_DOS_FORNECEDORES]: fornecedoresDaLupa() }}
+        />
       </div>
     );
   }

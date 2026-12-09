@@ -12,6 +12,9 @@ export const ATALHOS = {
   filtro: "f3",
   atualizar: "alt+f5",
   gravar: "mod+s",
+  // Alt sozinho abre o menu do Chrome. O par com Shift fica na página.
+  csv: "alt+shift+c",
+  pdf: "alt+shift+p",
 } as const;
 
 export type Acao = keyof typeof ATALHOS;

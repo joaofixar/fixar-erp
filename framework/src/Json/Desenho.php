@@ -272,6 +272,10 @@ final class Desenho
             if (isset($comando['onde'])) {
                 $item['onde'] = (string) $comando['onde'];
             }
+            // O botão traz este item da faixa. Sem isto, o comando abre a janela dele.
+            if (isset($comando['aba'])) {
+                $item['aba'] = (string) $comando['aba'];
+            }
             if (isset($comando['descricao'])) {
                 $item['descricao'] = (string) $comando['descricao'];
             }

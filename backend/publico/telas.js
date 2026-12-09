@@ -7,13 +7,13 @@ import {
   TelaDeLista,
   TelaLivre,
   fonteHttp
-} from "./telas-chunk-FO64R6Z7.js";
-import "./telas-chunk-6AVKT3K7.js";
+} from "./telas-chunk-2V2H4JSB.js";
+import "./telas-chunk-UWEJLPHS.js";
 import {
   GrupoDeAbas,
   ListaDeAbas,
   PainelDeAba
-} from "./telas-chunk-JCNIDMG7.js";
+} from "./telas-chunk-5AIJXUTJ.js";
 import "./telas-chunk-XOLG7Q67.js";
 import {
   ATALHOS,
@@ -35,7 +35,7 @@ import {
   useMutation,
   useQuery,
   useQueryClient
-} from "./telas-chunk-ZFESIE6G.js";
+} from "./telas-chunk-FE2YUVY5.js";
 import "./telas-chunk-7CXIVOQO.js";
 import "./telas-chunk-GXE63PAK.js";
 import "./telas-chunk-DX7PXALH.js";

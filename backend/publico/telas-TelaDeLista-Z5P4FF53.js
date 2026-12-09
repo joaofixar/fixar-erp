@@ -2,11 +2,11 @@
    mudar a fonte e rodar npm run build em frontend. */
 import {
   TelaDeLista
-} from "./telas-chunk-FO64R6Z7.js";
-import "./telas-chunk-6AVKT3K7.js";
-import "./telas-chunk-JCNIDMG7.js";
+} from "./telas-chunk-2V2H4JSB.js";
+import "./telas-chunk-UWEJLPHS.js";
+import "./telas-chunk-5AIJXUTJ.js";
 import "./telas-chunk-XOLG7Q67.js";
-import "./telas-chunk-ZFESIE6G.js";
+import "./telas-chunk-FE2YUVY5.js";
 import "./telas-chunk-7CXIVOQO.js";
 import "./telas-chunk-GXE63PAK.js";
 import "./telas-chunk-DX7PXALH.js";

@@ -38,16 +38,16 @@ A lista do C.R.M. é a padrão, com a faixa Pedidos. Livre é só a janela do do
 - Exportações de XML: `fis/xmlnfe`, `fis/xmlnfeentrada`, `est/xmlcte`, `est/xmlcteemitido`.
 - `ven/condicoes`.
 
-### Recursos da tela genérica que o front ainda não desenha
+### Recursos da tela genérica que o desktop desenha
 
 Nenhuma destas telas pede arquivo em `livres/`.
 
-| Recurso | O que o backend já manda | Telas que usam | No menu hoje? |
+| Recurso | O que o backend manda | Telas que usam | No menu hoje? |
 |---|---|---|---|
-| **Faixa da lista** | O item que é outra lista traz `id` e `rotulo`. O item que é outra tela traz também `rota` (`framework/src/Servico/Json.php:351`). O esquema em `contrato.ts:180` só lê `id` e `rotulo`, então o front pede `lista/{id}/` à própria tela e recebe 404. A `rota` monta a outra tela nesta mesma aba (ADR 0030). | `cad/produtosconfig` (7 itens), `fis/cfop` (2), `fis/tiposproduto` (2), `fis/icms` (1), `cad/locacoes` (1) | Sim, quebra hoje |
-| **Arquivo do comando (ticket 29)** | A resposta do comando traz `arquivo: { nome, rota }`. A rota serve o arquivo uma vez só: o PDF vem `inline`, o resto como anexo. | `cad/cad007` e `cad/documentos` (Abrir arquivo); as quatro exportações de XML | Os dois primeiros sim; as exportações ainda não |
-| **Lupa (ticket 07)** | O campo `tipo: "busca"` traz `busca.rota`, a lista da tela de destino; a lista de destino traz `chave` e `titulo` em cada linha. A lupa abre essa lista numa janela. O campo fica com o título e guarda a chave. O filtro de busca da lista faz o mesmo. | `fis/cfop`, `fis/ncmgrupo`, `fis/observacoesfiscais`, `cad/cad007`, `cad/certificadoprodutos`, `fis/xmlnfe`, `est/xmlcte` | Sim, aparece como texto com o id |
-| **Botões CSV e PDF na grade (ticket 13)** | `GET csv/` e `GET pdf/` (e `lista/{aba}/csv/` e `lista/{aba}/pdf/`), com o mesmo filtro e a mesma ordem da lista | Todas as listas | A rota existe; falta o botão |
+| **Faixa da lista** | O item que é outra lista traz `id` e `rotulo`. O item que é outra tela traz também `rota` (`framework/src/Servico/Json.php`). O desktop monta essa rota no miolo, na mesma aba (ADR 0030). O comando com `aba` traz esse item. | `cad/produtosconfig` (7 itens), `fis/cfop` (2), `fis/tiposproduto` (2), `fis/icms` (1), `cad/locacoes` (1) | Sim |
+| **Arquivo do comando** | A resposta do comando traz `arquivo: { nome, rota }`. A rota serve o arquivo uma vez só: o PDF vem `inline`, o resto como anexo. O desktop abre essa rota. | `cad/cad007` e `cad/documentos` (Abrir arquivo); as quatro exportações de XML | Os dois primeiros sim; as exportações ainda não |
+| **Lupa** | O campo `tipo: "busca"` traz `busca.rota`; a lista de destino traz `chave` e `titulo` em cada linha. A lupa abre essa lista numa janela. O campo fica com o título e guarda a chave. O filtro de busca da lista faz o mesmo. | `fis/cfop`, `fis/ncmgrupo`, `fis/observacoesfiscais`, `cad/cad007`, `cad/certificadoprodutos`, `fis/xmlnfe`, `est/xmlcte` | Sim |
+| **Botões CSV e PDF** | `GET csv/` e `GET pdf/` (e `lista/{aba}/csv/` e `lista/{aba}/pdf/`), com o mesmo filtro e a mesma ordem da lista. Os botões ficam na barra, com Alt+Shift+C e Alt+Shift+P. | Todas as listas | Sim |
 
 ## 2. Pastas do legado ainda sem esta tela (172)
 

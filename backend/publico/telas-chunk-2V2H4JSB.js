@@ -4,13 +4,13 @@ import {
   Data,
   Intervalo,
   Paginacao
-} from "./telas-chunk-6AVKT3K7.js";
+} from "./telas-chunk-UWEJLPHS.js";
 import {
   Abas,
   Janela,
   Procura,
   useJanela
-} from "./telas-chunk-JCNIDMG7.js";
+} from "./telas-chunk-5AIJXUTJ.js";
 import {
   ATALHOS,
   AreaDeTexto,
@@ -43,7 +43,7 @@ import {
   useEscopoDaTela,
   useQuery,
   useQueryClient
-} from "./telas-chunk-ZFESIE6G.js";
+} from "./telas-chunk-FE2YUVY5.js";
 import {
   __toESM
 } from "./telas-chunk-4KS7FWJK.js";
@@ -2718,10 +2718,10 @@ function Barra({ rotulo = "Ações", ladoDireito, children }) {
 
 // src/desktop/livres/registro.ts
 var TELAS_LIVRES = {
-  "/fx/etc/auditoria/": () => import("./telas-auditoria-U24LWJGW.js")
+  "/fx/etc/auditoria/": () => import("./telas-auditoria-NQ3V7DP5.js")
 };
 var JANELAS_LIVRES = {
-  "/fx/ven/crm/": () => import("./telas-crm-X5OEE6RH.js")
+  "/fx/ven/crm/": () => import("./telas-crm-U4OEBYJV.js")
 };
 
 // src/desktop/tela/arranjo.ts
@@ -2896,15 +2896,16 @@ function fonteHttp(rota) {
 var React2 = __toESM(require_react(), 1);
 var import_react_dom = __toESM(require_react_dom(), 1);
 var import_jsx_runtime2 = __toESM(require_jsx_runtime(), 1);
-function Lupa({ nome, rotulo, valor, texto, rota, somenteLeitura, aoMudar }) {
+function Lupa({ nome, rotulo, valor, texto, rota, fonte: fontePronta, somenteLeitura, aoMudar }) {
   const [chave, setChave] = React2.useState(valor);
   const [titulo, setTitulo] = React2.useState(texto);
   const [aberta, setAberta] = React2.useState(false);
-  const fonte = React2.useMemo(() => rota ? fonteHttp(rota) : null, [rota]);
+  const pelaRede = React2.useMemo(() => rota ? fonteHttp(rota) : null, [rota]);
+  const fonte = fontePronta ?? pelaRede;
   const [Lista2, setLista] = React2.useState(null);
   React2.useEffect(() => {
     if (!aberta || Lista2) return;
-    void import("./telas-TelaDeLista-3R7JUMZH.js").then((mod) => setLista(() => mod.TelaDeLista));
+    void import("./telas-TelaDeLista-Z5P4FF53.js").then((mod) => setLista(() => mod.TelaDeLista));
   }, [aberta, Lista2]);
   function escolher(registro) {
     const textoEscolhido = registro.titulo || registro.chave;
@@ -3343,9 +3344,10 @@ function vazioDaLista(pedeFiltro, filtrado, limpar) {
   }
   return /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(Vazio, { titulo: "Nenhum registro", texto: "O primeiro aparece aqui depois de incluído." });
 }
-function ControleDoFiltro({ campo, valor }) {
+function ControleDoFiltro({ campo, valor, fontes }) {
   if (campo.tipo === "busca") {
-    return /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(Lupa, { nome: campo.id, rotulo: campo.rotulo, valor, texto: "", rota: campo.busca?.rota ?? "" });
+    const rota = campo.busca?.rota ?? "";
+    return /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(Lupa, { nome: campo.id, rotulo: campo.rotulo, valor, texto: "", rota, fonte: fontes?.[rota] });
   }
   if (campo.tipo === "escolha") return /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(Escolha, { opcoes: campo.opcoes ?? [], defaultValue: valor });
   if (campo.tipo === "data") return /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(Intervalo, { nome: campo.id });
@@ -3372,6 +3374,10 @@ function FaixaDaLista(props) {
   const abas = principal.data?.abas ?? [];
   const [atual, setAtual] = React7.useState("");
   const [abertas, setAbertas] = React7.useState([""]);
+  function escolher(id) {
+    setAtual(id);
+    setAbertas((antes) => antes.includes(id) ? antes : [...antes, id]);
+  }
   if (abas.length < 2) return /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(ListaDaAba, { ...props, aba: "" });
   return /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("div", { "data-fx-react": "", className: "tw:flex tw:h-full tw:min-h-0 tw:flex-col tw:bg-paper tw:px-2 tw:pt-2", children: /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(
     Abas,
@@ -3379,23 +3385,20 @@ function FaixaDaLista(props) {
       rotulo: "Listas da tela",
       valor: "aba:" + atual,
       manterMontadas: true,
-      aoMudar: (id) => {
-        const aba = id.slice(4);
-        setAtual(aba);
-        setAbertas((antes) => antes.includes(aba) ? antes : [...antes, aba]);
-      },
+      aoMudar: (id) => escolher(id.slice(4)),
       abas: abas.map((aba) => ({
         id: "aba:" + aba.id,
         rotulo: aba.rotulo,
-        conteudo: abertas.includes(aba.id) ? aba.rota ? /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(TelaMontada, { rota: aba.rota, hospede: props.hospede, janelas: props.janelas, tomarFoco: aba.id === atual }) : /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(ListaDaAba, { ...props, aba: aba.id, naAba: true, tomarFoco: aba.id !== "" || props.tomarFoco }) : null
+        conteudo: abertas.includes(aba.id) ? aba.rota ? /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(TelaMontada, { rota: aba.rota, fontes: props.fontes, hospede: props.hospede, janelas: props.janelas, tomarFoco: aba.id === atual }) : /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(ListaDaAba, { ...props, aba: aba.id, naAba: true, aoEscolherAba: escolher, tomarFoco: aba.id !== "" || props.tomarFoco }) : null
       }))
     }
   ) });
 }
-function TelaMontada({ rota, hospede, janelas, tomarFoco }) {
-  const fonte = React7.useMemo(() => fonteHttp(rota), [rota]);
+function TelaMontada({ rota, fontes, hospede, janelas, tomarFoco }) {
+  const pelaRede = React7.useMemo(() => fonteHttp(rota), [rota]);
+  const fonte = fontes?.[rota] ?? pelaRede;
   if (TELAS_LIVRES[rota]) return /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(TelaLivre, { rota, fonte, hospede });
-  return /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(TelaDeLista, { fonte, hospede, janelas, tomarFoco });
+  return /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(TelaDeLista, { fonte, fontes, hospede, janelas, tomarFoco });
 }
 var versaoDaLista = /* @__PURE__ */ new Map();
 function versaoAtual(fonte, aba) {
@@ -3448,7 +3451,7 @@ function baixar(blob, nome) {
   ancora.click();
   URL.revokeObjectURL(url);
 }
-function ListaDaAba({ fonte, aba = "", naAba = false, selo, tomarFoco = true, hospede, janelas, escolha }) {
+function ListaDaAba({ fonte, aba = "", naAba = false, selo, tomarFoco = true, hospede, janelas, fontes, escolha, aoEscolherAba }) {
   const raiz = React7.useRef(null);
   const { lugar, aoFocar, aoDesfocar } = useEscopoDaTela(raiz);
   const formularioDoFiltro = React7.useRef(null);
@@ -3468,8 +3471,7 @@ function ListaDaAba({ fonte, aba = "", naAba = false, selo, tomarFoco = true, ho
   const [aberta, setAberta] = React7.useState(false);
   const [marcadas, setMarcadas] = React7.useState(/* @__PURE__ */ new Set());
   const [comandoAberto, setComandoAberto] = React7.useState(null);
-  const [erroDaExportacao, setErroDaExportacao] = React7.useState("");
-  const [exportando, setExportando] = React7.useState(null);
+  const [errosDaExportacao, setErrosDaExportacao] = React7.useState({});
   const guardado = useQueryClient();
   React7.useEffect(() => setMarcadas(/* @__PURE__ */ new Set()), [filtro, pagina, ordemPedida, arranjo?.ordem]);
   function marcar(chaves, marcar2) {
@@ -3547,17 +3549,16 @@ function ListaDaAba({ fonte, aba = "", naAba = false, selo, tomarFoco = true, ho
     setAberta(true);
   }
   function exportar(tipo) {
-    if (!lista || exportando) return;
+    if (!lista) return;
     if (lista.pedeFiltro && Object.keys(filtro).length === 0) return;
     const janela2 = tipo === "pdf" ? window.open("", "_blank") : null;
     if (tipo === "pdf" && !janela2) {
-      setErroDaExportacao("O navegador bloqueou a abertura do PDF.");
+      setErrosDaExportacao((antes) => ({ ...antes, pdf: "O navegador bloqueou a abertura do PDF." }));
       return;
     }
-    setErroDaExportacao("");
-    setExportando(tipo);
+    setErrosDaExportacao((antes) => ({ ...antes, [tipo]: void 0 }));
     const ordem = ordemPedida !== void 0 ? ordemPedida : ordemEmUso || void 0;
-    void fetch(enderecoDaExportacao(fonte, aba, tipo, filtro, ordem), { credentials: "same-origin" }).then(async (resposta) => {
+    return fetch(enderecoDaExportacao(fonte, aba, tipo, filtro, ordem), { credentials: "same-origin" }).then(async (resposta) => {
       if (!resposta.ok) throw new Error(await textoDaFalha(resposta));
       const blob = await resposta.blob();
       if (tipo === "pdf" && janela2) {
@@ -3569,8 +3570,8 @@ function ListaDaAba({ fonte, aba = "", naAba = false, selo, tomarFoco = true, ho
       baixar(blob, nomeDoArquivo(resposta, lista.titulo + "." + tipo));
     }).catch((erro) => {
       janela2?.close();
-      setErroDaExportacao(mensagemDe(erro));
-    }).finally(() => setExportando(null));
+      setErrosDaExportacao((antes) => ({ ...antes, [tipo]: mensagemDe(erro) }));
+    });
   }
   function lembrar(corpo) {
     guardado.setQueriesData({ queryKey: [...GUARDADO.lista(fonte), aba] }, (atual) => {
@@ -3755,9 +3756,10 @@ function ListaDaAba({ fonte, aba = "", naAba = false, selo, tomarFoco = true, ho
             /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(
               Botao,
               {
-                disabled: lista.pedeFiltro && !filtrado || exportando !== null,
+                atalho: ATALHOS.csv,
+                pendingAnnouncement: "Exportando",
+                disabled: lista.pedeFiltro && !filtrado,
                 motivo: lista.pedeFiltro && !filtrado ? "Preencha um campo do filtro e filtre para exportar." : void 0,
-                "aria-busy": exportando === "csv" || void 0,
                 onClick: () => exportar("csv"),
                 children: "CSV"
               }
@@ -3765,9 +3767,10 @@ function ListaDaAba({ fonte, aba = "", naAba = false, selo, tomarFoco = true, ho
             /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(
               Botao,
               {
-                disabled: lista.pedeFiltro && !filtrado || exportando !== null,
+                atalho: ATALHOS.pdf,
+                pendingAnnouncement: "Exportando",
+                disabled: lista.pedeFiltro && !filtrado,
                 motivo: lista.pedeFiltro && !filtrado ? "Preencha um campo do filtro e filtre para exportar." : void 0,
-                "aria-busy": exportando === "pdf" || void 0,
                 onClick: () => exportar("pdf"),
                 children: "PDF"
               }
@@ -3782,7 +3785,13 @@ function ListaDaAba({ fonte, aba = "", naAba = false, selo, tomarFoco = true, ho
                 variante: comando.perigo ? "perigo" : "padrao",
                 disabled: !comando.permitido.permitido || semLinha,
                 motivo: !comando.permitido.permitido ? comando.permitido.motivo : "Marque as linhas na grade (Espaço).",
-                onClick: () => setComandoAberto(comando),
+                onClick: () => {
+                  if (comando.aba !== void 0 && aoEscolherAba) {
+                    aoEscolherAba(comando.aba);
+                    return;
+                  }
+                  setComandoAberto(comando);
+                },
                 children: comando.rotulo + (naSelecao && marcadasAVista.length > 0 ? " (" + marcadasAVista.length + ")" : "")
               },
               comando.nome
@@ -3803,7 +3812,7 @@ function ListaDaAba({ fonte, aba = "", naAba = false, selo, tomarFoco = true, ho
             },
             className: "tw:flex tw:shrink-0 tw:flex-wrap tw:items-end tw:gap-x-3 tw:gap-y-2 tw:rounded-lg tw:border tw:border-line tw:bg-header tw:px-2.5 tw:py-2",
             children: [
-              lista.filtros.map((campo) => /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(Campo, { nome: campo.id, rotulo: campo.rotulo, className: campo.tipo === "data" ? "tw:w-auto" : campo.tipo === "busca" ? "tw:w-80" : "tw:w-52", children: /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(ControleDoFiltro, { campo, valor: filtro[campo.id] ?? "" }) }, campo.id)),
+              lista.filtros.map((campo) => /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(Campo, { nome: campo.id, rotulo: campo.rotulo, className: campo.tipo === "data" ? "tw:w-auto" : campo.tipo === "busca" ? "tw:w-80" : "tw:w-52", children: /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(ControleDoFiltro, { campo, valor: filtro[campo.id] ?? "", fontes }) }, campo.id)),
               /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { className: "tw:ml-auto tw:flex tw:items-center tw:gap-1.5", children: [
                 /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(AtalhoDoFiltro, { filtro: formularioDoFiltro }),
                 /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(Botao, { type: "button", onClick: () => aplicarFiltro(formularioDoFiltro.current), children: "Filtrar" }),
@@ -3815,7 +3824,8 @@ function ListaDaAba({ fonte, aba = "", naAba = false, selo, tomarFoco = true, ho
         ),
         falha && /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(Aviso, { tom: "erro", children: falha }),
         erroDoArranjo && /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(Aviso, { tom: "erro", children: erroDoArranjo }),
-        erroDaExportacao && /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(Aviso, { tom: "erro", children: erroDaExportacao }),
+        errosDaExportacao.csv && /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(Aviso, { tom: "erro", children: "CSV: " + errosDaExportacao.csv }),
+        errosDaExportacao.pdf && /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(Aviso, { tom: "erro", children: "PDF: " + errosDaExportacao.pdf }),
         /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(
           Grade,
           {

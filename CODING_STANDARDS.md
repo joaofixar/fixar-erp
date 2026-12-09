@@ -92,6 +92,8 @@ Tela nova é React com o UI SDK, em `frontend/src/desktop/` (ADR 0019).
   | Ir para o filtro | F3 |
   | Atualizar | Alt+F5 |
   | Gravar | Ctrl+S |
+  | CSV | Alt+Shift+C |
+  | PDF | Alt+Shift+P |
 
 - Ação indisponível é `Botao disabled motivo="…"`.
 - Botão com rótulo não leva ícone. O ícone fica para o estado (aviso, erro, confirmação) e para o controle sem rótulo, com o nome da tabela de `icones.tsx`. Ícone importado direto do `lucide-react` numa tela é defeito de revisão.

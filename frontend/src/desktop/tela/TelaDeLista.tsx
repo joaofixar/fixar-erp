@@ -73,9 +73,10 @@ function vazioDaLista(pedeFiltro: boolean | undefined, filtrado: boolean, limpar
   return <Vazio titulo="Nenhum registro" texto="O primeiro aparece aqui depois de incluído." />;
 }
 
-function ControleDoFiltro({ campo, valor }: { campo: CampoDoFiltro; valor: string }) {
+function ControleDoFiltro({ campo, valor, fontes }: { campo: CampoDoFiltro; valor: string; fontes?: Record<string, Fonte> }) {
   if (campo.tipo === "busca") {
-    return <Lupa nome={campo.id} rotulo={campo.rotulo} valor={valor} texto="" rota={campo.busca?.rota ?? ""} />;
+    const rota = campo.busca?.rota ?? "";
+    return <Lupa nome={campo.id} rotulo={campo.rotulo} valor={valor} texto="" rota={rota} fonte={fontes?.[rota]} />;
   }
   if (campo.tipo === "escolha") return <Escolha opcoes={campo.opcoes ?? []} defaultValue={valor} />;
   if (campo.tipo === "data") return <Intervalo nome={campo.id} />;
@@ -103,6 +104,8 @@ type Props = {
   hospede?: Hospede;
   // O registro das janelas livres (edicao "livre"); o mostruário passa o dele.
   janelas?: Record<string, CargaDaJanelaLivre>;
+  // Fontes já em memória, pelo id da rota. O mostruário usa no lugar do servidor.
+  fontes?: Record<string, Fonte>;
   // A lupa: escolher a linha devolve o registro e não abre a edição. A faixa não entra.
   escolha?: (registro: { chave: string; titulo: string }) => void;
 };
@@ -125,6 +128,10 @@ function FaixaDaLista(props: Props) {
   const abas = principal.data?.abas ?? [];
   const [atual, setAtual] = React.useState("");
   const [abertas, setAbertas] = React.useState<string[]>([""]);
+  function escolher(id: string) {
+    setAtual(id);
+    setAbertas((antes) => (antes.includes(id) ? antes : [...antes, id]));
+  }
   if (abas.length < 2) return <ListaDaAba {...props} aba="" />;
   return (
     <div data-fx-react="" className="tw:flex tw:h-full tw:min-h-0 tw:flex-col tw:bg-paper tw:px-2 tw:pt-2">
@@ -133,19 +140,15 @@ function FaixaDaLista(props: Props) {
         // O componente de abas não aceita id vazio.
         valor={"aba:" + atual}
         manterMontadas
-        aoMudar={(id) => {
-          const aba = id.slice(4);
-          setAtual(aba);
-          setAbertas((antes) => (antes.includes(aba) ? antes : [...antes, aba]));
-        }}
+        aoMudar={(id) => escolher(id.slice(4))}
         abas={abas.map((aba) => ({
           id: "aba:" + aba.id,
           rotulo: aba.rotulo,
           conteudo: abertas.includes(aba.id) ? (
             aba.rota ? (
-              <TelaMontada rota={aba.rota} hospede={props.hospede} janelas={props.janelas} tomarFoco={aba.id === atual} />
+              <TelaMontada rota={aba.rota} fontes={props.fontes} hospede={props.hospede} janelas={props.janelas} tomarFoco={aba.id === atual} />
             ) : (
-              <ListaDaAba {...props} aba={aba.id} naAba tomarFoco={aba.id !== "" || props.tomarFoco} />
+              <ListaDaAba {...props} aba={aba.id} naAba aoEscolherAba={escolher} tomarFoco={aba.id !== "" || props.tomarFoco} />
             )
           ) : null,
         }))}
@@ -155,10 +158,11 @@ function FaixaDaLista(props: Props) {
 }
 
 // A tela que o item da faixa aponta. A livre ocupa o painel sem faixa; a de lista traz a faixa dela.
-function TelaMontada({ rota, hospede, janelas, tomarFoco }: { rota: string; hospede?: Hospede; janelas?: Record<string, CargaDaJanelaLivre>; tomarFoco?: boolean }) {
-  const fonte = React.useMemo(() => fonteHttp(rota), [rota]);
+function TelaMontada({ rota, fontes, hospede, janelas, tomarFoco }: { rota: string; fontes?: Record<string, Fonte>; hospede?: Hospede; janelas?: Record<string, CargaDaJanelaLivre>; tomarFoco?: boolean }) {
+  const pelaRede = React.useMemo(() => fonteHttp(rota), [rota]);
+  const fonte = fontes?.[rota] ?? pelaRede;
   if (TELAS_LIVRES[rota]) return <TelaLivre rota={rota} fonte={fonte} hospede={hospede} />;
-  return <TelaDeLista fonte={fonte} hospede={hospede} janelas={janelas} tomarFoco={tomarFoco} />;
+  return <TelaDeLista fonte={fonte} fontes={fontes} hospede={hospede} janelas={janelas} tomarFoco={tomarFoco} />;
 }
 
 // A ordenação e o restaurar trocam as linhas. A próxima abertura usa outro número na chave
@@ -234,7 +238,7 @@ function baixar(blob: Blob, nome: string): void {
   URL.revokeObjectURL(url);
 }
 
-function ListaDaAba({ fonte, aba = "", naAba = false, selo, tomarFoco = true, hospede, janelas, escolha }: Props & { naAba?: boolean }) {
+function ListaDaAba({ fonte, aba = "", naAba = false, selo, tomarFoco = true, hospede, janelas, fontes, escolha, aoEscolherAba }: Props & { naAba?: boolean; aoEscolherAba?: (id: string) => void }) {
   const raiz = React.useRef<HTMLDivElement>(null);
   const { lugar, aoFocar, aoDesfocar } = useEscopoDaTela(raiz);
   const formularioDoFiltro = React.useRef<HTMLDivElement>(null);
@@ -260,8 +264,7 @@ function ListaDaAba({ fonte, aba = "", naAba = false, selo, tomarFoco = true, ho
   const [aberta, setAberta] = React.useState(false);
   const [marcadas, setMarcadas] = React.useState<ReadonlySet<string>>(new Set());
   const [comandoAberto, setComandoAberto] = React.useState<Comando | null>(null);
-  const [erroDaExportacao, setErroDaExportacao] = React.useState("");
-  const [exportando, setExportando] = React.useState<"csv" | "pdf" | null>(null);
+  const [errosDaExportacao, setErrosDaExportacao] = React.useState<Partial<Record<"csv" | "pdf", string>>>({});
   const guardado = useQueryClient();
 
   // Outro filtro, outra página ou outra ordem das linhas: o que estava marcado não está mais à vista.
@@ -358,18 +361,18 @@ function ListaDaAba({ fonte, aba = "", naAba = false, selo, tomarFoco = true, ho
   }
 
   // A janela do PDF abre no clique, antes da espera: o navegador aceita porque a pessoa pediu.
-  function exportar(tipo: "csv" | "pdf") {
-    if (!lista || exportando) return;
+  // A Promise volta ao botão: ele fica pendente e o resto da lista continua usável.
+  function exportar(tipo: "csv" | "pdf"): Promise<void> | undefined {
+    if (!lista) return;
     if (lista.pedeFiltro && Object.keys(filtro).length === 0) return;
     const janela = tipo === "pdf" ? window.open("", "_blank") : null;
     if (tipo === "pdf" && !janela) {
-      setErroDaExportacao("O navegador bloqueou a abertura do PDF.");
+      setErrosDaExportacao((antes) => ({ ...antes, pdf: "O navegador bloqueou a abertura do PDF." }));
       return;
     }
-    setErroDaExportacao("");
-    setExportando(tipo);
+    setErrosDaExportacao((antes) => ({ ...antes, [tipo]: undefined }));
     const ordem = ordemPedida !== undefined ? ordemPedida : ordemEmUso || undefined;
-    void fetch(enderecoDaExportacao(fonte, aba, tipo, filtro, ordem), { credentials: "same-origin" })
+    return fetch(enderecoDaExportacao(fonte, aba, tipo, filtro, ordem), { credentials: "same-origin" })
       .then(async (resposta) => {
         if (!resposta.ok) throw new Error(await textoDaFalha(resposta));
         const blob = await resposta.blob();
@@ -383,9 +386,8 @@ function ListaDaAba({ fonte, aba = "", naAba = false, selo, tomarFoco = true, ho
       })
       .catch((erro: unknown) => {
         janela?.close();
-        setErroDaExportacao(mensagemDe(erro));
-      })
-      .finally(() => setExportando(null));
+        setErrosDaExportacao((antes) => ({ ...antes, [tipo]: mensagemDe(erro) }));
+      });
   }
 
   function lembrar(corpo: ArranjoLocal | { restaurar: true }) {
@@ -603,17 +605,19 @@ function ListaDaAba({ fonte, aba = "", naAba = false, selo, tomarFoco = true, ho
           {!escolha && (
             <>
               <Botao
-                disabled={(lista.pedeFiltro && !filtrado) || exportando !== null}
+                atalho={ATALHOS.csv}
+                pendingAnnouncement="Exportando"
+                disabled={lista.pedeFiltro && !filtrado}
                 motivo={lista.pedeFiltro && !filtrado ? "Preencha um campo do filtro e filtre para exportar." : undefined}
-                aria-busy={exportando === "csv" || undefined}
                 onClick={() => exportar("csv")}
               >
                 CSV
               </Botao>
               <Botao
-                disabled={(lista.pedeFiltro && !filtrado) || exportando !== null}
+                atalho={ATALHOS.pdf}
+                pendingAnnouncement="Exportando"
+                disabled={lista.pedeFiltro && !filtrado}
                 motivo={lista.pedeFiltro && !filtrado ? "Preencha um campo do filtro e filtre para exportar." : undefined}
-                aria-busy={exportando === "pdf" || undefined}
                 onClick={() => exportar("pdf")}
               >
                 PDF
@@ -629,7 +633,13 @@ function ListaDaAba({ fonte, aba = "", naAba = false, selo, tomarFoco = true, ho
                 variante={comando.perigo ? "perigo" : "padrao"}
                 disabled={!comando.permitido.permitido || semLinha}
                 motivo={!comando.permitido.permitido ? comando.permitido.motivo : "Marque as linhas na grade (Espaço)."}
-                onClick={() => setComandoAberto(comando)}
+                onClick={() => {
+                  if (comando.aba !== undefined && aoEscolherAba) {
+                    aoEscolherAba(comando.aba);
+                    return;
+                  }
+                  setComandoAberto(comando);
+                }}
               >
                 {comando.rotulo + (naSelecao && marcadasAVista.length > 0 ? " (" + marcadasAVista.length + ")" : "")}
               </Botao>
@@ -653,7 +663,7 @@ function ListaDaAba({ fonte, aba = "", naAba = false, selo, tomarFoco = true, ho
           >
             {lista.filtros.map((campo) => (
               <Campo key={campo.id} nome={campo.id} rotulo={campo.rotulo} className={campo.tipo === "data" ? "tw:w-auto" : campo.tipo === "busca" ? "tw:w-80" : "tw:w-52"}>
-                <ControleDoFiltro campo={campo} valor={filtro[campo.id] ?? ""} />
+                <ControleDoFiltro campo={campo} valor={filtro[campo.id] ?? ""} fontes={fontes} />
               </Campo>
             ))}
             <div className="tw:ml-auto tw:flex tw:items-center tw:gap-1.5">
@@ -670,7 +680,8 @@ function ListaDaAba({ fonte, aba = "", naAba = false, selo, tomarFoco = true, ho
 
         {falha && <Aviso tom="erro">{falha}</Aviso>}
         {erroDoArranjo && <Aviso tom="erro">{erroDoArranjo}</Aviso>}
-        {erroDaExportacao && <Aviso tom="erro">{erroDaExportacao}</Aviso>}
+        {errosDaExportacao.csv && <Aviso tom="erro">{"CSV: " + errosDaExportacao.csv}</Aviso>}
+        {errosDaExportacao.pdf && <Aviso tom="erro">{"PDF: " + errosDaExportacao.pdf}</Aviso>}
 
         <Grade
           controle={grade}

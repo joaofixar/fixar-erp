@@ -218,6 +218,97 @@ test("o erro do servidor aparece no campo e sai quando o campo é corrigido", as
   }
 });
 
+test("a lupa aparece em cada estado", async () => {
+  const { pagina, erros, fechar } = await abrir("/");
+  try {
+    const secao = pagina.locator("#lupa");
+    await secao.waitFor();
+    assert.equal(await secao.locator("[aria-label='Fornecedor escolhido']").inputValue(), "ALFA");
+    assert.equal(await secao.locator("[aria-label='Fornecedor leitura']").inputValue(), "BETA");
+    assert.equal(await secao.getByRole("button", { name: "Escolher Fornecedor leitura" }).count(), 0);
+    assert.equal(await secao.getByRole("button", { name: "Escolher Fornecedor sem lista", exact: true }).getAttribute("aria-disabled"), "true");
+    assert.deepEqual(erros, []);
+  } finally {
+    await fechar();
+  }
+});
+
+test("a lupa do filtro escolhe o registro pelo teclado", async () => {
+  const { pagina, erros, fechar } = await abrir("/?tela=faixa");
+  try {
+    await linhas(pagina).first().waitFor();
+    const lupa = pagina.locator("[data-fx-lupa]").filter({ has: pagina.locator("[aria-label='Fornecedor']") });
+    await lupa.getByRole("button", { name: "Escolher Fornecedor", exact: true }).click();
+    const escolha = pagina.getByRole("dialog", { name: "Fornecedor" });
+    await escolha.locator("tbody tr").first().waitFor();
+    assert.equal(await escolha.getByRole("tablist", { name: "Listas da tela" }).count(), 0, "a lupa mostrou a faixa do destino");
+    await pagina.keyboard.press("Enter");
+    await pagina.waitForFunction(() => (document.activeElement?.closest("tbody tr")?.textContent ?? "").includes("ALFA"));
+    await pagina.keyboard.press("Enter");
+    await escolha.waitFor({ state: "hidden" });
+    assert.equal(await lupa.locator("[data-fx-busca-titulo]").inputValue(), "ALFA");
+    assert.equal(await lupa.locator("[data-fx-busca-chave]").inputValue(), "1");
+    await lupa.getByRole("button", { name: "Limpar", exact: true }).click();
+    assert.equal(await lupa.locator("[data-fx-busca-titulo]").inputValue(), "");
+    assert.equal(await lupa.locator("[data-fx-busca-chave]").inputValue(), "");
+    assert.deepEqual(erros, []);
+  } finally {
+    await fechar();
+  }
+});
+
+test("o atalho de CSV espera no botão e deixa o resto da lista livre", async () => {
+  const { pagina, erros, fechar } = await abrir("/?tela=centros");
+  try {
+    await linhas(pagina).first().waitFor();
+    let soltar;
+    const segura = new Promise((resolver) => {
+      soltar = resolver;
+    });
+    await pagina.route("**/exemplo/centroscsv/**", async (route) => {
+      await segura;
+      await route.fulfill({
+        status: 200,
+        contentType: "text/csv",
+        headers: { "content-disposition": 'attachment; filename="centros.csv"' },
+        body: "Id\n1\n",
+      });
+    });
+    const csv = pagina.getByRole("button", { name: "CSV", exact: true });
+    await pagina.keyboard.press("Alt+Shift+C");
+    await pagina.waitForFunction(() => {
+      const botao = [...document.querySelectorAll("button")].find((el) => el.textContent?.startsWith("CSV"));
+      return botao?.getAttribute("aria-busy") === "true";
+    });
+    assert.equal(await pagina.getByRole("button", { name: "Filtrar", exact: true }).isEnabled(), true);
+    assert.equal(await pagina.getByRole("button", { name: "PDF", exact: true }).isEnabled(), true);
+    assert.equal(await csv.getAttribute("aria-disabled"), "true", "o botão que exporta não mostra a espera");
+    soltar();
+    await pagina.waitForFunction(() => {
+      const botao = [...document.querySelectorAll("button")].find((el) => el.textContent?.startsWith("CSV"));
+      return botao?.getAttribute("aria-busy") !== "true";
+    });
+    assert.deepEqual(erros, []);
+  } finally {
+    await fechar();
+  }
+});
+
+test("o botão da lista traz o item da faixa", async () => {
+  const { pagina, erros, fechar } = await abrir("/?tela=faixa");
+  try {
+    await linhas(pagina).first().waitFor();
+    await pagina.getByRole("button", { name: "Ver marcas", exact: true }).click();
+    await pagina.locator("[data-fx-tela-de-lista][aria-label='Marcas']:visible").waitFor();
+    assert.equal(await pagina.getByRole("dialog").count(), 0, "o botão abriu uma janela em vez de trazer o item");
+    assert.equal(await pagina.getByRole("tab", { name: "Marcas", exact: true }).getAttribute("aria-selected"), "true");
+    assert.equal(await pagina.getByRole("tablist", { name: "Listas da tela" }).count(), 1, "a tela montada ganhou faixa própria");
+    assert.deepEqual(erros, []);
+  } finally {
+    await fechar();
+  }
+});
+
 test("a ação indisponível continua visível, alcançável e diz o motivo", async () => {
   const { pagina, erros, fechar } = await abrir("/?tela=consulta");
   try {

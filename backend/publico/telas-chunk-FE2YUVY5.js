@@ -16816,7 +16816,10 @@ var ATALHOS = {
   incluir: "alt+i",
   filtro: "f3",
   atualizar: "alt+f5",
-  gravar: "mod+s"
+  gravar: "mod+s",
+  // Alt sozinho abre o menu do Chrome. O par com Shift fica na página.
+  csv: "alt+shift+c",
+  pdf: "alt+shift+p"
 };
 function responde(lugar) {
   if (!lugar.raiz) return true;
@@ -23097,6 +23100,8 @@ var Comando = object({
   // Apaga ou junta: o botão avisa pela cor.
   perigo: optional(boolean2()),
   onde: optional(_enum(["lista", "selecao"])),
+  // Destino na faixa desta tela: o botão traz esse item ao painel, em vez de abrir o comando.
+  aba: optional(string2()),
   // O texto que a janela do comando mostra acima dos campos (o layout esperado do CSV).
   descricao: optional(string2()),
   campos: optional(array(CampoDoFormulario))

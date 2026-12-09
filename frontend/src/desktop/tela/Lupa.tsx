@@ -22,15 +22,18 @@ type Props = {
   valor: string;
   texto: string;
   rota: string;
+  // Fonte já em memória. Sem ela, a rota vai ao servidor.
+  fonte?: Fonte;
   somenteLeitura?: boolean;
   aoMudar?: (valor: string) => void;
 };
 
-export function Lupa({ nome, rotulo, valor, texto, rota, somenteLeitura, aoMudar }: Props) {
+export function Lupa({ nome, rotulo, valor, texto, rota, fonte: fontePronta, somenteLeitura, aoMudar }: Props) {
   const [chave, setChave] = React.useState(valor);
   const [titulo, setTitulo] = React.useState(texto);
   const [aberta, setAberta] = React.useState(false);
-  const fonte = React.useMemo(() => (rota ? fonteHttp(rota) : null), [rota]);
+  const pelaRede = React.useMemo(() => (rota ? fonteHttp(rota) : null), [rota]);
+  const fonte = fontePronta ?? pelaRede;
   // A lista importa a lupa no filtro: o pedaço chega quando a janela abre, sem ciclo na carga.
   const [Lista, setLista] = React.useState<ListaDaEscolha | null>(null);
   React.useEffect(() => {
