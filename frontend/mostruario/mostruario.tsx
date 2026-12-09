@@ -283,6 +283,8 @@ function CabecalhosDaGrade() {
     podeMoverEsquerda: opcoes.podeEsquerda === true,
     podeMoverDireita: opcoes.podeDireita !== false,
     aoMover: () => {},
+    aoCongelar: () => {},
+    aoDescongelar: () => {},
     aoRestaurar: () => {},
     aoAjustarLargura: () => {},
   });
@@ -296,6 +298,7 @@ function CabecalhosDaGrade() {
     { rotulo: "Cabeçalho com coluna escondida", legenda: "Coluna escondida", colunas: escondida, ordenada: undefined, unica: false },
     { rotulo: "Cabeçalho da última coluna", legenda: "Última coluna", colunas: [{ id: "cliente", rotulo: "Cliente", visivel: true }], ordenada: undefined, unica: true, largura: undefined },
     { rotulo: "Cabeçalho com largura ajustada", legenda: "Largura ajustada", colunas: painel, ordenada: undefined, unica: false, largura: 240 },
+    { rotulo: "Cabeçalho com coluna congelada", legenda: "Coluna congelada", colunas: painel, ordenada: undefined, unica: false, congelada: "cliente" },
   ];
   return (
     <div className="tw:mt-4 tw:grid tw:grid-cols-2 tw:gap-3">
@@ -307,10 +310,23 @@ function CabecalhosDaGrade() {
             colunas={
               estado.unica
                 ? [{ ...cliente, acoes: acoes(estado.colunas, { podeEsconder: false, podeDireita: false }) }]
-                : [
-                    { ...pedido, acoes: acoes(estado.colunas) },
-                    { ...cliente, ...(estado.largura ? { largura: estado.largura } : {}), acoes: acoes(estado.colunas, { ordenada: estado.ordenada, podeEsquerda: true }) },
-                  ]
+                : estado.congelada === "cliente"
+                  ? [
+                      {
+                        ...cliente,
+                        congelada: true,
+                        acoes: acoes(estado.colunas, { ordenada: estado.ordenada, podeEsquerda: true }),
+                      },
+                      { ...pedido, acoes: acoes(estado.colunas) },
+                    ]
+                  : [
+                      { ...pedido, acoes: acoes(estado.colunas) },
+                      {
+                        ...cliente,
+                        ...(estado.largura ? { largura: estado.largura } : {}),
+                        acoes: acoes(estado.colunas, { ordenada: estado.ordenada, podeEsquerda: true }),
+                      },
+                    ]
             }
             linhas={linha}
           />

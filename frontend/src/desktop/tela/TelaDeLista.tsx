@@ -10,9 +10,10 @@
 // leva o foco para a grade, as setas andam, Enter abre a linha, Ctrl+S grava e o foco
 // volta para a célula. Com comando nas linhas marcadas, Espaço marca a linha; a marcação
 // vale para a página à vista e some quando o filtro, a página ou a ordem das linhas mudam.
-// O arranjo (ordem das linhas, ordem das colunas, colunas escondidas, largura) fica nesta
-// grade enquanto ela está aberta: esconder, mostrar, mover, soltar e ajustar a largura
-// desenham na hora e gravam sem outra consulta. Ordenar grava e pede a lista de novo, na página 1.
+// O arranjo (ordem das linhas, ordem das colunas, colunas escondidas, largura e a coluna
+// congelada) fica nesta grade enquanto ela está aberta: esconder, mostrar, mover, soltar,
+// ajustar a largura e congelar desenham na hora e gravam sem outra consulta. Congelar não
+// muda a ordem: a presa é desenhada na esquerda. Ordenar grava e pede a lista de novo, na página 1.
 import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
 import { getCoreRowModel, useReactTable, type ColumnDef, type ColumnSizingState, type VisibilityState } from "@tanstack/react-table";
 import * as React from "react";
@@ -29,7 +30,7 @@ import { Paginacao } from "../componentes/Paginacao";
 import { Tecla } from "../componentes/Tecla";
 import { Vazio } from "../componentes/Vazio";
 import type { CargaDaJanelaLivre } from "../livres/registro";
-import { alternarOrdem, arranjoInicial, definirLargura, esconderColuna, larguraDaTela, mostrarColuna, moverColuna, soltarColuna, type ArranjoLocal } from "./arranjo";
+import { alternarOrdem, arranjoInicial, congelarColuna, definirLargura, descongelarColuna, esconderColuna, larguraDaTela, mostrarColuna, moverColuna, soltarColuna, type ArranjoLocal } from "./arranjo";
 import { GUARDADO, mensagemDe, type CampoDoFiltro, type Coluna, type Comando, type Fonte, type Linha, type Lista, type ValoresDoFiltro } from "./contrato";
 import type { Hospede } from "./hospede";
 import { SessaoTerminada } from "./http";
@@ -167,7 +168,8 @@ function mesmoArranjo(um: ArranjoLocal | null, outro: ArranjoLocal): boolean {
     um.ordem === outro.ordem &&
     um.colunas.join("\0") === outro.colunas.join("\0") &&
     um.escondidas.join("\0") === outro.escondidas.join("\0") &&
-    mesmasLarguras(um.larguras, outro.larguras)
+    mesmasLarguras(um.larguras, outro.larguras) &&
+    um.congelada === outro.congelada
   );
 }
 
@@ -302,6 +304,7 @@ function ListaDaAba({ fonte, aba = "", naAba = false, selo, tomarFoco = true, ho
           escondidas: corpo.escondidas,
           ...(corpo.ordem ? { ordem: corpo.ordem } : {}),
           ...(Object.keys(corpo.larguras).length > 0 ? { larguras: corpo.larguras } : {}),
+          ...(corpo.congelada ? { congelada: corpo.congelada } : {}),
         },
       };
     });
@@ -361,7 +364,7 @@ function ListaDaAba({ fonte, aba = "", naAba = false, selo, tomarFoco = true, ho
     if (!lista) return;
     const esta = ++geracao.current;
     mexeu.current = true;
-    setArranjo({ ordem: "", colunas: lista.colunas.map((coluna) => coluna.id), escondidas: [], larguras: {} });
+    setArranjo({ ordem: "", colunas: lista.colunas.map((coluna) => coluna.id), escondidas: [], larguras: {}, congelada: "" });
     focoAoChegar.current = "grade";
     const ok = await gravar({ restaurar: true }, true);
     if (!ok || geracao.current !== esta) return;
@@ -424,14 +427,22 @@ function ListaDaAba({ fonte, aba = "", naAba = false, selo, tomarFoco = true, ho
   const filtrado = Object.keys(filtro).length > 0;
   const folhas = tabela.getVisibleLeafColumns();
   const idsVisiveis = folhas.map((folha) => folha.id);
+  // A presa sai da ordem só no desenho. As que rolam ficam na ordem gravada.
+  const rolando = idsVisiveis.filter((id) => id !== vigente.congelada);
+  const ordemVisual = idsVisiveis.includes(vigente.congelada) ? [vigente.congelada, ...rolando] : idsVisiveis;
+  const porFolha = new Map(folhas.map((folha) => [folha.id, folha]));
+  const folhasVisuais = ordemVisual.flatMap((id) => {
+    const folha = porFolha.get(id);
+    return folha ? [folha] : [];
+  });
   const colunasDoPainel = vigente.colunas.flatMap((id) => {
     const coluna = lista.colunas.find((item) => item.id === id);
     return coluna ? [{ id, rotulo: coluna.rotulo, visivel: !vigente.escondidas.includes(id) }] : [];
   });
-  const colunasDaGrade: ColunaDaGrade[] = folhas.flatMap((folha) => {
+  const colunasDaGrade: ColunaDaGrade[] = folhasVisuais.flatMap((folha) => {
     const coluna = lista.colunas.find((item) => item.id === folha.id);
     if (!coluna) return [];
-    const indice = idsVisiveis.indexOf(folha.id);
+    const indice = rolando.indexOf(folha.id);
     const sentido = ordenacao.find((item) => item.id === folha.id);
     const acoes: AcoesDaColuna = {
       ordenavel: coluna.ordenavel === true,
@@ -442,17 +453,19 @@ function ListaDaAba({ fonte, aba = "", naAba = false, selo, tomarFoco = true, ho
       colunas: colunasDoPainel,
       aoAlternar: (id, visivel) => aplicar(visivel ? mostrarColuna(vigente, id) : esconderColuna(vigente, id)),
       podeMoverEsquerda: indice > 0,
-      podeMoverDireita: indice >= 0 && indice < idsVisiveis.length - 1,
+      podeMoverDireita: indice >= 0 && indice < rolando.length - 1,
       aoMover: (direcao) => aplicar(moverColuna(vigente, folha.id, direcao)),
+      aoCongelar: () => aplicar(congelarColuna(vigente, folha.id)),
+      aoDescongelar: () => aplicar(descongelarColuna(vigente)),
       aoRestaurar: () => void restaurar(),
       aoAjustarLargura: (pixels) =>
         aplicar(pixels === null ? larguraDaTela(vigente, folha.id) : definirLargura(vigente, folha.id, pixels)),
     };
-    return [{ ...colunaDaGrade(coluna), total: coluna.total, largura: vigente.larguras[folha.id], acoes }];
+    return [{ ...colunaDaGrade(coluna), total: coluna.total, largura: vigente.larguras[folha.id], congelada: folha.id === vigente.congelada, acoes }];
   });
   const linhasDaGrade = tabela.getRowModel().rows.map((row) => ({
     chave: row.original.chave,
-    celulas: folhas.map((folha) => String(row.getValue(folha.id) ?? "")),
+    celulas: folhasVisuais.map((folha) => String(row.getValue(folha.id) ?? "")),
   }));
   const comandos = lista.comandos ?? [];
   const marca = comandos.some((comando) => comando.onde === "selecao");

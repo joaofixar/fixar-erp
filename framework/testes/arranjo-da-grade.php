@@ -1,8 +1,9 @@
 <?php
 
 // O arranjo da grade (docs/adr/0023, docs/adr/0024): ordem das linhas, ordem das colunas,
-// colunas escondidas e a largura das colunas, uma linha por usuário e por lista. A lista
-// já chega com ele, cada mudança grava à parte, e o CSV sai como a grade da pessoa.
+// colunas escondidas, a largura das colunas e a coluna congelada, uma linha por usuário
+// e por lista. A lista já chega com ele, cada mudança grava à parte, e o CSV sai como
+// a grade da pessoa. Congelar não muda a ordem das colunas nem o CSV.
 
 namespace {
     if (PHP_SAPI !== 'cli') {
@@ -158,6 +159,7 @@ namespace {
                         'colunas' => '["X020_Cidade","X020_Id","X020_Nome","X020_Valor"]',
                         'escondidas' => '[]',
                         'larguras' => '{"X020_Cidade":220}',
+                        'congelada' => 'X020_Cidade',
                     ));
                 }
                 if (str_contains($sql, '/fx/tst/tst022/')) {
@@ -166,6 +168,7 @@ namespace {
                         'colunas' => '["X022_Nome","X022_Id"]',
                         'escondidas' => '[]',
                         'larguras' => '{"X022_Nome":200}',
+                        'congelada' => 'X022_Nome',
                     ));
                 }
                 return array();
@@ -631,6 +634,137 @@ namespace {
     $semLista = Rota::atender(false, new BancoFalso(), '', '', modulo: 'tst', tela: 'tst020', formato: 'json');
     $semGravar = Rota::atender(false, new BancoFalso(), '', '', array('larguras' => array('X020_Nome' => '240')), modulo: 'tst', tela: 'tst020', formato: 'json', envio: true);
     exigir($semLista['status'] === 401 && $semGravar['status'] === 401 && $semLista['corpo'] === $semGravar['corpo'], 'sem sessao, gravar a largura recusa como a lista');
+
+    // A coluna congelada é uma só, no arranjo. Congelar não muda a ordem das colunas.
+    // O CSV segue essa ordem. Esconder guarda. A que saiu leva o congelamento, e a nova
+    // não nasce presa. Restaurar solta. Outra conta não vê; outra empresa, a aba e a filha seguem a linha.
+    [$status, $gravou, $banco] = $pedir('', '', array(
+        'colunas' => array('X020_Id', 'X020_Nome', 'X020_Valor', 'X020_Cidade'),
+        'escondidas' => array(),
+        'congelada' => 'X020_Nome',
+    ), true, $bancoDaLista());
+    $sql = $banco->passos[0] ?? '';
+    exigir($status === 200 && ($gravou['ok'] ?? false) === true, 'a coluna congelada grava: ' . json_encode($gravou));
+    exigir(str_contains($sql, '["X020_Id","X020_Nome","X020_Valor","X020_Cidade"]'), 'congelar nao muda a ordem: ' . $sql);
+    exigir(str_contains($sql, "'X020_Nome')") && str_contains($sql, 'congelada = VALUES(congelada)'), 'grava uma coluna: ' . $sql);
+    $comCongelada = array(
+        'ordem' => '',
+        'colunas' => '["X020_Id","X020_Nome","X020_Valor","X020_Cidade"]',
+        'escondidas' => '[]',
+        'larguras' => '{}',
+        'congelada' => 'X020_Nome',
+    );
+    $banco = $bancoDaLista($comCongelada);
+    [, $lista] = $pedir('', '', array(), false, $banco);
+    exigir(($lista['arranjo']['colunas'] ?? null) === array('X020_Id', 'X020_Nome', 'X020_Valor', 'X020_Cidade'), 'a ordem gravada continua a mesma');
+    exigir(($lista['arranjo']['congelada'] ?? null) === 'X020_Nome', 'abrir de novo traz a coluna congelada: ' . json_encode($lista['arranjo'] ?? null));
+    $banco = $bancoDaLista($comCongelada);
+    $resposta = $csv($banco, 'csv', '');
+    exigir($resposta['corpo'] === "Código,Nome,Valor,Cidade\n1,Ana,10,Poa", 'o csv nao muda por causa da coluna congelada: ' . $resposta['corpo']);
+
+    $banco = $bancoDaLista();
+    $pedir('', '', array(
+        'colunas' => array('X020_Id', 'X020_Nome', 'X020_Valor', 'X020_Cidade'),
+        'congelada' => 'X020_Nome',
+    ), true, $banco);
+    $pedir('', '', array(
+        'colunas' => array('X020_Id', 'X020_Nome', 'X020_Valor', 'X020_Cidade'),
+        'congelada' => 'X020_Cidade',
+    ), true, $banco);
+    $ultima = $banco->passos[1] ?? '';
+    exigir(str_contains($ultima, "'X020_Cidade')") && !str_contains($ultima, "'X020_Nome')"), 'congelar outra substitui: ' . $ultima);
+    $pedir('', '', array(
+        'colunas' => array('X020_Id', 'X020_Nome', 'X020_Valor', 'X020_Cidade'),
+    ), true, $banco);
+    $solta = $banco->passos[2] ?? '';
+    exigir(str_contains($solta, "'{}', '')") && str_contains($solta, 'congelada = VALUES(congelada)'), 'gravar sem o campo solta: ' . $solta);
+
+    [$status, $gravou, $banco] = $pedir('', '', array(
+        'colunas' => array('X020_Id', 'X020_Nome', 'X020_Valor', 'X020_Cidade'),
+        'escondidas' => array('X020_Nome'),
+        'congelada' => 'X020_Nome',
+    ), true, $bancoDaLista());
+    $sql = $banco->passos[0] ?? '';
+    exigir($status === 200 && ($gravou['ok'] ?? false) === true && str_contains($sql, '["X020_Nome"]') && str_contains($sql, "'X020_Nome')"), 'esconder guarda o congelamento: ' . $sql);
+    $escondidaPresa = array(
+        'ordem' => '',
+        'colunas' => '["X020_Id","X020_Nome","X020_Valor","X020_Cidade"]',
+        'escondidas' => '["X020_Nome"]',
+        'congelada' => 'X020_Nome',
+    );
+    $banco = $bancoDaLista($escondidaPresa);
+    [, $lista] = $pedir('', '', array(), false, $banco);
+    exigir(($lista['arranjo']['congelada'] ?? null) === 'X020_Nome' && ($lista['arranjo']['escondidas'] ?? null) === array('X020_Nome'), 'a escondida volta presa: ' . json_encode($lista['arranjo'] ?? null));
+    $banco = $bancoDaLista($escondidaPresa);
+    $resposta = $csv($banco, 'csv', '');
+    exigir($resposta['corpo'] === "Código,Valor,Cidade\n1,10,Poa", 'o csv da escondida presa continua sem ela: ' . $resposta['corpo']);
+
+    [$status, $gravou, $banco] = $pedir('', '', array(
+        'colunas' => array('X020_Id', 'X020_Nome', 'X020_Valor', 'X020_Cidade'),
+        'congelada' => 'Saiu',
+    ), true, $bancoDaLista());
+    $sql = $banco->passos[0] ?? '';
+    exigir($status === 200 && ($gravou['ok'] ?? false) === true && !str_contains($sql, 'Saiu'), 'coluna que a tela nao tem nao congela: ' . $sql);
+    $saiu = array(
+        'ordem' => '',
+        'colunas' => '["X020_Cidade","X020_Id","X020_Valor","Saiu"]',
+        'escondidas' => '[]',
+        'congelada' => 'Saiu',
+    );
+    $banco = $bancoDaLista($saiu);
+    [, $lista] = $pedir('', '', array(), false, $banco);
+    exigir(in_array('X020_Nome', $lista['arranjo']['colunas'] ?? array(), true), 'a coluna nova entra');
+    exigir(!isset($lista['arranjo']['congelada']), 'a que saiu leva o congelamento e a nova nao nasce presa: ' . json_encode($lista['arranjo'] ?? null));
+
+    $semPresa = array(
+        'ordem' => '',
+        'colunas' => '["X020_Id","X020_Nome","X020_Valor","X020_Cidade"]',
+        'escondidas' => '[]',
+        'congelada' => '',
+    );
+    $banco = $bancoDaLista($semPresa);
+    [, $lista] = $pedir('', '', array(), false, $banco);
+    exigir(isset($lista['arranjo']) && !isset($lista['arranjo']['congelada']), 'vazia nao vem no json: ' . json_encode($lista['arranjo'] ?? null));
+
+    [$status, $apagou, $banco] = $pedir('', '', array('restaurar' => '1'), true, $bancoDaLista($comCongelada));
+    exigir($status === 200 && ($apagou['ok'] ?? false) === true && str_contains($banco->passos[0] ?? '', 'DELETE FROM fx_arranjo_grade'), 'restaurar solta a coluna congelada com o arranjo: ' . ($banco->passos[0] ?? ''));
+    $banco = $bancoDaLista();
+    [, $lista] = $pedir('', '', array(), false, $banco);
+    exigir(!isset($lista['arranjo']), 'depois de restaurar nao ha coluna congelada');
+
+    $numa = $bancoDaLista($comCongelada);
+    $outra = $bancoDaLista($comCongelada);
+    [, $listaNuma] = $pedir('', '', array(), false, $numa, 7, array(20, 22), 3);
+    [, $listaOutra] = $pedir('', '', array(), false, $outra, 7, array(20, 22), 1);
+    exigir(($listaNuma['arranjo']['congelada'] ?? null) === 'X020_Nome', 'a coluna congelada volta na empresa');
+    exigir(($listaOutra['arranjo']['congelada'] ?? null) === 'X020_Nome' && $numa->ultima('fx_arranjo_grade') === $outra->ultima('fx_arranjo_grade'), 'outra empresa le a mesma coluna congelada: ' . $outra->ultima('fx_arranjo_grade'));
+    $banco = $bancoDaLista($comCongelada);
+    [, $alheia] = $pedir('', '', array(), false, $banco, 8);
+    exigir(!isset($alheia['arranjo']) && str_contains($banco->ultima('fx_arranjo_grade'), 'usuario_id = 8'), 'outra conta nao ve a coluna congelada');
+
+    $banco = $bancoDaLista($comCongelada);
+    [, $aba] = $pedir('lista/inativas', '', array(), false, $banco);
+    exigir(($aba['arranjo']['congelada'] ?? null) === 'X020_Cidade', 'a aba tem a coluna congelada dela: ' . json_encode($aba['arranjo']['congelada'] ?? null));
+    [, $principal] = $pedir('', '', array(), false, $banco);
+    exigir(($principal['arranjo']['congelada'] ?? null) === 'X020_Nome', 'a principal nao usa a coluna congelada da aba');
+    $banco = $bancoDaLista($comCongelada);
+    [, $filha] = $pedir('filha/contatos/5', '', array(), false, $banco);
+    [, $filha9] = $pedir('filha/contatos/9', '', array(), false, $banco);
+    exigir(($filha['arranjo']['congelada'] ?? null) === 'X022_Nome' && ($filha9['arranjo']['congelada'] ?? null) === 'X022_Nome', 'qualquer pai le a coluna congelada da filha');
+    [, $pai] = $pedir('', '', array(), false, $banco);
+    exigir(($pai['arranjo']['congelada'] ?? null) === 'X020_Nome', 'o pai nao usa a coluna congelada da filha');
+
+    $falha = $bancoDaLista();
+    $falha->recusar = array('INSERT INTO fx_arranjo_grade');
+    [$status, $erro] = $pedir('', '', array(
+        'colunas' => array('X020_Id', 'X020_Nome', 'X020_Valor', 'X020_Cidade'),
+        'congelada' => 'X020_Nome',
+    ), true, $falha);
+    exigir($status === 500 && ($erro['erro'] ?? '') !== '' && $falha->passos === array(), 'falha ao gravar a coluna congelada: ' . json_encode($erro));
+    exigir($pedir('', '', array('congelada' => 'X020_Nome', 'colunas' => array('X020_Id', 'X020_Nome', 'X020_Valor', 'X020_Cidade')), true, $bancoDaLista(), 7, array())[0] === 403, 'sem a C029 nao grava a coluna congelada');
+    $semLista = Rota::atender(false, new BancoFalso(), '', '', modulo: 'tst', tela: 'tst020', formato: 'json');
+    $semGravar = Rota::atender(false, new BancoFalso(), '', '', array('congelada' => 'X020_Nome'), modulo: 'tst', tela: 'tst020', formato: 'json', envio: true);
+    exigir($semLista['status'] === 401 && $semGravar['status'] === 401 && $semLista['corpo'] === $semGravar['corpo'], 'sem sessao, gravar a coluna congelada recusa como a lista');
 
     echo "ok\n";
 }

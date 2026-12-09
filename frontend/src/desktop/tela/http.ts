@@ -78,6 +78,7 @@ export function fonteHttp(rota: string): Fonte {
         for (const id of arranjo.colunas) corpo.append("colunas[]", id);
         for (const id of arranjo.escondidas) corpo.append("escondidas[]", id);
         for (const [id, px] of Object.entries(arranjo.larguras ?? {})) corpo.append(`larguras[${id}]`, String(px));
+        if (arranjo.congelada) corpo.set("congelada", arranjo.congelada);
       }
       return pedir(GravacaoDoArranjo, rota + (aba ? "lista/" + encodeURIComponent(aba) + "/" : ""), corpo);
     },

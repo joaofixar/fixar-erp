@@ -226,7 +226,7 @@ final class Json
     /**
      * A grade já com a pilha, o arranjo gravado e a ordem das linhas que esta resposta usa.
      *
-     * @return array{0: Definicao, 1: array{ordem: string, colunas: list<string>, escondidas: list<string>, larguras?: array<string, int>}|null, 2: string}|null
+     * @return array{0: Definicao, 1: array{ordem: string, colunas: list<string>, escondidas: list<string>, larguras?: array<string, int>, congelada?: string}|null, 2: string}|null
      */
     private static function prepararLista(Base $tela, Contexto $contexto, string $query, string $aba): ?array
     {

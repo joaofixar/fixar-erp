@@ -2,6 +2,7 @@
 // à direita com as casas alinhadas. O teclado é o do grade-primitivo. Com aoMarcar, a
 // primeira coluna marca linhas: Espaço na célula ou clique na caixa. Com aoSoltar, o
 // rótulo arrasta: o ponteiro anda, a marca aparece no intervalo e soltar reordena.
+// A coluna congelada é desenhada na esquerda e não rola; a de marcar fica à esquerda dela.
 import { createParts } from "@ui-sdk/react/primitive";
 import * as React from "react";
 import { createPortal } from "react-dom";
@@ -39,6 +40,8 @@ export type AcoesDaColuna = {
   podeMoverEsquerda: boolean;
   podeMoverDireita: boolean;
   aoMover: (direcao: "esquerda" | "direita") => void;
+  aoCongelar: () => void;
+  aoDescongelar: () => void;
   aoRestaurar: () => void;
   // Pixels, ou null para devolver o tamanho da tela. Quem grava é a lista.
   aoAjustarLargura: (pixels: number | null) => void;
@@ -52,6 +55,8 @@ export type ColunaDaGrade = {
   estreita?: boolean;
   // Largura que a pessoa ajustou, em pixels. Sem ela, a coluna segue o tamanho da tela.
   largura?: number;
+  // Desenhada na esquerda, parada na rolagem horizontal. A ordem gravada não muda.
+  congelada?: boolean;
   // A soma da coluna, no rodapé. Acompanha a coluna quando ela move ou some.
   total?: string;
   acoes?: AcoesDaColuna;
@@ -122,6 +127,7 @@ type MarcaDaQueda = { left: number; top: number; height: number };
 // O intervalo da própria coluna não move. A coluna de marcar não entra nesta conta.
 function quedaNoPonto(rolagem: HTMLElement, id: string, x: number): { indice: number; marca: MarcaDaQueda } | null {
   const caixas = [...rolagem.querySelectorAll<HTMLElement>("[data-fx-coluna]")].flatMap((th) => {
+    if (th.hasAttribute("data-fx-congelada")) return [];
     const coluna = th.dataset.fxColuna;
     return coluna ? [{ id: coluna, caixa: th.getBoundingClientRect() }] : [];
   });
@@ -145,10 +151,17 @@ function quedaNoPonto(rolagem: HTMLElement, id: string, x: number): { indice: nu
 }
 const MOTIVO_ESQUERDA = "Esta é a primeira coluna.";
 const MOTIVO_DIREITA = "Esta é a última coluna.";
+const MOTIVO_CONGELADA = "A coluna congelada está à esquerda.";
 
 function estiloDaLargura(px: number | undefined): React.CSSProperties | undefined {
   if (!px) return undefined;
   return { width: px, minWidth: px, maxWidth: px };
+}
+
+function estiloDaColuna(px: number | undefined, esquerda: number | undefined): React.CSSProperties | undefined {
+  const largura = estiloDaLargura(px);
+  if (esquerda === undefined) return largura;
+  return { ...largura, left: esquerda };
 }
 
 // O mínimo é a caixa que cabe o rótulo inteiro e os ícones, com o respiro da célula.
@@ -397,14 +410,19 @@ function TituloDaColuna({ coluna, arraste }: { coluna: ColunaDaGrade; arraste?: 
   );
   itens.push({ rotulo: "Alargar", aoAtivar: () => ajustar(PASSO_DA_LARGURA) });
   itens.push(
-    acoes.podeMoverEsquerda
-      ? { rotulo: "Mover para a esquerda", aoAtivar: () => acoes.aoMover("esquerda") }
-      : { rotulo: "Mover para a esquerda", motivo: MOTIVO_ESQUERDA, aoAtivar: () => {} },
+    coluna.congelada
+      ? { rotulo: "Descongelar", aoAtivar: acoes.aoDescongelar }
+      : { rotulo: "Congelar", aoAtivar: acoes.aoCongelar },
   );
   itens.push(
-    acoes.podeMoverDireita
+    acoes.podeMoverEsquerda && !coluna.congelada
+      ? { rotulo: "Mover para a esquerda", aoAtivar: () => acoes.aoMover("esquerda") }
+      : { rotulo: "Mover para a esquerda", motivo: coluna.congelada ? MOTIVO_CONGELADA : MOTIVO_ESQUERDA, aoAtivar: () => {} },
+  );
+  itens.push(
+    acoes.podeMoverDireita && !coluna.congelada
       ? { rotulo: "Mover para a direita", aoAtivar: () => acoes.aoMover("direita") }
-      : { rotulo: "Mover para a direita", motivo: MOTIVO_DIREITA, aoAtivar: () => {} },
+      : { rotulo: "Mover para a direita", motivo: coluna.congelada ? MOTIVO_CONGELADA : MOTIVO_DIREITA, aoAtivar: () => {} },
   );
   itens.push({ rotulo: "Colunas", fecha: false, aoAtivar: () => setModo("colunas") });
   itens.push({ rotulo: "Restaurar", aoAtivar: acoes.aoRestaurar });
@@ -422,22 +440,22 @@ function TituloDaColuna({ coluna, arraste }: { coluna: ColunaDaGrade; arraste?: 
           if (acoes.ordenavel) acoes.aoOrdenar();
         }}
         onPointerDown={(evento) => {
-          if (!arraste || evento.button !== 0) return;
+          if (evento.button !== 0) return;
           inicio.current = { x: evento.clientX, y: evento.clientY };
           arrastou.current = false;
           evento.currentTarget.setPointerCapture(evento.pointerId);
         }}
         onPointerMove={(evento) => {
           const ponto = inicio.current;
-          if (!ponto || !arraste) return;
+          if (!ponto) return;
           if (!arrastou.current && Math.hypot(evento.clientX - ponto.x, evento.clientY - ponto.y) < PASSO_DO_ARRASTE) return;
           arrastou.current = true;
-          arraste.aoMover(coluna.id, evento.clientX);
+          arraste?.aoMover(coluna.id, evento.clientX);
         }}
         onPointerUp={(evento) => {
-          if (!inicio.current || !arraste) return;
+          if (!inicio.current) return;
           inicio.current = null;
-          if (arrastou.current) arraste.aoSoltar(coluna.id);
+          if (arrastou.current) arraste?.aoSoltar(coluna.id);
           if (evento.currentTarget.hasPointerCapture(evento.pointerId)) evento.currentTarget.releasePointerCapture(evento.pointerId);
         }}
         onPointerCancel={() => {
@@ -558,6 +576,17 @@ export function Grade({
     };
   }, [aoSoltar]);
   const temLargura = colunas.some((coluna) => larguraDe(coluna) !== undefined);
+  const temCongelada = colunas.some((coluna) => coluna.congelada);
+  const [marcaPx, setMarcaPx] = React.useState(0);
+  React.useLayoutEffect(() => {
+    if (!temCongelada) {
+      setMarcaPx((atual) => (atual === 0 ? atual : 0));
+      return;
+    }
+    const th = rolagem.current?.querySelector<HTMLElement>("[data-fx-marca]");
+    const px = th ? Math.round(th.getBoundingClientRect().width) : 0;
+    setMarcaPx((atual) => (atual === px ? atual : px));
+  });
   // Sem coluna sobrando para absorver o espaço, a tabela acompanha as larguras.
   // Com sobra, ela continua na largura da grade e a coluna ajustada não estica.
   const sobra = colunas.some((coluna) => larguraDe(coluna) === undefined && !coluna.estreita);
@@ -579,7 +608,7 @@ export function Grade({
     <div
       ref={rolagem}
       aria-busy={ocupada || undefined}
-      className="tw:min-h-0 tw:flex-1 tw:overflow-auto tw:rounded-lg tw:border tw:border-line tw:bg-paper"
+      className="tw:min-h-0 tw:min-w-0 tw:flex-1 tw:overflow-auto tw:rounded-lg tw:border tw:border-line tw:bg-paper"
     >
       <Raiz
         linhas={linhas.length}
@@ -605,7 +634,13 @@ export function Grade({
         <thead>
           <Linha id={prefixo + "titulos"} aria-rowindex={1}>
             {marca && (
-              <th className="tw:sticky tw:top-0 tw:z-1 tw:w-px tw:border-b tw:border-line tw:bg-header tw:p-(--fx-cabeca)">
+              <th
+                data-fx-marca={temCongelada ? "" : undefined}
+                className={cx(
+                  "tw:sticky tw:top-0 tw:w-px tw:border-b tw:border-line tw:bg-header tw:p-(--fx-cabeca)",
+                  temCongelada ? "tw:left-0 tw:z-[4]" : "tw:z-1",
+                )}
+              >
                 <Caixa
                   marcada={todas}
                   parcial={quantas > 0 && !todas}
@@ -621,6 +656,7 @@ export function Grade({
                 key={coluna.id}
                 id={prefixo + "t:" + coluna.id}
                 data-fx-coluna={coluna.id}
+                data-fx-congelada={coluna.congelada ? "" : undefined}
                 aria-sort={
                   coluna.acoes?.ordenada === "asc"
                     ? "ascending"
@@ -630,16 +666,17 @@ export function Grade({
                         ? "none"
                         : undefined
                 }
-                style={estiloDaLargura(px)}
+                style={estiloDaColuna(px, coluna.congelada ? marcaPx : undefined)}
                 className={cx(
-                  "tw:sticky tw:top-0 tw:z-1 tw:border-b tw:border-line tw:bg-header tw:p-(--fx-cabeca) tw:font-semibold tw:whitespace-nowrap tw:text-muted",
+                  "tw:sticky tw:top-0 tw:border-b tw:border-line tw:bg-header tw:p-(--fx-cabeca) tw:font-semibold tw:whitespace-nowrap tw:text-muted",
+                  temCongelada ? (coluna.congelada ? "tw:z-[3] tw:border-r tw:border-line" : "tw:z-[2]") : "tw:z-1",
                   ALINHAR[coluna.alinhar ?? "esquerda"],
                   coluna.acoes && "tw:relative",
                   coluna.estreita && px === undefined && "tw:w-px",
                   temLargura && px === undefined && !coluna.estreita && "tw:w-full",
                 )}
               >
-                <TituloDaColuna coluna={coluna} arraste={coluna.acoes ? arraste : undefined} />
+                <TituloDaColuna coluna={coluna} arraste={coluna.acoes && !coluna.congelada ? arraste : undefined} />
                 {coluna.acoes && (
                   <BordaDaColuna
                     aoMudar={(largura) => setAoVivo({ id: coluna.id, largura })}
@@ -664,7 +701,12 @@ export function Grade({
               className="tw:group tw:aria-selected:bg-accent-soft"
             >
               {marca && (
-                <td className="tw:w-px tw:border-b tw:border-grid-line tw:p-(--fx-celula) tw:group-hover:bg-hover">
+                <td
+                  className={cx(
+                    "tw:w-px tw:border-b tw:border-grid-line tw:p-(--fx-celula) tw:group-hover:bg-hover",
+                    temCongelada && "tw:sticky tw:left-0 tw:z-[1] tw:bg-paper tw:group-aria-selected:bg-accent-soft",
+                  )}
+                >
                   <Caixa
                     marcada={marcadas?.has(linha.chave) === true}
                     rotulo={"Marcar a linha " + (linha.celulas[0] ?? linha.chave)}
@@ -680,7 +722,7 @@ export function Grade({
                   id={prefixo + "c:" + linha.chave + ":" + posicao}
                   row={indice}
                   col={posicao}
-                  style={estiloDaLargura(px)}
+                  style={estiloDaColuna(px, coluna.congelada ? marcaPx : undefined)}
                   className={cx(
                     "tw:border-b tw:border-grid-line tw:p-(--fx-celula) tw:outline-none tw:group-hover:bg-hover",
                     "tw:focus-visible:bg-selected-cell tw:focus-visible:shadow-celula",
@@ -688,6 +730,7 @@ export function Grade({
                     coluna.estreita && px === undefined && "tw:whitespace-nowrap",
                     temLargura && px === undefined && !coluna.estreita && "tw:w-full",
                     px !== undefined && "tw:overflow-hidden",
+                    coluna.congelada && "tw:sticky tw:z-[1] tw:border-r tw:border-line tw:bg-paper tw:group-aria-selected:bg-accent-soft",
                   )}
                 >
                   {linha.celulas[posicao] ?? ""}
@@ -700,16 +743,24 @@ export function Grade({
         {temTotal && (
           <tfoot>
             <tr>
-              {marca && <td className="tw:sticky tw:bottom-0 tw:border-t tw:border-line tw:bg-header tw:p-(--fx-celula)" />}
+              {marca && (
+                <td
+                  className={cx(
+                    "tw:sticky tw:bottom-0 tw:border-t tw:border-line tw:bg-header tw:p-(--fx-celula)",
+                    temCongelada && "tw:left-0 tw:z-[4]",
+                  )}
+                />
+              )}
               {colunas.map((coluna) => {
                 const px = larguraDe(coluna);
                 return (
                 <td
                   key={coluna.id}
-                  style={estiloDaLargura(px)}
+                  style={estiloDaColuna(px, coluna.congelada ? marcaPx : undefined)}
                   className={cx(
                     "tw:sticky tw:bottom-0 tw:border-t tw:border-line tw:bg-header tw:p-(--fx-celula) tw:font-medium tw:whitespace-nowrap",
                     ALINHAR[coluna.alinhar ?? "esquerda"],
+                    coluna.congelada && "tw:z-[3] tw:border-r tw:border-line",
                   )}
                 >
                   {coluna.total ?? ""}
