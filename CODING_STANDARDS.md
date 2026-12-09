@@ -101,6 +101,7 @@ Tela nova é React com o UI SDK, em `frontend/src/desktop/` (ADR 0019).
 - A tela fala com o servidor por uma `Fonte`. A de verdade é `fonteHttp(rota)`; a resposta passa pelos esquemas de `tela/contrato.ts`. Campo novo no contrato entra no esquema e no `Fx\Framework\Json\Desenho`.
 - Componente novo ou alterado aparece no mostruário (`frontend/mostruario/`), em cada estado, e se confere nos três passos com `npm run mostruario`.
 - Mudança em componente roda `node --test testes/tela-de-lista-anda-pelo-teclado.mjs`. Mudança em `desktop.css`, no shell ou na versão do UI SDK roda também `node --test testes/tela-em-react-convive-com-o-hardness.mjs`, com a Base local no ar.
+- Mudança em PHP (`framework/`, `backend/` ou `ferramentas/`) roda `php ferramentas/testes/todos.php`: os testes PHP, cada um no próprio processo, com a lista do que falhou. Trechos do caminho filtram (`php ferramentas/testes/todos.php cfop xml`).
 - Mudança na ficha, no contrato ou em `backend/prog/cad/d024/` roda `php backend/testes/clientes-e-fornecedores.php` e, com a Base local no ar, `node --test testes/clientes-e-fornecedores-no-desktop.mjs`. O segundo grava na Base local e apaga o que criou.
 - Teste de navegador carrega o Playwright e o jsdom por `testes/apoio/dependencias.mjs`, na versão do `frontend/package-lock.json`.
 
