@@ -24,13 +24,13 @@ final class Tela
         $where = Filtro::where($definicao, $pedido->filtro);
         // Como o legado (interfaceUsuario.php:920): sem filtro não se consulta; o CSV não pede filtro.
         // A lista filha já vem recortada pelo pai: o filtro não é obrigatório nela.
-        if ($definicao->filtroObrigatorio !== '' && $definicao->vinculo === '' && trim($where) === '' && !$pedido->exportar) {
+        if ($definicao->filtroObrigatorio && $definicao->vinculo === '' && trim($where) === '' && !$pedido->exportar) {
             return new Resposta(
                 sql: '',
                 colunas: Sql::visiveis($definicao->colunas),
                 erros: array(),
                 total: 0,
-                pedeFiltro: $definicao->filtroObrigatorio,
+                pedeFiltro: true,
             );
         }
         $where = implode(' AND ', array_filter(array($definicao->vinculo, trim($where)), static fn (string $parte): bool => $parte !== ''));
@@ -58,7 +58,9 @@ final class Tela
                 $totais = self::totais($contexto, $definicao, $where);
             }
         }
-        $csv = $pedido->exportar ? Csv::montar(Sql::visiveis($definicao->colunas), $linhas) : '';
+        $csv = $pedido->exportar
+            ? Csv::montar($pedido->colunasExportar !== array() ? $pedido->colunasExportar : Sql::visiveis($definicao->colunas), $linhas)
+            : '';
         return new Resposta(
             sql: $pedido->exportar ? $base : $sql,
             colunas: Sql::visiveis($definicao->colunas),

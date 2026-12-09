@@ -22,12 +22,11 @@ final class Captura
             Programa::texto((string) ($capturado['extra'] ?? '')),
             is_array($capturado['gridFiltro'] ?? null) ? $capturado['gridFiltro'] : array(),
         );
-        // O legado aceita true (texto padrão) ou o próprio texto, com mais de 2 letras (interfaceUsuario.php:940).
+        // O legado aceita true ou o próprio texto (interfaceUsuario.php:940). A frase não vem:
+        // a lista só marca que pede filtro, e o vazio é o do desktop.
         $obrigatorio = $capturado['filtroObrigatorio'] ?? null;
-        if (is_string($obrigatorio) && strlen($obrigatorio) > 2) {
-            $definicao->filtroObrigatorio = $obrigatorio;
-        } elseif ($obrigatorio === true) {
-            $definicao->filtroObrigatorio = \Fx\Framework\Construtor\Grade::USE_O_FILTRO;
+        if ($obrigatorio === true || (is_string($obrigatorio) && strlen($obrigatorio) > 2)) {
+            $definicao->filtroObrigatorio = true;
         }
         return $definicao;
     }

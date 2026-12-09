@@ -50,6 +50,11 @@ if [ "$pronto" -eq 1 ]; then
         mariadb --protocol=socket -uroot -hlocalhost -p"${MARIADB_ROOT_PASSWORD:-}" "${MARIADB_DATABASE:-fixar}" \
             < /docker-entrypoint-initdb.d/condicoes-de-pagamento.sql || true
     fi
+    if [ -f /docker-entrypoint-initdb.d/arranjo-da-grade.sql ]; then
+        echo "Aplicando arranjo da grade"
+        mariadb --protocol=socket -uroot -hlocalhost -p"${MARIADB_ROOT_PASSWORD:-}" "${MARIADB_DATABASE:-fixar}" \
+            < /docker-entrypoint-initdb.d/arranjo-da-grade.sql || true
+    fi
     if [ "$ja_tinha_dados" -eq 1 ]; then
         echo "Volume já tinha dados; aplicando rotinas ausentes"
         bash /docker-entrypoint-initdb.d/zz-rotinas.sh || true

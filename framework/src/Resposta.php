@@ -14,8 +14,8 @@ final class Resposta
         public ?int $total = null,
         // id da coluna => soma, com o mesmo filtro e sem paginar (colunaTotal).
         public array $totais = array(),
-        // A grade pediu filtro e não houve: o texto a mostrar no lugar das linhas.
-        public string $pedeFiltro = '',
+        // A grade pediu filtro e não houve. O desktop mostra sempre o mesmo vazio.
+        public bool $pedeFiltro = false,
     ) {
     }
 }

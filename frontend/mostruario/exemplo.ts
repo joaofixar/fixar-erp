@@ -7,6 +7,21 @@ export { clientes } from "./exemplo-clientes";
 
 const espera = (ms: number) => new Promise((resolver) => window.setTimeout(resolver, ms));
 
+// ordem vazia devolve a lista como veio. Com ordem, ordena por aquele campo ("-id" é decrescente).
+function aplicarOrdem<T>(itens: T[], ordem: string, valor: (item: T, campo: string) => string | number | undefined): { itens: T[]; ordem: string } {
+  const decrescente = ordem.startsWith("-");
+  const campo = decrescente ? ordem.slice(1) : ordem;
+  if (!campo || itens.some((item) => valor(item, campo) === undefined)) return { itens, ordem: "" };
+  const ordenados = itens.slice().sort((a, b) => {
+    const esquerda = valor(a, campo);
+    const direita = valor(b, campo);
+    if (esquerda === undefined || direita === undefined) return 0;
+    const comparado = typeof esquerda === "number" && typeof direita === "number" ? esquerda - direita : String(esquerda).localeCompare(String(direita), "pt-BR");
+    return decrescente ? -comparado : comparado;
+  });
+  return { itens: ordenados, ordem };
+}
+
 function pagina<T>(itens: T[], numero: number, tamanho: number): T[] {
   return itens.slice((numero - 1) * tamanho, numero * tamanho);
 }
@@ -34,24 +49,25 @@ export function centrosDeCusto(): Fonte {
 
   return {
     id: "exemplo/centros",
-    async lista(filtro: ValoresDoFiltro, numero: number): Promise<Lista> {
+    async lista(filtro: ValoresDoFiltro, numero: number, _aba = "", ordem = ""): Promise<Lista> {
       await espera(150);
       const procurado = (filtro["nome"] ?? "").toUpperCase();
-      const achados = centros
-        .filter((centro) => centro.ativo === "S" && centro.nome.includes(procurado))
-        .sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
+      const achados = centros.filter((centro) => centro.ativo === "S" && centro.nome.includes(procurado));
+      const pedida = aplicarOrdem(achados, ordem, (centro, campo) => (campo === "id" ? centro.id : campo === "nome" ? centro.nome : undefined));
+      const ordenados = pedida.ordem ? pedida.itens : achados.slice().sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
       return {
         titulo: "Centros de custo",
         colunas: [
-          { id: "id", rotulo: "Id", tipo: "numero", estreita: true },
-          { id: "nome", rotulo: "Centro de custo", tipo: "texto" },
+          { id: "id", rotulo: "Id", tipo: "numero", estreita: true, ordenavel: true },
+          { id: "nome", rotulo: "Centro de custo", tipo: "texto", ordenavel: true },
         ],
         filtros: [{ id: "nome", rotulo: "Centro de custo", tipo: "texto" }],
-        linhas: pagina(achados, numero, porPagina).map((centro) => ({
+        linhas: pagina(ordenados, numero, porPagina).map((centro) => ({
           chave: String(centro.id),
           celulas: [String(centro.id), centro.nome],
         })),
         total: achados.length,
+        ...(pedida.ordem ? { ordem: pedida.ordem } : {}),
         pagina: numero,
         porPagina,
         incluir: { permitido: true },
@@ -138,7 +154,7 @@ export function itens(opcoes: { podeIncluir: boolean } = { podeIncluir: false })
 
   return {
     id: "exemplo/itens/" + (opcoes.podeIncluir ? "edicao" : "consulta"),
-    async lista(filtro: ValoresDoFiltro, numero: number): Promise<Lista> {
+    async lista(filtro: ValoresDoFiltro, numero: number, _aba = "", ordem = ""): Promise<Lista> {
       await espera(250);
       const descricao = (filtro["descricao"] ?? "").toUpperCase();
       const achados = todos.filter(
@@ -147,17 +163,20 @@ export function itens(opcoes: { podeIncluir: boolean } = { podeIncluir: false })
           (!filtro["grupo"] || item.grupo === filtro["grupo"]) &&
           (!filtro["situacao"] || item.situacao === filtro["situacao"]),
       );
+      const pedida = aplicarOrdem(achados, ordem, (item, campo) => (campo in item ? item[campo as keyof Item] : undefined));
+      const soma = achados.reduce((total, item) => total + item.preco, 0);
       return {
         titulo: "Itens",
         colunas: [
-          { id: "codigo", rotulo: "Código", tipo: "numero", estreita: true },
-          { id: "descricao", rotulo: "Descrição", tipo: "texto" },
+          { id: "codigo", rotulo: "Código", tipo: "numero", estreita: true, ordenavel: true },
+          { id: "descricao", rotulo: "Descrição", tipo: "texto", ordenavel: true },
+          // A tela não deixa ordenar esta coluna (colunaOrdenar false no servidor).
           { id: "unidade", rotulo: "Un.", tipo: "texto", estreita: true },
-          { id: "grupo", rotulo: "Grupo", tipo: "texto" },
-          { id: "preco", rotulo: "Preço", tipo: "numero" },
-          { id: "saldo", rotulo: "Saldo", tipo: "numero" },
-          { id: "revisao", rotulo: "Revisão", tipo: "data", estreita: true },
-          { id: "situacao", rotulo: "Situação", tipo: "texto", estreita: true },
+          { id: "grupo", rotulo: "Grupo", tipo: "texto", ordenavel: true },
+          { id: "preco", rotulo: "Preço", tipo: "numero", ordenavel: true, total: soma.toFixed(2) },
+          { id: "saldo", rotulo: "Saldo", tipo: "numero", ordenavel: true },
+          { id: "revisao", rotulo: "Revisão", tipo: "data", estreita: true, ordenavel: true },
+          { id: "situacao", rotulo: "Situação", tipo: "texto", estreita: true, ordenavel: true },
         ],
         filtros: [
           { id: "descricao", rotulo: "Descrição", tipo: "texto" },
@@ -173,7 +192,7 @@ export function itens(opcoes: { podeIncluir: boolean } = { podeIncluir: false })
             ],
           },
         ],
-        linhas: pagina(achados, numero, porPagina).map((item) => ({
+        linhas: pagina(pedida.itens, numero, porPagina).map((item) => ({
           chave: item.codigo,
           celulas: [
             item.codigo,
@@ -189,6 +208,7 @@ export function itens(opcoes: { podeIncluir: boolean } = { podeIncluir: false })
         total: achados.length,
         pagina: numero,
         porPagina,
+        ...(pedida.ordem ? { ordem: pedida.ordem } : {}),
         incluir: opcoes.podeIncluir
           ? { permitido: true }
           : { permitido: false, motivo: "Seu perfil só consulta os itens." },

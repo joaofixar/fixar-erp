@@ -1,9 +1,13 @@
 // A grade de dados do desktop. Cabeça fixa, linha na altura do passo de densidade, número
 // à direita com as casas alinhadas. O teclado é o do grade-primitivo. Com aoMarcar, a
-// primeira coluna marca linhas: Espaço na célula ou clique na caixa.
+// primeira coluna marca linhas: Espaço na célula ou clique na caixa. Com aoSoltar, o
+// rótulo arrasta: o ponteiro anda, a marca aparece no intervalo e soltar reordena.
+// A coluna congelada é desenhada na esquerda e não rola; a de marcar fica à esquerda dela.
 import { createParts } from "@ui-sdk/react/primitive";
 import * as React from "react";
+import { createPortal } from "react-dom";
 import { cx } from "../classes";
+import { Icone } from "../icones";
 import { grade } from "./grade-primitivo";
 
 const {
@@ -20,12 +24,42 @@ const {
 
 export type Alinhamento = "esquerda" | "centro" | "direita";
 
+// O que sai do título, na lista do servidor. A grade desenhada na mão não traz isto.
+// Uma coluna do painel, na ordem do arranjo. A que a tela declara oculta não chega aqui.
+type ColunaDoPainel = { id: string; rotulo: string; visivel: boolean };
+
+export type AcoesDaColuna = {
+  ordenavel: boolean;
+  ordenada?: "asc" | "desc";
+  aoOrdenar: () => void;
+  // false: esta é a última visível. Esconder fica indisponível e diz o motivo.
+  podeEsconder: boolean;
+  aoEsconder: () => void;
+  colunas: ColunaDoPainel[];
+  aoAlternar: (id: string, visivel: boolean) => void;
+  podeMoverEsquerda: boolean;
+  podeMoverDireita: boolean;
+  aoMover: (direcao: "esquerda" | "direita") => void;
+  aoCongelar: () => void;
+  aoDescongelar: () => void;
+  aoRestaurar: () => void;
+  // Pixels, ou null para devolver o tamanho da tela. Quem grava é a lista.
+  aoAjustarLargura: (pixels: number | null) => void;
+};
+
 export type ColunaDaGrade = {
   id: string;
   rotulo: string;
   alinhar?: Alinhamento;
   // Coluna estreita, do tamanho do conteúdo: id, código, situação.
   estreita?: boolean;
+  // Largura que a pessoa ajustou, em pixels. Sem ela, a coluna segue o tamanho da tela.
+  largura?: number;
+  // Desenhada na esquerda, parada na rolagem horizontal. A ordem gravada não muda.
+  congelada?: boolean;
+  // A soma da coluna, no rodapé. Acompanha a coluna quando ela move ou some.
+  total?: string;
+  acoes?: AcoesDaColuna;
 };
 
 export type LinhaDaGrade = { chave: string; celulas: string[] };
@@ -52,6 +86,8 @@ type Props = {
   // O que aparece no lugar das linhas quando não há nenhuma.
   vazio?: React.ReactNode;
   controle?: React.Ref<ControleDaGrade>;
+  // Soltar o título no índice visível. Sem isto, o rótulo não arrasta.
+  aoSoltar?: (id: string, indice: number) => void;
 };
 
 const ALINHAR: Record<Alinhamento, string> = {
@@ -79,6 +115,422 @@ function Caixa({ marcada, parcial = false, rotulo, aoMudar }: { marcada: boolean
   );
 }
 
+const PASSO_DO_ARRASTE = 4;
+// O passo de Estreitar e Alargar. Fixo, em pixels, independente da densidade.
+const PASSO_DA_LARGURA = 16;
+const MOTIVO_ULTIMA = "A grade precisa de ao menos uma coluna visível.";
+const MOTIVO_MINIMO = "A coluna já está no tamanho do rótulo e dos ícones.";
+
+type MarcaDaQueda = { left: number; top: number; height: number };
+
+// O índice visível em que a coluna cai, e a marca no intervalo. Meio da coluna: passou, conta.
+// O intervalo da própria coluna não move. A coluna de marcar não entra nesta conta.
+function quedaNoPonto(rolagem: HTMLElement, id: string, x: number): { indice: number; marca: MarcaDaQueda } | null {
+  const caixas = [...rolagem.querySelectorAll<HTMLElement>("[data-fx-coluna]")].flatMap((th) => {
+    if (th.hasAttribute("data-fx-congelada")) return [];
+    const coluna = th.dataset.fxColuna;
+    return coluna ? [{ id: coluna, caixa: th.getBoundingClientRect() }] : [];
+  });
+  const origem = caixas.findIndex((item) => item.id === id);
+  const primeira = caixas[0];
+  if (origem < 0 || !primeira) return null;
+  let bruto = 0;
+  for (const item of caixas) {
+    if (x > item.caixa.left + item.caixa.width / 2) bruto += 1;
+    else break;
+  }
+  const indice = bruto > origem ? bruto - 1 : bruto;
+  if (indice === origem) return null;
+  const referencia = bruto < caixas.length ? caixas[bruto]?.caixa.left : caixas[caixas.length - 1]?.caixa.right;
+  if (referencia === undefined) return null;
+  const topo = primeira.caixa.top;
+  return {
+    indice,
+    marca: { left: referencia, top: topo, height: Math.max(rolagem.getBoundingClientRect().bottom - topo, primeira.caixa.height) },
+  };
+}
+const MOTIVO_ESQUERDA = "Esta é a primeira coluna.";
+const MOTIVO_DIREITA = "Esta é a última coluna.";
+const MOTIVO_CONGELADA = "A coluna congelada está à esquerda.";
+
+function estiloDaLargura(px: number | undefined): React.CSSProperties | undefined {
+  if (!px) return undefined;
+  return { width: px, minWidth: px, maxWidth: px };
+}
+
+function estiloDaColuna(px: number | undefined, esquerda: number | undefined): React.CSSProperties | undefined {
+  const largura = estiloDaLargura(px);
+  if (esquerda === undefined) return largura;
+  return { ...largura, left: esquerda };
+}
+
+// O mínimo é a caixa que cabe o rótulo inteiro e os ícones, com o respiro da célula.
+function minimoDoCabecalho(th: HTMLElement): number {
+  const rotulo = th.querySelector<HTMLElement>("[data-fx-rotulo]");
+  const icones = th.querySelector<HTMLElement>("[data-fx-icones]");
+  if (!rotulo || !icones) return 1;
+  const faixa = document.createRange();
+  faixa.selectNodeContents(rotulo);
+  const texto = faixa.getBoundingClientRect().width;
+  const estilo = getComputedStyle(th);
+  const padding = parseFloat(estilo.paddingLeft) + parseFloat(estilo.paddingRight);
+  const borda = parseFloat(estilo.borderLeftWidth) + parseFloat(estilo.borderRightWidth);
+  const miolo = rotulo.parentElement;
+  const intervalo = miolo ? parseFloat(getComputedStyle(miolo).columnGap) : 0;
+  return Math.ceil(texto + icones.getBoundingClientRect().width + padding + borda + (Number.isNaN(intervalo) ? 0 : intervalo));
+}
+
+// A borda direita. Arrastar muda a largura na hora; soltar grava. O duplo clique devolve
+// o tamanho da tela. O clique parado não mexe.
+function BordaDaColuna({ aoMudar, aoSoltar }: { aoMudar: (px: number) => void; aoSoltar: (px: number | null) => void }) {
+  const arrastou = React.useRef(false);
+  const inicio = React.useRef<{ x: number; esquerda: number } | null>(null);
+  const largura = React.useRef(0);
+  return (
+    <div
+      role="separator"
+      aria-orientation="vertical"
+      aria-label="Largura"
+      onPointerDown={(evento) => {
+        if (evento.button !== 0) return;
+        const th = evento.currentTarget.closest("th");
+        if (!th) return;
+        evento.preventDefault();
+        evento.stopPropagation();
+        const caixa = th.getBoundingClientRect();
+        inicio.current = { x: evento.clientX, esquerda: caixa.left };
+        largura.current = Math.round(caixa.width);
+        arrastou.current = false;
+        evento.currentTarget.setPointerCapture(evento.pointerId);
+      }}
+      onPointerMove={(evento) => {
+        const ponto = inicio.current;
+        if (!ponto) return;
+        if (!arrastou.current && Math.abs(evento.clientX - ponto.x) < PASSO_DO_ARRASTE) return;
+        arrastou.current = true;
+        const th = evento.currentTarget.closest("th");
+        const minimo = th ? minimoDoCabecalho(th) : 1;
+        const proxima = Math.max(minimo, Math.round(evento.clientX - ponto.esquerda));
+        largura.current = proxima;
+        aoMudar(proxima);
+      }}
+      onPointerUp={() => {
+        const foi = arrastou.current;
+        const px = largura.current;
+        inicio.current = null;
+        arrastou.current = false;
+        if (foi) aoSoltar(px);
+      }}
+      onDoubleClick={(evento) => {
+        evento.preventDefault();
+        evento.stopPropagation();
+        inicio.current = null;
+        arrastou.current = false;
+        aoSoltar(null);
+      }}
+      className="tw:absolute tw:inset-y-0 tw:right-0 tw:z-2 tw:w-2 tw:cursor-col-resize tw:touch-none"
+    >
+      <span aria-hidden="true" className="tw:absolute tw:inset-y-0 tw:right-0 tw:w-px tw:bg-line" />
+    </div>
+  );
+}
+
+// O item tem a altura do campo, como a opção da Escolha. O realce é o do desktop.
+function ItemDoMenu({ rotulo, motivo, aoAtivar }: { rotulo: string; motivo?: string; aoAtivar: () => void }) {
+  return (
+    <button
+      type="button"
+      role="menuitem"
+      aria-disabled={motivo ? true : undefined}
+      aria-label={motivo ? rotulo + ". " + motivo : undefined}
+      title={motivo}
+      onClick={() => {
+        if (!motivo) aoAtivar();
+      }}
+      className={cx(
+        "tw:flex tw:w-full tw:flex-col tw:justify-center tw:rounded-sm tw:px-2 tw:text-left tw:whitespace-nowrap tw:text-ink tw:outline-none",
+        "tw:hover:bg-accent-soft tw:focus-visible:bg-accent-soft tw:aria-disabled:opacity-55",
+        motivo ? "tw:min-h-campo tw:py-1" : "tw:h-campo",
+      )}
+    >
+      <span className="tw:block">{rotulo}</span>
+      {motivo && <span className="tw:block tw:text-cromado-rotulo tw:text-muted">{motivo}</span>}
+    </button>
+  );
+}
+
+function CaixaDaColuna({
+  coluna,
+  ultima,
+  aoAlternar,
+}: {
+  coluna: ColunaDoPainel;
+  ultima: boolean;
+  aoAlternar: (id: string, visivel: boolean) => void;
+}) {
+  const motivo = ultima ? MOTIVO_ULTIMA : undefined;
+  return (
+    <label className="tw:flex tw:min-h-campo tw:cursor-pointer tw:items-center tw:gap-2 tw:rounded-sm tw:px-2 tw:text-ink tw:hover:bg-accent-soft">
+      <input
+        type="checkbox"
+        checked={coluna.visivel}
+        aria-disabled={motivo ? true : undefined}
+        aria-label={motivo ? coluna.rotulo + ". " + motivo : coluna.rotulo}
+        title={motivo}
+        onClick={(evento) => {
+          if (motivo) evento.preventDefault();
+        }}
+        onKeyDown={(evento) => {
+          if (motivo && (evento.key === " " || evento.key === "Enter")) evento.preventDefault();
+        }}
+        onChange={() => {
+          if (!motivo) aoAlternar(coluna.id, !coluna.visivel);
+        }}
+        className="tw:size-3.5 tw:accent-accent"
+      />
+      <span>
+        <span className="tw:block">{coluna.rotulo}</span>
+        {motivo && <span className="tw:block tw:text-cromado-rotulo tw:text-muted">{motivo}</span>}
+      </span>
+    </label>
+  );
+}
+
+type ArrasteDoTitulo = {
+  aoMover: (id: string, x: number) => void;
+  aoSoltar: (id: string) => void;
+  aoCancelar: () => void;
+};
+
+// O título é um controle: ativar ordena. O menu cola na borda direita; a ordenação, quando
+// existe, fica imediatamente à esquerda dele. Colunas abre o painel de caixas.
+// O arraste começa quando o ponteiro anda a partir do rótulo. O clique parado ordena.
+// O botão do menu não arrasta.
+function TituloDaColuna({ coluna, arraste }: { coluna: ColunaDaGrade; arraste?: ArrasteDoTitulo }) {
+  const acoes = coluna.acoes;
+  const raiz = React.useRef<HTMLDivElement>(null);
+  const menu = React.useRef<HTMLButtonElement>(null);
+  const painel = React.useRef<HTMLDivElement>(null);
+  const inicio = React.useRef<{ x: number; y: number } | null>(null);
+  const arrastou = React.useRef(false);
+  const [modo, setModo] = React.useState<"menu" | "colunas" | null>(null);
+  const [noMinimo, setNoMinimo] = React.useState(false);
+  const [lugar, setLugar] = React.useState({ top: 0, left: 0 });
+
+  function cabecalho(): HTMLElement | null {
+    return raiz.current?.closest("th") ?? null;
+  }
+
+  function ajustar(delta: number) {
+    const th = cabecalho();
+    if (!th || !acoes) return;
+    const desenhada = Math.round(th.getBoundingClientRect().width);
+    const minimo = minimoDoCabecalho(th);
+    const proxima = delta < 0 ? Math.max(minimo, desenhada + delta) : desenhada + delta;
+    if (proxima === desenhada) return;
+    acoes.aoAjustarLargura(proxima);
+  }
+
+  function abrirMenu() {
+    const caixa = menu.current?.getBoundingClientRect();
+    const th = cabecalho();
+    if (!caixa || !th) return;
+    const desenhada = Math.round(th.getBoundingClientRect().width);
+    setNoMinimo(desenhada <= minimoDoCabecalho(th));
+    setLugar({ top: caixa.bottom + 4, left: caixa.left });
+    setModo("menu");
+  }
+
+  function fechar(devolverFoco = true) {
+    setModo(null);
+    if (devolverFoco) menu.current?.focus();
+  }
+
+  // O popup abre ao lado do botão e, se não couber, encosta na borda da janela.
+  React.useLayoutEffect(() => {
+    if (!modo || !painel.current) return;
+    const caixa = painel.current.getBoundingClientRect();
+    const margem = 8;
+    if (caixa.left < margem - 1) setLugar((antes) => ({ ...antes, left: antes.left + margem - caixa.left }));
+    else if (caixa.right > window.innerWidth - margem + 1) {
+      setLugar((antes) => ({ ...antes, left: antes.left - (caixa.right - (window.innerWidth - margem)) }));
+    }
+  }, [modo, lugar.left, lugar.top]);
+
+  React.useEffect(() => {
+    if (!modo) return;
+    const seletor = modo === "menu" ? "[role='menuitem']" : "input[type='checkbox']";
+    painel.current?.querySelector<HTMLElement>(seletor)?.focus();
+    function teclado(evento: KeyboardEvent) {
+      if (!painel.current) return;
+      if (evento.key === "Escape") {
+        evento.preventDefault();
+        evento.stopPropagation();
+        fechar();
+        return;
+      }
+      if (evento.key !== "ArrowDown" && evento.key !== "ArrowUp" && evento.key !== "Home" && evento.key !== "End") return;
+      evento.preventDefault();
+      evento.stopPropagation();
+      const itens = [...painel.current.querySelectorAll<HTMLElement>(seletor)];
+      const indice = itens.indexOf(document.activeElement as HTMLElement);
+      if (evento.key === "Home") itens[0]?.focus();
+      else if (evento.key === "End") itens[itens.length - 1]?.focus();
+      else {
+        const passo = evento.key === "ArrowDown" ? 1 : -1;
+        itens[(indice + passo + itens.length) % itens.length]?.focus();
+      }
+    }
+    function fora(evento: MouseEvent) {
+      const alvo = evento.target as Node;
+      if (!painel.current?.contains(alvo) && !menu.current?.contains(alvo)) fechar(false);
+    }
+    document.addEventListener("keydown", teclado, true);
+    document.addEventListener("mousedown", fora);
+    return () => {
+      document.removeEventListener("keydown", teclado, true);
+      document.removeEventListener("mousedown", fora);
+    };
+  }, [modo]);
+
+  if (!acoes) return coluna.rotulo;
+
+  const alinhamento = coluna.alinhar ?? "esquerda";
+  const visiveis = acoes.colunas.filter((item) => item.visivel).length;
+  const itens: { rotulo: string; motivo?: string; fecha?: boolean; aoAtivar: () => void }[] = [];
+  itens.push(
+    acoes.podeEsconder
+      ? { rotulo: "Esconder", aoAtivar: acoes.aoEsconder }
+      : { rotulo: "Esconder", motivo: MOTIVO_ULTIMA, aoAtivar: () => {} },
+  );
+  itens.push(
+    noMinimo
+      ? { rotulo: "Estreitar", motivo: MOTIVO_MINIMO, aoAtivar: () => {} }
+      : { rotulo: "Estreitar", aoAtivar: () => ajustar(-PASSO_DA_LARGURA) },
+  );
+  itens.push({ rotulo: "Alargar", aoAtivar: () => ajustar(PASSO_DA_LARGURA) });
+  itens.push(
+    coluna.congelada
+      ? { rotulo: "Descongelar", aoAtivar: acoes.aoDescongelar }
+      : { rotulo: "Congelar", aoAtivar: acoes.aoCongelar },
+  );
+  itens.push(
+    acoes.podeMoverEsquerda && !coluna.congelada
+      ? { rotulo: "Mover para a esquerda", aoAtivar: () => acoes.aoMover("esquerda") }
+      : { rotulo: "Mover para a esquerda", motivo: coluna.congelada ? MOTIVO_CONGELADA : MOTIVO_ESQUERDA, aoAtivar: () => {} },
+  );
+  itens.push(
+    acoes.podeMoverDireita && !coluna.congelada
+      ? { rotulo: "Mover para a direita", aoAtivar: () => acoes.aoMover("direita") }
+      : { rotulo: "Mover para a direita", motivo: coluna.congelada ? MOTIVO_CONGELADA : MOTIVO_DIREITA, aoAtivar: () => {} },
+  );
+  itens.push({ rotulo: "Colunas", fecha: false, aoAtivar: () => setModo("colunas") });
+  itens.push({ rotulo: "Restaurar", aoAtivar: acoes.aoRestaurar });
+
+  return (
+    <div ref={raiz} className="tw:flex tw:w-full tw:min-w-0 tw:items-center tw:gap-1">
+      <button
+        type="button"
+        data-fx-rotulo=""
+        onClick={() => {
+          if (arrastou.current) {
+            arrastou.current = false;
+            return;
+          }
+          if (acoes.ordenavel) acoes.aoOrdenar();
+        }}
+        onPointerDown={(evento) => {
+          if (evento.button !== 0) return;
+          inicio.current = { x: evento.clientX, y: evento.clientY };
+          arrastou.current = false;
+          evento.currentTarget.setPointerCapture(evento.pointerId);
+        }}
+        onPointerMove={(evento) => {
+          const ponto = inicio.current;
+          if (!ponto) return;
+          if (!arrastou.current && Math.hypot(evento.clientX - ponto.x, evento.clientY - ponto.y) < PASSO_DO_ARRASTE) return;
+          arrastou.current = true;
+          arraste?.aoMover(coluna.id, evento.clientX);
+        }}
+        onPointerUp={(evento) => {
+          if (!inicio.current) return;
+          inicio.current = null;
+          if (arrastou.current) arraste?.aoSoltar(coluna.id);
+          if (evento.currentTarget.hasPointerCapture(evento.pointerId)) evento.currentTarget.releasePointerCapture(evento.pointerId);
+        }}
+        onPointerCancel={() => {
+          const foi = arrastou.current;
+          inicio.current = null;
+          arrastou.current = false;
+          if (foi) arraste?.aoCancelar();
+        }}
+        onKeyDown={(evento) => {
+          if (evento.key === "ArrowDown") {
+            evento.preventDefault();
+            abrirMenu();
+          }
+        }}
+        className={cx(
+          "tw:min-w-0 tw:flex-1 tw:truncate tw:rounded-sm tw:font-semibold tw:outline-none tw:focus-visible:shadow-foco",
+          alinhamento === "direita" && "tw:text-right",
+          alinhamento === "centro" && "tw:text-center",
+          alinhamento === "esquerda" && "tw:text-left",
+        )}
+      >
+        {coluna.rotulo}
+      </button>
+      <span data-fx-icones="" className="tw:flex tw:shrink-0 tw:items-center tw:gap-0.5">
+        {acoes.ordenada === "asc" && <Icone nome="crescente" rotulo="Ordem crescente" className="tw:text-muted" />}
+        {acoes.ordenada === "desc" && <Icone nome="decrescente" rotulo="Ordem decrescente" className="tw:text-muted" />}
+        <button
+          ref={menu}
+          type="button"
+          tabIndex={-1}
+          aria-label="Ações"
+          aria-haspopup="menu"
+          aria-expanded={modo !== null}
+          onClick={() => (modo ? fechar(false) : abrirMenu())}
+          className="tw:grid tw:place-items-center tw:rounded-sm tw:p-0.5 tw:text-muted tw:outline-none tw:hover:bg-hover tw:hover:text-ink tw:focus-visible:shadow-foco"
+        >
+          <Icone nome="seta" />
+        </button>
+      </span>
+      {modo &&
+        createPortal(
+          <div
+            ref={painel}
+            role={modo === "menu" ? "menu" : "group"}
+            aria-label={modo === "menu" ? "Ações da coluna " + coluna.rotulo : "Colunas"}
+            style={{ top: lugar.top, left: lugar.left }}
+            className="tw:fixed tw:z-30 tw:max-h-[70vh] tw:w-max tw:min-w-44 tw:overflow-auto tw:rounded-md tw:border tw:border-line tw:bg-paper tw:p-1 tw:text-left tw:text-passo tw:font-normal tw:text-ink tw:shadow-flutuante"
+          >
+            {modo === "menu"
+              ? itens.map((item) => (
+                  <ItemDoMenu
+                    key={item.rotulo}
+                    rotulo={item.rotulo}
+                    motivo={item.motivo}
+                    aoAtivar={() => {
+                      item.aoAtivar();
+                      if (item.fecha !== false) fechar();
+                    }}
+                  />
+                ))
+              : acoes.colunas.map((item) => (
+                  <CaixaDaColuna
+                    key={item.id}
+                    coluna={item}
+                    ultima={item.visivel && visiveis <= 1}
+                    aoAlternar={acoes.aoAlternar}
+                  />
+                ))}
+          </div>,
+          document.body,
+        )}
+    </div>
+  );
+}
+
 export function Grade({
   rotulo,
   colunas,
@@ -92,10 +544,54 @@ export function Grade({
   aoMarcar,
   vazio,
   controle,
+  aoSoltar,
 }: Props) {
   const prefixo = React.useId();
   const rolagem = React.useRef<HTMLDivElement>(null);
+  const queda = React.useRef<{ id: string; indice: number } | null>(null);
+  const [risca, setRisca] = React.useState<MarcaDaQueda | null>(null);
+  const [aoVivo, setAoVivo] = React.useState<{ id: string; largura: number } | null>(null);
+  function larguraDe(coluna: ColunaDaGrade): number | undefined {
+    if (aoVivo?.id === coluna.id) return aoVivo.largura;
+    return coluna.largura;
+  }
+  const arraste = React.useMemo<ArrasteDoTitulo | undefined>(() => {
+    if (!aoSoltar) return undefined;
+    return {
+      aoMover(id, x) {
+        const achada = rolagem.current ? quedaNoPonto(rolagem.current, id, x) : null;
+        queda.current = achada ? { id, indice: achada.indice } : null;
+        setRisca(achada?.marca ?? null);
+      },
+      aoSoltar(id) {
+        const destino = queda.current;
+        queda.current = null;
+        setRisca(null);
+        if (destino && destino.id === id) aoSoltar(id, destino.indice);
+      },
+      aoCancelar() {
+        queda.current = null;
+        setRisca(null);
+      },
+    };
+  }, [aoSoltar]);
+  const temLargura = colunas.some((coluna) => larguraDe(coluna) !== undefined);
+  const temCongelada = colunas.some((coluna) => coluna.congelada);
+  const [marcaPx, setMarcaPx] = React.useState(0);
+  React.useLayoutEffect(() => {
+    if (!temCongelada) {
+      setMarcaPx((atual) => (atual === 0 ? atual : 0));
+      return;
+    }
+    const th = rolagem.current?.querySelector<HTMLElement>("[data-fx-marca]");
+    const px = th ? Math.round(th.getBoundingClientRect().width) : 0;
+    setMarcaPx((atual) => (atual === px ? atual : px));
+  });
+  // Sem coluna sobrando para absorver o espaço, a tabela acompanha as larguras.
+  // Com sobra, ela continua na largura da grade e a coluna ajustada não estica.
+  const sobra = colunas.some((coluna) => larguraDe(coluna) === undefined && !coluna.estreita);
   const marca = aoMarcar !== undefined;
+  const temTotal = colunas.some((coluna) => coluna.total !== undefined);
   const quantas = marca ? linhas.filter((linha) => marcadas?.has(linha.chave)).length : 0;
   const todas = linhas.length > 0 && quantas === linhas.length;
 
@@ -112,7 +608,7 @@ export function Grade({
     <div
       ref={rolagem}
       aria-busy={ocupada || undefined}
-      className="tw:min-h-0 tw:flex-1 tw:overflow-auto tw:rounded-lg tw:border tw:border-line tw:bg-paper"
+      className="tw:min-h-0 tw:min-w-0 tw:flex-1 tw:overflow-auto tw:rounded-lg tw:border tw:border-line tw:bg-paper"
     >
       <Raiz
         linhas={linhas.length}
@@ -133,12 +629,18 @@ export function Grade({
         aria-label={rotulo}
         aria-multiselectable={marca || undefined}
         aria-rowcount={total === undefined ? undefined : total + 1}
-        className={cx("tw:w-full tw:text-passo", ocupada && "tw:opacity-60")}
+        className={cx(temLargura && !sobra ? "tw:w-max" : "tw:w-full", "tw:text-passo", ocupada && "tw:opacity-60")}
       >
         <thead>
           <Linha id={prefixo + "titulos"} aria-rowindex={1}>
             {marca && (
-              <th className="tw:sticky tw:top-0 tw:z-1 tw:w-px tw:border-b tw:border-line tw:bg-header tw:p-(--fx-cabeca)">
+              <th
+                data-fx-marca={temCongelada ? "" : undefined}
+                className={cx(
+                  "tw:sticky tw:top-0 tw:w-px tw:border-b tw:border-line tw:bg-header tw:p-(--fx-cabeca)",
+                  temCongelada ? "tw:left-0 tw:z-[4]" : "tw:z-1",
+                )}
+              >
                 <Caixa
                   marcada={todas}
                   parcial={quantas > 0 && !todas}
@@ -147,19 +649,46 @@ export function Grade({
                 />
               </th>
             )}
-            {colunas.map((coluna) => (
+            {colunas.map((coluna) => {
+              const px = larguraDe(coluna);
+              return (
               <Titulo
                 key={coluna.id}
                 id={prefixo + "t:" + coluna.id}
+                data-fx-coluna={coluna.id}
+                data-fx-congelada={coluna.congelada ? "" : undefined}
+                aria-sort={
+                  coluna.acoes?.ordenada === "asc"
+                    ? "ascending"
+                    : coluna.acoes?.ordenada === "desc"
+                      ? "descending"
+                      : coluna.acoes?.ordenavel
+                        ? "none"
+                        : undefined
+                }
+                style={estiloDaColuna(px, coluna.congelada ? marcaPx : undefined)}
                 className={cx(
-                  "tw:sticky tw:top-0 tw:z-1 tw:border-b tw:border-line tw:bg-header tw:p-(--fx-cabeca) tw:font-semibold tw:whitespace-nowrap tw:text-muted",
+                  "tw:sticky tw:top-0 tw:border-b tw:border-line tw:bg-header tw:p-(--fx-cabeca) tw:font-semibold tw:whitespace-nowrap tw:text-muted",
+                  temCongelada ? (coluna.congelada ? "tw:z-[3] tw:border-r tw:border-line" : "tw:z-[2]") : "tw:z-1",
                   ALINHAR[coluna.alinhar ?? "esquerda"],
-                  coluna.estreita && "tw:w-px",
+                  coluna.acoes && "tw:relative",
+                  coluna.estreita && px === undefined && "tw:w-px",
+                  temLargura && px === undefined && !coluna.estreita && "tw:w-full",
                 )}
               >
-                {coluna.rotulo}
+                <TituloDaColuna coluna={coluna} arraste={coluna.acoes && !coluna.congelada ? arraste : undefined} />
+                {coluna.acoes && (
+                  <BordaDaColuna
+                    aoMudar={(largura) => setAoVivo({ id: coluna.id, largura })}
+                    aoSoltar={(largura) => {
+                      setAoVivo(null);
+                      coluna.acoes?.aoAjustarLargura(largura);
+                    }}
+                  />
+                )}
               </Titulo>
-            ))}
+              );
+            })}
           </Linha>
         </thead>
         <tbody>
@@ -172,7 +701,12 @@ export function Grade({
               className="tw:group tw:aria-selected:bg-accent-soft"
             >
               {marca && (
-                <td className="tw:w-px tw:border-b tw:border-grid-line tw:p-(--fx-celula) tw:group-hover:bg-hover">
+                <td
+                  className={cx(
+                    "tw:w-px tw:border-b tw:border-grid-line tw:p-(--fx-celula) tw:group-hover:bg-hover",
+                    temCongelada && "tw:sticky tw:left-0 tw:z-[1] tw:bg-paper tw:group-aria-selected:bg-accent-soft",
+                  )}
+                >
                   <Caixa
                     marcada={marcadas?.has(linha.chave) === true}
                     rotulo={"Marcar a linha " + (linha.celulas[0] ?? linha.chave)}
@@ -180,26 +714,74 @@ export function Grade({
                   />
                 </td>
               )}
-              {colunas.map((coluna, posicao) => (
+              {colunas.map((coluna, posicao) => {
+                const px = larguraDe(coluna);
+                return (
                 <Celula
                   key={coluna.id}
                   id={prefixo + "c:" + linha.chave + ":" + posicao}
                   row={indice}
                   col={posicao}
+                  style={estiloDaColuna(px, coluna.congelada ? marcaPx : undefined)}
                   className={cx(
                     "tw:border-b tw:border-grid-line tw:p-(--fx-celula) tw:outline-none tw:group-hover:bg-hover",
                     "tw:focus-visible:bg-selected-cell tw:focus-visible:shadow-celula",
                     ALINHAR[coluna.alinhar ?? "esquerda"],
-                    coluna.estreita && "tw:whitespace-nowrap",
+                    coluna.estreita && px === undefined && "tw:whitespace-nowrap",
+                    temLargura && px === undefined && !coluna.estreita && "tw:w-full",
+                    px !== undefined && "tw:overflow-hidden",
+                    coluna.congelada && "tw:sticky tw:z-[1] tw:border-r tw:border-line tw:bg-paper tw:group-aria-selected:bg-accent-soft",
                   )}
                 >
                   {linha.celulas[posicao] ?? ""}
                 </Celula>
-              ))}
+                );
+              })}
             </Linha>
           ))}
         </tbody>
+        {temTotal && (
+          <tfoot>
+            <tr>
+              {marca && (
+                <td
+                  className={cx(
+                    "tw:sticky tw:bottom-0 tw:border-t tw:border-line tw:bg-header tw:p-(--fx-celula)",
+                    temCongelada && "tw:left-0 tw:z-[4]",
+                  )}
+                />
+              )}
+              {colunas.map((coluna) => {
+                const px = larguraDe(coluna);
+                return (
+                <td
+                  key={coluna.id}
+                  style={estiloDaColuna(px, coluna.congelada ? marcaPx : undefined)}
+                  className={cx(
+                    "tw:sticky tw:bottom-0 tw:border-t tw:border-line tw:bg-header tw:p-(--fx-celula) tw:font-medium tw:whitespace-nowrap",
+                    ALINHAR[coluna.alinhar ?? "esquerda"],
+                    coluna.congelada && "tw:z-[3] tw:border-r tw:border-line",
+                  )}
+                >
+                  {coluna.total ?? ""}
+                </td>
+                );
+              })}
+            </tr>
+          </tfoot>
+        )}
       </Raiz>
+      {risca &&
+        createPortal(
+          <div
+            role="separator"
+            aria-orientation="vertical"
+            aria-label="A coluna cai aqui"
+            style={{ left: risca.left, top: risca.top, height: risca.height }}
+            className="tw:pointer-events-none tw:fixed tw:z-20 tw:w-0.5 tw:-translate-x-1/2 tw:bg-accent"
+          />,
+          document.body,
+        )}
       {linhas.length === 0 && !ocupada && vazio}
     </div>
   );

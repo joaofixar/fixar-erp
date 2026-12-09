@@ -17,8 +17,8 @@ final class Definicao
         // campo do formulário => array('coluna' => ..., 'campo' => ...) ou array('campo' => ..., 'opcoes' => Closure):
         // opções filtradas por outro campo.
         public array $dependencias = array(),
-        // Texto que a grade mostra no lugar das linhas enquanto nenhum filtro foi preenchido; vazio = livre.
-        public string $filtroObrigatorio = '',
+        // A lista só consulta depois que a pessoa preenche algum filtro. A frase fica no desktop.
+        public bool $filtroObrigatorio = false,
         // Condição fixa da grade, fora do filtro da pessoa: a lista filha só vê os registros do pai.
         public string $vinculo = '',
         // Formulário: tabela ligada => condição da ligação, na ordem do JOIN (Formulario\Tabelas).

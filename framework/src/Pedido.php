@@ -14,6 +14,8 @@ final class Pedido
         public bool $exportar = false,
         // A coluna pela qual a pessoa ordenou: o id dela, com "-" na frente quando é decrescente.
         public string $ordem = '',
+        // Colunas do CSV, já na ordem de quem exporta. Vazio: as visíveis, na ordem da tela.
+        public array $colunasExportar = array(),
     ) {
     }
 }

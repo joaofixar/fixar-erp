@@ -53,7 +53,6 @@ namespace Fx\Prog\Tst\Tst006 {
 
 namespace {
 
-    use Fx\Framework\Construtor\Grade as Construtor;
     use Fx\Framework\Definicao;
     use Fx\Framework\Grade\Sql;
     use Fx\Framework\Rota\Tela as Rota;
@@ -99,14 +98,20 @@ namespace {
     [$status, $lista] = pedirJson('tst', 'tst006', '', '', permissoes: array(5), banco: $falha);
     exigir($status === 200 && !isset(array_column($lista['colunas'], null, 'id')['Total']['total']), 'sem a soma a lista abre sem o rodape');
 
-    // Filtro obrigatorio: sem filtro nao se pergunta a base.
+    // Filtro obrigatório: a lista só marca que pede filtro. A frase não vem, e os títulos ficam.
     Tela::$obrigatorio = true;
     $banco = (new BancoFalso())->quando('SELECT', array(array('X006_Id' => '1')));
     [$status, $lista] = pedirJson('tst', 'tst006', '', '', permissoes: array(5), banco: $banco);
-    exigir($status === 200 && ($lista['pedeFiltro'] ?? '') === Construtor::USE_O_FILTRO, 'sem filtro a lista pede filtro');
-    exigir($banco->consultas === array() && $lista['linhas'] === array() && $lista['total'] === 0, 'e nao consulta a base');
+    $corpo = json_encode($lista, JSON_UNESCAPED_UNICODE);
+    exigir($status === 200 && ($lista['pedeFiltro'] ?? null) === true, 'sem filtro a lista pede filtro, e a marca nao e texto: ' . $corpo);
+    exigir(!str_contains((string) $corpo, 'Por favor, utilize o filtro.'), 'a frase da tela nao volta no json: ' . $corpo);
+    exigir(
+        $banco->ultima('FROM X006') === '' && $lista['linhas'] === array() && $lista['total'] === 0
+            && array_column($lista['colunas'], 'rotulo') === array('Código', 'Nome', 'Total', 'Peso'),
+        'nao consulta, e os titulos vem mesmo sem linhas: ' . $corpo
+    );
     [, $lista] = pedirJson('tst', 'tst006', '', 'X006_Nome=ana', permissoes: array(5), banco: $banco);
-    exigir(!isset($lista['pedeFiltro']) && count($lista['linhas']) === 1, 'com filtro a lista consulta');
+    exigir(!isset($lista['pedeFiltro']) && count($lista['linhas']) === 1, 'com filtro a lista consulta e a marca sai');
 
     // CSV: a lista inteira, na ordem pedida, com o proprio tipo; o filtro obrigatorio nao vale (como o legado).
     $csv = static function (string $caminho, string $query, array $permissoes = array(5)) use (&$banco): array {
@@ -125,8 +130,8 @@ namespace {
     $resposta = $csv('csv', 'ordem=-X006_Id');
     exigir($resposta['status'] === 200 && $resposta['tipo'] === Rota::TIPO_CSV, 'o csv sai como csv');
     exigir(str_starts_with($resposta['corpo'], "Código,Nome,Total,Peso\n1,"), 'o csv traz titulos e linhas: ' . $resposta['corpo']);
-    $consulta = $banco->consultas[0] ?? '';
-    exigir(str_contains($consulta, 'ORDER BY 1 DESC') && !str_contains($consulta, 'LIMIT'), 'o csv nao pagina e segue a ordem: ' . $consulta);
+    $consulta = $banco->ultima('ORDER BY 1 DESC');
+    exigir($consulta !== '' && !str_contains($consulta, 'LIMIT'), 'o csv nao pagina e segue a ordem: ' . $consulta);
     exigir($csv('csv', '', array())['status'] === 403, 'sem a C029 da tela nao ha csv');
     exigir($csv('lista/nada/csv', '')['status'] === 404, 'aba que nao existe nao tem csv');
 
@@ -135,7 +140,8 @@ namespace {
     $resposta = $csv('pdf', 'ordem=-X006_Id');
     exigir($resposta['status'] === 200 && $resposta['tipo'] === 'application/pdf' && str_starts_with($resposta['corpo'], '%PDF-'), 'o pdf sai como pdf');
     exigir(str_starts_with($resposta['disposicao'] ?? '', 'inline; filename="'), 'o pdf abre no navegador: ' . ($resposta['disposicao'] ?? ''));
-    exigir(str_contains($banco->consultas[0] ?? '', 'ORDER BY 1 DESC') && !str_contains($banco->consultas[0] ?? '', 'LIMIT'), 'o pdf nao pagina e segue a ordem');
+    $consulta = $banco->ultima('ORDER BY 1 DESC');
+    exigir($consulta !== '' && !str_contains($consulta, 'LIMIT'), 'o pdf nao pagina e segue a ordem: ' . $consulta);
     $paginas = static fn (string $pdf): int => (int) preg_match_all('#/Type /Page\b(?!s)#', $pdf);
     exigir($paginas($resposta['corpo']) === 1, 'uma linha cabe numa pagina');
     $muitas = array();
@@ -146,10 +152,6 @@ namespace {
     $total = $paginas($csv('pdf', '')['corpo']);
     exigir($total >= 3, '100 linhas pedem paginas: ' . $total);
     exigir($csv('pdf', '', array())['status'] === 403 && $csv('lista/nada/pdf', '')['status'] === 404, 'sem a C029 ou sem a aba nao ha pdf');
-
-    // O legado: $filtroObrigatorio = true ou o proprio texto.
-    $definicao = Construtor::de('X')->filtroObrigatorio('Escolha o periodo.')->definicao();
-    exigir($definicao->filtroObrigatorio === 'Escolha o periodo.', 'o texto proprio do filtro obrigatorio');
 
     echo "ok\n";
 }

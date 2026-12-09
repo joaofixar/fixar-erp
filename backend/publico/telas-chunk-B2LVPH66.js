@@ -23062,6 +23062,15 @@ var Comando = object({
   descricao: optional(string2()),
   campos: optional(array(CampoDoFormulario))
 });
+var Arranjo = object({
+  ordem: optional(string2()),
+  colunas: array(string2()),
+  escondidas: array(string2())
+});
+var GravacaoDoArranjo = union([
+  object({ ok: literal(true) }),
+  object({ ok: literal(false), geral: optional(string2()) })
+]);
 var Lista = object({
   // Como a tela se chama, no termo do GLOSSARY.md.
   titulo: string2(),
@@ -23083,8 +23092,11 @@ var Lista = object({
   comandos: optional(array(Comando)),
   // A ordem em que as linhas vieram, como foi pedida; sem ela, a ordem é a da tela.
   ordem: optional(string2()),
-  // A tela só consulta com filtro: sem ele, as linhas vêm vazias e este é o texto a mostrar.
-  pedeFiltro: optional(string2())
+  // A escolha desta conta nesta lista. Sem ela, vale o padrão da tela. As colunas e as
+  // células acima continuam na ordem da tela; a escondida continua aqui para voltar.
+  arranjo: optional(Arranjo),
+  // A lista só consulta com filtro. Sem ele, as linhas vêm vazias e o vazio é sempre o mesmo.
+  pedeFiltro: optional(boolean2())
 });
 var Formulario = object({
   // Vazia na inclusão.
@@ -23627,6 +23639,7 @@ function Escolha({ opcoes, defaultValue, aoMudar, placeholder, className, ...res
 
 // src/desktop/componentes/Grade.tsx
 var React19 = __toESM(require_react(), 1);
+var import_react_dom2 = __toESM(require_react_dom(), 1);
 
 // node_modules/@ui-sdk/core/dist/foundation/focus/focus-recovery.js
 function createFocusRecovery(options) {
@@ -23994,6 +24007,171 @@ function Caixa({ marcada, parcial = false, rotulo, aoMudar }) {
     }
   );
 }
+function ItemDoMenu({ rotulo, motivo, aoAtivar }) {
+  return /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)(
+    "button",
+    {
+      type: "button",
+      role: "menuitem",
+      "aria-disabled": motivo ? true : void 0,
+      "aria-label": motivo ? rotulo + ". " + motivo : void 0,
+      title: motivo,
+      onClick: () => {
+        if (!motivo) aoAtivar();
+      },
+      className: "tw:block tw:w-full tw:rounded-sm tw:px-2 tw:py-1 tw:text-left tw:text-passo tw:whitespace-nowrap tw:text-ink tw:outline-none tw:hover:bg-hover tw:focus-visible:bg-hover tw:aria-disabled:opacity-55",
+      children: [
+        /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("span", { className: "tw:block", children: rotulo }),
+        motivo && /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("span", { className: "tw:block tw:text-cromado-rotulo tw:text-muted", children: motivo })
+      ]
+    }
+  );
+}
+function TituloDaColuna({ coluna }) {
+  const acoes = coluna.acoes;
+  const menu = React19.useRef(null);
+  const painel = React19.useRef(null);
+  const [aberto, setAberto] = React19.useState(false);
+  const [lugar, setLugar] = React19.useState({ top: 0, left: 0 });
+  function abrirMenu() {
+    const caixa = menu.current?.getBoundingClientRect();
+    if (!caixa) return;
+    setLugar({ top: caixa.bottom + 4, left: caixa.left });
+    setAberto(true);
+  }
+  function fechar(devolverFoco = true) {
+    setAberto(false);
+    if (devolverFoco) menu.current?.focus();
+  }
+  React19.useLayoutEffect(() => {
+    if (!aberto || !painel.current) return;
+    const caixa = painel.current.getBoundingClientRect();
+    const margem = 8;
+    if (caixa.left < margem - 1) setLugar((antes) => ({ ...antes, left: antes.left + margem - caixa.left }));
+    else if (caixa.right > window.innerWidth - margem + 1) {
+      setLugar((antes) => ({ ...antes, left: antes.left - (caixa.right - (window.innerWidth - margem)) }));
+    }
+  }, [aberto, lugar.left, lugar.top]);
+  React19.useEffect(() => {
+    if (!aberto) return;
+    painel.current?.querySelector("[role='menuitem']")?.focus();
+    function teclado(evento) {
+      if (!painel.current) return;
+      const botoes = [...painel.current.querySelectorAll("[role='menuitem']")];
+      const indice = botoes.indexOf(document.activeElement);
+      if (evento.key === "Escape") {
+        evento.preventDefault();
+        evento.stopPropagation();
+        fechar();
+        return;
+      }
+      if (evento.key !== "ArrowDown" && evento.key !== "ArrowUp" && evento.key !== "Home" && evento.key !== "End") return;
+      evento.preventDefault();
+      evento.stopPropagation();
+      if (evento.key === "Home") botoes[0]?.focus();
+      else if (evento.key === "End") botoes[botoes.length - 1]?.focus();
+      else {
+        const passo = evento.key === "ArrowDown" ? 1 : -1;
+        botoes[(indice + passo + botoes.length) % botoes.length]?.focus();
+      }
+    }
+    function fora(evento) {
+      const alvo = evento.target;
+      if (!painel.current?.contains(alvo) && !menu.current?.contains(alvo)) fechar(false);
+    }
+    document.addEventListener("keydown", teclado, true);
+    document.addEventListener("mousedown", fora);
+    return () => {
+      document.removeEventListener("keydown", teclado, true);
+      document.removeEventListener("mousedown", fora);
+    };
+  }, [aberto]);
+  if (!acoes) return coluna.rotulo;
+  const itens = [];
+  itens.push(
+    acoes.podeEsconder ? { rotulo: "Esconder", aoAtivar: acoes.aoEsconder } : { rotulo: "Esconder", motivo: "A grade precisa de ao menos uma coluna visível.", aoAtivar: () => {
+    } }
+  );
+  if (acoes.escondidas.length === 0) {
+    itens.push({ rotulo: "Mostrar coluna", motivo: "Nenhuma coluna escondida.", aoAtivar: () => {
+    } });
+  } else {
+    for (const escondida of acoes.escondidas) {
+      itens.push({ rotulo: "Mostrar " + escondida.rotulo, aoAtivar: () => acoes.aoMostrar(escondida.id) });
+    }
+  }
+  itens.push(
+    acoes.podeMoverEsquerda ? { rotulo: "Mover para a esquerda", aoAtivar: () => acoes.aoMover("esquerda") } : { rotulo: "Mover para a esquerda", motivo: "Esta é a primeira coluna.", aoAtivar: () => {
+    } }
+  );
+  itens.push(
+    acoes.podeMoverDireita ? { rotulo: "Mover para a direita", aoAtivar: () => acoes.aoMover("direita") } : { rotulo: "Mover para a direita", motivo: "Esta é a última coluna.", aoAtivar: () => {
+    } }
+  );
+  itens.push({ rotulo: "Restaurar", aoAtivar: acoes.aoRestaurar });
+  return /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("div", { className: cx("tw:relative tw:flex tw:items-center tw:gap-0.5", coluna.alinhar === "direita" && "tw:justify-end"), children: [
+    /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)(
+      "button",
+      {
+        type: "button",
+        onClick: () => {
+          if (acoes.ordenavel) acoes.aoOrdenar();
+        },
+        onKeyDown: (evento) => {
+          if (evento.key === "ArrowDown") {
+            evento.preventDefault();
+            abrirMenu();
+          }
+        },
+        className: "tw:rounded-sm tw:font-semibold tw:outline-none tw:focus-visible:shadow-foco",
+        children: [
+          coluna.rotulo,
+          acoes.ordenada === "asc" && /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("span", { "aria-hidden": "true", children: " ↑" }),
+          acoes.ordenada === "desc" && /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("span", { "aria-hidden": "true", children: " ↓" })
+        ]
+      }
+    ),
+    /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(
+      "button",
+      {
+        ref: menu,
+        type: "button",
+        tabIndex: -1,
+        "aria-label": "Ações",
+        "aria-haspopup": "menu",
+        "aria-expanded": aberto,
+        onClick: () => aberto ? fechar(false) : abrirMenu(),
+        className: "tw:grid tw:place-items-center tw:rounded-sm tw:p-0.5 tw:text-muted tw:outline-none tw:hover:bg-hover tw:hover:text-ink tw:focus-visible:shadow-foco",
+        children: /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(Icone, { nome: "seta" })
+      }
+    ),
+    aberto && (0, import_react_dom2.createPortal)(
+      /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(
+        "div",
+        {
+          ref: painel,
+          role: "menu",
+          "aria-label": "Ações da coluna " + coluna.rotulo,
+          style: { top: lugar.top, left: lugar.left },
+          className: "tw:fixed tw:z-30 tw:w-max tw:min-w-44 tw:rounded-md tw:border tw:border-line tw:bg-paper tw:p-1 tw:text-left tw:font-normal tw:shadow-flutuante",
+          children: itens.map((item) => /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(
+            ItemDoMenu,
+            {
+              rotulo: item.rotulo,
+              motivo: item.motivo,
+              aoAtivar: () => {
+                item.aoAtivar();
+                fechar();
+              }
+            },
+            item.rotulo
+          ))
+        }
+      ),
+      document.body
+    )
+  ] });
+}
 function Grade({
   rotulo,
   colunas,
@@ -24011,6 +24189,7 @@ function Grade({
   const prefixo = React19.useId();
   const rolagem = React19.useRef(null);
   const marca = aoMarcar !== void 0;
+  const temTotal = colunas.some((coluna) => coluna.total !== void 0);
   const quantas = marca ? linhas.filter((linha) => marcadas?.has(linha.chave)).length : 0;
   const todas = linhas.length > 0 && quantas === linhas.length;
   React19.useImperativeHandle(controle, () => ({
@@ -24061,12 +24240,13 @@ function Grade({
                   Titulo,
                   {
                     id: prefixo + "t:" + coluna.id,
+                    "aria-sort": coluna.acoes?.ordenada === "asc" ? "ascending" : coluna.acoes?.ordenada === "desc" ? "descending" : coluna.acoes?.ordenavel ? "none" : void 0,
                     className: cx(
                       "tw:sticky tw:top-0 tw:z-1 tw:border-b tw:border-line tw:bg-header tw:p-(--fx-cabeca) tw:font-semibold tw:whitespace-nowrap tw:text-muted",
                       ALINHAR[coluna.alinhar ?? "esquerda"],
                       coluna.estreita && "tw:w-px"
                     ),
-                    children: coluna.rotulo
+                    children: /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(TituloDaColuna, { coluna })
                   },
                   coluna.id
                 ))
@@ -24106,7 +24286,21 @@ function Grade({
                   ]
                 },
                 linha.chave
-              )) })
+              )) }),
+              temTotal && /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("tfoot", { children: /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("tr", { children: [
+                marca && /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("td", { className: "tw:sticky tw:bottom-0 tw:border-t tw:border-line tw:bg-header tw:p-(--fx-celula)" }),
+                colunas.map((coluna) => /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(
+                  "td",
+                  {
+                    className: cx(
+                      "tw:sticky tw:bottom-0 tw:border-t tw:border-line tw:bg-header tw:p-(--fx-celula) tw:font-medium tw:whitespace-nowrap",
+                      ALINHAR[coluna.alinhar ?? "esquerda"]
+                    ),
+                    children: coluna.total ?? ""
+                  },
+                  coluna.id
+                ))
+              ] }) })
             ]
           }
         ),
@@ -24254,6 +24448,7 @@ export {
   object,
   _enum,
   optional,
+  GravacaoDoArranjo,
   Lista,
   Formulario,
   Gravacao,

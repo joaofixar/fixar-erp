@@ -114,6 +114,12 @@ final class Filha extends Base
         return new RegrasDaFilha($this->tela->regras(), $this->tela, $this->coluna, $this->idPai);
     }
 
+    /** O arranjo é da lista filha, pela rota dela, sem o registro do pai. */
+    public function chaveDaLista(string $aba): string
+    {
+        return $this->tela->chaveDaLista($aba);
+    }
+
     /** /fx/{modulo}/{tela pai}/filha/{nome}/{id do pai}/: a filha responde pela rota do pai. */
     public function rota(): string
     {

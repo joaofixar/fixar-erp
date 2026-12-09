@@ -330,12 +330,25 @@ function pedidos(filtro: ValoresDoFiltro): Lista {
   };
 }
 
+function comOrdem(lista: Lista, ordem: string): Lista {
+  const colunas = lista.colunas.map((coluna) => ({ ...coluna, ordenavel: true as const }));
+  const decrescente = ordem.startsWith("-");
+  const id = decrescente ? ordem.slice(1) : ordem;
+  const indice = colunas.findIndex((coluna) => coluna.id === id);
+  if (indice < 0) return { ...lista, colunas };
+  const linhas = lista.linhas.slice().sort((a, b) => {
+    const comparado = (a.celulas[indice] ?? "").localeCompare(b.celulas[indice] ?? "", "pt-BR", { numeric: true });
+    return decrescente ? -comparado : comparado;
+  });
+  return { ...lista, colunas, linhas, ordem };
+}
+
 export function crm(): Fonte {
   return {
     id: "exemplo/crm",
-    async lista(filtro: ValoresDoFiltro, _pagina: number, aba = ""): Promise<Lista> {
+    async lista(filtro: ValoresDoFiltro, _pagina: number, aba = "", ordem = ""): Promise<Lista> {
       await espera(150);
-      return aba === "pedidos" ? pedidos(filtro) : orcamentos(filtro);
+      return comOrdem(aba === "pedidos" ? pedidos(filtro) : orcamentos(filtro), ordem);
     },
     formulario: () => Promise.reject(new Error("O C.R.M. edita na janela livre.")),
     gravar: () => Promise.reject(new Error("O C.R.M. não grava.")),

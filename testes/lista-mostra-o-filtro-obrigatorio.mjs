@@ -1,6 +1,6 @@
-// A lista com filtro obrigatório chega com pedeFiltro e sem linha. A tela mostra o aviso
-// do filtro, o mesmo que o shell escreve para o gridMsgFiltre (frontend/src/shell/miolo.ts).
-// Sem o aviso, o vazio continua o de lista vazia ou o de filtro sem resultado.
+// A lista com filtro obrigatório chega com pedeFiltro e sem linha. A tela mostra sempre o
+// mesmo vazio, pedindo para preencher o filtro. Uma frase que sobrou não entra no lugar.
+// Sem a marca, o vazio continua o de lista vazia.
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { after, test } from "node:test";
@@ -11,7 +11,6 @@ const frontend = fileURLToPath(new URL("../frontend/", import.meta.url));
 const exigir = createRequire(fileURLToPath(new URL("../frontend/package.json", import.meta.url)));
 const JSDOM = carregarJsdom();
 
-const AVISO = "Por favor, utilize o filtro.";
 const VAZIO = "O primeiro aparece aqui depois de incluído.";
 const USE = "Utilize o filtro";
 const PREENCHA = "Preencha um campo do filtro e clique em Filtrar para ver os registros.";
@@ -111,16 +110,17 @@ const window = pagina();
 after(() => window.close());
 
 test("sem filtro a lista pede para filtrar em vez do vazio de cadastro", async () => {
-  const texto = await mostrar(window, lista({ pedeFiltro: AVISO }));
+  const texto = await mostrar(window, lista({ pedeFiltro: true }));
   assert.equal(texto.includes(USE), true, texto);
   assert.equal(texto.includes(PREENCHA), true, texto);
   assert.equal(texto.includes(VAZIO), false, texto);
 });
 
-test("o texto proprio do filtro obrigatorio aparece no lugar do aviso padrao", async () => {
+test("uma frase que sobrou tambem mostra o mesmo vazio", async () => {
   const texto = await mostrar(window, lista({ pedeFiltro: "Escolha o periodo." }));
-  assert.equal(texto.includes("Escolha o periodo."), true, texto);
-  assert.equal(texto.includes(PREENCHA), false, texto);
+  assert.equal(texto.includes(USE), true, texto);
+  assert.equal(texto.includes(PREENCHA), true, texto);
+  assert.equal(texto.includes("Escolha o periodo."), false, texto);
   assert.equal(texto.includes(VAZIO), false, texto);
 });
 

@@ -108,7 +108,7 @@ final class Desenho
             $filtros[] = $item;
         }
         $tamanho = $tela->tamanho();
-        return array(
+        $saida = array(
             'titulo' => $tela->nome(),
             'colunas' => array_map(static fn(array $coluna): array => self::coluna($coluna, $resposta->totais), $colunas),
             'filtros' => $filtros,
@@ -119,12 +119,16 @@ final class Desenho
             'incluir' => self::permissao($recusa),
             'edicao' => in_array($tela->edicao(), array('ficha', 'livre'), true) ? $tela->edicao() : 'janela',
             'janela' => array('incluir' => $tela->titulo(), 'editar' => $tela->tituloEditar(), 'largura' => $tamanho[0]),
-        ) + array_filter(array(
-            // A coluna pela qual a lista veio ordenada, como o pedido mandou ("-Id" é decrescente).
-            'ordem' => Sql::ordem($definicao, $pedido->ordem) !== '' ? $pedido->ordem : '',
-            // Sem filtro, a lista não consultou: o texto vai no lugar das linhas.
-            'pedeFiltro' => $resposta->pedeFiltro,
-        ), static fn(string $valor): bool => $valor !== '');
+        );
+        // A coluna pela qual a lista veio ordenada, como o pedido mandou ("-Id" é decrescente).
+        if (Sql::ordem($definicao, $pedido->ordem) !== '') {
+            $saida['ordem'] = $pedido->ordem;
+        }
+        // Sem filtro, a lista não consultou. A marca não carrega frase: o vazio é do desktop.
+        if ($resposta->pedeFiltro) {
+            $saida['pedeFiltro'] = true;
+        }
+        return $saida;
     }
 
     /**

@@ -7,6 +7,7 @@ use Fx\Framework\Contexto;
 use Fx\Framework\Definicao;
 use Fx\Framework\Formulario\Busca;
 use Fx\Framework\Formulario\Opcoes;
+use Fx\Framework\Grade\Arranjo;
 use Fx\Framework\Grade\Pdf;
 use Fx\Framework\Json\Desenho;
 use Fx\Framework\Literal;
@@ -21,10 +22,14 @@ use Fx\Framework\Tela\Filha;
  * A mesma tela, respondida em JSON para o desktop novo (docs/adr/0020). O caminho depois de
  * /fx/{modulo}/{tela}/ diz o que se pede:
  *
- *   GET   (vazio)               a lista: colunas, filtros, linhas da página e o total
+ *   GET   (vazio)               a lista: colunas, filtros, linhas da página, o total e o arranjo
+ *   POST  (vazio)               grava o arranjo desta lista (ou apaga, com restaurar=1)
  *   GET   lista/{nome}/         a lista de uma aba ao lado da principal (Tela\Base::abasDaLista)
+ *   POST  lista/{nome}/         grava o arranjo dessa aba
  *         A lista aceita ordem={id da coluna} ou ordem=-{id} (decrescente), nas colunas ordenaveis.
- *   GET   csv/, lista/{nome}/csv/   a lista inteira em CSV, sem paginar (Json::csv; responde text/csv)
+ *         ordem= vazio pede a ordem da tela nesta resposta. Sem o parâmetro, vale a do arranjo.
+ *   GET   csv/, lista/{nome}/csv/   a lista inteira em CSV, sem paginar (Json::csv; responde text/csv),
+ *         com as colunas visíveis do arranjo de quem está na sessão
  *   GET   pdf/, lista/{nome}/pdf/   a mesma lista em PDF (Json::pdf; responde application/pdf)
  *   GET   form/?acaoId=         o formulário, com o registro ou os valores iniciais
  *   POST  form/                 grava; devolve a chave, ou os erros por campo
@@ -70,9 +75,10 @@ final class Json
             return self::filha($tela, $contexto, $partes, $query, $post, $envio, $arquivos);
         }
         if ($primeira === '') {
-            return $envio ? self::erro(405, 'A lista só se lê.') : self::lista($tela, $contexto, $query, '');
+            return $envio ? self::gravarArranjo($tela, $contexto, $post, '') : self::lista($tela, $contexto, $query, '');
         }
         // A célula editável e o editar todos (Servico\Edicao), na lista principal ou numa aba.
+        // Vêm antes do POST da lista: lista/{aba}/celula não é gravação de arranjo.
         $terceira = $partes[2] ?? '';
         if ($envio && ($primeira === 'celula' || ($primeira === 'lista' && $segunda !== '' && $terceira === 'celula'))) {
             return Edicao::celula($tela, $contexto, self::gradeDe($tela, $contexto, $primeira === 'lista' ? $segunda : ''), $post);
@@ -80,8 +86,8 @@ final class Json
         if ($envio && ($primeira === 'coluna' || ($primeira === 'lista' && $segunda !== '' && $terceira === 'coluna'))) {
             return Edicao::coluna($tela, $contexto, self::gradeDe($tela, $contexto, $primeira === 'lista' ? $segunda : ''), $query, $post);
         }
-        if ($primeira === 'lista' && $segunda !== '' && !$envio) {
-            return self::lista($tela, $contexto, $query, $segunda);
+        if ($primeira === 'lista' && $segunda !== '') {
+            return $envio ? self::gravarArranjo($tela, $contexto, $post, $segunda) : self::lista($tela, $contexto, $query, $segunda);
         }
         if ($primeira === 'form' && $segunda === 'opcoes' && !$envio) {
             return self::opcoes($tela, $contexto, $query);
@@ -141,9 +147,12 @@ final class Json
         if ($envio) {
             $post[$coluna] = $pai;
         }
-        $resposta = self::atender(new Filha($filha, $tela, $nome, $coluna, $pai), $contexto, implode('/', array_slice($partes, 3)), $query, $post, $envio, $arquivos);
+        $resto = array_slice($partes, 3);
+        $resposta = self::atender(new Filha($filha, $tela, $nome, $coluna, $pai), $contexto, implode('/', $resto), $query, $post, $envio, $arquivos);
         // O item gravado ou excluído muda o pai (os totais do pedido): a ficha o recarrega.
-        if ($envio && ($resposta['dados']['ok'] ?? false) === true) {
+        // O arranjo da lista filha não: é a grade da pessoa, não o registro.
+        $gravaRegistro = ($resto[0] ?? '') === 'form' || ($resto[0] ?? '') === 'comando';
+        if ($envio && $gravaRegistro && ($resposta['dados']['ok'] ?? false) === true) {
             $resposta['dados']['atualizarPai'] = true;
         }
         return $resposta;
@@ -220,15 +229,17 @@ final class Json
         if ($permissao !== null && !$contexto->pode($permissao)) {
             return array('status' => 403, 'corpo' => self::SEM_ACESSO);
         }
-        $definicao = self::gradeDe($tela, $contexto, $aba);
-        if ($definicao === null) {
+        $preparado = self::prepararLista($tela, $contexto, $query, $aba);
+        if ($preparado === null) {
             return array('status' => 404, 'corpo' => self::NAO_ACHADO);
         }
+        [$definicao, $gravada, $ordem] = $preparado;
         $pedido = new Pedido(
             $tela->rota(),
             Consulta::filtro($query, $definicao->filtros),
             exportar: true,
-            ordem: Consulta::valor($query, 'ordem'),
+            ordem: $ordem,
+            colunasExportar: Arranjo::colunasDoCsv($definicao, $gravada),
         );
         $resposta = Motor::abrir($contexto, $definicao, $pedido);
         if ($resposta->erros !== array()) {
@@ -246,13 +257,53 @@ final class Json
         return $aba === '' ? $tela->grade($contexto) : $tela->gradeDaAba($aba, $contexto);
     }
 
-    private static function lista(Base $tela, Contexto $contexto, string $query, string $aba): array
+    /**
+     * A grade já com a pilha, o arranjo gravado e a ordem das linhas que esta resposta usa.
+     *
+     * @return array{0: Definicao, 1: array{ordem: string, colunas: list<string>, escondidas: list<string>, larguras?: array<string, int>, congelada?: string}|null, 2: string}|null
+     */
+    private static function prepararLista(Base $tela, Contexto $contexto, string $query, string $aba): ?array
     {
-        $abas = $tela->abasDaLista();
+        $definicao = self::gradeDe($tela, $contexto, $aba);
+        if ($definicao === null) {
+            return null;
+        }
+        $definicao = Pilha::aplicar($definicao, $contexto->camadas);
+        $gravada = Arranjo::ler($contexto, $tela->chaveDaLista($aba));
+        $valores = Consulta::valores($query);
+        $bruta = $valores['ordem'] ?? null;
+        $pedida = is_string($bruta) ? $bruta : '';
+        // ordem= (string vazia) é a terceira ativação: esta resposta volta à ordem da tela.
+        $pedeOrdemDaTela = is_string($bruta) && trim($bruta) === '';
+        return array($definicao, $gravada, Arranjo::ordemEmUso($definicao, $pedida, $gravada, $pedeOrdemDaTela));
+    }
+
+    /** POST na rota da lista: grava o arranjo inteiro, ou apaga quando o corpo pede restaurar. */
+    private static function gravarArranjo(Base $tela, Contexto $contexto, array $post, string $aba): array
+    {
         $definicao = self::gradeDe($tela, $contexto, $aba);
         if ($definicao === null) {
             return self::erro(404, self::NAO_ACHADO);
         }
+        $definicao = Pilha::aplicar($definicao, $contexto->camadas);
+        $erro = Arranjo::gravar($contexto, $definicao, $tela->chaveDaLista($aba), $post);
+        if ($erro === null) {
+            return array('status' => 200, 'dados' => array('ok' => true));
+        }
+        if ($erro === Arranjo::SEM_COLUNA) {
+            return array('status' => 200, 'dados' => array('ok' => false, 'geral' => $erro));
+        }
+        return self::erro(500, $erro);
+    }
+
+    private static function lista(Base $tela, Contexto $contexto, string $query, string $aba): array
+    {
+        $abas = $tela->abasDaLista();
+        $preparado = self::prepararLista($tela, $contexto, $query, $aba);
+        if ($preparado === null) {
+            return self::erro(404, self::NAO_ACHADO);
+        }
+        [$definicao, $gravada, $ordem] = $preparado;
         $pagina = (int) Consulta::valor($query, 'pagina');
         // O filtro vem inteiro no pedido: quem lembra o filtro da pessoa é a tela do desktop.
         $pedido = new Pedido(
@@ -260,7 +311,7 @@ final class Json
             Consulta::filtro($query, $definicao->filtros),
             pagina: $pagina > 0 ? $pagina : 1,
             tamanho: self::TAMANHO,
-            ordem: Consulta::valor($query, 'ordem'),
+            ordem: $ordem,
         );
         $resposta = Motor::abrir($contexto, $definicao, $pedido);
         if ($resposta->erros !== array()) {
@@ -276,6 +327,10 @@ final class Json
             if (isset($editaveis[$coluna['id']])) {
                 $dados['colunas'][$indice]['editavel'] = $editaveis[$coluna['id']];
             }
+        }
+        $arranjo = Arranjo::paraResposta($definicao, $gravada, $ordem);
+        if ($arranjo !== null) {
+            $dados['arranjo'] = $arranjo;
         }
         $comandos = $tela->comandosDaLista($contexto, $aba);
         if ($comandos !== array()) {

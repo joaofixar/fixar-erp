@@ -185,6 +185,15 @@ abstract class Base
         return class_exists($classe) && is_subclass_of($classe, Regras::class) ? new $classe() : new Regras();
     }
 
+    /**
+     * A chave do arranjo desta lista (docs/adr/0028). A aba entra com o nome dela;
+     * a principal fica só com a rota.
+     */
+    public function chaveDaLista(string $aba): string
+    {
+        return $aba === '' ? $this->rota() : $this->rota() . 'lista/' . $aba . '/';
+    }
+
     /** /fx/{modulo}/{tela}/, tirado do namespace Fx\Prog\{Modulo}\{Tela}. */
     public function rota(): string
     {

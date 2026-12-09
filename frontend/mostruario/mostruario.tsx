@@ -261,6 +261,81 @@ const LINHAS = [
   { chave: "5", celulas: ["10.486", "ESTRUTURAS PAINEIRA", "9,90", "Cancelado"] },
 ];
 
+// Os quatro estados do cabeçalho, para julgar o desenho sem percorrer a lista.
+function CabecalhosDaGrade() {
+  const painel = [
+    { id: "pedido", rotulo: "Pedido", visivel: true },
+    { id: "cliente", rotulo: "Cliente", visivel: true },
+    { id: "situacao", rotulo: "Situação", visivel: true },
+  ];
+  const escondida = painel.map((item) => (item.id === "situacao" ? { ...item, visivel: false } : item));
+  const acoes = (
+    colunas: { id: string; rotulo: string; visivel: boolean }[],
+    opcoes: { ordenada?: "asc" | "desc"; podeEsquerda?: boolean; podeDireita?: boolean; podeEsconder?: boolean } = {},
+  ) => ({
+    ordenavel: true,
+    ...(opcoes.ordenada ? { ordenada: opcoes.ordenada } : {}),
+    aoOrdenar: () => {},
+    podeEsconder: opcoes.podeEsconder !== false,
+    aoEsconder: () => {},
+    colunas,
+    aoAlternar: () => {},
+    podeMoverEsquerda: opcoes.podeEsquerda === true,
+    podeMoverDireita: opcoes.podeDireita !== false,
+    aoMover: () => {},
+    aoCongelar: () => {},
+    aoDescongelar: () => {},
+    aoRestaurar: () => {},
+    aoAjustarLargura: () => {},
+  });
+  const linha = [{ chave: "1", celulas: ["10.482", "METALÚRGICA ALVORADA"] }];
+  const pedido = { id: "pedido", rotulo: "Pedido", alinhar: "direita" as const, estreita: true };
+  const cliente = { id: "cliente", rotulo: "Cliente" };
+  const estados = [
+    { rotulo: "Cabeçalho sem ordem", legenda: "Sem ordem", colunas: painel, ordenada: undefined, unica: false },
+    { rotulo: "Cabeçalho em crescente", legenda: "Crescente", colunas: painel, ordenada: "asc" as const, unica: false },
+    { rotulo: "Cabeçalho em decrescente", legenda: "Decrescente", colunas: painel, ordenada: "desc" as const, unica: false },
+    { rotulo: "Cabeçalho com coluna escondida", legenda: "Coluna escondida", colunas: escondida, ordenada: undefined, unica: false },
+    { rotulo: "Cabeçalho da última coluna", legenda: "Última coluna", colunas: [{ id: "cliente", rotulo: "Cliente", visivel: true }], ordenada: undefined, unica: true, largura: undefined },
+    { rotulo: "Cabeçalho com largura ajustada", legenda: "Largura ajustada", colunas: painel, ordenada: undefined, unica: false, largura: 240 },
+    { rotulo: "Cabeçalho com coluna congelada", legenda: "Coluna congelada", colunas: painel, ordenada: undefined, unica: false, congelada: "cliente" },
+  ];
+  return (
+    <div className="tw:mt-4 tw:grid tw:grid-cols-2 tw:gap-3">
+      {estados.map((estado) => (
+        <div key={estado.rotulo} role="group" aria-label={estado.rotulo} className="tw:flex tw:h-28 tw:flex-col tw:gap-1">
+          <span className="tw:text-muted">{estado.legenda}</span>
+          <Grade
+            rotulo={estado.rotulo}
+            colunas={
+              estado.unica
+                ? [{ ...cliente, acoes: acoes(estado.colunas, { podeEsconder: false, podeDireita: false }) }]
+                : estado.congelada === "cliente"
+                  ? [
+                      {
+                        ...cliente,
+                        congelada: true,
+                        acoes: acoes(estado.colunas, { ordenada: estado.ordenada, podeEsquerda: true }),
+                      },
+                      { ...pedido, acoes: acoes(estado.colunas) },
+                    ]
+                  : [
+                      { ...pedido, acoes: acoes(estado.colunas) },
+                      {
+                        ...cliente,
+                        ...(estado.largura ? { largura: estado.largura } : {}),
+                        acoes: acoes(estado.colunas, { ordenada: estado.ordenada, podeEsquerda: true }),
+                      },
+                    ]
+            }
+            linhas={linha}
+          />
+        </div>
+      ))}
+    </div>
+  );
+}
+
 function GradeSolta() {
   const [aberta, setAberta] = React.useState("");
   const [pagina, setPagina] = React.useState(3);
@@ -483,6 +558,7 @@ function Mostruario() {
       </Secao>
       <Secao id="grade" titulo="Grade, paginação e vazio">
         <GradeSolta />
+        <CabecalhosDaGrade />
       </Secao>
       <Secao id="janela" titulo="Janela">
         <JanelaSolta />
