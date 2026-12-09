@@ -4,8 +4,11 @@
 // O que a tela recebe. Sem hóspede ela funciona sozinha: a edição abre em janela e a
 // ficha não tem para onde fechar.
 export type Hospede = {
-  /** Abre a ficha de um registro da mesma tela, em aba própria. Chave vazia é inclusão. */
-  abrirFicha(chave: string, titulo: string): void;
+  /**
+   * Abre a ficha de um registro, em aba própria. Chave vazia é inclusão.
+   * rota: a tela do registro, quando ele não é da aba que o menu abriu (a faixa montou outra).
+   */
+  abrirFicha(chave: string, titulo: string, rota?: string): void;
   /** A ficha passou a ser deste registro, com este nome: a aba dela acompanha. */
   identificar(chave: string, titulo: string): void;
   /** Fecha a aba da tela e volta para quem a abriu. */
@@ -26,7 +29,7 @@ export type Hospede = {
 
 // O que o shell oferece ao pacote das telas. O nó é o [data-fx-tela] em que a tela está.
 export type DesktopDasTelas = {
-  abrirFicha(no: HTMLElement, chave: string, titulo: string): void;
+  abrirFicha(no: HTMLElement, chave: string, titulo: string, rota?: string): void;
   identificar(no: HTMLElement, chave: string, titulo: string): void;
   fechar(no: HTMLElement): void;
 };

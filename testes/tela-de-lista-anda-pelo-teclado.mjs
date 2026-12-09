@@ -225,7 +225,9 @@ test("a ação indisponível continua visível, alcançável e diz o motivo", as
     const incluir = pagina.getByRole("button", { name: "Incluir" });
     assert.equal(await incluir.getAttribute("aria-disabled"), "true");
 
-    // Do filtro, Shift+Tab duas vezes: Atualizar, Incluir.
+    // Do filtro, Shift+Tab: PDF, CSV, Atualizar, Incluir.
+    await pagina.keyboard.press("Shift+Tab");
+    await pagina.keyboard.press("Shift+Tab");
     await pagina.keyboard.press("Shift+Tab");
     await pagina.keyboard.press("Shift+Tab");
     assert.equal(await foco(pagina), "button: IncluirAlt+I", "o Tab para no botão desabilitado");
@@ -259,7 +261,7 @@ test("número fica à direita e o passo de densidade muda a altura, não o desen
       pagina.evaluate(() => {
         const celulas = [...document.querySelectorAll("[data-fx-tela-de-lista] tbody tr:first-child td")];
         const estilo = (el) => getComputedStyle(el);
-        const campo = document.querySelector("[data-fx-tela-de-lista] form input");
+        const campo = document.querySelector("[data-fx-tela-de-lista] [aria-label='Filtro'] input");
         const botao = document.querySelector("[data-fx-tela-de-lista] button");
         return {
           alinhamento: celulas.map((celula) => estilo(celula).textAlign),

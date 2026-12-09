@@ -524,7 +524,7 @@ export function Ficha({ fonte, chave: chaveInicial, hospede, tomarFoco = true }:
         role="region"
         onFocus={aoFocar}
         onBlur={aoDesfocar}
-        className="tw:h-full tw:min-h-0 tw:bg-canvas"
+        className="tw:relative tw:h-full tw:min-h-0 tw:bg-canvas"
       >
         <GrupoDeAbas valor={secaoAberta} aoMudar={setSecao} className="tw:flex tw:h-full tw:min-h-0 tw:flex-col">
           <header className={cx("tw:shrink-0 tw:border-b tw:border-line tw:bg-paper tw:px-4 tw:pt-3", !temAbas && "tw:pb-3")}>

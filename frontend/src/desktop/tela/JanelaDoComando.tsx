@@ -43,6 +43,15 @@ export function JanelaDoComando({ fonte, chave, chaves, aba, comando, aoFechar, 
     try {
       const resultado = await fonte.comando(comando.nome, chave, aba ? { ...dados, aba } : dados, chaves);
       if (resultado.ok) {
+        if (resultado.arquivo) {
+          // A rota vale uma vez. O pedido seguinte passa pelo comando de novo.
+          const abriu = window.open(resultado.arquivo.rota, "_blank");
+          if (!abriu) {
+            setGeral("O navegador bloqueou o arquivo. Permita a abertura e peça de novo.");
+            setEnviando(false);
+            return;
+          }
+        }
         aoConcluir(resultado.chave);
         return;
       }

@@ -6,6 +6,7 @@ import { Escolha } from "../componentes/Escolha";
 import { Procura } from "../componentes/Procura";
 import { mascaraDeValor, type Mascara } from "../mascaras";
 import type { CampoDoFormulario, Opcao, TipoDeCampo } from "./contrato";
+import { Lupa } from "./Lupa";
 
 const MASCARA_DO_TIPO: Partial<Record<TipoDeCampo, Mascara>> = {
   cep: "cep",
@@ -33,6 +34,19 @@ type Props = {
 
 export function ControleDoCampo({ campo, opcoes = campo.opcoes ?? [], exigir = true, placeholder, aoMudar, aoSair }: Props) {
   const obrigatorio = exigir && campo.obrigatorio;
+  if (campo.tipo === "busca") {
+    return (
+      <Lupa
+        nome={campo.id}
+        rotulo={campo.rotulo}
+        valor={campo.valor}
+        texto={campo.texto ?? ""}
+        rota={campo.busca?.rota ?? ""}
+        somenteLeitura={campo.somenteLeitura}
+        aoMudar={aoMudar}
+      />
+    );
+  }
   if (campo.tipo === "escolha") {
     const Lista = campo.dependeDe || opcoes.length > LISTA_LONGA ? Procura : Escolha;
     return (

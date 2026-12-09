@@ -96,29 +96,57 @@ _Avoid_: login
 O desktop logado em volta da área de trabalho. Reúne a marca, a empresa, o menu, o usuário e as abas.
 _Avoid_: menu, paleta, tema
 
+**Tela**:
+O programa de um módulo, na rota dele. Existe fechado.
+_Avoid_: aba, janela, miolo
+
+**Tela livre**:
+Tela cujo miolo inteiro é desenhado só para ela. Não tem faixa da lista; o que a divide por dentro é seção.
+_Avoid_: janela livre, tela genérica, faixa da lista
+
+**Tela genérica**:
+Tela cuja lista é a padrão e cuja edição é uma ficha ou uma janela.
+_Avoid_: tela livre, janela livre
+
 **Aba**:
-Tela de módulo aberta na área de trabalho. Várias ficam abertas; uma fica visível. O que essa tela desenha por dentro faz parte dela.
+Uma abertura de uma tela do menu. O nome é o dessa tela, mesmo quando a faixa mostra outra no miolo.
 _Avoid_: janela, tela
+
+**Ficha**:
+Aba que edita um registro.
+_Avoid_: janela, seção
 
 **Janela**:
 O que flutua sobre a aba visível e fecha com ela, ou, sem aba, sobre a área de trabalho até uma aba ocupar essa área.
-_Avoid_: aba, tela
+_Avoid_: aba, tela, ficha
+
+**Janela livre**:
+Janela de um registro com desenho próprio, sobre a lista da tela.
+_Avoid_: ficha, tela livre
 
 **Menu**:
 Os grupos e os itens de aba ou janela que um perfil pode abrir.
-_Avoid_: paleta, atalho
+_Avoid_: paleta, atalho, faixa da lista
 
 **Paleta**:
-A escolha, no centro da área de trabalho, de uma aba ou janela que o perfil já pode abrir.
-_Avoid_: menu, atalho, busca de cliente, recente, ação da aba
+A escolha, no centro da área de trabalho, de um item do menu.
+_Avoid_: menu, atalho, busca de cliente, recente, ação da aba, faixa da lista
 
 **Miolo**:
 O que a aba ou a janela desenha por dentro.
 _Avoid_: shell, tema
 
+**Faixa da lista**:
+Os destinos lado a lado no miolo de uma tela com lista: outra lista dela, ou outra tela. Mostrar outra tela não abre outra aba.
+_Avoid_: aba, seção, menu
+
 **Seção**:
 Grupo titulado dentro do miolo.
-_Avoid_: aba, janela
+_Avoid_: aba, janela, faixa da lista
+
+**Lupa**:
+A escolha de um registro de outra tela, num campo ou num filtro. Abre a lista dessa tela numa janela e mostra o título do registro.
+_Avoid_: aba, ficha
 
 **Tema**:
 O conjunto único de tokens do desktop.

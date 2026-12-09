@@ -40,7 +40,7 @@ const telas: TelasDoDesktop = {
     montadas.set(no, montada);
     const fonte = fonteHttp(rota);
     const hospede: Hospede = {
-      abrirFicha: (chave, titulo) => desktop.abrirFicha(no, chave, titulo),
+      abrirFicha: (chave, titulo, rota) => desktop.abrirFicha(no, chave, titulo, rota),
       identificar: (chave, titulo) => desktop.identificar(no, chave, titulo),
       fechar: () => desktop.fechar(no),
       aoRetomar: (ouvinte) => assinar(montada.aoRetomar, ouvinte),

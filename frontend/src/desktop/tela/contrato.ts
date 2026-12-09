@@ -176,8 +176,9 @@ export const Lista = z.object({
   edicao: z.optional(z.enum(["janela", "ficha", "livre"])),
   // Títulos da inclusão e da edição, e a largura quando é janela.
   janela: z.object({ incluir: z.string(), editar: z.string(), largura: z.optional(z.number()) }),
-  // Só na principal: as listas da tela, em abas. A primeira é a principal, com id vazio.
-  abas: z.optional(z.array(z.object({ id: z.string(), rotulo: z.string() }))),
+  // Só na principal: a faixa da lista. A primeira é a principal, com id vazio.
+  // Sem rota, o item é outra lista desta tela. Com rota, monta essa tela no miolo.
+  abas: z.optional(z.array(z.object({ id: z.string(), rotulo: z.string(), rota: z.optional(z.string()) }))),
   // Os comandos da barra da lista: sem registro, ou sobre as linhas marcadas.
   comandos: z.optional(z.array(Comando)),
   // A ordem em que as linhas vieram, como foi pedida; sem ela, a ordem é a da tela.

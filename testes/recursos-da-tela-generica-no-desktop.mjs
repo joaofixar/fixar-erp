@@ -1,0 +1,660 @@
+// Recursos da tela genérica no desktop, no navegador, contra a Base local já no ar.
+// O que se olha é o que a pessoa vê e o que o navegador recebe: o nome da aba, qual lista está
+// no miolo, o título no campo, o arquivo que chega, e o filtro e a ordem que o CSV e o PDF levam.
+// Grava só na Base local, com a marca PROVA FX, e apaga o que criou.
+import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { after, before, test } from "node:test";
+import { fileURLToPath } from "node:url";
+import { carregarPlaywright } from "./apoio/dependencias.mjs";
+
+const base = process.env.BASE_URL || "http://127.0.0.1:8080";
+const usuario = process.env.USUARIO_LOCAL || "fixar";
+const senha = process.env.SENHA_LOCAL || "fixar-local";
+const raiz = join(fileURLToPath(new URL(".", import.meta.url)), "..");
+const certificados = join(raiz, "src", "hardness3", "dados_usuarios", "fixar", "certificados");
+
+const PDF = Buffer.from("%PDF-1.4\n%prova fx\n");
+const PNG = Buffer.from(
+  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==",
+  "base64",
+);
+
+function chrome() {
+  const candidatos = [
+    process.env.CHROME_PATH,
+    "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe",
+    "/usr/bin/google-chrome",
+    "/usr/bin/chromium",
+  ].filter(Boolean);
+  for (const caminho of candidatos) {
+    if (existsSync(caminho)) return caminho;
+  }
+  throw new Error("Chrome ausente. Informe CHROME_PATH.");
+}
+
+function banco(sql) {
+  return execFileSync(
+    "docker",
+    ["compose", "exec", "-T", "db", "mariadb", "-ufixar", "-pfixar", "fixar", "-N", "-B", "-e", sql],
+    { encoding: "utf8", cwd: raiz, env: { ...process.env, MSYS_NO_PATHCONV: "1" } },
+  ).trim();
+}
+
+const arquivos = [];
+
+function limpar() {
+  for (const caminho of arquivos) rmSync(caminho, { force: true });
+  arquivos.length = 0;
+  banco(
+    "DELETE FROM T140 WHERE T140_Certificadora = 'PROVA FX CERT';"
+      + "DELETE FROM D082 WHERE D082_Marca LIKE 'PROVA FX %';"
+      + "DELETE FROM D024 WHERE D024_Nome_Empresa LIKE 'PROVA FX LUPA %';"
+      + "DELETE FROM C008 WHERE C008_Tipo LIKE 'PROVA FX %';"
+      + "DELETE FROM fx_arranjo_grade WHERE lista IN ("
+      + "'/fx/cad/produtosconfig/','/fx/cad/transportadoras/','/fx/cad/transportadoras/lista/inativas/',"
+      + "'/fx/ven/crm/','/fx/ven/crm/lista/pedidos/'"
+      + ") AND usuario_id = (SELECT C007_Id FROM C007 WHERE C007_Login = '" + usuario + "' LIMIT 1)",
+  );
+}
+
+function preparar() {
+  const departamentos = [];
+  for (let indice = 1; indice <= 21; indice += 1) {
+    departamentos.push("('PROVA FX DEP " + String(indice).padStart(2, "0") + "')");
+  }
+  banco(
+    "INSERT INTO C008 (C008_Tipo) VALUES " + departamentos.join(",") + ";"
+      + "INSERT INTO D082 (D082_Marca, D082_Flag_Ativo) VALUES ('PROVA FX MARCA', 'S');"
+      + "INSERT INTO D024 (D024_Nome_Empresa, D024_Flag_Fornecedor, D024_Flag_Cliente, D024_Flag_Ativo, D024_Flag_Pre_Cadastro)"
+      + " VALUES ('PROVA FX LUPA UM', 'S', 'N', 'S', 'N'), ('PROVA FX LUPA DOIS', 'S', 'N', 'S', 'N');"
+      + "INSERT INTO T140 (T140_Tipo_Certificado, T140_Certificadora, T140_Nome_Arquivo, T140_D024_Id) VALUES"
+      + " ('pdf', 'PROVA FX CERT', 'prova.pdf', (SELECT D024_Id FROM D024 WHERE D024_Nome_Empresa = 'PROVA FX LUPA UM' LIMIT 1)),"
+      + " ('png', 'PROVA FX CERT', 'prova.png', NULL),"
+      + " ('vazio', 'PROVA FX CERT', '', NULL)",
+  );
+  const linhas = banco(
+    "SELECT T140_Id, T140_Tipo_Certificado FROM T140 WHERE T140_Certificadora = 'PROVA FX CERT'",
+  ).split("\n");
+  const ids = {};
+  for (const linha of linhas) {
+    const [id, tipo] = linha.split("\t");
+    ids[tipo] = id;
+  }
+  mkdirSync(certificados, { recursive: true });
+  const pdf = join(certificados, ids.pdf + ".pdf");
+  const png = join(certificados, ids.png + ".png");
+  writeFileSync(pdf, PDF);
+  writeFileSync(png, PNG);
+  arquivos.push(pdf, png);
+  return ids;
+}
+
+// O perfil da Base local libera as C029 que deixam a ficha só para leitura. O teste as tira e devolve.
+let travas = "";
+
+function tirarTravas() {
+  travas = banco(
+    "SELECT IFNULL(GROUP_CONCAT(C030_Id), '') FROM C030 WHERE C030_C029_Id IN (231, 234, 235, 236)"
+      + " AND C030_Acesso_Liberado = 'S' AND C030_C021_Id IN (SELECT C019_C021_Id FROM C019"
+      + " JOIN C007 ON C007_Id = C019_C007_Id WHERE C007_Login = '" + usuario + "')",
+  );
+  if (/^\d+(,\d+)*$/.test(travas)) banco("UPDATE C030 SET C030_Acesso_Liberado = 'N' WHERE C030_Id IN (" + travas + ")");
+}
+
+function devolverTravas() {
+  if (/^\d+(,\d+)*$/.test(travas)) banco("UPDATE C030 SET C030_Acesso_Liberado = 'S' WHERE C030_Id IN (" + travas + ")");
+}
+
+// A Base local não tem a C029 7, e o menu só mostra Certificados com ela. O teste libera no perfil
+// e tira no fim. A tela em si não exige essa C029.
+function recolherCertificados() {
+  banco(
+    "DELETE FROM C030 WHERE C030_C029_Id = 7 AND C030_C021_Id IN (SELECT C019_C021_Id FROM C019"
+      + " JOIN C007 ON C007_Id = C019_C007_Id WHERE C007_Login = '" + usuario + "')",
+  );
+}
+
+function liberarCertificados() {
+  banco(
+    "INSERT INTO C030 (C030_C021_Id, C030_C029_Id, C030_Id_Perfil, C030_Acesso_Liberado)"
+      + " SELECT C019_C021_Id, 7, C019_C021_Id, 'S' FROM C019"
+      + " JOIN C007 ON C007_Id = C019_C007_Id WHERE C007_Login = '" + usuario + "'"
+      + " AND NOT EXISTS (SELECT 1 FROM C030 WHERE C030_C021_Id = C019_C021_Id AND C030_C029_Id = 7)",
+  );
+}
+
+let navegador;
+let pagina;
+let ids;
+const erros = [];
+
+before(async () => {
+  const { hostname } = new URL(base);
+  if (hostname !== "127.0.0.1" && hostname !== "localhost") {
+    throw new Error("Este teste grava. Só roda contra a Base local, e a base informada é " + base + ".");
+  }
+  recolherCertificados();
+  limpar();
+  ids = preparar();
+  liberarCertificados();
+  // A permissão fica em cache no processo do servidor. Sem reiniciar, o menu não mostra o item.
+  execFileSync("docker", ["compose", "restart", "web"], { cwd: raiz, stdio: "pipe", timeout: 90000 });
+  const prazo = Date.now() + 60000;
+  let noAr = false;
+  while (Date.now() < prazo) {
+    try {
+      const resposta = await fetch(base + "/login");
+      if (resposta.status < 500) {
+        noAr = true;
+        break;
+      }
+    } catch {
+      // o servidor ainda está subindo
+    }
+    await new Promise((resolver) => setTimeout(resolver, 500));
+  }
+  if (!noAr) throw new Error("o servidor não voltou depois de reiniciar");
+  tirarTravas();
+
+  navegador = await carregarPlaywright().chromium.launch({
+    executablePath: chrome(),
+    headless: true,
+    args: ["--disable-gpu"],
+  });
+  const contexto = await navegador.newContext({ acceptDownloads: true, viewport: { width: 1440, height: 900 } });
+  pagina = await contexto.newPage();
+  pagina.setDefaultTimeout(15000);
+  pagina.setDefaultNavigationTimeout(20000);
+  pagina.on("pageerror", (erro) => erros.push(erro.stack || erro.message));
+
+  await pagina.goto(base + "/login", { waitUntil: "domcontentloaded" });
+  await pagina.locator("#login-user").fill(usuario);
+  await pagina.locator("#login-password").fill(senha);
+  await pagina.locator("#form-login button[type=submit]").click();
+  await pagina.locator("#fx-shell").waitFor({ timeout: 45000 });
+  await pagina.locator("#fx-menu [data-fx-item]").first().waitFor({ state: "attached", timeout: 20000 });
+});
+
+after(async () => {
+  await navegador?.close();
+  limpar();
+  recolherCertificados();
+  devolverTravas();
+});
+
+const lista = () => pagina.locator("[data-fx-tela-de-lista]:visible");
+const ficha = () => pagina.locator("[data-fx-ficha-aberta]:visible");
+const faixas = () => pagina.getByRole("tablist", { name: "Listas da tela" }).filter({ visible: true });
+
+async function nomesDasAbas() {
+  const nomes = await pagina.locator("#fx-faixa [data-fx-aba]").allTextContents();
+  return nomes.map((nome) => nome.trim());
+}
+
+async function ate(condicao, mensagem) {
+  const limite = Date.now() + 10000;
+  let visto;
+  while (Date.now() < limite) {
+    visto = await condicao();
+    if (visto) return visto;
+    await pagina.waitForTimeout(100);
+  }
+  assert.fail(mensagem + (visto === undefined ? "" : " (visto: " + JSON.stringify(visto) + ")"));
+}
+
+async function semCarga() {
+  await ate(async () => (await pagina.locator("[data-fx-tela-de-lista]:visible [aria-busy='true']").count()) === 0, "a lista não terminou de carregar");
+}
+
+// A C029 7 não está na Base local e a C030 fica em cache no processo do servidor. Sem o item no
+// menu, a tela abre pela mesma chamada que o item faria. A tela não exige essa permissão.
+async function abrirCertificados() {
+  const peloMenu = await pagina.evaluate(() => {
+    const bloco = [...document.querySelectorAll("#fx-menu [role=group]")].find((el) => el.getAttribute("aria-label") === "Cadastros");
+    const item = [...(bloco?.querySelectorAll("[data-fx-item]") ?? [])].find((el) => el.textContent.includes("Certificados"));
+    if (!item) return false;
+    item.click();
+    return true;
+  });
+  if (!peloMenu) {
+    await pagina.evaluate(() => {
+      abrirJanela(false, divIdRootAberto(), "", menuId("cad007"), "Certificados", ".: Certificados :.", "/fx/cad/cad007/", "", "auto", false, "center");
+    });
+  }
+  await pagina.locator("[data-fx-tela-de-lista][aria-label='Certificados']:visible").waitFor({ timeout: 20000 });
+  await semCarga();
+}
+
+async function abrirNoGrupo(grupo, texto, rotuloDaLista) {
+  const achou = await pagina.evaluate(({ grupo, texto }) => {
+    const bloco = [...document.querySelectorAll("#fx-menu [role=group]")].find((el) => el.getAttribute("aria-label") === grupo);
+    if (!bloco) return "o menu não tem o grupo " + grupo;
+    const itens = [...bloco.querySelectorAll("[data-fx-item]")].map((el) => el.textContent.trim());
+    const item = [...bloco.querySelectorAll("[data-fx-item]")].find((el) => el.textContent.includes(texto));
+    if (!item) return "o menu não tem " + texto + " em " + grupo + ": " + itens.join(" | ");
+    item.click();
+    return "";
+  }, { grupo, texto });
+  if (achou) throw new Error(achou);
+  await pagina.locator("[data-fx-tela-de-lista][aria-label='" + rotuloDaLista + "']:visible").waitFor({ timeout: 20000 });
+  await semCarga();
+}
+
+async function aba(nome) {
+  await faixas().getByRole("tab", { name: nome, exact: true }).click();
+}
+
+function campoDoFiltro(raiz, rotulo) {
+  return raiz.getByRole("form", { name: "Filtro" }).getByLabel(rotulo);
+}
+
+async function primeiraLinha() {
+  return (await lista().locator("tbody tr").first().innerText()).replace(/\s+/g, " ").trim();
+}
+
+async function idsDasColunas() {
+  return lista().locator("thead [data-fx-coluna]").evaluateAll((els) => els.map((el) => el.getAttribute("data-fx-coluna")));
+}
+
+function respostaCom(trecho) {
+  return pagina.context().waitForEvent("response", {
+    predicate: (resposta) => resposta.url().includes(trecho),
+    timeout: 20000,
+  });
+}
+
+test("recursos da tela genérica no desktop", { timeout: 300000 }, async (t) => {
+  await t.test("a faixa mostra a outra tela na mesma aba", async () => {
+    await abrirNoGrupo("Configuração", "Produtos", "Departamentos");
+    assert.deepEqual(await nomesDasAbas(), ["Produtos"], "a aba fica com o nome do menu");
+    const rotulos = (await faixas().first().getByRole("tab").allTextContents()).map((nome) => nome.trim());
+    assert.ok(rotulos.includes("Departamentos") && rotulos.includes("Marcas") && rotulos.includes("Locações"), rotulos.join(" | "));
+
+    await faixas().getByRole("tab", { name: "Departamentos", exact: true }).focus();
+    await pagina.keyboard.press("ArrowRight");
+    await ate(
+      async () => (await faixas().getByRole("tab", { name: "Setores", exact: true }).getAttribute("aria-selected")) === "true",
+      "a seta não foi para Setores",
+    );
+    assert.deepEqual(await nomesDasAbas(), ["Produtos"], "a seta na faixa não abre outra aba");
+    await aba("Departamentos");
+    await lista().waitFor();
+
+    let seguir;
+    const espera = new Promise((resolver) => {
+      seguir = resolver;
+    });
+    let concluida = Promise.resolve();
+    const segurar = (route) => {
+      concluida = espera.then(() => route.continue());
+      return concluida;
+    };
+    await pagina.route(/\/fx\/cad\/marcas/, segurar);
+    try {
+      await aba("Marcas");
+      assert.deepEqual(await nomesDasAbas(), ["Produtos"], "enquanto a outra tela carrega a aba continua a do menu");
+      const durante = (await faixas().first().getByRole("tab").allTextContents()).map((nome) => nome.trim());
+      assert.ok(durante.includes("Departamentos") && durante.includes("Marcas"), durante.join(" | "));
+      await pagina.getByText("Carregando…").first().waitFor();
+    } finally {
+      seguir();
+      await concluida.catch(() => {});
+      await pagina.unroute(/\/fx\/cad\/marcas/, segurar);
+    }
+    await pagina.locator("[data-fx-tela-de-lista][aria-label='Marcas']:visible").waitFor({ timeout: 20000 });
+    await semCarga();
+    assert.equal(await lista().getAttribute("aria-label"), "Marcas");
+    assert.deepEqual(await nomesDasAbas(), ["Produtos"]);
+
+    await aba("Departamentos");
+    await campoDoFiltro(lista(), "Departamento").fill("PROVA FX DEP 01");
+    await lista().getByRole("button", { name: "Filtrar", exact: true }).click();
+    await ate(async () => (await lista().getByRole("status").innerText()).includes("1 registro"), "o filtro não ficou em um departamento");
+    await aba("Marcas");
+    await pagina.locator("[data-fx-tela-de-lista][aria-label='Marcas']:visible").waitFor();
+    await aba("Departamentos");
+    await pagina.locator("[data-fx-tela-de-lista][aria-label='Departamentos']:visible").waitFor();
+    assert.equal(await campoDoFiltro(lista(), "Departamento").inputValue(), "PROVA FX DEP 01", "o filtro não sobreviveu à volta");
+    assert.match(await lista().getByRole("status").innerText(), /1 registro/);
+
+    await lista().getByRole("button", { name: "Limpar", exact: true }).click();
+    await ate(async () => (await lista().getByRole("status").innerText()).includes("21 registro"), "a lista não voltou aos 21 departamentos");
+    const pedidoDaPagina = pagina.waitForRequest((pedido) => pedido.url().includes("/fx/cad/produtosconfig/") && pedido.url().includes("pagina=2"));
+    await lista().locator("[aria-label='Páginas']").getByText("2", { exact: true }).click();
+    await pedidoDaPagina;
+    await semCarga();
+    const linhaDaPagina2 = await primeiraLinha();
+    assert.equal(linhaDaPagina2.includes("PROVA FX DEP 01"), false, "a página 2 ainda mostra o primeiro departamento");
+    await aba("Marcas");
+    await aba("Departamentos");
+    await semCarga();
+    assert.equal(await primeiraLinha(), linhaDaPagina2, "a página não sobreviveu à volta");
+
+    await aba("Locações");
+    await pagina.locator("[data-fx-tela-de-lista][aria-label='Locações']:visible").waitFor({ timeout: 20000 });
+    assert.equal(await faixas().count(), 2, "a locação não trouxe a faixa dela");
+    await aba("Armazéns");
+    await pagina.locator("[data-fx-tela-de-lista][aria-label='Armazéns']:visible").waitFor({ timeout: 20000 });
+    assert.deepEqual(await nomesDasAbas(), ["Produtos"], "a faixa aninhada não abre outra aba");
+    const origem = (await faixas().first().getByRole("tab").allTextContents()).map((nome) => nome.trim());
+    assert.ok(origem.includes("Departamentos") && origem.includes("Locações"), origem.join(" | "));
+
+    await aba("Marcas");
+    await campoDoFiltro(lista(), "Marca").fill("PROVA FX MARCA");
+    await lista().getByRole("button", { name: "Filtrar", exact: true }).click();
+    await lista().locator("tbody tr").filter({ hasText: "PROVA FX MARCA" }).waitFor();
+    const idMarca = banco("SELECT D082_Id FROM D082 WHERE D082_Marca = 'PROVA FX MARCA'");
+    await lista().locator("tbody tr").filter({ hasText: "PROVA FX MARCA" }).click();
+    const dialogo = pagina.getByRole("dialog", { name: "Marcas " + idMarca });
+    await dialogo.waitFor();
+    assert.deepEqual(await nomesDasAbas(), ["Produtos"], "a janela da marca abriu outra aba");
+    await pagina.keyboard.press("Escape");
+    await dialogo.waitFor({ state: "hidden" });
+
+    const antes = await nomesDasAbas();
+    await abrirNoGrupo("Cadastros", "Produtos", "Produtos");
+    assert.deepEqual(await nomesDasAbas(), [...antes, "Produtos"], "abrir pelo menu não criou a segunda aba");
+    await pagina.locator("#fx-faixa [data-fx-aba][aria-selected='true'] [data-fx-fechar]").click();
+    await ate(async () => (await nomesDasAbas()).length === antes.length, "fechar a aba do menu não voltou para a anterior");
+    await pagina.locator("[data-fx-tela-de-lista][aria-label='Marcas']:visible").waitFor();
+
+    await pagina.keyboard.press("Control+k");
+    await pagina.locator("#fx-paleta-filtro").fill("Marcas");
+    await pagina.getByText("Não há item").waitFor();
+    await pagina.keyboard.press("Escape");
+
+    await abrirNoGrupo("Fiscal", "ICMS", "ICMS");
+    const compras = pagina.waitForRequest((pedido) => pedido.url().includes("/fx/fis/icms/lista/compras/"));
+    await aba("ICMS Compras");
+    const pedidoCompras = await compras;
+    assert.equal(pedidoCompras.url().includes("/fx/fis/icmscompras/"), false);
+    assert.ok((await nomesDasAbas()).includes("ICMS"));
+    const transporte = pagina.waitForRequest((pedido) => pedido.url().includes("/fx/fis/icmstransporte/"));
+    await aba("ICMS Transporte");
+    const pedidoTransporte = await transporte;
+    assert.equal(pedidoTransporte.url().includes("/fx/fis/icms/lista/transporte/"), false, pedidoTransporte.url());
+    await pagina.locator("[data-fx-tela-de-lista][aria-label='ICMS Transporte']:visible").waitFor({ timeout: 20000 });
+    assert.ok((await nomesDasAbas()).includes("ICMS"), "o transporte abriu outra aba: " + (await nomesDasAbas()).join(" | "));
+
+    await abrirNoGrupo("Fiscal", "CFOP", "Vendas");
+    const geral = pagina.waitForRequest((pedido) => pedido.url().includes("/fx/fis/cfop/lista/geral/"));
+    await aba("Geral");
+    await geral;
+    const regras = pagina.waitForRequest((pedido) => pedido.url().includes("/fx/fis/regrasvenda/"));
+    await aba("Regras venda");
+    const pedidoRegras = await regras;
+    assert.equal(pedidoRegras.url().includes("/fx/fis/cfop/lista/regrasvenda/"), false, pedidoRegras.url());
+    await pagina.locator("[data-fx-tela-de-lista][aria-label='Regras CFOP venda']:visible").waitFor({ timeout: 20000 });
+    assert.ok((await nomesDasAbas()).includes("CFOP"));
+
+    await abrirNoGrupo("Fiscal", "Países", "Países");
+    assert.equal(await faixas().count(), 0, "a tela de uma lista só ganhou faixa");
+  });
+
+  await t.test("a lupa escolhe o registro", async () => {
+    await abrirCertificados();
+    await campoDoFiltro(lista(), "Certificadora").fill("PROVA FX CERT");
+    await lista().getByRole("button", { name: "Filtrar", exact: true }).click();
+    await lista().locator("tbody tr").filter({ hasText: "prova.pdf" }).click();
+    await ficha().waitFor({ timeout: 20000 });
+
+    const lupa = ficha().locator("[data-fx-lupa]").filter({ has: pagina.locator("[aria-label='Fornecedor']") });
+    const titulo = lupa.locator("[data-fx-busca-titulo]");
+    const chave = lupa.locator("[data-fx-busca-chave]");
+    const idUm = banco("SELECT D024_Id FROM D024 WHERE D024_Nome_Empresa = 'PROVA FX LUPA UM'");
+    const idDois = banco("SELECT D024_Id FROM D024 WHERE D024_Nome_Empresa = 'PROVA FX LUPA DOIS'");
+    assert.equal(await titulo.inputValue(), "PROVA FX LUPA UM", "o registro aberto mostra o id em vez do título");
+    assert.equal(await chave.inputValue(), idUm);
+
+    await lupa.getByRole("button", { name: "Escolher Fornecedor", exact: true }).click();
+    const escolha = pagina.getByRole("dialog", { name: "Fornecedor" });
+    await escolha.locator("[data-fx-tela-de-lista]").waitFor();
+    assert.equal(await escolha.getByRole("tablist", { name: "Listas da tela" }).count(), 0, "a lupa mostrou a faixa do destino");
+    await campoDoFiltro(escolha, "Nome").fill("ZZZ NADA PROVA");
+    const vistos = [];
+    const ouvir = (resposta) => vistos.push(resposta.request().method() + " " + resposta.status() + " " + resposta.url());
+    pagina.on("response", ouvir);
+    await escolha.getByRole("button", { name: "Filtrar", exact: true }).click();
+    try {
+      await escolha.getByText("Nenhum registro com este filtro").waitFor({ timeout: 10000 });
+    } catch (erro) {
+      const texto = await escolha.innerText().catch(() => "");
+      throw new Error(vistos.filter((url) => url.includes("/fx/")).slice(-6).join("\n") + "\n" + texto.slice(0, 500) + "\n" + erro);
+    } finally {
+      pagina.off("response", ouvir);
+    }
+
+    await campoDoFiltro(escolha, "Nome").fill("LUPA DOIS");
+    await pagina.keyboard.press("Enter");
+    await ate(async () => {
+      const ativo = await pagina.evaluate(() => document.activeElement?.closest("tbody tr")?.textContent ?? "");
+      return ativo.includes("LUPA DOIS");
+    }, "o Enter do filtro não levou o foco para a linha");
+    await pagina.keyboard.press("Enter");
+    await escolha.waitFor({ state: "hidden" });
+    assert.equal(await titulo.inputValue(), "PROVA FX LUPA DOIS");
+    assert.equal(await chave.inputValue(), idDois);
+
+    await lupa.getByRole("button", { name: "Limpar", exact: true }).click();
+    assert.equal(await titulo.inputValue(), "");
+    assert.equal(await chave.inputValue(), "");
+
+    await ficha().getByRole("button", { name: /^Fechar/ }).click();
+    await pagina.getByRole("button", { name: "Descartar e fechar" }).click();
+    await ficha().waitFor({ state: "hidden" });
+
+    await abrirNoGrupo("Fiscal", "NCM por Grupo", "NCM por Grupo");
+    await lista().getByRole("button", { name: /^Incluir/ }).click();
+    const janela = pagina.getByRole("dialog", { name: "NCM por Grupo" });
+    await janela.waitFor();
+    await janela.getByRole("button", { name: "Escolher Fornecedor", exact: true }).click();
+    const escolhaDaJanela = pagina.getByRole("dialog", { name: "Fornecedor" });
+    await escolhaDaJanela.locator("[data-fx-tela-de-lista]").waitFor();
+    assert.equal(await escolhaDaJanela.getByRole("tab", { name: "Inativos", exact: true }).count(), 0);
+    assert.equal(await escolhaDaJanela.getByRole("tab", { name: "Contatos", exact: true }).count(), 0);
+    await campoDoFiltro(escolhaDaJanela, "Nome").fill("LUPA UM");
+    await escolhaDaJanela.getByRole("button", { name: "Filtrar", exact: true }).click();
+    await ate(async () => {
+      const ativo = await pagina.evaluate(() => document.activeElement?.closest("tbody tr")?.textContent ?? "");
+      return ativo.includes("PROVA FX LUPA UM");
+    }, "o filtro da janela não levou o foco para a linha");
+    await pagina.keyboard.press("Enter");
+    await escolhaDaJanela.waitFor({ state: "hidden" });
+    const tituloDaJanela = janela.locator("[data-fx-busca-titulo]");
+    assert.equal(await tituloDaJanela.inputValue(), "PROVA FX LUPA UM");
+    await pagina.keyboard.press("Escape");
+    const descartar = pagina.getByRole("button", { name: "Descartar", exact: true });
+    if (await descartar.isVisible()) await descartar.click();
+    await janela.waitFor({ state: "hidden" });
+  });
+
+  await t.test("o comando entrega o arquivo", async () => {
+    await abrirCertificados();
+    await campoDoFiltro(lista(), "Certificadora").fill("PROVA FX CERT");
+    await lista().getByRole("button", { name: "Filtrar", exact: true }).click();
+    const abasAntes = (await nomesDasAbas()).length;
+    await lista().locator("tbody tr").filter({ hasText: "prova.pdf" }).click();
+    await ficha().waitFor({ timeout: 20000 });
+    assert.equal((await nomesDasAbas()).length, abasAntes + 1);
+    await pagina.locator("#fx-faixa [data-fx-aba]").filter({ hasText: "Certificados" }).click();
+    await lista().locator("tbody tr").filter({ hasText: "prova.pdf" }).click();
+    assert.equal((await nomesDasAbas()).length, abasAntes + 1, "o mesmo certificado abriu outra ficha");
+    await ficha().waitFor();
+
+    const popup = pagina.waitForEvent("popup", { timeout: 15000 });
+    const resposta = respostaCom("/arquivo/");
+    await ficha().getByRole("button", { name: "Abrir arquivo", exact: true }).click();
+    const janela = await popup;
+    const http = await resposta;
+    const corpo = await http.body();
+    const visto = [http.status(), http.headers()["content-length"], http.url(), http.headers()["content-type"], http.headers()["content-disposition"], corpo.subarray(0, 80).toString()].join(" | ");
+    // O Chrome entrega o PDF no cabeçalho e desenha o visor por cima; o corpo que o Playwright lê
+    // pode ser o HTML do visor. O arquivo de prova tem poucos bytes.
+    assert.equal(http.status(), 200, visto);
+    assert.match(http.headers()["content-type"] ?? "", /application\/pdf/, visto);
+    assert.match(http.headers()["content-disposition"] ?? "", /inline/, visto);
+    assert.ok(Number(http.headers()["content-length"]) > 4 && Number(http.headers()["content-length"]) < 200, visto);
+    const primeira = http.url();
+    await janela.close();
+
+    const popup2 = pagina.waitForEvent("popup", { timeout: 15000 });
+    const resposta2 = respostaCom("/arquivo/");
+    await ficha().getByRole("button", { name: "Abrir arquivo", exact: true }).click();
+    const janela2 = await popup2;
+    const http2 = await resposta2;
+    assert.notEqual(http2.url(), primeira, "pedir de novo reaproveitou o endereço");
+    assert.equal(http2.status(), 200);
+    assert.ok(Number(http2.headers()["content-length"]) > 4 && Number(http2.headers()["content-length"]) < 200, http2.headers()["content-length"]);
+    await janela2.close();
+    const deNovo = await pagina.evaluate(async (url) => {
+      const repetida = await fetch(url);
+      return { status: repetida.status, texto: await repetida.text() };
+    }, primeira);
+    assert.equal(deNovo.status, 404);
+    assert.match(deNovo.texto, /Peça de novo/);
+
+    await ficha().getByRole("button", { name: /^Fechar/ }).click();
+    await ficha().waitFor({ state: "hidden" });
+
+    await lista().locator("tbody tr").filter({ hasText: "prova.png" }).click();
+    await ficha().waitFor({ timeout: 20000 });
+    const downloadPng = pagina.context().waitForEvent("download", { timeout: 15000 });
+    const popupPng = pagina.waitForEvent("popup", { timeout: 15000 });
+    const respostaPng = respostaCom("/arquivo/");
+    await ficha().getByRole("button", { name: "Abrir arquivo", exact: true }).click();
+    const janelaPng = await popupPng;
+    const httpPng = await respostaPng;
+    assert.match(httpPng.headers()["content-disposition"] ?? "", /attachment/);
+    assert.match(httpPng.headers()["content-disposition"] ?? "", /prova\.png/);
+    const download = await downloadPng;
+    assert.equal(download.suggestedFilename(), "prova.png");
+    await janelaPng.close().catch(() => {});
+    await ficha().getByRole("button", { name: /^Fechar/ }).click();
+    await ficha().waitFor({ state: "hidden" });
+
+    await lista().locator("tbody tr").filter({ hasText: "vazio" }).click();
+    await ficha().waitFor({ timeout: 20000 });
+    let popups = 0;
+    const contar = () => {
+      popups += 1;
+    };
+    pagina.on("popup", contar);
+    await ficha().getByRole("button", { name: "Abrir arquivo", exact: true }).click();
+    await pagina.getByRole("dialog", { name: "Abrir arquivo" }).getByText("Este certificado não tem arquivo guardado.").waitFor();
+    assert.equal(popups, 0, "a falha abriu um arquivo");
+    pagina.off("popup", contar);
+    await pagina.getByRole("button", { name: "Cancelar", exact: true }).click();
+    await ficha().getByRole("button", { name: /^Fechar/ }).click();
+    await ficha().waitFor({ state: "hidden" });
+  });
+
+  await t.test("a lista sai em CSV e PDF", async () => {
+    await abrirNoGrupo("Cadastros", "Transportadoras", "Transportadoras");
+    const csv = () => lista().getByRole("button", { name: "CSV", exact: true });
+    const pdf = () => lista().getByRole("button", { name: "PDF", exact: true });
+    assert.equal(await csv().getAttribute("aria-disabled"), "true");
+    assert.equal(await pdf().getAttribute("aria-disabled"), "true");
+    await csv().hover();
+    await pagina.getByRole("tooltip").getByText("Preencha um campo do filtro e filtre para exportar.").waitFor();
+    let pediu = false;
+    const ouvir = (pedido) => {
+      if (pedido.url().includes("/csv/") || pedido.url().includes("/pdf/")) pediu = true;
+    };
+    pagina.on("request", ouvir);
+    await csv().focus();
+    await pagina.keyboard.press("Enter");
+    await pagina.waitForTimeout(400);
+    pagina.off("request", ouvir);
+    assert.equal(pediu, false, "a lista sem filtro exportou");
+
+    await campoDoFiltro(lista(), "Nome empresa").fill("PROVA FX NENHUMA");
+    await lista().getByRole("button", { name: "Filtrar", exact: true }).click();
+    await ate(async () => (await csv().getAttribute("aria-disabled")) !== "true", "o filtro não liberou a exportação");
+
+    const pedidoCsv = pagina.waitForRequest((pedido) => pedido.url().includes("/csv/"));
+    const downloadCsv = pagina.waitForEvent("download");
+    await csv().focus();
+    await pagina.keyboard.press("Enter");
+    const urlCsv = (await pedidoCsv).url();
+    const arquivoCsv = await downloadCsv;
+    assert.equal(new URL(urlCsv).searchParams.get("D022_Nome_Empresa"), "PROVA FX NENHUMA");
+    assert.equal(urlCsv.includes("congelada"), false);
+    const textoFiltrado = readFileSync(await arquivoCsv.path(), "utf8");
+
+    await lista().locator("thead [data-fx-rotulo]").filter({ hasText: "Nome empresa" }).click();
+    await ate(async () => (await idsDasColunas()).length > 0 && (await lista().locator("[aria-sort='ascending']").count()) > 0, "a coluna não ordenou");
+    const pedidoOrdem = pagina.waitForRequest((pedido) => pedido.url().includes("/csv/") && pedido.url().includes("ordem="));
+    const downloadOrdem = pagina.waitForEvent("download");
+    await csv().click();
+    const urlOrdem = (await pedidoOrdem).url();
+    const textoOrdenado = readFileSync(await (await downloadOrdem).path(), "utf8");
+    assert.equal(new URL(urlOrdem).searchParams.get("ordem"), "D022_Nome_Empresa");
+    assert.match(urlOrdem, /D022_Nome_Empresa=/);
+
+    const antesDeCongelar = await idsDasColunas();
+    await lista().locator("thead [data-fx-coluna='D022_Bairro']").getByRole("button", { name: "Ações" }).click();
+    await pagina.getByRole("menuitem", { name: "Congelar", exact: true }).click();
+    await ate(async () => (await idsDasColunas())[0] === "D022_Bairro", "a coluna congelada não foi para a esquerda");
+    assert.notDeepEqual(await idsDasColunas(), antesDeCongelar);
+    const pedidoCongelada = pagina.waitForRequest((pedido) => pedido.url().includes("/csv/"));
+    const downloadCongelada = pagina.waitForEvent("download");
+    await csv().click();
+    const urlCongelada = (await pedidoCongelada).url();
+    const textoCongelado = readFileSync(await (await downloadCongelada).path(), "utf8");
+    assert.equal(urlCongelada.includes("congelada"), false);
+    assert.equal(textoCongelado.split("\n")[0], textoOrdenado.split("\n")[0], "a coluna congelada mudou o CSV");
+    assert.equal(textoFiltrado.split("\n")[0], textoCongelado.split("\n")[0]);
+
+    const popupPdf = pagina.waitForEvent("popup");
+    const pedidoPdf = pagina.waitForRequest((pedido) => pedido.url().includes("/pdf/"));
+    await pdf().focus();
+    await pagina.keyboard.press("Enter");
+    const janelaPdf = await popupPdf;
+    const urlPdf = (await pedidoPdf).url();
+    assert.match(urlPdf, /D022_Nome_Empresa=/);
+    assert.match(urlPdf, /ordem=/);
+    await janelaPdf.waitForURL(/blob:/);
+    await janelaPdf.close();
+
+    await aba("Inativas");
+    await pagina.locator("[data-fx-tela-de-lista]:visible").waitFor();
+    assert.equal(await csv().getAttribute("aria-disabled"), "true", "a outra lista exportou sem o filtro obrigatório");
+    await campoDoFiltro(lista(), "Nome empresa").fill("PROVA FX NENHUMA");
+    await lista().getByRole("button", { name: "Filtrar", exact: true }).click();
+    await ate(async () => (await csv().getAttribute("aria-disabled")) !== "true", "o filtro da outra lista não liberou a exportação");
+    const pedidoInativas = pagina.waitForRequest((pedido) => pedido.url().includes("/csv/"));
+    const downloadInativas = pagina.waitForEvent("download");
+    await csv().click();
+    assert.match((await pedidoInativas).url(), /\/lista\/inativas\/csv\//);
+    await downloadInativas;
+
+    await abrirNoGrupo("Vendas", "Orçamentos e pedidos", "Orçamentos");
+    assert.equal(await csv().isEnabled(), true);
+    assert.equal(await pdf().isEnabled(), true);
+    await aba("Pedidos");
+    await pagina.locator("[data-fx-tela-de-lista]:visible").waitFor();
+    const pedidoPedidos = pagina.waitForRequest((pedido) => pedido.url().includes("/csv/"));
+    const downloadPedidos = pagina.waitForEvent("download");
+    await csv().click();
+    assert.match((await pedidoPedidos).url(), /\/fx\/ven\/crm\/lista\/pedidos\/csv\//);
+    await downloadPedidos;
+
+    await pagina.route(/\/csv\//, (route) => route.fulfill({
+      status: 500,
+      contentType: "application/json",
+      body: JSON.stringify({ erro: "falhou a prova" }),
+    }));
+    try {
+      await csv().click();
+      await lista().getByRole("alert").filter({ hasText: "falhou a prova" }).waitFor();
+      assert.equal(await lista().getByRole("button", { name: "Filtrar", exact: true }).isEnabled(), true, "a falha travou a lista");
+    } finally {
+      await pagina.unroute(/\/csv\//);
+    }
+
+    assert.deepEqual(erros, []);
+  });
+});

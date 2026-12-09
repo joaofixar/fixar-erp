@@ -496,13 +496,14 @@ function TituloDaColuna({ coluna, arraste }: { coluna: ColunaDaGrade; arraste?: 
         </button>
       </span>
       {modo &&
+        // A janela do shell começa em z-index 9999. O menu nasce no body, por cima dela.
         createPortal(
           <div
             ref={painel}
             role={modo === "menu" ? "menu" : "group"}
             aria-label={modo === "menu" ? "Ações da coluna " + coluna.rotulo : "Colunas"}
             style={{ top: lugar.top, left: lugar.left }}
-            className="tw:fixed tw:z-30 tw:max-h-[70vh] tw:w-max tw:min-w-44 tw:overflow-auto tw:rounded-md tw:border tw:border-line tw:bg-paper tw:p-1 tw:text-left tw:text-passo tw:font-normal tw:text-ink tw:shadow-flutuante"
+            className="tw:fixed tw:z-[100000] tw:max-h-[70vh] tw:w-max tw:min-w-44 tw:overflow-auto tw:rounded-md tw:border tw:border-line tw:bg-paper tw:p-1 tw:text-left tw:text-passo tw:font-normal tw:text-ink tw:shadow-flutuante"
           >
             {modo === "menu"
               ? itens.map((item) => (

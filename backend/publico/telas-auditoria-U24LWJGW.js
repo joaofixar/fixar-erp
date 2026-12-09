@@ -3,7 +3,7 @@
 import {
   Data,
   Paginacao
-} from "./telas-chunk-AMWEI3JK.js";
+} from "./telas-chunk-6AVKT3K7.js";
 import {
   Aviso,
   Botao,
@@ -23,7 +23,7 @@ import {
   require_react,
   string,
   useQuery
-} from "./telas-chunk-B2LVPH66.js";
+} from "./telas-chunk-ZFESIE6G.js";
 import "./telas-chunk-7CXIVOQO.js";
 import "./telas-chunk-GXE63PAK.js";
 import "./telas-chunk-DX7PXALH.js";

@@ -29,11 +29,13 @@ import { Grade, type AcoesDaColuna, type ColunaDaGrade, type ControleDaGrade } f
 import { Paginacao } from "../componentes/Paginacao";
 import { Tecla } from "../componentes/Tecla";
 import { Vazio } from "../componentes/Vazio";
-import type { CargaDaJanelaLivre } from "../livres/registro";
+import { TELAS_LIVRES, type CargaDaJanelaLivre } from "../livres/registro";
 import { alternarOrdem, arranjoInicial, congelarColuna, definirLargura, descongelarColuna, esconderColuna, larguraDaTela, mostrarColuna, moverColuna, soltarColuna, type ArranjoLocal } from "./arranjo";
 import { GUARDADO, mensagemDe, type CampoDoFiltro, type Coluna, type Comando, type Fonte, type Linha, type Lista, type ValoresDoFiltro } from "./contrato";
 import type { Hospede } from "./hospede";
-import { SessaoTerminada } from "./http";
+import { fonteHttp, SessaoTerminada } from "./http";
+import { Lupa } from "./Lupa";
+import { TelaLivre } from "./TelaLivre";
 import { JanelaDoComando } from "./JanelaDoComando";
 import { JanelaDoFormulario } from "./JanelaDoFormulario";
 import { JanelaLivre } from "./JanelaLivre";
@@ -72,13 +74,16 @@ function vazioDaLista(pedeFiltro: boolean | undefined, filtrado: boolean, limpar
 }
 
 function ControleDoFiltro({ campo, valor }: { campo: CampoDoFiltro; valor: string }) {
+  if (campo.tipo === "busca") {
+    return <Lupa nome={campo.id} rotulo={campo.rotulo} valor={valor} texto="" rota={campo.busca?.rota ?? ""} />;
+  }
   if (campo.tipo === "escolha") return <Escolha opcoes={campo.opcoes ?? []} defaultValue={valor} />;
   if (campo.tipo === "data") return <Intervalo nome={campo.id} />;
   return <Entrada defaultValue={valor} numero={campo.tipo === "numero"} />;
 }
 
 // O atalho do filtro leva o foco para o primeiro campo dele, de qualquer lugar da tela.
-function AtalhoDoFiltro({ filtro }: { filtro: React.RefObject<HTMLFormElement | null> }) {
+function AtalhoDoFiltro({ filtro }: { filtro: React.RefObject<HTMLElement | null> }) {
   useAtalho(
     ATALHOS.filtro,
     () => filtro.current?.querySelector<HTMLElement>("input, [data-slot='select-trigger']")?.focus(),
@@ -98,11 +103,19 @@ type Props = {
   hospede?: Hospede;
   // O registro das janelas livres (edicao "livre"); o mostruário passa o dele.
   janelas?: Record<string, CargaDaJanelaLivre>;
+  // A lupa: escolher a linha devolve o registro e não abre a edição. A faixa não entra.
+  escolha?: (registro: { chave: string; titulo: string }) => void;
 };
 
-// A principal diz quais abas a tela tem. Cada aba carrega quando é aberta pela primeira vez e
-// fica montada depois: o filtro e a página dela continuam lá na volta.
+// A principal diz quais itens a faixa tem. Cada um carrega quando é aberto pela primeira vez e
+// fica montado depois: o filtro e a página dele continuam lá na volta. O item com rota monta
+// a outra tela neste painel; a aba do menu não muda.
 export function TelaDeLista(props: Props) {
+  if (props.escolha) return <ListaDaAba {...props} aba="" />;
+  return <FaixaDaLista {...props} />;
+}
+
+function FaixaDaLista(props: Props) {
   const { fonte } = props;
   // A mesma consulta da primeira página da principal: a resposta vem do que já está guardado.
   const principal = useQuery({
@@ -128,11 +141,24 @@ export function TelaDeLista(props: Props) {
         abas={abas.map((aba) => ({
           id: "aba:" + aba.id,
           rotulo: aba.rotulo,
-          conteudo: abertas.includes(aba.id) ? <ListaDaAba {...props} aba={aba.id} naAba tomarFoco={aba.id !== "" || props.tomarFoco} /> : null,
+          conteudo: abertas.includes(aba.id) ? (
+            aba.rota ? (
+              <TelaMontada rota={aba.rota} hospede={props.hospede} janelas={props.janelas} tomarFoco={aba.id === atual} />
+            ) : (
+              <ListaDaAba {...props} aba={aba.id} naAba tomarFoco={aba.id !== "" || props.tomarFoco} />
+            )
+          ) : null,
         }))}
       />
     </div>
   );
+}
+
+// A tela que o item da faixa aponta. A livre ocupa o painel sem faixa; a de lista traz a faixa dela.
+function TelaMontada({ rota, hospede, janelas, tomarFoco }: { rota: string; hospede?: Hospede; janelas?: Record<string, CargaDaJanelaLivre>; tomarFoco?: boolean }) {
+  const fonte = React.useMemo(() => fonteHttp(rota), [rota]);
+  if (TELAS_LIVRES[rota]) return <TelaLivre rota={rota} fonte={fonte} hospede={hospede} />;
+  return <TelaDeLista fonte={fonte} hospede={hospede} janelas={janelas} tomarFoco={tomarFoco} />;
 }
 
 // A ordenação e o restaurar trocam as linhas. A próxima abertura usa outro número na chave
@@ -173,10 +199,45 @@ function mesmoArranjo(um: ArranjoLocal | null, outro: ArranjoLocal): boolean {
   );
 }
 
-function ListaDaAba({ fonte, aba = "", naAba = false, selo, tomarFoco = true, hospede, janelas }: Props & { naAba?: boolean }) {
+function enderecoDaExportacao(fonte: Fonte, aba: string, tipo: "csv" | "pdf", filtro: ValoresDoFiltro, ordem: string | undefined): string {
+  const valores: Record<string, string> = { ...filtro };
+  if (ordem !== undefined) valores.ordem = ordem;
+  const consulta = new URLSearchParams(valores).toString();
+  const caminho = fonte.id + (aba ? "lista/" + encodeURIComponent(aba) + "/" : "") + tipo + "/";
+  return consulta ? caminho + "?" + consulta : caminho;
+}
+
+async function textoDaFalha(resposta: Response): Promise<string> {
+  const tipo = resposta.headers.get("content-type") ?? "";
+  if (tipo.includes("json")) {
+    const dados: unknown = await resposta.json().catch(() => null);
+    if (typeof dados === "object" && dados !== null && "erro" in dados && typeof dados.erro === "string") return dados.erro;
+  }
+  const texto = await resposta.text().catch(() => "");
+  return texto.trim() || "O servidor respondeu " + resposta.status + ".";
+}
+
+function nomeDoArquivo(resposta: Response, reserva: string): string {
+  const disposicao = resposta.headers.get("content-disposition") ?? "";
+  const estrela = /filename\*=UTF-8''([^;]+)/i.exec(disposicao);
+  if (estrela?.[1]) return decodeURIComponent(estrela[1]);
+  const simples = /filename="([^"]+)"/.exec(disposicao);
+  return simples?.[1] || reserva;
+}
+
+function baixar(blob: Blob, nome: string): void {
+  const url = URL.createObjectURL(blob);
+  const ancora = document.createElement("a");
+  ancora.href = url;
+  ancora.download = nome;
+  ancora.click();
+  URL.revokeObjectURL(url);
+}
+
+function ListaDaAba({ fonte, aba = "", naAba = false, selo, tomarFoco = true, hospede, janelas, escolha }: Props & { naAba?: boolean }) {
   const raiz = React.useRef<HTMLDivElement>(null);
   const { lugar, aoFocar, aoDesfocar } = useEscopoDaTela(raiz);
-  const formularioDoFiltro = React.useRef<HTMLFormElement>(null);
+  const formularioDoFiltro = React.useRef<HTMLDivElement>(null);
   const grade = React.useRef<ControleDaGrade>(null);
   // Para onde o foco vai quando a consulta em andamento chegar.
   const focoAoChegar = React.useRef<"filtro" | "grade" | null>(tomarFoco ? "filtro" : null);
@@ -199,6 +260,8 @@ function ListaDaAba({ fonte, aba = "", naAba = false, selo, tomarFoco = true, ho
   const [aberta, setAberta] = React.useState(false);
   const [marcadas, setMarcadas] = React.useState<ReadonlySet<string>>(new Set());
   const [comandoAberto, setComandoAberto] = React.useState<Comando | null>(null);
+  const [erroDaExportacao, setErroDaExportacao] = React.useState("");
+  const [exportando, setExportando] = React.useState<"csv" | "pdf" | null>(null);
   const guardado = useQueryClient();
 
   // Outro filtro, outra página ou outra ordem das linhas: o que estava marcado não está mais à vista.
@@ -255,11 +318,18 @@ function ListaDaAba({ fonte, aba = "", naAba = false, selo, tomarFoco = true, ho
     [hospede],
   );
 
-  function filtrar(evento: React.FormEvent<HTMLFormElement>) {
-    evento.preventDefault();
+  // Div, não form: a lupa abre esta lista dentro do formulário da ficha, e o navegador
+  // descarta um form aninhado. O botão iria gravar a ficha em vez de filtrar.
+  function aplicarFiltro(raiz: HTMLElement | null) {
+    if (!raiz) return;
     const valores: ValoresDoFiltro = {};
-    for (const [nome, valor] of new FormData(evento.currentTarget)) {
-      if (typeof valor === "string" && valor.trim() !== "") valores[nome] = valor.trim();
+    for (const campo of raiz.querySelectorAll("input, select, textarea")) {
+      if (!(campo instanceof HTMLInputElement || campo instanceof HTMLSelectElement || campo instanceof HTMLTextAreaElement)) continue;
+      if (!campo.name || campo.disabled) continue;
+      if (campo instanceof HTMLInputElement && (!campo.checked && (campo.type === "checkbox" || campo.type === "radio"))) continue;
+      if (campo instanceof HTMLInputElement && (campo.type === "submit" || campo.type === "button" || campo.type === "file")) continue;
+      const valor = campo.value.trim();
+      if (valor !== "") valores[campo.name] = valor;
     }
     focoAoChegar.current = "grade";
     // Filtrar de novo com o mesmo filtro também consulta: é o que a pessoa pediu.
@@ -276,15 +346,46 @@ function ListaDaAba({ fonte, aba = "", naAba = false, selo, tomarFoco = true, ho
   }
 
   function abrir(chave: string) {
-    if (!lista) return;
+    if (!lista || escolha) return;
     const titulo = chave ? lista.janela.editar + " " + chave : lista.janela.incluir;
     if (lista.edicao === "ficha" && hospede) {
       const nome = lista.linhas.find((linha) => (linha.abre ?? linha.chave) === chave)?.titulo;
-      hospede.abrirFicha(chave, nome || titulo);
+      hospede.abrirFicha(chave, nome || titulo, fonte.id);
       return;
     }
     setJanela({ chave, titulo });
     setAberta(true);
+  }
+
+  // A janela do PDF abre no clique, antes da espera: o navegador aceita porque a pessoa pediu.
+  function exportar(tipo: "csv" | "pdf") {
+    if (!lista || exportando) return;
+    if (lista.pedeFiltro && Object.keys(filtro).length === 0) return;
+    const janela = tipo === "pdf" ? window.open("", "_blank") : null;
+    if (tipo === "pdf" && !janela) {
+      setErroDaExportacao("O navegador bloqueou a abertura do PDF.");
+      return;
+    }
+    setErroDaExportacao("");
+    setExportando(tipo);
+    const ordem = ordemPedida !== undefined ? ordemPedida : ordemEmUso || undefined;
+    void fetch(enderecoDaExportacao(fonte, aba, tipo, filtro, ordem), { credentials: "same-origin" })
+      .then(async (resposta) => {
+        if (!resposta.ok) throw new Error(await textoDaFalha(resposta));
+        const blob = await resposta.blob();
+        if (tipo === "pdf" && janela) {
+          const url = URL.createObjectURL(blob);
+          janela.location.href = url;
+          window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
+          return;
+        }
+        baixar(blob, nomeDoArquivo(resposta, lista.titulo + "." + tipo));
+      })
+      .catch((erro: unknown) => {
+        janela?.close();
+        setErroDaExportacao(mensagemDe(erro));
+      })
+      .finally(() => setExportando(null));
   }
 
   function lembrar(corpo: ArranjoLocal | { restaurar: true }) {
@@ -485,19 +586,41 @@ function ListaDaAba({ fonte, aba = "", naAba = false, selo, tomarFoco = true, ho
         className={"tw:relative tw:flex tw:h-full tw:min-h-0 tw:flex-col tw:gap-2 tw:bg-paper " + (naAba ? "tw:pb-1" : "tw:p-3")}
       >
         <Barra ladoDireito={selo && <span className="tw:rounded-sm tw:bg-accent-soft tw:px-1.5 tw:text-cromado-rotulo tw:text-accent">{selo}</span>}>
-          <Botao
-            variante="primario"
-            atalho={ATALHOS.incluir}
-            disabled={!lista.incluir.permitido}
-            motivo={lista.incluir.motivo}
-            onClick={() => abrir("")}
-          >
-            Incluir
-          </Botao>
+          {!escolha && (
+            <Botao
+              variante="primario"
+              atalho={ATALHOS.incluir}
+              disabled={!lista.incluir.permitido}
+              motivo={lista.incluir.motivo}
+              onClick={() => abrir("")}
+            >
+              Incluir
+            </Botao>
+          )}
           <Botao atalho={ATALHOS.atualizar} onClick={atualizar}>
             Atualizar
           </Botao>
-          {comandos.map((comando) => {
+          {!escolha && (
+            <>
+              <Botao
+                disabled={(lista.pedeFiltro && !filtrado) || exportando !== null}
+                motivo={lista.pedeFiltro && !filtrado ? "Preencha um campo do filtro e filtre para exportar." : undefined}
+                aria-busy={exportando === "csv" || undefined}
+                onClick={() => exportar("csv")}
+              >
+                CSV
+              </Botao>
+              <Botao
+                disabled={(lista.pedeFiltro && !filtrado) || exportando !== null}
+                motivo={lista.pedeFiltro && !filtrado ? "Preencha um campo do filtro e filtre para exportar." : undefined}
+                aria-busy={exportando === "pdf" || undefined}
+                onClick={() => exportar("pdf")}
+              >
+                PDF
+              </Botao>
+            </>
+          )}
+          {!escolha && comandos.map((comando) => {
             const naSelecao = comando.onde === "selecao";
             const semLinha = naSelecao && marcadasAVista.length === 0;
             return (
@@ -515,32 +638,39 @@ function ListaDaAba({ fonte, aba = "", naAba = false, selo, tomarFoco = true, ho
         </Barra>
 
         {lista.filtros.length > 0 && (
-          <form
+          <div
             key={limpezas}
             ref={formularioDoFiltro}
-            onSubmit={filtrar}
+            role="form"
             aria-label="Filtro"
+            onKeyDown={(evento) => {
+              if (evento.key !== "Enter") return;
+              evento.preventDefault();
+              evento.stopPropagation();
+              aplicarFiltro(formularioDoFiltro.current);
+            }}
             className="tw:flex tw:shrink-0 tw:flex-wrap tw:items-end tw:gap-x-3 tw:gap-y-2 tw:rounded-lg tw:border tw:border-line tw:bg-header tw:px-2.5 tw:py-2"
           >
             {lista.filtros.map((campo) => (
-              <Campo key={campo.id} nome={campo.id} rotulo={campo.rotulo} className={campo.tipo === "data" ? "tw:w-auto" : "tw:w-52"}>
+              <Campo key={campo.id} nome={campo.id} rotulo={campo.rotulo} className={campo.tipo === "data" ? "tw:w-auto" : campo.tipo === "busca" ? "tw:w-80" : "tw:w-52"}>
                 <ControleDoFiltro campo={campo} valor={filtro[campo.id] ?? ""} />
               </Campo>
             ))}
             <div className="tw:ml-auto tw:flex tw:items-center tw:gap-1.5">
               <AtalhoDoFiltro filtro={formularioDoFiltro} />
-              <Botao type="submit">
+              <Botao type="button" onClick={() => aplicarFiltro(formularioDoFiltro.current)}>
                 Filtrar
               </Botao>
-              <Botao onClick={limpar} disabled={!filtrado} motivo="Nenhum filtro aplicado.">
+              <Botao type="button" onClick={limpar} disabled={!filtrado} motivo="Nenhum filtro aplicado.">
                 Limpar
               </Botao>
             </div>
-          </form>
+          </div>
         )}
 
         {falha && <Aviso tom="erro">{falha}</Aviso>}
         {erroDoArranjo && <Aviso tom="erro">{erroDoArranjo}</Aviso>}
+        {erroDaExportacao && <Aviso tom="erro">{erroDaExportacao}</Aviso>}
 
         <Grade
           controle={grade}
@@ -550,7 +680,14 @@ function ListaDaAba({ fonte, aba = "", naAba = false, selo, tomarFoco = true, ho
           total={lista.total}
           primeira={(lista.pagina - 1) * lista.porPagina}
           ocupada={carregando}
-          aoAbrir={(linha) => abrir(lista.linhas.find((lida) => lida.chave === linha.chave)?.abre ?? linha.chave)}
+          aoAbrir={(linha) => {
+            if (escolha) {
+              const original = lista.linhas.find((lida) => lida.chave === linha.chave);
+              escolha({ chave: linha.chave, titulo: original?.titulo || linha.chave });
+              return;
+            }
+            abrir(lista.linhas.find((lida) => lida.chave === linha.chave)?.abre ?? linha.chave);
+          }}
           marcadas={marca ? marcadas : undefined}
           aoMarcar={marca ? marcar : undefined}
           aoSoltar={(id, indice) => aplicar(soltarColuna(vigente, id, indice))}
@@ -571,49 +708,53 @@ function ListaDaAba({ fonte, aba = "", naAba = false, selo, tomarFoco = true, ho
           )}
         </div>
 
-        <JanelaDoComando
-          fonte={fonte}
-          chave=""
-          chaves={comandoAberto?.onde === "selecao" ? marcadasAVista : undefined}
-          aba={aba}
-          comando={comandoAberto}
-          aoFechar={() => setComandoAberto(null)}
-          aoConcluir={() => {
-            setComandoAberto(null);
-            setMarcadas(new Set());
-            focoAoChegar.current = "grade";
-            // Todas as listas da tela: o que saiu desta aba pode entrar em outra.
-            void guardado.invalidateQueries({ queryKey: GUARDADO.lista(fonte) });
-          }}
-        />
-
-        {lista.edicao === "livre" ? (
-          // A janela livre monta a própria Janela, então só entra na página enquanto está aberta.
-          aberta &&
-          janela && (
-            <JanelaLivre
-              rota={fonte.id}
+        {!escolha && (
+          <>
+            <JanelaDoComando
               fonte={fonte}
-              chave={janela.chave}
+              chave=""
+              chaves={comandoAberto?.onde === "selecao" ? marcadasAVista : undefined}
               aba={aba}
-              titulo={janela.titulo}
-              aoFechar={() => setAberta(false)}
-              janelas={janelas}
+              comando={comandoAberto}
+              aoFechar={() => setComandoAberto(null)}
+              aoConcluir={() => {
+                setComandoAberto(null);
+                setMarcadas(new Set());
+                focoAoChegar.current = "grade";
+                // Todas as listas da tela: o que saiu desta aba pode entrar em outra.
+                void guardado.invalidateQueries({ queryKey: GUARDADO.lista(fonte) });
+              }}
             />
-          )
-        ) : (
-          <JanelaDoFormulario
-            fonte={fonte}
-            aberta={aberta}
-            chave={janela?.chave ?? ""}
-            titulo={janela?.titulo ?? ""}
-            largura={lista.janela.largura}
-            aoFechar={() => setAberta(false)}
-            aoGravar={() => {
-              setAberta(false);
-              atualizar();
-            }}
-          />
+
+            {lista.edicao === "livre" ? (
+              // A janela livre monta a própria Janela, então só entra na página enquanto está aberta.
+              aberta &&
+              janela && (
+                <JanelaLivre
+                  rota={fonte.id}
+                  fonte={fonte}
+                  chave={janela.chave}
+                  aba={aba}
+                  titulo={janela.titulo}
+                  aoFechar={() => setAberta(false)}
+                  janelas={janelas}
+                />
+              )
+            ) : (
+              <JanelaDoFormulario
+                fonte={fonte}
+                aberta={aberta}
+                chave={janela?.chave ?? ""}
+                titulo={janela?.titulo ?? ""}
+                largura={lista.janela.largura}
+                aoFechar={() => setAberta(false)}
+                aoGravar={() => {
+                  setAberta(false);
+                  atualizar();
+                }}
+              />
+            )}
+          </>
         )}
       </div>
     </LugarDosAtalhosProvider>

@@ -53,8 +53,10 @@ function telasDaRaiz(raiz: string): HTMLElement[] {
 }
 
 const desktop: DesktopDasTelas = {
-  abrirFicha(no, chave, titulo) {
-    const rota = no.getAttribute("data-fx-tela") ?? "";
+  abrirFicha(no, chave, titulo, rotaInformada?: string) {
+    // A faixa monta outra tela no miolo: a ficha é da tela de destino, e a aba que volta
+    // a ser visível continua sendo a que o menu abriu.
+    const rota = rotaInformada || no.getAttribute("data-fx-tela") || "";
     // O registro que já tem ficha aberta volta para a frente: um registro, uma ficha.
     const pedida = chave === "" ? undefined : pedidas.get(rota + "?" + chave);
     if (pedida && indiceDaAba(pedida) >= 0) {

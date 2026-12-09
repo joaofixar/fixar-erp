@@ -39,3 +39,9 @@ A primeira tela real são duas, Clientes e Fornecedores, sobre a mesma D024 do H
 - `testes/clientes-e-fornecedores-no-desktop.mjs` faz o percurso no navegador contra a Base local e apaga o que criou. `backend/testes/clientes-e-fornecedores.php` cobre o contrato sem banco.
 
 A resposta em HTML foi tirada pelo ADR 0022. Toda tela desenha em React, e o pedido sem `formato=json` recebe só o nó da tela.
+
+## Emenda (2026-12-09): a janela genérica não cresce
+
+Isto substitui o critério de tamanho do terceiro parágrafo. Quem edita na janela genérica (`edicao: 'janela'`) fica no formulário chapado: sem seção, sem `quando`, sem `dependeDe`, sem `calcula` e sem comando. A tela genérica que precisa de algum desses edita em ficha, mesmo com poucos campos. A janela livre fica de fora, porque desenha a si mesma: o C.R.M. tem seções e comandos.
+
+A alternativa era ensinar a janela genérica a desenhar o mesmo que a ficha, para o cadastro curto continuar flutuando sobre a lista. Seriam dois desenhos do mesmo formulário. A janela genérica permanece o formulário chapado.
