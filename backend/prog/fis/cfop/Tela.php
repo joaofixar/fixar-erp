@@ -8,7 +8,7 @@ use Fx\Framework\Tela\Base;
 
 /**
  * CFOP (D006), de prog/fis/fis001: a lista nas abas por tipo (tab.php:16-26) e a ficha
- * (fis001form01). As abas Regras venda e Regras compra entram quando as telas delas vierem.
+ * (fis001form01). A aba Regras compra entra quando a tela dela vier.
  * O FIS001::duplicar_fis001form01 não tem chamador no legado e não veio.
  */
 final class Tela extends Base
@@ -43,7 +43,7 @@ final class Tela extends Base
     public function abasDaLista(): array
     {
         return array_map(static fn (array $tipo): string => $tipo[0], Grade::TIPOS)
-            + array('geral' => 'Geral', 'inativas' => 'Inativas');
+            + array('geral' => 'Geral', 'inativas' => 'Inativas', 'regrasvenda' => array('rotulo' => 'Regras venda', 'tela' => 'fis/regrasvenda'));
     }
 
     public function gradeDaAba(string $nome, Contexto $contexto): ?Definicao
