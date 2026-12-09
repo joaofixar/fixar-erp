@@ -33,8 +33,9 @@ final class Situacao
         }
         $quantas = count($ids);
         if ($ativo === 'N' && !$confirmado) {
-            return array('ok' => false, 'confirmar' => ($quantas === 1 ? 'Inativar 1 transportadora? Ela sai' : 'Inativar ' . $quantas . ' transportadoras? Elas saem')
-                . ' da lista e voltam pela aba Inativas.');
+            return array('ok' => false, 'confirmar' => $quantas === 1
+                ? 'Inativar 1 transportadora? Ela sai da lista e volta pela aba Inativas.'
+                : 'Inativar ' . $quantas . ' transportadoras? Elas saem da lista e voltam pela aba Inativas.');
         }
 
         $antes = array();

@@ -64,7 +64,7 @@ $inativar = static function (array $post, BancoFalso $banco, string $nome = 'ina
 
 $banco = $duas();
 $resposta = $inativar(array('chaves' => array('10', '11')), $banco);
-exigir(($resposta['confirmar'] ?? '') !== '' && $banco->passos === array(), 'inativar pergunta antes e nao grava nada');
+exigir(($resposta['confirmar'] ?? '') === 'Inativar 2 transportadoras? Elas saem da lista e voltam pela aba Inativas.' && $banco->passos === array(), 'inativar pergunta antes e nao grava nada');
 
 $banco = $duas();
 $resposta = $inativar(array('chaves' => array('10', '11'), 'confirmado' => 'S'), $banco);
