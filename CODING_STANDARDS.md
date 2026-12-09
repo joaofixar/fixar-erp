@@ -105,6 +105,13 @@ Tela nova é React com o UI SDK, em `frontend/src/desktop/` (ADR 0019).
 - Mudança na ficha, no contrato ou em `backend/prog/cad/d024/` roda `php backend/testes/clientes-e-fornecedores.php` e, com a Base local no ar, `node --test testes/clientes-e-fornecedores-no-desktop.mjs`. O segundo grava na Base local e apaga o que criou.
 - Teste de navegador carrega o Playwright e o jsdom por `testes/apoio/dependencias.mjs`, na versão do `frontend/package-lock.json`.
 
+## SQL
+
+- SQL novo que leva um valor de fora (do pedido, de um arquivo ou de outra tabela) usa `?`, com os valores separados: `$banco->consultar('... WHERE D024_Id = ? AND D024_Nome LIKE ?', array($id, $nome))`, e o mesmo em `executar`. O banco recebe o valor à parte do comando, então não há escape a esquecer. `null` vira `NULL`. O `LIMIT` não aceita `?`: ali vai um `(int)`.
+- Nome de tabela ou de coluna não cabe em `?`: só entra o que a própria tela declara, nunca o que veio no pedido.
+- O SQL que se monta em pedaços (o filtro da grade, o `SET` da gravação, os passos das `Regras`) continua com `Literal::texto`, ou com o id conferido por `ctype_digit` antes de entrar. Não juntar no SQL um valor de fora sem um dos dois.
+- No teste, o `BancoFalso` guarda o SQL com os valores já postos: o `ultima()` e o `quando()` leem o comando final, como antes.
+
 ## sistema-legado/
 
 `sistema-legado/` é referência local, igual na máquina de cada dev, e fica de fora do git de propósito. Ler um arquivo de lá para entender o comportamento atual.

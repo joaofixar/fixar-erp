@@ -59,8 +59,9 @@ final class BancoFalso implements Conexao
         return '';
     }
 
-    public function consultar(string $sql): array|false
+    public function consultar(string $sql, array $valores = array()): array|false
     {
+        $sql = self::comValores($sql, $valores);
         $this->consultas[] = $sql;
         foreach ($this->regras as [$padrao, $resposta]) {
             if (is_string($padrao) ? str_contains($sql, $padrao) : $padrao($sql)) {
@@ -70,8 +71,9 @@ final class BancoFalso implements Conexao
         return $this->padrao;
     }
 
-    public function executar(string $sql): string|false
+    public function executar(string $sql, array $valores = array()): string|false
     {
+        $sql = self::comValores($sql, $valores);
         foreach ($this->recusar as $trecho) {
             if (str_contains($sql, $trecho)) {
                 return false;
@@ -79,6 +81,27 @@ final class BancoFalso implements Conexao
         }
         $this->passos[] = $sql;
         return $this->id;
+    }
+
+    /**
+     * O SQL com cada ? trocado pelo valor como literal: as regras e os exigir leem o comando final.
+     * shortcut: troca todo ?, também um dentro de aspas no SQL; o SQL com valores não deve ter ? literal.
+     */
+    public static function comValores(string $sql, array $valores): string
+    {
+        if ($valores === array()) {
+            return $sql;
+        }
+        $valores = array_values($valores);
+        $partes = explode('?', $sql);
+        if (count($partes) - 1 !== count($valores)) {
+            throw new \LogicException('SQL com ' . (count($partes) - 1) . ' ? e ' . count($valores) . ' valor(es): ' . $sql);
+        }
+        $montado = array_shift($partes);
+        foreach ($partes as $i => $resto) {
+            $montado .= ($valores[$i] === null ? 'NULL' : \Fx\Framework\Literal::texto((string) $valores[$i])) . $resto;
+        }
+        return $montado;
     }
 
     public function erro(): string

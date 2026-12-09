@@ -9,9 +9,9 @@ final class Mysqli implements Conexao
         \mysqli_report(MYSQLI_REPORT_OFF);
     }
 
-    public function consultar(string $sql): array|false
+    public function consultar(string $sql, array $valores = array()): array|false
     {
-        $resultado = $this->conexao->query($sql);
+        $resultado = $this->rodar($sql, $valores);
         if ($resultado === false) {
             return false;
         }
@@ -23,12 +23,26 @@ final class Mysqli implements Conexao
         return is_array($linhas) ? $linhas : array();
     }
 
-    public function executar(string $sql): string|false
+    public function executar(string $sql, array $valores = array()): string|false
     {
-        if ($this->conexao->query($sql) === false) {
+        $resultado = $this->rodar($sql, $valores);
+        if ($resultado === false) {
             return false;
         }
+        if ($resultado instanceof \mysqli_result) {
+            $resultado->free();
+        }
         return (string) $this->conexao->insert_id;
+    }
+
+    /** Sem valores, o SQL vai como veio (as chamadas de antes); com valores, preparado. */
+    private function rodar(string $sql, array $valores): \mysqli_result|bool
+    {
+        if ($valores === array()) {
+            return $this->conexao->query($sql);
+        }
+        $texto = array_map(static fn ($valor) => $valor === null ? null : (string) $valor, array_values($valores));
+        return $this->conexao->execute_query($sql, $texto);
     }
 
     public function erro(): string
