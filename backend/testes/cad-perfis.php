@@ -51,7 +51,7 @@ $acessos = static fn (array $c030 = array(), int $naLista = 1): BancoFalso => $p
     ->quando('FROM C029', array(array('C030_Acesso_Liberado' => 'S', 'C029_Id' => '12', 'C029_Grupo' => 'CADASTRO', 'C029_Descricao_Acesso' => 'Clientes')));
 
 [, $ficha] = pedirJson('cad', 'perfis', 'form', 'acaoId=5', permissoes: array(84), banco: $perfil());
-exigir(array_column($ficha['filhas'] ?? array(), 'id') === array('menu', 'acoes') && ($ficha['filhas'][0]['rota'] ?? '') === '/fx/cad/perfis/filha/menu/5/', 'a ficha do perfil tem as abas Acessos: ' . json_encode($ficha['filhas'] ?? null));
+exigir(array_column($ficha['filhas'] ?? array(), 'id') === array('menu', 'acoes', 'relatorios') && ($ficha['filhas'][0]['rota'] ?? '') === '/fx/cad/perfis/filha/menu/5/', 'a ficha do perfil tem as abas Acessos: ' . json_encode($ficha['filhas'] ?? null));
 
 [$status, $lista, $banco] = pedirJson('cad', 'perfis', 'filha/menu/5', 'C029_Grupo=cad', permissoes: array(84), banco: $acessos());
 $sql = $banco->ultima('FROM C029');
@@ -83,3 +83,16 @@ exigir(($r['erro'] ?? '') === Marcacao::NAO_ACHADO && $banco->passos === array()
 exigir($status === 403 && $banco->passos === array(), 'sem a C029 84 não grava');
 [$status, , $banco] = pedirJson('cad', 'perfis', 'filha/menu/6/marcar', post: array('chave' => '12', 'valor' => 'S'), envio: true, permissoes: array(84), banco: (new BancoFalso()));
 exigir($status === 404 && $banco->passos === array(), 'o perfil tem de existir');
+
+// Ticket 07: Resumos/Relatórios (cad032GridResumosRelatorios), a mesma marcação na C028 × C027.
+$relatorios = static fn (array $c028 = array()): BancoFalso => $perfil()
+    ->quando('COUNT(*)', array(array('COUNT(*)' => '1')))
+    ->quando('FROM C028 WHERE', $c028)
+    ->quando('FROM C027', array(array('C028_Acesso_Liberado' => null, 'C027_Id' => '3', 'C027_Descricao_Acesso' => 'Resumo de vendas')));
+[$status, $lista, $banco] = pedirJson('cad', 'perfis', 'filha/relatorios/5', permissoes: array(84), banco: $relatorios());
+exigir($status === 200 && array_column($lista['colunas'], 'id') === array('C028_Acesso_Liberado', 'C027_Id', 'C027_Descricao_Acesso') && ($lista['colunas'][0]['marcacao'] ?? false) === true, 'a lista dos resumos e relatórios, com a caixa: ' . json_encode($lista['colunas'] ?? $lista));
+exigir(str_contains($banco->ultima('FROM C027'), "LEFT JOIN C028 ON C028_C027_Id = C027_Id AND C028_C021_Id = '5'") && ($lista['linhas'][0]['titulo'] ?? '') === 'Resumo de vendas', 'todos os relatórios, com a linha do perfil quando existe: ' . $banco->ultima('FROM C027'));
+[, $r, $banco] = pedirJson('cad', 'perfis', 'filha/relatorios/5/marcar', post: array('chave' => '3', 'valor' => 'S'), envio: true, permissoes: array(84), banco: $relatorios());
+exigir(($r['ok'] ?? null) === true && ($banco->passos[0] ?? '') === "INSERT INTO C028 (C028_C027_Id, C028_C021_Id, C028_Id_Perfil, C028_Acesso_Liberado) VALUES ('3', '5', '5', 'S')" && str_contains($banco->passos[2] ?? '', "'C028'"), 'sem linha, inclui na C028 e audita: ' . json_encode($banco->passos));
+[, $r, $banco] = pedirJson('cad', 'perfis', 'filha/relatorios/5/marcar', post: array('chave' => '3', 'valor' => 'N'), envio: true, permissoes: array(84), banco: $relatorios(array(array('C028_Id' => '9'))));
+exigir(($r['ok'] ?? null) === true && ($banco->passos[0] ?? '') === "UPDATE C028 SET C028_Acesso_Liberado = 'N' WHERE C028_Id = '9'", 'com linha, altera: ' . json_encode($banco->passos));
