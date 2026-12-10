@@ -7,7 +7,7 @@ import { Botao } from "../componentes/Botao";
 import { Campo } from "../componentes/Campo";
 import { Janela, useJanela } from "../componentes/Janela";
 import { mensagemDe, type Comando, type Fonte } from "./contrato";
-import { ControleDoCampo } from "./ControleDoCampo";
+import { ControleDoCampo, dicaDoCampo } from "./ControleDoCampo";
 
 type Props = {
   fonte: Fonte;
@@ -110,7 +110,7 @@ export function JanelaDoComando({ fonte, chave, chaves, aba, comando, aoFechar, 
           <Aviso tom="atencao">{pergunta}</Aviso>
         ) : (
           comando?.campos?.map((campo) => (
-            <Campo key={campo.id} nome={campo.id} rotulo={campo.rotulo} erro={erros[campo.id]}>
+            <Campo key={campo.id} nome={campo.id} rotulo={campo.rotulo} erro={erros[campo.id]} descricao={dicaDoCampo(campo, chave !== "")}>
               <ControleDoCampo
                 campo={campo}
                 aoMudar={() => setErros(({ [campo.id]: _corrigido, ...outros }) => outros)}

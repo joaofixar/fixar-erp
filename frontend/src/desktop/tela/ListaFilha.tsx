@@ -10,7 +10,7 @@ import { Aviso } from "../componentes/Aviso";
 import { Botao } from "../componentes/Botao";
 import { Campo } from "../componentes/Campo";
 import { GUARDADO, mensagemDe, type Fonte, type Formulario, type Gravacao } from "./contrato";
-import { ControleDoCampo } from "./ControleDoCampo";
+import { ControleDoCampo, dicaDoCampo } from "./ControleDoCampo";
 import { TelaDeLista } from "./TelaDeLista";
 
 export type Filha = NonNullable<Formulario["filhas"]>[number];
@@ -105,7 +105,7 @@ function FormularioAoLado({ fonte, chave, aoTerminar }: { fonte: Fonte; chave: s
             campo.tipo === "oculto" ? (
               <input key={campo.id} type="hidden" name={campo.id} defaultValue={campo.valor} />
             ) : (
-              <Campo key={campo.id} nome={campo.id} rotulo={campo.rotulo} obrigatorio={campo.obrigatorio} erro={erros[campo.id]} descricao={campo.descricao}>
+              <Campo key={campo.id} nome={campo.id} rotulo={campo.rotulo} obrigatorio={campo.obrigatorio} erro={erros[campo.id]} descricao={dicaDoCampo(campo, dados.chave !== "")}>
                 <ControleDoCampo
                   campo={campo}
                   exigir={false}
