@@ -6,6 +6,11 @@ import { arquivoDeExemplo } from "./arquivo-de-exemplo";
 
 const espera = (ms: number) => new Promise((resolver) => window.setTimeout(resolver, ms));
 
+// O mostruário não tem a rota de uso único do servidor: o texto abre na aba, como o arquivo abriria.
+function rotaDeExemplo(texto: string): string {
+  return URL.createObjectURL(new Blob([texto], { type: "text/plain;charset=utf-8" }));
+}
+
 type Cliente = {
   id: number;
   nome: string;
@@ -176,6 +181,7 @@ export function clientes(): Fonte {
         { id: "contatos", rotulo: "Contatos", rota: cliente ? rotaDaFilha("contatos", cliente) : "", habilitada: !!cliente, edicao: "janela" },
         { id: "emails", rotulo: "E-mails", rota: cliente ? rotaDaFilha("emails", cliente) : "", habilitada: !!cliente, edicao: "aoLado" },
       ],
+      comandos: cliente ? [{ nome: "abrir", rotulo: "Abrir arquivo", permitido: { permitido: true } }] : undefined,
       cabecalho: cliente
         ? {
             titulo: cliente.nome,
@@ -324,6 +330,11 @@ export function clientes(): Fonte {
     },
     async comando(nome: string, chave: string, dados: Record<string, string> = {}, chaves: string[] = []): Promise<Gravacao> {
       await espera(200);
+      if (nome === "abrir") {
+        const cliente = todos.find((item) => String(item.id) === chave);
+        if (!cliente) return { ok: false, geral: "Registro não encontrado." };
+        return { ok: true, chave, arquivo: { nome: cliente.nome + ".txt", rota: rotaDeExemplo("Ficha de " + cliente.nome + "\n") } };
+      }
       if (nome === "inativar") {
         const marcados = todos.filter((item) => chaves.includes(String(item.id)));
         if (marcados.length === 0) return { ok: false, geral: "Marque ao menos uma linha." };

@@ -14002,42 +14002,134 @@ function ControleDoCampo({ campo, opcoes = campo.opcoes ?? [], exigir = true, pl
 // src/desktop/tela/JanelaDoComando.tsx
 var React = __toESM(require_react(), 1);
 var import_jsx_runtime2 = __toESM(require_jsx_runtime(), 1);
+function prepararAba(aba) {
+  try {
+    aba.document.title = "Aguarde…";
+    aba.document.body.textContent = "Aguarde…";
+  } catch {
+  }
+}
+function reservarAbaDoComando(comando) {
+  if (comando.campos?.length) return null;
+  const aba = window.open("about:blank", "_blank");
+  if (aba) prepararAba(aba);
+  return aba;
+}
+function fecharSeEmBranco(aba) {
+  if (!aba || aba.closed) return;
+  let emBranco = false;
+  try {
+    const href = aba.location.href;
+    emBranco = href === "about:blank" || href === "";
+  } catch {
+    emBranco = false;
+  }
+  if (!emBranco) return;
+  aba.close();
+  window.focus();
+}
 function Cancelar() {
   const janela = useJanela();
   return /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Botao, { onClick: janela.pedirFechamento, children: "Cancelar" });
 }
-function JanelaDoComando({ fonte, chave, chaves, aba, comando, aoFechar, aoConcluir }) {
+function JanelaDoComando({ fonte, chave, chaves, aba, abaDoArquivo, comando, aoFechar, aoConcluir }) {
   const idDoFormulario = React.useId();
   const [erros, setErros] = React.useState({});
   const [geral, setGeral] = React.useState("");
   const [pergunta, setPergunta] = React.useState("");
   const [enviando, setEnviando] = React.useState(false);
+  const [entrega, setEntrega] = React.useState(null);
   const enviado = React.useRef({});
-  async function enviar(dados) {
-    if (!comando || !fonte.comando || enviando) return;
+  const abaAberta = React.useRef(null);
+  const pedido = React.useRef(0);
+  function soltarAba() {
+    const aberta = abaAberta.current;
+    abaAberta.current = null;
+    fecharSeEmBranco(aberta);
+  }
+  function tomarAba(abaDoClique, doGesto) {
+    if (abaAberta.current && !abaAberta.current.closed) return;
+    const doClique = abaDoClique && !abaDoClique.closed ? abaDoClique : null;
+    const nova = doClique ?? (doGesto ? window.open("about:blank", "_blank") : null);
+    if (nova && !doClique) prepararAba(nova);
+    abaAberta.current = nova;
+  }
+  function abrirRota(rota) {
+    const reservada = abaAberta.current;
+    abaAberta.current = null;
+    if (reservada && !reservada.closed) {
+      try {
+        reservada.location.href = rota;
+        return true;
+      } catch {
+        fecharSeEmBranco(reservada);
+      }
+    } else {
+      fecharSeEmBranco(reservada);
+    }
+    return window.open(rota, "_blank") !== null;
+  }
+  async function enviar(dados, abaDoClique, doGesto) {
+    if (!comando || !fonte.comando || doGesto && enviando) {
+      fecharSeEmBranco(abaDoClique);
+      return;
+    }
+    const id = ++pedido.current;
+    tomarAba(abaDoClique, doGesto);
     setEnviando(true);
     setGeral("");
+    setEntrega(null);
     try {
       const resultado = await fonte.comando(comando.nome, chave, aba ? { ...dados, aba } : dados, chaves);
+      if (pedido.current !== id) return;
       if (resultado.ok) {
+        const arquivo = resultado.arquivo;
+        if (arquivo && arquivo.rota !== "") {
+          if (abrirRota(arquivo.rota)) {
+            aoConcluir(resultado.chave);
+            return;
+          }
+          setEntrega({ nome: arquivo.nome, rota: arquivo.rota, chave: resultado.chave });
+          setEnviando(false);
+          return;
+        }
+        soltarAba();
         aoConcluir(resultado.chave);
         return;
       }
+      soltarAba();
       enviado.current = dados;
       setErros(resultado.erros ?? {});
       setGeral(resultado.geral ?? "");
       setPergunta(resultado.confirmar ?? "");
     } catch (erro) {
+      if (pedido.current !== id) return;
+      soltarAba();
       setGeral(mensagemDe(erro));
     }
     setEnviando(false);
+  }
+  function fechar() {
+    soltarAba();
+    if (entrega) aoConcluir(entrega.chave);
+    else aoFechar();
+  }
+  function abrirPeloNome() {
+    if (!entrega) return;
+    if (window.open(entrega.rota, "_blank") === null) return;
+    aoConcluir(entrega.chave);
   }
   React.useEffect(() => {
     setErros({});
     setGeral("");
     setPergunta("");
     setEnviando(false);
-    if (comando && !comando.campos?.length) void enviar({});
+    setEntrega(null);
+    if (comando && !comando.campos?.length) void enviar({}, abaDoArquivo, false);
+    return () => {
+      pedido.current += 1;
+      soltarAba();
+    };
   }, [comando]);
   function submeter(evento) {
     evento.preventDefault();
@@ -14045,24 +14137,24 @@ function JanelaDoComando({ fonte, chave, chaves, aba, comando, aoFechar, aoConcl
     for (const [nome, valor] of new FormData(evento.currentTarget)) {
       if (typeof valor === "string") dados[nome] = valor;
     }
-    void enviar(dados);
+    void enviar(dados, null, true);
   }
   return /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
     Janela,
     {
       aberta: comando !== null,
       titulo: comando?.rotulo ?? "",
-      aoFechar,
+      aoFechar: fechar,
       rodape: /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)(import_jsx_runtime2.Fragment, { children: [
         /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Cancelar, {}),
-        pergunta ? /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
+        entrega ? null : pergunta ? /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
           Botao,
           {
             autoFocus: true,
             variante: "perigo",
             disabled: enviando,
             "aria-busy": enviando || void 0,
-            onClick: () => void enviar({ ...enviado.current, confirmado: "S" }),
+            onClick: () => void enviar({ ...enviado.current, confirmado: "S" }, null, true),
             children: "Confirmar"
           }
         ) : (
@@ -14070,17 +14162,14 @@ function JanelaDoComando({ fonte, chave, chaves, aba, comando, aoFechar, aoConcl
           comando?.campos?.length ? /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Botao, { type: "submit", form: idDoFormulario, variante: "primario", disabled: enviando, "aria-busy": enviando || void 0, children: "Continuar" }) : null
         )
       ] }),
-      children: /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("form", { id: idDoFormulario, onSubmit: submeter, className: "tw:flex tw:flex-col tw:gap-3", children: [
+      children: /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("form", { id: idDoFormulario, onSubmit: submeter, className: "tw:flex tw:flex-col tw:gap-3", children: entrega ? /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)(Aviso, { tom: "info", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { className: "tw:mb-2 tw:block", children: "O navegador bloqueou a aba." }),
+        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Botao, { type: "button", variante: "primario", autoFocus: true, onClick: abrirPeloNome, children: entrega.nome })
+      ] }) : /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)(import_jsx_runtime2.Fragment, { children: [
         geral && /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Aviso, { tom: "erro", children: geral }),
-        pergunta ? /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Aviso, { tom: "atencao", children: pergunta }) : comando?.campos?.map((campo) => /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Campo, { nome: campo.id, rotulo: campo.rotulo, erro: erros[campo.id], descricao: dicaDoCampo(campo, chave !== ""), children: /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
-          ControleDoCampo,
-          {
-            campo,
-            aoMudar: () => setErros(({ [campo.id]: _corrigido, ...outros }) => outros)
-          }
-        ) }, campo.id)),
+        pergunta ? /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Aviso, { tom: "atencao", children: pergunta }) : comando?.campos?.map((campo) => /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Campo, { nome: campo.id, rotulo: campo.rotulo, erro: erros[campo.id], descricao: dicaDoCampo(campo, chave !== ""), children: /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(ControleDoCampo, { campo, aoMudar: () => setErros(({ [campo.id]: _corrigido, ...outros }) => outros) }) }, campo.id)),
         enviando && !comando?.campos?.length && !pergunta && /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("p", { className: "tw:text-muted", children: "Conferindo…" })
-      ] })
+      ] }) })
     }
   );
 }
@@ -17300,6 +17389,7 @@ function ListaDaAba({ fonte, aba = "", naAba = false, selo, tomarFoco = true, ho
   const [aberta, setAberta] = React7.useState(false);
   const [marcadas, setMarcadas] = React7.useState(/* @__PURE__ */ new Set());
   const [comandoAberto, setComandoAberto] = React7.useState(null);
+  const [abaDoArquivo, setAbaDoArquivo] = React7.useState(null);
   const guardado2 = useQueryClient();
   const [pendentes, setPendentes] = React7.useState(/* @__PURE__ */ new Map());
   const [erroDaMarcacao, setErroDaMarcacao] = React7.useState("");
@@ -17626,7 +17716,10 @@ function ListaDaAba({ fonte, aba = "", naAba = false, selo, tomarFoco = true, ho
                 variante: comando.perigo ? "perigo" : "padrao",
                 disabled: !comando.permitido.permitido || semLinha,
                 motivo: !comando.permitido.permitido ? comando.permitido.motivo : "Marque as linhas na grade (Espaço).",
-                onClick: () => setComandoAberto(comando),
+                onClick: () => {
+                  setAbaDoArquivo(reservarAbaDoComando(comando));
+                  setComandoAberto(comando);
+                },
                 children: comando.rotulo + (naSelecao && marcadasAVista.length > 0 ? " (" + marcadasAVista.length + ")" : "")
               },
               comando.nome
@@ -17695,9 +17788,14 @@ function ListaDaAba({ fonte, aba = "", naAba = false, selo, tomarFoco = true, ho
             chave: "",
             chaves: comandoAberto?.onde === "selecao" ? marcadasAVista : void 0,
             aba,
+            abaDoArquivo,
             comando: comandoAberto,
-            aoFechar: () => setComandoAberto(null),
+            aoFechar: () => {
+              setAbaDoArquivo(null);
+              setComandoAberto(null);
+            },
             aoConcluir: () => {
+              setAbaDoArquivo(null);
               setComandoAberto(null);
               setMarcadas(/* @__PURE__ */ new Set());
               focoAoChegar.current = "grade";
@@ -18061,6 +18159,7 @@ function Ficha({ fonte, chave: chaveInicial, hospede, tomarFoco = true }) {
   const [suja, setSuja] = React9.useState(false);
   const [perguntando, setPerguntando] = React9.useState(false);
   const [comandoAberto, setComandoAberto] = React9.useState(null);
+  const [abaDoArquivo, setAbaDoArquivo] = React9.useState(null);
   const focoPendente = React9.useRef(tomarFoco ? "" : null);
   const [focos, setFocos] = React9.useState(0);
   const consulta2 = useQuery({
@@ -18240,7 +18339,10 @@ function Ficha({ fonte, chave: chaveInicial, hospede, tomarFoco = true }) {
                       variante: comando.perigo ? "perigo" : "padrao",
                       disabled: !comando.permitido.permitido || suja,
                       motivo: suja ? "Grave ou descarte as alterações antes." : comando.permitido.motivo,
-                      onClick: () => setComandoAberto(comando),
+                      onClick: () => {
+                        setAbaDoArquivo(reservarAbaDoComando(comando));
+                        setComandoAberto(comando);
+                      },
                       children: comando.rotulo
                     },
                     comando.nome
@@ -18312,9 +18414,14 @@ function Ficha({ fonte, chave: chaveInicial, hospede, tomarFoco = true }) {
           {
             fonte,
             chave: dados.chave,
+            abaDoArquivo,
             comando: comandoAberto,
-            aoFechar: () => setComandoAberto(null),
+            aoFechar: () => {
+              setAbaDoArquivo(null);
+              setComandoAberto(null);
+            },
             aoConcluir: (outra) => {
+              setAbaDoArquivo(null);
               setComandoAberto(null);
               trocarDeRegistro(outra);
               if (outra === "") hospede?.fechar();

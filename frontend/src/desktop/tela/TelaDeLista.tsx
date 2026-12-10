@@ -37,7 +37,7 @@ import { alternarOrdem, arranjoInicial, congelarColuna, definirLargura, desconge
 import { GUARDADO, mensagemDe, type CampoDoFiltro, type Coluna, type Comando, type Fonte, type Linha, type Lista, type ValoresDoFiltro } from "./contrato";
 import type { Hospede } from "./hospede";
 import { SessaoTerminada } from "./http";
-import { JanelaDoComando } from "./JanelaDoComando";
+import { JanelaDoComando, reservarAbaDoComando } from "./JanelaDoComando";
 import { JanelaDoFormulario } from "./JanelaDoFormulario";
 import { JanelaLivre } from "./JanelaLivre";
 
@@ -217,6 +217,8 @@ function ListaDaAba({ fonte, aba = "", naAba = false, selo, tomarFoco = true, ho
   const [aberta, setAberta] = React.useState(false);
   const [marcadas, setMarcadas] = React.useState<ReadonlySet<string>>(new Set());
   const [comandoAberto, setComandoAberto] = React.useState<Comando | null>(null);
+  // Aba em branco do comando sem campos: nasce no clique, a janela aponta a rota ou a fecha.
+  const [abaDoArquivo, setAbaDoArquivo] = React.useState<Window | null>(null);
   const guardado = useQueryClient();
   // As caixas da coluna de marcação gravando, com o valor pedido, e a última recusa.
   const [pendentes, setPendentes] = React.useState<ReadonlyMap<string, boolean>>(new Map());
@@ -600,7 +602,10 @@ function ListaDaAba({ fonte, aba = "", naAba = false, selo, tomarFoco = true, ho
                 variante={comando.perigo ? "perigo" : "padrao"}
                 disabled={!comando.permitido.permitido || semLinha}
                 motivo={!comando.permitido.permitido ? comando.permitido.motivo : "Marque as linhas na grade (Espaço)."}
-                onClick={() => setComandoAberto(comando)}
+                onClick={() => {
+                  setAbaDoArquivo(reservarAbaDoComando(comando));
+                  setComandoAberto(comando);
+                }}
               >
                 {comando.rotulo + (naSelecao && marcadasAVista.length > 0 ? " (" + marcadasAVista.length + ")" : "")}
               </Botao>
@@ -683,9 +688,14 @@ function ListaDaAba({ fonte, aba = "", naAba = false, selo, tomarFoco = true, ho
           chave=""
           chaves={comandoAberto?.onde === "selecao" ? marcadasAVista : undefined}
           aba={aba}
+          abaDoArquivo={abaDoArquivo}
           comando={comandoAberto}
-          aoFechar={() => setComandoAberto(null)}
+          aoFechar={() => {
+            setAbaDoArquivo(null);
+            setComandoAberto(null);
+          }}
           aoConcluir={() => {
+            setAbaDoArquivo(null);
             setComandoAberto(null);
             setMarcadas(new Set());
             focoAoChegar.current = "grade";

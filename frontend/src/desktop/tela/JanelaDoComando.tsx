@@ -1,6 +1,11 @@
 // A janela de um comando da ficha (Juntar...) ou da lista (Inativar as linhas marcadas). Pede os campos do comando, envia e mostra o
 // que o servidor responde: o erro no campo, o erro geral, ou a pergunta de confirmação. Só
 // quem confirma a pergunta grava: o mesmo envio vai de novo, com confirmado=S.
+//
+// Arquivo na resposta abre a rota numa aba do navegador. A aba nasce no clique que envia — sem
+// campos, o botão do comando; com campos, Continuar — porque depois do await o navegador bloqueia.
+// Sem arquivo, ou se o comando falha, a aba fecha e a rota de uso único não é pedida. Se o
+// navegador não deu a aba, o nome do arquivo fica na resposta para abrir a mesma rota.
 import * as React from "react";
 import { Aviso } from "../componentes/Aviso";
 import { Botao } from "../componentes/Botao";
@@ -15,6 +20,9 @@ type Props = {
   // No comando da lista: as linhas marcadas e a aba em que ele está.
   chaves?: string[];
   aba?: string;
+  // Aberta no clique do comando sem campos. null: ainda não houve clique, o comando pede campos,
+  // ou o navegador bloqueou.
+  abaDoArquivo: Window | null;
   // null: fechada.
   comando: Comando | null;
   aoFechar: () => void;
@@ -22,38 +30,139 @@ type Props = {
   aoConcluir: (chave: string) => void;
 };
 
+type Entrega = { nome: string; rota: string; chave: string };
+
+function prepararAba(aba: Window) {
+  try {
+    aba.document.title = "Aguarde…";
+    aba.document.body.textContent = "Aguarde…";
+  } catch {
+    // A aba segue; o texto é só a espera.
+  }
+}
+
+// Sem campos o clique já envia, então a aba tem de nascer nele. Com campos, nasce no Continuar.
+export function reservarAbaDoComando(comando: Comando): Window | null {
+  if (comando.campos?.length) return null;
+  const aba = window.open("about:blank", "_blank");
+  if (aba) prepararAba(aba);
+  return aba;
+}
+
+function fecharSeEmBranco(aba: Window | null) {
+  if (!aba || aba.closed) return;
+  let emBranco = false;
+  try {
+    const href = aba.location.href;
+    emBranco = href === "about:blank" || href === "";
+  } catch {
+    emBranco = false;
+  }
+  if (!emBranco) return;
+  aba.close();
+  window.focus();
+}
+
 function Cancelar() {
   const janela = useJanela();
   return <Botao onClick={janela.pedirFechamento}>Cancelar</Botao>;
 }
 
-export function JanelaDoComando({ fonte, chave, chaves, aba, comando, aoFechar, aoConcluir }: Props) {
+export function JanelaDoComando({ fonte, chave, chaves, aba, abaDoArquivo, comando, aoFechar, aoConcluir }: Props) {
   const idDoFormulario = React.useId();
   const [erros, setErros] = React.useState<Record<string, string>>({});
   const [geral, setGeral] = React.useState("");
   const [pergunta, setPergunta] = React.useState("");
   const [enviando, setEnviando] = React.useState(false);
+  const [entrega, setEntrega] = React.useState<Entrega | null>(null);
   // O que foi enviado e o servidor perguntou: a confirmação manda o mesmo.
   const enviado = React.useRef<Record<string, string>>({});
+  const abaAberta = React.useRef<Window | null>(null);
+  // Sobe quando a janela fecha no meio do envio: a resposta atrasada não abre aba nem pinta erro velho.
+  const pedido = React.useRef(0);
 
-  async function enviar(dados: Record<string, string>) {
-    if (!comando || !fonte.comando || enviando) return;
+  function soltarAba() {
+    const aberta = abaAberta.current;
+    abaAberta.current = null;
+    fecharSeEmBranco(aberta);
+  }
+
+  function tomarAba(abaDoClique: Window | null, doGesto: boolean) {
+    if (abaAberta.current && !abaAberta.current.closed) return;
+    const doClique = abaDoClique && !abaDoClique.closed ? abaDoClique : null;
+    const nova = doClique ?? (doGesto ? window.open("about:blank", "_blank") : null);
+    if (nova && !doClique) prepararAba(nova);
+    abaAberta.current = nova;
+  }
+
+  // A reservada já nasceu no clique: apontá-la para a rota não pede de novo se o navegador a bloqueou.
+  function abrirRota(rota: string): boolean {
+    const reservada = abaAberta.current;
+    abaAberta.current = null;
+    if (reservada && !reservada.closed) {
+      try {
+        reservada.location.href = rota;
+        return true;
+      } catch {
+        fecharSeEmBranco(reservada);
+      }
+    } else {
+      fecharSeEmBranco(reservada);
+    }
+    return window.open(rota, "_blank") !== null;
+  }
+
+  async function enviar(dados: Record<string, string>, abaDoClique: Window | null, doGesto: boolean) {
+    if (!comando || !fonte.comando || (doGesto && enviando)) {
+      fecharSeEmBranco(abaDoClique);
+      return;
+    }
+    const id = ++pedido.current;
+    tomarAba(abaDoClique, doGesto);
     setEnviando(true);
     setGeral("");
+    setEntrega(null);
     try {
       const resultado = await fonte.comando(comando.nome, chave, aba ? { ...dados, aba } : dados, chaves);
+      if (pedido.current !== id) return;
       if (resultado.ok) {
+        const arquivo = resultado.arquivo;
+        if (arquivo && arquivo.rota !== "") {
+          if (abrirRota(arquivo.rota)) {
+            aoConcluir(resultado.chave);
+            return;
+          }
+          setEntrega({ nome: arquivo.nome, rota: arquivo.rota, chave: resultado.chave });
+          setEnviando(false);
+          return;
+        }
+        soltarAba();
         aoConcluir(resultado.chave);
         return;
       }
+      soltarAba();
       enviado.current = dados;
       setErros(resultado.erros ?? {});
       setGeral(resultado.geral ?? "");
       setPergunta(resultado.confirmar ?? "");
     } catch (erro) {
+      if (pedido.current !== id) return;
+      soltarAba();
       setGeral(mensagemDe(erro));
     }
     setEnviando(false);
+  }
+
+  function fechar() {
+    soltarAba();
+    if (entrega) aoConcluir(entrega.chave);
+    else aoFechar();
+  }
+
+  function abrirPeloNome() {
+    if (!entrega) return;
+    if (window.open(entrega.rota, "_blank") === null) return;
+    aoConcluir(entrega.chave);
   }
 
   // Abriu de novo: nada da vez anterior vale. Comando sem campos vai direto ao servidor.
@@ -62,8 +171,13 @@ export function JanelaDoComando({ fonte, chave, chaves, aba, comando, aoFechar, 
     setGeral("");
     setPergunta("");
     setEnviando(false);
-    if (comando && !comando.campos?.length) void enviar({});
-    // enviar muda a cada desenho; só a abertura dispara.
+    setEntrega(null);
+    if (comando && !comando.campos?.length) void enviar({}, abaDoArquivo, false);
+    return () => {
+      pedido.current += 1;
+      soltarAba();
+    };
+    // enviar muda a cada desenho; abaDoArquivo nasce no mesmo clique que abre o comando.
   }, [comando]);
 
   function submeter(evento: React.FormEvent<HTMLFormElement>) {
@@ -72,24 +186,24 @@ export function JanelaDoComando({ fonte, chave, chaves, aba, comando, aoFechar, 
     for (const [nome, valor] of new FormData(evento.currentTarget)) {
       if (typeof valor === "string") dados[nome] = valor;
     }
-    void enviar(dados);
+    void enviar(dados, null, true);
   }
 
   return (
     <Janela
       aberta={comando !== null}
       titulo={comando?.rotulo ?? ""}
-      aoFechar={aoFechar}
+      aoFechar={fechar}
       rodape={
         <>
           <Cancelar />
-          {pergunta ? (
+          {entrega ? null : pergunta ? (
             <Botao
               autoFocus
               variante="perigo"
               disabled={enviando}
               aria-busy={enviando || undefined}
-              onClick={() => void enviar({ ...enviado.current, confirmado: "S" })}
+              onClick={() => void enviar({ ...enviado.current, confirmado: "S" }, null, true)}
             >
               Confirmar
             </Botao>
@@ -105,20 +219,28 @@ export function JanelaDoComando({ fonte, chave, chaves, aba, comando, aoFechar, 
       }
     >
       <form id={idDoFormulario} onSubmit={submeter} className="tw:flex tw:flex-col tw:gap-3">
-        {geral && <Aviso tom="erro">{geral}</Aviso>}
-        {pergunta ? (
-          <Aviso tom="atencao">{pergunta}</Aviso>
+        {entrega ? (
+          <Aviso tom="info">
+            <span className="tw:mb-2 tw:block">O navegador bloqueou a aba.</span>
+            <Botao type="button" variante="primario" autoFocus onClick={abrirPeloNome}>
+              {entrega.nome}
+            </Botao>
+          </Aviso>
         ) : (
-          comando?.campos?.map((campo) => (
-            <Campo key={campo.id} nome={campo.id} rotulo={campo.rotulo} erro={erros[campo.id]} descricao={dicaDoCampo(campo, chave !== "")}>
-              <ControleDoCampo
-                campo={campo}
-                aoMudar={() => setErros(({ [campo.id]: _corrigido, ...outros }) => outros)}
-              />
-            </Campo>
-          ))
+          <>
+            {geral && <Aviso tom="erro">{geral}</Aviso>}
+            {pergunta ? (
+              <Aviso tom="atencao">{pergunta}</Aviso>
+            ) : (
+              comando?.campos?.map((campo) => (
+                <Campo key={campo.id} nome={campo.id} rotulo={campo.rotulo} erro={erros[campo.id]} descricao={dicaDoCampo(campo, chave !== "")}>
+                  <ControleDoCampo campo={campo} aoMudar={() => setErros(({ [campo.id]: _corrigido, ...outros }) => outros)} />
+                </Campo>
+              ))
+            )}
+            {enviando && !comando?.campos?.length && !pergunta && <p className="tw:text-muted">Conferindo…</p>}
+          </>
         )}
-        {enviando && !comando?.campos?.length && !pergunta && <p className="tw:text-muted">Conferindo…</p>}
       </form>
     </Janela>
   );
