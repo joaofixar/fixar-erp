@@ -391,3 +391,35 @@ test("sair da razão social preenche o nome fantasia vazio, sem trocar o que a p
     await fechar();
   }
 });
+
+test("a ficha desenha as listas filhas: desabilitadas na inclusão, em janela e ao lado, e o pai lê de novo", async () => {
+  const { pagina, erros, fechar } = await abrir("/?tela=clientes");
+  try {
+    const ficha = pagina.locator("[data-fx-ficha-aberta]");
+    await linhas(pagina).first().waitFor();
+    await pagina.getByRole("button", { name: "Incluir" }).click();
+    await ficha.getByRole("tab", { name: "Contatos" }).waitFor();
+    assert.equal(await ficha.getByRole("tab", { name: "Contatos" }).isDisabled(), true, "na inclusão a filha espera a gravação");
+    await ficha.getByRole("button", { name: "Fechar" }).click();
+
+    await linhas(pagina).first().locator("td").nth(1).click();
+    await ficha.getByRole("tab", { name: "Contatos" }).click();
+    const contatos = ficha.getByRole("region", { name: "Contatos" });
+    await contatos.getByRole("button", { name: /^Incluir/ }).click();
+    await janela(pagina).getByLabel("Nome").fill("ana");
+    await janela(pagina).getByRole("button", { name: /^Gravar/ }).click();
+    await contatos.locator("tbody tr").filter({ hasText: "ANA" }).waitFor();
+    // Gravar na filha devolve atualizarPai: o resumo do cliente conta o contato novo.
+    await ficha.locator("dl > div").filter({ hasText: "Contatos" }).getByText("1", { exact: true }).waitFor();
+
+    await ficha.getByRole("tab", { name: "E-mails" }).click();
+    const aoLado = ficha.getByRole("region", { name: "Incluir registro" });
+    await aoLado.getByLabel("Nome").fill("compras@exemplo.com");
+    await aoLado.getByRole("button", { name: /^Gravar/ }).click();
+    await ficha.getByRole("region", { name: "E-mails" }).locator("tbody tr").filter({ hasText: "COMPRAS@EXEMPLO.COM" }).waitFor();
+    await pagina.waitForFunction(() => document.querySelector("[aria-label='Incluir registro'] input[name='nome']")?.value === "");
+    assert.deepEqual(erros, []);
+  } finally {
+    await fechar();
+  }
+});

@@ -609,7 +609,7 @@ function Mostruario() {
         </Moldura>
       </Secao>
       <Secao id="ficha" titulo="Lista que abre ficha">
-        <Moldura titulo="Clientes: seções, máscara, cidade pela UF e CNPJ conferido ao sair do campo (tente 33.000.167/0001-01)">
+        <Moldura titulo="Clientes: seções, máscara, cidade pela UF e CNPJ conferido ao sair do campo (tente 33.000.167/0001-01); as abas Contatos (janela) e E-mails (ao lado) são listas filhas">
           <ListaComFicha fonte={fontes.clientes} tomarFoco={false} />
         </Moldura>
       </Secao>

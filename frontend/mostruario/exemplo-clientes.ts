@@ -50,7 +50,66 @@ function novo(id: number, nome: string, fantasia: string, cnpj: string, uf: stri
   };
 }
 
+// --- As listas filhas da ficha: Contatos abre o registro numa janela; E-mails põe o
+// formulário ao lado da lista. Gravar devolve atualizarPai, e o resumo do cliente conta os contatos.
+
+type Contato = { id: number; nome: string };
+
+function filhaDeExemplo(rota: string, titulo: string, contatos: Contato[]): Fonte {
+  return {
+    id: rota,
+    async lista(_filtro: ValoresDoFiltro, numero: number): Promise<Lista> {
+      await espera(120);
+      return {
+        titulo,
+        colunas: [
+          { id: "id", rotulo: "Id", tipo: "numero", estreita: true },
+          { id: "nome", rotulo: "Nome", tipo: "texto" },
+        ],
+        filtros: [],
+        linhas: contatos.map((contato) => ({ chave: String(contato.id), celulas: [String(contato.id), contato.nome] })),
+        total: contatos.length,
+        pagina: numero,
+        porPagina: 20,
+        incluir: { permitido: true },
+        janela: { incluir: "Incluir " + titulo.toLowerCase(), editar: titulo, largura: 420 },
+      };
+    },
+    async formulario(chave: string) {
+      await espera(80);
+      const contato = contatos.find((item) => String(item.id) === chave);
+      return { chave, campos: [{ id: "nome", rotulo: "Nome", tipo: "texto", valor: contato?.nome ?? "", obrigatorio: true, maiusculas: true }], gravar: { permitido: true } };
+    },
+    async gravar(chave: string, dados: FormData): Promise<Gravacao> {
+      await espera(200);
+      const nome = String(dados.get("nome") ?? "").trim().toUpperCase();
+      if (!nome) return { ok: false, erros: { nome: "Preencha o campo." } };
+      const contato = contatos.find((item) => String(item.id) === chave);
+      if (contato) {
+        contato.nome = nome;
+        return { ok: true, chave, atualizarPai: true };
+      }
+      const id = Math.max(0, ...contatos.map((item) => item.id)) + 1;
+      contatos.push({ id, nome });
+      return { ok: true, chave: String(id), atualizarPai: true };
+    },
+  };
+}
+
 export function clientes(): Fonte {
+  // Pela rota da filha: a mesma rota, a mesma lista, enquanto a página estiver aberta.
+  const filhas = new Map<string, { fonte: Fonte; contatos: Contato[] }>();
+  function filha(rota: string) {
+    let achada = filhas.get(rota);
+    if (!achada) {
+      const contatos: Contato[] = [];
+      achada = { fonte: filhaDeExemplo(rota, rota.includes("/emails/") ? "E-mails" : "Contatos", contatos), contatos };
+      filhas.set(rota, achada);
+    }
+    return achada;
+  }
+  const rotaDaFilha = (nome: string, cliente: Cliente) => "exemplo/clientes/filha/" + nome + "/" + cliente.id + "/";
+
   const todos: Cliente[] = [
     novo(101, "METALÚRGICA ALVORADA LTDA", "ALVORADA", "11.222.333/0001-81", "SC", "Joinville", "c"),
     novo(102, "CONSTRUTORA HORIZONTE S.A.", "HORIZONTE", "45.723.174/0001-10", "SP", "São Paulo", "cf"),
@@ -104,6 +163,10 @@ export function clientes(): Fonte {
         },
         { id: "comercial", rotulo: "Comercial", grupos: [{ rotulo: "", campos: ["lista"] }] },
       ],
+      filhas: [
+        { id: "contatos", rotulo: "Contatos", rota: cliente ? rotaDaFilha("contatos", cliente) : "", habilitada: !!cliente, edicao: "janela" },
+        { id: "emails", rotulo: "E-mails", rota: cliente ? rotaDaFilha("emails", cliente) : "", habilitada: !!cliente, edicao: "aoLado" },
+      ],
       cabecalho: cliente
         ? {
             titulo: cliente.nome,
@@ -111,6 +174,7 @@ export function clientes(): Fonte {
               { rotulo: "Código", valor: String(cliente.id) },
               { rotulo: "Cidade", valor: cliente.cidade.toUpperCase() },
               { rotulo: "UF", valor: cliente.uf },
+              { rotulo: "Contatos", valor: String(filha(rotaDaFilha("contatos", cliente)).contatos.length) },
             ],
             selos: ["Cliente", ...(cliente.fornecedor ? ["Fornecedor"] : [])],
           }
@@ -255,5 +319,6 @@ export function clientes(): Fonte {
       cliente.ativo = true;
       return { ok: true, chave };
     },
+    daRota: (rota: string) => filha(rota).fonte,
   };
 }

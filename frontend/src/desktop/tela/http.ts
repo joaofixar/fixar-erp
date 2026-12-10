@@ -101,5 +101,6 @@ export function fonteHttp(rota: string): Fonte {
       for (const marcada of chaves) corpo.append("chaves[]", marcada);
       return pedir(Gravacao, rota + "comando/" + encodeURIComponent(nome) + "/", corpo);
     },
+    daRota: fonteHttp,
   };
 }
