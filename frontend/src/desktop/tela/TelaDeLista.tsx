@@ -14,6 +14,7 @@
 // congelada) fica nesta grade enquanto ela está aberta: esconder, mostrar, mover, soltar,
 // ajustar a largura e congelar desenham na hora e gravam sem outra consulta. Congelar não
 // muda a ordem: a presa é desenhada na esquerda. Ordenar grava e pede a lista de novo, na página 1.
+// A coluna de marcação grava a caixa na hora (Fonte.marcar) e troca só a célula guardada.
 import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
 import { getCoreRowModel, useReactTable, type ColumnDef, type ColumnSizingState, type VisibilityState } from "@tanstack/react-table";
 import * as React from "react";
@@ -100,6 +101,8 @@ type Props = {
   janelas?: Record<string, CargaDaJanelaLivre>;
   // Quem abre o registro é quem usa a lista (a filha com o formulário ao lado). Vazia é inclusão.
   aoAbrir?: (chave: string) => void;
+  // A fonte e o hóspede de outra tela, pela rota: a aba com rota é a lista dela.
+  outraTela?: (rota: string) => { fonte: Fonte; hospede?: Hospede };
 };
 
 // A principal diz quais abas a tela tem. Cada aba carrega quando é aberta pela primeira vez e
@@ -114,6 +117,12 @@ export function TelaDeLista(props: Props) {
   const abas = principal.data?.abas ?? [];
   const [atual, setAtual] = React.useState("");
   const [abertas, setAbertas] = React.useState<string[]>([""]);
+  // Uma fonte por rota enquanto a tela está aberta: a lista da aba é guardada por ela.
+  const outras = React.useRef(new Map<string, { fonte: Fonte; hospede?: Hospede }>());
+  const daRota = (rota: string) => {
+    if (!outras.current.has(rota)) outras.current.set(rota, props.outraTela!(rota));
+    return outras.current.get(rota)!;
+  };
   if (abas.length < 2) return <ListaDaAba {...props} aba="" />;
   return (
     <div data-fx-react="" className="tw:flex tw:h-full tw:min-h-0 tw:flex-col tw:bg-paper tw:px-2 tw:pt-2">
@@ -130,7 +139,11 @@ export function TelaDeLista(props: Props) {
         abas={abas.map((aba) => ({
           id: "aba:" + aba.id,
           rotulo: aba.rotulo,
-          conteudo: abertas.includes(aba.id) ? <ListaDaAba {...props} aba={aba.id} naAba tomarFoco={aba.id !== "" || props.tomarFoco} /> : null,
+          conteudo: !abertas.includes(aba.id) ? null : aba.rota && props.outraTela ? (
+            <ListaDaAba {...props} fonte={daRota(aba.rota).fonte} hospede={daRota(aba.rota).hospede} aba="" naAba tomarFoco />
+          ) : (
+            <ListaDaAba {...props} aba={aba.id} naAba tomarFoco={aba.id !== "" || props.tomarFoco} />
+          ),
         }))}
       />
     </div>
@@ -202,6 +215,9 @@ function ListaDaAba({ fonte, aba = "", naAba = false, selo, tomarFoco = true, ho
   const [marcadas, setMarcadas] = React.useState<ReadonlySet<string>>(new Set());
   const [comandoAberto, setComandoAberto] = React.useState<Comando | null>(null);
   const guardado = useQueryClient();
+  // As caixas da coluna de marcação gravando, com o valor pedido, e a última recusa.
+  const [pendentes, setPendentes] = React.useState<ReadonlyMap<string, boolean>>(new Map());
+  const [erroDaMarcacao, setErroDaMarcacao] = React.useState("");
 
   // Outro filtro, outra página ou outra ordem das linhas: o que estava marcado não está mais à vista.
   React.useEffect(() => setMarcadas(new Set()), [filtro, pagina, ordemPedida, arranjo?.ordem]);
@@ -314,6 +330,39 @@ function ListaDaAba({ fonte, aba = "", naAba = false, selo, tomarFoco = true, ho
         },
       };
     });
+  }
+
+  async function marcarCelula(coluna: string, chave: string, valor: boolean) {
+    const pedido = fonte.marcar;
+    if (!pedido) return;
+    setPendentes((antes) => new Map(antes).set(chave, valor));
+    setErroDaMarcacao("");
+    try {
+      const resposta = await pedido(chave, valor ? "S" : "N");
+      if (!resposta.ok) {
+        setErroDaMarcacao(resposta.erro);
+        return;
+      }
+      // A célula fica com o que o servidor devolveu, sem ler a lista de novo.
+      guardado.setQueriesData<Lista>({ queryKey: [...GUARDADO.lista(fonte), aba] }, (atual) => {
+        const indice = atual?.colunas.findIndex((item) => item.id === coluna) ?? -1;
+        if (!atual || indice < 0) return atual;
+        return {
+          ...atual,
+          linhas: atual.linhas.map((linha) =>
+            linha.chave === resposta.chave ? { ...linha, celulas: linha.celulas.map((celula, posicao) => (posicao === indice ? resposta.celula : celula)) } : linha,
+          ),
+        };
+      });
+    } catch (erro) {
+      setErroDaMarcacao(mensagemDe(erro));
+    } finally {
+      setPendentes((antes) => {
+        const depois = new Map(antes);
+        depois.delete(chave);
+        return depois;
+      });
+    }
   }
 
   // buscarDeNovo: ordenar e restaurar mudam as linhas. A próxima abertura não reusa a página anterior.
@@ -467,7 +516,8 @@ function ListaDaAba({ fonte, aba = "", naAba = false, selo, tomarFoco = true, ho
       aoAjustarLargura: (pixels) =>
         aplicar(pixels === null ? larguraDaTela(vigente, folha.id) : definirLargura(vigente, folha.id, pixels)),
     };
-    return [{ ...colunaDaGrade(coluna), total: coluna.total, largura: vigente.larguras[folha.id], congelada: folha.id === vigente.congelada, acoes }];
+    const marcacao = coluna.marcacao && fonte.marcar ? { aoMarcar: (chave: string, valor: boolean) => void marcarCelula(coluna.id, chave, valor), pendentes } : undefined;
+    return [{ ...colunaDaGrade(coluna), total: coluna.total, largura: vigente.larguras[folha.id], congelada: folha.id === vigente.congelada, acoes, marcacao }];
   });
   const linhasDaGrade = tabela.getRowModel().rows.map((row) => ({
     chave: row.original.chave,
@@ -547,6 +597,7 @@ function ListaDaAba({ fonte, aba = "", naAba = false, selo, tomarFoco = true, ho
 
         {falha && <Aviso tom="erro">{falha}</Aviso>}
         {erroDoArranjo && <Aviso tom="erro">{erroDoArranjo}</Aviso>}
+        {erroDaMarcacao && <Aviso tom="erro">{erroDaMarcacao}</Aviso>}
 
         <Grade
           controle={grade}

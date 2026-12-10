@@ -54,7 +54,14 @@ const telas: TelasDoDesktop = {
         {no.hasAttribute("data-fx-livre") ? (
           <TelaLivre rota={rota} fonte={fonte} hospede={hospede} />
         ) : ficha === null ? (
-          <TelaDeLista fonte={fonte} hospede={hospede} />
+          <TelaDeLista
+            fonte={fonte}
+            hospede={hospede}
+            outraTela={(outra) => ({
+              fonte: fonteHttp(outra),
+              hospede: { ...hospede, abrirFicha: (chave, titulo) => desktop.abrirFicha(no, chave, titulo, outra) },
+            })}
+          />
         ) : (
           <Ficha fonte={fonte} chave={ficha} hospede={hospede} />
         )}
