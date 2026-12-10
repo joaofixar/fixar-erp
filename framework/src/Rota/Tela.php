@@ -92,7 +92,7 @@ final class Tela
         if ($json) {
             return self::dados(Json::atender($instancia, $contexto, $caminhoLimpo, $query, $post, $envio, $arquivos));
         }
-        return self::pagina(200, self::noDoReact($instancia, $caminhoLimpo, $query));
+        return self::pagina(200, self::noDoReact($instancia, $contexto, $caminhoLimpo, $query));
     }
 
     /** Fx\Prog\{Modulo}\{Tela}\Tela, se existir e for uma tela. */
@@ -158,15 +158,19 @@ final class Tela
 
     /**
      * O nó em que o desktop monta a tela (frontend/src/telas.tsx). ficha/?acaoId= abre o registro
-     * em aba própria; sem acaoId é a inclusão.
+     * em aba própria; sem acaoId é a inclusão. A tela com registro (Base::registro) abre nele.
      */
-    private static function noDoReact(Base $tela, string $caminho, string $query): string
+    private static function noDoReact(Base $tela, Contexto $contexto, string $caminho, string $query): string
     {
         $atributos = ' data-fx-tela="' . htmlspecialchars($tela->rota(), ENT_QUOTES) . '"';
         if ($tela->desenho() === 'livre') {
             return '<div' . $atributos . ' data-fx-livre=""></div>';
         }
-        if ($caminho === 'ficha' || str_starts_with($caminho, 'ficha/')) {
+        $registro = $tela->registro($contexto);
+        if ($registro !== null) {
+            // A tela do registro da sessão abre só nele, sem lista, seja qual for o acaoId.
+            $atributos .= ' data-fx-ficha="' . htmlspecialchars(self::identificador($registro), ENT_QUOTES) . '"';
+        } elseif ($caminho === 'ficha' || str_starts_with($caminho, 'ficha/')) {
             $atributos .= ' data-fx-ficha="' . htmlspecialchars(self::identificador(Consulta::valor($query, 'acaoId')), ENT_QUOTES) . '"';
         }
         return '<div' . $atributos . '></div>';

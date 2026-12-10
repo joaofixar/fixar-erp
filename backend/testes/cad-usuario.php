@@ -70,6 +70,7 @@ exigir($auditoria !== '' && !str_contains($auditoria, 'NovaSmtp9') && !str_conta
 // Ticket 04: o comando senha troca a senha de quem está na sessão, com a atual (senha.php do legado).
 use Fx\Framework\Seguranca\Senha;
 use Fx\Framework\Seguranca\TrocaDeSenha;
+use Fx\Framework\Rota\Tela as Rota;
 
 $comSenhas = static fn (): BancoFalso => (new BancoFalso())->quando('FROM C007', array(array(
     'C007_Id' => '7', 'C007_Nome' => 'ANA',
@@ -106,3 +107,12 @@ exigir($auditoria !== '' && !str_contains($auditoria, '$2y$') && !str_contains($
 
 [, $r] = $trocar(array('atual' => 'Segredo1', 'nova' => 'NovaSenha9', 'confirmacao' => 'NovaSenha9'), 63);
 exigir(($r['ok'] ?? null) === false && ($r['geral'] ?? '') === TrocaDeSenha::NAO_ACHADO, 'a conta 63 não troca a senha por aqui: ' . json_encode($r));
+
+// Desktop: o nó HTML já traz o registro da sessão, e o desktop monta a ficha sem lista. Nem o
+// acaoId do endereço troca o registro.
+foreach (array('', 'ficha') as $caminho) {
+    $no = Rota::atender(true, new BancoFalso(), caminho: $caminho, query: 'acaoId=8', permissoes: array(86), modulo: 'cad', tela: 'usuario', usuario: 7);
+    exigir($no['corpo'] === '<div data-fx-tela="/fx/cad/usuario/" data-fx-ficha="7"></div>', 'o nó abre a ficha da sessão: ' . $no['corpo']);
+}
+$no = Rota::atender(true, new BancoFalso(), permissoes: array(84), modulo: 'cad', tela: 'usuarios', usuario: 7);
+exigir($no['corpo'] === '<div data-fx-tela="/fx/cad/usuarios/"></div>', 'a tela sem registro abre na lista: ' . $no['corpo']);
