@@ -1,0 +1,30 @@
+<?php
+
+namespace Fx\Prog\Cad\Perfis;
+
+use Fx\Framework\Tela\Base;
+
+/**
+ * Perfis (C021). Gerada por ferramentas/tela a partir de prog/cad/cad032 (grid.php: cad032GridPerfis;
+ * form.php: cad032FormCadastroPerfil). Exclui como o gExcluirLinha do legado: o perfil ligado a um
+ * usuário (C019), às opções (C030) ou a outra tabela é recusado pela conferência de referências
+ * (Servico\Exclusao). O botão Copia é o ticket 08.
+ */
+final class Tela extends Base
+{
+    public function permissao(): ?int
+    {
+        // backend/menu/entradas.php: Configuração > Usuários/Perfis [84].
+        return 84;
+    }
+
+    public function titulo(): string
+    {
+        return 'Perfis';
+    }
+
+    public function exclui(): bool
+    {
+        return true;
+    }
+}
