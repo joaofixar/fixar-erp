@@ -2,6 +2,8 @@
 
 namespace Fx\Prog\Cad\Usuarios;
 
+use Fx\Framework\Contexto;
+use Fx\Framework\Seguranca\TrocaDeSenha;
 use Fx\Framework\Tela\Base;
 
 /**
@@ -10,7 +12,7 @@ use Fx\Framework\Tela\Base;
  * pela conferência de referências do framework. O botão Recriar Senha Banco (só da 63) e a aba
  * Integração não vêm. A aba Perfil é a lista filha cad/usuarioempresas.
  */
-final class Tela extends Base
+class Tela extends Base
 {
     public function permissao(): ?int
     {
@@ -42,5 +44,30 @@ final class Tela extends Base
     public function filhas(): array
     {
         return array('empresas' => array('rotulo' => 'Perfil', 'tela' => 'cad/usuarioempresas', 'coluna' => 'C019_C007_Id'));
+    }
+
+    /**
+     * A troca administrativa (o hardnessAbrirDialogoSenhaAdministrativo de form.php:178-185): nova
+     * senha e confirmação, sem a antiga. O token de 15 minutos do legado não vem: a C029, a sessão
+     * e a barreira de CSRF da rota já valem. Nenhum e-mail com a senha sai.
+     */
+    public function comandos(Contexto $contexto, ?string $acaoId): array
+    {
+        return array(array('nome' => 'senha', 'rotulo' => 'Alterar senha', 'permissao' => 84, 'campos' => TrocaDeSenha::campos(false)));
+    }
+
+    public function comando(string $nome, Contexto $contexto, array $dados): ?array
+    {
+        if ($nome !== 'senha') {
+            return null;
+        }
+        $registro = (string) ($dados['chave'] ?? '');
+        if (!$contexto->pode(84)) {
+            return array('ok' => false, 'geral' => self::SEM_PERMISSAO);
+        }
+        if (!$this->regras()->pertence($contexto, $registro)) {
+            return array('ok' => false, 'geral' => TrocaDeSenha::NAO_ACHADO);
+        }
+        return TrocaDeSenha::executar($contexto, $registro, $dados, false);
     }
 }

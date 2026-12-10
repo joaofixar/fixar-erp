@@ -16,6 +16,7 @@ use Fx\Framework\Formulario\Validacao;
 use Fx\Framework\Literal;
 use Fx\Framework\Pedido;
 use Fx\Framework\Pilha;
+use Fx\Framework\Seguranca\Senha;
 use Fx\Framework\Tela as Motor;
 use Fx\Framework\Tela\Base;
 use Fx\Framework\Tela\Regras;
@@ -378,9 +379,11 @@ final class Gravacao
     /** Coluna segredo => o literal SQL que se grava nela (vazio: não se grava), para a T162 mascarar. */
     private static function segredos(Definicao $definicao, array $campos): array
     {
-        $segredos = array();
+        // A senha de login (o hash e o histórico) também vai mascarada: um gatilho pode gravá-la.
+        $segredos = array_fill_keys(Senha::COLUNAS, '');
         foreach ($definicao->campos as $id => $campo) {
-            if (is_array($campo) && !empty($campo['segredo'])) {
+            // O segredo 'reject' não é coluna: não vai a SQL nenhum.
+            if (is_array($campo) && !empty($campo['segredo']) && empty($campo['reject'])) {
                 $pares = FormularioGravacao::pares($definicao, $campos, Tabelas::de($definicao, (string) $id));
                 $segredos[(string) $id] = $pares[$id] ?? '';
             }

@@ -103,3 +103,40 @@ exigir($status === 404, 'a 63 não tem aba Perfil aqui');
 exigir(($r['ok'] ?? null) === false && $banco->passos === array(), 'sozinha, não inclui ligação sem usuário: ' . json_encode($r));
 [, , $banco] = pedirJson('cad', 'usuarioempresas', permissoes: array(84), banco: $ligacao());
 exigir(str_contains($banco->ultima('FROM C019'), 'C019_C007_Id <> 63'), 'a lista não mostra as ligações da 63');
+
+// Ticket 11: a senha inicial na inclusão e a troca pelo administrador.
+use Fx\Framework\Seguranca\Senha;
+use Fx\Prog\Cad\Usuarios\Regras as Usuarios;
+
+$novo = array('C007_Flag_Vendedor' => 'N', 'C007_Ativo' => 'S', 'C007_Login' => 'maria', 'C007_Primeiro_Nome' => 'Maria', 'C007_Nome' => 'Maria Souza');
+$incluir = static fn (array $senha): array => pedirJson('cad', 'usuarios', 'form', post: $novo + $senha, envio: true, permissoes: array(84), banco: $usuario());
+[, $r, $banco] = $incluir(array());
+exigir(str_contains($r['erros'][Usuarios::SENHA] ?? '', 'entre 8 e 20') && $banco->passos === array(), 'a inclusão exige a senha inicial: ' . json_encode($r));
+[, $r] = $incluir(array(Usuarios::SENHA => 'semnumero', Usuarios::CONFIRMACAO => 'outra'));
+exigir(($r['erros'][Usuarios::CONFIRMACAO] ?? '') === Senha::CONFIRMACAO && str_contains($r['erros'][Usuarios::SENHA] ?? '', 'maiúscula'), 'a senha inicial passa pela política e pela confirmação: ' . json_encode($r));
+[, $r, $banco] = $incluir(array(Usuarios::SENHA => 'Inicial12', Usuarios::CONFIRMACAO => 'Inicial12'));
+$senhas = array_values(array_filter($banco->passos, static fn (string $s): bool => str_starts_with($s, 'UPDATE C007 SET C007_Senha')));
+$auditoria = implode('', array_filter($banco->passos, static fn (string $s): bool => str_contains($s, 'T162')));
+exigir(($r['ok'] ?? null) === true && count($senhas) === 1 && preg_match("/C007_Senha = '(\\$2y\\$[^']+)'/", $senhas[0], $hash) === 1 && password_verify('Inicial12', $hash[1]), 'grava o hash da senha inicial: ' . json_encode($banco->passos));
+exigir(str_contains($senhas[0], 'C007_Data_Alteracao_Senha') && !str_contains(json_encode($banco->passos), 'Inicial12') && !str_contains($auditoria, '$2y$'), 'com a data, sem a senha em texto nem o hash na T162: ' . $auditoria);
+[, $r] = pedirJson('cad', 'usuarios', 'form', 'acaoId=9', post: $campos + array(Usuarios::SENHA => 'Outra1234', Usuarios::CONFIRMACAO => 'Outra1234'), envio: true, permissoes: array(84), banco: $usuario());
+exigir(($r['erros'][Usuarios::SENHA] ?? '') === Usuarios::SENHA_NA_ALTERACAO, 'na alteração a senha não vai pela ficha: ' . json_encode($r));
+
+// A troca administrativa: nova e confirmação, sem a antiga.
+$comandos = array_column($ficha['comandos'] ?? array(), null, 'nome');
+exigir(array_column($comandos['senha']['campos'] ?? array(), 'id') === array('nova', 'confirmacao'), 'o Alterar senha pede só a nova e a confirmação: ' . json_encode($ficha['comandos'] ?? null));
+$trocar = static fn (array $post, array $permissoes = array(84), string $tela = 'usuarios', string $ativo = 'S', string $chave = '9'): array => pedirJson('cad', $tela, 'comando/senha', post: $post + array('chave' => $chave), envio: true, permissoes: $permissoes, banco: $usuario($ativo, array('C007_Id' => $chave)));
+[$status, $r, $banco] = $trocar(array('nova' => 'Trocada12', 'confirmacao' => 'Trocada12'), array(86));
+exigir(($r['ok'] ?? null) !== true && $banco->passos === array(), 'sem a C029 84 a troca é recusada: ' . $status . json_encode($r));
+[, $r] = $trocar(array('nova' => 'Trocada12', 'confirmacao' => 'Trocada13'));
+exigir(($r['erros']['confirmacao'] ?? '') === Senha::CONFIRMACAO, 'recusa a confirmação diferente: ' . json_encode($r));
+[, $r] = $trocar(array('nova' => 'curta', 'confirmacao' => 'curta'));
+exigir(str_contains($r['erros']['nova'] ?? '', 'entre 8 e 20'), 'recusa fora da política: ' . json_encode($r));
+[, $r] = $trocar(array('nova' => 'Segredo1', 'confirmacao' => 'Segredo1'));
+exigir(($r['erros']['nova'] ?? '') === Senha::REPETIDA, 'recusa a senha atual ou anterior: ' . json_encode($r));
+[, $r, $banco] = $trocar(array('nova' => 'Trocada12', 'confirmacao' => 'Trocada12', 'atual' => 'ignorada'));
+exigir(($r['ok'] ?? null) === true && str_starts_with($banco->passos[0] ?? '', 'UPDATE C007 SET C007_Senha') && !str_contains(json_encode($r), '$2y$'), 'troca sem a antiga, e a resposta sem hash: ' . json_encode($r) . json_encode($banco->passos));
+[, $r] = $trocar(array('nova' => 'Trocada12', 'confirmacao' => 'Trocada12'), tela: 'usuariosinativos', ativo: 'N');
+exigir(($r['ok'] ?? null) === true, 'troca a do inativo também: ' . json_encode($r));
+[, $r, $banco] = $trocar(array('nova' => 'Trocada12', 'confirmacao' => 'Trocada12'), chave: '63');
+exigir(($r['ok'] ?? null) === false && $banco->passos === array(), 'a 63 não se troca aqui');

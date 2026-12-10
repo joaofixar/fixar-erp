@@ -9,9 +9,9 @@ use Fx\Framework\Tela\Parte;
 
 /**
  * A ficha do usuário: as seções Usuário (cad030FormCadastroUsuario, prog/cad/cad030/form.php:15-395)
- * e Parâmetros (cad030FormParametrosUsuario, form.php:1270-1428). Sem a senha de login: ela não
- * entra na ficha nem na resposta (Seguranca\Senha::COLUNAS); a troca e a senha inicial são o
- * ticket 11. A senha do SMTP é campo segredo. Fica de fora o botão do CEP (buttonSearchCep1).
+ * e Parâmetros (cad030FormParametrosUsuario, form.php:1270-1428). A senha de login não entra na
+ * ficha nem na resposta (Seguranca\Senha::COLUNAS): só a senha inicial, na inclusão, e o comando
+ * Alterar senha da Tela. A senha do SMTP é campo segredo. Fica de fora o botão do CEP (buttonSearchCep1).
  */
 final class Formulario implements Parte
 {
@@ -27,6 +27,10 @@ final class Formulario implements Parte
             ->escolha('C007_Flag_Departamento', 'Departamento', array('' => '...', 'G' => 'GERAL', 'C' => 'COMPRAS', 'E' => 'ESTOQUE', 'V' => 'VENDAS', 'F' => 'FINANCEIRO'))
             ->escolha('C007_Ativo', 'Ativo', $simNao, array('value' => 'S'))
             ->texto('C007_Login', 'Login', array('length' => array(33, 60)) + $semMaiusculas)
+            // form.php:86 e 273-278: a senha da inclusão passa pela política. Não é coluna: a
+            // Regras grava o hash; na alteração a senha se troca pelo comando Alterar senha.
+            ->segredo(Regras::SENHA, 'Senha inicial', array('reject' => true, 'length' => array(33, 20)))
+            ->segredo(Regras::CONFIRMACAO, 'Confirme a senha inicial', array('reject' => true, 'length' => array(33, 20)))
             ->texto('C007_Primeiro_Nome', 'Primeiro Nome', array('length' => array(33, 100)))
             ->texto('C007_Nome', 'Nome', array('length' => array(33, 60)))
             ->texto('C007_Cargo', 'Cargo', array('length' => array(33, 60)))
