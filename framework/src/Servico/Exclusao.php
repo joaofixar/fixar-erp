@@ -6,6 +6,7 @@ use Fx\Framework\Banco\Conexao;
 use Fx\Framework\Contexto;
 use Fx\Framework\Formulario\Auditoria;
 use Fx\Framework\Literal;
+use Fx\Framework\Seguranca\Senha;
 use Fx\Framework\Tela\Base;
 
 /**
@@ -96,7 +97,9 @@ final class Exclusao
             $banco->desfazer();
             return self::recusa(self::FALHA_BANCO);
         }
-        // Como a gravação do formulário: a T162 é MyISAM, e só o que foi apagado é auditado.
+        // Como a gravação do formulário: a T162 é MyISAM, e só o que foi apagado é auditado. O campo
+        // segredo e a senha de login (o hash e o histórico) vão mascarados.
+        $segredos = array_keys(array_filter($definicao->campos, static fn (mixed $campo): bool => is_array($campo) && !empty($campo['segredo'])));
         $auditoria = Auditoria::sql(
             'D',
             $tabela,
@@ -105,6 +108,7 @@ final class Exclusao
             implode('; ', $passos),
             $contexto->usuario,
             $contexto->ip,
+            array_fill_keys(array_merge(array_map('strval', $segredos), Senha::COLUNAS), ''),
         );
         if ($auditoria !== '') {
             $banco->executar($auditoria);
