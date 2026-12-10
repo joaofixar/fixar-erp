@@ -35,6 +35,7 @@ import {
 import { centrosDeCusto, clientes, conteiner, fora, itens, usuarios } from "./exemplo";
 import { acessos } from "./exemplo-acessos";
 import { auditoria } from "./exemplo-auditoria";
+import { marcas } from "./exemplo-celula";
 import { crm } from "./exemplo-crm";
 
 const espera = (ms: number) => new Promise((resolver) => window.setTimeout(resolver, ms));
@@ -524,6 +525,7 @@ function Mostruario() {
       clientes: clientes(),
       crm: crm(),
       acessos: acessos(),
+      marcas: marcas(),
     };
   }, []);
 
@@ -611,6 +613,9 @@ function Mostruario() {
           </Moldura>
           <Moldura titulo="Acessos: coluna de marcação grava ao clicar ou com Espaço na célula (Usuários/Perfis recusa)">
             <TelaDeLista fonte={fontes.acessos} selo="Dados de exemplo" tomarFoco={false} />
+          </Moldura>
+          <Moldura titulo="Marcas: célula editável de texto, escolha e valor (duplo clique, Enter ou F2; Esc sai; marca vazia ou desconto acima de 100 dá erro)">
+            <TelaDeLista fonte={fontes.marcas} selo="Dados de exemplo" tomarFoco={false} />
           </Moldura>
           <Moldura titulo="Servidor fora do ar">
             <TelaDeLista fonte={fontes.fora} tomarFoco={false} />

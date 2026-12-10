@@ -102,6 +102,12 @@ export function fonteHttp(rota: string): Fonte {
       return pedir(Gravacao, rota + "comando/" + encodeURIComponent(nome) + "/", corpo);
     },
     daRota: fonteHttp,
+    celula: (chave, campo, valor, aba = "") =>
+      pedir(
+        CelulaGravada,
+        rota + (aba ? "lista/" + encodeURIComponent(aba) + "/" : "") + "celula/",
+        new URLSearchParams({ chave, campo, valor }),
+      ),
     marcar: (chave, valor) => pedir(CelulaGravada, rota + "marcar/", new URLSearchParams({ chave, valor })),
   };
 }

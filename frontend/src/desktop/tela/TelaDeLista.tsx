@@ -31,6 +31,7 @@ import { Paginacao } from "../componentes/Paginacao";
 import { Tecla } from "../componentes/Tecla";
 import { Vazio } from "../componentes/Vazio";
 import type { CargaDaJanelaLivre } from "../livres/registro";
+import { CelulaEditavel } from "./CelulaEditavel";
 import { alternarOrdem, arranjoInicial, congelarColuna, definirLargura, descongelarColuna, esconderColuna, larguraDaTela, mostrarColuna, moverColuna, soltarColuna, type ArranjoLocal } from "./arranjo";
 import { GUARDADO, mensagemDe, type CampoDoFiltro, type Coluna, type Comando, type Fonte, type Linha, type Lista, type ValoresDoFiltro } from "./contrato";
 import type { Hospede } from "./hospede";
@@ -204,6 +205,7 @@ function ListaDaAba({ fonte, aba = "", naAba = false, selo, tomarFoco = true, ho
   const [versao, setVersao] = React.useState(() => versaoAtual(fonte, aba));
   const [arranjo, setArranjo] = React.useState<ArranjoLocal | null>(null);
   const [erroDoArranjo, setErroDoArranjo] = React.useState("");
+  const [erroDaCelula, setErroDaCelula] = React.useState("");
   const filaDoArranjo = React.useRef(Promise.resolve());
   // Enquanto for falso, a resposta do servidor manda no arranjo. A primeira mudança da pessoa trava.
   const mexeu = React.useRef(false);
@@ -332,6 +334,20 @@ function ListaDaAba({ fonte, aba = "", naAba = false, selo, tomarFoco = true, ho
     });
   }
 
+  // A célula gravada mostra o texto que o servidor devolveu, sem ler a lista de novo.
+  function trocarCelula(chave: string, coluna: string, texto: string) {
+    guardado.setQueriesData<Lista>({ queryKey: [...GUARDADO.lista(fonte), aba] }, (atual) => {
+      const posicao = atual?.colunas.findIndex((item) => item.id === coluna) ?? -1;
+      if (!atual || posicao < 0) return atual;
+      return {
+        ...atual,
+        linhas: atual.linhas.map((linha) =>
+          linha.chave === chave ? { ...linha, celulas: linha.celulas.map((celula, i) => (i === posicao ? texto : celula)) } : linha,
+        ),
+      };
+    });
+  }
+
   async function marcarCelula(coluna: string, chave: string, valor: boolean) {
     const pedido = fonte.marcar;
     if (!pedido) return;
@@ -344,16 +360,7 @@ function ListaDaAba({ fonte, aba = "", naAba = false, selo, tomarFoco = true, ho
         return;
       }
       // A célula fica com o que o servidor devolveu, sem ler a lista de novo.
-      guardado.setQueriesData<Lista>({ queryKey: [...GUARDADO.lista(fonte), aba] }, (atual) => {
-        const indice = atual?.colunas.findIndex((item) => item.id === coluna) ?? -1;
-        if (!atual || indice < 0) return atual;
-        return {
-          ...atual,
-          linhas: atual.linhas.map((linha) =>
-            linha.chave === resposta.chave ? { ...linha, celulas: linha.celulas.map((celula, posicao) => (posicao === indice ? resposta.celula : celula)) } : linha,
-          ),
-        };
-      });
+      trocarCelula(resposta.chave, coluna, resposta.celula);
     } catch (erro) {
       setErroDaMarcacao(mensagemDe(erro));
     } finally {
@@ -516,8 +523,32 @@ function ListaDaAba({ fonte, aba = "", naAba = false, selo, tomarFoco = true, ho
       aoAjustarLargura: (pixels) =>
         aplicar(pixels === null ? larguraDaTela(vigente, folha.id) : definirLargura(vigente, folha.id, pixels)),
     };
+    const { editavel } = coluna;
+    const pedir = fonte.celula;
+    const editor: ColunaDaGrade["editor"] =
+      editavel && pedir
+        ? (linha, sair) => (
+            <CelulaEditavel
+              pedir={pedir}
+              aba={aba}
+              coluna={{ ...coluna, editavel }}
+              chave={linha.chave}
+              texto={linha.celulas[folhasVisuais.indexOf(folha)] ?? ""}
+              sair={sair}
+              aoGravar={(texto) => {
+                trocarCelula(linha.chave, coluna.id, texto);
+                setErroDaCelula("");
+                sair();
+              }}
+              aoFalhar={(erro) => {
+                setErroDaCelula(coluna.rotulo + ": " + erro);
+                sair();
+              }}
+            />
+          )
+        : undefined;
     const marcacao = coluna.marcacao && fonte.marcar ? { aoMarcar: (chave: string, valor: boolean) => void marcarCelula(coluna.id, chave, valor), pendentes } : undefined;
-    return [{ ...colunaDaGrade(coluna), total: coluna.total, largura: vigente.larguras[folha.id], congelada: folha.id === vigente.congelada, acoes, marcacao }];
+    return [{ ...colunaDaGrade(coluna), total: coluna.total, largura: vigente.larguras[folha.id], congelada: folha.id === vigente.congelada, acoes, editor, marcacao }];
   });
   const linhasDaGrade = tabela.getRowModel().rows.map((row) => ({
     chave: row.original.chave,
@@ -597,6 +628,7 @@ function ListaDaAba({ fonte, aba = "", naAba = false, selo, tomarFoco = true, ho
 
         {falha && <Aviso tom="erro">{falha}</Aviso>}
         {erroDoArranjo && <Aviso tom="erro">{erroDoArranjo}</Aviso>}
+        {erroDaCelula && <Aviso tom="erro">{erroDaCelula}</Aviso>}
         {erroDaMarcacao && <Aviso tom="erro">{erroDaMarcacao}</Aviso>}
 
         <Grade
