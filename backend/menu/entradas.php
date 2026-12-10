@@ -97,7 +97,7 @@ return array(
     array('grupo' => 'Configuração', 'nome' => 'Produtos', 'c029' => 63, 'tela' => 'cad/produtosconfig'),
     array('grupo' => 'Configuração', 'nome' => 'Comercial', 'c029' => array(71, 92, 194, 197, 204), 'legado' => 'abrirJanela(event, divIdRootAberto(), \'\', menuId(\'cad046\'), \'Comercial\', \'.: Comercial :.\', \'/crm/crm001/content/crm001ContentConfiguracoesComerciais/\', \'\', [950,550], false, false, \'center\');'),
     array('grupo' => 'Configuração', 'nome' => 'Condições de pagamento', 'c029' => 14, 'tela' => 'ven/condicoes'),
-    array('grupo' => 'Configuração', 'nome' => 'Financeiro', 'c029' => array(60, 62, 168), 'legado' => 'abrirJanela(event, divIdRootAberto(), \'\', menuId(\'cad022\'), \'Financeiro\', \'.: Financeiro :.\', \'/fin/fin001/content/fin001ContentConfiguracoesFinanceiro/\', \'\', [950,550], false, false, \'center\');'),
+    array('grupo' => 'Configuração', 'nome' => 'Financeiro', 'c029' => 62, 'tela' => 'cad/financeiroconfig'),
     array('grupo' => 'Configuração', 'nome' => 'P.C.P.', 'c029' => 120, 'legado' => 'abrirJanela(event, divIdRootAberto(), \'\', menuId(\'cad053\'), \'P.C.P.\', \'.: P.C.P. :.\', \'/cad/cad053/content/cad053ContentEngenharia/\', \'\', [950,550], false, false, \'center\');'),
     array('grupo' => 'Configuração', 'nome' => 'Comex', 'c029' => 58, 'legado' => 'abrirJanela(event, divIdRootAberto(), \'\', menuId(\'cad017\'), \'Comex\', \'.: Comex :.\', \'/cad/cad017/content/cad017ContentConfiguracaoDI/\', \'\', [950,550], false, false, \'center\');'),
     array('grupo' => 'Configuração', 'nome' => 'Nota Fiscal', 'c029' => 266, 'tela' => 'cad/participantes'),
