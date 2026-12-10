@@ -67,3 +67,39 @@ exigir(($r['ok'] ?? null) === true && in_array('DELETE FROM C007 WHERE C007_Id =
 exigir($auditoria !== '' && !str_contains($auditoria, 'smtp-guardada') && !str_contains($auditoria, '$2y$') && !str_contains($auditoria, 'U2VncmVkbzA='), 'a exclusão audita sem segredo nem senha: ' . $auditoria);
 [, $r, $banco] = pedirJson('cad', 'usuarios', 'comando/excluir', post: array('chave' => '63', 'confirmado' => 'S'), envio: true, permissoes: array(84), banco: $usuario('S', array('C007_Id' => '63')));
 exigir(($r['ok'] ?? null) === false && $banco->passos === array(), 'a 63 não sai');
+
+// Ticket 10: a aba Perfil, as empresas e o perfil em cada uma (C019, cad030FormPerfilUsuario).
+use Fx\Prog\Cad\Usuarioempresas\Regras as Empresas;
+
+$ligacao = static fn (array $outra = array()): BancoFalso => $usuario(banco: (new BancoFalso())
+    ->quando('C019_Id <> ', $outra)
+    ->quando('FROM C019', array(array('C019_Id' => '30', 'C019_C007_Id' => '9', 'C019_C004_Id' => '1', 'C019_C021_Id' => '57', 'C004_Nome_Abreviado' => 'MATRIZ', 'C021_Nome_Perfil' => 'LOCAL', 'C019_Ordem_Empresa' => '1')))
+    ->quando('C007_Login = ', array())
+    ->quando('existe', array(array('existe' => '1')))
+    ->quando('FROM C004', array(array('1' => '1')))
+    ->quando('FROM C021', array(array('1' => '1'))));
+
+[, $ficha] = pedirJson('cad', 'usuarios', 'form', 'acaoId=9', permissoes: array(84), banco: $usuario());
+exigir(array_column($ficha['filhas'] ?? array(), 'id') === array('empresas') && ($ficha['filhas'][0]['rota'] ?? '') === '/fx/cad/usuarios/filha/empresas/9/', 'a ficha do usuário tem a aba Perfil: ' . json_encode($ficha['filhas'] ?? null));
+[$status, $lista, $banco] = pedirJson('cad', 'usuarios', 'filha/empresas/9', permissoes: array(84), banco: $ligacao());
+exigir($status === 200 && array_column(array_filter($lista['colunas'], static fn (array $c): bool => true), 'rotulo') === array('Empresa', 'Perfil', 'Ordem Acesso') && str_contains($banco->ultima('FROM C019'), "C019_C007_Id = '9'"), 'a lista das empresas do usuário: ' . json_encode($lista['colunas'] ?? $lista) . $banco->ultima('FROM C019'));
+exigir(isset($lista['colunas'][2]['editavel']), 'a ordem de acesso se edita na lista');
+
+$enviar = static fn (array $post, BancoFalso $banco, string $query = ''): array => pedirJson('cad', 'usuarios', 'filha/empresas/9/form', $query, post: $post, envio: true, permissoes: array(84), banco: $banco);
+[, $r, $banco] = $enviar(array('C019_C004_Id' => '2', 'C019_C021_Id' => '57', 'C019_C007_Id' => '99'), $ligacao());
+exigir(($r['ok'] ?? null) === true && str_contains($banco->passos[0] ?? '', 'INSERT INTO C019') && str_contains($banco->passos[0], "'9'") && !str_contains($banco->passos[0], "'99'"), 'inclui a ligação com o usuário da ficha, não o do envio: ' . json_encode($banco->passos));
+[, $r] = $enviar(array('C019_C004_Id' => '1', 'C019_C021_Id' => '57'), $ligacao(array(array('C019_C021_Id' => '57', 'C007_Primeiro_Nome' => 'JOAO', 'C004_Nome_Empresa' => 'MATRIZ LTDA'))));
+exigir(($r['erros']['C019_C021_Id'] ?? '') === Empresas::REPETIDA, 'a mesma empresa e o mesmo perfil: registro já incluído: ' . json_encode($r));
+[, $r] = $enviar(array('C019_C004_Id' => '1', 'C019_C021_Id' => '58'), $ligacao(array(array('C019_C021_Id' => '57', 'C007_Primeiro_Nome' => 'JOAO', 'C004_Nome_Empresa' => 'MATRIZ LTDA'))));
+exigir(str_contains($r['erros']['C019_C004_Id'] ?? '', 'já possui um perfil cadastrado para a empresa "MATRIZ LTDA"'), 'um perfil só por empresa (CAD030::verificaDuplicidade): ' . json_encode($r));
+[, $r] = $enviar(array('C019_C004_Id' => '', 'C019_C021_Id' => ''), $ligacao());
+exigir(array_keys($r['erros'] ?? array()) === array('C019_C004_Id', 'C019_C021_Id'), 'empresa e perfil obrigatórios: ' . json_encode($r));
+[, $r, $banco] = $enviar(array('C019_C004_Id' => '1', 'C019_C021_Id' => '58'), $ligacao(), 'acaoId=30');
+exigir(($r['ok'] ?? null) === true && str_starts_with($banco->passos[0] ?? '', 'UPDATE C019 SET') && str_contains($banco->passos[0], "C019_C021_Id = '58'"), 'troca o perfil na empresa: ' . json_encode($banco->passos));
+[$status] = pedirJson('cad', 'usuarios', 'filha/empresas/63', permissoes: array(84), banco: $ligacao());
+exigir($status === 404, 'a 63 não tem aba Perfil aqui');
+// Aberta sozinha, a tela não grava ligação sem usuário, nem mexe nas da 63.
+[, $r, $banco] = pedirJson('cad', 'usuarioempresas', 'form', post: array('C019_C004_Id' => '1', 'C019_C021_Id' => '57'), envio: true, permissoes: array(84), banco: $ligacao());
+exigir(($r['ok'] ?? null) === false && $banco->passos === array(), 'sozinha, não inclui ligação sem usuário: ' . json_encode($r));
+[, , $banco] = pedirJson('cad', 'usuarioempresas', permissoes: array(84), banco: $ligacao());
+exigir(str_contains($banco->ultima('FROM C019'), 'C019_C007_Id <> 63'), 'a lista não mostra as ligações da 63');

@@ -31,4 +31,10 @@ final class Tela extends Base
     {
         return true;
     }
+
+    /** A aba Perfil (tab.php:57): as empresas e o perfil em cada uma (C019). */
+    public function filhas(): array
+    {
+        return array('empresas' => array('rotulo' => 'Perfil', 'tela' => 'cad/usuarioempresas', 'coluna' => 'C019_C007_Id'));
+    }
 }
