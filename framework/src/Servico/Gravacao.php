@@ -86,7 +86,9 @@ final class Gravacao
             $valores,
             $acaoId !== '' ? $acaoId : null,
         );
-        if ($acaoId !== '' && !$regras->pertence($contexto, $acaoId)) {
+        // A tela do registro da sessão só abre e grava esse registro: nem inclui, nem abre outro.
+        $registro = $tela->registro($contexto);
+        if (($registro !== null && $acaoId !== $registro) || ($acaoId !== '' && !$regras->pertence($contexto, $acaoId))) {
             return new Resultado($definicao, $pedido, array('_permissao' => self::FORA_DA_TELA));
         }
         if ($recusaArquivo !== null) {

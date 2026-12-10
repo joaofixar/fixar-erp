@@ -110,6 +110,16 @@ abstract class Base
     }
 
     /**
+     * O registro em que a tela abre, sem lista: a ficha de quem está na sessão (Configuração >
+     * Usuário). Com ele, a lista responde só esse registro, e a tela não inclui nem abre outro.
+     * null: a tela tem lista, como as outras.
+     */
+    public function registro(Contexto $contexto): ?string
+    {
+        return null;
+    }
+
+    /**
      * Como a edição abre no desktop novo: 'janela' sobre a lista, 'ficha' em aba própria, ou
      * 'livre', a janela sobre a lista com desenho próprio (a janela livre de docs/adr/0019):
      * o corpo vem de frontend/src/desktop/livres/{modulo}/{tela}.tsx, registrado pela rota,

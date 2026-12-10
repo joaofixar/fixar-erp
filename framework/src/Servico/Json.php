@@ -23,6 +23,7 @@ use Fx\Framework\Tela\Filha;
  * /fx/{modulo}/{tela}/ diz o que se pede:
  *
  *   GET   (vazio)               a lista: colunas, filtros, linhas da página, o total e o arranjo
+ *         Na tela do registro da sessão (Tela\Base::registro), só o título e o registro, para a ficha
  *   POST  (vazio)               grava o arranjo desta lista (ou apaga, com restaurar=1)
  *   GET   lista/{nome}/         a lista de uma aba ao lado da principal (Tela\Base::abasDaLista)
  *   POST  lista/{nome}/         grava o arranjo dessa aba
@@ -73,6 +74,15 @@ final class Json
         $segunda = $partes[1] ?? '';
         if ($primeira === 'filha') {
             return self::filha($tela, $contexto, $partes, $query, $post, $envio, $arquivos);
+        }
+        $registro = $tela->registro($contexto);
+        if ($primeira === '' && $registro !== null) {
+            // Sem lista: o desktop abre a ficha deste registro direto (form/?acaoId=).
+            return $envio ? self::erro(404, self::NAO_ACHADO) : array('status' => 200, 'dados' => array(
+                'titulo' => $tela->titulo(),
+                'edicao' => 'ficha',
+                'registro' => $registro,
+            ));
         }
         if ($primeira === '') {
             return $envio ? self::gravarArranjo($tela, $contexto, $post, '') : self::lista($tela, $contexto, $query, '');
@@ -141,7 +151,8 @@ final class Json
         $filha = is_array($declarada) ? Busca::tela((string) $declarada['tela']) : null;
         $coluna = (string) ($declarada['coluna'] ?? '');
         if ($filha === null || $pai === '' || $formulario === null || preg_match('/^[A-Za-z]\w*$/', $coluna) !== 1
-            || !$tela->regras()->pertence($contexto, $pai) || !self::existe($contexto, $formulario, $pai)) {
+            || !$tela->regras()->pertence($contexto, $pai) || !self::existe($contexto, $formulario, $pai)
+            || (($registro = $tela->registro($contexto)) !== null && $pai !== $registro)) {
             return self::erro(404, self::NAO_ACHADO);
         }
         if ($envio) {
