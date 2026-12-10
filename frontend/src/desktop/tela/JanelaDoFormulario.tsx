@@ -7,7 +7,7 @@ import { Botao } from "../componentes/Botao";
 import { Campo } from "../componentes/Campo";
 import { Janela, useJanela } from "../componentes/Janela";
 import { mensagemDe, type Fonte, type Formulario } from "./contrato";
-import { ControleDoCampo } from "./ControleDoCampo";
+import { ControleDoCampo, dicaDoCampo } from "./ControleDoCampo";
 
 type Props = {
   fonte: Fonte;
@@ -137,7 +137,7 @@ export function JanelaDoFormulario({ fonte, aberta, chave, titulo, largura, aoFe
                   nome={campo.id}
                   rotulo={campo.rotulo}
                   erro={erros[campo.id]}
-                  descricao={campo.descricao}
+                  descricao={dicaDoCampo(campo, dados.chave !== "")}
                   className={campo.tipo === "texto" || campo.tipo === "area" ? "tw:col-span-2" : undefined}
                 >
                   <ControleDoCampo campo={campo} aoMudar={() => mudou(campo.id)} />

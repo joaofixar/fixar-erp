@@ -1,7 +1,7 @@
 // A Fonte do servidor: a tela pedida em JSON na própria rota dela (docs/adr/0020).
 // Toda resposta é conferida contra o contrato antes de chegar à tela.
 import type * as z from "zod/mini";
-import { Calculo, Conferencia, Formulario, Gravacao, GravacaoDoArranjo, Lista, Opcoes, RespostaDaCelula, type Fonte } from "./contrato";
+import { Calculo, CelulaGravada, Conferencia, Formulario, Gravacao, GravacaoDoArranjo, Lista, Opcoes, type Fonte } from "./contrato";
 
 // A sessão acabou (401). A tela oferece entrar de novo em vez de tentar de novo.
 export class SessaoTerminada extends Error {}
@@ -103,9 +103,10 @@ export function fonteHttp(rota: string): Fonte {
     },
     celula: (chave, campo, valor, aba = "") =>
       pedir(
-        RespostaDaCelula,
+        CelulaGravada,
         rota + (aba ? "lista/" + encodeURIComponent(aba) + "/" : "") + "celula/",
         new URLSearchParams({ chave, campo, valor }),
       ),
+    marcar: (chave, valor) => pedir(CelulaGravada, rota + "marcar/", new URLSearchParams({ chave, valor })),
   };
 }

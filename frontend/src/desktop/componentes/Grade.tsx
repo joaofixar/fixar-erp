@@ -4,6 +4,7 @@
 // rótulo arrasta: o ponteiro anda, a marca aparece no intervalo e soltar reordena.
 // A coluna congelada é desenhada na esquerda e não rola; a de marcar fica à esquerda dela.
 // A coluna com editor edita a célula no lugar: Esc e Tab saem, e o foco volta para a célula.
+// A coluna com marcacao desenha a célula S/N como caixa: clique ou Espaço nela chamam aoMarcar.
 import { createParts } from "@ui-sdk/react/primitive";
 import * as React from "react";
 import { createPortal } from "react-dom";
@@ -63,6 +64,8 @@ export type ColunaDaGrade = {
   acoes?: AcoesDaColuna;
   // O controle que edita a célula da linha. Quem o desenha grava e chama sair.
   editor?: (linha: LinhaDaGrade, sair: () => void) => React.ReactNode;
+  // A célula é uma caixa: "S" marcada. pendentes: as linhas gravando, com o valor pedido.
+  marcacao?: { aoMarcar: (chave: string, marcar: boolean) => void; pendentes: ReadonlyMap<string, boolean> };
 };
 
 export type LinhaDaGrade = { chave: string; celulas: string[] };
@@ -100,7 +103,19 @@ const ALINHAR: Record<Alinhamento, string> = {
 };
 
 // A caixa de marcar não é parada do Tab: na grade quem marca é o Espaço na célula.
-function Caixa({ marcada, parcial = false, rotulo, aoMudar }: { marcada: boolean; parcial?: boolean; rotulo: string; aoMudar: () => void }) {
+function Caixa({
+  marcada,
+  parcial = false,
+  ocupada = false,
+  rotulo,
+  aoMudar,
+}: {
+  marcada: boolean;
+  parcial?: boolean;
+  ocupada?: boolean;
+  rotulo: string;
+  aoMudar: () => void;
+}) {
   const caixa = React.useRef<HTMLInputElement>(null);
   React.useEffect(() => {
     if (caixa.current) caixa.current.indeterminate = parcial;
@@ -112,6 +127,8 @@ function Caixa({ marcada, parcial = false, rotulo, aoMudar }: { marcada: boolean
       tabIndex={-1}
       aria-label={rotulo}
       checked={marcada}
+      disabled={ocupada}
+      aria-busy={ocupada || undefined}
       onChange={aoMudar}
       className="tw:block tw:size-3.5 tw:cursor-pointer tw:accent-accent"
     />
@@ -649,6 +666,13 @@ export function Grade({
           const linha = linhas[indice];
           if (linha) aoAbrir?.(linha);
         }}
+        onMarcarCelula={(indice, posicao) => {
+          const coluna = colunas[posicao];
+          const linha = linhas[indice];
+          if (!coluna?.marcacao || !linha) return false;
+          if (!coluna.marcacao.pendentes.has(linha.chave)) coluna.marcacao.aoMarcar(linha.chave, linha.celulas[posicao] !== "S");
+          return true;
+        }}
         onMarcar={
           marca
             ? (indice: number) => {
@@ -781,6 +805,16 @@ export function Grade({
                     >
                       {(sair) => coluna.editor?.(linha, sair)}
                     </EditorDaCelula>
+                  ) : coluna.marcacao ? (
+                    // Quem marca é a célula (clique ou Espaço, no grade-primitivo): a caixa só mostra.
+                    <span className="tw:pointer-events-none tw:inline-block tw:align-middle">
+                      <Caixa
+                        marcada={coluna.marcacao.pendentes.get(linha.chave) ?? linha.celulas[posicao] === "S"}
+                        ocupada={coluna.marcacao.pendentes.has(linha.chave)}
+                        rotulo={coluna.rotulo + ": " + (linha.celulas[0] ?? linha.chave)}
+                        aoMudar={() => undefined}
+                      />
+                    </span>
                   ) : (
                     (linha.celulas[posicao] ?? "")
                   )}

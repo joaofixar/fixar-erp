@@ -1,7 +1,7 @@
 // Fonte de exemplo da célula editável (ADR 0025): marcas com nome (texto, maiúsculas), ativo
 // (escolha) e desconto (valor com casas). A aba Inativas é outra lista da mesma tela, e grava
 // pelo mesmo celula/ com a aba. Marca vazia ou desconto acima de 100 voltam com o erro.
-import type { CampoDoFormulario, Fonte, Lista, RespostaDaCelula } from "../src/desktop";
+import type { CampoDoFormulario, CelulaGravada, Fonte, Lista } from "../src/desktop";
 
 const espera = (ms: number) => new Promise((resolver) => window.setTimeout(resolver, ms));
 
@@ -49,7 +49,7 @@ export function marcas(): Fonte {
       return { chave, campos, gravar: { permitido: false, motivo: "Só a célula se edita neste exemplo." } };
     },
     gravar: async () => ({ ok: false, geral: "Só a célula se edita neste exemplo." }),
-    async celula(chave, campo, valor): Promise<RespostaDaCelula> {
+    async celula(chave, campo, valor): Promise<CelulaGravada> {
       await espera(300);
       const marca = todas.find((item) => String(item.id) === chave);
       if (!marca) return { ok: false, erro: "Registro não encontrado." };

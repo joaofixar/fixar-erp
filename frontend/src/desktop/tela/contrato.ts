@@ -52,6 +52,8 @@ export const Coluna = z.object({
   ordenavel: z.optional(z.boolean()),
   // A soma da coluna com o filtro, em todas as páginas, para o rodapé ("1234.50").
   total: z.optional(z.string()),
+  // A célula é uma caixa S/N que grava ao marcar (Fonte.marcar): "S" marcada, o resto não.
+  marcacao: z.optional(z.boolean()),
   // A célula se edita na lista (ADR 0025), com o controle do campo da ficha. todos: a coluna
   // também tem o editar todos (ainda sem uso no desktop).
   editavel: z.optional(
@@ -120,6 +122,9 @@ export const CampoDoFormulario = z.object({
   calcula: z.optional(z.boolean()),
   // No arquivo: as extensões aceitas, sem o ponto (csv). Vazio: qualquer uma.
   extensoes: z.optional(z.array(z.string())),
+  // Senha ou token: o campo não mostra o que se digita e vem vazio. Na alteração, em branco,
+  // o servidor mantém o gravado.
+  segredo: z.optional(z.boolean()),
 });
 export type CampoDoFormulario = z.infer<typeof CampoDoFormulario>;
 
@@ -189,7 +194,8 @@ export const Lista = z.object({
   // Títulos da inclusão e da edição, e a largura quando é janela.
   janela: z.object({ incluir: z.string(), editar: z.string(), largura: z.optional(z.number()) }),
   // Só na principal: as listas da tela, em abas. A primeira é a principal, com id vazio.
-  abas: z.optional(z.array(z.object({ id: z.string(), rotulo: z.string() }))),
+  // Com rota, a aba é a lista de outra tela, com a fonte dela (filtro, ficha, inclusão).
+  abas: z.optional(z.array(z.object({ id: z.string(), rotulo: z.string(), rota: z.optional(z.string()) }))),
   // Os comandos da barra da lista: sem registro, ou sobre as linhas marcadas.
   comandos: z.optional(z.array(Comando)),
   // A ordem em que as linhas vieram, como foi pedida; sem ela, a ordem é a da tela.
@@ -253,6 +259,13 @@ export const Gravacao = z.union([
 ]);
 export type Gravacao = z.infer<typeof Gravacao>;
 
+// A célula gravada sem ler a lista de novo: o texto novo dela, ou o motivo da recusa.
+export const CelulaGravada = z.union([
+  z.object({ ok: z.literal(true), chave: z.string(), celula: z.string() }),
+  z.object({ ok: z.literal(false), erro: z.string() }),
+]);
+export type CelulaGravada = z.infer<typeof CelulaGravada>;
+
 // O que o servidor diz de um valor conferido. Com registro, o valor já é de outro cadastro,
 // e a ação é o que a tela oferece: sem comando, abrir esse cadastro; com comando, pedir o
 // comando para ele.
@@ -270,13 +283,6 @@ export const Calculo = z.object({
   aviso: z.optional(z.string()),
 });
 export type Calculo = z.infer<typeof Calculo>;
-
-// O que celula/ responde: o texto que a célula passa a mostrar, ou o motivo de não gravar.
-export const RespostaDaCelula = z.union([
-  z.object({ ok: z.literal(true), chave: z.string(), celula: z.string() }),
-  z.object({ ok: z.literal(false), erro: z.string() }),
-]);
-export type RespostaDaCelula = z.infer<typeof RespostaDaCelula>;
 
 export const Opcoes = z.object({ opcoes: z.array(Opcao) });
 
@@ -303,8 +309,10 @@ export type Fonte = {
   calcular?(campo: string, valores: Record<string, string>, chave: string): Promise<Calculo>;
   // chaves: as linhas marcadas, no comando da lista; dados.aba diz de que aba ele é.
   comando?(nome: string, chave: string, dados?: Record<string, string>, chaves?: string[]): Promise<Gravacao>;
+  // Liga (S) ou desliga (N) a caixa da coluna de marcação na linha {chave}.
+  marcar?(chave: string, valor: "S" | "N"): Promise<CelulaGravada>;
   // Grava uma célula editável da linha {chave}; campo é o id da coluna. Sem isto, a célula não se edita.
-  celula?(chave: string, campo: string, valor: string, aba?: string): Promise<RespostaDaCelula>;
+  celula?(chave: string, campo: string, valor: string, aba?: string): Promise<CelulaGravada>;
 };
 
 // Onde o que está guardado de uma tela mora (react-query). Gravar um registro invalida a
