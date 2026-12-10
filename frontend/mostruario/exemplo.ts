@@ -114,6 +114,85 @@ export function centrosDeCusto(): Fonte {
   };
 }
 
+// --- Usuários: senha no formulário e no comando (campo segredo). A senha nunca volta para a tela.
+
+type Usuario = { id: number; nome: string; senha: string; senhaSmtp: string };
+
+export function usuarios(): Fonte {
+  const todos: Usuario[] = ["ANA", "BRUNO", "CARLA"].map((nome, indice) => ({ id: indice + 1, nome, senha: "1234", senhaSmtp: "smtp" }));
+  return {
+    id: "exemplo/usuarios",
+    async lista(): Promise<Lista> {
+      await espera(100);
+      return {
+        titulo: "Usuários",
+        colunas: [
+          { id: "id", rotulo: "Id", tipo: "numero", estreita: true },
+          { id: "nome", rotulo: "Usuário", tipo: "texto" },
+          { id: "smtp", rotulo: "Senha do SMTP gravada", tipo: "texto" },
+        ],
+        filtros: [],
+        linhas: todos.map((usuario) => ({ chave: String(usuario.id), celulas: [String(usuario.id), usuario.nome, usuario.senhaSmtp ? "Sim" : "Não"] })),
+        total: todos.length,
+        pagina: 1,
+        porPagina: 20,
+        incluir: { permitido: true },
+        janela: { incluir: "Incluir usuário", editar: "Usuário", largura: 420 },
+        comandos: [
+          {
+            nome: "senha",
+            rotulo: "Alterar senha",
+            permitido: { permitido: true },
+            onde: "selecao",
+            campos: [
+              { id: "nova", rotulo: "Nova senha", tipo: "texto", valor: "", obrigatorio: true, segredo: true },
+              { id: "confirmacao", rotulo: "Confirmação", tipo: "texto", valor: "", obrigatorio: true, segredo: true },
+            ],
+          },
+        ],
+      };
+    },
+    async formulario(chave: string) {
+      await espera(100);
+      const usuario = todos.find((item) => String(item.id) === chave);
+      if (chave && !usuario) throw new Error("Registro não encontrado.");
+      const campos: CampoDoFormulario[] = [
+        { id: "nome", rotulo: "Usuário", tipo: "texto", valor: usuario?.nome ?? "", obrigatorio: true, maiusculas: true },
+        { id: "senha", rotulo: "Senha inicial", tipo: "texto", valor: "", obrigatorio: !usuario, segredo: true },
+        { id: "smtp", rotulo: "Senha do SMTP", tipo: "texto", valor: "", segredo: true },
+      ];
+      return { chave, campos, gravar: { permitido: true } };
+    },
+    async gravar(chave: string, dados: FormData): Promise<Gravacao> {
+      await espera(200);
+      const nome = String(dados.get("nome") ?? "").trim().toUpperCase();
+      const senha = String(dados.get("senha") ?? "");
+      const smtp = String(dados.get("smtp") ?? "");
+      const usuario = todos.find((item) => String(item.id) === chave);
+      if (!usuario && !senha) return { ok: false, erros: { senha: "Informe a senha inicial." } };
+      // Segredo em branco mantém o gravado, como no servidor.
+      if (usuario) {
+        usuario.nome = nome;
+        if (senha) usuario.senha = senha;
+        if (smtp) usuario.senhaSmtp = smtp;
+        return { ok: true, chave };
+      }
+      const id = Math.max(0, ...todos.map((item) => item.id)) + 1;
+      todos.push({ id, nome, senha, senhaSmtp: smtp });
+      return { ok: true, chave: String(id) };
+    },
+    async comando(_nome: string, _chave: string, dados: Record<string, string> = {}, chaves: string[] = []): Promise<Gravacao> {
+      await espera(200);
+      if (chaves.length !== 1) return { ok: false, geral: "Marque um usuário só." };
+      if (!dados["nova"]) return { ok: false, erros: { nova: "Informe a nova senha." } };
+      if (dados["nova"] !== dados["confirmacao"]) return { ok: false, erros: { confirmacao: "A confirmação não confere." } };
+      const usuario = todos.find((item) => String(item.id) === chaves[0]);
+      if (usuario) usuario.senha = dados["nova"];
+      return { ok: true, chave: "" };
+    },
+  };
+}
+
 // --- Itens: grade larga, com número, data e situação, para ver a densidade.
 
 type Item = { codigo: string; descricao: string; unidade: string; grupo: string; preco: number; saldo: number; revisao: string; situacao: string };

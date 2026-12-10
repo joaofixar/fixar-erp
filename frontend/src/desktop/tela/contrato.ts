@@ -108,6 +108,9 @@ export const CampoDoFormulario = z.object({
   calcula: z.optional(z.boolean()),
   // No arquivo: as extensões aceitas, sem o ponto (csv). Vazio: qualquer uma.
   extensoes: z.optional(z.array(z.string())),
+  // Senha ou token: o campo não mostra o que se digita e vem vazio. Na alteração, em branco,
+  // o servidor mantém o gravado.
+  segredo: z.optional(z.boolean()),
 });
 export type CampoDoFormulario = z.infer<typeof CampoDoFormulario>;
 

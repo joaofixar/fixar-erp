@@ -32,7 +32,7 @@ import {
   type Mascara,
   type NomeDoIcone,
 } from "../src/desktop";
-import { centrosDeCusto, clientes, fora, itens } from "./exemplo";
+import { centrosDeCusto, clientes, fora, itens, usuarios } from "./exemplo";
 import { auditoria } from "./exemplo-auditoria";
 import { crm } from "./exemplo-crm";
 
@@ -513,6 +513,7 @@ function Mostruario() {
   const fontes = React.useMemo(
     () => ({
       centros: centrosDeCusto(),
+      usuarios: usuarios(),
       consulta: itens(),
       edicao: itens({ podeIncluir: true }),
       fora: fora(),
@@ -586,6 +587,9 @@ function Mostruario() {
         <div className="tw:flex tw:flex-col tw:gap-4">
           <Moldura titulo="Centros de custo: inclui, edita, erro do servidor no campo (grave um nome repetido)">
             <TelaDeLista fonte={fontes.centros} selo="Dados de exemplo" tomarFoco={false} />
+          </Moldura>
+          <Moldura titulo="Usuários: senha escondida no formulário (em branco na alteração, mantém) e no Alterar senha das linhas marcadas">
+            <TelaDeLista fonte={fontes.usuarios} selo="Dados de exemplo" tomarFoco={false} />
           </Moldura>
           <Moldura titulo="Itens: grade larga, perfil que só consulta">
             <TelaDeLista fonte={fontes.consulta} selo="Dados de exemplo" tomarFoco={false} />
