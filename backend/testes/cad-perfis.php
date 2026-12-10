@@ -96,3 +96,23 @@ exigir(str_contains($banco->ultima('FROM C027'), "LEFT JOIN C028 ON C028_C027_Id
 exigir(($r['ok'] ?? null) === true && ($banco->passos[0] ?? '') === "INSERT INTO C028 (C028_C027_Id, C028_C021_Id, C028_Id_Perfil, C028_Acesso_Liberado) VALUES ('3', '5', '5', 'S')" && str_contains($banco->passos[2] ?? '', "'C028'"), 'sem linha, inclui na C028 e audita: ' . json_encode($banco->passos));
 [, $r, $banco] = pedirJson('cad', 'perfis', 'filha/relatorios/5/marcar', post: array('chave' => '3', 'valor' => 'N'), envio: true, permissoes: array(84), banco: $relatorios(array(array('C028_Id' => '9'))));
 exigir(($r['ok'] ?? null) === true && ($banco->passos[0] ?? '') === "UPDATE C028 SET C028_Acesso_Liberado = 'N' WHERE C028_Id = '9'", 'com linha, altera: ' . json_encode($banco->passos));
+
+// Ticket 08: o comando Copiar da lista (cad032OutroCopiaPerfil, outro.php:141-161).
+use Fx\Prog\Cad\Perfis\Tela as Perfis;
+
+[, $lista] = pedirJson('cad', 'perfis', permissoes: array(84), banco: $perfil());
+$copiar = array_values(array_filter($lista['comandos'] ?? array(), static fn (array $c): bool => $c['nome'] === 'copiar'))[0] ?? array();
+exigir(($copiar['onde'] ?? '') === 'lista' && array_column($copiar['campos'] ?? array(), 'id') === array('origem', 'nome') && ($copiar['campos'][0]['busca']['rota'] ?? '') === '/fx/cad/perfis/', 'a lista tem Copiar, com a origem (lupa de perfis) e o nome: ' . json_encode($copiar));
+
+$copia = static fn (array $post, ?BancoFalso $banco = null): array => pedirJson('cad', 'perfis', 'comando/copiar', post: $post + array('aba' => ''), envio: true, permissoes: array(84), banco: $banco ?? $perfil());
+[, $r, $banco] = $copia(array('origem' => '5', 'nome' => 'Caixa Loja 2'));
+$passos = $banco->passos;
+exigir(($r['ok'] ?? null) === true && ($passos[0] ?? '') === "INSERT INTO C021 (C021_Nome_Perfil) VALUES ('CAIXA LOJA 2')", 'inclui o perfil novo, com o nome em maiúsculas: ' . json_encode($passos));
+$id = $r['chave'] ?? '';
+exigir(($passos[1] ?? '') === "INSERT INTO C030 (C030_C021_Id, C030_C029_Id, C030_Id_Perfil, C030_C007_Id, C030_Acesso_Liberado) SELECT '$id', C030_C029_Id, '$id', C030_C007_Id, C030_Acesso_Liberado FROM C030 WHERE C030_C021_Id = '5' ORDER BY C030_Id", 'repete os acessos da origem, com C030_Id_Perfil do perfil novo: ' . ($passos[1] ?? ''));
+exigir(($passos[2] ?? '') === 'COMMIT' && str_contains($passos[3] ?? '', 'INSERT INTO T162') && !array_filter($passos, static fn (string $s): bool => str_contains($s, 'C028')), 'numa transação, auditado, e sem a C028 (como no legado)');
+
+[, $r, $banco] = $copia(array('origem' => '6', 'nome' => ''), new BancoFalso());
+exigir(($r['erros'] ?? null) === array('origem' => Perfis::ORIGEM, 'nome' => Perfis::NOME) && $banco->passos === array(), 'pede a origem que existe e o nome: ' . json_encode($r));
+[$status, , $banco] = pedirJson('cad', 'perfis', 'comando/copiar', post: array('origem' => '5', 'nome' => 'X', 'aba' => ''), envio: true, permissoes: array(86), banco: $perfil());
+exigir($status === 403 && $banco->passos === array(), 'sem a C029 84 não copia');
