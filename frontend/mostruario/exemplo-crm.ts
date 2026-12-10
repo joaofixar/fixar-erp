@@ -2,6 +2,7 @@
 // com a edição na janela livre, e o documento por consultar(). Dois orçamentos e um pedido.
 import type * as z from "zod/mini";
 import type { Fonte, Lista, ValoresDoFiltro } from "../src/desktop";
+import { arquivoDeExemplo } from "./arquivo-de-exemplo";
 
 type Item = {
   id: string;
@@ -349,6 +350,15 @@ export function crm(): Fonte {
     async lista(filtro: ValoresDoFiltro, _pagina: number, aba = "", ordem = ""): Promise<Lista> {
       await espera(150);
       return comOrdem(aba === "pedidos" ? pedidos(filtro) : orcamentos(filtro), ordem);
+    },
+    exportar(formato, filtro, aba = "", ordem = "") {
+      const lista = comOrdem(aba === "pedidos" ? pedidos(filtro) : orcamentos(filtro), ordem);
+      return arquivoDeExemplo(
+        formato,
+        lista.titulo,
+        lista.colunas.map((coluna) => coluna.rotulo),
+        lista.linhas.map((linha) => linha.celulas),
+      );
     },
     formulario: () => Promise.reject(new Error("O C.R.M. edita na janela livre.")),
     gravar: () => Promise.reject(new Error("O C.R.M. não grava.")),

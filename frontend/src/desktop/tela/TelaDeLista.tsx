@@ -1,6 +1,7 @@
 // O layout único das telas de lista: barra de ações, filtro, grade, rodapé com o total e as
-// páginas, e a inclusão e edição. O que muda de uma tela para outra é só o que a Fonte
-// entrega (contrato.ts). O registro abre numa janela sobre a lista ou, quando a lista pede
+// páginas, e a inclusão e edição. A barra também abre o CSV e o PDF da lista que está na
+// tela, com o filtro e a ordem deste pedido. O que muda de uma tela para outra é só o que a
+// Fonte entrega (contrato.ts). O registro abre numa janela sobre a lista ou, quando a lista pede
 // ficha e a tela tem hóspede, numa aba própria.
 //
 // A lista fica guardada pela fonte (react-query): quando uma ficha grava, toda lista da
@@ -293,6 +294,12 @@ function ListaDaAba({ fonte, aba = "", naAba = false, selo, tomarFoco = true, ho
     setFiltro({});
     setPagina(1);
     setLimpezas((quantas) => quantas + 1);
+  }
+
+  // Nasce do clique: o navegador só deixa a aba nova abrir nesse gesto.
+  function abrirExportacao(formato: "csv" | "pdf") {
+    const url = fonte.exportar?.(formato, filtro, aba, ordemPedida);
+    if (url) window.open(url, "_blank", "noopener");
   }
 
   function abrir(chave: string) {
@@ -599,6 +606,17 @@ function ListaDaAba({ fonte, aba = "", naAba = false, selo, tomarFoco = true, ho
               </Botao>
             );
           })}
+          {/* Sem filtro, a lista que o exige ainda não consultou: não oferece o arquivo. */}
+          {fonte.exportar && !(lista.pedeFiltro && !filtrado) && (
+            <>
+              <Botao type="button" onClick={() => abrirExportacao("csv")}>
+                CSV
+              </Botao>
+              <Botao type="button" onClick={() => abrirExportacao("pdf")}>
+                PDF
+              </Botao>
+            </>
+          )}
         </Barra>
 
         {lista.filtros.length > 0 && (

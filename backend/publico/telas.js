@@ -16934,6 +16934,9 @@ function consulta(valores) {
   const texto = new URLSearchParams(valores).toString();
   return texto ? "?" + texto : "";
 }
+function urlDaExportacao(rota, formato, filtro, aba, ordem) {
+  return rota + (aba ? "lista/" + encodeURIComponent(aba) + "/" : "") + formato + "/" + consulta({ ...filtro, ...ordem !== void 0 ? { ordem } : {} });
+}
 function emTexto(dados) {
   const corpo = new URLSearchParams();
   for (const [nome, valor] of dados) {
@@ -16949,6 +16952,7 @@ function fonteHttp(rota) {
       Lista,
       rota + (aba ? "lista/" + encodeURIComponent(aba) + "/" : "") + consulta({ ...filtro, pagina: String(pagina), ...ordem !== void 0 ? { ordem } : {} })
     ),
+    exportar: (formato, filtro, aba = "", ordem) => urlDaExportacao(rota, formato, filtro, aba, ordem),
     gravarArranjo(aba, arranjo) {
       const corpo = new URLSearchParams();
       if ("restaurar" in arranjo) {
@@ -17358,6 +17362,10 @@ function ListaDaAba({ fonte, aba = "", naAba = false, selo, tomarFoco = true, ho
     setPagina(1);
     setLimpezas((quantas) => quantas + 1);
   }
+  function abrirExportacao(formato) {
+    const url = fonte.exportar?.(formato, filtro, aba, ordemPedida);
+    if (url) window.open(url, "_blank", "noopener");
+  }
   function abrir(chave) {
     if (!lista) return;
     if (aoAbrir) {
@@ -17623,7 +17631,11 @@ function ListaDaAba({ fonte, aba = "", naAba = false, selo, tomarFoco = true, ho
               },
               comando.nome
             );
-          })
+          }),
+          fonte.exportar && !(lista.pedeFiltro && !filtrado) && /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)(import_jsx_runtime8.Fragment, { children: [
+            /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(Botao, { type: "button", onClick: () => abrirExportacao("csv"), children: "CSV" }),
+            /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(Botao, { type: "button", onClick: () => abrirExportacao("pdf"), children: "PDF" })
+          ] })
         ] }),
         lista.filtros.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)(
           "form",

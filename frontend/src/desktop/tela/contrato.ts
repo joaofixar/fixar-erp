@@ -295,6 +295,9 @@ export type Fonte = {
   // ordem: a coluna pela qual ordenar ("-id" é decrescente). Vazia, esta leitura pede a
   // ordem da tela. Sem ela, vale o arranjo.
   lista(filtro: ValoresDoFiltro, pagina: number, aba?: string, ordem?: string): Promise<Lista>;
+  // A URL da lista inteira em csv ou pdf, com o filtro e a ordem deste pedido. A aba vazia é a
+  // principal. A lista filha usa a rota dela. Sem isto, a barra não oferece a exportação.
+  exportar?(formato: "csv" | "pdf", filtro: ValoresDoFiltro, aba?: string, ordem?: string): string;
   // Grava o arranjo inteiro desta conta, ou apaga quando restaurar. A conta é a da sessão.
   gravarArranjo?(aba: string, arranjo: Arranjo | { restaurar: true }): Promise<GravacaoDoArranjo>;
   formulario(chave: string): Promise<Formulario>;
