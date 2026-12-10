@@ -297,6 +297,10 @@ final class Desenho
                 if (!empty($campo['obrigatorio'])) {
                     $saidaDoCampo['obrigatorio'] = true;
                 }
+                // A senha que o comando pede: o desktop não mostra o que se digita.
+                if (!empty($campo['segredo'])) {
+                    $saidaDoCampo['segredo'] = true;
+                }
                 $item['campos'][] = $saidaDoCampo;
             }
             $saida[] = $item;

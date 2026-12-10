@@ -153,7 +153,7 @@ abstract class Base
      * Os comandos da barra da ficha de um registro já gravado ($acaoId). Cada um:
      * array('nome' => ..., 'rotulo' => ..., 'permissao' => C029 ou null, 'perigo' => bool,
      * 'campos' => lista de array('id' => ..., 'rotulo' => ..., 'tipo' => ...), com 'valor' inicial,
-     * 'opcoes' (valor => rótulo) na escolha, 'busca' (modulo/tela) e 'obrigatorio' se preciso). Os
+     * 'opcoes' (valor => rótulo) na escolha, 'busca' (modulo/tela), 'obrigatorio' e 'segredo' se preciso). Os
      * campos são pedidos numa janela antes do envio. Quem executa é comando(), que confere tudo de novo.
      */
     public function comandos(Contexto $contexto, ?string $acaoId): array

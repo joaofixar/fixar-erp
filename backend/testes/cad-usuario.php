@@ -66,3 +66,43 @@ exigir(!str_contains($banco->passos[0] ?? '', 'C007_Email_SMTP_Senha'), 'vazia, 
 exigir(str_contains($banco->passos[0] ?? '', "C007_Email_SMTP_Senha = 'NovaSmtp9'"), 'preenchida, grava como veio, sem maiúsculas: ' . ($banco->passos[0] ?? ''));
 $auditoria = implode("\n", array_filter($banco->passos, static fn (string $sql): bool => str_contains($sql, 'T162')));
 exigir($auditoria !== '' && !str_contains($auditoria, 'NovaSmtp9') && !str_contains($auditoria, 'smtp-guardada') && str_contains($auditoria, "C007_Email_SMTP_Senha = \'***\'"), 'a T162 não guarda a senha do SMTP: ' . $auditoria);
+
+// Ticket 04: o comando senha troca a senha de quem está na sessão, com a atual (senha.php do legado).
+use Fx\Framework\Seguranca\Senha;
+use Fx\Framework\Seguranca\TrocaDeSenha;
+
+$comSenhas = static fn (): BancoFalso => (new BancoFalso())->quando('FROM C007', array(array(
+    'C007_Id' => '7', 'C007_Nome' => 'ANA',
+    'C007_Senha' => password_hash('Segredo1', PASSWORD_BCRYPT),
+    'C007_Senha_Anterior_1' => base64_encode('Velha123'),
+    'C007_Senha_Anterior_2' => '', 'C007_Senha_Anterior_3' => null,
+)));
+$trocar = static fn (array $envio, int $usuario = 7): array => pedirJson('cad', 'usuario', 'comando/senha', post: $envio, envio: true, permissoes: array(86), banco: $comSenhas(), usuario: $usuario);
+
+[, $ficha] = pedirJson('cad', 'usuario', 'form', 'acaoId=7', permissoes: array(86), banco: $ana());
+$comando = array_values(array_filter($ficha['comandos'] ?? array(), static fn (array $c): bool => $c['nome'] === 'senha'))[0] ?? array();
+exigir(array_column($comando['campos'] ?? array(), 'id') === array('atual', 'nova', 'confirmacao') && array_unique(array_column($comando['campos'], 'segredo')) === array(true), 'a ficha tem o comando Alterar senha, com os três campos segredo: ' . json_encode($comando));
+
+[, $r, $banco] = $trocar(array('atual' => 'Errada1x', 'nova' => 'NovaSenha9', 'confirmacao' => 'NovaSenha9'));
+exigir(($r['erros']['atual'] ?? '') === Senha::ATUAL_ERRADA && !array_filter($banco->passos, static fn (string $s): bool => str_contains($s, 'UPDATE')), 'recusa a senha atual errada, sem gravar: ' . json_encode($r));
+[, $r] = $trocar(array('atual' => 'Segredo1', 'nova' => 'NovaSenha9', 'confirmacao' => 'OutraSenha9'));
+exigir(($r['erros']['confirmacao'] ?? '') === Senha::CONFIRMACAO, 'recusa a confirmação diferente: ' . json_encode($r));
+[, $r] = $trocar(array('atual' => 'Segredo1', 'nova' => 'curta', 'confirmacao' => 'curta'));
+exigir(str_contains($r['erros']['nova'] ?? '', 'entre 8 e 20') && str_contains($r['erros']['nova'], 'maiúscula') && str_contains($r['erros']['nova'], 'número'), 'recusa fora da política, com as mensagens do legado: ' . json_encode($r));
+[, $r] = $trocar(array('atual' => 'Segredo1', 'nova' => 'Segredo1', 'confirmacao' => 'Segredo1'));
+exigir(($r['erros']['nova'] ?? '') === Senha::REPETIDA, 'recusa repetir a atual: ' . json_encode($r));
+[, $r] = $trocar(array('atual' => 'Segredo1', 'nova' => 'Velha123', 'confirmacao' => 'Velha123'));
+exigir(($r['erros']['nova'] ?? '') === Senha::REPETIDA, 'recusa repetir uma anterior (base64): ' . json_encode($r));
+
+[, $r, $banco] = $trocar(array('atual' => 'Segredo1', 'nova' => 'NovaSenha9', 'confirmacao' => 'NovaSenha9', 'acaoId' => '8'));
+$update = array_values(array_filter($banco->passos, static fn (string $s): bool => str_starts_with($s, 'UPDATE C007')))[0] ?? '';
+exigir($r === array('ok' => true, 'chave' => '7') && str_ends_with($update, "WHERE C007_Id = '7'"), 'grava sempre o usuário da sessão, e a resposta não leva hash: ' . json_encode($r) . $update);
+preg_match_all("/'([^']*)'/", $update, $valores);
+[$hash, $anterior1, $anterior2, $data] = $valores[1];
+exigir(Senha::confere('NovaSenha9', $hash) && Senha::confere('Segredo1', $anterior1) && Senha::confere('Velha123', $anterior2) && str_contains($update, 'C007_Senha_Anterior_3 = NULL') && $data === date('Y-m-d'), 'grava o bcrypt, gira o histórico (a anterior em base64 só anda) e a data: ' . $update);
+exigir(in_array('COMMIT', $banco->passos, true), 'numa transação');
+$auditoria = implode('', array_filter($banco->passos, static fn (string $s): bool => str_contains($s, 'T162')));
+exigir($auditoria !== '' && !str_contains($auditoria, '$2y$') && !str_contains($auditoria, base64_encode('Velha123')), 'audita sem a senha nem o hash: ' . $auditoria);
+
+[, $r] = $trocar(array('atual' => 'Segredo1', 'nova' => 'NovaSenha9', 'confirmacao' => 'NovaSenha9'), 63);
+exigir(($r['ok'] ?? null) === false && ($r['geral'] ?? '') === TrocaDeSenha::NAO_ACHADO, 'a conta 63 não troca a senha por aqui: ' . json_encode($r));
