@@ -2,6 +2,7 @@
 // do @ui-sdk/core: a grade inteira é uma parada só do Tab, e setas, Home, End, Page Up,
 // Page Down e Ctrl+Home/End andam entre as células. Enter ou clique abre a linha, como
 // no Hardness. Na grade que marca linhas, Espaço marca ou desmarca a linha da célula.
+// A célula editável não abre a linha: duplo clique, Enter ou F2 a põem em edição.
 import { byCell, createGridFocus, definePrimitive, selects, type GridCell } from "@ui-sdk/core";
 
 export type OpcoesDaGrade = {
@@ -10,11 +11,13 @@ export type OpcoesDaGrade = {
   porPagina?: number;
   onAbrir?: (linha: number) => void;
   onMarcar?: (linha: number) => void;
+  editavel?: (coluna: number) => boolean;
+  onEditar?: (linha: number, coluna: number) => void;
 };
 
 export const grade = definePrimitive({
   name: "grade",
-  options: { linhas: "number", colunas: "number", porPagina: "number", onAbrir: "callback", onMarcar: "callback" },
+  options: { linhas: "number", colunas: "number", porPagina: "number", onAbrir: "callback", onMarcar: "callback", editavel: "callback", onEditar: "callback" },
   state: (_opcoes: OpcoesDaGrade) => ({ ativa: null as GridCell | null }),
   api: (context) => {
     const foco = createGridFocus(context, {
@@ -39,6 +42,8 @@ export const grade = definePrimitive({
         marcar?.(linha);
         return marcar !== undefined;
       },
+      editavel: (coluna: number) => context.options().editavel?.(coluna) === true,
+      editar: (linha: number, coluna: number) => context.options().onEditar?.(linha, coluna),
     };
   },
   slots: (slot) => ({
@@ -59,20 +64,28 @@ export const grade = definePrimitive({
       role: "gridcell",
       focus: "roving",
       selects: selects({ ativa: byCell }),
-      keys: ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Home", "End", "mod+Home", "mod+End", "PageUp", "PageDown", "Enter", " "],
+      keys: ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Home", "End", "mod+Home", "mod+End", "PageUp", "PageDown", "Enter", "F2", " "],
       attrs: (state, { props, api }) => ({
         tabindex: api.foco.tabIndex(state, props),
         "data-ativa": api.foco.isActive(state, props) ? "" : undefined,
       }),
-      press: ({ api, props }) => api.abrir(props.row),
+      press: ({ api, props }) => {
+        if (!api.editavel(props.col)) api.abrir(props.row);
+      },
       on: {
         keydown: (evento, { api, props }) => {
           if (api.foco.keydown(evento)) return;
-          if (evento.key === "Enter") {
+          if ((evento.key === "Enter" || evento.key === "F2") && api.editavel(props.col)) {
+            evento.preventDefault();
+            api.editar(props.row, props.col);
+          } else if (evento.key === "Enter") {
             evento.preventDefault();
             api.abrir(props.row);
           }
           if (evento.key === " " && api.marcar(props.row)) evento.preventDefault();
+        },
+        dblclick: (_evento, { api, props }) => {
+          if (api.editavel(props.col)) api.editar(props.row, props.col);
         },
         pointerdown: (evento, { api, props }) => {
           api.foco.focus(props, { reason: "item-press", event: evento });
@@ -81,5 +94,5 @@ export const grade = definePrimitive({
       bind: (el, { api, props }) => api.foco.bind(el, props),
     }),
   }),
-  agent: { actions: ["abrir", "marcar"] },
+  agent: { actions: ["abrir", "marcar", "editar"] },
 });

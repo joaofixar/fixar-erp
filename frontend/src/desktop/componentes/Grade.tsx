@@ -3,6 +3,7 @@
 // primeira coluna marca linhas: Espaço na célula ou clique na caixa. Com aoSoltar, o
 // rótulo arrasta: o ponteiro anda, a marca aparece no intervalo e soltar reordena.
 // A coluna congelada é desenhada na esquerda e não rola; a de marcar fica à esquerda dela.
+// A coluna com editor edita a célula no lugar: Esc e Tab saem, e o foco volta para a célula.
 import { createParts } from "@ui-sdk/react/primitive";
 import * as React from "react";
 import { createPortal } from "react-dom";
@@ -60,6 +61,8 @@ export type ColunaDaGrade = {
   // A soma da coluna, no rodapé. Acompanha a coluna quando ela move ou some.
   total?: string;
   acoes?: AcoesDaColuna;
+  // O controle que edita a célula da linha. Quem o desenha grava e chama sair.
+  editor?: (linha: LinhaDaGrade, sair: () => void) => React.ReactNode;
 };
 
 export type LinhaDaGrade = { chave: string; celulas: string[] };
@@ -531,6 +534,33 @@ function TituloDaColuna({ coluna, arraste }: { coluna: ColunaDaGrade; arraste?: 
   );
 }
 
+// Toma o foco ao abrir e guarda as teclas e o ponteiro para si: a grade não anda nem abre a
+// linha enquanto a célula edita. O portal da escolha também passa por aqui (árvore do React).
+function EditorDaCelula({ sair, children }: { sair: () => void; children: (sair: () => void) => React.ReactNode }) {
+  const caixa = React.useRef<HTMLDivElement>(null);
+  React.useEffect(() => {
+    caixa.current?.querySelector<HTMLElement>("input, textarea, [data-slot='select-trigger']")?.focus();
+  }, []);
+  const parar = (evento: React.SyntheticEvent) => evento.stopPropagation();
+  return (
+    <div
+      ref={caixa}
+      onPointerDown={parar}
+      onClick={parar}
+      onDoubleClick={parar}
+      onKeyDown={(evento) => {
+        evento.stopPropagation();
+        if (evento.key === "Escape" || evento.key === "Tab") {
+          evento.preventDefault();
+          sair();
+        }
+      }}
+    >
+      {children(sair)}
+    </div>
+  );
+}
+
 export function Grade({
   rotulo,
   colunas,
@@ -551,6 +581,7 @@ export function Grade({
   const queda = React.useRef<{ id: string; indice: number } | null>(null);
   const [risca, setRisca] = React.useState<MarcaDaQueda | null>(null);
   const [aoVivo, setAoVivo] = React.useState<{ id: string; largura: number } | null>(null);
+  const [editando, setEditando] = React.useState<{ chave: string; coluna: string } | null>(null);
   function larguraDe(coluna: ColunaDaGrade): number | undefined {
     if (aoVivo?.id === coluna.id) return aoVivo.largura;
     return coluna.largura;
@@ -626,6 +657,12 @@ export function Grade({
               }
             : undefined
         }
+        editavel={(posicao: number) => colunas[posicao]?.editor !== undefined}
+        onEditar={(indice: number, posicao: number) => {
+          const linha = linhas[indice];
+          const coluna = colunas[posicao];
+          if (linha && coluna) setEditando({ chave: linha.chave, coluna: coluna.id });
+        }}
         aria-label={rotulo}
         aria-multiselectable={marca || undefined}
         aria-rowcount={total === undefined ? undefined : total + 1}
@@ -716,10 +753,12 @@ export function Grade({
               )}
               {colunas.map((coluna, posicao) => {
                 const px = larguraDe(coluna);
+                const id = prefixo + "c:" + linha.chave + ":" + posicao;
+                const emEdicao = coluna.editor && editando?.chave === linha.chave && editando.coluna === coluna.id;
                 return (
                 <Celula
                   key={coluna.id}
-                  id={prefixo + "c:" + linha.chave + ":" + posicao}
+                  id={id}
                   row={indice}
                   col={posicao}
                   style={estiloDaColuna(px, coluna.congelada ? marcaPx : undefined)}
@@ -733,7 +772,18 @@ export function Grade({
                     coluna.congelada && "tw:sticky tw:z-[1] tw:border-r tw:border-line tw:bg-paper tw:group-aria-selected:bg-accent-soft",
                   )}
                 >
-                  {linha.celulas[posicao] ?? ""}
+                  {emEdicao ? (
+                    <EditorDaCelula
+                      sair={() => {
+                        setEditando(null);
+                        document.getElementById(id)?.focus();
+                      }}
+                    >
+                      {(sair) => coluna.editor?.(linha, sair)}
+                    </EditorDaCelula>
+                  ) : (
+                    (linha.celulas[posicao] ?? "")
+                  )}
                 </Celula>
                 );
               })}
