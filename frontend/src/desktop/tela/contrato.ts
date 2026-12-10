@@ -26,6 +26,8 @@ export const Coluna = z.object({
   ordenavel: z.optional(z.boolean()),
   // A soma da coluna com o filtro, em todas as páginas, para o rodapé ("1234.50").
   total: z.optional(z.string()),
+  // A célula é uma caixa S/N que grava ao marcar (Fonte.marcar): "S" marcada, o resto não.
+  marcacao: z.optional(z.boolean()),
 });
 export type Coluna = z.infer<typeof Coluna>;
 
@@ -241,6 +243,13 @@ export const Gravacao = z.union([
 ]);
 export type Gravacao = z.infer<typeof Gravacao>;
 
+// A célula gravada sem ler a lista de novo: o texto novo dela, ou o motivo da recusa.
+export const CelulaGravada = z.union([
+  z.object({ ok: z.literal(true), chave: z.string(), celula: z.string() }),
+  z.object({ ok: z.literal(false), erro: z.string() }),
+]);
+export type CelulaGravada = z.infer<typeof CelulaGravada>;
+
 // O que o servidor diz de um valor conferido. Com registro, o valor já é de outro cadastro,
 // e a ação é o que a tela oferece: sem comando, abrir esse cadastro; com comando, pedir o
 // comando para ele.
@@ -284,6 +293,8 @@ export type Fonte = {
   calcular?(campo: string, valores: Record<string, string>, chave: string): Promise<Calculo>;
   // chaves: as linhas marcadas, no comando da lista; dados.aba diz de que aba ele é.
   comando?(nome: string, chave: string, dados?: Record<string, string>, chaves?: string[]): Promise<Gravacao>;
+  // Liga (S) ou desliga (N) a caixa da coluna de marcação na linha {chave}.
+  marcar?(chave: string, valor: "S" | "N"): Promise<CelulaGravada>;
 };
 
 // Onde o que está guardado de uma tela mora (react-query). Gravar um registro invalida a

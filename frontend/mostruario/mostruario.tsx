@@ -33,6 +33,7 @@ import {
   type NomeDoIcone,
 } from "../src/desktop";
 import { centrosDeCusto, clientes, fora, itens } from "./exemplo";
+import { acessos } from "./exemplo-acessos";
 import { auditoria } from "./exemplo-auditoria";
 import { crm } from "./exemplo-crm";
 
@@ -518,6 +519,7 @@ function Mostruario() {
       fora: fora(),
       clientes: clientes(),
       crm: crm(),
+      acessos: acessos(),
     }),
     [],
   );
@@ -593,6 +595,9 @@ function Mostruario() {
           <Moldura titulo="Itens: perfil que edita">
             <TelaDeLista fonte={fontes.edicao} selo="Dados de exemplo" tomarFoco={false} />
           </Moldura>
+          <Moldura titulo="Acessos: coluna de marcação grava ao clicar ou com Espaço na célula (Usuários/Perfis recusa)">
+            <TelaDeLista fonte={fontes.acessos} selo="Dados de exemplo" tomarFoco={false} />
+          </Moldura>
           <Moldura titulo="Servidor fora do ar">
             <TelaDeLista fonte={fontes.fora} tomarFoco={false} />
           </Moldura>
@@ -628,6 +633,7 @@ function TelaInteira({ qual }: { qual: string }) {
     if (qual === "clientes") return clientes();
     if (qual === "auditoria" || qual === "livre-sem-desenho") return auditoria();
     if (qual === "crm") return crm();
+    if (qual === "acessos") return acessos();
     return centrosDeCusto();
   }, [qual]);
   // A tela livre acha o desenho pela rota, como no desktop; a sem desenho mostra o erro.

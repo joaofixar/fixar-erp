@@ -14,6 +14,7 @@
 // congelada) fica nesta grade enquanto ela está aberta: esconder, mostrar, mover, soltar,
 // ajustar a largura e congelar desenham na hora e gravam sem outra consulta. Congelar não
 // muda a ordem: a presa é desenhada na esquerda. Ordenar grava e pede a lista de novo, na página 1.
+// A coluna de marcação grava a caixa na hora (Fonte.marcar) e troca só a célula guardada.
 import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
 import { getCoreRowModel, useReactTable, type ColumnDef, type ColumnSizingState, type VisibilityState } from "@tanstack/react-table";
 import * as React from "react";
@@ -200,6 +201,9 @@ function ListaDaAba({ fonte, aba = "", naAba = false, selo, tomarFoco = true, ho
   const [marcadas, setMarcadas] = React.useState<ReadonlySet<string>>(new Set());
   const [comandoAberto, setComandoAberto] = React.useState<Comando | null>(null);
   const guardado = useQueryClient();
+  // As caixas da coluna de marcação gravando, com o valor pedido, e a última recusa.
+  const [pendentes, setPendentes] = React.useState<ReadonlyMap<string, boolean>>(new Map());
+  const [erroDaMarcacao, setErroDaMarcacao] = React.useState("");
 
   // Outro filtro, outra página ou outra ordem das linhas: o que estava marcado não está mais à vista.
   React.useEffect(() => setMarcadas(new Set()), [filtro, pagina, ordemPedida, arranjo?.ordem]);
@@ -308,6 +312,39 @@ function ListaDaAba({ fonte, aba = "", naAba = false, selo, tomarFoco = true, ho
         },
       };
     });
+  }
+
+  async function marcarCelula(coluna: string, chave: string, valor: boolean) {
+    const pedido = fonte.marcar;
+    if (!pedido) return;
+    setPendentes((antes) => new Map(antes).set(chave, valor));
+    setErroDaMarcacao("");
+    try {
+      const resposta = await pedido(chave, valor ? "S" : "N");
+      if (!resposta.ok) {
+        setErroDaMarcacao(resposta.erro);
+        return;
+      }
+      // A célula fica com o que o servidor devolveu, sem ler a lista de novo.
+      guardado.setQueriesData<Lista>({ queryKey: [...GUARDADO.lista(fonte), aba] }, (atual) => {
+        const indice = atual?.colunas.findIndex((item) => item.id === coluna) ?? -1;
+        if (!atual || indice < 0) return atual;
+        return {
+          ...atual,
+          linhas: atual.linhas.map((linha) =>
+            linha.chave === resposta.chave ? { ...linha, celulas: linha.celulas.map((celula, posicao) => (posicao === indice ? resposta.celula : celula)) } : linha,
+          ),
+        };
+      });
+    } catch (erro) {
+      setErroDaMarcacao(mensagemDe(erro));
+    } finally {
+      setPendentes((antes) => {
+        const depois = new Map(antes);
+        depois.delete(chave);
+        return depois;
+      });
+    }
   }
 
   // buscarDeNovo: ordenar e restaurar mudam as linhas. A próxima abertura não reusa a página anterior.
@@ -461,7 +498,8 @@ function ListaDaAba({ fonte, aba = "", naAba = false, selo, tomarFoco = true, ho
       aoAjustarLargura: (pixels) =>
         aplicar(pixels === null ? larguraDaTela(vigente, folha.id) : definirLargura(vigente, folha.id, pixels)),
     };
-    return [{ ...colunaDaGrade(coluna), total: coluna.total, largura: vigente.larguras[folha.id], congelada: folha.id === vigente.congelada, acoes }];
+    const marcacao = coluna.marcacao && fonte.marcar ? { aoMarcar: (chave: string, valor: boolean) => void marcarCelula(coluna.id, chave, valor), pendentes } : undefined;
+    return [{ ...colunaDaGrade(coluna), total: coluna.total, largura: vigente.larguras[folha.id], congelada: folha.id === vigente.congelada, acoes, marcacao }];
   });
   const linhasDaGrade = tabela.getRowModel().rows.map((row) => ({
     chave: row.original.chave,
@@ -541,6 +579,7 @@ function ListaDaAba({ fonte, aba = "", naAba = false, selo, tomarFoco = true, ho
 
         {falha && <Aviso tom="erro">{falha}</Aviso>}
         {erroDoArranjo && <Aviso tom="erro">{erroDoArranjo}</Aviso>}
+        {erroDaMarcacao && <Aviso tom="erro">{erroDaMarcacao}</Aviso>}
 
         <Grade
           controle={grade}
