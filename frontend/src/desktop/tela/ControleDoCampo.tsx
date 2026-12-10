@@ -31,6 +31,12 @@ type Props = {
   aoSair?: (valor: string) => void;
 };
 
+// A dica do campo; no segredo de um registro gravado, avisa que em branco fica o que está.
+export function dicaDoCampo(campo: CampoDoFormulario, alteracao: boolean): string | undefined {
+  if (!campo.segredo || !alteracao) return campo.descricao;
+  return [campo.descricao, "Em branco, mantém o gravado."].filter(Boolean).join(" ");
+}
+
 export function ControleDoCampo({ campo, opcoes = campo.opcoes ?? [], exigir = true, placeholder, aoMudar, aoSair }: Props) {
   const obrigatorio = exigir && campo.obrigatorio;
   if (campo.tipo === "escolha") {
@@ -71,6 +77,9 @@ export function ControleDoCampo({ campo, opcoes = campo.opcoes ?? [], exigir = t
   }
   return (
     <Entrada
+      // O segredo não vai para o preenchimento automático do navegador.
+      type={campo.segredo ? "password" : undefined}
+      autoComplete={campo.segredo ? "new-password" : "off"}
       defaultValue={campo.valor}
       numero={campo.tipo === "numero" || campo.tipo === "valor"}
       mascara={MASCARA_DO_TIPO[campo.tipo]}
