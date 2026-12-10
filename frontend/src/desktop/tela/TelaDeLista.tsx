@@ -84,11 +84,14 @@ function ControleDoFiltro({ campo, valor, fonte }: { campo: CampoDoFiltro; valor
   return <Entrada defaultValue={valor} numero={campo.tipo === "numero"} />;
 }
 
+// A lupa entra: a chave mora num input oculto e o foco é o botão.
+const PRIMEIRO_DO_FILTRO = "input:not([type='hidden']), [data-slot='select-trigger'], [data-fx-lupa]";
+
 // O atalho do filtro leva o foco para o primeiro campo dele, de qualquer lugar da tela.
 function AtalhoDoFiltro({ filtro }: { filtro: React.RefObject<HTMLFormElement | null> }) {
   useAtalho(
     ATALHOS.filtro,
-    () => filtro.current?.querySelector<HTMLElement>("input:not([type='hidden']), [data-slot='select-trigger']")?.focus(),
+    () => filtro.current?.querySelector<HTMLElement>(PRIMEIRO_DO_FILTRO)?.focus(),
     "Ir para o filtro",
   );
   return <Tecla atalho={ATALHOS.filtro} />;
@@ -225,6 +228,8 @@ function ListaDaAba({ fonte, aba = "", naAba = false, selo, tomarFoco = true, ho
   const [comandoAberto, setComandoAberto] = React.useState<Comando | null>(null);
   // Aba em branco do comando sem campos: nasce no clique, a janela aponta a rota ou a fecha.
   const [abaDoArquivo, setAbaDoArquivo] = React.useState<Window | null>(null);
+  // O navegador recusou a aba do CSV ou do PDF: o nome abre a mesma rota, que ainda não foi pedida.
+  const [exportacaoBloqueada, setExportacaoBloqueada] = React.useState<{ nome: string; url: string } | null>(null);
   const guardado = useQueryClient();
   // As caixas da coluna de marcação gravando, com o valor pedido, e a última recusa.
   const [pendentes, setPendentes] = React.useState<ReadonlyMap<string, boolean>>(new Map());
@@ -271,7 +276,7 @@ function ListaDaAba({ fonte, aba = "", naAba = false, selo, tomarFoco = true, ho
     const destino = focoAoChegar.current;
     focoAoChegar.current = null;
     if (destino === "grade" && lista.linhas.length > 0) grade.current?.focar();
-    else if (destino) formularioDoFiltro.current?.querySelector<HTMLElement>("input:not([type='hidden']), [data-slot='select-trigger']")?.focus();
+    else if (destino) formularioDoFiltro.current?.querySelector<HTMLElement>(PRIMEIRO_DO_FILTRO)?.focus();
   }, [carregando, lista, retomadas]);
 
   // Quem fechou a ficha volta para a linha em que estava.
@@ -305,9 +310,26 @@ function ListaDaAba({ fonte, aba = "", naAba = false, selo, tomarFoco = true, ho
   }
 
   // Nasce do clique: o navegador só deixa a aba nova abrir nesse gesto.
+  // Sem noopener no open: com ele o retorno é nulo mesmo quando a aba abre, e o bloqueio some.
+  function abrirNaAba(url: string): boolean {
+    const aberta = window.open(url, "_blank");
+    if (!aberta) return false;
+    try {
+      aberta.opener = null;
+    } catch {
+      // A aba já abriu; o navegador não deixou cortar o opener.
+    }
+    return true;
+  }
+
   function abrirExportacao(formato: "csv" | "pdf") {
     const url = fonte.exportar?.(formato, filtro, aba, ordemPedida);
-    if (url) window.open(url, "_blank", "noopener");
+    if (!url || !lista) return;
+    if (abrirNaAba(url)) {
+      setExportacaoBloqueada(null);
+      return;
+    }
+    setExportacaoBloqueada({ nome: lista.titulo + "." + formato, url });
   }
 
   function abrir(chave: string) {
@@ -569,9 +591,10 @@ function ListaDaAba({ fonte, aba = "", naAba = false, selo, tomarFoco = true, ho
     chave: row.original.chave,
     celulas: folhasVisuais.map((folha) => String(row.getValue(folha.id) ?? "")),
   }));
-  // Na lupa a linha escolhe: incluir e os comandos ficam de fora (abririam a ficha do destino).
-  const comandos = aoEscolher ? [] : (lista.comandos ?? []);
-  const marca = comandos.some((comando) => comando.onde === "selecao");
+  // Na lupa a linha só escolhe. Incluir e os comandos ficam visíveis e desabilitados: abririam a ficha.
+  const motivoDaLupa = aoEscolher ? "A lupa só escolhe." : "";
+  const comandos = lista.comandos ?? [];
+  const marca = !motivoDaLupa && comandos.some((comando) => comando.onde === "selecao");
   // Só o que está na página que chegou: a linha que saiu numa atualização não vai junto.
   const marcadasAVista = lista.linhas.filter((linha) => marcadas.has(linha.chave)).map((linha) => linha.chave);
 
@@ -588,17 +611,15 @@ function ListaDaAba({ fonte, aba = "", naAba = false, selo, tomarFoco = true, ho
         className={"tw:relative tw:flex tw:h-full tw:min-h-0 tw:flex-col tw:gap-2 tw:bg-paper " + (naAba ? "tw:pb-1" : "tw:p-3")}
       >
         <Barra ladoDireito={selo && <span className="tw:rounded-sm tw:bg-accent-soft tw:px-1.5 tw:text-cromado-rotulo tw:text-accent">{selo}</span>}>
-          {!aoEscolher && (
-            <Botao
-              variante="primario"
-              atalho={ATALHOS.incluir}
-              disabled={!lista.incluir.permitido}
-              motivo={lista.incluir.motivo}
-              onClick={() => abrir("")}
-            >
-              Incluir
-            </Botao>
-          )}
+          <Botao
+            variante="primario"
+            atalho={ATALHOS.incluir}
+            disabled={!!motivoDaLupa || !lista.incluir.permitido}
+            motivo={motivoDaLupa || lista.incluir.motivo}
+            onClick={() => abrir("")}
+          >
+            Incluir
+          </Botao>
           <Botao atalho={ATALHOS.atualizar} onClick={atualizar}>
             Atualizar
           </Botao>
@@ -609,8 +630,8 @@ function ListaDaAba({ fonte, aba = "", naAba = false, selo, tomarFoco = true, ho
               <Botao
                 key={comando.nome}
                 variante={comando.perigo ? "perigo" : "padrao"}
-                disabled={!comando.permitido.permitido || semLinha}
-                motivo={!comando.permitido.permitido ? comando.permitido.motivo : "Marque as linhas na grade (Espaço)."}
+                disabled={!!motivoDaLupa || !comando.permitido.permitido || semLinha}
+                motivo={motivoDaLupa || (!comando.permitido.permitido ? comando.permitido.motivo : "Marque as linhas na grade (Espaço).")}
                 onClick={() => {
                   setAbaDoArquivo(reservarAbaDoComando(comando));
                   setComandoAberto(comando);
@@ -632,6 +653,22 @@ function ListaDaAba({ fonte, aba = "", naAba = false, selo, tomarFoco = true, ho
             </>
           )}
         </Barra>
+
+        {exportacaoBloqueada && (
+          <Aviso tom="info">
+            <span className="tw:mb-2 tw:block">O navegador bloqueou a aba.</span>
+            <Botao
+              type="button"
+              variante="primario"
+              autoFocus
+              onClick={() => {
+                if (abrirNaAba(exportacaoBloqueada.url)) setExportacaoBloqueada(null);
+              }}
+            >
+              {exportacaoBloqueada.nome}
+            </Botao>
+          </Aviso>
+        )}
 
         {lista.filtros.length > 0 && (
           <form

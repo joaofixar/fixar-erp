@@ -58,7 +58,7 @@ export function JanelaDoFormulario({ fonte, aberta, chave, titulo, largura, aoFe
     if (!dados) return;
     formulario.current
       ?.querySelector<HTMLElement>(
-        "input:not([type='hidden']):not([readonly]):not([disabled]), textarea:not([readonly]), [data-slot='select-trigger']:not([data-readonly])",
+        "input:not([type='hidden']):not([readonly]):not([disabled]), textarea:not([readonly]), [data-slot='select-trigger']:not([data-readonly]), [data-fx-lupa]",
       )
       ?.focus();
   }, [dados]);

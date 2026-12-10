@@ -131,6 +131,7 @@ export function CampoDeBusca({ nome, valor, texto, rota, rotulo, somenteLeitura,
           variante="discreto"
           disabled={!podeAbrir}
           motivo={motivo}
+          data-fx-lupa=""
           aria-label={exibicao ? "Escolher " + rotulo + ". " + exibicao : "Escolher " + rotulo}
           className="tw:h-full tw:w-full tw:border-0 tw:px-0"
           onClick={() => setAberta(true)}

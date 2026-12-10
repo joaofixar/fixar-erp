@@ -50,8 +50,9 @@ const LARGURAS: Record<number, string> = {
   12: "tw:col-span-12",
 };
 
+// A lupa entra: a chave mora num input oculto e o foco é o botão.
 const EDITAVEL =
-  "input:not([type='hidden']):not([readonly]):not([disabled]), textarea:not([readonly]), [data-slot='select-trigger']:not([data-readonly])";
+  "input:not([type='hidden']):not([readonly]):not([disabled]), textarea:not([readonly]), [data-slot='select-trigger']:not([data-readonly]), [data-fx-lupa]";
 
 const SELO = "tw:shrink-0 tw:rounded-sm tw:bg-accent-soft tw:px-1.5 tw:text-cromado-rotulo tw:font-medium tw:text-accent";
 

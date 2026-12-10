@@ -14010,6 +14010,7 @@ function CampoDeBusca({ nome, valor, texto, rota, rotulo, somenteLeitura, fonte,
         variante: "discreto",
         disabled: !podeAbrir,
         motivo,
+        "data-fx-lupa": "",
         "aria-label": exibicao ? "Escolher " + rotulo + ". " + exibicao : "Escolher " + rotulo,
         className: "tw:h-full tw:w-full tw:border-0 tw:px-0",
         onClick: () => setAberta(true),
@@ -17240,7 +17241,7 @@ function JanelaDoFormulario({ fonte, aberta, chave, titulo, largura, aoFechar, a
   React5.useEffect(() => {
     if (!dados) return;
     formulario.current?.querySelector(
-      "input:not([type='hidden']):not([readonly]):not([disabled]), textarea:not([readonly]), [data-slot='select-trigger']:not([data-readonly])"
+      "input:not([type='hidden']):not([readonly]):not([disabled]), textarea:not([readonly]), [data-slot='select-trigger']:not([data-readonly]), [data-fx-lupa]"
     )?.focus();
   }, [dados]);
   async function gravar(evento) {
@@ -17430,10 +17431,11 @@ function ControleDoFiltro({ campo, valor, fonte }) {
   if (campo.tipo === "data") return /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Intervalo, { nome: campo.id });
   return /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Entrada, { defaultValue: valor, numero: campo.tipo === "numero" });
 }
+var PRIMEIRO_DO_FILTRO = "input:not([type='hidden']), [data-slot='select-trigger'], [data-fx-lupa]";
 function AtalhoDoFiltro({ filtro }) {
   useAtalho(
     ATALHOS.filtro,
-    () => filtro.current?.querySelector("input:not([type='hidden']), [data-slot='select-trigger']")?.focus(),
+    () => filtro.current?.querySelector(PRIMEIRO_DO_FILTRO)?.focus(),
     "Ir para o filtro"
   );
   return /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Tecla, { atalho: ATALHOS.filtro });
@@ -17514,6 +17516,7 @@ function ListaDaAba({ fonte, aba = "", naAba = false, selo, tomarFoco = true, ho
   const [marcadas, setMarcadas] = React8.useState(/* @__PURE__ */ new Set());
   const [comandoAberto, setComandoAberto] = React8.useState(null);
   const [abaDoArquivo, setAbaDoArquivo] = React8.useState(null);
+  const [exportacaoBloqueada, setExportacaoBloqueada] = React8.useState(null);
   const guardado2 = useQueryClient();
   const [pendentes, setPendentes] = React8.useState(/* @__PURE__ */ new Map());
   const [erroDaMarcacao, setErroDaMarcacao] = React8.useState("");
@@ -17550,7 +17553,7 @@ function ListaDaAba({ fonte, aba = "", naAba = false, selo, tomarFoco = true, ho
     const destino = focoAoChegar.current;
     focoAoChegar.current = null;
     if (destino === "grade" && lista.linhas.length > 0) grade.current?.focar();
-    else if (destino) formularioDoFiltro.current?.querySelector("input:not([type='hidden']), [data-slot='select-trigger']")?.focus();
+    else if (destino) formularioDoFiltro.current?.querySelector(PRIMEIRO_DO_FILTRO)?.focus();
   }, [carregando, lista, retomadas]);
   React8.useEffect(
     () => hospede?.aoRetomar(() => {
@@ -17576,9 +17579,23 @@ function ListaDaAba({ fonte, aba = "", naAba = false, selo, tomarFoco = true, ho
     setPagina(1);
     setLimpezas((quantas) => quantas + 1);
   }
+  function abrirNaAba(url) {
+    const aberta2 = window.open(url, "_blank");
+    if (!aberta2) return false;
+    try {
+      aberta2.opener = null;
+    } catch {
+    }
+    return true;
+  }
   function abrirExportacao(formato) {
     const url = fonte.exportar?.(formato, filtro, aba, ordemPedida);
-    if (url) window.open(url, "_blank", "noopener");
+    if (!url || !lista) return;
+    if (abrirNaAba(url)) {
+      setExportacaoBloqueada(null);
+      return;
+    }
+    setExportacaoBloqueada({ nome: lista.titulo + "." + formato, url });
   }
   function abrir(chave) {
     if (!lista) return;
@@ -17803,8 +17820,9 @@ function ListaDaAba({ fonte, aba = "", naAba = false, selo, tomarFoco = true, ho
     chave: row.original.chave,
     celulas: folhasVisuais.map((folha) => String(row.getValue(folha.id) ?? ""))
   }));
-  const comandos = aoEscolher ? [] : lista.comandos ?? [];
-  const marca = comandos.some((comando) => comando.onde === "selecao");
+  const motivoDaLupa = aoEscolher ? "A lupa só escolhe." : "";
+  const comandos = lista.comandos ?? [];
+  const marca = !motivoDaLupa && comandos.some((comando) => comando.onde === "selecao");
   const marcadasAVista = lista.linhas.filter((linha) => marcadas.has(linha.chave)).map((linha) => linha.chave);
   return /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(LugarDosAtalhosProvider, { value: lugar, children: /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)(
     "div",
@@ -17819,13 +17837,13 @@ function ListaDaAba({ fonte, aba = "", naAba = false, selo, tomarFoco = true, ho
       className: "tw:relative tw:flex tw:h-full tw:min-h-0 tw:flex-col tw:gap-2 tw:bg-paper " + (naAba ? "tw:pb-1" : "tw:p-3"),
       children: [
         /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)(Barra, { ladoDireito: selo && /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("span", { className: "tw:rounded-sm tw:bg-accent-soft tw:px-1.5 tw:text-cromado-rotulo tw:text-accent", children: selo }), children: [
-          !aoEscolher && /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(
+          /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(
             Botao,
             {
               variante: "primario",
               atalho: ATALHOS.incluir,
-              disabled: !lista.incluir.permitido,
-              motivo: lista.incluir.motivo,
+              disabled: !!motivoDaLupa || !lista.incluir.permitido,
+              motivo: motivoDaLupa || lista.incluir.motivo,
               onClick: () => abrir(""),
               children: "Incluir"
             }
@@ -17838,8 +17856,8 @@ function ListaDaAba({ fonte, aba = "", naAba = false, selo, tomarFoco = true, ho
               Botao,
               {
                 variante: comando.perigo ? "perigo" : "padrao",
-                disabled: !comando.permitido.permitido || semLinha,
-                motivo: !comando.permitido.permitido ? comando.permitido.motivo : "Marque as linhas na grade (Espaço).",
+                disabled: !!motivoDaLupa || !comando.permitido.permitido || semLinha,
+                motivo: motivoDaLupa || (!comando.permitido.permitido ? comando.permitido.motivo : "Marque as linhas na grade (Espaço)."),
                 onClick: () => {
                   setAbaDoArquivo(reservarAbaDoComando(comando));
                   setComandoAberto(comando);
@@ -17853,6 +17871,21 @@ function ListaDaAba({ fonte, aba = "", naAba = false, selo, tomarFoco = true, ho
             /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Botao, { type: "button", onClick: () => abrirExportacao("csv"), children: "CSV" }),
             /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Botao, { type: "button", onClick: () => abrirExportacao("pdf"), children: "PDF" })
           ] })
+        ] }),
+        exportacaoBloqueada && /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)(Aviso, { tom: "info", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("span", { className: "tw:mb-2 tw:block", children: "O navegador bloqueou a aba." }),
+          /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(
+            Botao,
+            {
+              type: "button",
+              variante: "primario",
+              autoFocus: true,
+              onClick: () => {
+                if (abrirNaAba(exportacaoBloqueada.url)) setExportacaoBloqueada(null);
+              },
+              children: exportacaoBloqueada.nome
+            }
+          )
         ] }),
         lista.filtros.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)(
           "form",
@@ -18084,7 +18117,7 @@ var LARGURAS = {
   11: "tw:col-span-11",
   12: "tw:col-span-12"
 };
-var EDITAVEL = "input:not([type='hidden']):not([readonly]):not([disabled]), textarea:not([readonly]), [data-slot='select-trigger']:not([data-readonly])";
+var EDITAVEL = "input:not([type='hidden']):not([readonly]):not([disabled]), textarea:not([readonly]), [data-slot='select-trigger']:not([data-readonly]), [data-fx-lupa]";
 var SELO = "tw:shrink-0 tw:rounded-sm tw:bg-accent-soft tw:px-1.5 tw:text-cromado-rotulo tw:font-medium tw:text-accent";
 var COLUNA = "tw:mx-auto tw:w-full tw:max-w-ficha";
 var CORPO = "tw:min-h-0 tw:flex-1 tw:overflow-auto tw:p-4";
