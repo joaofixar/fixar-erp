@@ -138,9 +138,9 @@ export function JanelaDoFormulario({ fonte, aberta, chave, titulo, largura, aoFe
                   rotulo={campo.rotulo}
                   erro={erros[campo.id]}
                   descricao={dicaDoCampo(campo, dados.chave !== "")}
-                  className={campo.tipo === "texto" || campo.tipo === "area" ? "tw:col-span-2" : undefined}
+                  className={campo.tipo === "texto" || campo.tipo === "area" || campo.tipo === "busca" ? "tw:col-span-2" : undefined}
                 >
-                  <ControleDoCampo campo={campo} aoMudar={() => mudou(campo.id)} />
+                  <ControleDoCampo campo={campo} fonte={fonte} aoMudar={() => mudou(campo.id)} />
                 </Campo>
               ),
             )}

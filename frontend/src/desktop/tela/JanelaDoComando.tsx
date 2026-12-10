@@ -113,6 +113,7 @@ export function JanelaDoComando({ fonte, chave, chaves, aba, comando, aoFechar, 
             <Campo key={campo.id} nome={campo.id} rotulo={campo.rotulo} erro={erros[campo.id]} descricao={dicaDoCampo(campo, chave !== "")}>
               <ControleDoCampo
                 campo={campo}
+                fonte={fonte}
                 aoMudar={() => setErros(({ [campo.id]: _corrigido, ...outros }) => outros)}
               />
             </Campo>

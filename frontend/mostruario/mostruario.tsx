@@ -591,7 +591,7 @@ function Mostruario() {
       </Secao>
       <Secao id="telas" titulo="Tela de lista">
         <div className="tw:flex tw:flex-col tw:gap-4">
-          <Moldura titulo="Centros de custo: inclui, edita, erro do servidor no campo (grave um nome repetido)">
+          <Moldura titulo="Centros de custo: inclui, edita, erro no campo (nome repetido) e a lupa do grupo no filtro, na janela e em Definir grupo">
             <TelaDeLista fonte={fontes.centros} selo="Dados de exemplo" tomarFoco={false} />
           </Moldura>
           <Moldura titulo="Usuários: senha escondida no formulário (em branco na alteração, mantém) e no Alterar senha das linhas marcadas">

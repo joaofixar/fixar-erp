@@ -26,9 +26,57 @@ function pagina<T>(itens: T[], numero: number, tamanho: number): T[] {
   return itens.slice((numero - 1) * tamanho, numero * tamanho);
 }
 
-// --- Centros de custo: a tela mais simples, uma coluna de texto e um campo de escolha.
+// --- Grupos: a lista que a lupa dos centros de custo abre. Nada se inclui daqui.
 
-type Centro = { id: number; nome: string; ativo: string };
+const NOMES_DE_GRUPO = [
+  "Administração", "Fábrica", "Comercial", "Logística", "Fiscal", "Financeiro",
+  "Engenharia", "Qualidade", "Manutenção", "Suprimentos", "Diretoria", "Projetos",
+];
+
+function nomeDoGrupo(id: string): string {
+  return NOMES_DE_GRUPO[Number(id) - 1] ?? "";
+}
+
+function fonteDosGrupos(): Fonte {
+  const porPagina = 5;
+  const grupos = NOMES_DE_GRUPO.map((nome, indice) => ({ id: indice + 1, nome }));
+  return {
+    id: "exemplo/grupos",
+    async lista(filtro: ValoresDoFiltro, numero: number): Promise<Lista> {
+      await espera(120);
+      const procurado = (filtro["nome"] ?? "").toLocaleLowerCase("pt-BR");
+      const achados = grupos.filter((grupo) => grupo.nome.toLocaleLowerCase("pt-BR").includes(procurado));
+      return {
+        titulo: "Grupos",
+        colunas: [
+          { id: "id", rotulo: "Id", tipo: "numero", estreita: true },
+          { id: "nome", rotulo: "Grupo", tipo: "texto" },
+        ],
+        filtros: [{ id: "nome", rotulo: "Grupo", tipo: "texto" }],
+        linhas: pagina(achados, numero, porPagina).map((grupo) => ({
+          chave: String(grupo.id),
+          titulo: grupo.nome,
+          celulas: [String(grupo.id), grupo.nome],
+        })),
+        total: achados.length,
+        pagina: numero,
+        porPagina,
+        incluir: { permitido: false, motivo: "A lupa só escolhe um grupo." },
+        janela: { incluir: "Grupo", editar: "Grupo" },
+      };
+    },
+    async formulario(chave: string) {
+      return { chave, campos: [], gravar: { permitido: false, motivo: "A lupa só escolhe um grupo." } };
+    },
+    async gravar(): Promise<Gravacao> {
+      return { ok: false, geral: "A lupa só escolhe um grupo." };
+    },
+  };
+}
+
+// --- Centros de custo: a tela mais simples, com a lupa do grupo.
+
+type Centro = { id: number; nome: string; ativo: string; grupo: string };
 
 const NOMES = [
   "Administrativo", "Almoxarifado", "Assistência técnica", "Compras", "Comercial interno",
@@ -44,7 +92,13 @@ const NOMES = [
 ];
 
 export function centrosDeCusto(): Fonte {
-  const centros: Centro[] = NOMES.map((nome, indice) => ({ id: indice + 1, nome: nome.toUpperCase(), ativo: "S" }));
+  const grupos = fonteDosGrupos();
+  const centros: Centro[] = NOMES.map((nome, indice) => ({
+    id: indice + 1,
+    nome: nome.toUpperCase(),
+    ativo: "S",
+    grupo: String((indice % NOMES_DE_GRUPO.length) + 1),
+  }));
   const porPagina = 20;
 
   return {
@@ -52,7 +106,10 @@ export function centrosDeCusto(): Fonte {
     async lista(filtro: ValoresDoFiltro, numero: number, _aba = "", ordem = ""): Promise<Lista> {
       await espera(150);
       const procurado = (filtro["nome"] ?? "").toUpperCase();
-      const achados = centros.filter((centro) => centro.ativo === "S" && centro.nome.includes(procurado));
+      const grupo = filtro["grupo"] ?? "";
+      const achados = centros.filter(
+        (centro) => centro.ativo === "S" && centro.nome.includes(procurado) && (grupo === "" || centro.grupo === grupo),
+      );
       const pedida = aplicarOrdem(achados, ordem, (centro, campo) => (campo === "id" ? centro.id : campo === "nome" ? centro.nome : undefined));
       const ordenados = pedida.ordem ? pedida.itens : achados.slice().sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
       return {
@@ -60,11 +117,15 @@ export function centrosDeCusto(): Fonte {
         colunas: [
           { id: "id", rotulo: "Id", tipo: "numero", estreita: true, ordenavel: true },
           { id: "nome", rotulo: "Centro de custo", tipo: "texto", ordenavel: true },
+          { id: "grupo", rotulo: "Grupo", tipo: "texto" },
         ],
-        filtros: [{ id: "nome", rotulo: "Centro de custo", tipo: "texto" }],
+        filtros: [
+          { id: "nome", rotulo: "Centro de custo", tipo: "texto" },
+          { id: "grupo", rotulo: "Grupo", tipo: "busca", busca: { rota: grupos.id } },
+        ],
         linhas: pagina(ordenados, numero, porPagina).map((centro) => ({
           chave: String(centro.id),
-          celulas: [String(centro.id), centro.nome],
+          celulas: [String(centro.id), centro.nome, nomeDoGrupo(centro.grupo)],
         })),
         total: achados.length,
         ...(pedida.ordem ? { ordem: pedida.ordem } : {}),
@@ -72,14 +133,48 @@ export function centrosDeCusto(): Fonte {
         porPagina,
         incluir: { permitido: true },
         janela: { incluir: "Incluir centro de custo", editar: "Centro de custo", largura: 420 },
+        comandos: [
+          {
+            nome: "grupo",
+            rotulo: "Definir grupo",
+            permitido: { permitido: true },
+            onde: "selecao",
+            campos: [{ id: "grupo", rotulo: "Grupo", tipo: "busca", valor: "", busca: { rota: grupos.id } }],
+          },
+        ],
       };
     },
     async formulario(chave: string) {
       await espera(100);
       const centro = centros.find((item) => String(item.id) === chave);
       if (chave && !centro) throw new Error("Registro não encontrado.");
+      const grupo = centro?.grupo ?? "";
       const campos: CampoDoFormulario[] = [
         { id: "nome", rotulo: "Nome", tipo: "texto", valor: centro?.nome ?? "", obrigatorio: true },
+        {
+          id: "grupo",
+          rotulo: "Grupo",
+          tipo: "busca",
+          valor: grupo,
+          ...(nomeDoGrupo(grupo) ? { texto: nomeDoGrupo(grupo) } : {}),
+          busca: { rota: grupos.id },
+        },
+        {
+          id: "grupoTravado",
+          rotulo: "Grupo travado",
+          tipo: "busca",
+          valor: grupo,
+          ...(nomeDoGrupo(grupo) ? { texto: nomeDoGrupo(grupo) } : {}),
+          busca: { rota: grupos.id },
+          somenteLeitura: true,
+        },
+        {
+          id: "semLista",
+          rotulo: "Sem lista",
+          tipo: "busca",
+          valor: grupo || "9",
+          busca: { rota: "" },
+        },
         {
           id: "ativo",
           rotulo: "Ativo",
@@ -97,19 +192,38 @@ export function centrosDeCusto(): Fonte {
       await espera(300);
       const nome = String(dados.get("nome") ?? "").trim().toUpperCase();
       const ativo = String(dados.get("ativo") ?? "S");
+      const grupo = String(dados.get("grupo") ?? "");
+      const erros: Record<string, string> = {};
       const repetido = centros.find((item) => item.nome === nome && String(item.id) !== chave);
-      if (repetido) {
-        return { ok: false, erros: { nome: "Já existe um centro de custo com este nome (id " + repetido.id + ")." } };
-      }
+      if (repetido) erros["nome"] = "Já existe um centro de custo com este nome (id " + repetido.id + ").";
+      if (grupo !== "" && !nomeDoGrupo(grupo)) erros["grupo"] = "Registro não encontrado.";
+      if (Object.keys(erros).length) return { ok: false, erros };
       const centro = centros.find((item) => String(item.id) === chave);
       if (centro) {
         centro.nome = nome;
         centro.ativo = ativo;
+        centro.grupo = grupo;
         return { ok: true, chave };
       }
       const id = Math.max(0, ...centros.map((item) => item.id)) + 1;
-      centros.push({ id, nome, ativo });
+      centros.push({ id, nome, ativo, grupo });
       return { ok: true, chave: String(id) };
+    },
+    async comando(nome: string, _chave: string, dados: Record<string, string> = {}, chaves: string[] = []): Promise<Gravacao> {
+      await espera(200);
+      if (nome !== "grupo") return { ok: false, geral: "Comando desconhecido." };
+      const grupo = dados["grupo"] ?? "";
+      if (grupo !== "" && !nomeDoGrupo(grupo)) return { ok: false, erros: { grupo: "Registro não encontrado." } };
+      if (chaves.length === 0) return { ok: false, geral: "Marque um centro de custo." };
+      for (const marcada of chaves) {
+        const centro = centros.find((item) => String(item.id) === marcada);
+        if (centro) centro.grupo = grupo;
+      }
+      return { ok: true, chave: chaves[0] ?? "" };
+    },
+    daRota(rota: string) {
+      if (rota === grupos.id) return grupos;
+      throw new Error("Sem permissão para abrir esta lista.");
     },
   };
 }

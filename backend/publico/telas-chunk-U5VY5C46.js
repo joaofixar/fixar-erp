@@ -17193,8 +17193,20 @@ var __iconData7 = {
 __iconData7.node;
 var Info = createLucideIcon(__iconData7);
 
-// node_modules/lucide-react/dist/esm/icons/triangle-exclamation-point.mjs
+// node_modules/lucide-react/dist/esm/icons/search.mjs
 var __iconData8 = {
+  name: "search",
+  size: 24,
+  node: [
+    ["path", { d: "m21 21-4.34-4.34", key: "14j7rj" }],
+    ["circle", { cx: "11", cy: "11", r: "8", key: "4ej97u" }]
+  ]
+};
+__iconData8.node;
+var Search = createLucideIcon(__iconData8);
+
+// node_modules/lucide-react/dist/esm/icons/triangle-exclamation-point.mjs
+var __iconData9 = {
   name: "triangle-exclamation-point",
   size: 24,
   node: [
@@ -17210,8 +17222,8 @@ var __iconData8 = {
   ],
   aliases: ["alert-triangle", "triangle-alert"]
 };
-__iconData8.node;
-var TriangleExclamationPoint = createLucideIcon(__iconData8);
+__iconData9.node;
+var TriangleExclamationPoint = createLucideIcon(__iconData9);
 
 // src/desktop/icones.tsx
 var import_jsx_runtime3 = __toESM(require_jsx_runtime(), 1);
@@ -17220,6 +17232,7 @@ var ICONES = {
   crescente: ArrowUp,
   decrescente: ArrowDown,
   calendario: Calendar,
+  lupa: Search,
   erro: CircleExclamationPoint,
   atencao: TriangleExclamationPoint,
   sucesso: CircleCheck,

@@ -127,6 +127,12 @@
   .tw\:z-3 {
     z-index: 3;
   }
+  .tw\:z-4 {
+    z-index: 4;
+  }
+  .tw\:z-5 {
+    z-index: 5;
+  }
   .tw\:z-20 {
     z-index: 20;
   }
@@ -565,6 +571,9 @@
   .tw\:bg-paper {
     background-color: var(--tw-color-paper);
   }
+  .tw\:bg-readonly {
+    background-color: var(--tw-color-readonly);
+  }
   .tw\:bg-side {
     background-color: var(--tw-color-side);
   }
@@ -612,6 +621,9 @@
   }
   .tw\:p-4 {
     padding: calc(var(--tw-spacing) * 4);
+  }
+  .tw\:px-0 {
+    padding-inline: 0px;
   }
   .tw\:px-1 {
     padding-inline: var(--tw-spacing);

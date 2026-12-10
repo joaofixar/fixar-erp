@@ -108,6 +108,7 @@ function FormularioAoLado({ fonte, chave, aoTerminar }: { fonte: Fonte; chave: s
               <Campo key={campo.id} nome={campo.id} rotulo={campo.rotulo} obrigatorio={campo.obrigatorio} erro={erros[campo.id]} descricao={dicaDoCampo(campo, dados.chave !== "")}>
                 <ControleDoCampo
                   campo={campo}
+                  fonte={fonte}
                   exigir={false}
                   // Quem mexe no campo já está corrigindo: o erro do servidor sai dele.
                   aoMudar={() => setErros(({ [campo.id]: _corrigido, ...outros }) => outros)}

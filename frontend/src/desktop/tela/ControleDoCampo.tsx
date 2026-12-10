@@ -5,7 +5,8 @@ import { Data } from "../componentes/Data";
 import { Escolha } from "../componentes/Escolha";
 import { Procura } from "../componentes/Procura";
 import { mascaraDeValor, type Mascara } from "../mascaras";
-import type { CampoDoFormulario, Opcao, TipoDeCampo } from "./contrato";
+import { CampoDeBusca } from "./CampoDeBusca";
+import type { CampoDoFormulario, Fonte, Opcao, TipoDeCampo } from "./contrato";
 
 const MASCARA_DO_TIPO: Partial<Record<TipoDeCampo, Mascara>> = {
   cep: "cep",
@@ -27,6 +28,8 @@ type Props = {
   // O formulário não barra o envio: quem diz o que falta é o servidor, no campo.
   exigir?: boolean;
   placeholder?: string;
+  // A fonte desta tela: a lupa abre a lista de busca.rota por ela.
+  fonte?: Fonte;
   aoMudar: (valor: string) => void;
   aoSair?: (valor: string) => void;
 };
@@ -37,8 +40,22 @@ export function dicaDoCampo(campo: CampoDoFormulario, alteracao: boolean): strin
   return [campo.descricao, "Em branco, mantém o gravado."].filter(Boolean).join(" ");
 }
 
-export function ControleDoCampo({ campo, opcoes = campo.opcoes ?? [], exigir = true, placeholder, aoMudar, aoSair }: Props) {
+export function ControleDoCampo({ campo, opcoes = campo.opcoes ?? [], exigir = true, placeholder, fonte, aoMudar, aoSair }: Props) {
   const obrigatorio = exigir && campo.obrigatorio;
+  if (campo.tipo === "busca" && (campo.busca || fonte)) {
+    return (
+      <CampoDeBusca
+        nome={campo.id}
+        valor={campo.valor}
+        texto={campo.texto}
+        rota={campo.busca?.rota ?? ""}
+        rotulo={campo.rotulo}
+        somenteLeitura={campo.somenteLeitura}
+        fonte={fonte}
+        aoMudar={aoMudar}
+      />
+    );
+  }
   if (campo.tipo === "escolha") {
     const Lista = campo.dependeDe || opcoes.length > LISTA_LONGA ? Procura : Escolha;
     return (

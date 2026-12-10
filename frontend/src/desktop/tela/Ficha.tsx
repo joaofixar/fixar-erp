@@ -283,6 +283,7 @@ function Corpo({ fonte, dados, secoes, emAbas, erros, aoMudar, aoAbrirOutro, aoT
             opcoes={dependente?.opcoes}
             exigir={false}
             placeholder={semPai && pai ? "Escolha " + pai.rotulo + " primeiro" : undefined}
+            fonte={fonte}
             aoMudar={(valor) => void mudou(campo, valor)}
             aoSair={
               campo.confere || campo.calcula

@@ -51,7 +51,7 @@ import {
   usePart,
   usePopupContainer,
   usePrimitive
-} from "./telas-chunk-7M7D3MZJ.js";
+} from "./telas-chunk-U5VY5C46.js";
 import {
   onProps,
   selects

@@ -24,6 +24,7 @@ import { Aviso } from "../componentes/Aviso";
 import { Barra } from "../componentes/Barra";
 import { Botao } from "../componentes/Botao";
 import { Campo, Entrada } from "../componentes/Campo";
+import { CampoDeBusca, registrarListaDaBusca } from "./CampoDeBusca";
 import { Intervalo } from "../componentes/Data";
 import { Escolha } from "../componentes/Escolha";
 import { Grade, type AcoesDaColuna, type ColunaDaGrade, type ControleDaGrade } from "../componentes/Grade";
@@ -73,7 +74,10 @@ function vazioDaLista(pedeFiltro: boolean | undefined, filtrado: boolean, limpar
   return <Vazio titulo="Nenhum registro" texto="O primeiro aparece aqui depois de incluído." />;
 }
 
-function ControleDoFiltro({ campo, valor }: { campo: CampoDoFiltro; valor: string }) {
+function ControleDoFiltro({ campo, valor, fonte }: { campo: CampoDoFiltro; valor: string; fonte: Fonte }) {
+  if (campo.tipo === "busca") {
+    return <CampoDeBusca nome={campo.id} valor={valor} rota={campo.busca?.rota ?? ""} rotulo={campo.rotulo} fonte={fonte} aoMudar={() => {}} />;
+  }
   if (campo.tipo === "escolha") return <Escolha opcoes={campo.opcoes ?? []} defaultValue={valor} />;
   if (campo.tipo === "data") return <Intervalo nome={campo.id} />;
   return <Entrada defaultValue={valor} numero={campo.tipo === "numero"} />;
@@ -83,7 +87,7 @@ function ControleDoFiltro({ campo, valor }: { campo: CampoDoFiltro; valor: strin
 function AtalhoDoFiltro({ filtro }: { filtro: React.RefObject<HTMLFormElement | null> }) {
   useAtalho(
     ATALHOS.filtro,
-    () => filtro.current?.querySelector<HTMLElement>("input, [data-slot='select-trigger']")?.focus(),
+    () => filtro.current?.querySelector<HTMLElement>("input:not([type='hidden']), [data-slot='select-trigger']")?.focus(),
     "Ir para o filtro",
   );
   return <Tecla atalho={ATALHOS.filtro} />;
@@ -102,6 +106,8 @@ type Props = {
   janelas?: Record<string, CargaDaJanelaLivre>;
   // Quem abre o registro é quem usa a lista (a filha com o formulário ao lado). Vazia é inclusão.
   aoAbrir?: (chave: string) => void;
+  // A lupa: a linha escolhida devolve a chave e o título. Não abre a ficha do destino.
+  aoEscolher?: (linha: { chave: string; titulo: string }) => void;
   // A fonte e o hóspede de outra tela, pela rota: a aba com rota é a lista dela.
   outraTela?: (rota: string) => { fonte: Fonte; hospede?: Hospede };
 };
@@ -189,7 +195,7 @@ function mesmoArranjo(um: ArranjoLocal | null, outro: ArranjoLocal): boolean {
   );
 }
 
-function ListaDaAba({ fonte, aba = "", naAba = false, selo, tomarFoco = true, hospede, janelas, aoAbrir }: Props & { naAba?: boolean }) {
+function ListaDaAba({ fonte, aba = "", naAba = false, selo, tomarFoco = true, hospede, janelas, aoAbrir, aoEscolher }: Props & { naAba?: boolean }) {
   const raiz = React.useRef<HTMLDivElement>(null);
   const { lugar, aoFocar, aoDesfocar } = useEscopoDaTela(raiz);
   const formularioDoFiltro = React.useRef<HTMLFormElement>(null);
@@ -262,7 +268,7 @@ function ListaDaAba({ fonte, aba = "", naAba = false, selo, tomarFoco = true, ho
     const destino = focoAoChegar.current;
     focoAoChegar.current = null;
     if (destino === "grade" && lista.linhas.length > 0) grade.current?.focar();
-    else if (destino) formularioDoFiltro.current?.querySelector<HTMLElement>("input, [data-slot='select-trigger']")?.focus();
+    else if (destino) formularioDoFiltro.current?.querySelector<HTMLElement>("input:not([type='hidden']), [data-slot='select-trigger']")?.focus();
   }, [carregando, lista, retomadas]);
 
   // Quem fechou a ficha volta para a linha em que estava.
@@ -554,7 +560,8 @@ function ListaDaAba({ fonte, aba = "", naAba = false, selo, tomarFoco = true, ho
     chave: row.original.chave,
     celulas: folhasVisuais.map((folha) => String(row.getValue(folha.id) ?? "")),
   }));
-  const comandos = lista.comandos ?? [];
+  // Na lupa a linha escolhe: incluir e os comandos ficam de fora (abririam a ficha do destino).
+  const comandos = aoEscolher ? [] : (lista.comandos ?? []);
   const marca = comandos.some((comando) => comando.onde === "selecao");
   // Só o que está na página que chegou: a linha que saiu numa atualização não vai junto.
   const marcadasAVista = lista.linhas.filter((linha) => marcadas.has(linha.chave)).map((linha) => linha.chave);
@@ -572,15 +579,17 @@ function ListaDaAba({ fonte, aba = "", naAba = false, selo, tomarFoco = true, ho
         className={"tw:relative tw:flex tw:h-full tw:min-h-0 tw:flex-col tw:gap-2 tw:bg-paper " + (naAba ? "tw:pb-1" : "tw:p-3")}
       >
         <Barra ladoDireito={selo && <span className="tw:rounded-sm tw:bg-accent-soft tw:px-1.5 tw:text-cromado-rotulo tw:text-accent">{selo}</span>}>
-          <Botao
-            variante="primario"
-            atalho={ATALHOS.incluir}
-            disabled={!lista.incluir.permitido}
-            motivo={lista.incluir.motivo}
-            onClick={() => abrir("")}
-          >
-            Incluir
-          </Botao>
+          {!aoEscolher && (
+            <Botao
+              variante="primario"
+              atalho={ATALHOS.incluir}
+              disabled={!lista.incluir.permitido}
+              motivo={lista.incluir.motivo}
+              onClick={() => abrir("")}
+            >
+              Incluir
+            </Botao>
+          )}
           <Botao atalho={ATALHOS.atualizar} onClick={atualizar}>
             Atualizar
           </Botao>
@@ -611,7 +620,7 @@ function ListaDaAba({ fonte, aba = "", naAba = false, selo, tomarFoco = true, ho
           >
             {lista.filtros.map((campo) => (
               <Campo key={campo.id} nome={campo.id} rotulo={campo.rotulo} className={campo.tipo === "data" ? "tw:w-auto" : "tw:w-52"}>
-                <ControleDoFiltro campo={campo} valor={filtro[campo.id] ?? ""} />
+                <ControleDoFiltro campo={campo} valor={filtro[campo.id] ?? ""} fonte={fonte} />
               </Campo>
             ))}
             <div className="tw:ml-auto tw:flex tw:items-center tw:gap-1.5">
@@ -639,7 +648,14 @@ function ListaDaAba({ fonte, aba = "", naAba = false, selo, tomarFoco = true, ho
           total={lista.total}
           primeira={(lista.pagina - 1) * lista.porPagina}
           ocupada={carregando}
-          aoAbrir={(linha) => abrir(lista.linhas.find((lida) => lida.chave === linha.chave)?.abre ?? linha.chave)}
+          aoAbrir={(linha) => {
+            if (aoEscolher) {
+              const lida = lista.linhas.find((item) => item.chave === linha.chave);
+              aoEscolher({ chave: linha.chave, titulo: lida?.titulo ?? "" });
+              return;
+            }
+            abrir(lista.linhas.find((lida) => lida.chave === linha.chave)?.abre ?? linha.chave);
+          }}
           marcadas={marca ? marcadas : undefined}
           aoMarcar={marca ? marcar : undefined}
           aoSoltar={(id, indice) => aplicar(soltarColuna(vigente, id, indice))}
@@ -708,3 +724,5 @@ function ListaDaAba({ fonte, aba = "", naAba = false, selo, tomarFoco = true, ho
     </LugarDosAtalhosProvider>
   );
 }
+
+registrarListaDaBusca(({ fonte, aoEscolher }) => <TelaDeLista fonte={fonte} tomarFoco aoEscolher={aoEscolher} />);
