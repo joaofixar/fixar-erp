@@ -29,9 +29,11 @@ use Fx\Framework\Tela\Filha;
  *   POST  lista/{nome}/         grava o arranjo dessa aba
  *         A lista aceita ordem={id da coluna} ou ordem=-{id} (decrescente), nas colunas ordenaveis.
  *         ordem= vazio pede a ordem da tela nesta resposta. Sem o parâmetro, vale a do arranjo.
- *   GET   csv/, lista/{nome}/csv/   a lista inteira em CSV, sem paginar (Json::csv; responde text/csv),
- *         com as colunas visíveis do arranjo de quem está na sessão
- *   GET   pdf/, lista/{nome}/pdf/   a mesma lista em PDF (Json::pdf; responde application/pdf)
+ *   GET   csv/, lista/{nome}/csv/, filha/{nome}/{chave}/csv/
+ *         a lista inteira em CSV, sem paginar (Json::csv; responde text/csv),
+ *         com as colunas visíveis do arranjo de quem está na sessão; a da filha é a tela filha
+ *   GET   pdf/, lista/{nome}/pdf/, filha/{nome}/{chave}/pdf/
+ *         a mesma lista em PDF (Json::pdf; responde application/pdf)
  *   GET   form/?acaoId=         o formulário, com o registro ou os valores iniciais
  *   POST  form/                 grava; devolve a chave, ou os erros por campo
  *   GET   form/opcoes/?campo=&valor=   as opções de um campo que depende de outro (cidade pela UF)
@@ -151,20 +153,15 @@ final class Json
     {
         $nome = $partes[1] ?? '';
         $pai = rawurldecode($partes[2] ?? '');
-        $declarada = $tela->filhas()[$nome] ?? null;
-        $formulario = $tela->formulario($contexto);
-        $filha = is_array($declarada) ? Busca::tela((string) $declarada['tela']) : null;
-        $coluna = (string) ($declarada['coluna'] ?? '');
-        if ($filha === null || $pai === '' || $formulario === null || preg_match('/^[A-Za-z]\w*$/', $coluna) !== 1
-            || !$tela->regras()->pertence($contexto, $pai) || !self::existe($contexto, $formulario, $pai)
-            || (($registro = $tela->registro($contexto)) !== null && $pai !== $registro)) {
-            return self::erro(404, self::NAO_ACHADO);
+        $montada = self::resolverFilha($tela, $contexto, $nome, $pai);
+        if (is_array($montada)) {
+            return $montada;
         }
         if ($envio) {
-            $post[$coluna] = $pai;
+            $post[(string) ($tela->filhas()[$nome]['coluna'] ?? '')] = $pai;
         }
         $resto = array_slice($partes, 3);
-        $resposta = self::atender(new Filha($filha, $tela, $nome, $coluna, $pai), $contexto, implode('/', $resto), $query, $post, $envio, $arquivos);
+        $resposta = self::atender($montada, $contexto, implode('/', $resto), $query, $post, $envio, $arquivos);
         // O item gravado ou excluído muda o pai (os totais do pedido): a ficha o recarrega.
         // O arranjo da lista filha não: é a grade da pessoa, não o registro.
         $gravaRegistro = ($resto[0] ?? '') === 'form' || ($resto[0] ?? '') === 'comando';
@@ -172,6 +169,44 @@ final class Json
             $resposta['dados']['atualizarPai'] = true;
         }
         return $resposta;
+    }
+
+    /**
+     * A tela filha desta rota, ou o 404. A mesma montagem do JSON e do csv/pdf.
+     *
+     * @return Filha|array{status: int, dados: array}
+     */
+    private static function resolverFilha(Base $tela, Contexto $contexto, string $nome, string $pai): Filha|array
+    {
+        $declarada = $tela->filhas()[$nome] ?? null;
+        $formulario = $tela->formulario($contexto);
+        $alvo = is_array($declarada) ? Busca::tela((string) $declarada['tela']) : null;
+        $coluna = (string) ($declarada['coluna'] ?? '');
+        if ($alvo === null || $pai === '' || $formulario === null || preg_match('/^[A-Za-z]\w*$/', $coluna) !== 1
+            || !$tela->regras()->pertence($contexto, $pai) || !self::existe($contexto, $formulario, $pai)
+            || (($registro = $tela->registro($contexto)) !== null && $pai !== $registro)) {
+            return self::erro(404, self::NAO_ACHADO);
+        }
+        return new Filha($alvo, $tela, $nome, $coluna, $pai);
+    }
+
+    /**
+     * A Filha de filha/{nome}/{chave}/csv|pdf. O csv não passa por atender(), então a permissão
+     * do pai se confere aqui. O erro já vem no corpo do arquivo.
+     *
+     * @return Filha|array{status: int, corpo: string}
+     */
+    public static function filhaDoArquivo(Base $tela, Contexto $contexto, string $nome, string $pai): Filha|array
+    {
+        $permissao = $tela->permissao();
+        if ($permissao !== null && !$contexto->pode($permissao)) {
+            return array('status' => 403, 'corpo' => self::SEM_ACESSO);
+        }
+        $montada = self::resolverFilha($tela, $contexto, $nome, $pai);
+        if ($montada instanceof Filha) {
+            return $montada;
+        }
+        return array('status' => $montada['status'], 'corpo' => (string) ($montada['dados']['erro'] ?? self::NAO_ACHADO));
     }
 
     /**

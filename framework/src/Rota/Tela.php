@@ -77,13 +77,28 @@ final class Tela
         if (preg_match('#(?:^|/)arquivo/([a-f0-9]{32})$#', $caminhoLimpo, $entrega) === 1) {
             return self::entrega($instancia, $contexto, $entrega[1]);
         }
+        // csv e pdf são arquivo, não JSON. Na lista filha, a tela é a mesma Filha que Json::filha monta.
+        $telaDoArquivo = $instancia;
+        if (preg_match('#^filha/([^/]+)/([^/]+)/(csv|pdf)$#', $caminhoLimpo, $daFilha) === 1) {
+            $resolvida = Json::filhaDoArquivo($instancia, $contexto, $daFilha[1], rawurldecode($daFilha[2]));
+            if (is_array($resolvida)) {
+                return array(
+                    'status' => $resolvida['status'],
+                    'destino' => '',
+                    'corpo' => $resolvida['corpo'],
+                    'tipo' => $daFilha[3] === 'csv' ? self::TIPO_CSV : 'text/plain; charset=utf-8',
+                );
+            }
+            $telaDoArquivo = $resolvida;
+            $caminhoLimpo = $daFilha[3];
+        }
         // O CSV é arquivo, não JSON: sai com o próprio tipo, peça ou não o formato json.
         if ($caminhoLimpo === 'csv' || preg_match('#^lista/([^/]+)/csv$#', $caminhoLimpo, $aba) === 1) {
-            $csv = Json::csv($instancia, $contexto, $query, $aba[1] ?? '');
+            $csv = Json::csv($telaDoArquivo, $contexto, $query, $aba[1] ?? '');
             return array('status' => $csv['status'], 'destino' => '', 'corpo' => $csv['corpo'], 'tipo' => self::TIPO_CSV);
         }
         if ($caminhoLimpo === 'pdf' || preg_match('#^lista/([^/]+)/pdf$#', $caminhoLimpo, $aba) === 1) {
-            $pdf = Json::pdf($instancia, $contexto, $query, $aba[1] ?? '');
+            $pdf = Json::pdf($telaDoArquivo, $contexto, $query, $aba[1] ?? '');
             if ($pdf['status'] !== 200) {
                 return array('status' => $pdf['status'], 'destino' => '', 'corpo' => $pdf['corpo'], 'tipo' => 'text/plain; charset=utf-8');
             }

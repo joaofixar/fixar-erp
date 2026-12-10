@@ -97,6 +97,7 @@ namespace Fx\Prog\Tst\Tst012 {
                 ->coluna('X012_Id', 'Código', array('chavePrimaria' => true))
                 ->coluna('X012_Nome', 'Nome')
                 ->onde("X012_Ativo = 'S'")
+                ->filtro('X012_Nome', 'Nome')
                 ->definicao();
         }
     }
@@ -115,6 +116,7 @@ namespace Fx\Prog\Tst\Tst012 {
 
 namespace {
 
+    use Fx\Framework\Rota\Tela as Rota;
     use Fx\Framework\Servico\Gravacao;
 
     // Cliente 5 existe; contato 20 é do 5, contato 21 é do 6.
@@ -167,6 +169,43 @@ namespace {
     // Excluir o de outro pai é recusado antes de olhar as dependências.
     [, $resposta, $recusou] = pedirJson('tst', 'tst011', 'filha/contatos/5/comando/excluir', post: array('chave' => '21'), envio: true, permissoes: $todas, banco: $banco());
     exigir(($resposta['ok'] ?? true) === false && ($resposta['geral'] ?? '') === Gravacao::FORA_DA_TELA && $recusou->passos === array(), 'nao exclui o contato de outro pai: ' . json_encode($resposta));
+
+    // CSV e PDF: o arquivo da tela filha, recortado pelo pai, com o filtro e a ordem do pedido.
+    $arquivo = static function (string $caminho, string $query = '', array $permissoes = array(11, 12), ?BancoFalso $banco = null): array {
+        return Rota::atender(
+            true,
+            $banco ?? (new BancoFalso(array(), '1'))
+                ->quando('FROM X011', static fn (string $sql): array => str_contains($sql, "X011_Id = '5'") ? array(array('X011_Id' => '5', 'X011_Nome' => 'ACME')) : array())
+                ->quando('FROM X012', static fn (): array => array(array('X012_Id' => '20', 'X012_X011_Id' => '5', 'X012_Nome' => 'JOSE', 'X012_Ativo' => 'S'))),
+            $caminho,
+            $query,
+            permissoes: $permissoes,
+            modulo: 'tst',
+            tela: 'tst011',
+            hardness: array('empresaAtual' => 3),
+        );
+    };
+    $pedido = 'X012_Nome=jose&ordem=-X012_Nome';
+    $bancoDoArquivo = (new BancoFalso(array(), '1'))
+        ->quando('FROM X011', static fn (string $sql): array => str_contains($sql, "X011_Id = '5'") ? array(array('X011_Id' => '5')) : array())
+        ->quando('FROM X012', static fn (): array => array(array('X012_Id' => '20', 'X012_X011_Id' => '5', 'X012_Nome' => 'JOSE', 'X012_Ativo' => 'S')));
+    $csv = $arquivo('filha/contatos/5/csv', $pedido, $todas, $bancoDoArquivo);
+    exigir($csv['status'] === 200 && ($csv['tipo'] ?? '') === Rota::TIPO_CSV, 'o csv da filha sai como csv: ' . ($csv['tipo'] ?? ''));
+    exigir($csv['corpo'] === "Código,Nome\n20,JOSE", 'o csv da filha traz as linhas dela: ' . $csv['corpo']);
+    $consulta = $bancoDoArquivo->ultima('ORDER BY 2 DESC');
+    exigir(
+        $consulta !== '' && str_contains($consulta, "X012_X011_Id = '5'") && str_contains($consulta, "X012_Nome LIKE '%jose%'") && !str_contains($consulta, 'LIMIT'),
+        'o csv da filha recorta, filtra e nao pagina: ' . $consulta
+    );
+    $pdf = $arquivo('filha/contatos/5/pdf', $pedido, $todas, $bancoDoArquivo);
+    exigir($pdf['status'] === 200 && ($pdf['tipo'] ?? '') === 'application/pdf' && str_starts_with($pdf['corpo'], '%PDF-'), 'o pdf da filha sai como pdf');
+    exigir(str_contains($pdf['disposicao'] ?? '', 'Contatos.pdf'), 'o pdf e da tela filha: ' . ($pdf['disposicao'] ?? ''));
+    exigir(str_contains($bancoDoArquivo->ultima('ORDER BY 2 DESC'), "X012_X011_Id = '5'") && !str_contains($bancoDoArquivo->ultima('ORDER BY 2 DESC'), 'LIMIT'), 'o pdf da filha tambem recorta');
+    exigir($arquivo('filha/contatos/5/csv', '', array(12))['status'] === 403, 'sem a C029 do pai nao ha csv');
+    exigir($arquivo('filha/contatos/5/pdf', '', array(11))['status'] === 403, 'sem a C029 da filha nao ha pdf');
+    exigir($arquivo('filha/contatos/6/csv')['status'] === 404 && $arquivo('filha/nada/5/csv')['status'] === 404, 'pai ou filha que nao existe nao tem arquivo');
+    $principal = $arquivo('csv');
+    exigir($principal['status'] === 200 && ($principal['tipo'] ?? '') === Rota::TIPO_CSV && $principal['corpo'] === 'Código', 'o csv da lista principal continua o da tela: ' . $principal['corpo']);
 
     echo "ok\n";
 }
