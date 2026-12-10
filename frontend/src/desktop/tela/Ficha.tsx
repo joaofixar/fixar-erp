@@ -28,7 +28,7 @@ import {
   type Opcao,
   type Secao,
 } from "./contrato";
-import { ControleDoCampo } from "./ControleDoCampo";
+import { ControleDoCampo, dicaDoCampo } from "./ControleDoCampo";
 import type { Hospede } from "./hospede";
 import { JanelaDoComando } from "./JanelaDoComando";
 import { SessaoTerminada } from "./http";
@@ -270,7 +270,7 @@ function Corpo({ fonte, dados, secoes, erros, aoMudar, aoAbrirOutro, aoTrocarDeR
           rotulo={campo.rotulo}
           obrigatorio={campo.obrigatorio}
           erro={erros[campo.id] ?? (conferencia?.tom === "erro" ? conferencia.mensagem : undefined)}
-          descricao={campo.descricao}
+          descricao={dicaDoCampo(campo, dados.chave !== "")}
           complemento={complemento(campo)}
         >
           <ControleDoCampo

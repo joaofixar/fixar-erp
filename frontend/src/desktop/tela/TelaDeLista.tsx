@@ -99,6 +99,8 @@ type Props = {
   hospede?: Hospede;
   // O registro das janelas livres (edicao "livre"); o mostruário passa o dele.
   janelas?: Record<string, CargaDaJanelaLivre>;
+  // A fonte e o hóspede de outra tela, pela rota: a aba com rota é a lista dela.
+  outraTela?: (rota: string) => { fonte: Fonte; hospede?: Hospede };
 };
 
 // A principal diz quais abas a tela tem. Cada aba carrega quando é aberta pela primeira vez e
@@ -113,6 +115,12 @@ export function TelaDeLista(props: Props) {
   const abas = principal.data?.abas ?? [];
   const [atual, setAtual] = React.useState("");
   const [abertas, setAbertas] = React.useState<string[]>([""]);
+  // Uma fonte por rota enquanto a tela está aberta: a lista da aba é guardada por ela.
+  const outras = React.useRef(new Map<string, { fonte: Fonte; hospede?: Hospede }>());
+  const daRota = (rota: string) => {
+    if (!outras.current.has(rota)) outras.current.set(rota, props.outraTela!(rota));
+    return outras.current.get(rota)!;
+  };
   if (abas.length < 2) return <ListaDaAba {...props} aba="" />;
   return (
     <div data-fx-react="" className="tw:flex tw:h-full tw:min-h-0 tw:flex-col tw:bg-paper tw:px-2 tw:pt-2">
@@ -129,7 +137,11 @@ export function TelaDeLista(props: Props) {
         abas={abas.map((aba) => ({
           id: "aba:" + aba.id,
           rotulo: aba.rotulo,
-          conteudo: abertas.includes(aba.id) ? <ListaDaAba {...props} aba={aba.id} naAba tomarFoco={aba.id !== "" || props.tomarFoco} /> : null,
+          conteudo: !abertas.includes(aba.id) ? null : aba.rota && props.outraTela ? (
+            <ListaDaAba {...props} fonte={daRota(aba.rota).fonte} hospede={daRota(aba.rota).hospede} aba="" naAba tomarFoco />
+          ) : (
+            <ListaDaAba {...props} aba={aba.id} naAba tomarFoco={aba.id !== "" || props.tomarFoco} />
+          ),
         }))}
       />
     </div>
