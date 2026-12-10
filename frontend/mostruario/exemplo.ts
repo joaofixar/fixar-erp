@@ -114,6 +114,20 @@ export function centrosDeCusto(): Fonte {
   };
 }
 
+// --- Contêiner: os centros de custo com uma aba que é a lista de outra tela, pela rota dela.
+
+export function conteiner(outra: Fonte, rotulo: string): Fonte {
+  const centros = centrosDeCusto();
+  return {
+    ...centros,
+    id: "exemplo/conteiner",
+    async lista(filtro, numero, aba, ordem) {
+      const lista = await centros.lista(filtro, numero, aba, ordem);
+      return { ...lista, abas: [{ id: "", rotulo: lista.titulo }, { id: "outra", rotulo, rota: outra.id }] };
+    },
+  };
+}
+
 // --- Itens: grade larga, com número, data e situação, para ver a densidade.
 
 type Item = { codigo: string; descricao: string; unidade: string; grupo: string; preco: number; saldo: number; revisao: string; situacao: string };

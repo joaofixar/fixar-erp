@@ -53,8 +53,7 @@ function telasDaRaiz(raiz: string): HTMLElement[] {
 }
 
 const desktop: DesktopDasTelas = {
-  abrirFicha(no, chave, titulo) {
-    const rota = no.getAttribute("data-fx-tela") ?? "";
+  abrirFicha(no, chave, titulo, rota = no.getAttribute("data-fx-tela") ?? "") {
     // O registro que já tem ficha aberta volta para a frente: um registro, uma ficha.
     const pedida = chave === "" ? undefined : pedidas.get(rota + "?" + chave);
     if (pedida && indiceDaAba(pedida) >= 0) {

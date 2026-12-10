@@ -32,7 +32,7 @@ import {
   type Mascara,
   type NomeDoIcone,
 } from "../src/desktop";
-import { centrosDeCusto, clientes, fora, itens } from "./exemplo";
+import { centrosDeCusto, clientes, conteiner, fora, itens } from "./exemplo";
 import { auditoria } from "./exemplo-auditoria";
 import { crm } from "./exemplo-crm";
 
@@ -510,17 +510,19 @@ const PASSOS = ["12", "13", "14"];
 
 function Mostruario() {
   const [passo, setPasso] = React.useState(() => document.body.getAttribute("data-fx-passo") ?? "12");
-  const fontes = React.useMemo(
-    () => ({
+  const fontes = React.useMemo(() => {
+    const edicao = itens({ podeIncluir: true });
+    return {
       centros: centrosDeCusto(),
       consulta: itens(),
-      edicao: itens({ podeIncluir: true }),
+      edicao,
+      // A aba Itens usa a mesma fonte da moldura "perfil que edita": gravar numa atualiza a outra.
+      conteiner: conteiner(edicao, "Itens"),
       fora: fora(),
       clientes: clientes(),
       crm: crm(),
-    }),
-    [],
-  );
+    };
+  }, []);
 
   React.useEffect(() => {
     document.body.setAttribute("data-fx-passo", passo);
@@ -592,6 +594,14 @@ function Mostruario() {
           </Moldura>
           <Moldura titulo="Itens: perfil que edita">
             <TelaDeLista fonte={fontes.edicao} selo="Dados de exemplo" tomarFoco={false} />
+          </Moldura>
+          <Moldura titulo="Contêiner: a aba Itens é a lista de outra tela, com o filtro, a edição e a inclusão dela">
+            <TelaDeLista
+              fonte={fontes.conteiner}
+              selo="Dados de exemplo"
+              tomarFoco={false}
+              outraTela={(rota) => ({ fonte: rota === fontes.edicao.id ? fontes.edicao : fontes.fora })}
+            />
           </Moldura>
           <Moldura titulo="Servidor fora do ar">
             <TelaDeLista fonte={fontes.fora} tomarFoco={false} />
