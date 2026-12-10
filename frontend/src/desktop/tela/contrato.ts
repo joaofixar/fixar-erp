@@ -297,6 +297,8 @@ export type Fonte = {
   calcular?(campo: string, valores: Record<string, string>, chave: string): Promise<Calculo>;
   // chaves: as linhas marcadas, no comando da lista; dados.aba diz de que aba ele é.
   comando?(nome: string, chave: string, dados?: Record<string, string>, chaves?: string[]): Promise<Gravacao>;
+  // A fonte de outra rota servida por este mesmo lugar (a lista filha da ficha).
+  daRota?(rota: string): Fonte;
   // Liga (S) ou desliga (N) a caixa da coluna de marcação na linha {chave}.
   marcar?(chave: string, valor: "S" | "N"): Promise<CelulaGravada>;
 };

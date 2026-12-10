@@ -31,6 +31,7 @@ import {
 import { ControleDoCampo, dicaDoCampo } from "./ControleDoCampo";
 import type { Hospede } from "./hospede";
 import { JanelaDoComando } from "./JanelaDoComando";
+import { ListaFilha } from "./ListaFilha";
 import { SessaoTerminada } from "./http";
 
 // As classes ficam escritas inteiras: o Tailwind só acha a classe que lê na fonte.
@@ -91,6 +92,8 @@ type CorpoProps = {
   fonte: Fonte;
   dados: Formulario;
   secoes: Secao[];
+  // As seções vão em abas: há mais de uma, ou há listas filhas ao lado delas.
+  emAbas: boolean;
   erros: Record<string, string>;
   aoMudar: (id: string) => void;
   aoAbrirOutro: (chave: string, titulo: string) => void;
@@ -100,7 +103,7 @@ type CorpoProps = {
 // Os campos, e o que só existe enquanto a pessoa edita: o valor dos campos de que outros
 // dependem, as opções pedidas de novo e o que o servidor disse de um valor conferido.
 // Nasce de novo a cada leitura do servidor.
-function Corpo({ fonte, dados, secoes, erros, aoMudar, aoAbrirOutro, aoTrocarDeRegistro }: CorpoProps) {
+function Corpo({ fonte, dados, secoes, emAbas, erros, aoMudar, aoAbrirOutro, aoTrocarDeRegistro }: CorpoProps) {
   const porId = React.useMemo(() => new Map(dados.campos.map((campo) => [campo.id, campo])), [dados]);
   const [valores, setValores] = React.useState<Record<string, string>>(() =>
     Object.fromEntries(dados.campos.map((campo) => [campo.id, campo.valor])),
@@ -314,7 +317,7 @@ function Corpo({ fonte, dados, secoes, erros, aoMudar, aoAbrirOutro, aoTrocarDeR
       {ocultos.map((campo) => (
         <input key={campo.id} type="hidden" name={campo.id} defaultValue={campo.valor} />
       ))}
-      {secoes.length > 1
+      {emAbas
         ? // As seções de trás ficam na página: os campos delas vão no mesmo envio.
           secoes.map((daSecao) => (
             <PainelDeAba key={daSecao.id} id={daSecao.id} manterMontada className={CORPO}>
@@ -369,7 +372,17 @@ export function Ficha({ fonte, chave: chaveInicial, hospede, tomarFoco = true }:
   if (!consulta.isPlaceholderData) ultimaLeitura.current = consulta.dataUpdatedAt;
   const lidoEm = ultimaLeitura.current;
   const secoes = React.useMemo(() => (dados ? secoesDe(dados) : []), [dados]);
-  const secaoAberta = secoes.some((daSecao) => daSecao.id === secao) ? secao : (secoes[0]?.id ?? "");
+  const filhas = dados?.filhas ?? [];
+  // As listas filhas vêm em abas depois das seções, fora do formulário: cada uma grava sozinha.
+  const idsDasAbas = [...secoes.map((daSecao) => daSecao.id), ...filhas.map((filha) => "filha:" + filha.id)];
+  const secaoAberta = idsDasAbas.includes(secao) ? secao : (idsDasAbas[0] ?? "");
+  const filhaAberta = secaoAberta.startsWith("filha:");
+  // A filha carrega quando é aberta pela primeira vez e fica montada depois.
+  const [filhasAbertas, setFilhasAbertas] = React.useState<string[]>([]);
+  function abrirAba(id: string) {
+    setSecao(id);
+    if (id.startsWith("filha:")) setFilhasAbertas((antes) => (antes.includes(id) ? antes : [...antes, id]));
+  }
   const titulo = dados?.cabecalho?.titulo ?? "";
 
   // A aba da ficha acompanha o registro: ganha o nome dele depois de incluir, e o nome novo
@@ -396,6 +409,14 @@ export function Ficha({ fonte, chave: chaveInicial, hospede, tomarFoco = true }:
       }),
     [hospede, suja],
   );
+
+  // A filha gravou e o pai mudou (atualizarPai): a ficha lê de novo. Com alteração pendente
+  // não lê, para não perder o digitado; a próxima gravação do pai lê.
+  const aoMudarPai = React.useRef(() => {});
+  aoMudarPai.current = () => {
+    void guardado.invalidateQueries({ queryKey: GUARDADO.lista(fonte) });
+    if (!suja) void consulta.refetch();
+  };
 
   // Quem hospeda sabe se há o que perder aqui, sem precisar perguntar.
   React.useEffect(() => hospede?.marcarAlterada(suja), [hospede, suja]);
@@ -512,7 +533,7 @@ export function Ficha({ fonte, chave: chaveInicial, hospede, tomarFoco = true }:
 
   const cabecalho = dados.cabecalho;
   const podeGravar = dados.gravar.permitido;
-  const temAbas = secoes.length > 1;
+  const temAbas = idsDasAbas.length > 1;
 
   return (
     <LugarDosAtalhosProvider value={lugar}>
@@ -526,7 +547,7 @@ export function Ficha({ fonte, chave: chaveInicial, hospede, tomarFoco = true }:
         onBlur={aoDesfocar}
         className="tw:h-full tw:min-h-0 tw:bg-canvas"
       >
-        <GrupoDeAbas valor={secaoAberta} aoMudar={setSecao} className="tw:flex tw:h-full tw:min-h-0 tw:flex-col">
+        <GrupoDeAbas valor={secaoAberta} aoMudar={abrirAba} className="tw:flex tw:h-full tw:min-h-0 tw:flex-col">
           <header className={cx("tw:shrink-0 tw:border-b tw:border-line tw:bg-paper tw:px-4 tw:pt-3", !temAbas && "tw:pb-3")}>
             <div className={cx(COLUNA, "tw:flex tw:flex-wrap tw:items-start tw:gap-x-3 tw:gap-y-2")}>
               <div className="tw:min-w-0 tw:flex-1">
@@ -606,11 +627,15 @@ export function Ficha({ fonte, chave: chaveInicial, hospede, tomarFoco = true }:
               <ListaDeAbas
                 rotulo="Seções do cadastro"
                 className={cx(COLUNA, "tw:mt-2")}
-                abas={secoes.map((daSecao) => ({
-                  id: daSecao.id,
-                  rotulo: daSecao.rotulo,
-                  erros: daSecao.grupos.flatMap((grupo) => grupo.campos).filter((id) => id in erros).length,
-                }))}
+                abas={[
+                  ...secoes.map((daSecao) => ({
+                    id: daSecao.id,
+                    rotulo: daSecao.rotulo,
+                    erros: daSecao.grupos.flatMap((grupo) => grupo.campos).filter((id) => id in erros).length,
+                  })),
+                  // Na inclusão a filha aparece, desabilitada: só existe depois de gravar.
+                  ...filhas.map((filha) => ({ id: "filha:" + filha.id, rotulo: filha.rotulo, desabilitada: !filha.habilitada })),
+                ]}
               />
             )}
           </header>
@@ -629,7 +654,7 @@ export function Ficha({ fonte, chave: chaveInicial, hospede, tomarFoco = true }:
             onSubmit={gravar}
             noValidate
             aria-busy={consulta.isFetching || undefined}
-            className="tw:flex tw:min-h-0 tw:flex-1 tw:flex-col"
+            className={cx("tw:flex tw:min-h-0 tw:flex-1 tw:flex-col", filhaAberta && "tw:hidden")}
           >
             <Corpo
               // O que o servidor leu de novo é a verdade: os campos nascem com ela.
@@ -637,12 +662,23 @@ export function Ficha({ fonte, chave: chaveInicial, hospede, tomarFoco = true }:
               fonte={fonte}
               dados={dados}
               secoes={secoes}
+              emAbas={temAbas}
               erros={erros}
               aoMudar={mudou}
               aoAbrirOutro={(outra, nome) => hospede?.abrirFicha(outra, nome)}
               aoTrocarDeRegistro={trocarDeRegistro}
             />
           </form>
+
+          {filhas.map((filha) => (
+            <PainelDeAba key={filha.id} id={"filha:" + filha.id} manterMontada className="tw:min-h-0 tw:flex-1 tw:p-4">
+              <div className={cx(COLUNA, "tw:h-full tw:overflow-hidden tw:rounded-lg tw:border tw:border-line tw:bg-paper")}>
+                {filha.habilitada && filhasAbertas.includes("filha:" + filha.id) && (
+                  <ListaFilha key={filha.rota} fonte={fonte} filha={filha} aoMudarPai={aoMudarPai} />
+                )}
+              </div>
+            </PainelDeAba>
+          ))}
         </GrupoDeAbas>
 
         <JanelaDoComando

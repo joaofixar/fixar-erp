@@ -99,6 +99,8 @@ type Props = {
   hospede?: Hospede;
   // O registro das janelas livres (edicao "livre"); o mostruário passa o dele.
   janelas?: Record<string, CargaDaJanelaLivre>;
+  // Quem abre o registro é quem usa a lista (a filha com o formulário ao lado). Vazia é inclusão.
+  aoAbrir?: (chave: string) => void;
   // A fonte e o hóspede de outra tela, pela rota: a aba com rota é a lista dela.
   outraTela?: (rota: string) => { fonte: Fonte; hospede?: Hospede };
 };
@@ -186,7 +188,7 @@ function mesmoArranjo(um: ArranjoLocal | null, outro: ArranjoLocal): boolean {
   );
 }
 
-function ListaDaAba({ fonte, aba = "", naAba = false, selo, tomarFoco = true, hospede, janelas }: Props & { naAba?: boolean }) {
+function ListaDaAba({ fonte, aba = "", naAba = false, selo, tomarFoco = true, hospede, janelas, aoAbrir }: Props & { naAba?: boolean }) {
   const raiz = React.useRef<HTMLDivElement>(null);
   const { lugar, aoFocar, aoDesfocar } = useEscopoDaTela(raiz);
   const formularioDoFiltro = React.useRef<HTMLFormElement>(null);
@@ -293,6 +295,10 @@ function ListaDaAba({ fonte, aba = "", naAba = false, selo, tomarFoco = true, ho
 
   function abrir(chave: string) {
     if (!lista) return;
+    if (aoAbrir) {
+      aoAbrir(chave);
+      return;
+    }
     const titulo = chave ? lista.janela.editar + " " + chave : lista.janela.incluir;
     if (lista.edicao === "ficha" && hospede) {
       const nome = lista.linhas.find((linha) => (linha.abre ?? linha.chave) === chave)?.titulo;
