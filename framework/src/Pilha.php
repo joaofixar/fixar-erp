@@ -73,6 +73,7 @@ final class Pilha
             filtroObrigatorio: $origem->filtroObrigatorio,
             vinculo: $origem->vinculo,
             ligadas: $origem->ligadas,
+            marcacao: $origem->marcacao,
         );
     }
 

@@ -41,6 +41,7 @@ use Fx\Framework\Tela\Filha;
  *                               leva a 'aba' e, na seleção, as 'chaves' marcadas; o campo
  *                               'arquivo' vem em multipart/form-data, com o id do campo
  *   POST  comando/excluir/      exclui o registro, se a tela exclui() (Servico\Exclusao)
+ *   POST  marcar/               a caixa da coluna de marcação, na lista servida como filha (Servico\Marcacao)
  *   POST  celula/, lista/{nome}/celula/   grava a célula editável: chave, campo, valor (Servico\Edicao)
  *   POST  coluna/, lista/{nome}/coluna/   o editar todos, com os filtros da lista na query: campo,
  *                               modo (valor, desconto, acrescimo), valor (Servico\Edicao)
@@ -92,6 +93,10 @@ final class Json
         $terceira = $partes[2] ?? '';
         if ($envio && ($primeira === 'celula' || ($primeira === 'lista' && $segunda !== '' && $terceira === 'celula'))) {
             return Edicao::celula($tela, $contexto, self::gradeDe($tela, $contexto, $primeira === 'lista' ? $segunda : ''), $post);
+        }
+        // A caixa da coluna de marcação (Servico\Marcacao): só na lista principal, servida como filha.
+        if ($envio && $primeira === 'marcar' && $segunda === '') {
+            return Marcacao::gravar($tela, $contexto, $tela->grade($contexto), $post);
         }
         if ($envio && ($primeira === 'coluna' || ($primeira === 'lista' && $segunda !== '' && $terceira === 'coluna'))) {
             return Edicao::coluna($tela, $contexto, self::gradeDe($tela, $contexto, $primeira === 'lista' ? $segunda : ''), $query, $post);
@@ -315,6 +320,9 @@ final class Json
             return self::erro(404, self::NAO_ACHADO);
         }
         [$definicao, $gravada, $ordem] = $preparado;
+        if (Marcacao::semPai($definicao)) {
+            return self::erro(404, self::NAO_ACHADO);
+        }
         $pagina = (int) Consulta::valor($query, 'pagina');
         // O filtro vem inteiro no pedido: quem lembra o filtro da pessoa é a tela do desktop.
         $pedido = new Pedido(
@@ -337,6 +345,10 @@ final class Json
         foreach ($dados['colunas'] as $indice => $coluna) {
             if (isset($editaveis[$coluna['id']])) {
                 $dados['colunas'][$indice]['editavel'] = $editaveis[$coluna['id']];
+            }
+            // A caixa S/N que grava em marcar/ (Servico\Marcacao).
+            if (($definicao->marcacao['coluna'] ?? null) === $coluna['id']) {
+                $dados['colunas'][$indice]['marcacao'] = true;
             }
         }
         $arranjo = Arranjo::paraResposta($definicao, $gravada, $ordem);

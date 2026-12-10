@@ -23,6 +23,9 @@ final class Definicao
         public string $vinculo = '',
         // Formulário: tabela ligada => condição da ligação, na ordem do JOIN (Formulario\Tabelas).
         public array $ligadas = array(),
+        // Grade: a coluna de marcação (Construtor\Grade::marcacao, Servico\Marcacao), com 'valorPai'
+        // quando a lista é servida como filha.
+        public array $marcacao = array(),
     ) {
     }
 

@@ -41,3 +41,45 @@ exigir(in_array('excluir', array_column($ficha['comandos'] ?? array(), 'nome'), 
 exigir(($exclusao['ok'] ?? null) === false && str_contains($exclusao['geral'] ?? '', 'C019 - Usuários x Empresas') && $banco->passos === array(), 'o perfil ligado a um usuário não sai: ' . json_encode($exclusao));
 [, $exclusao, $banco] = pedirJson('cad', 'perfis', 'comando/excluir', post: array('chave' => '5', 'confirmado' => 'S'), envio: true, permissoes: array(84), banco: $referencias($perfil()));
 exigir(($exclusao['ok'] ?? null) === true && in_array('DELETE FROM C021 WHERE C021_Id = 5', $banco->passos, true), 'o perfil sem uso sai: ' . json_encode($exclusao) . json_encode($banco->passos));
+
+// Ticket 06: as abas Acessos (cad032GridAcessos) são filhas do perfil, com a caixa de marcação na C030.
+use Fx\Framework\Servico\Marcacao;
+
+$acessos = static fn (array $c030 = array(), int $naLista = 1): BancoFalso => $perfil()
+    ->quando('COUNT(*)', array(array('COUNT(*)' => (string) $naLista)))
+    ->quando('FROM C030 WHERE', $c030)
+    ->quando('FROM C029', array(array('C030_Acesso_Liberado' => 'S', 'C029_Id' => '12', 'C029_Grupo' => 'CADASTRO', 'C029_Descricao_Acesso' => 'Clientes')));
+
+[, $ficha] = pedirJson('cad', 'perfis', 'form', 'acaoId=5', permissoes: array(84), banco: $perfil());
+exigir(array_column($ficha['filhas'] ?? array(), 'id') === array('menu', 'acoes') && ($ficha['filhas'][0]['rota'] ?? '') === '/fx/cad/perfis/filha/menu/5/', 'a ficha do perfil tem as abas Acessos: ' . json_encode($ficha['filhas'] ?? null));
+
+[$status, $lista, $banco] = pedirJson('cad', 'perfis', 'filha/menu/5', 'C029_Grupo=cad', permissoes: array(84), banco: $acessos());
+$sql = $banco->ultima('FROM C029');
+exigir($status === 200 && array_column($lista['colunas'], 'id') === array('C030_Acesso_Liberado', 'C029_Id', 'C029_Grupo', 'C029_Descricao_Acesso'), 'a lista das opções: ' . json_encode($lista));
+exigir(($lista['colunas'][0]['marcacao'] ?? false) === true && array_column($lista['filtros'], 'id') === array('C029_Id', 'C029_Grupo', 'C029_Descricao_Acesso'), 'a caixa e os filtros código, módulo e opção');
+exigir(str_contains($sql, "LEFT JOIN C030 ON C030_C029_Id = C029_Id AND C030_C021_Id = '5'") && str_contains($sql, "C029_Flag_Tipo = 'M'") && !str_contains($sql, 'C029_Flag_Modulo') && str_contains($sql, "LIKE '%cad%'"), 'todas as opções do menu, com a linha do perfil quando existe: ' . $sql);
+[, , $banco] = pedirJson('cad', 'perfis', 'filha/acoes/5', permissoes: array(84), banco: $acessos());
+exigir(str_contains($banco->ultima('FROM C029'), "C029_Flag_Tipo = 'A'"), 'a aba Ações lista as ações');
+
+$modulos = $acessos()->quando('FROM C004', array(array('C004_Modulos' => '1,3, 7;DROP')));
+[, , $banco] = pedirJson('cad', 'perfis', 'filha/menu/5', permissoes: array(84), banco: $modulos, hardness: array('C031' => array('tipoSistema' => 'M')));
+exigir(str_contains($banco->ultima('FROM C029'), 'C029_Flag_Modulo IN (1, 3)'), 'no sistema por módulos, só os contratados (e só números): ' . $banco->ultima('FROM C029'));
+
+[$status] = pedirJson('cad', 'perfilacessos', permissoes: array(84), banco: $acessos());
+exigir($status === 404, 'fora da ficha do perfil a lista não abre');
+
+$marcar = static fn (array $post, BancoFalso $banco, array $permissoes = array(84)): array => pedirJson('cad', 'perfis', 'filha/menu/5/marcar', post: $post, envio: true, permissoes: $permissoes, banco: $banco);
+[$status, $r, $banco] = $marcar(array('chave' => '12', 'valor' => 'S'), $acessos());
+$passos = $banco->passos;
+exigir(($r['ok'] ?? null) === true && ($passos[0] ?? '') === "INSERT INTO C030 (C030_C029_Id, C030_C021_Id, C030_Id_Perfil, C030_Acesso_Liberado) VALUES ('12', '5', '5', 'S')", 'sem linha, inclui a ligação com C030_Id_Perfil: ' . json_encode($passos));
+exigir(($passos[1] ?? '') === 'COMMIT' && str_contains($passos[2] ?? '', 'INSERT INTO T162') && str_contains($passos[2], "'C030'"), 'numa transação, e audita: ' . json_encode($passos));
+[, $r, $banco] = $marcar(array('chave' => '12', 'valor' => 'N'), $acessos(array(array('C030_Id' => '40', 'C030_Acesso_Liberado' => 'S'))));
+exigir(($r['ok'] ?? null) === true && ($banco->passos[0] ?? '') === "UPDATE C030 SET C030_Acesso_Liberado = 'N' WHERE C030_Id = '40'" && ($r['celula'] ?? '') === 'N', 'com linha, altera para N: ' . json_encode($banco->passos));
+[, $r, $banco] = $marcar(array('chave' => '12', 'valor' => 'X'), $acessos());
+exigir(($r['erro'] ?? '') === Marcacao::VALOR && $banco->passos === array(), 'só S ou N');
+[, $r, $banco] = $marcar(array('chave' => '999', 'valor' => 'S'), $acessos(naLista: 0));
+exigir(($r['erro'] ?? '') === Marcacao::NAO_ACHADO && $banco->passos === array(), 'não marca a opção que a lista não mostra (outro tipo ou módulo)');
+[$status, , $banco] = $marcar(array('chave' => '12', 'valor' => 'S'), $acessos(), array(86));
+exigir($status === 403 && $banco->passos === array(), 'sem a C029 84 não grava');
+[$status, , $banco] = pedirJson('cad', 'perfis', 'filha/menu/6/marcar', post: array('chave' => '12', 'valor' => 'S'), envio: true, permissoes: array(84), banco: (new BancoFalso()));
+exigir($status === 404 && $banco->passos === array(), 'o perfil tem de existir');
