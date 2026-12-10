@@ -15,6 +15,12 @@ final class Tela extends Usuarios
         return 'IP Acesso';
     }
 
+    /** É uma aba do contêiner dos usuários, não outro contêiner. */
+    public function abasDaLista(): array
+    {
+        return array();
+    }
+
     public function exclui(): bool
     {
         return false;

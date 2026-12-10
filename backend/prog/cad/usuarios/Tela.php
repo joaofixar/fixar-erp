@@ -40,6 +40,23 @@ class Tela extends Base
         return true;
     }
 
+    /**
+     * A janela Configuração > Usuários/Perfis (cad030TabPrincipal, tab.php:17-33): esta lista é a
+     * primeira aba, e as outras são telas próprias, na ordem do legado. Usuários API só aparece com
+     * a C029 248 (a permissão da tela dela).
+     */
+    public function abasDaLista(): array
+    {
+        return array(
+            'perfis' => array('rotulo' => 'Perfis', 'tela' => 'cad/perfis'),
+            'inativos' => array('rotulo' => 'Usuários Inativos', 'tela' => 'cad/usuariosinativos'),
+            'ip' => array('rotulo' => 'IP Acesso', 'tela' => 'cad/ipacesso'),
+            'email' => array('rotulo' => 'Perfil Email', 'tela' => 'cad/perfilemail'),
+            'feriados' => array('rotulo' => 'Feriados', 'tela' => 'cad/feriados'),
+            'api' => array('rotulo' => 'Usuários API', 'tela' => 'cad/usuariosapi'),
+        );
+    }
+
     /** A aba Perfil (tab.php:57): as empresas e o perfil em cada uma (C019). */
     public function filhas(): array
     {

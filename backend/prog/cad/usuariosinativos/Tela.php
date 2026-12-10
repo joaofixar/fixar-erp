@@ -14,4 +14,10 @@ final class Tela extends Usuarios
     {
         return 'Usuários Inativos';
     }
+
+    /** É uma aba do contêiner dos usuários, não outro contêiner. */
+    public function abasDaLista(): array
+    {
+        return array();
+    }
 }
