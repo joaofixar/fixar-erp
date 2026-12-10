@@ -591,7 +591,7 @@ function Mostruario() {
       </Secao>
       <Secao id="telas" titulo="Tela de lista">
         <div className="tw:flex tw:flex-col tw:gap-4">
-          <Moldura titulo="Centros de custo: inclui, edita, erro no campo (nome repetido) e a lupa do grupo no filtro, na janela e em Definir grupo">
+          <Moldura titulo="Centros de custo: inclui, edita, erro no campo (nome repetido), a lupa do grupo no filtro, na janela e em Definir grupo, e Abrir arquivo e Gerar arquivo">
             <TelaDeLista fonte={fontes.centros} selo="Dados de exemplo" tomarFoco={false} />
           </Moldura>
           <Moldura titulo="Usuários: senha escondida no formulário (em branco na alteração, mantém) e no Alterar senha das linhas marcadas">
@@ -633,7 +633,7 @@ function Mostruario() {
         </Moldura>
       </Secao>
       <Secao id="ficha" titulo="Lista que abre ficha">
-        <Moldura titulo="Clientes: seções, máscara, cidade pela UF e CNPJ conferido ao sair do campo (tente 33.000.167/0001-01); as abas Contatos (janela) e E-mails (ao lado) são listas filhas">
+        <Moldura titulo="Clientes: seções, máscara, cidade pela UF e CNPJ conferido ao sair do campo (tente 33.000.167/0001-01); as abas Contatos (janela) e E-mails (ao lado) são listas filhas. Abrir arquivo, na ficha, abre o arquivo na aba">
           <ListaComFicha fonte={fontes.clientes} tomarFoco={false} />
         </Moldura>
       </Secao>

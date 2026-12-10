@@ -49,6 +49,12 @@ function consulta(valores: Record<string, string>): string {
   return texto ? "?" + texto : "";
 }
 
+// csv/ e pdf/ na lista principal; lista/{aba}/csv/ e lista/{aba}/pdf/ na aba. A filha já traz a
+// rota dela em id, então o arquivo sai dessa rota. ordem ausente: vale a gravada, como na lista.
+function urlDaExportacao(rota: string, formato: "csv" | "pdf", filtro: Record<string, string>, aba: string, ordem?: string): string {
+  return rota + (aba ? "lista/" + encodeURIComponent(aba) + "/" : "") + formato + "/" + consulta({ ...filtro, ...(ordem !== undefined ? { ordem } : {}) });
+}
+
 function emTexto(dados: FormData): URLSearchParams {
   const corpo = new URLSearchParams();
   for (const [nome, valor] of dados) {
@@ -69,6 +75,7 @@ export function fonteHttp(rota: string): Fonte {
           (aba ? "lista/" + encodeURIComponent(aba) + "/" : "") +
           consulta({ ...filtro, pagina: String(pagina), ...(ordem !== undefined ? { ordem } : {}) }),
       ),
+    exportar: (formato, filtro, aba = "", ordem) => urlDaExportacao(rota, formato, filtro, aba, ordem),
     gravarArranjo(aba, arranjo) {
       const corpo = new URLSearchParams();
       if ("restaurar" in arranjo) {

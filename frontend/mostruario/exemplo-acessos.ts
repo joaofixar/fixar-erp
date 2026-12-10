@@ -1,6 +1,7 @@
 // Acessos de um perfil: a coluna Liberado é de marcação e grava ao marcar (Fonte.marcar).
 // A opção Usuários/Perfis recusa, para ver a caixa voltar com o motivo.
 import type { Fonte, Lista } from "../src/desktop";
+import { arquivoDeExemplo } from "./arquivo-de-exemplo";
 
 const espera = (ms: number) => new Promise((resolver) => window.setTimeout(resolver, ms));
 
@@ -36,6 +37,17 @@ export function acessos(): Fonte {
         incluir: { permitido: false, motivo: "Os acessos vêm do menu." },
         janela: { incluir: "Incluir acesso", editar: "Acesso", largura: 420 },
       };
+    },
+    exportar(formato) {
+      return arquivoDeExemplo(
+        formato,
+        "Acessos: Menu",
+        ["Id", "Opção do menu", "Liberado"],
+        OPCOES.map((opcao, indice) => {
+          const chave = String(indice + 1);
+          return [chave, opcao, liberado.get(chave) ?? "N"];
+        }),
+      );
     },
     async marcar(chave, valor) {
       await espera(600);

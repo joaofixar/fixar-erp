@@ -1,6 +1,7 @@
 // O layout único das telas de lista: barra de ações, filtro, grade, rodapé com o total e as
-// páginas, e a inclusão e edição. O que muda de uma tela para outra é só o que a Fonte
-// entrega (contrato.ts). O registro abre numa janela sobre a lista ou, quando a lista pede
+// páginas, e a inclusão e edição. A barra também abre o CSV e o PDF da lista que está na
+// tela, com o filtro e a ordem deste pedido. O que muda de uma tela para outra é só o que a
+// Fonte entrega (contrato.ts). O registro abre numa janela sobre a lista ou, quando a lista pede
 // ficha e a tela tem hóspede, numa aba própria.
 //
 // A lista fica guardada pela fonte (react-query): quando uma ficha grava, toda lista da
@@ -37,7 +38,7 @@ import { alternarOrdem, arranjoInicial, congelarColuna, definirLargura, desconge
 import { GUARDADO, mensagemDe, type CampoDoFiltro, type Coluna, type Comando, type Fonte, type Linha, type Lista, type ValoresDoFiltro } from "./contrato";
 import type { Hospede } from "./hospede";
 import { SessaoTerminada } from "./http";
-import { JanelaDoComando } from "./JanelaDoComando";
+import { JanelaDoComando, reservarAbaDoComando } from "./JanelaDoComando";
 import { JanelaDoFormulario } from "./JanelaDoFormulario";
 import { JanelaLivre } from "./JanelaLivre";
 
@@ -222,6 +223,8 @@ function ListaDaAba({ fonte, aba = "", naAba = false, selo, tomarFoco = true, ho
   const [aberta, setAberta] = React.useState(false);
   const [marcadas, setMarcadas] = React.useState<ReadonlySet<string>>(new Set());
   const [comandoAberto, setComandoAberto] = React.useState<Comando | null>(null);
+  // Aba em branco do comando sem campos: nasce no clique, a janela aponta a rota ou a fecha.
+  const [abaDoArquivo, setAbaDoArquivo] = React.useState<Window | null>(null);
   const guardado = useQueryClient();
   // As caixas da coluna de marcação gravando, com o valor pedido, e a última recusa.
   const [pendentes, setPendentes] = React.useState<ReadonlyMap<string, boolean>>(new Map());
@@ -299,6 +302,12 @@ function ListaDaAba({ fonte, aba = "", naAba = false, selo, tomarFoco = true, ho
     setFiltro({});
     setPagina(1);
     setLimpezas((quantas) => quantas + 1);
+  }
+
+  // Nasce do clique: o navegador só deixa a aba nova abrir nesse gesto.
+  function abrirExportacao(formato: "csv" | "pdf") {
+    const url = fonte.exportar?.(formato, filtro, aba, ordemPedida);
+    if (url) window.open(url, "_blank", "noopener");
   }
 
   function abrir(chave: string) {
@@ -602,12 +611,26 @@ function ListaDaAba({ fonte, aba = "", naAba = false, selo, tomarFoco = true, ho
                 variante={comando.perigo ? "perigo" : "padrao"}
                 disabled={!comando.permitido.permitido || semLinha}
                 motivo={!comando.permitido.permitido ? comando.permitido.motivo : "Marque as linhas na grade (Espaço)."}
-                onClick={() => setComandoAberto(comando)}
+                onClick={() => {
+                  setAbaDoArquivo(reservarAbaDoComando(comando));
+                  setComandoAberto(comando);
+                }}
               >
                 {comando.rotulo + (naSelecao && marcadasAVista.length > 0 ? " (" + marcadasAVista.length + ")" : "")}
               </Botao>
             );
           })}
+          {/* Sem filtro, a lista que o exige ainda não consultou: não oferece o arquivo. */}
+          {fonte.exportar && !(lista.pedeFiltro && !filtrado) && (
+            <>
+              <Botao type="button" onClick={() => abrirExportacao("csv")}>
+                CSV
+              </Botao>
+              <Botao type="button" onClick={() => abrirExportacao("pdf")}>
+                PDF
+              </Botao>
+            </>
+          )}
         </Barra>
 
         {lista.filtros.length > 0 && (
@@ -681,9 +704,14 @@ function ListaDaAba({ fonte, aba = "", naAba = false, selo, tomarFoco = true, ho
           chave=""
           chaves={comandoAberto?.onde === "selecao" ? marcadasAVista : undefined}
           aba={aba}
+          abaDoArquivo={abaDoArquivo}
           comando={comandoAberto}
-          aoFechar={() => setComandoAberto(null)}
+          aoFechar={() => {
+            setAbaDoArquivo(null);
+            setComandoAberto(null);
+          }}
           aoConcluir={() => {
+            setAbaDoArquivo(null);
             setComandoAberto(null);
             setMarcadas(new Set());
             focoAoChegar.current = "grade";

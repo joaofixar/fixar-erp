@@ -225,7 +225,9 @@ test("a ação indisponível continua visível, alcançável e diz o motivo", as
     const incluir = pagina.getByRole("button", { name: "Incluir" });
     assert.equal(await incluir.getAttribute("aria-disabled"), "true");
 
-    // Do filtro, Shift+Tab duas vezes: Atualizar, Incluir.
+    // Do filtro, Shift+Tab quatro vezes: PDF, CSV, Atualizar, Incluir.
+    await pagina.keyboard.press("Shift+Tab");
+    await pagina.keyboard.press("Shift+Tab");
     await pagina.keyboard.press("Shift+Tab");
     await pagina.keyboard.press("Shift+Tab");
     assert.equal(await foco(pagina), "button: IncluirAlt+I", "o Tab para no botão desabilitado");

@@ -2,6 +2,7 @@
 // (escolha) e desconto (valor com casas). A aba Inativas é outra lista da mesma tela, e grava
 // pelo mesmo celula/ com a aba. Marca vazia ou desconto acima de 100 voltam com o erro.
 import type { CampoDoFormulario, CelulaGravada, Fonte, Lista } from "../src/desktop";
+import { arquivoDeExemplo } from "./arquivo-de-exemplo";
 
 const espera = (ms: number) => new Promise((resolver) => window.setTimeout(resolver, ms));
 
@@ -42,6 +43,15 @@ export function marcas(): Fonte {
         janela: { incluir: "Incluir marca", editar: "Marca", largura: 420 },
         ...(aba ? {} : { abas: [{ id: "", rotulo: "Ativas" }, { id: "inativas", rotulo: "Inativas" }] }),
       };
+    },
+    exportar(formato, _filtro, aba = "") {
+      const linhas = todas.filter((marca) => marca.ativo === (aba === "inativas" ? "N" : "S"));
+      return arquivoDeExemplo(
+        formato,
+        "Marcas",
+        ["Id", "Marca", "Ativo", "Desconto %"],
+        linhas.map((marca) => celulas(marca)),
+      );
     },
     async formulario(chave) {
       const marca = todas.find((item) => String(item.id) === chave);

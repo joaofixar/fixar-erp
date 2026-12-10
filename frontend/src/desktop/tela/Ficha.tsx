@@ -30,7 +30,7 @@ import {
 } from "./contrato";
 import { ControleDoCampo, dicaDoCampo } from "./ControleDoCampo";
 import type { Hospede } from "./hospede";
-import { JanelaDoComando } from "./JanelaDoComando";
+import { JanelaDoComando, reservarAbaDoComando } from "./JanelaDoComando";
 import { ListaFilha } from "./ListaFilha";
 import { SessaoTerminada } from "./http";
 
@@ -354,6 +354,8 @@ export function Ficha({ fonte, chave: chaveInicial, hospede, tomarFoco = true }:
   const [suja, setSuja] = React.useState(false);
   const [perguntando, setPerguntando] = React.useState(false);
   const [comandoAberto, setComandoAberto] = React.useState<Comando | null>(null);
+  // Aba em branco do comando sem campos: nasce no clique, a janela aponta a rota ou a fecha.
+  const [abaDoArquivo, setAbaDoArquivo] = React.useState<Window | null>(null);
   // O campo que recebe o foco quando a página se acertar: depois de ler, e depois de um erro.
   const focoPendente = React.useRef<string | null>(tomarFoco ? "" : null);
   const [focos, setFocos] = React.useState(0);
@@ -603,7 +605,10 @@ export function Ficha({ fonte, chave: chaveInicial, hospede, tomarFoco = true }:
                       // Comando age sobre o registro gravado: com alteração pendente, a pessoa decide antes.
                       disabled={!comando.permitido.permitido || suja}
                       motivo={suja ? "Grave ou descarte as alterações antes." : comando.permitido.motivo}
-                      onClick={() => setComandoAberto(comando)}
+                      onClick={() => {
+                        setAbaDoArquivo(reservarAbaDoComando(comando));
+                        setComandoAberto(comando);
+                      }}
                     >
                       {comando.rotulo}
                     </Botao>
@@ -685,9 +690,14 @@ export function Ficha({ fonte, chave: chaveInicial, hospede, tomarFoco = true }:
         <JanelaDoComando
           fonte={fonte}
           chave={dados.chave}
+          abaDoArquivo={abaDoArquivo}
           comando={comandoAberto}
-          aoFechar={() => setComandoAberto(null)}
+          aoFechar={() => {
+            setAbaDoArquivo(null);
+            setComandoAberto(null);
+          }}
           aoConcluir={(outra) => {
+            setAbaDoArquivo(null);
             setComandoAberto(null);
             // Sem chave: o registro foi excluído; a lista se atualiza e a ficha fecha (sem aba,
             // vira inclusão).

@@ -2,6 +2,7 @@
 // Nada vem do banco e nada é gravado. Servem para ver os componentes com volume, espera e
 // erro do servidor, sem depender do backend.
 import type { CampoDoFormulario, Fonte, Gravacao, Lista, ValoresDoFiltro } from "../src/desktop";
+import { arquivoDeExemplo } from "./arquivo-de-exemplo";
 
 export { clientes } from "./exemplo-clientes";
 
@@ -100,18 +101,24 @@ export function centrosDeCusto(): Fonte {
     grupo: String((indice % NOMES_DE_GRUPO.length) + 1),
   }));
   const porPagina = 20;
+  const colunas = ["Id", "Centro de custo", "Grupo"];
+
+  function selecionados(filtro: ValoresDoFiltro, ordem: string) {
+    const procurado = (filtro["nome"] ?? "").toUpperCase();
+    const grupo = filtro["grupo"] ?? "";
+    const achados = centros.filter(
+      (centro) => centro.ativo === "S" && centro.nome.includes(procurado) && (grupo === "" || centro.grupo === grupo),
+    );
+    const pedida = aplicarOrdem(achados, ordem, (centro, campo) => (campo === "id" ? centro.id : campo === "nome" ? centro.nome : undefined));
+    const ordenados = pedida.ordem ? pedida.itens : achados.slice().sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
+    return { ordenados, ordem: pedida.ordem };
+  }
 
   return {
     id: "exemplo/centros",
     async lista(filtro: ValoresDoFiltro, numero: number, _aba = "", ordem = ""): Promise<Lista> {
       await espera(150);
-      const procurado = (filtro["nome"] ?? "").toUpperCase();
-      const grupo = filtro["grupo"] ?? "";
-      const achados = centros.filter(
-        (centro) => centro.ativo === "S" && centro.nome.includes(procurado) && (grupo === "" || centro.grupo === grupo),
-      );
-      const pedida = aplicarOrdem(achados, ordem, (centro, campo) => (campo === "id" ? centro.id : campo === "nome" ? centro.nome : undefined));
-      const ordenados = pedida.ordem ? pedida.itens : achados.slice().sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
+      const pedida = selecionados(filtro, ordem);
       return {
         titulo: "Centros de custo",
         colunas: [
@@ -123,11 +130,11 @@ export function centrosDeCusto(): Fonte {
           { id: "nome", rotulo: "Centro de custo", tipo: "texto" },
           { id: "grupo", rotulo: "Grupo", tipo: "busca", busca: { rota: grupos.id } },
         ],
-        linhas: pagina(ordenados, numero, porPagina).map((centro) => ({
+        linhas: pagina(pedida.ordenados, numero, porPagina).map((centro) => ({
           chave: String(centro.id),
           celulas: [String(centro.id), centro.nome, nomeDoGrupo(centro.grupo)],
         })),
-        total: achados.length,
+        total: pedida.ordenados.length,
         ...(pedida.ordem ? { ordem: pedida.ordem } : {}),
         pagina: numero,
         porPagina,
@@ -140,6 +147,14 @@ export function centrosDeCusto(): Fonte {
             permitido: { permitido: true },
             onde: "selecao",
             campos: [{ id: "grupo", rotulo: "Grupo", tipo: "busca", valor: "", busca: { rota: grupos.id } }],
+          },
+          { nome: "abrir", rotulo: "Abrir arquivo", permitido: { permitido: true }, onde: "lista" },
+          {
+            nome: "gerar",
+            rotulo: "Gerar arquivo",
+            permitido: { permitido: true },
+            onde: "lista",
+            campos: [{ id: "titulo", rotulo: "Título", tipo: "texto", valor: "", obrigatorio: true }],
           },
         ],
       };
@@ -209,8 +224,23 @@ export function centrosDeCusto(): Fonte {
       centros.push({ id, nome, ativo, grupo });
       return { ok: true, chave: String(id) };
     },
+    exportar(formato, filtro, _aba = "", ordem = "") {
+      const pedida = selecionados(filtro, ordem);
+      return arquivoDeExemplo(
+        formato,
+        "Centros de custo",
+        colunas,
+        pedida.ordenados.map((centro) => [String(centro.id), centro.nome, nomeDoGrupo(centro.grupo)]),
+      );
+    },
     async comando(nome: string, _chave: string, dados: Record<string, string> = {}, chaves: string[] = []): Promise<Gravacao> {
       await espera(200);
+      if (nome === "abrir") return { ok: true, chave: "", arquivo: { nome: "Centro de custo.txt", rota: rotaDeExemplo("Centro de custo\n") } };
+      if (nome === "gerar") {
+        const titulo = (dados["titulo"] ?? "").trim();
+        if (!titulo) return { ok: false, erros: { titulo: "Informe o título." } };
+        return { ok: true, chave: "", arquivo: { nome: titulo + ".txt", rota: rotaDeExemplo(titulo + "\n") } };
+      }
       if (nome !== "grupo") return { ok: false, geral: "Comando desconhecido." };
       const grupo = dados["grupo"] ?? "";
       if (grupo !== "" && !nomeDoGrupo(grupo)) return { ok: false, erros: { grupo: "Registro não encontrado." } };
@@ -226,6 +256,11 @@ export function centrosDeCusto(): Fonte {
       throw new Error("Sem permissão para abrir esta lista.");
     },
   };
+}
+
+// O mostruário não tem a rota de uso único do servidor: o texto abre na aba, como o arquivo abriria.
+function rotaDeExemplo(texto: string): string {
+  return URL.createObjectURL(new Blob([texto], { type: "text/plain;charset=utf-8" }));
 }
 
 // --- Contêiner: os centros de custo com uma aba que é a lista de outra tela, pela rota dela.
@@ -318,6 +353,14 @@ export function usuarios(): Fonte {
       if (usuario) usuario.senha = dados["nova"];
       return { ok: true, chave: "" };
     },
+    exportar(formato) {
+      return arquivoDeExemplo(
+        formato,
+        "Usuários",
+        ["Id", "Usuário", "Senha do SMTP gravada"],
+        todos.map((usuario) => [String(usuario.id), usuario.nome, usuario.senhaSmtp ? "Sim" : "Não"]),
+      );
+    },
   };
 }
 
@@ -358,19 +401,29 @@ const inteiro = new Intl.NumberFormat("pt-BR");
 export function itens(opcoes: { podeIncluir: boolean } = { podeIncluir: false }): Fonte {
   const todos = itensDeExemplo();
   const porPagina = 50;
+  const rotulos = ["Código", "Descrição", "Un.", "Grupo", "Preço", "Saldo", "Revisão", "Situação"];
+
+  function selecionados(filtro: ValoresDoFiltro, ordem: string) {
+    const descricao = (filtro["descricao"] ?? "").toUpperCase();
+    const achados = todos.filter(
+      (item) =>
+        item.descricao.includes(descricao) &&
+        (!filtro["grupo"] || item.grupo === filtro["grupo"]) &&
+        (!filtro["situacao"] || item.situacao === filtro["situacao"]),
+    );
+    const pedida = aplicarOrdem(achados, ordem, (item, campo) => (campo in item ? item[campo as keyof Item] : undefined));
+    return { achados, pedida };
+  }
+
+  function celulas(item: Item): string[] {
+    return [item.codigo, item.descricao, item.unidade, item.grupo, dinheiro.format(item.preco), inteiro.format(item.saldo), item.revisao, item.situacao];
+  }
 
   return {
     id: "exemplo/itens/" + (opcoes.podeIncluir ? "edicao" : "consulta"),
     async lista(filtro: ValoresDoFiltro, numero: number, _aba = "", ordem = ""): Promise<Lista> {
       await espera(250);
-      const descricao = (filtro["descricao"] ?? "").toUpperCase();
-      const achados = todos.filter(
-        (item) =>
-          item.descricao.includes(descricao) &&
-          (!filtro["grupo"] || item.grupo === filtro["grupo"]) &&
-          (!filtro["situacao"] || item.situacao === filtro["situacao"]),
-      );
-      const pedida = aplicarOrdem(achados, ordem, (item, campo) => (campo in item ? item[campo as keyof Item] : undefined));
+      const { achados, pedida } = selecionados(filtro, ordem);
       const soma = achados.reduce((total, item) => total + item.preco, 0);
       return {
         titulo: "Itens",
@@ -401,16 +454,7 @@ export function itens(opcoes: { podeIncluir: boolean } = { podeIncluir: false })
         ],
         linhas: pagina(pedida.itens, numero, porPagina).map((item) => ({
           chave: item.codigo,
-          celulas: [
-            item.codigo,
-            item.descricao,
-            item.unidade,
-            item.grupo,
-            dinheiro.format(item.preco),
-            inteiro.format(item.saldo),
-            item.revisao,
-            item.situacao,
-          ],
+          celulas: celulas(item),
         })),
         total: achados.length,
         pagina: numero,
@@ -459,6 +503,10 @@ export function itens(opcoes: { podeIncluir: boolean } = { podeIncluir: false })
         return { ok: true, chave };
       }
       return { ok: false, erros: {}, geral: "O exemplo de itens não inclui registro novo." };
+    },
+    exportar(formato, filtro, _aba = "", ordem = "") {
+      const { pedida } = selecionados(filtro, ordem);
+      return arquivoDeExemplo(formato, "Itens", rotulos, pedida.itens.map((item) => celulas(item)));
     },
   };
 }
