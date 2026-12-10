@@ -108,6 +108,59 @@ function devolverTravas() {
   if (/^\d+(,\d+)*$/.test(travas)) banco("UPDATE C030 SET C030_Acesso_Liberado = 'S' WHERE C030_Id IN (" + travas + ")");
 }
 
+// A C029 248 é a da aba Usuários API. O teste tira e devolve o que o perfil tinha.
+let apiOriginal = null;
+
+function loginDoTeste() {
+  if (!/^[A-Za-z0-9._-]{1,64}$/.test(usuario)) throw new Error("USUARIO_LOCAL não entra no SQL.");
+  return usuario;
+}
+
+function lerApi() {
+  return banco(
+    "SELECT C030_Id, C030_Acesso_Liberado FROM C030 WHERE C030_C029_Id = 248 AND C030_C021_Id IN"
+      + " (SELECT C019_C021_Id FROM C019 JOIN C007 ON C007_Id = C019_C007_Id WHERE C007_Login = '" + loginDoTeste() + "')",
+  );
+}
+
+function devolverApi() {
+  if (apiOriginal === null) return;
+  const originais = new Map();
+  for (const linha of apiOriginal.split("\n").filter(Boolean)) {
+    const [id, flag] = linha.split("\t");
+    if (/^\d+$/.test(id) && (flag === "S" || flag === "N")) originais.set(id, flag);
+  }
+  for (const linha of lerApi().split("\n").filter(Boolean)) {
+    const id = linha.split("\t")[0];
+    if (/^\d+$/.test(id) && !originais.has(id)) banco("DELETE FROM C030 WHERE C030_Id = " + id);
+  }
+  for (const [id, flag] of originais) {
+    banco("UPDATE C030 SET C030_Acesso_Liberado = '" + flag + "' WHERE C030_Id = " + id);
+  }
+  apiOriginal = null;
+}
+
+function semApi() {
+  if (apiOriginal === null) apiOriginal = lerApi();
+  const ids = [...lerApi().matchAll(/^(\d+)\tS$/gm)].map((achado) => achado[1]);
+  if (ids.length) banco("UPDATE C030 SET C030_Acesso_Liberado = 'N' WHERE C030_Id IN (" + ids.join(",") + ")");
+}
+
+function comApi() {
+  if (apiOriginal === null) apiOriginal = lerApi();
+  const ids = [...apiOriginal.matchAll(/^(\d+)\t/gm)].map((achado) => achado[1]);
+  if (ids.length) {
+    banco("UPDATE C030 SET C030_Acesso_Liberado = 'S' WHERE C030_Id IN (" + ids.join(",") + ")");
+    return;
+  }
+  banco(
+    "INSERT INTO C030 (C030_C021_Id, C030_C029_Id, C030_Id_Perfil, C030_Acesso_Liberado)"
+      + " SELECT C019_C021_Id, 248, C019_C021_Id, 'S' FROM C019"
+      + " JOIN C007 ON C007_Id = C019_C007_Id WHERE C007_Login = '" + loginDoTeste() + "'"
+      + " AND NOT EXISTS (SELECT 1 FROM C030 WHERE C030_C021_Id = C019_C021_Id AND C030_C029_Id = 248)",
+  );
+}
+
 // A Base local não tem a C029 7, e o menu só mostra Certificados com ela. O teste libera no perfil
 // e tira no fim. A tela em si não exige essa C029.
 function recolherCertificados() {
@@ -183,6 +236,7 @@ after(async () => {
   limpar();
   recolherCertificados();
   devolverTravas();
+  devolverApi();
 });
 
 const lista = () => pagina.locator("[data-fx-tela-de-lista]:visible");
@@ -333,6 +387,17 @@ test("recursos da tela genérica no desktop", { timeout: 300000 }, async (t) => 
     await semCarga();
     assert.equal(await primeiraLinha(), linhaDaPagina2, "a página não sobreviveu à volta");
 
+    await lista().locator("thead [data-fx-coluna='C008_Id']").getByRole("button", { name: "Ações" }).click();
+    await pagina.getByRole("menuitem", { name: "Esconder", exact: true }).click();
+    await ate(async () => (await idsDasColunas()).includes("C008_Id") === false, "a coluna Código não escondeu");
+    const linhaSemCodigo = await primeiraLinha();
+    await aba("Marcas");
+    await pagina.locator("[data-fx-tela-de-lista][aria-label='Marcas']:visible").waitFor();
+    await aba("Departamentos");
+    await semCarga();
+    assert.equal((await idsDasColunas()).includes("C008_Id"), false, "o arranjo não sobreviveu à volta");
+    assert.equal(await primeiraLinha(), linhaSemCodigo, "a página não sobreviveu depois do arranjo");
+
     await aba("Locações");
     await pagina.locator("[data-fx-tela-de-lista][aria-label='Locações']:visible").waitFor({ timeout: 20000 });
     assert.equal(await faixas().count(), 2, "a locação não trouxe a faixa dela");
@@ -351,13 +416,16 @@ test("recursos da tela genérica no desktop", { timeout: 300000 }, async (t) => 
     const dialogo = pagina.getByRole("dialog", { name: "Marcas " + idMarca });
     await dialogo.waitFor();
     assert.deepEqual(await nomesDasAbas(), ["Produtos"], "a janela da marca abriu outra aba");
-    await pagina.keyboard.press("Escape");
-    await dialogo.waitFor({ state: "hidden" });
 
     const antes = await nomesDasAbas();
     await abrirNoGrupo("Cadastros", "Produtos", "Produtos");
     assert.deepEqual(await nomesDasAbas(), [...antes, "Produtos"], "abrir pelo menu não criou a segunda aba");
-    await pagina.locator("#fx-faixa [data-fx-aba][aria-selected='true'] [data-fx-fechar]").click();
+    assert.equal(await dialogo.isVisible(), false, "a janela da marca ficou sobre a outra aba");
+    await pagina.locator("#fx-faixa [data-fx-aba]").nth(0).click();
+    await dialogo.waitFor();
+    await pagina.keyboard.press("Escape");
+    await dialogo.waitFor({ state: "hidden" });
+    await pagina.locator("#fx-faixa [data-fx-aba]").nth(1).locator("[data-fx-fechar]").click();
     await ate(async () => (await nomesDasAbas()).length === antes.length, "fechar a aba do menu não voltou para a anterior");
     await pagina.locator("[data-fx-tela-de-lista][aria-label='Marcas']:visible").waitFor();
 
@@ -392,6 +460,42 @@ test("recursos da tela genérica no desktop", { timeout: 300000 }, async (t) => 
 
     await abrirNoGrupo("Fiscal", "Países", "Países");
     assert.equal(await faixas().count(), 0, "a tela de uma lista só ganhou faixa");
+
+    semApi();
+    await abrirNoGrupo("Configuração", "Usuários/Perfis", "Usuários");
+    const rotulosDaFaixa = async () => (await faixas().first().getByRole("tab").allTextContents()).map((nome) => nome.trim());
+    const daFaixa = await rotulosDaFaixa();
+    assert.ok(daFaixa.includes("Usuários") && daFaixa.includes("Perfis") && daFaixa.includes("Feriados"), daFaixa.join(" | "));
+    assert.equal(daFaixa.includes("Usuários API"), false, "sem a C029 248 a faixa mostra Usuários API: " + daFaixa.join(" | "));
+    comApi();
+    await lista().getByRole("button", { name: "Atualizar", exact: true }).click();
+    await ate(async () => (await rotulosDaFaixa()).includes("Usuários API"), "com a C029 248 a faixa não mostrou Usuários API");
+    semApi();
+    await lista().getByRole("button", { name: "Atualizar", exact: true }).click();
+    await ate(async () => (await rotulosDaFaixa()).includes("Usuários API") === false, "tirar a C029 248 deixou Usuários API na faixa");
+    assert.ok((await rotulosDaFaixa()).includes("Perfis"), "a faixa sumiu junto com o item sem permissão");
+
+    const abasAntes = (await nomesDasAbas()).length;
+    const linhaDoUsuario = lista().locator("tbody tr").first();
+    await linhaDoUsuario.click();
+    await ficha().waitFor({ timeout: 20000 });
+    assert.equal((await nomesDasAbas()).length, abasAntes + 1, "a ficha do usuário não abriu");
+    await pagina.locator("#fx-faixa [data-fx-aba]").filter({ hasText: "Usuários/Perfis" }).click();
+    await pagina.locator("[data-fx-tela-de-lista][aria-label='Usuários']:visible").waitFor();
+    await linhaDoUsuario.click();
+    await ficha().waitFor();
+    assert.equal((await nomesDasAbas()).length, abasAntes + 1, "o mesmo usuário abriu outra ficha");
+    await pagina.locator("#fx-faixa [data-fx-aba]").filter({ hasText: "Usuários/Perfis" }).click();
+    await aba("Perfis");
+    await pagina.locator("[data-fx-tela-de-lista][aria-label='Perfis']:visible").waitFor({ timeout: 20000 });
+    await pagina.locator("#fx-faixa [data-fx-aba]").nth(abasAntes).click();
+    await ficha().getByRole("button", { name: /^Fechar/ }).click();
+    await ficha().waitFor({ state: "hidden" });
+    await ate(
+      async () => (await faixas().getByRole("tab", { name: "Perfis", exact: true }).getAttribute("aria-selected")) === "true",
+      "fechar a ficha não voltou ao item da faixa",
+    );
+    await pagina.locator("[data-fx-tela-de-lista][aria-label='Perfis']:visible").waitFor();
   });
 
   await t.test("a lupa escolhe o registro", async () => {

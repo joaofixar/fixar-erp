@@ -17447,6 +17447,10 @@ function AtalhoDoFiltro({ filtro }) {
   return /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Tecla, { atalho: ATALHOS.filtro });
 }
 function TelaDeLista(props) {
+  if (props.aoEscolher) return /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(ListaDaAba, { ...props, aba: "" });
+  return /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(FaixaDaLista, { ...props });
+}
+function FaixaDaLista(props) {
   const { fonte } = props;
   const principal = useQuery({
     queryKey: [...GUARDADO.lista(fonte), "", {}, 1, "", 0],

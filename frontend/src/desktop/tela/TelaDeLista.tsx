@@ -120,6 +120,12 @@ type Props = {
 // A principal diz quais abas a tela tem. Cada aba carrega quando é aberta pela primeira vez e
 // fica montada depois: o filtro e a página dela continuam lá na volta.
 export function TelaDeLista(props: Props) {
+  // A lupa escolhe a linha. A faixa da tela de destino não entra: é a lista da escolha.
+  if (props.aoEscolher) return <ListaDaAba {...props} aba="" />;
+  return <FaixaDaLista {...props} />;
+}
+
+function FaixaDaLista(props: Props) {
   const { fonte } = props;
   // A mesma consulta da primeira página da principal: a resposta vem do que já está guardado.
   const principal = useQuery({
