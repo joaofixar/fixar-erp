@@ -56,6 +56,10 @@ final class Gravacao
             if (Tabelas::de($definicao, $id) !== $tabela) {
                 continue;
             }
+            // O segredo vazio mantém o que está na base: a ficha nunca o recebeu para devolver.
+            if (!empty($campo['segredo']) && trim(is_array($enviados[$id]) ? '' : (string) $enviados[$id]) === '') {
+                continue;
+            }
             $tipo = isset($campo['type']) ? (string) $campo['type'] : 'text';
             if (!in_array($tipo, self::TIPOS, true)) {
                 continue;

@@ -14,6 +14,7 @@ require_once dirname(__DIR__, 2) . '/framework/testes/apoio/teste-de-tela.php';
 $ana = static fn (): BancoFalso => (new BancoFalso())->quando('FROM C007', array(array(
     'C007_Id' => '7', 'C007_Login' => 'ana', 'C007_Nome' => 'ANA SILVA', 'C007_Email' => 'ana@fixar.com.br',
     'C007_Senha' => password_hash('Segredo1', PASSWORD_BCRYPT), 'C007_Senha_Anterior_1' => 'velha',
+    'C007_Email_SMTP_Senha' => 'smtp-guardada',
 )));
 $campos = array('C007_Login' => 'outro', 'C007_Nome' => 'Ana Souza', 'C007_Cpf' => '', 'C007_Cnpj' => '', 'C007_Email' => 'Ana@Fixar.com.br');
 
@@ -52,3 +53,16 @@ exigir(!str_contains($update, 'C007_Login') && !str_contains($update, 'C007_Senh
 
 [, $recusa] = pedirJson('cad', 'usuario', 'form', 'acaoId=7', post: array('C007_Nome' => '', 'C007_Cpf' => '123') + $campos, envio: true, permissoes: array(86), banco: $ana());
 exigir(array_keys($recusa['erros'] ?? array()) === array('C007_Nome', 'C007_Cpf'), 'nome obrigatório e CPF válido (configuracoes/C007.php): ' . json_encode($recusa));
+
+// Ticket 03: a senha do SMTP é campo segredo. Grava o que vier, mas não volta ao navegador.
+[, $ficha] = pedirJson('cad', 'usuario', 'form', 'acaoId=7', permissoes: array(86), banco: $ana());
+$smtp = array_values(array_filter($ficha['campos'], static fn (array $c): bool => $c['id'] === 'C007_Email_SMTP_Senha'))[0] ?? array();
+exigir(($smtp['valor'] ?? null) === '' && ($smtp['segredo'] ?? false) === true && !str_contains(json_encode($ficha), 'smtp-guardada'), 'a ficha não traz a senha do SMTP: ' . json_encode($smtp));
+
+[, , $banco] = pedirJson('cad', 'usuario', 'form', 'acaoId=7', post: array('C007_Email_SMTP_Senha' => '') + $campos, envio: true, permissoes: array(86), banco: $ana());
+exigir(!str_contains($banco->passos[0] ?? '', 'C007_Email_SMTP_Senha'), 'vazia, a senha do SMTP fica como está: ' . ($banco->passos[0] ?? ''));
+
+[, , $banco] = pedirJson('cad', 'usuario', 'form', 'acaoId=7', post: array('C007_Email_SMTP_Senha' => 'NovaSmtp9') + $campos, envio: true, permissoes: array(86), banco: $ana());
+exigir(str_contains($banco->passos[0] ?? '', "C007_Email_SMTP_Senha = 'NovaSmtp9'"), 'preenchida, grava como veio, sem maiúsculas: ' . ($banco->passos[0] ?? ''));
+$auditoria = implode("\n", array_filter($banco->passos, static fn (string $sql): bool => str_contains($sql, 'T162')));
+exigir($auditoria !== '' && !str_contains($auditoria, 'NovaSmtp9') && !str_contains($auditoria, 'smtp-guardada') && str_contains($auditoria, "C007_Email_SMTP_Senha = \'***\'"), 'a T162 não guarda a senha do SMTP: ' . $auditoria);

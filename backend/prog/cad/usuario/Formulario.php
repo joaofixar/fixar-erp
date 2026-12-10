@@ -35,8 +35,8 @@ final class Formulario implements Parte
             ->texto('C007_Email_SMTP_Porta', 'Porta SMTP', array('length' => array(50, 60)))
             ->texto('C007_Email_SMTP_Autenticacao', 'Autenticação', array('length' => array(50, 60)) + $semMaiusculas)
             ->texto('C007_Email_SMTP_Usuario', 'Usuário', array('length' => array(50, 60)) + $semMaiusculas)
-            // Ticket 03: vira campo segredo, que não volta ao navegador.
-            ->texto('C007_Email_SMTP_Senha', 'Senha', array('length' => array(50, 60)) + $semMaiusculas)
+            // Grava, mas não volta ao navegador; vazio mantém a senha guardada.
+            ->segredo('C007_Email_SMTP_Senha', 'Senha', array('length' => array(50, 60)))
             ->escolha('C007_Email_SMTP_Seguranca', 'Segurança SMTP', array('0' => 'Automático', '1' => 'SSL', '2' => 'TLS'));
         // form.php:1096-1099: o IMAP só aparece com o recebimento de e-mail ligado na C031.
         if ($contexto->configuracao('recebimentoEmail') === 'S') {

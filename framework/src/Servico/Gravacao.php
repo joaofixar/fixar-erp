@@ -129,6 +129,7 @@ final class Gravacao
             $inserindo ? $outras['ligadas'] : $gatilhos,
         );
         $auditorias = array();
+        $segredos = self::segredos($definicao, $pedido->campos);
         foreach ($passos as $passo) {
             $sql = is_array($passo) ? $passo['sql'] : $passo;
             $antesDoPasso = is_array($passo) ? self::linhas($banco, $passo) : array();
@@ -138,7 +139,7 @@ final class Gravacao
             if (is_array($passo)) {
                 $acao = $inserindo && $passo['tabela'] === $definicao->tabela . 'A' ? 'I' : 'U';
                 foreach (self::linhas($banco, $passo) as $linha => $depois) {
-                    $auditorias[] = Auditoria::sql($acao, $passo['tabela'], (string) $linha, Auditoria::alterados($antesDoPasso[$linha] ?? array(), $depois), $sql, $contexto->usuario, $contexto->ip);
+                    $auditorias[] = Auditoria::sql($acao, $passo['tabela'], (string) $linha, Auditoria::alterados($antesDoPasso[$linha] ?? array(), $depois), $sql, $contexto->usuario, $contexto->ip, $segredos);
                 }
             }
         }
@@ -164,6 +165,7 @@ final class Gravacao
             $resposta->sql,
             $contexto->usuario,
             $contexto->ip,
+            $segredos,
         ));
         $auditorias = array_values(array_filter($auditorias));
         if ($emLote) {
@@ -371,5 +373,18 @@ final class Gravacao
         $tabela = strstr($coluna, '_', true);
         $linhas = $contexto->banco->consultar('SELECT ' . $coluna . ' FROM ' . $tabela . ' WHERE ' . $coluna . ' = ' . Literal::texto($valor) . ' LIMIT 1');
         return is_array($linhas) && $linhas !== array();
+    }
+
+    /** Coluna segredo => o literal SQL que se grava nela (vazio: não se grava), para a T162 mascarar. */
+    private static function segredos(Definicao $definicao, array $campos): array
+    {
+        $segredos = array();
+        foreach ($definicao->campos as $id => $campo) {
+            if (is_array($campo) && !empty($campo['segredo'])) {
+                $pares = FormularioGravacao::pares($definicao, $campos, Tabelas::de($definicao, (string) $id));
+                $segredos[(string) $id] = $pares[$id] ?? '';
+            }
+        }
+        return $segredos;
     }
 }

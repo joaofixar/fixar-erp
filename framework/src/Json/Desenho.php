@@ -150,6 +150,11 @@ final class Desenho
                 'tipo' => $tipo,
                 'valor' => self::valor($campo, $valores, $id, $acaoId),
             );
+            // O segredo não volta: a ficha mostra o campo vazio e diz que é segredo.
+            if (!empty($campo['segredo'])) {
+                $item['valor'] = '';
+                $item['segredo'] = true;
+            }
             if ($tipo === 'escolha') {
                 $item['opcoes'] = self::opcoes($campo['select'] ?? array());
                 // Valor que não é opção (o 0 de uma chave sem vínculo) não tem o que mostrar.
