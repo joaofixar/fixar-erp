@@ -72,6 +72,16 @@ export function centrosDeCusto(): Fonte {
         porPagina,
         incluir: { permitido: true },
         janela: { incluir: "Incluir centro de custo", editar: "Centro de custo", largura: 420 },
+        comandos: [
+          { nome: "abrir", rotulo: "Abrir arquivo", permitido: { permitido: true }, onde: "lista" },
+          {
+            nome: "gerar",
+            rotulo: "Gerar arquivo",
+            permitido: { permitido: true },
+            onde: "lista",
+            campos: [{ id: "titulo", rotulo: "Título", tipo: "texto", valor: "", obrigatorio: true }],
+          },
+        ],
       };
     },
     async formulario(chave: string) {
@@ -111,7 +121,22 @@ export function centrosDeCusto(): Fonte {
       centros.push({ id, nome, ativo });
       return { ok: true, chave: String(id) };
     },
+    async comando(nome: string, _chave: string, dados: Record<string, string> = {}): Promise<Gravacao> {
+      await espera(200);
+      if (nome === "abrir") return { ok: true, chave: "", arquivo: { nome: "Centro de custo.txt", rota: rotaDeExemplo("Centro de custo\n") } };
+      if (nome === "gerar") {
+        const titulo = (dados["titulo"] ?? "").trim();
+        if (!titulo) return { ok: false, erros: { titulo: "Informe o título." } };
+        return { ok: true, chave: "", arquivo: { nome: titulo + ".txt", rota: rotaDeExemplo(titulo + "\n") } };
+      }
+      return { ok: false, geral: "Comando desconhecido." };
+    },
   };
+}
+
+// O mostruário não tem a rota de uso único do servidor: o texto abre na aba, como o arquivo abriria.
+function rotaDeExemplo(texto: string): string {
+  return URL.createObjectURL(new Blob([texto], { type: "text/plain;charset=utf-8" }));
 }
 
 // --- Contêiner: os centros de custo com uma aba que é a lista de outra tela, pela rota dela.
