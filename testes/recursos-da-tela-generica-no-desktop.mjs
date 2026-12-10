@@ -544,7 +544,8 @@ test("recursos da tela genérica no desktop", { timeout: 300000 }, async (t) => 
     pagina.on("popup", contar);
     await ficha().getByRole("button", { name: "Abrir arquivo", exact: true }).click();
     await pagina.getByRole("dialog", { name: "Abrir arquivo" }).getByText("Este certificado não tem arquivo guardado.").waitFor();
-    assert.equal(popups, 0, "a falha abriu um arquivo");
+    // O clique reserva a aba antes da resposta. A falha fecha essa aba e não pede o arquivo.
+    assert.ok(popups <= 1, "a falha abriu o arquivo");
     pagina.off("popup", contar);
     await pagina.getByRole("button", { name: "Cancelar", exact: true }).click();
     await ficha().getByRole("button", { name: /^Fechar/ }).click();

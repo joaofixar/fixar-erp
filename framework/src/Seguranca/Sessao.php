@@ -53,7 +53,7 @@ final readonly class Sessao
             !is_array($usuario)
             || (string) ($usuario['C007_Ativo'] ?? '') !== 'S'
             || (int) ($usuario['C007_Id'] ?? 0) === 63
-            || !self::senhaConfere($senha, (string) ($usuario['C007_Senha'] ?? ''))
+            || !Senha::confere($senha, (string) ($usuario['C007_Senha'] ?? ''))
         ) {
             return new Recusa('Login ou senha inválidos.');
         }
@@ -216,18 +216,6 @@ final readonly class Sessao
         }
         $posicao = strpos(' ' . $faixa, $origem);
         return $posicao !== false && $posicao > 0;
-    }
-
-    private static function senhaConfere(string $informada, string $armazenada): bool
-    {
-        if ($informada === '' || $armazenada === '') {
-            return false;
-        }
-        $info = password_get_info($armazenada);
-        if (!empty($info['algo'])) {
-            return password_verify($informada, $armazenada);
-        }
-        return hash_equals($armazenada, base64_encode($informada));
     }
 
     /**

@@ -29,7 +29,18 @@ final class Auditoria
         string $query,
         int $usuario,
         string $ip,
+        array $segredos = array(),
     ): string {
+        // O campo segredo (Construtor\Formulario::segredo) não vai para a T162: nem no antes/depois,
+        // nem no texto do SQL. $segredos: coluna => o literal SQL gravado ('' quando não veio).
+        foreach ($segredos as $coluna => $literal) {
+            if (isset($alterados[$coluna])) {
+                $alterados[$coluna] = array_map(static fn (mixed $valor): ?string => $valor === null ? null : '***', $alterados[$coluna]);
+            }
+            if ($literal !== '') {
+                $query = str_replace($literal, "'***'", $query);
+            }
+        }
         if (!in_array($acao, array('I', 'U', 'D'), true) || preg_match('/^[A-Za-z_][A-Za-z0-9_]*$/', $tabela) !== 1) {
             return '';
         }

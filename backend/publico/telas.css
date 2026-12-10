@@ -127,6 +127,12 @@
   .tw\:z-3 {
     z-index: 3;
   }
+  .tw\:z-4 {
+    z-index: 4;
+  }
+  .tw\:z-5 {
+    z-index: 5;
+  }
   .tw\:z-20 {
     z-index: 20;
   }
@@ -183,9 +189,6 @@
   }
   .tw\:col-span-12 {
     grid-column: span 12 / span 12;
-  }
-  .tw\:-m-3 {
-    margin: calc(var(--tw-spacing) * -3);
   }
   .tw\:-mx-1 {
     margin-inline: calc(var(--tw-spacing) * -1);
@@ -270,9 +273,6 @@
   }
   .tw\:h-6 {
     height: calc(var(--tw-spacing) * 6);
-  }
-  .tw\:h-\[calc\(100\%\+1\.5rem\)\] {
-    height: calc(100% + 1.5rem);
   }
   .tw\:h-\[calc\(100\%-4rem\)\] {
     height: calc(100% - 4rem);
@@ -573,6 +573,9 @@
   }
   .tw\:bg-paper {
     background-color: var(--tw-color-paper);
+  }
+  .tw\:bg-readonly {
+    background-color: var(--tw-color-readonly);
   }
   .tw\:bg-side {
     background-color: var(--tw-color-side);

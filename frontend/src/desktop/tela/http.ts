@@ -1,7 +1,7 @@
 // A Fonte do servidor: a tela pedida em JSON na própria rota dela (docs/adr/0020).
 // Toda resposta é conferida contra o contrato antes de chegar à tela.
 import type * as z from "zod/mini";
-import { Calculo, Conferencia, Formulario, Gravacao, GravacaoDoArranjo, Lista, Opcoes, type Fonte } from "./contrato";
+import { Calculo, CelulaGravada, Conferencia, Formulario, Gravacao, GravacaoDoArranjo, Lista, Opcoes, type Fonte } from "./contrato";
 
 // A sessão acabou (401). A tela oferece entrar de novo em vez de tentar de novo.
 export class SessaoTerminada extends Error {}
@@ -49,6 +49,12 @@ function consulta(valores: Record<string, string>): string {
   return texto ? "?" + texto : "";
 }
 
+// csv/ e pdf/ na lista principal; lista/{aba}/csv/ e lista/{aba}/pdf/ na aba. A filha já traz a
+// rota dela em id, então o arquivo sai dessa rota. ordem ausente: vale a gravada, como na lista.
+function urlDaExportacao(rota: string, formato: "csv" | "pdf", filtro: Record<string, string>, aba: string, ordem?: string): string {
+  return rota + (aba ? "lista/" + encodeURIComponent(aba) + "/" : "") + formato + "/" + consulta({ ...filtro, ...(ordem !== undefined ? { ordem } : {}) });
+}
+
 function emTexto(dados: FormData): URLSearchParams {
   const corpo = new URLSearchParams();
   for (const [nome, valor] of dados) {
@@ -69,6 +75,7 @@ export function fonteHttp(rota: string): Fonte {
           (aba ? "lista/" + encodeURIComponent(aba) + "/" : "") +
           consulta({ ...filtro, pagina: String(pagina), ...(ordem !== undefined ? { ordem } : {}) }),
       ),
+    exportar: (formato, filtro, aba = "", ordem) => urlDaExportacao(rota, formato, filtro, aba, ordem),
     gravarArranjo(aba, arranjo) {
       const corpo = new URLSearchParams();
       if ("restaurar" in arranjo) {
@@ -101,5 +108,13 @@ export function fonteHttp(rota: string): Fonte {
       for (const marcada of chaves) corpo.append("chaves[]", marcada);
       return pedir(Gravacao, rota + "comando/" + encodeURIComponent(nome) + "/", corpo);
     },
+    daRota: fonteHttp,
+    celula: (chave, campo, valor, aba = "") =>
+      pedir(
+        CelulaGravada,
+        rota + (aba ? "lista/" + encodeURIComponent(aba) + "/" : "") + "celula/",
+        new URLSearchParams({ chave, campo, valor }),
+      ),
+    marcar: (chave, valor) => pedir(CelulaGravada, rota + "marcar/", new URLSearchParams({ chave, valor })),
   };
 }

@@ -14,11 +14,11 @@ export const ICONES = {
   crescente: ArrowUp,
   decrescente: ArrowDown,
   calendario: Calendar,
+  lupa: Search,
   erro: CircleAlert,
   atencao: TriangleAlert,
   sucesso: CircleCheck,
   info: Info,
-  lupa: Search,
 } as const satisfies Record<string, LucideIcon>;
 
 export type NomeDoIcone = keyof typeof ICONES;

@@ -22,7 +22,6 @@ import {
   Paginacao,
   Procura,
   LinhaDoTempo,
-  Lupa,
   Tecla,
   TelaDeLista,
   TelaLivre,
@@ -33,9 +32,12 @@ import {
   type Mascara,
   type NomeDoIcone,
 } from "../src/desktop";
-import { centrosDeCusto, clientes, fora, itens } from "./exemplo";
+import { centrosDeCusto, clientes, conteiner, fora, itens, usuarios } from "./exemplo";
+import { acessos } from "./exemplo-acessos";
 import { auditoria } from "./exemplo-auditoria";
+import { marcas } from "./exemplo-celula";
 import { crm } from "./exemplo-crm";
+import { CampoDeBusca } from "../src/desktop/tela/CampoDeBusca";
 import { configuracaoDaFaixa, fornecedoresDaLupa, marcasDaFaixa, ROTA_DAS_MARCAS, ROTA_DOS_FORNECEDORES } from "./exemplo-faixa";
 
 const espera = (ms: number) => new Promise((resolver) => window.setTimeout(resolver, ms));
@@ -463,19 +465,29 @@ function ListaComFicha({ fonte, tomarFoco }: { fonte: Fonte; tomarFoco: boolean 
 
 function Lupas() {
   const fornecedores = React.useMemo(() => fornecedoresDaLupa(), []);
+  const fonte = React.useMemo<Fonte>(
+    () => ({
+      id: "exemplo/lupa/",
+      lista: fornecedores.lista.bind(fornecedores),
+      formulario: fornecedores.formulario.bind(fornecedores),
+      gravar: fornecedores.gravar.bind(fornecedores),
+      daRota: () => fornecedores,
+    }),
+    [fornecedores],
+  );
   return (
     <div className="tw:grid tw:max-w-3xl tw:grid-cols-2 tw:gap-3">
       <Campo rotulo="Vazia, abre a lista" nome="lupa-vazia">
-        <Lupa nome="vazia" rotulo="Fornecedor" valor="" texto="" rota={ROTA_DOS_FORNECEDORES} fonte={fornecedores} />
+        <CampoDeBusca nome="vazia" rotulo="Fornecedor" valor="" rota={ROTA_DOS_FORNECEDORES} fonte={fonte} aoMudar={() => {}} />
       </Campo>
       <Campo rotulo="Com o título do registro" nome="lupa-titulo">
-        <Lupa nome="titulo" rotulo="Fornecedor escolhido" valor="1" texto="ALFA" rota={ROTA_DOS_FORNECEDORES} fonte={fornecedores} />
+        <CampoDeBusca nome="titulo" rotulo="Fornecedor escolhido" valor="1" texto="ALFA" rota={ROTA_DOS_FORNECEDORES} fonte={fonte} aoMudar={() => {}} />
       </Campo>
       <Campo rotulo="Somente leitura" nome="lupa-leitura">
-        <Lupa nome="leitura" rotulo="Fornecedor leitura" valor="2" texto="BETA" rota={ROTA_DOS_FORNECEDORES} fonte={fornecedores} somenteLeitura />
+        <CampoDeBusca nome="leitura" rotulo="Fornecedor leitura" valor="2" texto="BETA" rota={ROTA_DOS_FORNECEDORES} fonte={fonte} somenteLeitura aoMudar={() => {}} />
       </Campo>
       <Campo rotulo="Sem lista para abrir" nome="lupa-sem" descricao="A tela de destino não existe, ou esta conta não pode abri-la.">
-        <Lupa nome="sem" rotulo="Fornecedor sem lista" valor="" texto="" rota="" />
+        <CampoDeBusca nome="sem" rotulo="Fornecedor sem lista" valor="" rota="" aoMudar={() => {}} />
       </Campo>
     </div>
   );
@@ -532,20 +544,25 @@ const PASSOS = ["12", "13", "14"];
 
 function Mostruario() {
   const [passo, setPasso] = React.useState(() => document.body.getAttribute("data-fx-passo") ?? "12");
-  const fontes = React.useMemo(
-    () => ({
+  const fontes = React.useMemo(() => {
+    const edicao = itens({ podeIncluir: true });
+    return {
       centros: centrosDeCusto(),
+      usuarios: usuarios(),
       consulta: itens(),
-      edicao: itens({ podeIncluir: true }),
+      edicao,
+      // A aba Itens usa a mesma fonte da moldura "perfil que edita": gravar numa atualiza a outra.
+      conteiner: conteiner(edicao, "Itens"),
       fora: fora(),
       clientes: clientes(),
       crm: crm(),
       faixa: configuracaoDaFaixa(),
-      marcas: marcasDaFaixa(),
+      marcasFaixa: marcasDaFaixa(),
       fornecedores: fornecedoresDaLupa(),
-    }),
-    [],
-  );
+      acessos: acessos(),
+      marcas: marcas(),
+    };
+  }, []);
 
   React.useEffect(() => {
     document.body.setAttribute("data-fx-passo", passo);
@@ -612,14 +629,31 @@ function Mostruario() {
       </Secao>
       <Secao id="telas" titulo="Tela de lista">
         <div className="tw:flex tw:flex-col tw:gap-4">
-          <Moldura titulo="Centros de custo: inclui, edita, erro do servidor no campo (grave um nome repetido)">
+          <Moldura titulo="Centros de custo: inclui, edita, erro no campo (nome repetido), a lupa do grupo no filtro, na janela e em Definir grupo, e Abrir arquivo e Gerar arquivo">
             <TelaDeLista fonte={fontes.centros} selo="Dados de exemplo" tomarFoco={false} />
+          </Moldura>
+          <Moldura titulo="Usuários: senha escondida no formulário (em branco na alteração, mantém) e no Alterar senha das linhas marcadas">
+            <TelaDeLista fonte={fontes.usuarios} selo="Dados de exemplo" tomarFoco={false} />
           </Moldura>
           <Moldura titulo="Itens: grade larga, perfil que só consulta">
             <TelaDeLista fonte={fontes.consulta} selo="Dados de exemplo" tomarFoco={false} />
           </Moldura>
           <Moldura titulo="Itens: perfil que edita">
             <TelaDeLista fonte={fontes.edicao} selo="Dados de exemplo" tomarFoco={false} />
+          </Moldura>
+          <Moldura titulo="Contêiner: a aba Itens é a lista de outra tela, com o filtro, a edição e a inclusão dela">
+            <TelaDeLista
+              fonte={fontes.conteiner}
+              selo="Dados de exemplo"
+              tomarFoco={false}
+              outraTela={(rota) => ({ fonte: rota === fontes.edicao.id ? fontes.edicao : fontes.fora })}
+            />
+          </Moldura>
+          <Moldura titulo="Acessos: coluna de marcação grava ao clicar ou com Espaço na célula (Usuários/Perfis recusa)">
+            <TelaDeLista fonte={fontes.acessos} selo="Dados de exemplo" tomarFoco={false} />
+          </Moldura>
+          <Moldura titulo="Marcas: célula editável de texto, escolha e valor (duplo clique, Enter ou F2; Esc sai; marca vazia ou desconto acima de 100 dá erro)">
+            <TelaDeLista fonte={fontes.marcas} selo="Dados de exemplo" tomarFoco={false} />
           </Moldura>
           <Moldura titulo="Servidor fora do ar">
             <TelaDeLista fonte={fontes.fora} tomarFoco={false} />
@@ -629,7 +663,7 @@ function Mostruario() {
               fonte={fontes.faixa}
               selo="Dados de exemplo"
               tomarFoco={false}
-              fontes={{ [ROTA_DAS_MARCAS]: fontes.marcas, [ROTA_DOS_FORNECEDORES]: fontes.fornecedores }}
+              outraTela={(rota) => ({ fonte: rota === ROTA_DAS_MARCAS ? fontes.marcasFaixa : fontes.fornecedores })}
             />
           </Moldura>
         </div>
@@ -645,7 +679,7 @@ function Mostruario() {
         </Moldura>
       </Secao>
       <Secao id="ficha" titulo="Lista que abre ficha">
-        <Moldura titulo="Clientes: seções, máscara, cidade pela UF e CNPJ conferido ao sair do campo (tente 33.000.167/0001-01)">
+        <Moldura titulo="Clientes: seções, máscara, cidade pela UF e CNPJ conferido ao sair do campo (tente 33.000.167/0001-01); as abas Contatos (janela) e E-mails (ao lado) são listas filhas. Abrir arquivo, na ficha, abre o arquivo na aba">
           <ListaComFicha fonte={fontes.clientes} tomarFoco={false} />
         </Moldura>
       </Secao>
@@ -665,6 +699,7 @@ function TelaInteira({ qual }: { qual: string }) {
     if (qual === "auditoria" || qual === "livre-sem-desenho") return auditoria();
     if (qual === "crm") return crm();
     if (qual === "faixa") return configuracaoDaFaixa();
+    if (qual === "acessos") return acessos();
     return centrosDeCusto();
   }, [qual]);
   // A tela livre acha o desenho pela rota, como no desktop; a sem desenho mostra o erro.
@@ -685,12 +720,14 @@ function TelaInteira({ qual }: { qual: string }) {
     );
   }
   if (qual === "faixa") {
+    const marcas = marcasDaFaixa();
+    const fornecedores = fornecedoresDaLupa();
     return (
       <div className={no?.hasAttribute("data-tela") ? "tw:h-full" : "tw:h-screen"}>
         <TelaDeLista
           fonte={fonte}
           selo="Dados de exemplo"
-          fontes={{ [ROTA_DAS_MARCAS]: marcasDaFaixa(), [ROTA_DOS_FORNECEDORES]: fornecedoresDaLupa() }}
+          outraTela={(rota) => ({ fonte: rota === ROTA_DAS_MARCAS ? marcas : fornecedores })}
         />
       </div>
     );

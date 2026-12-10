@@ -14,6 +14,8 @@ type Props = {
   largura?: number;
   // A janela ocupa a altura da tela, e o miolo rola no que a tela puser em flex-1.
   alta?: boolean;
+  // Por cima de outra janela já aberta (a lupa sobre a ficha). O véu cobre a de baixo.
+  acima?: boolean;
   suja?: boolean;
   aoFechar: () => void;
   rodape?: React.ReactNode;
@@ -31,7 +33,7 @@ export function useJanela(): Pedidos {
   return React.useContext(PedidosDaJanela);
 }
 
-export function Janela({ aberta, titulo, largura = 480, alta = false, suja = false, aoFechar, rodape, children }: Props) {
+export function Janela({ aberta, titulo, largura = 480, alta = false, acima = false, suja = false, aoFechar, rodape, children }: Props) {
   const conteudo = React.useRef<HTMLDivElement>(null);
   const [perguntando, setPerguntando] = React.useState(false);
   const daTela = useLugarDosAtalhos();
@@ -80,13 +82,14 @@ export function Janela({ aberta, titulo, largura = 480, alta = false, suja = fal
       dismissible={!suja}
       onDismissAttempt={perguntar}
     >
-      <DialogBackdrop className="tw:absolute tw:inset-0 tw:z-2 tw:bg-veu" />
+      <DialogBackdrop className={acima ? "tw:absolute tw:inset-0 tw:z-4 tw:bg-veu" : "tw:absolute tw:inset-0 tw:z-2 tw:bg-veu"} />
       <DialogContent
         ref={conteudo}
         inline
         style={{ width: largura }}
         className={
-          "tw:absolute tw:top-12 tw:left-1/2 tw:z-3 tw:flex tw:max-h-[calc(100%-4rem)] tw:max-w-[calc(100%-2rem)] tw:-translate-x-1/2 tw:flex-col tw:overflow-hidden tw:rounded-lg tw:border tw:border-line tw:bg-paper tw:text-ink tw:shadow-flutuante tw:outline-none" +
+          "tw:absolute tw:top-12 tw:left-1/2 tw:flex tw:max-h-[calc(100%-4rem)] tw:max-w-[calc(100%-2rem)] tw:-translate-x-1/2 tw:flex-col tw:overflow-hidden tw:rounded-lg tw:border tw:border-line tw:bg-paper tw:text-ink tw:shadow-flutuante tw:outline-none " +
+          (acima ? "tw:z-5" : "tw:z-3") +
           (alta ? " tw:h-[calc(100%-4rem)]" : "")
         }
       >

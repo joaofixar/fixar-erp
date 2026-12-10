@@ -113,5 +113,9 @@ export function configuracaoDaFaixa(): Fonte {
     },
     formulario: formularioVazio,
     gravar: VAZIO,
+    daRota(rota) {
+      if (rota === ROTA_DOS_FORNECEDORES) return fornecedoresDaLupa();
+      throw new Error("Não há lista para esta busca.");
+    },
   };
 }

@@ -2,6 +2,7 @@
 // Nada vem do banco e nada é gravado. Servem para ver os componentes com volume, espera e
 // erro do servidor, sem depender do backend.
 import type { CampoDoFormulario, Fonte, Gravacao, Lista, ValoresDoFiltro } from "../src/desktop";
+import { arquivoDeExemplo } from "./arquivo-de-exemplo";
 
 export { clientes } from "./exemplo-clientes";
 
@@ -26,9 +27,57 @@ function pagina<T>(itens: T[], numero: number, tamanho: number): T[] {
   return itens.slice((numero - 1) * tamanho, numero * tamanho);
 }
 
-// --- Centros de custo: a tela mais simples, uma coluna de texto e um campo de escolha.
+// --- Grupos: a lista que a lupa dos centros de custo abre. Nada se inclui daqui.
 
-type Centro = { id: number; nome: string; ativo: string };
+const NOMES_DE_GRUPO = [
+  "Administração", "Fábrica", "Comercial", "Logística", "Fiscal", "Financeiro",
+  "Engenharia", "Qualidade", "Manutenção", "Suprimentos", "Diretoria", "Projetos",
+];
+
+function nomeDoGrupo(id: string): string {
+  return NOMES_DE_GRUPO[Number(id) - 1] ?? "";
+}
+
+function fonteDosGrupos(): Fonte {
+  const porPagina = 5;
+  const grupos = NOMES_DE_GRUPO.map((nome, indice) => ({ id: indice + 1, nome }));
+  return {
+    id: "exemplo/grupos",
+    async lista(filtro: ValoresDoFiltro, numero: number): Promise<Lista> {
+      await espera(120);
+      const procurado = (filtro["nome"] ?? "").toLocaleLowerCase("pt-BR");
+      const achados = grupos.filter((grupo) => grupo.nome.toLocaleLowerCase("pt-BR").includes(procurado));
+      return {
+        titulo: "Grupos",
+        colunas: [
+          { id: "id", rotulo: "Id", tipo: "numero", estreita: true },
+          { id: "nome", rotulo: "Grupo", tipo: "texto" },
+        ],
+        filtros: [{ id: "nome", rotulo: "Grupo", tipo: "texto" }],
+        linhas: pagina(achados, numero, porPagina).map((grupo) => ({
+          chave: String(grupo.id),
+          titulo: grupo.nome,
+          celulas: [String(grupo.id), grupo.nome],
+        })),
+        total: achados.length,
+        pagina: numero,
+        porPagina,
+        incluir: { permitido: false, motivo: "A lupa só escolhe um grupo." },
+        janela: { incluir: "Grupo", editar: "Grupo" },
+      };
+    },
+    async formulario(chave: string) {
+      return { chave, campos: [], gravar: { permitido: false, motivo: "A lupa só escolhe um grupo." } };
+    },
+    async gravar(): Promise<Gravacao> {
+      return { ok: false, geral: "A lupa só escolhe um grupo." };
+    },
+  };
+}
+
+// --- Centros de custo: a tela mais simples, com a lupa do grupo.
+
+type Centro = { id: number; nome: string; ativo: string; grupo: string };
 
 const NOMES = [
   "Administrativo", "Almoxarifado", "Assistência técnica", "Compras", "Comercial interno",
@@ -44,42 +93,103 @@ const NOMES = [
 ];
 
 export function centrosDeCusto(): Fonte {
-  const centros: Centro[] = NOMES.map((nome, indice) => ({ id: indice + 1, nome: nome.toUpperCase(), ativo: "S" }));
+  const grupos = fonteDosGrupos();
+  const centros: Centro[] = NOMES.map((nome, indice) => ({
+    id: indice + 1,
+    nome: nome.toUpperCase(),
+    ativo: "S",
+    grupo: String((indice % NOMES_DE_GRUPO.length) + 1),
+  }));
   const porPagina = 20;
+  const colunas = ["Id", "Centro de custo", "Grupo"];
+
+  function selecionados(filtro: ValoresDoFiltro, ordem: string) {
+    const procurado = (filtro["nome"] ?? "").toUpperCase();
+    const grupo = filtro["grupo"] ?? "";
+    const achados = centros.filter(
+      (centro) => centro.ativo === "S" && centro.nome.includes(procurado) && (grupo === "" || centro.grupo === grupo),
+    );
+    const pedida = aplicarOrdem(achados, ordem, (centro, campo) => (campo === "id" ? centro.id : campo === "nome" ? centro.nome : undefined));
+    const ordenados = pedida.ordem ? pedida.itens : achados.slice().sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
+    return { ordenados, ordem: pedida.ordem };
+  }
 
   return {
     id: "exemplo/centros",
     async lista(filtro: ValoresDoFiltro, numero: number, _aba = "", ordem = ""): Promise<Lista> {
       await espera(150);
-      const procurado = (filtro["nome"] ?? "").toUpperCase();
-      const achados = centros.filter((centro) => centro.ativo === "S" && centro.nome.includes(procurado));
-      const pedida = aplicarOrdem(achados, ordem, (centro, campo) => (campo === "id" ? centro.id : campo === "nome" ? centro.nome : undefined));
-      const ordenados = pedida.ordem ? pedida.itens : achados.slice().sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
+      const pedida = selecionados(filtro, ordem);
       return {
         titulo: "Centros de custo",
         colunas: [
           { id: "id", rotulo: "Id", tipo: "numero", estreita: true, ordenavel: true },
           { id: "nome", rotulo: "Centro de custo", tipo: "texto", ordenavel: true },
+          { id: "grupo", rotulo: "Grupo", tipo: "texto" },
         ],
-        filtros: [{ id: "nome", rotulo: "Centro de custo", tipo: "texto" }],
-        linhas: pagina(ordenados, numero, porPagina).map((centro) => ({
+        filtros: [
+          { id: "nome", rotulo: "Centro de custo", tipo: "texto" },
+          { id: "grupo", rotulo: "Grupo", tipo: "busca", busca: { rota: grupos.id } },
+        ],
+        linhas: pagina(pedida.ordenados, numero, porPagina).map((centro) => ({
           chave: String(centro.id),
-          celulas: [String(centro.id), centro.nome],
+          celulas: [String(centro.id), centro.nome, nomeDoGrupo(centro.grupo)],
         })),
-        total: achados.length,
+        total: pedida.ordenados.length,
         ...(pedida.ordem ? { ordem: pedida.ordem } : {}),
         pagina: numero,
         porPagina,
         incluir: { permitido: true },
         janela: { incluir: "Incluir centro de custo", editar: "Centro de custo", largura: 420 },
+        comandos: [
+          {
+            nome: "grupo",
+            rotulo: "Definir grupo",
+            permitido: { permitido: true },
+            onde: "selecao",
+            campos: [{ id: "grupo", rotulo: "Grupo", tipo: "busca", valor: "", busca: { rota: grupos.id } }],
+          },
+          { nome: "abrir", rotulo: "Abrir arquivo", permitido: { permitido: true }, onde: "lista" },
+          {
+            nome: "gerar",
+            rotulo: "Gerar arquivo",
+            permitido: { permitido: true },
+            onde: "lista",
+            campos: [{ id: "titulo", rotulo: "Título", tipo: "texto", valor: "", obrigatorio: true }],
+          },
+        ],
       };
     },
     async formulario(chave: string) {
       await espera(100);
       const centro = centros.find((item) => String(item.id) === chave);
       if (chave && !centro) throw new Error("Registro não encontrado.");
+      const grupo = centro?.grupo ?? "";
       const campos: CampoDoFormulario[] = [
         { id: "nome", rotulo: "Nome", tipo: "texto", valor: centro?.nome ?? "", obrigatorio: true },
+        {
+          id: "grupo",
+          rotulo: "Grupo",
+          tipo: "busca",
+          valor: grupo,
+          ...(nomeDoGrupo(grupo) ? { texto: nomeDoGrupo(grupo) } : {}),
+          busca: { rota: grupos.id },
+        },
+        {
+          id: "grupoTravado",
+          rotulo: "Grupo travado",
+          tipo: "busca",
+          valor: grupo,
+          ...(nomeDoGrupo(grupo) ? { texto: nomeDoGrupo(grupo) } : {}),
+          busca: { rota: grupos.id },
+          somenteLeitura: true,
+        },
+        {
+          id: "semLista",
+          rotulo: "Sem lista",
+          tipo: "busca",
+          valor: grupo || "9",
+          busca: { rota: "" },
+        },
         {
           id: "ativo",
           rotulo: "Ativo",
@@ -97,19 +207,159 @@ export function centrosDeCusto(): Fonte {
       await espera(300);
       const nome = String(dados.get("nome") ?? "").trim().toUpperCase();
       const ativo = String(dados.get("ativo") ?? "S");
+      const grupo = String(dados.get("grupo") ?? "");
+      const erros: Record<string, string> = {};
       const repetido = centros.find((item) => item.nome === nome && String(item.id) !== chave);
-      if (repetido) {
-        return { ok: false, erros: { nome: "Já existe um centro de custo com este nome (id " + repetido.id + ")." } };
-      }
+      if (repetido) erros["nome"] = "Já existe um centro de custo com este nome (id " + repetido.id + ").";
+      if (grupo !== "" && !nomeDoGrupo(grupo)) erros["grupo"] = "Registro não encontrado.";
+      if (Object.keys(erros).length) return { ok: false, erros };
       const centro = centros.find((item) => String(item.id) === chave);
       if (centro) {
         centro.nome = nome;
         centro.ativo = ativo;
+        centro.grupo = grupo;
         return { ok: true, chave };
       }
       const id = Math.max(0, ...centros.map((item) => item.id)) + 1;
-      centros.push({ id, nome, ativo });
+      centros.push({ id, nome, ativo, grupo });
       return { ok: true, chave: String(id) };
+    },
+    exportar(formato, filtro, _aba = "", ordem = "") {
+      const pedida = selecionados(filtro, ordem);
+      return arquivoDeExemplo(
+        formato,
+        "Centros de custo",
+        colunas,
+        pedida.ordenados.map((centro) => [String(centro.id), centro.nome, nomeDoGrupo(centro.grupo)]),
+      );
+    },
+    async comando(nome: string, _chave: string, dados: Record<string, string> = {}, chaves: string[] = []): Promise<Gravacao> {
+      await espera(200);
+      if (nome === "abrir") return { ok: true, chave: "", arquivo: { nome: "Centro de custo.txt", rota: rotaDeExemplo("Centro de custo\n") } };
+      if (nome === "gerar") {
+        const titulo = (dados["titulo"] ?? "").trim();
+        if (!titulo) return { ok: false, erros: { titulo: "Informe o título." } };
+        return { ok: true, chave: "", arquivo: { nome: titulo + ".txt", rota: rotaDeExemplo(titulo + "\n") } };
+      }
+      if (nome !== "grupo") return { ok: false, geral: "Comando desconhecido." };
+      const grupo = dados["grupo"] ?? "";
+      if (grupo !== "" && !nomeDoGrupo(grupo)) return { ok: false, erros: { grupo: "Registro não encontrado." } };
+      if (chaves.length === 0) return { ok: false, geral: "Marque um centro de custo." };
+      for (const marcada of chaves) {
+        const centro = centros.find((item) => String(item.id) === marcada);
+        if (centro) centro.grupo = grupo;
+      }
+      return { ok: true, chave: chaves[0] ?? "" };
+    },
+    daRota(rota: string) {
+      if (rota === grupos.id) return grupos;
+      throw new Error("Sem permissão para abrir esta lista.");
+    },
+  };
+}
+
+// O mostruário não tem a rota de uso único do servidor: o texto abre na aba, como o arquivo abriria.
+function rotaDeExemplo(texto: string): string {
+  return URL.createObjectURL(new Blob([texto], { type: "text/plain;charset=utf-8" }));
+}
+
+// --- Contêiner: os centros de custo com uma aba que é a lista de outra tela, pela rota dela.
+
+export function conteiner(outra: Fonte, rotulo: string): Fonte {
+  const centros = centrosDeCusto();
+  return {
+    ...centros,
+    id: "exemplo/conteiner",
+    async lista(filtro, numero, aba, ordem) {
+      const lista = await centros.lista(filtro, numero, aba, ordem);
+      return { ...lista, abas: [{ id: "", rotulo: lista.titulo }, { id: "outra", rotulo, rota: outra.id }] };
+    },
+  };
+}
+
+// --- Usuários: senha no formulário e no comando (campo segredo). A senha nunca volta para a tela.
+
+type Usuario = { id: number; nome: string; senha: string; senhaSmtp: string };
+
+export function usuarios(): Fonte {
+  const todos: Usuario[] = ["ANA", "BRUNO", "CARLA"].map((nome, indice) => ({ id: indice + 1, nome, senha: "1234", senhaSmtp: "smtp" }));
+  return {
+    id: "exemplo/usuarios",
+    async lista(): Promise<Lista> {
+      await espera(100);
+      return {
+        titulo: "Usuários",
+        colunas: [
+          { id: "id", rotulo: "Id", tipo: "numero", estreita: true },
+          { id: "nome", rotulo: "Usuário", tipo: "texto" },
+          { id: "smtp", rotulo: "Senha do SMTP gravada", tipo: "texto" },
+        ],
+        filtros: [],
+        linhas: todos.map((usuario) => ({ chave: String(usuario.id), celulas: [String(usuario.id), usuario.nome, usuario.senhaSmtp ? "Sim" : "Não"] })),
+        total: todos.length,
+        pagina: 1,
+        porPagina: 20,
+        incluir: { permitido: true },
+        janela: { incluir: "Incluir usuário", editar: "Usuário", largura: 420 },
+        comandos: [
+          {
+            nome: "senha",
+            rotulo: "Alterar senha",
+            permitido: { permitido: true },
+            onde: "selecao",
+            campos: [
+              { id: "nova", rotulo: "Nova senha", tipo: "texto", valor: "", obrigatorio: true, segredo: true },
+              { id: "confirmacao", rotulo: "Confirmação", tipo: "texto", valor: "", obrigatorio: true, segredo: true },
+            ],
+          },
+        ],
+      };
+    },
+    async formulario(chave: string) {
+      await espera(100);
+      const usuario = todos.find((item) => String(item.id) === chave);
+      if (chave && !usuario) throw new Error("Registro não encontrado.");
+      const campos: CampoDoFormulario[] = [
+        { id: "nome", rotulo: "Usuário", tipo: "texto", valor: usuario?.nome ?? "", obrigatorio: true, maiusculas: true },
+        { id: "senha", rotulo: "Senha inicial", tipo: "texto", valor: "", obrigatorio: !usuario, segredo: true },
+        { id: "smtp", rotulo: "Senha do SMTP", tipo: "texto", valor: "", segredo: true },
+      ];
+      return { chave, campos, gravar: { permitido: true } };
+    },
+    async gravar(chave: string, dados: FormData): Promise<Gravacao> {
+      await espera(200);
+      const nome = String(dados.get("nome") ?? "").trim().toUpperCase();
+      const senha = String(dados.get("senha") ?? "");
+      const smtp = String(dados.get("smtp") ?? "");
+      const usuario = todos.find((item) => String(item.id) === chave);
+      if (!usuario && !senha) return { ok: false, erros: { senha: "Informe a senha inicial." } };
+      // Segredo em branco mantém o gravado, como no servidor.
+      if (usuario) {
+        usuario.nome = nome;
+        if (senha) usuario.senha = senha;
+        if (smtp) usuario.senhaSmtp = smtp;
+        return { ok: true, chave };
+      }
+      const id = Math.max(0, ...todos.map((item) => item.id)) + 1;
+      todos.push({ id, nome, senha, senhaSmtp: smtp });
+      return { ok: true, chave: String(id) };
+    },
+    async comando(_nome: string, _chave: string, dados: Record<string, string> = {}, chaves: string[] = []): Promise<Gravacao> {
+      await espera(200);
+      if (chaves.length !== 1) return { ok: false, geral: "Marque um usuário só." };
+      if (!dados["nova"]) return { ok: false, erros: { nova: "Informe a nova senha." } };
+      if (dados["nova"] !== dados["confirmacao"]) return { ok: false, erros: { confirmacao: "A confirmação não confere." } };
+      const usuario = todos.find((item) => String(item.id) === chaves[0]);
+      if (usuario) usuario.senha = dados["nova"];
+      return { ok: true, chave: "" };
+    },
+    exportar(formato) {
+      return arquivoDeExemplo(
+        formato,
+        "Usuários",
+        ["Id", "Usuário", "Senha do SMTP gravada"],
+        todos.map((usuario) => [String(usuario.id), usuario.nome, usuario.senhaSmtp ? "Sim" : "Não"]),
+      );
     },
   };
 }
@@ -151,19 +401,29 @@ const inteiro = new Intl.NumberFormat("pt-BR");
 export function itens(opcoes: { podeIncluir: boolean } = { podeIncluir: false }): Fonte {
   const todos = itensDeExemplo();
   const porPagina = 50;
+  const rotulos = ["Código", "Descrição", "Un.", "Grupo", "Preço", "Saldo", "Revisão", "Situação"];
+
+  function selecionados(filtro: ValoresDoFiltro, ordem: string) {
+    const descricao = (filtro["descricao"] ?? "").toUpperCase();
+    const achados = todos.filter(
+      (item) =>
+        item.descricao.includes(descricao) &&
+        (!filtro["grupo"] || item.grupo === filtro["grupo"]) &&
+        (!filtro["situacao"] || item.situacao === filtro["situacao"]),
+    );
+    const pedida = aplicarOrdem(achados, ordem, (item, campo) => (campo in item ? item[campo as keyof Item] : undefined));
+    return { achados, pedida };
+  }
+
+  function celulas(item: Item): string[] {
+    return [item.codigo, item.descricao, item.unidade, item.grupo, dinheiro.format(item.preco), inteiro.format(item.saldo), item.revisao, item.situacao];
+  }
 
   return {
     id: "exemplo/itens/" + (opcoes.podeIncluir ? "edicao" : "consulta"),
     async lista(filtro: ValoresDoFiltro, numero: number, _aba = "", ordem = ""): Promise<Lista> {
       await espera(250);
-      const descricao = (filtro["descricao"] ?? "").toUpperCase();
-      const achados = todos.filter(
-        (item) =>
-          item.descricao.includes(descricao) &&
-          (!filtro["grupo"] || item.grupo === filtro["grupo"]) &&
-          (!filtro["situacao"] || item.situacao === filtro["situacao"]),
-      );
-      const pedida = aplicarOrdem(achados, ordem, (item, campo) => (campo in item ? item[campo as keyof Item] : undefined));
+      const { achados, pedida } = selecionados(filtro, ordem);
       const soma = achados.reduce((total, item) => total + item.preco, 0);
       return {
         titulo: "Itens",
@@ -194,16 +454,7 @@ export function itens(opcoes: { podeIncluir: boolean } = { podeIncluir: false })
         ],
         linhas: pagina(pedida.itens, numero, porPagina).map((item) => ({
           chave: item.codigo,
-          celulas: [
-            item.codigo,
-            item.descricao,
-            item.unidade,
-            item.grupo,
-            dinheiro.format(item.preco),
-            inteiro.format(item.saldo),
-            item.revisao,
-            item.situacao,
-          ],
+          celulas: celulas(item),
         })),
         total: achados.length,
         pagina: numero,
@@ -252,6 +503,10 @@ export function itens(opcoes: { podeIncluir: boolean } = { podeIncluir: false })
         return { ok: true, chave };
       }
       return { ok: false, erros: {}, geral: "O exemplo de itens não inclui registro novo." };
+    },
+    exportar(formato, filtro, _aba = "", ordem = "") {
+      const { pedida } = selecionados(filtro, ordem);
+      return arquivoDeExemplo(formato, "Itens", rotulos, pedida.itens.map((item) => celulas(item)));
     },
   };
 }

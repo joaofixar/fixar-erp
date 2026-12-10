@@ -16,41 +16,6 @@ export type Opcao = z.infer<typeof Opcao>;
 export const Permissao = z.object({ permitido: z.boolean(), motivo: z.optional(z.string()) });
 export type Permissao = z.infer<typeof Permissao>;
 
-export const Coluna = z.object({
-  // Estável: não muda quando o rótulo ou a consulta mudam.
-  id: z.string(),
-  rotulo: z.string(),
-  tipo: z.enum(["texto", "numero", "data"]),
-  estreita: z.optional(z.boolean()),
-  // A lista aceita ordem={id} (ou -{id}, decrescente) por esta coluna.
-  ordenavel: z.optional(z.boolean()),
-  // A soma da coluna com o filtro, em todas as páginas, para o rodapé ("1234.50").
-  total: z.optional(z.string()),
-});
-export type Coluna = z.infer<typeof Coluna>;
-
-export const CampoDoFiltro = z.object({
-  id: z.string(),
-  rotulo: z.string(),
-  tipo: z.enum(["texto", "numero", "escolha", "data", "busca"]),
-  opcoes: z.optional(z.array(Opcao)),
-  // Só na busca: a tela cuja lista se abre. O filtro manda a chave escolhida.
-  busca: z.optional(z.object({ rota: z.string() })),
-});
-export type CampoDoFiltro = z.infer<typeof CampoDoFiltro>;
-
-export const Linha = z.object({
-  // O que identifica o registro para abrir a edição.
-  chave: z.string(),
-  // Como o registro se chama: o título da ficha dele.
-  titulo: z.optional(z.string()),
-  // Uma célula por coluna, na ordem das colunas, já formatada para ler.
-  celulas: z.array(z.string()),
-  // A linha é de outro registro (um contato) e abre a ficha deste, não a da chave.
-  abre: z.optional(z.string()),
-});
-export type Linha = z.infer<typeof Linha>;
-
 // O tipo diz o controle e o formato: cep, cnpj, cpf, telefone, dataHora, tempo, inteiro e
 // valor têm máscara. data abre o calendário.
 export const TipoDeCampo = z.enum([
@@ -76,6 +41,55 @@ export const TipoDeCampo = z.enum([
   "arquivo",
 ]);
 export type TipoDeCampo = z.infer<typeof TipoDeCampo>;
+
+export const Coluna = z.object({
+  // Estável: não muda quando o rótulo ou a consulta mudam.
+  id: z.string(),
+  rotulo: z.string(),
+  tipo: z.enum(["texto", "numero", "data"]),
+  estreita: z.optional(z.boolean()),
+  // A lista aceita ordem={id} (ou -{id}, decrescente) por esta coluna.
+  ordenavel: z.optional(z.boolean()),
+  // A soma da coluna com o filtro, em todas as páginas, para o rodapé ("1234.50").
+  total: z.optional(z.string()),
+  // A célula é uma caixa S/N que grava ao marcar (Fonte.marcar): "S" marcada, o resto não.
+  marcacao: z.optional(z.boolean()),
+  // A célula se edita na lista (ADR 0025), com o controle do campo da ficha. todos: a coluna
+  // também tem o editar todos (ainda sem uso no desktop).
+  editavel: z.optional(
+    z.object({
+      tipo: TipoDeCampo,
+      opcoes: z.optional(z.array(Opcao)),
+      casas: z.optional(z.number()),
+      maximo: z.optional(z.number()),
+      maiusculas: z.optional(z.boolean()),
+      todos: z.boolean(),
+    }),
+  ),
+});
+export type Coluna = z.infer<typeof Coluna>;
+
+export const CampoDoFiltro = z.object({
+  id: z.string(),
+  rotulo: z.string(),
+  tipo: z.enum(["texto", "numero", "escolha", "data", "busca"]),
+  opcoes: z.optional(z.array(Opcao)),
+  // Só na busca: a tela cuja lista se abre. O filtro manda a chave escolhida.
+  busca: z.optional(z.object({ rota: z.string() })),
+});
+export type CampoDoFiltro = z.infer<typeof CampoDoFiltro>;
+
+export const Linha = z.object({
+  // O que identifica o registro para abrir a edição.
+  chave: z.string(),
+  // Como o registro se chama: o título da ficha dele.
+  titulo: z.optional(z.string()),
+  // Uma célula por coluna, na ordem das colunas, já formatada para ler.
+  celulas: z.array(z.string()),
+  // A linha é de outro registro (um contato) e abre a ficha deste, não a da chave.
+  abre: z.optional(z.string()),
+});
+export type Linha = z.infer<typeof Linha>;
 
 export const CampoDoFormulario = z.object({
   id: z.string(),
@@ -108,6 +122,9 @@ export const CampoDoFormulario = z.object({
   calcula: z.optional(z.boolean()),
   // No arquivo: as extensões aceitas, sem o ponto (csv). Vazio: qualquer uma.
   extensoes: z.optional(z.array(z.string())),
+  // Senha ou token: o campo não mostra o que se digita e vem vazio. Na alteração, em branco,
+  // o servidor mantém o gravado.
+  segredo: z.optional(z.boolean()),
 });
 export type CampoDoFormulario = z.infer<typeof CampoDoFormulario>;
 
@@ -244,6 +261,13 @@ export const Gravacao = z.union([
 ]);
 export type Gravacao = z.infer<typeof Gravacao>;
 
+// A célula gravada sem ler a lista de novo: o texto novo dela, ou o motivo da recusa.
+export const CelulaGravada = z.union([
+  z.object({ ok: z.literal(true), chave: z.string(), celula: z.string() }),
+  z.object({ ok: z.literal(false), erro: z.string() }),
+]);
+export type CelulaGravada = z.infer<typeof CelulaGravada>;
+
 // O que o servidor diz de um valor conferido. Com registro, o valor já é de outro cadastro,
 // e a ação é o que a tela oferece: sem comando, abrir esse cadastro; com comando, pedir o
 // comando para ele.
@@ -273,6 +297,9 @@ export type Fonte = {
   // ordem: a coluna pela qual ordenar ("-id" é decrescente). Vazia, esta leitura pede a
   // ordem da tela. Sem ela, vale o arranjo.
   lista(filtro: ValoresDoFiltro, pagina: number, aba?: string, ordem?: string): Promise<Lista>;
+  // A URL da lista inteira em csv ou pdf, com o filtro e a ordem deste pedido. A aba vazia é a
+  // principal. A lista filha usa a rota dela. Sem isto, a barra não oferece a exportação.
+  exportar?(formato: "csv" | "pdf", filtro: ValoresDoFiltro, aba?: string, ordem?: string): string;
   // Grava o arranjo inteiro desta conta, ou apaga quando restaurar. A conta é a da sessão.
   gravarArranjo?(aba: string, arranjo: Arranjo | { restaurar: true }): Promise<GravacaoDoArranjo>;
   formulario(chave: string): Promise<Formulario>;
@@ -287,6 +314,12 @@ export type Fonte = {
   calcular?(campo: string, valores: Record<string, string>, chave: string): Promise<Calculo>;
   // chaves: as linhas marcadas, no comando da lista; dados.aba diz de que aba ele é.
   comando?(nome: string, chave: string, dados?: Record<string, string>, chaves?: string[]): Promise<Gravacao>;
+  // A fonte de outra rota servida por este mesmo lugar (a lista filha da ficha).
+  daRota?(rota: string): Fonte;
+  // Liga (S) ou desliga (N) a caixa da coluna de marcação na linha {chave}.
+  marcar?(chave: string, valor: "S" | "N"): Promise<CelulaGravada>;
+  // Grava uma célula editável da linha {chave}; campo é o id da coluna. Sem isto, a célula não se edita.
+  celula?(chave: string, campo: string, valor: string, aba?: string): Promise<CelulaGravada>;
 };
 
 // Onde o que está guardado de uma tela mora (react-query). Gravar um registro invalida a

@@ -28,6 +28,7 @@ export type Hospede = {
 };
 
 // O que o shell oferece ao pacote das telas. O nó é o [data-fx-tela] em que a tela está.
+// A rota da ficha, quando vem, é a de outra tela (a aba com rota); sem ela, a do nó.
 export type DesktopDasTelas = {
   abrirFicha(no: HTMLElement, chave: string, titulo: string, rota?: string): void;
   identificar(no: HTMLElement, chave: string, titulo: string): void;

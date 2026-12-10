@@ -7,7 +7,7 @@ import { Botao } from "../componentes/Botao";
 import { Campo } from "../componentes/Campo";
 import { Janela, useJanela } from "../componentes/Janela";
 import { mensagemDe, type Fonte, type Formulario } from "./contrato";
-import { ControleDoCampo } from "./ControleDoCampo";
+import { ControleDoCampo, dicaDoCampo } from "./ControleDoCampo";
 
 type Props = {
   fonte: Fonte;
@@ -58,7 +58,7 @@ export function JanelaDoFormulario({ fonte, aberta, chave, titulo, largura, aoFe
     if (!dados) return;
     formulario.current
       ?.querySelector<HTMLElement>(
-        "input:not([type='hidden']):not([readonly]):not([disabled]), textarea:not([readonly]), [data-slot='select-trigger']:not([data-readonly])",
+        "input:not([type='hidden']):not([readonly]):not([disabled]), textarea:not([readonly]), [data-slot='select-trigger']:not([data-readonly]), [data-fx-lupa]",
       )
       ?.focus();
   }, [dados]);
@@ -137,10 +137,10 @@ export function JanelaDoFormulario({ fonte, aberta, chave, titulo, largura, aoFe
                   nome={campo.id}
                   rotulo={campo.rotulo}
                   erro={erros[campo.id]}
-                  descricao={campo.descricao}
-                  className={campo.tipo === "texto" || campo.tipo === "area" ? "tw:col-span-2" : undefined}
+                  descricao={dicaDoCampo(campo, dados.chave !== "")}
+                  className={campo.tipo === "texto" || campo.tipo === "area" || campo.tipo === "busca" ? "tw:col-span-2" : undefined}
                 >
-                  <ControleDoCampo campo={campo} aoMudar={() => mudou(campo.id)} />
+                  <ControleDoCampo campo={campo} fonte={fonte} aoMudar={() => mudou(campo.id)} />
                 </Campo>
               ),
             )}

@@ -23,14 +23,17 @@ use Fx\Framework\Tela\Filha;
  * /fx/{modulo}/{tela}/ diz o que se pede:
  *
  *   GET   (vazio)               a lista: colunas, filtros, linhas da página, o total e o arranjo
+ *         Na tela do registro da sessão (Tela\Base::registro), só o título e o registro, para a ficha
  *   POST  (vazio)               grava o arranjo desta lista (ou apaga, com restaurar=1)
  *   GET   lista/{nome}/         a lista de uma aba ao lado da principal (Tela\Base::abasDaLista)
  *   POST  lista/{nome}/         grava o arranjo dessa aba
  *         A lista aceita ordem={id da coluna} ou ordem=-{id} (decrescente), nas colunas ordenaveis.
  *         ordem= vazio pede a ordem da tela nesta resposta. Sem o parâmetro, vale a do arranjo.
- *   GET   csv/, lista/{nome}/csv/   a lista inteira em CSV, sem paginar (Json::csv; responde text/csv),
- *         com as colunas visíveis do arranjo de quem está na sessão
- *   GET   pdf/, lista/{nome}/pdf/   a mesma lista em PDF (Json::pdf; responde application/pdf)
+ *   GET   csv/, lista/{nome}/csv/, filha/{nome}/{chave}/csv/
+ *         a lista inteira em CSV, sem paginar (Json::csv; responde text/csv),
+ *         com as colunas visíveis do arranjo de quem está na sessão; a da filha é a tela filha
+ *   GET   pdf/, lista/{nome}/pdf/, filha/{nome}/{chave}/pdf/
+ *         a mesma lista em PDF (Json::pdf; responde application/pdf)
  *   GET   form/?acaoId=         o formulário, com o registro ou os valores iniciais
  *   POST  form/                 grava; devolve a chave, ou os erros por campo
  *   GET   form/opcoes/?campo=&valor=   as opções de um campo que depende de outro (cidade pela UF)
@@ -40,6 +43,7 @@ use Fx\Framework\Tela\Filha;
  *                               leva a 'aba' e, na seleção, as 'chaves' marcadas; o campo
  *                               'arquivo' vem em multipart/form-data, com o id do campo
  *   POST  comando/excluir/      exclui o registro, se a tela exclui() (Servico\Exclusao)
+ *   POST  marcar/               a caixa da coluna de marcação, na lista servida como filha (Servico\Marcacao)
  *   POST  celula/, lista/{nome}/celula/   grava a célula editável: chave, campo, valor (Servico\Edicao)
  *   POST  coluna/, lista/{nome}/coluna/   o editar todos, com os filtros da lista na query: campo,
  *                               modo (valor, desconto, acrescimo), valor (Servico\Edicao)
@@ -74,6 +78,15 @@ final class Json
         if ($primeira === 'filha') {
             return self::filha($tela, $contexto, $partes, $query, $post, $envio, $arquivos);
         }
+        $registro = $tela->registro($contexto);
+        if ($primeira === '' && $registro !== null) {
+            // Sem lista: o desktop abre a ficha deste registro direto (form/?acaoId=).
+            return $envio ? self::erro(404, self::NAO_ACHADO) : array('status' => 200, 'dados' => array(
+                'titulo' => $tela->titulo(),
+                'edicao' => 'ficha',
+                'registro' => $registro,
+            ));
+        }
         if ($primeira === '') {
             return $envio ? self::gravarArranjo($tela, $contexto, $post, '') : self::lista($tela, $contexto, $query, '');
         }
@@ -82,6 +95,10 @@ final class Json
         $terceira = $partes[2] ?? '';
         if ($envio && ($primeira === 'celula' || ($primeira === 'lista' && $segunda !== '' && $terceira === 'celula'))) {
             return Edicao::celula($tela, $contexto, self::gradeDe($tela, $contexto, $primeira === 'lista' ? $segunda : ''), $post);
+        }
+        // A caixa da coluna de marcação (Servico\Marcacao): só na lista principal, servida como filha.
+        if ($envio && $primeira === 'marcar' && $segunda === '') {
+            return Marcacao::gravar($tela, $contexto, $tela->grade($contexto), $post);
         }
         if ($envio && ($primeira === 'coluna' || ($primeira === 'lista' && $segunda !== '' && $terceira === 'coluna'))) {
             return Edicao::coluna($tela, $contexto, self::gradeDe($tela, $contexto, $primeira === 'lista' ? $segunda : ''), $query, $post);
@@ -136,19 +153,15 @@ final class Json
     {
         $nome = $partes[1] ?? '';
         $pai = rawurldecode($partes[2] ?? '');
-        $declarada = $tela->filhas()[$nome] ?? null;
-        $formulario = $tela->formulario($contexto);
-        $filha = is_array($declarada) ? Busca::tela((string) $declarada['tela']) : null;
-        $coluna = (string) ($declarada['coluna'] ?? '');
-        if ($filha === null || $pai === '' || $formulario === null || preg_match('/^[A-Za-z]\w*$/', $coluna) !== 1
-            || !$tela->regras()->pertence($contexto, $pai) || !self::existe($contexto, $formulario, $pai)) {
-            return self::erro(404, self::NAO_ACHADO);
+        $montada = self::resolverFilha($tela, $contexto, $nome, $pai);
+        if (is_array($montada)) {
+            return $montada;
         }
         if ($envio) {
-            $post[$coluna] = $pai;
+            $post[(string) ($tela->filhas()[$nome]['coluna'] ?? '')] = $pai;
         }
         $resto = array_slice($partes, 3);
-        $resposta = self::atender(new Filha($filha, $tela, $nome, $coluna, $pai), $contexto, implode('/', $resto), $query, $post, $envio, $arquivos);
+        $resposta = self::atender($montada, $contexto, implode('/', $resto), $query, $post, $envio, $arquivos);
         // O item gravado ou excluído muda o pai (os totais do pedido): a ficha o recarrega.
         // O arranjo da lista filha não: é a grade da pessoa, não o registro.
         $gravaRegistro = ($resto[0] ?? '') === 'form' || ($resto[0] ?? '') === 'comando';
@@ -156,6 +169,44 @@ final class Json
             $resposta['dados']['atualizarPai'] = true;
         }
         return $resposta;
+    }
+
+    /**
+     * A tela filha desta rota, ou o 404. A mesma montagem do JSON e do csv/pdf.
+     *
+     * @return Filha|array{status: int, dados: array}
+     */
+    private static function resolverFilha(Base $tela, Contexto $contexto, string $nome, string $pai): Filha|array
+    {
+        $declarada = $tela->filhas()[$nome] ?? null;
+        $formulario = $tela->formulario($contexto);
+        $alvo = is_array($declarada) ? Busca::tela((string) $declarada['tela']) : null;
+        $coluna = (string) ($declarada['coluna'] ?? '');
+        if ($alvo === null || $pai === '' || $formulario === null || preg_match('/^[A-Za-z]\w*$/', $coluna) !== 1
+            || !$tela->regras()->pertence($contexto, $pai) || !self::existe($contexto, $formulario, $pai)
+            || (($registro = $tela->registro($contexto)) !== null && $pai !== $registro)) {
+            return self::erro(404, self::NAO_ACHADO);
+        }
+        return new Filha($alvo, $tela, $nome, $coluna, $pai);
+    }
+
+    /**
+     * A Filha de filha/{nome}/{chave}/csv|pdf. O csv não passa por atender(), então a permissão
+     * do pai se confere aqui. O erro já vem no corpo do arquivo.
+     *
+     * @return Filha|array{status: int, corpo: string}
+     */
+    public static function filhaDoArquivo(Base $tela, Contexto $contexto, string $nome, string $pai): Filha|array
+    {
+        $permissao = $tela->permissao();
+        if ($permissao !== null && !$contexto->pode($permissao)) {
+            return array('status' => 403, 'corpo' => self::SEM_ACESSO);
+        }
+        $montada = self::resolverFilha($tela, $contexto, $nome, $pai);
+        if ($montada instanceof Filha) {
+            return $montada;
+        }
+        return array('status' => $montada['status'], 'corpo' => (string) ($montada['dados']['erro'] ?? self::NAO_ACHADO));
     }
 
     /**
@@ -304,6 +355,9 @@ final class Json
             return self::erro(404, self::NAO_ACHADO);
         }
         [$definicao, $gravada, $ordem] = $preparado;
+        if (Marcacao::semPai($definicao)) {
+            return self::erro(404, self::NAO_ACHADO);
+        }
         $pagina = (int) Consulta::valor($query, 'pagina');
         // O filtro vem inteiro no pedido: quem lembra o filtro da pessoa é a tela do desktop.
         $pedido = new Pedido(
@@ -326,6 +380,10 @@ final class Json
         foreach ($dados['colunas'] as $indice => $coluna) {
             if (isset($editaveis[$coluna['id']])) {
                 $dados['colunas'][$indice]['editavel'] = $editaveis[$coluna['id']];
+            }
+            // A caixa S/N que grava em marcar/ (Servico\Marcacao).
+            if (($definicao->marcacao['coluna'] ?? null) === $coluna['id']) {
+                $dados['colunas'][$indice]['marcacao'] = true;
             }
         }
         $arranjo = Arranjo::paraResposta($definicao, $gravada, $ordem);

@@ -17235,11 +17235,11 @@ var ICONES = {
   crescente: ArrowUp,
   decrescente: ArrowDown,
   calendario: Calendar,
+  lupa: Search,
   erro: CircleExclamationPoint,
   atencao: TriangleExclamationPoint,
   sucesso: CircleCheck,
-  info: Info,
-  lupa: Search
+  info: Info
 };
 var DESENHO = "tw:size-icone tw:shrink-0 tw:fill-none tw:stroke-current tw:stroke-2 tw:[stroke-linecap:round] tw:[stroke-linejoin:round]";
 function Icone({ nome, rotulo, className }) {
@@ -22999,35 +22999,6 @@ function optional(innerType) {
 // src/desktop/tela/contrato.ts
 var Opcao = object({ valor: string2(), rotulo: string2() });
 var Permissao = object({ permitido: boolean2(), motivo: optional(string2()) });
-var Coluna = object({
-  // Estável: não muda quando o rótulo ou a consulta mudam.
-  id: string2(),
-  rotulo: string2(),
-  tipo: _enum(["texto", "numero", "data"]),
-  estreita: optional(boolean2()),
-  // A lista aceita ordem={id} (ou -{id}, decrescente) por esta coluna.
-  ordenavel: optional(boolean2()),
-  // A soma da coluna com o filtro, em todas as páginas, para o rodapé ("1234.50").
-  total: optional(string2())
-});
-var CampoDoFiltro = object({
-  id: string2(),
-  rotulo: string2(),
-  tipo: _enum(["texto", "numero", "escolha", "data", "busca"]),
-  opcoes: optional(array(Opcao)),
-  // Só na busca: a tela cuja lista se abre. O filtro manda a chave escolhida.
-  busca: optional(object({ rota: string2() }))
-});
-var Linha = object({
-  // O que identifica o registro para abrir a edição.
-  chave: string2(),
-  // Como o registro se chama: o título da ficha dele.
-  titulo: optional(string2()),
-  // Uma célula por coluna, na ordem das colunas, já formatada para ler.
-  celulas: array(string2()),
-  // A linha é de outro registro (um contato) e abre a ficha deste, não a da chave.
-  abre: optional(string2())
-});
 var TipoDeCampo = _enum([
   "texto",
   "numero",
@@ -23050,6 +23021,49 @@ var TipoDeCampo = _enum([
   // Só nos campos do comando: o arquivo vai em multipart/form-data, com o id do campo.
   "arquivo"
 ]);
+var Coluna = object({
+  // Estável: não muda quando o rótulo ou a consulta mudam.
+  id: string2(),
+  rotulo: string2(),
+  tipo: _enum(["texto", "numero", "data"]),
+  estreita: optional(boolean2()),
+  // A lista aceita ordem={id} (ou -{id}, decrescente) por esta coluna.
+  ordenavel: optional(boolean2()),
+  // A soma da coluna com o filtro, em todas as páginas, para o rodapé ("1234.50").
+  total: optional(string2()),
+  // A célula é uma caixa S/N que grava ao marcar (Fonte.marcar): "S" marcada, o resto não.
+  marcacao: optional(boolean2()),
+  // A célula se edita na lista (ADR 0025), com o controle do campo da ficha. todos: a coluna
+  // também tem o editar todos (ainda sem uso no desktop).
+  editavel: optional(
+    object({
+      tipo: TipoDeCampo,
+      opcoes: optional(array(Opcao)),
+      casas: optional(number2()),
+      maximo: optional(number2()),
+      maiusculas: optional(boolean2()),
+      todos: boolean2()
+    })
+  )
+});
+var CampoDoFiltro = object({
+  id: string2(),
+  rotulo: string2(),
+  tipo: _enum(["texto", "numero", "escolha", "data", "busca"]),
+  opcoes: optional(array(Opcao)),
+  // Só na busca: a tela cuja lista se abre. O filtro manda a chave escolhida.
+  busca: optional(object({ rota: string2() }))
+});
+var Linha = object({
+  // O que identifica o registro para abrir a edição.
+  chave: string2(),
+  // Como o registro se chama: o título da ficha dele.
+  titulo: optional(string2()),
+  // Uma célula por coluna, na ordem das colunas, já formatada para ler.
+  celulas: array(string2()),
+  // A linha é de outro registro (um contato) e abre a ficha deste, não a da chave.
+  abre: optional(string2())
+});
 var CampoDoFormulario = object({
   id: string2(),
   rotulo: string2(),
@@ -23080,7 +23094,10 @@ var CampoDoFormulario = object({
   // Ao sair do campo, o servidor calcula outros a partir do que foi digitado (o func-js do legado).
   calcula: optional(boolean2()),
   // No arquivo: as extensões aceitas, sem o ponto (csv). Vazio: qualquer uma.
-  extensoes: optional(array(string2()))
+  extensoes: optional(array(string2())),
+  // Senha ou token: o campo não mostra o que se digita e vem vazio. Na alteração, em branco,
+  // o servidor mantém o gravado.
+  segredo: optional(boolean2())
 });
 var Secao = object({
   id: string2(),
@@ -23191,6 +23208,10 @@ var Gravacao = union([
     // Na importação: um erro por linha do arquivo, para a janela listar e a pessoa copiar.
     linhas: optional(array(object({ linha: number2(), mensagem: string2() })))
   })
+]);
+var CelulaGravada = union([
+  object({ ok: literal(true), chave: string2(), celula: string2() }),
+  object({ ok: literal(false), erro: string2() })
 ]);
 var Conferencia = object({
   tom: _enum(["ok", "erro", "atencao"]),
@@ -23949,7 +23970,7 @@ function createGridFocus(context, options) {
 // src/desktop/componentes/grade-primitivo.ts
 var grade = definePrimitive({
   name: "grade",
-  options: { linhas: "number", colunas: "number", porPagina: "number", onAbrir: "callback", onMarcar: "callback" },
+  options: { linhas: "number", colunas: "number", porPagina: "number", onAbrir: "callback", onMarcar: "callback", onMarcarCelula: "callback", editavel: "callback", onEditar: "callback" },
   state: (_opcoes) => ({ ativa: null }),
   api: (context) => {
     const foco = createGridFocus(context, {
@@ -23972,7 +23993,10 @@ var grade = definePrimitive({
         const marcar = context.options().onMarcar;
         marcar?.(linha);
         return marcar !== void 0;
-      }
+      },
+      editavel: (coluna) => context.options().editavel?.(coluna) === true,
+      editar: (linha, coluna) => context.options().onEditar?.(linha, coluna),
+      marcarCelula: (linha, coluna) => context.options().onMarcarCelula?.(linha, coluna) === true
     };
   },
   slots: (slot) => ({
@@ -23993,20 +24017,28 @@ var grade = definePrimitive({
       role: "gridcell",
       focus: "roving",
       selects: selects({ ativa: byCell }),
-      keys: ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Home", "End", "mod+Home", "mod+End", "PageUp", "PageDown", "Enter", " "],
+      keys: ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Home", "End", "mod+Home", "mod+End", "PageUp", "PageDown", "Enter", "F2", " "],
       attrs: (state, { props, api }) => ({
         tabindex: api.foco.tabIndex(state, props),
         "data-ativa": api.foco.isActive(state, props) ? "" : void 0
       }),
-      press: ({ api, props }) => api.abrir(props.row),
+      press: ({ api, props }) => {
+        if (!api.editavel(props.col) && !api.marcarCelula(props.row, props.col)) api.abrir(props.row);
+      },
       on: {
         keydown: (evento, { api, props }) => {
           if (api.foco.keydown(evento)) return;
-          if (evento.key === "Enter") {
+          if ((evento.key === "Enter" || evento.key === "F2") && api.editavel(props.col)) {
+            evento.preventDefault();
+            api.editar(props.row, props.col);
+          } else if (evento.key === "Enter") {
             evento.preventDefault();
             api.abrir(props.row);
           }
-          if (evento.key === " " && api.marcar(props.row)) evento.preventDefault();
+          if (evento.key === " " && (api.marcarCelula(props.row, props.col) || api.marcar(props.row))) evento.preventDefault();
+        },
+        dblclick: (_evento, { api, props }) => {
+          if (api.editavel(props.col)) api.editar(props.row, props.col);
         },
         pointerdown: (evento, { api, props }) => {
           api.foco.focus(props, { reason: "item-press", event: evento });
@@ -24015,7 +24047,7 @@ var grade = definePrimitive({
       bind: (el, { api, props }) => api.foco.bind(el, props)
     })
   }),
-  agent: { actions: ["abrir", "marcar"] }
+  agent: { actions: ["abrir", "marcar", "marcarCelula", "editar"] }
 });
 
 // src/desktop/componentes/Grade.tsx
@@ -24036,7 +24068,13 @@ var ALINHAR = {
   centro: "tw:text-center",
   direita: "tw:text-right tw:tabular-nums"
 };
-function Caixa({ marcada, parcial = false, rotulo, aoMudar }) {
+function Caixa({
+  marcada,
+  parcial = false,
+  ocupada = false,
+  rotulo,
+  aoMudar
+}) {
   const caixa = React19.useRef(null);
   React19.useEffect(() => {
     if (caixa.current) caixa.current.indeterminate = parcial;
@@ -24049,6 +24087,8 @@ function Caixa({ marcada, parcial = false, rotulo, aoMudar }) {
       tabIndex: -1,
       "aria-label": rotulo,
       checked: marcada,
+      disabled: ocupada,
+      "aria-busy": ocupada || void 0,
       onChange: aoMudar,
       className: "tw:block tw:size-3.5 tw:cursor-pointer tw:accent-accent"
     }
@@ -24429,6 +24469,30 @@ function TituloDaColuna({ coluna, arraste }) {
     )
   ] });
 }
+function EditorDaCelula({ sair, children }) {
+  const caixa = React19.useRef(null);
+  React19.useEffect(() => {
+    caixa.current?.querySelector("input, textarea, [data-slot='select-trigger']")?.focus();
+  }, []);
+  const parar = (evento) => evento.stopPropagation();
+  return /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(
+    "div",
+    {
+      ref: caixa,
+      onPointerDown: parar,
+      onClick: parar,
+      onDoubleClick: parar,
+      onKeyDown: (evento) => {
+        evento.stopPropagation();
+        if (evento.key === "Escape" || evento.key === "Tab") {
+          evento.preventDefault();
+          sair();
+        }
+      },
+      children: children(sair)
+    }
+  );
+}
 function Grade({
   rotulo,
   colunas,
@@ -24449,6 +24513,7 @@ function Grade({
   const queda = React19.useRef(null);
   const [risca, setRisca] = React19.useState(null);
   const [aoVivo, setAoVivo] = React19.useState(null);
+  const [editando, setEditando] = React19.useState(null);
   function larguraDe(coluna) {
     if (aoVivo?.id === coluna.id) return aoVivo.largura;
     return coluna.largura;
@@ -24515,10 +24580,23 @@ function Grade({
               const linha = linhas[indice];
               if (linha) aoAbrir?.(linha);
             },
+            onMarcarCelula: (indice, posicao) => {
+              const coluna = colunas[posicao];
+              const linha = linhas[indice];
+              if (!coluna?.marcacao || !linha) return false;
+              if (!coluna.marcacao.pendentes.has(linha.chave)) coluna.marcacao.aoMarcar(linha.chave, linha.celulas[posicao] !== "S");
+              return true;
+            },
             onMarcar: marca ? (indice) => {
               const linha = linhas[indice];
               if (linha) aoMarcar([linha.chave], !marcadas?.has(linha.chave));
             } : void 0,
+            editavel: (posicao) => colunas[posicao]?.editor !== void 0,
+            onEditar: (indice, posicao) => {
+              const linha = linhas[indice];
+              const coluna = colunas[posicao];
+              if (linha && coluna) setEditando({ chave: linha.chave, coluna: coluna.id });
+            },
             "aria-label": rotulo,
             "aria-multiselectable": marca || void 0,
             "aria-rowcount": total === void 0 ? void 0 : total + 1,
@@ -24607,10 +24685,12 @@ function Grade({
                     ),
                     colunas.map((coluna, posicao) => {
                       const px = larguraDe(coluna);
+                      const id = prefixo + "c:" + linha.chave + ":" + posicao;
+                      const emEdicao = coluna.editor && editando?.chave === linha.chave && editando.coluna === coluna.id;
                       return /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(
                         Celula,
                         {
-                          id: prefixo + "c:" + linha.chave + ":" + posicao,
+                          id,
                           row: indice,
                           col: posicao,
                           style: estiloDaColuna(px, coluna.congelada ? marcaPx : void 0),
@@ -24623,7 +24703,27 @@ function Grade({
                             px !== void 0 && "tw:overflow-hidden",
                             coluna.congelada && "tw:sticky tw:z-[1] tw:border-r tw:border-line tw:bg-paper tw:group-aria-selected:bg-accent-soft"
                           ),
-                          children: linha.celulas[posicao] ?? ""
+                          children: emEdicao ? /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(
+                            EditorDaCelula,
+                            {
+                              sair: () => {
+                                setEditando(null);
+                                document.getElementById(id)?.focus();
+                              },
+                              children: (sair) => coluna.editor?.(linha, sair)
+                            }
+                          ) : coluna.marcacao ? (
+                            // Quem marca é a célula (clique ou Espaço, no grade-primitivo): a caixa só mostra.
+                            /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("span", { className: "tw:pointer-events-none tw:inline-block tw:align-middle", children: /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(
+                              Caixa,
+                              {
+                                marcada: coluna.marcacao.pendentes.get(linha.chave) ?? linha.celulas[posicao] === "S",
+                                ocupada: coluna.marcacao.pendentes.has(linha.chave),
+                                rotulo: coluna.rotulo + ": " + (linha.celulas[0] ?? linha.chave),
+                                aoMudar: () => void 0
+                              }
+                            ) })
+                          ) : linha.celulas[posicao] ?? ""
                         },
                         coluna.id
                       );
@@ -24823,6 +24923,7 @@ export {
   Lista,
   Formulario,
   Gravacao,
+  CelulaGravada,
   Conferencia,
   Calculo,
   Opcoes,

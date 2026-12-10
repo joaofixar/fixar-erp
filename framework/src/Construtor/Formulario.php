@@ -65,6 +65,15 @@ final class Formulario
         return $this->campo($id, 'text', $rotulo, $opcoes);
     }
 
+    /**
+     * Campo segredo (a senha do SMTP): grava o que vier preenchido, mas o valor guardado nunca volta
+     * ao navegador, e o envio vazio mantém o que está na base. Sem maiúsculas.
+     */
+    public function segredo(string $id, string $rotulo, array $opcoes = array()): self
+    {
+        return $this->campo($id, 'text', $rotulo, array('segredo' => true, 'uppercase' => false) + $opcoes);
+    }
+
     public function areaDeTexto(string $id, string $rotulo, array $opcoes = array()): self
     {
         return $this->campo($id, 'textarea', $rotulo, $opcoes);

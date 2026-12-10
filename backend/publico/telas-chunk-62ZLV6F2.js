@@ -94,7 +94,7 @@ import {
   usePlacedContent,
   usePopupContainer,
   usePrimitive
-} from "./telas-chunk-FE2YUVY5.js";
+} from "./telas-chunk-3UJSCZMD.js";
 import {
   isBrowser,
   isRTL
@@ -2001,7 +2001,7 @@ var PedidosDaJanela = React5.createContext({ pedirFechamento: () => {
 function useJanela() {
   return React5.useContext(PedidosDaJanela);
 }
-function Janela({ aberta, titulo, largura = 480, alta = false, suja = false, aoFechar, rodape, children }) {
+function Janela({ aberta, titulo, largura = 480, alta = false, acima = false, suja = false, aoFechar, rodape, children }) {
   const conteudo = React5.useRef(null);
   const [perguntando, setPerguntando] = React5.useState(false);
   const daTela = useLugarDosAtalhos();
@@ -2038,14 +2038,14 @@ function Janela({ aberta, titulo, largura = 480, alta = false, suja = false, aoF
       dismissible: !suja,
       onDismissAttempt: perguntar,
       children: [
-        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(DialogBackdrop, { className: "tw:absolute tw:inset-0 tw:z-2 tw:bg-veu" }),
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(DialogBackdrop, { className: acima ? "tw:absolute tw:inset-0 tw:z-4 tw:bg-veu" : "tw:absolute tw:inset-0 tw:z-2 tw:bg-veu" }),
         /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
           DialogContent,
           {
             ref: conteudo,
             inline: true,
             style: { width: largura },
-            className: "tw:absolute tw:top-12 tw:left-1/2 tw:z-3 tw:flex tw:max-h-[calc(100%-4rem)] tw:max-w-[calc(100%-2rem)] tw:-translate-x-1/2 tw:flex-col tw:overflow-hidden tw:rounded-lg tw:border tw:border-line tw:bg-paper tw:text-ink tw:shadow-flutuante tw:outline-none" + (alta ? " tw:h-[calc(100%-4rem)]" : ""),
+            className: "tw:absolute tw:top-12 tw:left-1/2 tw:flex tw:max-h-[calc(100%-4rem)] tw:max-w-[calc(100%-2rem)] tw:-translate-x-1/2 tw:flex-col tw:overflow-hidden tw:rounded-lg tw:border tw:border-line tw:bg-paper tw:text-ink tw:shadow-flutuante tw:outline-none " + (acima ? "tw:z-5" : "tw:z-3") + (alta ? " tw:h-[calc(100%-4rem)]" : ""),
             children: /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(LugarDosAtalhosProvider, { value: lugar, children: /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)(PedidosDaJanela.Provider, { value: pedidos, children: [
               /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(DialogTitle, { className: "tw:shrink-0 tw:border-b tw:border-line tw:bg-header tw:px-3 tw:py-2 tw:text-cromado-titulo tw:font-semibold", children: titulo }),
               /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(

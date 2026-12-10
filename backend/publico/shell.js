@@ -1152,8 +1152,7 @@
     return [...montadas].filter((no) => no.isConnected && raizDe(no) === raiz);
   }
   var desktop = {
-    abrirFicha(no, chave, titulo, rotaInformada) {
-      const rota = rotaInformada || no.getAttribute("data-fx-tela") || "";
+    abrirFicha(no, chave, titulo, rota = no.getAttribute("data-fx-tela") ?? "") {
       const pedida = chave === "" ? void 0 : pedidas.get(rota + "?" + chave);
       if (pedida && indiceDaAba(pedida) >= 0) {
         mostrarAba(pedida);

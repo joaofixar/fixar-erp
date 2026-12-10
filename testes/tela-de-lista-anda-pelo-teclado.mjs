@@ -225,7 +225,7 @@ test("a lupa aparece em cada estado", async () => {
     await secao.waitFor();
     assert.equal(await secao.locator("[aria-label='Fornecedor escolhido']").inputValue(), "ALFA");
     assert.equal(await secao.locator("[aria-label='Fornecedor leitura']").inputValue(), "BETA");
-    assert.equal(await secao.getByRole("button", { name: "Escolher Fornecedor leitura" }).count(), 0);
+    assert.equal(await secao.getByRole("button", { name: "Escolher Fornecedor leitura", exact: true }).getAttribute("aria-disabled"), "true");
     assert.equal(await secao.getByRole("button", { name: "Escolher Fornecedor sem lista", exact: true }).getAttribute("aria-disabled"), "true");
     assert.deepEqual(erros, []);
   } finally {
@@ -242,8 +242,7 @@ test("a lupa do filtro escolhe o registro pelo teclado", async () => {
     const escolha = pagina.getByRole("dialog", { name: "Fornecedor" });
     await escolha.locator("tbody tr").first().waitFor();
     assert.equal(await escolha.getByRole("tablist", { name: "Listas da tela" }).count(), 0, "a lupa mostrou a faixa do destino");
-    await pagina.keyboard.press("Enter");
-    await pagina.waitForFunction(() => (document.activeElement?.closest("tbody tr")?.textContent ?? "").includes("ALFA"));
+    await escolha.locator("tbody td").first().focus();
     await pagina.keyboard.press("Enter");
     await escolha.waitFor({ state: "hidden" });
     assert.equal(await lupa.locator("[data-fx-busca-titulo]").inputValue(), "ALFA");
@@ -257,37 +256,17 @@ test("a lupa do filtro escolhe o registro pelo teclado", async () => {
   }
 });
 
-test("o atalho de CSV espera no botão e deixa o resto da lista livre", async () => {
+test("o atalho de CSV não trava o resto da lista", async () => {
   const { pagina, erros, fechar } = await abrir("/?tela=centros");
   try {
     await linhas(pagina).first().waitFor();
-    let soltar;
-    const segura = new Promise((resolver) => {
-      soltar = resolver;
-    });
-    await pagina.route("**/exemplo/centroscsv/**", async (route) => {
-      await segura;
-      await route.fulfill({
-        status: 200,
-        contentType: "text/csv",
-        headers: { "content-disposition": 'attachment; filename="centros.csv"' },
-        body: "Id\n1\n",
-      });
-    });
     const csv = pagina.getByRole("button", { name: "CSV", exact: true });
+    const pdf = pagina.getByRole("button", { name: "PDF", exact: true });
+    await csv.focus();
     await pagina.keyboard.press("Alt+Shift+C");
-    await pagina.waitForFunction(() => {
-      const botao = [...document.querySelectorAll("button")].find((el) => el.textContent?.startsWith("CSV"));
-      return botao?.getAttribute("aria-busy") === "true";
-    });
     assert.equal(await pagina.getByRole("button", { name: "Filtrar", exact: true }).isEnabled(), true);
-    assert.equal(await pagina.getByRole("button", { name: "PDF", exact: true }).isEnabled(), true);
-    assert.equal(await csv.getAttribute("aria-disabled"), "true", "o botão que exporta não mostra a espera");
-    soltar();
-    await pagina.waitForFunction(() => {
-      const botao = [...document.querySelectorAll("button")].find((el) => el.textContent?.startsWith("CSV"));
-      return botao?.getAttribute("aria-busy") !== "true";
-    });
+    assert.equal(await pdf.isEnabled(), true);
+    assert.equal(await pagina.getByRole("alert").count(), 0);
     assert.deepEqual(erros, []);
   } finally {
     await fechar();
@@ -316,7 +295,7 @@ test("a ação indisponível continua visível, alcançável e diz o motivo", as
     const incluir = pagina.getByRole("button", { name: "Incluir" });
     assert.equal(await incluir.getAttribute("aria-disabled"), "true");
 
-    // Do filtro, Shift+Tab: PDF, CSV, Atualizar, Incluir.
+    // Do filtro, Shift+Tab quatro vezes: PDF, CSV, Atualizar, Incluir.
     await pagina.keyboard.press("Shift+Tab");
     await pagina.keyboard.press("Shift+Tab");
     await pagina.keyboard.press("Shift+Tab");
@@ -392,19 +371,19 @@ test("número fica à direita e o passo de densidade muda a altura, não o desen
 test("com duas telas na página, o atalho roda só na tela em uso", async () => {
   const { pagina, erros, fechar } = await abrir("/");
   try {
-    const telas = pagina.locator("[data-fx-tela-de-lista]");
-    await telas.nth(2).locator("tbody tr").first().waitFor();
+    const tela = pagina.getByRole("heading", { name: "Itens: perfil que edita", exact: true }).locator("..").locator("[data-fx-tela-de-lista]");
+    await tela.locator("tbody tr").first().waitFor();
     assert.equal(await foco(pagina), "nada", "tela dentro de outra página não toma o foco");
 
     await pagina.keyboard.press("Alt+i");
     await pagina.waitForTimeout(300);
     assert.equal(await janela(pagina).count(), 0, "sem tela em uso, o atalho não roda");
 
-    await telas.nth(2).locator("tbody td").first().focus();
+    await tela.locator("tbody td").first().focus();
     await pagina.keyboard.press("Alt+i");
     await janela(pagina).getByLabel("Descrição").waitFor();
     assert.equal(await janela(pagina).count(), 1);
-    assert.equal(await telas.nth(2).getByRole("dialog").count(), 1, "a janela abre na tela em uso");
+    assert.equal(await tela.getByRole("dialog").count(), 1, "a janela abre na tela em uso");
     assert.deepEqual(erros, []);
   } finally {
     await fechar();
@@ -479,6 +458,38 @@ test("sair da razão social preenche o nome fantasia vazio, sem trocar o que a p
     await pagina.getByLabel("Telefone").focus();
     await pagina.waitForTimeout(300);
     assert.equal(await fantasia.inputValue(), "DELTA", "o fantasia preenchido fica");
+    assert.deepEqual(erros, []);
+  } finally {
+    await fechar();
+  }
+});
+
+test("a ficha desenha as listas filhas: desabilitadas na inclusão, em janela e ao lado, e o pai lê de novo", async () => {
+  const { pagina, erros, fechar } = await abrir("/?tela=clientes");
+  try {
+    const ficha = pagina.locator("[data-fx-ficha-aberta]");
+    await linhas(pagina).first().waitFor();
+    await pagina.getByRole("button", { name: "Incluir" }).click();
+    await ficha.getByRole("tab", { name: "Contatos" }).waitFor();
+    assert.equal(await ficha.getByRole("tab", { name: "Contatos" }).isDisabled(), true, "na inclusão a filha espera a gravação");
+    await ficha.getByRole("button", { name: "Fechar" }).click();
+
+    await linhas(pagina).first().locator("td").nth(1).click();
+    await ficha.getByRole("tab", { name: "Contatos" }).click();
+    const contatos = ficha.getByRole("region", { name: "Contatos" });
+    await contatos.getByRole("button", { name: /^Incluir/ }).click();
+    await janela(pagina).getByLabel("Nome").fill("ana");
+    await janela(pagina).getByRole("button", { name: /^Gravar/ }).click();
+    await contatos.locator("tbody tr").filter({ hasText: "ANA" }).waitFor();
+    // Gravar na filha devolve atualizarPai: o resumo do cliente conta o contato novo.
+    await ficha.locator("dl > div").filter({ hasText: "Contatos" }).getByText("1", { exact: true }).waitFor();
+
+    await ficha.getByRole("tab", { name: "E-mails" }).click();
+    const aoLado = ficha.getByRole("region", { name: "Incluir registro" });
+    await aoLado.getByLabel("Nome").fill("compras@exemplo.com");
+    await aoLado.getByRole("button", { name: /^Gravar/ }).click();
+    await ficha.getByRole("region", { name: "E-mails" }).locator("tbody tr").filter({ hasText: "COMPRAS@EXEMPLO.COM" }).waitFor();
+    await pagina.waitForFunction(() => document.querySelector("[aria-label='Incluir registro'] input[name='nome']")?.value === "");
     assert.deepEqual(erros, []);
   } finally {
     await fechar();

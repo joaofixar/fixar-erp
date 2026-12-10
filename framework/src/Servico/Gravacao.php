@@ -16,6 +16,7 @@ use Fx\Framework\Formulario\Validacao;
 use Fx\Framework\Literal;
 use Fx\Framework\Pedido;
 use Fx\Framework\Pilha;
+use Fx\Framework\Seguranca\Senha;
 use Fx\Framework\Tela as Motor;
 use Fx\Framework\Tela\Base;
 use Fx\Framework\Tela\Regras;
@@ -86,7 +87,9 @@ final class Gravacao
             $valores,
             $acaoId !== '' ? $acaoId : null,
         );
-        if ($acaoId !== '' && !$regras->pertence($contexto, $acaoId)) {
+        // A tela do registro da sessão só abre e grava esse registro: nem inclui, nem abre outro.
+        $registro = $tela->registro($contexto);
+        if (($registro !== null && $acaoId !== $registro) || ($acaoId !== '' && !$regras->pertence($contexto, $acaoId))) {
             return new Resultado($definicao, $pedido, array('_permissao' => self::FORA_DA_TELA));
         }
         if ($recusaArquivo !== null) {
@@ -127,6 +130,7 @@ final class Gravacao
             $inserindo ? $outras['ligadas'] : $gatilhos,
         );
         $auditorias = array();
+        $segredos = self::segredos($definicao, $pedido->campos);
         foreach ($passos as $passo) {
             $sql = is_array($passo) ? $passo['sql'] : $passo;
             $antesDoPasso = is_array($passo) ? self::linhas($banco, $passo) : array();
@@ -136,7 +140,7 @@ final class Gravacao
             if (is_array($passo)) {
                 $acao = $inserindo && $passo['tabela'] === $definicao->tabela . 'A' ? 'I' : 'U';
                 foreach (self::linhas($banco, $passo) as $linha => $depois) {
-                    $auditorias[] = Auditoria::sql($acao, $passo['tabela'], (string) $linha, Auditoria::alterados($antesDoPasso[$linha] ?? array(), $depois), $sql, $contexto->usuario, $contexto->ip);
+                    $auditorias[] = Auditoria::sql($acao, $passo['tabela'], (string) $linha, Auditoria::alterados($antesDoPasso[$linha] ?? array(), $depois), $sql, $contexto->usuario, $contexto->ip, $segredos);
                 }
             }
         }
@@ -162,6 +166,7 @@ final class Gravacao
             $resposta->sql,
             $contexto->usuario,
             $contexto->ip,
+            $segredos,
         ));
         $auditorias = array_values(array_filter($auditorias));
         if ($emLote) {
@@ -369,5 +374,20 @@ final class Gravacao
         $tabela = strstr($coluna, '_', true);
         $linhas = $contexto->banco->consultar('SELECT ' . $coluna . ' FROM ' . $tabela . ' WHERE ' . $coluna . ' = ' . Literal::texto($valor) . ' LIMIT 1');
         return is_array($linhas) && $linhas !== array();
+    }
+
+    /** Coluna segredo => o literal SQL que se grava nela (vazio: não se grava), para a T162 mascarar. */
+    private static function segredos(Definicao $definicao, array $campos): array
+    {
+        // A senha de login (o hash e o histórico) também vai mascarada: um gatilho pode gravá-la.
+        $segredos = array_fill_keys(Senha::COLUNAS, '');
+        foreach ($definicao->campos as $id => $campo) {
+            // O segredo 'reject' não é coluna: não vai a SQL nenhum.
+            if (is_array($campo) && !empty($campo['segredo']) && empty($campo['reject'])) {
+                $pares = FormularioGravacao::pares($definicao, $campos, Tabelas::de($definicao, (string) $id));
+                $segredos[(string) $id] = $pares[$id] ?? '';
+            }
+        }
+        return $segredos;
     }
 }

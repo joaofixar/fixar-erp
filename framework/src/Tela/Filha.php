@@ -6,6 +6,7 @@ use Fx\Framework\Contexto;
 use Fx\Framework\Definicao;
 use Fx\Framework\Literal;
 use Fx\Framework\Pedido;
+use Fx\Framework\Servico\Marcacao;
 
 /**
  * A tela filha servida pela rota do pai (filha/{nome}/{id do pai}/...): a mesma tela, recortada
@@ -52,7 +53,12 @@ final class Filha extends Base
     public function grade(Contexto $contexto): ?Definicao
     {
         $definicao = $this->tela->grade($contexto);
-        if ($definicao !== null) {
+        if ($definicao === null) {
+            return null;
+        }
+        // A marcação lista todas as linhas: o pai entra na ligação (LEFT JOIN), não no WHERE.
+        $definicao = $definicao->marcacao !== array() ? Marcacao::paraOPai($definicao, $this->idPai) : $definicao;
+        if ($definicao !== null && $definicao->marcacao === array()) {
             $definicao->vinculo = $this->condicao();
         }
         return $definicao;

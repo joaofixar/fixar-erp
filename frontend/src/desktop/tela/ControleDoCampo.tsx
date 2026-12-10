@@ -5,8 +5,8 @@ import { Data } from "../componentes/Data";
 import { Escolha } from "../componentes/Escolha";
 import { Procura } from "../componentes/Procura";
 import { mascaraDeValor, type Mascara } from "../mascaras";
-import type { CampoDoFormulario, Opcao, TipoDeCampo } from "./contrato";
-import { Lupa } from "./Lupa";
+import { CampoDeBusca } from "./CampoDeBusca";
+import type { CampoDoFormulario, Fonte, Opcao, TipoDeCampo } from "./contrato";
 
 const MASCARA_DO_TIPO: Partial<Record<TipoDeCampo, Mascara>> = {
   cep: "cep",
@@ -28,21 +28,30 @@ type Props = {
   // O formulário não barra o envio: quem diz o que falta é o servidor, no campo.
   exigir?: boolean;
   placeholder?: string;
+  // A fonte desta tela: a lupa abre a lista de busca.rota por ela.
+  fonte?: Fonte;
   aoMudar: (valor: string) => void;
   aoSair?: (valor: string) => void;
 };
 
-export function ControleDoCampo({ campo, opcoes = campo.opcoes ?? [], exigir = true, placeholder, aoMudar, aoSair }: Props) {
+// A dica do campo; no segredo de um registro gravado, avisa que em branco fica o que está.
+export function dicaDoCampo(campo: CampoDoFormulario, alteracao: boolean): string | undefined {
+  if (!campo.segredo || !alteracao) return campo.descricao;
+  return [campo.descricao, "Em branco, mantém o gravado."].filter(Boolean).join(" ");
+}
+
+export function ControleDoCampo({ campo, opcoes = campo.opcoes ?? [], exigir = true, placeholder, fonte, aoMudar, aoSair }: Props) {
   const obrigatorio = exigir && campo.obrigatorio;
-  if (campo.tipo === "busca") {
+  if (campo.tipo === "busca" && (campo.busca || fonte)) {
     return (
-      <Lupa
+      <CampoDeBusca
         nome={campo.id}
-        rotulo={campo.rotulo}
         valor={campo.valor}
-        texto={campo.texto ?? ""}
+        texto={campo.texto}
         rota={campo.busca?.rota ?? ""}
+        rotulo={campo.rotulo}
         somenteLeitura={campo.somenteLeitura}
+        fonte={fonte}
         aoMudar={aoMudar}
       />
     );
@@ -85,6 +94,9 @@ export function ControleDoCampo({ campo, opcoes = campo.opcoes ?? [], exigir = t
   }
   return (
     <Entrada
+      // O segredo não vai para o preenchimento automático do navegador.
+      type={campo.segredo ? "password" : undefined}
+      autoComplete={campo.segredo ? "new-password" : "off"}
       defaultValue={campo.valor}
       numero={campo.tipo === "numero" || campo.tipo === "valor"}
       mascara={MASCARA_DO_TIPO[campo.tipo]}

@@ -18,6 +18,7 @@ final class Grade
     private string $agrupamento = '';
     private string $ordem = '';
     private bool $filtroObrigatorio = false;
+    private array $marcacao = array();
 
     private function __construct(private string $origem)
     {
@@ -33,6 +34,19 @@ final class Grade
     {
         $this->colunas[] = array('colunaValor' => $valor, 'colunaTitulo' => $titulo) + $opcoes;
         return $this;
+    }
+
+    /**
+     * A coluna de marcação (S/N) cujo valor mora numa tabela de ligação com o registro pai: a caixa
+     * do perfil em cada opção do menu (C030 entre C021 e C029). A lista só serve como filha
+     * (Tela\Filha), que liga $tabela pela coluna $linha (= a chave desta grade) e $pai (= o
+     * registro pai). $copias recebem o pai também, na linha incluída (C030_Id_Perfil).
+     * A gravação é POST marcar/ (Servico\Marcacao).
+     */
+    public function marcacao(string $coluna, string $titulo, string $tabela, string $linha, string $pai, array $copias = array()): self
+    {
+        $this->marcacao = array('coluna' => $coluna, 'tabela' => $tabela, 'linha' => $linha, 'pai' => $pai, 'copias' => array_values($copias));
+        return $this->coluna($coluna, $titulo);
     }
 
     /** Coluna que vai no SELECT mas não aparece (ex.: a que decide a cor da linha). */
@@ -118,6 +132,7 @@ final class Grade
     {
         $definicao = Definicao::grade($this->colunas, $this->origem, $this->extra(), $this->filtros);
         $definicao->filtroObrigatorio = $this->filtroObrigatorio;
+        $definicao->marcacao = $this->marcacao;
         return $definicao;
     }
 
