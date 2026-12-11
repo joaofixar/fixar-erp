@@ -34,6 +34,7 @@ const servido = join(aqui, "..", ...publico.split("/"));
 const saidas = [
   { entrada: "src/shell.ts", arquivo: "shell.js" },
   { entrada: "src/telas.tsx", arquivo: "telas.js", pedacos: "telas-" },
+  { entrada: "src/porta.tsx", arquivo: "porta.js" },
 ];
 
 // O CSS do shell nasce de src/entrada.css, que aponta o Tailwind para o shell.js gerado
@@ -41,6 +42,7 @@ const saidas = [
 const folhas = [
   { entrada: "src/entrada.css", arquivo: "shell.css", origem: " e às classes de " + publico + "/shell.js" },
   { entrada: "src/telas.css", arquivo: "telas.css", origem: " e às classes de " + fontes + "/src/desktop" },
+  { entrada: "src/porta.css", arquivo: "porta.css", origem: " e às classes de " + fontes + "/src/porta.tsx" },
 ];
 
 // A folha do tema é servida como foi escrita. A imagem do shell também.

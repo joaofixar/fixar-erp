@@ -90,6 +90,21 @@ foreach ($_SESSION as $variavel => $value) {
 	$$variavel = $value;
 }
 
+// Sem usuário no desktop, a sessão acabou. A porta do dia a dia é /login/
+// (ADR 0034). O AJAX do framework já manda o navegador para lá. O B2B entra
+// por outro cadastro e não cai nesta porta.
+$rotaErp = isset($r_r) ? explode('/', trim((string) $r_r, '/')) : array();
+if (
+    !isset($r_ajax)
+    && ($rotaErp[0] ?? '') === 'erp'
+    && empty($g['usuarioAtual'])
+    && empty($g['clienteAtual'])
+    && empty($g['clienteAtualContato'])
+) {
+    header('Location: /login/');
+    die;
+}
+
 /*
 if (!empty($URL_Historico)) {
 	$mURL_Historico=explode(",,",$URL_Historico);

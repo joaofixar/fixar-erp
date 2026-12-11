@@ -7,10 +7,12 @@ use Fx\Framework\Literal;
 
 /**
  * A sessão do usuário: empresa, usuário, perfil e alçada, o instante em que abriu e o limite
- * de inatividade. doLegado lê o que a porta do Hardness gravou. entrar abre a sessão de um
- * usuário comum sem chamar código do Hardness (ADR 0021, ADR 0027). trocarEmpresa devolve
- * outra sessão na empresa pedida, com o perfil da ligação. chaves devolve o que o login
- * atual grava, para a tela do legado ler a mesma empresa, o mesmo usuário e o mesmo perfil.
+ * de inatividade. doLegado lê o que a porta gravou. entrar abre a sessão de um
+ * usuário comum sem chamar código do Hardness (ADR 0021, ADR 0027). Com a empresa informada,
+ * entra nela; sem empresa, na primeira ligação ativa. empresas lista as ativas, na mesma ordem,
+ * sem abrir sessão. trocarEmpresa devolve outra sessão na empresa pedida, com o perfil da ligação.
+ * chaves devolve o que o login atual grava, para a tela do legado ler a mesma empresa, o mesmo
+ * usuário e o mesmo perfil.
  */
 final readonly class Sessao
 {
@@ -34,9 +36,67 @@ final readonly class Sessao
     /**
      * Abre a sessão do usuário comum. A alçada fica zero: a entrada do login atual não grava
      * a alçada numérica que doLegado lê. O instante é unix; a hora sai no fuso do PHP do ERP
-     * (America/Fortaleza), o mesmo relógio de date() no login.
+     * (America/Fortaleza), o mesmo relógio de date() no login. Sem empresa, entra na primeira
+     * ligação ativa. Com empresa, só entra se ela estiver nessa lista.
      */
-    public static function entrar(Conexao $conexao, string $login, string $senha, int $instante, string $ip): self|Recusa
+    public static function entrar(
+        Conexao $conexao,
+        string $login,
+        string $senha,
+        int $instante,
+        string $ip,
+        ?int $empresa = null,
+    ): self|Recusa {
+        $conferido = self::conferido($conexao, $login, $senha, $instante, $ip);
+        if ($conferido instanceof Recusa) {
+            return $conferido;
+        }
+        $ligacao = self::ligacaoPedida($conferido['ativas'], $empresa);
+        if (!is_array($ligacao)) {
+            return new Recusa('Você não tem acesso a esta empresa.');
+        }
+        $usuario = $conferido['usuario'];
+        $conexao->executar(
+            'UPDATE C007 SET C007_Ultimo_Acesso = NOW() WHERE C007_Id = ' . (int) $usuario['C007_Id']
+        );
+        return new self(
+            (int) $ligacao['C019_C004_Id'],
+            (int) $usuario['C007_Id'],
+            (int) $ligacao['C019_C021_Id'],
+            0,
+            $instante,
+            self::limiteDaConta($usuario),
+            self::cadastro($usuario, $ligacao),
+        );
+    }
+
+    /**
+     * As empresas ativas, na ordem em que entrar escolheria a primeira. A página pergunta
+     * quando há mais de uma. Não abre sessão e não registra o acesso.
+     *
+     * @return list<array{id: int, nome: string}>|Recusa
+     */
+    public static function empresas(Conexao $conexao, string $login, string $senha, int $instante, string $ip): array|Recusa
+    {
+        $conferido = self::conferido($conexao, $login, $senha, $instante, $ip);
+        if ($conferido instanceof Recusa) {
+            return $conferido;
+        }
+        $lista = array();
+        foreach ($conferido['ativas'] as $ligacao) {
+            $id = (int) $ligacao['C019_C004_Id'];
+            $nome = trim((string) ($ligacao['C004_Nome_Empresa'] ?? ''));
+            $lista[] = array('id' => $id, 'nome' => $nome !== '' ? $nome : (string) $id);
+        }
+        return $lista;
+    }
+
+    /**
+     * Senha, empresa, dia, horário e IP. A mesma ordem de entrar, sem gravar o acesso.
+     *
+     * @return array{usuario: array<string, mixed>, ativas: list<array<string, mixed>>}|Recusa
+     */
+    private static function conferido(Conexao $conexao, string $login, string $senha, int $instante, string $ip): array|Recusa
     {
         if ($login === 'root' || substr($login, 0, 5) === 'hard_') {
             return new Recusa('Login ou senha inválidos.');
@@ -63,8 +123,8 @@ final readonly class Sessao
             . ' FROM C019 LEFT JOIN C004 ON C004_Id = C019_C004_Id WHERE C019_C007_Id = '
             . (int) $usuario['C007_Id']
         );
-        $ligacao = self::primeiraLigacao(is_array($ligacoes) ? $ligacoes : array());
-        if (!is_array($ligacao)) {
+        $ativas = self::ativasOrdenadas(is_array($ligacoes) ? $ligacoes : array());
+        if ($ativas === array()) {
             return new Recusa('Não há empresa ativa para este usuário.');
         }
         $quando = (new \DateTimeImmutable('@' . $instante))->setTimezone(new \DateTimeZone('America/Fortaleza'));
@@ -82,18 +142,26 @@ final readonly class Sessao
         if (!self::ipPermitido((string) ($usuario['C007_IP_Acesso'] ?? ''), $ip)) {
             return new Recusa('Acesso não permitido deste endereço.');
         }
-        $conexao->executar(
-            'UPDATE C007 SET C007_Ultimo_Acesso = NOW() WHERE C007_Id = ' . (int) $usuario['C007_Id']
-        );
-        return new self(
-            (int) $ligacao['C019_C004_Id'],
-            (int) $usuario['C007_Id'],
-            (int) $ligacao['C019_C021_Id'],
-            0,
-            $instante,
-            self::limiteDaConta($usuario),
-            self::cadastro($usuario, $ligacao),
-        );
+        return array('usuario' => $usuario, 'ativas' => $ativas);
+    }
+
+    /**
+     * A empresa pedida, entre as ativas. Sem pedido, a primeira da ordem.
+     *
+     * @param list<array<string, mixed>> $ativas
+     * @return array<string, mixed>|null
+     */
+    private static function ligacaoPedida(array $ativas, ?int $empresa): ?array
+    {
+        if ($empresa === null) {
+            return $ativas[0] ?? null;
+        }
+        foreach ($ativas as $ligacao) {
+            if ((int) ($ligacao['C019_C004_Id'] ?? 0) === $empresa) {
+                return $ligacao;
+            }
+        }
+        return null;
     }
 
     /**
@@ -120,13 +188,13 @@ final readonly class Sessao
     }
 
     /**
-     * A primeira ligação com empresa ativa. Se alguma ordem de ligação é maior que zero,
-     * vale essa ordem e depois o id da empresa. Senão, a ordem da empresa e depois o id.
+     * As ligações com empresa ativa, na ordem da entrada. Se alguma ordem de ligação é maior
+     * que zero, vale essa ordem e depois o id da empresa. Senão, a ordem da empresa e depois o id.
      *
      * @param list<array<string, mixed>> $ligacoes
-     * @return array<string, mixed>|null
+     * @return list<array<string, mixed>>
      */
-    private static function primeiraLigacao(array $ligacoes): ?array
+    private static function ativasOrdenadas(array $ligacoes): array
     {
         $ativas = array();
         foreach ($ligacoes as $ligacao) {
@@ -139,7 +207,7 @@ final readonly class Sessao
             $ativas[] = $ligacao;
         }
         if ($ativas === array()) {
-            return null;
+            return array();
         }
         $pelaLigacao = false;
         foreach ($ativas as $ligacao) {
@@ -156,7 +224,7 @@ final readonly class Sessao
             }
             return ((int) ($a['C004_Id'] ?? 0)) <=> ((int) ($b['C004_Id'] ?? 0));
         });
-        return $ativas[0];
+        return $ativas;
     }
 
     /**
@@ -297,6 +365,23 @@ final readonly class Sessao
             'PaginaQueIniciou' => '',
             'nivelAlcadaUsuarioSistema' => $this->alcada,
         );
+    }
+
+    /**
+     * Copia as chaves do login para a sessão do Hardness. O nome do banco vem de quem conecta:
+     * esta classe não o tem. O limite de inatividade fica na chave que o shell lê.
+     *
+     * @param array<string, mixed> $sessao
+     */
+    public function gravarNa(array &$sessao, string $banco): void
+    {
+        foreach ($this->chaves() as $chave => $valor) {
+            $sessao[$chave] = $valor;
+        }
+        if ($banco !== '') {
+            $sessao['Banco_Dados'] = $banco;
+        }
+        $sessao['tempoDeslogarInatividade'] = $this->limite;
     }
 
     /**

@@ -1,0 +1,4 @@
+/* A porta do dia a dia. Sai em backend/publico/porta.css, com os componentes do desktop. */
+@import "./desktop/desktop.css";
+
+@source "./porta.tsx";

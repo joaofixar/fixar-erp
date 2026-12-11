@@ -233,6 +233,35 @@ exigir(
     'recusa nao registra o ultimo acesso'
 );
 
+// Mais de uma empresa: a lista sai na ordem da entrada, e a empresa pedida é a que abre.
+$comNomes = (new BancoFalso())
+    ->quando('FROM C007', array(array(
+        'C007_Id' => '7',
+        'C007_Senha' => $hash,
+        'C007_Ativo' => 'S',
+        'C007_IP_Acesso' => '',
+    )))
+    ->quando('FROM C019', array(
+        array('C019_C004_Id' => '30', 'C019_C021_Id' => '3', 'C019_Ordem_Empresa' => '9', 'C004_Id' => '30', 'C004_Ordem_Empresa' => '1', 'C004_Flag_Ativo' => 'S', 'C004_Nome_Empresa' => 'Depósito'),
+        array('C019_C004_Id' => '10', 'C019_C021_Id' => '4', 'C019_Ordem_Empresa' => '2', 'C004_Id' => '10', 'C004_Ordem_Empresa' => '8', 'C004_Flag_Ativo' => 'S', 'C004_Nome_Empresa' => 'Matriz'),
+        array('C019_C004_Id' => '20', 'C019_C021_Id' => '5', 'C019_Ordem_Empresa' => '1', 'C004_Id' => '20', 'C004_Ordem_Empresa' => '1', 'C004_Flag_Ativo' => 'N', 'C004_Nome_Empresa' => 'Inativa'),
+        array('C019_C004_Id' => '40', 'C019_C021_Id' => '6', 'C019_Ordem_Empresa' => '2', 'C004_Id' => '40', 'C004_Ordem_Empresa' => '1', 'C004_Flag_Ativo' => 'S', 'C004_Nome_Empresa' => 'Filial'),
+    ));
+$lista = Sessao::empresas($comNomes, 'ana', 'segredo', $naQuarta, '127.0.0.1');
+exigir($lista === array(
+    array('id' => 10, 'nome' => 'Matriz'),
+    array('id' => 40, 'nome' => 'Filial'),
+    array('id' => 30, 'nome' => 'Depósito'),
+), 'as empresas ativas saem na ordem da entrada, sem a inativa');
+exigir(!passosTemUltimoAcesso($comNomes), 'listar empresas nao registra o ultimo acesso');
+
+$naFilial = Sessao::entrar($comNomes, 'ana', 'segredo', $naQuarta, '127.0.0.1', 40);
+exigir($naFilial instanceof Sessao, 'a empresa pedida abre a sessao');
+exigir($naFilial->empresa === 40 && $naFilial->perfil === 6, 'a sessao fica na empresa pedida, com o perfil dela');
+
+$alheia = Sessao::entrar($comNomes, 'ana', 'segredo', $naQuarta, '127.0.0.1', 99);
+exigir($alheia instanceof Recusa && $alheia->mensagem === 'Você não tem acesso a esta empresa.', 'empresa de fora nao abre a sessao');
+
 $fonte = (string) file_get_contents(dirname(__DIR__) . '/src/Seguranca/Sessao.php');
 exigir(!str_contains($fonte, 'SegurancaSenha'), 'a sessao nao chama a senha do Hardness');
 exigir(!str_contains($fonte, 'namespace hardness'), 'a sessao nao entra no namespace do Hardness');

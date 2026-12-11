@@ -8,8 +8,11 @@ RewriteRule ^balanco/abrir-qr/?$ /hardness3/aplicacoes/balanco/public/abrir-qr.p
 RewriteRule ^balanco/(.*)$ /hardness3/aplicacoes/balanco/public/$1 [END]
 # URL pública canônica do login. /login sem barra recebe a barra para que os
 # caminhos relativos da página (./login.css, ./js, ./index.php) resolvam em /login/.
+# A porta do dia a dia é a página React. A porta do Hardness fica no endereço dela
+# (/hardness3/outros/login/), para root, hard_* e a conta 63. O que está em /login/
+# (o envio da senha, a página do link) continua o arquivo de hoje.
 RewriteRule ^login$ /login/ [R=302,L]
-RewriteRule ^login/$ /hardness3/outros/login/index.php [END]
+RewriteRule ^login/$ /fx/porta.php [END]
 RewriteRule ^login/(.+)$ /hardness3/outros/login/$1 [END]
 # O desktop servido é o da Fixar, em /fx/sistema.js (docs/adr/0014). O pedido
 # em /hardness3/ é tratado pelo .htaccess de lá; aqui fica o mesmo arquivo

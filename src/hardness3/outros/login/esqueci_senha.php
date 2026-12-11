@@ -67,6 +67,13 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') respostaRecuperacao(false, 'Requisiç
 $login = trim(isset($_POST['login']) ? (string) $_POST['login'] : '');
 if ($login === '') respostaRecuperacao(false, 'Informe o login.');
 
+global $g;
+if (!isset($g) || !is_array($g)) {
+    $g = array();
+}
+if (!is_array($g['tabelasCache'] ?? null)) {
+    $g['tabelasCache'] = array();
+}
 $loginSql = mysql_real_escape_string($login);
 $sql = mysql_query("SELECT C007_Id, C007_Login, C007_Senha, C007_Email, C007_Primeiro_Nome, C007_Nome FROM C007 WHERE C007_Login = '{$loginSql}' AND C007_Ativo = 'S' LIMIT 2");
 if (!$sql || mysql_num_rows($sql) !== 1) respostaRecuperacao(false, 'Login inválido. Verifique o login informado e tente novamente.');

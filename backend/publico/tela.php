@@ -33,7 +33,7 @@ if (session_status() !== PHP_SESSION_ACTIVE) {
     session_start();
 }
 
-// O login ainda é do Hardness: o fx só lê a sessão dele (docs/adr/0023).
+// A sessão é a do Hardness: a porta grava as chaves e doLegado lê (ADR 0023, ADR 0034).
 $sessao = Sessao::doLegado($_SESSION);
 $temEmpresa = $sessao->temEmpresa();
 $empresa = $sessao->empresa;

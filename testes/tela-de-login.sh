@@ -58,7 +58,7 @@ trap 'rm -f "$corpo" "$cabecalhos"' EXIT
 if ! tempo="$(curl -sS -L --max-time 15 -o "$corpo" -D "$cabecalhos" -w '%{time_total}' "$base/login")"; then
   reclamar "não foi possível abrir $base/login"
 else
-  grep -q "Seja bem-vindo" "$corpo" || reclamar "a resposta não é a tela de login"
+  grep -q "Entrar" "$corpo" || reclamar "a resposta não é a tela de login"
   grep -q 'name="login"' "$corpo" || reclamar "falta o campo de usuário"
   grep -q 'name="senha"' "$corpo" || reclamar "falta o campo de senha"
   grep -q "PHP/8.3" "$cabecalhos" || reclamar "o servidor não é PHP 8.3"
@@ -76,7 +76,7 @@ fi
 
 if ! curl -sS -L --max-time 15 -o "$corpo" "$base/dev_sem_senha"; then
   reclamar "não deu para seguir a URL de administrador"
-elif ! grep -q "Seja bem-vindo" "$corpo"; then
+elif ! grep -q "Entrar" "$corpo" && ! grep -q 'name="senha"' "$corpo"; then
   reclamar "a URL de administrador não voltou para a tela de login"
 fi
 

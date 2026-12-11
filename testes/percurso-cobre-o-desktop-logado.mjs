@@ -197,7 +197,7 @@ try {
   await pagina.locator("#login-password").fill("senha-errada");
   await pagina.locator("#form-login button[type=submit]").click();
   await pagina.locator("#login-erro:not(.hide)").waitFor({ timeout: 20000 });
-  assert.match(await pagina.locator("#login-erro").innerText(), /Usuário ou senha incorretos/, "o erro não ficou no cartão");
+  assert.match(await pagina.locator("#login-erro").innerText(), /Login ou senha inválidos/, "o erro não ficou no cartão");
   assert.equal(await pagina.locator("#login-user").inputValue(), usuario, "o usuário digitado se perdeu");
   await pagina.locator("#ver-senha").click();
   assert.equal(await pagina.locator("#login-password").getAttribute("type"), "text", "o olho não mostrou a senha");

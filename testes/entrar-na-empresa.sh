@@ -136,8 +136,8 @@ fi
 echo "Parando o banco"
 if docker compose stop db >/dev/null; then
   banco_parado=1
-  if ! curl -sS -L --max-time 20 -o "$corpo" "$base/login"; then
-    reclamar "com o banco parado a página não respondeu"
+  if ! curl -sS -L --max-time 20 -o "$corpo" "$base/hardness3/outros/login/"; then
+    reclamar "com o banco parado a porta do Hardness não respondeu"
   elif ! grep -q "Ocorreu um erro ao conectar com banco de dados" "$corpo"; then
     reclamar "com o banco parado a falha não foi explícita"
   elif ! grep -q '[^[:space:]]' "$corpo"; then

@@ -38,18 +38,25 @@ efetivo="$(mktemp)"
 saida="$(mktemp)"
 trap 'restaurar_grade; rm -f "$corpo" "$cabecalhos" "$efetivo" "$saida"' EXIT
 
-echo "Abrindo a tela de login em $base"
+echo "Abrindo a porta do dia a dia em $base"
 if ! curl -sS -L --max-time 15 -o "$corpo" -D "$cabecalhos" -w '%{url_effective}' "$base/login" >"$efetivo"; then
   reclamar "não foi possível abrir $base/login"
 else
-  case "$(cat "$efetivo")" in
-    */hardness3/*) ;;
-    *) reclamar "o login não abriu em /hardness3/: $(cat "$efetivo")" ;;
-  esac
-  grep -q "Seja bem-vindo" "$corpo" || reclamar "a resposta não é a tela de login"
+  grep -q "/fx/porta.js" "$corpo" || reclamar "a porta do dia a dia não é a página React"
   grep -q 'name="login"' "$corpo" || reclamar "falta o campo de usuário"
   grep -q 'name="senha"' "$corpo" || reclamar "falta o campo de senha"
   grep -q "PHP/8.3" "$cabecalhos" || reclamar "o servidor não é PHP 8.3"
+fi
+
+echo "Abrindo a porta do Hardness no endereço dela"
+if ! curl -sS -L --max-time 15 -o "$corpo" -D "$cabecalhos" -w '%{url_effective}' "$base/hardness3/outros/login/" >"$efetivo"; then
+  reclamar "não foi possível abrir a porta do Hardness"
+else
+  case "$(cat "$efetivo")" in
+    */hardness3/*) ;;
+    *) reclamar "a porta do Hardness não abriu em /hardness3/: $(cat "$efetivo")" ;;
+  esac
+  grep -q 'name="senha"' "$corpo" || reclamar "a porta do Hardness não tem o campo de senha"
 fi
 
 echo "Conferindo personalização de outro cliente"
@@ -111,7 +118,7 @@ if [ "$falhou" -eq 0 ]; then
   fi
   if ! curl -sS -L --max-time 15 -o "$corpo" "$base/login"; then
     reclamar "o login não abriu depois de subir de novo"
-  elif ! grep -q "Seja bem-vindo" "$corpo"; then
+  elif ! grep -q "/fx/porta.js" "$corpo"; then
     reclamar "o login mudou depois de subir de novo"
   fi
 fi
