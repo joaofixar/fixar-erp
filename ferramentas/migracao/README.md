@@ -119,7 +119,7 @@ As linhas migradas apontam para tabelas que, na Base, estão vazias. A fotografi
 | D027 | taxa / condição | D024, T002, T003/T005/T007 |
 | D013, D036, D040, D044, D047, D116, D146, D148 | contato, e-commerce, máquina, motivo e outras | movimento |
 | D007, D031, D032 | banco, portador e plano | T002, T015 |
-| C008, T001, T014, T075 | referências do movimento e do produto | vários |
+| C008, T014, T075 (a T001, histórico de estoque, vem só nos lançamentos que a D009 da empresa 1 aponta) | referências do movimento e do produto | vários |
 
 Essa lista é o que se vê nas colunas. Quem fecha a lista é a checagem de órfãos da seção 6, que mostra qualquer tabela que tenha faltado.
 

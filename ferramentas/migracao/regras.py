@@ -62,7 +62,12 @@ producao = {
 }
 # Para o baixar.sh: os conjuntos de pais saem uma vez da produção (a consulta pesada) e os
 # itens saem por lote de pais, pelo índice. {ids} é trocado pela lista de ids do lote.
-CONJUNTOS = {"nota": NOTA, "pedido": PED, "orcamento": ORC}
+# Estoque (T001 é o histórico de lançamentos): o lançamento a que a D009 da empresa aponta
+# (último movimento e preços da loja). O resto do histórico fica; T001_Data_Lancamento não tem índice.
+ESTOQUE = (f"SELECT D009_T001_Id id FROM D009 WHERE D009_C004_Id = {EMP} AND D009_T001_Id > 0 "
+           f"UNION SELECT D009_Preco_Loja_T001_Id FROM D009 WHERE D009_C004_Id = {EMP} AND D009_Preco_Loja_T001_Id > 0 "
+           f"UNION SELECT D009_Preco_Loja_Real_T001_Id FROM D009 WHERE D009_C004_Id = {EMP} AND D009_Preco_Loja_Real_T001_Id > 0")
+CONJUNTOS = {"nota": NOTA, "pedido": PED, "orcamento": ORC, "estoque": ESTOQUE}
 LOTES = [  # tabela, conjunto, molde do WHERE, pais por lote
     ("t007", "nota", "T007_Id IN ({ids})", 500),
     ("t007a", "nota", "T007A_T007_Id IN ({ids})", 500),
@@ -71,6 +76,7 @@ LOTES = [  # tabela, conjunto, molde do WHERE, pais por lote
     ("t006", "pedido", "T006_T005_Id IN ({ids})", 50),
     ("t006a", "pedido", "T006A_T006_Id IN (SELECT T006_Id FROM T006 WHERE T006_T005_Id IN ({ids}))", 200),
     ("t004", "orcamento", "T004_T003_Id IN ({ids})", 100),
+    ("t001", "estoque", "T001_Id IN ({ids})", 2000),
     ("t004a", "orcamento", "T004A_T004_Id IN (SELECT T004_Id FROM T004 WHERE T004_T003_Id IN ({ids}))", 200),
 ]
 with open("conjuntos.tsv", "w", encoding="utf-8", newline="\n") as f:
@@ -88,7 +94,7 @@ INTEIRAS = [
     # apoio
     "c008", "d002", "d003", "d004", "d007", "d013", "d014", "d015", "d021", "d022", "d027", "d031", "d032",
     "d036", "d037", "d040", "d044", "d047", "d058", "d060", "d073", "d082", "d116", "d146", "d148", "d188",
-    "t001", "t014", "t075",
+    "t014", "t075",
 ]
 with open("tabelas-inteiras.txt", "w", encoding="utf-8", newline="\n") as f:
     f.write("\n".join(INTEIRAS) + "\n")
