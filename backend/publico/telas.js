@@ -4,7 +4,7 @@ import {
   Data,
   Intervalo,
   Paginacao
-} from "./telas-chunk-FONILAJQ.js";
+} from "./telas-chunk-UIXLYKIN.js";
 import {
   Abas,
   GrupoDeAbas,
@@ -13,7 +13,7 @@ import {
   PainelDeAba,
   Procura,
   useJanela
-} from "./telas-chunk-62ZLV6F2.js";
+} from "./telas-chunk-OGKOMVBX.js";
 import "./telas-chunk-XOLG7Q67.js";
 import {
   ATALHOS,
@@ -52,7 +52,7 @@ import {
   useMutation,
   useQuery,
   useQueryClient
-} from "./telas-chunk-3UJSCZMD.js";
+} from "./telas-chunk-YSAJBDF3.js";
 import "./telas-chunk-7CXIVOQO.js";
 import "./telas-chunk-GXE63PAK.js";
 import "./telas-chunk-DX7PXALH.js";
@@ -16974,10 +16974,10 @@ function Barra({ rotulo = "Ações", ladoDireito, children }) {
 
 // src/desktop/livres/registro.ts
 var TELAS_LIVRES = {
-  "/fx/etc/auditoria/": () => import("./telas-auditoria-7XNFFUU3.js")
+  "/fx/etc/auditoria/": () => import("./telas-auditoria-T7HXU2UC.js")
 };
 var JANELAS_LIVRES = {
-  "/fx/ven/crm/": () => import("./telas-crm-HNRUVEH5.js")
+  "/fx/ven/crm/": () => import("./telas-crm-IOG4ZW5O.js")
 };
 
 // src/desktop/tela/CelulaEditavel.tsx

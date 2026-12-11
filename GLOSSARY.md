@@ -84,6 +84,14 @@ _Avoid_: Loja Apps, modo IDE
 Pessoa que entra no FX ERP, identificada pelo login.
 _Avoid_: perfil, empresa
 
+**Avatar**:
+A imagem do usuário no shell. Sem imagem, a inicial do login.
+_Avoid_: foto, perfil
+
+**Caixa de e-mail**:
+O endereço e a senha de e-mail do usuário. O servidor é o da Hostinger.
+_Avoid_: SMTP, perfil
+
 **Perfil**:
 Conjunto de permissões de um usuário dentro de uma empresa. O perfil local abre todas as telas do Hardness.
 _Avoid_: usuário, empresa
@@ -95,6 +103,10 @@ _Avoid_: login
 **Shell**:
 O desktop logado em volta da área de trabalho. Reúne a marca, a empresa, o menu, o usuário e as abas.
 _Avoid_: menu, paleta, tema
+
+**Flutuante do usuário**:
+A superfície do shell aberta pelo usuário, com a identidade dele nesta empresa, a densidade e sair.
+_Avoid_: menu, janela
 
 **Tela**:
 O programa de um módulo, na rota dele. Existe fechado.
@@ -117,7 +129,7 @@ Aba que edita um registro.
 _Avoid_: janela, seção
 
 **Janela**:
-O que flutua sobre a aba visível e fecha com ela, ou, sem aba, sobre a área de trabalho até uma aba ocupar essa área.
+O que flutua sobre a área de trabalho. A que uma aba abre fecha com ela. A que o shell abre fica até a pessoa fechar.
 _Avoid_: aba, tela, ficha
 
 **Janela livre**:

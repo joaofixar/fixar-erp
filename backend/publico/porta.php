@@ -4,7 +4,9 @@ header('Content-Type: text/html; charset=utf-8');
 header('X-Robots-Tag: noindex, nofollow', true);
 header('Cache-Control: no-store');
 
-echo <<<'HTML'
+$css = '/fx/porta.css?v=' . filemtime(__DIR__ . '/porta.css');
+$js = '/fx/porta.js?v=' . filemtime(__DIR__ . '/porta.js');
+echo <<<HTML
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -12,7 +14,7 @@ echo <<<'HTML'
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <title>Entrar</title>
-<link rel="stylesheet" href="/fx/porta.css">
+<link rel="stylesheet" href="{$css}">
 <link rel="stylesheet" href="/fx/tema.css">
 </head>
 <body data-fx-passo="12" style="margin:0">
@@ -23,7 +25,7 @@ echo <<<'HTML'
 <button type="submit">Entrar</button>
 </form>
 </div>
-<script src="/fx/porta.js"></script>
+<script src="{$js}"></script>
 </body>
 </html>
 HTML;

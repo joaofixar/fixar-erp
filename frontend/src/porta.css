@@ -1,4 +1,5 @@
-/* A porta do dia a dia. Sai em backend/publico/porta.css, com os componentes do desktop. */
+/* A porta do dia a dia. O desenho mora nas classes tw: de porta.tsx, na camada
+   que o isolamento do desktop preserva. Esta folha só junta o CSS dos componentes. */
 @import "./desktop/desktop.css";
 
 @source "./porta.tsx";

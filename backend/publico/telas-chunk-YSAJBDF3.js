@@ -17183,8 +17183,52 @@ var __iconData6 = {
 __iconData6.node;
 var CircleExclamationPoint = createLucideIcon(__iconData6);
 
-// node_modules/lucide-react/dist/esm/icons/info.mjs
+// node_modules/lucide-react/dist/esm/icons/eye-off.mjs
 var __iconData7 = {
+  name: "eye-off",
+  size: 24,
+  node: [
+    [
+      "path",
+      {
+        d: "M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.8 10.8 0 0 1-1.444 2.49",
+        key: "sschsj"
+      }
+    ],
+    ["path", { d: "M14.084 14.158a3 3 0 0 1-4.242-4.242", key: "151rxh" }],
+    [
+      "path",
+      {
+        d: "M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143",
+        key: "13bj9a"
+      }
+    ],
+    ["path", { d: "m2 2 20 20", key: "1ooewy" }]
+  ]
+};
+__iconData7.node;
+var EyeOff = createLucideIcon(__iconData7);
+
+// node_modules/lucide-react/dist/esm/icons/eye.mjs
+var __iconData8 = {
+  name: "eye",
+  size: 24,
+  node: [
+    [
+      "path",
+      {
+        d: "M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0",
+        key: "1nclc0"
+      }
+    ],
+    ["circle", { cx: "12", cy: "12", r: "3", key: "1v7zrd" }]
+  ]
+};
+__iconData8.node;
+var Eye = createLucideIcon(__iconData8);
+
+// node_modules/lucide-react/dist/esm/icons/info.mjs
+var __iconData9 = {
   name: "info",
   size: 24,
   node: [
@@ -17193,11 +17237,11 @@ var __iconData7 = {
     ["path", { d: "M12 8h.01", key: "e9boi3" }]
   ]
 };
-__iconData7.node;
-var Info = createLucideIcon(__iconData7);
+__iconData9.node;
+var Info = createLucideIcon(__iconData9);
 
 // node_modules/lucide-react/dist/esm/icons/search.mjs
-var __iconData8 = {
+var __iconData10 = {
   name: "search",
   size: 24,
   node: [
@@ -17205,11 +17249,11 @@ var __iconData8 = {
     ["circle", { cx: "11", cy: "11", r: "8", key: "4ej97u" }]
   ]
 };
-__iconData8.node;
-var Search = createLucideIcon(__iconData8);
+__iconData10.node;
+var Search = createLucideIcon(__iconData10);
 
 // node_modules/lucide-react/dist/esm/icons/triangle-exclamation-point.mjs
-var __iconData9 = {
+var __iconData11 = {
   name: "triangle-exclamation-point",
   size: 24,
   node: [
@@ -17225,8 +17269,8 @@ var __iconData9 = {
   ],
   aliases: ["alert-triangle", "triangle-alert"]
 };
-__iconData9.node;
-var TriangleExclamationPoint = createLucideIcon(__iconData9);
+__iconData11.node;
+var TriangleExclamationPoint = createLucideIcon(__iconData11);
 
 // src/desktop/icones.tsx
 var import_jsx_runtime3 = __toESM(require_jsx_runtime(), 1);
@@ -17239,7 +17283,9 @@ var ICONES = {
   erro: CircleExclamationPoint,
   atencao: TriangleExclamationPoint,
   sucesso: CircleCheck,
-  info: Info
+  info: Info,
+  olho: Eye,
+  "olho-fechado": EyeOff
 };
 var DESENHO = "tw:size-icone tw:shrink-0 tw:fill-none tw:stroke-current tw:stroke-2 tw:[stroke-linecap:round] tw:[stroke-linejoin:round]";
 function Icone({ nome, rotulo, className }) {
@@ -24442,7 +24488,7 @@ function TituloDaColuna({ coluna, arraste }) {
           role: modo === "menu" ? "menu" : "group",
           "aria-label": modo === "menu" ? "Ações da coluna " + coluna.rotulo : "Colunas",
           style: { top: lugar.top, left: lugar.left },
-          className: "tw:fixed tw:z-[100000] tw:max-h-[70vh] tw:w-max tw:min-w-44 tw:overflow-auto tw:rounded-md tw:border tw:border-line tw:bg-paper tw:p-1 tw:text-left tw:text-passo tw:font-normal tw:text-ink tw:shadow-flutuante",
+          className: "tw:fixed tw:z-100000 tw:max-h-[70vh] tw:w-max tw:min-w-44 tw:overflow-auto tw:rounded-md tw:border tw:border-line tw:bg-paper tw:p-1 tw:text-left tw:text-passo tw:font-normal tw:text-ink tw:shadow-flutuante",
           children: modo === "menu" ? itens.map((item) => /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(
             ItemDoMenu,
             {
@@ -24609,7 +24655,7 @@ function Grade({
                     "data-fx-marca": temCongelada ? "" : void 0,
                     className: cx(
                       "tw:sticky tw:top-0 tw:w-px tw:border-b tw:border-line tw:bg-header tw:p-(--fx-cabeca)",
-                      temCongelada ? "tw:left-0 tw:z-[4]" : "tw:z-1"
+                      temCongelada ? "tw:left-0 tw:z-4" : "tw:z-1"
                     ),
                     children: /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(
                       Caixa,
@@ -24634,7 +24680,7 @@ function Grade({
                       style: estiloDaColuna(px, coluna.congelada ? marcaPx : void 0),
                       className: cx(
                         "tw:sticky tw:top-0 tw:border-b tw:border-line tw:bg-header tw:p-(--fx-cabeca) tw:font-semibold tw:whitespace-nowrap tw:text-muted",
-                        temCongelada ? coluna.congelada ? "tw:z-[3] tw:border-r tw:border-line" : "tw:z-[2]" : "tw:z-1",
+                        temCongelada ? coluna.congelada ? "tw:z-3 tw:border-r tw:border-line" : "tw:z-2" : "tw:z-1",
                         ALINHAR[coluna.alinhar ?? "esquerda"],
                         coluna.acoes && "tw:relative",
                         coluna.estreita && px === void 0 && "tw:w-px",
@@ -24671,7 +24717,7 @@ function Grade({
                       {
                         className: cx(
                           "tw:w-px tw:border-b tw:border-grid-line tw:p-(--fx-celula) tw:group-hover:bg-hover",
-                          temCongelada && "tw:sticky tw:left-0 tw:z-[1] tw:bg-paper tw:group-aria-selected:bg-accent-soft"
+                          temCongelada && "tw:sticky tw:left-0 tw:z-1 tw:bg-paper tw:group-aria-selected:bg-accent-soft"
                         ),
                         children: /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(
                           Caixa,
@@ -24701,7 +24747,7 @@ function Grade({
                             coluna.estreita && px === void 0 && "tw:whitespace-nowrap",
                             temLargura && px === void 0 && !coluna.estreita && "tw:w-full",
                             px !== void 0 && "tw:overflow-hidden",
-                            coluna.congelada && "tw:sticky tw:z-[1] tw:border-r tw:border-line tw:bg-paper tw:group-aria-selected:bg-accent-soft"
+                            coluna.congelada && "tw:sticky tw:z-1 tw:border-r tw:border-line tw:bg-paper tw:group-aria-selected:bg-accent-soft"
                           ),
                           children: emEdicao ? /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(
                             EditorDaCelula,
@@ -24738,7 +24784,7 @@ function Grade({
                   {
                     className: cx(
                       "tw:sticky tw:bottom-0 tw:border-t tw:border-line tw:bg-header tw:p-(--fx-celula)",
-                      temCongelada && "tw:left-0 tw:z-[4]"
+                      temCongelada && "tw:left-0 tw:z-4"
                     )
                   }
                 ),
@@ -24751,7 +24797,7 @@ function Grade({
                       className: cx(
                         "tw:sticky tw:bottom-0 tw:border-t tw:border-line tw:bg-header tw:p-(--fx-celula) tw:font-medium tw:whitespace-nowrap",
                         ALINHAR[coluna.alinhar ?? "esquerda"],
-                        coluna.congelada && "tw:z-[3] tw:border-r tw:border-line"
+                        coluna.congelada && "tw:z-3 tw:border-r tw:border-line"
                       ),
                       children: coluna.total ?? ""
                     },

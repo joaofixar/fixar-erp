@@ -139,19 +139,7 @@
   .tw\:z-30 {
     z-index: 30;
   }
-  .tw\:z-\[1\] {
-    z-index: 1;
-  }
-  .tw\:z-\[2\] {
-    z-index: 2;
-  }
-  .tw\:z-\[3\] {
-    z-index: 3;
-  }
-  .tw\:z-\[4\] {
-    z-index: 4;
-  }
-  .tw\:z-\[100000\] {
+  .tw\:z-100000 {
     z-index: 100000;
   }
   .tw\:col-span-1 {
@@ -977,6 +965,9 @@
     color: inherit;
     background-color: transparent;
     border-radius: 0;
+  }
+  :where([data-fx-react]) :where(input::-ms-reveal, input::-ms-clear) {
+    display: none;
   }
   :where([data-fx-react]) :where(button) {
     cursor: default;

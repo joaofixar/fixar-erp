@@ -76,6 +76,7 @@ O desktop tem uma identidade só, o vocabulário Papéis (ADR 0010), e ela mora 
 
 - Cor, tipo, raio, sombra e espaçamento saem do `@theme` em `frontend/src/tokens.css` (ADR 0009). A densidade sai de `body[data-fx-passo]` em `frontend/src/tema.css`.
 - Componente e tela leem o token. Hex, tamanho de fonte ou sombra escritos no lugar são defeito de revisão.
+- A classe `tw:` é a forma canônica que o serviço do Tailwind sugere (`suggestCanonicalClasses`). Valor arbitrário só quando essa forma não existe. A regra do editor está em `.cursor/rules/classes-tailwind.mdc`.
 - Token novo entra no `@theme` com nome de papel (`--color-danger`), e a aparência fica no valor.
 
 ### Componentes do desktop

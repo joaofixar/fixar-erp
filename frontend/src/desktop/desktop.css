@@ -59,6 +59,11 @@
     border-radius: 0;
   }
 
+  /* O Edge desenha o próprio olho no campo de senha. Quem mostra a senha é o controle do componente. */
+  :where([data-fx-react]) :where(input::-ms-reveal, input::-ms-clear) {
+    display: none;
+  }
+
   :where([data-fx-react]) :where(button) {
     cursor: default;
   }

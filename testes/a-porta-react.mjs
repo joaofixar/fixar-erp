@@ -108,7 +108,7 @@ try {
   assert.equal(await pagina.locator("#login-user").inputValue(), usuario);
   assert.equal(await pagina.getByLabel("Empresa").count(), 0, "uma recusa de senha pediu a empresa");
 
-  await pagina.getByRole("button", { name: "Esqueci a senha" }).click();
+  await pagina.getByRole("button", { name: "Esqueceu a senha?" }).click();
   await pagina.locator("#esqueci-login").fill("login-que-nao-existe");
   await pagina.getByRole("button", { name: "Enviar" }).click();
   await pagina.getByText("Login inválido").waitFor();

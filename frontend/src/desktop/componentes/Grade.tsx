@@ -523,7 +523,7 @@ function TituloDaColuna({ coluna, arraste }: { coluna: ColunaDaGrade; arraste?: 
             role={modo === "menu" ? "menu" : "group"}
             aria-label={modo === "menu" ? "Ações da coluna " + coluna.rotulo : "Colunas"}
             style={{ top: lugar.top, left: lugar.left }}
-            className="tw:fixed tw:z-[100000] tw:max-h-[70vh] tw:w-max tw:min-w-44 tw:overflow-auto tw:rounded-md tw:border tw:border-line tw:bg-paper tw:p-1 tw:text-left tw:text-passo tw:font-normal tw:text-ink tw:shadow-flutuante"
+            className="tw:fixed tw:z-100000 tw:max-h-[70vh] tw:w-max tw:min-w-44 tw:overflow-auto tw:rounded-md tw:border tw:border-line tw:bg-paper tw:p-1 tw:text-left tw:text-passo tw:font-normal tw:text-ink tw:shadow-flutuante"
           >
             {modo === "menu"
               ? itens.map((item) => (
@@ -700,7 +700,7 @@ export function Grade({
                 data-fx-marca={temCongelada ? "" : undefined}
                 className={cx(
                   "tw:sticky tw:top-0 tw:w-px tw:border-b tw:border-line tw:bg-header tw:p-(--fx-cabeca)",
-                  temCongelada ? "tw:left-0 tw:z-[4]" : "tw:z-1",
+                  temCongelada ? "tw:left-0 tw:z-4" : "tw:z-1",
                 )}
               >
                 <Caixa
@@ -731,7 +731,7 @@ export function Grade({
                 style={estiloDaColuna(px, coluna.congelada ? marcaPx : undefined)}
                 className={cx(
                   "tw:sticky tw:top-0 tw:border-b tw:border-line tw:bg-header tw:p-(--fx-cabeca) tw:font-semibold tw:whitespace-nowrap tw:text-muted",
-                  temCongelada ? (coluna.congelada ? "tw:z-[3] tw:border-r tw:border-line" : "tw:z-[2]") : "tw:z-1",
+                  temCongelada ? (coluna.congelada ? "tw:z-3 tw:border-r tw:border-line" : "tw:z-2") : "tw:z-1",
                   ALINHAR[coluna.alinhar ?? "esquerda"],
                   coluna.acoes && "tw:relative",
                   coluna.estreita && px === undefined && "tw:w-px",
@@ -766,7 +766,7 @@ export function Grade({
                 <td
                   className={cx(
                     "tw:w-px tw:border-b tw:border-grid-line tw:p-(--fx-celula) tw:group-hover:bg-hover",
-                    temCongelada && "tw:sticky tw:left-0 tw:z-[1] tw:bg-paper tw:group-aria-selected:bg-accent-soft",
+                    temCongelada && "tw:sticky tw:left-0 tw:z-1 tw:bg-paper tw:group-aria-selected:bg-accent-soft",
                   )}
                 >
                   <Caixa
@@ -794,7 +794,7 @@ export function Grade({
                     coluna.estreita && px === undefined && "tw:whitespace-nowrap",
                     temLargura && px === undefined && !coluna.estreita && "tw:w-full",
                     px !== undefined && "tw:overflow-hidden",
-                    coluna.congelada && "tw:sticky tw:z-[1] tw:border-r tw:border-line tw:bg-paper tw:group-aria-selected:bg-accent-soft",
+                    coluna.congelada && "tw:sticky tw:z-1 tw:border-r tw:border-line tw:bg-paper tw:group-aria-selected:bg-accent-soft",
                   )}
                 >
                   {emEdicao ? (
@@ -832,7 +832,7 @@ export function Grade({
                 <td
                   className={cx(
                     "tw:sticky tw:bottom-0 tw:border-t tw:border-line tw:bg-header tw:p-(--fx-celula)",
-                    temCongelada && "tw:left-0 tw:z-[4]",
+                    temCongelada && "tw:left-0 tw:z-4",
                   )}
                 />
               )}
@@ -845,7 +845,7 @@ export function Grade({
                   className={cx(
                     "tw:sticky tw:bottom-0 tw:border-t tw:border-line tw:bg-header tw:p-(--fx-celula) tw:font-medium tw:whitespace-nowrap",
                     ALINHAR[coluna.alinhar ?? "esquerda"],
-                    coluna.congelada && "tw:z-[3] tw:border-r tw:border-line",
+                    coluna.congelada && "tw:z-3 tw:border-r tw:border-line",
                   )}
                 >
                   {coluna.total ?? ""}

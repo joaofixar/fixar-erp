@@ -1,0 +1,23 @@
+---
+description: Classes tw: na forma canônica que o Tailwind sugere
+globs: frontend/**/*.{tsx,ts,css}
+alwaysApply: false
+---
+
+# Classes Tailwind
+
+Uma classe `tw:` é a forma canônica que o serviço de linguagem do Tailwind devolveria (`suggestCanonicalClasses`). Antes de gravar um valor entre colchetes, confira se a escala ou o token já tem utility.
+
+Valor arbitrário fica só para a medida que não tem forma canônica.
+
+```
+tw:w-[148px]                          tw:w-37
+tw:mb-[18px]                          tw:mb-4.5
+tw:leading-[18px]                     tw:leading-4.5
+tw:z-[2]                              tw:z-2
+tw:max-w-[var(--tw-container-cartao)] tw:max-w-(--tw-container-cartao)
+tw:[background-size:28px_28px]        tw:bg-size-[28px_28px]
+tw:[&_[role=combobox]]:h-controle     tw:**:[[role=combobox]]:h-controle
+```
+
+Tamanho de fonte que repete um token de `frontend/src/tokens.css` usa o token (`tw:text-cromado`), não o par `tw:text-[13px] tw:leading-[18px]`. O critério de revisão está em `CODING_STANDARDS.md`.
