@@ -115,6 +115,8 @@ type Props = {
   aoEscolher?: (linha: { chave: string; titulo: string }) => void;
   // A fonte e o hóspede de outra tela, pela rota. O item com rota monta essa tela no miolo.
   outraTela?: (rota: string) => { fonte: Fonte; hospede?: Hospede };
+  // Já está no miolo de uma faixa. A folga da página inteira não entra de novo.
+  naFaixa?: boolean;
 };
 
 // A principal diz quais abas a tela tem. Cada aba carrega quando é aberta pela primeira vez e
@@ -145,7 +147,7 @@ function FaixaDaLista(props: Props) {
     setAtual(id);
     setAbertas((antes) => (antes.includes(id) ? antes : [...antes, id]));
   }
-  if (abas.length < 2) return <ListaDaAba {...props} aba="" />;
+  if (abas.length < 2) return <ListaDaAba {...props} aba="" naAba={props.naFaixa === true} />;
   return (
     <div data-fx-react="" className="tw:flex tw:h-full tw:min-h-0 tw:flex-col tw:bg-paper tw:px-2 tw:pt-2">
       <Abas
@@ -183,7 +185,9 @@ function TelaMontadaDaFaixa({
   tomarFoco?: boolean;
 }) {
   if (TELAS_LIVRES[rota]) return <TelaLivre rota={rota} fonte={tela.fonte} hospede={tela.hospede} />;
-  return <TelaDeLista fonte={tela.fonte} hospede={tela.hospede} janelas={janelas} outraTela={outraTela} tomarFoco={tomarFoco} />;
+  return (
+    <TelaDeLista fonte={tela.fonte} hospede={tela.hospede} janelas={janelas} outraTela={outraTela} tomarFoco={tomarFoco} naFaixa />
+  );
 }
 
 // A ordenação e o restaurar trocam as linhas. A próxima abertura usa outro número na chave
@@ -562,7 +566,7 @@ function ListaDaAba({ fonte, aba = "", naAba = false, selo, tomarFoco = true, ho
 
   if (!lista || !vigente) {
     return (
-      <div data-fx-react="" aria-busy={carregando} className="tw:flex tw:h-full tw:flex-col tw:gap-2 tw:bg-paper tw:p-3">
+      <div data-fx-react="" aria-busy={carregando} className={"tw:flex tw:h-full tw:flex-col tw:gap-2 tw:bg-paper " + (naAba ? "tw:pb-1" : "tw:p-3")}>
         {falha ? (
           <>
             <Aviso tom="erro">{falha}</Aviso>

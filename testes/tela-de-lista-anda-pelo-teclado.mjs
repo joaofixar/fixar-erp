@@ -273,6 +273,35 @@ test("o atalho de CSV não trava o resto da lista", async () => {
   }
 });
 
+test("a outra tela na faixa usa a mesma folga da lista da aba", async () => {
+  const { pagina, erros, fechar } = await abrir("/?tela=faixa");
+  try {
+    await linhas(pagina).first().waitFor();
+    const folga = () =>
+      pagina.evaluate(() => {
+        const lista = [...document.querySelectorAll("[data-fx-tela-de-lista]")].find((el) => el.getClientRects().length > 0);
+        const estilo = getComputedStyle(lista);
+        const painel = lista.closest("[role='tabpanel']");
+        const barra = lista.querySelector("button");
+        return {
+          padding: [estilo.paddingTop, estilo.paddingRight, estilo.paddingBottom, estilo.paddingLeft].join(" "),
+          topo: Math.round(barra.getBoundingClientRect().top - painel.getBoundingClientRect().top),
+          esquerda: Math.round(barra.getBoundingClientRect().left - painel.getBoundingClientRect().left),
+        };
+      });
+    const principal = await folga();
+    await pagina.getByRole("tab", { name: "Inativas", exact: true }).click();
+    await pagina.locator("[data-fx-tela-de-lista][aria-label='Inativas']:visible").waitFor();
+    assert.deepEqual(await folga(), principal, "a outra lista da mesma tela mudou a folga");
+    await pagina.getByRole("tab", { name: "Marcas", exact: true }).click();
+    await pagina.locator("[data-fx-tela-de-lista][aria-label='Marcas']:visible").waitFor();
+    assert.deepEqual(await folga(), principal, "a outra tela na faixa ficou com margem maior");
+    assert.deepEqual(erros, []);
+  } finally {
+    await fechar();
+  }
+});
+
 test("o botão da lista traz o item da faixa", async () => {
   const { pagina, erros, fechar } = await abrir("/?tela=faixa");
   try {

@@ -17468,7 +17468,7 @@ function FaixaDaLista(props) {
     setAtual(id);
     setAbertas((antes) => antes.includes(id) ? antes : [...antes, id]);
   }
-  if (abas.length < 2) return /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(ListaDaAba, { ...props, aba: "" });
+  if (abas.length < 2) return /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(ListaDaAba, { ...props, aba: "", naAba: props.naFaixa === true });
   return /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("div", { "data-fx-react": "", className: "tw:flex tw:h-full tw:min-h-0 tw:flex-col tw:bg-paper tw:px-2 tw:pt-2", children: /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(
     Abas,
     {
@@ -17492,7 +17492,7 @@ function TelaMontadaDaFaixa({
   tomarFoco
 }) {
   if (TELAS_LIVRES[rota]) return /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(TelaLivre, { rota, fonte: tela.fonte, hospede: tela.hospede });
-  return /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(TelaDeLista, { fonte: tela.fonte, hospede: tela.hospede, janelas, outraTela, tomarFoco });
+  return /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(TelaDeLista, { fonte: tela.fonte, hospede: tela.hospede, janelas, outraTela, tomarFoco, naFaixa: true });
 }
 var versaoDaLista = /* @__PURE__ */ new Map();
 function versaoAtual(fonte, aba) {
@@ -17804,7 +17804,7 @@ function ListaDaAba({ fonte, aba = "", naAba = false, selo, tomarFoco = true, ho
     getCoreRowModel: getCoreRowModel()
   });
   if (!lista || !vigente) {
-    return /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("div", { "data-fx-react": "", "aria-busy": carregando, className: "tw:flex tw:h-full tw:flex-col tw:gap-2 tw:bg-paper tw:p-3", children: falha ? /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)(import_jsx_runtime9.Fragment, { children: [
+    return /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("div", { "data-fx-react": "", "aria-busy": carregando, className: "tw:flex tw:h-full tw:flex-col tw:gap-2 tw:bg-paper " + (naAba ? "tw:pb-1" : "tw:p-3"), children: falha ? /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)(import_jsx_runtime9.Fragment, { children: [
       /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Aviso, { tom: "erro", children: falha }),
       /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("div", { children: consulta2.error instanceof SessaoTerminada ? /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Botao, { variante: "primario", onClick: () => window.location.assign("/login"), children: "Entrar de novo" }) : /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Botao, { onClick: atualizar, children: "Tentar de novo" }) })
     ] }) : /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("p", { className: "tw:text-muted", children: "Carregando…" }) });
