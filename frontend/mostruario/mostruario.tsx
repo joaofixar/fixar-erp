@@ -530,8 +530,8 @@ function Moldura({ titulo, children, alta = false }: { titulo: string; children:
         data-fx-moldura=""
         className={
           alta
-            ? "tw:h-[42rem] tw:overflow-hidden tw:rounded-lg tw:border tw:border-line"
-            : "tw:h-[30rem] tw:overflow-hidden tw:rounded-lg tw:border tw:border-line"
+            ? "tw:h-168 tw:overflow-hidden tw:rounded-lg tw:border tw:border-line"
+            : "tw:h-120 tw:overflow-hidden tw:rounded-lg tw:border tw:border-line"
         }
       >
         {children}
