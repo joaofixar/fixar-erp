@@ -17588,7 +17588,7 @@ function ListaDaAba({ fonte, aba = "", naAba = false, selo, tomarFoco = true, ho
   }
   const vigente = arranjo ?? (lista ? arranjoInicial(lista) : null);
   const ordemEmUso = mexeu.current ? vigente?.ordem ?? "" : ordemPedida ?? (vigente?.ordem || lista?.ordem || "");
-  const carregando = consulta2.isFetching;
+  const carregando = consulta2.isFetching || consulta2.isPlaceholderData;
   const falha = consulta2.error ? mensagemDe(consulta2.error) : "";
   const atualizar = () => void consulta2.refetch();
   const [retomadas, setRetomadas] = React8.useState(0);
@@ -18104,7 +18104,13 @@ function FormularioAoLado({ fonte, chave, aoTerminar }) {
   const [erros, setErros] = React9.useState({});
   const [geral, setGeral] = React9.useState("");
   const [gravando, setGravando] = React9.useState(false);
+  const [comandoAberto, setComandoAberto] = React9.useState(null);
+  const [abaDoArquivo, setAbaDoArquivo] = React9.useState(null);
+  const [suja, setSuja] = React9.useState(false);
   const dados = consulta2.data;
+  React9.useEffect(() => {
+    setSuja(false);
+  }, [chave]);
   async function gravar(evento) {
     evento.preventDefault();
     if (!dados || gravando) return;
@@ -18125,6 +18131,14 @@ function FormularioAoLado({ fonte, chave, aoTerminar }) {
     setGravando(false);
   }
   const podeGravar = dados?.gravar.permitido ?? false;
+  function concluirComando(outra) {
+    setAbaDoArquivo(null);
+    setComandoAberto(null);
+    if (outra === "") {
+      void guardado2.invalidateQueries({ queryKey: GUARDADO.lista(fonte) });
+      aoTerminar();
+    }
+  }
   return /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)(
     "section",
     {
@@ -18141,12 +18155,30 @@ function FormularioAoLado({ fonte, chave, aoTerminar }) {
                 campo,
                 fonte,
                 exigir: false,
-                aoMudar: () => setErros(({ [campo.id]: _corrigido, ...outros }) => outros)
+                aoMudar: () => {
+                  setSuja(true);
+                  setErros(({ [campo.id]: _corrigido, ...outros }) => outros);
+                }
               }
             ) }, campo.id)
           ),
+          chave && dados.comandos && dados.comandos.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("div", { role: "group", "aria-label": "Ações", className: "tw:flex tw:flex-wrap tw:gap-1.5", children: dados.comandos.map((comando) => /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(
+            Botao,
+            {
+              type: "button",
+              variante: comando.perigo ? "perigo" : "padrao",
+              disabled: !comando.permitido.permitido || suja,
+              motivo: suja ? "Grave ou descarte as alterações antes." : comando.permitido.motivo,
+              onClick: () => {
+                setAbaDoArquivo(reservarAbaDoComando(comando));
+                setComandoAberto(comando);
+              },
+              children: comando.rotulo
+            },
+            comando.nome
+          )) }),
           /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("div", { className: "tw:flex tw:justify-end tw:gap-1.5", children: [
-            chave && /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(Botao, { onClick: aoTerminar, children: "Cancelar" }),
+            chave && /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(Botao, { type: "button", onClick: aoTerminar, children: "Cancelar" }),
             /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(
               Botao,
               {
@@ -18159,7 +18191,21 @@ function FormularioAoLado({ fonte, chave, aoTerminar }) {
               }
             )
           ] })
-        ] })
+        ] }),
+        /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(
+          JanelaDoComando,
+          {
+            fonte,
+            chave: dados?.chave ?? chave,
+            abaDoArquivo,
+            comando: comandoAberto,
+            aoFechar: () => {
+              setAbaDoArquivo(null);
+              setComandoAberto(null);
+            },
+            aoConcluir: concluirComando
+          }
+        )
       ]
     }
   );

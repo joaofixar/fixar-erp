@@ -50,6 +50,8 @@ function limpar() {
   arquivos.length = 0;
   banco(
     "DELETE FROM T140 WHERE T140_Certificadora = 'PROVA FX CERT';"
+      + "DELETE FROM D087 WHERE D087_Descricao LIKE 'PROVA FX DOC%';"
+      + "DELETE FROM T007 WHERE T007_Numero_Protocolo_Nfe = 'FXPROVA9001';"
       + "DELETE FROM D082 WHERE D082_Marca LIKE 'PROVA FX %';"
       + "DELETE FROM D024 WHERE D024_Nome_Empresa LIKE 'PROVA FX LUPA %';"
       + "DELETE FROM C008 WHERE C008_Tipo LIKE 'PROVA FX %';"
@@ -92,6 +94,35 @@ function preparar() {
   writeFileSync(pdf, PDF);
   writeFileSync(png, PNG);
   arquivos.push(pdf, png);
+
+  const cliente = banco("SELECT D024_Id FROM D024 WHERE D024_Nome_Empresa = 'PROVA FX LUPA UM' LIMIT 1");
+  if (!/^\d+$/.test(cliente)) throw new Error("o fornecedor de prova não tem id");
+  banco(
+    "INSERT INTO D087 (D087_D024_Id, D087_Nome_Arquivo, D087_Descricao) VALUES"
+      + " (" + cliente + ", 'prova-doc.txt', 'PROVA FX DOC'),"
+      + " (" + cliente + ", '', 'PROVA FX DOC VAZIO')",
+  );
+  const docId = banco(
+    "SELECT D087_Id FROM D087 WHERE D087_Descricao = 'PROVA FX DOC' AND D087_D024_Id = " + cliente + " LIMIT 1",
+  );
+  if (!/^\d+$/.test(docId)) throw new Error("o documento de prova não tem id");
+  const pastaDoc = join(raiz, "src", "hardness3", "dados_usuarios", "fixar", "documentos", "D024_" + cliente.padStart(5, "0"));
+  mkdirSync(pastaDoc, { recursive: true });
+  const doc = join(pastaDoc, docId + ".txt");
+  writeFileSync(doc, "prova fx documento\n");
+  arquivos.push(doc);
+
+  banco(
+    "INSERT INTO T007 (T007_C004_Id, T007_Numero_Controle, T007_Serie, T007_Flag_Indicador_Presenca,"
+      + " T007_Numero_Nota_Fiscal, T007_Numero_Protocolo_Nfe, T007_Data_Emissao, T007_Codigo_CFOP,"
+      + " T007_Flag_ACP, T007_Flag_SCAN, T007_Flag_Cancelada, T007_Cliente_Razao)"
+      + " VALUES (1, 'FX', '1', '1', 'FX9001', 'FXPROVA9001', '2026-12-11', '5.102', '6', 'N', 'N', 'PROVA FX XML')",
+  );
+  const pastaXml = join(raiz, "src", "hardness", "dados_usuarios", "fixar", "nfe", "xml", "autorizado", "2026-12");
+  mkdirSync(pastaXml, { recursive: true });
+  const xml = join(pastaXml, "FXPROVA9001.xml");
+  writeFileSync(xml, "<nfe>prova</nfe>");
+  arquivos.push(xml);
   return ids;
 }
 
@@ -574,8 +605,9 @@ test("recursos da tela genérica no desktop", { timeout: 300000 }, async (t) => 
       pagina.off("response", ouvir);
     }
 
-    await campoDoFiltro(escolha, "Nome").fill("LUPA DOIS");
-    await pagina.keyboard.press("Enter");
+    const nomeDaLupa = campoDoFiltro(escolha, "Nome");
+    await nomeDaLupa.fill("LUPA DOIS");
+    await nomeDaLupa.press("Enter");
     await ate(async () => {
       const ativo = await pagina.evaluate(() => document.activeElement?.closest("tbody tr")?.textContent ?? "");
       return ativo.includes("LUPA DOIS");
@@ -619,8 +651,9 @@ test("recursos da tela genérica no desktop", { timeout: 300000 }, async (t) => 
 
     await lupaDoFiltro().getByRole("button", { name: "Escolher Fornecedor", exact: true }).click();
     await escolhaDoFiltro.locator("[data-fx-tela-de-lista]").waitFor();
-    await campoDoFiltro(escolhaDoFiltro, "Nome").fill("LUPA DOIS");
-    await pagina.keyboard.press("Enter");
+    const nomeDoFiltro = campoDoFiltro(escolhaDoFiltro, "Nome");
+    await nomeDoFiltro.fill("LUPA DOIS");
+    await nomeDoFiltro.press("Enter");
     await ate(async () => {
       const ativo = await pagina.evaluate(() => document.activeElement?.closest("tbody tr")?.textContent ?? "");
       return ativo.includes("LUPA DOIS");
@@ -690,6 +723,19 @@ test("recursos da tela genérica no desktop", { timeout: 300000 }, async (t) => 
   });
 
   await t.test("o comando entrega o arquivo", async () => {
+    // A prova da lupa divide a mesma página. O que ela deixou aberto não entra nesta.
+    for (let i = 0; i < 4 && (await pagina.getByRole("dialog").count()) > 0; i += 1) {
+      await pagina.keyboard.press("Escape");
+      await pagina.waitForTimeout(150);
+    }
+    const descartar = pagina.getByRole("button", { name: "Descartar e fechar" });
+    if (await descartar.isVisible().catch(() => false)) await descartar.click();
+    const fecharFicha = ficha().getByRole("button", { name: /^Fechar/ });
+    if (await fecharFicha.isVisible().catch(() => false)) {
+      await fecharFicha.click();
+      if (await descartar.isVisible().catch(() => false)) await descartar.click();
+      await ficha().waitFor({ state: "hidden", timeout: 5000 }).catch(() => {});
+    }
     await abrirCertificados();
     await campoDoFiltro(lista(), "Certificadora").fill("PROVA FX CERT");
     await lista().getByRole("button", { name: "Filtrar", exact: true }).click();
@@ -768,6 +814,121 @@ test("recursos da tela genérica no desktop", { timeout: 300000 }, async (t) => 
     await pagina.getByRole("button", { name: "Cancelar", exact: true }).click();
     await ficha().getByRole("button", { name: /^Fechar/ }).click();
     await ficha().waitFor({ state: "hidden" });
+
+    await abrirNoGrupo("Cadastros", "Fornecedores", "Fornecedores");
+    await campoDoFiltro(lista(), "Nome").fill("PROVA FX LUPA UM");
+    await lista().getByRole("button", { name: "Filtrar", exact: true }).click();
+    await lista().locator("tbody tr").filter({ hasText: "PROVA FX LUPA UM" }).click();
+    await ficha().waitFor({ timeout: 20000 });
+    await ficha().getByRole("tab", { name: "Documentos", exact: true }).click();
+    const documentos = ficha().locator("[data-fx-tela-de-lista][aria-label='Documentos']");
+    await documentos.waitFor();
+    await semCarga();
+    await documentos.locator("tbody tr").filter({ hasText: "prova-doc.txt" }).click();
+    const alterar = ficha().getByRole("region", { name: "Alterar registro" });
+    const abrirDocumento = alterar.getByRole("button", { name: "Abrir arquivo", exact: true });
+    await abrirDocumento.waitFor();
+
+    const downloadDoc = pagina.context().waitForEvent("download", { timeout: 15000 });
+    const popupDoc = pagina.waitForEvent("popup", { timeout: 15000 });
+    const respostaDoc = respostaCom("/arquivo/");
+    await abrirDocumento.click();
+    const janelaDoc = await popupDoc;
+    const httpDoc = await respostaDoc;
+    assert.equal(httpDoc.status(), 200);
+    assert.match(httpDoc.headers()["content-disposition"] ?? "", /attachment/);
+    assert.match(httpDoc.headers()["content-disposition"] ?? "", /prova-doc\.txt/);
+    const arquivoDoc = await downloadDoc;
+    assert.equal(arquivoDoc.suggestedFilename(), "prova-doc.txt");
+    assert.equal(readFileSync(await arquivoDoc.path(), "utf8"), "prova fx documento\n");
+    const rotaDoc = httpDoc.url();
+    await janelaDoc.close().catch(() => {});
+
+    const downloadDoc2 = pagina.context().waitForEvent("download", { timeout: 15000 });
+    const popupDoc2 = pagina.waitForEvent("popup", { timeout: 15000 });
+    const respostaDoc2 = respostaCom("/arquivo/");
+    await abrirDocumento.click();
+    const janelaDoc2 = await popupDoc2;
+    const httpDoc2 = await respostaDoc2;
+    assert.notEqual(httpDoc2.url(), rotaDoc, "pedir o documento de novo reaproveitou o endereço");
+    assert.equal((await downloadDoc2).suggestedFilename(), "prova-doc.txt");
+    await janelaDoc2.close().catch(() => {});
+    const docDeNovo = await pagina.evaluate(async (url) => {
+      const repetida = await fetch(url);
+      return repetida.status;
+    }, rotaDoc);
+    assert.equal(docDeNovo, 404);
+
+    await documentos.locator("tbody tr").filter({ hasText: "PROVA FX DOC VAZIO" }).click();
+    const alterarVazio = ficha().getByRole("region", { name: "Alterar registro" });
+    let popupsDoc = 0;
+    const contarDoc = () => {
+      popupsDoc += 1;
+    };
+    pagina.on("popup", contarDoc);
+    await alterarVazio.getByRole("button", { name: "Abrir arquivo", exact: true }).click();
+    const falhaDoDocumento = pagina.getByRole("dialog", { name: "Abrir arquivo" });
+    await falhaDoDocumento.getByText("Arquivo não encontrado. Por favor, contate o suporte tecnico.").waitFor();
+    assert.ok(popupsDoc <= 1, "a falha do documento abriu o arquivo");
+    pagina.off("popup", contarDoc);
+    await falhaDoDocumento.getByRole("button", { name: "Cancelar", exact: true }).click();
+    await ficha().getByRole("button", { name: /^Fechar/ }).click();
+    await ficha().waitFor({ state: "hidden" });
+
+    await pagina.evaluate(() => {
+      abrirJanela(false, divIdRootAberto(), "", menuId("xmlnfe"), "Exportar XML NF-e", ".: Exportar XML NF-e :.", "/fx/fis/xmlnfe/", "", "auto", false, "center");
+    });
+    await pagina.locator("[data-fx-tela-de-lista][aria-label='Notas emitidas']:visible").waitFor({ timeout: 20000 });
+    await semCarga();
+    await lista().getByRole("button", { name: "Exportar XML", exact: true }).click();
+    const exportacao = pagina.getByRole("dialog", { name: "Exportar XML", exact: true });
+    await exportacao.waitFor();
+    let popupsXml = 0;
+    const downloadsXml = [];
+    const contarXml = () => {
+      popupsXml += 1;
+    };
+    const guardarDownload = (arquivo) => {
+      downloadsXml.push(arquivo);
+    };
+    pagina.on("popup", contarXml);
+    pagina.context().on("download", guardarDownload);
+    await exportacao.getByRole("button", { name: "Continuar", exact: true }).click();
+    await exportacao.getByText("Preencha este campo.").first().waitFor();
+    assert.ok(popupsXml <= 1, "a exportação vazia abriu o arquivo");
+    assert.equal(downloadsXml.length, 0, "a exportação vazia baixou um arquivo");
+    pagina.off("popup", contarXml);
+    pagina.context().off("download", guardarDownload);
+
+    const dataInicial = exportacao.getByLabel("Data inicial");
+    const dataFinal = exportacao.getByLabel("Data final");
+    await dataInicial.fill("11/12/2026");
+    await dataInicial.press("Tab");
+    await dataFinal.fill("11/12/2026");
+    await dataFinal.press("Tab");
+    const enviado = await exportacao.locator("form").evaluate((form) => Object.fromEntries(new FormData(form).entries()));
+    assert.equal(enviado.inicio, "2026-12-11", "a data inicial não entrou no envio: " + JSON.stringify(enviado));
+    assert.equal(enviado.fim, "2026-12-11", "a data final não entrou no envio: " + JSON.stringify(enviado));
+    assert.equal(enviado.empresa, "1", "a empresa da sessão não entrou no envio: " + JSON.stringify(enviado));
+    const downloadXml = pagina.context().waitForEvent("download", { timeout: 20000 });
+    const popupXml = pagina.waitForEvent("popup", { timeout: 20000 });
+    const respostaXml = respostaCom("/arquivo/");
+    await exportacao.getByRole("button", { name: "Continuar", exact: true }).click();
+    const janelaXml = await popupXml;
+    const httpXml = await respostaXml;
+    assert.equal(httpXml.status(), 200);
+    assert.match(httpXml.headers()["content-type"] ?? "", /application\/zip/);
+    assert.match(httpXml.headers()["content-disposition"] ?? "", /attachment/);
+    const arquivoXml = await downloadXml;
+    assert.equal(arquivoXml.suggestedFilename(), "11_12_2026_a_11_12_2026_Empresa_1_UF_.zip");
+    assert.equal(readFileSync(await arquivoXml.path()).subarray(0, 2).toString(), "PK");
+    const rotaXml = httpXml.url();
+    await janelaXml.close().catch(() => {});
+    const xmlDeNovo = await pagina.evaluate(async (url) => {
+      const repetida = await fetch(url);
+      return repetida.status;
+    }, rotaXml);
+    assert.equal(xmlDeNovo, 404, "o zip servido uma vez abriu de novo");
   });
 
   await t.test("a lista sai em CSV e PDF", async () => {

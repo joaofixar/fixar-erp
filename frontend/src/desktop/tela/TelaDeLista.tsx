@@ -315,12 +315,14 @@ function ListaDaAba({ fonte, aba = "", naAba = false, selo, tomarFoco = true, ho
   }
   const vigente = arranjo ?? (lista ? arranjoInicial(lista) : null);
   const ordemEmUso = mexeu.current ? (vigente?.ordem ?? "") : (ordemPedida ?? (vigente?.ordem || lista?.ordem || ""));
-  const carregando = consulta.isFetching;
+  // A página anterior fica no lugar enquanto a nova não chega. Ela não conta como chegada:
+  // senão o Enter do filtro gasta a ida à grade na lista vazia que ainda está na tela.
+  const carregando = consulta.isFetching || consulta.isPlaceholderData;
   const falha = consulta.error ? mensagemDe(consulta.error) : "";
   const atualizar = () => void consulta.refetch();
 
-  // O foco anda depois que as linhas novas estão na página. Sem linha, vai para o filtro: a
-  // tela continua em uso e os atalhos dela continuam valendo.
+  // O foco anda depois que as linhas novas estão na página. Sem linha nessa página, vai
+  // para o filtro: a tela continua em uso e os atalhos dela continuam valendo.
   const [retomadas, setRetomadas] = React.useState(0);
   React.useEffect(() => {
     if (carregando || !lista) return;

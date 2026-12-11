@@ -84,7 +84,15 @@ function filhaDeExemplo(rota: string, titulo: string, contatos: Contato[]): Font
     async formulario(chave: string) {
       await espera(80);
       const contato = contatos.find((item) => String(item.id) === chave);
-      return { chave, campos: [{ id: "nome", rotulo: "Nome", tipo: "texto", valor: contato?.nome ?? "", obrigatorio: true, maiusculas: true }], gravar: { permitido: true } };
+      return {
+        chave,
+        campos: [{ id: "nome", rotulo: "Nome", tipo: "texto", valor: contato?.nome ?? "", obrigatorio: true, maiusculas: true }],
+        gravar: { permitido: true },
+        // No formulário ao lado, o comando do registro entrega o arquivo. A janela não leva comando.
+        ...(titulo === "E-mails" && chave
+          ? { comandos: [{ nome: "abrir", rotulo: "Abrir arquivo", permitido: { permitido: true } }] }
+          : {}),
+      };
     },
     exportar(formato) {
       return arquivoDeExemplo(
@@ -93,6 +101,13 @@ function filhaDeExemplo(rota: string, titulo: string, contatos: Contato[]): Font
         ["Id", "Nome"],
         contatos.map((contato) => [String(contato.id), contato.nome]),
       );
+    },
+    async comando(nome: string, chave: string): Promise<Gravacao> {
+      await espera(120);
+      if (nome !== "abrir") return { ok: false, geral: "Comando desconhecido." };
+      const contato = contatos.find((item) => String(item.id) === chave);
+      if (!contato) return { ok: false, geral: "Arquivo não encontrado. Por favor, contate o suporte tecnico." };
+      return { ok: true, chave, arquivo: { nome: contato.nome + ".txt", rota: rotaDeExemplo(contato.nome + "\n") } };
     },
     async gravar(chave: string, dados: FormData): Promise<Gravacao> {
       await espera(200);

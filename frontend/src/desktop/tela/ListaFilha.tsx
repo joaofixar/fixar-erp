@@ -1,7 +1,9 @@
 // A lista filha da ficha (Contatos do cliente, Acessos do perfil): a lista de outra tela, já
 // recortada pelo registro, servida pela rota que o formulário do pai mandou. Com edicao
 // 'janela', o registro filho abre numa janela sobre a lista. Com 'aoLado', o formulário fica
-// ao lado da lista e se esvazia depois de gravar, pronto para o próximo.
+// ao lado da lista e se esvazia depois de gravar, pronto para o próximo. O comando do
+// registro (Abrir arquivo em Documentos) fica nesse formulário e entrega o arquivo do mesmo
+// jeito que o comando da ficha.
 //
 // Quando o servidor diz que o pai mudou (atualizarPai, os totais do pedido), a ficha é avisada.
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -9,8 +11,9 @@ import * as React from "react";
 import { Aviso } from "../componentes/Aviso";
 import { Botao } from "../componentes/Botao";
 import { Campo } from "../componentes/Campo";
-import { GUARDADO, mensagemDe, type Fonte, type Formulario, type Gravacao } from "./contrato";
+import { GUARDADO, mensagemDe, type Comando, type Fonte, type Formulario, type Gravacao } from "./contrato";
 import { ControleDoCampo, dicaDoCampo } from "./ControleDoCampo";
+import { JanelaDoComando, reservarAbaDoComando } from "./JanelaDoComando";
 import { TelaDeLista } from "./TelaDeLista";
 
 export type Filha = NonNullable<Formulario["filhas"]>[number];
@@ -62,7 +65,15 @@ function FormularioAoLado({ fonte, chave, aoTerminar }: { fonte: Fonte; chave: s
   const [erros, setErros] = React.useState<Record<string, string>>({});
   const [geral, setGeral] = React.useState("");
   const [gravando, setGravando] = React.useState(false);
+  const [comandoAberto, setComandoAberto] = React.useState<Comando | null>(null);
+  // Aba em branco do comando sem campos: nasce no clique, a janela aponta a rota ou a fecha.
+  const [abaDoArquivo, setAbaDoArquivo] = React.useState<Window | null>(null);
+  // Comando age sobre o registro gravado. Com alteração pendente, a pessoa grava ou descarta antes.
+  const [suja, setSuja] = React.useState(false);
   const dados = consulta.data;
+  React.useEffect(() => {
+    setSuja(false);
+  }, [chave]);
 
   async function gravar(evento: React.FormEvent<HTMLFormElement>) {
     evento.preventDefault();
@@ -85,6 +96,16 @@ function FormularioAoLado({ fonte, chave, aoTerminar }: { fonte: Fonte; chave: s
   }
 
   const podeGravar = dados?.gravar.permitido ?? false;
+
+  function concluirComando(outra: string) {
+    setAbaDoArquivo(null);
+    setComandoAberto(null);
+    // Chave vazia: o registro saiu (Excluir). A lista se atualiza e o formulário volta à inclusão.
+    if (outra === "") {
+      void guardado.invalidateQueries({ queryKey: GUARDADO.lista(fonte) });
+      aoTerminar();
+    }
+  }
 
   return (
     <section
@@ -111,13 +132,35 @@ function FormularioAoLado({ fonte, chave, aoTerminar }: { fonte: Fonte; chave: s
                   fonte={fonte}
                   exigir={false}
                   // Quem mexe no campo já está corrigindo: o erro do servidor sai dele.
-                  aoMudar={() => setErros(({ [campo.id]: _corrigido, ...outros }) => outros)}
+                  aoMudar={() => {
+                    setSuja(true);
+                    setErros(({ [campo.id]: _corrigido, ...outros }) => outros);
+                  }}
                 />
               </Campo>
             ),
           )}
+          {chave && dados.comandos && dados.comandos.length > 0 && (
+            <div role="group" aria-label="Ações" className="tw:flex tw:flex-wrap tw:gap-1.5">
+              {dados.comandos.map((comando) => (
+                <Botao
+                  key={comando.nome}
+                  type="button"
+                  variante={comando.perigo ? "perigo" : "padrao"}
+                  disabled={!comando.permitido.permitido || suja}
+                  motivo={suja ? "Grave ou descarte as alterações antes." : comando.permitido.motivo}
+                  onClick={() => {
+                    setAbaDoArquivo(reservarAbaDoComando(comando));
+                    setComandoAberto(comando);
+                  }}
+                >
+                  {comando.rotulo}
+                </Botao>
+              ))}
+            </div>
+          )}
           <div className="tw:flex tw:justify-end tw:gap-1.5">
-            {chave && <Botao onClick={aoTerminar}>Cancelar</Botao>}
+            {chave && <Botao type="button" onClick={aoTerminar}>Cancelar</Botao>}
             <Botao
               type="submit"
               variante="primario"
@@ -130,6 +173,17 @@ function FormularioAoLado({ fonte, chave, aoTerminar }: { fonte: Fonte; chave: s
           </div>
         </form>
       )}
+      <JanelaDoComando
+        fonte={fonte}
+        chave={dados?.chave ?? chave}
+        abaDoArquivo={abaDoArquivo}
+        comando={comandoAberto}
+        aoFechar={() => {
+          setAbaDoArquivo(null);
+          setComandoAberto(null);
+        }}
+        aoConcluir={concluirComando}
+      />
     </section>
   );
 }
