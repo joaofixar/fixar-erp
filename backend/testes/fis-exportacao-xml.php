@@ -120,7 +120,7 @@ foreach ($telas as [$modulo, $tela, $c029, $campos, $origem]) {
     [, $recusa] = pedirJson($modulo, $tela, 'comando/exportar', post: array('inicio' => ''), envio: true, permissoes: array($c029), banco: $empresas, dados: $dados);
     exigir(($recusa['ok'] ?? true) === false && isset($recusa['erros']['inicio']), "$tela confere o período: " . json_encode($recusa));
 }
-$cliente = pedirJson('fis', 'xmlnfe', permissoes: array(47), banco: $empresas)[1]['comandos'][0]['campos'][5] ?? array();
+$cliente = pedirJson('fis', 'xmlnfe', permissoes: array(47, 1), banco: $empresas)[1]['comandos'][0]['campos'][5] ?? array();
 exigir(($cliente['busca']['rota'] ?? '') === '/fx/cad/clientes/', 'o cliente é a busca da tela de clientes: ' . json_encode($cliente));
 
 $banco = (new BancoFalso())->quando('FROM T084', array(array('protocolo' => '666', 'chave' => '', 'numero' => '60', 'emissao' => '2026-03-06')));

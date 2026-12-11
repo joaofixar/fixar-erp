@@ -26,6 +26,8 @@ final class Grade implements Parte
             ->filtro('D005_Classificacao_Fiscal', 'Classificação Fiscal')
             ->filtro('D002_Descricao_Produto', 'Subgrupo')
             ->filtro('D015_Nome_Grupo', 'Aplicação')
+            // A mesma lupa da ficha (T025_D024_Id): escolhe o fornecedor em vez de digitar o id.
+            ->filtroBusca('T025_D024_Id', 'Fornecedor', 'cad/fornecedores')
             ->definicao();
     }
 }

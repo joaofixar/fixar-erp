@@ -153,7 +153,7 @@ namespace {
     exigir(Busca::rota('tst/tst008') === '/fx/tst/tst008/' && Busca::rota('cad/nada') === '', 'a rota sai como o desktop chama');
 
     // O formulario: o campo diz a rota de destino e traz o texto do que esta gravado.
-    [$status, $ficha] = pedirJson('tst', 'tst007', 'form', 'acaoId=1', permissoes: array(5), banco: $banco());
+    [$status, $ficha] = pedirJson('tst', 'tst007', 'form', 'acaoId=1', permissoes: array(5, 8, 9), banco: $banco());
     exigir($status === 200, 'o formulario abre');
     $campos = array_column($ficha['campos'], null, 'id');
     $clienteCampo = $campos['X007_X008_Id'] ?? array();
@@ -172,7 +172,7 @@ namespace {
 
     // O filtro da lista: busca com a rota, e filtra pela igualdade do id.
     $lista = $banco()->quando('FROM X007', array());
-    [, $dados] = pedirJson('tst', 'tst007', '', 'X007_X009_Id=3', permissoes: array(5), banco: $lista);
+    [, $dados] = pedirJson('tst', 'tst007', '', 'X007_X009_Id=3', permissoes: array(5, 9), banco: $lista);
     $filtros = array_column($dados['filtros'], null, 'id');
     exigir(($filtros['X007_X009_Id']['tipo'] ?? '') === 'busca' && ($filtros['X007_X009_Id']['busca']['rota'] ?? '') === '/fx/tst/tst009/', 'o filtro e busca, com a rota');
     exigir(($filtros['X007_X008_Id']['busca']['rota'] ?? null) === '', 'rota que nao existe vai vazia');

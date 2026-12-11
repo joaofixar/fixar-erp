@@ -62,14 +62,17 @@ function limpar() {
 
 function preparar() {
   const departamentos = [];
+  const nomesExtra = [];
   for (let indice = 1; indice <= 21; indice += 1) {
     departamentos.push("('PROVA FX DEP " + String(indice).padStart(2, "0") + "')");
+    nomesExtra.push("PROVA FX LUPA PAG " + String(indice).padStart(2, "0"));
   }
   banco(
     "INSERT INTO C008 (C008_Tipo) VALUES " + departamentos.join(",") + ";"
       + "INSERT INTO D082 (D082_Marca, D082_Flag_Ativo) VALUES ('PROVA FX MARCA', 'S');"
       + "INSERT INTO D024 (D024_Nome_Empresa, D024_Flag_Fornecedor, D024_Flag_Cliente, D024_Flag_Ativo, D024_Flag_Pre_Cadastro)"
-      + " VALUES ('PROVA FX LUPA UM', 'S', 'N', 'S', 'N'), ('PROVA FX LUPA DOIS', 'S', 'N', 'S', 'N');"
+      + " VALUES ('PROVA FX LUPA UM', 'S', 'N', 'S', 'N'), ('PROVA FX LUPA DOIS', 'S', 'N', 'S', 'N')"
+      + nomesExtra.map((nome) => ", ('" + nome + "', 'S', 'N', 'S', 'N')").join("") + ";"
       + "INSERT INTO T140 (T140_Tipo_Certificado, T140_Certificadora, T140_Nome_Arquivo, T140_D024_Id) VALUES"
       + " ('pdf', 'PROVA FX CERT', 'prova.pdf', (SELECT D024_Id FROM D024 WHERE D024_Nome_Empresa = 'PROVA FX LUPA UM' LIMIT 1)),"
       + " ('png', 'PROVA FX CERT', 'prova.png', NULL),"
@@ -121,6 +124,39 @@ function lerApi() {
     "SELECT C030_Id, C030_Acesso_Liberado FROM C030 WHERE C030_C029_Id = 248 AND C030_C021_Id IN"
       + " (SELECT C019_C021_Id FROM C019 JOIN C007 ON C007_Id = C019_C007_Id WHERE C007_Login = '" + loginDoTeste() + "')",
   );
+}
+
+// A C029 1 é a de Cliente/Fornecedor, destino da lupa. O teste tira e devolve.
+let fornecedorOriginal = null;
+
+function lerFornecedor() {
+  return banco(
+    "SELECT C030_Id, C030_Acesso_Liberado FROM C030 WHERE C030_C029_Id = 1 AND C030_C021_Id IN"
+      + " (SELECT C019_C021_Id FROM C019 JOIN C007 ON C007_Id = C019_C007_Id WHERE C007_Login = '" + loginDoTeste() + "')",
+  );
+}
+
+function devolverFornecedor() {
+  if (fornecedorOriginal === null) return;
+  const originais = new Map();
+  for (const linha of fornecedorOriginal.split("\n").filter(Boolean)) {
+    const [id, flag] = linha.split("\t");
+    if (/^\d+$/.test(id) && (flag === "S" || flag === "N")) originais.set(id, flag);
+  }
+  for (const linha of lerFornecedor().split("\n").filter(Boolean)) {
+    const id = linha.split("\t")[0];
+    if (/^\d+$/.test(id) && !originais.has(id)) banco("DELETE FROM C030 WHERE C030_Id = " + id);
+  }
+  for (const [id, flag] of originais) {
+    banco("UPDATE C030 SET C030_Acesso_Liberado = '" + flag + "' WHERE C030_Id = " + id);
+  }
+  fornecedorOriginal = null;
+}
+
+function semFornecedor() {
+  if (fornecedorOriginal === null) fornecedorOriginal = lerFornecedor();
+  const ids = [...lerFornecedor().matchAll(/^(\d+)\tS$/gm)].map((achado) => achado[1]);
+  if (ids.length) banco("UPDATE C030 SET C030_Acesso_Liberado = 'N' WHERE C030_Id IN (" + ids.join(",") + ")");
 }
 
 function devolverApi() {
@@ -237,6 +273,7 @@ after(async () => {
   recolherCertificados();
   devolverTravas();
   devolverApi();
+  devolverFornecedor();
 });
 
 const lista = () => pagina.locator("[data-fx-tela-de-lista]:visible");
@@ -517,6 +554,12 @@ test("recursos da tela genérica no desktop", { timeout: 300000 }, async (t) => 
     const escolha = pagina.getByRole("dialog", { name: "Fornecedor" });
     await escolha.locator("[data-fx-tela-de-lista]").waitFor();
     assert.equal(await escolha.getByRole("tablist", { name: "Listas da tela" }).count(), 0, "a lupa mostrou a faixa do destino");
+    const primeiraLinha = () => escolha.locator("tbody tr").first().innerText();
+    const linhaDaPrimeira = (await primeiraLinha()).trim();
+    const paginaSeguinte = pagina.waitForRequest((pedido) => pedido.url().includes("/fx/cad/fornecedores/") && pedido.url().includes("pagina=2"));
+    await escolha.getByRole("button", { name: "Próxima", exact: true }).click();
+    await paginaSeguinte;
+    await ate(async () => (await primeiraLinha()).trim() !== linhaDaPrimeira, "a página seguinte não mostrou outra linha");
     await campoDoFiltro(escolha, "Nome").fill("ZZZ NADA PROVA");
     const vistos = [];
     const ouvir = (resposta) => vistos.push(resposta.request().method() + " " + resposta.status() + " " + resposta.url());
@@ -551,7 +594,52 @@ test("recursos da tela genérica no desktop", { timeout: 300000 }, async (t) => 
     await ficha().waitFor({ state: "hidden" });
 
     await abrirNoGrupo("Fiscal", "NCM por Grupo", "NCM por Grupo");
-    await lista().getByRole("button", { name: /^Incluir/ }).click();
+    const ncm = () => pagina.locator("[data-fx-tela-de-lista][aria-label='NCM por Grupo']:visible");
+    const lupaDoFiltro = () => ncm().locator("[data-fx-lupa]").filter({ has: pagina.locator("[aria-label='Fornecedor']") });
+    await lupaDoFiltro().getByRole("button", { name: "Escolher Fornecedor", exact: true }).click();
+    const escolhaDoFiltro = pagina.getByRole("dialog", { name: "Fornecedor" });
+    await escolhaDoFiltro.locator("[data-fx-tela-de-lista]").waitFor();
+    assert.equal(await escolhaDoFiltro.getByRole("tablist", { name: "Listas da tela" }).count(), 0, "a lupa do filtro mostrou a faixa do destino");
+    await campoDoFiltro(escolhaDoFiltro, "Nome").fill("LUPA UM");
+    await escolhaDoFiltro.getByRole("button", { name: "Filtrar", exact: true }).click();
+    await ate(async () => {
+      const ativo = await pagina.evaluate(() => document.activeElement?.closest("tbody tr")?.textContent ?? "");
+      return ativo.includes("PROVA FX LUPA UM");
+    }, "o filtro da lupa não levou o foco para a linha");
+    await pagina.keyboard.press("Enter");
+    await escolhaDoFiltro.waitFor({ state: "hidden" });
+    const tituloDoFiltro = lupaDoFiltro().locator("[data-fx-busca-titulo]");
+    const chaveDoFiltro = lupaDoFiltro().locator("[data-fx-busca-chave]");
+    assert.equal(await tituloDoFiltro.inputValue(), "PROVA FX LUPA UM");
+    assert.equal(await chaveDoFiltro.inputValue(), idUm);
+    const comChave = pagina.waitForRequest((pedido) => pedido.url().includes("/fx/fis/ncmgrupo/") && pedido.url().includes("T025_D024_Id=" + idUm));
+    await ncm().getByRole("button", { name: "Filtrar", exact: true }).click();
+    await comChave;
+    assert.equal(await tituloDoFiltro.inputValue(), "PROVA FX LUPA UM", "filtrar trocou o título pelo id");
+
+    await lupaDoFiltro().getByRole("button", { name: "Escolher Fornecedor", exact: true }).click();
+    await escolhaDoFiltro.locator("[data-fx-tela-de-lista]").waitFor();
+    await campoDoFiltro(escolhaDoFiltro, "Nome").fill("LUPA DOIS");
+    await pagina.keyboard.press("Enter");
+    await ate(async () => {
+      const ativo = await pagina.evaluate(() => document.activeElement?.closest("tbody tr")?.textContent ?? "");
+      return ativo.includes("LUPA DOIS");
+    }, "trocar a escolha não levou o foco para a linha");
+    await pagina.keyboard.press("Enter");
+    await escolhaDoFiltro.waitFor({ state: "hidden" });
+    assert.equal(await tituloDoFiltro.inputValue(), "PROVA FX LUPA DOIS");
+    assert.equal(await chaveDoFiltro.inputValue(), idDois);
+    await lupaDoFiltro().getByRole("button", { name: "Limpar", exact: true }).click();
+    assert.equal(await tituloDoFiltro.inputValue(), "");
+    assert.equal(await chaveDoFiltro.inputValue(), "");
+    const semChave = pagina.waitForRequest((pedido) => {
+      const url = pedido.url();
+      return url.includes("/fx/fis/ncmgrupo/") && url.includes("pagina=1") && !url.includes("T025_D024_Id");
+    });
+    await ncm().getByRole("button", { name: "Filtrar", exact: true }).click();
+    await semChave;
+
+    await ncm().getByRole("button", { name: /^Incluir/ }).click();
     const janela = pagina.getByRole("dialog", { name: "NCM por Grupo" });
     await janela.waitFor();
     await janela.getByRole("button", { name: "Escolher Fornecedor", exact: true }).click();
@@ -569,10 +657,36 @@ test("recursos da tela genérica no desktop", { timeout: 300000 }, async (t) => 
     await escolhaDaJanela.waitFor({ state: "hidden" });
     const tituloDaJanela = janela.locator("[data-fx-busca-titulo]");
     assert.equal(await tituloDaJanela.inputValue(), "PROVA FX LUPA UM");
+    assert.equal(await janela.locator("[data-fx-busca-chave]").inputValue(), idUm);
     await pagina.keyboard.press("Escape");
     const descartar = pagina.getByRole("button", { name: "Descartar", exact: true });
     if (await descartar.isVisible()) await descartar.click();
     await janela.waitFor({ state: "hidden" });
+
+    semFornecedor();
+    try {
+      await abrirCertificados();
+      await campoDoFiltro(lista(), "Certificadora").fill("PROVA FX CERT");
+      await lista().getByRole("button", { name: "Filtrar", exact: true }).click();
+      await lista().locator("tbody tr").filter({ hasText: "prova.pdf" }).click();
+      await ficha().waitFor({ timeout: 20000 });
+      const lupaSem = ficha().locator("[data-fx-lupa]").filter({ has: pagina.locator("[aria-label='Fornecedor']") });
+      const botaoSem = lupaSem.getByRole("button", { name: "Escolher Fornecedor", exact: true });
+      await ate(async () => (await botaoSem.getAttribute("aria-disabled")) === "true", "sem a tela de fornecedores a lupa da ficha abriu");
+      assert.equal(await lupaSem.locator("[data-fx-busca-titulo]").inputValue(), "PROVA FX LUPA UM", "sem permissão o título sumiu");
+      await botaoSem.click({ force: true });
+      assert.equal(await pagina.getByRole("dialog", { name: "Fornecedor" }).count(), 0, "o clique na lupa sem permissão abriu a lista");
+      await ficha().getByRole("button", { name: /^Fechar/ }).click();
+      await ficha().waitFor({ state: "hidden" });
+
+      await abrirNoGrupo("Fiscal", "NCM por Grupo", "NCM por Grupo");
+      const ncmSem = pagina.locator("[data-fx-tela-de-lista][aria-label='NCM por Grupo']:visible");
+      await ncmSem.getByRole("button", { name: "Atualizar", exact: true }).click();
+      const botaoDoFiltro = ncmSem.locator("[data-fx-lupa]").getByRole("button", { name: "Escolher Fornecedor", exact: true });
+      await ate(async () => (await botaoDoFiltro.getAttribute("aria-disabled")) === "true", "sem a tela de fornecedores a lupa do filtro abriu");
+    } finally {
+      devolverFornecedor();
+    }
   });
 
   await t.test("o comando entrega o arquivo", async () => {

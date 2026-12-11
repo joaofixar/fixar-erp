@@ -46,7 +46,7 @@ final class Desenho
 
     private const DATA_VAZIA = '00/00/0000';
 
-    public static function lista(Base $tela, Definicao $definicao, Resposta $resposta, Pedido $pedido, ?string $recusa): array
+    public static function lista(Base $tela, Definicao $definicao, Resposta $resposta, Pedido $pedido, ?string $recusa, Contexto $contexto): array
     {
         $colunas = array();
         foreach ($resposta->colunas as $coluna) {
@@ -103,7 +103,7 @@ final class Desenho
                 $item['opcoes'] = self::opcoes($filtro['select'] ?? array());
             }
             if ($tipo === 'busca') {
-                $item['busca'] = array('rota' => Busca::rota((string) ($filtro['busca'] ?? '')));
+                $item['busca'] = array('rota' => Busca::rota((string) ($filtro['busca'] ?? ''), $contexto));
             }
             $filtros[] = $item;
         }
@@ -134,7 +134,7 @@ final class Desenho
     /**
      * @param array<string, mixed> $valores o registro lido; vazio na inclusão
      */
-    public static function formulario(Definicao $definicao, array $valores, ?string $acaoId, ?string $recusa, array $cabecalho): array
+    public static function formulario(Definicao $definicao, array $valores, ?string $acaoId, ?string $recusa, array $cabecalho, Contexto $contexto): array
     {
         $campos = array();
         $secoes = array();
@@ -167,7 +167,7 @@ final class Desenho
             }
             if ($tipo === 'busca') {
                 // O texto do valor gravado vem de Servico\Json, que tem a base.
-                $item['busca'] = array('rota' => Busca::rota((string) ($campo['busca'] ?? '')));
+                $item['busca'] = array('rota' => Busca::rota((string) ($campo['busca'] ?? ''), $contexto));
             }
             if (array_intersect(Validacao::regras($campo), array('naoVazio', 'naoSelecionado', 'maiorQueZero')) !== array()) {
                 $item['obrigatorio'] = true;
@@ -296,7 +296,7 @@ final class Desenho
                     }
                 }
                 if (isset($campo['busca'])) {
-                    $saidaDoCampo['busca'] = array('rota' => Busca::rota((string) $campo['busca']));
+                    $saidaDoCampo['busca'] = array('rota' => Busca::rota((string) $campo['busca'], $contexto));
                 }
                 if (!empty($campo['obrigatorio'])) {
                     $saidaDoCampo['obrigatorio'] = true;

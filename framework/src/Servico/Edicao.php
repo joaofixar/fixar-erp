@@ -42,7 +42,7 @@ final class Edicao
         if ($formulario === null) {
             return array();
         }
-        $campos = array_column(Desenho::formulario($formulario, array(), null, null, array())['campos'], null, 'id');
+        $campos = array_column(Desenho::formulario($formulario, array(), null, null, array(), $contexto)['campos'], null, 'id');
         $editaveis = array();
         foreach ($grade->colunas as $coluna) {
             $id = is_array($coluna) && !empty($coluna['colunaEditar']) ? (string) ($coluna['colunaValor'] ?? '') : '';

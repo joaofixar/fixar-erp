@@ -374,7 +374,7 @@ final class Json
             return self::erro(500, $motivo === '' ? self::FALHA_LEITURA : self::FALHA_LEITURA . ' ' . $motivo);
         }
         $recusa = self::recusaDeGravar($tela, $contexto, new Pedido($tela->rota() . 'form/'));
-        $dados = Desenho::lista($tela, $definicao, $resposta, $pedido, $recusa);
+        $dados = Desenho::lista($tela, $definicao, $resposta, $pedido, $recusa, $contexto);
         // A célula é alteração: vale a C029 da tela, não a recusa de incluir (a D053 não inclui e edita).
         $editaveis = Edicao::editaveis($tela, $contexto, $definicao);
         foreach ($dados['colunas'] as $indice => $coluna) {
@@ -430,6 +430,7 @@ final class Json
             $acaoId,
             self::recusaDeGravar($tela, $contexto, $resultado->pedido),
             $tela->cabecalho($contexto, $resultado->pedido->campos, $acaoId),
+            $contexto,
         );
         foreach ($dados['campos'] as $indice => $campo) {
             if ($campo['tipo'] === 'busca' && $campo['valor'] !== '') {

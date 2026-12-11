@@ -30,10 +30,22 @@ final class Busca
         return $classe === null ? null : new $classe();
     }
 
-    /** A rota de destino como o desktop a chama (/fx/{modulo}/{tela}/); vazio se não houver a tela. */
-    public static function rota(string $rota): string
+    /**
+     * A rota de destino como o desktop a chama (/fx/{modulo}/{tela}/). Vazia se a tela não existe.
+     * Com o contexto de quem pede, vazia também quando essa pessoa não pode abrir a tela: a mesma
+     * regra da faixa, que omite o destino. Sem contexto, só diz se a tela existe.
+     */
+    public static function rota(string $rota, ?Contexto $contexto = null): string
     {
-        return self::tela($rota)?->rota() ?? '';
+        $tela = self::tela($rota);
+        if ($tela === null) {
+            return '';
+        }
+        $permissao = $tela->permissao();
+        if ($contexto !== null && $permissao !== null && !$contexto->pode($permissao)) {
+            return '';
+        }
+        return $tela->rota();
     }
 
     /**
