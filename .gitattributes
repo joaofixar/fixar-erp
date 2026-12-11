@@ -1,3 +1,5 @@
 # Script de shell roda no WSL e nos contêineres: sempre com LF, mesmo no checkout do Windows.
 *.sh text eol=lf
 subir text eol=lf
+# A migração é lida pelo bash no WSL e no servidor: LF também nos .tsv, .txt e .sql.
+ferramentas/migracao/** text eol=lf
