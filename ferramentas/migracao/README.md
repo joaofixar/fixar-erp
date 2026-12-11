@@ -1,0 +1,129 @@
+# Migração da produção legada para o sistema novo
+
+Traz da produção do Hardness (MySQL antigo, só leitura) para o banco do sistema novo (MariaDB no Coolify) o que os vendedores precisam para trabalhar: cadastros e os últimos 3 meses de movimento. A nota fiscal do sistema novo sai em homologação.
+
+A produção legada só é lida, com o usuário readonly. Toda escrita acontece no banco do sistema novo, primeiro num banco à parte (`migracao`) e só no fim no banco do sistema.
+
+## Regras (decididas em 2026-12-11)
+
+- **Movimento** (orçamento, pedido, nota, títulos): só os 3 meses (`CORTE`), só a empresa 1, a Fixar Industrial (`EMP`). Ficam fora os pedidos do cliente de marketplace 26244, "FATURAMENTO MKT" (`MKT`), e também as notas e os títulos desses pedidos. Um título dos 3 meses traz a nota e o pedido dele, e um pedido traz o orçamento, mesmo que sejam mais antigos.
+- **Cadastros**: todos, menos os inativos. Um inativo fica quando o movimento dos 3 meses aponta para ele. O inativo é marcado assim, conforme as telas do Hardness:
+  - `D024_Flag_Ativo = 'N'`;
+  - `D001_Flag_Ativo = 'N'` (NULL conta como ativo);
+  - `D005_Flag_Ativo = 'N'`;
+  - `C007_Ativo = 'N'`.
+- **Produto**: a decisão é pela `D001`. Entra o produto ativo com `D001_Codigo_Produto` preenchido (nem vazio nem `'0'`). Na produção, em 2026-12-11, foram 15.155. As marcas (`D049`) e o produto da empresa 1 (`D009`) vão junto com ele.
+- **Fiscal**: CFOP (`D006`) da empresa 1 e o sem empresa, com o inativo dentro (cliente e item apontam para ele). ICMS (`D053`) da empresa 1.
+- **Apoio** (unidade, marca, transportadora…): inteiras, com a flag de ativo como está.
+- **Segredos**: as senhas e os tokens da `C007` e a `D024_Senha_Acesso` chegam vazios.
+
+As regras ficam no `regras.py`. Ele gera `conjuntos.tsv`, `filtros-producao.tsv`, `tabelas-inteiras.txt`, `recorte.sql` e `contagens.sql`. Para mudar o corte, a empresa ou o marketplace, edite as constantes no topo e rode `python3 regras.py`. Na virada, use `CORTE` = hoje menos 3 meses.
+
+## Como rodar no servidor do Coolify
+
+Precisa de Docker e de um checkout deste repositório no servidor. O banco do sistema não tem porta publicada: os scripts falam com ele por `docker exec`.
+
+1. **Baixar** da produção legada. É só leitura, e pode ser interrompido e rodado de novo, porque continua de onde parou:
+
+   ```bash
+   bash ferramentas/migracao/baixar.sh -s <servidor da produção> -u <usuário readonly> -b <banco> -d /root/migracao-dumps
+   ```
+
+   - **Senha:** é pedida sem eco.
+   - **Tabelas pequenas:** vêm inteiras, em pedaços pela chave.
+   - **Tabelas grandes** (notas e itens): a lista dos pais que entram sai uma vez da produção, em `_conjuntos/`. Os itens saem por lote de pais, pelo índice.
+   - **Conexão:** a produção derruba consulta longa (erro 2013), e é por isso que nada sai numa consulta só.
+   - **Se o servidor do Coolify não alcançar a produção legada**, rode o mesmo script no WSL e copie a pasta de dumps para o servidor com `scp -r`.
+
+2. **Preparar e conferir**. Não grava no banco do sistema:
+
+   ```bash
+   docker ps --format '{{.Names}}'          # o nome do contêiner do banco do fixar-erp
+   bash ferramentas/migracao/carregar.sh -c <contêiner do banco> -d /root/migracao-dumps
+   ```
+
+   O script cria o banco `migracao`, carrega os dumps e roda o recorte. Mostra as linhas de cada tabela antes e depois do recorte, e lista os vínculos órfãos. Os órfãos que apontam para movimento anterior aos 3 meses são esperados, por exemplo pedido de origem e título agrupado. Já um órfão de produto, cliente ou NCM indica tabela ou linha faltando.
+
+3. **Gravar** no banco do sistema:
+
+   ```bash
+   bash ferramentas/migracao/carregar.sh -c <contêiner do banco> -d /root/migracao-dumps --aplicar
+   ```
+
+   - **Backup:** faz backup do banco do sistema na pasta de dumps e para se o backup sair incompleto.
+   - **Troca:** troca o conteúdo de cada tabela migrada pelo do `migracao`. Na `C007`, só substitui os ids que vêm, e os usuários que já existem no sistema novo ficam.
+   - **Geografia:** aplica `infra/banco/geografia-e-tributos.sql` e `unificar-cidades.sh`, que o `docker-compose.prod.yml` não aplica.
+
+4. **Depois**: definir a senha de cada vendedor (a `C007` chega sem senha), pôr a empresa 1 em homologação com o certificado dela e testar com um vendedor: cliente, preço, orçamento, pedido e nota. O banco `migracao` fica para conferência e sai com `DROP DATABASE migracao`.
+
+Para a virada, repita os passos 1 a 3 com uma pasta de dumps nova.
+
+## Conferência antes de baixar
+
+O `contagens.sql` tem as mesmas regras em `COUNT`, para rodar no Beekeeper, uma consulta por vez. A produção é MySQL antigo: não aceita `WITH`.
+
+## Mapa das tabelas
+
+### Cada item do pedido e a sua tabela
+
+| Item | Tabela | Auxiliar `<T>A` | Como foi confirmado |
+|---|---|---|---|
+| Clientes e Fornecedores | `D024` (`D024_Flag_Cliente` / `D024_Flag_Fornecedor` = S) | `D024A` | `backend/prog/cad/clientes/Tela.php:8`, `backend/prog/cad/fornecedores/Tela.php:8` |
+| Produtos | `D001` (produto), `D049` (marca do produto), `D009` (produto por empresa: preço e estoque) | `D001A`, `D049A`, `D009A` | `backend/prog/cad/produtos/Tela.php:8`, `Formulario.php:14`, ADR 0026 |
+| Orçamentos | `T003` + itens `T004` (`T004_T003_Id`) | `T003A`, `T004A` | `src/hardness3/prog/ven/ven001` (T003 com 88 refs, T004 com 69) |
+| Pedidos | `T005` + itens `T006` (`T006_T005_Id`) | `T005A`, `T006A` | `src/hardness3/prog/ven/ven002` (T005 com 99, T006 com 65) |
+| Notas Fiscais | `T007` + itens `T008` (`T008_T007_Id`) | `T007A`, `T008A` | `src/hardness3/prog/ven/ven003` (T007 com 98, T008 com 42), menu `c029 16` |
+| Contas a Receber | `T002` | `T002A` | `src/hardness3/prog/fin/fin001`, menu `c029 35` |
+| Contas a Pagar | `T015` | `T015A` | `src/hardness3/prog/fin/fin002`, menu `c029 36` |
+| CFOP | `D006` | `D006A` (comentário "Auxiliar_Cfop") | `backend/prog/fis/cfop` |
+| NCM | `D005` (`D005_Classificacao_Fiscal`) | não existe | `src/hardness3/prog/fis/fis003`, `backend/prog/fis/ncmgrupo` |
+| ICMS | `D053` (uma linha por UF, `D053_D018_Id`) | não existe | `backend/prog/fis/icms` |
+
+A auxiliar se liga pela `<T>A_<T>_Id`, por exemplo `D001A_D001_Id` e `T005A_T005_Id`. Ela vai junto com a tabela principal, porque é nela que o Hardness grava o resto da ficha (ADR 0026).
+
+### Vínculos entre os itens
+
+Movimento (a seta lê "aponta para"):
+
+```
+T004 (item orçamento) ─T004_T003_Id─▶ T003 (orçamento)
+T006 (item pedido)    ─T006_T005_Id─▶ T005 (pedido) ─T005_T003_Id─▶ T003
+                      ─T006_T004_Id─▶ T004
+T008 (item nota)      ─T008_T007_Id─▶ T007 (nota)   ─T007_T005_Id─▶ T005
+                      ─T008_T006_Id─▶ T006
+T002 (receber) ─T002_T007_Id─▶ T007   ─T002_T005_Id─▶ T005
+T015 (pagar)   ─T015_T007_Id─▶ T007
+```
+
+Do movimento para os cadastros:
+
+- Cliente ou fornecedor: `T003_D024_Id`, `T005_D024_Id`, `T005_D024_Id_Nfe`, `T005_D024_Id_Contas`, `T007_D024_Id`, `T002_D024_Id`, `T015_D024_Id`, e também `T004/T006_D024_Id`.
+- Produto: os itens apontam para a `D009`, não para a `D001`. As colunas são `T004_D009_Id`, `T006_D009_Id`, `T008_D009_Id` e as variantes `_Loja`, `_Kit`, `_Comprar` e `_Pendencia`. A partir daí, `D009_D001_Id` → `D001`, `D009_D049_Id` → `D049` e `D049_D001_Id` → `D001`. A `T006` também tem `T006_D049_Id`.
+- NCM: `D001_D005_Id`, e também nos itens (`T004/T006/T008_D005_Id` e `_D005_Id_Info`).
+- CFOP: `T003/T005/T007_D006_Id`, `T004/T006/T008_D006_Id`, `D024_D006_Id`.
+- Os cadastros apontam para cidade e UF (`D024_D020_Id`, `D024_D018_Id`). A Base já tem essas tabelas pelo `geografia-e-tributos.sql`, e a cidade passa pelo de-para (ADR 0012).
+
+### Tabelas de apoio que vão inteiras
+
+As linhas migradas apontam para tabelas que, na Base, estão vazias. A fotografia não traz dados delas, e `geografia-e-tributos.sql` só traz D018, D020, D030, D059 e D088. São cadastros pequenos, então a cópia é inteira, sem filtro:
+
+| Tabela | Assunto (pelo nome da coluna ou pela tela) | Quem aponta |
+|---|---|---|
+| D002, D003, D015, D060 | descrição, linha, grupo e cadastro de grupos do produto | D001 |
+| D004 | locação | D009, itens |
+| D037 | unidade | D001, D005, itens |
+| D082 | marca | D049, itens |
+| D014, D073, D058, D188 | plano de contas / centro de custos / referências do CFOP | D006, T002, T015 |
+| D021 | representante | D024, T003/T005/T007 |
+| D022 | transportadora | D024, T003/T005/T007 |
+| D027 | taxa / condição | D024, T002, T003/T005/T007 |
+| D013, D036, D040, D044, D047, D116, D146, D148 | contato, e-commerce, máquina, motivo e outras | movimento |
+| D007, D031, D032 | banco, portador e plano | T002, T015 |
+| C008, T001, T014, T075 | referências do movimento e do produto | vários |
+
+Essa lista é o que se vê nas colunas. Quem fecha a lista é a checagem de órfãos da seção 6, que mostra qualquer tabela que tenha faltado.
+
+**C004 (empresa) e C007 (usuário/vendedor).** O banco do sistema nasce com uma linha de cada. O movimento aponta para os vendedores (`T003/T005/T007_C007_Id_Vendedor_*`) e para a empresa da produção.
+
+- A `C007` precisa vir, mas sem as colunas de segredo: `C007_Senha`, `C007_Senha_Especial`, `C007_Senha_Anterior_1..3`, `C007_Email_SMTP_Senha`, `C007_Banco_Senha`, `C007_Token_Trello` e `C007_Token_Pipe_Drive`. O `recorte.sql` zera essas colunas no banco `migracao`, antes da gravação. A `D024` tem `D024_Senha_Acesso`, que recebe o mesmo tratamento.
+- A `C004` não é migrada: a empresa 1 do banco do sistema precisa ser a mesma da produção (id 1).

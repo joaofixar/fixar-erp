@@ -1,0 +1,8 @@
+t007	nota	500	T007_Id IN ({ids})
+t007a	nota	500	T007A_T007_Id IN ({ids})
+t008	nota	200	T008_T007_Id IN ({ids})
+t008a	nota	200	T008A_T008_Id IN (SELECT T008_Id FROM T008 WHERE T008_T007_Id IN ({ids}))
+t006	pedido	50	T006_T005_Id IN ({ids})
+t006a	pedido	200	T006A_T006_Id IN (SELECT T006_Id FROM T006 WHERE T006_T005_Id IN ({ids}))
+t004	orcamento	100	T004_T003_Id IN ({ids})
+t004a	orcamento	200	T004A_T004_Id IN (SELECT T004_Id FROM T004 WHERE T004_T003_Id IN ({ids}))

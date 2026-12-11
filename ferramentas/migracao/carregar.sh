@@ -1,0 +1,117 @@
+#!/usr/bin/env bash
+# Carrega no banco do sistema novo (o MariaDB do Coolify) os dumps do baixar.sh.
+# Roda no servidor, ao lado do contêiner do banco, a partir de um checkout do repositório.
+#
+#   ./carregar.sh -c <contêiner do banco> [-d dumps]              prepara e confere
+#   ./carregar.sh -c <contêiner do banco> [-d dumps] --aplicar    e grava no banco do sistema
+#
+# 1. Cria o banco migracao, com as tabelas iguais às do banco do sistema (CREATE TABLE LIKE).
+# 2. Carrega nele os dumps, com o nome da tabela em maiúsculas (a produção legada usa t003,
+#    o MariaDB usa T003) e sem modo estrito (o legado grava '' em número e enum).
+# 3. Roda o recorte.sql no migracao: 3 meses, empresa 1, sem marketplace, inativos, segredos.
+# 4. Lista os vínculos que apontam para id inexistente (órfãos), sem parar.
+# Com --aplicar:
+# 5. Faz backup do banco do sistema (gzip, no diretório de dumps).
+# 6. Troca o conteúdo de cada tabela migrada pelo do migracao. Na C007 (usuários), só
+#    substitui os ids que vêm: quem já existe no sistema novo e não vem da produção fica.
+# 7. Aplica geografia-e-tributos.sql e unificar-cidades.sh (o compose do Coolify não aplica).
+# O banco migracao fica para conferência; apague com DROP DATABASE migracao quando quiser.
+set -euo pipefail
+
+aqui="$(cd "$(dirname "$0")" && pwd)"
+banco_infra="$aqui/../../infra/banco"
+dumps="${DESTINO:-$HOME/migracao-dumps}"
+conteiner="" aplicar=0
+while [ $# -gt 0 ]; do
+    case "$1" in
+        -c) conteiner="$2"; shift 2 ;;
+        -d) dumps="$2"; shift 2 ;;
+        --aplicar) aplicar=1; shift ;;
+        *) echo "uso: $0 -c contêiner [-d dumps] [--aplicar]" >&2; exit 2 ;;
+    esac
+done
+[ -n "$conteiner" ] || { echo "falta -c (docker ps mostra o nome do contêiner do banco)" >&2; exit 2; }
+
+# A senha de root e o nome do banco estão no ambiente do contêiner: não passam por aqui.
+sql() { docker exec -i "$conteiner" sh -c 'exec mariadb -uroot -p"$MARIADB_ROOT_PASSWORD" "$@"' sh "$@"; }
+banco=$(docker exec "$conteiner" sh -c 'printf %s "${MARIADB_DATABASE:-fixar}"')
+sql -N -e "SELECT 1" >/dev/null || { echo "não conectou no banco do contêiner $conteiner" >&2; exit 1; }
+
+mapfile -t tabelas < <( { cat "$aqui/tabelas-inteiras.txt"; cut -f1 "$aqui/filtros-producao.tsv"; } | grep -v '^$' )
+maiusc() { printf '%s' "${1^^}"; }
+
+echo "== 1. Banco migracao (estrutura igual à do $banco)"
+{
+    echo "DROP DATABASE IF EXISTS migracao; CREATE DATABASE migracao;"
+    for t in "${tabelas[@]}"; do echo "CREATE TABLE migracao.$(maiusc "$t") LIKE \`$banco\`.$(maiusc "$t");"; done
+} | sql
+
+echo "== 2. Carga dos dumps de $dumps"
+for t in "${tabelas[@]}"; do
+    if ! compgen -G "$dumps/$t/*.sql" >/dev/null; then echo "  $t: sem dump"; continue; fi
+    {
+        echo "SET SESSION sql_mode=''; SET FOREIGN_KEY_CHECKS=0; SET UNIQUE_CHECKS=0;"
+        # O mysqldump escreve INSERT, LOCK e ALTER com o nome da produção (minúsculo).
+        cat "$dumps/$t"/*.sql | sed -E 's/^(INSERT INTO|LOCK TABLES|\/\*!40000 ALTER TABLE) `([a-z][a-z0-9_]*)`/\1 `\U\2`/'
+    } | sql migracao
+    printf '  %-6s %s linhas\n' "$t" "$(sql -N migracao -e "SELECT COUNT(*) FROM $(maiusc "$t")")"
+done
+
+echo "== 3. Recorte"
+sql migracao <"$aqui/recorte.sql"
+for t in "${tabelas[@]}"; do
+    printf '  %-6s %s linhas\n' "$t" "$(sql -N migracao -e "SELECT COUNT(*) FROM $(maiusc "$t")")"
+done
+
+echo "== 4. Órfãos (vínculo para id que não veio; o que é anterior aos 3 meses aparece aqui)"
+lista=$(printf "'%s'," "${tabelas[@]^^}"); lista="${lista%,}"
+consultas=$(sql -N migracao -e "
+    SELECT CONCAT('SELECT ''', c.table_name, '.', c.column_name, ' -> ', t.table_name, ''' v, COUNT(*) n FROM ',
+                  c.table_name, ' x LEFT JOIN ', t.table_name, ' y ON y.', t.table_name, '_Id = x.', c.column_name,
+                  ' WHERE x.', c.column_name, ' > 0 AND y.', t.table_name, '_Id IS NULL')
+      FROM information_schema.columns c
+      JOIN information_schema.tables t
+        ON t.table_schema = 'migracao' AND t.table_name IN ($lista)
+       AND c.column_name REGEXP CONCAT('^[A-Z0-9]+_', t.table_name, '_Id(_.*)?\$')
+     WHERE c.table_schema = 'migracao' AND c.table_name IN ($lista)
+       AND c.column_name <> CONCAT(c.table_name, '_Id')")
+while read -r q; do
+    [ -n "$q" ] || continue
+    # </dev/null: o docker exec -i leria o resto da lista que alimenta este while.
+    sql -N migracao -e "$q" </dev/null | awk -F'\t' '$2 > 0 { printf "  %-50s %s\n", $1, $2 }'
+done <<<"$consultas"
+
+if [ "$aplicar" -ne 1 ]; then
+    echo; echo "Preparado e conferido no banco migracao. Nada foi gravado no $banco."
+    echo "Para gravar: $0 -c $conteiner -d $dumps --aplicar"
+    exit 0
+fi
+
+copia="$dumps/backup-$banco-$(date +%Y%m%d-%H%M%S).sql.gz"
+echo "== 5. Backup do $banco em $copia"
+docker exec "$conteiner" sh -c 'exec mariadb-dump -uroot -p"$MARIADB_ROOT_PASSWORD" --single-transaction --routines --events --triggers --hex-blob "$1"' sh "$banco" | gzip >"$copia"
+[ "$(gzip -dc "$copia" | tail -1 | grep -c 'Dump completed')" -eq 1 ] || { echo "backup incompleto; nada foi gravado" >&2; exit 1; }
+
+echo "== 6. Gravação no $banco"
+{
+    echo "SET SESSION sql_mode=''; SET FOREIGN_KEY_CHECKS=0;"
+    for t in "${tabelas[@]}"; do
+        T=$(maiusc "$t")
+        if [ "$T" = "C007" ]; then
+            echo "REPLACE INTO \`$banco\`.C007 SELECT * FROM migracao.C007;"
+        else
+            echo "DELETE FROM \`$banco\`.$T; INSERT INTO \`$banco\`.$T SELECT * FROM migracao.$T;"
+        fi
+    done
+} | sql
+
+echo "== 7. Geografia e cidades"
+sql "$banco" <"$banco_infra/geografia-e-tributos.sql"
+docker exec "$conteiner" mkdir -p /tmp/migracao-cidades
+docker cp "$banco_infra/de-para-cidades.csv" "$conteiner:/tmp/migracao-cidades/"
+docker cp "$banco_infra/correcoes-cidade-d024.csv" "$conteiner:/tmp/migracao-cidades/"
+docker cp "$banco_infra/unificar-cidades.sh" "$conteiner:/tmp/migracao-cidades/"
+docker exec -e CIDADES_DADOS=/tmp/migracao-cidades "$conteiner" bash /tmp/migracao-cidades/unificar-cidades.sh
+
+echo; echo "Gravado no $banco. Backup: $copia"
+echo "Falta: senha dos vendedores (a C007 chega sem senha) e a empresa 1 em homologação."
