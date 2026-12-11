@@ -995,7 +995,8 @@ test("recursos da tela genérica no desktop", { timeout: 300000 }, async (t) => 
     const janelaPdf = await popupPdf;
     const urlPdf = (await pedidoPdf).url();
     assert.match(urlPdf, /D022_Nome_Empresa=/);
-    assert.match(urlPdf, /ordem=/);
+    assert.equal(new URL(urlPdf).searchParams.get("ordem"), "D022_Nome_Empresa");
+    assert.equal(urlPdf.includes("congelada"), false, "a coluna congelada mudou o PDF");
     await janelaPdf.waitForURL(/blob:/);
     await janelaPdf.close();
 
@@ -1021,6 +1022,25 @@ test("recursos da tela genérica no desktop", { timeout: 300000 }, async (t) => 
     await csv().click();
     assert.match((await pedidoPedidos).url(), /\/fx\/ven\/crm\/lista\/pedidos\/csv\//);
     await downloadPedidos;
+
+    const achouMarcas = await pagina.evaluate(() => {
+      const bloco = [...document.querySelectorAll("#fx-menu [role=group]")].find((el) => el.getAttribute("aria-label") === "Configuração");
+      const item = [...(bloco?.querySelectorAll("[data-fx-item]") ?? [])].find((el) => el.textContent.includes("Produtos"));
+      if (!item) return "o menu não tem Produtos em Configuração";
+      item.click();
+      return "";
+    });
+    if (achouMarcas) throw new Error(achouMarcas);
+    await aba("Marcas");
+    await pagina.locator("[data-fx-tela-de-lista][aria-label='Marcas']:visible").waitFor({ timeout: 20000 });
+    await semCarga();
+    const pedidoMarcas = pagina.waitForRequest((pedido) => pedido.url().includes("/csv/"));
+    const downloadMarcas = pagina.waitForEvent("download");
+    await csv().click();
+    const urlMarcas = (await pedidoMarcas).url();
+    assert.match(urlMarcas, /\/fx\/cad\/marcas\/csv\//, "a tela montada pela faixa não exportou a própria lista");
+    assert.equal(urlMarcas.includes("produtosconfig"), false, "Marcas exportou a lista da tela de origem");
+    await downloadMarcas;
 
     await pagina.route(/\/csv\//, (route) => route.fulfill({
       status: 500,
