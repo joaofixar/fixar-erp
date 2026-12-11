@@ -1,13 +1,15 @@
 // A paleta pesquisa o menu do perfil e nasce no body, fora do #desktop. Esc ou um clique
 // fora fecha sem abrir. Ela alcança o grupo Apps e a loja porque lista o mesmo menu.
 import { icone } from "./icones";
-import { acaoDoMenu, chaveDoGrupo, gruposDoMenu, iconeDoGrupo } from "./menu";
+import { chaveDoGrupo, gruposDoMenu, iconeDoGrupo } from "./menu";
 import { dobrar, escapar } from "./texto";
 
 interface ItemDaPaleta {
   grupo: string;
   nome: string;
-  acao: string;
+  acao?: string;
+  tela?: string;
+  atalho?: string;
 }
 
 let aberta = false;
@@ -28,11 +30,24 @@ function itens(): ItemDaPaleta[] {
         dobrar(entrada.nome).includes(chave) ||
         dobrar(grupo.nome).includes(chave)
       ) {
-        lista.push({ grupo: grupo.nome, nome: entrada.nome, acao: entrada.acao });
+        lista.push({
+          grupo: grupo.nome,
+          nome: entrada.nome,
+          acao: entrada.acao,
+          tela: entrada.tela,
+          atalho: entrada.atalho,
+        });
       }
     }
   }
   return lista;
+}
+
+function destino(item: ItemDaPaleta): string {
+  if (item.tela) {
+    return ' data-fx-tela="' + escapar(item.tela) + '" data-fx-titulo="' + escapar(item.nome) + '"';
+  }
+  return ' data-fx-acao="' + escapar(item.acao ?? "") + '"';
 }
 
 function htmlLista(lista: ItemDaPaleta[]): string {
@@ -53,23 +68,25 @@ function htmlLista(lista: ItemDaPaleta[]): string {
       const ativo = indice === destaque;
       return (
         titulo +
-        '<button type="button" role="option" data-fx-paleta-item="' +
+        '<button type="button" role="option" data-fx-item data-fx-paleta-item="' +
         indice +
         '" aria-selected="' +
         (ativo ? "true" : "false") +
-        '" class="tw:mx-1.5 tw:flex tw:w-[calc(100%-0.75rem)] tw:items-center tw:gap-2.5 tw:rounded-md tw:px-2 tw:py-1.5 tw:text-left' +
+        '"' +
+        destino(item) +
+        ' class="tw:mx-1.5 tw:flex tw:w-[calc(100%-0.75rem)] tw:items-center tw:gap-2.5 tw:rounded-md tw:px-2 tw:py-1.5 tw:text-left' +
         (ativo ? " tw:bg-accent-soft tw:text-accent" : " tw:text-ink") +
-        '" onclick="' +
-        escapar(acaoDoMenu(item.acao)) +
         '">' +
         icone(
           iconeDoGrupo(chaveDoGrupo(item.grupo)),
           15,
           ativo ? "tw:shrink-0" : "tw:shrink-0 tw:text-muted",
         ) +
-        '<span class="tw:min-w-0 tw:flex-1 tw:truncate">' +
+        '<span data-fx-rotulo class="tw:min-w-0 tw:flex-1 tw:truncate">' +
         escapar(item.nome) +
-        "</span></button>"
+        "</span>" +
+        (item.atalho ? "<kbd data-fx-tecla>" + escapar(item.atalho) + "</kbd>" : "") +
+        "</button>"
       );
     })
     .join("");

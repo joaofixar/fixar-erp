@@ -2,7 +2,7 @@
 // ocultar, atualizar, enviar e o suporte continuam os do Hardness (alertAdicionar e
 // acoesNotificacoes em sistema.js, o painel #messageAlert de index.tpl). O Aviso fica na
 // área de trabalho. Fechar descarta o rascunho.
-import { estado } from "./estado";
+import { estado, mudou } from "./estado";
 
 function painelAlertas(): HTMLElement | null {
   return document.querySelector<HTMLElement>("#messageAlert .messages");
@@ -130,17 +130,16 @@ export function fecharPainelAlertas(): void {
   alerta.style.zIndex = "";
 }
 
-export function pintarSino(): void {
-  const botao = document.querySelector("[data-fx-sino]");
-  if (!botao) return;
-  botao.setAttribute("aria-expanded", estado.pop === "sino" ? "true" : "false");
+/** O número do selo, lido do painel do Hardness. Vazio quando não há alerta. */
+export function contagemDoSino(): string {
   const origem = document.querySelector("#messageAlert .alerts");
   let numero = origem ? parseInt(origem.textContent ?? "", 10) : 0;
   if (isNaN(numero) || numero < 0) numero = 0;
-  const selo = botao.querySelector<HTMLElement>("[data-fx-sino-contagem]");
-  if (!selo) return;
-  selo.textContent = numero ? String(numero) : "";
-  selo.hidden = numero === 0;
+  return numero ? String(numero) : "";
+}
+
+export function pintarSino(): void {
+  mudou();
 }
 
 /** O selo do sino acompanha a contagem que o Hardness atualiza no painel. */

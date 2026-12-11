@@ -235,6 +235,7 @@ try {
     "o título não mostra o nome completo",
   );
 
+  await pagina.locator("#fx-menu [data-fx-grupo]").first().waitFor({ timeout: 15000 });
   const menu = await grupos();
   const nomes = menu.map((grupo) => grupo.nome);
   assert.ok(nomes.length > 1, "a sidebar não listou o menu");
@@ -301,7 +302,7 @@ try {
   const segundos = await pagina.locator("#fx-menu [data-fx-item]").evaluateAll((botoes) =>
     botoes
       .map((botao) => {
-        const acao = botao.getAttribute("onclick") || "";
+        const acao = botao.getAttribute("data-fx-acao") || "";
         const nome = botao.textContent.replace(/\s+/g, " ").trim();
         const titulo = acao.match(
           /abrirJanela\(\s*event\s*,\s*'[^']*'\s*,\s*'[^']*'\s*,\s*[^,]+,\s*'([^']*)'/,

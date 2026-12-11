@@ -113,6 +113,10 @@
   scrollbar-width: none;
 }
 
+#fx-faixa [role="tab"] {
+  height: var(--fx-aba, 28px);
+}
+
 #fx-shell [data-fx-pesquisar] [data-fx-tecla] {
   background: var(--tw-color-paper);
 }
@@ -138,6 +142,26 @@
 
 #messageAlert .click {
   display: none !important;
+}
+
+#fx-area {
+  position: relative;
+}
+
+#fx-area > [data-fx-painel] {
+  position: absolute;
+  inset: 0;
+}
+
+#fx-area > [data-fx-painel] > [data-fx-tela] {
+  position: absolute;
+  inset: 0;
+}
+
+/* A tela nova ocupa a área. O diálogo do legado continua no #desktop, na aba dele. */
+body:has(#fx-shell[data-fx-tela-nova]) #desktop {
+  visibility: hidden;
+  pointer-events: none;
 }
 
 #fx-trabalho {

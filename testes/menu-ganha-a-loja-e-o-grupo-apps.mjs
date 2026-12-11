@@ -7,6 +7,7 @@ import { homedir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { carregarJsdom } from "./apoio/dependencias.mjs";
+import { esperarMenu, instalarMenu } from "./apoio/menu-do-shell.mjs";
 
 const JSDOM = carregarJsdom();
 const fonte = readFileSync(new URL("../backend/publico/shell.js", import.meta.url), "utf8");
@@ -16,7 +17,12 @@ const reforma =
 const loja =
   "abrirJanela(event, 'Loja Apps', '', menuId('lojaAppsCliente'), 'Loja Apps', '.: Loja Apps :.', '/sistema/personalizacaoLowCode/content/appsListarCliente/', '', 'full', false, 'topleft', false); return false;";
 
-function pagina() {
+function pagina({ comApps = true } = {}) {
+  const apps = comApps
+    ? "<li><a>Apps</a><ul class=\"menu\">" +
+      '<li><a onclick="' + reforma + '">Reforma Tributária</a></li>' +
+      "</ul></li>"
+    : "";
   const dom = new JSDOM(
     "<!DOCTYPE html><html><head>" +
       '<meta name="fx-empresa-nome" content="Empresa de validação">' +
@@ -27,9 +33,7 @@ function pagina() {
       "<li><a>Gerencial</a><ul class=\"menu\">" +
       '<li><a onclick="abrirJanela(event, \'relatorios\', \'\', \'id\', \'Relatórios\', \'\', \'/rel/\', \'\', \'full\', false, \'topleft\', false); return false;">Relatórios</a></li>' +
       "</ul></li>" +
-      "<li><a>Apps</a><ul class=\"menu\">" +
-      '<li><a onclick="' + reforma + '">Reforma Tributária</a></li>' +
-      "</ul></li>" +
+      apps +
       "<li><a>Outros</a><ul class=\"menu\">" +
       '<li><a onclick="return false;">Log Erros</a></li>' +
       "</ul></li>" +
@@ -67,6 +71,7 @@ function pagina() {
   window.menuId = function (id) {
     return id;
   };
+  instalarMenu(window);
   window.eval(fonte);
   return window;
 }
@@ -74,9 +79,9 @@ function pagina() {
 function grupos(window) {
   return [...window.document.querySelectorAll("#fx-menu [data-fx-grupo]")].map(function (grupo) {
     return {
-      nome: grupo.querySelector("[data-fx-grupo-titulo]").textContent,
+      nome: grupo.querySelector("[data-fx-grupo-titulo]").textContent.replace(/\s+/g, " ").trim(),
       itens: [...grupo.querySelectorAll("[data-fx-item]")].map(function (botao) {
-        return botao.textContent;
+        return botao.textContent.replace(/\s+/g, " ").trim();
       }),
     };
   });
@@ -101,8 +106,9 @@ function itensDoPopApps(window) {
   return [...pop.querySelectorAll("[data-fx-item]")];
 }
 
-test("o grupo Apps sai da sidebar e a paleta alcança Apps e a Loja de apps", () => {
+test("o grupo Apps sai da sidebar e a paleta alcança Apps e a Loja de apps", async () => {
   const window = pagina();
+  await esperarMenu(window);
   const doc = window.document;
   assert.deepEqual(grupos(window), [
     { nome: "Gerencial", itens: ["Relatórios"] },
@@ -121,19 +127,19 @@ test("o grupo Apps sai da sidebar e a paleta alcança Apps e a Loja de apps", ()
   assert.equal(lista.includes("Relatórios"), false);
 });
 
-function acionar(window, botao) {
-  const codigo = botao.getAttribute("onclick");
-  window.eval("(function (event) { " + codigo + " }).call(null, {})");
+function acionar(botao) {
+  botao.click();
 }
 
-test("o botão Apps do topo lista os apps e a Loja de apps", () => {
+test("o botão Apps do topo lista os apps e a Loja de apps", async () => {
   const window = pagina();
+  await esperarMenu(window);
   const doc = window.document;
   const botao = doc.querySelector("#fx-shell header [data-fx-apps]");
   assert.equal(botao.hidden, false);
   const itens = itensDoPopApps(window);
   assert.deepEqual(
-    itens.map((item) => item.textContent),
+    itens.map((item) => item.textContent.replace(/\s+/g, " ").trim()),
     ["Reforma Tributária", "Loja de apps"],
   );
   assert.equal(botao.getAttribute("aria-expanded"), "true");
@@ -142,23 +148,22 @@ test("o botão Apps do topo lista os apps e a Loja de apps", () => {
   assert.equal(botao.getAttribute("aria-expanded"), "false");
 });
 
-test("sem grupo Apps o botão do topo não aparece", () => {
-  const window = pagina();
+test("sem grupo Apps o botão do topo não aparece", async () => {
+  const window = pagina({ comApps: false });
   const doc = window.document;
-  doc.querySelectorAll("#barra > li").forEach((li) => {
-    if (li.querySelector(":scope > a").textContent === "Apps") li.remove();
-  });
+  await esperarMenu(window);
   doc.querySelector("[data-fx-avatar]").click();
   assert.equal(doc.querySelector("[data-fx-apps]").hidden, true);
 });
 
-test("o item do grupo Apps abre o endereço de hoje e não vira aba", () => {
+test("o item do grupo Apps abre o endereço de hoje e não vira aba", async () => {
   const window = pagina();
   const doc = window.document;
+  await esperarMenu(window);
   const botao = itensDoPopApps(window).find(function (item) {
-    return item.textContent === "Reforma Tributária";
+    return item.textContent.replace(/\s+/g, " ").trim() === "Reforma Tributária";
   });
-  acionar(window, botao);
+  acionar(botao);
   assert.deepEqual(window.abertasFora, [
     "/hardness3/aplicacoes/fiscal/reformaTributaria/public/",
   ]);
@@ -166,13 +171,14 @@ test("o item do grupo Apps abre o endereço de hoje e não vira aba", () => {
   assert.equal(doc.querySelector("[data-fx-aba]"), null);
 });
 
-test("a Loja de apps abre o catálogo", () => {
+test("a Loja de apps abre o catálogo", async () => {
   const window = pagina();
   const doc = window.document;
+  await esperarMenu(window);
   const botao = [...doc.querySelectorAll("#fx-menu [data-fx-item]")].find(function (item) {
-    return item.textContent === "Loja de apps";
+    return item.textContent.replace(/\s+/g, " ").trim() === "Loja de apps";
   });
-  acionar(window, botao);
+  acionar(botao);
   assert.equal(window.abertas.length, 1);
   assert.equal(
     window.abertas[0][6],

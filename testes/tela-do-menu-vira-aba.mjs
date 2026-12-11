@@ -7,6 +7,7 @@ import { homedir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { carregarJsdom } from "./apoio/dependencias.mjs";
+import { esperarItem, instalarMenu } from "./apoio/menu-do-shell.mjs";
 
 const JSDOM = carregarJsdom();
 const fonte = readFileSync(new URL("../backend/publico/shell.js", import.meta.url), "utf8");
@@ -54,19 +55,19 @@ function pagina(miolo) {
   window.divIdRootAberto = function () {
     return window.raizAberta || "aberta";
   };
+  instalarMenu(window);
   window.eval(fonte);
   return window;
 }
 
 function item(window, nome) {
   return [...window.document.querySelectorAll("#fx-menu [data-fx-item]")].find(
-    (botao) => botao.textContent === nome,
+    (botao) => botao.textContent.replace(/\s+/g, " ").trim() === nome,
   );
 }
 
-function acionar(window, botao) {
-  const codigo = botao.getAttribute("onclick");
-  window.eval("(function (event) { " + codigo + " }).call(null, {})");
+async function acionar(window, nome) {
+  (await esperarItem(window, nome)).click();
 }
 
 function abas(window) {
@@ -79,9 +80,9 @@ function esperar() {
   return new Promise((pronto) => setTimeout(pronto, 30));
 }
 
-test("o cadastro do menu abre como aba que ocupa a área", () => {
+test("o cadastro do menu abre como aba que ocupa a área", async () => {
   const window = pagina();
-  acionar(window, item(window, "Cliente/Fornecedor"));
+  await acionar(window, "Cliente/Fornecedor");
   assert.equal(window.abertas.length, 1);
   const chamada = window.abertas[0];
   assert.equal(chamada[1], "cad001");
@@ -95,26 +96,26 @@ test("o cadastro do menu abre como aba que ocupa a área", () => {
   );
 });
 
-test("abrir o cadastro de novo volta para a mesma aba", () => {
+test("abrir o cadastro de novo volta para a mesma aba", async () => {
   const window = pagina();
-  acionar(window, item(window, "Cliente/Fornecedor"));
-  acionar(window, item(window, "Cliente/Fornecedor"));
+  await acionar(window, "Cliente/Fornecedor");
+  await acionar(window, "Cliente/Fornecedor");
   assert.deepEqual(abas(window), ["Clientes e Fornecedores"]);
 });
 
-test("o tamanho guardado não encolhe a aba e volta depois", () => {
+test("o tamanho guardado não encolhe a aba e volta depois", async () => {
   const window = pagina();
   const url = "/cad/cad001/content/cad001ContentPrincipal/";
   window.g.tamanhosJanelas[url] = [700, 400];
-  acionar(window, item(window, "Cliente/Fornecedor"));
+  await acionar(window, "Cliente/Fornecedor");
   assert.deepEqual(window.guardadoNaChamada, [undefined]);
   assert.deepEqual(window.g.tamanhosJanelas[url], [700, 400]);
 });
 
-test("Início mostra a área de trabalho e a aba continua na faixa", () => {
+test("Início mostra a área de trabalho e a aba continua na faixa", async () => {
   const window = pagina();
   const doc = window.document;
-  acionar(window, item(window, "Cliente/Fornecedor"));
+  await acionar(window, "Cliente/Fornecedor");
   doc.querySelector("[data-fx-inicio]").click();
   assert.deepEqual(abas(window), ["Clientes e Fornecedores"]);
   assert.equal(doc.querySelector("#fx-faixa [aria-selected='true']"), null);
@@ -126,9 +127,9 @@ test("Início mostra a área de trabalho e a aba continua na faixa", () => {
   assert.equal(doc.getElementById("fx-trabalho").hidden, true);
 });
 
-test("a janela aberta no Início não herda a raiz de uma aba escondida", () => {
+test("a janela aberta no Início não herda a raiz de uma aba escondida", async () => {
   const window = pagina();
-  acionar(window, item(window, "Cliente/Fornecedor"));
+  await acionar(window, "Cliente/Fornecedor");
   window.document.querySelector("[data-fx-inicio]").click();
   window.raizAberta = "cad001";
   assert.notEqual(window.divIdRootAberto(), "cad001");
@@ -136,18 +137,18 @@ test("a janela aberta no Início não herda a raiz de uma aba escondida", () => 
   assert.equal(window.divIdRootAberto(), "outra");
 });
 
-test("a caixa pequena do menu continua janela sobre a aba visível", () => {
+test("a caixa pequena do menu continua janela sobre a aba visível", async () => {
   const window = pagina();
-  acionar(window, item(window, "Exportar Sintegra"));
+  await acionar(window, "Exportar Sintegra");
   assert.equal(window.abertas.length, 1);
   assert.equal(window.abertas[0][1], "aberta");
   assert.deepEqual([...window.abertas[0][8]], [400, 300]);
   assert.deepEqual(abas(window), []);
 });
 
-test("a inclusão que a tela abre continua janela na mesma aba", () => {
+test("a inclusão que a tela abre continua janela na mesma aba", async () => {
   const window = pagina();
-  acionar(window, item(window, "Cliente/Fornecedor"));
+  await acionar(window, "Cliente/Fornecedor");
   window.abrirJanela(
     {},
     "cad001",

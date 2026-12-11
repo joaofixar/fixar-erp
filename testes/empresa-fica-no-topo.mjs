@@ -5,6 +5,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { carregarJsdom } from "./apoio/dependencias.mjs";
+import { esperarItem, instalarMenu } from "./apoio/menu-do-shell.mjs";
 
 const JSDOM = carregarJsdom();
 const fonte = readFileSync(new URL("../backend/publico/shell.js", import.meta.url), "utf8");
@@ -58,6 +59,7 @@ function pagina({ empresas = 2 } = {}) {
     return window.menuUniques[codigo];
   };
   window.divIdRootAberto = () => "aberta";
+  instalarMenu(window);
   window.eval(fonte);
   return window;
 }
@@ -77,9 +79,8 @@ function abas(window) {
   return [...window.document.querySelectorAll("#fx-faixa [role=tab] span")].map((aba) => aba.textContent);
 }
 
-function abrirClientes(window) {
-  const item = [...window.document.querySelectorAll("#fx-menu [data-fx-item]")].find((botao) => botao.textContent === "Clientes");
-  window.eval("(function (event) { " + item.getAttribute("onclick") + " }).call(null, {})");
+async function abrirClientes(window) {
+  (await esperarItem(window, "Clientes")).click();
 }
 
 // A tela em React da aba Clientes, montada pelo pacote das telas, que aqui é de mentira:
@@ -110,14 +111,14 @@ function escolherOutraEmpresa(window) {
   clicar(window, window.document.querySelector('[data-fx-pop] [data-fx-empresa-item="2"]'));
 }
 
-test("com uma empresa o topo mostra o nome dela, sem controle de troca", () => {
+test("com uma empresa o topo mostra o nome dela, sem controle de troca", async () => {
   const window = pagina({ empresas: 1 });
   const doc = window.document;
   assert.equal(topo(window).querySelector("#fx-empresa").textContent.trim(), "Empresa de validação");
   assert.equal(doc.querySelector("[data-fx-empresa]"), null, "com uma empresa não há o que trocar");
   assert.equal(doc.querySelector("#fx-shell [data-fx-marca]").textContent.trim(), "FX ERP", "a empresa saiu de baixo da marca");
 
-  abrirClientes(window);
+  await abrirClientes(window);
   assert.deepEqual(abas(window), ["Clientes"]);
   assert.equal(topo(window).querySelector("#fx-empresa").textContent.trim(), "Empresa de validação", "a aba aberta não tira a empresa do topo");
   assert.equal(doc.getElementById("fx-caminho"), null, "o caminho da aba saiu do topo");
@@ -145,7 +146,7 @@ test("com mais de uma empresa o nome abre a lista, com a atual marcada", () => {
 
 test("sem alteração não gravada a troca acontece direto e o topo passa a mostrar a outra empresa", async () => {
   const window = pagina();
-  abrirClientes(window);
+  await abrirClientes(window);
   await montarTelaDeClientes(window, false);
 
   escolherOutraEmpresa(window);
@@ -158,7 +159,7 @@ test("sem alteração não gravada a troca acontece direto e o topo passa a most
 test("com alteração não gravada a troca pergunta antes, e Voltar deixa tudo como estava", async () => {
   const window = pagina();
   const doc = window.document;
-  abrirClientes(window);
+  await abrirClientes(window);
   await montarTelaDeClientes(window, true);
 
   escolherOutraEmpresa(window);
@@ -177,7 +178,7 @@ test("com alteração não gravada a troca pergunta antes, e Voltar deixa tudo c
 
 test("Esc na pergunta é Voltar", async () => {
   const window = pagina();
-  abrirClientes(window);
+  await abrirClientes(window);
   await montarTelaDeClientes(window, true);
 
   escolherOutraEmpresa(window);
@@ -189,7 +190,7 @@ test("Esc na pergunta é Voltar", async () => {
 
 test("Descartar e trocar faz a troca", async () => {
   const window = pagina();
-  abrirClientes(window);
+  await abrirClientes(window);
   await montarTelaDeClientes(window, true);
 
   escolherOutraEmpresa(window);

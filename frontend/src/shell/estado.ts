@@ -3,6 +3,21 @@
 // no localStorage.
 import { lerGruposAbertos, lerPreferencia } from "./preferencias";
 
+const ouvintes = new Set<() => void>();
+
+/** O chrome em React assina isto. O aviso é síncrono: o teste lê o DOM no mesmo clique. */
+export function ouvir(fn: () => void): () => void {
+  ouvintes.add(fn);
+  return () => {
+    ouvintes.delete(fn);
+  };
+}
+
+export function mudou(): void {
+  estado.revisao += 1;
+  for (const fn of ouvintes) fn();
+}
+
 export interface Aba {
   /** A raiz das janelas da aba (janelaIdRoot no Hardness). */
   raiz: string;
@@ -23,6 +38,10 @@ export const estado = {
   gruposAbertos: lerGruposAbertos(),
   /** Raiz da aba que está sendo arrastada na faixa. */
   arrastando: null as string | null,
+  /** Sobe a cada mudança que o chrome precisa pintar. */
+  revisao: 0,
+  /** A rota /fx/menu já respondeu, com ou sem entradas. */
+  menuPronto: false,
 };
 
 // A raiz que o Hardness guarda na janela pode não ser texto; só a igual, sem conversão, é aba.

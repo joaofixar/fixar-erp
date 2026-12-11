@@ -1,17 +1,18 @@
-// As telas em React dentro do desktop (docs/adr/0020). A tela nova continua abrindo pelo
-// abrirJanela do Hardness; o que o servidor devolve para ela é só um nó [data-fx-tela] com a
-// rota. O shell acha o nó, carrega o pacote das telas uma vez (telas.js e telas.css, só
-// quando a primeira tela nova aparece) e pede a montagem. Quando o nó sai da página (a aba
-// fechou, a janela foi atualizada), a tela é desmontada.
+// As telas em React dentro do desktop (docs/adr/0020 e 0034). A tela nova abre numa aba
+// que o shell cria: o painel pede a rota e recebe o nó [data-fx-tela]. O shell carrega o
+// pacote das telas uma vez (telas.js e telas.css, só quando a primeira tela nova aparece)
+// e pede a montagem. Quando o nó sai da página (a aba fechou), a tela é desmontada.
 //
 // A ficha de um registro é outra aba, com raiz própria. Fechar a ficha volta para a aba da
 // lista que a abriu.
 import type { DesktopDasTelas, TelasDoDesktop } from "../desktop/tela/hospede";
 import { desenharFaixa, fecharAba, mostrarAba } from "./abas";
 import { estado, indiceDaAba, type Aba } from "./estado";
+import { abrirGrupoDaAba } from "./sidebar";
 
 const PACOTE = { js: "/fx/telas.js", css: "/fx/telas.css" };
-const NOVA = ".ui-dialog-content > [data-fx-tela]:not([data-fx-montada])";
+const NOVA =
+  "[data-fx-painel] > [data-fx-tela]:not([data-fx-montada]), .ui-dialog-content > [data-fx-tela]:not([data-fx-montada])";
 const FALHA_DE_CARGA = "Não foi possível carregar a tela. Atualize a página (F5) e abra de novo.";
 
 let carga: Promise<TelasDoDesktop> | null = null;
@@ -43,9 +44,55 @@ function carregar(): Promise<TelasDoDesktop> {
 }
 
 function raizDe(no: Element): string | null {
+  const painel = no.closest("[data-fx-painel]");
+  const doPainel = painel?.getAttribute("data-fx-painel");
+  if (doPainel) return doPainel;
   const conteudo = no.closest(".ui-dialog-content");
   const raiz: unknown = conteudo && window.jQuery ? window.jQuery(conteudo).data("janelaIdRoot") : null;
   return typeof raiz === "string" ? raiz : null;
+}
+
+function colocarPainel(raiz: string): HTMLElement {
+  const painel = document.createElement("div");
+  painel.setAttribute("data-fx-painel", raiz);
+  painel.className = "tw:absolute tw:inset-0 tw:min-h-0";
+  document.getElementById("fx-area")?.appendChild(painel);
+  return painel;
+}
+
+/** Pede o HTML da rota. Sem o nó da tela, fica o reserva para o pacote montar mesmo assim. */
+async function preencherPainel(painel: HTMLElement, url: string, reserva: string, ficha = ""): Promise<void> {
+  let html = '<div data-fx-tela="' + reserva.replace(/"/g, "") + '"></div>';
+  try {
+    const resposta = await fetch(url, { credentials: "same-origin" });
+    if (resposta.ok) {
+      const corpo = await resposta.text();
+      if (corpo.includes("data-fx-tela")) html = corpo;
+    }
+  } catch {
+    // A reserva fica no painel.
+  }
+  if (!painel.isConnected) return;
+  painel.innerHTML = html;
+  if (ficha) {
+    const no = painel.querySelector("[data-fx-tela]");
+    if (no && !no.getAttribute("data-fx-ficha")) no.setAttribute("data-fx-ficha", ficha);
+  }
+  montarTelas();
+}
+
+/** A tela do framework abre na aba, sem o Hardness criar a janela. A mesma rota volta para a aba. */
+export function abrirTelaDoMenu(rota: string, titulo: string): void {
+  if (indiceDaAba(rota) >= 0) {
+    mostrarAba(rota);
+    return;
+  }
+  estado.abas.push({ raiz: rota, titulo });
+  abrirGrupoDaAba(rota);
+  const painel = colocarPainel(rota);
+  mostrarAba(rota);
+  const caminho = "/fx/" + rota.replace(/^\/+|\/+$/g, "") + "/";
+  void preencherPainel(painel, caminho, caminho);
 }
 
 function telasDaRaiz(raiz: string): HTMLElement[] {
@@ -77,21 +124,12 @@ const desktop: DesktopDasTelas = {
     const origem = raizDe(no);
     if (origem) origens.set(raiz, origem);
     if (chave !== "") pedidas.set(rota + "?" + chave, raiz);
-    // Sem evento: a ficha não nasce de um clique numa linha de grade do Hardness.
-    window.abrirJanela(
-      false,
-      raiz,
-      "",
-      raiz + "-tela",
-      titulo,
-      ".: " + titulo + " :.",
-      rota + "ficha/" + (chave ? "?acaoId=" + encodeURIComponent(chave) : ""),
-      "",
-      "full",
-      false,
-      "topleft",
-      false,
-    );
+    estado.abas.push({ raiz, titulo });
+    abrirGrupoDaAba(raiz);
+    const painel = colocarPainel(raiz);
+    mostrarAba(raiz);
+    const url = rota + "ficha/" + (chave ? "?acaoId=" + encodeURIComponent(chave) : "");
+    void preencherPainel(painel, url, rota, chave);
   },
 
   identificar(no, chave, titulo) {

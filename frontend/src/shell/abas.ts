@@ -1,59 +1,10 @@
 // A faixa de abas fica fora do #desktop e não usa a classe .tabs: o C.R.M. chama $('.tabs')
 // na página inteira. Cada aba é uma raiz de janelas do Hardness.
-import { estado, indiceDaAba } from "./estado";
+import { estado, indiceDaAba, mudou } from "./estado";
 import { fecharPops } from "./flutuantes";
-import { icone } from "./icones";
 import { aplicarMiolo, esperarMiolo, fecharJanelas } from "./janelas";
-import { entradaDaRaiz, iconeDoGrupo } from "./menu";
-import { abrirGrupoDaAba, atualizarMenu } from "./sidebar";
-import { escapar } from "./texto";
+import { abrirGrupoDaAba } from "./sidebar";
 import { atualizarTrabalho, montarTrabalho } from "./trabalho";
-
-function htmlFaixa(): string {
-  return estado.abas
-    .map((aba) => {
-      const ativa = aba.raiz === estado.visivel;
-      const entrada = entradaDaRaiz(aba.raiz);
-      const classe =
-        "tw:group tw:flex tw:h-7 tw:max-w-56 tw:shrink-0 tw:cursor-default tw:select-none tw:items-center tw:gap-1.5 tw:rounded-md tw:pl-2.5 tw:pr-1 " +
-        (ativa
-          ? "tw:bg-paper tw:text-ink tw:shadow-superficie"
-          : "tw:text-muted tw:hover:bg-black/5 tw:hover:text-ink");
-      return (
-        '<div role="tab" draggable="true" class="' +
-        classe +
-        '" data-fx-aba="' +
-        escapar(aba.raiz) +
-        '" aria-selected="' +
-        (ativa ? "true" : "false") +
-        '" title="' +
-        escapar(aba.titulo) +
-        '">' +
-        (entrada
-          ? icone(
-              iconeDoGrupo(entrada.chave),
-              14,
-              ativa ? "tw:shrink-0 tw:text-accent" : "tw:shrink-0",
-            )
-          : "") +
-        '<span class="tw:min-w-0 tw:flex-1 tw:truncate tw:text-left' +
-        (ativa ? " tw:font-medium" : "") +
-        '">' +
-        escapar(aba.titulo) +
-        "</span>" +
-        '<button type="button" class="tw:grid tw:size-5 tw:shrink-0 tw:place-items-center tw:rounded tw:text-muted tw:hover:bg-black/10 tw:hover:text-ink' +
-        (ativa ? "" : " tw:opacity-0 tw:group-hover:opacity-100 tw:focus-visible:opacity-100") +
-        '" data-fx-fechar="' +
-        escapar(aba.raiz) +
-        '" aria-label="Fechar ' +
-        escapar(aba.titulo) +
-        '">' +
-        icone("fechar", 12) +
-        "</button></div>"
-      );
-    })
-    .join("");
-}
 
 // Rola a faixa até a aba visível caber nela.
 function mostrarVisivel(faixa: HTMLElement): void {
@@ -74,13 +25,15 @@ function mostrarVisivel(faixa: HTMLElement): void {
 
 /** Repinta o que depende das abas: a faixa, o item ativo do menu e a área de trabalho. */
 export function desenharFaixa(): void {
-  const faixa = document.getElementById("fx-faixa");
-  if (!faixa) return;
-  faixa.innerHTML = htmlFaixa();
-  mostrarVisivel(faixa);
-  atualizarMenu();
+  mudou();
   if (!document.getElementById("fx-trabalho")) montarTrabalho();
   atualizarTrabalho();
+}
+
+/** Rola a faixa até a aba visível caber nela. O chrome chama depois de pintar. */
+export function enquadrarAbaVisivel(): void {
+  const faixa = document.getElementById("fx-faixa");
+  if (faixa) mostrarVisivel(faixa);
 }
 
 export function mostrarAba(raiz: string | null): void {
@@ -103,6 +56,9 @@ export function fecharAba(raiz: string | null): void {
   if (eraVisivel) {
     const proxima = estado.abas[indice] || estado.abas[indice - 1] || null;
     estado.visivel = proxima ? proxima.raiz : null;
+  }
+  for (const painel of document.querySelectorAll("[data-fx-painel]")) {
+    if (painel.getAttribute("data-fx-painel") === raiz) painel.remove();
   }
   fecharJanelas(raiz);
   desenharFaixa();

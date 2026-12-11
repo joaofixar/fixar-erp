@@ -7,8 +7,6 @@
     --tw-color-black: #000;
     --tw-color-white: #fff;
     --tw-spacing: 0.25rem;
-    --tw-text-xs: 0.75rem;
-    --tw-text-xs--line-height: calc(1 / 0.75);
     --tw-font-weight-medium: 500;
     --tw-font-weight-semibold: 600;
     --tw-tracking-wide: 0.025em;
@@ -156,6 +154,9 @@
     width: calc(var(--tw-spacing) * 8);
     height: calc(var(--tw-spacing) * 8);
   }
+  .tw\:h-\(--fx-aba\) {
+    height: var(--fx-aba);
+  }
   .tw\:h-4 {
     height: calc(var(--tw-spacing) * 4);
   }
@@ -168,11 +169,17 @@
   .tw\:h-8 {
     height: calc(var(--tw-spacing) * 8);
   }
+  .tw\:h-10 {
+    height: calc(var(--tw-spacing) * 10);
+  }
   .tw\:h-13 {
     height: calc(var(--tw-spacing) * 13);
   }
   .tw\:h-dvh {
     height: 100dvh;
+  }
+  .tw\:h-full {
+    height: 100%;
   }
   .tw\:h-px {
     height: 1px;
@@ -186,8 +193,14 @@
   .tw\:max-h-\[min\(540px\,68vh\)\] {
     max-height: min(540px, 68vh);
   }
+  .tw\:max-h-full {
+    max-height: 100%;
+  }
   .tw\:min-h-0 {
     min-height: 0px;
+  }
+  .tw\:w-2 {
+    width: calc(var(--tw-spacing) * 2);
   }
   .tw\:w-12 {
     width: calc(var(--tw-spacing) * 12);
@@ -257,8 +270,8 @@
   .tw\:grid-cols-3 {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
-  .tw\:grid-rows-\[52px_40px_minmax\(0\,1fr\)\] {
-    grid-template-rows: 52px 40px minmax(0,1fr);
+  .tw\:grid-rows-\[auto_auto_minmax\(0\,1fr\)\] {
+    grid-template-rows: auto auto minmax(0,1fr);
   }
   .tw\:flex-col {
     flex-direction: column;
@@ -306,9 +319,6 @@
   }
   .tw\:overflow-x-auto {
     overflow-x: auto;
-  }
-  .tw\:overflow-x-hidden {
-    overflow-x: hidden;
   }
   .tw\:overflow-y-auto {
     overflow-y: auto;
@@ -398,6 +408,12 @@
     background-color: var(--tw-color-white);
     @supports (color: color-mix(in lab, red, red)) {
       background-color: color-mix(in oklab, var(--tw-color-white) 10%, transparent);
+    }
+  }
+  .tw\:bg-white\/15 {
+    background-color: var(--tw-color-white);
+    @supports (color: color-mix(in lab, red, red)) {
+      background-color: color-mix(in oklab, var(--tw-color-white) 15%, transparent);
     }
   }
   .tw\:p-0 {
@@ -505,17 +521,6 @@
     font-size: var(--tw-text-cromado-titulo);
     line-height: var(--tw-leading, var(--tw-text-cromado-titulo--line-height));
   }
-  .tw\:text-xs {
-    font-size: var(--tw-text-xs);
-    line-height: var(--tw-leading, var(--tw-text-xs--line-height));
-  }
-  .tw\:text-\[10px\] {
-    font-size: 10px;
-  }
-  .tw\:leading-3\.5 {
-    --tw-leading: calc(var(--tw-spacing) * 3.5);
-    line-height: calc(var(--tw-spacing) * 3.5);
-  }
   .tw\:font-medium {
     --tw-font-weight: var(--tw-font-weight-medium);
     font-weight: var(--tw-font-weight-medium);
@@ -599,14 +604,6 @@
     @supports (color: color-mix(in lab, red, red)) {
       .tw\:hover\:bg-black\/5:hover {
         background-color: color-mix(in oklab, var(--tw-color-black) 5%, transparent);
-      }
-    }
-    .tw\:hover\:bg-black\/10:hover {
-      background-color: var(--tw-color-black);
-    }
-    @supports (color: color-mix(in lab, red, red)) {
-      .tw\:hover\:bg-black\/10:hover {
-        background-color: color-mix(in oklab, var(--tw-color-black) 10%, transparent);
       }
     }
     .tw\:hover\:bg-danger-soft:hover {
@@ -705,6 +702,9 @@
 #fx-faixa {
   scrollbar-width: none;
 }
+#fx-faixa [role="tab"] {
+  height: var(--fx-aba, 28px);
+}
 #fx-shell [data-fx-pesquisar] [data-fx-tecla] {
   background: var(--tw-color-paper);
 }
@@ -726,6 +726,21 @@
 }
 #messageAlert .click {
   display: none !important;
+}
+#fx-area {
+  position: relative;
+}
+#fx-area > [data-fx-painel] {
+  position: absolute;
+  inset: 0;
+}
+#fx-area > [data-fx-painel] > [data-fx-tela] {
+  position: absolute;
+  inset: 0;
+}
+body:has(#fx-shell[data-fx-tela-nova]) #desktop {
+  visibility: hidden;
+  pointer-events: none;
 }
 #fx-trabalho {
   box-sizing: border-box;
@@ -828,10 +843,6 @@ button[data-fx-vazio-limpar]:hover {
   inherits: false;
   initial-value: solid;
 }
-@property --tw-leading {
-  syntax: "*";
-  inherits: false;
-}
 @property --tw-font-weight {
   syntax: "*";
   inherits: false;
@@ -912,7 +923,6 @@ button[data-fx-vazio-limpar]:hover {
       --tw-translate-y: 0;
       --tw-translate-z: 0;
       --tw-border-style: solid;
-      --tw-leading: initial;
       --tw-font-weight: initial;
       --tw-tracking: initial;
       --tw-shadow: 0 0 #0000;

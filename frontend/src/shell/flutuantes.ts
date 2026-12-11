@@ -3,14 +3,16 @@
 // paleta: o #desktop é uma camada por cima da área, e um menu dentro do shell ficaria atrás
 // da janela aberta.
 import { abrirPainelAlertas, fecharPainelAlertas, pintarSino, tituloAlertas } from "./alertas";
+import { montarConta, soltarConta } from "./conta";
 import { estado, type Pop } from "./estado";
 import { abrirPaleta, fecharPaleta, focarPaleta, paletaAberta } from "./paleta";
 import { htmlPopApps, htmlPopGrupo } from "./sidebar";
-import { htmlPopAvatar, htmlPopEmpresa, htmlPopTroca, pintarApps, pintarAvatar, pintarEmpresa } from "./topo";
+import { htmlPopEmpresa, htmlPopTroca, pintarApps, pintarEmpresa } from "./topo";
 
 type Lado = "esquerda" | "direita" | "lateral";
 
 function soltarPop(): void {
+  soltarConta();
   document.querySelector("[data-fx-pop]")?.remove();
 }
 
@@ -52,7 +54,8 @@ function sincronizarPop(): void {
       );
       return;
     case "avatar":
-      colocarPop(htmlPopAvatar(), document.getElementById("fx-avatar"), "direita");
+      soltarPop();
+      montarConta(document.getElementById("fx-avatar"));
       return;
     case "troca":
       colocarPop(htmlPopTroca(), document.querySelector("[data-fx-trocar]"), "direita");
@@ -69,7 +72,6 @@ function sincronizarPop(): void {
 /** Repinta o que depende de quem está logado e do flutuante aberto. */
 export function redesenharAcesso(): void {
   pintarEmpresa();
-  pintarAvatar();
   pintarSino();
   pintarApps();
   sincronizarPop();

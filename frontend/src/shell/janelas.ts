@@ -43,8 +43,21 @@ function caixas(raiz: string): JQuery[] {
   return lista;
 }
 
+/** A tela nova ocupa a área. O #desktop, com o diálogo do legado, sai da frente. */
+export function aplicarPaineis(): void {
+  const shell = document.getElementById("fx-shell");
+  let nova = false;
+  for (const painel of document.querySelectorAll<HTMLElement>("[data-fx-painel]")) {
+    const aberto = painel.getAttribute("data-fx-painel") === estado.visivel;
+    painel.hidden = !aberto;
+    if (aberto) nova = true;
+  }
+  shell?.toggleAttribute("data-fx-tela-nova", nova);
+}
+
 /** Mostra as janelas da aba visível e esconde as das outras abas. Janela solta fica como está. */
 export function aplicarMiolo(): void {
+  aplicarPaineis();
   jq()(".ui-dialog-content").each(function () {
     const conteudo = jq()(this);
     const raiz: unknown = conteudo.data("janelaIdRoot");

@@ -10,7 +10,8 @@
 import { lembrarAba } from "./abas";
 import { estado, indiceDaAba } from "./estado";
 import { fecharJanelasSoltas, medirArea, semDialogoVisivel } from "./janelas";
-import { ehTelaDoMenu, entradaDaRaiz, tamanhoDeTela } from "./menu";
+import { ehTelaDoMenu, entradaDaRaiz, gruposDoMenu, tamanhoDeTela } from "./menu";
+import { abrirTelaDoMenu } from "./telas";
 
 // O abrirJanela é o de src/sistema/janelas.ts. O shell repassa a lista de argumentos como
 // chegou e só troca posições dela.
@@ -30,6 +31,20 @@ const POSICAO = 10;
 const COM_MOLDURA = 11;
 
 let abrirOriginal: AbrirJanela | null = null;
+
+// A tela do framework, quando o menu já a conhece, é aba do shell. O F2 do Hardness
+// chega como abrirJanela; a mesma rota não vira diálogo.
+function rotaDoMenu(url: unknown): string | null {
+  const achado = String(url ?? "").match(/^\/fx\/([a-z0-9]+\/[a-z0-9]+)\/?$/i);
+  const rota = achado?.[1];
+  if (!rota) return null;
+  for (const grupo of gruposDoMenu()) {
+    for (const entrada of grupo.entradas) {
+      if (entrada.tela === rota) return rota;
+    }
+  }
+  return null;
+}
 
 function ehCockpitInicial(raiz: unknown, titulo: unknown, url: unknown): boolean {
   return String(raiz) === "Cockpit" && !titulo && String(url).includes("etc011ContentCockpit");
@@ -71,6 +86,11 @@ function aoAbrirJanela(this: unknown, ...argumentos: Argumentos): Devolvido | un
     return original.apply(this, argumentos);
   }
   if (ehCockpitInicial(raiz, titulo, argumentos[URL_DA_TELA])) return undefined;
+  const rota = rotaDoMenu(argumentos[URL_DA_TELA]);
+  if (rota) {
+    abrirTelaDoMenu(rota, titulo ? String(titulo) : rota);
+    return undefined;
+  }
   medirArea();
   if (ehTelaDoMenu(raiz, argumentos[PAI], argumentos[ID])) {
     if (tamanhoDeTela(tamanho)) {
