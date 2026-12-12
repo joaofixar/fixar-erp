@@ -136,6 +136,9 @@
   .tw\:block {
     display: block;
   }
+  .tw\:contents {
+    display: contents;
+  }
   .tw\:flex {
     display: flex;
   }
