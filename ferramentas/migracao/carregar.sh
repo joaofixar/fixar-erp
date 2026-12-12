@@ -59,9 +59,9 @@ for t in "${tabelas[@]}"; do
         echo "  $t: fora da gravação, o $banco não tem: $(printf '%s ' $faltam)"
         printf '%s\n' "$faltam" | awk -v T="$(maiusc "$t")" '{ printf "ALTER TABLE migracao.%s ADD COLUMN `%s` LONGTEXT NULL;\n", T, $0 }' | sql
     fi
-    # O índice único do sistema que a produção não tem (IDX_T005A_T005_IX: uma auxiliar por
-    # pedido) vira índice comum para a carga passar; depois sai a repetida de id maior. Fica a
-    # de id menor, a que o Hardness lê primeiro no SELECT sem ORDER BY.
+    # O índice único do sistema que a produção não respeita (IDX_T005A_T005_IX, o código de
+    # barras da D001...) vira índice comum no migracao, para a carga passar. O passo 3 vê se
+    # sobrou repetida depois do recorte.
     unicos=$(sql -N -e "SELECT index_name, GROUP_CONCAT(CONCAT('\`', column_name, '\`') ORDER BY seq_in_index)
           FROM information_schema.statistics
          WHERE table_schema = 'migracao' AND table_name = '$(maiusc "$t")' AND non_unique = 0 AND index_name <> 'PRIMARY'
@@ -75,13 +75,6 @@ for t in "${tabelas[@]}"; do
         # O mysqldump escreve INSERT, LOCK e ALTER com o nome da produção (minúsculo).
         cat "$dumps/$t"/*.sql | sed -E 's/^(INSERT INTO|LOCK TABLES|\/\*!40000 ALTER TABLE) `([a-z][a-z0-9_]*)`/\1 `\U\2`/'
     } | sql migracao
-    while IFS=$'\t' read -r indice cols_indice; do
-        [ -n "$indice" ] || continue
-        T=$(maiusc "$t")
-        igual=$(printf '%s\n' "$cols_indice" | tr ',' '\n' | awk '{ printf "%sy.%s = x.%s", (NR > 1 ? " AND " : ""), $0, $0 }')
-        n=$(sql -N migracao -e "DELETE x FROM $T x JOIN $T y ON $igual AND y.${T}_Id < x.${T}_Id; SELECT ROW_COUNT();" </dev/null)
-        [ "$n" -eq 0 ] || echo "  $t: $n linhas repetidas em $indice ficaram fora (fica a de id menor)"
-    done <<<"$unicos"
     printf '  %-6s %s linhas\n' "$t" "$(sql -N migracao -e "SELECT COUNT(*) FROM $(maiusc "$t")")"
 done
 
@@ -89,6 +82,24 @@ echo "== 3. Recorte"
 sql migracao <"$aqui/recorte.sql"
 for t in "${tabelas[@]}"; do
     printf '  %-6s %s linhas\n' "$t" "$(sql -N migracao -e "SELECT COUNT(*) FROM $(maiusc "$t")")"
+done
+# Nenhuma linha sai por repetir um índice único: a produção funciona com elas. No banco do
+# sistema, o índice que elas repetem vira índice comum, com o mesmo nome (o
+# aplicar-estrutura-ausente.sh procura pelo nome e não o recria).
+rebaixar=()
+for t in "${tabelas[@]}"; do
+    T=$(maiusc "$t")
+    while IFS=$'\t' read -r indice cols_indice; do
+        [ -n "$indice" ] || continue
+        igual=$(printf '%s\n' "$cols_indice" | tr ',' '\n' | awk '{ printf "%sy.%s = x.%s", (NR > 1 ? " AND " : ""), $0, $0 }')
+        n=$(sql -N migracao -e "SELECT COUNT(DISTINCT x.${T}_Id) FROM $T x JOIN $T y ON $igual AND y.${T}_Id < x.${T}_Id" </dev/null)
+        [ "$n" -eq 0 ] && continue
+        echo "  $t: $n linhas repetem $indice; no $banco ele vira índice comum"
+        rebaixar+=("ALTER TABLE \`$banco\`.$T DROP INDEX \`$indice\`, ADD INDEX \`$indice\` ($cols_indice);")
+    done < <(sql -N -e "SELECT index_name, GROUP_CONCAT(CONCAT('\`', column_name, '\`') ORDER BY seq_in_index)
+          FROM information_schema.statistics
+         WHERE table_schema = '$banco' AND table_name = '$T' AND non_unique = 0 AND index_name <> 'PRIMARY'
+         GROUP BY index_name" </dev/null)
 done
 
 echo "== 4. Órfãos (vínculo para id que não veio; o que é anterior aos 3 meses aparece aqui)"
@@ -131,6 +142,7 @@ for t in "${tabelas[@]}"; do
 done
 {
     echo "SET SESSION sql_mode=''; SET FOREIGN_KEY_CHECKS=0;"
+    for a in "${rebaixar[@]}"; do echo "$a"; done
     for t in "${tabelas[@]}"; do
         T=$(maiusc "$t"); c="${cols[$T]}"
         if [ "$T" = "C007" ]; then
