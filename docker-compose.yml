@@ -19,6 +19,9 @@ services:
       - ./infra/docker/php/compatibilidade.php:/usr/local/etc/php/compatibilidade.php:ro
       - ./infra/docker/php/php.ini:/usr/local/etc/php/conf.d/fixar.ini:ro
       - ./infra/docker/php/saidas.php:/var/www/html/saidas.php:ro
+      # As rotas (docs/adr/0035). Mudou, basta reiniciar o contêiner.
+      - ./infra/docker/php/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./infra/docker/php/fixar-php.conf:/etc/nginx/fixar-php.conf:ro
     depends_on:
       db:
         condition: service_healthy

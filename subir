@@ -19,7 +19,10 @@ else
   exit 1
 fi
 "$py" infra/preparar-base.py
-if ! docker image inspect fixar-erp-web >/dev/null 2>&1; then
+# A imagem é reconstruída quando falta ou quando é de antes do nginx (docs/adr/0035).
+rotulo="$(sed -n 's/^LABEL fixar.web="\(.*\)"$/\1/p' infra/docker/php/Dockerfile)"
+atual="$(docker image inspect -f '{{index .Config.Labels "fixar.web"}}' fixar-erp-web 2>/dev/null || true)"
+if [ "$atual" != "$rotulo" ]; then
   docker build -t fixar-erp-web ./infra/docker/php
 fi
 # A fotografia entra só com o volume vazio. Um volume já preenchido permanece.

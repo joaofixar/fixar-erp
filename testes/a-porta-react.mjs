@@ -164,7 +164,7 @@ try {
   assert.match(pagina.url(), /\/login\/?/);
 
   const semSessao = await contexto.newPage();
-  await semSessao.goto(base + "/fixar/erp/", { waitUntil: "domcontentloaded" });
+  await semSessao.goto(base + "/", { waitUntil: "domcontentloaded" });
   await semSessao.getByRole("heading", { name: "Entrar" }).waitFor();
   assert.match(semSessao.url(), /\/login\/?/, "a sessão vencida não voltou para a porta");
   await semSessao.close();

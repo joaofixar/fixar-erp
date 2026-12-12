@@ -16,7 +16,7 @@ final class Regras extends Base
 
     public const CAMPO_ARQUIVO = 'T140_Nome_Arquivo';
 
-    // A pasta dos certificados é servida pelo Apache: extensão fora da lista poderia virar código executável.
+    // A pasta dos certificados é servida pelo nginx. O .php de dados_usuarios não roda (docs/adr/0035), mas a lista continua: só documento e imagem entram.
     public const EXTENSOES = array('pdf', 'jpg', 'jpeg', 'png', 'gif', 'webp');
 
     public function recusa(Contexto $contexto, Pedido $pedido): ?string

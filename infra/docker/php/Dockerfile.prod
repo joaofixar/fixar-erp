@@ -1,7 +1,8 @@
-FROM php:8.3-apache
+FROM php:8.3-fpm
 
 # Mesmas extensões da base local, mais as que o Composer exige (nota, planilha, PDF).
-# Esta imagem não leva o bloqueio de saída.
+# Esta imagem não leva o bloqueio de saída. O nginx entrega o estático e passa o .php
+# ao PHP-FPM, no mesmo contêiner (docs/adr/0035).
 RUN apt-get update \
     && apt-get install -y --no-install-recommends \
         $PHPIZE_DEPS \
@@ -12,17 +13,18 @@ RUN apt-get update \
         libfreetype6-dev \
         libicu-dev \
         libxml2-dev \
+        nginx \
     && pecl install apcu \
     && docker-php-ext-enable apcu \
     && docker-php-ext-configure gd --with-freetype --with-jpeg \
     && docker-php-ext-install mysqli gd zip soap intl \
-    && a2enmod rewrite \
     && apt-get purge -y --auto-remove $PHPIZE_DEPS \
-    && rm -rf /var/lib/apt/lists/*
+    && rm -rf /var/lib/apt/lists/* /etc/nginx/sites-enabled /etc/nginx/conf.d
 
-COPY infra/docker/php/apache.prod.conf /etc/apache2/sites-available/000-default.conf
-COPY infra/docker/php/mpm-prefork.prod.conf /etc/apache2/mods-available/mpm_prefork.conf
-COPY infra/docker/php/servername.conf /etc/apache2/conf-enabled/servername.conf
+COPY infra/docker/php/nginx.conf /etc/nginx/nginx.conf
+COPY infra/docker/php/fixar-php.conf /etc/nginx/fixar-php.conf
+COPY infra/docker/php/php-fpm.conf /usr/local/etc/php-fpm.d/zz-fixar.conf
+COPY infra/docker/php/web.sh /usr/local/bin/web
 COPY infra/docker/php/compatibilidade.prod.php /usr/local/etc/php/compatibilidade.php
 COPY infra/docker/php/php.prod.ini /usr/local/etc/php/conf.d/fixar.ini
 COPY infra/docker/php/gravar-conf.php /usr/local/bin/gravar-conf.php
@@ -40,11 +42,12 @@ RUN composer install --no-dev --no-interaction --no-progress \
         --working-dir=/var/www/html/hardness3/bibliotecas/composer \
     && composer install --no-dev --no-interaction --no-progress --working-dir=/framework \
     && rm /usr/bin/composer \
-    && chmod +x /usr/local/bin/entrada \
+    && chmod +x /usr/local/bin/entrada /usr/local/bin/web \
     && mkdir -p /var/lib/php/sessions \
         /var/www/html/hardness3/dados_usuarios \
         /var/www/html/hardness3/smarty/templates_c \
         /var/www/html/hardness3/smarty/cache
 
 ENTRYPOINT ["/usr/local/bin/entrada"]
-CMD ["apache2-foreground"]
+STOPSIGNAL SIGTERM
+CMD ["/usr/local/bin/web"]
