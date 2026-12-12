@@ -49,6 +49,16 @@ echo "== 1. Banco migracao (estrutura igual à do $banco)"
 echo "== 2. Carga dos dumps de $dumps"
 for t in "${tabelas[@]}"; do
     if ! compgen -G "$dumps/$t/*.sql" >/dev/null; then echo "  $t: sem dump"; continue; fi
+    # A produção tem colunas que o sistema novo não tem (as do IBS, por exemplo). Entram no
+    # migracao como texto, para o INSERT do dump passar, e ficam fora da gravação (passo 6).
+    colunas=$(grep -h -m1 -oE '^INSERT INTO `[^`]+` \([^)]*\)' "$dumps/$t"/*.sql \
+        | sed -E 's/^[^(]*\(//; s/\)$//; s/`//g; s/, /\n/g' | awk '!v[$0]++' || true)
+    existentes=$(sql -N -e "SELECT column_name FROM information_schema.columns WHERE table_schema = 'migracao' AND table_name = '$(maiusc "$t")'")
+    faltam=$(awk 'NR == FNR { e[tolower($0)] = 1; next } $0 != "" && !e[tolower($0)]' <(printf '%s\n' "$existentes") <(printf '%s\n' "$colunas"))
+    if [ -n "$faltam" ]; then
+        echo "  $t: fora da gravação, o $banco não tem: $(printf '%s ' $faltam)"
+        printf '%s\n' "$faltam" | awk -v T="$(maiusc "$t")" '{ printf "ALTER TABLE migracao.%s ADD COLUMN `%s` LONGTEXT NULL;\n", T, $0 }' | sql
+    fi
     {
         echo "SET SESSION sql_mode=''; SET FOREIGN_KEY_CHECKS=0; SET UNIQUE_CHECKS=0;"
         # O mysqldump escreve INSERT, LOCK e ALTER com o nome da produção (minúsculo).
@@ -93,14 +103,22 @@ docker exec "$conteiner" sh -c 'exec mariadb-dump -uroot -p"$MARIADB_ROOT_PASSWO
 [ "$(gzip -dc "$copia" | tail -1 | grep -c 'Dump completed')" -eq 1 ] || { echo "backup incompleto; nada foi gravado" >&2; exit 1; }
 
 echo "== 6. Gravação no $banco"
+# Só as colunas que o banco do sistema tem: o migracao pode ter as a mais do passo 2.
+declare -A cols
+for t in "${tabelas[@]}"; do
+    T=$(maiusc "$t")
+    cols[$T]=$(sql -N -e "SET SESSION group_concat_max_len = 1000000;
+        SELECT GROUP_CONCAT(CONCAT('\`', column_name, '\`') ORDER BY ordinal_position)
+          FROM information_schema.columns WHERE table_schema = '$banco' AND table_name = '$T'")
+done
 {
     echo "SET SESSION sql_mode=''; SET FOREIGN_KEY_CHECKS=0;"
     for t in "${tabelas[@]}"; do
-        T=$(maiusc "$t")
+        T=$(maiusc "$t"); c="${cols[$T]}"
         if [ "$T" = "C007" ]; then
-            echo "REPLACE INTO \`$banco\`.C007 SELECT * FROM migracao.C007;"
+            echo "REPLACE INTO \`$banco\`.C007 ($c) SELECT $c FROM migracao.C007;"
         else
-            echo "DELETE FROM \`$banco\`.$T; INSERT INTO \`$banco\`.$T SELECT * FROM migracao.$T;"
+            echo "DELETE FROM \`$banco\`.$T; INSERT INTO \`$banco\`.$T ($c) SELECT $c FROM migracao.$T;"
         fi
     done
 } | sql
