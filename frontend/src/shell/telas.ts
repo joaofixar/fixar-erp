@@ -6,9 +6,7 @@
 // A ficha de um registro é outra aba, com raiz própria. Fechar a ficha volta para a aba da
 // lista que a abriu.
 import type { DesktopDasTelas, TelasDoDesktop } from "../desktop/tela/hospede";
-import { desenharFaixa, fecharAba, mostrarAba } from "./abas";
-import { estado, indiceDaAba, type Aba } from "./estado";
-import { abrirGrupoDaAba } from "./sidebar";
+import { abrirAba, estado, fecharAba, indiceDaAba, mostrarAba, renomearAba, type Aba } from "./estado";
 
 const PACOTE = { js: "/fx/telas.js", css: "/fx/telas.css" };
 const NOVA =
@@ -87,10 +85,8 @@ export function abrirTelaDoMenu(rota: string, titulo: string): void {
     mostrarAba(rota);
     return;
   }
-  estado.abas.push({ raiz: rota, titulo });
-  abrirGrupoDaAba(rota);
   const painel = colocarPainel(rota);
-  mostrarAba(rota);
+  abrirAba(rota, titulo);
   const caminho = "/fx/" + rota.replace(/^\/+|\/+$/g, "") + "/";
   void preencherPainel(painel, caminho, caminho);
 }
@@ -124,20 +120,15 @@ const desktop: DesktopDasTelas = {
     const origem = raizDe(no);
     if (origem) origens.set(raiz, origem);
     if (chave !== "") pedidas.set(rota + "?" + chave, raiz);
-    estado.abas.push({ raiz, titulo });
-    abrirGrupoDaAba(raiz);
     const painel = colocarPainel(raiz);
-    mostrarAba(raiz);
+    abrirAba(raiz, titulo);
     const url = rota + "ficha/" + (chave ? "?acaoId=" + encodeURIComponent(chave) : "");
     void preencherPainel(painel, url, rota, chave);
   },
 
   identificar(no, chave, titulo) {
     no.setAttribute("data-fx-ficha", chave);
-    const aba = estado.abas[indiceDaAba(raizDe(no))];
-    if (!aba || aba.titulo === titulo) return;
-    aba.titulo = titulo;
-    desenharFaixa();
+    renomearAba(raizDe(no), titulo);
   },
 
   fechar(no) {

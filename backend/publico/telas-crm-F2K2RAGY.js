@@ -6,7 +6,7 @@ import {
   ListaDeAbas,
   PainelDeAba,
   Procura
-} from "./telas-chunk-OGKOMVBX.js";
+} from "./telas-chunk-SZ7KZYNI.js";
 import "./telas-chunk-XOLG7Q67.js";
 import {
   ATALHOS,
@@ -44,7 +44,7 @@ import {
   string,
   useQuery,
   useQueryClient
-} from "./telas-chunk-YSAJBDF3.js";
+} from "./telas-chunk-XJVFZHG4.js";
 import "./telas-chunk-7CXIVOQO.js";
 import "./telas-chunk-GXE63PAK.js";
 import {

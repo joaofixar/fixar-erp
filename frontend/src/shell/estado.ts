@@ -1,31 +1,76 @@
-// O que o shell lembra enquanto a página está aberta. A lista de abas vive só nesta página:
-// recarregar ou entrar de novo abre vazia. Os grupos abertos e a sidebar recolhida ficam
-// no localStorage.
-import { lerGruposAbertos, lerPreferencia } from "./preferencias";
+// O que o shell lembra enquanto a página está aberta e as ações sobre isso: abas, menu
+// aberto, flutuante aberto, paleta e pergunta. O AppShell pinta a partir daqui.
+//
+// A lista de abas vive só nesta página: recarregar ou entrar de novo abre vazia. Os grupos
+// abertos e a sidebar recolhida ficam no localStorage.
+//
+// O shell não conhece o Hardness: o que depende dele entra pelos `ganchos`, que legado.ts
+// preenche. Quando o legado sair, os ganchos ficam no padrão e nada aqui muda.
 
-const ouvintes = new Set<() => void>();
-
-/** O chrome em React assina isto. O aviso é síncrono: o teste lê o DOM no mesmo clique. */
-export function ouvir(fn: () => void): () => void {
-  ouvintes.add(fn);
-  return () => {
-    ouvintes.delete(fn);
-  };
-}
-
-export function mudou(): void {
-  estado.revisao += 1;
-  for (const fn of ouvintes) fn();
-}
+import { entradaDaRaiz } from "./menu";
 
 export interface Aba {
-  /** A raiz das janelas da aba (janelaIdRoot no Hardness). */
+  /** A raiz das janelas da aba (janelaIdRoot no Hardness) ou a rota da tela nova. */
   raiz: string;
   titulo: string;
 }
 
 /** Os flutuantes do topo e da sidebar. Só um fica aberto. */
 export type Pop = "empresa" | "grupo" | "avatar" | "troca" | "apps" | "sino";
+
+export interface Pergunta {
+  titulo: string;
+  texto: string;
+  /** O que se perde, um por linha. */
+  itens: string[];
+  /** O rótulo da resposta que segue em frente. */
+  confirmar: string;
+  aoConfirmar: () => void;
+}
+
+export interface Conta {
+  login: string;
+  perfil: string;
+  /** Nome completo da empresa em uso. */
+  empresa: string;
+  /** As empresas da troca. Vazia quando há uma só. */
+  empresas: { id: string; nome: string }[];
+  empresaAtual: string;
+  /** Os usuários da troca. Vazia quando a troca não é oferecida. */
+  usuarios: { id: string; login: string }[];
+  usuarioAtual: string;
+  /** O passo de densidade. */
+  passo: "12" | "13" | "14";
+}
+
+// --- Preferências deste navegador. Sem localStorage o shell segue com o padrão.
+
+function lerPreferencia(chave: string): string {
+  try {
+    return window.localStorage.getItem(chave) || "";
+  } catch {
+    return "";
+  }
+}
+
+function gravarPreferencia(chave: string, valor: string): void {
+  try {
+    window.localStorage.setItem(chave, valor);
+  } catch {
+    // Navegação privada ou cota cheia: a escolha vale só até recarregar.
+  }
+}
+
+function lerGruposAbertos(): string[] {
+  try {
+    const lista: unknown = JSON.parse(lerPreferencia("fx-grupos") || "[]");
+    return Array.isArray(lista) ? (lista as string[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+// --- Estado
 
 export const estado = {
   abas: [] as Aba[],
@@ -38,13 +83,227 @@ export const estado = {
   gruposAbertos: lerGruposAbertos(),
   /** Raiz da aba que está sendo arrastada na faixa. */
   arrastando: null as string | null,
-  /** Sobe a cada mudança que o chrome precisa pintar. */
-  revisao: 0,
   /** A rota /fx/menu já respondeu, com ou sem entradas. */
   menuPronto: false,
+  paleta: { aberta: false, filtro: "" },
+  pergunta: null as Pergunta | null,
+  /** Sobe a cada mudança que o chrome precisa pintar. */
+  revisao: 0,
 };
+
+/** O que vem do legado. legado.ts troca cada um pela versão que fala com o Hardness. */
+export const ganchos = {
+  conta: (): Conta => ({
+    login: "",
+    perfil: "",
+    empresa: "",
+    empresas: [],
+    empresaAtual: "",
+    usuarios: [],
+    usuarioAtual: "",
+    passo: "12",
+  }),
+  /** O número do selo do sino. Vazio quando não há alerta. */
+  contagem: (): string => "",
+  /** Abre o painel de alertas. false quando não há painel. */
+  abrirSino: (): boolean => false,
+  fecharSino: (): void => {},
+  trocarEmpresa: (_id: string): void => {},
+  trocarUsuario: (_id: string): void => {},
+  densidade: (_passo: string): void => {},
+  /** Roda a ação de uma entrada do menu que ainda é tela do legado. */
+  executar: (_acao: string, _evento: { ctrlKey: boolean }): void => {},
+  /** A aba visível mudou: o legado mostra as janelas dela e esconde as outras. */
+  abaMudou: (): void => {},
+  /** A aba fechou: o legado fecha as janelas dela. */
+  abaFechou: (_raiz: string): void => {},
+};
+
+const ouvintes = new Set<() => void>();
+
+/** O AppShell assina isto. O aviso é síncrono: o teste lê o DOM no mesmo clique. */
+export function ouvir(fn: () => void): () => void {
+  ouvintes.add(fn);
+  return () => {
+    ouvintes.delete(fn);
+  };
+}
+
+export function mudou(): void {
+  estado.revisao += 1;
+  for (const fn of ouvintes) fn();
+}
 
 // A raiz que o Hardness guarda na janela pode não ser texto; só a igual, sem conversão, é aba.
 export function indiceDaAba(raiz: unknown): number {
   return estado.abas.findIndex((aba) => aba.raiz === raiz);
+}
+
+// --- Abas
+
+export function mostrarAba(raiz: string | null): void {
+  estado.visivel = raiz;
+  mudou();
+  ganchos.abaMudou();
+}
+
+export function irParaInicio(): void {
+  fecharPops();
+  if (estado.visivel == null) return;
+  mostrarAba(null);
+}
+
+/** Acrescenta a aba, abre o grupo dela na sidebar e a deixa visível. */
+export function abrirAba(raiz: string, titulo: string): void {
+  if (indiceDaAba(raiz) < 0) estado.abas.push({ raiz, titulo: titulo || raiz });
+  abrirGrupoDaAba(raiz);
+  mostrarAba(raiz);
+}
+
+export function renomearAba(raiz: unknown, titulo: string): void {
+  const aba = estado.abas[indiceDaAba(raiz)];
+  if (!aba || aba.titulo === titulo) return;
+  aba.titulo = titulo;
+  mudou();
+}
+
+export function fecharAba(raiz: string | null): void {
+  const indice = indiceDaAba(raiz);
+  if (indice < 0 || raiz == null) return;
+  const eraVisivel = estado.visivel === raiz;
+  estado.abas.splice(indice, 1);
+  if (eraVisivel) {
+    const proxima = estado.abas[indice] || estado.abas[indice - 1] || null;
+    estado.visivel = proxima ? proxima.raiz : null;
+  }
+  for (const painel of document.querySelectorAll("[data-fx-painel]")) {
+    if (painel.getAttribute("data-fx-painel") === raiz) painel.remove();
+  }
+  ganchos.abaFechou(raiz);
+  mudou();
+  ganchos.abaMudou();
+}
+
+/** Esvazia a faixa: a troca de empresa ou de usuário fecha todas as abas. */
+export function fecharTodas(): void {
+  estado.abas = [];
+  estado.visivel = null;
+  estado.pop = null;
+  mudou();
+}
+
+/** Solta a aba arrastada no lugar da aba de destino. */
+export function soltarAba(destino: string | null): void {
+  if (!estado.arrastando || destino === estado.arrastando) return;
+  const de = indiceDaAba(estado.arrastando);
+  const para = indiceDaAba(destino);
+  if (de < 0 || para < 0) return;
+  const [item] = estado.abas.splice(de, 1);
+  if (item) estado.abas.splice(para, 0, item);
+  estado.arrastando = null;
+  mudou();
+}
+
+// --- Sidebar
+
+// As janelas de módulo se reposicionam pelo resize do Hardness, que lê a medida da área.
+// Sem animação na coluna: o miolo não acompanha uma transição e pularia no fim dela.
+export function alternarRecolhida(): void {
+  estado.recolhida = !estado.recolhida;
+  gravarPreferencia("fx-sidebar", estado.recolhida ? "recolhida" : "");
+  fecharPops();
+  mudou();
+  window.dispatchEvent(new Event("resize"));
+}
+
+export function alternarGrupo(chave: string): void {
+  const indice = estado.gruposAbertos.indexOf(chave);
+  if (indice >= 0) estado.gruposAbertos.splice(indice, 1);
+  else estado.gruposAbertos.push(chave);
+  gravarPreferencia("fx-grupos", JSON.stringify(estado.gruposAbertos));
+  mudou();
+}
+
+/** Abrir uma aba abre também o grupo dela na sidebar. */
+function abrirGrupoDaAba(raiz: string): void {
+  const chave = entradaDaRaiz(raiz)?.chave;
+  if (!chave || estado.gruposAbertos.includes(chave)) return;
+  estado.gruposAbertos.push(chave);
+  gravarPreferencia("fx-grupos", JSON.stringify(estado.gruposAbertos));
+}
+
+// --- Flutuantes. Só um fica aberto; abrir um fecha o outro e a paleta.
+
+export function fecharPops(): void {
+  if (!estado.pop) return;
+  if (estado.pop === "sino") ganchos.fecharSino();
+  estado.pop = null;
+  mudou();
+}
+
+function soltarOutros(): void {
+  estado.paleta = { aberta: false, filtro: "" };
+  if (estado.pop === "sino") ganchos.fecharSino();
+}
+
+export function alternarPop(nome: Exclude<Pop, "sino" | "grupo">): void {
+  soltarOutros();
+  estado.pop = estado.pop === nome ? null : nome;
+  mudou();
+}
+
+/** Com a sidebar recolhida, o clique no grupo abre os itens dele num pop ao lado. */
+export function alternarGrupoNoPop(chave: string): void {
+  soltarOutros();
+  if (estado.pop === "grupo" && estado.grupoDoPop === chave) {
+    estado.pop = null;
+  } else {
+    estado.pop = "grupo";
+    estado.grupoDoPop = chave;
+  }
+  mudou();
+}
+
+export function alternarSino(): void {
+  if (estado.pop === "sino") {
+    fecharPops();
+    return;
+  }
+  if (!ganchos.abrirSino()) return;
+  estado.paleta = { aberta: false, filtro: "" };
+  estado.pop = "sino";
+  mudou();
+}
+
+// --- Paleta
+
+export function abrirPaleta(): void {
+  if (estado.pop) fecharPops();
+  estado.paleta = { aberta: true, filtro: "" };
+  mudou();
+}
+
+export function fecharPaleta(): void {
+  if (!estado.paleta.aberta) return;
+  estado.paleta = { aberta: false, filtro: "" };
+  mudou();
+}
+
+/** Ctrl+K alterna a paleta. */
+export function alternarPaleta(): void {
+  if (estado.paleta.aberta) fecharPaleta();
+  else abrirPaleta();
+}
+
+// --- Pergunta: antes do que não se desfaz e alcança várias abas de uma vez.
+
+export function perguntar(pergunta: Pergunta): void {
+  estado.pergunta = pergunta;
+  mudou();
+}
+
+export function fecharPergunta(): void {
+  if (!estado.pergunta) return;
+  estado.pergunta = null;
+  mudou();
 }

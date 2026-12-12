@@ -2,11 +2,32 @@
 // linha, o asterisco do campo obrigatório e o rodapé do formulário. O HTML chega por pedido
 // e muda a toda hora; o shell olha o body e refaz os acertos no quadro seguinte. É nessa
 // mesma olhada que a tela em React é montada no nó que o servidor devolveu (telas.ts).
-import { icone, type NomeDeIcone } from "./icones";
+import { umaLinha } from "./legado";
 import { montarTelas } from "./telas";
-import { escapar, umaLinha } from "./texto";
 
-function htmlVazio(nomeIcone: NomeDeIcone, titulo: string, texto: string, limpar: boolean): string {
+// Os três traços do estado vazio, no desenho do Lucide (ISC), viewBox 24.
+const TRACOS = {
+  funil:
+    '<path d="M10 20a1 1 0 0 0 .553.895l2 1A1 1 0 0 0 14 21v-7a2 2 0 0 1 .517-1.341L21.74 4.67A1 1 0 0 0 21 3H3a1 1 0 0 0-.742 1.67l7.225 7.989A2 2 0 0 1 10 14z"/>',
+  buscaVazia:
+    '<path d="m13.5 8.5-5 5"/><path d="m8.5 8.5 5 5"/><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>',
+  fechar: '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
+};
+
+function icone(nome: keyof typeof TRACOS, tamanho: number): string {
+  return (
+    `<svg width="${tamanho}" height="${tamanho}" viewBox="0 0 24 24" fill="none" stroke="currentColor" ` +
+    `stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${TRACOS[nome]}</svg>`
+  );
+}
+
+function escapar(texto: string): string {
+  const el = document.createElement("span");
+  el.textContent = texto;
+  return el.innerHTML;
+}
+
+function htmlVazio(nomeIcone: keyof typeof TRACOS, titulo: string, texto: string, limpar: boolean): string {
   return (
     '<div data-fx-vazio role="status">' +
     "<span data-fx-vazio-icone>" +
@@ -64,7 +85,10 @@ function pintarVazios(): void {
 }
 
 /** O botão do estado vazio aciona o limpar do filtro da mesma grade. */
-export function limparFiltroDoVazio(botao: Element): void {
+function limparFiltroDoVazio(evento: MouseEvent): void {
+  const botao = (evento.target as Element).closest("[data-fx-vazio-limpar]");
+  if (!botao) return;
+  evento.preventDefault();
   const painel = botao.closest(".ui-tabs-panel, .ui-dialog-content");
   painel?.querySelector<HTMLElement>(".gridFiltro .limparFiltro")?.click();
 }
@@ -262,6 +286,7 @@ function arrumar(): void {
 }
 
 export function observarMiolo(): void {
+  document.addEventListener("click", limparFiltroDoVazio);
   if (typeof MutationObserver !== "function") return;
   let agendado = false;
   const adiar: (retorno: () => void) => unknown =

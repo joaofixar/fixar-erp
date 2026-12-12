@@ -118,13 +118,17 @@ test("o grupo Apps sai da sidebar e a paleta alcança Apps e a Loja de apps", as
 
   doc.querySelector("[data-fx-pesquisar]").click();
   const filtro = doc.getElementById("fx-paleta-filtro");
-  filtro.value = "apps";
-  filtro.dispatchEvent(new window.Event("input"));
+  // O campo é o CommandInput do UI SDK, controlado pelo React: digitar é trocar o valor pelo
+  // setter nativo e soltar o input que sobe, como o navegador faz.
+  Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, "value").set.call(filtro, "apps");
+  filtro.dispatchEvent(new window.Event("input", { bubbles: true }));
   const lista = doc.getElementById("fx-paleta-lista").textContent;
   assert.equal(lista.includes("Apps"), true);
   assert.equal(lista.includes("Reforma Tributária"), true);
   assert.equal(lista.includes("Loja de apps"), true);
   assert.equal(lista.includes("Relatórios"), false);
+  // A paleta aberta reposiciona a cada quadro; fechar a janela solta o processo.
+  window.close();
 });
 
 function acionar(botao) {
@@ -154,6 +158,7 @@ test("sem grupo Apps o botão do topo não aparece", async () => {
   await esperarMenu(window);
   doc.querySelector("[data-fx-avatar]").click();
   assert.equal(doc.querySelector("[data-fx-apps]").hidden, true);
+  window.close();
 });
 
 test("o item do grupo Apps abre o endereço de hoje e não vira aba", async () => {
