@@ -938,6 +938,41 @@
     font-weight: var(--tw-font-weight-semibold);
   }
 }
+:root[data-fx-tema="escuro"] {
+  color-scheme: dark;
+  --tw-color-side: #141a22;
+  --tw-color-side-ink: #e8edf2;
+  --tw-color-side-muted: #8e9aa8;
+  --tw-color-accent: #6b9be0;
+  --tw-color-accent-strong: color-mix(in srgb, #6b9be0 82%, white);
+  --tw-color-on-accent: #0f1318;
+  --tw-color-accent-soft: #1d2a3c;
+  --tw-color-canvas: #0f1318;
+  --tw-color-paper: #171c23;
+  --tw-color-header: #1b2129;
+  --tw-color-readonly: #1d232b;
+  --tw-color-ink: #e6eaef;
+  --tw-color-muted: #9aa4b1;
+  --tw-color-line: #2a313b;
+  --tw-color-line-strong: #4a5563;
+  --tw-color-hover: #1f262f;
+  --tw-color-grid-line: #232a33;
+  --tw-color-zebra: #1a1f27;
+  --tw-color-selected-cell: #22344d;
+  --tw-color-error: #5a2626;
+  --tw-color-danger: #ec6f62;
+  --tw-color-danger-soft: color-mix(in srgb, #ec6f62 12%, #171c23);
+  --tw-color-danger-line: color-mix(in srgb, #ec6f62 35%, #171c23);
+  --tw-color-success: #56b882;
+  --tw-color-success-soft: color-mix(in srgb, #56b882 12%, #171c23);
+  --tw-color-success-line: color-mix(in srgb, #56b882 35%, #171c23);
+  --tw-color-atencao: #e0a948;
+  --tw-color-shadow: #00000066;
+  --tw-color-veu: #00000080;
+  --tw-color-scroll-handle: #3a4350;
+  --tw-shadow-flutuante: 0 16px 40px rgb(0 0 0 / 0.45);
+  --tw-shadow-superficie: 0 1px 2px rgb(0 0 0 / 0.3), 0 0 0 1px rgb(255 255 255 / 0.04);
+}
 @layer base {
   :where([data-fx-react]) {
     font-family: var(--tw-font-sans);

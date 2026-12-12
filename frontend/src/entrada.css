@@ -83,6 +83,11 @@
   display: none;
 }
 
+/* Recolhida, os botões de 40px ficam no meio dos 60px da coluna. */
+#fx-shell[data-fx-recolhida] [data-fx-menu-conteudo] {
+  padding-inline: 0;
+}
+
 #fx-shell[data-fx-recolhida] [data-fx-secao-titulo] {
   height: 1px;
   margin: 4px 16px 8px;

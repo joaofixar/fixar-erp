@@ -553,11 +553,12 @@ try {
   const trocas = await pagina.locator("[data-fx-usuario-item]").count();
   if (permiteTroca) assert.ok(trocas > 0, "o perfil permite a troca e a lista não apareceu");
   else assert.equal(trocas, 0, "sem permissão a lista de usuários apareceu");
-  const marcado = (await menuUsuario.locator("[aria-checked=true]").innerText()).trim();
+  // A densidade é o switch da linha "Densidade": o segmento marcado tem data-checked.
+  const marcado = (await menuUsuario.locator("[data-fx-passo][data-checked]").innerText()).trim();
   const outro = marcado === "Pequeno" ? "Médio" : "Pequeno";
   const pixels = outro === "Médio" ? "13px" : "12px";
   const passoNovo = outro === "Médio" ? "13" : "12";
-  await menuUsuario.getByRole("menuitemradio", { name: outro }).click();
+  await menuUsuario.locator('[data-fx-passo="' + passoNovo + '"]').click();
   await pagina.waitForFunction(
     (passo) =>
       document.body?.getAttribute("data-fx-passo") === passo &&
@@ -594,7 +595,7 @@ try {
 
   const passoOriginal = marcado === "Médio" ? "13" : marcado === "Grande" ? "14" : "12";
   await pagina.locator("[data-fx-avatar]").click();
-  await pagina.getByRole("menuitemradio", { name: marcado }).click();
+  await pagina.locator('[data-fx-pop] [data-fx-passo="' + passoOriginal + '"]').click();
   await pagina.waitForFunction(
     (passo) =>
       document.body?.getAttribute("data-fx-passo") === passo &&

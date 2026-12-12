@@ -72,6 +72,13 @@ function lerGruposAbertos(): string[] {
 
 // --- Estado
 
+export type Tema = "claro" | "escuro" | "sistema";
+
+function lerTema(): Tema {
+  const tema = lerPreferencia("fx-tema");
+  return tema === "claro" || tema === "escuro" ? tema : "sistema";
+}
+
 export const estado = {
   abas: [] as Aba[],
   /** Raiz da aba à mostra. null é o Início, com a área de trabalho. */
@@ -81,6 +88,8 @@ export const estado = {
   grupoDoPop: null as string | null,
   recolhida: lerPreferencia("fx-sidebar") === "recolhida",
   gruposAbertos: lerGruposAbertos(),
+  /** Claro, escuro ou o do sistema operacional. Fica neste navegador, como a sidebar. */
+  tema: lerTema(),
   /** Raiz da aba que está sendo arrastada na faixa. */
   arrastando: null as string | null,
   /** A rota /fx/menu já respondeu, com ou sem entradas. */
@@ -214,6 +223,35 @@ export function alternarRecolhida(): void {
   fecharPops();
   mudou();
   window.dispatchEvent(new Event("resize"));
+}
+
+// --- Tema. Os tokens escuros ficam em tokens.css, sob :root[data-fx-tema="escuro"].
+// "sistema" segue o prefers-color-scheme e muda junto com ele.
+
+const ESCURO_NO_SISTEMA = "(prefers-color-scheme: dark)";
+
+export function aplicarTema(): void {
+  const escuro =
+    estado.tema === "escuro" ||
+    (estado.tema === "sistema" && typeof window.matchMedia === "function" && window.matchMedia(ESCURO_NO_SISTEMA).matches);
+  document.documentElement.setAttribute("data-fx-tema", escuro ? "escuro" : "claro");
+}
+
+export function escolherTema(tema: Tema): void {
+  if (estado.tema === tema) return;
+  estado.tema = tema;
+  gravarPreferencia("fx-tema", tema === "sistema" ? "" : tema);
+  aplicarTema();
+  mudou();
+}
+
+/** Liga o tema na página e acompanha a troca do sistema operacional. */
+export function ligarTema(): void {
+  aplicarTema();
+  if (typeof window.matchMedia !== "function") return;
+  window.matchMedia(ESCURO_NO_SISTEMA).addEventListener?.("change", () => {
+    if (estado.tema === "sistema") aplicarTema();
+  });
 }
 
 export function alternarGrupo(chave: string): void {
