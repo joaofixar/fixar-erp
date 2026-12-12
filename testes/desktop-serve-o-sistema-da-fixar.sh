@@ -39,35 +39,12 @@ else
   fi
 fi
 
-# --- os dois .htaccess entregam o nosso antes de qualquer outra regra que sirva o pedido ---
+# --- o nginx entrega o nosso no endereço que a página pede (docs/adr/0035) ---
 
-linha_de() {
-  { grep -n -F -- "$2" "$1" || true; } | head -n 1 | cut -d: -f1
-}
-
-regra_antes() {
-  local arquivo="$1"
-  local regra="$2"
-  local depois="$3"
-  local nome="${arquivo#"$raiz_repo"/}"
-  local a b
-  a="$(linha_de "$arquivo" "$regra")"
-  b="$(linha_de "$arquivo" "$depois")"
-  if [ -z "$a" ]; then
-    reclamar "$nome não entrega /fx/sistema.js: falta a regra $regra"
-  elif [ -z "$b" ]; then
-    reclamar "$nome não tem mais a regra $depois; reveja a ordem das regras do desktop"
-  elif [ "$a" -ge "$b" ]; then
-    reclamar "$nome serve o pedido por $depois antes de chegar à regra do desktop"
-  fi
-}
-
-regra_antes "$raiz_repo/src/hardness3/.htaccess" \
-  'RewriteRule ^static/js/sistema\.js$ /fx/sistema.js [END]' \
-  'RewriteRule ^(.*)$ /hardness3/index.php?r=$1 [QSA,B]'
-regra_antes "$raiz_repo/src/.htaccess" \
-  'RewriteRule ^fixar/static/js/sistema\.js$ /fx/sistema.js [END]' \
-  'RewriteRule ^fixar/(.*)$ /hardness3/$1 [END]'
+nginx="$raiz_repo/infra/docker/php/nginx.conf"
+if ! tr -s ' \n' ' ' <"$nginx" | grep -q -F 'location = /hardness3/static/js/sistema.js { try_files /fx/sistema.js =404; }'; then
+  reclamar "infra/docker/php/nginx.conf não entrega /fx/sistema.js em /hardness3/static/js/sistema.js"
+fi
 
 if [ "$falhou" -ne 0 ]; then
   exit 1

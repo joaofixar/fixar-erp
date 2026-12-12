@@ -82,8 +82,8 @@ exigir(
 $apps = array_values(array_filter($json['grupos'], static fn ($g) => $g['nome'] === 'Apps'))[0];
 exigir(str_starts_with($apps['entradas'][0]['acao'], 'window.open('), 'o extra vai como acao');
 
-// A rota existe no .htaccess da raiz servida.
-$htaccess = (string) file_get_contents(dirname(__DIR__) . '/src/.htaccess');
-exigir(str_contains($htaccess, 'RewriteRule ^fx/menu/?$ /fx/menu-do-perfil.php'), 'a rota /fx/menu esta no .htaccess');
+// A rota existe na configuração do nginx (docs/adr/0035).
+$nginx = (string) file_get_contents(dirname(__DIR__) . '/infra/docker/php/nginx.conf');
+exigir(str_contains($nginx, "location ~ ^/fx/menu/?$ {\n            rewrite ^ /fx/menu-do-perfil.php last;"), 'a rota /fx/menu esta no nginx');
 
 echo "O menu sai da fonte única.\n";

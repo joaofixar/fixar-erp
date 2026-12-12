@@ -155,7 +155,7 @@ try {
   await pagina.getByRole("option").first().click();
   await pagina.locator("#form-login button[type=submit]").click();
   await pagina.locator("#fx-shell").waitFor({ timeout: 45000 });
-  assert.match(pagina.url(), /\/erp\/?/, "sem o cookie da autorização, entrar não abriu o shell");
+  assert.match(pagina.url(), /^https?:\/\/[^/]+\/(?:\?.*)?$/, "sem o cookie da autorização, entrar não abriu o shell");
   await pagina.unroute("**/fx/entrar.php");
 
   await pagina.locator("[data-fx-avatar]").click();
@@ -164,7 +164,7 @@ try {
   assert.match(pagina.url(), /\/login\/?/);
 
   const semSessao = await contexto.newPage();
-  await semSessao.goto(base + "/fixar/erp/", { waitUntil: "domcontentloaded" });
+  await semSessao.goto(base + "/", { waitUntil: "domcontentloaded" });
   await semSessao.getByRole("heading", { name: "Entrar" }).waitFor();
   assert.match(semSessao.url(), /\/login\/?/, "a sessão vencida não voltou para a porta");
   await semSessao.close();

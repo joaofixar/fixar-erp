@@ -73,7 +73,7 @@ if ! curl -sS --max-time 30 -o "$corpo" -c "$biscuits" -b "$biscuits" \
 elif ! grep -q "location.replace" "$corpo" || ! grep -q "/erp/" "$corpo"; then
   reclamar "a senha definida aqui não entrou no sistema"
 elif ! curl -sS --max-time 40 -o "$corpo" -c "$biscuits" -b "$biscuits" \
-  "$base/fixar/erp/"; then
+  "$base/"; then
   reclamar "a tela interna não abriu depois do login"
 elif ! pagina_tem_empresa "$nome" "$corpo"; then
   reclamar "a tela interna não é a empresa ${nome}"
@@ -93,7 +93,7 @@ elif ! grep -q 'name="senha"' "$corpo"; then
   reclamar "a senha errada saiu da tela de login"
 elif grep -q "location.replace" "$corpo"; then
   reclamar "a senha errada entrou no sistema"
-elif ! curl -sS --max-time 30 -o "$corpo" -c "$biscuits" -b "$biscuits" "$base/fixar/erp/"; then
+elif ! curl -sS --max-time 30 -o "$corpo" -c "$biscuits" -b "$biscuits" "$base/"; then
   reclamar "não deu para conferir a sessão depois da senha errada"
 elif grep -q "FIXAR" "$corpo"; then
   reclamar "a senha errada deixou o usuário logado"
