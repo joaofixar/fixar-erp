@@ -11,6 +11,7 @@ import { createElement } from "react";
 import { flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";
 import { AppShell } from "./shell/AppShell";
+import { ligarTema } from "./shell/estado";
 import { ligarLegado, prepararLegado, tirarNuvemESelos } from "./shell/legado";
 import { carregarMenu } from "./shell/menu";
 import { observarMiolo } from "./shell/miolo";
@@ -68,6 +69,9 @@ function iniciar(): void {
   }
   montar();
 }
+
+// O tema entra antes de esperar o Hardness, para a página não piscar no claro.
+ligarTema();
 
 if (document.readyState === "loading") {
   document.addEventListener("DOMContentLoaded", iniciar);

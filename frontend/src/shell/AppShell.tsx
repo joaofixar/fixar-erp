@@ -28,6 +28,7 @@ import {
   MenuSeparator,
 } from "@ui-sdk/react/menu";
 import { ScrollArea, ScrollAreaContent, ScrollAreaScrollbar, ScrollAreaThumb, ScrollAreaViewport } from "@ui-sdk/react/scroll-area";
+import { SegmentedControl, SegmentedControlIndicator, SegmentedControlItem } from "@ui-sdk/react/segmented-control";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@ui-sdk/react/tooltip";
 import {
   ArrowRightLeft,
@@ -44,6 +45,12 @@ import {
   House,
   LayoutGrid,
   LogOut,
+  Monitor,
+  Moon,
+  Palette,
+  Rows3,
+  Sun,
+  UserRound,
   Package,
   PanelLeft,
   ReceiptText,
@@ -66,6 +73,7 @@ import {
   alternarRecolhida,
   alternarSino,
   abrirPaleta,
+  escolherTema,
   estado,
   fecharPaleta,
   fecharPergunta,
@@ -76,13 +84,16 @@ import {
   mudou,
   ouvir,
   soltarAba,
+  type Conta,
   type Pop,
+  type Tema,
 } from "./estado";
 import {
   chaveDoGrupo,
   dobrar,
   entradaDaLoja,
   entradaDaRaiz,
+  entradaDaTela,
   grupoApps,
   grupoDaChave,
   gruposDoMenu,
@@ -205,7 +216,7 @@ function ItemDaSidebar({ entrada }: { entrada: Entrada }) {
   );
 }
 
-const GATILHO = "tw:mx-2 tw:w-[calc(100%-1rem)] tw:h-8 tw:gap-2.5 " + LINHA_DA_SIDEBAR;
+const GATILHO = "tw:h-8 tw:gap-2.5 " + LINHA_DA_SIDEBAR;
 
 function GrupoDoMenu({ grupo }: { grupo: Grupo }) {
   const chave = chaveDoGrupo(grupo.nome);
@@ -240,7 +251,7 @@ function GrupoDoMenu({ grupo }: { grupo: Grupo }) {
           data-fx-itens=""
           role="group"
           aria-label={grupo.nome}
-          className="tw:mb-1 tw:ml-[1.45rem] tw:mr-2 tw:mt-0.5 tw:border-l tw:border-white/10 tw:pl-2"
+          className="tw:mb-1 tw:ml-[0.95rem] tw:mt-0.5 tw:border-l tw:border-white/10 tw:pl-2"
         >
           {grupo.entradas.map((entrada) => (
             <ItemDaSidebar key={entrada.tela ?? entrada.acao ?? entrada.nome} entrada={entrada} />
@@ -267,7 +278,7 @@ function Sidebar() {
       >
         <ScrollArea className="tw:min-h-0 tw:flex-1">
           <ScrollAreaViewport className="tw:h-full tw:max-h-full tw:overflow-y-auto tw:pb-4">
-            <ScrollAreaContent>
+            <ScrollAreaContent data-fx-menu-conteudo="" className="tw:pl-2 tw:pr-3">
               <div className="tw:pt-3">
                 <Button
                   data-fx-inicio=""
@@ -282,7 +293,7 @@ function Sidebar() {
               </div>
               {secoes().map((secao) => (
                 <div key={secao.nome} data-fx-secao="" className="tw:pt-3">
-                  <p data-fx-secao-titulo="" className="tw:m-0 tw:truncate tw:px-4 tw:pb-1.5 tw:text-cromado-rotulo tw:font-semibold tw:uppercase tw:tracking-wide tw:text-side-muted">
+                  <p data-fx-secao-titulo="" className="tw:m-0 tw:truncate tw:px-2 tw:pb-1.5 tw:text-cromado-rotulo tw:font-semibold tw:uppercase tw:tracking-wide tw:text-side-muted">
                     {secao.nome}
                   </p>
                   {secao.grupos.map((grupo) => (
@@ -305,9 +316,9 @@ function Sidebar() {
 // Topo: recolher, a empresa em uso, a pesquisa, Apps, o sino e a conta. Cada controle que
 // abre um menu é a âncora dele (ver Flutuantes).
 
-function Inicial({ login }: { login: string }) {
+function Inicial({ login, grande = false }: { login: string; grande?: boolean }) {
   return (
-    <Avatar aria-hidden="true" className={INICIAL}>
+    <Avatar aria-hidden="true" className={INICIAL + (grande ? " tw:size-10 tw:text-cromado-titulo" : "")}>
       <AvatarFallback>{login.charAt(0).toUpperCase()}</AvatarFallback>
     </Avatar>
   );
@@ -556,9 +567,21 @@ function Flutuante({ pop, ancora, rotulo, largura, side = "bottom", align = "end
   align?: "start" | "end";
   children: ReactNode;
 }) {
+  const aberto = estado.pop === pop;
+  // O botão que abre não é um MenuTrigger (o menu é controlado pelo estado), então o menu
+  // não puxa o foco sozinho. O foco entra no conteúdo para as setas, o Enter e o Tab
+  // andarem pelos itens, como num menu aberto pelo gatilho.
+  useEffect(() => {
+    if (!aberto) return;
+    const quadro = window.requestAnimationFrame(() => {
+      const conteudo = document.querySelector<HTMLElement>('[data-fx-pop][aria-label="' + rotulo + '"]');
+      if (conteudo && !conteudo.contains(document.activeElement)) conteudo.focus({ preventScroll: true });
+    });
+    return () => window.cancelAnimationFrame(quadro);
+  }, [aberto, rotulo]);
   return (
     <Menu
-      open={estado.pop === pop}
+      open={aberto}
       onOpenChange={(aberto) => {
         if (!aberto && estado.pop === pop) fecharPops();
       }}
@@ -596,11 +619,89 @@ function ItemDoMenu({ entrada }: { entrada: Entrada }) {
   );
 }
 
-const PASSOS = [
-  { passo: "12", nome: "Pequeno" },
-  { passo: "13", nome: "Médio" },
-  { passo: "14", nome: "Grande" },
-] as const;
+type Opcao = { valor: string; nome: string; icone?: LucideIcon };
+
+const PASSOS: Opcao[] = [
+  { valor: "12", nome: "Pequeno" },
+  { valor: "13", nome: "Médio" },
+  { valor: "14", nome: "Grande" },
+];
+
+const TEMAS: Opcao[] = [
+  { valor: "claro", nome: "Claro", icone: Sun },
+  { valor: "escuro", nome: "Escuro", icone: Moon },
+  { valor: "sistema", nome: "Do sistema", icone: Monitor },
+];
+
+const SEGMENTO =
+  "tw:relative tw:z-10 tw:flex tw:h-6 tw:min-w-6 tw:cursor-default tw:items-center tw:justify-center tw:rounded-md tw:px-1.5 tw:text-cromado-rotulo tw:text-muted tw:outline-none tw:data-checked:font-medium tw:data-checked:text-ink tw:hover:text-ink";
+
+/**
+ * Uma linha do menu com um switch à direita (tema, densidade). A linha é um item do menu:
+ * as setas para cima e para baixo chegam nela, e com ela realçada as setas para os lados
+ * trocam a opção. O clique vai direto no segmento.
+ */
+function Preferencia({ rotulo, icone: Icone, valor, opcoes, dataDaOpcao, aoEscolher }: {
+  rotulo: string;
+  icone: LucideIcon;
+  valor: string;
+  opcoes: Opcao[];
+  dataDaOpcao: string;
+  aoEscolher: (valor: string) => void;
+}) {
+  const atual = opcoes.find((opcao) => opcao.valor === valor) ?? opcoes[0]!;
+  const andar = (passo: number) => {
+    const indice = opcoes.findIndex((opcao) => opcao.valor === atual.valor);
+    const proxima = opcoes[indice + passo];
+    if (proxima) aoEscolher(proxima.valor);
+  };
+  return (
+    <MenuItem
+      closeOnSelect={false}
+      aria-label={rotulo + ": " + atual.nome}
+      data-fx-preferencia={rotulo.toLowerCase()}
+      className={ITEM_DO_MENU + " tw:py-1"}
+      onSelect={(evento) => evento.preventDefault()}
+      onKeyDown={(evento) => {
+        if (evento.key !== "ArrowLeft" && evento.key !== "ArrowRight") return;
+        evento.preventDefault();
+        evento.stopPropagation();
+        andar(evento.key === "ArrowRight" ? 1 : -1);
+      }}
+    >
+      <MenuItemIcon>
+        <Icone size={16} aria-hidden="true" className="tw:text-muted" />
+      </MenuItemIcon>
+      <span className="tw:flex-1">{rotulo}</span>
+      <SegmentedControl
+        aria-hidden="true"
+        value={atual.valor}
+        onValueChange={(proximo) => {
+          if (proximo) aoEscolher(proximo);
+        }}
+        className="tw:relative tw:isolate tw:inline-flex tw:items-center tw:gap-0.5 tw:rounded-lg tw:border tw:border-solid tw:border-line tw:bg-canvas tw:p-0.5"
+        onPointerDown={(evento) => evento.stopPropagation()}
+      >
+        <SegmentedControlIndicator className="tw:absolute tw:top-(--segmented-control-indicator-top) tw:left-(--segmented-control-indicator-left) tw:h-(--segmented-control-indicator-height) tw:w-(--segmented-control-indicator-width) tw:rounded-md tw:bg-paper tw:shadow-superficie tw:transition-all tw:duration-200 tw:not-data-visible:hidden tw:data-[activation-direction=none]:transition-none" />
+        {opcoes.map((opcao) => {
+          const Desenho = opcao.icone;
+          return (
+            <SegmentedControlItem
+              key={opcao.valor}
+              value={opcao.valor}
+              tabIndex={-1}
+              title={opcao.nome}
+              {...{ [dataDaOpcao]: opcao.valor }}
+              className={SEGMENTO}
+            >
+              {Desenho ? <Desenho size={14} aria-hidden="true" /> : opcao.nome}
+            </SegmentedControlItem>
+          );
+        })}
+      </SegmentedControl>
+    </MenuItem>
+  );
+}
 
 function Marcado() {
   return (
@@ -615,6 +716,9 @@ function Flutuantes() {
   const apps = grupoApps();
   const loja = entradaDaLoja();
   const grupo = grupoDaChave(estado.grupoDoPop);
+  // O cadastro de quem está na sessão. Por ora é a tela do menu (Configuração > Usuário),
+  // quando o perfil a tem; a janela própria do shell vem depois (usuario-no-shell, fatia 03).
+  const meuUsuario = entradaDaTela("cad/usuario");
   return (
     <>
       <Flutuante pop="empresa" ancora="[data-fx-empresa]" rotulo="Empresas" largura="tw:w-72" align="start">
@@ -641,25 +745,43 @@ function Flutuantes() {
         </MenuRadioGroup>
       </Flutuante>
 
-      <Flutuante pop="avatar" ancora="#fx-avatar" rotulo="Usuário" largura="tw:w-64">
-        <div className="tw:flex tw:items-center tw:gap-2.5 tw:px-2 tw:py-1.5">
-          <Inicial login={conta.login} />
+      <Flutuante pop="avatar" ancora="#fx-avatar" rotulo="Usuário" largura="tw:w-72">
+        <div className="tw:flex tw:items-center tw:gap-3 tw:px-2 tw:pt-1.5 tw:pb-2">
+          <Inicial login={conta.login} grande />
           <div className="tw:min-w-0">
-            <p className="tw:m-0 tw:truncate tw:font-semibold tw:text-ink">{conta.login}</p>
-            <p className="tw:m-0 tw:truncate tw:text-cromado-rotulo tw:text-muted">{conta.perfil}</p>
+            <p className="tw:m-0 tw:truncate tw:text-cromado-titulo tw:font-semibold tw:text-ink">{conta.login}</p>
+            <p className="tw:m-0 tw:truncate tw:text-muted">{conta.perfil}</p>
           </div>
         </div>
+        {meuUsuario ? (
+          <>
+            <MenuSeparator className={SEPARADOR} />
+            <MenuItem data-fx-meu-usuario="" className={ITEM_DO_MENU} onSelect={(evento) => escolher(meuUsuario, evento as unknown as MouseEvent)}>
+              <MenuItemIcon>
+                <UserRound size={16} aria-hidden="true" className="tw:text-muted" />
+              </MenuItemIcon>
+              <span>Meu usuário</span>
+            </MenuItem>
+          </>
+        ) : null}
         <MenuSeparator className={SEPARADOR} />
+        <Preferencia
+          rotulo="Tema"
+          icone={Palette}
+          valor={estado.tema}
+          opcoes={TEMAS}
+          dataDaOpcao="data-fx-tema-opcao"
+          aoEscolher={(tema) => escolherTema(tema as Tema)}
+        />
         {/* Escolher o passo grava o campo da tela de configuração e a página abre de novo nele. */}
-        <MenuRadioGroup value={conta.passo} onValueChange={(passo) => ganchos.densidade(passo)}>
-          <MenuGroupLabel className={ROTULO_DO_MENU}>Densidade</MenuGroupLabel>
-          {PASSOS.map((item) => (
-            <MenuRadioItem key={item.passo} value={item.passo} closeOnSelect data-fx-passo={item.passo} className={ITEM_DO_MENU}>
-              <span className="tw:flex-1">{item.nome}</span>
-              <Marcado />
-            </MenuRadioItem>
-          ))}
-        </MenuRadioGroup>
+        <Preferencia
+          rotulo="Densidade"
+          icone={Rows3}
+          valor={conta.passo}
+          opcoes={PASSOS}
+          dataDaOpcao="data-fx-passo"
+          aoEscolher={(passo) => ganchos.densidade(passo as Conta["passo"])}
+        />
         <MenuSeparator className={SEPARADOR} />
         <MenuItem
           data-fx-sair=""
@@ -669,7 +791,7 @@ function Flutuantes() {
           }}
         >
           <MenuItemIcon>
-            <LogOut size={15} aria-hidden="true" className="tw:text-muted" />
+            <LogOut size={16} aria-hidden="true" className="tw:text-muted" />
           </MenuItemIcon>
           <span>Sair</span>
         </MenuItem>
