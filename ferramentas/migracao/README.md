@@ -21,7 +21,9 @@ As regras ficam no `regras.py`. Ele gera `conjuntos.tsv`, `filtros-producao.tsv`
 
 ## Como rodar no servidor do Coolify
 
-Precisa de Docker e de um checkout deste repositório no servidor. O banco do sistema não tem porta publicada: os scripts falam com ele por `docker exec`.
+O `docker-compose.prod.yml` sobe o contêiner `migracao` com esta pasta e a `infra/banco`. No Coolify, abra o terminal do contêiner `migracao-…` e rode os comandos abaixo a partir de `/fixar-erp`, onde ele já começa. O banco do sistema não tem porta publicada: os scripts falam com ele por `docker exec`, pelo socket do Docker do servidor que o contêiner monta. Fora do Coolify, vale um checkout do repositório num servidor com Docker.
+
+Os dumps ficam em `/root/migracao-dumps` do servidor, montada no mesmo caminho dentro do contêiner. Use sempre esse `-d`.
 
 1. **Baixar** da produção legada. É só leitura, e pode ser interrompido e rodado de novo, porque continua de onde parou:
 

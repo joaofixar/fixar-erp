@@ -64,6 +64,20 @@ services:
       retries: 40
       start_period: 900s
 
+  # Os scripts de ferramentas/migracao, para rodar no terminal do Coolify. O socket dá a
+  # este contêiner o Docker do servidor, igual ao terminal do servidor. Os dumps ficam no
+  # mesmo caminho dentro e fora: o baixar.sh monta a pasta num docker run, pelo caminho do servidor.
+  migracao:
+    build:
+      context: .
+      dockerfile: infra/docker/migracao/Dockerfile
+    image: fixar-erp-migracao
+    restart: unless-stopped
+    mem_limit: 256m
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - /root/migracao-dumps:/root/migracao-dumps
+
 volumes:
   db-dados:
   dados-usuarios:
