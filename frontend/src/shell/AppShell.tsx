@@ -2,11 +2,33 @@
 // área onde a tela abre, mais os flutuantes (empresa, troca de usuário, conta, Apps, grupo
 // da sidebar recolhida), a paleta do Ctrl+K e a pergunta antes de descartar alterações.
 //
-// Tudo é pintado a partir de estado.ts. O AppShell não fala com o Hardness: o que vem dele
-// (quem está logado, o sino, a troca, a ação de uma entrada antiga do menu) chega pelos
-// ganchos que legado.ts preenche.
+// Tudo sai dos componentes do UI SDK (ADR 0019), pintados pelos tokens: Button, Tooltip,
+// Menu, Dialog com Command, AlertDialog, Avatar, Collapsible e ScrollArea. Abrir, fechar,
+// foco, teclado e clique fora são deles.
+//
+// O estado vem de estado.ts. O AppShell não fala com o Hardness: o que vem dele (quem está
+// logado, o sino, a troca, a ação de uma entrada antiga do menu) chega pelos ganchos que
+// legado.ts preenche.
+import { AlertDialog, AlertDialogBackdrop, AlertDialogClose, AlertDialogContent, AlertDialogDescription, AlertDialogTitle } from "@ui-sdk/react/alert-dialog";
+import { Avatar, AvatarFallback } from "@ui-sdk/react/avatar";
+import { Button } from "@ui-sdk/react/button";
 import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from "@ui-sdk/react/collapsible";
+import { Command, CommandEmpty, CommandGroup, CommandGroupLabel, CommandInput, CommandItem, CommandItemIcon, CommandList } from "@ui-sdk/react/command";
+import { Dialog, DialogBackdrop, DialogContent, DialogTitle } from "@ui-sdk/react/dialog";
+import {
+  Menu,
+  MenuContent,
+  MenuGroup,
+  MenuGroupLabel,
+  MenuItem,
+  MenuItemIcon,
+  MenuItemIndicator,
+  MenuRadioGroup,
+  MenuRadioItem,
+  MenuSeparator,
+} from "@ui-sdk/react/menu";
 import { ScrollArea, ScrollAreaContent, ScrollAreaScrollbar, ScrollAreaThumb, ScrollAreaViewport } from "@ui-sdk/react/scroll-area";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@ui-sdk/react/tooltip";
 import {
   ArrowRightLeft,
   Bell,
@@ -33,8 +55,9 @@ import {
   X,
   type LucideIcon,
 } from "lucide-react";
-import { useEffect, useLayoutEffect, useRef, useState, type DragEvent, type MouseEvent as EventoDoMouse, type ReactNode } from "react";
-import { createPortal, flushSync } from "react-dom";
+import { useEffect, useLayoutEffect, useRef, useState, type ComponentProps, type DragEvent, type ReactElement, type ReactNode } from "react";
+import { flushSync } from "react-dom";
+import { classesDoBotao, DICA } from "../desktop/componentes/Botao";
 import {
   alternarGrupo,
   alternarGrupoNoPop,
@@ -53,6 +76,7 @@ import {
   mudou,
   ouvir,
   soltarAba,
+  type Pop,
 } from "./estado";
 import {
   chaveDoGrupo,
@@ -89,17 +113,31 @@ function IconeDoGrupo({ chave, tamanho, className }: { chave: string; tamanho: n
   return <Desenho size={tamanho} aria-hidden="true" className={className} />;
 }
 
-const POP =
-  "tw:fixed tw:z-200002 tw:rounded-xl tw:border tw:border-solid tw:border-line tw:bg-paper tw:p-1.5 tw:text-cromado tw:text-ink tw:shadow-flutuante";
-const ROTULO_DO_POP =
-  "tw:px-2 tw:pb-1 tw:pt-1.5 tw:text-cromado-rotulo tw:font-semibold tw:uppercase tw:tracking-wide tw:text-muted";
+const BOTAO_DE_ICONE =
+  "tw:grid tw:size-8 tw:shrink-0 tw:place-items-center tw:rounded-md tw:text-muted tw:outline-none tw:hover:bg-hover tw:hover:text-ink tw:focus-visible:shadow-foco";
 const INICIAL =
   "tw:grid tw:size-7 tw:shrink-0 tw:place-items-center tw:rounded-full tw:bg-accent tw:text-cromado-rotulo tw:font-semibold tw:uppercase tw:text-on-accent";
-const BOTAO_DO_TOPO =
-  "tw:grid tw:size-8 tw:shrink-0 tw:place-items-center tw:rounded-md tw:text-muted tw:hover:bg-hover tw:hover:text-ink";
+
+/** Botão só com ícone: o rótulo vai para o leitor de tela e para a dica. */
+function BotaoDeIcone({ rotulo, className, children, ...resto }: ComponentProps<typeof Button> & { rotulo: string }) {
+  return (
+    <Tooltip>
+      <TooltipTrigger
+        render={
+          <Button {...resto} aria-label={rotulo} className={className ?? BOTAO_DE_ICONE}>
+            {children}
+          </Button>
+        }
+      />
+      <TooltipContent side="bottom" sideOffset={4} className={DICA}>
+        {rotulo}
+      </TooltipContent>
+    </Tooltip>
+  );
+}
 
 /** Abre o destino da entrada: tela nova vira aba; tela do legado roda a ação dele. */
-function escolher(entrada: Entrada, evento?: { ctrlKey: boolean }): void {
+function escolher(entrada: Entrada, evento?: { ctrlKey?: boolean }): void {
   fecharPops();
   fecharPaleta();
   if (entrada.tela) abrirTelaDoMenu(entrada.tela, entrada.nome);
@@ -114,8 +152,19 @@ function abreFora(entrada: Entrada): boolean {
   return entrada.acao?.includes("window.open(") ?? false;
 }
 
+/** Os atributos que dizem o destino da entrada, lidos pelos testes e pelo percurso. */
+function destino(entrada: Entrada) {
+  return {
+    "data-fx-item": "",
+    "data-fx-tela": entrada.tela,
+    "data-fx-titulo": entrada.tela ? entrada.nome : undefined,
+    "data-fx-acao": entrada.tela ? undefined : entrada.acao,
+  };
+}
+
 // ---------------------------------------------------------------------------------------
-// Sidebar: Início e os grupos do menu, em seções. Recolhida, o clique no grupo abre o pop.
+// Sidebar: Início e os grupos do menu, em seções. Recolhida, o clique no grupo abre o menu
+// do grupo ao lado.
 
 function secoes(): { nome: string; grupos: Grupo[] }[] {
   const lista: { nome: string; grupos: Grupo[] }[] = [];
@@ -133,38 +182,30 @@ function secoes(): { nome: string; grupos: Grupo[] }[] {
   return lista;
 }
 
-/** O item do menu: na sidebar (escura) ou num pop (claro). */
-function Item({ entrada, noPop = false }: { entrada: Entrada; noPop?: boolean }) {
+const LINHA_DA_SIDEBAR =
+  "tw:flex tw:w-full tw:items-center tw:gap-2 tw:rounded-md tw:px-2 tw:text-left tw:outline-none tw:focus-visible:shadow-foco";
+
+function ItemDaSidebar({ entrada }: { entrada: Entrada }) {
   const ativo = ehAVisivel(entrada);
-  const classe = noPop
-    ? "tw:flex tw:h-8 tw:w-full tw:items-center tw:gap-2 tw:rounded-md tw:px-2 tw:text-left " +
-      (ativo ? "tw:bg-accent-soft tw:font-medium tw:text-accent" : "tw:text-ink tw:hover:bg-black/5")
-    : "tw:flex tw:h-7 tw:w-full tw:items-center tw:gap-2 tw:rounded-md tw:px-2 tw:text-left " +
-      (ativo ? "tw:bg-white/10 tw:font-medium tw:text-white" : "tw:text-side-muted tw:hover:bg-white/5 tw:hover:text-side-ink");
   return (
-    <button
-      type="button"
-      data-fx-item=""
-      data-fx-tela={entrada.tela}
-      data-fx-titulo={entrada.tela ? entrada.nome : undefined}
-      data-fx-acao={entrada.tela ? undefined : entrada.acao}
-      role={noPop ? "menuitem" : undefined}
+    <Button
+      {...destino(entrada)}
       aria-current={ativo ? "page" : undefined}
-      className={classe}
-      onClick={(evento) => {
-        evento.preventDefault();
-        escolher(entrada, evento);
-      }}
+      className={
+        LINHA_DA_SIDEBAR +
+        " tw:h-7 " +
+        (ativo ? "tw:bg-white/10 tw:font-medium tw:text-white" : "tw:text-side-muted tw:hover:bg-white/5 tw:hover:text-side-ink")
+      }
+      onClick={(evento) => escolher(entrada, evento)}
     >
       <span data-fx-rotulo="" className="tw:min-w-0 tw:flex-1 tw:truncate">{entrada.nome}</span>
       {entrada.atalho ? <kbd data-fx-tecla="">{entrada.atalho}</kbd> : null}
       {abreFora(entrada) ? <ExternalLink size={12} aria-hidden="true" className="tw:shrink-0 tw:opacity-60" /> : null}
-    </button>
+    </Button>
   );
 }
 
-const GATILHO =
-  "tw:mx-2 tw:flex tw:h-8 tw:w-[calc(100%-1rem)] tw:items-center tw:gap-2.5 tw:rounded-md tw:px-2 tw:text-left";
+const GATILHO = "tw:mx-2 tw:w-[calc(100%-1rem)] tw:h-8 tw:gap-2.5 " + LINHA_DA_SIDEBAR;
 
 function GrupoDoMenu({ grupo }: { grupo: Grupo }) {
   const chave = chaveDoGrupo(grupo.nome);
@@ -202,7 +243,7 @@ function GrupoDoMenu({ grupo }: { grupo: Grupo }) {
           className="tw:mb-1 tw:ml-[1.45rem] tw:mr-2 tw:mt-0.5 tw:border-l tw:border-white/10 tw:pl-2"
         >
           {grupo.entradas.map((entrada) => (
-            <Item key={entrada.tela ?? entrada.acao ?? entrada.nome} entrada={entrada} />
+            <ItemDaSidebar key={entrada.tela ?? entrada.acao ?? entrada.nome} entrada={entrada} />
           ))}
         </CollapsiblePanel>
       </Collapsible>
@@ -228,20 +269,16 @@ function Sidebar() {
           <ScrollAreaViewport className="tw:h-full tw:max-h-full tw:overflow-y-auto tw:pb-4">
             <ScrollAreaContent>
               <div className="tw:pt-3">
-                <button
-                  type="button"
+                <Button
                   data-fx-inicio=""
                   title="Início"
                   aria-current={noInicio ? "page" : undefined}
                   className={GATILHO + (noInicio ? " tw:bg-white/10 tw:font-medium tw:text-white" : " tw:text-side-ink tw:hover:bg-white/10")}
-                  onClick={(evento) => {
-                    evento.preventDefault();
-                    irParaInicio();
-                  }}
+                  onClick={irParaInicio}
                 >
                   <House size={16} aria-hidden="true" className="tw:shrink-0 tw:opacity-90" />
                   <span data-fx-rotulo="" className="tw:min-w-0 tw:flex-1 tw:truncate">Início</span>
-                </button>
+                </Button>
               </div>
               {secoes().map((secao) => (
                 <div key={secao.nome} data-fx-secao="" className="tw:pt-3">
@@ -265,16 +302,18 @@ function Sidebar() {
 }
 
 // ---------------------------------------------------------------------------------------
-// Topo: recolher, a empresa em uso, a pesquisa, Apps, o sino e a conta.
+// Topo: recolher, a empresa em uso, a pesquisa, Apps, o sino e a conta. Cada controle que
+// abre um menu é a âncora dele (ver Flutuantes).
 
-function aoClicar(acao: () => void) {
-  return (evento: EventoDoMouse) => {
-    evento.preventDefault();
-    acao();
-  };
+function Inicial({ login }: { login: string }) {
+  return (
+    <Avatar aria-hidden="true" className={INICIAL}>
+      <AvatarFallback>{login.charAt(0).toUpperCase()}</AvatarFallback>
+    </Avatar>
+  );
 }
 
-/** Rótulo quando há uma empresa só; com mais de uma, o nome abre a lista da troca. */
+/** Rótulo quando há uma empresa só; com mais de uma, o nome abre o menu da troca. */
 function Empresa() {
   const conta = ganchos.conta();
   const miolo = (
@@ -290,19 +329,18 @@ function Empresa() {
           {miolo}
         </p>
       ) : (
-        <button
-          type="button"
+        <Button
           data-fx-empresa=""
-          className="tw:flex tw:h-8 tw:min-w-0 tw:items-center tw:gap-2 tw:rounded-md tw:px-2 tw:text-ink tw:hover:bg-black/5"
+          className="tw:flex tw:h-8 tw:min-w-0 tw:items-center tw:gap-2 tw:rounded-md tw:px-2 tw:text-ink tw:outline-none tw:hover:bg-hover tw:focus-visible:shadow-foco"
           title={conta.empresa}
           aria-label={"Empresa: " + conta.empresa + ". Trocar de empresa"}
-          aria-haspopup="listbox"
+          aria-haspopup="menu"
           aria-expanded={estado.pop === "empresa"}
-          onClick={aoClicar(() => alternarPop("empresa"))}
+          onClick={() => alternarPop("empresa")}
         >
           {miolo}
           <ChevronsUpDown size={14} aria-hidden="true" className="tw:shrink-0 tw:text-muted" />
-        </button>
+        </Button>
       )}
     </div>
   );
@@ -313,31 +351,28 @@ function Conta() {
   return (
     <div id="fx-avatar" className="tw:relative tw:flex tw:shrink-0 tw:items-center">
       <div className="tw:flex tw:h-8 tw:min-w-0 tw:items-center tw:rounded-md tw:pr-0.5 tw:hover:bg-hover">
-        <button
-          type="button"
+        <Button
           data-fx-avatar=""
           aria-label={"Usuário " + login}
           aria-haspopup="menu"
           aria-expanded={estado.pop === "avatar"}
-          className="tw:flex tw:h-8 tw:min-w-0 tw:items-center tw:gap-2 tw:rounded-md tw:px-1 tw:text-ink"
-          onClick={aoClicar(() => alternarPop("avatar"))}
+          className="tw:flex tw:h-8 tw:min-w-0 tw:items-center tw:gap-2 tw:rounded-md tw:px-1 tw:text-ink tw:outline-none tw:focus-visible:shadow-foco"
+          onClick={() => alternarPop("avatar")}
         >
-          <span aria-hidden="true" className={INICIAL}>{login.charAt(0).toUpperCase()}</span>
+          <Inicial login={login} />
           <span className="tw:max-w-32 tw:truncate tw:font-medium">{login}</span>
-        </button>
+        </Button>
         {usuarios.length > 1 ? (
-          <button
-            type="button"
+          <BotaoDeIcone
+            rotulo="Trocar de usuário"
             data-fx-trocar=""
-            aria-label="Trocar de usuário"
-            title="Trocar de usuário"
             aria-haspopup="menu"
             aria-expanded={estado.pop === "troca"}
-            className="tw:grid tw:size-7 tw:shrink-0 tw:place-items-center tw:rounded-md tw:text-muted tw:hover:bg-hover tw:hover:text-ink"
-            onClick={aoClicar(() => alternarPop("troca"))}
+            className="tw:grid tw:size-7 tw:shrink-0 tw:place-items-center tw:rounded-md tw:text-muted tw:outline-none tw:hover:bg-hover tw:hover:text-ink tw:focus-visible:shadow-foco"
+            onClick={() => alternarPop("troca")}
           >
             <ArrowRightLeft size={15} aria-hidden="true" />
-          </button>
+          </BotaoDeIcone>
         ) : null}
       </div>
     </div>
@@ -346,58 +381,45 @@ function Conta() {
 
 function Topo() {
   const numero = ganchos.contagem();
-  const recolher = estado.recolhida ? "Expandir o menu" : "Recolher o menu";
   return (
     <header className="tw:flex tw:h-13 tw:min-w-0 tw:items-center tw:gap-2 tw:border-b tw:border-line tw:bg-paper tw:pl-2 tw:pr-3">
-      <button
-        type="button"
+      <BotaoDeIcone
+        rotulo={estado.recolhida ? "Expandir o menu" : "Recolher o menu"}
         data-fx-recolher=""
-        aria-label={recolher}
-        title={recolher}
         aria-pressed={estado.recolhida}
-        className={BOTAO_DO_TOPO}
-        onClick={aoClicar(alternarRecolhida)}
+        onClick={alternarRecolhida}
       >
         <PanelLeft size={18} aria-hidden="true" />
-      </button>
+      </BotaoDeIcone>
       <span aria-hidden="true" className="tw:h-4 tw:w-px tw:shrink-0 tw:bg-line" />
       <Empresa />
-      <button
-        type="button"
+      <Button
         data-fx-pesquisar=""
         aria-label="Pesquisar o menu"
-        className="tw:flex tw:h-8 tw:w-56 tw:shrink-0 tw:items-center tw:gap-2 tw:rounded-md tw:border tw:border-solid tw:border-line tw:bg-header tw:px-2.5 tw:text-muted tw:hover:border-scroll-handle tw:hover:text-ink"
-        onClick={() => {
-          // Com a paleta aberta, a lupa devolve o foco ao campo.
-          if (estado.paleta.aberta) document.getElementById("fx-paleta-filtro")?.focus();
-          else abrirPaleta();
-        }}
+        className="tw:flex tw:h-8 tw:w-56 tw:shrink-0 tw:items-center tw:gap-2 tw:rounded-md tw:border tw:border-solid tw:border-line tw:bg-header tw:px-2.5 tw:text-muted tw:outline-none tw:hover:border-scroll-handle tw:hover:text-ink tw:focus-visible:shadow-foco"
+        onClick={abrirPaleta}
       >
         <Search size={15} aria-hidden="true" className="tw:shrink-0" />
         <span className="tw:flex-1 tw:text-left">Pesquisar…</span>
         <kbd data-fx-tecla="">Ctrl K</kbd>
-      </button>
-      <button
-        type="button"
+      </Button>
+      <BotaoDeIcone
+        rotulo="Apps"
         data-fx-apps=""
         hidden={grupoApps() == null}
-        aria-label="Apps"
-        title="Apps"
         aria-haspopup="menu"
         aria-expanded={estado.pop === "apps"}
-        className={BOTAO_DO_TOPO}
-        onClick={aoClicar(() => alternarPop("apps"))}
+        onClick={() => alternarPop("apps")}
       >
         <LayoutGrid size={18} aria-hidden="true" />
-      </button>
-      <button
-        type="button"
+      </BotaoDeIcone>
+      <BotaoDeIcone
+        rotulo="Alertas"
         data-fx-sino=""
-        aria-label="Alertas"
         aria-haspopup="dialog"
         aria-expanded={estado.pop === "sino"}
-        className={BOTAO_DO_TOPO + " tw:relative"}
-        onClick={aoClicar(alternarSino)}
+        className={BOTAO_DE_ICONE + " tw:relative"}
+        onClick={alternarSino}
       >
         <Bell size={18} aria-hidden="true" />
         <span
@@ -408,7 +430,7 @@ function Topo() {
         >
           {numero}
         </span>
-      </button>
+      </BotaoDeIcone>
       <Conta />
     </header>
   );
@@ -416,7 +438,8 @@ function Topo() {
 
 // ---------------------------------------------------------------------------------------
 // Faixa de abas. Fica fora do #desktop e não usa a classe .tabs: o C.R.M. chama $('.tabs')
-// na página inteira. O nome é o da tela, mesmo quando o miolo mostra outra coisa.
+// na página inteira. As abas se arrastam para mudar de ordem e se fecham no x; o Tabs do
+// UI SDK não arrasta, por isso a aba é um elemento role="tab" e o x é um Button.
 
 function Faixa() {
   const ref = useRef<HTMLDivElement>(null);
@@ -491,22 +514,20 @@ function Faixa() {
           >
             {entrada ? <IconeDoGrupo chave={entrada.chave} tamanho={14} className={ativa ? "tw:shrink-0 tw:text-accent" : "tw:shrink-0"} /> : null}
             <span className={"tw:min-w-0 tw:flex-1 tw:truncate tw:text-left" + (ativa ? " tw:font-medium" : "")}>{aba.titulo}</span>
-            <button
-              type="button"
+            <Button
               data-fx-fechar={aba.raiz}
               aria-label={"Fechar " + aba.titulo}
               className={
-                "tw:grid tw:size-5 tw:shrink-0 tw:place-items-center tw:rounded tw:text-muted tw:hover:bg-hover tw:hover:text-ink" +
+                "tw:grid tw:size-5 tw:shrink-0 tw:place-items-center tw:rounded tw:text-muted tw:outline-none tw:hover:bg-hover tw:hover:text-ink tw:focus-visible:shadow-foco" +
                 (ativa ? "" : " tw:opacity-0 tw:group-hover:opacity-100 tw:focus-visible:opacity-100")
               }
               onClick={(evento) => {
-                evento.preventDefault();
                 evento.stopPropagation();
                 fecharTela(aba.raiz);
               }}
             >
               <X size={12} aria-hidden="true" />
-            </button>
+            </Button>
           </div>
         );
       })}
@@ -515,69 +536,63 @@ function Faixa() {
 }
 
 // ---------------------------------------------------------------------------------------
-// Flutuantes. Nascem no body: o #desktop é uma camada por cima da área, e um menu dentro
-// do shell ficaria atrás da janela aberta.
+// Flutuantes: o Menu do UI SDK, aberto pelo estado. Cada um se pendura no controle que o
+// abre; o Menu cuida do foco, das setas, do Esc e do clique fora, e avisa ao fechar.
 
-type Lado = "esquerda" | "direita" | "lateral";
+const CONTEUDO_DO_MENU =
+  "tw:z-200002 tw:max-h-(--available-height) tw:overflow-auto tw:rounded-xl tw:border tw:border-solid tw:border-line tw:bg-paper tw:p-1.5 tw:text-cromado tw:text-ink tw:shadow-flutuante tw:outline-none";
+const ROTULO_DO_MENU =
+  "tw:px-2 tw:pb-1 tw:pt-1.5 tw:text-cromado-rotulo tw:font-semibold tw:uppercase tw:tracking-wide tw:text-muted";
+const ITEM_DO_MENU =
+  "tw:flex tw:w-full tw:cursor-default tw:items-center tw:gap-2 tw:rounded-md tw:px-2 tw:py-1.5 tw:text-left tw:text-ink tw:outline-none tw:data-highlighted:bg-hover tw:data-checked:font-medium";
+const SEPARADOR = "tw:mx-1 tw:my-1.5 tw:h-px tw:bg-line";
 
-function Pop({ ancora, lado, largura, rotulo, papel = "menu", rolar = false, children }: {
+function Flutuante({ pop, ancora, rotulo, largura, side = "bottom", align = "end", children }: {
+  pop: Pop;
   ancora: string;
-  lado: Lado;
-  largura: string;
   rotulo: string;
-  papel?: string;
-  rolar?: boolean;
-  children: ReactNode;
-}) {
-  const ref = useRef<HTMLDivElement>(null);
-  useLayoutEffect(() => {
-    const pop = ref.current;
-    const alvo = document.querySelector(ancora);
-    if (!pop || !alvo) return;
-    const rect = alvo.getBoundingClientRect();
-    if (lado === "lateral") {
-      const topo = Math.max(8, Math.min(rect.top, window.innerHeight - pop.offsetHeight - 8));
-      pop.style.top = topo + "px";
-      pop.style.left = rect.right + 8 + "px";
-      return;
-    }
-    pop.style.top = rect.bottom + 4 + "px";
-    const esquerda = lado === "direita" ? rect.right - pop.offsetWidth : rect.left;
-    pop.style.left = Math.max(8, esquerda) + "px";
-  });
-  return createPortal(
-    <div
-      ref={ref}
-      data-fx-pop=""
-      role={papel}
-      aria-label={rotulo}
-      className={POP + " " + largura + (rolar ? " tw:max-h-[70vh] tw:overflow-auto" : "")}
-    >
-      {children}
-    </div>,
-    document.body,
-  );
-}
-
-function Opcao({ marcada, papel, dados, aoEscolher, children }: {
-  marcada: boolean;
-  papel: string;
-  dados: Record<string, string>;
-  aoEscolher: () => void;
+  largura: string;
+  side?: "bottom" | "right";
+  align?: "start" | "end";
   children: ReactNode;
 }) {
   return (
-    <button
-      type="button"
-      role={papel}
-      {...dados}
-      aria-selected={papel === "option" ? marcada : undefined}
-      className={"tw:flex tw:w-full tw:items-center tw:gap-2 tw:rounded-md tw:px-2 tw:py-1.5 tw:text-left tw:text-ink tw:hover:bg-black/5" + (marcada ? " tw:font-medium" : "")}
-      onClick={aoClicar(aoEscolher)}
+    <Menu
+      open={estado.pop === pop}
+      onOpenChange={(aberto) => {
+        if (!aberto && estado.pop === pop) fecharPops();
+      }}
     >
-      {children}
-      {marcada ? <Check size={15} aria-hidden="true" className="tw:shrink-0 tw:text-accent" /> : null}
-    </button>
+      <MenuContent
+        data-fx-pop=""
+        aria-label={rotulo}
+        anchor={ancora}
+        // O foco volta ao controle que abriu, a não ser que a escolha tenha aberto a pergunta.
+        finalFocus={estado.pergunta ? "none" : ancora} side={side} align={align} sideOffset={side === "right" ? 8 : 4} className={CONTEUDO_DO_MENU + " " + largura}>
+        {children}
+      </MenuContent>
+    </Menu>
+  );
+}
+
+/** A entrada do menu dentro de um flutuante (Apps, grupo da sidebar recolhida). */
+function ItemDoMenu({ entrada }: { entrada: Entrada }) {
+  const ativo = ehAVisivel(entrada);
+  return (
+    <MenuItem
+      {...destino(entrada)}
+      aria-current={ativo ? "page" : undefined}
+      className={ITEM_DO_MENU + (ativo ? " tw:bg-accent-soft tw:font-medium tw:text-accent" : "")}
+      onSelect={(evento) => escolher(entrada, evento as unknown as MouseEvent)}
+    >
+      <span data-fx-rotulo="" className="tw:min-w-0 tw:flex-1 tw:truncate">{entrada.nome}</span>
+      {entrada.atalho ? <kbd data-fx-tecla="">{entrada.atalho}</kbd> : null}
+      {abreFora(entrada) ? (
+        <MenuItemIcon>
+          <ExternalLink size={12} aria-hidden="true" className="tw:shrink-0 tw:opacity-60" />
+        </MenuItemIcon>
+      ) : null}
+    </MenuItem>
   );
 }
 
@@ -587,404 +602,306 @@ const PASSOS = [
   { passo: "14", nome: "Grande" },
 ] as const;
 
-function PopConta() {
+function Marcado() {
+  return (
+    <MenuItemIndicator className="tw:ml-auto tw:shrink-0 tw:text-accent">
+      <Check size={15} aria-hidden="true" />
+    </MenuItemIndicator>
+  );
+}
+
+function Flutuantes() {
   const conta = ganchos.conta();
-  return (
-    <Pop ancora="#fx-avatar" lado="direita" largura="tw:w-64" rotulo="Usuário">
-      <div className="tw:flex tw:items-center tw:gap-2.5 tw:px-2 tw:py-1.5">
-        <span aria-hidden="true" className={INICIAL}>{conta.login.charAt(0).toUpperCase()}</span>
-        <div className="tw:min-w-0">
-          <p className="tw:m-0 tw:truncate tw:font-semibold tw:text-ink">{conta.login}</p>
-          <p className="tw:m-0 tw:truncate tw:text-cromado-rotulo tw:text-muted">{conta.perfil}</p>
-        </div>
-      </div>
-      <div role="separator" className="tw:mx-1 tw:my-1.5 tw:h-px tw:bg-line" />
-      <div className={ROTULO_DO_POP}>Densidade</div>
-      <div role="group" aria-label="Densidade" className="tw:mx-2 tw:mb-1 tw:grid tw:grid-cols-3 tw:gap-0.5 tw:rounded-md tw:bg-header tw:p-0.5">
-        {PASSOS.map((item) => {
-          const marcada = item.passo === conta.passo;
-          return (
-            <button
-              key={item.passo}
-              type="button"
-              role="menuitemradio"
-              data-fx-passo={item.passo}
-              aria-checked={marcada}
-              className={
-                "tw:rounded tw:py-1 tw:text-center tw:text-cromado-rotulo " +
-                (marcada ? "tw:bg-paper tw:font-medium tw:text-ink tw:shadow-superficie" : "tw:text-muted tw:hover:text-ink")
-              }
-              onClick={aoClicar(() => {
-                if (!marcada) ganchos.densidade(item.passo);
-                fecharPops();
-              })}
-            >
-              {item.nome}
-            </button>
-          );
-        })}
-      </div>
-      <div role="separator" className="tw:mx-1 tw:my-1.5 tw:h-px tw:bg-line" />
-      <button
-        type="button"
-        data-fx-sair=""
-        role="menuitem"
-        className="tw:flex tw:w-full tw:items-center tw:gap-2 tw:rounded-md tw:px-2 tw:py-1.5 tw:text-left tw:text-ink tw:hover:bg-hover"
-        onClick={aoClicar(() => {
-          window.location.href = "/logout";
-        })}
-      >
-        <LogOut size={15} aria-hidden="true" className="tw:text-muted" />
-        <span>Sair</span>
-      </button>
-    </Pop>
-  );
-}
-
-function PopEmpresa() {
-  const conta = ganchos.conta();
-  return (
-    <Pop ancora="[data-fx-empresa]" lado="esquerda" largura="tw:w-72" rotulo="Empresas" papel="listbox">
-      <div className={ROTULO_DO_POP}>Empresas</div>
-      {conta.empresas.map((empresa) => (
-        <Opcao
-          key={empresa.id}
-          papel="option"
-          marcada={String(empresa.id) === conta.empresaAtual}
-          dados={{ "data-fx-empresa-item": empresa.id }}
-          aoEscolher={() => ganchos.trocarEmpresa(empresa.id)}
-        >
-          <span className="tw:min-w-0 tw:flex-1 tw:truncate">{empresa.nome}</span>
-        </Opcao>
-      ))}
-    </Pop>
-  );
-}
-
-function PopTroca() {
-  const conta = ganchos.conta();
-  return (
-    <Pop ancora="[data-fx-trocar]" lado="direita" largura="tw:w-64" rotulo="Trocar de usuário">
-      {conta.usuarios.map((usuario) => (
-        <Opcao
-          key={usuario.id}
-          papel="menuitem"
-          marcada={String(usuario.id) === conta.usuarioAtual}
-          dados={{ "data-fx-usuario-item": usuario.id }}
-          aoEscolher={() => ganchos.trocarUsuario(usuario.id)}
-        >
-          <span aria-hidden="true" className={INICIAL}>{usuario.login.charAt(0)}</span>
-          <span className="tw:min-w-0 tw:flex-1 tw:truncate">{usuario.login}</span>
-        </Opcao>
-      ))}
-    </Pop>
-  );
-}
-
-/** Os itens do grupo, para a sidebar recolhida. */
-function PopGrupo() {
-  const grupo = grupoDaChave(estado.grupoDoPop);
-  if (!grupo) return null;
-  return (
-    <Pop ancora={'[data-fx-grupo-titulo="' + estado.grupoDoPop + '"]'} lado="lateral" largura="tw:w-60" rotulo={grupo.nome} rolar>
-      <div className={ROTULO_DO_POP}>{grupo.nome}</div>
-      {grupo.entradas.map((entrada) => (
-        <Item key={entrada.tela ?? entrada.acao ?? entrada.nome} entrada={entrada} noPop />
-      ))}
-    </Pop>
-  );
-}
-
-// O grupo Apps abre pelo botão ao lado do sino, com a Loja de apps no pé quando o menu tem a
-// loja. Cada item abre o endereço de hoje numa aba nova do navegador.
-function PopApps() {
-  const grupo = grupoApps();
-  if (!grupo) return null;
+  const apps = grupoApps();
   const loja = entradaDaLoja();
+  const grupo = grupoDaChave(estado.grupoDoPop);
   return (
-    <Pop ancora="[data-fx-apps]" lado="direita" largura="tw:w-64" rotulo="Apps" rolar>
-      <div className={ROTULO_DO_POP}>Apps</div>
-      {grupo.entradas.map((entrada) => (
-        <Item key={entrada.tela ?? entrada.acao ?? entrada.nome} entrada={entrada} noPop />
-      ))}
-      {loja ? (
-        <>
-          <div className="tw:mx-1 tw:my-1 tw:h-px tw:bg-line" />
-          <Item entrada={loja} noPop />
-        </>
-      ) : null}
-    </Pop>
-  );
-}
+    <>
+      <Flutuante pop="empresa" ancora="[data-fx-empresa]" rotulo="Empresas" largura="tw:w-72" align="start">
+        <MenuRadioGroup value={conta.empresaAtual} onValueChange={(id) => ganchos.trocarEmpresa(id)}>
+          <MenuGroupLabel className={ROTULO_DO_MENU}>Empresas</MenuGroupLabel>
+          {conta.empresas.map((empresa) => (
+            <MenuRadioItem key={empresa.id} value={String(empresa.id)} closeOnSelect data-fx-empresa-item={empresa.id} className={ITEM_DO_MENU}>
+              <span className="tw:min-w-0 tw:flex-1 tw:truncate">{empresa.nome}</span>
+              <Marcado />
+            </MenuRadioItem>
+          ))}
+        </MenuRadioGroup>
+      </Flutuante>
 
-function Flutuante() {
-  switch (estado.pop) {
-    case "empresa":
-      return <PopEmpresa />;
-    case "troca":
-      return <PopTroca />;
-    case "avatar":
-      return <PopConta />;
-    case "grupo":
-      return <PopGrupo />;
-    case "apps":
-      return <PopApps />;
-    default:
-      // O sino usa o painel do Hardness, não um pop do shell.
-      return null;
-  }
+      <Flutuante pop="troca" ancora="[data-fx-trocar]" rotulo="Trocar de usuário" largura="tw:w-64">
+        <MenuRadioGroup value={conta.usuarioAtual} onValueChange={(id) => ganchos.trocarUsuario(id)}>
+          {conta.usuarios.map((usuario) => (
+            <MenuRadioItem key={usuario.id} value={String(usuario.id)} closeOnSelect data-fx-usuario-item={usuario.id} className={ITEM_DO_MENU}>
+              <Inicial login={usuario.login} />
+              <span className="tw:min-w-0 tw:flex-1 tw:truncate">{usuario.login}</span>
+              <Marcado />
+            </MenuRadioItem>
+          ))}
+        </MenuRadioGroup>
+      </Flutuante>
+
+      <Flutuante pop="avatar" ancora="#fx-avatar" rotulo="Usuário" largura="tw:w-64">
+        <div className="tw:flex tw:items-center tw:gap-2.5 tw:px-2 tw:py-1.5">
+          <Inicial login={conta.login} />
+          <div className="tw:min-w-0">
+            <p className="tw:m-0 tw:truncate tw:font-semibold tw:text-ink">{conta.login}</p>
+            <p className="tw:m-0 tw:truncate tw:text-cromado-rotulo tw:text-muted">{conta.perfil}</p>
+          </div>
+        </div>
+        <MenuSeparator className={SEPARADOR} />
+        {/* Escolher o passo grava o campo da tela de configuração e a página abre de novo nele. */}
+        <MenuRadioGroup value={conta.passo} onValueChange={(passo) => ganchos.densidade(passo)}>
+          <MenuGroupLabel className={ROTULO_DO_MENU}>Densidade</MenuGroupLabel>
+          {PASSOS.map((item) => (
+            <MenuRadioItem key={item.passo} value={item.passo} closeOnSelect data-fx-passo={item.passo} className={ITEM_DO_MENU}>
+              <span className="tw:flex-1">{item.nome}</span>
+              <Marcado />
+            </MenuRadioItem>
+          ))}
+        </MenuRadioGroup>
+        <MenuSeparator className={SEPARADOR} />
+        <MenuItem
+          data-fx-sair=""
+          className={ITEM_DO_MENU}
+          onSelect={() => {
+            window.location.href = "/logout";
+          }}
+        >
+          <MenuItemIcon>
+            <LogOut size={15} aria-hidden="true" className="tw:text-muted" />
+          </MenuItemIcon>
+          <span>Sair</span>
+        </MenuItem>
+      </Flutuante>
+
+      {/* O grupo Apps abre pelo botão ao lado do sino, com a Loja de apps no pé. Cada item
+          abre o endereço de hoje numa aba nova do navegador. */}
+      <Flutuante pop="apps" ancora="[data-fx-apps]" rotulo="Apps" largura="tw:w-64">
+        <MenuGroup>
+          <MenuGroupLabel className={ROTULO_DO_MENU}>Apps</MenuGroupLabel>
+          {apps?.entradas.map((entrada) => <ItemDoMenu key={entrada.tela ?? entrada.acao ?? entrada.nome} entrada={entrada} />)}
+        </MenuGroup>
+        {apps && loja ? (
+          <>
+            <MenuSeparator className={SEPARADOR} />
+            <ItemDoMenu entrada={loja} />
+          </>
+        ) : null}
+      </Flutuante>
+
+      <Flutuante
+        pop="grupo"
+        ancora={'[data-fx-grupo-titulo="' + (estado.grupoDoPop ?? "") + '"]'}
+        rotulo={grupo?.nome ?? ""}
+        largura="tw:w-60"
+        side="right"
+        align="start"
+      >
+        <MenuGroup>
+          <MenuGroupLabel className={ROTULO_DO_MENU}>{grupo?.nome}</MenuGroupLabel>
+          {grupo?.entradas.map((entrada) => <ItemDoMenu key={entrada.tela ?? entrada.acao ?? entrada.nome} entrada={entrada} />)}
+        </MenuGroup>
+      </Flutuante>
+    </>
+  );
 }
 
 // ---------------------------------------------------------------------------------------
-// Paleta: pesquisa o menu do perfil, inclusive Apps e a loja. Esc ou um clique fora fecha.
+// Paleta: um Dialog com o Command do UI SDK, que pesquisa o menu do perfil (Apps e a loja
+// também). O filtro é o do shell: sem acento, no nome da entrada ou do grupo.
 
-function itensDaPaleta(): { grupo: string; entrada: Entrada }[] {
+function itensDaPaleta(): { grupo: string; entradas: Entrada[] }[] {
   const chave = dobrar(estado.paleta.filtro.trim());
-  const lista: { grupo: string; entrada: Entrada }[] = [];
+  const lista: { grupo: string; entradas: Entrada[] }[] = [];
   for (const grupo of gruposDoMenu()) {
-    for (const entrada of grupo.entradas) {
-      if (!chave || dobrar(entrada.nome).includes(chave) || dobrar(grupo.nome).includes(chave)) {
-        lista.push({ grupo: grupo.nome, entrada });
-      }
-    }
+    const doGrupo = !chave || dobrar(grupo.nome).includes(chave);
+    const entradas = grupo.entradas.filter((entrada) => doGrupo || dobrar(entrada.nome).includes(chave));
+    if (entradas.length) lista.push({ grupo: grupo.nome, entradas });
   }
   return lista;
 }
 
-function moverDestaque(passo: number): void {
-  const total = itensDaPaleta().length;
-  const atual = estado.paleta.destaque;
-  if (!total || atual < 0) return;
-  const proximo = Math.min(total - 1, Math.max(0, atual + passo));
-  if (proximo === atual) return;
-  estado.paleta.destaque = proximo;
-  mudou();
-}
+const RODAPE_DA_PALETA = (
+  <div aria-hidden="true" className="tw:flex tw:items-center tw:gap-4 tw:border-t tw:border-line tw:bg-header tw:px-3.5 tw:py-2 tw:text-cromado-rotulo tw:text-muted">
+    <span><kbd data-fx-tecla="">↑</kbd> <kbd data-fx-tecla="">↓</kbd> navegar</span>
+    <span><kbd data-fx-tecla="">Enter</kbd> abrir</span>
+    <span><kbd data-fx-tecla="">Esc</kbd> fechar</span>
+  </div>
+);
 
 function Paleta() {
-  const campo = useRef<HTMLInputElement>(null);
-  const lista = useRef<HTMLDivElement>(null);
   const [, setMedida] = useState(0);
-  const achados = itensDaPaleta();
-  if (!achados.length) estado.paleta.destaque = -1;
-  else if (estado.paleta.destaque < 0 || estado.paleta.destaque >= achados.length) estado.paleta.destaque = 0;
-
   useEffect(() => {
-    const entrada = campo.current;
-    // Ouvinte direto no campo: o evento de input que não sobe também filtra.
-    const filtrar = () => {
-      estado.paleta.filtro = entrada?.value ?? "";
-      estado.paleta.destaque = 0;
-      mudou();
-    };
-    entrada?.addEventListener("input", filtrar);
-    entrada?.focus();
     const medir = () => setMedida((n) => n + 1);
     window.addEventListener("resize", medir);
-    return () => {
-      entrada?.removeEventListener("input", filtrar);
-      window.removeEventListener("resize", medir);
-    };
+    return () => window.removeEventListener("resize", medir);
   }, []);
-  useLayoutEffect(() => {
-    lista.current?.querySelector('[aria-selected="true"]')?.scrollIntoView?.({ block: "nearest" });
-  });
+  const grupos = itensDaPaleta();
+  const entradas = new Map<string, Entrada>();
+  let indice = 0;
 
   // A paleta fica no meio da área, não da janela do navegador.
-  const area = document.getElementById("fx-area")?.getBoundingClientRect();
+  const area = estado.paleta.aberta ? document.getElementById("fx-area")?.getBoundingClientRect() : undefined;
   const posicao = area
     ? { left: area.left + area.width / 2 + "px", top: area.top + area.height / 2 + "px", transform: "translate(-50%, -50%)" }
     : undefined;
 
-  let grupoAnterior = "";
-  return createPortal(
-    <div id="fx-paleta">
-      <div data-fx-paleta-fundo="" className="tw:fixed tw:inset-0 tw:z-200000 tw:bg-side/40" onClick={fecharPaleta} />
-      <div
-        data-fx-paleta-caixa=""
-        role="dialog"
-        aria-modal="true"
-        aria-label="Pesquisar o menu"
+  return (
+    <Dialog
+      open={estado.paleta.aberta}
+      onOpenChange={(aberta) => {
+        if (!aberta) fecharPaleta();
+      }}
+    >
+      <DialogBackdrop className="tw:fixed tw:inset-0 tw:z-200000 tw:bg-side/40" />
+      <DialogContent
+        initialFocus="#fx-paleta-filtro"
         style={posicao}
-        className="tw:fixed tw:z-200001 tw:flex tw:w-[min(560px,calc(100%-32px))] tw:max-h-[min(540px,68vh)] tw:flex-col tw:overflow-hidden tw:rounded-xl tw:border tw:border-solid tw:border-line tw:bg-paper tw:text-cromado tw:text-ink tw:shadow-flutuante"
+        className="tw:fixed tw:z-200001 tw:m-0 tw:flex tw:w-[min(560px,calc(100%-32px))] tw:max-h-[min(540px,68vh)] tw:flex-col tw:overflow-hidden tw:rounded-xl tw:border tw:border-solid tw:border-line tw:bg-paper tw:p-0 tw:text-cromado tw:text-ink tw:shadow-flutuante tw:outline-none"
+        // Esc fecha a paleta mesmo com texto no filtro (o Command só limparia o texto).
+        onKeyDownCapture={(evento) => {
+          if (evento.key !== "Escape") return;
+          evento.preventDefault();
+          evento.stopPropagation();
+          fecharPaleta();
+        }}
       >
-        <div className="tw:flex tw:items-center tw:gap-2.5 tw:border-b tw:border-line tw:px-3.5 tw:text-muted">
-          <Search size={16} aria-hidden="true" className="tw:shrink-0" />
-          <input
-            ref={campo}
-            id="fx-paleta-filtro"
-            type="text"
-            autoComplete="off"
-            spellCheck={false}
-            placeholder="Filtrar o menu"
-            aria-label="Filtrar o menu"
-            className="tw:w-full tw:bg-paper tw:py-3.5 tw:text-cromado-titulo tw:text-ink tw:outline-none"
-          />
+        <DialogTitle className="tw:sr-only">Pesquisar o menu</DialogTitle>
+        <div id="fx-paleta" className="tw:contents">
+          <Command
+            filter={false}
+            query={estado.paleta.filtro}
+            onQueryChange={(texto) => {
+              estado.paleta.filtro = texto;
+              mudou();
+            }}
+            onAction={(valor) => {
+              const entrada = entradas.get(valor);
+              if (entrada) escolher(entrada);
+            }}
+            className="tw:flex tw:min-h-0 tw:flex-1 tw:flex-col"
+          >
+            <div className="tw:flex tw:items-center tw:gap-2.5 tw:border-b tw:border-line tw:px-3.5 tw:text-muted">
+              <Search size={16} aria-hidden="true" className="tw:shrink-0" />
+              <CommandInput
+                id="fx-paleta-filtro"
+                placeholder="Filtrar o menu"
+                aria-label="Filtrar o menu"
+                className="tw:w-full tw:bg-paper tw:py-3.5 tw:text-cromado-titulo tw:text-ink tw:outline-none"
+              />
+            </div>
+            <CommandEmpty className="tw:m-0 tw:px-3.5 tw:py-4 tw:text-muted">Não há item</CommandEmpty>
+            <CommandList id="fx-paleta-lista" className="tw:min-h-0 tw:flex-1 tw:overflow-auto tw:py-1.5">
+              {grupos.map(({ grupo, entradas: doGrupo }) => (
+                <CommandGroup key={grupo}>
+                  <CommandGroupLabel className="tw:m-0 tw:px-3.5 tw:pb-0.5 tw:pt-2.5 tw:text-cromado-rotulo tw:font-semibold tw:uppercase tw:tracking-wide tw:text-muted">
+                    {grupo}
+                  </CommandGroupLabel>
+                  {doGrupo.map((entrada) => {
+                    const valor = String(indice++);
+                    entradas.set(valor, entrada);
+                    return (
+                      <CommandItem
+                        key={valor}
+                        value={valor}
+                        label={entrada.nome}
+                        {...destino(entrada)}
+                        data-fx-paleta-item={valor}
+                        className="tw:group tw:mx-1.5 tw:flex tw:w-[calc(100%-0.75rem)] tw:items-center tw:gap-2.5 tw:rounded-md tw:px-2 tw:py-1.5 tw:text-left tw:text-ink tw:data-highlighted:bg-accent-soft tw:data-highlighted:text-accent"
+                      >
+                        <CommandItemIcon>
+                          <IconeDoGrupo chave={chaveDoGrupo(grupo)} tamanho={15} className="tw:shrink-0 tw:text-muted tw:group-data-highlighted:text-accent" />
+                        </CommandItemIcon>
+                        <span data-fx-rotulo="" className="tw:min-w-0 tw:flex-1 tw:truncate">{entrada.nome}</span>
+                        {entrada.atalho ? <kbd data-fx-tecla="">{entrada.atalho}</kbd> : null}
+                      </CommandItem>
+                    );
+                  })}
+                </CommandGroup>
+              ))}
+            </CommandList>
+          </Command>
+          {RODAPE_DA_PALETA}
         </div>
-        <div ref={lista} id="fx-paleta-lista" role="listbox" className="tw:min-h-0 tw:flex-1 tw:overflow-auto tw:py-1.5">
-          {!achados.length ? <p className="tw:m-0 tw:px-3.5 tw:py-4 tw:text-muted">Não há item</p> : null}
-          {achados.map(({ grupo, entrada }, indice) => {
-            const ativo = indice === estado.paleta.destaque;
-            const titulo = grupo !== grupoAnterior;
-            grupoAnterior = grupo;
-            return (
-              <div key={grupo + "\u0000" + indice} className="tw:contents">
-                {titulo ? (
-                  <p className="tw:m-0 tw:px-3.5 tw:pb-0.5 tw:pt-2.5 tw:text-cromado-rotulo tw:font-semibold tw:uppercase tw:tracking-wide tw:text-muted">{grupo}</p>
-                ) : null}
-                <button
-                  type="button"
-                  role="option"
-                  data-fx-item=""
-                  data-fx-paleta-item={indice}
-                  data-fx-tela={entrada.tela}
-                  data-fx-titulo={entrada.tela ? entrada.nome : undefined}
-                  data-fx-acao={entrada.tela ? undefined : entrada.acao}
-                  aria-selected={ativo}
-                  className={
-                    "tw:mx-1.5 tw:flex tw:w-[calc(100%-0.75rem)] tw:items-center tw:gap-2.5 tw:rounded-md tw:px-2 tw:py-1.5 tw:text-left" +
-                    (ativo ? " tw:bg-accent-soft tw:text-accent" : " tw:text-ink")
-                  }
-                  onClick={(evento) => {
-                    evento.preventDefault();
-                    escolher(entrada, evento);
-                  }}
-                >
-                  <IconeDoGrupo chave={chaveDoGrupo(grupo)} tamanho={15} className={ativo ? "tw:shrink-0" : "tw:shrink-0 tw:text-muted"} />
-                  <span data-fx-rotulo="" className="tw:min-w-0 tw:flex-1 tw:truncate">{entrada.nome}</span>
-                  {entrada.atalho ? <kbd data-fx-tecla="">{entrada.atalho}</kbd> : null}
-                </button>
-              </div>
-            );
-          })}
-        </div>
-        <div aria-hidden="true" className="tw:flex tw:items-center tw:gap-4 tw:border-t tw:border-line tw:bg-header tw:px-3.5 tw:py-2 tw:text-cromado-rotulo tw:text-muted">
-          <span><kbd data-fx-tecla="">↑</kbd> <kbd data-fx-tecla="">↓</kbd> navegar</span>
-          <span><kbd data-fx-tecla="">Enter</kbd> abrir</span>
-          <span><kbd data-fx-tecla="">Esc</kbd> fechar</span>
-        </div>
-      </div>
-    </div>,
-    document.body,
+      </DialogContent>
+    </Dialog>
   );
 }
 
 // ---------------------------------------------------------------------------------------
-// Pergunta: o foco começa em Voltar, a resposta que não perde nada; Esc e o clique fora
-// também são Voltar.
-
-const BOTAO_DA_PERGUNTA =
-  "tw:h-8 tw:rounded-md tw:border tw:border-solid tw:bg-paper tw:px-3 tw:font-medium tw:outline-none tw:focus-visible:shadow-foco";
+// Pergunta antes do que não se desfaz: o AlertDialog do UI SDK, com o foco em Voltar, a
+// resposta que não perde nada. Esc também é Voltar.
 
 function Pergunta() {
   const pergunta = estado.pergunta;
-  const voltar = useRef<HTMLButtonElement>(null);
-  useLayoutEffect(() => {
-    const antes = document.activeElement;
-    voltar.current?.focus();
-    return () => {
-      if (antes instanceof HTMLElement && antes.isConnected) antes.focus();
-    };
-  }, []);
-  if (!pergunta) return null;
-  return createPortal(
-    <div id="fx-pergunta">
-      <div data-fx-pergunta-fundo="" className="tw:fixed tw:inset-0 tw:z-200000 tw:bg-side/40" onClick={fecharPergunta} />
-      <div
-        role="alertdialog"
-        aria-modal="true"
-        aria-labelledby="fx-pergunta-titulo"
-        aria-describedby="fx-pergunta-texto"
-        className="tw:fixed tw:top-1/2 tw:left-1/2 tw:z-200001 tw:flex tw:w-[min(440px,calc(100%-32px))] tw:-translate-x-1/2 tw:-translate-y-1/2 tw:flex-col tw:gap-3 tw:rounded-xl tw:border tw:border-solid tw:border-line tw:bg-paper tw:p-4 tw:font-sans tw:text-cromado tw:text-ink tw:shadow-flutuante"
+  return (
+    <AlertDialog
+      open={pergunta != null}
+      onOpenChange={(aberta) => {
+        if (!aberta) fecharPergunta();
+      }}
+    >
+      <AlertDialogBackdrop className="tw:fixed tw:inset-0 tw:z-200000 tw:bg-side/40" />
+      <AlertDialogContent
+        id="fx-pergunta"
+        initialFocus="[data-fx-pergunta-voltar]"
+        className="tw:fixed tw:top-1/2 tw:left-1/2 tw:z-200001 tw:m-0 tw:flex tw:w-[min(440px,calc(100%-32px))] tw:-translate-x-1/2 tw:-translate-y-1/2 tw:flex-col tw:gap-3 tw:rounded-xl tw:border tw:border-solid tw:border-line tw:bg-paper tw:p-4 tw:font-sans tw:text-cromado tw:text-ink tw:shadow-flutuante tw:outline-none"
       >
-        <h2 id="fx-pergunta-titulo" className="tw:m-0 tw:text-cromado-titulo tw:font-semibold">{pergunta.titulo}</h2>
-        <div id="fx-pergunta-texto" className="tw:flex tw:flex-col tw:gap-2">
-          <p className="tw:m-0 tw:text-muted">{pergunta.texto}</p>
+        <AlertDialogTitle className="tw:m-0 tw:text-cromado-titulo tw:font-semibold">{pergunta?.titulo}</AlertDialogTitle>
+        <AlertDialogDescription render={<div />} className="tw:flex tw:flex-col tw:gap-2">
+          <p className="tw:m-0 tw:text-muted">{pergunta?.texto}</p>
           <ul className="tw:m-0 tw:max-h-40 tw:list-none tw:overflow-auto tw:rounded-md tw:border tw:border-solid tw:border-line tw:bg-header tw:p-0">
-            {pergunta.itens.map((item, indice) => (
-              <li key={indice} className="tw:truncate tw:border-0 tw:border-b tw:border-solid tw:border-grid-line tw:px-2.5 tw:py-1.5 tw:font-medium tw:last:border-b-0">
+            {pergunta?.itens.map((item, posicao) => (
+              <li key={posicao} className="tw:truncate tw:border-0 tw:border-b tw:border-solid tw:border-grid-line tw:px-2.5 tw:py-1.5 tw:font-medium tw:last:border-b-0">
                 {item}
               </li>
             ))}
           </ul>
-        </div>
+        </AlertDialogDescription>
         <div className="tw:flex tw:justify-end tw:gap-1.5">
-          <button ref={voltar} type="button" data-fx-pergunta-voltar="" className={BOTAO_DA_PERGUNTA + " tw:border-line-strong tw:text-ink tw:hover:bg-hover"} onClick={fecharPergunta}>
+          <AlertDialogClose data-fx-pergunta-voltar="" className={classesDoBotao("padrao")}>
             Voltar
-          </button>
-          <button
-            type="button"
+          </AlertDialogClose>
+          <AlertDialogClose
             data-fx-pergunta-confirmar=""
-            className={BOTAO_DA_PERGUNTA + " tw:border-danger-line tw:text-danger tw:hover:bg-danger-soft"}
+            value="confirmar"
+            className={classesDoBotao("perigo")}
             onClick={() => {
-              const seguir = pergunta.aoConfirmar;
+              const seguir = pergunta?.aoConfirmar;
               fecharPergunta();
-              seguir();
+              seguir?.();
             }}
           >
-            {pergunta.confirmar}
-          </button>
+            {pergunta?.confirmar}
+          </AlertDialogClose>
         </div>
-      </div>
-    </div>,
-    document.body,
+      </AlertDialogContent>
+    </AlertDialog>
   );
 }
 
 // ---------------------------------------------------------------------------------------
-// Teclado do shell, na captura: Ctrl+K alterna a paleta, Esc fecha o flutuante, as setas e
-// o Enter andam na paleta. Com a pergunta aberta o teclado é dela.
-
-function consumir(evento: KeyboardEvent): void {
-  evento.preventDefault();
-  evento.stopPropagation();
-}
+// Teclado do shell, na captura: Ctrl+K alterna a paleta. O resto é dos componentes; só o
+// sino, que é o painel do Hardness, fecha aqui no Esc e no clique fora.
 
 function aoTecla(evento: KeyboardEvent): void {
-  if (estado.pergunta) {
-    if (evento.key === "Escape") {
-      consumir(evento);
-      fecharPergunta();
-    } else if (evento.key === "Tab") {
-      // O Tab anda só entre as respostas: o que está atrás não recebe o foco.
-      consumir(evento);
-      const botoes = Array.from(document.querySelectorAll<HTMLElement>("#fx-pergunta button"));
-      const atual = botoes.indexOf(document.activeElement as HTMLElement);
-      botoes[(atual + (evento.shiftKey ? -1 : 1) + botoes.length) % botoes.length]?.focus();
-    } else {
-      evento.stopPropagation();
-    }
-    return;
-  }
+  if (estado.pergunta) return;
   if (evento.ctrlKey && !evento.metaKey && !evento.altKey && !evento.shiftKey && evento.key?.toLowerCase() === "k") {
-    consumir(evento);
+    evento.preventDefault();
+    evento.stopPropagation();
     alternarPaleta();
     return;
   }
-  if (estado.pop && evento.key === "Escape") {
-    consumir(evento);
+  if (estado.pop === "sino" && evento.key === "Escape") {
+    evento.preventDefault();
+    evento.stopPropagation();
     fecharPops();
-    return;
-  }
-  if (!estado.paleta.aberta) return;
-  if (evento.key === "Escape") {
-    consumir(evento);
-    fecharPaleta();
-  } else if (evento.key === "ArrowDown" || evento.key === "ArrowUp") {
-    consumir(evento);
-    moverDestaque(evento.key === "ArrowDown" ? 1 : -1);
-  } else if (evento.key === "Enter") {
-    consumir(evento);
-    document.querySelector<HTMLElement>('#fx-paleta-lista [aria-selected="true"]')?.click();
   }
 }
 
-// Clique fora de um flutuante, ou do controle que o abre, fecha.
-const DENTRO_DO_POP =
-  "[data-fx-pop], [data-fx-empresa], [data-fx-avatar], [data-fx-trocar], [data-fx-sino], [data-fx-apps], [data-fx-grupo-titulo], #messageAlert, .ui-datepicker";
-
 function aoClicarFora(evento: MouseEvent): void {
-  if (!estado.pop || (evento.target as Element).closest?.(DENTRO_DO_POP)) return;
+  if (estado.pop !== "sino" || (evento.target as Element).closest?.("[data-fx-sino], #messageAlert, .ui-datepicker")) return;
   fecharPops();
 }
 
@@ -996,7 +913,7 @@ function useEstado(): number {
   return revisao;
 }
 
-export function AppShell({ raiz }: { raiz: HTMLElement }) {
+export function AppShell({ raiz }: { raiz: HTMLElement }): ReactElement {
   useEstado();
   useLayoutEffect(() => {
     raiz.toggleAttribute("data-fx-recolhida", estado.recolhida);
@@ -1017,9 +934,9 @@ export function AppShell({ raiz }: { raiz: HTMLElement }) {
         <Faixa />
         <div id="fx-area" className="tw:relative tw:min-h-0 tw:min-w-0 tw:overflow-hidden" />
       </div>
-      <Flutuante />
-      {estado.paleta.aberta ? <Paleta /> : null}
-      {estado.pergunta ? <Pergunta /> : null}
+      <Flutuantes />
+      <Paleta />
+      <Pergunta />
     </>
   );
 }

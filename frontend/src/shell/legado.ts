@@ -633,14 +633,15 @@ function executarTroca(seletor: HTMLSelectElement, nomeDaTroca: Troca, id: strin
 
 function trocar(selectId: string, nomeDaTroca: Troca, id: string): void {
   const seletor = select(selectId);
-  fecharPops();
-  if (!seletor || typeof window[nomeDaTroca] !== "function" || !window.jQuery) return;
-  if (String(seletor.value) === id) return;
   const alteradas = abasAlteradas();
-  if (!alteradas.length) {
-    executarTroca(seletor, nomeDaTroca, id);
+  if (!seletor || typeof window[nomeDaTroca] !== "function" || !window.jQuery || String(seletor.value) === id || !alteradas.length) {
+    fecharPops();
+    if (seletor && typeof window[nomeDaTroca] === "function" && window.jQuery && String(seletor.value) !== id) {
+      executarTroca(seletor, nomeDaTroca, id);
+    }
     return;
   }
+  // A pergunta entra antes de o menu fechar: o foco vai para ela, e não volta ao topo.
   const deEmpresa = nomeDaTroca === "changeEmpresaAtual";
   perguntar({
     titulo: "Há alterações não gravadas",
@@ -654,6 +655,7 @@ function trocar(selectId: string, nomeDaTroca: Troca, id: string): void {
     confirmar: "Descartar e trocar",
     aoConfirmar: () => executarTroca(seletor, nomeDaTroca, id),
   });
+  fecharPops();
 }
 
 // ---------------------------------------------------------------------------------------

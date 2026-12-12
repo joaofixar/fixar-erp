@@ -15,7 +15,7 @@ import { ligarLegado, prepararLegado, tirarNuvemESelos } from "./shell/legado";
 import { carregarMenu } from "./shell/menu";
 import { observarMiolo } from "./shell/miolo";
 
-// O ScrollArea do UI SDK mede o viewport. O jsdom dos testes não tem esses dois.
+// Os componentes do UI SDK medem e rolam a página. O jsdom dos testes não tem estas APIs.
 function garantirMedicao(): void {
   if (typeof window.ResizeObserver !== "function") {
     window.ResizeObserver = function ResizeObserver(this: ResizeObserver) {
@@ -26,6 +26,9 @@ function garantirMedicao(): void {
   }
   if (typeof window.performance.getEntriesByType !== "function") {
     window.performance.getEntriesByType = () => [];
+  }
+  if (typeof Element.prototype.scrollIntoView !== "function") {
+    Element.prototype.scrollIntoView = () => {};
   }
   if (typeof Element.prototype.getAnimations !== "function") {
     Element.prototype.getAnimations = () => [];

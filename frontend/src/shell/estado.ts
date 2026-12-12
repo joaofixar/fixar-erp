@@ -85,7 +85,7 @@ export const estado = {
   arrastando: null as string | null,
   /** A rota /fx/menu já respondeu, com ou sem entradas. */
   menuPronto: false,
-  paleta: { aberta: false, filtro: "", destaque: -1 },
+  paleta: { aberta: false, filtro: "" },
   pergunta: null as Pergunta | null,
   /** Sobe a cada mudança que o chrome precisa pintar. */
   revisao: 0,
@@ -242,7 +242,7 @@ export function fecharPops(): void {
 }
 
 function soltarOutros(): void {
-  estado.paleta = { aberta: false, filtro: "", destaque: -1 };
+  estado.paleta = { aberta: false, filtro: "" };
   if (estado.pop === "sino") ganchos.fecharSino();
 }
 
@@ -270,7 +270,7 @@ export function alternarSino(): void {
     return;
   }
   if (!ganchos.abrirSino()) return;
-  estado.paleta = { aberta: false, filtro: "", destaque: -1 };
+  estado.paleta = { aberta: false, filtro: "" };
   estado.pop = "sino";
   mudou();
 }
@@ -279,13 +279,13 @@ export function alternarSino(): void {
 
 export function abrirPaleta(): void {
   if (estado.pop) fecharPops();
-  estado.paleta = { aberta: true, filtro: "", destaque: 0 };
+  estado.paleta = { aberta: true, filtro: "" };
   mudou();
 }
 
 export function fecharPaleta(): void {
   if (!estado.paleta.aberta) return;
-  estado.paleta = { aberta: false, filtro: "", destaque: -1 };
+  estado.paleta = { aberta: false, filtro: "" };
   mudou();
 }
 
