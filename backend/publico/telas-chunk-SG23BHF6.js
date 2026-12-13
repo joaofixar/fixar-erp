@@ -158,7 +158,7 @@ var MASCARA_DO_TIPO = {
 };
 var LISTA_LONGA = 30;
 function dicaDoCampo(campo, alteracao) {
-  if (!campo.segredo || !alteracao) return campo.descricao;
+  if (!campo.segredo || !alteracao || campo.obrigatorio) return campo.descricao;
   return [campo.descricao, "Em branco, mantém o gravado."].filter(Boolean).join(" ");
 }
 function ControleDoCampo({ campo, opcoes = campo.opcoes ?? [], exigir = true, placeholder, fonte, aoMudar, aoSair }) {
@@ -562,6 +562,8 @@ function useEdicao({ fonte, chave: chaveInicial, hospede, tomarFoco = true, orde
     const pendente = focoPendente.current;
     if (pendente === null || !formulario.current) return;
     focoPendente.current = null;
+    const dialogo = document.activeElement?.closest("[role='dialog'], [role='alertdialog']");
+    if (dialogo && !dialogo.contains(formulario.current)) return;
     const campo = pendente ? formulario.current.querySelector("[data-fx-campo='" + CSS.escape(pendente) + "']") : null;
     (campo ?? formulario.current).querySelector(EDITAVEL)?.focus();
   }, [lidoEm, focos]);

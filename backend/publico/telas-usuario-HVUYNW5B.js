@@ -7,7 +7,7 @@ import {
   dicaDoCampo,
   reservarAbaDoComando,
   useEdicao
-} from "./telas-chunk-JDSJLI4U.js";
+} from "./telas-chunk-SG23BHF6.js";
 import "./telas-chunk-Z4L4KPKJ.js";
 import "./telas-chunk-OJIHXS7T.js";
 import "./telas-chunk-XOLG7Q67.js";
@@ -40,12 +40,11 @@ var DDD = "C007_DDD_Telefone";
 var TELEFONE = "C007_Telefone";
 var CADASTRO = [
   { id: "C007_Nome", colunas: "tw:col-span-4" },
+  { id: "C007_Cpf", colunas: "tw:col-span-2" },
   { id: TELEFONE, colunas: "tw:col-span-2" },
-  { id: "C007_Cpf", colunas: "tw:col-span-3" },
-  { id: "C007_Cnpj", colunas: "tw:col-span-3" },
-  { id: "C007_Endereco", colunas: "tw:col-span-3" },
+  { id: "C007_Endereco", colunas: "tw:col-span-2" },
   { id: "C007_Numero", colunas: "tw:col-span-1" },
-  { id: "C007_Complemento", colunas: "tw:col-span-2" }
+  { id: "C007_Complemento", colunas: "tw:col-span-1" }
 ];
 var CAIXA = [
   { id: "C007_Email", colunas: "tw:col-span-3" },

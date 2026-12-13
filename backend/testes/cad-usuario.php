@@ -16,7 +16,7 @@ $ana = static fn (): BancoFalso => (new BancoFalso())->quando('FROM C007', array
     'C007_Senha' => password_hash('Segredo1', PASSWORD_BCRYPT), 'C007_Senha_Anterior_1' => 'velha',
     'C007_Email_SMTP_Senha' => 'smtp-guardada',
 )));
-$campos = array('C007_Login' => 'outro', 'C007_Nome' => 'Ana Souza', 'C007_Cpf' => '', 'C007_Cnpj' => '', 'C007_Email' => 'Ana@Fixar.com.br');
+$campos = array('C007_Login' => 'outro', 'C007_Nome' => 'Ana Souza', 'C007_Cpf' => '', 'C007_Email' => 'Ana@Fixar.com.br');
 
 // Ticket 03 de usuario-no-shell: a janela do shell abre o próprio usuário sem permissão. A antiga
 // C029 86 (Configuração > Usuário) não decide mais nada.
@@ -62,6 +62,12 @@ exigir($status === 404, 'a conta 63 não abre (ADR 0027)');
 $update = (string) ($banco->passos[0] ?? '');
 exigir(($gravou['ok'] ?? null) === true && str_contains($update, "C007_Nome = 'ANA SOUZA'") && str_contains($update, "C007_Email = 'ana@fixar.com.br'"), 'grava o próprio cadastro, com o e-mail em minúsculas: ' . $update . json_encode($gravou));
 exigir(!str_contains($update, 'C007_Login') && !str_contains($update, 'C007_Senha'), 'o login e a senha não se gravam por aqui: ' . $update);
+
+// A janela do usuário não tem CNPJ: o campo não vem, e o que chegar nele não grava nem é validado.
+[, $ficha] = pedirJson('cad', 'usuario', 'form', 'acaoId=7', permissoes: array(), banco: $ana());
+exigir(!in_array('C007_Cnpj', array_column($ficha['campos'] ?? array(), 'id'), true), 'a janela não mostra o CNPJ: ' . json_encode(array_column($ficha['campos'] ?? array(), 'id')));
+[, $gravou, $banco] = pedirJson('cad', 'usuario', 'form', 'acaoId=7', post: array('C007_Cnpj' => '123') + $campos, envio: true, permissoes: array(), banco: $ana());
+exigir(($gravou['ok'] ?? null) === true && !str_contains((string) ($banco->passos[0] ?? ''), 'C007_Cnpj'), 'o CNPJ não grava pela janela: ' . json_encode($gravou) . ($banco->passos[0] ?? ''));
 
 [, $recusa] = pedirJson('cad', 'usuario', 'form', 'acaoId=7', post: array('C007_Nome' => '', 'C007_Cpf' => '123') + $campos, envio: true, permissoes: array(), banco: $ana());
 exigir(array_keys($recusa['erros'] ?? array()) === array('C007_Nome', 'C007_Cpf'), 'nome obrigatório e CPF válido (configuracoes/C007.php): ' . json_encode($recusa));

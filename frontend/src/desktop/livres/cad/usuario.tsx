@@ -29,12 +29,11 @@ const TELEFONE = "C007_Telefone";
 // do cadastro: nada some sem aviso.
 const CADASTRO: { id: string; colunas: string }[] = [
   { id: "C007_Nome", colunas: "tw:col-span-4" },
+  { id: "C007_Cpf", colunas: "tw:col-span-2" },
   { id: TELEFONE, colunas: "tw:col-span-2" },
-  { id: "C007_Cpf", colunas: "tw:col-span-3" },
-  { id: "C007_Cnpj", colunas: "tw:col-span-3" },
-  { id: "C007_Endereco", colunas: "tw:col-span-3" },
+  { id: "C007_Endereco", colunas: "tw:col-span-2" },
   { id: "C007_Numero", colunas: "tw:col-span-1" },
-  { id: "C007_Complemento", colunas: "tw:col-span-2" },
+  { id: "C007_Complemento", colunas: "tw:col-span-1" },
 ];
 const CAIXA: { id: string; colunas: string }[] = [
   { id: "C007_Email", colunas: "tw:col-span-3" },

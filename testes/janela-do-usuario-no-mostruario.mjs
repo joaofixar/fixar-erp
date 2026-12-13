@@ -91,6 +91,7 @@ test("o cabeçalho é quem está na sessão, e o cadastro e a caixa vêm num cor
     assert.match(await janela.locator("header").innerText(), /Login\s+ana/);
     // O login aparece no cabeçalho e não é campo da janela.
     assert.equal(await janela.locator("[data-fx-campo='C007_Login']").count(), 0, "o login virou campo");
+    assert.equal(await janela.locator("[data-fx-campo='C007_Cnpj']").count(), 0, "a janela pede CNPJ");
     assert.deepEqual(await janela.getByRole("heading", { level: 2 }).allInnerTexts(), ["CADASTRO", "CAIXA DE E-MAIL"]);
     // O telefone é um campo só: o rótulo e, lado a lado, o DDD e o número.
     const ddd = await campo(janela, "C007_DDD_Telefone").boundingBox();
@@ -178,11 +179,37 @@ test("Alterar senha troca a senha de entrada numa janela própria, e o Esc fecha
     await comando.waitFor({ state: "detached" });
     assert.equal(await janela.count(), 1, "o Esc da senha fechou a janela do usuário");
     await janela.getByRole("button", { name: "Alterar senha" }).click();
+    // Senha obrigatória não tem "em branco, mantém o gravado": em branco, o servidor recusa.
+    assert.equal(await comando.getByText("Em branco, mantém o gravado.").count(), 0, "a troca de senha promete manter o gravado");
     await comando.getByRole("textbox", { name: "Senha atual", exact: true }).fill("Errada1x");
     await comando.getByRole("textbox", { name: "Nova senha", exact: true }).fill("NovaSenha9");
     await comando.getByRole("textbox", { name: "Confirme a nova senha", exact: true }).fill("NovaSenha9");
     await comando.getByRole("button", { name: "Continuar" }).click();
     await comando.getByText("A senha atual informada não confere.").waitFor();
+  } finally {
+    await fechar();
+  }
+});
+
+test("a releitura depois de gravar não tira o foco da janela que a pessoa já abriu", async () => {
+  const { pagina, janela, fechar } = await abrir();
+  try {
+    await campo(janela, "C007_Complemento").fill("SALA 2");
+    await pagina.keyboard.press("Control+s");
+    // Gravou e a releitura ainda não chegou: a pessoa já vai para a senha.
+    await janela.getByRole("status").filter({ hasText: /Gravado às/ }).waitFor();
+    await janela.getByRole("button", { name: "Alterar senha" }).click();
+    const comando = pagina.getByRole("dialog", { name: "Alterar senha" });
+    await comando.waitFor();
+    await pagina.waitForTimeout(900);
+    assert.equal(
+      await comando.evaluate((no) => no.contains(document.activeElement)),
+      true,
+      "a releitura levou o foco para trás da janela da senha",
+    );
+    await pagina.keyboard.press("Escape");
+    await comando.waitFor({ state: "detached" });
+    assert.equal(await janela.count(), 1, "o Esc da senha fechou a janela do usuário");
   } finally {
     await fechar();
   }

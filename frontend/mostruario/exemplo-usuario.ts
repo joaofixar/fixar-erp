@@ -22,7 +22,6 @@ export function usuario(): Fonte {
     C007_DDD_Telefone: "47",
     C007_Telefone: "3333-4444",
     C007_Cpf: "",
-    C007_Cnpj: "",
     C007_Endereco: "RUA DAS FLORES",
     C007_Numero: "120",
     C007_Complemento: "",
@@ -39,7 +38,6 @@ export function usuario(): Fonte {
         texto("C007_DDD_Telefone", "Telefone", gravado.C007_DDD_Telefone!, { maiusculas: true }),
         texto("C007_Telefone", "", gravado.C007_Telefone!, { maiusculas: true }),
         texto("C007_Cpf", "CPF", gravado.C007_Cpf!, { maximo: 20, maiusculas: true }),
-        texto("C007_Cnpj", "CNPJ", gravado.C007_Cnpj!, { maximo: 20, maiusculas: true }),
         texto("C007_Endereco", "Endereço", gravado.C007_Endereco!, { maiusculas: true }),
         texto("C007_Numero", "Número", gravado.C007_Numero!, { maximo: 20, maiusculas: true }),
         texto("C007_Complemento", "Complemento", gravado.C007_Complemento!, { maximo: 20, maiusculas: true }),
@@ -64,11 +62,15 @@ export function usuario(): Fonte {
     };
   }
 
+  let leituras = 0;
+
   return {
     id: "exemplo/usuario",
     lista: () => Promise.reject(new Error("O cadastro do usuário não tem lista.")),
     async formulario() {
-      await espera(80);
+      // A releitura depois de gravar demora mais: dá tempo de a pessoa abrir outra janela antes
+      // de ela chegar, e o desenho não pode puxar o foco de volta (testes/janela-do-usuario-no-mostruario.mjs).
+      await espera(leituras++ === 0 ? 80 : 600);
       return formulario();
     },
     async gravar(_chave, envio) {

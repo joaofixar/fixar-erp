@@ -73,6 +73,10 @@ export function useEdicao({ fonte, chave: chaveInicial, hospede, tomarFoco = tru
     const pendente = focoPendente.current;
     if (pendente === null || !formulario.current) return;
     focoPendente.current = null;
+    // Quem já foi para outra janela (Alterar senha) antes de a leitura chegar fica nela: o foco
+    // atrás do diálogo faria o Esc seguinte fechar quem hospeda o registro.
+    const dialogo = document.activeElement?.closest("[role='dialog'], [role='alertdialog']");
+    if (dialogo && !dialogo.contains(formulario.current)) return;
     const campo = pendente ? formulario.current.querySelector("[data-fx-campo='" + CSS.escape(pendente) + "']") : null;
     (campo ?? formulario.current).querySelector<HTMLElement>(EDITAVEL)?.focus();
   }, [lidoEm, focos]);

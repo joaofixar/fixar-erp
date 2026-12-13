@@ -10,7 +10,7 @@ use Fx\Framework\Tela\Parte;
 
 /**
  * Os campos do cad030FormCadastroUsuarioSimples (prog/cad/cad030/form.php:1060-1098), sem o botão
- * Alterar senha (ticket 04). C007_Senha e o histórico não entram aqui. A caixa de e-mail é a do
+ * Alterar senha (ticket 04) e sem o CNPJ, que a janela do usuário não pede. C007_Senha e o histórico não entram aqui. A caixa de e-mail é a do
  * CaixaDeEmail.
  */
 final class Formulario implements Parte
@@ -27,7 +27,6 @@ final class Formulario implements Parte
             ->texto('C007_DDD_Telefone', 'Telefone', array('length' => array(33, 60)))
             ->texto('C007_Telefone', '', array('length' => array(33, 60)))
             ->texto('C007_Cpf', 'CPF', array('length' => array(33, 20)))
-            ->texto('C007_Cnpj', 'CNPJ', array('length' => array(33, 20)))
             ->texto('C007_Endereco', 'Endereço', array('length' => array(33, 60)))
             ->texto('C007_Numero', 'Número', array('length' => array(33, 20)))
             ->texto('C007_Complemento', 'Complemento', array('length' => array(33, 20)));
@@ -36,7 +35,6 @@ final class Formulario implements Parte
             // configuracoes/C007.php:12-14 e 20-34.
             ->obrigatorio('C007_Nome')
             ->validar('C007_Cpf', 'cpf')
-            ->validar('C007_Cnpj', 'cnpj')
             ->definicao();
     }
 }

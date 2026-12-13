@@ -34,9 +34,10 @@ type Props = {
   aoSair?: (valor: string) => void;
 };
 
-// A dica do campo; no segredo de um registro gravado, avisa que em branco fica o que está.
+// A dica do campo; no segredo de um registro gravado, avisa que em branco fica o que está. O
+// segredo obrigatório não leva o aviso: em branco, o servidor recusa (a troca de senha, por exemplo).
 export function dicaDoCampo(campo: CampoDoFormulario, alteracao: boolean): string | undefined {
-  if (!campo.segredo || !alteracao) return campo.descricao;
+  if (!campo.segredo || !alteracao || campo.obrigatorio) return campo.descricao;
   return [campo.descricao, "Em branco, mantém o gravado."].filter(Boolean).join(" ");
 }
 
