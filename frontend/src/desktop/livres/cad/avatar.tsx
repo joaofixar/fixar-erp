@@ -6,11 +6,12 @@
 // qualquer envio. A pessoa enquadra um quadrado (arrastar, as setas, a roda ou o zoom) e, ao
 // confirmar, o navegador desenha esse quadrado em 256 px e envia o WebP. Cancelar não envia.
 // O arquivo é privado: o endereço que a imagem mostra é temporário, e a janela pede outro à
-// sessão quando a imagem não carrega.
+// sessão quando a imagem não carrega. Cada endereço novo é outro (a assinatura muda): o novo
+// pedido só sai de novo depois que uma imagem carregou, para a imagem que sempre falha não
+// virar laço.
 import { Avatar, AvatarFallback, AvatarImage } from "@ui-sdk/react/avatar";
 import * as React from "react";
 import * as z from "zod/mini";
-import { cx } from "../../classes";
 import { Aviso } from "../../componentes/Aviso";
 import { Botao } from "../../componentes/Botao";
 import { Janela } from "../../componentes/Janela";
@@ -24,10 +25,13 @@ export const NAO_GRAVOU = "O avatar não foi gravado. A imagem anterior continua
 const NAO_REMOVEU = "O avatar não foi removido. Tente de novo.";
 const ILEGIVEL = "Não foi possível ler esta imagem. Escolha outra.";
 const SEM_WEBP = "Este navegador não gerou o WebP.";
+const SEM_AVATAR = "Não há avatar gravado.";
 
-// O que se guarda: o quadrado em 256 px. O visor é o quadrado do enquadramento na tela.
+// O que se guarda: o quadrado em 256 px. O visor é o quadrado do enquadramento na janela do
+// recorte, que tem a largura dele mais o respiro do corpo.
 const LADO = 256;
 const VISOR = 240;
+const LARGURA_DO_RECORTE = VISOR + 48;
 const ZOOM_MAXIMO = 4;
 const PASSO_DA_SETA = 8;
 const PASSO_DO_ZOOM = 0.1;
@@ -73,15 +77,15 @@ function aproximar(imagem: Medida, enquadro: Enquadro, zoom: number): Enquadro {
 /** O quadrado escolhido em 256 px, como WebP. Sem WebP no navegador, recusa. */
 function desenhar(elemento: HTMLImageElement, imagem: Medida, enquadro: Enquadro): Promise<File> {
   const fator = escala(imagem, enquadro.zoom);
-  const tela = document.createElement("canvas");
-  tela.width = LADO;
-  tela.height = LADO;
-  const contexto = tela.getContext("2d");
+  const quadro = document.createElement("canvas");
+  quadro.width = LADO;
+  quadro.height = LADO;
+  const contexto = quadro.getContext("2d");
   if (!contexto) return Promise.reject(new Error(SEM_WEBP));
   contexto.imageSmoothingQuality = "high";
   contexto.drawImage(elemento, -enquadro.x / fator, -enquadro.y / fator, VISOR / fator, VISOR / fator, 0, 0, LADO, LADO);
   return new Promise((pronto, falha) => {
-    tela.toBlob(
+    quadro.toBlob(
       (blob) => {
         if (!blob || blob.type !== "image/webp") falha(new Error(SEM_WEBP));
         else pronto(new File([blob], "avatar.webp", { type: "image/webp" }));
@@ -169,7 +173,7 @@ function Recorte({ arquivo, aoCancelar, aoConfirmar }: RecorteProps) {
     <Janela
       aberta={arquivo !== null}
       titulo="Recortar avatar"
-      largura={VISOR + 48}
+      largura={LARGURA_DO_RECORTE}
       aoFechar={aoCancelar}
       rodape={
         <>
@@ -262,13 +266,13 @@ export function AvatarDoUsuario({ fonte, chave, login, comandos, hospede, childr
   const [removendo, setRemovendo] = React.useState(false);
   const seletor = React.useRef<HTMLInputElement>(null);
   const acoes = React.useRef<HTMLDivElement>(null);
-  // O endereço que já falhou e já foi pedido de novo: não pede outra vez o mesmo.
-  const pedidoDeNovo = React.useRef("");
+  // Falso depois de pedir outro endereço, até uma imagem carregar.
+  const podePedirDeNovo = React.useRef(true);
   const vivo = React.useRef(true);
 
   const nomes = new Set(comandos?.map((comando) => comando.nome));
   const podeTrocar = nomes.has("avatar");
-  const podeRemover = nomes.has("semAvatar") && endereco !== "";
+  const removivel = nomes.has("semAvatar");
 
   const lerSessao = React.useCallback(async () => {
     if (!fonte.consultar) return;
@@ -341,9 +345,10 @@ export function AvatarDoUsuario({ fonte, chave, login, comandos, hospede, childr
         aria-hidden="true"
         data-fx-avatar-da-janela=""
         onLoadingStatusChange={(situacao) => {
-          // O endereço venceu, ou não carregou: pede outro à sessão, uma vez por endereço.
-          if (situacao !== "error" || !endereco || pedidoDeNovo.current === endereco) return;
-          pedidoDeNovo.current = endereco;
+          if (situacao === "loaded") podePedirDeNovo.current = true;
+          // O endereço venceu, ou não carregou: pede outro à sessão, uma vez até carregar.
+          if (situacao !== "error" || !endereco || !podePedirDeNovo.current) return;
+          podePedirDeNovo.current = false;
           void lerSessao();
         }}
         className="tw:grid tw:size-14 tw:shrink-0 tw:place-items-center tw:overflow-hidden tw:rounded-full tw:bg-accent tw:text-ficha-titulo tw:font-semibold tw:uppercase tw:text-on-accent"
@@ -359,18 +364,20 @@ export function AvatarDoUsuario({ fonte, chave, login, comandos, hospede, childr
             <Botao variante="discreto" data-fx-trocar-avatar="" onClick={() => seletor.current?.click()}>
               Trocar avatar
             </Botao>
-            {podeRemover && (
-              <Botao variante="discreto" disabled={removendo} aria-busy={removendo || undefined} onClick={() => void remover()}>
+            {removivel && (
+              <Botao
+                variante="discreto"
+                disabled={!endereco || removendo}
+                motivo={endereco ? undefined : SEM_AVATAR}
+                aria-busy={removendo || undefined}
+                onClick={() => void remover()}
+              >
                 Remover avatar
               </Botao>
             )}
           </div>
         )}
-        {aviso && (
-          <p role={aviso.tom === "erro" ? "alert" : "status"} className={cx("tw:m-0", aviso.tom === "erro" ? "tw:text-danger" : "tw:text-success")}>
-            {aviso.texto}
-          </p>
-        )}
+        {aviso && <Aviso tom={aviso.tom}>{aviso.texto}</Aviso>}
       </div>
       <Recorte arquivo={escolhido} aoCancelar={() => setEscolhido(null)} aoConfirmar={enviar} />
     </div>

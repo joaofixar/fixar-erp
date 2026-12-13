@@ -6,7 +6,7 @@ status: accepted
 
 O avatar é a imagem do usuário no shell. Sem imagem, fica a inicial do login. A imagem é da pessoa, a mesma em qualquer empresa, e só ela troca ou remove, na janela aberta pelo flutuante do shell. A lista de usuários não mostra essa imagem.
 
-O arquivo fica privado no bucket do ERP no Cloudflare R2. O shell pede à sessão um endereço temporário para mostrar. A pessoa envia JPEG, PNG ou WebP de até 2 MB, recorta um quadrado, e o que se guarda é um WebP de 256 px. Confirmar o recorte envia na hora. Remover também é na hora: apaga o arquivo e volta a inicial. Se o envio falha, a imagem anterior fica e a janela diz que não gravou. Gravar o cadastro não envia a imagem.
+O arquivo fica privado no bucket do ERP no Cloudflare R2. O shell pede à sessão um endereço temporário para mostrar. A pessoa escolhe JPEG, PNG ou WebP de até 2 MB, recorta um quadrado, e o que se envia e se guarda é um WebP de 256 px. Confirmar o recorte envia na hora. Remover também é na hora: apaga o arquivo e volta a inicial. Se o envio falha, a imagem anterior fica e a janela diz que não gravou. Gravar o cadastro não envia a imagem.
 
 ## Considered Options
 

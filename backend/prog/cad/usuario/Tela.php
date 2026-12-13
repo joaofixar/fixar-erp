@@ -101,16 +101,18 @@ final class Tela extends Base
     public function comando(string $nome, Contexto $contexto, array $dados): ?array
     {
         $registro = (string) $contexto->usuario;
-        if (!in_array($nome, array('senha', 'avatar', 'semAvatar'), true)) {
+        $acao = match ($nome) {
+            'senha' => static fn (): array => TrocaDeSenha::executar($contexto, $registro, $dados, true),
+            'avatar' => static fn (): array => Avatar::trocar($contexto, $contexto->usuario, is_array($dados[Avatar::CAMPO] ?? null) ? $dados[Avatar::CAMPO] : array()),
+            'semAvatar' => static fn (): array => Avatar::remover($contexto, $contexto->usuario),
+            default => null,
+        };
+        if ($acao === null) {
             return null;
         }
         if (!$this->regras()->pertence($contexto, $registro)) {
             return array('ok' => false, 'geral' => TrocaDeSenha::NAO_ACHADO);
         }
-        return match ($nome) {
-            'senha' => TrocaDeSenha::executar($contexto, $registro, $dados, true),
-            'avatar' => Avatar::trocar($contexto, $contexto->usuario, is_array($dados[Avatar::CAMPO] ?? null) ? $dados[Avatar::CAMPO] : array()),
-            'semAvatar' => Avatar::remover($contexto, $contexto->usuario),
-        };
+        return $acao();
     }
 }

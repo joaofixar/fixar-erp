@@ -387,18 +387,23 @@ test("sem avatar, o botão e o flutuante ficam com a inicial do login", async ()
   assert.match(menu.textContent, /^\s*VVal Souza/, "o flutuante não começa pela inicial");
 });
 
-test("a imagem que não carrega pede outro endereço à sessão, uma vez por endereço", async () => {
-  const novo = AVATAR.replace("assinatura=1", "assinatura=2");
-  const window = pagina({ avatares: [AVATAR, novo] });
+test("a imagem que não carrega pede outro endereço uma vez, e só pede de novo depois de uma carregar", async () => {
+  // Cada consulta assina um endereço novo: a imagem que sempre falha não pode virar laço.
+  const endereco = (n) => AVATAR.replace("assinatura=1", "assinatura=" + n);
+  const window = pagina({ avatares: [endereco(1), endereco(2), endereco(3), endereco(4)] });
   await abrirMenu(window);
   const antes = pedidosDaSessao(window);
   await imagemResponde(window, window.document, "error");
   assert.equal(pedidosDaSessao(window), antes + 1, "o endereço vencido não pediu outro");
-  assert.deepEqual(imagens(window.document.querySelector("[data-fx-avatar]")), [novo]);
-  // O novo também falha: pede uma vez por ele, e o mesmo endereço não pede de novo.
+  assert.deepEqual(imagens(window.document.querySelector("[data-fx-avatar]")), [endereco(2)]);
+  // O novo também falha: não pede outra vez, e fica a inicial.
   await imagemResponde(window, window.document, "error");
   await imagemResponde(window, window.document, "error");
-  assert.equal(pedidosDaSessao(window), antes + 2, "pediu em laço");
+  assert.equal(pedidosDaSessao(window), antes + 1, "pediu em laço");
+  // Depois que uma imagem carrega, a próxima falha pode pedir de novo.
+  await imagemResponde(window, window.document, "load");
+  await imagemResponde(window, window.document, "error");
+  assert.equal(pedidosDaSessao(window), antes + 2, "depois de carregar, a falha não pediu outro");
 });
 
 test("a janela troca o avatar e o topo acompanha", async () => {

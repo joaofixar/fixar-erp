@@ -17,6 +17,9 @@ final class R2 implements Armazenador
     private const REGIAO = 'auto';
     private const ESPERA_CONEXAO = 5;
     private const ESPERA_TOTAL = 20;
+    // O HEAD está no caminho da consulta sessao, de que o flutuante depende: sem resposta logo,
+    // fica a inicial.
+    private const ESPERA_DO_HEAD = 3;
 
     private readonly AssinaturaS3 $assinatura;
     private readonly string $host;
@@ -87,7 +90,7 @@ final class R2 implements Armazenador
     {
         $caminho = $this->caminho($chave);
         $cabecalhos = $this->assinatura->cabecalhos($metodo, $this->host, $caminho, hash('sha256', $corpo), time(), $extras);
-        $url = 'https://' . $this->host . implode('/', array_map('rawurlencode', explode('/', $caminho)));
+        $url = 'https://' . $this->host . AssinaturaS3::codificar($caminho);
         return ($this->transporte)($metodo, $url, $cabecalhos, $corpo);
     }
 
@@ -110,8 +113,8 @@ final class R2 implements Armazenador
             CURLOPT_NOBODY => $metodo === 'HEAD',
             CURLOPT_HTTPHEADER => $linhas,
             CURLOPT_RETURNTRANSFER => true,
-            CURLOPT_CONNECTTIMEOUT => self::ESPERA_CONEXAO,
-            CURLOPT_TIMEOUT => self::ESPERA_TOTAL,
+            CURLOPT_CONNECTTIMEOUT => $metodo === 'HEAD' ? self::ESPERA_DO_HEAD : self::ESPERA_CONEXAO,
+            CURLOPT_TIMEOUT => $metodo === 'HEAD' ? self::ESPERA_DO_HEAD : self::ESPERA_TOTAL,
         ));
         if ($metodo === 'PUT') {
             curl_setopt($pedido, CURLOPT_POSTFIELDS, $corpo);

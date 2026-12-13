@@ -38143,10 +38143,13 @@
     } catch {
     }
   }
-  var pedidoDeNovo = "";
+  var podePedirDeNovo = true;
+  function avatarCarregou() {
+    podePedirDeNovo = true;
+  }
   function avatarNaoCarregou(endereco) {
-    if (!endereco || endereco !== estado.usuario.avatar || pedidoDeNovo === endereco) return;
-    pedidoDeNovo = endereco;
+    if (!endereco || endereco !== estado.usuario.avatar || !podePedirDeNovo) return;
+    podePedirDeNovo = false;
     void carregarSessao();
   }
   var desktop2 = {
@@ -38374,13 +38377,14 @@
       )
     ] });
   }
-  function Inicial({ login: login2, imagem = "", grande = false }) {
+  function AvatarDaConta({ login: login2, imagem = "", grande = false }) {
     return /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)(
       Avatar,
       {
         "aria-hidden": "true",
         className: INICIAL + " tw:overflow-hidden" + (grande ? " tw:size-10 tw:text-cromado-titulo" : ""),
         onLoadingStatusChange: (situacao) => {
+          if (situacao === "loaded") avatarCarregou();
           if (situacao === "error") avatarNaoCarregou(imagem);
         },
         children: [
@@ -38426,7 +38430,7 @@
           className: "tw:flex tw:h-8 tw:min-w-0 tw:items-center tw:gap-2 tw:rounded-md tw:px-1 tw:text-ink tw:outline-none tw:focus-visible:shadow-foco",
           onClick: () => alternarPop("avatar"),
           children: [
-            /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(Inicial, { login: login2, imagem: estado.usuario.avatar }),
+            /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(AvatarDaConta, { login: login2, imagem: estado.usuario.avatar }),
             /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("span", { className: "tw:max-w-32 tw:truncate tw:font-medium", children: login2 })
           ]
         }
@@ -38735,13 +38739,13 @@
         ] }, empresa.id))
       ] }) }),
       /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(Flutuante, { pop: "troca", ancora: "[data-fx-trocar]", rotulo: "Trocar de usuário", largura: "tw:w-64", children: /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(MenuRadioGroup, { value: conta2.usuarioAtual, onValueChange: (id) => ganchos.trocarUsuario(id), children: conta2.usuarios.map((usuario) => /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)(MenuRadioItem, { value: String(usuario.id), closeOnSelect: true, "data-fx-usuario-item": usuario.id, className: ITEM_DO_MENU, children: [
-        /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(Inicial, { login: usuario.login }),
+        /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(AvatarDaConta, { login: usuario.login }),
         /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("span", { className: "tw:min-w-0 tw:flex-1 tw:truncate", children: usuario.login }),
         /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(Marcado, {})
       ] }, usuario.id)) }) }),
       /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)(Flutuante, { pop: "avatar", ancora: "#fx-avatar", rotulo: "Usuário", largura: "tw:w-72", children: [
         /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("div", { className: "tw:flex tw:items-center tw:gap-3 tw:px-2 tw:pt-1.5 tw:pb-2", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(Inicial, { login: conta2.login, imagem: estado.usuario.avatar, grande: true }),
+          /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(AvatarDaConta, { login: conta2.login, imagem: estado.usuario.avatar, grande: true }),
           /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("div", { className: "tw:min-w-0", children: [
             /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("p", { className: "tw:m-0 tw:truncate tw:text-cromado-titulo tw:font-semibold tw:text-ink", children: estado.usuario.nome || conta2.login }),
             /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("p", { className: "tw:m-0 tw:truncate tw:text-muted", children: conta2.perfil })

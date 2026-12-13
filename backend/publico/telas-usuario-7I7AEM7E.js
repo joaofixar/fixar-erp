@@ -215,8 +215,10 @@ var NAO_GRAVOU = "O avatar não foi gravado. A imagem anterior continua.";
 var NAO_REMOVEU = "O avatar não foi removido. Tente de novo.";
 var ILEGIVEL = "Não foi possível ler esta imagem. Escolha outra.";
 var SEM_WEBP = "Este navegador não gerou o WebP.";
+var SEM_AVATAR = "Não há avatar gravado.";
 var LADO = 256;
 var VISOR = 240;
+var LARGURA_DO_RECORTE = VISOR + 48;
 var ZOOM_MAXIMO = 4;
 var PASSO_DA_SETA = 8;
 var PASSO_DO_ZOOM = 0.1;
@@ -247,15 +249,15 @@ function aproximar(imagem, enquadro, zoom) {
 }
 function desenhar(elemento, imagem, enquadro) {
   const fator = escala(imagem, enquadro.zoom);
-  const tela = document.createElement("canvas");
-  tela.width = LADO;
-  tela.height = LADO;
-  const contexto = tela.getContext("2d");
+  const quadro = document.createElement("canvas");
+  quadro.width = LADO;
+  quadro.height = LADO;
+  const contexto = quadro.getContext("2d");
   if (!contexto) return Promise.reject(new Error(SEM_WEBP));
   contexto.imageSmoothingQuality = "high";
   contexto.drawImage(elemento, -enquadro.x / fator, -enquadro.y / fator, VISOR / fator, VISOR / fator, 0, 0, LADO, LADO);
   return new Promise((pronto, falha) => {
-    tela.toBlob(
+    quadro.toBlob(
       (blob) => {
         if (!blob || blob.type !== "image/webp") falha(new Error(SEM_WEBP));
         else pronto(new File([blob], "avatar.webp", { type: "image/webp" }));
@@ -329,7 +331,7 @@ function Recorte({ arquivo, aoCancelar, aoConfirmar }) {
     {
       aberta: arquivo !== null,
       titulo: "Recortar avatar",
-      largura: VISOR + 48,
+      largura: LARGURA_DO_RECORTE,
       aoFechar: aoCancelar,
       rodape: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [
         /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Botao, { onClick: aoCancelar, children: "Cancelar" }),
@@ -406,11 +408,11 @@ function AvatarDoUsuario({ fonte, chave, login, comandos, hospede, children }) {
   const [removendo, setRemovendo] = React.useState(false);
   const seletor = React.useRef(null);
   const acoes = React.useRef(null);
-  const pedidoDeNovo = React.useRef("");
+  const podePedirDeNovo = React.useRef(true);
   const vivo = React.useRef(true);
   const nomes = new Set(comandos?.map((comando) => comando.nome));
   const podeTrocar = nomes.has("avatar");
-  const podeRemover = nomes.has("semAvatar") && endereco !== "";
+  const removivel = nomes.has("semAvatar");
   const lerSessao = React.useCallback(async () => {
     if (!fonte.consultar) return;
     try {
@@ -473,8 +475,9 @@ function AvatarDoUsuario({ fonte, chave, login, comandos, hospede, children }) {
         "aria-hidden": "true",
         "data-fx-avatar-da-janela": "",
         onLoadingStatusChange: (situacao) => {
-          if (situacao !== "error" || !endereco || pedidoDeNovo.current === endereco) return;
-          pedidoDeNovo.current = endereco;
+          if (situacao === "loaded") podePedirDeNovo.current = true;
+          if (situacao !== "error" || !endereco || !podePedirDeNovo.current) return;
+          podePedirDeNovo.current = false;
           void lerSessao();
         },
         className: "tw:grid tw:size-14 tw:shrink-0 tw:place-items-center tw:overflow-hidden tw:rounded-full tw:bg-accent tw:text-ficha-titulo tw:font-semibold tw:uppercase tw:text-on-accent",
@@ -489,9 +492,19 @@ function AvatarDoUsuario({ fonte, chave, login, comandos, hospede, children }) {
       podeTrocar && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { ref: acoes, className: "tw:-ml-2.5 tw:flex tw:flex-wrap tw:items-center", children: [
         /* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", { ref: seletor, type: "file", accept: TIPOS_DO_AVATAR.join(","), hidden: true, tabIndex: -1, "data-fx-avatar-arquivo": "", onChange: escolher }),
         /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Botao, { variante: "discreto", "data-fx-trocar-avatar": "", onClick: () => seletor.current?.click(), children: "Trocar avatar" }),
-        podeRemover && /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Botao, { variante: "discreto", disabled: removendo, "aria-busy": removendo || void 0, onClick: () => void remover(), children: "Remover avatar" })
+        removivel && /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
+          Botao,
+          {
+            variante: "discreto",
+            disabled: !endereco || removendo,
+            motivo: endereco ? void 0 : SEM_AVATAR,
+            "aria-busy": removendo || void 0,
+            onClick: () => void remover(),
+            children: "Remover avatar"
+          }
+        )
       ] }),
-      aviso && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { role: aviso.tom === "erro" ? "alert" : "status", className: cx("tw:m-0", aviso.tom === "erro" ? "tw:text-danger" : "tw:text-success"), children: aviso.texto })
+      aviso && /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Aviso, { tom: aviso.tom, children: aviso.texto })
     ] }),
     /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Recorte, { arquivo: escolhido, aoCancelar: () => setEscolhido(null), aoConfirmar: enviar })
   ] });

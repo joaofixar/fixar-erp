@@ -36,16 +36,22 @@ export async function carregarSessao(): Promise<void> {
   }
 }
 
-/** O endereço que já falhou e já foi pedido de novo: não pede outra vez o mesmo. */
-let pedidoDeNovo = "";
+/** Falso depois de pedir outro endereço, até uma imagem carregar. */
+let podePedirDeNovo = true;
+
+/** A imagem do avatar carregou: a próxima falha pode pedir outro endereço. */
+export function avatarCarregou(): void {
+  podePedirDeNovo = true;
+}
 
 /**
  * A imagem do avatar não carregou: o endereço temporário venceu, ou o arquivo saiu. Pede outro
- * à sessão, uma vez por endereço; sem endereço novo, fica a inicial.
+ * à sessão. Cada endereço novo é outro (a assinatura muda), então o pedido só sai uma vez até
+ * uma imagem carregar: a que sempre falha não vira laço. Sem endereço novo, fica a inicial.
  */
 export function avatarNaoCarregou(endereco: string): void {
-  if (!endereco || endereco !== estado.usuario.avatar || pedidoDeNovo === endereco) return;
-  pedidoDeNovo = endereco;
+  if (!endereco || endereco !== estado.usuario.avatar || !podePedirDeNovo) return;
+  podePedirDeNovo = false;
   void carregarSessao();
 }
 

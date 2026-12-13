@@ -10,12 +10,12 @@ namespace Fx\Framework\Arquivo;
 final readonly class AssinaturaS3
 {
     private const ALGORITMO = 'AWS4-HMAC-SHA256';
+    private const SERVICO = 's3';
 
     public function __construct(
         private string $chave,
         private string $segredo,
         private string $regiao,
-        private string $servico = 's3',
     ) {
     }
 
@@ -28,8 +28,7 @@ final readonly class AssinaturaS3
      */
     public function cabecalhos(string $metodo, string $host, string $caminho, string $hashDoCorpo, int $agora, array $extras = array()): array
     {
-        $data = gmdate('Ymd\THis\Z', $agora);
-        $cabecalhos = $extras + array('x-amz-date' => $data, 'x-amz-content-sha256' => $hashDoCorpo);
+        $cabecalhos = $extras + array('x-amz-date' => self::momento($agora), 'x-amz-content-sha256' => $hashDoCorpo);
         $assinados = array('host' => $host);
         foreach ($cabecalhos as $nome => $valor) {
             $assinados[strtolower($nome)] = trim($valor);
@@ -40,7 +39,7 @@ final readonly class AssinaturaS3
         foreach ($assinados as $nome => $valor) {
             $canonicos .= $nome . ':' . $valor . "\n";
         }
-        $pedido = implode("\n", array($metodo, self::caminho($caminho), '', $canonicos, $nomes, $hashDoCorpo));
+        $pedido = implode("\n", array($metodo, self::codificar($caminho), '', $canonicos, $nomes, $hashDoCorpo));
         $cabecalhos['Authorization'] = self::ALGORITMO . ' Credential=' . $this->chave . '/' . $this->escopo($agora)
             . ',SignedHeaders=' . $nomes . ',Signature=' . $this->assinar($pedido, $agora);
         return $cabecalhos;
@@ -52,33 +51,39 @@ final readonly class AssinaturaS3
         $parametros = array(
             'X-Amz-Algorithm' => self::ALGORITMO,
             'X-Amz-Credential' => $this->chave . '/' . $this->escopo($agora),
-            'X-Amz-Date' => gmdate('Ymd\THis\Z', $agora),
+            'X-Amz-Date' => self::momento($agora),
             'X-Amz-Expires' => (string) $segundos,
             'X-Amz-SignedHeaders' => 'host',
         );
         ksort($parametros, SORT_STRING);
         $consulta = http_build_query($parametros, '', '&', PHP_QUERY_RFC3986);
-        $pedido = implode("\n", array('GET', self::caminho($caminho), $consulta, 'host:' . $host . "\n", 'host', 'UNSIGNED-PAYLOAD'));
-        return 'https://' . $host . self::caminho($caminho) . '?' . $consulta . '&X-Amz-Signature=' . $this->assinar($pedido, $agora);
+        $pedido = implode("\n", array('GET', self::codificar($caminho), $consulta, 'host:' . $host . "\n", 'host', 'UNSIGNED-PAYLOAD'));
+        return 'https://' . $host . self::codificar($caminho) . '?' . $consulta . '&X-Amz-Signature=' . $this->assinar($pedido, $agora);
     }
 
     private function escopo(int $agora): string
     {
-        return gmdate('Ymd', $agora) . '/' . $this->regiao . '/' . $this->servico . '/aws4_request';
+        return gmdate('Ymd', $agora) . '/' . $this->regiao . '/' . self::SERVICO . '/aws4_request';
     }
 
     private function assinar(string $pedido, int $agora): string
     {
-        $texto = implode("\n", array(self::ALGORITMO, gmdate('Ymd\THis\Z', $agora), $this->escopo($agora), hash('sha256', $pedido)));
+        $texto = implode("\n", array(self::ALGORITMO, self::momento($agora), $this->escopo($agora), hash('sha256', $pedido)));
         $chave = hash_hmac('sha256', gmdate('Ymd', $agora), 'AWS4' . $this->segredo, true);
-        foreach (array($this->regiao, $this->servico, 'aws4_request') as $parte) {
+        foreach (array($this->regiao, self::SERVICO, 'aws4_request') as $parte) {
             $chave = hash_hmac('sha256', $parte, $chave, true);
         }
         return hash_hmac('sha256', $texto, $chave);
     }
 
-    /** Cada pedaço do caminho codificado como o S3 pede; a barra fica. */
-    private static function caminho(string $caminho): string
+    /** O instante no formato da assinatura: 20130524T000000Z. */
+    private static function momento(int $agora): string
+    {
+        return gmdate('Ymd\THis\Z', $agora);
+    }
+
+    /** Cada pedaço do caminho codificado como o S3 pede; a barra fica. É o caminho da URL também. */
+    public static function codificar(string $caminho): string
     {
         return implode('/', array_map('rawurlencode', explode('/', $caminho)));
     }

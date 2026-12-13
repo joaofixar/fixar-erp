@@ -56,7 +56,7 @@ final class Avatar
         if ($contexto->armazenador === null) {
             return array('ok' => false, 'geral' => self::INDISPONIVEL);
         }
-        $conteudo = self::conteudo((string) ($imagem['origem'] ?? ''));
+        $conteudo = self::webpConferido((string) ($imagem['origem'] ?? ''));
         if ($conteudo === null) {
             return array('ok' => false, 'erros' => array(self::CAMPO => self::RECUSADO));
         }
@@ -85,8 +85,11 @@ final class Avatar
         return $armazenador->endereco(self::chave($id), self::VALIDADE);
     }
 
-    /** O arquivo, se for o WebP quadrado de 256 px de até 2 MB, pelo conteúdo e não pelo nome. */
-    private static function conteudo(string $origem): ?string
+    /**
+     * O conteúdo do arquivo, se for o WebP quadrado de 256 px de até 2 MB; senão, null. Confere
+     * pelo cabeçalho do conteúdo, não pelo nome. Sem o GD com WebP, a imagem não se decodifica.
+     */
+    private static function webpConferido(string $origem): ?string
     {
         if ($origem === '' || !is_file($origem)) {
             return null;

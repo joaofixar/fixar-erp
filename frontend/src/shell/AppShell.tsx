@@ -105,7 +105,7 @@ import {
   type Grupo,
 } from "./menu";
 import { abrirTelaDoMenu, fecharTela } from "./telas";
-import { avatarNaoCarregou, fecharJanelaDoUsuario, montarJanelaDoUsuario } from "./usuario";
+import { avatarCarregou, avatarNaoCarregou, fecharJanelaDoUsuario, montarJanelaDoUsuario } from "./usuario";
 
 const ICONE_DO_GRUPO: Record<string, LucideIcon> = {
   cadastros: Users,
@@ -322,12 +322,13 @@ function Sidebar() {
  * A imagem de quem está na sessão (ADR 0032), ou a inicial do login. Sem `imagem`, só a inicial:
  * é o caso dos outros usuários da troca. A imagem que não carrega pede outro endereço à sessão.
  */
-function Inicial({ login, imagem = "", grande = false }: { login: string; imagem?: string; grande?: boolean }) {
+function AvatarDaConta({ login, imagem = "", grande = false }: { login: string; imagem?: string; grande?: boolean }) {
   return (
     <Avatar
       aria-hidden="true"
       className={INICIAL + " tw:overflow-hidden" + (grande ? " tw:size-10 tw:text-cromado-titulo" : "")}
       onLoadingStatusChange={(situacao) => {
+        if (situacao === "loaded") avatarCarregou();
         if (situacao === "error") avatarNaoCarregou(imagem);
       }}
     >
@@ -383,7 +384,7 @@ function Conta() {
           className="tw:flex tw:h-8 tw:min-w-0 tw:items-center tw:gap-2 tw:rounded-md tw:px-1 tw:text-ink tw:outline-none tw:focus-visible:shadow-foco"
           onClick={() => alternarPop("avatar")}
         >
-          <Inicial login={login} imagem={estado.usuario.avatar} />
+          <AvatarDaConta login={login} imagem={estado.usuario.avatar} />
           <span className="tw:max-w-32 tw:truncate tw:font-medium">{login}</span>
         </Button>
         {usuarios.length > 1 ? (
@@ -747,7 +748,7 @@ function Flutuantes() {
         <MenuRadioGroup value={conta.usuarioAtual} onValueChange={(id) => ganchos.trocarUsuario(id)}>
           {conta.usuarios.map((usuario) => (
             <MenuRadioItem key={usuario.id} value={String(usuario.id)} closeOnSelect data-fx-usuario-item={usuario.id} className={ITEM_DO_MENU}>
-              <Inicial login={usuario.login} />
+              <AvatarDaConta login={usuario.login} />
               <span className="tw:min-w-0 tw:flex-1 tw:truncate">{usuario.login}</span>
               <Marcado />
             </MenuRadioItem>
@@ -757,7 +758,7 @@ function Flutuantes() {
 
       <Flutuante pop="avatar" ancora="#fx-avatar" rotulo="Usuário" largura="tw:w-72">
         <div className="tw:flex tw:items-center tw:gap-3 tw:px-2 tw:pt-1.5 tw:pb-2">
-          <Inicial login={conta.login} imagem={estado.usuario.avatar} grande />
+          <AvatarDaConta login={conta.login} imagem={estado.usuario.avatar} grande />
           <div className="tw:min-w-0">
             {/* O nome de quem está na sessão; sem nome gravado, o login. O perfil é o desta empresa. */}
             <p className="tw:m-0 tw:truncate tw:text-cromado-titulo tw:font-semibold tw:text-ink">{estado.usuario.nome || conta.login}</p>

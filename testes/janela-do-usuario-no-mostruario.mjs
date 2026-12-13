@@ -249,7 +249,8 @@ test("sem avatar, a inicial do login; Trocar e Remover ficam no cabeçalho, fora
     assert.equal((await avatar(janela).innerText()).trim().toUpperCase(), "A");
     assert.equal(await avatar(janela).locator("img").count(), 0);
     assert.equal(await janela.locator("header").getByRole("button", { name: "Trocar avatar" }).count(), 1);
-    assert.equal(await janela.getByRole("button", { name: "Remover avatar" }).count(), 0, "Remover sem imagem");
+    // Sem imagem, o Remover fica visível e desabilitado (CODING_STANDARDS.md, Frontend).
+    assert.equal(await janela.getByRole("button", { name: "Remover avatar" }).isDisabled(), true, "Remover sem imagem");
     const doRodape = (await janela.locator("footer").getByRole("button").allInnerTexts()).map((texto) => texto.trim());
     assert.ok(doRodape.includes("Alterar senha") && !doRodape.some((texto) => texto.includes("avatar")), "o avatar foi para o rodapé: " + doRodape.join(", "));
     assert.deepEqual(erros, []);
@@ -300,7 +301,7 @@ test("cancelar o recorte não envia; confirmar grava o WebP de 256 px e a imagem
     assert.deepEqual(enviado, { nome: "avatar.webp", tipo: "image/webp", largura: 256, altura: 256 });
     await janela.getByRole("status").filter({ hasText: "Avatar gravado." }).waitFor();
     await avatar(janela).locator("img").waitFor();
-    await janela.getByRole("button", { name: "Remover avatar" }).waitFor();
+    assert.equal(await janela.getByRole("button", { name: "Remover avatar" }).isEnabled(), true, "Remover não habilitou com a imagem");
     assert.deepEqual(erros, []);
   } finally {
     await fechar();

@@ -16603,7 +16603,7 @@ function Barra({ rotulo = "Ações", ladoDireito, children }) {
 // src/desktop/livres/registro.ts
 var TELAS_LIVRES = {
   "/fx/etc/auditoria/": () => import("./telas-auditoria-BB2LDXII.js"),
-  "/fx/cad/usuario/": () => import("./telas-usuario-HWUSVPET.js")
+  "/fx/cad/usuario/": () => import("./telas-usuario-7I7AEM7E.js")
 };
 var JANELAS_LIVRES = {
   "/fx/ven/crm/": () => import("./telas-crm-3CULTGWM.js")
