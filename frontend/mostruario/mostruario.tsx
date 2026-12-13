@@ -37,6 +37,7 @@ import { acessos } from "./exemplo-acessos";
 import { auditoria } from "./exemplo-auditoria";
 import { marcas } from "./exemplo-celula";
 import { crm } from "./exemplo-crm";
+import { usuario } from "./exemplo-usuario";
 import { CampoDeBusca } from "../src/desktop/tela/CampoDeBusca";
 import { configuracaoDaFaixa, fornecedoresDaLupa, marcasDaFaixa, ROTA_DAS_MARCAS, ROTA_DOS_FORNECEDORES } from "./exemplo-faixa";
 
@@ -556,6 +557,7 @@ function Mostruario() {
       fora: fora(),
       clientes: clientes(),
       crm: crm(),
+      usuario: usuario(),
       faixa: configuracaoDaFaixa(),
       marcasFaixa: marcasDaFaixa(),
       fornecedores: fornecedoresDaLupa(),
@@ -678,6 +680,11 @@ function Mostruario() {
           />
         </Moldura>
       </Secao>
+      <Secao id="usuario" titulo="Janela do usuário">
+        <Moldura alta titulo="O próprio cadastro, com desenho livre: nome obrigatório, CPF de 11 números e senha da caixa ao trocar o e-mail (Alterar senha aceita a atual Segredo1)">
+          <TelaLivre rota="/fx/cad/usuario/" fonte={fontes.usuario} chave="7" tomarFoco={false} />
+        </Moldura>
+      </Secao>
       <Secao id="ficha" titulo="Lista que abre ficha">
         <Moldura titulo="Clientes: seções, máscara, cidade pela UF e CNPJ conferido ao sair do campo (tente 33.000.167/0001-01); as abas Contatos (janela) e E-mails (ao lado) são listas filhas. Abrir arquivo, na ficha e no e-mail ao lado, abre o arquivo na aba">
           <ListaComFicha fonte={fontes.clientes} tomarFoco={false} />
@@ -698,6 +705,7 @@ function TelaInteira({ qual }: { qual: string }) {
     if (qual === "clientes") return clientes();
     if (qual === "auditoria" || qual === "livre-sem-desenho") return auditoria();
     if (qual === "crm") return crm();
+    if (qual === "usuario") return usuario();
     if (qual === "faixa") return configuracaoDaFaixa();
     if (qual === "acessos") return acessos();
     return centrosDeCusto();
@@ -711,6 +719,7 @@ function TelaInteira({ qual }: { qual: string }) {
       </div>
     );
   }
+  if (qual === "usuario") return <JanelaDoUsuarioDeExemplo fonte={fonte} />;
   // O C.R.M. é a lista padrão com a janela livre: o registro aqui aponta pela fonte de exemplo.
   if (qual === "crm") {
     return (
@@ -735,6 +744,50 @@ function TelaInteira({ qual }: { qual: string }) {
   return (
     <div className={no?.hasAttribute("data-tela") ? "tw:h-full" : "tw:h-screen"}>
       {qual === "clientes" ? <ListaComFicha fonte={fonte} tomarFoco /> : <TelaDeLista fonte={fonte} selo="Dados de exemplo" />}
+    </div>
+  );
+}
+
+// A janela do usuário como o shell a mostra: a moldura sobre a página, sem véu, e um hóspede
+// que fecha. Esc pede o fechamento ao desenho, que pergunta quando há alteração pendente.
+function JanelaDoUsuarioDeExemplo({ fonte }: { fonte: Fonte }) {
+  const [aberta, setAberta] = React.useState(true);
+  const pedidos = React.useRef(new Set<() => boolean>());
+  const hospede = React.useMemo<Hospede>(
+    () => ({
+      abrirFicha() {},
+      identificar() {},
+      fechar: () => setAberta(false),
+      aoRetomar: () => () => {},
+      aoPedirFechamento(ouvinte) {
+        pedidos.current.add(ouvinte);
+        return () => pedidos.current.delete(ouvinte);
+      },
+      marcarAlterada() {},
+    }),
+    [],
+  );
+  if (!aberta) {
+    return (
+      <p data-fx-janela-fechada="" className="tw:p-4 tw:text-muted">
+        Janela fechada. <button type="button" onClick={() => setAberta(true)}>Abrir de novo</button>
+      </p>
+    );
+  }
+  return (
+    <div className="tw:flex tw:h-screen tw:justify-center tw:bg-canvas tw:p-6">
+      <section
+        role="dialog"
+        aria-label="Usuário"
+        className="tw:flex tw:max-h-full tw:w-full tw:max-w-190 tw:flex-col tw:self-start tw:overflow-hidden tw:rounded-xl tw:border tw:border-line tw:bg-paper tw:shadow-flutuante"
+        onKeyDown={(evento) => {
+          if (evento.key !== "Escape" || (evento.target as Element).closest("[role='dialog']") !== evento.currentTarget) return;
+          evento.preventDefault();
+          if (![...pedidos.current].some((ouvinte) => ouvinte())) setAberta(false);
+        }}
+      >
+        <TelaLivre rota="/fx/cad/usuario/" fonte={fonte} hospede={hospede} chave="7" />
+      </section>
     </div>
   );
 }

@@ -6,9 +6,7 @@
 // A ficha de um registro é outra aba, com raiz própria. Fechar a ficha volta para a aba da
 // lista que a abriu.
 import type { DesktopDasTelas, TelasDoDesktop } from "../desktop/tela/hospede";
-import { desenharFaixa, fecharAba, mostrarAba } from "./abas";
-import { estado, indiceDaAba, type Aba } from "./estado";
-import { abrirGrupoDaAba } from "./sidebar";
+import { abrirAba, estado, fecharAba, indiceDaAba, mostrarAba, renomearAba, type Aba } from "./estado";
 
 const PACOTE = { js: "/fx/telas.js", css: "/fx/telas.css" };
 const NOVA =
@@ -24,9 +22,11 @@ const origens = new Map<string, string>();
 const pedidas = new Map<string, string>();
 let fichas = 0;
 
-function carregar(): Promise<TelasDoDesktop> {
+/** O pacote das telas, carregado uma vez. A janela do usuário (usuario.ts) monta por ele também. */
+export function carregar(): Promise<TelasDoDesktop> {
   // Pacote já posto na página (o teste do shell põe um de mentira): não há o que carregar.
   if (!carga && window.fxTelas) carga = Promise.resolve(window.fxTelas);
+  if (carga) return carga;
   carga ??= new Promise<TelasDoDesktop>((pronto, falhou) => {
     const folha = document.createElement("link");
     folha.rel = "stylesheet";
@@ -40,7 +40,28 @@ function carregar(): Promise<TelasDoDesktop> {
       () => falhou(new Error(FALHA_DE_CARGA)),
     );
   });
+  // Falhou, a próxima tela tenta de novo.
+  carga.catch(() => {
+    carga = null;
+  });
   return carga;
+}
+
+/**
+ * O HTML com o nó [data-fx-tela] que a rota devolve. Sem ele, o reserva: o pacote monta a tela
+ * pela rota mesmo assim, e o erro aparece dentro dela.
+ */
+export async function lerNoDaTela(url: string, reserva: string): Promise<string> {
+  try {
+    const resposta = await fetch(url, { credentials: "same-origin" });
+    if (resposta.ok) {
+      const corpo = await resposta.text();
+      if (corpo.includes("data-fx-tela")) return corpo;
+    }
+  } catch {
+    // Fica o reserva.
+  }
+  return '<div data-fx-tela="' + reserva.replace(/"/g, "") + '"></div>';
 }
 
 function raizDe(no: Element): string | null {
@@ -62,16 +83,7 @@ function colocarPainel(raiz: string): HTMLElement {
 
 /** Pede o HTML da rota. Sem o nó da tela, fica o reserva para o pacote montar mesmo assim. */
 async function preencherPainel(painel: HTMLElement, url: string, reserva: string, ficha = ""): Promise<void> {
-  let html = '<div data-fx-tela="' + reserva.replace(/"/g, "") + '"></div>';
-  try {
-    const resposta = await fetch(url, { credentials: "same-origin" });
-    if (resposta.ok) {
-      const corpo = await resposta.text();
-      if (corpo.includes("data-fx-tela")) html = corpo;
-    }
-  } catch {
-    // A reserva fica no painel.
-  }
+  const html = await lerNoDaTela(url, reserva);
   if (!painel.isConnected) return;
   painel.innerHTML = html;
   if (ficha) {
@@ -87,10 +99,8 @@ export function abrirTelaDoMenu(rota: string, titulo: string): void {
     mostrarAba(rota);
     return;
   }
-  estado.abas.push({ raiz: rota, titulo });
-  abrirGrupoDaAba(rota);
   const painel = colocarPainel(rota);
-  mostrarAba(rota);
+  abrirAba(rota, titulo);
   const caminho = "/fx/" + rota.replace(/^\/+|\/+$/g, "") + "/";
   void preencherPainel(painel, caminho, caminho);
 }
@@ -124,20 +134,15 @@ const desktop: DesktopDasTelas = {
     const origem = raizDe(no);
     if (origem) origens.set(raiz, origem);
     if (chave !== "") pedidas.set(rota + "?" + chave, raiz);
-    estado.abas.push({ raiz, titulo });
-    abrirGrupoDaAba(raiz);
     const painel = colocarPainel(raiz);
-    mostrarAba(raiz);
+    abrirAba(raiz, titulo);
     const url = rota + "ficha/" + (chave ? "?acaoId=" + encodeURIComponent(chave) : "");
     void preencherPainel(painel, url, rota, chave);
   },
 
   identificar(no, chave, titulo) {
     no.setAttribute("data-fx-ficha", chave);
-    const aba = estado.abas[indiceDaAba(raizDe(no))];
-    if (!aba || aba.titulo === titulo) return;
-    aba.titulo = titulo;
-    desenharFaixa();
+    renomearAba(raizDe(no), titulo);
   },
 
   fechar(no) {
@@ -192,7 +197,6 @@ export function montarTelas(): void {
     },
     (erro: unknown) => {
       // A marca fica: sem ela cada mudança da página tentaria carregar de novo.
-      carga = null;
       for (const no of novas) no.textContent = erro instanceof Error ? erro.message : FALHA_DE_CARGA;
     },
   );

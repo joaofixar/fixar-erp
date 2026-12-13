@@ -6366,6 +6366,9 @@ EOT;
         if ($C007['C007_Email']=='nfe@hardness.com.br') {
                 $mail->SMTPSecure = "ssl";
         }
+        // A caixa da Hostinger sai em SSL na porta 465 (ADR 0031).
+        require_once __DIR__ . '/TransporteDeEmail.php';
+        \TransporteDeEmail::aplicar($mail, $C007);
         if (empty($monta_['Para']) && !empty($monta_['cc'])) {
             $monta_['Para'] = $monta_['cc'];
             $monta_['cc']   = '';

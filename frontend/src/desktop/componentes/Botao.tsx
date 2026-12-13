@@ -28,6 +28,11 @@ const VARIANTES: Record<VarianteDoBotao, string> = {
   discreto: "tw:border-transparent tw:text-ink tw:hover:bg-hover tw:focus-visible:border-accent",
 };
 
+/** As classes do botão, para a parte de um componente que já é o botão (o Close de um diálogo). */
+export function classesDoBotao(variante: VarianteDoBotao = "padrao"): string {
+  return cx(BASE, VARIANTES[variante]);
+}
+
 export const DICA =
   "tw:max-w-64 tw:rounded-md tw:bg-side tw:px-2 tw:py-1 tw:text-cromado-rotulo tw:text-side-ink tw:shadow-flutuante";
 

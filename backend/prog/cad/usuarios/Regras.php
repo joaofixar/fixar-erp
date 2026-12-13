@@ -2,6 +2,7 @@
 
 namespace Fx\Prog\Cad\Usuarios;
 
+use Fx\Dominio\Usuario\CaixaDeEmail;
 use Fx\Framework\Contexto;
 use Fx\Framework\Literal;
 use Fx\Framework\Pedido;
@@ -9,9 +10,9 @@ use Fx\Framework\Seguranca\Senha;
 use Fx\Framework\Tela\Regras as Base;
 
 /**
- * O recorte dos ativos (C007_Ativo = S), a regra do login e a senha inicial;
- * Usuariosinativos\Regras troca o recorte. A conta 63 é a especial e fica na porta do Hardness
- * (ADR 0027): não abre nem grava aqui.
+ * O recorte dos ativos (C007_Ativo = S), a regra do login, a senha inicial e a caixa de e-mail da
+ * Hostinger (ADR 0031, CaixaDeEmail); Usuariosinativos\Regras troca o recorte. A conta 63 é a
+ * especial e fica na porta do Hardness (ADR 0027): não abre nem grava aqui.
  */
 class Regras extends Base
 {
@@ -28,6 +29,9 @@ class Regras extends Base
      */
     private ?array $senhaInicial = null;
 
+    /** O envio da gravação, para o depoisDeIncluir e o depoisDeAlterar escreverem a caixa. */
+    private array $campos = array();
+
     public function pertence(Contexto $contexto, string $id): bool
     {
         if ($id === '63' || !ctype_digit($id)) {
@@ -39,20 +43,33 @@ class Regras extends Base
 
     public function erros(Contexto $contexto, Pedido $pedido): array
     {
-        return $this->errosDoLogin($contexto, $pedido) + $this->errosDaSenha($pedido);
+        $this->campos = $pedido->campos;
+        return $this->errosDoLogin($contexto, $pedido) + $this->errosDaSenha($pedido)
+            + CaixaDeEmail::erros(CaixaDeEmail::gravada($contexto, (string) $pedido->acaoId), $pedido->campos);
     }
 
-    /** form.php:278: o hash da senha inicial, com a data da troca. */
+    public function calcular(Contexto $contexto, array $valores, string $campo): array
+    {
+        return CaixaDeEmail::calculo($valores, $campo);
+    }
+
+    public function depoisDeAlterar(Contexto $contexto, string $id): array
+    {
+        return CaixaDeEmail::gravacao($id, $this->campos);
+    }
+
+    /** form.php:278: o hash da senha inicial, com a data da troca, e a caixa de e-mail. */
     public function depoisDeIncluir(Contexto $contexto, string $id): array
     {
+        $caixa = CaixaDeEmail::gravacao($id, $this->campos);
         if ($this->senhaInicial === null) {
-            return array();
+            return $caixa;
         }
         $pares = array();
         foreach ($this->senhaInicial as $coluna => $valor) {
             $pares[] = $coluna . ' = ' . ($valor === null ? 'NULL' : Literal::texto($valor));
         }
-        return array('UPDATE C007 SET ' . implode(', ', $pares) . ' WHERE C007_Id = ' . Literal::texto($id));
+        return array_merge(array('UPDATE C007 SET ' . implode(', ', $pares) . ' WHERE C007_Id = ' . Literal::texto($id)), $caixa);
     }
 
     /** form.php:266-283: o login não pode ser o de outro usuário ativo. */

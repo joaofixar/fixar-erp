@@ -2,6 +2,7 @@
 
 namespace Fx\Framework\Rota;
 
+use Fx\Framework\Arquivo\Armazenador;
 use Fx\Framework\Banco\Conexao;
 use Fx\Framework\Consulta;
 use Fx\Framework\Contexto;
@@ -48,6 +49,8 @@ final class Tela
         string $diretorioEntregas = '',
         // A pasta de dados da base (dados_usuarios/{base}), onde ficam os arquivos dos registros.
         string $diretorioDados = '',
+        // O bucket privado do ERP (Arquivo\R2 pelas FX_R2_*); null sem ele.
+        ?Armazenador $armazenador = null,
     ): array {
         $json = $formato === 'json';
         if (!$temEmpresa) {
@@ -71,6 +74,7 @@ final class Tela
             dados: $diretorioDados,
             entregas: $diretorioEntregas,
             alcada: (int) ($hardness['nivelAlcada'] ?? 0),
+            armazenador: $armazenador,
         );
         $caminhoLimpo = trim($caminho, '/');
         // O arquivo de um comando sai uma vez, com o próprio tipo; a chave só vale na pasta da pessoa.
@@ -178,10 +182,12 @@ final class Tela
     private static function noDoReact(Base $tela, Contexto $contexto, string $caminho, string $query): string
     {
         $atributos = ' data-fx-tela="' . htmlspecialchars($tela->rota(), ENT_QUOTES) . '"';
-        if ($tela->desenho() === 'livre') {
-            return '<div' . $atributos . ' data-fx-livre=""></div>';
-        }
         $registro = $tela->registro($contexto);
+        if ($tela->desenho() === 'livre') {
+            // O desenho livre de um registro só (a janela do usuário) recebe a chave dele.
+            $doRegistro = $registro === null ? '' : ' data-fx-ficha="' . htmlspecialchars(self::identificador($registro), ENT_QUOTES) . '"';
+            return '<div' . $atributos . ' data-fx-livre=""' . $doRegistro . '></div>';
+        }
         if ($registro !== null) {
             // A tela do registro da sessão abre só nele, sem lista, seja qual for o acaoId.
             $atributos .= ' data-fx-ficha="' . htmlspecialchars(self::identificador($registro), ENT_QUOTES) . '"';

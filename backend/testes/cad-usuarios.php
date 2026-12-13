@@ -60,6 +60,26 @@ $update = array_values(array_filter($banco->passos, static fn (string $s): bool 
 exigir(($r['ok'] ?? null) === true && str_contains($update, "C007_Primeiro_Nome = 'JOÃO'") && str_contains($update, "C007_Login = 'joao'"), 'grava o usuário: ' . $update . json_encode($r));
 exigir(!str_contains($update, 'C007_Senha') && !str_contains($update, 'Injetada1'), 'a senha de login não se grava pela ficha, nem a do SMTP vazia: ' . $update);
 
+// ADR 0031: a mesma caixa de e-mail da janela do usuário, sempre na Hostinger.
+use Fx\Dominio\Usuario\CaixaDeEmail;
+
+$caixa = static fn (BancoFalso $banco): string => implode("\n", array_filter($banco->passos, static fn (string $s): bool => str_starts_with($s, 'UPDATE C007 ') && str_contains($s, 'C007_Email')));
+[, $ficha] = pedirJson('cad', 'usuarios', 'form', 'acaoId=9', permissoes: array(84), banco: $usuario(), hardness: array('C031' => array('recebimentoEmail' => 'S')));
+$ids = array_values(array_filter(array_column($ficha['campos'] ?? array(), 'id'), static fn (string $id): bool => str_starts_with($id, 'C007_Email')));
+exigir($ids === array('C007_Email', 'C007_Email_SMTP_Senha', 'C007_Email_Assinatura'), 'a caixa só pede endereço, senha e assinatura, mesmo com o recebimento ligado: ' . json_encode($ids));
+[, $r, $banco] = pedirJson('cad', 'usuarios', 'form', 'acaoId=9', post: $campos + array('C007_Email' => 'Joao@Fixar.com.br'), envio: true, permissoes: array(84), banco: $usuario());
+exigir(($r['erros'] ?? array()) === array('C007_Email_SMTP_Senha' => CaixaDeEmail::SENHA_OBRIGATORIA) && $caixa($banco) === '', 'endereço novo exige senha: ' . json_encode($r));
+[, $r, $banco] = pedirJson('cad', 'usuarios', 'form', 'acaoId=9', post: array('C007_Email' => 'Joao@Fixar.com.br', 'C007_Email_SMTP_Senha' => 'Caixa123') + $campos, envio: true, permissoes: array(84), banco: $usuario());
+$sql = $caixa($banco);
+exigir(($r['ok'] ?? null) === true && str_contains($sql, "C007_Email_SMTP_Servidor = 'smtp.hostinger.com'") && str_contains($sql, "C007_Email = 'joao@fixar.com.br'") && str_contains($sql, "C007_Email_SMTP_Usuario = 'joao@fixar.com.br'") && str_contains($sql, "C007_Email_POP_Servidor = 'imap.hostinger.com'"), 'grava a Hostinger: ' . $sql . json_encode($r));
+[, $r, $banco] = pedirJson('cad', 'usuarios', 'form', 'acaoId=9', post: array('C007_Email' => '') + $campos, envio: true, permissoes: array(84), banco: $usuario());
+exigir(($r['ok'] ?? null) === true && str_contains($caixa($banco), 'C007_Email_SMTP_Servidor = NULL') && str_contains($caixa($banco), 'C007_Email_SMTP_Senha = NULL'), 'sem endereço, apaga a caixa: ' . $caixa($banco));
+$novaCaixa = array('C007_Flag_Vendedor' => 'N', 'C007_Ativo' => 'S', 'C007_Login' => 'bia', 'C007_Primeiro_Nome' => 'Bia', 'C007_Nome' => 'Bia Lima', 'C007_Email' => 'bia@fixar.com.br', 'fx_senha_inicial' => 'Inicial12', 'fx_senha_confirmacao' => 'Inicial12');
+[, $r] = pedirJson('cad', 'usuarios', 'form', post: $novaCaixa, envio: true, permissoes: array(84), banco: $usuario());
+exigir(($r['erros'] ?? array()) === array('C007_Email_SMTP_Senha' => CaixaDeEmail::SENHA_OBRIGATORIA), 'a inclusão com endereço exige a senha da caixa: ' . json_encode($r));
+[, $r, $banco] = pedirJson('cad', 'usuarios', 'form', post: $novaCaixa + array('C007_Email_SMTP_Senha' => 'Caixa123'), envio: true, permissoes: array(84), banco: $usuario());
+exigir(($r['ok'] ?? null) === true && str_contains($caixa($banco), "C007_Email_SMTP_Usuario = 'bia@fixar.com.br'") && count(array_filter($banco->passos, static fn (string $s): bool => str_starts_with($s, 'UPDATE C007 SET C007_Senha'))) === 1, 'a inclusão grava a caixa e a senha inicial: ' . json_encode($banco->passos));
+
 // Exclui como o gExcluirLinha do legado; a T162 não guarda a senha do SMTP, o hash nem o histórico.
 [, $r, $banco] = pedirJson('cad', 'usuariosinativos', 'comando/excluir', post: array('chave' => '9', 'confirmado' => 'S'), envio: true, permissoes: array(84), banco: $usuario('N'));
 $auditoria = implode('', array_filter($banco->passos, static fn (string $s): bool => str_contains($s, 'T162')));
@@ -140,3 +160,18 @@ exigir(($r['ok'] ?? null) === true && str_starts_with($banco->passos[0] ?? '', '
 exigir(($r['ok'] ?? null) === true, 'troca a do inativo também: ' . json_encode($r));
 [, $r, $banco] = $trocar(array('nova' => 'Trocada12', 'confirmacao' => 'Trocada12'), chave: '63');
 exigir(($r['ok'] ?? null) === false && $banco->passos === array(), 'a 63 não se troca aqui');
+
+// ADR 0032: o avatar é só de quem está na própria janela (cad/usuario). Mesmo com o bucket no
+// ambiente, a lista não mostra a imagem e a ficha de Usuários/Perfis não a troca nem a apaga.
+$armazem = new ArmazenadorFalso();
+$armazem->objetos = array('usuarios/9/avatar.webp' => array('conteudo' => 'webp', 'tipo' => 'image/webp'));
+[, $lista] = pedirJson('cad', 'usuarios', permissoes: array(84), banco: $usuario(), armazenador: $armazem);
+exigir(!str_contains((string) json_encode($lista), 'avatar') && !str_contains((string) json_encode($lista), 'armazem.falso'), 'a lista não mostra o avatar: ' . json_encode($lista['colunas'] ?? null));
+[, $ficha] = pedirJson('cad', 'usuarios', 'form', 'acaoId=9', permissoes: array(84), banco: $usuario(), armazenador: $armazem);
+exigir(!array_intersect(array_column($ficha['comandos'] ?? array(), 'nome'), array('avatar', 'semAvatar')) && !str_contains((string) json_encode($ficha), 'armazem.falso'), 'a ficha não oferece o avatar: ' . json_encode(array_column($ficha['comandos'] ?? array(), 'nome')));
+[, $r] = pedirJson('cad', 'usuarios', 'form', 'acaoId=9', post: $campos, envio: true, permissoes: array(84), banco: $usuario(), armazenador: $armazem);
+exigir(($r['ok'] ?? null) === true && array_keys($armazem->objetos) === array('usuarios/9/avatar.webp') && $armazem->removidos === array(), 'gravar a ficha não mexe no avatar: ' . json_encode($r));
+foreach (array('avatar', 'semAvatar') as $nome) {
+    [$status] = pedirJson('cad', 'usuarios', 'comando/' . $nome, post: array('chave' => '9'), envio: true, permissoes: array(84), banco: $usuario(), armazenador: $armazem);
+    exigir($status === 404 && array_keys($armazem->objetos) === array('usuarios/9/avatar.webp'), 'a ficha de Usuários/Perfis não tem o comando ' . $nome);
+}

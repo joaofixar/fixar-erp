@@ -14,7 +14,8 @@
 @source "../../backend/publico/shell.js";
 
 /* A base fica no layer das utilities e perde para o CSS sem layer do miolo.
-   :where deixa a utility ganhar no próprio shell. O #desktop fica de fora. */
+   :where deixa a utility ganhar no próprio shell. O #desktop fica de fora. Da janela do
+   usuário só a moldura entra: o miolo é a ficha, com a folha das telas. */
 @layer utilities {
   :where(
     #fx-shell,
@@ -24,7 +25,10 @@
     #fx-pergunta,
     #fx-pergunta *,
     [data-fx-pop],
-    [data-fx-pop] *
+    [data-fx-pop] *,
+    [data-fx-janela-usuario],
+    [data-fx-janela-usuario] > header,
+    [data-fx-janela-usuario] > header *
   ) {
     box-sizing: border-box;
   }
@@ -35,7 +39,8 @@
     #fx-paleta button,
     #fx-paleta input,
     #fx-pergunta button,
-    [data-fx-pop] button
+    [data-fx-pop] button,
+    [data-fx-janela-usuario] > header button
   ) {
     font: inherit;
     color: inherit;
@@ -81,6 +86,11 @@
 #fx-shell[data-fx-recolhida] [data-fx-inicio] [data-fx-rotulo],
 #fx-shell[data-fx-recolhida] [data-fx-itens] {
   display: none;
+}
+
+/* Recolhida, os botões de 40px ficam no meio dos 60px da coluna. */
+#fx-shell[data-fx-recolhida] [data-fx-menu-conteudo] {
+  padding-inline: 0;
 }
 
 #fx-shell[data-fx-recolhida] [data-fx-secao-titulo] {

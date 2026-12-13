@@ -8,7 +8,7 @@
 // Quem diz o que está errado é o servidor, no campo: a seção com erro mostra quantos, a
 // ficha vai para a primeira e o foco para o primeiro campo errado. O que foi digitado fica.
 // Depois de gravar a ficha continua aberta, com o que o servidor guardou.
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQueryClient } from "@tanstack/react-query";
 import * as React from "react";
 import { ATALHOS, LugarDosAtalhosProvider, useEscopoDaTela } from "../atalhos";
 import { cx } from "../classes";
@@ -33,6 +33,7 @@ import type { Hospede } from "./hospede";
 import { JanelaDoComando, reservarAbaDoComando } from "./JanelaDoComando";
 import { ListaFilha } from "./ListaFilha";
 import { SessaoTerminada } from "./http";
+import { EDITAVEL, useEdicao } from "./useEdicao";
 
 // As classes ficam escritas inteiras: o Tailwind só acha a classe que lê na fonte.
 const LARGURAS: Record<number, string> = {
@@ -49,10 +50,6 @@ const LARGURAS: Record<number, string> = {
   11: "tw:col-span-11",
   12: "tw:col-span-12",
 };
-
-// A lupa entra: a chave mora num input oculto e o foco é o botão.
-const EDITAVEL =
-  "input:not([type='hidden']):not([readonly]):not([disabled]), textarea:not([readonly]), [data-slot='select-trigger']:not([data-readonly]), [data-fx-lupa]";
 
 const SELO = "tw:shrink-0 tw:rounded-sm tw:bg-accent-soft tw:px-1.5 tw:text-cromado-rotulo tw:font-medium tw:text-accent";
 
@@ -83,10 +80,6 @@ function Grupo({ rotulo, children }: { rotulo: string; children: React.ReactNode
 function secoesDe(dados: Formulario): Secao[] {
   if (dados.secoes?.length) return dados.secoes;
   return [{ id: "campos", rotulo: "", grupos: [{ rotulo: "", campos: dados.campos.map((campo) => campo.id) }] }];
-}
-
-function hora(): string {
-  return new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
 }
 
 type CorpoProps = {
@@ -342,40 +335,29 @@ type Props = {
 
 export function Ficha({ fonte, chave: chaveInicial, hospede, tomarFoco = true }: Props) {
   const raiz = React.useRef<HTMLDivElement>(null);
-  const formulario = React.useRef<HTMLFormElement>(null);
-  const idDoFormulario = React.useId();
   const { lugar, aoFocar, aoDesfocar } = useEscopoDaTela(raiz);
   const guardado = useQueryClient();
 
-  const [chave, setChave] = React.useState(chaveInicial);
   const [secao, setSecao] = React.useState("");
-  const [erros, setErros] = React.useState<Record<string, string>>({});
-  const [geral, setGeral] = React.useState("");
-  const [situacao, setSituacao] = React.useState("");
-  const [suja, setSuja] = React.useState(false);
-  const [perguntando, setPerguntando] = React.useState(false);
   const [comandoAberto, setComandoAberto] = React.useState<Comando | null>(null);
   // Aba em branco do comando sem campos: nasce no clique, a janela aponta a rota ou a fecha.
   const [abaDoArquivo, setAbaDoArquivo] = React.useState<Window | null>(null);
-  // O campo que recebe o foco quando a página se acertar: depois de ler, e depois de um erro.
-  const focoPendente = React.useRef<string | null>(tomarFoco ? "" : null);
-  const [focos, setFocos] = React.useState(0);
 
-  const consulta = useQuery({
-    queryKey: GUARDADO.formulario(fonte, chave),
-    queryFn: () => fonte.formulario(chave),
-    // A ficha só lê de novo quando grava ou troca de registro: nada some debaixo de quem edita.
-    staleTime: Infinity,
-    gcTime: 0,
-    placeholderData: keepPreviousData,
+  // A seção de cada campo, na ordem da ficha: o primeiro erro abre a seção dele.
+  const secaoDoCampo = React.useRef(new Map<string, string>());
+  const edicao = useEdicao({
+    fonte,
+    chave: chaveInicial,
+    hospede,
+    tomarFoco,
+    ordem: () => [...secaoDoCampo.current.keys()],
+    aoPrimeiroErro: (id) => setSecao(secaoDoCampo.current.get(id) ?? ""),
   });
-  const gravacao = useMutation({ mutationFn: (envio: FormData) => fonte.gravar(chave, envio) });
-  const dados = consulta.data;
-  // Enquanto o registro novo não chega a ficha mostra o anterior, sem refazer os campos.
-  const ultimaLeitura = React.useRef(0);
-  if (!consulta.isPlaceholderData) ultimaLeitura.current = consulta.dataUpdatedAt;
-  const lidoEm = ultimaLeitura.current;
+  const { formulario, idDoFormulario, consulta, dados, lidoEm, titulo, erros, geral, situacao, suja, perguntando } = edicao;
+  const { gravar, mudou, trocarDeRegistro, pedirFechamento, continuar } = edicao;
+
   const secoes = React.useMemo(() => (dados ? secoesDe(dados) : []), [dados]);
+  secaoDoCampo.current = new Map(secoes.flatMap((daSecao) => daSecao.grupos.flatMap((grupo) => grupo.campos.map((id) => [id, daSecao.id] as const))));
   const filhas = dados?.filhas ?? [];
   // As listas filhas vêm em abas depois das seções, fora do formulário: cada uma grava sozinha.
   const idsDasAbas = [...secoes.map((daSecao) => daSecao.id), ...filhas.map((filha) => "filha:" + filha.id)];
@@ -387,32 +369,6 @@ export function Ficha({ fonte, chave: chaveInicial, hospede, tomarFoco = true }:
     setSecao(id);
     if (id.startsWith("filha:")) setFilhasAbertas((antes) => (antes.includes(id) ? antes : [...antes, id]));
   }
-  const titulo = dados?.cabecalho?.titulo ?? "";
-
-  // A aba da ficha acompanha o registro: ganha o nome dele depois de incluir, e o nome novo
-  // depois de alterar.
-  const chaveLida = dados?.chave ?? "";
-  React.useEffect(() => {
-    if (chaveLida && titulo) hospede?.identificar(chaveLida, titulo);
-  }, [hospede, chaveLida, titulo]);
-
-  React.useEffect(() => {
-    const pendente = focoPendente.current;
-    if (pendente === null || !formulario.current) return;
-    focoPendente.current = null;
-    const campo = pendente ? formulario.current.querySelector("[data-fx-campo='" + CSS.escape(pendente) + "']") : null;
-    (campo ?? formulario.current).querySelector<HTMLElement>(EDITAVEL)?.focus();
-  }, [lidoEm, focos]);
-
-  React.useEffect(
-    () =>
-      hospede?.aoPedirFechamento(() => {
-        if (!suja) return false;
-        setPerguntando(true);
-        return true;
-      }),
-    [hospede, suja],
-  );
 
   // A filha gravou e o pai mudou (atualizarPai): a ficha lê de novo. Com alteração pendente
   // não lê, para não perder o digitado; a próxima gravação do pai lê.
@@ -421,88 +377,6 @@ export function Ficha({ fonte, chave: chaveInicial, hospede, tomarFoco = true }:
     void guardado.invalidateQueries({ queryKey: GUARDADO.lista(fonte) });
     if (!suja) void consulta.refetch();
   };
-
-  // Quem hospeda sabe se há o que perder aqui, sem precisar perguntar.
-  React.useEffect(() => hospede?.marcarAlterada(suja), [hospede, suja]);
-
-  function campoComFoco(): string {
-    const comFoco = document.activeElement;
-    return (comFoco instanceof Element && comFoco.closest("[data-fx-campo]")?.getAttribute("data-fx-campo")) || "";
-  }
-
-  async function gravar(evento: React.FormEvent<HTMLFormElement>) {
-    evento.preventDefault();
-    if (!dados || gravacao.isPending) return;
-    const comFoco = campoComFoco();
-    setGeral("");
-    setSituacao("");
-    let resultado;
-    try {
-      resultado = await gravacao.mutateAsync(new FormData(evento.currentTarget));
-    } catch (erro) {
-      setGeral(mensagemDe(erro));
-      return;
-    }
-    if (!resultado.ok) {
-      const doCampo = resultado.erros ?? {};
-      const ordem = secoes.flatMap((daSecao) => daSecao.grupos.flatMap((grupo) => grupo.campos.map((id) => ({ id, secao: daSecao.id }))));
-      // Erro de um campo que a ficha não mostra não pode sumir: vai com o aviso geral.
-      const semLugar = Object.keys(doCampo).filter(
-        (id) => !formulario.current?.querySelector("[data-fx-campo='" + CSS.escape(id) + "']"),
-      );
-      setErros(doCampo);
-      setGeral([resultado.geral, ...semLugar.map((id) => doCampo[id])].filter(Boolean).join(" "));
-      const primeiro = ordem.find(({ id }) => id in doCampo && !semLugar.includes(id));
-      if (primeiro) {
-        setSecao(primeiro.secao);
-        focoPendente.current = primeiro.id;
-        setFocos((quantos) => quantos + 1);
-      }
-      return;
-    }
-    setErros({});
-    setSuja(false);
-    setPerguntando(false);
-    setSituacao("Gravado às " + hora());
-    // O foco volta para o campo em que estava. Se estava no botão, fica nele.
-    focoPendente.current = comFoco || null;
-    void guardado.invalidateQueries({ queryKey: GUARDADO.lista(fonte) });
-    if (resultado.chave !== chave) setChave(resultado.chave);
-    else void consulta.refetch();
-  }
-
-  function mudou(id: string) {
-    setSuja(true);
-    setSituacao("");
-    // Quem mexe no campo já está corrigindo: o erro do servidor sai dele.
-    setErros((atuais) => {
-      if (!(id in atuais)) return atuais;
-      const { [id]: _corrigido, ...outros } = atuais;
-      return outros;
-    });
-  }
-
-  // O registro que já existia ganhou o papel desta tela: a ficha passa a ser a dele.
-  function trocarDeRegistro(outra: string) {
-    setErros({});
-    setGeral("");
-    setSuja(false);
-    setSituacao("");
-    focoPendente.current = "";
-    void guardado.invalidateQueries({ queryKey: GUARDADO.lista(fonte) });
-    setChave(outra);
-  }
-
-  function pedirFechamento() {
-    if (suja) setPerguntando(true);
-    else hospede?.fechar();
-  }
-
-  function continuar() {
-    setPerguntando(false);
-    focoPendente.current = "";
-    setFocos((quantos) => quantos + 1);
-  }
 
   if (!dados) {
     const falha = consulta.error;
@@ -620,9 +494,9 @@ export function Ficha({ fonte, chave: chaveInicial, hospede, tomarFoco = true }:
                     form={idDoFormulario}
                     variante="primario"
                     atalho={ATALHOS.gravar}
-                    disabled={gravacao.isPending || !podeGravar}
+                    disabled={edicao.gravando || !podeGravar}
                     motivo={podeGravar ? undefined : dados.gravar.motivo}
-                    aria-busy={gravacao.isPending || undefined}
+                    aria-busy={edicao.gravando || undefined}
                   >
                     Gravar
                   </Botao>

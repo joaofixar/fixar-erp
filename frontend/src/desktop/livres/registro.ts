@@ -5,12 +5,15 @@ import type * as React from "react";
 import type { Fonte } from "../tela/contrato";
 import type { Hospede } from "../tela/hospede";
 
-export type PropsDaTelaLivre = { fonte: Fonte; hospede?: Hospede };
+// chave: o registro em que a tela abre, quando ela é de um registro só (a janela do usuário).
+// tomarFoco: falso quando a tela divide a página com outras (o mostruário).
+export type PropsDaTelaLivre = { fonte: Fonte; hospede?: Hospede; chave?: string; tomarFoco?: boolean };
 
 export type CargaDaTelaLivre = () => Promise<{ default: React.ComponentType<PropsDaTelaLivre> }>;
 
 export const TELAS_LIVRES: Record<string, CargaDaTelaLivre> = {
   "/fx/etc/auditoria/": () => import("./etc/auditoria"),
+  "/fx/cad/usuario/": () => import("./cad/usuario"),
 };
 
 // A janela livre: a tela é a lista padrão (edicao 'livre' no contrato), e só o corpo da

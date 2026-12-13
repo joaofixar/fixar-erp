@@ -43,6 +43,7 @@ const telas: TelasDoDesktop = {
       abrirFicha: (chave, titulo, rota) => desktop.abrirFicha(no, chave, titulo, rota),
       identificar: (chave, titulo) => desktop.identificar(no, chave, titulo),
       fechar: () => desktop.fechar(no),
+      avatarMudou: () => desktop.avatarMudou?.(no),
       aoRetomar: (ouvinte) => assinar(montada.aoRetomar, ouvinte),
       aoPedirFechamento: (ouvinte) => assinar(montada.aoPedirFechamento, ouvinte),
       marcarAlterada: (alterada) => {
@@ -52,7 +53,7 @@ const telas: TelasDoDesktop = {
     montada.raiz.render(
       <QueryClientProvider client={guardado}>
         {no.hasAttribute("data-fx-livre") ? (
-          <TelaLivre rota={rota} fonte={fonte} hospede={hospede} />
+          <TelaLivre rota={rota} fonte={fonte} hospede={hospede} chave={ficha ?? undefined} />
         ) : ficha === null ? (
           <TelaDeLista
             fonte={fonte}

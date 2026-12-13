@@ -16,7 +16,7 @@ function mensagemDoServidor(dados: unknown, status: number): string {
   return "O servidor respondeu " + status + ".";
 }
 
-async function pedir<T>(esquema: z.ZodMiniType<T>, url: string, corpo?: URLSearchParams): Promise<T> {
+async function pedir<T>(esquema: z.ZodMiniType<T>, url: string, corpo?: URLSearchParams | FormData): Promise<T> {
   let resposta: Response;
   try {
     resposta = await fetch(url, {
@@ -104,7 +104,14 @@ export function fonteHttp(rota: string): Fonte {
       return pedir(Calculo, rota + "form/calcular/", corpo);
     },
     comando(nome, chave, dados = {}, chaves = []) {
-      const corpo = new URLSearchParams({ ...dados, chave });
+      // Com arquivo, multipart (o PHP o recebe em $_FILES, pelo id do campo); sem, como formulário.
+      const comArquivo = Object.values(dados).some((valor) => valor instanceof File);
+      const corpo = comArquivo ? new FormData() : new URLSearchParams();
+      for (const [campo, valor] of Object.entries(dados)) {
+        if (valor instanceof File) (corpo as FormData).append(campo, valor, valor.name);
+        else corpo.append(campo, valor);
+      }
+      corpo.set("chave", chave);
       for (const marcada of chaves) corpo.append("chaves[]", marcada);
       return pedir(Gravacao, rota + "comando/" + encodeURIComponent(nome) + "/", corpo);
     },
