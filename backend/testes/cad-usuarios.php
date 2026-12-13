@@ -60,6 +60,26 @@ $update = array_values(array_filter($banco->passos, static fn (string $s): bool 
 exigir(($r['ok'] ?? null) === true && str_contains($update, "C007_Primeiro_Nome = 'JOÃO'") && str_contains($update, "C007_Login = 'joao'"), 'grava o usuário: ' . $update . json_encode($r));
 exigir(!str_contains($update, 'C007_Senha') && !str_contains($update, 'Injetada1'), 'a senha de login não se grava pela ficha, nem a do SMTP vazia: ' . $update);
 
+// ADR 0031: a mesma caixa de e-mail da janela do usuário, sempre na Hostinger.
+use Fx\Dominio\Usuario\CaixaDeEmail;
+
+$caixa = static fn (BancoFalso $banco): string => implode("\n", array_filter($banco->passos, static fn (string $s): bool => str_contains($s, 'C007_Email_SMTP_Servidor')));
+[, $ficha] = pedirJson('cad', 'usuarios', 'form', 'acaoId=9', permissoes: array(84), banco: $usuario(), hardness: array('C031' => array('recebimentoEmail' => 'S')));
+$ids = array_values(array_filter(array_column($ficha['campos'] ?? array(), 'id'), static fn (string $id): bool => str_starts_with($id, 'C007_Email')));
+exigir($ids === array('C007_Email', 'C007_Email_SMTP_Senha', 'C007_Email_Assinatura'), 'a caixa só pede endereço, senha e assinatura, mesmo com o recebimento ligado: ' . json_encode($ids));
+[, $r, $banco] = pedirJson('cad', 'usuarios', 'form', 'acaoId=9', post: $campos + array('C007_Email' => 'Joao@Fixar.com.br'), envio: true, permissoes: array(84), banco: $usuario());
+exigir(($r['erros'] ?? array()) === array('C007_Email_SMTP_Senha' => CaixaDeEmail::SENHA_OBRIGATORIA) && $caixa($banco) === '', 'endereço novo exige senha: ' . json_encode($r));
+[, $r, $banco] = pedirJson('cad', 'usuarios', 'form', 'acaoId=9', post: array('C007_Email' => 'Joao@Fixar.com.br', 'C007_Email_SMTP_Senha' => 'Caixa123') + $campos, envio: true, permissoes: array(84), banco: $usuario());
+$sql = $caixa($banco);
+exigir(($r['ok'] ?? null) === true && str_contains($sql, "C007_Email_SMTP_Servidor = 'smtp.hostinger.com'") && str_contains($sql, "C007_Email_SMTP_Usuario = 'Joao@Fixar.com.br'") && str_contains($sql, "C007_Email_POP_Servidor = 'imap.hostinger.com'"), 'grava a Hostinger: ' . $sql . json_encode($r));
+[, $r, $banco] = pedirJson('cad', 'usuarios', 'form', 'acaoId=9', post: array('C007_Email' => '') + $campos, envio: true, permissoes: array(84), banco: $usuario());
+exigir(($r['ok'] ?? null) === true && str_contains($caixa($banco), 'C007_Email_SMTP_Servidor = NULL') && str_contains($caixa($banco), 'C007_Email_SMTP_Senha = NULL'), 'sem endereço, apaga a caixa: ' . $caixa($banco));
+$novaCaixa = array('C007_Flag_Vendedor' => 'N', 'C007_Ativo' => 'S', 'C007_Login' => 'bia', 'C007_Primeiro_Nome' => 'Bia', 'C007_Nome' => 'Bia Lima', 'C007_Email' => 'bia@fixar.com.br', 'fx_senha_inicial' => 'Inicial12', 'fx_senha_confirmacao' => 'Inicial12');
+[, $r] = pedirJson('cad', 'usuarios', 'form', post: $novaCaixa, envio: true, permissoes: array(84), banco: $usuario());
+exigir(($r['erros'] ?? array()) === array('C007_Email_SMTP_Senha' => CaixaDeEmail::SENHA_OBRIGATORIA), 'a inclusão com endereço exige a senha da caixa: ' . json_encode($r));
+[, $r, $banco] = pedirJson('cad', 'usuarios', 'form', post: $novaCaixa + array('C007_Email_SMTP_Senha' => 'Caixa123'), envio: true, permissoes: array(84), banco: $usuario());
+exigir(($r['ok'] ?? null) === true && str_contains($caixa($banco), "C007_Email_SMTP_Usuario = 'bia@fixar.com.br'") && count(array_filter($banco->passos, static fn (string $s): bool => str_starts_with($s, 'UPDATE C007 SET C007_Senha'))) === 1, 'a inclusão grava a caixa e a senha inicial: ' . json_encode($banco->passos));
+
 // Exclui como o gExcluirLinha do legado; a T162 não guarda a senha do SMTP, o hash nem o histórico.
 [, $r, $banco] = pedirJson('cad', 'usuariosinativos', 'comando/excluir', post: array('chave' => '9', 'confirmado' => 'S'), envio: true, permissoes: array(84), banco: $usuario('N'));
 $auditoria = implode('', array_filter($banco->passos, static fn (string $s): bool => str_contains($s, 'T162')));

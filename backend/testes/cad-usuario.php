@@ -30,8 +30,13 @@ exigir($status === 200 && in_array('C007_Nome', $ids, true) && !in_array('C007_E
 exigir(!str_contains(json_encode($ficha), 'C007_Senha"') && !str_contains(json_encode($ficha), '$2y$'), 'a ficha não leva a senha nem o hash');
 exigir(!array_filter($ficha['comandos'] ?? array(), static fn (array $c): bool => ($c['nome'] ?? '') === 'excluir'), 'a ficha não exclui');
 
+// ADR 0031: a caixa de e-mail mostra endereço, senha e assinatura, e nunca o servidor, nem com o
+// recebimento de e-mail ligado.
+$daCaixa = static fn (array $ids): array => array_values(array_filter($ids, static fn (string $id): bool => str_starts_with($id, 'C007_Email')));
 [, $ficha] = pedirJson('cad', 'usuario', 'form', 'acaoId=7', permissoes: array(86), banco: $ana(), hardness: array('C031' => array('recebimentoEmail' => 'S')));
-exigir(in_array('C007_Email_POP_Servidor', array_column($ficha['campos'] ?? array(), 'id'), true), 'com o recebimento de e-mail ligado, o IMAP aparece (form.php:1096)');
+exigir($daCaixa(array_column($ficha['campos'] ?? array(), 'id')) === array('C007_Email', 'C007_Email_SMTP_Senha', 'C007_Email_Assinatura'), 'a caixa só pede endereço, senha e assinatura: ' . json_encode(array_column($ficha['campos'] ?? array(), 'id')));
+$assinatura = array_values(array_filter($ficha['campos'], static fn (array $c): bool => $c['id'] === 'C007_Email_Assinatura'))[0] ?? array();
+exigir(($assinatura['tipo'] ?? '') === 'area', 'a assinatura continua área de texto: ' . json_encode($assinatura));
 
 [$status] = pedirJson('cad', 'usuario', 'form', 'acaoId=8', permissoes: array(86), banco: $ana());
 exigir($status === 404, 'não abre o cadastro de outro usuário');
@@ -66,6 +71,41 @@ exigir(!str_contains($banco->passos[0] ?? '', 'C007_Email_SMTP_Senha'), 'vazia, 
 exigir(str_contains($banco->passos[0] ?? '', "C007_Email_SMTP_Senha = 'NovaSmtp9'"), 'preenchida, grava como veio, sem maiúsculas: ' . ($banco->passos[0] ?? ''));
 $auditoria = implode("\n", array_filter($banco->passos, static fn (string $sql): bool => str_contains($sql, 'T162')));
 exigir($auditoria !== '' && !str_contains($auditoria, 'NovaSmtp9') && !str_contains($auditoria, 'smtp-guardada') && str_contains($auditoria, "C007_Email_SMTP_Senha = \'***\'"), 'a T162 não guarda a senha do SMTP: ' . $auditoria);
+
+// ADR 0031: com endereço, a gravação escreve a Hostinger, com o usuário SMTP igual ao endereço.
+$gravacao = static fn (BancoFalso $banco): string => implode("\n", array_filter($banco->passos, static fn (string $sql): bool => str_starts_with($sql, 'UPDATE C007 ')));
+[, $gravou, $banco] = pedirJson('cad', 'usuario', 'form', 'acaoId=7', post: $campos, envio: true, permissoes: array(86), banco: $ana());
+$sql = $gravacao($banco);
+exigir(($gravou['ok'] ?? null) === true
+    && str_contains($sql, "C007_Email_SMTP_Servidor = 'smtp.hostinger.com'") && str_contains($sql, "C007_Email_SMTP_Porta = '465'")
+    && str_contains($sql, 'C007_Email_SMTP_Seguranca = 1') && str_contains($sql, "C007_Email_SMTP_Autenticacao = 'true'")
+    && str_contains($sql, "C007_Email_SMTP_Usuario = 'Ana@Fixar.com.br'"), 'grava o SMTP da Hostinger: ' . $sql);
+exigir(str_contains($sql, "C007_Email_POP_Servidor = 'imap.hostinger.com'") && str_contains($sql, 'C007_Email_POP_Porta = 993'), 'grava o IMAP da Hostinger, mesmo sem o recebimento ligado: ' . $sql);
+
+// A senha: em branco mantém a gravada só com o mesmo endereço; endereço novo, ou sem senha gravada, exige.
+use Fx\Dominio\Usuario\CaixaDeEmail;
+
+[, $recusa, $banco] = pedirJson('cad', 'usuario', 'form', 'acaoId=7', post: array('C007_Email' => 'ana.souza@fixar.com.br', 'C007_Email_SMTP_Senha' => '') + $campos, envio: true, permissoes: array(86), banco: $ana());
+exigir(($recusa['erros'] ?? array()) === array('C007_Email_SMTP_Senha' => CaixaDeEmail::SENHA_OBRIGATORIA) && $gravacao($banco) === '', 'trocar o endereço exige senha nova: ' . json_encode($recusa));
+[, $gravou, $banco] = pedirJson('cad', 'usuario', 'form', 'acaoId=7', post: array('C007_Email' => 'ana.souza@fixar.com.br', 'C007_Email_SMTP_Senha' => 'Caixa123') + $campos, envio: true, permissoes: array(86), banco: $ana());
+$sql = $gravacao($banco);
+exigir(($gravou['ok'] ?? null) === true && str_contains($sql, "C007_Email_SMTP_Senha = 'Caixa123'") && str_contains($sql, "C007_Email_SMTP_Usuario = 'ana.souza@fixar.com.br'"), 'com a senha nova, grava o endereço novo: ' . $sql);
+$auditoria = implode("\n", array_filter($banco->passos, static fn (string $s): bool => str_contains($s, 'T162')));
+exigir($auditoria !== '' && !str_contains($auditoria, 'Caixa123'), 'a T162 não guarda a senha da caixa: ' . $auditoria);
+$semSenha = static fn (): BancoFalso => (new BancoFalso())->quando('FROM C007', array(array('C007_Id' => '7', 'C007_Login' => 'ana', 'C007_Nome' => 'ANA', 'C007_Email' => 'ana@fixar.com.br', 'C007_Email_SMTP_Senha' => null)));
+[, $recusa] = pedirJson('cad', 'usuario', 'form', 'acaoId=7', post: array('C007_Email_SMTP_Senha' => '') + $campos, envio: true, permissoes: array(86), banco: $semSenha());
+exigir(($recusa['erros'] ?? array()) === array('C007_Email_SMTP_Senha' => CaixaDeEmail::SENHA_OBRIGATORIA), 'endereço sem senha gravada exige senha: ' . json_encode($recusa));
+
+// Sem endereço, a gravação apaga a caixa inteira: o envio volta a recusar.
+[, $gravou, $banco] = pedirJson('cad', 'usuario', 'form', 'acaoId=7', post: array('C007_Email' => '', 'C007_Email_SMTP_Senha' => '') + $campos, envio: true, permissoes: array(86), banco: $ana());
+$sql = $gravacao($banco);
+foreach (array('C007_Email_SMTP_Servidor', 'C007_Email_SMTP_Porta', 'C007_Email_SMTP_Usuario', 'C007_Email_SMTP_Senha', 'C007_Email_POP_Servidor', 'C007_Email_POP_Porta') as $coluna) {
+    exigir(($gravou['ok'] ?? null) === true && str_contains($sql, $coluna . ' = NULL'), 'sem endereço, apaga ' . $coluna . ': ' . $sql);
+}
+exigir(!str_contains($sql, 'hostinger'), 'sem endereço, não escreve a Hostinger: ' . $sql);
+// Sem o endereço no envio, a caixa fica como está.
+[, , $banco] = pedirJson('cad', 'usuario', 'form', 'acaoId=7', post: array_diff_key($campos, array('C007_Email' => '')), envio: true, permissoes: array(86), banco: $ana());
+exigir(!str_contains($gravacao($banco), 'C007_Email_SMTP'), 'sem o endereço no envio, não mexe na caixa: ' . $gravacao($banco));
 
 // Ticket 04: o comando senha troca a senha de quem está na sessão, com a atual (senha.php do legado).
 use Fx\Framework\Seguranca\Senha;

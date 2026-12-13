@@ -2,6 +2,7 @@
 
 namespace Fx\Prog\Cad\Usuario;
 
+use Fx\Dominio\Usuario\CaixaDeEmail;
 use Fx\Framework\Construtor\Formulario as Construtor;
 use Fx\Framework\Contexto;
 use Fx\Framework\Definicao;
@@ -9,7 +10,8 @@ use Fx\Framework\Tela\Parte;
 
 /**
  * Os campos do cad030FormCadastroUsuarioSimples (prog/cad/cad030/form.php:1060-1098), sem o botão
- * Alterar senha (ticket 04). C007_Senha e o histórico não entram aqui.
+ * Alterar senha (ticket 04). C007_Senha e o histórico não entram aqui. A caixa de e-mail é a do
+ * CaixaDeEmail.
  */
 final class Formulario implements Parte
 {
@@ -28,25 +30,9 @@ final class Formulario implements Parte
             ->texto('C007_Cnpj', 'CNPJ', array('length' => array(33, 20)))
             ->texto('C007_Endereco', 'Endereço', array('length' => array(33, 60)))
             ->texto('C007_Numero', 'Número', array('length' => array(33, 20)))
-            ->texto('C007_Complemento', 'Complemento', array('length' => array(33, 20)))
-            ->grupo('Dados de Email')
-            ->texto('C007_Email', 'Email', array('length' => array(50, 60)) + $semMaiusculas)
-            ->texto('C007_Email_SMTP_Servidor', 'Servidor SMTP', array('length' => array(50, 60)) + $semMaiusculas)
-            ->texto('C007_Email_SMTP_Porta', 'Porta SMTP', array('length' => array(50, 60)))
-            ->texto('C007_Email_SMTP_Autenticacao', 'Autenticação', array('length' => array(50, 60)) + $semMaiusculas)
-            ->texto('C007_Email_SMTP_Usuario', 'Usuário', array('length' => array(50, 60)) + $semMaiusculas)
-            // Grava, mas não volta ao navegador; vazio mantém a senha guardada.
-            ->segredo('C007_Email_SMTP_Senha', 'Senha', array('length' => array(50, 60)))
-            ->escolha('C007_Email_SMTP_Seguranca', 'Segurança SMTP', array('0' => 'Automático', '1' => 'SSL', '2' => 'TLS'));
-        // form.php:1096-1099: o IMAP só aparece com o recebimento de e-mail ligado na C031.
-        if ($contexto->configuracao('recebimentoEmail') === 'S') {
-            $formulario
-                ->texto('C007_Email_POP_Servidor', 'Servidor IMAP', array('length' => array(50, 60)) + $semMaiusculas)
-                ->texto('C007_Email_POP_Porta', 'Porta IMAP', array('length' => array(6, 6), 'value' => '993'));
-        }
-        return $formulario
-            // O legado edita a assinatura em HTML (nicEditor); aqui o texto vai como está.
-            ->areaDeTexto('C007_Email_Assinatura', 'Assinatura do Email', array('length' => array(7, 65)) + $semMaiusculas)
+            ->texto('C007_Complemento', 'Complemento', array('length' => array(33, 20)));
+        // ADR 0031: a caixa é sempre da Hostinger, e a ficha não mostra o servidor nem o IMAP.
+        return CaixaDeEmail::campos($formulario)
             // configuracoes/C007.php:12-14 e 20-34.
             ->obrigatorio('C007_Nome')
             ->validar('C007_Cpf', 'cpf')
