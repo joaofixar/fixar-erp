@@ -35,6 +35,20 @@ final class CaixaDeEmail
             ->areaDeTexto('C007_Email_Assinatura', 'Assinatura do e-mail', array('length' => array(7, 65)) + $semMaiusculas);
     }
 
+    /**
+     * O endereço grava em minúsculas, na coluna e no usuário SMTP: é o Regras::calcular da gravação
+     * ($campo ''). Sem o endereço no envio, nada.
+     *
+     * @return array{valores?: array<string, string>}
+     */
+    public static function calculo(array $valores, string $campo): array
+    {
+        if ($campo !== '' || !array_key_exists(self::ENDERECO, $valores)) {
+            return array();
+        }
+        return array('valores' => array(self::ENDERECO => self::endereco($valores[self::ENDERECO])));
+    }
+
     /** O endereço e a senha gravados no usuário $id, para o erros(). Na inclusão, nada. */
     public static function gravada(Contexto $contexto, string $id): array
     {
@@ -57,11 +71,12 @@ final class CaixaDeEmail
         if (!array_key_exists(self::ENDERECO, $campos)) {
             return array();
         }
-        $endereco = self::texto($campos[self::ENDERECO]);
+        $endereco = self::endereco($campos[self::ENDERECO]);
         if ($endereco === '' || self::texto($campos[self::SENHA] ?? '') !== '') {
             return array();
         }
-        $mesmo = mb_strtolower($endereco, 'UTF-8') === mb_strtolower(self::texto($gravada[self::ENDERECO] ?? ''), 'UTF-8');
+        // O que já está gravado pode ter maiúsculas: só a grafia não troca o endereço.
+        $mesmo = $endereco === self::endereco($gravada[self::ENDERECO] ?? '');
         $temSenha = self::texto($gravada[self::SENHA] ?? '') !== '';
         return $mesmo && $temSenha ? array() : array(self::SENHA => self::SENHA_OBRIGATORIA);
     }
@@ -78,7 +93,7 @@ final class CaixaDeEmail
         if (!array_key_exists(self::ENDERECO, $campos)) {
             return array();
         }
-        $endereco = self::texto($campos[self::ENDERECO]);
+        $endereco = self::endereco($campos[self::ENDERECO]);
         $onde = ' WHERE C007_Id = ' . Literal::texto($id);
         if ($endereco === '') {
             return array('UPDATE C007 SET C007_Email_SMTP_Servidor = NULL, C007_Email_SMTP_Porta = NULL, C007_Email_SMTP_Usuario = NULL, '
@@ -91,6 +106,11 @@ final class CaixaDeEmail
             . ', C007_Email_SMTP_Usuario = ' . Literal::texto($endereco)
             . ', C007_Email_POP_Servidor = ' . Literal::texto(self::SERVIDOR_IMAP)
             . ', C007_Email_POP_Porta = ' . self::PORTA_IMAP . $onde);
+    }
+
+    private static function endereco(mixed $valor): string
+    {
+        return mb_strtolower(self::texto($valor), 'UTF-8');
     }
 
     private static function texto(mixed $valor): string

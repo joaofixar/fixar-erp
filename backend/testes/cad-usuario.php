@@ -53,7 +53,7 @@ exigir($status === 404, 'a conta 63 não abre (ADR 0027)');
 
 [$status, $gravou, $banco] = pedirJson('cad', 'usuario', 'form', 'acaoId=7', post: $campos, envio: true, permissoes: array(86), banco: $ana());
 $update = (string) ($banco->passos[0] ?? '');
-exigir(($gravou['ok'] ?? null) === true && str_contains($update, "C007_Nome = 'ANA SOUZA'") && str_contains($update, "'Ana@Fixar.com.br'"), 'grava o próprio cadastro, com o e-mail como veio: ' . $update . json_encode($gravou));
+exigir(($gravou['ok'] ?? null) === true && str_contains($update, "C007_Nome = 'ANA SOUZA'") && str_contains($update, "C007_Email = 'ana@fixar.com.br'"), 'grava o próprio cadastro, com o e-mail em minúsculas: ' . $update . json_encode($gravou));
 exigir(!str_contains($update, 'C007_Login') && !str_contains($update, 'C007_Senha'), 'o login e a senha não se gravam por aqui: ' . $update);
 
 [, $recusa] = pedirJson('cad', 'usuario', 'form', 'acaoId=7', post: array('C007_Nome' => '', 'C007_Cpf' => '123') + $campos, envio: true, permissoes: array(86), banco: $ana());
@@ -79,7 +79,7 @@ $sql = $gravacao($banco);
 exigir(($gravou['ok'] ?? null) === true
     && str_contains($sql, "C007_Email_SMTP_Servidor = 'smtp.hostinger.com'") && str_contains($sql, "C007_Email_SMTP_Porta = '465'")
     && str_contains($sql, 'C007_Email_SMTP_Seguranca = 1') && str_contains($sql, "C007_Email_SMTP_Autenticacao = 'true'")
-    && str_contains($sql, "C007_Email_SMTP_Usuario = 'Ana@Fixar.com.br'"), 'grava o SMTP da Hostinger: ' . $sql);
+    && str_contains($sql, "C007_Email_SMTP_Usuario = 'ana@fixar.com.br'"), 'grava o SMTP da Hostinger: ' . $sql);
 exigir(str_contains($sql, "C007_Email_POP_Servidor = 'imap.hostinger.com'") && str_contains($sql, 'C007_Email_POP_Porta = 993'), 'grava o IMAP da Hostinger, mesmo sem o recebimento ligado: ' . $sql);
 
 // A senha: em branco mantém a gravada só com o mesmo endereço; endereço novo, ou sem senha gravada, exige.

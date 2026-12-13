@@ -48,6 +48,11 @@ class Regras extends Base
             + CaixaDeEmail::erros(CaixaDeEmail::gravada($contexto, (string) $pedido->acaoId), $pedido->campos);
     }
 
+    public function calcular(Contexto $contexto, array $valores, string $campo): array
+    {
+        return CaixaDeEmail::calculo($valores, $campo);
+    }
+
     public function depoisDeAlterar(Contexto $contexto, string $id): array
     {
         return CaixaDeEmail::gravacao($id, $this->campos);
