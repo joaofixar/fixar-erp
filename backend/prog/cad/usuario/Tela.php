@@ -18,8 +18,7 @@ final class Tela extends Base
 {
     public function permissao(): ?int
     {
-        // Qualquer sessão abre o próprio cadastro. O item Configuração > Usuário [86] saiu do menu,
-        // e a conta 63 continua fora pela Regras::pertence.
+        // Qualquer sessão abre o próprio cadastro. O item Configuração > Usuário [86] saiu do menu.
         return null;
     }
 
@@ -66,7 +65,7 @@ final class Tela extends Base
     /**
      * sessao: o login e o nome de quem está na sessão, para o cabeçalho do flutuante do shell, e o
      * endereço temporário do avatar (null sem imagem). O shell pede de novo quando a imagem não
-     * carrega. A conta 63 não pertence a esta tela e não recebe resposta.
+     * carrega.
      */
     public function consulta(string $nome, Contexto $contexto, array $dados): ?array
     {

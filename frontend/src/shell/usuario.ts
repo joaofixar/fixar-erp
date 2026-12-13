@@ -9,7 +9,7 @@
 // o endereço temporário do avatar (ADR 0032): pedido ao abrir, depois que a janela troca ou
 // remove a imagem, e de novo quando a imagem não carrega.
 import type { DesktopDasTelas } from "../desktop/tela/hospede";
-import { esconderJanelaDoUsuario, estado, marcarSemCadastro, mostrarAvatar, nomearUsuario } from "./estado";
+import { esconderJanelaDoUsuario, estado, marcarSemCadastro, mostrarAvatar, nomearLogin, nomearUsuario } from "./estado";
 import { carregar, lerNoDaTela } from "./telas";
 
 const ROTA = "/fx/cad/usuario/";
@@ -19,8 +19,9 @@ const TITULO = "Usuário";
 let montado: HTMLElement | null = null;
 
 /**
- * Lê o nome de quem está na sessão. Sem resposta, o flutuante fica com o login. O 404 é a rota
- * dizendo que esta sessão não tem o próprio cadastro (a conta 63, ADR 0027): o item sai.
+ * Lê o nome e o login de quem está na sessão. Sem resposta, o flutuante fica com o login que o
+ * legado escreveu na página. O 404 é a rota dizendo que esta sessão não tem o próprio cadastro:
+ * o item sai.
  */
 export async function carregarSessao(): Promise<void> {
   try {
@@ -28,8 +29,9 @@ export async function carregarSessao(): Promise<void> {
     marcarSemCadastro(resposta.status === 404);
     if (resposta.status === 404) mostrarAvatar("");
     if (!resposta.ok) return;
-    const dados = (await resposta.json()) as { nome?: unknown; avatar?: unknown };
+    const dados = (await resposta.json()) as { nome?: unknown; login?: unknown; avatar?: unknown };
     nomearUsuario(typeof dados.nome === "string" ? dados.nome.trim() : "");
+    nomearLogin(typeof dados.login === "string" ? dados.login.trim().toUpperCase() : "");
     mostrarAvatar(typeof dados.avatar === "string" ? dados.avatar : "");
   } catch {
     // O cabeçalho continua com o login, e o avatar com o que estava.
@@ -58,9 +60,11 @@ export function avatarNaoCarregou(endereco: string): void {
 const desktop: DesktopDasTelas = {
   // A ficha do próprio cadastro não abre outro registro.
   abrirFicha() {},
-  // O título da ficha é o nome gravado (ou o login, sem nome): o flutuante acompanha.
+  // O título da ficha é o nome gravado (ou o login, sem nome): o flutuante acompanha. O login
+  // também pode ter mudado na gravação, e só a sessão o diz: o topo relê.
   identificar(_no, _chave, titulo) {
     if (titulo) nomearUsuario(titulo);
+    void carregarSessao();
   },
   // A ficha já perguntou, ou não tinha o que perder.
   fechar() {

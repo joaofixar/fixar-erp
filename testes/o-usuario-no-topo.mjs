@@ -26,6 +26,7 @@ function fecharPeloDesenho(window) {
   desktop.fechar(no);
 }
 
+// O login vem da sessão em maiúsculas, como o legado mostra.
 // avatares: o endereço que cada consulta sessao devolve, na ordem; a última se repete.
 function pagina({ tema = "", nome = "Val Souza", troca = false, sessao = 200, avatares = [null] } = {}) {
   const dom = new JSDOM(
@@ -68,6 +69,8 @@ function pagina({ tema = "", nome = "Val Souza", troca = false, sessao = 200, av
   // O menu não tem mais o cadastro do próprio usuário: só a ficha dos outros.
   instalarMenu(window, { grupos: [{ nome: "Configuração", entradas: [{ nome: "Usuários/Perfis", tela: "cad/usuarios" }] }] });
   const doMenu = window.fetch;
+  // O que está gravado no cadastro: a consulta sessao lê daqui, e o teste troca como a janela grava.
+  window.gravado = { login: "val", nome };
   window.pedidos = [];
   window.fetch = (url, opcoes) => {
     const endereco = String(url);
@@ -75,7 +78,8 @@ function pagina({ tema = "", nome = "Val Souza", troca = false, sessao = 200, av
     if (endereco === "/fx/cad/usuario/consulta/sessao/") {
       if (sessao !== 200) return Promise.resolve({ ok: false, status: sessao, json: () => Promise.resolve({ erro: "Não encontrado." }) });
       const avatar = avatares.length > 1 ? avatares.shift() : avatares[0];
-      return Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve({ login: "val", nome, avatar }) });
+      const { login, nome: gravado } = window.gravado;
+      return Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve({ login, nome: gravado, avatar }) });
     }
     if (endereco === "/fx/cad/usuario/") {
       return Promise.resolve({ ok: true, text: () => Promise.resolve(NO_DA_FICHA) });
@@ -152,9 +156,9 @@ test("o flutuante mostra o nome e o perfil, Usuário, tema, densidade e Sair, ne
 test("sem nome gravado, o flutuante mostra o login; o botão do topo mostra a inicial e o login", async () => {
   const window = pagina({ nome: "" });
   const menu = await abrirMenu(window);
-  assert.equal(menu.querySelector("p").textContent.trim(), "val");
+  assert.equal(menu.querySelector("p").textContent.trim(), "VAL");
   const botao = window.document.querySelector("[data-fx-avatar]");
-  assert.equal(botao.textContent.replace(/\s+/g, ""), "Vval");
+  assert.equal(botao.textContent.replace(/\s+/g, ""), "VVAL");
 });
 
 test("o item Usuário fecha o flutuante e abre a janela com a ficha de quem está na sessão, sem aba", async () => {
@@ -238,10 +242,25 @@ test("gravar o nome na janela troca o nome do flutuante", async () => {
   const window = pagina();
   await abrirJanela(window);
   const { no, desktop } = window.montadas[0];
+  window.gravado.nome = "Valéria Souza";
   desktop.identificar(no, "7", "Valéria Souza");
   await esperar();
   const menu = await abrirMenu(window);
   assert.equal(menu.querySelector("p").textContent.trim(), "Valéria Souza");
+});
+
+test("gravar o login na janela troca o login do botão do topo, sem recarregar a página", async () => {
+  const window = pagina();
+  await abrirJanela(window);
+  const botao = window.document.querySelector("[data-fx-avatar]");
+  assert.match(botao.textContent, /VAL/);
+  const { no, desktop } = window.montadas[0];
+  window.gravado.login = "valeria";
+  desktop.identificar(no, "7", "Val Souza");
+  await esperar();
+  await esperar();
+  assert.match(botao.textContent, /VALERIA/);
+  assert.doesNotMatch(window.document.querySelector("#campoUsuario").textContent, /VALERIA/i, "o teste devia ler da sessão, não do legado");
 });
 
 test("o switch do tema troca o tema na hora, grava no navegador e o flutuante fica aberto", async () => {
@@ -322,7 +341,7 @@ test("com alteração pendente na janela, a troca de usuário pergunta antes e c
   assert.equal(janela(window), null, "a janela ficou aberta depois da troca");
 });
 
-test("a conta que a rota não reconhece (a 63) não vê o item Usuário", async () => {
+test("a sessão que a rota não reconhece não vê o item Usuário", async () => {
   const window = pagina({ sessao: 404 });
   await esperar();
   const menu = await abrirMenu(window);
@@ -383,7 +402,7 @@ test("sem avatar, o botão e o flutuante ficam com a inicial do login", async ()
   const menu = await abrirMenu(window);
   const botao = window.document.querySelector("[data-fx-avatar]");
   assert.deepEqual(imagens(window.document), []);
-  assert.equal(botao.textContent.replace(/\s+/g, ""), "Vval");
+  assert.equal(botao.textContent.replace(/\s+/g, ""), "VVAL");
   assert.match(menu.textContent, /^\s*VVal Souza/, "o flutuante não começa pela inicial");
 });
 

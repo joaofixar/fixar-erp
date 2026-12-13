@@ -2,7 +2,7 @@
 
 // A tela cad/usuario (a janela do usuário no shell, legado cad030FormCadastroUsuarioSimples) abre direto
 // no cadastro de quem está na sessão (Tela\Base::registro): sem lista, sem incluir, sem abrir nem
-// gravar outro usuário, e nunca a conta 63 (ADR 0027).
+// gravar outro usuário. A conta 63 abre o próprio cadastro como as outras (ADR 0036).
 
 if (PHP_SAPI !== 'cli') {
     exit(1);
@@ -24,11 +24,11 @@ $campos = array('C007_Login' => 'outro', 'C007_Nome' => 'Ana Souza', 'C007_Cpf' 
 exigir($status === 200 && $lista === array('titulo' => 'Usuário', 'edicao' => 'ficha', 'registro' => '7'), 'sem permissão e sem lista: a rota diz o registro da sessão: ' . json_encode($lista));
 
 // O flutuante do shell mostra o nome de quem está na sessão: a consulta sessao dá o login e o nome,
-// nunca a senha, e não responde à conta 63.
+// nunca a senha.
 [$status, $sessao] = pedirJson('cad', 'usuario', 'consulta/sessao', banco: $ana());
 exigir($status === 200 && $sessao === array('login' => 'ana', 'nome' => 'ANA SILVA', 'avatar' => null), 'a consulta sessao dá o login e o nome, e sem armazenador não há avatar: ' . json_encode($sessao));
 [$status] = pedirJson('cad', 'usuario', 'consulta/sessao', banco: $ana(), usuario: 63);
-exigir($status === 404, 'a consulta sessao não responde à conta 63');
+exigir($status === 200, 'a consulta sessao responde também à conta 63 (ADR 0036)');
 
 [$status, $ficha] = pedirJson('cad', 'usuario', 'form', 'acaoId=7', permissoes: array(), banco: $ana());
 $ids = array_column($ficha['campos'] ?? array(), 'id');
@@ -56,7 +56,7 @@ exigir(($recusa['ok'] ?? null) === false && $banco->passos === array(), 'não gr
 exigir(($recusa['ok'] ?? null) === false && $banco->passos === array(), 'não inclui: ' . json_encode($recusa));
 
 [$status] = pedirJson('cad', 'usuario', 'form', 'acaoId=63', permissoes: array(), banco: $ana(), usuario: 63);
-exigir($status === 404, 'a conta 63 não abre (ADR 0027)');
+exigir($status === 200, 'a conta 63 abre o próprio cadastro (ADR 0036)');
 
 [$status, $gravou, $banco] = pedirJson('cad', 'usuario', 'form', 'acaoId=7', post: $campos, envio: true, permissoes: array(), banco: $ana());
 $update = (string) ($banco->passos[0] ?? '');
@@ -159,7 +159,7 @@ $auditoria = implode('', array_filter($banco->passos, static fn (string $s): boo
 exigir($auditoria !== '' && !str_contains($auditoria, '$2y$') && !str_contains($auditoria, base64_encode('Velha123')), 'audita sem a senha nem o hash: ' . $auditoria);
 
 [, $r] = $trocar(array('atual' => 'Segredo1', 'nova' => 'NovaSenha9', 'confirmacao' => 'NovaSenha9'), 63);
-exigir(($r['ok'] ?? null) === false && ($r['geral'] ?? '') === TrocaDeSenha::NAO_ACHADO, 'a conta 63 não troca a senha por aqui: ' . json_encode($r));
+exigir(($r['ok'] ?? null) === true, 'a conta 63 troca a própria senha como as outras (ADR 0036): ' . json_encode($r));
 
 // Desktop: a janela do usuário tem desenho livre (ADR 0019, emenda da janela do usuário), e o nó
 // HTML já traz o registro da sessão, que o desenho lê pelo formulário da rota. Nem o acaoId do
@@ -235,12 +235,13 @@ $armazem->falhar = false;
 [, $r] = pedirJson('cad', 'usuario', 'comando/semAvatar', post: array('chave' => '7'), envio: true, banco: $ana(), armazenador: $armazem);
 exigir($r === array('ok' => true, 'chave' => '7') && $armazem->objetos === array() && $sessaoDe($armazem)['avatar'] === null, 'remover apaga o arquivo: ' . json_encode($r));
 
-// O avatar é sempre o de quem está na sessão: a chave do envio não troca o dono, e a conta 63 fica fora.
+// O avatar é sempre o de quem está na sessão: a chave do envio não troca o dono. A conta 63 troca o dela (ADR 0036).
 [, $r] = pedirJson('cad', 'usuario', 'comando/avatar', post: array('chave' => '8'), envio: true, banco: $ana(), arquivos: $enviado($webp(256)), armazenador: $armazem);
 exigir(($r['ok'] ?? null) === true && array_keys($armazem->objetos) === array($chave), 'o envio grava só o avatar da sessão: ' . json_encode(array_keys($armazem->objetos)));
 $armazem->objetos = array();
 [, $r] = $trocarAvatar($armazem, $enviado($webp(256)), 63);
-exigir(($r['ok'] ?? null) === false && $armazem->objetos === array(), 'a conta 63 não troca avatar: ' . json_encode($r));
+exigir(($r['ok'] ?? null) === true && ($r['chave'] ?? null) === '63', 'a conta 63 troca o próprio avatar: ' . json_encode($r));
+$armazem->objetos = array();
 
 // O Gravar do cadastro não mexe na imagem.
 $armazem->objetos = array($chave => array('conteudo' => $webp(256), 'tipo' => 'image/webp'));

@@ -100,10 +100,12 @@ export const estado = {
    * Quem está na sessão, além do que o legado escreve na página, e a janela do próprio
    * cadastro (ADR 0033). A janela é do shell: não pertence a aba nenhuma e fica até a pessoa
    * fechar. `pedidosDeAbrir` sobe a cada pedido, para a janela que já está aberta vir à frente.
-   * `semCadastro`: a rota não reconhece quem está na sessão (a conta 63), e o item não aparece.
+   * `semCadastro`: a rota não reconhece quem está na sessão, e o item não aparece.
    * `avatar`: o endereço temporário da imagem (ADR 0032); vazio, a inicial do login.
+   * `login`: o login gravado, lido da sessão; vazio, vale o que o legado escreveu na página, que
+   * só muda quando a página recarrega.
    */
-  usuario: { nome: "", avatar: "", janelaAberta: false, pedidosDeAbrir: 0, semCadastro: false },
+  usuario: { nome: "", login: "", avatar: "", janelaAberta: false, pedidosDeAbrir: 0, semCadastro: false },
   /** Sobe a cada mudança que o chrome precisa pintar. */
   revisao: 0,
 };
@@ -362,6 +364,13 @@ export function esconderJanelaDoUsuario(): void {
 export function nomearUsuario(nome: string): void {
   if (estado.usuario.nome === nome) return;
   estado.usuario.nome = nome;
+  mudou();
+}
+
+/** O login de quem está na sessão, como o legado mostra (em maiúsculas). */
+export function nomearLogin(login: string): void {
+  if (estado.usuario.login === login) return;
+  estado.usuario.login = login;
   mudou();
 }
 

@@ -371,8 +371,17 @@ function Empresa() {
   );
 }
 
+/**
+ * O login do topo: o que a sessão diz, que acompanha a gravação na janela do usuário; antes da
+ * resposta, o que o legado escreveu na página ao carregar.
+ */
+function loginDaSessao(): string {
+  return estado.usuario.login || ganchos.conta().login;
+}
+
 function Conta() {
-  const { login, usuarios } = ganchos.conta();
+  const { usuarios } = ganchos.conta();
+  const login = loginDaSessao();
   return (
     <div id="fx-avatar" className="tw:relative tw:flex tw:shrink-0 tw:items-center">
       <div className="tw:flex tw:h-8 tw:min-w-0 tw:items-center tw:rounded-md tw:pr-0.5 tw:hover:bg-hover">
@@ -758,10 +767,10 @@ function Flutuantes() {
 
       <Flutuante pop="avatar" ancora="#fx-avatar" rotulo="Usuário" largura="tw:w-72">
         <div className="tw:flex tw:items-center tw:gap-3 tw:px-2 tw:pt-1.5 tw:pb-2">
-          <AvatarDaConta login={conta.login} imagem={estado.usuario.avatar} grande />
+          <AvatarDaConta login={loginDaSessao()} imagem={estado.usuario.avatar} grande />
           <div className="tw:min-w-0">
             {/* O nome de quem está na sessão; sem nome gravado, o login. O perfil é o desta empresa. */}
-            <p className="tw:m-0 tw:truncate tw:text-cromado-titulo tw:font-semibold tw:text-ink">{estado.usuario.nome || conta.login}</p>
+            <p className="tw:m-0 tw:truncate tw:text-cromado-titulo tw:font-semibold tw:text-ink">{estado.usuario.nome || loginDaSessao()}</p>
             <p className="tw:m-0 tw:truncate tw:text-muted">{conta.perfil}</p>
           </div>
         </div>
