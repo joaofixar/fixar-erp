@@ -1,0 +1,16 @@
+---
+status: accepted
+---
+
+# A conta 63 entra pela porta nova, com a própria senha
+
+Os ADRs 0027 e 0034 deixaram as contas especiais na porta do Hardness (`/hardness3/outros/login/`), porque o dono ainda não tinha decidido mantê-las. Com a URL pública reduzida a `/login` e `/` (ADR 0035), quem usa a conta 63 ficou sem entrar pela porta do dia a dia: a classe de sessão recusava a 63 com "Login ou senha inválidos", mesmo com a senha certa.
+
+O Jhon decidiu (13/12/2026) que as regras especiais do legado não são necessárias. A conta 63 passa a entrar pela porta nova como qualquer usuário, com a própria senha (bcrypt da C007), e abre, altera a senha e troca o avatar na janela do usuário como as outras. `root` e `hard_*`, contas do fornecedor, continuam recusadas na porta nova.
+
+## Consequences
+
+- A senha mestre do legado não vale na porta nova. Só a senha da própria C007 abre a sessão.
+- As permissões da 63 seguem as do legado: `Permissoes` continua tratando a 63 como root (todas as C029).
+- A lista de usuários (`cad/usuarios`) continua sem mostrar a 63 para os outros.
+- A porta do Hardness continua no ar, e por ela `root`, `hard_*` e a senha mestre ainda entram. Fechar essa porta é outra decisão.
