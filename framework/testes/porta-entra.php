@@ -54,7 +54,7 @@ $duas = array(
 
 $direto = Porta::entrar(conta($uma), 'ana', 'segredo', $naQuarta, '127.0.0.1', null, '', array());
 exigir(isset($direto['sessao']) && $direto['sessao'] instanceof Sessao, 'uma empresa abre a sessao');
-exigir($direto['destino'] === '/fixar/erp/', 'sem transacao o destino e o shell');
+exigir($direto['destino'] === '/', 'sem transacao o destino e o shell');
 exigir($direto['sessao']->empresa === 1, 'a unica empresa e a da sessao');
 
 $pergunta = Porta::entrar(conta($duas), 'ana', 'segredo', $naQuarta, '127.0.0.1', null, '', array());
@@ -81,7 +81,7 @@ exigir(
 );
 
 $semCookie = Porta::entrar(conta($uma), 'ana', 'segredo', $naQuarta, '127.0.0.1', null, $tx, array());
-exigir(($semCookie['destino'] ?? '') === '/fixar/erp/', 'transacao sem o cookie abre o shell');
+exigir(($semCookie['destino'] ?? '') === '/', 'transacao sem o cookie abre o shell');
 
 $sessao = array();
 $direto['sessao']->gravarNa($sessao, 'fixar');

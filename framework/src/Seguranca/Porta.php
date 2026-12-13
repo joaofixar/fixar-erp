@@ -12,7 +12,7 @@ use Fx\Framework\Banco\Conexao;
  */
 final class Porta
 {
-    public const SHELL = '/fixar/erp/';
+    public const SHELL = '/';
 
     /**
      * @param array<string, mixed> $cookies
