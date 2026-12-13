@@ -16606,7 +16606,7 @@ var TELAS_LIVRES = {
   "/fx/cad/usuario/": () => import("./telas-usuario-7I7AEM7E.js")
 };
 var JANELAS_LIVRES = {
-  "/fx/ven/crm/": () => import("./telas-crm-3CULTGWM.js")
+  "/fx/ven/crm/": () => import("./telas-crm-OSO3XLS3.js")
 };
 
 // src/desktop/tela/CelulaEditavel.tsx

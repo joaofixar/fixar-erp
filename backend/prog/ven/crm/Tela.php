@@ -73,6 +73,7 @@ final class Tela extends Base
             'anexo' => Anexos::incluir($contexto, $dados),
             'gerar' => GerarPedido::gerar($contexto, $dados),
             'aprovar' => Aprovacao::pedir($contexto, $dados),
+            'separar' => Separacao::separar($contexto, $dados),
             default => null,
         };
     }
