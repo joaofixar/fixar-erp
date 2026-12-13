@@ -22,7 +22,8 @@ const origens = new Map<string, string>();
 const pedidas = new Map<string, string>();
 let fichas = 0;
 
-function carregar(): Promise<TelasDoDesktop> {
+/** O pacote das telas, carregado uma vez. A janela do usuário (usuario.ts) monta por ele também. */
+export function carregar(): Promise<TelasDoDesktop> {
   // Pacote já posto na página (o teste do shell põe um de mentira): não há o que carregar.
   if (!carga && window.fxTelas) carga = Promise.resolve(window.fxTelas);
   carga ??= new Promise<TelasDoDesktop>((pronto, falhou) => {

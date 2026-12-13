@@ -5,6 +5,7 @@
 //   shell/estado.ts     o que o shell lembra e as ações sobre isso;
 //   shell/menu.ts       o menu do perfil, da rota /fx/menu;
 //   shell/telas.ts      a tela nova em React, montada na aba;
+//   shell/usuario.ts    a janela do usuário e o nome de quem está na sessão;
 //   shell/legado.ts     a ponte com o Hardness (sai quando a última tela migrar);
 //   shell/miolo.ts      os acertos visuais nas janelas do Hardness (idem).
 import { createElement } from "react";
@@ -15,6 +16,7 @@ import { ligarTema } from "./shell/estado";
 import { ligarLegado, prepararLegado, tirarNuvemESelos } from "./shell/legado";
 import { carregarMenu } from "./shell/menu";
 import { observarMiolo } from "./shell/miolo";
+import { carregarSessao } from "./shell/usuario";
 
 // Os componentes do UI SDK medem e rolam a página. O jsdom dos testes não tem estas APIs.
 function garantirMedicao(): void {
@@ -57,6 +59,7 @@ function montar(): void {
     createRoot(raiz).render(createElement(AppShell, { raiz }));
   });
   void carregarMenu();
+  void carregarSessao();
   ligarLegado();
   observarMiolo();
 }

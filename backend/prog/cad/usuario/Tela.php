@@ -7,17 +7,18 @@ use Fx\Framework\Seguranca\TrocaDeSenha;
 use Fx\Framework\Tela\Base;
 
 /**
- * Configuração > Usuário: o cadastro de quem está na sessão (C007), sem lista. Legado
- * prog/cad/cad030, cad030TabCadastroUsuarioAtual e cad030FormCadastroUsuarioSimples
- * (form.php:1015-1268). O botão Alterar senha virou o comando senha; o Testar E-mail fica para o
- * ticket do e-mail.
+ * O cadastro de quem está na sessão (C007), sem lista, na janela do usuário que o flutuante do
+ * shell abre (ADR 0033). Legado prog/cad/cad030, cad030TabCadastroUsuarioAtual e
+ * cad030FormCadastroUsuarioSimples (form.php:1015-1268). O botão Alterar senha virou o comando
+ * senha. A janela não testa o e-mail.
  */
 final class Tela extends Base
 {
     public function permissao(): ?int
     {
-        // backend/menu/entradas.php: Configuração > Usuário [86].
-        return 86;
+        // Qualquer sessão abre o próprio cadastro. O item Configuração > Usuário [86] saiu do menu,
+        // e a conta 63 continua fora pela Regras::pertence.
+        return null;
     }
 
     public function titulo(): string
@@ -33,6 +34,39 @@ final class Tela extends Base
     public function registro(Contexto $contexto): ?string
     {
         return (string) $contexto->usuario;
+    }
+
+    /**
+     * O nome de quem está na sessão, com o login. A janela do shell leva o título ao flutuante
+     * depois de gravar. Sem nome, o título é o login.
+     */
+    public function cabecalho(Contexto $contexto, array $valores, ?string $acaoId): array
+    {
+        $login = (string) ($valores['C007_Login'] ?? '');
+        $nome = trim((string) ($valores['C007_Nome'] ?? ''));
+        return array(
+            'titulo' => $nome !== '' ? $nome : $login,
+            'resumo' => array(array('rotulo' => 'Login', 'valor' => $login)),
+            'selos' => array(),
+        );
+    }
+
+    /**
+     * sessao: o login e o nome de quem está na sessão, para o cabeçalho do flutuante do shell.
+     * A conta 63 não pertence a esta tela e não recebe resposta.
+     */
+    public function consulta(string $nome, Contexto $contexto, array $dados): ?array
+    {
+        $registro = (string) $contexto->usuario;
+        if ($nome !== 'sessao' || !$this->regras()->pertence($contexto, $registro) || $contexto->banco === null) {
+            return null;
+        }
+        $linhas = $contexto->banco->consultar('SELECT C007_Login, C007_Nome FROM C007 WHERE C007_Id = ?', array($registro));
+        $linha = is_array($linhas) && isset($linhas[0]) && is_array($linhas[0]) ? $linhas[0] : null;
+        if ($linha === null) {
+            return null;
+        }
+        return array('login' => (string) ($linha['C007_Login'] ?? ''), 'nome' => trim((string) ($linha['C007_Nome'] ?? '')));
     }
 
     public function comandos(Contexto $contexto, ?string $acaoId): array

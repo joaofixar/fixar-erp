@@ -35,6 +35,13 @@ foreach ($entradas as $entrada) {
     $vistas[$chave] = true;
 }
 
+// O cadastro de quem está na sessão abre pelo flutuante do shell (ADR 0033): nenhuma entrada leva
+// à tela cad/usuario, então ele também não aparece na paleta, que lista o menu.
+exigir(
+    array_filter($entradas, static fn ($e) => ($e['tela'] ?? '') === 'cad/usuario') === array(),
+    'o cadastro do próprio usuário saiu do menu'
+);
+
 // O filtro: c029 (uma, ou qualquer de uma lista), alçada e usuário; sem c029, aparece sempre.
 $teste = array(
     array('grupo' => 'A', 'nome' => 'Sempre', 'legado' => 'a();'),

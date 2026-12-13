@@ -1,27 +1,48 @@
-// O menu do usuário no topo (user nav): quem está na sessão, Meu usuário, o tema e a
-// densidade em switch na mesma linha, e Sair no fim. O tema fica neste navegador;
-// a densidade continua gravando o passo pelo Hardness.
+// O flutuante do usuário no topo e a janela do usuário (ADR 0033). O flutuante mostra quem
+// está na sessão (o nome e o perfil), o item Usuário, o tema e a densidade em switch na mesma
+// linha, e Sair no fim. O item Usuário abre a janela do shell, solta da aba, com a ficha do
+// próprio cadastro (cad/usuario) montada pelo pacote das telas.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { test } from "node:test";
+import { afterEach, test } from "node:test";
 import { carregarJsdom } from "./apoio/dependencias.mjs";
 import { instalarMenu } from "./apoio/menu-do-shell.mjs";
 
 const JSDOM = carregarJsdom();
 const fonte = readFileSync(new URL("../backend/publico/shell.js", import.meta.url), "utf8");
 
-function pagina({ temMeuUsuario = true, tema = "" } = {}) {
+// Um popup aberto mantém o laço de animação vivo: a página fecha no fim de cada teste, mesmo
+// quando uma conferência falha no meio.
+const abertas = [];
+afterEach(() => {
+  for (const window of abertas.splice(0)) window.close();
+});
+
+const NO_DA_FICHA = '<div data-fx-tela="/fx/cad/usuario/" data-fx-ficha="7"></div>';
+
+function pagina({ tema = "", nome = "Val Souza", troca = false } = {}) {
   const dom = new JSDOM(
     '<!DOCTYPE html><html><head><meta name="fx-empresa-nome" content="Empresa de validação"></head>' +
       '<body data-fx-passo="12"><div id="topo"></div><div id="desktop"></div>' +
       '<div id="footer"><div><span id="campoUsuario"><span>val</span></span>Diretor | val | <font title="banco">banco</font></div></div>' +
+      (troca ? '<select id="selecionaUsuario"><option value="7" selected>val</option><option value="8">ana</option></select>' : "") +
       "</body></html>",
     { url: "http://localhost/erp", runScripts: "outside-only" },
   );
   const window = dom.window;
+  abertas.push(window);
   if (tema) window.localStorage.setItem("fx-tema", tema);
   window.jQuery = function () {
     return { each() {}, unbind() {}, data: () => undefined };
+  };
+  // A troca do Hardness: um pedido, e a página nova na resposta.
+  window.trocas = [];
+  window.jQuery.ajax = function (opcoes) {
+    opcoes.success("");
+  };
+  window.changeUsuarioAtual = function (select) {
+    window.trocas.push(select.value);
+    window.jQuery.ajax({ success() {} });
   };
   window.abrirJanela = function () {};
   window.g = { empresaAtual: "1", oneWindow: "0", tamanhosJanelas: {} };
@@ -30,9 +51,36 @@ function pagina({ temMeuUsuario = true, tema = "" } = {}) {
   window.divIdRootAberto = () => "aberta";
   window.passos = [];
   window.alterarTamanhoFonte = (passo) => window.passos.push(passo);
-  const entradas = [{ nome: "Usuários/Perfis", tela: "cad/usuarios" }];
-  if (temMeuUsuario) entradas.push({ nome: "Usuário", tela: "cad/usuario" });
-  instalarMenu(window, { grupos: [{ nome: "Configuração", entradas }] });
+  // O menu não tem mais o cadastro do próprio usuário: só a ficha dos outros.
+  instalarMenu(window, { grupos: [{ nome: "Configuração", entradas: [{ nome: "Usuários/Perfis", tela: "cad/usuarios" }] }] });
+  const doMenu = window.fetch;
+  window.pedidos = [];
+  window.fetch = (url, opcoes) => {
+    const endereco = String(url);
+    window.pedidos.push(endereco);
+    if (endereco === "/fx/cad/usuario/consulta/sessao/") {
+      return Promise.resolve({ ok: true, json: () => Promise.resolve({ login: "val", nome }) });
+    }
+    if (endereco === "/fx/cad/usuario/") {
+      return Promise.resolve({ ok: true, text: () => Promise.resolve(NO_DA_FICHA) });
+    }
+    return doMenu(url, opcoes);
+  };
+  // O pacote das telas já está na página: o shell usa este em vez de pedir o /fx/telas.js.
+  window.montadas = [];
+  window.desmontadas = [];
+  window.segura = false;
+  window.fxTelas = {
+    montar(no, desktop) {
+      window.montadas.push({ no, desktop });
+    },
+    desmontar(no) {
+      window.desmontadas.push(no);
+    },
+    retomar() {},
+    seguraFechamento: () => window.segura,
+    alterada: () => window.segura,
+  };
   window.eval(fonte);
   return window;
 }
@@ -57,36 +105,129 @@ async function abrirMenu(window) {
   return menu;
 }
 
-test("o menu mostra quem está, Meu usuário, tema, densidade e Sair, nessa ordem", async () => {
-  const window = pagina();
-  const menu = await abrirMenu(window);
-  const textos = [...menu.querySelectorAll("p")].map((p) => p.textContent.trim());
-  assert.deepEqual(textos.slice(0, 2), ["val", "Diretor"]);
-  const itens = [...menu.querySelectorAll("[role=menuitem]")].map(
-    (item) => item.getAttribute("aria-label") || item.textContent.trim(),
-  );
-  assert.deepEqual(itens, ["Meu usuário", "Tema: Do sistema", "Densidade: Pequeno", "Sair"]);
-  const passos = [...menu.querySelectorAll("[data-fx-passo]")].map((item) => item.textContent.trim());
-  assert.deepEqual(passos, ["Pequeno", "Médio", "Grande"]);
-  window.close();
-});
+const janela = (window) => window.document.querySelector("[data-fx-janela-usuario]");
 
-test("sem a tela do usuário no perfil, o menu não mostra Meu usuário", async () => {
-  const window = pagina({ temMeuUsuario: false });
-  const menu = await abrirMenu(window);
-  assert.equal(menu.querySelector("[data-fx-meu-usuario]"), null);
-  window.close();
-});
-
-test("Meu usuário abre a tela do usuário numa aba e fecha o menu", async () => {
-  const window = pagina();
+async function abrirJanela(window) {
   const menu = await abrirMenu(window);
   clicar(window, menu.querySelector("[data-fx-meu-usuario]"));
   await esperar();
-  const abas = [...window.document.querySelectorAll("#fx-faixa [role=tab]")].map((aba) => aba.textContent.trim());
-  assert.deepEqual(abas, ["Usuário"]);
-  assert.equal(window.document.querySelector('[data-fx-pop][aria-label="Usuário"]'), null, "o menu ficou aberto");
-  window.close();
+  await esperar();
+  assert.ok(janela(window), "a janela do usuário não abriu");
+  return janela(window);
+}
+
+function tecla(window, alvo, key) {
+  alvo.dispatchEvent(new window.KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }));
+}
+
+test("o menu mostra o nome e o perfil, Usuário, tema, densidade e Sair, nessa ordem", async () => {
+  const window = pagina();
+  const menu = await abrirMenu(window);
+  const textos = [...menu.querySelectorAll("p")].map((p) => p.textContent.trim());
+  assert.deepEqual(textos.slice(0, 2), ["Val Souza", "Diretor"]);
+  const itens = [...menu.querySelectorAll("[role=menuitem]")].map(
+    (item) => item.getAttribute("aria-label") || item.textContent.trim(),
+  );
+  assert.deepEqual(itens, ["Usuário", "Tema: Do sistema", "Densidade: Pequeno", "Sair"]);
+  const passos = [...menu.querySelectorAll("[data-fx-passo]")].map((item) => item.textContent.trim());
+  assert.deepEqual(passos, ["Pequeno", "Médio", "Grande"]);
+});
+
+test("sem nome gravado, o flutuante mostra o login; o botão do topo mostra a inicial e o login", async () => {
+  const window = pagina({ nome: "" });
+  const menu = await abrirMenu(window);
+  assert.equal(menu.querySelector("p").textContent.trim(), "val");
+  const botao = window.document.querySelector("[data-fx-avatar]");
+  assert.equal(botao.textContent.replace(/\s+/g, ""), "Vval");
+});
+
+test("o item Usuário fecha o menu e abre a janela com a ficha de quem está na sessão, sem aba", async () => {
+  const window = pagina();
+  const doc = window.document;
+  const aberta = await abrirJanela(window);
+  assert.equal(doc.querySelector('[data-fx-pop][aria-label="Usuário"]'), null, "o menu ficou aberto");
+  assert.equal(aberta.getAttribute("role"), "dialog");
+  assert.equal(aberta.getAttribute("aria-label"), "Usuário");
+  assert.deepEqual([...doc.querySelectorAll("#fx-faixa [role=tab]")], [], "a janela virou aba");
+  assert.equal(window.montadas.length, 1);
+  const { no } = window.montadas[0];
+  assert.ok(aberta.contains(no), "a ficha não foi montada dentro da janela");
+  assert.equal(no.getAttribute("data-fx-tela"), "/fx/cad/usuario/");
+  assert.equal(no.getAttribute("data-fx-ficha"), "7");
+});
+
+test("abrir Usuário de novo traz a janela que já está aberta", async () => {
+  const window = pagina();
+  await abrirJanela(window);
+  await abrirJanela(window);
+  assert.equal(window.document.querySelectorAll("[data-fx-janela-usuario]").length, 1);
+  assert.equal(window.montadas.length, 1, "a ficha foi montada duas vezes");
+});
+
+test("a janela permanece quando a aba visível muda", async () => {
+  const window = pagina();
+  const doc = window.document;
+  await abrirJanela(window);
+  clicar(window, doc.querySelector('#fx-menu [data-fx-grupo-titulo="configuracao"]'));
+  await esperar();
+  clicar(window, doc.querySelector('#fx-menu [data-fx-tela="cad/usuarios"]'));
+  await esperar();
+  await esperar();
+  assert.deepEqual([...doc.querySelectorAll("#fx-faixa [role=tab]")].map((aba) => aba.textContent.trim()), ["Usuários/Perfis"]);
+  assert.ok(janela(window), "trocar de aba fechou a janela");
+  clicar(window, doc.querySelector("[data-fx-inicio]"));
+  await esperar();
+  assert.ok(janela(window), "voltar ao Início fechou a janela");
+});
+
+test("sem alteração pendente, Fechar e Esc fecham na hora", async () => {
+  const window = pagina();
+  let aberta = await abrirJanela(window);
+  clicar(window, aberta.querySelector("[data-fx-janela-fechar]"));
+  await esperar();
+  assert.equal(janela(window), null, "o Fechar não fechou");
+  assert.equal(window.desmontadas.length, 1, "a ficha não foi desmontada");
+  aberta = await abrirJanela(window);
+  tecla(window, aberta, "Escape");
+  await esperar();
+  assert.equal(janela(window), null, "o Esc não fechou");
+});
+
+test("com alteração pendente, Fechar e Esc deixam a ficha perguntar, e descartar fecha", async () => {
+  const window = pagina();
+  const aberta = await abrirJanela(window);
+  window.segura = true;
+  clicar(window, aberta.querySelector("[data-fx-janela-fechar]"));
+  await esperar();
+  assert.ok(janela(window), "o Fechar descartou sem perguntar");
+  tecla(window, aberta, "Escape");
+  await esperar();
+  assert.ok(janela(window), "o Esc descartou sem perguntar");
+  // Descartar e fechar, na pergunta da ficha, pede o fechamento ao hóspede.
+  const { no, desktop } = window.montadas[0];
+  desktop.fechar(no);
+  await esperar();
+  assert.equal(janela(window), null, "descartar não fechou a janela");
+});
+
+test("o Esc que nasce numa janela de dentro da ficha não fecha a janela do usuário", async () => {
+  const window = pagina();
+  await abrirJanela(window);
+  const { no } = window.montadas[0];
+  no.innerHTML = '<div role="dialog" aria-label="Alterar senha"><input id="atual"></div>';
+  tecla(window, window.document.getElementById("atual"), "Escape");
+  await esperar();
+  assert.ok(janela(window), "o Esc da janela do comando fechou a do usuário");
+});
+
+test("gravar o nome na janela troca o nome do flutuante", async () => {
+  const window = pagina();
+  await abrirJanela(window);
+  const { no, desktop } = window.montadas[0];
+  desktop.identificar(no, "7", "Valéria Souza");
+  await esperar();
+  const menu = await abrirMenu(window);
+  assert.equal(menu.querySelector("p").textContent.trim(), "Valéria Souza");
 });
 
 test("o switch do tema troca o tema na hora, grava no navegador e o menu fica aberto", async () => {
@@ -104,13 +245,11 @@ test("o switch do tema troca o tema na hora, grava no navegador e o menu fica ab
   await esperar();
   assert.equal(window.localStorage.getItem("fx-tema"), "");
   assert.equal(doc.documentElement.getAttribute("data-fx-tema"), "claro");
-  window.close();
 });
 
 test("o tema gravado vale ao carregar", () => {
   const window = pagina({ tema: "escuro" });
   assert.equal(window.document.documentElement.getAttribute("data-fx-tema"), "escuro");
-  window.close();
 });
 
 test("as setas para os lados trocam a opção da linha realçada", async () => {
@@ -125,7 +264,6 @@ test("as setas para os lados trocam a opção da linha realçada", async () => {
   densidade.dispatchEvent(new window.KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true, cancelable: true }));
   await esperar();
   assert.deepEqual(window.passos, ["13"]);
-  window.close();
 });
 
 test("o switch da densidade grava o passo pelo Hardness", async () => {
@@ -135,5 +273,37 @@ test("o switch da densidade grava o passo pelo Hardness", async () => {
   clicar(window, menu.querySelector('[data-fx-passo="14"]'));
   await esperar();
   assert.deepEqual(window.passos, ["14"]);
-  window.close();
+});
+
+async function trocarParaAna(window) {
+  const doc = window.document;
+  clicar(window, doc.querySelector("[data-fx-trocar]"));
+  await esperar();
+  clicar(window, doc.querySelector('[data-fx-pop] [data-fx-usuario-item="8"]'));
+  await esperar();
+}
+
+test("a troca de usuário fecha a janela, que depois dela seria de outra pessoa", async () => {
+  const window = pagina({ troca: true });
+  await abrirJanela(window);
+  await trocarParaAna(window);
+  assert.deepEqual(window.trocas, ["8"]);
+  assert.equal(janela(window), null, "a janela ficou aberta depois da troca");
+  assert.equal(window.desmontadas.length, 1, "a ficha não foi desmontada");
+});
+
+test("com alteração pendente na janela, a troca de usuário pergunta antes e cita a janela", async () => {
+  const window = pagina({ troca: true });
+  const doc = window.document;
+  await abrirJanela(window);
+  window.segura = true;
+  await trocarParaAna(window);
+  const pergunta = doc.querySelector("[role=alertdialog]");
+  assert.ok(pergunta, "a troca não perguntou");
+  assert.deepEqual([...pergunta.querySelectorAll("li")].map((item) => item.textContent.trim()), ["Usuário"]);
+  assert.deepEqual(window.trocas, [], "trocou antes da resposta");
+  clicar(window, pergunta.querySelector("[data-fx-pergunta-confirmar]"));
+  await esperar();
+  assert.deepEqual(window.trocas, ["8"]);
+  assert.equal(janela(window), null, "a janela ficou aberta depois da troca");
 });

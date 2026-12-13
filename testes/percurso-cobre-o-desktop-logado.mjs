@@ -545,9 +545,12 @@ try {
   await pagina.locator("[data-fx-avatar]").click();
   const menuUsuario = pagina.getByRole("menu", { name: "Usuário" });
   await menuUsuario.waitFor();
-  const login = (await menuUsuario.locator("p").nth(0).innerText()).trim();
+  // O botão fechado é a inicial e o login; o flutuante abre com o nome e o perfil desta empresa.
+  const botaoDoAvatar = (await pagina.locator("[data-fx-avatar]").innerText()).replace(/\s+/g, " ").trim();
+  assert.ok(botaoDoAvatar.toLowerCase().endsWith(usuario.toLowerCase()), "o botão do topo não mostra o login: " + botaoDoAvatar);
+  const nomeNoMenu = (await menuUsuario.locator("p").nth(0).innerText()).trim();
   const perfil = (await menuUsuario.locator("p").nth(1).innerText()).trim();
-  assert.equal(login.toLowerCase(), usuario.toLowerCase());
+  assert.ok(nomeNoMenu, "o menu do avatar não mostrou o nome");
   assert.ok(perfil, "o menu do avatar não mostrou o perfil");
   const permiteTroca = (await pagina.locator("#selecionaUsuario option").count()) > 0;
   const trocas = await pagina.locator("[data-fx-usuario-item]").count();
@@ -603,6 +606,47 @@ try {
     passoOriginal,
     { timeout: 45000 },
   );
+
+  dizer("A janela do usuário");
+  assert.equal(await pagina.locator('#fx-menu [data-fx-tela="cad/usuario"]').count(), 0, "o cadastro do usuário continua no menu");
+  await pagina.locator("[data-fx-avatar]").click();
+  await pagina.getByRole("menu", { name: "Usuário" }).locator("[data-fx-meu-usuario]").click();
+  const janelaDoUsuario = pagina.locator("[data-fx-janela-usuario]");
+  const campoNome = janelaDoUsuario.locator("[data-fx-campo='C007_Nome'] input");
+  await campoNome.waitFor();
+  assert.equal(await pagina.getByRole("menu", { name: "Usuário" }).count(), 0, "o flutuante ficou por cima da janela");
+  assert.deepEqual(await titulos(), [], "a janela do usuário virou aba");
+  assert.notEqual(await janelaDoUsuario.locator("[data-fx-campo='C007_Login'] input").getAttribute("readonly"), null, "o login ficou editável");
+  // Trocar de aba não fecha a janela, e ela fica por cima do diálogo do legado.
+  await (await item("Empresas")).click();
+  await pagina.locator("#fx-faixa [role=tab]", { hasText: "Empresas" }).waitFor();
+  await pagina.locator(".ui-dialog.noBorder:visible").first().waitFor();
+  const caixa = await janelaDoUsuario.boundingBox();
+  assert.ok(caixa, "trocar de aba fechou a janela do usuário");
+  assert.ok(
+    await pagina.evaluate(
+      ([x, y]) => !!document.elementFromPoint(x, y)?.closest("[data-fx-janela-usuario]"),
+      [caixa.x + caixa.width / 2, caixa.y + caixa.height / 2],
+    ),
+    "o diálogo do legado cobriu a janela do usuário",
+  );
+  // Gravar pelo atalho não fecha e confirma; Esc com alteração pendente pergunta antes.
+  const nomeGravado = await campoNome.inputValue();
+  await campoNome.fill(nomeGravado + " Percurso");
+  await pagina.keyboard.press("Escape");
+  await janelaDoUsuario.getByText("Há alterações não gravadas.").waitFor();
+  await janelaDoUsuario.getByRole("button", { name: "Continuar editando" }).click();
+  await campoNome.focus();
+  await pagina.keyboard.press("Control+s");
+  await janelaDoUsuario.getByText(/Gravado às/).waitFor();
+  assert.equal(await janelaDoUsuario.count(), 1, "gravar fechou a janela");
+  await campoNome.fill(nomeGravado);
+  await pagina.keyboard.press("Control+s");
+  await janelaDoUsuario.getByText(/Gravado às/).waitFor();
+  await pagina.keyboard.press("Escape");
+  await janelaDoUsuario.waitFor({ state: "detached" });
+  await pagina.locator("#fx-faixa [aria-label='Fechar Empresas']").click();
+  await pagina.locator("#fx-faixa [role=tab]", { hasText: "Empresas" }).waitFor({ state: "detached" });
 
   dizer("O sino e o Apps do topo");
   await pagina.locator("[data-fx-sino]").click();

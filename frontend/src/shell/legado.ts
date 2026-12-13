@@ -13,6 +13,7 @@
 import { abrirAba, estado, fecharPops, fecharTodas, ganchos, indiceDaAba, mudou, perguntar, type Conta } from "./estado";
 import { entradaDaRaiz, entradaDaTela, gruposDoMenu, TELA_DO_MENU } from "./menu";
 import { abasAlteradas, abrirTelaDoMenu } from "./telas";
+import { carregarSessao, janelaAlterada } from "./usuario";
 
 function jq(): JQueryStatic {
   return window.jQuery as JQueryStatic;
@@ -601,6 +602,8 @@ function depoisDaTroca(html: string): void {
   aplicarMiolo();
   atualizarTrabalho();
   medirArea();
+  // Na troca de usuário a pessoa da sessão é outra.
+  void carregarSessao();
 }
 
 // A troca do Hardness faz um pedido e trata a resposta sozinha. O shell entra no sucesso
@@ -633,7 +636,8 @@ function executarTroca(seletor: HTMLSelectElement, nomeDaTroca: Troca, id: strin
 
 function trocar(selectId: string, nomeDaTroca: Troca, id: string): void {
   const seletor = select(selectId);
-  const alteradas = abasAlteradas();
+  // A janela do usuário também fecha na troca: o que não foi gravado nela entra na pergunta.
+  const alteradas = [...abasAlteradas(), ...janelaAlterada()];
   if (!seletor || typeof window[nomeDaTroca] !== "function" || !window.jQuery || String(seletor.value) === id || !alteradas.length) {
     fecharPops();
     if (seletor && typeof window[nomeDaTroca] === "function" && window.jQuery && String(seletor.value) !== id) {

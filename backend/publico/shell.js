@@ -37735,6 +37735,12 @@
     menuPronto: false,
     paleta: { aberta: false, filtro: "" },
     pergunta: null,
+    /**
+     * Quem está na sessão, além do que o legado escreve na página, e a janela do próprio
+     * cadastro (ADR 0033). A janela é do shell: não pertence a aba nenhuma e fica até a pessoa
+     * fechar. `vez` sobe a cada pedido de abrir, para a janela que já está aberta vir à frente.
+     */
+    usuario: { nome: "", janela: false, vez: 0 },
     /** Sobe a cada mudança que o chrome precisa pintar. */
     revisao: 0
   };
@@ -37826,6 +37832,7 @@
     estado.abas = [];
     estado.visivel = null;
     estado.pop = null;
+    estado.usuario.janela = false;
     mudou();
   }
   function soltarAba(destino2) {
@@ -37925,6 +37932,23 @@
   function alternarPaleta() {
     if (estado.paleta.aberta) fecharPaleta();
     else abrirPaleta();
+  }
+  function abrirJanelaDoUsuario() {
+    soltarOutros();
+    estado.pop = null;
+    estado.usuario.janela = true;
+    estado.usuario.vez += 1;
+    mudou();
+  }
+  function esconderJanelaDoUsuario() {
+    if (!estado.usuario.janela) return;
+    estado.usuario.janela = false;
+    mudou();
+  }
+  function nomearUsuario(nome) {
+    if (estado.usuario.nome === nome) return;
+    estado.usuario.nome = nome;
+    mudou();
   }
   function perguntar(pergunta) {
     estado.pergunta = pergunta;
@@ -38083,6 +38107,76 @@
         for (const no of novas) no.textContent = erro instanceof Error ? erro.message : FALHA_DE_CARGA;
       }
     );
+  }
+
+  // src/shell/usuario.ts
+  var ROTA = "/fx/cad/usuario/";
+  var TITULO = "Usuário";
+  var FALHA = "Não foi possível abrir o cadastro. Feche a janela e abra de novo.";
+  var montado = null;
+  async function carregarSessao() {
+    try {
+      const resposta = await fetch(ROTA + "consulta/sessao/", { credentials: "same-origin", headers: { Accept: "application/json" } });
+      if (!resposta.ok) return;
+      const dados = await resposta.json();
+      nomearUsuario(typeof dados.nome === "string" ? dados.nome.trim() : "");
+    } catch {
+    }
+  }
+  var desktop2 = {
+    // A ficha do próprio cadastro não abre outro registro.
+    abrirFicha() {
+    },
+    // O título da ficha é o nome gravado (ou o login, sem nome): o flutuante acompanha.
+    identificar(_no, _chave, titulo) {
+      if (titulo) nomearUsuario(titulo);
+    },
+    // A ficha já perguntou, ou não tinha o que perder.
+    fechar() {
+      fecharJanelaDoUsuario(true);
+    }
+  };
+  function montarJanelaDoUsuario(corpo) {
+    let vivo = true;
+    void (async () => {
+      let html = "";
+      try {
+        const resposta = await fetch(ROTA, { credentials: "same-origin" });
+        if (resposta.ok) html = await resposta.text();
+      } catch {
+      }
+      if (!vivo) return;
+      corpo.innerHTML = html.includes("data-fx-tela") ? html : "";
+      const no = corpo.querySelector("[data-fx-tela]");
+      if (!no) {
+        corpo.textContent = FALHA;
+        return;
+      }
+      no.setAttribute("data-fx-montada", "");
+      no.className = "tw:h-full";
+      try {
+        const telas = await carregar();
+        if (!vivo || !no.isConnected) return;
+        montado = no;
+        telas.montar(no, desktop2);
+      } catch (erro) {
+        if (vivo) no.textContent = erro instanceof Error ? erro.message : FALHA;
+      }
+    })();
+    return () => {
+      vivo = false;
+      const no = montado;
+      montado = null;
+      if (no) window.fxTelas?.desmontar(no);
+      corpo.replaceChildren();
+    };
+  }
+  function fecharJanelaDoUsuario(decidido = false) {
+    if (!decidido && montado && window.fxTelas?.seguraFechamento(montado)) return;
+    esconderJanelaDoUsuario();
+  }
+  function janelaAlterada() {
+    return estado.usuario.janela && montado && window.fxTelas?.alterada(montado) ? [{ raiz: "fx-usuario", titulo: TITULO }] : [];
   }
 
   // src/shell/AppShell.tsx
@@ -38596,7 +38690,6 @@
     const apps = grupoApps();
     const loja = entradaDaLoja();
     const grupo = grupoDaChave(estado.grupoDoPop);
-    const meuUsuario = entradaDaTela("cad/usuario");
     return /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)(import_jsx_runtime13.Fragment, { children: [
       /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(Flutuante, { pop: "empresa", ancora: "[data-fx-empresa]", rotulo: "Empresas", largura: "tw:w-72", align: "start", children: /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)(MenuRadioGroup, { value: conta2.empresaAtual, onValueChange: (id) => ganchos.trocarEmpresa(id), children: [
         /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(MenuGroupLabel, { className: ROTULO_DO_MENU, children: "Empresas" }),
@@ -38614,17 +38707,15 @@
         /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("div", { className: "tw:flex tw:items-center tw:gap-3 tw:px-2 tw:pt-1.5 tw:pb-2", children: [
           /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(Inicial, { login: conta2.login, grande: true }),
           /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("div", { className: "tw:min-w-0", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("p", { className: "tw:m-0 tw:truncate tw:text-cromado-titulo tw:font-semibold tw:text-ink", children: conta2.login }),
+            /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("p", { className: "tw:m-0 tw:truncate tw:text-cromado-titulo tw:font-semibold tw:text-ink", children: estado.usuario.nome || conta2.login }),
             /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("p", { className: "tw:m-0 tw:truncate tw:text-muted", children: conta2.perfil })
           ] })
         ] }),
-        meuUsuario ? /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)(import_jsx_runtime13.Fragment, { children: [
-          /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(MenuSeparator, { className: SEPARADOR }),
-          /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)(MenuItem, { "data-fx-meu-usuario": "", className: ITEM_DO_MENU, onSelect: (evento) => escolher(meuUsuario, evento), children: [
-            /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(MenuItemIcon, { children: /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(UserRound, { size: 16, "aria-hidden": "true", className: "tw:text-muted" }) }),
-            /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("span", { children: "Meu usuário" })
-          ] })
-        ] }) : null,
+        /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(MenuSeparator, { className: SEPARADOR }),
+        /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)(MenuItem, { "data-fx-meu-usuario": "", className: ITEM_DO_MENU, onSelect: abrirJanelaDoUsuario, children: [
+          /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(MenuItemIcon, { children: /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(UserRound, { size: 16, "aria-hidden": "true", className: "tw:text-muted" }) }),
+          /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("span", { children: "Usuário" })
+        ] }),
         /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(MenuSeparator, { className: SEPARADOR }),
         /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(
           Preferencia,
@@ -38863,6 +38954,70 @@
       }
     );
   }
+  var EDITAVEL_DA_JANELA = "input:not([type='hidden']):not([readonly]):not([disabled]), textarea:not([readonly])";
+  function JanelaDoUsuario() {
+    const { janela: aberta, vez } = estado.usuario;
+    const quadro = (0, import_react6.useRef)(null);
+    const corpo = (0, import_react6.useRef)(null);
+    const [, setMedida] = (0, import_react6.useState)(0);
+    (0, import_react6.useEffect)(() => {
+      const medir = () => setMedida((n) => n + 1);
+      window.addEventListener("resize", medir);
+      return () => window.removeEventListener("resize", medir);
+    }, []);
+    (0, import_react6.useEffect)(() => {
+      if (!aberta || !corpo.current) return;
+      return montarJanelaDoUsuario(corpo.current);
+    }, [aberta]);
+    (0, import_react6.useEffect)(() => {
+      const janela = quadro.current;
+      if (!aberta || !janela || janela.contains(document.activeElement)) return;
+      (janela.querySelector(EDITAVEL_DA_JANELA) ?? janela).focus({ preventScroll: true });
+    }, [aberta, vez]);
+    if (!aberta) return null;
+    const conta2 = ganchos.conta();
+    const area = document.getElementById("fx-area")?.getBoundingClientRect();
+    const posicao = area ? {
+      top: area.top + 12 + "px",
+      left: area.left + area.width / 2 + "px",
+      width: Math.max(320, Math.min(760, area.width - 24)) + "px",
+      height: Math.max(240, Math.min(720, area.height - 24)) + "px",
+      transform: "translateX(-50%)"
+    } : void 0;
+    return (0, import_react_dom2.createPortal)(
+      /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)(
+        "section",
+        {
+          ref: quadro,
+          role: "dialog",
+          "aria-modal": "false",
+          "aria-label": "Usuário",
+          "data-fx-janela-usuario": "",
+          "data-fx-react": "",
+          tabIndex: -1,
+          style: posicao,
+          className: "tw:fixed tw:z-1000 tw:flex tw:flex-col tw:overflow-hidden tw:rounded-xl tw:border tw:border-solid tw:border-line tw:bg-paper tw:font-sans tw:text-cromado tw:text-ink tw:shadow-flutuante tw:outline-none",
+          onKeyDown: (evento) => {
+            if (evento.key !== "Escape" || evento.defaultPrevented) return;
+            const alvo = evento.target;
+            if (alvo.closest?.("[role='dialog'], [role='alertdialog']") !== quadro.current) return;
+            evento.preventDefault();
+            evento.stopPropagation();
+            fecharJanelaDoUsuario();
+          },
+          children: [
+            /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("header", { className: "tw:flex tw:h-11 tw:shrink-0 tw:items-center tw:gap-2.5 tw:border-0 tw:border-b tw:border-solid tw:border-line tw:bg-header tw:pl-3 tw:pr-1.5", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(Inicial, { login: conta2.login }),
+              /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("h2", { className: "tw:m-0 tw:min-w-0 tw:flex-1 tw:truncate tw:text-cromado-titulo tw:font-semibold", children: "Usuário" }),
+              /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(BotaoDeIcone, { rotulo: "Fechar", "data-fx-janela-fechar": "", onClick: () => fecharJanelaDoUsuario(), children: /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(X, { size: 16, "aria-hidden": "true" }) })
+            ] }),
+            /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("div", { ref: corpo, className: "tw:min-h-0 tw:flex-1 tw:bg-canvas" })
+          ]
+        }
+      ),
+      document.body
+    );
+  }
   function aoTecla(evento) {
     if (estado.pergunta) return;
     if (evento.ctrlKey && !evento.metaKey && !evento.altKey && !evento.shiftKey && evento.key?.toLowerCase() === "k") {
@@ -38908,7 +39063,8 @@
       ] }),
       /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(Flutuantes, {}),
       /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(Paleta, {}),
-      /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(Pergunta, {})
+      /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(Pergunta, {}),
+      /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(JanelaDoUsuario, {})
     ] });
   }
 
@@ -39002,14 +39158,14 @@
     window.desktopUpFull = window.desktopUp;
     window.desktopWidth = Math.round(rect.right);
     window.desktopHeight = Math.round(rect.height);
-    const desktop2 = document.getElementById("desktop");
-    if (!desktop2) return;
-    desktop2.style.position = "fixed";
-    desktop2.style.top = rect.top + "px";
-    desktop2.style.left = rect.left + "px";
-    desktop2.style.width = rect.width + "px";
-    desktop2.style.height = rect.height + "px";
-    desktop2.style.margin = "0";
+    const desktop3 = document.getElementById("desktop");
+    if (!desktop3) return;
+    desktop3.style.position = "fixed";
+    desktop3.style.top = rect.top + "px";
+    desktop3.style.left = rect.left + "px";
+    desktop3.style.width = rect.width + "px";
+    desktop3.style.height = rect.height + "px";
+    desktop3.style.margin = "0";
   }
   function conteudosDaRaiz(raiz) {
     const lista = [];
@@ -39084,7 +39240,7 @@
   var RAIZ = 1;
   var PAI = 2;
   var ID = 3;
-  var TITULO = 4;
+  var TITULO2 = 4;
   var URL_DA_TELA = 6;
   var TAMANHO = 8;
   var TAMANHO_MINIMO = 9;
@@ -39135,7 +39291,7 @@
   function aoAbrirJanela(...argumentos) {
     const original = abrirOriginal;
     let raiz = argumentos[RAIZ];
-    let titulo = argumentos[TITULO];
+    let titulo = argumentos[TITULO2];
     const tamanho = argumentos[TAMANHO];
     let posicao = argumentos[POSICAO];
     const evento = argumentos[0];
@@ -39186,21 +39342,21 @@
     const rodar = new Function("event", codigo);
     rodar({ ctrlKey: evento.ctrlKey });
   }
-  function blocoCertificado(desktop2) {
-    for (const img of Array.from(desktop2.getElementsByTagName("img"))) {
+  function blocoCertificado(desktop3) {
+    for (const img of Array.from(desktop3.getElementsByTagName("img"))) {
       if (!(img.getAttribute("src") || "").includes("certificadoDigital")) continue;
       const card = img.parentElement;
-      return card && card !== desktop2 ? card : null;
+      return card && card !== desktop3 ? card : null;
     }
     return null;
   }
   function montarTrabalho() {
-    const desktop2 = document.getElementById("desktop");
-    if (!desktop2 || document.getElementById("fx-trabalho")) return;
-    const certificado = blocoCertificado(desktop2);
-    const avisos = Array.from(desktop2.querySelectorAll("[data-fx-aviso]"));
+    const desktop3 = document.getElementById("desktop");
+    if (!desktop3 || document.getElementById("fx-trabalho")) return;
+    const certificado = blocoCertificado(desktop3);
+    const avisos = Array.from(desktop3.querySelectorAll("[data-fx-aviso]"));
     const data = (nota) => nota.querySelector("time")?.getAttribute("datetime") || "";
-    const notas = Array.from(desktop2.querySelectorAll("[data-fx-nota]")).sort((a, b) => {
+    const notas = Array.from(desktop3.querySelectorAll("[data-fx-nota]")).sort((a, b) => {
       const da = data(a);
       const db = data(b);
       if (da === db) return 0;
@@ -39217,8 +39373,8 @@
       for (const midia of Array.from(nota.querySelectorAll("video, iframe"))) midia.remove();
       trabalho.appendChild(nota);
     }
-    desktop2.appendChild(trabalho);
-    for (const filho of Array.from(desktop2.children)) {
+    desktop3.appendChild(trabalho);
+    for (const filho of Array.from(desktop3.children)) {
       if (filho === trabalho || filho.classList?.contains("ui-dialog")) continue;
       filho.hidden = true;
     }
@@ -39373,6 +39529,7 @@
     aplicarMiolo();
     atualizarTrabalho();
     medirArea();
+    void carregarSessao();
   }
   function executarTroca(seletor, nomeDaTroca, id) {
     const troca = window[nomeDaTroca];
@@ -39401,7 +39558,7 @@
   }
   function trocar(selectId, nomeDaTroca, id) {
     const seletor = select(selectId);
-    const alteradas = abasAlteradas();
+    const alteradas = [...abasAlteradas(), ...janelaAlterada()];
     if (!seletor || typeof window[nomeDaTroca] !== "function" || !window.jQuery || String(seletor.value) === id || !alteradas.length) {
       fecharPops();
       if (seletor && typeof window[nomeDaTroca] === "function" && window.jQuery && String(seletor.value) !== id) {
@@ -39780,6 +39937,7 @@
       (0, import_client.createRoot)(raiz).render((0, import_react7.createElement)(AppShell, { raiz }));
     });
     void carregarMenu();
+    void carregarSessao();
     ligarLegado();
     observarMiolo();
   }

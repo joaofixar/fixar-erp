@@ -110,8 +110,8 @@ abstract class Base
     }
 
     /**
-     * O registro em que a tela abre, sem lista: a ficha de quem está na sessão (Configuração >
-     * Usuário). Com ele, a lista responde só esse registro, e a tela não inclui nem abre outro.
+     * O registro em que a tela abre, sem lista: a ficha de quem está na sessão (a janela do
+     * usuário, cad/usuario). Com ele, a lista responde só esse registro, e a tela não inclui nem abre outro.
      * null: a tela tem lista, como as outras.
      */
     public function registro(Contexto $contexto): ?string

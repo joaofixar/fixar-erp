@@ -1,6 +1,7 @@
 // O chrome do desktop logado (ADR 0034): a sidebar com o menu, o topo, a faixa de abas e a
 // área onde a tela abre, mais os flutuantes (empresa, troca de usuário, conta, Apps, grupo
-// da sidebar recolhida), a paleta do Ctrl+K e a pergunta antes de descartar alterações.
+// da sidebar recolhida), a paleta do Ctrl+K, a pergunta antes de descartar alterações e a
+// janela do usuário (ADR 0033).
 //
 // Tudo sai dos componentes do UI SDK (ADR 0019), pintados pelos tokens: Button, Tooltip,
 // Menu, Dialog com Command, AlertDialog, Avatar, Collapsible e ScrollArea. Abrir, fechar,
@@ -63,7 +64,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, useState, type ComponentProps, type DragEvent, type ReactElement, type ReactNode } from "react";
-import { flushSync } from "react-dom";
+import { createPortal, flushSync } from "react-dom";
 import { classesDoBotao, DICA } from "../desktop/componentes/Botao";
 import {
   alternarGrupo,
@@ -72,6 +73,7 @@ import {
   alternarPop,
   alternarRecolhida,
   alternarSino,
+  abrirJanelaDoUsuario,
   abrirPaleta,
   escolherTema,
   estado,
@@ -93,7 +95,6 @@ import {
   dobrar,
   entradaDaLoja,
   entradaDaRaiz,
-  entradaDaTela,
   grupoApps,
   grupoDaChave,
   gruposDoMenu,
@@ -104,6 +105,7 @@ import {
   type Grupo,
 } from "./menu";
 import { abrirTelaDoMenu, fecharTela } from "./telas";
+import { fecharJanelaDoUsuario, montarJanelaDoUsuario } from "./usuario";
 
 const ICONE_DO_GRUPO: Record<string, LucideIcon> = {
   cadastros: Users,
@@ -716,9 +718,6 @@ function Flutuantes() {
   const apps = grupoApps();
   const loja = entradaDaLoja();
   const grupo = grupoDaChave(estado.grupoDoPop);
-  // O cadastro de quem está na sessão. Por ora é a tela do menu (Configuração > Usuário),
-  // quando o perfil a tem; a janela própria do shell vem depois (usuario-no-shell, fatia 03).
-  const meuUsuario = entradaDaTela("cad/usuario");
   return (
     <>
       <Flutuante pop="empresa" ancora="[data-fx-empresa]" rotulo="Empresas" largura="tw:w-72" align="start">
@@ -749,21 +748,19 @@ function Flutuantes() {
         <div className="tw:flex tw:items-center tw:gap-3 tw:px-2 tw:pt-1.5 tw:pb-2">
           <Inicial login={conta.login} grande />
           <div className="tw:min-w-0">
-            <p className="tw:m-0 tw:truncate tw:text-cromado-titulo tw:font-semibold tw:text-ink">{conta.login}</p>
+            {/* O nome de quem está na sessão; sem nome gravado, o login. O perfil é o desta empresa. */}
+            <p className="tw:m-0 tw:truncate tw:text-cromado-titulo tw:font-semibold tw:text-ink">{estado.usuario.nome || conta.login}</p>
             <p className="tw:m-0 tw:truncate tw:text-muted">{conta.perfil}</p>
           </div>
         </div>
-        {meuUsuario ? (
-          <>
-            <MenuSeparator className={SEPARADOR} />
-            <MenuItem data-fx-meu-usuario="" className={ITEM_DO_MENU} onSelect={(evento) => escolher(meuUsuario, evento as unknown as MouseEvent)}>
-              <MenuItemIcon>
-                <UserRound size={16} aria-hidden="true" className="tw:text-muted" />
-              </MenuItemIcon>
-              <span>Meu usuário</span>
-            </MenuItem>
-          </>
-        ) : null}
+        <MenuSeparator className={SEPARADOR} />
+        {/* O próprio cadastro, sem permissão: abre a janela do usuário (ADR 0033). */}
+        <MenuItem data-fx-meu-usuario="" className={ITEM_DO_MENU} onSelect={abrirJanelaDoUsuario}>
+          <MenuItemIcon>
+            <UserRound size={16} aria-hidden="true" className="tw:text-muted" />
+          </MenuItemIcon>
+          <span>Usuário</span>
+        </MenuItem>
         <MenuSeparator className={SEPARADOR} />
         <Preferencia
           rotulo="Tema"
@@ -1004,6 +1001,89 @@ function Pergunta() {
 }
 
 // ---------------------------------------------------------------------------------------
+// A janela do usuário: o cadastro de quem está na sessão, solto da aba (ADR 0033). Fica no
+// body, fora do #fx-shell, para passar por cima do #desktop, onde o diálogo do legado abre
+// numa camada acima do chrome. Não tem véu: a aba de trás continua alcançável, e a janela
+// fica até a pessoa fechar. O miolo é a ficha (usuario.ts); Fechar e Esc pedem a ela, que
+// pergunta antes se há alteração não gravada.
+
+const EDITAVEL_DA_JANELA = "input:not([type='hidden']):not([readonly]):not([disabled]), textarea:not([readonly])";
+
+function JanelaDoUsuario() {
+  const { janela: aberta, vez } = estado.usuario;
+  const quadro = useRef<HTMLElement>(null);
+  const corpo = useRef<HTMLDivElement>(null);
+  const [, setMedida] = useState(0);
+  useEffect(() => {
+    const medir = () => setMedida((n) => n + 1);
+    window.addEventListener("resize", medir);
+    return () => window.removeEventListener("resize", medir);
+  }, []);
+
+  useEffect(() => {
+    if (!aberta || !corpo.current) return;
+    return montarJanelaDoUsuario(corpo.current);
+  }, [aberta]);
+
+  // Abrir de novo traz a janela: o foco volta para o primeiro campo dela. Na primeira vez a
+  // ficha põe o foco sozinha, quando chega.
+  useEffect(() => {
+    const janela = quadro.current;
+    if (!aberta || !janela || janela.contains(document.activeElement)) return;
+    (janela.querySelector<HTMLElement>(EDITAVEL_DA_JANELA) ?? janela).focus({ preventScroll: true });
+  }, [aberta, vez]);
+
+  if (!aberta) return null;
+  const conta = ganchos.conta();
+  // A janela fica sobre a área das abas, não sobre a sidebar nem o topo.
+  const area = document.getElementById("fx-area")?.getBoundingClientRect();
+  const posicao = area
+    ? {
+        top: area.top + 12 + "px",
+        left: area.left + area.width / 2 + "px",
+        width: Math.max(320, Math.min(760, area.width - 24)) + "px",
+        height: Math.max(240, Math.min(720, area.height - 24)) + "px",
+        transform: "translateX(-50%)",
+      }
+    : undefined;
+
+  return createPortal(
+    <section
+      ref={quadro}
+      role="dialog"
+      aria-modal="false"
+      aria-label="Usuário"
+      data-fx-janela-usuario=""
+      // As teclas que nascem aqui não chegam aos atalhos do Hardness (legado.ts, cercar).
+      data-fx-react=""
+      tabIndex={-1}
+      style={posicao}
+      className="tw:fixed tw:z-1000 tw:flex tw:flex-col tw:overflow-hidden tw:rounded-xl tw:border tw:border-solid tw:border-line tw:bg-paper tw:font-sans tw:text-cromado tw:text-ink tw:shadow-flutuante tw:outline-none"
+      onKeyDown={(evento) => {
+        if (evento.key !== "Escape" || evento.defaultPrevented) return;
+        // O Esc de uma janela de dentro da ficha (Alterar senha) é dela.
+        const alvo = evento.target as Element;
+        if (alvo.closest?.("[role='dialog'], [role='alertdialog']") !== quadro.current) return;
+        evento.preventDefault();
+        evento.stopPropagation();
+        fecharJanelaDoUsuario();
+      }}
+    >
+      <header className="tw:flex tw:h-11 tw:shrink-0 tw:items-center tw:gap-2.5 tw:border-0 tw:border-b tw:border-solid tw:border-line tw:bg-header tw:pl-3 tw:pr-1.5">
+        <Inicial login={conta.login} />
+        <h2 className="tw:m-0 tw:min-w-0 tw:flex-1 tw:truncate tw:text-cromado-titulo tw:font-semibold">Usuário</h2>
+        <BotaoDeIcone rotulo="Fechar" data-fx-janela-fechar="" onClick={() => fecharJanelaDoUsuario()}>
+          <X size={16} aria-hidden="true" />
+        </BotaoDeIcone>
+      </header>
+      {/* O React do shell não preenche este nó: a ficha é montada nele pelo pacote das telas. */}
+      <div ref={corpo} className="tw:min-h-0 tw:flex-1 tw:bg-canvas" />
+    </section>,
+    document.body,
+  );
+}
+
+// ---------------------------------------------------------------------------------------
 // Teclado do shell, na captura: Ctrl+K alterna a paleta. O resto é dos componentes; só o
 // sino, que é o painel do Hardness, fecha aqui no Esc e no clique fora.
 
@@ -1059,6 +1139,7 @@ export function AppShell({ raiz }: { raiz: HTMLElement }): ReactElement {
       <Flutuantes />
       <Paleta />
       <Pergunta />
+      <JanelaDoUsuario />
     </>
   );
 }

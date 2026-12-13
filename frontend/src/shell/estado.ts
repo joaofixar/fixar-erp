@@ -1,5 +1,5 @@
 // O que o shell lembra enquanto a página está aberta e as ações sobre isso: abas, menu
-// aberto, flutuante aberto, paleta e pergunta. O AppShell pinta a partir daqui.
+// aberto, flutuante aberto, paleta, pergunta e a janela do usuário. O AppShell pinta a partir daqui.
 //
 // A lista de abas vive só nesta página: recarregar ou entrar de novo abre vazia. Os grupos
 // abertos e a sidebar recolhida ficam no localStorage.
@@ -96,6 +96,12 @@ export const estado = {
   menuPronto: false,
   paleta: { aberta: false, filtro: "" },
   pergunta: null as Pergunta | null,
+  /**
+   * Quem está na sessão, além do que o legado escreve na página, e a janela do próprio
+   * cadastro (ADR 0033). A janela é do shell: não pertence a aba nenhuma e fica até a pessoa
+   * fechar. `vez` sobe a cada pedido de abrir, para a janela que já está aberta vir à frente.
+   */
+  usuario: { nome: "", janela: false, vez: 0 },
   /** Sobe a cada mudança que o chrome precisa pintar. */
   revisao: 0,
 };
@@ -193,11 +199,15 @@ export function fecharAba(raiz: string | null): void {
   ganchos.abaMudou();
 }
 
-/** Esvazia a faixa: a troca de empresa ou de usuário fecha todas as abas. */
+/**
+ * Esvazia a faixa: a troca de empresa ou de usuário fecha todas as abas, e a janela do usuário,
+ * que depois da troca já não seria de quem está na sessão.
+ */
 export function fecharTodas(): void {
   estado.abas = [];
   estado.visivel = null;
   estado.pop = null;
+  estado.usuario.janela = false;
   mudou();
 }
 
@@ -331,6 +341,30 @@ export function fecharPaleta(): void {
 export function alternarPaleta(): void {
   if (estado.paleta.aberta) fecharPaleta();
   else abrirPaleta();
+}
+
+// --- A janela do usuário. Quem a fecha perguntando antes à ficha é telas.ts.
+
+/** Abre a janela do próprio cadastro, ou traz à frente a que já está aberta. */
+export function abrirJanelaDoUsuario(): void {
+  soltarOutros();
+  estado.pop = null;
+  estado.usuario.janela = true;
+  estado.usuario.vez += 1;
+  mudou();
+}
+
+export function esconderJanelaDoUsuario(): void {
+  if (!estado.usuario.janela) return;
+  estado.usuario.janela = false;
+  mudou();
+}
+
+/** O nome de quem está na sessão, para o cabeçalho do flutuante. */
+export function nomearUsuario(nome: string): void {
+  if (estado.usuario.nome === nome) return;
+  estado.usuario.nome = nome;
+  mudou();
 }
 
 // --- Pergunta: antes do que não se desfaz e alcança várias abas de uma vez.
