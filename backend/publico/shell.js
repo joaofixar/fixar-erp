@@ -37739,10 +37739,12 @@
      * Quem está na sessão, além do que o legado escreve na página, e a janela do próprio
      * cadastro (ADR 0033). A janela é do shell: não pertence a aba nenhuma e fica até a pessoa
      * fechar. `pedidosDeAbrir` sobe a cada pedido, para a janela que já está aberta vir à frente.
-     * `semCadastro`: a rota não reconhece quem está na sessão (a conta 63), e o item não aparece.
+     * `semCadastro`: a rota não reconhece quem está na sessão, e o item não aparece.
      * `avatar`: o endereço temporário da imagem (ADR 0032); vazio, a inicial do login.
+     * `login`: o login gravado, lido da sessão; vazio, vale o que o legado escreveu na página, que
+     * só muda quando a página recarrega.
      */
-    usuario: { nome: "", avatar: "", janelaAberta: false, pedidosDeAbrir: 0, semCadastro: false },
+    usuario: { nome: "", login: "", avatar: "", janelaAberta: false, pedidosDeAbrir: 0, semCadastro: false },
     /** Sobe a cada mudança que o chrome precisa pintar. */
     revisao: 0
   };
@@ -37951,6 +37953,11 @@
     estado.usuario.nome = nome;
     mudou();
   }
+  function nomearLogin(login2) {
+    if (estado.usuario.login === login2) return;
+    estado.usuario.login = login2;
+    mudou();
+  }
   function mostrarAvatar(endereco) {
     if (estado.usuario.avatar === endereco) return;
     estado.usuario.avatar = endereco;
@@ -38139,6 +38146,7 @@
       if (!resposta.ok) return;
       const dados = await resposta.json();
       nomearUsuario(typeof dados.nome === "string" ? dados.nome.trim() : "");
+      nomearLogin(typeof dados.login === "string" ? dados.login.trim().toUpperCase() : "");
       mostrarAvatar(typeof dados.avatar === "string" ? dados.avatar : "");
     } catch {
     }
@@ -38156,9 +38164,11 @@
     // A ficha do próprio cadastro não abre outro registro.
     abrirFicha() {
     },
-    // O título da ficha é o nome gravado (ou o login, sem nome): o flutuante acompanha.
+    // O título da ficha é o nome gravado (ou o login, sem nome): o flutuante acompanha. O login
+    // também pode ter mudado na gravação, e só a sessão o diz: o topo relê.
     identificar(_no, _chave, titulo) {
       if (titulo) nomearUsuario(titulo);
+      void carregarSessao();
     },
     // A ficha já perguntou, ou não tinha o que perder.
     fechar() {
@@ -38417,8 +38427,12 @@
       }
     ) });
   }
+  function loginDaSessao() {
+    return estado.usuario.login || ganchos.conta().login;
+  }
   function Conta() {
-    const { login: login2, usuarios: usuarios2 } = ganchos.conta();
+    const { usuarios: usuarios2 } = ganchos.conta();
+    const login2 = loginDaSessao();
     return /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("div", { id: "fx-avatar", className: "tw:relative tw:flex tw:shrink-0 tw:items-center", children: /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("div", { className: "tw:flex tw:h-8 tw:min-w-0 tw:items-center tw:rounded-md tw:pr-0.5 tw:hover:bg-hover", children: [
       /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)(
         Button,
@@ -38745,9 +38759,9 @@
       ] }, usuario.id)) }) }),
       /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)(Flutuante, { pop: "avatar", ancora: "#fx-avatar", rotulo: "Usuário", largura: "tw:w-72", children: [
         /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("div", { className: "tw:flex tw:items-center tw:gap-3 tw:px-2 tw:pt-1.5 tw:pb-2", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(AvatarDaConta, { login: conta2.login, imagem: estado.usuario.avatar, grande: true }),
+          /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(AvatarDaConta, { login: loginDaSessao(), imagem: estado.usuario.avatar, grande: true }),
           /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("div", { className: "tw:min-w-0", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("p", { className: "tw:m-0 tw:truncate tw:text-cromado-titulo tw:font-semibold tw:text-ink", children: estado.usuario.nome || conta2.login }),
+            /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("p", { className: "tw:m-0 tw:truncate tw:text-cromado-titulo tw:font-semibold tw:text-ink", children: estado.usuario.nome || loginDaSessao() }),
             /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("p", { className: "tw:m-0 tw:truncate tw:text-muted", children: conta2.perfil })
           ] })
         ] }),
