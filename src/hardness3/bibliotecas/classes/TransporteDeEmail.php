@@ -8,7 +8,10 @@
  */
 final class TransporteDeEmail
 {
+    // Os mesmos de Fx\Dominio\Usuario\CaixaDeEmail (SERVIDOR_SMTP e PORTA_SMTP), que o Hardness não
+    // carrega; backend/testes/transporte-de-email.php confere os dois lados.
     const SERVIDOR_HOSTINGER = 'smtp.hostinger.com';
+    const PORTA_SSL = '465';
 
     /**
      * @return array{seguranca: string, porta: string}|null
@@ -17,7 +20,7 @@ final class TransporteDeEmail
     {
         $servidor = strtolower(trim((string) ($caixa['C007_Email_SMTP_Servidor'] ?? '')));
         if ($servidor === self::SERVIDOR_HOSTINGER) {
-            return array('seguranca' => 'ssl', 'porta' => '465');
+            return array('seguranca' => 'ssl', 'porta' => self::PORTA_SSL);
         }
         return null;
     }
