@@ -15,9 +15,10 @@ final class CaixaDeEmail
 {
     public const ENDERECO = 'C007_Email';
     public const SENHA = 'C007_Email_SMTP_Senha';
-    public const SMTP = 'smtp.hostinger.com';
+    public const SERVIDOR_SMTP = 'smtp.hostinger.com';
+    // As portas no tipo da coluna (infra/banco/fotografia.sql): a do SMTP é varchar, a do IMAP é int.
     public const PORTA_SMTP = '465';
-    public const IMAP = 'imap.hostinger.com';
+    public const SERVIDOR_IMAP = 'imap.hostinger.com';
     public const PORTA_IMAP = 993;
     public const SENHA_OBRIGATORIA = 'Informe a senha da caixa de e-mail.';
 
@@ -83,12 +84,12 @@ final class CaixaDeEmail
             return array('UPDATE C007 SET C007_Email_SMTP_Servidor = NULL, C007_Email_SMTP_Porta = NULL, C007_Email_SMTP_Usuario = NULL, '
                 . self::SENHA . ' = NULL, C007_Email_POP_Servidor = NULL, C007_Email_POP_Porta = NULL' . $onde);
         }
-        return array('UPDATE C007 SET C007_Email_SMTP_Servidor = ' . Literal::texto(self::SMTP)
+        return array('UPDATE C007 SET C007_Email_SMTP_Servidor = ' . Literal::texto(self::SERVIDOR_SMTP)
             . ', C007_Email_SMTP_Porta = ' . Literal::texto(self::PORTA_SMTP)
             // O envio lê a autenticação como texto ('true', como o FIN005) e a segurança 1 como SSL.
             . ", C007_Email_SMTP_Autenticacao = 'true', C007_Email_SMTP_Seguranca = 1"
             . ', C007_Email_SMTP_Usuario = ' . Literal::texto($endereco)
-            . ', C007_Email_POP_Servidor = ' . Literal::texto(self::IMAP)
+            . ', C007_Email_POP_Servidor = ' . Literal::texto(self::SERVIDOR_IMAP)
             . ', C007_Email_POP_Porta = ' . self::PORTA_IMAP . $onde);
     }
 

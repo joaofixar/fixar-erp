@@ -11,8 +11,8 @@ use Fx\Framework\Tela\Regras as Base;
 
 /**
  * O recorte dos ativos (C007_Ativo = S), a regra do login, a senha inicial e a caixa de e-mail da
- * Hostinger (ADR 0031, CaixaDeEmail); Usuariosinativos\Regras troca o recorte. A conta 63 é a especial e fica na porta do Hardness
- * (ADR 0027): não abre nem grava aqui.
+ * Hostinger (ADR 0031, CaixaDeEmail); Usuariosinativos\Regras troca o recorte. A conta 63 é a
+ * especial e fica na porta do Hardness (ADR 0027): não abre nem grava aqui.
  */
 class Regras extends Base
 {
