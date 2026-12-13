@@ -52,7 +52,7 @@ const telas: TelasDoDesktop = {
     montada.raiz.render(
       <QueryClientProvider client={guardado}>
         {no.hasAttribute("data-fx-livre") ? (
-          <TelaLivre rota={rota} fonte={fonte} hospede={hospede} />
+          <TelaLivre rota={rota} fonte={fonte} hospede={hospede} chave={ficha ?? undefined} />
         ) : ficha === null ? (
           <TelaDeLista
             fonte={fonte}

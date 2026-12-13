@@ -47,3 +47,12 @@ Há tela que é lista padrão, mas cuja edição não cabe num formulário de ca
 - Só o corpo da janela é desenho próprio: mora em `frontend/src/desktop/livres/{modulo}/{tela}.tsx` e entra no registro `JANELAS_LIVRES` (`livres/registro.ts`), pela rota. `tela/JanelaLivre.tsx` o acha e o carrega sob demanda, como o `TelaLivre`; rota sem desenho, ou desenho que não carregou, vira uma janela de aviso.
 - O desenho monta a própria `Janela` — título, largura e rodapé são dele — e recebe a `Fonte`, a chave da linha, a aba da lista e o `aoFechar`. Os dados vêm por `Fonte.consultar`, com esquemas `zod` do próprio desenho, e o que gravar vier a precisar fala por `comando()`.
 - Estreia: o C.R.M. (`backend/prog/ven/crm`): orçamentos e a aba Pedidos na lista padrão, e o documento na janela livre, com o vínculo empilhando outra janela.
+
+## Emenda (2026-12-13): tela livre de um registro
+
+A ficha é desenhada para formulários grandes e divididos em seções. Um cadastro curto e de um registro só pode ter desenho próprio sem perder as regras da rota. A tela segue `desenho()` `'livre'` e mantém `Formulario.php` e `Regras.php`. O desenho lê e grava por `Fonte.formulario` e `Fonte.gravar`, com a mesma validação, auditoria e recusa por campo da ficha.
+
+- O nó do servidor (`Rota\Tela::noDoReact`) leva `data-fx-livre` e, quando a tela tem `registro()`, também `data-fx-ficha` com a chave. O `TelaLivre` passa essa chave ao desenho (`PropsDaTelaLivre.chave`).
+- O ciclo da edição é o mesmo da ficha e mora em `tela/useEdicao.ts`, que a `Ficha` também usa. Ele cuida da leitura, da gravação, do "Gravado às", do primeiro campo com erro, da pergunta antes de descartar e do aviso de alteração ao `Hospede`. O desenho escolhe só a disposição dos campos.
+- Campo que o desenho não posiciona vai para o fim da primeira seção. Um campo novo no `Formulario.php` aparece sem mexer no desenho.
+- Estreia: a janela do usuário (`backend/prog/cad/usuario`, ADR 0033), com cabeçalho de quem está na sessão, cadastro e caixa de e-mail num corpo só e o telefone (DDD e número) num campo. O teste é `testes/janela-do-usuario-no-mostruario.mjs`.

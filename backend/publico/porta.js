@@ -33148,6 +33148,18 @@
   __iconData11.node;
   var TriangleExclamationPoint = createLucideIcon(__iconData11);
 
+  // node_modules/lucide-react/dist/esm/icons/x.mjs
+  var __iconData12 = {
+    name: "x",
+    size: 24,
+    node: [
+      ["path", { d: "M18 6 6 18", key: "1bl5f8" }],
+      ["path", { d: "m6 6 12 12", key: "d8bk6v" }]
+    ]
+  };
+  __iconData12.node;
+  var X = createLucideIcon(__iconData12);
+
   // src/desktop/icones.tsx
   var import_jsx_runtime7 = __toESM(require_jsx_runtime(), 1);
   var ICONES = {
@@ -33161,7 +33173,8 @@
     sucesso: CircleCheck,
     info: Info,
     olho: Eye,
-    "olho-fechado": EyeOff
+    "olho-fechado": EyeOff,
+    fechar: X
   };
   var DESENHO = "tw:size-icone tw:shrink-0 tw:fill-none tw:stroke-current tw:stroke-2 tw:[stroke-linecap:round] tw:[stroke-linejoin:round]";
   function Icone({ nome, rotulo, className }) {

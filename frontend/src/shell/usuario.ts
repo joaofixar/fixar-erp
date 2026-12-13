@@ -1,10 +1,11 @@
 // A janela do usuário (ADR 0033): o cadastro de quem está na sessão, aberto pelo flutuante do
 // topo. A janela é do shell, solta da aba: trocar de aba não a fecha, e abrir de novo traz a
-// mesma. O miolo é a ficha da rota cad/usuario, que o pacote das telas monta como monta a
-// ficha de uma aba; gravar, a pergunta antes de descartar e o atalho de gravar são dela.
+// mesma. O miolo é o desenho livre da rota cad/usuario (desktop/livres/cad/usuario.tsx), que o
+// pacote das telas monta como monta a tela de uma aba; gravar, a pergunta antes de descartar e
+// o atalho de gravar são dele.
 //
 // Daqui também sai o nome de quem está na sessão, para o cabeçalho do flutuante: a consulta
-// sessao da mesma rota, e o título que a ficha devolve depois de gravar.
+// sessao da mesma rota, e o título que o desenho devolve depois de gravar.
 import type { DesktopDasTelas } from "../desktop/tela/hospede";
 import { esconderJanelaDoUsuario, estado, marcarSemCadastro, nomearUsuario } from "./estado";
 import { carregar, lerNoDaTela } from "./telas";
@@ -56,11 +57,11 @@ export function montarJanelaDoUsuario(corpo: HTMLElement): () => void {
     corpo.innerHTML = html;
     const no = corpo.querySelector<HTMLElement>("[data-fx-tela]");
     if (!no) return;
-    // A rota não respondeu o nó: a ficha monta mesmo assim e mostra o erro da leitura, com o
-    // Tentar de novo. Sem a marca, o pacote montaria a lista.
-    if (!no.hasAttribute("data-fx-ficha")) no.setAttribute("data-fx-ficha", "");
+    // Livre também no reserva, quando a rota não respondeu o nó: o desenho mostra o erro da
+    // leitura, com o Tentar de novo.
+    no.setAttribute("data-fx-livre", "");
     no.setAttribute("data-fx-montada", "");
-    no.className = "tw:h-full";
+    no.className = "tw:flex tw:min-h-0 tw:flex-1 tw:flex-col";
     try {
       const telas = await carregar();
       if (!vivo || !no.isConnected) return;

@@ -14,6 +14,9 @@ type Props = {
   rota: string;
   fonte: Fonte;
   hospede?: Hospede;
+  // O registro, quando a tela é de um registro só (data-fx-ficha no nó).
+  chave?: string;
+  tomarFoco?: boolean;
   // O registro das telas; o mostruário passa o dele.
   telas?: Record<string, CargaDaTelaLivre>;
 };
@@ -41,7 +44,7 @@ class Barreira extends React.Component<{ children: React.ReactNode }, { falhou: 
   }
 }
 
-export function TelaLivre({ rota, fonte, hospede, telas = TELAS_LIVRES }: Props) {
+export function TelaLivre({ rota, fonte, hospede, chave, tomarFoco, telas = TELAS_LIVRES }: Props) {
   const carga = telas[rota];
   if (!carga) return <Falha texto={SEM_DESENHO} />;
   let Desenho = carregadas.get(carga);
@@ -58,7 +61,7 @@ export function TelaLivre({ rota, fonte, hospede, telas = TELAS_LIVRES }: Props)
           </p>
         }
       >
-        <Desenho fonte={fonte} hospede={hospede} />
+        <Desenho fonte={fonte} hospede={hospede} chave={chave} tomarFoco={tomarFoco} />
       </React.Suspense>
     </Barreira>
   );

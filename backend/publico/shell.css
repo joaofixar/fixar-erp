@@ -206,9 +206,6 @@
   .tw\:h-10 {
     height: calc(var(--tw-spacing) * 10);
   }
-  .tw\:h-11 {
-    height: calc(var(--tw-spacing) * 11);
-  }
   .tw\:h-13 {
     height: calc(var(--tw-spacing) * 13);
   }
@@ -534,9 +531,6 @@
   .tw\:pr-1 {
     padding-right: var(--tw-spacing);
   }
-  .tw\:pr-1\.5 {
-    padding-right: calc(var(--tw-spacing) * 1.5);
-  }
   .tw\:pr-3 {
     padding-right: calc(var(--tw-spacing) * 3);
   }
@@ -560,9 +554,6 @@
   }
   .tw\:pl-2\.5 {
     padding-left: calc(var(--tw-spacing) * 2.5);
-  }
-  .tw\:pl-3 {
-    padding-left: calc(var(--tw-spacing) * 3);
   }
   .tw\:text-center {
     text-align: center;

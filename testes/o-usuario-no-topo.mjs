@@ -18,7 +18,13 @@ afterEach(() => {
   for (const window of abertas.splice(0)) window.close();
 });
 
-const NO_DA_FICHA = '<div data-fx-tela="/fx/cad/usuario/" data-fx-ficha="7"></div>';
+const NO_DA_FICHA = '<div data-fx-tela="/fx/cad/usuario/" data-fx-livre="" data-fx-ficha="7"></div>';
+
+// O fechar do desenho (o X do cabeçalho), sem alteração pendente: pede ao hóspede.
+function fecharPeloDesenho(window) {
+  const { no, desktop } = window.montadas.at(-1);
+  desktop.fechar(no);
+}
 
 function pagina({ tema = "", nome = "Val Souza", troca = false, sessao = 200 } = {}) {
   const dom = new JSDOM(
@@ -162,6 +168,7 @@ test("o item Usuário fecha o flutuante e abre a janela com a ficha de quem est�
   assert.ok(aberta.contains(no), "a ficha não foi montada dentro da janela");
   assert.equal(no.getAttribute("data-fx-tela"), "/fx/cad/usuario/");
   assert.equal(no.getAttribute("data-fx-ficha"), "7");
+  assert.ok(no.hasAttribute("data-fx-livre"), "a janela não montou o desenho livre");
 });
 
 test("abrir Usuário de novo traz a janela que já está aberta", async () => {
@@ -191,7 +198,7 @@ test("a janela permanece quando a aba visível muda", async () => {
 test("sem alteração pendente, Fechar e Esc fecham na hora", async () => {
   const window = pagina();
   let aberta = await abrirJanela(window);
-  clicar(window, aberta.querySelector("[data-fx-janela-fechar]"));
+  fecharPeloDesenho(window);
   await esperar();
   assert.equal(janela(window), null, "o Fechar não fechou");
   assert.equal(window.desmontadas.length, 1, "a ficha não foi desmontada");
@@ -201,17 +208,14 @@ test("sem alteração pendente, Fechar e Esc fecham na hora", async () => {
   assert.equal(janela(window), null, "o Esc não fechou");
 });
 
-test("com alteração pendente, Fechar e Esc deixam a ficha perguntar, e descartar fecha", async () => {
+test("com alteração pendente, o Esc deixa o desenho perguntar, e descartar fecha", async () => {
   const window = pagina();
   const aberta = await abrirJanela(window);
   window.segura = true;
-  clicar(window, aberta.querySelector("[data-fx-janela-fechar]"));
-  await esperar();
-  assert.ok(janela(window), "o Fechar descartou sem perguntar");
   tecla(window, aberta, "Escape");
   await esperar();
   assert.ok(janela(window), "o Esc descartou sem perguntar");
-  // Descartar e fechar, na pergunta da ficha, pede o fechamento ao hóspede.
+  // Descartar e fechar, na pergunta do desenho, pede o fechamento ao hóspede.
   const { no, desktop } = window.montadas[0];
   desktop.fechar(no);
   await esperar();
@@ -341,11 +345,11 @@ test("a troca de empresa não fecha a janela: o usuário é o mesmo", async () =
 test("fechar a janela devolve o foco a quem a abriu", async () => {
   const window = pagina();
   const doc = window.document;
-  const aberta = await abrirJanela(window);
+  await abrirJanela(window);
   const antes = doc.querySelector("[data-fx-pesquisar]");
   antes.focus();
   await abrirJanela(window);
-  clicar(window, aberta.querySelector("[data-fx-janela-fechar]"));
+  fecharPeloDesenho(window);
   await esperar();
   assert.equal(janela(window), null);
   assert.equal(doc.activeElement, antes, "o foco não voltou");

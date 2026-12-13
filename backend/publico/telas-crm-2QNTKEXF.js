@@ -2,11 +2,19 @@
    mudar a fonte e rodar npm run build em frontend. */
 import {
   GrupoDeAbas,
-  Janela,
   ListaDeAbas,
-  PainelDeAba,
+  PainelDeAba
+} from "./telas-chunk-UIHNCKVP.js";
+import {
+  Grade,
+  Vazio
+} from "./telas-chunk-KHGWZMAY.js";
+import "./telas-chunk-NBT6AEI6.js";
+import "./telas-chunk-HZ2HN2F5.js";
+import {
+  Janela,
   Procura
-} from "./telas-chunk-SZ7KZYNI.js";
+} from "./telas-chunk-OJIHXS7T.js";
 import "./telas-chunk-XOLG7Q67.js";
 import {
   ATALHOS,
@@ -17,10 +25,8 @@ import {
   Entrada,
   Escolha,
   GUARDADO,
-  Grade,
   Opcoes,
   Tecla,
-  Vazio,
   _enum,
   array,
   boolean,
@@ -44,13 +50,13 @@ import {
   string,
   useQuery,
   useQueryClient
-} from "./telas-chunk-XJVFZHG4.js";
+} from "./telas-chunk-5KYNBGUI.js";
 import "./telas-chunk-7CXIVOQO.js";
-import "./telas-chunk-GXE63PAK.js";
+import "./telas-chunk-PTGA4RXY.js";
 import {
   dev,
   selects
-} from "./telas-chunk-DX7PXALH.js";
+} from "./telas-chunk-I6QYNWBF.js";
 import "./telas-chunk-BXD244GH.js";
 import {
   __toESM

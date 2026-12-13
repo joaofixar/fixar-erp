@@ -38156,9 +38156,9 @@
       corpo.innerHTML = html;
       const no = corpo.querySelector("[data-fx-tela]");
       if (!no) return;
-      if (!no.hasAttribute("data-fx-ficha")) no.setAttribute("data-fx-ficha", "");
+      no.setAttribute("data-fx-livre", "");
       no.setAttribute("data-fx-montada", "");
-      no.className = "tw:h-full";
+      no.className = "tw:flex tw:min-h-0 tw:flex-1 tw:flex-col";
       try {
         const telas = await carregar();
         if (!vivo || !no.isConnected) return;
@@ -38992,17 +38992,16 @@
       alvo?.focus({ preventScroll: true });
     }, [aberta]);
     if (!aberta) return null;
-    const conta2 = ganchos.conta();
     const area = document.getElementById("fx-area")?.getBoundingClientRect();
     const posicao = area ? {
       top: area.top + 12 + "px",
       left: area.left + area.width / 2 + "px",
       width: Math.max(320, Math.min(760, area.width - 24)) + "px",
-      height: Math.max(240, Math.min(720, area.height - 24)) + "px",
+      maxHeight: Math.max(240, area.height - 24) + "px",
       transform: "translateX(-50%)"
     } : void 0;
     return (0, import_react_dom2.createPortal)(
-      /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)(
+      /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(
         "section",
         {
           ref: quadro,
@@ -39022,14 +39021,7 @@
             evento.stopPropagation();
             fecharJanelaDoUsuario();
           },
-          children: [
-            /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("header", { className: "tw:flex tw:h-11 tw:shrink-0 tw:items-center tw:gap-2.5 tw:border-0 tw:border-b tw:border-solid tw:border-line tw:bg-header tw:pl-3 tw:pr-1.5", children: [
-              /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(Inicial, { login: conta2.login }),
-              /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("h2", { className: "tw:m-0 tw:min-w-0 tw:flex-1 tw:truncate tw:text-cromado-titulo tw:font-semibold", children: "Usuário" }),
-              /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(BotaoDeIcone, { rotulo: "Fechar", "data-fx-janela-fechar": "", onClick: () => fecharJanelaDoUsuario(), children: /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(X, { size: 16, "aria-hidden": "true" }) })
-            ] }),
-            /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("div", { ref: corpo, className: "tw:min-h-0 tw:flex-1 tw:bg-canvas" })
-          ]
+          children: /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("div", { ref: corpo, className: "tw:flex tw:min-h-0 tw:flex-1 tw:flex-col tw:bg-paper" })
         }
       ),
       document.body

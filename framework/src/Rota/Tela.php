@@ -178,10 +178,12 @@ final class Tela
     private static function noDoReact(Base $tela, Contexto $contexto, string $caminho, string $query): string
     {
         $atributos = ' data-fx-tela="' . htmlspecialchars($tela->rota(), ENT_QUOTES) . '"';
-        if ($tela->desenho() === 'livre') {
-            return '<div' . $atributos . ' data-fx-livre=""></div>';
-        }
         $registro = $tela->registro($contexto);
+        if ($tela->desenho() === 'livre') {
+            // O desenho livre de um registro só (a janela do usuário) recebe a chave dele.
+            $doRegistro = $registro === null ? '' : ' data-fx-ficha="' . htmlspecialchars(self::identificador($registro), ENT_QUOTES) . '"';
+            return '<div' . $atributos . ' data-fx-livre=""' . $doRegistro . '></div>';
+        }
         if ($registro !== null) {
             // A tela do registro da sessão abre só nele, sem lista, seja qual for o acaoId.
             $atributos .= ' data-fx-ficha="' . htmlspecialchars(self::identificador($registro), ENT_QUOTES) . '"';

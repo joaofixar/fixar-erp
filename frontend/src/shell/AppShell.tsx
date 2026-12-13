@@ -1009,8 +1009,9 @@ function Pergunta() {
 // A janela do usuário: o cadastro de quem está na sessão, solto da aba (ADR 0033). Fica no
 // body, fora do #fx-shell, para passar por cima do #desktop, onde o diálogo do legado abre
 // numa camada acima do chrome. Não tem véu: a aba de trás continua alcançável, e a janela
-// fica até a pessoa fechar. O miolo é a ficha (usuario.ts); Fechar e Esc pedem a ela, que
-// pergunta antes se há alteração não gravada.
+// fica até a pessoa fechar. O shell dá só a moldura: o desenho de dentro (livres/cad/usuario,
+// montado por usuario.ts) traz o cabeçalho, o fechar e as ações. Esc pede o fechamento a ele,
+// que pergunta antes se há alteração não gravada. A altura acompanha o conteúdo.
 
 const EDITAVEL_DA_JANELA = "input:not([type='hidden']):not([readonly]):not([disabled]), textarea:not([readonly])";
 
@@ -1053,7 +1054,6 @@ function JanelaDoUsuario() {
   }, [aberta]);
 
   if (!aberta) return null;
-  const conta = ganchos.conta();
   // A janela fica sobre a área das abas, não sobre a sidebar nem o topo.
   const area = document.getElementById("fx-area")?.getBoundingClientRect();
   const posicao = area
@@ -1061,7 +1061,7 @@ function JanelaDoUsuario() {
         top: area.top + 12 + "px",
         left: area.left + area.width / 2 + "px",
         width: Math.max(320, Math.min(760, area.width - 24)) + "px",
-        height: Math.max(240, Math.min(720, area.height - 24)) + "px",
+        maxHeight: Math.max(240, area.height - 24) + "px",
         transform: "translateX(-50%)",
       }
     : undefined;
@@ -1088,15 +1088,8 @@ function JanelaDoUsuario() {
         fecharJanelaDoUsuario();
       }}
     >
-      <header className="tw:flex tw:h-11 tw:shrink-0 tw:items-center tw:gap-2.5 tw:border-0 tw:border-b tw:border-solid tw:border-line tw:bg-header tw:pl-3 tw:pr-1.5">
-        <Inicial login={conta.login} />
-        <h2 className="tw:m-0 tw:min-w-0 tw:flex-1 tw:truncate tw:text-cromado-titulo tw:font-semibold">Usuário</h2>
-        <BotaoDeIcone rotulo="Fechar" data-fx-janela-fechar="" onClick={() => fecharJanelaDoUsuario()}>
-          <X size={16} aria-hidden="true" />
-        </BotaoDeIcone>
-      </header>
-      {/* O React do shell não preenche este nó: a ficha é montada nele pelo pacote das telas. */}
-      <div ref={corpo} className="tw:min-h-0 tw:flex-1 tw:bg-canvas" />
+      {/* O React do shell não preenche este nó: o desenho é montado nele pelo pacote das telas. */}
+      <div ref={corpo} className="tw:flex tw:min-h-0 tw:flex-1 tw:flex-col tw:bg-paper" />
     </section>,
     document.body,
   );

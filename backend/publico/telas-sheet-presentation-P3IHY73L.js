@@ -1,16 +1,18 @@
 /* Gerado de frontend/src/telas.tsx por construir.mjs. Não editar aqui:
    mudar a fonte e rodar npm run build em frontend. */
 import {
+  isDragPress,
+  swallowNextClick
+} from "./telas-chunk-NBT6AEI6.js";
+import {
   trackKeyboard
 } from "./telas-chunk-XOLG7Q67.js";
 import {
-  isDragPress,
   isIOS,
   isLogical,
   isRTL,
-  physicalSide,
-  swallowNextClick
-} from "./telas-chunk-GXE63PAK.js";
+  physicalSide
+} from "./telas-chunk-PTGA4RXY.js";
 import {
   ahead,
   on,

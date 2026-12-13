@@ -2,7 +2,8 @@
    mudar a fonte e rodar npm run build em frontend. */
 import {
   supportsHiddenUntilFound
-} from "./telas-chunk-DX7PXALH.js";
+} from "./telas-chunk-HZ2HN2F5.js";
+import "./telas-chunk-I6QYNWBF.js";
 import "./telas-chunk-BXD244GH.js";
 import "./telas-chunk-4KS7FWJK.js";
 

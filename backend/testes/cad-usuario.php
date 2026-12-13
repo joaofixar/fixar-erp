@@ -155,11 +155,12 @@ exigir($auditoria !== '' && !str_contains($auditoria, '$2y$') && !str_contains($
 [, $r] = $trocar(array('atual' => 'Segredo1', 'nova' => 'NovaSenha9', 'confirmacao' => 'NovaSenha9'), 63);
 exigir(($r['ok'] ?? null) === false && ($r['geral'] ?? '') === TrocaDeSenha::NAO_ACHADO, 'a conta 63 não troca a senha por aqui: ' . json_encode($r));
 
-// Desktop: o nó HTML já traz o registro da sessão, e o desktop monta a ficha sem lista. Nem o
-// acaoId do endereço troca o registro.
+// Desktop: a janela do usuário tem desenho livre (ADR 0019, emenda da janela do usuário), e o nó
+// HTML já traz o registro da sessão, que o desenho lê pelo formulário da rota. Nem o acaoId do
+// endereço troca o registro.
 foreach (array('', 'ficha') as $caminho) {
-    $no = Rota::atender(true, new BancoFalso(), caminho: $caminho, query: 'acaoId=8', permissoes: array(), modulo: 'cad', tela: 'usuario', usuario: 7);
-    exigir($no['corpo'] === '<div data-fx-tela="/fx/cad/usuario/" data-fx-ficha="7"></div>', 'o nó abre a ficha da sessão: ' . $no['corpo']);
+    $no = Rota::atender(true, new BancoFalso(), caminho: $caminho, query: 'acaoId=8', modulo: 'cad', tela: 'usuario', usuario: 7);
+    exigir($no['corpo'] === '<div data-fx-tela="/fx/cad/usuario/" data-fx-livre="" data-fx-ficha="7"></div>', 'o nó abre o desenho livre no registro da sessão: ' . $no['corpo']);
 }
 $no = Rota::atender(true, new BancoFalso(), permissoes: array(84), modulo: 'cad', tela: 'usuarios', usuario: 7);
 exigir($no['corpo'] === '<div data-fx-tela="/fx/cad/usuarios/"></div>', 'a tela sem registro abre na lista: ' . $no['corpo']);
