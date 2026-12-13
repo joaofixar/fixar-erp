@@ -53,6 +53,7 @@ conferir GET  /login/index.php       200
 # --- o que o Hardness e o shell pedem por dentro ---
 conferir GET  /hardness3/static/js/sistema.js 200
 conferir GET  /hardness3/static/js/jquery-1.6.2.min.js 200
+conferir GET  /favicon.ico          200
 conferir GET  /fx/sistema.js         200
 conferir GET  /fx/shell.js           200
 conferir GET  /fx/menu               401
