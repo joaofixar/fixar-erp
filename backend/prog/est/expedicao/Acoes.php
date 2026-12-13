@@ -1,0 +1,405 @@
+<?php
+
+namespace Fx\Prog\Est\Expedicao;
+
+use Fx\Framework\Banco\Conexao;
+use Fx\Framework\Contexto;
+use Fx\Framework\Literal;
+use Fx\Prog\Ven\Crm\Separacao;
+
+/**
+ * Os comandos da expedição: Separado (est002PreencherSeparados e EST002::SeparacaoPedido),
+ * Conferido (EST002::FaturamentoPedido, a conferência simples que o Jhon escolheu em 13/12/2026)
+ * e Imprimir pedido (o imprimirPedido.php do est002, em PDF). Quem age é o usuário da sessão,
+ * como na impressão autenticada (EST002.php:100); o legado pedia login e senha de novo.
+ */
+final class Acoes
+{
+    public const SEPARADO = 'separado';
+    public const CONFERIDO = 'conferido';
+    public const IMPRIMIR = 'imprimir';
+    // Na lista os nomes são outros: o Servico\Json exige marcadas para o comando de seleção com o
+    // mesmo nome, e a ficha manda só a chave.
+    public const SEPARADO_MARCADOS = 'separadoMarcados';
+    public const IMPRIMIR_MARCADOS = 'imprimirMarcados';
+
+    public const FALHA = 'Não foi possível gravar na base local.';
+    public const NAO_ACHADO = 'Pedido não encontrado.';
+    public const NF_ATIVA = 'Existe uma NF-e ativa para este pedido. Atualize a tela antes de continuar.';
+    public const OUTRO_USUARIO = 'O pedido foi atualizado por outro usuário ou já possui NF-e ativa. Atualize a tela antes de continuar.';
+    public const SEPARADO_MAIOR = 'Há item com quantidade separada maior que a do pedido. Refaça a separação no Hardness.';
+    public const NAO_CONFERIDO = 'Existem um ou mais itens que não foram conferidos!';
+    public const LIMPAR_BOX = 'Você deve limpar o box para prosseguir.';
+    public const NUMERO = 'Informe um número.';
+
+    /** O pedido da empresa da sessão, com o que a ficha e os comandos leem. null = não é desta tela. */
+    public static function pedido(Contexto $contexto, string $id): ?array
+    {
+        if (!ctype_digit($id) || $contexto->banco === null || $contexto->empresa <= 0) {
+            return null;
+        }
+        $linhas = $contexto->banco->consultar(
+            'SELECT T005_Id, T005_Flag_Status, T005_Nome_Status, T005_Valor_Total, T005_Quantidade_Volumes, T005_Especie,'
+            . ' T005_Peso_Bruto, T005_Peso_Liquido, T005_Estoque_Box, T005_Flag_ACP, T005_Flag_Expedicao, T005_Flag_Pdv_Importado,'
+            . ' D024_Nome_Fantasia, D022_Nome_Empresa, Vendedor.C007_Primeiro_Nome AS Vendedor'
+            . ' FROM T005 LEFT JOIN D024 ON D024_Id = T005_D024_Id LEFT JOIN D022 ON D022_Id = T005_D022_Id'
+            . ' LEFT JOIN C007 AS Vendedor ON Vendedor.C007_Id = T005_C007_Id_Vendedor_Interno'
+            . ' WHERE T005_Id = ' . $id . ' AND T005_C004_Id = ' . $contexto->empresa
+        );
+        return is_array($linhas) && isset($linhas[0]) ? $linhas[0] : null;
+    }
+
+    /** O nome da etapa no desktop novo: o 1 (Imprimir) é Separação (docs/adr/0036). */
+    public static function nomeDaEtapa(string $flag, string $nome): string
+    {
+        return $flag === '1' ? 'Separando' : $nome;
+    }
+
+    /** Os comandos da ficha, pela etapa do pedido. */
+    public static function daFicha(Contexto $contexto, array $pedido): array
+    {
+        $comandos = array();
+        $flag = (string) ($pedido['T005_Flag_Status'] ?? '');
+        if ($flag === '1' || $flag === '2') {
+            $comandos[] = self::declaracaoSeparado();
+        }
+        if ($flag === '10') {
+            $comandos[] = array(
+                'nome' => self::CONFERIDO,
+                'rotulo' => 'Conferido',
+                'permissao' => 20,
+                'descricao' => 'Os itens foram conferidos. O pedido vai para a emissão da NF.',
+                // O est002FormFaturamentoPedido (form.php:367-370): volumes, espécie e pesos.
+                'campos' => array(
+                    array('id' => 'volumes', 'rotulo' => 'Volumes', 'tipo' => 'texto', 'valor' => self::semZero((string) ($pedido['T005_Quantidade_Volumes'] ?? ''))),
+                    array('id' => 'especie', 'rotulo' => 'Espécie', 'tipo' => 'texto', 'valor' => trim((string) ($pedido['T005_Especie'] ?? ''))),
+                    array('id' => 'pesoBruto', 'rotulo' => 'Peso bruto', 'tipo' => 'texto', 'valor' => self::decimal((string) ($pedido['T005_Peso_Bruto'] ?? ''))),
+                    array('id' => 'pesoLiquido', 'rotulo' => 'Peso líquido', 'tipo' => 'texto', 'valor' => self::decimal((string) ($pedido['T005_Peso_Liquido'] ?? ''))),
+                ),
+            );
+        }
+        $comandos[] = self::declaracaoImprimir();
+        return $comandos;
+    }
+
+    /** Os comandos da lista: imprimir em qualquer aba, e Separado na Separação para os marcados. */
+    public static function daLista(string $aba): array
+    {
+        $comandos = array();
+        if ($aba === '') {
+            $comandos[] = array('nome' => self::SEPARADO_MARCADOS, 'onde' => 'selecao') + self::declaracaoSeparado();
+        }
+        $comandos[] = array('nome' => self::IMPRIMIR_MARCADOS, 'onde' => 'selecao') + self::declaracaoImprimir();
+        return $comandos;
+    }
+
+    private static function declaracaoSeparado(): array
+    {
+        return array(
+            'nome' => self::SEPARADO,
+            'rotulo' => 'Separado',
+            'permissao' => 20,
+            'descricao' => 'Marca todos os itens como separados e manda o pedido para a conferência.',
+        );
+    }
+
+    private static function declaracaoImprimir(): array
+    {
+        return array('nome' => self::IMPRIMIR, 'rotulo' => 'Imprimir pedido', 'permissao' => 20);
+    }
+
+    public static function executar(string $nome, Contexto $contexto, array $dados): ?array
+    {
+        $daLista = array(self::SEPARADO_MARCADOS => self::SEPARADO, self::IMPRIMIR_MARCADOS => self::IMPRIMIR);
+        if (isset($daLista[$nome])) {
+            if (!is_array($dados['chaves'] ?? null)) {
+                return self::geral(self::NAO_ACHADO);
+            }
+            $nome = $daLista[$nome];
+        } elseif (in_array($nome, array(self::SEPARADO, self::CONFERIDO, self::IMPRIMIR), true)) {
+            unset($dados['chaves']);
+        } else {
+            return null;
+        }
+        if ($contexto->banco === null || $contexto->empresa <= 0 || $contexto->usuario <= 0) {
+            return self::geral(self::FALHA);
+        }
+        // A ficha manda a chave; a lista, as marcadas (já conferidas pelo Servico\Json).
+        $chaves = is_array($dados['chaves'] ?? null) ? $dados['chaves'] : array((string) ($dados['chave'] ?? ''));
+        $pedidos = array();
+        foreach ($chaves as $chave) {
+            $pedido = self::pedido($contexto, (string) $chave);
+            if ($pedido === null) {
+                return self::geral(self::NAO_ACHADO);
+            }
+            $pedidos[] = $pedido;
+        }
+        if ($nome === self::IMPRIMIR) {
+            return Impressao::pedidos($contexto, array_map(static fn (array $p): string => (string) $p['T005_Id'], $pedidos));
+        }
+        if ($nome === self::CONFERIDO) {
+            return count($pedidos) === 1 ? self::conferido($contexto, $pedidos[0], $dados) : self::geral(self::NAO_ACHADO);
+        }
+        $feitos = array();
+        foreach ($pedidos as $pedido) {
+            $recusa = self::separado($contexto, $pedido);
+            if ($recusa !== null) {
+                $antes = $feitos === array() ? '' : 'Separados: ' . implode(', ', $feitos) . '. ';
+                return self::geral($antes . 'Pedido ' . $pedido['T005_Id'] . ': ' . $recusa);
+            }
+            $feitos[] = (string) $pedido['T005_Id'];
+        }
+        return array('ok' => true, 'chave' => (string) $pedidos[0]['T005_Id']);
+    }
+
+    /**
+     * Separado. O pedido em Imprimir passa antes pelo que a impressão fazia (Separacao::separar).
+     * Depois, o est002PreencherSeparados (grid_func-ajax.php:803-860): cada item fica separado na
+     * quantidade do pedido, com a linha da T238 (o gatilho dela refaz o T006_Quantidade_Separacao).
+     * Por fim, o SeparacaoPedido (EST002.php:226-325) passa de 2 a 10, ou a 3 sem conferência.
+     * O BOX do pedido parcial não existe aqui: o pedido sai 100% separado.
+     */
+    private static function separado(Contexto $contexto, array $pedido): ?string
+    {
+        $banco = $contexto->banco;
+        $id = (string) $pedido['T005_Id'];
+        if ((string) $pedido['T005_Flag_Status'] === '1') {
+            $resposta = Separacao::separar($contexto, array('chave' => $id));
+            if (($resposta['ok'] ?? false) !== true) {
+                return (string) ($resposta['geral'] ?? self::FALHA);
+            }
+            if (($resposta['status'] ?? '') !== '2') {
+                return null;
+            }
+        }
+        $recusa = self::podeAvancar($banco, $id, '2');
+        if ($recusa !== null) {
+            return $recusa;
+        }
+
+        $banco->iniciar();
+        $passos = array("UPDATE T006 SET T006_Quantidade_Separacao = T006_Quantidade WHERE T006_T005_Id = " . $id . " AND T006_Flag_Cancelado != 'S'");
+        if (!self::rodar($banco, $passos)) {
+            return self::FALHA;
+        }
+        $itens = $banco->consultar(
+            'SELECT T006_Id, T006_T005_Id, T006_T066_Id, D004_Id, T238_Id, T006_Quantidade_Separacao FROM T006'
+            . ' LEFT JOIN T066 ON T066_Id = T006_T066_Id LEFT JOIN D004 ON D004_Id = T066_D004_Id'
+            . ' LEFT JOIN T238 ON T006_Id = T238_T006_Id WHERE T006_T005_Id = ' . $id
+        );
+        if ($itens === false) {
+            $banco->desfazer();
+            return self::FALHA;
+        }
+        $passos = array();
+        foreach ($itens as $item) {
+            $valores = array(
+                'T238_T006_Id' => (string) $item['T006_Id'],
+                'T238_T005_Id' => (string) $item['T006_T005_Id'],
+                'T238_T066_Id' => (string) ($item['T006_T066_Id'] ?? ''),
+                'T238_D004_Id' => (string) ($item['D004_Id'] ?? ''),
+                'T238_Quantidade_Separacao' => (string) ($item['T006_Quantidade_Separacao'] ?? '0'),
+            );
+            if ((int) ($item['T238_Id'] ?? 0) > 0) {
+                $sets = array();
+                foreach ($valores as $coluna => $valor) {
+                    $sets[] = $coluna . ' = ' . Literal::texto($valor);
+                }
+                $passos[] = 'UPDATE T238 SET ' . implode(', ', $sets) . ' WHERE T238_Id = ' . (int) $item['T238_Id'];
+            } else {
+                $passos[] = 'INSERT INTO T238 (' . implode(', ', array_keys($valores)) . ') VALUES ('
+                    . implode(', ', array_map(static fn (string $v): string => Literal::texto($v), $valores)) . ')';
+            }
+        }
+        if (!self::rodar($banco, $passos)) {
+            return self::FALHA;
+        }
+
+        // EST002.php:238-250: separado a mais que o pedido.
+        $maior = $banco->consultar(
+            'SELECT T006_Id FROM T006 LEFT JOIN T005 ON T005_Id = T006_T005_Id WHERE T006_T005_Id = ' . $id
+            . ' AND T006_Quantidade < T006_Quantidade_Separacao'
+            . ' AND IF(IFNULL(T006_C004_Id_Estoque, 0) > 0, T006_C004_Id_Estoque, T005_C004_Id) = T005_C004_Id LIMIT 1'
+        );
+        if ($maior === false || $maior !== array()) {
+            $banco->desfazer();
+            return $maior === false ? self::FALHA : self::SEPARADO_MAIOR;
+        }
+
+        $semConferencia = $contexto->configuracao('desabilitarConferencia') === 'S';
+        $destino = $semConferencia ? '3' : '10';
+        $frase = $semConferencia ? 'Enviou para emissão de NF' : 'Enviou para conferência';
+        $passos = array(
+            "UPDATE T005 SET T005_Flag_Status = '" . $destino . "', T005_Nome_Status = T005_Status_Pedido(T005_Flag_Status, 1),"
+                . " T005_Estoque_Box = '' WHERE T005_Id = " . $id . " AND T005_Flag_Status = '2' AND " . self::semNotaAtiva(),
+            "UPDATE T006 SET T006_Flag_Divergencia = 'N' WHERE T006_T005_Id = " . $id,
+            self::historico($contexto, $id, $frase),
+        );
+        if (!self::rodar($banco, $passos)) {
+            return self::FALHA;
+        }
+        if (!self::avancou($banco, $id, $destino)) {
+            $banco->desfazer();
+            return self::OUTRO_USUARIO;
+        }
+        $banco->confirmar();
+        return null;
+    }
+
+    /**
+     * Conferido (EST002::FaturamentoPedido, 334-468), sem login e senha: confere quem está na
+     * sessão. Vai a 3 (Emitir NF); cupom, entrega 2 e PDV importado vão a 4 (Aguardando coleta);
+     * o modelo de expedição 2 vai a 22. O "não faturar" da ACP 2 fica no Hardness.
+     */
+    private static function conferido(Contexto $contexto, array $pedido, array $dados): array
+    {
+        $banco = $contexto->banco;
+        $id = (string) $pedido['T005_Id'];
+        $erros = array();
+        $volumes = trim((string) ($dados['volumes'] ?? ''));
+        if ($volumes !== '' && !ctype_digit($volumes)) {
+            $erros['volumes'] = self::NUMERO;
+        }
+        $bruto = self::numero((string) ($dados['pesoBruto'] ?? ''));
+        $liquido = self::numero((string) ($dados['pesoLiquido'] ?? ''));
+        if ($bruto === null) {
+            $erros['pesoBruto'] = self::NUMERO;
+        }
+        if ($liquido === null) {
+            $erros['pesoLiquido'] = self::NUMERO;
+        }
+        if ($erros !== array()) {
+            return array('ok' => false, 'erros' => $erros);
+        }
+        $recusa = self::podeAvancar($banco, $id, '10');
+        if ($recusa !== null) {
+            return self::geral($recusa);
+        }
+        // EST002.php:358-381: com a conferência cega ligada, todo item tem de ter sido conferido.
+        if ($contexto->configuracao('conferenciaCegaVendas') === 'S') {
+            $faltam = $banco->consultar(
+                'SELECT T006_Id FROM T006 LEFT JOIN T005 ON T005_Id = T006_T005_Id WHERE T006_T005_Id = ' . $id
+                . " AND (T006_T006_Id IS NULL OR T006_T006_Id <= 0) AND T006_Quantidade > 0 AND T006_Flag_Conf_Cega = 'N'"
+                . ' AND IF(IFNULL(T006_C004_Id_Estoque, 0) > 0, T006_C004_Id_Estoque, T005_C004_Id) = T005_C004_Id LIMIT 1'
+            );
+            if ($faltam === false || $faltam !== array()) {
+                return self::geral($faltam === false ? self::FALHA : self::NAO_CONFERIDO);
+            }
+        }
+        if (trim((string) ($pedido['T005_Estoque_Box'] ?? '')) !== '') {
+            return self::geral(self::LIMPAR_BOX);
+        }
+        $destino = $contexto->configuracao('modeloExpedicao') === '2' ? '22' : '3';
+        $acp = (string) ($pedido['T005_Flag_ACP'] ?? '');
+        if ($destino === '3' && ($acp === '4' || (string) ($pedido['T005_Flag_Expedicao'] ?? '') === '2'
+            || ($acp === '8' && (string) ($pedido['T005_Flag_Pdv_Importado'] ?? '') === 'S'))) {
+            $destino = '4';
+        }
+        $frase = match ($destino) {
+            '4' => 'Enviou para coleta',
+            '22' => 'Conferiu',
+            default => 'Enviou para emissão NF',
+        };
+        $banco->iniciar();
+        $passos = array(
+            "UPDATE T005 SET T005_Flag_Status = '" . $destino . "', T005_Nome_Status = T005_Status_Pedido(T005_Flag_Status, 1),"
+                . " T005_Flag_Situacao = '', T005_Quantidade_Volumes = " . Literal::texto($volumes) . ','
+                . ' T005_Especie = ' . Literal::texto(mb_strtoupper(trim((string) ($dados['especie'] ?? '')))) . ','
+                . " T005_Peso_Liquido = '" . $liquido . "', T005_Peso_Bruto = '" . $bruto . "',"
+                . " T005_C007_Id_Conferiu = '" . $contexto->usuario . "'"
+                . ' WHERE T005_Id = ' . $id . " AND T005_Flag_Status = '10' AND " . self::semNotaAtiva(),
+            self::historico($contexto, $id, $frase),
+        );
+        if (!self::rodar($banco, $passos)) {
+            return self::geral(self::FALHA);
+        }
+        if (!self::avancou($banco, $id, $destino)) {
+            $banco->desfazer();
+            return self::geral(self::OUTRO_USUARIO);
+        }
+        $banco->confirmar();
+        return array('ok' => true, 'chave' => $id);
+    }
+
+    /** O validarPedidoParaAvancar do EST002 (19-59): o status esperado e nenhuma NF-e ativa. */
+    private static function podeAvancar(Conexao $banco, string $id, string $esperado): ?string
+    {
+        $linhas = $banco->consultar('SELECT T005_Flag_Status, T005_Nome_Status, T005_Flag_Pdv_Importado FROM T005 WHERE T005_Id = ' . $id);
+        if ($linhas === false || !isset($linhas[0])) {
+            return $linhas === false ? self::FALHA : self::NAO_ACHADO;
+        }
+        if ((string) $linhas[0]['T005_Flag_Status'] !== $esperado) {
+            return 'O pedido foi atualizado por outro usuário e está no status ' . (string) $linhas[0]['T005_Nome_Status'] . '. Atualize a tela antes de continuar.';
+        }
+        $pdv = (string) ($linhas[0]['T005_Flag_Pdv_Importado'] ?? '') === 'S' ? " AND IFNULL(T007_Flag_PDV, 'N') != 'S'" : '';
+        $nota = $banco->consultar(
+            'SELECT T007_Id FROM T007 WHERE T007_T005_Id = ' . $id . " AND T007_Flag_Cancelada != 'S' AND T007_Flag_Inutilizado != 'S'" . $pdv . ' LIMIT 1'
+        );
+        if ($nota === false) {
+            return self::FALHA;
+        }
+        return $nota === array() ? null : self::NF_ATIVA;
+    }
+
+    /** A trava do UPDATE de status do EST002 (281-296 e 437): nenhuma NF-e ativa fora a do PDV importado. */
+    private static function semNotaAtiva(): string
+    {
+        return 'NOT EXISTS (SELECT 1 FROM T007 WHERE T007_T005_Id = T005.T005_Id'
+            . " AND T007_Flag_Cancelada != 'S' AND T007_Flag_Inutilizado != 'S'"
+            . " AND NOT (IFNULL(T005.T005_Flag_Pdv_Importado, 'N') = 'S' AND IFNULL(T007.T007_Flag_PDV, 'N') = 'S'))";
+    }
+
+    /** O pedidoFoiAvancado do EST002: o UPDATE condicional pegou? */
+    private static function avancou(Conexao $banco, string $id, string $destino): bool
+    {
+        $linhas = $banco->consultar('SELECT T005_Flag_Status FROM T005 WHERE T005_Id = ' . $id);
+        return is_array($linhas) && (string) ($linhas[0]['T005_Flag_Status'] ?? '') === $destino;
+    }
+
+    private static function historico(Contexto $contexto, string $id, string $frase): string
+    {
+        return 'INSERT INTO T178 (T178_T005_Id, T178_C007_Id, T178_Data, T178_Descricao, T178_Observacao) VALUES ('
+            . $id . ', ' . $contexto->usuario . ', CURRENT_TIMESTAMP(), ' . Literal::texto($frase) . ", '')";
+    }
+
+    /** @param list<string> $passos Falhou = desfeito. */
+    private static function rodar(Conexao $banco, array $passos): bool
+    {
+        foreach ($passos as $sql) {
+            if ($banco->executar($sql) === false) {
+                $banco->desfazer();
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /** 1.234,567 ou 1234.567 → 1234.567; vazio → 0. null = não é número. */
+    private static function numero(string $valor): ?string
+    {
+        $texto = trim($valor);
+        if ($texto === '') {
+            return '0';
+        }
+        if (str_contains($texto, ',')) {
+            $texto = str_replace(array('.', ','), array('', '.'), $texto);
+        }
+        return is_numeric($texto) && (float) $texto >= 0 ? number_format((float) $texto, 3, '.', '') : null;
+    }
+
+    private static function decimal(string $valor): string
+    {
+        return is_numeric($valor) ? number_format((float) $valor, 3, ',', '.') : '';
+    }
+
+    private static function semZero(string $valor): string
+    {
+        $texto = trim($valor);
+        return $texto === '0' ? '' : $texto;
+    }
+
+    private static function geral(string $mensagem): array
+    {
+        return array('ok' => false, 'geral' => $mensagem);
+    }
+}
