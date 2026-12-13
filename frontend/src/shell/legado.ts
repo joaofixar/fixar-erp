@@ -10,7 +10,7 @@
 //   - a troca de empresa e de usuário, o sino e a densidade usam as rotinas dele;
 //   - a área de trabalho do Início reaproveita o que ele põe no #desktop;
 //   - os atalhos de teclado dele saem do caminho do shell e das telas em React.
-import { abrirAba, estado, fecharPops, fecharTodas, ganchos, indiceDaAba, mudou, perguntar, type Conta } from "./estado";
+import { abrirAba, esconderJanelaDoUsuario, estado, fecharPops, fecharTodas, ganchos, indiceDaAba, mudou, perguntar, type Conta } from "./estado";
 import { entradaDaRaiz, entradaDaTela, gruposDoMenu, TELA_DO_MENU } from "./menu";
 import { abasAlteradas, abrirTelaDoMenu } from "./telas";
 import { carregarSessao, janelaAlterada } from "./usuario";
@@ -594,7 +594,7 @@ function atualizarNomes(html: string): void {
   if (curto && window.g) window.g.nomeEmpresaAbreviado = decodificar(curto[1] ?? "");
 }
 
-function depoisDaTroca(html: string): void {
+function depoisDaTroca(html: string, nomeDaTroca: Troca): void {
   atualizarNomes(html);
   for (const painel of document.querySelectorAll("[data-fx-painel]")) painel.remove();
   fecharTodas();
@@ -602,8 +602,12 @@ function depoisDaTroca(html: string): void {
   aplicarMiolo();
   atualizarTrabalho();
   medirArea();
-  // Na troca de usuário a pessoa da sessão é outra.
-  void carregarSessao();
+  // Na troca de usuário a pessoa da sessão é outra: a janela do cadastro dela fecha. Na de
+  // empresa a pessoa é a mesma, e a janela fica (ADR 0033).
+  if (nomeDaTroca === "changeUsuarioAtual") {
+    esconderJanelaDoUsuario();
+    void carregarSessao();
+  }
 }
 
 // A troca do Hardness faz um pedido e trata a resposta sozinha. O shell entra no sucesso
@@ -620,7 +624,7 @@ function executarTroca(seletor: HTMLSelectElement, nomeDaTroca: Troca, id: strin
       const sucesso = opcoes.success as (this: unknown, ...resposta: unknown[]) => unknown;
       opcoes.success = function (this: unknown, ...resposta: unknown[]) {
         const resultado = sucesso.apply(this, resposta);
-        depoisDaTroca(typeof resposta[0] === "string" ? resposta[0] : "");
+        depoisDaTroca(typeof resposta[0] === "string" ? resposta[0] : "", nomeDaTroca);
         return resultado;
       };
     }
@@ -636,8 +640,10 @@ function executarTroca(seletor: HTMLSelectElement, nomeDaTroca: Troca, id: strin
 
 function trocar(selectId: string, nomeDaTroca: Troca, id: string): void {
   const seletor = select(selectId);
-  // A janela do usuário também fecha na troca: o que não foi gravado nela entra na pergunta.
-  const alteradas = [...abasAlteradas(), ...janelaAlterada()];
+  const deEmpresa = nomeDaTroca === "changeEmpresaAtual";
+  // Na troca de usuário a janela do usuário também fecha: o que não foi gravado nela entra na pergunta.
+  const abas = abasAlteradas().map((aba) => aba.titulo);
+  const alteradas = deEmpresa ? abas : [...abas, ...janelaAlterada()];
   if (!seletor || typeof window[nomeDaTroca] !== "function" || !window.jQuery || String(seletor.value) === id || !alteradas.length) {
     fecharPops();
     if (seletor && typeof window[nomeDaTroca] === "function" && window.jQuery && String(seletor.value) !== id) {
@@ -646,16 +652,12 @@ function trocar(selectId: string, nomeDaTroca: Troca, id: string): void {
     return;
   }
   // A pergunta entra antes de o menu fechar: o foco vai para ela, e não volta ao topo.
-  const deEmpresa = nomeDaTroca === "changeEmpresaAtual";
   perguntar({
     titulo: "Há alterações não gravadas",
-    texto:
-      "Trocar de " +
-      (deEmpresa ? "empresa" : "usuário") +
-      " fecha todas as abas. O que não foi gravado " +
-      (alteradas.length === 1 ? "nesta aba" : "nestas abas") +
-      " se perde:",
-    itens: alteradas.map((aba) => aba.titulo),
+    texto: deEmpresa
+      ? "Trocar de empresa fecha todas as abas. O que não foi gravado " + (alteradas.length === 1 ? "nesta aba" : "nestas abas") + " se perde:"
+      : "Trocar de usuário fecha todas as abas e a janela do usuário. O que não foi gravado se perde:",
+    itens: alteradas,
     confirmar: "Descartar e trocar",
     aoConfirmar: () => executarTroca(seletor, nomeDaTroca, id),
   });

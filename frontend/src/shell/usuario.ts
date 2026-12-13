@@ -6,20 +6,23 @@
 // Daqui também sai o nome de quem está na sessão, para o cabeçalho do flutuante: a consulta
 // sessao da mesma rota, e o título que a ficha devolve depois de gravar.
 import type { DesktopDasTelas } from "../desktop/tela/hospede";
-import { esconderJanelaDoUsuario, estado, nomearUsuario, type Aba } from "./estado";
-import { carregar } from "./telas";
+import { esconderJanelaDoUsuario, estado, marcarSemCadastro, nomearUsuario } from "./estado";
+import { carregar, lerNoDaTela } from "./telas";
 
 const ROTA = "/fx/cad/usuario/";
 const TITULO = "Usuário";
-const FALHA = "Não foi possível abrir o cadastro. Feche a janela e abra de novo.";
 
 /** O nó [data-fx-tela] montado na janela aberta. */
 let montado: HTMLElement | null = null;
 
-/** Lê o nome de quem está na sessão. Sem resposta, o flutuante fica com o login. */
+/**
+ * Lê o nome de quem está na sessão. Sem resposta, o flutuante fica com o login. O 404 é a rota
+ * dizendo que esta sessão não tem o próprio cadastro (a conta 63, ADR 0027): o item sai.
+ */
 export async function carregarSessao(): Promise<void> {
   try {
     const resposta = await fetch(ROTA + "consulta/sessao/", { credentials: "same-origin", headers: { Accept: "application/json" } });
+    marcarSemCadastro(resposta.status === 404);
     if (!resposta.ok) return;
     const dados = (await resposta.json()) as { nome?: unknown };
     nomearUsuario(typeof dados.nome === "string" ? dados.nome.trim() : "");
@@ -48,20 +51,14 @@ const desktop: DesktopDasTelas = {
 export function montarJanelaDoUsuario(corpo: HTMLElement): () => void {
   let vivo = true;
   void (async () => {
-    let html = "";
-    try {
-      const resposta = await fetch(ROTA, { credentials: "same-origin" });
-      if (resposta.ok) html = await resposta.text();
-    } catch {
-      // Fica a falha.
-    }
+    const html = await lerNoDaTela(ROTA, ROTA);
     if (!vivo) return;
-    corpo.innerHTML = html.includes("data-fx-tela") ? html : "";
+    corpo.innerHTML = html;
     const no = corpo.querySelector<HTMLElement>("[data-fx-tela]");
-    if (!no) {
-      corpo.textContent = FALHA;
-      return;
-    }
+    if (!no) return;
+    // A rota não respondeu o nó: a ficha monta mesmo assim e mostra o erro da leitura, com o
+    // Tentar de novo. Sem a marca, o pacote montaria a lista.
+    if (!no.hasAttribute("data-fx-ficha")) no.setAttribute("data-fx-ficha", "");
     no.setAttribute("data-fx-montada", "");
     no.className = "tw:h-full";
     try {
@@ -70,7 +67,7 @@ export function montarJanelaDoUsuario(corpo: HTMLElement): () => void {
       montado = no;
       telas.montar(no, desktop);
     } catch (erro) {
-      if (vivo) no.textContent = erro instanceof Error ? erro.message : FALHA;
+      if (vivo && erro instanceof Error) no.textContent = erro.message;
     }
   })();
   return () => {
@@ -91,7 +88,7 @@ export function fecharJanelaDoUsuario(decidido = false): void {
   esconderJanelaDoUsuario();
 }
 
-/** A janela, quando tem alteração não gravada: a troca de empresa ou de usuário pergunta por ela. */
-export function janelaAlterada(): Aba[] {
-  return estado.usuario.janela && montado && window.fxTelas?.alterada(montado) ? [{ raiz: "fx-usuario", titulo: TITULO }] : [];
+/** O nome da janela, quando ela tem alteração não gravada: a troca de usuário pergunta por ela. */
+export function janelaAlterada(): string[] {
+  return estado.usuario.janelaAberta && montado && window.fxTelas?.alterada(montado) ? [TITULO] : [];
 }

@@ -20,12 +20,15 @@ afterEach(() => {
 
 const NO_DA_FICHA = '<div data-fx-tela="/fx/cad/usuario/" data-fx-ficha="7"></div>';
 
-function pagina({ tema = "", nome = "Val Souza", troca = false } = {}) {
+function pagina({ tema = "", nome = "Val Souza", troca = false, sessao = 200 } = {}) {
   const dom = new JSDOM(
     '<!DOCTYPE html><html><head><meta name="fx-empresa-nome" content="Empresa de validação"></head>' +
       '<body data-fx-passo="12"><div id="topo"></div><div id="desktop"></div>' +
       '<div id="footer"><div><span id="campoUsuario"><span>val</span></span>Diretor | val | <font title="banco">banco</font></div></div>' +
-      (troca ? '<select id="selecionaUsuario"><option value="7" selected>val</option><option value="8">ana</option></select>' : "") +
+      (troca
+        ? '<select id="selecionaUsuario"><option value="7" selected>val</option><option value="8">ana</option></select>' +
+          '<select id="selecionaEmpresa"><option value="1" selected data-nome="Empresa de validação">A</option><option value="2" data-nome="Outra">B</option></select>'
+        : "") +
       "</body></html>",
     { url: "http://localhost/erp", runScripts: "outside-only" },
   );
@@ -44,6 +47,10 @@ function pagina({ tema = "", nome = "Val Souza", troca = false } = {}) {
     window.trocas.push(select.value);
     window.jQuery.ajax({ success() {} });
   };
+  window.changeEmpresaAtual = function (select) {
+    window.trocas.push("empresa " + select.value);
+    window.jQuery.ajax({ success() {} });
+  };
   window.abrirJanela = function () {};
   window.g = { empresaAtual: "1", oneWindow: "0", tamanhosJanelas: {} };
   window.menuUniques = {};
@@ -59,7 +66,8 @@ function pagina({ tema = "", nome = "Val Souza", troca = false } = {}) {
     const endereco = String(url);
     window.pedidos.push(endereco);
     if (endereco === "/fx/cad/usuario/consulta/sessao/") {
-      return Promise.resolve({ ok: true, json: () => Promise.resolve({ login: "val", nome }) });
+      if (sessao !== 200) return Promise.resolve({ ok: false, status: sessao, json: () => Promise.resolve({ erro: "Não encontrado." }) });
+      return Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve({ login: "val", nome }) });
     }
     if (endereco === "/fx/cad/usuario/") {
       return Promise.resolve({ ok: true, text: () => Promise.resolve(NO_DA_FICHA) });
@@ -101,7 +109,7 @@ async function abrirMenu(window) {
   doc.querySelector("[data-fx-avatar]").click();
   await esperar();
   const menu = doc.querySelector('[data-fx-pop][aria-label="Usuário"]');
-  assert.ok(menu, "o menu do usuário não abriu");
+  assert.ok(menu, "o flutuante do usuário não abriu");
   return menu;
 }
 
@@ -120,7 +128,7 @@ function tecla(window, alvo, key) {
   alvo.dispatchEvent(new window.KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }));
 }
 
-test("o menu mostra o nome e o perfil, Usuário, tema, densidade e Sair, nessa ordem", async () => {
+test("o flutuante mostra o nome e o perfil, Usuário, tema, densidade e Sair, nessa ordem", async () => {
   const window = pagina();
   const menu = await abrirMenu(window);
   const textos = [...menu.querySelectorAll("p")].map((p) => p.textContent.trim());
@@ -141,11 +149,11 @@ test("sem nome gravado, o flutuante mostra o login; o botão do topo mostra a in
   assert.equal(botao.textContent.replace(/\s+/g, ""), "Vval");
 });
 
-test("o item Usuário fecha o menu e abre a janela com a ficha de quem está na sessão, sem aba", async () => {
+test("o item Usuário fecha o flutuante e abre a janela com a ficha de quem está na sessão, sem aba", async () => {
   const window = pagina();
   const doc = window.document;
   const aberta = await abrirJanela(window);
-  assert.equal(doc.querySelector('[data-fx-pop][aria-label="Usuário"]'), null, "o menu ficou aberto");
+  assert.equal(doc.querySelector('[data-fx-pop][aria-label="Usuário"]'), null, "o flutuante ficou aberto");
   assert.equal(aberta.getAttribute("role"), "dialog");
   assert.equal(aberta.getAttribute("aria-label"), "Usuário");
   assert.deepEqual([...doc.querySelectorAll("#fx-faixa [role=tab]")], [], "a janela virou aba");
@@ -230,7 +238,7 @@ test("gravar o nome na janela troca o nome do flutuante", async () => {
   assert.equal(menu.querySelector("p").textContent.trim(), "Valéria Souza");
 });
 
-test("o switch do tema troca o tema na hora, grava no navegador e o menu fica aberto", async () => {
+test("o switch do tema troca o tema na hora, grava no navegador e o flutuante fica aberto", async () => {
   const window = pagina();
   const doc = window.document;
   assert.equal(doc.documentElement.getAttribute("data-fx-tema"), "claro", "sem preferência e sem matchMedia, o tema é o claro");
@@ -239,7 +247,7 @@ test("o switch do tema troca o tema na hora, grava no navegador e o menu fica ab
   await esperar();
   assert.equal(doc.documentElement.getAttribute("data-fx-tema"), "escuro");
   assert.equal(window.localStorage.getItem("fx-tema"), "escuro");
-  assert.ok(doc.querySelector('[data-fx-pop][aria-label="Usuário"]'), "o menu fechou ao trocar o tema");
+  assert.ok(doc.querySelector('[data-fx-pop][aria-label="Usuário"]'), "o flutuante fechou ao trocar o tema");
   assert.equal(doc.querySelector('[data-fx-preferencia="tema"]').getAttribute("aria-label"), "Tema: Escuro");
   clicar(window, doc.querySelector('[data-fx-tema-opcao="sistema"]'));
   await esperar();
@@ -306,4 +314,39 @@ test("com alteração pendente na janela, a troca de usuário pergunta antes e c
   await esperar();
   assert.deepEqual(window.trocas, ["8"]);
   assert.equal(janela(window), null, "a janela ficou aberta depois da troca");
+});
+
+test("a conta que a rota não reconhece (a 63) não vê o item Usuário", async () => {
+  const window = pagina({ sessao: 404 });
+  await esperar();
+  const menu = await abrirMenu(window);
+  assert.equal(menu.querySelector("[data-fx-meu-usuario]"), null, "o item Usuário apareceu sem cadastro");
+});
+
+test("a troca de empresa não fecha a janela: o usuário é o mesmo", async () => {
+  const window = pagina({ troca: true });
+  const doc = window.document;
+  await abrirJanela(window);
+  window.segura = true;
+  clicar(window, doc.querySelector("[data-fx-empresa]"));
+  await esperar();
+  clicar(window, doc.querySelector('[data-fx-pop] [data-fx-empresa-item="2"]'));
+  await esperar();
+  assert.equal(doc.querySelector("[role=alertdialog]"), null, "a troca de empresa perguntou pela janela, que não se perde");
+  assert.deepEqual(window.trocas, ["empresa 2"]);
+  assert.ok(janela(window), "a troca de empresa fechou a janela");
+  assert.equal(window.desmontadas.length, 0, "a ficha foi desmontada");
+});
+
+test("fechar a janela devolve o foco a quem a abriu", async () => {
+  const window = pagina();
+  const doc = window.document;
+  const aberta = await abrirJanela(window);
+  const antes = doc.querySelector("[data-fx-pesquisar]");
+  antes.focus();
+  await abrirJanela(window);
+  clicar(window, aberta.querySelector("[data-fx-janela-fechar]"));
+  await esperar();
+  assert.equal(janela(window), null);
+  assert.equal(doc.activeElement, antes, "o foco não voltou");
 });

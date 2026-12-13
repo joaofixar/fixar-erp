@@ -754,14 +754,19 @@ function Flutuantes() {
           </div>
         </div>
         <MenuSeparator className={SEPARADOR} />
-        {/* O próprio cadastro, sem permissão: abre a janela do usuário (ADR 0033). */}
-        <MenuItem data-fx-meu-usuario="" className={ITEM_DO_MENU} onSelect={abrirJanelaDoUsuario}>
-          <MenuItemIcon>
-            <UserRound size={16} aria-hidden="true" className="tw:text-muted" />
-          </MenuItemIcon>
-          <span>Usuário</span>
-        </MenuItem>
-        <MenuSeparator className={SEPARADOR} />
+        {/* O próprio cadastro, sem permissão: abre a janela do usuário (ADR 0033). A conta que a
+            rota não reconhece (a 63) não tem o item. */}
+        {estado.usuario.semCadastro ? null : (
+          <>
+            <MenuItem data-fx-meu-usuario="" className={ITEM_DO_MENU} onSelect={abrirJanelaDoUsuario}>
+              <MenuItemIcon>
+                <UserRound size={16} aria-hidden="true" className="tw:text-muted" />
+              </MenuItemIcon>
+              <span>Usuário</span>
+            </MenuItem>
+            <MenuSeparator className={SEPARADOR} />
+          </>
+        )}
         <Preferencia
           rotulo="Tema"
           icone={Palette}
@@ -1010,9 +1015,11 @@ function Pergunta() {
 const EDITAVEL_DA_JANELA = "input:not([type='hidden']):not([readonly]):not([disabled]), textarea:not([readonly])";
 
 function JanelaDoUsuario() {
-  const { janela: aberta, vez } = estado.usuario;
+  const { janelaAberta: aberta, pedidosDeAbrir } = estado.usuario;
   const quadro = useRef<HTMLElement>(null);
   const corpo = useRef<HTMLDivElement>(null);
+  // Onde o foco estava quando a janela foi pedida, para voltar ao fechar.
+  const voltarPara = useRef<HTMLElement | null>(null);
   const [, setMedida] = useState(0);
   useEffect(() => {
     const medir = () => setMedida((n) => n + 1);
@@ -1030,8 +1037,20 @@ function JanelaDoUsuario() {
   useEffect(() => {
     const janela = quadro.current;
     if (!aberta || !janela || janela.contains(document.activeElement)) return;
+    if (document.activeElement instanceof HTMLElement) voltarPara.current = document.activeElement;
     (janela.querySelector<HTMLElement>(EDITAVEL_DA_JANELA) ?? janela).focus({ preventScroll: true });
-  }, [aberta, vez]);
+  }, [aberta, pedidosDeAbrir]);
+
+  // Ao fechar, o foco volta para onde estava. Se era o item do flutuante, que já saiu, vai para
+  // o botão do topo que o abriu.
+  useEffect(() => {
+    if (aberta) return;
+    const antes = voltarPara.current;
+    voltarPara.current = null;
+    if (!antes) return;
+    const alvo = antes.isConnected ? antes : document.querySelector<HTMLElement>("[data-fx-avatar]");
+    alvo?.focus({ preventScroll: true });
+  }, [aberta]);
 
   if (!aberta) return null;
   const conta = ganchos.conta();

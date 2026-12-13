@@ -550,7 +550,7 @@ try {
   assert.ok(botaoDoAvatar.toLowerCase().endsWith(usuario.toLowerCase()), "o botão do topo não mostra o login: " + botaoDoAvatar);
   const nomeNoMenu = (await menuUsuario.locator("p").nth(0).innerText()).trim();
   const perfil = (await menuUsuario.locator("p").nth(1).innerText()).trim();
-  assert.ok(nomeNoMenu, "o menu do avatar não mostrou o nome");
+  assert.ok(nomeNoMenu, "o flutuante do usuário não mostrou o nome");
   assert.ok(perfil, "o menu do avatar não mostrou o perfil");
   const permiteTroca = (await pagina.locator("#selecionaUsuario option").count()) > 0;
   const trocas = await pagina.locator("[data-fx-usuario-item]").count();

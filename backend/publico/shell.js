@@ -37738,9 +37738,10 @@
     /**
      * Quem está na sessão, além do que o legado escreve na página, e a janela do próprio
      * cadastro (ADR 0033). A janela é do shell: não pertence a aba nenhuma e fica até a pessoa
-     * fechar. `vez` sobe a cada pedido de abrir, para a janela que já está aberta vir à frente.
+     * fechar. `pedidosDeAbrir` sobe a cada pedido, para a janela que já está aberta vir à frente.
+     * `semCadastro`: a rota não reconhece quem está na sessão (a conta 63), e o item não aparece.
      */
-    usuario: { nome: "", janela: false, vez: 0 },
+    usuario: { nome: "", janelaAberta: false, pedidosDeAbrir: 0, semCadastro: false },
     /** Sobe a cada mudança que o chrome precisa pintar. */
     revisao: 0
   };
@@ -37832,7 +37833,6 @@
     estado.abas = [];
     estado.visivel = null;
     estado.pop = null;
-    estado.usuario.janela = false;
     mudou();
   }
   function soltarAba(destino2) {
@@ -37936,18 +37936,24 @@
   function abrirJanelaDoUsuario() {
     soltarOutros();
     estado.pop = null;
-    estado.usuario.janela = true;
-    estado.usuario.vez += 1;
+    estado.usuario.janelaAberta = true;
+    estado.usuario.pedidosDeAbrir += 1;
     mudou();
   }
   function esconderJanelaDoUsuario() {
-    if (!estado.usuario.janela) return;
-    estado.usuario.janela = false;
+    if (!estado.usuario.janelaAberta) return;
+    estado.usuario.janelaAberta = false;
     mudou();
   }
   function nomearUsuario(nome) {
     if (estado.usuario.nome === nome) return;
     estado.usuario.nome = nome;
+    mudou();
+  }
+  function marcarSemCadastro(sem) {
+    if (estado.usuario.semCadastro === sem) return;
+    estado.usuario.semCadastro = sem;
+    if (sem) estado.usuario.janelaAberta = false;
     mudou();
   }
   function perguntar(pergunta) {
@@ -37971,6 +37977,7 @@
   var fichas = 0;
   function carregar() {
     if (!carga && window.fxTelas) carga = Promise.resolve(window.fxTelas);
+    if (carga) return carga;
     carga ?? (carga = new Promise((pronto, falhou) => {
       const folha = document.createElement("link");
       folha.rel = "stylesheet";
@@ -37982,7 +37989,21 @@
         () => falhou(new Error(FALHA_DE_CARGA))
       );
     }));
+    carga.catch(() => {
+      carga = null;
+    });
     return carga;
+  }
+  async function lerNoDaTela(url, reserva) {
+    try {
+      const resposta = await fetch(url, { credentials: "same-origin" });
+      if (resposta.ok) {
+        const corpo = await resposta.text();
+        if (corpo.includes("data-fx-tela")) return corpo;
+      }
+    } catch {
+    }
+    return '<div data-fx-tela="' + reserva.replace(/"/g, "") + '"></div>';
   }
   function raizDe(no) {
     const painel = no.closest("[data-fx-painel]");
@@ -38000,15 +38021,7 @@
     return painel;
   }
   async function preencherPainel(painel, url, reserva, ficha = "") {
-    let html = '<div data-fx-tela="' + reserva.replace(/"/g, "") + '"></div>';
-    try {
-      const resposta = await fetch(url, { credentials: "same-origin" });
-      if (resposta.ok) {
-        const corpo = await resposta.text();
-        if (corpo.includes("data-fx-tela")) html = corpo;
-      }
-    } catch {
-    }
+    const html = await lerNoDaTela(url, reserva);
     if (!painel.isConnected) return;
     painel.innerHTML = html;
     if (ficha) {
@@ -38103,7 +38116,6 @@
         }
       },
       (erro) => {
-        carga = null;
         for (const no of novas) no.textContent = erro instanceof Error ? erro.message : FALHA_DE_CARGA;
       }
     );
@@ -38112,11 +38124,11 @@
   // src/shell/usuario.ts
   var ROTA = "/fx/cad/usuario/";
   var TITULO = "Usuário";
-  var FALHA = "Não foi possível abrir o cadastro. Feche a janela e abra de novo.";
   var montado = null;
   async function carregarSessao() {
     try {
       const resposta = await fetch(ROTA + "consulta/sessao/", { credentials: "same-origin", headers: { Accept: "application/json" } });
+      marcarSemCadastro(resposta.status === 404);
       if (!resposta.ok) return;
       const dados = await resposta.json();
       nomearUsuario(typeof dados.nome === "string" ? dados.nome.trim() : "");
@@ -38139,19 +38151,12 @@
   function montarJanelaDoUsuario(corpo) {
     let vivo = true;
     void (async () => {
-      let html = "";
-      try {
-        const resposta = await fetch(ROTA, { credentials: "same-origin" });
-        if (resposta.ok) html = await resposta.text();
-      } catch {
-      }
+      const html = await lerNoDaTela(ROTA, ROTA);
       if (!vivo) return;
-      corpo.innerHTML = html.includes("data-fx-tela") ? html : "";
+      corpo.innerHTML = html;
       const no = corpo.querySelector("[data-fx-tela]");
-      if (!no) {
-        corpo.textContent = FALHA;
-        return;
-      }
+      if (!no) return;
+      if (!no.hasAttribute("data-fx-ficha")) no.setAttribute("data-fx-ficha", "");
       no.setAttribute("data-fx-montada", "");
       no.className = "tw:h-full";
       try {
@@ -38160,7 +38165,7 @@
         montado = no;
         telas.montar(no, desktop2);
       } catch (erro) {
-        if (vivo) no.textContent = erro instanceof Error ? erro.message : FALHA;
+        if (vivo && erro instanceof Error) no.textContent = erro.message;
       }
     })();
     return () => {
@@ -38176,7 +38181,7 @@
     esconderJanelaDoUsuario();
   }
   function janelaAlterada() {
-    return estado.usuario.janela && montado && window.fxTelas?.alterada(montado) ? [{ raiz: "fx-usuario", titulo: TITULO }] : [];
+    return estado.usuario.janelaAberta && montado && window.fxTelas?.alterada(montado) ? [TITULO] : [];
   }
 
   // src/shell/AppShell.tsx
@@ -38712,11 +38717,13 @@
           ] })
         ] }),
         /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(MenuSeparator, { className: SEPARADOR }),
-        /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)(MenuItem, { "data-fx-meu-usuario": "", className: ITEM_DO_MENU, onSelect: abrirJanelaDoUsuario, children: [
-          /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(MenuItemIcon, { children: /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(UserRound, { size: 16, "aria-hidden": "true", className: "tw:text-muted" }) }),
-          /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("span", { children: "Usuário" })
+        estado.usuario.semCadastro ? null : /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)(import_jsx_runtime13.Fragment, { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)(MenuItem, { "data-fx-meu-usuario": "", className: ITEM_DO_MENU, onSelect: abrirJanelaDoUsuario, children: [
+            /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(MenuItemIcon, { children: /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(UserRound, { size: 16, "aria-hidden": "true", className: "tw:text-muted" }) }),
+            /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("span", { children: "Usuário" })
+          ] }),
+          /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(MenuSeparator, { className: SEPARADOR })
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(MenuSeparator, { className: SEPARADOR }),
         /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(
           Preferencia,
           {
@@ -38956,9 +38963,10 @@
   }
   var EDITAVEL_DA_JANELA = "input:not([type='hidden']):not([readonly]):not([disabled]), textarea:not([readonly])";
   function JanelaDoUsuario() {
-    const { janela: aberta, vez } = estado.usuario;
+    const { janelaAberta: aberta, pedidosDeAbrir } = estado.usuario;
     const quadro = (0, import_react6.useRef)(null);
     const corpo = (0, import_react6.useRef)(null);
+    const voltarPara = (0, import_react6.useRef)(null);
     const [, setMedida] = (0, import_react6.useState)(0);
     (0, import_react6.useEffect)(() => {
       const medir = () => setMedida((n) => n + 1);
@@ -38972,8 +38980,17 @@
     (0, import_react6.useEffect)(() => {
       const janela = quadro.current;
       if (!aberta || !janela || janela.contains(document.activeElement)) return;
+      if (document.activeElement instanceof HTMLElement) voltarPara.current = document.activeElement;
       (janela.querySelector(EDITAVEL_DA_JANELA) ?? janela).focus({ preventScroll: true });
-    }, [aberta, vez]);
+    }, [aberta, pedidosDeAbrir]);
+    (0, import_react6.useEffect)(() => {
+      if (aberta) return;
+      const antes = voltarPara.current;
+      voltarPara.current = null;
+      if (!antes) return;
+      const alvo = antes.isConnected ? antes : document.querySelector("[data-fx-avatar]");
+      alvo?.focus({ preventScroll: true });
+    }, [aberta]);
     if (!aberta) return null;
     const conta2 = ganchos.conta();
     const area = document.getElementById("fx-area")?.getBoundingClientRect();
@@ -39521,7 +39538,7 @@
     const curto = html.match(/nomeEmpresaAbreviado'\s*:\s*'([^']*)'/);
     if (curto && window.g) window.g.nomeEmpresaAbreviado = decodificar(curto[1] ?? "");
   }
-  function depoisDaTroca(html) {
+  function depoisDaTroca(html, nomeDaTroca) {
     atualizarNomes(html);
     for (const painel of document.querySelectorAll("[data-fx-painel]")) painel.remove();
     fecharTodas();
@@ -39529,7 +39546,10 @@
     aplicarMiolo();
     atualizarTrabalho();
     medirArea();
-    void carregarSessao();
+    if (nomeDaTroca === "changeUsuarioAtual") {
+      esconderJanelaDoUsuario();
+      void carregarSessao();
+    }
   }
   function executarTroca(seletor, nomeDaTroca, id) {
     const troca = window[nomeDaTroca];
@@ -39543,7 +39563,7 @@
         const sucesso = opcoes.success;
         opcoes.success = function(...resposta) {
           const resultado = sucesso.apply(this, resposta);
-          depoisDaTroca(typeof resposta[0] === "string" ? resposta[0] : "");
+          depoisDaTroca(typeof resposta[0] === "string" ? resposta[0] : "", nomeDaTroca);
           return resultado;
         };
       }
@@ -39558,7 +39578,9 @@
   }
   function trocar(selectId, nomeDaTroca, id) {
     const seletor = select(selectId);
-    const alteradas = [...abasAlteradas(), ...janelaAlterada()];
+    const deEmpresa = nomeDaTroca === "changeEmpresaAtual";
+    const abas = abasAlteradas().map((aba) => aba.titulo);
+    const alteradas = deEmpresa ? abas : [...abas, ...janelaAlterada()];
     if (!seletor || typeof window[nomeDaTroca] !== "function" || !window.jQuery || String(seletor.value) === id || !alteradas.length) {
       fecharPops();
       if (seletor && typeof window[nomeDaTroca] === "function" && window.jQuery && String(seletor.value) !== id) {
@@ -39566,11 +39588,10 @@
       }
       return;
     }
-    const deEmpresa = nomeDaTroca === "changeEmpresaAtual";
     perguntar({
       titulo: "Há alterações não gravadas",
-      texto: "Trocar de " + (deEmpresa ? "empresa" : "usuário") + " fecha todas as abas. O que não foi gravado " + (alteradas.length === 1 ? "nesta aba" : "nestas abas") + " se perde:",
-      itens: alteradas.map((aba) => aba.titulo),
+      texto: deEmpresa ? "Trocar de empresa fecha todas as abas. O que não foi gravado " + (alteradas.length === 1 ? "nesta aba" : "nestas abas") + " se perde:" : "Trocar de usuário fecha todas as abas e a janela do usuário. O que não foi gravado se perde:",
+      itens: alteradas,
       confirmar: "Descartar e trocar",
       aoConfirmar: () => executarTroca(seletor, nomeDaTroca, id)
     });

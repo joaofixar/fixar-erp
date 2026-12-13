@@ -99,9 +99,10 @@ export const estado = {
   /**
    * Quem está na sessão, além do que o legado escreve na página, e a janela do próprio
    * cadastro (ADR 0033). A janela é do shell: não pertence a aba nenhuma e fica até a pessoa
-   * fechar. `vez` sobe a cada pedido de abrir, para a janela que já está aberta vir à frente.
+   * fechar. `pedidosDeAbrir` sobe a cada pedido, para a janela que já está aberta vir à frente.
+   * `semCadastro`: a rota não reconhece quem está na sessão (a conta 63), e o item não aparece.
    */
-  usuario: { nome: "", janela: false, vez: 0 },
+  usuario: { nome: "", janelaAberta: false, pedidosDeAbrir: 0, semCadastro: false },
   /** Sobe a cada mudança que o chrome precisa pintar. */
   revisao: 0,
 };
@@ -199,15 +200,11 @@ export function fecharAba(raiz: string | null): void {
   ganchos.abaMudou();
 }
 
-/**
- * Esvazia a faixa: a troca de empresa ou de usuário fecha todas as abas, e a janela do usuário,
- * que depois da troca já não seria de quem está na sessão.
- */
+/** Esvazia a faixa: a troca de empresa ou de usuário fecha todas as abas. */
 export function fecharTodas(): void {
   estado.abas = [];
   estado.visivel = null;
   estado.pop = null;
-  estado.usuario.janela = false;
   mudou();
 }
 
@@ -343,20 +340,20 @@ export function alternarPaleta(): void {
   else abrirPaleta();
 }
 
-// --- A janela do usuário. Quem a fecha perguntando antes à ficha é telas.ts.
+// --- A janela do usuário. Quem a fecha perguntando antes à ficha é usuario.ts.
 
 /** Abre a janela do próprio cadastro, ou traz à frente a que já está aberta. */
 export function abrirJanelaDoUsuario(): void {
   soltarOutros();
   estado.pop = null;
-  estado.usuario.janela = true;
-  estado.usuario.vez += 1;
+  estado.usuario.janelaAberta = true;
+  estado.usuario.pedidosDeAbrir += 1;
   mudou();
 }
 
 export function esconderJanelaDoUsuario(): void {
-  if (!estado.usuario.janela) return;
-  estado.usuario.janela = false;
+  if (!estado.usuario.janelaAberta) return;
+  estado.usuario.janelaAberta = false;
   mudou();
 }
 
@@ -364,6 +361,14 @@ export function esconderJanelaDoUsuario(): void {
 export function nomearUsuario(nome: string): void {
   if (estado.usuario.nome === nome) return;
   estado.usuario.nome = nome;
+  mudou();
+}
+
+/** A rota disse se reconhece quem está na sessão. */
+export function marcarSemCadastro(sem: boolean): void {
+  if (estado.usuario.semCadastro === sem) return;
+  estado.usuario.semCadastro = sem;
+  if (sem) estado.usuario.janelaAberta = false;
   mudou();
 }
 
