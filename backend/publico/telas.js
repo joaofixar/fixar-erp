@@ -2,7 +2,7 @@
    mudar a fonte e rodar npm run build em frontend. */
 import {
   Paginacao
-} from "./telas-chunk-2Z24MNN6.js";
+} from "./telas-chunk-ZL6HNK6T.js";
 import {
   CampoDeBusca,
   ControleDoCampo,
@@ -14,26 +14,26 @@ import {
   registrarListaDaBusca,
   reservarAbaDoComando,
   useEdicao
-} from "./telas-chunk-KXVIDX2A.js";
+} from "./telas-chunk-G4M2XYPM.js";
 import {
   Intervalo
-} from "./telas-chunk-FU5BDN5W.js";
+} from "./telas-chunk-PHJN7UE6.js";
 import {
   Abas,
   GrupoDeAbas,
   ListaDeAbas,
   PainelDeAba
-} from "./telas-chunk-QZ2PCA64.js";
+} from "./telas-chunk-FSV3XG5R.js";
 import {
   Grade,
   Vazio
-} from "./telas-chunk-QE65KPDC.js";
+} from "./telas-chunk-CSPQNJWI.js";
 import "./telas-chunk-NBT6AEI6.js";
 import "./telas-chunk-HZ2HN2F5.js";
 import {
   Janela,
   useJanela
-} from "./telas-chunk-GUM4DMY4.js";
+} from "./telas-chunk-WTLZKJM3.js";
 import "./telas-chunk-XOLG7Q67.js";
 import {
   ATALHOS,
@@ -58,7 +58,7 @@ import {
   useEscopoDaTela,
   useQuery,
   useQueryClient
-} from "./telas-chunk-V7XPAD6M.js";
+} from "./telas-chunk-RJLGWIJ6.js";
 import "./telas-chunk-7CXIVOQO.js";
 import "./telas-chunk-PTGA4RXY.js";
 import "./telas-chunk-I6QYNWBF.js";
@@ -16602,11 +16602,11 @@ function Barra({ rotulo = "Ações", ladoDireito, children }) {
 
 // src/desktop/livres/registro.ts
 var TELAS_LIVRES = {
-  "/fx/etc/auditoria/": () => import("./telas-auditoria-BB2LDXII.js"),
-  "/fx/cad/usuario/": () => import("./telas-usuario-7I7AEM7E.js")
+  "/fx/etc/auditoria/": () => import("./telas-auditoria-77ME3UAL.js"),
+  "/fx/cad/usuario/": () => import("./telas-usuario-JNUCSWSV.js")
 };
 var JANELAS_LIVRES = {
-  "/fx/ven/crm/": () => import("./telas-crm-OSO3XLS3.js")
+  "/fx/ven/crm/": () => import("./telas-crm-67LEXW7K.js")
 };
 
 // src/desktop/tela/CelulaEditavel.tsx

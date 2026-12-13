@@ -23283,7 +23283,9 @@ var Gravacao = union([
     ok: literal(true),
     chave: string2(),
     atualizarPai: optional(boolean2()),
-    arquivo: optional(object({ nome: string2(), rota: string2() }))
+    arquivo: optional(object({ nome: string2(), rota: string2() })),
+    // continuar: o comando segue no navegador (livres/registro.ts, CONTINUACOES), com estas chaves.
+    continuar: optional(object({ nome: string2(), chaves: array(string2()) }))
   }),
   // erros: uma mensagem por campo, pelo id. geral: o que não é de um campo só. confirmar: o
   // servidor conferiu e pergunta antes de gravar; quem confirma envia de novo com confirmado=S.

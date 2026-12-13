@@ -11,6 +11,7 @@ import { Aviso } from "../componentes/Aviso";
 import { Botao } from "../componentes/Botao";
 import { Campo } from "../componentes/Campo";
 import { Janela, useJanela } from "../componentes/Janela";
+import { CONTINUACOES, type CargaDaContinuacao } from "../livres/continuacoes";
 import { mensagemDe, type Comando, type Fonte } from "./contrato";
 import { ControleDoCampo, dicaDoCampo } from "./ControleDoCampo";
 
@@ -28,7 +29,12 @@ type Props = {
   aoFechar: () => void;
   // O comando gravou; a chave é o registro que a ficha passa a mostrar.
   aoConcluir: (chave: string) => void;
+  // As continuações no navegador; o teste troca.
+  continuacoes?: Record<string, CargaDaContinuacao>;
 };
+
+// A continuação terminou: o texto fica na janela até a pessoa fechar.
+type Desfecho = { ok: boolean; texto: string; chave: string };
 
 type Entrega = { nome: string; rota: string; chave: string };
 
@@ -63,18 +69,25 @@ function fecharSeEmBranco(aba: Window | null) {
   window.focus();
 }
 
-function Cancelar() {
+// Na continuação, fechar no meio não para o que já saiu para o legado: o botão espera o fim.
+function Cancelar({ rotulo = "Cancelar", disabled = false }: { rotulo?: string; disabled?: boolean }) {
   const janela = useJanela();
-  return <Botao onClick={janela.pedirFechamento}>Cancelar</Botao>;
+  return (
+    <Botao onClick={janela.pedirFechamento} disabled={disabled}>
+      {rotulo}
+    </Botao>
+  );
 }
 
-export function JanelaDoComando({ fonte, chave, chaves, aba, abaDoArquivo, comando, aoFechar, aoConcluir }: Props) {
+export function JanelaDoComando({ fonte, chave, chaves, aba, abaDoArquivo, comando, aoFechar, aoConcluir, continuacoes = CONTINUACOES }: Props) {
   const idDoFormulario = React.useId();
   const [erros, setErros] = React.useState<Record<string, string>>({});
   const [geral, setGeral] = React.useState("");
   const [pergunta, setPergunta] = React.useState("");
   const [enviando, setEnviando] = React.useState(false);
   const [entrega, setEntrega] = React.useState<Entrega | null>(null);
+  const [andamento, setAndamento] = React.useState("");
+  const [desfecho, setDesfecho] = React.useState<Desfecho | null>(null);
   // O que foi enviado e o servidor perguntou: a confirmação manda o mesmo.
   const enviado = React.useRef<Record<string, string>>({});
   const abaAberta = React.useRef<Window | null>(null);
@@ -137,6 +150,11 @@ export function JanelaDoComando({ fonte, chave, chaves, aba, abaDoArquivo, coman
           return;
         }
         soltarAba();
+        const continuar = resultado.continuar;
+        if (continuar) {
+          await seguir(id, continuar.nome, continuar.chaves, resultado.chave);
+          return;
+        }
         aoConcluir(resultado.chave);
         return;
       }
@@ -153,9 +171,31 @@ export function JanelaDoComando({ fonte, chave, chaves, aba, abaDoArquivo, coman
     setEnviando(false);
   }
 
+  // O servidor conferiu e gravou; o resto roda aqui. A janela mostra o andamento e, no fim, o
+  // que aconteceu; fechar recarrega a lista, porque a continuação mudou dados.
+  async function seguir(id: number, nome: string, chavesDaContinuacao: string[], chaveDoComando: string) {
+    const carga = continuacoes[nome];
+    let fim: Desfecho;
+    try {
+      if (!carga) throw new Error("Esta versão do sistema não sabe continuar o comando. Atualize a página.");
+      const continuacao = (await carga()).default;
+      const r = await continuacao(chavesDaContinuacao, (texto) => {
+        if (pedido.current === id) setAndamento(texto);
+      });
+      fim = { ...r, chave: chaveDoComando };
+    } catch (erro) {
+      fim = { ok: false, texto: mensagemDe(erro), chave: chaveDoComando };
+    }
+    if (pedido.current !== id) return;
+    setAndamento("");
+    setDesfecho(fim);
+    setEnviando(false);
+  }
+
   function fechar() {
     soltarAba();
-    if (entrega) aoConcluir(entrega.chave);
+    if (desfecho) aoConcluir(desfecho.chave);
+    else if (entrega) aoConcluir(entrega.chave);
     else aoFechar();
   }
 
@@ -172,6 +212,8 @@ export function JanelaDoComando({ fonte, chave, chaves, aba, abaDoArquivo, coman
     setPergunta("");
     setEnviando(false);
     setEntrega(null);
+    setAndamento("");
+    setDesfecho(null);
     if (comando && !comando.campos?.length) void enviar({}, abaDoArquivo, false);
     return () => {
       pedido.current += 1;
@@ -196,8 +238,8 @@ export function JanelaDoComando({ fonte, chave, chaves, aba, abaDoArquivo, coman
       aoFechar={fechar}
       rodape={
         <>
-          <Cancelar />
-          {entrega ? null : pergunta ? (
+          <Cancelar rotulo={desfecho ? "Fechar" : "Cancelar"} disabled={andamento !== ""} />
+          {entrega || desfecho ? null : pergunta ? (
             <Botao
               autoFocus
               variante="perigo"
@@ -219,7 +261,15 @@ export function JanelaDoComando({ fonte, chave, chaves, aba, abaDoArquivo, coman
       }
     >
       <form id={idDoFormulario} onSubmit={submeter} className="tw:flex tw:flex-col tw:gap-3">
-        {entrega ? (
+        {desfecho ? (
+          <Aviso tom={desfecho.ok ? "info" : "erro"}>
+            <span className="tw:whitespace-pre-line">{desfecho.texto}</span>
+          </Aviso>
+        ) : andamento ? (
+          <p className="tw:text-muted" aria-live="polite">
+            {andamento}
+          </p>
+        ) : entrega ? (
           <Aviso tom="info">
             <span className="tw:mb-2 tw:block">O navegador bloqueou a aba.</span>
             <Botao type="button" variante="primario" autoFocus onClick={abrirPeloNome}>

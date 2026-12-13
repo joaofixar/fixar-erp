@@ -41,12 +41,12 @@ UPDATE C019 SET C019_C021_Id = @perfil WHERE C019_C007_Id = @vendedor;
 
 -- As permissões do perfil (C030 → C029), as entradas do menu do fluxo (backend/menu/entradas.php):
 -- 1 Clientes, 2 Transportadoras, 4 Agenda de Contatos, 5 Produtos, 14 Orçamentos e pedidos,
--- 16 Notas Fiscais, 20 Expedição de Mercadorias.
+-- 16 Notas Fiscais, 17 Gerar Notas Fiscais (o Gerar NF-e da Expedição nova), 20 Expedição de Mercadorias.
 INSERT INTO C030 (C030_C021_Id, c030_C029_Id, C030_Id_Perfil, C030_Acesso_Liberado)
 SELECT @perfil, p.id, @perfil, 'S'
   FROM (SELECT 1 AS id UNION ALL SELECT 2 UNION ALL SELECT 4 UNION ALL SELECT 5
-        UNION ALL SELECT 14 UNION ALL SELECT 16 UNION ALL SELECT 20) AS p
+        UNION ALL SELECT 14 UNION ALL SELECT 16 UNION ALL SELECT 17 UNION ALL SELECT 20) AS p
  WHERE NOT EXISTS (SELECT 1 FROM C030 WHERE C030_C021_Id = @perfil AND c030_C029_Id = p.id);
 
 UPDATE C030 SET C030_Acesso_Liberado = 'S'
- WHERE C030_C021_Id = @perfil AND c030_C029_Id IN (1, 2, 4, 5, 14, 16, 20);
+ WHERE C030_C021_Id = @perfil AND c030_C029_Id IN (1, 2, 4, 5, 14, 16, 17, 20);

@@ -247,6 +247,8 @@ export const Gravacao = z.union([
     chave: z.string(),
     atualizarPai: z.optional(z.boolean()),
     arquivo: z.optional(z.object({ nome: z.string(), rota: z.string() })),
+    // continuar: o comando segue no navegador (livres/registro.ts, CONTINUACOES), com estas chaves.
+    continuar: z.optional(z.object({ nome: z.string(), chaves: z.array(z.string()) })),
   }),
   // erros: uma mensagem por campo, pelo id. geral: o que não é de um campo só. confirmar: o
   // servidor conferiu e pergunta antes de gravar; quem confirma envia de novo com confirmado=S.

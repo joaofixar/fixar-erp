@@ -4,17 +4,21 @@ import {
   GrupoDeAbas,
   ListaDeAbas,
   PainelDeAba
-} from "./telas-chunk-QZ2PCA64.js";
+} from "./telas-chunk-FSV3XG5R.js";
+import {
+  chamarLegado,
+  textoDoLegado
+} from "./telas-chunk-HS33CJNY.js";
 import {
   Grade,
   Vazio
-} from "./telas-chunk-QE65KPDC.js";
+} from "./telas-chunk-CSPQNJWI.js";
 import "./telas-chunk-NBT6AEI6.js";
 import "./telas-chunk-HZ2HN2F5.js";
 import {
   Janela,
   Procura
-} from "./telas-chunk-GUM4DMY4.js";
+} from "./telas-chunk-WTLZKJM3.js";
 import "./telas-chunk-XOLG7Q67.js";
 import {
   ATALHOS,
@@ -50,7 +54,7 @@ import {
   string,
   useQuery,
   useQueryClient
-} from "./telas-chunk-V7XPAD6M.js";
+} from "./telas-chunk-RJLGWIJ6.js";
 import "./telas-chunk-7CXIVOQO.js";
 import "./telas-chunk-PTGA4RXY.js";
 import {
@@ -371,25 +375,8 @@ function LinhaDoTempo({ eventos }) {
 }
 
 // src/desktop/livres/ven/faturar-legado.ts
-var CALLBACK = "fxFaturar";
-async function chamar(acao, parametros) {
-  const busca = new URLSearchParams({ ajax: "true", ...parametros, callback: CALLBACK });
-  const resposta = await fetch("/ven/ven002/form_func-ajax/" + acao + "/?" + busca.toString(), {
-    credentials: "same-origin",
-    headers: { "X-Requested-With": "XMLHttpRequest" }
-  });
-  if (!resposta.ok) throw new Error("O sistema não respondeu ao liberar o pedido (" + resposta.status + ").");
-  const texto = await resposta.text();
-  const inicio = texto.lastIndexOf(CALLBACK + "(");
-  const fim = texto.lastIndexOf(")");
-  if (inicio < 0 || fim <= inicio) throw new Error("O sistema respondeu fora do esperado ao liberar o pedido.");
-  return JSON.parse(texto.slice(inicio + CALLBACK.length + 1, fim));
-}
-function textoDoLegado(valor) {
-  if (typeof valor !== "string") return "";
-  const comQuebras = valor.replace(/<br\s*\/?>/gi, "\n").replace(/<\/p>/gi, "\n");
-  const doc = new DOMParser().parseFromString(comQuebras, "text/html");
-  return (doc.body.textContent ?? "").replace(/\n{3,}/g, "\n\n").trim();
+function chamar(acao, parametros) {
+  return chamarLegado("/ven/ven002/form_func-ajax/", acao, parametros, "liberar o pedido");
 }
 async function conferirAlcada(pedido) {
   const r = await chamar("verificaAlcadaNovo", { T005_Id: pedido, acao: "faturar" });

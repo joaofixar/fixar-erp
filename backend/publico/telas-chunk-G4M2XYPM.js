@@ -2,12 +2,12 @@
    mudar a fonte e rodar npm run build em frontend. */
 import {
   Data
-} from "./telas-chunk-FU5BDN5W.js";
+} from "./telas-chunk-PHJN7UE6.js";
 import {
   Janela,
   Procura,
   useJanela
-} from "./telas-chunk-GUM4DMY4.js";
+} from "./telas-chunk-WTLZKJM3.js";
 import {
   AreaDeTexto,
   Aviso,
@@ -36,7 +36,7 @@ import {
   useMutation,
   useQuery,
   useQueryClient
-} from "./telas-chunk-V7XPAD6M.js";
+} from "./telas-chunk-RJLGWIJ6.js";
 import {
   __toESM
 } from "./telas-chunk-4KS7FWJK.js";
@@ -239,6 +239,13 @@ function ControleDoCampo({ campo, opcoes = campo.opcoes ?? [], exigir = true, pl
 
 // src/desktop/tela/JanelaDoComando.tsx
 var React2 = __toESM(require_react(), 1);
+
+// src/desktop/livres/continuacoes.ts
+var CONTINUACOES = {
+  "gerar-nfe-legado": () => import("./telas-gerar-nfe-legado-VUHXVJYA.js")
+};
+
+// src/desktop/tela/JanelaDoComando.tsx
 var import_jsx_runtime3 = __toESM(require_jsx_runtime(), 1);
 function prepararAba(aba) {
   try {
@@ -266,17 +273,19 @@ function fecharSeEmBranco(aba) {
   aba.close();
   window.focus();
 }
-function Cancelar() {
+function Cancelar({ rotulo = "Cancelar", disabled = false }) {
   const janela = useJanela();
-  return /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Botao, { onClick: janela.pedirFechamento, children: "Cancelar" });
+  return /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Botao, { onClick: janela.pedirFechamento, disabled, children: rotulo });
 }
-function JanelaDoComando({ fonte, chave, chaves, aba, abaDoArquivo, comando, aoFechar, aoConcluir }) {
+function JanelaDoComando({ fonte, chave, chaves, aba, abaDoArquivo, comando, aoFechar, aoConcluir, continuacoes = CONTINUACOES }) {
   const idDoFormulario = React2.useId();
   const [erros, setErros] = React2.useState({});
   const [geral, setGeral] = React2.useState("");
   const [pergunta, setPergunta] = React2.useState("");
   const [enviando, setEnviando] = React2.useState(false);
   const [entrega, setEntrega] = React2.useState(null);
+  const [andamento, setAndamento] = React2.useState("");
+  const [desfecho, setDesfecho] = React2.useState(null);
   const enviado = React2.useRef({});
   const abaAberta = React2.useRef(null);
   const pedido = React2.useRef(0);
@@ -332,6 +341,11 @@ function JanelaDoComando({ fonte, chave, chaves, aba, abaDoArquivo, comando, aoF
           return;
         }
         soltarAba();
+        const continuar = resultado.continuar;
+        if (continuar) {
+          await seguir(id, continuar.nome, continuar.chaves, resultado.chave);
+          return;
+        }
         aoConcluir(resultado.chave);
         return;
       }
@@ -347,9 +361,28 @@ function JanelaDoComando({ fonte, chave, chaves, aba, abaDoArquivo, comando, aoF
     }
     setEnviando(false);
   }
+  async function seguir(id, nome, chavesDaContinuacao, chaveDoComando) {
+    const carga = continuacoes[nome];
+    let fim;
+    try {
+      if (!carga) throw new Error("Esta versão do sistema não sabe continuar o comando. Atualize a página.");
+      const continuacao = (await carga()).default;
+      const r = await continuacao(chavesDaContinuacao, (texto) => {
+        if (pedido.current === id) setAndamento(texto);
+      });
+      fim = { ...r, chave: chaveDoComando };
+    } catch (erro) {
+      fim = { ok: false, texto: mensagemDe(erro), chave: chaveDoComando };
+    }
+    if (pedido.current !== id) return;
+    setAndamento("");
+    setDesfecho(fim);
+    setEnviando(false);
+  }
   function fechar() {
     soltarAba();
-    if (entrega) aoConcluir(entrega.chave);
+    if (desfecho) aoConcluir(desfecho.chave);
+    else if (entrega) aoConcluir(entrega.chave);
     else aoFechar();
   }
   function abrirPeloNome() {
@@ -363,6 +396,8 @@ function JanelaDoComando({ fonte, chave, chaves, aba, abaDoArquivo, comando, aoF
     setPergunta("");
     setEnviando(false);
     setEntrega(null);
+    setAndamento("");
+    setDesfecho(null);
     if (comando && !comando.campos?.length) void enviar({}, abaDoArquivo, false);
     return () => {
       pedido.current += 1;
@@ -384,8 +419,8 @@ function JanelaDoComando({ fonte, chave, chaves, aba, abaDoArquivo, comando, aoF
       titulo: comando?.rotulo ?? "",
       aoFechar: fechar,
       rodape: /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(import_jsx_runtime3.Fragment, { children: [
-        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Cancelar, {}),
-        entrega ? null : pergunta ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Cancelar, { rotulo: desfecho ? "Fechar" : "Cancelar", disabled: andamento !== "" }),
+        entrega || desfecho ? null : pergunta ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
           Botao,
           {
             autoFocus: true,
@@ -400,7 +435,7 @@ function JanelaDoComando({ fonte, chave, chaves, aba, abaDoArquivo, comando, aoF
           comando?.campos?.length ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Botao, { type: "submit", form: idDoFormulario, variante: "primario", disabled: enviando, "aria-busy": enviando || void 0, children: "Continuar" }) : null
         )
       ] }),
-      children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("form", { id: idDoFormulario, onSubmit: submeter, className: "tw:flex tw:flex-col tw:gap-3", children: entrega ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(Aviso, { tom: "info", children: [
+      children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("form", { id: idDoFormulario, onSubmit: submeter, className: "tw:flex tw:flex-col tw:gap-3", children: desfecho ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Aviso, { tom: desfecho.ok ? "info" : "erro", children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "tw:whitespace-pre-line", children: desfecho.texto }) }) : andamento ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { className: "tw:text-muted", "aria-live": "polite", children: andamento }) : entrega ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(Aviso, { tom: "info", children: [
         /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "tw:mb-2 tw:block", children: "O navegador bloqueou a aba." }),
         /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Botao, { type: "button", variante: "primario", autoFocus: true, onClick: abrirPeloNome, children: entrega.nome })
       ] }) : /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(import_jsx_runtime3.Fragment, { children: [

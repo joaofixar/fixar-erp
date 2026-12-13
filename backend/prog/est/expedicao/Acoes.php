@@ -22,6 +22,14 @@ final class Acoes
     // mesmo nome, e a ficha manda só a chave.
     public const SEPARADO_MARCADOS = 'separadoMarcados';
     public const IMPRIMIR_MARCADOS = 'imprimirMarcados';
+    // Gerar NF-e: o servidor confere e marca; a nota sai pela ponte com o faturamento em lote do
+    // ven012 (frontend/src/desktop/livres/est/gerar-nfe-legado.ts), enquanto o VEN012 não migra.
+    public const GERAR_NFE = 'gerarNfe';
+    public const GERAR_NFE_MARCADOS = 'gerarNfeMarcados';
+    public const CONTINUACAO_NFE = 'gerar-nfe-legado';
+    /** A C029 do Gerar Notas Fiscais (ven012) no menu. */
+    public const PERMISSAO_NFE = 17;
+    public const NAO_EMITE = 'O pedido não está na etapa Emitir NF.';
 
     public const FALHA = 'Não foi possível gravar na base local.';
     public const NAO_ACHADO = 'Pedido não encontrado.';
@@ -78,16 +86,22 @@ final class Acoes
                 ),
             );
         }
+        if ($flag === '3' && $contexto->pode(self::PERMISSAO_NFE)) {
+            $comandos[] = self::declaracaoGerarNfe();
+        }
         $comandos[] = self::declaracaoImprimir();
         return $comandos;
     }
 
     /** Os comandos da lista: imprimir em qualquer aba, e Separado na Separação para os marcados. */
-    public static function daLista(string $aba): array
+    public static function daLista(Contexto $contexto, string $aba): array
     {
         $comandos = array();
         if ($aba === '') {
             $comandos[] = array('nome' => self::SEPARADO_MARCADOS, 'onde' => 'selecao') + self::declaracaoSeparado();
+        }
+        if ($aba === 'emitir' && $contexto->pode(self::PERMISSAO_NFE)) {
+            $comandos[] = array('nome' => self::GERAR_NFE_MARCADOS, 'onde' => 'selecao') + self::declaracaoGerarNfe();
         }
         $comandos[] = array('nome' => self::IMPRIMIR_MARCADOS, 'onde' => 'selecao') + self::declaracaoImprimir();
         return $comandos;
@@ -103,6 +117,16 @@ final class Acoes
         );
     }
 
+    private static function declaracaoGerarNfe(): array
+    {
+        return array(
+            'nome' => self::GERAR_NFE,
+            'rotulo' => 'Gerar NF-e',
+            'permissao' => self::PERMISSAO_NFE,
+            'descricao' => 'Gera a nota fiscal do pedido, como o faturamento em lote do Gerar Notas Fiscais. A transmissão segue pela fila Enviar NFe para Sefaz.',
+        );
+    }
+
     private static function declaracaoImprimir(): array
     {
         return array('nome' => self::IMPRIMIR, 'rotulo' => 'Imprimir pedido', 'permissao' => 20);
@@ -110,13 +134,13 @@ final class Acoes
 
     public static function executar(string $nome, Contexto $contexto, array $dados): ?array
     {
-        $daLista = array(self::SEPARADO_MARCADOS => self::SEPARADO, self::IMPRIMIR_MARCADOS => self::IMPRIMIR);
+        $daLista = array(self::SEPARADO_MARCADOS => self::SEPARADO, self::IMPRIMIR_MARCADOS => self::IMPRIMIR, self::GERAR_NFE_MARCADOS => self::GERAR_NFE);
         if (isset($daLista[$nome])) {
             if (!is_array($dados['chaves'] ?? null)) {
                 return self::geral(self::NAO_ACHADO);
             }
             $nome = $daLista[$nome];
-        } elseif (in_array($nome, array(self::SEPARADO, self::CONFERIDO, self::IMPRIMIR), true)) {
+        } elseif (in_array($nome, array(self::SEPARADO, self::CONFERIDO, self::IMPRIMIR, self::GERAR_NFE), true)) {
             unset($dados['chaves']);
         } else {
             return null;
@@ -136,6 +160,9 @@ final class Acoes
         }
         if ($nome === self::IMPRIMIR) {
             return Impressao::pedidos($contexto, array_map(static fn (array $p): string => (string) $p['T005_Id'], $pedidos));
+        }
+        if ($nome === self::GERAR_NFE) {
+            return self::gerarNfe($contexto, $pedidos);
         }
         if ($nome === self::CONFERIDO) {
             return count($pedidos) === 1 ? self::conferido($contexto, $pedidos[0], $dados) : self::geral(self::NAO_ACHADO);
@@ -319,6 +346,42 @@ final class Acoes
         }
         $banco->confirmar();
         return array('ok' => true, 'chave' => $id);
+    }
+
+    /**
+     * Gerar NF-e, a parte do servidor: o mesmo filtro do ven012PrepararFaturamentoLote
+     * (ven012/grid_func-ajax.php:40-90), e a marca T005_Flag_Marcado que ele exige. A nota é
+     * gerada pelo navegador, pedido a pedido, nas rotas do ven012 (continuar).
+     */
+    private static function gerarNfe(Contexto $contexto, array $pedidos): array
+    {
+        if (!$contexto->pode(self::PERMISSAO_NFE)) {
+            return self::geral('Seu perfil não pode gerar nota fiscal.');
+        }
+        $qualquerStatus = $contexto->configuracao('pedidoGerarNFEmQualquerStatus') === 'S';
+        $ids = array();
+        foreach ($pedidos as $pedido) {
+            $id = (string) $pedido['T005_Id'];
+            $flag = (string) $pedido['T005_Flag_Status'];
+            $emite = $qualquerStatus ? !in_array($flag, array('', '0', '4', '5', '8'), true) : $flag === '3';
+            if (!$emite) {
+                return self::geral('Pedido ' . $id . ': ' . self::NAO_EMITE);
+            }
+            $ids[] = $id;
+        }
+        $banco = $contexto->banco;
+        $banco->iniciar();
+        $marca = "UPDATE T005 SET T005_Flag_Marcado = 'S' WHERE T005_C004_Id = " . $contexto->empresa
+            . ' AND T005_Id IN (' . implode(', ', $ids) . ')';
+        if (!self::rodar($banco, array($marca))) {
+            return self::geral(self::FALHA);
+        }
+        $banco->confirmar();
+        return array(
+            'ok' => true,
+            'chave' => $ids[0],
+            'continuar' => array('nome' => self::CONTINUACAO_NFE, 'chaves' => $ids),
+        );
     }
 
     /** O validarPedidoParaAvancar do EST002 (19-59): o status esperado e nenhuma NF-e ativa. */

@@ -95,7 +95,7 @@ final class Tela extends Base
 
     public function comandosDaLista(Contexto $contexto, string $aba): array
     {
-        return Acoes::daLista($aba);
+        return Acoes::daLista($contexto, $aba);
     }
 
     public function comando(string $nome, Contexto $contexto, array $dados): ?array

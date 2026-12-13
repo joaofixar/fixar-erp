@@ -4,33 +4,14 @@
 // ou manda para análise. Alçada, crédito, estoque, transporte e pedido para a matriz ficam
 // iguais aos de hoje. Quando o VEN002::faturarPedido migrar, este arquivo sai.
 //
-// As rotas respondem JSONP (form_func-ajax.php, última linha); o callback fixo é tirado aqui.
+import { chamarLegado, textoDoLegado } from "../jsonp-legado";
+
+export { textoDoLegado };
 
 type Resposta = { code: unknown; data: unknown };
 
-const CALLBACK = "fxFaturar";
-
-async function chamar(acao: string, parametros: Record<string, string>): Promise<Resposta> {
-  const busca = new URLSearchParams({ ajax: "true", ...parametros, callback: CALLBACK });
-  const resposta = await fetch("/ven/ven002/form_func-ajax/" + acao + "/?" + busca.toString(), {
-    credentials: "same-origin",
-    headers: { "X-Requested-With": "XMLHttpRequest" },
-  });
-  if (!resposta.ok) throw new Error("O sistema não respondeu ao liberar o pedido (" + resposta.status + ").");
-  const texto = await resposta.text();
-  // Aviso do PHP pode vir antes; vale a última chamada do callback.
-  const inicio = texto.lastIndexOf(CALLBACK + "(");
-  const fim = texto.lastIndexOf(")");
-  if (inicio < 0 || fim <= inicio) throw new Error("O sistema respondeu fora do esperado ao liberar o pedido.");
-  return JSON.parse(texto.slice(inicio + CALLBACK.length + 1, fim)) as Resposta;
-}
-
-// As mensagens do legado vêm com <br>, <b> e entidades. Aqui viram texto com quebra de linha.
-export function textoDoLegado(valor: unknown): string {
-  if (typeof valor !== "string") return "";
-  const comQuebras = valor.replace(/<br\s*\/?>/gi, "\n").replace(/<\/p>/gi, "\n");
-  const doc = new DOMParser().parseFromString(comQuebras, "text/html");
-  return (doc.body.textContent ?? "").replace(/\n{3,}/g, "\n\n").trim();
+function chamar(acao: string, parametros: Record<string, string>): Promise<Resposta> {
+  return chamarLegado<Resposta>("/ven/ven002/form_func-ajax/", acao, parametros, "liberar o pedido");
 }
 
 export type Alcada =
