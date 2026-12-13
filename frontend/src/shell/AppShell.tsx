@@ -11,7 +11,7 @@
 // logado, o sino, a troca, a ação de uma entrada antiga do menu) chega pelos ganchos que
 // legado.ts preenche.
 import { AlertDialog, AlertDialogBackdrop, AlertDialogClose, AlertDialogContent, AlertDialogDescription, AlertDialogTitle } from "@ui-sdk/react/alert-dialog";
-import { Avatar, AvatarFallback } from "@ui-sdk/react/avatar";
+import { Avatar, AvatarFallback, AvatarImage } from "@ui-sdk/react/avatar";
 import { Button } from "@ui-sdk/react/button";
 import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from "@ui-sdk/react/collapsible";
 import { Command, CommandEmpty, CommandGroup, CommandGroupLabel, CommandInput, CommandItem, CommandItemIcon, CommandList } from "@ui-sdk/react/command";
@@ -105,7 +105,7 @@ import {
   type Grupo,
 } from "./menu";
 import { abrirTelaDoMenu, fecharTela } from "./telas";
-import { fecharJanelaDoUsuario, montarJanelaDoUsuario } from "./usuario";
+import { avatarNaoCarregou, fecharJanelaDoUsuario, montarJanelaDoUsuario } from "./usuario";
 
 const ICONE_DO_GRUPO: Record<string, LucideIcon> = {
   cadastros: Users,
@@ -318,9 +318,20 @@ function Sidebar() {
 // Topo: recolher, a empresa em uso, a pesquisa, Apps, o sino e a conta. Cada controle que
 // abre um menu é a âncora dele (ver Flutuantes).
 
-function Inicial({ login, grande = false }: { login: string; grande?: boolean }) {
+/**
+ * A imagem de quem está na sessão (ADR 0032), ou a inicial do login. Sem `imagem`, só a inicial:
+ * é o caso dos outros usuários da troca. A imagem que não carrega pede outro endereço à sessão.
+ */
+function Inicial({ login, imagem = "", grande = false }: { login: string; imagem?: string; grande?: boolean }) {
   return (
-    <Avatar aria-hidden="true" className={INICIAL + (grande ? " tw:size-10 tw:text-cromado-titulo" : "")}>
+    <Avatar
+      aria-hidden="true"
+      className={INICIAL + " tw:overflow-hidden" + (grande ? " tw:size-10 tw:text-cromado-titulo" : "")}
+      onLoadingStatusChange={(situacao) => {
+        if (situacao === "error") avatarNaoCarregou(imagem);
+      }}
+    >
+      {imagem ? <AvatarImage src={imagem} alt="" data-fx-avatar-imagem="" className="tw:size-full tw:object-cover" /> : null}
       <AvatarFallback>{login.charAt(0).toUpperCase()}</AvatarFallback>
     </Avatar>
   );
@@ -372,7 +383,7 @@ function Conta() {
           className="tw:flex tw:h-8 tw:min-w-0 tw:items-center tw:gap-2 tw:rounded-md tw:px-1 tw:text-ink tw:outline-none tw:focus-visible:shadow-foco"
           onClick={() => alternarPop("avatar")}
         >
-          <Inicial login={login} />
+          <Inicial login={login} imagem={estado.usuario.avatar} />
           <span className="tw:max-w-32 tw:truncate tw:font-medium">{login}</span>
         </Button>
         {usuarios.length > 1 ? (
@@ -746,7 +757,7 @@ function Flutuantes() {
 
       <Flutuante pop="avatar" ancora="#fx-avatar" rotulo="Usuário" largura="tw:w-72">
         <div className="tw:flex tw:items-center tw:gap-3 tw:px-2 tw:pt-1.5 tw:pb-2">
-          <Inicial login={conta.login} grande />
+          <Inicial login={conta.login} imagem={estado.usuario.avatar} grande />
           <div className="tw:min-w-0">
             {/* O nome de quem está na sessão; sem nome gravado, o login. O perfil é o desta empresa. */}
             <p className="tw:m-0 tw:truncate tw:text-cromado-titulo tw:font-semibold tw:text-ink">{estado.usuario.nome || conta.login}</p>

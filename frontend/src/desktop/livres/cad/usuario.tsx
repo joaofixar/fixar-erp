@@ -4,8 +4,8 @@
 //
 // Os dados são os do formulário da rota (backend/prog/cad/usuario): ler e gravar passam pelo
 // Formulario e pelas Regras de lá, com a validação, a caixa da Hostinger e a auditoria. O ciclo
-// de edição é o da Ficha (useEdicao); só o desenho é daqui. O avatar do ticket 04 entra no
-// lugar da inicial.
+// de edição é o da Ficha (useEdicao); só o desenho é daqui. O avatar (ADR 0032) fica no
+// cabeçalho, com Trocar e Remover, que gravam na hora (avatar.tsx).
 import * as React from "react";
 import { ATALHOS, LugarDosAtalhosProvider, useEscopoDaTela } from "../../atalhos";
 import { cx } from "../../classes";
@@ -19,6 +19,7 @@ import { SessaoTerminada } from "../../tela/http";
 import { JanelaDoComando, reservarAbaDoComando } from "../../tela/JanelaDoComando";
 import { useEdicao } from "../../tela/useEdicao";
 import type { PropsDaTelaLivre } from "../registro";
+import { AvatarDoUsuario } from "./avatar";
 
 const LOGIN = "C007_Login";
 const DDD = "C007_DDD_Telefone";
@@ -40,6 +41,8 @@ const CAIXA: { id: string; colunas: string }[] = [
   { id: "C007_Email_SMTP_Senha", colunas: "tw:col-span-3" },
   { id: "C007_Email_Assinatura", colunas: "tw:col-span-6" },
 ];
+// Os comandos do avatar ficam no cabeçalho, junto da imagem, e não no rodapé.
+const DO_AVATAR = new Set(["avatar", "semAvatar"]);
 const POSICIONADOS = new Set([LOGIN, DDD, ...CADASTRO.map((item) => item.id), ...CAIXA.map((item) => item.id)]);
 
 function Secao({ titulo, children }: { titulo: string; children: React.ReactNode }) {
@@ -132,17 +135,6 @@ function ordemDosCampos(dados: Formulario | undefined): string[] {
   return [...fixos, ...outros, ...CAIXA.map((item) => item.id)];
 }
 
-function Inicial({ login }: { login: string }) {
-  return (
-    <span
-      aria-hidden="true"
-      className="tw:grid tw:size-12 tw:shrink-0 tw:place-items-center tw:rounded-full tw:bg-accent tw:text-ficha-titulo tw:font-semibold tw:uppercase tw:text-on-accent"
-    >
-      {login.charAt(0)}
-    </span>
-  );
-}
-
 function valorDe(dados: Formulario, id: string): string {
   return dados.campos.find((doCampo: CampoDoFormulario) => doCampo.id === id)?.valor ?? "";
 }
@@ -209,14 +201,13 @@ export default function JanelaDoUsuario({ fonte, hospede, chave = "", tomarFoco 
         className="tw:relative tw:flex tw:max-h-full tw:min-h-0 tw:flex-col tw:bg-paper tw:text-ink"
       >
         <header className="tw:flex tw:shrink-0 tw:items-center tw:gap-3 tw:border-0 tw:border-b tw:border-solid tw:border-line tw:px-4 tw:py-3">
-          <Inicial login={login} />
-          <div className="tw:min-w-0 tw:flex-1">
+          <AvatarDoUsuario fonte={fonte} chave={dados.chave} login={login} comandos={dados.comandos} hospede={hospede}>
             <h1 className="tw:m-0 tw:truncate tw:text-ficha-titulo tw:font-semibold">{edicao.titulo || login}</h1>
             {/* O login identifica a entrada no FX ERP: aparece aqui e não se troca por esta janela. */}
             <p className="tw:m-0 tw:truncate tw:text-muted">
               Login <span className="tw:font-medium tw:text-ink">{login}</span>
             </p>
-          </div>
+          </AvatarDoUsuario>
           {fechar}
         </header>
 
@@ -252,7 +243,7 @@ export default function JanelaDoUsuario({ fonte, hospede, chave = "", tomarFoco 
             </div>
           ) : (
             <div key="acoes" role="group" aria-label="Ações" className="tw:flex tw:flex-1 tw:items-center tw:gap-1.5">
-              {dados.comandos?.map((comando) => (
+              {dados.comandos?.filter((comando) => !DO_AVATAR.has(comando.nome)).map((comando) => (
                 <Botao
                   key={comando.nome}
                   variante={comando.perigo ? "perigo" : "padrao"}

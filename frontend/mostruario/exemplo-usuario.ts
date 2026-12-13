@@ -1,7 +1,17 @@
 // O cadastro de quem está na sessão, de exemplo: o formulário que backend/prog/cad/usuario
 // devolve (copiado da resposta da rota), com os dados na memória. Grava com as mesmas recusas
-// da rota: nome obrigatório, CPF de 11 números e senha da caixa quando o endereço muda.
+// da rota: nome obrigatório, CPF de 11 números e senha da caixa quando o endereço muda. O avatar
+// fica na memória como a rota o guardaria no bucket: o comando avatar recebe o WebP recortado e
+// a consulta sessao devolve o endereço. Com window.fxAvatarFalha, o envio diz que não gravou.
 import type { Fonte, Formulario } from "../src/desktop";
+
+declare global {
+  interface Window {
+    // Os WebP que o comando avatar recebeu, para o teste conferir (testes/janela-do-usuario-no-mostruario.mjs).
+    fxAvataresRecebidos?: File[];
+    fxAvatarFalha?: boolean;
+  }
+}
 
 const espera = (ms: number) => new Promise((pronto) => setTimeout(pronto, ms));
 
@@ -58,11 +68,20 @@ export function usuario(): Fonte {
             { id: "confirmacao", rotulo: "Confirme a nova senha", tipo: "texto", valor: "", obrigatorio: true, segredo: true },
           ],
         },
+        {
+          nome: "avatar",
+          rotulo: "Trocar avatar",
+          permitido: { permitido: true },
+          campos: [{ id: "imagem", rotulo: "Imagem", tipo: "arquivo", valor: "", extensoes: ["webp"] }],
+        },
+        { nome: "semAvatar", rotulo: "Remover avatar", permitido: { permitido: true } },
       ],
     };
   }
 
   let leituras = 0;
+  // O endereço do avatar gravado; vazio, a inicial.
+  let avatar = "";
 
   return {
     id: "exemplo/usuario",
@@ -91,8 +110,24 @@ export function usuario(): Fonte {
       }
       return { ok: true, chave: "7" };
     },
+    async consultar(nome, _dados, esquema) {
+      await espera(40);
+      if (nome !== "sessao") throw new Error("Não encontrado.");
+      return esquema.parse({ login: gravado.C007_Login, nome: gravado.C007_Nome, avatar: avatar || null });
+    },
     async comando(nome, _chave, dados = {}) {
       await espera(120);
+      if (nome === "avatar") {
+        const imagem = dados["imagem"];
+        if (window.fxAvatarFalha || !(imagem instanceof File)) return { ok: false, geral: "O avatar não foi gravado. A imagem anterior continua." };
+        (window.fxAvataresRecebidos ??= []).push(imagem);
+        avatar = URL.createObjectURL(imagem);
+        return { ok: true, chave: "7" };
+      }
+      if (nome === "semAvatar") {
+        avatar = "";
+        return { ok: true, chave: "7" };
+      }
       if (nome !== "senha") return { ok: false, geral: "Não encontrado." };
       if (dados["atual"] !== "Segredo1") return { ok: false, erros: { atual: "A senha atual informada não confere." } };
       return { ok: true, chave: "7" };

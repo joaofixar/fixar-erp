@@ -9,6 +9,7 @@ import { createServer } from "node:net";
 import { homedir } from "node:os";
 import { after, before, test } from "node:test";
 import { fileURLToPath } from "node:url";
+import { crc32, deflateSync } from "node:zlib";
 import { carregarPlaywright } from "./apoio/dependencias.mjs";
 
 function chrome() {
@@ -210,6 +211,123 @@ test("a releitura depois de gravar não tira o foco da janela que a pessoa já a
     await pagina.keyboard.press("Escape");
     await comando.waitFor({ state: "detached" });
     assert.equal(await janela.count(), 1, "o Esc da senha fechou a janela do usuário");
+  } finally {
+    await fechar();
+  }
+});
+
+// O avatar (ADR 0032): Trocar e Remover no cabeçalho, cada um grava na hora. A imagem escolhida
+// passa pelo tipo e pelo tamanho antes de tudo; o recorte é um quadrado, e confirmar envia o
+// WebP de 256 px que o canvas do navegador desenhou.
+
+// Um PNG de verdade, de uma cor só, sem biblioteca: assinatura, IHDR, IDAT e IEND.
+function png(largura, altura) {
+  const bloco = (tipo, dados) => {
+    const tamanho = Buffer.alloc(4);
+    tamanho.writeUInt32BE(dados.length);
+    const corpo = Buffer.concat([Buffer.from(tipo, "ascii"), dados]);
+    const verificacao = Buffer.alloc(4);
+    verificacao.writeUInt32BE(crc32(corpo));
+    return Buffer.concat([tamanho, corpo, verificacao]);
+  };
+  const cabecalho = Buffer.alloc(13);
+  cabecalho.writeUInt32BE(largura, 0);
+  cabecalho.writeUInt32BE(altura, 4);
+  cabecalho.set([8, 2, 0, 0, 0], 8);
+  const linha = Buffer.concat([Buffer.from([0]), Buffer.alloc(largura * 3, 0x3a)]);
+  const pixels = deflateSync(Buffer.concat(Array.from({ length: altura }, () => linha)));
+  return Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), bloco("IHDR", cabecalho), bloco("IDAT", pixels), bloco("IEND", Buffer.alloc(0))]);
+}
+
+const avatar = (janela) => janela.locator("[data-fx-avatar-da-janela]");
+const escolher = (janela, arquivo) => janela.locator("[data-fx-avatar-arquivo]").setInputFiles(arquivo);
+const recebidos = (pagina) => pagina.evaluate(() => (window.fxAvataresRecebidos ?? []).length);
+
+test("sem avatar, a inicial do login; Trocar e Remover ficam no cabeçalho, fora do rodapé", async () => {
+  const { janela, erros, fechar } = await abrir();
+  try {
+    assert.equal((await avatar(janela).innerText()).trim().toUpperCase(), "A");
+    assert.equal(await avatar(janela).locator("img").count(), 0);
+    assert.equal(await janela.locator("header").getByRole("button", { name: "Trocar avatar" }).count(), 1);
+    assert.equal(await janela.getByRole("button", { name: "Remover avatar" }).count(), 0, "Remover sem imagem");
+    const doRodape = (await janela.locator("footer").getByRole("button").allInnerTexts()).map((texto) => texto.trim());
+    assert.ok(doRodape.includes("Alterar senha") && !doRodape.some((texto) => texto.includes("avatar")), "o avatar foi para o rodapé: " + doRodape.join(", "));
+    assert.deepEqual(erros, []);
+  } finally {
+    await fechar();
+  }
+});
+
+test("outro tipo, ou mais de 2 MB, é recusado antes do recorte e de qualquer envio", async () => {
+  const { pagina, janela, fechar } = await abrir();
+  try {
+    await escolher(janela, { name: "a.gif", mimeType: "image/gif", buffer: Buffer.from("GIF89a") });
+    await janela.getByRole("alert").filter({ hasText: "Escolha uma imagem JPEG, PNG ou WebP de até 2 MB." }).waitFor();
+    await escolher(janela, { name: "grande.png", mimeType: "image/png", buffer: Buffer.concat([png(4, 4), Buffer.alloc(2 * 1024 * 1024)]) });
+    await janela.getByRole("alert").filter({ hasText: "até 2 MB" }).waitFor();
+    assert.equal(await pagina.getByRole("dialog", { name: "Recortar avatar" }).count(), 0, "abriu o recorte");
+    assert.equal(await recebidos(pagina), 0);
+  } finally {
+    await fechar();
+  }
+});
+
+test("cancelar o recorte não envia; confirmar grava o WebP de 256 px e a imagem aparece", async () => {
+  const { pagina, janela, erros, fechar } = await abrir();
+  try {
+    await escolher(janela, { name: "foto.png", mimeType: "image/png", buffer: png(300, 200) });
+    const recorte = pagina.getByRole("dialog", { name: "Recortar avatar" });
+    await recorte.waitFor();
+    await recorte.getByRole("button", { name: "Cancelar" }).click();
+    await recorte.waitFor({ state: "detached" });
+    assert.equal(await recebidos(pagina), 0, "cancelar enviou");
+
+    await escolher(janela, { name: "foto.png", mimeType: "image/png", buffer: png(300, 200) });
+    await recorte.waitFor();
+    // O teclado enquadra: + aproxima, e a seta anda.
+    const zoom = recorte.getByRole("slider", { name: "Zoom" });
+    await recorte.getByRole("group", { name: "Enquadramento" }).focus();
+    await pagina.keyboard.press("+");
+    await pagina.keyboard.press("ArrowRight");
+    assert.ok(Number(await zoom.inputValue()) > 1, "o + não aproximou");
+    await recorte.getByRole("button", { name: "Confirmar" }).click();
+    await recorte.waitFor({ state: "detached" });
+    const enviado = await pagina.evaluate(async () => {
+      const arquivo = window.fxAvataresRecebidos[0];
+      const imagem = await createImageBitmap(arquivo);
+      return { nome: arquivo.name, tipo: arquivo.type, largura: imagem.width, altura: imagem.height };
+    });
+    assert.deepEqual(enviado, { nome: "avatar.webp", tipo: "image/webp", largura: 256, altura: 256 });
+    await janela.getByRole("status").filter({ hasText: "Avatar gravado." }).waitFor();
+    await avatar(janela).locator("img").waitFor();
+    await janela.getByRole("button", { name: "Remover avatar" }).waitFor();
+    assert.deepEqual(erros, []);
+  } finally {
+    await fechar();
+  }
+});
+
+test("se o envio falha, a imagem anterior fica e a janela diz que não gravou; remover volta a inicial", async () => {
+  const { pagina, janela, fechar } = await abrir();
+  try {
+    await escolher(janela, { name: "foto.png", mimeType: "image/png", buffer: png(64, 64) });
+    const recorte = pagina.getByRole("dialog", { name: "Recortar avatar" });
+    await recorte.getByRole("button", { name: "Confirmar" }).click();
+    await recorte.waitFor({ state: "detached" });
+    const anterior = await avatar(janela).locator("img").getAttribute("src");
+
+    await pagina.evaluate(() => (window.fxAvatarFalha = true));
+    await escolher(janela, { name: "outra.png", mimeType: "image/png", buffer: png(80, 120) });
+    await recorte.getByRole("button", { name: "Confirmar" }).click();
+    await recorte.getByText("O avatar não foi gravado. A imagem anterior continua.").waitFor();
+    await recorte.getByRole("button", { name: "Cancelar" }).click();
+    assert.equal(await avatar(janela).locator("img").getAttribute("src"), anterior, "a imagem anterior saiu");
+
+    await janela.getByRole("button", { name: "Remover avatar" }).click();
+    await janela.getByRole("status").filter({ hasText: "Avatar removido." }).waitFor();
+    await avatar(janela).locator("img").waitFor({ state: "detached" });
+    assert.equal((await avatar(janela).innerText()).trim().toUpperCase(), "A");
+    assert.equal(await pagina.evaluate(() => document.activeElement?.textContent?.trim()), "Trocar avatar", "o foco se perdeu com o Remover");
   } finally {
     await fechar();
   }

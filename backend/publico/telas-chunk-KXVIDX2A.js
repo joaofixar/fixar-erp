@@ -2,12 +2,12 @@
    mudar a fonte e rodar npm run build em frontend. */
 import {
   Data
-} from "./telas-chunk-Z4L4KPKJ.js";
+} from "./telas-chunk-FU5BDN5W.js";
 import {
   Janela,
   Procura,
   useJanela
-} from "./telas-chunk-OJIHXS7T.js";
+} from "./telas-chunk-GUM4DMY4.js";
 import {
   AreaDeTexto,
   Aviso,
@@ -36,7 +36,7 @@ import {
   useMutation,
   useQuery,
   useQueryClient
-} from "./telas-chunk-5KYNBGUI.js";
+} from "./telas-chunk-V7XPAD6M.js";
 import {
   __toESM
 } from "./telas-chunk-4KS7FWJK.js";
@@ -508,7 +508,13 @@ function fonteHttp(rota) {
       return pedir(Calculo, rota + "form/calcular/", corpo);
     },
     comando(nome, chave, dados = {}, chaves = []) {
-      const corpo = new URLSearchParams({ ...dados, chave });
+      const comArquivo = Object.values(dados).some((valor) => valor instanceof File);
+      const corpo = comArquivo ? new FormData() : new URLSearchParams();
+      for (const [campo, valor] of Object.entries(dados)) {
+        if (valor instanceof File) corpo.append(campo, valor, valor.name);
+        else corpo.append(campo, valor);
+      }
+      corpo.set("chave", chave);
       for (const marcada of chaves) corpo.append("chaves[]", marcada);
       return pedir(Gravacao, rota + "comando/" + encodeURIComponent(nome) + "/", corpo);
     },

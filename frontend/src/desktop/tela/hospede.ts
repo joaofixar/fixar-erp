@@ -25,6 +25,8 @@ export type Hospede = {
    * avisar antes de fechar várias telas de uma vez (a troca de empresa).
    */
   marcarAlterada(alterada: boolean): void;
+  /** A tela trocou ou removeu o avatar de quem está na sessão: o shell pede o endereço de novo. */
+  avatarMudou?(): void;
 };
 
 // O que o shell oferece ao pacote das telas. O nó é o [data-fx-tela] em que a tela está.
@@ -33,6 +35,7 @@ export type DesktopDasTelas = {
   abrirFicha(no: HTMLElement, chave: string, titulo: string, rota?: string): void;
   identificar(no: HTMLElement, chave: string, titulo: string): void;
   fechar(no: HTMLElement): void;
+  avatarMudou?(no: HTMLElement): void;
 };
 
 // O que o pacote (backend/publico/telas.js) deixa em window.fxTelas para o shell.

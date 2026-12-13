@@ -24,6 +24,8 @@ final class Contexto
         public string $entregas = '',
         /** $g['nivelAlcada']. 4 é a alçada que edita o portador travado. */
         public int $alcada = 0,
+        /** O bucket privado do ERP (o avatar). Null quando o ambiente não o configurou. */
+        public ?Arquivo\Armazenador $armazenador = null,
     ) {
     }
 

@@ -10,7 +10,7 @@
 //   - a troca de empresa e de usuário, o sino e a densidade usam as rotinas dele;
 //   - a área de trabalho do Início reaproveita o que ele põe no #desktop;
 //   - os atalhos de teclado dele saem do caminho do shell e das telas em React.
-import { abrirAba, esconderJanelaDoUsuario, estado, fecharPops, fecharTodas, ganchos, indiceDaAba, mudou, perguntar, type Conta } from "./estado";
+import { abrirAba, esconderJanelaDoUsuario, estado, fecharPops, fecharTodas, ganchos, indiceDaAba, mostrarAvatar, mudou, perguntar, type Conta } from "./estado";
 import { entradaDaRaiz, entradaDaTela, gruposDoMenu, TELA_DO_MENU } from "./menu";
 import { abasAlteradas, abrirTelaDoMenu } from "./telas";
 import { carregarSessao, janelaAlterada } from "./usuario";
@@ -604,8 +604,10 @@ function depoisDaTroca(html: string, nomeDaTroca: Troca): void {
   medirArea();
   // Na troca de usuário a pessoa da sessão é outra: a janela do cadastro dela fecha. Na de
   // empresa a pessoa é a mesma, e a janela fica (ADR 0033).
+  // O avatar é da pessoa, não da empresa (ADR 0032): só a troca de usuário o tira.
   if (nomeDaTroca === "changeUsuarioAtual") {
     esconderJanelaDoUsuario();
+    mostrarAvatar("");
     void carregarSessao();
   }
 }

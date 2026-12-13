@@ -5,9 +5,11 @@
 // o atalho de gravar são dele.
 //
 // Daqui também sai o nome de quem está na sessão, para o cabeçalho do flutuante: a consulta
-// sessao da mesma rota, e o título que o desenho devolve depois de gravar.
+// sessao da mesma rota, e o título que o desenho devolve depois de gravar. A mesma consulta dá
+// o endereço temporário do avatar (ADR 0032): pedido ao abrir, depois que a janela troca ou
+// remove a imagem, e de novo quando a imagem não carrega.
 import type { DesktopDasTelas } from "../desktop/tela/hospede";
-import { esconderJanelaDoUsuario, estado, marcarSemCadastro, nomearUsuario } from "./estado";
+import { esconderJanelaDoUsuario, estado, marcarSemCadastro, mostrarAvatar, nomearUsuario } from "./estado";
 import { carregar, lerNoDaTela } from "./telas";
 
 const ROTA = "/fx/cad/usuario/";
@@ -24,12 +26,27 @@ export async function carregarSessao(): Promise<void> {
   try {
     const resposta = await fetch(ROTA + "consulta/sessao/", { credentials: "same-origin", headers: { Accept: "application/json" } });
     marcarSemCadastro(resposta.status === 404);
+    if (resposta.status === 404) mostrarAvatar("");
     if (!resposta.ok) return;
-    const dados = (await resposta.json()) as { nome?: unknown };
+    const dados = (await resposta.json()) as { nome?: unknown; avatar?: unknown };
     nomearUsuario(typeof dados.nome === "string" ? dados.nome.trim() : "");
+    mostrarAvatar(typeof dados.avatar === "string" ? dados.avatar : "");
   } catch {
-    // O cabeçalho continua com o login.
+    // O cabeçalho continua com o login, e o avatar com o que estava.
   }
+}
+
+/** O endereço que já falhou e já foi pedido de novo: não pede outra vez o mesmo. */
+let pedidoDeNovo = "";
+
+/**
+ * A imagem do avatar não carregou: o endereço temporário venceu, ou o arquivo saiu. Pede outro
+ * à sessão, uma vez por endereço; sem endereço novo, fica a inicial.
+ */
+export function avatarNaoCarregou(endereco: string): void {
+  if (!endereco || endereco !== estado.usuario.avatar || pedidoDeNovo === endereco) return;
+  pedidoDeNovo = endereco;
+  void carregarSessao();
 }
 
 const desktop: DesktopDasTelas = {
@@ -42,6 +59,10 @@ const desktop: DesktopDasTelas = {
   // A ficha já perguntou, ou não tinha o que perder.
   fechar() {
     fecharJanelaDoUsuario(true);
+  },
+  // A janela trocou ou removeu a imagem: o botão e o flutuante acompanham.
+  avatarMudou() {
+    void carregarSessao();
   },
 };
 

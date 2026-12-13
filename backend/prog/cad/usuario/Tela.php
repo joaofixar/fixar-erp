@@ -2,6 +2,7 @@
 
 namespace Fx\Prog\Cad\Usuario;
 
+use Fx\Dominio\Usuario\Avatar;
 use Fx\Framework\Contexto;
 use Fx\Framework\Seguranca\TrocaDeSenha;
 use Fx\Framework\Tela\Base;
@@ -10,7 +11,8 @@ use Fx\Framework\Tela\Base;
  * O cadastro de quem está na sessão (C007), sem lista, na janela do usuário que o flutuante do
  * shell abre (ADR 0033). Legado prog/cad/cad030, cad030TabCadastroUsuarioAtual e
  * cad030FormCadastroUsuarioSimples (form.php:1015-1268). O botão Alterar senha virou o comando
- * senha. A janela não testa o e-mail.
+ * senha. O avatar (ADR 0032) são os comandos avatar e semAvatar, que gravam na hora. A janela não
+ * testa o e-mail.
  */
 final class Tela extends Base
 {
@@ -62,8 +64,9 @@ final class Tela extends Base
     }
 
     /**
-     * sessao: o login e o nome de quem está na sessão, para o cabeçalho do flutuante do shell.
-     * A conta 63 não pertence a esta tela e não recebe resposta.
+     * sessao: o login e o nome de quem está na sessão, para o cabeçalho do flutuante do shell, e o
+     * endereço temporário do avatar (null sem imagem). O shell pede de novo quando a imagem não
+     * carrega. A conta 63 não pertence a esta tela e não recebe resposta.
      */
     public function consulta(string $nome, Contexto $contexto, array $dados): ?array
     {
@@ -76,24 +79,38 @@ final class Tela extends Base
         if ($linha === null) {
             return null;
         }
-        return array('login' => (string) ($linha['C007_Login'] ?? ''), 'nome' => trim((string) ($linha['C007_Nome'] ?? '')));
+        return array(
+            'login' => (string) ($linha['C007_Login'] ?? ''),
+            'nome' => trim((string) ($linha['C007_Nome'] ?? '')),
+            'avatar' => Avatar::endereco($contexto, $contexto->usuario),
+        );
     }
 
     public function comandos(Contexto $contexto, ?string $acaoId): array
     {
-        return array(array('nome' => 'senha', 'rotulo' => 'Alterar senha', 'permissao' => null, 'campos' => TrocaDeSenha::campos(true)));
+        return array_merge(
+            array(array('nome' => 'senha', 'rotulo' => 'Alterar senha', 'permissao' => null, 'campos' => TrocaDeSenha::campos(true))),
+            Avatar::comandos($contexto),
+        );
     }
 
-    /** A troca da própria senha: sempre a de quem está na sessão, com a senha atual (senha.php do legado). */
+    /**
+     * A troca da própria senha, com a senha atual (senha.php do legado), e a troca e a remoção do
+     * avatar. Sempre de quem está na sessão: a chave do envio não troca o dono.
+     */
     public function comando(string $nome, Contexto $contexto, array $dados): ?array
     {
         $registro = (string) $contexto->usuario;
-        if ($nome !== 'senha') {
+        if (!in_array($nome, array('senha', 'avatar', 'semAvatar'), true)) {
             return null;
         }
         if (!$this->regras()->pertence($contexto, $registro)) {
             return array('ok' => false, 'geral' => TrocaDeSenha::NAO_ACHADO);
         }
-        return TrocaDeSenha::executar($contexto, $registro, $dados, true);
+        return match ($nome) {
+            'senha' => TrocaDeSenha::executar($contexto, $registro, $dados, true),
+            'avatar' => Avatar::trocar($contexto, $contexto->usuario, is_array($dados[Avatar::CAMPO] ?? null) ? $dados[Avatar::CAMPO] : array()),
+            'semAvatar' => Avatar::remover($contexto, $contexto->usuario),
+        };
     }
 }

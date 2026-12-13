@@ -26,7 +26,8 @@ function fecharPeloDesenho(window) {
   desktop.fechar(no);
 }
 
-function pagina({ tema = "", nome = "Val Souza", troca = false, sessao = 200 } = {}) {
+// avatares: o endereço que cada consulta sessao devolve, na ordem; a última se repete.
+function pagina({ tema = "", nome = "Val Souza", troca = false, sessao = 200, avatares = [null] } = {}) {
   const dom = new JSDOM(
     '<!DOCTYPE html><html><head><meta name="fx-empresa-nome" content="Empresa de validação"></head>' +
       '<body data-fx-passo="12"><div id="topo"></div><div id="desktop"></div>' +
@@ -73,7 +74,8 @@ function pagina({ tema = "", nome = "Val Souza", troca = false, sessao = 200 } =
     window.pedidos.push(endereco);
     if (endereco === "/fx/cad/usuario/consulta/sessao/") {
       if (sessao !== 200) return Promise.resolve({ ok: false, status: sessao, json: () => Promise.resolve({ erro: "Não encontrado." }) });
-      return Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve({ login: "val", nome }) });
+      const avatar = avatares.length > 1 ? avatares.shift() : avatares[0];
+      return Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve({ login: "val", nome, avatar }) });
     }
     if (endereco === "/fx/cad/usuario/") {
       return Promise.resolve({ ok: true, text: () => Promise.resolve(NO_DA_FICHA) });
@@ -353,4 +355,74 @@ test("fechar a janela devolve o foco a quem a abriu", async () => {
   await esperar();
   assert.equal(janela(window), null);
   assert.equal(doc.activeElement, antes, "o foco não voltou");
+});
+
+// O avatar (ADR 0032): o endereço temporário vem da consulta sessao, e a imagem aparece no
+// botão do topo e no flutuante. Sem imagem, a inicial do login.
+const AVATAR = "https://armazem.falso/usuarios/7/avatar.webp?assinatura=1";
+const pedidosDaSessao = (window) => window.pedidos.filter((url) => url === "/fx/cad/usuario/consulta/sessao/").length;
+const imagens = (raiz) => [...raiz.querySelectorAll("img[data-fx-avatar-imagem]")].map((img) => img.getAttribute("src"));
+
+// O jsdom não baixa imagem: o evento diz o que o navegador diria.
+async function imagemResponde(window, raiz, evento) {
+  for (const img of raiz.querySelectorAll("img[data-fx-avatar-imagem]")) img.dispatchEvent(new window.Event(evento));
+  await esperar();
+}
+
+test("com avatar, o botão do topo e o flutuante mostram a imagem da sessão", async () => {
+  const window = pagina({ avatares: [AVATAR] });
+  const menu = await abrirMenu(window);
+  const botao = window.document.querySelector("[data-fx-avatar]");
+  await imagemResponde(window, window.document, "load");
+  assert.deepEqual(imagens(botao), [AVATAR]);
+  assert.deepEqual(imagens(menu), [AVATAR]);
+});
+
+test("sem avatar, o botão e o flutuante ficam com a inicial do login", async () => {
+  const window = pagina();
+  const menu = await abrirMenu(window);
+  const botao = window.document.querySelector("[data-fx-avatar]");
+  assert.deepEqual(imagens(window.document), []);
+  assert.equal(botao.textContent.replace(/\s+/g, ""), "Vval");
+  assert.match(menu.textContent, /^\s*VVal Souza/, "o flutuante não começa pela inicial");
+});
+
+test("a imagem que não carrega pede outro endereço à sessão, uma vez por endereço", async () => {
+  const novo = AVATAR.replace("assinatura=1", "assinatura=2");
+  const window = pagina({ avatares: [AVATAR, novo] });
+  await abrirMenu(window);
+  const antes = pedidosDaSessao(window);
+  await imagemResponde(window, window.document, "error");
+  assert.equal(pedidosDaSessao(window), antes + 1, "o endereço vencido não pediu outro");
+  assert.deepEqual(imagens(window.document.querySelector("[data-fx-avatar]")), [novo]);
+  // O novo também falha: pede uma vez por ele, e o mesmo endereço não pede de novo.
+  await imagemResponde(window, window.document, "error");
+  await imagemResponde(window, window.document, "error");
+  assert.equal(pedidosDaSessao(window), antes + 2, "pediu em laço");
+});
+
+test("a janela troca o avatar e o topo acompanha", async () => {
+  const novo = AVATAR.replace("assinatura=1", "assinatura=9");
+  const window = pagina({ avatares: [null, novo] });
+  await abrirJanela(window);
+  assert.deepEqual(imagens(window.document), []);
+  const { no, desktop } = window.montadas[0];
+  desktop.avatarMudou(no);
+  await esperar();
+  assert.deepEqual(imagens(window.document.querySelector("[data-fx-avatar]")), [novo]);
+});
+
+test("o avatar fica na troca de empresa e sai na troca de usuário", async () => {
+  const window = pagina({ troca: true, avatares: [AVATAR, null] });
+  const doc = window.document;
+  await abrirMenu(window);
+  tecla(window, doc.activeElement, "Escape");
+  await esperar();
+  clicar(window, doc.querySelector("[data-fx-empresa]"));
+  await esperar();
+  clicar(window, doc.querySelector('[data-fx-pop] [data-fx-empresa-item="2"]'));
+  await esperar();
+  assert.deepEqual(imagens(doc.querySelector("[data-fx-avatar]")), [AVATAR], "a troca de empresa tirou o avatar");
+  await trocarParaAna(window);
+  assert.deepEqual(imagens(doc.querySelector("[data-fx-avatar]")), [], "o avatar da pessoa anterior ficou");
 });

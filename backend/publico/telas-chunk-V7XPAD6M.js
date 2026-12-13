@@ -14432,9 +14432,9 @@ function keepsId(id, channels, channel) {
   return false;
 }
 var isTextField = (el) => el.localName === "textarea" || el.localName === "input" && el.type !== "file";
-function styleDeclarations(css) {
+function styleDeclarations(css2) {
   const declarations = [];
-  for (const declaration of css.split(";")) {
+  for (const declaration of css2.split(";")) {
     const index = declaration.indexOf(":");
     if (index > 0) {
       declarations.push([
@@ -17588,13 +17588,13 @@ var booleans = /* @__PURE__ */ new Set([
   "multiple"
 ]);
 var styles = /* @__PURE__ */ new Map();
-function styleObject(css) {
-  let style = styles.get(css);
+function styleObject(css2) {
+  let style = styles.get(css2);
   if (style) {
     return style;
   }
   style = {};
-  for (const declaration of css.split(";")) {
+  for (const declaration of css2.split(";")) {
     const index = declaration.indexOf(":");
     if (index === -1) {
       continue;
@@ -17605,7 +17605,7 @@ function styleObject(css) {
   if (styles.size >= 500) {
     styles.clear();
   }
-  styles.set(css, style);
+  styles.set(css2, style);
   return style;
 }
 var eventProps = /* @__PURE__ */ Object.assign(
@@ -22825,6 +22825,23 @@ var $ZodOptional = /* @__PURE__ */ $constructor("$ZodOptional", (inst, def) => {
     return def.innerType._zod.run(payload, ctx);
   };
 });
+var $ZodNullable = /* @__PURE__ */ $constructor("$ZodNullable", (inst, def) => {
+  $ZodType.init(inst, def);
+  defineLazyInternal(inst, "optin", (zod) => zod.def.innerType._zod.optin);
+  defineLazyInternal(inst, "optout", (zod) => zod.def.innerType._zod.optout);
+  defineLazyInternal(inst, "pattern", (zod) => {
+    const pattern = zod.def.innerType._zod.pattern;
+    return pattern ? new RegExp(`^(${cleanRegex(pattern.source)}|null)$`) : void 0;
+  });
+  defineLazyInternal(inst, "values", (zod) => {
+    return zod.def.innerType._zod.values ? /* @__PURE__ */ new Set([...zod.def.innerType._zod.values, null]) : void 0;
+  });
+  inst._zod.parse = (payload, ctx) => {
+    if (payload.value === null)
+      return payload;
+    return def.innerType._zod.run(payload, ctx);
+  };
+});
 
 // node_modules/zod/v4/core/api.js
 function snapshotChecks(def) {
@@ -23051,6 +23068,17 @@ var ZodMiniOptional = /* @__PURE__ */ $constructor("ZodMiniOptional", (inst, def
 function optional(innerType) {
   return new ZodMiniOptional({
     type: "optional",
+    innerType
+  });
+}
+var ZodMiniNullable = /* @__PURE__ */ $constructor("ZodMiniNullable", (inst, def) => {
+  $ZodNullable.init(inst, def);
+  ZodMiniType.init(inst, def);
+});
+// @__NO_SIDE_EFFECTS__
+function nullable(innerType) {
+  return new ZodMiniNullable({
+    type: "nullable",
     innerType
   });
 }
@@ -23820,6 +23848,18 @@ function createFocusRecovery(options) {
   };
 }
 
+// node_modules/@ui-sdk/core/dist/foundation/kernel/inline-style.js
+function css(declarations) {
+  let text = "";
+  for (const property in declarations) {
+    const value = declarations[property];
+    if (value !== void 0) {
+      text += `${text ? ";" : ""}${property}:${value}`;
+    }
+  }
+  return text;
+}
+
 export {
   require_react,
   require_jsx_runtime,
@@ -23861,6 +23901,7 @@ export {
   settleFlag,
   isDismissal,
   resolveSource,
+  changeFrom,
   log,
   changeSource,
   createChange,
@@ -23948,6 +23989,7 @@ export {
   object,
   _enum,
   optional,
+  nullable,
   GravacaoDoArranjo,
   Lista,
   Formulario,
@@ -23969,5 +24011,6 @@ export {
   FormInputs,
   ListItems,
   SEM_OPCOES,
-  Escolha
+  Escolha,
+  css
 };

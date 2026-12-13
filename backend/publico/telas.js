@@ -2,7 +2,7 @@
    mudar a fonte e rodar npm run build em frontend. */
 import {
   Paginacao
-} from "./telas-chunk-43KBYOMQ.js";
+} from "./telas-chunk-2Z24MNN6.js";
 import {
   CampoDeBusca,
   ControleDoCampo,
@@ -14,26 +14,26 @@ import {
   registrarListaDaBusca,
   reservarAbaDoComando,
   useEdicao
-} from "./telas-chunk-SG23BHF6.js";
+} from "./telas-chunk-KXVIDX2A.js";
 import {
   Intervalo
-} from "./telas-chunk-Z4L4KPKJ.js";
+} from "./telas-chunk-FU5BDN5W.js";
 import {
   Abas,
   GrupoDeAbas,
   ListaDeAbas,
   PainelDeAba
-} from "./telas-chunk-UIHNCKVP.js";
+} from "./telas-chunk-QZ2PCA64.js";
 import {
   Grade,
   Vazio
-} from "./telas-chunk-KHGWZMAY.js";
+} from "./telas-chunk-QE65KPDC.js";
 import "./telas-chunk-NBT6AEI6.js";
 import "./telas-chunk-HZ2HN2F5.js";
 import {
   Janela,
   useJanela
-} from "./telas-chunk-OJIHXS7T.js";
+} from "./telas-chunk-GUM4DMY4.js";
 import "./telas-chunk-XOLG7Q67.js";
 import {
   ATALHOS,
@@ -58,7 +58,7 @@ import {
   useEscopoDaTela,
   useQuery,
   useQueryClient
-} from "./telas-chunk-5KYNBGUI.js";
+} from "./telas-chunk-V7XPAD6M.js";
 import "./telas-chunk-7CXIVOQO.js";
 import "./telas-chunk-PTGA4RXY.js";
 import "./telas-chunk-I6QYNWBF.js";
@@ -16602,11 +16602,11 @@ function Barra({ rotulo = "Ações", ladoDireito, children }) {
 
 // src/desktop/livres/registro.ts
 var TELAS_LIVRES = {
-  "/fx/etc/auditoria/": () => import("./telas-auditoria-YCPZ3U7V.js"),
-  "/fx/cad/usuario/": () => import("./telas-usuario-HVUYNW5B.js")
+  "/fx/etc/auditoria/": () => import("./telas-auditoria-BB2LDXII.js"),
+  "/fx/cad/usuario/": () => import("./telas-usuario-HWUSVPET.js")
 };
 var JANELAS_LIVRES = {
-  "/fx/ven/crm/": () => import("./telas-crm-2QNTKEXF.js")
+  "/fx/ven/crm/": () => import("./telas-crm-3CULTGWM.js")
 };
 
 // src/desktop/tela/CelulaEditavel.tsx
@@ -18159,6 +18159,7 @@ var telas = {
       abrirFicha: (chave, titulo, rota2) => desktop.abrirFicha(no, chave, titulo, rota2),
       identificar: (chave, titulo) => desktop.identificar(no, chave, titulo),
       fechar: () => desktop.fechar(no),
+      avatarMudou: () => desktop.avatarMudou?.(no),
       aoRetomar: (ouvinte) => assinar(montada.aoRetomar, ouvinte),
       aoPedirFechamento: (ouvinte) => assinar(montada.aoPedirFechamento, ouvinte),
       marcarAlterada: (alterada) => {

@@ -312,8 +312,9 @@ export type Fonte = {
   consultar?<T>(nome: string, dados: Record<string, string>, esquema: z.ZodMiniType<T>): Promise<T>;
   // campo: de onde a pessoa saiu; valores: o formulário como está; chave: vazia na inclusão.
   calcular?(campo: string, valores: Record<string, string>, chave: string): Promise<Calculo>;
-  // chaves: as linhas marcadas, no comando da lista; dados.aba diz de que aba ele é.
-  comando?(nome: string, chave: string, dados?: Record<string, string>, chaves?: string[]): Promise<Gravacao>;
+  // chaves: as linhas marcadas, no comando da lista; dados.aba diz de que aba ele é. O valor
+  // File é o campo arquivo do comando: o envio vai em multipart/form-data, com o nome do arquivo.
+  comando?(nome: string, chave: string, dados?: Record<string, string | File>, chaves?: string[]): Promise<Gravacao>;
   // A fonte de outra rota servida por este mesmo lugar (a lista filha da ficha).
   daRota?(rota: string): Fonte;
   // Liga (S) ou desliga (N) a caixa da coluna de marcação na linha {chave}.

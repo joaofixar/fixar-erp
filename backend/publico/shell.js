@@ -37740,8 +37740,9 @@
      * cadastro (ADR 0033). A janela é do shell: não pertence a aba nenhuma e fica até a pessoa
      * fechar. `pedidosDeAbrir` sobe a cada pedido, para a janela que já está aberta vir à frente.
      * `semCadastro`: a rota não reconhece quem está na sessão (a conta 63), e o item não aparece.
+     * `avatar`: o endereço temporário da imagem (ADR 0032); vazio, a inicial do login.
      */
-    usuario: { nome: "", janelaAberta: false, pedidosDeAbrir: 0, semCadastro: false },
+    usuario: { nome: "", avatar: "", janelaAberta: false, pedidosDeAbrir: 0, semCadastro: false },
     /** Sobe a cada mudança que o chrome precisa pintar. */
     revisao: 0
   };
@@ -37950,6 +37951,11 @@
     estado.usuario.nome = nome;
     mudou();
   }
+  function mostrarAvatar(endereco) {
+    if (estado.usuario.avatar === endereco) return;
+    estado.usuario.avatar = endereco;
+    mudou();
+  }
   function marcarSemCadastro(sem) {
     if (estado.usuario.semCadastro === sem) return;
     estado.usuario.semCadastro = sem;
@@ -38129,11 +38135,19 @@
     try {
       const resposta = await fetch(ROTA + "consulta/sessao/", { credentials: "same-origin", headers: { Accept: "application/json" } });
       marcarSemCadastro(resposta.status === 404);
+      if (resposta.status === 404) mostrarAvatar("");
       if (!resposta.ok) return;
       const dados = await resposta.json();
       nomearUsuario(typeof dados.nome === "string" ? dados.nome.trim() : "");
+      mostrarAvatar(typeof dados.avatar === "string" ? dados.avatar : "");
     } catch {
     }
+  }
+  var pedidoDeNovo = "";
+  function avatarNaoCarregou(endereco) {
+    if (!endereco || endereco !== estado.usuario.avatar || pedidoDeNovo === endereco) return;
+    pedidoDeNovo = endereco;
+    void carregarSessao();
   }
   var desktop2 = {
     // A ficha do próprio cadastro não abre outro registro.
@@ -38146,6 +38160,10 @@
     // A ficha já perguntou, ou não tinha o que perder.
     fechar() {
       fecharJanelaDoUsuario(true);
+    },
+    // A janela trocou ou removeu a imagem: o botão e o flutuante acompanham.
+    avatarMudou() {
+      void carregarSessao();
     }
   };
   function montarJanelaDoUsuario(corpo) {
@@ -38356,8 +38374,21 @@
       )
     ] });
   }
-  function Inicial({ login: login2, grande = false }) {
-    return /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(Avatar, { "aria-hidden": "true", className: INICIAL + (grande ? " tw:size-10 tw:text-cromado-titulo" : ""), children: /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(AvatarFallback, { children: login2.charAt(0).toUpperCase() }) });
+  function Inicial({ login: login2, imagem = "", grande = false }) {
+    return /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)(
+      Avatar,
+      {
+        "aria-hidden": "true",
+        className: INICIAL + " tw:overflow-hidden" + (grande ? " tw:size-10 tw:text-cromado-titulo" : ""),
+        onLoadingStatusChange: (situacao) => {
+          if (situacao === "error") avatarNaoCarregou(imagem);
+        },
+        children: [
+          imagem ? /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(AvatarImage, { src: imagem, alt: "", "data-fx-avatar-imagem": "", className: "tw:size-full tw:object-cover" }) : null,
+          /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(AvatarFallback, { children: login2.charAt(0).toUpperCase() })
+        ]
+      }
+    );
   }
   function Empresa() {
     const conta2 = ganchos.conta();
@@ -38395,7 +38426,7 @@
           className: "tw:flex tw:h-8 tw:min-w-0 tw:items-center tw:gap-2 tw:rounded-md tw:px-1 tw:text-ink tw:outline-none tw:focus-visible:shadow-foco",
           onClick: () => alternarPop("avatar"),
           children: [
-            /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(Inicial, { login: login2 }),
+            /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(Inicial, { login: login2, imagem: estado.usuario.avatar }),
             /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("span", { className: "tw:max-w-32 tw:truncate tw:font-medium", children: login2 })
           ]
         }
@@ -38710,7 +38741,7 @@
       ] }, usuario.id)) }) }),
       /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)(Flutuante, { pop: "avatar", ancora: "#fx-avatar", rotulo: "Usuário", largura: "tw:w-72", children: [
         /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("div", { className: "tw:flex tw:items-center tw:gap-3 tw:px-2 tw:pt-1.5 tw:pb-2", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(Inicial, { login: conta2.login, grande: true }),
+          /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(Inicial, { login: conta2.login, imagem: estado.usuario.avatar, grande: true }),
           /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("div", { className: "tw:min-w-0", children: [
             /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("p", { className: "tw:m-0 tw:truncate tw:text-cromado-titulo tw:font-semibold tw:text-ink", children: estado.usuario.nome || conta2.login }),
             /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("p", { className: "tw:m-0 tw:truncate tw:text-muted", children: conta2.perfil })
@@ -39540,6 +39571,7 @@
     medirArea();
     if (nomeDaTroca === "changeUsuarioAtual") {
       esconderJanelaDoUsuario();
+      mostrarAvatar("");
       void carregarSessao();
     }
   }

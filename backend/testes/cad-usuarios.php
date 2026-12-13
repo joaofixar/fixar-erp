@@ -160,3 +160,18 @@ exigir(($r['ok'] ?? null) === true && str_starts_with($banco->passos[0] ?? '', '
 exigir(($r['ok'] ?? null) === true, 'troca a do inativo também: ' . json_encode($r));
 [, $r, $banco] = $trocar(array('nova' => 'Trocada12', 'confirmacao' => 'Trocada12'), chave: '63');
 exigir(($r['ok'] ?? null) === false && $banco->passos === array(), 'a 63 não se troca aqui');
+
+// ADR 0032: o avatar é só de quem está na própria janela (cad/usuario). Mesmo com o bucket no
+// ambiente, a lista não mostra a imagem e a ficha de Usuários/Perfis não a troca nem a apaga.
+$armazem = new ArmazenadorFalso();
+$armazem->objetos = array('usuarios/9/avatar.webp' => array('conteudo' => 'webp', 'tipo' => 'image/webp'));
+[, $lista] = pedirJson('cad', 'usuarios', permissoes: array(84), banco: $usuario(), armazenador: $armazem);
+exigir(!str_contains((string) json_encode($lista), 'avatar') && !str_contains((string) json_encode($lista), 'armazem.falso'), 'a lista não mostra o avatar: ' . json_encode($lista['colunas'] ?? null));
+[, $ficha] = pedirJson('cad', 'usuarios', 'form', 'acaoId=9', permissoes: array(84), banco: $usuario(), armazenador: $armazem);
+exigir(!array_intersect(array_column($ficha['comandos'] ?? array(), 'nome'), array('avatar', 'semAvatar')) && !str_contains((string) json_encode($ficha), 'armazem.falso'), 'a ficha não oferece o avatar: ' . json_encode(array_column($ficha['comandos'] ?? array(), 'nome')));
+[, $r] = pedirJson('cad', 'usuarios', 'form', 'acaoId=9', post: $campos, envio: true, permissoes: array(84), banco: $usuario(), armazenador: $armazem);
+exigir(($r['ok'] ?? null) === true && array_keys($armazem->objetos) === array('usuarios/9/avatar.webp') && $armazem->removidos === array(), 'gravar a ficha não mexe no avatar: ' . json_encode($r));
+foreach (array('avatar', 'semAvatar') as $nome) {
+    [$status] = pedirJson('cad', 'usuarios', 'comando/' . $nome, post: array('chave' => '9'), envio: true, permissoes: array(84), banco: $usuario(), armazenador: $armazem);
+    exigir($status === 404 && array_keys($armazem->objetos) === array('usuarios/9/avatar.webp'), 'a ficha de Usuários/Perfis não tem o comando ' . $nome);
+}

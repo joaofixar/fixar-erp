@@ -3,6 +3,7 @@
 // Apoio dos testes de tela: as asserções, uma conexão de mentira que responde por trecho de SQL
 // e o pedido em JSON pela rota da tela. Quem usa já carregou o autoload do backend.
 
+use Fx\Framework\Arquivo\Armazenador;
 use Fx\Framework\Banco\Conexao;
 use Fx\Framework\Rota\Tela as Rota;
 
@@ -128,6 +129,48 @@ final class BancoFalso implements Conexao
 }
 
 /**
+ * O bucket do ERP na memória, como o R2 responde: guardar substitui, apagar o que não existe é
+ * true, e o endereço muda com a validade. Com $falhar, guardar e apagar recusam sem mexer em nada.
+ */
+final class ArmazenadorFalso implements Armazenador
+{
+    /** @var array<string, array{conteudo: string, tipo: string}> */
+    public array $objetos = array();
+    /** @var list<string> as chaves que apagar recebeu, na ordem */
+    public array $removidos = array();
+    public bool $falhar = false;
+
+    public function guardar(string $chave, string $conteudo, string $tipo): bool
+    {
+        if ($this->falhar) {
+            return false;
+        }
+        $this->objetos[$chave] = array('conteudo' => $conteudo, 'tipo' => $tipo);
+        return true;
+    }
+
+    public function apagar(string $chave): bool
+    {
+        if ($this->falhar) {
+            return false;
+        }
+        $this->removidos[] = $chave;
+        unset($this->objetos[$chave]);
+        return true;
+    }
+
+    public function existe(string $chave): bool
+    {
+        return isset($this->objetos[$chave]);
+    }
+
+    public function endereco(string $chave, int $segundos): string
+    {
+        return 'https://armazem.falso/' . $chave . '?validade=' . $segundos;
+    }
+}
+
+/**
  * Pede à tela em JSON, com sessão, e devolve [status, dados, banco]. O caminho diz o quê:
  * '' a lista, 'form' o formulário (com $envio, grava), 'form/opcoes', 'consulta/{nome}' e
  * 'comando/{nome}' (com $envio). $hardness completa a sessão (C031, empresaAtual...).
@@ -148,6 +191,7 @@ function pedirJson(
     array $arquivos = array(),
     string $entregas = '',
     string $dados = '',
+    ?Armazenador $armazenador = null,
 ): array {
     $banco ??= new BancoFalso();
     $resposta = Rota::atender(
@@ -166,6 +210,7 @@ function pedirJson(
         arquivos: $arquivos,
         diretorioEntregas: $entregas,
         diretorioDados: $dados,
+        armazenador: $armazenador,
     );
     exigir(($resposta['tipo'] ?? '') === Rota::TIPO_JSON, 'a resposta se diz json');
     return array($resposta['status'], json_decode($resposta['corpo'], true), $banco);

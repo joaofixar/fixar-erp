@@ -26,7 +26,7 @@ exigir($status === 200 && $lista === array('titulo' => 'Usuário', 'edicao' => '
 // O flutuante do shell mostra o nome de quem está na sessão: a consulta sessao dá o login e o nome,
 // nunca a senha, e não responde à conta 63.
 [$status, $sessao] = pedirJson('cad', 'usuario', 'consulta/sessao', banco: $ana());
-exigir($status === 200 && $sessao === array('login' => 'ana', 'nome' => 'ANA SILVA'), 'a consulta sessao dá o login e o nome: ' . json_encode($sessao));
+exigir($status === 200 && $sessao === array('login' => 'ana', 'nome' => 'ANA SILVA', 'avatar' => null), 'a consulta sessao dá o login e o nome, e sem armazenador não há avatar: ' . json_encode($sessao));
 [$status] = pedirJson('cad', 'usuario', 'consulta/sessao', banco: $ana(), usuario: 63);
 exigir($status === 404, 'a consulta sessao não responde à conta 63');
 
@@ -170,3 +170,86 @@ foreach (array('', 'ficha') as $caminho) {
 }
 $no = Rota::atender(true, new BancoFalso(), permissoes: array(84), modulo: 'cad', tela: 'usuarios', usuario: 7);
 exigir($no['corpo'] === '<div data-fx-tela="/fx/cad/usuarios/"></div>', 'a tela sem registro abre na lista: ' . $no['corpo']);
+
+// Ticket 04 de usuario-no-shell (ADR 0032): o avatar é um comando da própria pessoa, separado do
+// Gravar, guardado privado no armazenador do ERP. Aqui o armazenador é o falso: nada fala com o
+// Cloudflare. A janela recorta e converte; a rota só aceita o WebP quadrado de 256 px, até 2 MB.
+use Fx\Dominio\Usuario\Avatar;
+
+$webp = static function (int $largura, int $altura = 0, int $enchimento = 0): string {
+    $chunk = 'VP8X' . pack('V', 10) . "\0\0\0\0" . substr(pack('V', $largura - 1), 0, 3) . substr(pack('V', ($altura ?: $largura) - 1), 0, 3);
+    return 'RIFF' . pack('V', strlen($chunk) + 4 + $enchimento) . 'WEBP' . $chunk . str_repeat("\0", $enchimento);
+};
+$png = "\x89PNG\r\n\x1a\n" . pack('N', 13) . 'IHDR' . pack('NN', 256, 256) . "\x08\x06\0\0\0" . pack('N', 0);
+$enviado = static function (string $conteudo, string $nome = 'avatar.webp'): array {
+    $origem = tempnam(sys_get_temp_dir(), 'avatar');
+    file_put_contents($origem, $conteudo);
+    return array('imagem' => array('nome' => $nome, 'origem' => $origem));
+};
+$trocarAvatar = static fn (ArmazenadorFalso $armazem, array $arquivos, int $usuario = 7): array
+    => pedirJson('cad', 'usuario', 'comando/avatar', post: array('chave' => (string) $usuario), envio: true, banco: $ana(), usuario: $usuario, arquivos: $arquivos, armazenador: $armazem);
+$sessaoDe = static fn (ArmazenadorFalso $armazem, int $empresa = 3): array
+    => pedirJson('cad', 'usuario', 'consulta/sessao', banco: $ana(), hardness: array('empresaAtual' => $empresa), armazenador: $armazem)[1];
+$chave = 'usuarios/7/avatar.webp';
+
+$armazem = new ArmazenadorFalso();
+[, $ficha] = pedirJson('cad', 'usuario', 'form', 'acaoId=7', banco: $ana(), armazenador: $armazem);
+$doAvatar = array_values(array_filter($ficha['comandos'] ?? array(), static fn (array $c): bool => $c['nome'] === 'avatar'))[0] ?? array();
+exigir(($doAvatar['campos'][0]['id'] ?? '') === 'imagem' && ($doAvatar['campos'][0]['tipo'] ?? '') === 'arquivo' && in_array('semAvatar', array_column($ficha['comandos'], 'nome'), true), 'a janela tem os comandos do avatar: ' . json_encode($ficha['comandos'] ?? null));
+exigir($sessaoDe($armazem)['avatar'] === null, 'sem imagem, a sessão não dá endereço: o shell mostra a inicial');
+
+[, $r] = $trocarAvatar($armazem, $enviado($webp(256)));
+exigir($r === array('ok' => true, 'chave' => '7') && array_keys($armazem->objetos) === array($chave) && $armazem->objetos[$chave] === array('conteudo' => $webp(256), 'tipo' => 'image/webp'), 'confirmar o recorte grava o WebP na hora: ' . json_encode($r));
+$sessao = $sessaoDe($armazem);
+exigir($sessao['avatar'] === $armazem->endereco($chave, Avatar::VALIDADE), 'a sessão dá o endereço temporário do arquivo privado: ' . json_encode($sessao));
+exigir($sessaoDe($armazem, 5)['avatar'] === $sessao['avatar'], 'a mesma imagem em qualquer empresa da sessão');
+
+[, $r] = $trocarAvatar($armazem, $enviado($webp(256, 256, 40)));
+exigir(($r['ok'] ?? null) === true && array_keys($armazem->objetos) === array($chave) && $armazem->objetos[$chave]['conteudo'] === $webp(256, 256, 40), 'um novo envio substitui o anterior: ' . json_encode(array_keys($armazem->objetos)));
+
+// Recusado antes de gravar: outro tipo, outro tamanho, ou mais de 2 MB. O arquivo anterior fica.
+$antes = $armazem->objetos;
+foreach (array(
+    'PNG' => $enviado($png, 'avatar.png'),
+    'PNG com nome de WebP' => $enviado($png),
+    'texto' => $enviado('não sou imagem'),
+    'WebP de 300 px' => $enviado($webp(300)),
+    'WebP que não é quadrado' => $enviado($webp(256, 200)),
+    'mais de 2 MB' => $enviado($webp(256, 256, Avatar::TAMANHO_MAXIMO)),
+) as $caso => $arquivos) {
+    [, $r] = $trocarAvatar($armazem, $arquivos);
+    exigir(($r['ok'] ?? null) === false && ($r['erros']['imagem'] ?? '') !== '' && $armazem->objetos === $antes, 'recusa ' . $caso . ' sem gravar: ' . json_encode($r));
+}
+[, $r] = $trocarAvatar($armazem, array());
+exigir(($r['ok'] ?? null) === false && $armazem->objetos === $antes, 'sem arquivo, nada grava: ' . json_encode($r));
+
+// Se o envio falha, a imagem anterior permanece e a janela diz que não gravou.
+$armazem->falhar = true;
+[, $r] = $trocarAvatar($armazem, $enviado($webp(256)));
+exigir($r === array('ok' => false, 'geral' => Avatar::NAO_GRAVOU) && $armazem->objetos === $antes, 'a falha do armazenador diz que não gravou e mantém a anterior: ' . json_encode($r));
+[, $r] = pedirJson('cad', 'usuario', 'comando/semAvatar', post: array('chave' => '7'), envio: true, banco: $ana(), armazenador: $armazem);
+exigir($r === array('ok' => false, 'geral' => Avatar::NAO_REMOVEU) && $armazem->objetos === $antes, 'a falha ao remover também diz: ' . json_encode($r));
+$armazem->falhar = false;
+
+// Remover apaga o arquivo na hora e volta a inicial.
+[, $r] = pedirJson('cad', 'usuario', 'comando/semAvatar', post: array('chave' => '7'), envio: true, banco: $ana(), armazenador: $armazem);
+exigir($r === array('ok' => true, 'chave' => '7') && $armazem->objetos === array() && $sessaoDe($armazem)['avatar'] === null, 'remover apaga o arquivo: ' . json_encode($r));
+
+// O avatar é sempre o de quem está na sessão: a chave do envio não troca o dono, e a conta 63 fica fora.
+[, $r] = pedirJson('cad', 'usuario', 'comando/avatar', post: array('chave' => '8'), envio: true, banco: $ana(), arquivos: $enviado($webp(256)), armazenador: $armazem);
+exigir(($r['ok'] ?? null) === true && array_keys($armazem->objetos) === array($chave), 'o envio grava só o avatar da sessão: ' . json_encode(array_keys($armazem->objetos)));
+$armazem->objetos = array();
+[, $r] = $trocarAvatar($armazem, $enviado($webp(256)), 63);
+exigir(($r['ok'] ?? null) === false && $armazem->objetos === array(), 'a conta 63 não troca avatar: ' . json_encode($r));
+
+// O Gravar do cadastro não mexe na imagem.
+$armazem->objetos = array($chave => array('conteudo' => $webp(256), 'tipo' => 'image/webp'));
+$armazem->removidos = array();
+pedirJson('cad', 'usuario', 'form', 'acaoId=7', post: $campos, envio: true, banco: $ana(), armazenador: $armazem);
+exigir(array_keys($armazem->objetos) === array($chave) && $armazem->removidos === array(), 'gravar o cadastro não troca nem apaga o avatar');
+
+// Sem armazenador (a Base local sem o R2), a janela não oferece a troca, e o comando diz por quê.
+[, $ficha] = pedirJson('cad', 'usuario', 'form', 'acaoId=7', banco: $ana());
+exigir(array_column($ficha['comandos'] ?? array(), 'nome') === array('senha'), 'sem armazenador, só o Alterar senha: ' . json_encode(array_column($ficha['comandos'] ?? array(), 'nome')));
+[, $r] = pedirJson('cad', 'usuario', 'comando/avatar', post: array('chave' => '7'), envio: true, banco: $ana(), arquivos: $enviado($webp(256)));
+exigir($r === array('ok' => false, 'geral' => Avatar::INDISPONIVEL), 'sem armazenador, o comando recusa: ' . json_encode($r));

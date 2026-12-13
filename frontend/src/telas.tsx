@@ -43,6 +43,7 @@ const telas: TelasDoDesktop = {
       abrirFicha: (chave, titulo, rota) => desktop.abrirFicha(no, chave, titulo, rota),
       identificar: (chave, titulo) => desktop.identificar(no, chave, titulo),
       fechar: () => desktop.fechar(no),
+      avatarMudou: () => desktop.avatarMudou?.(no),
       aoRetomar: (ouvinte) => assinar(montada.aoRetomar, ouvinte),
       aoPedirFechamento: (ouvinte) => assinar(montada.aoPedirFechamento, ouvinte),
       marcarAlterada: (alterada) => {

@@ -18,3 +18,5 @@ O arquivo fica privado no bucket do ERP no Cloudflare R2. O shell pede à sessã
 
 - O endereço temporário não é um link permanente.
 - A lista de Usuários/Perfis não ganha coluna de imagem neste trabalho.
+- O recorte e a conversão para o WebP de 256 px são do navegador. A rota confere o que chega (WebP, 256 por 256, até 2 MB) e não reconverte: as imagens do PHP não têm o GD com WebP.
+- O bucket entra pelas `FX_R2_*` do serviço web (`docker-compose.prod.yml`). Sem elas, a janela não oferece a troca e o shell fica com a inicial. A Base local não tem saída para a internet e fica assim.

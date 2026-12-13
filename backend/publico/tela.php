@@ -13,6 +13,7 @@ foreach ($autoload as $caminhoAutoload) {
     }
 }
 
+use Fx\Framework\Arquivo\R2;
 use Fx\Framework\Banco\Configuracao;
 use Fx\Framework\Rota\Origem;
 use Fx\Framework\Rota\Tela;
@@ -115,6 +116,8 @@ $resposta = Tela::atender(
     $arquivos,
     $diretorioEntregas,
     $diretorioDados,
+    // O bucket privado do ERP (o avatar, ADR 0032). Sem as FX_R2_*, a tela fica sem ele.
+    R2::doAmbiente(getenv()),
 );
 http_response_code($resposta['status']);
 if (isset($resposta['tipo'])) {
