@@ -17240,8 +17240,22 @@ var __iconData9 = {
 __iconData9.node;
 var Info = createLucideIcon(__iconData9);
 
-// node_modules/lucide-react/dist/esm/icons/search.mjs
+// node_modules/lucide-react/dist/esm/icons/maximize-2.mjs
 var __iconData10 = {
+  name: "maximize-2",
+  size: 24,
+  node: [
+    ["path", { d: "M15 3h6v6", key: "1q9fwt" }],
+    ["path", { d: "m21 3-7 7", key: "1l2asr" }],
+    ["path", { d: "m3 21 7-7", key: "tjx5ai" }],
+    ["path", { d: "M9 21H3v-6", key: "wtvkvv" }]
+  ]
+};
+__iconData10.node;
+var Maximize2 = createLucideIcon(__iconData10);
+
+// node_modules/lucide-react/dist/esm/icons/search.mjs
+var __iconData11 = {
   name: "search",
   size: 24,
   node: [
@@ -17249,11 +17263,11 @@ var __iconData10 = {
     ["circle", { cx: "11", cy: "11", r: "8", key: "4ej97u" }]
   ]
 };
-__iconData10.node;
-var Search = createLucideIcon(__iconData10);
+__iconData11.node;
+var Search = createLucideIcon(__iconData11);
 
 // node_modules/lucide-react/dist/esm/icons/triangle-exclamation-point.mjs
-var __iconData11 = {
+var __iconData12 = {
   name: "triangle-exclamation-point",
   size: 24,
   node: [
@@ -17269,11 +17283,11 @@ var __iconData11 = {
   ],
   aliases: ["alert-triangle", "triangle-alert"]
 };
-__iconData11.node;
-var TriangleExclamationPoint = createLucideIcon(__iconData11);
+__iconData12.node;
+var TriangleExclamationPoint = createLucideIcon(__iconData12);
 
 // node_modules/lucide-react/dist/esm/icons/x.mjs
-var __iconData12 = {
+var __iconData13 = {
   name: "x",
   size: 24,
   node: [
@@ -17281,8 +17295,8 @@ var __iconData12 = {
     ["path", { d: "m6 6 12 12", key: "d8bk6v" }]
   ]
 };
-__iconData12.node;
-var X = createLucideIcon(__iconData12);
+__iconData13.node;
+var X = createLucideIcon(__iconData13);
 
 // src/desktop/icones.tsx
 var import_jsx_runtime3 = __toESM(require_jsx_runtime(), 1);
@@ -17298,7 +17312,8 @@ var ICONES = {
   info: Info,
   olho: Eye,
   "olho-fechado": EyeOff,
-  fechar: X
+  fechar: X,
+  expandir: Maximize2
 };
 var DESENHO = "tw:size-icone tw:shrink-0 tw:fill-none tw:stroke-current tw:stroke-2 tw:[stroke-linecap:round] tw:[stroke-linejoin:round]";
 function Icone({ nome, rotulo, className }) {
@@ -23533,6 +23548,9 @@ export {
   sheetHeader,
   inSheetHeader,
   Connected,
+  Tooltip,
+  TooltipTrigger,
+  TooltipContent,
   Tecla,
   Botao,
   useFieldControl,

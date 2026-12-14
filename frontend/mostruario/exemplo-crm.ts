@@ -24,6 +24,11 @@ type Item = {
 
 type Parcela = { numero: string; prazo: string; vencimento: string; valor: string };
 
+// A foto de exemplo do histórico: um quadrado com a inicial, sem arquivo de fora.
+const AVATAR_DE_EXEMPLO =
+  "data:image/svg+xml," +
+  encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" fill="#2f5d9e"/><circle cx="32" cy="25" r="12" fill="#eaf0f8"/><rect x="12" y="42" width="40" height="22" rx="11" fill="#eaf0f8"/></svg>');
+
 type Evento = { quando: string; quem: string; texto: string; avatar?: string };
 
 type Totais = {
@@ -146,7 +151,7 @@ const ORCAMENTOS: Orcamento[] = [
     anexos: 2,
     historico: [
       { quando: "2026-12-04 10:40:00", quem: "ANA", texto: "Gerou o Pedido Nº 9." },
-      { quando: "2026-12-04 09:58:00", quem: "BRUNO", texto: "Aprovou o Orçamento na alçada." },
+      { quando: "2026-12-04 09:58:00", quem: "BRUNO", texto: "Aprovou o Orçamento na alçada.", avatar: AVATAR_DE_EXEMPLO },
       { quando: "2026-12-04 09:12:00", quem: "ANA", texto: "Incluiu o Orçamento." },
     ],
     flag: "P",

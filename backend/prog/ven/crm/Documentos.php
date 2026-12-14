@@ -335,7 +335,7 @@ final class Documentos
             'clienteId' => (string) ($linha['T005_D024_Id'] ?? ''),
             'documentoCliente' => (string) ($linha['Documento'] ?? ''),
             'ordemCompra' => trim((string) ($linha['T005_Ordem_Compra'] ?? '')),
-            'prazoEntrega' => trim((string) ($linha['T005_Prazo_Entrega'] ?? '')),
+            'prazoEntrega' => self::dia((string) ($linha['T005_Prazo_Entrega'] ?? '')),
             'observacao' => trim((string) ($linha['T005_Observacao'] ?? '')),
             // Lista e validade são os campos do form do ven002 (form.php:356 e 421).
             'listaPreco' => self::listaPreco($linha['T005_Flag_Lista_Preco'] ?? ''),

@@ -707,6 +707,7 @@ function TelaInteira({ qual }: { qual: string }) {
     if (qual === "auditoria" || qual === "livre-sem-desenho") return auditoria();
     if (qual === "crm") return crm();
     if (qual === "condicoes") return condicoes();
+    if (qual === "centros-ajusta") return centrosDeCusto({ ajusta: true });
     if (qual === "usuario") return usuario();
     if (qual === "faixa") return configuracaoDaFaixa();
     if (qual === "acessos") return acessos();

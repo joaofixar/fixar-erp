@@ -194,6 +194,28 @@ function TelaMontadaDaFaixa({
 // da consulta, para não reaproveitar a página que foi pedida antes dessa gravação.
 const versaoDaLista = new Map<string, number>();
 
+// As linhas por página que a última abertura de cada lista mediu: a próxima abertura já pede
+// esse tamanho, sem a leitura de 20 antes da medida.
+const tamanhoDaLista = new Map<string, number>();
+const TAMANHO_MINIMO = 5;
+const TAMANHO_MAXIMO = 100;
+
+/**
+ * Quantas linhas cabem na grade: a altura da área menos a cabeça (e o rodapé de totais), pela
+ * altura de uma linha. Sem linha desenhada ainda, null (a medida espera a primeira página).
+ */
+function linhasQueCabem(area: HTMLElement): number | null {
+  const linha = area.querySelector("tbody tr");
+  if (!(linha instanceof HTMLElement) || linha.offsetHeight === 0) return null;
+  const cabeca = area.querySelector("thead")?.getBoundingClientRect().height ?? 0;
+  const pe = area.querySelector("tfoot")?.getBoundingClientRect().height ?? 0;
+  // A barra de rolagem horizontal, quando aparece, também come altura.
+  const rolagem = area.firstElementChild;
+  const barra = rolagem instanceof HTMLElement ? rolagem.offsetHeight - rolagem.clientHeight : 0;
+  const cabem = Math.floor((area.clientHeight - cabeca - pe - barra - 2) / linha.getBoundingClientRect().height);
+  return Math.min(TAMANHO_MAXIMO, Math.max(TAMANHO_MINIMO, cabem));
+}
+
 function versaoAtual(fonte: Fonte, aba: string): number {
   return versaoDaLista.get(fonte.id + "\0" + aba) ?? 0;
 }
@@ -265,6 +287,10 @@ function ListaDaAba({ fonte, aba = "", naAba = false, selo, tomarFoco = true, ho
 
   const [filtro, setFiltro] = React.useState<ValoresDoFiltro>({});
   const [pagina, setPagina] = React.useState(1);
+  // As linhas por página: as que cabem na altura da grade (medidas pela área abaixo).
+  const chaveDoTamanho = fonte.id + "|" + aba;
+  const [tamanho, setTamanho] = React.useState<number | undefined>(() => tamanhoDaLista.get(chaveDoTamanho));
+  const areaDaGrade = React.useRef<HTMLDivElement>(null);
   // undefined: o pedido não traz ordem, e vale a gravada ou a da tela. "" pede a ordem da
   // tela nesta leitura (a terceira ativação). Com coluna, o pedido usa essa.
   const [ordemPedida, setOrdemPedida] = React.useState<string | undefined>(undefined);
@@ -305,12 +331,41 @@ function ListaDaAba({ fonte, aba = "", naAba = false, selo, tomarFoco = true, ho
   }
 
   const consulta = useQuery({
-    queryKey: [...GUARDADO.lista(fonte), aba, filtro, pagina, chaveDaOrdem(ordemPedida), versao],
-    queryFn: () => fonte.lista(filtro, pagina, aba, ordemPedida),
+    queryKey: [...GUARDADO.lista(fonte), aba, filtro, pagina, chaveDaOrdem(ordemPedida), versao, tamanho ?? 0],
+    queryFn: () => fonte.lista(filtro, pagina, aba, ordemPedida, tamanho),
     // Enquanto a página nova não chega, a anterior continua na tela.
     placeholderData: keepPreviousData,
   });
   const lista = consulta.data ?? null;
+  // Mede a área da grade e pede de novo quando cabe outro número de linhas (abrir, redimensionar,
+  // trocar a densidade). A página muda para continuar mostrando a primeira linha que estava à vista.
+  const porPaginaAtual = lista?.porPagina ?? 0;
+  const paginaAtual = lista?.pagina ?? 1;
+  React.useEffect(() => {
+    const area = areaDaGrade.current;
+    if (!area || porPaginaAtual === 0 || !fonte.ajustaTamanho) return;
+    // A fonte que não atende o tamanho pedido (as de exemplo) fica com o dela.
+    if (tamanho !== undefined && porPaginaAtual !== tamanho) return;
+    let espera = 0;
+    const medir = () => {
+      window.clearTimeout(espera);
+      espera = window.setTimeout(() => {
+        const cabem = linhasQueCabem(area);
+        if (cabem === null || cabem === porPaginaAtual) return;
+        tamanhoDaLista.set(chaveDoTamanho, cabem);
+        const primeira = (paginaAtual - 1) * porPaginaAtual;
+        setTamanho(cabem);
+        setPagina(Math.floor(primeira / cabem) + 1);
+      }, 150);
+    };
+    medir();
+    const observador = new ResizeObserver(medir);
+    observador.observe(area);
+    return () => {
+      window.clearTimeout(espera);
+      observador.disconnect();
+    };
+  }, [porPaginaAtual, paginaAtual, chaveDoTamanho, tamanho, fonte.ajustaTamanho, lista !== null]);
   // Antes da pessoa mexer, a resposta manda: uma abertura reaproveita o que está guardado
   // e, se essa página estiver velha, a leitura nova corrige. Depois, a grade aberta manda.
   if (lista && !mexeu.current) {
@@ -767,6 +822,7 @@ function ListaDaAba({ fonte, aba = "", naAba = false, selo, tomarFoco = true, ho
         {errosDaExportacao.csv && <Aviso tom="erro">{"CSV: " + errosDaExportacao.csv}</Aviso>}
         {errosDaExportacao.pdf && <Aviso tom="erro">{"PDF: " + errosDaExportacao.pdf}</Aviso>}
 
+        <div ref={areaDaGrade} className="tw:flex tw:min-h-0 tw:flex-1 tw:flex-col">
         <Grade
           controle={grade}
           rotulo={lista.titulo}
@@ -788,6 +844,7 @@ function ListaDaAba({ fonte, aba = "", naAba = false, selo, tomarFoco = true, ho
           aoSoltar={(id, indice) => aplicar(soltarColuna(vigente, id, indice))}
           vazio={vazioDaLista(lista.pedeFiltro, filtrado, limpar)}
         />
+        </div>
 
         <div className="tw:flex tw:min-h-(--fx-campo) tw:shrink-0 tw:items-center tw:justify-between tw:gap-3">
           <span role="status" className="tw:tabular-nums tw:text-muted">

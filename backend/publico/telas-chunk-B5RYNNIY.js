@@ -2,17 +2,17 @@
    mudar a fonte e rodar npm run build em frontend. */
 import {
   Data
-} from "./telas-chunk-KLK7XQX6.js";
+} from "./telas-chunk-5VLYMBDU.js";
 import {
   Procura
-} from "./telas-chunk-P5IUQFPL.js";
+} from "./telas-chunk-WMLKZAYD.js";
 import {
   Janela,
   useJanela
-} from "./telas-chunk-XA57DH42.js";
+} from "./telas-chunk-UG26O6AK.js";
 import {
   Escolha
-} from "./telas-chunk-J2OZAE5M.js";
+} from "./telas-chunk-OTDQWMLB.js";
 import {
   AreaDeTexto,
   Aviso,
@@ -40,7 +40,7 @@ import {
   useMutation,
   useQuery,
   useQueryClient
-} from "./telas-chunk-E275GNJT.js";
+} from "./telas-chunk-QL7A4HNZ.js";
 import {
   __toESM
 } from "./telas-chunk-4KS7FWJK.js";
@@ -513,10 +513,16 @@ function emTexto(dados) {
 function fonteHttp(rota) {
   return {
     id: rota,
+    ajustaTamanho: true,
     // ordem ausente: vale a gravada. ordem vazia: esta leitura pede a ordem da tela.
-    lista: (filtro, pagina, aba = "", ordem) => pedir(
+    lista: (filtro, pagina, aba = "", ordem, tamanho) => pedir(
       Lista,
-      rota + (aba ? "lista/" + encodeURIComponent(aba) + "/" : "") + consulta({ ...filtro, pagina: String(pagina), ...ordem !== void 0 ? { ordem } : {} })
+      rota + (aba ? "lista/" + encodeURIComponent(aba) + "/" : "") + consulta({
+        ...filtro,
+        pagina: String(pagina),
+        ...tamanho !== void 0 ? { tamanho: String(tamanho) } : {},
+        ...ordem !== void 0 ? { ordem } : {}
+      })
     ),
     exportar: (formato, filtro, aba = "", ordem) => urlDaExportacao(rota, formato, filtro, aba, ordem),
     gravarArranjo(aba, arranjo) {

@@ -21,6 +21,7 @@ import { Procura } from "../../componentes/Procura";
 import { Tecla } from "../../componentes/Tecla";
 import { Vazio } from "../../componentes/Vazio";
 import { cx } from "../../classes";
+import { Icone } from "../../icones";
 import { GUARDADO, Opcoes, mensagemDe, type Fonte, type Gravacao } from "../../tela/contrato";
 import type { PropsDaJanelaLivre } from "../registro";
 import { conferirAlcada, conferirNFe, desistir, faturar, pedirAnalise } from "./faturar-legado";
@@ -338,10 +339,13 @@ function EntradaDeItem({
 }
 
 // Um grupo do resumo, com o título pequeno. A linha do tempo é a que cresce.
-function Secao({ titulo, children, className }: { titulo: string; children: React.ReactNode; className?: string }) {
+function Secao({ titulo, acao, children, className }: { titulo: string; acao?: React.ReactNode; children: React.ReactNode; className?: string }) {
   return (
     <section aria-label={titulo} className={cx("tw:flex tw:flex-col tw:gap-1.5", className)}>
-      <h3 className="tw:shrink-0 tw:text-cromado-rotulo tw:font-semibold tw:uppercase tw:tracking-wide tw:text-muted">{titulo}</h3>
+      <div className="tw:flex tw:shrink-0 tw:items-center tw:justify-between tw:gap-2">
+        <h3 className="tw:text-cromado-rotulo tw:font-semibold tw:uppercase tw:tracking-wide tw:text-muted">{titulo}</h3>
+        {acao}
+      </div>
       {children}
     </section>
   );
@@ -381,6 +385,7 @@ function Resumo({ documento, aoAbrir }: { documento: Documento; aoAbrir: (tipo: 
   const dentroDaAlcada = documento.aprovacao === "Não exige";
   const notaDaAlcada = documento.alcada !== "";
   const eventos = documento.historico;
+  const [historicoAberto, setHistoricoAberto] = React.useState(false);
   return (
     <aside
       aria-label="Resumo do documento"
@@ -414,11 +419,26 @@ function Resumo({ documento, aoAbrir }: { documento: Documento; aoAbrir: (tipo: 
           </div>
         )}
       </Secao>
-      <Secao titulo="Histórico" className="tw:min-h-0 tw:flex-1">
+      <Secao
+        titulo="Histórico"
+        className="tw:min-h-0 tw:flex-1"
+        acao={
+          eventos.length > 0 && (
+            <Botao variante="discreto" aria-label="Ver o histórico inteiro" title="Ver o histórico inteiro" className="tw:h-6 tw:px-1" onClick={() => setHistoricoAberto(true)}>
+              <Icone nome="expandir" />
+            </Botao>
+          )
+        }
+      >
         <div className="tw:min-h-0 tw:flex-1 tw:overflow-auto">
           {eventos.length === 0 ? <p className="tw:text-muted">Nada registrado ainda.</p> : <LinhaDoTempo eventos={eventos} />}
         </div>
       </Secao>
+      {historicoAberto && (
+        <Janela aberta acima titulo={"Histórico do " + documento.titulo} largura={560} aoFechar={() => setHistoricoAberto(false)} rodape={<Botao autoFocus onClick={() => setHistoricoAberto(false)}>Fechar</Botao>}>
+          <LinhaDoTempo eventos={eventos} rotulo={"Histórico do " + documento.titulo} grande />
+        </Janela>
+      )}
     </aside>
   );
 }
@@ -1457,7 +1477,12 @@ function CabecalhoEditavel({
         <Entrada value={campos.ordemCompra} onChange={(evento) => aoMudar({ ...campos, ordemCompra: evento.target.value })} />
       </Campo>
       <Campo nome="Prazo de entrega" rotulo="Prazo de entrega" className="tw:col-span-4">
-        <Entrada value={campos.prazoEntrega} onChange={(evento) => aoMudar({ ...campos, prazoEntrega: evento.target.value })} />
+        {/* No pedido a coluna é data (T005_Prazo_Entrega); no orçamento, texto livre. */}
+        <Entrada
+          value={campos.prazoEntrega}
+          mascara={documento.tipo === "pedido" ? "data" : undefined}
+          onChange={(evento) => aoMudar({ ...campos, prazoEntrega: evento.target.value })}
+        />
       </Campo>
     </div>
   );
