@@ -151,6 +151,23 @@ final class Sql
         return 'SELECT COUNT(*) FROM (' . $interno . ') fx_contagem';
     }
 
+    /**
+     * Quantas linhas há em cada valor de $coluna, com o mesmo filtro: fx_valor e fx_quantos.
+     * '' se a coluna não for um identificador simples.
+     */
+    public static function contagemPor(Definicao $definicao, string $where, string $coluna): string
+    {
+        if (preg_match('/^[A-Za-z_][A-Za-z0-9_.]*$/', $coluna) !== 1) {
+            return '';
+        }
+        $interno = self::semColunas(self::montar($definicao, $where));
+        if (!str_starts_with($interno, 'SELECT 1 ')) {
+            return '';
+        }
+        $interno = 'SELECT ' . $coluna . ' AS fx_valor ' . substr($interno, strlen('SELECT 1 '));
+        return 'SELECT fx_valor, COUNT(*) AS fx_quantos FROM (' . $interno . ') fx_contar GROUP BY fx_valor ORDER BY fx_quantos DESC';
+    }
+
     /** Troca a lista de colunas por 1, a partir do FROM que está fora de parênteses e de aspas. */
     private static function semColunas(string $consulta): string
     {

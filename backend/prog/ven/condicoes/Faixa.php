@@ -4,6 +4,7 @@ namespace Fx\Prog\Ven\Condicoes;
 
 use Fx\Framework\Contexto;
 use Fx\Prog\Ven\Crm\Apoio;
+use Fx\Prog\Ven\Crm\Parcelas;
 
 /**
  * A faixa na janela livre (docs/adr/0019): os dois valores e a lista de condições, uma por
@@ -20,9 +21,26 @@ final class Faixa
     public const CONDICAO_INVALIDA = 'Cada condição são prazos em dias, crescentes, separados por "/": 28 ou 28/35/42.';
     public const REPETIDA = 'Há condição repetida: ';
     public const TEXTO_LONGO = 'São condições demais para uma faixa (até 500 caracteres no texto).';
+    public const SO_LEITURA = 'O vendedor consulta as faixas de pagamento, mas não altera.';
+
+    /** O vendedor de fato (C007_Flag_Vendedor 'V') vê as faixas e não grava nem exclui. */
+    public static function recusa(Contexto $contexto): ?string
+    {
+        return Parcelas::soValor($contexto) ? self::SO_LEITURA : null;
+    }
+
+    /** @return array{id: string, minimo: string, maximo: string, condicoes: list<string>, somenteLeitura: bool}|array{erro: string}|null */
+    public static function ler(Contexto $contexto, array $dados): ?array
+    {
+        $faixa = self::lerFaixa($contexto, $dados);
+        if (is_array($faixa) && !isset($faixa['erro'])) {
+            $faixa['somenteLeitura'] = self::recusa($contexto) !== null;
+        }
+        return $faixa;
+    }
 
     /** @return array{id: string, minimo: string, maximo: string, condicoes: list<string>}|array{erro: string}|null */
-    public static function ler(Contexto $contexto, array $dados): ?array
+    private static function lerFaixa(Contexto $contexto, array $dados): ?array
     {
         $banco = $contexto->banco;
         if ($banco === null) {
@@ -61,6 +79,10 @@ final class Faixa
         $banco = $contexto->banco;
         if ($banco === null) {
             return Apoio::geral(Apoio::FALHA);
+        }
+        $recusa = self::recusa($contexto);
+        if ($recusa !== null) {
+            return Apoio::geral($recusa);
         }
         $id = Apoio::id((string) ($dados['chave'] ?? ''));
         $erros = array();
@@ -139,6 +161,10 @@ final class Faixa
         $id = Apoio::id((string) ($dados['chave'] ?? ''));
         if ($banco === null) {
             return Apoio::geral(Apoio::FALHA);
+        }
+        $recusa = self::recusa($contexto);
+        if ($recusa !== null) {
+            return Apoio::geral($recusa);
         }
         if ($id === '') {
             return Apoio::geral(Apoio::NAO_ACHADO);

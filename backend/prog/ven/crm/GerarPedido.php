@@ -15,6 +15,8 @@ final class GerarPedido
     public const SEM_ITEM = 'Nenhum item confirmado para gerar o pedido. Marque os itens na grade e clique em Confirmar.';
     public const PARCELAS = 'O valor total das parcelas não confere com o total do orçamento, verifique a forma de pagamento.';
     public const CLIENTE_PRE = 'O Cliente esta em PRÉ-CADASTRO verificar.';
+    public const EXIGE_APROVACAO = 'Este orçamento está fora da alçada. Peça aprovação antes de gerar o pedido.';
+    public const AGUARDANDO = 'Este orçamento aguarda a análise comercial. Gere o pedido depois da aprovação.';
 
     public static function gerar(Contexto $contexto, array $dados): array
     {
@@ -124,12 +126,29 @@ final class GerarPedido
         return Apoio::ok($idPedido);
     }
 
+    /**
+     * Fora da alçada (4) ou aguardando a análise (1): o pedido só sai depois de aprovado (2).
+     *
+     * @return array{permitido: bool, motivo?: string}
+     */
+    public static function liberacao(string $flag): array
+    {
+        $flag = trim($flag);
+        if ($flag === '4') {
+            return array('permitido' => false, 'motivo' => self::EXIGE_APROVACAO);
+        }
+        if ($flag === '1') {
+            return array('permitido' => false, 'motivo' => self::AGUARDANDO);
+        }
+        return array('permitido' => true);
+    }
+
     /** @return array<string, mixed>|string */
     private static function cabecalho(Contexto $contexto, string $id): array|string
     {
         $linhas = $contexto->banco->consultar(
             'SELECT T003_Id, T003_C004_Id, T003_D024_Id, T003_D006_Id, T003_C007_Id, T003_C007_Id_Vendedor_Interno,'
-            . ' T003_Ordem_Compra, T003_Observacao, T003_Flag_Acp, T003_Flag_Status_Orcamento,'
+            . ' T003_Ordem_Compra, T003_Observacao, T003_Flag_Acp, T003_Flag_Status_Orcamento, T003_Flag_Status_Liberacao,'
             . ' T003_Flag_Lista_Preco, T003_Valor_Frete, T003_Valor_Total, T003_Valor_Total_Produtos,'
             . ' T003_Valor_Desconto, T003_Valor_Total_Produtos_Sem_Desconto, T003_Flag_Frete,'
             . ' T003_D022_Id, T003_Nome_Transportadora, T003_D036_Id, T003_D027_Id,'
@@ -208,6 +227,11 @@ final class GerarPedido
      */
     private static function conferir(Contexto $contexto, array $cabecalho, array $itens, array $elegiveis, array $parcelas, string $chave): ?string
     {
+        $liberacao = self::liberacao((string) ($cabecalho['T003_Flag_Status_Liberacao'] ?? ''));
+        if ($liberacao['permitido'] === false) {
+            return $liberacao['motivo'];
+        }
+
         $total = (float) ($cabecalho['T003_Valor_Total'] ?? 0);
         $soma = 0.0;
         foreach ($parcelas as $parcela) {

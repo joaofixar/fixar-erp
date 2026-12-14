@@ -23148,6 +23148,10 @@ var Coluna = object({
   marcacao: optional(boolean2()),
   // O texto da célula, em minúsculas => o tom da etiqueta. "apagado" também esmaece a linha.
   tons: optional(record(string2(), _enum(["sucesso", "perigo", "atencao", "info", "neutro", "apagado"]))),
+  // Data que vence (validade, vencimento): a que já passou sai em vermelho.
+  vence: optional(boolean2()),
+  // A aba da lista cujos registros os números da célula abrem (a coluna Pedidos do orçamento).
+  abreAba: optional(string2()),
   // A célula se edita na lista (ADR 0025), com o controle do campo da ficha. todos: a coluna
   // também tem o editar todos (ainda sem uso no desktop).
   editavel: optional(
@@ -23261,6 +23265,21 @@ var Lista = object({
   incluir: Permissao,
   // Uma fila (as análises): a lista não mostra o botão Incluir.
   semIncluir: optional(boolean2()),
+  // Quantos registros há em cada valor de um filtro de escolha, com o resto do filtro aplicado.
+  // A barra acima da lista mostra um por valor; o clique filtra por ele.
+  contagem: optional(
+    object({
+      filtro: string2(),
+      valores: array(
+        object({
+          valor: string2(),
+          rotulo: string2(),
+          quantidade: number2(),
+          tom: optional(_enum(["sucesso", "perigo", "atencao", "info", "neutro", "apagado"]))
+        })
+      )
+    })
+  ),
   // Onde o registro abre: numa janela sobre a lista, numa ficha em aba própria, ou numa
   // janela com desenho próprio (livre), registrado pela rota em livres/registro.ts.
   edicao: optional(_enum(["janela", "ficha", "livre"])),
@@ -23548,6 +23567,7 @@ export {
   createParts,
   Icone,
   Aviso,
+  Button,
   bindPopupContent,
   bindTrigger,
   popupTrigger,

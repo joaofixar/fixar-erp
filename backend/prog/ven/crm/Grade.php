@@ -67,6 +67,8 @@ final class Grade implements Parte
             ->juntar('left join T003A on T003A_T003_Id=T003_Id')
             // ven001/grid.php: a grade é da empresa da tela (T003_C004_Id).
             ->onde('T003_C004_Id = ' . $contexto->empresa)
+            // O vendedor de fato vê só os clientes da carteira (Carteira.php).
+            ->onde(Carteira::filtro($contexto, 'T003_D024_Id') ?? '')
             // A grade do legado não fixa a ordem (ven001/grid.php:67-82). O número maior vem primeiro.
             ->ordenar('T003_Id DESC')
             ->coluna('T003_Id', 'Orçamento', array('chavePrimaria' => true, 'tipo' => 'numero', 'estreita' => true))
@@ -79,7 +81,8 @@ final class Grade implements Parte
             // (ven001/grid.php:38-46). Não há C031 que a esconda.
             ->coluna("FORMAT(T003A_Valor_Total_Reforma, 2, 'de_DE') as TotalRT", 'Total RT', array('tipo' => 'numero', 'estreita' => true))
             ->coluna(self::statusDoOrcamento(), 'Status', array('estreita' => true, 'tons' => self::TONS_DO_ORCAMENTO))
-            ->coluna(self::pedidosDoOrcamento(), 'Pedidos')
+            // O número de cada pedido abre o pedido na janela, sem trocar de aba.
+            ->coluna(self::pedidosDoOrcamento(), 'Pedidos', array('abreAba' => 'pedidos'))
             ->coluna(self::notasDoOrcamento(), 'NF', array('estreita' => true))
             ->coluna(self::contatoDoOrcamento(), 'Contato')
             ->coluna('Vendedor.C007_Primeiro_Nome as Vendedor', 'Vendedor')
@@ -89,6 +92,8 @@ final class Grade implements Parte
             ->filtro('Vendedor.C007_Primeiro_Nome', 'Vendedor')
             ->filtroEscolha('T003_Flag_Status_Orcamento', 'Status', Documentos::STATUS_ORCAMENTO, 'Todos')
             ->filtro('T003_Data_Emissao', 'Emissão', 'data')
+            // "12 em Análise" acima da lista; o clique filtra pelo status.
+            ->contarPor('T003_Flag_Status_Orcamento', self::TONS_DO_ORCAMENTO)
             ->definicao();
     }
 
@@ -99,6 +104,7 @@ final class Grade implements Parte
             ->juntar('left join D024 on D024_Id=T005_D024_Id')
             ->juntar('left join C007 as Vendedor on Vendedor.C007_Id=T005_C007_Id_Vendedor_Interno')
             ->onde('T005_C004_Id = ' . $contexto->empresa)
+            ->onde(Carteira::filtro($contexto, 'T005_D024_Id') ?? '')
             // ven002/grid.php:136: o pedido agrupado em outro fica de fora da grade.
             ->onde('(T005_T005_Id_Agrupado <= 0 OR T005_T005_Id_Agrupado IS NULL)')
             ->ordenar('T005_Id DESC')
@@ -120,6 +126,7 @@ final class Grade implements Parte
             ->filtro('Vendedor.C007_Primeiro_Nome', 'Vendedor')
             ->filtro('T005_Nome_Status', 'Status')
             ->filtro('T005_Data_Emissao', 'Emissão', 'data')
+            ->contarPor('T005_Nome_Status', self::TONS_DO_PEDIDO)
             ->definicao();
     }
 

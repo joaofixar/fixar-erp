@@ -5,16 +5,17 @@ import {
   GrupoDeAbas,
   ListaDeAbas,
   PainelDeAba
-} from "./telas-chunk-V6BEPL5D.js";
+} from "./telas-chunk-V2W4RXF4.js";
 import {
   Paginacao
-} from "./telas-chunk-JW2QSXYA.js";
+} from "./telas-chunk-2MUPC7EZ.js";
 import {
   Carregando,
   Grade,
   Vazio,
+  pontoDoTom,
   tomDoTexto
-} from "./telas-chunk-F7TXETYZ.js";
+} from "./telas-chunk-C6UV2J2X.js";
 import "./telas-chunk-NBT6AEI6.js";
 import "./telas-chunk-HZ2HN2F5.js";
 import {
@@ -24,7 +25,7 @@ import {
   SessaoTerminada,
   fonteHttp,
   useEdicao
-} from "./telas-chunk-3JBNQT4J.js";
+} from "./telas-chunk-3IKDSBI5.js";
 import {
   CampoDeBusca,
   ControleDoCampo,
@@ -32,23 +33,24 @@ import {
   dicaDoCampo,
   registrarListaDaBusca,
   reservarAbaDoComando
-} from "./telas-chunk-MQPGGTBV.js";
-import "./telas-chunk-GGUNX2D5.js";
+} from "./telas-chunk-GKHGFR5L.js";
+import "./telas-chunk-7ZI7OOIV.js";
 import {
   Janela,
   useJanela
-} from "./telas-chunk-57Q6S5ED.js";
+} from "./telas-chunk-CURAPLX7.js";
 import "./telas-chunk-XOLG7Q67.js";
 import {
   Intervalo
-} from "./telas-chunk-AUMLEZRA.js";
+} from "./telas-chunk-CKQOI4YL.js";
 import {
   Escolha
-} from "./telas-chunk-JPWTRNMS.js";
+} from "./telas-chunk-SUYI5HWS.js";
 import {
   ATALHOS,
   Aviso,
   Botao,
+  Button,
   Campo,
   Entrada,
   GUARDADO,
@@ -67,7 +69,7 @@ import {
   useEscopoDaTela,
   useQuery,
   useQueryClient
-} from "./telas-chunk-XHX74CHO.js";
+} from "./telas-chunk-J3WANOBY.js";
 import "./telas-chunk-7CXIVOQO.js";
 import "./telas-chunk-PTGA4RXY.js";
 import "./telas-chunk-I6QYNWBF.js";
@@ -16611,18 +16613,18 @@ function Barra({ rotulo = "Ações", ladoDireito, children }) {
 
 // src/desktop/livres/registro.ts
 var TELAS_LIVRES = {
-  "/fx/etc/auditoria/": () => import("./telas-auditoria-BAXVEL5U.js"),
-  "/fx/cad/usuario/": () => import("./telas-usuario-W7JOPITA.js")
+  "/fx/etc/auditoria/": () => import("./telas-auditoria-CTAECN2S.js"),
+  "/fx/cad/usuario/": () => import("./telas-usuario-WBVDCYAH.js")
 };
 var JANELAS_LIVRES = {
-  "/fx/ven/crm/": () => import("./telas-crm-JNQIKZVE.js"),
-  "/fx/ven/condicoes/": () => import("./telas-condicoes-3NLSJT5C.js"),
+  "/fx/ven/crm/": () => import("./telas-crm-PWJ6ZQH3.js"),
+  "/fx/ven/condicoes/": () => import("./telas-condicoes-CG74ZMUF.js"),
   // As análises abrem o documento na janela do C.R.M., só para leitura (o servidor tira os botões).
-  "/fx/ven/analiseorcamento/": () => import("./telas-crm-JNQIKZVE.js").then((m) => ({ default: m.JanelaDaAnaliseDeOrcamento })),
-  "/fx/ven/analisepedido/": () => import("./telas-crm-JNQIKZVE.js").then((m) => ({ default: m.JanelaDaAnaliseDePedido })),
+  "/fx/ven/analiseorcamento/": () => import("./telas-crm-PWJ6ZQH3.js").then((m) => ({ default: m.JanelaDaAnaliseDeOrcamento })),
+  "/fx/ven/analisepedido/": () => import("./telas-crm-PWJ6ZQH3.js").then((m) => ({ default: m.JanelaDaAnaliseDePedido })),
   // O título a receber; o pedido de origem abre dentro dela na janela do C.R.M., só para leitura.
-  "/fx/fin/receber/": () => import("./telas-receber-56B52Q2T.js"),
-  "/fx/fin/pagar/": () => import("./telas-receber-56B52Q2T.js")
+  "/fx/fin/receber/": () => import("./telas-receber-GH7SX7RH.js"),
+  "/fx/fin/pagar/": () => import("./telas-receber-GH7SX7RH.js")
 };
 
 // src/desktop/tela/CelulaEditavel.tsx
@@ -16956,8 +16958,42 @@ function colunaDaGrade(coluna) {
     rotulo: coluna.rotulo,
     alinhar: coluna.tipo === "numero" ? "direita" : "esquerda",
     estreita: coluna.estreita,
-    tons: coluna.tons
+    tons: coluna.tons,
+    apagarZero: coluna.tipo === "numero",
+    vence: coluna.vence
   };
+}
+function BarraDeContagem({
+  contagem: dados,
+  ativo,
+  rotuloDoAtivo,
+  aoEscolher
+}) {
+  const soma = dados.valores.reduce((total, item) => total + item.quantidade, 0);
+  const doAtivo = ativo !== "" && !dados.valores.some((item) => item.valor === ativo) ? [{ valor: ativo, rotulo: rotuloDoAtivo || ativo, quantidade: 0, tom: void 0 }] : [];
+  const itens = [{ valor: "", rotulo: "Todos", quantidade: soma, tom: void 0 }, ...dados.valores, ...doAtivo];
+  return /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { role: "toolbar", "aria-label": "Quantos em cada status", className: "tw:flex tw:shrink-0 tw:flex-wrap tw:items-center tw:gap-1.5", children: itens.map((item) => {
+    const escolhido = item.valor === ativo;
+    return /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)(
+      Button,
+      {
+        "aria-pressed": escolhido,
+        "data-fx-contagem": item.valor,
+        onClick: () => aoEscolher(escolhido && item.valor !== "" ? "" : item.valor),
+        className: cx(
+          "tw:inline-flex tw:h-7 tw:cursor-pointer tw:items-center tw:gap-1.5 tw:rounded-full tw:border tw:px-2.5 tw:text-cromado-rotulo tw:outline-none",
+          "tw:focus-visible:shadow-foco",
+          escolhido ? "tw:border-accent tw:bg-accent-soft tw:text-accent" : "tw:border-line tw:bg-paper tw:text-ink tw:hover:bg-hover"
+        ),
+        children: [
+          item.tom && /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { "aria-hidden": true, className: cx("tw:size-1.5 tw:shrink-0 tw:rounded-full", pontoDoTom(item.tom)) }),
+          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { className: "tw:font-semibold tw:tabular-nums", children: item.quantidade.toLocaleString("pt-BR") }),
+          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { children: item.rotulo })
+        ]
+      },
+      item.valor || "todos"
+    );
+  }) });
 }
 function contagem(total) {
   return total === 1 ? "1 registro" : total.toLocaleString("pt-BR") + " registros";
@@ -17452,7 +17488,12 @@ function ListaDaAba({ fonte, aba = "", naAba = false, selo, tomarFoco = true, ho
       }
     ) : void 0;
     const marcacao = coluna.marcacao && fonte.marcar ? { aoMarcar: (chave, valor) => void marcarCelula(coluna.id, chave, valor), pendentes } : void 0;
-    return [{ ...colunaDaGrade(coluna), total: coluna.total, largura: vigente.larguras[folha.id], congelada: folha.id === vigente.congelada, acoes, editor, marcacao }];
+    const destino = coluna.abreAba;
+    const aoAbrirNumero = destino !== void 0 && lista.edicao === "livre" && !aoEscolher ? (numero) => {
+      setJanela({ chave: numero, titulo: numero, aba: destino });
+      setAberta(true);
+    } : void 0;
+    return [{ ...colunaDaGrade(coluna), total: coluna.total, largura: vigente.larguras[folha.id], congelada: folha.id === vigente.congelada, acoes, editor, marcacao, aoAbrirNumero }];
   });
   const linhasDaGrade = tabela.getRowModel().rows.map((row) => ({
     chave: row.original.chave,
@@ -17554,6 +17595,23 @@ function ListaDaAba({ fonte, aba = "", naAba = false, selo, tomarFoco = true, ho
           },
           limpezas
         ),
+        lista.contagem && lista.contagem.valores.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
+          BarraDeContagem,
+          {
+            contagem: lista.contagem,
+            ativo: filtro[lista.contagem.filtro] ?? "",
+            rotuloDoAtivo: lista.filtros.find((campo) => campo.id === lista.contagem?.filtro)?.opcoes?.find((opcao) => opcao.valor === filtro[lista.contagem?.filtro ?? ""])?.rotulo ?? "",
+            aoEscolher: (valor) => {
+              const id = lista.contagem?.filtro ?? "";
+              const novo = { ...filtro };
+              if (valor === "") delete novo[id];
+              else novo[id] = valor;
+              setFiltro(novo);
+              setPagina(1);
+              setLimpezas((quantas) => quantas + 1);
+            }
+          }
+        ),
         falha && /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Aviso, { tom: "erro", children: falha }),
         erroDoArranjo && /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Aviso, { tom: "erro", children: erroDoArranjo }),
         erroDaCelula && /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Aviso, { tom: "erro", children: erroDaCelula }),
@@ -17626,7 +17684,7 @@ function ListaDaAba({ fonte, aba = "", naAba = false, selo, tomarFoco = true, ho
               rota: fonte.id,
               fonte,
               chave: janela.chave,
-              aba,
+              aba: janela.aba ?? aba,
               titulo: janela.titulo,
               aoFechar: () => setAberta(false),
               janelas

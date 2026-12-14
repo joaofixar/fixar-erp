@@ -98,6 +98,10 @@ final class Comandos
             return array('ok' => false, 'geral' => 'Seu perfil não tem a permissão do Contas a Receber.');
         }
         $texto = static fn (string $chave): string => trim((string) ($dados[$chave] ?? ''));
+        // O título da janela tem de ser visível para quem pede (empresa e carteira do vendedor).
+        if (in_array($nome, array('baixarTitulo', 'estornar', 'cancelar'), true) && Titulos::titulo($contexto, $texto('chave')) === null) {
+            return array('ok' => false, 'geral' => 'Título não encontrado.');
+        }
         $banco = $texto('banco');
         $recebimento = Baixa::dataIso($texto('recebimento'));
         $baixa = Baixa::dataIso($texto('baixa'));

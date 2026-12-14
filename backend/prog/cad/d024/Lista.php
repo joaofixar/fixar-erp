@@ -5,6 +5,7 @@ namespace Fx\Prog\Cad\D024;
 use Fx\Framework\Construtor\Grade as Construtor;
 use Fx\Framework\Contexto;
 use Fx\Framework\Definicao;
+use Fx\Prog\Ven\Crm\Carteira;
 
 /**
  * A lista de quem tem um papel na D024. Parte da grade do cad001 (src/hardness3/prog/cad/cad001/grid.php,
@@ -60,7 +61,7 @@ final class Lista
             ->filtro('D020_Nome_Cidade', 'Cidade')
             ->filtro('D018_UF', 'UF')
             ->filtro('D024_Data_Cadastro', 'Data de cadastro', 'data');
-        return self::daEmpresa($grade, $contexto)->definicao();
+        return self::daEmpresa($grade, $contexto, $papel)->definicao();
     }
 
     /** Um contato por linha; abrir a linha abre a ficha do cadastro dono dele. */
@@ -90,12 +91,18 @@ final class Lista
             ->filtro('D013_E_Mail', 'E-mail')
             ->filtro('D020_Nome_Cidade', 'Cidade')
             ->filtro('D018_UF', 'UF');
-        return self::daEmpresa($grade, $contexto)->definicao();
+        return self::daEmpresa($grade, $contexto, $papel)->definicao();
     }
 
-    /** grid.php: com separarClientePorEmpresa, só os da empresa atual e os sem empresa. */
-    private static function daEmpresa(Construtor $grade, Contexto $contexto): Construtor
+    /**
+     * grid.php: com separarClientePorEmpresa, só os da empresa atual e os sem empresa. O vendedor
+     * de fato vê só os clientes da carteira dele (Carteira.php).
+     */
+    private static function daEmpresa(Construtor $grade, Contexto $contexto, ?Papel $papel = null): Construtor
     {
+        if ($papel !== null && $papel->comercial) {
+            $grade->onde(Carteira::filtro($contexto, 'D024_Id') ?? '');
+        }
         if ($contexto->configuracao('separarClientePorEmpresa') === 'S') {
             $grade->onde("(IFNULL(D024_C004_Id,0) = '" . $contexto->empresa . "' OR IFNULL(D024_C004_Id,0) = 0)");
         }

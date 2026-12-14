@@ -6,6 +6,7 @@ use Fx\Framework\Construtor\Grade as Construtor;
 use Fx\Framework\Contexto;
 use Fx\Framework\Definicao;
 use Fx\Framework\Tela\Parte;
+use Fx\Prog\Ven\Crm\Carteira;
 
 /**
  * As filas do Contas a Receber: os títulos da T002 (fin001/grid.php, fin001grid01) separados pela
@@ -56,7 +57,9 @@ final class Grade implements Parte
             ->juntar('left join C007 as Vendedor on Vendedor.C007_Id=T007_C007_Id_Vendedor_Interno')
             ->onde('T002_C004_Id = ' . $contexto->empresa)
             ->onde("IFNULL(T002_Flag_Cancelada, 'N') <> 'S'")
-            ->onde(self::FILAS[$fila] ?? '1 = 0');
+            ->onde(self::FILAS[$fila] ?? '1 = 0')
+            // O vendedor de fato só vê os títulos dos clientes da carteira dele.
+            ->onde(Carteira::filtro($contexto, 'T002_D024_Id') ?? '');
         // grid.php:351: o título que virou outro (agrupado, reparcelado) só aparece com a C031 ligada.
         if ($contexto->configuracao('exibirTitulosReceberAgrupados') !== 'S') {
             $construtor->onde('(T002_T002_Id_Agrupado <= 0 OR T002_T002_Id_Agrupado IS NULL)');
@@ -67,7 +70,7 @@ final class Grade implements Parte
             ->coluna('T002_Numero_Duplicata', 'Duplicata', array('estreita' => true))
             ->coluna('D024_Nome_Fantasia', 'Cliente', array('titulo' => true))
             ->coluna('T002_Data_Emissao', 'Emissão', array('estreita' => true))
-            ->coluna('T002_Data_Vencimento', 'Vencimento', array('estreita' => true))
+            ->coluna('T002_Data_Vencimento', 'Vencimento', array('estreita' => true, 'vence' => true))
             ->coluna(Titulos::ATRASO . ' as Atraso', 'Atraso', array('tipo' => 'numero', 'estreita' => true))
             ->coluna('T002_Valor_Total', 'Total', array('tipo' => 'numero', 'estreita' => true, 'colunaCasasDecimais' => 2, 'colunaTotal' => true))
             ->coluna('T002_Valor_Recebido', 'Recebido', array('tipo' => 'numero', 'estreita' => true, 'colunaCasasDecimais' => 2, 'colunaTotal' => true))

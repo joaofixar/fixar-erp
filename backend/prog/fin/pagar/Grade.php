@@ -69,7 +69,7 @@ final class Grade implements Parte
         }
         return $construtor
             ->coluna('T015_Data_Emissao', 'Emissão', array('estreita' => true))
-            ->coluna('T015_Data_Vencimento', 'Vencimento', array('estreita' => true))
+            ->coluna('T015_Data_Vencimento', 'Vencimento', array('estreita' => true, 'vence' => true))
             ->coluna(Titulos::ATRASO . ' as Atraso', 'Atraso', array('tipo' => 'numero', 'estreita' => true))
             ->coluna('T015_Valor_Total', 'Total', array('tipo' => 'numero', 'estreita' => true, 'colunaCasasDecimais' => 2, 'colunaTotal' => true))
             ->coluna('T015_Valor_Pago', 'Pago', array('tipo' => 'numero', 'estreita' => true, 'colunaCasasDecimais' => 2, 'colunaTotal' => true))

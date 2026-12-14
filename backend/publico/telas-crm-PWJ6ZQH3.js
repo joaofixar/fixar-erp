@@ -2,12 +2,12 @@
    mudar a fonte e rodar npm run build em frontend. */
 import {
   LinhaDoTempo
-} from "./telas-chunk-R72O45S2.js";
+} from "./telas-chunk-AVIMJY4K.js";
 import {
   GrupoDeAbas,
   ListaDeAbas,
   PainelDeAba
-} from "./telas-chunk-V6BEPL5D.js";
+} from "./telas-chunk-V2W4RXF4.js";
 import {
   chamarLegado,
   textoDoLegado
@@ -15,21 +15,22 @@ import {
 import {
   Carregando,
   Grade,
-  Vazio
-} from "./telas-chunk-F7TXETYZ.js";
+  Vazio,
+  dataVencida
+} from "./telas-chunk-C6UV2J2X.js";
 import "./telas-chunk-NBT6AEI6.js";
 import "./telas-chunk-HZ2HN2F5.js";
-import "./telas-chunk-P7Q4PYSQ.js";
+import "./telas-chunk-T5JJFM5F.js";
 import {
   Procura
-} from "./telas-chunk-GGUNX2D5.js";
+} from "./telas-chunk-7ZI7OOIV.js";
 import {
   Janela
-} from "./telas-chunk-57Q6S5ED.js";
+} from "./telas-chunk-CURAPLX7.js";
 import "./telas-chunk-XOLG7Q67.js";
 import {
   Escolha
-} from "./telas-chunk-JPWTRNMS.js";
+} from "./telas-chunk-SUYI5HWS.js";
 import {
   ATALHOS,
   AreaDeTexto,
@@ -54,7 +55,7 @@ import {
   string,
   useQuery,
   useQueryClient
-} from "./telas-chunk-XHX74CHO.js";
+} from "./telas-chunk-J3WANOBY.js";
 import "./telas-chunk-7CXIVOQO.js";
 import "./telas-chunk-PTGA4RXY.js";
 import "./telas-chunk-I6QYNWBF.js";
@@ -108,9 +109,20 @@ async function conferirNFe(pedido) {
 
 // src/desktop/livres/ven/crm.tsx
 var import_jsx_runtime = __toESM(require_jsx_runtime(), 1);
-var Vinculo = object({ tipo: _enum(["orcamento", "pedido"]), id: string(), rotulo: string() });
+var Vinculo = object({
+  tipo: _enum(["orcamento", "pedido"]),
+  id: string(),
+  rotulo: string()
+});
 var Previa = object({
-  parcelas: array(object({ numero: string(), prazo: string(), vencimento: string(), valor: string() })),
+  parcelas: array(
+    object({
+      numero: string(),
+      prazo: string(),
+      vencimento: string(),
+      valor: string()
+    })
+  ),
   prazoMedio: string()
 });
 var Documento = object({
@@ -134,10 +146,21 @@ var Documento = object({
   portadorId: optional(string()),
   portador: optional(string()),
   portadorSomenteLeitura: optional(boolean()),
-  portadores: optional(array(object({ valor: string(), rotulo: string() }))),
-  tiposTransporte: optional(array(object({ valor: string(), rotulo: string() }))),
+  portadores: optional(
+    array(object({ valor: string(), rotulo: string() }))
+  ),
+  tiposTransporte: optional(
+    array(object({ valor: string(), rotulo: string() }))
+  ),
   condicoes: array(string()),
-  parcelas: array(object({ numero: string(), prazo: string(), vencimento: string(), valor: string() })),
+  parcelas: array(
+    object({
+      numero: string(),
+      prazo: string(),
+      vencimento: string(),
+      valor: string()
+    })
+  ),
   prazoMedio: string(),
   // O vendedor de fato (C007_Flag_Vendedor V) altera só o valor da parcela.
   parcelaSoValor: optional(boolean()),
@@ -169,15 +192,34 @@ var Documento = object({
       })
     )
   ),
-  gravar: optional(object({ permitido: boolean(), motivo: optional(string()) })),
-  editarItens: optional(object({ permitido: boolean(), motivo: optional(string()) })),
-  gerar: optional(object({ permitido: boolean(), motivo: optional(string()) })),
-  aprovar: optional(object({ permitido: boolean(), motivo: optional(string()) })),
+  gravar: optional(
+    object({ permitido: boolean(), motivo: optional(string()) })
+  ),
+  editarItens: optional(
+    object({ permitido: boolean(), motivo: optional(string()) })
+  ),
+  gerar: optional(
+    object({ permitido: boolean(), motivo: optional(string()) })
+  ),
+  aprovar: optional(
+    object({ permitido: boolean(), motivo: optional(string()) })
+  ),
   // Só no pedido: o Liberar para Expedição (o Faturar do ven002) e, se a liberação parou antes
   // da Separação (status Imprimir), o envio que falta.
-  liberar: optional(object({ permitido: boolean(), motivo: optional(string()) })),
-  separar: optional(object({ permitido: boolean(), motivo: optional(string()) })),
-  historico: array(object({ quando: string(), quem: string(), texto: string(), avatar: optional(string()) })),
+  liberar: optional(
+    object({ permitido: boolean(), motivo: optional(string()) })
+  ),
+  separar: optional(
+    object({ permitido: boolean(), motivo: optional(string()) })
+  ),
+  historico: array(
+    object({
+      quando: string(),
+      quem: string(),
+      texto: string(),
+      avatar: optional(string())
+    })
+  ),
   vendedor: string(),
   precoBruto: boolean(),
   vinculos: array(Vinculo),
@@ -215,6 +257,7 @@ var FRETE = [
 function freteEditavel(flag) {
   return flag === "0" || flag === "1" || flag === "2" || flag === "3" || flag === "4";
 }
+var FORA_DA_ALCADA = "Este orçamento está fora da alçada. Peça aprovação antes de gerar o pedido.";
 var AINDA_NAO_GRAVA = "A inclusão e a edição ainda não estão no desktop novo.";
 function colunasDoItem(documento) {
   const direita = { alinhar: "direita", estreita: true };
@@ -248,47 +291,151 @@ function colunasDoItem(documento) {
 }
 function celulasDoItem(documento, item) {
   const meio = documento.tipo === "pedido" ? [item.marca, item.oc, item.op, item.estoque] : [item.marca, item.oc, item.estoque];
-  return [item.item, item.codigo, item.produto, item.cfop ?? "", ...meio, item.unidade, item.quantidade, item.precoTabela, item.desconto, item.precoVenda, item.total];
+  return [
+    item.item,
+    item.codigo,
+    item.produto,
+    item.cfop ?? "",
+    ...meio,
+    item.unidade,
+    item.quantidade,
+    item.precoTabela,
+    item.desconto,
+    item.precoVenda,
+    item.total
+  ];
 }
 function corDoStatus(documento) {
   if (documento.tipo !== "orcamento") return "tw:text-muted";
   if (documento.status === "Negado") return "tw:text-danger";
-  if (documento.status === "Vencido" || documento.status === "Cancelado") return "tw:text-atencao";
+  if (documento.status === "Vencido" || documento.status === "Cancelado")
+    return "tw:text-atencao";
   return "tw:text-accent";
 }
 function corDaAprovacao(aprovacao) {
   if (aprovacao === "Aprovada") return "tw:text-success";
   if (aprovacao === "Negada") return "tw:text-danger";
-  if (aprovacao === "Exige aprovação" || aprovacao === "Aguardando") return "tw:text-atencao";
+  if (aprovacao === "Exige aprovação" || aprovacao === "Aguardando")
+    return "tw:text-atencao";
   return "tw:text-muted";
 }
-function Etiqueta({ cor, children }) {
+function Etiqueta({
+  cor,
+  children
+}) {
   return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { className: "tw:inline-flex tw:items-center tw:gap-1.5 tw:rounded-full tw:border tw:border-line tw:bg-paper tw:px-2 tw:py-0.5", children: [
     /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { "aria-hidden": true, className: cor, children: "●" }),
     children
   ] });
 }
-function Leitura({ rotulo, valor, span }) {
-  return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Campo, { nome: rotulo, rotulo, className: span, children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Entrada, { readOnly: true, value: valor }) });
+function Leitura({
+  rotulo,
+  valor,
+  span,
+  vencida
+}) {
+  return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Campo, { nome: rotulo, rotulo, className: span, children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
+    Entrada,
+    {
+      readOnly: true,
+      value: valor,
+      className: vencida ? CLASSE_VENCIDA : void 0,
+      title: vencida ? rotulo + " vencida." : void 0
+    }
+  ) });
+}
+var CLASSE_VENCIDA = "tw:font-medium tw:text-danger";
+function emAberto(documento) {
+  if (documento.tipo === "orcamento")
+    return ["Pendente", "Análise", "Aprovado"].includes(documento.status);
+  return documento.gravar?.permitido === true;
 }
 function Cabecalho({ documento }) {
   return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "tw:grid tw:shrink-0 tw:grid-cols-12 tw:gap-x-3 tw:gap-y-2.5", children: [
-    /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Leitura, { rotulo: "Cliente", valor: documento.cliente, span: "tw:col-span-5" }),
-    /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Leitura, { rotulo: "CNPJ/CPF", valor: documento.documentoCliente, span: "tw:col-span-3" }),
-    /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Leitura, { rotulo: "Lista de preço", valor: documento.listaPreco, span: "tw:col-span-2" }),
-    /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Leitura, { rotulo: "Vendedor", valor: documento.vendedor, span: "tw:col-span-2" }),
-    /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Leitura, { rotulo: "Emissão", valor: documento.emissao, span: "tw:col-span-2" }),
-    /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Leitura, { rotulo: "Validade", valor: documento.validade, span: "tw:col-span-2" }),
-    /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Leitura, { rotulo: "Ordem de compra", valor: documento.ordemCompra, span: "tw:col-span-4" }),
-    /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Leitura, { rotulo: "Prazo de entrega", valor: documento.prazoEntrega, span: "tw:col-span-4" })
+    /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
+      Leitura,
+      {
+        rotulo: "Cliente",
+        valor: documento.cliente,
+        span: "tw:col-span-5"
+      }
+    ),
+    /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
+      Leitura,
+      {
+        rotulo: "CNPJ/CPF",
+        valor: documento.documentoCliente,
+        span: "tw:col-span-3"
+      }
+    ),
+    /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
+      Leitura,
+      {
+        rotulo: "Lista de preço",
+        valor: documento.listaPreco,
+        span: "tw:col-span-2"
+      }
+    ),
+    /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
+      Leitura,
+      {
+        rotulo: "Vendedor",
+        valor: documento.vendedor,
+        span: "tw:col-span-2"
+      }
+    ),
+    /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
+      Leitura,
+      {
+        rotulo: "Emissão",
+        valor: documento.emissao,
+        span: "tw:col-span-2"
+      }
+    ),
+    /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
+      Leitura,
+      {
+        rotulo: "Validade",
+        valor: documento.validade,
+        span: "tw:col-span-2",
+        vencida: emAberto(documento) && dataVencida(documento.validade)
+      }
+    ),
+    /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
+      Leitura,
+      {
+        rotulo: "Ordem de compra",
+        valor: documento.ordemCompra,
+        span: "tw:col-span-4"
+      }
+    ),
+    /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
+      Leitura,
+      {
+        rotulo: "Prazo de entrega",
+        valor: documento.prazoEntrega,
+        span: "tw:col-span-4"
+      }
+    )
   ] });
 }
-var ITEM_VAZIO = { id: "", produto: "", texto: "", quantidade: "", desconto: "", preco: "" };
+var ITEM_VAZIO = {
+  id: "",
+  produto: "",
+  texto: "",
+  quantidade: "",
+  desconto: "",
+  preco: ""
+};
 function totalDoItem(quantidade, preco) {
   const q = Number(quantidade.replace(/\./g, "").replace(",", "."));
   const p = Number(preco.replace(/\./g, "").replace(",", "."));
-  if (!Number.isFinite(q) || !Number.isFinite(p) || quantidade === "" || preco === "") return "—";
-  return (Math.round(q * p * 100) / 100).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  if (!Number.isFinite(q) || !Number.isFinite(p) || quantidade === "" || preco === "")
+    return "—";
+  return (Math.round(q * p * 100) / 100).toLocaleString("pt-BR", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2
+  });
 }
 function EntradaDeItem({
   editavel,
@@ -328,7 +475,11 @@ function EntradaDeItem({
             semResultado: "Nada casou.",
             aoMudar: (valor, rotulo) => {
               if (valor === "" || valor === "atual") {
-                aoMudar({ ...item, produto: "", texto: valor === "atual" ? item.texto : "" });
+                aoMudar({
+                  ...item,
+                  produto: "",
+                  texto: valor === "atual" ? item.texto : ""
+                });
                 return;
               }
               aoMudar({ ...item, produto: valor, texto: rotulo ?? "" });
@@ -336,23 +487,53 @@ function EntradaDeItem({
           },
           item.id + ":" + (item.produto || item.texto)
         ) }) }),
-        /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Campo, { nome: "Quantidade", rotulo: "Quantidade", children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Entrada, { value: item.quantidade, onChange: (evento) => aoMudar({ ...item, quantidade: evento.target.value }) }) }),
-        /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Campo, { nome: "Desc", rotulo: "Desc. %", children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Entrada, { value: item.desconto, onChange: (evento) => aoMudar({ ...item, desconto: evento.target.value }) }) }),
-        /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Campo, { nome: "Preço venda", rotulo: "Preço venda", children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Entrada, { value: item.preco, onChange: (evento) => aoMudar({ ...item, preco: evento.target.value }) }) }),
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Campo, { nome: "Quantidade", rotulo: "Quantidade", children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
+          Entrada,
+          {
+            value: item.quantidade,
+            onChange: (evento) => aoMudar({ ...item, quantidade: evento.target.value })
+          }
+        ) }),
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Campo, { nome: "Desc", rotulo: "Desc. %", children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
+          Entrada,
+          {
+            value: item.desconto,
+            onChange: (evento) => aoMudar({ ...item, desconto: evento.target.value })
+          }
+        ) }),
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Campo, { nome: "Preço venda", rotulo: "Preço venda", children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
+          Entrada,
+          {
+            value: item.preco,
+            onChange: (evento) => aoMudar({ ...item, preco: evento.target.value })
+          }
+        ) }),
         /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Campo, { nome: "Total do item", rotulo: "Total", children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Entrada, { readOnly: true, value: totalDoItem(item.quantidade, item.preco) }) }),
         /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Botao, { type: "submit", children: item.id ? "Alterar" : "Incluir" })
       ] })
     }
   );
 }
-function Secao({ titulo, acao, children, className }) {
-  return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("section", { "aria-label": titulo, className: cx("tw:flex tw:flex-col tw:gap-1.5", className), children: [
-    /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "tw:flex tw:shrink-0 tw:items-center tw:justify-between tw:gap-2", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime.jsx)("h3", { className: "tw:text-cromado-rotulo tw:font-semibold tw:uppercase tw:tracking-wide tw:text-muted", children: titulo }),
-      acao
-    ] }),
-    children
-  ] });
+function Secao({
+  titulo,
+  acao,
+  children,
+  className
+}) {
+  return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(
+    "section",
+    {
+      "aria-label": titulo,
+      className: cx("tw:flex tw:flex-col tw:gap-1.5", className),
+      children: [
+        /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "tw:flex tw:shrink-0 tw:items-center tw:justify-between tw:gap-2", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("h3", { className: "tw:text-cromado-rotulo tw:font-semibold tw:uppercase tw:tracking-wide tw:text-muted", children: titulo }),
+          acao
+        ] }),
+        children
+      ]
+    }
+  );
 }
 function Totais({ totais }) {
   const linha = (rotulo, valor) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "tw:flex tw:items-baseline tw:justify-between tw:gap-2", children: [
@@ -373,10 +554,14 @@ function Totais({ totais }) {
   ] });
 }
 function comAtual(opcoes, valor, rotulo) {
-  if (valor === "" || rotulo === "" || opcoes.some((opcao) => opcao.valor === valor)) return opcoes;
+  if (valor === "" || rotulo === "" || opcoes.some((opcao) => opcao.valor === valor))
+    return opcoes;
   return [{ valor, rotulo }, ...opcoes];
 }
-function Resumo({ documento, aoAbrir }) {
+function Resumo({
+  documento,
+  aoAbrir
+}) {
   const dentroDaAlcada = documento.aprovacao === "Não exige";
   const notaDaAlcada = documento.alcada !== "";
   const eventos = documento.historico;
@@ -396,20 +581,61 @@ function Resumo({ documento, aoAbrir }) {
         ] }),
         (dentroDaAlcada || notaDaAlcada) && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(Secao, { titulo: "Alçada", className: "tw:shrink-0", children: [
           dentroDaAlcada && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { className: "tw:text-success", children: "Dentro da Alçada." }),
-          notaDaAlcada && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { className: "tw:whitespace-pre-line " + (documento.aprovacao === "" ? "tw:text-danger" : corDaAprovacao(documento.aprovacao)), children: documento.alcada })
+          notaDaAlcada && /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
+            "p",
+            {
+              className: "tw:whitespace-pre-line " + (documento.aprovacao === "" ? "tw:text-danger" : corDaAprovacao(documento.aprovacao)),
+              children: documento.alcada
+            }
+          )
         ] }),
         /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Secao, { titulo: "Totais", className: "tw:shrink-0", children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Totais, { totais: documento.totais }) }),
-        /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Secao, { titulo: "Documentos ligados", className: "tw:shrink-0", children: documento.vinculos.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { className: "tw:text-muted", children: documento.tipo === "orcamento" ? "Nenhum Pedido gerado." : "Sem Orçamento de origem." }) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: "tw:flex tw:flex-col tw:items-start tw:gap-1", children: documento.vinculos.map((vinculo) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Botao, { onClick: () => aoAbrir(vinculo.tipo, vinculo.id), children: vinculo.rotulo }, vinculo.tipo + vinculo.id)) }) }),
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Secao, { titulo: "Documentos ligados", className: "tw:shrink-0", children: documento.vinculos.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { className: "tw:text-muted", children: documento.tipo === "orcamento" ? "Nenhum Pedido gerado." : "Sem Orçamento de origem." }) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: "tw:flex tw:flex-col tw:items-start tw:gap-1", children: documento.vinculos.map((vinculo) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
+          Botao,
+          {
+            onClick: () => aoAbrir(vinculo.tipo, vinculo.id),
+            children: vinculo.rotulo
+          },
+          vinculo.tipo + vinculo.id
+        )) }) }),
         /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
           Secao,
           {
             titulo: "Histórico",
             className: "tw:min-h-0 tw:flex-1",
-            acao: eventos.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Botao, { variante: "discreto", "aria-label": "Ver o histórico inteiro", title: "Ver o histórico inteiro", className: "tw:h-6 tw:px-1", onClick: () => setHistoricoAberto(true), children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Icone, { nome: "expandir" }) }),
+            acao: eventos.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
+              Botao,
+              {
+                variante: "discreto",
+                "aria-label": "Ver o histórico inteiro",
+                title: "Ver o histórico inteiro",
+                className: "tw:h-6 tw:px-1",
+                onClick: () => setHistoricoAberto(true),
+                children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Icone, { nome: "expandir" })
+              }
+            ),
             children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: "tw:min-h-0 tw:flex-1 tw:overflow-auto", children: eventos.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { className: "tw:text-muted", children: "Nada registrado ainda." }) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)(LinhaDoTempo, { eventos }) })
           }
         ),
-        historicoAberto && /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Janela, { aberta: true, acima: true, titulo: "Histórico do " + documento.titulo, largura: 560, aoFechar: () => setHistoricoAberto(false), rodape: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Botao, { autoFocus: true, onClick: () => setHistoricoAberto(false), children: "Fechar" }), children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(LinhaDoTempo, { eventos, rotulo: "Histórico do " + documento.titulo, grande: true }) })
+        historicoAberto && /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
+          Janela,
+          {
+            aberta: true,
+            acima: true,
+            titulo: "Histórico do " + documento.titulo,
+            largura: 560,
+            aoFechar: () => setHistoricoAberto(false),
+            rodape: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Botao, { autoFocus: true, onClick: () => setHistoricoAberto(false), children: "Fechar" }),
+            children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
+              LinhaDoTempo,
+              {
+                eventos,
+                rotulo: "Histórico do " + documento.titulo,
+                grande: true
+              }
+            )
+          }
+        )
       ]
     }
   );
@@ -423,58 +649,114 @@ function SecaoDeFrete({
   aoBuscarTransportadora
 }) {
   const freteAberto = editavel && freteEditavel(campos.fretePorConta);
-  const tipos = comAtual(documento.tiposTransporte ?? [], campos.tipoTransporteId, documento.tipoTransporte ?? "");
+  const tipos = comAtual(
+    documento.tiposTransporte ?? [],
+    campos.tipoTransporteId,
+    documento.tipoTransporte ?? ""
+  );
   return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "tw:grid tw:min-w-0 tw:grid-cols-12 tw:gap-x-3 tw:gap-y-2.5", children: [
-    /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { "data-fx-campo": "fretePorConta", className: "tw:col-span-8", children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Campo, { nome: "Frete por conta", rotulo: "Por conta de quem", desabilitado: !editavel, erro: erros.fretePorConta, children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
-      Escolha,
+    /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { "data-fx-campo": "fretePorConta", className: "tw:col-span-8", children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
+      Campo,
       {
-        disabled: !editavel,
-        opcoes: FRETE,
-        defaultValue: campos.fretePorConta,
-        placeholder: "Selecione",
-        aoMudar: (valor) => {
-          if (valor === "9") {
-            aoCampos({ ...campos, fretePorConta: "9", frete: "0,00", transportadoraId: "", transportadora: "", tipoTransporteId: "" });
-            return;
-          }
-          aoCampos({ ...campos, fretePorConta: valor });
-        }
-      },
-      documento.tipo + documento.id + ":" + (documento.fretePorConta ?? "")
-    ) }) }),
-    /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { "data-fx-campo": "frete", className: "tw:col-span-4", children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Campo, { nome: "Valor do frete", rotulo: "Valor", desabilitado: !freteAberto, erro: erros.frete, children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
-      Entrada,
-      {
-        numero: true,
-        disabled: !freteAberto,
-        value: campos.frete,
-        onChange: (evento) => aoCampos({ ...campos, frete: evento.target.value })
+        nome: "Frete por conta",
+        rotulo: "Por conta de quem",
+        desabilitado: !editavel,
+        erro: erros.fretePorConta,
+        children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
+          Escolha,
+          {
+            disabled: !editavel,
+            opcoes: FRETE,
+            defaultValue: campos.fretePorConta,
+            placeholder: "Selecione",
+            aoMudar: (valor) => {
+              if (valor === "9") {
+                aoCampos({
+                  ...campos,
+                  fretePorConta: "9",
+                  frete: "0,00",
+                  transportadoraId: "",
+                  transportadora: "",
+                  tipoTransporteId: ""
+                });
+                return;
+              }
+              aoCampos({ ...campos, fretePorConta: valor });
+            }
+          },
+          documento.tipo + documento.id + ":" + (documento.fretePorConta ?? "")
+        )
       }
-    ) }) }),
-    /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Campo, { nome: "Transportadora", rotulo: "Transportadora", desabilitado: !freteAberto, className: "tw:col-span-6", children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
-      Procura,
-      {
-        disabled: !freteAberto,
-        aoBuscar: aoBuscarTransportadora,
-        opcoes: campos.transportadoraId === "" ? [] : [{ valor: campos.transportadoraId, rotulo: campos.transportadora }],
-        defaultValue: campos.transportadoraId,
-        placeholder: "Nome da transportadora",
-        semResultado: "Nada casou.",
-        aoMudar: (valor, rotulo) => aoCampos({ ...campos, transportadoraId: valor, transportadora: rotulo ?? "" })
-      },
-      documento.id + ":" + campos.fretePorConta + ":" + campos.transportadoraId
     ) }),
-    /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Campo, { nome: "Tipo de transporte", rotulo: "Tipo", desabilitado: !freteAberto, className: "tw:col-span-6", children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
-      Escolha,
+    /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { "data-fx-campo": "frete", className: "tw:col-span-4", children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
+      Campo,
       {
-        disabled: !freteAberto,
-        opcoes: tipos,
-        defaultValue: campos.tipoTransporteId,
-        placeholder: "Selecione",
-        aoMudar: (valor) => aoCampos({ ...campos, tipoTransporteId: valor })
-      },
-      documento.id + ":" + campos.fretePorConta + ":" + campos.tipoTransporteId
-    ) })
+        nome: "Valor do frete",
+        rotulo: "Valor",
+        desabilitado: !freteAberto,
+        erro: erros.frete,
+        children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
+          Entrada,
+          {
+            numero: true,
+            disabled: !freteAberto,
+            value: campos.frete,
+            onChange: (evento) => aoCampos({ ...campos, frete: evento.target.value })
+          }
+        )
+      }
+    ) }),
+    /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
+      Campo,
+      {
+        nome: "Transportadora",
+        rotulo: "Transportadora",
+        desabilitado: !freteAberto,
+        className: "tw:col-span-6",
+        children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
+          Procura,
+          {
+            disabled: !freteAberto,
+            aoBuscar: aoBuscarTransportadora,
+            opcoes: campos.transportadoraId === "" ? [] : [
+              {
+                valor: campos.transportadoraId,
+                rotulo: campos.transportadora
+              }
+            ],
+            defaultValue: campos.transportadoraId,
+            placeholder: "Nome da transportadora",
+            semResultado: "Nada casou.",
+            aoMudar: (valor, rotulo) => aoCampos({
+              ...campos,
+              transportadoraId: valor,
+              transportadora: rotulo ?? ""
+            })
+          },
+          documento.id + ":" + campos.fretePorConta + ":" + campos.transportadoraId
+        )
+      }
+    ),
+    /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
+      Campo,
+      {
+        nome: "Tipo de transporte",
+        rotulo: "Tipo",
+        desabilitado: !freteAberto,
+        className: "tw:col-span-6",
+        children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
+          Escolha,
+          {
+            disabled: !freteAberto,
+            opcoes: tipos,
+            defaultValue: campos.tipoTransporteId,
+            placeholder: "Selecione",
+            aoMudar: (valor) => aoCampos({ ...campos, tipoTransporteId: valor })
+          },
+          documento.id + ":" + campos.fretePorConta + ":" + campos.tipoTransporteId
+        )
+      }
+    )
   ] });
 }
 function SecaoDeParcelas({
@@ -485,20 +767,36 @@ function SecaoDeParcelas({
   aoParcela,
   previa
 }) {
-  const portadores = comAtual(documento.portadores ?? [], campos.portadorId, documento.portador ?? "");
+  const portadores = comAtual(
+    documento.portadores ?? [],
+    campos.portadorId,
+    documento.portador ?? ""
+  );
   return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "tw:flex tw:min-h-0 tw:min-w-0 tw:flex-1 tw:flex-col tw:gap-3", children: [
     /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "tw:grid tw:shrink-0 tw:grid-cols-12 tw:gap-x-3 tw:gap-y-2.5", children: [
-      documento.condicoes.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { className: "tw:col-span-6 tw:text-muted", children: "Não há condição para este valor." }) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Campo, { nome: "Condição de pagamento", rotulo: "Condição de pagamento", desabilitado: !editavel, className: "tw:col-span-6", children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
-        Escolha,
+      documento.condicoes.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { className: "tw:col-span-6 tw:text-muted", children: "Não há condição para este valor." }) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
+        Campo,
         {
-          disabled: !editavel,
-          opcoes: documento.condicoes.map((condicao) => ({ valor: condicao, rotulo: condicao })),
-          defaultValue: campos.condicao,
-          placeholder: "Escolha a condição",
-          aoMudar: (valor) => aoCampos({ ...campos, condicao: valor })
-        },
-        campos.condicaoInicial
-      ) }),
+          nome: "Condição de pagamento",
+          rotulo: "Condição de pagamento",
+          desabilitado: !editavel,
+          className: "tw:col-span-6",
+          children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
+            Escolha,
+            {
+              disabled: !editavel,
+              opcoes: documento.condicoes.map((condicao) => ({
+                valor: condicao,
+                rotulo: condicao
+              })),
+              defaultValue: campos.condicao,
+              placeholder: "Escolha a condição",
+              aoMudar: (valor) => aoCampos({ ...campos, condicao: valor })
+            },
+            campos.condicaoInicial
+          )
+        }
+      ),
       /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
         Campo,
         {
@@ -521,13 +819,28 @@ function SecaoDeParcelas({
         }
       )
     ] }),
-    /* @__PURE__ */ (0, import_jsx_runtime.jsx)(GradeDeParcelas, { documento, aoParcela, previa })
+    /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
+      GradeDeParcelas,
+      {
+        documento,
+        aoParcela,
+        previa
+      }
+    )
   ] });
 }
 function somaDasParcelas(parcelas) {
   if (parcelas.length === 0) return void 0;
-  const centavos = parcelas.reduce((soma, parcela) => soma + Math.round(Number(parcela.valor.replace(/\./g, "").replace(",", ".")) * 100 || 0), 0);
-  return (centavos / 100).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const centavos = parcelas.reduce(
+    (soma, parcela) => soma + Math.round(
+      Number(parcela.valor.replace(/\./g, "").replace(",", ".")) * 100 || 0
+    ),
+    0
+  );
+  return (centavos / 100).toLocaleString("pt-BR", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2
+  });
 }
 var COLUNAS_DA_PARCELA = [
   { id: "numero", rotulo: "Parcela", alinhar: "direita", estreita: true },
@@ -535,7 +848,13 @@ var COLUNAS_DA_PARCELA = [
   { id: "vencimento", rotulo: "Vencimento", alinhar: "direita" },
   { id: "valor", rotulo: "Valor", alinhar: "direita" }
 ];
-function EditorDaParcela({ valor, rotulo, numero, aoGravar, sair }) {
+function EditorDaParcela({
+  valor,
+  rotulo,
+  numero,
+  aoGravar,
+  sair
+}) {
   const feito = React.useRef(false);
   const gravar = (texto) => {
     if (feito.current) return;
@@ -570,7 +889,9 @@ function GradeDeParcelas({
   const prazoMedio = emPrevia ? previa.dados?.prazoMedio ?? "" : documento.prazoMedio;
   const soValor = documento.parcelaSoValor === true;
   const editor = (campo, rotulo, numero) => aoParcela && !emPrevia && (campo === "valor" || !soValor) ? (linha, sair) => {
-    const atual = documento.parcelas.find((parcela) => parcela.numero === linha.chave);
+    const atual = documento.parcelas.find(
+      (parcela) => parcela.numero === linha.chave
+    );
     return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
       EditorDaParcela,
       {
@@ -583,7 +904,15 @@ function GradeDeParcelas({
     );
   } : void 0;
   const colunas = COLUNAS_DA_PARCELA.map(
-    (coluna) => coluna.id === "prazo" ? { ...coluna, editor: editor("prazo", "Prazo", true) } : coluna.id === "vencimento" ? { ...coluna, editor: editor("vencimento", "Vencimento", false) } : coluna.id === "valor" ? { ...coluna, editor: editor("valor", "Valor", true), total: somaDasParcelas(parcelas) } : coluna
+    (coluna) => coluna.id === "prazo" ? { ...coluna, editor: editor("prazo", "Prazo", true) } : coluna.id === "vencimento" ? {
+      ...coluna,
+      editor: editor("vencimento", "Vencimento", false),
+      vence: emAberto(documento)
+    } : coluna.id === "valor" ? {
+      ...coluna,
+      editor: editor("valor", "Valor", true),
+      total: somaDasParcelas(parcelas)
+    } : coluna
   );
   let nota = "";
   if (emPrevia) {
@@ -597,23 +926,53 @@ function GradeDeParcelas({
       {
         rotulo: "Parcelas",
         colunas,
-        linhas: parcelas.map((parcela) => ({ chave: parcela.numero, celulas: [parcela.numero, parcela.prazo, parcela.vencimento, parcela.valor] })),
+        linhas: parcelas.map((parcela) => ({
+          chave: parcela.numero,
+          celulas: [
+            parcela.numero,
+            parcela.prazo,
+            parcela.vencimento,
+            parcela.valor
+          ]
+        })),
         total: parcelas.length,
         ocupada: emPrevia && !previa.dados && previa.erro === "",
-        vazio: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Vazio, { titulo: emPrevia ? "A condição não gera parcelas." : "Nenhuma parcela gravada." })
+        vazio: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
+          Vazio,
+          {
+            titulo: emPrevia ? "A condição não gera parcelas." : "Nenhuma parcela gravada."
+          }
+        )
       }
     ),
-    /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { role: "status", className: "tw:flex tw:h-6 tw:shrink-0 tw:items-center tw:gap-3 tw:text-cromado-rotulo tw:text-muted", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: cx(emPrevia && previa.erro !== "" && "tw:text-danger"), children: nota }),
-      prazoMedio !== "" && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { className: "tw:ms-auto", children: [
-        "Prazo médio ",
-        prazoMedio,
-        " dias"
-      ] })
-    ] })
+    /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(
+      "div",
+      {
+        role: "status",
+        className: "tw:flex tw:h-6 tw:shrink-0 tw:items-center tw:gap-3 tw:text-cromado-rotulo tw:text-muted",
+        children: [
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
+            "span",
+            {
+              className: cx(emPrevia && previa.erro !== "" && "tw:text-danger"),
+              children: nota
+            }
+          ),
+          prazoMedio !== "" && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { className: "tw:ms-auto", children: [
+            "Prazo médio ",
+            prazoMedio,
+            " dias"
+          ] })
+        ]
+      }
+    )
   ] });
 }
-function AjudaDosItens({ quantidade, atalhos = true, children }) {
+function AjudaDosItens({
+  quantidade,
+  atalhos = true,
+  children
+}) {
   const conta = quantidade === 1 ? "1 item" : quantidade + " itens";
   return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "tw:flex tw:h-6 tw:shrink-0 tw:items-center tw:gap-3 tw:text-cromado-rotulo tw:text-muted", children: [
     atalhos && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [
@@ -640,8 +999,12 @@ function itens(quantos) {
 function condicaoAtual(documento) {
   const junta = documento.parcelas.map((parcela) => parcela.prazo).join("/");
   if (documento.condicoes.includes(junta)) return junta;
-  if (documento.parcelas.length === 0 && documento.condicoes.some((condicao) => condicao.toLowerCase() === "a combinar")) {
-    return documento.condicoes.find((condicao) => condicao.toLowerCase() === "a combinar") ?? "";
+  if (documento.parcelas.length === 0 && documento.condicoes.some(
+    (condicao) => condicao.toLowerCase() === "a combinar"
+  )) {
+    return documento.condicoes.find(
+      (condicao) => condicao.toLowerCase() === "a combinar"
+    ) ?? "";
   }
   return "";
 }
@@ -675,7 +1038,9 @@ var SECOES = [
   { id: "parcelas", rotulo: "Parcelas" }
 ];
 function contagemDe(secao, erros) {
-  return CAMPOS_COM_LUGAR.filter((campo) => SECAO_DO_CAMPO[campo] === secao && Boolean(erros[campo])).length;
+  return CAMPOS_COM_LUGAR.filter(
+    (campo) => SECAO_DO_CAMPO[campo] === secao && Boolean(erros[campo])
+  ).length;
 }
 function primeiroErrado(erros) {
   return CAMPOS_COM_LUGAR.find((campo) => Boolean(erros[campo]));
@@ -683,7 +1048,9 @@ function primeiroErrado(erros) {
 var FOCAVEL = "input:not([type='hidden']):not([readonly]):not([disabled]), textarea:not([readonly]), [data-slot='select-trigger']:not([data-readonly])";
 function textoDo(resultado) {
   if (resultado.ok) return "";
-  const soltos = Object.entries(resultado.erros ?? {}).filter(([campo, texto]) => Boolean(texto) && !CAMPOS_COM_LUGAR.includes(campo)).map(([, texto]) => texto);
+  const soltos = Object.entries(resultado.erros ?? {}).filter(
+    ([campo, texto]) => Boolean(texto) && !CAMPOS_COM_LUGAR.includes(campo)
+  ).map(([, texto]) => texto);
   return [resultado.geral, ...soltos].filter(Boolean).join(" ");
 }
 function chaveDaLinha(alvo) {
@@ -706,7 +1073,11 @@ function JanelaDoDocumento({
     queryFn: () => {
       if (!consultar) throw new Error("A tela não sabe consultar o servidor.");
       if (aberto.id === "") return consultar("novo", {}, Documento);
-      return consultar("documento", { tipo: aberto.tipo, id: aberto.id }, Documento);
+      return consultar(
+        "documento",
+        { tipo: aberto.tipo, id: aberto.id },
+        Documento
+      );
     }
   });
   const dados = documento.data;
@@ -716,7 +1087,9 @@ function JanelaDoDocumento({
   const motivoItens = dados?.editarItens?.motivo ?? motivoGravar;
   const [campos, setCampos] = React.useState(null);
   const [base, setBase] = React.useState("");
-  const [marcados, setMarcados] = React.useState(/* @__PURE__ */ new Set());
+  const [marcados, setMarcados] = React.useState(
+    /* @__PURE__ */ new Set()
+  );
   const chaveDoc = dados ? dados.tipo + ":" + dados.id : "";
   if (dados && base !== chaveDoc) {
     setBase(chaveDoc);
@@ -728,15 +1101,28 @@ function JanelaDoDocumento({
     queryKey: [fonte.id, "parcelas", dados?.tipo, dados?.id, condicaoNova],
     enabled: condicaoNova !== "" && consultar !== void 0,
     queryFn: () => {
-      if (!consultar || !dados) throw new Error("A tela não sabe consultar o servidor.");
-      return consultar("parcelas", { tipo: dados.tipo, id: dados.id, condicao: condicaoNova }, Previa);
+      if (!consultar || !dados)
+        throw new Error("A tela não sabe consultar o servidor.");
+      return consultar(
+        "parcelas",
+        { tipo: dados.tipo, id: dados.id, condicao: condicaoNova },
+        Previa
+      );
     }
   });
   const [item, setItem] = React.useState(ITEM_VAZIO);
   const [aviso, setAviso] = React.useState({ tom: "erro", texto: "" });
-  const [alcadaAoVivo, setAlcadaAoVivo] = React.useState({ tipo: "nada" });
+  const [alcadaAoVivo, setAlcadaAoVivo] = React.useState({
+    tipo: "nada"
+  });
   const conferirAoVivo = dados && dados.tipo === "orcamento" && dados.id !== "" && dados.status === "Pendente" && dados.somenteLeitura !== true && dados.gravar?.permitido === true;
-  const pesoDaAlcada = dados ? [dados.id, dados.totais.total, dados.totais.desconto, dados.prazoMedio, dados.itens.length].join("|") : "";
+  const pesoDaAlcada = dados ? [
+    dados.id,
+    dados.totais.total,
+    dados.totais.desconto,
+    dados.prazoMedio,
+    dados.itens.length
+  ].join("|") : "";
   React.useEffect(() => {
     if (!conferirAoVivo || !dados) {
       setAlcadaAoVivo({ tipo: "nada" });
@@ -753,9 +1139,12 @@ function JanelaDoDocumento({
     aprovacao: alcadaAoVivo.tipo === "dentro" ? "Não exige" : "Exige aprovação",
     alcada: alcadaAoVivo.tipo === "fora" ? alcadaAoVivo.motivo || "Fora da alçada." : ""
   } : dados;
+  const foraDaAlcada = alcadaAoVivo.tipo === "fora";
   const [erros, setErros] = React.useState({});
   const [secao, setSecao] = React.useState("itens");
-  const [foco, setFoco] = React.useState(null);
+  const [foco, setFoco] = React.useState(
+    null
+  );
   const [anexos, setAnexos] = React.useState(false);
   const [enviando, setEnviando] = React.useState(false);
   const [pergunta, setPergunta] = React.useState(null);
@@ -802,9 +1191,11 @@ function JanelaDoDocumento({
   }
   function mudarCampos(proximos) {
     setErros((atuais) => {
-      if (!campos || proximos.fretePorConta === campos.fretePorConta && proximos.frete === campos.frete) return atuais;
+      if (!campos || proximos.fretePorConta === campos.fretePorConta && proximos.frete === campos.frete)
+        return atuais;
       const seguintes = { ...atuais };
-      if (proximos.fretePorConta !== campos.fretePorConta) delete seguintes.fretePorConta;
+      if (proximos.fretePorConta !== campos.fretePorConta)
+        delete seguintes.fretePorConta;
       if (proximos.frete !== campos.frete) delete seguintes.frete;
       return seguintes;
     });
@@ -824,7 +1215,8 @@ function JanelaDoDocumento({
       tipoTransporte: campos.tipoTransporteId,
       portador: campos.portadorId
     };
-    if (campos.condicao !== campos.condicaoInicial) post.condicao = campos.condicao;
+    if (campos.condicao !== campos.condicaoInicial)
+      post.condicao = campos.condicao;
     if (dados.tipo === "orcamento") post.cliente = campos.clienteId;
     const chaveNova = await comando("gravar", post);
     if (chaveNova === null) return;
@@ -857,7 +1249,11 @@ function JanelaDoDocumento({
     if (!nfe) return;
     if (!nfe.ok) {
       setAviso({ tom: "erro", texto: nfe.texto });
-      setPergunta({ texto: "A NF-e tem alertas de validação. Continuar mesmo assim?", sim: "Continuar", aoSim: () => void conferirLiberacao(id) });
+      setPergunta({
+        texto: "A NF-e tem alertas de validação. Continuar mesmo assim?",
+        sim: "Continuar",
+        aoSim: () => void conferirLiberacao(id)
+      });
       return;
     }
     await conferirLiberacao(id);
@@ -870,7 +1266,11 @@ function JanelaDoDocumento({
       return;
     }
     if (alcada.tipo === "analise") {
-      setPergunta({ texto: alcada.texto, sim: "Pedir liberação", aoSim: () => void analisar(id, alcada.codigo) });
+      setPergunta({
+        texto: alcada.texto,
+        sim: "Pedir liberação",
+        aoSim: () => void analisar(id, alcada.codigo)
+      });
       return;
     }
     setPergunta({
@@ -897,14 +1297,19 @@ function JanelaDoDocumento({
     await separar(faturado.texto);
   }
   async function separar(mensagem = "") {
-    const resposta = await passo(() => fonte.comando ? fonte.comando("separar", dados?.id ?? "", {}) : Promise.reject(new Error("A tela não sabe gravar.")));
+    const resposta = await passo(
+      () => fonte.comando ? fonte.comando("separar", dados?.id ?? "", {}) : Promise.reject(new Error("A tela não sabe gravar."))
+    );
     await atualizar();
     if (!resposta) return;
     if (!resposta.ok) {
       setAviso({ tom: "erro", texto: textoDo(resposta) });
       return;
     }
-    setAviso({ tom: "info", texto: mensagem !== "" ? mensagem : "Pedido enviado para a separação." });
+    setAviso({
+      tom: "info",
+      texto: mensagem !== "" ? mensagem : "Pedido enviado para a separação."
+    });
   }
   async function enviarItem() {
     if (!dados || !editavelItens) return;
@@ -923,10 +1328,18 @@ function JanelaDoDocumento({
   async function confirmarItens(valor) {
     if (!dados || dados.tipo !== "orcamento" || marcados.size === 0) return;
     const quantos = marcados.size;
-    const feito = await comando("item", { tipo: "orcamento", acao: "confirmar", itens: [...marcados].join(","), valor });
+    const feito = await comando("item", {
+      tipo: "orcamento",
+      acao: "confirmar",
+      itens: [...marcados].join(","),
+      valor
+    });
     if (feito === null) return;
     setMarcados(/* @__PURE__ */ new Set());
-    setAviso({ tom: "info", texto: (valor === "S" ? "Confirmado: " : "Confirmação tirada: ") + itens(quantos) + "." });
+    setAviso({
+      tom: "info",
+      texto: (valor === "S" ? "Confirmado: " : "Confirmação tirada: ") + itens(quantos) + "."
+    });
   }
   async function removerItem(id) {
     if (!dados || !editavelItens || id === "") return;
@@ -978,18 +1391,43 @@ function JanelaDoDocumento({
           }
         )
       ] }) : /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [
-        /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Botao, { className: "tw:mr-auto", disabled: !doServidor, motivo: doServidor ? void 0 : AINDA_NAO_GRAVA, onClick: () => setAnexos((atual) => !atual), children: "Anexos " + (dados?.anexos ?? 0) }),
-        dados?.aprovar && /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Botao, { disabled: !dados.aprovar.permitido || enviando, motivo: enviando ? "Enviando…" : dados.aprovar.motivo, onClick: () => void comando("aprovar", { tipo: "orcamento" }), children: enviando ? "Enviando…" : "Pedir aprovação" }),
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
+          Botao,
+          {
+            className: "tw:mr-auto",
+            disabled: !doServidor,
+            motivo: doServidor ? void 0 : AINDA_NAO_GRAVA,
+            onClick: () => setAnexos((atual) => !atual),
+            children: "Anexos " + (dados?.anexos ?? 0)
+          }
+        ),
+        dados?.aprovar && /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
+          Botao,
+          {
+            disabled: !dados.aprovar.permitido || enviando,
+            motivo: enviando ? "Enviando…" : dados.aprovar.motivo,
+            onClick: () => void comando("aprovar", { tipo: "orcamento" }),
+            children: enviando ? "Enviando…" : "Pedir aprovação"
+          }
+        ),
         aberto.tipo === "orcamento" && dados?.somenteLeitura !== true && /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
           Botao,
           {
-            disabled: dados?.gerar?.permitido !== true || enviando,
-            motivo: enviando ? "Gerando o pedido…" : dados?.gerar?.motivo ?? AINDA_NAO_GRAVA,
+            disabled: dados?.gerar?.permitido !== true || foraDaAlcada || enviando,
+            motivo: enviando ? "Gerando o pedido…" : foraDaAlcada ? FORA_DA_ALCADA : dados?.gerar?.motivo ?? AINDA_NAO_GRAVA,
             onClick: () => void gerarPedido(),
             children: enviando ? "Gerando o pedido…" : "Gerar Pedido"
           }
         ),
-        dados?.separar && /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Botao, { disabled: !dados.separar.permitido || enviando || suja, motivo: suja ? "Grave as alterações antes." : dados.separar.motivo, onClick: () => void separar(), children: "Enviar para separação" }),
+        dados?.separar && /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
+          Botao,
+          {
+            disabled: !dados.separar.permitido || enviando || suja,
+            motivo: suja ? "Grave as alterações antes." : dados.separar.motivo,
+            onClick: () => void separar(),
+            children: "Enviar para separação"
+          }
+        ),
         dados?.liberar && /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
           Botao,
           {
@@ -999,8 +1437,25 @@ function JanelaDoDocumento({
             children: "Liberar para Expedição"
           }
         ),
-        /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Botao, { onClick: aoFechar, variante: dados?.somenteLeitura === true ? "primario" : void 0, children: "Fechar" }),
-        dados?.somenteLeitura !== true && /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Botao, { variante: "primario", atalho: ATALHOS.gravar, disabled: !editavel || enviando, motivo: enviando ? "Gravando…" : editavel ? void 0 : motivoGravar, onClick: () => void gravar(), children: enviando ? "Gravando…" : "Gravar" })
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
+          Botao,
+          {
+            onClick: aoFechar,
+            variante: dados?.somenteLeitura === true ? "primario" : void 0,
+            children: "Fechar"
+          }
+        ),
+        dados?.somenteLeitura !== true && /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
+          Botao,
+          {
+            variante: "primario",
+            atalho: ATALHOS.gravar,
+            disabled: !editavel || enviando,
+            motivo: enviando ? "Gravando…" : editavel ? void 0 : motivoGravar,
+            onClick: () => void gravar(),
+            children: enviando ? "Gravando…" : "Gravar"
+          }
+        )
       ] }),
       children: documento.error ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Aviso, { tom: "erro", children: mensagemDe(documento.error) }) : dados && campos ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
         Corpo,
@@ -1046,13 +1501,24 @@ function JanelaDoDocumento({
                 tipo === "cliente" ? { origem: "cliente", id } : { tipo, id },
                 object({ nome: string(), descricao: string() })
               );
-              setAviso({ tom: "info", texto: arquivo.descricao + " (" + arquivo.nome + ")" });
+              setAviso({
+                tom: "info",
+                texto: arquivo.descricao + " (" + arquivo.nome + ")"
+              });
             } catch (erro) {
               setAviso({ tom: "erro", texto: mensagemDe(erro) });
             }
           },
-          aoParcela: editavel ? (numero, campos2) => void comando("parcela", { tipo: dados.tipo, numero, ...campos2 }) : void 0,
-          previa: condicaoNova === "" ? void 0 : { condicao: condicaoNova, dados: previa.data, erro: previa.error ? mensagemDe(previa.error) : "" }
+          aoParcela: editavel ? (numero, campos2) => void comando("parcela", {
+            tipo: dados.tipo,
+            numero,
+            ...campos2
+          }) : void 0,
+          previa: condicaoNova === "" ? void 0 : {
+            condicao: condicaoNova,
+            dados: previa.data,
+            erro: previa.error ? mensagemDe(previa.error) : ""
+          }
         }
       ) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Carregando, {})
     }
@@ -1093,12 +1559,16 @@ function Corpo({
   const raiz = React.useRef(null);
   const confirma = documento.tipo === "orcamento" && documento.id !== "" && documento.itens.length > 0 && documento.somenteLeitura !== true;
   const confirmados = React.useMemo(
-    () => new Set(documento.itens.filter((linha) => linha.confirmado === true).map((linha) => linha.id)),
+    () => new Set(
+      documento.itens.filter((linha) => linha.confirmado === true).map((linha) => linha.id)
+    ),
     [documento.itens]
   );
   React.useEffect(() => {
     if (!foco) return;
-    const campo = raiz.current?.querySelector("[data-fx-campo='" + CSS.escape(foco.id) + "']");
+    const campo = raiz.current?.querySelector(
+      "[data-fx-campo='" + CSS.escape(foco.id) + "']"
+    );
     campo?.querySelector(FOCAVEL)?.focus();
   }, [foco]);
   return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(
@@ -1109,168 +1579,258 @@ function Corpo({
       className: "tw:flex tw:min-h-0 tw:min-w-0 tw:flex-1 tw:flex-col tw:gap-3 tw:overflow-hidden",
       children: [
         aviso.texto !== "" && /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Aviso, { tom: aviso.tom, children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "tw:whitespace-pre-line", children: aviso.texto }) }),
-        anexos && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("section", { "aria-label": "Anexos", className: "tw:flex tw:shrink-0 tw:flex-col tw:gap-2 tw:rounded-md tw:border tw:border-line tw:p-2", children: [
-          (documento.arquivos ?? []).length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { className: "tw:text-muted", children: "Nenhum anexo." }) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)("ul", { className: "tw:flex tw:list-none tw:flex-col tw:gap-1 tw:p-0", children: (documento.arquivos ?? []).map((arquivo) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("li", { children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(
-            "button",
-            {
-              type: "button",
-              className: "tw:text-left",
-              onClick: () => aoAbrirArquivo(arquivo.id, arquivo.somenteLeitura ? "cliente" : documento.tipo),
-              children: [
-                arquivo.descricao || arquivo.nome,
-                arquivo.somenteLeitura ? " (cliente)" : "",
-                /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { className: "tw:text-muted", children: [
-                  " · ",
-                  arquivo.quem,
-                  " · ",
-                  arquivo.quando
-                ] })
-              ]
-            }
-          ) }, arquivo.id + arquivo.nome)) }),
-          editavel && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(
-            "form",
-            {
-              className: "tw:flex tw:items-end tw:gap-2",
-              onSubmit: (evento) => {
-                evento.preventDefault();
-                aoAnexo(novoAnexo.descricao, novoAnexo.nome);
-                setNovoAnexo({ descricao: "", nome: "" });
-              },
-              children: [
-                /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Campo, { nome: "Descrição do anexo", rotulo: "Descrição", children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Entrada, { value: novoAnexo.descricao, onChange: (evento) => setNovoAnexo({ ...novoAnexo, descricao: evento.target.value }) }) }),
-                /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Campo, { nome: "Arquivo", rotulo: "Arquivo", children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Entrada, { value: novoAnexo.nome, onChange: (evento) => setNovoAnexo({ ...novoAnexo, nome: evento.target.value }) }) }),
-                /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Botao, { type: "submit", children: "Incluir anexo" })
-              ]
-            }
-          )
-        ] }),
+        anexos && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(
+          "section",
+          {
+            "aria-label": "Anexos",
+            className: "tw:flex tw:shrink-0 tw:flex-col tw:gap-2 tw:rounded-md tw:border tw:border-line tw:p-2",
+            children: [
+              (documento.arquivos ?? []).length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { className: "tw:text-muted", children: "Nenhum anexo." }) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)("ul", { className: "tw:flex tw:list-none tw:flex-col tw:gap-1 tw:p-0", children: (documento.arquivos ?? []).map((arquivo) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("li", { children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(
+                "button",
+                {
+                  type: "button",
+                  className: "tw:text-left",
+                  onClick: () => aoAbrirArquivo(
+                    arquivo.id,
+                    arquivo.somenteLeitura ? "cliente" : documento.tipo
+                  ),
+                  children: [
+                    arquivo.descricao || arquivo.nome,
+                    arquivo.somenteLeitura ? " (cliente)" : "",
+                    /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { className: "tw:text-muted", children: [
+                      " ",
+                      "· ",
+                      arquivo.quem,
+                      " · ",
+                      arquivo.quando
+                    ] })
+                  ]
+                }
+              ) }, arquivo.id + arquivo.nome)) }),
+              editavel && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(
+                "form",
+                {
+                  className: "tw:flex tw:items-end tw:gap-2",
+                  onSubmit: (evento) => {
+                    evento.preventDefault();
+                    aoAnexo(novoAnexo.descricao, novoAnexo.nome);
+                    setNovoAnexo({ descricao: "", nome: "" });
+                  },
+                  children: [
+                    /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Campo, { nome: "Descrição do anexo", rotulo: "Descrição", children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
+                      Entrada,
+                      {
+                        value: novoAnexo.descricao,
+                        onChange: (evento) => setNovoAnexo({
+                          ...novoAnexo,
+                          descricao: evento.target.value
+                        })
+                      }
+                    ) }),
+                    /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Campo, { nome: "Arquivo", rotulo: "Arquivo", children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
+                      Entrada,
+                      {
+                        value: novoAnexo.nome,
+                        onChange: (evento) => setNovoAnexo({ ...novoAnexo, nome: evento.target.value })
+                      }
+                    ) }),
+                    /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Botao, { type: "submit", children: "Incluir anexo" })
+                  ]
+                }
+              )
+            ]
+          }
+        ),
         /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "tw:flex tw:min-h-0 tw:min-w-0 tw:flex-1 tw:gap-3", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(GrupoDeAbas, { valor: secao, aoMudar: aoSecao, className: "tw:flex tw:min-h-0 tw:min-w-0 tw:flex-1 tw:flex-col", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
-              ListaDeAbas,
-              {
-                rotulo: "Seções do documento",
-                className: "tw:border-b tw:border-line",
-                abas: SECOES.map((daSecao) => ({ id: daSecao.id, rotulo: daSecao.rotulo, erros: contagemDe(daSecao.id, erros) }))
-              }
-            ),
-            /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
-              PainelDeAba,
-              {
-                id: "itens",
-                manterMontada: true,
-                className: "tw:flex tw:min-h-0 tw:flex-1 tw:flex-col tw:gap-3 tw:overflow-hidden tw:pt-3",
-                children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(
-                  "div",
+          /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(
+            GrupoDeAbas,
+            {
+              valor: secao,
+              aoMudar: aoSecao,
+              className: "tw:flex tw:min-h-0 tw:min-w-0 tw:flex-1 tw:flex-col",
+              children: [
+                /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
+                  ListaDeAbas,
                   {
-                    className: "tw:flex tw:min-h-0 tw:flex-1 tw:flex-col tw:gap-3",
-                    onKeyDown: (evento) => {
-                      if (!editavelItens) return;
-                      if (evento.key === "Insert") {
-                        evento.preventDefault();
-                        produtoRef.current?.querySelector("input")?.focus();
-                      }
-                      if (evento.key === "Delete" && evento.target instanceof HTMLElement && evento.target.closest("table")) {
-                        const id = chaveDaLinha(evento.target);
-                        if (id !== "") {
-                          evento.preventDefault();
-                          aoRemoverItem(id);
-                        }
-                      }
-                    },
-                    children: [
-                      editavel ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(CabecalhoEditavel, { documento, campos, aoMudar: aoCampos, aoBuscarCliente }) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Cabecalho, { documento }),
-                      /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Campo, { nome: "Observação", rotulo: "Observação", desabilitado: !editavel, className: "tw:shrink-0", children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
-                        AreaDeTexto,
-                        {
-                          disabled: !editavel,
-                          value: campos.observacao,
-                          onChange: (evento) => aoCampos({ ...campos, observacao: evento.target.value })
-                        }
-                      ) }),
-                      documento.somenteLeitura !== true && /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
-                        EntradaDeItem,
-                        {
-                          editavel: editavelItens,
-                          motivo,
-                          item,
-                          aoMudar: aoItem,
-                          aoEnviar: aoEnviarItem,
-                          produtoRef,
-                          aoBuscarProduto
-                        }
-                      ),
-                      /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "tw:flex tw:min-h-0 tw:flex-1 tw:flex-col tw:gap-1", children: [
-                        /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
-                          Grade,
-                          {
-                            rotulo: "Itens",
-                            colunas: colunasDoItem(documento),
-                            linhas: documento.itens.map((linha) => ({
-                              chave: linha.id,
-                              celulas: celulasDoItem(documento, linha)
-                            })),
-                            total: documento.itens.length,
-                            aoAbrir: editavelItens ? (linha) => {
-                              const achado = documento.itens.find((atual) => atual.id === linha.chave);
-                              if (!achado) return;
-                              aoItem({
-                                id: achado.id,
-                                produto: "",
-                                texto: achado.produto,
-                                quantidade: achado.quantidade,
-                                desconto: achado.desconto,
-                                preco: achado.precoVenda
-                              });
-                            } : void 0,
-                            marcadas: confirma ? marcados : void 0,
-                            aoMarcar: confirma ? aoMarcar : void 0,
-                            destacadas: confirmados,
-                            vazio: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Vazio, { titulo: "Nenhum item" })
+                    rotulo: "Seções do documento",
+                    className: "tw:border-b tw:border-line",
+                    abas: SECOES.map((daSecao) => ({
+                      id: daSecao.id,
+                      rotulo: daSecao.rotulo,
+                      erros: contagemDe(daSecao.id, erros)
+                    }))
+                  }
+                ),
+                /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
+                  PainelDeAba,
+                  {
+                    id: "itens",
+                    manterMontada: true,
+                    className: "tw:flex tw:min-h-0 tw:flex-1 tw:flex-col tw:gap-3 tw:overflow-hidden tw:pt-3",
+                    children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(
+                      "div",
+                      {
+                        className: "tw:flex tw:min-h-0 tw:flex-1 tw:flex-col tw:gap-3",
+                        onKeyDown: (evento) => {
+                          if (!editavelItens) return;
+                          if (evento.key === "Insert") {
+                            evento.preventDefault();
+                            produtoRef.current?.querySelector("input")?.focus();
                           }
-                        ),
-                        /* @__PURE__ */ (0, import_jsx_runtime.jsx)(AjudaDosItens, { quantidade: documento.itens.length, atalhos: documento.somenteLeitura !== true, children: confirma && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [
-                          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "tw:text-success", children: confirmados.size + " de " + documento.itens.length + " confirmados" }),
-                          /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
-                            Botao,
+                          if (evento.key === "Delete" && evento.target instanceof HTMLElement && evento.target.closest("table")) {
+                            const id = chaveDaLinha(evento.target);
+                            if (id !== "") {
+                              evento.preventDefault();
+                              aoRemoverItem(id);
+                            }
+                          }
+                        },
+                        children: [
+                          editavel ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
+                            CabecalhoEditavel,
                             {
-                              disabled: marcados.size === 0 || enviando,
-                              motivo: marcados.size === 0 ? "Marque os itens na grade." : void 0,
-                              onClick: () => aoConfirmar("N"),
-                              children: "Tirar confirmação"
+                              documento,
+                              campos,
+                              aoMudar: aoCampos,
+                              aoBuscarCliente
+                            }
+                          ) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Cabecalho, { documento }),
+                          /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
+                            Campo,
+                            {
+                              nome: "Observação",
+                              rotulo: "Observação",
+                              desabilitado: !editavel,
+                              className: "tw:shrink-0",
+                              children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
+                                AreaDeTexto,
+                                {
+                                  disabled: !editavel,
+                                  value: campos.observacao,
+                                  onChange: (evento) => aoCampos({ ...campos, observacao: evento.target.value })
+                                }
+                              )
                             }
                           ),
-                          /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
-                            Botao,
+                          documento.somenteLeitura !== true && /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
+                            EntradaDeItem,
                             {
-                              variante: "primario",
-                              disabled: marcados.size === 0 || enviando,
-                              motivo: marcados.size === 0 ? "Marque os itens na grade." : void 0,
-                              onClick: () => aoConfirmar("S"),
-                              children: marcados.size === 0 ? "Confirmar itens" : "Confirmar " + itens(marcados.size)
+                              editavel: editavelItens,
+                              motivo,
+                              item,
+                              aoMudar: aoItem,
+                              aoEnviar: aoEnviarItem,
+                              produtoRef,
+                              aoBuscarProduto
                             }
-                          )
-                        ] }) })
-                      ] })
-                    ]
+                          ),
+                          /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "tw:flex tw:min-h-0 tw:flex-1 tw:flex-col tw:gap-1", children: [
+                            /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
+                              Grade,
+                              {
+                                rotulo: "Itens",
+                                colunas: colunasDoItem(documento),
+                                linhas: documento.itens.map((linha) => ({
+                                  chave: linha.id,
+                                  celulas: celulasDoItem(documento, linha)
+                                })),
+                                total: documento.itens.length,
+                                aoAbrir: editavelItens ? (linha) => {
+                                  const achado = documento.itens.find(
+                                    (atual) => atual.id === linha.chave
+                                  );
+                                  if (!achado) return;
+                                  aoItem({
+                                    id: achado.id,
+                                    produto: "",
+                                    texto: achado.produto,
+                                    quantidade: achado.quantidade,
+                                    desconto: achado.desconto,
+                                    preco: achado.precoVenda
+                                  });
+                                } : void 0,
+                                marcadas: confirma ? marcados : void 0,
+                                aoMarcar: confirma ? aoMarcar : void 0,
+                                destacadas: confirmados,
+                                vazio: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Vazio, { titulo: "Nenhum item" })
+                              }
+                            ),
+                            /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
+                              AjudaDosItens,
+                              {
+                                quantidade: documento.itens.length,
+                                atalhos: documento.somenteLeitura !== true,
+                                children: confirma && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [
+                                  /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "tw:text-success", children: confirmados.size + " de " + documento.itens.length + " confirmados" }),
+                                  /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
+                                    Botao,
+                                    {
+                                      disabled: marcados.size === 0 || enviando,
+                                      motivo: marcados.size === 0 ? "Marque os itens na grade." : void 0,
+                                      onClick: () => aoConfirmar("N"),
+                                      children: "Tirar confirmação"
+                                    }
+                                  ),
+                                  /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
+                                    Botao,
+                                    {
+                                      variante: "primario",
+                                      disabled: marcados.size === 0 || enviando,
+                                      motivo: marcados.size === 0 ? "Marque os itens na grade." : void 0,
+                                      onClick: () => aoConfirmar("S"),
+                                      children: marcados.size === 0 ? "Confirmar itens" : "Confirmar " + itens(marcados.size)
+                                    }
+                                  )
+                                ] })
+                              }
+                            )
+                          ] })
+                        ]
+                      }
+                    )
+                  }
+                ),
+                /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
+                  PainelDeAba,
+                  {
+                    id: "frete",
+                    manterMontada: true,
+                    className: "tw:min-h-0 tw:flex-1 tw:overflow-auto tw:pt-3",
+                    children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
+                      SecaoDeFrete,
+                      {
+                        documento,
+                        editavel,
+                        campos,
+                        aoCampos,
+                        erros,
+                        aoBuscarTransportadora
+                      }
+                    )
+                  }
+                ),
+                /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
+                  PainelDeAba,
+                  {
+                    id: "parcelas",
+                    manterMontada: true,
+                    className: "tw:flex tw:min-h-0 tw:flex-1 tw:flex-col tw:pt-3",
+                    children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
+                      SecaoDeParcelas,
+                      {
+                        documento,
+                        editavel,
+                        campos,
+                        aoCampos,
+                        aoParcela,
+                        previa
+                      }
+                    )
                   }
                 )
-              }
-            ),
-            /* @__PURE__ */ (0, import_jsx_runtime.jsx)(PainelDeAba, { id: "frete", manterMontada: true, className: "tw:min-h-0 tw:flex-1 tw:overflow-auto tw:pt-3", children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
-              SecaoDeFrete,
-              {
-                documento,
-                editavel,
-                campos,
-                aoCampos,
-                erros,
-                aoBuscarTransportadora
-              }
-            ) }),
-            /* @__PURE__ */ (0, import_jsx_runtime.jsx)(PainelDeAba, { id: "parcelas", manterMontada: true, className: "tw:flex tw:min-h-0 tw:flex-1 tw:flex-col tw:pt-3", children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(SecaoDeParcelas, { documento, editavel, campos, aoCampos, aoParcela, previa }) })
-          ] }),
+              ]
+            }
+          ),
           /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Resumo, { documento, aoAbrir })
         ] })
       ]
@@ -1285,7 +1845,14 @@ function CabecalhoEditavel({
 }) {
   const pedido = documento.tipo === "pedido";
   return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "tw:grid tw:shrink-0 tw:grid-cols-12 tw:gap-x-3 tw:gap-y-2.5", children: [
-    pedido ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Leitura, { rotulo: "Cliente", valor: documento.cliente, span: "tw:col-span-5" }) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Campo, { nome: "Cliente", rotulo: "Cliente", className: "tw:col-span-5", children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
+    pedido ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
+      Leitura,
+      {
+        rotulo: "Cliente",
+        valor: documento.cliente,
+        span: "tw:col-span-5"
+      }
+    ) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Campo, { nome: "Cliente", rotulo: "Cliente", className: "tw:col-span-5", children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
       Procura,
       {
         aoBuscar: aoBuscarCliente,
@@ -1297,24 +1864,89 @@ function CabecalhoEditavel({
       },
       documento.id + ":" + campos.clienteId
     ) }),
-    /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Leitura, { rotulo: "CNPJ/CPF", valor: documento.documentoCliente, span: "tw:col-span-3" }),
-    /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Leitura, { rotulo: "Lista de preço", valor: documento.listaPreco, span: "tw:col-span-2" }),
-    /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Leitura, { rotulo: "Vendedor", valor: documento.vendedor, span: "tw:col-span-2" }),
-    /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Leitura, { rotulo: "Emissão", valor: documento.emissao, span: "tw:col-span-2" }),
-    /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Campo, { nome: "Validade", rotulo: "Validade", className: "tw:col-span-2", children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Entrada, { value: campos.validade, onChange: (evento) => aoMudar({ ...campos, validade: evento.target.value }) }) }),
-    /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Campo, { nome: "Ordem de compra", rotulo: "Ordem de compra", className: "tw:col-span-4", children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Entrada, { value: campos.ordemCompra, onChange: (evento) => aoMudar({ ...campos, ordemCompra: evento.target.value }) }) }),
-    /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Campo, { nome: "Prazo de entrega", rotulo: "Prazo de entrega", className: "tw:col-span-4", children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
+    /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
+      Leitura,
+      {
+        rotulo: "CNPJ/CPF",
+        valor: documento.documentoCliente,
+        span: "tw:col-span-3"
+      }
+    ),
+    /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
+      Leitura,
+      {
+        rotulo: "Lista de preço",
+        valor: documento.listaPreco,
+        span: "tw:col-span-2"
+      }
+    ),
+    /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
+      Leitura,
+      {
+        rotulo: "Vendedor",
+        valor: documento.vendedor,
+        span: "tw:col-span-2"
+      }
+    ),
+    /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
+      Leitura,
+      {
+        rotulo: "Emissão",
+        valor: documento.emissao,
+        span: "tw:col-span-2"
+      }
+    ),
+    /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Campo, { nome: "Validade", rotulo: "Validade", className: "tw:col-span-2", children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
       Entrada,
       {
-        value: campos.prazoEntrega,
-        mascara: documento.tipo === "pedido" ? "data" : void 0,
-        onChange: (evento) => aoMudar({ ...campos, prazoEntrega: evento.target.value })
+        value: campos.validade,
+        className: emAberto(documento) && dataVencida(campos.validade) ? CLASSE_VENCIDA : void 0,
+        title: emAberto(documento) && dataVencida(campos.validade) ? "Validade vencida." : void 0,
+        onChange: (evento) => aoMudar({ ...campos, validade: evento.target.value })
       }
-    ) })
+    ) }),
+    /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
+      Campo,
+      {
+        nome: "Ordem de compra",
+        rotulo: "Ordem de compra",
+        className: "tw:col-span-4",
+        children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
+          Entrada,
+          {
+            value: campos.ordemCompra,
+            onChange: (evento) => aoMudar({ ...campos, ordemCompra: evento.target.value })
+          }
+        )
+      }
+    ),
+    /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
+      Campo,
+      {
+        nome: "Prazo de entrega",
+        rotulo: "Prazo de entrega",
+        className: "tw:col-span-4",
+        children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
+          Entrada,
+          {
+            value: campos.prazoEntrega,
+            mascara: documento.tipo === "pedido" ? "data" : void 0,
+            onChange: (evento) => aoMudar({ ...campos, prazoEntrega: evento.target.value })
+          }
+        )
+      }
+    )
   ] });
 }
-function JanelaDoCrm({ fonte, chave, aba, aoFechar }) {
-  const [pilha, setPilha] = React.useState([{ tipo: aba === "pedidos" ? "pedido" : "orcamento", id: chave }]);
+function JanelaDoCrm({
+  fonte,
+  chave,
+  aba,
+  aoFechar
+}) {
+  const [pilha, setPilha] = React.useState([
+    { tipo: aba === "pedidos" ? "pedido" : "orcamento", id: chave }
+  ]);
   function abrir(tipo, id) {
     setPilha((atual) => {
       const topo = atual[atual.length - 1];
@@ -1328,7 +1960,9 @@ function JanelaDoCrm({ fonte, chave, aba, aoFechar }) {
       fonte,
       aoFechar: indice === 0 ? aoFechar : () => setPilha((atual) => atual.slice(0, indice)),
       aoAbrir: abrir,
-      aoTrocar: (id) => setPilha((atual) => atual.map((item, i) => i === indice ? { ...item, id } : item))
+      aoTrocar: (id) => setPilha(
+        (atual) => atual.map((item, i) => i === indice ? { ...item, id } : item)
+      )
     },
     indice + ":" + aberto.tipo + ":" + aberto.id
   )) });

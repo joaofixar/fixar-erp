@@ -17,8 +17,10 @@
 // muda a ordem: a presa é desenhada na esquerda. Ordenar grava e pede a lista de novo, na página 1.
 // A coluna de marcação grava a caixa na hora (Fonte.marcar) e troca só a célula guardada.
 import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Button } from "@ui-sdk/react/button";
 import { getCoreRowModel, useReactTable, type ColumnDef, type ColumnSizingState, type VisibilityState } from "@tanstack/react-table";
 import * as React from "react";
+import { cx } from "../classes";
 import { ATALHOS, LugarDosAtalhosProvider, useAtalho, useEscopoDaTela } from "../atalhos";
 import { Abas } from "../componentes/Abas";
 import { Aviso } from "../componentes/Aviso";
@@ -29,7 +31,7 @@ import { Campo, Entrada } from "../componentes/Campo";
 import { CampoDeBusca, registrarListaDaBusca } from "./CampoDeBusca";
 import { Intervalo } from "../componentes/Data";
 import { Escolha } from "../componentes/Escolha";
-import { Grade, tomDoTexto, type AcoesDaColuna, type ColunaDaGrade, type ControleDaGrade } from "../componentes/Grade";
+import { Grade, pontoDoTom, tomDoTexto, type AcoesDaColuna, type ColunaDaGrade, type ControleDaGrade } from "../componentes/Grade";
 import { Paginacao } from "../componentes/Paginacao";
 import { Tecla } from "../componentes/Tecla";
 import { Vazio } from "../componentes/Vazio";
@@ -44,7 +46,8 @@ import { JanelaDoFormulario } from "./JanelaDoFormulario";
 import { JanelaLivre } from "./JanelaLivre";
 import { TelaLivre } from "./TelaLivre";
 
-type Janela = { chave: string; titulo: string };
+// aba: a janela abre o registro de outra aba da lista (o número do pedido na lista de orçamentos).
+type Janela = { chave: string; titulo: string; aba?: string };
 
 function colunaDaGrade(coluna: Coluna): ColunaDaGrade {
   return {
@@ -53,7 +56,52 @@ function colunaDaGrade(coluna: Coluna): ColunaDaGrade {
     alinhar: coluna.tipo === "numero" ? "direita" : "esquerda",
     estreita: coluna.estreita,
     tons: coluna.tons,
+    apagarZero: coluna.tipo === "numero",
+    vence: coluna.vence,
   };
+}
+
+// A barra de contagem acima da lista: um botão por valor do filtro de escolha (o status), com
+// quantos registros há nele. O clique filtra por ele; de novo, ou em Todos, tira o filtro.
+function BarraDeContagem({
+  contagem: dados,
+  ativo,
+  rotuloDoAtivo,
+  aoEscolher,
+}: {
+  contagem: NonNullable<Lista["contagem"]>;
+  ativo: string;
+  rotuloDoAtivo: string;
+  aoEscolher: (valor: string) => void;
+}) {
+  const soma = dados.valores.reduce((total, item) => total + item.quantidade, 0);
+  // O valor escolhido sem nenhum registro não vem na contagem: entra com zero, para a pessoa ver e desfazer.
+  const doAtivo = ativo !== "" && !dados.valores.some((item) => item.valor === ativo) ? [{ valor: ativo, rotulo: rotuloDoAtivo || ativo, quantidade: 0, tom: undefined }] : [];
+  const itens = [{ valor: "", rotulo: "Todos", quantidade: soma, tom: undefined }, ...dados.valores, ...doAtivo];
+  return (
+    <div role="toolbar" aria-label="Quantos em cada status" className="tw:flex tw:shrink-0 tw:flex-wrap tw:items-center tw:gap-1.5">
+      {itens.map((item) => {
+        const escolhido = item.valor === ativo;
+        return (
+          <Button
+            key={item.valor || "todos"}
+            aria-pressed={escolhido}
+            data-fx-contagem={item.valor}
+            onClick={() => aoEscolher(escolhido && item.valor !== "" ? "" : item.valor)}
+            className={cx(
+              "tw:inline-flex tw:h-7 tw:cursor-pointer tw:items-center tw:gap-1.5 tw:rounded-full tw:border tw:px-2.5 tw:text-cromado-rotulo tw:outline-none",
+              "tw:focus-visible:shadow-foco",
+              escolhido ? "tw:border-accent tw:bg-accent-soft tw:text-accent" : "tw:border-line tw:bg-paper tw:text-ink tw:hover:bg-hover",
+            )}
+          >
+            {item.tom && <span aria-hidden className={cx("tw:size-1.5 tw:shrink-0 tw:rounded-full", pontoDoTom(item.tom))} />}
+            <span className="tw:font-semibold tw:tabular-nums">{item.quantidade.toLocaleString("pt-BR")}</span>
+            <span>{item.rotulo}</span>
+          </Button>
+        );
+      })}
+    </div>
+  );
 }
 
 function contagem(total: number): string {
@@ -708,7 +756,16 @@ function ListaDaAba({ fonte, aba = "", naAba = false, selo, tomarFoco = true, ho
           )
         : undefined;
     const marcacao = coluna.marcacao && fonte.marcar ? { aoMarcar: (chave: string, valor: boolean) => void marcarCelula(coluna.id, chave, valor), pendentes } : undefined;
-    return [{ ...colunaDaGrade(coluna), total: coluna.total, largura: vigente.larguras[folha.id], congelada: folha.id === vigente.congelada, acoes, editor, marcacao }];
+    // Só a janela livre sabe abrir o registro de outra aba pela chave (o documento do C.R.M.).
+    const destino = coluna.abreAba;
+    const aoAbrirNumero =
+      destino !== undefined && lista.edicao === "livre" && !aoEscolher
+        ? (numero: string) => {
+            setJanela({ chave: numero, titulo: numero, aba: destino });
+            setAberta(true);
+          }
+        : undefined;
+    return [{ ...colunaDaGrade(coluna), total: coluna.total, largura: vigente.larguras[folha.id], congelada: folha.id === vigente.congelada, acoes, editor, marcacao, aoAbrirNumero }];
   });
   const linhasDaGrade = tabela.getRowModel().rows.map((row) => ({
     chave: row.original.chave,
@@ -821,6 +878,26 @@ function ListaDaAba({ fonte, aba = "", naAba = false, selo, tomarFoco = true, ho
           </form>
         )}
 
+        {lista.contagem && lista.contagem.valores.length > 0 && (
+          <BarraDeContagem
+            contagem={lista.contagem}
+            ativo={filtro[lista.contagem.filtro] ?? ""}
+            rotuloDoAtivo={
+              lista.filtros.find((campo) => campo.id === lista.contagem?.filtro)?.opcoes?.find((opcao) => opcao.valor === filtro[lista.contagem?.filtro ?? ""])?.rotulo ?? ""
+            }
+            aoEscolher={(valor) => {
+              const id = lista.contagem?.filtro ?? "";
+              const novo: ValoresDoFiltro = { ...filtro };
+              if (valor === "") delete novo[id];
+              else novo[id] = valor;
+              setFiltro(novo);
+              setPagina(1);
+              // O formulário do filtro remonta com o valor novo no campo.
+              setLimpezas((quantas) => quantas + 1);
+            }}
+          />
+        )}
+
         {falha && <Aviso tom="erro">{falha}</Aviso>}
         {erroDoArranjo && <Aviso tom="erro">{erroDoArranjo}</Aviso>}
         {erroDaCelula && <Aviso tom="erro">{erroDaCelula}</Aviso>}
@@ -895,7 +972,7 @@ function ListaDaAba({ fonte, aba = "", naAba = false, selo, tomarFoco = true, ho
               rota={fonte.id}
               fonte={fonte}
               chave={janela.chave}
-              aba={aba}
+              aba={janela.aba ?? aba}
               titulo={janela.titulo}
               aoFechar={() => setAberta(false)}
               janelas={janelas}

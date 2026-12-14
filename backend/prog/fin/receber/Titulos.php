@@ -3,6 +3,7 @@
 namespace Fx\Prog\Fin\Receber;
 
 use Fx\Framework\Contexto;
+use Fx\Prog\Ven\Crm\Carteira;
 
 /**
  * O título a receber (T002) como o financeiro novo o lê. Os totais são da base: os triggers da
@@ -50,6 +51,8 @@ final class Titulos
             . ' LEFT JOIN D014 ON D014_Id = T002_D014_Id LEFT JOIN T117 ON T117_Id = T002_T117_Id'
             . ' LEFT JOIN T007 ON T007_Id = T002_T007_Id LEFT JOIN C007 AS Vendedor ON Vendedor.C007_Id = T007_C007_Id_Vendedor_Interno'
             . ' WHERE T002_Id = ' . $id . ' AND T002_C004_Id = ' . $contexto->empresa . " AND IFNULL(T002_Flag_Cancelada, 'N') <> 'S'"
+            // O vendedor de fato só abre título de cliente da carteira (Ven\Crm\Carteira).
+            . (($carteira = Carteira::filtro($contexto, 'T002_D024_Id')) !== null ? ' AND ' . $carteira : '')
         );
         return is_array($linhas) && isset($linhas[0]) ? $linhas[0] : null;
     }

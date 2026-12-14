@@ -309,7 +309,7 @@ final class Documentos
         $documento['gravar'] = $temPedido
             ? array('permitido' => false, 'motivo' => Apoio::JA_GEROU)
             : array('permitido' => true);
-        $documento['gerar'] = array('permitido' => true);
+        $documento['gerar'] = GerarPedido::liberacao((string) ($linha['T003_Flag_Status_Liberacao'] ?? ''));
         $documento['editarItens'] = $temPedido && $bloqueiaIncluir
             ? array('permitido' => false, 'motivo' => Apoio::JA_GEROU)
             : array('permitido' => true);
