@@ -23135,6 +23135,8 @@ var Coluna = object({
   total: optional(string2()),
   // A célula é uma caixa S/N que grava ao marcar (Fonte.marcar): "S" marcada, o resto não.
   marcacao: optional(boolean2()),
+  // O texto da célula, em minúsculas => o tom da etiqueta. "apagado" também esmaece a linha.
+  tons: optional(record(string2(), _enum(["sucesso", "perigo", "atencao", "info", "neutro", "apagado"]))),
   // A célula se edita na lista (ADR 0025), com o controle do campo da ficha. todos: a coluna
   // também tem o editar todos (ainda sem uso no desktop).
   editavel: optional(

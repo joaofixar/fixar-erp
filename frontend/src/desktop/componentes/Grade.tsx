@@ -64,11 +64,41 @@ export type ColunaDaGrade = {
   acoes?: AcoesDaColuna;
   // O controle que edita a célula da linha. Quem o desenha grava e chama sair.
   editor?: (linha: LinhaDaGrade, sair: () => void) => React.ReactNode;
+  // A célula vira etiqueta com o tom do texto (o status). Texto sem tom fica como está.
+  tons?: Readonly<Record<string, TomDaEtiqueta>>;
   // A célula é uma caixa: "S" marcada. pendentes: as linhas gravando, com o valor pedido.
   marcacao?: { aoMarcar: (chave: string, marcar: boolean) => void; pendentes: ReadonlyMap<string, boolean> };
 };
 
-export type LinhaDaGrade = { chave: string; celulas: string[] };
+// apagada: a linha esmaecida (o registro cancelado).
+export type LinhaDaGrade = { chave: string; celulas: string[]; apagada?: boolean };
+
+export type TomDaEtiqueta = "sucesso" | "perigo" | "atencao" | "info" | "neutro" | "apagado";
+
+// A etiqueta de status da grade: fundo suave do tom e a bolinha cheia, sobre os tokens.
+const TONS_DA_ETIQUETA: Record<TomDaEtiqueta, { fundo: string; ponto: string }> = {
+  sucesso: { fundo: "tw:bg-success-soft tw:text-success", ponto: "tw:bg-success" },
+  perigo: { fundo: "tw:bg-danger-soft tw:text-danger", ponto: "tw:bg-danger" },
+  atencao: { fundo: "tw:bg-atencao/12 tw:text-atencao", ponto: "tw:bg-atencao" },
+  info: { fundo: "tw:bg-accent-soft tw:text-accent", ponto: "tw:bg-accent" },
+  neutro: { fundo: "tw:bg-hover tw:text-ink", ponto: "tw:bg-muted" },
+  apagado: { fundo: "tw:bg-hover tw:text-muted tw:line-through", ponto: "tw:bg-line-strong" },
+};
+
+export function tomDoTexto(tons: Readonly<Record<string, TomDaEtiqueta>> | undefined, texto: string): TomDaEtiqueta | null {
+  if (!tons) return null;
+  return tons[texto.trim().toLocaleLowerCase("pt-BR")] ?? null;
+}
+
+export function EtiquetaDeStatus({ tom, children }: { tom: TomDaEtiqueta; children: React.ReactNode }) {
+  const cores = TONS_DA_ETIQUETA[tom];
+  return (
+    <span className={cx("tw:inline-flex tw:items-center tw:gap-1.5 tw:rounded-full tw:px-2 tw:py-px tw:font-medium tw:whitespace-nowrap", cores.fundo)}>
+      <span aria-hidden className={cx("tw:size-1.5 tw:shrink-0 tw:rounded-full", cores.ponto)} />
+      {children}
+    </span>
+  );
+}
 
 export type ControleDaGrade = {
   // Leva o foco para a célula ativa, ou para a primeira.
@@ -774,7 +804,14 @@ export function Grade({
               aria-rowindex={primeira + indice + 2}
               aria-selected={marca ? marcadas?.has(linha.chave) === true : undefined}
               data-fx-destaque={destacadas?.has(linha.chave) ? "" : undefined}
-              className={cx("tw:group tw:aria-selected:bg-accent-soft", destacadas?.has(linha.chave) && "tw:bg-success/15")}
+              data-fx-apagada={linha.apagada ? "" : undefined}
+              className={cx(
+                "tw:group tw:aria-selected:bg-accent-soft",
+                destacadas?.has(linha.chave) && "tw:bg-success/15",
+                linha.apagada && "tw:text-muted",
+                // A linha que abre ao clicar mostra a mão, inclusive sobre o texto.
+                aoAbrir && "tw:cursor-pointer",
+              )}
             >
               {marca && (
                 <td
@@ -830,6 +867,8 @@ export function Grade({
                         aoMudar={() => undefined}
                       />
                     </span>
+                  ) : coluna.tons && tomDoTexto(coluna.tons, linha.celulas[posicao] ?? "") ? (
+                    <EtiquetaDeStatus tom={tomDoTexto(coluna.tons, linha.celulas[posicao] ?? "") ?? "neutro"}>{linha.celulas[posicao]}</EtiquetaDeStatus>
                   ) : (
                     (linha.celulas[posicao] ?? "")
                   )}

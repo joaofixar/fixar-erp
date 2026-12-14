@@ -28,7 +28,7 @@ import { Campo, Entrada } from "../componentes/Campo";
 import { CampoDeBusca, registrarListaDaBusca } from "./CampoDeBusca";
 import { Intervalo } from "../componentes/Data";
 import { Escolha } from "../componentes/Escolha";
-import { Grade, type AcoesDaColuna, type ColunaDaGrade, type ControleDaGrade } from "../componentes/Grade";
+import { Grade, tomDoTexto, type AcoesDaColuna, type ColunaDaGrade, type ControleDaGrade } from "../componentes/Grade";
 import { Paginacao } from "../componentes/Paginacao";
 import { Tecla } from "../componentes/Tecla";
 import { Vazio } from "../componentes/Vazio";
@@ -51,6 +51,7 @@ function colunaDaGrade(coluna: Coluna): ColunaDaGrade {
     rotulo: coluna.rotulo,
     alinhar: coluna.tipo === "numero" ? "direita" : "esquerda",
     estreita: coluna.estreita,
+    tons: coluna.tons,
   };
 }
 
@@ -711,6 +712,8 @@ function ListaDaAba({ fonte, aba = "", naAba = false, selo, tomarFoco = true, ho
   const linhasDaGrade = tabela.getRowModel().rows.map((row) => ({
     chave: row.original.chave,
     celulas: folhasVisuais.map((folha) => String(row.getValue(folha.id) ?? "")),
+    // O status "apagado" (cancelado) esmaece a linha, mesmo com a coluna escondida.
+    apagada: lista.colunas.some((coluna, indice) => tomDoTexto(coluna.tons, row.original.celulas[indice] ?? "") === "apagado"),
   }));
   // Na lupa a linha só escolhe. Incluir e os comandos ficam visíveis e desabilitados: abririam a ficha.
   const motivoDaLupa = aoEscolher ? "A lupa só escolhe." : "";

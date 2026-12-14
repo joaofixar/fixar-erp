@@ -277,7 +277,7 @@ function orcamentos(filtro: ValoresDoFiltro): Lista {
       { id: "D024_Nome_Fantasia", rotulo: "Nome fantasia", tipo: "texto" },
       { id: "D006_Codigo_CFOP", rotulo: "CFOP", tipo: "texto", estreita: true },
       { id: "Total", rotulo: "Valor total", tipo: "numero", estreita: true },
-      { id: "Status", rotulo: "Status", tipo: "texto", estreita: true },
+      { id: "Status", rotulo: "Status", tipo: "texto", estreita: true, tons: { "em aberto": "info", pendente: "info", "análise": "atencao", aprovado: "sucesso", finalizado: "neutro", negado: "perigo", vencido: "atencao", cancelado: "apagado" } },
       { id: "Vendedor", rotulo: "Vendedor", tipo: "texto" },
     ],
     filtros: [
@@ -314,7 +314,7 @@ function pedidos(filtro: ValoresDoFiltro): Lista {
       { id: "T005_Data_Emissao", rotulo: "Emissão", tipo: "texto", estreita: true },
       { id: "D024_Nome_Fantasia", rotulo: "Nome fantasia", tipo: "texto" },
       { id: "Total", rotulo: "Valor total", tipo: "numero", estreita: true },
-      { id: "T005_Nome_Status", rotulo: "Status", tipo: "texto" },
+      { id: "T005_Nome_Status", rotulo: "Status", tipo: "texto", estreita: true, tons: { pendente: "info", separando: "info", aprovado: "sucesso", coletado: "sucesso", financeiro: "atencao", cancelado: "apagado" } },
       { id: "Vendedor", rotulo: "Vendedor", tipo: "texto" },
     ],
     filtros: [

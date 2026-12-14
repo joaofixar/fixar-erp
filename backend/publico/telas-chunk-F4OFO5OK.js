@@ -8,7 +8,7 @@ import {
   require_jsx_runtime,
   require_react,
   require_react_dom
-} from "./telas-chunk-QL7A4HNZ.js";
+} from "./telas-chunk-YTG2ICM6.js";
 import {
   isRTL
 } from "./telas-chunk-PTGA4RXY.js";
@@ -321,6 +321,25 @@ var {
   titulo: "th",
   celula: "td"
 });
+var TONS_DA_ETIQUETA = {
+  sucesso: { fundo: "tw:bg-success-soft tw:text-success", ponto: "tw:bg-success" },
+  perigo: { fundo: "tw:bg-danger-soft tw:text-danger", ponto: "tw:bg-danger" },
+  atencao: { fundo: "tw:bg-atencao/12 tw:text-atencao", ponto: "tw:bg-atencao" },
+  info: { fundo: "tw:bg-accent-soft tw:text-accent", ponto: "tw:bg-accent" },
+  neutro: { fundo: "tw:bg-hover tw:text-ink", ponto: "tw:bg-muted" },
+  apagado: { fundo: "tw:bg-hover tw:text-muted tw:line-through", ponto: "tw:bg-line-strong" }
+};
+function tomDoTexto(tons, texto) {
+  if (!tons) return null;
+  return tons[texto.trim().toLocaleLowerCase("pt-BR")] ?? null;
+}
+function EtiquetaDeStatus({ tom, children }) {
+  const cores = TONS_DA_ETIQUETA[tom];
+  return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { className: cx("tw:inline-flex tw:items-center tw:gap-1.5 tw:rounded-full tw:px-2 tw:py-px tw:font-medium tw:whitespace-nowrap", cores.fundo), children: [
+    /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { "aria-hidden": true, className: cx("tw:size-1.5 tw:shrink-0 tw:rounded-full", cores.ponto) }),
+    children
+  ] });
+}
 var ALINHAR = {
   esquerda: "tw:text-left",
   centro: "tw:text-center",
@@ -932,7 +951,14 @@ function Grade({
                   "aria-rowindex": primeira + indice + 2,
                   "aria-selected": marca ? marcadas?.has(linha.chave) === true : void 0,
                   "data-fx-destaque": destacadas?.has(linha.chave) ? "" : void 0,
-                  className: cx("tw:group tw:aria-selected:bg-accent-soft", destacadas?.has(linha.chave) && "tw:bg-success/15"),
+                  "data-fx-apagada": linha.apagada ? "" : void 0,
+                  className: cx(
+                    "tw:group tw:aria-selected:bg-accent-soft",
+                    destacadas?.has(linha.chave) && "tw:bg-success/15",
+                    linha.apagada && "tw:text-muted",
+                    // A linha que abre ao clicar mostra a mão, inclusive sobre o texto.
+                    aoAbrir && "tw:cursor-pointer"
+                  ),
                   children: [
                     marca && /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
                       "td",
@@ -991,7 +1017,7 @@ function Grade({
                                 aoMudar: () => void 0
                               }
                             ) })
-                          ) : linha.celulas[posicao] ?? ""
+                          ) : coluna.tons && tomDoTexto(coluna.tons, linha.celulas[posicao] ?? "") ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(EtiquetaDeStatus, { tom: tomDoTexto(coluna.tons, linha.celulas[posicao] ?? "") ?? "neutro", children: linha.celulas[posicao] }) : linha.celulas[posicao] ?? ""
                         },
                         coluna.id
                       );
@@ -1060,6 +1086,7 @@ function Vazio({ titulo, texto, children }) {
 }
 
 export {
+  tomDoTexto,
   Grade,
   Vazio
 };

@@ -30,7 +30,7 @@ import {
   usePart,
   usePopupContainer,
   usePrimitive
-} from "./telas-chunk-QL7A4HNZ.js";
+} from "./telas-chunk-YTG2ICM6.js";
 import {
   __toESM
 } from "./telas-chunk-4KS7FWJK.js";

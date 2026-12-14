@@ -4,7 +4,7 @@ import {
   GrupoDeAbas,
   ListaDeAbas,
   PainelDeAba
-} from "./telas-chunk-NB3XDH3S.js";
+} from "./telas-chunk-ZQ46V5ZL.js";
 import {
   chamarLegado,
   textoDoLegado
@@ -12,24 +12,24 @@ import {
 import {
   Grade,
   Vazio
-} from "./telas-chunk-2OX4KEIL.js";
+} from "./telas-chunk-F4OFO5OK.js";
 import "./telas-chunk-NBT6AEI6.js";
 import "./telas-chunk-HZ2HN2F5.js";
 import {
   Avatar,
   AvatarFallback,
   AvatarImage
-} from "./telas-chunk-5AZWZISF.js";
+} from "./telas-chunk-VUHSW77X.js";
 import {
   Procura
-} from "./telas-chunk-WMLKZAYD.js";
+} from "./telas-chunk-DLWXLMU4.js";
 import {
   Janela
-} from "./telas-chunk-UG26O6AK.js";
+} from "./telas-chunk-FKIRSRTZ.js";
 import "./telas-chunk-XOLG7Q67.js";
 import {
   Escolha
-} from "./telas-chunk-OTDQWMLB.js";
+} from "./telas-chunk-JWEBDW33.js";
 import {
   ATALHOS,
   AreaDeTexto,
@@ -67,7 +67,7 @@ import {
   string,
   useQuery,
   useQueryClient
-} from "./telas-chunk-QL7A4HNZ.js";
+} from "./telas-chunk-YTG2ICM6.js";
 import "./telas-chunk-7CXIVOQO.js";
 import "./telas-chunk-PTGA4RXY.js";
 import {

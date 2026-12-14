@@ -2,7 +2,7 @@
    mudar a fonte e rodar npm run build em frontend. */
 import {
   Paginacao
-} from "./telas-chunk-42LKCSBH.js";
+} from "./telas-chunk-3KUFFART.js";
 import {
   CampoDeBusca,
   ControleDoCampo,
@@ -14,31 +14,32 @@ import {
   registrarListaDaBusca,
   reservarAbaDoComando,
   useEdicao
-} from "./telas-chunk-B5RYNNIY.js";
+} from "./telas-chunk-NUGKVB6L.js";
 import {
   Intervalo
-} from "./telas-chunk-5VLYMBDU.js";
+} from "./telas-chunk-GLWMIYM7.js";
 import {
   Abas,
   GrupoDeAbas,
   ListaDeAbas,
   PainelDeAba
-} from "./telas-chunk-NB3XDH3S.js";
+} from "./telas-chunk-ZQ46V5ZL.js";
 import {
   Grade,
-  Vazio
-} from "./telas-chunk-2OX4KEIL.js";
+  Vazio,
+  tomDoTexto
+} from "./telas-chunk-F4OFO5OK.js";
 import "./telas-chunk-NBT6AEI6.js";
 import "./telas-chunk-HZ2HN2F5.js";
-import "./telas-chunk-WMLKZAYD.js";
+import "./telas-chunk-DLWXLMU4.js";
 import {
   Janela,
   useJanela
-} from "./telas-chunk-UG26O6AK.js";
+} from "./telas-chunk-FKIRSRTZ.js";
 import "./telas-chunk-XOLG7Q67.js";
 import {
   Escolha
-} from "./telas-chunk-OTDQWMLB.js";
+} from "./telas-chunk-JWEBDW33.js";
 import {
   ATALHOS,
   Aviso,
@@ -61,7 +62,7 @@ import {
   useEscopoDaTela,
   useQuery,
   useQueryClient
-} from "./telas-chunk-QL7A4HNZ.js";
+} from "./telas-chunk-YTG2ICM6.js";
 import "./telas-chunk-7CXIVOQO.js";
 import "./telas-chunk-PTGA4RXY.js";
 import "./telas-chunk-I6QYNWBF.js";
@@ -16605,12 +16606,12 @@ function Barra({ rotulo = "Ações", ladoDireito, children }) {
 
 // src/desktop/livres/registro.ts
 var TELAS_LIVRES = {
-  "/fx/etc/auditoria/": () => import("./telas-auditoria-QAHEX63T.js"),
-  "/fx/cad/usuario/": () => import("./telas-usuario-6DUNU5H6.js")
+  "/fx/etc/auditoria/": () => import("./telas-auditoria-FM6EFALJ.js"),
+  "/fx/cad/usuario/": () => import("./telas-usuario-TMJOPDYQ.js")
 };
 var JANELAS_LIVRES = {
-  "/fx/ven/crm/": () => import("./telas-crm-TNHJ6GMF.js"),
-  "/fx/ven/condicoes/": () => import("./telas-condicoes-6XUY5FSZ.js")
+  "/fx/ven/crm/": () => import("./telas-crm-WASZVT7I.js"),
+  "/fx/ven/condicoes/": () => import("./telas-condicoes-LJXRLNJA.js")
 };
 
 // src/desktop/tela/CelulaEditavel.tsx
@@ -16943,7 +16944,8 @@ function colunaDaGrade(coluna) {
     id: coluna.id,
     rotulo: coluna.rotulo,
     alinhar: coluna.tipo === "numero" ? "direita" : "esquerda",
-    estreita: coluna.estreita
+    estreita: coluna.estreita,
+    tons: coluna.tons
   };
 }
 function contagem(total) {
@@ -17443,7 +17445,9 @@ function ListaDaAba({ fonte, aba = "", naAba = false, selo, tomarFoco = true, ho
   });
   const linhasDaGrade = tabela.getRowModel().rows.map((row) => ({
     chave: row.original.chave,
-    celulas: folhasVisuais.map((folha) => String(row.getValue(folha.id) ?? ""))
+    celulas: folhasVisuais.map((folha) => String(row.getValue(folha.id) ?? "")),
+    // O status "apagado" (cancelado) esmaece a linha, mesmo com a coluna escondida.
+    apagada: lista.colunas.some((coluna, indice) => tomDoTexto(coluna.tons, row.original.celulas[indice] ?? "") === "apagado")
   }));
   const motivoDaLupa = aoEscolher ? "A lupa só escolhe." : "";
   const comandos = lista.comandos ?? [];

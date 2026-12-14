@@ -36,6 +36,8 @@ $query = 'pagina=1&T003_Id=40&' . rawurlencode('D024_Nome_Empresa, D024_Nome_Fan
 [$status, $lista] = pedirJson('ven', 'crm', '', $query, permissoes: array(14), banco: $banco);
 exigir($status === 200 && $lista['total'] === 2 && $lista['edicao'] === 'livre', 'a lista padrao abre a edicao livre: ' . json_encode($lista['edicao'] ?? null));
 exigir(array_column($lista['colunas'], 'rotulo') === array('Orçamento', 'Emissão', 'Nome fantasia', 'CFOP', 'Valor total', 'Total RT', 'Status', 'Pedidos', 'NF', 'Contato', 'Vendedor', 'Supervisor'), 'a lista leva as colunas do ven001');
+$status = array_values(array_filter($lista['colunas'], static fn (array $coluna): bool => $coluna['rotulo'] === 'Status'))[0] ?? array();
+exigir(($status['tons']['cancelado'] ?? '') === 'apagado' && ($status['tons']['análise'] ?? '') === 'atencao' && ($status['tons']['aprovado'] ?? '') === 'sucesso', 'o status leva o tom da etiqueta, em minusculas: ' . json_encode($status));
 exigir($lista['incluir']['permitido'] === true, 'incluir abre o orçamento novo: ' . json_encode($lista['incluir'] ?? null));
 exigir(array_column($lista['abas'] ?? array(), 'rotulo', 'id') === array('' => 'Orçamentos', 'pedidos' => 'Pedidos'), 'a tela tem a aba Pedidos');
 exigir($lista['linhas'][0]['chave'] === '40' && $lista['linhas'][0]['celulas'][1] === '04/12/2026' && $lista['linhas'][0]['celulas'][4] === '1.500,50', 'a linha vem pronta: ' . json_encode($lista['linhas'][0]));
