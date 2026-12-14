@@ -36,6 +36,8 @@ $query = 'pagina=1&T003_Id=40&' . rawurlencode('D024_Nome_Empresa, D024_Nome_Fan
 [$status, $lista] = pedirJson('ven', 'crm', '', $query, permissoes: array(14), banco: $banco);
 exigir($status === 200 && $lista['total'] === 2 && $lista['edicao'] === 'livre', 'a lista padrao abre a edicao livre: ' . json_encode($lista['edicao'] ?? null));
 exigir(array_column($lista['colunas'], 'rotulo') === array('Orçamento', 'Emissão', 'Nome fantasia', 'CFOP', 'Valor total', 'Total RT', 'Status', 'Pedidos', 'NF', 'Contato', 'Vendedor', 'Supervisor'), 'a lista leva as colunas do ven001');
+$status = array_values(array_filter($lista['colunas'], static fn (array $coluna): bool => $coluna['rotulo'] === 'Status'))[0] ?? array();
+exigir(($status['tons']['cancelado'] ?? '') === 'apagado' && ($status['tons']['análise'] ?? '') === 'atencao' && ($status['tons']['aprovado'] ?? '') === 'sucesso', 'o status leva o tom da etiqueta, em minusculas: ' . json_encode($status));
 exigir($lista['incluir']['permitido'] === true, 'incluir abre o orçamento novo: ' . json_encode($lista['incluir'] ?? null));
 exigir(array_column($lista['abas'] ?? array(), 'rotulo', 'id') === array('' => 'Orçamentos', 'pedidos' => 'Pedidos'), 'a tela tem a aba Pedidos');
 exigir($lista['linhas'][0]['chave'] === '40' && $lista['linhas'][0]['celulas'][1] === '04/12/2026' && $lista['linhas'][0]['celulas'][4] === '1.500,50', 'a linha vem pronta: ' . json_encode($lista['linhas'][0]));
@@ -134,6 +136,19 @@ $banco = (new BancoFalso())
     ->quando('FROM T004', array());
 [$status, $documento] = pedirJson('ven', 'crm', 'consulta/documento', 'tipo=orcamento&id=40', permissoes: array(14), banco: $banco);
 exigir($status === 200 && $documento['status'] === 'Negado' && $documento['alcada'] === 'sem margem', 'o negado leva a observacao da alcada em separado (grid_func-callback.php:49-72)');
+
+// A análise da alçada pela liberação: 1 aguarda com o motivo, 2 aprovou (quem e quando), 3 negou.
+foreach (array(
+    array(array('T003_Flag_Status_Liberacao' => '1', 'T003_Motivo_Pedido_Liberacao' => 'Desconto acima'), 'Aguardando', 'Aguardando a análise comercial: Desconto acima'),
+    array(array('T003_Flag_Status_Liberacao' => '2', 'Liberou' => 'BRUNO', 'T003_Liberou_Alcada_Data' => '2026-12-04 09:58:00'), 'Aprovada', 'Aprovada por BRUNO em 04/12/2026.'),
+    array(array('T003_Flag_Status_Liberacao' => '3', 'T003_Flag_Status_Orcamento' => 'N', 'Liberou' => 'BRUNO', 'T003_Liberou_Alcada_Data' => '2026-12-04 09:58:00', 'T003_Liberou_Alcada_Observacao_Nao_Liberado' => 'sem margem'), 'Negada', 'Negada por BRUNO em 04/12/2026: sem margem'),
+    array(array('T003_Flag_Status_Liberacao' => '0'), '', ''),
+    array(array('T003_Flag_Status_Liberacao' => '4', 'T003_Motivo_Pedido_Liberacao' => '<b><br><font style="color:red">Motivo caiu para análise (alçadas): <br />Desconto 12,00 acima de 10,00</b></font>'), 'Exige aprovação', "Motivo caiu para análise (alçadas):\nDesconto 12,00 acima de 10,00"),
+) as [$mais, $aprovacao, $nota]) {
+    $banco = (new BancoFalso())->quando('FROM T003', array(array_merge($linhaT003, $mais)))->quando('FROM T005', array())->quando('FROM T004', array());
+    [, $daAlcada] = pedirJson('ven', 'crm', 'consulta/documento', 'tipo=orcamento&id=40', permissoes: array(14), banco: $banco);
+    exigir(($daAlcada['aprovacao'] ?? null) === $aprovacao && ($daAlcada['alcada'] ?? null) === $nota, 'a alcada na liberacao ' . $mais['T003_Flag_Status_Liberacao'] . ': ' . json_encode(array($daAlcada['aprovacao'] ?? null, $daAlcada['alcada'] ?? null)));
+}
 exigir($documento['aprovacao'] === '' && $documento['anexos'] === 0 && $documento['historico'] === array(), 'o negado nao inventa o eixo de aprovacao');
 
 [$status] = pedirJson('ven', 'crm', 'consulta/documento', 'tipo=orcamento&id=abc', permissoes: array(14), banco: new BancoFalso());

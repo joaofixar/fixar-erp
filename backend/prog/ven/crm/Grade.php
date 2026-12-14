@@ -14,6 +14,46 @@ use Fx\Framework\Tela\Parte;
  */
 final class Grade implements Parte
 {
+    /** A etiqueta do status na lista: o que pede ação em amarelo, o que deu certo em verde. */
+    public const TONS_DO_ORCAMENTO = array(
+        'Pendente' => 'info',
+        'Análise' => 'atencao',
+        'Aprovado' => 'sucesso',
+        'Finalizado' => 'neutro',
+        'Negado' => 'perigo',
+        'Vencido' => 'atencao',
+        'Cancelado' => 'apagado',
+    );
+
+    /** T005_Status_Pedido: andamento em azul, parado esperando alguém em amarelo, fim em verde. */
+    public const TONS_DO_PEDIDO = array(
+        'Pendente' => 'info',
+        'Imprimir' => 'info',
+        'Separando' => 'info',
+        'Conferindo' => 'info',
+        'Etiquetas' => 'info',
+        'Romaneio' => 'info',
+        'Emitir NF' => 'info',
+        'Emitir CF' => 'info',
+        'Financeiro' => 'atencao',
+        'Analise Com.' => 'atencao',
+        'Aguardando Liberacao' => 'atencao',
+        'Aguard.coleta' => 'atencao',
+        'Aguard.Entrega' => 'atencao',
+        'Aguardando Peças' => 'atencao',
+        'Aguard. Retorno Material' => 'atencao',
+        'Entrega Parcial' => 'atencao',
+        'Venda Futura' => 'neutro',
+        'Aprovado' => 'sucesso',
+        'Coletado' => 'sucesso',
+        'Pago' => 'sucesso',
+        'Negado' => 'perigo',
+        'Nao Liberado' => 'perigo',
+        'Vencido' => 'atencao',
+        'NF CANCELADA' => 'perigo',
+        'Cancelado' => 'apagado',
+    );
+
     public function definicao(Contexto $contexto): Definicao
     {
         return Construtor::de('T003')
@@ -38,7 +78,7 @@ final class Grade implements Parte
             // Total RT é a coluna da reforma que a grade mostra; o detalhe (CBS, IBS) fica no nível 4
             // (ven001/grid.php:38-46). Não há C031 que a esconda.
             ->coluna("FORMAT(T003A_Valor_Total_Reforma, 2, 'de_DE') as TotalRT", 'Total RT', array('tipo' => 'numero', 'estreita' => true))
-            ->coluna(self::statusDoOrcamento(), 'Status', array('estreita' => true))
+            ->coluna(self::statusDoOrcamento(), 'Status', array('estreita' => true, 'tons' => self::TONS_DO_ORCAMENTO))
             ->coluna(self::pedidosDoOrcamento(), 'Pedidos')
             ->coluna(self::notasDoOrcamento(), 'NF', array('estreita' => true))
             ->coluna(self::contatoDoOrcamento(), 'Contato')
@@ -73,7 +113,7 @@ final class Grade implements Parte
             ->coluna(self::estoqueDoPedido(), 'Estoque', array('estreita' => true))
             ->coluna(self::notasDoPedido(), 'NF', array('estreita' => true))
             // ven002/grid.php: o status do pedido é o nome gravado na própria T005.
-            ->coluna('T005_Nome_Status', 'Status')
+            ->coluna('T005_Nome_Status', 'Status', array('estreita' => true, 'tons' => self::TONS_DO_PEDIDO))
             ->coluna('Vendedor.C007_Primeiro_Nome as Vendedor', 'Vendedor')
             ->filtro('T005_Id', 'Pedido', 'numero')
             ->filtro('D024_Nome_Empresa, D024_Nome_Fantasia', 'Cliente')

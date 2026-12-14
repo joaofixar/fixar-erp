@@ -1,8 +1,22 @@
 /* Gerado de frontend/src/telas.tsx por construir.mjs. Não editar aqui:
    mudar a fonte e rodar npm run build em frontend. */
 import {
+  Abas,
+  GrupoDeAbas,
+  ListaDeAbas,
+  PainelDeAba
+} from "./telas-chunk-GOUZHOKH.js";
+import {
   Paginacao
-} from "./telas-chunk-5HTYZB4E.js";
+} from "./telas-chunk-CZ5ICA37.js";
+import {
+  Carregando,
+  Grade,
+  Vazio,
+  tomDoTexto
+} from "./telas-chunk-76HGCGTR.js";
+import "./telas-chunk-NBT6AEI6.js";
+import "./telas-chunk-HZ2HN2F5.js";
 import {
   CampoDeBusca,
   ControleDoCampo,
@@ -16,32 +30,19 @@ import {
   registrarListaDaBusca,
   reservarAbaDoComando,
   useEdicao
-} from "./telas-chunk-IQ57GI5Q.js";
-import {
-  Intervalo
-} from "./telas-chunk-3KKZQCDG.js";
-import {
-  Abas,
-  GrupoDeAbas,
-  ListaDeAbas,
-  PainelDeAba
-} from "./telas-chunk-GGROERAT.js";
-import {
-  Carregando,
-  Grade,
-  Vazio
-} from "./telas-chunk-BUOBNXBA.js";
-import "./telas-chunk-NBT6AEI6.js";
-import "./telas-chunk-HZ2HN2F5.js";
-import "./telas-chunk-YWWYFJKI.js";
+} from "./telas-chunk-FGWY4GAC.js";
+import "./telas-chunk-UBBFFL7P.js";
 import {
   Janela,
   useJanela
-} from "./telas-chunk-BWCNQ4AB.js";
+} from "./telas-chunk-K2GPNUGX.js";
 import "./telas-chunk-XOLG7Q67.js";
 import {
+  Intervalo
+} from "./telas-chunk-VOBQDNRB.js";
+import {
   Escolha
-} from "./telas-chunk-LREHNOL7.js";
+} from "./telas-chunk-NIZC5DXL.js";
 import {
   ATALHOS,
   Aviso,
@@ -64,7 +65,7 @@ import {
   useEscopoDaTela,
   useQuery,
   useQueryClient
-} from "./telas-chunk-MJ5EUCHD.js";
+} from "./telas-chunk-JY2GZMKZ.js";
 import "./telas-chunk-7CXIVOQO.js";
 import "./telas-chunk-PTGA4RXY.js";
 import "./telas-chunk-I6QYNWBF.js";
@@ -16608,12 +16609,15 @@ function Barra({ rotulo = "Ações", ladoDireito, children }) {
 
 // src/desktop/livres/registro.ts
 var TELAS_LIVRES = {
-  "/fx/etc/auditoria/": () => import("./telas-auditoria-GZPTZZ7E.js"),
-  "/fx/cad/usuario/": () => import("./telas-usuario-32SUU6MW.js")
+  "/fx/etc/auditoria/": () => import("./telas-auditoria-IAJLIV7O.js"),
+  "/fx/cad/usuario/": () => import("./telas-usuario-O3JTCPLM.js")
 };
 var JANELAS_LIVRES = {
-  "/fx/ven/crm/": () => import("./telas-crm-Q3MTNIIV.js"),
-  "/fx/ven/condicoes/": () => import("./telas-condicoes-BULWQKEZ.js")
+  "/fx/ven/crm/": () => import("./telas-crm-LRSE7V7B.js"),
+  "/fx/ven/condicoes/": () => import("./telas-condicoes-AH2BTZER.js"),
+  // As análises abrem o documento na janela do C.R.M., só para leitura (o servidor tira os botões).
+  "/fx/ven/analiseorcamento/": () => import("./telas-crm-LRSE7V7B.js").then((m) => ({ default: m.JanelaDaAnaliseDeOrcamento })),
+  "/fx/ven/analisepedido/": () => import("./telas-crm-LRSE7V7B.js").then((m) => ({ default: m.JanelaDaAnaliseDePedido }))
 };
 
 // src/desktop/tela/CelulaEditavel.tsx
@@ -16946,7 +16950,8 @@ function colunaDaGrade(coluna) {
     id: coluna.id,
     rotulo: coluna.rotulo,
     alinhar: coluna.tipo === "numero" ? "direita" : "esquerda",
-    estreita: coluna.estreita
+    estreita: coluna.estreita,
+    tons: coluna.tons
   };
 }
 function contagem(total) {
@@ -17446,7 +17451,9 @@ function ListaDaAba({ fonte, aba = "", naAba = false, selo, tomarFoco = true, ho
   });
   const linhasDaGrade = tabela.getRowModel().rows.map((row) => ({
     chave: row.original.chave,
-    celulas: folhasVisuais.map((folha) => String(row.getValue(folha.id) ?? ""))
+    celulas: folhasVisuais.map((folha) => String(row.getValue(folha.id) ?? "")),
+    // O status "apagado" (cancelado) esmaece a linha, mesmo com a coluna escondida.
+    apagada: lista.colunas.some((coluna, indice) => tomDoTexto(coluna.tons, row.original.celulas[indice] ?? "") === "apagado")
   }));
   const motivoDaLupa = aoEscolher ? "A lupa só escolhe." : "";
   const comandos = lista.comandos ?? [];
@@ -17465,7 +17472,7 @@ function ListaDaAba({ fonte, aba = "", naAba = false, selo, tomarFoco = true, ho
       className: "tw:relative tw:flex tw:h-full tw:min-h-0 tw:flex-col tw:gap-2 tw:bg-paper " + (naAba ? "tw:pb-1" : "tw:p-3"),
       children: [
         /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)(Barra, { ladoDireito: selo && /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { className: "tw:rounded-sm tw:bg-accent-soft tw:px-1.5 tw:text-cromado-rotulo tw:text-accent", children: selo }), children: [
-          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
+          lista.semIncluir !== true && /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
             Botao,
             {
               variante: "primario",

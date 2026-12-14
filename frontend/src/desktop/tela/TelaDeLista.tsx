@@ -29,7 +29,7 @@ import { Campo, Entrada } from "../componentes/Campo";
 import { CampoDeBusca, registrarListaDaBusca } from "./CampoDeBusca";
 import { Intervalo } from "../componentes/Data";
 import { Escolha } from "../componentes/Escolha";
-import { Grade, type AcoesDaColuna, type ColunaDaGrade, type ControleDaGrade } from "../componentes/Grade";
+import { Grade, tomDoTexto, type AcoesDaColuna, type ColunaDaGrade, type ControleDaGrade } from "../componentes/Grade";
 import { Paginacao } from "../componentes/Paginacao";
 import { Tecla } from "../componentes/Tecla";
 import { Vazio } from "../componentes/Vazio";
@@ -52,6 +52,7 @@ function colunaDaGrade(coluna: Coluna): ColunaDaGrade {
     rotulo: coluna.rotulo,
     alinhar: coluna.tipo === "numero" ? "direita" : "esquerda",
     estreita: coluna.estreita,
+    tons: coluna.tons,
   };
 }
 
@@ -712,6 +713,8 @@ function ListaDaAba({ fonte, aba = "", naAba = false, selo, tomarFoco = true, ho
   const linhasDaGrade = tabela.getRowModel().rows.map((row) => ({
     chave: row.original.chave,
     celulas: folhasVisuais.map((folha) => String(row.getValue(folha.id) ?? "")),
+    // O status "apagado" (cancelado) esmaece a linha, mesmo com a coluna escondida.
+    apagada: lista.colunas.some((coluna, indice) => tomDoTexto(coluna.tons, row.original.celulas[indice] ?? "") === "apagado"),
   }));
   // Na lupa a linha só escolhe. Incluir e os comandos ficam visíveis e desabilitados: abririam a ficha.
   const motivoDaLupa = aoEscolher ? "A lupa só escolhe." : "";
@@ -733,15 +736,17 @@ function ListaDaAba({ fonte, aba = "", naAba = false, selo, tomarFoco = true, ho
         className={"tw:relative tw:flex tw:h-full tw:min-h-0 tw:flex-col tw:gap-2 tw:bg-paper " + (naAba ? "tw:pb-1" : "tw:p-3")}
       >
         <Barra ladoDireito={selo && <span className="tw:rounded-sm tw:bg-accent-soft tw:px-1.5 tw:text-cromado-rotulo tw:text-accent">{selo}</span>}>
-          <Botao
-            variante="primario"
-            atalho={ATALHOS.incluir}
-            disabled={!!motivoDaLupa || !lista.incluir.permitido}
-            motivo={motivoDaLupa || lista.incluir.motivo}
-            onClick={() => abrir("")}
-          >
-            Incluir
-          </Botao>
+          {lista.semIncluir !== true && (
+            <Botao
+              variante="primario"
+              atalho={ATALHOS.incluir}
+              disabled={!!motivoDaLupa || !lista.incluir.permitido}
+              motivo={motivoDaLupa || lista.incluir.motivo}
+              onClick={() => abrir("")}
+            >
+              Incluir
+            </Botao>
+          )}
           <Botao atalho={ATALHOS.atualizar} onClick={atualizar}>
             Atualizar
           </Botao>

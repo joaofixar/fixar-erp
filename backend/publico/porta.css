@@ -315,6 +315,10 @@
   .tw\:inline-flex {
     display: inline-flex;
   }
+  .tw\:size-1\.5 {
+    width: calc(var(--tw-spacing) * 1.5);
+    height: calc(var(--tw-spacing) * 1.5);
+  }
   .tw\:size-3\.5 {
     width: calc(var(--tw-spacing) * 3.5);
     height: calc(var(--tw-spacing) * 3.5);
@@ -774,14 +778,29 @@
   .tw\:bg-accent-soft {
     background-color: var(--tw-color-accent-soft);
   }
+  .tw\:bg-atencao {
+    background-color: var(--tw-color-atencao);
+  }
+  .tw\:bg-atencao\/12 {
+    background-color: var(--tw-color-atencao);
+    @supports (color: color-mix(in lab, red, red)) {
+      background-color: color-mix(in oklab, var(--tw-color-atencao) 12%, transparent);
+    }
+  }
   .tw\:bg-canvas {
     background-color: var(--tw-color-canvas);
+  }
+  .tw\:bg-danger {
+    background-color: var(--tw-color-danger);
   }
   .tw\:bg-danger-soft {
     background-color: var(--tw-color-danger-soft);
   }
   .tw\:bg-header {
     background-color: var(--tw-color-header);
+  }
+  .tw\:bg-hover {
+    background-color: var(--tw-color-hover);
   }
   .tw\:bg-ink\/45 {
     background-color: var(--tw-color-ink);
@@ -792,6 +811,12 @@
   .tw\:bg-line {
     background-color: var(--tw-color-line);
   }
+  .tw\:bg-line-strong {
+    background-color: var(--tw-color-line-strong);
+  }
+  .tw\:bg-muted {
+    background-color: var(--tw-color-muted);
+  }
   .tw\:bg-paper {
     background-color: var(--tw-color-paper);
   }
@@ -800,6 +825,9 @@
   }
   .tw\:bg-side {
     background-color: var(--tw-color-side);
+  }
+  .tw\:bg-success {
+    background-color: var(--tw-color-success);
   }
   .tw\:bg-success-soft {
     background-color: var(--tw-color-success-soft);
@@ -917,6 +945,9 @@
   }
   .tw\:py-10 {
     padding-block: calc(var(--tw-spacing) * 10);
+  }
+  .tw\:py-px {
+    padding-block: 1px;
   }
   .tw\:pt-2 {
     padding-top: calc(var(--tw-spacing) * 2);
@@ -1087,6 +1118,9 @@
   .tw\:tabular-nums {
     --tw-numeric-spacing: tabular-nums;
     font-variant-numeric: var(--tw-ordinal, ) var(--tw-slashed-zero, ) var(--tw-numeric-figure, ) var(--tw-numeric-spacing, ) var(--tw-numeric-fraction, );
+  }
+  .tw\:line-through {
+    text-decoration-line: line-through;
   }
   .tw\:underline-offset-3 {
     text-underline-offset: 3px;

@@ -46,6 +46,8 @@ final class Desenho
 
     private const DATA_VAZIA = '00/00/0000';
 
+    private const TONS = array('sucesso', 'perigo', 'atencao', 'info', 'neutro', 'apagado');
+
     public static function lista(Base $tela, Definicao $definicao, Resposta $resposta, Pedido $pedido, ?string $recusa, Contexto $contexto): array
     {
         $colunas = array();
@@ -117,6 +119,8 @@ final class Desenho
             'pagina' => max(1, $pedido->pagina),
             'porPagina' => $pedido->tamanho,
             'incluir' => self::permissao($recusa),
+            // A fila não tem Incluir: o botão some (Tela::inclui).
+            'semIncluir' => !$tela->inclui(),
             'edicao' => in_array($tela->edicao(), array('ficha', 'livre'), true) ? $tela->edicao() : 'janela',
             'janela' => array('incluir' => $tela->titulo(), 'editar' => $tela->tituloEditar(), 'largura' => $tamanho[0]),
         );
@@ -334,6 +338,19 @@ final class Desenho
         }
         if (Sql::ordenavel($coluna)) {
             $saida['ordenavel'] = true;
+        }
+        // tons: o texto da célula (sem caixa) => o tom da etiqueta (sucesso, perigo, atencao,
+        // info, neutro, apagado). "apagado" também esmaece a linha (cancelado).
+        if (isset($coluna['tons']) && is_array($coluna['tons'])) {
+            $tons = array();
+            foreach ($coluna['tons'] as $texto => $tom) {
+                if (in_array($tom, self::TONS, true)) {
+                    $tons[mb_strtolower(trim((string) $texto))] = $tom;
+                }
+            }
+            if ($tons !== array()) {
+                $saida['tons'] = $tons;
+            }
         }
         if (isset($totais[$id])) {
             $saida['total'] = $totais[$id];

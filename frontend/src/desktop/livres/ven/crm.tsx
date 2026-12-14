@@ -25,6 +25,7 @@ import { cx } from "../../classes";
 import { Icone } from "../../icones";
 import { GUARDADO, Opcoes, mensagemDe, type Fonte, type Gravacao } from "../../tela/contrato";
 import type { PropsDaJanelaLivre } from "../registro";
+import { type AlcadaAoVivo, conferirAlcadaDoOrcamento } from "./alcada-legado";
 import { conferirAlcada, conferirNFe, desistir, faturar, pedirAnalise } from "./faturar-legado";
 
 const Vinculo = z.object({ tipo: z.enum(["orcamento", "pedido"]), id: z.string(), rotulo: z.string() });
@@ -63,6 +64,9 @@ const Documento = z.object({
   prazoMedio: z.string(),
   // O vendedor de fato (C007_Flag_Vendedor V) altera só o valor da parcela.
   parcelaSoValor: z.optional(z.boolean()),
+  // Aberto pela análise comercial (ven/analiseorcamento, ven/analisepedido): só para ler. Some o
+  // que edita (incluir item, confirmar, Gravar, Gerar Pedido); a decisão fica na lista da análise.
+  somenteLeitura: z.optional(z.boolean()),
   totais: z.object({
     tabela: z.string(),
     desconto: z.string(),
@@ -401,7 +405,7 @@ function Resumo({ documento, aoAbrir }: { documento: Documento; aoAbrir: (tipo: 
       {(dentroDaAlcada || notaDaAlcada) && (
         <Secao titulo="Alçada" className="tw:shrink-0">
           {dentroDaAlcada && <p className="tw:text-success">Dentro da Alçada.</p>}
-          {notaDaAlcada && <p className="tw:text-danger">{documento.alcada}</p>}
+          {notaDaAlcada && <p className={"tw:whitespace-pre-line " + (documento.aprovacao === "" ? "tw:text-danger" : corDaAprovacao(documento.aprovacao))}>{documento.alcada}</p>}
         </Secao>
       )}
       <Secao titulo="Totais" className="tw:shrink-0">
@@ -679,19 +683,23 @@ function GradeDeParcelas({
 }
 
 // Ajuda da grade. Enter, Del e Ins só chegam aqui: o ouvinte está nesta seção.
-function AjudaDosItens({ quantidade, children }: { quantidade: number; children?: React.ReactNode }) {
+function AjudaDosItens({ quantidade, atalhos = true, children }: { quantidade: number; atalhos?: boolean; children?: React.ReactNode }) {
   const conta = quantidade === 1 ? "1 item" : quantidade + " itens";
   return (
     <div className="tw:flex tw:h-6 tw:shrink-0 tw:items-center tw:gap-3 tw:text-cromado-rotulo tw:text-muted">
-      <span>
-        <Tecla atalho="Enter" /> altera a linha
-      </span>
-      <span>
-        <Tecla atalho="Del" /> remove
-      </span>
-      <span>
-        <Tecla atalho="Ins" /> novo item
-      </span>
+      {atalhos && (
+        <>
+          <span>
+            <Tecla atalho="Enter" /> altera a linha
+          </span>
+          <span>
+            <Tecla atalho="Del" /> remove
+          </span>
+          <span>
+            <Tecla atalho="Ins" /> novo item
+          </span>
+        </>
+      )}
       <span className="tw:ms-auto">{conta}</span>
       {children}
     </div>
@@ -838,6 +846,34 @@ function JanelaDoDocumento({
   });
   const [item, setItem] = React.useState<ItemRascunho>(ITEM_VAZIO);
   const [aviso, setAviso] = React.useState<{ tom: "erro" | "info"; texto: string }>({ tom: "erro", texto: "" });
+  // A alçada do orçamento Pendente, antes de pedir aprovação: conferida no legado ao abrir e a
+  // cada mudança do que pesa nela (total, desconto, prazo médio).
+  const [alcadaAoVivo, setAlcadaAoVivo] = React.useState<AlcadaAoVivo>({ tipo: "nada" });
+  const conferirAoVivo =
+    dados && dados.tipo === "orcamento" && dados.id !== "" && dados.status === "Pendente" && dados.somenteLeitura !== true && dados.gravar?.permitido === true;
+  const pesoDaAlcada = dados ? [dados.id, dados.totais.total, dados.totais.desconto, dados.prazoMedio, dados.itens.length].join("|") : "";
+  React.useEffect(() => {
+    if (!conferirAoVivo || !dados) {
+      setAlcadaAoVivo({ tipo: "nada" });
+      return;
+    }
+    let valendo = true;
+    conferirAlcadaDoOrcamento(dados.id)
+      .then((resposta) => valendo && setAlcadaAoVivo(resposta))
+      .catch(() => valendo && setAlcadaAoVivo({ tipo: "nada" }));
+    return () => {
+      valendo = false;
+    };
+    // pesoDaAlcada resume o que muda a conferência.
+  }, [conferirAoVivo, pesoDaAlcada]);
+  const comAlcada =
+    dados && dados.aprovacao === "" && alcadaAoVivo.tipo !== "nada"
+      ? {
+          ...dados,
+          aprovacao: alcadaAoVivo.tipo === "dentro" ? "Não exige" : "Exige aprovação",
+          alcada: alcadaAoVivo.tipo === "fora" ? alcadaAoVivo.motivo || "Fora da alçada." : "",
+        }
+      : dados;
   const [erros, setErros] = React.useState<Record<string, string>>({});
   const [secao, setSecao] = React.useState<string>("itens");
   const [foco, setFoco] = React.useState<{ id: string; vez: number } | null>(null);
@@ -1092,7 +1128,7 @@ function JanelaDoDocumento({
               {enviando ? "Enviando…" : "Pedir aprovação"}
             </Botao>
           )}
-          {aberto.tipo === "orcamento" && (
+          {aberto.tipo === "orcamento" && dados?.somenteLeitura !== true && (
             <Botao
               disabled={dados?.gerar?.permitido !== true || enviando}
               motivo={enviando ? "Gerando o pedido…" : (dados?.gerar?.motivo ?? AINDA_NAO_GRAVA)}
@@ -1115,10 +1151,14 @@ function JanelaDoDocumento({
               Liberar para Expedição
             </Botao>
           )}
-          <Botao onClick={aoFechar}>Fechar</Botao>
+          <Botao onClick={aoFechar} variante={dados?.somenteLeitura === true ? "primario" : undefined}>
+            Fechar
+          </Botao>
+          {dados?.somenteLeitura !== true && (
           <Botao variante="primario" atalho={ATALHOS.gravar} disabled={!editavel || enviando} motivo={enviando ? "Gravando…" : editavel ? undefined : motivoGravar} onClick={() => void gravar()}>
             {enviando ? "Gravando…" : "Gravar"}
           </Botao>
+          )}
         </>
         )
       }
@@ -1127,7 +1167,7 @@ function JanelaDoDocumento({
         <Aviso tom="erro">{mensagemDe(documento.error)}</Aviso>
       ) : dados && campos ? (
         <Corpo
-          documento={dados}
+          documento={comAlcada ?? dados}
           aoAbrir={aoAbrir}
           editavel={editavel}
           editavelItens={editavelItens}
@@ -1249,7 +1289,7 @@ function Corpo({
   const [novoAnexo, setNovoAnexo] = React.useState({ descricao: "", nome: "" });
   const raiz = React.useRef<HTMLDivElement>(null);
   // Só o orçamento gravado confirma itens; a linha confirmada fica verde.
-  const confirma = documento.tipo === "orcamento" && documento.id !== "" && documento.itens.length > 0;
+  const confirma = documento.tipo === "orcamento" && documento.id !== "" && documento.itens.length > 0 && documento.somenteLeitura !== true;
   const confirmados = React.useMemo(
     () => new Set(documento.itens.filter((linha) => linha.confirmado === true).map((linha) => linha.id)),
     [documento.itens],
@@ -1352,15 +1392,17 @@ function Corpo({
                   onChange={(evento) => aoCampos({ ...campos, observacao: evento.target.value })}
                 />
               </Campo>
-              <EntradaDeItem
-                editavel={editavelItens}
-                motivo={motivo}
-                item={item}
-                aoMudar={aoItem}
-                aoEnviar={aoEnviarItem}
-                produtoRef={produtoRef}
-                aoBuscarProduto={aoBuscarProduto}
-              />
+              {documento.somenteLeitura !== true && (
+                <EntradaDeItem
+                  editavel={editavelItens}
+                  motivo={motivo}
+                  item={item}
+                  aoMudar={aoItem}
+                  aoEnviar={aoEnviarItem}
+                  produtoRef={produtoRef}
+                  aoBuscarProduto={aoBuscarProduto}
+                />
+              )}
               <div className="tw:flex tw:min-h-0 tw:flex-1 tw:flex-col tw:gap-1">
                 <Grade
                   rotulo="Itens"
@@ -1391,7 +1433,7 @@ function Corpo({
                   destacadas={confirmados}
                   vazio={<Vazio titulo="Nenhum item" />}
                 />
-                <AjudaDosItens quantidade={documento.itens.length}>
+                <AjudaDosItens quantidade={documento.itens.length} atalhos={documento.somenteLeitura !== true}>
                   {confirma && (
                     <>
                       <span className="tw:text-success">{confirmados.size + " de " + documento.itens.length + " confirmados"}</span>
@@ -1512,4 +1554,15 @@ export default function JanelaDoCrm({ fonte, chave, aba, aoFechar }: PropsDaJane
       ))}
     </>
   );
+}
+
+// As análises (ven/analiseorcamento e ven/analisepedido) abrem o documento nesta mesma janela,
+// pela rota delas, que responde só a leitura (somenteLeitura). A aba diz o tipo da linha. Ficam
+// aqui, e não num arquivo à parte, para o código do C.R.M. seguir num pedaço só.
+export function JanelaDaAnaliseDeOrcamento(props: PropsDaJanelaLivre) {
+  return <JanelaDoCrm {...props} aba="" />;
+}
+
+export function JanelaDaAnaliseDePedido(props: PropsDaJanelaLivre) {
+  return <JanelaDoCrm {...props} aba="pedidos" />;
 }

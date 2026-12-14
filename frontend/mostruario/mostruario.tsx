@@ -40,6 +40,7 @@ import { acessos } from "./exemplo-acessos";
 import { auditoria } from "./exemplo-auditoria";
 import { marcas } from "./exemplo-celula";
 import { condicoes } from "./exemplo-condicoes";
+import { analiseDeOrcamento } from "./exemplo-analise";
 import { crm } from "./exemplo-crm";
 import { usuario } from "./exemplo-usuario";
 import { CampoDeBusca } from "../src/desktop/tela/CampoDeBusca";
@@ -728,6 +729,7 @@ function TelaInteira({ qual }: { qual: string }) {
     if (qual === "clientes") return clientes();
     if (qual === "auditoria" || qual === "livre-sem-desenho") return auditoria();
     if (qual === "crm") return crm();
+    if (qual === "analise") return analiseDeOrcamento();
     if (qual === "condicoes") return condicoes();
     if (qual === "centros-ajusta") return centrosDeCusto({ ajusta: true });
     if (qual === "usuario") return usuario();
@@ -750,6 +752,13 @@ function TelaInteira({ qual }: { qual: string }) {
     return (
       <div className={no?.hasAttribute("data-tela") ? "tw:h-full" : "tw:h-screen"}>
         <TelaDeLista fonte={fonte} selo="Dados de exemplo" janelas={{ "exemplo/crm": () => import("../src/desktop/livres/ven/crm") }} />
+      </div>
+    );
+  }
+  if (qual === "analise") {
+    return (
+      <div className={no?.hasAttribute("data-tela") ? "tw:h-full" : "tw:h-screen"}>
+        <TelaDeLista fonte={fonte} selo="Dados de exemplo" janelas={{ "exemplo/analise": () => import("../src/desktop/livres/ven/crm").then((m) => ({ default: m.JanelaDaAnaliseDeOrcamento })) }} />
       </div>
     );
   }

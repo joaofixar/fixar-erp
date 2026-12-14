@@ -54,6 +54,8 @@ export const Coluna = z.object({
   total: z.optional(z.string()),
   // A célula é uma caixa S/N que grava ao marcar (Fonte.marcar): "S" marcada, o resto não.
   marcacao: z.optional(z.boolean()),
+  // O texto da célula, em minúsculas => o tom da etiqueta. "apagado" também esmaece a linha.
+  tons: z.optional(z.record(z.string(), z.enum(["sucesso", "perigo", "atencao", "info", "neutro", "apagado"]))),
   // A célula se edita na lista (ADR 0025), com o controle do campo da ficha. todos: a coluna
   // também tem o editar todos (ainda sem uso no desktop).
   editavel: z.optional(
@@ -190,6 +192,8 @@ export const Lista = z.object({
   pagina: z.number(),
   porPagina: z.number(),
   incluir: Permissao,
+  // Uma fila (as análises): a lista não mostra o botão Incluir.
+  semIncluir: z.optional(z.boolean()),
   // Onde o registro abre: numa janela sobre a lista, numa ficha em aba própria, ou numa
   // janela com desenho próprio (livre), registrado pela rota em livres/registro.ts.
   edicao: z.optional(z.enum(["janela", "ficha", "livre"])),

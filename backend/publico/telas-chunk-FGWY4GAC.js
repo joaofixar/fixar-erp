@@ -1,18 +1,18 @@
 /* Gerado de frontend/src/telas.tsx por construir.mjs. Não editar aqui:
    mudar a fonte e rodar npm run build em frontend. */
 import {
-  Data
-} from "./telas-chunk-3KKZQCDG.js";
-import {
   Procura
-} from "./telas-chunk-YWWYFJKI.js";
+} from "./telas-chunk-UBBFFL7P.js";
 import {
   Janela,
   useJanela
-} from "./telas-chunk-BWCNQ4AB.js";
+} from "./telas-chunk-K2GPNUGX.js";
+import {
+  Data
+} from "./telas-chunk-VOBQDNRB.js";
 import {
   Escolha
-} from "./telas-chunk-LREHNOL7.js";
+} from "./telas-chunk-NIZC5DXL.js";
 import {
   AreaDeTexto,
   Aviso,
@@ -40,7 +40,7 @@ import {
   useMutation,
   useQuery,
   useQueryClient
-} from "./telas-chunk-MJ5EUCHD.js";
+} from "./telas-chunk-JY2GZMKZ.js";
 import {
   __toESM
 } from "./telas-chunk-4KS7FWJK.js";
@@ -287,7 +287,9 @@ var React2 = __toESM(require_react(), 1);
 
 // src/desktop/livres/continuacoes.ts
 var CONTINUACOES = {
-  "gerar-nfe-legado": () => import("./telas-gerar-nfe-legado-VUHXVJYA.js")
+  "gerar-nfe-legado": () => import("./telas-gerar-nfe-legado-VUHXVJYA.js"),
+  "aprovar-orcamento-legado": () => import("./telas-aprovar-legado-V4WSYZ3J.js").then((m) => ({ default: m.aprovarOrcamentos })),
+  "aprovar-pedido-legado": () => import("./telas-aprovar-legado-V4WSYZ3J.js").then((m) => ({ default: m.aprovarPedidos }))
 };
 
 // src/desktop/tela/JanelaDoComando.tsx
