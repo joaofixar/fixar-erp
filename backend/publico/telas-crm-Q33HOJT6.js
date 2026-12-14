@@ -458,6 +458,37 @@ function soOMotivo(texto) {
   return saida.join("\n").trim();
 }
 
+// src/desktop/livres/ven/aliquotas-legado.ts
+var ROTAS = {
+  orcamento: { caminho: "/ven/ven001/form_func-ajax/", chave: "T003_Id" },
+  pedido: { caminho: "/ven/ven002/form_func-ajax/", chave: "T005_Id" }
+};
+var VOLTAS = 200;
+async function atualizarAliquotas(tipo, id) {
+  const rota = ROTAS[tipo];
+  for (let volta = 0; volta < VOLTAS; volta++) {
+    const r = await chamarLegado(
+      rota.caminho,
+      "atualizarAliquota",
+      {
+        [rota.chave]: id,
+        inicio: volta === 0 ? "1" : "0",
+        // O legado faz get_object_vars(json_decode(opcoes)): sem objeto, o PHP 8 para com erro.
+        opcoes: "{}",
+        extra: ""
+      },
+      "atualizar as alíquotas"
+    );
+    if (r.code === false) {
+      return textoDoLegado(r.data) || textoDoLegado(r.erros) || "Não foi possível atualizar as alíquotas.";
+    }
+    if (Number(r.concluido) === 1) {
+      return Number(r.erro) > 0 ? textoDoLegado(r.erros) || "Alguns itens ficaram sem alíquotas." : null;
+    }
+  }
+  return "A atualização das alíquotas não terminou.";
+}
+
 // src/desktop/livres/ven/faturar-legado.ts
 function chamar(acao, parametros) {
   return chamarLegado("/ven/ven002/form_func-ajax/", acao, parametros, "liberar o pedido");
@@ -1556,6 +1587,16 @@ function JanelaDoDocumento({
         return null;
       }
       setErros({});
+      if (nome === "item" && dadosPost.acao !== "confirmar" && chave !== "" && (dadosPost.tipo === "orcamento" || dadosPost.tipo === "pedido")) {
+        const falha = await atualizarAliquotas(dadosPost.tipo, chave).catch(
+          (erro) => mensagemDe(erro)
+        );
+        if (falha !== null)
+          setAviso({
+            tom: "erro",
+            texto: (texto ? texto + "\n\n" : "") + "Alíquotas: " + falha
+          });
+      }
       void guardado.invalidateQueries({ queryKey: GUARDADO.lista(fonte) });
       if (chave !== "") {
         const renovado = await documento.refetch();

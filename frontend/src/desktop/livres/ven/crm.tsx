@@ -36,6 +36,7 @@ import {
 } from "../../tela/contrato";
 import type { PropsDaJanelaLivre } from "../registro";
 import { type AlcadaAoVivo, conferirAlcadaDoOrcamento } from "./alcada-legado";
+import { atualizarAliquotas } from "./aliquotas-legado";
 import {
   conferirAlcada,
   conferirNFe,
@@ -1439,6 +1440,22 @@ function JanelaDoDocumento({
         return null;
       }
       setErros({});
+      // Item novo, alterado ou removido muda os impostos: o legado recalcula as alíquotas.
+      if (
+        nome === "item" &&
+        dadosPost.acao !== "confirmar" &&
+        chave !== "" &&
+        (dadosPost.tipo === "orcamento" || dadosPost.tipo === "pedido")
+      ) {
+        const falha = await atualizarAliquotas(dadosPost.tipo, chave).catch(
+          (erro: unknown) => mensagemDe(erro),
+        );
+        if (falha !== null)
+          setAviso({
+            tom: "erro",
+            texto: (texto ? texto + "\n\n" : "") + "Alíquotas: " + falha,
+          });
+      }
       void guardado.invalidateQueries({ queryKey: GUARDADO.lista(fonte) });
       if (chave !== "") {
         const renovado = await documento.refetch();
