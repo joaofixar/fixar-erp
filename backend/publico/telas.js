@@ -16610,11 +16610,11 @@ var TELAS_LIVRES = {
   "/fx/cad/usuario/": () => import("./telas-usuario-Y24Z5637.js")
 };
 var JANELAS_LIVRES = {
-  "/fx/ven/crm/": () => import("./telas-crm-P5VYBD6A.js"),
+  "/fx/ven/crm/": () => import("./telas-crm-IZNVE4SC.js"),
   "/fx/ven/condicoes/": () => import("./telas-condicoes-AHTY6PL7.js"),
   // As análises abrem o documento na janela do C.R.M., só para leitura (o servidor tira os botões).
-  "/fx/ven/analiseorcamento/": () => import("./telas-crm-P5VYBD6A.js").then((m) => ({ default: m.JanelaDaAnaliseDeOrcamento })),
-  "/fx/ven/analisepedido/": () => import("./telas-crm-P5VYBD6A.js").then((m) => ({ default: m.JanelaDaAnaliseDePedido }))
+  "/fx/ven/analiseorcamento/": () => import("./telas-crm-IZNVE4SC.js").then((m) => ({ default: m.JanelaDaAnaliseDeOrcamento })),
+  "/fx/ven/analisepedido/": () => import("./telas-crm-IZNVE4SC.js").then((m) => ({ default: m.JanelaDaAnaliseDePedido }))
 };
 
 // src/desktop/tela/CelulaEditavel.tsx

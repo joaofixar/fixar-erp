@@ -87,10 +87,20 @@ final class Documentos
 
     /**
      * A análise da alçada pelo Flag_Status_Liberacao, que o pedido de aprovação põe em 1 e a
-     * análise comercial em 2 (aprovou, VEN005/VEN013) ou 3 (negou). 0 ou vazio: nunca passou
-     * pela análise; sem o cálculo da alçada (VEN001) não dá para dizer se exige, então não mostra.
+     * análise comercial em 2 (aprovou, VEN005/VEN013) ou 3 (negou). 4: a conferência da alçada
+     * (VEN001::verificaAlcadaNovo) achou o documento fora da alçada e ainda não pediram. 0 ou vazio
+     * não diz se exige; no orçamento Pendente a janela confere ao vivo (alcada-legado.ts).
      */
-    public const APROVACAO = array('1' => 'Aguardando', '2' => 'Aprovada', '3' => 'Negada');
+    public const APROVACAO = array('1' => 'Aguardando', '2' => 'Aprovada', '3' => 'Negada', '4' => 'Exige aprovação');
+
+    /** O motivo que o legado grava com HTML (<br>, <b>, <font>), em texto com quebra de linha. */
+    private static function semHtml(string $texto): string
+    {
+        $quebras = preg_replace('/<br\s*\/?>/i', "\n", $texto) ?? $texto;
+        $limpo = html_entity_decode(strip_tags($quebras), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+        $linhas = array_filter(array_map('trim', explode("\n", $limpo)), static fn (string $l): bool => $l !== '');
+        return implode("\n", $linhas);
+    }
 
     private static function aprovacao(array $linha, string $tabela): string
     {
@@ -101,8 +111,12 @@ final class Documentos
     private static function notaDaAlcada(array $linha, string $tabela): string
     {
         $liberacao = trim((string) ($linha[$tabela . '_Flag_Status_Liberacao'] ?? ''));
+        if ($liberacao === '4') {
+            $motivo = self::semHtml((string) ($linha[$tabela . '_Motivo_Pedido_Liberacao'] ?? ''));
+            return $motivo === '' ? 'Fora da alçada.' : $motivo;
+        }
         if ($liberacao === '1') {
-            $motivo = trim((string) ($linha[$tabela . '_Motivo_Pedido_Liberacao'] ?? ''));
+            $motivo = self::semHtml((string) ($linha[$tabela . '_Motivo_Pedido_Liberacao'] ?? ''));
             return $motivo === '' ? 'Aguardando a análise comercial.' : 'Aguardando a análise comercial: ' . $motivo;
         }
         // O negado antes da liberação 3 (dado antigo) ainda mostra o motivo (grid_func-callback.php:49-72).

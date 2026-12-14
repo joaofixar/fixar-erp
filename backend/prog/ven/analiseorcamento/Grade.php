@@ -32,7 +32,8 @@ final class Grade implements Parte
             ->coluna("FORMAT(T003_Valor_Desconto, 2, 'de_DE') as Desconto", 'Desconto total', array('tipo' => 'numero', 'estreita' => true))
             ->coluna("FORMAT(T003_Valor_Total_Confirmado, 2, 'de_DE') as Confirmado", 'Valor confirmado', array('tipo' => 'numero', 'estreita' => true))
             ->coluna("FORMAT(T003_Valor_Desconto_Confirmado, 2, 'de_DE') as DescontoConfirmado", 'Desconto confirmado', array('tipo' => 'numero', 'estreita' => true))
-            ->coluna('T003_Motivo_Pedido_Liberacao', 'Motivo')
+            // O legado grava o motivo com HTML (VEN001::verificaAlcadaNovo): a lista mostra só o texto.
+            ->coluna("TRIM(REGEXP_REPLACE(T003_Motivo_Pedido_Liberacao, '<[^>]*>', ' ')) as Motivo", 'Motivo')
             ->coluna('Vendedor.C007_Primeiro_Nome as Vendedor', 'Vendedor', array('estreita' => true))
             ->coluna('T003_Observacao_Comercial', 'Observação comercial')
             ->filtro('T003_Id', 'Orçamento', 'numero')

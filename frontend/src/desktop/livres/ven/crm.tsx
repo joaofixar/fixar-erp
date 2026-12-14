@@ -24,6 +24,7 @@ import { cx } from "../../classes";
 import { Icone } from "../../icones";
 import { GUARDADO, Opcoes, mensagemDe, type Fonte, type Gravacao } from "../../tela/contrato";
 import type { PropsDaJanelaLivre } from "../registro";
+import { type AlcadaAoVivo, conferirAlcadaDoOrcamento } from "./alcada-legado";
 import { conferirAlcada, conferirNFe, desistir, faturar, pedirAnalise } from "./faturar-legado";
 
 const Vinculo = z.object({ tipo: z.enum(["orcamento", "pedido"]), id: z.string(), rotulo: z.string() });
@@ -403,7 +404,7 @@ function Resumo({ documento, aoAbrir }: { documento: Documento; aoAbrir: (tipo: 
       {(dentroDaAlcada || notaDaAlcada) && (
         <Secao titulo="Alçada" className="tw:shrink-0">
           {dentroDaAlcada && <p className="tw:text-success">Dentro da Alçada.</p>}
-          {notaDaAlcada && <p className={documento.aprovacao === "" ? "tw:text-danger" : corDaAprovacao(documento.aprovacao)}>{documento.alcada}</p>}
+          {notaDaAlcada && <p className={"tw:whitespace-pre-line " + (documento.aprovacao === "" ? "tw:text-danger" : corDaAprovacao(documento.aprovacao))}>{documento.alcada}</p>}
         </Secao>
       )}
       <Secao titulo="Totais" className="tw:shrink-0">
@@ -844,6 +845,34 @@ function JanelaDoDocumento({
   });
   const [item, setItem] = React.useState<ItemRascunho>(ITEM_VAZIO);
   const [aviso, setAviso] = React.useState<{ tom: "erro" | "info"; texto: string }>({ tom: "erro", texto: "" });
+  // A alçada do orçamento Pendente, antes de pedir aprovação: conferida no legado ao abrir e a
+  // cada mudança do que pesa nela (total, desconto, prazo médio).
+  const [alcadaAoVivo, setAlcadaAoVivo] = React.useState<AlcadaAoVivo>({ tipo: "nada" });
+  const conferirAoVivo =
+    dados && dados.tipo === "orcamento" && dados.id !== "" && dados.status === "Pendente" && dados.somenteLeitura !== true && dados.gravar?.permitido === true;
+  const pesoDaAlcada = dados ? [dados.id, dados.totais.total, dados.totais.desconto, dados.prazoMedio, dados.itens.length].join("|") : "";
+  React.useEffect(() => {
+    if (!conferirAoVivo || !dados) {
+      setAlcadaAoVivo({ tipo: "nada" });
+      return;
+    }
+    let valendo = true;
+    conferirAlcadaDoOrcamento(dados.id)
+      .then((resposta) => valendo && setAlcadaAoVivo(resposta))
+      .catch(() => valendo && setAlcadaAoVivo({ tipo: "nada" }));
+    return () => {
+      valendo = false;
+    };
+    // pesoDaAlcada resume o que muda a conferência.
+  }, [conferirAoVivo, pesoDaAlcada]);
+  const comAlcada =
+    dados && dados.aprovacao === "" && alcadaAoVivo.tipo !== "nada"
+      ? {
+          ...dados,
+          aprovacao: alcadaAoVivo.tipo === "dentro" ? "Não exige" : "Exige aprovação",
+          alcada: alcadaAoVivo.tipo === "fora" ? alcadaAoVivo.motivo || "Fora da alçada." : "",
+        }
+      : dados;
   const [erros, setErros] = React.useState<Record<string, string>>({});
   const [secao, setSecao] = React.useState<string>("itens");
   const [foco, setFoco] = React.useState<{ id: string; vez: number } | null>(null);
@@ -1137,7 +1166,7 @@ function JanelaDoDocumento({
         <Aviso tom="erro">{mensagemDe(documento.error)}</Aviso>
       ) : dados && campos ? (
         <Corpo
-          documento={dados}
+          documento={comAlcada ?? dados}
           aoAbrir={aoAbrir}
           editavel={editavel}
           editavelItens={editavelItens}

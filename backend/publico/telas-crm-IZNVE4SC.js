@@ -428,6 +428,20 @@ function LinhaDoTempo({ eventos, rotulo = "Histórico", grande = false }) {
   }) });
 }
 
+// src/desktop/livres/ven/alcada-legado.ts
+var PERGUNTA = /^A libera[çc][ãa]o deste or[çc]amento exige maior al[çc]ada, pedir libera[çc][ãa]o\?\s*/i;
+async function conferirAlcadaDoOrcamento(id) {
+  const r = await chamarLegado(
+    "/ven/ven001/form_func-ajax/",
+    "verificaAlcadaNovo",
+    { T003_Id: id, gerarPedido: "1" },
+    "conferir a alçada"
+  );
+  if (r.code === true) return { tipo: "dentro" };
+  if (r.code === false) return { tipo: "fora", motivo: textoDoLegado(r.data).replace(PERGUNTA, "").trim() };
+  return { tipo: "nada" };
+}
+
 // src/desktop/livres/ven/faturar-legado.ts
 function chamar(acao, parametros) {
   return chamarLegado("/ven/ven002/form_func-ajax/", acao, parametros, "liberar o pedido");
@@ -744,7 +758,7 @@ function Resumo({ documento, aoAbrir }) {
         ] }),
         (dentroDaAlcada || notaDaAlcada) && /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)(Secao, { titulo: "Alçada", className: "tw:shrink-0", children: [
           dentroDaAlcada && /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("p", { className: "tw:text-success", children: "Dentro da Alçada." }),
-          notaDaAlcada && /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("p", { className: documento.aprovacao === "" ? "tw:text-danger" : corDaAprovacao(documento.aprovacao), children: documento.alcada })
+          notaDaAlcada && /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("p", { className: "tw:whitespace-pre-line " + (documento.aprovacao === "" ? "tw:text-danger" : corDaAprovacao(documento.aprovacao)), children: documento.alcada })
         ] }),
         /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Secao, { titulo: "Totais", className: "tw:shrink-0", children: /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Totais, { totais: documento.totais }) }),
         /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Secao, { titulo: "Documentos ligados", className: "tw:shrink-0", children: documento.vinculos.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("p", { className: "tw:text-muted", children: documento.tipo === "orcamento" ? "Nenhum Pedido gerado." : "Sem Orçamento de origem." }) : /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("div", { className: "tw:flex tw:flex-col tw:items-start tw:gap-1", children: documento.vinculos.map((vinculo) => /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Botao, { onClick: () => aoAbrir(vinculo.tipo, vinculo.id), children: vinculo.rotulo }, vinculo.tipo + vinculo.id)) }) }),
@@ -1082,6 +1096,25 @@ function JanelaDoDocumento({
   });
   const [item, setItem] = React.useState(ITEM_VAZIO);
   const [aviso, setAviso] = React.useState({ tom: "erro", texto: "" });
+  const [alcadaAoVivo, setAlcadaAoVivo] = React.useState({ tipo: "nada" });
+  const conferirAoVivo = dados && dados.tipo === "orcamento" && dados.id !== "" && dados.status === "Pendente" && dados.somenteLeitura !== true && dados.gravar?.permitido === true;
+  const pesoDaAlcada = dados ? [dados.id, dados.totais.total, dados.totais.desconto, dados.prazoMedio, dados.itens.length].join("|") : "";
+  React.useEffect(() => {
+    if (!conferirAoVivo || !dados) {
+      setAlcadaAoVivo({ tipo: "nada" });
+      return;
+    }
+    let valendo = true;
+    conferirAlcadaDoOrcamento(dados.id).then((resposta) => valendo && setAlcadaAoVivo(resposta)).catch(() => valendo && setAlcadaAoVivo({ tipo: "nada" }));
+    return () => {
+      valendo = false;
+    };
+  }, [conferirAoVivo, pesoDaAlcada]);
+  const comAlcada = dados && dados.aprovacao === "" && alcadaAoVivo.tipo !== "nada" ? {
+    ...dados,
+    aprovacao: alcadaAoVivo.tipo === "dentro" ? "Não exige" : "Exige aprovação",
+    alcada: alcadaAoVivo.tipo === "fora" ? alcadaAoVivo.motivo || "Fora da alçada." : ""
+  } : dados;
   const [erros, setErros] = React.useState({});
   const [secao, setSecao] = React.useState("itens");
   const [foco, setFoco] = React.useState(null);
@@ -1334,7 +1367,7 @@ function JanelaDoDocumento({
       children: documento.error ? /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Aviso, { tom: "erro", children: mensagemDe(documento.error) }) : dados && campos ? /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
         Corpo,
         {
-          documento: dados,
+          documento: comAlcada ?? dados,
           aoAbrir,
           editavel,
           editavelItens,
