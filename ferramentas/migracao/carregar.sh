@@ -53,6 +53,8 @@ if [ "${#pedidas[@]}" -gt 0 ]; then
         if grep -qiw "$t" "$aqui/recorte.sql"; then
             echo "$t tem recorte no recorte.sql: só vem na carga inteira" >&2; exit 2
         fi
+        # Sem dump, o passo 6 esvaziaria a tabela no banco do sistema.
+        compgen -G "$dumps/$t/*.sql" >/dev/null || { echo "$t sem dump em $dumps (o caminho está certo?)" >&2; exit 2; }
     done
     tabelas=("${pedidas[@]}")
     echo "Só as tabelas: ${tabelas[*]}"
