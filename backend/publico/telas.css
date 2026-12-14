@@ -549,6 +549,9 @@
   .tw\:grid-cols-2 {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+  .tw\:grid-cols-4 {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
   .tw\:grid-cols-6 {
     grid-template-columns: repeat(6, minmax(0, 1fr));
   }
@@ -620,6 +623,9 @@
   }
   .tw\:gap-5 {
     gap: calc(var(--tw-spacing) * 5);
+  }
+  .tw\:gap-6 {
+    gap: calc(var(--tw-spacing) * 6);
   }
   .tw\:gap-x-1\.5 {
     column-gap: calc(var(--tw-spacing) * 1.5);

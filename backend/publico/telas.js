@@ -16624,7 +16624,9 @@ var JANELAS_LIVRES = {
   "/fx/ven/analisepedido/": () => import("./telas-crm-PWJ6ZQH3.js").then((m) => ({ default: m.JanelaDaAnaliseDePedido })),
   // O título a receber; o pedido de origem abre dentro dela na janela do C.R.M., só para leitura.
   "/fx/fin/receber/": () => import("./telas-receber-GH7SX7RH.js"),
-  "/fx/fin/pagar/": () => import("./telas-receber-GH7SX7RH.js")
+  "/fx/fin/pagar/": () => import("./telas-receber-GH7SX7RH.js"),
+  // A conta do Caixa e Bancos: saldo, resumo do período e o extrato.
+  "/fx/fin/caixa/": () => import("./telas-caixa-IUW7CCKQ.js")
 };
 
 // src/desktop/tela/CelulaEditavel.tsx
