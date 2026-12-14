@@ -2,11 +2,13 @@
    mudar a fonte e rodar npm run build em frontend. */
 import {
   Paginacao
-} from "./telas-chunk-42LKCSBH.js";
+} from "./telas-chunk-5HTYZB4E.js";
 import {
   CampoDeBusca,
   ControleDoCampo,
   EDITAVEL,
+  EsqueletoDaFicha,
+  EsqueletoDaLista,
   JanelaDoComando,
   SessaoTerminada,
   dicaDoCampo,
@@ -14,31 +16,32 @@ import {
   registrarListaDaBusca,
   reservarAbaDoComando,
   useEdicao
-} from "./telas-chunk-B5RYNNIY.js";
+} from "./telas-chunk-IQ57GI5Q.js";
 import {
   Intervalo
-} from "./telas-chunk-5VLYMBDU.js";
+} from "./telas-chunk-3KKZQCDG.js";
 import {
   Abas,
   GrupoDeAbas,
   ListaDeAbas,
   PainelDeAba
-} from "./telas-chunk-NB3XDH3S.js";
+} from "./telas-chunk-GGROERAT.js";
 import {
+  Carregando,
   Grade,
   Vazio
-} from "./telas-chunk-2OX4KEIL.js";
+} from "./telas-chunk-BUOBNXBA.js";
 import "./telas-chunk-NBT6AEI6.js";
 import "./telas-chunk-HZ2HN2F5.js";
-import "./telas-chunk-WMLKZAYD.js";
+import "./telas-chunk-YWWYFJKI.js";
 import {
   Janela,
   useJanela
-} from "./telas-chunk-UG26O6AK.js";
+} from "./telas-chunk-BWCNQ4AB.js";
 import "./telas-chunk-XOLG7Q67.js";
 import {
   Escolha
-} from "./telas-chunk-OTDQWMLB.js";
+} from "./telas-chunk-LREHNOL7.js";
 import {
   ATALHOS,
   Aviso,
@@ -61,7 +64,7 @@ import {
   useEscopoDaTela,
   useQuery,
   useQueryClient
-} from "./telas-chunk-QL7A4HNZ.js";
+} from "./telas-chunk-MJ5EUCHD.js";
 import "./telas-chunk-7CXIVOQO.js";
 import "./telas-chunk-PTGA4RXY.js";
 import "./telas-chunk-I6QYNWBF.js";
@@ -16605,12 +16608,12 @@ function Barra({ rotulo = "Ações", ladoDireito, children }) {
 
 // src/desktop/livres/registro.ts
 var TELAS_LIVRES = {
-  "/fx/etc/auditoria/": () => import("./telas-auditoria-QAHEX63T.js"),
-  "/fx/cad/usuario/": () => import("./telas-usuario-6DUNU5H6.js")
+  "/fx/etc/auditoria/": () => import("./telas-auditoria-GZPTZZ7E.js"),
+  "/fx/cad/usuario/": () => import("./telas-usuario-32SUU6MW.js")
 };
 var JANELAS_LIVRES = {
-  "/fx/ven/crm/": () => import("./telas-crm-TNHJ6GMF.js"),
-  "/fx/ven/condicoes/": () => import("./telas-condicoes-6XUY5FSZ.js")
+  "/fx/ven/crm/": () => import("./telas-crm-Q3MTNIIV.js"),
+  "/fx/ven/condicoes/": () => import("./telas-condicoes-BULWQKEZ.js")
 };
 
 // src/desktop/tela/CelulaEditavel.tsx
@@ -16839,7 +16842,7 @@ function JanelaDoFormulario({ fonte, aberta, chave, titulo, largura, aoFechar, a
           }
         )
       ] }),
-      children: falha ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Aviso, { tom: "erro", children: falha }) : !dados ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { "aria-busy": "true", className: "tw:text-muted", children: "Carregando…" }) : /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("form", { ref: formulario, id: idDoFormulario, onSubmit: gravar, className: "tw:flex tw:flex-col tw:gap-3", children: [
+      children: falha ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Aviso, { tom: "erro", children: falha }) : !dados ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Carregando, {}) : /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("form", { ref: formulario, id: idDoFormulario, onSubmit: gravar, className: "tw:flex tw:flex-col tw:gap-3", children: [
         geral && /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Aviso, { tom: "erro", children: geral }),
         /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "tw:grid tw:grid-cols-2 tw:gap-x-3 tw:gap-y-2", children: dados.campos.map(
           (campo) => campo.tipo === "oculto" ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("input", { type: "hidden", name: campo.id, defaultValue: campo.valor }, campo.id) : /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
@@ -16895,7 +16898,7 @@ function TelaLivre({ rota, fonte, hospede, chave, tomarFoco, telas: telas2 = TEL
   return /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(Barreira, { children: /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(
     React4.Suspense,
     {
-      fallback: /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("p", { role: "status", className: "tw:p-3 tw:text-muted", children: "Carregando…" }),
+      fallback: /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(Carregando, { area: true }),
       children: /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(Desenho, { fonte, hospede, chave, tomarFoco })
     }
   ) });
@@ -16930,7 +16933,7 @@ function JanelaLivre({ rota, fonte, chave, aba, titulo, aoFechar, janelas = JANE
   return /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(Barreira2, { falha: /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(JanelaDeAviso, { titulo, texto: FALHA_DE_CARGA, aoFechar }), children: /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(
     React5.Suspense,
     {
-      fallback: /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(Janela, { aberta: true, titulo, aoFechar, children: /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("p", { role: "status", className: "tw:text-muted", children: "Carregando…" }) }),
+      fallback: /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(Janela, { aberta: true, titulo, aoFechar, children: /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(Carregando, {}) }),
       children: /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(Desenho, { fonte, chave, aba, aoFechar })
     }
   ) });
@@ -17379,7 +17382,7 @@ function ListaDaAba({ fonte, aba = "", naAba = false, selo, tomarFoco = true, ho
     return /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { "data-fx-react": "", "aria-busy": carregando, className: "tw:flex tw:h-full tw:flex-col tw:gap-2 tw:bg-paper " + (naAba ? "tw:pb-1" : "tw:p-3"), children: falha ? /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)(import_jsx_runtime6.Fragment, { children: [
       /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Aviso, { tom: "erro", children: falha }),
       /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { children: consulta.error instanceof SessaoTerminada ? /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Botao, { variante: "primario", onClick: () => window.location.assign("/login"), children: "Entrar de novo" }) : /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Botao, { onClick: atualizar, children: "Tentar de novo" }) })
-    ] }) : /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { className: "tw:text-muted", children: "Carregando…" }) });
+    ] }) : /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(EsqueletoDaLista, {}) });
   }
   const filtrado = Object.keys(filtro).length > 0;
   const folhas = tabela.getVisibleLeafColumns();
@@ -17718,7 +17721,7 @@ function FormularioAoLado({ fonte, chave, aoTerminar }) {
       className: "tw:flex tw:w-80 tw:shrink-0 tw:flex-col tw:gap-3 tw:overflow-auto tw:rounded-lg tw:border tw:border-line tw:bg-paper tw:p-3",
       children: [
         /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("h2", { className: "tw:font-semibold", children: chave ? "Alterar" : "Incluir" }),
-        consulta.error ? /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(Aviso, { tom: "erro", children: mensagemDe(consulta.error) }) : !dados ? /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("p", { "aria-busy": "true", className: "tw:text-muted", children: "Carregando…" }) : /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("form", { onSubmit: gravar, noValidate: true, className: "tw:flex tw:flex-col tw:gap-2", children: [
+        consulta.error ? /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(Aviso, { tom: "erro", children: mensagemDe(consulta.error) }) : !dados ? /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(Carregando, {}) : /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("form", { onSubmit: gravar, noValidate: true, className: "tw:flex tw:flex-col tw:gap-2", children: [
           geral && /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(Aviso, { tom: "erro", children: geral }),
           dados.campos.map(
             (campo) => campo.tipo === "oculto" ? /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("input", { type: "hidden", name: campo.id, defaultValue: campo.valor }, campo.id) : /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(Campo, { nome: campo.id, rotulo: campo.rotulo, obrigatorio: campo.obrigatorio, erro: erros[campo.id], descricao: dicaDoCampo(campo, dados.chave !== ""), children: /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(
@@ -18033,7 +18036,7 @@ function Ficha({ fonte, chave: chaveInicial, hospede, tomarFoco = true }) {
         falha instanceof SessaoTerminada ? /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(Botao, { variante: "primario", onClick: () => window.location.assign("/login"), children: "Entrar de novo" }) : /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(Botao, { onClick: () => void consulta.refetch(), children: "Tentar de novo" }),
         hospede && /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(Botao, { onClick: () => hospede.fechar(), children: "Fechar" })
       ] })
-    ] }) : /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("p", { className: "tw:text-muted", children: "Carregando…" }) });
+    ] }) : /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(EsqueletoDaFicha, {}) });
   }
   const cabecalho = dados.cabecalho;
   const podeGravar = dados.gravar.permitido;

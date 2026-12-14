@@ -3,6 +3,8 @@ export { ATALHOS, useAtalho, type Acao } from "./atalhos";
 export { ICONES, Icone, type NomeDoIcone } from "./icones";
 export { Abas, GrupoDeAbas, ListaDeAbas, PainelDeAba, type Aba, type RotuloDaAba } from "./componentes/Abas";
 export { Aviso, type TomDoAviso } from "./componentes/Aviso";
+export { Carregando } from "./componentes/Carregando";
+export { EsqueletoDaFicha, EsqueletoDaLista } from "./componentes/Esqueleto";
 export { Barra } from "./componentes/Barra";
 export { Botao, type VarianteDoBotao } from "./componentes/Botao";
 export { AreaDeTexto, Campo, Entrada } from "./componentes/Campo";

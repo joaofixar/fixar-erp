@@ -5,6 +5,7 @@ import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import * as React from "react";
 import * as z from "zod/mini";
 import { Aviso } from "../../componentes/Aviso";
+import { Carregando } from "../../componentes/Carregando";
 import { Botao } from "../../componentes/Botao";
 import { Campo, Entrada } from "../../componentes/Campo";
 import { Data } from "../../componentes/Data";
@@ -251,9 +252,7 @@ export default function Auditoria({ fonte }: PropsDaTelaLivre) {
           ) : detalhe.data ? (
             <PainelDoDetalhe detalhe={detalhe.data} />
           ) : (
-            <p role="status" className="tw:text-muted">
-              Carregando…
-            </p>
+            <Carregando />
           )}
         </section>
       </div>

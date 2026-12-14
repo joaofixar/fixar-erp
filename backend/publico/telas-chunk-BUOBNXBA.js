@@ -8,7 +8,7 @@ import {
   require_jsx_runtime,
   require_react,
   require_react_dom
-} from "./telas-chunk-QL7A4HNZ.js";
+} from "./telas-chunk-MJ5EUCHD.js";
 import {
   isRTL
 } from "./telas-chunk-PTGA4RXY.js";
@@ -18,6 +18,27 @@ import {
 import {
   __toESM
 } from "./telas-chunk-4KS7FWJK.js";
+
+// src/desktop/componentes/Carregando.tsx
+var import_jsx_runtime = __toESM(require_jsx_runtime(), 1);
+function Carregando({ texto = "Carregando…", area = false, className }) {
+  return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(
+    "div",
+    {
+      role: "status",
+      "aria-live": "polite",
+      className: cx(
+        "tw:flex tw:items-center tw:gap-2 tw:text-passo tw:text-muted tw:animate-surgir",
+        area && "tw:h-full tw:min-h-24 tw:flex-1 tw:justify-center",
+        className
+      ),
+      children: [
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Icone, { nome: "carregando", className: "tw:animate-spin tw:motion-reduce:animate-none" }),
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: texto })
+      ]
+    }
+  );
+}
 
 // src/desktop/componentes/Grade.tsx
 var React = __toESM(require_react(), 1);
@@ -309,7 +330,7 @@ var grade = definePrimitive({
 });
 
 // src/desktop/componentes/Grade.tsx
-var import_jsx_runtime = __toESM(require_jsx_runtime(), 1);
+var import_jsx_runtime2 = __toESM(require_jsx_runtime(), 1);
 var {
   Root: Raiz,
   Linha,
@@ -337,7 +358,7 @@ function Caixa({
   React.useEffect(() => {
     if (caixa.current) caixa.current.indeterminate = parcial;
   }, [parcial]);
-  return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
+  return /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
     "input",
     {
       ref: caixa,
@@ -410,7 +431,7 @@ function BordaDaColuna({ aoMudar, aoSoltar }) {
   const arrastou = React.useRef(false);
   const inicio = React.useRef(null);
   const largura = React.useRef(0);
-  return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
+  return /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
     "div",
     {
       role: "separator",
@@ -454,12 +475,12 @@ function BordaDaColuna({ aoMudar, aoSoltar }) {
         aoSoltar(null);
       },
       className: "tw:absolute tw:inset-y-0 tw:right-0 tw:z-2 tw:w-2 tw:cursor-col-resize tw:touch-none",
-      children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { "aria-hidden": "true", className: "tw:absolute tw:inset-y-0 tw:right-0 tw:w-px tw:bg-line" })
+      children: /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { "aria-hidden": "true", className: "tw:absolute tw:inset-y-0 tw:right-0 tw:w-px tw:bg-line" })
     }
   );
 }
 function ItemDoMenu({ rotulo, motivo, aoAtivar }) {
-  return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(
+  return /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)(
     "button",
     {
       type: "button",
@@ -476,8 +497,8 @@ function ItemDoMenu({ rotulo, motivo, aoAtivar }) {
         motivo ? "tw:min-h-campo tw:py-1" : "tw:h-campo"
       ),
       children: [
-        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "tw:block", children: rotulo }),
-        motivo && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "tw:block tw:text-cromado-rotulo tw:text-muted", children: motivo })
+        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { className: "tw:block", children: rotulo }),
+        motivo && /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { className: "tw:block tw:text-cromado-rotulo tw:text-muted", children: motivo })
       ]
     }
   );
@@ -488,8 +509,8 @@ function CaixaDaColuna({
   aoAlternar
 }) {
   const motivo = ultima ? MOTIVO_ULTIMA : void 0;
-  return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("label", { className: "tw:flex tw:min-h-campo tw:cursor-pointer tw:items-center tw:gap-2 tw:rounded-sm tw:px-2 tw:text-ink tw:hover:bg-accent-soft", children: [
-    /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
+  return /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("label", { className: "tw:flex tw:min-h-campo tw:cursor-pointer tw:items-center tw:gap-2 tw:rounded-sm tw:px-2 tw:text-ink tw:hover:bg-accent-soft", children: [
+    /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
       "input",
       {
         type: "checkbox",
@@ -509,9 +530,9 @@ function CaixaDaColuna({
         className: "tw:size-3.5 tw:accent-accent"
       }
     ),
-    /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { children: [
-      /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "tw:block", children: coluna.rotulo }),
-      motivo && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "tw:block tw:text-cromado-rotulo tw:text-muted", children: motivo })
+    /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("span", { children: [
+      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { className: "tw:block", children: coluna.rotulo }),
+      motivo && /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { className: "tw:block tw:text-cromado-rotulo tw:text-muted", children: motivo })
     ] })
   ] });
 }
@@ -620,8 +641,8 @@ function TituloDaColuna({ coluna, arraste }) {
   );
   itens.push({ rotulo: "Colunas", fecha: false, aoAtivar: () => setModo("colunas") });
   itens.push({ rotulo: "Restaurar", aoAtivar: acoes.aoRestaurar });
-  return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { ref: raiz, className: "tw:flex tw:w-full tw:min-w-0 tw:items-center tw:gap-1", children: [
-    /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
+  return /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { ref: raiz, className: "tw:flex tw:w-full tw:min-w-0 tw:items-center tw:gap-1", children: [
+    /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
       "button",
       {
         type: "button",
@@ -673,10 +694,10 @@ function TituloDaColuna({ coluna, arraste }) {
         children: coluna.rotulo
       }
     ),
-    /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { "data-fx-icones": "", className: "tw:flex tw:shrink-0 tw:items-center tw:gap-0.5", children: [
-      acoes.ordenada === "asc" && /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Icone, { nome: "crescente", rotulo: "Ordem crescente", className: "tw:text-muted" }),
-      acoes.ordenada === "desc" && /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Icone, { nome: "decrescente", rotulo: "Ordem decrescente", className: "tw:text-muted" }),
-      /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
+    /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("span", { "data-fx-icones": "", className: "tw:flex tw:shrink-0 tw:items-center tw:gap-0.5", children: [
+      acoes.ordenada === "asc" && /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Icone, { nome: "crescente", rotulo: "Ordem crescente", className: "tw:text-muted" }),
+      acoes.ordenada === "desc" && /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Icone, { nome: "decrescente", rotulo: "Ordem decrescente", className: "tw:text-muted" }),
+      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
         "button",
         {
           ref: menu,
@@ -687,13 +708,13 @@ function TituloDaColuna({ coluna, arraste }) {
           "aria-expanded": modo !== null,
           onClick: () => modo ? fechar(false) : abrirMenu(),
           className: "tw:grid tw:place-items-center tw:rounded-sm tw:p-0.5 tw:text-muted tw:outline-none tw:hover:bg-hover tw:hover:text-ink tw:focus-visible:shadow-foco",
-          children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Icone, { nome: "seta" })
+          children: /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Icone, { nome: "seta" })
         }
       )
     ] }),
     modo && // A janela do shell começa em z-index 9999. O menu nasce no body, por cima dela.
     (0, import_react_dom.createPortal)(
-      /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
+      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
         "div",
         {
           ref: painel,
@@ -701,7 +722,7 @@ function TituloDaColuna({ coluna, arraste }) {
           "aria-label": modo === "menu" ? "Ações da coluna " + coluna.rotulo : "Colunas",
           style: { top: lugar.top, left: lugar.left },
           className: "tw:fixed tw:z-100000 tw:max-h-[70vh] tw:w-max tw:min-w-44 tw:overflow-auto tw:rounded-md tw:border tw:border-line tw:bg-paper tw:p-1 tw:text-left tw:text-passo tw:font-normal tw:text-ink tw:shadow-flutuante",
-          children: modo === "menu" ? itens.map((item) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
+          children: modo === "menu" ? itens.map((item) => /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
             ItemDoMenu,
             {
               rotulo: item.rotulo,
@@ -712,7 +733,7 @@ function TituloDaColuna({ coluna, arraste }) {
               }
             },
             item.rotulo
-          )) : acoes.colunas.map((item) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
+          )) : acoes.colunas.map((item) => /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
             CaixaDaColuna,
             {
               coluna: item,
@@ -733,7 +754,7 @@ function EditorDaCelula({ sair, children }) {
     caixa.current?.querySelector("input, textarea, [data-slot='select-trigger']")?.focus();
   }, []);
   const parar = (evento) => evento.stopPropagation();
-  return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
+  return /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
     "div",
     {
       ref: caixa,
@@ -830,14 +851,14 @@ function Grade({
       (ativa ?? celulas[0])?.focus();
     }
   }));
-  return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(
+  return /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)(
     "div",
     {
       ref: rolagem,
       "aria-busy": ocupada || void 0,
       className: "tw:min-h-0 tw:min-w-0 tw:flex-1 tw:overflow-auto tw:rounded-lg tw:border tw:border-line tw:bg-paper",
       children: [
-        /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(
+        /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)(
           Raiz,
           {
             linhas: linhas.length,
@@ -869,8 +890,8 @@ function Grade({
             "aria-rowcount": total === void 0 ? void 0 : total + 1,
             className: cx(temLargura && !sobra ? "tw:w-max" : "tw:w-full", "tw:text-passo", ocupada && "tw:opacity-60"),
             children: [
-              /* @__PURE__ */ (0, import_jsx_runtime.jsx)("thead", { children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(Linha, { id: prefixo + "titulos", "aria-rowindex": 1, children: [
-                marca && /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
+              /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("thead", { children: /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)(Linha, { id: prefixo + "titulos", "aria-rowindex": 1, children: [
+                marca && /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
                   "th",
                   {
                     "data-fx-marca": temCongelada ? "" : void 0,
@@ -878,7 +899,7 @@ function Grade({
                       "tw:sticky tw:top-0 tw:w-px tw:border-b tw:border-line tw:bg-header tw:p-(--fx-cabeca)",
                       temCongelada ? "tw:left-0 tw:z-4" : "tw:z-1"
                     ),
-                    children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
+                    children: /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
                       Caixa,
                       {
                         marcada: todas,
@@ -891,7 +912,7 @@ function Grade({
                 ),
                 colunas.map((coluna) => {
                   const px = larguraDe(coluna);
-                  return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(
+                  return /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)(
                     Titulo,
                     {
                       id: prefixo + "t:" + coluna.id,
@@ -908,8 +929,8 @@ function Grade({
                         temLargura && px === void 0 && !coluna.estreita && "tw:w-full"
                       ),
                       children: [
-                        /* @__PURE__ */ (0, import_jsx_runtime.jsx)(TituloDaColuna, { coluna, arraste: coluna.acoes && !coluna.congelada ? arraste : void 0 }),
-                        coluna.acoes && /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
+                        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(TituloDaColuna, { coluna, arraste: coluna.acoes && !coluna.congelada ? arraste : void 0 }),
+                        coluna.acoes && /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
                           BordaDaColuna,
                           {
                             aoMudar: (largura) => setAoVivo({ id: coluna.id, largura }),
@@ -925,7 +946,7 @@ function Grade({
                   );
                 })
               ] }) }),
-              /* @__PURE__ */ (0, import_jsx_runtime.jsx)("tbody", { children: linhas.map((linha, indice) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(
+              /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("tbody", { children: linhas.map((linha, indice) => /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)(
                 Linha,
                 {
                   id: prefixo + "l:" + chaves[indice],
@@ -934,14 +955,14 @@ function Grade({
                   "data-fx-destaque": destacadas?.has(linha.chave) ? "" : void 0,
                   className: cx("tw:group tw:aria-selected:bg-accent-soft", destacadas?.has(linha.chave) && "tw:bg-success/15"),
                   children: [
-                    marca && /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
+                    marca && /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
                       "td",
                       {
                         className: cx(
                           "tw:w-px tw:border-b tw:border-grid-line tw:p-(--fx-celula) tw:group-hover:bg-hover",
                           temCongelada && "tw:sticky tw:left-0 tw:z-1 tw:bg-paper tw:group-aria-selected:bg-accent-soft"
                         ),
-                        children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
+                        children: /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
                           Caixa,
                           {
                             marcada: marcadas?.has(linha.chave) === true,
@@ -955,7 +976,7 @@ function Grade({
                       const px = larguraDe(coluna);
                       const id = prefixo + "c:" + linha.chave + ":" + posicao;
                       const emEdicao = coluna.editor && editando?.chave === linha.chave && editando.coluna === coluna.id;
-                      return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
+                      return /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
                         Celula,
                         {
                           id,
@@ -971,7 +992,7 @@ function Grade({
                             px !== void 0 && "tw:overflow-hidden",
                             coluna.congelada && "tw:sticky tw:z-1 tw:border-r tw:border-line tw:bg-paper tw:group-aria-selected:bg-accent-soft"
                           ),
-                          children: emEdicao ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
+                          children: emEdicao ? /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
                             EditorDaCelula,
                             {
                               sair: () => {
@@ -982,7 +1003,7 @@ function Grade({
                             }
                           ) : coluna.marcacao ? (
                             // Quem marca é a célula (clique ou Espaço, no grade-primitivo): a caixa só mostra.
-                            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "tw:pointer-events-none tw:inline-block tw:align-middle", children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
+                            /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { className: "tw:pointer-events-none tw:inline-block tw:align-middle", children: /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
                               Caixa,
                               {
                                 marcada: coluna.marcacao.pendentes.get(linha.chave) ?? linha.celulas[posicao] === "S",
@@ -1000,8 +1021,8 @@ function Grade({
                 },
                 chaves[indice]
               )) }),
-              temTotal && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("tfoot", { children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("tr", { children: [
-                marca && /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
+              temTotal && /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("tfoot", { children: /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("tr", { children: [
+                marca && /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
                   "td",
                   {
                     className: cx(
@@ -1012,7 +1033,7 @@ function Grade({
                 ),
                 colunas.map((coluna) => {
                   const px = larguraDe(coluna);
-                  return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
+                  return /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
                     "td",
                     {
                       style: estiloDaColuna(px, coluna.congelada ? marcaPx : void 0),
@@ -1031,7 +1052,7 @@ function Grade({
           }
         ),
         risca && (0, import_react_dom.createPortal)(
-          /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
+          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
             "div",
             {
               role: "separator",
@@ -1050,16 +1071,17 @@ function Grade({
 }
 
 // src/desktop/componentes/Vazio.tsx
-var import_jsx_runtime2 = __toESM(require_jsx_runtime(), 1);
+var import_jsx_runtime3 = __toESM(require_jsx_runtime(), 1);
 function Vazio({ titulo, texto, children }) {
-  return /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "tw:flex tw:flex-col tw:items-center tw:gap-1 tw:px-6 tw:py-10 tw:text-center", children: [
-    /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("p", { className: "tw:text-cromado-titulo tw:font-semibold tw:text-ink", children: titulo }),
-    texto && /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("p", { className: "tw:max-w-90 tw:text-passo tw:text-muted", children: texto }),
-    children && /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("div", { className: "tw:mt-3", children })
+  return /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "tw:flex tw:flex-col tw:items-center tw:gap-1 tw:px-6 tw:py-10 tw:text-center", children: [
+    /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { className: "tw:text-cromado-titulo tw:font-semibold tw:text-ink", children: titulo }),
+    texto && /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { className: "tw:max-w-90 tw:text-passo tw:text-muted", children: texto }),
+    children && /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "tw:mt-3", children })
   ] });
 }
 
 export {
+  Carregando,
   Grade,
   Vazio
 };

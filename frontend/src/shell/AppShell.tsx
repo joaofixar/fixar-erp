@@ -55,6 +55,7 @@ import {
   Package,
   PanelLeft,
   ReceiptText,
+  RotateCw,
   Search,
   Settings,
   ShoppingCart,
@@ -66,6 +67,7 @@ import {
 import { useEffect, useLayoutEffect, useRef, useState, type ComponentProps, type DragEvent, type ReactElement, type ReactNode } from "react";
 import { createPortal, flushSync } from "react-dom";
 import { classesDoBotao, DICA } from "../desktop/componentes/Botao";
+import { AvisoDeConexao } from "./carga";
 import {
   alternarGrupo,
   alternarGrupoNoPop,
@@ -91,6 +93,7 @@ import {
   type Tema,
 } from "./estado";
 import {
+  carregarMenu,
   chaveDoGrupo,
   dobrar,
   entradaDaLoja,
@@ -264,6 +267,37 @@ function GrupoDoMenu({ grupo }: { grupo: Grupo }) {
   );
 }
 
+/** O menu ainda não respondeu: a forma das seções no lugar delas. */
+function MenuCarregando() {
+  const barra = "tw:block tw:h-2.5 tw:rounded-sm tw:bg-white/10 tw:motion-safe:animate-pulse";
+  return (
+    <div role="status" data-fx-menu-carregando="" className="tw:flex tw:flex-col tw:gap-3 tw:px-2 tw:pt-4 tw:animate-surgir">
+      <span className="tw:sr-only">Carregando o menu…</span>
+      {[0, 1, 2].map((secao) => (
+        <div key={secao} aria-hidden="true" className="tw:flex tw:flex-col tw:gap-2.5">
+          <span className={barra + " tw:h-2 tw:w-16 tw:opacity-60"} />
+          <span className={barra + " tw:w-32"} />
+          <span className={barra + " tw:w-24"} />
+          <span className={barra + " tw:w-28"} />
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/** A rota do menu não respondeu. A conexão que volta pede de novo sozinha (shell.ts). */
+function MenuFalhou() {
+  return (
+    <div role="alert" data-fx-menu-falhou="" className="tw:flex tw:flex-col tw:items-start tw:gap-2 tw:px-2 tw:pt-4 tw:text-side-muted">
+      <p className="tw:m-0">Não foi possível carregar o menu.</p>
+      <Button className={GATILHO + " tw:text-side-ink tw:hover:bg-white/10"} onClick={() => void carregarMenu()}>
+        <RotateCw size={14} aria-hidden="true" className="tw:shrink-0" />
+        <span data-fx-rotulo="">Tentar de novo</span>
+      </Button>
+    </div>
+  );
+}
+
 function Sidebar() {
   const noInicio = estado.visivel == null;
   return (
@@ -293,6 +327,8 @@ function Sidebar() {
                   <span data-fx-rotulo="" className="tw:min-w-0 tw:flex-1 tw:truncate">Início</span>
                 </Button>
               </div>
+              {!estado.menuPronto && <MenuCarregando />}
+              {estado.menuFalhou && <MenuFalhou />}
               {secoes().map((secao) => (
                 <div key={secao.nome} data-fx-secao="" className="tw:pt-3">
                   <p data-fx-secao-titulo="" className="tw:m-0 tw:truncate tw:px-2 tw:pb-1.5 tw:text-cromado-rotulo tw:font-semibold tw:uppercase tw:tracking-wide tw:text-side-muted">
@@ -1164,8 +1200,9 @@ export function AppShell({ raiz }: { raiz: HTMLElement }): ReactElement {
   return (
     <>
       <Sidebar />
-      <div className="tw:grid tw:min-h-0 tw:min-w-0 tw:grid-rows-[auto_auto_minmax(0,1fr)]">
+      <div className="tw:grid tw:min-h-0 tw:min-w-0 tw:grid-rows-[auto_auto_auto_minmax(0,1fr)]">
         <Topo />
+        <AvisoDeConexao />
         <Faixa />
         <div id="fx-area" className="tw:relative tw:min-h-0 tw:min-w-0 tw:overflow-hidden" />
       </div>

@@ -3,6 +3,7 @@
 import * as React from "react";
 import { ATALHOS } from "../atalhos";
 import { Aviso } from "../componentes/Aviso";
+import { Carregando } from "../componentes/Carregando";
 import { Botao } from "../componentes/Botao";
 import { Campo } from "../componentes/Campo";
 import { Janela, useJanela } from "../componentes/Janela";
@@ -121,9 +122,7 @@ export function JanelaDoFormulario({ fonte, aberta, chave, titulo, largura, aoFe
       {falha ? (
         <Aviso tom="erro">{falha}</Aviso>
       ) : !dados ? (
-        <p aria-busy="true" className="tw:text-muted">
-          Carregando…
-        </p>
+        <Carregando />
       ) : (
         <form ref={formulario} id={idDoFormulario} onSubmit={gravar} className="tw:flex tw:flex-col tw:gap-3">
           {geral && <Aviso tom="erro">{geral}</Aviso>}

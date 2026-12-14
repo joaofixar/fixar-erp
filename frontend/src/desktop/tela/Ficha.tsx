@@ -14,6 +14,7 @@ import { ATALHOS, LugarDosAtalhosProvider, useEscopoDaTela } from "../atalhos";
 import { cx } from "../classes";
 import { GrupoDeAbas, ListaDeAbas, PainelDeAba } from "../componentes/Abas";
 import { Aviso } from "../componentes/Aviso";
+import { EsqueletoDaFicha } from "../componentes/Esqueleto";
 import { Botao } from "../componentes/Botao";
 import { Campo } from "../componentes/Campo";
 import { Icone } from "../icones";
@@ -403,7 +404,7 @@ export function Ficha({ fonte, chave: chaveInicial, hospede, tomarFoco = true }:
             </div>
           </>
         ) : (
-          <p className="tw:text-muted">Carregando…</p>
+          <EsqueletoDaFicha />
         )}
       </div>
     );
