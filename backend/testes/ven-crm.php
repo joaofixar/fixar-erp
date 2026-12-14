@@ -523,7 +523,10 @@ exigir(str_contains($sql, 'INSERT INTO T005') && str_contains($sql, 'T005_T003_I
 $insertT005 = (string) current(array_filter($banco->passos, static fn (string $p): bool => str_starts_with($p, 'INSERT INTO T005 ')));
 exigir(str_contains($insertT005, 'T005_C007_Id_Embalagem') && preg_match("/T005_Prazo_Entrega.*VALUES/", $insertT005) === 1, 'o pedido preenche a coluna obrigatoria sem padrao (modo estrito): ' . $insertT005);
 exigir(str_contains($sql, "T005_Flag_Status") && str_contains($sql, "'0'") && str_contains($sql, 'Pendente') && str_contains($sql, 'OC-1') && str_contains($sql, 'Galpao'), 'nasce Pendente e copia o cabecalho comercial');
-exigir(str_contains($sql, 'INSERT INTO T006') && str_contains($sql, 'T006_T004_Id') && str_contains($sql, 'T006_T005_Id') && str_contains($sql, '77') && str_contains($sql, 'M8'), 'o item confirmado entra no pedido');
+exigir(str_contains($sql, 'INSERT INTO T006 (T006_T005_Id, T006_T004_Id') && str_contains($sql, 'SELECT 77, T004_Id') && str_contains($sql, 'FROM T004 LEFT JOIN T004A ON T004A_T004_Id = T004_Id LEFT JOIN D005 ON D005_Id = T004_D005_Id WHERE T004_Id = 1'), 'o item confirmado entra no pedido copiado da T004: ' . $sql);
+// A alçada do legado divide pelo preço original (VEN002::calculaPercentualDescontoPedido): sem ele, Fatal no PHP 8.
+exigir(str_contains($sql, 'IF(T004_Valor_Preco_Original > 0, T004_Valor_Preco_Original, T004_Valor_Preco_Sem_Desconto_Unitario)') && str_contains($sql, 'T006_Valor_Preco_Sem_Desconto_Unitario') && str_contains($sql, 'T006_Aliquota_ICMS'), 'o item leva o preco original e os impostos do orcamento');
+exigir(str_contains($sql, 'INSERT INTO T006A (T006A_T006_Id') && str_contains($sql, 'WHERE T006_T005_Id = 77 AND T006_T004_Id = 1') && !str_contains($sql, 'JOIN D009 ON D009_Id = T004_D009_Id WHERE T004_Id'), 'o complemento do item, e a D009 fora do INSERT (o gatilho da T006 grava nela)');
 $t090 = '';
 foreach ($banco->passos as $passo) {
     if (str_contains($passo, 'INSERT INTO T090')) {
