@@ -94,6 +94,13 @@ if [ "$cache" != "no-store, no-cache, must-revalidate, max-age=0" ]; then
   falhou=1
 fi
 
+# --- o pacote de nome fixo revalida a cada uso; o pedaço com hash fica guardado ---
+cache="$(curl -sS --max-time 30 -o /dev/null -D - "$base/fx/telas.js" | tr -d '\r' | sed -n 's/^[Cc]ache-[Cc]ontrol: //p')"
+if [ "$cache" != "no-cache" ]; then
+  echo "FALHOU: /fx/telas.js saiu com Cache-Control '$cache'" >&2
+  falhou=1
+fi
+
 # --- o sistema.js servido é o da Fixar (docs/adr/0014) ---
 if [ "$(curl -sS "$base/hardness3/static/js/sistema.js" | sha256sum)" != "$(curl -sS "$base/fx/sistema.js" | sha256sum)" ]; then
   echo "FALHOU: /hardness3/static/js/sistema.js não é o /fx/sistema.js" >&2
