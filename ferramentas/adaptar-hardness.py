@@ -409,7 +409,9 @@ def adaptar_chaves(texto):
     return bytes(novo)
 
 
-# O desktop liga o shell por este trecho. A publicação devolve o template sem ele.
+# O desktop liga o shell por este trecho. A publicação devolve o template sem ele. O ?v= é a
+# data do arquivo na imagem: cada deploy muda o endereço, e nem o navegador nem a Cloudflare
+# servem o de antes. A meta fx-telas faz o mesmo no pacote que o shell carrega (telas.ts).
 ANCORA_GANCHO = (
     b"\t\t{$cssJs}\n"
     b'\t\t<style type="text/css">\n'
@@ -418,10 +420,12 @@ ANCORA_GANCHO = (
 )
 GANCHO = (
     ANCORA_GANCHO
-    + b'\t\t<link rel="stylesheet" href="/fx/shell.css" type="text/css">\n'
-    + b'\t\t<link rel="stylesheet" href="/fx/tema.css" type="text/css">\n'
+    + b"\t\t{assign var=fx value=$smarty.server.DOCUMENT_ROOT|cat:'/fx/'}\n"
+    + b'\t\t<link rel="stylesheet" href="/fx/shell.css?v={($fx|cat:\'shell.css\')|@filemtime}" type="text/css">\n'
+    + b'\t\t<link rel="stylesheet" href="/fx/tema.css?v={($fx|cat:\'tema.css\')|@filemtime}" type="text/css">\n'
     + b'\t\t<meta name="fx-empresa-nome" content="{$empresaAtualNome|escape:\'html\'}">\n'
-    + b'\t\t<script src="/fx/shell.js" defer></script>\n'
+    + b'\t\t<meta name="fx-telas" content="{($fx|cat:\'telas.js\')|@filemtime}-{($fx|cat:\'telas.css\')|@filemtime}">\n'
+    + b'\t\t<script src="/fx/shell.js?v={($fx|cat:\'shell.js\')|@filemtime}" defer></script>\n'
 )
 
 

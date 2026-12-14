@@ -6,6 +6,7 @@ header('Cache-Control: no-store');
 
 $css = '/fx/porta.css?v=' . filemtime(__DIR__ . '/porta.css');
 $js = '/fx/porta.js?v=' . filemtime(__DIR__ . '/porta.js');
+$tema = '/fx/tema.css?v=' . filemtime(__DIR__ . '/tema.css');
 // O ícone é declarado para o navegador não pedir /favicon.ico por conta própria. No Apache esse
 // pedido saía sem cookie, caía no index do Hardness e voltava com outro PHPSESSID, trocando a
 // sessão do login por uma vazia (testes/a-porta-nao-perde-a-sessao.mjs). Os arquivos de /fx/
@@ -22,7 +23,7 @@ echo <<<HTML
 <link rel="icon" href="/fx/favicon.ico" sizes="48x48">
 <link rel="apple-touch-icon" href="/fx/apple-touch-icon.png">
 <link rel="stylesheet" href="{$css}">
-<link rel="stylesheet" href="/fx/tema.css">
+<link rel="stylesheet" href="{$tema}">
 </head>
 <body data-fx-passo="12" style="margin:0">
 <div id="porta" data-fx-react>

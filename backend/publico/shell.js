@@ -37981,6 +37981,10 @@
 
   // src/shell/telas.ts
   var PACOTE = { js: "/fx/telas.js", css: "/fx/telas.css" };
+  function versionado(endereco) {
+    const versao = document.querySelector('meta[name="fx-telas"]')?.content.trim();
+    return versao ? endereco + "?v=" + encodeURIComponent(versao) : endereco;
+  }
   var NOVA = "[data-fx-painel] > [data-fx-tela]:not([data-fx-montada]), .ui-dialog-content > [data-fx-tela]:not([data-fx-montada])";
   var FALHA_DE_CARGA = "Não foi possível carregar a tela. Atualize a página (F5) e abra de novo.";
   var carga = null;
@@ -37994,9 +37998,9 @@
     carga ?? (carga = new Promise((pronto, falhou) => {
       const folha = document.createElement("link");
       folha.rel = "stylesheet";
-      folha.href = PACOTE.css;
+      folha.href = versionado(PACOTE.css);
       document.head.appendChild(folha);
-      const modulo = PACOTE.js;
+      const modulo = versionado(PACOTE.js);
       import(modulo).then(
         () => window.fxTelas ? pronto(window.fxTelas) : falhou(new Error(FALHA_DE_CARGA)),
         () => falhou(new Error(FALHA_DE_CARGA))
