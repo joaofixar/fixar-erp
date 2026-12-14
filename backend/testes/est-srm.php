@@ -33,7 +33,8 @@ exigir(str_contains($sql, "T013_Numero_Nota_Fiscal != ''") && str_contains($sql,
 exigir(str_contains($sql, 'GROUP BY D024_Id') && str_contains($sql, 'ORDER BY D024_Nome_Empresa'), 'um fornecedor por linha, pela razao social');
 exigir(str_contains($sql, "(D024_Nome_Empresa LIKE '%aco%' OR D024_Nome_Fantasia LIKE '%aco%')"), 'o filtro fornecedor cobre razao e fantasia');
 exigir(str_contains($sql, "T013_Data_Emissao >= '2026-11-01'") && str_contains($sql, "T013_Data_Emissao <= '2026-11-30"), 'o periodo filtra a emissao da nota');
-exigir(!str_contains($sql, 'C007_Id ='), 'fora do perfil 26 ve todos os fornecedores');
+exigir(str_contains($sql, 'T013_C004_Id = 3'), 'so as notas da empresa da sessao: ' . $sql);
+exigir(!str_contains($sql, 'C007_Id ='),'fora do perfil 26 ve todos os fornecedores');
 
 // Perfil 26 (vendedor) vê só os fornecedores dele (grid.php:2061-2072).
 $banco = new BancoFalso();

@@ -23,7 +23,9 @@ final class Grade implements Parte
             ->juntar('left join D018 on D024_D018_Id=D018_Id')
             ->juntar('left join D020 on D024_D020_Id=D020_Id')
             ->juntar('left join C007 on C007_Id=D024_C007_Vendedor_Interno')
-            // grid.php:2073-2074. O legado não filtra a empresa (junta a C004 sem condição).
+            // O legado não filtra a empresa (junta a C004 sem condição); aqui só as notas da empresa da sessão.
+            ->onde('T013_C004_Id = ' . $contexto->empresa)
+            // grid.php:2073-2074.
             ->onde("T013_Numero_Nota_Fiscal != ''")
             ->onde("T013_Flag_Cancelada != 'S'");
         if ($contexto->perfil === self::PERFIL_VENDEDOR) {
