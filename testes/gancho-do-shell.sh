@@ -141,10 +141,15 @@ git init -q -b master "$erp"
 identificar "$erp"
 {
   printf '%s' "$ancora"
-  printf '\t\t<link rel="stylesheet" href="/fx/shell.css" type="text/css">\n'
-  printf '\t\t<link rel="stylesheet" href="/fx/tema.css" type="text/css">\n'
-  printf '\t\t<meta name="fx-empresa-nome" content="{$empresaAtualNome|escape:'\''html'\''}">\n'
-  printf '\t\t<script src="/fx/shell.js" defer></script>\n'
+  # O gancho como está no index.tpl.
+  cat <<'GANCHO'
+		{assign var=fx value=$smarty.server.DOCUMENT_ROOT|cat:'/fx/'}
+		<link rel="stylesheet" href="/fx/shell.css?v={($fx|cat:'shell.css')|@filemtime}" type="text/css">
+		<link rel="stylesheet" href="/fx/tema.css?v={($fx|cat:'tema.css')|@filemtime}" type="text/css">
+		<meta name="fx-empresa-nome" content="{$empresaAtualNome|escape:'html'}">
+		<meta name="fx-telas" content="{($fx|cat:'telas.js')|@filemtime}-{($fx|cat:'telas.css')|@filemtime}">
+		<script src="/fx/shell.js?v={($fx|cat:'shell.js')|@filemtime}" defer></script>
+GANCHO
   printf '<!-- fixar -->\n'
   printf '\t<body style="overflow: hidden;">\n'
 } >"$erp/src/hardness3/smarty/templates/index.tpl"
@@ -172,13 +177,13 @@ fi
 # --- o checkout serve o gancho, e a cara mora fora da publicação ---
 
 template="$raiz_repo/src/hardness3/smarty/templates/index.tpl"
-if ! grep -q 'href="/fx/shell.css"' "$template"; then
+if ! grep -q 'href="/fx/shell.css?v=' "$template"; then
   reclamar "o desktop servido não liga o CSS do shell"
 fi
-if ! grep -q 'href="/fx/tema.css"' "$template"; then
+if ! grep -q 'href="/fx/tema.css?v=' "$template"; then
   reclamar "o desktop servido não liga a folha do tema"
 fi
-if ! grep -q 'src="/fx/shell.js"' "$template"; then
+if ! grep -q 'src="/fx/shell.js?v=' "$template"; then
   reclamar "o desktop servido não liga o script do shell"
 fi
 if ! grep -q 'data-fx-passo="{$fxPasso}"' "$template"; then

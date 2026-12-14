@@ -9,6 +9,16 @@ import type { DesktopDasTelas, TelasDoDesktop } from "../desktop/tela/hospede";
 import { abrirAba, estado, fecharAba, indiceDaAba, mostrarAba, renomearAba, type Aba } from "./estado";
 
 const PACOTE = { js: "/fx/telas.js", css: "/fx/telas.css" };
+
+/**
+ * O endereço do pacote com a versão que a página traz (meta fx-telas, a data dos arquivos na
+ * imagem). Cada deploy muda o endereço, e nem o navegador nem a Cloudflare servem o pacote de
+ * antes: os dois guardam por endereço. Sem a meta, o endereço puro.
+ */
+function versionado(endereco: string): string {
+  const versao = document.querySelector<HTMLMetaElement>('meta[name="fx-telas"]')?.content.trim();
+  return versao ? endereco + "?v=" + encodeURIComponent(versao) : endereco;
+}
 const NOVA =
   "[data-fx-painel] > [data-fx-tela]:not([data-fx-montada]), .ui-dialog-content > [data-fx-tela]:not([data-fx-montada])";
 const FALHA_DE_CARGA = "Não foi possível carregar a tela. Atualize a página (F5) e abra de novo.";
@@ -30,11 +40,11 @@ export function carregar(): Promise<TelasDoDesktop> {
   carga ??= new Promise<TelasDoDesktop>((pronto, falhou) => {
     const folha = document.createElement("link");
     folha.rel = "stylesheet";
-    folha.href = PACOTE.css;
+    folha.href = versionado(PACOTE.css);
     document.head.appendChild(folha);
     // O telas.js é módulo ES: os pedaços das telas livres vêm dele, por import(). A rota fica
     // numa variável para o esbuild não tentar empacotar o pacote dentro do shell.
-    const modulo: string = PACOTE.js;
+    const modulo: string = versionado(PACOTE.js);
     import(modulo).then(
       () => (window.fxTelas ? pronto(window.fxTelas) : falhou(new Error(FALHA_DE_CARGA))),
       () => falhou(new Error(FALHA_DE_CARGA)),
