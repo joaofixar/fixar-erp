@@ -38,17 +38,44 @@ final class Filtro
     }
 
     /**
-     * @return list<string> vazio se alguma coluna não for um identificador aceito
+     * As colunas do campo, separadas pela vírgula de fora dos parênteses e das aspas; [[VIRGULA]] (do legado)
+     * é vírgula dentro da expressão. O campo vem da definição da tela, nunca do pedido: a expressão
+     * (subconsulta, função) entra, mas sem ; nem comentário.
+     *
+     * @return list<string> vazio se alguma coluna não for aceita
      */
     private static function colunas(string $campo): array
     {
+        $campo = str_ireplace('[[VIRGULA]]', ',', $campo);
+        if (preg_match('/;|--|\/\*|#/', $campo) === 1) {
+            return array();
+        }
         $colunas = array();
-        foreach (explode(',', $campo) as $coluna) {
-            $coluna = trim($coluna);
-            if (preg_match('/^[A-Za-z_][A-Za-z0-9_.]*$/', $coluna) !== 1) {
+        $atual = '';
+        $nivel = 0;
+        $aspa = '';
+        foreach (str_split($campo) as $letra) {
+            if ($aspa !== '') {
+                $aspa = $letra === $aspa ? '' : $aspa;
+            } elseif ($letra === "'" || $letra === '"') {
+                $aspa = $letra;
+            } elseif ($letra === '(') {
+                $nivel++;
+            } elseif ($letra === ')') {
+                $nivel--;
+            } elseif ($letra === ',' && $nivel === 0) {
+                $colunas[] = trim($atual);
+                $atual = '';
+                continue;
+            }
+            $atual .= $letra;
+        }
+        $colunas[] = trim($atual);
+        foreach ($colunas as $coluna) {
+            $simples = preg_match('/^[A-Za-z_][A-Za-z0-9_.]*$/', $coluna) === 1;
+            if (!$simples && ($nivel !== 0 || $aspa !== '' || !str_contains($coluna, '('))) {
                 return array();
             }
-            $colunas[] = $coluna;
         }
         return $colunas;
     }
