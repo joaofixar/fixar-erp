@@ -42,6 +42,8 @@ final class Tela extends Base
             'ordens' => array('rotulo' => 'Ordens', 'tela' => 'est/ordensdofornecedor', 'coluna' => 'T224_D024_Id'),
             'produtosdasordens' => array('rotulo' => 'Produtos das ordens', 'tela' => 'est/produtosdasordensdofornecedor', 'coluna' => 'T224_D024_Id'),
             'conhecimentos' => array('rotulo' => 'Conhecimentos', 'tela' => 'est/conhecimentosdofornecedor', 'coluna' => 'T084_D024_Id'),
+            // srm002GridContasPagarFornecedor: a grade do Pagar com o fornecedor (srm002/grid.php:56).
+            'pagar' => array('rotulo' => 'Pagar', 'tela' => 'est/pagar', 'coluna' => 'T015_D024_Id'),
         );
     }
 
@@ -51,6 +53,7 @@ final class Tela extends Base
             'cotacoes' => array('rotulo' => 'Cotação Compra', 'tela' => 'est/cotacoes'),
             'ordens' => array('rotulo' => 'Ordem Compra', 'tela' => 'est/ordens'),
             'notas' => array('rotulo' => 'Notas Fiscais Recebidas', 'tela' => 'est/notasrecebidas'),
+            'pagar' => array('rotulo' => 'Pagar', 'tela' => 'est/pagar'),
             'conhecimentos' => array('rotulo' => 'Conhecimentos', 'tela' => 'est/conhecimentos'),
         );
     }
