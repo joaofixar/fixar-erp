@@ -117,7 +117,7 @@ As linhas migradas apontam para tabelas que, na Base, estão vazias. A fotografi
 | D082 | marca | D049, itens |
 | D014, D073, D058, D188 | plano de contas / centro de custos / referências do CFOP | D006, T002, T015 |
 | D021 | representante | D024, T003/T005/T007 |
-| D022 | transportadora | D024, T003/T005/T007 |
+| D022, D022A | transportadora e a extensão dela (ativo e prioridade) | D024, T003/T005/T007 |
 | D027 | taxa / condição | D024, T002, T003/T005/T007 |
 | D013, D036, D040, D044, D047, D116, D146, D148 | contato, e-commerce, máquina, motivo e outras | movimento |
 | D007, D031, D032 | banco, portador e plano | T002, T015 |
