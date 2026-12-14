@@ -57,7 +57,7 @@ import {
   usePart,
   usePopupContainer,
   usePrimitive
-} from "./telas-chunk-E275GNJT.js";
+} from "./telas-chunk-QL7A4HNZ.js";
 import {
   isBrowser
 } from "./telas-chunk-PTGA4RXY.js";
@@ -754,7 +754,11 @@ function Janela({ aberta, titulo, largura = 480, alta = false, acima = false, su
             ref: conteudo,
             inline: true,
             style: { width: largura },
-            className: "tw:absolute tw:top-12 tw:left-1/2 tw:flex tw:max-h-[calc(100%-4rem)] tw:max-w-[calc(100%-2rem)] tw:-translate-x-1/2 tw:flex-col tw:overflow-hidden tw:rounded-lg tw:border tw:border-line tw:bg-paper tw:text-ink tw:shadow-flutuante tw:outline-none " + (acima ? "tw:z-5" : "tw:z-3") + (alta ? " tw:h-[calc(100%-4rem)]" : ""),
+            className: (
+              // A janela alta (documento com grade) ocupa a altura da área com a mesma margem em cima e
+              // embaixo: o aviso que aparece no corpo tira espaço da grade, nunca cresce a janela.
+              "tw:absolute tw:left-1/2 tw:flex tw:max-w-[calc(100%-2rem)] tw:-translate-x-1/2 tw:flex-col tw:overflow-hidden tw:rounded-lg tw:border tw:border-line tw:bg-paper tw:text-ink tw:shadow-flutuante tw:outline-none " + (acima ? "tw:z-5" : "tw:z-3") + (alta ? " tw:top-4 tw:h-[calc(100%-2rem)]" : " tw:top-12 tw:max-h-[calc(100%-4rem)]")
+            ),
             children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(LugarDosAtalhosProvider, { value: lugar, children: /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(PedidosDaJanela.Provider, { value: pedidos, children: [
               /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(DialogTitle, { className: "tw:shrink-0 tw:border-b tw:border-line tw:bg-header tw:px-3 tw:py-2 tw:text-cromado-titulo tw:font-semibold", children: titulo }),
               /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(

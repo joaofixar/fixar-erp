@@ -691,9 +691,9 @@ $pedidoPendente = array(
     'T005_Valor_Frete' => '0', 'T005_Valor_Total_Produtos' => '100', 'T005_Flag_ACP' => '1',
 );
 $banco = (new BancoFalso())->quando('FROM T005', array($pedidoPendente));
-[, $gravou] = $gravar(array('tipo' => 'pedido', 'chave' => '9', 'observacao' => 'Nova', 'ordemCompra' => 'OC-2', 'frete' => '0', 'validade' => '07/12/2026', 'prazoEntrega' => '10 DIAS'), $banco);
+[, $gravou] = $gravar(array('tipo' => 'pedido', 'chave' => '9', 'observacao' => 'Nova', 'ordemCompra' => 'OC-2', 'frete' => '0', 'validade' => '07/12/2026', 'prazoEntrega' => '20/12/2026'), $banco);
 $sql = implode("\n", $banco->passos);
-exigir(($gravou['ok'] ?? false) === true && str_contains($sql, 'Nova') && str_contains($sql, 'OC-2') && str_contains($sql, '10 DIAS'), 'pedido pendente grava o cabecalho: ' . $sql);
+exigir(($gravou['ok'] ?? false) === true && str_contains($sql, 'Nova') && str_contains($sql, 'OC-2') && str_contains($sql, "T005_Prazo_Entrega = '2026-12-20'"), 'pedido pendente grava o cabecalho: ' . $sql);
 exigir(!str_contains($sql, 'T005_Flag_ACP') && !str_contains($sql, 'T005_Flag_Status') && !str_contains($sql, 'T005_C007_Id') && !str_contains($sql, 'T005_Nome_Status'), 'o que a janela nao mostra fica como a geracao gravou: ' . $sql);
 
 $banco = (new BancoFalso())->quando('FROM T005', array(array_merge($pedidoPendente, array('T005_Flag_Status' => '2', 'T005_Nome_Status' => 'Faturado'))));

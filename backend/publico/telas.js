@@ -2,7 +2,7 @@
    mudar a fonte e rodar npm run build em frontend. */
 import {
   Paginacao
-} from "./telas-chunk-T6DQRVTD.js";
+} from "./telas-chunk-42LKCSBH.js";
 import {
   CampoDeBusca,
   ControleDoCampo,
@@ -14,31 +14,31 @@ import {
   registrarListaDaBusca,
   reservarAbaDoComando,
   useEdicao
-} from "./telas-chunk-2UTPK2OB.js";
+} from "./telas-chunk-HLUBP7VD.js";
 import {
   Intervalo
-} from "./telas-chunk-KLK7XQX6.js";
+} from "./telas-chunk-5VLYMBDU.js";
 import {
   Abas,
   GrupoDeAbas,
   ListaDeAbas,
   PainelDeAba
-} from "./telas-chunk-WUHBY532.js";
+} from "./telas-chunk-NB3XDH3S.js";
 import {
   Grade,
   Vazio
-} from "./telas-chunk-6J4VEZKO.js";
+} from "./telas-chunk-2OX4KEIL.js";
 import "./telas-chunk-NBT6AEI6.js";
 import "./telas-chunk-HZ2HN2F5.js";
-import "./telas-chunk-P5IUQFPL.js";
+import "./telas-chunk-WMLKZAYD.js";
 import {
   Janela,
   useJanela
-} from "./telas-chunk-XA57DH42.js";
+} from "./telas-chunk-UG26O6AK.js";
 import "./telas-chunk-XOLG7Q67.js";
 import {
   Escolha
-} from "./telas-chunk-J2OZAE5M.js";
+} from "./telas-chunk-OTDQWMLB.js";
 import {
   ATALHOS,
   Aviso,
@@ -61,7 +61,7 @@ import {
   useEscopoDaTela,
   useQuery,
   useQueryClient
-} from "./telas-chunk-E275GNJT.js";
+} from "./telas-chunk-QL7A4HNZ.js";
 import "./telas-chunk-7CXIVOQO.js";
 import "./telas-chunk-PTGA4RXY.js";
 import "./telas-chunk-I6QYNWBF.js";
@@ -16605,12 +16605,12 @@ function Barra({ rotulo = "Ações", ladoDireito, children }) {
 
 // src/desktop/livres/registro.ts
 var TELAS_LIVRES = {
-  "/fx/etc/auditoria/": () => import("./telas-auditoria-HAL5QI2F.js"),
-  "/fx/cad/usuario/": () => import("./telas-usuario-YSXQPCYB.js")
+  "/fx/etc/auditoria/": () => import("./telas-auditoria-QAHEX63T.js"),
+  "/fx/cad/usuario/": () => import("./telas-usuario-67DC4CUK.js")
 };
 var JANELAS_LIVRES = {
-  "/fx/ven/crm/": () => import("./telas-crm-ODEAMFJO.js"),
-  "/fx/ven/condicoes/": () => import("./telas-condicoes-QEYYTF7I.js")
+  "/fx/ven/crm/": () => import("./telas-crm-TNHJ6GMF.js"),
+  "/fx/ven/condicoes/": () => import("./telas-condicoes-6XUY5FSZ.js")
 };
 
 // src/desktop/tela/CelulaEditavel.tsx

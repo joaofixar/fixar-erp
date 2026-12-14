@@ -72,6 +72,7 @@ final class Apoio
         foreach ($passos as $sql) {
             $resultado = $banco->executar($sql);
             if ($resultado === false) {
+                self::registrarFalha($banco, $sql);
                 $banco->desfazer();
                 return self::FALHA;
             }
@@ -91,6 +92,7 @@ final class Apoio
         foreach ($passos as $sql) {
             $resultado = $banco->executar($sql);
             if ($resultado === false) {
+                self::registrarFalha($banco, $sql);
                 $banco->desfazer();
                 return array('', null);
             }
@@ -100,5 +102,26 @@ final class Apoio
         }
         $banco->confirmar();
         return array($gerado, array());
+    }
+
+    /**
+     * A recusa do banco vai para o log do PHP (o log do contêiner no Coolify), com o começo do
+     * SQL: a janela mostra só FALHA, e sem isto não há como saber qual coluna recusou.
+     */
+    public static function registrarFalha(Conexao $banco, string $sql): void
+    {
+        error_log('[fx crm] o banco recusou: ' . $banco->erro() . ' | ' . mb_substr(preg_replace('/\s+/', ' ', $sql) ?? $sql, 0, 400));
+    }
+
+    /**
+     * O texto que cabe na coluna: as tabelas do Hardness são latin1 e o banco roda em modo
+     * estrito, então texto maior que a coluna, ou caractere fora do latin1 (reticências, aspas
+     * curvas, emoji), faz o UPDATE inteiro falhar. Corta na largura e troca o que não cabe.
+     */
+    public static function textoCabido(string $valor, int $largura): string
+    {
+        $latin1 = @iconv('UTF-8', 'ISO-8859-1//TRANSLIT//IGNORE', $valor);
+        $limpo = $latin1 === false ? $valor : (string) iconv('ISO-8859-1', 'UTF-8', $latin1);
+        return self::texto(mb_substr(trim($limpo), 0, $largura));
     }
 }

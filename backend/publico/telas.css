@@ -104,8 +104,14 @@
   .tw\:top-0 {
     top: 0px;
   }
+  .tw\:top-4 {
+    top: calc(var(--tw-spacing) * 4);
+  }
   .tw\:top-7 {
     top: calc(var(--tw-spacing) * 7);
+  }
+  .tw\:top-10 {
+    top: calc(var(--tw-spacing) * 10);
   }
   .tw\:top-12 {
     top: calc(var(--tw-spacing) * 12);
@@ -127,6 +133,9 @@
   }
   .tw\:left-3 {
     left: calc(var(--tw-spacing) * 3);
+  }
+  .tw\:left-\[1\.125rem\] {
+    left: 1.125rem;
   }
   .tw\:z-1 {
     z-index: 1;
@@ -151,6 +160,9 @@
   }
   .tw\:z-30 {
     z-index: 30;
+  }
+  .tw\:z-50 {
+    z-index: 50;
   }
   .tw\:z-100000 {
     z-index: 100000;
@@ -288,9 +300,17 @@
     width: calc(var(--tw-spacing) * 8);
     height: calc(var(--tw-spacing) * 8);
   }
+  .tw\:size-9 {
+    width: calc(var(--tw-spacing) * 9);
+    height: calc(var(--tw-spacing) * 9);
+  }
   .tw\:size-14 {
     width: calc(var(--tw-spacing) * 14);
     height: calc(var(--tw-spacing) * 14);
+  }
+  .tw\:size-32 {
+    width: calc(var(--tw-spacing) * 32);
+    height: calc(var(--tw-spacing) * 32);
   }
   .tw\:size-full {
     width: 100%;
@@ -309,8 +329,8 @@
   .tw\:h-60 {
     height: calc(var(--tw-spacing) * 60);
   }
-  .tw\:h-\[calc\(100\%-4rem\)\] {
-    height: calc(100% - 4rem);
+  .tw\:h-\[calc\(100\%-2rem\)\] {
+    height: calc(100% - 2rem);
   }
   .tw\:h-campo {
     height: var(--fx-campo);
@@ -442,6 +462,9 @@
   .tw\:cursor-pointer {
     cursor: pointer;
   }
+  .tw\:cursor-zoom-in {
+    cursor: zoom-in;
+  }
   .tw\:touch-none {
     touch-action: none;
   }
@@ -462,6 +485,9 @@
   }
   .tw\:grid-cols-\[1\.5rem_1fr\] {
     grid-template-columns: 1.5rem 1fr;
+  }
+  .tw\:grid-cols-\[2\.25rem_1fr\] {
+    grid-template-columns: 2.25rem 1fr;
   }
   .tw\:grid-cols-\[auto_1fr\] {
     grid-template-columns: auto 1fr;
@@ -775,6 +801,9 @@
   }
   .tw\:pb-3 {
     padding-bottom: calc(var(--tw-spacing) * 3);
+  }
+  .tw\:pb-4 {
+    padding-bottom: calc(var(--tw-spacing) * 4);
   }
   .tw\:text-center {
     text-align: center;

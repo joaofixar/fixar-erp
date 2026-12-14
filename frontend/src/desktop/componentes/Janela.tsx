@@ -88,9 +88,11 @@ export function Janela({ aberta, titulo, largura = 480, alta = false, acima = fa
         inline
         style={{ width: largura }}
         className={
-          "tw:absolute tw:top-12 tw:left-1/2 tw:flex tw:max-h-[calc(100%-4rem)] tw:max-w-[calc(100%-2rem)] tw:-translate-x-1/2 tw:flex-col tw:overflow-hidden tw:rounded-lg tw:border tw:border-line tw:bg-paper tw:text-ink tw:shadow-flutuante tw:outline-none " +
+          // A janela alta (documento com grade) ocupa a altura da área com a mesma margem em cima e
+          // embaixo: o aviso que aparece no corpo tira espaço da grade, nunca cresce a janela.
+          "tw:absolute tw:left-1/2 tw:flex tw:max-w-[calc(100%-2rem)] tw:-translate-x-1/2 tw:flex-col tw:overflow-hidden tw:rounded-lg tw:border tw:border-line tw:bg-paper tw:text-ink tw:shadow-flutuante tw:outline-none " +
           (acima ? "tw:z-5" : "tw:z-3") +
-          (alta ? " tw:h-[calc(100%-4rem)]" : "")
+          (alta ? " tw:top-4 tw:h-[calc(100%-2rem)]" : " tw:top-12 tw:max-h-[calc(100%-4rem)]")
         }
       >
         <LugarDosAtalhosProvider value={lugar}>

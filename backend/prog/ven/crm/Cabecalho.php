@@ -13,6 +13,24 @@ use Fx\Framework\Literal;
  */
 final class Cabecalho
 {
+    public const PRAZO_DATA = 'No pedido o prazo de entrega é uma data: dd/mm/aaaa.';
+
+    /** dd/mm/aaaa (ou aaaa-mm-dd) vira a data do SQL; vazio, NULL; fora disso, null. */
+    private static function dataDoPedido(string $texto): ?string
+    {
+        $texto = trim($texto);
+        if ($texto === '') {
+            return 'NULL';
+        }
+        foreach (array('!d/m/Y', '!Y-m-d') as $formato) {
+            $data = \DateTime::createFromFormat($formato, $texto);
+            if ($data instanceof \DateTime && $data->format(substr($formato, 1)) === $texto) {
+                return Literal::texto($data->format('Y-m-d'));
+            }
+        }
+        return null;
+    }
+
     public static function gravar(Contexto $contexto, array $dados): array
     {
         $banco = $contexto->banco;
@@ -96,18 +114,18 @@ final class Cabecalho
 
         $valores = array(
             'T003_D024_Id' => $clienteId,
-            'T003_Nome_Cliente' => Literal::texto($nome),
+            'T003_Nome_Cliente' => Apoio::textoCabido($nome, 100),
             'T003_Flag_Lista_Preco' => Literal::texto($lista),
-            'T003_Validade_Proposta' => Literal::texto($validade),
-            'T003_Flag_Frete' => $frete['flag'] === '' ? 'NULL' : Literal::texto($frete['flag']),
+            'T003_Validade_Proposta' => Apoio::textoCabido($validade, 40),
+            'T003_Flag_Frete' => $frete['flag'] === '' ? 'T003_Flag_Frete' : Literal::texto($frete['flag']),
             'T003_Valor_Frete' => $frete['valor'],
             'T003_D022_Id' => $transportadora['id'],
-            'T003_Nome_Transportadora' => Literal::texto($transportadora['nome']),
+            'T003_Nome_Transportadora' => Apoio::textoCabido($transportadora['nome'], 35),
             'T003_D036_Id' => $frete['tipo'],
             'T003_D027_Id' => $portador === '' ? 'NULL' : $portador,
-            'T003_Ordem_Compra' => Literal::texto($ordem),
-            'T003_Prazo_Entrega' => Literal::texto($prazo),
-            'T003_Observacao' => Literal::texto($observacao),
+            'T003_Ordem_Compra' => Apoio::textoCabido($ordem, 40),
+            'T003_Prazo_Entrega' => Apoio::textoCabido($prazo, 40),
+            'T003_Observacao' => Apoio::textoCabido($observacao, 65535),
         );
 
         $emissao = date('Y-m-d');
@@ -175,6 +193,7 @@ final class Cabecalho
             }
             $resultado = $banco->executar($sql);
             if ($resultado === false) {
+                Apoio::registrarFalha($banco, $sql);
                 $banco->desfazer();
                 return Apoio::geral(Apoio::FALHA);
             }
@@ -580,24 +599,27 @@ final class Cabecalho
         $cliente = is_array($cliente) ? $cliente : array();
         $portador = self::portador($contexto, $cliente, $dados, $atual, 'T005_D027_Id', $trocouCliente);
         $transportadora = self::transportadora($contexto, $cliente, $dados, $frete, $atual, 'T005_D022_Id', $trocouCliente);
+        // T005_Prazo_Entrega é DATE (no orçamento é texto): vazio grava NULL, e a data vem dd/mm/aaaa.
+        $prazoEntrega = self::dataDoPedido((string) ($dados['prazoEntrega'] ?? ''));
+        if ($prazoEntrega === null) {
+            return Apoio::erros(array('prazoEntrega' => self::PRAZO_DATA));
+        }
         // Lista, vendedor, emissão, status e o que a geração gravou além da janela ficam.
         // O cliente do pedido só muda quando o comando pede, no pendente.
         $valores = array(
-            'T005_Ordem_Compra' => Literal::texto(trim((string) ($dados['ordemCompra'] ?? ''))),
-            'T005_Prazo_Entrega' => Literal::texto(trim((string) ($dados['prazoEntrega'] ?? ''))),
-            'T005_Observacao' => Literal::texto(trim((string) ($dados['observacao'] ?? ''))),
-            'T005_Validade_Proposta' => Literal::texto(trim((string) ($dados['validade'] ?? ''))),
-            'T005_Flag_Frete' => $frete['flag'] === '' ? 'NULL' : Literal::texto($frete['flag']),
+            'T005_Ordem_Compra' => Apoio::textoCabido((string) ($dados['ordemCompra'] ?? ''), 40),
+            'T005_Prazo_Entrega' => $prazoEntrega,
+            'T005_Observacao' => Apoio::textoCabido((string) ($dados['observacao'] ?? ''), 65535),
+            'T005_Validade_Proposta' => Apoio::textoCabido((string) ($dados['validade'] ?? ''), 50),
+            'T005_Flag_Frete' => $frete['flag'] === '' ? 'T005_Flag_Frete' : Literal::texto($frete['flag']),
             'T005_Valor_Frete' => $frete['valor'],
             'T005_D022_Id' => $transportadora['id'],
-            'T005_Nome_Transportadora' => Literal::texto($transportadora['nome']),
+            'T005_Nome_Transportadora' => Apoio::textoCabido($transportadora['nome'], 35),
             'T005_D036_Id' => $frete['tipo'],
             'T005_D027_Id' => $portador === '' ? 'NULL' : $portador,
         );
         if ($trocouCliente && $clienteId !== '') {
-            $nome = (string) (($cliente['D024_Nome_Fantasia'] ?? '') !== '' ? $cliente['D024_Nome_Fantasia'] : ($cliente['D024_Nome_Empresa'] ?? ''));
             $valores['T005_D024_Id'] = $clienteId;
-            $valores['T005_Nome_Cliente'] = Literal::texto($nome);
             $valores['T005_Flag_Lista_Preco'] = Literal::texto((string) ($cliente['D024_Flag_Lista_Preco'] ?? ''));
         }
         $produtos = (float) ($atual['T005_Valor_Total_Produtos'] ?? 0);

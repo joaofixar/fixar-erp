@@ -4,7 +4,7 @@ import {
   GrupoDeAbas,
   ListaDeAbas,
   PainelDeAba
-} from "./telas-chunk-WUHBY532.js";
+} from "./telas-chunk-NB3XDH3S.js";
 import {
   chamarLegado,
   textoDoLegado
@@ -12,24 +12,24 @@ import {
 import {
   Grade,
   Vazio
-} from "./telas-chunk-6J4VEZKO.js";
+} from "./telas-chunk-2OX4KEIL.js";
 import "./telas-chunk-NBT6AEI6.js";
 import "./telas-chunk-HZ2HN2F5.js";
 import {
   Avatar,
   AvatarFallback,
   AvatarImage
-} from "./telas-chunk-LN5ZYMKC.js";
+} from "./telas-chunk-5AZWZISF.js";
 import {
   Procura
-} from "./telas-chunk-P5IUQFPL.js";
+} from "./telas-chunk-WMLKZAYD.js";
 import {
   Janela
-} from "./telas-chunk-XA57DH42.js";
+} from "./telas-chunk-UG26O6AK.js";
 import "./telas-chunk-XOLG7Q67.js";
 import {
   Escolha
-} from "./telas-chunk-J2OZAE5M.js";
+} from "./telas-chunk-OTDQWMLB.js";
 import {
   ATALHOS,
   AreaDeTexto,
@@ -38,8 +38,12 @@ import {
   Campo,
   Entrada,
   GUARDADO,
+  Icone,
   Opcoes,
   Tecla,
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
   _enum,
   array,
   boolean,
@@ -63,7 +67,7 @@ import {
   string,
   useQuery,
   useQueryClient
-} from "./telas-chunk-E275GNJT.js";
+} from "./telas-chunk-QL7A4HNZ.js";
 import "./telas-chunk-7CXIVOQO.js";
 import "./telas-chunk-PTGA4RXY.js";
 import {
@@ -382,19 +386,36 @@ function quandoLegivel(quando) {
   const [, ano, mes, dia, hora, minuto] = partes;
   return `${dia}/${mes}/${ano}` + (hora ? ` ${hora}:${minuto}` : "");
 }
-function LinhaDoTempo({ eventos, rotulo = "Histórico" }) {
+function PontoDoEvento({ evento, grande }) {
+  const ponto = /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(
+    Avatar,
+    {
+      className: "tw:grid tw:place-items-center tw:overflow-hidden tw:rounded-full tw:bg-accent-soft tw:font-semibold tw:uppercase tw:text-accent tw:ring-2 tw:ring-header " + (grande ? "tw:size-9 tw:text-cromado-titulo" : "tw:size-6 tw:text-cromado-rotulo"),
+      children: [
+        evento.avatar ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(AvatarImage, { src: evento.avatar, alt: "", className: "tw:size-full tw:object-cover" }) : null,
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)(AvatarFallback, { children: (evento.quem.trim().charAt(0) || "?").toUpperCase() })
+      ]
+    }
+  );
+  if (!evento.avatar) return ponto;
+  return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(Tooltip, { children: [
+    /* @__PURE__ */ (0, import_jsx_runtime.jsx)(TooltipTrigger, { render: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "tw:block tw:cursor-zoom-in" }), children: ponto }),
+    /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(TooltipContent, { side: "left", sideOffset: 8, className: "tw:z-50 tw:flex tw:flex-col tw:items-center tw:gap-1.5 tw:rounded-lg tw:border tw:border-line tw:bg-paper tw:p-2 tw:shadow-flutuante", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime.jsx)("img", { src: evento.avatar, alt: "", className: "tw:size-32 tw:rounded-md tw:object-cover" }),
+      /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "tw:text-cromado-rotulo tw:font-medium tw:text-ink", children: evento.quem })
+    ] })
+  ] });
+}
+function LinhaDoTempo({ eventos, rotulo = "Histórico", grande = false }) {
   return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Timeline, { "aria-label": rotulo, className: "tw:flex tw:flex-col", children: eventos.map((evento, indice) => {
     const ultimo = indice === eventos.length - 1;
     return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(
       TimelineItem,
       {
-        className: "tw:relative tw:grid tw:grid-cols-[1.5rem_1fr] tw:gap-x-2 tw:rounded-md tw:outline-none tw:focus-visible:ring-2 tw:focus-visible:ring-accent" + (ultimo ? "" : " tw:pb-3"),
+        className: (grande ? "tw:relative tw:grid tw:grid-cols-[2.25rem_1fr] tw:gap-x-3 tw:rounded-md" : "tw:relative tw:grid tw:grid-cols-[1.5rem_1fr] tw:gap-x-2 tw:rounded-md") + " tw:outline-none tw:focus-visible:ring-2 tw:focus-visible:ring-accent" + (ultimo ? "" : grande ? " tw:pb-4" : " tw:pb-3"),
         children: [
-          /* @__PURE__ */ (0, import_jsx_runtime.jsx)(TimelineMarker, { className: "tw:relative tw:z-10 tw:row-span-2 tw:pt-px", children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(Avatar, { className: "tw:grid tw:size-6 tw:place-items-center tw:overflow-hidden tw:rounded-full tw:bg-accent-soft tw:font-semibold tw:text-cromado-rotulo tw:uppercase tw:text-accent tw:ring-2 tw:ring-header", children: [
-            evento.avatar ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(AvatarImage, { src: evento.avatar, alt: "", className: "tw:size-full tw:object-cover" }) : null,
-            /* @__PURE__ */ (0, import_jsx_runtime.jsx)(AvatarFallback, { children: (evento.quem.trim().charAt(0) || "?").toUpperCase() })
-          ] }) }),
-          !ultimo && /* @__PURE__ */ (0, import_jsx_runtime.jsx)(TimelineConnector, { className: "tw:absolute tw:top-7 tw:bottom-1 tw:left-3 tw:w-px tw:-translate-x-1/2 tw:bg-line" }),
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)(TimelineMarker, { className: "tw:relative tw:z-10 tw:row-span-2 tw:pt-px", children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(PontoDoEvento, { evento, grande }) }),
+          !ultimo && /* @__PURE__ */ (0, import_jsx_runtime.jsx)(TimelineConnector, { className: "tw:absolute tw:bottom-1 tw:w-px tw:-translate-x-1/2 tw:bg-line " + (grande ? "tw:top-10 tw:left-[1.125rem]" : "tw:top-7 tw:left-3") }),
           /* @__PURE__ */ (0, import_jsx_runtime.jsx)(TimelineTitle, { className: "tw:col-start-2 tw:leading-snug", children: evento.texto }),
           /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "tw:col-start-2 tw:flex tw:flex-wrap tw:items-baseline tw:gap-x-1.5 tw:text-cromado-rotulo tw:text-muted", children: [
             /* @__PURE__ */ (0, import_jsx_runtime.jsx)(TimelineDescription, { className: "tw:font-medium", children: evento.quem || "—" }),
@@ -669,9 +690,12 @@ function EntradaDeItem({
     }
   );
 }
-function Secao({ titulo, children, className }) {
+function Secao({ titulo, acao, children, className }) {
   return /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("section", { "aria-label": titulo, className: cx("tw:flex tw:flex-col tw:gap-1.5", className), children: [
-    /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("h3", { className: "tw:shrink-0 tw:text-cromado-rotulo tw:font-semibold tw:uppercase tw:tracking-wide tw:text-muted", children: titulo }),
+    /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "tw:flex tw:shrink-0 tw:items-center tw:justify-between tw:gap-2", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("h3", { className: "tw:text-cromado-rotulo tw:font-semibold tw:uppercase tw:tracking-wide tw:text-muted", children: titulo }),
+      acao
+    ] }),
     children
   ] });
 }
@@ -701,6 +725,7 @@ function Resumo({ documento, aoAbrir }) {
   const dentroDaAlcada = documento.aprovacao === "Não exige";
   const notaDaAlcada = documento.alcada !== "";
   const eventos = documento.historico;
+  const [historicoAberto, setHistoricoAberto] = React.useState(false);
   return /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)(
     "aside",
     {
@@ -720,7 +745,16 @@ function Resumo({ documento, aoAbrir }) {
         ] }),
         /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Secao, { titulo: "Totais", className: "tw:shrink-0", children: /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Totais, { totais: documento.totais }) }),
         /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Secao, { titulo: "Documentos ligados", className: "tw:shrink-0", children: documento.vinculos.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("p", { className: "tw:text-muted", children: documento.tipo === "orcamento" ? "Nenhum Pedido gerado." : "Sem Orçamento de origem." }) : /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("div", { className: "tw:flex tw:flex-col tw:items-start tw:gap-1", children: documento.vinculos.map((vinculo) => /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Botao, { onClick: () => aoAbrir(vinculo.tipo, vinculo.id), children: vinculo.rotulo }, vinculo.tipo + vinculo.id)) }) }),
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Secao, { titulo: "Histórico", className: "tw:min-h-0 tw:flex-1", children: /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("div", { className: "tw:min-h-0 tw:flex-1 tw:overflow-auto", children: eventos.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("p", { className: "tw:text-muted", children: "Nada registrado ainda." }) : /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(LinhaDoTempo, { eventos }) }) })
+        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
+          Secao,
+          {
+            titulo: "Histórico",
+            className: "tw:min-h-0 tw:flex-1",
+            acao: eventos.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Botao, { variante: "discreto", "aria-label": "Ver o histórico inteiro", title: "Ver o histórico inteiro", className: "tw:h-6 tw:px-1", onClick: () => setHistoricoAberto(true), children: /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Icone, { nome: "expandir" }) }),
+            children: /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("div", { className: "tw:min-h-0 tw:flex-1 tw:overflow-auto", children: eventos.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("p", { className: "tw:text-muted", children: "Nada registrado ainda." }) : /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(LinhaDoTempo, { eventos }) })
+          }
+        ),
+        historicoAberto && /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Janela, { aberta: true, acima: true, titulo: "Histórico do " + documento.titulo, largura: 560, aoFechar: () => setHistoricoAberto(false), rodape: /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Botao, { autoFocus: true, onClick: () => setHistoricoAberto(false), children: "Fechar" }), children: /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(LinhaDoTempo, { eventos, rotulo: "Histórico do " + documento.titulo, grande: true }) })
       ]
     }
   );
@@ -1593,7 +1627,14 @@ function CabecalhoEditavel({
     /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Leitura, { rotulo: "Emissão", valor: documento.emissao, span: "tw:col-span-2" }),
     /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Campo, { nome: "Validade", rotulo: "Validade", className: "tw:col-span-2", children: /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Entrada, { value: campos.validade, onChange: (evento) => aoMudar({ ...campos, validade: evento.target.value }) }) }),
     /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Campo, { nome: "Ordem de compra", rotulo: "Ordem de compra", className: "tw:col-span-4", children: /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Entrada, { value: campos.ordemCompra, onChange: (evento) => aoMudar({ ...campos, ordemCompra: evento.target.value }) }) }),
-    /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Campo, { nome: "Prazo de entrega", rotulo: "Prazo de entrega", className: "tw:col-span-4", children: /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Entrada, { value: campos.prazoEntrega, onChange: (evento) => aoMudar({ ...campos, prazoEntrega: evento.target.value }) }) })
+    /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Campo, { nome: "Prazo de entrega", rotulo: "Prazo de entrega", className: "tw:col-span-4", children: /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
+      Entrada,
+      {
+        value: campos.prazoEntrega,
+        mascara: documento.tipo === "pedido" ? "data" : void 0,
+        onChange: (evento) => aoMudar({ ...campos, prazoEntrega: evento.target.value })
+      }
+    ) })
   ] });
 }
 function JanelaDoCrm({ fonte, chave, aba, aoFechar }) {
