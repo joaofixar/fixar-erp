@@ -16,7 +16,7 @@ final class Cabecalho
     public const PRAZO_DATA = 'No pedido o prazo de entrega é uma data: dd/mm/aaaa.';
 
     /** dd/mm/aaaa (ou aaaa-mm-dd) vira a data do SQL; vazio, NULL; fora disso, null. */
-    private static function dataDoPedido(string $texto): ?string
+    public static function dataDoPedido(string $texto): ?string
     {
         $texto = trim($texto);
         if ($texto === '') {
