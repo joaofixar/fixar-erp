@@ -3,6 +3,7 @@
 namespace Fx\Prog\Est\Srm;
 
 use Fx\Framework\Contexto;
+use Fx\Framework\Formulario\Busca;
 use Fx\Framework\Tela\Base;
 
 /**
@@ -28,6 +29,17 @@ final class Tela extends Base
      * A faixa do srm001TabGeral (tab.php:34-63), com as telas que já migraram. Cada item só
      * aparece com a C029 da tela de destino.
      */
+    /**
+     * As listas da visão do fornecedor (srm001TabPrincipalCliente, tab.php:90-140), servidas em
+     * filha/{nome}/{fornecedor}/. Migram uma a uma; cada uma só aparece com a C029 da tela.
+     */
+    public function filhas(): array
+    {
+        return array(
+            'notas' => array('rotulo' => 'Notas Recebidas', 'tela' => 'est/notasdofornecedor', 'coluna' => 'T013_D024_Id'),
+        );
+    }
+
     public function abasDaLista(): array
     {
         return array(
@@ -52,7 +64,7 @@ final class Tela extends Base
     public function consulta(string $nome, Contexto $contexto, array $dados): ?array
     {
         return match ($nome) {
-            'fornecedor' => Fornecedor::cabecalho($contexto, $dados),
+            'fornecedor' => self::comListas(Fornecedor::cabecalho($contexto, $dados), $contexto),
             'recentes' => Fornecedor::recentes($contexto),
             default => null,
         };
@@ -65,5 +77,21 @@ final class Tela extends Base
             'esquecer' => Fornecedor::esquecer($contexto, $dados),
             default => null,
         };
+    }
+
+    /** O cabeçalho do fornecedor com as rotas das listas que a pessoa pode abrir. */
+    private function comListas(?array $cabecalho, Contexto $contexto): ?array
+    {
+        if ($cabecalho === null || isset($cabecalho['erro'])) {
+            return $cabecalho;
+        }
+        $listas = array();
+        foreach ($this->filhas() as $nome => $filha) {
+            $permissao = Busca::tela($filha['tela'])?->permissao();
+            if ($permissao === null || $contexto->pode($permissao)) {
+                $listas[] = array('id' => $nome, 'rotulo' => $filha['rotulo'], 'rota' => $this->rota() . 'filha/' . $nome . '/' . rawurlencode($cabecalho['id']) . '/');
+            }
+        }
+        return $cabecalho + array('listas' => $listas);
     }
 }

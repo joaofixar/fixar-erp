@@ -91,4 +91,31 @@ exigir(($srm['abas'] ?? null) === array(array('id' => '', 'rotulo' => 'Fornecedo
 [, $srm] = pedirJson('est', 'srm', '', 'pagina=1', permissoes: array(181), banco: new BancoFalso());
 exigir(($srm['abas'] ?? null) === array(array('id' => '', 'rotulo' => 'Fornecedores')), 'sem a 21 a faixa nao mostra as notas: ' . json_encode($srm['abas'] ?? null));
 
+// As notas na visão do fornecedor: a lista filha do S.R.M. com a grade do srm001GridNotasRecebidasFornecedor
+// (srm001/grid.php:559-804), sem o filtro de vendedor do est004, comprador da OC e CFOP dos itens.
+$banco = (new BancoFalso())
+    ->quando('FROM D024 WHERE', array(array('1' => '1')))
+    ->quando('FROM T013', array(array('T013_Id' => '900', 'Tipo_Documento' => 'NF', 'CFOP' => '1102,1403', 'T013_Valor_Total' => '10')));
+[$status, $notas] = pedirJson('est', 'srm', 'filha/notas/55', 'pagina=1&T013_Data_Emissao[0]=01/11/2026&T013_Data_Emissao[1]=30/11/2026', permissoes: array(181, 21), banco: $banco);
+exigir($status === 200, 'as notas do fornecedor: ' . $status . ' ' . json_encode($notas));
+exigir(array_column($notas['colunas'], 'rotulo') === array(
+    'Id', 'Recebido', 'Contr', 'N.F.', 'OC', 'Comprador', 'Emissão', 'Entrada', 'Estoque', 'Financeiro', 'Código', 'Fornecedor',
+    'UF', 'Doc', 'CFOP', 'Total', 'Produtos', 'ICMS ST', 'Frete', 'IPI', 'ICMS', 'Chave acesso', 'Protocolo NF-e', 'Retorno SEFAZ',
+), 'as colunas do srm001: ' . json_encode(array_column($notas['colunas'], 'rotulo')));
+$sql = $banco->ultima('LIMIT');
+exigir(str_contains($sql, "T013_D024_Id = '55'") && str_contains($sql, 'T013_C004_Id = 3'), 'do fornecedor e da empresa: ' . $sql);
+exigir(!str_contains($sql, 'Comprador.C007_Id') && !str_contains($sql, 'Supervisor'), 'o vendedor ve todas as notas do fornecedor, como no srm001: ' . $sql);
+exigir(str_contains($sql, 'left join C007 on C007_Id=T224_C007_Id_Vendedor_Interno'), 'o comprador vem da OC (srm001/grid.php:610)');
+[$status] = pedirJson('est', 'srm', 'filha/notas/55', 'pagina=1', permissoes: array(181), banco: $banco);
+exigir($status === 403, 'sem a 21 nao le as notas do fornecedor: ' . $status);
+
+// O cabeçalho diz que listas do fornecedor a pessoa abre.
+$banco = (new BancoFalso())->quando('FROM D024', array(array('D024_Id' => '55', 'D024_Nome_Empresa' => 'ACO')));
+[, $fornecedor] = pedirJson('est', 'srm', 'consulta/fornecedor', 'id=55', permissoes: array(181, 21), banco: $banco);
+exigir($fornecedor['listas'] === array(
+    array('id' => 'notas', 'rotulo' => 'Notas Recebidas', 'rota' => '/fx/est/srm/filha/notas/55/'),
+), 'as listas do fornecedor: ' . json_encode($fornecedor['listas'] ?? null));
+[, $fornecedor] = pedirJson('est', 'srm', 'consulta/fornecedor', 'id=55', permissoes: array(181), banco: $banco);
+exigir($fornecedor['listas'] === array(), 'sem a 21 nenhuma lista de notas');
+
 echo "ok\n";
