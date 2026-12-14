@@ -1513,7 +1513,23 @@ function JanelaDoDocumento({
     if (dados.id === "" && chaveNova !== "") aoTrocar(chaveNova);
   }
 
+  // Como o Gerar Pedido do ven001 (form_func-ajax.php:1870): a alçada é conferida de novo,
+  // contra os valores aprovados (VEN001::verificaAlcadaNovo). Item mudado depois da aprovação
+  // pode tirar o orçamento da alçada; aí o legado grava 4 e o servidor recusa.
   async function gerarPedido() {
+    if (!dados || dados.tipo !== "orcamento") return;
+    const alcada = await passo(() => conferirAlcadaDoOrcamento(dados.id));
+    if (alcada === null) return;
+    if (alcada.tipo === "fora") {
+      setAviso({
+        tom: "erro",
+        texto:
+          "O orçamento saiu da alçada aprovada. Peça aprovação de novo." +
+          (alcada.motivo ? "\n\n" + alcada.motivo : ""),
+      });
+      await atualizar();
+      return;
+    }
     const id = await comando("gerar", {});
     if (id) aoAbrir("pedido", id);
   }

@@ -8,13 +8,14 @@ COPY infra/banco/condicoes-de-pagamento.sql /semente/condicoes-de-pagamento.sql
 COPY infra/banco/arranjo-da-grade.sql /semente/arranjo-da-grade.sql
 COPY infra/banco/aplicar-rotinas-ausentes.sh /usr/local/bin/aplicar-rotinas-ausentes.sh
 COPY infra/banco/aplicar-estrutura-ausente.sh /usr/local/bin/aplicar-estrutura-ausente.sh
+COPY infra/banco/rotinas-sem-modo-estrito.sh /usr/local/bin/rotinas-sem-modo-estrito.sh
 COPY infra/banco/ler-estrutura.awk /usr/local/bin/ler-estrutura.awk
 COPY src/hardness3/scripts/sql /rotinas/sql
 COPY src/hardness3/scripts/atualizacaoBase-rotinas-lista.php /rotinas/lista.php
 COPY src/hardness3/scripts/atualizacaoBase.php /rotinas/atualizacaoBase.php
 COPY infra/docker/db/subir.sh /usr/local/bin/subir-producao.sh
 
-RUN chmod +x /usr/local/bin/subir-producao.sh /usr/local/bin/aplicar-rotinas-ausentes.sh /usr/local/bin/aplicar-estrutura-ausente.sh
+RUN chmod +x /usr/local/bin/subir-producao.sh /usr/local/bin/aplicar-rotinas-ausentes.sh /usr/local/bin/aplicar-estrutura-ausente.sh /usr/local/bin/rotinas-sem-modo-estrito.sh
 
 ENTRYPOINT ["/usr/local/bin/subir-producao.sh"]
 CMD ["mariadbd"]

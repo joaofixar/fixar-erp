@@ -744,6 +744,23 @@ exigir($status === 200 && ($documento['historico'][0]['texto'] ?? '') === 'Pediu
 exigir(str_contains($banco->ultima('FROM T178'), 'ORDER BY T178_Id DESC'), 'o mais recente sai primeiro');
 exigir(($documento['historico'][0]['avatar'] ?? null) === '' && !array_key_exists('usuario', $documento['historico'][0]), 'sem armazenador, o ponto sai sem foto e o id de quem fez nao vaza: ' . json_encode($documento['historico'][0] ?? null));
 
+// A aprovação do VEN005 não escreve na T178: a decisão vem da T003, na ordem da data.
+$banco = (new BancoFalso())
+    ->quando('FROM T003', array(array_merge($linhaT003, array(
+        'T003_Flag_Status_Orcamento' => 'A', 'T003_Flag_Status_Liberacao' => '2',
+        'T003_Liberou_Alcada_Data' => '2026-12-05 10:00:00', 'T003_Liberou_Alcada_C007_Id' => '5', 'Liberou' => 'JHON',
+    ))))
+    ->quando('FROM T005', array())
+    ->quando('FROM T004', array())
+    ->quando('FROM T178', array(
+        array('quando' => '2026-12-06 09:00:00', 'quem' => 'ANA', 'texto' => 'Gerou o <b>pedido</b> &amp; seguiu'),
+        array('quando' => '2026-12-05 09:00:00', 'quem' => 'ANA', 'texto' => 'Pediu aprovação'),
+    ));
+[$status, $documento] = pedirJson('ven', 'crm', 'consulta/documento', 'tipo=orcamento&id=40', permissoes: array(14), banco: $banco);
+$textos = array_map(static fn (array $e): string => $e['quem'] . ': ' . $e['texto'], $documento['historico'] ?? array());
+exigir($textos === array('ANA: Gerou o pedido & seguiu', 'JHON: Aprovou na análise comercial', 'ANA: Pediu aprovação'), 'a aprovacao entra no historico entre as linhas da T178, sem HTML: ' . json_encode($textos));
+exigir(str_contains($banco->ultima('FROM T003'), 'T003_Liberou_Alcada_C007_Id'), 'a consulta traz quem aprovou');
+
 $banco = (new BancoFalso())
     ->quando('FROM T003', array(array_merge($linhaT003, array('T003_Flag_Status_Orcamento' => 'A'))))
     ->quando('FROM T005', array())

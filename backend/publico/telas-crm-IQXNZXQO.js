@@ -1648,6 +1648,17 @@ function JanelaDoDocumento({
     if (dados.id === "" && chaveNova !== "") aoTrocar(chaveNova);
   }
   async function gerarPedido() {
+    if (!dados || dados.tipo !== "orcamento") return;
+    const alcada = await passo(() => conferirAlcadaDoOrcamento(dados.id));
+    if (alcada === null) return;
+    if (alcada.tipo === "fora") {
+      setAviso({
+        tom: "erro",
+        texto: "O orçamento saiu da alçada aprovada. Peça aprovação de novo." + (alcada.motivo ? "\n\n" + alcada.motivo : "")
+      });
+      await atualizar();
+      return;
+    }
     const id = await comando("gerar", {});
     if (id) aoAbrir("pedido", id);
   }
