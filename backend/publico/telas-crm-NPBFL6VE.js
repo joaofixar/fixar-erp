@@ -4,7 +4,7 @@ import {
   GrupoDeAbas,
   ListaDeAbas,
   PainelDeAba
-} from "./telas-chunk-GOUZHOKH.js";
+} from "./telas-chunk-V45YJSHY.js";
 import {
   chamarLegado,
   textoDoLegado
@@ -12,25 +12,26 @@ import {
 import {
   Carregando,
   Grade,
-  Vazio
-} from "./telas-chunk-76HGCGTR.js";
+  Vazio,
+  dataVencida
+} from "./telas-chunk-34D73D6Y.js";
 import "./telas-chunk-NBT6AEI6.js";
 import "./telas-chunk-HZ2HN2F5.js";
 import {
   Avatar,
   AvatarFallback,
   AvatarImage
-} from "./telas-chunk-3FVCJYSQ.js";
+} from "./telas-chunk-3Y5JG3MC.js";
 import {
   Procura
-} from "./telas-chunk-UBBFFL7P.js";
+} from "./telas-chunk-43DEE27L.js";
 import {
   Janela
-} from "./telas-chunk-K2GPNUGX.js";
+} from "./telas-chunk-UX2OE4FC.js";
 import "./telas-chunk-XOLG7Q67.js";
 import {
   Escolha
-} from "./telas-chunk-NIZC5DXL.js";
+} from "./telas-chunk-RDFBY5QA.js";
 import {
   ATALHOS,
   AreaDeTexto,
@@ -68,7 +69,7 @@ import {
   string,
   useQuery,
   useQueryClient
-} from "./telas-chunk-JY2GZMKZ.js";
+} from "./telas-chunk-BTO64W3P.js";
 import "./telas-chunk-7CXIVOQO.js";
 import "./telas-chunk-PTGA4RXY.js";
 import {
@@ -631,8 +632,13 @@ function Etiqueta({ cor, children }) {
     children
   ] });
 }
-function Leitura({ rotulo, valor, span }) {
-  return /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Campo, { nome: rotulo, rotulo, className: span, children: /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Entrada, { readOnly: true, value: valor }) });
+function Leitura({ rotulo, valor, span, vencida }) {
+  return /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Campo, { nome: rotulo, rotulo, className: span, children: /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Entrada, { readOnly: true, value: valor, className: vencida ? CLASSE_VENCIDA : void 0, title: vencida ? rotulo + " vencida." : void 0 }) });
+}
+var CLASSE_VENCIDA = "tw:font-medium tw:text-danger";
+function emAberto(documento) {
+  if (documento.tipo === "orcamento") return ["Pendente", "Análise", "Aprovado"].includes(documento.status);
+  return documento.gravar?.permitido === true;
 }
 function Cabecalho({ documento }) {
   return /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "tw:grid tw:shrink-0 tw:grid-cols-12 tw:gap-x-3 tw:gap-y-2.5", children: [
@@ -641,7 +647,7 @@ function Cabecalho({ documento }) {
     /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Leitura, { rotulo: "Lista de preço", valor: documento.listaPreco, span: "tw:col-span-2" }),
     /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Leitura, { rotulo: "Vendedor", valor: documento.vendedor, span: "tw:col-span-2" }),
     /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Leitura, { rotulo: "Emissão", valor: documento.emissao, span: "tw:col-span-2" }),
-    /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Leitura, { rotulo: "Validade", valor: documento.validade, span: "tw:col-span-2" }),
+    /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Leitura, { rotulo: "Validade", valor: documento.validade, span: "tw:col-span-2", vencida: emAberto(documento) && dataVencida(documento.validade) }),
     /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Leitura, { rotulo: "Ordem de compra", valor: documento.ordemCompra, span: "tw:col-span-4" }),
     /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Leitura, { rotulo: "Prazo de entrega", valor: documento.prazoEntrega, span: "tw:col-span-4" })
   ] });
@@ -946,7 +952,7 @@ function GradeDeParcelas({
     );
   } : void 0;
   const colunas = COLUNAS_DA_PARCELA.map(
-    (coluna) => coluna.id === "prazo" ? { ...coluna, editor: editor("prazo", "Prazo", true) } : coluna.id === "vencimento" ? { ...coluna, editor: editor("vencimento", "Vencimento", false) } : coluna.id === "valor" ? { ...coluna, editor: editor("valor", "Valor", true), total: somaDasParcelas(parcelas) } : coluna
+    (coluna) => coluna.id === "prazo" ? { ...coluna, editor: editor("prazo", "Prazo", true) } : coluna.id === "vencimento" ? { ...coluna, editor: editor("vencimento", "Vencimento", false), vence: emAberto(documento) } : coluna.id === "valor" ? { ...coluna, editor: editor("valor", "Valor", true), total: somaDasParcelas(parcelas) } : coluna
   );
   let nota = "";
   if (emPrevia) {
@@ -1664,7 +1670,15 @@ function CabecalhoEditavel({
     /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Leitura, { rotulo: "Lista de preço", valor: documento.listaPreco, span: "tw:col-span-2" }),
     /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Leitura, { rotulo: "Vendedor", valor: documento.vendedor, span: "tw:col-span-2" }),
     /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Leitura, { rotulo: "Emissão", valor: documento.emissao, span: "tw:col-span-2" }),
-    /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Campo, { nome: "Validade", rotulo: "Validade", className: "tw:col-span-2", children: /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Entrada, { value: campos.validade, onChange: (evento) => aoMudar({ ...campos, validade: evento.target.value }) }) }),
+    /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Campo, { nome: "Validade", rotulo: "Validade", className: "tw:col-span-2", children: /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
+      Entrada,
+      {
+        value: campos.validade,
+        className: emAberto(documento) && dataVencida(campos.validade) ? CLASSE_VENCIDA : void 0,
+        title: emAberto(documento) && dataVencida(campos.validade) ? "Validade vencida." : void 0,
+        onChange: (evento) => aoMudar({ ...campos, validade: evento.target.value })
+      }
+    ) }),
     /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Campo, { nome: "Ordem de compra", rotulo: "Ordem de compra", className: "tw:col-span-4", children: /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Entrada, { value: campos.ordemCompra, onChange: (evento) => aoMudar({ ...campos, ordemCompra: evento.target.value }) }) }),
     /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Campo, { nome: "Prazo de entrega", rotulo: "Prazo de entrega", className: "tw:col-span-4", children: /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
       Entrada,

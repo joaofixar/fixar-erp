@@ -5,16 +5,17 @@ import {
   GrupoDeAbas,
   ListaDeAbas,
   PainelDeAba
-} from "./telas-chunk-GOUZHOKH.js";
+} from "./telas-chunk-V45YJSHY.js";
 import {
   Paginacao
-} from "./telas-chunk-CZ5ICA37.js";
+} from "./telas-chunk-B5DWNWW4.js";
 import {
   Carregando,
   Grade,
   Vazio,
+  pontoDoTom,
   tomDoTexto
-} from "./telas-chunk-76HGCGTR.js";
+} from "./telas-chunk-34D73D6Y.js";
 import "./telas-chunk-NBT6AEI6.js";
 import "./telas-chunk-HZ2HN2F5.js";
 import {
@@ -30,23 +31,24 @@ import {
   registrarListaDaBusca,
   reservarAbaDoComando,
   useEdicao
-} from "./telas-chunk-FGWY4GAC.js";
-import "./telas-chunk-UBBFFL7P.js";
+} from "./telas-chunk-QRVXZRNX.js";
+import "./telas-chunk-43DEE27L.js";
 import {
   Janela,
   useJanela
-} from "./telas-chunk-K2GPNUGX.js";
+} from "./telas-chunk-UX2OE4FC.js";
 import "./telas-chunk-XOLG7Q67.js";
 import {
   Intervalo
-} from "./telas-chunk-VOBQDNRB.js";
+} from "./telas-chunk-FFVK3UP4.js";
 import {
   Escolha
-} from "./telas-chunk-NIZC5DXL.js";
+} from "./telas-chunk-RDFBY5QA.js";
 import {
   ATALHOS,
   Aviso,
   Botao,
+  Button,
   Campo,
   Entrada,
   GUARDADO,
@@ -65,7 +67,7 @@ import {
   useEscopoDaTela,
   useQuery,
   useQueryClient
-} from "./telas-chunk-JY2GZMKZ.js";
+} from "./telas-chunk-BTO64W3P.js";
 import "./telas-chunk-7CXIVOQO.js";
 import "./telas-chunk-PTGA4RXY.js";
 import "./telas-chunk-I6QYNWBF.js";
@@ -16609,15 +16611,15 @@ function Barra({ rotulo = "Ações", ladoDireito, children }) {
 
 // src/desktop/livres/registro.ts
 var TELAS_LIVRES = {
-  "/fx/etc/auditoria/": () => import("./telas-auditoria-IAJLIV7O.js"),
-  "/fx/cad/usuario/": () => import("./telas-usuario-O3JTCPLM.js")
+  "/fx/etc/auditoria/": () => import("./telas-auditoria-D5NEEGT7.js"),
+  "/fx/cad/usuario/": () => import("./telas-usuario-C6DTJMPQ.js")
 };
 var JANELAS_LIVRES = {
-  "/fx/ven/crm/": () => import("./telas-crm-LRSE7V7B.js"),
-  "/fx/ven/condicoes/": () => import("./telas-condicoes-AH2BTZER.js"),
+  "/fx/ven/crm/": () => import("./telas-crm-NPBFL6VE.js"),
+  "/fx/ven/condicoes/": () => import("./telas-condicoes-FUAFRUOL.js"),
   // As análises abrem o documento na janela do C.R.M., só para leitura (o servidor tira os botões).
-  "/fx/ven/analiseorcamento/": () => import("./telas-crm-LRSE7V7B.js").then((m) => ({ default: m.JanelaDaAnaliseDeOrcamento })),
-  "/fx/ven/analisepedido/": () => import("./telas-crm-LRSE7V7B.js").then((m) => ({ default: m.JanelaDaAnaliseDePedido }))
+  "/fx/ven/analiseorcamento/": () => import("./telas-crm-NPBFL6VE.js").then((m) => ({ default: m.JanelaDaAnaliseDeOrcamento })),
+  "/fx/ven/analisepedido/": () => import("./telas-crm-NPBFL6VE.js").then((m) => ({ default: m.JanelaDaAnaliseDePedido }))
 };
 
 // src/desktop/tela/CelulaEditavel.tsx
@@ -16951,8 +16953,42 @@ function colunaDaGrade(coluna) {
     rotulo: coluna.rotulo,
     alinhar: coluna.tipo === "numero" ? "direita" : "esquerda",
     estreita: coluna.estreita,
-    tons: coluna.tons
+    tons: coluna.tons,
+    apagarZero: coluna.tipo === "numero",
+    vence: coluna.vence
   };
+}
+function BarraDeContagem({
+  contagem: dados,
+  ativo,
+  rotuloDoAtivo,
+  aoEscolher
+}) {
+  const soma = dados.valores.reduce((total, item) => total + item.quantidade, 0);
+  const doAtivo = ativo !== "" && !dados.valores.some((item) => item.valor === ativo) ? [{ valor: ativo, rotulo: rotuloDoAtivo || ativo, quantidade: 0, tom: void 0 }] : [];
+  const itens = [{ valor: "", rotulo: "Todos", quantidade: soma, tom: void 0 }, ...dados.valores, ...doAtivo];
+  return /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { role: "toolbar", "aria-label": "Quantos em cada status", className: "tw:flex tw:shrink-0 tw:flex-wrap tw:items-center tw:gap-1.5", children: itens.map((item) => {
+    const escolhido = item.valor === ativo;
+    return /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)(
+      Button,
+      {
+        "aria-pressed": escolhido,
+        "data-fx-contagem": item.valor,
+        onClick: () => aoEscolher(escolhido && item.valor !== "" ? "" : item.valor),
+        className: cx(
+          "tw:inline-flex tw:h-7 tw:cursor-pointer tw:items-center tw:gap-1.5 tw:rounded-full tw:border tw:px-2.5 tw:text-cromado-rotulo tw:outline-none",
+          "tw:focus-visible:shadow-foco",
+          escolhido ? "tw:border-accent tw:bg-accent-soft tw:text-accent" : "tw:border-line tw:bg-paper tw:text-ink tw:hover:bg-hover"
+        ),
+        children: [
+          item.tom && /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { "aria-hidden": true, className: cx("tw:size-1.5 tw:shrink-0 tw:rounded-full", pontoDoTom(item.tom)) }),
+          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { className: "tw:font-semibold tw:tabular-nums", children: item.quantidade.toLocaleString("pt-BR") }),
+          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { children: item.rotulo })
+        ]
+      },
+      item.valor || "todos"
+    );
+  }) });
 }
 function contagem(total) {
   return total === 1 ? "1 registro" : total.toLocaleString("pt-BR") + " registros";
@@ -17447,7 +17483,12 @@ function ListaDaAba({ fonte, aba = "", naAba = false, selo, tomarFoco = true, ho
       }
     ) : void 0;
     const marcacao = coluna.marcacao && fonte.marcar ? { aoMarcar: (chave, valor) => void marcarCelula(coluna.id, chave, valor), pendentes } : void 0;
-    return [{ ...colunaDaGrade(coluna), total: coluna.total, largura: vigente.larguras[folha.id], congelada: folha.id === vigente.congelada, acoes, editor, marcacao }];
+    const destino = coluna.abreAba;
+    const aoAbrirNumero = destino !== void 0 && lista.edicao === "livre" && !aoEscolher ? (numero) => {
+      setJanela({ chave: numero, titulo: numero, aba: destino });
+      setAberta(true);
+    } : void 0;
+    return [{ ...colunaDaGrade(coluna), total: coluna.total, largura: vigente.larguras[folha.id], congelada: folha.id === vigente.congelada, acoes, editor, marcacao, aoAbrirNumero }];
   });
   const linhasDaGrade = tabela.getRowModel().rows.map((row) => ({
     chave: row.original.chave,
@@ -17549,6 +17590,23 @@ function ListaDaAba({ fonte, aba = "", naAba = false, selo, tomarFoco = true, ho
           },
           limpezas
         ),
+        lista.contagem && lista.contagem.valores.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
+          BarraDeContagem,
+          {
+            contagem: lista.contagem,
+            ativo: filtro[lista.contagem.filtro] ?? "",
+            rotuloDoAtivo: lista.filtros.find((campo) => campo.id === lista.contagem?.filtro)?.opcoes?.find((opcao) => opcao.valor === filtro[lista.contagem?.filtro ?? ""])?.rotulo ?? "",
+            aoEscolher: (valor) => {
+              const id = lista.contagem?.filtro ?? "";
+              const novo = { ...filtro };
+              if (valor === "") delete novo[id];
+              else novo[id] = valor;
+              setFiltro(novo);
+              setPagina(1);
+              setLimpezas((quantas) => quantas + 1);
+            }
+          }
+        ),
         falha && /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Aviso, { tom: "erro", children: falha }),
         erroDoArranjo && /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Aviso, { tom: "erro", children: erroDoArranjo }),
         erroDaCelula && /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Aviso, { tom: "erro", children: erroDaCelula }),
@@ -17621,7 +17679,7 @@ function ListaDaAba({ fonte, aba = "", naAba = false, selo, tomarFoco = true, ho
               rota: fonte.id,
               fonte,
               chave: janela.chave,
-              aba,
+              aba: janela.aba ?? aba,
               titulo: janela.titulo,
               aoFechar: () => setAberta(false),
               janelas

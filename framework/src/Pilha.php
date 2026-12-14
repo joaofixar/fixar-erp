@@ -74,6 +74,7 @@ final class Pilha
             vinculo: $origem->vinculo,
             ligadas: $origem->ligadas,
             marcacao: $origem->marcacao,
+            contar: $origem->contar,
         );
     }
 

@@ -41,6 +41,7 @@ final class Tela
         $linhas = array();
         $total = null;
         $totais = array();
+        $porValor = array();
         $erros = array();
         if ($contexto->banco !== null) {
             $consulta = $pedido->exportar ? $base : $sql;
@@ -56,6 +57,7 @@ final class Tela
             }
             if (!$pedido->exportar) {
                 $totais = self::totais($contexto, $definicao, $where);
+                $porValor = self::porValor($contexto, $definicao, $pedido);
             }
         }
         $csv = $pedido->exportar
@@ -70,7 +72,37 @@ final class Tela
             csv: $csv,
             total: $total,
             totais: $totais,
+            contagem: $porValor,
         );
+    }
+
+    /**
+     * Definicao::contar: quantas linhas em cada valor do filtro, com o resto do filtro aplicado
+     * (o próprio fica de fora, senão só o escolhido teria linhas). Falhar não derruba a lista.
+     *
+     * @return array<string, int>
+     */
+    private static function porValor(Contexto $contexto, Definicao $definicao, Pedido $pedido): array
+    {
+        $campo = (string) ($definicao->contar['filtro'] ?? '');
+        if ($campo === '' || !isset($definicao->filtros[$campo]) || $contexto->banco === null) {
+            return array();
+        }
+        $outros = $pedido->filtro;
+        unset($outros[$campo]);
+        $where = implode(' AND ', array_filter(array($definicao->vinculo, trim(Filtro::where($definicao, $outros))), static fn (string $parte): bool => $parte !== ''));
+        $sql = Sql::contagemPor($definicao, $where, $campo);
+        $linhas = $sql === '' ? false : $contexto->banco->consultar($sql);
+        if (!is_array($linhas)) {
+            return array();
+        }
+        $contagem = array();
+        foreach ($linhas as $linha) {
+            if (is_array($linha) && isset($linha['fx_valor']) && trim((string) $linha['fx_valor']) !== '') {
+                $contagem[trim((string) $linha['fx_valor'])] = (int) ($linha['fx_quantos'] ?? 0);
+            }
+        }
+        return $contagem;
     }
 
     /**

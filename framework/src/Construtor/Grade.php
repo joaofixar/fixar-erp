@@ -18,6 +18,7 @@ final class Grade
     private string $agrupamento = '';
     private string $ordem = '';
     private bool $filtroObrigatorio = false;
+    private array $contar = array();
     private array $marcacao = array();
 
     private function __construct(private string $origem)
@@ -128,11 +129,23 @@ final class Grade
         return $this;
     }
 
+    /**
+     * A lista mostra, acima da grade, quantos registros há em cada valor do filtro $filtro (uma
+     * coluna só, já declarada em filtro() ou filtroEscolha()), com o resto do filtro aplicado.
+     * O clique filtra por ele. $tons: o rótulo => o tom da bolinha, como os tons da coluna.
+     */
+    public function contarPor(string $filtro, array $tons = array()): self
+    {
+        $this->contar = array('filtro' => $filtro, 'tons' => $tons);
+        return $this;
+    }
+
     public function definicao(): Definicao
     {
         $definicao = Definicao::grade($this->colunas, $this->origem, $this->extra(), $this->filtros);
         $definicao->filtroObrigatorio = $this->filtroObrigatorio;
         $definicao->marcacao = $this->marcacao;
+        $definicao->contar = $this->contar;
         return $definicao;
     }
 

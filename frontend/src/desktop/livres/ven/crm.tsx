@@ -15,7 +15,7 @@ import { Carregando } from "../../componentes/Carregando";
 import { Botao } from "../../componentes/Botao";
 import { AreaDeTexto, Campo, Entrada } from "../../componentes/Campo";
 import { Escolha } from "../../componentes/Escolha";
-import { Grade, type ColunaDaGrade } from "../../componentes/Grade";
+import { dataVencida, Grade, type ColunaDaGrade } from "../../componentes/Grade";
 import { Janela } from "../../componentes/Janela";
 import { LinhaDoTempo } from "../../componentes/LinhaDoTempo";
 import { Procura } from "../../componentes/Procura";
@@ -218,12 +218,21 @@ function Etiqueta({ cor, children }: { cor: string; children: React.ReactNode })
 }
 
 // Um campo do documento, em leitura: o mesmo rótulo e controle do formulário, sem editar.
-function Leitura({ rotulo, valor, span }: { rotulo: string; valor: string; span: string }) {
+function Leitura({ rotulo, valor, span, vencida }: { rotulo: string; valor: string; span: string; vencida?: boolean }) {
   return (
     <Campo nome={rotulo} rotulo={rotulo} className={span}>
-      <Entrada readOnly value={valor} />
+      <Entrada readOnly value={valor} className={vencida ? CLASSE_VENCIDA : undefined} title={vencida ? rotulo + " vencida." : undefined} />
     </Campo>
   );
+}
+
+const CLASSE_VENCIDA = "tw:font-medium tw:text-danger";
+
+// O documento ainda corre: o orçamento antes de virar pedido ou de vencer de vez, o pedido que
+// ainda se edita. Só nele a data passada (validade, vencimento da parcela) é um alerta.
+function emAberto(documento: Documento): boolean {
+  if (documento.tipo === "orcamento") return ["Pendente", "Análise", "Aprovado"].includes(documento.status);
+  return documento.gravar?.permitido === true;
 }
 
 // O cabeçalho do documento, no arranjo largo da variante B: duas linhas de 12 colunas.
@@ -235,7 +244,7 @@ function Cabecalho({ documento }: { documento: Documento }) {
       <Leitura rotulo="Lista de preço" valor={documento.listaPreco} span="tw:col-span-2" />
       <Leitura rotulo="Vendedor" valor={documento.vendedor} span="tw:col-span-2" />
       <Leitura rotulo="Emissão" valor={documento.emissao} span="tw:col-span-2" />
-      <Leitura rotulo="Validade" valor={documento.validade} span="tw:col-span-2" />
+      <Leitura rotulo="Validade" valor={documento.validade} span="tw:col-span-2" vencida={emAberto(documento) && dataVencida(documento.validade)} />
       <Leitura rotulo="Ordem de compra" valor={documento.ordemCompra} span="tw:col-span-4" />
       <Leitura rotulo="Prazo de entrega" valor={documento.prazoEntrega} span="tw:col-span-4" />
     </div>
@@ -653,7 +662,7 @@ function GradeDeParcelas({
     coluna.id === "prazo"
       ? { ...coluna, editor: editor("prazo", "Prazo", true) }
       : coluna.id === "vencimento"
-        ? { ...coluna, editor: editor("vencimento", "Vencimento", false) }
+        ? { ...coluna, editor: editor("vencimento", "Vencimento", false), vence: emAberto(documento) }
         : coluna.id === "valor"
           ? { ...coluna, editor: editor("valor", "Valor", true), total: somaDasParcelas(parcelas) }
           : coluna,
@@ -1512,7 +1521,12 @@ function CabecalhoEditavel({
       <Leitura rotulo="Vendedor" valor={documento.vendedor} span="tw:col-span-2" />
       <Leitura rotulo="Emissão" valor={documento.emissao} span="tw:col-span-2" />
       <Campo nome="Validade" rotulo="Validade" className="tw:col-span-2">
-        <Entrada value={campos.validade} onChange={(evento) => aoMudar({ ...campos, validade: evento.target.value })} />
+        <Entrada
+          value={campos.validade}
+          className={emAberto(documento) && dataVencida(campos.validade) ? CLASSE_VENCIDA : undefined}
+          title={emAberto(documento) && dataVencida(campos.validade) ? "Validade vencida." : undefined}
+          onChange={(evento) => aoMudar({ ...campos, validade: evento.target.value })}
+        />
       </Campo>
       <Campo nome="Ordem de compra" rotulo="Ordem de compra" className="tw:col-span-4">
         <Entrada value={campos.ordemCompra} onChange={(evento) => aoMudar({ ...campos, ordemCompra: evento.target.value })} />

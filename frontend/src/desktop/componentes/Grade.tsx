@@ -5,6 +5,7 @@
 // A coluna congelada é desenhada na esquerda e não rola; a de marcar fica à esquerda dela.
 // A coluna com editor edita a célula no lugar: Esc e Tab saem, e o foco volta para a célula.
 // A coluna com marcacao desenha a célula S/N como caixa: clique ou Espaço nela chamam aoMarcar.
+import { Button } from "@ui-sdk/react/button";
 import { createParts } from "@ui-sdk/react/primitive";
 import * as React from "react";
 import { createPortal } from "react-dom";
@@ -66,6 +67,13 @@ export type ColunaDaGrade = {
   editor?: (linha: LinhaDaGrade, sair: () => void) => React.ReactNode;
   // A célula vira etiqueta com o tom do texto (o status). Texto sem tom fica como está.
   tons?: Readonly<Record<string, TomDaEtiqueta>>;
+  // Coluna de valor: zero e negativo saem em cinza, para o que tem valor saltar aos olhos.
+  apagarZero?: boolean;
+  // Coluna de data (dd/mm/aaaa) que vence: a data que já passou sai em vermelho.
+  vence?: boolean;
+  // Os números no começo de cada item da célula ("12 - Imprimir - 50.00, 13 - …") viram link
+  // que abre aquele registro. O clique no link não abre a linha.
+  aoAbrirNumero?: (numero: string) => void;
   // A célula é uma caixa: "S" marcada. pendentes: as linhas gravando, com o valor pedido.
   marcacao?: { aoMarcar: (chave: string, marcar: boolean) => void; pendentes: ReadonlyMap<string, boolean> };
 };
@@ -85,9 +93,69 @@ const TONS_DA_ETIQUETA: Record<TomDaEtiqueta, { fundo: string; ponto: string }> 
   apagado: { fundo: "tw:bg-hover tw:text-muted tw:line-through", ponto: "tw:bg-line-strong" },
 };
 
+/** A classe da bolinha do tom (a mesma da etiqueta), para quem desenha o tom fora da grade. */
+export function pontoDoTom(tom: TomDaEtiqueta): string {
+  return TONS_DA_ETIQUETA[tom].ponto;
+}
+
 export function tomDoTexto(tons: Readonly<Record<string, TomDaEtiqueta>> | undefined, texto: string): TomDaEtiqueta | null {
   if (!tons) return null;
-  return tons[texto.trim().toLocaleLowerCase("pt-BR")] ?? null;
+  const chave = texto.trim().toLocaleLowerCase("pt-BR");
+  // "Negado - sem margem": o status vem antes do traço, com o detalhe depois.
+  return tons[chave] ?? tons[chave.split(" - ")[0] ?? ""] ?? null;
+}
+
+// O número como a grade mostra (1.234,56, -5, 0,00). null: não é número.
+function numeroDaCelula(texto: string): number | null {
+  const limpo = texto.trim().replace(/\./g, "").replace(",", ".");
+  if (!/^-?\d+(\.\d+)?$/.test(limpo)) return null;
+  return Number(limpo);
+}
+
+// A data dd/mm/aaaa (ou aaaa-mm-dd) já passou: antes de hoje, pelo relógio de quem olha.
+export function dataVencida(texto: string, hoje = new Date()): boolean {
+  const br = /^(\d{2})\/(\d{2})\/(\d{4})/.exec(texto.trim());
+  const iso = /^(\d{4})-(\d{2})-(\d{2})/.exec(texto.trim());
+  const [ano, mes, dia] = br ? [br[3], br[2], br[1]] : iso ? [iso[1], iso[2], iso[3]] : [];
+  if (!ano || !mes || !dia) return false;
+  const data = new Date(Number(ano), Number(mes) - 1, Number(dia));
+  const inicioDeHoje = new Date(hoje.getFullYear(), hoje.getMonth(), hoje.getDate());
+  return data.getTime() < inicioDeHoje.getTime();
+}
+
+// Os itens da célula com o número de cada um em link (a coluna Pedidos do orçamento).
+function ComNumerosEmLink({ texto, aoAbrir }: { texto: string; aoAbrir: (numero: string) => void }) {
+  const itens = texto.split(", ");
+  return (
+    <>
+      {itens.map((item, indice) => {
+        const achado = /^(\d+)(.*)$/s.exec(item);
+        return (
+          <React.Fragment key={indice}>
+            {indice > 0 && ", "}
+            {achado?.[1] ? (
+              <>
+                <Button
+                  data-fx-abre={achado[1]}
+                  className="tw:cursor-pointer tw:font-medium tw:text-accent tw:underline-offset-2 tw:hover:underline"
+                  onClick={(evento) => {
+                    evento.stopPropagation();
+                    aoAbrir(achado[1] ?? "");
+                  }}
+                  onKeyDown={(evento) => evento.stopPropagation()}
+                >
+                  {achado[1]}
+                </Button>
+                {achado[2]}
+              </>
+            ) : (
+              item
+            )}
+          </React.Fragment>
+        );
+      })}
+    </>
+  );
 }
 
 export function EtiquetaDeStatus({ tom, children }: { tom: TomDaEtiqueta; children: React.ReactNode }) {
@@ -842,6 +910,8 @@ export function Grade({
                     "tw:border-b tw:border-grid-line tw:p-(--fx-celula) tw:outline-none tw:group-hover:bg-hover",
                     "tw:focus-visible:bg-selected-cell tw:focus-visible:shadow-celula",
                     ALINHAR[coluna.alinhar ?? "esquerda"],
+                    coluna.apagarZero && (numeroDaCelula(linha.celulas[posicao] ?? "") ?? 1) <= 0 && "tw:text-muted",
+                    coluna.vence && dataVencida(linha.celulas[posicao] ?? "") && "tw:font-medium tw:text-danger",
                     coluna.estreita && px === undefined && "tw:whitespace-nowrap",
                     temLargura && px === undefined && !coluna.estreita && "tw:w-full",
                     px !== undefined && "tw:overflow-hidden",
@@ -869,6 +939,8 @@ export function Grade({
                     </span>
                   ) : coluna.tons && tomDoTexto(coluna.tons, linha.celulas[posicao] ?? "") ? (
                     <EtiquetaDeStatus tom={tomDoTexto(coluna.tons, linha.celulas[posicao] ?? "") ?? "neutro"}>{linha.celulas[posicao]}</EtiquetaDeStatus>
+                  ) : coluna.aoAbrirNumero && (linha.celulas[posicao] ?? "") !== "" ? (
+                    <ComNumerosEmLink texto={linha.celulas[posicao] ?? ""} aoAbrir={coluna.aoAbrirNumero} />
                   ) : (
                     (linha.celulas[posicao] ?? "")
                   )}

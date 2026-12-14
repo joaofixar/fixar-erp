@@ -1,6 +1,7 @@
 /* Gerado de frontend/src/telas.tsx por construir.mjs. Não editar aqui:
    mudar a fonte e rodar npm run build em frontend. */
 import {
+  Button,
   Icone,
   createParts,
   cx,
@@ -8,7 +9,7 @@ import {
   require_jsx_runtime,
   require_react,
   require_react_dom
-} from "./telas-chunk-JY2GZMKZ.js";
+} from "./telas-chunk-BTO64W3P.js";
 import {
   isRTL
 } from "./telas-chunk-PTGA4RXY.js";
@@ -350,9 +351,52 @@ var TONS_DA_ETIQUETA = {
   neutro: { fundo: "tw:bg-hover tw:text-ink", ponto: "tw:bg-muted" },
   apagado: { fundo: "tw:bg-hover tw:text-muted tw:line-through", ponto: "tw:bg-line-strong" }
 };
+function pontoDoTom(tom) {
+  return TONS_DA_ETIQUETA[tom].ponto;
+}
 function tomDoTexto(tons, texto) {
   if (!tons) return null;
-  return tons[texto.trim().toLocaleLowerCase("pt-BR")] ?? null;
+  const chave = texto.trim().toLocaleLowerCase("pt-BR");
+  return tons[chave] ?? tons[chave.split(" - ")[0] ?? ""] ?? null;
+}
+function numeroDaCelula(texto) {
+  const limpo = texto.trim().replace(/\./g, "").replace(",", ".");
+  if (!/^-?\d+(\.\d+)?$/.test(limpo)) return null;
+  return Number(limpo);
+}
+function dataVencida(texto, hoje = /* @__PURE__ */ new Date()) {
+  const br = /^(\d{2})\/(\d{2})\/(\d{4})/.exec(texto.trim());
+  const iso = /^(\d{4})-(\d{2})-(\d{2})/.exec(texto.trim());
+  const [ano, mes, dia] = br ? [br[3], br[2], br[1]] : iso ? [iso[1], iso[2], iso[3]] : [];
+  if (!ano || !mes || !dia) return false;
+  const data = new Date(Number(ano), Number(mes) - 1, Number(dia));
+  const inicioDeHoje = new Date(hoje.getFullYear(), hoje.getMonth(), hoje.getDate());
+  return data.getTime() < inicioDeHoje.getTime();
+}
+function ComNumerosEmLink({ texto, aoAbrir }) {
+  const itens = texto.split(", ");
+  return /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(import_jsx_runtime2.Fragment, { children: itens.map((item, indice) => {
+    const achado = /^(\d+)(.*)$/s.exec(item);
+    return /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)(React.Fragment, { children: [
+      indice > 0 && ", ",
+      achado?.[1] ? /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)(import_jsx_runtime2.Fragment, { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
+          Button,
+          {
+            "data-fx-abre": achado[1],
+            className: "tw:cursor-pointer tw:font-medium tw:text-accent tw:underline-offset-2 tw:hover:underline",
+            onClick: (evento) => {
+              evento.stopPropagation();
+              aoAbrir(achado[1] ?? "");
+            },
+            onKeyDown: (evento) => evento.stopPropagation(),
+            children: achado[1]
+          }
+        ),
+        achado[2]
+      ] }) : item
+    ] }, indice);
+  }) });
 }
 function EtiquetaDeStatus({ tom, children }) {
   const cores = TONS_DA_ETIQUETA[tom];
@@ -1013,6 +1057,8 @@ function Grade({
                             "tw:border-b tw:border-grid-line tw:p-(--fx-celula) tw:outline-none tw:group-hover:bg-hover",
                             "tw:focus-visible:bg-selected-cell tw:focus-visible:shadow-celula",
                             ALINHAR[coluna.alinhar ?? "esquerda"],
+                            coluna.apagarZero && (numeroDaCelula(linha.celulas[posicao] ?? "") ?? 1) <= 0 && "tw:text-muted",
+                            coluna.vence && dataVencida(linha.celulas[posicao] ?? "") && "tw:font-medium tw:text-danger",
                             coluna.estreita && px === void 0 && "tw:whitespace-nowrap",
                             temLargura && px === void 0 && !coluna.estreita && "tw:w-full",
                             px !== void 0 && "tw:overflow-hidden",
@@ -1038,7 +1084,7 @@ function Grade({
                                 aoMudar: () => void 0
                               }
                             ) })
-                          ) : coluna.tons && tomDoTexto(coluna.tons, linha.celulas[posicao] ?? "") ? /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(EtiquetaDeStatus, { tom: tomDoTexto(coluna.tons, linha.celulas[posicao] ?? "") ?? "neutro", children: linha.celulas[posicao] }) : linha.celulas[posicao] ?? ""
+                          ) : coluna.tons && tomDoTexto(coluna.tons, linha.celulas[posicao] ?? "") ? /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(EtiquetaDeStatus, { tom: tomDoTexto(coluna.tons, linha.celulas[posicao] ?? "") ?? "neutro", children: linha.celulas[posicao] }) : coluna.aoAbrirNumero && (linha.celulas[posicao] ?? "") !== "" ? /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(ComNumerosEmLink, { texto: linha.celulas[posicao] ?? "", aoAbrir: coluna.aoAbrirNumero }) : linha.celulas[posicao] ?? ""
                         },
                         coluna.id
                       );
@@ -1108,7 +1154,9 @@ function Vazio({ titulo, texto, children }) {
 
 export {
   Carregando,
+  pontoDoTom,
   tomDoTexto,
+  dataVencida,
   Grade,
   Vazio
 };

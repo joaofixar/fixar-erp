@@ -79,7 +79,8 @@ final class Grade implements Parte
             // (ven001/grid.php:38-46). Não há C031 que a esconda.
             ->coluna("FORMAT(T003A_Valor_Total_Reforma, 2, 'de_DE') as TotalRT", 'Total RT', array('tipo' => 'numero', 'estreita' => true))
             ->coluna(self::statusDoOrcamento(), 'Status', array('estreita' => true, 'tons' => self::TONS_DO_ORCAMENTO))
-            ->coluna(self::pedidosDoOrcamento(), 'Pedidos')
+            // O número de cada pedido abre o pedido na janela, sem trocar de aba.
+            ->coluna(self::pedidosDoOrcamento(), 'Pedidos', array('abreAba' => 'pedidos'))
             ->coluna(self::notasDoOrcamento(), 'NF', array('estreita' => true))
             ->coluna(self::contatoDoOrcamento(), 'Contato')
             ->coluna('Vendedor.C007_Primeiro_Nome as Vendedor', 'Vendedor')
@@ -89,6 +90,8 @@ final class Grade implements Parte
             ->filtro('Vendedor.C007_Primeiro_Nome', 'Vendedor')
             ->filtroEscolha('T003_Flag_Status_Orcamento', 'Status', Documentos::STATUS_ORCAMENTO, 'Todos')
             ->filtro('T003_Data_Emissao', 'Emissão', 'data')
+            // "12 em Análise" acima da lista; o clique filtra pelo status.
+            ->contarPor('T003_Flag_Status_Orcamento', self::TONS_DO_ORCAMENTO)
             ->definicao();
     }
 
@@ -120,6 +123,7 @@ final class Grade implements Parte
             ->filtro('Vendedor.C007_Primeiro_Nome', 'Vendedor')
             ->filtro('T005_Nome_Status', 'Status')
             ->filtro('T005_Data_Emissao', 'Emissão', 'data')
+            ->contarPor('T005_Nome_Status', self::TONS_DO_PEDIDO)
             ->definicao();
     }
 

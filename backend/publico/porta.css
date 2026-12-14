@@ -370,6 +370,9 @@
   .tw\:h-6 {
     height: calc(var(--tw-spacing) * 6);
   }
+  .tw\:h-7 {
+    height: calc(var(--tw-spacing) * 7);
+  }
   .tw\:h-60 {
     height: calc(var(--tw-spacing) * 60);
   }
@@ -1121,6 +1124,9 @@
   }
   .tw\:line-through {
     text-decoration-line: line-through;
+  }
+  .tw\:underline-offset-2 {
+    text-underline-offset: 2px;
   }
   .tw\:underline-offset-3 {
     text-underline-offset: 3px;

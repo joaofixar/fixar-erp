@@ -26,6 +26,9 @@ final class Definicao
         // Grade: a coluna de marcação (Construtor\Grade::marcacao, Servico\Marcacao), com 'valorPai'
         // quando a lista é servida como filha.
         public array $marcacao = array(),
+        // Grade: a contagem por valor de um filtro (Construtor\Grade::contarPor): array('filtro' =>
+        // a chave do filtro, 'tons' => texto => tom). A lista mostra quantos há em cada valor.
+        public array $contar = array(),
     ) {
     }
 
