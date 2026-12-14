@@ -39,6 +39,8 @@ final class Tela extends Base
             'notas' => array('rotulo' => 'Notas Recebidas', 'tela' => 'est/notasdofornecedor', 'coluna' => 'T013_D024_Id'),
             'cotacoes' => array('rotulo' => 'Cotações', 'tela' => 'est/cotacoesdofornecedor', 'coluna' => 'T218_D024_Id'),
             'produtosdascotacoes' => array('rotulo' => 'Produtos das cotações', 'tela' => 'est/produtosdascotacoesdofornecedor', 'coluna' => 'T218_D024_Id'),
+            'ordens' => array('rotulo' => 'Ordens', 'tela' => 'est/ordensdofornecedor', 'coluna' => 'T224_D024_Id'),
+            'produtosdasordens' => array('rotulo' => 'Produtos das ordens', 'tela' => 'est/produtosdasordensdofornecedor', 'coluna' => 'T224_D024_Id'),
             'conhecimentos' => array('rotulo' => 'Conhecimentos', 'tela' => 'est/conhecimentosdofornecedor', 'coluna' => 'T084_D024_Id'),
         );
     }
@@ -47,6 +49,7 @@ final class Tela extends Base
     {
         return array(
             'cotacoes' => array('rotulo' => 'Cotação Compra', 'tela' => 'est/cotacoes'),
+            'ordens' => array('rotulo' => 'Ordem Compra', 'tela' => 'est/ordens'),
             'notas' => array('rotulo' => 'Notas Fiscais Recebidas', 'tela' => 'est/notasrecebidas'),
             'conhecimentos' => array('rotulo' => 'Conhecimentos', 'tela' => 'est/conhecimentos'),
         );
