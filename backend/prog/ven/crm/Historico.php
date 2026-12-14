@@ -119,9 +119,18 @@ final class Historico
         return array_map(static fn (array $linha): array => array(
             'quando' => (string) ($linha['quando'] ?? ''),
             'quem' => (string) ($linha['quem'] ?? ''),
-            'texto' => self::semHtml((string) ($linha['texto'] ?? '')),
+            'texto' => self::resumo(self::semHtml((string) ($linha['texto'] ?? ''))),
             'usuario' => (int) ($linha['usuario'] ?? 0),
         ), $linhas);
+    }
+
+    /**
+     * O verificaAlcadaNovo do legado (VEN001.php:11714) grava, a cada conferência dentro da alçada,
+     * o motivo com todas as regras da faixa. Na linha do tempo basta o resultado.
+     */
+    private static function resumo(string $texto): string
+    {
+        return str_starts_with($texto, 'Motivo não caiu na liberação') ? 'Dentro da alçada' : $texto;
     }
 
     /** O legado grava a descrição com <b> e entidades; a linha do tempo mostra texto. */

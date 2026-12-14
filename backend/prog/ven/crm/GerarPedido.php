@@ -81,7 +81,7 @@ final class GerarPedido
         }
 
         $banco->iniciar();
-        $idPedido = $banco->executar(self::insertPedido($cabecalho, $chave));
+        $idPedido = $banco->executar(self::insertPedido($contexto, $cabecalho, $chave));
         if ($idPedido === false) {
             $banco->desfazer();
             return Apoio::geral(Apoio::FALHA);
@@ -96,7 +96,7 @@ final class GerarPedido
             return Apoio::geral(trim($texto) . ' Por favor conclua o cadastro dos itens acima.');
         }
 
-        $passos = array();
+        $passos = array(self::insertCabecalhoA($idPedido, $chave));
         $numero = 1;
         foreach ($copiar as $item) {
             $passos = array_merge($passos, self::insertItem($item, $idPedido, $numero, $contexto->empresa));
@@ -153,8 +153,8 @@ final class GerarPedido
             . ' T003_Valor_Desconto, T003_Valor_Total_Produtos_Sem_Desconto, T003_Flag_Frete,'
             . ' T003_D022_Id, T003_Nome_Transportadora, T003_D036_Id, T003_D027_Id,'
             . ' T003_Validade_Proposta, T003_Prazo_Entrega, T003_Data_Emissao,'
-            . ' D024_Flag_Pre_Cadastro, D024_Flag_Transporta_Diferentes_UF'
-            . ' FROM T003 LEFT JOIN D024 ON D024_Id = T003_D024_Id'
+            . ' D024_Flag_Pre_Cadastro, D024_Flag_Transporta_Diferentes_UF, D024_Flag_Revenda_Consumidor, D020_D022_Id'
+            . ' FROM T003 LEFT JOIN D024 ON D024_Id = T003_D024_Id LEFT JOIN D020 ON D020_Id = D024_D020_Id'
             . ' WHERE T003_Id = ' . $id . ' AND T003_C004_Id = ' . $contexto->empresa
         );
         if ($linhas === false) {
@@ -425,41 +425,134 @@ final class GerarPedido
         return 'UF ' . $faturamento . ' da transportadora é diferente da UF ' . $entrega . ' do cliente, favor verificar.';
     }
 
-    /** @param array<string, mixed> $cabecalho */
-    private static function insertPedido(array $cabecalho, string $orcamento): string
+    /**
+     * O cabeçalho que o legado copia do orçamento (VEN001.php:2185), T005 => expressão sobre
+     * T003/T003A. NF-e, comissão e expedição leem estas colunas do pedido. O que vem do cliente
+     * (D024/D020) vai como valor, lido antes: o gatilho da T005 grava na D024.
+     */
+    private const COPIA_CABECALHO = array(
+        'T005_D013_Id' => 'T003_D013_Id',
+        'T005_D024_Id' => 'T003_D024_Id',
+        'T005_D021_Id' => 'T003_D021_Id',
+        'T005_C004_Id' => 'T003_C004_Id',
+        'T005_D006_Id' => 'T003_D006_Id',
+        'T005_C007_Id' => 'T003_C007_Id',
+        'T005_C007_Id_Vendedor_Interno' => 'T003_C007_Id_Vendedor_Interno',
+        'T005_C007_Id_Vendedor_Externo' => 'T003_C007_Id_Vendedor_Externo',
+        'T005_Ordem_Compra' => 'T003_Ordem_Compra',
+        'T005_Observacao' => 'T003_Observacao',
+        'T005_Observacao_Comercial' => 'T003_Observacao_Comercial',
+        'T005_Observacao_Nota_Fiscal' => "''",
+        'T005_Flag_ACP' => 'T003_Flag_Acp',
+        'T005_Data_Emissao' => 'CURDATE()',
+        'T005_Hora_Emissao' => 'CURTIME()',
+        'T005_Flag_Situacao' => "'1'",
+        'T005_D022_Id' => 'T003_D022_Id',
+        'T005_Nome_Transportadora' => 'T003_Nome_Transportadora',
+        'T005_Observacao_Pagamento' => 'T003_Observacao_Pagamento',
+        'T005_Pgto_Parcelas' => 'T003_Pgto_Parcelas',
+        'T005_Pgto_Primeiro_Vcto_Tipo' => 'T003_Pgto_Primeiro_Vcto_Tipo',
+        'T005_Pgto_Primeiro_Vcto_Valor' => 'T003_Pgto_Primeiro_Vcto_Valor',
+        'T005_Pgto_Dias_Vcto_Tipo' => 'T003_Pgto_Dias_Vcto_Tipo',
+        'T005_Pgto_Dias_Vcto_Valor' => 'T003_Pgto_Dias_Vcto_Valor',
+        'T005_Pgto_Portador' => 'T003_Pgto_Portador',
+        'T005_Pgto_Data' => 'T003_Pgto_Data',
+        'T005_Pgto_C007_Id' => 'T003_Pgto_C007_Id',
+        'T005_D116_Id' => 'T003_D116_Id',
+        'T005_Liberou_Alcada_C007_Id' => 'T003_Liberou_Alcada_C007_Id',
+        'T005_Liberou_Alcada_Data' => 'T003_Liberou_Alcada_Data',
+        'T005_Liberou_Alcada_IPV' => 'T003_Liberou_Alcada_IPV',
+        'T005_Liberou_Alcada_Valor_Total' => 'T003_Liberou_Alcada_Valor_Total',
+        'T005_Liberou_Alcada_Prazo_Medio' => 'T003_Liberou_Alcada_Prazo_Medio',
+        'T005_Liberou_Alcada_Desconto' => 'T003_Liberou_Alcada_Desconto',
+        'T005_ST_ICMS_Interno' => 'T003_ST_ICMS_Interno',
+        'T005_ICMS_Inter_Estadual' => 'T003_ICMS_Inter_Estadual',
+        'T005_Flag_Frete' => 'T003_Flag_Frete',
+        'T005_Flag_Lista_Preco' => 'T003_Flag_Lista_Preco',
+        'T005_Valor_Frete' => 'T003_Valor_Frete',
+        'T005_Valor_Frete_Calculado' => 'T003_Valor_Frete_Calculado',
+        'T005_Flag_Expedicao' => 'T003_Flag_Expedicao',
+        'T005_Percentual_Comissao' => 'T003_Percentual_Comissao',
+        'T005_Valor_Total_Comissao' => 'T003_Valor_Total_Comissao',
+        'T005_Percentual_Comissao_Representante' => 'T003_Percentual_Comissao_Representante',
+        'T005_Valor_Comissao_Representante' => 'T003_Valor_Comissao_Representante',
+        'T005_Percentual_Comissao_Externo' => 'T003_Percentual_Comissao_Externo',
+        'T005_Valor_Total_Comissao_Externo' => 'T003_Valor_Total_Comissao_Externo',
+        'T005_Percentual_Comissao_Usuario' => 'T003_Percentual_Comissao_Usuario',
+        'T005_Valor_Total_Comissao_Usuario' => 'T003_Valor_Total_Comissao_Usuario',
+        'T005_Percentual_Comissao_Manual' => 'T003_Percentual_Comissao_Manual',
+        'T005_Valor_Desconto' => 'T003_Valor_Desconto',
+        'T005_Valor_Desconto_Manual' => 'T003_Valor_Desconto_Manual',
+        'T005_Flag_Almoxarifado' => "'N'",
+        'T005_Total_Cubagem' => 'T003_Total_Cubagem',
+        'T005_Flag_Destino_Produto' => 'T003_Flag_Destino_Produto',
+        'T005_D036_Id' => 'T003_D036_Id',
+        'T005_D148_Id_Entrega' => 'T003_D148_Id_Entrega',
+        'T005_D148_Id_Cobranca' => 'T003_D148_Id_Cobranca',
+        // VEN001.php:2176: orçamento sem parcela gravada (T089) vale 1, porque a parcela do pedido passa por análise.
+        'T005_Flag_Status_Liberacao' => "IF(EXISTS(SELECT 1 FROM T089 WHERE T089_T003_Id = T003_Id), T003_Flag_Status_Liberacao, '1')",
+        'T005_Cliente_Area' => 'T003_Cliente_Area',
+        'T005_Casas_Decimais_Preco' => 'T003_Casas_Decimais_Preco',
+        'T005_Data_Entrega' => 'T003A_Data_Entrega',
+        'T005_C004_Id_Estoque' => 'T003_C004_Id_Estoque',
+        'T005_Valor_Despesas_Acessorias' => 'T003_Valor_Despesas_Acessorias',
+        'T005_D027_Id' => 'T003_D027_Id',
+        'T005_Flag_Frete_Primeira_Parcela' => 'T003_Flag_Frete_Primeira_Parcela',
+        'T005_Flag_ST_Primeira_Parcela' => 'T003_Flag_ST_Primeira_Parcela',
+        'T005_T134_Id' => 'T003_T134_Id',
+        'T005_Flag_IPI_Primeira_Parcela' => 'T003_Flag_IPI_Primeira_Parcela',
+        'T005_Pgto_Primeiro_Vcto_Valor_Data' => 'T003_Pgto_Primeiro_Vcto_Valor_Data',
+        'T005_Validade_Proposta' => 'T003_Validade_Proposta',
+        'T005_Valor_Total' => 'T003_Valor_Total',
+        'T005_Valor_Total_Produtos' => 'T003_Valor_Total_Produtos',
+        'T005_Valor_Total_Produtos_Sem_Desconto' => 'T003_Valor_Total_Produtos_Sem_Desconto',
+    );
+
+    /** Os totais da reforma e o frete do cabeçalho estendido (VEN001.php:2345), T005A => T003A. */
+    private const COPIA_CABECALHO_A = array(
+        'Flag_Ratear_Frete_Custo' => "'N'", 'Liberou_Alcada_Frete' => '0', 'Flag_Conversao_Unidade' => "'N'",
+        'D148_Id_Redespacho' => null, 'Valor_Total_Base_CBS_IBS' => '0', 'Valor_Total_CBS' => '0',
+        'Valor_Total_IBS_Municipal' => '0', 'Valor_Total_IBS_UF' => '0', 'Valor_Total_IBS' => '0',
+        'Valor_Total_Diferimento_CBS' => '0', 'Valor_Total_Diferimento_IBS_UF' => '0',
+        'Valor_Total_Diferimento_IBS_Municipal' => '0', 'Valor_Total_Reforma' => '0',
+    );
+
+    /**
+     * O pedido nasce do orçamento no próprio banco (INSERT … SELECT): o modo estrito não vê texto
+     * vazio em coluna numérica e o que o orçamento não tem fica no padrão da coluna.
+     *
+     * @param array<string, mixed> $cabecalho
+     */
+    private static function insertPedido(Contexto $contexto, array $cabecalho, string $orcamento): string
     {
-        // VEN001.php:2185. Flag_Status 0 é Pendente (2274). O nome gravado é o que a lista lê.
         $colunas = array(
-            'T005_T003_Id' => $orcamento,
-            'T005_D024_Id' => self::numero($cabecalho['T003_D024_Id'] ?? ''),
-            'T005_C004_Id' => self::numero($cabecalho['T003_C004_Id'] ?? ''),
-            'T005_D006_Id' => self::numero($cabecalho['T003_D006_Id'] ?? ''),
-            'T005_C007_Id' => self::numero($cabecalho['T003_C007_Id'] ?? ''),
-            'T005_C007_Id_Vendedor_Interno' => self::numero($cabecalho['T003_C007_Id_Vendedor_Interno'] ?? ''),
-            'T005_Ordem_Compra' => Apoio::texto((string) ($cabecalho['T003_Ordem_Compra'] ?? '')),
-            'T005_Observacao' => Apoio::texto((string) ($cabecalho['T003_Observacao'] ?? '')),
-            'T005_Flag_ACP' => Apoio::texto((string) ($cabecalho['T003_Flag_Acp'] ?? '')),
-            'T005_Flag_Status' => Apoio::texto('0'),
-            'T005_Nome_Status' => Apoio::texto('Pendente'),
-            'T005_Data_Emissao' => 'CURDATE()',
-            'T005_Flag_Lista_Preco' => Apoio::texto((string) ($cabecalho['T003_Flag_Lista_Preco'] ?? '')),
-            'T005_Valor_Frete' => self::numero($cabecalho['T003_Valor_Frete'] ?? '0'),
-            'T005_Flag_Frete' => Apoio::texto((string) ($cabecalho['T003_Flag_Frete'] ?? '')),
-            'T005_D022_Id' => self::idOuNulo($cabecalho['T003_D022_Id'] ?? ''),
-            'T005_Nome_Transportadora' => Apoio::texto((string) ($cabecalho['T003_Nome_Transportadora'] ?? '')),
-            'T005_D036_Id' => self::idOuNulo($cabecalho['T003_D036_Id'] ?? ''),
-            'T005_D027_Id' => self::idOuNulo($cabecalho['T003_D027_Id'] ?? ''),
-            'T005_Validade_Proposta' => Apoio::texto((string) ($cabecalho['T003_Validade_Proposta'] ?? '')),
+            'T005_T003_Id' => 'T003_Id',
+            // VEN001.php:2274. Flag_Status 0 é Pendente; o nome gravado é o que a lista lê.
+            'T005_Flag_Status' => "'0'",
+            'T005_Nome_Status' => "'Pendente'",
             // T005_Prazo_Entrega é DATE e o do orçamento é texto livre: data válida passa, o resto vira NULL.
             'T005_Prazo_Entrega' => Cabecalho::dataDoPedido((string) ($cabecalho['T003_Prazo_Entrega'] ?? '')) ?? 'NULL',
-            'T005_Valor_Total' => self::numero($cabecalho['T003_Valor_Total'] ?? '0'),
-            'T005_Valor_Total_Produtos' => self::numero($cabecalho['T003_Valor_Total_Produtos'] ?? '0'),
-            'T005_Valor_Desconto' => self::numero($cabecalho['T003_Valor_Desconto'] ?? '0'),
-            'T005_Valor_Total_Produtos_Sem_Desconto' => self::numero($cabecalho['T003_Valor_Total_Produtos_Sem_Desconto'] ?? '0'),
+            'T005_Flag_Totalizar_Peso' => $contexto->configuracao('totalizarPesoVenda') === 'S' ? "'S'" : "'N'",
             // NOT NULL sem padrão: o legado conta com o modo não estrito, que grava 0.
             'T005_C007_Id_Embalagem' => '0',
-        );
-        return 'INSERT INTO T005 (' . implode(', ', array_keys($colunas)) . ') VALUES (' . implode(', ', array_values($colunas)) . ')';
+            'T005_Flag_Revenda_Consumidor' => Apoio::texto((string) ($cabecalho['D024_Flag_Revenda_Consumidor'] ?? '')),
+            'T005_D022_Id_Default' => self::numero($cabecalho['D020_D022_Id'] ?? ''),
+        ) + self::COPIA_CABECALHO;
+        return 'INSERT INTO T005 (' . implode(', ', array_keys($colunas)) . ') SELECT ' . implode(', ', array_values($colunas))
+            . ' FROM T003 LEFT JOIN T003A ON T003A_T003_Id = T003_Id'
+            . ' WHERE T003_Id = ' . $orcamento . ' AND T003_C004_Id = ' . (int) $contexto->empresa;
+    }
+
+    private static function insertCabecalhoA(string $pedido, string $orcamento): string
+    {
+        $colunas = array('T005A_T005_Id');
+        $valores = array($pedido);
+        foreach (self::COPIA_CABECALHO_A as $sufixo => $vazio) {
+            $colunas[] = 'T005A_' . $sufixo;
+            $valores[] = $vazio === null ? 'T003A_' . $sufixo : 'IFNULL(T003A_' . $sufixo . ', ' . $vazio . ')';
+        }
+        return 'INSERT INTO T005A (' . implode(', ', $colunas) . ') SELECT ' . implode(', ', $valores)
+            . ' FROM T003 LEFT JOIN T003A ON T003A_T003_Id = T003_Id WHERE T003_Id = ' . $orcamento;
     }
 
     /**

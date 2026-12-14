@@ -521,8 +521,13 @@ $sql = implode("\n", $banco->passos);
 exigir(($gerou['ok'] ?? false) === true && ($gerou['chave'] ?? '') === '77', 'gerar devolve o pedido: ' . json_encode($gerou));
 exigir(str_contains($sql, 'INSERT INTO T005') && str_contains($sql, 'T005_T003_Id') && str_contains($sql, '40') && str_contains($sql, 'T005_C004_Id') && str_contains($sql, 'T005_D024_Id'), 'o pedido liga o orcamento, a empresa e o cliente');
 $insertT005 = (string) current(array_filter($banco->passos, static fn (string $p): bool => str_starts_with($p, 'INSERT INTO T005 ')));
-exigir(str_contains($insertT005, 'T005_C007_Id_Embalagem') && preg_match("/T005_Prazo_Entrega.*VALUES/", $insertT005) === 1, 'o pedido preenche a coluna obrigatoria sem padrao (modo estrito): ' . $insertT005);
-exigir(str_contains($sql, "T005_Flag_Status") && str_contains($sql, "'0'") && str_contains($sql, 'Pendente') && str_contains($sql, 'OC-1') && str_contains($sql, 'Galpao'), 'nasce Pendente e copia o cabecalho comercial');
+exigir(str_contains($insertT005, 'T005_C007_Id_Embalagem') && preg_match("/T005_Prazo_Entrega.*SELECT T003_Id, '0', 'Pendente', NULL/", $insertT005) === 1, 'o pedido preenche a coluna obrigatoria sem padrao (modo estrito): ' . $insertT005);
+exigir(str_ends_with($insertT005, 'FROM T003 LEFT JOIN T003A ON T003A_T003_Id = T003_Id WHERE T003_Id = 40 AND T003_C004_Id = 3') && !str_contains($insertT005, 'JOIN D024'), 'o cabecalho vem da T003, sem a D024 no INSERT (o gatilho da T005 grava nela): ' . $insertT005);
+// O que o legado copia e a NF-e lê: destino (regra de CFOP), endereços, comissão, alçada liberada.
+foreach (array('T005_Flag_Destino_Produto', 'T005_D148_Id_Entrega', 'T005_D148_Id_Cobranca', 'T005_Percentual_Comissao', 'T005_Liberou_Alcada_C007_Id', 'T005_C007_Id_Vendedor_Externo', 'T005_Ordem_Compra') as $coluna) {
+    exigir(str_contains($insertT005, $coluna), 'o pedido copia ' . $coluna);
+}
+exigir(str_contains($sql, 'INSERT INTO T005A (T005A_T005_Id') && str_contains($sql, 'SELECT 77, IFNULL(T003A_Flag_Ratear_Frete_Custo'), 'o cabecalho estendido do pedido: ' . $sql);
 exigir(str_contains($sql, 'INSERT INTO T006 (T006_T005_Id, T006_T004_Id') && str_contains($sql, 'SELECT 77, T004_Id') && str_contains($sql, 'FROM T004 LEFT JOIN T004A ON T004A_T004_Id = T004_Id LEFT JOIN D005 ON D005_Id = T004_D005_Id WHERE T004_Id = 1'), 'o item confirmado entra no pedido copiado da T004: ' . $sql);
 // A alçada do legado divide pelo preço original (VEN002::calculaPercentualDescontoPedido): sem ele, Fatal no PHP 8.
 exigir(str_contains($sql, 'IF(T004_Valor_Preco_Original > 0, T004_Valor_Preco_Original, T004_Valor_Preco_Sem_Desconto_Unitario)') && str_contains($sql, 'T006_Valor_Preco_Sem_Desconto_Unitario') && str_contains($sql, 'T006_Aliquota_ICMS'), 'o item leva o preco original e os impostos do orcamento');
@@ -759,11 +764,12 @@ $banco = (new BancoFalso())
     ->quando('FROM T004', array())
     ->quando('FROM T178', array(
         array('quando' => '2026-12-06 09:00:00', 'quem' => 'ANA', 'texto' => 'Gerou o <b>pedido</b> &amp; seguiu'),
+        array('quando' => '2026-12-05 11:00:00', 'quem' => 'ANA', 'texto' => 'Motivo não caiu na liberação (Alçadas): <br /><br />A forma de pagamento se enquadra em 4 parcela(s). REGRAS: DE R$ 0,01 ATÉ 5.000,00'),
         array('quando' => '2026-12-05 09:00:00', 'quem' => 'ANA', 'texto' => 'Pediu aprovação'),
     ));
 [$status, $documento] = pedirJson('ven', 'crm', 'consulta/documento', 'tipo=orcamento&id=40', permissoes: array(14), banco: $banco);
 $textos = array_map(static fn (array $e): string => $e['quem'] . ': ' . $e['texto'], $documento['historico'] ?? array());
-exigir($textos === array('ANA: Gerou o pedido & seguiu', 'JHON: Aprovou na análise comercial', 'ANA: Pediu aprovação'), 'a aprovacao entra no historico entre as linhas da T178, sem HTML: ' . json_encode($textos));
+exigir($textos === array('ANA: Gerou o pedido & seguiu', 'ANA: Dentro da alçada', 'JHON: Aprovou na análise comercial', 'ANA: Pediu aprovação'), 'a aprovacao entra no historico entre as linhas da T178, sem HTML, e a conferencia da alcada resumida: ' . json_encode($textos));
 exigir(str_contains($banco->ultima('FROM T003'), 'T003_Liberou_Alcada_C007_Id'), 'a consulta traz quem aprovou');
 
 $banco = (new BancoFalso())

@@ -17,7 +17,7 @@ $existe = array_flip(array_merge($colunas[1], $tabelas[1]));
 // Funções do banco e apelidos que o código cria (AS ...) ou recebe no envio.
 $fora = array_flip(array(
     'D137_Quantidade_Regras', 'T005_Status_Pedido', 'D013_Ativo', 'D024_Id_Novo', 'D001_Flag_Origem_Produto',
-    'D009_Quantidade_OC_3',
+    'D009_Quantidade_OC_3', 'D148_Id_Redespacho',
 ));
 
 $pastas = array('ven/crm', 'ven/analiseorcamento', 'ven/analisepedido', 'ven/condicoes', 'est/expedicao', 'cad/d024', 'cad/clientes');
