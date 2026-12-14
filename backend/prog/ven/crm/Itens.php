@@ -60,7 +60,62 @@ final class Itens
         if ($acao === 'incluir' || $acao === 'alterar') {
             return self::gravar($contexto, $dados, $acao === 'alterar');
         }
+        if ($acao === 'confirmar') {
+            return self::confirmar($contexto, $dados);
+        }
         return Apoio::geral(Apoio::NAO_ACHADO);
+    }
+
+    public const SEM_MARCADOS = 'Marque ao menos um item.';
+
+    /**
+     * Confirmar (ou tirar a confirmação de) os itens marcados do orçamento: a quantidade
+     * confirmada passa a ser a do item, ou zero. É o confirmarTudo/zerarTudo do ven001
+     * (form_func-ajax.php:679-760) só nas linhas marcadas; o Gerar Pedido leva as confirmadas.
+     *
+     * @param array<string, mixed> $dados itens: ids da T004 separados por vírgula; valor: S ou N.
+     */
+    private static function confirmar(Contexto $contexto, array $dados): array
+    {
+        if ($contexto->banco === null) {
+            return Apoio::geral(Apoio::FALHA);
+        }
+        $chave = Apoio::id($dados['chave'] ?? '');
+        $documento = self::orcamento($contexto, $chave);
+        if (is_string($documento)) {
+            return Apoio::geral($documento);
+        }
+        $ids = array();
+        foreach (explode(',', (string) ($dados['itens'] ?? '')) as $id) {
+            $id = Apoio::id(trim($id));
+            if ($id !== '') {
+                $ids[$id] = $id;
+            }
+        }
+        if ($ids === array()) {
+            return Apoio::geral(self::SEM_MARCADOS);
+        }
+        $confirma = ($dados['valor'] ?? 'S') !== 'N';
+        $lista = implode(', ', $ids);
+        $banco = $contexto->banco;
+        $banco->iniciar();
+        $passos = array(
+            'UPDATE T004 SET T004_Quantidade_Confirmada = ' . ($confirma ? 'T004_Quantidade' : '0')
+                . ' WHERE T004_T003_Id = ' . $chave . ' AND T004_Id IN (' . $lista . ')',
+            // Com conversão de unidade, a quantidade comercial acompanha (form_func-ajax.php:687-697).
+            'UPDATE T004A INNER JOIN T004 ON T004_Id = T004A_T004_Id'
+                . ' INNER JOIN T003A ON T003A_T003_Id = T004_T003_Id AND T003A_Flag_Conversao_Unidade = ' . "'S'"
+                . ' SET T004A_Quantidade_Comercial_Confirmada = ' . ($confirma ? 'T004A_Quantidade_Comercial' : '0')
+                . ' WHERE T004_T003_Id = ' . $chave . ' AND T004_Id IN (' . $lista . ')',
+        );
+        foreach ($passos as $sql) {
+            if ($banco->executar($sql) === false) {
+                $banco->desfazer();
+                return Apoio::geral(Apoio::FALHA);
+            }
+        }
+        $banco->confirmar();
+        return array('ok' => true, 'chave' => $chave);
     }
 
     /** @param array<string, mixed> $dados */

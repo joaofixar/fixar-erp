@@ -175,7 +175,9 @@ final class Documentos
         $itens = $banco->consultar(
             'SELECT T004_Id, T004_Item, T004_Codigo_Produto, T004_Descricao_Produto, SUBSTRING(D082_Marca, 1, 15) AS Marca,'
             . ' D009_Quantidade_Estoque_Liquido AS Estoque, D009_Quantidade_OC AS OC,'
-            . ' unPadrao.D037_Unidade, T004_Quantidade,'
+            . ' unPadrao.D037_Unidade, T004_Quantidade, T004_Quantidade_Confirmada,'
+            // A linha que já virou pedido (o cancelado não conta, T004.php:258): o Gerar Pedido a pula.
+            . " (SELECT COUNT(*) FROM T006 INNER JOIN T005 ON T005_Id = T006_T005_Id WHERE T006_T004_Id = T004_Id AND T005_Flag_Status != '8') AS NoPedido,"
             . ' T004_Valor_Preco_Tabela, T004_Percentual_Desconto, T004_Valor_Preco_Unitario, T004_Valor_Total_Preco,'
             . ' T004_Valor_Preco_Original_Bruto, T004_Percentual_Desconto_Bruto, T004_Valor_Preco_Bruto,'
             . ' CfopItem.D006_Codigo_CFOP AS CfopItem'
@@ -388,7 +390,11 @@ final class Documentos
             'precoVenda' => self::moeda($preco),
             'total' => self::moeda($total),
             'cfop' => trim((string) ($linha['CfopItem'] ?? '')),
-        );
+        ) + ($prefixo === 'T004' ? array(
+            // A confirmação do item do orçamento (a coluna Conf do ven001/grid.php:388).
+            'confirmado' => (float) ($linha['T004_Quantidade_Confirmada'] ?? 0) > 0,
+            'noPedido' => (int) ($linha['NoPedido'] ?? 0) > 0,
+        ) : array());
     }
 
     /**
