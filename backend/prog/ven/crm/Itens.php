@@ -221,8 +221,9 @@ final class Itens
             if ($ncm !== '') {
                 $valores['T004_D005_Id'] = $ncm;
             }
-            if (isset($produto['D001_Flag_Origem_Produto']) && $produto['D001_Flag_Origem_Produto'] !== '') {
-                $valores['T004_Flag_Origem_Produto'] = Literal::texto((string) $produto['D001_Flag_Origem_Produto']);
+            // T004_Flag_Origem_Produto é enum de 0 a 8: outro valor faria o INSERT falhar no modo estrito.
+            if (preg_match('/^[0-8]$/', trim((string) ($produto['D001_Flag_Origem_Produto'] ?? ''))) === 1) {
+                $valores['T004_Flag_Origem_Produto'] = Literal::texto(trim((string) $produto['D001_Flag_Origem_Produto']));
             }
         }
         if (is_string($cfopItem) && $cfopItem !== '') {
@@ -380,7 +381,9 @@ final class Itens
     {
         $linhas = $contexto->banco->consultar(
             'SELECT D009_Id, D009_C004_Id, D001_Codigo_Produto, D001_Descricao_Produto, D037_Id, D037_Unidade,'
-            . ' D001_D005_Id, D001_Flag_Origem_Produto, D001_Flag_Pre_Cadastro'
+            // A origem da mercadoria é do D009 (a da empresa) ou, vazia, do D049 (CAD002.php:1344);
+            // a D001 não tem coluna de origem.
+            . " D001_D005_Id, IFNULL(NULLIF(TRIM(D009_Origem_Mercadoria), ''), D049_Origem_Mercadoria) AS D001_Flag_Origem_Produto, D001_Flag_Pre_Cadastro"
             . ' FROM D009'
             . ' INNER JOIN D049 ON D049_Id = D009_D049_Id'
             . ' INNER JOIN D001 ON D001_Id = D049_D001_Id'

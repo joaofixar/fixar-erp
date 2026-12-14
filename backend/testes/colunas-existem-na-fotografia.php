@@ -1,0 +1,39 @@
+<?php
+
+// Toda coluna do Hardness que as telas do fluxo de vendas citam existe na fotografia do banco
+// (infra/banco/fotografia.sql). Os testes com BancoFalso aceitam qualquer coluna: a
+// D001_Flag_Origem_Produto, que não existe, passou neles e só caiu na produção (14/12/2026).
+
+if (PHP_SAPI !== 'cli') {
+    exit(1);
+}
+
+$raiz = dirname(__DIR__, 2);
+$fotografia = (string) file_get_contents($raiz . '/infra/banco/fotografia.sql');
+preg_match_all('/^\s+`([A-Za-z0-9_]+)`\s/m', $fotografia, $colunas);
+preg_match_all('/CREATE TABLE `([A-Za-z0-9_]+)`/', $fotografia, $tabelas);
+$existe = array_flip(array_merge($colunas[1], $tabelas[1]));
+
+// Funções do banco e apelidos que o código cria (AS ...) ou recebe no envio.
+$fora = array_flip(array(
+    'D137_Quantidade_Regras', 'T005_Status_Pedido', 'D013_Ativo', 'D024_Id_Novo', 'D001_Flag_Origem_Produto',
+));
+
+$pastas = array('ven/crm', 'ven/analiseorcamento', 'ven/analisepedido', 'ven/condicoes', 'est/expedicao', 'cad/d024', 'cad/clientes');
+$faltam = array();
+foreach ($pastas as $pasta) {
+    foreach (glob($raiz . '/backend/prog/' . $pasta . '/*.php') ?: array() as $arquivo) {
+        $codigo = (string) file_get_contents($arquivo);
+        preg_match_all('/\b[CDT][0-9]{3}A?_[A-Za-z0-9_]+\b/', $codigo, $achados);
+        foreach (array_unique($achados[0]) as $nome) {
+            if (!isset($existe[$nome]) && !isset($fora[$nome])) {
+                $faltam[] = basename(dirname($arquivo)) . '/' . basename($arquivo) . ': ' . $nome;
+            }
+        }
+    }
+}
+if ($faltam !== array()) {
+    fwrite(STDERR, "FALHOU: colunas que a fotografia não tem:\n" . implode("\n", $faltam) . "\n");
+    exit(1);
+}
+echo "ok\n";
