@@ -22,8 +22,9 @@ final class Cfop
      * O D006_Id, 0 sem produto, ou false sem regra válida.
      * $destino é o da mercadoria (T004_Flag_Destino_Produto): 5 bonificação, 6 troca.
      * $ufEntrega é a UF do endereço de entrega (D148_D018_Id), vazia quando o documento não tem.
+     * $estoque é a empresa do estoque do documento (T003/T005_C004_Id_Estoque).
      */
-    public static function doItem(Contexto $contexto, string $clienteId, string $produtoId, string $destino = '', string $ufEntrega = ''): string|int|false
+    public static function doItem(Contexto $contexto, string $clienteId, string $produtoId, string $destino = '', string $ufEntrega = '', string $estoque = ''): string|int|false
     {
         if ($contexto->banco === null || $produtoId === '' || $clienteId === '') {
             return 0;
@@ -34,6 +35,8 @@ final class Cfop
             return false;
         }
         $contextoItem = $registro[0] ?? array();
+        $contextoItem['retido'] = self::retido($contexto, $produtoId);
+        $contextoItem['origemEstoque'] = self::origemEstoque($contexto, $estoque);
         $melhor = null;
         $prioridade = -1;
         foreach ($regras as $regra) {
@@ -63,7 +66,9 @@ final class Cfop
             . ' D137_NCM, D137_Origem_Mercadoria, D137_Flag_Destino_Produto,'
             . ' D137_Dentro_Fora_Estado, D137_Flag_Valida_Regra_Endereco_Entrega, D137_Estados_Especificos,'
             . ' D137_UF_Tem_ST, D137_NCM_Tem_ST, D137_Flag_UF_Convenio_NCM_ST,'
-            . ' D137_C004_Codigo_Regime_Tributario, D137_D024_Codigo_Regime_Tributario'
+            . ' D137_C004_Codigo_Regime_Tributario, D137_D024_Codigo_Regime_Tributario,'
+            . ' D137_Produzido_Adquirido, D137_Flag_Tipo_IPI, D137_Peso_Minimo, D137_Peso_Maximo,'
+            . ' D137_Flag_Origem_Pedido, D137_Origem_Estoque, D137_ST_Retido, D137_D060_Ids, D137_D003_Ids'
             . ' FROM D137'
             . ' LEFT JOIN D006 ON D006_Id = D137_D006_Id'
             . " WHERE D137_Flag_Inativar = 'N' AND D006_Flag_Inativo = 'N'"
@@ -80,7 +85,8 @@ final class Cfop
             . ' D024_Codigo_Regime_Tributario, D024_Flag_ICMS_Substituicao_Tributaria_Substituto,'
             . ' D018_UF, D018_Id, C004_D018_Id, C004_Codigo_Regime_Tributario,'
             . ' D053_Flag_ST, D149_Flag_ST, D149_UF_ST,'
-            . ' D001_D005_Id, D005_Classificacao_Fiscal, D049_Origem_Mercadoria'
+            . ' D001_D005_Id, D005_Classificacao_Fiscal, D049_Origem_Mercadoria, D149_Id,'
+            . ' D049_Flag_Tipo, D001_Flag_Tipo, D001_Peso_Unitario_Kg, D001_D060_Id, D001_D003_Id'
             . ' FROM D024'
             . ' LEFT JOIN C004 ON C004_Id = ' . $empresa
             . ' LEFT JOIN D018 ON D018_Id = D024_D018_Id'
@@ -117,8 +123,10 @@ final class Cfop
         if ((int) ($regra['D137_C004_Id'] ?? 0) > 0 && (string) $regra['D137_C004_Id'] !== $empresa) {
             return false;
         }
+        // Não contribuinte (0 ou vazio) vale 9 na comparação (VEN001.php:8842).
+        $contribuinte = (int) ($registro['D024_Flag_Contribuinte'] ?? 0);
         if (self::tem($regra, 'D137_D024_Flag_Contribuinte')
-            && (string) $regra['D137_D024_Flag_Contribuinte'] !== (string) ($registro['D024_Flag_Contribuinte'] ?? '')) {
+            && trim((string) $regra['D137_D024_Flag_Contribuinte']) !== (string) ($contribuinte === 0 ? 9 : $contribuinte)) {
             return false;
         }
         if (self::tem($regra, 'D137_Pessoa_Fisica_Juridica')) {
@@ -131,8 +139,11 @@ final class Cfop
             return false;
         }
         if (self::tem($regra, 'D137_NCM')) {
+            // A regra lista NCMs ou ids da D149 (VEN001.php:9343-9347).
+            $lista = (string) $regra['D137_NCM'];
             $ncm = (string) ($registro['D005_Classificacao_Fiscal'] ?? '');
-            if ($ncm === '' || !str_contains($ncm, trim((string) $regra['D137_NCM']))) {
+            $d149 = trim((string) ($registro['D149_Id'] ?? ''));
+            if (!($ncm !== '' && str_contains($lista, $ncm)) && !($d149 !== '' && self::lista($lista, $d149))) {
                 return false;
             }
         }
@@ -152,7 +163,77 @@ final class Cfop
         if (!self::regime($regra, $registro)) {
             return false;
         }
+        return self::produto($regra, $registro);
+    }
+
+    /**
+     * Tipo do produto, tipo de IPI, peso, origem do pedido e do estoque, ST retida, setor e linha
+     * (VEN001.php:9268-9419).
+     *
+     * @param array<string, mixed> $regra
+     * @param array<string, mixed> $registro
+     */
+    private static function produto(array $regra, array $registro): bool
+    {
+        if (self::tem($regra, 'D137_Produzido_Adquirido')) {
+            // Industrialização segue as regras de produzido.
+            $tipo = trim((string) ($registro['D049_Flag_Tipo'] ?? ''));
+            if (trim((string) $regra['D137_Produzido_Adquirido']) !== ($tipo === 'IN' ? 'PD' : $tipo)) {
+                return false;
+            }
+        }
+        if (self::tem($regra, 'D137_Flag_Tipo_IPI')) {
+            $ipi = trim((string) $regra['D137_Flag_Tipo_IPI']) === '1' ? 'PRODUZIDO' : 'COMPRADO';
+            if ($ipi !== trim((string) ($registro['D001_Flag_Tipo'] ?? ''))) {
+                return false;
+            }
+        }
+        $minimo = (float) ($regra['D137_Peso_Minimo'] ?? 0);
+        $maximo = (float) ($regra['D137_Peso_Maximo'] ?? 0);
+        if ($minimo > 0 || $maximo > 0) {
+            $peso = (float) ($registro['D001_Peso_Unitario_Kg'] ?? 0);
+            if ($peso < $minimo || $peso > $maximo) {
+                return false;
+            }
+        }
+        // O orçamento e o pedido chamam sem origem do pedido: regra com origem não casa.
+        if (self::tem($regra, 'D137_Flag_Origem_Pedido')) {
+            return false;
+        }
+        if (self::tem($regra, 'D137_Origem_Estoque')
+            && trim((string) $regra['D137_Origem_Estoque']) !== (string) ($registro['origemEstoque'] ?? '')) {
+            return false;
+        }
+        if (self::tem($regra, 'D137_ST_Retido')
+            && trim((string) $regra['D137_ST_Retido']) !== (string) ($registro['retido'] ?? 'N')) {
+            return false;
+        }
+        if (self::tem($regra, 'D137_D060_Ids')
+            && !in_array(trim((string) ($registro['D001_D060_Id'] ?? '')), array_map('trim', explode(',', (string) $regra['D137_D060_Ids'])), true)) {
+            return false;
+        }
+        if (self::tem($regra, 'D137_D003_Ids')
+            && !str_contains((string) $regra['D137_D003_Ids'], trim((string) ($registro['D001_D003_Id'] ?? '')))) {
+            return false;
+        }
         return true;
+    }
+
+    /** ST retida: o produto tem saldo de entrada com base de ST (VEN001.php:8758). */
+    private static function retido(Contexto $contexto, string $produtoId): string
+    {
+        $linhas = $contexto->banco?->consultar('SELECT T289_Id FROM T289 WHERE T289_D009_Id = ' . (int) $produtoId
+            . ' AND T289_Quantidade_Saldo > 0 AND T289_Valor_Base_ICMS_Substituicao_Unitario > 0 LIMIT 1 /* stRetido */');
+        return is_array($linhas) && (int) ($linhas[0]['T289_Id'] ?? 0) > 0 ? 'S' : 'N';
+    }
+
+    /** Com venderEstoqueMatriz, D = estoque da própria empresa, F = de outra (VEN001.php:8886). */
+    private static function origemEstoque(Contexto $contexto, string $estoque): string
+    {
+        if ($contexto->configuracao('venderEstoqueMatriz') !== 'S') {
+            return '';
+        }
+        return $estoque === '' || $estoque === (string) $contexto->empresa ? 'D' : 'F';
     }
 
     /** Destino da mercadoria (VEN001.php:8898 e 9365). 5 e 6 só casam a regra desse destino. */

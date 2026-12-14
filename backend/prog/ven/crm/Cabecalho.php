@@ -126,6 +126,7 @@ final class Cabecalho
             'T003_Ordem_Compra' => Apoio::textoCabido($ordem, 40),
             'T003_Prazo_Entrega' => Apoio::textoCabido($prazo, 40),
             'T003_Observacao' => Apoio::textoCabido($observacao, 65535),
+            'T003_Flag_Destino_Produto' => Literal::texto(self::destino($contexto, $dados, $cliente, $atual, 'T003_Flag_Destino_Produto', $trocouCliente)),
         );
 
         $emissao = date('Y-m-d');
@@ -497,6 +498,59 @@ final class Cabecalho
      *
      * @return array<string, mixed>|string
      */
+    /** As opções do Destino (CAD002::retornaDestinoProdutos). */
+    public const DESTINOS = array(
+        '1' => '1 - Industrialização', '2' => '2 - Revenda', '3' => '3 - Consumo', '4' => '4 - Especial',
+        '5' => '5 - Bonificação', '6' => '6 - Troca', '7' => '7 - Demonstração', '8' => '8 - Consignação',
+        '9' => '9 - Venda futura', '10' => '10 - Venda conta e ordem', '11' => '11 - Venda pró-emprego',
+        '12' => '12 - Remessa para conserto', '13' => '13 - Remessa para industrialização', '14' => '14 - Outras saídas',
+        '15' => '15 - Amostra', '16' => '16 - Doação', '17' => '17 - Venda de ativo imobilizado',
+        '18' => '18 - Transferência entre empresas', '19' => '19 - Remessa triangular', '20' => '20 - Remessa venda futura',
+        '21' => '21 - Pró-emprego consumo', '22' => '22 - Pró-emprego sem destaque', '23' => '23 - Conta e ordem (transformação)',
+        '24' => '24 - Sucata', '25' => '25 - Drawback', '26' => '26 - REIDI', '27' => '27 - Material publicitário',
+    );
+
+    /**
+     * O destino da mercadoria do cabeçalho. O que a janela manda vale; sem ele, o documento
+     * guarda o seu, e o novo (ou o que trocou de cliente) recebe o padrão do cliente.
+     *
+     * @param array<string, mixed> $dados
+     * @param array<string, mixed> $cliente
+     * @param array<string, mixed>|null $atual
+     */
+    private static function destino(Contexto $contexto, array $dados, array $cliente, ?array $atual, string $coluna, bool $trocouCliente): string
+    {
+        $enviado = trim((string) ($dados['destino'] ?? ''));
+        if (isset(self::DESTINOS[$enviado])) {
+            return $enviado;
+        }
+        $gravado = trim((string) ($atual[$coluna] ?? ''));
+        if ($gravado !== '' && !$trocouCliente) {
+            return $gravado;
+        }
+        $padrao = self::destinoDoCliente($contexto, $cliente);
+        return $padrao !== '' ? $padrao : $gravado;
+    }
+
+    /**
+     * Ao escolher o cliente (ven001/form_func-ajax.php:811-839): o destino do cadastro do
+     * cliente; sem ele, com definirDestinoVendaTipoCliente, o tipo de contribuinte
+     * (5 indústria → 1, 2 revenda → 2, 1 consumidor final → 3).
+     *
+     * @param array<string, mixed> $cliente
+     */
+    public static function destinoDoCliente(Contexto $contexto, array $cliente): string
+    {
+        $doCliente = trim((string) ($cliente['D024_Flag_Destino_Produto'] ?? ''));
+        if ($doCliente !== '' && $doCliente !== '0') {
+            return $doCliente;
+        }
+        if ($contexto->configuracao('definirDestinoVendaTipoCliente') === 'S') {
+            return array('5' => '1', '2' => '2', '1' => '3')[trim((string) ($cliente['D024_Flag_Contribuinte'] ?? ''))] ?? '';
+        }
+        return '';
+    }
+
     private static function cliente(Contexto $contexto, string $id): array|string
     {
         $empresa = '';
@@ -506,7 +560,7 @@ final class Cabecalho
         }
         $linhas = $contexto->banco->consultar(
             'SELECT D024_Id, D024_Nome_Empresa, D024_Nome_Fantasia, D024_Flag_Lista_Preco, D024_Flag_Contribuinte,'
-            . ' D024_C004_Id, D024_Flag_Cliente, D024_Flag_Ativo, D024_D027_Id, D024_D022_Id,'
+            . ' D024_C004_Id, D024_Flag_Cliente, D024_Flag_Ativo, D024_D027_Id, D024_D022_Id, D024_Flag_Destino_Produto,'
             . " IF(D024_Flag_Pessoa_Fisica_Juridica = 'F', D024_Cpf, D024_Cnpj) AS Documento"
             . ' FROM D024 WHERE D024_Id = ' . $id . " AND D024_Flag_Cliente = 'S' AND D024_Flag_Ativo = 'S'" . $empresa
         );
@@ -619,6 +673,7 @@ final class Cabecalho
             'T005_Nome_Transportadora' => Apoio::textoCabido($transportadora['nome'], 35),
             'T005_D036_Id' => $frete['tipo'],
             'T005_D027_Id' => $portador === '' ? 'NULL' : $portador,
+            'T005_Flag_Destino_Produto' => Literal::texto(self::destino($contexto, $dados, $cliente, $atual, 'T005_Flag_Destino_Produto', $trocouCliente)),
         );
         if ($trocouCliente && $clienteId !== '') {
             $valores['T005_D024_Id'] = $clienteId;

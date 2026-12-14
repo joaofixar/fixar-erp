@@ -65,6 +65,8 @@ final class Documentos
             'portadorSomenteLeitura' => false,
             'portadores' => $listas['portadores'],
             'tiposTransporte' => $listas['tipos'],
+            'destino' => '',
+            'destinos' => self::destinos(),
             'condicoes' => array(),
             'parcelas' => array(),
             'prazoMedio' => '',
@@ -235,7 +237,7 @@ final class Documentos
         $linhas = $banco->consultar(
             'SELECT T003_Id, T003_D024_Id, T003_Data_Emissao, D024_Nome_Fantasia, T003_Valor_Total,'
             . " IF(D024_Flag_Pessoa_Fisica_Juridica = 'F', D024_Cpf, D024_Cnpj) AS Documento,"
-            . ' T003_Ordem_Compra, T003_Prazo_Entrega, T003_Observacao,'
+            . ' T003_Ordem_Compra, T003_Prazo_Entrega, T003_Observacao, T003_Flag_Destino_Produto,'
             . ' T003_Flag_Lista_Preco, T003_Validade_Proposta,'
             . ' T003_Valor_Total_Produtos_Sem_Desconto, T003_Valor_Desconto, T003_Valor_Total_Produtos, T003_Valor_Frete,'
             . ' T003_Flag_Frete, T003_D022_Id, T003_D036_Id, T003_D027_Id, D024_D027_Id,'
@@ -351,7 +353,7 @@ final class Documentos
         $linhas = $banco->consultar(
             'SELECT T005_Id, T005_T003_Id, T005_D024_Id, T005_Flag_Status, T005_Data_Emissao, D024_Nome_Fantasia, T005_Valor_Total,'
             . " IF(D024_Flag_Pessoa_Fisica_Juridica = 'F', D024_Cpf, D024_Cnpj) AS Documento,"
-            . ' T005_Ordem_Compra, T005_Prazo_Entrega, T005_Observacao,'
+            . ' T005_Ordem_Compra, T005_Prazo_Entrega, T005_Observacao, T005_Flag_Destino_Produto,'
             . ' T005_Flag_Lista_Preco, T005_Validade_Proposta,'
             . ' T005_Valor_Total_Produtos_Sem_Desconto, T005_Valor_Desconto, T005_Valor_Total_Produtos, T005_Valor_Frete,'
             . ' T005_Flag_Frete, T005_D022_Id, T005_D036_Id, T005_D027_Id, D024_D027_Id,'
@@ -619,6 +621,16 @@ final class Documentos
      * @param array{portadores: list<array{valor: string, rotulo: string}>, tipos: list<array{valor: string, rotulo: string}>} $listas
      * @return array<string, mixed>
      */
+    /** @return list<array{valor: string, rotulo: string}> */
+    private static function destinos(): array
+    {
+        $opcoes = array();
+        foreach (Cabecalho::DESTINOS as $valor => $rotulo) {
+            $opcoes[] = array('valor' => (string) $valor, 'rotulo' => $rotulo);
+        }
+        return $opcoes;
+    }
+
     private static function comFrete(array $documento, array $linha, string $prefixo, bool $trava, array $listas): array
     {
         $flag = trim((string) ($linha[$prefixo . '_Flag_Frete'] ?? ''));
@@ -632,6 +644,8 @@ final class Documentos
         $documento['portadorSomenteLeitura'] = $trava && trim((string) ($linha['D024_D027_Id'] ?? '')) !== '';
         $documento['portadores'] = $listas['portadores'];
         $documento['tiposTransporte'] = $listas['tipos'];
+        $documento['destino'] = trim((string) ($linha[$prefixo . '_Flag_Destino_Produto'] ?? ''));
+        $documento['destinos'] = self::destinos();
         return $documento;
     }
 

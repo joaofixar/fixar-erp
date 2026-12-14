@@ -229,6 +229,10 @@ final class Itens
         if (is_string($cfopItem) && $cfopItem !== '') {
             $valores['T004_D006_Id'] = $cfopItem;
         }
+        // O item novo leva o destino do cabeçalho (ven001/form_func-js.php:36), que a regra de CFOP usou.
+        if (!$alterar && $destino !== '') {
+            $valores['T004_Flag_Destino_Produto'] = Literal::texto($destino);
+        }
 
         $existentes = self::linhas($contexto, 'T004', 'T004_T003_Id', $chave);
         if ($existentes === null) {
@@ -581,6 +585,10 @@ final class Itens
         }
         if (is_string($cfopItem) && $cfopItem !== '') {
             $valores['T006_D006_Id'] = $cfopItem;
+        }
+        // O item novo leva o destino do cabeçalho (ven001/form_func-js.php:36), que a regra de CFOP usou.
+        if (!$alterar && $destino !== '') {
+            $valores['T006_Flag_Destino_Produto'] = Literal::texto($destino);
         }
         $existentes = self::linhas($contexto, 'T006', 'T006_T005_Id', $chave);
         if ($existentes === null) {

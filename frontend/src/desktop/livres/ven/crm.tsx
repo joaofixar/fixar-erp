@@ -90,6 +90,11 @@ const Documento = z.object({
   tiposTransporte: z.optional(
     z.array(z.object({ valor: z.string(), rotulo: z.string() })),
   ),
+  // Destino da mercadoria (T003/T005_Flag_Destino_Produto): a regra de CFOP do item usa.
+  destino: z.optional(z.string()),
+  destinos: z.optional(
+    z.array(z.object({ valor: z.string(), rotulo: z.string() })),
+  ),
   condicoes: z.array(z.string()),
   parcelas: z.array(
     z.object({
@@ -1171,6 +1176,7 @@ type Campos = {
   ordemCompra: string;
   prazoEntrega: string;
   observacao: string;
+  destino: string;
 };
 
 function condicaoAtual(documento: Documento): string {
@@ -1208,6 +1214,7 @@ function camposDe(documento: Documento): Campos {
     ordemCompra: documento.ordemCompra,
     prazoEntrega: documento.prazoEntrega,
     observacao: documento.observacao,
+    destino: documento.destino ?? "",
   };
 }
 
@@ -1479,6 +1486,7 @@ function JanelaDoDocumento({
       transportadora: campos.transportadoraId,
       tipoTransporte: campos.tipoTransporteId,
       portador: campos.portadorId,
+      destino: campos.destino,
     };
     if (campos.condicao !== campos.condicaoInicial)
       post.condicao = campos.condicao;
@@ -2286,10 +2294,19 @@ function CabecalhoEditavel({
           }
         />
       </Campo>
+      <Campo nome="Destino" rotulo="Destino" className="tw:col-span-3">
+        <Escolha
+          key={documento.tipo + documento.id + ":" + (documento.destino ?? "")}
+          opcoes={documento.destinos ?? []}
+          defaultValue={campos.destino}
+          placeholder="Padrão do cliente"
+          aoMudar={(valor) => aoMudar({ ...campos, destino: valor })}
+        />
+      </Campo>
       <Campo
         nome="Ordem de compra"
         rotulo="Ordem de compra"
-        className="tw:col-span-4"
+        className="tw:col-span-3"
       >
         <Entrada
           value={campos.ordemCompra}
@@ -2301,7 +2318,7 @@ function CabecalhoEditavel({
       <Campo
         nome="Prazo de entrega"
         rotulo="Prazo de entrega"
-        className="tw:col-span-4"
+        className="tw:col-span-2"
       >
         {/* No pedido a coluna é data (T005_Prazo_Entrega); no orçamento, texto livre. */}
         <Entrada

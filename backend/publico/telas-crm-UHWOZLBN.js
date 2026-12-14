@@ -529,6 +529,11 @@ var Documento = object({
   tiposTransporte: optional(
     array(object({ valor: string(), rotulo: string() }))
   ),
+  // Destino da mercadoria (T003/T005_Flag_Destino_Produto): a regra de CFOP do item usa.
+  destino: optional(string()),
+  destinos: optional(
+    array(object({ valor: string(), rotulo: string() }))
+  ),
   condicoes: array(string()),
   parcelas: array(
     object({
@@ -1401,7 +1406,8 @@ function camposDe(documento) {
     portadorId: documento.portadorId ?? "",
     ordemCompra: documento.ordemCompra,
     prazoEntrega: documento.prazoEntrega,
-    observacao: documento.observacao
+    observacao: documento.observacao,
+    destino: documento.destino ?? ""
   };
 }
 var CAMPOS_COM_LUGAR = ["fretePorConta", "frete"];
@@ -1590,7 +1596,8 @@ function JanelaDoDocumento({
       frete: campos.frete,
       transportadora: campos.transportadoraId,
       tipoTransporte: campos.tipoTransporteId,
-      portador: campos.portadorId
+      portador: campos.portadorId,
+      destino: campos.destino
     };
     if (campos.condicao !== campos.condicaoInicial)
       post.condicao = campos.condicao;
@@ -2282,12 +2289,22 @@ function CabecalhoEditavel({
         onChange: (evento) => aoMudar({ ...campos, validade: evento.target.value })
       }
     ) }),
+    /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Campo, { nome: "Destino", rotulo: "Destino", className: "tw:col-span-3", children: /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
+      Escolha,
+      {
+        opcoes: documento.destinos ?? [],
+        defaultValue: campos.destino,
+        placeholder: "Padrão do cliente",
+        aoMudar: (valor) => aoMudar({ ...campos, destino: valor })
+      },
+      documento.tipo + documento.id + ":" + (documento.destino ?? "")
+    ) }),
     /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
       Campo,
       {
         nome: "Ordem de compra",
         rotulo: "Ordem de compra",
-        className: "tw:col-span-4",
+        className: "tw:col-span-3",
         children: /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
           Entrada,
           {
@@ -2302,7 +2319,7 @@ function CabecalhoEditavel({
       {
         nome: "Prazo de entrega",
         rotulo: "Prazo de entrega",
-        className: "tw:col-span-4",
+        className: "tw:col-span-2",
         children: /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
           Entrada,
           {
