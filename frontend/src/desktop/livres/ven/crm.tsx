@@ -107,6 +107,9 @@ const Documento = z.object({
       precoVenda: z.string(),
       total: z.string(),
       cfop: z.optional(z.string()),
+      // Só no orçamento: a quantidade confirmada (o Gerar Pedido leva só estes) e se já virou pedido.
+      confirmado: z.optional(z.boolean()),
+      noPedido: z.optional(z.boolean()),
     }),
   ),
 });
@@ -605,7 +608,7 @@ function SecaoDeParcelas({
 }
 
 // Ajuda da grade. Enter, Del e Ins só chegam aqui: o ouvinte está nesta seção.
-function AjudaDosItens({ quantidade }: { quantidade: number }) {
+function AjudaDosItens({ quantidade, children }: { quantidade: number; children?: React.ReactNode }) {
   const conta = quantidade === 1 ? "1 item" : quantidade + " itens";
   return (
     <div className="tw:flex tw:h-6 tw:shrink-0 tw:items-center tw:gap-3 tw:text-cromado-rotulo tw:text-muted">
@@ -619,8 +622,13 @@ function AjudaDosItens({ quantidade }: { quantidade: number }) {
         <Tecla atalho="Ins" /> novo item
       </span>
       <span className="tw:ms-auto">{conta}</span>
+      {children}
     </div>
   );
+}
+
+function itens(quantos: number): string {
+  return quantos === 1 ? "1 item" : quantos + " itens";
 }
 
 type Campos = {
@@ -739,10 +747,13 @@ function JanelaDoDocumento({
   const motivoItens = dados?.editarItens?.motivo ?? motivoGravar;
   const [campos, setCampos] = React.useState<Campos | null>(null);
   const [base, setBase] = React.useState("");
+  // Os itens marcados na grade do orçamento, para Confirmar ou Tirar confirmação.
+  const [marcados, setMarcados] = React.useState<ReadonlySet<string>>(new Set());
   const chaveDoc = dados ? dados.tipo + ":" + dados.id : "";
   if (dados && base !== chaveDoc) {
     setBase(chaveDoc);
     setCampos(camposDe(dados));
+    setMarcados(new Set());
   }
   const [item, setItem] = React.useState<ItemRascunho>(ITEM_VAZIO);
   const [aviso, setAviso] = React.useState<{ tom: "erro" | "info"; texto: string }>({ tom: "erro", texto: "" });
@@ -931,6 +942,16 @@ function JanelaDoDocumento({
     if ((await comando("item", post)) !== null) setItem(ITEM_VAZIO);
   }
 
+  // Confirmar é o que o Gerar Pedido leva (a coluna Conf do ven001): a quantidade toda do item.
+  async function confirmarItens(valor: "S" | "N") {
+    if (!dados || dados.tipo !== "orcamento" || marcados.size === 0) return;
+    const quantos = marcados.size;
+    const feito = await comando("item", { tipo: "orcamento", acao: "confirmar", itens: [...marcados].join(","), valor });
+    if (feito === null) return;
+    setMarcados(new Set());
+    setAviso({ tom: "info", texto: (valor === "S" ? "Confirmado: " : "Confirmação tirada: ") + itens(quantos) + "." });
+  }
+
   async function removerItem(id: string) {
     if (!dados || !editavelItens || id === "") return;
     await comando("item", { tipo: dados.tipo, acao: "remover", item: id });
@@ -1040,6 +1061,19 @@ function JanelaDoDocumento({
           aoItem={setItem}
           aoEnviarItem={() => void enviarItem()}
           aoRemoverItem={(id) => void removerItem(id)}
+          marcados={marcados}
+          aoMarcar={(chaves, marcar) =>
+            setMarcados((atuais) => {
+              const proximos = new Set(atuais);
+              for (const chave of chaves) {
+                if (marcar) proximos.add(chave);
+                else proximos.delete(chave);
+              }
+              return proximos;
+            })
+          }
+          aoConfirmar={(valor) => void confirmarItens(valor)}
+          enviando={enviando}
           produtoRef={produtoRef}
           aviso={aviso}
           secao={secao}
@@ -1087,6 +1121,10 @@ function Corpo({
   aoItem,
   aoEnviarItem,
   aoRemoverItem,
+  marcados,
+  aoMarcar,
+  aoConfirmar,
+  enviando,
   produtoRef,
   aviso,
   secao,
@@ -1112,6 +1150,10 @@ function Corpo({
   aoItem: (item: ItemRascunho) => void;
   aoEnviarItem: () => void;
   aoRemoverItem: (id: string) => void;
+  marcados: ReadonlySet<string>;
+  aoMarcar: (chaves: string[], marcar: boolean) => void;
+  aoConfirmar: (valor: "S" | "N") => void;
+  enviando: boolean;
   produtoRef: React.RefObject<HTMLDivElement | null>;
   aviso: { tom: "erro" | "info"; texto: string };
   secao: string;
@@ -1124,6 +1166,12 @@ function Corpo({
 }) {
   const [novoAnexo, setNovoAnexo] = React.useState({ descricao: "", nome: "" });
   const raiz = React.useRef<HTMLDivElement>(null);
+  // Só o orçamento gravado confirma itens; a linha confirmada fica verde.
+  const confirma = documento.tipo === "orcamento" && documento.id !== "" && documento.itens.length > 0;
+  const confirmados = React.useMemo(
+    () => new Set(documento.itens.filter((linha) => linha.confirmado === true).map((linha) => linha.id)),
+    [documento.itens],
+  );
   React.useEffect(() => {
     if (!foco) return;
     const campo = raiz.current?.querySelector("[data-fx-campo='" + CSS.escape(foco.id) + "']");
@@ -1256,9 +1304,33 @@ function Corpo({
                         }
                       : undefined
                   }
+                  marcadas={confirma ? marcados : undefined}
+                  aoMarcar={confirma ? aoMarcar : undefined}
+                  destacadas={confirmados}
                   vazio={<Vazio titulo="Nenhum item" />}
                 />
-                <AjudaDosItens quantidade={documento.itens.length} />
+                <AjudaDosItens quantidade={documento.itens.length}>
+                  {confirma && (
+                    <>
+                      <span className="tw:text-success">{confirmados.size + " de " + documento.itens.length + " confirmados"}</span>
+                      <Botao
+                        disabled={marcados.size === 0 || enviando}
+                        motivo={marcados.size === 0 ? "Marque os itens na grade." : undefined}
+                        onClick={() => aoConfirmar("N")}
+                      >
+                        Tirar confirmação
+                      </Botao>
+                      <Botao
+                        variante="primario"
+                        disabled={marcados.size === 0 || enviando}
+                        motivo={marcados.size === 0 ? "Marque os itens na grade." : undefined}
+                        onClick={() => aoConfirmar("S")}
+                      >
+                        {marcados.size === 0 ? "Confirmar itens" : "Confirmar " + itens(marcados.size)}
+                      </Botao>
+                    </>
+                  )}
+                </AjudaDosItens>
               </div>
             </div>
           </PainelDeAba>

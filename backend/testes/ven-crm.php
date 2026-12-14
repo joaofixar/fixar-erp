@@ -487,11 +487,24 @@ $banco = $bancoItens($produto, array(array(
 [, $apagou] = $item(array('acao' => 'remover', 'chave' => '40', 'item' => '1'), $banco);
 exigir(($apagou['ok'] ?? false) === true, 'pedido cancelado nao trava o item: ' . json_encode($apagou));
 
+// Confirmar os itens marcados: a quantidade confirmada vira a do item (ou zero), só no orçamento da empresa.
+$banco = $bancoItens($produto, array());
+[, $confirmou] = $item(array('acao' => 'confirmar', 'chave' => '40', 'itens' => '1,2,x', 'valor' => 'S'), $banco);
+$sql = implode("\n", $banco->passos);
+exigir(($confirmou['ok'] ?? false) === true && str_contains($sql, 'SET T004_Quantidade_Confirmada = T004_Quantidade WHERE T004_T003_Id = 40 AND T004_Id IN (1, 2)'), 'confirma os marcados: ' . $sql);
+exigir(str_contains($sql, 'T004A_Quantidade_Comercial_Confirmada = T004A_Quantidade_Comercial') && str_contains($sql, 'COMMIT'), 'a quantidade comercial acompanha');
+$banco = $bancoItens($produto, array());
+$item(array('acao' => 'confirmar', 'chave' => '40', 'itens' => '2', 'valor' => 'N'), $banco);
+exigir(str_contains(implode("\n", $banco->passos), 'SET T004_Quantidade_Confirmada = 0 WHERE T004_T003_Id = 40 AND T004_Id IN (2)'), 'tira a confirmacao');
+$banco = $bancoItens($produto, array());
+[, $recusa] = $item(array('acao' => 'confirmar', 'chave' => '40', 'itens' => ''), $banco);
+exigir(($recusa['geral'] ?? '') === 'Marque ao menos um item.' && $banco->passos === array(), 'sem marcados nao grava');
+
 $jaPedido = $itemGerar;
 $jaPedido['T006_Id'] = '5';
 $banco = $bancoGerar($cabecalhoGerar, array($jaPedido), array($parcelaGerar));
 [, $recusa] = $gerar(array('chave' => '40'), $banco);
-exigir(($recusa['geral'] ?? '') === 'É necessário confirmar a quantidade de pelo menos um item, serviço ou troca.' && $banco->passos === array(), 'repetir nao duplica a linha que ja virou pedido: ' . json_encode($recusa));
+exigir(($recusa['geral'] ?? '') === 'Nenhum item confirmado para gerar o pedido. Marque os itens na grade e clique em Confirmar.' && $banco->passos === array(), 'repetir nao duplica a linha que ja virou pedido: ' . json_encode($recusa));
 exigir(str_contains($banco->ultima('FROM T004'), 'T006_T004_Id IS NULL') && str_contains($banco->ultima('FROM T004'), "T005_Flag_Status = '8'"), 'a leitura so pega item sem pedido ou com pedido cancelado');
 
 $cancelado = $itemGerar;

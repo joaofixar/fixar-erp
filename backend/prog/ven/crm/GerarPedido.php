@@ -12,7 +12,7 @@ use Fx\Framework\Contexto;
  */
 final class GerarPedido
 {
-    public const SEM_ITEM = 'É necessário confirmar a quantidade de pelo menos um item, serviço ou troca.';
+    public const SEM_ITEM = 'Nenhum item confirmado para gerar o pedido. Marque os itens na grade e clique em Confirmar.';
     public const PARCELAS = 'O valor total das parcelas não confere com o total do orçamento, verifique a forma de pagamento.';
     public const CLIENTE_PRE = 'O Cliente esta em PRÉ-CADASTRO verificar.';
 

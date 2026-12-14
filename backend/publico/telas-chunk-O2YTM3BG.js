@@ -762,6 +762,7 @@ function Grade({
   aoAbrir,
   marcadas,
   aoMarcar,
+  destacadas,
   vazio,
   controle,
   aoSoltar
@@ -930,7 +931,8 @@ function Grade({
                   id: prefixo + "l:" + chaves[indice],
                   "aria-rowindex": primeira + indice + 2,
                   "aria-selected": marca ? marcadas?.has(linha.chave) === true : void 0,
-                  className: "tw:group tw:aria-selected:bg-accent-soft",
+                  "data-fx-destaque": destacadas?.has(linha.chave) ? "" : void 0,
+                  className: cx("tw:group tw:aria-selected:bg-accent-soft", destacadas?.has(linha.chave) && "tw:bg-success/15"),
                   children: [
                     marca && /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
                       "td",
