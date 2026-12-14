@@ -33116,8 +33116,18 @@
   __iconData9.node;
   var Info = createLucideIcon(__iconData9);
 
-  // node_modules/lucide-react/dist/esm/icons/maximize-2.mjs
+  // node_modules/lucide-react/dist/esm/icons/loader-circle.mjs
   var __iconData10 = {
+    name: "loader-circle",
+    size: 24,
+    node: [["path", { d: "M21 12a9 9 0 1 1-6.219-8.56", key: "13zald" }]],
+    aliases: ["loader-2"]
+  };
+  __iconData10.node;
+  var LoaderCircle = createLucideIcon(__iconData10);
+
+  // node_modules/lucide-react/dist/esm/icons/maximize-2.mjs
+  var __iconData11 = {
     name: "maximize-2",
     size: 24,
     node: [
@@ -33127,11 +33137,11 @@
       ["path", { d: "M9 21H3v-6", key: "wtvkvv" }]
     ]
   };
-  __iconData10.node;
-  var Maximize2 = createLucideIcon(__iconData10);
+  __iconData11.node;
+  var Maximize2 = createLucideIcon(__iconData11);
 
   // node_modules/lucide-react/dist/esm/icons/search.mjs
-  var __iconData11 = {
+  var __iconData12 = {
     name: "search",
     size: 24,
     node: [
@@ -33139,11 +33149,11 @@
       ["circle", { cx: "11", cy: "11", r: "8", key: "4ej97u" }]
     ]
   };
-  __iconData11.node;
-  var Search = createLucideIcon(__iconData11);
+  __iconData12.node;
+  var Search = createLucideIcon(__iconData12);
 
   // node_modules/lucide-react/dist/esm/icons/triangle-exclamation-point.mjs
-  var __iconData12 = {
+  var __iconData13 = {
     name: "triangle-exclamation-point",
     size: 24,
     node: [
@@ -33159,11 +33169,11 @@
     ],
     aliases: ["alert-triangle", "triangle-alert"]
   };
-  __iconData12.node;
-  var TriangleExclamationPoint = createLucideIcon(__iconData12);
+  __iconData13.node;
+  var TriangleExclamationPoint = createLucideIcon(__iconData13);
 
   // node_modules/lucide-react/dist/esm/icons/x.mjs
-  var __iconData13 = {
+  var __iconData14 = {
     name: "x",
     size: 24,
     node: [
@@ -33171,8 +33181,8 @@
       ["path", { d: "m6 6 12 12", key: "d8bk6v" }]
     ]
   };
-  __iconData13.node;
-  var X = createLucideIcon(__iconData13);
+  __iconData14.node;
+  var X = createLucideIcon(__iconData14);
 
   // src/desktop/icones.tsx
   var import_jsx_runtime7 = __toESM(require_jsx_runtime(), 1);
@@ -33189,7 +33199,8 @@
     olho: Eye,
     "olho-fechado": EyeOff,
     fechar: X,
-    expandir: Maximize2
+    expandir: Maximize2,
+    carregando: LoaderCircle
   };
   var DESENHO = "tw:size-icone tw:shrink-0 tw:fill-none tw:stroke-current tw:stroke-2 tw:[stroke-linecap:round] tw:[stroke-linejoin:round]";
   function Icone({ nome, rotulo, className }) {

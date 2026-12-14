@@ -6,6 +6,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import * as React from "react";
 import * as z from "zod/mini";
 import { Aviso } from "../../componentes/Aviso";
+import { Carregando } from "../../componentes/Carregando";
 import { Botao } from "../../componentes/Botao";
 import { Campo, Entrada } from "../../componentes/Campo";
 import { Grade, type ColunaDaGrade } from "../../componentes/Grade";
@@ -221,9 +222,7 @@ export default function JanelaDaFaixa({ fonte, chave, aoFechar }: PropsDaJanelaL
       {faixa.isError ? (
         <Aviso tom="erro">{mensagemDe(faixa.error)}</Aviso>
       ) : !dados ? (
-        <p role="status" className="tw:text-muted">
-          Carregando…
-        </p>
+        <Carregando />
       ) : (
         <div key={carregada} className="tw:flex tw:flex-col tw:gap-3">
           {geral !== "" && <Aviso tom="erro">{geral}</Aviso>}

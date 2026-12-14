@@ -2,19 +2,20 @@
    mudar a fonte e rodar npm run build em frontend. */
 import {
   Paginacao
-} from "./telas-chunk-42LKCSBH.js";
+} from "./telas-chunk-5HTYZB4E.js";
 import {
   Data
-} from "./telas-chunk-5VLYMBDU.js";
+} from "./telas-chunk-3KKZQCDG.js";
 import {
+  Carregando,
   Grade,
   Vazio
-} from "./telas-chunk-2OX4KEIL.js";
+} from "./telas-chunk-BUOBNXBA.js";
 import "./telas-chunk-NBT6AEI6.js";
 import "./telas-chunk-HZ2HN2F5.js";
 import {
   Escolha
-} from "./telas-chunk-OTDQWMLB.js";
+} from "./telas-chunk-LREHNOL7.js";
 import {
   Aviso,
   Botao,
@@ -31,7 +32,7 @@ import {
   require_react,
   string,
   useQuery
-} from "./telas-chunk-QL7A4HNZ.js";
+} from "./telas-chunk-MJ5EUCHD.js";
 import "./telas-chunk-7CXIVOQO.js";
 import "./telas-chunk-PTGA4RXY.js";
 import "./telas-chunk-I6QYNWBF.js";
@@ -211,7 +212,7 @@ function Auditoria({ fonte }) {
         {
           "aria-label": "Detalhe do registro",
           className: "tw:w-96 tw:shrink-0 tw:overflow-auto tw:rounded-lg tw:border tw:border-line tw:bg-paper tw:p-3",
-          children: escolhida === null ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { className: "tw:text-muted", children: "Abra uma linha (Enter ou clique) para ver o que mudou." }) : detalhe.error ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Aviso, { tom: "erro", children: mensagemDe(detalhe.error) }) : detalhe.data ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(PainelDoDetalhe, { detalhe: detalhe.data }) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { role: "status", className: "tw:text-muted", children: "Carregando…" })
+          children: escolhida === null ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { className: "tw:text-muted", children: "Abra uma linha (Enter ou clique) para ver o que mudou." }) : detalhe.error ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Aviso, { tom: "erro", children: mensagemDe(detalhe.error) }) : detalhe.data ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(PainelDoDetalhe, { detalhe: detalhe.data }) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Carregando, {})
         }
       )
     ] })

@@ -4,32 +4,33 @@ import {
   GrupoDeAbas,
   ListaDeAbas,
   PainelDeAba
-} from "./telas-chunk-NB3XDH3S.js";
+} from "./telas-chunk-GGROERAT.js";
 import {
   chamarLegado,
   textoDoLegado
 } from "./telas-chunk-HS33CJNY.js";
 import {
+  Carregando,
   Grade,
   Vazio
-} from "./telas-chunk-2OX4KEIL.js";
+} from "./telas-chunk-BUOBNXBA.js";
 import "./telas-chunk-NBT6AEI6.js";
 import "./telas-chunk-HZ2HN2F5.js";
 import {
   Avatar,
   AvatarFallback,
   AvatarImage
-} from "./telas-chunk-5AZWZISF.js";
+} from "./telas-chunk-J6M2RSWE.js";
 import {
   Procura
-} from "./telas-chunk-WMLKZAYD.js";
+} from "./telas-chunk-YWWYFJKI.js";
 import {
   Janela
-} from "./telas-chunk-UG26O6AK.js";
+} from "./telas-chunk-BWCNQ4AB.js";
 import "./telas-chunk-XOLG7Q67.js";
 import {
   Escolha
-} from "./telas-chunk-OTDQWMLB.js";
+} from "./telas-chunk-LREHNOL7.js";
 import {
   ATALHOS,
   AreaDeTexto,
@@ -67,7 +68,7 @@ import {
   string,
   useQuery,
   useQueryClient
-} from "./telas-chunk-QL7A4HNZ.js";
+} from "./telas-chunk-MJ5EUCHD.js";
 import "./telas-chunk-7CXIVOQO.js";
 import "./telas-chunk-PTGA4RXY.js";
 import {
@@ -1378,7 +1379,7 @@ function JanelaDoDocumento({
           aoParcela: editavel ? (numero, campos2) => void comando("parcela", { tipo: dados.tipo, numero, ...campos2 }) : void 0,
           previa: condicaoNova === "" ? void 0 : { condicao: condicaoNova, dados: previa.data, erro: previa.error ? mensagemDe(previa.error) : "" }
         }
-      ) : /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("p", { role: "status", className: "tw:text-muted", children: "Carregando…" })
+      ) : /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Carregando, {})
     }
   );
 }

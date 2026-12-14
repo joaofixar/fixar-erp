@@ -2,24 +2,25 @@
    mudar a fonte e rodar npm run build em frontend. */
 import {
   ControleDoCampo,
+  EsqueletoDaFicha,
   JanelaDoComando,
   SessaoTerminada,
   dicaDoCampo,
   reservarAbaDoComando,
   useEdicao
-} from "./telas-chunk-B5RYNNIY.js";
-import "./telas-chunk-5VLYMBDU.js";
+} from "./telas-chunk-IQ57GI5Q.js";
+import "./telas-chunk-3KKZQCDG.js";
 import {
   Avatar,
   AvatarFallback,
   AvatarImage
-} from "./telas-chunk-5AZWZISF.js";
-import "./telas-chunk-WMLKZAYD.js";
+} from "./telas-chunk-J6M2RSWE.js";
+import "./telas-chunk-YWWYFJKI.js";
 import {
   Janela
-} from "./telas-chunk-UG26O6AK.js";
+} from "./telas-chunk-BWCNQ4AB.js";
 import "./telas-chunk-XOLG7Q67.js";
-import "./telas-chunk-OTDQWMLB.js";
+import "./telas-chunk-LREHNOL7.js";
 import {
   ATALHOS,
   Aviso,
@@ -36,7 +37,7 @@ import {
   require_react,
   string,
   useEscopoDaTela
-} from "./telas-chunk-QL7A4HNZ.js";
+} from "./telas-chunk-MJ5EUCHD.js";
 import "./telas-chunk-7CXIVOQO.js";
 import "./telas-chunk-PTGA4RXY.js";
 import "./telas-chunk-I6QYNWBF.js";
@@ -457,7 +458,7 @@ function JanelaDoUsuario({ fonte, hospede, chave = "", tomarFoco = true }) {
         falha instanceof SessaoTerminada ? /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Botao, { variante: "primario", onClick: () => window.location.assign("/login"), children: "Entrar de novo" }) : /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Botao, { onClick: () => void consulta.refetch(), children: "Tentar de novo" }),
         hospede && /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Botao, { onClick: () => hospede.fechar(), children: "Fechar" })
       ] })
-    ] }) : /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("p", { className: "tw:m-0 tw:text-muted", children: "Carregando…" }) });
+    ] }) : /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(EsqueletoDaFicha, { campos: 6 }) });
   }
   const login = valorDe(dados, LOGIN);
   const podeGravar = dados.gravar.permitido;

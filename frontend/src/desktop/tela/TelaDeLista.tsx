@@ -22,6 +22,7 @@ import * as React from "react";
 import { ATALHOS, LugarDosAtalhosProvider, useAtalho, useEscopoDaTela } from "../atalhos";
 import { Abas } from "../componentes/Abas";
 import { Aviso } from "../componentes/Aviso";
+import { EsqueletoDaLista } from "../componentes/Esqueleto";
 import { Barra } from "../componentes/Barra";
 import { Botao } from "../componentes/Botao";
 import { Campo, Entrada } from "../componentes/Campo";
@@ -638,7 +639,7 @@ function ListaDaAba({ fonte, aba = "", naAba = false, selo, tomarFoco = true, ho
             </div>
           </>
         ) : (
-          <p className="tw:text-muted">Carregando…</p>
+          <EsqueletoDaLista />
         )}
       </div>
     );

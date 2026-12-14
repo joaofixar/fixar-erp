@@ -19822,9 +19822,9 @@
   });
 
   // src/shell.ts
-  var import_react7 = __toESM(require_react(), 1);
-  var import_react_dom3 = __toESM(require_react_dom(), 1);
-  var import_client = __toESM(require_client(), 1);
+  var import_react8 = __toESM(require_react(), 1);
+  var import_react_dom4 = __toESM(require_react_dom(), 1);
+  var import_client2 = __toESM(require_client(), 1);
 
   // node_modules/@ui-sdk/core/dist/foundation/kernel/attrs.js
   function openAttrs(open) {
@@ -37203,8 +37203,21 @@
   __iconData8.node;
   var ChevronsUpDown = createLucideIcon(__iconData8);
 
-  // node_modules/lucide-react/dist/esm/icons/external-link.mjs
+  // node_modules/lucide-react/dist/esm/icons/circle-check.mjs
   var __iconData9 = {
+    name: "circle-check",
+    size: 24,
+    node: [
+      ["circle", { cx: "12", cy: "12", r: "10", key: "1mglay" }],
+      ["path", { d: "m16 9-5.5 5.5L8 12", key: "xofnsj" }]
+    ],
+    aliases: ["check-circle-2"]
+  };
+  __iconData9.node;
+  var CircleCheck = createLucideIcon(__iconData9);
+
+  // node_modules/lucide-react/dist/esm/icons/external-link.mjs
+  var __iconData10 = {
     name: "external-link",
     size: 24,
     node: [
@@ -37213,11 +37226,11 @@
       ["path", { d: "M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6", key: "a6xqqp" }]
     ]
   };
-  __iconData9.node;
-  var ExternalLink = createLucideIcon(__iconData9);
+  __iconData10.node;
+  var ExternalLink = createLucideIcon(__iconData10);
 
   // node_modules/lucide-react/dist/esm/icons/folder.mjs
-  var __iconData10 = {
+  var __iconData11 = {
     name: "folder",
     size: 24,
     node: [
@@ -37230,11 +37243,11 @@
       ]
     ]
   };
-  __iconData10.node;
-  var Folder = createLucideIcon(__iconData10);
+  __iconData11.node;
+  var Folder = createLucideIcon(__iconData11);
 
   // node_modules/lucide-react/dist/esm/icons/globe.mjs
-  var __iconData11 = {
+  var __iconData12 = {
     name: "globe",
     size: 24,
     node: [
@@ -37243,11 +37256,11 @@
       ["path", { d: "M2 12h20", key: "9i4pu4" }]
     ]
   };
-  __iconData11.node;
-  var Globe = createLucideIcon(__iconData11);
+  __iconData12.node;
+  var Globe = createLucideIcon(__iconData12);
 
   // node_modules/lucide-react/dist/esm/icons/house.mjs
-  var __iconData12 = {
+  var __iconData13 = {
     name: "house",
     size: 24,
     node: [
@@ -37262,11 +37275,11 @@
     ],
     aliases: ["home"]
   };
-  __iconData12.node;
-  var House = createLucideIcon(__iconData12);
+  __iconData13.node;
+  var House = createLucideIcon(__iconData13);
 
   // node_modules/lucide-react/dist/esm/icons/layout-grid.mjs
-  var __iconData13 = {
+  var __iconData14 = {
     name: "layout-grid",
     size: 24,
     node: [
@@ -37276,11 +37289,11 @@
       ["rect", { width: "7", height: "7", x: "3", y: "14", rx: "1", key: "1bb6yr" }]
     ]
   };
-  __iconData13.node;
-  var LayoutGrid = createLucideIcon(__iconData13);
+  __iconData14.node;
+  var LayoutGrid = createLucideIcon(__iconData14);
 
   // node_modules/lucide-react/dist/esm/icons/log-out.mjs
-  var __iconData14 = {
+  var __iconData15 = {
     name: "log-out",
     size: 24,
     node: [
@@ -37289,11 +37302,11 @@
       ["path", { d: "M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4", key: "1uf3rs" }]
     ]
   };
-  __iconData14.node;
-  var LogOut = createLucideIcon(__iconData14);
+  __iconData15.node;
+  var LogOut = createLucideIcon(__iconData15);
 
   // node_modules/lucide-react/dist/esm/icons/monitor.mjs
-  var __iconData15 = {
+  var __iconData16 = {
     name: "monitor",
     size: 24,
     node: [
@@ -37302,11 +37315,11 @@
       ["line", { x1: "12", x2: "12", y1: "17", y2: "21", key: "vw1qmm" }]
     ]
   };
-  __iconData15.node;
-  var Monitor = createLucideIcon(__iconData15);
+  __iconData16.node;
+  var Monitor = createLucideIcon(__iconData16);
 
   // node_modules/lucide-react/dist/esm/icons/moon.mjs
-  var __iconData16 = {
+  var __iconData17 = {
     name: "moon",
     size: 24,
     node: [
@@ -37319,11 +37332,11 @@
       ]
     ]
   };
-  __iconData16.node;
-  var Moon = createLucideIcon(__iconData16);
+  __iconData17.node;
+  var Moon = createLucideIcon(__iconData17);
 
   // node_modules/lucide-react/dist/esm/icons/package.mjs
-  var __iconData17 = {
+  var __iconData18 = {
     name: "package",
     size: 24,
     node: [
@@ -37339,11 +37352,11 @@
       ["path", { d: "m7.5 4.27 9 5.15", key: "1c824w" }]
     ]
   };
-  __iconData17.node;
-  var Package = createLucideIcon(__iconData17);
+  __iconData18.node;
+  var Package = createLucideIcon(__iconData18);
 
   // node_modules/lucide-react/dist/esm/icons/palette.mjs
-  var __iconData18 = {
+  var __iconData19 = {
     name: "palette",
     size: 24,
     node: [
@@ -37360,11 +37373,11 @@
       ["circle", { cx: "8.5", cy: "7.5", r: ".5", fill: "currentColor", key: "fotxhn" }]
     ]
   };
-  __iconData18.node;
-  var Palette = createLucideIcon(__iconData18);
+  __iconData19.node;
+  var Palette = createLucideIcon(__iconData19);
 
   // node_modules/lucide-react/dist/esm/icons/panel-left.mjs
-  var __iconData19 = {
+  var __iconData20 = {
     name: "panel-left",
     size: 24,
     node: [
@@ -37373,11 +37386,11 @@
     ],
     aliases: ["sidebar"]
   };
-  __iconData19.node;
-  var PanelLeft = createLucideIcon(__iconData19);
+  __iconData20.node;
+  var PanelLeft = createLucideIcon(__iconData20);
 
   // node_modules/lucide-react/dist/esm/icons/receipt-text.mjs
-  var __iconData20 = {
+  var __iconData21 = {
     name: "receipt-text",
     size: 24,
     node: [
@@ -37393,11 +37406,23 @@
       ]
     ]
   };
-  __iconData20.node;
-  var ReceiptText = createLucideIcon(__iconData20);
+  __iconData21.node;
+  var ReceiptText = createLucideIcon(__iconData21);
+
+  // node_modules/lucide-react/dist/esm/icons/rotate-cw.mjs
+  var __iconData22 = {
+    name: "rotate-cw",
+    size: 24,
+    node: [
+      ["path", { d: "M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8", key: "1p45f6" }],
+      ["path", { d: "M21 3v5h-5", key: "1q7to0" }]
+    ]
+  };
+  __iconData22.node;
+  var RotateCw = createLucideIcon(__iconData22);
 
   // node_modules/lucide-react/dist/esm/icons/rows-3.mjs
-  var __iconData21 = {
+  var __iconData23 = {
     name: "rows-3",
     size: 24,
     node: [
@@ -37407,11 +37432,11 @@
     ],
     aliases: ["panels-top-bottom"]
   };
-  __iconData21.node;
-  var Rows3 = createLucideIcon(__iconData21);
+  __iconData23.node;
+  var Rows3 = createLucideIcon(__iconData23);
 
   // node_modules/lucide-react/dist/esm/icons/search.mjs
-  var __iconData22 = {
+  var __iconData24 = {
     name: "search",
     size: 24,
     node: [
@@ -37419,11 +37444,11 @@
       ["circle", { cx: "11", cy: "11", r: "8", key: "4ej97u" }]
     ]
   };
-  __iconData22.node;
-  var Search = createLucideIcon(__iconData22);
+  __iconData24.node;
+  var Search = createLucideIcon(__iconData24);
 
   // node_modules/lucide-react/dist/esm/icons/settings.mjs
-  var __iconData23 = {
+  var __iconData25 = {
     name: "settings",
     size: 24,
     node: [
@@ -37437,11 +37462,11 @@
       ["circle", { cx: "12", cy: "12", r: "3", key: "1v7zrd" }]
     ]
   };
-  __iconData23.node;
-  var Settings = createLucideIcon(__iconData23);
+  __iconData25.node;
+  var Settings = createLucideIcon(__iconData25);
 
   // node_modules/lucide-react/dist/esm/icons/shopping-cart.mjs
-  var __iconData24 = {
+  var __iconData26 = {
     name: "shopping-cart",
     size: 24,
     node: [
@@ -37463,11 +37488,11 @@
       ["circle", { cx: "8", cy: "20", r: "2", key: "ckkr5m" }]
     ]
   };
-  __iconData24.node;
-  var ShoppingCart = createLucideIcon(__iconData24);
+  __iconData26.node;
+  var ShoppingCart = createLucideIcon(__iconData26);
 
   // node_modules/lucide-react/dist/esm/icons/sun.mjs
-  var __iconData25 = {
+  var __iconData27 = {
     name: "sun",
     size: 24,
     node: [
@@ -37482,11 +37507,11 @@
       ["path", { d: "m19.07 4.93-1.41 1.41", key: "1shlcs" }]
     ]
   };
-  __iconData25.node;
-  var Sun = createLucideIcon(__iconData25);
+  __iconData27.node;
+  var Sun = createLucideIcon(__iconData27);
 
   // node_modules/lucide-react/dist/esm/icons/user-round.mjs
-  var __iconData26 = {
+  var __iconData28 = {
     name: "user-round",
     size: 24,
     node: [
@@ -37495,11 +37520,11 @@
     ],
     aliases: ["user-2"]
   };
-  __iconData26.node;
-  var UserRound = createLucideIcon(__iconData26);
+  __iconData28.node;
+  var UserRound = createLucideIcon(__iconData28);
 
   // node_modules/lucide-react/dist/esm/icons/users.mjs
-  var __iconData27 = {
+  var __iconData29 = {
     name: "users",
     size: 24,
     node: [
@@ -37509,11 +37534,11 @@
       ["circle", { cx: "9", cy: "7", r: "4", key: "nufk8" }]
     ]
   };
-  __iconData27.node;
-  var Users = createLucideIcon(__iconData27);
+  __iconData29.node;
+  var Users = createLucideIcon(__iconData29);
 
   // node_modules/lucide-react/dist/esm/icons/wallet.mjs
-  var __iconData28 = {
+  var __iconData30 = {
     name: "wallet",
     size: 24,
     node: [
@@ -37527,11 +37552,28 @@
       ["path", { d: "M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4", key: "xoc0q4" }]
     ]
   };
-  __iconData28.node;
-  var Wallet = createLucideIcon(__iconData28);
+  __iconData30.node;
+  var Wallet = createLucideIcon(__iconData30);
+
+  // node_modules/lucide-react/dist/esm/icons/wifi-off.mjs
+  var __iconData31 = {
+    name: "wifi-off",
+    size: 24,
+    node: [
+      ["path", { d: "M12 20h.01", key: "zekei9" }],
+      ["path", { d: "M8.5 16.429a5 5 0 0 1 7 0", key: "1bycff" }],
+      ["path", { d: "M5 12.859a10 10 0 0 1 5.17-2.69", key: "1dl1wf" }],
+      ["path", { d: "M19 12.859a10 10 0 0 0-2.007-1.523", key: "4k23kn" }],
+      ["path", { d: "M2 8.82a15 15 0 0 1 4.177-2.643", key: "1grhjp" }],
+      ["path", { d: "M22 8.82a15 15 0 0 0-11.288-3.764", key: "z3jwby" }],
+      ["path", { d: "m2 2 20 20", key: "1ooewy" }]
+    ]
+  };
+  __iconData31.node;
+  var WifiOff = createLucideIcon(__iconData31);
 
   // node_modules/lucide-react/dist/esm/icons/x.mjs
-  var __iconData29 = {
+  var __iconData32 = {
     name: "x",
     size: 24,
     node: [
@@ -37539,12 +37581,12 @@
       ["path", { d: "m6 6 12 12", key: "d8bk6v" }]
     ]
   };
-  __iconData29.node;
-  var X = createLucideIcon(__iconData29);
+  __iconData32.node;
+  var X = createLucideIcon(__iconData32);
 
   // src/shell/AppShell.tsx
-  var import_react6 = __toESM(require_react(), 1);
-  var import_react_dom2 = __toESM(require_react_dom(), 1);
+  var import_react7 = __toESM(require_react(), 1);
+  var import_react_dom3 = __toESM(require_react_dom(), 1);
 
   // src/desktop/componentes/Botao.tsx
   var React15 = __toESM(require_react(), 1);
@@ -37577,6 +37619,11 @@
     return cx(BASE, VARIANTES[variante]);
   }
   var DICA = "tw:max-w-64 tw:rounded-md tw:bg-side tw:px-2 tw:py-1 tw:text-cromado-rotulo tw:text-side-ink tw:shadow-flutuante";
+
+  // src/shell/carga.tsx
+  var import_react6 = __toESM(require_react(), 1);
+  var import_react_dom2 = __toESM(require_react_dom(), 1);
+  var import_client = __toESM(require_client(), 1);
 
   // src/shell/menu.ts
   var SECOES = [
@@ -37623,18 +37670,26 @@
     return proximos;
   }
   async function carregarMenu() {
+    let resposta = null;
     try {
-      const resposta = await fetch("/fx/menu", {
+      resposta = await fetch("/fx/menu", {
         credentials: "same-origin",
         headers: { Accept: "application/json" }
       });
-      if (resposta.ok) {
+    } catch (erro) {
+      if (erro?.name === "TypeError") window.dispatchEvent(new Event("fx:sem-resposta"));
+    }
+    let falhou = !resposta?.ok;
+    if (resposta?.ok) {
+      try {
         const json = await resposta.json();
         grupos = lerGrupos(Array.isArray(json.grupos) ? json.grupos : []);
+      } catch {
+        falhou = true;
       }
-    } catch {
     }
     estado.menuPronto = true;
+    estado.menuFalhou = falhou;
     mudou();
   }
   function chaveDoGrupo(nome) {
@@ -37745,6 +37800,10 @@
      * só muda quando a página recarrega.
      */
     usuario: { nome: "", login: "", avatar: "", janelaAberta: false, pedidosDeAbrir: 0, semCadastro: false },
+    /** Falha da rota /fx/menu: a sidebar oferece tentar de novo. */
+    menuFalhou: false,
+    /** ok; caiu (um pedido ficou sem resposta, o shell sonda o servidor); voltou (some sozinho). */
+    conexao: "ok",
     /** Sobe a cada mudança que o chrome precisa pintar. */
     revisao: 0
   };
@@ -37979,6 +38038,98 @@
     mudou();
   }
 
+  // src/shell/carga.tsx
+  var import_jsx_runtime13 = __toESM(require_jsx_runtime(), 1);
+  var CARREGANDO_HTML = '<div role="status" aria-live="polite" data-fx-carregando="" class="tw:flex tw:h-full tw:min-h-24 tw:items-center tw:justify-center tw:gap-2 tw:bg-paper tw:text-muted tw:animate-surgir"><svg aria-hidden="true" viewBox="0 0 24 24" class="tw:size-4 tw:shrink-0 tw:animate-spin tw:fill-none tw:stroke-current tw:stroke-2 tw:motion-reduce:animate-none"><path d="M21 12a9 9 0 1 1-6.219-8.56" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Carregando…</span></div>';
+  var raizes = /* @__PURE__ */ new WeakMap();
+  function Falha({ texto: texto2, aoTentar }) {
+    return /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("div", { role: "alert", "data-fx-falha": "", className: "tw:flex tw:h-full tw:flex-col tw:items-center tw:justify-center tw:gap-3 tw:bg-paper tw:px-6 tw:text-center", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(WifiOff, { size: 20, "aria-hidden": "true", className: "tw:text-muted" }),
+      /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("p", { className: "tw:m-0 tw:max-w-96 tw:text-ink", children: texto2 }),
+      /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(Button, { className: classesDoBotao("primario"), onClick: aoTentar, children: "Tentar de novo" })
+    ] });
+  }
+  function mostrarFalha(no, texto2, aoTentar) {
+    soltar(no);
+    no.textContent = "";
+    const raiz = (0, import_client.createRoot)(no);
+    raizes.set(no, raiz);
+    (0, import_react_dom2.flushSync)(() => raiz.render((0, import_react6.createElement)(Falha, { texto: texto2, aoTentar })));
+  }
+  function soltar(no) {
+    const raiz = raizes.get(no);
+    if (!raiz) return;
+    raizes.delete(no);
+    raiz.unmount();
+  }
+  var SONDA = "/fx/favicon.svg";
+  var ESPERAS = [2e3, 4e3, 8e3, 15e3, 3e4];
+  var tentativa = 0;
+  var sondando;
+  var sumir;
+  var aoVoltar = /* @__PURE__ */ new Set();
+  function quandoVoltar(fn) {
+    aoVoltar.add(fn);
+  }
+  function mudarConexao(conexao) {
+    if (estado.conexao === conexao) return;
+    estado.conexao = conexao;
+    mudou();
+  }
+  function semResposta() {
+    window.clearTimeout(sumir);
+    if (estado.conexao === "caiu") return;
+    mudarConexao("caiu");
+    tentativa = 0;
+    agendar();
+  }
+  function agendar() {
+    window.clearTimeout(sondando);
+    sondando = window.setTimeout(() => void sondar(), ESPERAS[Math.min(tentativa, ESPERAS.length - 1)]);
+    tentativa += 1;
+  }
+  async function sondar() {
+    if (estado.conexao !== "caiu") return;
+    window.clearTimeout(sondando);
+    try {
+      await fetch(SONDA + "?sonda=" + Date.now(), { method: "HEAD", cache: "no-store", credentials: "same-origin" });
+    } catch (erro) {
+      if (estado.conexao === "caiu" && erro?.name === "TypeError") agendar();
+      return;
+    }
+    voltou();
+  }
+  function voltou() {
+    if (estado.conexao !== "caiu") return;
+    window.clearTimeout(sondando);
+    mudarConexao("voltou");
+    for (const fn of aoVoltar) fn();
+    sumir = window.setTimeout(() => mudarConexao("ok"), 4e3);
+  }
+  function ligarConexao() {
+    window.addEventListener("offline", semResposta);
+    window.addEventListener("online", () => void sondar());
+    window.addEventListener("fx:sem-resposta", semResposta);
+  }
+  function AvisoDeConexao() {
+    const conexao = estado.conexao;
+    if (conexao === "ok") return /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("div", { "data-fx-conexao": "ok" });
+    const caiu = conexao === "caiu";
+    return /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)(
+      "div",
+      {
+        role: caiu ? "alert" : "status",
+        "data-fx-conexao": conexao,
+        className: "tw:flex tw:items-center tw:gap-2 tw:border-b tw:px-3 tw:py-1.5 " + (caiu ? "tw:border-danger-line tw:bg-danger-soft tw:text-danger" : "tw:border-success-line tw:bg-success-soft tw:text-success"),
+        children: [
+          caiu ? /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(WifiOff, { size: 16, "aria-hidden": "true", className: "tw:shrink-0" }) : /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(CircleCheck, { size: 16, "aria-hidden": "true", className: "tw:shrink-0" }),
+          /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("p", { className: "tw:m-0 tw:min-w-0 tw:flex-1 tw:truncate", children: caiu ? "Sem conexão com o servidor. Tentando reconectar…" : "Conexão restabelecida." }),
+          caiu && /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(Button, { "data-fx-reconectar": "", className: classesDoBotao("discreto"), onClick: () => void sondar(), children: "Tentar agora" })
+        ]
+      }
+    );
+  }
+
   // src/shell/telas.ts
   var PACOTE = { js: "/fx/telas.js", css: "/fx/telas.css" };
   function versionado(endereco) {
@@ -37986,8 +38137,9 @@
     return versao ? endereco + "?v=" + encodeURIComponent(versao) : endereco;
   }
   var NOVA = "[data-fx-painel] > [data-fx-tela]:not([data-fx-montada]), .ui-dialog-content > [data-fx-tela]:not([data-fx-montada])";
-  var FALHA_DE_CARGA = "Não foi possível carregar a tela. Atualize a página (F5) e abra de novo.";
+  var FALHA_DE_CARGA = "Não foi possível carregar a tela. Confira a conexão e tente de novo.";
   var carga = null;
+  var falhas = 0;
   var montadas = /* @__PURE__ */ new Set();
   var origens = /* @__PURE__ */ new Map();
   var pedidas = /* @__PURE__ */ new Map();
@@ -37995,19 +38147,26 @@
   function carregar() {
     if (!carga && window.fxTelas) carga = Promise.resolve(window.fxTelas);
     if (carga) return carga;
+    const extra = falhas ? (s) => s + (s.includes("?") ? "&" : "?") + "tentativa=" + falhas : (s) => s;
     carga ?? (carga = new Promise((pronto, falhou) => {
+      document.querySelector("link[data-fx-telas-css]")?.remove();
       const folha = document.createElement("link");
       folha.rel = "stylesheet";
-      folha.href = versionado(PACOTE.css);
+      folha.href = extra(versionado(PACOTE.css));
+      folha.setAttribute("data-fx-telas-css", "");
       document.head.appendChild(folha);
-      const modulo = versionado(PACOTE.js);
+      const modulo = extra(versionado(PACOTE.js));
       import(modulo).then(
         () => window.fxTelas ? pronto(window.fxTelas) : falhou(new Error(FALHA_DE_CARGA)),
-        () => falhou(new Error(FALHA_DE_CARGA))
+        () => {
+          window.dispatchEvent(new Event("fx:sem-resposta"));
+          falhou(new Error(FALHA_DE_CARGA));
+        }
       );
     }));
     carga.catch(() => {
       carga = null;
+      falhas += 1;
     });
     return carga;
   }
@@ -38018,7 +38177,8 @@
         const corpo = await resposta.text();
         if (corpo.includes("data-fx-tela")) return corpo;
       }
-    } catch {
+    } catch (erro) {
+      if (erro?.name === "TypeError") window.dispatchEvent(new Event("fx:sem-resposta"));
     }
     return '<div data-fx-tela="' + reserva.replace(/"/g, "") + '"></div>';
   }
@@ -38034,6 +38194,7 @@
     const painel = document.createElement("div");
     painel.setAttribute("data-fx-painel", raiz);
     painel.className = "tw:absolute tw:inset-0 tw:min-h-0";
+    painel.innerHTML = CARREGANDO_HTML;
     document.getElementById("fx-area")?.appendChild(painel);
     return painel;
   }
@@ -38041,10 +38202,9 @@
     const html = await lerNoDaTela(url, reserva);
     if (!painel.isConnected) return;
     painel.innerHTML = html;
-    if (ficha) {
-      const no = painel.querySelector("[data-fx-tela]");
-      if (no && !no.getAttribute("data-fx-ficha")) no.setAttribute("data-fx-ficha", ficha);
-    }
+    const no = painel.querySelector("[data-fx-tela]");
+    if (no && ficha && !no.getAttribute("data-fx-ficha")) no.setAttribute("data-fx-ficha", ficha);
+    if (no && !no.childElementCount) no.innerHTML = CARREGANDO_HTML;
     montarTelas();
   }
   function abrirTelaDoMenu(rota, titulo) {
@@ -38133,7 +38293,16 @@
         }
       },
       (erro) => {
-        for (const no of novas) no.textContent = erro instanceof Error ? erro.message : FALHA_DE_CARGA;
+        const texto2 = erro instanceof Error ? erro.message : FALHA_DE_CARGA;
+        for (const no of novas) {
+          if (!no.isConnected) continue;
+          mostrarFalha(no, texto2, () => {
+            soltar(no);
+            no.innerHTML = CARREGANDO_HTML;
+            no.removeAttribute("data-fx-montada");
+            montarTelas();
+          });
+        }
       }
     );
   }
@@ -38220,7 +38389,7 @@
   }
 
   // src/shell/AppShell.tsx
-  var import_jsx_runtime13 = __toESM(require_jsx_runtime(), 1);
+  var import_jsx_runtime14 = __toESM(require_jsx_runtime(), 1);
   var ICONE_DO_GRUPO = {
     cadastros: Users,
     vendas: ShoppingCart,
@@ -38236,19 +38405,19 @@
   };
   function IconeDoGrupo({ chave, tamanho, className }) {
     const Desenho = ICONE_DO_GRUPO[chave] ?? Folder;
-    return /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(Desenho, { size: tamanho, "aria-hidden": "true", className });
+    return /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(Desenho, { size: tamanho, "aria-hidden": "true", className });
   }
   var BOTAO_DE_ICONE = "tw:grid tw:size-8 tw:shrink-0 tw:place-items-center tw:rounded-md tw:text-muted tw:outline-none tw:hover:bg-hover tw:hover:text-ink tw:focus-visible:shadow-foco";
   var INICIAL = "tw:grid tw:size-7 tw:shrink-0 tw:place-items-center tw:rounded-full tw:bg-accent tw:text-cromado-rotulo tw:font-semibold tw:uppercase tw:text-on-accent";
   function BotaoDeIcone({ rotulo, className, children, ...resto }) {
-    return /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)(Tooltip, { children: [
-      /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(
+    return /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)(Tooltip, { children: [
+      /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(
         TooltipTrigger,
         {
-          render: /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(Button, { ...resto, "aria-label": rotulo, className: className ?? BOTAO_DE_ICONE, children })
+          render: /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(Button, { ...resto, "aria-label": rotulo, className: className ?? BOTAO_DE_ICONE, children })
         }
       ),
-      /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(TooltipContent, { side: "bottom", sideOffset: 4, className: DICA, children: rotulo })
+      /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(TooltipContent, { side: "bottom", sideOffset: 4, className: DICA, children: rotulo })
     ] });
   }
   function escolher(entrada, evento) {
@@ -38289,7 +38458,7 @@
   var LINHA_DA_SIDEBAR = "tw:flex tw:w-full tw:items-center tw:gap-2 tw:rounded-md tw:px-2 tw:text-left tw:outline-none tw:focus-visible:shadow-foco";
   function ItemDaSidebar({ entrada }) {
     const ativo = ehAVisivel(entrada);
-    return /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)(
+    return /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)(
       Button,
       {
         ...destino(entrada),
@@ -38297,9 +38466,9 @@
         className: LINHA_DA_SIDEBAR + " tw:h-7 " + (ativo ? "tw:bg-white/10 tw:font-medium tw:text-white" : "tw:text-side-muted tw:hover:bg-white/5 tw:hover:text-side-ink"),
         onClick: (evento) => escolher(entrada, evento),
         children: [
-          /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("span", { "data-fx-rotulo": "", className: "tw:min-w-0 tw:flex-1 tw:truncate", children: entrada.nome }),
-          entrada.atalho ? /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("kbd", { "data-fx-tecla": "", children: entrada.atalho }) : null,
-          abreFora(entrada) ? /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(ExternalLink, { size: 12, "aria-hidden": "true", className: "tw:shrink-0 tw:opacity-60" }) : null
+          /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("span", { "data-fx-rotulo": "", className: "tw:min-w-0 tw:flex-1 tw:truncate", children: entrada.nome }),
+          entrada.atalho ? /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("kbd", { "data-fx-tecla": "", children: entrada.atalho }) : null,
+          abreFora(entrada) ? /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(ExternalLink, { size: 12, "aria-hidden": "true", className: "tw:shrink-0 tw:opacity-60" }) : null
         ]
       }
     );
@@ -38309,7 +38478,7 @@
     const chave = chaveDoGrupo(grupo.nome);
     const aberto = estado.gruposAbertos.includes(chave);
     const temAtivo = grupo.entradas.some(ehAVisivel);
-    return /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("div", { "data-fx-grupo": chave, children: /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)(
+    return /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("div", { "data-fx-grupo": chave, children: /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)(
       Collapsible,
       {
         open: !estado.recolhida && aberto,
@@ -38318,7 +38487,7 @@
           else if (proximo !== aberto) alternarGrupo(chave);
         },
         children: [
-          /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)(
+          /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)(
             CollapsibleTrigger,
             {
               type: "button",
@@ -38328,13 +38497,13 @@
               title: grupo.nome,
               className: GATILHO + " tw:hover:bg-white/10" + (temAtivo ? " tw:text-white" : " tw:text-side-ink"),
               children: [
-                /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(IconeDoGrupo, { chave, tamanho: 16, className: "tw:shrink-0 tw:opacity-90" }),
-                /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("span", { "data-fx-rotulo": "", className: "tw:min-w-0 tw:flex-1 tw:truncate", children: grupo.nome }),
-                /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("span", { "data-fx-rotulo": "", "data-fx-seta": "", className: "tw:grid tw:text-side-muted", children: /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(ChevronRight, { size: 14, "aria-hidden": "true" }) })
+                /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(IconeDoGrupo, { chave, tamanho: 16, className: "tw:shrink-0 tw:opacity-90" }),
+                /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("span", { "data-fx-rotulo": "", className: "tw:min-w-0 tw:flex-1 tw:truncate", children: grupo.nome }),
+                /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("span", { "data-fx-rotulo": "", "data-fx-seta": "", className: "tw:grid tw:text-side-muted", children: /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(ChevronRight, { size: 14, "aria-hidden": "true" }) })
               ]
             }
           ),
-          /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(
+          /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(
             CollapsiblePanel,
             {
               keepMounted: true,
@@ -38343,30 +38512,51 @@
               role: "group",
               "aria-label": grupo.nome,
               className: "tw:mb-1 tw:ml-[0.95rem] tw:mt-0.5 tw:border-l tw:border-white/10 tw:pl-2",
-              children: grupo.entradas.map((entrada) => /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(ItemDaSidebar, { entrada }, entrada.tela ?? entrada.acao ?? entrada.nome))
+              children: grupo.entradas.map((entrada) => /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(ItemDaSidebar, { entrada }, entrada.tela ?? entrada.acao ?? entrada.nome))
             }
           )
         ]
       }
     ) });
   }
+  function MenuCarregando() {
+    const barra = "tw:block tw:h-2.5 tw:rounded-sm tw:bg-white/10 tw:motion-safe:animate-pulse";
+    return /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)("div", { role: "status", "data-fx-menu-carregando": "", className: "tw:flex tw:flex-col tw:gap-3 tw:px-2 tw:pt-4 tw:animate-surgir", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("span", { className: "tw:sr-only", children: "Carregando o menu…" }),
+      [0, 1, 2].map((secao) => /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)("div", { "aria-hidden": "true", className: "tw:flex tw:flex-col tw:gap-2.5", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("span", { className: barra + " tw:h-2 tw:w-16 tw:opacity-60" }),
+        /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("span", { className: barra + " tw:w-32" }),
+        /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("span", { className: barra + " tw:w-24" }),
+        /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("span", { className: barra + " tw:w-28" })
+      ] }, secao))
+    ] });
+  }
+  function MenuFalhou() {
+    return /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)("div", { role: "alert", "data-fx-menu-falhou": "", className: "tw:flex tw:flex-col tw:items-start tw:gap-2 tw:px-2 tw:pt-4 tw:text-side-muted", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("p", { className: "tw:m-0", children: "Não foi possível carregar o menu." }),
+      /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)(Button, { className: GATILHO + " tw:text-side-ink tw:hover:bg-white/10", onClick: () => void carregarMenu(), children: [
+        /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(RotateCw, { size: 14, "aria-hidden": "true", className: "tw:shrink-0" }),
+        /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("span", { "data-fx-rotulo": "", children: "Tentar de novo" })
+      ] })
+    ] });
+  }
   function Sidebar() {
     const noInicio = estado.visivel == null;
-    return /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("aside", { className: "tw:flex tw:min-h-0 tw:min-w-0 tw:flex-col tw:overflow-hidden tw:bg-side tw:text-side-ink", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("div", { "data-fx-marca": "", className: "tw:relative tw:flex tw:h-13 tw:shrink-0 tw:items-center tw:gap-2.5 tw:border-b tw:border-white/10 tw:px-3", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("img", { "data-fx-logo": "", src: "/fx/fixar-branca.png", alt: "Fixar Industrial", width: "48", height: "24", className: "tw:block tw:h-6 tw:w-12 tw:shrink-0" }),
-        /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("p", { "data-fx-rotulo": "", className: "tw:m-0 tw:min-w-0 tw:flex-1 tw:truncate tw:text-cromado-titulo tw:font-semibold tw:text-white", children: "FX ERP" })
+    return /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)("aside", { className: "tw:flex tw:min-h-0 tw:min-w-0 tw:flex-col tw:overflow-hidden tw:bg-side tw:text-side-ink", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)("div", { "data-fx-marca": "", className: "tw:relative tw:flex tw:h-13 tw:shrink-0 tw:items-center tw:gap-2.5 tw:border-b tw:border-white/10 tw:px-3", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("img", { "data-fx-logo": "", src: "/fx/fixar-branca.png", alt: "Fixar Industrial", width: "48", height: "24", className: "tw:block tw:h-6 tw:w-12 tw:shrink-0" }),
+        /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("p", { "data-fx-rotulo": "", className: "tw:m-0 tw:min-w-0 tw:flex-1 tw:truncate tw:text-cromado-titulo tw:font-semibold tw:text-white", children: "FX ERP" })
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(
+      /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(
         "nav",
         {
           id: "fx-menu",
           "aria-label": "Menu",
           "data-fx-menu": estado.menuPronto ? "pronto" : "carregando",
           className: "tw:flex tw:min-h-0 tw:flex-1 tw:flex-col tw:overflow-hidden",
-          children: /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)(ScrollArea, { className: "tw:min-h-0 tw:flex-1", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(ScrollAreaViewport, { className: "tw:h-full tw:max-h-full tw:overflow-y-auto tw:pb-4", children: /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)(ScrollAreaContent, { "data-fx-menu-conteudo": "", className: "tw:pl-2 tw:pr-3", children: [
-              /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("div", { className: "tw:pt-3", children: /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)(
+          children: /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)(ScrollArea, { className: "tw:min-h-0 tw:flex-1", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(ScrollAreaViewport, { className: "tw:h-full tw:max-h-full tw:overflow-y-auto tw:pb-4", children: /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)(ScrollAreaContent, { "data-fx-menu-conteudo": "", className: "tw:pl-2 tw:pr-3", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("div", { className: "tw:pt-3", children: /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)(
                 Button,
                 {
                   "data-fx-inicio": "",
@@ -38375,24 +38565,26 @@
                   className: GATILHO + (noInicio ? " tw:bg-white/10 tw:font-medium tw:text-white" : " tw:text-side-ink tw:hover:bg-white/10"),
                   onClick: irParaInicio,
                   children: [
-                    /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(House, { size: 16, "aria-hidden": "true", className: "tw:shrink-0 tw:opacity-90" }),
-                    /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("span", { "data-fx-rotulo": "", className: "tw:min-w-0 tw:flex-1 tw:truncate", children: "Início" })
+                    /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(House, { size: 16, "aria-hidden": "true", className: "tw:shrink-0 tw:opacity-90" }),
+                    /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("span", { "data-fx-rotulo": "", className: "tw:min-w-0 tw:flex-1 tw:truncate", children: "Início" })
                   ]
                 }
               ) }),
-              secoes().map((secao) => /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("div", { "data-fx-secao": "", className: "tw:pt-3", children: [
-                /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("p", { "data-fx-secao-titulo": "", className: "tw:m-0 tw:truncate tw:px-2 tw:pb-1.5 tw:text-cromado-rotulo tw:font-semibold tw:uppercase tw:tracking-wide tw:text-side-muted", children: secao.nome }),
-                secao.grupos.map((grupo) => /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(GrupoDoMenu, { grupo }, grupo.nome))
+              !estado.menuPronto && /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(MenuCarregando, {}),
+              estado.menuFalhou && /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(MenuFalhou, {}),
+              secoes().map((secao) => /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)("div", { "data-fx-secao": "", className: "tw:pt-3", children: [
+                /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("p", { "data-fx-secao-titulo": "", className: "tw:m-0 tw:truncate tw:px-2 tw:pb-1.5 tw:text-cromado-rotulo tw:font-semibold tw:uppercase tw:tracking-wide tw:text-side-muted", children: secao.nome }),
+                secao.grupos.map((grupo) => /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(GrupoDoMenu, { grupo }, grupo.nome))
               ] }, secao.nome))
             ] }) }),
-            /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(ScrollAreaScrollbar, { orientation: "vertical", className: "tw:w-2", children: /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(ScrollAreaThumb, { className: "tw:rounded-full tw:bg-white/15" }) })
+            /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(ScrollAreaScrollbar, { orientation: "vertical", className: "tw:w-2", children: /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(ScrollAreaThumb, { className: "tw:rounded-full tw:bg-white/15" }) })
           ] })
         }
       )
     ] });
   }
   function AvatarDaConta({ login: login2, imagem = "", grande = false }) {
-    return /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)(
+    return /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)(
       Avatar,
       {
         "aria-hidden": "true",
@@ -38402,19 +38594,19 @@
           if (situacao === "error") avatarNaoCarregou(imagem);
         },
         children: [
-          imagem ? /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(AvatarImage, { src: imagem, alt: "", "data-fx-avatar-imagem": "", className: "tw:size-full tw:object-cover" }) : null,
-          /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(AvatarFallback, { children: login2.charAt(0).toUpperCase() })
+          imagem ? /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(AvatarImage, { src: imagem, alt: "", "data-fx-avatar-imagem": "", className: "tw:size-full tw:object-cover" }) : null,
+          /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(AvatarFallback, { children: login2.charAt(0).toUpperCase() })
         ]
       }
     );
   }
   function Empresa() {
     const conta2 = ganchos.conta();
-    const miolo = /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)(import_jsx_runtime13.Fragment, { children: [
-      /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(Building, { size: 16, "aria-hidden": "true", className: "tw:shrink-0 tw:text-muted" }),
-      /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("span", { className: "tw:min-w-0 tw:truncate tw:font-medium", children: conta2.empresa })
+    const miolo = /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)(import_jsx_runtime14.Fragment, { children: [
+      /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(Building, { size: 16, "aria-hidden": "true", className: "tw:shrink-0 tw:text-muted" }),
+      /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("span", { className: "tw:min-w-0 tw:truncate tw:font-medium", children: conta2.empresa })
     ] });
-    return /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("div", { id: "fx-empresa", className: "tw:flex tw:min-w-0 tw:flex-1 tw:items-center", children: conta2.empresas.length < 2 ? /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("p", { className: "tw:m-0 tw:flex tw:min-w-0 tw:items-center tw:gap-2 tw:px-2 tw:text-ink", title: conta2.empresa, children: miolo }) : /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)(
+    return /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("div", { id: "fx-empresa", className: "tw:flex tw:min-w-0 tw:flex-1 tw:items-center", children: conta2.empresas.length < 2 ? /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("p", { className: "tw:m-0 tw:flex tw:min-w-0 tw:items-center tw:gap-2 tw:px-2 tw:text-ink", title: conta2.empresa, children: miolo }) : /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)(
       Button,
       {
         "data-fx-empresa": "",
@@ -38426,7 +38618,7 @@
         onClick: () => alternarPop("empresa"),
         children: [
           miolo,
-          /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(ChevronsUpDown, { size: 14, "aria-hidden": "true", className: "tw:shrink-0 tw:text-muted" })
+          /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(ChevronsUpDown, { size: 14, "aria-hidden": "true", className: "tw:shrink-0 tw:text-muted" })
         ]
       }
     ) });
@@ -38437,8 +38629,8 @@
   function Conta() {
     const { usuarios: usuarios2 } = ganchos.conta();
     const login2 = loginDaSessao();
-    return /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("div", { id: "fx-avatar", className: "tw:relative tw:flex tw:shrink-0 tw:items-center", children: /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("div", { className: "tw:flex tw:h-8 tw:min-w-0 tw:items-center tw:rounded-md tw:pr-0.5 tw:hover:bg-hover", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)(
+    return /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("div", { id: "fx-avatar", className: "tw:relative tw:flex tw:shrink-0 tw:items-center", children: /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)("div", { className: "tw:flex tw:h-8 tw:min-w-0 tw:items-center tw:rounded-md tw:pr-0.5 tw:hover:bg-hover", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)(
         Button,
         {
           "data-fx-avatar": "",
@@ -38448,12 +38640,12 @@
           className: "tw:flex tw:h-8 tw:min-w-0 tw:items-center tw:gap-2 tw:rounded-md tw:px-1 tw:text-ink tw:outline-none tw:focus-visible:shadow-foco",
           onClick: () => alternarPop("avatar"),
           children: [
-            /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(AvatarDaConta, { login: login2, imagem: estado.usuario.avatar }),
-            /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("span", { className: "tw:max-w-32 tw:truncate tw:font-medium", children: login2 })
+            /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(AvatarDaConta, { login: login2, imagem: estado.usuario.avatar }),
+            /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("span", { className: "tw:max-w-32 tw:truncate tw:font-medium", children: login2 })
           ]
         }
       ),
-      usuarios2.length > 1 ? /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(
+      usuarios2.length > 1 ? /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(
         BotaoDeIcone,
         {
           rotulo: "Trocar de usuário",
@@ -38462,27 +38654,27 @@
           "aria-expanded": estado.pop === "troca",
           className: "tw:grid tw:size-7 tw:shrink-0 tw:place-items-center tw:rounded-md tw:text-muted tw:outline-none tw:hover:bg-hover tw:hover:text-ink tw:focus-visible:shadow-foco",
           onClick: () => alternarPop("troca"),
-          children: /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(ArrowRightLeft, { size: 15, "aria-hidden": "true" })
+          children: /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(ArrowRightLeft, { size: 15, "aria-hidden": "true" })
         }
       ) : null
     ] }) });
   }
   function Topo() {
     const numero = ganchos.contagem();
-    return /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("header", { className: "tw:flex tw:h-13 tw:min-w-0 tw:items-center tw:gap-2 tw:border-b tw:border-line tw:bg-paper tw:pl-2 tw:pr-3", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(
+    return /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)("header", { className: "tw:flex tw:h-13 tw:min-w-0 tw:items-center tw:gap-2 tw:border-b tw:border-line tw:bg-paper tw:pl-2 tw:pr-3", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(
         BotaoDeIcone,
         {
           rotulo: estado.recolhida ? "Expandir o menu" : "Recolher o menu",
           "data-fx-recolher": "",
           "aria-pressed": estado.recolhida,
           onClick: alternarRecolhida,
-          children: /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(PanelLeft, { size: 18, "aria-hidden": "true" })
+          children: /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(PanelLeft, { size: 18, "aria-hidden": "true" })
         }
       ),
-      /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("span", { "aria-hidden": "true", className: "tw:h-4 tw:w-px tw:shrink-0 tw:bg-line" }),
-      /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(Empresa, {}),
-      /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)(
+      /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("span", { "aria-hidden": "true", className: "tw:h-4 tw:w-px tw:shrink-0 tw:bg-line" }),
+      /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(Empresa, {}),
+      /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)(
         Button,
         {
           "data-fx-pesquisar": "",
@@ -38490,13 +38682,13 @@
           className: "tw:flex tw:h-8 tw:w-56 tw:shrink-0 tw:items-center tw:gap-2 tw:rounded-md tw:border tw:border-solid tw:border-line tw:bg-header tw:px-2.5 tw:text-muted tw:outline-none tw:hover:border-scroll-handle tw:hover:text-ink tw:focus-visible:shadow-foco",
           onClick: abrirPaleta,
           children: [
-            /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(Search, { size: 15, "aria-hidden": "true", className: "tw:shrink-0" }),
-            /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("span", { className: "tw:flex-1 tw:text-left", children: "Pesquisar…" }),
-            /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("kbd", { "data-fx-tecla": "", children: "Ctrl K" })
+            /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(Search, { size: 15, "aria-hidden": "true", className: "tw:shrink-0" }),
+            /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("span", { className: "tw:flex-1 tw:text-left", children: "Pesquisar…" }),
+            /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("kbd", { "data-fx-tecla": "", children: "Ctrl K" })
           ]
         }
       ),
-      /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(
+      /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(
         BotaoDeIcone,
         {
           rotulo: "Apps",
@@ -38505,10 +38697,10 @@
           "aria-haspopup": "menu",
           "aria-expanded": estado.pop === "apps",
           onClick: () => alternarPop("apps"),
-          children: /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(LayoutGrid, { size: 18, "aria-hidden": "true" })
+          children: /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(LayoutGrid, { size: 18, "aria-hidden": "true" })
         }
       ),
-      /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)(
+      /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)(
         BotaoDeIcone,
         {
           rotulo: "Alertas",
@@ -38518,8 +38710,8 @@
           className: BOTAO_DE_ICONE + " tw:relative",
           onClick: alternarSino,
           children: [
-            /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(Bell, { size: 18, "aria-hidden": "true" }),
-            /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(
+            /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(Bell, { size: 18, "aria-hidden": "true" }),
+            /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(
               "span",
               {
                 "data-fx-sino-contagem": "",
@@ -38532,12 +38724,12 @@
           ]
         }
       ),
-      /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(Conta, {})
+      /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(Conta, {})
     ] });
   }
   function Faixa() {
-    const ref2 = (0, import_react6.useRef)(null);
-    (0, import_react6.useEffect)(() => {
+    const ref2 = (0, import_react7.useRef)(null);
+    (0, import_react7.useEffect)(() => {
       const faixa = ref2.current;
       if (!faixa) return;
       const rolar = (evento) => {
@@ -38548,7 +38740,7 @@
       faixa.addEventListener("wheel", rolar, { passive: false });
       return () => faixa.removeEventListener("wheel", rolar);
     }, []);
-    (0, import_react6.useLayoutEffect)(() => {
+    (0, import_react7.useLayoutEffect)(() => {
       const faixa = ref2.current;
       if (!faixa || estado.visivel == null) return;
       const aba = Array.from(faixa.children).find((filho) => filho.getAttribute("data-fx-aba") === estado.visivel);
@@ -38567,10 +38759,10 @@
       evento.dataTransfer.effectAllowed = "move";
       evento.dataTransfer.setData("text/plain", raiz);
     }
-    return /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("div", { ref: ref2, id: "fx-faixa", role: "tablist", "aria-label": "Telas abertas", className: "tw:flex tw:h-10 tw:min-w-0 tw:items-center tw:gap-1 tw:overflow-x-auto tw:bg-canvas tw:px-2", children: estado.abas.map((aba) => {
+    return /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("div", { ref: ref2, id: "fx-faixa", role: "tablist", "aria-label": "Telas abertas", className: "tw:flex tw:h-10 tw:min-w-0 tw:items-center tw:gap-1 tw:overflow-x-auto tw:bg-canvas tw:px-2", children: estado.abas.map((aba) => {
       const ativa = aba.raiz === estado.visivel;
       const entrada = entradaDaRaiz(aba.raiz);
-      return /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)(
+      return /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)(
         "div",
         {
           role: "tab",
@@ -38595,9 +38787,9 @@
             estado.arrastando = null;
           },
           children: [
-            entrada ? /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(IconeDoGrupo, { chave: entrada.chave, tamanho: 14, className: ativa ? "tw:shrink-0 tw:text-accent" : "tw:shrink-0" }) : null,
-            /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("span", { className: "tw:min-w-0 tw:flex-1 tw:truncate tw:text-left" + (ativa ? " tw:font-medium" : ""), children: aba.titulo }),
-            /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(
+            entrada ? /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(IconeDoGrupo, { chave: entrada.chave, tamanho: 14, className: ativa ? "tw:shrink-0 tw:text-accent" : "tw:shrink-0" }) : null,
+            /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("span", { className: "tw:min-w-0 tw:flex-1 tw:truncate tw:text-left" + (ativa ? " tw:font-medium" : ""), children: aba.titulo }),
+            /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(
               Button,
               {
                 "data-fx-fechar": aba.raiz,
@@ -38607,7 +38799,7 @@
                   evento.stopPropagation();
                   fecharTela(aba.raiz);
                 },
-                children: /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(X, { size: 12, "aria-hidden": "true" })
+                children: /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(X, { size: 12, "aria-hidden": "true" })
               }
             )
           ]
@@ -38622,7 +38814,7 @@
   var SEPARADOR = "tw:mx-1 tw:my-1.5 tw:h-px tw:bg-line";
   function Flutuante({ pop, ancora, rotulo, largura, side = "bottom", align = "end", children }) {
     const aberto = estado.pop === pop;
-    (0, import_react6.useEffect)(() => {
+    (0, import_react7.useEffect)(() => {
       if (!aberto) return;
       const quadro = window.requestAnimationFrame(() => {
         const conteudo = document.querySelector('[data-fx-pop][aria-label="' + rotulo + '"]');
@@ -38630,14 +38822,14 @@
       });
       return () => window.cancelAnimationFrame(quadro);
     }, [aberto, rotulo]);
-    return /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(
+    return /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(
       Menu,
       {
         open: aberto,
         onOpenChange: (aberto2) => {
           if (!aberto2 && estado.pop === pop) fecharPops();
         },
-        children: /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(
+        children: /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(
           MenuContent,
           {
             "data-fx-pop": "",
@@ -38656,7 +38848,7 @@
   }
   function ItemDoMenu({ entrada }) {
     const ativo = ehAVisivel(entrada);
-    return /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)(
+    return /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)(
       MenuItem,
       {
         ...destino(entrada),
@@ -38664,9 +38856,9 @@
         className: ITEM_DO_MENU + (ativo ? " tw:bg-accent-soft tw:font-medium tw:text-accent" : ""),
         onSelect: (evento) => escolher(entrada, evento),
         children: [
-          /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("span", { "data-fx-rotulo": "", className: "tw:min-w-0 tw:flex-1 tw:truncate", children: entrada.nome }),
-          entrada.atalho ? /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("kbd", { "data-fx-tecla": "", children: entrada.atalho }) : null,
-          abreFora(entrada) ? /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(MenuItemIcon, { children: /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(ExternalLink, { size: 12, "aria-hidden": "true", className: "tw:shrink-0 tw:opacity-60" }) }) : null
+          /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("span", { "data-fx-rotulo": "", className: "tw:min-w-0 tw:flex-1 tw:truncate", children: entrada.nome }),
+          entrada.atalho ? /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("kbd", { "data-fx-tecla": "", children: entrada.atalho }) : null,
+          abreFora(entrada) ? /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(MenuItemIcon, { children: /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(ExternalLink, { size: 12, "aria-hidden": "true", className: "tw:shrink-0 tw:opacity-60" }) }) : null
         ]
       }
     );
@@ -38689,7 +38881,7 @@
       const proxima = opcoes[indice + passo];
       if (proxima) aoEscolher(proxima.valor);
     };
-    return /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)(
+    return /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)(
       MenuItem,
       {
         closeOnSelect: false,
@@ -38704,9 +38896,9 @@
           andar(evento.key === "ArrowRight" ? 1 : -1);
         },
         children: [
-          /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(MenuItemIcon, { children: /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(Icone, { size: 16, "aria-hidden": "true", className: "tw:text-muted" }) }),
-          /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("span", { className: "tw:flex-1", children: rotulo }),
-          /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)(
+          /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(MenuItemIcon, { children: /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(Icone, { size: 16, "aria-hidden": "true", className: "tw:text-muted" }) }),
+          /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("span", { className: "tw:flex-1", children: rotulo }),
+          /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)(
             SegmentedControl,
             {
               "aria-hidden": "true",
@@ -38717,10 +38909,10 @@
               className: "tw:relative tw:isolate tw:inline-flex tw:items-center tw:gap-0.5 tw:rounded-lg tw:border tw:border-solid tw:border-line tw:bg-canvas tw:p-0.5",
               onPointerDown: (evento) => evento.stopPropagation(),
               children: [
-                /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(SegmentedControlIndicator, { className: "tw:absolute tw:top-(--segmented-control-indicator-top) tw:left-(--segmented-control-indicator-left) tw:h-(--segmented-control-indicator-height) tw:w-(--segmented-control-indicator-width) tw:rounded-md tw:bg-paper tw:shadow-superficie tw:transition-all tw:duration-200 tw:not-data-visible:hidden tw:data-[activation-direction=none]:transition-none" }),
+                /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(SegmentedControlIndicator, { className: "tw:absolute tw:top-(--segmented-control-indicator-top) tw:left-(--segmented-control-indicator-left) tw:h-(--segmented-control-indicator-height) tw:w-(--segmented-control-indicator-width) tw:rounded-md tw:bg-paper tw:shadow-superficie tw:transition-all tw:duration-200 tw:not-data-visible:hidden tw:data-[activation-direction=none]:transition-none" }),
                 opcoes.map((opcao) => {
                   const Desenho = opcao.icone;
-                  return /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(
+                  return /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(
                     SegmentedControlItem,
                     {
                       value: opcao.valor,
@@ -38728,7 +38920,7 @@
                       title: opcao.nome,
                       ...{ [dataDaOpcao]: opcao.valor },
                       className: SEGMENTO,
-                      children: Desenho ? /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(Desenho, { size: 14, "aria-hidden": "true" }) : opcao.nome
+                      children: Desenho ? /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(Desenho, { size: 14, "aria-hidden": "true" }) : opcao.nome
                     },
                     opcao.valor
                   );
@@ -38741,43 +38933,43 @@
     );
   }
   function Marcado() {
-    return /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(MenuItemIndicator, { className: "tw:ml-auto tw:shrink-0 tw:text-accent", children: /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(Check, { size: 15, "aria-hidden": "true" }) });
+    return /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(MenuItemIndicator, { className: "tw:ml-auto tw:shrink-0 tw:text-accent", children: /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(Check, { size: 15, "aria-hidden": "true" }) });
   }
   function Flutuantes() {
     const conta2 = ganchos.conta();
     const apps = grupoApps();
     const loja = entradaDaLoja();
     const grupo = grupoDaChave(estado.grupoDoPop);
-    return /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)(import_jsx_runtime13.Fragment, { children: [
-      /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(Flutuante, { pop: "empresa", ancora: "[data-fx-empresa]", rotulo: "Empresas", largura: "tw:w-72", align: "start", children: /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)(MenuRadioGroup, { value: conta2.empresaAtual, onValueChange: (id) => ganchos.trocarEmpresa(id), children: [
-        /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(MenuGroupLabel, { className: ROTULO_DO_MENU, children: "Empresas" }),
-        conta2.empresas.map((empresa) => /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)(MenuRadioItem, { value: String(empresa.id), closeOnSelect: true, "data-fx-empresa-item": empresa.id, className: ITEM_DO_MENU, children: [
-          /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("span", { className: "tw:min-w-0 tw:flex-1 tw:truncate", children: empresa.nome }),
-          /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(Marcado, {})
+    return /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)(import_jsx_runtime14.Fragment, { children: [
+      /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(Flutuante, { pop: "empresa", ancora: "[data-fx-empresa]", rotulo: "Empresas", largura: "tw:w-72", align: "start", children: /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)(MenuRadioGroup, { value: conta2.empresaAtual, onValueChange: (id) => ganchos.trocarEmpresa(id), children: [
+        /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(MenuGroupLabel, { className: ROTULO_DO_MENU, children: "Empresas" }),
+        conta2.empresas.map((empresa) => /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)(MenuRadioItem, { value: String(empresa.id), closeOnSelect: true, "data-fx-empresa-item": empresa.id, className: ITEM_DO_MENU, children: [
+          /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("span", { className: "tw:min-w-0 tw:flex-1 tw:truncate", children: empresa.nome }),
+          /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(Marcado, {})
         ] }, empresa.id))
       ] }) }),
-      /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(Flutuante, { pop: "troca", ancora: "[data-fx-trocar]", rotulo: "Trocar de usuário", largura: "tw:w-64", children: /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(MenuRadioGroup, { value: conta2.usuarioAtual, onValueChange: (id) => ganchos.trocarUsuario(id), children: conta2.usuarios.map((usuario) => /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)(MenuRadioItem, { value: String(usuario.id), closeOnSelect: true, "data-fx-usuario-item": usuario.id, className: ITEM_DO_MENU, children: [
-        /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(AvatarDaConta, { login: usuario.login }),
-        /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("span", { className: "tw:min-w-0 tw:flex-1 tw:truncate", children: usuario.login }),
-        /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(Marcado, {})
+      /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(Flutuante, { pop: "troca", ancora: "[data-fx-trocar]", rotulo: "Trocar de usuário", largura: "tw:w-64", children: /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(MenuRadioGroup, { value: conta2.usuarioAtual, onValueChange: (id) => ganchos.trocarUsuario(id), children: conta2.usuarios.map((usuario) => /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)(MenuRadioItem, { value: String(usuario.id), closeOnSelect: true, "data-fx-usuario-item": usuario.id, className: ITEM_DO_MENU, children: [
+        /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(AvatarDaConta, { login: usuario.login }),
+        /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("span", { className: "tw:min-w-0 tw:flex-1 tw:truncate", children: usuario.login }),
+        /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(Marcado, {})
       ] }, usuario.id)) }) }),
-      /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)(Flutuante, { pop: "avatar", ancora: "#fx-avatar", rotulo: "Usuário", largura: "tw:w-72", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("div", { className: "tw:flex tw:items-center tw:gap-3 tw:px-2 tw:pt-1.5 tw:pb-2", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(AvatarDaConta, { login: loginDaSessao(), imagem: estado.usuario.avatar, grande: true }),
-          /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("div", { className: "tw:min-w-0", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("p", { className: "tw:m-0 tw:truncate tw:text-cromado-titulo tw:font-semibold tw:text-ink", children: estado.usuario.nome || loginDaSessao() }),
-            /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("p", { className: "tw:m-0 tw:truncate tw:text-muted", children: conta2.perfil })
+      /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)(Flutuante, { pop: "avatar", ancora: "#fx-avatar", rotulo: "Usuário", largura: "tw:w-72", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)("div", { className: "tw:flex tw:items-center tw:gap-3 tw:px-2 tw:pt-1.5 tw:pb-2", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(AvatarDaConta, { login: loginDaSessao(), imagem: estado.usuario.avatar, grande: true }),
+          /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)("div", { className: "tw:min-w-0", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("p", { className: "tw:m-0 tw:truncate tw:text-cromado-titulo tw:font-semibold tw:text-ink", children: estado.usuario.nome || loginDaSessao() }),
+            /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("p", { className: "tw:m-0 tw:truncate tw:text-muted", children: conta2.perfil })
           ] })
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(MenuSeparator, { className: SEPARADOR }),
-        estado.usuario.semCadastro ? null : /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)(import_jsx_runtime13.Fragment, { children: [
-          /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)(MenuItem, { "data-fx-meu-usuario": "", className: ITEM_DO_MENU, onSelect: abrirJanelaDoUsuario, children: [
-            /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(MenuItemIcon, { children: /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(UserRound, { size: 16, "aria-hidden": "true", className: "tw:text-muted" }) }),
-            /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("span", { children: "Usuário" })
+        /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(MenuSeparator, { className: SEPARADOR }),
+        estado.usuario.semCadastro ? null : /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)(import_jsx_runtime14.Fragment, { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)(MenuItem, { "data-fx-meu-usuario": "", className: ITEM_DO_MENU, onSelect: abrirJanelaDoUsuario, children: [
+            /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(MenuItemIcon, { children: /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(UserRound, { size: 16, "aria-hidden": "true", className: "tw:text-muted" }) }),
+            /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("span", { children: "Usuário" })
           ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(MenuSeparator, { className: SEPARADOR })
+          /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(MenuSeparator, { className: SEPARADOR })
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(
+        /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(
           Preferencia,
           {
             rotulo: "Tema",
@@ -38788,7 +38980,7 @@
             aoEscolher: (tema) => escolherTema(tema)
           }
         ),
-        /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(
+        /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(
           Preferencia,
           {
             rotulo: "Densidade",
@@ -38799,8 +38991,8 @@
             aoEscolher: (passo) => ganchos.densidade(passo)
           }
         ),
-        /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(MenuSeparator, { className: SEPARADOR }),
-        /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)(
+        /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(MenuSeparator, { className: SEPARADOR }),
+        /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)(
           MenuItem,
           {
             "data-fx-sair": "",
@@ -38809,23 +39001,23 @@
               window.location.href = "/logout";
             },
             children: [
-              /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(MenuItemIcon, { children: /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(LogOut, { size: 16, "aria-hidden": "true", className: "tw:text-muted" }) }),
-              /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("span", { children: "Sair" })
+              /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(MenuItemIcon, { children: /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(LogOut, { size: 16, "aria-hidden": "true", className: "tw:text-muted" }) }),
+              /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("span", { children: "Sair" })
             ]
           }
         )
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)(Flutuante, { pop: "apps", ancora: "[data-fx-apps]", rotulo: "Apps", largura: "tw:w-64", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)(MenuGroup, { children: [
-          /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(MenuGroupLabel, { className: ROTULO_DO_MENU, children: "Apps" }),
-          apps?.entradas.map((entrada) => /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(ItemDoMenu, { entrada }, entrada.tela ?? entrada.acao ?? entrada.nome))
+      /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)(Flutuante, { pop: "apps", ancora: "[data-fx-apps]", rotulo: "Apps", largura: "tw:w-64", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)(MenuGroup, { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(MenuGroupLabel, { className: ROTULO_DO_MENU, children: "Apps" }),
+          apps?.entradas.map((entrada) => /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(ItemDoMenu, { entrada }, entrada.tela ?? entrada.acao ?? entrada.nome))
         ] }),
-        apps && loja ? /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)(import_jsx_runtime13.Fragment, { children: [
-          /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(MenuSeparator, { className: SEPARADOR }),
-          /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(ItemDoMenu, { entrada: loja })
+        apps && loja ? /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)(import_jsx_runtime14.Fragment, { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(MenuSeparator, { className: SEPARADOR }),
+          /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(ItemDoMenu, { entrada: loja })
         ] }) : null
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(
+      /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(
         Flutuante,
         {
           pop: "grupo",
@@ -38834,9 +39026,9 @@
           largura: "tw:w-60",
           side: "right",
           align: "start",
-          children: /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)(MenuGroup, { children: [
-            /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(MenuGroupLabel, { className: ROTULO_DO_MENU, children: grupo?.nome }),
-            grupo?.entradas.map((entrada) => /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(ItemDoMenu, { entrada }, entrada.tela ?? entrada.acao ?? entrada.nome))
+          children: /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)(MenuGroup, { children: [
+            /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(MenuGroupLabel, { className: ROTULO_DO_MENU, children: grupo?.nome }),
+            grupo?.entradas.map((entrada) => /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(ItemDoMenu, { entrada }, entrada.tela ?? entrada.acao ?? entrada.nome))
           ] })
         }
       )
@@ -38852,25 +39044,25 @@
     }
     return lista;
   }
-  var RODAPE_DA_PALETA = /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("div", { "aria-hidden": "true", className: "tw:flex tw:items-center tw:gap-4 tw:border-t tw:border-line tw:bg-header tw:px-3.5 tw:py-2 tw:text-cromado-rotulo tw:text-muted", children: [
-    /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("span", { children: [
-      /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("kbd", { "data-fx-tecla": "", children: "↑" }),
+  var RODAPE_DA_PALETA = /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)("div", { "aria-hidden": "true", className: "tw:flex tw:items-center tw:gap-4 tw:border-t tw:border-line tw:bg-header tw:px-3.5 tw:py-2 tw:text-cromado-rotulo tw:text-muted", children: [
+    /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)("span", { children: [
+      /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("kbd", { "data-fx-tecla": "", children: "↑" }),
       " ",
-      /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("kbd", { "data-fx-tecla": "", children: "↓" }),
+      /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("kbd", { "data-fx-tecla": "", children: "↓" }),
       " navegar"
     ] }),
-    /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("span", { children: [
-      /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("kbd", { "data-fx-tecla": "", children: "Enter" }),
+    /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)("span", { children: [
+      /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("kbd", { "data-fx-tecla": "", children: "Enter" }),
       " abrir"
     ] }),
-    /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("span", { children: [
-      /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("kbd", { "data-fx-tecla": "", children: "Esc" }),
+    /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)("span", { children: [
+      /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("kbd", { "data-fx-tecla": "", children: "Esc" }),
       " fechar"
     ] })
   ] });
   function Paleta() {
-    const [, setMedida] = (0, import_react6.useState)(0);
-    (0, import_react6.useEffect)(() => {
+    const [, setMedida] = (0, import_react7.useState)(0);
+    (0, import_react7.useEffect)(() => {
       const medir = () => setMedida((n) => n + 1);
       window.addEventListener("resize", medir);
       return () => window.removeEventListener("resize", medir);
@@ -38880,7 +39072,7 @@
     let indice = 0;
     const area = estado.paleta.aberta ? document.getElementById("fx-area")?.getBoundingClientRect() : void 0;
     const posicao = area ? { left: area.left + area.width / 2 + "px", top: area.top + area.height / 2 + "px", transform: "translate(-50%, -50%)" } : void 0;
-    return /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)(
+    return /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)(
       Dialog,
       {
         open: estado.paleta.aberta,
@@ -38888,8 +39080,8 @@
           if (!aberta) fecharPaleta();
         },
         children: [
-          /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(DialogBackdrop, { className: "tw:fixed tw:inset-0 tw:z-200000 tw:bg-side/40" }),
-          /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)(
+          /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(DialogBackdrop, { className: "tw:fixed tw:inset-0 tw:z-200000 tw:bg-side/40" }),
+          /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)(
             DialogContent,
             {
               initialFocus: "#fx-paleta-filtro",
@@ -38902,9 +39094,9 @@
                 fecharPaleta();
               },
               children: [
-                /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(DialogTitle, { className: "tw:sr-only", children: "Pesquisar o menu" }),
-                /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("div", { id: "fx-paleta", className: "tw:contents", children: [
-                  /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)(
+                /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(DialogTitle, { className: "tw:sr-only", children: "Pesquisar o menu" }),
+                /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)("div", { id: "fx-paleta", className: "tw:contents", children: [
+                  /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)(
                     Command,
                     {
                       filter: false,
@@ -38919,9 +39111,9 @@
                       },
                       className: "tw:flex tw:min-h-0 tw:flex-1 tw:flex-col",
                       children: [
-                        /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("div", { className: "tw:flex tw:items-center tw:gap-2.5 tw:border-b tw:border-line tw:px-3.5 tw:text-muted", children: [
-                          /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(Search, { size: 16, "aria-hidden": "true", className: "tw:shrink-0" }),
-                          /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(
+                        /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)("div", { className: "tw:flex tw:items-center tw:gap-2.5 tw:border-b tw:border-line tw:px-3.5 tw:text-muted", children: [
+                          /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(Search, { size: 16, "aria-hidden": "true", className: "tw:shrink-0" }),
+                          /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(
                             CommandInput,
                             {
                               id: "fx-paleta-filtro",
@@ -38931,13 +39123,13 @@
                             }
                           )
                         ] }),
-                        /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(CommandEmpty, { className: "tw:m-0 tw:px-3.5 tw:py-4 tw:text-muted", children: "Não há item" }),
-                        /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(CommandList, { id: "fx-paleta-lista", className: "tw:min-h-0 tw:flex-1 tw:overflow-auto tw:py-1.5", children: grupos2.map(({ grupo, entradas: doGrupo }) => /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)(CommandGroup, { children: [
-                          /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(CommandGroupLabel, { className: "tw:m-0 tw:px-3.5 tw:pb-0.5 tw:pt-2.5 tw:text-cromado-rotulo tw:font-semibold tw:uppercase tw:tracking-wide tw:text-muted", children: grupo }),
+                        /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(CommandEmpty, { className: "tw:m-0 tw:px-3.5 tw:py-4 tw:text-muted", children: "Não há item" }),
+                        /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(CommandList, { id: "fx-paleta-lista", className: "tw:min-h-0 tw:flex-1 tw:overflow-auto tw:py-1.5", children: grupos2.map(({ grupo, entradas: doGrupo }) => /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)(CommandGroup, { children: [
+                          /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(CommandGroupLabel, { className: "tw:m-0 tw:px-3.5 tw:pb-0.5 tw:pt-2.5 tw:text-cromado-rotulo tw:font-semibold tw:uppercase tw:tracking-wide tw:text-muted", children: grupo }),
                           doGrupo.map((entrada) => {
                             const valor = String(indice++);
                             entradas.set(valor, entrada);
-                            return /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)(
+                            return /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)(
                               CommandItem,
                               {
                                 value: valor,
@@ -38946,9 +39138,9 @@
                                 "data-fx-paleta-item": valor,
                                 className: "tw:group tw:mx-1.5 tw:flex tw:w-[calc(100%-0.75rem)] tw:items-center tw:gap-2.5 tw:rounded-md tw:px-2 tw:py-1.5 tw:text-left tw:text-ink tw:data-highlighted:bg-accent-soft tw:data-highlighted:text-accent",
                                 children: [
-                                  /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(CommandItemIcon, { children: /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(IconeDoGrupo, { chave: chaveDoGrupo(grupo), tamanho: 15, className: "tw:shrink-0 tw:text-muted tw:group-data-highlighted:text-accent" }) }),
-                                  /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("span", { "data-fx-rotulo": "", className: "tw:min-w-0 tw:flex-1 tw:truncate", children: entrada.nome }),
-                                  entrada.atalho ? /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("kbd", { "data-fx-tecla": "", children: entrada.atalho }) : null
+                                  /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(CommandItemIcon, { children: /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(IconeDoGrupo, { chave: chaveDoGrupo(grupo), tamanho: 15, className: "tw:shrink-0 tw:text-muted tw:group-data-highlighted:text-accent" }) }),
+                                  /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("span", { "data-fx-rotulo": "", className: "tw:min-w-0 tw:flex-1 tw:truncate", children: entrada.nome }),
+                                  entrada.atalho ? /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("kbd", { "data-fx-tecla": "", children: entrada.atalho }) : null
                                 ]
                               },
                               valor
@@ -38969,7 +39161,7 @@
   }
   function Pergunta() {
     const pergunta = estado.pergunta;
-    return /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)(
+    return /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)(
       AlertDialog,
       {
         open: pergunta != null,
@@ -38977,22 +39169,22 @@
           if (!aberta) fecharPergunta();
         },
         children: [
-          /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(AlertDialogBackdrop, { className: "tw:fixed tw:inset-0 tw:z-200000 tw:bg-side/40" }),
-          /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)(
+          /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(AlertDialogBackdrop, { className: "tw:fixed tw:inset-0 tw:z-200000 tw:bg-side/40" }),
+          /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)(
             AlertDialogContent,
             {
               id: "fx-pergunta",
               initialFocus: "[data-fx-pergunta-voltar]",
               className: "tw:fixed tw:top-1/2 tw:left-1/2 tw:z-200001 tw:m-0 tw:flex tw:w-[min(440px,calc(100%-32px))] tw:-translate-x-1/2 tw:-translate-y-1/2 tw:flex-col tw:gap-3 tw:rounded-xl tw:border tw:border-solid tw:border-line tw:bg-paper tw:p-4 tw:font-sans tw:text-cromado tw:text-ink tw:shadow-flutuante tw:outline-none",
               children: [
-                /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(AlertDialogTitle, { className: "tw:m-0 tw:text-cromado-titulo tw:font-semibold", children: pergunta?.titulo }),
-                /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)(AlertDialogDescription, { render: /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("div", {}), className: "tw:flex tw:flex-col tw:gap-2", children: [
-                  /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("p", { className: "tw:m-0 tw:text-muted", children: pergunta?.texto }),
-                  /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("ul", { className: "tw:m-0 tw:max-h-40 tw:list-none tw:overflow-auto tw:rounded-md tw:border tw:border-solid tw:border-line tw:bg-header tw:p-0", children: pergunta?.itens.map((item, posicao) => /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("li", { className: "tw:truncate tw:border-0 tw:border-b tw:border-solid tw:border-grid-line tw:px-2.5 tw:py-1.5 tw:font-medium tw:last:border-b-0", children: item }, posicao)) })
+                /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(AlertDialogTitle, { className: "tw:m-0 tw:text-cromado-titulo tw:font-semibold", children: pergunta?.titulo }),
+                /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)(AlertDialogDescription, { render: /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("div", {}), className: "tw:flex tw:flex-col tw:gap-2", children: [
+                  /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("p", { className: "tw:m-0 tw:text-muted", children: pergunta?.texto }),
+                  /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("ul", { className: "tw:m-0 tw:max-h-40 tw:list-none tw:overflow-auto tw:rounded-md tw:border tw:border-solid tw:border-line tw:bg-header tw:p-0", children: pergunta?.itens.map((item, posicao) => /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("li", { className: "tw:truncate tw:border-0 tw:border-b tw:border-solid tw:border-grid-line tw:px-2.5 tw:py-1.5 tw:font-medium tw:last:border-b-0", children: item }, posicao)) })
                 ] }),
-                /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("div", { className: "tw:flex tw:justify-end tw:gap-1.5", children: [
-                  /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(AlertDialogClose, { "data-fx-pergunta-voltar": "", className: classesDoBotao("padrao"), children: "Voltar" }),
-                  /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(
+                /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)("div", { className: "tw:flex tw:justify-end tw:gap-1.5", children: [
+                  /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(AlertDialogClose, { "data-fx-pergunta-voltar": "", className: classesDoBotao("padrao"), children: "Voltar" }),
+                  /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(
                     AlertDialogClose,
                     {
                       "data-fx-pergunta-confirmar": "",
@@ -39017,26 +39209,26 @@
   var EDITAVEL_DA_JANELA = "input:not([type='hidden']):not([readonly]):not([disabled]), textarea:not([readonly])";
   function JanelaDoUsuario() {
     const { janelaAberta: aberta, pedidosDeAbrir } = estado.usuario;
-    const quadro = (0, import_react6.useRef)(null);
-    const corpo = (0, import_react6.useRef)(null);
-    const voltarPara = (0, import_react6.useRef)(null);
-    const [, setMedida] = (0, import_react6.useState)(0);
-    (0, import_react6.useEffect)(() => {
+    const quadro = (0, import_react7.useRef)(null);
+    const corpo = (0, import_react7.useRef)(null);
+    const voltarPara = (0, import_react7.useRef)(null);
+    const [, setMedida] = (0, import_react7.useState)(0);
+    (0, import_react7.useEffect)(() => {
       const medir = () => setMedida((n) => n + 1);
       window.addEventListener("resize", medir);
       return () => window.removeEventListener("resize", medir);
     }, []);
-    (0, import_react6.useEffect)(() => {
+    (0, import_react7.useEffect)(() => {
       if (!aberta || !corpo.current) return;
       return montarJanelaDoUsuario(corpo.current);
     }, [aberta]);
-    (0, import_react6.useEffect)(() => {
+    (0, import_react7.useEffect)(() => {
       const janela = quadro.current;
       if (!aberta || !janela || janela.contains(document.activeElement)) return;
       if (document.activeElement instanceof HTMLElement) voltarPara.current = document.activeElement;
       (janela.querySelector(EDITAVEL_DA_JANELA) ?? janela).focus({ preventScroll: true });
     }, [aberta, pedidosDeAbrir]);
-    (0, import_react6.useEffect)(() => {
+    (0, import_react7.useEffect)(() => {
       if (aberta) return;
       const antes = voltarPara.current;
       voltarPara.current = null;
@@ -39053,8 +39245,8 @@
       maxHeight: Math.max(240, area.height - 24) + "px",
       transform: "translateX(-50%)"
     } : void 0;
-    return (0, import_react_dom2.createPortal)(
-      /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(
+    return (0, import_react_dom3.createPortal)(
+      /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(
         "section",
         {
           ref: quadro,
@@ -39074,7 +39266,7 @@
             evento.stopPropagation();
             fecharJanelaDoUsuario();
           },
-          children: /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("div", { ref: corpo, className: "tw:flex tw:min-h-0 tw:flex-1 tw:flex-col tw:bg-paper" })
+          children: /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("div", { ref: corpo, className: "tw:flex tw:min-h-0 tw:flex-1 tw:flex-col tw:bg-paper" })
         }
       ),
       document.body
@@ -39099,16 +39291,16 @@
     fecharPops();
   }
   function useEstado() {
-    const [revisao, setRevisao] = (0, import_react6.useState)(estado.revisao);
-    (0, import_react6.useLayoutEffect)(() => ouvir(() => (0, import_react_dom2.flushSync)(() => setRevisao(estado.revisao))), []);
+    const [revisao, setRevisao] = (0, import_react7.useState)(estado.revisao);
+    (0, import_react7.useLayoutEffect)(() => ouvir(() => (0, import_react_dom3.flushSync)(() => setRevisao(estado.revisao))), []);
     return revisao;
   }
   function AppShell({ raiz }) {
     useEstado();
-    (0, import_react6.useLayoutEffect)(() => {
+    (0, import_react7.useLayoutEffect)(() => {
       raiz.toggleAttribute("data-fx-recolhida", estado.recolhida);
     });
-    (0, import_react6.useEffect)(() => {
+    (0, import_react7.useEffect)(() => {
       document.addEventListener("keydown", aoTecla, true);
       document.addEventListener("click", aoClicarFora);
       return () => {
@@ -39116,17 +39308,18 @@
         document.removeEventListener("click", aoClicarFora);
       };
     }, []);
-    return /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)(import_jsx_runtime13.Fragment, { children: [
-      /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(Sidebar, {}),
-      /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("div", { className: "tw:grid tw:min-h-0 tw:min-w-0 tw:grid-rows-[auto_auto_minmax(0,1fr)]", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(Topo, {}),
-        /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(Faixa, {}),
-        /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("div", { id: "fx-area", className: "tw:relative tw:min-h-0 tw:min-w-0 tw:overflow-hidden" })
+    return /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)(import_jsx_runtime14.Fragment, { children: [
+      /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(Sidebar, {}),
+      /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)("div", { className: "tw:grid tw:min-h-0 tw:min-w-0 tw:grid-rows-[auto_auto_auto_minmax(0,1fr)]", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(Topo, {}),
+        /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(AvisoDeConexao, {}),
+        /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(Faixa, {}),
+        /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("div", { id: "fx-area", className: "tw:relative tw:min-h-0 tw:min-w-0 tw:overflow-hidden" })
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(Flutuantes, {}),
-      /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(Paleta, {}),
-      /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(Pergunta, {}),
-      /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(JanelaDoUsuario, {})
+      /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(Flutuantes, {}),
+      /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(Paleta, {}),
+      /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(Pergunta, {}),
+      /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(JanelaDoUsuario, {})
     ] });
   }
 
@@ -39283,14 +39476,14 @@
     }
   }
   function fecharJanelasSoltas() {
-    const raizes = [];
+    const raizes2 = [];
     jq()(".ui-dialog-content").each(function() {
       const guardada = jq()(this).data("janelaIdRoot");
       if (guardada == null) return;
       const raiz = String(guardada);
-      if (indiceDaAba(raiz) < 0 && !raizes.includes(raiz)) raizes.push(raiz);
+      if (indiceDaAba(raiz) < 0 && !raizes2.includes(raiz)) raizes2.push(raiz);
     });
-    raizes.forEach(fecharJanelas);
+    raizes2.forEach(fecharJanelas);
   }
   function semDialogoVisivel() {
     let algum = false;
@@ -39718,6 +39911,12 @@
     };
   }
   function ligarLegado() {
+    const documento = window.jQuery?.(document);
+    if (typeof documento?.ajaxError === "function") {
+      documento.ajaxError((_evento, xhr) => {
+        if (xhr.status === 0 && xhr.statusText !== "abort") window.dispatchEvent(new Event("fx:sem-resposta"));
+      });
+    }
     ligarSino();
     tirarAtalhosDoMenu();
     tirarTeclasDoMenu();
@@ -40000,8 +40199,12 @@
     raiz.className = "tw:fixed tw:inset-0 tw:grid tw:h-dvh tw:bg-canvas tw:font-sans tw:text-cromado tw:text-ink";
     document.body.appendChild(raiz);
     prepararLegado();
-    (0, import_react_dom3.flushSync)(() => {
-      (0, import_client.createRoot)(raiz).render((0, import_react7.createElement)(AppShell, { raiz }));
+    (0, import_react_dom4.flushSync)(() => {
+      (0, import_client2.createRoot)(raiz).render((0, import_react8.createElement)(AppShell, { raiz }));
+    });
+    ligarConexao();
+    quandoVoltar(() => {
+      if (estado.menuFalhou) void carregarMenu();
     });
     void carregarMenu();
     void carregarSessao();

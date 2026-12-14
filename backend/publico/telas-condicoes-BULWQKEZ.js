@@ -1,14 +1,15 @@
 /* Gerado de frontend/src/telas.tsx por construir.mjs. Não editar aqui:
    mudar a fonte e rodar npm run build em frontend. */
 import {
+  Carregando,
   Grade,
   Vazio
-} from "./telas-chunk-2OX4KEIL.js";
+} from "./telas-chunk-BUOBNXBA.js";
 import "./telas-chunk-NBT6AEI6.js";
 import "./telas-chunk-HZ2HN2F5.js";
 import {
   Janela
-} from "./telas-chunk-UG26O6AK.js";
+} from "./telas-chunk-BWCNQ4AB.js";
 import "./telas-chunk-XOLG7Q67.js";
 import {
   Aviso,
@@ -25,7 +26,7 @@ import {
   string,
   useQuery,
   useQueryClient
-} from "./telas-chunk-QL7A4HNZ.js";
+} from "./telas-chunk-MJ5EUCHD.js";
 import "./telas-chunk-7CXIVOQO.js";
 import "./telas-chunk-PTGA4RXY.js";
 import "./telas-chunk-I6QYNWBF.js";
@@ -210,7 +211,7 @@ function JanelaDaFaixa({ fonte, chave, aoFechar }) {
         /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Botao, { onClick: aoFechar, children: "Fechar" }),
         /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Botao, { variante: "primario", disabled: !dados || enviando, onClick: () => void enviar("gravar"), children: enviando ? "Gravando…" : "Gravar" })
       ] }),
-      children: faixa.isError ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Aviso, { tom: "erro", children: mensagemDe(faixa.error) }) : !dados ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { role: "status", className: "tw:text-muted", children: "Carregando…" }) : /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "tw:flex tw:flex-col tw:gap-3", children: [
+      children: faixa.isError ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Aviso, { tom: "erro", children: mensagemDe(faixa.error) }) : !dados ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Carregando, {}) : /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "tw:flex tw:flex-col tw:gap-3", children: [
         geral !== "" && /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Aviso, { tom: "erro", children: geral }),
         /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "tw:grid tw:grid-cols-2 tw:gap-3", children: [
           /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Campo, { nome: "minimo", rotulo: "Valor mínimo", obrigatorio: true, erro: erros["minimo"], children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Entrada, { numero: true, formato: VALOR, defaultValue: dados.minimo, placeholder: "0,00", onChange: (evento) => setValores((atual) => ({ ...atual, minimo: evento.target.value })) }) }),
