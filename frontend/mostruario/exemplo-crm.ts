@@ -6,6 +6,7 @@ import { arquivoDeExemplo } from "./arquivo-de-exemplo";
 
 type Item = {
   id: string;
+  confirmado?: boolean;
   item: string;
   codigo: string;
   produto: string;
@@ -151,7 +152,7 @@ const ORCAMENTOS: Orcamento[] = [
     vendedor: "ANA",
     precoBruto: false,
     pedido: "9",
-    itens: [PARA],
+    itens: [{ ...PARA, confirmado: true }, { ...PARA, id: "2", item: "2", codigo: "M10", produto: "Parafuso sextavado M10", confirmado: false }],
   },
   {
     id: "39",

@@ -27,7 +27,7 @@ import {
 import {
   Grade,
   Vazio
-} from "./telas-chunk-5PA6AUPX.js";
+} from "./telas-chunk-O2YTM3BG.js";
 import "./telas-chunk-NBT6AEI6.js";
 import "./telas-chunk-HZ2HN2F5.js";
 import {
@@ -16602,11 +16602,11 @@ function Barra({ rotulo = "Ações", ladoDireito, children }) {
 
 // src/desktop/livres/registro.ts
 var TELAS_LIVRES = {
-  "/fx/etc/auditoria/": () => import("./telas-auditoria-CUQ66F2Z.js"),
+  "/fx/etc/auditoria/": () => import("./telas-auditoria-WCE5G3ZO.js"),
   "/fx/cad/usuario/": () => import("./telas-usuario-JNUCSWSV.js")
 };
 var JANELAS_LIVRES = {
-  "/fx/ven/crm/": () => import("./telas-crm-XNLGZ4AG.js")
+  "/fx/ven/crm/": () => import("./telas-crm-NGOKMCAU.js")
 };
 
 // src/desktop/tela/CelulaEditavel.tsx

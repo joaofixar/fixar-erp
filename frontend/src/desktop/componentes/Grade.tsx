@@ -89,6 +89,8 @@ type Props = {
   // As chaves marcadas, e quem as muda: marcar=true marca, false desmarca.
   marcadas?: ReadonlySet<string>;
   aoMarcar?: (chaves: string[], marcar: boolean) => void;
+  // As linhas pintadas num verde suave (o item confirmado do orçamento). O rótulo diz o porquê.
+  destacadas?: ReadonlySet<string>;
   // O que aparece no lugar das linhas quando não há nenhuma.
   vazio?: React.ReactNode;
   controle?: React.Ref<ControleDaGrade>;
@@ -590,6 +592,7 @@ export function Grade({
   aoAbrir,
   marcadas,
   aoMarcar,
+  destacadas,
   vazio,
   controle,
   aoSoltar,
@@ -770,7 +773,8 @@ export function Grade({
               id={prefixo + "l:" + chaves[indice]}
               aria-rowindex={primeira + indice + 2}
               aria-selected={marca ? marcadas?.has(linha.chave) === true : undefined}
-              className="tw:group tw:aria-selected:bg-accent-soft"
+              data-fx-destaque={destacadas?.has(linha.chave) ? "" : undefined}
+              className={cx("tw:group tw:aria-selected:bg-accent-soft", destacadas?.has(linha.chave) && "tw:bg-success/15")}
             >
               {marca && (
                 <td

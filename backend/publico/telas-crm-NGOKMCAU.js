@@ -12,7 +12,7 @@ import {
 import {
   Grade,
   Vazio
-} from "./telas-chunk-5PA6AUPX.js";
+} from "./telas-chunk-O2YTM3BG.js";
 import "./telas-chunk-NBT6AEI6.js";
 import "./telas-chunk-HZ2HN2F5.js";
 import {
@@ -482,7 +482,10 @@ var Documento = object({
       desconto: string(),
       precoVenda: string(),
       total: string(),
-      cfop: optional(string())
+      cfop: optional(string()),
+      // Só no orçamento: a quantidade confirmada (o Gerar Pedido leva só estes) e se já virou pedido.
+      confirmado: optional(boolean()),
+      noPedido: optional(boolean())
     })
   )
 });
@@ -842,7 +845,7 @@ function SecaoDeParcelas({
     ] })
   ] });
 }
-function AjudaDosItens({ quantidade }) {
+function AjudaDosItens({ quantidade, children }) {
   const conta = quantidade === 1 ? "1 item" : quantidade + " itens";
   return /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "tw:flex tw:h-6 tw:shrink-0 tw:items-center tw:gap-3 tw:text-cromado-rotulo tw:text-muted", children: [
     /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("span", { children: [
@@ -857,8 +860,12 @@ function AjudaDosItens({ quantidade }) {
       /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Tecla, { atalho: "Ins" }),
       " novo item"
     ] }),
-    /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { className: "tw:ms-auto", children: conta })
+    /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { className: "tw:ms-auto", children: conta }),
+    children
   ] });
+}
+function itens(quantos) {
+  return quantos === 1 ? "1 item" : quantos + " itens";
 }
 function condicaoAtual(documento) {
   const junta = documento.parcelas.map((parcela) => parcela.prazo).join("/");
@@ -939,10 +946,12 @@ function JanelaDoDocumento({
   const motivoItens = dados?.editarItens?.motivo ?? motivoGravar;
   const [campos, setCampos] = React.useState(null);
   const [base, setBase] = React.useState("");
+  const [marcados, setMarcados] = React.useState(/* @__PURE__ */ new Set());
   const chaveDoc = dados ? dados.tipo + ":" + dados.id : "";
   if (dados && base !== chaveDoc) {
     setBase(chaveDoc);
     setCampos(camposDe(dados));
+    setMarcados(/* @__PURE__ */ new Set());
   }
   const [item, setItem] = React.useState(ITEM_VAZIO);
   const [aviso, setAviso] = React.useState({ tom: "erro", texto: "" });
@@ -1113,6 +1122,14 @@ function JanelaDoDocumento({
     if (item.id) post.item = item.id;
     if (await comando("item", post) !== null) setItem(ITEM_VAZIO);
   }
+  async function confirmarItens(valor) {
+    if (!dados || dados.tipo !== "orcamento" || marcados.size === 0) return;
+    const quantos = marcados.size;
+    const feito = await comando("item", { tipo: "orcamento", acao: "confirmar", itens: [...marcados].join(","), valor });
+    if (feito === null) return;
+    setMarcados(/* @__PURE__ */ new Set());
+    setAviso({ tom: "info", texto: (valor === "S" ? "Confirmado: " : "Confirmação tirada: ") + itens(quantos) + "." });
+  }
   async function removerItem(id) {
     if (!dados || !editavelItens || id === "") return;
     await comando("item", { tipo: dados.tipo, acao: "remover", item: id });
@@ -1205,6 +1222,17 @@ function JanelaDoDocumento({
           aoItem: setItem,
           aoEnviarItem: () => void enviarItem(),
           aoRemoverItem: (id) => void removerItem(id),
+          marcados,
+          aoMarcar: (chaves, marcar) => setMarcados((atuais) => {
+            const proximos = new Set(atuais);
+            for (const chave of chaves) {
+              if (marcar) proximos.add(chave);
+              else proximos.delete(chave);
+            }
+            return proximos;
+          }),
+          aoConfirmar: (valor) => void confirmarItens(valor),
+          enviando,
           produtoRef,
           aviso,
           secao,
@@ -1247,6 +1275,10 @@ function Corpo({
   aoItem,
   aoEnviarItem,
   aoRemoverItem,
+  marcados,
+  aoMarcar,
+  aoConfirmar,
+  enviando,
   produtoRef,
   aviso,
   secao,
@@ -1259,6 +1291,11 @@ function Corpo({
 }) {
   const [novoAnexo, setNovoAnexo] = React.useState({ descricao: "", nome: "" });
   const raiz = React.useRef(null);
+  const confirma = documento.tipo === "orcamento" && documento.id !== "" && documento.itens.length > 0;
+  const confirmados = React.useMemo(
+    () => new Set(documento.itens.filter((linha) => linha.confirmado === true).map((linha) => linha.id)),
+    [documento.itens]
+  );
   React.useEffect(() => {
     if (!foco) return;
     const campo = raiz.current?.querySelector("[data-fx-campo='" + CSS.escape(foco.id) + "']");
@@ -1387,10 +1424,34 @@ function Corpo({
                                 preco: achado.precoVenda
                               });
                             } : void 0,
+                            marcadas: confirma ? marcados : void 0,
+                            aoMarcar: confirma ? aoMarcar : void 0,
+                            destacadas: confirmados,
                             vazio: /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Vazio, { titulo: "Nenhum item" })
                           }
                         ),
-                        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(AjudaDosItens, { quantidade: documento.itens.length })
+                        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(AjudaDosItens, { quantidade: documento.itens.length, children: confirma && /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)(import_jsx_runtime2.Fragment, { children: [
+                          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { className: "tw:text-success", children: confirmados.size + " de " + documento.itens.length + " confirmados" }),
+                          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
+                            Botao,
+                            {
+                              disabled: marcados.size === 0 || enviando,
+                              motivo: marcados.size === 0 ? "Marque os itens na grade." : void 0,
+                              onClick: () => aoConfirmar("N"),
+                              children: "Tirar confirmação"
+                            }
+                          ),
+                          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
+                            Botao,
+                            {
+                              variante: "primario",
+                              disabled: marcados.size === 0 || enviando,
+                              motivo: marcados.size === 0 ? "Marque os itens na grade." : void 0,
+                              onClick: () => aoConfirmar("S"),
+                              children: marcados.size === 0 ? "Confirmar itens" : "Confirmar " + itens(marcados.size)
+                            }
+                          )
+                        ] }) })
                       ] })
                     ]
                   }
