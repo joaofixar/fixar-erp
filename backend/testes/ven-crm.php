@@ -340,6 +340,31 @@ $banco = $bancoParcela();
 [, $recusa] = $parcela(array('chave' => '40', 'numero' => '1', 'vencimento' => '01/12/2026'), $banco);
 exigir(str_contains((string) ($recusa['erros']['vencimento'] ?? $recusa['geral'] ?? ''), 'não pode ser menor'), 'vencimento anterior a emissao: ' . json_encode($recusa));
 
+// Vendedor de fato (C007_Flag_Vendedor V): só o valor da parcela.
+$banco = $bancoParcela()->quando('FROM C007', array(array('C007_Flag_Vendedor' => 'V')));
+[, $recusa] = $parcela(array('chave' => '40', 'numero' => '2', 'prazo' => '36'), $banco);
+exigir(($recusa['geral'] ?? '') === Fx\Prog\Ven\Crm\Parcelas::SO_VALOR && $banco->passos === array(), 'vendedor V nao troca prazo: ' . json_encode($recusa));
+$banco = $bancoParcela()->quando('FROM C007', array(array('C007_Flag_Vendedor' => 'V')));
+[, $recusa] = $parcela(array('chave' => '40', 'numero' => '1', 'vencimento' => '10/01/2027'), $banco);
+exigir(($recusa['geral'] ?? '') === Fx\Prog\Ven\Crm\Parcelas::SO_VALOR, 'vendedor V nao troca vencimento');
+$banco = $bancoParcela()->quando('FROM C007', array(array('C007_Flag_Vendedor' => 'V')));
+[, $editou] = $parcela(array('chave' => '40', 'numero' => '1', 'valor' => '40'), $banco);
+exigir(($editou['ok'] ?? false) === true, 'vendedor V troca o valor: ' . json_encode($editou));
+$banco = $bancoParcela()->quando('FROM C007', array(array('C007_Flag_Vendedor' => 'S')));
+[, $editou] = $parcela(array('chave' => '40', 'numero' => '2', 'prazo' => '36'), $banco);
+exigir(($editou['ok'] ?? false) === true, 'outro vendedor segue trocando o prazo: ' . json_encode($editou));
+
+// A previa: a grade da condicao antes do Gravar, sem escrever nada.
+$banco = (new BancoFalso())
+    ->quando('FROM T003', array(array('T003_C004_Id' => '3', 'T003_Data_Emissao' => '2026-12-04', 'T003_Valor_Total' => '100')))
+    ->quando('FROM C004', array());
+[$status, $previa] = pedirJson('ven', 'crm', 'consulta/parcelas', 'tipo=orcamento&id=40&condicao=' . rawurlencode('28/35/42'), permissoes: array(14), banco: $banco);
+exigir($status === 200 && count($previa['parcelas'] ?? array()) === 3 && $banco->passos === array(), 'a previa monta tres parcelas sem gravar: ' . json_encode($previa));
+exigir(($previa['parcelas'][0] ?? null) === array('numero' => '1', 'prazo' => '28', 'vencimento' => '01/01/2027', 'valor' => '33,34') && ($previa['prazoMedio'] ?? '') === '35', 'a previa segue a emissao e divide o total: ' . json_encode($previa));
+$banco = (new BancoFalso())->quando('FROM T003', array(array('T003_C004_Id' => '9', 'T003_Data_Emissao' => '2026-12-04', 'T003_Valor_Total' => '100')));
+[$status] = pedirJson('ven', 'crm', 'consulta/parcelas', 'tipo=orcamento&id=40&condicao=28', permissoes: array(14), banco: $banco);
+exigir($status === 404, 'a previa de outra empresa nao sai: ' . $status);
+
 // Anexos: a contagem é a do documento, o cliente entra só para leitura, abrir confere a Empresa.
 $cabecalhoComCliente = array_merge($linhaT003, array('T003_D024_Id' => '8'));
 $banco = (new BancoFalso())
@@ -651,6 +676,7 @@ $banco = (new BancoFalso())
 [$status, $documento] = pedirJson('ven', 'crm', 'consulta/documento', 'tipo=orcamento&id=40', permissoes: array(14), banco: $banco);
 exigir($status === 200 && ($documento['historico'][0]['texto'] ?? '') === 'Pediu aprovação', 'o historico lista o pedido de aprovacao: ' . json_encode($documento['historico'] ?? null));
 exigir(str_contains($banco->ultima('FROM T178'), 'ORDER BY T178_Id DESC'), 'o mais recente sai primeiro');
+exigir(($documento['historico'][0]['avatar'] ?? null) === '' && !array_key_exists('usuario', $documento['historico'][0]), 'sem armazenador, o ponto sai sem foto e o id de quem fez nao vaza: ' . json_encode($documento['historico'][0] ?? null));
 
 $banco = (new BancoFalso())
     ->quando('FROM T003', array(array_merge($linhaT003, array('T003_Flag_Status_Orcamento' => 'A'))))

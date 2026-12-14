@@ -56,6 +56,7 @@ final class Tela extends Base
         return match ($nome) {
             'documento' => Documentos::documento($contexto, (string) ($dados['tipo'] ?? ''), (string) ($dados['id'] ?? '')),
             'novo' => Documentos::novo($contexto),
+            'parcelas' => Parcelas::previa($contexto, $dados),
             'produtos' => Itens::procurar($contexto, $dados),
             'clientes' => Cabecalho::procurar($contexto, $dados),
             'transportadoras' => Cabecalho::transportadoras($contexto, $dados),

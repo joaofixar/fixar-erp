@@ -4,7 +4,7 @@ import {
   GrupoDeAbas,
   ListaDeAbas,
   PainelDeAba
-} from "./telas-chunk-FSV3XG5R.js";
+} from "./telas-chunk-WUHBY532.js";
 import {
   chamarLegado,
   textoDoLegado
@@ -12,14 +12,24 @@ import {
 import {
   Grade,
   Vazio
-} from "./telas-chunk-O2YTM3BG.js";
+} from "./telas-chunk-6J4VEZKO.js";
 import "./telas-chunk-NBT6AEI6.js";
 import "./telas-chunk-HZ2HN2F5.js";
 import {
-  Janela,
+  Avatar,
+  AvatarFallback,
+  AvatarImage
+} from "./telas-chunk-LN5ZYMKC.js";
+import {
   Procura
-} from "./telas-chunk-WTLZKJM3.js";
+} from "./telas-chunk-P5IUQFPL.js";
+import {
+  Janela
+} from "./telas-chunk-XA57DH42.js";
 import "./telas-chunk-XOLG7Q67.js";
+import {
+  Escolha
+} from "./telas-chunk-J2OZAE5M.js";
 import {
   ATALHOS,
   AreaDeTexto,
@@ -27,7 +37,6 @@ import {
   Botao,
   Campo,
   Entrada,
-  Escolha,
   GUARDADO,
   Opcoes,
   Tecla,
@@ -54,7 +63,7 @@ import {
   string,
   useQuery,
   useQueryClient
-} from "./telas-chunk-RJLGWIJ6.js";
+} from "./telas-chunk-E275GNJT.js";
 import "./telas-chunk-7CXIVOQO.js";
 import "./telas-chunk-PTGA4RXY.js";
 import {
@@ -366,12 +375,36 @@ var TimelineDescription = parts.Description;
 
 // src/desktop/componentes/LinhaDoTempo.tsx
 var import_jsx_runtime = __toESM(require_jsx_runtime(), 1);
-function LinhaDoTempo({ eventos }) {
-  return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Timeline, { className: "tw:flex tw:flex-col tw:gap-2", children: eventos.map((evento) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(TimelineItem, { className: "tw:flex tw:flex-col tw:gap-0.5", children: [
-    /* @__PURE__ */ (0, import_jsx_runtime.jsx)(TimelineTime, { className: "tw:text-cromado-rotulo tw:text-muted", children: evento.quando }),
-    /* @__PURE__ */ (0, import_jsx_runtime.jsx)(TimelineTitle, { children: evento.texto }),
-    /* @__PURE__ */ (0, import_jsx_runtime.jsx)(TimelineDescription, { className: "tw:text-muted", children: evento.quem })
-  ] }, evento.quando + evento.quem + evento.texto)) });
+var DATA_DO_BANCO = /^(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{2}):(\d{2}))?/;
+function quandoLegivel(quando) {
+  const partes = DATA_DO_BANCO.exec(quando);
+  if (!partes) return quando;
+  const [, ano, mes, dia, hora, minuto] = partes;
+  return `${dia}/${mes}/${ano}` + (hora ? ` ${hora}:${minuto}` : "");
+}
+function LinhaDoTempo({ eventos, rotulo = "Histórico" }) {
+  return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Timeline, { "aria-label": rotulo, className: "tw:flex tw:flex-col", children: eventos.map((evento, indice) => {
+    const ultimo = indice === eventos.length - 1;
+    return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(
+      TimelineItem,
+      {
+        className: "tw:relative tw:grid tw:grid-cols-[1.5rem_1fr] tw:gap-x-2 tw:rounded-md tw:outline-none tw:focus-visible:ring-2 tw:focus-visible:ring-accent" + (ultimo ? "" : " tw:pb-3"),
+        children: [
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)(TimelineMarker, { className: "tw:relative tw:z-10 tw:row-span-2 tw:pt-px", children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(Avatar, { className: "tw:grid tw:size-6 tw:place-items-center tw:overflow-hidden tw:rounded-full tw:bg-accent-soft tw:font-semibold tw:text-cromado-rotulo tw:uppercase tw:text-accent tw:ring-2 tw:ring-header", children: [
+            evento.avatar ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(AvatarImage, { src: evento.avatar, alt: "", className: "tw:size-full tw:object-cover" }) : null,
+            /* @__PURE__ */ (0, import_jsx_runtime.jsx)(AvatarFallback, { children: (evento.quem.trim().charAt(0) || "?").toUpperCase() })
+          ] }) }),
+          !ultimo && /* @__PURE__ */ (0, import_jsx_runtime.jsx)(TimelineConnector, { className: "tw:absolute tw:top-7 tw:bottom-1 tw:left-3 tw:w-px tw:-translate-x-1/2 tw:bg-line" }),
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)(TimelineTitle, { className: "tw:col-start-2 tw:leading-snug", children: evento.texto }),
+          /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "tw:col-start-2 tw:flex tw:flex-wrap tw:items-baseline tw:gap-x-1.5 tw:text-cromado-rotulo tw:text-muted", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime.jsx)(TimelineDescription, { className: "tw:font-medium", children: evento.quem || "—" }),
+            /* @__PURE__ */ (0, import_jsx_runtime.jsx)(TimelineTime, { dateTime: evento.quando, children: quandoLegivel(evento.quando) })
+          ] })
+        ]
+      },
+      indice + evento.quando + evento.quem + evento.texto
+    );
+  }) });
 }
 
 // src/desktop/livres/ven/faturar-legado.ts
@@ -403,6 +436,10 @@ async function conferirNFe(pedido) {
 // src/desktop/livres/ven/crm.tsx
 var import_jsx_runtime2 = __toESM(require_jsx_runtime(), 1);
 var Vinculo = object({ tipo: _enum(["orcamento", "pedido"]), id: string(), rotulo: string() });
+var Previa = object({
+  parcelas: array(object({ numero: string(), prazo: string(), vencimento: string(), valor: string() })),
+  prazoMedio: string()
+});
 var Documento = object({
   tipo: _enum(["orcamento", "pedido"]),
   id: string(),
@@ -429,6 +466,8 @@ var Documento = object({
   condicoes: array(string()),
   parcelas: array(object({ numero: string(), prazo: string(), vencimento: string(), valor: string() })),
   prazoMedio: string(),
+  // O vendedor de fato (C007_Flag_Vendedor V) altera só o valor da parcela.
+  parcelaSoValor: optional(boolean()),
   totais: object({
     tabela: string(),
     desconto: string(),
@@ -462,7 +501,7 @@ var Documento = object({
   // da Separação (status Imprimir), o envio que falta.
   liberar: optional(object({ permitido: boolean(), motivo: optional(string()) })),
   separar: optional(object({ permitido: boolean(), motivo: optional(string()) })),
-  historico: array(object({ quando: string(), quem: string(), texto: string() })),
+  historico: array(object({ quando: string(), quem: string(), texto: string(), avatar: optional(string()) })),
   vendedor: string(),
   precoBruto: boolean(),
   vinculos: array(Vinculo),
@@ -754,11 +793,12 @@ function SecaoDeParcelas({
   editavel,
   campos,
   aoCampos,
-  aoParcela
+  aoParcela,
+  previa
 }) {
   const portadores = comAtual(documento.portadores ?? [], campos.portadorId, documento.portador ?? "");
-  return /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "tw:flex tw:min-w-0 tw:flex-col tw:gap-3", children: [
-    /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "tw:grid tw:grid-cols-12 tw:gap-x-3 tw:gap-y-2.5", children: [
+  return /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "tw:flex tw:min-h-0 tw:min-w-0 tw:flex-1 tw:flex-col tw:gap-3", children: [
+    /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "tw:grid tw:shrink-0 tw:grid-cols-12 tw:gap-x-3 tw:gap-y-2.5", children: [
       documento.condicoes.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("p", { className: "tw:col-span-6 tw:text-muted", children: "Não há condição para este valor." }) : /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Campo, { nome: "Condição de pagamento", rotulo: "Condição de pagamento", desabilitado: !editavel, className: "tw:col-span-6", children: /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
         Escolha,
         {
@@ -792,56 +832,95 @@ function SecaoDeParcelas({
         }
       )
     ] }),
-    documento.prazoMedio !== "" && /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("p", { className: "tw:text-muted", children: [
-      "Prazo médio ",
-      documento.prazoMedio,
-      " dias"
-    ] }),
-    documento.parcelas.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("p", { className: "tw:text-muted", children: "Nenhuma parcela gravada." }) : /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("table", { className: "tw:w-full", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("thead", { children: /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("tr", { className: "tw:text-muted", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("th", { className: "tw:text-left tw:font-medium", children: "#" }),
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("th", { className: "tw:text-right tw:font-medium", children: "Prazo" }),
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("th", { className: "tw:text-right tw:font-medium", children: "Vencimento" }),
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("th", { className: "tw:text-right tw:font-medium", children: "Valor" })
-      ] }) }),
-      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("tbody", { children: documento.parcelas.map((parcela) => /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("tr", { children: [
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("td", { children: parcela.numero }),
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("td", { className: "tw:text-right tw:tabular-nums", children: aoParcela ? /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
-          Entrada,
-          {
-            numero: true,
-            defaultValue: parcela.prazo,
-            "aria-label": "Prazo da parcela " + parcela.numero,
-            onBlur: (evento) => {
-              if (evento.target.value !== parcela.prazo) aoParcela(parcela.numero, { prazo: evento.target.value });
-            }
-          },
-          parcela.numero + ":" + parcela.prazo
-        ) : parcela.prazo }),
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("td", { className: "tw:text-right tw:tabular-nums", children: aoParcela ? /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
-          Entrada,
-          {
-            defaultValue: parcela.vencimento,
-            "aria-label": "Vencimento da parcela " + parcela.numero,
-            onBlur: (evento) => {
-              if (evento.target.value !== parcela.vencimento) aoParcela(parcela.numero, { vencimento: evento.target.value });
-            }
-          },
-          parcela.numero + ":" + parcela.vencimento
-        ) : parcela.vencimento }),
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("td", { className: "tw:text-right tw:tabular-nums", children: aoParcela ? /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
-          Entrada,
-          {
-            numero: true,
-            defaultValue: parcela.valor,
-            "aria-label": "Valor da parcela " + parcela.numero,
-            onBlur: (evento) => {
-              if (evento.target.value !== parcela.valor) aoParcela(parcela.numero, { valor: evento.target.value });
-            }
-          },
-          parcela.numero + ":" + parcela.valor
-        ) : parcela.valor })
-      ] }, parcela.numero)) })
+    /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(GradeDeParcelas, { documento, aoParcela, previa })
+  ] });
+}
+function somaDasParcelas(parcelas) {
+  if (parcelas.length === 0) return void 0;
+  const centavos = parcelas.reduce((soma, parcela) => soma + Math.round(Number(parcela.valor.replace(/\./g, "").replace(",", ".")) * 100 || 0), 0);
+  return (centavos / 100).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+var COLUNAS_DA_PARCELA = [
+  { id: "numero", rotulo: "Parcela", alinhar: "direita", estreita: true },
+  { id: "prazo", rotulo: "Prazo (dias)", alinhar: "direita" },
+  { id: "vencimento", rotulo: "Vencimento", alinhar: "direita" },
+  { id: "valor", rotulo: "Valor", alinhar: "direita" }
+];
+function EditorDaParcela({ valor, rotulo, numero, aoGravar, sair }) {
+  const feito = React.useRef(false);
+  const gravar = (texto) => {
+    if (feito.current) return;
+    feito.current = true;
+    if (texto.trim() !== valor) aoGravar(texto.trim());
+    sair();
+  };
+  return /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
+    Entrada,
+    {
+      numero,
+      defaultValue: valor,
+      "aria-label": rotulo,
+      onKeyDown: (evento) => {
+        if (evento.key === "Enter" || evento.key === "Tab") {
+          if (evento.key === "Enter") evento.preventDefault();
+          gravar(evento.currentTarget.value);
+        }
+        if (evento.key === "Escape") feito.current = true;
+      },
+      onBlur: (evento) => gravar(evento.target.value)
+    }
+  );
+}
+function GradeDeParcelas({
+  documento,
+  aoParcela,
+  previa
+}) {
+  const emPrevia = previa !== void 0;
+  const parcelas = emPrevia ? previa.dados?.parcelas ?? [] : documento.parcelas;
+  const prazoMedio = emPrevia ? previa.dados?.prazoMedio ?? "" : documento.prazoMedio;
+  const soValor = documento.parcelaSoValor === true;
+  const editor = (campo, rotulo, numero) => aoParcela && !emPrevia && (campo === "valor" || !soValor) ? (linha, sair) => {
+    const atual = documento.parcelas.find((parcela) => parcela.numero === linha.chave);
+    return /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
+      EditorDaParcela,
+      {
+        valor: atual?.[campo] ?? "",
+        numero,
+        rotulo: rotulo + " da parcela " + linha.chave,
+        aoGravar: (texto) => aoParcela(linha.chave, { [campo]: texto }),
+        sair
+      }
+    );
+  } : void 0;
+  const colunas = COLUNAS_DA_PARCELA.map(
+    (coluna) => coluna.id === "prazo" ? { ...coluna, editor: editor("prazo", "Prazo", true) } : coluna.id === "vencimento" ? { ...coluna, editor: editor("vencimento", "Vencimento", false) } : coluna.id === "valor" ? { ...coluna, editor: editor("valor", "Valor", true), total: somaDasParcelas(parcelas) } : coluna
+  );
+  let nota = "";
+  if (emPrevia) {
+    nota = previa.erro !== "" ? previa.erro : previa.dados ? "Prévia da condição " + previa.condicao + ". Grave para aplicar." : "Calculando as parcelas…";
+  } else if (aoParcela && parcelas.length > 0) {
+    nota = soValor ? "Enter no valor altera a parcela. Prazo e vencimento seguem a condição." : "Enter na célula altera prazo, vencimento ou valor.";
+  }
+  return /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "tw:flex tw:min-h-0 tw:flex-1 tw:flex-col tw:gap-1", children: [
+    /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
+      Grade,
+      {
+        rotulo: "Parcelas",
+        colunas,
+        linhas: parcelas.map((parcela) => ({ chave: parcela.numero, celulas: [parcela.numero, parcela.prazo, parcela.vencimento, parcela.valor] })),
+        total: parcelas.length,
+        ocupada: emPrevia && !previa.dados && previa.erro === "",
+        vazio: /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Vazio, { titulo: emPrevia ? "A condição não gera parcelas." : "Nenhuma parcela gravada." })
+      }
+    ),
+    /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { role: "status", className: "tw:flex tw:h-6 tw:shrink-0 tw:items-center tw:gap-3 tw:text-cromado-rotulo tw:text-muted", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { className: cx(emPrevia && previa.erro !== "" && "tw:text-danger"), children: nota }),
+      prazoMedio !== "" && /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("span", { className: "tw:ms-auto", children: [
+        "Prazo médio ",
+        prazoMedio,
+        " dias"
+      ] })
     ] })
   ] });
 }
@@ -953,6 +1032,15 @@ function JanelaDoDocumento({
     setCampos(camposDe(dados));
     setMarcados(/* @__PURE__ */ new Set());
   }
+  const condicaoNova = campos && dados && dados.id !== "" && campos.condicao !== "" && campos.condicao !== campos.condicaoInicial ? campos.condicao : "";
+  const previa = useQuery({
+    queryKey: [fonte.id, "parcelas", dados?.tipo, dados?.id, condicaoNova],
+    enabled: condicaoNova !== "" && consultar !== void 0,
+    queryFn: () => {
+      if (!consultar || !dados) throw new Error("A tela não sabe consultar o servidor.");
+      return consultar("parcelas", { tipo: dados.tipo, id: dados.id, condicao: condicaoNova }, Previa);
+    }
+  });
   const [item, setItem] = React.useState(ITEM_VAZIO);
   const [aviso, setAviso] = React.useState({ tom: "erro", texto: "" });
   const [erros, setErros] = React.useState({});
@@ -1253,7 +1341,8 @@ function JanelaDoDocumento({
               setAviso({ tom: "erro", texto: mensagemDe(erro) });
             }
           },
-          aoParcela: editavel ? (numero, campos2) => void comando("parcela", { tipo: dados.tipo, numero, ...campos2 }) : void 0
+          aoParcela: editavel ? (numero, campos2) => void comando("parcela", { tipo: dados.tipo, numero, ...campos2 }) : void 0,
+          previa: condicaoNova === "" ? void 0 : { condicao: condicaoNova, dados: previa.data, erro: previa.error ? mensagemDe(previa.error) : "" }
         }
       ) : /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("p", { role: "status", className: "tw:text-muted", children: "Carregando…" })
     }
@@ -1287,7 +1376,8 @@ function Corpo({
   anexos,
   aoAnexo,
   aoAbrirArquivo,
-  aoParcela
+  aoParcela,
+  previa
 }) {
   const [novoAnexo, setNovoAnexo] = React.useState({ descricao: "", nome: "" });
   const raiz = React.useRef(null);
@@ -1469,7 +1559,7 @@ function Corpo({
                 aoBuscarTransportadora
               }
             ) }),
-            /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(PainelDeAba, { id: "parcelas", manterMontada: true, className: "tw:min-h-0 tw:flex-1 tw:overflow-auto tw:pt-3", children: /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(SecaoDeParcelas, { documento, editavel, campos, aoCampos, aoParcela }) })
+            /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(PainelDeAba, { id: "parcelas", manterMontada: true, className: "tw:flex tw:min-h-0 tw:flex-1 tw:flex-col tw:pt-3", children: /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(SecaoDeParcelas, { documento, editavel, campos, aoCampos, aoParcela, previa }) })
           ] }),
           /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Resumo, { documento, aoAbrir })
         ] })

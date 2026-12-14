@@ -17,6 +17,7 @@ final class Parcelas
     public const ANTES = 'A data do 1º vencimento não pode ser menor que a data de emissão.';
     public const FORA_DE_ORDEM = 'Prazo digitado não pode ser menor que os prazos anteriores e nem maior que prazos posteriores.';
     public const VALOR_NEGATIVO = 'O valor inserido irá gerar parcelas negativas... Favor alterar novamente';
+    public const SO_VALOR = 'Vendedor altera só o valor da parcela. Prazo e vencimento seguem a condição de pagamento.';
 
     /**
      * Os SQL que trocam as parcelas do documento pela condição. $total e $emissao (Y-m-d)
@@ -130,8 +131,77 @@ final class Parcelas
         return 0.0;
     }
 
+    /**
+     * O vendedor de fato (C007_Flag_Vendedor = 'V') não mexe em prazo nem vencimento: só no
+     * valor. Decisão do Jhon (14/12/2026); o Hardness deixava qualquer um editar.
+     */
+    public static function soValor(Contexto $contexto): bool
+    {
+        if ($contexto->banco === null || $contexto->usuario <= 0) {
+            return false;
+        }
+        $linhas = $contexto->banco->consultar('SELECT C007_Flag_Vendedor FROM C007 WHERE C007_Id = ' . (int) $contexto->usuario);
+        return is_array($linhas) && (string) ($linhas[0]['C007_Flag_Vendedor'] ?? '') === 'V';
+    }
+
+    /**
+     * As parcelas que a condição $dados['condicao'] daria, sem gravar: a aba mostra a grade
+     * assim que a condição muda, antes do Gravar. Usa o total e a emissão gravados.
+     *
+     * @return array{parcelas: list<array{numero: string, prazo: string, vencimento: string, valor: string}>, prazoMedio: string}|array{erro: string}|null
+     */
+    public static function previa(Contexto $contexto, array $dados): ?array
+    {
+        $banco = $contexto->banco;
+        $id = Apoio::id((string) ($dados['id'] ?? ''));
+        $tipo = (string) ($dados['tipo'] ?? '');
+        if ($banco === null) {
+            return array('erro' => Apoio::FALHA);
+        }
+        if ($id === '' || ($tipo !== 'orcamento' && $tipo !== 'pedido')) {
+            return null;
+        }
+        $pai = $tipo === 'pedido' ? 'T005' : 'T003';
+        $docs = $banco->consultar(
+            'SELECT ' . $pai . '_C004_Id, ' . $pai . '_Data_Emissao, ' . $pai . '_Valor_Total FROM ' . $pai . ' WHERE ' . $pai . '_Id = ' . $id
+        );
+        if ($docs === false) {
+            return array('erro' => Apoio::FALHA);
+        }
+        if (!isset($docs[0]) || (string) ($docs[0][$pai . '_C004_Id'] ?? '') !== (string) $contexto->empresa) {
+            return null;
+        }
+        $condicao = (string) ($dados['condicao'] ?? '');
+        if (self::aCombinar($condicao)) {
+            return array('parcelas' => array(), 'prazoMedio' => '');
+        }
+        $prazos = self::prazos($condicao);
+        if ($prazos === null) {
+            return array('erro' => 'Selecione um valor.');
+        }
+        $emissao = substr((string) ($docs[0][$pai . '_Data_Emissao'] ?? ''), 0, 10);
+        if ($emissao === '' || $emissao === '0000-00-00') {
+            $emissao = date('Y-m-d');
+        }
+        $valores = self::valores($contexto, (float) ($docs[0][$pai . '_Valor_Total'] ?? 0), count($prazos));
+        $parcelas = array();
+        foreach ($prazos as $indice => $prazo) {
+            $vencimento = \DateTime::createFromFormat('!Y-m-d', self::somarDias($emissao, $prazo));
+            $parcelas[] = array(
+                'numero' => (string) ($indice + 1),
+                'prazo' => (string) $prazo,
+                'vencimento' => $vencimento instanceof \DateTime ? $vencimento->format('d/m/Y') : '',
+                'valor' => number_format((float) $valores[$indice], 2, ',', '.'),
+            );
+        }
+        return array('parcelas' => $parcelas, 'prazoMedio' => (string) (int) round(array_sum($prazos) / count($prazos)));
+    }
+
     public static function editar(Contexto $contexto, array $dados): array
     {
+        if ((array_key_exists('prazo', $dados) || array_key_exists('vencimento', $dados)) && self::soValor($contexto)) {
+            return Apoio::geral(self::SO_VALOR);
+        }
         $banco = $contexto->banco;
         $chave = Apoio::id($dados['chave'] ?? '');
         $numero = Apoio::id((string) ($dados['numero'] ?? ''));

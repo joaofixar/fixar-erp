@@ -27,6 +27,12 @@ import { conferirAlcada, conferirNFe, desistir, faturar, pedirAnalise } from "./
 
 const Vinculo = z.object({ tipo: z.enum(["orcamento", "pedido"]), id: z.string(), rotulo: z.string() });
 
+const Previa = z.object({
+  parcelas: z.array(z.object({ numero: z.string(), prazo: z.string(), vencimento: z.string(), valor: z.string() })),
+  prazoMedio: z.string(),
+});
+type Previa = z.infer<typeof Previa>;
+
 const Documento = z.object({
   tipo: z.enum(["orcamento", "pedido"]),
   id: z.string(),
@@ -53,6 +59,8 @@ const Documento = z.object({
   condicoes: z.array(z.string()),
   parcelas: z.array(z.object({ numero: z.string(), prazo: z.string(), vencimento: z.string(), valor: z.string() })),
   prazoMedio: z.string(),
+  // O vendedor de fato (C007_Flag_Vendedor V) altera só o valor da parcela.
+  parcelaSoValor: z.optional(z.boolean()),
   totais: z.object({
     tabela: z.string(),
     desconto: z.string(),
@@ -86,7 +94,7 @@ const Documento = z.object({
   // da Separação (status Imprimir), o envio que falta.
   liberar: z.optional(z.object({ permitido: z.boolean(), motivo: z.optional(z.string()) })),
   separar: z.optional(z.object({ permitido: z.boolean(), motivo: z.optional(z.string()) })),
-  historico: z.array(z.object({ quando: z.string(), quem: z.string(), texto: z.string() })),
+  historico: z.array(z.object({ quando: z.string(), quem: z.string(), texto: z.string(), avatar: z.optional(z.string()) })),
   vendedor: z.string(),
   precoBruto: z.boolean(),
   vinculos: z.array(Vinculo),
@@ -495,17 +503,19 @@ function SecaoDeParcelas({
   campos,
   aoCampos,
   aoParcela,
+  previa,
 }: {
   documento: Documento;
   editavel: boolean;
   campos: Campos;
   aoCampos: (campos: Campos) => void;
   aoParcela?: (numero: string, campos: Record<string, string>) => void;
+  previa?: PreviaDaCondicao;
 }) {
   const portadores = comAtual(documento.portadores ?? [], campos.portadorId, documento.portador ?? "");
   return (
-    <div className="tw:flex tw:min-w-0 tw:flex-col tw:gap-3">
-      <div className="tw:grid tw:grid-cols-12 tw:gap-x-3 tw:gap-y-2.5">
+    <div className="tw:flex tw:min-h-0 tw:min-w-0 tw:flex-1 tw:flex-col tw:gap-3">
+      <div className="tw:grid tw:shrink-0 tw:grid-cols-12 tw:gap-x-3 tw:gap-y-2.5">
         {documento.condicoes.length === 0 ? (
           <p className="tw:col-span-6 tw:text-muted">Não há condição para este valor.</p>
         ) : (
@@ -537,72 +547,112 @@ function SecaoDeParcelas({
           />
         </Campo>
       </div>
-      {documento.prazoMedio !== "" && <p className="tw:text-muted">Prazo médio {documento.prazoMedio} dias</p>}
-      {documento.parcelas.length === 0 ? (
-        <p className="tw:text-muted">Nenhuma parcela gravada.</p>
-      ) : (
-        <table className="tw:w-full">
-          <thead>
-            <tr className="tw:text-muted">
-              <th className="tw:text-left tw:font-medium">#</th>
-              <th className="tw:text-right tw:font-medium">Prazo</th>
-              <th className="tw:text-right tw:font-medium">Vencimento</th>
-              <th className="tw:text-right tw:font-medium">Valor</th>
-            </tr>
-          </thead>
-          <tbody>
-            {documento.parcelas.map((parcela) => (
-              <tr key={parcela.numero}>
-                <td>{parcela.numero}</td>
-                <td className="tw:text-right tw:tabular-nums">
-                  {aoParcela ? (
-                    <Entrada
-                      key={parcela.numero + ":" + parcela.prazo}
-                      numero
-                      defaultValue={parcela.prazo}
-                      aria-label={"Prazo da parcela " + parcela.numero}
-                      onBlur={(evento) => {
-                        if (evento.target.value !== parcela.prazo) aoParcela(parcela.numero, { prazo: evento.target.value });
-                      }}
-                    />
-                  ) : (
-                    parcela.prazo
-                  )}
-                </td>
-                <td className="tw:text-right tw:tabular-nums">
-                  {aoParcela ? (
-                    <Entrada
-                      key={parcela.numero + ":" + parcela.vencimento}
-                      defaultValue={parcela.vencimento}
-                      aria-label={"Vencimento da parcela " + parcela.numero}
-                      onBlur={(evento) => {
-                        if (evento.target.value !== parcela.vencimento) aoParcela(parcela.numero, { vencimento: evento.target.value });
-                      }}
-                    />
-                  ) : (
-                    parcela.vencimento
-                  )}
-                </td>
-                <td className="tw:text-right tw:tabular-nums">
-                  {aoParcela ? (
-                    <Entrada
-                      key={parcela.numero + ":" + parcela.valor}
-                      numero
-                      defaultValue={parcela.valor}
-                      aria-label={"Valor da parcela " + parcela.numero}
-                      onBlur={(evento) => {
-                        if (evento.target.value !== parcela.valor) aoParcela(parcela.numero, { valor: evento.target.value });
-                      }}
-                    />
-                  ) : (
-                    parcela.valor
-                  )}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      )}
+      <GradeDeParcelas documento={documento} aoParcela={aoParcela} previa={previa} />
+    </div>
+  );
+}
+
+// A soma das parcelas no rodapé: com juros da Empresa ela passa do total do documento.
+function somaDasParcelas(parcelas: { valor: string }[]): string | undefined {
+  if (parcelas.length === 0) return undefined;
+  const centavos = parcelas.reduce((soma, parcela) => soma + Math.round(Number(parcela.valor.replace(/\./g, "").replace(",", ".")) * 100 || 0), 0);
+  return (centavos / 100).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
+type PreviaDaCondicao = { condicao: string; dados?: Previa; erro: string };
+
+const COLUNAS_DA_PARCELA: ColunaDaGrade[] = [
+  { id: "numero", rotulo: "Parcela", alinhar: "direita", estreita: true },
+  { id: "prazo", rotulo: "Prazo (dias)", alinhar: "direita" },
+  { id: "vencimento", rotulo: "Vencimento", alinhar: "direita" },
+  { id: "valor", rotulo: "Valor", alinhar: "direita" },
+];
+
+// O editor da célula: Enter ou sair do campo grava, Esc desiste. Só grava o que mudou.
+function EditorDaParcela({ valor, rotulo, numero, aoGravar, sair }: { valor: string; rotulo: string; numero?: boolean; aoGravar: (texto: string) => void; sair: () => void }) {
+  const feito = React.useRef(false);
+  const gravar = (texto: string) => {
+    if (feito.current) return;
+    feito.current = true;
+    if (texto.trim() !== valor) aoGravar(texto.trim());
+    sair();
+  };
+  return (
+    <Entrada
+      numero={numero}
+      defaultValue={valor}
+      aria-label={rotulo}
+      onKeyDown={(evento) => {
+        if (evento.key === "Enter" || evento.key === "Tab") {
+          if (evento.key === "Enter") evento.preventDefault();
+          gravar(evento.currentTarget.value);
+        }
+        if (evento.key === "Escape") feito.current = true;
+      }}
+      onBlur={(evento) => gravar(evento.target.value)}
+    />
+  );
+}
+
+// As parcelas na grade do desktop. Com a condição trocada e ainda não gravada, a grade mostra a
+// prévia, só leitura; gravada, Enter na célula edita (o vendedor V só edita o valor).
+function GradeDeParcelas({
+  documento,
+  aoParcela,
+  previa,
+}: {
+  documento: Documento;
+  aoParcela?: (numero: string, campos: Record<string, string>) => void;
+  previa?: PreviaDaCondicao;
+}) {
+  const emPrevia = previa !== undefined;
+  const parcelas = emPrevia ? (previa.dados?.parcelas ?? []) : documento.parcelas;
+  const prazoMedio = emPrevia ? (previa.dados?.prazoMedio ?? "") : documento.prazoMedio;
+  const soValor = documento.parcelaSoValor === true;
+  const editor = (campo: "prazo" | "vencimento" | "valor", rotulo: string, numero: boolean): ColunaDaGrade["editor"] =>
+    aoParcela && !emPrevia && (campo === "valor" || !soValor)
+      ? (linha, sair) => {
+          const atual = documento.parcelas.find((parcela) => parcela.numero === linha.chave);
+          return (
+            <EditorDaParcela
+              valor={atual?.[campo] ?? ""}
+              numero={numero}
+              rotulo={rotulo + " da parcela " + linha.chave}
+              aoGravar={(texto) => aoParcela(linha.chave, { [campo]: texto })}
+              sair={sair}
+            />
+          );
+        }
+      : undefined;
+  const colunas = COLUNAS_DA_PARCELA.map((coluna) =>
+    coluna.id === "prazo"
+      ? { ...coluna, editor: editor("prazo", "Prazo", true) }
+      : coluna.id === "vencimento"
+        ? { ...coluna, editor: editor("vencimento", "Vencimento", false) }
+        : coluna.id === "valor"
+          ? { ...coluna, editor: editor("valor", "Valor", true), total: somaDasParcelas(parcelas) }
+          : coluna,
+  );
+  let nota = "";
+  if (emPrevia) {
+    nota = previa.erro !== "" ? previa.erro : previa.dados ? "Prévia da condição " + previa.condicao + ". Grave para aplicar." : "Calculando as parcelas…";
+  } else if (aoParcela && parcelas.length > 0) {
+    nota = soValor ? "Enter no valor altera a parcela. Prazo e vencimento seguem a condição." : "Enter na célula altera prazo, vencimento ou valor.";
+  }
+  return (
+    <div className="tw:flex tw:min-h-0 tw:flex-1 tw:flex-col tw:gap-1">
+      <Grade
+        rotulo="Parcelas"
+        colunas={colunas}
+        linhas={parcelas.map((parcela) => ({ chave: parcela.numero, celulas: [parcela.numero, parcela.prazo, parcela.vencimento, parcela.valor] }))}
+        total={parcelas.length}
+        ocupada={emPrevia && !previa.dados && previa.erro === ""}
+        vazio={<Vazio titulo={emPrevia ? "A condição não gera parcelas." : "Nenhuma parcela gravada."} />}
+      />
+      <div role="status" className="tw:flex tw:h-6 tw:shrink-0 tw:items-center tw:gap-3 tw:text-cromado-rotulo tw:text-muted">
+        <span className={cx(emPrevia && previa.erro !== "" && "tw:text-danger")}>{nota}</span>
+        {prazoMedio !== "" && <span className="tw:ms-auto">Prazo médio {prazoMedio} dias</span>}
+      </div>
     </div>
   );
 }
@@ -755,6 +805,16 @@ function JanelaDoDocumento({
     setCampos(camposDe(dados));
     setMarcados(new Set());
   }
+  // A condição escolhida e ainda não gravada: a aba Parcelas mostra a grade que ela daria.
+  const condicaoNova = campos && dados && dados.id !== "" && campos.condicao !== "" && campos.condicao !== campos.condicaoInicial ? campos.condicao : "";
+  const previa = useQuery({
+    queryKey: [fonte.id, "parcelas", dados?.tipo, dados?.id, condicaoNova],
+    enabled: condicaoNova !== "" && consultar !== undefined,
+    queryFn: () => {
+      if (!consultar || !dados) throw new Error("A tela não sabe consultar o servidor.");
+      return consultar("parcelas", { tipo: dados.tipo, id: dados.id, condicao: condicaoNova }, Previa);
+    },
+  });
   const [item, setItem] = React.useState<ItemRascunho>(ITEM_VAZIO);
   const [aviso, setAviso] = React.useState<{ tom: "erro" | "info"; texto: string }>({ tom: "erro", texto: "" });
   const [erros, setErros] = React.useState<Record<string, string>>({});
@@ -1095,6 +1155,7 @@ function JanelaDoDocumento({
             }
           }}
           aoParcela={editavel ? (numero, campos) => void comando("parcela", { tipo: dados.tipo, numero, ...campos }) : undefined}
+          previa={condicaoNova === "" ? undefined : { condicao: condicaoNova, dados: previa.data, erro: previa.error ? mensagemDe(previa.error) : "" }}
         />
       ) : (
         <p role="status" className="tw:text-muted">
@@ -1134,6 +1195,7 @@ function Corpo({
   aoAnexo,
   aoAbrirArquivo,
   aoParcela,
+  previa,
 }: {
   documento: Documento;
   aoAbrir: (tipo: Tipo, id: string) => void;
@@ -1163,6 +1225,7 @@ function Corpo({
   aoAnexo: (descricao: string, nome: string) => void;
   aoAbrirArquivo: (id: string, tipo: string) => void;
   aoParcela?: (numero: string, campos: Record<string, string>) => void;
+  previa?: PreviaDaCondicao;
 }) {
   const [novoAnexo, setNovoAnexo] = React.useState({ descricao: "", nome: "" });
   const raiz = React.useRef<HTMLDivElement>(null);
@@ -1344,8 +1407,8 @@ function Corpo({
               aoBuscarTransportadora={aoBuscarTransportadora}
             />
           </PainelDeAba>
-          <PainelDeAba id="parcelas" manterMontada className="tw:min-h-0 tw:flex-1 tw:overflow-auto tw:pt-3">
-            <SecaoDeParcelas documento={documento} editavel={editavel} campos={campos} aoCampos={aoCampos} aoParcela={aoParcela} />
+          <PainelDeAba id="parcelas" manterMontada className="tw:flex tw:min-h-0 tw:flex-1 tw:flex-col tw:pt-3">
+            <SecaoDeParcelas documento={documento} editavel={editavel} campos={campos} aoCampos={aoCampos} aoParcela={aoParcela} previa={previa} />
           </PainelDeAba>
         </GrupoDeAbas>
         <Resumo documento={documento} aoAbrir={aoAbrir} />

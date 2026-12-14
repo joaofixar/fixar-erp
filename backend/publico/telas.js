@@ -2,7 +2,7 @@
    mudar a fonte e rodar npm run build em frontend. */
 import {
   Paginacao
-} from "./telas-chunk-ZL6HNK6T.js";
+} from "./telas-chunk-T6DQRVTD.js";
 import {
   CampoDeBusca,
   ControleDoCampo,
@@ -14,34 +14,37 @@ import {
   registrarListaDaBusca,
   reservarAbaDoComando,
   useEdicao
-} from "./telas-chunk-G4M2XYPM.js";
+} from "./telas-chunk-2UTPK2OB.js";
 import {
   Intervalo
-} from "./telas-chunk-PHJN7UE6.js";
+} from "./telas-chunk-KLK7XQX6.js";
 import {
   Abas,
   GrupoDeAbas,
   ListaDeAbas,
   PainelDeAba
-} from "./telas-chunk-FSV3XG5R.js";
+} from "./telas-chunk-WUHBY532.js";
 import {
   Grade,
   Vazio
-} from "./telas-chunk-O2YTM3BG.js";
+} from "./telas-chunk-6J4VEZKO.js";
 import "./telas-chunk-NBT6AEI6.js";
 import "./telas-chunk-HZ2HN2F5.js";
+import "./telas-chunk-P5IUQFPL.js";
 import {
   Janela,
   useJanela
-} from "./telas-chunk-WTLZKJM3.js";
+} from "./telas-chunk-XA57DH42.js";
 import "./telas-chunk-XOLG7Q67.js";
+import {
+  Escolha
+} from "./telas-chunk-J2OZAE5M.js";
 import {
   ATALHOS,
   Aviso,
   Botao,
   Campo,
   Entrada,
-  Escolha,
   GUARDADO,
   Icone,
   LugarDosAtalhosProvider,
@@ -58,7 +61,7 @@ import {
   useEscopoDaTela,
   useQuery,
   useQueryClient
-} from "./telas-chunk-RJLGWIJ6.js";
+} from "./telas-chunk-E275GNJT.js";
 import "./telas-chunk-7CXIVOQO.js";
 import "./telas-chunk-PTGA4RXY.js";
 import "./telas-chunk-I6QYNWBF.js";
@@ -16602,11 +16605,12 @@ function Barra({ rotulo = "Ações", ladoDireito, children }) {
 
 // src/desktop/livres/registro.ts
 var TELAS_LIVRES = {
-  "/fx/etc/auditoria/": () => import("./telas-auditoria-WCE5G3ZO.js"),
-  "/fx/cad/usuario/": () => import("./telas-usuario-JNUCSWSV.js")
+  "/fx/etc/auditoria/": () => import("./telas-auditoria-HAL5QI2F.js"),
+  "/fx/cad/usuario/": () => import("./telas-usuario-YSXQPCYB.js")
 };
 var JANELAS_LIVRES = {
-  "/fx/ven/crm/": () => import("./telas-crm-NGOKMCAU.js")
+  "/fx/ven/crm/": () => import("./telas-crm-ODEAMFJO.js"),
+  "/fx/ven/condicoes/": () => import("./telas-condicoes-QEYYTF7I.js")
 };
 
 // src/desktop/tela/CelulaEditavel.tsx

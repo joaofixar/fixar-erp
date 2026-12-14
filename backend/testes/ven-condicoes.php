@@ -11,6 +11,7 @@ require_once dirname(__DIR__) . '/autoload.php';
 require_once dirname(__DIR__, 2) . '/framework/testes/apoio/teste-de-tela.php';
 
 use Fx\Framework\Rota\Tela as Rota;
+use Fx\Prog\Ven\Condicoes\Faixa;
 use Fx\Prog\Ven\Condicoes\Texto;
 
 exigir(Texto::partir('15 - 21') === array(
@@ -101,5 +102,41 @@ exigir(($recusa['erros']['parcelas'] ?? '') !== '', 'prazo que nao parte recusa 
     banco: new BancoFalso(),
 );
 exigir(($recusa['erros']['valor_maximo'] ?? '') !== '', 'maximo abaixo do minimo recusa o campo: ' . json_encode($recusa));
+
+// A janela livre: a faixa com a lista de condições.
+$banco = (new BancoFalso())
+    ->quando('FROM fx_faixa_pagamento WHERE id = 4', array(array('id' => '4', 'valor_minimo' => '1201.00', 'valor_maximo' => '2000.00', 'parcelas' => '28 - 35')))
+    ->quando('FROM fx_condicao_pagamento', array(array('prazos' => '28'), array('prazos' => '28/35/42')));
+[$status, $faixa] = pedirJson('ven', 'condicoes', 'consulta/faixa', 'id=4', permissoes: array(14), banco: $banco);
+exigir($status === 200 && $faixa === array('id' => '4', 'minimo' => '1.201,00', 'maximo' => '2.000,00', 'condicoes' => array('28', '28/35/42')), 'a faixa abre com a lista de condicoes: ' . json_encode($faixa));
+
+$banco = (new BancoFalso())->quando('SELECT id FROM fx_faixa_pagamento WHERE valor_minimo', array());
+[$status, $gravado] = pedirJson('ven', 'condicoes', 'comando/gravar', post: array('chave' => '', 'minimo' => '900,00', 'maximo' => '1.000,00', 'condicoes' => "30\n30/45/60\n"), envio: true, permissoes: array(14), banco: $banco);
+$passos = implode("\n", $banco->passos);
+exigir(($gravado['ok'] ?? false) === true, 'a faixa nova grava: ' . json_encode($gravado));
+exigir(str_contains($passos, "INSERT INTO fx_faixa_pagamento (valor_minimo, valor_maximo, parcelas) VALUES (900.00, 1000.00, '30 - 30/45/60')"), 'o texto da faixa segue o formato de antes: ' . $passos);
+exigir(str_contains($passos, 'SET @faixa = LAST_INSERT_ID()') && str_contains($passos, "VALUES (@faixa, 2, '30/45/60')"), 'as condicoes vao na faixa nova, na ordem: ' . $passos);
+
+$banco = (new BancoFalso())
+    ->quando('SELECT id FROM fx_faixa_pagamento WHERE valor_minimo', array())
+    ->quando('SELECT id FROM fx_faixa_pagamento WHERE id = 4', array(array('id' => '4')));
+[, $gravado] = pedirJson('ven', 'condicoes', 'comando/gravar', post: array('chave' => '4', 'minimo' => '1201', 'maximo' => '2000', 'condicoes' => "28\n35"), envio: true, permissoes: array(14), banco: $banco);
+$passos = implode("\n", $banco->passos);
+exigir(($gravado['chave'] ?? '') === '4' && str_contains($passos, 'UPDATE fx_faixa_pagamento') && str_contains($passos, 'WHERE id = 4') && str_contains($passos, 'DELETE FROM fx_condicao_pagamento WHERE faixa_id = @faixa'), 'alterar repoe as condicoes: ' . $passos);
+
+foreach (array("35/28" => Faixa::CONDICAO_INVALIDA, "28\n28" => Faixa::REPETIDA . '28.', "" => Faixa::SEM_CONDICAO, "28 dias" => Faixa::CONDICAO_INVALIDA) as $lista => $mensagem) {
+    $banco = new BancoFalso();
+    [, $recusa] = pedirJson('ven', 'condicoes', 'comando/gravar', post: array('chave' => '', 'minimo' => '1', 'maximo' => '2', 'condicoes' => (string) $lista), envio: true, permissoes: array(14), banco: $banco);
+    exigir(($recusa['erros']['condicoes'] ?? '') === $mensagem && $banco->passos === array(), 'condicao recusada (' . $lista . '): ' . json_encode($recusa));
+}
+$banco = (new BancoFalso())->quando('SELECT id FROM fx_faixa_pagamento WHERE valor_minimo', array(array('id' => '2')));
+[, $recusa] = pedirJson('ven', 'condicoes', 'comando/gravar', post: array('chave' => '', 'minimo' => '400', 'maximo' => '600', 'condicoes' => '15'), envio: true, permissoes: array(14), banco: $banco);
+exigir(($recusa['erros']['minimo'] ?? '') === Faixa::CRUZA && $banco->passos === array(), 'a faixa que cruza outra nao grava na janela');
+
+$banco = new BancoFalso();
+[, $excluiu] = pedirJson('ven', 'condicoes', 'comando/excluir', post: array('chave' => '4'), envio: true, permissoes: array(14), banco: $banco);
+exigir(($excluiu['ok'] ?? false) === true && str_contains(implode("\n", $banco->passos), 'DELETE FROM fx_faixa_pagamento WHERE id = 4'), 'excluir tira a faixa e as condicoes');
+[$status] = pedirJson('ven', 'condicoes', 'comando/excluir', post: array('chave' => '4'), envio: true, permissoes: array(), banco: new BancoFalso());
+exigir($status === 403, 'sem a C029 14 nao exclui');
 
 echo "ok\n";

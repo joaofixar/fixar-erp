@@ -32,5 +32,6 @@ export type CargaDaJanelaLivre = () => Promise<{ default: React.ComponentType<Pr
 
 export const JANELAS_LIVRES: Record<string, CargaDaJanelaLivre> = {
   "/fx/ven/crm/": () => import("./ven/crm"),
+  "/fx/ven/condicoes/": () => import("./ven/condicoes"),
 };
 
