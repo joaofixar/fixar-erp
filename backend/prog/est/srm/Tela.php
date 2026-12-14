@@ -2,6 +2,7 @@
 
 namespace Fx\Prog\Est\Srm;
 
+use Fx\Framework\Contexto;
 use Fx\Framework\Tela\Base;
 
 /**
@@ -25,5 +26,32 @@ final class Tela extends Base
     public function titulo(): string
     {
         return 'Fornecedor';
+    }
+
+    /**
+     * A linha abre a visão do fornecedor (srm001ContentPrincipalSRM) numa janela livre, cujo
+     * desenho é do front (frontend/src/desktop/livres/est/srm.tsx). Ela fala pelas consultas e comandos abaixo.
+     */
+    public function edicao(): string
+    {
+        return 'livre';
+    }
+
+    public function consulta(string $nome, Contexto $contexto, array $dados): ?array
+    {
+        return match ($nome) {
+            'fornecedor' => Fornecedor::cabecalho($contexto, $dados),
+            'recentes' => Fornecedor::recentes($contexto),
+            default => null,
+        };
+    }
+
+    public function comando(string $nome, Contexto $contexto, array $dados): ?array
+    {
+        return match ($nome) {
+            'lembrar' => Fornecedor::lembrar($contexto, $dados),
+            'esquecer' => Fornecedor::esquecer($contexto, $dados),
+            default => null,
+        };
     }
 }
