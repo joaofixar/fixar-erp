@@ -101,6 +101,8 @@ final class Gravacao
         // A pilha já foi aplicada acima: o motor não aplica de novo.
         $semCamadas = clone $contexto;
         $semCamadas->camadas = array();
+        // O modo estrito da base: vazio em data ou número vira NULL (Formulario\Colunas).
+        \Fx\Framework\Formulario\Colunas::carregar($banco, $definicao->tabela);
         $resposta = Motor::abrir($semCamadas, $definicao, $pedido);
         if ($resposta->erros !== array() || $resposta->sql === '') {
             return new Resultado($definicao, $pedido, $resposta->erros);

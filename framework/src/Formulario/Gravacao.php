@@ -22,6 +22,7 @@ final class Gravacao
         if ($pares === array()) {
             return '';
         }
+        $pares = Colunas::ajustar($definicao->tabela, $pares, $inserindo);
         if ($inserindo) {
             return 'INSERT INTO ' . $definicao->tabela
                 . ' (' . implode(', ', array_keys($pares)) . ')'
