@@ -215,6 +215,12 @@ def adaptar_consultas(texto):
 
 # Trocas pontuais: (arquivo, trecho do PHP 7, trecho que o PHP 8 aceita).
 PONTUAIS = (
+    # Divisão por zero no preço de venda quando o produto não tem custo (Atualizar Alíquotas).
+    (
+        "bibliotecas/classes/CAD002.php",
+        b"$aliquotaST = ($valorST/$preco)*100;",
+        b"$aliquotaST = ($preco != 0) ? ($valorST/$preco)*100 : 0;",
+    ),
     # Divisão por zero na média do total quando a grade vem vazia.
     (
         "sistema/totais.php",
