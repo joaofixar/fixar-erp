@@ -225,6 +225,34 @@ exigir(!str_contains($insert, 'T003_D006_Id') && !str_contains($insert, '5102'),
 exigir(str_contains($insert, 'OC-1') && str_contains($insert, '10 DIAS') && str_contains($insert, 'Galpao'), 'ordem, prazo e observacao');
 exigir(str_contains($insert, 'INSERT INTO T089') && str_contains($insert, '28') && str_contains($insert, '35'), 'a condicao gravada vira parcela');
 
+// O destino da mercadoria (ven001/form_func-ajax.php:811-839): o do cliente, ou o tipo de
+// contribuinte com definirDestinoVendaTipoCliente; o que a janela manda vale mais.
+$destinoGravado = static function (BancoFalso $banco): string {
+    preg_match("/T003_Flag_Destino_Produto[^']*'([^']*)'/", implode("\n", $banco->passos), $casou);
+    preg_match('/INSERT INTO T003 \(([^)]+)\) VALUES \((.+)\)$/m', implode("\n", $banco->passos), $insert);
+    $colunas = array_map('trim', explode(',', $insert[1] ?? ''));
+    $i = array_search('T003_Flag_Destino_Produto', $colunas, true);
+    if ($i === false) {
+        return '-';
+    }
+    preg_match_all("/'[^']*'|[^,]+/", $insert[2], $partes);
+    return trim((string) ($partes[0][$i] ?? ''), " '");
+};
+$comDestino = array(array_merge($clientePronto[0], array('D024_Flag_Destino_Produto' => '2')));
+$banco = (new BancoFalso(array(), '41'))->quando('FROM D024', $comDestino)->quando('FROM T005', array());
+$gravar(array('cliente' => '8'), $banco);
+exigir($destinoGravado($banco) === '2', 'o orçamento novo leva o destino do cliente: ' . $destinoGravado($banco));
+$banco = (new BancoFalso(array(), '41'))->quando('FROM D024', $comDestino)->quando('FROM T005', array());
+$gravar(array('cliente' => '8', 'destino' => '5'), $banco);
+exigir($destinoGravado($banco) === '5', 'o destino escolhido na janela vale: ' . $destinoGravado($banco));
+$industria = array(array_merge($clientePronto[0], array('D024_Flag_Contribuinte' => '5')));
+$banco = (new BancoFalso(array(), '41'))->quando('FROM D024', $industria)->quando('FROM T005', array());
+pedirJson('ven', 'crm', 'comando/gravar', post: array('cliente' => '8'), envio: true, permissoes: array(14), banco: $banco, usuario: 7, hardness: array('C031' => array('definirDestinoVendaTipoCliente' => 'S')));
+exigir($destinoGravado($banco) === '1', 'contribuinte indústria vira industrialização: ' . $destinoGravado($banco));
+$banco = (new BancoFalso(array(), '41'))->quando('FROM D024', $industria)->quando('FROM T005', array());
+$gravar(array('cliente' => '8'), $banco);
+exigir($destinoGravado($banco) === '', 'sem a configuração e sem destino no cliente, fica vazio: ' . $destinoGravado($banco));
+
 $banco = (new BancoFalso())
     ->quando('FROM T003', array(array('T003_Id' => '40', 'T003_C004_Id' => '9')));
 [, $alheia, $banco] = $gravar(array('chave' => '40', 'cliente' => '8', 'observacao' => 'x'), $banco);
@@ -1015,6 +1043,54 @@ $colunas = array_map('trim', explode(',', $casou[1] ?? ''));
 $valores = array_map('trim', explode(',', $casou[2] ?? ''));
 $indice = array_search('T004_D006_Id', $colunas, true);
 exigir(($gravou['ok'] ?? false) === true && $indice !== false && ($valores[$indice] ?? '') === '8', 'incluir grava o CFOP da regra que casa destino, UF, ST e regime: ' . $insert);
+exigir(str_contains($insert, 'T004_Flag_Destino_Produto') && str_contains($insert, "'1'"), 'o item novo leva o destino do cabeçalho: ' . $insert);
+
+// Os critérios do produto e o contribuinte (VEN001.php:8842 e 9268-9419): 0 compara como 9,
+// industrialização vale produzido, a NCM aceita o id da D149 e a ST retida vem da T289.
+$cfopGravado = static function (BancoFalso $banco): string {
+    foreach ($banco->passos as $passo) {
+        if (preg_match('/INSERT INTO T004 \(([^)]+)\) VALUES \(([^)]+)\)/', $passo, $casou)) {
+            $colunas = array_map('trim', explode(',', $casou[1]));
+            $valores = array_map('trim', explode(',', $casou[2]));
+            $i = array_search('T004_D006_Id', $colunas, true);
+            return $i === false ? '' : (string) $valores[$i];
+        }
+    }
+    return '';
+};
+$contextoProduto = array(array(
+    'D018_Id' => '1', 'C004_D018_Id' => '1', 'D018_UF' => 'SP', 'D024_Flag_Contribuinte' => '0',
+    'D149_Id' => '44', 'D005_Classificacao_Fiscal' => '73181500', 'D049_Flag_Tipo' => 'IN',
+    'D001_Flag_Tipo' => 'PRODUZIDO', 'D001_Peso_Unitario_Kg' => '2', 'D001_D060_Id' => '3', 'D001_D003_Id' => '12',
+));
+$regrasProduto = array(
+    array('D006_Id' => '30', 'qtdeRegras' => '9', 'D137_D024_Flag_Contribuinte' => '1'),
+    array('D006_Id' => '31', 'qtdeRegras' => '8', 'D137_Produzido_Adquirido' => 'AD'),
+    array('D006_Id' => '32', 'qtdeRegras' => '7', 'D137_ST_Retido' => 'S'),
+    array('D006_Id' => '33', 'qtdeRegras' => '6', 'D137_Peso_Minimo' => '5', 'D137_Peso_Maximo' => '9'),
+    array('D006_Id' => '34', 'qtdeRegras' => '5', 'D137_Flag_Origem_Pedido' => 'I'),
+    array('D006_Id' => '35', 'qtdeRegras' => '4',
+        'D137_D024_Flag_Contribuinte' => '9', 'D137_Produzido_Adquirido' => 'PD', 'D137_Flag_Tipo_IPI' => '1',
+        'D137_NCM' => '10,44', 'D137_ST_Retido' => 'N', 'D137_D060_Ids' => '2,3', 'D137_D003_Ids' => '12,13'),
+);
+$banco = (new BancoFalso())
+    ->quando('stRetido', array())
+    ->quando($casaContexto, $contextoProduto)
+    ->quando('retornaCFOP', $regrasProduto)
+    ->quando('FROM D009', $produto)
+    ->quando('FROM T003', $orcamentoAberto)
+    ->quando('FROM T004', array());
+[, $gravou] = $item(array('acao' => 'incluir', 'chave' => '40', 'produto' => '15', 'quantidade' => '1', 'preco' => '9'), $banco);
+exigir(($gravou['ok'] ?? false) === true && $cfopGravado($banco) === '35', 'contribuinte 0 casa 9, IN casa PD, NCM pelo id da D149, sem ST retida: ' . json_encode(array($gravou, $banco->passos)));
+$banco = (new BancoFalso())
+    ->quando('stRetido', array(array('T289_Id' => '5')))
+    ->quando($casaContexto, $contextoProduto)
+    ->quando('retornaCFOP', $regrasProduto)
+    ->quando('FROM D009', $produto)
+    ->quando('FROM T003', $orcamentoAberto)
+    ->quando('FROM T004', array());
+[, $gravou] = $item(array('acao' => 'incluir', 'chave' => '40', 'produto' => '15', 'quantidade' => '1', 'preco' => '9'), $banco);
+exigir(($gravou['ok'] ?? false) === true && $cfopGravado($banco) === '32', 'com saldo de ST retida casa a regra de ST retida: ' . $cfopGravado($banco));
 
 $banco = (new BancoFalso())
     ->quando($casaContexto, $contextoCfop)
