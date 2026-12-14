@@ -31,7 +31,7 @@ import {
   registrarListaDaBusca,
   reservarAbaDoComando,
   useEdicao
-} from "./telas-chunk-QRVXZRNX.js";
+} from "./telas-chunk-YDVD3WKV.js";
 import "./telas-chunk-43DEE27L.js";
 import {
   Janela,
@@ -16612,7 +16612,7 @@ function Barra({ rotulo = "Ações", ladoDireito, children }) {
 // src/desktop/livres/registro.ts
 var TELAS_LIVRES = {
   "/fx/etc/auditoria/": () => import("./telas-auditoria-D5NEEGT7.js"),
-  "/fx/cad/usuario/": () => import("./telas-usuario-C6DTJMPQ.js")
+  "/fx/cad/usuario/": () => import("./telas-usuario-E4TJGAA3.js")
 };
 var JANELAS_LIVRES = {
   "/fx/ven/crm/": () => import("./telas-crm-IQXNZXQO.js"),

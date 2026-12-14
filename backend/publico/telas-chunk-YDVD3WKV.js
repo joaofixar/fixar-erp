@@ -288,8 +288,8 @@ var React2 = __toESM(require_react(), 1);
 // src/desktop/livres/continuacoes.ts
 var CONTINUACOES = {
   "gerar-nfe-legado": () => import("./telas-gerar-nfe-legado-VUHXVJYA.js"),
-  "aprovar-orcamento-legado": () => import("./telas-aprovar-legado-V4WSYZ3J.js").then((m) => ({ default: m.aprovarOrcamentos })),
-  "aprovar-pedido-legado": () => import("./telas-aprovar-legado-V4WSYZ3J.js").then((m) => ({ default: m.aprovarPedidos }))
+  "aprovar-orcamento-legado": () => import("./telas-aprovar-legado-RGE3KRIK.js").then((m) => ({ default: m.aprovarOrcamentos })),
+  "aprovar-pedido-legado": () => import("./telas-aprovar-legado-RGE3KRIK.js").then((m) => ({ default: m.aprovarPedidos }))
 };
 
 // src/desktop/tela/JanelaDoComando.tsx

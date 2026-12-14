@@ -26,6 +26,17 @@ async function aprovarPedido(id) {
   const texto = textoDoLegado(r.data);
   return /aprovado com sucesso/i.test(texto) ? { erro: null, texto } : { erro: texto || "Não foi possível aprovar o pedido.", texto };
 }
+async function registrarAprovacao(ids) {
+  try {
+    await fetch("/fx/ven/analiseorcamento/comando/registrarAprovacao/", {
+      method: "POST",
+      body: new URLSearchParams({ chave: ids.join(",") }),
+      credentials: "same-origin",
+      headers: { Accept: "application/json" }
+    });
+  } catch {
+  }
+}
 function aprovador(tipo) {
   const rotulo = tipo === "pedido" ? "Pedido" : "Orçamento";
   return async (chaves, avisar) => {
@@ -57,6 +68,7 @@ function aprovador(tipo) {
         break;
       }
     }
+    if (tipo === "orcamento" && feitos.length) await registrarAprovacao(feitos);
     const linhas = [];
     if (feitos.length) {
       const plural = tipo === "pedido" ? "Pedidos aprovados: " : "Orçamentos aprovados: ";

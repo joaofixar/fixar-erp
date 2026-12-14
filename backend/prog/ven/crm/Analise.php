@@ -25,6 +25,9 @@ final class Analise
 
     public const APROVAR = 'aprovarMarcados';
     public const NEGAR = 'negarMarcados';
+    /** Depois da ponte com o VEN005 (que não escreve na T178): a linha do histórico. */
+    public const REGISTRAR = 'registrarAprovacao';
+    public const APROVOU = 'Aprovou na análise comercial';
     public const CONTINUACAO = array(
         self::ORCAMENTO => 'aprovar-orcamento-legado',
         self::PEDIDO => 'aprovar-pedido-legado',
@@ -113,6 +116,9 @@ final class Analise
 
     public static function executar(string $tipo, string $nome, Contexto $contexto, array $dados): ?array
     {
+        if ($nome === self::REGISTRAR && $tipo === self::ORCAMENTO) {
+            return self::registrarAprovacao($contexto, $dados);
+        }
         if ($nome !== self::APROVAR && $nome !== self::NEGAR) {
             return null;
         }
@@ -160,6 +166,44 @@ final class Analise
         return Apoio::ok($chaves[0]);
     }
 
+    /**
+     * A aprovação do orçamento no histórico (T178 com a observação T003:{id}, como o Pedir
+     * aprovação). O VEN005 grava a decisão só na T003, e a liberação muda depois (a alçada é
+     * conferida de novo no Gerar Pedido): a linha guarda quem e quando para sempre. Só grava o
+     * que a base confirma (liberação 2 por quem está na sessão) e uma vez por aprovação.
+     */
+    private static function registrarAprovacao(Contexto $contexto, array $dados): array
+    {
+        if ($contexto->banco === null || $contexto->empresa <= 0 || $contexto->usuario <= 0) {
+            return Apoio::geral(Apoio::FALHA);
+        }
+        if (!$contexto->pode(self::PERMISSAO[self::ORCAMENTO])) {
+            return Apoio::geral(Apoio::FALHA);
+        }
+        $passos = array();
+        foreach (explode(',', (string) ($dados['chave'] ?? '')) as $chave) {
+            $id = Apoio::id(trim($chave));
+            if ($id === '') {
+                continue;
+            }
+            $observacao = Apoio::texto('T003:' . $id);
+            $passos[] = 'INSERT INTO T178 (T178_T005_Id, T178_C007_Id, T178_Data, T178_Descricao, T178_Observacao)'
+                . ' SELECT 0, T003_Liberou_Alcada_C007_Id, T003_Liberou_Alcada_Data, ' . Apoio::texto(self::APROVOU) . ', ' . $observacao
+                . ' FROM T003 WHERE T003_Id = ' . $id . ' AND T003_C004_Id = ' . (int) $contexto->empresa
+                . " AND T003_Flag_Status_Liberacao = '2' AND T003_Liberou_Alcada_C007_Id = " . (int) $contexto->usuario
+                . ' AND NOT EXISTS (SELECT 1 FROM T178 WHERE T178_Observacao = ' . $observacao
+                . ' AND T178_Data = T003_Liberou_Alcada_Data AND T178_Descricao = ' . Apoio::texto(self::APROVOU) . ')';
+        }
+        if ($passos === array()) {
+            return Apoio::geral(Apoio::NAO_ACHADO);
+        }
+        $gravou = Apoio::gravar($contexto->banco, $passos);
+        if ($gravou[1] === null) {
+            return Apoio::geral(Apoio::FALHA);
+        }
+        return Apoio::ok('');
+    }
+
     /** @return list<string> */
     private static function negacao(string $tipo, Contexto $contexto, string $id, string $motivo): array
     {
@@ -189,6 +233,11 @@ final class Analise
                 . " T003_Flag_Status_Liberacao = '3', T003_Flag_Notificacao_Liberacao = 'N'"
                 . ' WHERE T003_Id = ' . $id . ' AND T003_C004_Id = ' . (int) $contexto->empresa,
             'UPDATE T003A SET T003A_Liberou_Alcada_Frete = 0 WHERE T003A_T003_Id = ' . $id,
+            // O orçamento não tem histórico próprio: a linha fica na T178 com T003:{id} (Historico).
+            'INSERT INTO T178 (T178_T005_Id, T178_C007_Id, T178_Data, T178_Descricao, T178_Observacao) VALUES (0, '
+                . $usuario . ', CURRENT_TIMESTAMP(), '
+                . Apoio::textoCabido('Negou na análise comercial. Motivo: ' . $motivo, 1000) . ', '
+                . Apoio::texto('T003:' . $id) . ')',
         );
     }
 
