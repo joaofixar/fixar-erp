@@ -1,8 +1,21 @@
 /* Gerado de frontend/src/telas.tsx por construir.mjs. Não editar aqui:
    mudar a fonte e rodar npm run build em frontend. */
 import {
+  Abas,
+  GrupoDeAbas,
+  ListaDeAbas,
+  PainelDeAba
+} from "./telas-chunk-ZQ46V5ZL.js";
+import {
   Paginacao
 } from "./telas-chunk-3KUFFART.js";
+import {
+  Grade,
+  Vazio,
+  tomDoTexto
+} from "./telas-chunk-F4OFO5OK.js";
+import "./telas-chunk-NBT6AEI6.js";
+import "./telas-chunk-HZ2HN2F5.js";
 import {
   CampoDeBusca,
   ControleDoCampo,
@@ -14,29 +27,16 @@ import {
   registrarListaDaBusca,
   reservarAbaDoComando,
   useEdicao
-} from "./telas-chunk-NUGKVB6L.js";
-import {
-  Intervalo
-} from "./telas-chunk-GLWMIYM7.js";
-import {
-  Abas,
-  GrupoDeAbas,
-  ListaDeAbas,
-  PainelDeAba
-} from "./telas-chunk-ZQ46V5ZL.js";
-import {
-  Grade,
-  Vazio,
-  tomDoTexto
-} from "./telas-chunk-F4OFO5OK.js";
-import "./telas-chunk-NBT6AEI6.js";
-import "./telas-chunk-HZ2HN2F5.js";
+} from "./telas-chunk-MAY27PJ7.js";
 import "./telas-chunk-DLWXLMU4.js";
 import {
   Janela,
   useJanela
 } from "./telas-chunk-FKIRSRTZ.js";
 import "./telas-chunk-XOLG7Q67.js";
+import {
+  Intervalo
+} from "./telas-chunk-GLWMIYM7.js";
 import {
   Escolha
 } from "./telas-chunk-JWEBDW33.js";
@@ -16606,12 +16606,15 @@ function Barra({ rotulo = "Ações", ladoDireito, children }) {
 
 // src/desktop/livres/registro.ts
 var TELAS_LIVRES = {
-  "/fx/etc/auditoria/": () => import("./telas-auditoria-FM6EFALJ.js"),
-  "/fx/cad/usuario/": () => import("./telas-usuario-TMJOPDYQ.js")
+  "/fx/etc/auditoria/": () => import("./telas-auditoria-KRVI77PC.js"),
+  "/fx/cad/usuario/": () => import("./telas-usuario-J6FHDD2U.js")
 };
 var JANELAS_LIVRES = {
-  "/fx/ven/crm/": () => import("./telas-crm-WASZVT7I.js"),
-  "/fx/ven/condicoes/": () => import("./telas-condicoes-LJXRLNJA.js")
+  "/fx/ven/crm/": () => import("./telas-crm-R2QM55IG.js"),
+  "/fx/ven/condicoes/": () => import("./telas-condicoes-LJXRLNJA.js"),
+  // As análises abrem o documento na janela do C.R.M., só para leitura (o servidor tira os botões).
+  "/fx/ven/analiseorcamento/": () => import("./telas-crm-R2QM55IG.js").then((m) => ({ default: m.JanelaDaAnaliseDeOrcamento })),
+  "/fx/ven/analisepedido/": () => import("./telas-crm-R2QM55IG.js").then((m) => ({ default: m.JanelaDaAnaliseDePedido }))
 };
 
 // src/desktop/tela/CelulaEditavel.tsx

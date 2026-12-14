@@ -489,6 +489,9 @@ var Documento = object({
   prazoMedio: string(),
   // O vendedor de fato (C007_Flag_Vendedor V) altera só o valor da parcela.
   parcelaSoValor: optional(boolean()),
+  // Aberto pela análise comercial (ven/analiseorcamento, ven/analisepedido): só para ler. Some o
+  // que edita (incluir item, confirmar, Gravar, Gerar Pedido); a decisão fica na lista da análise.
+  somenteLeitura: optional(boolean()),
   totais: object({
     tabela: string(),
     desconto: string(),
@@ -958,20 +961,22 @@ function GradeDeParcelas({
     ] })
   ] });
 }
-function AjudaDosItens({ quantidade, children }) {
+function AjudaDosItens({ quantidade, atalhos = true, children }) {
   const conta = quantidade === 1 ? "1 item" : quantidade + " itens";
   return /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "tw:flex tw:h-6 tw:shrink-0 tw:items-center tw:gap-3 tw:text-cromado-rotulo tw:text-muted", children: [
-    /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("span", { children: [
-      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Tecla, { atalho: "Enter" }),
-      " altera a linha"
-    ] }),
-    /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("span", { children: [
-      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Tecla, { atalho: "Del" }),
-      " remove"
-    ] }),
-    /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("span", { children: [
-      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Tecla, { atalho: "Ins" }),
-      " novo item"
+    atalhos && /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)(import_jsx_runtime2.Fragment, { children: [
+      /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("span", { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Tecla, { atalho: "Enter" }),
+        " altera a linha"
+      ] }),
+      /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("span", { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Tecla, { atalho: "Del" }),
+        " remove"
+      ] }),
+      /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("span", { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Tecla, { atalho: "Ins" }),
+        " novo item"
+      ] })
     ] }),
     /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { className: "tw:ms-auto", children: conta }),
     children
@@ -1304,7 +1309,7 @@ function JanelaDoDocumento({
       ] }) : /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)(import_jsx_runtime2.Fragment, { children: [
         /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Botao, { className: "tw:mr-auto", disabled: !doServidor, motivo: doServidor ? void 0 : AINDA_NAO_GRAVA, onClick: () => setAnexos((atual) => !atual), children: "Anexos " + (dados?.anexos ?? 0) }),
         dados?.aprovar && /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Botao, { disabled: !dados.aprovar.permitido || enviando, motivo: enviando ? "Enviando…" : dados.aprovar.motivo, onClick: () => void comando("aprovar", { tipo: "orcamento" }), children: enviando ? "Enviando…" : "Pedir aprovação" }),
-        aberto.tipo === "orcamento" && /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
+        aberto.tipo === "orcamento" && dados?.somenteLeitura !== true && /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
           Botao,
           {
             disabled: dados?.gerar?.permitido !== true || enviando,
@@ -1323,8 +1328,8 @@ function JanelaDoDocumento({
             children: "Liberar para Expedição"
           }
         ),
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Botao, { onClick: aoFechar, children: "Fechar" }),
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Botao, { variante: "primario", atalho: ATALHOS.gravar, disabled: !editavel || enviando, motivo: enviando ? "Gravando…" : editavel ? void 0 : motivoGravar, onClick: () => void gravar(), children: enviando ? "Gravando…" : "Gravar" })
+        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Botao, { onClick: aoFechar, variante: dados?.somenteLeitura === true ? "primario" : void 0, children: "Fechar" }),
+        dados?.somenteLeitura !== true && /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Botao, { variante: "primario", atalho: ATALHOS.gravar, disabled: !editavel || enviando, motivo: enviando ? "Gravando…" : editavel ? void 0 : motivoGravar, onClick: () => void gravar(), children: enviando ? "Gravando…" : "Gravar" })
       ] }),
       children: documento.error ? /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Aviso, { tom: "erro", children: mensagemDe(documento.error) }) : dados && campos ? /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
         Corpo,
@@ -1415,7 +1420,7 @@ function Corpo({
 }) {
   const [novoAnexo, setNovoAnexo] = React.useState({ descricao: "", nome: "" });
   const raiz = React.useRef(null);
-  const confirma = documento.tipo === "orcamento" && documento.id !== "" && documento.itens.length > 0;
+  const confirma = documento.tipo === "orcamento" && documento.id !== "" && documento.itens.length > 0 && documento.somenteLeitura !== true;
   const confirmados = React.useMemo(
     () => new Set(documento.itens.filter((linha) => linha.confirmado === true).map((linha) => linha.id)),
     [documento.itens]
@@ -1513,7 +1518,7 @@ function Corpo({
                           onChange: (evento) => aoCampos({ ...campos, observacao: evento.target.value })
                         }
                       ) }),
-                      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
+                      documento.somenteLeitura !== true && /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
                         EntradaDeItem,
                         {
                           editavel: editavelItens,
@@ -1554,7 +1559,7 @@ function Corpo({
                             vazio: /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Vazio, { titulo: "Nenhum item" })
                           }
                         ),
-                        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(AjudaDosItens, { quantidade: documento.itens.length, children: confirma && /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)(import_jsx_runtime2.Fragment, { children: [
+                        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(AjudaDosItens, { quantidade: documento.itens.length, atalhos: documento.somenteLeitura !== true, children: confirma && /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)(import_jsx_runtime2.Fragment, { children: [
                           /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { className: "tw:text-success", children: confirmados.size + " de " + documento.itens.length + " confirmados" }),
                           /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
                             Botao,
@@ -1657,6 +1662,14 @@ function JanelaDoCrm({ fonte, chave, aba, aoFechar }) {
     indice + ":" + aberto.tipo + ":" + aberto.id
   )) });
 }
+function JanelaDaAnaliseDeOrcamento(props) {
+  return /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(JanelaDoCrm, { ...props, aba: "" });
+}
+function JanelaDaAnaliseDePedido(props) {
+  return /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(JanelaDoCrm, { ...props, aba: "pedidos" });
+}
 export {
+  JanelaDaAnaliseDeOrcamento,
+  JanelaDaAnaliseDePedido,
   JanelaDoCrm as default
 };

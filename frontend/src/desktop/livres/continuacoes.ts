@@ -8,4 +8,6 @@ export type CargaDaContinuacao = () => Promise<{ default: Continuacao }>;
 
 export const CONTINUACOES: Record<string, CargaDaContinuacao> = {
   "gerar-nfe-legado": () => import("./est/gerar-nfe-legado"),
+  "aprovar-orcamento-legado": () => import("./ven/aprovar-legado").then((m) => ({ default: m.aprovarOrcamentos })),
+  "aprovar-pedido-legado": () => import("./ven/aprovar-legado").then((m) => ({ default: m.aprovarPedidos })),
 };

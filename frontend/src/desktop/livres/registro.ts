@@ -33,5 +33,8 @@ export type CargaDaJanelaLivre = () => Promise<{ default: React.ComponentType<Pr
 export const JANELAS_LIVRES: Record<string, CargaDaJanelaLivre> = {
   "/fx/ven/crm/": () => import("./ven/crm"),
   "/fx/ven/condicoes/": () => import("./ven/condicoes"),
+  // As análises abrem o documento na janela do C.R.M., só para leitura (o servidor tira os botões).
+  "/fx/ven/analiseorcamento/": () => import("./ven/crm").then((m) => ({ default: m.JanelaDaAnaliseDeOrcamento })),
+  "/fx/ven/analisepedido/": () => import("./ven/crm").then((m) => ({ default: m.JanelaDaAnaliseDePedido })),
 };
 

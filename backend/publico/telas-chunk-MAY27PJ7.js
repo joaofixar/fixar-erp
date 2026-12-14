@@ -1,15 +1,15 @@
 /* Gerado de frontend/src/telas.tsx por construir.mjs. Não editar aqui:
    mudar a fonte e rodar npm run build em frontend. */
 import {
-  Data
-} from "./telas-chunk-GLWMIYM7.js";
-import {
   Procura
 } from "./telas-chunk-DLWXLMU4.js";
 import {
   Janela,
   useJanela
 } from "./telas-chunk-FKIRSRTZ.js";
+import {
+  Data
+} from "./telas-chunk-GLWMIYM7.js";
 import {
   Escolha
 } from "./telas-chunk-JWEBDW33.js";
@@ -246,7 +246,9 @@ var React2 = __toESM(require_react(), 1);
 
 // src/desktop/livres/continuacoes.ts
 var CONTINUACOES = {
-  "gerar-nfe-legado": () => import("./telas-gerar-nfe-legado-VUHXVJYA.js")
+  "gerar-nfe-legado": () => import("./telas-gerar-nfe-legado-VUHXVJYA.js"),
+  "aprovar-orcamento-legado": () => import("./telas-aprovar-legado-V4WSYZ3J.js").then((m) => ({ default: m.aprovarOrcamentos })),
+  "aprovar-pedido-legado": () => import("./telas-aprovar-legado-V4WSYZ3J.js").then((m) => ({ default: m.aprovarPedidos }))
 };
 
 // src/desktop/tela/JanelaDoComando.tsx

@@ -62,6 +62,9 @@ const Documento = z.object({
   prazoMedio: z.string(),
   // O vendedor de fato (C007_Flag_Vendedor V) altera só o valor da parcela.
   parcelaSoValor: z.optional(z.boolean()),
+  // Aberto pela análise comercial (ven/analiseorcamento, ven/analisepedido): só para ler. Some o
+  // que edita (incluir item, confirmar, Gravar, Gerar Pedido); a decisão fica na lista da análise.
+  somenteLeitura: z.optional(z.boolean()),
   totais: z.object({
     tabela: z.string(),
     desconto: z.string(),
@@ -678,19 +681,23 @@ function GradeDeParcelas({
 }
 
 // Ajuda da grade. Enter, Del e Ins só chegam aqui: o ouvinte está nesta seção.
-function AjudaDosItens({ quantidade, children }: { quantidade: number; children?: React.ReactNode }) {
+function AjudaDosItens({ quantidade, atalhos = true, children }: { quantidade: number; atalhos?: boolean; children?: React.ReactNode }) {
   const conta = quantidade === 1 ? "1 item" : quantidade + " itens";
   return (
     <div className="tw:flex tw:h-6 tw:shrink-0 tw:items-center tw:gap-3 tw:text-cromado-rotulo tw:text-muted">
-      <span>
-        <Tecla atalho="Enter" /> altera a linha
-      </span>
-      <span>
-        <Tecla atalho="Del" /> remove
-      </span>
-      <span>
-        <Tecla atalho="Ins" /> novo item
-      </span>
+      {atalhos && (
+        <>
+          <span>
+            <Tecla atalho="Enter" /> altera a linha
+          </span>
+          <span>
+            <Tecla atalho="Del" /> remove
+          </span>
+          <span>
+            <Tecla atalho="Ins" /> novo item
+          </span>
+        </>
+      )}
       <span className="tw:ms-auto">{conta}</span>
       {children}
     </div>
@@ -1091,7 +1098,7 @@ function JanelaDoDocumento({
               {enviando ? "Enviando…" : "Pedir aprovação"}
             </Botao>
           )}
-          {aberto.tipo === "orcamento" && (
+          {aberto.tipo === "orcamento" && dados?.somenteLeitura !== true && (
             <Botao
               disabled={dados?.gerar?.permitido !== true || enviando}
               motivo={enviando ? "Gerando o pedido…" : (dados?.gerar?.motivo ?? AINDA_NAO_GRAVA)}
@@ -1114,10 +1121,14 @@ function JanelaDoDocumento({
               Liberar para Expedição
             </Botao>
           )}
-          <Botao onClick={aoFechar}>Fechar</Botao>
+          <Botao onClick={aoFechar} variante={dados?.somenteLeitura === true ? "primario" : undefined}>
+            Fechar
+          </Botao>
+          {dados?.somenteLeitura !== true && (
           <Botao variante="primario" atalho={ATALHOS.gravar} disabled={!editavel || enviando} motivo={enviando ? "Gravando…" : editavel ? undefined : motivoGravar} onClick={() => void gravar()}>
             {enviando ? "Gravando…" : "Gravar"}
           </Botao>
+          )}
         </>
         )
       }
@@ -1250,7 +1261,7 @@ function Corpo({
   const [novoAnexo, setNovoAnexo] = React.useState({ descricao: "", nome: "" });
   const raiz = React.useRef<HTMLDivElement>(null);
   // Só o orçamento gravado confirma itens; a linha confirmada fica verde.
-  const confirma = documento.tipo === "orcamento" && documento.id !== "" && documento.itens.length > 0;
+  const confirma = documento.tipo === "orcamento" && documento.id !== "" && documento.itens.length > 0 && documento.somenteLeitura !== true;
   const confirmados = React.useMemo(
     () => new Set(documento.itens.filter((linha) => linha.confirmado === true).map((linha) => linha.id)),
     [documento.itens],
@@ -1353,15 +1364,17 @@ function Corpo({
                   onChange={(evento) => aoCampos({ ...campos, observacao: evento.target.value })}
                 />
               </Campo>
-              <EntradaDeItem
-                editavel={editavelItens}
-                motivo={motivo}
-                item={item}
-                aoMudar={aoItem}
-                aoEnviar={aoEnviarItem}
-                produtoRef={produtoRef}
-                aoBuscarProduto={aoBuscarProduto}
-              />
+              {documento.somenteLeitura !== true && (
+                <EntradaDeItem
+                  editavel={editavelItens}
+                  motivo={motivo}
+                  item={item}
+                  aoMudar={aoItem}
+                  aoEnviar={aoEnviarItem}
+                  produtoRef={produtoRef}
+                  aoBuscarProduto={aoBuscarProduto}
+                />
+              )}
               <div className="tw:flex tw:min-h-0 tw:flex-1 tw:flex-col tw:gap-1">
                 <Grade
                   rotulo="Itens"
@@ -1392,7 +1405,7 @@ function Corpo({
                   destacadas={confirmados}
                   vazio={<Vazio titulo="Nenhum item" />}
                 />
-                <AjudaDosItens quantidade={documento.itens.length}>
+                <AjudaDosItens quantidade={documento.itens.length} atalhos={documento.somenteLeitura !== true}>
                   {confirma && (
                     <>
                       <span className="tw:text-success">{confirmados.size + " de " + documento.itens.length + " confirmados"}</span>
@@ -1513,4 +1526,15 @@ export default function JanelaDoCrm({ fonte, chave, aba, aoFechar }: PropsDaJane
       ))}
     </>
   );
+}
+
+// As análises (ven/analiseorcamento e ven/analisepedido) abrem o documento nesta mesma janela,
+// pela rota delas, que responde só a leitura (somenteLeitura). A aba diz o tipo da linha. Ficam
+// aqui, e não num arquivo à parte, para o código do C.R.M. seguir num pedaço só.
+export function JanelaDaAnaliseDeOrcamento(props: PropsDaJanelaLivre) {
+  return <JanelaDoCrm {...props} aba="" />;
+}
+
+export function JanelaDaAnaliseDePedido(props: PropsDaJanelaLivre) {
+  return <JanelaDoCrm {...props} aba="pedidos" />;
 }
