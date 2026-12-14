@@ -267,6 +267,19 @@ function cabe(tabela: "T003" | "T005", filtro: ValoresDoFiltro, item: { id: stri
   );
 }
 
+function contagemPorStatus(itens: { flag: string }[]): Lista["contagem"] {
+  const tons = { P: "info", A: "sucesso", N: "perigo", V: "atencao", L: "atencao", F: "neutro", C: "apagado" } as const;
+  const valores = STATUS.filter((opcao) => opcao.valor !== "")
+    .map((opcao) => ({
+      valor: opcao.valor,
+      rotulo: opcao.rotulo,
+      quantidade: itens.filter((item) => item.flag === opcao.valor).length,
+      tom: tons[opcao.valor as keyof typeof tons],
+    }))
+    .filter((item) => item.quantidade > 0);
+  return { filtro: "T003_Flag_Status_Orcamento", valores };
+}
+
 function orcamentos(filtro: ValoresDoFiltro): Lista {
   const linhas = ORCAMENTOS.filter((item) => cabe("T003", filtro, item));
   return {
@@ -278,6 +291,7 @@ function orcamentos(filtro: ValoresDoFiltro): Lista {
       { id: "D006_Codigo_CFOP", rotulo: "CFOP", tipo: "texto", estreita: true },
       { id: "Total", rotulo: "Valor total", tipo: "numero", estreita: true },
       { id: "Status", rotulo: "Status", tipo: "texto", estreita: true, tons: { "em aberto": "info", pendente: "info", "análise": "atencao", aprovado: "sucesso", finalizado: "neutro", negado: "perigo", vencido: "atencao", cancelado: "apagado" } },
+      { id: "Pedidos", rotulo: "Pedidos", tipo: "texto", abreAba: "pedidos" },
       { id: "Vendedor", rotulo: "Vendedor", tipo: "texto" },
     ],
     filtros: [
@@ -290,8 +304,10 @@ function orcamentos(filtro: ValoresDoFiltro): Lista {
     linhas: linhas.map((item) => ({
       chave: item.id,
       titulo: "Orçamento Nº " + item.id,
-      celulas: [item.id, item.emissao, item.cliente, item.cfop, item.total, item.status, item.vendedor],
+      celulas: [item.id, item.emissao, item.cliente, item.cfop, item.total, item.status, item.pedido ? item.pedido + " - Pendente - 1501.00" : "", item.vendedor],
     })),
+    // A contagem por status ignora o próprio filtro de status, como no servidor.
+    contagem: contagemPorStatus(ORCAMENTOS.filter((item) => cabe("T003", { ...filtro, T003_Flag_Status_Orcamento: "" }, item))),
     total: linhas.length,
     pagina: 1,
     porPagina: 20,

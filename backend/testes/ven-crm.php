@@ -26,6 +26,7 @@ exigir($status === 500 && $falha['erro'] === 'Não foi possível ler os dados na
 // A lista de orçamentos, filtrada: número, cliente (razão ou fantasia), status e o período num filtro só.
 $banco = (new BancoFalso())
     ->quando('fx_contagem', array(array('COUNT(*)' => '2')))
+    ->quando('fx_contar', array(array('fx_valor' => 'N', 'fx_quantos' => '3'), array('fx_valor' => 'L', 'fx_quantos' => '2'), array('fx_valor' => 'X', 'fx_quantos' => '1')))
     ->quando('FROM T003', array(array(
         'T003_Id' => '40', 'T003_Data_Emissao' => '2026-12-04', 'D024_Nome_Fantasia' => 'ACME',
         'D006_Codigo_CFOP' => '5102', 'Total' => '1.500,50', 'TotalRT' => '0,00', 'Status' => 'Negado - sem margem',
@@ -39,6 +40,16 @@ exigir(array_column($lista['colunas'], 'rotulo') === array('Orçamento', 'Emiss�
 $status = array_values(array_filter($lista['colunas'], static fn (array $coluna): bool => $coluna['rotulo'] === 'Status'))[0] ?? array();
 exigir(($status['tons']['cancelado'] ?? '') === 'apagado' && ($status['tons']['análise'] ?? '') === 'atencao' && ($status['tons']['aprovado'] ?? '') === 'sucesso', 'o status leva o tom da etiqueta, em minusculas: ' . json_encode($status));
 exigir($lista['incluir']['permitido'] === true, 'incluir abre o orçamento novo: ' . json_encode($lista['incluir'] ?? null));
+
+// A barra de contagem por status: com o resto do filtro, sem o próprio status; o valor fora das opções fica de fora.
+$sqlDaContagem = $banco->ultima('fx_contar');
+exigir(str_contains($sqlDaContagem, 'T003_Id = 40') && !str_contains($sqlDaContagem, "T003_Flag_Status_Orcamento = 'N'") && str_contains($sqlDaContagem, 'GROUP BY fx_valor'), 'a contagem ignora o proprio filtro: ' . $sqlDaContagem);
+exigir(($lista['contagem'] ?? null) === array('filtro' => 'T003_Flag_Status_Orcamento', 'valores' => array(
+    array('valor' => 'N', 'rotulo' => 'Negado', 'quantidade' => 3, 'tom' => 'perigo'),
+    array('valor' => 'L', 'rotulo' => 'Análise', 'quantidade' => 2, 'tom' => 'atencao'),
+)), 'a contagem por status: ' . json_encode($lista['contagem'] ?? null));
+$pedidosDaLista = array_values(array_filter($lista['colunas'], static fn (array $coluna): bool => $coluna['rotulo'] === 'Pedidos'))[0] ?? array();
+exigir(($pedidosDaLista['abreAba'] ?? '') === 'pedidos', 'o numero do pedido abre o pedido: ' . json_encode($pedidosDaLista));
 exigir(array_column($lista['abas'] ?? array(), 'rotulo', 'id') === array('' => 'Orçamentos', 'pedidos' => 'Pedidos'), 'a tela tem a aba Pedidos');
 exigir($lista['linhas'][0]['chave'] === '40' && $lista['linhas'][0]['celulas'][1] === '04/12/2026' && $lista['linhas'][0]['celulas'][4] === '1.500,50', 'a linha vem pronta: ' . json_encode($lista['linhas'][0]));
 exigir($lista['linhas'][0]['celulas'][6] === 'Negado - sem margem', 'o status sai do campoStatus (grid_func-callback.php:49-72)');
