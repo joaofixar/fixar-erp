@@ -16621,7 +16621,8 @@ var JANELAS_LIVRES = {
   "/fx/ven/analiseorcamento/": () => import("./telas-crm-JNQIKZVE.js").then((m) => ({ default: m.JanelaDaAnaliseDeOrcamento })),
   "/fx/ven/analisepedido/": () => import("./telas-crm-JNQIKZVE.js").then((m) => ({ default: m.JanelaDaAnaliseDePedido })),
   // O título a receber; o pedido de origem abre dentro dela na janela do C.R.M., só para leitura.
-  "/fx/fin/receber/": () => import("./telas-receber-65FVAL7A.js")
+  "/fx/fin/receber/": () => import("./telas-receber-56B52Q2T.js"),
+  "/fx/fin/pagar/": () => import("./telas-receber-56B52Q2T.js")
 };
 
 // src/desktop/tela/CelulaEditavel.tsx

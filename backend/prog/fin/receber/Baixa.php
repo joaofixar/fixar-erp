@@ -347,13 +347,13 @@ final class Baixa
         return self::dataValida($texto) ? $texto : '';
     }
 
-    private static function dataValida(string $data): bool
+    public static function dataValida(string $data): bool
     {
         return preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $data, $p) === 1 && checkdate((int) $p[2], (int) $p[3], (int) $p[1]);
     }
 
     /** O texto que cabe na coluna latin1 (o banco roda em modo estrito). */
-    private static function cabido(string $texto, int $largura): string
+    public static function cabido(string $texto, int $largura): string
     {
         $latin1 = @iconv('UTF-8', 'ISO-8859-1//TRANSLIT//IGNORE', $texto);
         $limpo = $latin1 === false ? $texto : (string) iconv('ISO-8859-1', 'UTF-8', $latin1);

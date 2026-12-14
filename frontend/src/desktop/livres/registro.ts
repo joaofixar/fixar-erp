@@ -38,5 +38,6 @@ export const JANELAS_LIVRES: Record<string, CargaDaJanelaLivre> = {
   "/fx/ven/analisepedido/": () => import("./ven/crm").then((m) => ({ default: m.JanelaDaAnaliseDePedido })),
   // O título a receber; o pedido de origem abre dentro dela na janela do C.R.M., só para leitura.
   "/fx/fin/receber/": () => import("./fin/receber"),
+  "/fx/fin/pagar/": () => import("./fin/receber"),
 };
 

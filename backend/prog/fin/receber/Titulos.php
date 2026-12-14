@@ -97,6 +97,7 @@ final class Titulos
         $original = self::data($texto('T002_Data_Vencimento_Original'));
         $pedido = $texto('T007_T005_Id');
         return array(
+            'tipo' => 'receber',
             'id' => (string) $t['T002_Id'],
             'duplicata' => $texto('T002_Numero_Duplicata'),
             'situacao' => $texto('Situacao'),
@@ -115,6 +116,7 @@ final class Titulos
             'nossoNumero' => $texto('T117_Nosso_Numero'),
             'nota' => $texto('T007_Numero_Nota_Fiscal') !== '' ? $texto('T007_Numero_Nota_Fiscal') : $texto('T002_Numero_Nota_Fiscal'),
             'pedido' => ctype_digit($pedido) && $pedido !== '0' ? $pedido : '',
+            'empresa' => '',
             'observacao' => trim($texto('T002_Observacao') . "\n" . $texto('T002_Observacao_Cobranca')),
             'valores' => array(
                 'duplicata' => self::valor($t['T002_Valor_Duplicata'] ?? 0),

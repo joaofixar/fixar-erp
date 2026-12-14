@@ -27,6 +27,7 @@ import {
   Botao,
   Comando,
   GUARDADO,
+  _enum,
   array,
   cx,
   mensagemDe,
@@ -48,8 +49,11 @@ import {
 // src/desktop/livres/fin/receber.tsx
 var React = __toESM(require_react(), 1);
 var import_jsx_runtime = __toESM(require_jsx_runtime(), 1);
-var JanelaDoPedido = React.lazy(() => import("./telas-crm-JNQIKZVE.js").then((m) => ({ default: m.JanelaDaAnaliseDePedido })));
+var JanelaDoPedido = React.lazy(
+  () => import("./telas-crm-JNQIKZVE.js").then((m) => ({ default: m.JanelaDaAnaliseDePedido }))
+);
 var Titulo = object({
+  tipo: _enum(["receber", "pagar"]),
   id: string(),
   duplicata: string(),
   situacao: string(),
@@ -68,6 +72,7 @@ var Titulo = object({
   nossoNumero: string(),
   nota: string(),
   pedido: string(),
+  empresa: string(),
   observacao: string(),
   valores: object({
     duplicata: string(),
@@ -78,8 +83,18 @@ var Titulo = object({
     recebido: string(),
     saldo: string()
   }),
-  acrescimos: array(object({ id: string(), data: string(), historico: string(), tipo: string(), valor: string() })),
-  lancamentos: array(object({ quando: string(), quem: string(), texto: string() })),
+  acrescimos: array(
+    object({
+      id: string(),
+      data: string(),
+      historico: string(),
+      tipo: string(),
+      valor: string()
+    })
+  ),
+  lancamentos: array(
+    object({ quando: string(), quem: string(), texto: string() })
+  ),
   comandos: array(Comando)
 });
 var TONS = {
@@ -89,7 +104,29 @@ var TONS = {
   Cobrança: "atencao",
   Perdido: "perigo",
   Recebido: "sucesso",
-  Reparcelado: "apagado"
+  Reparcelado: "apagado",
+  "Vence hoje": "atencao",
+  Pago: "sucesso"
+};
+var ROTULOS = {
+  receber: {
+    pessoa: "Cliente",
+    baixa: "Recebimento",
+    recebido: "Recebido",
+    gente: "Vendedor",
+    codigo: "Nosso número",
+    nenhum: "Nenhum recebimento lançado.",
+    nome: "Título a receber"
+  },
+  pagar: {
+    pessoa: "Fornecedor",
+    baixa: "Pagamento",
+    recebido: "Pago",
+    gente: "Centro de custo",
+    codigo: "Código de barras",
+    nenhum: "Nenhum pagamento lançado.",
+    nome: "Título a pagar"
+  }
 };
 var COLUNAS_DOS_ACRESCIMOS = [
   { id: "data", rotulo: "Data", estreita: true },
@@ -97,20 +134,49 @@ var COLUNAS_DOS_ACRESCIMOS = [
   { id: "tipo", rotulo: "Tipo", estreita: true },
   { id: "valor", rotulo: "Valor", alinhar: "direita", estreita: true }
 ];
-function Secao({ titulo, children, className }) {
-  return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("section", { "aria-label": titulo, className: cx("tw:flex tw:flex-col tw:gap-1.5", className), children: [
-    /* @__PURE__ */ (0, import_jsx_runtime.jsx)("h3", { className: "tw:text-cromado-rotulo tw:font-semibold tw:uppercase tw:tracking-wide tw:text-muted", children: titulo }),
-    children
-  ] });
+function Secao({
+  titulo,
+  children,
+  className
+}) {
+  return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(
+    "section",
+    {
+      "aria-label": titulo,
+      className: cx("tw:flex tw:flex-col tw:gap-1.5", className),
+      children: [
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("h3", { className: "tw:text-cromado-rotulo tw:font-semibold tw:uppercase tw:tracking-wide tw:text-muted", children: titulo }),
+        children
+      ]
+    }
+  );
 }
-function Linha({ rotulo, valor, forte = false, numero = false }) {
-  return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: cx("tw:flex tw:items-baseline tw:justify-between tw:gap-3", forte && "tw:font-semibold"), children: [
-    /* @__PURE__ */ (0, import_jsx_runtime.jsx)("dt", { className: cx(!forte && "tw:text-muted"), children: rotulo }),
-    /* @__PURE__ */ (0, import_jsx_runtime.jsx)("dd", { className: cx("tw:text-right", numero && "tw:tabular-nums"), children: valor === "" ? "—" : valor })
-  ] });
+function Linha({
+  rotulo,
+  valor,
+  forte = false,
+  numero = false
+}) {
+  return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(
+    "div",
+    {
+      className: cx(
+        "tw:flex tw:items-baseline tw:justify-between tw:gap-3",
+        forte && "tw:font-semibold"
+      ),
+      children: [
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("dt", { className: cx(!forte && "tw:text-muted"), children: rotulo }),
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("dd", { className: cx("tw:text-right", numero && "tw:tabular-nums"), children: valor === "" ? "—" : valor })
+      ]
+    }
+  );
 }
-function Corpo({ titulo, aoAbrirPedido }) {
+function Corpo({
+  titulo,
+  aoAbrirPedido
+}) {
   const v = titulo.valores;
+  const r = ROTULOS[titulo.tipo];
   const vencimento = titulo.vencimentoOriginal ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [
     titulo.vencimento,
     " ",
@@ -122,31 +188,38 @@ function Corpo({ titulo, aoAbrirPedido }) {
   ] }) : titulo.vencimento;
   return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "tw:grid tw:min-h-0 tw:flex-1 tw:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] tw:gap-4", children: [
     /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "tw:flex tw:min-h-0 tw:flex-col tw:gap-4 tw:overflow-auto", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(Secao, { titulo: "Cliente", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(Secao, { titulo: r.pessoa, children: [
         /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { className: "tw:font-semibold", children: titulo.cliente }),
         titulo.razao && titulo.razao !== titulo.cliente ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { className: "tw:text-muted", children: titulo.razao }) : null,
-        titulo.cnpj ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { className: "tw:tabular-nums tw:text-muted", children: titulo.cnpj }) : null
+        titulo.cnpj ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { className: "tw:tabular-nums tw:text-muted", children: titulo.cnpj }) : null,
+        titulo.empresa ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { className: "tw:text-muted", children: "Empresa " + titulo.empresa }) : null
       ] }),
       /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Secao, { titulo: "Título", children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("dl", { className: "tw:flex tw:flex-col tw:gap-1", children: [
         /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Linha, { rotulo: "Parcela", valor: titulo.parcela }),
         /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Linha, { rotulo: "Emissão", valor: titulo.emissao, numero: true }),
         /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Linha, { rotulo: "Vencimento", valor: vencimento, numero: true }),
-        titulo.atraso ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Linha, { rotulo: "Atraso", valor: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "tw:text-danger", children: titulo.atraso }) }) : null,
-        /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Linha, { rotulo: "Recebimento", valor: titulo.recebimento, numero: true }),
+        titulo.atraso ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
+          Linha,
+          {
+            rotulo: "Atraso",
+            valor: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "tw:text-danger", children: titulo.atraso })
+          }
+        ) : null,
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Linha, { rotulo: r.baixa, valor: titulo.recebimento, numero: true }),
         /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Linha, { rotulo: "Portador", valor: titulo.portador }),
         /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Linha, { rotulo: "Conta", valor: titulo.conta }),
-        /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Linha, { rotulo: "Vendedor", valor: titulo.vendedor }),
-        titulo.nossoNumero ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Linha, { rotulo: "Nosso número", valor: titulo.nossoNumero }) : null
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Linha, { rotulo: r.gente, valor: titulo.vendedor }),
+        titulo.nossoNumero ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Linha, { rotulo: r.codigo, valor: titulo.nossoNumero }) : null
       ] }) }),
       /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Secao, { titulo: "Origem", children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("dl", { className: "tw:flex tw:flex-col tw:gap-1", children: [
         /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Linha, { rotulo: "Nota fiscal", valor: titulo.nota }),
-        /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
+        titulo.tipo === "receber" ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
           Linha,
           {
             rotulo: "Pedido",
             valor: titulo.pedido ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Botao, { variante: "discreto", onClick: aoAbrirPedido, children: "Pedido " + titulo.pedido }) : ""
           }
-        )
+        ) : null
       ] }) }),
       titulo.observacao ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Secao, { titulo: "Observação", children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { className: "tw:whitespace-pre-line", children: titulo.observacao }) }) : null
     ] }),
@@ -155,31 +228,51 @@ function Corpo({ titulo, aoAbrirPedido }) {
         /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Linha, { rotulo: "Valor", valor: v.duplicata, numero: true }),
         /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Linha, { rotulo: "Juros e acréscimos", valor: v.juros, numero: true }),
         /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Linha, { rotulo: "Descontos", valor: v.desconto, numero: true }),
-        /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Linha, { rotulo: "Taxas", valor: v.taxas, numero: true }),
+        titulo.tipo === "receber" ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Linha, { rotulo: "Taxas", valor: v.taxas, numero: true }) : null,
         /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: "tw:my-0.5 tw:border-t tw:border-line" }),
         /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Linha, { rotulo: "Total", valor: v.total, numero: true, forte: true }),
-        /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Linha, { rotulo: "Recebido", valor: v.recebido, numero: true }),
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Linha, { rotulo: r.recebido, valor: v.recebido, numero: true }),
         /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Linha, { rotulo: "Saldo", valor: v.saldo, numero: true, forte: true })
       ] }) }),
-      titulo.acrescimos.length > 0 ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Secao, { titulo: "Acréscimos e descontos (" + titulo.acrescimos.length + ")", children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: "tw:flex tw:max-h-40 tw:flex-col", children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
-        Grade,
+      titulo.acrescimos.length > 0 ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
+        Secao,
         {
-          rotulo: "Acréscimos e descontos",
-          colunas: COLUNAS_DOS_ACRESCIMOS,
-          linhas: titulo.acrescimos.map((a) => ({ chave: a.id, celulas: [a.data, a.historico, a.tipo, a.valor] })),
-          total: titulo.acrescimos.length,
-          vazio: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Vazio, { titulo: "Nenhum acréscimo ou desconto." })
+          titulo: "Acréscimos e descontos (" + titulo.acrescimos.length + ")",
+          children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: "tw:flex tw:max-h-40 tw:flex-col", children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
+            Grade,
+            {
+              rotulo: "Acréscimos e descontos",
+              colunas: COLUNAS_DOS_ACRESCIMOS,
+              linhas: titulo.acrescimos.map((a) => ({
+                chave: a.id,
+                celulas: [a.data, a.historico, a.tipo, a.valor]
+              })),
+              total: titulo.acrescimos.length,
+              vazio: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Vazio, { titulo: "Nenhum acréscimo ou desconto." })
+            }
+          ) })
         }
-      ) }) }) : null,
-      /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Secao, { titulo: "Lançamentos", className: "tw:min-h-0 tw:flex-1", children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: "tw:min-h-0 tw:flex-1 tw:overflow-auto", children: titulo.lancamentos.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { className: "tw:text-muted", children: "Nenhum recebimento lançado." }) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)(LinhaDoTempo, { eventos: titulo.lancamentos, rotulo: "Lançamentos do título" }) }) })
+      ) : null,
+      /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Secao, { titulo: "Lançamentos", className: "tw:min-h-0 tw:flex-1", children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: "tw:min-h-0 tw:flex-1 tw:overflow-auto", children: titulo.lancamentos.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { className: "tw:text-muted", children: r.nenhum }) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
+        LinhaDoTempo,
+        {
+          eventos: titulo.lancamentos,
+          rotulo: "Lançamentos do título"
+        }
+      ) }) })
     ] })
   ] });
 }
-function JanelaDoTitulo({ fonte, chave, aoFechar }) {
+function JanelaDoTitulo({
+  fonte,
+  chave,
+  aoFechar
+}) {
   const consulta = useQuery({
     queryKey: [fonte.id, "titulo", chave],
     queryFn: () => {
-      if (!fonte.consultar) throw new Error("A tela não sabe consultar o servidor.");
+      if (!fonte.consultar)
+        throw new Error("A tela não sabe consultar o servidor.");
       return fonte.consultar("titulo", { id: chave }, Titulo);
     }
   });
@@ -192,7 +285,7 @@ function JanelaDoTitulo({ fonte, chave, aoFechar }) {
     void consulta.refetch();
     void guardado.invalidateQueries({ queryKey: GUARDADO.lista(fonte) });
   }
-  const nome = titulo ? "Título " + (titulo.duplicata || titulo.id) : "Título a receber";
+  const nome = titulo ? "Título " + (titulo.duplicata || titulo.id) : fonte.id.includes("pagar") ? ROTULOS.pagar.nome : ROTULOS.receber.nome;
   return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(
     Janela,
     {
@@ -224,8 +317,26 @@ function JanelaDoTitulo({ fonte, chave, aoFechar }) {
           ] }),
           /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Corpo, { titulo, aoAbrirPedido: () => setPedidoAberto(true) })
         ] }) : null,
-        /* @__PURE__ */ (0, import_jsx_runtime.jsx)(JanelaDoComando, { fonte, chave, comando, abaDoArquivo: null, aoFechar: () => setComando(null), aoConcluir: concluido }),
-        pedidoAberto && titulo?.pedido ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(React.Suspense, { fallback: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Carregando, {}), children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(JanelaDoPedido, { fonte, chave: titulo.pedido, aba: "pedidos", aoFechar: () => setPedidoAberto(false) }) }) : null
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
+          JanelaDoComando,
+          {
+            fonte,
+            chave,
+            comando,
+            abaDoArquivo: null,
+            aoFechar: () => setComando(null),
+            aoConcluir: concluido
+          }
+        ),
+        pedidoAberto && titulo?.pedido ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(React.Suspense, { fallback: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Carregando, {}), children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
+          JanelaDoPedido,
+          {
+            fonte,
+            chave: titulo.pedido,
+            aba: "pedidos",
+            aoFechar: () => setPedidoAberto(false)
+          }
+        ) }) : null
       ]
     }
   );
