@@ -243,7 +243,7 @@ final class Documentos
             . ' T003_Flag_Frete, T003_D022_Id, T003_D036_Id, T003_D027_Id, D024_D027_Id,'
             . ' D022_Nome_Empresa AS Transportadora, D036_Tipo_Transporte AS TipoTransporte, D027_Portador AS Portador,'
             . ' T003_Flag_Status_Orcamento, T003_Liberou_Alcada_Observacao_Nao_Liberado, Vendedor.C007_Primeiro_Nome AS Vendedor,'
-            . ' T003_Flag_Status_Liberacao, T003_Motivo_Pedido_Liberacao, T003_Liberou_Alcada_Data, Liberou.C007_Primeiro_Nome AS Liberou'
+            . ' T003_Flag_Status_Liberacao, T003_Motivo_Pedido_Liberacao, T003_Liberou_Alcada_Data, T003_Liberou_Alcada_C007_Id, Liberou.C007_Primeiro_Nome AS Liberou'
             . ' FROM T003'
             . ' LEFT JOIN C007 AS Liberou ON Liberou.C007_Id = T003_Liberou_Alcada_C007_Id'
             . ' LEFT JOIN D024 ON D024_Id = T003_D024_Id'
@@ -326,7 +326,7 @@ final class Documentos
         if ($historico === null) {
             return array('erro' => self::FALHA);
         }
-        $documento['historico'] = $historico;
+        $documento['historico'] = Historico::comDecisao($historico, $linha);
         $temPedido = $pedidos !== array();
         // O cabeçalho trava (T003.php:209). Gerar de novo continua: a linha que já tem T006 fica de fora.
         // Incluir outro item só trava com bloqueioOrcamentoConfirmado (T004.php:270).
