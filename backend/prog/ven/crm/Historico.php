@@ -43,6 +43,12 @@ final class Historico
         if (($liberacao !== '2' && $liberacao !== '3') || $quando === '' || str_starts_with($quando, '0000')) {
             return $eventos;
         }
+        // A decisão gravada na T178 (Analise) já está na lista: não repete.
+        foreach ($eventos as $evento) {
+            if ($evento['quando'] === $quando || preg_match('/^(Aprovou|Negou) na análise comercial/u', $evento['texto']) === 1) {
+                return $eventos;
+            }
+        }
         $motivo = trim((string) ($linha['T003_Liberou_Alcada_Observacao_Nao_Liberado'] ?? ''));
         $decisao = array(
             'quando' => $quando,

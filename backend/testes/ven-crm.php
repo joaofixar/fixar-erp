@@ -520,6 +520,8 @@ $banco = $bancoGerar($cabecalhoGerar, array($itemGerar), array($parcelaGerar), a
 $sql = implode("\n", $banco->passos);
 exigir(($gerou['ok'] ?? false) === true && ($gerou['chave'] ?? '') === '77', 'gerar devolve o pedido: ' . json_encode($gerou));
 exigir(str_contains($sql, 'INSERT INTO T005') && str_contains($sql, 'T005_T003_Id') && str_contains($sql, '40') && str_contains($sql, 'T005_C004_Id') && str_contains($sql, 'T005_D024_Id'), 'o pedido liga o orcamento, a empresa e o cliente');
+$insertT005 = (string) current(array_filter($banco->passos, static fn (string $p): bool => str_starts_with($p, 'INSERT INTO T005 ')));
+exigir(str_contains($insertT005, 'T005_C007_Id_Embalagem') && preg_match("/T005_Prazo_Entrega.*VALUES/", $insertT005) === 1, 'o pedido preenche a coluna obrigatoria sem padrao (modo estrito): ' . $insertT005);
 exigir(str_contains($sql, "T005_Flag_Status") && str_contains($sql, "'0'") && str_contains($sql, 'Pendente') && str_contains($sql, 'OC-1') && str_contains($sql, 'Galpao'), 'nasce Pendente e copia o cabecalho comercial');
 exigir(str_contains($sql, 'INSERT INTO T006') && str_contains($sql, 'T006_T004_Id') && str_contains($sql, 'T006_T005_Id') && str_contains($sql, '77') && str_contains($sql, 'M8'), 'o item confirmado entra no pedido');
 $t090 = '';

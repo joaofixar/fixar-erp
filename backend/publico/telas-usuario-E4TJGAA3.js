@@ -13,7 +13,7 @@ import {
   dicaDoCampo,
   reservarAbaDoComando,
   useEdicao
-} from "./telas-chunk-QRVXZRNX.js";
+} from "./telas-chunk-YDVD3WKV.js";
 import "./telas-chunk-43DEE27L.js";
 import {
   Janela

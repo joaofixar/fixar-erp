@@ -449,11 +449,14 @@ final class GerarPedido
             'T005_D036_Id' => self::idOuNulo($cabecalho['T003_D036_Id'] ?? ''),
             'T005_D027_Id' => self::idOuNulo($cabecalho['T003_D027_Id'] ?? ''),
             'T005_Validade_Proposta' => Apoio::texto((string) ($cabecalho['T003_Validade_Proposta'] ?? '')),
-            'T005_Prazo_Entrega' => Apoio::texto((string) ($cabecalho['T003_Prazo_Entrega'] ?? '')),
+            // T005_Prazo_Entrega é DATE e o do orçamento é texto livre: data válida passa, o resto vira NULL.
+            'T005_Prazo_Entrega' => Cabecalho::dataDoPedido((string) ($cabecalho['T003_Prazo_Entrega'] ?? '')) ?? 'NULL',
             'T005_Valor_Total' => self::numero($cabecalho['T003_Valor_Total'] ?? '0'),
             'T005_Valor_Total_Produtos' => self::numero($cabecalho['T003_Valor_Total_Produtos'] ?? '0'),
             'T005_Valor_Desconto' => self::numero($cabecalho['T003_Valor_Desconto'] ?? '0'),
             'T005_Valor_Total_Produtos_Sem_Desconto' => self::numero($cabecalho['T003_Valor_Total_Produtos_Sem_Desconto'] ?? '0'),
+            // NOT NULL sem padrão: o legado conta com o modo não estrito, que grava 0.
+            'T005_C007_Id_Embalagem' => '0',
         );
         return 'INSERT INTO T005 (' . implode(', ', array_keys($colunas)) . ') VALUES (' . implode(', ', array_values($colunas)) . ')';
     }

@@ -27,7 +27,7 @@ final class Regras extends Base
         $produto = Literal::texto($id);
         return array(
             'INSERT INTO D049 (D049_D001_Id) VALUES (' . $produto . ')',
-            'INSERT INTO D041 (D041_D049_Id) SELECT D049_Id FROM D049 WHERE D049_D001_Id = ' . $produto,
+            'INSERT INTO D041 (D041_D049_Id, D041_Valor_Custo) SELECT D049_Id, 0 FROM D049 WHERE D049_D001_Id = ' . $produto,
             'INSERT INTO D009 (D009_D049_Id, D009_D001_Id, D009_C004_Id, D009_ICF_1, D009_IPV_1)'
                 . ' SELECT D049_Id, D049_D001_Id, C004_Id, C004_ICF_Padrao, C004_IPV_Padrao FROM D049 CROSS JOIN C004 WHERE D049_D001_Id = ' . $produto,
             'INSERT INTO D009A (D009A_D009_Id) SELECT D009_Id FROM D009 WHERE D009_D001_Id = ' . $produto,
