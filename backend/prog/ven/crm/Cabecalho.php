@@ -426,11 +426,13 @@ final class Cabecalho
         if ($separa) {
             $empresa = ' AND (IFNULL(D024_C004_Id, 0) = ' . $contexto->empresa . ' OR IFNULL(D024_C004_Id, 0) = 0)';
         }
+        $daCarteira = Carteira::filtro($contexto, 'D024_Id');
+        $carteira = $daCarteira === null ? '' : ' AND ' . $daCarteira;
         $linhas = $banco->consultar(
             'SELECT D024_Id, D024_C004_Id, D024_Nome_Fantasia, D024_Nome_Empresa, D024_Flag_Cliente, D024_Flag_Ativo'
             . ' FROM D024 WHERE D024_Flag_Cliente = \'S\' AND D024_Flag_Ativo = \'S\''
             . ' AND (D024_Nome_Fantasia LIKE ' . Literal::contem($texto) . ' OR D024_Nome_Empresa LIKE ' . Literal::contem($texto) . ')'
-            . $empresa . ' ORDER BY D024_Nome_Fantasia LIMIT 20'
+            . $empresa . $carteira . ' ORDER BY D024_Nome_Fantasia LIMIT 20'
         );
         if ($linhas === false) {
             return array('erro' => Documentos::FALHA);

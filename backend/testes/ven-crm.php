@@ -348,7 +348,7 @@ $parcela = static function (array $post, BancoFalso $banco) {
 };
 $bancoParcela = static fn (): BancoFalso => (new BancoFalso())
     ->quando('FROM T089', $parcelasGravadas)
-    ->quando('FROM T003', array(array('T003_Id' => '40', 'T003_C004_Id' => '3', 'T003_Data_Emissao' => '2026-12-04')))
+    ->quando('FROM T003', array(array('T003_Id' => '40', 'T003_C004_Id' => '3', 'T003_Data_Emissao' => '2026-12-04', 'D024_C007_Vendedor_Interno' => '7')))
     ->quando('FROM T005', array());
 $banco = $bancoParcela();
 [, $editou] = $parcela(array('chave' => '40', 'numero' => '1', 'valor' => '40'), $banco);
@@ -1172,5 +1172,30 @@ exigir(($recusa['geral'] ?? '') === 'Este pedido ainda não foi liberado para a 
 
 [$status] = pedirJson('ven', 'crm', 'comando/separar', post: array('chave' => '9'), envio: true, permissoes: array(), banco: $bancoSeparar('1'));
 exigir($status === 403, 'sem a C029 14 nao separa');
+
+// A carteira do vendedor de fato (C007_Flag_Vendedor V): só os clientes de que ele é o vendedor principal.
+$doVendedor = static fn (): BancoFalso => (new BancoFalso())->quando('FROM C007', array(array('C007_Flag_Vendedor' => 'V')));
+$banco = $doVendedor();
+pedirJson('ven', 'crm', '', 'pagina=1', permissoes: array(14), banco: $banco, usuario: 7);
+exigir(str_contains($banco->ultima('FROM T003'), 'T003_D024_Id IN (SELECT D024_Id FROM D024 WHERE D024_C007_Vendedor_Interno = 7)'), 'a lista de orcamentos do vendedor e da carteira: ' . $banco->ultima('FROM T003'));
+$banco = $doVendedor();
+pedirJson('ven', 'crm', 'lista/pedidos', 'pagina=1', permissoes: array(14), banco: $banco, usuario: 7);
+exigir(str_contains($banco->ultima('FROM T005'), 'T005_D024_Id IN (SELECT D024_Id FROM D024 WHERE D024_C007_Vendedor_Interno = 7)'), 'a lista de pedidos do vendedor e da carteira: ' . $banco->ultima('FROM T005'));
+$banco = (new BancoFalso())->quando('FROM C007', array(array('C007_Flag_Vendedor' => 'S')));
+pedirJson('ven', 'crm', '', 'pagina=1', permissoes: array(14), banco: $banco, usuario: 7);
+exigir(!str_contains($banco->ultima('FROM T003'), 'Vendedor_Interno = 7'), 'o supervisor ve todos: ' . $banco->ultima('FROM T003'));
+
+$banco = $doVendedor()->quando('INNER JOIN D024', array(array('D024_C007_Vendedor_Interno' => '8')));
+[$status] = pedirJson('ven', 'crm', 'consulta/documento', 'tipo=orcamento&id=40', permissoes: array(14), banco: $banco, usuario: 7);
+exigir($status === 404, 'o vendedor nao abre orcamento de cliente de outro: ' . $status);
+$banco = $doVendedor()->quando('INNER JOIN D024', array(array('D024_C007_Vendedor_Interno' => '8')));
+[, $recusa] = pedirJson('ven', 'crm', 'comando/separar', post: array('chave' => '9'), envio: true, permissoes: array(14), banco: $banco, usuario: 7);
+exigir(($recusa['geral'] ?? '') === Fx\Prog\Ven\Crm\Carteira::FORA && $banco->passos === array(), 'nem manda o pedido de outro para a separacao: ' . json_encode($recusa));
+$banco = $doVendedor()->quando('FROM D024 WHERE D024_Id', array(array('D024_C007_Vendedor_Interno' => '8')));
+[, $recusa] = pedirJson('ven', 'crm', 'comando/gravar', post: array('chave' => '', 'tipo' => 'orcamento', 'cliente' => '5'), envio: true, permissoes: array(14), banco: $banco, usuario: 7);
+exigir(($recusa['geral'] ?? '') === Fx\Prog\Ven\Crm\Carteira::FORA && $banco->passos === array(), 'nem abre orcamento para cliente de outro: ' . json_encode($recusa));
+$banco = $doVendedor();
+pedirJson('ven', 'crm', 'consulta/clientes', 'q=acme', permissoes: array(14), banco: $banco, usuario: 7);
+exigir(str_contains($banco->ultima('FROM D024 WHERE D024_Flag_Cliente'), 'D024_C007_Vendedor_Interno = 7'), 'a busca de cliente do orcamento e da carteira: ' . $banco->ultima('FROM D024 WHERE'));
 
 echo "ok\n";

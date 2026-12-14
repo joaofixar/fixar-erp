@@ -111,9 +111,12 @@ final class Grade
         return $this;
     }
 
+    /** A condição vazia não entra: a tela que só às vezes filtra passa ''. */
     public function onde(string $condicao): self
     {
-        $this->condicoes[] = $condicao;
+        if (trim($condicao) !== '') {
+            $this->condicoes[] = $condicao;
+        }
         return $this;
     }
 

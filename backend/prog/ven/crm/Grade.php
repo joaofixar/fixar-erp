@@ -67,6 +67,8 @@ final class Grade implements Parte
             ->juntar('left join T003A on T003A_T003_Id=T003_Id')
             // ven001/grid.php: a grade é da empresa da tela (T003_C004_Id).
             ->onde('T003_C004_Id = ' . $contexto->empresa)
+            // O vendedor de fato vê só os clientes da carteira (Carteira.php).
+            ->onde(Carteira::filtro($contexto, 'T003_D024_Id') ?? '')
             // A grade do legado não fixa a ordem (ven001/grid.php:67-82). O número maior vem primeiro.
             ->ordenar('T003_Id DESC')
             ->coluna('T003_Id', 'Orçamento', array('chavePrimaria' => true, 'tipo' => 'numero', 'estreita' => true))
@@ -102,6 +104,7 @@ final class Grade implements Parte
             ->juntar('left join D024 on D024_Id=T005_D024_Id')
             ->juntar('left join C007 as Vendedor on Vendedor.C007_Id=T005_C007_Id_Vendedor_Interno')
             ->onde('T005_C004_Id = ' . $contexto->empresa)
+            ->onde(Carteira::filtro($contexto, 'T005_D024_Id') ?? '')
             // ven002/grid.php:136: o pedido agrupado em outro fica de fora da grade.
             ->onde('(T005_T005_Id_Agrupado <= 0 OR T005_T005_Id_Agrupado IS NULL)')
             ->ordenar('T005_Id DESC')
