@@ -18,9 +18,21 @@ final class Tela extends Base
         return 181;
     }
 
+    /** O primeiro item da faixa; a aba do shell leva o nome da entrada do menu (docs/adr/0030). */
     public function nome(): string
     {
-        return 'S.R.M.';
+        return 'Fornecedores';
+    }
+
+    /**
+     * A faixa do srm001TabGeral (tab.php:34-63), com as telas que já migraram. Cada item só
+     * aparece com a C029 da tela de destino.
+     */
+    public function abasDaLista(): array
+    {
+        return array(
+            'notas' => array('rotulo' => 'Notas Fiscais Recebidas', 'tela' => 'est/notasrecebidas'),
+        );
     }
 
     public function titulo(): string
