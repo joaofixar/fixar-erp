@@ -1,0 +1,93 @@
+<?php
+
+// Compras de estoque do S.R.M. (est/comprasestoque), só leitura: os modelos M1 a M4 do
+// srm001TabComprasEstoqueModelos (src/hardness3/prog/srm/srm001/tab.php:303-311), que são as grades
+// est009GridComprasEstoque, ...Modelo2, ...Modelo3 e ...Empresas (src/hardness3/prog/est/est009/grid.php).
+// Só a C029 94 vê (srm001/tab.php:128).
+
+if (PHP_SAPI !== 'cli') {
+    exit(1);
+}
+
+require_once dirname(__DIR__) . '/autoload.php';
+require_once dirname(__DIR__, 2) . '/framework/testes/apoio/teste-de-tela.php';
+
+[$status] = pedirJson('est', 'comprasestoque', '', 'pagina=1', permissoes: array());
+exigir($status === 403, 'sem a C029 94 nao le: ' . $status);
+
+$m1 = array(
+    'C', 'Código', 'Descrição', 'Sub-item', 'Marca', 'TP', 'UN', 'Sugestão', 'Emergência', 'Qtde comprar', 'Cotar', 'Embalagem',
+    'Compra mínima', 'Estq. físico', 'Estq. loja', 'Estq. líquido', 'Estq. fora', 'Estq. similar', 'Qtde OC', 'Estq. tabela',
+    'Estq. mínimo', 'Vendido', 'Freq.', 'Clientes', 'Freq. mês', 'Qtde últ. NF', 'Preço NF', 'Dias NF', 'NF',
+    'Data NF', 'NF fornecedor', 'Meses MMF', 'Meses compra', 'Meses reposição', 'Últ. venda', 'Dias venda', 'Comprador',
+    'Locação', 'Especificações', 'Não comprar',
+);
+
+// M1: pede filtro (grid.php:14-15).
+$banco = new BancoFalso();
+[$status, $lista] = pedirJson('est', 'comprasestoque', '', 'pagina=1', permissoes: array(94), banco: $banco);
+exigir($status === 200 && ($lista['pedeFiltro'] ?? false) === true && $banco->ultima('FROM D009') === '', 'o M1 pede filtro: ' . $status . ' ' . json_encode($lista));
+exigir(array_column($lista['colunas'], 'rotulo') === $m1, 'as colunas do M1: ' . json_encode(array_column($lista['colunas'], 'rotulo')));
+exigir(array_column($lista['abas'], 'rotulo', 'id') === array('' => 'M1', 'm2' => 'M2', 'm3' => 'M3', 'm4' => 'M4'), 'as abas: ' . json_encode($lista['abas']));
+exigir($lista['incluir']['permitido'] === false, 'so leitura');
+
+$banco = (new BancoFalso())
+    ->quando('fx_contagem', array(array('COUNT(*)' => '1')))
+    ->quando('FROM D009', array(array('D009_Id' => '70', 'D001_Codigo_Produto' => 'P1', 'Cotar' => 'Sim')));
+[, $lista] = pedirJson('est', 'comprasestoque', '', 'pagina=1&D001_Codigo_Produto=P1', permissoes: array(94), banco: $banco);
+exigir($lista['linhas'][0]['chave'] === '70' && $lista['linhas'][0]['celulas'][1] === 'P1' && $lista['linhas'][0]['celulas'][10] === 'Sim', 'a linha do M1: ' . json_encode($lista['linhas'][0] ?? null));
+$sql = $banco->ultima('LIMIT');
+exigir(str_contains($sql, 'D009_C004_Id = 3') && str_contains($sql, "D001_Flag_Ativo = 'S'") && str_contains($sql, "D009A_Flag_Pertence_Empresa != 'N'") && str_contains($sql, 'GROUP BY D009_Id'), 'o M1 da empresa (grid.php:151-155): ' . $sql);
+exigir(str_contains($sql, "D001_Codigo_Produto LIKE '%P1%'"), 'o filtro de codigo: ' . $sql);
+exigir(!str_contains($sql, 'D001_C004_Id'), 'sem SeparaProdutoPorEmpresa nao separa: ' . $sql);
+
+// SeparaProdutoPorEmpresa (grid.php:25-29) e o máximo só quando o estoque mínimo e máximo não é calculado (grid.php:46).
+$banco = new BancoFalso();
+[, $lista] = pedirJson('est', 'comprasestoque', '', 'pagina=1&D001_Codigo_Produto=P1', permissoes: array(94), banco: $banco, hardness: array('C031' => array('SeparaProdutoPorEmpresa' => 'S', 'calculaEstoqueMinimoMaximoProduto' => 'N')));
+exigir(str_contains($banco->ultima('LIMIT'), 'IF(D001_C004_Id > 0, D001_C004_Id = 3, 1 = 1)'), 'separa o produto por empresa: ' . $banco->ultima('LIMIT'));
+exigir(array_slice(array_column($lista['colunas'], 'rotulo'), 20, 2) === array('Estq. mínimo', 'Estq. máximo'), 'com o maximo nao calculado a coluna entra: ' . json_encode(array_column($lista['colunas'], 'rotulo')));
+
+// O filtro por dias da última venda é expressão (grid.php:199).
+$banco = new BancoFalso();
+pedirJson('est', 'comprasestoque', '', 'pagina=1&datediff(curdate(),D009_Data_Ultima_Venda)=30', permissoes: array(94), banco: $banco);
+exigir(str_contains($banco->ultima('LIMIT'), 'datediff(curdate(),D009_Data_Ultima_Venda) = 30'), 'o filtro de dias: ' . $banco->ultima('LIMIT'));
+
+// M2: as vendas dos três meses anteriores e do atual, a previsão de importação e a projeção dos próximos quatro.
+$banco = new BancoFalso();
+[$status, $m2] = pedirJson('est', 'comprasestoque', 'lista/m2', 'pagina=1&D001_Descricao_Produto=x', permissoes: array(94), banco: $banco);
+$rotulos = array_column($m2['colunas'] ?? array(), 'rotulo');
+// Os meses por mktime, outro caminho que o da tela (que parte do primeiro dia do mês).
+$titulo = static fn (int $deslocamento): string => date('m/Y', mktime(0, 0, 0, (int) date('n') + $deslocamento, 1));
+$venda = array_map(static fn (int $i): string => 'Venda ' . $titulo($i), array(-3, -2, -1, 0));
+$previsao = array_map(static fn (int $i): string => 'Prev. ' . $titulo($i), array(0, 1, 2, 3));
+$projecao = array_map(static fn (int $i): string => 'Proj. ' . $titulo($i), array(0, 1, 2, 3));
+exigir($status === 200 && $rotulos === array_merge(
+    array('Código', 'Descrição', 'Marca', 'Estq. físico', 'Estq. loja', 'Estq. líquido', 'Estq. fora', 'Estq. similar', 'Qtde OC', 'Estq. tabela'),
+    $venda, array('Vendido'), $previsao, $projecao,
+    array('Sugestão', 'Embalagem', 'Compra mínima', 'Qtde comprar', 'Cotar', 'Meses MMF'),
+), 'as colunas do M2: ' . json_encode($rotulos));
+$sql = $banco->ultima('LIMIT');
+$inicio = date('Y-m-d', mktime(0, 0, 0, (int) date('n') - 3, 1));
+exigir(str_contains($sql, "T007_Data_Emissao >= '" . $inicio . "'") && str_contains($sql, "T232_MesAno = '" . date('Y-m-01') . "'") && str_contains($sql, 'D009_C004_Id = 3'), 'os meses do M2 (grid.php:3303-3334): ' . $sql);
+
+// M3: os itens dos pedidos de venda da empresa (est009GridComprasEstoqueModelo3, grid.php:4220-4386).
+$banco = new BancoFalso();
+[, $m3] = pedirJson('est', 'comprasestoque', 'lista/m3', 'pagina=1&T005_Id=10', permissoes: array(94), banco: $banco);
+exigir(array_column($m3['colunas'], 'rotulo') === array('Pedido', 'Data emissão', 'Produto', 'Descrição', 'Marca', 'NCM', 'ST', 'CFOP', 'UN', 'Quantidade', 'Preço unitário', 'Preço total', '% ICMS', '% IPI', '% PIS', '% COFINS', 'MVA', 'ICMS R$', 'IPI R$', 'PIS R$', 'COFINS R$', 'ST R$', 'Vendedor'), 'as colunas do M3: ' . json_encode(array_column($m3['colunas'], 'rotulo')));
+$sql = $banco->ultima('LIMIT');
+exigir(str_contains($sql, "D006_Flag_Venda_Compra_Outros = 'V'") && str_contains($sql, 'T006_C004_Id = 3') && str_contains($sql, 'T005_T005_Id_Agrupado') && str_contains($sql, 'T005_Id = 10'), 'o M3 (grid.php:4274-4276): ' . $sql);
+
+// M4: o produto em todas as empresas ativas (est009GridComprasEstoqueEmpresas, grid.php:766-1095).
+$banco = new BancoFalso();
+[, $m4] = pedirJson('est', 'comprasestoque', 'lista/m4', 'pagina=1&D001_Codigo_Produto=123', permissoes: array(94), banco: $banco);
+$rotulos = array_column($m4['colunas'], 'rotulo');
+$semVendido = array_values(array_diff($m1, array('Vendido')));
+exigir($rotulos === array_merge(array_slice($semVendido, 0, 7), array('Empresa'), array_slice($semVendido, 7, 13), array('Vendido'), array_slice($semVendido, 20)), 'as colunas do M4 (grid.php:819-820): ' . json_encode($rotulos));
+$sql = $banco->ultima('LIMIT');
+exigir(str_contains($sql, 'D001_Codigo_Produto = 123') && str_contains($sql, "C004_Flag_Ativo = 'S'") && !str_contains($sql, 'D009_C004_Id = 3') && !str_contains($sql, 'D009A'), 'o M4 de todas as empresas (grid.php:896-899): ' . $sql);
+
+// A faixa do S.R.M.
+[, $srm] = pedirJson('est', 'srm', '', 'pagina=1', permissoes: array(181, 94), banco: new BancoFalso());
+exigir(array_column($srm['abas'] ?? array(), 'rota', 'rotulo') === array('Compras Estoque/Emergência' => '/fx/est/comprasestoque/'), 'a faixa do S.R.M.: ' . json_encode($srm['abas'] ?? null));
+
+echo "ok\n";
