@@ -37,6 +37,7 @@ final class Tela extends Base
     {
         return array(
             'notas' => array('rotulo' => 'Notas Recebidas', 'tela' => 'est/notasdofornecedor', 'coluna' => 'T013_D024_Id'),
+            'conhecimentos' => array('rotulo' => 'Conhecimentos', 'tela' => 'est/conhecimentosdofornecedor', 'coluna' => 'T084_D024_Id'),
         );
     }
 
@@ -44,6 +45,7 @@ final class Tela extends Base
     {
         return array(
             'notas' => array('rotulo' => 'Notas Fiscais Recebidas', 'tela' => 'est/notasrecebidas'),
+            'conhecimentos' => array('rotulo' => 'Conhecimentos', 'tela' => 'est/conhecimentos'),
         );
     }
 
