@@ -6,9 +6,10 @@ header('Cache-Control: no-store');
 
 $css = '/fx/porta.css?v=' . filemtime(__DIR__ . '/porta.css');
 $js = '/fx/porta.js?v=' . filemtime(__DIR__ . '/porta.js');
-// O ícone vazio é declarado para o navegador não pedir /favicon.ico. Esse pedido sai sem cookie,
-// cai no index do Hardness e volta com outro PHPSESSID; chegando depois do /fx/entrar.php, troca
-// a sessão do login por uma vazia (testes/a-porta-nao-perde-a-sessao.mjs).
+// O ícone é declarado para o navegador não pedir /favicon.ico por conta própria. No Apache esse
+// pedido saía sem cookie, caía no index do Hardness e voltava com outro PHPSESSID, trocando a
+// sessão do login por uma vazia (testes/a-porta-nao-perde-a-sessao.mjs). Os arquivos de /fx/
+// são servidos pelo nginx sem PHP.
 echo <<<HTML
 <!DOCTYPE html>
 <html lang="pt-BR">
@@ -17,7 +18,9 @@ echo <<<HTML
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <title>Entrar</title>
-<link rel="icon" href="data:,">
+<link rel="icon" href="/fx/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/fx/favicon.ico" sizes="48x48">
+<link rel="apple-touch-icon" href="/fx/apple-touch-icon.png">
 <link rel="stylesheet" href="{$css}">
 <link rel="stylesheet" href="/fx/tema.css">
 </head>

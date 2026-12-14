@@ -4,6 +4,9 @@
 	<head>
 		<title>{$titulo}</title>
 		<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+		<link rel="icon" href="/fx/favicon.svg" type="image/svg+xml">
+		<link rel="icon" href="/fx/favicon.ico" sizes="48x48">
+		<link rel="apple-touch-icon" href="/fx/apple-touch-icon.png">
 		<script type="text/javascript">
 			// monaco editor (VS Code)
 			var require = { paths: { 'vs': '/hardness3/static/js/monaco-editor/0.25.2/min/vs' } };

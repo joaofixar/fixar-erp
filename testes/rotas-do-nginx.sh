@@ -54,6 +54,9 @@ conferir GET  /login/index.php       200
 conferir GET  /hardness3/static/js/sistema.js 200
 conferir GET  /hardness3/static/js/jquery-1.6.2.min.js 200
 conferir GET  /favicon.ico          200
+conferir GET  /hardness3/favicon.ico 200
+conferir GET  /apple-touch-icon.png 200
+conferir GET  /fx/favicon.svg       200
 conferir GET  /fx/sistema.js         200
 conferir GET  /fx/shell.js           200
 conferir GET  /fx/menu               401
