@@ -13,7 +13,7 @@ A produção legada só é lida, com o usuário readonly. Toda escrita acontece 
   - `D005_Flag_Ativo = 'N'`;
   - `C007_Ativo = 'N'`.
 - **Produto**: a decisão é pela `D001`. Entra o produto ativo com `D001_Codigo_Produto` preenchido (nem vazio nem `'0'`). Na produção, em 2026-12-11, foram 15.155. As marcas (`D049`) e o produto da empresa 1 (`D009`) vão junto com ele.
-- **Fiscal**: CFOP (`D006`) da empresa 1 e o sem empresa, com o inativo dentro (cliente e item apontam para ele). ICMS (`D053`) da empresa 1.
+- **Fiscal**: CFOP (`D006`) da empresa 1 e o sem empresa, com o inativo dentro (cliente e item apontam para ele). ICMS (`D053`) da empresa 1. Inteiras: regras de CFOP (`D137`), NCM por empresa com ST e IPI (`D149`), IBPT (`D165`), pauta da marca (`D041`), conversão de unidade (`D184`) e bancos (`D062`).
 - **Apoio** (unidade, marca, transportadora…): inteiras, com a flag de ativo como está.
 - **Segredos**: as senhas e os tokens da `C007` e a `D024_Senha_Acesso` chegam vazios.
 
@@ -59,6 +59,18 @@ Os dumps ficam em `/root/migracao-dumps` do servidor, montada no mesmo caminho d
 4. **Depois**: definir a senha de cada vendedor (a `C007` chega sem senha), pôr a empresa 1 em homologação com o certificado dela e testar com um vendedor: cliente, preço, orçamento, pedido e nota. O banco `migracao` fica para conferência e sai com `DROP DATABASE migracao`.
 
 Para a virada, repita os passos 1 a 3 com uma pasta de dumps nova.
+
+## Trazer só uma tabela que faltou
+
+Quando uma tabela não veio na carga (as regras fiscais `d137`, `d149`, `d165`, `d041`, `d184` e `d062` faltaram na de 2026-12-11), dá para trazer só ela sem mexer no resto do banco do sistema. O resto inclui o que já foi lançado nele depois da carga. Ponha a tabela no `INTEIRAS` do `regras.py`, rode `python3 regras.py` e passe o nome dela nos dois scripts:
+
+```bash
+bash ferramentas/migracao/baixar.sh -s <servidor> -u <readonly> -b <banco> -d /root/migracao-dumps d137 d149
+bash ferramentas/migracao/carregar.sh -c <contêiner do banco> -d /root/migracao-dumps d137 d149            # confere
+bash ferramentas/migracao/carregar.sh -c <contêiner do banco> -d /root/migracao-dumps --aplicar d137 d149  # grava
+```
+
+O `carregar.sh` com tabelas só troca o conteúdo delas (com backup antes). Ele também pula a geografia e recusa tabela que tem recorte no `recorte.sql`, porque o movimento só vem na carga inteira.
 
 ## Conferência antes de baixar
 

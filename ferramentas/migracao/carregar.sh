@@ -4,6 +4,12 @@
 #
 #   ./carregar.sh -c <contêiner do banco> [-d dumps]              prepara e confere
 #   ./carregar.sh -c <contêiner do banco> [-d dumps] --aplicar    e grava no banco do sistema
+#   ./carregar.sh -c <contêiner do banco> [-d dumps] [--aplicar] d137 d149 ...
+#                                                    só essas tabelas (as que faltaram)
+#
+# Com tabelas na linha de comando, só elas passam pelos passos 1 a 6: o resto do banco do
+# sistema fica como está, com o que já foi lançado nele. Só aceita tabela sem recorte (as do
+# movimento precisam da carga inteira) e pula o passo 7.
 #
 # 1. Cria o banco migracao, com as tabelas iguais às do banco do sistema (CREATE TABLE LIKE).
 # 2. Carrega nele os dumps, com o nome da tabela em maiúsculas (a produção legada usa t003,
@@ -21,13 +27,14 @@ set -euo pipefail
 aqui="$(cd "$(dirname "$0")" && pwd)"
 banco_infra="$aqui/../../infra/banco"
 dumps="${DESTINO:-$HOME/migracao-dumps}"
-conteiner="" aplicar=0
+conteiner="" aplicar=0 pedidas=()
 while [ $# -gt 0 ]; do
     case "$1" in
         -c) conteiner="$2"; shift 2 ;;
         -d) dumps="$2"; shift 2 ;;
         --aplicar) aplicar=1; shift ;;
-        *) echo "uso: $0 -c contêiner [-d dumps] [--aplicar]" >&2; exit 2 ;;
+        -*) echo "uso: $0 -c contêiner [-d dumps] [--aplicar] [tabela ...]" >&2; exit 2 ;;
+        *) pedidas+=("${1,,}"); shift ;;
     esac
 done
 [ -n "$conteiner" ] || { echo "falta -c (docker ps mostra o nome do contêiner do banco)" >&2; exit 2; }
@@ -39,6 +46,17 @@ sql -N -e "SELECT 1" >/dev/null || { echo "não conectou no banco do contêiner 
 
 mapfile -t tabelas < <( { cat "$aqui/tabelas-inteiras.txt"; cut -f1 "$aqui/filtros-producao.tsv"; } | grep -v '^$' )
 maiusc() { printf '%s' "${1^^}"; }
+
+if [ "${#pedidas[@]}" -gt 0 ]; then
+    for t in "${pedidas[@]}"; do
+        printf '%s\n' "${tabelas[@]}" | grep -qx "$t" || { echo "$t não está na migração (regras.py)" >&2; exit 2; }
+        if grep -qiw "$t" "$aqui/recorte.sql"; then
+            echo "$t tem recorte no recorte.sql: só vem na carga inteira" >&2; exit 2
+        fi
+    done
+    tabelas=("${pedidas[@]}")
+    echo "Só as tabelas: ${tabelas[*]}"
+fi
 
 echo "== 1. Banco migracao (estrutura igual à do $banco)"
 {
@@ -79,7 +97,11 @@ for t in "${tabelas[@]}"; do
 done
 
 echo "== 3. Recorte"
-sql migracao <"$aqui/recorte.sql"
+if [ "${#pedidas[@]}" -gt 0 ]; then
+    echo "  (só tabelas sem recorte: nada a cortar)"
+else
+    sql migracao <"$aqui/recorte.sql"
+fi
 for t in "${tabelas[@]}"; do
     printf '  %-6s %s linhas\n' "$t" "$(sql -N migracao -e "SELECT COUNT(*) FROM $(maiusc "$t")")"
 done
@@ -122,7 +144,7 @@ done <<<"$consultas"
 
 if [ "$aplicar" -ne 1 ]; then
     echo; echo "Preparado e conferido no banco migracao. Nada foi gravado no $banco."
-    echo "Para gravar: $0 -c $conteiner -d $dumps --aplicar"
+    echo "Para gravar: $0 -c $conteiner -d $dumps --aplicar ${pedidas[*]}"
     exit 0
 fi
 
@@ -152,6 +174,11 @@ done
         fi
     done
 } | sql
+
+if [ "${#pedidas[@]}" -gt 0 ]; then
+    echo; echo "Gravado no $banco: ${tabelas[*]}. Backup: $copia"
+    exit 0
+fi
 
 echo "== 7. Geografia e cidades"
 sql "$banco" <"$banco_infra/geografia-e-tributos.sql"
