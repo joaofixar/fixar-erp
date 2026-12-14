@@ -69,8 +69,8 @@ final class Grade implements Parte
             ->filtro('T013_Valor_Frete', 'Frete', 'numero')
             ->filtro('T013_Valor_Total_IPI', 'IPI', 'numero')
             ->filtro('T013_Valor_Total_ICMS', 'ICMS', 'numero')
-            // grid.php:561.
-            ->filtroObrigatorio()
+            // O filtro obrigatório do legado (grid.php:561) não entra: o framework conta o fornecedor
+            // da lista filha como filtro (framework/src/Tela.php:27).
             ->definicao();
     }
 
