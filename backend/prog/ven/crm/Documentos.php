@@ -12,6 +12,7 @@ use Fx\Framework\Contexto;
 final class Documentos
 {
     public const FALHA = 'Não foi possível ler os documentos na base.';
+    public const SEM_CONDICOES = 'Não foi possível ler as condições de pagamento na base. Falta criar as tabelas fx_faixa_pagamento e fx_condicao_pagamento (infra/banco/condicoes-de-pagamento.sql).';
 
     /** campoStatus (ven001/grid_func-callback.php:49-72), sem o HTML. */
     public const STATUS_ORCAMENTO = array(
@@ -188,7 +189,10 @@ final class Documentos
         );
         $condicoes = self::condicoes($banco, (float) ($linha['T003_Valor_Total'] ?? 0));
         $parcelas = self::parcelas($banco, 'T089', 'T089_T003_Id', $id);
-        if ($pedidos === false || $itens === false || $condicoes === false || $parcelas === false) {
+        if ($condicoes === false) {
+            return array('erro' => self::SEM_CONDICOES);
+        }
+        if ($pedidos === false || $itens === false || $parcelas === false) {
             return array('erro' => self::FALHA);
         }
         $documento = array(
@@ -296,7 +300,10 @@ final class Documentos
         $condicoes = self::condicoes($banco, (float) ($linha['T005_Valor_Total'] ?? 0));
         // As parcelas do pedido são a T090, espelho da T089 (VEN002.php, T090_T005_Id).
         $parcelas = self::parcelas($banco, 'T090', 'T090_T005_Id', $id);
-        if ($itens === false || $condicoes === false || $parcelas === false) {
+        if ($condicoes === false) {
+            return array('erro' => self::SEM_CONDICOES);
+        }
+        if ($itens === false || $parcelas === false) {
             return array('erro' => self::FALHA);
         }
         $orcamento = (string) ($linha['T005_T003_Id'] ?? '');

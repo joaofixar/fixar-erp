@@ -643,6 +643,16 @@ export function Grade({
   const temTotal = colunas.some((coluna) => coluna.total !== undefined);
   const quantas = marca ? linhas.filter((linha) => marcadas?.has(linha.chave)).length : 0;
   const todas = linhas.length > 0 && quantas === linhas.length;
+  // A chave repetida (um JOIN que duplica a linha no servidor) deixava no DOM uma linha órfã,
+  // que o React não removia e que não abria. A repetida ganha um sufixo.
+  const chaves = React.useMemo(() => {
+    const vistas = new Map<string, number>();
+    return linhas.map((linha) => {
+      const vezes = vistas.get(linha.chave) ?? 0;
+      vistas.set(linha.chave, vezes + 1);
+      return vezes === 0 ? linha.chave : linha.chave + "#" + vezes;
+    });
+  }, [linhas]);
 
   React.useImperativeHandle(controle, () => ({
     focar() {
@@ -756,8 +766,8 @@ export function Grade({
         <tbody>
           {linhas.map((linha, indice) => (
             <Linha
-              key={linha.chave}
-              id={prefixo + "l:" + linha.chave}
+              key={chaves[indice]}
+              id={prefixo + "l:" + chaves[indice]}
               aria-rowindex={primeira + indice + 2}
               aria-selected={marca ? marcadas?.has(linha.chave) === true : undefined}
               className="tw:group tw:aria-selected:bg-accent-soft"

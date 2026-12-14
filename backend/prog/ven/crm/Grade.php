@@ -58,7 +58,6 @@ final class Grade implements Parte
         return Construtor::de('T005')
             ->juntar('left join D024 on D024_Id=T005_D024_Id')
             ->juntar('left join C007 as Vendedor on Vendedor.C007_Id=T005_C007_Id_Vendedor_Interno')
-            ->juntar('left join T005A on T005A_T005_Id=T005_Id')
             ->onde('T005_C004_Id = ' . $contexto->empresa)
             // ven002/grid.php:136: o pedido agrupado em outro fica de fora da grade.
             ->onde('(T005_T005_Id_Agrupado <= 0 OR T005_T005_Id_Agrupado IS NULL)')
@@ -69,7 +68,8 @@ final class Grade implements Parte
             ->coluna("FORMAT(T005_Valor_Total, 2, 'de_DE') as Total", 'Valor total', array('tipo' => 'numero', 'estreita' => true))
             // Total RT e Estoque saem na grade (ven002/grid.php:90 e 99). Não há C031 que os esconda.
             // O supervisor do pedido está na grade com colunaExibir N (ven002/grid.php:109) e fica de fora.
-            ->coluna("FORMAT(T005A_Valor_Total_Reforma, 2, 'de_DE') as TotalRT", 'Total RT', array('tipo' => 'numero', 'estreita' => true))
+            // Subconsulta, não JOIN: base sem a UNIQUE de T005A_T005_Id repetia o pedido na lista.
+            ->coluna("(SELECT FORMAT(T005A_Valor_Total_Reforma, 2, 'de_DE') FROM T005A WHERE T005A_T005_Id = T005_Id ORDER BY T005A_Id LIMIT 1) as TotalRT", 'Total RT', array('tipo' => 'numero', 'estreita' => true))
             ->coluna(self::estoqueDoPedido(), 'Estoque', array('estreita' => true))
             ->coluna(self::notasDoPedido(), 'NF', array('estreita' => true))
             // ven002/grid.php: o status do pedido é o nome gravado na própria T005.
