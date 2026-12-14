@@ -7,7 +7,7 @@ import {
   dicaDoCampo,
   reservarAbaDoComando,
   useEdicao
-} from "./telas-chunk-HLUBP7VD.js";
+} from "./telas-chunk-B5RYNNIY.js";
 import "./telas-chunk-5VLYMBDU.js";
 import {
   Avatar,

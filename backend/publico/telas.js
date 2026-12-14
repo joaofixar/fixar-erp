@@ -14,7 +14,7 @@ import {
   registrarListaDaBusca,
   reservarAbaDoComando,
   useEdicao
-} from "./telas-chunk-HLUBP7VD.js";
+} from "./telas-chunk-B5RYNNIY.js";
 import {
   Intervalo
 } from "./telas-chunk-5VLYMBDU.js";
@@ -16606,7 +16606,7 @@ function Barra({ rotulo = "Ações", ladoDireito, children }) {
 // src/desktop/livres/registro.ts
 var TELAS_LIVRES = {
   "/fx/etc/auditoria/": () => import("./telas-auditoria-QAHEX63T.js"),
-  "/fx/cad/usuario/": () => import("./telas-usuario-67DC4CUK.js")
+  "/fx/cad/usuario/": () => import("./telas-usuario-6DUNU5H6.js")
 };
 var JANELAS_LIVRES = {
   "/fx/ven/crm/": () => import("./telas-crm-TNHJ6GMF.js"),
@@ -17025,6 +17025,19 @@ function TelaMontadaDaFaixa({
   return /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(TelaDeLista, { fonte: tela.fonte, hospede: tela.hospede, janelas, outraTela, tomarFoco, naFaixa: true });
 }
 var versaoDaLista = /* @__PURE__ */ new Map();
+var tamanhoDaLista = /* @__PURE__ */ new Map();
+var TAMANHO_MINIMO = 5;
+var TAMANHO_MAXIMO = 100;
+function linhasQueCabem(area) {
+  const linha = area.querySelector("tbody tr");
+  if (!(linha instanceof HTMLElement) || linha.offsetHeight === 0) return null;
+  const cabeca = area.querySelector("thead")?.getBoundingClientRect().height ?? 0;
+  const pe = area.querySelector("tfoot")?.getBoundingClientRect().height ?? 0;
+  const rolagem = area.firstElementChild;
+  const barra = rolagem instanceof HTMLElement ? rolagem.offsetHeight - rolagem.clientHeight : 0;
+  const cabem = Math.floor((area.clientHeight - cabeca - pe - barra - 2) / linha.getBoundingClientRect().height);
+  return Math.min(TAMANHO_MAXIMO, Math.max(TAMANHO_MINIMO, cabem));
+}
 function versaoAtual(fonte, aba) {
   return versaoDaLista.get(fonte.id + "\0" + aba) ?? 0;
 }
@@ -17076,6 +17089,9 @@ function ListaDaAba({ fonte, aba = "", naAba = false, selo, tomarFoco = true, ho
   const focoAoChegar = React6.useRef(tomarFoco ? "filtro" : null);
   const [filtro, setFiltro] = React6.useState({});
   const [pagina, setPagina] = React6.useState(1);
+  const chaveDoTamanho = fonte.id + "|" + aba;
+  const [tamanho, setTamanho] = React6.useState(() => tamanhoDaLista.get(chaveDoTamanho));
+  const areaDaGrade = React6.useRef(null);
   const [ordemPedida, setOrdemPedida] = React6.useState(void 0);
   const [versao, setVersao] = React6.useState(() => versaoAtual(fonte, aba));
   const [arranjo, setArranjo] = React6.useState(null);
@@ -17106,12 +17122,38 @@ function ListaDaAba({ fonte, aba = "", naAba = false, selo, tomarFoco = true, ho
     });
   }
   const consulta = useQuery({
-    queryKey: [...GUARDADO.lista(fonte), aba, filtro, pagina, chaveDaOrdem(ordemPedida), versao],
-    queryFn: () => fonte.lista(filtro, pagina, aba, ordemPedida),
+    queryKey: [...GUARDADO.lista(fonte), aba, filtro, pagina, chaveDaOrdem(ordemPedida), versao, tamanho ?? 0],
+    queryFn: () => fonte.lista(filtro, pagina, aba, ordemPedida, tamanho),
     // Enquanto a página nova não chega, a anterior continua na tela.
     placeholderData: keepPreviousData
   });
   const lista = consulta.data ?? null;
+  const porPaginaAtual = lista?.porPagina ?? 0;
+  const paginaAtual = lista?.pagina ?? 1;
+  React6.useEffect(() => {
+    const area = areaDaGrade.current;
+    if (!area || porPaginaAtual === 0 || !fonte.ajustaTamanho) return;
+    if (tamanho !== void 0 && porPaginaAtual !== tamanho) return;
+    let espera = 0;
+    const medir = () => {
+      window.clearTimeout(espera);
+      espera = window.setTimeout(() => {
+        const cabem = linhasQueCabem(area);
+        if (cabem === null || cabem === porPaginaAtual) return;
+        tamanhoDaLista.set(chaveDoTamanho, cabem);
+        const primeira = (paginaAtual - 1) * porPaginaAtual;
+        setTamanho(cabem);
+        setPagina(Math.floor(primeira / cabem) + 1);
+      }, 150);
+    };
+    medir();
+    const observador = new ResizeObserver(medir);
+    observador.observe(area);
+    return () => {
+      window.clearTimeout(espera);
+      observador.disconnect();
+    };
+  }, [porPaginaAtual, paginaAtual, chaveDoTamanho, tamanho, fonte.ajustaTamanho, lista !== null]);
   if (lista && !mexeu.current) {
     const proximo = arranjoInicial(lista);
     if (!mesmoArranjo(arranjo, proximo)) setArranjo(proximo);
@@ -17503,7 +17545,7 @@ function ListaDaAba({ fonte, aba = "", naAba = false, selo, tomarFoco = true, ho
         erroDaMarcacao && /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Aviso, { tom: "erro", children: erroDaMarcacao }),
         errosDaExportacao.csv && /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Aviso, { tom: "erro", children: "CSV: " + errosDaExportacao.csv }),
         errosDaExportacao.pdf && /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Aviso, { tom: "erro", children: "PDF: " + errosDaExportacao.pdf }),
-        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { ref: areaDaGrade, className: "tw:flex tw:min-h-0 tw:flex-1 tw:flex-col", children: /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
           Grade,
           {
             controle: grade,
@@ -17526,7 +17568,7 @@ function ListaDaAba({ fonte, aba = "", naAba = false, selo, tomarFoco = true, ho
             aoSoltar: (id, indice) => aplicar(soltarColuna(vigente, id, indice)),
             vazio: vazioDaLista(lista.pedeFiltro, filtrado, limpar)
           }
-        ),
+        ) }),
         /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "tw:flex tw:min-h-(--fx-campo) tw:shrink-0 tw:items-center tw:justify-between tw:gap-3", children: [
           /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { role: "status", className: "tw:tabular-nums tw:text-muted", children: contagem(lista.total) }),
           lista.total > lista.porPagina && /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(

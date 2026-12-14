@@ -67,13 +67,19 @@ function emTexto(dados: FormData): URLSearchParams {
 export function fonteHttp(rota: string): Fonte {
   return {
     id: rota,
+    ajustaTamanho: true,
     // ordem ausente: vale a gravada. ordem vazia: esta leitura pede a ordem da tela.
-    lista: (filtro, pagina, aba = "", ordem?: string) =>
+    lista: (filtro, pagina, aba = "", ordem?: string, tamanho?: number) =>
       pedir(
         Lista,
         rota +
           (aba ? "lista/" + encodeURIComponent(aba) + "/" : "") +
-          consulta({ ...filtro, pagina: String(pagina), ...(ordem !== undefined ? { ordem } : {}) }),
+          consulta({
+            ...filtro,
+            pagina: String(pagina),
+            ...(tamanho !== undefined ? { tamanho: String(tamanho) } : {}),
+            ...(ordem !== undefined ? { ordem } : {}),
+          }),
       ),
     exportar: (formato, filtro, aba = "", ordem) => urlDaExportacao(rota, formato, filtro, aba, ordem),
     gravarArranjo(aba, arranjo) {

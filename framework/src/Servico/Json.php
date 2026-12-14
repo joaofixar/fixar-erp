@@ -55,6 +55,8 @@ use Fx\Framework\Tela\Filha;
 final class Json
 {
     private const TAMANHO = 20;
+    private const TAMANHO_MINIMO = 5;
+    private const TAMANHO_MAXIMO = 100;
     public const SEM_ACESSO = 'Você não possui permissão para abrir esta tela.';
     public const FALHA_LEITURA = 'Não foi possível ler os dados na base.';
     private const NAO_ACHADO = 'Não encontrado.';
@@ -359,12 +361,15 @@ final class Json
             return self::erro(404, self::NAO_ACHADO);
         }
         $pagina = (int) Consulta::valor($query, 'pagina');
+        // A tela pede as linhas que cabem na altura dela; fora da faixa, vale o padrão.
+        $tamanho = (int) Consulta::valor($query, 'tamanho');
+        $tamanho = $tamanho >= self::TAMANHO_MINIMO && $tamanho <= self::TAMANHO_MAXIMO ? $tamanho : self::TAMANHO;
         // O filtro vem inteiro no pedido: quem lembra o filtro da pessoa é a tela do desktop.
         $pedido = new Pedido(
             $tela->rota(),
             Consulta::filtro($query, $definicao->filtros),
             pagina: $pagina > 0 ? $pagina : 1,
-            tamanho: self::TAMANHO,
+            tamanho: $tamanho,
             ordem: $ordem,
         );
         $resposta = Motor::abrir($contexto, $definicao, $pedido);

@@ -298,7 +298,10 @@ export type Fonte = {
   // aba: a lista de uma aba ao lado da principal; vazia, a principal.
   // ordem: a coluna pela qual ordenar ("-id" é decrescente). Vazia, esta leitura pede a
   // ordem da tela. Sem ela, vale o arranjo.
-  lista(filtro: ValoresDoFiltro, pagina: number, aba?: string, ordem?: string): Promise<Lista>;
+  // tamanho: as linhas que cabem na grade da tela; sem ele, o padrão do servidor (20).
+  lista(filtro: ValoresDoFiltro, pagina: number, aba?: string, ordem?: string, tamanho?: number): Promise<Lista>;
+  // A fonte atende o tamanho: a lista mede a altura da grade e pede as linhas que cabem.
+  ajustaTamanho?: boolean;
   // A URL da lista inteira em csv ou pdf, com o filtro e a ordem deste pedido. A aba vazia é a
   // principal. A lista filha usa a rota dela. Sem isto, a barra não oferece a exportação.
   exportar?(formato: "csv" | "pdf", filtro: ValoresDoFiltro, aba?: string, ordem?: string): string;

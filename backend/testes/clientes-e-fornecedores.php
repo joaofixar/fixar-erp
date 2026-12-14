@@ -112,6 +112,10 @@ exigir($lista['colunas'][0]['tipo'] === 'numero' && $lista['colunas'][0]['estrei
 exigir($lista['linhas'][0] === array('chave' => '15', 'titulo' => 'ACME LTDA', 'celulas' => array('15', 'ACME LTDA', '', '11.222.333/0001-81', '', '')), 'a linha traz chave, titulo e celulas');
 exigir($lista['edicao'] === 'ficha' && $lista['incluir'] === array('permitido' => true), 'a edicao abre em ficha e incluir e permitido');
 exigir($lista['pagina'] === 2 && $lista['porPagina'] === 20 && $lista['total'] === 1, 'a pagina e o total acompanham');
+[, $listaAlta, $bancoAlto] = pedir('clientes', query: 'pagina=1&tamanho=37');
+exigir($listaAlta['porPagina'] === 37 && preg_match('/LIMIT (0, )?37\b/', $bancoAlto->ultima('LIMIT')) === 1, 'a tela pede as linhas que cabem: ' . $bancoAlto->ultima('LIMIT'));
+[, $listaGrande] = pedir('clientes', query: 'pagina=1&tamanho=500');
+exigir($listaGrande['porPagina'] === 20, 'tamanho fora da faixa volta ao padrao');
 $select = $banco->ultima('LIMIT 20, 20');
 exigir(str_contains($select, "WHERE D024_Flag_Cliente='S' AND D024_Flag_Ativo='S'"), 'clientes consulta so quem e cliente e esta ativo: ' . $select);
 exigir(!str_contains($select, 'D024_Flag_Fornecedor'), 'clientes nao olha o flag de fornecedor');

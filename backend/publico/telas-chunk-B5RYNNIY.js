@@ -513,10 +513,16 @@ function emTexto(dados) {
 function fonteHttp(rota) {
   return {
     id: rota,
+    ajustaTamanho: true,
     // ordem ausente: vale a gravada. ordem vazia: esta leitura pede a ordem da tela.
-    lista: (filtro, pagina, aba = "", ordem) => pedir(
+    lista: (filtro, pagina, aba = "", ordem, tamanho) => pedir(
       Lista,
-      rota + (aba ? "lista/" + encodeURIComponent(aba) + "/" : "") + consulta({ ...filtro, pagina: String(pagina), ...ordem !== void 0 ? { ordem } : {} })
+      rota + (aba ? "lista/" + encodeURIComponent(aba) + "/" : "") + consulta({
+        ...filtro,
+        pagina: String(pagina),
+        ...tamanho !== void 0 ? { tamanho: String(tamanho) } : {},
+        ...ordem !== void 0 ? { ordem } : {}
+      })
     ),
     exportar: (formato, filtro, aba = "", ordem) => urlDaExportacao(rota, formato, filtro, aba, ordem),
     gravarArranjo(aba, arranjo) {
