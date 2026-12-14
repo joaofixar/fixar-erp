@@ -47,4 +47,8 @@ cat <<'EOF'
 Entrar em http://127.0.0.1:8080/login
   usuário: fixar
   senha:   fixar-local
+
+Vendedor de teste do fluxo de vendas (só na Base local):
+  usuário: vendedor
+  senha:   teste
 EOF

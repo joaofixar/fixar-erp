@@ -1033,4 +1033,68 @@ $valores = array_map('trim', explode(',', $casou[2] ?? ''));
 $indice = array_search('T004_D006_Id', $colunas, true);
 exigir(($gravou['ok'] ?? false) === true && $indice !== false && ($valores[$indice] ?? '') === '4', 'sem ICMS da empresa o cliente some e o CFOP e o de dentro: ' . $insert);
 
+// Liberar para Expedição (o Faturar do ven002, content.php:141-155): o documento diz se pode.
+$documentoPedido = static function (string $flag, array $permissoes = array(14)): array {
+    $banco = (new BancoFalso())->quando('FROM T005', array(array(
+        'T005_Id' => '9', 'T005_T003_Id' => '40', 'T005_Flag_Status' => $flag, 'T005_Nome_Status' => 'X',
+        'T005_Data_Emissao' => '2026-12-04', 'D024_Nome_Fantasia' => 'ACME', 'T005_Valor_Total' => '100',
+    )));
+    [, $documento] = pedirJson('ven', 'crm', 'consulta/documento', 'tipo=pedido&id=9', permissoes: $permissoes, banco: $banco);
+    return $documento;
+};
+$doc = $documentoPedido('0');
+exigir(($doc['liberar']['permitido'] ?? null) === true && !isset($doc['separar']) && !isset($doc['flag']), 'pendente libera e o flag nao vaza: ' . json_encode(array($doc['liberar'] ?? null, $doc['separar'] ?? null)));
+foreach (array('9', '14', '15', '22') as $flag) {
+    exigir(($documentoPedido($flag)['liberar']['permitido'] ?? null) === true, 'o status ' . $flag . ' libera');
+}
+foreach (array('1', '2', '3', '6', '26') as $flag) {
+    exigir(($documentoPedido($flag)['liberar']['permitido'] ?? null) === false, 'o status ' . $flag . ' nao libera');
+}
+exigir(($documentoPedido('1')['separar']['permitido'] ?? null) === true, 'parado em Imprimir mostra o envio para a separacao');
+exigir(($documentoPedido('0', array(14, 299))['liberar']['motivo'] ?? '') === 'Seu perfil não pode liberar pedido para a expedição.', 'a C029 299 tira a liberacao');
+
+// Separar: o que a impressão autenticada fazia (EST002.php:100 e 130), direto para a Separação.
+$bancoSeparar = static function (string $flag, array $falta = array()): BancoFalso {
+    return (new BancoFalso())
+        ->quando('SELECT T005_Id, T005_Flag_Status', array(array('T005_Id' => '9', 'T005_Flag_Status' => $flag, 'T005_Nome_Status' => 'Imprimir')))
+        ->quando('SELECT DISTINCT D009_Id', array(array('D009_Id' => '50', 'Saldo' => '10')))
+        ->quando('SELECT T006_Id, T006_Quantidade, T006_Quantidade_Estoque', array(
+            array('T006_Id' => '1', 'T006_Quantidade' => '4', 'T006_Quantidade_Estoque' => '0', 'T005_Flag_Notificacao_Estoque' => 'N', 'T006_T005_Id' => '8', 'D006_Flag_Estoque' => 'D', 'T005_Flag_Status' => '0'),
+            array('T006_Id' => '2', 'T006_Quantidade' => '3', 'T006_Quantidade_Estoque' => '3', 'T005_Flag_Notificacao_Estoque' => 'N', 'T006_T005_Id' => '7', 'D006_Flag_Estoque' => 'D', 'T005_Flag_Status' => '3'),
+            array('T006_Id' => '3', 'T006_Quantidade' => '5', 'T006_Quantidade_Estoque' => '0', 'T005_Flag_Notificacao_Estoque' => 'N', 'T006_T005_Id' => '9', 'D006_Flag_Estoque' => 'D', 'T005_Flag_Status' => '1'),
+            array('T006_Id' => '4', 'T006_Quantidade' => '1', 'T006_Quantidade_Estoque' => '1', 'T005_Flag_Notificacao_Estoque' => 'N', 'T006_T005_Id' => '9', 'D006_Flag_Estoque' => 'N', 'T005_Flag_Status' => '1'),
+        ))
+        ->quando('SELECT T006_T005_Id FROM T006', array(array('T006_T005_Id' => '8'), array('T006_T005_Id' => '9')))
+        ->quando('SELECT T006_Id FROM T006', $falta);
+};
+$banco = $bancoSeparar('1');
+[, $separou] = pedirJson('ven', 'crm', 'comando/separar', post: array('chave' => '9'), envio: true, permissoes: array(14), banco: $banco, usuario: 7);
+$sql = implode("\n", $banco->passos);
+exigir(($separou['ok'] ?? false) === true && ($separou['status'] ?? '') === '2', 'imprimir vai para a separacao: ' . json_encode($separou) . $sql);
+exigir(str_contains($sql, "T006_Quantidade_Estoque = '10' WHERE T006_Id = 1") && str_contains($sql, "T005_Flag_Notificacao_Estoque = 'S' WHERE T005_Id = 8"), 'o primeiro item fica com o saldo inteiro e o pedido ganha o aviso: ' . $sql);
+exigir(!str_contains($sql, 'WHERE T006_Id = 2') && str_contains($sql, "T006_Quantidade_Estoque = '3' WHERE T006_Id = 3"), 'o pedido em Emitir NF nao muda, mas consome o saldo: ' . $sql);
+exigir(str_contains($sql, 'T006_Quantidade_Estoque = 0 WHERE T006_Id = 4'), 'o item sem estoque na CFOP zera');
+exigir(str_contains($sql, "CALL T005_Gravar_Totalizacao_4('8')") && str_contains($sql, "CALL T005_Gravar_Totalizacao_4('9')"), 'a totalizacao dos pedidos do produto e refeita');
+exigir(str_contains($sql, "T005_Flag_Status = '2'") && str_contains($sql, "T005_C007_Id_Separou = '7'") && str_contains($sql, "T005_Usuario_Pecas = '7'"), 'o status vai a 2 e quem liberou fica como quem imprimiu');
+exigir(str_contains($sql, 'Enviou para separação') && end($banco->passos) === 'COMMIT', 'o historico registra e confirma');
+
+$banco = $bancoSeparar('1');
+[, $separou] = pedirJson('ven', 'crm', 'comando/separar', post: array('chave' => '9'), envio: true, permissoes: array(14), banco: $banco, hardness: array('C031' => array('desabilitarSeparacao' => 'S')));
+exigir(($separou['status'] ?? '') === '10' && str_contains(implode("\n", $banco->passos), 'Enviou para conferência'), 'sem separacao vai para a conferencia');
+
+$banco = $bancoSeparar('1', array(array('T006_Id' => '3')));
+[, $recusa] = pedirJson('ven', 'crm', 'comando/separar', post: array('chave' => '9'), envio: true, permissoes: array(14), banco: $banco);
+exigir(($recusa['geral'] ?? '') === 'Existem produtos sem estoque. Favor verificar.' && end($banco->passos) === 'ROLLBACK', 'sem estoque recusa e desfaz: ' . json_encode($recusa));
+
+$banco = $bancoSeparar('6');
+[, $ficou] = pedirJson('ven', 'crm', 'comando/separar', post: array('chave' => '9'), envio: true, permissoes: array(14), banco: $banco);
+exigir(($ficou['ok'] ?? false) === true && $banco->passos === array(), 'em analise de credito fica como esta');
+
+$banco = $bancoSeparar('0');
+[, $recusa] = pedirJson('ven', 'crm', 'comando/separar', post: array('chave' => '9'), envio: true, permissoes: array(14), banco: $banco);
+exigir(($recusa['geral'] ?? '') === 'Este pedido ainda não foi liberado para a expedição.' && $banco->passos === array(), 'pendente nao vai para a separacao');
+
+[$status] = pedirJson('ven', 'crm', 'comando/separar', post: array('chave' => '9'), envio: true, permissoes: array(), banco: $bancoSeparar('1'));
+exigir($status === 403, 'sem a C029 14 nao separa');
+
 echo "ok\n";

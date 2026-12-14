@@ -897,6 +897,9 @@
   .tw\:whitespace-nowrap {
     white-space: nowrap;
   }
+  .tw\:whitespace-pre-line {
+    white-space: pre-line;
+  }
   .tw\:text-accent {
     color: var(--tw-color-accent);
   }

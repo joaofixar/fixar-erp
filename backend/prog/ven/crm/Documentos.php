@@ -101,9 +101,40 @@ final class Documentos
             return self::orcamento($banco, $contexto->empresa, $id, $precoBruto, $contexto->configuracao('bloqueioOrcamentoConfirmado') === 'S', $travaPortador);
         }
         if ($tipo === 'pedido') {
-            return self::pedido($banco, $contexto->empresa, $id, $precoBruto, $travaPortador);
+            $documento = self::pedido($banco, $contexto->empresa, $id, $precoBruto, $travaPortador);
+            if (is_array($documento) && isset($documento['tipo'])) {
+                $documento['liberar'] = self::liberar($contexto, (string) ($documento['flag'] ?? ''));
+                // Liberado e parado em Imprimir (a liberação de crédito do Hardness devolve a 1, ou a
+                // separação recusou por estoque): o envio que falta para a Separação.
+                if ((string) ($documento['flag'] ?? '') === '1') {
+                    $documento['separar'] = array('permitido' => true);
+                }
+                unset($documento['flag']);
+            }
+            return $documento;
         }
         return null;
+    }
+
+    public const JA_LIBERADO = 'Este pedido já foi liberado para a expedição.';
+    public const SEM_PERMISSAO_LIBERAR = 'Seu perfil não pode liberar pedido para a expedição.';
+
+    /**
+     * O Liberar para Expedição é o Faturar do ven002 (content.php:141-155): só Pendente (0),
+     * Aprovado (14), Negado (15), Não liberado (9) e o 22 do modelo de expedição 2. O vencido
+     * (26) precisa ser reativado antes. A C029 299 tira o botão de quem a tem.
+     *
+     * @return array{permitido: bool, motivo?: string}
+     */
+    private static function liberar(Contexto $contexto, string $flag): array
+    {
+        if ($contexto->pode(299)) {
+            return array('permitido' => false, 'motivo' => self::SEM_PERMISSAO_LIBERAR);
+        }
+        if (!in_array($flag, array('', '0', '9', '14', '15', '22'), true)) {
+            return array('permitido' => false, 'motivo' => self::JA_LIBERADO);
+        }
+        return array('permitido' => true);
     }
 
     /** @param \Fx\Framework\Banco\Conexao $banco */
@@ -291,6 +322,7 @@ final class Documentos
             'prazoMedio' => $parcelas['prazoMedio'],
             'totais' => self::totais($linha, 'T005'),
             'status' => (string) ($linha['T005_Nome_Status'] ?? ''),
+            'flag' => (string) ($linha['T005_Flag_Status'] ?? ''),
             'alcada' => '',
             'aprovacao' => '',
             'anexos' => 0,

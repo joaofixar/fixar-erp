@@ -4,17 +4,21 @@ import {
   GrupoDeAbas,
   ListaDeAbas,
   PainelDeAba
-} from "./telas-chunk-QZ2PCA64.js";
+} from "./telas-chunk-FSV3XG5R.js";
+import {
+  chamarLegado,
+  textoDoLegado
+} from "./telas-chunk-HS33CJNY.js";
 import {
   Grade,
   Vazio
-} from "./telas-chunk-QE65KPDC.js";
+} from "./telas-chunk-CSPQNJWI.js";
 import "./telas-chunk-NBT6AEI6.js";
 import "./telas-chunk-HZ2HN2F5.js";
 import {
   Janela,
   Procura
-} from "./telas-chunk-GUM4DMY4.js";
+} from "./telas-chunk-WTLZKJM3.js";
 import "./telas-chunk-XOLG7Q67.js";
 import {
   ATALHOS,
@@ -50,7 +54,7 @@ import {
   string,
   useQuery,
   useQueryClient
-} from "./telas-chunk-V7XPAD6M.js";
+} from "./telas-chunk-RJLGWIJ6.js";
 import "./telas-chunk-7CXIVOQO.js";
 import "./telas-chunk-PTGA4RXY.js";
 import {
@@ -370,6 +374,32 @@ function LinhaDoTempo({ eventos }) {
   ] }, evento.quando + evento.quem + evento.texto)) });
 }
 
+// src/desktop/livres/ven/faturar-legado.ts
+function chamar(acao, parametros) {
+  return chamarLegado("/ven/ven002/form_func-ajax/", acao, parametros, "liberar o pedido");
+}
+async function conferirAlcada(pedido) {
+  const r = await chamar("verificaAlcadaNovo", { T005_Id: pedido, acao: "faturar" });
+  if (r.code === true) return { tipo: "liberado" };
+  if (r.code === "erro") return { tipo: "erro", texto: textoDoLegado(r.data) };
+  return { tipo: "analise", codigo: String(r.code), texto: textoDoLegado(r.data) };
+}
+async function faturar(pedido) {
+  const r = await chamar("faturarPedido", { T005_Id: pedido });
+  return { ok: r.code === true, texto: textoDoLegado(r.data) };
+}
+async function desistir(pedido) {
+  await chamar("abortouFaturarPedido", { T005_Id: pedido });
+}
+async function pedirAnalise(pedido, codigo) {
+  const r = await chamar("enviarParaAnalise", { T005_Id: pedido, alcadaUpdate: codigo, acao: "faturar" });
+  return { ok: r.code === true, texto: textoDoLegado(r.data) };
+}
+async function conferirNFe(pedido) {
+  const r = await chamar("validarCamposNFe", { T005_Id: pedido });
+  return { ok: r.code === true, texto: textoDoLegado(r.data) };
+}
+
 // src/desktop/livres/ven/crm.tsx
 var import_jsx_runtime2 = __toESM(require_jsx_runtime(), 1);
 var Vinculo = object({ tipo: _enum(["orcamento", "pedido"]), id: string(), rotulo: string() });
@@ -428,6 +458,10 @@ var Documento = object({
   editarItens: optional(object({ permitido: boolean(), motivo: optional(string()) })),
   gerar: optional(object({ permitido: boolean(), motivo: optional(string()) })),
   aprovar: optional(object({ permitido: boolean(), motivo: optional(string()) })),
+  // Só no pedido: o Liberar para Expedição (o Faturar do ven002) e, se a liberação parou antes
+  // da Separação (status Imprimir), o envio que falta.
+  liberar: optional(object({ permitido: boolean(), motivo: optional(string()) })),
+  separar: optional(object({ permitido: boolean(), motivo: optional(string()) })),
   historico: array(object({ quando: string(), quem: string(), texto: string() })),
   vendedor: string(),
   precoBruto: boolean(),
@@ -917,6 +951,7 @@ function JanelaDoDocumento({
   const [foco, setFoco] = React.useState(null);
   const [anexos, setAnexos] = React.useState(false);
   const [enviando, setEnviando] = React.useState(false);
+  const [pergunta, setPergunta] = React.useState(null);
   const produtoRef = React.useRef(null);
   const cabecalhoSujo = editavel && campos !== null && dados !== void 0 && JSON.stringify(campos) !== JSON.stringify(camposDe(dados));
   const itemSujo = editavelItens && (item.texto !== "" || item.quantidade !== "" || item.preco !== "" || item.id !== "");
@@ -992,6 +1027,78 @@ function JanelaDoDocumento({
     const id = await comando("gerar", {});
     if (id) aoAbrir("pedido", id);
   }
+  async function passo(fazer) {
+    setEnviando(true);
+    try {
+      return await fazer();
+    } catch (erro) {
+      setAviso({ tom: "erro", texto: mensagemDe(erro) });
+      return null;
+    } finally {
+      setEnviando(false);
+    }
+  }
+  async function atualizar() {
+    void guardado.invalidateQueries({ queryKey: GUARDADO.lista(fonte) });
+    await documento.refetch();
+  }
+  async function liberar() {
+    if (!dados || dados.tipo !== "pedido") return;
+    const id = dados.id;
+    setAviso({ tom: "erro", texto: "" });
+    const nfe = await passo(() => conferirNFe(id));
+    if (!nfe) return;
+    if (!nfe.ok) {
+      setAviso({ tom: "erro", texto: nfe.texto });
+      setPergunta({ texto: "A NF-e tem alertas de validação. Continuar mesmo assim?", sim: "Continuar", aoSim: () => void conferirLiberacao(id) });
+      return;
+    }
+    await conferirLiberacao(id);
+  }
+  async function conferirLiberacao(id) {
+    const alcada = await passo(() => conferirAlcada(id));
+    if (!alcada) return;
+    if (alcada.tipo === "erro") {
+      setAviso({ tom: "erro", texto: alcada.texto });
+      return;
+    }
+    if (alcada.tipo === "analise") {
+      setPergunta({ texto: alcada.texto, sim: "Pedir liberação", aoSim: () => void analisar(id, alcada.codigo) });
+      return;
+    }
+    setPergunta({
+      texto: "Liberar o pedido " + id + " para a expedição?",
+      sim: "Liberar",
+      aoSim: () => void efetivar(id),
+      aoNao: () => void desistir(id).catch(() => void 0)
+    });
+  }
+  async function analisar(id, codigo) {
+    const resposta = await passo(() => pedirAnalise(id, codigo));
+    if (!resposta) return;
+    setAviso({ tom: resposta.ok ? "info" : "erro", texto: resposta.texto });
+    await atualizar();
+  }
+  async function efetivar(id) {
+    const faturado = await passo(() => faturar(id));
+    if (!faturado) return;
+    if (!faturado.ok) {
+      setAviso({ tom: "erro", texto: faturado.texto });
+      await atualizar();
+      return;
+    }
+    await separar(faturado.texto);
+  }
+  async function separar(mensagem = "") {
+    const resposta = await passo(() => fonte.comando ? fonte.comando("separar", dados?.id ?? "", {}) : Promise.reject(new Error("A tela não sabe gravar.")));
+    await atualizar();
+    if (!resposta) return;
+    if (!resposta.ok) {
+      setAviso({ tom: "erro", texto: textoDo(resposta) });
+      return;
+    }
+    setAviso({ tom: "info", texto: mensagem !== "" ? mensagem : "Pedido enviado para a separação." });
+  }
   async function enviarItem() {
     if (!dados || !editavelItens) return;
     const post = {
@@ -1030,7 +1137,32 @@ function JanelaDoDocumento({
       alta: true,
       suja,
       aoFechar,
-      rodape: /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)(import_jsx_runtime2.Fragment, { children: [
+      rodape: pergunta ? /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)(import_jsx_runtime2.Fragment, { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { className: "tw:mr-auto tw:font-medium tw:whitespace-pre-line tw:text-atencao", children: pergunta.texto }),
+        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
+          Botao,
+          {
+            onClick: () => {
+              pergunta.aoNao?.();
+              setPergunta(null);
+            },
+            children: "Não"
+          }
+        ),
+        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
+          Botao,
+          {
+            variante: "primario",
+            autoFocus: true,
+            onClick: () => {
+              const sim = pergunta.aoSim;
+              setPergunta(null);
+              sim();
+            },
+            children: pergunta.sim
+          }
+        )
+      ] }) : /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)(import_jsx_runtime2.Fragment, { children: [
         /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Botao, { className: "tw:mr-auto", disabled: !doServidor, motivo: doServidor ? void 0 : AINDA_NAO_GRAVA, onClick: () => setAnexos((atual) => !atual), children: "Anexos " + (dados?.anexos ?? 0) }),
         dados?.aprovar && /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Botao, { disabled: !dados.aprovar.permitido || enviando, motivo: enviando ? "Enviando…" : dados.aprovar.motivo, onClick: () => void comando("aprovar", { tipo: "orcamento" }), children: enviando ? "Enviando…" : "Pedir aprovação" }),
         aberto.tipo === "orcamento" && /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
@@ -1040,6 +1172,16 @@ function JanelaDoDocumento({
             motivo: enviando ? "Gerando o pedido…" : dados?.gerar?.motivo ?? AINDA_NAO_GRAVA,
             onClick: () => void gerarPedido(),
             children: enviando ? "Gerando o pedido…" : "Gerar Pedido"
+          }
+        ),
+        dados?.separar && /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Botao, { disabled: !dados.separar.permitido || enviando || suja, motivo: suja ? "Grave as alterações antes." : dados.separar.motivo, onClick: () => void separar(), children: "Enviar para separação" }),
+        dados?.liberar && /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
+          Botao,
+          {
+            disabled: !dados.liberar.permitido || enviando || suja,
+            motivo: enviando ? "Liberando…" : suja ? "Grave as alterações antes de liberar." : dados.liberar.motivo,
+            onClick: () => void liberar(),
+            children: "Liberar para Expedição"
           }
         ),
         /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Botao, { onClick: aoFechar, children: "Fechar" }),
@@ -1129,7 +1271,7 @@ function Corpo({
       "data-fx-documento": documento.tipo + "-" + (documento.id || "novo"),
       className: "tw:flex tw:min-h-0 tw:min-w-0 tw:flex-1 tw:flex-col tw:gap-3 tw:overflow-hidden",
       children: [
-        aviso.texto !== "" && /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Aviso, { tom: aviso.tom, children: aviso.texto }),
+        aviso.texto !== "" && /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Aviso, { tom: aviso.tom, children: /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { className: "tw:whitespace-pre-line", children: aviso.texto }) }),
         anexos && /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("section", { "aria-label": "Anexos", className: "tw:flex tw:shrink-0 tw:flex-col tw:gap-2 tw:rounded-md tw:border tw:border-line tw:p-2", children: [
           (documento.arquivos ?? []).length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("p", { className: "tw:text-muted", children: "Nenhum anexo." }) : /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("ul", { className: "tw:flex tw:list-none tw:flex-col tw:gap-1 tw:p-0", children: (documento.arquivos ?? []).map((arquivo) => /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("li", { children: /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)(
             "button",

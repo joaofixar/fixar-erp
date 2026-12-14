@@ -23,6 +23,7 @@ import { Vazio } from "../../componentes/Vazio";
 import { cx } from "../../classes";
 import { GUARDADO, Opcoes, mensagemDe, type Fonte, type Gravacao } from "../../tela/contrato";
 import type { PropsDaJanelaLivre } from "../registro";
+import { conferirAlcada, conferirNFe, desistir, faturar, pedirAnalise } from "./faturar-legado";
 
 const Vinculo = z.object({ tipo: z.enum(["orcamento", "pedido"]), id: z.string(), rotulo: z.string() });
 
@@ -81,6 +82,10 @@ const Documento = z.object({
   editarItens: z.optional(z.object({ permitido: z.boolean(), motivo: z.optional(z.string()) })),
   gerar: z.optional(z.object({ permitido: z.boolean(), motivo: z.optional(z.string()) })),
   aprovar: z.optional(z.object({ permitido: z.boolean(), motivo: z.optional(z.string()) })),
+  // Só no pedido: o Liberar para Expedição (o Faturar do ven002) e, se a liberação parou antes
+  // da Separação (status Imprimir), o envio que falta.
+  liberar: z.optional(z.object({ permitido: z.boolean(), motivo: z.optional(z.string()) })),
+  separar: z.optional(z.object({ permitido: z.boolean(), motivo: z.optional(z.string()) })),
   historico: z.array(z.object({ quando: z.string(), quem: z.string(), texto: z.string() })),
   vendedor: z.string(),
   precoBruto: z.boolean(),
@@ -746,6 +751,8 @@ function JanelaDoDocumento({
   const [foco, setFoco] = React.useState<{ id: string; vez: number } | null>(null);
   const [anexos, setAnexos] = React.useState(false);
   const [enviando, setEnviando] = React.useState(false);
+  // A pergunta toma o lugar do rodapé, como a de alteração não gravada da Janela.
+  const [pergunta, setPergunta] = React.useState<{ texto: string; sim: string; aoSim: () => void; aoNao?: () => void } | null>(null);
   const produtoRef = React.useRef<HTMLDivElement>(null);
   const cabecalhoSujo = editavel && campos !== null && dados !== undefined && JSON.stringify(campos) !== JSON.stringify(camposDe(dados));
   const itemSujo = editavelItens && (item.texto !== "" || item.quantidade !== "" || item.preco !== "" || item.id !== "");
@@ -826,6 +833,89 @@ function JanelaDoDocumento({
     if (id) aoAbrir("pedido", id);
   }
 
+  async function passo<T>(fazer: () => Promise<T>): Promise<T | null> {
+    setEnviando(true);
+    try {
+      return await fazer();
+    } catch (erro) {
+      setAviso({ tom: "erro", texto: mensagemDe(erro) });
+      return null;
+    } finally {
+      setEnviando(false);
+    }
+  }
+
+  async function atualizar() {
+    void guardado.invalidateQueries({ queryKey: GUARDADO.lista(fonte) });
+    await documento.refetch();
+  }
+
+  // O caminho do botão Faturar do ven002 (content.php:606-750), pela ponte com o Hardness:
+  // alertas da NF-e, alçada, a pergunta, e o faturamento ou o pedido de análise. Liberado, o
+  // pedido vai direto para a Separação (comando separar), sem a etapa Imprimir.
+  async function liberar() {
+    if (!dados || dados.tipo !== "pedido") return;
+    const id = dados.id;
+    setAviso({ tom: "erro", texto: "" });
+    const nfe = await passo(() => conferirNFe(id));
+    if (!nfe) return;
+    if (!nfe.ok) {
+      setAviso({ tom: "erro", texto: nfe.texto });
+      setPergunta({ texto: "A NF-e tem alertas de validação. Continuar mesmo assim?", sim: "Continuar", aoSim: () => void conferirLiberacao(id) });
+      return;
+    }
+    await conferirLiberacao(id);
+  }
+
+  async function conferirLiberacao(id: string) {
+    const alcada = await passo(() => conferirAlcada(id));
+    if (!alcada) return;
+    if (alcada.tipo === "erro") {
+      setAviso({ tom: "erro", texto: alcada.texto });
+      return;
+    }
+    if (alcada.tipo === "analise") {
+      setPergunta({ texto: alcada.texto, sim: "Pedir liberação", aoSim: () => void analisar(id, alcada.codigo) });
+      return;
+    }
+    setPergunta({
+      texto: "Liberar o pedido " + id + " para a expedição?",
+      sim: "Liberar",
+      aoSim: () => void efetivar(id),
+      aoNao: () => void desistir(id).catch(() => undefined),
+    });
+  }
+
+  async function analisar(id: string, codigo: string) {
+    const resposta = await passo(() => pedirAnalise(id, codigo));
+    if (!resposta) return;
+    setAviso({ tom: resposta.ok ? "info" : "erro", texto: resposta.texto });
+    await atualizar();
+  }
+
+  async function efetivar(id: string) {
+    const faturado = await passo(() => faturar(id));
+    if (!faturado) return;
+    if (!faturado.ok) {
+      setAviso({ tom: "erro", texto: faturado.texto });
+      await atualizar();
+      return;
+    }
+    await separar(faturado.texto);
+  }
+
+  // Pedido em análise de crédito (Financeiro) fica como está: o comando só move quem está em Imprimir.
+  async function separar(mensagem = "") {
+    const resposta = await passo(() => (fonte.comando ? fonte.comando("separar", dados?.id ?? "", {}) : Promise.reject(new Error("A tela não sabe gravar."))));
+    await atualizar();
+    if (!resposta) return;
+    if (!resposta.ok) {
+      setAviso({ tom: "erro", texto: textoDo(resposta) });
+      return;
+    }
+    setAviso({ tom: "info", texto: mensagem !== "" ? mensagem : "Pedido enviado para a separação." });
+  }
+
   async function enviarItem() {
     if (!dados || !editavelItens) return;
     const post: Record<string, string> = {
@@ -867,6 +957,30 @@ function JanelaDoDocumento({
       suja={suja}
       aoFechar={aoFechar}
       rodape={
+        pergunta ? (
+          <>
+            <span className="tw:mr-auto tw:font-medium tw:whitespace-pre-line tw:text-atencao">{pergunta.texto}</span>
+            <Botao
+              onClick={() => {
+                pergunta.aoNao?.();
+                setPergunta(null);
+              }}
+            >
+              Não
+            </Botao>
+            <Botao
+              variante="primario"
+              autoFocus
+              onClick={() => {
+                const sim = pergunta.aoSim;
+                setPergunta(null);
+                sim();
+              }}
+            >
+              {pergunta.sim}
+            </Botao>
+          </>
+        ) : (
         <>
           <Botao className="tw:mr-auto" disabled={!doServidor} motivo={doServidor ? undefined : AINDA_NAO_GRAVA} onClick={() => setAnexos((atual) => !atual)}>
             {"Anexos " + (dados?.anexos ?? 0)}
@@ -885,11 +999,26 @@ function JanelaDoDocumento({
               {enviando ? "Gerando o pedido…" : "Gerar Pedido"}
             </Botao>
           )}
+          {dados?.separar && (
+            <Botao disabled={!dados.separar.permitido || enviando || suja} motivo={suja ? "Grave as alterações antes." : dados.separar.motivo} onClick={() => void separar()}>
+              Enviar para separação
+            </Botao>
+          )}
+          {dados?.liberar && (
+            <Botao
+              disabled={!dados.liberar.permitido || enviando || suja}
+              motivo={enviando ? "Liberando…" : suja ? "Grave as alterações antes de liberar." : dados.liberar.motivo}
+              onClick={() => void liberar()}
+            >
+              Liberar para Expedição
+            </Botao>
+          )}
           <Botao onClick={aoFechar}>Fechar</Botao>
           <Botao variante="primario" atalho={ATALHOS.gravar} disabled={!editavel || enviando} motivo={enviando ? "Gravando…" : editavel ? undefined : motivoGravar} onClick={() => void gravar()}>
             {enviando ? "Gravando…" : "Gravar"}
           </Botao>
         </>
+        )
       }
     >
       {documento.error ? (
@@ -1006,7 +1135,11 @@ function Corpo({
       data-fx-documento={documento.tipo + "-" + (documento.id || "novo")}
       className="tw:flex tw:min-h-0 tw:min-w-0 tw:flex-1 tw:flex-col tw:gap-3 tw:overflow-hidden"
     >
-      {aviso.texto !== "" && <Aviso tom={aviso.tom}>{aviso.texto}</Aviso>}
+      {aviso.texto !== "" && (
+        <Aviso tom={aviso.tom}>
+          <span className="tw:whitespace-pre-line">{aviso.texto}</span>
+        </Aviso>
+      )}
       {anexos && (
         <section aria-label="Anexos" className="tw:flex tw:shrink-0 tw:flex-col tw:gap-2 tw:rounded-md tw:border tw:border-line tw:p-2">
           {(documento.arquivos ?? []).length === 0 ? (

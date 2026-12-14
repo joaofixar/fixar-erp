@@ -135,6 +135,9 @@ test("a lista do crm abre o documento na janela livre, e o vínculo empilha outr
     await pagina.getByRole("button", { name: "Pedido Nº 9" }).click();
     const pedido = pagina.locator("[data-fx-documento='pedido-9']");
     await pedido.waitFor();
+    // O pedido tem o Liberar para Expedição (docs/adr/0036); o mostruário não libera.
+    const liberar = pagina.getByRole("button", { name: "Liberar para Expedição" });
+    assert.ok(await liberar.isVisible() && (await liberar.isDisabled()), "o pedido mostra o Liberar para Expedição desabilitado no mostruário");
 
     // Esc fecha só a janela de cima; a de baixo continua.
     await pagina.keyboard.press("Escape");

@@ -382,6 +382,8 @@ export function crm(): Fonte {
           tipo: "pedido",
           titulo: "Pedido Nº " + achado.id,
           vinculos: [{ tipo: "orcamento", id: achado.orcamento, rotulo: "Orçamento Nº " + achado.orcamento }],
+          // O mostruário não fala com o Hardness: o botão aparece e não libera.
+          liberar: { permitido: false, motivo: "O mostruário não libera pedido." },
         });
       }
       throw new Error("Consulta desconhecida.");
