@@ -1,0 +1,87 @@
+<?php
+
+namespace Fx\Prog\Fin\Receber;
+
+use Fx\Framework\Construtor\Grade as Construtor;
+use Fx\Framework\Contexto;
+use Fx\Framework\Definicao;
+use Fx\Framework\Tela\Parte;
+
+/**
+ * As filas do Contas a Receber: os títulos da T002 (fin001/grid.php, fin001grid01) separados pela
+ * situação. A principal é Em aberto, a ordem de quem cobra: o vencimento mais antigo primeiro.
+ * A situação junta o que o legado mostrava em cor de linha (grid.php:375): reparcelado laranja,
+ * recebido cinza, perdido vermelho, cobrança azul.
+ */
+final class Grade implements Parte
+{
+    /** O que cada fila filtra, além da empresa e do cancelado. */
+    public const FILAS = array(
+        '' => Titulos::ABERTO . " AND IFNULL(T002_Flag_Status, '1') <> '2'",
+        'vencidos' => Titulos::ABERTO . " AND IFNULL(T002_Flag_Status, '1') <> '2' AND T002_Data_Vencimento < CURDATE()",
+        'cobranca' => Titulos::ABERTO . " AND T002_Flag_Status = '3'",
+        'perdidos' => Titulos::ABERTO . " AND T002_Flag_Status = '2'",
+        'recebidos' => Titulos::RECEBIDO,
+        'todos' => '1 = 1',
+    );
+
+    /** A fila de recebidos lê do mais recente; as abertas, do vencimento mais antigo. */
+    private const ORDEM = array(
+        'recebidos' => 'T002_Data_Recebimento DESC, T002_Id DESC',
+        'todos' => 'T002_Data_Vencimento DESC, T002_Id DESC',
+    );
+
+    /** A etiqueta da situação: o que pede ação em vermelho e amarelo, o que fechou em verde. */
+    public const TONS = array(
+        'A vencer' => 'info',
+        'Parcial' => 'atencao',
+        'Vencido' => 'perigo',
+        'Cobrança' => 'atencao',
+        'Perdido' => 'perigo',
+        'Recebido' => 'sucesso',
+        'Reparcelado' => 'apagado',
+    );
+
+    public function definicao(Contexto $contexto): Definicao
+    {
+        return self::daFila($contexto, '');
+    }
+
+    public static function daFila(Contexto $contexto, string $fila): Definicao
+    {
+        $construtor = Construtor::de('T002')
+            ->juntar('left join D024 on D024_Id=T002_D024_Id')
+            ->juntar('left join D027 on D027_Id=T002_D027_Id')
+            ->juntar('left join T007 on T007_Id=T002_T007_Id')
+            ->juntar('left join C007 as Vendedor on Vendedor.C007_Id=T007_C007_Id_Vendedor_Interno')
+            ->onde('T002_C004_Id = ' . $contexto->empresa)
+            ->onde("IFNULL(T002_Flag_Cancelada, 'N') <> 'S'")
+            ->onde(self::FILAS[$fila] ?? '1 = 0');
+        // grid.php:351: o título que virou outro (agrupado, reparcelado) só aparece com a C031 ligada.
+        if ($contexto->configuracao('exibirTitulosReceberAgrupados') !== 'S') {
+            $construtor->onde('(T002_T002_Id_Agrupado <= 0 OR T002_T002_Id_Agrupado IS NULL)');
+        }
+        return $construtor
+            ->ordenar(self::ORDEM[$fila] ?? 'T002_Data_Vencimento ASC, T002_Id ASC')
+            ->coluna('T002_Id', 'Título', array('chavePrimaria' => true, 'tipo' => 'numero', 'estreita' => true))
+            ->coluna('T002_Numero_Duplicata', 'Duplicata', array('estreita' => true))
+            ->coluna('D024_Nome_Fantasia', 'Cliente', array('titulo' => true))
+            ->coluna('T002_Data_Emissao', 'Emissão', array('estreita' => true))
+            ->coluna('T002_Data_Vencimento', 'Vencimento', array('estreita' => true))
+            ->coluna(Titulos::ATRASO . ' as Atraso', 'Atraso', array('tipo' => 'numero', 'estreita' => true))
+            ->coluna('T002_Valor_Total', 'Total', array('tipo' => 'numero', 'estreita' => true, 'colunaCasasDecimais' => 2, 'colunaTotal' => true))
+            ->coluna('T002_Valor_Recebido', 'Recebido', array('tipo' => 'numero', 'estreita' => true, 'colunaCasasDecimais' => 2, 'colunaTotal' => true))
+            ->coluna(Titulos::SALDO . ' as Saldo', 'Saldo', array('tipo' => 'numero', 'estreita' => true, 'colunaCasasDecimais' => 2, 'colunaTotal' => true))
+            ->coluna("NULLIF(T002_Data_Recebimento, '0000-00-00') as Recebimento", 'Recebimento', array('estreita' => true))
+            ->coluna('D027_Portador', 'Portador')
+            ->coluna('Vendedor.C007_Primeiro_Nome as Vendedor', 'Vendedor', array('estreita' => true))
+            ->coluna(Titulos::SITUACAO . ' as Situacao', 'Situação', array('estreita' => true, 'tons' => self::TONS))
+            ->filtro('D024_Nome_Empresa, D024_Nome_Fantasia, D024_Cnpj', 'Cliente')
+            ->filtro('T002_Numero_Duplicata', 'Duplicata')
+            ->filtro('T002_Data_Vencimento', 'Vencimento', 'data')
+            ->filtro('T002_Data_Emissao', 'Emissão', 'data')
+            ->filtro('D027_Portador', 'Portador')
+            ->filtro('Vendedor.C007_Primeiro_Nome', 'Vendedor')
+            ->definicao();
+    }
+}

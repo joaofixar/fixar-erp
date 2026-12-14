@@ -243,6 +243,9 @@
   .tw\:ms-auto {
     margin-inline-start: auto;
   }
+  .tw\:me-auto {
+    margin-inline-end: auto;
+  }
   .tw\:mt-1\.5 {
     margin-top: calc(var(--tw-spacing) * 1.5);
   }
@@ -390,6 +393,9 @@
   }
   .tw\:max-h-\(--available-height\) {
     max-height: var(--available-height);
+  }
+  .tw\:max-h-40 {
+    max-height: calc(var(--tw-spacing) * 40);
   }
   .tw\:max-h-\[70vh\] {
     max-height: 70vh;
@@ -602,6 +608,9 @@
   }
   .tw\:grid-cols-\[minmax\(0\,1fr\)_96px_80px_112px_112px_auto\] {
     grid-template-columns: minmax(0,1fr) 96px 80px 112px 112px auto;
+  }
+  .tw\:grid-cols-\[minmax\(0\,1fr\)_minmax\(0\,1fr\)\] {
+    grid-template-columns: minmax(0,1fr) minmax(0,1fr);
   }
   .tw\:flex-col {
     flex-direction: column;

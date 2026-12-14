@@ -34,7 +34,6 @@ import {
   forgetControlled,
   handlers,
   heardControlled,
-  held,
   heldState,
   isMeasuring,
   liveAttrs,
@@ -53,7 +52,6 @@ import {
   runBindWrites,
   sameSlotState,
   sameValue,
-  select,
   selectedKeys,
   selects,
   standFor,
@@ -152,7 +150,7 @@ var require_react_production = __commonJS({
     assign(pureComponentPrototype, Component.prototype);
     pureComponentPrototype.isPureReactComponent = true;
     var isArrayImpl = Array.isArray;
-    function noop3() {
+    function noop2() {
     }
     var ReactSharedInternals = { H: null, A: null, T: null, S: null };
     var hasOwnProperty = Object.prototype.hasOwnProperty;
@@ -169,7 +167,7 @@ var require_react_production = __commonJS({
     function cloneAndReplaceKey(oldElement, newKey) {
       return ReactElement(oldElement.type, newKey, oldElement.props);
     }
-    function isValidElement3(object2) {
+    function isValidElement2(object2) {
       return "object" === typeof object2 && null !== object2 && object2.$$typeof === REACT_ELEMENT_TYPE;
     }
     function escape(key) {
@@ -189,7 +187,7 @@ var require_react_production = __commonJS({
         case "rejected":
           throw thenable.reason;
         default:
-          switch ("string" === typeof thenable.status ? thenable.then(noop3, noop3) : (thenable.status = "pending", thenable.then(
+          switch ("string" === typeof thenable.status ? thenable.then(noop2, noop2) : (thenable.status = "pending", thenable.then(
             function(fulfilledValue) {
               "pending" === thenable.status && (thenable.status = "fulfilled", thenable.value = fulfilledValue);
             },
@@ -236,7 +234,7 @@ var require_react_production = __commonJS({
       if (invokeCallback)
         return callback = callback(children), invokeCallback = "" === nameSoFar ? "." + getElementKey(children, 0) : nameSoFar, isArrayImpl(callback) ? (escapedPrefix = "", null != invokeCallback && (escapedPrefix = invokeCallback.replace(userProvidedKeyEscapeRegex, "$&/") + "/"), mapIntoArray(callback, array2, escapedPrefix, "", function(c) {
           return c;
-        })) : null != callback && (isValidElement3(callback) && (callback = cloneAndReplaceKey(
+        })) : null != callback && (isValidElement2(callback) && (callback = cloneAndReplaceKey(
           callback,
           escapedPrefix + (null == callback.key || children && children.key === callback.key ? "" : ("" + callback.key).replace(
             userProvidedKeyEscapeRegex,
@@ -327,7 +325,7 @@ var require_react_production = __commonJS({
       try {
         var returnValue = scope(), onStartTransitionFinish = ReactSharedInternals.S;
         null !== onStartTransitionFinish && onStartTransitionFinish(currentTransition, returnValue);
-        "object" === typeof returnValue && null !== returnValue && "function" === typeof returnValue.then && returnValue.then(noop3, reportGlobalError);
+        "object" === typeof returnValue && null !== returnValue && "function" === typeof returnValue.then && returnValue.then(noop2, reportGlobalError);
       } catch (error) {
         reportGlobalError(error);
       } finally {
@@ -365,7 +363,7 @@ var require_react_production = __commonJS({
         }) || [];
       },
       only: function(children) {
-        if (!isValidElement3(children))
+        if (!isValidElement2(children))
           throw Error(
             "React.Children.only expected to receive a single React element child."
           );
@@ -454,7 +452,7 @@ var require_react_production = __commonJS({
     exports.forwardRef = function(render) {
       return { $$typeof: REACT_FORWARD_REF_TYPE, render };
     };
-    exports.isValidElement = isValidElement3;
+    exports.isValidElement = isValidElement2;
     exports.lazy = function(ctor) {
       return {
         $$typeof: REACT_LAZY_TYPE,
@@ -595,7 +593,7 @@ var require_jsx_runtime = __commonJS({
 var require_react_dom_production = __commonJS({
   "node_modules/react-dom/cjs/react-dom.production.js"(exports) {
     "use strict";
-    var React17 = require_react();
+    var React15 = require_react();
     function formatProdErrorMessage(code) {
       var url = "https://react.dev/errors/" + code;
       if (1 < arguments.length) {
@@ -605,21 +603,21 @@ var require_react_dom_production = __commonJS({
       }
       return "Minified React error #" + code + "; visit " + url + " for the full message or use the non-minified dev environment for full errors and additional helpful warnings.";
     }
-    function noop3() {
+    function noop2() {
     }
     var Internals = {
       d: {
-        f: noop3,
+        f: noop2,
         r: function() {
           throw Error(formatProdErrorMessage(522));
         },
-        D: noop3,
-        C: noop3,
-        L: noop3,
-        m: noop3,
-        X: noop3,
-        S: noop3,
-        M: noop3
+        D: noop2,
+        C: noop2,
+        L: noop2,
+        m: noop2,
+        X: noop2,
+        S: noop2,
+        M: noop2
       },
       p: 0,
       findDOMNode: null
@@ -637,11 +635,11 @@ var require_react_dom_production = __commonJS({
         implementation
       };
     }
-    var ReactSharedInternals = React17.__CLIENT_INTERNALS_DO_NOT_USE_OR_WARN_USERS_THEY_CANNOT_UPGRADE;
-    function getCrossOriginStringAs(as, input2) {
+    var ReactSharedInternals = React15.__CLIENT_INTERNALS_DO_NOT_USE_OR_WARN_USERS_THEY_CANNOT_UPGRADE;
+    function getCrossOriginStringAs(as, input) {
       if ("font" === as) return "";
-      if ("string" === typeof input2)
-        return "use-credentials" === input2 ? input2 : "";
+      if ("string" === typeof input)
+        return "use-credentials" === input ? input : "";
     }
     exports.__DOM_INTERNALS_DO_NOT_USE_OR_WARN_USERS_THEY_CANNOT_UPGRADE = Internals;
     exports.browser = function(reason) {
@@ -944,8 +942,8 @@ function systemSetTimeoutZero(callback) {
 var isServer = typeof window === "undefined" || "Deno" in globalThis;
 function noop() {
 }
-function functionalUpdate(updater, input2) {
-  return typeof updater === "function" ? updater(input2) : updater;
+function functionalUpdate(updater, input) {
+  return typeof updater === "function" ? updater(input) : updater;
 }
 function isValidTimeout(value) {
   return typeof value === "number" && value >= 0 && value !== Infinity;
@@ -3436,8 +3434,8 @@ var QueryClient = (_a9 = class {
     if (defaultedOptions.retry === void 0) defaultedOptions.retry = false;
     const query = __privateGet(this, _queryCache).build(this, defaultedOptions);
     const queryData = query.isStaleByTime(resolveQueryValue(defaultedOptions.staleTime, query)) ? await query.fetch(defaultedOptions) : query.state.data;
-    const select2 = defaultedOptions.select;
-    if (select2) return select2(queryData);
+    const select = defaultedOptions.select;
+    if (select) return select(queryData);
     return queryData;
   }
   /**
@@ -4188,9 +4186,9 @@ function shouldLoadOnMount(query, options) {
 function shouldFetchOnMount(query, options) {
   return shouldLoadOnMount(query, options) || query.state.data !== void 0 && shouldFetchOn(query, options, options.refetchOnMount);
 }
-function shouldFetchOn(query, options, field2) {
+function shouldFetchOn(query, options, field) {
   if (resolveQueryValue(options.enabled, query) !== false && resolveQueryValue(options.staleTime, query) !== "static") {
-    const value = resolveQueryValue(field2, query);
+    const value = resolveQueryValue(field, query);
     return value === "always" || value !== false && isStale(query, options);
   }
   return false;
@@ -8812,10 +8810,10 @@ function createPopupLayer(options) {
         bound = void 0;
         if (shown?.el === el) {
           const active2 = activeElement();
-          const held3 = store.get().open && behavior.movesFocus && !quiet && (!active2 || active2 === el.ownerDocument.body || composedContains(el, active2));
+          const held2 = store.get().open && behavior.movesFocus && !quiet && (!active2 || active2 === el.ownerDocument.body || composedContains(el, active2));
           const from = upstream;
           hide4();
-          if (held3) {
+          if (held2) {
             const range = caret;
             caret = void 0;
             queueMicrotask(() => {
@@ -9152,11 +9150,11 @@ function createValueSelection(config2) {
       if (restoring2 !== request) {
         return;
       }
-      const held3 = store.get().value;
-      if (!sameValue(held3, value)) {
+      const held2 = store.get().value;
+      if (!sameValue(held2, value)) {
         return stopRestoring();
       }
-      restoring2 = { value: held3, keys: waiting };
+      restoring2 = { value: held2, keys: waiting };
       stopWaiting = store.subscribe(fillArrived);
     },
     stopRestoring,
@@ -9186,7 +9184,7 @@ function createComboboxKeyboard({
 }) {
   function onInputKeyDown(event) {
     const { open } = store.get();
-    const input2 = event.target;
+    const input = event.target;
     if (event.altKey && event.key === "ArrowDown" && !open) {
       event.preventDefault();
       show({ event, by: "keyboard" });
@@ -9216,14 +9214,14 @@ function createComboboxKeyboard({
         }
         return;
       case "Backspace":
-        if (store.get().multiple && input2.value === "" && input2.selectionStart === 0 && selection.values().length) {
+        if (store.get().multiple && input.value === "" && input.selectionStart === 0 && selection.values().length) {
           event.preventDefault();
           remove(selection.values().at(-1), event);
         }
         return;
       case "ArrowLeft":
       case "ArrowRight":
-        return focusLastChip(event, input2);
+        return focusLastChip(event, input);
     }
   }
   function moveHighlight(event, step, open) {
@@ -9271,9 +9269,9 @@ function createComboboxKeyboard({
       focusInput
     });
   }
-  function focusLastChip(event, input2) {
-    const back = event.key === "ArrowLeft" !== isRTL(input2);
-    if (!back || input2.selectionStart !== 0 || input2.selectionEnd !== 0) {
+  function focusLastChip(event, input) {
+    const back = event.key === "ArrowLeft" !== isRTL(input);
+    if (!back || input.selectionStart !== 0 || input.selectionEnd !== 0) {
       return;
     }
     const last = chips().at(-1);
@@ -9286,7 +9284,7 @@ function createComboboxKeyboard({
   function onChipKeyDown(event, el, value) {
     const list = chips();
     const index = list.indexOf(el);
-    const input2 = inputElement();
+    const input = inputElement();
     switch (event.key) {
       case "ArrowLeft":
       case "ArrowRight": {
@@ -9296,7 +9294,7 @@ function createComboboxKeyboard({
         if (next) {
           next.focus();
         } else if (!previous) {
-          input2?.focus();
+          input?.focus();
         }
         return;
       }
@@ -9305,12 +9303,12 @@ function createComboboxKeyboard({
         event.preventDefault();
         const neighbour = list[index - 1] ?? list[index + 1];
         remove(value, event);
-        (neighbour ?? input2)?.focus();
+        (neighbour ?? input)?.focus();
         return;
       }
       case "Escape":
         event.preventDefault();
-        input2?.focus();
+        input?.focus();
         return;
     }
   }
@@ -9343,10 +9341,10 @@ function later(store, edit) {
     store.set(draft);
   });
 }
-function keyWhileBound(store, field2, key) {
+function keyWhileBound(store, field, key) {
   const edit = (change) => later(store, (draft) => {
-    draft[field2] = change(
-      draft[field2] ?? store.get()[field2]
+    draft[field] = change(
+      draft[field] ?? store.get()[field]
     );
   });
   let bound = true;
@@ -9615,16 +9613,16 @@ var callbackName = (key, kind) => `on${capitalized(key)}${kind}`;
 var watchers = {};
 var earlier = /* @__PURE__ */ new Set();
 var watchLater = /* @__PURE__ */ new WeakMap();
-function watchWhileKept(instance, parts3, definition, options) {
+function watchWhileKept(instance, parts2, definition, options) {
   whenKept(() => {
     let unwatch;
     let waiting;
     let entry;
     if (watchers.add) {
-      unwatch = watchers.add(instance, parts3, definition, options);
+      unwatch = watchers.add(instance, parts2, definition, options);
     } else if (typeof document !== "undefined") {
       earlier.add(waiting = new WeakRef(instance));
-      entry = { parts: parts3, definition, options };
+      entry = { parts: parts2, definition, options };
       watchLater.set(instance, entry);
       if (earlier.size % 1e3 === 0) {
         for (const old of earlier) {
@@ -11213,8 +11211,8 @@ function createRovingFocus(context, options) {
       focusable: isFocusable(part),
       preferred: preferred(part)
     }));
-    const held3 = remember ? remembered : list.find(({ el }) => el === holder)?.part.key ?? null;
-    return rovingStop(candidates2, held3);
+    const held2 = remember ? remembered : list.find(({ el }) => el === holder)?.part.key ?? null;
+    return rovingStop(candidates2, held2);
   }
   function check() {
     const stop2 = stopFor();
@@ -12071,10 +12069,10 @@ function createPresentation(store, layer, setting, fallback, dismissal) {
 var sheetSnapPoints = [0.5, 1];
 function bindSheetInput(el, link) {
   const { store } = link;
-  if (held2.get(store) && store.get().presentation === "sheet" && sourceOf() !== "touch") {
+  if (held.get(store) && store.get().presentation === "sheet" && sourceOf() !== "touch") {
     queueMicrotask(() => el.isConnected && el.focus({ preventScroll: true }));
   }
-  held2.delete(store);
+  held.delete(store);
   const offs = [
     on(
       el,
@@ -12088,17 +12086,17 @@ function bindSheetInput(el, link) {
       },
       { passive: false }
     ),
-    on(el, "focus", () => held2.set(store, true)),
-    on(el, "blur", (event) => event.relatedTarget && held2.set(store, false))
+    on(el, "focus", () => held.set(store, true)),
+    on(el, "blur", (event) => event.relatedTarget && held.set(store, false))
   ];
   return () => {
     offs.forEach((off) => off());
     if (el.ownerDocument.activeElement === el) {
-      held2.set(store, true);
+      held.set(store, true);
     }
   };
 }
-var held2 = /* @__PURE__ */ new WeakMap();
+var held = /* @__PURE__ */ new WeakMap();
 
 // node_modules/@ui-sdk/core/dist/foundation/popups/popup-presets.js
 function sheetPresentation(core, dismissal) {
@@ -12157,9 +12155,9 @@ var datePickerPreset = {
 
 // node_modules/@ui-sdk/core/dist/foundation/kernel/early-text.js
 var early2;
-function takeEarlyText(input2) {
-  const text = early2?.get(input2);
-  early2?.delete(input2);
+function takeEarlyText(input) {
+  const text = early2?.get(input);
+  early2?.delete(input);
   return text;
 }
 
@@ -12325,34 +12323,34 @@ function onValidityChange(listener) {
   };
 }
 var heldMessages = /* @__PURE__ */ new WeakMap();
-function setComponentValidity(el, message2, flag) {
-  const held3 = heldMessages.get(el);
-  if ((held3?.message ?? "") === message2 && held3?.flag === flag) {
+function setComponentValidity(el, message, flag) {
+  const held2 = heldMessages.get(el);
+  if ((held2?.message ?? "") === message && held2?.flag === flag) {
     return;
   }
-  if (message2) {
-    if (held3) {
-      held3.message = message2;
-      held3.flag = flag;
+  if (message) {
+    if (held2) {
+      held2.message = message;
+      held2.flag = flag;
     } else {
       heldMessages.set(el, {
-        message: message2,
+        message,
         app: el.validity.customError ? el.validationMessage : "",
         flag
       });
     }
-    el.setCustomValidity(message2);
+    el.setCustomValidity(message);
   } else {
     heldMessages.delete(el);
-    if (!el.willValidate || el.validationMessage === held3.message) {
-      el.setCustomValidity(held3.app);
+    if (!el.willValidate || el.validationMessage === held2.message) {
+      el.setCustomValidity(held2.app);
     }
   }
   validityChanged(el);
 }
 function componentFlagOf(el) {
-  const held3 = heldMessages.get(el);
-  return held3 && el.validationMessage === held3.message ? held3.flag : void 0;
+  const held2 = heldMessages.get(el);
+  return held2 && el.validationMessage === held2.message ? held2.flag : void 0;
 }
 function dispatchChange(el, types = ["input", "change"]) {
   if (!el || writingFromScript(el)) {
@@ -12372,8 +12370,8 @@ function dispatchChange(el, types = ["input", "change"]) {
 }
 var hiddenInputStyle = "position:absolute;width:1px;height:1px;margin:-1px;padding:0;border:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap;opacity:0;pointer-events:none";
 var documentResets = /* @__PURE__ */ new WeakMap();
-function watchDocumentReset(input2, run) {
-  const doc = pageDocument(input2);
+function watchDocumentReset(input, run) {
+  const doc = pageDocument(input);
   let watcher = documentResets.get(doc);
   if (!watcher) {
     const entries = /* @__PURE__ */ new Set();
@@ -12388,7 +12386,7 @@ function watchDocumentReset(input2, run) {
     watcher = { entries, listen: listen3 };
     documentResets.set(doc, watcher);
   }
-  const entry = { input: input2, run };
+  const entry = { input, run };
   watcher.entries.add(entry);
   return () => {
     watcher.entries.delete(entry);
@@ -12398,17 +12396,17 @@ function watchDocumentReset(input2, run) {
     }
   };
 }
-function associate(input2, options) {
-  const unwatchReset = watchDocumentReset(input2, () => {
+function associate(input, options) {
+  const unwatchReset = watchDocumentReset(input, () => {
     options.reset();
     options.write();
   });
   const onFocus = () => options.focus();
-  input2.addEventListener("focus", onFocus);
-  const unwatchFieldsets = watchFieldsets(input2, options.disabled);
+  input.addEventListener("focus", onFocus);
+  const unwatchFieldsets = watchFieldsets(input, options.disabled);
   return () => {
     unwatchReset();
-    input2.removeEventListener("focus", onFocus);
+    input.removeEventListener("focus", onFocus);
     unwatchFieldsets();
   };
 }
@@ -12471,21 +12469,21 @@ function watchFieldsets(el, onChange) {
 var isDisabled = (state) => state.disabled || state.formDisabled;
 var watchFormDisabled = (el, store) => watchFieldsets(el, (formDisabled) => store.set({ formDisabled }));
 var isDisabledElement = (el) => el.matches(":disabled") || el.getAttribute("aria-disabled") === "true";
-function bindValueInput(input2, options) {
-  const write = () => writeValue(input2, options.value());
+function bindValueInput(input, options) {
+  const write = () => writeValue(input, options.value());
   write();
   const onChange = (event) => {
-    if (!trusted(event) || input2.value === options.value()) {
+    if (!trusted(event) || input.value === options.value()) {
       return;
     }
-    options.autofill?.(input2.value);
+    options.autofill?.(input.value);
     write();
   };
-  input2.addEventListener("change", onChange);
+  input.addEventListener("change", onChange);
   const cleanups = [
     options.subscribe(write),
-    associate(input2, { ...options, write }),
-    () => input2.removeEventListener("change", onChange)
+    associate(input, { ...options, write }),
+    () => input.removeEventListener("change", onChange)
   ];
   return () => cleanups.forEach((cleanup) => cleanup());
 }
@@ -12557,9 +12555,9 @@ function labelledBy(el, findLabels, watch = el) {
   watch.addEventListener("focusin", update);
   return () => watch.removeEventListener("focusin", update);
 }
-function takeTypedText(input2, shown, take) {
-  const typed = () => input2.value !== input2.defaultValue && !shown().includes(input2.value);
-  const text = takeEarlyText(input2);
+function takeTypedText(input, shown, take) {
+  const typed = () => input.value !== input.defaultValue && !shown().includes(input.value);
+  const text = takeEarlyText(input);
   if (typed()) {
     take();
     return;
@@ -12568,8 +12566,8 @@ function takeTypedText(input2, shown, take) {
     return;
   }
   queueMicrotask(() => {
-    if (input2.isConnected && !typed()) {
-      input2.value = text;
+    if (input.isConnected && !typed()) {
+      input.value = text;
       if (typed()) {
         take();
       }
@@ -12653,7 +12651,7 @@ function stashContent(el, shown, subscribe2) {
     }
   };
 }
-function warnIfUnnamed(el, message2, from, named2 = () => false) {
+function warnIfUnnamed(el, message, from, named2 = () => false) {
   if (!isBrowser) {
     return;
   }
@@ -12661,7 +12659,7 @@ function warnIfUnnamed(el, message2, from, named2 = () => false) {
     if (!el.isConnected || named2() || el.getAttribute("aria-labelledby") || el.getAttribute("aria-label") || labelsOf2(el).length) {
       return;
     }
-    warn(message2, from);
+    warn(message, from);
   }, 300);
 }
 function positionAttrs(index, listbox) {
@@ -13003,9 +13001,9 @@ function announceResults({
       waiting = false;
       return;
     }
-    const message2 = (announcement() ?? describeList)(change);
-    if (message2) {
-      announce(message2);
+    const message = (announcement() ?? describeList)(change);
+    if (message) {
+      announce(message);
     }
     waiting = change.loading;
   };
@@ -13183,10 +13181,10 @@ function itemIconPart(placement2) {
 var hangul = /[\u1100-\u11ff\u3130-\u318f\uac00-\ud7af]/;
 function composingInput(store, event, filterText) {
   const composing = !!event && isComposing(event) && !isAndroid() && !hangul.test(event.data ?? "");
-  const held3 = store.get().composingFrom !== null;
-  if (composing && !held3) {
+  const held2 = store.get().composingFrom !== null;
+  if (composing && !held2) {
     store.set({ composingFrom: filterText() });
-  } else if (!composing && held3) {
+  } else if (!composing && held2) {
     store.set({ composingFrom: null });
   }
   return composing;
@@ -13284,9 +13282,9 @@ function syncComboboxState(options) {
   };
 }
 function announceRemoved(label, announcement) {
-  const message2 = (announcement ?? describeList)({ type: "removed", label });
-  if (message2) {
-    announce(message2);
+  const message = (announcement ?? describeList)({ type: "removed", label });
+  if (message) {
+    announce(message);
   }
 }
 function comboboxApiBody(context) {
@@ -13448,9 +13446,9 @@ function comboboxApiBody(context) {
       close(_, close) {
         const inList = store.get().focusInList && !!contentElement()?.contains(document.activeElement);
         close();
-        const input2 = inputElement();
-        if (inList && input2 && !store.get().open) {
-          restoreFocus(input2);
+        const input = inputElement();
+        if (inList && input && !store.get().open) {
+          restoreFocus(input);
         }
       }
     })
@@ -13700,7 +13698,7 @@ function comboboxApiBody(context) {
     if (!editable()) {
       return;
     }
-    const input2 = inputElement();
+    const input = inputElement();
     if (store.get().composingFrom === null) {
       emptyBeforeComposition = !store.get().query.trim();
     }
@@ -13710,8 +13708,8 @@ function comboboxApiBody(context) {
       event,
       dirty: true,
       composing
-    }) && input2 && input2.value !== store.get().query) {
-      input2.value = store.get().query;
+    }) && input && input.value !== store.get().query) {
+      input.value = store.get().query;
     }
     const selected = selection.values()[0];
     if (!state.multiple && text === "" && selected !== void 0 && setValue(null, { reason: "input-change", event })) {
@@ -14040,8 +14038,8 @@ var comboboxApi = comboboxApiBody;
 // node_modules/@ui-sdk/core/dist/foundation/focus/press-keeps-focus.js
 var fields = 'input, textarea, select, [contenteditable]:not([contenteditable="false"])';
 function holdFocus(event, { el }) {
-  const field2 = event.target.closest(fields);
-  if (field2 && !field2.contains(el ?? null)) {
+  const field = event.target.closest(fields);
+  if (field && !field.contains(el ?? null)) {
     return;
   }
   event.preventDefault();
@@ -14592,7 +14590,7 @@ var comboboxSlots = (slot) => ({
           () => api.internal.selection.needsItems(api.internal.hasValueIcon()) && api.internal.prepare()
         );
       }
-      const input2 = el;
+      const input = el;
       let shown;
       const write = () => {
         const { query } = store.get();
@@ -14600,14 +14598,14 @@ var comboboxSlots = (slot) => ({
           return;
         }
         shown = query;
-        if (input2.value !== query) {
-          input2.value = query;
+        if (input.value !== query) {
+          input.value = query;
         }
       };
       takeTypedText(
-        input2,
+        input,
         () => [store.get().query],
-        () => api.internal.typed(input2.value, void 0, input2.matches(":focus"))
+        () => api.internal.typed(input.value, void 0, input.matches(":focus"))
       );
       write();
       if (dev) {
@@ -15085,8 +15083,8 @@ function bindPartShortcut(keys, handler, options, onProps2, store) {
   };
 }
 function shortcutOf(context, slot, el, { beside = false } = {}) {
-  const parts3 = "parts" in context ? context : { parts: () => partsOf(context) };
-  const owner = elements(parts3, slot).find(
+  const parts2 = "parts" in context ? context : { parts: () => partsOf(context) };
+  const owner = elements(parts2, slot).find(
     (entry) => entry.el.contains(el) || beside && !!el.parentElement?.contains(entry.el)
   );
   return owner?.props?.shortcut;
@@ -15302,9 +15300,9 @@ function createSelectKeyboard({
       if (!opening) {
         return;
       }
-      const held3 = up.timeStamp - event.timeStamp >= HOLD_MS;
+      const held2 = up.timeStamp - event.timeStamp >= HOLD_MS;
       const moved = Math.hypot(up.clientX - start.x, up.clientY - start.y) > DRAG_PX;
-      if (!held3 && !moved || composedContains(trigger, target)) {
+      if (!held2 && !moved || composedContains(trigger, target)) {
         return;
       }
       const option = composedClosest(target, '[role="option"]');
@@ -15326,11 +15324,11 @@ function createSelectKeyboard({
     }
   };
 }
-function selectStep(event, { field: field2 }) {
-  if (event.key === "PageUp" || !field2 && event.key === "Home") {
+function selectStep(event, { field }) {
+  if (event.key === "PageUp" || !field && event.key === "Home") {
     return "first";
   }
-  if (event.key === "PageDown" || !field2 && event.key === "End") {
+  if (event.key === "PageDown" || !field && event.key === "End") {
     return "last";
   }
   return listStep(event, { apple: isApple() });
@@ -16234,11 +16232,11 @@ var selectSlots = (slot) => ({
     },
     bind(el, { api, id, store }) {
       store.set({ searchable: true });
-      const input2 = el;
+      const input = el;
       let typing = false;
       const write = () => {
-        if (!typing && input2.value !== store.get().query) {
-          input2.value = store.get().query;
+        if (!typing && input.value !== store.get().query) {
+          input.value = store.get().query;
         }
       };
       const onInput = () => {
@@ -16247,7 +16245,7 @@ var selectSlots = (slot) => ({
           typing = false;
         });
       };
-      input2.addEventListener("input", onInput, { capture: true });
+      input.addEventListener("input", onInput, { capture: true });
       write();
       if (dev) {
         warnIfUnnamed(
@@ -16262,7 +16260,7 @@ var selectSlots = (slot) => ({
       const unsubscribe = store.subscribe(write);
       return () => {
         unsubscribe();
-        input2.removeEventListener("input", onInput, { capture: true });
+        input.removeEventListener("input", onInput, { capture: true });
         queueMicrotask(
           () => !api.internal.searchElement() && store.set({ searchable: false })
         );
@@ -16476,7 +16474,7 @@ function definePrimitive(definition) {
       keyed: /* @__PURE__ */ new Map(),
       rank: 0
     };
-    const { parts: parts3 } = owner;
+    const { parts: parts2 } = owner;
     function keyOf(props = {}) {
       return props.id ?? (props.value == null ? "" : String(props.value));
     }
@@ -16519,7 +16517,7 @@ function definePrimitive(definition) {
         }
         return;
       }
-      const el = parts3.get(`${slot}:${key}`)?.el;
+      const el = parts2.get(`${slot}:${key}`)?.el;
       return el?.isConnected ? el : void 0;
     }
     const context = {
@@ -16539,7 +16537,7 @@ function definePrimitive(definition) {
       element,
       props: (slot, key = "") => {
         const shown = viewedParts?.[slot];
-        return shown && keyOf(shown) === key ? shown : parts3.get(`${slot}:${key}`)?.props;
+        return shown && keyOf(shown) === key ? shown : parts2.get(`${slot}:${key}`)?.props;
       }
     };
     let api = void 0;
@@ -16625,9 +16623,9 @@ function definePrimitive(definition) {
         }
       },
       setOptions(next) {
-        const held3 = heldState(store);
+        const held2 = heldState(store);
         const arriving = next.id === id ? next : { ...next, id };
-        const shown = dev && following2 ? syncFrom(arriving, held3) : void 0;
+        const shown = dev && following2 ? syncFrom(arriving, held2) : void 0;
         options = arriving;
         if (dev) {
           checkControlled(from, controlled2, options, paired);
@@ -16635,9 +16633,9 @@ function definePrimitive(definition) {
         if (owner.sleeping && !definition.asleep(options)) {
           wake();
         }
-        const synced = syncFrom(options, held3);
+        const synced = syncFrom(options, held2);
         if (dev && shown) {
-          const torn = tornKeys(shown, synced, held3);
+          const torn = tornKeys(shown, synced, held2);
           if (torn.length) {
             emit({ type: "relay", ...from, keys: torn });
           }
@@ -16650,7 +16648,7 @@ function definePrimitive(definition) {
               source = listener(options, synced) ?? source;
             }
           }
-          const landing = heldState(store) === held3 ? synced : syncFrom(options, heldState(store));
+          const landing = heldState(store) === held2 ? synced : syncFrom(options, heldState(store));
           if (landing) {
             withSource(source, () => store.set(landing, true));
           }
@@ -16721,7 +16719,7 @@ function definePrimitive(definition) {
       }
     };
     standFor(instance, store);
-    watchWhileKept(instance, parts3, definition, context.options);
+    watchWhileKept(instance, parts2, definition, context.options);
     if (dev) {
       emit({ type: "instance", action: "create", ...from, controlled: controlled2 });
     }
@@ -16734,10 +16732,10 @@ function definePrimitive(definition) {
     slots
   });
 }
-function tornKeys(shown, landed, held3) {
+function tornKeys(shown, landed, held2) {
   const before = shown;
   const after = landed ?? {};
-  const base = held3;
+  const base = held2;
   const keys = /* @__PURE__ */ new Set([...Object.keys(before), ...Object.keys(after)]);
   return [...keys].filter(
     (key) => !sameValue(
@@ -17873,13 +17871,13 @@ var heldRefs = /* @__PURE__ */ new WeakMap();
 var renderedProps = /* @__PURE__ */ new WeakMap();
 var propsBeforeBind = /* @__PURE__ */ new WeakMap();
 function heldRef(part) {
-  let held3 = heldRefs.get(part);
-  if (held3) {
-    return held3;
+  let held2 = heldRefs.get(part);
+  if (held2) {
+    return held2;
   }
   const bindTo = ref(part, host);
   let releasing = false;
-  held3 = (el) => {
+  held2 = (el) => {
     releasing = !el;
     if (el) {
       const props = renderedProps.get(part);
@@ -17897,8 +17895,8 @@ function heldRef(part) {
       }
     });
   };
-  heldRefs.set(part, held3);
-  return held3;
+  heldRefs.set(part, held2);
+  return held2;
 }
 var cachedReactHandlers = /* @__PURE__ */ new WeakMap();
 function reactHandlersOf(part) {
@@ -18322,7 +18320,7 @@ function createParts(primitive, tags) {
     }
   }
   const name = pascal(primitive.name ?? "");
-  const parts3 = {};
+  const parts2 = {};
   const rootOwn = schema.slots.root ?? {};
   const hasRootOwn = Object.keys(rootOwn).length > 0;
   function Root(props) {
@@ -18338,7 +18336,7 @@ function createParts(primitive, tags) {
     return /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(HandleScope, { handle, children: props.children });
   }
   Root.displayName = name;
-  parts3.Root = Root;
+  parts2.Root = Root;
   for (const [slot, tag] of Object.entries(tags)) {
     if (slot === "root") {
       continue;
@@ -18404,9 +18402,9 @@ function createParts(primitive, tags) {
       );
     };
     Part.displayName = name + pascal(slot);
-    parts3[pascal(slot)] = Part;
+    parts2[pascal(slot)] = Part;
   }
-  return parts3;
+  return parts2;
 }
 
 // node_modules/@ui-sdk/react/dist/button.js
@@ -19240,2253 +19238,6 @@ function Botao({ variante = "padrao", atalho, motivo, className, children, disab
   ] });
 }
 
-// node_modules/@maskito/core/index.esm.js
-function getContentEditableSelection(element) {
-  const { anchorOffset = 0, focusOffset = 0 } = element.ownerDocument.getSelection() || {};
-  const from = Math.min(anchorOffset, focusOffset);
-  const to = Math.max(anchorOffset, focusOffset);
-  return [from, to];
-}
-function setContentEditableSelection(element, [from, to]) {
-  const document2 = element.ownerDocument;
-  const range = document2.createRange();
-  range.setStart(element.firstChild || element, Math.min(from, element.textContent?.length ?? 0));
-  range.setEnd(element.lastChild || element, Math.min(to, element.textContent?.length ?? 0));
-  const selection = document2.getSelection();
-  if (selection) {
-    selection.removeAllRanges();
-    selection.addRange(range);
-  }
-}
-var ContentEditableAdapter = class {
-  constructor(element) {
-    this.element = element;
-    this.maxLength = Infinity;
-  }
-  get value() {
-    return this.element.innerText.replace(/\n\n$/, "\n");
-  }
-  set value(value) {
-    this.element.innerHTML = value.replace(/\n$/, "\n\n");
-  }
-  get selectionStart() {
-    return getContentEditableSelection(this.element)[0];
-  }
-  get selectionEnd() {
-    return getContentEditableSelection(this.element)[1];
-  }
-  setSelectionRange(from, to) {
-    setContentEditableSelection(this.element, [from ?? 0, to ?? 0]);
-  }
-  select() {
-    this.setSelectionRange(0, this.value.length);
-  }
-};
-function maskitoAdaptContentEditable(element) {
-  const adapter = new ContentEditableAdapter(element);
-  return new Proxy(element, {
-    get(target, prop) {
-      if (prop in adapter) {
-        return adapter[prop];
-      }
-      const nativeProperty = target[prop];
-      return typeof nativeProperty === "function" ? nativeProperty.bind(target) : nativeProperty;
-    },
-    set(target, prop, val, receiver) {
-      return Reflect.set(prop in adapter ? adapter : target, prop, val, receiver);
-    }
-  });
-}
-var MASKITO_DEFAULT_ELEMENT_PREDICATE = (e) => e.isContentEditable ? maskitoAdaptContentEditable(e) : e.querySelector("input,textarea") || e;
-var MASKITO_DEFAULT_OPTIONS = {
-  mask: /^.*$/,
-  preprocessors: [],
-  postprocessors: [],
-  plugins: [],
-  overwriteMode: "shift"
-};
-var MaskHistory = class {
-  constructor() {
-    this.now = null;
-    this.past = [];
-    this.future = [];
-  }
-  undo() {
-    const state = this.past.pop();
-    if (state && this.now) {
-      this.future.push(this.now);
-      this.updateElement(state, "historyUndo");
-    }
-  }
-  redo() {
-    const state = this.future.pop();
-    if (state && this.now) {
-      this.past.push(this.now);
-      this.updateElement(state, "historyRedo");
-    }
-  }
-  updateHistory(state) {
-    if (!this.now) {
-      this.now = state;
-      return;
-    }
-    const isValueChanged = this.now.value !== state.value;
-    const isSelectionChanged = this.now.selection.some((item, index) => item !== state.selection[index]);
-    if (!isValueChanged && !isSelectionChanged) {
-      return;
-    }
-    if (isValueChanged) {
-      this.past.push(this.now);
-      this.future = [];
-    }
-    this.now = state;
-  }
-  updateElement(state, inputType) {
-    this.now = state;
-    this.updateElementState(state, { inputType, data: null });
-  }
-};
-function areElementValuesEqual(sampleState, ...states) {
-  return states.every(({ value }) => value === sampleState.value);
-}
-function areElementStatesEqual(sampleState, ...states) {
-  return states.every(({ value, selection }) => value === sampleState.value && selection[0] === sampleState.selection[0] && selection[1] === sampleState.selection[1]);
-}
-function applyOverwriteMode({ value, selection }, newCharacters, mode) {
-  const [from, to] = selection;
-  const computedMode = typeof mode === "function" ? mode({ value, selection }) : mode;
-  return {
-    value,
-    selection: computedMode === "replace" ? [from, Math.max(from + newCharacters.length, to)] : [from, to]
-  };
-}
-function isFixedCharacter(char) {
-  return typeof char === "string";
-}
-function getLeadingFixedCharacters(mask, validatedValuePart, newCharacter, initialElementState) {
-  let leadingFixedCharacters = "";
-  for (let i = validatedValuePart.length; i < mask.length; i++) {
-    const charConstraint = mask[i] || "";
-    const isInitiallyExisted = initialElementState?.value[i] === charConstraint;
-    if (!isFixedCharacter(charConstraint) || charConstraint === newCharacter && !isInitiallyExisted) {
-      return leadingFixedCharacters;
-    }
-    leadingFixedCharacters += charConstraint;
-  }
-  return leadingFixedCharacters;
-}
-function validateValueWithMask(value, maskExpression) {
-  return Array.isArray(maskExpression) ? value.length === maskExpression.length && Array.from(value).every((char, i) => {
-    const charConstraint = maskExpression[i] || "";
-    return isFixedCharacter(charConstraint) ? char === charConstraint : char.match(charConstraint);
-  }) : maskExpression.test(value);
-}
-function guessValidValueByPattern(elementState, mask, initialElementState) {
-  let maskedFrom = null;
-  let maskedTo = null;
-  const maskedValue = Array.from(elementState.value).reduce((validatedCharacters, char, charIndex) => {
-    const leadingCharacters = getLeadingFixedCharacters(mask, validatedCharacters, char, initialElementState);
-    const newValidatedChars = `${validatedCharacters}${leadingCharacters}`;
-    const charConstraint = mask[newValidatedChars.length] || "";
-    if (maskedFrom === null && charIndex >= elementState.selection[0]) {
-      maskedFrom = newValidatedChars.length;
-    }
-    if (maskedTo === null && charIndex >= elementState.selection[1]) {
-      maskedTo = newValidatedChars.length;
-    }
-    if (isFixedCharacter(charConstraint)) {
-      return `${newValidatedChars}${charConstraint}`;
-    }
-    if (char.match(charConstraint)) {
-      return `${newValidatedChars}${char}`;
-    }
-    return leadingCharacters.startsWith(char) ? newValidatedChars : validatedCharacters;
-  }, "");
-  const trailingFixedCharacters = getLeadingFixedCharacters(mask, maskedValue, "", initialElementState);
-  return {
-    value: validateValueWithMask(`${maskedValue}${trailingFixedCharacters}`, mask) ? `${maskedValue}${trailingFixedCharacters}` : maskedValue,
-    // issues: https://github.com/typescript-eslint/typescript-eslint/issues/12069
-    // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
-    selection: [maskedFrom ?? maskedValue.length, maskedTo ?? maskedValue.length]
-  };
-}
-function guessValidValueByRegExp({ value, selection }, maskRegExp) {
-  const [from, to] = selection;
-  let newFrom = from;
-  let newTo = to;
-  const validatedValue = Array.from(value).reduce((validatedValuePart, char, i) => {
-    const newPossibleValue = `${validatedValuePart}${char}`;
-    if (from === i) {
-      newFrom = validatedValuePart.length;
-    }
-    if (to === i) {
-      newTo = validatedValuePart.length;
-    }
-    return newPossibleValue.match(maskRegExp) ? newPossibleValue : validatedValuePart;
-  }, "");
-  return {
-    value: validatedValue,
-    selection: [
-      Math.min(newFrom, validatedValue.length),
-      Math.min(newTo, validatedValue.length)
-    ]
-  };
-}
-function calibrateValueByMask(elementState, mask, initialElementState = null) {
-  if (validateValueWithMask(elementState.value, mask)) {
-    return elementState;
-  }
-  const { value, selection } = Array.isArray(mask) ? guessValidValueByPattern(elementState, mask, initialElementState) : guessValidValueByRegExp(elementState, mask);
-  return {
-    selection,
-    value: Array.isArray(mask) ? value.slice(0, mask.length) : value
-  };
-}
-function removeFixedMaskCharacters(initialElementState, mask) {
-  if (!Array.isArray(mask)) {
-    return initialElementState;
-  }
-  const [from, to] = initialElementState.selection;
-  const selection = [];
-  const unmaskedValue = Array.from(initialElementState.value).reduce((rawValue, char, i) => {
-    const charConstraint = mask[i] || "";
-    if (i === from) {
-      selection.push(rawValue.length);
-    }
-    if (i === to) {
-      selection.push(rawValue.length);
-    }
-    return isFixedCharacter(charConstraint) && charConstraint === char ? rawValue : `${rawValue}${char}`;
-  }, "");
-  if (selection.length < 2) {
-    selection.push(...Array.from({ length: 2 - selection.length }).fill(unmaskedValue.length));
-  }
-  return {
-    value: unmaskedValue,
-    selection: [selection[0], selection[1]]
-  };
-}
-var MaskModel = class {
-  constructor(initialElementState, maskOptions) {
-    this.maskOptions = maskOptions;
-    this.unmaskInitialState = { value: "", selection: [0, 0] };
-    this.value = "";
-    this.selection = [0, 0];
-    const expression = this.getMaskExpression(initialElementState);
-    const { value, selection } = calibrateValueByMask(initialElementState, expression);
-    this.unmaskInitialState = removeFixedMaskCharacters({ value, selection }, expression);
-    this.value = value;
-    this.selection = selection;
-  }
-  addCharacters(newCharacters) {
-    const { value, selection, maskOptions } = this;
-    const initialElementState = { value, selection };
-    const { selection: [from, to] } = applyOverwriteMode(initialElementState, newCharacters, maskOptions.overwriteMode);
-    const maskExpression = this.getMaskExpression({
-      value: `${value.slice(0, from)}${newCharacters}${value.slice(to)}`,
-      selection: [from + newCharacters.length, from + newCharacters.length]
-    });
-    const [unmaskedFrom, unmaskedTo] = applyOverwriteMode(this.unmaskInitialState, newCharacters, maskOptions.overwriteMode).selection;
-    const newUnmaskedLeadingValuePart = `${this.unmaskInitialState.value.slice(0, unmaskedFrom)}${newCharacters}`;
-    const newCaretIndex = newUnmaskedLeadingValuePart.length;
-    const maskedElementState = calibrateValueByMask({
-      value: `${newUnmaskedLeadingValuePart}${this.unmaskInitialState.value.slice(unmaskedTo)}`,
-      selection: [newCaretIndex, newCaretIndex]
-    }, maskExpression, initialElementState);
-    const prevLeadingPart = value.slice(0, from);
-    const newLeadingPartState = calibrateValueByMask({
-      value: newUnmaskedLeadingValuePart,
-      selection: [newCaretIndex, newCaretIndex]
-    }, maskExpression, initialElementState);
-    const isInvalidCharsInsertion = newLeadingPartState.value === prevLeadingPart || newLeadingPartState.value.length < prevLeadingPart.length && removeFixedMaskCharacters(newLeadingPartState, maskExpression).value === this.unmaskInitialState.value.slice(0, unmaskedFrom);
-    if (isInvalidCharsInsertion || areElementStatesEqual(this, maskedElementState)) {
-      throw new Error("Invalid mask value");
-    }
-    this.value = maskedElementState.value;
-    this.selection = maskedElementState.selection;
-  }
-  deleteCharacters() {
-    const [from, to] = this.selection;
-    if (from === to || !to) {
-      return;
-    }
-    const { value } = this;
-    const maskExpression = this.getMaskExpression({
-      value: `${value.slice(0, from)}${value.slice(to)}`,
-      selection: [from, from]
-    });
-    const initialElementState = { value };
-    const [unmaskedFrom, unmaskedTo] = this.unmaskInitialState.selection;
-    const newUnmaskedValue = `${this.unmaskInitialState.value.slice(0, unmaskedFrom)}${this.unmaskInitialState.value.slice(unmaskedTo)}`;
-    const maskedElementState = calibrateValueByMask({ value: newUnmaskedValue, selection: [unmaskedFrom, unmaskedFrom] }, maskExpression, initialElementState);
-    this.value = maskedElementState.value;
-    this.selection = maskedElementState.selection;
-  }
-  getMaskExpression(elementState) {
-    const { mask } = this.maskOptions;
-    return typeof mask === "function" ? mask(elementState) : mask;
-  }
-};
-var EventListener = class {
-  constructor(element) {
-    this.element = element;
-    this.listeners = [];
-  }
-  listen(eventType, fn, options) {
-    const untypedFn = fn;
-    this.element.addEventListener(eventType, untypedFn, options);
-    this.listeners.push(() => this.element.removeEventListener(eventType, untypedFn, options));
-  }
-  destroy() {
-    this.listeners.forEach((stopListen) => stopListen());
-  }
-};
-var HotkeyModifier = {
-  CTRL: 1 << 0,
-  ALT: 1 << 1,
-  SHIFT: 1 << 2,
-  META: 1 << 3
-};
-var HotkeyCode = {
-  Y: 89,
-  Z: 90
-};
-function isHotkey(event, modifiers, hotkeyCode) {
-  return event.ctrlKey === !!(modifiers & HotkeyModifier.CTRL) && event.altKey === !!(modifiers & HotkeyModifier.ALT) && event.shiftKey === !!(modifiers & HotkeyModifier.SHIFT) && event.metaKey === !!(modifiers & HotkeyModifier.META) && /**
-   * We intentionally use legacy {@link KeyboardEvent#keyCode `keyCode`} property. It is more
-   * "keyboard-layout"-independent than {@link KeyboardEvent#key `key`} or {@link KeyboardEvent#code `code`} properties.
-   * @see {@link https://github.com/taiga-family/maskito/issues/315 `KeyboardEvent#code` issue}
-   */
-  event.keyCode === hotkeyCode;
-}
-function isRedo(event) {
-  return isHotkey(event, HotkeyModifier.CTRL, HotkeyCode.Y) || // Windows
-  isHotkey(event, HotkeyModifier.CTRL | HotkeyModifier.SHIFT, HotkeyCode.Z) || // Windows & Android
-  isHotkey(event, HotkeyModifier.META | HotkeyModifier.SHIFT, HotkeyCode.Z);
-}
-function isUndo(event) {
-  return isHotkey(event, HotkeyModifier.CTRL, HotkeyCode.Z) || // Windows & Android
-  isHotkey(event, HotkeyModifier.META, HotkeyCode.Z);
-}
-function getLineSelection({ value, selection }, isForward) {
-  const [from, to] = selection;
-  if (from !== to) {
-    return [from, to];
-  }
-  const nearestBreak = isForward ? value.slice(from).indexOf("\n") + 1 || value.length : value.slice(0, to).lastIndexOf("\n") + 1;
-  const selectFrom = isForward ? from : nearestBreak;
-  const selectTo = isForward ? nearestBreak : to;
-  return [selectFrom, selectTo];
-}
-function getNotEmptySelection({ value, selection }, isForward) {
-  const [from, to] = selection;
-  if (from !== to) {
-    return [from, to];
-  }
-  const notEmptySelection = isForward ? [from, to + 1] : [from - 1, to];
-  return notEmptySelection.map((x) => Math.min(Math.max(x, 0), value.length));
-}
-var TRAILING_SPACES_REG = /\s+$/g;
-var LEADING_SPACES_REG = /^\s+/g;
-var SPACE_REG = /\s/;
-function getWordSelection({ value, selection }, isForward) {
-  const [from, to] = selection;
-  if (from !== to) {
-    return [from, to];
-  }
-  if (isForward) {
-    const valueAfterSelectionStart = value.slice(from);
-    const [leadingSpaces2] = valueAfterSelectionStart.match(LEADING_SPACES_REG) || [
-      ""
-    ];
-    const nearestWordEndIndex = valueAfterSelectionStart.trimStart().search(SPACE_REG);
-    return [
-      from,
-      nearestWordEndIndex === -1 ? value.length : from + leadingSpaces2.length + nearestWordEndIndex
-    ];
-  }
-  const valueBeforeSelectionEnd = value.slice(0, to);
-  const [trailingSpaces] = valueBeforeSelectionEnd.match(TRAILING_SPACES_REG) || [""];
-  const selectedWordLength = valueBeforeSelectionEnd.trimEnd().split("").reverse().findIndex((char) => SPACE_REG.exec(char));
-  return [
-    selectedWordLength === -1 ? 0 : to - trailingSpaces.length - selectedWordLength,
-    to
-  ];
-}
-function maskitoPipe(processors = []) {
-  return (initialData, ...args) => processors.reduce((data, fn) => ({ ...data, ...fn(data, ...args) }), initialData);
-}
-function maskitoTransform(valueOrState, maskitoOptions) {
-  const options = {
-    ...MASKITO_DEFAULT_OPTIONS,
-    ...maskitoOptions
-  };
-  const preprocessor = maskitoPipe(options.preprocessors);
-  const postprocessor = maskitoPipe(options.postprocessors);
-  const initialElementState = typeof valueOrState === "string" ? { value: valueOrState, selection: [0, 0] } : valueOrState;
-  const { elementState } = preprocessor({ elementState: initialElementState, data: "" }, "validation");
-  const maskModel = new MaskModel(elementState, options);
-  const { value, selection } = postprocessor(maskModel, initialElementState);
-  return typeof valueOrState === "string" ? value : { value, selection };
-}
-function createBrokenDefaultPlugin() {
-  return (element) => {
-    const eventListener = new EventListener(element);
-    let isVirtualAndroidKeyboard = false;
-    let beforeinputEvent = null;
-    let value = element.value;
-    eventListener.listen("keydown", ({ key }) => {
-      isVirtualAndroidKeyboard = key === "Unidentified";
-    });
-    eventListener.listen("beforeinput", (event) => {
-      beforeinputEvent = event;
-      value = element.value;
-    });
-    eventListener.listen("input", (event) => {
-      if (isVirtualAndroidKeyboard && beforeinputEvent?.defaultPrevented && beforeinputEvent.inputType === "deleteContentBackward" && event.inputType === "deleteContentBackward") {
-        element.value = value;
-        beforeinputEvent = null;
-      }
-    }, { capture: true });
-    return () => eventListener.destroy();
-  };
-}
-var SPACE = " ";
-function createDoubleSpacePlugin() {
-  let prevValue = "";
-  let prevCaretIndex = 0;
-  let prevEvent = null;
-  let prevRejectedSpace = false;
-  return (element) => {
-    const eventListener = new EventListener(element);
-    eventListener.listen("beforeinput", (event) => {
-      const { value, selectionStart, selectionEnd } = element;
-      const rejectedSpace = prevEvent?.inputType === "insertText" && prevEvent.data === SPACE && !value.slice(0, Number(selectionEnd)).endsWith(SPACE);
-      if (event.inputType === "insertText" && event.data === `.${SPACE}`) {
-        if (prevEvent?.inputType === "deleteContentBackward" && prevRejectedSpace) {
-          element.value = prevValue;
-          element.setSelectionRange(prevCaretIndex, prevCaretIndex);
-        } else if (rejectedSpace) {
-          element.setSelectionRange(selectionStart, selectionStart);
-        }
-      }
-      prevRejectedSpace = rejectedSpace;
-      prevEvent = event;
-      prevValue = value;
-      prevCaretIndex = Number((rejectedSpace ? prevCaretIndex : selectionEnd) === value.length ? selectionEnd : selectionStart);
-    });
-    return () => eventListener.destroy();
-  };
-}
-var BUILT_IN_PLUGINS = [createDoubleSpacePlugin(), createBrokenDefaultPlugin()];
-var Maskito = class extends MaskHistory {
-  constructor(element, maskitoOptions) {
-    super();
-    this.element = element;
-    this.maskitoOptions = maskitoOptions;
-    this.isTextArea = this.element.nodeName === "TEXTAREA";
-    this.eventListener = new EventListener(this.element);
-    this.options = {
-      ...MASKITO_DEFAULT_OPTIONS,
-      ...this.maskitoOptions
-    };
-    this.preprocessor = maskitoPipe(this.options.preprocessors);
-    this.postprocessor = maskitoPipe(this.options.postprocessors);
-    this.teardowns = this.options.plugins.concat(BUILT_IN_PLUGINS).map((plugin) => plugin(this.element, this.options));
-    this.upcomingElementState = null;
-    this.updateHistory(this.elementState);
-    this.eventListener.listen("keydown", (event) => {
-      if (isRedo(event)) {
-        event.preventDefault();
-        return this.redo();
-      }
-      if (isUndo(event)) {
-        event.preventDefault();
-        return this.undo();
-      }
-    });
-    this.eventListener.listen("beforeinput", (event) => {
-      const isForward = event.inputType.includes("Forward");
-      this.updateHistory(this.elementState);
-      switch (event.inputType) {
-        case "deleteByCut":
-        case "deleteContentBackward":
-        case "deleteContentForward":
-          return this.delete(getNotEmptySelection(this.elementState, isForward), event);
-        case "deleteHardLineBackward":
-        case "deleteHardLineForward":
-        case "deleteSoftLineBackward":
-        case "deleteSoftLineForward":
-          return this.delete(getLineSelection(this.elementState, isForward), event);
-        case "deleteWordBackward":
-        case "deleteWordForward":
-          return this.delete(getWordSelection(this.elementState, isForward), event);
-        case "historyRedo":
-          event.preventDefault();
-          return this.redo();
-        // historyUndo/historyRedo will not be triggered if value was modified programmatically
-        case "historyUndo":
-          event.preventDefault();
-          return this.undo();
-        case "insertCompositionText":
-          return;
-        // will be handled inside `compositionend` event
-        case "insertLineBreak":
-        case "insertParagraph":
-          return this.handleEnter(event);
-        case "insertReplacementText":
-          return;
-        case "insertFromDrop":
-        case "insertFromPaste":
-        case "insertText":
-        default:
-          return this.insert(event.data ?? // `event.data` for `contentEditable` is always `null` for paste/drop events
-          event.dataTransfer?.getData("text/plain") ?? "", event);
-      }
-    });
-    this.eventListener.listen("input", () => {
-      if (this.upcomingElementState && !areElementStatesEqual(this.upcomingElementState, this.elementState)) {
-        this.updateElementState(this.upcomingElementState);
-      }
-      this.upcomingElementState = null;
-    }, { capture: true });
-    this.eventListener.listen("input", ({ inputType }) => {
-      if (inputType === "insertCompositionText") {
-        return;
-      }
-      this.ensureValueFitsMask();
-      this.updateHistory(this.elementState);
-    });
-    this.eventListener.listen("compositionend", () => {
-      this.ensureValueFitsMask();
-      this.updateHistory(this.elementState);
-    });
-  }
-  destroy() {
-    this.eventListener.destroy();
-    this.teardowns.forEach((teardown) => teardown?.());
-  }
-  delete(selection, event) {
-    const isForward = event?.inputType.includes("Forward");
-    const initialState = {
-      value: this.elementState.value,
-      selection
-    };
-    const { elementState } = this.preprocessor({
-      elementState: initialState,
-      data: ""
-    }, isForward ? "deleteForward" : "deleteBackward");
-    const maskModel = new MaskModel(elementState, this.options);
-    maskModel.deleteCharacters();
-    const newElementState = this.postprocessor(maskModel, initialState);
-    if (areElementValuesEqual(initialState, elementState, maskModel, newElementState)) {
-      const [from, to] = elementState.selection;
-      event?.preventDefault();
-      return this.updateSelectionRange(isForward ? [to, to] : [from, from]);
-    }
-    this.upcomingElementState = newElementState;
-  }
-  insert(data, event) {
-    const { options, maxLength, elementState: initialElementState } = this;
-    const [from, to] = initialElementState.selection;
-    const { elementState, data: insertedText = data } = this.preprocessor({
-      data,
-      elementState: initialElementState
-    }, "insert");
-    const maskModel = new MaskModel(elementState, options);
-    try {
-      maskModel.addCharacters(insertedText);
-    } catch {
-      return event?.preventDefault();
-    }
-    this.upcomingElementState = this.clampState(this.postprocessor(maskModel, initialElementState));
-    const noInputEventDispatch = initialElementState.value.length >= maxLength && from === to;
-    if (noInputEventDispatch) {
-      if (options.overwriteMode === "replace" && !areElementStatesEqual(this.upcomingElementState, initialElementState)) {
-        this.dispatchInputEvent({ inputType: "insertText", data });
-      } else {
-        this.upcomingElementState = null;
-      }
-    }
-  }
-  updateElementState({ value, selection }, eventInit) {
-    const initialValue = this.elementState.value;
-    this.updateValue(value);
-    this.updateSelectionRange(selection);
-    if (eventInit && initialValue !== this.element.value) {
-      this.dispatchInputEvent(eventInit);
-    }
-  }
-  get elementState() {
-    const { value, selectionStart, selectionEnd } = this.element;
-    return {
-      value,
-      selection: [selectionStart ?? 0, selectionEnd ?? 0]
-    };
-  }
-  get maxLength() {
-    const { maxLength } = this.element;
-    return maxLength === -1 ? Infinity : maxLength;
-  }
-  updateSelectionRange([from, to]) {
-    const { element } = this;
-    if (element.matches(":focus") && (element.selectionStart !== from || element.selectionEnd !== to)) {
-      element.setSelectionRange(from, to);
-    }
-  }
-  updateValue(value) {
-    if (this.element.value !== value || this.element.isContentEditable) {
-      this.element.value = value;
-    }
-  }
-  ensureValueFitsMask() {
-    this.updateElementState(maskitoTransform(this.elementState, this.options), {
-      inputType: "insertText",
-      data: null
-    });
-  }
-  dispatchInputEvent(eventInit = {
-    inputType: "insertText",
-    data: null
-  }) {
-    this.element.dispatchEvent(new InputEvent("input", {
-      ...eventInit,
-      bubbles: true,
-      cancelable: false
-    }));
-  }
-  handleEnter(event) {
-    if (this.isTextArea || this.element.isContentEditable) {
-      this.insert("\n", event);
-    }
-  }
-  clampState({ value, selection }) {
-    const [from, to] = selection;
-    const max = this.maxLength;
-    return {
-      value: value.slice(0, max),
-      selection: [Math.min(from, max), Math.min(to, max)]
-    };
-  }
-};
-
-// src/desktop/mascaras.ts
-var DIGITO = /\d/;
-var LETRA_OU_DIGITO = /[A-Za-z\d]/;
-function vezes(parte, quantas) {
-  return Array.from({ length: quantas }, () => parte);
-}
-var MAIUSCULAS = ({ value, selection }) => ({
-  value: value.toUpperCase(),
-  selection
-});
-var MASCARAS = {
-  cnpj: {
-    mask: [
-      ...vezes(LETRA_OU_DIGITO, 2),
-      ".",
-      ...vezes(LETRA_OU_DIGITO, 3),
-      ".",
-      ...vezes(LETRA_OU_DIGITO, 3),
-      "/",
-      ...vezes(LETRA_OU_DIGITO, 4),
-      "-",
-      ...vezes(DIGITO, 2)
-    ],
-    postprocessors: [MAIUSCULAS]
-  },
-  cpf: {
-    mask: [...vezes(DIGITO, 3), ".", ...vezes(DIGITO, 3), ".", ...vezes(DIGITO, 3), "-", ...vezes(DIGITO, 2)]
-  },
-  cep: { mask: [...vezes(DIGITO, 5), "-", ...vezes(DIGITO, 3)] },
-  // Sem o DDD, que fica em campo próprio: oito dígitos, ou nove no celular.
-  telefone: {
-    mask: ({ value }) => value.replace(/\D/g, "").length > 8 ? [...vezes(DIGITO, 5), "-", ...vezes(DIGITO, 4)] : [...vezes(DIGITO, 4), "-", ...vezes(DIGITO, 4)]
-  },
-  data: { mask: [...vezes(DIGITO, 2), "/", ...vezes(DIGITO, 2), "/", ...vezes(DIGITO, 4)] },
-  dataHora: {
-    mask: [...vezes(DIGITO, 2), "/", ...vezes(DIGITO, 2), "/", ...vezes(DIGITO, 4), " ", ...vezes(DIGITO, 2), ":", ...vezes(DIGITO, 2)]
-  },
-  tempo: { mask: [...vezes(DIGITO, 2), ":", ...vezes(DIGITO, 2)] },
-  inteiro: { mask: /^\d*$/ }
-};
-var EXEMPLOS = {
-  cnpj: "00.000.000/0000-00",
-  cpf: "000.000.000-00",
-  cep: "00000-000",
-  telefone: "0000-0000",
-  data: "dd/mm/aaaa",
-  dataHora: "dd/mm/aaaa hh:mm",
-  tempo: "hh:mm",
-  inteiro: ""
-};
-function mascaraDeValor(casas) {
-  return { mask: new RegExp(String.raw`^-?[\d.]*` + (casas > 0 ? String.raw`(,\d{0,` + casas + "})?" : "") + "$") };
-}
-function comMascara(valor, mascara) {
-  return valor === "" ? "" : maskitoTransform(valor, MASCARAS[mascara]);
-}
-
-// node_modules/@ui-sdk/core/dist/foundation/forms/control.js
-var controlSelector = '[data-slot="slider"],[data-slot="color-picker"],[data-slot="date-input"],[data-slot="time-input"],input:not([type="hidden"]):not([aria-hidden="true"]),select,textarea,[data-slot="checkbox-group"],[role="checkbox"],[role="switch"],[role="radiogroup"],[role="radio"],[role="combobox"],[role="slider"],[role="spinbutton"],[role="textbox"],[role="listbox"],[data-slot="file-input-trigger"]';
-var isSingleSlider = (el) => el.matches('[data-slot="slider"]') && !el.querySelector('[data-slot="slider-thumb"][data-index="1"]');
-var isControl = (el) => el.matches(controlSelector) && !isSingleSlider(el);
-function findControl(root, accepts = () => true) {
-  if (isControl(root)) {
-    return root;
-  }
-  for (const el of Array.from(
-    root.querySelectorAll(controlSelector)
-  )) {
-    if (accepts(el) && !isSingleSlider(el)) {
-      return el;
-    }
-  }
-}
-function activateControl(control, event) {
-  const role = control.getAttribute("role");
-  const checkable = role === "checkbox" || role === "switch" || role === "radio" || control instanceof HTMLInputElement && (control.type === "checkbox" || control.type === "radio");
-  const plainButton = control instanceof HTMLButtonElement && !role;
-  if (checkable || plainButton || role === "radiogroup") {
-    if (checkable && !isDisabledElement(control)) {
-      control.focus();
-    }
-    control.click();
-  } else if (role === "group") {
-    ;
-    (control.querySelector("input:not([type='hidden'])") ?? control.querySelector('[tabindex="0"]'))?.focus();
-  } else {
-    control.focus();
-  }
-  event?.preventDefault();
-}
-function unfocusableControl(label) {
-  const control = label instanceof HTMLLabelElement ? label.control : null;
-  return control instanceof HTMLElement && control.tabIndex < 0 && !control.hasAttribute("tabindex") ? control : void 0;
-}
-function pressesInside(event, el, control) {
-  const target = event.target;
-  if (control?.contains(target) && !(control.contains(el) && el.contains(target))) {
-    return true;
-  }
-  const inner = target.closest?.("a[href], button, input, select, textarea");
-  return !!inner && inner !== el && el.contains(inner);
-}
-
-// node_modules/@ui-sdk/core/dist/foundation/forms/field-root.js
-var roots2 = /* @__PURE__ */ new WeakSet();
-function holdRoot(el) {
-  roots2.add(el);
-  return () => roots2.delete(el);
-}
-function fieldOf(el) {
-  const slotted = el.closest('[data-slot="field"]');
-  for (let node = el; node && node !== slotted; node = node.parentElement) {
-    if (roots2.has(node)) {
-      return node;
-    }
-  }
-  return slotted;
-}
-
-// node_modules/@ui-sdk/core/dist/components/field/field-control.js
-var validityKeys = [
-  "valueMissing",
-  "typeMismatch",
-  "patternMismatch",
-  "tooLong",
-  "tooShort",
-  "rangeUnderflow",
-  "rangeOverflow",
-  "stepMismatch",
-  "badInput",
-  "customError"
-];
-var valid = { valid: true, flags: {}, message: "" };
-function validates(el) {
-  return el instanceof HTMLInputElement || el instanceof HTMLSelectElement || el instanceof HTMLTextAreaElement || !!formInternals(el) || isFormAssociated(el);
-}
-function isFormAssociated(el) {
-  return !!el.constructor.formAssociated && "validity" in el;
-}
-function controlsIn(root) {
-  return Array.from(root.querySelectorAll("*")).filter(
-    (el) => validates(el) && el.type !== "hidden" && fieldOf(el) === root
-  );
-}
-function validityOf(el) {
-  const internals = formInternals(el);
-  const target = internals ?? el;
-  return {
-    willValidate: target.willValidate,
-    validity: target.validity,
-    message: target.validationMessage
-  };
-}
-var isRequired = (el) => el.hasAttribute("required") || el.getAttribute("aria-required") === "true";
-
-// node_modules/@ui-sdk/core/dist/components/field/field-attrs.js
-function fieldState(state, api) {
-  const show = api.shown();
-  const bad = api.invalid();
-  return {
-    disabled: api.disabled(),
-    required: state.required,
-    focused: state.focused,
-    invalid: show && bad,
-    // Only the browser's own validation says a value is valid.
-    valid: state.external === void 0 && show && !bad
-  };
-}
-function dataAttrs(state, api) {
-  const { disabled, required: required2, focused, invalid, valid: valid2 } = fieldState(state, api);
-  return {
-    "data-disabled": disabled ? "" : void 0,
-    "data-required": required2 ? "" : void 0,
-    "data-focused": focused ? "" : void 0,
-    "data-invalid": invalid ? "" : void 0,
-    "data-valid": valid2 ? "" : void 0
-  };
-}
-function errorState(state, api) {
-  return { ...fieldState(state, api), message: state.validity.message };
-}
-function errorShown(state, api, props) {
-  if (typeof props.match === "boolean") {
-    return props.match;
-  }
-  if (api.disabled() || !api.shown() || !api.invalid()) {
-    return false;
-  }
-  if (typeof props.match === "string") {
-    return state.external === void 0 && !!state.validity.flags[props.match];
-  }
-  return true;
-}
-function references2(state, api) {
-  if (state.bound) {
-    return state;
-  }
-  return {
-    labels: [`${api.id}-label`],
-    descriptions: [`${api.id}-description`],
-    errors: errorShown(state, api, {}) ? [`${api.id}-error`] : []
-  };
-}
-function controlAttrs(state, api, props, fallback) {
-  const { invalid } = fieldState(state, api);
-  const { labels: labels3, descriptions, errors } = references2(state, api);
-  const described = [props.describedBy, ...descriptions, ...errors].filter(
-    Boolean
-  );
-  const id = props.id ?? fallback;
-  const named2 = state.namedByContent && labels3.length ? [...labels3, id] : labels3;
-  return {
-    id,
-    // Also set beside a native <label for>, so labels that aren't one, and
-    // controls a <label> can't point at, are named too.
-    "aria-labelledby": named2.length ? named2.join(" ") : void 0,
-    "aria-describedby": described.length ? described.join(" ") : void 0,
-    "aria-invalid": invalid ? "true" : void 0,
-    disabled: state.disabled ? "" : void 0,
-    ...dataAttrs(state, api)
-  };
-}
-function bindFoundControl(root, api, store) {
-  let current;
-  let written = /* @__PURE__ */ new Map();
-  let added = /* @__PURE__ */ new Set();
-  let gave;
-  let replaced;
-  let had = /* @__PURE__ */ new Map();
-  const write = () => {
-    const control = current;
-    if (!control || !root.contains(control) || api.internal.hasControlPart()) {
-      return;
-    }
-    const state = store.get();
-    const describedBy = (control.getAttribute("aria-describedby") ?? "").split(/\s+/).filter((id) => id && !added.has(id)).join(" ");
-    const { id: _id, ...attrs2 } = controlAttrs(
-      state,
-      api,
-      { id: control.id, describedBy },
-      fieldControlId(api.id)
-    );
-    const { descriptions, errors } = references2(state, api);
-    added = /* @__PURE__ */ new Set([...descriptions, ...errors]);
-    const next = /* @__PURE__ */ new Map();
-    for (const [name2, value] of Object.entries(attrs2)) {
-      if (value === void 0) {
-        if (written.has(name2)) {
-          if (name2 === "aria-labelledby" && replaced) {
-            control.setAttribute(name2, replaced);
-          } else {
-            control.removeAttribute(name2);
-          }
-        }
-        continue;
-      }
-      const current2 = control.getAttribute(name2);
-      if (name2 === "aria-labelledby" && current2 !== null && current2 !== written.get(name2)) {
-        if (!madeLabel(current2)) {
-          continue;
-        }
-        replaced = current2;
-      } else if (current2 !== null && !written.has(name2)) {
-        had.set(name2, current2);
-      }
-      next.set(name2, value);
-      if (current2 !== value) {
-        control.setAttribute(name2, value);
-      }
-    }
-    written = next;
-    const name = state.name;
-    const named2 = submitterOf(control, root);
-    const own2 = named2?.getAttribute("name");
-    if (!named2 || own2 != null && (gave?.el !== named2 || own2 !== gave.name)) {
-      return;
-    }
-    if (name) {
-      named2.setAttribute("name", name);
-    } else if (own2 != null) {
-      named2.removeAttribute("name");
-    }
-    gave = { el: named2, name };
-  };
-  const release3 = (control) => {
-    for (const [name, value] of written) {
-      const now = control.getAttribute(name);
-      if (name === "aria-describedby") {
-        const own2 = (now ?? "").split(/\s+/).filter((id) => id && !added.has(id)).join(" ");
-        if (own2) {
-          control.setAttribute(name, own2);
-        } else {
-          control.removeAttribute(name);
-        }
-      } else if (now === value) {
-        const kept = name === "aria-labelledby" ? replaced : had.get(name);
-        if (kept != null) {
-          control.setAttribute(name, kept);
-        } else {
-          control.removeAttribute(name);
-        }
-      }
-    }
-    if (gave?.name && gave.el.getAttribute("name") === gave.name) {
-      gave.el.removeAttribute("name");
-    }
-    if (control.id === fieldControlId(api.id)) {
-      control.removeAttribute("id");
-    }
-    written = /* @__PURE__ */ new Map();
-    added = /* @__PURE__ */ new Set();
-    replaced = void 0;
-    had = /* @__PURE__ */ new Map();
-    gave = void 0;
-  };
-  const adopt = (control) => {
-    if (!control.id) {
-      control.id = fieldControlId(api.id);
-    }
-    api.internal.adopt(control);
-  };
-  const described = typeof MutationObserver === "undefined" ? void 0 : new MutationObserver((records) => {
-    if (current && records.some((record2) => record2.attributeName === "id")) {
-      adopt(current);
-    }
-    write();
-  });
-  const find = () => {
-    if (api.internal.hasControlPart()) {
-      return;
-    }
-    const next = api.control();
-    if (next === current) {
-      return;
-    }
-    if (current) {
-      release3(current);
-    }
-    current = next;
-    if (!next) {
-      described?.disconnect();
-      store.set({ controlId: null, labelable: true, namedByContent: false });
-      return;
-    }
-    adopt(next);
-    described?.disconnect();
-    described?.observe(next, { attributeFilter: ["aria-describedby", "id"] });
-    write();
-  };
-  queueMicrotask(find);
-  const unsubscribe = store.subscribe(() => {
-    find();
-    write();
-  });
-  const observer = typeof MutationObserver === "undefined" ? void 0 : new MutationObserver(find);
-  observer?.observe(root, {
-    childList: true,
-    subtree: true,
-    attributeFilter: ["role", "data-slot"]
-  });
-  return () => {
-    unsubscribe();
-    observer?.disconnect();
-    described?.disconnect();
-  };
-}
-function submitterOf(control, root) {
-  for (let node = control; node && node !== root; node = node.parentElement) {
-    if (formInternals(node)) {
-      return node;
-    }
-  }
-  return control.matches("input, select, textarea") ? control : void 0;
-}
-function descriptionId(parts3, id, key) {
-  const first = [...parts3].find((part) => part.slot === "description")?.key;
-  return !key || first === key ? `${id}-description` : `${id}-description-${key}`;
-}
-
-// node_modules/@ui-sdk/core/dist/components/field/field-set.js
-function registerById(el, register2) {
-  let id = el.id;
-  let unregister = register2(id);
-  if (typeof MutationObserver === "undefined") {
-    return () => unregister();
-  }
-  const observer = new MutationObserver(() => {
-    if (el.id === id) {
-      return;
-    }
-    id = el.id;
-    unregister();
-    unregister = register2(id);
-  });
-  observer.observe(el, { attributeFilter: ["id"] });
-  return () => {
-    observer.disconnect();
-    unregister();
-  };
-}
-
-// node_modules/@ui-sdk/core/dist/components/field/field.js
-var matchAttribute = (attribute) => attribute === null ? void 0 : attribute === "" || attribute === "true" ? true : attribute === "false" ? false : attribute;
-var ownControl = (root) => (el) => fieldOf(el) === root;
-function fieldApiBody(context) {
-  const { id, store, element, parts: parts3 } = context;
-  let root;
-  const shown = () => store.get().external ?? store.get().revealed;
-  const disabled = () => store.get().disabled || store.get().formDisabled;
-  const invalid = () => store.get().external ?? !store.get().validity.valid;
-  const errorInPage = () => {
-    const state = store.get();
-    for (const part of parts3()) {
-      if (part.slot !== "error" || !held(part) || part.el?.isConnected === false) {
-        continue;
-      }
-      if (errorShown(state, api, part.props)) {
-        return true;
-      }
-    }
-    return false;
-  };
-  let holder;
-  const errorId = (state, key) => {
-    const first = holder ?? [...parts3()].find(
-      (part) => part.slot === "error" && part.props.id === void 0 && errorShown(state, api, part.props)
-    )?.key;
-    return !key || first === key ? `${id}-error` : `${id}-error-${key}`;
-  };
-  let wired = [];
-  let quiet = true;
-  let quietTimer;
-  function hush() {
-    quiet = true;
-    clearTimeout(quietTimer);
-    quietTimer = setTimeout(() => quiet = false);
-  }
-  function readValidity(controls) {
-    wired = controls;
-    let next = valid;
-    for (const el of controls) {
-      const { willValidate, validity, message: message2 } = validityOf(el);
-      if (!willValidate || validity.valid) {
-        continue;
-      }
-      const flags = {};
-      for (const key of validityKeys) {
-        if (validity[key]) {
-          flags[key] = true;
-        }
-      }
-      const flag = componentFlagOf(el);
-      if (flag && flags.customError) {
-        delete flags.customError;
-        flags[flag] = true;
-      }
-      next = { valid: false, flags, message: message2 };
-      break;
-    }
-    const required2 = controls.some(isRequired);
-    if (required2 !== store.get().required) {
-      store.set({ required: required2 });
-    }
-    const current = store.get().validity;
-    if (current.valid !== next.valid || current.message !== next.message || validityKeys.some((key) => !!current.flags[key] !== !!next.flags[key])) {
-      store.set({ validity: next });
-    }
-  }
-  const api = {
-    id,
-    shown,
-    disabled,
-    invalid,
-    // The element labels and messages are wired to.
-    control: () => element("control") ?? (root ? findControl(root, ownControl(root)) : void 0),
-    activate(event) {
-      const control = api.control();
-      if (control && !disabled()) {
-        activateControl(control, event);
-      }
-    },
-    internal: {
-      errorId,
-      descriptionId: (key) => descriptionId(parts3(), id, key),
-      bindRoot(el) {
-        root = el;
-        const release3 = holdRoot(el);
-        const cleanup = bindRoot(el);
-        return () => {
-          release3();
-          cleanup();
-        };
-      },
-      // A microtask after binding, since Vue binds mid-hydration. Each takes out
-      // only its own entry, so two parts sharing an id don't drop each other.
-      register(list, partId) {
-        let active2 = true;
-        let added = false;
-        afterBind(() => {
-          if (active2) {
-            added = true;
-            store.set({ [list]: [...store.get()[list], partId] });
-          }
-        });
-        return () => {
-          active2 = false;
-          afterBind(() => {
-            const items = store.get()[list];
-            const index = items.indexOf(partId);
-            if (added && index !== -1) {
-              store.set({ [list]: items.filter((_, at) => at !== index) });
-            }
-          });
-        };
-      },
-      holdError(el, key) {
-        if (el.id !== `${id}-error`) {
-          return () => {
-          };
-        }
-        holder = key;
-        return () => queueMicrotask(() => {
-          if (holder === key && !el.isConnected) {
-            holder = void 0;
-          }
-        });
-      },
-      // The browser's message for the current problem, which an empty error shows.
-      message: () => store.get().validity.message,
-      // Controls rendered by a framework bind before their field's root.
-      hasControlPart: () => !!element("control"),
-      // Screen readers don't read an error that appears or changes while the
-      // person stays where they are, so its text goes to the shared announcer.
-      announce(el) {
-        if (typeof MutationObserver === "undefined") {
-          return () => {
-          };
-        }
-        const textOf2 = () => el.textContent?.replace(/\s+/g, " ").trim() ?? "";
-        let silent = quiet;
-        let said = "";
-        const say = () => {
-          const text = textOf2();
-          if (!text || text === said) {
-            return;
-          }
-          said = text;
-          if (silent) {
-            return;
-          }
-          import("./telas-announce-U3XDCCKK.js").then(
-            ({ announce: announce2 }) => el.isConnected && announce2(text, { doc: el.ownerDocument }),
-            () => {
-            }
-          );
-        };
-        const timer = setTimeout(() => {
-          if (silent) {
-            said = textOf2();
-          }
-          silent = false;
-          say();
-        });
-        const observer = new MutationObserver(say);
-        observer.observe(el, {
-          childList: true,
-          characterData: true,
-          subtree: true
-        });
-        return () => {
-          clearTimeout(timer);
-          observer.disconnect();
-        };
-      },
-      adopt(el) {
-        const namedByContent2 = el instanceof HTMLButtonElement && !el.hasAttribute("role");
-        afterBind(
-          () => store.set({
-            controlId: el.id || null,
-            labelable: isLabelable(el) && !namedByContent2,
-            namedByContent: namedByContent2
-          })
-        );
-      }
-    }
-  };
-  let queued2 = false;
-  const check = () => {
-    if (queued2) {
-      return;
-    }
-    queued2 = true;
-    queueMicrotask(() => {
-      queued2 = false;
-      if (root) {
-        readValidity(controlsIn(root));
-      }
-    });
-  };
-  function bindRoot(el) {
-    check();
-    hush();
-    afterBind(() => store.set({ bound: true }));
-    const form = () => {
-      const control = controlsIn(el)[0];
-      return formInternals(control)?.form ?? control?.form ?? el.closest("form");
-    };
-    const cleanups = [
-      watchFieldsets(el, (formDisabled) => store.set({ formDisabled })),
-      on(el, "focusin", () => store.set({ focused: true })),
-      on(el, "focusout", (event) => {
-        if (event.relatedTarget instanceof Node && el.contains(event.relatedTarget)) {
-          return;
-        }
-        store.set({ focused: false });
-      })
-    ];
-    const focused = el.contains(el.ownerDocument.activeElement);
-    if (focused !== store.get().focused) {
-      store.set({ focused });
-    }
-    const onChange = (event) => {
-      if (event.target instanceof Node && el.contains(event.target)) {
-        check();
-      }
-    };
-    for (const type of ["input", "change"]) {
-      el.ownerDocument.addEventListener(type, onChange);
-      cleanups.push(() => el.ownerDocument.removeEventListener(type, onChange));
-    }
-    const onInvalid = (event) => {
-      const target = event.target;
-      hush();
-      store.set({ revealed: true });
-      readValidity(controlsIn(el));
-      if (!errorInPage()) {
-        if (invalidFocusClaimed(target, form())) {
-          event.preventDefault();
-        }
-        return;
-      }
-      event.preventDefault();
-      claimInvalidFocus(target, form());
-    };
-    el.addEventListener("invalid", onInvalid, true);
-    cleanups.push(() => el.removeEventListener("invalid", onInvalid, true));
-    const onReset = (event) => {
-      if (event.target !== form()) {
-        return;
-      }
-      afterReset(event, () => {
-        store.set({ revealed: false });
-        readValidity(controlsIn(el));
-      });
-    };
-    el.ownerDocument.addEventListener("reset", onReset, true);
-    cleanups.push(
-      () => el.ownerDocument.removeEventListener("reset", onReset, true)
-    );
-    let external = store.get().external;
-    cleanups.push(
-      store.subscribe(() => {
-        const next = store.get().external;
-        if (next === void 0 === (external === void 0)) {
-          external = next;
-          return;
-        }
-        external = next;
-        store.set({ revealed: false });
-        check();
-      })
-    );
-    cleanups.push(
-      onValidityChange((control) => {
-        if (el.contains(control)) {
-          check();
-        }
-      })
-    );
-    if (typeof MutationObserver !== "undefined") {
-      const observer = new MutationObserver((records) => {
-        const left = wired.some((control) => !el.contains(control));
-        if (left || records.some((record2) => record2.type === "attributes")) {
-          check();
-        }
-      });
-      observer.observe(el, {
-        subtree: true,
-        childList: true,
-        attributeFilter: ["required", "aria-required", "disabled", "pattern"]
-      });
-      cleanups.push(() => observer.disconnect());
-    }
-    return () => {
-      clearTimeout(quietTimer);
-      cleanups.forEach((cleanup) => cleanup());
-    };
-  }
-  return api;
-}
-var fieldApi = fieldApiBody;
-var fieldPrimitive = /* @__PURE__ */ definePrimitive({
-  name: "field",
-  options: {
-    name: "string",
-    disabled: "boolean",
-    invalid: "boolean"
-  },
-  state: (options) => ({
-    disabled: !!options.disabled,
-    name: options.name,
-    external: options.invalid,
-    focused: false,
-    revealed: false,
-    formDisabled: false,
-    validity: valid,
-    labels: [],
-    descriptions: [],
-    errors: [],
-    bound: false,
-    controlId: null,
-    labelable: true,
-    namedByContent: false,
-    required: false
-  }),
-  sync: (options) => ({
-    disabled: !!options.disabled,
-    name: options.name,
-    external: options.invalid
-  }),
-  api: (context) => fieldApi(context),
-  slots: (slot) => ({
-    root: slot({
-      state: (state, { api }) => fieldState(state, api),
-      attrs: (state, { api }) => dataAttrs(state, api),
-      bind: (el, { api, store }) => {
-        const cleanups = [api.internal.bindRoot(el)];
-        if (!api.internal.hasControlPart()) {
-          cleanups.push(bindFoundControl(el, api, store));
-        }
-        return () => cleanups.forEach((cleanup) => cleanup());
-      }
-    }),
-    label: slot({
-      props: { id: "string" },
-      state: (state, { api }) => fieldState(state, api),
-      attrs: (state, { id, props, api }) => ({
-        id: props.id ?? `${id}-label`,
-        for: state.labelable ? state.controlId ?? fieldControlId(id) : void 0,
-        ...dataAttrs(state, api)
-      }),
-      // A label that isn't a native one for the control activates it all the
-      // same, and so does a native one whose control takes no focus itself,
-      // like a color picker's group, which the browser would leave unfocused.
-      press({ api, el }, event) {
-        const label = el instanceof HTMLLabelElement ? el : void 0;
-        if (label?.control && (!unfocusableControl(label) || event && pressesInside(event, label, label.control))) {
-          return;
-        }
-        api.activate(event);
-      },
-      bind: (el, { api }) => registerById(el, (id) => api.internal.register("labels", id))
-    }),
-    description: slot({
-      // Renderers key each description by a made value, like errors.
-      props: { id: "string", value: { kind: "string", from: "field" } },
-      state: (state, { api }) => fieldState(state, api),
-      attrs: (state, { key, props, api }) => ({
-        id: props.id ?? api.internal.descriptionId(key),
-        ...dataAttrs(state, api)
-      }),
-      bind: (el, { api }) => registerById(el, (id) => api.internal.register("descriptions", id))
-    }),
-    error: slot({
-      props: {
-        id: "id",
-        match: matchAttribute,
-        // Internal: renderers key each error by a made value, so an invalid
-        // submit reads every error's own `match`. Field has no `field` slot,
-        // so no element attribute either.
-        value: { kind: "string", from: "field" }
-      },
-      present: (state, { props, api }) => errorShown(state, api, props),
-      state: (state, { api }) => errorState(state, api),
-      attrs: (state, { id, key, props, api }) => ({
-        id: props.id ?? api.internal.errorId(state, key),
-        ...dataAttrs(state, api)
-      }),
-      bind: (el, { api, key }) => {
-        const unregister = registerById(
-          el,
-          (id) => api.internal.register("errors", id)
-        );
-        const unhold = api.internal.holdError(el, key);
-        const unannounce = api.internal.announce(el);
-        return () => {
-          unregister();
-          unhold();
-          unannounce();
-        };
-      }
-    }),
-    // The control, when a framework renders it: a control of this package, or
-    // a native input through the field's own control part.
-    control: slot({
-      props: { id: "string", describedBy: "string" },
-      state: (state, { api }) => fieldState(state, api),
-      attrs: (state, { id, props, api }) => controlAttrs(state, api, props, fieldControlId(id)),
-      bind: (el, { api }) => {
-        api.internal.adopt(el);
-        return () => {
-        };
-      }
-    })
-  }),
-  agent: { shown: (state) => !!state.errors.length }
-});
-var field = fieldPrimitive;
-
-// node_modules/@ui-sdk/react/dist/field.js
-var React16 = __toESM(require_react(), 1);
-
-// node_modules/@ui-sdk/react/dist/field-context.js
-var React15 = __toESM(require_react(), 1);
-var FieldContext = React15.createContext(null);
-var noop2 = () => () => {
-};
-var zero = () => 0;
-function useFieldControl(own2) {
-  return useJoinField(React15.useContext(FieldContext), own2);
-}
-function useJoinField(field2, own2) {
-  const version2 = field2 ? () => renderVersion(field2.instance) : zero;
-  React15.useSyncExternalStore(
-    field2 ? field2.instance.subscribe : noop2,
-    version2,
-    version2
-  );
-  if (!field2) {
-    return null;
-  }
-  return {
-    name: field2.name,
-    disabled: field2.disabled,
-    // Merges the field's attributes for its control into the control's props,
-    // keeping the control's own description ahead of the field's. The field
-    // decides the id.
-    props: (props) => {
-      const label = props["aria-labelledby"];
-      const merged = slotIn(
-        field2,
-        "control",
-        { id: (own2 ?? props).id, describedBy: props["aria-describedby"] },
-        {
-          ...props,
-          id: void 0,
-          "aria-labelledby": madeLabel(label) ? void 0 : label
-        }
-      );
-      return {
-        ...merged,
-        "aria-labelledby": merged["aria-labelledby"] ?? label,
-        "data-slot": props["data-slot"]
-      };
-    }
-  };
-}
-function ownDescription(props, render) {
-  const rendered = resolveLazy(render);
-  const own2 = React15.isValidElement(rendered) ? rendered.props["aria-describedby"] : void 0;
-  if (own2 === void 0 || !React15.isValidElement(rendered)) {
-    return [props, rendered];
-  }
-  const element = React15.cloneElement(rendered, {
-    "aria-describedby": void 0
-  });
-  return [{ ...props, "aria-describedby": own2 }, element];
-}
-function controlRender(field2, tag, render, after) {
-  if (!field2 && !after) {
-    return render;
-  }
-  return (props, state) => {
-    const [own2, element] = field2 ? ownDescription(props, render) : [props, render];
-    return React15.createElement(
-      React15.Fragment,
-      null,
-      renderElement(tag, field2 ? field2.props(own2) : own2, element, state),
-      after
-    );
-  };
-}
-
-// node_modules/@ui-sdk/react/dist/field.js
-var import_jsx_runtime10 = __toESM(require_jsx_runtime(), 1);
-var DescribedContext = React16.createContext(null);
-var outsideRefs = {
-  label: (el) => checkFieldOutside(
-    el,
-    "label",
-    "Put the control inside it, or point its `htmlFor` at the control."
-  ),
-  control: (el) => checkFieldOutside(el, "control")
-};
-function outside(slot, tag, { render, ...props }) {
-  const ref2 = outsideRefs[slot];
-  return renderElement(
-    tag,
-    mergeProps(fieldOutsideAttrs(slot), props, { ref: ref2 }),
-    render,
-    fieldOutsideState
-  );
-}
-function InField({
-  field: field2,
-  slot,
-  part,
-  props,
-  tag
-}) {
-  return usePart(field2, slot, part, props, tag);
-}
-function Field({
-  name,
-  disabled,
-  invalid,
-  debug: debug2,
-  ...props
-}) {
-  const field2 = usePrimitive(field, { name, disabled, invalid, debug: debug2 });
-  const context = React16.useMemo(
-    () => extendHandle(field2, { name, disabled }),
-    [field2, name, disabled]
-  );
-  return /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(FieldContext.Provider, { value: context, children: /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(DescribedContext.Provider, { value: field2, children: usePart(field2, "root", {}, props, "div") }) });
-}
-function FieldLabel(props) {
-  const field2 = React16.useContext(FieldContext);
-  if (!field2) {
-    return outside("label", "label", props);
-  }
-  return /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(
-    InField,
-    {
-      field: field2,
-      slot: "label",
-      part: { id: props.id },
-      props,
-      tag: "label"
-    }
-  );
-}
-function FieldDescription(props) {
-  const described = React16.useContext(DescribedContext);
-  const made = React16.useId();
-  if (!described) {
-    return outside("description", "p", props);
-  }
-  const owner = described;
-  return /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(
-    InField,
-    {
-      field: owner,
-      slot: "description",
-      part: { id: props.id, value: made },
-      props,
-      tag: "p"
-    }
-  );
-}
-function FieldError({
-  match,
-  children = message,
-  ...props
-}) {
-  const field2 = React16.useContext(FieldContext);
-  const made = React16.useId();
-  if (!field2) {
-    return fieldOutsideErrorShown({ match }) ? outside("error", "div", { ...props, children }) : null;
-  }
-  return /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(
-    InField,
-    {
-      field: field2,
-      slot: "error",
-      part: { id: props.id, value: made, match },
-      props: { ...props, children },
-      tag: "div"
-    }
-  );
-}
-var message = (state) => state.message;
-
-// node_modules/@ui-sdk/core/dist/foundation/forms/text-field.js
-var textFields = /* @__PURE__ */ new WeakMap();
-var initialText = (options) => {
-  const value = options.value ?? options.defaultValue ?? "";
-  return { value, filled: value !== "" };
-};
-var syncText = (options) => options.value === void 0 ? {} : { value: options.value, filled: options.value !== "" };
-function textFieldApi({
-  store,
-  options,
-  element
-}, change, slot) {
-  const control = () => element(slot);
-  const isControlled = () => options().value !== void 0;
-  let writing2 = false;
-  const read = (value) => store.set({ value, filled: value !== "" });
-  function write(value, reason, event) {
-    const el = control();
-    if (el?.type === "file" && value !== "") {
-      return false;
-    }
-    if (!change("value", value, { reason, event })) {
-      return false;
-    }
-    if (!isControlled()) {
-      read(value);
-    }
-    if (!el || el.value === value) {
-      return true;
-    }
-    writing2 = true;
-    writeValue(el, value, { asUser: true });
-    writing2 = false;
-    return true;
-  }
-  function typed(el, event) {
-    if (writing2) {
-      return;
-    }
-    const previous = store.get().value;
-    const next = el.value;
-    if (next === previous) {
-      return;
-    }
-    if (change("value", next, { reason: "input-change", event })) {
-      if (!isControlled()) {
-        read(next);
-      }
-      return;
-    }
-    if (event.isComposing) {
-      return;
-    }
-    const { selectionStart } = el;
-    el.value = previous;
-    if (selectionStart !== null) {
-      const caret = Math.max(
-        0,
-        selectionStart - (next.length - previous.length)
-      );
-      el.setSelectionRange(caret, caret);
-    }
-  }
-  const api = {
-    getValue: () => store.get().value,
-    setValue: (value, {
-      reason = "imperative",
-      event
-    } = {}) => write(value, reason, event),
-    clear: ({
-      reason = "imperative",
-      event
-    } = {}) => write("", reason, event),
-    focus: () => control()?.focus(),
-    internal: {
-      control,
-      clearPress: (event) => write("", "clear-press", event),
-      bind(el) {
-        textFields.set(el, api);
-        if (!isControlled()) {
-          if (el.value === "" && el.defaultValue === "") {
-            writeValue(el, store.get().value);
-          }
-          read(el.value);
-        }
-        const cleanups = [
-          // Typing goes through `change` below, and resets through the reset listener.
-          watchValue(el, (source) => {
-            if (source === "write" && !isControlled()) {
-              read(el.value);
-            }
-          }),
-          // Bound on the element, so it runs before frameworks hear the event at their root.
-          on(el, "input", (event) => typed(el, event)),
-          // Browsers differ on whether an `input` follows the end of a composition.
-          on(el, "compositionend", (event) => typed(el, event)),
-          // A reset puts the default back, unless the change is canceled. The
-          // browser restores the element's own default, which React moves with
-          // a controlled input's value, so `defaultValue` wins when it's set.
-          on(
-            pageDocument(el),
-            "reset",
-            (event) => {
-              if (event.target !== el.form) {
-                return;
-              }
-              afterReset(event, () => {
-                const target = options().defaultValue ?? el.value;
-                const show = (value) => {
-                  if (el.value !== value) {
-                    el.value = value;
-                  }
-                };
-                if (target === store.get().value) {
-                  show(target);
-                  return;
-                }
-                if (!change("value", target, { reason: "reset" })) {
-                  show(store.get().value);
-                } else if (!isControlled()) {
-                  show(target);
-                  read(target);
-                }
-              });
-            },
-            { capture: true }
-          )
-        ];
-        return () => {
-          textFields.delete(el);
-          cleanups.forEach((cleanup) => cleanup());
-        };
-      }
-    }
-  };
-  return api;
-}
-function focusFromSurroundings(event, container, field2) {
-  const target = event?.target;
-  if (!(target instanceof Element) || !target.isConnected || !container || !field2) {
-    return;
-  }
-  const interactive = target.closest(
-    "button, a[href], input, textarea, select, label, [tabindex]"
-  );
-  if (interactive && container.contains(interactive)) {
-    return;
-  }
-  field2.focus();
-}
-
-// node_modules/@ui-sdk/core/dist/components/input/input.js
-function textState(state, props) {
-  return {
-    filled: state.filled,
-    disabled: !!props.disabled,
-    readOnly: !!props.readOnly,
-    required: !!props.required
-  };
-}
-function textAttrs(state, props) {
-  return {
-    "data-filled": state.filled ? "" : void 0,
-    "data-disabled": props.disabled ? "" : void 0,
-    "data-readonly": props.readOnly ? "" : void 0,
-    "data-required": props.required ? "" : void 0
-  };
-}
-var inputPrimitive = /* @__PURE__ */ definePrimitive({
-  name: "input",
-  options: {
-    value: "string",
-    defaultValue: "string",
-    onValueChange: "callback",
-    controller: "value"
-  },
-  state: (options) => initialText(options),
-  live: ["value"],
-  sync: syncText,
-  api: (context) => textFieldApi(context, createChange(context), "root"),
-  slots: (slot) => ({
-    root: slot({
-      props: { disabled: "boolean", readOnly: "boolean", required: "boolean" },
-      state: (state, { props }) => textState(state, props),
-      attrs: (state, { props }) => textAttrs(state, props),
-      bind: (el, { api }) => api.internal.bind(el)
-    })
-  }),
-  agent: { actions: ["setValue", "clear"] }
-});
-var input = inputPrimitive;
-function fitContent(el) {
-  if (typeof CSS !== "undefined" && CSS.supports("field-sizing", "content")) {
-    el.style.setProperty("field-sizing", "content");
-    return () => el.style.removeProperty("field-sizing");
-  }
-  let width = -1;
-  const fit = () => {
-    el.style.height = "auto";
-    const borders = el.offsetHeight - el.clientHeight;
-    el.style.height = `${el.scrollHeight + borders}px`;
-  };
-  fit();
-  const unwatch = watchValue(el, fit);
-  const observer = typeof ResizeObserver === "undefined" ? void 0 : new ResizeObserver(([entry]) => {
-    if (entry.contentRect.width === width) {
-      return;
-    }
-    width = entry.contentRect.width;
-    fit();
-  });
-  observer?.observe(el);
-  return () => {
-    unwatch();
-    observer?.disconnect();
-    el.style.removeProperty("height");
-  };
-}
-var textareaPrimitive = /* @__PURE__ */ definePrimitive({
-  name: "textarea",
-  options: {
-    value: "string",
-    defaultValue: "string",
-    onValueChange: "callback",
-    controller: "value",
-    autoResize: "boolean",
-    onSubmit: "callback",
-    submitShortcut: "string"
-  },
-  // `autoResize` is state, so turning it on or off after mount reaches the bound root.
-  state: (options) => ({
-    ...initialText(options),
-    autoResize: !!options.autoResize
-  }),
-  live: ["value"],
-  sync: (options) => ({
-    ...syncText(options),
-    autoResize: !!options.autoResize
-  }),
-  api: (context) => {
-    const field2 = textFieldApi(context, createChange(context), "root");
-    const { options, store, element } = context;
-    function submitKey(event) {
-      const shortcut = options().submitShortcut;
-      if (!shortcut || event.key !== "Enter") {
-        return;
-      }
-      const mod = isApple() ? event.metaKey : event.ctrlKey;
-      const submits = shortcut === "enter" ? !event.shiftKey && !mod && !event.altKey : mod && !event.shiftKey;
-      if (!submits) {
-        return;
-      }
-      const { onSubmit } = options();
-      const form = element("root")?.form;
-      if (!onSubmit && !form) {
-        return;
-      }
-      event.preventDefault();
-      if (onSubmit) {
-        onSubmit(store.get().value, { event });
-      } else {
-        form?.requestSubmit();
-      }
-    }
-    return { ...field2, internal: { ...field2.internal, submitKey } };
-  },
-  slots: (slot) => ({
-    root: slot({
-      props: { disabled: "boolean", readOnly: "boolean", required: "boolean" },
-      state: (state, { props }) => textState(state, props),
-      attrs: (state, { props }) => textAttrs(state, props),
-      on: { keydown: (event, { api }) => api.internal.submitKey(event) },
-      bind: (el, { api, store }) => {
-        const unbind = api.internal.bind(el);
-        let unfit;
-        const follow = () => {
-          const { autoResize } = store.get();
-          if (autoResize && !unfit) {
-            unfit = fitContent(el);
-          } else if (!autoResize && unfit) {
-            unfit();
-            unfit = void 0;
-          }
-        };
-        follow();
-        const unfollow = select(store, "autoResize", true, follow);
-        return () => {
-          unbind();
-          unfollow();
-          unfit?.();
-        };
-      }
-    })
-  }),
-  agent: { actions: ["setValue", "clear"] }
-});
-var textarea = textareaPrimitive;
-var fieldSelector = 'input:not([type="hidden"]), textarea';
-function groupAttrs(state) {
-  return {
-    "data-filled": state.filled ? "" : void 0,
-    "data-disabled": state.disabled ? "" : void 0,
-    "data-readonly": state.readOnly ? "" : void 0
-  };
-}
-var inputGroupPrimitive = /* @__PURE__ */ definePrimitive({
-  // Its parts are `input-group` and `input-clear`.
-  name: "input",
-  state: (_options) => ({
-    filled: false,
-    disabled: false,
-    readOnly: false
-  }),
-  api: ({ store, element }) => {
-    inputSource();
-    const control = () => element("group")?.querySelector(fieldSelector) ?? void 0;
-    function clear(event) {
-      const el = control();
-      if (!el || store.get().disabled || store.get().readOnly) {
-        return;
-      }
-      const field2 = textFields.get(el);
-      if (field2) {
-        field2.internal.clearPress(event);
-      } else {
-        writeValue(el, "", { asUser: true });
-      }
-      el.focus();
-    }
-    return {
-      control,
-      clear,
-      internal: {
-        // Sets the state the group shows, like the docs' attribute tables do without a field.
-        update: (state) => store.set(state),
-        // Escape empties a filled field that has a Clear part, like a native
-        // search field, and a dialog around it stays open until it's empty.
-        escapeKey(event) {
-          const { filled, disabled, readOnly } = store.get();
-          if (event.key !== "Escape" || event.defaultPrevented || isComposing(event) || event.target !== control() || !element("clear") || !filled || disabled || readOnly) {
-            return;
-          }
-          event.preventDefault();
-          clear(event);
-        }
-      }
-    };
-  },
-  slots: (slot) => ({
-    group: slot({
-      state: (state) => state,
-      attrs: (state) => groupAttrs(state),
-      // Presses on the group's own text and icons focus the field, like a label would.
-      press: ({ api, el }, event) => focusFromSurroundings(event, el, api.control()),
-      on: { keydown: (event, { api }) => api.internal.escapeKey(event) },
-      bind: (el, { store, api }) => {
-        let field2;
-        let fieldsetDisabled = false;
-        let cleanups = [];
-        let active2 = true;
-        const update = () => {
-          if (!field2) {
-            return;
-          }
-          store.set({
-            filled: field2.value !== "",
-            disabled: field2.disabled || fieldsetDisabled,
-            readOnly: field2.readOnly
-          });
-        };
-        const find = () => {
-          if (!active2) {
-            return;
-          }
-          const next = api.control();
-          if (next === field2) {
-            return;
-          }
-          cleanups.forEach((cleanup) => cleanup());
-          cleanups = [];
-          field2 = next;
-          if (!field2) {
-            return;
-          }
-          const observer = new MutationObserver(update);
-          observer.observe(field2, { attributeFilter: ["disabled", "readonly"] });
-          cleanups = [
-            watchValue(field2, update),
-            watchFieldsets(field2, (disabled) => {
-              fieldsetDisabled = disabled;
-              update();
-            }),
-            () => observer.disconnect()
-          ];
-          update();
-        };
-        find();
-        queueMicrotask(find);
-        const children = new MutationObserver(find);
-        children.observe(el, { childList: true, subtree: true });
-        return () => {
-          active2 = false;
-          children.disconnect();
-          cleanups.forEach((cleanup) => cleanup());
-        };
-      }
-    }),
-    // Shown while the field has text it can clear.
-    clear: slot({
-      present: (state) => state.filled && !state.disabled && !state.readOnly,
-      state: (state) => state,
-      attrs: (state) => ({ type: "button", ...groupAttrs(state) }),
-      press: ({ api }, event) => api.clear(event)
-    })
-  }),
-  // The Input inside is the component an agent reads and clears.
-  agent: { shown: () => false }
-});
-var inputGroup = inputGroupPrimitive;
-
-// node_modules/@ui-sdk/react/dist/text-control.js
-var ignore = () => {
-};
-function controlProps(props, field2) {
-  return {
-    disabled: props.disabled || field2?.disabled,
-    readOnly: props.readOnly,
-    required: props.required
-  };
-}
-function elementProps2(props, field2, value, defaultValue) {
-  return {
-    name: field2?.name,
-    ...props,
-    value,
-    defaultValue,
-    onChange: props.onChange ?? (value === void 0 ? void 0 : ignore)
-  };
-}
-
-// node_modules/@ui-sdk/react/dist/input.js
-function Input({
-  value,
-  defaultValue,
-  onValueChange,
-  controller,
-  debug: debug2,
-  render,
-  ...props
-}) {
-  const field2 = useFieldControl();
-  const input2 = usePrimitive(input, {
-    value,
-    defaultValue,
-    onValueChange,
-    controller,
-    debug: debug2
-  });
-  const element = {
-    ...elementProps2(props, field2, value, defaultValue),
-    render: controlRender(field2, "input", render)
-  };
-  return usePart(input2, "root", controlProps(props, field2), element, "input");
-}
-var parts2 = createParts(inputGroup, { clear: "button" });
-var InputClear = parts2.Clear;
-
-// node_modules/@ui-sdk/react/dist/textarea.js
-function Textarea({
-  value,
-  defaultValue,
-  onValueChange,
-  controller,
-  debug: debug2,
-  autoResize,
-  onSubmit,
-  submitShortcut,
-  render,
-  ...props
-}) {
-  const field2 = useFieldControl();
-  const textarea2 = usePrimitive(textarea, {
-    value,
-    defaultValue,
-    onValueChange,
-    controller,
-    debug: debug2,
-    autoResize,
-    onSubmit,
-    submitShortcut
-  });
-  const element = {
-    ...elementProps2(props, field2, value, defaultValue),
-    render: controlRender(field2, "textarea", render)
-  };
-  return usePart(
-    textarea2,
-    "root",
-    controlProps(props, field2),
-    element,
-    "textarea"
-  );
-}
-
-// node_modules/@maskito/react/index.esm.js
-var import_react4 = __toESM(require_react());
-function adaptReactControlledElement(element) {
-  const valueSetter = Object.getOwnPropertyDescriptor(getPrototype(element), "value")?.set;
-  if (!valueSetter) {
-    return element;
-  }
-  const adapter = {
-    set value(value) {
-      valueSetter.call(element, value);
-    }
-  };
-  return new Proxy(element, {
-    get(target, prop) {
-      const nativeProperty = target[prop];
-      return typeof nativeProperty === "function" ? nativeProperty.bind(target) : nativeProperty;
-    },
-    set(target, prop, val, receiver) {
-      return Reflect.set(prop in adapter ? adapter : target, prop, val, receiver);
-    }
-  });
-}
-function getPrototype(element) {
-  switch (element.nodeName) {
-    case "INPUT":
-      return globalThis.HTMLInputElement.prototype;
-    case "TEXTAREA":
-      return globalThis.HTMLTextAreaElement.prototype;
-    default:
-      return null;
-  }
-}
-var useIsomorphicLayoutEffect = typeof window === "undefined" ? import_react4.useEffect : import_react4.useLayoutEffect;
-function isThenable(x) {
-  return x && typeof x === "object" && "then" in x;
-}
-var useMaskito = ({ options = null, elementPredicate = MASKITO_DEFAULT_ELEMENT_PREDICATE } = {}) => {
-  const [hostElement, setHostElement] = (0, import_react4.useState)(null);
-  const [element, setElement] = (0, import_react4.useState)(null);
-  const onRefChange = (0, import_react4.useCallback)((node) => {
-    setHostElement(node);
-  }, []);
-  const latestPredicateRef = (0, import_react4.useRef)(elementPredicate);
-  const latestOptionsRef = (0, import_react4.useRef)(options);
-  latestPredicateRef.current = elementPredicate;
-  latestOptionsRef.current = options;
-  useIsomorphicLayoutEffect(() => {
-    if (!hostElement) {
-      return;
-    }
-    const elementOrPromise = elementPredicate(hostElement);
-    if (isThenable(elementOrPromise)) {
-      void elementOrPromise.then((el) => {
-        if (latestPredicateRef.current === elementPredicate && latestOptionsRef.current === options) {
-          setElement(el);
-        }
-      });
-    } else {
-      setElement(elementOrPromise);
-    }
-    return () => {
-      setElement(null);
-    };
-  }, [hostElement, elementPredicate, latestPredicateRef, options, latestOptionsRef]);
-  useIsomorphicLayoutEffect(() => {
-    if (!element || !options) {
-      return;
-    }
-    const maskedElement = new Maskito(adaptReactControlledElement(element), options);
-    return () => {
-      maskedElement.destroy();
-      setElement(null);
-    };
-  }, [options, element]);
-  return onRefChange;
-};
-
-// src/desktop/componentes/Campo.tsx
-var import_jsx_runtime11 = __toESM(require_jsx_runtime(), 1);
-function Campo({ rotulo, nome, erro, descricao, obrigatorio, complemento, desabilitado, className, children }) {
-  return /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)(
-    Field,
-    {
-      name: nome,
-      disabled: desabilitado,
-      invalid: erro ? true : void 0,
-      className: cx("tw:flex tw:min-w-0 tw:flex-col tw:gap-0.5", className),
-      children: [
-        /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)(FieldLabel, { className: "tw:text-cromado-rotulo tw:font-medium tw:text-muted tw:data-invalid:text-danger", children: [
-          rotulo,
-          /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("span", { "aria-hidden": "true", className: cx("tw:text-danger", !obrigatorio && "tw:hidden tw:in-data-required:inline"), children: " *" })
-        ] }),
-        children,
-        descricao && /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(FieldDescription, { className: "tw:text-cromado-rotulo tw:text-muted", children: descricao }),
-        /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(FieldError, { match: "valueMissing", className: "tw:text-cromado-rotulo tw:text-danger", children: "Preencha este campo." }),
-        erro && /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(FieldError, { match: true, className: "tw:text-cromado-rotulo tw:text-danger", children: erro }),
-        complemento
-      ]
-    }
-  );
-}
-function Entrada({ numero, mascara, formato, defaultValue, placeholder, className, ...resto }) {
-  const comFormato = useMaskito({ options: mascara ? MASCARAS[mascara] : formato ?? null });
-  return /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(
-    Input,
-    {
-      autoComplete: "off",
-      inputMode: numero ? "decimal" : mascara && mascara !== "cnpj" ? "numeric" : void 0,
-      ...resto,
-      ref: comFormato,
-      defaultValue: mascara && defaultValue ? comMascara(defaultValue, mascara) : defaultValue,
-      placeholder: placeholder ?? (mascara ? EXEMPLOS[mascara] || void 0 : void 0),
-      className: cx(CONTROLE, numero && "tw:text-right tw:tabular-nums", mascara && "tw:tabular-nums", className)
-    }
-  );
-}
-function AreaDeTexto({ className, ...resto }) {
-  return /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(Textarea, { rows: 3, ...resto, className: cx(CONTROLE_SEM_ALTURA, "tw:resize-y tw:py-1", className) });
-}
-
 // node_modules/zod/v4/core/util.js
 function getEnumValues(entries) {
   const numericValues = Object.values(entries).filter((v) => typeof v === "number");
@@ -21615,8 +19366,8 @@ function prefixIssues(path, issues) {
     return iss;
   });
 }
-function unwrapMessage(message2) {
-  return typeof message2 === "string" ? message2 : message2?.message;
+function unwrapMessage(message) {
+  return typeof message === "string" ? message : message?.message;
 }
 function sizeCaps(defChecks) {
   const caps = [];
@@ -21646,7 +19397,7 @@ function finalizeIssue(iss, ctx, config2) {
       iss.schema = iss.inst;
   }
   const schemaError = iss.schema !== iss.inst ? iss.schema?._zod.def?.error : void 0;
-  const message2 = iss.message ? iss.message : unwrapMessage(iss.inst?._zod.def?.error?.(iss)) ?? unwrapMessage(schemaError?.(iss)) ?? unwrapMessage(ctx?.error?.(iss)) ?? unwrapMessage(config2.customError?.(iss)) ?? unwrapMessage(config2.localeError?.(iss)) ?? "Invalid input";
+  const message = iss.message ? iss.message : unwrapMessage(iss.inst?._zod.def?.error?.(iss)) ?? unwrapMessage(schemaError?.(iss)) ?? unwrapMessage(ctx?.error?.(iss)) ?? unwrapMessage(config2.customError?.(iss)) ?? unwrapMessage(config2.localeError?.(iss)) ?? "Invalid input";
   const full = {};
   for (const k of Object.keys(iss)) {
     if (k === "inst" || k === "schema" || k === "continue" || k === "input" || k === "__proto__")
@@ -21654,7 +19405,7 @@ function finalizeIssue(iss, ctx, config2) {
     full[k] = iss[k];
   }
   full.path ?? (full.path = []);
-  full.message = message2;
+  full.message = message;
   if (ctx?.reportInput) {
     full.input = iss.input;
   }
@@ -22039,23 +19790,23 @@ var $ZodCheckNumberFormat = /* @__PURE__ */ $constructor("$ZodCheckNumberFormat"
   const origin = isInt ? "int" : "number";
   const [minimum, maximum] = NUMBER_FORMAT_RANGES[def.format];
   inst._zod.check = (payload) => {
-    const input2 = payload.value;
+    const input = payload.value;
     if (isInt) {
-      if (!Number.isInteger(input2)) {
+      if (!Number.isInteger(input)) {
         payload.issues.push({
           expected: origin,
           format: def.format,
           code: "invalid_type",
           continue: false,
-          input: input2,
+          input,
           inst
         });
         return;
       }
-      if (!Number.isSafeInteger(input2)) {
-        if (input2 > 0) {
+      if (!Number.isSafeInteger(input)) {
+        if (input > 0) {
           payload.issues.push({
-            input: input2,
+            input,
             code: "too_big",
             maximum: Number.MAX_SAFE_INTEGER,
             note: "Integers must be within the safe integer range.",
@@ -22066,7 +19817,7 @@ var $ZodCheckNumberFormat = /* @__PURE__ */ $constructor("$ZodCheckNumberFormat"
           });
         } else {
           payload.issues.push({
-            input: input2,
+            input,
             code: "too_small",
             minimum: Number.MIN_SAFE_INTEGER,
             note: "Integers must be within the safe integer range.",
@@ -22079,10 +19830,10 @@ var $ZodCheckNumberFormat = /* @__PURE__ */ $constructor("$ZodCheckNumberFormat"
         return;
       }
     }
-    if (input2 < minimum) {
+    if (input < minimum) {
       payload.issues.push({
         origin: "number",
-        input: input2,
+        input,
         code: "too_small",
         minimum,
         inclusive: true,
@@ -22090,10 +19841,10 @@ var $ZodCheckNumberFormat = /* @__PURE__ */ $constructor("$ZodCheckNumberFormat"
         continue: !def.abort
       });
     }
-    if (input2 > maximum) {
+    if (input > maximum) {
       payload.issues.push({
         origin: "number",
-        input: input2,
+        input,
         code: "too_big",
         maximum,
         inclusive: true,
@@ -22271,15 +20022,15 @@ var $ZodNumber = /* @__PURE__ */ $constructor("$ZodNumber", (inst, def) => {
         payload.value = Number(payload.value);
       } catch (_) {
       }
-    const input2 = payload.value;
-    if (typeof input2 === "number" && !Number.isNaN(input2) && Number.isFinite(input2)) {
+    const input = payload.value;
+    if (typeof input === "number" && !Number.isNaN(input) && Number.isFinite(input)) {
       return payload;
     }
-    const received = typeof input2 === "number" ? Number.isNaN(input2) ? "NaN" : !Number.isFinite(input2) ? String(input2) : void 0 : void 0;
+    const received = typeof input === "number" ? Number.isNaN(input) ? "NaN" : !Number.isFinite(input) ? String(input) : void 0 : void 0;
     payload.issues.push({
       expected: "number",
       code: "invalid_type",
-      input: input2,
+      input,
       inst,
       ...received ? { received } : {}
     });
@@ -22299,13 +20050,13 @@ var $ZodBoolean = /* @__PURE__ */ $constructor("$ZodBoolean", (inst, def) => {
         payload.value = Boolean(payload.value);
       } catch (_) {
       }
-    const input2 = payload.value;
-    if (typeof input2 === "boolean")
+    const input = payload.value;
+    if (typeof input === "boolean")
       return payload;
     payload.issues.push({
       expected: "boolean",
       code: "invalid_type",
-      input: input2,
+      input,
       inst
     });
     return payload;
@@ -22333,7 +20084,7 @@ function capSize(inst, size) {
     return parse2(payload, ctx);
   };
 }
-var arraySize = (input2) => Array.isArray(input2) ? input2.length : -1;
+var arraySize = (input) => Array.isArray(input) ? input.length : -1;
 function handleArrayResult(result, final, index) {
   if (result.issues.length) {
     final.issues.push(...prefixIssues(index, result.issues));
@@ -22345,21 +20096,21 @@ var $ZodArray = /* @__PURE__ */ $constructor("$ZodArray", (inst, def) => {
   const memo = globalConfig.memoizer;
   memo?.attach(inst);
   inst._zod.parse = (payload, ctx) => {
-    const input2 = payload.value;
-    if (!Array.isArray(input2)) {
+    const input = payload.value;
+    if (!Array.isArray(input)) {
       payload.issues.push({
         expected: "array",
         code: "invalid_type",
-        input: input2,
+        input,
         inst
       });
       return payload;
     }
-    payload.value = memo ? memo.alloc(inst, payload, Array(input2.length), ctx) : Array(input2.length);
+    payload.value = memo ? memo.alloc(inst, payload, Array(input.length), ctx) : Array(input.length);
     const proms = [];
     const abortEarly = ctx?.abortEarly;
-    for (let i = 0; i < input2.length; i++) {
-      const item = input2[i];
+    for (let i = 0; i < input.length; i++) {
+      const item = input[i];
       const result = def.element._zod.run({
         value: item,
         issues: []
@@ -22379,8 +20130,8 @@ var $ZodArray = /* @__PURE__ */ $constructor("$ZodArray", (inst, def) => {
   };
   capSize(inst, arraySize);
 });
-function handlePropertyResult(result, final, key, input2, optin, optout) {
-  const isPresent = key in input2;
+function handlePropertyResult(result, final, key, input, optin, optout) {
+  const isPresent = key in input;
   const isOptionalOut = optout === "optional";
   if (!isPresent && isOptionalOut && optin === "optional") {
     return;
@@ -22432,7 +20183,7 @@ function normalizeDef(def) {
     optionalKeys: new Set(okeys)
   };
 }
-function handleCatchall(proms, input2, payload, ctx, def, inst, abortEarly) {
+function handleCatchall(proms, input, payload, ctx, def, inst, abortEarly) {
   const unrecognized = [];
   const keySet = def.keySet;
   const _catchall = def.catchall._zod;
@@ -22440,7 +20191,7 @@ function handleCatchall(proms, input2, payload, ctx, def, inst, abortEarly) {
   const optin = _catchall.optin;
   const optout = _catchall.optout;
   let seen = 0;
-  for (const key in input2) {
+  for (const key in input) {
     if (abortEarly && payload.issues.length !== seen) {
       if (aborted(payload, seen))
         break;
@@ -22457,18 +20208,18 @@ function handleCatchall(proms, input2, payload, ctx, def, inst, abortEarly) {
       unrecognized.push(key);
       continue;
     }
-    const r = _catchall.run({ value: input2[key], issues: [] }, ctx);
+    const r = _catchall.run({ value: input[key], issues: [] }, ctx);
     if (r instanceof Promise) {
-      proms.push(r.then((r2) => handlePropertyResult(r2, payload, key, input2, optin, optout)));
+      proms.push(r.then((r2) => handlePropertyResult(r2, payload, key, input, optin, optout)));
     } else {
-      handlePropertyResult(r, payload, key, input2, optin, optout);
+      handlePropertyResult(r, payload, key, input, optin, optout);
     }
   }
   if (unrecognized.length) {
     payload.issues.push({
       code: "unrecognized_keys",
       keys: unrecognized,
-      input: input2,
+      input,
       inst,
       // Describes the shape of the input, not the validity of the parsed value, so it never aborts. The parse still fails; the schema's own checks just get to run first, and an enclosing intersection can reconcile the key against a sibling operand.
       continue: true
@@ -22499,14 +20250,14 @@ var $ZodObject = /* @__PURE__ */ $constructor("$ZodObject", (inst, def) => {
     const shape = zod.def.shape;
     const propValues = {};
     for (const key in shape) {
-      const field2 = shape[key]._zod;
-      if (field2.values) {
+      const field = shape[key]._zod;
+      if (field.values) {
         if (!Object.prototype.hasOwnProperty.call(propValues, key)) {
           assignProp(propValues, key, /* @__PURE__ */ new Set());
         }
-        for (const v of field2.values)
+        for (const v of field.values)
           propValues[key].add(v);
-        if (field2.optin !== void 0)
+        if (field.optin !== void 0)
           propValues[key].add(void 0);
       }
     }
@@ -22519,12 +20270,12 @@ var $ZodObject = /* @__PURE__ */ $constructor("$ZodObject", (inst, def) => {
   memo?.attach(inst);
   inst._zod.parse = (payload, ctx) => {
     value ?? (value = _normalized.value);
-    const input2 = payload.value;
-    if (!isObject2(input2)) {
+    const input = payload.value;
+    if (!isObject2(input)) {
       payload.issues.push({
         expected: "object",
         code: "invalid_type",
-        input: input2,
+        input,
         inst
       });
       return payload;
@@ -22545,17 +20296,17 @@ var $ZodObject = /* @__PURE__ */ $constructor("$ZodObject", (inst, def) => {
       const el = shape[key];
       const optin = el._zod.optin;
       const optout = el._zod.optout;
-      const r = el._zod.run({ value: input2[key], issues: [] }, ctx);
+      const r = el._zod.run({ value: input[key], issues: [] }, ctx);
       if (r instanceof Promise) {
-        proms.push(r.then((r2) => handlePropertyResult(r2, payload, key, input2, optin, optout)));
+        proms.push(r.then((r2) => handlePropertyResult(r2, payload, key, input, optin, optout)));
       } else {
-        handlePropertyResult(r, payload, key, input2, optin, optout);
+        handlePropertyResult(r, payload, key, input, optin, optout);
       }
     }
     if (!catchall) {
       return proms.length ? Promise.all(proms).then(() => payload) : payload;
     }
-    return handleCatchall(proms, input2, payload, ctx, _normalized.value, inst, abortEarly === true);
+    return handleCatchall(proms, input, payload, ctx, _normalized.value, inst, abortEarly === true);
   };
 });
 function handleUnionResults(results, final, inst, ctx) {
@@ -22628,12 +20379,12 @@ var $ZodRecord = /* @__PURE__ */ $constructor("$ZodRecord", (inst, def) => {
   const memo = globalConfig.memoizer;
   memo?.attach(inst);
   inst._zod.parse = (payload, ctx) => {
-    const input2 = payload.value;
-    if (!isPlainObject2(input2)) {
+    const input = payload.value;
+    if (!isPlainObject2(input)) {
       payload.issues.push({
         expected: "record",
         code: "invalid_type",
-        input: input2,
+        input,
         inst
       });
       return payload;
@@ -22666,7 +20417,7 @@ var $ZodRecord = /* @__PURE__ */ $constructor("$ZodRecord", (inst, def) => {
           const outKey = keyResult.value;
           if (outKey === "__proto__")
             continue;
-          const result = def.valueType._zod.run({ value: input2[key], issues: [] }, ctx);
+          const result = def.valueType._zod.run({ value: input[key], issues: [] }, ctx);
           if (result instanceof Promise) {
             proms.push(result.then((result2) => {
               if (result2.issues.length) {
@@ -22683,12 +20434,12 @@ var $ZodRecord = /* @__PURE__ */ $constructor("$ZodRecord", (inst, def) => {
         }
       }
       let unrecognized;
-      for (const key in input2) {
+      for (const key in input) {
         if (!recordKeys.has(key)) {
           if (def.mode === "loose") {
             if (key === "__proto__")
               continue;
-            payload.value[key] = input2[key];
+            payload.value[key] = input[key];
           } else {
             unrecognized = unrecognized ?? [];
             unrecognized.push(key);
@@ -22698,7 +20449,7 @@ var $ZodRecord = /* @__PURE__ */ $constructor("$ZodRecord", (inst, def) => {
       if (unrecognized && unrecognized.length > 0) {
         payload.issues.push({
           code: "unrecognized_keys",
-          input: input2,
+          input,
           inst,
           keys: unrecognized,
           continue: true
@@ -22707,10 +20458,10 @@ var $ZodRecord = /* @__PURE__ */ $constructor("$ZodRecord", (inst, def) => {
     } else {
       payload.value = memo ? memo.alloc(inst, payload, {}, ctx) : {};
       let unrecognized;
-      for (const key of Reflect.ownKeys(input2)) {
+      for (const key of Reflect.ownKeys(input)) {
         if (key === "__proto__")
           continue;
-        if (!Object.prototype.propertyIsEnumerable.call(input2, key))
+        if (!Object.prototype.propertyIsEnumerable.call(input, key))
           continue;
         let keyResult = def.keyType._zod.run({ value: key, issues: [] }, ctx);
         if (keyResult instanceof Promise) {
@@ -22728,7 +20479,7 @@ var $ZodRecord = /* @__PURE__ */ $constructor("$ZodRecord", (inst, def) => {
         }
         if (keyResult.issues.length) {
           if (def.mode === "loose") {
-            payload.value[key] = input2[key];
+            payload.value[key] = input[key];
           } else if (values) {
             unrecognized = unrecognized ?? [];
             unrecognized.push(key);
@@ -22747,7 +20498,7 @@ var $ZodRecord = /* @__PURE__ */ $constructor("$ZodRecord", (inst, def) => {
         const outKey = keyResult.value;
         if (outKey === "__proto__")
           continue;
-        const result = def.valueType._zod.run({ value: input2[key], issues: [] }, ctx);
+        const result = def.valueType._zod.run({ value: input[key], issues: [] }, ctx);
         if (result instanceof Promise) {
           proms.push(result.then((result2) => {
             if (result2.issues.length) {
@@ -22765,7 +20516,7 @@ var $ZodRecord = /* @__PURE__ */ $constructor("$ZodRecord", (inst, def) => {
       if (unrecognized && unrecognized.length > 0) {
         payload.issues.push({
           code: "unrecognized_keys",
-          input: input2,
+          input,
           inst,
           keys: unrecognized,
           continue: true
@@ -22788,14 +20539,14 @@ var $ZodEnum = /* @__PURE__ */ $constructor("$ZodEnum", (inst, def) => {
     return new RegExp(patternValues.length ? `^(${patternValues.map((o) => escapeRegex(o.toString())).join("|")})$` : "^[^\\s\\S]$");
   });
   inst._zod.parse = (payload, _ctx) => {
-    const input2 = payload.value;
-    if (valuesSet.has(input2)) {
+    const input = payload.value;
+    if (valuesSet.has(input)) {
       return payload;
     }
     payload.issues.push({
       code: "invalid_value",
       values,
-      input: input2,
+      input,
       inst
     });
     return payload;
@@ -22810,14 +20561,14 @@ var $ZodLiteral = /* @__PURE__ */ $constructor("$ZodLiteral", (inst, def) => {
     return new RegExp(vals.length ? `^(${vals.map((o) => typeof o === "string" ? escapeRegex(o) : o ? escapeRegex(o.toString()) : String(o)).join("|")})$` : "^[^\\s\\S]$");
   });
   inst._zod.parse = (payload, _ctx) => {
-    const input2 = payload.value;
-    if (values.has(input2)) {
+    const input = payload.value;
+    if (values.has(input)) {
       return payload;
     }
     payload.issues.push({
       code: "invalid_value",
       values: def.values,
-      input: input2,
+      input,
       inst
     });
     return payload;
@@ -23384,11 +21135,11 @@ function createFocusRecovery(options) {
         el.removeEventListener("focusout", focusout);
         bound.delete(el);
         const active2 = typeof document === "undefined" ? null : document.activeElement;
-        const held3 = el.contains(active2) || holder === el && (!active2 || active2 === document.body);
+        const held2 = el.contains(active2) || holder === el && (!active2 || active2 === document.body);
         if (holder === el) {
           holder = null;
         }
-        if (!held3) {
+        if (!held2) {
           return;
         }
         const lost = { key: part.key, props: part.props, el };
@@ -23457,6 +21208,7 @@ export {
   require_react_dom,
   createAsyncOptions,
   activeElement,
+  isApple,
   initialApple,
   ariaKeyshortcuts,
   pageLocale,
@@ -23489,6 +21241,7 @@ export {
   changeFrom,
   log,
   changeSource,
+  inputSource,
   createChange,
   dispatch,
   elements,
@@ -23503,13 +21256,24 @@ export {
   dialogPreset,
   alertDialogPreset,
   datePickerPreset,
+  pageDocument,
   afterReset,
+  writeValue,
+  watchValue,
   keepsValueOnReset,
+  claimInvalidFocus,
+  invalidFocusClaimed,
   formInternals,
+  onValidityChange,
   setComponentValidity,
+  componentFlagOf,
+  watchFieldsets,
   isDisabled,
+  isDisabledElement,
   bindValueInput,
   bindInternals,
+  fieldControlId,
+  isLabelable,
   takeTypedText,
   checkName,
   itemIconPart,
@@ -23528,14 +21292,22 @@ export {
   syncSelectState,
   selectApi,
   selectSlots,
+  fieldOutsideState,
+  fieldOutsideAttrs,
+  fieldOutsideErrorShown,
+  checkFieldOutside,
   definePrimitive,
+  renderVersion,
   ATALHOS,
   LugarDosAtalhosProvider,
   useLugarDosAtalhos,
   useAtalho,
   useEscopoDaTela,
   cx,
+  CONTROLE_SEM_ALTURA,
   CONTROLE,
+  mergeProps,
+  resolveLazy,
   renderElement,
   usePrimitive,
   extendHandle,
@@ -23568,13 +21340,6 @@ export {
   TooltipContent,
   Tecla,
   Botao,
-  useFieldControl,
-  ownDescription,
-  controlRender,
-  mascaraDeValor,
-  Campo,
-  Entrada,
-  AreaDeTexto,
   string2 as string,
   number2 as number,
   boolean2 as boolean,

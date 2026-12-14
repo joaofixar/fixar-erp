@@ -5,16 +5,16 @@ import {
   GrupoDeAbas,
   ListaDeAbas,
   PainelDeAba
-} from "./telas-chunk-GOUZHOKH.js";
+} from "./telas-chunk-HLZZEKDT.js";
 import {
   Paginacao
-} from "./telas-chunk-CZ5ICA37.js";
+} from "./telas-chunk-4BUZ7PNV.js";
 import {
   Carregando,
   Grade,
   Vazio,
   tomDoTexto
-} from "./telas-chunk-76HGCGTR.js";
+} from "./telas-chunk-4U2KXW6H.js";
 import "./telas-chunk-NBT6AEI6.js";
 import "./telas-chunk-HZ2HN2F5.js";
 import {
@@ -30,25 +30,27 @@ import {
   registrarListaDaBusca,
   reservarAbaDoComando,
   useEdicao
-} from "./telas-chunk-FGWY4GAC.js";
-import "./telas-chunk-UBBFFL7P.js";
+} from "./telas-chunk-RTFP76QD.js";
+import "./telas-chunk-LUWVTBFQ.js";
 import {
   Janela,
   useJanela
-} from "./telas-chunk-K2GPNUGX.js";
+} from "./telas-chunk-QLBFZOED.js";
 import "./telas-chunk-XOLG7Q67.js";
 import {
   Intervalo
-} from "./telas-chunk-VOBQDNRB.js";
+} from "./telas-chunk-CFAQW4DP.js";
 import {
   Escolha
-} from "./telas-chunk-NIZC5DXL.js";
+} from "./telas-chunk-YNDGH46L.js";
+import {
+  Campo,
+  Entrada
+} from "./telas-chunk-DDEUZUSL.js";
 import {
   ATALHOS,
   Aviso,
   Botao,
-  Campo,
-  Entrada,
   GUARDADO,
   Icone,
   LugarDosAtalhosProvider,
@@ -65,7 +67,7 @@ import {
   useEscopoDaTela,
   useQuery,
   useQueryClient
-} from "./telas-chunk-JY2GZMKZ.js";
+} from "./telas-chunk-GSELL4XN.js";
 import "./telas-chunk-7CXIVOQO.js";
 import "./telas-chunk-PTGA4RXY.js";
 import "./telas-chunk-I6QYNWBF.js";
@@ -16609,15 +16611,17 @@ function Barra({ rotulo = "Ações", ladoDireito, children }) {
 
 // src/desktop/livres/registro.ts
 var TELAS_LIVRES = {
-  "/fx/etc/auditoria/": () => import("./telas-auditoria-IAJLIV7O.js"),
-  "/fx/cad/usuario/": () => import("./telas-usuario-O3JTCPLM.js")
+  "/fx/etc/auditoria/": () => import("./telas-auditoria-2IJTNV76.js"),
+  "/fx/cad/usuario/": () => import("./telas-usuario-UMXFQ45O.js")
 };
 var JANELAS_LIVRES = {
-  "/fx/ven/crm/": () => import("./telas-crm-LRSE7V7B.js"),
-  "/fx/ven/condicoes/": () => import("./telas-condicoes-AH2BTZER.js"),
+  "/fx/ven/crm/": () => import("./telas-crm-6ZJRJNYJ.js"),
+  "/fx/ven/condicoes/": () => import("./telas-condicoes-D7JKNH4H.js"),
   // As análises abrem o documento na janela do C.R.M., só para leitura (o servidor tira os botões).
-  "/fx/ven/analiseorcamento/": () => import("./telas-crm-LRSE7V7B.js").then((m) => ({ default: m.JanelaDaAnaliseDeOrcamento })),
-  "/fx/ven/analisepedido/": () => import("./telas-crm-LRSE7V7B.js").then((m) => ({ default: m.JanelaDaAnaliseDePedido }))
+  "/fx/ven/analiseorcamento/": () => import("./telas-crm-6ZJRJNYJ.js").then((m) => ({ default: m.JanelaDaAnaliseDeOrcamento })),
+  "/fx/ven/analisepedido/": () => import("./telas-crm-6ZJRJNYJ.js").then((m) => ({ default: m.JanelaDaAnaliseDePedido })),
+  // O título a receber; o pedido de origem abre dentro dela na janela do C.R.M., só para leitura.
+  "/fx/fin/receber/": () => import("./telas-receber-UBTN4SQC.js")
 };
 
 // src/desktop/tela/CelulaEditavel.tsx

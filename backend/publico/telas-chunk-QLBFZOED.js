@@ -57,7 +57,7 @@ import {
   usePart,
   usePopupContainer,
   usePrimitive
-} from "./telas-chunk-JY2GZMKZ.js";
+} from "./telas-chunk-GSELL4XN.js";
 import {
   isBrowser
 } from "./telas-chunk-PTGA4RXY.js";

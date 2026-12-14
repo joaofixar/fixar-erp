@@ -8,7 +8,7 @@ import {
   require_jsx_runtime,
   require_react,
   require_react_dom
-} from "./telas-chunk-JY2GZMKZ.js";
+} from "./telas-chunk-GSELL4XN.js";
 import {
   isRTL
 } from "./telas-chunk-PTGA4RXY.js";
@@ -1109,6 +1109,7 @@ function Vazio({ titulo, texto, children }) {
 export {
   Carregando,
   tomDoTexto,
+  EtiquetaDeStatus,
   Grade,
   Vazio
 };

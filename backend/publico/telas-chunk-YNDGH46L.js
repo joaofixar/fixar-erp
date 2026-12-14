@@ -1,11 +1,14 @@
 /* Gerado de frontend/src/telas.tsx por construir.mjs. Não editar aqui:
    mudar a fonte e rodar npm run build em frontend. */
 import {
+  controlRender,
+  useFieldControl
+} from "./telas-chunk-DDEUZUSL.js";
+import {
   CONTROLE,
   Connected,
   HandleScope,
   Icone,
-  controlRender,
   createParts,
   cx,
   definePrimitive,
@@ -23,14 +26,13 @@ import {
   slotIn,
   syncSelectState,
   useControllerEntry,
-  useFieldControl,
   useHandle,
   useNearest,
   useOwnContainer,
   usePart,
   usePopupContainer,
   usePrimitive
-} from "./telas-chunk-JY2GZMKZ.js";
+} from "./telas-chunk-GSELL4XN.js";
 import {
   __toESM
 } from "./telas-chunk-4KS7FWJK.js";
