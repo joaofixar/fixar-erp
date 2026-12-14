@@ -154,10 +154,7 @@ final class Grade implements Parte
             ->filtro('D004_Local', 'Locação')
             ->filtro('D049_Flag_Curva_ABC', 'Curva ABC')
             ->filtro('fornecedor.D024_Nome_Empresa, fornecedor.D024_Nome_Fantasia', 'Fornecedor')
-            ->filtroEscolha('fornecedor.D024_Flag_Contribuinte', 'Tipo fornecedor', array(
-                '0' => '0 - Não contribuinte', '1' => '1 - Consumidor final', '2' => '2 - Revenda',
-                '3' => '3 - Produtor rural', '4' => '4 - Simples', '5' => '5 - Indústria',
-            ), 'Todos')
+            ->filtroEscolha('fornecedor.D024_Flag_Contribuinte', 'Tipo fornecedor', self::TIPOS_DE_FORNECEDOR, 'Todos')
             // O legado pergunta "Comprar?": Sim é não ter a marca de não comprar (grid.php:215-221).
             ->filtroEscolha('D049_Flag_Nao_Comprar', 'Comprar?', array('N' => 'Sim', 'S' => 'Não'), 'Todos')
             ->filtroEscolha('D001_Flag_Pre_Cadastro', 'Pré-cadastro', array('S' => 'Sim', 'N' => 'Não'), 'Todos')
@@ -166,6 +163,12 @@ final class Grade implements Parte
             // grid.php:14-15.
             ->filtroObrigatorio();
     }
+
+    /** O tipo do fornecedor nos filtros do est009 (grid.php:108-117 e os mesmos nas outras grades). */
+    public const TIPOS_DE_FORNECEDOR = array(
+        '0' => '0 - Não contribuinte', '1' => '1 - Consumidor final', '2' => '2 - Revenda',
+        '3' => '3 - Produtor rural', '4' => '4 - Simples', '5' => '5 - Indústria',
+    );
 
     /** Marcado para cotar (o checkbox do legado, validaCampoCotar). */
     public const COTAR = "IF(D009_Flag_Cotar = 'S', 'Sim', '') as Cotar";

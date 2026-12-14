@@ -13,7 +13,14 @@ use Fx\Framework\Tela\Base;
  */
 final class Tela extends Base
 {
-    public const ABAS = array('m2' => 'M2', 'm3' => 'M3', 'm4' => 'M4');
+    public const ABAS = array(
+        'm2' => 'M2',
+        'm3' => 'M3',
+        'm4' => 'M4',
+        // As abas de emergência (srm001/tab.php:131-138): a C029 95 e a chave da C031 de cada uma.
+        'cotacaoemergencia' => array('rotulo' => 'Cotação Emergência', 'tela' => 'est/cotacaoemergencia'),
+        'comprasemergencia' => array('rotulo' => 'Compras Emergência', 'tela' => 'est/comprasemergencia'),
+    );
 
     public function permissao(): ?int
     {
