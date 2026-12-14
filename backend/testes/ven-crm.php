@@ -308,6 +308,7 @@ exigir(str_contains($sql, 'T004_Quantidade') && str_contains($sql, '2.000'), 'gr
 exigir(str_contains($sql, 'T004_Percentual_Desconto') && str_contains($sql, '10.0'), 'grava o desconto');
 exigir(str_contains($sql, 'T004_Valor_Preco_Unitario') && str_contains($sql, '9.00') && str_contains($sql, 'T004_Valor_Total_Preco') && str_contains($sql, '18.00'), 'grava preco e total da linha');
 exigir(str_contains($sql, 'T004_D006_Id') && str_contains($sql, '5'), 'o item grava o CFOP da regra');
+exigir(preg_match('/T004_Valor_Preco_Original\b/', $sql) === 1 && str_contains($sql, 'T004_Valor_Preco_Sem_Desconto_Unitario') && str_contains($sql, '10.00'), 'o preço de tabela (10.00) também vai para o original e o sem desconto, que a alçada do legado usa: ' . $sql);
 exigir(str_contains($sql, 'T003_Valor_Total_Produtos_Sem_Desconto') && str_contains($sql, '20.00') && str_contains($sql, 'T003_Valor_Desconto') && str_contains($sql, '2.00') && str_contains($sql, 'T003_Valor_Total_Produtos') && str_contains($sql, '18.00'), 'recalcula os totais do documento');
 
 $banco = $bancoItens($produto);

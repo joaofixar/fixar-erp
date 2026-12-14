@@ -202,6 +202,10 @@ final class Itens
             'T004_Quantidade_Confirmada' => number_format($quantidade, 3, '.', ''),
             'T004_Percentual_Desconto' => number_format((float) $desconto, 1, '.', ''),
             'T004_Valor_Preco_Tabela' => number_format($tabela, 2, '.', ''),
+            // O preço de tabela também é o original e o sem desconto (VEN001.php:4534-4536): o cálculo
+            // do desconto da alçada (calculaPercentualDescontoOrcamento) parte dele.
+            'T004_Valor_Preco_Sem_Desconto_Unitario' => number_format($tabela, 2, '.', ''),
+            'T004_Valor_Preco_Original' => number_format($tabela, 2, '.', ''),
             'T004_Valor_Preco_Unitario' => $preco,
             'T004_Valor_Total_Preco' => $totalLinha,
         );
@@ -570,6 +574,10 @@ final class Itens
             'T006_Quantidade' => number_format($quantidade, 3, '.', ''),
             'T006_Percentual_Desconto' => number_format((float) $desconto, 1, '.', ''),
             'T006_Valor_Preco_Tabela' => number_format($tabela, 2, '.', ''),
+            // O preço de tabela também é o original e o sem desconto (VEN001.php:4534-4536): o cálculo
+            // do desconto da alçada (calculaPercentualDescontoOrcamento) parte dele.
+            'T006_Valor_Preco_Sem_Desconto_Unitario' => number_format($tabela, 2, '.', ''),
+            'T006_Valor_Preco_Original' => number_format($tabela, 2, '.', ''),
             'T006_Valor_Preco_Unitario' => $preco,
             'T006_Valor_Total_Preco' => $totalLinha,
         );
