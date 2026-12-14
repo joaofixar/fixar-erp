@@ -4,30 +4,30 @@ import {
   Avatar,
   AvatarFallback,
   AvatarImage
-} from "./telas-chunk-NQJKCKOB.js";
+} from "./telas-chunk-P7Q4PYSQ.js";
+import {
+  EsqueletoDaFicha,
+  SessaoTerminada,
+  useEdicao
+} from "./telas-chunk-3JBNQT4J.js";
 import {
   ControleDoCampo,
-  EsqueletoDaFicha,
   JanelaDoComando,
-  SessaoTerminada,
   dicaDoCampo,
-  reservarAbaDoComando,
-  useEdicao
-} from "./telas-chunk-RTFP76QD.js";
-import "./telas-chunk-LUWVTBFQ.js";
+  reservarAbaDoComando
+} from "./telas-chunk-MQPGGTBV.js";
+import "./telas-chunk-GGUNX2D5.js";
 import {
   Janela
-} from "./telas-chunk-QLBFZOED.js";
+} from "./telas-chunk-57Q6S5ED.js";
 import "./telas-chunk-XOLG7Q67.js";
-import "./telas-chunk-CFAQW4DP.js";
-import "./telas-chunk-YNDGH46L.js";
-import {
-  Campo
-} from "./telas-chunk-DDEUZUSL.js";
+import "./telas-chunk-AUMLEZRA.js";
+import "./telas-chunk-JPWTRNMS.js";
 import {
   ATALHOS,
   Aviso,
   Botao,
+  Campo,
   Icone,
   LugarDosAtalhosProvider,
   cx,
@@ -39,7 +39,7 @@ import {
   require_react,
   string,
   useEscopoDaTela
-} from "./telas-chunk-GSELL4XN.js";
+} from "./telas-chunk-XHX74CHO.js";
 import "./telas-chunk-7CXIVOQO.js";
 import "./telas-chunk-PTGA4RXY.js";
 import "./telas-chunk-I6QYNWBF.js";

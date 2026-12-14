@@ -7,12 +7,12 @@ use Fx\Framework\Pedido;
 use Fx\Framework\Tela\Regras as Base;
 
 /**
- * Nesta fatia o Contas a Receber novo só lê: o título nasce na nota (VEN012::gerarNFContas) e
- * a inclusão, a baixa e o estorno seguem no legado até a fatia 2. Só abre título da empresa.
+ * O formulário do título não grava: ele nasce na nota (VEN012::gerarNFContas) ou no fin001, e
+ * anda pelos comandos (Comandos.php). Só abre título da empresa.
  */
 final class Regras extends Base
 {
-    public const SO_CONSULTA = 'O Contas a Receber novo ainda só consulta; inclua e baixe pelo Contas a Receber do legado.';
+    public const SO_CONSULTA = 'O título nasce na nota ou no Contas a Receber do legado; aqui ele se baixa, estorna e cancela pelos comandos.';
 
     public function recusa(Contexto $contexto, Pedido $pedido): ?string
     {

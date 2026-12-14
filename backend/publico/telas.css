@@ -238,9 +238,6 @@
   .tw\:ms-auto {
     margin-inline-start: auto;
   }
-  .tw\:me-auto {
-    margin-inline-end: auto;
-  }
   .tw\:mt-2 {
     margin-top: calc(var(--tw-spacing) * 2);
   }

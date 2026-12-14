@@ -243,9 +243,6 @@
   .tw\:ms-auto {
     margin-inline-start: auto;
   }
-  .tw\:me-auto {
-    margin-inline-end: auto;
-  }
   .tw\:mt-1\.5 {
     margin-top: calc(var(--tw-spacing) * 1.5);
   }

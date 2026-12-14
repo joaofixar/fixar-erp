@@ -4,6 +4,7 @@ namespace Fx\Prog\Fin\Receber;
 
 use Fx\Framework\Contexto;
 use Fx\Framework\Definicao;
+use Fx\Framework\Json\Desenho;
 use Fx\Framework\Tela\Base;
 use Fx\Prog\Ven\Crm\Analise;
 
@@ -48,7 +49,7 @@ final class Tela extends Base
         return 'livre';
     }
 
-    /** Nesta fatia a tela só consulta: o título nasce na nota ou no legado. */
+    /** O título nasce na nota ou no fin001; incluir à mão fica para a próxima fatia. */
     public function inclui(): bool
     {
         return false;
@@ -80,6 +81,45 @@ final class Tela extends Base
         if ($nome !== 'titulo') {
             return null;
         }
-        return Titulos::janela($contexto, (string) ($dados['id'] ?? '')) ?? array('erro' => 'Título não encontrado nesta empresa.');
+        $id = (string) ($dados['id'] ?? '');
+        $janela = Titulos::janela($contexto, $id);
+        if ($janela === null) {
+            return array('erro' => 'Título não encontrado nesta empresa.');
+        }
+        $janela['comandos'] = Desenho::comandos($this->comandos($contexto, $id), $contexto);
+        return $janela;
+    }
+
+    /** Os comandos da janela do título: Baixar no aberto, Estornar no que tem recebido. */
+    public function comandos(Contexto $contexto, ?string $acaoId): array
+    {
+        $titulo = $acaoId === null ? null : Titulos::titulo($contexto, $acaoId);
+        if ($titulo === null) {
+            return array();
+        }
+        $comandos = array();
+        $reparcelado = (int) ($titulo['T002_T002_Id_Agrupado'] ?? 0) > 0;
+        if (($titulo['T002_Data_Recebimento'] ?? null) === null && !$reparcelado) {
+            $comandos[] = Comandos::baixarTitulo($contexto, $titulo);
+        }
+        if ((float) ($titulo['T002_Valor_Recebido'] ?? 0) > 0 && !$reparcelado) {
+            $comandos[] = Comandos::estornar($contexto);
+        }
+        // O legado só oferece o cancelar ao título sem lançamento (campoCancelarTituloReceber.php).
+        if ((int) ($titulo['Lancamentos'] ?? 0) === 0 && !$reparcelado) {
+            $comandos[] = Comandos::cancelar();
+        }
+        return $comandos;
+    }
+
+    /** Baixar nas linhas marcadas das filas abertas: cada título recebe o saldo inteiro. */
+    public function comandosDaLista(Contexto $contexto, string $aba): array
+    {
+        return in_array($aba, array('', 'vencidos', 'cobranca', 'perdidos', 'todos'), true) ? array(Comandos::baixarMarcados($contexto)) : array();
+    }
+
+    public function comando(string $nome, Contexto $contexto, array $dados): ?array
+    {
+        return Comandos::executar($nome, $contexto, $dados);
     }
 }

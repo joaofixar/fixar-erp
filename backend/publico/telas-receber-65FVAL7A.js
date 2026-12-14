@@ -2,23 +2,31 @@
    mudar a fonte e rodar npm run build em frontend. */
 import {
   LinhaDoTempo
-} from "./telas-chunk-TRU7QJFN.js";
+} from "./telas-chunk-R72O45S2.js";
 import {
   Carregando,
   EtiquetaDeStatus,
   Grade,
   Vazio
-} from "./telas-chunk-4U2KXW6H.js";
+} from "./telas-chunk-F7TXETYZ.js";
 import "./telas-chunk-NBT6AEI6.js";
 import "./telas-chunk-HZ2HN2F5.js";
-import "./telas-chunk-NQJKCKOB.js";
+import "./telas-chunk-P7Q4PYSQ.js";
+import {
+  JanelaDoComando
+} from "./telas-chunk-MQPGGTBV.js";
+import "./telas-chunk-GGUNX2D5.js";
 import {
   Janela
-} from "./telas-chunk-QLBFZOED.js";
+} from "./telas-chunk-57Q6S5ED.js";
 import "./telas-chunk-XOLG7Q67.js";
+import "./telas-chunk-AUMLEZRA.js";
+import "./telas-chunk-JPWTRNMS.js";
 import {
   Aviso,
   Botao,
+  Comando,
+  GUARDADO,
   array,
   cx,
   mensagemDe,
@@ -26,8 +34,9 @@ import {
   require_jsx_runtime,
   require_react,
   string,
-  useQuery
-} from "./telas-chunk-GSELL4XN.js";
+  useQuery,
+  useQueryClient
+} from "./telas-chunk-XHX74CHO.js";
 import "./telas-chunk-7CXIVOQO.js";
 import "./telas-chunk-PTGA4RXY.js";
 import "./telas-chunk-I6QYNWBF.js";
@@ -39,7 +48,7 @@ import {
 // src/desktop/livres/fin/receber.tsx
 var React = __toESM(require_react(), 1);
 var import_jsx_runtime = __toESM(require_jsx_runtime(), 1);
-var JanelaDoPedido = React.lazy(() => import("./telas-crm-6ZJRJNYJ.js").then((m) => ({ default: m.JanelaDaAnaliseDePedido })));
+var JanelaDoPedido = React.lazy(() => import("./telas-crm-JNQIKZVE.js").then((m) => ({ default: m.JanelaDaAnaliseDePedido })));
 var Titulo = object({
   id: string(),
   duplicata: string(),
@@ -70,7 +79,8 @@ var Titulo = object({
     saldo: string()
   }),
   acrescimos: array(object({ id: string(), data: string(), historico: string(), tipo: string(), valor: string() })),
-  lancamentos: array(object({ quando: string(), quem: string(), texto: string() }))
+  lancamentos: array(object({ quando: string(), quem: string(), texto: string() })),
+  comandos: array(Comando)
 });
 var TONS = {
   "A vencer": "info",
@@ -173,8 +183,15 @@ function JanelaDoTitulo({ fonte, chave, aoFechar }) {
       return fonte.consultar("titulo", { id: chave }, Titulo);
     }
   });
+  const guardado = useQueryClient();
   const [pedidoAberto, setPedidoAberto] = React.useState(false);
+  const [comando, setComando] = React.useState(null);
   const titulo = consulta.data;
+  function concluido() {
+    setComando(null);
+    void consulta.refetch();
+    void guardado.invalidateQueries({ queryKey: GUARDADO.lista(fonte) });
+  }
   const nome = titulo ? "Título " + (titulo.duplicata || titulo.id) : "Título a receber";
   return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(
     Janela,
@@ -185,8 +202,18 @@ function JanelaDoTitulo({ fonte, chave, aoFechar }) {
       alta: true,
       aoFechar,
       rodape: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [
-        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "tw:me-auto tw:text-cromado-rotulo tw:text-muted", children: "Baixa e estorno, por enquanto, no Contas a Receber do legado." }),
-        /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Botao, { autoFocus: true, onClick: aoFechar, children: "Fechar" })
+        (titulo?.comandos ?? []).map((item) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
+          Botao,
+          {
+            variante: item.perigo ? "perigo" : item.nome === "baixarTitulo" ? "primario" : "padrao",
+            disabled: !item.permitido.permitido,
+            motivo: item.permitido.permitido ? void 0 : item.permitido.motivo,
+            onClick: () => setComando(item),
+            children: item.rotulo
+          },
+          item.nome
+        )),
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Botao, { className: "tw:ms-auto", autoFocus: true, onClick: aoFechar, children: "Fechar" })
       ] }),
       children: [
         consulta.isPending ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Carregando, { area: true }) : consulta.isError ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Aviso, { tom: "erro", children: mensagemDe(consulta.error) }) : titulo ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "tw:flex tw:min-h-0 tw:flex-1 tw:flex-col tw:gap-3", children: [
@@ -197,6 +224,7 @@ function JanelaDoTitulo({ fonte, chave, aoFechar }) {
           ] }),
           /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Corpo, { titulo, aoAbrirPedido: () => setPedidoAberto(true) })
         ] }) : null,
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)(JanelaDoComando, { fonte, chave, comando, abaDoArquivo: null, aoFechar: () => setComando(null), aoConcluir: concluido }),
         pedidoAberto && titulo?.pedido ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(React.Suspense, { fallback: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Carregando, {}), children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(JanelaDoPedido, { fonte, chave: titulo.pedido, aba: "pedidos", aoFechar: () => setPedidoAberto(false) }) }) : null
       ]
     }

@@ -1,8 +1,8 @@
 // O título a receber na janela livre (docs/adr/0019): o que o fin001 espalhava em dez abas
 // (Cadastro, Acréscimo/Desconto, Banco, Boletos...) numa janela só. À esquerda, de quem é,
 // quando vence e de onde veio; à direita, os valores e a linha do tempo dos lançamentos.
-// Nesta fatia a janela só lê: baixa e estorno seguem no Contas a Receber do legado.
-import { useQuery } from "@tanstack/react-query";
+// Baixar e Estornar vêm do servidor com os campos (Comandos.php) e abrem na janela do comando.
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import * as React from "react";
 import * as z from "zod/mini";
 import { Aviso } from "../../componentes/Aviso";
@@ -13,7 +13,8 @@ import { Janela } from "../../componentes/Janela";
 import { LinhaDoTempo } from "../../componentes/LinhaDoTempo";
 import { Vazio } from "../../componentes/Vazio";
 import { cx } from "../../classes";
-import { mensagemDe } from "../../tela/contrato";
+import { JanelaDoComando } from "../../tela/JanelaDoComando";
+import { Comando, GUARDADO, mensagemDe } from "../../tela/contrato";
 import type { PropsDaJanelaLivre } from "../registro";
 
 // O pedido de origem abre na janela do C.R.M., só para leitura; o código dela só chega se abrir.
@@ -50,6 +51,7 @@ const Titulo = z.object({
   }),
   acrescimos: z.array(z.object({ id: z.string(), data: z.string(), historico: z.string(), tipo: z.string(), valor: z.string() })),
   lancamentos: z.array(z.object({ quando: z.string(), quem: z.string(), texto: z.string() })),
+  comandos: z.array(Comando),
 });
 type Titulo = z.infer<typeof Titulo>;
 
@@ -191,8 +193,16 @@ export default function JanelaDoTitulo({ fonte, chave, aoFechar }: PropsDaJanela
       return fonte.consultar("titulo", { id: chave }, Titulo);
     },
   });
+  const guardado = useQueryClient();
   const [pedidoAberto, setPedidoAberto] = React.useState(false);
+  const [comando, setComando] = React.useState<Comando | null>(null);
   const titulo = consulta.data;
+  // Baixou ou estornou: a janela relê o título e a lista da tela, em qualquer fila, se refaz.
+  function concluido() {
+    setComando(null);
+    void consulta.refetch();
+    void guardado.invalidateQueries({ queryKey: GUARDADO.lista(fonte) });
+  }
   const nome = titulo ? "Título " + (titulo.duplicata || titulo.id) : "Título a receber";
   return (
     <Janela
@@ -203,8 +213,18 @@ export default function JanelaDoTitulo({ fonte, chave, aoFechar }: PropsDaJanela
       aoFechar={aoFechar}
       rodape={
         <>
-          <span className="tw:me-auto tw:text-cromado-rotulo tw:text-muted">Baixa e estorno, por enquanto, no Contas a Receber do legado.</span>
-          <Botao autoFocus onClick={aoFechar}>
+          {(titulo?.comandos ?? []).map((item) => (
+            <Botao
+              key={item.nome}
+              variante={item.perigo ? "perigo" : item.nome === "baixarTitulo" ? "primario" : "padrao"}
+              disabled={!item.permitido.permitido}
+              motivo={item.permitido.permitido ? undefined : item.permitido.motivo}
+              onClick={() => setComando(item)}
+            >
+              {item.rotulo}
+            </Botao>
+          ))}
+          <Botao className="tw:ms-auto" autoFocus onClick={aoFechar}>
             Fechar
           </Botao>
         </>
@@ -224,6 +244,7 @@ export default function JanelaDoTitulo({ fonte, chave, aoFechar }: PropsDaJanela
           <Corpo titulo={titulo} aoAbrirPedido={() => setPedidoAberto(true)} />
         </div>
       ) : null}
+      <JanelaDoComando fonte={fonte} chave={chave} comando={comando} abaDoArquivo={null} aoFechar={() => setComando(null)} aoConcluir={concluido} />
       {pedidoAberto && titulo?.pedido ? (
         <React.Suspense fallback={<Carregando />}>
           <JanelaDoPedido fonte={fonte} chave={titulo.pedido} aba="pedidos" aoFechar={() => setPedidoAberto(false)} />

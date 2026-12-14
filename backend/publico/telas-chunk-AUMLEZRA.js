@@ -1,10 +1,6 @@
 /* Gerado de frontend/src/telas.tsx por construir.mjs. Não editar aqui:
    mudar a fonte e rodar npm run build em frontend. */
 import {
-  ownDescription,
-  useFieldControl
-} from "./telas-chunk-DDEUZUSL.js";
-import {
   CONTROLE,
   Icone,
   afterReset,
@@ -32,6 +28,7 @@ import {
   localeOf,
   openAttrs,
   openerOf,
+  ownDescription,
   ownsEvent,
   pageLocale,
   placementOptions,
@@ -47,11 +44,12 @@ import {
   sheetViewport,
   slotIn,
   takeTypedText,
+  useFieldControl,
   useOwnContainer,
   usePart,
   usePopupContainer,
   usePrimitive
-} from "./telas-chunk-GSELL4XN.js";
+} from "./telas-chunk-XHX74CHO.js";
 import {
   onProps,
   selects
