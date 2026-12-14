@@ -136,6 +136,18 @@ $banco = (new BancoFalso())
     ->quando('FROM T004', array());
 [$status, $documento] = pedirJson('ven', 'crm', 'consulta/documento', 'tipo=orcamento&id=40', permissoes: array(14), banco: $banco);
 exigir($status === 200 && $documento['status'] === 'Negado' && $documento['alcada'] === 'sem margem', 'o negado leva a observacao da alcada em separado (grid_func-callback.php:49-72)');
+
+// A análise da alçada pela liberação: 1 aguarda com o motivo, 2 aprovou (quem e quando), 3 negou.
+foreach (array(
+    array(array('T003_Flag_Status_Liberacao' => '1', 'T003_Motivo_Pedido_Liberacao' => 'Desconto acima'), 'Aguardando', 'Aguardando a análise comercial: Desconto acima'),
+    array(array('T003_Flag_Status_Liberacao' => '2', 'Liberou' => 'BRUNO', 'T003_Liberou_Alcada_Data' => '2026-12-04 09:58:00'), 'Aprovada', 'Aprovada por BRUNO em 04/12/2026.'),
+    array(array('T003_Flag_Status_Liberacao' => '3', 'T003_Flag_Status_Orcamento' => 'N', 'Liberou' => 'BRUNO', 'T003_Liberou_Alcada_Data' => '2026-12-04 09:58:00', 'T003_Liberou_Alcada_Observacao_Nao_Liberado' => 'sem margem'), 'Negada', 'Negada por BRUNO em 04/12/2026: sem margem'),
+    array(array('T003_Flag_Status_Liberacao' => '0'), '', ''),
+) as [$mais, $aprovacao, $nota]) {
+    $banco = (new BancoFalso())->quando('FROM T003', array(array_merge($linhaT003, $mais)))->quando('FROM T005', array())->quando('FROM T004', array());
+    [, $documento] = pedirJson('ven', 'crm', 'consulta/documento', 'tipo=orcamento&id=40', permissoes: array(14), banco: $banco);
+    exigir(($documento['aprovacao'] ?? null) === $aprovacao && ($documento['alcada'] ?? null) === $nota, 'a alcada na liberacao ' . $mais['T003_Flag_Status_Liberacao'] . ': ' . json_encode(array($documento['aprovacao'] ?? null, $documento['alcada'] ?? null)));
+}
 exigir($documento['aprovacao'] === '' && $documento['anexos'] === 0 && $documento['historico'] === array(), 'o negado nao inventa o eixo de aprovacao');
 
 [$status] = pedirJson('ven', 'crm', 'consulta/documento', 'tipo=orcamento&id=abc', permissoes: array(14), banco: new BancoFalso());

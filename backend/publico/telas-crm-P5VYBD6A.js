@@ -744,7 +744,7 @@ function Resumo({ documento, aoAbrir }) {
         ] }),
         (dentroDaAlcada || notaDaAlcada) && /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)(Secao, { titulo: "Alçada", className: "tw:shrink-0", children: [
           dentroDaAlcada && /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("p", { className: "tw:text-success", children: "Dentro da Alçada." }),
-          notaDaAlcada && /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("p", { className: "tw:text-danger", children: documento.alcada })
+          notaDaAlcada && /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("p", { className: documento.aprovacao === "" ? "tw:text-danger" : corDaAprovacao(documento.aprovacao), children: documento.alcada })
         ] }),
         /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Secao, { titulo: "Totais", className: "tw:shrink-0", children: /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Totais, { totais: documento.totais }) }),
         /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Secao, { titulo: "Documentos ligados", className: "tw:shrink-0", children: documento.vinculos.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("p", { className: "tw:text-muted", children: documento.tipo === "orcamento" ? "Nenhum Pedido gerado." : "Sem Orçamento de origem." }) : /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("div", { className: "tw:flex tw:flex-col tw:items-start tw:gap-1", children: documento.vinculos.map((vinculo) => /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Botao, { onClick: () => aoAbrir(vinculo.tipo, vinculo.id), children: vinculo.rotulo }, vinculo.tipo + vinculo.id)) }) }),

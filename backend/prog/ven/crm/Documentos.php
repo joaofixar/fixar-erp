@@ -85,6 +85,44 @@ final class Documentos
         );
     }
 
+    /**
+     * A análise da alçada pelo Flag_Status_Liberacao, que o pedido de aprovação põe em 1 e a
+     * análise comercial em 2 (aprovou, VEN005/VEN013) ou 3 (negou). 0 ou vazio: nunca passou
+     * pela análise; sem o cálculo da alçada (VEN001) não dá para dizer se exige, então não mostra.
+     */
+    public const APROVACAO = array('1' => 'Aguardando', '2' => 'Aprovada', '3' => 'Negada');
+
+    private static function aprovacao(array $linha, string $tabela): string
+    {
+        return self::APROVACAO[trim((string) ($linha[$tabela . '_Flag_Status_Liberacao'] ?? ''))] ?? '';
+    }
+
+    /** O que a seção Alçada diz: o motivo do pedido, quem aprovou e quando, ou o motivo da negação. */
+    private static function notaDaAlcada(array $linha, string $tabela): string
+    {
+        $liberacao = trim((string) ($linha[$tabela . '_Flag_Status_Liberacao'] ?? ''));
+        if ($liberacao === '1') {
+            $motivo = trim((string) ($linha[$tabela . '_Motivo_Pedido_Liberacao'] ?? ''));
+            return $motivo === '' ? 'Aguardando a análise comercial.' : 'Aguardando a análise comercial: ' . $motivo;
+        }
+        // O negado antes da liberação 3 (dado antigo) ainda mostra o motivo (grid_func-callback.php:49-72).
+        $negado = $liberacao === '3' || ($tabela === 'T003' ? ($linha['T003_Flag_Status_Orcamento'] ?? '') === 'N' : (string) ($linha['T005_Flag_Status'] ?? '') === '15');
+        if ($liberacao !== '2' && !$negado) {
+            return '';
+        }
+        $quem = trim((string) ($linha['Liberou'] ?? ''));
+        $data = self::dia(substr((string) ($linha[$tabela . '_Liberou_Alcada_Data'] ?? ''), 0, 10));
+        $por = ($quem === '' ? '' : ' por ' . $quem) . ($data === '' ? '' : ' em ' . $data);
+        if ($liberacao === '2') {
+            return 'Aprovada' . $por . '.';
+        }
+        $motivo = trim((string) ($linha[$tabela . '_Liberou_Alcada_Observacao_Nao_Liberado'] ?? ''));
+        if ($liberacao !== '3') {
+            return $motivo;
+        }
+        return 'Negada' . $por . ($motivo === '' ? '.' : ': ' . $motivo);
+    }
+
     /** null = não há esse documento (404). */
     public static function documento(Contexto $contexto, string $tipo, string $id): ?array
     {
@@ -166,8 +204,10 @@ final class Documentos
             . ' T003_Valor_Total_Produtos_Sem_Desconto, T003_Valor_Desconto, T003_Valor_Total_Produtos, T003_Valor_Frete,'
             . ' T003_Flag_Frete, T003_D022_Id, T003_D036_Id, T003_D027_Id, D024_D027_Id,'
             . ' D022_Nome_Empresa AS Transportadora, D036_Tipo_Transporte AS TipoTransporte, D027_Portador AS Portador,'
-            . ' T003_Flag_Status_Orcamento, T003_Liberou_Alcada_Observacao_Nao_Liberado, Vendedor.C007_Primeiro_Nome AS Vendedor'
+            . ' T003_Flag_Status_Orcamento, T003_Liberou_Alcada_Observacao_Nao_Liberado, Vendedor.C007_Primeiro_Nome AS Vendedor,'
+            . ' T003_Flag_Status_Liberacao, T003_Motivo_Pedido_Liberacao, T003_Liberou_Alcada_Data, Liberou.C007_Primeiro_Nome AS Liberou'
             . ' FROM T003'
+            . ' LEFT JOIN C007 AS Liberou ON Liberou.C007_Id = T003_Liberou_Alcada_C007_Id'
             . ' LEFT JOIN D024 ON D024_Id = T003_D024_Id'
             . ' LEFT JOIN D022 ON D022_Id = T003_D022_Id'
             . ' LEFT JOIN D036 ON D036_Id = T003_D036_Id'
@@ -231,8 +271,8 @@ final class Documentos
             'totais' => self::totais($linha, 'T003'),
             'status' => self::STATUS_ORCAMENTO[(string) ($linha['T003_Flag_Status_Orcamento'] ?? '')] ?? '',
             // A observação da alçada quando o orçamento foi negado (campoStatus, grid_func-callback.php:49-72).
-            'alcada' => ($linha['T003_Flag_Status_Orcamento'] ?? '') === 'N' ? trim((string) ($linha['T003_Liberou_Alcada_Observacao_Nao_Liberado'] ?? '')) : '',
-            'aprovacao' => '',
+            'alcada' => self::notaDaAlcada($linha, 'T003'),
+            'aprovacao' => self::aprovacao($linha, 'T003'),
             'anexos' => 0,
             'vendedor' => (string) ($linha['Vendedor'] ?? ''),
             'precoBruto' => $precoBruto,
@@ -280,8 +320,11 @@ final class Documentos
             . ' T005_Valor_Total_Produtos_Sem_Desconto, T005_Valor_Desconto, T005_Valor_Total_Produtos, T005_Valor_Frete,'
             . ' T005_Flag_Frete, T005_D022_Id, T005_D036_Id, T005_D027_Id, D024_D027_Id,'
             . ' D022_Nome_Empresa AS Transportadora, D036_Tipo_Transporte AS TipoTransporte, D027_Portador AS Portador,'
-            . ' T005_Nome_Status, Vendedor.C007_Primeiro_Nome AS Vendedor'
+            . ' T005_Nome_Status, Vendedor.C007_Primeiro_Nome AS Vendedor,'
+            . ' T005_Flag_Status_Liberacao, T005_Motivo_Pedido_Liberacao, T005_Liberou_Alcada_Data,'
+            . ' T005_Liberou_Alcada_Observacao_Nao_Liberado, Liberou.C007_Primeiro_Nome AS Liberou'
             . ' FROM T005'
+            . ' LEFT JOIN C007 AS Liberou ON Liberou.C007_Id = T005_Liberou_Alcada_C007_Id'
             . ' LEFT JOIN D024 ON D024_Id = T005_D024_Id'
             . ' LEFT JOIN D022 ON D022_Id = T005_D022_Id'
             . ' LEFT JOIN D036 ON D036_Id = T005_D036_Id'
@@ -346,8 +389,8 @@ final class Documentos
             'totais' => self::totais($linha, 'T005'),
             'status' => (string) ($linha['T005_Nome_Status'] ?? ''),
             'flag' => (string) ($linha['T005_Flag_Status'] ?? ''),
-            'alcada' => '',
-            'aprovacao' => '',
+            'alcada' => self::notaDaAlcada($linha, 'T005'),
+            'aprovacao' => self::aprovacao($linha, 'T005'),
             'anexos' => 0,
             'vendedor' => (string) ($linha['Vendedor'] ?? ''),
             'precoBruto' => $precoBruto,

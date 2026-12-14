@@ -403,7 +403,7 @@ function Resumo({ documento, aoAbrir }: { documento: Documento; aoAbrir: (tipo: 
       {(dentroDaAlcada || notaDaAlcada) && (
         <Secao titulo="Alçada" className="tw:shrink-0">
           {dentroDaAlcada && <p className="tw:text-success">Dentro da Alçada.</p>}
-          {notaDaAlcada && <p className="tw:text-danger">{documento.alcada}</p>}
+          {notaDaAlcada && <p className={documento.aprovacao === "" ? "tw:text-danger" : corDaAprovacao(documento.aprovacao)}>{documento.alcada}</p>}
         </Secao>
       )}
       <Secao titulo="Totais" className="tw:shrink-0">
