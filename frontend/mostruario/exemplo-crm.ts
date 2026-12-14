@@ -24,7 +24,7 @@ type Item = {
 
 type Parcela = { numero: string; prazo: string; vencimento: string; valor: string };
 
-type Evento = { quando: string; quem: string; texto: string };
+type Evento = { quando: string; quem: string; texto: string; avatar?: string };
 
 type Totais = {
   tabela: string;
@@ -145,8 +145,9 @@ const ORCAMENTOS: Orcamento[] = [
     aprovacao: "Não exige",
     anexos: 2,
     historico: [
-      { quando: "04/12/2026 10:40", quem: "ANA", texto: "Gerou o Pedido Nº 9." },
-      { quando: "04/12/2026 09:12", quem: "ANA", texto: "Incluiu o Orçamento." },
+      { quando: "2026-12-04 10:40:00", quem: "ANA", texto: "Gerou o Pedido Nº 9." },
+      { quando: "2026-12-04 09:58:00", quem: "BRUNO", texto: "Aprovou o Orçamento na alçada." },
+      { quando: "2026-12-04 09:12:00", quem: "ANA", texto: "Incluiu o Orçamento." },
     ],
     flag: "P",
     vendedor: "ANA",

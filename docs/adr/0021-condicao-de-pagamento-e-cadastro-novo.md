@@ -13,3 +13,9 @@ O cadastro é tabela nova da Base local, `fx_faixa_pagamento` e `fx_condicao_pag
 - Ler a tabela personalizada da produção. A produção é só consulta, o nome dessa tabela não está no Hardness, e copiá-la traria a personalização para dentro da base.
 - Guardar a faixa num campo do ven001. Não há coluna de condição, e a T089 é a prestação já gravada, não o catálogo.
 - Criar a tabela com prefixo `T`. O próximo número livre colide com uma publicação futura do Hardness.
+
+## Emenda (2026-12-14): a faixa na janela livre e a prévia das parcelas
+
+- A faixa edita na janela livre (`frontend/src/desktop/livres/ven/condicoes.tsx`, `backend/prog/ven/condicoes/Faixa.php`): valores e a lista de condições numa grade, uma por linha, com Incluir, Remover, Subir e Descer. Cada condição são prazos crescentes; repetida não entra. O servidor grava o mesmo texto `" - "` em `fx_faixa_pagamento.parcelas` e repõe `fx_condicao_pagamento`, então a lista e o orçamento não mudam. Excluir a faixa tira as condições junto.
+- Escolher outra condição no documento mostra a prévia das parcelas (consulta `parcelas` do C.R.M., sem gravar), com o total e a emissão gravados. Gravar aplica.
+- O vendedor de fato (`C007_Flag_Vendedor = 'V'`) altera só o valor da parcela; prazo e vencimento seguem a condição. O servidor recusa (decisão do Jhon, 14/12/2026). No Hardness qualquer um editava.

@@ -98,6 +98,20 @@ final class Documentos
         // C031 precopadraoVendaProduto (ven001/grid.php:298-302): bruto troca as colunas de preço do item.
         $precoBruto = $contexto->configuracao('precopadraoVendaProduto') === 'bruto';
         $travaPortador = $contexto->configuracao('desabilitarEdicaoPortador') === 'S' && $contexto->alcada !== 4;
+        return self::comAvatares($contexto, self::doTipo($contexto, $banco, $tipo, $id, $precoBruto, $travaPortador));
+    }
+
+    private static function comAvatares(Contexto $contexto, ?array $documento): ?array
+    {
+        if (is_array($documento) && isset($documento['historico'])) {
+            $documento['historico'] = Historico::comAvatares($contexto, $documento['historico']);
+            $documento['parcelaSoValor'] = Parcelas::soValor($contexto);
+        }
+        return $documento;
+    }
+
+    private static function doTipo(Contexto $contexto, $banco, string $tipo, string $id, bool $precoBruto, bool $travaPortador): ?array
+    {
         if ($tipo === 'orcamento') {
             return self::orcamento($banco, $contexto->empresa, $id, $precoBruto, $contexto->configuracao('bloqueioOrcamentoConfirmado') === 'S', $travaPortador);
         }

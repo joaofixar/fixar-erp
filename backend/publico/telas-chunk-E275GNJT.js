@@ -169,7 +169,7 @@ var require_react_production = __commonJS({
     function cloneAndReplaceKey(oldElement, newKey) {
       return ReactElement(oldElement.type, newKey, oldElement.props);
     }
-    function isValidElement4(object2) {
+    function isValidElement3(object2) {
       return "object" === typeof object2 && null !== object2 && object2.$$typeof === REACT_ELEMENT_TYPE;
     }
     function escape(key) {
@@ -236,7 +236,7 @@ var require_react_production = __commonJS({
       if (invokeCallback)
         return callback = callback(children), invokeCallback = "" === nameSoFar ? "." + getElementKey(children, 0) : nameSoFar, isArrayImpl(callback) ? (escapedPrefix = "", null != invokeCallback && (escapedPrefix = invokeCallback.replace(userProvidedKeyEscapeRegex, "$&/") + "/"), mapIntoArray(callback, array2, escapedPrefix, "", function(c) {
           return c;
-        })) : null != callback && (isValidElement4(callback) && (callback = cloneAndReplaceKey(
+        })) : null != callback && (isValidElement3(callback) && (callback = cloneAndReplaceKey(
           callback,
           escapedPrefix + (null == callback.key || children && children.key === callback.key ? "" : ("" + callback.key).replace(
             userProvidedKeyEscapeRegex,
@@ -341,7 +341,7 @@ var require_react_production = __commonJS({
         null === transitionTypes ? transition.types = [type] : -1 === transitionTypes.indexOf(type) && transitionTypes.push(type);
       } else startTransition(addTransitionType.bind(null, type));
     }
-    var Children2 = {
+    var Children = {
       map: mapChildren,
       forEach: function(children, forEachFunc, forEachContext) {
         mapChildren(
@@ -365,7 +365,7 @@ var require_react_production = __commonJS({
         }) || [];
       },
       only: function(children) {
-        if (!isValidElement4(children))
+        if (!isValidElement3(children))
           throw Error(
             "React.Children.only expected to receive a single React element child."
           );
@@ -373,7 +373,7 @@ var require_react_production = __commonJS({
       }
     };
     exports.Activity = REACT_ACTIVITY_TYPE;
-    exports.Children = Children2;
+    exports.Children = Children;
     exports.Component = Component;
     exports.Fragment = REACT_FRAGMENT_TYPE;
     exports.Profiler = REACT_PROFILER_TYPE;
@@ -454,7 +454,7 @@ var require_react_production = __commonJS({
     exports.forwardRef = function(render) {
       return { $$typeof: REACT_FORWARD_REF_TYPE, render };
     };
-    exports.isValidElement = isValidElement4;
+    exports.isValidElement = isValidElement3;
     exports.lazy = function(ctor) {
       return {
         $$typeof: REACT_LAZY_TYPE,
@@ -595,7 +595,7 @@ var require_jsx_runtime = __commonJS({
 var require_react_dom_production = __commonJS({
   "node_modules/react-dom/cjs/react-dom.production.js"(exports) {
     "use strict";
-    var React19 = require_react();
+    var React17 = require_react();
     function formatProdErrorMessage(code) {
       var url = "https://react.dev/errors/" + code;
       if (1 < arguments.length) {
@@ -637,7 +637,7 @@ var require_react_dom_production = __commonJS({
         implementation
       };
     }
-    var ReactSharedInternals = React19.__CLIENT_INTERNALS_DO_NOT_USE_OR_WARN_USERS_THEY_CANNOT_UPGRADE;
+    var ReactSharedInternals = React17.__CLIENT_INTERNALS_DO_NOT_USE_OR_WARN_USERS_THEY_CANNOT_UPGRADE;
     function getCrossOriginStringAs(as, input2) {
       if ("font" === as) return "";
       if ("string" === typeof input2)
@@ -3436,8 +3436,8 @@ var QueryClient = (_a9 = class {
     if (defaultedOptions.retry === void 0) defaultedOptions.retry = false;
     const query = __privateGet(this, _queryCache).build(this, defaultedOptions);
     const queryData = query.isStaleByTime(resolveQueryValue(defaultedOptions.staleTime, query)) ? await query.fetch(defaultedOptions) : query.state.data;
-    const select3 = defaultedOptions.select;
-    if (select3) return select3(queryData);
+    const select2 = defaultedOptions.select;
+    if (select2) return select2(queryData);
     return queryData;
   }
   /**
@@ -9615,16 +9615,16 @@ var callbackName = (key, kind) => `on${capitalized(key)}${kind}`;
 var watchers = {};
 var earlier = /* @__PURE__ */ new Set();
 var watchLater = /* @__PURE__ */ new WeakMap();
-function watchWhileKept(instance, parts4, definition, options) {
+function watchWhileKept(instance, parts3, definition, options) {
   whenKept(() => {
     let unwatch;
     let waiting;
     let entry;
     if (watchers.add) {
-      unwatch = watchers.add(instance, parts4, definition, options);
+      unwatch = watchers.add(instance, parts3, definition, options);
     } else if (typeof document !== "undefined") {
       earlier.add(waiting = new WeakRef(instance));
-      entry = { parts: parts4, definition, options };
+      entry = { parts: parts3, definition, options };
       watchLater.set(instance, entry);
       if (earlier.size % 1e3 === 0) {
         for (const old of earlier) {
@@ -15085,8 +15085,8 @@ function bindPartShortcut(keys, handler, options, onProps2, store) {
   };
 }
 function shortcutOf(context, slot, el, { beside = false } = {}) {
-  const parts4 = "parts" in context ? context : { parts: () => partsOf(context) };
-  const owner = elements(parts4, slot).find(
+  const parts3 = "parts" in context ? context : { parts: () => partsOf(context) };
+  const owner = elements(parts3, slot).find(
     (entry) => entry.el.contains(el) || beside && !!el.parentElement?.contains(entry.el)
   );
   return owner?.props?.shortcut;
@@ -16476,7 +16476,7 @@ function definePrimitive(definition) {
       keyed: /* @__PURE__ */ new Map(),
       rank: 0
     };
-    const { parts: parts4 } = owner;
+    const { parts: parts3 } = owner;
     function keyOf(props = {}) {
       return props.id ?? (props.value == null ? "" : String(props.value));
     }
@@ -16519,7 +16519,7 @@ function definePrimitive(definition) {
         }
         return;
       }
-      const el = parts4.get(`${slot}:${key}`)?.el;
+      const el = parts3.get(`${slot}:${key}`)?.el;
       return el?.isConnected ? el : void 0;
     }
     const context = {
@@ -16539,7 +16539,7 @@ function definePrimitive(definition) {
       element,
       props: (slot, key = "") => {
         const shown = viewedParts?.[slot];
-        return shown && keyOf(shown) === key ? shown : parts4.get(`${slot}:${key}`)?.props;
+        return shown && keyOf(shown) === key ? shown : parts3.get(`${slot}:${key}`)?.props;
       }
     };
     let api = void 0;
@@ -16721,7 +16721,7 @@ function definePrimitive(definition) {
       }
     };
     standFor(instance, store);
-    watchWhileKept(instance, parts4, definition, context.options);
+    watchWhileKept(instance, parts3, definition, context.options);
     if (dev) {
       emit({ type: "instance", action: "create", ...from, controlled: controlled2 });
     }
@@ -18296,7 +18296,7 @@ function createParts(primitive, tags) {
     }
   }
   const name = pascal(primitive.name ?? "");
-  const parts4 = {};
+  const parts3 = {};
   const rootOwn = schema.slots.root ?? {};
   const hasRootOwn = Object.keys(rootOwn).length > 0;
   function Root(props) {
@@ -18312,7 +18312,7 @@ function createParts(primitive, tags) {
     return /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(HandleScope, { handle, children: props.children });
   }
   Root.displayName = name;
-  parts4.Root = Root;
+  parts3.Root = Root;
   for (const [slot, tag] of Object.entries(tags)) {
     if (slot === "root") {
       continue;
@@ -18378,9 +18378,9 @@ function createParts(primitive, tags) {
       );
     };
     Part.displayName = name + pascal(slot);
-    parts4[pascal(slot)] = Part;
+    parts3[pascal(slot)] = Part;
   }
-  return parts4;
+  return parts3;
 }
 
 // node_modules/@ui-sdk/react/dist/button.js
@@ -19214,6 +19214,693 @@ function Botao({ variante = "padrao", atalho, motivo, className, children, disab
   ] });
 }
 
+// node_modules/@maskito/core/index.esm.js
+function getContentEditableSelection(element) {
+  const { anchorOffset = 0, focusOffset = 0 } = element.ownerDocument.getSelection() || {};
+  const from = Math.min(anchorOffset, focusOffset);
+  const to = Math.max(anchorOffset, focusOffset);
+  return [from, to];
+}
+function setContentEditableSelection(element, [from, to]) {
+  const document2 = element.ownerDocument;
+  const range = document2.createRange();
+  range.setStart(element.firstChild || element, Math.min(from, element.textContent?.length ?? 0));
+  range.setEnd(element.lastChild || element, Math.min(to, element.textContent?.length ?? 0));
+  const selection = document2.getSelection();
+  if (selection) {
+    selection.removeAllRanges();
+    selection.addRange(range);
+  }
+}
+var ContentEditableAdapter = class {
+  constructor(element) {
+    this.element = element;
+    this.maxLength = Infinity;
+  }
+  get value() {
+    return this.element.innerText.replace(/\n\n$/, "\n");
+  }
+  set value(value) {
+    this.element.innerHTML = value.replace(/\n$/, "\n\n");
+  }
+  get selectionStart() {
+    return getContentEditableSelection(this.element)[0];
+  }
+  get selectionEnd() {
+    return getContentEditableSelection(this.element)[1];
+  }
+  setSelectionRange(from, to) {
+    setContentEditableSelection(this.element, [from ?? 0, to ?? 0]);
+  }
+  select() {
+    this.setSelectionRange(0, this.value.length);
+  }
+};
+function maskitoAdaptContentEditable(element) {
+  const adapter = new ContentEditableAdapter(element);
+  return new Proxy(element, {
+    get(target, prop) {
+      if (prop in adapter) {
+        return adapter[prop];
+      }
+      const nativeProperty = target[prop];
+      return typeof nativeProperty === "function" ? nativeProperty.bind(target) : nativeProperty;
+    },
+    set(target, prop, val, receiver) {
+      return Reflect.set(prop in adapter ? adapter : target, prop, val, receiver);
+    }
+  });
+}
+var MASKITO_DEFAULT_ELEMENT_PREDICATE = (e) => e.isContentEditable ? maskitoAdaptContentEditable(e) : e.querySelector("input,textarea") || e;
+var MASKITO_DEFAULT_OPTIONS = {
+  mask: /^.*$/,
+  preprocessors: [],
+  postprocessors: [],
+  plugins: [],
+  overwriteMode: "shift"
+};
+var MaskHistory = class {
+  constructor() {
+    this.now = null;
+    this.past = [];
+    this.future = [];
+  }
+  undo() {
+    const state = this.past.pop();
+    if (state && this.now) {
+      this.future.push(this.now);
+      this.updateElement(state, "historyUndo");
+    }
+  }
+  redo() {
+    const state = this.future.pop();
+    if (state && this.now) {
+      this.past.push(this.now);
+      this.updateElement(state, "historyRedo");
+    }
+  }
+  updateHistory(state) {
+    if (!this.now) {
+      this.now = state;
+      return;
+    }
+    const isValueChanged = this.now.value !== state.value;
+    const isSelectionChanged = this.now.selection.some((item, index) => item !== state.selection[index]);
+    if (!isValueChanged && !isSelectionChanged) {
+      return;
+    }
+    if (isValueChanged) {
+      this.past.push(this.now);
+      this.future = [];
+    }
+    this.now = state;
+  }
+  updateElement(state, inputType) {
+    this.now = state;
+    this.updateElementState(state, { inputType, data: null });
+  }
+};
+function areElementValuesEqual(sampleState, ...states) {
+  return states.every(({ value }) => value === sampleState.value);
+}
+function areElementStatesEqual(sampleState, ...states) {
+  return states.every(({ value, selection }) => value === sampleState.value && selection[0] === sampleState.selection[0] && selection[1] === sampleState.selection[1]);
+}
+function applyOverwriteMode({ value, selection }, newCharacters, mode) {
+  const [from, to] = selection;
+  const computedMode = typeof mode === "function" ? mode({ value, selection }) : mode;
+  return {
+    value,
+    selection: computedMode === "replace" ? [from, Math.max(from + newCharacters.length, to)] : [from, to]
+  };
+}
+function isFixedCharacter(char) {
+  return typeof char === "string";
+}
+function getLeadingFixedCharacters(mask, validatedValuePart, newCharacter, initialElementState) {
+  let leadingFixedCharacters = "";
+  for (let i = validatedValuePart.length; i < mask.length; i++) {
+    const charConstraint = mask[i] || "";
+    const isInitiallyExisted = initialElementState?.value[i] === charConstraint;
+    if (!isFixedCharacter(charConstraint) || charConstraint === newCharacter && !isInitiallyExisted) {
+      return leadingFixedCharacters;
+    }
+    leadingFixedCharacters += charConstraint;
+  }
+  return leadingFixedCharacters;
+}
+function validateValueWithMask(value, maskExpression) {
+  return Array.isArray(maskExpression) ? value.length === maskExpression.length && Array.from(value).every((char, i) => {
+    const charConstraint = maskExpression[i] || "";
+    return isFixedCharacter(charConstraint) ? char === charConstraint : char.match(charConstraint);
+  }) : maskExpression.test(value);
+}
+function guessValidValueByPattern(elementState, mask, initialElementState) {
+  let maskedFrom = null;
+  let maskedTo = null;
+  const maskedValue = Array.from(elementState.value).reduce((validatedCharacters, char, charIndex) => {
+    const leadingCharacters = getLeadingFixedCharacters(mask, validatedCharacters, char, initialElementState);
+    const newValidatedChars = `${validatedCharacters}${leadingCharacters}`;
+    const charConstraint = mask[newValidatedChars.length] || "";
+    if (maskedFrom === null && charIndex >= elementState.selection[0]) {
+      maskedFrom = newValidatedChars.length;
+    }
+    if (maskedTo === null && charIndex >= elementState.selection[1]) {
+      maskedTo = newValidatedChars.length;
+    }
+    if (isFixedCharacter(charConstraint)) {
+      return `${newValidatedChars}${charConstraint}`;
+    }
+    if (char.match(charConstraint)) {
+      return `${newValidatedChars}${char}`;
+    }
+    return leadingCharacters.startsWith(char) ? newValidatedChars : validatedCharacters;
+  }, "");
+  const trailingFixedCharacters = getLeadingFixedCharacters(mask, maskedValue, "", initialElementState);
+  return {
+    value: validateValueWithMask(`${maskedValue}${trailingFixedCharacters}`, mask) ? `${maskedValue}${trailingFixedCharacters}` : maskedValue,
+    // issues: https://github.com/typescript-eslint/typescript-eslint/issues/12069
+    // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
+    selection: [maskedFrom ?? maskedValue.length, maskedTo ?? maskedValue.length]
+  };
+}
+function guessValidValueByRegExp({ value, selection }, maskRegExp) {
+  const [from, to] = selection;
+  let newFrom = from;
+  let newTo = to;
+  const validatedValue = Array.from(value).reduce((validatedValuePart, char, i) => {
+    const newPossibleValue = `${validatedValuePart}${char}`;
+    if (from === i) {
+      newFrom = validatedValuePart.length;
+    }
+    if (to === i) {
+      newTo = validatedValuePart.length;
+    }
+    return newPossibleValue.match(maskRegExp) ? newPossibleValue : validatedValuePart;
+  }, "");
+  return {
+    value: validatedValue,
+    selection: [
+      Math.min(newFrom, validatedValue.length),
+      Math.min(newTo, validatedValue.length)
+    ]
+  };
+}
+function calibrateValueByMask(elementState, mask, initialElementState = null) {
+  if (validateValueWithMask(elementState.value, mask)) {
+    return elementState;
+  }
+  const { value, selection } = Array.isArray(mask) ? guessValidValueByPattern(elementState, mask, initialElementState) : guessValidValueByRegExp(elementState, mask);
+  return {
+    selection,
+    value: Array.isArray(mask) ? value.slice(0, mask.length) : value
+  };
+}
+function removeFixedMaskCharacters(initialElementState, mask) {
+  if (!Array.isArray(mask)) {
+    return initialElementState;
+  }
+  const [from, to] = initialElementState.selection;
+  const selection = [];
+  const unmaskedValue = Array.from(initialElementState.value).reduce((rawValue, char, i) => {
+    const charConstraint = mask[i] || "";
+    if (i === from) {
+      selection.push(rawValue.length);
+    }
+    if (i === to) {
+      selection.push(rawValue.length);
+    }
+    return isFixedCharacter(charConstraint) && charConstraint === char ? rawValue : `${rawValue}${char}`;
+  }, "");
+  if (selection.length < 2) {
+    selection.push(...Array.from({ length: 2 - selection.length }).fill(unmaskedValue.length));
+  }
+  return {
+    value: unmaskedValue,
+    selection: [selection[0], selection[1]]
+  };
+}
+var MaskModel = class {
+  constructor(initialElementState, maskOptions) {
+    this.maskOptions = maskOptions;
+    this.unmaskInitialState = { value: "", selection: [0, 0] };
+    this.value = "";
+    this.selection = [0, 0];
+    const expression = this.getMaskExpression(initialElementState);
+    const { value, selection } = calibrateValueByMask(initialElementState, expression);
+    this.unmaskInitialState = removeFixedMaskCharacters({ value, selection }, expression);
+    this.value = value;
+    this.selection = selection;
+  }
+  addCharacters(newCharacters) {
+    const { value, selection, maskOptions } = this;
+    const initialElementState = { value, selection };
+    const { selection: [from, to] } = applyOverwriteMode(initialElementState, newCharacters, maskOptions.overwriteMode);
+    const maskExpression = this.getMaskExpression({
+      value: `${value.slice(0, from)}${newCharacters}${value.slice(to)}`,
+      selection: [from + newCharacters.length, from + newCharacters.length]
+    });
+    const [unmaskedFrom, unmaskedTo] = applyOverwriteMode(this.unmaskInitialState, newCharacters, maskOptions.overwriteMode).selection;
+    const newUnmaskedLeadingValuePart = `${this.unmaskInitialState.value.slice(0, unmaskedFrom)}${newCharacters}`;
+    const newCaretIndex = newUnmaskedLeadingValuePart.length;
+    const maskedElementState = calibrateValueByMask({
+      value: `${newUnmaskedLeadingValuePart}${this.unmaskInitialState.value.slice(unmaskedTo)}`,
+      selection: [newCaretIndex, newCaretIndex]
+    }, maskExpression, initialElementState);
+    const prevLeadingPart = value.slice(0, from);
+    const newLeadingPartState = calibrateValueByMask({
+      value: newUnmaskedLeadingValuePart,
+      selection: [newCaretIndex, newCaretIndex]
+    }, maskExpression, initialElementState);
+    const isInvalidCharsInsertion = newLeadingPartState.value === prevLeadingPart || newLeadingPartState.value.length < prevLeadingPart.length && removeFixedMaskCharacters(newLeadingPartState, maskExpression).value === this.unmaskInitialState.value.slice(0, unmaskedFrom);
+    if (isInvalidCharsInsertion || areElementStatesEqual(this, maskedElementState)) {
+      throw new Error("Invalid mask value");
+    }
+    this.value = maskedElementState.value;
+    this.selection = maskedElementState.selection;
+  }
+  deleteCharacters() {
+    const [from, to] = this.selection;
+    if (from === to || !to) {
+      return;
+    }
+    const { value } = this;
+    const maskExpression = this.getMaskExpression({
+      value: `${value.slice(0, from)}${value.slice(to)}`,
+      selection: [from, from]
+    });
+    const initialElementState = { value };
+    const [unmaskedFrom, unmaskedTo] = this.unmaskInitialState.selection;
+    const newUnmaskedValue = `${this.unmaskInitialState.value.slice(0, unmaskedFrom)}${this.unmaskInitialState.value.slice(unmaskedTo)}`;
+    const maskedElementState = calibrateValueByMask({ value: newUnmaskedValue, selection: [unmaskedFrom, unmaskedFrom] }, maskExpression, initialElementState);
+    this.value = maskedElementState.value;
+    this.selection = maskedElementState.selection;
+  }
+  getMaskExpression(elementState) {
+    const { mask } = this.maskOptions;
+    return typeof mask === "function" ? mask(elementState) : mask;
+  }
+};
+var EventListener = class {
+  constructor(element) {
+    this.element = element;
+    this.listeners = [];
+  }
+  listen(eventType, fn, options) {
+    const untypedFn = fn;
+    this.element.addEventListener(eventType, untypedFn, options);
+    this.listeners.push(() => this.element.removeEventListener(eventType, untypedFn, options));
+  }
+  destroy() {
+    this.listeners.forEach((stopListen) => stopListen());
+  }
+};
+var HotkeyModifier = {
+  CTRL: 1 << 0,
+  ALT: 1 << 1,
+  SHIFT: 1 << 2,
+  META: 1 << 3
+};
+var HotkeyCode = {
+  Y: 89,
+  Z: 90
+};
+function isHotkey(event, modifiers, hotkeyCode) {
+  return event.ctrlKey === !!(modifiers & HotkeyModifier.CTRL) && event.altKey === !!(modifiers & HotkeyModifier.ALT) && event.shiftKey === !!(modifiers & HotkeyModifier.SHIFT) && event.metaKey === !!(modifiers & HotkeyModifier.META) && /**
+   * We intentionally use legacy {@link KeyboardEvent#keyCode `keyCode`} property. It is more
+   * "keyboard-layout"-independent than {@link KeyboardEvent#key `key`} or {@link KeyboardEvent#code `code`} properties.
+   * @see {@link https://github.com/taiga-family/maskito/issues/315 `KeyboardEvent#code` issue}
+   */
+  event.keyCode === hotkeyCode;
+}
+function isRedo(event) {
+  return isHotkey(event, HotkeyModifier.CTRL, HotkeyCode.Y) || // Windows
+  isHotkey(event, HotkeyModifier.CTRL | HotkeyModifier.SHIFT, HotkeyCode.Z) || // Windows & Android
+  isHotkey(event, HotkeyModifier.META | HotkeyModifier.SHIFT, HotkeyCode.Z);
+}
+function isUndo(event) {
+  return isHotkey(event, HotkeyModifier.CTRL, HotkeyCode.Z) || // Windows & Android
+  isHotkey(event, HotkeyModifier.META, HotkeyCode.Z);
+}
+function getLineSelection({ value, selection }, isForward) {
+  const [from, to] = selection;
+  if (from !== to) {
+    return [from, to];
+  }
+  const nearestBreak = isForward ? value.slice(from).indexOf("\n") + 1 || value.length : value.slice(0, to).lastIndexOf("\n") + 1;
+  const selectFrom = isForward ? from : nearestBreak;
+  const selectTo = isForward ? nearestBreak : to;
+  return [selectFrom, selectTo];
+}
+function getNotEmptySelection({ value, selection }, isForward) {
+  const [from, to] = selection;
+  if (from !== to) {
+    return [from, to];
+  }
+  const notEmptySelection = isForward ? [from, to + 1] : [from - 1, to];
+  return notEmptySelection.map((x) => Math.min(Math.max(x, 0), value.length));
+}
+var TRAILING_SPACES_REG = /\s+$/g;
+var LEADING_SPACES_REG = /^\s+/g;
+var SPACE_REG = /\s/;
+function getWordSelection({ value, selection }, isForward) {
+  const [from, to] = selection;
+  if (from !== to) {
+    return [from, to];
+  }
+  if (isForward) {
+    const valueAfterSelectionStart = value.slice(from);
+    const [leadingSpaces2] = valueAfterSelectionStart.match(LEADING_SPACES_REG) || [
+      ""
+    ];
+    const nearestWordEndIndex = valueAfterSelectionStart.trimStart().search(SPACE_REG);
+    return [
+      from,
+      nearestWordEndIndex === -1 ? value.length : from + leadingSpaces2.length + nearestWordEndIndex
+    ];
+  }
+  const valueBeforeSelectionEnd = value.slice(0, to);
+  const [trailingSpaces] = valueBeforeSelectionEnd.match(TRAILING_SPACES_REG) || [""];
+  const selectedWordLength = valueBeforeSelectionEnd.trimEnd().split("").reverse().findIndex((char) => SPACE_REG.exec(char));
+  return [
+    selectedWordLength === -1 ? 0 : to - trailingSpaces.length - selectedWordLength,
+    to
+  ];
+}
+function maskitoPipe(processors = []) {
+  return (initialData, ...args) => processors.reduce((data, fn) => ({ ...data, ...fn(data, ...args) }), initialData);
+}
+function maskitoTransform(valueOrState, maskitoOptions) {
+  const options = {
+    ...MASKITO_DEFAULT_OPTIONS,
+    ...maskitoOptions
+  };
+  const preprocessor = maskitoPipe(options.preprocessors);
+  const postprocessor = maskitoPipe(options.postprocessors);
+  const initialElementState = typeof valueOrState === "string" ? { value: valueOrState, selection: [0, 0] } : valueOrState;
+  const { elementState } = preprocessor({ elementState: initialElementState, data: "" }, "validation");
+  const maskModel = new MaskModel(elementState, options);
+  const { value, selection } = postprocessor(maskModel, initialElementState);
+  return typeof valueOrState === "string" ? value : { value, selection };
+}
+function createBrokenDefaultPlugin() {
+  return (element) => {
+    const eventListener = new EventListener(element);
+    let isVirtualAndroidKeyboard = false;
+    let beforeinputEvent = null;
+    let value = element.value;
+    eventListener.listen("keydown", ({ key }) => {
+      isVirtualAndroidKeyboard = key === "Unidentified";
+    });
+    eventListener.listen("beforeinput", (event) => {
+      beforeinputEvent = event;
+      value = element.value;
+    });
+    eventListener.listen("input", (event) => {
+      if (isVirtualAndroidKeyboard && beforeinputEvent?.defaultPrevented && beforeinputEvent.inputType === "deleteContentBackward" && event.inputType === "deleteContentBackward") {
+        element.value = value;
+        beforeinputEvent = null;
+      }
+    }, { capture: true });
+    return () => eventListener.destroy();
+  };
+}
+var SPACE = " ";
+function createDoubleSpacePlugin() {
+  let prevValue = "";
+  let prevCaretIndex = 0;
+  let prevEvent = null;
+  let prevRejectedSpace = false;
+  return (element) => {
+    const eventListener = new EventListener(element);
+    eventListener.listen("beforeinput", (event) => {
+      const { value, selectionStart, selectionEnd } = element;
+      const rejectedSpace = prevEvent?.inputType === "insertText" && prevEvent.data === SPACE && !value.slice(0, Number(selectionEnd)).endsWith(SPACE);
+      if (event.inputType === "insertText" && event.data === `.${SPACE}`) {
+        if (prevEvent?.inputType === "deleteContentBackward" && prevRejectedSpace) {
+          element.value = prevValue;
+          element.setSelectionRange(prevCaretIndex, prevCaretIndex);
+        } else if (rejectedSpace) {
+          element.setSelectionRange(selectionStart, selectionStart);
+        }
+      }
+      prevRejectedSpace = rejectedSpace;
+      prevEvent = event;
+      prevValue = value;
+      prevCaretIndex = Number((rejectedSpace ? prevCaretIndex : selectionEnd) === value.length ? selectionEnd : selectionStart);
+    });
+    return () => eventListener.destroy();
+  };
+}
+var BUILT_IN_PLUGINS = [createDoubleSpacePlugin(), createBrokenDefaultPlugin()];
+var Maskito = class extends MaskHistory {
+  constructor(element, maskitoOptions) {
+    super();
+    this.element = element;
+    this.maskitoOptions = maskitoOptions;
+    this.isTextArea = this.element.nodeName === "TEXTAREA";
+    this.eventListener = new EventListener(this.element);
+    this.options = {
+      ...MASKITO_DEFAULT_OPTIONS,
+      ...this.maskitoOptions
+    };
+    this.preprocessor = maskitoPipe(this.options.preprocessors);
+    this.postprocessor = maskitoPipe(this.options.postprocessors);
+    this.teardowns = this.options.plugins.concat(BUILT_IN_PLUGINS).map((plugin) => plugin(this.element, this.options));
+    this.upcomingElementState = null;
+    this.updateHistory(this.elementState);
+    this.eventListener.listen("keydown", (event) => {
+      if (isRedo(event)) {
+        event.preventDefault();
+        return this.redo();
+      }
+      if (isUndo(event)) {
+        event.preventDefault();
+        return this.undo();
+      }
+    });
+    this.eventListener.listen("beforeinput", (event) => {
+      const isForward = event.inputType.includes("Forward");
+      this.updateHistory(this.elementState);
+      switch (event.inputType) {
+        case "deleteByCut":
+        case "deleteContentBackward":
+        case "deleteContentForward":
+          return this.delete(getNotEmptySelection(this.elementState, isForward), event);
+        case "deleteHardLineBackward":
+        case "deleteHardLineForward":
+        case "deleteSoftLineBackward":
+        case "deleteSoftLineForward":
+          return this.delete(getLineSelection(this.elementState, isForward), event);
+        case "deleteWordBackward":
+        case "deleteWordForward":
+          return this.delete(getWordSelection(this.elementState, isForward), event);
+        case "historyRedo":
+          event.preventDefault();
+          return this.redo();
+        // historyUndo/historyRedo will not be triggered if value was modified programmatically
+        case "historyUndo":
+          event.preventDefault();
+          return this.undo();
+        case "insertCompositionText":
+          return;
+        // will be handled inside `compositionend` event
+        case "insertLineBreak":
+        case "insertParagraph":
+          return this.handleEnter(event);
+        case "insertReplacementText":
+          return;
+        case "insertFromDrop":
+        case "insertFromPaste":
+        case "insertText":
+        default:
+          return this.insert(event.data ?? // `event.data` for `contentEditable` is always `null` for paste/drop events
+          event.dataTransfer?.getData("text/plain") ?? "", event);
+      }
+    });
+    this.eventListener.listen("input", () => {
+      if (this.upcomingElementState && !areElementStatesEqual(this.upcomingElementState, this.elementState)) {
+        this.updateElementState(this.upcomingElementState);
+      }
+      this.upcomingElementState = null;
+    }, { capture: true });
+    this.eventListener.listen("input", ({ inputType }) => {
+      if (inputType === "insertCompositionText") {
+        return;
+      }
+      this.ensureValueFitsMask();
+      this.updateHistory(this.elementState);
+    });
+    this.eventListener.listen("compositionend", () => {
+      this.ensureValueFitsMask();
+      this.updateHistory(this.elementState);
+    });
+  }
+  destroy() {
+    this.eventListener.destroy();
+    this.teardowns.forEach((teardown) => teardown?.());
+  }
+  delete(selection, event) {
+    const isForward = event?.inputType.includes("Forward");
+    const initialState = {
+      value: this.elementState.value,
+      selection
+    };
+    const { elementState } = this.preprocessor({
+      elementState: initialState,
+      data: ""
+    }, isForward ? "deleteForward" : "deleteBackward");
+    const maskModel = new MaskModel(elementState, this.options);
+    maskModel.deleteCharacters();
+    const newElementState = this.postprocessor(maskModel, initialState);
+    if (areElementValuesEqual(initialState, elementState, maskModel, newElementState)) {
+      const [from, to] = elementState.selection;
+      event?.preventDefault();
+      return this.updateSelectionRange(isForward ? [to, to] : [from, from]);
+    }
+    this.upcomingElementState = newElementState;
+  }
+  insert(data, event) {
+    const { options, maxLength, elementState: initialElementState } = this;
+    const [from, to] = initialElementState.selection;
+    const { elementState, data: insertedText = data } = this.preprocessor({
+      data,
+      elementState: initialElementState
+    }, "insert");
+    const maskModel = new MaskModel(elementState, options);
+    try {
+      maskModel.addCharacters(insertedText);
+    } catch {
+      return event?.preventDefault();
+    }
+    this.upcomingElementState = this.clampState(this.postprocessor(maskModel, initialElementState));
+    const noInputEventDispatch = initialElementState.value.length >= maxLength && from === to;
+    if (noInputEventDispatch) {
+      if (options.overwriteMode === "replace" && !areElementStatesEqual(this.upcomingElementState, initialElementState)) {
+        this.dispatchInputEvent({ inputType: "insertText", data });
+      } else {
+        this.upcomingElementState = null;
+      }
+    }
+  }
+  updateElementState({ value, selection }, eventInit) {
+    const initialValue = this.elementState.value;
+    this.updateValue(value);
+    this.updateSelectionRange(selection);
+    if (eventInit && initialValue !== this.element.value) {
+      this.dispatchInputEvent(eventInit);
+    }
+  }
+  get elementState() {
+    const { value, selectionStart, selectionEnd } = this.element;
+    return {
+      value,
+      selection: [selectionStart ?? 0, selectionEnd ?? 0]
+    };
+  }
+  get maxLength() {
+    const { maxLength } = this.element;
+    return maxLength === -1 ? Infinity : maxLength;
+  }
+  updateSelectionRange([from, to]) {
+    const { element } = this;
+    if (element.matches(":focus") && (element.selectionStart !== from || element.selectionEnd !== to)) {
+      element.setSelectionRange(from, to);
+    }
+  }
+  updateValue(value) {
+    if (this.element.value !== value || this.element.isContentEditable) {
+      this.element.value = value;
+    }
+  }
+  ensureValueFitsMask() {
+    this.updateElementState(maskitoTransform(this.elementState, this.options), {
+      inputType: "insertText",
+      data: null
+    });
+  }
+  dispatchInputEvent(eventInit = {
+    inputType: "insertText",
+    data: null
+  }) {
+    this.element.dispatchEvent(new InputEvent("input", {
+      ...eventInit,
+      bubbles: true,
+      cancelable: false
+    }));
+  }
+  handleEnter(event) {
+    if (this.isTextArea || this.element.isContentEditable) {
+      this.insert("\n", event);
+    }
+  }
+  clampState({ value, selection }) {
+    const [from, to] = selection;
+    const max = this.maxLength;
+    return {
+      value: value.slice(0, max),
+      selection: [Math.min(from, max), Math.min(to, max)]
+    };
+  }
+};
+
+// src/desktop/mascaras.ts
+var DIGITO = /\d/;
+var LETRA_OU_DIGITO = /[A-Za-z\d]/;
+function vezes(parte, quantas) {
+  return Array.from({ length: quantas }, () => parte);
+}
+var MAIUSCULAS = ({ value, selection }) => ({
+  value: value.toUpperCase(),
+  selection
+});
+var MASCARAS = {
+  cnpj: {
+    mask: [
+      ...vezes(LETRA_OU_DIGITO, 2),
+      ".",
+      ...vezes(LETRA_OU_DIGITO, 3),
+      ".",
+      ...vezes(LETRA_OU_DIGITO, 3),
+      "/",
+      ...vezes(LETRA_OU_DIGITO, 4),
+      "-",
+      ...vezes(DIGITO, 2)
+    ],
+    postprocessors: [MAIUSCULAS]
+  },
+  cpf: {
+    mask: [...vezes(DIGITO, 3), ".", ...vezes(DIGITO, 3), ".", ...vezes(DIGITO, 3), "-", ...vezes(DIGITO, 2)]
+  },
+  cep: { mask: [...vezes(DIGITO, 5), "-", ...vezes(DIGITO, 3)] },
+  // Sem o DDD, que fica em campo próprio: oito dígitos, ou nove no celular.
+  telefone: {
+    mask: ({ value }) => value.replace(/\D/g, "").length > 8 ? [...vezes(DIGITO, 5), "-", ...vezes(DIGITO, 4)] : [...vezes(DIGITO, 4), "-", ...vezes(DIGITO, 4)]
+  },
+  data: { mask: [...vezes(DIGITO, 2), "/", ...vezes(DIGITO, 2), "/", ...vezes(DIGITO, 4)] },
+  dataHora: {
+    mask: [...vezes(DIGITO, 2), "/", ...vezes(DIGITO, 2), "/", ...vezes(DIGITO, 4), " ", ...vezes(DIGITO, 2), ":", ...vezes(DIGITO, 2)]
+  },
+  tempo: { mask: [...vezes(DIGITO, 2), ":", ...vezes(DIGITO, 2)] },
+  inteiro: { mask: /^\d*$/ }
+};
+var EXEMPLOS = {
+  cnpj: "00.000.000/0000-00",
+  cpf: "000.000.000-00",
+  cep: "00000-000",
+  telefone: "0000-0000",
+  data: "dd/mm/aaaa",
+  dataHora: "dd/mm/aaaa hh:mm",
+  tempo: "hh:mm",
+  inteiro: ""
+};
+function mascaraDeValor(casas) {
+  return { mask: new RegExp(String.raw`^-?[\d.]*` + (casas > 0 ? String.raw`(,\d{0,` + casas + "})?" : "") + "$") };
+}
+function comMascara(valor, mascara) {
+  return valor === "" ? "" : maskitoTransform(valor, MASCARAS[mascara]);
+}
+
 // node_modules/@ui-sdk/core/dist/foundation/forms/control.js
 var controlSelector = '[data-slot="slider"],[data-slot="color-picker"],[data-slot="date-input"],[data-slot="time-input"],input:not([type="hidden"]):not([aria-hidden="true"]),select,textarea,[data-slot="checkbox-group"],[role="checkbox"],[role="switch"],[role="radiogroup"],[role="radio"],[role="combobox"],[role="slider"],[role="spinbutton"],[role="textbox"],[role="listbox"],[data-slot="file-input-trigger"]';
 var isSingleSlider = (el) => el.matches('[data-slot="slider"]') && !el.querySelector('[data-slot="slider-thumb"][data-index="1"]');
@@ -19531,8 +20218,8 @@ function submitterOf(control, root) {
   }
   return control.matches("input, select, textarea") ? control : void 0;
 }
-function descriptionId(parts4, id, key) {
-  const first = [...parts4].find((part) => part.slot === "description")?.key;
+function descriptionId(parts3, id, key) {
+  const first = [...parts3].find((part) => part.slot === "description")?.key;
   return !key || first === key ? `${id}-description` : `${id}-description-${key}`;
 }
 
@@ -19562,14 +20249,14 @@ function registerById(el, register2) {
 var matchAttribute = (attribute) => attribute === null ? void 0 : attribute === "" || attribute === "true" ? true : attribute === "false" ? false : attribute;
 var ownControl = (root) => (el) => fieldOf(el) === root;
 function fieldApiBody(context) {
-  const { id, store, element, parts: parts4 } = context;
+  const { id, store, element, parts: parts3 } = context;
   let root;
   const shown = () => store.get().external ?? store.get().revealed;
   const disabled = () => store.get().disabled || store.get().formDisabled;
   const invalid = () => store.get().external ?? !store.get().validity.valid;
   const errorInPage = () => {
     const state = store.get();
-    for (const part of parts4()) {
+    for (const part of parts3()) {
       if (part.slot !== "error" || !held(part) || part.el?.isConnected === false) {
         continue;
       }
@@ -19581,7 +20268,7 @@ function fieldApiBody(context) {
   };
   let holder;
   const errorId = (state, key) => {
-    const first = holder ?? [...parts4()].find(
+    const first = holder ?? [...parts3()].find(
       (part) => part.slot === "error" && part.props.id === void 0 && errorShown(state, api, part.props)
     )?.key;
     return !key || first === key ? `${id}-error` : `${id}-error-${key}`;
@@ -19640,7 +20327,7 @@ function fieldApiBody(context) {
     },
     internal: {
       errorId,
-      descriptionId: (key) => descriptionId(parts4(), id, key),
+      descriptionId: (key) => descriptionId(parts3(), id, key),
       bindRoot(el) {
         root = el;
         const release3 = holdRoot(el);
@@ -20654,636 +21341,6 @@ function Textarea({
   );
 }
 
-// node_modules/@maskito/core/index.esm.js
-function getContentEditableSelection(element) {
-  const { anchorOffset = 0, focusOffset = 0 } = element.ownerDocument.getSelection() || {};
-  const from = Math.min(anchorOffset, focusOffset);
-  const to = Math.max(anchorOffset, focusOffset);
-  return [from, to];
-}
-function setContentEditableSelection(element, [from, to]) {
-  const document2 = element.ownerDocument;
-  const range = document2.createRange();
-  range.setStart(element.firstChild || element, Math.min(from, element.textContent?.length ?? 0));
-  range.setEnd(element.lastChild || element, Math.min(to, element.textContent?.length ?? 0));
-  const selection = document2.getSelection();
-  if (selection) {
-    selection.removeAllRanges();
-    selection.addRange(range);
-  }
-}
-var ContentEditableAdapter = class {
-  constructor(element) {
-    this.element = element;
-    this.maxLength = Infinity;
-  }
-  get value() {
-    return this.element.innerText.replace(/\n\n$/, "\n");
-  }
-  set value(value) {
-    this.element.innerHTML = value.replace(/\n$/, "\n\n");
-  }
-  get selectionStart() {
-    return getContentEditableSelection(this.element)[0];
-  }
-  get selectionEnd() {
-    return getContentEditableSelection(this.element)[1];
-  }
-  setSelectionRange(from, to) {
-    setContentEditableSelection(this.element, [from ?? 0, to ?? 0]);
-  }
-  select() {
-    this.setSelectionRange(0, this.value.length);
-  }
-};
-function maskitoAdaptContentEditable(element) {
-  const adapter = new ContentEditableAdapter(element);
-  return new Proxy(element, {
-    get(target, prop) {
-      if (prop in adapter) {
-        return adapter[prop];
-      }
-      const nativeProperty = target[prop];
-      return typeof nativeProperty === "function" ? nativeProperty.bind(target) : nativeProperty;
-    },
-    set(target, prop, val, receiver) {
-      return Reflect.set(prop in adapter ? adapter : target, prop, val, receiver);
-    }
-  });
-}
-var MASKITO_DEFAULT_ELEMENT_PREDICATE = (e) => e.isContentEditable ? maskitoAdaptContentEditable(e) : e.querySelector("input,textarea") || e;
-var MASKITO_DEFAULT_OPTIONS = {
-  mask: /^.*$/,
-  preprocessors: [],
-  postprocessors: [],
-  plugins: [],
-  overwriteMode: "shift"
-};
-var MaskHistory = class {
-  constructor() {
-    this.now = null;
-    this.past = [];
-    this.future = [];
-  }
-  undo() {
-    const state = this.past.pop();
-    if (state && this.now) {
-      this.future.push(this.now);
-      this.updateElement(state, "historyUndo");
-    }
-  }
-  redo() {
-    const state = this.future.pop();
-    if (state && this.now) {
-      this.past.push(this.now);
-      this.updateElement(state, "historyRedo");
-    }
-  }
-  updateHistory(state) {
-    if (!this.now) {
-      this.now = state;
-      return;
-    }
-    const isValueChanged = this.now.value !== state.value;
-    const isSelectionChanged = this.now.selection.some((item, index) => item !== state.selection[index]);
-    if (!isValueChanged && !isSelectionChanged) {
-      return;
-    }
-    if (isValueChanged) {
-      this.past.push(this.now);
-      this.future = [];
-    }
-    this.now = state;
-  }
-  updateElement(state, inputType) {
-    this.now = state;
-    this.updateElementState(state, { inputType, data: null });
-  }
-};
-function areElementValuesEqual(sampleState, ...states) {
-  return states.every(({ value }) => value === sampleState.value);
-}
-function areElementStatesEqual(sampleState, ...states) {
-  return states.every(({ value, selection }) => value === sampleState.value && selection[0] === sampleState.selection[0] && selection[1] === sampleState.selection[1]);
-}
-function applyOverwriteMode({ value, selection }, newCharacters, mode) {
-  const [from, to] = selection;
-  const computedMode = typeof mode === "function" ? mode({ value, selection }) : mode;
-  return {
-    value,
-    selection: computedMode === "replace" ? [from, Math.max(from + newCharacters.length, to)] : [from, to]
-  };
-}
-function isFixedCharacter(char) {
-  return typeof char === "string";
-}
-function getLeadingFixedCharacters(mask, validatedValuePart, newCharacter, initialElementState) {
-  let leadingFixedCharacters = "";
-  for (let i = validatedValuePart.length; i < mask.length; i++) {
-    const charConstraint = mask[i] || "";
-    const isInitiallyExisted = initialElementState?.value[i] === charConstraint;
-    if (!isFixedCharacter(charConstraint) || charConstraint === newCharacter && !isInitiallyExisted) {
-      return leadingFixedCharacters;
-    }
-    leadingFixedCharacters += charConstraint;
-  }
-  return leadingFixedCharacters;
-}
-function validateValueWithMask(value, maskExpression) {
-  return Array.isArray(maskExpression) ? value.length === maskExpression.length && Array.from(value).every((char, i) => {
-    const charConstraint = maskExpression[i] || "";
-    return isFixedCharacter(charConstraint) ? char === charConstraint : char.match(charConstraint);
-  }) : maskExpression.test(value);
-}
-function guessValidValueByPattern(elementState, mask, initialElementState) {
-  let maskedFrom = null;
-  let maskedTo = null;
-  const maskedValue = Array.from(elementState.value).reduce((validatedCharacters, char, charIndex) => {
-    const leadingCharacters = getLeadingFixedCharacters(mask, validatedCharacters, char, initialElementState);
-    const newValidatedChars = `${validatedCharacters}${leadingCharacters}`;
-    const charConstraint = mask[newValidatedChars.length] || "";
-    if (maskedFrom === null && charIndex >= elementState.selection[0]) {
-      maskedFrom = newValidatedChars.length;
-    }
-    if (maskedTo === null && charIndex >= elementState.selection[1]) {
-      maskedTo = newValidatedChars.length;
-    }
-    if (isFixedCharacter(charConstraint)) {
-      return `${newValidatedChars}${charConstraint}`;
-    }
-    if (char.match(charConstraint)) {
-      return `${newValidatedChars}${char}`;
-    }
-    return leadingCharacters.startsWith(char) ? newValidatedChars : validatedCharacters;
-  }, "");
-  const trailingFixedCharacters = getLeadingFixedCharacters(mask, maskedValue, "", initialElementState);
-  return {
-    value: validateValueWithMask(`${maskedValue}${trailingFixedCharacters}`, mask) ? `${maskedValue}${trailingFixedCharacters}` : maskedValue,
-    // issues: https://github.com/typescript-eslint/typescript-eslint/issues/12069
-    // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
-    selection: [maskedFrom ?? maskedValue.length, maskedTo ?? maskedValue.length]
-  };
-}
-function guessValidValueByRegExp({ value, selection }, maskRegExp) {
-  const [from, to] = selection;
-  let newFrom = from;
-  let newTo = to;
-  const validatedValue = Array.from(value).reduce((validatedValuePart, char, i) => {
-    const newPossibleValue = `${validatedValuePart}${char}`;
-    if (from === i) {
-      newFrom = validatedValuePart.length;
-    }
-    if (to === i) {
-      newTo = validatedValuePart.length;
-    }
-    return newPossibleValue.match(maskRegExp) ? newPossibleValue : validatedValuePart;
-  }, "");
-  return {
-    value: validatedValue,
-    selection: [
-      Math.min(newFrom, validatedValue.length),
-      Math.min(newTo, validatedValue.length)
-    ]
-  };
-}
-function calibrateValueByMask(elementState, mask, initialElementState = null) {
-  if (validateValueWithMask(elementState.value, mask)) {
-    return elementState;
-  }
-  const { value, selection } = Array.isArray(mask) ? guessValidValueByPattern(elementState, mask, initialElementState) : guessValidValueByRegExp(elementState, mask);
-  return {
-    selection,
-    value: Array.isArray(mask) ? value.slice(0, mask.length) : value
-  };
-}
-function removeFixedMaskCharacters(initialElementState, mask) {
-  if (!Array.isArray(mask)) {
-    return initialElementState;
-  }
-  const [from, to] = initialElementState.selection;
-  const selection = [];
-  const unmaskedValue = Array.from(initialElementState.value).reduce((rawValue, char, i) => {
-    const charConstraint = mask[i] || "";
-    if (i === from) {
-      selection.push(rawValue.length);
-    }
-    if (i === to) {
-      selection.push(rawValue.length);
-    }
-    return isFixedCharacter(charConstraint) && charConstraint === char ? rawValue : `${rawValue}${char}`;
-  }, "");
-  if (selection.length < 2) {
-    selection.push(...Array.from({ length: 2 - selection.length }).fill(unmaskedValue.length));
-  }
-  return {
-    value: unmaskedValue,
-    selection: [selection[0], selection[1]]
-  };
-}
-var MaskModel = class {
-  constructor(initialElementState, maskOptions) {
-    this.maskOptions = maskOptions;
-    this.unmaskInitialState = { value: "", selection: [0, 0] };
-    this.value = "";
-    this.selection = [0, 0];
-    const expression = this.getMaskExpression(initialElementState);
-    const { value, selection } = calibrateValueByMask(initialElementState, expression);
-    this.unmaskInitialState = removeFixedMaskCharacters({ value, selection }, expression);
-    this.value = value;
-    this.selection = selection;
-  }
-  addCharacters(newCharacters) {
-    const { value, selection, maskOptions } = this;
-    const initialElementState = { value, selection };
-    const { selection: [from, to] } = applyOverwriteMode(initialElementState, newCharacters, maskOptions.overwriteMode);
-    const maskExpression = this.getMaskExpression({
-      value: `${value.slice(0, from)}${newCharacters}${value.slice(to)}`,
-      selection: [from + newCharacters.length, from + newCharacters.length]
-    });
-    const [unmaskedFrom, unmaskedTo] = applyOverwriteMode(this.unmaskInitialState, newCharacters, maskOptions.overwriteMode).selection;
-    const newUnmaskedLeadingValuePart = `${this.unmaskInitialState.value.slice(0, unmaskedFrom)}${newCharacters}`;
-    const newCaretIndex = newUnmaskedLeadingValuePart.length;
-    const maskedElementState = calibrateValueByMask({
-      value: `${newUnmaskedLeadingValuePart}${this.unmaskInitialState.value.slice(unmaskedTo)}`,
-      selection: [newCaretIndex, newCaretIndex]
-    }, maskExpression, initialElementState);
-    const prevLeadingPart = value.slice(0, from);
-    const newLeadingPartState = calibrateValueByMask({
-      value: newUnmaskedLeadingValuePart,
-      selection: [newCaretIndex, newCaretIndex]
-    }, maskExpression, initialElementState);
-    const isInvalidCharsInsertion = newLeadingPartState.value === prevLeadingPart || newLeadingPartState.value.length < prevLeadingPart.length && removeFixedMaskCharacters(newLeadingPartState, maskExpression).value === this.unmaskInitialState.value.slice(0, unmaskedFrom);
-    if (isInvalidCharsInsertion || areElementStatesEqual(this, maskedElementState)) {
-      throw new Error("Invalid mask value");
-    }
-    this.value = maskedElementState.value;
-    this.selection = maskedElementState.selection;
-  }
-  deleteCharacters() {
-    const [from, to] = this.selection;
-    if (from === to || !to) {
-      return;
-    }
-    const { value } = this;
-    const maskExpression = this.getMaskExpression({
-      value: `${value.slice(0, from)}${value.slice(to)}`,
-      selection: [from, from]
-    });
-    const initialElementState = { value };
-    const [unmaskedFrom, unmaskedTo] = this.unmaskInitialState.selection;
-    const newUnmaskedValue = `${this.unmaskInitialState.value.slice(0, unmaskedFrom)}${this.unmaskInitialState.value.slice(unmaskedTo)}`;
-    const maskedElementState = calibrateValueByMask({ value: newUnmaskedValue, selection: [unmaskedFrom, unmaskedFrom] }, maskExpression, initialElementState);
-    this.value = maskedElementState.value;
-    this.selection = maskedElementState.selection;
-  }
-  getMaskExpression(elementState) {
-    const { mask } = this.maskOptions;
-    return typeof mask === "function" ? mask(elementState) : mask;
-  }
-};
-var EventListener = class {
-  constructor(element) {
-    this.element = element;
-    this.listeners = [];
-  }
-  listen(eventType, fn, options) {
-    const untypedFn = fn;
-    this.element.addEventListener(eventType, untypedFn, options);
-    this.listeners.push(() => this.element.removeEventListener(eventType, untypedFn, options));
-  }
-  destroy() {
-    this.listeners.forEach((stopListen) => stopListen());
-  }
-};
-var HotkeyModifier = {
-  CTRL: 1 << 0,
-  ALT: 1 << 1,
-  SHIFT: 1 << 2,
-  META: 1 << 3
-};
-var HotkeyCode = {
-  Y: 89,
-  Z: 90
-};
-function isHotkey(event, modifiers, hotkeyCode) {
-  return event.ctrlKey === !!(modifiers & HotkeyModifier.CTRL) && event.altKey === !!(modifiers & HotkeyModifier.ALT) && event.shiftKey === !!(modifiers & HotkeyModifier.SHIFT) && event.metaKey === !!(modifiers & HotkeyModifier.META) && /**
-   * We intentionally use legacy {@link KeyboardEvent#keyCode `keyCode`} property. It is more
-   * "keyboard-layout"-independent than {@link KeyboardEvent#key `key`} or {@link KeyboardEvent#code `code`} properties.
-   * @see {@link https://github.com/taiga-family/maskito/issues/315 `KeyboardEvent#code` issue}
-   */
-  event.keyCode === hotkeyCode;
-}
-function isRedo(event) {
-  return isHotkey(event, HotkeyModifier.CTRL, HotkeyCode.Y) || // Windows
-  isHotkey(event, HotkeyModifier.CTRL | HotkeyModifier.SHIFT, HotkeyCode.Z) || // Windows & Android
-  isHotkey(event, HotkeyModifier.META | HotkeyModifier.SHIFT, HotkeyCode.Z);
-}
-function isUndo(event) {
-  return isHotkey(event, HotkeyModifier.CTRL, HotkeyCode.Z) || // Windows & Android
-  isHotkey(event, HotkeyModifier.META, HotkeyCode.Z);
-}
-function getLineSelection({ value, selection }, isForward) {
-  const [from, to] = selection;
-  if (from !== to) {
-    return [from, to];
-  }
-  const nearestBreak = isForward ? value.slice(from).indexOf("\n") + 1 || value.length : value.slice(0, to).lastIndexOf("\n") + 1;
-  const selectFrom = isForward ? from : nearestBreak;
-  const selectTo = isForward ? nearestBreak : to;
-  return [selectFrom, selectTo];
-}
-function getNotEmptySelection({ value, selection }, isForward) {
-  const [from, to] = selection;
-  if (from !== to) {
-    return [from, to];
-  }
-  const notEmptySelection = isForward ? [from, to + 1] : [from - 1, to];
-  return notEmptySelection.map((x) => Math.min(Math.max(x, 0), value.length));
-}
-var TRAILING_SPACES_REG = /\s+$/g;
-var LEADING_SPACES_REG = /^\s+/g;
-var SPACE_REG = /\s/;
-function getWordSelection({ value, selection }, isForward) {
-  const [from, to] = selection;
-  if (from !== to) {
-    return [from, to];
-  }
-  if (isForward) {
-    const valueAfterSelectionStart = value.slice(from);
-    const [leadingSpaces2] = valueAfterSelectionStart.match(LEADING_SPACES_REG) || [
-      ""
-    ];
-    const nearestWordEndIndex = valueAfterSelectionStart.trimStart().search(SPACE_REG);
-    return [
-      from,
-      nearestWordEndIndex === -1 ? value.length : from + leadingSpaces2.length + nearestWordEndIndex
-    ];
-  }
-  const valueBeforeSelectionEnd = value.slice(0, to);
-  const [trailingSpaces] = valueBeforeSelectionEnd.match(TRAILING_SPACES_REG) || [""];
-  const selectedWordLength = valueBeforeSelectionEnd.trimEnd().split("").reverse().findIndex((char) => SPACE_REG.exec(char));
-  return [
-    selectedWordLength === -1 ? 0 : to - trailingSpaces.length - selectedWordLength,
-    to
-  ];
-}
-function maskitoPipe(processors = []) {
-  return (initialData, ...args) => processors.reduce((data, fn) => ({ ...data, ...fn(data, ...args) }), initialData);
-}
-function maskitoTransform(valueOrState, maskitoOptions) {
-  const options = {
-    ...MASKITO_DEFAULT_OPTIONS,
-    ...maskitoOptions
-  };
-  const preprocessor = maskitoPipe(options.preprocessors);
-  const postprocessor = maskitoPipe(options.postprocessors);
-  const initialElementState = typeof valueOrState === "string" ? { value: valueOrState, selection: [0, 0] } : valueOrState;
-  const { elementState } = preprocessor({ elementState: initialElementState, data: "" }, "validation");
-  const maskModel = new MaskModel(elementState, options);
-  const { value, selection } = postprocessor(maskModel, initialElementState);
-  return typeof valueOrState === "string" ? value : { value, selection };
-}
-function createBrokenDefaultPlugin() {
-  return (element) => {
-    const eventListener = new EventListener(element);
-    let isVirtualAndroidKeyboard = false;
-    let beforeinputEvent = null;
-    let value = element.value;
-    eventListener.listen("keydown", ({ key }) => {
-      isVirtualAndroidKeyboard = key === "Unidentified";
-    });
-    eventListener.listen("beforeinput", (event) => {
-      beforeinputEvent = event;
-      value = element.value;
-    });
-    eventListener.listen("input", (event) => {
-      if (isVirtualAndroidKeyboard && beforeinputEvent?.defaultPrevented && beforeinputEvent.inputType === "deleteContentBackward" && event.inputType === "deleteContentBackward") {
-        element.value = value;
-        beforeinputEvent = null;
-      }
-    }, { capture: true });
-    return () => eventListener.destroy();
-  };
-}
-var SPACE = " ";
-function createDoubleSpacePlugin() {
-  let prevValue = "";
-  let prevCaretIndex = 0;
-  let prevEvent = null;
-  let prevRejectedSpace = false;
-  return (element) => {
-    const eventListener = new EventListener(element);
-    eventListener.listen("beforeinput", (event) => {
-      const { value, selectionStart, selectionEnd } = element;
-      const rejectedSpace = prevEvent?.inputType === "insertText" && prevEvent.data === SPACE && !value.slice(0, Number(selectionEnd)).endsWith(SPACE);
-      if (event.inputType === "insertText" && event.data === `.${SPACE}`) {
-        if (prevEvent?.inputType === "deleteContentBackward" && prevRejectedSpace) {
-          element.value = prevValue;
-          element.setSelectionRange(prevCaretIndex, prevCaretIndex);
-        } else if (rejectedSpace) {
-          element.setSelectionRange(selectionStart, selectionStart);
-        }
-      }
-      prevRejectedSpace = rejectedSpace;
-      prevEvent = event;
-      prevValue = value;
-      prevCaretIndex = Number((rejectedSpace ? prevCaretIndex : selectionEnd) === value.length ? selectionEnd : selectionStart);
-    });
-    return () => eventListener.destroy();
-  };
-}
-var BUILT_IN_PLUGINS = [createDoubleSpacePlugin(), createBrokenDefaultPlugin()];
-var Maskito = class extends MaskHistory {
-  constructor(element, maskitoOptions) {
-    super();
-    this.element = element;
-    this.maskitoOptions = maskitoOptions;
-    this.isTextArea = this.element.nodeName === "TEXTAREA";
-    this.eventListener = new EventListener(this.element);
-    this.options = {
-      ...MASKITO_DEFAULT_OPTIONS,
-      ...this.maskitoOptions
-    };
-    this.preprocessor = maskitoPipe(this.options.preprocessors);
-    this.postprocessor = maskitoPipe(this.options.postprocessors);
-    this.teardowns = this.options.plugins.concat(BUILT_IN_PLUGINS).map((plugin) => plugin(this.element, this.options));
-    this.upcomingElementState = null;
-    this.updateHistory(this.elementState);
-    this.eventListener.listen("keydown", (event) => {
-      if (isRedo(event)) {
-        event.preventDefault();
-        return this.redo();
-      }
-      if (isUndo(event)) {
-        event.preventDefault();
-        return this.undo();
-      }
-    });
-    this.eventListener.listen("beforeinput", (event) => {
-      const isForward = event.inputType.includes("Forward");
-      this.updateHistory(this.elementState);
-      switch (event.inputType) {
-        case "deleteByCut":
-        case "deleteContentBackward":
-        case "deleteContentForward":
-          return this.delete(getNotEmptySelection(this.elementState, isForward), event);
-        case "deleteHardLineBackward":
-        case "deleteHardLineForward":
-        case "deleteSoftLineBackward":
-        case "deleteSoftLineForward":
-          return this.delete(getLineSelection(this.elementState, isForward), event);
-        case "deleteWordBackward":
-        case "deleteWordForward":
-          return this.delete(getWordSelection(this.elementState, isForward), event);
-        case "historyRedo":
-          event.preventDefault();
-          return this.redo();
-        // historyUndo/historyRedo will not be triggered if value was modified programmatically
-        case "historyUndo":
-          event.preventDefault();
-          return this.undo();
-        case "insertCompositionText":
-          return;
-        // will be handled inside `compositionend` event
-        case "insertLineBreak":
-        case "insertParagraph":
-          return this.handleEnter(event);
-        case "insertReplacementText":
-          return;
-        case "insertFromDrop":
-        case "insertFromPaste":
-        case "insertText":
-        default:
-          return this.insert(event.data ?? // `event.data` for `contentEditable` is always `null` for paste/drop events
-          event.dataTransfer?.getData("text/plain") ?? "", event);
-      }
-    });
-    this.eventListener.listen("input", () => {
-      if (this.upcomingElementState && !areElementStatesEqual(this.upcomingElementState, this.elementState)) {
-        this.updateElementState(this.upcomingElementState);
-      }
-      this.upcomingElementState = null;
-    }, { capture: true });
-    this.eventListener.listen("input", ({ inputType }) => {
-      if (inputType === "insertCompositionText") {
-        return;
-      }
-      this.ensureValueFitsMask();
-      this.updateHistory(this.elementState);
-    });
-    this.eventListener.listen("compositionend", () => {
-      this.ensureValueFitsMask();
-      this.updateHistory(this.elementState);
-    });
-  }
-  destroy() {
-    this.eventListener.destroy();
-    this.teardowns.forEach((teardown) => teardown?.());
-  }
-  delete(selection, event) {
-    const isForward = event?.inputType.includes("Forward");
-    const initialState = {
-      value: this.elementState.value,
-      selection
-    };
-    const { elementState } = this.preprocessor({
-      elementState: initialState,
-      data: ""
-    }, isForward ? "deleteForward" : "deleteBackward");
-    const maskModel = new MaskModel(elementState, this.options);
-    maskModel.deleteCharacters();
-    const newElementState = this.postprocessor(maskModel, initialState);
-    if (areElementValuesEqual(initialState, elementState, maskModel, newElementState)) {
-      const [from, to] = elementState.selection;
-      event?.preventDefault();
-      return this.updateSelectionRange(isForward ? [to, to] : [from, from]);
-    }
-    this.upcomingElementState = newElementState;
-  }
-  insert(data, event) {
-    const { options, maxLength, elementState: initialElementState } = this;
-    const [from, to] = initialElementState.selection;
-    const { elementState, data: insertedText = data } = this.preprocessor({
-      data,
-      elementState: initialElementState
-    }, "insert");
-    const maskModel = new MaskModel(elementState, options);
-    try {
-      maskModel.addCharacters(insertedText);
-    } catch {
-      return event?.preventDefault();
-    }
-    this.upcomingElementState = this.clampState(this.postprocessor(maskModel, initialElementState));
-    const noInputEventDispatch = initialElementState.value.length >= maxLength && from === to;
-    if (noInputEventDispatch) {
-      if (options.overwriteMode === "replace" && !areElementStatesEqual(this.upcomingElementState, initialElementState)) {
-        this.dispatchInputEvent({ inputType: "insertText", data });
-      } else {
-        this.upcomingElementState = null;
-      }
-    }
-  }
-  updateElementState({ value, selection }, eventInit) {
-    const initialValue = this.elementState.value;
-    this.updateValue(value);
-    this.updateSelectionRange(selection);
-    if (eventInit && initialValue !== this.element.value) {
-      this.dispatchInputEvent(eventInit);
-    }
-  }
-  get elementState() {
-    const { value, selectionStart, selectionEnd } = this.element;
-    return {
-      value,
-      selection: [selectionStart ?? 0, selectionEnd ?? 0]
-    };
-  }
-  get maxLength() {
-    const { maxLength } = this.element;
-    return maxLength === -1 ? Infinity : maxLength;
-  }
-  updateSelectionRange([from, to]) {
-    const { element } = this;
-    if (element.matches(":focus") && (element.selectionStart !== from || element.selectionEnd !== to)) {
-      element.setSelectionRange(from, to);
-    }
-  }
-  updateValue(value) {
-    if (this.element.value !== value || this.element.isContentEditable) {
-      this.element.value = value;
-    }
-  }
-  ensureValueFitsMask() {
-    this.updateElementState(maskitoTransform(this.elementState, this.options), {
-      inputType: "insertText",
-      data: null
-    });
-  }
-  dispatchInputEvent(eventInit = {
-    inputType: "insertText",
-    data: null
-  }) {
-    this.element.dispatchEvent(new InputEvent("input", {
-      ...eventInit,
-      bubbles: true,
-      cancelable: false
-    }));
-  }
-  handleEnter(event) {
-    if (this.isTextArea || this.element.isContentEditable) {
-      this.insert("\n", event);
-    }
-  }
-  clampState({ value, selection }) {
-    const [from, to] = selection;
-    const max = this.maxLength;
-    return {
-      value: value.slice(0, max),
-      selection: [Math.min(from, max), Math.min(to, max)]
-    };
-  }
-};
-
 // node_modules/@maskito/react/index.esm.js
 var import_react4 = __toESM(require_react());
 function adaptReactControlledElement(element) {
@@ -21360,63 +21417,6 @@ var useMaskito = ({ options = null, elementPredicate = MASKITO_DEFAULT_ELEMENT_P
   }, [options, element]);
   return onRefChange;
 };
-
-// src/desktop/mascaras.ts
-var DIGITO = /\d/;
-var LETRA_OU_DIGITO = /[A-Za-z\d]/;
-function vezes(parte, quantas) {
-  return Array.from({ length: quantas }, () => parte);
-}
-var MAIUSCULAS = ({ value, selection }) => ({
-  value: value.toUpperCase(),
-  selection
-});
-var MASCARAS = {
-  cnpj: {
-    mask: [
-      ...vezes(LETRA_OU_DIGITO, 2),
-      ".",
-      ...vezes(LETRA_OU_DIGITO, 3),
-      ".",
-      ...vezes(LETRA_OU_DIGITO, 3),
-      "/",
-      ...vezes(LETRA_OU_DIGITO, 4),
-      "-",
-      ...vezes(DIGITO, 2)
-    ],
-    postprocessors: [MAIUSCULAS]
-  },
-  cpf: {
-    mask: [...vezes(DIGITO, 3), ".", ...vezes(DIGITO, 3), ".", ...vezes(DIGITO, 3), "-", ...vezes(DIGITO, 2)]
-  },
-  cep: { mask: [...vezes(DIGITO, 5), "-", ...vezes(DIGITO, 3)] },
-  // Sem o DDD, que fica em campo próprio: oito dígitos, ou nove no celular.
-  telefone: {
-    mask: ({ value }) => value.replace(/\D/g, "").length > 8 ? [...vezes(DIGITO, 5), "-", ...vezes(DIGITO, 4)] : [...vezes(DIGITO, 4), "-", ...vezes(DIGITO, 4)]
-  },
-  data: { mask: [...vezes(DIGITO, 2), "/", ...vezes(DIGITO, 2), "/", ...vezes(DIGITO, 4)] },
-  dataHora: {
-    mask: [...vezes(DIGITO, 2), "/", ...vezes(DIGITO, 2), "/", ...vezes(DIGITO, 4), " ", ...vezes(DIGITO, 2), ":", ...vezes(DIGITO, 2)]
-  },
-  tempo: { mask: [...vezes(DIGITO, 2), ":", ...vezes(DIGITO, 2)] },
-  inteiro: { mask: /^\d*$/ }
-};
-var EXEMPLOS = {
-  cnpj: "00.000.000/0000-00",
-  cpf: "000.000.000-00",
-  cep: "00000-000",
-  telefone: "0000-0000",
-  data: "dd/mm/aaaa",
-  dataHora: "dd/mm/aaaa hh:mm",
-  tempo: "hh:mm",
-  inteiro: ""
-};
-function mascaraDeValor(casas) {
-  return { mask: new RegExp(String.raw`^-?[\d.]*` + (casas > 0 ? String.raw`(,\d{0,` + casas + "})?" : "") + "$") };
-}
-function comMascara(valor, mascara) {
-  return valor === "" ? "" : maskitoTransform(valor, MASCARAS[mascara]);
-}
 
 // src/desktop/componentes/Campo.tsx
 var import_jsx_runtime11 = __toESM(require_jsx_runtime(), 1);
@@ -23321,479 +23321,6 @@ function mensagemDe(erro) {
   return erro instanceof Error ? erro.message : String(erro);
 }
 
-// node_modules/@ui-sdk/core/dist/foundation/popups/modal-attribute.js
-function modalAttribute(attribute) {
-  if (attribute === null) {
-    return void 0;
-  }
-  if (attribute === "false") {
-    return false;
-  }
-  if (attribute === "pointer" || attribute === "trap-focus") {
-    return attribute;
-  }
-  return true;
-}
-function pointerModalAttribute(attribute) {
-  if (attribute === null) {
-    return void 0;
-  }
-  if (attribute === "false") {
-    return false;
-  }
-  if (attribute === "pointer") {
-    return "pointer";
-  }
-  return true;
-}
-
-// node_modules/@ui-sdk/core/dist/components/select/select.js
-var selectPrimitive = /* @__PURE__ */ definePrimitive({
-  name: "select",
-  options: {
-    container: "value",
-    value: "string",
-    defaultValue: "string",
-    onValueChange: "callback",
-    open: "boolean",
-    defaultOpen: "boolean",
-    onOpenChange: "callback",
-    onOpenChangeComplete: "callback",
-    multiple: "boolean",
-    items: "value",
-    emptyItems: "value",
-    query: "string",
-    defaultQuery: "string",
-    onQueryChange: "callback",
-    filter: filterAttribute(["contains", "startsWith"], "contains"),
-    status: "string",
-    onLoadMore: "callback",
-    announcement: "value",
-    placeholder: "string",
-    itemToValue: "value",
-    itemToLabel: "value",
-    isItemEqualToValue: "value",
-    onHighlight: "callback",
-    loop: "boolean",
-    virtualFocus: "boolean",
-    modal: pointerModalAttribute,
-    presentation: "string",
-    disabled: "boolean",
-    readOnly: "boolean",
-    required: "boolean",
-    name: "string",
-    form: "string",
-    autoComplete: "string",
-    controller: "value",
-    dismissible: "boolean",
-    onDismissAttempt: "callback"
-  },
-  state: initialSelectState,
-  live: ["highlighted", "labels"],
-  controlled: ["open", "value", "query"],
-  sync: syncSelectState,
-  api: selectApi,
-  // An arrow function, so TypeScript infers the slot names before it checks the parts.
-  slots: (slot) => selectSlots(slot),
-  agent: {
-    actions: ["setOpen", "setValue", "clear", "setQuery"],
-    closed: true
-  }
-});
-var select2 = selectPrimitive;
-
-// node_modules/@ui-sdk/react/dist/select.js
-var React18 = __toESM(require_react(), 1);
-
-// node_modules/@ui-sdk/react/dist/children.js
-var React17 = __toESM(require_react(), 1);
-function hasChild(children, type) {
-  for (const child of React17.Children.toArray(children)) {
-    if (React17.isValidElement(child) && (child.type === type || hasChild(child.props.children, type))) {
-      return true;
-    }
-  }
-  return false;
-}
-var PlacedContext = React17.createContext(null);
-function usePlacedContent(wanted) {
-  const placed = React17.useRef(0);
-  const rendersOwn = React17.useRef(wanted);
-  const [, rerender] = React17.useReducer((count) => count + 1, 0);
-  const seen = placed.current > 0;
-  React17.useLayoutEffect(() => {
-    rendersOwn.current = wanted;
-    if (wanted && placed.current > 0 !== seen) {
-      rerender();
-    }
-  });
-  const register2 = React17.useCallback(() => {
-    placed.current += 1;
-    if (rendersOwn.current) {
-      rerender();
-    }
-    return () => {
-      placed.current -= 1;
-      if (rendersOwn.current && !placed.current) {
-        rerender();
-      }
-    };
-  }, []);
-  return [seen, register2];
-}
-var Placed = PlacedContext.Provider;
-function usePlaceContent() {
-  const register2 = React17.useContext(PlacedContext);
-  React17.useLayoutEffect(() => register2?.(), [register2]);
-}
-var notLabelKey = /* @__PURE__ */ Symbol.for("ui-sdk.not-label");
-function learnLabels(internal, children, skip) {
-  internal.learnLabels((keys) => {
-    const found2 = [];
-    const text = (node) => typeof node === "string" || typeof node === "number" ? String(node) : Array.isArray(node) ? node.map(text).join("") : React17.isValidElement(node) && !skip.has(node.type) && !node.type[notLabelKey] && !node.props["aria-hidden"] ? text(node.props.children) : "";
-    const visit = (node) => {
-      if (Array.isArray(node)) {
-        return node.forEach(visit);
-      }
-      if (!React17.isValidElement(node)) {
-        return;
-      }
-      const { value, label, children: children2 } = node.props;
-      if (value === void 0 || typeof node.type === "string" || !keys.has(internal.keyOf(value))) {
-        return visit(children2);
-      }
-      const shown = typeof label === "string" ? label : text(children2).replace(/\s+/g, " ").trim();
-      if (shown) {
-        found2.push({ value, label: shown });
-      }
-    };
-    visit(children);
-    return found2;
-  });
-}
-
-// node_modules/@ui-sdk/react/dist/form-inputs.js
-var import_jsx_runtime12 = __toESM(require_jsx_runtime(), 1);
-function FormInputs({ handle }) {
-  const inputs = ({ value, ...input2 }) => /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)(import_jsx_runtime12.Fragment, { children: [
-    /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("textarea", { ...input2, defaultValue: value }),
-    handle.state.multiple && readIn(handle, () => handle.api.internal.serialized()).map(
-      (key) => {
-        const { value: value2, ...hidden3 } = slotIn(handle, "value-input", {
-          id: key,
-          value: key
-        });
-        return /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("input", { ...hidden3, defaultValue: value2 }, key);
-      }
-    )
-  ] });
-  return usePart(handle, "form-input", {}, { render: inputs }, "textarea");
-}
-
-// node_modules/@ui-sdk/react/dist/list-items.js
-var import_jsx_runtime13 = __toESM(require_jsx_runtime(), 1);
-function ListItems({
-  items,
-  parts: parts4,
-  keyOf
-}) {
-  const { Item, Group, GroupLabel, Separator } = parts4;
-  return items.map((entry, index) => {
-    if (typeof entry === "string") {
-      return /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(Item, { value: entry, children: entry }, entry);
-    }
-    if ("type" in entry && entry.type === "separator") {
-      return /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(Separator, {}, `separator-${index}`);
-    }
-    if ("type" in entry && entry.type === "group") {
-      return /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)(Group, { children: [
-        entry.label && /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(GroupLabel, { children: entry.label }),
-        /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(ListItems, { items: entry.items, parts: parts4, keyOf })
-      ] }, `group-${entry.label ?? index}`);
-    }
-    const { value, label, disabled, keywords } = entry;
-    return /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(
-      Item,
-      {
-        value,
-        label,
-        disabled,
-        ...keywords && { keywords },
-        children: label
-      },
-      keyOf(value)
-    );
-  });
-}
-
-// node_modules/@ui-sdk/react/dist/select.js
-var import_jsx_runtime14 = __toESM(require_jsx_runtime(), 1);
-var parts3 = createParts(select2, {
-  label: "div",
-  input: "input",
-  status: "div",
-  item: "div",
-  "item-indicator": "span",
-  group: "div",
-  "group-label": "div",
-  separator: "div",
-  clear: "button",
-  arrow: "div",
-  "scroll-up-arrow": "div",
-  "scroll-down-arrow": "div"
-});
-var ContainerContext2 = React18.createContext(void 0);
-function useSelect() {
-  return useHandle(select2);
-}
-function Select({
-  children,
-  container,
-  ...options
-}) {
-  const field2 = useFieldControl();
-  const select3 = usePrimitive(select2, {
-    ...options,
-    name: options.name ?? field2?.name,
-    disabled: options.disabled || field2?.disabled
-  });
-  useControllerEntry(options.controller, select3);
-  learnLabels(select3.api.internal, children, itemDecorations);
-  const found2 = hasChild(children, SelectContent);
-  const [placed, place2] = usePlacedContent(!!options.items && !found2);
-  const own2 = placed || found2;
-  return /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(HandleScope, { handle: select3, children: /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)(ContainerContext2.Provider, { value: container, children: [
-    /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(Placed, { value: place2, children }),
-    /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(Placed, { value: null, children: options.items && !own2 && /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(SelectContent, {}) }),
-    /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(FormInputs, { handle: select3 })
-  ] }) });
-}
-var SelectLabel = parts3.Label;
-function SelectTrigger({
-  disabled,
-  controller,
-  render,
-  ...props
-}) {
-  const field2 = useFieldControl(props);
-  const unconnected = () => renderElement(
-    "button",
-    { type: "button", disabled, ...props },
-    controlRender(field2, "button", render),
-    {
-      open: false,
-      disabled: !!disabled,
-      readOnly: false,
-      required: false,
-      placeholder: true
-    }
-  );
-  return /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(
-    Connected,
-    {
-      primitive: select2,
-      controller,
-      fallback: unconnected,
-      children: /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(
-        TriggerPart,
-        {
-          field: field2,
-          disabled,
-          render,
-          ...props
-        }
-      )
-    }
-  );
-}
-function TriggerPart({
-  field: field2,
-  disabled,
-  render,
-  children = /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(SelectValue, {}),
-  ...props
-}) {
-  const element = {
-    ...props,
-    children,
-    render: controlRender(field2, "button", render)
-  };
-  return usePart(
-    select2,
-    "trigger",
-    { disabled, named: !!field2 || props["aria-labelledby"] != null },
-    element,
-    "button"
-  );
-}
-var unselected = {
-  value: null,
-  label: "",
-  labels: [],
-  placeholder: true
-};
-function SelectValue({
-  placeholder,
-  maxLabels,
-  getMoreLabel,
-  render,
-  children,
-  ...props
-}) {
-  if (!useNearest(select2)) {
-    return renderElement(
-      "span",
-      { ...props, children: children ?? placeholder ?? null },
-      render,
-      unselected
-    );
-  }
-  return /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(
-    ValuePart,
-    {
-      part: { placeholder, maxLabels, getMoreLabel },
-      render,
-      props,
-      children
-    }
-  );
-}
-function ValuePart({
-  part,
-  render,
-  props,
-  children
-}) {
-  const select3 = useSelect();
-  const { placeholder } = part;
-  const content = (state) => typeof children === "function" ? children(state) : children ?? (state.placeholder ? placeholder ?? select3.state.placeholder ?? null : state.label);
-  return usePart(
-    select3,
-    "value",
-    part,
-    { ...props, children: content, render },
-    "span"
-  );
-}
-function SelectContent({
-  side,
-  align,
-  sideOffset,
-  alignOffset,
-  collisionPadding,
-  arrowPadding,
-  anchor,
-  alignItemWithTrigger,
-  keepMounted,
-  container,
-  render,
-  children,
-  ...props
-}) {
-  usePlaceContent();
-  const select3 = useSelect();
-  const target = usePopupContainer(useOwnContainer(container, ContainerContext2));
-  const content = {
-    side,
-    align,
-    sideOffset,
-    alignOffset,
-    collisionPadding,
-    arrowPadding,
-    anchor,
-    alignItemWithTrigger,
-    keepMounted
-  };
-  const body = (state) => typeof children === "function" ? children(state) : children ?? (state.items && select3.state.items && /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(SelectItems, { items: state.items }));
-  const element = usePart(select3, "content", content, {
-    ...props,
-    children: body,
-    render: sheetViewport(select3, render)
-  });
-  return element && renderPopup(element, target);
-}
-var SelectInput = parts3.Input;
-var SelectStatus = parts3.Status;
-var SelectItem = parts3.Item;
-var SelectItemIndicator = parts3.ItemIndicator;
-var itemDecorations = /* @__PURE__ */ new Set([SelectItemIndicator]);
-var SelectGroup = parts3.Group;
-var SelectGroupLabel = parts3.GroupLabel;
-var SelectSeparator = parts3.Separator;
-var SelectClear = parts3.Clear;
-var SelectArrow = parts3.Arrow;
-var SelectScrollUpArrow = parts3.ScrollUpArrow;
-var SelectScrollDownArrow = parts3.ScrollDownArrow;
-function SelectItems({ items }) {
-  const select3 = useSelect();
-  return /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(
-    ListItems,
-    {
-      items,
-      parts: listParts,
-      keyOf: select3.api.internal.keyOf
-    }
-  );
-}
-var listParts = {
-  Item: SelectItem,
-  Group: SelectGroup,
-  GroupLabel: SelectGroupLabel,
-  Separator: SelectSeparator
-};
-
-// src/desktop/componentes/Escolha.tsx
-var import_jsx_runtime15 = __toESM(require_jsx_runtime(), 1);
-var SEM_OPCOES = "Nenhuma opção disponível.";
-function comRotulo(opcao) {
-  return opcao.rotulo.trim() !== "";
-}
-function Escolha({ opcoes, defaultValue, aoMudar, placeholder, className, ...resto }) {
-  const mostradas = opcoes.filter(comRotulo);
-  const valorInicial = mostradas.some((opcao) => opcao.valor === defaultValue) ? defaultValue : void 0;
-  return /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)(
-    Select,
-    {
-      ...resto,
-      items: mostradas.map((opcao) => ({ value: opcao.valor, label: opcao.rotulo })),
-      defaultValue: valorInicial,
-      onValueChange: (valor) => aoMudar?.(typeof valor === "string" ? valor : ""),
-      children: [
-        /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)(
-          SelectTrigger,
-          {
-            className: cx(
-              CONTROLE,
-              "tw:inline-flex tw:items-center tw:justify-between tw:gap-1.5 tw:text-left tw:data-open:border-accent",
-              className
-            ),
-            children: [
-              /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(SelectValue, { className: "tw:min-w-0 tw:truncate", placeholder }),
-              /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(Icone, { nome: "seta", className: "tw:text-muted" })
-            ]
-          }
-        ),
-        /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(
-          SelectContent,
-          {
-            sideOffset: 2,
-            className: "tw:max-h-(--available-height) tw:min-w-(--anchor-width) tw:overflow-auto tw:rounded-md tw:border tw:border-line tw:bg-paper tw:p-1 tw:text-passo tw:text-ink tw:shadow-flutuante",
-            children: mostradas.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("div", { className: "tw:px-2 tw:py-1 tw:text-muted", children: placeholder ?? SEM_OPCOES }) : mostradas.map((opcao) => /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(
-              SelectItem,
-              {
-                value: opcao.valor,
-                className: "tw:flex tw:h-campo tw:items-center tw:rounded-sm tw:px-2 tw:outline-none tw:data-highlighted:bg-accent-soft tw:data-selected:font-semibold",
-                children: opcao.rotulo
-              },
-              opcao.valor === "" ? "vazio" : opcao.valor
-            ))
-          }
-        )
-      ]
-    }
-  );
-}
-
 // node_modules/@ui-sdk/core/dist/foundation/focus/focus-recovery.js
 function createFocusRecovery(options) {
   const bound = /* @__PURE__ */ new WeakMap();
@@ -23848,6 +23375,32 @@ function createFocusRecovery(options) {
       };
     }
   };
+}
+
+// node_modules/@ui-sdk/core/dist/foundation/popups/modal-attribute.js
+function modalAttribute(attribute) {
+  if (attribute === null) {
+    return void 0;
+  }
+  if (attribute === "false") {
+    return false;
+  }
+  if (attribute === "pointer" || attribute === "trap-focus") {
+    return attribute;
+  }
+  return true;
+}
+function pointerModalAttribute(attribute) {
+  if (attribute === null) {
+    return void 0;
+  }
+  if (attribute === "false") {
+    return false;
+  }
+  if (attribute === "pointer") {
+    return "pointer";
+  }
+  return true;
 }
 
 // node_modules/@ui-sdk/core/dist/foundation/kernel/inline-style.js
@@ -23941,6 +23494,10 @@ export {
   bindPartShortcut,
   shortcutOf,
   shortcutSlot,
+  initialSelectState,
+  syncSelectState,
+  selectApi,
+  selectSlots,
   definePrimitive,
   ATALHOS,
   LugarDosAtalhosProvider,
@@ -23953,6 +23510,7 @@ export {
   usePrimitive,
   extendHandle,
   slotIn,
+  readIn,
   HandleScope,
   useNearest,
   useHandle,
@@ -24005,14 +23563,5 @@ export {
   createFocusRecovery,
   modalAttribute,
   pointerModalAttribute,
-  hasChild,
-  usePlacedContent,
-  Placed,
-  usePlaceContent,
-  learnLabels,
-  FormInputs,
-  ListItems,
-  SEM_OPCOES,
-  Escolha,
   css
 };

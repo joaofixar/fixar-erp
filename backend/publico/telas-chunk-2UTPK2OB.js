@@ -2,12 +2,17 @@
    mudar a fonte e rodar npm run build em frontend. */
 import {
   Data
-} from "./telas-chunk-PHJN7UE6.js";
+} from "./telas-chunk-KLK7XQX6.js";
+import {
+  Procura
+} from "./telas-chunk-P5IUQFPL.js";
 import {
   Janela,
-  Procura,
   useJanela
-} from "./telas-chunk-WTLZKJM3.js";
+} from "./telas-chunk-XA57DH42.js";
+import {
+  Escolha
+} from "./telas-chunk-J2OZAE5M.js";
 import {
   AreaDeTexto,
   Aviso,
@@ -18,7 +23,6 @@ import {
   CelulaGravada,
   Conferencia,
   Entrada,
-  Escolha,
   Formulario,
   GUARDADO,
   Gravacao,
@@ -36,7 +40,7 @@ import {
   useMutation,
   useQuery,
   useQueryClient
-} from "./telas-chunk-RJLGWIJ6.js";
+} from "./telas-chunk-E275GNJT.js";
 import {
   __toESM
 } from "./telas-chunk-4KS7FWJK.js";
