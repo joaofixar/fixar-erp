@@ -92,6 +92,15 @@ abstract class Base
         return array();
     }
 
+    /**
+     * A configuração da empresa (C031) liga a tela? Desligada, a rota dela responde 404 e a aba que
+     * aponta para ela some, como o legado que nem monta a aba (srm001/tab.php:132-150).
+     */
+    public function ligada(Contexto $contexto): bool
+    {
+        return true;
+    }
+
     /** A lista da aba $nome; null = a tela não tem essa aba. */
     public function gradeDaAba(string $nome, Contexto $contexto): ?Definicao
     {

@@ -72,6 +72,9 @@ final class Json
         if ($permissao !== null && !$contexto->pode($permissao)) {
             return self::erro(403, self::SEM_ACESSO);
         }
+        if (!$tela->ligada($contexto)) {
+            return self::erro(404, self::NAO_ACHADO);
+        }
         $partes = $caminho === '' ? array() : explode('/', $caminho);
         $primeira = $partes[0] ?? '';
         $segunda = $partes[1] ?? '';
@@ -402,10 +405,10 @@ final class Json
                     $dados['abas'][] = array('id' => (string) $nome, 'rotulo' => $titulo);
                     continue;
                 }
-                // A aba de outra tela leva a rota dela; sem a C029 de lá, a aba não aparece.
+                // A aba de outra tela leva a rota dela; sem a C029 de lá ou desligada pela C031, não aparece.
                 $destino = Busca::tela((string) ($titulo['tela'] ?? ''));
                 $permissao = $destino?->permissao();
-                if ($destino !== null && ($permissao === null || $contexto->pode($permissao))) {
+                if ($destino !== null && ($permissao === null || $contexto->pode($permissao)) && $destino->ligada($contexto)) {
                     $dados['abas'][] = array('id' => (string) $nome, 'rotulo' => (string) ($titulo['rotulo'] ?? ''), 'rota' => $destino->rota());
                 }
             }
