@@ -215,6 +215,7 @@ function fxAcessoDoShell($g): array
         'permissoes' => isset($g['c029Ids']) && is_array($g['c029Ids']) ? $g['c029Ids'] : array(),
         'nivel' => isset($g['nivelAlcada']) ? $g['nivelAlcada'] : 0,
         'empresa' => isset($g['empresaAtual']) ? $g['empresaAtual'] : 0,
+        'vendedor' => isset($linha['C007_Flag_Vendedor']) ? (string) $linha['C007_Flag_Vendedor'] : '',
     );
 }
 
@@ -244,6 +245,7 @@ function fxMenuDoPerfil(array $entradas, array $acesso): array
 {
     $usuario = isset($acesso['usuario']) ? (int) $acesso['usuario'] : 0;
     $nivel = isset($acesso['nivel']) ? (int) $acesso['nivel'] : 0;
+    $vendedorDeFato = isset($acesso['vendedor']) && (string) $acesso['vendedor'] === 'V';
     $menu = array();
     foreach ($entradas as $entrada) {
         $ids = isset($entrada['c029']) ? (array) $entrada['c029'] : array();
@@ -253,7 +255,8 @@ function fxMenuDoPerfil(array $entradas, array $acesso): array
         }
         if (!$liberada
             || (isset($entrada['alcada']) && $nivel !== (int) $entrada['alcada'])
-            || (isset($entrada['usuario']) && $usuario !== (int) $entrada['usuario'])) {
+            || (isset($entrada['usuario']) && $usuario !== (int) $entrada['usuario'])
+            || ($vendedorDeFato && !empty($entrada['foraDoVendedor']))) {
             continue;
         }
         $acao = isset($entrada['tela']) ? fxAcaoDaTela($entrada) : (string) $entrada['legado'];

@@ -108,7 +108,7 @@ $banco = (new BancoFalso())
     ->quando('FROM fx_faixa_pagamento WHERE id = 4', array(array('id' => '4', 'valor_minimo' => '1201.00', 'valor_maximo' => '2000.00', 'parcelas' => '28 - 35')))
     ->quando('FROM fx_condicao_pagamento', array(array('prazos' => '28'), array('prazos' => '28/35/42')));
 [$status, $faixa] = pedirJson('ven', 'condicoes', 'consulta/faixa', 'id=4', permissoes: array(14), banco: $banco);
-exigir($status === 200 && $faixa === array('id' => '4', 'minimo' => '1.201,00', 'maximo' => '2.000,00', 'condicoes' => array('28', '28/35/42')), 'a faixa abre com a lista de condicoes: ' . json_encode($faixa));
+exigir($status === 200 && $faixa === array('id' => '4', 'minimo' => '1.201,00', 'maximo' => '2.000,00', 'condicoes' => array('28', '28/35/42'), 'somenteLeitura' => false), 'a faixa abre com a lista de condicoes: ' . json_encode($faixa));
 
 $banco = (new BancoFalso())->quando('SELECT id FROM fx_faixa_pagamento WHERE valor_minimo', array());
 [$status, $gravado] = pedirJson('ven', 'condicoes', 'comando/gravar', post: array('chave' => '', 'minimo' => '900,00', 'maximo' => '1.000,00', 'condicoes' => "30\n30/45/60\n"), envio: true, permissoes: array(14), banco: $banco);
@@ -138,5 +138,21 @@ $banco = new BancoFalso();
 exigir(($excluiu['ok'] ?? false) === true && str_contains(implode("\n", $banco->passos), 'DELETE FROM fx_faixa_pagamento WHERE id = 4'), 'excluir tira a faixa e as condicoes');
 [$status] = pedirJson('ven', 'condicoes', 'comando/excluir', post: array('chave' => '4'), envio: true, permissoes: array(), banco: new BancoFalso());
 exigir($status === 403, 'sem a C029 14 nao exclui');
+
+// O vendedor de fato (C007_Flag_Vendedor V) consulta a faixa e não grava nem exclui.
+$vendedor = static fn (string $flag = 'V'): BancoFalso => (new BancoFalso())
+    ->quando('FROM C007', array(array('C007_Flag_Vendedor' => $flag)))
+    ->quando('FROM fx_faixa_pagamento', array(array('id' => '4', 'valor_minimo' => '1', 'valor_maximo' => '2', 'parcelas' => '28')))
+    ->quando('FROM fx_condicao_pagamento', array(array('prazos' => '28')));
+[, $faixa] = pedirJson('ven', 'condicoes', 'consulta/faixa', 'id=4', permissoes: array(14), banco: $vendedor(), usuario: 7);
+exigir(($faixa['somenteLeitura'] ?? null) === true, 'vendedor le a faixa so para consulta: ' . json_encode($faixa));
+foreach (array('gravar' => array('chave' => '4', 'minimo' => '1', 'maximo' => '2', 'condicoes' => '28'), 'excluir' => array('chave' => '4')) as $comando => $post) {
+    $banco = $vendedor();
+    [, $recusa] = pedirJson('ven', 'condicoes', 'comando/' . $comando, post: $post, envio: true, permissoes: array(14), banco: $banco, usuario: 7);
+    exigir(($recusa['ok'] ?? true) === false && str_contains((string) ($recusa['geral'] ?? ''), 'vendedor') && $banco->passos === array(), 'vendedor nao ' . $comando . ': ' . json_encode($recusa));
+}
+$banco = $vendedor('S');
+[, $faixa] = pedirJson('ven', 'condicoes', 'consulta/faixa', 'id=4', permissoes: array(14), banco: $banco, usuario: 7);
+exigir(($faixa['somenteLeitura'] ?? null) === false, 'quem nao e vendedor de fato edita a faixa');
 
 echo "ok\n";

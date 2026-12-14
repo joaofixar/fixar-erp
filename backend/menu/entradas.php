@@ -6,6 +6,7 @@
 // grupo, nome: onde a entrada aparece.
 // c029: a permissão que a libera; uma lista libera com qualquer uma. Sem c029, aparece sempre.
 // alcada / usuario: só para quem tem essa alçada, ou só para esse usuário.
+// foraDoVendedor: some para o vendedor de fato (C007_Flag_Vendedor 'V'), que tem a permissão por outro motivo.
 // atalho: a tecla (F2, F3).
 // tela: a tela do framework (modulo/tela), aberta do jeito padrão; cheia: abre ocupando a área.
 // legado: a ação do Hardness, como estava. Migrar a tela é trocar legado por tela.
@@ -96,7 +97,7 @@ return array(
     array('grupo' => 'Configuração', 'nome' => 'Empresas', 'c029' => 57, 'legado' => 'abrirJanela(event, divIdRootAberto(), \'\', menuId(\'cad031\'), \'Empresas\', \'.: Empresas :.\', \'/cad/cad031/content/cad031ContentEmpresas/\', \'\', [950,550], false, false, \'center\');'),
     array('grupo' => 'Configuração', 'nome' => 'Produtos', 'c029' => 63, 'tela' => 'cad/produtosconfig'),
     array('grupo' => 'Configuração', 'nome' => 'Comercial', 'c029' => array(71, 92, 194, 197, 204), 'legado' => 'abrirJanela(event, divIdRootAberto(), \'\', menuId(\'cad046\'), \'Comercial\', \'.: Comercial :.\', \'/crm/crm001/content/crm001ContentConfiguracoesComerciais/\', \'\', [950,550], false, false, \'center\');'),
-    array('grupo' => 'Configuração', 'nome' => 'Condições de pagamento', 'c029' => 14, 'tela' => 'ven/condicoes'),
+    array('grupo' => 'Configuração', 'nome' => 'Condições de pagamento', 'c029' => 14, 'foraDoVendedor' => true, 'tela' => 'ven/condicoes'),
     array('grupo' => 'Configuração', 'nome' => 'Financeiro', 'c029' => 62, 'tela' => 'cad/financeiroconfig'),
     array('grupo' => 'Configuração', 'nome' => 'P.C.P.', 'c029' => 120, 'legado' => 'abrirJanela(event, divIdRootAberto(), \'\', menuId(\'cad053\'), \'P.C.P.\', \'.: P.C.P. :.\', \'/cad/cad053/content/cad053ContentEngenharia/\', \'\', [950,550], false, false, \'center\');'),
     array('grupo' => 'Configuração', 'nome' => 'Comex', 'c029' => 58, 'legado' => 'abrirJanela(event, divIdRootAberto(), \'\', menuId(\'cad017\'), \'Comex\', \'.: Comex :.\', \'/cad/cad017/content/cad017ContentConfiguracaoDI/\', \'\', [950,550], false, false, \'center\');'),
@@ -105,7 +106,7 @@ return array(
     array('grupo' => 'Configuração', 'nome' => 'Periféricos', 'c029' => 246, 'tela' => 'cad/perifericos'),
     array('grupo' => 'Configuração', 'nome' => 'BI', 'c029' => 247, 'legado' => 'abrirJanela(event, divIdRootAberto(), \'\', menuId(\'bi002\'), \'BI\', \'.: BI :.\', \'/bi/bi002/content/bi002ContentConfBI/\', \'\', [950,550], false, false, \'center\');'),
     array('grupo' => 'Configuração', 'nome' => 'Suporte Técnico', 'c029' => array(223, 224), 'legado' => 'abrirJanela(event, divIdRootAberto(), \'\', menuId(\'RegSupConf\'), \'Configurações Suporte\', \'.: Configurações Suporte :.\', \'/outros/registroSuporteCliente/registroSuporteCliente/contentConfiguracaoSuporte/\', \'\', [950,550], false, false, \'center\');'),
-    array('grupo' => 'Configuração', 'nome' => 'Opções', 'legado' => 'abrirJanela(event, divIdRootAberto(), \'\', menuId(\'cad058\'), \'Opções\', \'Opções\', \'/cad/cad058/content/cad058ContentConfGlobal/\', \'\', [1000,680], false, \'center\');'),
+    array('grupo' => 'Configuração', 'nome' => 'Opções', 'foraDoVendedor' => true, 'legado' => 'abrirJanela(event, divIdRootAberto(), \'\', menuId(\'cad058\'), \'Opções\', \'Opções\', \'/cad/cad058/content/cad058ContentConfGlobal/\', \'\', [1000,680], false, \'center\');'),
     array('grupo' => 'Configuração', 'nome' => 'Personalizações', 'usuario' => 63, 'legado' => 'abrirJanela(event, divIdRootAberto(), \'\', menuId(\'Personalizacao\'), \'\', \'\', \'/sistema/personalizacaoConf/content/sistemaPConfPrincipal/\', \'\', \'full\', false, \'topleft\', false);'),
     array('grupo' => 'Configuração', 'nome' => 'IDE', 'usuario' => 63, 'legado' => 'abrirJanela(event, \'IDE\', \'\', menuId(\'grids\'), \'IDE\', \'.: IDE :.\', \'/sistema/personalizacaoLowCode/content/ide/\', \'\', \'full\', false, \'topleft\', false);'),
     array('grupo' => 'Configuração', 'nome' => 'Exportar Personalizações', 'usuario' => 63, 'legado' => 'abrirJanela(event, divIdRootAberto(), \'\', menuId(\'impExpPers\'), \'Exportar/Importar Personalizações\', \'.: Exportar/Importar Personalizações :.\', \'/sistema/funcoes/expImpPersonalizacao/content/\', \'\', false, false, \'center\');'),

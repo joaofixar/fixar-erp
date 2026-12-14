@@ -247,6 +247,20 @@ exigir($banco->passos[2] === 'COMMIT' && str_starts_with($banco->passos[3], 'INS
 [, , $banco] = pedir('fornecedores', 'form', post: $validos, envio: true);
 exigir(str_contains($banco->passos[1] ?? '', "D024_Flag_Fornecedor = 'S', D024_Flag_Cliente = 'N'"), 'quem nasce em fornecedores nasce fornecedor');
 
+// O vendedor de fato (C007_Flag_Vendedor V): o cliente que ele inclui nasce na carteira dele,
+// a lista só traz a carteira, e o fornecedor não muda.
+$vendedorDeFato = static fn (): BancoFalso => bancoD024()->quando('FROM C007', array(array('C007_Flag_Vendedor' => 'V')));
+[, $gravado, $banco] = pedirJson('cad', 'clientes', 'form', '', $validos, true, array(1, 103), $vendedorDeFato());
+exigir(($gravado['ok'] ?? false) === true && in_array('UPDATE D024 SET D024_C007_Vendedor_Interno = 7 WHERE D024_Id = 77', $banco->passos, true), 'o cliente do vendedor nasce na carteira dele: ' . json_encode($banco->passos));
+[, , $banco] = pedirJson('cad', 'fornecedores', 'form', '', $validos, true, array(1, 103), $vendedorDeFato());
+exigir(!str_contains(implode("\n", $banco->passos), 'D024_C007_Vendedor_Interno = 7'), 'o fornecedor nao entra na carteira');
+$banco = $vendedorDeFato();
+pedirJson('cad', 'clientes', '', 'pagina=1', permissoes: array(1, 103), banco: $banco);
+exigir(str_contains($banco->ultima('FROM D024'), 'D024_C007_Vendedor_Interno = 7'), 'a lista do vendedor e a carteira: ' . $banco->ultima('FROM D024'));
+$banco = $vendedorDeFato();
+pedirJson('cad', 'fornecedores', '', 'pagina=1', permissoes: array(1, 103), banco: $banco);
+exigir(!str_contains($banco->ultima('FROM D024'), 'Vendedor_Interno = 7'), 'a lista de fornecedores nao filtra pela carteira');
+
 // Alteração: o próprio documento não é duplicidade; trocar o vendedor renova a data de ativo.
 [, $alterado, $banco] = pedir('clientes', 'form', post: array('acaoId' => '15', 'D024_Cnpj' => '11.222.333/0001-81', 'D024_Flag_Pre_Cadastro' => 'S') + $validos, envio: true);
 exigir($alterado === array('ok' => true, 'chave' => '15'), 'a alteracao devolve a mesma chave: ' . json_encode($alterado));

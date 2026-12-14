@@ -8,6 +8,7 @@ use Fx\Framework\Literal;
 use Fx\Framework\Pedido;
 use Fx\Framework\Tela\Base as Tela;
 use Fx\Framework\Tela\Regras as Base;
+use Fx\Prog\Ven\Crm\Carteira;
 
 /**
  * As regras da D024 que o legado guarda em src/hardness3/configuracoes/D024.php, para as telas de
@@ -27,6 +28,10 @@ abstract class Regras extends Base
     {
         $registro = self::registro($contexto, $id);
         if ($registro === null || ($registro[$this->papel()->flag] ?? '') !== 'S') {
+            return false;
+        }
+        // O vendedor de fato só abre o cliente da carteira dele (Carteira.php).
+        if ($this->papel()->comercial && !Carteira::cliente($contexto, $id)) {
             return false;
         }
         return self::daEmpresa($contexto, $registro);
@@ -137,7 +142,7 @@ abstract class Regras extends Base
         if ($contexto->configuracao('separarClientePorEmpresa') === 'S') {
             $comandos[] = 'UPDATE D024 SET D024_C004_Id = ' . $contexto->empresa . ' WHERE D024_Id = ' . $id;
         }
-        return $comandos;
+        return array_merge($comandos, $this->naCarteira($contexto, $id));
     }
 
     /**
@@ -156,7 +161,17 @@ abstract class Regras extends Base
                 . " AND IFNULL(D024_C007_Vendedor_Interno, '') <> " . Literal::texto($this->vendedorAntes);
         }
         $comandos[] = 'UPDATE D024 SET D024_Data_Atualizacao = NOW() WHERE D024_Id = ' . $id;
-        return $comandos;
+        return array_merge($comandos, $this->naCarteira($contexto, $id));
+    }
+
+    /** O cliente que o vendedor de fato inclui ou altera fica (ou continua) na carteira dele. */
+    private function naCarteira(Contexto $contexto, string $id): array
+    {
+        $vendedor = $this->papel()->comercial ? Carteira::vendedor($contexto) : 0;
+        if ($vendedor <= 0) {
+            return array();
+        }
+        return array('UPDATE D024 SET D024_C007_Vendedor_Interno = ' . $vendedor . ' WHERE D024_Id = ' . $id);
     }
 
     /** O registro, com o que as regras olham; null se não existe. */
