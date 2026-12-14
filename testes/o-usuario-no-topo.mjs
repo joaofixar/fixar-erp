@@ -28,9 +28,11 @@ function fecharPeloDesenho(window) {
 
 // O login vem da sessão em maiúsculas, como o legado mostra.
 // avatares: o endereço que cada consulta sessao devolve, na ordem; a última se repete.
-function pagina({ tema = "", nome = "Val Souza", troca = false, sessao = 200, avatares = [null] } = {}) {
+function pagina({ tema = "", nome = "Val Souza", troca = false, sessao = 200, avatares = [null], pacote = true, versao = "" } = {}) {
   const dom = new JSDOM(
-    '<!DOCTYPE html><html><head><meta name="fx-empresa-nome" content="Empresa de validação"></head>' +
+    '<!DOCTYPE html><html><head><meta name="fx-empresa-nome" content="Empresa de validação">' +
+      (versao ? '<meta name="fx-telas" content="' + versao + '">' : "") +
+      "</head>" +
       '<body data-fx-passo="12"><div id="topo"></div><div id="desktop"></div>' +
       '<div id="footer"><div><span id="campoUsuario"><span>val</span></span>Diretor | val | <font title="banco">banco</font></div></div>' +
       (troca
@@ -90,7 +92,7 @@ function pagina({ tema = "", nome = "Val Souza", troca = false, sessao = 200, av
   window.montadas = [];
   window.desmontadas = [];
   window.segura = false;
-  window.fxTelas = {
+  if (pacote) window.fxTelas = {
     montar(no, desktop) {
       window.montadas.push({ no, desktop });
     },
@@ -450,3 +452,17 @@ test("o avatar fica na troca de empresa e sai na troca de usuário", async () =>
   await trocarParaAna(window);
   assert.deepEqual(imagens(doc.querySelector("[data-fx-avatar]")), [], "o avatar da pessoa anterior ficou");
 });
+
+// Depois do deploy, o pacote das telas tem de chegar novo sem Ctrl+F5: o navegador e a
+// Cloudflare guardam por endereço, e a página traz a versão (meta fx-telas, a data dos arquivos).
+for (const [versao, esperado] of [["1797258375-1797258376", "/fx/telas.css?v=1797258375-1797258376"], ["", "/fx/telas.css"]]) {
+  test(versao ? "com a meta fx-telas, o pacote das telas leva a versão no endereço" : "sem a meta fx-telas, o endereço do pacote é o puro", async () => {
+    const window = pagina({ pacote: false, versao });
+    const menu = await abrirMenu(window);
+    clicar(window, menu.querySelector("[data-fx-meu-usuario]"));
+    await esperar();
+    const folha = window.document.querySelector('link[href^="/fx/telas.css"]');
+    assert.ok(folha, "o shell não pediu o pacote das telas");
+    assert.equal(folha.getAttribute("href"), esperado);
+  });
+}

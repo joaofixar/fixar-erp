@@ -6,14 +6,26 @@
 // A ficha de um registro é outra aba, com raiz própria. Fechar a ficha volta para a aba da
 // lista que a abriu.
 import type { DesktopDasTelas, TelasDoDesktop } from "../desktop/tela/hospede";
+import { CARREGANDO_HTML, mostrarFalha, soltar } from "./carga";
 import { abrirAba, estado, fecharAba, indiceDaAba, mostrarAba, renomearAba, type Aba } from "./estado";
 
 const PACOTE = { js: "/fx/telas.js", css: "/fx/telas.css" };
+
+/**
+ * O endereço do pacote com a versão que a página traz (meta fx-telas, a data dos arquivos na
+ * imagem). Cada deploy muda o endereço, e nem o navegador nem a Cloudflare servem o pacote de
+ * antes: os dois guardam por endereço. Sem a meta, o endereço puro.
+ */
+function versionado(endereco: string): string {
+  const versao = document.querySelector<HTMLMetaElement>('meta[name="fx-telas"]')?.content.trim();
+  return versao ? endereco + "?v=" + encodeURIComponent(versao) : endereco;
+}
 const NOVA =
   "[data-fx-painel] > [data-fx-tela]:not([data-fx-montada]), .ui-dialog-content > [data-fx-tela]:not([data-fx-montada])";
-const FALHA_DE_CARGA = "Não foi possível carregar a tela. Atualize a página (F5) e abra de novo.";
+const FALHA_DE_CARGA = "Não foi possível carregar a tela. Confira a conexão e tente de novo.";
 
 let carga: Promise<TelasDoDesktop> | null = null;
+let falhas = 0;
 const montadas = new Set<HTMLElement>();
 // Raiz da aba da ficha -> raiz da aba que a abriu.
 const origens = new Map<string, string>();
@@ -27,22 +39,31 @@ export function carregar(): Promise<TelasDoDesktop> {
   // Pacote já posto na página (o teste do shell põe um de mentira): não há o que carregar.
   if (!carga && window.fxTelas) carga = Promise.resolve(window.fxTelas);
   if (carga) return carga;
+  // O navegador guarda o import() que falhou e não pede o mesmo endereço de novo: a nova
+  // tentativa leva outro endereço (&tentativa=N).
+  const extra = falhas ? (s: string) => s + (s.includes("?") ? "&" : "?") + "tentativa=" + falhas : (s: string) => s;
   carga ??= new Promise<TelasDoDesktop>((pronto, falhou) => {
+    document.querySelector("link[data-fx-telas-css]")?.remove();
     const folha = document.createElement("link");
     folha.rel = "stylesheet";
-    folha.href = PACOTE.css;
+    folha.href = extra(versionado(PACOTE.css));
+    folha.setAttribute("data-fx-telas-css", "");
     document.head.appendChild(folha);
     // O telas.js é módulo ES: os pedaços das telas livres vêm dele, por import(). A rota fica
     // numa variável para o esbuild não tentar empacotar o pacote dentro do shell.
-    const modulo: string = PACOTE.js;
+    const modulo: string = extra(versionado(PACOTE.js));
     import(modulo).then(
       () => (window.fxTelas ? pronto(window.fxTelas) : falhou(new Error(FALHA_DE_CARGA))),
-      () => falhou(new Error(FALHA_DE_CARGA)),
+      () => {
+        window.dispatchEvent(new Event("fx:sem-resposta"));
+        falhou(new Error(FALHA_DE_CARGA));
+      },
     );
   });
   // Falhou, a próxima tela tenta de novo.
   carga.catch(() => {
     carga = null;
+    falhas += 1;
   });
   return carga;
 }
@@ -58,8 +79,9 @@ export async function lerNoDaTela(url: string, reserva: string): Promise<string>
       const corpo = await resposta.text();
       if (corpo.includes("data-fx-tela")) return corpo;
     }
-  } catch {
-    // Fica o reserva.
+  } catch (erro) {
+    // Fica o reserva; a tela mostra a falha dela. Sem rede (TypeError), o shell avisa da conexão.
+    if ((erro as { name?: unknown } | null)?.name === "TypeError") window.dispatchEvent(new Event("fx:sem-resposta"));
   }
   return '<div data-fx-tela="' + reserva.replace(/"/g, "") + '"></div>';
 }
@@ -77,6 +99,8 @@ function colocarPainel(raiz: string): HTMLElement {
   const painel = document.createElement("div");
   painel.setAttribute("data-fx-painel", raiz);
   painel.className = "tw:absolute tw:inset-0 tw:min-h-0";
+  // A aba nova mostra que está carregando já, sem ficar em branco enquanto a rota responde.
+  painel.innerHTML = CARREGANDO_HTML;
   document.getElementById("fx-area")?.appendChild(painel);
   return painel;
 }
@@ -86,10 +110,11 @@ async function preencherPainel(painel: HTMLElement, url: string, reserva: string
   const html = await lerNoDaTela(url, reserva);
   if (!painel.isConnected) return;
   painel.innerHTML = html;
-  if (ficha) {
-    const no = painel.querySelector("[data-fx-tela]");
-    if (no && !no.getAttribute("data-fx-ficha")) no.setAttribute("data-fx-ficha", ficha);
-  }
+  const no = painel.querySelector("[data-fx-tela]");
+  if (no && ficha && !no.getAttribute("data-fx-ficha")) no.setAttribute("data-fx-ficha", ficha);
+  // Até o pacote montar a tela (na primeira vez ele ainda vem pela rede), segue o Carregando.
+  // A montagem do React troca o que estiver no nó.
+  if (no && !no.childElementCount) no.innerHTML = CARREGANDO_HTML;
   montarTelas();
 }
 
@@ -196,8 +221,18 @@ export function montarTelas(): void {
       }
     },
     (erro: unknown) => {
-      // A marca fica: sem ela cada mudança da página tentaria carregar de novo.
-      for (const no of novas) no.textContent = erro instanceof Error ? erro.message : FALHA_DE_CARGA;
+      // A marca fica: sem ela cada mudança da página tentaria carregar de novo. Tentar de novo
+      // tira a marca e pede o pacote outra vez (a carga que falhou não fica guardada).
+      const texto = erro instanceof Error ? erro.message : FALHA_DE_CARGA;
+      for (const no of novas) {
+        if (!no.isConnected) continue;
+        mostrarFalha(no, texto, () => {
+          soltar(no);
+          no.innerHTML = CARREGANDO_HTML;
+          no.removeAttribute("data-fx-montada");
+          montarTelas();
+        });
+      }
     },
   );
 }

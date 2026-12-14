@@ -11,7 +11,10 @@ import {
   Barra,
   Botao,
   Campo,
+  Carregando,
   Entrada,
+  EsqueletoDaFicha,
+  EsqueletoDaLista,
   Escolha,
   Ficha,
   Grade,
@@ -343,6 +346,22 @@ function CabecalhosDaGrade() {
   );
 }
 
+function Esperas() {
+  return (
+    <div className="tw:flex tw:flex-col tw:gap-4">
+      <p className="tw:text-muted">O texto entra depois de 300 ms; a carga rápida não pisca. A lista e a ficha começam pelo esqueleto.</p>
+      <Carregando />
+      <div className="tw:flex tw:h-32 tw:rounded-lg tw:border tw:border-line">
+        <Carregando area />
+      </div>
+      <div className="tw:flex tw:h-72 tw:flex-col">
+        <EsqueletoDaLista linhas={6} />
+      </div>
+      <EsqueletoDaFicha campos={4} />
+    </div>
+  );
+}
+
 function GradeSolta() {
   const [aberta, setAberta] = React.useState("");
   const [pagina, setPagina] = React.useState(3);
@@ -604,6 +623,9 @@ function Mostruario() {
       </Secao>
       <Secao id="avisos" titulo="Aviso">
         <Avisos />
+      </Secao>
+      <Secao id="carregando" titulo="Carregando e esqueleto">
+        <Esperas />
       </Secao>
       <Secao id="grade" titulo="Grade, paginação e vazio">
         <GradeSolta />

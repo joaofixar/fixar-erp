@@ -10,6 +10,7 @@ import * as React from "react";
 import { ATALHOS, LugarDosAtalhosProvider, useEscopoDaTela } from "../../atalhos";
 import { cx } from "../../classes";
 import { Aviso } from "../../componentes/Aviso";
+import { EsqueletoDaFicha } from "../../componentes/Esqueleto";
 import { Botao } from "../../componentes/Botao";
 import { Campo } from "../../componentes/Campo";
 import { Icone } from "../../icones";
@@ -181,7 +182,7 @@ export default function JanelaDoUsuario({ fonte, hospede, chave = "", tomarFoco 
             </div>
           </>
         ) : (
-          <p className="tw:m-0 tw:text-muted">Carregando…</p>
+          <EsqueletoDaFicha campos={6} />
         )}
       </div>
     );

@@ -11,6 +11,7 @@ import * as z from "zod/mini";
 import { ATALHOS } from "../../atalhos";
 import { GrupoDeAbas, ListaDeAbas, PainelDeAba } from "../../componentes/Abas";
 import { Aviso } from "../../componentes/Aviso";
+import { Carregando } from "../../componentes/Carregando";
 import { Botao } from "../../componentes/Botao";
 import { AreaDeTexto, Campo, Entrada } from "../../componentes/Campo";
 import { Escolha } from "../../componentes/Escolha";
@@ -1218,9 +1219,7 @@ function JanelaDoDocumento({
           previa={condicaoNova === "" ? undefined : { condicao: condicaoNova, dados: previa.data, erro: previa.error ? mensagemDe(previa.error) : "" }}
         />
       ) : (
-        <p role="status" className="tw:text-muted">
-          Carregando…
-        </p>
+        <Carregando />
       )}
     </Janela>
   );

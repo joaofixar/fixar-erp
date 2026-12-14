@@ -25,7 +25,10 @@ async function pedir<T>(esquema: z.ZodMiniType<T>, url: string, corpo?: URLSearc
       credentials: "same-origin",
       headers: { Accept: "application/json" },
     });
-  } catch {
+  } catch (erro) {
+    // Sem rede o fetch rejeita com TypeError: o shell, quando há, mostra o aviso de conexão e
+    // sonda o servidor até ele voltar.
+    if ((erro as { name?: unknown } | null)?.name === "TypeError") window.dispatchEvent(new Event("fx:sem-resposta"));
     throw new Error(SEM_RESPOSTA);
   }
   let dados: unknown = null;
