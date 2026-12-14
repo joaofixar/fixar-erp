@@ -159,6 +159,8 @@ foreach (array(
     $banco = (new BancoFalso())->quando('FROM T003', array(array_merge($linhaT003, $mais)))->quando('FROM T005', array())->quando('FROM T004', array());
     [, $daAlcada] = pedirJson('ven', 'crm', 'consulta/documento', 'tipo=orcamento&id=40', permissoes: array(14), banco: $banco);
     exigir(($daAlcada['aprovacao'] ?? null) === $aprovacao && ($daAlcada['alcada'] ?? null) === $nota, 'a alcada na liberacao ' . $mais['T003_Flag_Status_Liberacao'] . ': ' . json_encode(array($daAlcada['aprovacao'] ?? null, $daAlcada['alcada'] ?? null)));
+    $geraJa = !in_array($mais['T003_Flag_Status_Liberacao'], array('1', '4'), true);
+    exigir(($daAlcada['gerar']['permitido'] ?? null) === $geraJa, 'gerar pedido na liberacao ' . $mais['T003_Flag_Status_Liberacao'] . ': ' . json_encode($daAlcada['gerar'] ?? null));
 }
 exigir($documento['aprovacao'] === '' && $documento['anexos'] === 0 && $documento['historico'] === array(), 'o negado nao inventa o eixo de aprovacao');
 
@@ -474,6 +476,15 @@ $recusouPedido = static function (array $resposta, BancoFalso $banco, string $tr
 
 [$status] = pedirJson('ven', 'crm', 'comando/gerar', post: array('chave' => '40'), envio: true, permissoes: array());
 exigir($status === 403, 'sem a C029 14 nao gera');
+
+foreach (array('4' => 'fora da alçada', '1' => 'aguarda a análise') as $flag => $trecho) {
+    $banco = $bancoGerar(array('T003_Flag_Status_Liberacao' => $flag) + $cabecalhoGerar, array($itemGerar), array($parcelaGerar));
+    [, $recusa] = $gerar(array('chave' => '40'), $banco);
+    $recusouPedido($recusa, $banco, $trecho);
+}
+$banco = $bancoGerar(array('T003_Flag_Status_Liberacao' => '2') + $cabecalhoGerar, array($itemGerar), array($parcelaGerar));
+[, $gerou] = $gerar(array('chave' => '40'), $banco);
+exigir(($gerou['ok'] ?? false) === true, 'orcamento aprovado gera o pedido: ' . json_encode($gerou));
 
 $banco = $bancoGerar($cabecalhoGerar, array($itemGerar), array($parcelaGerar), array($anexoGerar));
 [, $gerou] = $gerar(array('chave' => '40'), $banco);
