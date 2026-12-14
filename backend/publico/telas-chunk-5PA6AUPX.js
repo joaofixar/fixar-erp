@@ -813,6 +813,14 @@ function Grade({
   const temTotal = colunas.some((coluna) => coluna.total !== void 0);
   const quantas = marca ? linhas.filter((linha) => marcadas?.has(linha.chave)).length : 0;
   const todas = linhas.length > 0 && quantas === linhas.length;
+  const chaves = React.useMemo(() => {
+    const vistas = /* @__PURE__ */ new Map();
+    return linhas.map((linha) => {
+      const vezes = vistas.get(linha.chave) ?? 0;
+      vistas.set(linha.chave, vezes + 1);
+      return vezes === 0 ? linha.chave : linha.chave + "#" + vezes;
+    });
+  }, [linhas]);
   React.useImperativeHandle(controle, () => ({
     focar() {
       const celulas = rolagem.current?.querySelectorAll('[data-slot="grade-celula"]');
@@ -919,7 +927,7 @@ function Grade({
               /* @__PURE__ */ (0, import_jsx_runtime.jsx)("tbody", { children: linhas.map((linha, indice) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(
                 Linha,
                 {
-                  id: prefixo + "l:" + linha.chave,
+                  id: prefixo + "l:" + chaves[indice],
                   "aria-rowindex": primeira + indice + 2,
                   "aria-selected": marca ? marcadas?.has(linha.chave) === true : void 0,
                   className: "tw:group tw:aria-selected:bg-accent-soft",
@@ -988,7 +996,7 @@ function Grade({
                     })
                   ]
                 },
-                linha.chave
+                chaves[indice]
               )) }),
               temTotal && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("tfoot", { children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("tr", { children: [
                 marca && /* @__PURE__ */ (0, import_jsx_runtime.jsx)(

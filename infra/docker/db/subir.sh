@@ -50,6 +50,13 @@ if [ "$pronto" -eq 1 ]; then
     bash /usr/local/bin/aplicar-estrutura-ausente.sh
     echo "Aplicando rotinas ausentes"
     bash /usr/local/bin/aplicar-rotinas-ausentes.sh
+    # As tabelas do sistema novo: sem elas o orçamento e o pedido não abrem (as condições de
+    # pagamento) e a grade não guarda o arranjo. Os dois scripts só criam o que falta e só
+    # carregam as faixas com o cadastro vazio, então rodam em toda subida.
+    for semente in condicoes-de-pagamento arranjo-da-grade; do
+        echo "Aplicando ${semente}"
+        mariadb --protocol=socket -uroot -hlocalhost -p"${MARIADB_ROOT_PASSWORD:-}" "$banco" < "/semente/${semente}.sql"
+    done
     touch "$marcar"
 fi
 

@@ -3,6 +3,9 @@ FROM mariadb:11
 # A fotografia, as rotinas e o script de colunas entram na imagem. No Coolify um volume do
 # repositório nasce vazio e o banco sobe sem a empresa.
 COPY infra/banco/fotografia.sql /semente/fotografia.sql
+# As tabelas do sistema novo (fx_*), que não vêm do Hardness nem da carga da produção.
+COPY infra/banco/condicoes-de-pagamento.sql /semente/condicoes-de-pagamento.sql
+COPY infra/banco/arranjo-da-grade.sql /semente/arranjo-da-grade.sql
 COPY infra/banco/aplicar-rotinas-ausentes.sh /usr/local/bin/aplicar-rotinas-ausentes.sh
 COPY infra/banco/aplicar-estrutura-ausente.sh /usr/local/bin/aplicar-estrutura-ausente.sh
 COPY infra/banco/ler-estrutura.awk /usr/local/bin/ler-estrutura.awk
