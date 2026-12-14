@@ -102,6 +102,28 @@ final class Documentos
         return implode("\n", $linhas);
     }
 
+    /**
+     * Só o motivo da alçada (decisão do Jhon, 14/12): o legado manda também o perfil e as REGRAS
+     * (as faixas de quem configura, muitas vazias), que ficam de fora.
+     */
+    public static function motivo(string $html): string
+    {
+        $linhas = explode("\n", self::semHtml($html));
+        $saida = array();
+        $achouMotivo = false;
+        foreach ($linhas as $linha) {
+            if (preg_match('/^REGRAS\b/iu', $linha) === 1) {
+                break;
+            }
+            if (!$achouMotivo && preg_match('/^Motivo\b/iu', $linha) === 1) {
+                $achouMotivo = true;
+                $saida = array();
+            }
+            $saida[] = $linha;
+        }
+        return trim(implode("\n", $saida));
+    }
+
     private static function aprovacao(array $linha, string $tabela): string
     {
         return self::APROVACAO[trim((string) ($linha[$tabela . '_Flag_Status_Liberacao'] ?? ''))] ?? '';
@@ -112,11 +134,11 @@ final class Documentos
     {
         $liberacao = trim((string) ($linha[$tabela . '_Flag_Status_Liberacao'] ?? ''));
         if ($liberacao === '4') {
-            $motivo = self::semHtml((string) ($linha[$tabela . '_Motivo_Pedido_Liberacao'] ?? ''));
+            $motivo = self::motivo((string) ($linha[$tabela . '_Motivo_Pedido_Liberacao'] ?? ''));
             return $motivo === '' ? 'Fora da alçada.' : $motivo;
         }
         if ($liberacao === '1') {
-            $motivo = self::semHtml((string) ($linha[$tabela . '_Motivo_Pedido_Liberacao'] ?? ''));
+            $motivo = self::motivo((string) ($linha[$tabela . '_Motivo_Pedido_Liberacao'] ?? ''));
             return $motivo === '' ? 'Aguardando a análise comercial.' : 'Aguardando a análise comercial: ' . $motivo;
         }
         // O negado antes da liberação 3 (dado antigo) ainda mostra o motivo (grid_func-callback.php:49-72).

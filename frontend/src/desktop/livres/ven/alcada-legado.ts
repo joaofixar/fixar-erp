@@ -19,6 +19,25 @@ export async function conferirAlcadaDoOrcamento(id: string): Promise<AlcadaAoViv
     "conferir a alçada",
   );
   if (r.code === true) return { tipo: "dentro" };
-  if (r.code === false) return { tipo: "fora", motivo: textoDoLegado(r.data).replace(PERGUNTA, "").trim() };
+  if (r.code === false) return { tipo: "fora", motivo: soOMotivo(textoDoLegado(r.data).replace(PERGUNTA, "")) };
   return { tipo: "nada" };
+}
+
+/**
+ * Só o motivo (decisão do Jhon, 14/12): o legado manda também o perfil e as REGRAS, as faixas de
+ * quem configura, muitas vazias. Fica do "Motivo" até antes das REGRAS. O mesmo de Documentos::motivo.
+ */
+export function soOMotivo(texto: string): string {
+  const linhas = texto.split("\n").map((linha) => linha.trim()).filter((linha) => linha !== "");
+  let saida: string[] = [];
+  let achouMotivo = false;
+  for (const linha of linhas) {
+    if (/^REGRAS\b/i.test(linha)) break;
+    if (!achouMotivo && /^Motivo\b/i.test(linha)) {
+      achouMotivo = true;
+      saida = [];
+    }
+    saida.push(linha);
+  }
+  return saida.join("\n").trim();
 }

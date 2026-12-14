@@ -440,8 +440,22 @@ async function conferirAlcadaDoOrcamento(id) {
     "conferir a alçada"
   );
   if (r.code === true) return { tipo: "dentro" };
-  if (r.code === false) return { tipo: "fora", motivo: textoDoLegado(r.data).replace(PERGUNTA, "").trim() };
+  if (r.code === false) return { tipo: "fora", motivo: soOMotivo(textoDoLegado(r.data).replace(PERGUNTA, "")) };
   return { tipo: "nada" };
+}
+function soOMotivo(texto) {
+  const linhas = texto.split("\n").map((linha) => linha.trim()).filter((linha) => linha !== "");
+  let saida = [];
+  let achouMotivo = false;
+  for (const linha of linhas) {
+    if (/^REGRAS\b/i.test(linha)) break;
+    if (!achouMotivo && /^Motivo\b/i.test(linha)) {
+      achouMotivo = true;
+      saida = [];
+    }
+    saida.push(linha);
+  }
+  return saida.join("\n").trim();
 }
 
 // src/desktop/livres/ven/faturar-legado.ts
