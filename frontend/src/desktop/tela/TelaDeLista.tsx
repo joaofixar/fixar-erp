@@ -735,15 +735,17 @@ function ListaDaAba({ fonte, aba = "", naAba = false, selo, tomarFoco = true, ho
         className={"tw:relative tw:flex tw:h-full tw:min-h-0 tw:flex-col tw:gap-2 tw:bg-paper " + (naAba ? "tw:pb-1" : "tw:p-3")}
       >
         <Barra ladoDireito={selo && <span className="tw:rounded-sm tw:bg-accent-soft tw:px-1.5 tw:text-cromado-rotulo tw:text-accent">{selo}</span>}>
-          <Botao
-            variante="primario"
-            atalho={ATALHOS.incluir}
-            disabled={!!motivoDaLupa || !lista.incluir.permitido}
-            motivo={motivoDaLupa || lista.incluir.motivo}
-            onClick={() => abrir("")}
-          >
-            Incluir
-          </Botao>
+          {lista.semIncluir !== true && (
+            <Botao
+              variante="primario"
+              atalho={ATALHOS.incluir}
+              disabled={!!motivoDaLupa || !lista.incluir.permitido}
+              motivo={motivoDaLupa || lista.incluir.motivo}
+              onClick={() => abrir("")}
+            >
+              Incluir
+            </Botao>
+          )}
           <Botao atalho={ATALHOS.atualizar} onClick={atualizar}>
             Atualizar
           </Botao>

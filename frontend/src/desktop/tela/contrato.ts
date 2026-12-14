@@ -192,6 +192,8 @@ export const Lista = z.object({
   pagina: z.number(),
   porPagina: z.number(),
   incluir: Permissao,
+  // Uma fila (as análises): a lista não mostra o botão Incluir.
+  semIncluir: z.optional(z.boolean()),
   // Onde o registro abre: numa janela sobre a lista, numa ficha em aba própria, ou numa
   // janela com desenho próprio (livre), registrado pela rota em livres/registro.ts.
   edicao: z.optional(z.enum(["janela", "ficha", "livre"])),

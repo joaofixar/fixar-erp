@@ -23248,6 +23248,8 @@ var Lista = object({
   pagina: number2(),
   porPagina: number2(),
   incluir: Permissao,
+  // Uma fila (as análises): a lista não mostra o botão Incluir.
+  semIncluir: optional(boolean2()),
   // Onde o registro abre: numa janela sobre a lista, numa ficha em aba própria, ou numa
   // janela com desenho próprio (livre), registrado pela rota em livres/registro.ts.
   edicao: optional(_enum(["janela", "ficha", "livre"])),

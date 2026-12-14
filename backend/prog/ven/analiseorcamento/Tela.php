@@ -28,6 +28,12 @@ final class Tela extends Base
         return 'Orçamento';
     }
 
+    /** É uma fila: o documento nasce em Orçamentos e pedidos. */
+    public function inclui(): bool
+    {
+        return false;
+    }
+
     public function edicao(): string
     {
         return 'livre';

@@ -5,15 +5,15 @@ import {
   GrupoDeAbas,
   ListaDeAbas,
   PainelDeAba
-} from "./telas-chunk-ZQ46V5ZL.js";
+} from "./telas-chunk-JH6O5DTG.js";
 import {
   Paginacao
-} from "./telas-chunk-3KUFFART.js";
+} from "./telas-chunk-RBOYYHED.js";
 import {
   Grade,
   Vazio,
   tomDoTexto
-} from "./telas-chunk-F4OFO5OK.js";
+} from "./telas-chunk-HP2BRWR7.js";
 import "./telas-chunk-NBT6AEI6.js";
 import "./telas-chunk-HZ2HN2F5.js";
 import {
@@ -27,19 +27,19 @@ import {
   registrarListaDaBusca,
   reservarAbaDoComando,
   useEdicao
-} from "./telas-chunk-MAY27PJ7.js";
-import "./telas-chunk-DLWXLMU4.js";
+} from "./telas-chunk-PWBKQ4LM.js";
+import "./telas-chunk-YVHWH53W.js";
 import {
   Janela,
   useJanela
-} from "./telas-chunk-FKIRSRTZ.js";
+} from "./telas-chunk-OQGGAMUU.js";
 import "./telas-chunk-XOLG7Q67.js";
 import {
   Intervalo
-} from "./telas-chunk-GLWMIYM7.js";
+} from "./telas-chunk-LX5EBDFF.js";
 import {
   Escolha
-} from "./telas-chunk-JWEBDW33.js";
+} from "./telas-chunk-QMB2CGP7.js";
 import {
   ATALHOS,
   Aviso,
@@ -62,7 +62,7 @@ import {
   useEscopoDaTela,
   useQuery,
   useQueryClient
-} from "./telas-chunk-YTG2ICM6.js";
+} from "./telas-chunk-JKMOB2SC.js";
 import "./telas-chunk-7CXIVOQO.js";
 import "./telas-chunk-PTGA4RXY.js";
 import "./telas-chunk-I6QYNWBF.js";
@@ -16606,15 +16606,15 @@ function Barra({ rotulo = "Ações", ladoDireito, children }) {
 
 // src/desktop/livres/registro.ts
 var TELAS_LIVRES = {
-  "/fx/etc/auditoria/": () => import("./telas-auditoria-KRVI77PC.js"),
-  "/fx/cad/usuario/": () => import("./telas-usuario-J6FHDD2U.js")
+  "/fx/etc/auditoria/": () => import("./telas-auditoria-XXWL5UTL.js"),
+  "/fx/cad/usuario/": () => import("./telas-usuario-Y24Z5637.js")
 };
 var JANELAS_LIVRES = {
-  "/fx/ven/crm/": () => import("./telas-crm-R2QM55IG.js"),
-  "/fx/ven/condicoes/": () => import("./telas-condicoes-LJXRLNJA.js"),
+  "/fx/ven/crm/": () => import("./telas-crm-UVSKVSRK.js"),
+  "/fx/ven/condicoes/": () => import("./telas-condicoes-AHTY6PL7.js"),
   // As análises abrem o documento na janela do C.R.M., só para leitura (o servidor tira os botões).
-  "/fx/ven/analiseorcamento/": () => import("./telas-crm-R2QM55IG.js").then((m) => ({ default: m.JanelaDaAnaliseDeOrcamento })),
-  "/fx/ven/analisepedido/": () => import("./telas-crm-R2QM55IG.js").then((m) => ({ default: m.JanelaDaAnaliseDePedido }))
+  "/fx/ven/analiseorcamento/": () => import("./telas-crm-UVSKVSRK.js").then((m) => ({ default: m.JanelaDaAnaliseDeOrcamento })),
+  "/fx/ven/analisepedido/": () => import("./telas-crm-UVSKVSRK.js").then((m) => ({ default: m.JanelaDaAnaliseDePedido }))
 };
 
 // src/desktop/tela/CelulaEditavel.tsx
@@ -17469,7 +17469,7 @@ function ListaDaAba({ fonte, aba = "", naAba = false, selo, tomarFoco = true, ho
       className: "tw:relative tw:flex tw:h-full tw:min-h-0 tw:flex-col tw:gap-2 tw:bg-paper " + (naAba ? "tw:pb-1" : "tw:p-3"),
       children: [
         /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)(Barra, { ladoDireito: selo && /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { className: "tw:rounded-sm tw:bg-accent-soft tw:px-1.5 tw:text-cromado-rotulo tw:text-accent", children: selo }), children: [
-          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
+          lista.semIncluir !== true && /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
             Botao,
             {
               variante: "primario",

@@ -119,6 +119,8 @@ final class Desenho
             'pagina' => max(1, $pedido->pagina),
             'porPagina' => $pedido->tamanho,
             'incluir' => self::permissao($recusa),
+            // A fila não tem Incluir: o botão some (Tela::inclui).
+            'semIncluir' => !$tela->inclui(),
             'edicao' => in_array($tela->edicao(), array('ficha', 'livre'), true) ? $tela->edicao() : 'janela',
             'janela' => array('incluir' => $tela->titulo(), 'editar' => $tela->tituloEditar(), 'largura' => $tamanho[0]),
         );

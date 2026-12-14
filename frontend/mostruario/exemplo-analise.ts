@@ -80,6 +80,7 @@ function fila(): Lista {
       motivo: "O orçamento nasce em Orçamentos e pedidos.",
     },
     edicao: "livre",
+    semIncluir: true,
     janela: { incluir: "Orçamento", editar: "Orçamento", largura: 930 },
     comandos: [
       {

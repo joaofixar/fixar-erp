@@ -26,7 +26,7 @@ $banco = $alcada('S');
 $sql = $banco->ultima('LIMIT');
 exigir($status === 200, 'a lista responde: ' . $status);
 exigir(str_contains($sql, "T003_Flag_Status_Liberacao = '1'") && str_contains($sql, "T003_Flag_Perdido != 'S'") && str_contains($sql, "T003_Flag_Alcada = 'S'") && str_contains($sql, 'T003_C004_Id = 3'), 'a fila do orcamento: ' . $sql);
-exigir(($lista['incluir']['permitido'] ?? true) === false, 'a analise nao inclui');
+exigir(($lista['incluir']['permitido'] ?? true) === false && ($lista['semIncluir'] ?? false) === true, 'a analise e uma fila: sem Incluir');
 exigir(($lista['edicao'] ?? '') === 'livre', 'a linha abre a janela do crm');
 exigir(array_column($lista['comandos'], 'nome') === array('aprovarMarcados', 'negarMarcados'), 'aprovar e negar nos marcados');
 $negar = $lista['comandos'][1];
