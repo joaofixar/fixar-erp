@@ -46,7 +46,7 @@ if (!empty($Error)) {
 
 // $dbs=mysql_select_db($confUsuario['dbDatabase'], $con) or die (mysql_error());
 mysqli_set_charset($con,'utf8');
-\mysqli_query($con,'SET NAMES utf8;');
+\mysqli_query($con,"SET NAMES utf8, SESSION sql_mode='NO_ENGINE_SUBSTITUTION';");
 
 if (!isset($_SESSION['authDB']) && isset($_SESSION['Usuario_Atual'])) {
 	$_SESSION['authDB'] = false;
