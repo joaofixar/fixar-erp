@@ -590,6 +590,18 @@ final class Itens
             $valores['T006_D009_Id'] = $produtoId;
             $valores['T006_Codigo_Produto'] = Literal::texto((string) ($produto['D001_Codigo_Produto'] ?? ''));
             $valores['T006_Descricao_Produto'] = Literal::texto($descricao);
+            // Unidade, NCM e origem como no item do orçamento: a NF-e lê do item do pedido.
+            $unidade = Apoio::id((string) ($produto['D037_Id'] ?? ''));
+            if ($unidade !== '') {
+                $valores['T006_D037_Id'] = $unidade;
+            }
+            $ncm = Apoio::id((string) ($produto['D001_D005_Id'] ?? ''));
+            if ($ncm !== '') {
+                $valores['T006_D005_Id'] = $ncm;
+            }
+            if (preg_match('/^[0-8]$/', trim((string) ($produto['D001_Flag_Origem_Produto'] ?? ''))) === 1) {
+                $valores['T006_Flag_Origem_Produto'] = Literal::texto(trim((string) $produto['D001_Flag_Origem_Produto']));
+            }
         }
         if (is_string($cfopItem) && $cfopItem !== '') {
             $valores['T006_D006_Id'] = $cfopItem;

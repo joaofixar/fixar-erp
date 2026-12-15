@@ -1303,4 +1303,21 @@ $banco = $doVendedor();
 pedirJson('ven', 'crm', 'consulta/clientes', 'q=acme', permissoes: array(14), banco: $banco, usuario: 7);
 exigir(str_contains($banco->ultima('FROM D024 WHERE D024_Flag_Cliente'), 'D024_C007_Vendedor_Interno = 7'), 'a busca de cliente do orcamento e da carteira: ' . $banco->ultima('FROM D024 WHERE'));
 
+// Depois do item e das alíquotas, as parcelas acompanham o total (impostos inclusos), com os mesmos prazos.
+$recalcular = static function (string $total): BancoFalso {
+    return (new BancoFalso())
+        ->quando('FROM T090', array(
+            array('prazo' => '28', 'portador' => '4', 'valor' => '300.00'),
+            array('prazo' => '35', 'portador' => '4', 'valor' => '316.70'),
+        ))
+        ->quando('FROM T005', array(array('T005_Id' => '77', 'T005_C004_Id' => '3', 'T005_Data_Emissao' => '2026-12-14', 'T005_Valor_Total' => $total)));
+};
+$banco = $recalcular('633.68');
+[, $refez] = pedirJson('ven', 'crm', 'comando/recalcularParcelas', post: array('chave' => '77', 'tipo' => 'pedido'), envio: true, permissoes: array(14), banco: $banco);
+$sql = implode("\n", $banco->passos);
+exigir(($refez['ok'] ?? false) === true && str_contains($sql, 'DELETE FROM T090 WHERE T090_T005_Id = 77') && str_contains($sql, "VALUES (77, 4, 1, '28', '2027-01-11', 316.84)") && str_contains($sql, "VALUES (77, 4, 2, '35', '2027-01-18', 316.84)"), 'as parcelas acompanham o total do pedido: ' . $sql);
+$banco = $recalcular('616.70');
+pedirJson('ven', 'crm', 'comando/recalcularParcelas', post: array('chave' => '77', 'tipo' => 'pedido'), envio: true, permissoes: array(14), banco: $banco);
+exigir($banco->passos === array(), 'parcelas ja no total nao mudam');
+
 echo "ok\n";

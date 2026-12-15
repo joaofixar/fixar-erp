@@ -1596,6 +1596,16 @@ function JanelaDoDocumento({
             tom: "erro",
             texto: (texto ? texto + "\n\n" : "") + "Alíquotas: " + falha
           });
+        else {
+          const parcelas = await fonte.comando("recalcularParcelas", chave, { tipo: dadosPost.tipo }).catch(
+            (erro) => ({
+              ok: false,
+              geral: mensagemDe(erro)
+            })
+          );
+          if (!parcelas.ok)
+            setAviso({ tom: "erro", texto: "Parcelas: " + textoDo(parcelas) });
+        }
       }
       void guardado.invalidateQueries({ queryKey: GUARDADO.lista(fonte) });
       if (chave !== "") {
@@ -1779,7 +1789,13 @@ function JanelaDoDocumento({
   }
   async function removerItem(id) {
     if (!dados || !editavelItens || id === "") return;
-    await comando("item", { tipo: dados.tipo, acao: "remover", item: id });
+    const removido = await comando("item", {
+      tipo: dados.tipo,
+      acao: "remover",
+      item: id
+    });
+    if (removido !== null)
+      setItem((atual) => atual.id === id ? ITEM_VAZIO : atual);
   }
   async function buscar(nome, texto) {
     if (!consultar || texto.trim() === "") return [];
