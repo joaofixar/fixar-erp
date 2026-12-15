@@ -18,7 +18,7 @@ import {
   dicaDoCampo,
   registrarListaDaBusca,
   reservarAbaDoComando
-} from "./telas-chunk-UOW7CFTV.js";
+} from "./telas-chunk-S2QPC5C4.js";
 import {
   Intervalo
 } from "./telas-chunk-Q4IHSHYP.js";
@@ -16614,25 +16614,25 @@ function Barra({ rotulo = "Ações", ladoDireito, children }) {
 // src/desktop/livres/registro.ts
 var TELAS_LIVRES = {
   "/fx/etc/auditoria/": () => import("./telas-auditoria-P7QSXLYJ.js"),
-  "/fx/cad/usuario/": () => import("./telas-usuario-PCXCLQJ6.js")
+  "/fx/cad/usuario/": () => import("./telas-usuario-HPEQKT73.js")
 };
 var JANELAS_LIVRES = {
-  "/fx/ven/crm/": () => import("./telas-crm-NVF3WZGA.js"),
+  "/fx/ven/crm/": () => import("./telas-crm-T77OMBAP.js"),
   "/fx/ven/condicoes/": () => import("./telas-condicoes-45GO5R22.js"),
   // As análises abrem o documento na janela do C.R.M., só para leitura (o servidor tira os botões).
-  "/fx/ven/analiseorcamento/": () => import("./telas-crm-NVF3WZGA.js").then((m) => ({
+  "/fx/ven/analiseorcamento/": () => import("./telas-crm-T77OMBAP.js").then((m) => ({
     default: m.JanelaDaAnaliseDeOrcamento
   })),
-  "/fx/ven/analisepedido/": () => import("./telas-crm-NVF3WZGA.js").then((m) => ({ default: m.JanelaDaAnaliseDePedido })),
+  "/fx/ven/analisepedido/": () => import("./telas-crm-T77OMBAP.js").then((m) => ({ default: m.JanelaDaAnaliseDePedido })),
   // O título a receber; o pedido de origem abre dentro dela na janela do C.R.M., só para leitura.
-  "/fx/fin/receber/": () => import("./telas-receber-KUZORMZV.js"),
-  "/fx/fin/pagar/": () => import("./telas-receber-KUZORMZV.js"),
+  "/fx/fin/receber/": () => import("./telas-receber-VZNHJNCU.js"),
+  "/fx/fin/pagar/": () => import("./telas-receber-VZNHJNCU.js"),
   // A conta do Caixa e Bancos: saldo, resumo do período e o extrato.
-  "/fx/fin/caixa/": () => import("./telas-caixa-3GL43SKN.js"),
+  "/fx/fin/caixa/": () => import("./telas-caixa-45W2S6J3.js"),
   // A análise de crédito (fin/analisecredito) também é uma fila de pedidos.
-  "/fx/fin/analisecredito/": () => import("./telas-crm-NVF3WZGA.js").then((m) => ({ default: m.JanelaDaAnaliseDePedido })),
+  "/fx/fin/analisecredito/": () => import("./telas-crm-T77OMBAP.js").then((m) => ({ default: m.JanelaDaAnaliseDePedido })),
   // O limite de crédito do cliente (a aba Clientes da Análise de Crédito do legado).
-  "/fx/fin/limites/": () => import("./telas-limites-2TI33VXN.js")
+  "/fx/fin/limites/": () => import("./telas-limites-EBJYDKAW.js")
 };
 
 // src/desktop/tela/CelulaEditavel.tsx

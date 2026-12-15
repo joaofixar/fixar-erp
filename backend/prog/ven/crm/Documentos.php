@@ -255,7 +255,7 @@ final class Documentos
         if ($contexto->pode(299)) {
             return array('permitido' => false, 'motivo' => self::SEM_PERMISSAO_LIBERAR);
         }
-        if (!in_array($flag, array('', '0', '9', '14', '15', '22'), true)) {
+        if (!in_array($flag, Liberacao::LIBERAVEIS, true)) {
             return array('permitido' => false, 'motivo' => self::JA_LIBERADO);
         }
         return array('permitido' => true);

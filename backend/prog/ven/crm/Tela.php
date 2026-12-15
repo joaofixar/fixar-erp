@@ -85,6 +85,8 @@ final class Tela extends Base
             'gerar' => GerarPedido::gerar($contexto, $dados),
             'aprovar' => Aprovacao::pedir($contexto, $dados),
             'separar' => Separacao::separar($contexto, $dados),
+            'liberar' => Liberacao::liberar($contexto, $dados),
+            'pedirAnalise' => Liberacao::pedirAnalise($contexto, $dados),
             default => null,
         };
     }
@@ -94,7 +96,7 @@ final class Tela extends Base
     {
         $tipo = match ($nome) {
             'gerar' => 'orcamento',
-            'separar' => 'pedido',
+            'separar', 'liberar', 'pedirAnalise' => 'pedido',
             default => ($dados['tipo'] ?? '') === 'pedido' ? 'pedido' : 'orcamento',
         };
         if (!Carteira::documento($contexto, $tipo, (string) ($dados['chave'] ?? ''))) {

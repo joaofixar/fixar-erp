@@ -2,7 +2,7 @@
    mudar a fonte e rodar npm run build em frontend. */
 import {
   JanelaDoComando
-} from "./telas-chunk-UOW7CFTV.js";
+} from "./telas-chunk-S2QPC5C4.js";
 import "./telas-chunk-Q4IHSHYP.js";
 import {
   Carregando,

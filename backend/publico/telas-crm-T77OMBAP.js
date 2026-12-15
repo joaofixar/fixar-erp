@@ -9,10 +9,6 @@ import {
   PainelDeAba
 } from "./telas-chunk-V5EVFDOS.js";
 import {
-  chamarLegado,
-  textoDoLegado
-} from "./telas-chunk-HS33CJNY.js";
-import {
   Carregando,
   Grade,
   Vazio,
@@ -66,34 +62,6 @@ import {
 
 // src/desktop/livres/ven/crm.tsx
 var React = __toESM(require_react(), 1);
-
-// src/desktop/livres/ven/faturar-legado.ts
-function chamar(acao, parametros) {
-  return chamarLegado("/ven/ven002/form_func-ajax/", acao, parametros, "liberar o pedido");
-}
-async function conferirAlcada(pedido) {
-  const r = await chamar("verificaAlcadaNovo", { T005_Id: pedido, acao: "faturar" });
-  if (r.code === true) return { tipo: "liberado" };
-  if (r.code === "erro") return { tipo: "erro", texto: textoDoLegado(r.data) };
-  return { tipo: "analise", codigo: String(r.code), texto: textoDoLegado(r.data) };
-}
-async function faturar(pedido) {
-  const r = await chamar("faturarPedido", { T005_Id: pedido });
-  return { ok: r.code === true, texto: textoDoLegado(r.data) };
-}
-async function desistir(pedido) {
-  await chamar("abortouFaturarPedido", { T005_Id: pedido });
-}
-async function pedirAnalise(pedido, codigo) {
-  const r = await chamar("enviarParaAnalise", { T005_Id: pedido, alcadaUpdate: codigo, acao: "faturar" });
-  return { ok: r.code === true, texto: textoDoLegado(r.data) };
-}
-async function conferirNFe(pedido) {
-  const r = await chamar("validarCamposNFe", { T005_Id: pedido });
-  return { ok: r.code === true, texto: textoDoLegado(r.data) };
-}
-
-// src/desktop/livres/ven/crm.tsx
 var import_jsx_runtime = __toESM(require_jsx_runtime(), 1);
 var Vinculo = object({
   tipo: _enum(["orcamento", "pedido"]),
@@ -1219,60 +1187,54 @@ function JanelaDoDocumento({
     void guardado.invalidateQueries({ queryKey: GUARDADO.lista(fonte) });
     await documento.refetch();
   }
-  async function liberar() {
-    if (!dados || dados.tipo !== "pedido") return;
+  async function liberar(confirmado = false) {
+    if (!dados || dados.tipo !== "pedido" || !fonte.comando) return;
     const id = dados.id;
+    const comandar = fonte.comando.bind(fonte);
     setAviso({ tom: "erro", texto: "" });
-    const nfe = await passo(() => conferirNFe(id));
-    if (!nfe) return;
-    if (!nfe.ok) {
-      setAviso({ tom: "erro", texto: nfe.texto });
-      setPergunta({
-        texto: "A NF-e tem alertas de validação. Continuar mesmo assim?",
-        sim: "Continuar",
-        aoSim: () => void conferirLiberacao(id)
-      });
-      return;
-    }
-    await conferirLiberacao(id);
-  }
-  async function conferirLiberacao(id) {
-    const alcada = await passo(() => conferirAlcada(id));
-    if (!alcada) return;
-    if (alcada.tipo === "erro") {
-      setAviso({ tom: "erro", texto: alcada.texto });
-      return;
-    }
-    if (alcada.tipo === "analise") {
-      setPergunta({
-        texto: alcada.texto,
-        sim: "Pedir liberação",
-        aoSim: () => void analisar(id, alcada.codigo)
-      });
-      return;
-    }
-    setPergunta({
-      texto: "Liberar o pedido " + id + " para a expedição?",
-      sim: "Liberar",
-      aoSim: () => void efetivar(id),
-      aoNao: () => void desistir(id).catch(() => void 0)
-    });
-  }
-  async function analisar(id, codigo) {
-    const resposta = await passo(() => pedirAnalise(id, codigo));
+    const resposta = await passo(
+      () => comandar("liberar", id, confirmado ? { confirmado: "S" } : {})
+    );
     if (!resposta) return;
-    setAviso({ tom: resposta.ok ? "info" : "erro", texto: resposta.texto });
+    if (resposta.ok) {
+      const renovado = await documento.refetch();
+      void guardado.invalidateQueries({ queryKey: GUARDADO.lista(fonte) });
+      setAviso({
+        tom: "info",
+        texto: renovado.data?.status === "Financeiro" ? "O cliente tem restrições de crédito: o pedido foi para a análise de crédito." : "Pedido liberado e enviado para a separação."
+      });
+      return;
+    }
+    if (resposta.confirmar) {
+      setPergunta({
+        texto: resposta.confirmar,
+        sim: "Liberar",
+        aoSim: () => void liberar(true)
+      });
+      return;
+    }
+    const alcada = resposta.erros?.alcada;
+    if (alcada) {
+      await atualizar();
+      setPergunta({
+        texto: alcada + "\n\nPedir aprovação?",
+        sim: "Pedir aprovação",
+        aoSim: () => void pedirAprovacao(id)
+      });
+      return;
+    }
+    setAviso({ tom: "erro", texto: textoDo(resposta) });
     await atualizar();
   }
-  async function efetivar(id) {
-    const faturado = await passo(() => faturar(id));
-    if (!faturado) return;
-    if (!faturado.ok) {
-      setAviso({ tom: "erro", texto: faturado.texto });
-      await atualizar();
-      return;
-    }
-    await separar(faturado.texto);
+  async function pedirAprovacao(id) {
+    if (!fonte.comando) return;
+    const comandar = fonte.comando.bind(fonte);
+    const resposta = await passo(() => comandar("pedirAnalise", id, {}));
+    if (!resposta) return;
+    setAviso(
+      resposta.ok ? { tom: "info", texto: "Pedido enviado para a análise comercial." } : { tom: "erro", texto: textoDo(resposta) }
+    );
+    await atualizar();
   }
   async function separar(mensagem = "") {
     const resposta = await passo(

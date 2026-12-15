@@ -20,6 +20,8 @@ require_once dirname(__DIR__, 2) . '/framework/testes/apoio/teste-de-tela.php';
 
 use Fx\Dominio\Fiscal\ImpostosDosItens;
 use Fx\Dominio\Vendas\AlcadaDoDocumento;
+use Fx\Framework\Contexto;
+use Fx\Prog\Ven\Crm\Liberacao;
 use Fx\Framework\Banco\Mysqli;
 
 $cru = new \mysqli('localhost', (string) (getenv('FX_BANCO_USUARIO') ?: 'root'), (string) getenv('FX_BANCO_SENHA'), (string) (getenv('FX_BANCO_NOME') ?: 'fixar'), 0, $socket);
@@ -35,7 +37,7 @@ function limpar(\mysqli $cru): void
         'T006 WHERE T006_Id', 'T005 WHERE T005_Id', 'D149 WHERE D149_Id', 'D009 WHERE D009_Id', 'D049 WHERE D049_Id', 'D001 WHERE D001_Id',
         'D005 WHERE D005_Id', 'D006 WHERE D006_Id', 'D059 WHERE D059_Id', 'D088 WHERE D088_Id', 'D024 WHERE D024_Id', 'D053 WHERE D053_C004_Id',
         'D018 WHERE D018_Id', 'C004 WHERE C004_Id', 'D022 WHERE D022_Id', 'T089 WHERE T089_T003_Id', 'T090 WHERE T090_T005_Id',
-        'T005A WHERE T005A_T005_Id', 'T178 WHERE T178_T005_Id', 'C007 WHERE C007_Id', "T178 WHERE T178_Observacao = 'T003:990001' AND 990001") as $alvo) {
+        'T005A WHERE T005A_T005_Id', 'D027 WHERE D027_Id', 'T185 WHERE T185_T006_Id', 'T178 WHERE T178_T005_Id', 'C007 WHERE C007_Id', "T178 WHERE T178_Observacao = 'T003:990001' AND 990001") as $alvo) {
         $cru->query('DELETE FROM ' . $alvo . ' = 990001');
     }
 }
@@ -45,10 +47,10 @@ $fixtures = array(
     "INSERT INTO C004 (C004_Id, C004_D018_Id, C004_Percentual_PIS, C004_Percentual_COFINS, C004_Flag_Isento_ICMS, C004_Flag_Isento_IPI) VALUES (990001, 990001, 1.65, 7.6, 0, 0)",
     "INSERT INTO D018 (D018_Id, D018_UF) VALUES (990001, 'ZZ')",
     "INSERT INTO D053 (D053_D018_Id, D053_C004_Id, D053_Aliquota_ICMS_1, D053_Aliquota_ICMS_2, D053_ST_ICMS_Interno, D053_ST_ICMS_Inter_Estadual) VALUES (990001, 990001, 18, 18, 18, 12)",
-    "INSERT INTO D024 (D024_Id, D024_D018_Id, D024_Inscricao_Estadual, D024_Flag_Pessoa_Fisica_Juridica, D024_Flag_Contribuinte) VALUES (990001, 990001, '123', 'J', '1')",
+    "INSERT INTO D024 (D024_Id, D024_D018_Id, D024_Inscricao_Estadual, D024_Flag_Pessoa_Fisica_Juridica, D024_Flag_Contribuinte, D024_D030_Id) VALUES (990001, 990001, '123', 'J', '1', 1)",
     "INSERT INTO D059 (D059_Id, D059_Codigo_ST) VALUES (990001, '00')",
     "INSERT INTO D088 (D088_Id, D088_Codigo_ST) VALUES (990001, '50')",
-    "INSERT INTO D006 (D006_Id, D006_D059_Id, D006_D088_Id, D006_Flag_Venda_Compra_Outros, D006_Flag_Isento_ICMS, D006_Flag_Isento_PIS, D006_Flag_Isento_COFINS, D006_Situacao_Tributaria_PIS, D006_Situacao_Tributaria_COFINS, D006_Modalidade_ICMS, D006_Flag_Substituicao_Tributaria) VALUES (990001, 990001, 990001, 'V', 'N', 'N', 'N', '01', '01', 3, 'N')",
+    "INSERT INTO D006 (D006_Id, D006_D059_Id, D006_D088_Id, D006_Flag_Venda_Compra_Outros, D006_Flag_Isento_ICMS, D006_Flag_Isento_PIS, D006_Flag_Isento_COFINS, D006_Situacao_Tributaria_PIS, D006_Situacao_Tributaria_COFINS, D006_Modalidade_ICMS, D006_Flag_Substituicao_Tributaria, D006_Flag_Gera_Contas) VALUES (990001, 990001, 990001, 'V', 'N', 'N', 'N', '01', '01', 3, 'N', 'R')",
     "INSERT INTO D005 (D005_Id, D005_Classificacao_Fiscal) VALUES (990001, '84818099')",
     "INSERT INTO D001 (D001_Id, D001_D005_Id, D001_Peso_Unitario_Kg, D001_Descricao_Produto) VALUES (990001, 990001, 1.5, 'Produto de teste')",
     "INSERT INTO D049 (D049_Id, D049_D001_Id, D049_Origem_Mercadoria) VALUES (990001, 990001, '0')",
@@ -58,11 +60,12 @@ $fixtures = array(
     "INSERT INTO T003 (T003_Id, T003_C004_Id, T003_D024_Id, T003_Flag_Acp, T003_D022_Id) VALUES (990001, 990001, 990001, '1', 990001)",
     "INSERT INTO T003A (T003A_T003_Id) VALUES (990001)",
     "INSERT INTO T004 (T004_Id, T004_T003_Id, T004_Item, T004_C004_Id, T004_D009_Id, T004_D006_Id, T004_Quantidade, T004_Quantidade_Confirmada, T004_Valor_Preco_Unitario, T004_Valor_Preco_Original, T004_Valor_Preco_Tabela, T004_Valor_Total_Preco, T004_Descricao_Produto) VALUES (990001, 990001, 1, 990001, 990001, 990001, 2, 2, 100, 100, 100, 200, 'Produto de teste')",
-    "INSERT INTO T005 (T005_Id, T005_C004_Id, T005_D024_Id, T005_Flag_ACP, T005_C007_Id_Embalagem) VALUES (990001, 990001, 990001, '1', 0)",
+    "INSERT INTO T005 (T005_Id, T005_C004_Id, T005_D024_Id, T005_Flag_ACP, T005_C007_Id_Embalagem, T005_D022_Id, T005_Data_Entrega, T005_Ordem_Compra, T005_Data_Emissao, T005_D006_Id) VALUES (990001, 990001, 990001, '1', 0, 990001, CURDATE(), 'OC1', CURDATE(), 990001)",
     "INSERT INTO C007 (C007_Id, C007_Flag_Vendedor) VALUES (990001, 'V')",
     "INSERT INTO T005A (T005A_T005_Id, T005A_Flag_Ratear_Frete_Custo) VALUES (990001, 'N')",
     "INSERT INTO T089 (T089_T003_Id, T089_Numero_Parcela, T089_Prazos_Dias, T089_Valor_Parcela) VALUES (990001, 1, 28, 105), (990001, 2, 56, 105)",
-    "INSERT INTO T090 (T090_T005_Id, T090_Numero_Parcela, T090_Prazos_Dias, T090_Valor_Parcela) VALUES (990001, 1, 30, 157.5)",
+    "INSERT INTO T090 (T090_T005_Id, T090_Numero_Parcela, T090_Prazos_Dias, T090_Valor_Parcela, T090_D027_Id) VALUES (990001, 1, 30, 157.5, 990001)",
+    "INSERT INTO D027 (D027_Id, D027_Portador) VALUES (990001, 'BOLETO')",
     "INSERT INTO T006 (T006_Id, T006_T005_Id, T006_Item, T006_C004_Id, T006_D009_Id, T006_D006_Id, T006_Quantidade, T006_Valor_Preco_Unitario, T006_Valor_Preco_Sem_Desconto_Unitario, T006_Valor_Preco_Original, T006_Valor_Preco_Tabela, T006_Valor_Total_Preco, T006_Descricao_Produto) VALUES (990001, 990001, 1, 990001, 990001, 990001, 3, 50, 50, 50, 50, 150, 'Produto de teste')",
 );
 foreach ($fixtures as $sql) {
@@ -120,6 +123,33 @@ try {
     exigir(AlcadaDoDocumento::aprovar($banco, 'pedido', '990001', 990001, 'liquido') === null, 'aprovou o pedido');
     $doc = $banco->consultar('SELECT T005_Flag_Status, T005_Nome_Status, T005_Flag_Status_Liberacao, T005_Liberou_Portador_Pagamento FROM T005 WHERE T005_Id = 990001')[0] ?? array();
     exigir($doc['T005_Flag_Status'] === '14' && $doc['T005_Flag_Status_Liberacao'] === '2', 'pedido aprovado: ' . json_encode($doc));
+
+    // Liberar para Expedição (Fx\Prog\Ven\Crm\Liberacao): pergunta, e com restrição de crédito vai ao Financeiro.
+    $cru->query("UPDATE T006 SET T006_Flag_Origem_Produto = '0', T006_D005_Id = 990001 WHERE T006_Id = 990001");
+    $configLiberar = $config + array('usarControleCredito' => 'S', 'usarOrdemCompra' => 'S', 'usarTransportadoraPedido' => 'S',
+        'obrigatorioDataEntregaPedido' => 'S', 'permissaoFaturarSemPreco' => 'N', 'permitirFaturarSemEstoque' => 'S');
+    $contexto = new Contexto(banco: $banco, empresa: 990001, usuario: 990001, configuracoes: $configLiberar, permissoes: array(14));
+    $r = Liberacao::liberar($contexto, array('chave' => '990001'));
+    exigir(($r['confirmar'] ?? '') === 'Liberar o pedido 990001 para a expedição?', 'pergunta antes: ' . json_encode($r));
+    $r = Liberacao::liberar($contexto, array('chave' => '990001', 'confirmado' => 'S'));
+    $doc = $banco->consultar('SELECT T005_Flag_Status, T005_Motivo_Pedido_Liberacao FROM T005 WHERE T005_Id = 990001')[0] ?? array();
+    exigir(($r['ok'] ?? false) === true && $doc['T005_Flag_Status'] === '6' && str_contains((string) $doc['T005_Motivo_Pedido_Liberacao'], 'limite de crédito insuficiente'), 'sem limite vai ao financeiro: ' . json_encode($r) . json_encode($doc));
+    $hist = array_column($banco->consultar('SELECT T178_Descricao FROM T178 WHERE T178_T005_Id = 990001 ORDER BY T178_Id'), 'T178_Descricao');
+    exigir(in_array('Liberou para expedição', $hist, true) && count(array_filter($hist, static fn ($h) => str_starts_with($h, 'Enviado para análise de crédito: cliente possui limite'))) === 1, 'historico: ' . json_encode($hist));
+
+    // Sem controle de crédito: direto à Separação, com a T185 quando há locação.
+    $cru->query("UPDATE T005 SET T005_Flag_Status = '0' WHERE T005_Id = 990001");
+    $contexto = new Contexto(banco: $banco, empresa: 990001, usuario: 990001, configuracoes: array('usarControleCredito' => 'N') + $configLiberar, permissoes: array(14));
+    $r = Liberacao::liberar($contexto, array('chave' => '990001', 'confirmado' => 'S'));
+    $doc = $banco->consultar('SELECT T005_Flag_Status, T005_Nome_Status FROM T005 WHERE T005_Id = 990001')[0] ?? array();
+    exigir(($r['ok'] ?? false) === true && $doc['T005_Flag_Status'] === '2', 'liberado vai a separacao: ' . json_encode($r) . json_encode($doc));
+    $r = Liberacao::liberar($contexto, array('chave' => '990001', 'confirmado' => 'S'));
+    exigir(($r['geral'] ?? '') === Liberacao::NAO_LIBERAVEL, 'nao libera de novo');
+
+    // Faltou a ordem de compra: recusa sem gravar.
+    $cru->query("UPDATE T005 SET T005_Flag_Status = '0', T005_Ordem_Compra = '' WHERE T005_Id = 990001");
+    $r = Liberacao::liberar($contexto, array('chave' => '990001', 'confirmado' => 'S'));
+    exigir(($r['geral'] ?? '') === 'Preencha a ordem de compra no cabeçalho do pedido.', 'ordem de compra: ' . json_encode($r));
 } finally {
     $cru->query("SET SESSION sql_mode = ''");
     limpar($cru);

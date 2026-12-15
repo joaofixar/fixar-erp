@@ -35,13 +35,6 @@ import {
   type Gravacao,
 } from "../../tela/contrato";
 import type { PropsDaJanelaLivre } from "../registro";
-import {
-  conferirAlcada,
-  conferirNFe,
-  desistir,
-  faturar,
-  pedirAnalise,
-} from "./faturar-legado";
 
 const Vinculo = z.object({
   tipo: z.enum(["orcamento", "pedido"]),
@@ -1491,66 +1484,63 @@ function JanelaDoDocumento({
     await documento.refetch();
   }
 
-  // O caminho do botão Faturar do ven002 (content.php:606-750), pela ponte com o Hardness:
-  // alertas da NF-e, alçada, a pergunta, e o faturamento ou o pedido de análise. Liberado, o
-  // pedido vai direto para a Separação (comando separar), sem a etapa Imprimir.
-  async function liberar() {
-    if (!dados || dados.tipo !== "pedido") return;
+  // O caminho do botão Faturar do ven002 (content.php:606-750), no servidor (Liberacao.php):
+  // confere, pergunta, e libera direto para a Separação ou manda para a análise de crédito. Fora
+  // da alçada, oferece pedir aprovação.
+  async function liberar(confirmado = false) {
+    if (!dados || dados.tipo !== "pedido" || !fonte.comando) return;
     const id = dados.id;
+    const comandar = fonte.comando.bind(fonte);
     setAviso({ tom: "erro", texto: "" });
-    const nfe = await passo(() => conferirNFe(id));
-    if (!nfe) return;
-    if (!nfe.ok) {
-      setAviso({ tom: "erro", texto: nfe.texto });
-      setPergunta({
-        texto: "A NF-e tem alertas de validação. Continuar mesmo assim?",
-        sim: "Continuar",
-        aoSim: () => void conferirLiberacao(id),
-      });
-      return;
-    }
-    await conferirLiberacao(id);
-  }
-
-  async function conferirLiberacao(id: string) {
-    const alcada = await passo(() => conferirAlcada(id));
-    if (!alcada) return;
-    if (alcada.tipo === "erro") {
-      setAviso({ tom: "erro", texto: alcada.texto });
-      return;
-    }
-    if (alcada.tipo === "analise") {
-      setPergunta({
-        texto: alcada.texto,
-        sim: "Pedir liberação",
-        aoSim: () => void analisar(id, alcada.codigo),
-      });
-      return;
-    }
-    setPergunta({
-      texto: "Liberar o pedido " + id + " para a expedição?",
-      sim: "Liberar",
-      aoSim: () => void efetivar(id),
-      aoNao: () => void desistir(id).catch(() => undefined),
-    });
-  }
-
-  async function analisar(id: string, codigo: string) {
-    const resposta = await passo(() => pedirAnalise(id, codigo));
+    const resposta = await passo(() =>
+      comandar("liberar", id, confirmado ? { confirmado: "S" } : {}),
+    );
     if (!resposta) return;
-    setAviso({ tom: resposta.ok ? "info" : "erro", texto: resposta.texto });
+    if (resposta.ok) {
+      const renovado = await documento.refetch();
+      void guardado.invalidateQueries({ queryKey: GUARDADO.lista(fonte) });
+      setAviso({
+        tom: "info",
+        texto:
+          renovado.data?.status === "Financeiro"
+            ? "O cliente tem restrições de crédito: o pedido foi para a análise de crédito."
+            : "Pedido liberado e enviado para a separação.",
+      });
+      return;
+    }
+    if (resposta.confirmar) {
+      setPergunta({
+        texto: resposta.confirmar,
+        sim: "Liberar",
+        aoSim: () => void liberar(true),
+      });
+      return;
+    }
+    const alcada = resposta.erros?.alcada;
+    if (alcada) {
+      await atualizar();
+      setPergunta({
+        texto: alcada + "\n\nPedir aprovação?",
+        sim: "Pedir aprovação",
+        aoSim: () => void pedirAprovacao(id),
+      });
+      return;
+    }
+    setAviso({ tom: "erro", texto: textoDo(resposta) });
     await atualizar();
   }
 
-  async function efetivar(id: string) {
-    const faturado = await passo(() => faturar(id));
-    if (!faturado) return;
-    if (!faturado.ok) {
-      setAviso({ tom: "erro", texto: faturado.texto });
-      await atualizar();
-      return;
-    }
-    await separar(faturado.texto);
+  async function pedirAprovacao(id: string) {
+    if (!fonte.comando) return;
+    const comandar = fonte.comando.bind(fonte);
+    const resposta = await passo(() => comandar("pedirAnalise", id, {}));
+    if (!resposta) return;
+    setAviso(
+      resposta.ok
+        ? { tom: "info", texto: "Pedido enviado para a análise comercial." }
+        : { tom: "erro", texto: textoDo(resposta) },
+    );
+    await atualizar();
   }
 
   // Pedido em análise de crédito (Financeiro) fica como está: o comando só move quem está em Imprimir.

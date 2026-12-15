@@ -10,7 +10,7 @@ import {
   JanelaDoComando,
   dicaDoCampo,
   reservarAbaDoComando
-} from "./telas-chunk-UOW7CFTV.js";
+} from "./telas-chunk-S2QPC5C4.js";
 import "./telas-chunk-Q4IHSHYP.js";
 import {
   Avatar,
