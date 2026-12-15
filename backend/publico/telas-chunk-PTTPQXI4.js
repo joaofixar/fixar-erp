@@ -2,17 +2,17 @@
    mudar a fonte e rodar npm run build em frontend. */
 import {
   Data
-} from "./telas-chunk-SWLFMB5T.js";
+} from "./telas-chunk-3RO35EEA.js";
 import {
   Procura
-} from "./telas-chunk-OPXM7MKA.js";
+} from "./telas-chunk-FOUTVM36.js";
 import {
   Escolha
-} from "./telas-chunk-TPIU3OWD.js";
+} from "./telas-chunk-RQGEH2NM.js";
 import {
   Janela,
   useJanela
-} from "./telas-chunk-XN432356.js";
+} from "./telas-chunk-Z5ELJJZB.js";
 import {
   AreaDeTexto,
   Aviso,
@@ -27,7 +27,7 @@ import {
   require_jsx_runtime,
   require_react,
   require_react_dom
-} from "./telas-chunk-X6PCXOIV.js";
+} from "./telas-chunk-K35AFXRW.js";
 import {
   __toESM
 } from "./telas-chunk-4KS7FWJK.js";

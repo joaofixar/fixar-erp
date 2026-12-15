@@ -24,19 +24,24 @@ type CampoProps = {
   // O que vem depois do erro: um aviso sobre o valor e a ação que ele oferece.
   complemento?: React.ReactNode;
   desabilitado?: boolean;
+  // O rótulo ao lado do controle, alinhado à direita (o formulário compacto do modelo F, ADR 0052).
+  aoLado?: boolean;
   className?: string;
   children: React.ReactNode;
 };
 
-export function Campo({ rotulo, nome, erro, descricao, obrigatorio, complemento, desabilitado, className, children }: CampoProps) {
+export function Campo({ rotulo, nome, erro, descricao, obrigatorio, complemento, desabilitado, aoLado = false, className, children }: CampoProps) {
   return (
     <Field
       name={nome}
       disabled={desabilitado}
       invalid={erro ? true : undefined}
-      className={cx("tw:flex tw:min-w-0 tw:flex-col tw:gap-0.5", className)}
+      className={cx(
+        aoLado ? "tw:grid tw:min-w-0 tw:grid-cols-[7.5rem_minmax(0,1fr)] tw:items-center tw:gap-x-2 tw:gap-y-0.5 tw:*:not-first:col-start-2" : "tw:flex tw:min-w-0 tw:flex-col tw:gap-0.5",
+        className,
+      )}
     >
-      <FieldLabel className="tw:text-cromado-rotulo tw:font-medium tw:text-muted tw:data-invalid:text-danger">
+      <FieldLabel className={cx("tw:font-medium tw:text-muted tw:data-invalid:text-danger", aoLado ? "tw:truncate tw:text-right" : "tw:text-cromado-rotulo")}>
         {rotulo}
         <span aria-hidden="true" className={cx("tw:text-danger", !obrigatorio && "tw:hidden tw:in-data-required:inline")}>
           {" *"}

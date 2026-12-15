@@ -1015,7 +1015,8 @@ export function Grade({
     <div
       ref={rolagem}
       aria-busy={ocupada || undefined}
-      className="tw:min-h-0 tw:min-w-0 tw:flex-1 tw:overflow-auto tw:rounded-lg tw:border tw:border-line tw:bg-paper"
+      // Grade plana do modelo F (ADR 0052): de ponta a ponta, sem cartão, com linhas verticais.
+      className="tw:min-h-0 tw:min-w-0 tw:flex-1 tw:overflow-auto tw:border-0 tw:border-y tw:border-solid tw:border-line tw:bg-paper"
     >
       <Raiz
         linhas={linhas.length}
@@ -1067,7 +1068,7 @@ export function Grade({
               <th
                 data-fx-marca={temCongelada ? "" : undefined}
                 className={cx(
-                  "tw:sticky tw:top-0 tw:w-px tw:border-b tw:border-line tw:bg-header tw:p-(--fx-cabeca)",
+                  "tw:sticky tw:top-0 tw:w-px tw:border-b tw:border-r tw:border-line tw:bg-header tw:p-(--fx-cabeca)",
                   temCongelada ? "tw:left-0 tw:z-4" : "tw:z-1",
                 )}
               >
@@ -1106,7 +1107,7 @@ export function Grade({
                     coluna.congelada ? marcaPx : undefined,
                   )}
                   className={cx(
-                    "tw:sticky tw:top-0 tw:border-b tw:border-line tw:bg-header tw:p-(--fx-cabeca) tw:font-semibold tw:whitespace-nowrap tw:text-muted",
+                    "tw:sticky tw:top-0 tw:border-b tw:border-r tw:border-line tw:last:border-r-0 tw:bg-header tw:p-(--fx-cabeca) tw:font-semibold tw:whitespace-nowrap tw:text-ink",
                     temCongelada
                       ? coluna.congelada
                         ? "tw:z-3 tw:border-r tw:border-line"
@@ -1178,7 +1179,7 @@ export function Grade({
               {marca && (
                 <td
                   className={cx(
-                    "tw:w-px tw:border-b tw:border-grid-line tw:p-(--fx-celula) tw:group-hover:bg-hover",
+                    "tw:w-px tw:border-b tw:border-r tw:border-grid-line tw:p-(--fx-celula) tw:group-hover:bg-hover",
                     temCongelada &&
                       "tw:sticky tw:left-0 tw:z-1 tw:bg-paper tw:group-aria-selected:bg-accent-soft",
                   )}
@@ -1212,7 +1213,7 @@ export function Grade({
                       coluna.congelada ? marcaPx : undefined,
                     )}
                     className={cx(
-                      "tw:border-b tw:border-grid-line tw:p-(--fx-celula) tw:outline-none tw:group-hover:bg-hover",
+                      "tw:border-b tw:border-r tw:border-grid-line tw:last:border-r-0 tw:p-(--fx-celula) tw:outline-none tw:group-hover:bg-hover",
                       "tw:focus-visible:bg-selected-cell tw:focus-visible:shadow-celula",
                       ALINHAR[coluna.alinhar ?? "esquerda"],
                       coluna.apagarZero &&
@@ -1308,7 +1309,7 @@ export function Grade({
                       coluna.congelada ? marcaPx : undefined,
                     )}
                     className={cx(
-                      "tw:sticky tw:bottom-0 tw:border-t tw:border-line tw:bg-header tw:p-(--fx-celula) tw:font-medium tw:whitespace-nowrap",
+                      "tw:sticky tw:bottom-0 tw:border-t tw:border-line tw:bg-header tw:p-(--fx-celula) tw:font-semibold tw:whitespace-nowrap",
                       ALINHAR[coluna.alinhar ?? "esquerda"],
                       coluna.congelada && "tw:z-3 tw:border-r tw:border-line",
                     )}

@@ -8,7 +8,7 @@ import * as React from "react";
 import { createPortal } from "react-dom";
 import { Abas } from "../componentes/Abas";
 import { Botao } from "../componentes/Botao";
-import { GUARDADO, type Fonte, type Lista } from "./contrato";
+import { GUARDADO, type Fonte, type Lista, type SecaoDoInspetor as Secao } from "./contrato";
 import type { Hospede } from "./hospede";
 import { ListaFilha } from "./ListaFilha";
 
@@ -89,7 +89,8 @@ export function RegioesDaLinha({ fonte, hospede, lista, aba, chave, ordem, aoAbr
     </p>
   ) : (
     <div data-fx-inspetor-de={chave} className="tw:flex tw:min-h-0 tw:flex-1 tw:flex-col tw:overflow-auto">
-      <div className="tw:flex tw:flex-col tw:gap-1 tw:border-0 tw:border-b tw:border-solid tw:border-divisa tw:px-2.5 tw:py-2">
+      <div className="tw:flex tw:flex-col tw:gap-0.5 tw:border-0 tw:border-b tw:border-solid tw:border-divisa tw:px-2.5 tw:py-2">
+        <p className="tw:m-0 tw:text-cromado-rotulo tw:font-semibold tw:uppercase tw:tracking-wide tw:text-muted">{lista.titulo + " · " + chave}</p>
         <p data-fx-inspetor-titulo="" className="tw:m-0 tw:font-semibold tw:text-ink">{titulo}</p>
         {dados?.cabecalho?.selos.length ? (
           <p className="tw:m-0 tw:flex tw:flex-wrap tw:gap-1">
@@ -99,14 +100,18 @@ export function RegioesDaLinha({ fonte, hospede, lista, aba, chave, ordem, aoAbr
           </p>
         ) : null}
       </div>
-      <dl data-fx-inspetor-campos="" className="tw:m-0 tw:grid tw:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] tw:gap-x-2 tw:gap-y-0.5 tw:px-2.5 tw:py-2">
-        {juntarCampos(campos, dados?.cabecalho?.resumo ?? []).map((campo, indice) => (
-          <React.Fragment key={indice + campo.rotulo}>
-            <dt className="tw:truncate tw:text-muted" title={campo.rotulo}>{campo.rotulo}</dt>
-            <dd className="tw:m-0 tw:truncate tw:text-ink" title={campo.valor}>{campo.valor}</dd>
-          </React.Fragment>
-        ))}
-      </dl>
+      {dados?.secoes?.length ? (
+        dados.secoes.map((secao) => <SecaoDoInspetor key={secao.titulo} secao={secao} />)
+      ) : (
+        <dl data-fx-inspetor-campos="" className="tw:m-0 tw:grid tw:grid-cols-[auto_minmax(0,1fr)] tw:gap-x-3 tw:gap-y-0.5 tw:px-2.5 tw:py-2">
+          {juntarCampos(campos, dados?.cabecalho?.resumo ?? []).map((campo, indice) => (
+            <React.Fragment key={indice + campo.rotulo}>
+              <dt className="tw:truncate tw:text-muted" title={campo.rotulo}>{campo.rotulo}</dt>
+              <dd className="tw:m-0 tw:truncate tw:text-right tw:tabular-nums tw:text-ink" title={campo.valor}>{campo.valor}</dd>
+            </React.Fragment>
+          ))}
+        </dl>
+      )}
       {filhas.length ? (
         <div className="tw:border-0 tw:border-t tw:border-solid tw:border-divisa tw:px-2.5 tw:py-2">
           <p className="tw:m-0 tw:mb-1 tw:text-cromado-rotulo tw:font-semibold tw:uppercase tw:tracking-wide tw:text-muted">Ligados</p>
@@ -131,8 +136,10 @@ export function RegioesDaLinha({ fonte, hospede, lista, aba, chave, ordem, aoAbr
 
   const abaVisivel = filhas.some((filha) => filha.id === abaDoPainel) ? abaDoPainel : (filhas[0]?.id ?? "");
   const corpoDoPainel = dados && filhas.length ? (
-    <div data-fx-painel-de={dados.chave} className="tw:flex tw:min-h-0 tw:flex-1 tw:flex-col tw:px-2">
+    <div data-fx-painel-de={dados.chave} className="tw:flex tw:min-h-0 tw:flex-1 tw:flex-col">
       <Abas
+        plana
+        maiusculas
         rotulo="Ligados ao registro"
         valor={abaVisivel}
         aoMudar={setAbaDoPainel}
@@ -159,4 +166,38 @@ export function RegioesDaLinha({ fonte, hospede, lista, aba, chave, ordem, aoAbr
 function juntarCampos(daLinha: { rotulo: string; valor: string }[], doResumo: { rotulo: string; valor: string }[]) {
   const vistos = new Set(daLinha.map((campo) => campo.rotulo.toLowerCase()));
   return [...daLinha, ...doResumo.filter((campo) => campo.valor.trim() !== "" && !vistos.has(campo.rotulo.toLowerCase()))];
+}
+
+const TOM_DO_VALOR: Record<string, string> = {
+  sucesso: "tw:text-success",
+  perigo: "tw:text-danger",
+  atencao: "tw:text-atencao",
+  info: "tw:text-accent",
+  neutro: "tw:text-muted",
+};
+
+/** Uma seção do inspetor (SALDO, CLIENTE): rótulo à esquerda, valor à direita, total em destaque. */
+function SecaoDoInspetor({ secao }: { secao: Secao }) {
+  return (
+    <section data-fx-inspetor-secao={secao.titulo} className="tw:border-0 tw:border-b tw:border-solid tw:border-divisa tw:px-2.5 tw:py-2">
+      <h3 className="tw:m-0 tw:mb-1 tw:text-cromado-rotulo tw:font-semibold tw:uppercase tw:tracking-wide tw:text-muted">{secao.titulo}</h3>
+      <dl data-fx-inspetor-campos="" className="tw:m-0 tw:grid tw:grid-cols-[auto_minmax(0,1fr)] tw:gap-x-3 tw:gap-y-0.5">
+        {secao.linhas.map((linha, indice) => (
+          <React.Fragment key={indice + linha.rotulo}>
+            <dt className={linha.destaque ? "tw:mt-1 tw:border-0 tw:border-t tw:border-solid tw:border-line tw:pt-1 tw:font-semibold " + (TOM_DO_VALOR[linha.tom ?? ""] ?? "tw:text-ink") : "tw:truncate tw:text-muted"}>{linha.rotulo}</dt>
+            <dd
+              className={
+                "tw:m-0 tw:truncate tw:text-right tw:tabular-nums " +
+                (linha.destaque ? "tw:mt-1 tw:border-0 tw:border-t tw:border-solid tw:border-line tw:pt-1 tw:text-cromado-titulo tw:font-semibold " : "") +
+                (TOM_DO_VALOR[linha.tom ?? ""] ?? "tw:text-ink")
+              }
+              title={linha.valor}
+            >
+              {linha.valor}
+            </dd>
+          </React.Fragment>
+        ))}
+      </dl>
+    </section>
+  );
 }

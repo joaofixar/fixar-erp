@@ -4,7 +4,7 @@ import {
   Avatar,
   AvatarFallback,
   AvatarImage
-} from "./telas-chunk-6YFHOMEO.js";
+} from "./telas-chunk-AKJQ7RKP.js";
 import {
   Icone,
   Tooltip,
@@ -21,7 +21,7 @@ import {
   live,
   orientationOf,
   require_jsx_runtime
-} from "./telas-chunk-X6PCXOIV.js";
+} from "./telas-chunk-K35AFXRW.js";
 import {
   dev,
   selects

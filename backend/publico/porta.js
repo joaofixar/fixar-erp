@@ -33022,8 +33022,20 @@
   __iconData3.node;
   var ArrowUp = createLucideIcon(__iconData3);
 
-  // node_modules/lucide-react/dist/esm/icons/calendar.mjs
+  // node_modules/lucide-react/dist/esm/icons/ban.mjs
   var __iconData4 = {
+    name: "ban",
+    size: 24,
+    node: [
+      ["circle", { cx: "12", cy: "12", r: "10", key: "1mglay" }],
+      ["path", { d: "M4.929 4.929 19.07 19.071", key: "196cmz" }]
+    ]
+  };
+  __iconData4.node;
+  var Ban = createLucideIcon(__iconData4);
+
+  // node_modules/lucide-react/dist/esm/icons/calendar.mjs
+  var __iconData5 = {
     name: "calendar",
     size: 24,
     node: [
@@ -33033,20 +33045,29 @@
       ["path", { d: "M3 9h18", key: "1pudct" }]
     ]
   };
-  __iconData4.node;
-  var Calendar = createLucideIcon(__iconData4);
+  __iconData5.node;
+  var Calendar = createLucideIcon(__iconData5);
+
+  // node_modules/lucide-react/dist/esm/icons/check.mjs
+  var __iconData6 = {
+    name: "check",
+    size: 24,
+    node: [["path", { d: "M20 6 9 17l-5-5", key: "1gmf2c" }]]
+  };
+  __iconData6.node;
+  var Check = createLucideIcon(__iconData6);
 
   // node_modules/lucide-react/dist/esm/icons/chevron-down.mjs
-  var __iconData5 = {
+  var __iconData7 = {
     name: "chevron-down",
     size: 24,
     node: [["path", { d: "m6 9 6 6 6-6", key: "qrunsl" }]]
   };
-  __iconData5.node;
-  var ChevronDown = createLucideIcon(__iconData5);
+  __iconData7.node;
+  var ChevronDown = createLucideIcon(__iconData7);
 
   // node_modules/lucide-react/dist/esm/icons/circle-check.mjs
-  var __iconData6 = {
+  var __iconData8 = {
     name: "circle-check",
     size: 24,
     node: [
@@ -33055,11 +33076,11 @@
     ],
     aliases: ["check-circle-2"]
   };
-  __iconData6.node;
-  var CircleCheck = createLucideIcon(__iconData6);
+  __iconData8.node;
+  var CircleCheck = createLucideIcon(__iconData8);
 
   // node_modules/lucide-react/dist/esm/icons/circle-exclamation-point.mjs
-  var __iconData7 = {
+  var __iconData9 = {
     name: "circle-exclamation-point",
     size: 24,
     node: [
@@ -33069,11 +33090,36 @@
     ],
     aliases: ["alert-circle", "circle-alert"]
   };
-  __iconData7.node;
-  var CircleExclamationPoint = createLucideIcon(__iconData7);
+  __iconData9.node;
+  var CircleExclamationPoint = createLucideIcon(__iconData9);
+
+  // node_modules/lucide-react/dist/esm/icons/copy.mjs
+  var __iconData10 = {
+    name: "copy",
+    size: 24,
+    node: [
+      ["rect", { width: "14", height: "14", x: "8", y: "8", rx: "2", ry: "2", key: "17jyea" }],
+      ["path", { d: "M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2", key: "zix9uf" }]
+    ]
+  };
+  __iconData10.node;
+  var Copy = createLucideIcon(__iconData10);
+
+  // node_modules/lucide-react/dist/esm/icons/download.mjs
+  var __iconData11 = {
+    name: "download",
+    size: 24,
+    node: [
+      ["path", { d: "M12 15V3", key: "m9g1x1" }],
+      ["path", { d: "M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4", key: "ih7n3h" }],
+      ["path", { d: "m7 10 5 5 5-5", key: "brsn70" }]
+    ]
+  };
+  __iconData11.node;
+  var Download = createLucideIcon(__iconData11);
 
   // node_modules/lucide-react/dist/esm/icons/eye-off.mjs
-  var __iconData8 = {
+  var __iconData12 = {
     name: "eye-off",
     size: 24,
     node: [
@@ -33095,11 +33141,11 @@
       ["path", { d: "m2 2 20 20", key: "1ooewy" }]
     ]
   };
-  __iconData8.node;
-  var EyeOff = createLucideIcon(__iconData8);
+  __iconData12.node;
+  var EyeOff = createLucideIcon(__iconData12);
 
   // node_modules/lucide-react/dist/esm/icons/eye.mjs
-  var __iconData9 = {
+  var __iconData13 = {
     name: "eye",
     size: 24,
     node: [
@@ -33113,11 +33159,11 @@
       ["circle", { cx: "12", cy: "12", r: "3", key: "1v7zrd" }]
     ]
   };
-  __iconData9.node;
-  var Eye = createLucideIcon(__iconData9);
+  __iconData13.node;
+  var Eye = createLucideIcon(__iconData13);
 
   // node_modules/lucide-react/dist/esm/icons/file-text.mjs
-  var __iconData10 = {
+  var __iconData14 = {
     name: "file-text",
     size: 24,
     node: [
@@ -33134,11 +33180,29 @@
       ["path", { d: "M16 17H8", key: "z1uh3a" }]
     ]
   };
-  __iconData10.node;
-  var FileText = createLucideIcon(__iconData10);
+  __iconData14.node;
+  var FileText = createLucideIcon(__iconData14);
+
+  // node_modules/lucide-react/dist/esm/icons/funnel.mjs
+  var __iconData15 = {
+    name: "funnel",
+    size: 24,
+    node: [
+      [
+        "path",
+        {
+          d: "M10 20a1 1 0 0 0 .553.895l2 1A1 1 0 0 0 14 21v-7a2 2 0 0 1 .517-1.341L21.74 4.67A1 1 0 0 0 21 3H3a1 1 0 0 0-.742 1.67l7.225 7.989A2 2 0 0 1 10 14z",
+          key: "sc7q7i"
+        }
+      ]
+    ],
+    aliases: ["filter"]
+  };
+  __iconData15.node;
+  var Funnel = createLucideIcon(__iconData15);
 
   // node_modules/lucide-react/dist/esm/icons/info.mjs
-  var __iconData11 = {
+  var __iconData16 = {
     name: "info",
     size: 24,
     node: [
@@ -33147,21 +33211,21 @@
       ["path", { d: "M12 8h.01", key: "e9boi3" }]
     ]
   };
-  __iconData11.node;
-  var Info = createLucideIcon(__iconData11);
+  __iconData16.node;
+  var Info = createLucideIcon(__iconData16);
 
   // node_modules/lucide-react/dist/esm/icons/loader-circle.mjs
-  var __iconData12 = {
+  var __iconData17 = {
     name: "loader-circle",
     size: 24,
     node: [["path", { d: "M21 12a9 9 0 1 1-6.219-8.56", key: "13zald" }]],
     aliases: ["loader-2"]
   };
-  __iconData12.node;
-  var LoaderCircle = createLucideIcon(__iconData12);
+  __iconData17.node;
+  var LoaderCircle = createLucideIcon(__iconData17);
 
   // node_modules/lucide-react/dist/esm/icons/maximize-2.mjs
-  var __iconData13 = {
+  var __iconData18 = {
     name: "maximize-2",
     size: 24,
     node: [
@@ -33171,11 +33235,108 @@
       ["path", { d: "M9 21H3v-6", key: "wtvkvv" }]
     ]
   };
-  __iconData13.node;
-  var Maximize2 = createLucideIcon(__iconData13);
+  __iconData18.node;
+  var Maximize2 = createLucideIcon(__iconData18);
+
+  // node_modules/lucide-react/dist/esm/icons/pencil.mjs
+  var __iconData19 = {
+    name: "pencil",
+    size: 24,
+    node: [
+      [
+        "path",
+        {
+          d: "M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z",
+          key: "1a8usu"
+        }
+      ],
+      ["path", { d: "m15 5 4 4", key: "1mk7zo" }]
+    ]
+  };
+  __iconData19.node;
+  var Pencil = createLucideIcon(__iconData19);
+
+  // node_modules/lucide-react/dist/esm/icons/play.mjs
+  var __iconData20 = {
+    name: "play",
+    size: 24,
+    node: [
+      [
+        "path",
+        {
+          d: "M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z",
+          key: "10ikf1"
+        }
+      ]
+    ]
+  };
+  __iconData20.node;
+  var Play = createLucideIcon(__iconData20);
+
+  // node_modules/lucide-react/dist/esm/icons/plus.mjs
+  var __iconData21 = {
+    name: "plus",
+    size: 24,
+    node: [
+      ["path", { d: "M5 12h14", key: "1ays0h" }],
+      ["path", { d: "M12 5v14", key: "s699le" }]
+    ]
+  };
+  __iconData21.node;
+  var Plus = createLucideIcon(__iconData21);
+
+  // node_modules/lucide-react/dist/esm/icons/printer.mjs
+  var __iconData22 = {
+    name: "printer",
+    size: 24,
+    node: [
+      [
+        "path",
+        {
+          d: "M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2",
+          key: "143wyd"
+        }
+      ],
+      ["path", { d: "M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6", key: "1itne7" }],
+      ["rect", { x: "6", y: "14", width: "12", height: "8", rx: "1", key: "1ue0tg" }]
+    ]
+  };
+  __iconData22.node;
+  var Printer = createLucideIcon(__iconData22);
+
+  // node_modules/lucide-react/dist/esm/icons/rotate-cw.mjs
+  var __iconData23 = {
+    name: "rotate-cw",
+    size: 24,
+    node: [
+      ["path", { d: "M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8", key: "1p45f6" }],
+      ["path", { d: "M21 3v5h-5", key: "1q7to0" }]
+    ]
+  };
+  __iconData23.node;
+  var RotateCw = createLucideIcon(__iconData23);
+
+  // node_modules/lucide-react/dist/esm/icons/save.mjs
+  var __iconData24 = {
+    name: "save",
+    size: 24,
+    node: [
+      [
+        "path",
+        {
+          d: "M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z",
+          key: "1c8476"
+        }
+      ],
+      ["path", { d: "M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7", key: "1ydtos" }],
+      ["path", { d: "M7 3v4a1 1 0 0 0 1 1h7", key: "t51u73" }]
+    ]
+  };
+  __iconData24.node;
+  var Save = createLucideIcon(__iconData24);
 
   // node_modules/lucide-react/dist/esm/icons/search.mjs
-  var __iconData14 = {
+  var __iconData25 = {
     name: "search",
     size: 24,
     node: [
@@ -33183,11 +33344,27 @@
       ["circle", { cx: "11", cy: "11", r: "8", key: "4ej97u" }]
     ]
   };
-  __iconData14.node;
-  var Search = createLucideIcon(__iconData14);
+  __iconData25.node;
+  var Search = createLucideIcon(__iconData25);
+
+  // node_modules/lucide-react/dist/esm/icons/trash.mjs
+  var __iconData26 = {
+    name: "trash",
+    size: 24,
+    node: [
+      ["path", { d: "M10 11v6", key: "nco0om" }],
+      ["path", { d: "M14 11v6", key: "outv1u" }],
+      ["path", { d: "M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6", key: "miytrc" }],
+      ["path", { d: "M3 6h18", key: "d0wm0j" }],
+      ["path", { d: "M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2", key: "e791ji" }]
+    ],
+    aliases: ["trash-2"]
+  };
+  __iconData26.node;
+  var Trash = createLucideIcon(__iconData26);
 
   // node_modules/lucide-react/dist/esm/icons/triangle-exclamation-point.mjs
-  var __iconData15 = {
+  var __iconData27 = {
     name: "triangle-exclamation-point",
     size: 24,
     node: [
@@ -33203,11 +33380,11 @@
     ],
     aliases: ["alert-triangle", "triangle-alert"]
   };
-  __iconData15.node;
-  var TriangleExclamationPoint = createLucideIcon(__iconData15);
+  __iconData27.node;
+  var TriangleExclamationPoint = createLucideIcon(__iconData27);
 
   // node_modules/lucide-react/dist/esm/icons/undo-2.mjs
-  var __iconData16 = {
+  var __iconData28 = {
     name: "undo-2",
     size: 24,
     node: [
@@ -33215,11 +33392,11 @@
       ["path", { d: "M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5 5.5 5.5 0 0 1-5.5 5.5H11", key: "1hiwst" }]
     ]
   };
-  __iconData16.node;
-  var Undo2 = createLucideIcon(__iconData16);
+  __iconData28.node;
+  var Undo2 = createLucideIcon(__iconData28);
 
   // node_modules/lucide-react/dist/esm/icons/x.mjs
-  var __iconData17 = {
+  var __iconData29 = {
     name: "x",
     size: 24,
     node: [
@@ -33227,8 +33404,8 @@
       ["path", { d: "m6 6 12 12", key: "d8bk6v" }]
     ]
   };
-  __iconData17.node;
-  var X = createLucideIcon(__iconData17);
+  __iconData29.node;
+  var X = createLucideIcon(__iconData29);
 
   // src/desktop/icones.tsx
   var import_jsx_runtime7 = __toESM(require_jsx_runtime(), 1);
@@ -33249,7 +33426,19 @@
     carregando: LoaderCircle,
     baixa: ArrowDownToLine,
     estorno: Undo2,
-    documento: FileText
+    documento: FileText,
+    incluir: Plus,
+    atualizar: RotateCw,
+    filtro: Funnel,
+    exportar: Download,
+    imprimir: Printer,
+    gravar: Save,
+    copiar: Copy,
+    excluir: Trash,
+    cancelar: Ban,
+    confirmar: Check,
+    editar: Pencil,
+    executar: Play
   };
   var DESENHO = "tw:size-icone tw:shrink-0 tw:fill-none tw:stroke-current tw:stroke-2 tw:[stroke-linecap:round] tw:[stroke-linejoin:round]";
   function Icone({ nome, rotulo, className }) {
@@ -33871,10 +34060,13 @@
     primario: "tw:border-accent tw:bg-accent tw:text-on-accent tw:hover:bg-accent-strong tw:focus-visible:border-accent-strong",
     padrao: "tw:border-line-strong tw:bg-paper tw:text-ink tw:hover:bg-hover tw:focus-visible:border-accent",
     perigo: "tw:border-danger-line tw:bg-paper tw:text-danger tw:hover:bg-danger-soft tw:focus-visible:border-danger",
-    discreto: "tw:border-transparent tw:text-ink tw:hover:bg-hover tw:focus-visible:border-accent"
+    discreto: "tw:border-transparent tw:text-ink tw:hover:bg-hover tw:focus-visible:border-accent",
+    comando: "tw:h-7 tw:rounded-sm tw:border-transparent tw:px-2 tw:text-ink tw:hover:bg-hover tw:focus-visible:border-accent",
+    comandoPrimario: "tw:h-7 tw:rounded-sm tw:border-accent tw:bg-accent tw:px-2 tw:text-on-accent tw:hover:bg-accent-strong tw:focus-visible:border-accent-strong",
+    comandoPerigo: "tw:h-7 tw:rounded-sm tw:border-transparent tw:px-2 tw:text-danger tw:hover:bg-danger-soft tw:focus-visible:border-danger"
   };
   var DICA = "tw:max-w-64 tw:rounded-md tw:bg-side tw:px-2 tw:py-1 tw:text-cromado-rotulo tw:text-side-ink tw:shadow-flutuante";
-  function Botao({ variante = "padrao", atalho, motivo, className, children, disabled, ...resto }) {
+  function Botao({ variante = "padrao", icone, atalho, motivo, className, children, disabled, ...resto }) {
     const botao = React12.useRef(null);
     const dica = useShortcutHint(atalho ?? "");
     useAtalho(atalho, () => botao.current?.click(), typeof children === "string" ? children : void 0);
@@ -33889,8 +34081,9 @@
         "data-variante": variante,
         className: cx(BASE, VARIANTES[variante], className),
         children: [
+          icone && /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(Icone, { nome: icone }),
           children,
-          atalho && /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(Tecla, { atalho, sobreAcento: variante === "primario" })
+          atalho && /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(Tecla, { atalho, sobreAcento: variante === "primario" || variante === "comandoPrimario" })
         ]
       }
     );
@@ -34875,16 +35068,19 @@
 
   // src/desktop/componentes/Campo.tsx
   var import_jsx_runtime12 = __toESM(require_jsx_runtime(), 1);
-  function Campo({ rotulo, nome, erro, descricao, obrigatorio, complemento, desabilitado, className, children }) {
+  function Campo({ rotulo, nome, erro, descricao, obrigatorio, complemento, desabilitado, aoLado = false, className, children }) {
     return /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)(
       Field,
       {
         name: nome,
         disabled: desabilitado,
         invalid: erro ? true : void 0,
-        className: cx("tw:flex tw:min-w-0 tw:flex-col tw:gap-0.5", className),
+        className: cx(
+          aoLado ? "tw:grid tw:min-w-0 tw:grid-cols-[7.5rem_minmax(0,1fr)] tw:items-center tw:gap-x-2 tw:gap-y-0.5 tw:*:not-first:col-start-2" : "tw:flex tw:min-w-0 tw:flex-col tw:gap-0.5",
+          className
+        ),
         children: [
-          /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)(FieldLabel, { className: "tw:text-cromado-rotulo tw:font-medium tw:text-muted tw:data-invalid:text-danger", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)(FieldLabel, { className: cx("tw:font-medium tw:text-muted tw:data-invalid:text-danger", aoLado ? "tw:truncate tw:text-right" : "tw:text-cromado-rotulo"), children: [
             rotulo,
             /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("span", { "aria-hidden": "true", className: cx("tw:text-danger", !obrigatorio && "tw:hidden tw:in-data-required:inline"), children: " *" })
           ] }),

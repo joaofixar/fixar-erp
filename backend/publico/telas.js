@@ -2,7 +2,7 @@
    mudar a fonte e rodar npm run build em frontend. */
 import {
   Paginacao
-} from "./telas-chunk-4RCMGFYU.js";
+} from "./telas-chunk-GU2GIRSL.js";
 import {
   EDITAVEL,
   EsqueletoDaFicha,
@@ -10,7 +10,7 @@ import {
   SessaoTerminada,
   fonteHttp,
   useEdicao
-} from "./telas-chunk-ZVEEIQWT.js";
+} from "./telas-chunk-MOVZKWIG.js";
 import {
   CampoDeBusca,
   ControleDoCampo,
@@ -18,34 +18,34 @@ import {
   dicaDoCampo,
   registrarListaDaBusca,
   reservarAbaDoComando
-} from "./telas-chunk-W5HW3EUF.js";
+} from "./telas-chunk-PTTPQXI4.js";
 import {
   Intervalo
-} from "./telas-chunk-SWLFMB5T.js";
+} from "./telas-chunk-3RO35EEA.js";
 import {
   Abas,
   GrupoDeAbas,
   ListaDeAbas,
   PainelDeAba
-} from "./telas-chunk-5UOB6C2I.js";
-import "./telas-chunk-OPXM7MKA.js";
+} from "./telas-chunk-HDPBDKCO.js";
+import "./telas-chunk-FOUTVM36.js";
 import {
   Escolha
-} from "./telas-chunk-TPIU3OWD.js";
+} from "./telas-chunk-RQGEH2NM.js";
 import {
   Carregando,
   Grade,
   Vazio,
   pontoDoTom,
   tomDoTexto
-} from "./telas-chunk-IGX5EKSX.js";
+} from "./telas-chunk-KL2HTVCS.js";
 import "./telas-chunk-NBT6AEI6.js";
 import "./telas-chunk-HZ2HN2F5.js";
 import {
   Janela,
   JanelaNaAbaProvider,
   useJanela
-} from "./telas-chunk-XN432356.js";
+} from "./telas-chunk-Z5ELJJZB.js";
 import "./telas-chunk-XOLG7Q67.js";
 import {
   ATALHOS,
@@ -59,18 +59,16 @@ import {
   LugarDosAtalhosProvider,
   QueryClient,
   QueryClientProvider,
-  Tecla,
   cx,
   keepPreviousData,
   mensagemDe,
   require_jsx_runtime,
   require_react,
   require_react_dom,
-  useAtalho,
   useEscopoDaTela,
   useQuery,
   useQueryClient
-} from "./telas-chunk-X6PCXOIV.js";
+} from "./telas-chunk-K35AFXRW.js";
 import "./telas-chunk-7CXIVOQO.js";
 import "./telas-chunk-PTGA4RXY.js";
 import "./telas-chunk-I6QYNWBF.js";
@@ -16606,34 +16604,34 @@ var React7 = __toESM(require_react(), 1);
 // src/desktop/componentes/Barra.tsx
 var import_jsx_runtime = __toESM(require_jsx_runtime(), 1);
 function Barra({ rotulo = "Ações", ladoDireito, children }) {
-  return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "tw:flex tw:shrink-0 tw:items-center tw:gap-2", children: [
-    /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { role: "group", "aria-label": rotulo, className: "tw:flex tw:items-center tw:gap-1.5", children }),
-    ladoDireito && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: "tw:ml-auto tw:flex tw:items-center tw:gap-2 tw:text-muted", children: ladoDireito })
+  return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "tw:flex tw:shrink-0 tw:items-center tw:gap-2 tw:border-0 tw:border-b tw:border-solid tw:border-line tw:bg-header tw:px-1.5 tw:py-1", children: [
+    /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { role: "group", "aria-label": rotulo, className: "tw:flex tw:flex-wrap tw:items-center tw:gap-0.5", children }),
+    ladoDireito && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: "tw:ml-auto tw:flex tw:items-center tw:gap-2 tw:pr-1 tw:text-muted", children: ladoDireito })
   ] });
 }
 
 // src/desktop/livres/registro.ts
 var TELAS_LIVRES = {
-  "/fx/etc/auditoria/": () => import("./telas-auditoria-UNJLHRPV.js"),
-  "/fx/cad/usuario/": () => import("./telas-usuario-GN2LIWPH.js")
+  "/fx/etc/auditoria/": () => import("./telas-auditoria-KNT2TWRD.js"),
+  "/fx/cad/usuario/": () => import("./telas-usuario-VNNUNZWN.js")
 };
 var JANELAS_LIVRES = {
-  "/fx/ven/crm/": () => import("./telas-crm-4YXOV6FD.js"),
-  "/fx/ven/condicoes/": () => import("./telas-condicoes-NVK6U5B2.js"),
+  "/fx/ven/crm/": () => import("./telas-crm-HI34PW53.js"),
+  "/fx/ven/condicoes/": () => import("./telas-condicoes-BMG5Z3LD.js"),
   // As análises abrem o documento na janela do C.R.M., só para leitura (o servidor tira os botões).
-  "/fx/ven/analiseorcamento/": () => import("./telas-crm-4YXOV6FD.js").then((m) => ({
+  "/fx/ven/analiseorcamento/": () => import("./telas-crm-HI34PW53.js").then((m) => ({
     default: m.JanelaDaAnaliseDeOrcamento
   })),
-  "/fx/ven/analisepedido/": () => import("./telas-crm-4YXOV6FD.js").then((m) => ({ default: m.JanelaDaAnaliseDePedido })),
+  "/fx/ven/analisepedido/": () => import("./telas-crm-HI34PW53.js").then((m) => ({ default: m.JanelaDaAnaliseDePedido })),
   // O título a receber; o pedido de origem abre dentro dela na janela do C.R.M., só para leitura.
-  "/fx/fin/receber/": () => import("./telas-receber-KB5QUP5W.js"),
-  "/fx/fin/pagar/": () => import("./telas-receber-KB5QUP5W.js"),
+  "/fx/fin/receber/": () => import("./telas-receber-NOOTANYR.js"),
+  "/fx/fin/pagar/": () => import("./telas-receber-NOOTANYR.js"),
   // A conta do Caixa e Bancos: saldo, resumo do período e o extrato.
-  "/fx/fin/caixa/": () => import("./telas-caixa-YE3FWP3P.js"),
+  "/fx/fin/caixa/": () => import("./telas-caixa-375RLUV2.js"),
   // A análise de crédito (fin/analisecredito) também é uma fila de pedidos.
-  "/fx/fin/analisecredito/": () => import("./telas-crm-4YXOV6FD.js").then((m) => ({ default: m.JanelaDaAnaliseDePedido })),
+  "/fx/fin/analisecredito/": () => import("./telas-crm-HI34PW53.js").then((m) => ({ default: m.JanelaDaAnaliseDePedido })),
   // O limite de crédito do cliente (a aba Clientes da Análise de Crédito do legado).
-  "/fx/fin/limites/": () => import("./telas-limites-EBLBPZ3K.js")
+  "/fx/fin/limites/": () => import("./telas-limites-3UD5PA6G.js")
 };
 
 // src/desktop/tela/CelulaEditavel.tsx
@@ -16855,6 +16853,7 @@ function CorpoDoFormulario({ fonte, f, colunas }) {
           rotulo: campo.rotulo,
           erro: erros[campo.id],
           descricao: dicaDoCampo(campo, dados.chave !== ""),
+          aoLado: colunas === 1,
           className: colunas === 2 && (campo.tipo === "texto" || campo.tipo === "area" || campo.tipo === "busca") ? "tw:col-span-2" : void 0,
           children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(ControleDoCampo, { campo, fonte, aoMudar: () => mudou(campo.id) })
         },
@@ -16913,7 +16912,13 @@ function EdicaoNoInspetor({ fonte, no, chave, titulo, aoFechar, aoGravar }) {
           pedirFechamento();
         },
         children: [
-          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { className: "tw:m-0 tw:truncate tw:border-0 tw:border-b tw:border-solid tw:border-divisa tw:px-2.5 tw:py-2 tw:font-semibold", title: titulo, children: titulo }),
+          /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("p", { className: "tw:m-0 tw:truncate tw:border-0 tw:border-b tw:border-solid tw:border-divisa tw:px-2.5 tw:py-2 tw:font-semibold", title: titulo, children: [
+            titulo,
+            f.suja && /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("span", { "data-fx-alterada": "", className: "tw:ml-2 tw:inline-flex tw:items-center tw:gap-1 tw:text-cromado-rotulo tw:font-medium tw:text-atencao", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { "aria-hidden": true, className: "tw:size-1.5 tw:rounded-full tw:bg-atencao" }),
+              "alterada"
+            ] })
+          ] }),
           /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "tw:min-h-0 tw:flex-1 tw:overflow-auto tw:px-2.5 tw:py-2", children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(CorpoDoFormulario, { fonte, f, colunas: 1 }) }),
           /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "tw:flex tw:flex-wrap tw:items-center tw:gap-1.5 tw:border-0 tw:border-t tw:border-solid tw:border-divisa tw:px-2.5 tw:py-2", children: perguntando ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(import_jsx_runtime3.Fragment, { children: [
             /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "tw:mr-auto tw:text-muted", children: "Descartar as alterações?" }),
@@ -17060,13 +17065,14 @@ function RegioesDaLinha({ fonte, hospede, lista, aba, chave, ordem, aoAbrir, edi
     return valor ? [{ rotulo: coluna.rotulo, valor }] : [];
   }) : [];
   const corpoDoInspetor = !linha ? /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { "data-fx-inspetor-vazio": "", className: "tw:m-0 tw:px-2.5 tw:py-3 tw:text-muted", children: "Ande na lista para ver o registro aqui." }) : /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { "data-fx-inspetor-de": chave, className: "tw:flex tw:min-h-0 tw:flex-1 tw:flex-col tw:overflow-auto", children: [
-    /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "tw:flex tw:flex-col tw:gap-1 tw:border-0 tw:border-b tw:border-solid tw:border-divisa tw:px-2.5 tw:py-2", children: [
+    /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "tw:flex tw:flex-col tw:gap-0.5 tw:border-0 tw:border-b tw:border-solid tw:border-divisa tw:px-2.5 tw:py-2", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { className: "tw:m-0 tw:text-cromado-rotulo tw:font-semibold tw:uppercase tw:tracking-wide tw:text-muted", children: lista.titulo + " · " + chave }),
       /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { "data-fx-inspetor-titulo": "", className: "tw:m-0 tw:font-semibold tw:text-ink", children: titulo }),
       dados?.cabecalho?.selos.length ? /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { className: "tw:m-0 tw:flex tw:flex-wrap tw:gap-1", children: dados.cabecalho.selos.map((selo) => /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { className: "tw:rounded-sm tw:bg-accent-soft tw:px-1.5 tw:text-cromado-rotulo tw:text-accent", children: selo }, selo)) }) : null
     ] }),
-    /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("dl", { "data-fx-inspetor-campos": "", className: "tw:m-0 tw:grid tw:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] tw:gap-x-2 tw:gap-y-0.5 tw:px-2.5 tw:py-2", children: juntarCampos(campos, dados?.cabecalho?.resumo ?? []).map((campo, indice) => /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)(React6.Fragment, { children: [
+    dados?.secoes?.length ? dados.secoes.map((secao) => /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(SecaoDoInspetor, { secao }, secao.titulo)) : /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("dl", { "data-fx-inspetor-campos": "", className: "tw:m-0 tw:grid tw:grid-cols-[auto_minmax(0,1fr)] tw:gap-x-3 tw:gap-y-0.5 tw:px-2.5 tw:py-2", children: juntarCampos(campos, dados?.cabecalho?.resumo ?? []).map((campo, indice) => /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)(React6.Fragment, { children: [
       /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("dt", { className: "tw:truncate tw:text-muted", title: campo.rotulo, children: campo.rotulo }),
-      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("dd", { className: "tw:m-0 tw:truncate tw:text-ink", title: campo.valor, children: campo.valor })
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("dd", { className: "tw:m-0 tw:truncate tw:text-right tw:tabular-nums tw:text-ink", title: campo.valor, children: campo.valor })
     ] }, indice + campo.rotulo)) }),
     filhas.length ? /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "tw:border-0 tw:border-t tw:border-solid tw:border-divisa tw:px-2.5 tw:py-2", children: [
       /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { className: "tw:m-0 tw:mb-1 tw:text-cromado-rotulo tw:font-semibold tw:uppercase tw:tracking-wide tw:text-muted", children: "Ligados" }),
@@ -17082,9 +17088,11 @@ function RegioesDaLinha({ fonte, hospede, lista, aba, chave, ordem, aoAbrir, edi
     ] }) })
   ] });
   const abaVisivel = filhas.some((filha) => filha.id === abaDoPainel) ? abaDoPainel : filhas[0]?.id ?? "";
-  const corpoDoPainel = dados && filhas.length ? /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { "data-fx-painel-de": dados.chave, className: "tw:flex tw:min-h-0 tw:flex-1 tw:flex-col tw:px-2", children: /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
+  const corpoDoPainel = dados && filhas.length ? /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { "data-fx-painel-de": dados.chave, className: "tw:flex tw:min-h-0 tw:flex-1 tw:flex-col", children: /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
     Abas,
     {
+      plana: true,
+      maiusculas: true,
       rotulo: "Ligados ao registro",
       valor: abaVisivel,
       aoMudar: setAbaDoPainel,
@@ -17103,6 +17111,29 @@ function RegioesDaLinha({ fonte, hospede, lista, aba, chave, ordem, aoAbrir, edi
 function juntarCampos(daLinha, doResumo) {
   const vistos = new Set(daLinha.map((campo) => campo.rotulo.toLowerCase()));
   return [...daLinha, ...doResumo.filter((campo) => campo.valor.trim() !== "" && !vistos.has(campo.rotulo.toLowerCase()))];
+}
+var TOM_DO_VALOR = {
+  sucesso: "tw:text-success",
+  perigo: "tw:text-danger",
+  atencao: "tw:text-atencao",
+  info: "tw:text-accent",
+  neutro: "tw:text-muted"
+};
+function SecaoDoInspetor({ secao }) {
+  return /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("section", { "data-fx-inspetor-secao": secao.titulo, className: "tw:border-0 tw:border-b tw:border-solid tw:border-divisa tw:px-2.5 tw:py-2", children: [
+    /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("h3", { className: "tw:m-0 tw:mb-1 tw:text-cromado-rotulo tw:font-semibold tw:uppercase tw:tracking-wide tw:text-muted", children: secao.titulo }),
+    /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("dl", { "data-fx-inspetor-campos": "", className: "tw:m-0 tw:grid tw:grid-cols-[auto_minmax(0,1fr)] tw:gap-x-3 tw:gap-y-0.5", children: secao.linhas.map((linha, indice) => /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)(React6.Fragment, { children: [
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("dt", { className: linha.destaque ? "tw:mt-1 tw:border-0 tw:border-t tw:border-solid tw:border-line tw:pt-1 tw:font-semibold " + (TOM_DO_VALOR[linha.tom ?? ""] ?? "tw:text-ink") : "tw:truncate tw:text-muted", children: linha.rotulo }),
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
+        "dd",
+        {
+          className: "tw:m-0 tw:truncate tw:text-right tw:tabular-nums " + (linha.destaque ? "tw:mt-1 tw:border-0 tw:border-t tw:border-solid tw:border-line tw:pt-1 tw:text-cromado-titulo tw:font-semibold " : "") + (TOM_DO_VALOR[linha.tom ?? ""] ?? "tw:text-ink"),
+          title: linha.valor,
+          children: linha.valor
+        }
+      )
+    ] }, indice + linha.rotulo)) })
+  ] });
 }
 
 // src/desktop/tela/TelaDeLista.tsx
@@ -17132,30 +17163,43 @@ function BarraDeContagem({
   aoEscolher
 }) {
   const soma = dados.valores.reduce((total, item) => total + item.quantidade, 0);
-  const doAtivo = ativo !== "" && !dados.valores.some((item) => item.valor === ativo) ? [{ valor: ativo, rotulo: rotuloDoAtivo || ativo, quantidade: 0, tom: void 0 }] : [];
-  const itens = [{ valor: "", rotulo: "Todos", quantidade: soma, tom: void 0 }, ...dados.valores, ...doAtivo];
-  return /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("div", { role: "toolbar", "aria-label": "Quantos em cada status", className: "tw:flex tw:shrink-0 tw:flex-wrap tw:items-center tw:gap-1.5", children: itens.map((item) => {
-    const escolhido = item.valor === ativo;
-    return /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)(
-      Button,
-      {
-        "aria-pressed": escolhido,
-        "data-fx-contagem": item.valor,
-        onClick: () => aoEscolher(escolhido && item.valor !== "" ? "" : item.valor),
-        className: cx(
-          "tw:inline-flex tw:h-7 tw:cursor-pointer tw:items-center tw:gap-1.5 tw:rounded-full tw:border tw:px-2.5 tw:text-cromado-rotulo tw:outline-none",
-          "tw:focus-visible:shadow-foco",
-          escolhido ? "tw:border-accent tw:bg-accent-soft tw:text-accent" : "tw:border-line tw:bg-paper tw:text-ink tw:hover:bg-hover"
-        ),
-        children: [
-          item.tom && /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("span", { "aria-hidden": true, className: cx("tw:size-1.5 tw:shrink-0 tw:rounded-full", pontoDoTom(item.tom)) }),
-          /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("span", { className: "tw:font-semibold tw:tabular-nums", children: item.quantidade.toLocaleString("pt-BR") }),
-          /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("span", { children: item.rotulo })
-        ]
-      },
-      item.valor || "todos"
-    );
-  }) });
+  const doAtivo = ativo !== "" && !dados.valores.some((item) => item.valor === ativo) ? [{ valor: ativo, rotulo: rotuloDoAtivo || ativo, quantidade: 0, soma: void 0, tom: void 0 }] : [];
+  const itens = [{ valor: "", rotulo: "Todos", quantidade: soma, soma: void 0, tom: void 0 }, ...dados.valores, ...doAtivo];
+  return (
+    // A faixa de indicadores do modelo F (ADR 0052): uma célula por valor, de ponta a ponta. O
+    // número grande é a soma de valor quando a tela manda (valor), senão a quantidade.
+    /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("div", { role: "toolbar", "aria-label": "Quantos em cada status", className: "tw:flex tw:shrink-0 tw:overflow-x-auto tw:border-0 tw:border-b tw:border-solid tw:border-line tw:bg-paper", children: itens.map((item) => {
+      const escolhido = item.valor === ativo;
+      const valor = item.soma;
+      return /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)(
+        Button,
+        {
+          "aria-pressed": escolhido,
+          "data-fx-contagem": item.valor,
+          onClick: () => aoEscolher(escolhido && item.valor !== "" ? "" : item.valor),
+          className: cx(
+            "tw:flex tw:min-w-32 tw:flex-1 tw:cursor-pointer tw:flex-col tw:items-start tw:gap-0 tw:border-0 tw:border-r tw:border-b-2 tw:border-solid tw:border-r-line tw:px-2.5 tw:py-1 tw:text-left tw:outline-none tw:last:border-r-0",
+            "tw:focus-visible:shadow-foco",
+            escolhido ? "tw:border-b-accent tw:bg-accent-soft" : "tw:border-b-transparent tw:bg-paper tw:hover:bg-hover"
+          ),
+          children: [
+            /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("span", { className: "tw:flex tw:items-center tw:gap-1.5 tw:text-cromado-rotulo tw:text-muted", children: [
+              item.tom && /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("span", { "aria-hidden": true, className: cx("tw:size-1.5 tw:shrink-0 tw:rounded-full", pontoDoTom(item.tom)) }),
+              item.rotulo + (valor !== void 0 ? " · " + item.quantidade.toLocaleString("pt-BR") : "")
+            ] }),
+            /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("span", { className: cx("tw:text-cromado-titulo tw:font-semibold tw:tabular-nums", textoDoTom(item.tom)), children: valor ?? item.quantidade.toLocaleString("pt-BR") })
+          ]
+        },
+        item.valor || "todos"
+      );
+    }) })
+  );
+}
+function textoDoTom(tom) {
+  if (tom === "perigo") return "tw:text-danger";
+  if (tom === "atencao") return "tw:text-atencao";
+  if (tom === "sucesso") return "tw:text-success";
+  return "tw:text-ink";
 }
 function contagem(total) {
   return total === 1 ? "1 registro" : total.toLocaleString("pt-BR") + " registros";
@@ -17179,14 +17223,6 @@ function ControleDoFiltro({ campo, valor, fonte }) {
   return /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(Entrada, { defaultValue: valor, numero: campo.tipo === "numero" });
 }
 var PRIMEIRO_DO_FILTRO = "input:not([type='hidden']), [data-slot='select-trigger'], [data-fx-lupa]";
-function AtalhoDoFiltro({ filtro }) {
-  useAtalho(
-    ATALHOS.filtro,
-    () => filtro.current?.querySelector(PRIMEIRO_DO_FILTRO)?.focus(),
-    "Ir para o filtro"
-  );
-  return /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(Tecla, { atalho: ATALHOS.filtro });
-}
 function TelaDeLista(props) {
   if (props.aoEscolher) return /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(ListaDaAba, { ...props, aba: "" });
   return /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(FaixaDaLista, { ...props });
@@ -17210,9 +17246,10 @@ function FaixaDaLista(props) {
     setAbertas((antes) => antes.includes(id) ? antes : [...antes, id]);
   }
   if (abas.length < 2) return /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(ListaDaAba, { ...props, aba: "", naAba: props.naFaixa === true, faixaDecidida: principal.data !== void 0 });
-  return /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("div", { "data-fx-react": "", className: "tw:flex tw:h-full tw:min-h-0 tw:flex-col tw:bg-paper tw:px-2 tw:pt-2", children: /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(
+  return /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("div", { "data-fx-react": "", className: "tw:flex tw:h-full tw:min-h-0 tw:flex-col tw:bg-paper", children: /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(
     Abas,
     {
+      plana: true,
       rotulo: "Listas da tela",
       valor: "aba:" + atual,
       manterMontadas: true,
@@ -17292,7 +17329,7 @@ function baixar(blob, nome) {
 function mesmoArranjo(um, outro) {
   return um !== null && um.ordem === outro.ordem && um.colunas.join("\0") === outro.colunas.join("\0") && um.escondidas.join("\0") === outro.escondidas.join("\0") && mesmasLarguras(um.larguras, outro.larguras) && um.congelada === outro.congelada;
 }
-function ListaDaAba({ fonte, aba = "", naAba = false, naFaixa = false, faixaDecidida = true, ativa = true, selo, tomarFoco = true, hospede, janelas, aoAbrir, aoEscolher, aoEscolherAba }) {
+function ListaDaAba({ fonte, aba = "", naFaixa = false, faixaDecidida = true, ativa = true, selo, tomarFoco = true, hospede, janelas, aoAbrir, aoEscolher, aoEscolherAba }) {
   const raiz = React7.useRef(null);
   const { lugar, aoFocar, aoDesfocar } = useEscopoDaTela(raiz);
   const formularioDoFiltro = React7.useRef(null);
@@ -17314,6 +17351,8 @@ function ListaDaAba({ fonte, aba = "", naAba = false, naFaixa = false, faixaDeci
   const [limpezas, setLimpezas] = React7.useState(0);
   const [janela, setJanela] = React7.useState(null);
   const [aberta, setAberta] = React7.useState(false);
+  const [filtroAberto, setFiltroAberto] = React7.useState(false);
+  const [pedidosDoFiltro, setPedidosDoFiltro] = React7.useState(0);
   const [marcadas, setMarcadas] = React7.useState(/* @__PURE__ */ new Set());
   const [comandoAberto, setComandoAberto] = React7.useState(null);
   const [abaDoArquivo, setAbaDoArquivo] = React7.useState(null);
@@ -17382,7 +17421,11 @@ function ListaDaAba({ fonte, aba = "", naAba = false, naFaixa = false, faixaDeci
     const destino = focoAoChegar.current;
     focoAoChegar.current = null;
     if (destino === "grade" && lista.linhas.length > 0) grade.current?.focar();
-    else if (destino) formularioDoFiltro.current?.querySelector(PRIMEIRO_DO_FILTRO)?.focus();
+    else if (destino) {
+      const campo = formularioDoFiltro.current?.querySelector(PRIMEIRO_DO_FILTRO);
+      if (campo) campo.focus();
+      else if (lista.linhas.length > 0) grade.current?.focar();
+    }
   }, [carregando, lista, retomadas]);
   React7.useEffect(
     () => hospede?.aoRetomar(() => {
@@ -17623,6 +17666,9 @@ function ListaDaAba({ fonte, aba = "", naAba = false, naFaixa = false, faixaDeci
     manualSorting: true,
     getCoreRowModel: getCoreRowModel()
   });
+  React7.useEffect(() => {
+    if (pedidosDoFiltro > 0) formularioDoFiltro.current?.querySelector(PRIMEIRO_DO_FILTRO)?.focus();
+  }, [pedidosDoFiltro]);
   const noDaEdicao = useRegiao(hospede, "inspetor", inspeciona && lista?.edicao !== "ficha" && lista?.edicao !== "livre");
   const editaNoInspetor = noDaEdicao !== null;
   React7.useEffect(() => {
@@ -17635,12 +17681,22 @@ function ListaDaAba({ fonte, aba = "", naAba = false, naFaixa = false, faixaDeci
   }, [hospede, somaDaSelecao]);
   React7.useEffect(() => () => hospede?.status?.(""), [hospede]);
   if (!lista || !vigente) {
-    return /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("div", { "data-fx-react": "", "aria-busy": carregando, className: "tw:flex tw:h-full tw:flex-col tw:gap-1.5 tw:bg-paper " + (naAba ? "tw:pb-1" : "tw:p-2"), children: falha ? /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)(import_jsx_runtime7.Fragment, { children: [
+    return /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("div", { "data-fx-react": "", "aria-busy": carregando, className: "tw:flex tw:h-full tw:flex-col tw:bg-paper", children: falha ? /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)(import_jsx_runtime7.Fragment, { children: [
       /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(Aviso, { tom: "erro", children: falha }),
       /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("div", { children: consulta.error instanceof SessaoTerminada ? /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(Botao, { variante: "primario", onClick: () => window.location.assign("/login"), children: "Entrar de novo" }) : /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(Botao, { onClick: atualizar, children: "Tentar de novo" }) })
     ] }) : /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(EsqueletoDaLista, {}) });
   }
   const filtrado = Object.keys(filtro).length > 0;
+  const filtroVisivel = filtroAberto || !!lista.pedeFiltro || filtrado || !hospede?.regiao || !!aoEscolher;
+  function comandoDoFiltro() {
+    const dentro = formularioDoFiltro.current?.contains(document.activeElement) === true;
+    if (filtroVisivel && dentro && !lista?.pedeFiltro && !filtrado) {
+      setFiltroAberto(false);
+      return;
+    }
+    setFiltroAberto(true);
+    setPedidosDoFiltro((quantos) => quantos + 1);
+  }
   const folhas = tabela.getVisibleLeafColumns();
   const idsVisiveis = folhas.map((folha) => folha.id);
   const rolando = idsVisiveis.filter((id) => id !== vigente.congelada);
@@ -17724,13 +17780,14 @@ function ListaDaAba({ fonte, aba = "", naAba = false, naFaixa = false, faixaDeci
       role: "region",
       onFocus: aoFocar,
       onBlur: aoDesfocar,
-      className: "tw:relative tw:flex tw:h-full tw:min-h-0 tw:flex-col tw:gap-1.5 tw:bg-paper " + (naAba ? "tw:pb-1" : "tw:p-2"),
+      className: "tw:relative tw:flex tw:h-full tw:min-h-0 tw:flex-col tw:bg-paper",
       children: [
         /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)(Barra, { ladoDireito: selo && /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("span", { className: "tw:rounded-sm tw:bg-accent-soft tw:px-1.5 tw:text-cromado-rotulo tw:text-accent", children: selo }), children: [
           lista.semIncluir !== true && /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(
             Botao,
             {
-              variante: "primario",
+              variante: "comandoPrimario",
+              icone: "incluir",
               atalho: ATALHOS.incluir,
               disabled: !!motivoDaLupa || !lista.incluir.permitido,
               motivo: motivoDaLupa || lista.incluir.motivo,
@@ -17738,14 +17795,16 @@ function ListaDaAba({ fonte, aba = "", naAba = false, naFaixa = false, faixaDeci
               children: "Incluir"
             }
           ),
-          /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(Botao, { atalho: ATALHOS.atualizar, onClick: atualizar, children: "Atualizar" }),
+          /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(Botao, { variante: "comando", icone: "atualizar", atalho: ATALHOS.atualizar, onClick: atualizar, children: "Atualizar" }),
+          lista.filtros.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(Botao, { variante: "comando", icone: "filtro", atalho: ATALHOS.filtro, "aria-expanded": filtroVisivel, "data-fx-comando-filtro": "", onClick: comandoDoFiltro, children: filtrado ? "Filtro (" + Object.keys(filtro).length + ")" : "Filtro" }),
           comandos.map((comando) => {
             const naSelecao = comando.onde === "selecao";
             const semLinha = naSelecao && marcadasAVista.length === 0;
             return /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(
               Botao,
               {
-                variante: comando.perigo ? "perigo" : "padrao",
+                variante: comando.perigo ? "comandoPerigo" : "comando",
+                icone: iconeDoComando(comando.nome, comando.rotulo),
                 disabled: !!motivoDaLupa || !comando.permitido.permitido || semLinha,
                 motivo: motivoDaLupa || (!comando.permitido.permitido ? comando.permitido.motivo : "Marque as linhas na grade (Espaço)."),
                 onClick: () => {
@@ -17765,6 +17824,8 @@ function ListaDaAba({ fonte, aba = "", naAba = false, naFaixa = false, faixaDeci
             /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(
               Botao,
               {
+                variante: "comando",
+                icone: "exportar",
                 atalho: ATALHOS.csv,
                 pendingAnnouncement: "Exportando",
                 disabled: !!lista.pedeFiltro && !filtrado,
@@ -17776,6 +17837,8 @@ function ListaDaAba({ fonte, aba = "", naAba = false, naFaixa = false, faixaDeci
             /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(
               Botao,
               {
+                variante: "comando",
+                icone: "imprimir",
                 atalho: ATALHOS.pdf,
                 pendingAnnouncement: "Exportando",
                 disabled: !!lista.pedeFiltro && !filtrado,
@@ -17786,17 +17849,16 @@ function ListaDaAba({ fonte, aba = "", naAba = false, naFaixa = false, faixaDeci
             )
           ] })
         ] }),
-        lista.filtros.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)(
+        lista.filtros.length > 0 && filtroVisivel && /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)(
           "form",
           {
             ref: formularioDoFiltro,
             onSubmit: filtrar,
             "aria-label": "Filtro",
-            className: "tw:flex tw:shrink-0 tw:flex-wrap tw:items-end tw:gap-x-3 tw:gap-y-2 tw:rounded-lg tw:border tw:border-line tw:bg-header tw:px-2.5 tw:py-2",
+            className: "tw:flex tw:shrink-0 tw:flex-wrap tw:items-end tw:gap-x-3 tw:gap-y-1.5 tw:border-0 tw:border-b tw:border-solid tw:border-line tw:bg-paper tw:px-2 tw:py-1.5",
             children: [
               lista.filtros.map((campo) => /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(Campo, { nome: campo.id, rotulo: campo.rotulo, className: campo.tipo === "data" ? "tw:w-auto" : "tw:w-52", children: /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(ControleDoFiltro, { campo, valor: filtro[campo.id] ?? "", fonte }) }, campo.id)),
               /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { className: "tw:ml-auto tw:flex tw:items-center tw:gap-1.5", children: [
-                /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(AtalhoDoFiltro, { filtro: formularioDoFiltro }),
                 /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(Botao, { type: "submit", children: "Filtrar" }),
                 /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(Botao, { onClick: limpar, disabled: !filtrado, motivo: "Nenhum filtro aplicado.", children: "Limpar" })
               ] })
@@ -17868,7 +17930,7 @@ function ListaDaAba({ fonte, aba = "", naAba = false, naFaixa = false, faixaDeci
             }
           )
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { className: "tw:flex tw:min-h-(--fx-campo) tw:shrink-0 tw:items-center tw:justify-between tw:gap-3", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { className: "tw:flex tw:min-h-(--fx-campo) tw:shrink-0 tw:items-center tw:justify-between tw:gap-3 tw:bg-header tw:px-2 tw:text-cromado-rotulo tw:text-muted", children: [
           /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("span", { role: "status", className: "tw:tabular-nums tw:text-muted", children: contagem(lista.total) }),
           lista.total > lista.porPagina && /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(
             Paginacao,
@@ -17970,6 +18032,20 @@ function textoDaSoma(lista, marcadas) {
     return [coluna.rotulo + " " + soma.toLocaleString("pt-BR", { minimumFractionDigits: casas, maximumFractionDigits: casas })];
   });
   return [linhas.length + (linhas.length === 1 ? " marcada" : " marcadas"), ...somas].join(" · ");
+}
+function iconeDoComando(nome, rotulo) {
+  const texto = (nome + " " + rotulo).toLowerCase();
+  if (/baix|receb|pag(ar|o)\b/.test(texto)) return "baixa";
+  if (/estorn|devolv/.test(texto)) return "estorno";
+  if (/cancel|negar|n[aã]o liberar/.test(texto)) return "cancelar";
+  if (/exclu|remov|inativ/.test(texto)) return "excluir";
+  if (/renegoc|duplic|copi/.test(texto)) return "copiar";
+  if (/imprim|pdf/.test(texto)) return "imprimir";
+  if (/aprov|liber|confer|separ/.test(texto)) return "confirmar";
+  if (/inclu|novo|lan[cç]/.test(texto)) return "incluir";
+  if (/alter|edit|defin/.test(texto)) return "editar";
+  if (/arquivo|gerar|export/.test(texto)) return "documento";
+  return void 0;
 }
 
 // src/desktop/tela/ListaFilha.tsx

@@ -210,6 +210,8 @@ export const Lista = z.object({
           valor: z.string(),
           rotulo: z.string(),
           quantidade: z.number(),
+          // A soma de valor do grupo, já formatada ("58.230,75"): vira o número grande da faixa.
+          soma: z.optional(z.string()),
           tom: z.optional(z.enum(["sucesso", "perigo", "atencao", "info", "neutro", "apagado", "andamento"])),
         }),
       ),
@@ -265,9 +267,26 @@ export type Formulario = z.infer<typeof Formulario>;
 // O que o inspetor da bancada mostra da linha focada (GET inspetor/{chave}/, ADR 0049): o
 // cabeçalho da tela e as listas filhas com a quantidade de linhas. As células da linha a lista
 // já tem; isto é o que só o servidor sabe.
+// Uma seção do inspetor do modelo F (ADR 0052): título em maiúsculas e linhas rótulo/valor, com o
+// valor à direita. tom pinta o valor; destaque é a linha de total (Saldo), maior e com fio acima.
+export const SecaoDoInspetor = z.object({
+  titulo: z.string(),
+  linhas: z.array(
+    z.object({
+      rotulo: z.string(),
+      valor: z.string(),
+      tom: z.optional(z.enum(["sucesso", "perigo", "atencao", "info", "neutro"])),
+      destaque: z.optional(z.boolean()),
+    }),
+  ),
+});
+export type SecaoDoInspetor = z.infer<typeof SecaoDoInspetor>;
+
 export const Inspetor = z.object({
   chave: z.string(),
   cabecalho: z.optional(Cabecalho),
+  // Quando a tela manda as seções, elas tomam o lugar das células da linha.
+  secoes: z.optional(z.array(SecaoDoInspetor)),
   filhas: z.optional(z.array(z.extend(FilhaDoRegistro, { total: z.optional(z.number()) }))),
 });
 export type Inspetor = z.infer<typeof Inspetor>;

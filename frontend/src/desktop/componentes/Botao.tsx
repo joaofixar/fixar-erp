@@ -10,9 +10,12 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@ui-sdk/react/tooltip";
 import * as React from "react";
 import { useAtalho } from "../atalhos";
 import { cx } from "../classes";
+import { Icone, type NomeDoIcone } from "../icones";
 import { Tecla } from "./Tecla";
 
-export type VarianteDoBotao = "primario" | "padrao" | "perigo" | "discreto";
+// comando e comandoPrimario: o botão da barra de comandos do modelo F (ADR 0052), plano, com
+// ícone e nome, mais baixo que o do formulário.
+export type VarianteDoBotao = "primario" | "padrao" | "perigo" | "discreto" | "comando" | "comandoPrimario" | "comandoPerigo";
 
 const BASE =
   "tw:inline-flex tw:h-campo tw:shrink-0 tw:items-center tw:justify-center tw:gap-1.5 tw:rounded-md tw:border tw:px-2.5 " +
@@ -26,6 +29,10 @@ const VARIANTES: Record<VarianteDoBotao, string> = {
   perigo:
     "tw:border-danger-line tw:bg-paper tw:text-danger tw:hover:bg-danger-soft tw:focus-visible:border-danger",
   discreto: "tw:border-transparent tw:text-ink tw:hover:bg-hover tw:focus-visible:border-accent",
+  comando: "tw:h-7 tw:rounded-sm tw:border-transparent tw:px-2 tw:text-ink tw:hover:bg-hover tw:focus-visible:border-accent",
+  comandoPrimario:
+    "tw:h-7 tw:rounded-sm tw:border-accent tw:bg-accent tw:px-2 tw:text-on-accent tw:hover:bg-accent-strong tw:focus-visible:border-accent-strong",
+  comandoPerigo: "tw:h-7 tw:rounded-sm tw:border-transparent tw:px-2 tw:text-danger tw:hover:bg-danger-soft tw:focus-visible:border-danger",
 };
 
 /** As classes do botão, para a parte de um componente que já é o botão (o Close de um diálogo). */
@@ -38,13 +45,15 @@ export const DICA =
 
 type Props = Omit<React.ComponentProps<typeof Button>, "className" | "children"> & {
   variante?: VarianteDoBotao;
+  // O ícone na frente do nome (a barra de comandos, ADR 0052).
+  icone?: NomeDoIcone;
   atalho?: string;
   motivo?: string;
   className?: string;
   children: React.ReactNode;
 };
 
-export function Botao({ variante = "padrao", atalho, motivo, className, children, disabled, ...resto }: Props) {
+export function Botao({ variante = "padrao", icone, atalho, motivo, className, children, disabled, ...resto }: Props) {
   const botao = React.useRef<HTMLButtonElement>(null);
   const dica = useShortcutHint(atalho ?? "");
   useAtalho(atalho, () => botao.current?.click(), typeof children === "string" ? children : undefined);
@@ -60,8 +69,9 @@ export function Botao({ variante = "padrao", atalho, motivo, className, children
       data-variante={variante}
       className={cx(BASE, VARIANTES[variante], className)}
     >
+      {icone && <Icone nome={icone} />}
       {children}
-      {atalho && <Tecla atalho={atalho} sobreAcento={variante === "primario"} />}
+      {atalho && <Tecla atalho={atalho} sobreAcento={variante === "primario" || variante === "comandoPrimario"} />}
     </Button>
   );
 

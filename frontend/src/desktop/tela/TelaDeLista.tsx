@@ -21,7 +21,7 @@ import { Button } from "@ui-sdk/react/button";
 import { getCoreRowModel, useReactTable, type ColumnDef, type ColumnSizingState, type VisibilityState } from "@tanstack/react-table";
 import * as React from "react";
 import { cx } from "../classes";
-import { ATALHOS, LugarDosAtalhosProvider, useAtalho, useEscopoDaTela } from "../atalhos";
+import { ATALHOS, LugarDosAtalhosProvider, useEscopoDaTela } from "../atalhos";
 import { Abas } from "../componentes/Abas";
 import { Aviso } from "../componentes/Aviso";
 import { EsqueletoDaLista } from "../componentes/Esqueleto";
@@ -33,8 +33,8 @@ import { Intervalo } from "../componentes/Data";
 import { Escolha } from "../componentes/Escolha";
 import { Grade, pontoDoTom, tomDoTexto, type AcoesDaColuna, type ColunaDaGrade, type ControleDaGrade } from "../componentes/Grade";
 import { Paginacao } from "../componentes/Paginacao";
-import { Tecla } from "../componentes/Tecla";
 import { Vazio } from "../componentes/Vazio";
+import type { NomeDoIcone } from "../icones";
 import { TELAS_LIVRES, type CargaDaJanelaLivre } from "../livres/registro";
 import { CelulaEditavel } from "./CelulaEditavel";
 import { alternarOrdem, arranjoInicial, congelarColuna, definirLargura, descongelarColuna, esconderColuna, larguraDaTela, mostrarColuna, moverColuna, soltarColuna, type ArranjoLocal } from "./arranjo";
@@ -88,12 +88,15 @@ function BarraDeContagem({
 }) {
   const soma = dados.valores.reduce((total, item) => total + item.quantidade, 0);
   // O valor escolhido sem nenhum registro não vem na contagem: entra com zero, para a pessoa ver e desfazer.
-  const doAtivo = ativo !== "" && !dados.valores.some((item) => item.valor === ativo) ? [{ valor: ativo, rotulo: rotuloDoAtivo || ativo, quantidade: 0, tom: undefined }] : [];
-  const itens = [{ valor: "", rotulo: "Todos", quantidade: soma, tom: undefined }, ...dados.valores, ...doAtivo];
+  const doAtivo = ativo !== "" && !dados.valores.some((item) => item.valor === ativo) ? [{ valor: ativo, rotulo: rotuloDoAtivo || ativo, quantidade: 0, soma: undefined, tom: undefined }] : [];
+  const itens = [{ valor: "", rotulo: "Todos", quantidade: soma, soma: undefined, tom: undefined }, ...dados.valores, ...doAtivo];
   return (
-    <div role="toolbar" aria-label="Quantos em cada status" className="tw:flex tw:shrink-0 tw:flex-wrap tw:items-center tw:gap-1.5">
+    // A faixa de indicadores do modelo F (ADR 0052): uma célula por valor, de ponta a ponta. O
+    // número grande é a soma de valor quando a tela manda (valor), senão a quantidade.
+    <div role="toolbar" aria-label="Quantos em cada status" className="tw:flex tw:shrink-0 tw:overflow-x-auto tw:border-0 tw:border-b tw:border-solid tw:border-line tw:bg-paper">
       {itens.map((item) => {
         const escolhido = item.valor === ativo;
+        const valor = item.soma;
         return (
           <Button
             key={item.valor || "todos"}
@@ -101,19 +104,31 @@ function BarraDeContagem({
             data-fx-contagem={item.valor}
             onClick={() => aoEscolher(escolhido && item.valor !== "" ? "" : item.valor)}
             className={cx(
-              "tw:inline-flex tw:h-7 tw:cursor-pointer tw:items-center tw:gap-1.5 tw:rounded-full tw:border tw:px-2.5 tw:text-cromado-rotulo tw:outline-none",
+              "tw:flex tw:min-w-32 tw:flex-1 tw:cursor-pointer tw:flex-col tw:items-start tw:gap-0 tw:border-0 tw:border-r tw:border-b-2 tw:border-solid tw:border-r-line tw:px-2.5 tw:py-1 tw:text-left tw:outline-none tw:last:border-r-0",
               "tw:focus-visible:shadow-foco",
-              escolhido ? "tw:border-accent tw:bg-accent-soft tw:text-accent" : "tw:border-line tw:bg-paper tw:text-ink tw:hover:bg-hover",
+              escolhido ? "tw:border-b-accent tw:bg-accent-soft" : "tw:border-b-transparent tw:bg-paper tw:hover:bg-hover",
             )}
           >
-            {item.tom && <span aria-hidden className={cx("tw:size-1.5 tw:shrink-0 tw:rounded-full", pontoDoTom(item.tom))} />}
-            <span className="tw:font-semibold tw:tabular-nums">{item.quantidade.toLocaleString("pt-BR")}</span>
-            <span>{item.rotulo}</span>
+            <span className="tw:flex tw:items-center tw:gap-1.5 tw:text-cromado-rotulo tw:text-muted">
+              {item.tom && <span aria-hidden className={cx("tw:size-1.5 tw:shrink-0 tw:rounded-full", pontoDoTom(item.tom))} />}
+              {item.rotulo + (valor !== undefined ? " · " + item.quantidade.toLocaleString("pt-BR") : "")}
+            </span>
+            <span className={cx("tw:text-cromado-titulo tw:font-semibold tw:tabular-nums", textoDoTom(item.tom))}>
+              {valor ?? item.quantidade.toLocaleString("pt-BR")}
+            </span>
           </Button>
         );
       })}
     </div>
   );
+}
+
+// A cor do número na faixa de indicadores: vencido em vermelho, hoje em âmbar, recebido em verde.
+function textoDoTom(tom: string | undefined): string {
+  if (tom === "perigo") return "tw:text-danger";
+  if (tom === "atencao") return "tw:text-atencao";
+  if (tom === "sucesso") return "tw:text-success";
+  return "tw:text-ink";
 }
 
 function contagem(total: number): string {
@@ -151,14 +166,6 @@ function ControleDoFiltro({ campo, valor, fonte }: { campo: CampoDoFiltro; valor
 const PRIMEIRO_DO_FILTRO = "input:not([type='hidden']), [data-slot='select-trigger'], [data-fx-lupa]";
 
 // O atalho do filtro leva o foco para o primeiro campo dele, de qualquer lugar da tela.
-function AtalhoDoFiltro({ filtro }: { filtro: React.RefObject<HTMLFormElement | null> }) {
-  useAtalho(
-    ATALHOS.filtro,
-    () => filtro.current?.querySelector<HTMLElement>(PRIMEIRO_DO_FILTRO)?.focus(),
-    "Ir para o filtro",
-  );
-  return <Tecla atalho={ATALHOS.filtro} />;
-}
 
 type Props = {
   fonte: Fonte;
@@ -213,8 +220,9 @@ function FaixaDaLista(props: Props) {
   // dá lugar a outra quando as abas chegam, e a janela aberta na primeira sumiria com ela.
   if (abas.length < 2) return <ListaDaAba {...props} aba="" naAba={props.naFaixa === true} faixaDecidida={principal.data !== undefined} />;
   return (
-    <div data-fx-react="" className="tw:flex tw:h-full tw:min-h-0 tw:flex-col tw:bg-paper tw:px-2 tw:pt-2">
+    <div data-fx-react="" className="tw:flex tw:h-full tw:min-h-0 tw:flex-col tw:bg-paper">
       <Abas
+        plana
         rotulo="Listas da tela"
         // O componente de abas não aceita id vazio.
         valor={"aba:" + atual}
@@ -341,7 +349,7 @@ function mesmoArranjo(um: ArranjoLocal | null, outro: ArranjoLocal): boolean {
   );
 }
 
-function ListaDaAba({ fonte, aba = "", naAba = false, naFaixa = false, faixaDecidida = true, ativa = true, selo, tomarFoco = true, hospede, janelas, aoAbrir, aoEscolher, aoEscolherAba }: Props & { naAba?: boolean; faixaDecidida?: boolean; ativa?: boolean; aoEscolherAba?: (id: string) => void }) {
+function ListaDaAba({ fonte, aba = "", naFaixa = false, faixaDecidida = true, ativa = true, selo, tomarFoco = true, hospede, janelas, aoAbrir, aoEscolher, aoEscolherAba }: Props & { naAba?: boolean; faixaDecidida?: boolean; ativa?: boolean; aoEscolherAba?: (id: string) => void }) {
   const raiz = React.useRef<HTMLDivElement>(null);
   const { lugar, aoFocar, aoDesfocar } = useEscopoDaTela(raiz);
   const formularioDoFiltro = React.useRef<HTMLFormElement>(null);
@@ -370,6 +378,10 @@ function ListaDaAba({ fonte, aba = "", naAba = false, naFaixa = false, faixaDeci
   const [limpezas, setLimpezas] = React.useState(0);
   const [janela, setJanela] = React.useState<Janela | null>(null);
   const [aberta, setAberta] = React.useState(false);
+  // O filtro do modelo F (ADR 0052) fica recolhido atrás do comando Filtro (F3); aparece sozinho
+  // quando a lista pede filtro ou já está filtrada.
+  const [filtroAberto, setFiltroAberto] = React.useState(false);
+  const [pedidosDoFiltro, setPedidosDoFiltro] = React.useState(0);
   const [marcadas, setMarcadas] = React.useState<ReadonlySet<string>>(new Set());
   const [comandoAberto, setComandoAberto] = React.useState<Comando | null>(null);
   // Aba em branco do comando sem campos: nasce no clique, a janela aponta a rota ou a fecha.
@@ -455,7 +467,12 @@ function ListaDaAba({ fonte, aba = "", naAba = false, naFaixa = false, faixaDeci
     const destino = focoAoChegar.current;
     focoAoChegar.current = null;
     if (destino === "grade" && lista.linhas.length > 0) grade.current?.focar();
-    else if (destino) formularioDoFiltro.current?.querySelector<HTMLElement>(PRIMEIRO_DO_FILTRO)?.focus();
+    else if (destino) {
+      // Na bancada o filtro pode estar recolhido: a tela abre com o foco na grade.
+      const campo = formularioDoFiltro.current?.querySelector<HTMLElement>(PRIMEIRO_DO_FILTRO);
+      if (campo) campo.focus();
+      else if (lista.linhas.length > 0) grade.current?.focar();
+    }
   }, [carregando, lista, retomadas]);
 
   // Quem fechou a ficha volta para a linha em que estava.
@@ -735,6 +752,9 @@ function ListaDaAba({ fonte, aba = "", naAba = false, naFaixa = false, faixaDeci
     getCoreRowModel: getCoreRowModel(),
   });
 
+  React.useEffect(() => {
+    if (pedidosDoFiltro > 0) formularioDoFiltro.current?.querySelector<HTMLElement>(PRIMEIRO_DO_FILTRO)?.focus();
+  }, [pedidosDoFiltro]);
   // A bancada (ADR 0050): o registro da janela padrão abre no inspetor, e não numa janela por cima.
   const noDaEdicao = useRegiao(hospede, "inspetor", inspeciona && lista?.edicao !== "ficha" && lista?.edicao !== "livre");
   const editaNoInspetor = noDaEdicao !== null;
@@ -750,7 +770,7 @@ function ListaDaAba({ fonte, aba = "", naAba = false, naFaixa = false, faixaDeci
   React.useEffect(() => () => hospede?.status?.(""), [hospede]);
   if (!lista || !vigente) {
     return (
-      <div data-fx-react="" aria-busy={carregando} className={"tw:flex tw:h-full tw:flex-col tw:gap-1.5 tw:bg-paper " + (naAba ? "tw:pb-1" : "tw:p-2")}>
+      <div data-fx-react="" aria-busy={carregando} className="tw:flex tw:h-full tw:flex-col tw:bg-paper">
         {falha ? (
           <>
             <Aviso tom="erro">{falha}</Aviso>
@@ -774,6 +794,17 @@ function ListaDaAba({ fonte, aba = "", naAba = false, naFaixa = false, faixaDeci
   }
 
   const filtrado = Object.keys(filtro).length > 0;
+  // Fora da bancada (o mostruário comum, a lupa), o filtro segue sempre à mostra.
+  const filtroVisivel = filtroAberto || !!lista.pedeFiltro || filtrado || !hospede?.regiao || !!aoEscolher;
+  function comandoDoFiltro() {
+    const dentro = formularioDoFiltro.current?.contains(document.activeElement) === true;
+    if (filtroVisivel && dentro && !lista?.pedeFiltro && !filtrado) {
+      setFiltroAberto(false);
+      return;
+    }
+    setFiltroAberto(true);
+    setPedidosDoFiltro((quantos) => quantos + 1);
+  }
   const folhas = tabela.getVisibleLeafColumns();
   const idsVisiveis = folhas.map((folha) => folha.id);
   // A presa sai da ordem só no desenho. As que rolam ficam na ordem gravada.
@@ -868,12 +899,13 @@ function ListaDaAba({ fonte, aba = "", naAba = false, naFaixa = false, faixaDeci
         role="region"
         onFocus={aoFocar}
         onBlur={aoDesfocar}
-        className={"tw:relative tw:flex tw:h-full tw:min-h-0 tw:flex-col tw:gap-1.5 tw:bg-paper " + (naAba ? "tw:pb-1" : "tw:p-2")}
+        className="tw:relative tw:flex tw:h-full tw:min-h-0 tw:flex-col tw:bg-paper"
       >
         <Barra ladoDireito={selo && <span className="tw:rounded-sm tw:bg-accent-soft tw:px-1.5 tw:text-cromado-rotulo tw:text-accent">{selo}</span>}>
           {lista.semIncluir !== true && (
             <Botao
-              variante="primario"
+              variante="comandoPrimario"
+              icone="incluir"
               atalho={ATALHOS.incluir}
               disabled={!!motivoDaLupa || !lista.incluir.permitido}
               motivo={motivoDaLupa || lista.incluir.motivo}
@@ -882,16 +914,22 @@ function ListaDaAba({ fonte, aba = "", naAba = false, naFaixa = false, faixaDeci
               Incluir
             </Botao>
           )}
-          <Botao atalho={ATALHOS.atualizar} onClick={atualizar}>
+          <Botao variante="comando" icone="atualizar" atalho={ATALHOS.atualizar} onClick={atualizar}>
             Atualizar
           </Botao>
+          {lista.filtros.length > 0 && (
+            <Botao variante="comando" icone="filtro" atalho={ATALHOS.filtro} aria-expanded={filtroVisivel} data-fx-comando-filtro="" onClick={comandoDoFiltro}>
+              {filtrado ? "Filtro (" + Object.keys(filtro).length + ")" : "Filtro"}
+            </Botao>
+          )}
           {comandos.map((comando) => {
             const naSelecao = comando.onde === "selecao";
             const semLinha = naSelecao && marcadasAVista.length === 0;
             return (
               <Botao
                 key={comando.nome}
-                variante={comando.perigo ? "perigo" : "padrao"}
+                variante={comando.perigo ? "comandoPerigo" : "comando"}
+                icone={iconeDoComando(comando.nome, comando.rotulo)}
                 disabled={!!motivoDaLupa || !comando.permitido.permitido || semLinha}
                 motivo={motivoDaLupa || (!comando.permitido.permitido ? comando.permitido.motivo : "Marque as linhas na grade (Espaço).")}
                 onClick={() => {
@@ -910,6 +948,8 @@ function ListaDaAba({ fonte, aba = "", naAba = false, naFaixa = false, faixaDeci
           {fonte.exportar && !aoEscolher && (
             <>
               <Botao
+                variante="comando"
+                icone="exportar"
                 atalho={ATALHOS.csv}
                 pendingAnnouncement="Exportando"
                 disabled={!!lista.pedeFiltro && !filtrado}
@@ -919,6 +959,8 @@ function ListaDaAba({ fonte, aba = "", naAba = false, naFaixa = false, faixaDeci
                 CSV
               </Botao>
               <Botao
+                variante="comando"
+                icone="imprimir"
                 atalho={ATALHOS.pdf}
                 pendingAnnouncement="Exportando"
                 disabled={!!lista.pedeFiltro && !filtrado}
@@ -931,13 +973,13 @@ function ListaDaAba({ fonte, aba = "", naAba = false, naFaixa = false, faixaDeci
           )}
         </Barra>
 
-        {lista.filtros.length > 0 && (
+        {lista.filtros.length > 0 && filtroVisivel && (
           <form
             key={limpezas}
             ref={formularioDoFiltro}
             onSubmit={filtrar}
             aria-label="Filtro"
-            className="tw:flex tw:shrink-0 tw:flex-wrap tw:items-end tw:gap-x-3 tw:gap-y-2 tw:rounded-lg tw:border tw:border-line tw:bg-header tw:px-2.5 tw:py-2"
+            className="tw:flex tw:shrink-0 tw:flex-wrap tw:items-end tw:gap-x-3 tw:gap-y-1.5 tw:border-0 tw:border-b tw:border-solid tw:border-line tw:bg-paper tw:px-2 tw:py-1.5"
           >
             {lista.filtros.map((campo) => (
               <Campo key={campo.id} nome={campo.id} rotulo={campo.rotulo} className={campo.tipo === "data" ? "tw:w-auto" : "tw:w-52"}>
@@ -945,7 +987,6 @@ function ListaDaAba({ fonte, aba = "", naAba = false, naFaixa = false, faixaDeci
               </Campo>
             ))}
             <div className="tw:ml-auto tw:flex tw:items-center tw:gap-1.5">
-              <AtalhoDoFiltro filtro={formularioDoFiltro} />
               <Botao type="submit">
                 Filtrar
               </Botao>
@@ -1021,7 +1062,7 @@ function ListaDaAba({ fonte, aba = "", naAba = false, naFaixa = false, faixaDeci
         )}
         </div>
 
-        <div className="tw:flex tw:min-h-(--fx-campo) tw:shrink-0 tw:items-center tw:justify-between tw:gap-3">
+        <div className="tw:flex tw:min-h-(--fx-campo) tw:shrink-0 tw:items-center tw:justify-between tw:gap-3 tw:bg-header tw:px-2 tw:text-cromado-rotulo tw:text-muted">
           <span role="status" className="tw:tabular-nums tw:text-muted">
             {contagem(lista.total)}
           </span>
@@ -1130,4 +1171,20 @@ export function textoDaSoma(lista: Lista, marcadas: ReadonlySet<string>): string
     return [coluna.rotulo + " " + soma.toLocaleString("pt-BR", { minimumFractionDigits: casas, maximumFractionDigits: casas })];
   });
   return [linhas.length + (linhas.length === 1 ? " marcada" : " marcadas"), ...somas].join(" · ");
+}
+
+// O ícone do comando da tela pelo nome ou pelo rótulo (Baixar, Estornar, Cancelar…). Sem par, sem ícone.
+function iconeDoComando(nome: string, rotulo: string): NomeDoIcone | undefined {
+  const texto = (nome + " " + rotulo).toLowerCase();
+  if (/baix|receb|pag(ar|o)\b/.test(texto)) return "baixa";
+  if (/estorn|devolv/.test(texto)) return "estorno";
+  if (/cancel|negar|n[aã]o liberar/.test(texto)) return "cancelar";
+  if (/exclu|remov|inativ/.test(texto)) return "excluir";
+  if (/renegoc|duplic|copi/.test(texto)) return "copiar";
+  if (/imprim|pdf/.test(texto)) return "imprimir";
+  if (/aprov|liber|confer|separ/.test(texto)) return "confirmar";
+  if (/inclu|novo|lan[cç]/.test(texto)) return "incluir";
+  if (/alter|edit|defin/.test(texto)) return "editar";
+  if (/arquivo|gerar|export/.test(texto)) return "documento";
+  return undefined;
 }

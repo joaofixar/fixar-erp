@@ -4,24 +4,24 @@ import {
   EsqueletoDaFicha,
   SessaoTerminada,
   useEdicao
-} from "./telas-chunk-ZVEEIQWT.js";
+} from "./telas-chunk-MOVZKWIG.js";
 import {
   ControleDoCampo,
   JanelaDoComando,
   dicaDoCampo,
   reservarAbaDoComando
-} from "./telas-chunk-W5HW3EUF.js";
-import "./telas-chunk-SWLFMB5T.js";
+} from "./telas-chunk-PTTPQXI4.js";
+import "./telas-chunk-3RO35EEA.js";
 import {
   Avatar,
   AvatarFallback,
   AvatarImage
-} from "./telas-chunk-6YFHOMEO.js";
-import "./telas-chunk-OPXM7MKA.js";
-import "./telas-chunk-TPIU3OWD.js";
+} from "./telas-chunk-AKJQ7RKP.js";
+import "./telas-chunk-FOUTVM36.js";
+import "./telas-chunk-RQGEH2NM.js";
 import {
   Janela
-} from "./telas-chunk-XN432356.js";
+} from "./telas-chunk-Z5ELJJZB.js";
 import "./telas-chunk-XOLG7Q67.js";
 import {
   ATALHOS,
@@ -39,7 +39,7 @@ import {
   require_react,
   string,
   useEscopoDaTela
-} from "./telas-chunk-X6PCXOIV.js";
+} from "./telas-chunk-K35AFXRW.js";
 import "./telas-chunk-7CXIVOQO.js";
 import "./telas-chunk-PTGA4RXY.js";
 import "./telas-chunk-I6QYNWBF.js";

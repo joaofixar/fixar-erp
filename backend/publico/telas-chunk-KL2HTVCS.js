@@ -9,7 +9,7 @@ import {
   require_jsx_runtime,
   require_react,
   require_react_dom
-} from "./telas-chunk-X6PCXOIV.js";
+} from "./telas-chunk-K35AFXRW.js";
 import {
   isRTL
 } from "./telas-chunk-PTGA4RXY.js";
@@ -1076,7 +1076,7 @@ function Grade({
     {
       ref: rolagem,
       "aria-busy": ocupada || void 0,
-      className: "tw:min-h-0 tw:min-w-0 tw:flex-1 tw:overflow-auto tw:rounded-lg tw:border tw:border-line tw:bg-paper",
+      className: "tw:min-h-0 tw:min-w-0 tw:flex-1 tw:overflow-auto tw:border-0 tw:border-y tw:border-solid tw:border-line tw:bg-paper",
       children: [
         /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)(
           Raiz,
@@ -1126,7 +1126,7 @@ function Grade({
                   {
                     "data-fx-marca": temCongelada ? "" : void 0,
                     className: cx(
-                      "tw:sticky tw:top-0 tw:w-px tw:border-b tw:border-line tw:bg-header tw:p-(--fx-cabeca)",
+                      "tw:sticky tw:top-0 tw:w-px tw:border-b tw:border-r tw:border-line tw:bg-header tw:p-(--fx-cabeca)",
                       temCongelada ? "tw:left-0 tw:z-4" : "tw:z-1"
                     ),
                     children: /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
@@ -1157,7 +1157,7 @@ function Grade({
                         coluna.congelada ? marcaPx : void 0
                       ),
                       className: cx(
-                        "tw:sticky tw:top-0 tw:border-b tw:border-line tw:bg-header tw:p-(--fx-cabeca) tw:font-semibold tw:whitespace-nowrap tw:text-muted",
+                        "tw:sticky tw:top-0 tw:border-b tw:border-r tw:border-line tw:last:border-r-0 tw:bg-header tw:p-(--fx-cabeca) tw:font-semibold tw:whitespace-nowrap tw:text-ink",
                         temCongelada ? coluna.congelada ? "tw:z-3 tw:border-r tw:border-line" : "tw:z-2" : "tw:z-1",
                         ALINHAR[coluna.alinhar ?? "esquerda"],
                         coluna.acoes && "tw:relative",
@@ -1219,7 +1219,7 @@ function Grade({
                           "td",
                           {
                             className: cx(
-                              "tw:w-px tw:border-b tw:border-grid-line tw:p-(--fx-celula) tw:group-hover:bg-hover",
+                              "tw:w-px tw:border-b tw:border-r tw:border-grid-line tw:p-(--fx-celula) tw:group-hover:bg-hover",
                               temCongelada && "tw:sticky tw:left-0 tw:z-1 tw:bg-paper tw:group-aria-selected:bg-accent-soft"
                             ),
                             children: /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
@@ -1247,7 +1247,7 @@ function Grade({
                                 coluna.congelada ? marcaPx : void 0
                               ),
                               className: cx(
-                                "tw:border-b tw:border-grid-line tw:p-(--fx-celula) tw:outline-none tw:group-hover:bg-hover",
+                                "tw:border-b tw:border-r tw:border-grid-line tw:last:border-r-0 tw:p-(--fx-celula) tw:outline-none tw:group-hover:bg-hover",
                                 "tw:focus-visible:bg-selected-cell tw:focus-visible:shadow-celula",
                                 ALINHAR[coluna.alinhar ?? "esquerda"],
                                 coluna.apagarZero && (numeroDaCelula(linha.celulas[posicao] ?? "") ?? 1) <= 0 && "tw:text-muted",
@@ -1323,7 +1323,7 @@ function Grade({
                         coluna.congelada ? marcaPx : void 0
                       ),
                       className: cx(
-                        "tw:sticky tw:bottom-0 tw:border-t tw:border-line tw:bg-header tw:p-(--fx-celula) tw:font-medium tw:whitespace-nowrap",
+                        "tw:sticky tw:bottom-0 tw:border-t tw:border-line tw:bg-header tw:p-(--fx-celula) tw:font-semibold tw:whitespace-nowrap",
                         ALINHAR[coluna.alinhar ?? "esquerda"],
                         coluna.congelada && "tw:z-3 tw:border-r tw:border-line"
                       ),

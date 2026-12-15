@@ -253,6 +253,9 @@
   .tw\:h-6 {
     height: calc(var(--tw-spacing) * 6);
   }
+  .tw\:h-7 {
+    height: calc(var(--tw-spacing) * 7);
+  }
   .tw\:h-8 {
     height: calc(var(--tw-spacing) * 8);
   }

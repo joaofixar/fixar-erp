@@ -120,6 +120,7 @@ function CorpoDoFormulario({ fonte, f, colunas }: { fonte: Fonte; f: Formulando;
               rotulo={campo.rotulo}
               erro={erros[campo.id]}
               descricao={dicaDoCampo(campo, dados.chave !== "")}
+              aoLado={colunas === 1}
               className={colunas === 2 && (campo.tipo === "texto" || campo.tipo === "area" || campo.tipo === "busca") ? "tw:col-span-2" : undefined}
             >
               <ControleDoCampo campo={campo} fonte={fonte} aoMudar={() => mudou(campo.id)} />
@@ -189,6 +190,12 @@ export function EdicaoNoInspetor({ fonte, no, chave, titulo, aoFechar, aoGravar 
     >
       <p className="tw:m-0 tw:truncate tw:border-0 tw:border-b tw:border-solid tw:border-divisa tw:px-2.5 tw:py-2 tw:font-semibold" title={titulo}>
         {titulo}
+        {f.suja && (
+          <span data-fx-alterada="" className="tw:ml-2 tw:inline-flex tw:items-center tw:gap-1 tw:text-cromado-rotulo tw:font-medium tw:text-atencao">
+            <span aria-hidden className="tw:size-1.5 tw:rounded-full tw:bg-atencao" />
+            alterada
+          </span>
+        )}
       </p>
       <div className="tw:min-h-0 tw:flex-1 tw:overflow-auto tw:px-2.5 tw:py-2">
         <CorpoDoFormulario fonte={fonte} f={f} colunas={1} />

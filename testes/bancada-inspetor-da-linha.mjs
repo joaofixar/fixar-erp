@@ -129,3 +129,16 @@ test("o registro da janela padrão abre para edição no inspetor, e não numa j
   assert.deepEqual(erros, []);
   await fechar();
 });
+
+test("na bancada o filtro fica recolhido no comando Filtro, e o F3 o abre com o foco no primeiro campo", async () => {
+  const { pagina, erros, fechar } = await abrir("/?tela=bancada");
+  assert.equal(await pagina.locator("form[aria-label='Filtro']").count(), 0, "o filtro começa recolhido");
+  await pagina.locator('[data-fx-linha="0"] td').nth(1).click();
+  await pagina.keyboard.press("F3");
+  const nome = pagina.locator("form[aria-label='Filtro']").getByRole("textbox", { name: "Nome" });
+  await nome.waitFor();
+  await pagina.waitForFunction(() => document.activeElement?.closest("form[aria-label='Filtro']") !== null);
+  assert.equal(await pagina.locator("[data-fx-comando-filtro]").getAttribute("aria-expanded"), "true");
+  assert.deepEqual(erros, []);
+  await fechar();
+});

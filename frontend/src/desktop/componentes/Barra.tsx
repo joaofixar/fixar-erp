@@ -10,13 +10,14 @@ type Props = {
   children: React.ReactNode;
 };
 
+// A barra de comandos do modelo F (ADR 0052): uma faixa plana no topo da aba, de ponta a ponta.
 export function Barra({ rotulo = "Ações", ladoDireito, children }: Props) {
   return (
-    <div className="tw:flex tw:shrink-0 tw:items-center tw:gap-2">
-      <div role="group" aria-label={rotulo} className="tw:flex tw:items-center tw:gap-1.5">
+    <div className="tw:flex tw:shrink-0 tw:items-center tw:gap-2 tw:border-0 tw:border-b tw:border-solid tw:border-line tw:bg-header tw:px-1.5 tw:py-1">
+      <div role="group" aria-label={rotulo} className="tw:flex tw:flex-wrap tw:items-center tw:gap-0.5">
         {children}
       </div>
-      {ladoDireito && <div className="tw:ml-auto tw:flex tw:items-center tw:gap-2 tw:text-muted">{ladoDireito}</div>}
+      {ladoDireito && <div className="tw:ml-auto tw:flex tw:items-center tw:gap-2 tw:pr-1 tw:text-muted">{ladoDireito}</div>}
     </div>
   );
 }
