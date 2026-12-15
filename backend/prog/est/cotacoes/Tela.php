@@ -92,6 +92,13 @@ final class Tela extends Base
             array('nome' => 'importar', 'rotulo' => 'Importar itens', 'campos' => array(
                 array('id' => 'origem', 'rotulo' => 'Cotação de origem', 'tipo' => 'texto', 'obrigatorio' => true),
             )),
+            // Enviar para análise (content.php:290): vai para a lista de análise (est/cotacoesanalise).
+            array('nome' => 'analise', 'rotulo' => 'Enviar para análise'),
+            // Cancelar com motivo (grid_func-callback.php:35-50, form.php:3300-3360).
+            array('nome' => 'cancelar', 'rotulo' => 'Cancelar cotação', 'perigo' => true, 'campos' => array(
+                array('id' => 'motivo', 'rotulo' => 'Motivo', 'tipo' => 'escolha', 'opcoes' => Cancelamento::motivos($contexto), 'obrigatorio' => true),
+                array('id' => 'observacao', 'rotulo' => 'Observação', 'tipo' => 'texto', 'obrigatorio' => true),
+            )),
             // Trocar empresa (est015/outro.php:396): a cotação inteira vai para a empresa escolhida.
             array('nome' => 'mudarEmpresa', 'rotulo' => 'Trocar empresa', 'campos' => array(
                 array('id' => 'empresa', 'rotulo' => 'Empresa', 'tipo' => 'escolha', 'opcoes' => Empresas::opcoes($contexto), 'valor' => (string) $contexto->empresa, 'obrigatorio' => true),
@@ -103,7 +110,7 @@ final class Tela extends Base
     {
         $id = (string) ($dados['chave'] ?? '');
         $valor = (string) ($dados['valor'] ?? '');
-        if (!in_array($nome, array('ipv', 'desconto', 'descontoReais', 'valorTotal', 'parcelas', 'mudarEmpresa', 'importar'), true)) {
+        if (!in_array($nome, array('ipv', 'desconto', 'descontoReais', 'valorTotal', 'parcelas', 'mudarEmpresa', 'importar', 'analise', 'cancelar'), true)) {
             return null;
         }
         if (!$this->regras()->pertence($contexto, $id)) {
@@ -117,6 +124,8 @@ final class Tela extends Base
             'parcelas' => Parcelas::gerar($contexto, $id, $dados),
             'mudarEmpresa' => Empresas::mudar($contexto, $id, (string) ($dados['empresa'] ?? '')),
             'importar' => Importar::itens($contexto, $id, (string) ($dados['origem'] ?? '')),
+            'analise' => Liberacao::enviar($contexto, $id),
+            'cancelar' => Cancelamento::cancelar($contexto, $id, (string) ($dados['motivo'] ?? ''), (string) ($dados['observacao'] ?? '')),
         };
     }
 

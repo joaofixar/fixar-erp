@@ -12,8 +12,9 @@ use Fx\Framework\Tela\Parte;
  * as canceladas por motivo (est015GridPrincipalOrcamentosCancelados, 1406-1508) e os produtos
  * cotados da T219 (est015GridPrincipalProdutos, 1664-2088).
  *
- * Ficam de fora, até a escrita migrar: cancelar, excluir, Processar Vencidos, a edição do Grupo na
- * célula e a cor da linha. shortcut: o rodapé soma só as colunas que aparecem; as somas de abertas e
+ * Cancelar é comando da ficha. Ficam de fora: excluir, a edição do Grupo na célula, a cor da linha e
+ * Processar Vencidos, que no legado não faz nada (EST015::EST015ProcessarCotacaoVencida, EST015.php:8244-8248,
+ * "basta personalizá-lo em cada empresa"). shortcut: o rodapé soma só as colunas que aparecem; as somas de abertas e
  * fechadas (grid.php:307-314) e de itens, quantidade e valor comprados nos produtos (1943-1950) são de
  * colunas ocultas, que o rodapé ainda não mostra. Entram quando o rodapé somar coluna oculta.
  */
