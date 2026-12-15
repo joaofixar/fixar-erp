@@ -44,6 +44,7 @@ import { SessaoTerminada } from "./http";
 import { JanelaDoComando, reservarAbaDoComando } from "./JanelaDoComando";
 import { JanelaDoFormulario } from "./JanelaDoFormulario";
 import { JanelaLivre } from "./JanelaLivre";
+import { RegioesDaLinha } from "./RegioesDaLinha";
 import { TelaLivre } from "./TelaLivre";
 
 // aba: a janela abre o registro de outra aba da lista (o número do pedido na lista de orçamentos).
@@ -225,7 +226,7 @@ function FaixaDaLista(props: Props) {
           conteudo: !abertas.includes(aba.id) ? null : aba.rota && props.outraTela ? (
             <TelaMontadaDaFaixa rota={aba.rota} tela={daRota(aba.rota)} janelas={props.janelas} outraTela={props.outraTela} tomarFoco={aba.id === atual} />
           ) : (
-            <ListaDaAba {...props} aba={aba.id} naAba aoEscolherAba={escolher} tomarFoco={aba.id !== "" || props.tomarFoco} />
+            <ListaDaAba {...props} aba={aba.id} naAba ativa={aba.id === atual} aoEscolherAba={escolher} tomarFoco={aba.id !== "" || props.tomarFoco} />
           ),
         }))}
       />
@@ -340,7 +341,7 @@ function mesmoArranjo(um: ArranjoLocal | null, outro: ArranjoLocal): boolean {
   );
 }
 
-function ListaDaAba({ fonte, aba = "", naAba = false, naFaixa = false, faixaDecidida = true, selo, tomarFoco = true, hospede, janelas, aoAbrir, aoEscolher, aoEscolherAba }: Props & { naAba?: boolean; faixaDecidida?: boolean; aoEscolherAba?: (id: string) => void }) {
+function ListaDaAba({ fonte, aba = "", naAba = false, naFaixa = false, faixaDecidida = true, ativa = true, selo, tomarFoco = true, hospede, janelas, aoAbrir, aoEscolher, aoEscolherAba }: Props & { naAba?: boolean; faixaDecidida?: boolean; ativa?: boolean; aoEscolherAba?: (id: string) => void }) {
   const raiz = React.useRef<HTMLDivElement>(null);
   const { lugar, aoFocar, aoDesfocar } = useEscopoDaTela(raiz);
   const formularioDoFiltro = React.useRef<HTMLFormElement>(null);
@@ -527,6 +528,16 @@ function ListaDaAba({ fonte, aba = "", naAba = false, naFaixa = false, faixaDeci
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [registrosPedidos, lista, principal, faixaDecidida]);
 
+  // A bancada (ADR 0049): a linha focada alimenta o inspetor e o painel inferior da aba. Só a
+  // lista visível da tela que o menu abriu os usa; a lupa e a lista de outra tela na faixa, não.
+  const inspeciona = ativa && !naFaixa && !aoEscolher && !!hospede?.regiao && !!fonte.inspetor;
+  const [focada, setFocada] = React.useState("");
+  React.useEffect(() => {
+    if (!inspeciona || !lista) return;
+    // A linha que saiu da página (outro filtro, outra página) dá lugar à primeira.
+    if (!lista.linhas.some((linha) => linha.chave === focada)) setFocada(lista.linhas[0]?.chave ?? "");
+  }, [inspeciona, lista, focada]);
+
   // A janela do PDF abre no clique, antes da espera: o navegador aceita porque a pessoa pediu.
   // A Promise volta ao botão: ele fica pendente e o resto da lista continua usável.
   function exportar(tipo: "csv" | "pdf"): Promise<void> | undefined {
@@ -709,9 +720,16 @@ function ListaDaAba({ fonte, aba = "", naAba = false, naFaixa = false, faixaDeci
     getCoreRowModel: getCoreRowModel(),
   });
 
+  // A bancada (ADR 0049): a seleção soma as colunas de valor na barra de status, como numa planilha.
+  const somaDaSelecao = lista && ativa && !naFaixa && !aoEscolher ? textoDaSoma(lista, marcadas) : "";
+  React.useEffect(() => {
+    if (!hospede?.status) return;
+    hospede.status(somaDaSelecao);
+  }, [hospede, somaDaSelecao]);
+  React.useEffect(() => () => hospede?.status?.(""), [hospede]);
   if (!lista || !vigente) {
     return (
-      <div data-fx-react="" aria-busy={carregando} className={"tw:flex tw:h-full tw:flex-col tw:gap-2 tw:bg-paper " + (naAba ? "tw:pb-1" : "tw:p-3")}>
+      <div data-fx-react="" aria-busy={carregando} className={"tw:flex tw:h-full tw:flex-col tw:gap-1.5 tw:bg-paper " + (naAba ? "tw:pb-1" : "tw:p-2")}>
         {falha ? (
           <>
             <Aviso tom="erro">{falha}</Aviso>
@@ -830,7 +848,7 @@ function ListaDaAba({ fonte, aba = "", naAba = false, naFaixa = false, faixaDeci
         role="region"
         onFocus={aoFocar}
         onBlur={aoDesfocar}
-        className={"tw:relative tw:flex tw:h-full tw:min-h-0 tw:flex-col tw:gap-2 tw:bg-paper " + (naAba ? "tw:pb-1" : "tw:p-3")}
+        className={"tw:relative tw:flex tw:h-full tw:min-h-0 tw:flex-col tw:gap-1.5 tw:bg-paper " + (naAba ? "tw:pb-1" : "tw:p-2")}
       >
         <Barra ladoDireito={selo && <span className="tw:rounded-sm tw:bg-accent-soft tw:px-1.5 tw:text-cromado-rotulo tw:text-accent">{selo}</span>}>
           {lista.semIncluir !== true && (
@@ -966,7 +984,20 @@ function ListaDaAba({ fonte, aba = "", naAba = false, naFaixa = false, faixaDeci
           aoMarcar={marca ? marcar : undefined}
           aoSoltar={(id, indice) => aplicar(soltarColuna(vigente, id, indice))}
           vazio={vazioDaLista(lista.pedeFiltro, filtrado, limpar)}
+          aoFocarLinha={inspeciona ? (linha) => setFocada(linha.chave) : undefined}
+          focada={inspeciona ? focada : undefined}
         />
+        {inspeciona && (
+          <RegioesDaLinha
+            fonte={fonte}
+            hospede={hospede}
+            lista={lista}
+            aba={aba}
+            chave={focada}
+            ordem={lista.linhas.map((linha) => linha.chave)}
+            aoAbrir={abrir}
+          />
+        )}
         </div>
 
         <div className="tw:flex tw:min-h-(--fx-campo) tw:shrink-0 tw:items-center tw:justify-between tw:gap-3">
@@ -1038,3 +1069,29 @@ function ListaDaAba({ fonte, aba = "", naAba = false, naFaixa = false, faixaDeci
 }
 
 registrarListaDaBusca(({ fonte, aoEscolher }) => <TelaDeLista fonte={fonte} tomarFoco aoEscolher={aoEscolher} />);
+
+// "1.234,50" ou "1234.50" => 1234.5. O que não é número fica de fora da soma.
+function numeroDaCelula(texto: string): number {
+  const limpo = texto.trim().replace(/\s|R\$/g, "");
+  const numero = Number(limpo.includes(",") ? limpo.replace(/\./g, "").replace(",", ".") : limpo);
+  return Number.isFinite(numero) ? numero : 0;
+}
+
+function casasDaCelula(texto: string): number {
+  const separador = texto.includes(",") ? "," : ".";
+  const decimais = texto.includes(separador) ? texto.slice(texto.lastIndexOf(separador) + 1) : "";
+  return /^\d+$/.test(decimais) ? decimais.length : 0;
+}
+
+// "3 marcadas · Total 1.234,50 · Saldo 100,00": só as colunas que a lista soma no rodapé.
+export function textoDaSoma(lista: Lista, marcadas: ReadonlySet<string>): string {
+  const linhas = lista.linhas.filter((linha) => marcadas.has(linha.chave));
+  if (linhas.length === 0) return "";
+  const somas = lista.colunas.flatMap((coluna, indice) => {
+    if (coluna.total === undefined) return [];
+    const casas = Math.max(0, ...linhas.map((linha) => casasDaCelula(linha.celulas[indice] ?? "")));
+    const soma = linhas.reduce((total, linha) => total + numeroDaCelula(linha.celulas[indice] ?? ""), 0);
+    return [coluna.rotulo + " " + soma.toLocaleString("pt-BR", { minimumFractionDigits: casas, maximumFractionDigits: casas })];
+  });
+  return [linhas.length + (linhas.length === 1 ? " marcada" : " marcadas"), ...somas].join(" · ");
+}

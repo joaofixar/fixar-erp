@@ -21577,6 +21577,64 @@ function assignProp(target, prop, value) {
     configurable: true
   });
 }
+function rawShape(def) {
+  const desc = Object.getOwnPropertyDescriptor(def, "shape");
+  return desc?.get ? desc.get.raw : desc?.value;
+}
+function sourceShape(schema) {
+  return rawShape(schema._zod.def) ?? schema._zod.def.shape;
+}
+function deferProp(target, key, getter) {
+  Object.defineProperty(target, key, {
+    get() {
+      const value = getter();
+      assignProp(this, key, value);
+      return value;
+    },
+    enumerable: true,
+    configurable: true
+  });
+}
+function putProp(target, key, value) {
+  if (key in target)
+    assignProp(target, key, value);
+  else
+    target[key] = value;
+}
+function mirrorShape(target, source, keys, wrap) {
+  const raw = sourceShape(source);
+  for (const key of keys) {
+    const desc = Object.getOwnPropertyDescriptor(raw, key);
+    if (!desc.enumerable)
+      continue;
+    if (desc.get) {
+      deferProp(target, key, () => {
+        const value = source._zod.def.shape[key];
+        return wrap ? wrap(value, key) : value;
+      });
+    } else
+      putProp(target, key, wrap ? wrap(desc.value, key) : desc.value);
+  }
+}
+function mirrorProps(target, source) {
+  for (const key of Reflect.ownKeys(source)) {
+    const desc = Object.getOwnPropertyDescriptor(source, key);
+    if (!desc.enumerable)
+      continue;
+    if (desc.get)
+      deferProp(target, key, () => source[key]);
+    else
+      putProp(target, key, desc.value);
+  }
+}
+function mergeDefs(...defs) {
+  const mergedDescriptors = {};
+  for (const def of defs) {
+    const descriptors = Object.getOwnPropertyDescriptors(def);
+    Object.assign(mergedDescriptors, descriptors);
+  }
+  return Object.defineProperties({}, mergedDescriptors);
+}
 var captureStackTrace = "captureStackTrace" in Error ? Error.captureStackTrace : (..._args) => {
 };
 function isObject(data) {
@@ -21636,6 +21694,28 @@ var NUMBER_FORMAT_RANGES = /* @__PURE__ */ (() => ({
   float32: [-34028234663852886e22, 34028234663852886e22],
   float64: [-Number.MAX_VALUE, Number.MAX_VALUE]
 }))();
+function extend(schema, shape) {
+  if (!isPlainObject2(shape)) {
+    throw new Error("Invalid input to extend: expected a plain object");
+  }
+  const checks = schema._zod.def.checks;
+  const hasChecks = checks && checks.length > 0;
+  if (hasChecks) {
+    const existingShape = sourceShape(schema);
+    for (const key of Reflect.ownKeys(shape)) {
+      if (Object.getOwnPropertyDescriptor(existingShape, key) !== void 0) {
+        throw new Error("Cannot overwrite keys on object schemas containing refinements. Use `.safeExtend()` instead.");
+      }
+    }
+  }
+  return clone(schema, mergeDefs(schema._zod.def, { shape: extended(schema, shape) }));
+}
+function extended(schema, shape) {
+  const newShape = {};
+  mirrorShape(newShape, schema, Reflect.ownKeys(sourceShape(schema)));
+  mirrorProps(newShape, shape);
+  return newShape;
+}
 function aborted(x, startIndex = 0) {
   if (x.aborted === true)
     return true;
@@ -23076,6 +23156,10 @@ function object(shape, params) {
   };
   return new ZodMiniObject(def);
 }
+// @__NO_SIDE_EFFECTS__
+function extend2(schema, shape) {
+  return extend(schema, shape);
+}
 var ZodMiniUnion = /* @__PURE__ */ $constructor("ZodMiniUnion", (inst, def) => {
   $ZodUnion.init(inst, def);
   ZodMiniType.init(inst, def);
@@ -23349,6 +23433,13 @@ var Lista = object({
   // A lista só consulta com filtro. Sem ele, as linhas vêm vazias e o vazio é sempre o mesmo.
   pedeFiltro: optional(boolean2())
 });
+var FilhaDoRegistro = object({
+  id: string2(),
+  rotulo: string2(),
+  rota: string2(),
+  habilitada: boolean2(),
+  edicao: _enum(["janela", "aoLado"])
+});
 var Formulario = object({
   // Vazia na inclusão.
   chave: string2(),
@@ -23362,17 +23453,12 @@ var Formulario = object({
   // tela inteira (lista, form/, comando/...), já recortada pelo registro. Na inclusão vêm
   // desabilitadas e sem rota: só existem depois de gravar. edicao: 'janela' abre o registro filho
   // numa janela; 'aoLado' põe o formulário ao lado da lista e o esvazia depois de gravar (itens).
-  filhas: optional(
-    array(
-      object({
-        id: string2(),
-        rotulo: string2(),
-        rota: string2(),
-        habilitada: boolean2(),
-        edicao: _enum(["janela", "aoLado"])
-      })
-    )
-  )
+  filhas: optional(array(FilhaDoRegistro))
+});
+var Inspetor = object({
+  chave: string2(),
+  cabecalho: optional(Cabecalho),
+  filhas: optional(array(extend2(FilhaDoRegistro, { total: optional(number2()) })))
 });
 var Gravacao = union([
   // atualizarPai: gravou ou excluiu numa lista filha, e o pai mudou com isso (os totais do
@@ -23415,7 +23501,8 @@ var Calculo = object({
 var Opcoes = object({ opcoes: array(Opcao) });
 var GUARDADO = {
   lista: (fonte) => [fonte.id, "lista"],
-  formulario: (fonte, chave) => [fonte.id, "formulario", chave]
+  formulario: (fonte, chave) => [fonte.id, "formulario", chave],
+  inspetor: (fonte, aba, chave) => [fonte.id, "inspetor", aba, chave]
 };
 function mensagemDe(erro) {
   return erro instanceof Error ? erro.message : String(erro);
@@ -23658,6 +23745,7 @@ export {
   GravacaoDoArranjo,
   Lista,
   Formulario,
+  Inspetor,
   Gravacao,
   CelulaGravada,
   Conferencia,

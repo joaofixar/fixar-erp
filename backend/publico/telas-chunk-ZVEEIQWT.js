@@ -8,6 +8,7 @@ import {
   GUARDADO,
   Gravacao,
   GravacaoDoArranjo,
+  Inspetor,
   Lista,
   Opcoes,
   cx,
@@ -18,7 +19,7 @@ import {
   useMutation,
   useQuery,
   useQueryClient
-} from "./telas-chunk-5IPPQE2Z.js";
+} from "./telas-chunk-X6PCXOIV.js";
 import {
   __toESM
 } from "./telas-chunk-4KS7FWJK.js";
@@ -146,6 +147,7 @@ function fonteHttp(rota) {
       return pedir(GravacaoDoArranjo, rota + (aba ? "lista/" + encodeURIComponent(aba) + "/" : ""), corpo);
     },
     formulario: (chave) => pedir(Formulario, rota + "form/" + consulta(chave ? { acaoId: chave } : {})),
+    inspetor: (chave, aba) => pedir(Inspetor, rota + "inspetor/" + encodeURIComponent(chave) + "/" + consulta(aba ? { aba } : {})),
     gravar(chave, dados) {
       const corpo = emTexto(dados);
       if (chave) corpo.set("acaoId", chave);

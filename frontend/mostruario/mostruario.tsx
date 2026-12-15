@@ -487,6 +487,40 @@ function ListaComFicha({ fonte, tomarFoco }: { fonte: Fonte; tomarFoco: boolean 
   );
 }
 
+// A lista na bancada (ADR 0049): o inspetor à direita e o painel inferior seguem a linha
+// focada, e a soma da seleção vai para a barra de status. Com ?tela=bancada.
+function ListaNaBancada({ fonte }: { fonte: Fonte }) {
+  const [ficha, setFicha] = React.useState<string | null>(null);
+  const [status, setStatus] = React.useState("");
+  const inspetor = React.useRef<HTMLDivElement>(null);
+  const painel = React.useRef<HTMLDivElement>(null);
+  const hospede = React.useMemo<Hospede>(
+    () => ({
+      abrirFicha: (chave) => setFicha(chave),
+      identificar: () => {},
+      fechar: () => setFicha(null),
+      aoRetomar: () => () => {},
+      aoPedirFechamento: () => () => {},
+      marcarAlterada: () => {},
+      regiao: (qual) => (qual === "inspetor" ? inspetor.current : painel.current),
+      status: setStatus,
+    }),
+    [],
+  );
+  return (
+    <div data-fx-react="" className="tw:flex tw:h-screen tw:flex-col">
+      <div className="tw:flex tw:min-h-0 tw:flex-1">
+        <div className="tw:min-w-0 tw:flex-1">
+          {ficha !== null ? <Ficha key={ficha} fonte={fonte} chave={ficha} hospede={hospede} /> : <TelaDeLista fonte={fonte} selo="Dados de exemplo" hospede={hospede} />}
+        </div>
+        <aside ref={inspetor} data-fx-regiao="inspetor" className="tw:flex tw:w-72 tw:flex-col tw:border-0 tw:border-l tw:border-solid tw:border-divisa" />
+      </div>
+      <div ref={painel} data-fx-regiao="painel" className="tw:flex tw:h-56 tw:flex-col tw:border-0 tw:border-t tw:border-solid tw:border-divisa" />
+      <footer data-fx-status-da-tela="" className="tw:h-6 tw:px-2 tw:text-cromado-rotulo">{status}</footer>
+    </div>
+  );
+}
+
 function Lupas() {
   const fornecedores = React.useMemo(() => fornecedoresDaLupa(), []);
   const fonte = React.useMemo<Fonte>(
@@ -728,7 +762,7 @@ function TelaInteira({ qual }: { qual: string }) {
     if (qual === "consulta") return itens();
     if (qual === "edicao") return itens({ podeIncluir: true });
     if (qual === "fora") return fora();
-    if (qual === "clientes") return clientes();
+    if (qual === "clientes" || qual === "bancada") return clientes();
     if (qual === "auditoria" || qual === "livre-sem-desenho") return auditoria();
     if (qual === "crm") return crm();
     if (qual === "analise") return analiseDeOrcamento();
@@ -749,6 +783,7 @@ function TelaInteira({ qual }: { qual: string }) {
       </div>
     );
   }
+  if (qual === "bancada") return <ListaNaBancada fonte={fonte} />;
   if (qual === "usuario") return <JanelaDoUsuarioDeExemplo fonte={fonte} />;
   // A janela do título do financeiro, com o título de exemplo.
   if (qual === "titulo") return <div data-fx-react="" className="tw:h-screen"><JanelaDoTitulo fonte={fonte} chave="177891" aba="" aoFechar={() => {}} /></div>;

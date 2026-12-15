@@ -115,11 +115,24 @@ final class Sql
         return '';
     }
 
-    /** A coluna soma no rodapé: colunaTotal true ou 'S', como no legado. */
+    /**
+     * A coluna soma no rodapé. colunaTotal true ou 'S' soma, como no legado; false ou 'N' não.
+     * Sem dizer, soma a coluna de valor (ADR 0049): número com casas decimais, que não chega já
+     * formatada pelo banco (FORMAT). Percentual e alíquota, que não têm tipo número, ficam de fora.
+     */
     public static function totaliza(array $coluna): bool
     {
-        $total = $coluna['colunaTotal'] ?? false;
-        return self::doSelect($coluna) && ($total === true || $total === 'S');
+        if (!self::doSelect($coluna)) {
+            return false;
+        }
+        $total = $coluna['colunaTotal'] ?? null;
+        if ($total !== null) {
+            return $total === true || $total === 'S';
+        }
+        return ($coluna['tipo'] ?? '') === 'numero'
+            && isset($coluna['colunaCasasDecimais'])
+            && (int) $coluna['colunaCasasDecimais'] > 0
+            && stripos(self::expressao($coluna), 'FORMAT(') === false;
     }
 
     /**

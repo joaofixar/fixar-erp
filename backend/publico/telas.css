@@ -269,6 +269,9 @@
   .tw\:mt-\[0\.15em\] {
     margin-top: 0.15em;
   }
+  .tw\:mt-auto {
+    margin-top: auto;
+  }
   .tw\:mr-0\.5 {
     margin-right: calc(var(--tw-spacing) * 0.5);
   }
@@ -607,6 +610,9 @@
   .tw\:grid-cols-\[minmax\(0\,1fr\)_minmax\(0\,1fr\)\] {
     grid-template-columns: minmax(0,1fr) minmax(0,1fr);
   }
+  .tw\:grid-cols-\[minmax\(0\,2fr\)_minmax\(0\,3fr\)\] {
+    grid-template-columns: minmax(0,2fr) minmax(0,3fr);
+  }
   .tw\:flex-col {
     flex-direction: column;
   }
@@ -752,6 +758,9 @@
   .tw\:border-danger-line {
     border-color: var(--tw-color-danger-line);
   }
+  .tw\:border-divisa {
+    border-color: var(--tw-color-divisa);
+  }
   .tw\:border-grid-line {
     border-color: var(--tw-color-grid-line);
   }
@@ -820,6 +829,9 @@
   }
   .tw\:bg-readonly {
     background-color: var(--tw-color-readonly);
+  }
+  .tw\:bg-selecao {
+    background-color: var(--tw-color-selecao);
   }
   .tw\:bg-side {
     background-color: var(--tw-color-side);

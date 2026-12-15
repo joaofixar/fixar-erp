@@ -9,7 +9,7 @@ import {
   require_jsx_runtime,
   require_react,
   require_react_dom
-} from "./telas-chunk-5IPPQE2Z.js";
+} from "./telas-chunk-X6PCXOIV.js";
 import {
   isRTL
 } from "./telas-chunk-PTGA4RXY.js";
@@ -250,7 +250,7 @@ function createGridFocus(context, options) {
 // src/desktop/componentes/grade-primitivo.ts
 var grade = definePrimitive({
   name: "grade",
-  options: { linhas: "number", colunas: "number", porPagina: "number", onAbrir: "callback", onMarcar: "callback", onMarcarCelula: "callback", editavel: "callback", onEditar: "callback" },
+  options: { linhas: "number", colunas: "number", porPagina: "number", onAbrir: "callback", onMarcar: "callback", onMarcarCelula: "callback", focaNoClique: "boolean", editavel: "callback", onEditar: "callback" },
   state: (_opcoes) => ({ ativa: null }),
   api: (context) => {
     const foco = createGridFocus(context, {
@@ -268,6 +268,7 @@ var grade = definePrimitive({
     return {
       foco,
       abrir: (linha) => context.options().onAbrir?.(linha),
+      focaNoClique: () => context.options().focaNoClique === true,
       // false: a grade não marca linhas, e o Espaço segue o caminho dele.
       marcar: (linha) => {
         const marcar = context.options().onMarcar;
@@ -303,7 +304,7 @@ var grade = definePrimitive({
         "data-ativa": api.foco.isActive(state, props) ? "" : void 0
       }),
       press: ({ api, props }) => {
-        if (!api.editavel(props.col) && !api.marcarCelula(props.row, props.col)) api.abrir(props.row);
+        if (!api.editavel(props.col) && !api.marcarCelula(props.row, props.col) && !api.focaNoClique()) api.abrir(props.row);
       },
       on: {
         keydown: (evento, { api, props }) => {
@@ -319,6 +320,7 @@ var grade = definePrimitive({
         },
         dblclick: (_evento, { api, props }) => {
           if (api.editavel(props.col)) api.editar(props.row, props.col);
+          else if (api.focaNoClique()) api.abrir(props.row);
         },
         pointerdown: (evento, { api, props }) => {
           api.foco.focus(props, { reason: "item-press", event: evento });
@@ -998,7 +1000,9 @@ function Grade({
   destacadas,
   vazio,
   controle,
-  aoSoltar
+  aoSoltar,
+  aoFocarLinha,
+  focada
 }) {
   const prefixo = React.useId();
   const rolagem = React.useRef(null);
@@ -1080,6 +1084,7 @@ function Grade({
             linhas: linhas.length,
             colunas: colunas.length,
             porPagina: salto,
+            focaNoClique: aoFocarLinha !== void 0,
             onAbrir: (indice) => {
               const linha = linhas[indice];
               if (linha) aoAbrir?.(linha);
@@ -1183,108 +1188,121 @@ function Grade({
                   );
                 })
               ] }) }),
-              /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("tbody", { children: linhas.map((linha, indice) => /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)(
-                Linha,
+              /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
+                "tbody",
                 {
-                  id: prefixo + "l:" + chaves[indice],
-                  "aria-rowindex": primeira + indice + 2,
-                  "aria-selected": marca ? marcadas?.has(linha.chave) === true : void 0,
-                  "data-fx-destaque": destacadas?.has(linha.chave) ? "" : void 0,
-                  "data-fx-apagada": linha.apagada ? "" : void 0,
-                  className: cx(
-                    "tw:group tw:aria-selected:bg-accent-soft",
-                    destacadas?.has(linha.chave) && "tw:bg-success/15",
-                    linha.apagada && "tw:text-muted",
-                    // A linha que abre ao clicar mostra a mão, inclusive sobre o texto.
-                    aoAbrir && "tw:cursor-pointer"
-                  ),
-                  children: [
-                    marca && /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
-                      "td",
-                      {
-                        className: cx(
-                          "tw:w-px tw:border-b tw:border-grid-line tw:p-(--fx-celula) tw:group-hover:bg-hover",
-                          temCongelada && "tw:sticky tw:left-0 tw:z-1 tw:bg-paper tw:group-aria-selected:bg-accent-soft"
-                        ),
-                        children: /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
-                          Caixa,
+                  onFocus: aoFocarLinha ? (evento) => {
+                    const indice = Number(evento.target.closest("[data-fx-linha]")?.getAttribute("data-fx-linha"));
+                    const linha = Number.isInteger(indice) ? linhas[indice] : void 0;
+                    if (linha) aoFocarLinha(linha);
+                  } : void 0,
+                  children: linhas.map((linha, indice) => /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)(
+                    Linha,
+                    {
+                      id: prefixo + "l:" + chaves[indice],
+                      "aria-rowindex": primeira + indice + 2,
+                      "aria-selected": marca ? marcadas?.has(linha.chave) === true : void 0,
+                      "data-fx-destaque": destacadas?.has(linha.chave) ? "" : void 0,
+                      "data-fx-apagada": linha.apagada ? "" : void 0,
+                      "data-fx-linha": indice,
+                      "data-fx-focada": focada !== void 0 && focada === linha.chave ? "" : void 0,
+                      className: cx(
+                        "tw:group tw:aria-selected:bg-accent-soft",
+                        focada !== void 0 && focada === linha.chave && "tw:bg-selecao",
+                        destacadas?.has(linha.chave) && "tw:bg-success/15",
+                        linha.apagada && "tw:text-muted",
+                        // A linha que abre ao clicar mostra a mão, inclusive sobre o texto.
+                        aoAbrir && "tw:cursor-pointer"
+                      ),
+                      children: [
+                        marca && /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
+                          "td",
                           {
-                            marcada: marcadas?.has(linha.chave) === true,
-                            rotulo: "Marcar a linha " + (linha.celulas[0] ?? linha.chave),
-                            aoMudar: () => aoMarcar([linha.chave], !marcadas?.has(linha.chave))
-                          }
-                        )
-                      }
-                    ),
-                    colunas.map((coluna, posicao) => {
-                      const px = larguraDe(coluna);
-                      const id = prefixo + "c:" + linha.chave + ":" + posicao;
-                      const emEdicao = coluna.editor && editando?.chave === linha.chave && editando.coluna === coluna.id;
-                      return /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
-                        Celula,
-                        {
-                          id,
-                          row: indice,
-                          col: posicao,
-                          style: estiloDaColuna(
-                            px,
-                            coluna.congelada ? marcaPx : void 0
-                          ),
-                          className: cx(
-                            "tw:border-b tw:border-grid-line tw:p-(--fx-celula) tw:outline-none tw:group-hover:bg-hover",
-                            "tw:focus-visible:bg-selected-cell tw:focus-visible:shadow-celula",
-                            ALINHAR[coluna.alinhar ?? "esquerda"],
-                            coluna.apagarZero && (numeroDaCelula(linha.celulas[posicao] ?? "") ?? 1) <= 0 && "tw:text-muted",
-                            coluna.vence && dataVencida(linha.celulas[posicao] ?? "") && "tw:font-medium tw:text-danger",
-                            coluna.estreita && px === void 0 && "tw:whitespace-nowrap",
-                            temLargura && px === void 0 && !coluna.estreita && "tw:w-full",
-                            px !== void 0 && "tw:overflow-hidden",
-                            coluna.congelada && "tw:sticky tw:z-1 tw:border-r tw:border-line tw:bg-paper tw:group-aria-selected:bg-accent-soft"
-                          ),
-                          children: emEdicao ? /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
-                            EditorDaCelula,
-                            {
-                              sair: () => {
-                                setEditando(null);
-                                document.getElementById(id)?.focus();
-                              },
-                              children: (sair) => coluna.editor?.(linha, sair)
-                            }
-                          ) : coluna.marcacao ? (
-                            // Quem marca é a célula (clique ou Espaço, no grade-primitivo): a caixa só mostra.
-                            /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { className: "tw:pointer-events-none tw:inline-block tw:align-middle", children: /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
+                            className: cx(
+                              "tw:w-px tw:border-b tw:border-grid-line tw:p-(--fx-celula) tw:group-hover:bg-hover",
+                              temCongelada && "tw:sticky tw:left-0 tw:z-1 tw:bg-paper tw:group-aria-selected:bg-accent-soft"
+                            ),
+                            children: /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
                               Caixa,
                               {
-                                marcada: coluna.marcacao.pendentes.get(linha.chave) ?? linha.celulas[posicao] === "S",
-                                ocupada: coluna.marcacao.pendentes.has(linha.chave),
-                                rotulo: coluna.rotulo + ": " + (linha.celulas[0] ?? linha.chave),
-                                aoMudar: () => void 0
+                                marcada: marcadas?.has(linha.chave) === true,
+                                rotulo: "Marcar a linha " + (linha.celulas[0] ?? linha.chave),
+                                aoMudar: () => aoMarcar([linha.chave], !marcadas?.has(linha.chave))
                               }
-                            ) })
-                          ) : coluna.tons && tomDoTexto(coluna.tons, linha.celulas[posicao] ?? "") ? /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
-                            EtiquetaDeStatus,
+                            )
+                          }
+                        ),
+                        colunas.map((coluna, posicao) => {
+                          const px = larguraDe(coluna);
+                          const id = prefixo + "c:" + linha.chave + ":" + posicao;
+                          const emEdicao = coluna.editor && editando?.chave === linha.chave && editando.coluna === coluna.id;
+                          return /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
+                            Celula,
                             {
-                              tom: tomDoTexto(
-                                coluna.tons,
-                                linha.celulas[posicao] ?? ""
-                              ) ?? "neutro",
-                              children: linha.celulas[posicao]
-                            }
-                          ) : coluna.aoAbrirNumero && (linha.celulas[posicao] ?? "") !== "" ? /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
-                            ComNumerosEmLink,
-                            {
-                              texto: linha.celulas[posicao] ?? "",
-                              aoAbrir: coluna.aoAbrirNumero
-                            }
-                          ) : linha.celulas[posicao] ?? ""
-                        },
-                        coluna.id
-                      );
-                    })
-                  ]
-                },
-                chaves[indice]
-              )) }),
+                              id,
+                              row: indice,
+                              col: posicao,
+                              style: estiloDaColuna(
+                                px,
+                                coluna.congelada ? marcaPx : void 0
+                              ),
+                              className: cx(
+                                "tw:border-b tw:border-grid-line tw:p-(--fx-celula) tw:outline-none tw:group-hover:bg-hover",
+                                "tw:focus-visible:bg-selected-cell tw:focus-visible:shadow-celula",
+                                ALINHAR[coluna.alinhar ?? "esquerda"],
+                                coluna.apagarZero && (numeroDaCelula(linha.celulas[posicao] ?? "") ?? 1) <= 0 && "tw:text-muted",
+                                coluna.vence && dataVencida(linha.celulas[posicao] ?? "") && "tw:font-medium tw:text-danger",
+                                coluna.estreita && px === void 0 && "tw:whitespace-nowrap",
+                                temLargura && px === void 0 && !coluna.estreita && "tw:w-full",
+                                px !== void 0 && "tw:overflow-hidden",
+                                coluna.congelada && "tw:sticky tw:z-1 tw:border-r tw:border-line tw:bg-paper tw:group-aria-selected:bg-accent-soft"
+                              ),
+                              children: emEdicao ? /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
+                                EditorDaCelula,
+                                {
+                                  sair: () => {
+                                    setEditando(null);
+                                    document.getElementById(id)?.focus();
+                                  },
+                                  children: (sair) => coluna.editor?.(linha, sair)
+                                }
+                              ) : coluna.marcacao ? (
+                                // Quem marca é a célula (clique ou Espaço, no grade-primitivo): a caixa só mostra.
+                                /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { className: "tw:pointer-events-none tw:inline-block tw:align-middle", children: /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
+                                  Caixa,
+                                  {
+                                    marcada: coluna.marcacao.pendentes.get(linha.chave) ?? linha.celulas[posicao] === "S",
+                                    ocupada: coluna.marcacao.pendentes.has(linha.chave),
+                                    rotulo: coluna.rotulo + ": " + (linha.celulas[0] ?? linha.chave),
+                                    aoMudar: () => void 0
+                                  }
+                                ) })
+                              ) : coluna.tons && tomDoTexto(coluna.tons, linha.celulas[posicao] ?? "") ? /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
+                                EtiquetaDeStatus,
+                                {
+                                  tom: tomDoTexto(
+                                    coluna.tons,
+                                    linha.celulas[posicao] ?? ""
+                                  ) ?? "neutro",
+                                  children: linha.celulas[posicao]
+                                }
+                              ) : coluna.aoAbrirNumero && (linha.celulas[posicao] ?? "") !== "" ? /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
+                                ComNumerosEmLink,
+                                {
+                                  texto: linha.celulas[posicao] ?? "",
+                                  aoAbrir: coluna.aoAbrirNumero
+                                }
+                              ) : linha.celulas[posicao] ?? ""
+                            },
+                            coluna.id
+                          );
+                        })
+                      ]
+                    },
+                    chaves[indice]
+                  ))
+                }
+              ),
               temTotal && /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("tfoot", { children: /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("tr", { children: [
                 marca && /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
                   "td",

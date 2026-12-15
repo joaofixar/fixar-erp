@@ -235,6 +235,16 @@ export const Lista = z.object({
 });
 export type Lista = z.infer<typeof Lista>;
 
+// Uma lista de outra tela presa ao registro (Contatos do cliente). A rota responde como uma
+// tela inteira (lista, form/, comando/...), já recortada pelo registro.
+export const FilhaDoRegistro = z.object({
+  id: z.string(),
+  rotulo: z.string(),
+  rota: z.string(),
+  habilitada: z.boolean(),
+  edicao: z.enum(["janela", "aoLado"]),
+});
+
 export const Formulario = z.object({
   // Vazia na inclusão.
   chave: z.string(),
@@ -248,19 +258,19 @@ export const Formulario = z.object({
   // tela inteira (lista, form/, comando/...), já recortada pelo registro. Na inclusão vêm
   // desabilitadas e sem rota: só existem depois de gravar. edicao: 'janela' abre o registro filho
   // numa janela; 'aoLado' põe o formulário ao lado da lista e o esvazia depois de gravar (itens).
-  filhas: z.optional(
-    z.array(
-      z.object({
-        id: z.string(),
-        rotulo: z.string(),
-        rota: z.string(),
-        habilitada: z.boolean(),
-        edicao: z.enum(["janela", "aoLado"]),
-      }),
-    ),
-  ),
+  filhas: z.optional(z.array(FilhaDoRegistro)),
 });
 export type Formulario = z.infer<typeof Formulario>;
+
+// O que o inspetor da bancada mostra da linha focada (GET inspetor/{chave}/, ADR 0049): o
+// cabeçalho da tela e as listas filhas com a quantidade de linhas. As células da linha a lista
+// já tem; isto é o que só o servidor sabe.
+export const Inspetor = z.object({
+  chave: z.string(),
+  cabecalho: z.optional(Cabecalho),
+  filhas: z.optional(z.array(z.extend(FilhaDoRegistro, { total: z.optional(z.number()) }))),
+});
+export type Inspetor = z.infer<typeof Inspetor>;
 
 export const Gravacao = z.union([
   // atualizarPai: gravou ou excluiu numa lista filha, e o pai mudou com isso (os totais do
@@ -351,6 +361,8 @@ export type Fonte = {
   marcar?(chave: string, valor: "S" | "N"): Promise<CelulaGravada>;
   // Grava uma célula editável da linha {chave}; campo é o id da coluna. Sem isto, a célula não se edita.
   celula?(chave: string, campo: string, valor: string, aba?: string): Promise<CelulaGravada>;
+  // O inspetor da bancada para o registro {chave} da lista {aba} (ADR 0049).
+  inspetor?(chave: string, aba?: string): Promise<Inspetor>;
 };
 
 // Onde o que está guardado de uma tela mora (react-query). Gravar um registro invalida a
@@ -358,6 +370,7 @@ export type Fonte = {
 export const GUARDADO = {
   lista: (fonte: Fonte) => [fonte.id, "lista"] as const,
   formulario: (fonte: Fonte, chave: string) => [fonte.id, "formulario", chave] as const,
+  inspetor: (fonte: Fonte, aba: string, chave: string) => [fonte.id, "inspetor", aba, chave] as const,
 };
 
 export function mensagemDe(erro: unknown): string {

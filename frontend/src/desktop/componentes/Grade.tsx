@@ -264,6 +264,10 @@ type Props = {
   controle?: React.Ref<ControleDaGrade>;
   // Soltar o título no índice visível. Sem isto, o rótulo não arrasta.
   aoSoltar?: (id: string, indice: number) => void;
+  // O foco entrou numa célula desta linha (a bancada liga o inspetor a ela, ADR 0049).
+  aoFocarLinha?: (linha: LinhaDaGrade) => void;
+  // A linha que o inspetor mostra: fica marcada mesmo com o foco fora da grade.
+  focada?: string;
 };
 
 const ALINHAR: Record<Alinhamento, string> = {
@@ -921,6 +925,8 @@ export function Grade({
   vazio,
   controle,
   aoSoltar,
+  aoFocarLinha,
+  focada,
 }: Props) {
   const prefixo = React.useId();
   const rolagem = React.useRef<HTMLDivElement>(null);
@@ -1015,6 +1021,7 @@ export function Grade({
         linhas={linhas.length}
         colunas={colunas.length}
         porPagina={salto}
+        focaNoClique={aoFocarLinha !== undefined}
         onAbrir={(indice) => {
           const linha = linhas[indice];
           if (linha) aoAbrir?.(linha);
@@ -1136,7 +1143,17 @@ export function Grade({
             })}
           </Linha>
         </thead>
-        <tbody>
+        <tbody
+          onFocus={
+            aoFocarLinha
+              ? (evento) => {
+                  const indice = Number((evento.target as HTMLElement).closest("[data-fx-linha]")?.getAttribute("data-fx-linha"));
+                  const linha = Number.isInteger(indice) ? linhas[indice] : undefined;
+                  if (linha) aoFocarLinha(linha);
+                }
+              : undefined
+          }
+        >
           {linhas.map((linha, indice) => (
             <Linha
               key={chaves[indice]}
@@ -1147,8 +1164,11 @@ export function Grade({
               }
               data-fx-destaque={destacadas?.has(linha.chave) ? "" : undefined}
               data-fx-apagada={linha.apagada ? "" : undefined}
+              data-fx-linha={indice}
+              data-fx-focada={focada !== undefined && focada === linha.chave ? "" : undefined}
               className={cx(
                 "tw:group tw:aria-selected:bg-accent-soft",
+                focada !== undefined && focada === linha.chave && "tw:bg-selecao",
                 destacadas?.has(linha.chave) && "tw:bg-success/15",
                 linha.apagada && "tw:text-muted",
                 // A linha que abre ao clicar mostra a mão, inclusive sobre o texto.

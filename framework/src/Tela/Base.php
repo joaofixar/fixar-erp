@@ -134,6 +134,17 @@ abstract class Base
     }
 
     /**
+     * O que o inspetor da bancada mostra do registro $chave da lista $aba (ADR 0049), quando a tela
+     * quer mais do que o padrão (o cabeçalho com os valores do formulário e as filhas). O formato é
+     * o do cabeçalho: array('cabecalho' => array('titulo', 'resumo', 'selos')). null = o padrão.
+     * O registro já foi conferido (Base::registroDoNumero).
+     */
+    public function inspetor(Contexto $contexto, string $chave, string $aba): ?array
+    {
+        return null;
+    }
+
+    /**
      * Como a edição abre no desktop novo: 'janela' sobre a lista, 'ficha' em aba própria, ou
      * 'livre', a janela sobre a lista com desenho próprio (a janela livre de docs/adr/0019):
      * o corpo vem de frontend/src/desktop/livres/{modulo}/{tela}.tsx, registrado pela rota,
