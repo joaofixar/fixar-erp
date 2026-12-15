@@ -93,6 +93,8 @@ final class Tela extends Base
             array('nome' => 'importar', 'rotulo' => 'Importar itens', 'campos' => array(
                 array('id' => 'origem', 'rotulo' => 'Cotação de origem', 'tipo' => 'texto', 'obrigatorio' => true),
             )),
+            // Imprimir (content.php:343-370): o PDF da cotação, entregue uma vez.
+            array('nome' => 'imprimir', 'rotulo' => 'Imprimir', 'arquivo' => true),
             // Enviar para análise (content.php:290): vai para a lista de análise (est/cotacoesanalise).
             array('nome' => 'analise', 'rotulo' => 'Enviar para análise'),
             // Cancelar com motivo (grid_func-callback.php:35-50, form.php:3300-3360).
@@ -111,7 +113,7 @@ final class Tela extends Base
     {
         $id = (string) ($dados['chave'] ?? '');
         $valor = (string) ($dados['valor'] ?? '');
-        if (!in_array($nome, array('ipv', 'desconto', 'descontoReais', 'valorTotal', 'parcelas', 'mudarEmpresa', 'importar', 'analise', 'cancelar'), true)) {
+        if (!in_array($nome, array('ipv', 'desconto', 'descontoReais', 'valorTotal', 'parcelas', 'mudarEmpresa', 'importar', 'analise', 'cancelar', 'imprimir'), true)) {
             return null;
         }
         if (!$this->regras()->pertence($contexto, $id)) {
@@ -125,6 +127,7 @@ final class Tela extends Base
             'parcelas' => Parcelas::gerar($contexto, $id, $dados),
             'mudarEmpresa' => Empresas::mudar($contexto, $id, (string) ($dados['empresa'] ?? '')),
             'importar' => Importar::itens($contexto, $id, (string) ($dados['origem'] ?? '')),
+            'imprimir' => Impressao::cotacao($contexto, $id),
             'analise' => Liberacao::enviar($contexto, $id),
             'cancelar' => Cancelamento::cancelar($contexto, $id, (string) ($dados['motivo'] ?? ''), (string) ($dados['observacao'] ?? '')),
         };
