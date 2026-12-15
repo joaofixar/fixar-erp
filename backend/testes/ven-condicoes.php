@@ -155,4 +155,10 @@ $banco = $vendedor('S');
 [, $faixa] = pedirJson('ven', 'condicoes', 'consulta/faixa', 'id=4', permissoes: array(14), banco: $banco, usuario: 7);
 exigir(($faixa['somenteLeitura'] ?? null) === false, 'quem nao e vendedor de fato edita a faixa');
 
+// Modelo F (ADR 0053): a SIMULAÇÃO de cada condição sobre o valor máximo da faixa.
+$simulada = \Fx\Prog\Ven\Condicoes\Simulacao::tabela(array('30/60/90', '28'), '1.000,00', new DateTimeImmutable('2026-12-15'));
+exigir($simulada['linhas'][0] === array('30/60/90', '3', '333,33 (última 333,34)', '14/01 · 13/02 · 15/03', '60 dias'), 'a simulacao em tres: ' . json_encode($simulada['linhas'][0]));
+exigir($simulada['linhas'][1] === array('28', '1', '1.000,00', '12/01', '28 dias'), 'a simulacao a vista em 28: ' . json_encode($simulada['linhas'][1]));
+exigir($simulada['titulo'] === 'Simulação · 1.000,00', 'o titulo leva o valor');
+
 echo "ok\n";

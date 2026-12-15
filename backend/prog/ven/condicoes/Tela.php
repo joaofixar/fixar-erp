@@ -42,6 +42,33 @@ final class Tela extends Base
         return 'livre';
     }
 
+    /**
+     * A faixa no inspetor da bancada (modelo F, ADR 0053): os valores e as condições, e o painel
+     * SIMULAÇÃO com cada condição aplicada ao valor máximo da faixa, vencendo a partir de hoje.
+     */
+    public function inspetor(Contexto $contexto, string $chave, string $aba): ?array
+    {
+        $faixa = Faixa::ler($contexto, array('id' => $chave));
+        if (!is_array($faixa) || isset($faixa['erro']) || ($faixa['id'] ?? '') === '') {
+            return null;
+        }
+        $condicoes = $faixa['condicoes'];
+        return array(
+            'secoes' => array(
+                array('titulo' => 'Faixa', 'linhas' => array(
+                    array('rotulo' => 'Valor mínimo', 'valor' => $faixa['minimo']),
+                    array('rotulo' => 'Valor máximo', 'valor' => $faixa['maximo']),
+                    array('rotulo' => 'Condições', 'valor' => (string) count($condicoes)),
+                )),
+                array('titulo' => 'Condições', 'linhas' => array_map(static fn (string $prazos, int $i): array => array(
+                    'rotulo' => ($i + 1) . 'ª',
+                    'valor' => $prazos . ' dias',
+                ), $condicoes, array_keys($condicoes))),
+            ),
+            'tabelas' => array(Simulacao::tabela($condicoes, $faixa['maximo'])),
+        );
+    }
+
     public function consulta(string $nome, Contexto $contexto, array $dados): ?array
     {
         return $nome === 'faixa' ? Faixa::ler($contexto, $dados) : null;

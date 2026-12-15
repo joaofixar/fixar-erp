@@ -453,4 +453,12 @@ foreach (array('Clientes' => 'clientes', 'Fornecedores' => 'fornecedores') as $n
     exigir(($entrada['c029'] ?? null) === 1 && ($entrada['tela'] ?? '') === 'cad/' . $pasta, 'o menu abre ' . $nome);
 }
 exigir(!str_contains(var_export($fonte, true), '/cad/cad001/'), 'o cadastro do Hardness saiu do menu');
-exigir(($menu['Cadastros|Clientes']['atalho'] ?? '') === 'F2', 'o F2 abre Clientes');
+exigir(($menu['Cadastros|Clientes']['atalho'] ?? '') === 'F2', 'o F2 abre Clientes');// Modelo F (ADR 0053): o inspetor do cliente com CADASTRO e o painel A RECEBER e PEDIDOS.
+$banco = (new BancoFalso())->quando('_Data_Vencimento AS Vencimento', array())->quando('FROM T005', array())->quando('LIMIT', array(array('D024_Id' => '56162', 'D024_Flag_Cliente' => 'S', 'D024_Nome_Empresa' => 'ACME', 'D024_Nome_Fantasia' => 'ACME')));
+[$status, $inspetor] = pedirJson('cad', 'clientes', 'inspetor/56162', permissoes: array(1), banco: $banco);
+exigir($status === 200 && ($inspetor['secoes'][0]['titulo'] ?? '') === 'Cadastro' && ($inspetor['cabecalho']['titulo'] ?? '') === 'ACME', 'o inspetor do cliente: ' . json_encode($inspetor));
+exigir(array_column($inspetor['tabelas'] ?? array(), 'id') === array('titulos', 'pedidos'), 'o painel do cliente traz titulos e pedidos');
+[, $inspetor] = pedirJson('cad', 'fornecedores', 'inspetor/56162', permissoes: array(1), banco: (new BancoFalso())->quando('_Data_Vencimento AS Vencimento', array())->quando('FROM T005', array())->quando('LIMIT', array(array('D024_Id' => '56162', 'D024_Flag_Fornecedor' => 'S'))));
+exigir(array_column($inspetor['tabelas'] ?? array(), 'id') === array('titulos') && ($inspetor['tabelas'][0]['titulo'] ?? '') === 'A pagar', 'o fornecedor so tem os titulos a pagar: ' . json_encode($inspetor['tabelas'] ?? null));
+
+
