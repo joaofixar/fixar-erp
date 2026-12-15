@@ -15,7 +15,7 @@ final class Apoio
     public const NAO_ACHADO = 'Não encontrado.';
     public const JA_GEROU = 'Este orçamento já gerou pedido.';
     public const ITEM_GEROU = 'Este item já gerou pedido.';
-    public const PEDIDO_FECHADO = 'Este pedido já foi faturado ou está cancelado.';
+    public const PEDIDO_FECHADO = 'Este pedido já foi liberado para a expedição ou está cancelado.';
 
     public static function ok(string $chave): array
     {

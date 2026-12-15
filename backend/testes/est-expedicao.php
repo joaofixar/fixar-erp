@@ -19,7 +19,7 @@ $banco = new BancoFalso();
 exigir($status === 200 && array_column($lista['abas'], 'rotulo') === array('Separação', 'Conferência', 'Emitir NF', 'Aguardando coleta'), 'as etapas sem Imprimir: ' . json_encode($lista['abas'] ?? null));
 $sql = $banco->ultima('LIMIT');
 exigir(str_contains($sql, "T005_Flag_Status IN ('1', '2')") && str_contains($sql, 'T005_C004_Id = 3'), 'a separacao junta o 1 e o 2, da empresa: ' . $sql);
-exigir(($lista['incluir']['permitido'] ?? true) === false, 'a expedicao nao inclui pedido');
+exigir(($lista['incluir']['permitido'] ?? true) === false && ($lista['semIncluir'] ?? false) === true, 'a expedicao nao inclui pedido nem mostra o Incluir');
 exigir(array_column($lista['comandos'], 'nome') === array('separadoMarcados', 'imprimirMarcados'), 'a separacao tem Separado e Imprimir nos marcados');
 foreach (array('conferencia' => "('10')", 'emitir' => "('3')", 'coleta' => "('4')") as $aba => $filtro) {
     $banco = new BancoFalso();
@@ -66,9 +66,25 @@ $banco = $bancoSeparado();
 $sql = implode("\n", $banco->passos);
 exigir(($separou['ok'] ?? false) === true, 'separado anda: ' . json_encode($separou));
 exigir(str_contains($sql, 'SET T006_Quantidade_Separacao = T006_Quantidade WHERE T006_T005_Id = 9'), 'todo item fica separado');
-exigir(str_contains($sql, "INSERT INTO T238 (T238_T006_Id, T238_T005_Id, T238_T066_Id, T238_D004_Id, T238_Quantidade_Separacao) VALUES ('1', '9', '71', '70', '4')"), 'o item sem T238 ganha a linha: ' . $sql);
-exigir(str_contains($sql, "UPDATE T238 SET T238_T006_Id = '2'") && str_contains($sql, 'WHERE T238_Id = 500'), 'o item com T238 atualiza a dele');
+exigir(str_contains($sql, "INSERT INTO T238 (T238_T006_Id, T238_T005_Id, T238_T066_Id, T238_D004_Id, T238_Quantidade_Separacao) VALUES (1, 9, 71, 70, 4.00000)"), 'o item sem T238 ganha a linha: ' . $sql);
+exigir(str_contains($sql, 'UPDATE T238 SET T238_T006_Id = 2,') && str_contains($sql, 'WHERE T238_Id = 500'), 'o item com T238 atualiza a dele');
 exigir(str_contains($sql, "T005_Flag_Status = '10'") && str_contains($sql, "AND T005_Flag_Status = '2' AND NOT EXISTS") && str_contains($sql, 'Enviou para conferência') && end($banco->passos) === 'COMMIT', 'vai para a conferencia so de 2 e sem nota ativa');
+
+// O item sem endereço de estoque (sem T066 nem depósito): NULL, nunca '' em coluna int (modo estrito).
+$banco = $bancoSeparado()->quando('SELECT T006_Id, T006_T005_Id, T006_T066_Id', array(
+    array('T006_Id' => '3', 'T006_T005_Id' => '9', 'T006_T066_Id' => null, 'D004_Id' => null, 'T238_Id' => null, 'T006_Quantidade_Separacao' => '1700'),
+));
+$sem = (new BancoFalso())
+    ->quando('D024_Nome_Fantasia, D022_Nome_Empresa', $pedido('2'))
+    ->quando('SELECT T005_Flag_Status, T005_Nome_Status, T005_Flag_Pdv_Importado', array(array('T005_Flag_Status' => '2', 'T005_Nome_Status' => 'Separando', 'T005_Flag_Pdv_Importado' => 'N')))
+    ->quando('FROM T007', array())
+    ->quando('SELECT T006_Id, T006_T005_Id, T006_T066_Id', array(
+        array('T006_Id' => '3', 'T006_T005_Id' => '9', 'T006_T066_Id' => null, 'D004_Id' => null, 'T238_Id' => null, 'T006_Quantidade_Separacao' => '1700'),
+    ))
+    ->quando('T006_Quantidade < T006_Quantidade_Separacao', array())
+    ->quando('SELECT T005_Flag_Status FROM T005', array(array('T005_Flag_Status' => '10')));
+pedirJson('est', 'expedicao', 'comando/separadoMarcados', post: array('chaves' => array('9'), 'aba' => ''), envio: true, permissoes: array(20), banco: $sem);
+exigir(str_contains(implode("\n", $sem->passos), 'VALUES (3, 9, NULL, NULL, 1700.00000)'), 'item sem endereco vai com NULL: ' . implode("\n", $sem->passos));
 
 $banco = $bancoSeparado('3');
 pedirJson('est', 'expedicao', 'comando/separadoMarcados', post: array('chaves' => array('9'), 'aba' => ''), envio: true, permissoes: array(20), banco: $banco, hardness: array('C031' => array('desabilitarConferencia' => 'S')));
@@ -103,6 +119,7 @@ exigir(str_contains($sql, "T005_Especie = 'CAIXA'") && str_contains($sql, "T005_
 $banco = $bancoConferido('4', array('T005_Flag_ACP' => '4'));
 pedirJson('est', 'expedicao', 'comando/conferido', post: array('chave' => '9'), envio: true, permissoes: array(20), banco: $banco);
 exigir(str_contains(implode("\n", $banco->passos), "T005_Flag_Status = '4'"), 'o cupom vai a Aguardando coleta');
+exigir(str_contains(implode("\n", $banco->passos), 'T005_Quantidade_Volumes = 0,'), 'volumes vazio vai como 0, nunca vazio em coluna int');
 
 $banco = $bancoConferido('3', array('T005_Estoque_Box' => 'B1'));
 [, $recusa] = pedirJson('est', 'expedicao', 'comando/conferido', post: array('chave' => '9'), envio: true, permissoes: array(20), banco: $banco);

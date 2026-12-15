@@ -5,6 +5,7 @@ namespace Fx\Prog\Est\Expedicao;
 use Fx\Framework\Banco\Conexao;
 use Fx\Framework\Contexto;
 use Fx\Framework\Literal;
+use Fx\Prog\Ven\Crm\Apoio;
 use Fx\Prog\Ven\Crm\Separacao;
 
 /**
@@ -220,22 +221,23 @@ final class Acoes
         }
         $passos = array();
         foreach ($itens as $item) {
+            // Números, e NULL sem endereço (T066) ou depósito: o banco em modo estrito recusa ''
+            // em coluna int, e o item sem endereço de estoque não tem um nem outro.
             $valores = array(
-                'T238_T006_Id' => (string) $item['T006_Id'],
-                'T238_T005_Id' => (string) $item['T006_T005_Id'],
-                'T238_T066_Id' => (string) ($item['T006_T066_Id'] ?? ''),
-                'T238_D004_Id' => (string) ($item['D004_Id'] ?? ''),
-                'T238_Quantidade_Separacao' => (string) ($item['T006_Quantidade_Separacao'] ?? '0'),
+                'T238_T006_Id' => (string) (int) $item['T006_Id'],
+                'T238_T005_Id' => (string) (int) $item['T006_T005_Id'],
+                'T238_T066_Id' => (int) ($item['T006_T066_Id'] ?? 0) > 0 ? (string) (int) $item['T006_T066_Id'] : 'NULL',
+                'T238_D004_Id' => (int) ($item['D004_Id'] ?? 0) > 0 ? (string) (int) $item['D004_Id'] : 'NULL',
+                'T238_Quantidade_Separacao' => number_format((float) ($item['T006_Quantidade_Separacao'] ?? 0), 5, '.', ''),
             );
             if ((int) ($item['T238_Id'] ?? 0) > 0) {
                 $sets = array();
                 foreach ($valores as $coluna => $valor) {
-                    $sets[] = $coluna . ' = ' . Literal::texto($valor);
+                    $sets[] = $coluna . ' = ' . $valor;
                 }
                 $passos[] = 'UPDATE T238 SET ' . implode(', ', $sets) . ' WHERE T238_Id = ' . (int) $item['T238_Id'];
             } else {
-                $passos[] = 'INSERT INTO T238 (' . implode(', ', array_keys($valores)) . ') VALUES ('
-                    . implode(', ', array_map(static fn (string $v): string => Literal::texto($v), $valores)) . ')';
+                $passos[] = 'INSERT INTO T238 (' . implode(', ', array_keys($valores)) . ') VALUES (' . implode(', ', $valores) . ')';
             }
         }
         if (!self::rodar($banco, $passos)) {
@@ -330,8 +332,9 @@ final class Acoes
         $banco->iniciar();
         $passos = array(
             "UPDATE T005 SET T005_Flag_Status = '" . $destino . "', T005_Nome_Status = T005_Status_Pedido(T005_Flag_Status, 1),"
-                . " T005_Flag_Situacao = '', T005_Quantidade_Volumes = " . Literal::texto($volumes) . ','
-                . ' T005_Especie = ' . Literal::texto(mb_strtoupper(trim((string) ($dados['especie'] ?? '')))) . ','
+                // Volumes é int: vazio vai como 0 (o modo estrito recusa ''); espécie cabe em 20.
+                . " T005_Flag_Situacao = '', T005_Quantidade_Volumes = " . ($volumes === '' ? '0' : (string) (int) $volumes) . ','
+                . ' T005_Especie = ' . Apoio::textoCabido(mb_strtoupper(trim((string) ($dados['especie'] ?? ''))), 20) . ','
                 . " T005_Peso_Liquido = '" . $liquido . "', T005_Peso_Bruto = '" . $bruto . "',"
                 . " T005_C007_Id_Conferiu = '" . $contexto->usuario . "'"
                 . ' WHERE T005_Id = ' . $id . " AND T005_Flag_Status = '10' AND " . self::semNotaAtiva(),
@@ -430,6 +433,7 @@ final class Acoes
     {
         foreach ($passos as $sql) {
             if ($banco->executar($sql) === false) {
+                Apoio::registrarFalha($banco, $sql);
                 $banco->desfazer();
                 return false;
             }
