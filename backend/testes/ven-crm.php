@@ -272,7 +272,7 @@ exigir(str_contains($banco->ultima('FROM C007'), 'C007_Id = 7'), 'o vendedor e o
 $produto = array(array(
     'D009_Id' => '15', 'D009_C004_Id' => '3', 'D001_Codigo_Produto' => 'M8',
     'D001_Descricao_Produto' => 'Parafuso', 'D037_Id' => '3', 'D037_Unidade' => 'UN',
-    'D001_D005_Id' => '9', 'D001_Flag_Origem_Produto' => '0',
+    'D001_D005_Id' => '9', 'D001_Flag_Origem_Produto' => '0', 'D009_Quantidade_Estoque_Liquido' => '120.00',
 ));
 $orcamentoAberto = array(array(
     'T003_Id' => '40', 'T003_C004_Id' => '3', 'T003_D024_Id' => '8', 'T003_Data_Emissao' => '2026-12-04',
@@ -802,6 +802,7 @@ $banco = (new BancoFalso())
 [, $gravou] = $item(array('tipo' => 'pedido', 'acao' => 'incluir', 'chave' => '9', 'produto' => '15', 'quantidade' => '2', 'preco' => '9'), $banco);
 $sql = implode("\n", $banco->passos);
 exigir(($gravou['ok'] ?? false) === true && str_contains($sql, 'T006_Quantidade') && str_contains($sql, '2.000') && str_contains($sql, 'T005_Valor_Total_Produtos') && str_contains($sql, '18.00'), 'incluir item no pedido recalcula a linha e os totais: ' . $sql);
+exigir(str_contains($sql, 'T006_D037_Id') && str_contains($sql, 'T006_D005_Id') && str_contains($sql, 'T006_Flag_Origem_Produto') && str_contains($sql, 'T006_Quantidade_Estoque'), 'o item do pedido leva unidade, NCM, origem e o estoque que o faturar confere: ' . $sql);
 $banco = (new BancoFalso())
     ->quando('retornaCFOP', $regraCfop)
     ->quando('FROM T005', array(array_merge($pedidoPendente, array('T005_D024_Id' => '8'))))
