@@ -16,7 +16,7 @@ use Fx\Framework\Tela\Parte;
  */
 final class Formulario implements Parte
 {
-    private const ORIGENS = array(
+    public const ORIGENS = array(
         '' => '...',
         '0' => '0 - Nacional - exceto as indicadas nos códigos 3 a 5',
         '1' => '1 - Estrangeira - Importação direta, exceto a indicada no código 6',
@@ -29,7 +29,7 @@ final class Formulario implements Parte
         '8' => '8 - Nacional - Mercadoria ou bem com Conteúdo de Importação superior a 70% (setenta por cento)',
     );
 
-    private const ST_PIS_COFINS = array(
+    public const ST_PIS_COFINS = array(
         '' => '...',
         '01' => 'Operação Tributável (base de cálculo = valor da operação alíquota normal (cumulativo/não cumulativo))',
         '02' => 'Operação Tributável (base de cálculo = valor a operação(alíquota diferenciada))',

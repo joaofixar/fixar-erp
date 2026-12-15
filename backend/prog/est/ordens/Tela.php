@@ -37,6 +37,14 @@ final class Tela extends Base
         return 'ficha';
     }
 
+    /** Os produtos ao lado da ficha (est016content04, content.php:865-884); as outras abas vêm nas próximas partes. */
+    public function filhas(): array
+    {
+        return array(
+            'produtos' => array('rotulo' => 'Produtos', 'tela' => 'est/ordemprodutos', 'coluna' => 'T225_T224_Id', 'edicao' => 'aoLado'),
+        );
+    }
+
     public function abasDaLista(): array
     {
         return self::ABAS;

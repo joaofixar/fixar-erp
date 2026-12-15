@@ -86,8 +86,8 @@ final class Aliquotas
         return array('passos' => self::gravar($id, $cab, $a), 'erro' => '');
     }
 
-    /** O retornaAliquotas, do 7000 ao 7449, sem a tabela do fornecedor. */
-    private static function calcular(array $cab, array $c, array $p, string $origem, string $acp): array
+    /** O retornaAliquotas, do 7000 ao 7449, sem a tabela do fornecedor. A OC usa a mesma conta (ordemprodutos/Aliquotas). */
+    public static function calcular(array $cab, array $c, array $p, string $origem, string $acp): array
     {
         $n = static fn (mixed $v): float => (float) $v;
         $uf = (string) ($cab['D018_UF'] ?? '');
