@@ -409,12 +409,12 @@ function PontoDoEvento({ evento, grande }) {
   ] });
 }
 function LinhaDoTempo({ eventos, rotulo = "Histórico", grande = false }) {
-  return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Timeline, { "aria-label": rotulo, className: "tw:flex tw:flex-col", children: eventos.map((evento, indice) => {
+  return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Timeline, { "aria-label": rotulo, className: "tw:isolate tw:flex tw:flex-col", children: eventos.map((evento, indice) => {
     const ultimo = indice === eventos.length - 1;
     return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(
       TimelineItem,
       {
-        className: (grande ? "tw:relative tw:grid tw:grid-cols-[2.25rem_1fr] tw:gap-x-3 tw:rounded-md" : "tw:relative tw:grid tw:grid-cols-[1.5rem_1fr] tw:gap-x-2 tw:rounded-md") + " tw:outline-none tw:focus-visible:ring-2 tw:focus-visible:ring-accent" + (ultimo ? "" : grande ? " tw:pb-4" : " tw:pb-3"),
+        className: (grande ? "tw:relative tw:grid tw:grid-cols-[2.25rem_1fr] tw:gap-x-3 tw:rounded-md" : "tw:relative tw:grid tw:grid-cols-[1.5rem_1fr] tw:gap-x-2 tw:rounded-md") + " tw:outline-none" + (ultimo ? "" : grande ? " tw:pb-4" : " tw:pb-3"),
         children: [
           /* @__PURE__ */ (0, import_jsx_runtime.jsx)(TimelineMarker, { className: "tw:relative tw:z-10 tw:row-span-2 tw:pt-px", children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(PontoDoEvento, { evento, grande }) }),
           !ultimo && /* @__PURE__ */ (0, import_jsx_runtime.jsx)(TimelineConnector, { className: "tw:absolute tw:bottom-1 tw:w-px tw:-translate-x-1/2 tw:bg-line " + (grande ? "tw:top-10 tw:left-[1.125rem]" : "tw:top-7 tw:left-3") }),

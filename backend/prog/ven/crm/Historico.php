@@ -130,7 +130,33 @@ final class Historico
      */
     private static function resumo(string $texto): string
     {
-        return str_starts_with($texto, 'Motivo não caiu na liberação') ? 'Dentro da alçada' : $texto;
+        // Alçada e crédito conferidos sem pedir análise: basta o resultado.
+        if (str_starts_with($texto, 'Motivo não caiu na liberação de crédito')) {
+            return 'Crédito liberado sem análise';
+        }
+        if (str_starts_with($texto, 'Motivo não caiu na liberação')) {
+            return 'Dentro da alçada';
+        }
+        // O faturar do legado é o Liberar para Expedição da tela nova (VEN002.php:2706, 4912).
+        if (strcasecmp($texto, 'Faturou pedido') === 0) {
+            return 'Liberou para expedição';
+        }
+        // VEN002.php:6996: os motivos da análise de crédito, cada um começando por "- ".
+        if (str_starts_with($texto, '- Obrigatório análise de crédito')) {
+            // O primeiro só diz que o portador (id) exige análise: fica o porquê.
+            $motivos = array_values(array_filter(array_map(
+                static fn (string $parte): string => rtrim(trim($parte), '.'),
+                explode(' - ', ' ' . trim(substr($texto, 1))),
+            ), static fn (string $motivo): bool => $motivo !== '' && !str_starts_with($motivo, 'Obrigatório análise de crédito')));
+            if ($motivos === array()) {
+                return 'Enviado para análise de crédito';
+            }
+            return 'Enviado para análise de crédito: ' . implode('; ', array_map(
+                static fn (string $motivo): string => mb_strtolower(mb_substr($motivo, 0, 1)) . mb_substr($motivo, 1),
+                $motivos,
+            )) . '.';
+        }
+        return $texto;
     }
 
     /** O legado grava a descrição com <b> e entidades; a linha do tempo mostra texto. */

@@ -2,7 +2,8 @@
 // na ordem em que a lista chega. O ponto de cada evento é o avatar de quem fez (ADR 0032): a foto,
 // ou a inicial do nome enquanto ela não carrega ou quando não há foto. Um traço liga um ponto ao
 // próximo. Parar o ponteiro na foto mostra a foto grande; `grande` é a versão da janela que
-// mostra o histórico inteiro.
+// mostra o histórico inteiro. O item não marca o foco (o Tab passa por ele sem anel) e a lista
+// isola o z-index do ponto, que senão aparece por cima da janela do histórico inteiro.
 import { Avatar, AvatarFallback, AvatarImage } from "@ui-sdk/react/avatar";
 import {
   Timeline,
@@ -53,14 +54,14 @@ function PontoDoEvento({ evento, grande }: { evento: EventoDaLinha; grande: bool
 
 export function LinhaDoTempo({ eventos, rotulo = "Histórico", grande = false }: { eventos: EventoDaLinha[]; rotulo?: string; grande?: boolean }) {
   return (
-    <Timeline aria-label={rotulo} className="tw:flex tw:flex-col">
+    <Timeline aria-label={rotulo} className="tw:isolate tw:flex tw:flex-col">
       {eventos.map((evento, indice) => {
         const ultimo = indice === eventos.length - 1;
         return (
           <TimelineItem
             key={indice + evento.quando + evento.quem + evento.texto}
             className={
-              (grande ? "tw:relative tw:grid tw:grid-cols-[2.25rem_1fr] tw:gap-x-3 tw:rounded-md" : "tw:relative tw:grid tw:grid-cols-[1.5rem_1fr] tw:gap-x-2 tw:rounded-md")+" tw:outline-none tw:focus-visible:ring-2 tw:focus-visible:ring-accent" +
+              (grande ? "tw:relative tw:grid tw:grid-cols-[2.25rem_1fr] tw:gap-x-3 tw:rounded-md" : "tw:relative tw:grid tw:grid-cols-[1.5rem_1fr] tw:gap-x-2 tw:rounded-md")+" tw:outline-none" +
               (ultimo ? "" : grande ? " tw:pb-4" : " tw:pb-3")
             }
           >

@@ -763,13 +763,15 @@ $banco = (new BancoFalso())
     ->quando('FROM T005', array())
     ->quando('FROM T004', array())
     ->quando('FROM T178', array(
+        array('quando' => '2026-12-06 10:00:00', 'quem' => 'ANA', 'texto' => '- Obrigatório análise de crédito para o portador 3 - Cliente possui limite de crédito insuficiente. Valor pedido R$ 633,68 Saldo R$ -633,68. - Primeira venda para este cliente'),
+        array('quando' => '2026-12-06 09:30:00', 'quem' => 'ANA', 'texto' => 'Faturou Pedido'),
         array('quando' => '2026-12-06 09:00:00', 'quem' => 'ANA', 'texto' => 'Gerou o <b>pedido</b> &amp; seguiu'),
         array('quando' => '2026-12-05 11:00:00', 'quem' => 'ANA', 'texto' => 'Motivo não caiu na liberação (Alçadas): <br /><br />A forma de pagamento se enquadra em 4 parcela(s). REGRAS: DE R$ 0,01 ATÉ 5.000,00'),
         array('quando' => '2026-12-05 09:00:00', 'quem' => 'ANA', 'texto' => 'Pediu aprovação'),
     ));
 [$status, $documento] = pedirJson('ven', 'crm', 'consulta/documento', 'tipo=orcamento&id=40', permissoes: array(14), banco: $banco);
 $textos = array_map(static fn (array $e): string => $e['quem'] . ': ' . $e['texto'], $documento['historico'] ?? array());
-exigir($textos === array('ANA: Gerou o pedido & seguiu', 'ANA: Dentro da alçada', 'JHON: Aprovou na análise comercial', 'ANA: Pediu aprovação'), 'a aprovacao entra no historico entre as linhas da T178, sem HTML, e a conferencia da alcada resumida: ' . json_encode($textos));
+exigir($textos === array('ANA: Enviado para análise de crédito: cliente possui limite de crédito insuficiente. Valor pedido R$ 633,68 Saldo R$ -633,68; primeira venda para este cliente.', 'ANA: Liberou para expedição', 'ANA: Gerou o pedido & seguiu', 'ANA: Dentro da alçada', 'JHON: Aprovou na análise comercial', 'ANA: Pediu aprovação'), 'a aprovacao entra no historico entre as linhas da T178, sem HTML, e a conferencia da alcada resumida: ' . json_encode($textos));
 exigir(str_contains($banco->ultima('FROM T003'), 'T003_Liberou_Alcada_C007_Id'), 'a consulta traz quem aprovou');
 
 $banco = (new BancoFalso())
