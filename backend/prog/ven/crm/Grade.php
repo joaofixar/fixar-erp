@@ -14,6 +14,46 @@ use Fx\Framework\Tela\Parte;
  */
 final class Grade implements Parte
 {
+    /** A etiqueta do status na lista: o que pede ação em amarelo, o que deu certo em verde. */
+    public const TONS_DO_ORCAMENTO = array(
+        'Pendente' => 'info',
+        'Análise' => 'atencao',
+        'Aprovado' => 'sucesso',
+        'Finalizado' => 'neutro',
+        'Negado' => 'perigo',
+        'Vencido' => 'atencao',
+        'Cancelado' => 'apagado',
+    );
+
+    /** T005_Status_Pedido: andamento em azul, parado esperando alguém em amarelo, fim em verde. */
+    public const TONS_DO_PEDIDO = array(
+        'Pendente' => 'info',
+        'Imprimir' => 'info',
+        'Separando' => 'info',
+        'Conferindo' => 'info',
+        'Etiquetas' => 'info',
+        'Romaneio' => 'info',
+        'Emitir NF' => 'info',
+        'Emitir CF' => 'info',
+        'Financeiro' => 'atencao',
+        'Analise Com.' => 'atencao',
+        'Aguardando Liberacao' => 'atencao',
+        'Aguard.coleta' => 'atencao',
+        'Aguard.Entrega' => 'atencao',
+        'Aguardando Peças' => 'atencao',
+        'Aguard. Retorno Material' => 'atencao',
+        'Entrega Parcial' => 'atencao',
+        'Venda Futura' => 'neutro',
+        'Aprovado' => 'sucesso',
+        'Coletado' => 'sucesso',
+        'Pago' => 'sucesso',
+        'Negado' => 'perigo',
+        'Nao Liberado' => 'perigo',
+        'Vencido' => 'atencao',
+        'NF CANCELADA' => 'perigo',
+        'Cancelado' => 'apagado',
+    );
+
     public function definicao(Contexto $contexto): Definicao
     {
         return Construtor::de('T003')
@@ -27,6 +67,8 @@ final class Grade implements Parte
             ->juntar('left join T003A on T003A_T003_Id=T003_Id')
             // ven001/grid.php: a grade é da empresa da tela (T003_C004_Id).
             ->onde('T003_C004_Id = ' . $contexto->empresa)
+            // O vendedor de fato vê só os clientes da carteira (Carteira.php).
+            ->onde(Carteira::filtro($contexto, 'T003_D024_Id') ?? '')
             // A grade do legado não fixa a ordem (ven001/grid.php:67-82). O número maior vem primeiro.
             ->ordenar('T003_Id DESC')
             ->coluna('T003_Id', 'Orçamento', array('chavePrimaria' => true, 'tipo' => 'numero', 'estreita' => true))
@@ -38,8 +80,9 @@ final class Grade implements Parte
             // Total RT é a coluna da reforma que a grade mostra; o detalhe (CBS, IBS) fica no nível 4
             // (ven001/grid.php:38-46). Não há C031 que a esconda.
             ->coluna("FORMAT(T003A_Valor_Total_Reforma, 2, 'de_DE') as TotalRT", 'Total RT', array('tipo' => 'numero', 'estreita' => true))
-            ->coluna(self::statusDoOrcamento(), 'Status', array('estreita' => true))
-            ->coluna(self::pedidosDoOrcamento(), 'Pedidos')
+            ->coluna(self::statusDoOrcamento(), 'Status', array('estreita' => true, 'tons' => self::TONS_DO_ORCAMENTO))
+            // O número de cada pedido abre o pedido na janela, sem trocar de aba.
+            ->coluna(self::pedidosDoOrcamento(), 'Pedidos', array('abreAba' => 'pedidos'))
             ->coluna(self::notasDoOrcamento(), 'NF', array('estreita' => true))
             ->coluna(self::contatoDoOrcamento(), 'Contato')
             ->coluna('Vendedor.C007_Primeiro_Nome as Vendedor', 'Vendedor')
@@ -49,6 +92,8 @@ final class Grade implements Parte
             ->filtro('Vendedor.C007_Primeiro_Nome', 'Vendedor')
             ->filtroEscolha('T003_Flag_Status_Orcamento', 'Status', Documentos::STATUS_ORCAMENTO, 'Todos')
             ->filtro('T003_Data_Emissao', 'Emissão', 'data')
+            // "12 em Análise" acima da lista; o clique filtra pelo status.
+            ->contarPor('T003_Flag_Status_Orcamento', self::TONS_DO_ORCAMENTO)
             ->definicao();
     }
 
@@ -59,6 +104,7 @@ final class Grade implements Parte
             ->juntar('left join D024 on D024_Id=T005_D024_Id')
             ->juntar('left join C007 as Vendedor on Vendedor.C007_Id=T005_C007_Id_Vendedor_Interno')
             ->onde('T005_C004_Id = ' . $contexto->empresa)
+            ->onde(Carteira::filtro($contexto, 'T005_D024_Id') ?? '')
             // ven002/grid.php:136: o pedido agrupado em outro fica de fora da grade.
             ->onde('(T005_T005_Id_Agrupado <= 0 OR T005_T005_Id_Agrupado IS NULL)')
             ->ordenar('T005_Id DESC')
@@ -73,13 +119,14 @@ final class Grade implements Parte
             ->coluna(self::estoqueDoPedido(), 'Estoque', array('estreita' => true))
             ->coluna(self::notasDoPedido(), 'NF', array('estreita' => true))
             // ven002/grid.php: o status do pedido é o nome gravado na própria T005.
-            ->coluna('T005_Nome_Status', 'Status')
+            ->coluna('T005_Nome_Status', 'Status', array('estreita' => true, 'tons' => self::TONS_DO_PEDIDO))
             ->coluna('Vendedor.C007_Primeiro_Nome as Vendedor', 'Vendedor')
             ->filtro('T005_Id', 'Pedido', 'numero')
             ->filtro('D024_Nome_Empresa, D024_Nome_Fantasia', 'Cliente')
             ->filtro('Vendedor.C007_Primeiro_Nome', 'Vendedor')
             ->filtro('T005_Nome_Status', 'Status')
             ->filtro('T005_Data_Emissao', 'Emissão', 'data')
+            ->contarPor('T005_Nome_Status', self::TONS_DO_PEDIDO)
             ->definicao();
     }
 

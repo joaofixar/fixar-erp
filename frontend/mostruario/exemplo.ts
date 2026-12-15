@@ -92,7 +92,10 @@ const NOMES = [
   "Vendas exportação", "Vendas região norte", "Vendas região sul", "Zincagem",
 ];
 
-export function centrosDeCusto(): Fonte {
+// ajusta: a fonte atende o tamanho pedido, como a do servidor (a lista enche a altura).
+const PAGINA_DOS_CENTROS = 20;
+
+export function centrosDeCusto({ ajusta = false }: { ajusta?: boolean } = {}): Fonte {
   const grupos = fonteDosGrupos();
   const centros: Centro[] = NOMES.map((nome, indice) => ({
     id: indice + 1,
@@ -100,7 +103,6 @@ export function centrosDeCusto(): Fonte {
     ativo: "S",
     grupo: String((indice % NOMES_DE_GRUPO.length) + 1),
   }));
-  const porPagina = 20;
   const colunas = ["Id", "Centro de custo", "Grupo"];
 
   function selecionados(filtro: ValoresDoFiltro, ordem: string) {
@@ -116,7 +118,9 @@ export function centrosDeCusto(): Fonte {
 
   return {
     id: "exemplo/centros",
-    async lista(filtro: ValoresDoFiltro, numero: number, _aba = "", ordem = ""): Promise<Lista> {
+    ajustaTamanho: ajusta,
+    async lista(filtro: ValoresDoFiltro, numero: number, _aba = "", ordem = "", tamanho?: number): Promise<Lista> {
+      const porPagina = ajusta && tamanho !== undefined ? tamanho : PAGINA_DOS_CENTROS;
       await espera(150);
       const pedida = selecionados(filtro, ordem);
       return {

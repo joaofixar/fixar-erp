@@ -119,35 +119,35 @@ if (!empty($cErro))
 }
 $mD007 = mysql_fetch_array($cSql_D007);
 
-if (empty($mD007[D062_Numero_Banco]))
+if (empty($mD007['D062_Numero_Banco']))
 {
 	mysql_query("ROLLBACK");
 	msg_alerta("Numero do banco nao foi definido");
 	exit;
 }
 
-if ($mD007[D062_Numero_Banco]=='409' and strlen($mD007[D007_Nosso_Numero])>10)
+if ($mD007['D062_Numero_Banco']=='409' and strlen($mD007['D007_Nosso_Numero'])>10)
 {
    mysql_query("ROLLBACK");
    msg_alerta("Campo: Nosso numero definido na conta bancaria não pode ultrapassar 10 caracteres: $mD007[D007_Nosso_Numero]");
    exit;
 }
-if ($mD007[D062_Numero_Banco]=='104' and strlen($mD007[D007_Nosso_Numero])>9)
+if ($mD007['D062_Numero_Banco']=='104' and strlen($mD007['D007_Nosso_Numero'])>9)
 {
    mysql_query("ROLLBACK");
    msg_alerta("Campo: Nosso numero definido na conta bancaria não pode ultrapassar 9 caracteres: $mD007[D007_Nosso_Numero]");
    exit;
 }
 
-if ($mD007[D062_Numero_Banco]=='399')
+if ($mD007['D062_Numero_Banco']=='399')
 {
-   if (strlen($mD007[D007_Numero_Range])!=5)
+   if (strlen($mD007['D007_Numero_Range'])!=5)
    {
       mysql_query("ROLLBACK");
       msg_alerta("O campo Range definido na conta bancária, não pode ser diferente de 5 caracteres: $mD007[D007_Numero_Range]");
       exit;
    }
-   if (strlen($mD007[D007_Nosso_Numero])!=5)
+   if (strlen($mD007['D007_Nosso_Numero'])!=5)
    {
       mysql_query("ROLLBACK");
       msg_alerta("O campo Nosso Numero definido na conta bancaria, não pode ser diferente de 5 caracteres: $mD007[D007_Nosso_Numero]");
@@ -156,24 +156,24 @@ if ($mD007[D062_Numero_Banco]=='399')
 }
 
 //-- Para qualquer banco:
-if (empty($mD007[D007_Nosso_Numero]))
+if (empty($mD007['D007_Nosso_Numero']))
 {
-   $mD007[D007_Nosso_Numero]=1;
+   $mD007['D007_Nosso_Numero']=1;
 }
 else
 {
-   $mD007[D007_Nosso_Numero]++;
+   $mD007['D007_Nosso_Numero']++;
 }
 
-if ($mD007[D062_Numero_Banco]=='399')
+if ($mD007['D062_Numero_Banco']=='399')
 {
-   if (strlen($mD007[D007_Nosso_Numero])>5)
+   if (strlen($mD007['D007_Nosso_Numero'])>5)
    {
        mysql_query("ROLLBACK");
        msg_alerta("O campo Nosso Numero ultrapassou limite: 99999 entre em contato com o banco e solicite um novo Range + Nosso Numero e grave-os no cadastro de contas.");
        exit;
    }
-   $mD007[D007_Nosso_Numero]=STR_PAD($mD007[D007_Nosso_Numero],5,"0",STR_PAD_LEFT);
+   $mD007['D007_Nosso_Numero']=STR_PAD($mD007['D007_Nosso_Numero'],5,"0",STR_PAD_LEFT);
 }
 
 
@@ -189,9 +189,9 @@ if (!empty($cErro))
 	exit;
 }
 
-if (!empty($mD007[D007_Codigo_Cedente]))
+if (!empty($mD007['D007_Codigo_Cedente']))
 {
-    $xCodigo_Cedente=$mD007[D007_Codigo_Cedente];
+    $xCodigo_Cedente=$mD007['D007_Codigo_Cedente'];
 }
 else
 {
@@ -199,16 +199,16 @@ else
 }
 
 $T117_Flag_Layout='N';
-if ($mD007[D007_Flag_Layout]!=2)
+if ($mD007['D007_Flag_Layout']!=2)
 {
    $T117_Flag_Layout='S';
 }
 
-if ($mD007[D007_Flag_Tipo_Registro]=='1')
+if ($mD007['D007_Flag_Tipo_Registro']=='1')
 {
    $D007_Flag_Com_Registro='S';
 }
-elseif ($mD007[D007_Flag_Tipo_Registro]=='2')
+elseif ($mD007['D007_Flag_Tipo_Registro']=='2')
 {
    $D007_Flag_Com_Registro='N';
 }
@@ -273,26 +273,26 @@ while ($mT002 = mysql_fetch_array($cSql_T002))
 
     if ($$v=='on')
     {
-       $nValor_Total+=$mT002[T002_Valor_Total];
+       $nValor_Total+=$mT002['T002_Valor_Total'];
        $nIncluido++;
 	   $cClausula  = " update T002 set ";
-	   if (empty($mT002[T002_Data_Vencimento_1]))
+	   if (empty($mT002['T002_Data_Vencimento_1']))
 	   {
   	      $cClausula .= " T002_Data_Vencimento_1 = T002_Data_Vencimento, ";
 	   }
-	   elseif (empty($mT002[T002_Data_Vencimento_2]))
+	   elseif (empty($mT002['T002_Data_Vencimento_2']))
 	   {
   	      $cClausula .= " T002_Data_Vencimento_2 = T002_Data_Vencimento, ";
 	   }
-	   elseif (empty($mT002[T002_Data_Vencimento_3]))
+	   elseif (empty($mT002['T002_Data_Vencimento_3']))
 	   {
   	      $cClausula .= " T002_Data_Vencimento_3 = T002_Data_Vencimento, ";
 	   }
-	   elseif (empty($mT002[T002_Data_Vencimento_4]))
+	   elseif (empty($mT002['T002_Data_Vencimento_4']))
 	   {
   	      $cClausula .= " T002_Data_Vencimento_4 = T002_Data_Vencimento, ";
 	   }
-	   elseif (empty($mT002[T002_Data_Vencimento_5]))
+	   elseif (empty($mT002['T002_Data_Vencimento_5']))
 	   {
   	      $cClausula .= " T002_Data_Vencimento_6 = T002_Data_Vencimento, ";
 	   }
@@ -347,7 +347,7 @@ if (!empty($cErro))
 */
 
 //-- ESTE ARQUIVO IRÁ GERAR O CODIGO DE BARRAS A LINHA DIGITAVEL E O NOSSO NUMERO COM DIGITO VERIFICADOR
-$cArquivo_Gerar="./include/gerar_".$mD007[D062_Numero_Banco].".php";
+$cArquivo_Gerar="./include/gerar_".$mD007['D062_Numero_Banco'].".php";
 if (file_exists($cArquivo_Gerar))
 {
    include($cArquivo_Gerar);

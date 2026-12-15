@@ -770,6 +770,14 @@ export function prepararLegado(): void {
 
 /** Depois de pintar: o shell entra na frente das globais do Hardness. */
 export function ligarLegado(): void {
+  // O pedido do Hardness que fica sem resposta (status 0, sem ter sido cancelado) liga o aviso
+  // de conexão do shell. O loading do Hardness em si fica como está: o legado sai inteiro.
+  const documento = window.jQuery?.(document);
+  if (typeof documento?.ajaxError === "function") {
+    documento.ajaxError((_evento, xhr) => {
+      if (xhr.status === 0 && xhr.statusText !== "abort") window.dispatchEvent(new Event("fx:sem-resposta"));
+    });
+  }
   ligarSino();
   tirarAtalhosDoMenu();
   tirarTeclasDoMenu();

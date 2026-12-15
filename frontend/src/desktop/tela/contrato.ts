@@ -54,6 +54,12 @@ export const Coluna = z.object({
   total: z.optional(z.string()),
   // A célula é uma caixa S/N que grava ao marcar (Fonte.marcar): "S" marcada, o resto não.
   marcacao: z.optional(z.boolean()),
+  // O texto da célula, em minúsculas => o tom da etiqueta. "apagado" também esmaece a linha.
+  tons: z.optional(z.record(z.string(), z.enum(["sucesso", "perigo", "atencao", "info", "neutro", "apagado", "andamento"]))),
+  // Data que vence (validade, vencimento): a que já passou sai em vermelho.
+  vence: z.optional(z.boolean()),
+  // A aba da lista cujos registros os números da célula abrem (a coluna Pedidos do orçamento).
+  abreAba: z.optional(z.string()),
   // A célula se edita na lista (ADR 0025), com o controle do campo da ficha. todos: a coluna
   // também tem o editar todos (ainda sem uso no desktop).
   editavel: z.optional(
@@ -156,6 +162,8 @@ export const Comando = z.object({
   aba: z.optional(z.string()),
   // O texto que a janela do comando mostra acima dos campos (o layout esperado do CSV).
   descricao: z.optional(z.string()),
+  // Devolve arquivo: só este abre a aba no clique (o navegador barra a aberta depois da resposta).
+  arquivo: z.optional(z.boolean()),
   campos: z.optional(z.array(CampoDoFormulario)),
 });
 export type Comando = z.infer<typeof Comando>;
@@ -190,6 +198,23 @@ export const Lista = z.object({
   pagina: z.number(),
   porPagina: z.number(),
   incluir: Permissao,
+  // Uma fila (as análises): a lista não mostra o botão Incluir.
+  semIncluir: z.optional(z.boolean()),
+  // Quantos registros há em cada valor de um filtro de escolha, com o resto do filtro aplicado.
+  // A barra acima da lista mostra um por valor; o clique filtra por ele.
+  contagem: z.optional(
+    z.object({
+      filtro: z.string(),
+      valores: z.array(
+        z.object({
+          valor: z.string(),
+          rotulo: z.string(),
+          quantidade: z.number(),
+          tom: z.optional(z.enum(["sucesso", "perigo", "atencao", "info", "neutro", "apagado", "andamento"])),
+        }),
+      ),
+    }),
+  ),
   // Onde o registro abre: numa janela sobre a lista, numa ficha em aba própria, ou numa
   // janela com desenho próprio (livre), registrado pela rota em livres/registro.ts.
   edicao: z.optional(z.enum(["janela", "ficha", "livre"])),
@@ -298,7 +323,10 @@ export type Fonte = {
   // aba: a lista de uma aba ao lado da principal; vazia, a principal.
   // ordem: a coluna pela qual ordenar ("-id" é decrescente). Vazia, esta leitura pede a
   // ordem da tela. Sem ela, vale o arranjo.
-  lista(filtro: ValoresDoFiltro, pagina: number, aba?: string, ordem?: string): Promise<Lista>;
+  // tamanho: as linhas que cabem na grade da tela; sem ele, o padrão do servidor (20).
+  lista(filtro: ValoresDoFiltro, pagina: number, aba?: string, ordem?: string, tamanho?: number): Promise<Lista>;
+  // A fonte atende o tamanho: a lista mede a altura da grade e pede as linhas que cabem.
+  ajustaTamanho?: boolean;
   // A URL da lista inteira em csv ou pdf, com o filtro e a ordem deste pedido. A aba vazia é a
   // principal. A lista filha usa a rota dela. Sem isto, a barra não oferece a exportação.
   exportar?(formato: "csv" | "pdf", filtro: ValoresDoFiltro, aba?: string, ordem?: string): string;

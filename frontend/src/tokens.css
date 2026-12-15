@@ -83,6 +83,17 @@
   --container-cartao: 384px;
   /* A coluna do conteúdo da ficha: em monitor largo o campo não estica até a borda. */
   --container-ficha: 72rem;
+
+  /* Movimento. O "Carregando" só aparece se a espera passar de 300 ms: a carga rápida não pisca. */
+  --animate-surgir: fx-surgir 160ms ease-out 300ms both;
+  @keyframes fx-surgir {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
 }
 
 /* Tema escuro (ADR 0010, emenda de 2026-12-12). O shell põe data-fx-tema no <html>

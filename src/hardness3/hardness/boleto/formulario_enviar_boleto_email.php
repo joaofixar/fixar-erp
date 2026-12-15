@@ -67,7 +67,7 @@ echo "<table border=0 cellspacing=0 cellpadding=0 width=100% bgcolor=#F2F2EE hei
                     echo "</td>";
 				    echo "<td align=left  >";
 				         $nTabIndex++;
-					     echo "<input type='text' name='De' id='De' value='".htmlspecialchars($mUsuario[C007_Email])."' class=campo style='width:100%;text-transform: lowercase;'   tabindex='$nTabIndex' >";
+					     echo "<input type='text' name='De' id='De' value='".htmlspecialchars($mUsuario['C007_Email'])."' class=campo style='width:100%;text-transform: lowercase;'   tabindex='$nTabIndex' >";
                     echo "</td>";
 		        echo "</tr>";
 
@@ -77,7 +77,7 @@ echo "<table border=0 cellspacing=0 cellpadding=0 width=100% bgcolor=#F2F2EE hei
                          echo "<font class='fonte'>Cliente&nbsp;</font>";
                     echo "</td>";
 				    echo "<td align=left>";
-					     echo "<input type='text' value='".htmlspecialchars($mT117[D024_Nome_Empresa])."'  class='campo_desabilitado' style='width:100%' disabled  >";
+					     echo "<input type='text' value='".htmlspecialchars($mT117['D024_Nome_Empresa'])."'  class='campo_desabilitado' style='width:100%' disabled  >";
                     echo "</td>";
 		        echo "</tr>";
 
@@ -88,7 +88,7 @@ echo "<table border=0 cellspacing=0 cellpadding=0 width=100% bgcolor=#F2F2EE hei
                     echo "</td>";
 				    echo "<td align=left >";
 				         $nTabIndex++;
-					     echo "<input type='text' name='Para' id='Para' value='".htmlspecialchars($mT117[D024_E_Mail])."' class=campo style='width:100%;text-transform: lowercase;'   tabindex='$nTabIndex' >";
+					     echo "<input type='text' name='Para' id='Para' value='".htmlspecialchars($mT117['D024_E_Mail'])."' class=campo style='width:100%;text-transform: lowercase;'   tabindex='$nTabIndex' >";
                     echo "</td>";
 		        echo "</tr>";
 

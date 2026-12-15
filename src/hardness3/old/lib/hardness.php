@@ -10,7 +10,7 @@ include "voltar.php";
 
 <html>
 <head>
-<title>HARDNESS <?php echo $mC004[C004_Nome_Abreviado]; ?></title>
+<title>HARDNESS <?php echo $mC004['C004_Nome_Abreviado']; ?></title>
 <script src='funcoes.js'></script>
 <link rel=stylesheet href="estilos.css" type="text/css">
 </head>

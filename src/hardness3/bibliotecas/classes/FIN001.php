@@ -1255,24 +1255,24 @@ EOT;
         $cSql_T002 = mysql_query($cClausula_T002);
         
         while ($mT002 = mysql_fetch_array($cSql_T002)) {
-            if (!empty($mT002[T002_Numero_Duplicata])) {
-                $mNumeroDuplicatas[] = $mT002[T002_Numero_Duplicata];
+            if (!empty($mT002['T002_Numero_Duplicata'])) {
+                $mNumeroDuplicatas[] = $mT002['T002_Numero_Duplicata'];
             }
-            if (!empty($mT002[T002_Numero_Documento])) {
-                $mNumeroDocumento[] = $mT002[T002_Numero_Documento];
+            if (!empty($mT002['T002_Numero_Documento'])) {
+                $mNumeroDocumento[] = $mT002['T002_Numero_Documento'];
             }
             // O novo título deve ter apenas os saldos pendentes.
             $nValor_Titulo += $mT002['T002_Valor_Saldo'];
-            $nValor_Comissao += $mT002[T002_Valor_Comissao];
-            $nValor_Titulo_Saldo += $mT002[T002_Valor_Saldo];
-            $Data_Emissao = $mT002[T002_Data_Emissao];
-            $nD024_Id     = $mT002[T002_D024_Id];
-            $nC004_Id     = $mT002[T002_C004_Id];
-            $nD014_Id     = $mT002[T002_D014_Id];
-            $nD032_Id     = $mT002[T002_D032_Id];
-            $nT007_Id     = $mT002[T002_T007_Id];
-            $nD021_Id     = $mT002[T002_D021_Id];
-            $nNomeEmpresa = $mT002[D024_Nome_Empresa];
+            $nValor_Comissao += $mT002['T002_Valor_Comissao'];
+            $nValor_Titulo_Saldo += $mT002['T002_Valor_Saldo'];
+            $Data_Emissao = $mT002['T002_Data_Emissao'];
+            $nD024_Id     = $mT002['T002_D024_Id'];
+            $nC004_Id     = $mT002['T002_C004_Id'];
+            $nD014_Id     = $mT002['T002_D014_Id'];
+            $nD032_Id     = $mT002['T002_D032_Id'];
+            $nT007_Id     = $mT002['T002_T007_Id'];
+            $nD021_Id     = $mT002['T002_D021_Id'];
+            $nNomeEmpresa = $mT002['D024_Nome_Empresa'];
         }
         
         $Numero_Duplicata = implode(",", $mNumeroDuplicatas);

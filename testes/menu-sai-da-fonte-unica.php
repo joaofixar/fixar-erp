@@ -62,6 +62,13 @@ exigir(isset($tudo['B']['Diretor']) && isset($tudo['C']['Root']), 'a alcada e o 
 $outro = fxMenuDoPerfil($teste, array('permissoes' => array(5 => true), 'usuario' => 7, 'nivel' => 2));
 exigir(!isset($outro['B']) && !isset($outro['C']), 'sem a alcada, sem o usuario e sem a permissao da lista, nao aparece');
 
+// O vendedor de fato (C007_Flag_Vendedor V) não vê o que é fora do vendedor, mesmo com a permissão.
+$comVendedor = array_merge($teste, array(array('grupo' => 'D', 'nome' => 'Config', 'c029' => 5, 'foraDoVendedor' => true, 'legado' => 'e();')));
+exigir(!isset(fxMenuDoPerfil($comVendedor, array('permissoes' => array(5 => true), 'usuario' => 7, 'nivel' => 2, 'vendedor' => 'V'))['D']), 'o vendedor de fato nao ve a configuracao');
+exigir(isset(fxMenuDoPerfil($comVendedor, array('permissoes' => array(5 => true), 'usuario' => 7, 'nivel' => 2, 'vendedor' => 'S'))['D']['Config']), 'o supervisor ve');
+$doVendedor = fxMenuDoShell(array(), array('c029Ids' => array(14 => true), 'usuarioAtual' => 7, 'C007' => array('C007_Flag_Vendedor' => 'V')));
+exigir(!isset($doVendedor['Configuração']) && isset($doVendedor['Vendas']['Orçamentos e pedidos']), 'o vendedor de fato fica sem Configuracao: ' . json_encode(array_keys($doVendedor)));
+
 // A tela do framework vira o abrirJanela padrão; o título é o nome sem o recuo.
 exigir(
     fxAcaoDaTela(array('nome' => '&nbsp;&nbsp;> Certificados', 'tela' => 'cad/cad007'))

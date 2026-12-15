@@ -38,6 +38,8 @@ $con = @mysqli_connect($confUsuario['dbHost'], $confUsuario['dbUser'], $confUsua
 $Error = mysqli_connect_error();
 if (!empty($Error)) { die($Error); }
 $g['conexaoBanco'] = $con;
+\mysqli_query($con, "SET NAMES utf8, SESSION sql_mode='NO_ENGINE_SUBSTITUTION';");
+$g['tabelasCache'] = array();
 if (isset($usarUTF8) && $usarUTF8) {
 	mysql_set_charset('utf8');
 	mysqli_query('SET NAMES utf8;');

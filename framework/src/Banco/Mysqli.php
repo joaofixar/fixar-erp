@@ -39,10 +39,17 @@ final class Mysqli implements Conexao
     private function rodar(string $sql, array $valores): \mysqli_result|bool
     {
         if ($valores === array()) {
-            return $this->conexao->query($sql);
+            $resultado = $this->conexao->query($sql);
+        } else {
+            $texto = array_map(static fn ($valor) => $valor === null ? null : (string) $valor, array_values($valores));
+            $resultado = $this->conexao->execute_query($sql, $texto);
         }
-        $texto = array_map(static fn ($valor) => $valor === null ? null : (string) $valor, array_values($valores));
-        return $this->conexao->execute_query($sql, $texto);
+        if ($resultado === false) {
+            // A tela mostra só "Não foi possível..."; o log do contêiner (Coolify) diz o que o banco recusou.
+            error_log('[fx banco] ' . $this->conexao->errno . ' ' . $this->conexao->error . ' | '
+                . mb_substr(preg_replace('/\s+/', ' ', $sql) ?? $sql, 0, 500));
+        }
+        return $resultado;
     }
 
     public function erro(): string

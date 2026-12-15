@@ -109,7 +109,7 @@ final class Anexos
         $origem = (string) ($dados['origem'] ?? 'documento');
         if ($origem === 'cliente') {
             $linhas = $banco->consultar(
-                'SELECT D087_Id, D087_Nome_Arquivo, D087_Descricao, D024_C004_Id'
+                'SELECT D087_Id, D087_Nome_Arquivo, D087_Descricao, D024_C004_Id, D087_D024_Id'
                 . ' FROM D087 INNER JOIN D024 ON D024_Id = D087_D024_Id WHERE D087_Id = ' . $id
             );
             if ($linhas === false) {
@@ -122,6 +122,9 @@ final class Anexos
             if ($empresa !== '' && $empresa !== '0' && $empresa !== (string) $contexto->empresa) {
                 return null;
             }
+            if (!Carteira::cliente($contexto, (string) ($linhas[0]['D087_D024_Id'] ?? ''))) {
+                return null;
+            }
             return array(
                 'nome' => (string) ($linhas[0]['D087_Nome_Arquivo'] ?? ''),
                 'descricao' => (string) ($linhas[0]['D087_Descricao'] ?? ''),
@@ -131,7 +134,7 @@ final class Anexos
         $tabela = $pedido ? 'T167' : 'T188';
         $pai = $pedido ? 'T005' : 'T003';
         $linhas = $banco->consultar(
-            'SELECT ' . $tabela . '_Nome_Arquivo AS nome, ' . $tabela . '_Descricao AS descricao, ' . $pai . '_C004_Id AS empresa'
+            'SELECT ' . $tabela . '_Nome_Arquivo AS nome, ' . $tabela . '_Descricao AS descricao, ' . $pai . '_C004_Id AS empresa, ' . $pai . '_D024_Id AS cliente'
             . ' FROM ' . $tabela
             . ' INNER JOIN ' . $pai . ' ON ' . $pai . '_Id = ' . $tabela . '_' . $pai . '_Id'
             . ' WHERE ' . $tabela . '_Id = ' . $id
@@ -140,6 +143,9 @@ final class Anexos
             return array('erro' => Documentos::FALHA);
         }
         if (!isset($linhas[0]) || (string) ($linhas[0]['empresa'] ?? '') !== (string) $contexto->empresa) {
+            return null;
+        }
+        if (!Carteira::cliente($contexto, (string) ($linhas[0]['cliente'] ?? ''))) {
             return null;
         }
         return array(

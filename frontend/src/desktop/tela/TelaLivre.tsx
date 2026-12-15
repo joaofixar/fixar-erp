@@ -3,6 +3,7 @@
 // componente, ou que não carregou, diz o que houve: nunca fica em branco.
 import * as React from "react";
 import { Aviso } from "../componentes/Aviso";
+import { Carregando } from "../componentes/Carregando";
 import { TELAS_LIVRES, type CargaDaTelaLivre, type PropsDaTelaLivre } from "../livres/registro";
 import type { Fonte } from "./contrato";
 import type { Hospede } from "./hospede";
@@ -56,9 +57,7 @@ export function TelaLivre({ rota, fonte, hospede, chave, tomarFoco, telas = TELA
     <Barreira>
       <React.Suspense
         fallback={
-          <p role="status" className="tw:p-3 tw:text-muted">
-            Carregando…
-          </p>
+          <Carregando area />
         }
       >
         <Desenho fonte={fonte} hospede={hospede} chave={chave} tomarFoco={tomarFoco} />

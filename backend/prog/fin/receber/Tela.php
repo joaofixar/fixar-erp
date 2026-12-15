@@ -1,0 +1,131 @@
+<?php
+
+namespace Fx\Prog\Fin\Receber;
+
+use Fx\Framework\Contexto;
+use Fx\Framework\Definicao;
+use Fx\Framework\Json\Desenho;
+use Fx\Framework\Tela\Base;
+use Fx\Prog\Ven\Crm\Analise;
+
+/**
+ * Contas a Receber no desktop novo (o fin001 do Hardness, menu Financeiro [35]). A lista se
+ * divide em filas pela situação do título; o clique abre a janela livre do título
+ * (frontend/src/desktop/livres/fin/receber.tsx), que fala pela consulta "titulo".
+ */
+final class Tela extends Base
+{
+    public const ABAS = array(
+        'vencidos' => 'Vencidos',
+        'cobranca' => 'Cobrança',
+        'perdidos' => 'Perdidos',
+        'recebidos' => 'Recebidos',
+        'todos' => 'Todos',
+    );
+
+    public function permissao(): ?int
+    {
+        // menu.php: Financeiro > Contas a Receber [35].
+        return 35;
+    }
+
+    public function nome(): string
+    {
+        return 'Em aberto';
+    }
+
+    public function titulo(): string
+    {
+        return 'Título a receber';
+    }
+
+    public function tituloEditar(): string
+    {
+        return 'Título a receber';
+    }
+
+    public function edicao(): string
+    {
+        return 'livre';
+    }
+
+    /** O incluir à mão é o comando Incluir título da lista (Cadastro.php), não o formulário. */
+    public function inclui(): bool
+    {
+        return false;
+    }
+
+    public function abasDaLista(): array
+    {
+        return self::ABAS;
+    }
+
+    public function gradeDaAba(string $nome, Contexto $contexto): ?Definicao
+    {
+        return isset(self::ABAS[$nome]) ? Grade::daFila($contexto, $nome) : null;
+    }
+
+    /**
+     * titulo: o título para a janela livre. documento e arquivo: o pedido de origem na janela do
+     * C.R.M., só para leitura, pelo mesmo caminho das análises (Ven\Crm\Analise).
+     */
+    public function consulta(string $nome, Contexto $contexto, array $dados): ?array
+    {
+        if ($nome === 'documento' || $nome === 'arquivo') {
+            // Daqui só se abre o pedido de origem, nunca um orçamento.
+            if ($nome === 'documento' && ($dados['tipo'] ?? '') !== 'pedido') {
+                return array('erro' => 'Do Contas a Receber só se abre o pedido.');
+            }
+            return Analise::consulta($nome, $contexto, $dados);
+        }
+        if ($nome !== 'titulo') {
+            return null;
+        }
+        $id = (string) ($dados['id'] ?? '');
+        $janela = Titulos::janela($contexto, $id);
+        if ($janela === null) {
+            return array('erro' => 'Título não encontrado nesta empresa.');
+        }
+        $janela['comandos'] = Desenho::comandos($this->comandos($contexto, $id), $contexto);
+        return $janela;
+    }
+
+    /** Os comandos da janela do título: Baixar no aberto, Estornar no que tem recebido. */
+    public function comandos(Contexto $contexto, ?string $acaoId): array
+    {
+        $titulo = $acaoId === null ? null : Titulos::titulo($contexto, $acaoId);
+        if ($titulo === null) {
+            return array();
+        }
+        $comandos = array();
+        $reparcelado = (int) ($titulo['T002_T002_Id_Agrupado'] ?? 0) > 0;
+        if (($titulo['T002_Data_Recebimento'] ?? null) === null && !$reparcelado) {
+            $comandos[] = Comandos::baixarTitulo($contexto, $titulo);
+        }
+        // O estorno devolve ao banco do último lançamento: sem lançamento, fica no legado.
+        if ((float) ($titulo['T002_Valor_Recebido'] ?? 0) > 0 && (int) ($titulo['Lancamentos'] ?? 0) > 0 && !$reparcelado) {
+            $comandos[] = Comandos::estornar($contexto);
+        }
+        if (!$reparcelado) {
+            $comandos[] = Comandos::alterarTitulo($contexto, $titulo);
+        }
+        // O legado só oferece o cancelar ao título sem lançamento (campoCancelarTituloReceber.php).
+        if ((int) ($titulo['Lancamentos'] ?? 0) === 0 && (float) ($titulo['T002_Valor_Recebido'] ?? 0) <= 0 && !$reparcelado) {
+            $comandos[] = Comandos::cancelar();
+        }
+        return $comandos;
+    }
+
+    /** Baixar nas linhas marcadas das filas abertas: cada título recebe o saldo inteiro. */
+    public function comandosDaLista(Contexto $contexto, string $aba): array
+    {
+        $comandos = in_array($aba, array('', 'vencidos', 'cobranca', 'perdidos', 'todos'), true) ? array(Comandos::baixarMarcados($contexto), Comandos::renegociar($contexto)) : array();
+        $comandos[] = Comandos::incluirTitulo($contexto);
+        return $comandos;
+    }
+
+    public function comando(string $nome, Contexto $contexto, array $dados): ?array
+    {
+        return Comandos::executar($nome, $contexto, $dados);
+    }
+}

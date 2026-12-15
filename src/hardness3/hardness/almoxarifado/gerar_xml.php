@@ -70,17 +70,17 @@ $cClausula .= " where T007_Id='$nT007_Id' ";
 $cSql_T007=mysql_query($cClausula);
 $mT007=mysql_fetch_array($cSql_T007);
 
-if ($mT007[T007_Versao_NFe]=='1.10')
+if ($mT007['T007_Versao_NFe']=='1.10')
 {
    //--  Class para gerar o arquivo da NFe VERSAO 1.10
    include "../class/nfe.class.php";
 }
-elseif ($mT007[T007_Versao_NFe]=='2.00')
+elseif ($mT007['T007_Versao_NFe']=='2.00')
 {
    //--  Class para gerar o arquivo da NFe VERSAO 2.00
    include "../class/nfe2.class.php";
 }
-elseif ($mT007[T007_Versao_NFe]=='3.10')
+elseif ($mT007['T007_Versao_NFe']=='3.10')
 {
    //--  Class para gerar o arquivo da NFe VERSAO 3.10
    include "../class/nfe3.class.php";
@@ -105,7 +105,7 @@ else
    //--  Class para gerar o arquivo da NFe VERSAO 1.10
    include "../class/nfe.class.php";
 
-   if ($mT007[T007_Versao_NFe]!='1.10' and $mT007[T007_Versao_NFe]!='2.00' and $mT007[T007_Versao_NFe]!='3.10')
+   if ($mT007['T007_Versao_NFe']!='1.10' and $mT007['T007_Versao_NFe']!='2.00' and $mT007['T007_Versao_NFe']!='3.10')
    {
        msg_erro_nfe("Vers�o n�o foi definida na nota fiscal (T007_Versao_NFe), verifique!");
        exit;
@@ -114,13 +114,13 @@ else
 }
 
 
-if ($mConfig[C020_NFe_Treinamento]=='S' and $mT007[T007_Ambiente_NFe]!='2')
+if ($mConfig['C020_NFe_Treinamento']=='S' and $mT007['T007_Ambiente_NFe']!='2')
 {
     msg_erro_nfe("NFe esta definida como treinamento e o ambiente n�o � homologacao, verifique!");
     exit;
 }
 
-if ($mConfig[C020_NFe_Tipo_Certificado]=='A3' and $mConfig[C020_NFe_Treinamento]!='S')
+if ($mConfig['C020_NFe_Tipo_Certificado']=='A3' and $mConfig['C020_NFe_Treinamento']!='S')
 {
    if (!file_exists("$Diretorio_NFe/xml/assinado/assinar_a3.php"))
    {
@@ -135,32 +135,32 @@ if ($mConfig[C020_NFe_Tipo_Certificado]=='A3' and $mConfig[C020_NFe_Treinamento]
 }
 
 
-if ($mT007[T007_Flag_ACP]!='6')
+if ($mT007['T007_Flag_ACP']!='6')
 {
    msg_erro_nfe("O Tipo do documento n�o � NF-e. Verifique!!!<BR><BR>Tipo: $mT007[T007_Flag_ACP]");
    exit;
 }
 
-if ($mT007[T007_Flag_Cancelada]=='S' and empty($mT007[T007_Numero_Protocolo_Nfe]))
+if ($mT007['T007_Flag_Cancelada']=='S' and empty($mT007['T007_Numero_Protocolo_Nfe']))
 {
     echo "<p align=center><font class=fonte_atencao>NOTA FISCAL ESTA CANCELADA NAO PODE SER TRANSMITIDA PARA O SEFAZ</font></p>";
     exit;
 }
 
-if ($mT007[T007_Ambiente_NFe]=='2')
+if ($mT007['T007_Ambiente_NFe']=='2')
 {
    echo "<div style='position:absolute;top:5%;left:40%;'><font class=fonte_atencao>Ambiente de Homologa��o</font></div>";
 }
 
 
-if ($mT007[T007_Flag_SCAN]=='S')
+if ($mT007['T007_Flag_SCAN']=='S')
 {
    echo "<div style='position:absolute;top:10%;left:85%;'><font class=fonte_atencao><blink>SCAN ATIVADO</blink></font></div>";
 }
 
-if ($mConfig[C020_NFe_Solicitar_Senha_Certificado]=='S')
+if ($mConfig['C020_NFe_Solicitar_Senha_Certificado']=='S')
 {
-    if (!empty($Senha) and $Senha!=$mT007[C004_Senha_Certificados])
+    if (!empty($Senha) and $Senha!=$mT007['C004_Senha_Certificados'])
     {
        echo "<div style='position:absolute;top:35%;left:38%;'><font class=fonte_atencao>Senha Inv�lida!  Tente novamente</font></div>";
        $Senha="";
@@ -193,7 +193,7 @@ if ($cContingencia=='S')
 {
     $oNFE->setTipoDocAuxiliar(2);
 }
-elseif ($mConfig[C020_NFe_SCAN_Ativado]=='S')
+elseif ($mConfig['C020_NFe_SCAN_Ativado']=='S')
 {
     $oNFE->setTipoDocAuxiliar(3);
 /*    if ($mT007[T007_Serie]!='900')
@@ -239,7 +239,7 @@ elseif ($mConfig[C020_NFe_SCAN_Ativado]=='S')
 
     } */
 }
-elseif ($mT007[T007_Flag_SCAN]=='S')
+elseif ($mT007['T007_Flag_SCAN']=='S')
 {
     $oNFE->setTipoDocAuxiliar(3);
 }
@@ -249,11 +249,11 @@ else
 }
 
 $Origem="$mT007[T007_Numero_Nota_Fiscal]"."_$mT007[T007_Serie].xml";
-$Destino="NFe".$mT007[T007_Chave_Acesso_Nfe].".xml";
+$Destino="NFe".$mT007['T007_Chave_Acesso_Nfe'].".xml";
 
 echo "<div id='Div_Transmitindo' class=divMensagemCentro style='display:inline;'>";
 echo "<img src='../imagens/gif/loading.gif' alt='' /><br /><br />";
-if (!empty($mT007[T007_Numero_Protocolo_Nfe]))
+if (!empty($mT007['T007_Numero_Protocolo_Nfe']))
 {
   //-- SE TEM PROTOCOLO, ABRE A DANFE
   echo "&nbsp;Aguarde . . .&nbsp;&nbsp;&nbsp;&nbsp;abrindo Danfe $mT007[T007_Numero_Nota_Fiscal] . . .";
@@ -263,7 +263,7 @@ if (!empty($mT007[T007_Numero_Protocolo_Nfe]))
   echo "</script>";
   exit;
 }
-elseif (!empty($mT007[T007_Numero_Recibo_Nfe]) and (!empty($mT007[T007_Chave_Acesso_Nfe])))
+elseif (!empty($mT007['T007_Numero_Recibo_Nfe']) and (!empty($mT007['T007_Chave_Acesso_Nfe'])))
 {
    //-- SE O ARQUIVO DE ASSINATURA JA EXISTIR, PASSA DIRETO PRO ENVIO
    echo "&nbsp;Enviando dados NF-e $mT007[T007_Numero_Nota_Fiscal] para Sefaz...";
@@ -272,7 +272,7 @@ elseif (!empty($mT007[T007_Numero_Recibo_Nfe]) and (!empty($mT007[T007_Chave_Ace
    echo "location.replace('../almoxarifado/enviar_xml.php?T007_Id=$nT007_Id&Tentativa=$nTentativa');";
    echo "</script>";
 }
-elseif (empty($mT007[T007_Numero_Recibo_Nfe]) and empty($mT007[T007_Numero_Protocolo_Nfe]) and !empty($mT007[T007_Chave_Acesso_Nfe]))
+elseif (empty($mT007['T007_Numero_Recibo_Nfe']) and empty($mT007['T007_Numero_Protocolo_Nfe']) and !empty($mT007['T007_Chave_Acesso_Nfe']))
 {
    //-- SE O ARQUIVO XML JA EXISTIR, PASSA DIRETO PRA ASSINA-LO
    echo "&nbsp;Assinando XML com Certificado: $mConfig[C020_NFe_Tipo_Certificado] . . .";
@@ -299,29 +299,29 @@ else
 }
 echo "</div>";
 
-$oNFE->setIdentAmbiente($mT007[T007_Ambiente_NFe]);  //--  1-Produ��o / 2-Homologa��o
-$oNFE->setUFEmitente($mT007[T007_Empresa_Usuaria_Uf]);
-if ($mT007[T007_Versao_NFe]=='1.10') $oNFE->setWebService();
+$oNFE->setIdentAmbiente($mT007['T007_Ambiente_NFe']);  //--  1-Produ��o / 2-Homologa��o
+$oNFE->setUFEmitente($mT007['T007_Empresa_Usuaria_Uf']);
+if ($mT007['T007_Versao_NFe']=='1.10') $oNFE->setWebService();
 $oNFE->setModuloNFe($_SESSION[Modulo_NFe]);
-$oNFE->setCodigoUFEmitente($mT007[T007_Empresa_Usuaria_Codigo_Estado_IBGE]);
-$oNFE->setSenhaCertificado($mT007[C004_Senha_Certificados]);
+$oNFE->setCodigoUFEmitente($mT007['T007_Empresa_Usuaria_Codigo_Estado_IBGE']);
+$oNFE->setSenhaCertificado($mT007['C004_Senha_Certificados']);
 
-$oNFE->setModeloCertificado($mConfig[C020_NFe_Tipo_Certificado]);
+$oNFE->setModeloCertificado($mConfig['C020_NFe_Tipo_Certificado']);
 
-if ($mConfig[C020_NFe_Treinamento]!='S')
+if ($mConfig['C020_NFe_Treinamento']!='S')
 {
    $oNFE->setCertificadoHardness(DIR_WWW."/principal/hardness.pem");
-   $oNFE->setCertificadoPEM($mT007[C004_Localizacao_Certificados]."$mT007[T007_C004_Id].pem");
-   $oNFE->carregaCertP12($mT007[C004_Localizacao_Certificados]."$mT007[T007_C004_Id].pfx");
+   $oNFE->setCertificadoPEM($mT007['C004_Localizacao_Certificados']."$mT007[T007_C004_Id].pem");
+   $oNFE->carregaCertP12($mT007['C004_Localizacao_Certificados']."$mT007[T007_C004_Id].pfx");
 }
 
 
 
-if (empty($mT007[T007_Numero_Recibo_Nfe]))
+if (empty($mT007['T007_Numero_Recibo_Nfe']))
 {
     //-- SE NAO EXISTE RECIBO � POR QUE A NOTA NAO FOI ENVIADA AINDA
 
-    if (empty($mT007[T007_Chave_Acesso_Nfe]))
+    if (empty($mT007['T007_Chave_Acesso_Nfe']))
     {
        //-- SO CRIA O XML SE NAO EXISTIR CHAVE DE ACESSO
        $oNFE->criarArquivoXML();
@@ -336,7 +336,7 @@ if (empty($mT007[T007_Numero_Recibo_Nfe]))
           exit;
        }
 
-       if ($mConfig[C020_NFe_Treinamento]=='S')
+       if ($mConfig['C020_NFe_Treinamento']=='S')
        {
            $cClausula  = " update T007 set ";
            $cClausula .= " T007_Chave_Acesso_Nfe = '$cChave_Acesso', ";
@@ -374,7 +374,7 @@ if (empty($mT007[T007_Numero_Recibo_Nfe]))
               exit;
            }
            
-           $cAno_Mes_NFe=substr($mT007[T007_Data_Emissao],0,7);
+           $cAno_Mes_NFe=substr($mT007['T007_Data_Emissao'],0,7);
 
            //-- COPIA O ARQUIVO SEM ASSINATURA PARA A PASTA AUTORIZADO
            $Origem="$Diretorio_NFe/xml/assinado/$mT007[T007_Numero_Nota_Fiscal]"."_$mT007[T007_Serie].xml";

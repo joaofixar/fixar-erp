@@ -43,53 +43,53 @@ if($g['C031']['atualizarNossoNumeroBoleto'] != 'S' && !empty($mD007['T117_Codigo
 		$partes = explode("-",$mD007['T117_Nosso_Numero']); //retira o dígito verificador e o "-"
 		$nossonumero = substr($partes[0],strlen($mD007['D007_Numero_Convenio'])); //retira o número do convênio
 		$convenio = substr($mD007['T117_Nosso_Numero'],0,strlen($mD007['D007_Numero_Convenio']));
-		$dv=b001_modulo_11("$codigobanco$nummoeda$fator_vencimento$valor$livre_zeros$convenio$nossonumero".$mD007[D007_Tipo_Carteira_Banco_Brasil]);
-		$linha="$codigobanco$nummoeda$dv$fator_vencimento$valor$livre_zeros$convenio$nossonumero".$mD007[D007_Tipo_Carteira_Banco_Brasil];
+		$dv=b001_modulo_11("$codigobanco$nummoeda$fator_vencimento$valor$livre_zeros$convenio$nossonumero".$mD007['D007_Tipo_Carteira_Banco_Brasil']);
+		$linha="$codigobanco$nummoeda$dv$fator_vencimento$valor$livre_zeros$convenio$nossonumero".$mD007['D007_Tipo_Carteira_Banco_Brasil'];
 		$nossonumero = $convenio . $nossonumero ."-". b001_modulo_11($convenio.$nossonumero);
 
 	}else if($xFormatacaoConvernio == "7"){
 		$partes = explode("-",$mD007['T117_Nosso_Numero']); //retira o dígito verificador e o "-"
 		$nossonumero = substr($partes[0],strlen($mD007['D007_Numero_Convenio'])); //retira o número do convênio
 		$convenio = substr($mD007['T117_Nosso_Numero'],0,strlen($mD007['D007_Numero_Convenio']));
-		$dv=b001_modulo_11("$codigobanco$nummoeda$fator_vencimento$valor$livre_zeros$convenio$nossonumero".$mD007[D007_Tipo_Carteira_Banco_Brasil]);
-		$linha="$codigobanco$nummoeda$dv$fator_vencimento$valor$livre_zeros$convenio$nossonumero".$mD007[D007_Tipo_Carteira_Banco_Brasil];
+		$dv=b001_modulo_11("$codigobanco$nummoeda$fator_vencimento$valor$livre_zeros$convenio$nossonumero".$mD007['D007_Tipo_Carteira_Banco_Brasil']);
+		$linha="$codigobanco$nummoeda$dv$fator_vencimento$valor$livre_zeros$convenio$nossonumero".$mD007['D007_Tipo_Carteira_Banco_Brasil'];
 		$nossonumero = $convenio.$nossonumero;
 
 	}else if($xFormatacaoConvernio == "6"){	
 		$partes = explode("-",$mD007['T117_Nosso_Numero']); //retira o dígito verificador e o "-"
 		$nossonumero = substr($partes[0],strlen($mD007['D007_Numero_Convenio'])); //retira o número do convênio
 		$convenio = substr($mD007['T117_Nosso_Numero'],0,strlen($mD007['D007_Numero_Convenio']));
-		$dv = b001_modulo_11("$codigobanco$nummoeda$fator_vencimento$valor$convenio$nossonumero$agencia$conta".$mD007[D007_Tipo_Carteira_Banco_Brasil]);
-		$linha = "$codigobanco$nummoeda$dv$fator_vencimento$valor$convenio$nossonumero$agencia$conta".$mD007[D007_Tipo_Carteira_Banco_Brasil];
+		$dv = b001_modulo_11("$codigobanco$nummoeda$fator_vencimento$valor$convenio$nossonumero$agencia$conta".$mD007['D007_Tipo_Carteira_Banco_Brasil']);
+		$linha = "$codigobanco$nummoeda$dv$fator_vencimento$valor$convenio$nossonumero$agencia$conta".$mD007['D007_Tipo_Carteira_Banco_Brasil'];
 		$nossonumero = $convenio . $nossonumero ."-". b001_modulo_11($convenio.$nossonumero);
 	}
 }else{
 	// Carteira 18 com Conv�nio de 8 d�gitos
 	if ($xFormatacaoConvernio == "8") {
-		$convenio = b001_formata_numero($mD007[D007_Numero_Convenio],8,0,"convenio");
+		$convenio = b001_formata_numero($mD007['D007_Numero_Convenio'],8,0,"convenio");
 		// Nosso n�mero de at� 9 d�gitos
-		$nossonumero = b001_formata_numero($mD007[D007_Nosso_Numero],9,0);
-		$dv=b001_modulo_11("$codigobanco$nummoeda$fator_vencimento$valor$livre_zeros$convenio$nossonumero".$mD007[D007_Tipo_Carteira_Banco_Brasil]);
-		$linha="$codigobanco$nummoeda$dv$fator_vencimento$valor$livre_zeros$convenio$nossonumero".$mD007[D007_Tipo_Carteira_Banco_Brasil];
+		$nossonumero = b001_formata_numero($mD007['D007_Nosso_Numero'],9,0);
+		$dv=b001_modulo_11("$codigobanco$nummoeda$fator_vencimento$valor$livre_zeros$convenio$nossonumero".$mD007['D007_Tipo_Carteira_Banco_Brasil']);
+		$linha="$codigobanco$nummoeda$dv$fator_vencimento$valor$livre_zeros$convenio$nossonumero".$mD007['D007_Tipo_Carteira_Banco_Brasil'];
 		//montando o nosso numero que aparecer� no boleto
 		$nossonumero = $convenio . $nossonumero ."-". b001_modulo_11($convenio.$nossonumero);
 	}else if ($xFormatacaoConvernio == "7") { // Carteira 18 com Conv�nio de 7 d�gitos
-		$convenio = b001_formata_numero($mD007[D007_Numero_Convenio],7,0,"convenio");
+		$convenio = b001_formata_numero($mD007['D007_Numero_Convenio'],7,0,"convenio");
 		// Nosso n�mero de at� 10 d�gitos
-		$nossonumero = b001_formata_numero($mD007[D007_Nosso_Numero],10,0);
-		$dv=b001_modulo_11("$codigobanco$nummoeda$fator_vencimento$valor$livre_zeros$convenio$nossonumero".$mD007[D007_Tipo_Carteira_Banco_Brasil]);
-		$linha="$codigobanco$nummoeda$dv$fator_vencimento$valor$livre_zeros$convenio$nossonumero".$mD007[D007_Tipo_Carteira_Banco_Brasil];
+		$nossonumero = b001_formata_numero($mD007['D007_Nosso_Numero'],10,0);
+		$dv=b001_modulo_11("$codigobanco$nummoeda$fator_vencimento$valor$livre_zeros$convenio$nossonumero".$mD007['D007_Tipo_Carteira_Banco_Brasil']);
+		$linha="$codigobanco$nummoeda$dv$fator_vencimento$valor$livre_zeros$convenio$nossonumero".$mD007['D007_Tipo_Carteira_Banco_Brasil'];
 	    $nossonumero = $convenio.$nossonumero;
 		//N�o existe DV na composi��o do nosso-n�mero para conv�nios de sete posi��es
 	}else if ($xFormatacaoConvernio == "6"){ // Carteira 18 com Conv�nio de 6 d�gitos
-		$convenio = b001_formata_numero($mD007[D007_Numero_Convenio],6,0,"convenio");
+		$convenio = b001_formata_numero($mD007['D007_Numero_Convenio'],6,0,"convenio");
 	    
 		//if ($this->formatacao_nosso_numero == "1")
 	    //{
 			// Nosso n�mero de at� 5 d�gitos
-			$nossonumero = b001_formata_numero($mD007[D007_Nosso_Numero],5,0);
-			$dv = b001_modulo_11("$codigobanco$nummoeda$fator_vencimento$valor$convenio$nossonumero$agencia$conta".$mD007[D007_Tipo_Carteira_Banco_Brasil]);
-			$linha = "$codigobanco$nummoeda$dv$fator_vencimento$valor$convenio$nossonumero$agencia$conta".$mD007[D007_Tipo_Carteira_Banco_Brasil];
+			$nossonumero = b001_formata_numero($mD007['D007_Nosso_Numero'],5,0);
+			$dv = b001_modulo_11("$codigobanco$nummoeda$fator_vencimento$valor$convenio$nossonumero$agencia$conta".$mD007['D007_Tipo_Carteira_Banco_Brasil']);
+			$linha = "$codigobanco$nummoeda$dv$fator_vencimento$valor$convenio$nossonumero$agencia$conta".$mD007['D007_Tipo_Carteira_Banco_Brasil'];
 			//montando o nosso numero que aparecer� no boleto
 			$nossonumero = $convenio . $nossonumero ."-". b001_modulo_11($convenio.$nossonumero);
 		//}

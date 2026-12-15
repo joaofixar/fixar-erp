@@ -17,6 +17,8 @@ O porquê e o de/para: `docs/adr/0018-raiz-separa-frontend-backend-e-framework.m
 
 ## Agent skills
 
+As skills do Matt Pocock (`mattpocock/skills`) ficam em `.agents/skills/` (instaladas pelo `skills-lock.json`) e numa cópia em `.claude/skills/`, que é a pasta que o Claude Code lê, inclusive nas threads na nuvem do projeto. Ao atualizar as skills, copie `.agents/skills/` por cima de `.claude/skills/`.
+
 ### Issue tracker
 
 Tickets locais em markdown, um diretório por assunto em `.scratch/<assunto>/`. Cada dev fica com os seus; o git ignora a pasta inteira. Ver `docs/agents/issue-tracker.md`.

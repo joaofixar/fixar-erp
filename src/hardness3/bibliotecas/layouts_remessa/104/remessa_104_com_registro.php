@@ -304,41 +304,41 @@ while ($mT117 = mysql_fetch_array($cSql_T117))
     $nSeq++;
 
     //-- ELIMINA CARACATERES INVALIDOS PARA CFP OU CNPJ
-    if ($mT117[D024_Flag_Pessoa_Fisica_Juridica]=='F')
+    if ($mT117['D024_Flag_Pessoa_Fisica_Juridica']=='F')
     {
        $cCpfCnpjTipo='01';
-       $mT117[D024_Cpf] = trim($mT117[D024_Cpf]);
-       $cCpfCnpj  = str_replace(array(".","-","/"," "),"",$mT117[D024_Cpf]);
+       $mT117['D024_Cpf'] = trim($mT117['D024_Cpf']);
+       $cCpfCnpj  = str_replace(array(".","-","/"," "),"",$mT117['D024_Cpf']);
     }
-    elseif ($mT117[D024_Flag_Pessoa_Fisica_Juridica]=='J')
+    elseif ($mT117['D024_Flag_Pessoa_Fisica_Juridica']=='J')
     {
        $cCpfCnpjTipo='02';
-       $mT117[D024_Cnpj] = trim($mT117[D024_Cnpj]);
-       $cCpfCnpj  = str_replace(array(".","-","/"," "),"",$mT117[D024_Cnpj]);
+       $mT117['D024_Cnpj'] = trim($mT117['D024_Cnpj']);
+       $cCpfCnpj  = str_replace(array(".","-","/"," "),"",$mT117['D024_Cnpj']);
     }
 
-	$mT117[D024_Cpf]  = trim($mT117[D024_Cpf]);
-	$mT117[D024_Cpf]  = str_replace(array(".","-","/"," "),"",$mT117[D024_Cpf]);
+	$mT117['D024_Cpf']  = trim($mT117['D024_Cpf']);
+	$mT117['D024_Cpf']  = str_replace(array(".","-","/"," "),"",$mT117['D024_Cpf']);
 	
-	$mT117[D024_Cnpj] = trim($mT117[D024_Cnpj]);
-	$mT117[D024_Cnpj] = str_replace(array(".","-","/"," "),"",$mT117[D024_Cnpj]);
+	$mT117['D024_Cnpj'] = trim($mT117['D024_Cnpj']);
+	$mT117['D024_Cnpj'] = str_replace(array(".","-","/"," "),"",$mT117['D024_Cnpj']);
 	
-    $mT117[D024_Cep]  = trim($mT117[D024_Cep]);
-    $mT117[D024_Cep]  = str_replace(array(".","-"," "),"",$mT117[D024_Cep]);
+    $mT117['D024_Cep']  = trim($mT117['D024_Cep']);
+    $mT117['D024_Cep']  = str_replace(array(".","-"," "),"",$mT117['D024_Cep']);
     
-    if ($mT117[D024_Flag_Protestar] != 'N') {
-		$mT117[Instrucao_Protesto_1]=$mD007[D007_Instrucao_Protesto_1];
-		$mT117[Instrucao_Protesto_2]=$mD007[D007_Instrucao_Protesto_2];
+    if ($mT117['D024_Flag_Protestar'] != 'N') {
+		$mT117[Instrucao_Protesto_1]=$mD007['D007_Instrucao_Protesto_1'];
+		$mT117[Instrucao_Protesto_2]=$mD007['D007_Instrucao_Protesto_2'];
 		//$mT117[Instrucao_Cobranca_2]=$mD007[D007_Instrucao_Cobranca_2];  Instr. Cobrança 1 sera implementado no futuro
-		$mT117[Instrucao_Cobranca_2]=$mD007[D007_Instrucao_Cobranca_2];
+		$mT117[Instrucao_Cobranca_2]=$mD007['D007_Instrucao_Cobranca_2'];
     }
 
-    if($mD007[D007_Flag_Tipo_Registro]==1){
+    if($mD007['D007_Flag_Tipo_Registro']==1){
     	// Com registro
     	$dvNossoNumero='14';
     	$dvCarteira='01';
 
-    } else if($mD007[D007_Flag_Tipo_Registro]==2){
+    } else if($mD007['D007_Flag_Tipo_Registro']==2){
     	// Sem resgitro
     	$dvNossoNumero='24';
     	$dvCarteira='02';
@@ -394,7 +394,7 @@ while ($mT117 = mysql_fetch_array($cSql_T117))
 
 	//-- Nosso Número  - Identificação do Título no Banco
 	//-- posicao 057   073 9(17) ver *nota3
-	$mT117[T117_Nosso_Numero] = substr($mT117[T117_Nosso_Numero], 2,15);
+	$mT117['T117_Nosso_Numero'] = substr($mT117['T117_Nosso_Numero'], 2,15);
     $cString .= prepararCampo("Nosso Numero","Num",15,0,"$mT117[T117_Nosso_Numero]");
 
 	//-- Brancos - Complemento de registro
@@ -456,7 +456,7 @@ while ($mT117 = mysql_fetch_array($cSql_T117))
 	
 	//-- Aceite  - Identificação de título aceito ou não ACEITO
 	//-- posição: 150   150 X(01) A=ACEITE N=Não ACEITE
-	if ($mT117[T117_Aceite]=='S') { $mT117[T117_Aceite]='A'; } else { $mT117[T117_Aceite]='N'; }
+	if ($mT117['T117_Aceite']=='S') { $mT117['T117_Aceite']='A'; } else { $mT117['T117_Aceite']='N'; }
 	$cString .= prepararCampo("Aceite","Char",1,0,"$mT117[T117_Aceite]");
 
 	//-- Data de Emissão - Data da emissão do título

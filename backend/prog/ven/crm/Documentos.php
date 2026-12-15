@@ -65,6 +65,8 @@ final class Documentos
             'portadorSomenteLeitura' => false,
             'portadores' => $listas['portadores'],
             'tiposTransporte' => $listas['tipos'],
+            'destino' => '',
+            'destinos' => self::destinos(),
             'condicoes' => array(),
             'parcelas' => array(),
             'prazoMedio' => '',
@@ -83,6 +85,113 @@ final class Documentos
             'gerar' => array('permitido' => false, 'motivo' => 'Grave o orçamento antes de gerar o pedido.'),
             'aprovar' => array('permitido' => false, 'motivo' => 'Grave o orçamento antes de pedir aprovação.'),
         );
+    }
+
+    /**
+     * A análise da alçada pelo Flag_Status_Liberacao, que o pedido de aprovação põe em 1 e a
+     * análise comercial em 2 (aprovou, VEN005/VEN013) ou 3 (negou). 4: a conferência da alçada
+     * (VEN001::verificaAlcadaNovo) achou o documento fora da alçada e ainda não pediram. 0 ou vazio
+     * não diz se exige; no orçamento aberto o servidor confere ao vivo (comAlcadaAoVivo).
+     */
+    public const APROVACAO = array('1' => 'Aguardando', '2' => 'Aprovada', '3' => 'Negada', '4' => 'Exige aprovação');
+
+    /** O motivo que o legado grava com HTML (<br>, <b>, <font>), em texto com quebra de linha. */
+    private static function semHtml(string $texto): string
+    {
+        $quebras = preg_replace('/<br\s*\/?>/i', "\n", $texto) ?? $texto;
+        $limpo = html_entity_decode(strip_tags($quebras), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+        $linhas = array_filter(array_map('trim', explode("\n", $limpo)), static fn (string $l): bool => $l !== '');
+        return implode("\n", $linhas);
+    }
+
+    /**
+     * Só o motivo da alçada (decisão do Jhon, 14/12): o legado manda também o perfil e as REGRAS
+     * (as faixas de quem configura, muitas vazias), que ficam de fora.
+     */
+    public static function motivo(string $html): string
+    {
+        $linhas = explode("\n", self::semHtml($html));
+        $saida = array();
+        $achouMotivo = false;
+        foreach ($linhas as $linha) {
+            if (preg_match('/^REGRAS\b/iu', $linha) === 1) {
+                break;
+            }
+            if (!$achouMotivo && preg_match('/^Motivo\b/iu', $linha) === 1) {
+                $achouMotivo = true;
+                $saida = array();
+            }
+            $saida[] = $linha;
+        }
+        return trim(implode("\n", $saida));
+    }
+
+    private static function aprovacao(array $linha, string $tabela): string
+    {
+        return self::APROVACAO[trim((string) ($linha[$tabela . '_Flag_Status_Liberacao'] ?? ''))] ?? '';
+    }
+
+    /** O que a seção Alçada diz: o motivo do pedido, quem aprovou e quando, ou o motivo da negação. */
+    private static function notaDaAlcada(array $linha, string $tabela): string
+    {
+        $liberacao = trim((string) ($linha[$tabela . '_Flag_Status_Liberacao'] ?? ''));
+        if ($liberacao === '4') {
+            $motivo = self::motivo((string) ($linha[$tabela . '_Motivo_Pedido_Liberacao'] ?? ''));
+            return $motivo === '' ? 'Fora da alçada.' : $motivo;
+        }
+        if ($liberacao === '1') {
+            $motivo = self::motivo((string) ($linha[$tabela . '_Motivo_Pedido_Liberacao'] ?? ''));
+            return $motivo === '' ? 'Aguardando a análise comercial.' : 'Aguardando a análise comercial: ' . $motivo;
+        }
+        // O negado antes da liberação 3 (dado antigo) ainda mostra o motivo (grid_func-callback.php:49-72).
+        $negado = $liberacao === '3' || ($tabela === 'T003' ? ($linha['T003_Flag_Status_Orcamento'] ?? '') === 'N' : (string) ($linha['T005_Flag_Status'] ?? '') === '15');
+        if ($liberacao !== '2' && !$negado) {
+            return '';
+        }
+        $quem = trim((string) ($linha['Liberou'] ?? ''));
+        $data = self::dia(substr((string) ($linha[$tabela . '_Liberou_Alcada_Data'] ?? ''), 0, 10));
+        $por = ($quem === '' ? '' : ' por ' . $quem) . ($data === '' ? '' : ' em ' . $data);
+        if ($liberacao === '2') {
+            return 'Aprovada' . $por . '.';
+        }
+        $motivo = trim((string) ($linha[$tabela . '_Liberou_Alcada_Observacao_Nao_Liberado'] ?? ''));
+        if ($liberacao !== '3') {
+            return $motivo;
+        }
+        return 'Negada' . $por . ($motivo === '' ? '.' : ': ' . $motivo);
+    }
+
+    /**
+     * A alçada do orçamento aberto, conferida agora para quem está na sessão (só lê; o Gerar
+     * Pedido confere e grava). Vale enquanto ninguém pediu aprovação nem negou: liberação vazia,
+     * 0, 4, ou 2 (aprovada, que cai se o orçamento mudou depois). Falhar na conta deixa como está.
+     */
+    private static function comAlcadaAoVivo(Contexto $contexto, array $documento, array $linha, string $id): array
+    {
+        $liberacao = trim((string) ($linha['T003_Flag_Status_Liberacao'] ?? ''));
+        $situacao = (string) ($linha['T003_Flag_Status_Orcamento'] ?? '');
+        if (!in_array($liberacao, array('', '0', '2', '4'), true) || in_array($situacao, array('C', 'F', 'L', 'N'), true)) {
+            return $documento;
+        }
+        $alcada = AlcadaDaSessao::avaliar($contexto, 'orcamento', $id);
+        if (is_string($alcada) || ($alcada['status'] === null && !$alcada['fora'])) {
+            return $documento;
+        }
+        $motivo = implode("\n", $alcada['motivos']);
+        if ($alcada['fora']) {
+            $documento['aprovacao'] = self::APROVACAO['4'];
+            $documento['alcada'] = $liberacao === '2'
+                ? GerarPedido::SAIU_DA_ALCADA . ($motivo === '' ? '' : "\n" . $motivo)
+                : ($motivo === '' ? 'Fora da alçada.' : $motivo);
+            $documento['gerar'] = array('permitido' => false, 'motivo' => $liberacao === '2' ? GerarPedido::SAIU_DA_ALCADA : GerarPedido::EXIGE_APROVACAO);
+            return $documento;
+        }
+        if ($liberacao !== '2') {
+            $documento['aprovacao'] = 'Não exige';
+            $documento['alcada'] = '';
+            $documento['gerar'] = array('permitido' => true);
+        }
+        return $documento;
     }
 
     /** null = não há esse documento (404). */
@@ -113,7 +222,7 @@ final class Documentos
     private static function doTipo(Contexto $contexto, $banco, string $tipo, string $id, bool $precoBruto, bool $travaPortador): ?array
     {
         if ($tipo === 'orcamento') {
-            return self::orcamento($banco, $contexto->empresa, $id, $precoBruto, $contexto->configuracao('bloqueioOrcamentoConfirmado') === 'S', $travaPortador);
+            return self::orcamento($banco, $contexto->empresa, $id, $precoBruto, $contexto->configuracao('bloqueioOrcamentoConfirmado') === 'S', $travaPortador, $contexto);
         }
         if ($tipo === 'pedido') {
             $documento = self::pedido($banco, $contexto->empresa, $id, $precoBruto, $travaPortador);
@@ -146,14 +255,14 @@ final class Documentos
         if ($contexto->pode(299)) {
             return array('permitido' => false, 'motivo' => self::SEM_PERMISSAO_LIBERAR);
         }
-        if (!in_array($flag, array('', '0', '9', '14', '15', '22'), true)) {
+        if (!in_array($flag, Liberacao::LIBERAVEIS, true)) {
             return array('permitido' => false, 'motivo' => self::JA_LIBERADO);
         }
         return array('permitido' => true);
     }
 
     /** @param \Fx\Framework\Banco\Conexao $banco */
-    private static function orcamento($banco, int $empresa, string $id, bool $precoBruto, bool $bloqueiaIncluir, bool $travaPortador): ?array
+    private static function orcamento($banco, int $empresa, string $id, bool $precoBruto, bool $bloqueiaIncluir, bool $travaPortador, Contexto $contexto): ?array
     {
         // O documento do cliente como na tela de clientes (prog/cad/d024/Lista.php); ordem de compra,
         // prazo de entrega e observação são os campos do form do ven001 (form.php:325-333). Os totais
@@ -161,13 +270,15 @@ final class Documentos
         $linhas = $banco->consultar(
             'SELECT T003_Id, T003_D024_Id, T003_Data_Emissao, D024_Nome_Fantasia, T003_Valor_Total,'
             . " IF(D024_Flag_Pessoa_Fisica_Juridica = 'F', D024_Cpf, D024_Cnpj) AS Documento,"
-            . ' T003_Ordem_Compra, T003_Prazo_Entrega, T003_Observacao,'
+            . ' T003_Ordem_Compra, T003_Prazo_Entrega, T003_Observacao, T003_Flag_Destino_Produto,'
             . ' T003_Flag_Lista_Preco, T003_Validade_Proposta,'
             . ' T003_Valor_Total_Produtos_Sem_Desconto, T003_Valor_Desconto, T003_Valor_Total_Produtos, T003_Valor_Frete,'
             . ' T003_Flag_Frete, T003_D022_Id, T003_D036_Id, T003_D027_Id, D024_D027_Id,'
             . ' D022_Nome_Empresa AS Transportadora, D036_Tipo_Transporte AS TipoTransporte, D027_Portador AS Portador,'
-            . ' T003_Flag_Status_Orcamento, T003_Liberou_Alcada_Observacao_Nao_Liberado, Vendedor.C007_Primeiro_Nome AS Vendedor'
+            . ' T003_Flag_Status_Orcamento, T003_Liberou_Alcada_Observacao_Nao_Liberado, Vendedor.C007_Primeiro_Nome AS Vendedor,'
+            . ' T003_Flag_Status_Liberacao, T003_Motivo_Pedido_Liberacao, T003_Liberou_Alcada_Data, T003_Liberou_Alcada_C007_Id, Liberou.C007_Primeiro_Nome AS Liberou'
             . ' FROM T003'
+            . ' LEFT JOIN C007 AS Liberou ON Liberou.C007_Id = T003_Liberou_Alcada_C007_Id'
             . ' LEFT JOIN D024 ON D024_Id = T003_D024_Id'
             . ' LEFT JOIN D022 ON D022_Id = T003_D022_Id'
             . ' LEFT JOIN D036 ON D036_Id = T003_D036_Id'
@@ -231,8 +342,8 @@ final class Documentos
             'totais' => self::totais($linha, 'T003'),
             'status' => self::STATUS_ORCAMENTO[(string) ($linha['T003_Flag_Status_Orcamento'] ?? '')] ?? '',
             // A observação da alçada quando o orçamento foi negado (campoStatus, grid_func-callback.php:49-72).
-            'alcada' => ($linha['T003_Flag_Status_Orcamento'] ?? '') === 'N' ? trim((string) ($linha['T003_Liberou_Alcada_Observacao_Nao_Liberado'] ?? '')) : '',
-            'aprovacao' => '',
+            'alcada' => self::notaDaAlcada($linha, 'T003'),
+            'aprovacao' => self::aprovacao($linha, 'T003'),
             'anexos' => 0,
             'vendedor' => (string) ($linha['Vendedor'] ?? ''),
             'precoBruto' => $precoBruto,
@@ -248,14 +359,17 @@ final class Documentos
         if ($historico === null) {
             return array('erro' => self::FALHA);
         }
-        $documento['historico'] = $historico;
+        $documento['historico'] = Historico::comDecisao($historico, $linha);
         $temPedido = $pedidos !== array();
         // O cabeçalho trava (T003.php:209). Gerar de novo continua: a linha que já tem T006 fica de fora.
         // Incluir outro item só trava com bloqueioOrcamentoConfirmado (T004.php:270).
         $documento['gravar'] = $temPedido
             ? array('permitido' => false, 'motivo' => Apoio::JA_GEROU)
             : array('permitido' => true);
-        $documento['gerar'] = array('permitido' => true);
+        $documento['gerar'] = GerarPedido::liberacao((string) ($linha['T003_Flag_Status_Liberacao'] ?? ''));
+        if (!$temPedido) {
+            $documento = self::comAlcadaAoVivo($contexto, $documento, $linha, $id);
+        }
         $documento['editarItens'] = $temPedido && $bloqueiaIncluir
             ? array('permitido' => false, 'motivo' => Apoio::JA_GEROU)
             : array('permitido' => true);
@@ -275,13 +389,16 @@ final class Documentos
         $linhas = $banco->consultar(
             'SELECT T005_Id, T005_T003_Id, T005_D024_Id, T005_Flag_Status, T005_Data_Emissao, D024_Nome_Fantasia, T005_Valor_Total,'
             . " IF(D024_Flag_Pessoa_Fisica_Juridica = 'F', D024_Cpf, D024_Cnpj) AS Documento,"
-            . ' T005_Ordem_Compra, T005_Prazo_Entrega, T005_Observacao,'
+            . ' T005_Ordem_Compra, T005_Prazo_Entrega, T005_Observacao, T005_Flag_Destino_Produto,'
             . ' T005_Flag_Lista_Preco, T005_Validade_Proposta,'
             . ' T005_Valor_Total_Produtos_Sem_Desconto, T005_Valor_Desconto, T005_Valor_Total_Produtos, T005_Valor_Frete,'
             . ' T005_Flag_Frete, T005_D022_Id, T005_D036_Id, T005_D027_Id, D024_D027_Id,'
             . ' D022_Nome_Empresa AS Transportadora, D036_Tipo_Transporte AS TipoTransporte, D027_Portador AS Portador,'
-            . ' T005_Nome_Status, Vendedor.C007_Primeiro_Nome AS Vendedor'
+            . ' T005_Nome_Status, Vendedor.C007_Primeiro_Nome AS Vendedor,'
+            . ' T005_Flag_Status_Liberacao, T005_Motivo_Pedido_Liberacao, T005_Liberou_Alcada_Data,'
+            . ' T005_Liberou_Alcada_Observacao_Nao_Liberado, Liberou.C007_Primeiro_Nome AS Liberou'
             . ' FROM T005'
+            . ' LEFT JOIN C007 AS Liberou ON Liberou.C007_Id = T005_Liberou_Alcada_C007_Id'
             . ' LEFT JOIN D024 ON D024_Id = T005_D024_Id'
             . ' LEFT JOIN D022 ON D022_Id = T005_D022_Id'
             . ' LEFT JOIN D036 ON D036_Id = T005_D036_Id'
@@ -335,7 +452,7 @@ final class Documentos
             'clienteId' => (string) ($linha['T005_D024_Id'] ?? ''),
             'documentoCliente' => (string) ($linha['Documento'] ?? ''),
             'ordemCompra' => trim((string) ($linha['T005_Ordem_Compra'] ?? '')),
-            'prazoEntrega' => trim((string) ($linha['T005_Prazo_Entrega'] ?? '')),
+            'prazoEntrega' => self::dia((string) ($linha['T005_Prazo_Entrega'] ?? '')),
             'observacao' => trim((string) ($linha['T005_Observacao'] ?? '')),
             // Lista e validade são os campos do form do ven002 (form.php:356 e 421).
             'listaPreco' => self::listaPreco($linha['T005_Flag_Lista_Preco'] ?? ''),
@@ -346,8 +463,8 @@ final class Documentos
             'totais' => self::totais($linha, 'T005'),
             'status' => (string) ($linha['T005_Nome_Status'] ?? ''),
             'flag' => (string) ($linha['T005_Flag_Status'] ?? ''),
-            'alcada' => '',
-            'aprovacao' => '',
+            'alcada' => self::notaDaAlcada($linha, 'T005'),
+            'aprovacao' => self::aprovacao($linha, 'T005'),
             'anexos' => 0,
             'vendedor' => (string) ($linha['Vendedor'] ?? ''),
             'precoBruto' => $precoBruto,
@@ -540,6 +657,16 @@ final class Documentos
      * @param array{portadores: list<array{valor: string, rotulo: string}>, tipos: list<array{valor: string, rotulo: string}>} $listas
      * @return array<string, mixed>
      */
+    /** @return list<array{valor: string, rotulo: string}> */
+    private static function destinos(): array
+    {
+        $opcoes = array();
+        foreach (Cabecalho::DESTINOS as $valor => $rotulo) {
+            $opcoes[] = array('valor' => (string) $valor, 'rotulo' => $rotulo);
+        }
+        return $opcoes;
+    }
+
     private static function comFrete(array $documento, array $linha, string $prefixo, bool $trava, array $listas): array
     {
         $flag = trim((string) ($linha[$prefixo . '_Flag_Frete'] ?? ''));
@@ -553,6 +680,8 @@ final class Documentos
         $documento['portadorSomenteLeitura'] = $trava && trim((string) ($linha['D024_D027_Id'] ?? '')) !== '';
         $documento['portadores'] = $listas['portadores'];
         $documento['tiposTransporte'] = $listas['tipos'];
+        $documento['destino'] = trim((string) ($linha[$prefixo . '_Flag_Destino_Produto'] ?? ''));
+        $documento['destinos'] = self::destinos();
         return $documento;
     }
 

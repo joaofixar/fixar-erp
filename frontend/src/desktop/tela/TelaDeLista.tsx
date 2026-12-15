@@ -17,18 +17,21 @@
 // muda a ordem: a presa é desenhada na esquerda. Ordenar grava e pede a lista de novo, na página 1.
 // A coluna de marcação grava a caixa na hora (Fonte.marcar) e troca só a célula guardada.
 import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Button } from "@ui-sdk/react/button";
 import { getCoreRowModel, useReactTable, type ColumnDef, type ColumnSizingState, type VisibilityState } from "@tanstack/react-table";
 import * as React from "react";
+import { cx } from "../classes";
 import { ATALHOS, LugarDosAtalhosProvider, useAtalho, useEscopoDaTela } from "../atalhos";
 import { Abas } from "../componentes/Abas";
 import { Aviso } from "../componentes/Aviso";
+import { EsqueletoDaLista } from "../componentes/Esqueleto";
 import { Barra } from "../componentes/Barra";
 import { Botao } from "../componentes/Botao";
 import { Campo, Entrada } from "../componentes/Campo";
 import { CampoDeBusca, registrarListaDaBusca } from "./CampoDeBusca";
 import { Intervalo } from "../componentes/Data";
 import { Escolha } from "../componentes/Escolha";
-import { Grade, type AcoesDaColuna, type ColunaDaGrade, type ControleDaGrade } from "../componentes/Grade";
+import { Grade, pontoDoTom, tomDoTexto, type AcoesDaColuna, type ColunaDaGrade, type ControleDaGrade } from "../componentes/Grade";
 import { Paginacao } from "../componentes/Paginacao";
 import { Tecla } from "../componentes/Tecla";
 import { Vazio } from "../componentes/Vazio";
@@ -43,7 +46,19 @@ import { JanelaDoFormulario } from "./JanelaDoFormulario";
 import { JanelaLivre } from "./JanelaLivre";
 import { TelaLivre } from "./TelaLivre";
 
-type Janela = { chave: string; titulo: string };
+// aba: a janela abre o registro de outra aba da lista (o número do pedido na lista de orçamentos).
+type Janela = { chave: string; titulo: string; aba?: string };
+
+// De quanto em quanto tempo a lista com algo andando se atualiza sozinha.
+const INTERVALO_DO_ANDAMENTO = 4000;
+
+function temAndamento(lista: Lista | undefined | null): boolean {
+  if (!lista) return false;
+  return lista.colunas.some(
+    (coluna, indice) =>
+      coluna.tons !== undefined && lista.linhas.some((linha) => tomDoTexto(coluna.tons, linha.celulas[indice] ?? "") === "andamento"),
+  );
+}
 
 function colunaDaGrade(coluna: Coluna): ColunaDaGrade {
   return {
@@ -51,7 +66,53 @@ function colunaDaGrade(coluna: Coluna): ColunaDaGrade {
     rotulo: coluna.rotulo,
     alinhar: coluna.tipo === "numero" ? "direita" : "esquerda",
     estreita: coluna.estreita,
+    tons: coluna.tons,
+    apagarZero: coluna.tipo === "numero",
+    vence: coluna.vence,
   };
+}
+
+// A barra de contagem acima da lista: um botão por valor do filtro de escolha (o status), com
+// quantos registros há nele. O clique filtra por ele; de novo, ou em Todos, tira o filtro.
+function BarraDeContagem({
+  contagem: dados,
+  ativo,
+  rotuloDoAtivo,
+  aoEscolher,
+}: {
+  contagem: NonNullable<Lista["contagem"]>;
+  ativo: string;
+  rotuloDoAtivo: string;
+  aoEscolher: (valor: string) => void;
+}) {
+  const soma = dados.valores.reduce((total, item) => total + item.quantidade, 0);
+  // O valor escolhido sem nenhum registro não vem na contagem: entra com zero, para a pessoa ver e desfazer.
+  const doAtivo = ativo !== "" && !dados.valores.some((item) => item.valor === ativo) ? [{ valor: ativo, rotulo: rotuloDoAtivo || ativo, quantidade: 0, tom: undefined }] : [];
+  const itens = [{ valor: "", rotulo: "Todos", quantidade: soma, tom: undefined }, ...dados.valores, ...doAtivo];
+  return (
+    <div role="toolbar" aria-label="Quantos em cada status" className="tw:flex tw:shrink-0 tw:flex-wrap tw:items-center tw:gap-1.5">
+      {itens.map((item) => {
+        const escolhido = item.valor === ativo;
+        return (
+          <Button
+            key={item.valor || "todos"}
+            aria-pressed={escolhido}
+            data-fx-contagem={item.valor}
+            onClick={() => aoEscolher(escolhido && item.valor !== "" ? "" : item.valor)}
+            className={cx(
+              "tw:inline-flex tw:h-7 tw:cursor-pointer tw:items-center tw:gap-1.5 tw:rounded-full tw:border tw:px-2.5 tw:text-cromado-rotulo tw:outline-none",
+              "tw:focus-visible:shadow-foco",
+              escolhido ? "tw:border-accent tw:bg-accent-soft tw:text-accent" : "tw:border-line tw:bg-paper tw:text-ink tw:hover:bg-hover",
+            )}
+          >
+            {item.tom && <span aria-hidden className={cx("tw:size-1.5 tw:shrink-0 tw:rounded-full", pontoDoTom(item.tom))} />}
+            <span className="tw:font-semibold tw:tabular-nums">{item.quantidade.toLocaleString("pt-BR")}</span>
+            <span>{item.rotulo}</span>
+          </Button>
+        );
+      })}
+    </div>
+  );
 }
 
 function contagem(total: number): string {
@@ -194,6 +255,28 @@ function TelaMontadaDaFaixa({
 // da consulta, para não reaproveitar a página que foi pedida antes dessa gravação.
 const versaoDaLista = new Map<string, number>();
 
+// As linhas por página que a última abertura de cada lista mediu: a próxima abertura já pede
+// esse tamanho, sem a leitura de 20 antes da medida.
+const tamanhoDaLista = new Map<string, number>();
+const TAMANHO_MINIMO = 5;
+const TAMANHO_MAXIMO = 100;
+
+/**
+ * Quantas linhas cabem na grade: a altura da área menos a cabeça (e o rodapé de totais), pela
+ * altura de uma linha. Sem linha desenhada ainda, null (a medida espera a primeira página).
+ */
+function linhasQueCabem(area: HTMLElement): number | null {
+  const linha = area.querySelector("tbody tr");
+  if (!(linha instanceof HTMLElement) || linha.offsetHeight === 0) return null;
+  const cabeca = area.querySelector("thead")?.getBoundingClientRect().height ?? 0;
+  const pe = area.querySelector("tfoot")?.getBoundingClientRect().height ?? 0;
+  // A barra de rolagem horizontal, quando aparece, também come altura.
+  const rolagem = area.firstElementChild;
+  const barra = rolagem instanceof HTMLElement ? rolagem.offsetHeight - rolagem.clientHeight : 0;
+  const cabem = Math.floor((area.clientHeight - cabeca - pe - barra - 2) / linha.getBoundingClientRect().height);
+  return Math.min(TAMANHO_MAXIMO, Math.max(TAMANHO_MINIMO, cabem));
+}
+
 function versaoAtual(fonte: Fonte, aba: string): number {
   return versaoDaLista.get(fonte.id + "\0" + aba) ?? 0;
 }
@@ -265,6 +348,10 @@ function ListaDaAba({ fonte, aba = "", naAba = false, selo, tomarFoco = true, ho
 
   const [filtro, setFiltro] = React.useState<ValoresDoFiltro>({});
   const [pagina, setPagina] = React.useState(1);
+  // As linhas por página: as que cabem na altura da grade (medidas pela área abaixo).
+  const chaveDoTamanho = fonte.id + "|" + aba;
+  const [tamanho, setTamanho] = React.useState<number | undefined>(() => tamanhoDaLista.get(chaveDoTamanho));
+  const areaDaGrade = React.useRef<HTMLDivElement>(null);
   // undefined: o pedido não traz ordem, e vale a gravada ou a da tela. "" pede a ordem da
   // tela nesta leitura (a terceira ativação). Com coluna, o pedido usa essa.
   const [ordemPedida, setOrdemPedida] = React.useState<string | undefined>(undefined);
@@ -305,12 +392,43 @@ function ListaDaAba({ fonte, aba = "", naAba = false, selo, tomarFoco = true, ho
   }
 
   const consulta = useQuery({
-    queryKey: [...GUARDADO.lista(fonte), aba, filtro, pagina, chaveDaOrdem(ordemPedida), versao],
-    queryFn: () => fonte.lista(filtro, pagina, aba, ordemPedida),
+    queryKey: [...GUARDADO.lista(fonte), aba, filtro, pagina, chaveDaOrdem(ordemPedida), versao, tamanho ?? 0],
+    queryFn: () => fonte.lista(filtro, pagina, aba, ordemPedida, tamanho),
     // Enquanto a página nova não chega, a anterior continua na tela.
     placeholderData: keepPreviousData,
+    // Linha com algo andando (a nota indo para a Sefaz): a lista pede de novo sozinha.
+    refetchInterval: (query) => (temAndamento(query.state.data) ? INTERVALO_DO_ANDAMENTO : false),
   });
   const lista = consulta.data ?? null;
+  // Mede a área da grade e pede de novo quando cabe outro número de linhas (abrir, redimensionar,
+  // trocar a densidade). A página muda para continuar mostrando a primeira linha que estava à vista.
+  const porPaginaAtual = lista?.porPagina ?? 0;
+  const paginaAtual = lista?.pagina ?? 1;
+  React.useEffect(() => {
+    const area = areaDaGrade.current;
+    if (!area || porPaginaAtual === 0 || !fonte.ajustaTamanho) return;
+    // A fonte que não atende o tamanho pedido (as de exemplo) fica com o dela.
+    if (tamanho !== undefined && porPaginaAtual !== tamanho) return;
+    let espera = 0;
+    const medir = () => {
+      window.clearTimeout(espera);
+      espera = window.setTimeout(() => {
+        const cabem = linhasQueCabem(area);
+        if (cabem === null || cabem === porPaginaAtual) return;
+        tamanhoDaLista.set(chaveDoTamanho, cabem);
+        const primeira = (paginaAtual - 1) * porPaginaAtual;
+        setTamanho(cabem);
+        setPagina(Math.floor(primeira / cabem) + 1);
+      }, 150);
+    };
+    medir();
+    const observador = new ResizeObserver(medir);
+    observador.observe(area);
+    return () => {
+      window.clearTimeout(espera);
+      observador.disconnect();
+    };
+  }, [porPaginaAtual, paginaAtual, chaveDoTamanho, tamanho, fonte.ajustaTamanho, lista !== null]);
   // Antes da pessoa mexer, a resposta manda: uma abertura reaproveita o que está guardado
   // e, se essa página estiver velha, a leitura nova corrige. Depois, a grade aberta manda.
   if (lista && !mexeu.current) {
@@ -321,7 +439,8 @@ function ListaDaAba({ fonte, aba = "", naAba = false, selo, tomarFoco = true, ho
   const ordemEmUso = mexeu.current ? (vigente?.ordem ?? "") : (ordemPedida ?? (vigente?.ordem || lista?.ordem || ""));
   // A página anterior fica no lugar enquanto a nova não chega. Ela não conta como chegada:
   // senão o Enter do filtro gasta a ida à grade na lista vazia que ainda está na tela.
-  const carregando = consulta.isFetching || consulta.isPlaceholderData;
+  // A leitura automática do andamento não acende o carregando: a etiqueta já gira.
+  const carregando = (consulta.isFetching && !temAndamento(lista)) || consulta.isPlaceholderData;
   const falha = consulta.error ? mensagemDe(consulta.error) : "";
   const atualizar = () => void consulta.refetch();
 
@@ -583,7 +702,7 @@ function ListaDaAba({ fonte, aba = "", naAba = false, selo, tomarFoco = true, ho
             </div>
           </>
         ) : (
-          <p className="tw:text-muted">Carregando…</p>
+          <EsqueletoDaLista />
         )}
       </div>
     );
@@ -651,11 +770,22 @@ function ListaDaAba({ fonte, aba = "", naAba = false, selo, tomarFoco = true, ho
           )
         : undefined;
     const marcacao = coluna.marcacao && fonte.marcar ? { aoMarcar: (chave: string, valor: boolean) => void marcarCelula(coluna.id, chave, valor), pendentes } : undefined;
-    return [{ ...colunaDaGrade(coluna), total: coluna.total, largura: vigente.larguras[folha.id], congelada: folha.id === vigente.congelada, acoes, editor, marcacao }];
+    // Só a janela livre sabe abrir o registro de outra aba pela chave (o documento do C.R.M.).
+    const destino = coluna.abreAba;
+    const aoAbrirNumero =
+      destino !== undefined && lista.edicao === "livre" && !aoEscolher
+        ? (numero: string) => {
+            setJanela({ chave: numero, titulo: numero, aba: destino });
+            setAberta(true);
+          }
+        : undefined;
+    return [{ ...colunaDaGrade(coluna), total: coluna.total, largura: vigente.larguras[folha.id], congelada: folha.id === vigente.congelada, acoes, editor, marcacao, aoAbrirNumero }];
   });
   const linhasDaGrade = tabela.getRowModel().rows.map((row) => ({
     chave: row.original.chave,
     celulas: folhasVisuais.map((folha) => String(row.getValue(folha.id) ?? "")),
+    // O status "apagado" (cancelado) esmaece a linha, mesmo com a coluna escondida.
+    apagada: lista.colunas.some((coluna, indice) => tomDoTexto(coluna.tons, row.original.celulas[indice] ?? "") === "apagado"),
   }));
   // Na lupa a linha só escolhe. Incluir e os comandos ficam visíveis e desabilitados: abririam a ficha.
   const motivoDaLupa = aoEscolher ? "A lupa só escolhe." : "";
@@ -677,15 +807,17 @@ function ListaDaAba({ fonte, aba = "", naAba = false, selo, tomarFoco = true, ho
         className={"tw:relative tw:flex tw:h-full tw:min-h-0 tw:flex-col tw:gap-2 tw:bg-paper " + (naAba ? "tw:pb-1" : "tw:p-3")}
       >
         <Barra ladoDireito={selo && <span className="tw:rounded-sm tw:bg-accent-soft tw:px-1.5 tw:text-cromado-rotulo tw:text-accent">{selo}</span>}>
-          <Botao
-            variante="primario"
-            atalho={ATALHOS.incluir}
-            disabled={!!motivoDaLupa || !lista.incluir.permitido}
-            motivo={motivoDaLupa || lista.incluir.motivo}
-            onClick={() => abrir("")}
-          >
-            Incluir
-          </Botao>
+          {lista.semIncluir !== true && (
+            <Botao
+              variante="primario"
+              atalho={ATALHOS.incluir}
+              disabled={!!motivoDaLupa || !lista.incluir.permitido}
+              motivo={motivoDaLupa || lista.incluir.motivo}
+              onClick={() => abrir("")}
+            >
+              Incluir
+            </Botao>
+          )}
           <Botao atalho={ATALHOS.atualizar} onClick={atualizar}>
             Atualizar
           </Botao>
@@ -760,6 +892,26 @@ function ListaDaAba({ fonte, aba = "", naAba = false, selo, tomarFoco = true, ho
           </form>
         )}
 
+        {lista.contagem && lista.contagem.valores.length > 0 && (
+          <BarraDeContagem
+            contagem={lista.contagem}
+            ativo={filtro[lista.contagem.filtro] ?? ""}
+            rotuloDoAtivo={
+              lista.filtros.find((campo) => campo.id === lista.contagem?.filtro)?.opcoes?.find((opcao) => opcao.valor === filtro[lista.contagem?.filtro ?? ""])?.rotulo ?? ""
+            }
+            aoEscolher={(valor) => {
+              const id = lista.contagem?.filtro ?? "";
+              const novo: ValoresDoFiltro = { ...filtro };
+              if (valor === "") delete novo[id];
+              else novo[id] = valor;
+              setFiltro(novo);
+              setPagina(1);
+              // O formulário do filtro remonta com o valor novo no campo.
+              setLimpezas((quantas) => quantas + 1);
+            }}
+          />
+        )}
+
         {falha && <Aviso tom="erro">{falha}</Aviso>}
         {erroDoArranjo && <Aviso tom="erro">{erroDoArranjo}</Aviso>}
         {erroDaCelula && <Aviso tom="erro">{erroDaCelula}</Aviso>}
@@ -767,6 +919,7 @@ function ListaDaAba({ fonte, aba = "", naAba = false, selo, tomarFoco = true, ho
         {errosDaExportacao.csv && <Aviso tom="erro">{"CSV: " + errosDaExportacao.csv}</Aviso>}
         {errosDaExportacao.pdf && <Aviso tom="erro">{"PDF: " + errosDaExportacao.pdf}</Aviso>}
 
+        <div ref={areaDaGrade} className="tw:flex tw:min-h-0 tw:flex-1 tw:flex-col">
         <Grade
           controle={grade}
           rotulo={lista.titulo}
@@ -788,6 +941,7 @@ function ListaDaAba({ fonte, aba = "", naAba = false, selo, tomarFoco = true, ho
           aoSoltar={(id, indice) => aplicar(soltarColuna(vigente, id, indice))}
           vazio={vazioDaLista(lista.pedeFiltro, filtrado, limpar)}
         />
+        </div>
 
         <div className="tw:flex tw:min-h-(--fx-campo) tw:shrink-0 tw:items-center tw:justify-between tw:gap-3">
           <span role="status" className="tw:tabular-nums tw:text-muted">
@@ -832,7 +986,7 @@ function ListaDaAba({ fonte, aba = "", naAba = false, selo, tomarFoco = true, ho
               rota={fonte.id}
               fonte={fonte}
               chave={janela.chave}
-              aba={aba}
+              aba={janela.aba ?? aba}
               titulo={janela.titulo}
               aoFechar={() => setAberta(false)}
               janelas={janelas}

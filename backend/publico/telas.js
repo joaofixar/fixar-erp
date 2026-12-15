@@ -2,47 +2,55 @@
    mudar a fonte e rodar npm run build em frontend. */
 import {
   Paginacao
-} from "./telas-chunk-T6DQRVTD.js";
+} from "./telas-chunk-B56KV7O4.js";
+import {
+  EDITAVEL,
+  EsqueletoDaFicha,
+  EsqueletoDaLista,
+  SessaoTerminada,
+  fonteHttp,
+  useEdicao
+} from "./telas-chunk-RVICQTCY.js";
 import {
   CampoDeBusca,
   ControleDoCampo,
-  EDITAVEL,
   JanelaDoComando,
-  SessaoTerminada,
   dicaDoCampo,
-  fonteHttp,
   registrarListaDaBusca,
-  reservarAbaDoComando,
-  useEdicao
-} from "./telas-chunk-2UTPK2OB.js";
+  reservarAbaDoComando
+} from "./telas-chunk-EZ5FLQOC.js";
 import {
   Intervalo
-} from "./telas-chunk-KLK7XQX6.js";
+} from "./telas-chunk-Q4IHSHYP.js";
 import {
   Abas,
   GrupoDeAbas,
   ListaDeAbas,
   PainelDeAba
-} from "./telas-chunk-WUHBY532.js";
+} from "./telas-chunk-V5EVFDOS.js";
+import "./telas-chunk-RUFKO4YD.js";
 import {
+  Escolha
+} from "./telas-chunk-X3R6BOWN.js";
+import {
+  Carregando,
   Grade,
-  Vazio
-} from "./telas-chunk-6J4VEZKO.js";
+  Vazio,
+  pontoDoTom,
+  tomDoTexto
+} from "./telas-chunk-6QCLOBAB.js";
 import "./telas-chunk-NBT6AEI6.js";
 import "./telas-chunk-HZ2HN2F5.js";
-import "./telas-chunk-P5IUQFPL.js";
 import {
   Janela,
   useJanela
-} from "./telas-chunk-XA57DH42.js";
+} from "./telas-chunk-3NPR5T7M.js";
 import "./telas-chunk-XOLG7Q67.js";
-import {
-  Escolha
-} from "./telas-chunk-J2OZAE5M.js";
 import {
   ATALHOS,
   Aviso,
   Botao,
+  Button,
   Campo,
   Entrada,
   GUARDADO,
@@ -61,7 +69,7 @@ import {
   useEscopoDaTela,
   useQuery,
   useQueryClient
-} from "./telas-chunk-E275GNJT.js";
+} from "./telas-chunk-5IPPQE2Z.js";
 import "./telas-chunk-7CXIVOQO.js";
 import "./telas-chunk-PTGA4RXY.js";
 import "./telas-chunk-I6QYNWBF.js";
@@ -16605,12 +16613,26 @@ function Barra({ rotulo = "Ações", ladoDireito, children }) {
 
 // src/desktop/livres/registro.ts
 var TELAS_LIVRES = {
-  "/fx/etc/auditoria/": () => import("./telas-auditoria-HAL5QI2F.js"),
-  "/fx/cad/usuario/": () => import("./telas-usuario-YSXQPCYB.js")
+  "/fx/etc/auditoria/": () => import("./telas-auditoria-FNJRTRPB.js"),
+  "/fx/cad/usuario/": () => import("./telas-usuario-3E7HM4SE.js")
 };
 var JANELAS_LIVRES = {
-  "/fx/ven/crm/": () => import("./telas-crm-ODEAMFJO.js"),
-  "/fx/ven/condicoes/": () => import("./telas-condicoes-QEYYTF7I.js")
+  "/fx/ven/crm/": () => import("./telas-crm-P4DDUNNU.js"),
+  "/fx/ven/condicoes/": () => import("./telas-condicoes-45GO5R22.js"),
+  // As análises abrem o documento na janela do C.R.M., só para leitura (o servidor tira os botões).
+  "/fx/ven/analiseorcamento/": () => import("./telas-crm-P4DDUNNU.js").then((m) => ({
+    default: m.JanelaDaAnaliseDeOrcamento
+  })),
+  "/fx/ven/analisepedido/": () => import("./telas-crm-P4DDUNNU.js").then((m) => ({ default: m.JanelaDaAnaliseDePedido })),
+  // O título a receber; o pedido de origem abre dentro dela na janela do C.R.M., só para leitura.
+  "/fx/fin/receber/": () => import("./telas-receber-TLVT55BK.js"),
+  "/fx/fin/pagar/": () => import("./telas-receber-TLVT55BK.js"),
+  // A conta do Caixa e Bancos: saldo, resumo do período e o extrato.
+  "/fx/fin/caixa/": () => import("./telas-caixa-FDL6GCBO.js"),
+  // A análise de crédito (fin/analisecredito) também é uma fila de pedidos.
+  "/fx/fin/analisecredito/": () => import("./telas-crm-P4DDUNNU.js").then((m) => ({ default: m.JanelaDaAnaliseDePedido })),
+  // O limite de crédito do cliente (a aba Clientes da Análise de Crédito do legado).
+  "/fx/fin/limites/": () => import("./telas-limites-QJYUZVJD.js")
 };
 
 // src/desktop/tela/CelulaEditavel.tsx
@@ -16839,7 +16861,7 @@ function JanelaDoFormulario({ fonte, aberta, chave, titulo, largura, aoFechar, a
           }
         )
       ] }),
-      children: falha ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Aviso, { tom: "erro", children: falha }) : !dados ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { "aria-busy": "true", className: "tw:text-muted", children: "Carregando…" }) : /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("form", { ref: formulario, id: idDoFormulario, onSubmit: gravar, className: "tw:flex tw:flex-col tw:gap-3", children: [
+      children: falha ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Aviso, { tom: "erro", children: falha }) : !dados ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Carregando, {}) : /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("form", { ref: formulario, id: idDoFormulario, onSubmit: gravar, className: "tw:flex tw:flex-col tw:gap-3", children: [
         geral && /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Aviso, { tom: "erro", children: geral }),
         /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "tw:grid tw:grid-cols-2 tw:gap-x-3 tw:gap-y-2", children: dados.campos.map(
           (campo) => campo.tipo === "oculto" ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("input", { type: "hidden", name: campo.id, defaultValue: campo.valor }, campo.id) : /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
@@ -16895,7 +16917,7 @@ function TelaLivre({ rota, fonte, hospede, chave, tomarFoco, telas: telas2 = TEL
   return /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(Barreira, { children: /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(
     React4.Suspense,
     {
-      fallback: /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("p", { role: "status", className: "tw:p-3 tw:text-muted", children: "Carregando…" }),
+      fallback: /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(Carregando, { area: true }),
       children: /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(Desenho, { fonte, hospede, chave, tomarFoco })
     }
   ) });
@@ -16930,7 +16952,7 @@ function JanelaLivre({ rota, fonte, chave, aba, titulo, aoFechar, janelas = JANE
   return /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(Barreira2, { falha: /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(JanelaDeAviso, { titulo, texto: FALHA_DE_CARGA, aoFechar }), children: /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(
     React5.Suspense,
     {
-      fallback: /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(Janela, { aberta: true, titulo, aoFechar, children: /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("p", { role: "status", className: "tw:text-muted", children: "Carregando…" }) }),
+      fallback: /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(Janela, { aberta: true, titulo, aoFechar, children: /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(Carregando, {}) }),
       children: /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(Desenho, { fonte, chave, aba, aoFechar })
     }
   ) });
@@ -16938,13 +16960,55 @@ function JanelaLivre({ rota, fonte, chave, aba, titulo, aoFechar, janelas = JANE
 
 // src/desktop/tela/TelaDeLista.tsx
 var import_jsx_runtime6 = __toESM(require_jsx_runtime(), 1);
+var INTERVALO_DO_ANDAMENTO = 4e3;
+function temAndamento(lista) {
+  if (!lista) return false;
+  return lista.colunas.some(
+    (coluna, indice) => coluna.tons !== void 0 && lista.linhas.some((linha) => tomDoTexto(coluna.tons, linha.celulas[indice] ?? "") === "andamento")
+  );
+}
 function colunaDaGrade(coluna) {
   return {
     id: coluna.id,
     rotulo: coluna.rotulo,
     alinhar: coluna.tipo === "numero" ? "direita" : "esquerda",
-    estreita: coluna.estreita
+    estreita: coluna.estreita,
+    tons: coluna.tons,
+    apagarZero: coluna.tipo === "numero",
+    vence: coluna.vence
   };
+}
+function BarraDeContagem({
+  contagem: dados,
+  ativo,
+  rotuloDoAtivo,
+  aoEscolher
+}) {
+  const soma = dados.valores.reduce((total, item) => total + item.quantidade, 0);
+  const doAtivo = ativo !== "" && !dados.valores.some((item) => item.valor === ativo) ? [{ valor: ativo, rotulo: rotuloDoAtivo || ativo, quantidade: 0, tom: void 0 }] : [];
+  const itens = [{ valor: "", rotulo: "Todos", quantidade: soma, tom: void 0 }, ...dados.valores, ...doAtivo];
+  return /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { role: "toolbar", "aria-label": "Quantos em cada status", className: "tw:flex tw:shrink-0 tw:flex-wrap tw:items-center tw:gap-1.5", children: itens.map((item) => {
+    const escolhido = item.valor === ativo;
+    return /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)(
+      Button,
+      {
+        "aria-pressed": escolhido,
+        "data-fx-contagem": item.valor,
+        onClick: () => aoEscolher(escolhido && item.valor !== "" ? "" : item.valor),
+        className: cx(
+          "tw:inline-flex tw:h-7 tw:cursor-pointer tw:items-center tw:gap-1.5 tw:rounded-full tw:border tw:px-2.5 tw:text-cromado-rotulo tw:outline-none",
+          "tw:focus-visible:shadow-foco",
+          escolhido ? "tw:border-accent tw:bg-accent-soft tw:text-accent" : "tw:border-line tw:bg-paper tw:text-ink tw:hover:bg-hover"
+        ),
+        children: [
+          item.tom && /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { "aria-hidden": true, className: cx("tw:size-1.5 tw:shrink-0 tw:rounded-full", pontoDoTom(item.tom)) }),
+          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { className: "tw:font-semibold tw:tabular-nums", children: item.quantidade.toLocaleString("pt-BR") }),
+          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { children: item.rotulo })
+        ]
+      },
+      item.valor || "todos"
+    );
+  }) });
 }
 function contagem(total) {
   return total === 1 ? "1 registro" : total.toLocaleString("pt-BR") + " registros";
@@ -17025,6 +17089,19 @@ function TelaMontadaDaFaixa({
   return /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(TelaDeLista, { fonte: tela.fonte, hospede: tela.hospede, janelas, outraTela, tomarFoco, naFaixa: true });
 }
 var versaoDaLista = /* @__PURE__ */ new Map();
+var tamanhoDaLista = /* @__PURE__ */ new Map();
+var TAMANHO_MINIMO = 5;
+var TAMANHO_MAXIMO = 100;
+function linhasQueCabem(area) {
+  const linha = area.querySelector("tbody tr");
+  if (!(linha instanceof HTMLElement) || linha.offsetHeight === 0) return null;
+  const cabeca = area.querySelector("thead")?.getBoundingClientRect().height ?? 0;
+  const pe = area.querySelector("tfoot")?.getBoundingClientRect().height ?? 0;
+  const rolagem = area.firstElementChild;
+  const barra = rolagem instanceof HTMLElement ? rolagem.offsetHeight - rolagem.clientHeight : 0;
+  const cabem = Math.floor((area.clientHeight - cabeca - pe - barra - 2) / linha.getBoundingClientRect().height);
+  return Math.min(TAMANHO_MAXIMO, Math.max(TAMANHO_MINIMO, cabem));
+}
 function versaoAtual(fonte, aba) {
   return versaoDaLista.get(fonte.id + "\0" + aba) ?? 0;
 }
@@ -17076,6 +17153,9 @@ function ListaDaAba({ fonte, aba = "", naAba = false, selo, tomarFoco = true, ho
   const focoAoChegar = React6.useRef(tomarFoco ? "filtro" : null);
   const [filtro, setFiltro] = React6.useState({});
   const [pagina, setPagina] = React6.useState(1);
+  const chaveDoTamanho = fonte.id + "|" + aba;
+  const [tamanho, setTamanho] = React6.useState(() => tamanhoDaLista.get(chaveDoTamanho));
+  const areaDaGrade = React6.useRef(null);
   const [ordemPedida, setOrdemPedida] = React6.useState(void 0);
   const [versao, setVersao] = React6.useState(() => versaoAtual(fonte, aba));
   const [arranjo, setArranjo] = React6.useState(null);
@@ -17106,19 +17186,47 @@ function ListaDaAba({ fonte, aba = "", naAba = false, selo, tomarFoco = true, ho
     });
   }
   const consulta = useQuery({
-    queryKey: [...GUARDADO.lista(fonte), aba, filtro, pagina, chaveDaOrdem(ordemPedida), versao],
-    queryFn: () => fonte.lista(filtro, pagina, aba, ordemPedida),
+    queryKey: [...GUARDADO.lista(fonte), aba, filtro, pagina, chaveDaOrdem(ordemPedida), versao, tamanho ?? 0],
+    queryFn: () => fonte.lista(filtro, pagina, aba, ordemPedida, tamanho),
     // Enquanto a página nova não chega, a anterior continua na tela.
-    placeholderData: keepPreviousData
+    placeholderData: keepPreviousData,
+    // Linha com algo andando (a nota indo para a Sefaz): a lista pede de novo sozinha.
+    refetchInterval: (query) => temAndamento(query.state.data) ? INTERVALO_DO_ANDAMENTO : false
   });
   const lista = consulta.data ?? null;
+  const porPaginaAtual = lista?.porPagina ?? 0;
+  const paginaAtual = lista?.pagina ?? 1;
+  React6.useEffect(() => {
+    const area = areaDaGrade.current;
+    if (!area || porPaginaAtual === 0 || !fonte.ajustaTamanho) return;
+    if (tamanho !== void 0 && porPaginaAtual !== tamanho) return;
+    let espera = 0;
+    const medir = () => {
+      window.clearTimeout(espera);
+      espera = window.setTimeout(() => {
+        const cabem = linhasQueCabem(area);
+        if (cabem === null || cabem === porPaginaAtual) return;
+        tamanhoDaLista.set(chaveDoTamanho, cabem);
+        const primeira = (paginaAtual - 1) * porPaginaAtual;
+        setTamanho(cabem);
+        setPagina(Math.floor(primeira / cabem) + 1);
+      }, 150);
+    };
+    medir();
+    const observador = new ResizeObserver(medir);
+    observador.observe(area);
+    return () => {
+      window.clearTimeout(espera);
+      observador.disconnect();
+    };
+  }, [porPaginaAtual, paginaAtual, chaveDoTamanho, tamanho, fonte.ajustaTamanho, lista !== null]);
   if (lista && !mexeu.current) {
     const proximo = arranjoInicial(lista);
     if (!mesmoArranjo(arranjo, proximo)) setArranjo(proximo);
   }
   const vigente = arranjo ?? (lista ? arranjoInicial(lista) : null);
   const ordemEmUso = mexeu.current ? vigente?.ordem ?? "" : ordemPedida ?? (vigente?.ordem || lista?.ordem || "");
-  const carregando = consulta.isFetching || consulta.isPlaceholderData;
+  const carregando = consulta.isFetching && !temAndamento(lista) || consulta.isPlaceholderData;
   const falha = consulta.error ? mensagemDe(consulta.error) : "";
   const atualizar = () => void consulta.refetch();
   const [retomadas, setRetomadas] = React6.useState(0);
@@ -17337,7 +17445,7 @@ function ListaDaAba({ fonte, aba = "", naAba = false, selo, tomarFoco = true, ho
     return /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { "data-fx-react": "", "aria-busy": carregando, className: "tw:flex tw:h-full tw:flex-col tw:gap-2 tw:bg-paper " + (naAba ? "tw:pb-1" : "tw:p-3"), children: falha ? /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)(import_jsx_runtime6.Fragment, { children: [
       /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Aviso, { tom: "erro", children: falha }),
       /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { children: consulta.error instanceof SessaoTerminada ? /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Botao, { variante: "primario", onClick: () => window.location.assign("/login"), children: "Entrar de novo" }) : /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Botao, { onClick: atualizar, children: "Tentar de novo" }) })
-    ] }) : /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { className: "tw:text-muted", children: "Carregando…" }) });
+    ] }) : /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(EsqueletoDaLista, {}) });
   }
   const filtrado = Object.keys(filtro).length > 0;
   const folhas = tabela.getVisibleLeafColumns();
@@ -17397,11 +17505,18 @@ function ListaDaAba({ fonte, aba = "", naAba = false, selo, tomarFoco = true, ho
       }
     ) : void 0;
     const marcacao = coluna.marcacao && fonte.marcar ? { aoMarcar: (chave, valor) => void marcarCelula(coluna.id, chave, valor), pendentes } : void 0;
-    return [{ ...colunaDaGrade(coluna), total: coluna.total, largura: vigente.larguras[folha.id], congelada: folha.id === vigente.congelada, acoes, editor, marcacao }];
+    const destino = coluna.abreAba;
+    const aoAbrirNumero = destino !== void 0 && lista.edicao === "livre" && !aoEscolher ? (numero) => {
+      setJanela({ chave: numero, titulo: numero, aba: destino });
+      setAberta(true);
+    } : void 0;
+    return [{ ...colunaDaGrade(coluna), total: coluna.total, largura: vigente.larguras[folha.id], congelada: folha.id === vigente.congelada, acoes, editor, marcacao, aoAbrirNumero }];
   });
   const linhasDaGrade = tabela.getRowModel().rows.map((row) => ({
     chave: row.original.chave,
-    celulas: folhasVisuais.map((folha) => String(row.getValue(folha.id) ?? ""))
+    celulas: folhasVisuais.map((folha) => String(row.getValue(folha.id) ?? "")),
+    // O status "apagado" (cancelado) esmaece a linha, mesmo com a coluna escondida.
+    apagada: lista.colunas.some((coluna, indice) => tomDoTexto(coluna.tons, row.original.celulas[indice] ?? "") === "apagado")
   }));
   const motivoDaLupa = aoEscolher ? "A lupa só escolhe." : "";
   const comandos = lista.comandos ?? [];
@@ -17420,7 +17535,7 @@ function ListaDaAba({ fonte, aba = "", naAba = false, selo, tomarFoco = true, ho
       className: "tw:relative tw:flex tw:h-full tw:min-h-0 tw:flex-col tw:gap-2 tw:bg-paper " + (naAba ? "tw:pb-1" : "tw:p-3"),
       children: [
         /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)(Barra, { ladoDireito: selo && /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { className: "tw:rounded-sm tw:bg-accent-soft tw:px-1.5 tw:text-cromado-rotulo tw:text-accent", children: selo }), children: [
-          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
+          lista.semIncluir !== true && /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
             Botao,
             {
               variante: "primario",
@@ -17497,13 +17612,30 @@ function ListaDaAba({ fonte, aba = "", naAba = false, selo, tomarFoco = true, ho
           },
           limpezas
         ),
+        lista.contagem && lista.contagem.valores.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
+          BarraDeContagem,
+          {
+            contagem: lista.contagem,
+            ativo: filtro[lista.contagem.filtro] ?? "",
+            rotuloDoAtivo: lista.filtros.find((campo) => campo.id === lista.contagem?.filtro)?.opcoes?.find((opcao) => opcao.valor === filtro[lista.contagem?.filtro ?? ""])?.rotulo ?? "",
+            aoEscolher: (valor) => {
+              const id = lista.contagem?.filtro ?? "";
+              const novo = { ...filtro };
+              if (valor === "") delete novo[id];
+              else novo[id] = valor;
+              setFiltro(novo);
+              setPagina(1);
+              setLimpezas((quantas) => quantas + 1);
+            }
+          }
+        ),
         falha && /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Aviso, { tom: "erro", children: falha }),
         erroDoArranjo && /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Aviso, { tom: "erro", children: erroDoArranjo }),
         erroDaCelula && /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Aviso, { tom: "erro", children: erroDaCelula }),
         erroDaMarcacao && /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Aviso, { tom: "erro", children: erroDaMarcacao }),
         errosDaExportacao.csv && /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Aviso, { tom: "erro", children: "CSV: " + errosDaExportacao.csv }),
         errosDaExportacao.pdf && /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Aviso, { tom: "erro", children: "PDF: " + errosDaExportacao.pdf }),
-        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { ref: areaDaGrade, className: "tw:flex tw:min-h-0 tw:flex-1 tw:flex-col", children: /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
           Grade,
           {
             controle: grade,
@@ -17526,7 +17658,7 @@ function ListaDaAba({ fonte, aba = "", naAba = false, selo, tomarFoco = true, ho
             aoSoltar: (id, indice) => aplicar(soltarColuna(vigente, id, indice)),
             vazio: vazioDaLista(lista.pedeFiltro, filtrado, limpar)
           }
-        ),
+        ) }),
         /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "tw:flex tw:min-h-(--fx-campo) tw:shrink-0 tw:items-center tw:justify-between tw:gap-3", children: [
           /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { role: "status", className: "tw:tabular-nums tw:text-muted", children: contagem(lista.total) }),
           lista.total > lista.porPagina && /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
@@ -17569,7 +17701,7 @@ function ListaDaAba({ fonte, aba = "", naAba = false, selo, tomarFoco = true, ho
               rota: fonte.id,
               fonte,
               chave: janela.chave,
-              aba,
+              aba: janela.aba ?? aba,
               titulo: janela.titulo,
               aoFechar: () => setAberta(false),
               janelas
@@ -17676,7 +17808,7 @@ function FormularioAoLado({ fonte, chave, aoTerminar }) {
       className: "tw:flex tw:w-80 tw:shrink-0 tw:flex-col tw:gap-3 tw:overflow-auto tw:rounded-lg tw:border tw:border-line tw:bg-paper tw:p-3",
       children: [
         /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("h2", { className: "tw:font-semibold", children: chave ? "Alterar" : "Incluir" }),
-        consulta.error ? /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(Aviso, { tom: "erro", children: mensagemDe(consulta.error) }) : !dados ? /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("p", { "aria-busy": "true", className: "tw:text-muted", children: "Carregando…" }) : /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("form", { onSubmit: gravar, noValidate: true, className: "tw:flex tw:flex-col tw:gap-2", children: [
+        consulta.error ? /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(Aviso, { tom: "erro", children: mensagemDe(consulta.error) }) : !dados ? /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(Carregando, {}) : /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("form", { onSubmit: gravar, noValidate: true, className: "tw:flex tw:flex-col tw:gap-2", children: [
           geral && /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(Aviso, { tom: "erro", children: geral }),
           dados.campos.map(
             (campo) => campo.tipo === "oculto" ? /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("input", { type: "hidden", name: campo.id, defaultValue: campo.valor }, campo.id) : /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(Campo, { nome: campo.id, rotulo: campo.rotulo, obrigatorio: campo.obrigatorio, erro: erros[campo.id], descricao: dicaDoCampo(campo, dados.chave !== ""), children: /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(
@@ -17991,7 +18123,7 @@ function Ficha({ fonte, chave: chaveInicial, hospede, tomarFoco = true }) {
         falha instanceof SessaoTerminada ? /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(Botao, { variante: "primario", onClick: () => window.location.assign("/login"), children: "Entrar de novo" }) : /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(Botao, { onClick: () => void consulta.refetch(), children: "Tentar de novo" }),
         hospede && /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(Botao, { onClick: () => hospede.fechar(), children: "Fechar" })
       ] })
-    ] }) : /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("p", { className: "tw:text-muted", children: "Carregando…" }) });
+    ] }) : /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(EsqueletoDaFicha, {}) });
   }
   const cabecalho = dados.cabecalho;
   const podeGravar = dados.gravar.permitido;

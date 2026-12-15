@@ -72,7 +72,7 @@ echo "<table border=0  cellspacing=0 bgcolor='#AFC2CD' cellpadding=0 width=800 h
 					echo "</td>";
    			      	echo "<td align=left bgcolor=#F2F2EE colspan=2>";
                         echo "<font class=fonte>I.E.<br>";
-                        if (empty($mD024[D024_Inscricao_Estadual]))
+                        if (empty($mD024['D024_Inscricao_Estadual']))
                         {
                             echo "<font style='color: var(--BGVermelho)'><b>FALTA</b></font></font>";
                         }
@@ -86,7 +86,7 @@ echo "<table border=0  cellspacing=0 bgcolor='#AFC2CD' cellpadding=0 width=800 h
     			echo "<tr>";
    			      	echo "<td align=left bgcolor=#F2F2EE colspan=2>";
                         echo "<font class=fonte>Endere�o<br>";
-                        if (empty($mD024[D024_Endereco]))
+                        if (empty($mD024['D024_Endereco']))
                         {
                             echo "<font style='color: var(--BGVermelho)'><b>FALTA</b></font></font>";
                         }
@@ -97,7 +97,7 @@ echo "<table border=0  cellspacing=0 bgcolor='#AFC2CD' cellpadding=0 width=800 h
 					echo "</td>";
    			      	echo "<td align=left bgcolor=#F2F2EE >";
                         echo "<font class=fonte>N�mero<br>";
-                        if (empty($mD024[D024_Numero]))
+                        if (empty($mD024['D024_Numero']))
                         {
                             echo "<font style='color: var(--BGVermelho)'><b>FALTA</b></font></font>";
                         }
@@ -108,7 +108,7 @@ echo "<table border=0  cellspacing=0 bgcolor='#AFC2CD' cellpadding=0 width=800 h
 					echo "</td>";
    			      	echo "<td align=left bgcolor=#F2F2EE >";
                         echo "<font class=fonte>Bairro<br>";
-                        if (empty($mD024[D024_Bairro]))
+                        if (empty($mD024['D024_Bairro']))
                         {
                             echo "<font style='color: var(--BGVermelho)'><b>FALTA</b></font></font>";
                         }
@@ -128,7 +128,7 @@ echo "<table border=0  cellspacing=0 bgcolor='#AFC2CD' cellpadding=0 width=800 h
 				echo "<tr>";
 					echo "<td align=left bgcolor=#F2F2EE >";
                         echo "<font class=fonte>DDD<br>";
-                        if (empty($mD024[D024_DDD_Telefone_1]))
+                        if (empty($mD024['D024_DDD_Telefone_1']))
                         {
                             echo "<font style='color: var(--BGVermelho)'><b>FALTA</b></font></font>";
                         }
@@ -139,7 +139,7 @@ echo "<table border=0  cellspacing=0 bgcolor='#AFC2CD' cellpadding=0 width=800 h
 					echo "</td>";
 					echo "<td align=left bgcolor=#F2F2EE >";
                         echo "<font class=fonte>Telefone<br>";
-                        if (empty($mD024[D024_Telefone_1]))
+                        if (empty($mD024['D024_Telefone_1']))
                         {
                             echo "<font style='color: var(--BGVermelho)'><b>FALTA</b></font></font>";
                         }
@@ -158,7 +158,7 @@ echo "<table border=0  cellspacing=0 bgcolor='#AFC2CD' cellpadding=0 width=800 h
 					echo "</td>";
 					echo "<td bgcolor=#F2F2EE colspan=2>";
                         echo "<font class=fonte>Vendedor<br>";
-                        if (empty($mD024[C007_Primeiro_Nome]))
+                        if (empty($mD024['C007_Primeiro_Nome']))
                         {
                             echo "<font style='color: var(--BGVermelho)'><b>FALTA</b></font></font>";
                         }

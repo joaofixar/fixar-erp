@@ -150,7 +150,7 @@ echo ">";
                    $cor='#E2EDF3';
                }
                
-               if ($mT117[T117_Flag_Cancelado]=='S')
+               if ($mT117['T117_Flag_Cancelado']=='S')
                {
                   $cCorFonte='gray';
                }
@@ -160,22 +160,22 @@ echo ">";
                }
 
                echo "<tr class=fonte bgcolor='$cor' style='cursor:pointer;color:$cCorFonte'>";
-                  if ($mT117[T117_Flag_Layout]=='S' and $mT117[T117_Flag_Cancelado]!='S' and $mT117[T117_T035_Id]<=0)
+                  if ($mT117['T117_Flag_Layout']=='S' and $mT117['T117_Flag_Cancelado']!='S' and $mT117['T117_T035_Id']<=0)
                   {
                       echo "<td align=center class='td_itens'>";
                           echo "<INPUT TYPE='checkbox' name='T117_Flag_Enviar_Remessa' id='T117_Flag_Enviar_Remessa' onChange=\"parent.GravarEdicaoCampo(this,'$mT117[T117_Id]')\" ";
-                          if ($mT117[T117_Flag_Enviar_Remessa]=='S')
+                          if ($mT117['T117_Flag_Enviar_Remessa']=='S')
                           {
                               echo "checked";
                           }
                           echo ">";
                       echo "</td>";
                   }
-                  elseif ($mT117[T117_T035_Id]>0)
+                  elseif ($mT117['T117_T035_Id']>0)
                   {
                       echo "<td align=center class='td_itens'>";
                           echo "<a href='../remessa/download_remessa.php?T035_Id=$mT117[T117_T035_Id]' target='fme_gravar'>";
-                             echo $mT117[T117_T035_Id];
+                             echo $mT117['T117_T035_Id'];
                           echo "</a>";
                       echo "</td>";
                   }
@@ -187,31 +187,31 @@ echo ">";
                   }
 
                   echo "<td align=center class='td_itens' onclick=\"abrir_boleto('$mT117[T117_Id]');\">";
-                     echo $mT117[T117_Nosso_Numero].'&nbsp;';
+                     echo $mT117['T117_Nosso_Numero'].'&nbsp;';
                   echo "</td>";
                   echo "<td align=center class='td_itens' onclick=\"abrir_boleto('$mT117[T117_Id]');\">";
-                     echo substr($mT117[T002_Numero_Duplicata],0,15).'&nbsp;';
+                     echo substr($mT117['T002_Numero_Duplicata'],0,15).'&nbsp;';
                   echo "</td>";
                   echo "<td align=left class='td_itens' onclick=\"abrir_boleto('$mT117[T117_Id]');\">";
-                     echo substr($mT117[D007_Nome_Banco],0,15);
+                     echo substr($mT117['D007_Nome_Banco'],0,15);
                   echo "</td>";
                   echo "<td align=left class='td_itens' onclick=\"abrir_boleto('$mT117[T117_Id]');\">";
-                     echo substr($mT117[D024_Nome_Fantasia],0,25);
+                     echo substr($mT117['D024_Nome_Fantasia'],0,25);
                   echo "</td>";
                   echo "<td align=center class='td_itens' onclick=\"abrir_boleto('$mT117[T117_Id]');\">";
-                     echo troca_data_dma($mT117[T117_Data_Emissao]);
+                     echo troca_data_dma($mT117['T117_Data_Emissao']);
                   echo "</td>";
                   echo "<td align=center class='td_itens' onclick=\"abrir_boleto('$mT117[T117_Id]');\">";
-                     echo troca_data_dma($mT117[T117_Data_Vencimento]);
+                     echo troca_data_dma($mT117['T117_Data_Vencimento']);
                   echo "</td>";
                   echo "<td align=center class='td_itens' onclick=\"abrir_boleto('$mT117[T117_Id]');\">";
-                     echo troca_data_dma($mT117[T002_Data_Recebimento]).'&nbsp;';
+                     echo troca_data_dma($mT117['T002_Data_Recebimento']).'&nbsp;';
                   echo "</td>";
                   echo "<td  align=right class='td_itens' onclick=\"abrir_boleto('$mT117[T117_Id]');\">";
-                     echo number_format($mT117[T117_Valor_Total],2,',','.');
+                     echo number_format($mT117['T117_Valor_Total'],2,',','.');
                   echo "</td>";
                   echo "<td  align=center class='td_itens'>";
-                       if ($mT117[T117_Flag_Cancelado]=='N')
+                       if ($mT117['T117_Flag_Cancelado']=='N')
                        {
                           echo "<a href=\"javascript:cancelar_boleto('$mT117[T117_Id]');\" style='color:blue;text-decoration:none;'>";
                           echo "<font class=fonte>";
@@ -225,15 +225,15 @@ echo ">";
                        }
                   echo "</td>";
                   echo "<td align=center bgcolor='$cor' class='td_itens' style='cursor:pointer' onclick=\"javascript:parent.AbrirFormularioEmail('$mT117[T117_Id]')\" width=16>";
-                         if ($mT117[T117_Flag_Cancelado]=='S')
+                         if ($mT117['T117_Flag_Cancelado']=='S')
                          {
                              echo "&nbsp;";
                          }
                          else
                          {
-                             if ($mT117[T117_Data_Envio_Email]!='0000-00-00 00:00:00' and $mT117[T117_Data_Envio_Email]!='')
+                             if ($mT117['T117_Data_Envio_Email']!='0000-00-00 00:00:00' and $mT117['T117_Data_Envio_Email']!='')
                              {
-                                echo "<img src='../imagens/gif/icone_enviado.gif' title='E-mail enviado em: ".troca_datahora_dma($mT117[T117_Data_Envio_Email])."'>";
+                                echo "<img src='../imagens/gif/icone_enviado.gif' title='E-mail enviado em: ".troca_datahora_dma($mT117['T117_Data_Envio_Email'])."'>";
                              }
                              else
                              {
@@ -243,12 +243,12 @@ echo ">";
 
                   echo "</td>";
                   echo "<td align=left class='td_itens' onclick=\"abrir_boleto('$mT117[T117_Id]');\">";
-                     echo substr($mT117[D024_E_Mail],0,20);
+                     echo substr($mT117['D024_E_Mail'],0,20);
                   echo "</td>";
 
              echo "</tr>";
 
-             $Total+=$mT117[T117_Valor_Total];
+             $Total+=$mT117['T117_Valor_Total'];
 
         }
 

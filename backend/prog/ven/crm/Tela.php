@@ -53,6 +53,11 @@ final class Tela extends Base
 
     public function consulta(string $nome, Contexto $contexto, array $dados): ?array
     {
+        // O vendedor de fato só abre o documento de cliente da carteira (Carteira.php).
+        if (($nome === 'documento' || $nome === 'parcelas')
+            && !Carteira::documento($contexto, (string) ($dados['tipo'] ?? ''), (string) ($dados['id'] ?? ''))) {
+            return null;
+        }
         return match ($nome) {
             'documento' => Documentos::documento($contexto, (string) ($dados['tipo'] ?? ''), (string) ($dados['id'] ?? '')),
             'novo' => Documentos::novo($contexto),
@@ -67,15 +72,37 @@ final class Tela extends Base
 
     public function comando(string $nome, Contexto $contexto, array $dados): ?array
     {
+        if (!self::daCarteira($nome, $contexto, $dados)) {
+            return Apoio::geral(Carteira::FORA);
+        }
         return match ($nome) {
             'gravar' => Cabecalho::gravar($contexto, $dados),
             'item' => Itens::comando($contexto, $dados),
             'parcela' => Parcelas::editar($contexto, $dados),
+            'recalcularParcelas' => Parcelas::recalcular($contexto, $dados),
+            'recalcular' => Recalculo::documento($contexto, $dados),
             'anexo' => Anexos::incluir($contexto, $dados),
             'gerar' => GerarPedido::gerar($contexto, $dados),
             'aprovar' => Aprovacao::pedir($contexto, $dados),
             'separar' => Separacao::separar($contexto, $dados),
+            'liberar' => Liberacao::liberar($contexto, $dados),
+            'pedirAnalise' => Liberacao::pedirAnalise($contexto, $dados),
             default => null,
         };
+    }
+
+    /** O documento do comando, e o cliente que o gravar manda, são da carteira do vendedor de fato. */
+    private static function daCarteira(string $nome, Contexto $contexto, array $dados): bool
+    {
+        $tipo = match ($nome) {
+            'gerar' => 'orcamento',
+            'separar', 'liberar', 'pedirAnalise' => 'pedido',
+            default => ($dados['tipo'] ?? '') === 'pedido' ? 'pedido' : 'orcamento',
+        };
+        if (!Carteira::documento($contexto, $tipo, (string) ($dados['chave'] ?? ''))) {
+            return false;
+        }
+        $cliente = (string) ($dados['cliente'] ?? '');
+        return $nome !== 'gravar' || $cliente === '' || Carteira::cliente($contexto, $cliente);
     }
 }

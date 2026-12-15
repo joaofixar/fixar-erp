@@ -123,7 +123,7 @@ if(empty($this->getErro())){
                         echo "</tr>";
                         echo "<tr>";
                             echo "<td class='ta-c bb bl w10 nb'>{$mT002[T002_Numero_Duplicata]}</td>";
-                            echo "<td class='ta-c bb bl w10 nb'>".troca_data_dma($mT002[T002_Data_Vencimento])."</td>";
+                            echo "<td class='ta-c bb bl w10 nb'>".troca_data_dma($mT002['T002_Data_Vencimento'])."</td>";
                             echo "<td class='ta-c bb bl br w10 nb'>R$ {$mT002[T002_Valor_Total]}</td>";
                         echo "</tr>";
                     }

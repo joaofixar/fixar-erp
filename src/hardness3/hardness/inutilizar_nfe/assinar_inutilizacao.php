@@ -5,12 +5,12 @@ $Destino       = $_GET[Destino];
 $Diretorio_NFe = $_GET[Diretorio_NFe];
 
 $nAno_Atual                      = $_GET[Ano_Atual];
-$T007_Serie                      = $_GET[T007_Serie];
-$T007_Numero_Nota_Fiscal_Inicial = $_GET[T007_Numero_Nota_Fiscal_Inicial];
-$T007_Numero_Nota_Fiscal_Final   = $_GET[T007_Numero_Nota_Fiscal_Final];
-$T007_Justificativa_Inutilizacao = $_GET[T007_Justificativa_Inutilizacao];
-$T007_Flag_ACP                    = $_GET[T007_Flag_ACP];
-$T127_Recuperacao_Id             = $_GET[T127_Recuperacao_Id];
+$T007_Serie                      = $_GET['T007_Serie'];
+$T007_Numero_Nota_Fiscal_Inicial = $_GET['T007_Numero_Nota_Fiscal_Inicial'];
+$T007_Numero_Nota_Fiscal_Final   = $_GET['T007_Numero_Nota_Fiscal_Final'];
+$T007_Justificativa_Inutilizacao = $_GET['T007_Justificativa_Inutilizacao'];
+$T007_Flag_ACP                    = $_GET['T007_Flag_ACP'];
+$T127_Recuperacao_Id             = $_GET['T127_Recuperacao_Id'];
 $ven003DivRefresh                = $_GET[ven003DivRefresh];
 echo "<iframe src='http://localhost:8081/hardness/dados_usuarios/e003/nfe/xml/assinado/assinar_a3.php?Origem=$Origem&Destino=$Destino&Tipo_Assinatura=infInut' style='display:none;position:absolute;'></iframe>";
 $cMensagem="";

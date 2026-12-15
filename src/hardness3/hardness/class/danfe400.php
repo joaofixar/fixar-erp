@@ -801,11 +801,11 @@ class danfe
         }
 
         // Verifica se será informado o e-mail ou o site
-        if (!empty($mT007[C004_E_Mail]))
+        if (!empty($mT007['C004_E_Mail']))
         {
             $endereco_emitente .= "<br/>" . "$mT007[C004_E_Mail]";
         }
-        if (!empty($mT007[C004_Site]))
+        if (!empty($mT007['C004_Site']))
         {
             $endereco_emitente .= "<br/>" . "$mT007[C004_Site]";
         }
@@ -829,7 +829,7 @@ class danfe
             $empresaP23 .= $dados_nfe;
 
         } else {
-            if ($mT007[C020_NFe_Treinamento]=='S' or $this->visualizacao=='S')
+            if ($mT007['C020_NFe_Treinamento']=='S' or $this->visualizacao=='S')
             {
                 //
             }
@@ -926,7 +926,7 @@ class danfe
             $pesoL = number_format($pesoL, 3, ",", ".");
 
             // Verifica se a coluna adicionada nas informaçõe dos produtos será CST ou CSOSN de acordo com o regime tributário da empresa
-            if ($mT007[C004_Codigo_Regime_Tributario]=='3'){
+            if ($mT007['C004_Codigo_Regime_Tributario']=='3'){
                 $Titulo_CST = "CST";
             } else {
                 $Titulo_CST = "CSOSN";
@@ -1289,14 +1289,14 @@ EOT;
                         PRÉ VISUALIZAÇÃO<BR /><span style="font-size: 0.8em;">SEM VALOR FISCAL</span>
                     </div>
 EOT;
-            }elseif ($mT007[C020_NFe_Treinamento]=='S'){
+            }elseif ($mT007['C020_NFe_Treinamento']=='S'){
                 
                 $html .= <<<EOT
                     <div style="text-align: center; position: absolute; font-size: 85px; z-index: 100; top: 520px; left: 120px; opacity: 0.4; font-weight: bold; white-space: nowrap; font-family: Arial;">
                         DEMOSTRAÇÃO<BR /><span style="font-size: 0.8em;">SEM VALOR FISCAL</span>
                     </div>
 EOT;
-            }elseif ($mT007[T007_Flag_Cancelada]=='S'){
+            }elseif ($mT007['T007_Flag_Cancelada']=='S'){
                 $html .= <<<EOT
                     <div style="text-align: center; position: absolute; font-size: 120px; z-index: 100; top: 554px; left: 155px; opacity: 0.4; font-weight: bold; white-space: nowrap; font-family: Arial; color: #f42e2c;">
                         CANCELADA

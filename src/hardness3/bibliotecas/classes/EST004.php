@@ -3687,7 +3687,7 @@ EOT;
                 $nDiferenca_Frete = abs(bcsub($mT013['T013_Valor_Frete'], $nT013_Valor_Frete, 2));
                 
                 if ($nDiferenca_Frete > 0) {
-                    $nDiferenca_Frete1 = abs(bcsub($mT013['T013_Valor_Frete'], $nT013_Valor_Frete - $mT084[T084_Valor_ICMS], 2));
+                    $nDiferenca_Frete1 = abs(bcsub($mT013['T013_Valor_Frete'], $nT013_Valor_Frete - $mT084['T084_Valor_ICMS'], 2));
                     if ($nDiferenca_Frete1 > 0) {
                         return "VALOR DO FRETE NÃO CONFERE COM O CONHECIMENTO. FAVOR VERIFICAR! Diferenca: $nDiferenca_Frete";
                     }

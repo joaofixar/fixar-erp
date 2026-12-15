@@ -91,6 +91,9 @@ INTEIRAS = [
     "t003", "t003a", "t005", "t005a", "t002", "t002a", "t015", "t015a",
     # cadastros e fiscal
     "d024", "d024a", "d001", "d001a", "d049", "d049a", "d009", "d009a", "d005", "d006", "d006a", "d053", "c007",
+    # regras fiscais que o item e a nota consultam (faltaram na carga de 2026-12-11):
+    # regra de CFOP, NCM por empresa (ST/IPI), IBPT, pauta da marca, conversão de unidade, bancos
+    "d137", "d149", "d165", "d041", "d184", "d062",
     # apoio
     "c008", "d002", "d003", "d004", "d007", "d013", "d014", "d015", "d021", "d022", "d022a", "d027", "d031", "d032",
     "d036", "d037", "d040", "d044", "d047", "d058", "d060", "d073", "d082", "d116", "d146", "d148", "d188",

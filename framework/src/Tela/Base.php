@@ -194,6 +194,15 @@ abstract class Base
     }
 
     /**
+     * A lista tem o botão Incluir. Uma fila (as análises comerciais) não inclui nada: some o
+     * botão, em vez de ficar desabilitado. A recusa de Regras continua valendo no servidor.
+     */
+    public function inclui(): bool
+    {
+        return true;
+    }
+
+    /**
      * A ficha tem o comando Excluir, que apaga o registro de verdade (Servico\Exclusao). Por
      * padrão nenhuma tela exclui; a que exclui diz aqui.
      */

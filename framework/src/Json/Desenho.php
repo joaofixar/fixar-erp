@@ -46,6 +46,8 @@ final class Desenho
 
     private const DATA_VAZIA = '00/00/0000';
 
+    private const TONS = array('sucesso', 'perigo', 'atencao', 'info', 'neutro', 'apagado', 'andamento');
+
     public static function lista(Base $tela, Definicao $definicao, Resposta $resposta, Pedido $pedido, ?string $recusa, Contexto $contexto): array
     {
         $colunas = array();
@@ -117,9 +119,14 @@ final class Desenho
             'pagina' => max(1, $pedido->pagina),
             'porPagina' => $pedido->tamanho,
             'incluir' => self::permissao($recusa),
+            // A fila não tem Incluir: o botão some (Tela::inclui).
+            'semIncluir' => !$tela->inclui(),
             'edicao' => in_array($tela->edicao(), array('ficha', 'livre'), true) ? $tela->edicao() : 'janela',
             'janela' => array('incluir' => $tela->titulo(), 'editar' => $tela->tituloEditar(), 'largura' => $tamanho[0]),
         );
+        if ($resposta->contagem !== array()) {
+            $saida['contagem'] = self::contagem($definicao, $resposta->contagem);
+        }
         // A coluna pela qual a lista veio ordenada, como o pedido mandou ("-Id" é decrescente).
         if (Sql::ordem($definicao, $pedido->ordem) !== '') {
             $saida['ordem'] = $pedido->ordem;
@@ -281,6 +288,11 @@ final class Desenho
             if (isset($comando['aba'])) {
                 $item['aba'] = (string) $comando['aba'];
             }
+            // O comando devolve arquivo (PDF, anexo): só ele reserva a aba no clique, que o navegador
+            // bloquearia depois da resposta. Os outros não abrem aba nenhuma.
+            if (!empty($comando['arquivo'])) {
+                $item['arquivo'] = true;
+            }
             if (isset($comando['descricao'])) {
                 $item['descricao'] = (string) $comando['descricao'];
             }
@@ -335,10 +347,70 @@ final class Desenho
         if (Sql::ordenavel($coluna)) {
             $saida['ordenavel'] = true;
         }
+        // tons: o texto da célula (sem caixa) => o tom da etiqueta (sucesso, perigo, atencao,
+        // info, neutro, apagado, andamento). "apagado" também esmaece a linha (cancelado);
+        // "andamento" gira e faz a lista se atualizar sozinha enquanto houver um.
+        if (isset($coluna['tons']) && is_array($coluna['tons'])) {
+            $tons = array();
+            foreach ($coluna['tons'] as $texto => $tom) {
+                if (in_array($tom, self::TONS, true)) {
+                    $tons[mb_strtolower(trim((string) $texto))] = $tom;
+                }
+            }
+            if ($tons !== array()) {
+                $saida['tons'] = $tons;
+            }
+        }
+        // vence: a data (validade, vencimento) que já passou sai em vermelho.
+        if (!empty($coluna['vence'])) {
+            $saida['vence'] = true;
+        }
+        // abreAba: os números da célula abrem o registro daquela aba (o pedido na lista de orçamentos).
+        if (isset($coluna['abreAba']) && is_string($coluna['abreAba']) && $coluna['abreAba'] !== '') {
+            $saida['abreAba'] = $coluna['abreAba'];
+        }
         if (isset($totais[$id])) {
             $saida['total'] = $totais[$id];
         }
         return $saida;
+    }
+
+    /**
+     * A barra de contagem: cada valor do filtro com o rótulo (a opção da escolha, ou o próprio
+     * valor no filtro de texto), a quantidade e o tom da bolinha (Definicao::contar['tons']).
+     */
+    private static function contagem(Definicao $definicao, array $contagem): array
+    {
+        $campo = (string) ($definicao->contar['filtro'] ?? '');
+        $filtro = $definicao->filtros[$campo] ?? array();
+        $rotulos = array();
+        foreach (is_array($filtro['select'] ?? null) ? $filtro['select'] : array() as $opcao) {
+            if (is_array($opcao) && (string) ($opcao['value'] ?? '') !== '') {
+                $rotulos[(string) $opcao['value']] = (string) ($opcao['title'] ?? '');
+            }
+        }
+        $tons = array();
+        foreach (is_array($definicao->contar['tons'] ?? null) ? $definicao->contar['tons'] : array() as $texto => $tom) {
+            if (in_array($tom, self::TONS, true)) {
+                $tons[mb_strtolower(trim((string) $texto))] = $tom;
+            }
+        }
+        $valores = array();
+        foreach ($contagem as $valor => $quantidade) {
+            $valor = (string) $valor;
+            // Na escolha, valor fora das opções não filtraria nada: fica de fora.
+            if ($rotulos !== array() && !isset($rotulos[$valor])) {
+                continue;
+            }
+            $rotulo = $rotulos[$valor] ?? $valor;
+            $item = array('valor' => $valor, 'rotulo' => $rotulo, 'quantidade' => (int) $quantidade);
+            $tom = $tons[mb_strtolower(trim($rotulo))] ?? null;
+            if ($tom !== null) {
+                $item['tom'] = $tom;
+            }
+            $valores[] = $item;
+        }
+        return array('filtro' => $campo, 'valores' => $valores);
     }
 
     /** O tipo do campo no desktop; null = não é campo (botão, título, campo de apoio do legado). */

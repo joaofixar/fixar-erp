@@ -112,6 +112,10 @@ exigir($lista['colunas'][0]['tipo'] === 'numero' && $lista['colunas'][0]['estrei
 exigir($lista['linhas'][0] === array('chave' => '15', 'titulo' => 'ACME LTDA', 'celulas' => array('15', 'ACME LTDA', '', '11.222.333/0001-81', '', '')), 'a linha traz chave, titulo e celulas');
 exigir($lista['edicao'] === 'ficha' && $lista['incluir'] === array('permitido' => true), 'a edicao abre em ficha e incluir e permitido');
 exigir($lista['pagina'] === 2 && $lista['porPagina'] === 20 && $lista['total'] === 1, 'a pagina e o total acompanham');
+[, $listaAlta, $bancoAlto] = pedir('clientes', query: 'pagina=1&tamanho=37');
+exigir($listaAlta['porPagina'] === 37 && preg_match('/LIMIT (0, )?37\b/', $bancoAlto->ultima('LIMIT')) === 1, 'a tela pede as linhas que cabem: ' . $bancoAlto->ultima('LIMIT'));
+[, $listaGrande] = pedir('clientes', query: 'pagina=1&tamanho=500');
+exigir($listaGrande['porPagina'] === 20, 'tamanho fora da faixa volta ao padrao');
 $select = $banco->ultima('LIMIT 20, 20');
 exigir(str_contains($select, "WHERE D024_Flag_Cliente='S' AND D024_Flag_Ativo='S'"), 'clientes consulta so quem e cliente e esta ativo: ' . $select);
 exigir(!str_contains($select, 'D024_Flag_Fornecedor'), 'clientes nao olha o flag de fornecedor');
@@ -242,6 +246,20 @@ exigir(
 exigir($banco->passos[2] === 'COMMIT' && str_starts_with($banco->passos[3], 'INSERT INTO T162 '), 'confirma e audita');
 [, , $banco] = pedir('fornecedores', 'form', post: $validos, envio: true);
 exigir(str_contains($banco->passos[1] ?? '', "D024_Flag_Fornecedor = 'S', D024_Flag_Cliente = 'N'"), 'quem nasce em fornecedores nasce fornecedor');
+
+// O vendedor de fato (C007_Flag_Vendedor V): o cliente que ele inclui nasce na carteira dele,
+// a lista só traz a carteira, e o fornecedor não muda.
+$vendedorDeFato = static fn (): BancoFalso => bancoD024()->quando('FROM C007', array(array('C007_Flag_Vendedor' => 'V')));
+[, $gravado, $banco] = pedirJson('cad', 'clientes', 'form', '', $validos, true, array(1, 103), $vendedorDeFato());
+exigir(($gravado['ok'] ?? false) === true && in_array('UPDATE D024 SET D024_C007_Vendedor_Interno = 7 WHERE D024_Id = 77', $banco->passos, true), 'o cliente do vendedor nasce na carteira dele: ' . json_encode($banco->passos));
+[, , $banco] = pedirJson('cad', 'fornecedores', 'form', '', $validos, true, array(1, 103), $vendedorDeFato());
+exigir(!str_contains(implode("\n", $banco->passos), 'D024_C007_Vendedor_Interno = 7'), 'o fornecedor nao entra na carteira');
+$banco = $vendedorDeFato();
+pedirJson('cad', 'clientes', '', 'pagina=1', permissoes: array(1, 103), banco: $banco);
+exigir(str_contains($banco->ultima('FROM D024'), 'D024_C007_Vendedor_Interno = 7'), 'a lista do vendedor e a carteira: ' . $banco->ultima('FROM D024'));
+$banco = $vendedorDeFato();
+pedirJson('cad', 'fornecedores', '', 'pagina=1', permissoes: array(1, 103), banco: $banco);
+exigir(!str_contains($banco->ultima('FROM D024'), 'Vendedor_Interno = 7'), 'a lista de fornecedores nao filtra pela carteira');
 
 // Alteração: o próprio documento não é duplicidade; trocar o vendedor renova a data de ativo.
 [, $alterado, $banco] = pedir('clientes', 'form', post: array('acaoId' => '15', 'D024_Cnpj' => '11.222.333/0001-81', 'D024_Flag_Pre_Cadastro' => 'S') + $validos, envio: true);

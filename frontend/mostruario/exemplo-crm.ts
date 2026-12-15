@@ -24,6 +24,11 @@ type Item = {
 
 type Parcela = { numero: string; prazo: string; vencimento: string; valor: string };
 
+// A foto de exemplo do histórico: um quadrado com a inicial, sem arquivo de fora.
+const AVATAR_DE_EXEMPLO =
+  "data:image/svg+xml," +
+  encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" fill="#2f5d9e"/><circle cx="32" cy="25" r="12" fill="#eaf0f8"/><rect x="12" y="42" width="40" height="22" rx="11" fill="#eaf0f8"/></svg>');
+
 type Evento = { quando: string; quem: string; texto: string; avatar?: string };
 
 type Totais = {
@@ -141,12 +146,12 @@ const ORCAMENTOS: Orcamento[] = [
     total: "1.501,00",
     totais: TOTAIS_PARA,
     status: "Em aberto",
-    alcada: "",
-    aprovacao: "Não exige",
+    alcada: "Aprovada por BRUNO em 04/12/2026.",
+    aprovacao: "Aprovada",
     anexos: 2,
     historico: [
       { quando: "2026-12-04 10:40:00", quem: "ANA", texto: "Gerou o Pedido Nº 9." },
-      { quando: "2026-12-04 09:58:00", quem: "BRUNO", texto: "Aprovou o Orçamento na alçada." },
+      { quando: "2026-12-04 09:58:00", quem: "BRUNO", texto: "Aprovou o Orçamento na alçada.", avatar: AVATAR_DE_EXEMPLO },
       { quando: "2026-12-04 09:12:00", quem: "ANA", texto: "Incluiu o Orçamento." },
     ],
     flag: "P",
@@ -174,7 +179,7 @@ const ORCAMENTOS: Orcamento[] = [
     totais: { tabela: "80,00", desconto: "0,00", descontoPercentual: "", produtos: "80,00", frete: "0,00", total: "80,00" },
     status: "Vencido",
     alcada: "",
-    aprovacao: "Não exige",
+    aprovacao: "",
     anexos: 0,
     historico: [],
     flag: "V",
@@ -209,7 +214,7 @@ const PEDIDOS: Pedido[] = [
     totais: TOTAIS_PARA,
     status: "Pendente",
     alcada: "",
-    aprovacao: "Não exige",
+    aprovacao: "",
     anexos: 0,
     historico: [{ quando: "04/12/2026 10:40", quem: "ANA", texto: "Gerado do Orçamento Nº 40." }],
     vendedor: "ANA",
@@ -262,6 +267,19 @@ function cabe(tabela: "T003" | "T005", filtro: ValoresDoFiltro, item: { id: stri
   );
 }
 
+function contagemPorStatus(itens: { flag: string }[]): Lista["contagem"] {
+  const tons = { P: "info", A: "sucesso", N: "perigo", V: "atencao", L: "atencao", F: "neutro", C: "apagado" } as const;
+  const valores = STATUS.filter((opcao) => opcao.valor !== "")
+    .map((opcao) => ({
+      valor: opcao.valor,
+      rotulo: opcao.rotulo,
+      quantidade: itens.filter((item) => item.flag === opcao.valor).length,
+      tom: tons[opcao.valor as keyof typeof tons],
+    }))
+    .filter((item) => item.quantidade > 0);
+  return { filtro: "T003_Flag_Status_Orcamento", valores };
+}
+
 function orcamentos(filtro: ValoresDoFiltro): Lista {
   const linhas = ORCAMENTOS.filter((item) => cabe("T003", filtro, item));
   return {
@@ -272,7 +290,8 @@ function orcamentos(filtro: ValoresDoFiltro): Lista {
       { id: "D024_Nome_Fantasia", rotulo: "Nome fantasia", tipo: "texto" },
       { id: "D006_Codigo_CFOP", rotulo: "CFOP", tipo: "texto", estreita: true },
       { id: "Total", rotulo: "Valor total", tipo: "numero", estreita: true },
-      { id: "Status", rotulo: "Status", tipo: "texto", estreita: true },
+      { id: "Status", rotulo: "Status", tipo: "texto", estreita: true, tons: { "em aberto": "info", pendente: "info", "análise": "atencao", aprovado: "sucesso", finalizado: "neutro", negado: "perigo", vencido: "atencao", cancelado: "apagado" } },
+      { id: "Pedidos", rotulo: "Pedidos", tipo: "texto", abreAba: "pedidos" },
       { id: "Vendedor", rotulo: "Vendedor", tipo: "texto" },
     ],
     filtros: [
@@ -285,8 +304,10 @@ function orcamentos(filtro: ValoresDoFiltro): Lista {
     linhas: linhas.map((item) => ({
       chave: item.id,
       titulo: "Orçamento Nº " + item.id,
-      celulas: [item.id, item.emissao, item.cliente, item.cfop, item.total, item.status, item.vendedor],
+      celulas: [item.id, item.emissao, item.cliente, item.cfop, item.total, item.status, item.pedido ? item.pedido + " - Pendente - 1501.00" : "", item.vendedor],
     })),
+    // A contagem por status ignora o próprio filtro de status, como no servidor.
+    contagem: contagemPorStatus(ORCAMENTOS.filter((item) => cabe("T003", { ...filtro, T003_Flag_Status_Orcamento: "" }, item))),
     total: linhas.length,
     pagina: 1,
     porPagina: 20,
@@ -309,7 +330,7 @@ function pedidos(filtro: ValoresDoFiltro): Lista {
       { id: "T005_Data_Emissao", rotulo: "Emissão", tipo: "texto", estreita: true },
       { id: "D024_Nome_Fantasia", rotulo: "Nome fantasia", tipo: "texto" },
       { id: "Total", rotulo: "Valor total", tipo: "numero", estreita: true },
-      { id: "T005_Nome_Status", rotulo: "Status", tipo: "texto" },
+      { id: "T005_Nome_Status", rotulo: "Status", tipo: "texto", estreita: true, tons: { pendente: "info", separando: "info", aprovado: "sucesso", coletado: "sucesso", financeiro: "atencao", cancelado: "apagado" } },
       { id: "Vendedor", rotulo: "Vendedor", tipo: "texto" },
     ],
     filtros: [

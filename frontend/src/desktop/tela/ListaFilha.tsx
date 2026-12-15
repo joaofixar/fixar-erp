@@ -9,6 +9,7 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import * as React from "react";
 import { Aviso } from "../componentes/Aviso";
+import { Carregando } from "../componentes/Carregando";
 import { Botao } from "../componentes/Botao";
 import { Campo } from "../componentes/Campo";
 import { GUARDADO, mensagemDe, type Comando, type Fonte, type Formulario, type Gravacao } from "./contrato";
@@ -116,9 +117,7 @@ function FormularioAoLado({ fonte, chave, aoTerminar }: { fonte: Fonte; chave: s
       {consulta.error ? (
         <Aviso tom="erro">{mensagemDe(consulta.error)}</Aviso>
       ) : !dados ? (
-        <p aria-busy="true" className="tw:text-muted">
-          Carregando…
-        </p>
+        <Carregando />
       ) : (
         <form onSubmit={gravar} noValidate className="tw:flex tw:flex-col tw:gap-2">
           {geral && <Aviso tom="erro">{geral}</Aviso>}

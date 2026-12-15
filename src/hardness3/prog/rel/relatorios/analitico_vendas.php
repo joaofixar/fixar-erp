@@ -348,7 +348,7 @@ EOT;
                 }
                 $echo .= '<tr bgcolor='.$cCor.' height=43>
                   		<td align=left valign=top>
-                   		<font class=fontemed>'.substr($mD024['D024_Nome_Empresa'],0,20)."<br>".substr($mD024['D020_Nome_Cidade'],0,20)." / ".$mD024['D018_UF']."<br>".substr($mD024[C007_Primeiro_Nome],0,20).'</font>
+                   		<font class=fontemed>'.substr($mD024['D024_Nome_Empresa'],0,20)."<br>".substr($mD024['D020_Nome_Cidade'],0,20)." / ".$mD024['D018_UF']."<br>".substr($mD024['C007_Primeiro_Nome'],0,20).'</font>
                   		</td>';
                     $nMes_Atual = $mes1;
                     $nAno_Atual = $ano1;
@@ -357,7 +357,7 @@ EOT;
 	                if($count==0){
 	          			$csvCab[] = utf8_decode("Empresa");
 	          		}else{
-	          			$csvLinha[] = utf8_decode(substr($mD024['D024_Nome_Empresa'],0,20)."/".substr($mD024['D020_Nome_Cidade'],0,20)." / ".$mD024['D018_UF']."/".substr($mD024[C007_Primeiro_Nome],0,20));
+	          			$csvLinha[] = utf8_decode(substr($mD024['D024_Nome_Empresa'],0,20)."/".substr($mD024['D020_Nome_Cidade'],0,20)." / ".$mD024['D018_UF']."/".substr($mD024['C007_Primeiro_Nome'],0,20));
 	          		}
                     while (1==1) {
 

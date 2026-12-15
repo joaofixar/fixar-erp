@@ -54,11 +54,11 @@ if (empty($e)) {
 
 $cC004=mysql_query("select * from C004 where C004_Id='$e'");
 $mC004=mysql_fetch_array($cC004);
-If (empty($mC004[C004_Banco_Configuracao])) {
+If (empty($mC004['C004_Banco_Configuracao'])) {
    msg_alerta("Banco de configuração nao definido");
    exit;
 }
-$cBd_Configuracao=$mC004[C004_Banco_Configuracao];
+$cBd_Configuracao=$mC004['C004_Banco_Configuracao'];
 
 
    // Consulta a Senha Digitada do Usuario Selecionado
@@ -82,7 +82,7 @@ $cBd_Configuracao=$mC004[C004_Banco_Configuracao];
 
    $mSenha=mysql_fetch_array($Sql);
 
-   if (empty($mSenha[C007_Senha]))
+   if (empty($mSenha['C007_Senha']))
    {
       echo "<script>
        parent.document.getElementById('formulario_login').target='';
@@ -97,7 +97,7 @@ $cBd_Configuracao=$mC004[C004_Banco_Configuracao];
 
    // Verifica se a Senha Digitada pelo usuario é valida.
 
-   if (($Senha!=$mSenha[C007_Senha]) and ($Senha!=$mSenha[C007_Senha_Especial])) {
+   if (($Senha!=$mSenha['C007_Senha']) and ($Senha!=$mSenha['C007_Senha_Especial'])) {
       echo "<script>
               alert('Login ou Senha Inválida');
               parent.document.getElementById('l').value='';
@@ -107,9 +107,9 @@ $cBd_Configuracao=$mC004[C004_Banco_Configuracao];
       exit;
    }
 
-   if (!empty($mSenha[C007_IP_Acesso]) and ($Senha!=$mSenha[C007_Senha_Especial])) {
+   if (!empty($mSenha['C007_IP_Acesso']) and ($Senha!=$mSenha['C007_Senha_Especial'])) {
       $IP_Origem=substr($_SERVER['REMOTE_ADDR'],0,strrpos($_SERVER['REMOTE_ADDR'],'.'));
-      if (strpos(' '.$mSenha[C007_IP_Acesso],$IP_Origem)<=0) 
+      if (strpos(' '.$mSenha['C007_IP_Acesso'],$IP_Origem)<=0) 
       {
           echo "<script>
                   alert('Desculpe, o acesso foi negado para este local');
@@ -119,8 +119,8 @@ $cBd_Configuracao=$mC004[C004_Banco_Configuracao];
       }
    }
 
-   if (!empty($mSenha[C007_Cargo])) {
-      $mSenha[C007_Cargo]='  -   (  '.$mSenha[C007_Cargo].'  )';
+   if (!empty($mSenha['C007_Cargo'])) {
+      $mSenha['C007_Cargo']='  -   (  '.$mSenha['C007_Cargo'].'  )';
    }
 
    // Grava Estilo
@@ -141,7 +141,7 @@ $cBd_Configuracao=$mC004[C004_Banco_Configuracao];
               exit;
      } else {
 
-          If (empty($mC004[C004_Caminho_Sistema])) {
+          If (empty($mC004['C004_Caminho_Sistema'])) {
              // Pasta da empresa
              msg_alerta('Pasta da empresa não definida');
              exit;

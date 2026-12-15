@@ -106,6 +106,10 @@ export const estado = {
    * só muda quando a página recarrega.
    */
   usuario: { nome: "", login: "", avatar: "", janelaAberta: false, pedidosDeAbrir: 0, semCadastro: false },
+  /** Falha da rota /fx/menu: a sidebar oferece tentar de novo. */
+  menuFalhou: false,
+  /** ok; caiu (um pedido ficou sem resposta, o shell sonda o servidor); voltou (some sozinho). */
+  conexao: "ok" as "ok" | "caiu" | "voltou",
   /** Sobe a cada mudança que o chrome precisa pintar. */
   revisao: 0,
 };

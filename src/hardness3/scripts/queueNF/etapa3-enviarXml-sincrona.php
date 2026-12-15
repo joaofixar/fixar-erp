@@ -75,7 +75,7 @@ $r = fwrite($h, $logTxt);
 $oNFE->setDataEmissao($mT007['T007_Data_Emissao']);
 $oNFE->setIdentAmbiente($mT007['T007_Ambiente_NFe']);  //--  1-Produção / 2-Homologação
 $oNFE->setUFEmitente($mT007['T007_Empresa_Usuaria_Uf']);
-if ($mT007[T007_Versao_NFe]=='1.10') {
+if ($mT007['T007_Versao_NFe']=='1.10') {
 	$oNFE->setWebService();
 }
 $oNFE->setCodigoUFEmitente($mT007['T007_Empresa_Usuaria_Codigo_Estado_IBGE']);

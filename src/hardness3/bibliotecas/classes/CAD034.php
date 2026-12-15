@@ -24,7 +24,7 @@ class CAD034_
         $T018  = mysql_query("SELECT T018_Id FROM T018 WHERE T018_Mes='$Mes' AND T018_Ano='$Ano' AND T018_D014_Id='$D014_Id' AND T018_C004_Id='$Empresa_Atual'");
         $mT018 = mysql_fetch_array($T018);
         
-        if ($mT018[T018_Id] > 0) {
+        if ($mT018['T018_Id'] > 0) {
             mysql_query("UPDATE T018 SET T018_Flag_Confirmado='S',T018_Valor='$Conteudo_Campo_Editado' WHERE T018_Id='$mT018[T018_Id]'");
         } else {
             mysql_query("INSERT INTO T018 (T018_Valor,T018_Mes,T018_Ano,T018_D014_Id,T018_C004_Id,T018_Flag_Confirmado) VALUES ('$Conteudo_Campo_Editado','$Mes','$Ano','$D014_Id','$Empresa_Atual','S')");

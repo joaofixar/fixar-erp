@@ -202,6 +202,10 @@ final class Itens
             'T004_Quantidade_Confirmada' => number_format($quantidade, 3, '.', ''),
             'T004_Percentual_Desconto' => number_format((float) $desconto, 1, '.', ''),
             'T004_Valor_Preco_Tabela' => number_format($tabela, 2, '.', ''),
+            // O preço de tabela também é o original e o sem desconto (VEN001.php:4534-4536): o cálculo
+            // do desconto da alçada (calculaPercentualDescontoOrcamento) parte dele.
+            'T004_Valor_Preco_Sem_Desconto_Unitario' => number_format($tabela, 2, '.', ''),
+            'T004_Valor_Preco_Original' => number_format($tabela, 2, '.', ''),
             'T004_Valor_Preco_Unitario' => $preco,
             'T004_Valor_Total_Preco' => $totalLinha,
         );
@@ -221,12 +225,17 @@ final class Itens
             if ($ncm !== '') {
                 $valores['T004_D005_Id'] = $ncm;
             }
-            if (isset($produto['D001_Flag_Origem_Produto']) && $produto['D001_Flag_Origem_Produto'] !== '') {
-                $valores['T004_Flag_Origem_Produto'] = Literal::texto((string) $produto['D001_Flag_Origem_Produto']);
+            // T004_Flag_Origem_Produto é enum de 0 a 8: outro valor faria o INSERT falhar no modo estrito.
+            if (preg_match('/^[0-8]$/', trim((string) ($produto['D001_Flag_Origem_Produto'] ?? ''))) === 1) {
+                $valores['T004_Flag_Origem_Produto'] = Literal::texto(trim((string) $produto['D001_Flag_Origem_Produto']));
             }
         }
         if (is_string($cfopItem) && $cfopItem !== '') {
             $valores['T004_D006_Id'] = $cfopItem;
+        }
+        // O item novo leva o destino do cabeçalho (ven001/form_func-js.php:36), que a regra de CFOP usou.
+        if (!$alterar && $destino !== '') {
+            $valores['T004_Flag_Destino_Produto'] = Literal::texto($destino);
         }
 
         $existentes = self::linhas($contexto, 'T004', 'T004_T003_Id', $chave);
@@ -379,8 +388,10 @@ final class Itens
     private static function produto(Contexto $contexto, string $id): array|string|null
     {
         $linhas = $contexto->banco->consultar(
-            'SELECT D009_Id, D009_C004_Id, D001_Codigo_Produto, D001_Descricao_Produto, D037_Id, D037_Unidade,'
-            . ' D001_D005_Id, D001_Flag_Origem_Produto, D001_Flag_Pre_Cadastro'
+            'SELECT D009_Id, D009_C004_Id, D001_Codigo_Produto, D001_Descricao_Produto, D037_Id, D037_Unidade, D009_Quantidade_Estoque_Liquido,'
+            // A origem da mercadoria é do D009 (a da empresa) ou, vazia, do D049 (CAD002.php:1344);
+            // a D001 não tem coluna de origem.
+            . " D001_D005_Id, IFNULL(NULLIF(TRIM(D009_Origem_Mercadoria), ''), D049_Origem_Mercadoria) AS D001_Flag_Origem_Produto, D001_Flag_Pre_Cadastro"
             . ' FROM D009'
             . ' INNER JOIN D049 ON D049_Id = D009_D049_Id'
             . ' INNER JOIN D001 ON D001_Id = D049_D001_Id'
@@ -563,6 +574,10 @@ final class Itens
             'T006_Quantidade' => number_format($quantidade, 3, '.', ''),
             'T006_Percentual_Desconto' => number_format((float) $desconto, 1, '.', ''),
             'T006_Valor_Preco_Tabela' => number_format($tabela, 2, '.', ''),
+            // O preço de tabela também é o original e o sem desconto (VEN001.php:4534-4536): o cálculo
+            // do desconto da alçada (calculaPercentualDescontoOrcamento) parte dele.
+            'T006_Valor_Preco_Sem_Desconto_Unitario' => number_format($tabela, 2, '.', ''),
+            'T006_Valor_Preco_Original' => number_format($tabela, 2, '.', ''),
             'T006_Valor_Preco_Unitario' => $preco,
             'T006_Valor_Total_Preco' => $totalLinha,
         );
@@ -575,9 +590,30 @@ final class Itens
             $valores['T006_D009_Id'] = $produtoId;
             $valores['T006_Codigo_Produto'] = Literal::texto((string) ($produto['D001_Codigo_Produto'] ?? ''));
             $valores['T006_Descricao_Produto'] = Literal::texto($descricao);
+            // Unidade, NCM e origem como no item do orçamento: a NF-e lê do item do pedido.
+            $unidade = Apoio::id((string) ($produto['D037_Id'] ?? ''));
+            if ($unidade !== '') {
+                $valores['T006_D037_Id'] = $unidade;
+            }
+            $ncm = Apoio::id((string) ($produto['D001_D005_Id'] ?? ''));
+            if ($ncm !== '') {
+                $valores['T006_D005_Id'] = $ncm;
+            }
+            // O faturar do legado confere o estoque por esta coluna (VEN002.php:2402), lida na inclusão
+            // como no Gerar Pedido (VEN001.php:2757).
+            if (is_numeric($produto['D009_Quantidade_Estoque_Liquido'] ?? null)) {
+                $valores['T006_Quantidade_Estoque'] = (string) $produto['D009_Quantidade_Estoque_Liquido'];
+            }
+            if (preg_match('/^[0-8]$/', trim((string) ($produto['D001_Flag_Origem_Produto'] ?? ''))) === 1) {
+                $valores['T006_Flag_Origem_Produto'] = Literal::texto(trim((string) $produto['D001_Flag_Origem_Produto']));
+            }
         }
         if (is_string($cfopItem) && $cfopItem !== '') {
             $valores['T006_D006_Id'] = $cfopItem;
+        }
+        // O item novo leva o destino do cabeçalho (ven001/form_func-js.php:36), que a regra de CFOP usou.
+        if (!$alterar && $destino !== '') {
+            $valores['T006_Flag_Destino_Produto'] = Literal::texto($destino);
         }
         $existentes = self::linhas($contexto, 'T006', 'T006_T005_Id', $chave);
         if ($existentes === null) {

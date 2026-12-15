@@ -284,23 +284,23 @@ echo "<table align=left border=0 cellpadding=0 cellspacing=0 width=100%>";
                                  echo "<input type='checkbox' id='T002_$mT002[T002_Id]' name='T002_$mT002[T002_Id]'>";
                               echo "</td>";
                               echo "<td align=center>";
-                                 echo $mT002[T002_Numero_Duplicata];
+                                 echo $mT002['T002_Numero_Duplicata'];
                               echo "</td>";
                               echo "<td align=center>";
-                                 echo troca_data_dma($mT002[T002_Data_Vencimento]);
+                                 echo troca_data_dma($mT002['T002_Data_Vencimento']);
                               echo "</td>";
                               echo "<td align=left>";
-                                 echo $mT002[D027_Portador];
+                                 echo $mT002['D027_Portador'];
                               echo "</td>";
                               echo "<td align=center>";
                                  echo $mT002[Dias];
                               echo "</td>";
                               echo "<td  align=right>";
-                                 echo number_format($mT002[T002_Valor_Total],2,',','.');
+                                 echo number_format($mT002['T002_Valor_Total'],2,',','.');
                               echo "</td>";
                          echo "</tr>";
                          
-                         $Total+=$mT002[T002_Valor_Total];
+                         $Total+=$mT002['T002_Valor_Total'];
                          
                     }
                      echo "<tr class=fonte bgcolor=white>";
@@ -364,7 +364,7 @@ echo "<table align=left border=0 cellpadding=0 cellspacing=0 width=100%>";
 
                     while ($mT117 = mysql_fetch_array($T117))
                     {
-                           if ($mT117[T117_Flag_Cancelado]=='S')
+                           if ($mT117['T117_Flag_Cancelado']=='S')
                            {
                               $cCorFonte='gray';
                            }
@@ -374,23 +374,23 @@ echo "<table align=left border=0 cellpadding=0 cellspacing=0 width=100%>";
                            }
                            echo "<tr class=fonte bgcolor=white style='cursor:pointer;color:$cCorFonte' onclick=\"abrir_boleto('$mT117[T117_Id]');\">";
                               echo "<td align=center>";
-                                 echo $mT117[T117_Nosso_Numero];
+                                 echo $mT117['T117_Nosso_Numero'];
                               echo "</td>";
                               echo "<td align=left>";
-                                 echo $mT117[D007_Nome_Banco];
+                                 echo $mT117['D007_Nome_Banco'];
                               echo "</td>";
                               echo "<td align=center>";
-                                 echo troca_data_dma($mT117[T117_Data_Emissao]);
+                                 echo troca_data_dma($mT117['T117_Data_Emissao']);
                               echo "</td>";
                               echo "<td align=center>";
-                                 echo troca_data_dma($mT117[T117_Data_Vencimento]);
+                                 echo troca_data_dma($mT117['T117_Data_Vencimento']);
                               echo "</td>";
                               echo "<td  align=right>";
-                                 echo number_format($mT117[T117_Valor_Total],2,',','.');
+                                 echo number_format($mT117['T117_Valor_Total'],2,',','.');
                               echo "</td>";
                          echo "</tr>";
 
-                         $Total+=$mT117[T117_Valor_Total];
+                         $Total+=$mT117['T117_Valor_Total'];
 
                     }
 

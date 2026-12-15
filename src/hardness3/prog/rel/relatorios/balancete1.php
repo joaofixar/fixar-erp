@@ -204,8 +204,8 @@ echo "<table align=center border=0 valign=top cellpadding=3 cellspacing=0 bgcolo
     
           $Total=$mD014[Recebido]-$mD014[Pago];
 
-          $espaco=str_repeat('&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;',(substr_count($mD014[D014_Grupo],'.')));
-          $Fonte=18-(substr_count($mD014[D014_Grupo],'.')*2);
+          $espaco=str_repeat('&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;',(substr_count($mD014['D014_Grupo'],'.')));
+          $Fonte=18-(substr_count($mD014['D014_Grupo'],'.')*2);
           
           if ($Fonte<12)
           {
@@ -213,7 +213,7 @@ echo "<table align=center border=0 valign=top cellpadding=3 cellspacing=0 bgcolo
           }
           
           $Bold='';
-          if (substr_count($mD014[D014_Grupo],'.')<3) {
+          if (substr_count($mD014['D014_Grupo'],'.')<3) {
 
              $Bold='font-weight:bold';
              
@@ -260,27 +260,27 @@ echo "<table align=center border=0 valign=top cellpadding=3 cellspacing=0 bgcolo
 
              $Total=$mT002[0]-$mT015[0];
 
-             $mD014[T018_Valor]=$mT018[Total];
+             $mD014['T018_Valor']=$mT018[Total];
              $mD014[Recebido]=$mT002[0];
              $mD014[Pago]=$mT015[0];
 
           } else {
 
             $Resultado+=$Total;
-            if ($mD014[D014_Flag_Tipo]=='RC')
+            if ($mD014['D014_Flag_Tipo']=='RC')
             {
-                $Total_Projecao+=$mD014[T018_Valor];
+                $Total_Projecao+=$mD014['T018_Valor'];
             }
             else
             {
-                $Total_Projecao-=$mD014[T018_Valor];
+                $Total_Projecao-=$mD014['T018_Valor'];
             }
             $Total_Recebido+=$mD014[Recebido];
             $Total_Pago+=$mD014[Pago];
 
           }
 
-          if (($Contas=='1') and ($Total==0) and ($mD014[T018_Valor]<=0)) {
+          if (($Contas=='1') and ($Total==0) and ($mD014['T018_Valor']<=0)) {
              continue;
           }
 
@@ -304,7 +304,7 @@ echo "<table align=center border=0 valign=top cellpadding=3 cellspacing=0 bgcolo
            if (!empty($Mes))
            {
               echo "<td align=right>";
-                echo "<font class=fontemed style='font-size:$Fonte;$Bold'>".number_format($mD014[T018_Valor],2,',','.')."</font>";
+                echo "<font class=fontemed style='font-size:$Fonte;$Bold'>".number_format($mD014['T018_Valor'],2,',','.')."</font>";
               echo "</td>";
            }
 

@@ -15,10 +15,12 @@
 		<style type="text/css">
 		{$cssExtra}
 		</style>
-		<link rel="stylesheet" href="/fx/shell.css" type="text/css">
-		<link rel="stylesheet" href="/fx/tema.css" type="text/css">
+		{assign var=fx value=$smarty.server.DOCUMENT_ROOT|cat:'/fx/'}
+		<link rel="stylesheet" href="/fx/shell.css?v={($fx|cat:'shell.css')|@filemtime}" type="text/css">
+		<link rel="stylesheet" href="/fx/tema.css?v={($fx|cat:'tema.css')|@filemtime}" type="text/css">
 		<meta name="fx-empresa-nome" content="{$empresaAtualNome|escape:'html'}">
-		<script src="/fx/shell.js" defer></script>
+		<meta name="fx-telas" content="{($fx|cat:'telas.js')|@filemtime}-{($fx|cat:'telas.css')|@filemtime}">
+		<script src="/fx/shell.js?v={($fx|cat:'shell.js')|@filemtime}" defer></script>
 
 		{* Fontes *}
 		<link rel="preconnect" href="https://fonts.gstatic.com">

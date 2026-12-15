@@ -215,6 +215,61 @@ def adaptar_consultas(texto):
 
 # Trocas pontuais: (arquivo, trecho do PHP 7, trecho que o PHP 8 aceita).
 PONTUAIS = (
+    # O Hardness foi escrito para o banco sem modo estrito: '' em coluna numérica ou de data
+    # vira 0, e texto longo é cortado. A MariaDB nova vem com STRICT_TRANS_TABLES, e aí o
+    # UPDATE inteiro falha (Atualizar Alíquotas, por exemplo). Só a conexão do legado volta
+    # ao modo antigo; o Fx continua estrito.
+    (
+        "bibliotecas/conexaoBanco.php",
+        b"\\mysqli_query($con,'SET NAMES utf8;');",
+        b"\\mysqli_query($con,\"SET NAMES utf8, SESSION sql_mode='NO_ENGINE_SUBSTITUTION';\");",
+    ),
+    # A fila de transmissão da NF-e (serviço nfe) conecta por conta própria: mesmo charset e
+    # mesmo modo sem estrito da conexão do legado. Também não passa pelo index do sistema, que
+    # cria $g['tabelasCache']: sem ela o mysql_query do legado para no in_array(..., null).
+    (
+        "scripts/queueNF/queueNF.php",
+        b"$g['conexaoBanco'] = $con;\nif (isset($usarUTF8)",
+        b"$g['conexaoBanco'] = $con;\n\\mysqli_query($con, \"SET NAMES utf8, SESSION sql_mode='NO_ENGINE_SUBSTITUTION';\");\n$g['tabelasCache'] = array();\nif (isset($usarUTF8)",
+    ),
+    # O retorno da Sefaz ia para $doc antes de $doc existir: o PHP 7 criava um objeto à toa
+    # (e o DOMDocument logo depois o trocava); o PHP 8 para. A fila lê $oNFE->RetornoXMLSefaz.
+    (
+        "hardness/class/nfe4_ext.class.php",
+        b"$doc->RetornoXMLSefaz=$xmlresp;",
+        b"$this->RetornoXMLSefaz=$xmlresp;",
+    ),
+    (
+        "hardness/class/mdfe3_ext.class.php",
+        b"$doc->RetornoXMLSefaz=$xmlresp;",
+        b"$this->RetornoXMLSefaz=$xmlresp;",
+    ),
+    # Em homologação a Sefaz exige este nome no destinatário (rejeição 598). O Hardness deixava
+    # a linha comentada e trocava à mão; aqui vale sempre que a nota é do ambiente 2.
+    (
+        "hardness/class/nfe4.class.php",
+        b'        //$this->setNomeDestinatario("NF-E EMITIDA EM AMBIENTE DE HOMOLOGACAO - SEM VALOR FISCAL");\n',
+        b'        if ((string) $this->identificacao_ambiente === \'2\') {\n            $this->setNomeDestinatario("NF-E EMITIDA EM AMBIENTE DE HOMOLOGACAO - SEM VALOR FISCAL");\n        }\n',
+    ),
+    # O PHP 8 exige a assinatura inteira do SoapClient::__doRequest (transmissão da NF-e).
+    (
+        "hardness/class/nfe4_ext.class.php",
+        b"    function __doRequest($request, $location, $action, $version) {\n        $request = str_replace(':ns1', '', $request);",
+        b"    function __doRequest($request, $location, $action, $version, $oneWay = false): ?string {\n        $request = str_replace(':ns1', '', $request);",
+    ),
+    # Sem o arquivo do certificado o PHP 8 para no file_get_contents(''); a nota segue até a
+    # assinatura, que responde o erro 121 (certificado não existe).
+    (
+        "hardness/class/nfe4_ext.class.php",
+        "           //$this->errorStatus = true;\n        }\n        else\n        {\n            $this->pathCert = $pathCert;".encode(),
+        "           //$this->errorStatus = true;\n           return FALSE;\n        }\n        else\n        {\n            $this->pathCert = $pathCert;".encode(),
+    ),
+    # Divisão por zero no preço de venda quando o produto não tem custo (Atualizar Alíquotas).
+    (
+        "bibliotecas/classes/CAD002.php",
+        b"$aliquotaST = ($valorST/$preco)*100;",
+        b"$aliquotaST = ($preco != 0) ? ($valorST/$preco)*100 : 0;",
+    ),
     # Divisão por zero na média do total quando a grade vem vazia.
     (
         "sistema/totais.php",
@@ -409,7 +464,54 @@ def adaptar_chaves(texto):
     return bytes(novo)
 
 
-# O desktop liga o shell por este trecho. A publicação devolve o template sem ele.
+COLUNA_NUA = re.compile(br"\s*([A-Z][0-9]{2,3}[A-Z]?_[A-Za-z0-9_]+)\s*\]")
+
+
+def adaptar_colunas_nuas(texto):
+    # $m[T007_Id] -> $m['T007_Id']. No PHP 7 a constante indefinida virava texto com um
+    # aviso; no PHP 8 para o pedido (a transmissão da NF-e caía no nfe4.class.php). Só nomes
+    # de coluna (T007_..., C004_...), que nunca são constantes, e só no código: string,
+    # comentário e HTML ficam como estão.
+    trocas = []
+    i, n, codigo = 0, len(texto), False
+    while i < n:
+        if not codigo:
+            j = texto.find(b"<?", i)
+            if j < 0:
+                break
+            i, codigo = j + 2, True
+            continue
+        c = texto[i:i + 1]
+        if texto.startswith(b"?>", i):
+            i, codigo = i + 2, False
+        elif c in (b"'", b'"', b"`"):
+            i = pular_string(texto, i)
+        elif texto.startswith(b"<<<", i):
+            i = pular_heredoc(texto, i) or i + 3
+        elif texto.startswith(b"/*", i):
+            j = texto.find(b"*/", i + 2)
+            i = n if j < 0 else j + 2
+        elif c == b"#" or texto.startswith(b"//", i):
+            m = re.compile(br"\n|\?>").search(texto, i)
+            i = n if not m else m.start()
+        elif c == b"[":
+            m = COLUNA_NUA.match(texto, i + 1)
+            if m:
+                trocas.append((m.start(1), m.end(1)))
+            i += 1
+        else:
+            i += 1
+    if not trocas:
+        return texto
+    novo = bytearray(texto)
+    for inicio, fim in reversed(trocas):
+        novo[inicio:fim] = b"'" + bytes(novo[inicio:fim]) + b"'"
+    return bytes(novo)
+
+
+# O desktop liga o shell por este trecho. A publicação devolve o template sem ele. O ?v= é a
+# data do arquivo na imagem: cada deploy muda o endereço, e nem o navegador nem a Cloudflare
+# servem o de antes. A meta fx-telas faz o mesmo no pacote que o shell carrega (telas.ts).
 ANCORA_GANCHO = (
     b"\t\t{$cssJs}\n"
     b'\t\t<style type="text/css">\n'
@@ -418,10 +520,12 @@ ANCORA_GANCHO = (
 )
 GANCHO = (
     ANCORA_GANCHO
-    + b'\t\t<link rel="stylesheet" href="/fx/shell.css" type="text/css">\n'
-    + b'\t\t<link rel="stylesheet" href="/fx/tema.css" type="text/css">\n'
+    + b"\t\t{assign var=fx value=$smarty.server.DOCUMENT_ROOT|cat:'/fx/'}\n"
+    + b'\t\t<link rel="stylesheet" href="/fx/shell.css?v={($fx|cat:\'shell.css\')|@filemtime}" type="text/css">\n'
+    + b'\t\t<link rel="stylesheet" href="/fx/tema.css?v={($fx|cat:\'tema.css\')|@filemtime}" type="text/css">\n'
     + b'\t\t<meta name="fx-empresa-nome" content="{$empresaAtualNome|escape:\'html\'}">\n'
-    + b'\t\t<script src="/fx/shell.js" defer></script>\n'
+    + b'\t\t<meta name="fx-telas" content="{($fx|cat:\'telas.js\')|@filemtime}-{($fx|cat:\'telas.css\')|@filemtime}">\n'
+    + b'\t\t<script src="/fx/shell.js?v={($fx|cat:\'shell.js\')|@filemtime}" defer></script>\n'
 )
 
 
@@ -492,6 +596,7 @@ def adaptar(raiz):
         novo = CHAMADA.sub(SEM_ARGUMENTO, original)
         relativo = caminho.relative_to(raiz).as_posix()
         novo = adaptar_chaves(novo)
+        novo = adaptar_colunas_nuas(novo)
         novo = ALINHAR.sub(br"\1'\2'", novo)
         novo = REFERENCIA_NEW.sub(b"= new", novo)
         novo = AUTOLOAD.sub(br"spl_autoload_register(function (\1) {\2});", novo)

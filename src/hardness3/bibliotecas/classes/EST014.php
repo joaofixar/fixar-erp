@@ -325,24 +325,24 @@ EOT;
                 while ($mT059 = mysql_fetch_array($resT059)) {
                     $mT059['T059_Descricao_Produto'] = str_replace(trim($mT059['T189_Descricao_Produto']), '', trim($mT059['T059_Descricao_Produto']));
                     $mT059['D024_Nome_Empresa']      = substr($mT059['D024_Nome_Empresa'], 0, 10);
-                    if ($mT059[T174_Flag_Indisponivel] == 'S') {
+                    if ($mT059['T174_Flag_Indisponivel'] == 'S') {
                         $retorno .= " <br><font color='blue' style='font-weight:normal'>{$mT059['D024_Nome_Empresa']}: </font><font color='#D96C00' style='font-weight:normal'><i>{$mT059['T059_Descricao_Produto']}</i></font><font color='red'><i> INDISPONÍVEL </i></font>";
-                    } else if ($mT059[T174_Valor_Custo_Unitario] > 0) {
+                    } else if ($mT059['T174_Valor_Custo_Unitario'] > 0) {
                         if ($C007['C007_Flag_Vendedor'] == 'D' OR $C007['C007_Flag_Vendedor'] == 'S') {
-                            $retorno .= " <br><font color='blue' style='font-weight:normal'>{$mT059['D024_Nome_Empresa']}: </font><font color='#D96C00' style='font-weight:normal'><i>{$mT059['T059_Descricao_Produto']}</i></font><font color='green'><i> R$ " . number_format($mT059[T174_Valor_Custo_Unitario], 2, ',', '.') . " x " . number_format($mT059[T174_IPV], 2, ',', '.') . " = R$ " . number_format($mT059[T174_Preco_Venda], 2, ',', '.') . "</i></font>";
+                            $retorno .= " <br><font color='blue' style='font-weight:normal'>{$mT059['D024_Nome_Empresa']}: </font><font color='#D96C00' style='font-weight:normal'><i>{$mT059['T059_Descricao_Produto']}</i></font><font color='green'><i> R$ " . number_format($mT059['T174_Valor_Custo_Unitario'], 2, ',', '.') . " x " . number_format($mT059['T174_IPV'], 2, ',', '.') . " = R$ " . number_format($mT059['T174_Preco_Venda'], 2, ',', '.') . "</i></font>";
                         } else {
-                            $retorno .= " <br><font color='blue' style='font-weight:normal'>{$mT059['D024_Nome_Empresa']}: </font><font color='#D96C00' style='font-weight:normal'><i>{$mT059['T059_Descricao_Produto']}</i></font><font color='green'><i> R$ " . number_format($mT059[T174_Preco_Venda], 2, ',', '.') . "</i></font>";
+                            $retorno .= " <br><font color='blue' style='font-weight:normal'>{$mT059['D024_Nome_Empresa']}: </font><font color='#D96C00' style='font-weight:normal'><i>{$mT059['T059_Descricao_Produto']}</i></font><font color='green'><i> R$ " . number_format($mT059['T174_Preco_Venda'], 2, ',', '.') . "</i></font>";
                         }
-                        if (!empty($mT059[T174_Prazo_Entrega_Dias])) {
+                        if (!empty($mT059['T174_Prazo_Entrega_Dias'])) {
                             $retorno .= " <font color='blue' style='font-weight:normal'>Ent:</font> <font color='green'>{$mT059['T174_Prazo_Entrega_Dias']}</font>";
                         }
                     } else {
                         $retorno .= " <br><font color='blue' style='font-weight:normal'>{$mT059['D024_Nome_Empresa']}: </font><font color='blue'> COTANDO </font>";
                     }
-                    if (!empty($mT059[T174_Observacao])) {
+                    if (!empty($mT059['T174_Observacao'])) {
                         $retorno .= " <font color='#D96C00' style='font-weight:normal'><i>{$mT059['T174_Observacao']}</i></font>";
                     }
-                    if (!empty($mT059[T011_Id])) {
+                    if (!empty($mT059['T011_Id'])) {
                         $retorno .= " <font color='#880088' style='font-weight:bold'>OC {$mT059['T011_Id']} {$mT059['T011_Prazo_Entrega']}</font>";
                     }
                 }
@@ -484,7 +484,7 @@ EOT;
             $mT066     = mysql_fetch_array($cSql_T066);
             
             // ATUALIZA O HISTORICO DO PRODUTO
-            $tmpD004_Id = getD004($mT066[T066_Id]);
+            $tmpD004_Id = getD004($mT066['T066_Id']);
             mysql_query("insert into T001 (
 					T001_D024_Id,
 					T001_D024_Id_Cliente,
@@ -605,7 +605,7 @@ EOT;
         if (mysql_num_rows($sql) > 0) {
             $cMsg_Faturado = "A NF para esta OS já foi gerada: ";
             while ($mT007 = mysql_fetch_array($sql)) {
-                $mT007[T007_Data_Emissao] = gCorrigeDataInverte($mT007[T007_Data_Emissao]);
+                $mT007['T007_Data_Emissao'] = gCorrigeDataInverte($mT007['T007_Data_Emissao']);
                 $cMsg_Faturado .= "NF: $mT007[T007_Numero_Nota_Fiscal] no dia $mT007[T007_Data_Emissao], ";
             }
             return $cMsg_Faturado;
@@ -1156,14 +1156,14 @@ EOT;
                 $Flag_Operacao_Historico = "N";
             }
             
-            $mT129[T129_Descricao_Produto] = addslashes($mT129[D001_Descricao_Produto]);
-            $mT129[T129_Codigo_Substituto] = addslashes($mT129[T129_Codigo_Substituto]);
-            $mT129[T129_Codigo_Produto]    = addslashes($mT129[D001_Codigo_Produto]);
-            $Classificacao_Fiscal          = $mT129[T129_D005_Id];
-            if (!empty($mT129[T129_Codigo_Substituto])) {
-                $Codigo_Produto_Nota = $mT129[T129_Codigo_Substituto];
+            $mT129['T129_Descricao_Produto'] = addslashes($mT129['D001_Descricao_Produto']);
+            $mT129['T129_Codigo_Substituto'] = addslashes($mT129['T129_Codigo_Substituto']);
+            $mT129['T129_Codigo_Produto']    = addslashes($mT129['D001_Codigo_Produto']);
+            $Classificacao_Fiscal          = $mT129['T129_D005_Id'];
+            if (!empty($mT129['T129_Codigo_Substituto'])) {
+                $Codigo_Produto_Nota = $mT129['T129_Codigo_Substituto'];
             } else {
-                $Codigo_Produto_Nota = $mT129[D001_Codigo_Produto];
+                $Codigo_Produto_Nota = $mT129['D001_Codigo_Produto'];
             }
             
             
@@ -1435,7 +1435,7 @@ EOT;
             
             /////////////////////////////////////////////////////////////
             //-- HISTORICO DO PRODUTO
-            $tmpD004_Id = getD004($mT066[T066_Id]);
+            $tmpD004_Id = getD004($mT066['T066_Id']);
             $cClausula  = " insert into T001 ( ";
             $cClausula .= " T001_D024_Id_Cliente, ";
             $cClausula .= " T001_D024_Id, ";

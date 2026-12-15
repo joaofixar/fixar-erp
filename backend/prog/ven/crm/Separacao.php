@@ -8,9 +8,8 @@ use Fx\Framework\Contexto;
 /**
  * Leva o pedido liberado para a expedição direto à Separação, sem a etapa Imprimir.
  *
- * O Liberar para Expedição do desktop novo roda o Faturar do Hardness (VEN002.php faturarPedido,
- * 2256) pela ponte do front, com alçada, crédito e transporte iguais aos de hoje. Ele deixa o
- * pedido no statusInicialPedido da empresa: na Fixar, 1 (Imprimir). Este comando faz o que a
+ * O Liberar para Expedição (Liberacao) já leva o pedido direto à Separação. Este comando serve ao
+ * pedido parado em 1 (Imprimir), liberado pelo legado ou pela análise de crédito. Faz o que a
  * impressão faria (EST002.php ImprimirPedidoUsuarioAutenticado, 100, e ImprimirPedido, 130):
  * reprocessa a reserva de estoque dos itens, recusa sem estoque, e passa a 2 (Separação), 10 ou 3
  * conforme desabilitarSeparacao e desabilitarConferencia. O usuário da sessão fica como quem
@@ -52,43 +51,10 @@ final class Separacao
         }
 
         $banco->iniciar();
-        // EST002.php:162-165: a reserva dos itens deste pedido, produto a produto.
-        $produtos = $banco->consultar(
-            'SELECT DISTINCT D009_Id, (D009_Quantidade_Estoque - D009_Quantidade_Estoque_Loja) AS Saldo'
-            . ' FROM T006 LEFT JOIN D009 ON D009_Id = T006_D009_Id'
-            . ' WHERE T006_T005_Id = ' . $chave . ' AND D009_Id IS NOT NULL'
-        );
-        if ($produtos === false) {
+        $falha = self::reservarEConferir($contexto, $chave);
+        if ($falha !== null) {
             $banco->desfazer();
-            return Apoio::geral(Apoio::FALHA);
-        }
-        foreach ($produtos as $produto) {
-            if (!Reserva::reprocessar($banco, (string) $produto['D009_Id'], (float) ($produto['Saldo'] ?? 0))) {
-                $banco->desfazer();
-                return Apoio::geral(Apoio::FALHA);
-            }
-        }
-
-        // EST002.php:167-178: item com mais quantidade que a reserva recusa, salvo permitirFaturarSemEstoque.
-        if ($contexto->configuracao('permitirFaturarSemEstoque') !== 'S') {
-            $falta = $banco->consultar(
-                'SELECT T006_Id FROM T006'
-                . ' LEFT JOIN T005 ON T005_Id = T006_T005_Id'
-                . ' LEFT JOIN T055 ON T055_D009_Id = T006_D009_Id AND T055_T075_Id = T006_T075_Id'
-                . ' WHERE T006_T005_Id = ' . $chave
-                . ' AND (T006_Quantidade > IF(IFNULL(T006_T075_Id, 0) > 0, IFNULL(T055_Quantidade, 0),'
-                . ' IF(IFNULL(T006_T206_Id, 0) > 0, D009_Quantidade_DF(T006_D009_Id, T006_T206_Id, T006_Id), IFNULL(T006_Quantidade_Estoque, 0))))'
-                . ' AND IF(IFNULL(T006_C004_Id_Estoque, 0) > 0, T006_C004_Id_Estoque, T005_C004_Id) = T005_C004_Id'
-                . ' LIMIT 1'
-            );
-            if ($falta === false) {
-                $banco->desfazer();
-                return Apoio::geral(Apoio::FALHA);
-            }
-            if ($falta !== array()) {
-                $banco->desfazer();
-                return Apoio::geral(self::SEM_ESTOQUE);
-            }
+            return Apoio::geral($falha);
         }
 
         [$status, $frase] = self::destino($contexto);
@@ -109,6 +75,47 @@ final class Separacao
         }
         $banco->confirmar();
         return array('ok' => true, 'chave' => $chave, 'status' => $status);
+    }
+
+    /**
+     * Reprocessa a reserva dos produtos do pedido e confere o estoque dos itens (EST002.php:162-178),
+     * dentro da transação de quem chama. null: tudo certo; senão, a mensagem.
+     */
+    public static function reservarEConferir(Contexto $contexto, string $chave): ?string
+    {
+        $banco = $contexto->banco;
+        // EST002.php:162-165: a reserva dos itens deste pedido, produto a produto.
+        $produtos = $banco->consultar(
+            'SELECT DISTINCT D009_Id, (D009_Quantidade_Estoque - D009_Quantidade_Estoque_Loja) AS Saldo'
+            . ' FROM T006 LEFT JOIN D009 ON D009_Id = T006_D009_Id'
+            . ' WHERE T006_T005_Id = ' . $chave . ' AND D009_Id IS NOT NULL'
+        );
+        if ($produtos === false) {
+            return Apoio::FALHA;
+        }
+        foreach ($produtos as $produto) {
+            if (!Reserva::reprocessar($banco, (string) $produto['D009_Id'], (float) ($produto['Saldo'] ?? 0))) {
+                return Apoio::FALHA;
+            }
+        }
+        // EST002.php:167-178: item com mais quantidade que a reserva recusa, salvo permitirFaturarSemEstoque.
+        if ($contexto->configuracao('permitirFaturarSemEstoque') === 'S') {
+            return null;
+        }
+        $falta = $banco->consultar(
+            'SELECT T006_Id FROM T006'
+            . ' LEFT JOIN T005 ON T005_Id = T006_T005_Id'
+            . ' LEFT JOIN T055 ON T055_D009_Id = T006_D009_Id AND T055_T075_Id = T006_T075_Id'
+            . ' WHERE T006_T005_Id = ' . $chave
+            . ' AND (T006_Quantidade > IF(IFNULL(T006_T075_Id, 0) > 0, IFNULL(T055_Quantidade, 0),'
+            . ' IF(IFNULL(T006_T206_Id, 0) > 0, D009_Quantidade_DF(T006_D009_Id, T006_T206_Id, T006_Id), IFNULL(T006_Quantidade_Estoque, 0))))'
+            . ' AND IF(IFNULL(T006_C004_Id_Estoque, 0) > 0, T006_C004_Id_Estoque, T005_C004_Id) = T005_C004_Id'
+            . ' LIMIT 1'
+        );
+        if ($falta === false) {
+            return Apoio::FALHA;
+        }
+        return $falta === array() ? null : self::SEM_ESTOQUE;
     }
 
     /**

@@ -16,6 +16,8 @@ final class Resposta
         public array $totais = array(),
         // A grade pediu filtro e não houve. O desktop mostra sempre o mesmo vazio.
         public bool $pedeFiltro = false,
+        // Definicao::contar: o valor do filtro => quantas linhas, com o resto do filtro.
+        public array $contagem = array(),
     ) {
     }
 }

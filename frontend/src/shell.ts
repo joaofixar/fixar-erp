@@ -5,6 +5,7 @@
 //   shell/estado.ts     o que o shell lembra e as ações sobre isso;
 //   shell/menu.ts       o menu do perfil, da rota /fx/menu;
 //   shell/telas.ts      a tela nova em React, montada na aba;
+//   shell/carga.tsx     o Carregando e a falha da aba, e o aviso de conexão;
 //   shell/usuario.ts    a janela do usuário e o nome de quem está na sessão;
 //   shell/legado.ts     a ponte com o Hardness (sai quando a última tela migrar);
 //   shell/miolo.ts      os acertos visuais nas janelas do Hardness (idem).
@@ -12,8 +13,9 @@ import { createElement } from "react";
 import { flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";
 import { AppShell } from "./shell/AppShell";
-import { ligarTema } from "./shell/estado";
+import { estado, ligarTema } from "./shell/estado";
 import { ligarLegado, prepararLegado, tirarNuvemESelos } from "./shell/legado";
+import { ligarConexao, quandoVoltar } from "./shell/carga";
 import { carregarMenu } from "./shell/menu";
 import { observarMiolo } from "./shell/miolo";
 import { carregarSessao } from "./shell/usuario";
@@ -57,6 +59,11 @@ function montar(): void {
   prepararLegado();
   flushSync(() => {
     createRoot(raiz).render(createElement(AppShell, { raiz }));
+  });
+  ligarConexao();
+  // O menu que não veio é pedido de novo quando a conexão volta.
+  quandoVoltar(() => {
+    if (estado.menuFalhou) void carregarMenu();
   });
   void carregarMenu();
   void carregarSessao();

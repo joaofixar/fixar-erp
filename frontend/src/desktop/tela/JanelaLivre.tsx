@@ -4,6 +4,7 @@
 // quando falta ou falha, quem aparece é uma janela avisando: nunca fica em branco.
 import * as React from "react";
 import { Aviso } from "../componentes/Aviso";
+import { Carregando } from "../componentes/Carregando";
 import { Botao } from "../componentes/Botao";
 import { Janela } from "../componentes/Janela";
 import { JANELAS_LIVRES, type CargaDaJanelaLivre, type PropsDaJanelaLivre } from "../livres/registro";
@@ -58,9 +59,7 @@ export function JanelaLivre({ rota, fonte, chave, aba, titulo, aoFechar, janelas
       <React.Suspense
         fallback={
           <Janela aberta titulo={titulo} aoFechar={aoFechar}>
-            <p role="status" className="tw:text-muted">
-              Carregando…
-            </p>
+            <Carregando />
           </Janela>
         }
       >

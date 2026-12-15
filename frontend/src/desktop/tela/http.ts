@@ -25,7 +25,10 @@ async function pedir<T>(esquema: z.ZodMiniType<T>, url: string, corpo?: URLSearc
       credentials: "same-origin",
       headers: { Accept: "application/json" },
     });
-  } catch {
+  } catch (erro) {
+    // Sem rede o fetch rejeita com TypeError: o shell, quando há, mostra o aviso de conexão e
+    // sonda o servidor até ele voltar.
+    if ((erro as { name?: unknown } | null)?.name === "TypeError") window.dispatchEvent(new Event("fx:sem-resposta"));
     throw new Error(SEM_RESPOSTA);
   }
   let dados: unknown = null;
@@ -67,13 +70,19 @@ function emTexto(dados: FormData): URLSearchParams {
 export function fonteHttp(rota: string): Fonte {
   return {
     id: rota,
+    ajustaTamanho: true,
     // ordem ausente: vale a gravada. ordem vazia: esta leitura pede a ordem da tela.
-    lista: (filtro, pagina, aba = "", ordem?: string) =>
+    lista: (filtro, pagina, aba = "", ordem?: string, tamanho?: number) =>
       pedir(
         Lista,
         rota +
           (aba ? "lista/" + encodeURIComponent(aba) + "/" : "") +
-          consulta({ ...filtro, pagina: String(pagina), ...(ordem !== undefined ? { ordem } : {}) }),
+          consulta({
+            ...filtro,
+            pagina: String(pagina),
+            ...(tamanho !== undefined ? { tamanho: String(tamanho) } : {}),
+            ...(ordem !== undefined ? { ordem } : {}),
+          }),
       ),
     exportar: (formato, filtro, aba = "", ordem) => urlDaExportacao(rota, formato, filtro, aba, ordem),
     gravarArranjo(aba, arranjo) {

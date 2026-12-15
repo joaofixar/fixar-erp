@@ -5,6 +5,7 @@
 // A coluna congelada é desenhada na esquerda e não rola; a de marcar fica à esquerda dela.
 // A coluna com editor edita a célula no lugar: Esc e Tab saem, e o foco volta para a célula.
 // A coluna com marcacao desenha a célula S/N como caixa: clique ou Espaço nela chamam aoMarcar.
+import { Button } from "@ui-sdk/react/button";
 import { createParts } from "@ui-sdk/react/primitive";
 import * as React from "react";
 import { createPortal } from "react-dom";
@@ -64,11 +65,178 @@ export type ColunaDaGrade = {
   acoes?: AcoesDaColuna;
   // O controle que edita a célula da linha. Quem o desenha grava e chama sair.
   editor?: (linha: LinhaDaGrade, sair: () => void) => React.ReactNode;
+  // A célula vira etiqueta com o tom do texto (o status). Texto sem tom fica como está.
+  tons?: Readonly<Record<string, TomDaEtiqueta>>;
+  // Coluna de valor: zero e negativo saem em cinza, para o que tem valor saltar aos olhos.
+  apagarZero?: boolean;
+  // Coluna de data (dd/mm/aaaa) que vence: a data que já passou sai em vermelho.
+  vence?: boolean;
+  // Os números no começo de cada item da célula ("12 - Imprimir - 50.00, 13 - …") viram link
+  // que abre aquele registro. O clique no link não abre a linha.
+  aoAbrirNumero?: (numero: string) => void;
   // A célula é uma caixa: "S" marcada. pendentes: as linhas gravando, com o valor pedido.
-  marcacao?: { aoMarcar: (chave: string, marcar: boolean) => void; pendentes: ReadonlyMap<string, boolean> };
+  marcacao?: {
+    aoMarcar: (chave: string, marcar: boolean) => void;
+    pendentes: ReadonlyMap<string, boolean>;
+  };
 };
 
-export type LinhaDaGrade = { chave: string; celulas: string[] };
+// apagada: a linha esmaecida (o registro cancelado).
+export type LinhaDaGrade = {
+  chave: string;
+  celulas: string[];
+  apagada?: boolean;
+};
+
+export type TomDaEtiqueta =
+  | "sucesso"
+  | "perigo"
+  | "atencao"
+  | "info"
+  | "neutro"
+  | "apagado"
+  // O que está acontecendo agora (a nota indo para a Sefaz): a bolinha gira e a lista se
+  // atualiza sozinha enquanto houver um.
+  | "andamento";
+
+// A etiqueta de status da grade: fundo suave do tom e a bolinha cheia, sobre os tokens.
+const TONS_DA_ETIQUETA: Record<
+  TomDaEtiqueta,
+  { fundo: string; ponto: string }
+> = {
+  sucesso: {
+    fundo: "tw:bg-success-soft tw:text-success",
+    ponto: "tw:bg-success",
+  },
+  perigo: { fundo: "tw:bg-danger-soft tw:text-danger", ponto: "tw:bg-danger" },
+  atencao: {
+    fundo: "tw:bg-atencao/12 tw:text-atencao",
+    ponto: "tw:bg-atencao",
+  },
+  info: { fundo: "tw:bg-accent-soft tw:text-accent", ponto: "tw:bg-accent" },
+  neutro: { fundo: "tw:bg-hover tw:text-ink", ponto: "tw:bg-muted" },
+  apagado: {
+    fundo: "tw:bg-hover tw:text-muted tw:line-through",
+    ponto: "tw:bg-line-strong",
+  },
+  andamento: {
+    fundo: "tw:bg-accent-soft tw:text-accent",
+    ponto: "tw:bg-accent",
+  },
+};
+
+/** A classe da bolinha do tom (a mesma da etiqueta), para quem desenha o tom fora da grade. */
+export function pontoDoTom(tom: TomDaEtiqueta): string {
+  return TONS_DA_ETIQUETA[tom].ponto;
+}
+
+export function tomDoTexto(
+  tons: Readonly<Record<string, TomDaEtiqueta>> | undefined,
+  texto: string,
+): TomDaEtiqueta | null {
+  if (!tons) return null;
+  const chave = texto.trim().toLocaleLowerCase("pt-BR");
+  // "Negado - sem margem": o status vem antes do traço, com o detalhe depois.
+  return tons[chave] ?? tons[chave.split(" - ")[0] ?? ""] ?? null;
+}
+
+// O número como a grade mostra (1.234,56, -5, 0,00). null: não é número.
+function numeroDaCelula(texto: string): number | null {
+  const limpo = texto.trim().replace(/\./g, "").replace(",", ".");
+  if (!/^-?\d+(\.\d+)?$/.test(limpo)) return null;
+  return Number(limpo);
+}
+
+// A data dd/mm/aaaa (ou aaaa-mm-dd) já passou: antes de hoje, pelo relógio de quem olha.
+export function dataVencida(texto: string, hoje = new Date()): boolean {
+  const br = /^(\d{2})\/(\d{2})\/(\d{4})/.exec(texto.trim());
+  const iso = /^(\d{4})-(\d{2})-(\d{2})/.exec(texto.trim());
+  const [ano, mes, dia] = br
+    ? [br[3], br[2], br[1]]
+    : iso
+      ? [iso[1], iso[2], iso[3]]
+      : [];
+  if (!ano || !mes || !dia) return false;
+  const data = new Date(Number(ano), Number(mes) - 1, Number(dia));
+  const inicioDeHoje = new Date(
+    hoje.getFullYear(),
+    hoje.getMonth(),
+    hoje.getDate(),
+  );
+  return data.getTime() < inicioDeHoje.getTime();
+}
+
+// Os itens da célula com o número de cada um em link (a coluna Pedidos do orçamento).
+function ComNumerosEmLink({
+  texto,
+  aoAbrir,
+}: {
+  texto: string;
+  aoAbrir: (numero: string) => void;
+}) {
+  const itens = texto.split(", ");
+  return (
+    <>
+      {itens.map((item, indice) => {
+        const achado = /^(\d+)(.*)$/s.exec(item);
+        return (
+          <React.Fragment key={indice}>
+            {indice > 0 && ", "}
+            {achado?.[1] ? (
+              <>
+                <Button
+                  data-fx-abre={achado[1]}
+                  className="tw:cursor-pointer tw:font-medium tw:text-accent tw:underline-offset-2 tw:hover:underline"
+                  onClick={(evento) => {
+                    evento.stopPropagation();
+                    aoAbrir(achado[1] ?? "");
+                  }}
+                  onKeyDown={(evento) => evento.stopPropagation()}
+                >
+                  {achado[1]}
+                </Button>
+                {achado[2]}
+              </>
+            ) : (
+              item
+            )}
+          </React.Fragment>
+        );
+      })}
+    </>
+  );
+}
+
+export function EtiquetaDeStatus({
+  tom,
+  children,
+}: {
+  tom: TomDaEtiqueta;
+  children: React.ReactNode;
+}) {
+  const cores = TONS_DA_ETIQUETA[tom];
+  return (
+    <span
+      className={cx(
+        "tw:inline-flex tw:items-center tw:gap-1.5 tw:rounded-full tw:px-2 tw:py-px tw:font-medium tw:whitespace-nowrap",
+        cores.fundo,
+      )}
+    >
+      {tom === "andamento" ? (
+        <Icone
+          nome="carregando"
+          className="tw:animate-spin tw:motion-reduce:animate-none"
+        />
+      ) : (
+        <span
+          aria-hidden
+          className={cx("tw:size-1.5 tw:shrink-0 tw:rounded-full", cores.ponto)}
+        />
+      )}
+      {children}
+    </span>
+  );
+}
 
 export type ControleDaGrade = {
   // Leva o foco para a célula ativa, ou para a primeira.
@@ -147,8 +315,14 @@ type MarcaDaQueda = { left: number; top: number; height: number };
 
 // O índice visível em que a coluna cai, e a marca no intervalo. Meio da coluna: passou, conta.
 // O intervalo da própria coluna não move. A coluna de marcar não entra nesta conta.
-function quedaNoPonto(rolagem: HTMLElement, id: string, x: number): { indice: number; marca: MarcaDaQueda } | null {
-  const caixas = [...rolagem.querySelectorAll<HTMLElement>("[data-fx-coluna]")].flatMap((th) => {
+function quedaNoPonto(
+  rolagem: HTMLElement,
+  id: string,
+  x: number,
+): { indice: number; marca: MarcaDaQueda } | null {
+  const caixas = [
+    ...rolagem.querySelectorAll<HTMLElement>("[data-fx-coluna]"),
+  ].flatMap((th) => {
     if (th.hasAttribute("data-fx-congelada")) return [];
     const coluna = th.dataset.fxColuna;
     return coluna ? [{ id: coluna, caixa: th.getBoundingClientRect() }] : [];
@@ -163,24 +337,39 @@ function quedaNoPonto(rolagem: HTMLElement, id: string, x: number): { indice: nu
   }
   const indice = bruto > origem ? bruto - 1 : bruto;
   if (indice === origem) return null;
-  const referencia = bruto < caixas.length ? caixas[bruto]?.caixa.left : caixas[caixas.length - 1]?.caixa.right;
+  const referencia =
+    bruto < caixas.length
+      ? caixas[bruto]?.caixa.left
+      : caixas[caixas.length - 1]?.caixa.right;
   if (referencia === undefined) return null;
   const topo = primeira.caixa.top;
   return {
     indice,
-    marca: { left: referencia, top: topo, height: Math.max(rolagem.getBoundingClientRect().bottom - topo, primeira.caixa.height) },
+    marca: {
+      left: referencia,
+      top: topo,
+      height: Math.max(
+        rolagem.getBoundingClientRect().bottom - topo,
+        primeira.caixa.height,
+      ),
+    },
   };
 }
 const MOTIVO_ESQUERDA = "Esta é a primeira coluna.";
 const MOTIVO_DIREITA = "Esta é a última coluna.";
 const MOTIVO_CONGELADA = "A coluna congelada está à esquerda.";
 
-function estiloDaLargura(px: number | undefined): React.CSSProperties | undefined {
+function estiloDaLargura(
+  px: number | undefined,
+): React.CSSProperties | undefined {
   if (!px) return undefined;
   return { width: px, minWidth: px, maxWidth: px };
 }
 
-function estiloDaColuna(px: number | undefined, esquerda: number | undefined): React.CSSProperties | undefined {
+function estiloDaColuna(
+  px: number | undefined,
+  esquerda: number | undefined,
+): React.CSSProperties | undefined {
   const largura = estiloDaLargura(px);
   if (esquerda === undefined) return largura;
   return { ...largura, left: esquerda };
@@ -195,16 +384,30 @@ function minimoDoCabecalho(th: HTMLElement): number {
   faixa.selectNodeContents(rotulo);
   const texto = faixa.getBoundingClientRect().width;
   const estilo = getComputedStyle(th);
-  const padding = parseFloat(estilo.paddingLeft) + parseFloat(estilo.paddingRight);
-  const borda = parseFloat(estilo.borderLeftWidth) + parseFloat(estilo.borderRightWidth);
+  const padding =
+    parseFloat(estilo.paddingLeft) + parseFloat(estilo.paddingRight);
+  const borda =
+    parseFloat(estilo.borderLeftWidth) + parseFloat(estilo.borderRightWidth);
   const miolo = rotulo.parentElement;
   const intervalo = miolo ? parseFloat(getComputedStyle(miolo).columnGap) : 0;
-  return Math.ceil(texto + icones.getBoundingClientRect().width + padding + borda + (Number.isNaN(intervalo) ? 0 : intervalo));
+  return Math.ceil(
+    texto +
+      icones.getBoundingClientRect().width +
+      padding +
+      borda +
+      (Number.isNaN(intervalo) ? 0 : intervalo),
+  );
 }
 
 // A borda direita. Arrastar muda a largura na hora; soltar grava. O duplo clique devolve
 // o tamanho da tela. O clique parado não mexe.
-function BordaDaColuna({ aoMudar, aoSoltar }: { aoMudar: (px: number) => void; aoSoltar: (px: number | null) => void }) {
+function BordaDaColuna({
+  aoMudar,
+  aoSoltar,
+}: {
+  aoMudar: (px: number) => void;
+  aoSoltar: (px: number | null) => void;
+}) {
   const arrastou = React.useRef(false);
   const inicio = React.useRef<{ x: number; esquerda: number } | null>(null);
   const largura = React.useRef(0);
@@ -228,11 +431,18 @@ function BordaDaColuna({ aoMudar, aoSoltar }: { aoMudar: (px: number) => void; a
       onPointerMove={(evento) => {
         const ponto = inicio.current;
         if (!ponto) return;
-        if (!arrastou.current && Math.abs(evento.clientX - ponto.x) < PASSO_DO_ARRASTE) return;
+        if (
+          !arrastou.current &&
+          Math.abs(evento.clientX - ponto.x) < PASSO_DO_ARRASTE
+        )
+          return;
         arrastou.current = true;
         const th = evento.currentTarget.closest("th");
         const minimo = th ? minimoDoCabecalho(th) : 1;
-        const proxima = Math.max(minimo, Math.round(evento.clientX - ponto.esquerda));
+        const proxima = Math.max(
+          minimo,
+          Math.round(evento.clientX - ponto.esquerda),
+        );
         largura.current = proxima;
         aoMudar(proxima);
       }}
@@ -252,13 +462,24 @@ function BordaDaColuna({ aoMudar, aoSoltar }: { aoMudar: (px: number) => void; a
       }}
       className="tw:absolute tw:inset-y-0 tw:right-0 tw:z-2 tw:w-2 tw:cursor-col-resize tw:touch-none"
     >
-      <span aria-hidden="true" className="tw:absolute tw:inset-y-0 tw:right-0 tw:w-px tw:bg-line" />
+      <span
+        aria-hidden="true"
+        className="tw:absolute tw:inset-y-0 tw:right-0 tw:w-px tw:bg-line"
+      />
     </div>
   );
 }
 
 // O item tem a altura do campo, como a opção da Escolha. O realce é o do desktop.
-function ItemDoMenu({ rotulo, motivo, aoAtivar }: { rotulo: string; motivo?: string; aoAtivar: () => void }) {
+function ItemDoMenu({
+  rotulo,
+  motivo,
+  aoAtivar,
+}: {
+  rotulo: string;
+  motivo?: string;
+  aoAtivar: () => void;
+}) {
   return (
     <button
       type="button"
@@ -271,12 +492,18 @@ function ItemDoMenu({ rotulo, motivo, aoAtivar }: { rotulo: string; motivo?: str
       }}
       className={cx(
         "tw:flex tw:w-full tw:flex-col tw:justify-center tw:rounded-sm tw:px-2 tw:text-left tw:whitespace-nowrap tw:text-ink tw:outline-none",
-        "tw:hover:bg-accent-soft tw:focus-visible:bg-accent-soft tw:aria-disabled:opacity-55",
+        "tw:hover:bg-accent-soft tw:focus-visible:bg-accent-soft",
+        // Indisponível: o rótulo apagado e o motivo legível, sem realce ao passar.
+        "tw:aria-disabled:text-muted tw:aria-disabled:hover:bg-transparent",
         motivo ? "tw:min-h-campo tw:py-1" : "tw:h-campo",
       )}
     >
       <span className="tw:block">{rotulo}</span>
-      {motivo && <span className="tw:block tw:text-cromado-rotulo tw:text-muted">{motivo}</span>}
+      {motivo && (
+        <span className="tw:block tw:text-cromado-rotulo tw:text-muted">
+          {motivo}
+        </span>
+      )}
     </button>
   );
 }
@@ -303,7 +530,8 @@ function CaixaDaColuna({
           if (motivo) evento.preventDefault();
         }}
         onKeyDown={(evento) => {
-          if (motivo && (evento.key === " " || evento.key === "Enter")) evento.preventDefault();
+          if (motivo && (evento.key === " " || evento.key === "Enter"))
+            evento.preventDefault();
         }}
         onChange={() => {
           if (!motivo) aoAlternar(coluna.id, !coluna.visivel);
@@ -312,7 +540,11 @@ function CaixaDaColuna({
       />
       <span>
         <span className="tw:block">{coluna.rotulo}</span>
-        {motivo && <span className="tw:block tw:text-cromado-rotulo tw:text-muted">{motivo}</span>}
+        {motivo && (
+          <span className="tw:block tw:text-cromado-rotulo tw:text-muted">
+            {motivo}
+          </span>
+        )}
       </span>
     </label>
   );
@@ -328,7 +560,13 @@ type ArrasteDoTitulo = {
 // existe, fica imediatamente à esquerda dele. Colunas abre o painel de caixas.
 // O arraste começa quando o ponteiro anda a partir do rótulo. O clique parado ordena.
 // O botão do menu não arrasta.
-function TituloDaColuna({ coluna, arraste }: { coluna: ColunaDaGrade; arraste?: ArrasteDoTitulo }) {
+function TituloDaColuna({
+  coluna,
+  arraste,
+}: {
+  coluna: ColunaDaGrade;
+  arraste?: ArrasteDoTitulo;
+}) {
   const acoes = coluna.acoes;
   const raiz = React.useRef<HTMLDivElement>(null);
   const menu = React.useRef<HTMLButtonElement>(null);
@@ -348,7 +586,8 @@ function TituloDaColuna({ coluna, arraste }: { coluna: ColunaDaGrade; arraste?: 
     if (!th || !acoes) return;
     const desenhada = Math.round(th.getBoundingClientRect().width);
     const minimo = minimoDoCabecalho(th);
-    const proxima = delta < 0 ? Math.max(minimo, desenhada + delta) : desenhada + delta;
+    const proxima =
+      delta < 0 ? Math.max(minimo, desenhada + delta) : desenhada + delta;
     if (proxima === desenhada) return;
     acoes.aoAjustarLargura(proxima);
   }
@@ -373,15 +612,23 @@ function TituloDaColuna({ coluna, arraste }: { coluna: ColunaDaGrade; arraste?: 
     if (!modo || !painel.current) return;
     const caixa = painel.current.getBoundingClientRect();
     const margem = 8;
-    if (caixa.left < margem - 1) setLugar((antes) => ({ ...antes, left: antes.left + margem - caixa.left }));
+    if (caixa.left < margem - 1)
+      setLugar((antes) => ({
+        ...antes,
+        left: antes.left + margem - caixa.left,
+      }));
     else if (caixa.right > window.innerWidth - margem + 1) {
-      setLugar((antes) => ({ ...antes, left: antes.left - (caixa.right - (window.innerWidth - margem)) }));
+      setLugar((antes) => ({
+        ...antes,
+        left: antes.left - (caixa.right - (window.innerWidth - margem)),
+      }));
     }
   }, [modo, lugar.left, lugar.top]);
 
   React.useEffect(() => {
     if (!modo) return;
-    const seletor = modo === "menu" ? "[role='menuitem']" : "input[type='checkbox']";
+    const seletor =
+      modo === "menu" ? "[role='menuitem']" : "input[type='checkbox']";
     painel.current?.querySelector<HTMLElement>(seletor)?.focus();
     function teclado(evento: KeyboardEvent) {
       if (!painel.current) return;
@@ -391,7 +638,13 @@ function TituloDaColuna({ coluna, arraste }: { coluna: ColunaDaGrade; arraste?: 
         fechar();
         return;
       }
-      if (evento.key !== "ArrowDown" && evento.key !== "ArrowUp" && evento.key !== "Home" && evento.key !== "End") return;
+      if (
+        evento.key !== "ArrowDown" &&
+        evento.key !== "ArrowUp" &&
+        evento.key !== "Home" &&
+        evento.key !== "End"
+      )
+        return;
       evento.preventDefault();
       evento.stopPropagation();
       const itens = [...painel.current.querySelectorAll<HTMLElement>(seletor)];
@@ -405,7 +658,8 @@ function TituloDaColuna({ coluna, arraste }: { coluna: ColunaDaGrade; arraste?: 
     }
     function fora(evento: MouseEvent) {
       const alvo = evento.target as Node;
-      if (!painel.current?.contains(alvo) && !menu.current?.contains(alvo)) fechar(false);
+      if (!painel.current?.contains(alvo) && !menu.current?.contains(alvo))
+        fechar(false);
     }
     document.addEventListener("keydown", teclado, true);
     document.addEventListener("mousedown", fora);
@@ -419,7 +673,12 @@ function TituloDaColuna({ coluna, arraste }: { coluna: ColunaDaGrade; arraste?: 
 
   const alinhamento = coluna.alinhar ?? "esquerda";
   const visiveis = acoes.colunas.filter((item) => item.visivel).length;
-  const itens: { rotulo: string; motivo?: string; fecha?: boolean; aoAtivar: () => void }[] = [];
+  const itens: {
+    rotulo: string;
+    motivo?: string;
+    fecha?: boolean;
+    aoAtivar: () => void;
+  }[] = [];
   itens.push(
     acoes.podeEsconder
       ? { rotulo: "Esconder", aoAtivar: acoes.aoEsconder }
@@ -438,19 +697,40 @@ function TituloDaColuna({ coluna, arraste }: { coluna: ColunaDaGrade; arraste?: 
   );
   itens.push(
     acoes.podeMoverEsquerda && !coluna.congelada
-      ? { rotulo: "Mover para a esquerda", aoAtivar: () => acoes.aoMover("esquerda") }
-      : { rotulo: "Mover para a esquerda", motivo: coluna.congelada ? MOTIVO_CONGELADA : MOTIVO_ESQUERDA, aoAtivar: () => {} },
+      ? {
+          rotulo: "Mover para a esquerda",
+          aoAtivar: () => acoes.aoMover("esquerda"),
+        }
+      : {
+          rotulo: "Mover para a esquerda",
+          motivo: coluna.congelada ? MOTIVO_CONGELADA : MOTIVO_ESQUERDA,
+          aoAtivar: () => {},
+        },
   );
   itens.push(
     acoes.podeMoverDireita && !coluna.congelada
-      ? { rotulo: "Mover para a direita", aoAtivar: () => acoes.aoMover("direita") }
-      : { rotulo: "Mover para a direita", motivo: coluna.congelada ? MOTIVO_CONGELADA : MOTIVO_DIREITA, aoAtivar: () => {} },
+      ? {
+          rotulo: "Mover para a direita",
+          aoAtivar: () => acoes.aoMover("direita"),
+        }
+      : {
+          rotulo: "Mover para a direita",
+          motivo: coluna.congelada ? MOTIVO_CONGELADA : MOTIVO_DIREITA,
+          aoAtivar: () => {},
+        },
   );
-  itens.push({ rotulo: "Colunas", fecha: false, aoAtivar: () => setModo("colunas") });
+  itens.push({
+    rotulo: "Colunas",
+    fecha: false,
+    aoAtivar: () => setModo("colunas"),
+  });
   itens.push({ rotulo: "Restaurar", aoAtivar: acoes.aoRestaurar });
 
   return (
-    <div ref={raiz} className="tw:flex tw:w-full tw:min-w-0 tw:items-center tw:gap-1">
+    <div
+      ref={raiz}
+      className="tw:flex tw:w-full tw:min-w-0 tw:items-center tw:gap-1"
+    >
       <button
         type="button"
         data-fx-rotulo=""
@@ -470,7 +750,12 @@ function TituloDaColuna({ coluna, arraste }: { coluna: ColunaDaGrade; arraste?: 
         onPointerMove={(evento) => {
           const ponto = inicio.current;
           if (!ponto) return;
-          if (!arrastou.current && Math.hypot(evento.clientX - ponto.x, evento.clientY - ponto.y) < PASSO_DO_ARRASTE) return;
+          if (
+            !arrastou.current &&
+            Math.hypot(evento.clientX - ponto.x, evento.clientY - ponto.y) <
+              PASSO_DO_ARRASTE
+          )
+            return;
           arrastou.current = true;
           arraste?.aoMover(coluna.id, evento.clientX);
         }}
@@ -478,7 +763,8 @@ function TituloDaColuna({ coluna, arraste }: { coluna: ColunaDaGrade; arraste?: 
           if (!inicio.current) return;
           inicio.current = null;
           if (arrastou.current) arraste?.aoSoltar(coluna.id);
-          if (evento.currentTarget.hasPointerCapture(evento.pointerId)) evento.currentTarget.releasePointerCapture(evento.pointerId);
+          if (evento.currentTarget.hasPointerCapture(evento.pointerId))
+            evento.currentTarget.releasePointerCapture(evento.pointerId);
         }}
         onPointerCancel={() => {
           const foi = arrastou.current;
@@ -501,9 +787,24 @@ function TituloDaColuna({ coluna, arraste }: { coluna: ColunaDaGrade; arraste?: 
       >
         {coluna.rotulo}
       </button>
-      <span data-fx-icones="" className="tw:flex tw:shrink-0 tw:items-center tw:gap-0.5">
-        {acoes.ordenada === "asc" && <Icone nome="crescente" rotulo="Ordem crescente" className="tw:text-muted" />}
-        {acoes.ordenada === "desc" && <Icone nome="decrescente" rotulo="Ordem decrescente" className="tw:text-muted" />}
+      <span
+        data-fx-icones=""
+        className="tw:flex tw:shrink-0 tw:items-center tw:gap-0.5"
+      >
+        {acoes.ordenada === "asc" && (
+          <Icone
+            nome="crescente"
+            rotulo="Ordem crescente"
+            className="tw:text-muted"
+          />
+        )}
+        {acoes.ordenada === "desc" && (
+          <Icone
+            nome="decrescente"
+            rotulo="Ordem decrescente"
+            className="tw:text-muted"
+          />
+        )}
         <button
           ref={menu}
           type="button"
@@ -522,22 +823,36 @@ function TituloDaColuna({ coluna, arraste }: { coluna: ColunaDaGrade; arraste?: 
         createPortal(
           <div
             ref={painel}
+            // No body o menu fica fora da raiz do desktop: sem isto, o botão pega o estilo da
+            // página do Hardness (borda, fundo cinza) em vez do reset dos tokens (desktop.css).
+            data-fx-react=""
             role={modo === "menu" ? "menu" : "group"}
-            aria-label={modo === "menu" ? "Ações da coluna " + coluna.rotulo : "Colunas"}
+            aria-label={
+              modo === "menu" ? "Ações da coluna " + coluna.rotulo : "Colunas"
+            }
             style={{ top: lugar.top, left: lugar.left }}
             className="tw:fixed tw:z-100000 tw:max-h-[70vh] tw:w-max tw:min-w-44 tw:overflow-auto tw:rounded-md tw:border tw:border-line tw:bg-paper tw:p-1 tw:text-left tw:text-passo tw:font-normal tw:text-ink tw:shadow-flutuante"
           >
             {modo === "menu"
-              ? itens.map((item) => (
-                  <ItemDoMenu
-                    key={item.rotulo}
-                    rotulo={item.rotulo}
-                    motivo={item.motivo}
-                    aoAtivar={() => {
-                      item.aoAtivar();
-                      if (item.fecha !== false) fechar();
-                    }}
-                  />
+              ? itens.map((item, indice) => (
+                  <React.Fragment key={item.rotulo}>
+                    {/* Três grupos: largura (Esconder, Estreitar, Alargar), lugar (Congelar e
+                        mover) e a grade toda (Colunas, Restaurar). */}
+                    {(indice === 3 || indice === 6) && (
+                      <div
+                        role="separator"
+                        className="tw:mx-1 tw:my-1 tw:h-px tw:bg-line"
+                      />
+                    )}
+                    <ItemDoMenu
+                      rotulo={item.rotulo}
+                      motivo={item.motivo}
+                      aoAtivar={() => {
+                        item.aoAtivar();
+                        if (item.fecha !== false) fechar();
+                      }}
+                    />
+                  </React.Fragment>
                 ))
               : acoes.colunas.map((item) => (
                   <CaixaDaColuna
@@ -556,10 +871,20 @@ function TituloDaColuna({ coluna, arraste }: { coluna: ColunaDaGrade; arraste?: 
 
 // Toma o foco ao abrir e guarda as teclas e o ponteiro para si: a grade não anda nem abre a
 // linha enquanto a célula edita. O portal da escolha também passa por aqui (árvore do React).
-function EditorDaCelula({ sair, children }: { sair: () => void; children: (sair: () => void) => React.ReactNode }) {
+function EditorDaCelula({
+  sair,
+  children,
+}: {
+  sair: () => void;
+  children: (sair: () => void) => React.ReactNode;
+}) {
   const caixa = React.useRef<HTMLDivElement>(null);
   React.useEffect(() => {
-    caixa.current?.querySelector<HTMLElement>("input, textarea, [data-slot='select-trigger']")?.focus();
+    caixa.current
+      ?.querySelector<HTMLElement>(
+        "input, textarea, [data-slot='select-trigger']",
+      )
+      ?.focus();
   }, []);
   const parar = (evento: React.SyntheticEvent) => evento.stopPropagation();
   return (
@@ -601,8 +926,14 @@ export function Grade({
   const rolagem = React.useRef<HTMLDivElement>(null);
   const queda = React.useRef<{ id: string; indice: number } | null>(null);
   const [risca, setRisca] = React.useState<MarcaDaQueda | null>(null);
-  const [aoVivo, setAoVivo] = React.useState<{ id: string; largura: number } | null>(null);
-  const [editando, setEditando] = React.useState<{ chave: string; coluna: string } | null>(null);
+  const [aoVivo, setAoVivo] = React.useState<{
+    id: string;
+    largura: number;
+  } | null>(null);
+  const [editando, setEditando] = React.useState<{
+    chave: string;
+    coluna: string;
+  } | null>(null);
   function larguraDe(coluna: ColunaDaGrade): number | undefined {
     if (aoVivo?.id === coluna.id) return aoVivo.largura;
     return coluna.largura;
@@ -611,7 +942,9 @@ export function Grade({
     if (!aoSoltar) return undefined;
     return {
       aoMover(id, x) {
-        const achada = rolagem.current ? quedaNoPonto(rolagem.current, id, x) : null;
+        const achada = rolagem.current
+          ? quedaNoPonto(rolagem.current, id, x)
+          : null;
         queda.current = achada ? { id, indice: achada.indice } : null;
         setRisca(achada?.marca ?? null);
       },
@@ -641,10 +974,14 @@ export function Grade({
   });
   // Sem coluna sobrando para absorver o espaço, a tabela acompanha as larguras.
   // Com sobra, ela continua na largura da grade e a coluna ajustada não estica.
-  const sobra = colunas.some((coluna) => larguraDe(coluna) === undefined && !coluna.estreita);
+  const sobra = colunas.some(
+    (coluna) => larguraDe(coluna) === undefined && !coluna.estreita,
+  );
   const marca = aoMarcar !== undefined;
   const temTotal = colunas.some((coluna) => coluna.total !== undefined);
-  const quantas = marca ? linhas.filter((linha) => marcadas?.has(linha.chave)).length : 0;
+  const quantas = marca
+    ? linhas.filter((linha) => marcadas?.has(linha.chave)).length
+    : 0;
   const todas = linhas.length > 0 && quantas === linhas.length;
   // A chave repetida (um JOIN que duplica a linha no servidor) deixava no DOM uma linha órfã,
   // que o React não removia e que não abria. A repetida ganha um sufixo.
@@ -659,7 +996,9 @@ export function Grade({
 
   React.useImperativeHandle(controle, () => ({
     focar() {
-      const celulas = rolagem.current?.querySelectorAll<HTMLElement>('[data-slot="grade-celula"]');
+      const celulas = rolagem.current?.querySelectorAll<HTMLElement>(
+        '[data-slot="grade-celula"]',
+      );
       if (!celulas?.length) return;
       const ativa = Array.from(celulas).find((celula) => celula.tabIndex === 0);
       (ativa ?? celulas[0])?.focus();
@@ -684,7 +1023,11 @@ export function Grade({
           const coluna = colunas[posicao];
           const linha = linhas[indice];
           if (!coluna?.marcacao || !linha) return false;
-          if (!coluna.marcacao.pendentes.has(linha.chave)) coluna.marcacao.aoMarcar(linha.chave, linha.celulas[posicao] !== "S");
+          if (!coluna.marcacao.pendentes.has(linha.chave))
+            coluna.marcacao.aoMarcar(
+              linha.chave,
+              linha.celulas[posicao] !== "S",
+            );
           return true;
         }}
         onMarcar={
@@ -699,12 +1042,17 @@ export function Grade({
         onEditar={(indice: number, posicao: number) => {
           const linha = linhas[indice];
           const coluna = colunas[posicao];
-          if (linha && coluna) setEditando({ chave: linha.chave, coluna: coluna.id });
+          if (linha && coluna)
+            setEditando({ chave: linha.chave, coluna: coluna.id });
         }}
         aria-label={rotulo}
         aria-multiselectable={marca || undefined}
         aria-rowcount={total === undefined ? undefined : total + 1}
-        className={cx(temLargura && !sobra ? "tw:w-max" : "tw:w-full", "tw:text-passo", ocupada && "tw:opacity-60")}
+        className={cx(
+          temLargura && !sobra ? "tw:w-max" : "tw:w-full",
+          "tw:text-passo",
+          ocupada && "tw:opacity-60",
+        )}
       >
         <thead>
           <Linha id={prefixo + "titulos"} aria-rowindex={1}>
@@ -720,48 +1068,70 @@ export function Grade({
                   marcada={todas}
                   parcial={quantas > 0 && !todas}
                   rotulo="Marcar as linhas da página"
-                  aoMudar={() => aoMarcar(linhas.map((linha) => linha.chave), !todas)}
+                  aoMudar={() =>
+                    aoMarcar(
+                      linhas.map((linha) => linha.chave),
+                      !todas,
+                    )
+                  }
                 />
               </th>
             )}
             {colunas.map((coluna) => {
               const px = larguraDe(coluna);
               return (
-              <Titulo
-                key={coluna.id}
-                id={prefixo + "t:" + coluna.id}
-                data-fx-coluna={coluna.id}
-                data-fx-congelada={coluna.congelada ? "" : undefined}
-                aria-sort={
-                  coluna.acoes?.ordenada === "asc"
-                    ? "ascending"
-                    : coluna.acoes?.ordenada === "desc"
-                      ? "descending"
-                      : coluna.acoes?.ordenavel
-                        ? "none"
-                        : undefined
-                }
-                style={estiloDaColuna(px, coluna.congelada ? marcaPx : undefined)}
-                className={cx(
-                  "tw:sticky tw:top-0 tw:border-b tw:border-line tw:bg-header tw:p-(--fx-cabeca) tw:font-semibold tw:whitespace-nowrap tw:text-muted",
-                  temCongelada ? (coluna.congelada ? "tw:z-3 tw:border-r tw:border-line" : "tw:z-2") : "tw:z-1",
-                  ALINHAR[coluna.alinhar ?? "esquerda"],
-                  coluna.acoes && "tw:relative",
-                  coluna.estreita && px === undefined && "tw:w-px",
-                  temLargura && px === undefined && !coluna.estreita && "tw:w-full",
-                )}
-              >
-                <TituloDaColuna coluna={coluna} arraste={coluna.acoes && !coluna.congelada ? arraste : undefined} />
-                {coluna.acoes && (
-                  <BordaDaColuna
-                    aoMudar={(largura) => setAoVivo({ id: coluna.id, largura })}
-                    aoSoltar={(largura) => {
-                      setAoVivo(null);
-                      coluna.acoes?.aoAjustarLargura(largura);
-                    }}
+                <Titulo
+                  key={coluna.id}
+                  id={prefixo + "t:" + coluna.id}
+                  data-fx-coluna={coluna.id}
+                  data-fx-congelada={coluna.congelada ? "" : undefined}
+                  aria-sort={
+                    coluna.acoes?.ordenada === "asc"
+                      ? "ascending"
+                      : coluna.acoes?.ordenada === "desc"
+                        ? "descending"
+                        : coluna.acoes?.ordenavel
+                          ? "none"
+                          : undefined
+                  }
+                  style={estiloDaColuna(
+                    px,
+                    coluna.congelada ? marcaPx : undefined,
+                  )}
+                  className={cx(
+                    "tw:sticky tw:top-0 tw:border-b tw:border-line tw:bg-header tw:p-(--fx-cabeca) tw:font-semibold tw:whitespace-nowrap tw:text-muted",
+                    temCongelada
+                      ? coluna.congelada
+                        ? "tw:z-3 tw:border-r tw:border-line"
+                        : "tw:z-2"
+                      : "tw:z-1",
+                    ALINHAR[coluna.alinhar ?? "esquerda"],
+                    coluna.acoes && "tw:relative",
+                    coluna.estreita && px === undefined && "tw:w-px",
+                    temLargura &&
+                      px === undefined &&
+                      !coluna.estreita &&
+                      "tw:w-full",
+                  )}
+                >
+                  <TituloDaColuna
+                    coluna={coluna}
+                    arraste={
+                      coluna.acoes && !coluna.congelada ? arraste : undefined
+                    }
                   />
-                )}
-              </Titulo>
+                  {coluna.acoes && (
+                    <BordaDaColuna
+                      aoMudar={(largura) =>
+                        setAoVivo({ id: coluna.id, largura })
+                      }
+                      aoSoltar={(largura) => {
+                        setAoVivo(null);
+                        coluna.acoes?.aoAjustarLargura(largura);
+                      }}
+                    />
+                  )}
+                </Titulo>
               );
             })}
           </Linha>
@@ -772,68 +1142,126 @@ export function Grade({
               key={chaves[indice]}
               id={prefixo + "l:" + chaves[indice]}
               aria-rowindex={primeira + indice + 2}
-              aria-selected={marca ? marcadas?.has(linha.chave) === true : undefined}
+              aria-selected={
+                marca ? marcadas?.has(linha.chave) === true : undefined
+              }
               data-fx-destaque={destacadas?.has(linha.chave) ? "" : undefined}
-              className={cx("tw:group tw:aria-selected:bg-accent-soft", destacadas?.has(linha.chave) && "tw:bg-success/15")}
+              data-fx-apagada={linha.apagada ? "" : undefined}
+              className={cx(
+                "tw:group tw:aria-selected:bg-accent-soft",
+                destacadas?.has(linha.chave) && "tw:bg-success/15",
+                linha.apagada && "tw:text-muted",
+                // A linha que abre ao clicar mostra a mão, inclusive sobre o texto.
+                aoAbrir && "tw:cursor-pointer",
+              )}
             >
               {marca && (
                 <td
                   className={cx(
                     "tw:w-px tw:border-b tw:border-grid-line tw:p-(--fx-celula) tw:group-hover:bg-hover",
-                    temCongelada && "tw:sticky tw:left-0 tw:z-1 tw:bg-paper tw:group-aria-selected:bg-accent-soft",
+                    temCongelada &&
+                      "tw:sticky tw:left-0 tw:z-1 tw:bg-paper tw:group-aria-selected:bg-accent-soft",
                   )}
                 >
                   <Caixa
                     marcada={marcadas?.has(linha.chave) === true}
-                    rotulo={"Marcar a linha " + (linha.celulas[0] ?? linha.chave)}
-                    aoMudar={() => aoMarcar([linha.chave], !marcadas?.has(linha.chave))}
+                    rotulo={
+                      "Marcar a linha " + (linha.celulas[0] ?? linha.chave)
+                    }
+                    aoMudar={() =>
+                      aoMarcar([linha.chave], !marcadas?.has(linha.chave))
+                    }
                   />
                 </td>
               )}
               {colunas.map((coluna, posicao) => {
                 const px = larguraDe(coluna);
                 const id = prefixo + "c:" + linha.chave + ":" + posicao;
-                const emEdicao = coluna.editor && editando?.chave === linha.chave && editando.coluna === coluna.id;
+                const emEdicao =
+                  coluna.editor &&
+                  editando?.chave === linha.chave &&
+                  editando.coluna === coluna.id;
                 return (
-                <Celula
-                  key={coluna.id}
-                  id={id}
-                  row={indice}
-                  col={posicao}
-                  style={estiloDaColuna(px, coluna.congelada ? marcaPx : undefined)}
-                  className={cx(
-                    "tw:border-b tw:border-grid-line tw:p-(--fx-celula) tw:outline-none tw:group-hover:bg-hover",
-                    "tw:focus-visible:bg-selected-cell tw:focus-visible:shadow-celula",
-                    ALINHAR[coluna.alinhar ?? "esquerda"],
-                    coluna.estreita && px === undefined && "tw:whitespace-nowrap",
-                    temLargura && px === undefined && !coluna.estreita && "tw:w-full",
-                    px !== undefined && "tw:overflow-hidden",
-                    coluna.congelada && "tw:sticky tw:z-1 tw:border-r tw:border-line tw:bg-paper tw:group-aria-selected:bg-accent-soft",
-                  )}
-                >
-                  {emEdicao ? (
-                    <EditorDaCelula
-                      sair={() => {
-                        setEditando(null);
-                        document.getElementById(id)?.focus();
-                      }}
-                    >
-                      {(sair) => coluna.editor?.(linha, sair)}
-                    </EditorDaCelula>
-                  ) : coluna.marcacao ? (
-                    // Quem marca é a célula (clique ou Espaço, no grade-primitivo): a caixa só mostra.
-                    <span className="tw:pointer-events-none tw:inline-block tw:align-middle">
-                      <Caixa
-                        marcada={coluna.marcacao.pendentes.get(linha.chave) ?? linha.celulas[posicao] === "S"}
-                        ocupada={coluna.marcacao.pendentes.has(linha.chave)}
-                        rotulo={coluna.rotulo + ": " + (linha.celulas[0] ?? linha.chave)}
-                        aoMudar={() => undefined}
+                  <Celula
+                    key={coluna.id}
+                    id={id}
+                    row={indice}
+                    col={posicao}
+                    style={estiloDaColuna(
+                      px,
+                      coluna.congelada ? marcaPx : undefined,
+                    )}
+                    className={cx(
+                      "tw:border-b tw:border-grid-line tw:p-(--fx-celula) tw:outline-none tw:group-hover:bg-hover",
+                      "tw:focus-visible:bg-selected-cell tw:focus-visible:shadow-celula",
+                      ALINHAR[coluna.alinhar ?? "esquerda"],
+                      coluna.apagarZero &&
+                        (numeroDaCelula(linha.celulas[posicao] ?? "") ?? 1) <=
+                          0 &&
+                        "tw:text-muted",
+                      coluna.vence &&
+                        dataVencida(linha.celulas[posicao] ?? "") &&
+                        "tw:font-medium tw:text-danger",
+                      coluna.estreita &&
+                        px === undefined &&
+                        "tw:whitespace-nowrap",
+                      temLargura &&
+                        px === undefined &&
+                        !coluna.estreita &&
+                        "tw:w-full",
+                      px !== undefined && "tw:overflow-hidden",
+                      coluna.congelada &&
+                        "tw:sticky tw:z-1 tw:border-r tw:border-line tw:bg-paper tw:group-aria-selected:bg-accent-soft",
+                    )}
+                  >
+                    {emEdicao ? (
+                      <EditorDaCelula
+                        sair={() => {
+                          setEditando(null);
+                          document.getElementById(id)?.focus();
+                        }}
+                      >
+                        {(sair) => coluna.editor?.(linha, sair)}
+                      </EditorDaCelula>
+                    ) : coluna.marcacao ? (
+                      // Quem marca é a célula (clique ou Espaço, no grade-primitivo): a caixa só mostra.
+                      <span className="tw:pointer-events-none tw:inline-block tw:align-middle">
+                        <Caixa
+                          marcada={
+                            coluna.marcacao.pendentes.get(linha.chave) ??
+                            linha.celulas[posicao] === "S"
+                          }
+                          ocupada={coluna.marcacao.pendentes.has(linha.chave)}
+                          rotulo={
+                            coluna.rotulo +
+                            ": " +
+                            (linha.celulas[0] ?? linha.chave)
+                          }
+                          aoMudar={() => undefined}
+                        />
+                      </span>
+                    ) : coluna.tons &&
+                      tomDoTexto(coluna.tons, linha.celulas[posicao] ?? "") ? (
+                      <EtiquetaDeStatus
+                        tom={
+                          tomDoTexto(
+                            coluna.tons,
+                            linha.celulas[posicao] ?? "",
+                          ) ?? "neutro"
+                        }
+                      >
+                        {linha.celulas[posicao]}
+                      </EtiquetaDeStatus>
+                    ) : coluna.aoAbrirNumero &&
+                      (linha.celulas[posicao] ?? "") !== "" ? (
+                      <ComNumerosEmLink
+                        texto={linha.celulas[posicao] ?? ""}
+                        aoAbrir={coluna.aoAbrirNumero}
                       />
-                    </span>
-                  ) : (
-                    (linha.celulas[posicao] ?? "")
-                  )}
-                </Celula>
+                    ) : (
+                      (linha.celulas[posicao] ?? "")
+                    )}
+                  </Celula>
                 );
               })}
             </Linha>
@@ -853,17 +1281,20 @@ export function Grade({
               {colunas.map((coluna) => {
                 const px = larguraDe(coluna);
                 return (
-                <td
-                  key={coluna.id}
-                  style={estiloDaColuna(px, coluna.congelada ? marcaPx : undefined)}
-                  className={cx(
-                    "tw:sticky tw:bottom-0 tw:border-t tw:border-line tw:bg-header tw:p-(--fx-celula) tw:font-medium tw:whitespace-nowrap",
-                    ALINHAR[coluna.alinhar ?? "esquerda"],
-                    coluna.congelada && "tw:z-3 tw:border-r tw:border-line",
-                  )}
-                >
-                  {coluna.total ?? ""}
-                </td>
+                  <td
+                    key={coluna.id}
+                    style={estiloDaColuna(
+                      px,
+                      coluna.congelada ? marcaPx : undefined,
+                    )}
+                    className={cx(
+                      "tw:sticky tw:bottom-0 tw:border-t tw:border-line tw:bg-header tw:p-(--fx-celula) tw:font-medium tw:whitespace-nowrap",
+                      ALINHAR[coluna.alinhar ?? "esquerda"],
+                      coluna.congelada && "tw:z-3 tw:border-r tw:border-line",
+                    )}
+                  >
+                    {coluna.total ?? ""}
+                  </td>
                 );
               })}
             </tr>

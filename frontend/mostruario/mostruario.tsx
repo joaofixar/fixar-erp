@@ -11,7 +11,10 @@ import {
   Barra,
   Botao,
   Campo,
+  Carregando,
   Entrada,
+  EsqueletoDaFicha,
+  EsqueletoDaLista,
   Escolha,
   Ficha,
   Grade,
@@ -37,8 +40,11 @@ import { acessos } from "./exemplo-acessos";
 import { auditoria } from "./exemplo-auditoria";
 import { marcas } from "./exemplo-celula";
 import { condicoes } from "./exemplo-condicoes";
+import { analiseDeOrcamento } from "./exemplo-analise";
 import { crm } from "./exemplo-crm";
 import { usuario } from "./exemplo-usuario";
+import { titulo } from "./exemplo-titulo";
+import JanelaDoTitulo from "../src/desktop/livres/fin/receber";
 import { CampoDeBusca } from "../src/desktop/tela/CampoDeBusca";
 import { configuracaoDaFaixa, fornecedoresDaLupa, marcasDaFaixa, ROTA_DAS_MARCAS, ROTA_DOS_FORNECEDORES } from "./exemplo-faixa";
 
@@ -342,6 +348,22 @@ function CabecalhosDaGrade() {
   );
 }
 
+function Esperas() {
+  return (
+    <div className="tw:flex tw:flex-col tw:gap-4">
+      <p className="tw:text-muted">O texto entra depois de 300 ms; a carga rápida não pisca. A lista e a ficha começam pelo esqueleto.</p>
+      <Carregando />
+      <div className="tw:flex tw:h-32 tw:rounded-lg tw:border tw:border-line">
+        <Carregando area />
+      </div>
+      <div className="tw:flex tw:h-72 tw:flex-col">
+        <EsqueletoDaLista linhas={6} />
+      </div>
+      <EsqueletoDaFicha campos={4} />
+    </div>
+  );
+}
+
 function GradeSolta() {
   const [aberta, setAberta] = React.useState("");
   const [pagina, setPagina] = React.useState(3);
@@ -604,6 +626,9 @@ function Mostruario() {
       <Secao id="avisos" titulo="Aviso">
         <Avisos />
       </Secao>
+      <Secao id="carregando" titulo="Carregando e esqueleto">
+        <Esperas />
+      </Secao>
       <Secao id="grade" titulo="Grade, paginação e vazio">
         <GradeSolta />
         <CabecalhosDaGrade />
@@ -706,8 +731,11 @@ function TelaInteira({ qual }: { qual: string }) {
     if (qual === "clientes") return clientes();
     if (qual === "auditoria" || qual === "livre-sem-desenho") return auditoria();
     if (qual === "crm") return crm();
+    if (qual === "analise") return analiseDeOrcamento();
     if (qual === "condicoes") return condicoes();
+    if (qual === "centros-ajusta") return centrosDeCusto({ ajusta: true });
     if (qual === "usuario") return usuario();
+    if (qual === "titulo") return titulo();
     if (qual === "faixa") return configuracaoDaFaixa();
     if (qual === "acessos") return acessos();
     return centrosDeCusto();
@@ -722,11 +750,20 @@ function TelaInteira({ qual }: { qual: string }) {
     );
   }
   if (qual === "usuario") return <JanelaDoUsuarioDeExemplo fonte={fonte} />;
+  // A janela do título do financeiro, com o título de exemplo.
+  if (qual === "titulo") return <div data-fx-react="" className="tw:h-screen"><JanelaDoTitulo fonte={fonte} chave="177891" aba="" aoFechar={() => {}} /></div>;
   // O C.R.M. é a lista padrão com a janela livre: o registro aqui aponta pela fonte de exemplo.
   if (qual === "crm") {
     return (
       <div className={no?.hasAttribute("data-tela") ? "tw:h-full" : "tw:h-screen"}>
         <TelaDeLista fonte={fonte} selo="Dados de exemplo" janelas={{ "exemplo/crm": () => import("../src/desktop/livres/ven/crm") }} />
+      </div>
+    );
+  }
+  if (qual === "analise") {
+    return (
+      <div className={no?.hasAttribute("data-tela") ? "tw:h-full" : "tw:h-screen"}>
+        <TelaDeLista fonte={fonte} selo="Dados de exemplo" janelas={{ "exemplo/analise": () => import("../src/desktop/livres/ven/crm").then((m) => ({ default: m.JanelaDaAnaliseDeOrcamento })) }} />
       </div>
     );
   }

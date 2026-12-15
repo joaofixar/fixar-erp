@@ -14,6 +14,16 @@ use Fx\Framework\Tela\Regras as Base;
  */
 final class Regras extends Base
 {
+    public function recusa(Contexto $contexto, Pedido $pedido): ?string
+    {
+        return Faixa::recusa($contexto);
+    }
+
+    public function recusaExcluir(Contexto $contexto, string $id): ?string
+    {
+        return Faixa::recusa($contexto);
+    }
+
     public function erros(Contexto $contexto, Pedido $pedido): array
     {
         $erros = array();

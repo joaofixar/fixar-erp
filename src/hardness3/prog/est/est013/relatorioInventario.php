@@ -266,11 +266,11 @@ $echo .= "<table align=center border='0' valign=top  width='100%' cellpadding=3 
     while ($mD001=mysql_fetch_array($D001)) {
         $csv = array();
         if ($mD001[ultimoID]<=0){
-            $mD001[Saldo] = $mD001[D009_Quantidade_Estoque];
+            $mD001[Saldo] = $mD001['D009_Quantidade_Estoque'];
             if($Valores == 2){
-                $mD001[Custo] = $mD001[D009_Valor_Custo_Medio_Unitario];
+                $mD001[Custo] = $mD001['D009_Valor_Custo_Medio_Unitario'];
             } else {
-                $mD001[Custo] = $mD001[D009_Valor_Custo_Ultima_Compra];
+                $mD001[Custo] = $mD001['D009_Valor_Custo_Ultima_Compra'];
             }
         }
 
@@ -346,18 +346,18 @@ $echo .= "<table align=center border='0' valign=top  width='100%' cellpadding=3 
         }
 
             $echo .= "<td align=right>";
-                $echo .= "<font class=fonte $cor_unit>".number_format($mD001[D001_Peso_Unitario_Kg],3,',','.')."</font>";
-                $csv[] = number_format($mD001[D001_Peso_Unitario_Kg],3,',','.');
+                $echo .= "<font class=fonte $cor_unit>".number_format($mD001['D001_Peso_Unitario_Kg'],3,',','.')."</font>";
+                $csv[] = number_format($mD001['D001_Peso_Unitario_Kg'],3,',','.');
             $echo .= "</td>";
             $echo .= "<td align=right>";
-                $echo .= "<font class=fonte $cor_total>".number_format($mD001[Saldo]*$mD001[D001_Peso_Unitario_Kg],3,',','.')."</font>";
-                $csv[] = number_format($mD001[Saldo]*$mD001[D001_Peso_Unitario_Kg],3,',','.');
+                $echo .= "<font class=fonte $cor_total>".number_format($mD001[Saldo]*$mD001['D001_Peso_Unitario_Kg'],3,',','.')."</font>";
+                $csv[] = number_format($mD001[Saldo]*$mD001['D001_Peso_Unitario_Kg'],3,',','.');
             $echo .= "</td>";
             //Grava no CSV o item
             fputcsv($fp, $csv, ';');
 
         $total+=($mD001[Saldo]*$mD001[Custo]);
-        $total_kg+=($mD001[Saldo]*$mD001[D001_Peso_Unitario_Kg]);
+        $total_kg+=($mD001[Saldo]*$mD001['D001_Peso_Unitario_Kg']);
 
         $echo .= "</tr>";
         $Total_Itens++;

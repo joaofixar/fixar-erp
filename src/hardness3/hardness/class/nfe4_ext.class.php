@@ -3718,6 +3718,7 @@ class classeNFeExt
         {
            //$this->mErrorMsg[] = "Certificado não existe: $pathCert";
            //$this->errorStatus = true;
+           return FALSE;
         }
         else
         {
@@ -4581,7 +4582,7 @@ EOT;
                 return FALSE;
             }
 
-            $doc->RetornoXMLSefaz=$xmlresp;
+            $this->RetornoXMLSefaz=$xmlresp;
 
             //tratar dados de retorno
             $doc = new \DOMDocument(); //cria objeto DOM
@@ -4792,7 +4793,7 @@ EOT;
                 return FALSE;
             }
 
-            $doc->RetornoXMLSefaz=$xmlresp;
+            $this->RetornoXMLSefaz=$xmlresp;
             
             // tratar dados de retorno
             $doc = new \DOMDocument(); //cria objeto DOM
@@ -5061,7 +5062,7 @@ EOT;
                 return FALSE;
             }
 
-            $doc->RetornoXMLSefaz=$xmlresp;
+            $this->RetornoXMLSefaz=$xmlresp;
 
             // tratar dados de retorno
             $doc = new \DOMDocument(); //cria objeto DOM
@@ -6844,7 +6845,7 @@ EOT;
  *
  */
 class NFeSOAP2Client extends \SoapClient {
-    function __doRequest($request, $location, $action, $version) {
+    function __doRequest($request, $location, $action, $version, $oneWay = false): ?string {
         $request = str_replace(':ns1', '', $request);
         $request = str_replace('ns1:', '', $request);
         $request = str_replace("\n", '', $request);

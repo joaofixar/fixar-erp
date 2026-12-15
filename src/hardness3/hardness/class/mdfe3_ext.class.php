@@ -2469,7 +2469,7 @@ class classeMDFeExt
                 return FALSE;
             }
 
-            $doc->RetornoXMLSefaz=$xmlresp;
+            $this->RetornoXMLSefaz=$xmlresp;
 
             //tratar dados de retorno
             $doc = new \DOMDocument(); //cria objeto DOM
@@ -2577,7 +2577,7 @@ class classeMDFeExt
                 return FALSE;
             }
 
-            $doc->RetornoXMLSefaz=$xmlresp;
+            $this->RetornoXMLSefaz=$xmlresp;
 
             // tratar dados de retorno
             $doc = new \DOMDocument(); //cria objeto DOM
@@ -2766,7 +2766,7 @@ class classeMDFeExt
                 return FALSE;
             }
 
-            $doc->RetornoXMLSefaz=$xmlresp;
+            $this->RetornoXMLSefaz=$xmlresp;
             
             // tratar dados de retorno
             $doc = new \DOMDocument(); //cria objeto DOM

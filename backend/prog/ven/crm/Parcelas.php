@@ -197,6 +197,68 @@ final class Parcelas
         return array('parcelas' => $parcelas, 'prazoMedio' => (string) (int) round(array_sum($prazos) / count($prazos)));
     }
 
+    /**
+     * As parcelas acompanham o total do documento, como o legado faz ao gravar (VEN001::atualizarParcelas
+     * com T00x_Valor_Total, impostos inclusos): mesmos prazos e portador, valores refeitos. O navegador
+     * chama depois de mexer num item e de recalcular as alíquotas, quando o total já é o final.
+     */
+    public static function recalcular(Contexto $contexto, array $dados): array
+    {
+        $banco = $contexto->banco;
+        $id = Apoio::id((string) ($dados['chave'] ?? ''));
+        $pedido = ($dados['tipo'] ?? '') === 'pedido';
+        if ($banco === null) {
+            return Apoio::geral(Apoio::FALHA);
+        }
+        if ($id === '') {
+            return Apoio::geral(Apoio::NAO_ACHADO);
+        }
+        $pai = $pedido ? 'T005' : 'T003';
+        $tabela = $pedido ? 'T090' : 'T089';
+        $coluna = $tabela . '_' . $pai . '_Id';
+        $docs = $banco->consultar(
+            'SELECT ' . $pai . '_C004_Id, ' . $pai . '_Data_Emissao, ' . $pai . '_Valor_Total FROM ' . $pai . ' WHERE ' . $pai . '_Id = ' . $id
+        );
+        if ($docs === false) {
+            return Apoio::geral(Apoio::FALHA);
+        }
+        if (!isset($docs[0]) || (string) ($docs[0][$pai . '_C004_Id'] ?? '') !== (string) $contexto->empresa) {
+            return Apoio::geral(Apoio::NAO_ACHADO);
+        }
+        $linhas = $banco->consultar(
+            'SELECT ' . $tabela . '_Prazos_Dias AS prazo, ' . $tabela . '_D027_Id AS portador, ' . $tabela . '_Valor_Parcela AS valor'
+            . ' FROM ' . $tabela . ' WHERE ' . $coluna . ' = ' . $id . ' ORDER BY ' . $tabela . '_Numero_Parcela'
+        );
+        if ($linhas === false) {
+            return Apoio::geral(Apoio::FALHA);
+        }
+        $prazos = array();
+        $soma = 0.0;
+        foreach ($linhas as $linha) {
+            $prazos[] = trim((string) ($linha['prazo'] ?? ''));
+            $soma += (float) ($linha['valor'] ?? 0);
+        }
+        $total = round((float) ($docs[0][$pai . '_Valor_Total'] ?? 0), 2);
+        // Sem parcela (a combinar) ou já no total: nada a refazer.
+        if ($prazos === array() || abs(round($soma, 2) - $total) < 0.005) {
+            return Apoio::ok($id);
+        }
+        $emissao = substr((string) ($docs[0][$pai . '_Data_Emissao'] ?? ''), 0, 10);
+        if ($emissao === '' || $emissao === '0000-00-00') {
+            $emissao = date('Y-m-d');
+        }
+        $portador = Apoio::id((string) ($linhas[0]['portador'] ?? ''));
+        $passos = self::aplicar($contexto, $tabela, $coluna, $id, implode('/', $prazos), $emissao, $total, $portador);
+        if (is_string($passos)) {
+            return Apoio::geral($passos);
+        }
+        [, $gravou] = Apoio::gravar($banco, $passos);
+        if ($gravou === null) {
+            return Apoio::geral(Apoio::FALHA);
+        }
+        return Apoio::ok($id);
+    }
+
     public static function editar(Contexto $contexto, array $dados): array
     {
         if ((array_key_exists('prazo', $dados) || array_key_exists('vencimento', $dados)) && self::soValor($contexto)) {

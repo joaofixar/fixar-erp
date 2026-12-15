@@ -4,7 +4,10 @@ namespace Fx\Prog\Est\Expedicao;
 
 use Fx\Framework\Banco\Conexao;
 use Fx\Framework\Contexto;
+use Fx\Framework\Json\Desenho;
 use Fx\Framework\Literal;
+use Fx\Dominio\Fiscal\GeracaoDaNota;
+use Fx\Prog\Ven\Crm\Apoio;
 use Fx\Prog\Ven\Crm\Separacao;
 
 /**
@@ -22,11 +25,9 @@ final class Acoes
     // mesmo nome, e a ficha manda só a chave.
     public const SEPARADO_MARCADOS = 'separadoMarcados';
     public const IMPRIMIR_MARCADOS = 'imprimirMarcados';
-    // Gerar NF-e: o servidor confere e marca; a nota sai pela ponte com o faturamento em lote do
-    // ven012 (frontend/src/desktop/livres/est/gerar-nfe-legado.ts), enquanto o VEN012 não migra.
+    // Gerar NF-e: gera no framework (GeracaoDaNota) e manda para a Sefaz.
     public const GERAR_NFE = 'gerarNfe';
     public const GERAR_NFE_MARCADOS = 'gerarNfeMarcados';
-    public const CONTINUACAO_NFE = 'gerar-nfe-legado';
     /** A C029 do Gerar Notas Fiscais (ven012) no menu. */
     public const PERMISSAO_NFE = 17;
     public const NAO_EMITE = 'O pedido não está na etapa Emitir NF.';
@@ -89,6 +90,16 @@ final class Acoes
         if ($flag === '3' && $contexto->pode(self::PERMISSAO_NFE)) {
             $comandos[] = self::declaracaoGerarNfe();
         }
+        if ($flag === '4' && $contexto->pode(self::PERMISSAO_NFE)) {
+            $nota = Transmissao::nota($contexto, (string) $pedido['T005_Id']);
+            if (is_array($nota)) {
+                $comandos[] = trim((string) ($nota['T007_Numero_Protocolo_Nfe'] ?? '')) === ''
+                    ? Transmissao::declaracaoTransmitir() : Transmissao::declaracaoDanfe();
+                if (trim((string) ($nota['T007_Numero_Protocolo_Nfe'] ?? '')) !== '') {
+                    $comandos[] = Transmissao::declaracaoEmail();
+                }
+            }
+        }
         $comandos[] = self::declaracaoImprimir();
         return $comandos;
     }
@@ -102,6 +113,13 @@ final class Acoes
         }
         if ($aba === 'emitir' && $contexto->pode(self::PERMISSAO_NFE)) {
             $comandos[] = array('nome' => self::GERAR_NFE_MARCADOS, 'onde' => 'selecao') + self::declaracaoGerarNfe();
+        }
+        if ($aba === 'notas') {
+            $comandos[] = array('nome' => Transmissao::TRANSMITIR_MARCADOS, 'onde' => 'selecao') + Transmissao::declaracaoTransmitir();
+        }
+        if ($aba === 'coleta') {
+            $comandos[] = array('nome' => Transmissao::DANFE_MARCADA, 'onde' => 'selecao') + Transmissao::declaracaoDanfe();
+            $comandos[] = array('nome' => Transmissao::EMAIL_MARCADOS, 'onde' => 'selecao') + Transmissao::declaracaoEmail();
         }
         $comandos[] = array('nome' => self::IMPRIMIR_MARCADOS, 'onde' => 'selecao') + self::declaracaoImprimir();
         return $comandos;
@@ -121,26 +139,33 @@ final class Acoes
     {
         return array(
             'nome' => self::GERAR_NFE,
-            'rotulo' => 'Gerar NF-e',
+            'rotulo' => 'Emitir NF-e',
             'permissao' => self::PERMISSAO_NFE,
-            'descricao' => 'Gera a nota fiscal do pedido, como o faturamento em lote do Gerar Notas Fiscais. A transmissão segue pela fila Enviar NFe para Sefaz.',
+            'descricao' => 'Gera a nota fiscal do pedido e manda para a Sefaz. Acompanhe o retorno na aba Notas.',
         );
     }
 
     private static function declaracaoImprimir(): array
     {
-        return array('nome' => self::IMPRIMIR, 'rotulo' => 'Imprimir pedido', 'permissao' => 20);
+        return array('nome' => self::IMPRIMIR, 'rotulo' => 'Imprimir pedido', 'permissao' => 20, 'arquivo' => true);
     }
 
     public static function executar(string $nome, Contexto $contexto, array $dados): ?array
     {
-        $daLista = array(self::SEPARADO_MARCADOS => self::SEPARADO, self::IMPRIMIR_MARCADOS => self::IMPRIMIR, self::GERAR_NFE_MARCADOS => self::GERAR_NFE);
+        $daLista = array(
+            self::SEPARADO_MARCADOS => self::SEPARADO,
+            self::IMPRIMIR_MARCADOS => self::IMPRIMIR,
+            self::GERAR_NFE_MARCADOS => self::GERAR_NFE,
+            Transmissao::TRANSMITIR_MARCADOS => Transmissao::TRANSMITIR,
+            Transmissao::DANFE_MARCADA => Transmissao::DANFE,
+            Transmissao::EMAIL_MARCADOS => Transmissao::EMAIL,
+        );
         if (isset($daLista[$nome])) {
             if (!is_array($dados['chaves'] ?? null)) {
                 return self::geral(self::NAO_ACHADO);
             }
             $nome = $daLista[$nome];
-        } elseif (in_array($nome, array(self::SEPARADO, self::CONFERIDO, self::IMPRIMIR, self::GERAR_NFE), true)) {
+        } elseif (in_array($nome, array(self::SEPARADO, self::CONFERIDO, self::IMPRIMIR, self::GERAR_NFE, Transmissao::TRANSMITIR, Transmissao::DANFE, Transmissao::EMAIL), true)) {
             unset($dados['chaves']);
         } else {
             return null;
@@ -163,6 +188,18 @@ final class Acoes
         }
         if ($nome === self::GERAR_NFE) {
             return self::gerarNfe($contexto, $pedidos);
+        }
+        if ($nome === Transmissao::TRANSMITIR || $nome === Transmissao::DANFE || $nome === Transmissao::EMAIL) {
+            if (!$contexto->pode(self::PERMISSAO_NFE)) {
+                return self::geral(Desenho::SEM_PERMISSAO_DO_COMANDO);
+            }
+            if ($nome === Transmissao::EMAIL) {
+                return Transmissao::email($contexto, $pedidos);
+            }
+            if ($nome === Transmissao::DANFE) {
+                return count($pedidos) === 1 ? Transmissao::danfe($contexto, $pedidos[0]) : self::geral(Transmissao::UMA_NOTA);
+            }
+            return Transmissao::transmitir($contexto, $pedidos);
         }
         if ($nome === self::CONFERIDO) {
             return count($pedidos) === 1 ? self::conferido($contexto, $pedidos[0], $dados) : self::geral(self::NAO_ACHADO);
@@ -220,22 +257,23 @@ final class Acoes
         }
         $passos = array();
         foreach ($itens as $item) {
+            // Números, e NULL sem endereço (T066) ou depósito: o banco em modo estrito recusa ''
+            // em coluna int, e o item sem endereço de estoque não tem um nem outro.
             $valores = array(
-                'T238_T006_Id' => (string) $item['T006_Id'],
-                'T238_T005_Id' => (string) $item['T006_T005_Id'],
-                'T238_T066_Id' => (string) ($item['T006_T066_Id'] ?? ''),
-                'T238_D004_Id' => (string) ($item['D004_Id'] ?? ''),
-                'T238_Quantidade_Separacao' => (string) ($item['T006_Quantidade_Separacao'] ?? '0'),
+                'T238_T006_Id' => (string) (int) $item['T006_Id'],
+                'T238_T005_Id' => (string) (int) $item['T006_T005_Id'],
+                'T238_T066_Id' => (int) ($item['T006_T066_Id'] ?? 0) > 0 ? (string) (int) $item['T006_T066_Id'] : 'NULL',
+                'T238_D004_Id' => (int) ($item['D004_Id'] ?? 0) > 0 ? (string) (int) $item['D004_Id'] : 'NULL',
+                'T238_Quantidade_Separacao' => number_format((float) ($item['T006_Quantidade_Separacao'] ?? 0), 5, '.', ''),
             );
             if ((int) ($item['T238_Id'] ?? 0) > 0) {
                 $sets = array();
                 foreach ($valores as $coluna => $valor) {
-                    $sets[] = $coluna . ' = ' . Literal::texto($valor);
+                    $sets[] = $coluna . ' = ' . $valor;
                 }
                 $passos[] = 'UPDATE T238 SET ' . implode(', ', $sets) . ' WHERE T238_Id = ' . (int) $item['T238_Id'];
             } else {
-                $passos[] = 'INSERT INTO T238 (' . implode(', ', array_keys($valores)) . ') VALUES ('
-                    . implode(', ', array_map(static fn (string $v): string => Literal::texto($v), $valores)) . ')';
+                $passos[] = 'INSERT INTO T238 (' . implode(', ', array_keys($valores)) . ') VALUES (' . implode(', ', $valores) . ')';
             }
         }
         if (!self::rodar($banco, $passos)) {
@@ -330,8 +368,9 @@ final class Acoes
         $banco->iniciar();
         $passos = array(
             "UPDATE T005 SET T005_Flag_Status = '" . $destino . "', T005_Nome_Status = T005_Status_Pedido(T005_Flag_Status, 1),"
-                . " T005_Flag_Situacao = '', T005_Quantidade_Volumes = " . Literal::texto($volumes) . ','
-                . ' T005_Especie = ' . Literal::texto(mb_strtoupper(trim((string) ($dados['especie'] ?? '')))) . ','
+                // Volumes é int: vazio vai como 0 (o modo estrito recusa ''); espécie cabe em 20.
+                . " T005_Flag_Situacao = '', T005_Quantidade_Volumes = " . ($volumes === '' ? '0' : (string) (int) $volumes) . ','
+                . ' T005_Especie = ' . Apoio::textoCabido(mb_strtoupper(trim((string) ($dados['especie'] ?? ''))), 20) . ','
                 . " T005_Peso_Liquido = '" . $liquido . "', T005_Peso_Bruto = '" . $bruto . "',"
                 . " T005_C007_Id_Conferiu = '" . $contexto->usuario . "'"
                 . ' WHERE T005_Id = ' . $id . " AND T005_Flag_Status = '10' AND " . self::semNotaAtiva(),
@@ -349,9 +388,10 @@ final class Acoes
     }
 
     /**
-     * Gerar NF-e, a parte do servidor: o mesmo filtro do ven012PrepararFaturamentoLote
-     * (ven012/grid_func-ajax.php:40-90), e a marca T005_Flag_Marcado que ele exige. A nota é
-     * gerada pelo navegador, pedido a pedido, nas rotas do ven012 (continuar).
+     * Emitir NF-e: o mesmo filtro do ven012PrepararFaturamentoLote (ven012/grid_func-ajax.php:40-90),
+     * a nota gerada no framework (Fx\Dominio\Fiscal\GeracaoDaNota, ADR 0044), pedido a pedido, e as
+     * notas geradas vão direto para a Sefaz (Transmissao::transmitir), como o Jhon escolheu em 15/12.
+     * Um pedido recusado não para os outros; a resposta diz o que saiu e o que ficou.
      */
     private static function gerarNfe(Contexto $contexto, array $pedidos): array
     {
@@ -359,29 +399,41 @@ final class Acoes
             return self::geral('Seu perfil não pode gerar nota fiscal.');
         }
         $qualquerStatus = $contexto->configuracao('pedidoGerarNFEmQualquerStatus') === 'S';
-        $ids = array();
         foreach ($pedidos as $pedido) {
-            $id = (string) $pedido['T005_Id'];
             $flag = (string) $pedido['T005_Flag_Status'];
             $emite = $qualquerStatus ? !in_array($flag, array('', '0', '4', '5', '8'), true) : $flag === '3';
             if (!$emite) {
-                return self::geral('Pedido ' . $id . ': ' . self::NAO_EMITE);
+                return self::geral('Pedido ' . $pedido['T005_Id'] . ': ' . self::NAO_EMITE);
             }
-            $ids[] = $id;
         }
-        $banco = $contexto->banco;
-        $banco->iniciar();
-        $marca = "UPDATE T005 SET T005_Flag_Marcado = 'S' WHERE T005_C004_Id = " . $contexto->empresa
-            . ' AND T005_Id IN (' . implode(', ', $ids) . ')';
-        if (!self::rodar($banco, array($marca))) {
-            return self::geral(self::FALHA);
+        $c031 = array();
+        foreach (GeracaoDaNota::chavesDaConfiguracao() as $chave) {
+            $c031[$chave] = $contexto->configuracao($chave);
         }
-        $banco->confirmar();
-        return array(
-            'ok' => true,
-            'chave' => $ids[0],
-            'continuar' => array('nome' => self::CONTINUACAO_NFE, 'chaves' => $ids),
-        );
+        $gerados = array();
+        $notas = array();
+        $falhas = array();
+        foreach ($pedidos as $pedido) {
+            $id = (string) $pedido['T005_Id'];
+            $r = GeracaoDaNota::gerar($contexto->banco, $id, $contexto->empresa, $contexto->usuario, $c031);
+            if ($r['ok']) {
+                $gerados[] = $pedido;
+                $notas[] = $r['numero'];
+            } else {
+                $falhas[] = 'Pedido ' . $id . ': ' . $r['motivo'];
+            }
+        }
+        if ($gerados === array()) {
+            return self::geral(implode("\n\n", $falhas));
+        }
+        $linhas = array((count($notas) === 1 ? 'NF-e ' : 'NF-es ') . implode(', ', $notas) . ' gerada' . (count($notas) === 1 ? '' : 's') . '.');
+        $envio = Transmissao::transmitir($contexto, $gerados);
+        if (($envio['ok'] ?? false) === true) {
+            $linhas[] = (string) $envio['mensagem'];
+        } else {
+            $linhas[] = 'Não foi para a Sefaz: ' . (string) ($envio['geral'] ?? self::FALHA) . ' Use Transmitir na aba Notas para mandar de novo.';
+        }
+        return array('ok' => true, 'chave' => (string) $gerados[0]['T005_Id'], 'mensagem' => implode("\n\n", array_merge($linhas, $falhas)));
     }
 
     /** O validarPedidoParaAvancar do EST002 (19-59): o status esperado e nenhuma NF-e ativa. */
@@ -430,6 +482,7 @@ final class Acoes
     {
         foreach ($passos as $sql) {
             if ($banco->executar($sql) === false) {
+                Apoio::registrarFalha($banco, $sql);
                 $banco->desfazer();
                 return false;
             }

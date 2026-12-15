@@ -11,24 +11,46 @@ import * as z from "zod/mini";
 import { ATALHOS } from "../../atalhos";
 import { GrupoDeAbas, ListaDeAbas, PainelDeAba } from "../../componentes/Abas";
 import { Aviso } from "../../componentes/Aviso";
+import { Carregando } from "../../componentes/Carregando";
 import { Botao } from "../../componentes/Botao";
 import { AreaDeTexto, Campo, Entrada } from "../../componentes/Campo";
 import { Escolha } from "../../componentes/Escolha";
-import { Grade, type ColunaDaGrade } from "../../componentes/Grade";
+import {
+  dataVencida,
+  Grade,
+  type ColunaDaGrade,
+} from "../../componentes/Grade";
 import { Janela } from "../../componentes/Janela";
 import { LinhaDoTempo } from "../../componentes/LinhaDoTempo";
 import { Procura } from "../../componentes/Procura";
 import { Tecla } from "../../componentes/Tecla";
 import { Vazio } from "../../componentes/Vazio";
 import { cx } from "../../classes";
-import { GUARDADO, Opcoes, mensagemDe, type Fonte, type Gravacao } from "../../tela/contrato";
+import { Icone } from "../../icones";
+import {
+  GUARDADO,
+  Opcoes,
+  mensagemDe,
+  type Fonte,
+  type Gravacao,
+} from "../../tela/contrato";
 import type { PropsDaJanelaLivre } from "../registro";
-import { conferirAlcada, conferirNFe, desistir, faturar, pedirAnalise } from "./faturar-legado";
 
-const Vinculo = z.object({ tipo: z.enum(["orcamento", "pedido"]), id: z.string(), rotulo: z.string() });
+const Vinculo = z.object({
+  tipo: z.enum(["orcamento", "pedido"]),
+  id: z.string(),
+  rotulo: z.string(),
+});
 
 const Previa = z.object({
-  parcelas: z.array(z.object({ numero: z.string(), prazo: z.string(), vencimento: z.string(), valor: z.string() })),
+  parcelas: z.array(
+    z.object({
+      numero: z.string(),
+      prazo: z.string(),
+      vencimento: z.string(),
+      valor: z.string(),
+    }),
+  ),
   prazoMedio: z.string(),
 });
 type Previa = z.infer<typeof Previa>;
@@ -54,13 +76,32 @@ const Documento = z.object({
   portadorId: z.optional(z.string()),
   portador: z.optional(z.string()),
   portadorSomenteLeitura: z.optional(z.boolean()),
-  portadores: z.optional(z.array(z.object({ valor: z.string(), rotulo: z.string() }))),
-  tiposTransporte: z.optional(z.array(z.object({ valor: z.string(), rotulo: z.string() }))),
+  portadores: z.optional(
+    z.array(z.object({ valor: z.string(), rotulo: z.string() })),
+  ),
+  tiposTransporte: z.optional(
+    z.array(z.object({ valor: z.string(), rotulo: z.string() })),
+  ),
+  // Destino da mercadoria (T003/T005_Flag_Destino_Produto): a regra de CFOP do item usa.
+  destino: z.optional(z.string()),
+  destinos: z.optional(
+    z.array(z.object({ valor: z.string(), rotulo: z.string() })),
+  ),
   condicoes: z.array(z.string()),
-  parcelas: z.array(z.object({ numero: z.string(), prazo: z.string(), vencimento: z.string(), valor: z.string() })),
+  parcelas: z.array(
+    z.object({
+      numero: z.string(),
+      prazo: z.string(),
+      vencimento: z.string(),
+      valor: z.string(),
+    }),
+  ),
   prazoMedio: z.string(),
   // O vendedor de fato (C007_Flag_Vendedor V) altera só o valor da parcela.
   parcelaSoValor: z.optional(z.boolean()),
+  // Aberto pela análise comercial (ven/analiseorcamento, ven/analisepedido): só para ler. Some o
+  // que edita (incluir item, confirmar, Gravar, Gerar Pedido); a decisão fica na lista da análise.
+  somenteLeitura: z.optional(z.boolean()),
   totais: z.object({
     tabela: z.string(),
     desconto: z.string(),
@@ -86,15 +127,34 @@ const Documento = z.object({
       }),
     ),
   ),
-  gravar: z.optional(z.object({ permitido: z.boolean(), motivo: z.optional(z.string()) })),
-  editarItens: z.optional(z.object({ permitido: z.boolean(), motivo: z.optional(z.string()) })),
-  gerar: z.optional(z.object({ permitido: z.boolean(), motivo: z.optional(z.string()) })),
-  aprovar: z.optional(z.object({ permitido: z.boolean(), motivo: z.optional(z.string()) })),
+  gravar: z.optional(
+    z.object({ permitido: z.boolean(), motivo: z.optional(z.string()) }),
+  ),
+  editarItens: z.optional(
+    z.object({ permitido: z.boolean(), motivo: z.optional(z.string()) }),
+  ),
+  gerar: z.optional(
+    z.object({ permitido: z.boolean(), motivo: z.optional(z.string()) }),
+  ),
+  aprovar: z.optional(
+    z.object({ permitido: z.boolean(), motivo: z.optional(z.string()) }),
+  ),
   // Só no pedido: o Liberar para Expedição (o Faturar do ven002) e, se a liberação parou antes
   // da Separação (status Imprimir), o envio que falta.
-  liberar: z.optional(z.object({ permitido: z.boolean(), motivo: z.optional(z.string()) })),
-  separar: z.optional(z.object({ permitido: z.boolean(), motivo: z.optional(z.string()) })),
-  historico: z.array(z.object({ quando: z.string(), quem: z.string(), texto: z.string(), avatar: z.optional(z.string()) })),
+  liberar: z.optional(
+    z.object({ permitido: z.boolean(), motivo: z.optional(z.string()) }),
+  ),
+  separar: z.optional(
+    z.object({ permitido: z.boolean(), motivo: z.optional(z.string()) }),
+  ),
+  historico: z.array(
+    z.object({
+      quando: z.string(),
+      quem: z.string(),
+      texto: z.string(),
+      avatar: z.optional(z.string()),
+    }),
+  ),
   vendedor: z.string(),
   precoBruto: z.boolean(),
   vinculos: z.array(Vinculo),
@@ -134,14 +194,17 @@ const FRETE = [
 ];
 
 function freteEditavel(flag: string): boolean {
-  return flag === "0" || flag === "1" || flag === "2" || flag === "3" || flag === "4";
+  return (
+    flag === "0" || flag === "1" || flag === "2" || flag === "3" || flag === "4"
+  );
 }
 
 type Tipo = "orcamento" | "pedido";
 type Aberto = { tipo: Tipo; id: string };
 
 // O mesmo motivo do Incluir da lista (backend/prog/ven/crm/Regras.php): a ação aparece, e não grava.
-const AINDA_NAO_GRAVA = "A inclusão e a edição ainda não estão no desktop novo.";
+const AINDA_NAO_GRAVA =
+  "A inclusão e a edição ainda não estão no desktop novo.";
 
 // Marca, OC, OP e Estoque são as da grade de itens (ven001/grid.php:351, 358 e 382; ven002/grid.php:316, 323, 324 e 329).
 // A OP só existe na grade do pedido. Com preço bruto, os rótulos de preço são os da grade (ven001/grid.php:408-411).
@@ -163,7 +226,9 @@ function colunasDoItem(documento: Documento): ColunaDaGrade[] {
   const meio: ColunaDaGrade[] = [
     { id: "marca", rotulo: "Marca", estreita: true },
     { id: "oc", rotulo: "OC", ...direita },
-    ...(documento.tipo === "pedido" ? [{ id: "op", rotulo: "OP", ...direita }] : []),
+    ...(documento.tipo === "pedido"
+      ? [{ id: "op", rotulo: "OP", ...direita }]
+      : []),
     { id: "estoque", rotulo: "Estoque", ...direita },
   ];
   return [
@@ -178,9 +243,27 @@ function colunasDoItem(documento: Documento): ColunaDaGrade[] {
   ];
 }
 
-function celulasDoItem(documento: Documento, item: Documento["itens"][number]): string[] {
-  const meio = documento.tipo === "pedido" ? [item.marca, item.oc, item.op, item.estoque] : [item.marca, item.oc, item.estoque];
-  return [item.item, item.codigo, item.produto, item.cfop ?? "", ...meio, item.unidade, item.quantidade, item.precoTabela, item.desconto, item.precoVenda, item.total];
+function celulasDoItem(
+  documento: Documento,
+  item: Documento["itens"][number],
+): string[] {
+  const meio =
+    documento.tipo === "pedido"
+      ? [item.marca, item.oc, item.op, item.estoque]
+      : [item.marca, item.oc, item.estoque];
+  return [
+    item.item,
+    item.codigo,
+    item.produto,
+    item.cfop ?? "",
+    ...meio,
+    item.unidade,
+    item.quantidade,
+    item.precoTabela,
+    item.desconto,
+    item.precoVenda,
+    item.total,
+  ];
 }
 
 // A cor da bolinha da etiqueta de status (os rótulos do campoStatus,
@@ -188,7 +271,8 @@ function celulasDoItem(documento: Documento, item: Documento["itens"][number]): 
 function corDoStatus(documento: Documento): string {
   if (documento.tipo !== "orcamento") return "tw:text-muted";
   if (documento.status === "Negado") return "tw:text-danger";
-  if (documento.status === "Vencido" || documento.status === "Cancelado") return "tw:text-atencao";
+  if (documento.status === "Vencido" || documento.status === "Cancelado")
+    return "tw:text-atencao";
   return "tw:text-accent";
 }
 
@@ -196,11 +280,18 @@ function corDoStatus(documento: Documento): string {
 function corDaAprovacao(aprovacao: string): string {
   if (aprovacao === "Aprovada") return "tw:text-success";
   if (aprovacao === "Negada") return "tw:text-danger";
-  if (aprovacao === "Exige aprovação" || aprovacao === "Aguardando") return "tw:text-atencao";
+  if (aprovacao === "Exige aprovação" || aprovacao === "Aguardando")
+    return "tw:text-atencao";
   return "tw:text-muted";
 }
 
-function Etiqueta({ cor, children }: { cor: string; children: React.ReactNode }) {
+function Etiqueta({
+  cor,
+  children,
+}: {
+  cor: string;
+  children: React.ReactNode;
+}) {
   return (
     <span className="tw:inline-flex tw:items-center tw:gap-1.5 tw:rounded-full tw:border tw:border-line tw:bg-paper tw:px-2 tw:py-0.5">
       <span aria-hidden className={cor}>
@@ -212,39 +303,120 @@ function Etiqueta({ cor, children }: { cor: string; children: React.ReactNode })
 }
 
 // Um campo do documento, em leitura: o mesmo rótulo e controle do formulário, sem editar.
-function Leitura({ rotulo, valor, span }: { rotulo: string; valor: string; span: string }) {
+function Leitura({
+  rotulo,
+  valor,
+  span,
+  vencida,
+}: {
+  rotulo: string;
+  valor: string;
+  span: string;
+  vencida?: boolean;
+}) {
   return (
     <Campo nome={rotulo} rotulo={rotulo} className={span}>
-      <Entrada readOnly value={valor} />
+      <Entrada
+        readOnly
+        value={valor}
+        className={vencida ? CLASSE_VENCIDA : undefined}
+        title={vencida ? rotulo + " vencida." : undefined}
+      />
     </Campo>
   );
+}
+
+const CLASSE_VENCIDA = "tw:font-medium tw:text-danger";
+
+// O documento ainda corre: o orçamento antes de virar pedido ou de vencer de vez, o pedido que
+// ainda se edita. Só nele a data passada (validade, vencimento da parcela) é um alerta.
+function emAberto(documento: Documento): boolean {
+  if (documento.tipo === "orcamento")
+    return ["Pendente", "Análise", "Aprovado"].includes(documento.status);
+  return documento.gravar?.permitido === true;
 }
 
 // O cabeçalho do documento, no arranjo largo da variante B: duas linhas de 12 colunas.
 function Cabecalho({ documento }: { documento: Documento }) {
   return (
     <div className="tw:grid tw:shrink-0 tw:grid-cols-12 tw:gap-x-3 tw:gap-y-2.5">
-      <Leitura rotulo="Cliente" valor={documento.cliente} span="tw:col-span-5" />
-      <Leitura rotulo="CNPJ/CPF" valor={documento.documentoCliente} span="tw:col-span-3" />
-      <Leitura rotulo="Lista de preço" valor={documento.listaPreco} span="tw:col-span-2" />
-      <Leitura rotulo="Vendedor" valor={documento.vendedor} span="tw:col-span-2" />
-      <Leitura rotulo="Emissão" valor={documento.emissao} span="tw:col-span-2" />
-      <Leitura rotulo="Validade" valor={documento.validade} span="tw:col-span-2" />
-      <Leitura rotulo="Ordem de compra" valor={documento.ordemCompra} span="tw:col-span-4" />
-      <Leitura rotulo="Prazo de entrega" valor={documento.prazoEntrega} span="tw:col-span-4" />
+      <Leitura
+        rotulo="Cliente"
+        valor={documento.cliente}
+        span="tw:col-span-5"
+      />
+      <Leitura
+        rotulo="CNPJ/CPF"
+        valor={documento.documentoCliente}
+        span="tw:col-span-3"
+      />
+      <Leitura
+        rotulo="Lista de preço"
+        valor={documento.listaPreco}
+        span="tw:col-span-2"
+      />
+      <Leitura
+        rotulo="Vendedor"
+        valor={documento.vendedor}
+        span="tw:col-span-2"
+      />
+      <Leitura
+        rotulo="Emissão"
+        valor={documento.emissao}
+        span="tw:col-span-2"
+      />
+      <Leitura
+        rotulo="Validade"
+        valor={documento.validade}
+        span="tw:col-span-2"
+        vencida={emAberto(documento) && dataVencida(documento.validade)}
+      />
+      <Leitura
+        rotulo="Ordem de compra"
+        valor={documento.ordemCompra}
+        span="tw:col-span-4"
+      />
+      <Leitura
+        rotulo="Prazo de entrega"
+        valor={documento.prazoEntrega}
+        span="tw:col-span-4"
+      />
     </div>
   );
 }
 
-type ItemRascunho = { id: string; produto: string; texto: string; quantidade: string; desconto: string; preco: string };
+type ItemRascunho = {
+  id: string;
+  produto: string;
+  texto: string;
+  quantidade: string;
+  desconto: string;
+  preco: string;
+};
 
-const ITEM_VAZIO: ItemRascunho = { id: "", produto: "", texto: "", quantidade: "", desconto: "", preco: "" };
+const ITEM_VAZIO: ItemRascunho = {
+  id: "",
+  produto: "",
+  texto: "",
+  quantidade: "",
+  desconto: "",
+  preco: "",
+};
 
 function totalDoItem(quantidade: string, preco: string): string {
   const q = Number(quantidade.replace(/\./g, "").replace(",", "."));
   const p = Number(preco.replace(/\./g, "").replace(",", "."));
-  if (!Number.isFinite(q) || !Number.isFinite(p) || quantidade === "" || preco === "") return "—";
-  return (Math.round(q * p * 100) / 100).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  if (
+    !Number.isFinite(q) ||
+    !Number.isFinite(p) ||
+    quantidade === "" ||
+    preco === ""
+  )
+    return "—";
+  return (Math.round(q * p * 100) / 100).toLocaleString("pt-BR", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  });
 }
 
 // A linha de inserir produto. Sem permissão de gravar, fica visível e desabilitada.
@@ -263,7 +435,9 @@ function EntradaDeItem({
   aoMudar: (item: ItemRascunho) => void;
   aoEnviar: () => void;
   produtoRef: React.RefObject<HTMLDivElement | null>;
-  aoBuscarProduto: (texto: string) => Promise<{ valor: string; rotulo: string }[]>;
+  aoBuscarProduto: (
+    texto: string,
+  ) => Promise<{ valor: string; rotulo: string }[]>;
 }) {
   if (!editavel) {
     return (
@@ -305,13 +479,21 @@ function EntradaDeItem({
             <Procura
               key={item.id + ":" + (item.produto || item.texto)}
               aoBuscar={aoBuscarProduto}
-              opcoes={item.texto === "" ? [] : [{ valor: item.produto || "atual", rotulo: item.texto }]}
+              opcoes={
+                item.texto === ""
+                  ? []
+                  : [{ valor: item.produto || "atual", rotulo: item.texto }]
+              }
               defaultValue={item.produto || (item.texto === "" ? "" : "atual")}
               placeholder="Código ou descrição"
               semResultado="Nada casou."
               aoMudar={(valor, rotulo) => {
                 if (valor === "" || valor === "atual") {
-                  aoMudar({ ...item, produto: "", texto: valor === "atual" ? item.texto : "" });
+                  aoMudar({
+                    ...item,
+                    produto: "",
+                    texto: valor === "atual" ? item.texto : "",
+                  });
                   return;
                 }
                 aoMudar({ ...item, produto: valor, texto: rotulo ?? "" });
@@ -320,13 +502,28 @@ function EntradaDeItem({
           </Campo>
         </div>
         <Campo nome="Quantidade" rotulo="Quantidade">
-          <Entrada value={item.quantidade} onChange={(evento) => aoMudar({ ...item, quantidade: evento.target.value })} />
+          <Entrada
+            value={item.quantidade}
+            onChange={(evento) =>
+              aoMudar({ ...item, quantidade: evento.target.value })
+            }
+          />
         </Campo>
         <Campo nome="Desc" rotulo="Desc. %">
-          <Entrada value={item.desconto} onChange={(evento) => aoMudar({ ...item, desconto: evento.target.value })} />
+          <Entrada
+            value={item.desconto}
+            onChange={(evento) =>
+              aoMudar({ ...item, desconto: evento.target.value })
+            }
+          />
         </Campo>
         <Campo nome="Preço venda" rotulo="Preço venda">
-          <Entrada value={item.preco} onChange={(evento) => aoMudar({ ...item, preco: evento.target.value })} />
+          <Entrada
+            value={item.preco}
+            onChange={(evento) =>
+              aoMudar({ ...item, preco: evento.target.value })
+            }
+          />
         </Campo>
         <Campo nome="Total do item" rotulo="Total">
           <Entrada readOnly value={totalDoItem(item.quantidade, item.preco)} />
@@ -338,10 +535,28 @@ function EntradaDeItem({
 }
 
 // Um grupo do resumo, com o título pequeno. A linha do tempo é a que cresce.
-function Secao({ titulo, children, className }: { titulo: string; children: React.ReactNode; className?: string }) {
+function Secao({
+  titulo,
+  acao,
+  children,
+  className,
+}: {
+  titulo: string;
+  acao?: React.ReactNode;
+  children: React.ReactNode;
+  className?: string;
+}) {
   return (
-    <section aria-label={titulo} className={cx("tw:flex tw:flex-col tw:gap-1.5", className)}>
-      <h3 className="tw:shrink-0 tw:text-cromado-rotulo tw:font-semibold tw:uppercase tw:tracking-wide tw:text-muted">{titulo}</h3>
+    <section
+      aria-label={titulo}
+      className={cx("tw:flex tw:flex-col tw:gap-1.5", className)}
+    >
+      <div className="tw:flex tw:shrink-0 tw:items-center tw:justify-between tw:gap-2">
+        <h3 className="tw:text-cromado-rotulo tw:font-semibold tw:uppercase tw:tracking-wide tw:text-muted">
+          {titulo}
+        </h3>
+        {acao}
+      </div>
       {children}
     </section>
   );
@@ -355,7 +570,9 @@ function Totais({ totais }: { totais: Documento["totais"] }) {
       <dd className="tw:tabular-nums">{valor || "—"}</dd>
     </div>
   );
-  const desconto = totais.descontoPercentual ? totais.desconto + " (" + totais.descontoPercentual + "%)" : totais.desconto;
+  const desconto = totais.descontoPercentual
+    ? totais.desconto + " (" + totais.descontoPercentual + "%)"
+    : totais.desconto;
   return (
     <dl className="tw:flex tw:flex-col tw:gap-1">
       {linha("Tabela", totais.tabela)}
@@ -371,31 +588,64 @@ function Totais({ totais }: { totais: Documento["totais"] }) {
   );
 }
 
-function comAtual(opcoes: { valor: string; rotulo: string }[], valor: string, rotulo: string): { valor: string; rotulo: string }[] {
-  if (valor === "" || rotulo === "" || opcoes.some((opcao) => opcao.valor === valor)) return opcoes;
+function comAtual(
+  opcoes: { valor: string; rotulo: string }[],
+  valor: string,
+  rotulo: string,
+): { valor: string; rotulo: string }[] {
+  if (
+    valor === "" ||
+    rotulo === "" ||
+    opcoes.some((opcao) => opcao.valor === valor)
+  )
+    return opcoes;
   return [{ valor, rotulo }, ...opcoes];
 }
 
 // O resumo fica à vista em qualquer seção. Não rola: a linha do tempo é que ocupa o que sobra.
-function Resumo({ documento, aoAbrir }: { documento: Documento; aoAbrir: (tipo: Tipo, id: string) => void }) {
+function Resumo({
+  documento,
+  aoAbrir,
+}: {
+  documento: Documento;
+  aoAbrir: (tipo: Tipo, id: string) => void;
+}) {
   const dentroDaAlcada = documento.aprovacao === "Não exige";
   const notaDaAlcada = documento.alcada !== "";
   const eventos = documento.historico;
+  const [historicoAberto, setHistoricoAberto] = React.useState(false);
   return (
     <aside
       aria-label="Resumo do documento"
       className="tw:flex tw:min-h-0 tw:w-75 tw:shrink-0 tw:flex-col tw:gap-4 tw:overflow-hidden tw:rounded-lg tw:border tw:border-line tw:bg-header tw:p-2.5"
     >
       <div className="tw:flex tw:shrink-0 tw:flex-wrap tw:items-center tw:gap-1.5">
-        <Etiqueta cor={corDoStatus(documento)}>{documento.status || "—"}</Etiqueta>
+        <Etiqueta cor={corDoStatus(documento)}>
+          {documento.status || "—"}
+        </Etiqueta>
         {documento.aprovacao !== "" && (
-          <Etiqueta cor={corDaAprovacao(documento.aprovacao)}>Aprovação: {documento.aprovacao}</Etiqueta>
+          <Etiqueta cor={corDaAprovacao(documento.aprovacao)}>
+            Aprovação: {documento.aprovacao}
+          </Etiqueta>
         )}
       </div>
       {(dentroDaAlcada || notaDaAlcada) && (
         <Secao titulo="Alçada" className="tw:shrink-0">
-          {dentroDaAlcada && <p className="tw:text-success">Dentro da Alçada.</p>}
-          {notaDaAlcada && <p className="tw:text-danger">{documento.alcada}</p>}
+          {dentroDaAlcada && (
+            <p className="tw:text-success">Dentro da Alçada.</p>
+          )}
+          {notaDaAlcada && (
+            <p
+              className={
+                "tw:whitespace-pre-line " +
+                (documento.aprovacao === ""
+                  ? "tw:text-danger"
+                  : corDaAprovacao(documento.aprovacao))
+              }
+            >
+              {documento.alcada}
+            </p>
+          )}
         </Secao>
       )}
       <Secao titulo="Totais" className="tw:shrink-0">
@@ -403,22 +653,69 @@ function Resumo({ documento, aoAbrir }: { documento: Documento; aoAbrir: (tipo: 
       </Secao>
       <Secao titulo="Documentos ligados" className="tw:shrink-0">
         {documento.vinculos.length === 0 ? (
-          <p className="tw:text-muted">{documento.tipo === "orcamento" ? "Nenhum Pedido gerado." : "Sem Orçamento de origem."}</p>
+          <p className="tw:text-muted">
+            {documento.tipo === "orcamento"
+              ? "Nenhum Pedido gerado."
+              : "Sem Orçamento de origem."}
+          </p>
         ) : (
           <div className="tw:flex tw:flex-col tw:items-start tw:gap-1">
             {documento.vinculos.map((vinculo) => (
-              <Botao key={vinculo.tipo + vinculo.id} onClick={() => aoAbrir(vinculo.tipo, vinculo.id)}>
+              <Botao
+                key={vinculo.tipo + vinculo.id}
+                onClick={() => aoAbrir(vinculo.tipo, vinculo.id)}
+              >
                 {vinculo.rotulo}
               </Botao>
             ))}
           </div>
         )}
       </Secao>
-      <Secao titulo="Histórico" className="tw:min-h-0 tw:flex-1">
+      <Secao
+        titulo="Histórico"
+        className="tw:min-h-0 tw:flex-1"
+        acao={
+          eventos.length > 0 && (
+            <Botao
+              variante="discreto"
+              aria-label="Ver o histórico inteiro"
+              title="Ver o histórico inteiro"
+              className="tw:h-6 tw:px-1"
+              onClick={() => setHistoricoAberto(true)}
+            >
+              <Icone nome="expandir" />
+            </Botao>
+          )
+        }
+      >
         <div className="tw:min-h-0 tw:flex-1 tw:overflow-auto">
-          {eventos.length === 0 ? <p className="tw:text-muted">Nada registrado ainda.</p> : <LinhaDoTempo eventos={eventos} />}
+          {eventos.length === 0 ? (
+            <p className="tw:text-muted">Nada registrado ainda.</p>
+          ) : (
+            <LinhaDoTempo eventos={eventos} />
+          )}
         </div>
       </Secao>
+      {historicoAberto && (
+        <Janela
+          aberta
+          acima
+          titulo={"Histórico do " + documento.titulo}
+          largura={560}
+          aoFechar={() => setHistoricoAberto(false)}
+          rodape={
+            <Botao autoFocus onClick={() => setHistoricoAberto(false)}>
+              Fechar
+            </Botao>
+          }
+        >
+          <LinhaDoTempo
+            eventos={eventos}
+            rotulo={"Histórico do " + documento.titulo}
+            grande
+          />
+        </Janela>
+      )}
     </aside>
   );
 }
@@ -437,23 +734,46 @@ function SecaoDeFrete({
   campos: Campos;
   aoCampos: (campos: Campos) => void;
   erros: Record<string, string>;
-  aoBuscarTransportadora: (texto: string) => Promise<{ valor: string; rotulo: string }[]>;
+  aoBuscarTransportadora: (
+    texto: string,
+  ) => Promise<{ valor: string; rotulo: string }[]>;
 }) {
   const freteAberto = editavel && freteEditavel(campos.fretePorConta);
-  const tipos = comAtual(documento.tiposTransporte ?? [], campos.tipoTransporteId, documento.tipoTransporte ?? "");
+  const tipos = comAtual(
+    documento.tiposTransporte ?? [],
+    campos.tipoTransporteId,
+    documento.tipoTransporte ?? "",
+  );
   return (
     <div className="tw:grid tw:min-w-0 tw:grid-cols-12 tw:gap-x-3 tw:gap-y-2.5">
       <div data-fx-campo="fretePorConta" className="tw:col-span-8">
-        <Campo nome="Frete por conta" rotulo="Por conta de quem" desabilitado={!editavel} erro={erros.fretePorConta}>
+        <Campo
+          nome="Frete por conta"
+          rotulo="Por conta de quem"
+          desabilitado={!editavel}
+          erro={erros.fretePorConta}
+        >
           <Escolha
-            key={documento.tipo + documento.id + ":" + (documento.fretePorConta ?? "")}
+            key={
+              documento.tipo +
+              documento.id +
+              ":" +
+              (documento.fretePorConta ?? "")
+            }
             disabled={!editavel}
             opcoes={FRETE}
             defaultValue={campos.fretePorConta}
             placeholder="Selecione"
             aoMudar={(valor) => {
               if (valor === "9") {
-                aoCampos({ ...campos, fretePorConta: "9", frete: "0,00", transportadoraId: "", transportadora: "", tipoTransporteId: "" });
+                aoCampos({
+                  ...campos,
+                  fretePorConta: "9",
+                  frete: "0,00",
+                  transportadoraId: "",
+                  transportadora: "",
+                  tipoTransporteId: "",
+                });
                 return;
               }
               aoCampos({ ...campos, fretePorConta: valor });
@@ -462,30 +782,74 @@ function SecaoDeFrete({
         </Campo>
       </div>
       <div data-fx-campo="frete" className="tw:col-span-4">
-        <Campo nome="Valor do frete" rotulo="Valor" desabilitado={!freteAberto} erro={erros.frete}>
+        <Campo
+          nome="Valor do frete"
+          rotulo="Valor"
+          desabilitado={!freteAberto}
+          erro={erros.frete}
+        >
           <Entrada
             numero
             disabled={!freteAberto}
             value={campos.frete}
-            onChange={(evento) => aoCampos({ ...campos, frete: evento.target.value })}
+            onChange={(evento) =>
+              aoCampos({ ...campos, frete: evento.target.value })
+            }
           />
         </Campo>
       </div>
-      <Campo nome="Transportadora" rotulo="Transportadora" desabilitado={!freteAberto} className="tw:col-span-6">
+      <Campo
+        nome="Transportadora"
+        rotulo="Transportadora"
+        desabilitado={!freteAberto}
+        className="tw:col-span-6"
+      >
         <Procura
-          key={documento.id + ":" + campos.fretePorConta + ":" + campos.transportadoraId}
+          key={
+            documento.id +
+            ":" +
+            campos.fretePorConta +
+            ":" +
+            campos.transportadoraId
+          }
           disabled={!freteAberto}
           aoBuscar={aoBuscarTransportadora}
-          opcoes={campos.transportadoraId === "" ? [] : [{ valor: campos.transportadoraId, rotulo: campos.transportadora }]}
+          opcoes={
+            campos.transportadoraId === ""
+              ? []
+              : [
+                  {
+                    valor: campos.transportadoraId,
+                    rotulo: campos.transportadora,
+                  },
+                ]
+          }
           defaultValue={campos.transportadoraId}
           placeholder="Nome da transportadora"
           semResultado="Nada casou."
-          aoMudar={(valor, rotulo) => aoCampos({ ...campos, transportadoraId: valor, transportadora: rotulo ?? "" })}
+          aoMudar={(valor, rotulo) =>
+            aoCampos({
+              ...campos,
+              transportadoraId: valor,
+              transportadora: rotulo ?? "",
+            })
+          }
         />
       </Campo>
-      <Campo nome="Tipo de transporte" rotulo="Tipo" desabilitado={!freteAberto} className="tw:col-span-6">
+      <Campo
+        nome="Tipo de transporte"
+        rotulo="Tipo"
+        desabilitado={!freteAberto}
+        className="tw:col-span-6"
+      >
         <Escolha
-          key={documento.id + ":" + campos.fretePorConta + ":" + campos.tipoTransporteId}
+          key={
+            documento.id +
+            ":" +
+            campos.fretePorConta +
+            ":" +
+            campos.tipoTransporteId
+          }
           disabled={!freteAberto}
           opcoes={tipos}
           defaultValue={campos.tipoTransporteId}
@@ -512,18 +876,32 @@ function SecaoDeParcelas({
   aoParcela?: (numero: string, campos: Record<string, string>) => void;
   previa?: PreviaDaCondicao;
 }) {
-  const portadores = comAtual(documento.portadores ?? [], campos.portadorId, documento.portador ?? "");
+  const portadores = comAtual(
+    documento.portadores ?? [],
+    campos.portadorId,
+    documento.portador ?? "",
+  );
   return (
     <div className="tw:flex tw:min-h-0 tw:min-w-0 tw:flex-1 tw:flex-col tw:gap-3">
       <div className="tw:grid tw:shrink-0 tw:grid-cols-12 tw:gap-x-3 tw:gap-y-2.5">
         {documento.condicoes.length === 0 ? (
-          <p className="tw:col-span-6 tw:text-muted">Não há condição para este valor.</p>
+          <p className="tw:col-span-6 tw:text-muted">
+            Não há condição para este valor.
+          </p>
         ) : (
-          <Campo nome="Condição de pagamento" rotulo="Condição de pagamento" desabilitado={!editavel} className="tw:col-span-6">
+          <Campo
+            nome="Condição de pagamento"
+            rotulo="Condição de pagamento"
+            desabilitado={!editavel}
+            className="tw:col-span-6"
+          >
             <Escolha
               key={campos.condicaoInicial}
               disabled={!editavel}
-              opcoes={documento.condicoes.map((condicao) => ({ valor: condicao, rotulo: condicao }))}
+              opcoes={documento.condicoes.map((condicao) => ({
+                valor: condicao,
+                rotulo: condicao,
+              }))}
               defaultValue={campos.condicao}
               placeholder="Escolha a condição"
               aoMudar={(valor) => aoCampos({ ...campos, condicao: valor })}
@@ -535,7 +913,11 @@ function SecaoDeParcelas({
           rotulo="Portador"
           className="tw:col-span-6"
           desabilitado={!editavel || documento.portadorSomenteLeitura === true}
-          descricao={documento.portadorSomenteLeitura ? "O portador do cliente não se troca nesta alçada." : undefined}
+          descricao={
+            documento.portadorSomenteLeitura
+              ? "O portador do cliente não se troca nesta alçada."
+              : undefined
+          }
         >
           <Escolha
             key={documento.id + ":" + (documento.portadorId ?? "")}
@@ -547,7 +929,11 @@ function SecaoDeParcelas({
           />
         </Campo>
       </div>
-      <GradeDeParcelas documento={documento} aoParcela={aoParcela} previa={previa} />
+      <GradeDeParcelas
+        documento={documento}
+        aoParcela={aoParcela}
+        previa={previa}
+      />
     </div>
   );
 }
@@ -555,8 +941,18 @@ function SecaoDeParcelas({
 // A soma das parcelas no rodapé: com juros da Empresa ela passa do total do documento.
 function somaDasParcelas(parcelas: { valor: string }[]): string | undefined {
   if (parcelas.length === 0) return undefined;
-  const centavos = parcelas.reduce((soma, parcela) => soma + Math.round(Number(parcela.valor.replace(/\./g, "").replace(",", ".")) * 100 || 0), 0);
-  return (centavos / 100).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const centavos = parcelas.reduce(
+    (soma, parcela) =>
+      soma +
+      Math.round(
+        Number(parcela.valor.replace(/\./g, "").replace(",", ".")) * 100 || 0,
+      ),
+    0,
+  );
+  return (centavos / 100).toLocaleString("pt-BR", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  });
 }
 
 type PreviaDaCondicao = { condicao: string; dados?: Previa; erro: string };
@@ -569,7 +965,19 @@ const COLUNAS_DA_PARCELA: ColunaDaGrade[] = [
 ];
 
 // O editor da célula: Enter ou sair do campo grava, Esc desiste. Só grava o que mudou.
-function EditorDaParcela({ valor, rotulo, numero, aoGravar, sair }: { valor: string; rotulo: string; numero?: boolean; aoGravar: (texto: string) => void; sair: () => void }) {
+function EditorDaParcela({
+  valor,
+  rotulo,
+  numero,
+  aoGravar,
+  sair,
+}: {
+  valor: string;
+  rotulo: string;
+  numero?: boolean;
+  aoGravar: (texto: string) => void;
+  sair: () => void;
+}) {
   const feito = React.useRef(false);
   const gravar = (texto: string) => {
     if (feito.current) return;
@@ -606,13 +1014,23 @@ function GradeDeParcelas({
   previa?: PreviaDaCondicao;
 }) {
   const emPrevia = previa !== undefined;
-  const parcelas = emPrevia ? (previa.dados?.parcelas ?? []) : documento.parcelas;
-  const prazoMedio = emPrevia ? (previa.dados?.prazoMedio ?? "") : documento.prazoMedio;
+  const parcelas = emPrevia
+    ? (previa.dados?.parcelas ?? [])
+    : documento.parcelas;
+  const prazoMedio = emPrevia
+    ? (previa.dados?.prazoMedio ?? "")
+    : documento.prazoMedio;
   const soValor = documento.parcelaSoValor === true;
-  const editor = (campo: "prazo" | "vencimento" | "valor", rotulo: string, numero: boolean): ColunaDaGrade["editor"] =>
+  const editor = (
+    campo: "prazo" | "vencimento" | "valor",
+    rotulo: string,
+    numero: boolean,
+  ): ColunaDaGrade["editor"] =>
     aoParcela && !emPrevia && (campo === "valor" || !soValor)
       ? (linha, sair) => {
-          const atual = documento.parcelas.find((parcela) => parcela.numero === linha.chave);
+          const atual = documento.parcelas.find(
+            (parcela) => parcela.numero === linha.chave,
+          );
           return (
             <EditorDaParcela
               valor={atual?.[campo] ?? ""}
@@ -628,49 +1046,101 @@ function GradeDeParcelas({
     coluna.id === "prazo"
       ? { ...coluna, editor: editor("prazo", "Prazo", true) }
       : coluna.id === "vencimento"
-        ? { ...coluna, editor: editor("vencimento", "Vencimento", false) }
+        ? {
+            ...coluna,
+            editor: editor("vencimento", "Vencimento", false),
+            vence: emAberto(documento),
+          }
         : coluna.id === "valor"
-          ? { ...coluna, editor: editor("valor", "Valor", true), total: somaDasParcelas(parcelas) }
+          ? {
+              ...coluna,
+              editor: editor("valor", "Valor", true),
+              total: somaDasParcelas(parcelas),
+            }
           : coluna,
   );
   let nota = "";
   if (emPrevia) {
-    nota = previa.erro !== "" ? previa.erro : previa.dados ? "Prévia da condição " + previa.condicao + ". Grave para aplicar." : "Calculando as parcelas…";
+    nota =
+      previa.erro !== ""
+        ? previa.erro
+        : previa.dados
+          ? "Prévia da condição " + previa.condicao + ". Grave para aplicar."
+          : "Calculando as parcelas…";
   } else if (aoParcela && parcelas.length > 0) {
-    nota = soValor ? "Enter no valor altera a parcela. Prazo e vencimento seguem a condição." : "Enter na célula altera prazo, vencimento ou valor.";
+    nota = soValor
+      ? "Enter no valor altera a parcela. Prazo e vencimento seguem a condição."
+      : "Enter na célula altera prazo, vencimento ou valor.";
   }
   return (
     <div className="tw:flex tw:min-h-0 tw:flex-1 tw:flex-col tw:gap-1">
       <Grade
         rotulo="Parcelas"
         colunas={colunas}
-        linhas={parcelas.map((parcela) => ({ chave: parcela.numero, celulas: [parcela.numero, parcela.prazo, parcela.vencimento, parcela.valor] }))}
+        linhas={parcelas.map((parcela) => ({
+          chave: parcela.numero,
+          celulas: [
+            parcela.numero,
+            parcela.prazo,
+            parcela.vencimento,
+            parcela.valor,
+          ],
+        }))}
         total={parcelas.length}
         ocupada={emPrevia && !previa.dados && previa.erro === ""}
-        vazio={<Vazio titulo={emPrevia ? "A condição não gera parcelas." : "Nenhuma parcela gravada."} />}
+        vazio={
+          <Vazio
+            titulo={
+              emPrevia
+                ? "A condição não gera parcelas."
+                : "Nenhuma parcela gravada."
+            }
+          />
+        }
       />
-      <div role="status" className="tw:flex tw:h-6 tw:shrink-0 tw:items-center tw:gap-3 tw:text-cromado-rotulo tw:text-muted">
-        <span className={cx(emPrevia && previa.erro !== "" && "tw:text-danger")}>{nota}</span>
-        {prazoMedio !== "" && <span className="tw:ms-auto">Prazo médio {prazoMedio} dias</span>}
+      <div
+        role="status"
+        className="tw:flex tw:h-6 tw:shrink-0 tw:items-center tw:gap-3 tw:text-cromado-rotulo tw:text-muted"
+      >
+        <span
+          className={cx(emPrevia && previa.erro !== "" && "tw:text-danger")}
+        >
+          {nota}
+        </span>
+        {prazoMedio !== "" && (
+          <span className="tw:ms-auto">Prazo médio {prazoMedio} dias</span>
+        )}
       </div>
     </div>
   );
 }
 
 // Ajuda da grade. Enter, Del e Ins só chegam aqui: o ouvinte está nesta seção.
-function AjudaDosItens({ quantidade, children }: { quantidade: number; children?: React.ReactNode }) {
+function AjudaDosItens({
+  quantidade,
+  atalhos = true,
+  children,
+}: {
+  quantidade: number;
+  atalhos?: boolean;
+  children?: React.ReactNode;
+}) {
   const conta = quantidade === 1 ? "1 item" : quantidade + " itens";
   return (
     <div className="tw:flex tw:h-6 tw:shrink-0 tw:items-center tw:gap-3 tw:text-cromado-rotulo tw:text-muted">
-      <span>
-        <Tecla atalho="Enter" /> altera a linha
-      </span>
-      <span>
-        <Tecla atalho="Del" /> remove
-      </span>
-      <span>
-        <Tecla atalho="Ins" /> novo item
-      </span>
+      {atalhos && (
+        <>
+          <span>
+            <Tecla atalho="Enter" /> altera a linha
+          </span>
+          <span>
+            <Tecla atalho="Del" /> remove
+          </span>
+          <span>
+            <Tecla atalho="Ins" /> novo item
+          </span>
+        </>
+      )}
       <span className="tw:ms-auto">{conta}</span>
       {children}
     </div>
@@ -696,13 +1166,23 @@ type Campos = {
   ordemCompra: string;
   prazoEntrega: string;
   observacao: string;
+  destino: string;
 };
 
 function condicaoAtual(documento: Documento): string {
   const junta = documento.parcelas.map((parcela) => parcela.prazo).join("/");
   if (documento.condicoes.includes(junta)) return junta;
-  if (documento.parcelas.length === 0 && documento.condicoes.some((condicao) => condicao.toLowerCase() === "a combinar")) {
-    return documento.condicoes.find((condicao) => condicao.toLowerCase() === "a combinar") ?? "";
+  if (
+    documento.parcelas.length === 0 &&
+    documento.condicoes.some(
+      (condicao) => condicao.toLowerCase() === "a combinar",
+    )
+  ) {
+    return (
+      documento.condicoes.find(
+        (condicao) => condicao.toLowerCase() === "a combinar",
+      ) ?? ""
+    );
   }
   return "";
 }
@@ -724,6 +1204,7 @@ function camposDe(documento: Documento): Campos {
     ordemCompra: documento.ordemCompra,
     prazoEntrega: documento.prazoEntrega,
     observacao: documento.observacao,
+    destino: documento.destino ?? "",
   };
 }
 
@@ -741,10 +1222,14 @@ const SECOES = [
 ] as const;
 
 function contagemDe(secao: string, erros: Record<string, string>): number {
-  return CAMPOS_COM_LUGAR.filter((campo) => SECAO_DO_CAMPO[campo] === secao && Boolean(erros[campo])).length;
+  return CAMPOS_COM_LUGAR.filter(
+    (campo) => SECAO_DO_CAMPO[campo] === secao && Boolean(erros[campo]),
+  ).length;
 }
 
-function primeiroErrado(erros: Record<string, string>): (typeof CAMPOS_COM_LUGAR)[number] | undefined {
+function primeiroErrado(
+  erros: Record<string, string>,
+): (typeof CAMPOS_COM_LUGAR)[number] | undefined {
   return CAMPOS_COM_LUGAR.find((campo) => Boolean(erros[campo]));
 }
 
@@ -755,7 +1240,11 @@ const FOCAVEL =
 function textoDo(resultado: Gravacao): string {
   if (resultado.ok) return "";
   const soltos = Object.entries(resultado.erros ?? {})
-    .filter(([campo, texto]) => Boolean(texto) && !CAMPOS_COM_LUGAR.includes(campo as (typeof CAMPOS_COM_LUGAR)[number]))
+    .filter(
+      ([campo, texto]) =>
+        Boolean(texto) &&
+        !CAMPOS_COM_LUGAR.includes(campo as (typeof CAMPOS_COM_LUGAR)[number]),
+    )
     .map(([, texto]) => texto);
   return [resultado.geral, ...soltos].filter(Boolean).join(" ");
 }
@@ -787,7 +1276,11 @@ function JanelaDoDocumento({
     queryFn: () => {
       if (!consultar) throw new Error("A tela não sabe consultar o servidor.");
       if (aberto.id === "") return consultar("novo", {}, Documento);
-      return consultar("documento", { tipo: aberto.tipo, id: aberto.id }, Documento);
+      return consultar(
+        "documento",
+        { tipo: aberto.tipo, id: aberto.id },
+        Documento,
+      );
     },
   });
   const dados = documento.data;
@@ -798,7 +1291,9 @@ function JanelaDoDocumento({
   const [campos, setCampos] = React.useState<Campos | null>(null);
   const [base, setBase] = React.useState("");
   // Os itens marcados na grade do orçamento, para Confirmar ou Tirar confirmação.
-  const [marcados, setMarcados] = React.useState<ReadonlySet<string>>(new Set());
+  const [marcados, setMarcados] = React.useState<ReadonlySet<string>>(
+    new Set(),
+  );
   const chaveDoc = dados ? dados.tipo + ":" + dados.id : "";
   if (dados && base !== chaveDoc) {
     setBase(chaveDoc);
@@ -806,30 +1301,65 @@ function JanelaDoDocumento({
     setMarcados(new Set());
   }
   // A condição escolhida e ainda não gravada: a aba Parcelas mostra a grade que ela daria.
-  const condicaoNova = campos && dados && dados.id !== "" && campos.condicao !== "" && campos.condicao !== campos.condicaoInicial ? campos.condicao : "";
+  const condicaoNova =
+    campos &&
+    dados &&
+    dados.id !== "" &&
+    campos.condicao !== "" &&
+    campos.condicao !== campos.condicaoInicial
+      ? campos.condicao
+      : "";
   const previa = useQuery({
     queryKey: [fonte.id, "parcelas", dados?.tipo, dados?.id, condicaoNova],
     enabled: condicaoNova !== "" && consultar !== undefined,
     queryFn: () => {
-      if (!consultar || !dados) throw new Error("A tela não sabe consultar o servidor.");
-      return consultar("parcelas", { tipo: dados.tipo, id: dados.id, condicao: condicaoNova }, Previa);
+      if (!consultar || !dados)
+        throw new Error("A tela não sabe consultar o servidor.");
+      return consultar(
+        "parcelas",
+        { tipo: dados.tipo, id: dados.id, condicao: condicaoNova },
+        Previa,
+      );
     },
   });
   const [item, setItem] = React.useState<ItemRascunho>(ITEM_VAZIO);
-  const [aviso, setAviso] = React.useState<{ tom: "erro" | "info"; texto: string }>({ tom: "erro", texto: "" });
+  const [aviso, setAviso] = React.useState<{
+    tom: "erro" | "info";
+    texto: string;
+  }>({ tom: "erro", texto: "" });
   const [erros, setErros] = React.useState<Record<string, string>>({});
   const [secao, setSecao] = React.useState<string>("itens");
-  const [foco, setFoco] = React.useState<{ id: string; vez: number } | null>(null);
+  const [foco, setFoco] = React.useState<{ id: string; vez: number } | null>(
+    null,
+  );
   const [anexos, setAnexos] = React.useState(false);
   const [enviando, setEnviando] = React.useState(false);
   // A pergunta toma o lugar do rodapé, como a de alteração não gravada da Janela.
-  const [pergunta, setPergunta] = React.useState<{ texto: string; sim: string; aoSim: () => void; aoNao?: () => void } | null>(null);
+  const [pergunta, setPergunta] = React.useState<{
+    texto: string;
+    sim: string;
+    aoSim: () => void;
+    aoNao?: () => void;
+  } | null>(null);
   const produtoRef = React.useRef<HTMLDivElement>(null);
-  const cabecalhoSujo = editavel && campos !== null && dados !== undefined && JSON.stringify(campos) !== JSON.stringify(camposDe(dados));
-  const itemSujo = editavelItens && (item.texto !== "" || item.quantidade !== "" || item.preco !== "" || item.id !== "");
+  const cabecalhoSujo =
+    editavel &&
+    campos !== null &&
+    dados !== undefined &&
+    JSON.stringify(campos) !== JSON.stringify(camposDe(dados));
+  const itemSujo =
+    editavelItens &&
+    (item.texto !== "" ||
+      item.quantidade !== "" ||
+      item.preco !== "" ||
+      item.id !== "");
   const suja = cabecalhoSujo || itemSujo;
 
-  async function comando(nome: string, dadosPost: Record<string, string>, chave = dados?.id ?? ""): Promise<string | null> {
+  async function comando(
+    nome: string,
+    dadosPost: Record<string, string>,
+    chave = dados?.id ?? "",
+  ): Promise<string | null> {
     if (!fonte.comando) {
       setAviso({ tom: "erro", texto: "A tela não sabe gravar." });
       return null;
@@ -850,6 +1380,28 @@ function JanelaDoDocumento({
         return null;
       }
       setErros({});
+      // Item novo, alterado ou removido muda os impostos; o gravar do cabeçalho também (cliente,
+      // destino, frete). O servidor recalcula os impostos dos itens, os totais e as parcelas.
+      if (
+        (nome === "gravar" ||
+          (nome === "item" && dadosPost.acao !== "confirmar")) &&
+        chave !== "" &&
+        (dadosPost.tipo === "orcamento" || dadosPost.tipo === "pedido")
+      ) {
+        const recalculo = await fonte
+          .comando("recalcular", chave, { tipo: dadosPost.tipo })
+          .catch(
+            (erro: unknown): Gravacao => ({
+              ok: false,
+              geral: mensagemDe(erro),
+            }),
+          );
+        if (!recalculo.ok)
+          setAviso({
+            tom: "erro",
+            texto: (texto ? texto + "\n\n" : "") + textoDo(recalculo),
+          });
+      }
       void guardado.invalidateQueries({ queryKey: GUARDADO.lista(fonte) });
       if (chave !== "") {
         const renovado = await documento.refetch();
@@ -869,9 +1421,15 @@ function JanelaDoDocumento({
 
   function mudarCampos(proximos: Campos) {
     setErros((atuais) => {
-      if (!campos || (proximos.fretePorConta === campos.fretePorConta && proximos.frete === campos.frete)) return atuais;
+      if (
+        !campos ||
+        (proximos.fretePorConta === campos.fretePorConta &&
+          proximos.frete === campos.frete)
+      )
+        return atuais;
       const seguintes = { ...atuais };
-      if (proximos.fretePorConta !== campos.fretePorConta) delete seguintes.fretePorConta;
+      if (proximos.fretePorConta !== campos.fretePorConta)
+        delete seguintes.fretePorConta;
       if (proximos.frete !== campos.frete) delete seguintes.frete;
       return seguintes;
     });
@@ -891,15 +1449,20 @@ function JanelaDoDocumento({
       transportadora: campos.transportadoraId,
       tipoTransporte: campos.tipoTransporteId,
       portador: campos.portadorId,
+      destino: campos.destino,
     };
-    if (campos.condicao !== campos.condicaoInicial) post.condicao = campos.condicao;
+    if (campos.condicao !== campos.condicaoInicial)
+      post.condicao = campos.condicao;
     if (dados.tipo === "orcamento") post.cliente = campos.clienteId;
     const chaveNova = await comando("gravar", post);
     if (chaveNova === null) return;
     if (dados.id === "" && chaveNova !== "") aoTrocar(chaveNova);
   }
 
+  // O servidor confere a alçada de novo contra o que foi aprovado (GerarPedido::gerar) e recusa
+  // com o motivo quando o orçamento saiu dela.
   async function gerarPedido() {
+    if (!dados || dados.tipo !== "orcamento") return;
     const id = await comando("gerar", {});
     if (id) aoAbrir("pedido", id);
   }
@@ -921,70 +1484,82 @@ function JanelaDoDocumento({
     await documento.refetch();
   }
 
-  // O caminho do botão Faturar do ven002 (content.php:606-750), pela ponte com o Hardness:
-  // alertas da NF-e, alçada, a pergunta, e o faturamento ou o pedido de análise. Liberado, o
-  // pedido vai direto para a Separação (comando separar), sem a etapa Imprimir.
-  async function liberar() {
-    if (!dados || dados.tipo !== "pedido") return;
+  // O caminho do botão Faturar do ven002 (content.php:606-750), no servidor (Liberacao.php):
+  // confere, pergunta, e libera direto para a Separação ou manda para a análise de crédito. Fora
+  // da alçada, oferece pedir aprovação.
+  async function liberar(confirmado = false) {
+    if (!dados || dados.tipo !== "pedido" || !fonte.comando) return;
     const id = dados.id;
+    const comandar = fonte.comando.bind(fonte);
     setAviso({ tom: "erro", texto: "" });
-    const nfe = await passo(() => conferirNFe(id));
-    if (!nfe) return;
-    if (!nfe.ok) {
-      setAviso({ tom: "erro", texto: nfe.texto });
-      setPergunta({ texto: "A NF-e tem alertas de validação. Continuar mesmo assim?", sim: "Continuar", aoSim: () => void conferirLiberacao(id) });
-      return;
-    }
-    await conferirLiberacao(id);
-  }
-
-  async function conferirLiberacao(id: string) {
-    const alcada = await passo(() => conferirAlcada(id));
-    if (!alcada) return;
-    if (alcada.tipo === "erro") {
-      setAviso({ tom: "erro", texto: alcada.texto });
-      return;
-    }
-    if (alcada.tipo === "analise") {
-      setPergunta({ texto: alcada.texto, sim: "Pedir liberação", aoSim: () => void analisar(id, alcada.codigo) });
-      return;
-    }
-    setPergunta({
-      texto: "Liberar o pedido " + id + " para a expedição?",
-      sim: "Liberar",
-      aoSim: () => void efetivar(id),
-      aoNao: () => void desistir(id).catch(() => undefined),
-    });
-  }
-
-  async function analisar(id: string, codigo: string) {
-    const resposta = await passo(() => pedirAnalise(id, codigo));
+    const resposta = await passo(() =>
+      comandar("liberar", id, confirmado ? { confirmado: "S" } : {}),
+    );
     if (!resposta) return;
-    setAviso({ tom: resposta.ok ? "info" : "erro", texto: resposta.texto });
+    if (resposta.ok) {
+      const renovado = await documento.refetch();
+      void guardado.invalidateQueries({ queryKey: GUARDADO.lista(fonte) });
+      setAviso({
+        tom: "info",
+        texto:
+          renovado.data?.status === "Financeiro"
+            ? "O cliente tem restrições de crédito: o pedido foi para a análise de crédito."
+            : "Pedido liberado e enviado para a separação.",
+      });
+      return;
+    }
+    if (resposta.confirmar) {
+      setPergunta({
+        texto: resposta.confirmar,
+        sim: "Liberar",
+        aoSim: () => void liberar(true),
+      });
+      return;
+    }
+    const alcada = resposta.erros?.alcada;
+    if (alcada) {
+      await atualizar();
+      setPergunta({
+        texto: alcada + "\n\nPedir aprovação?",
+        sim: "Pedir aprovação",
+        aoSim: () => void pedirAprovacao(id),
+      });
+      return;
+    }
+    setAviso({ tom: "erro", texto: textoDo(resposta) });
     await atualizar();
   }
 
-  async function efetivar(id: string) {
-    const faturado = await passo(() => faturar(id));
-    if (!faturado) return;
-    if (!faturado.ok) {
-      setAviso({ tom: "erro", texto: faturado.texto });
-      await atualizar();
-      return;
-    }
-    await separar(faturado.texto);
+  async function pedirAprovacao(id: string) {
+    if (!fonte.comando) return;
+    const comandar = fonte.comando.bind(fonte);
+    const resposta = await passo(() => comandar("pedirAnalise", id, {}));
+    if (!resposta) return;
+    setAviso(
+      resposta.ok
+        ? { tom: "info", texto: "Pedido enviado para a análise comercial." }
+        : { tom: "erro", texto: textoDo(resposta) },
+    );
+    await atualizar();
   }
 
   // Pedido em análise de crédito (Financeiro) fica como está: o comando só move quem está em Imprimir.
   async function separar(mensagem = "") {
-    const resposta = await passo(() => (fonte.comando ? fonte.comando("separar", dados?.id ?? "", {}) : Promise.reject(new Error("A tela não sabe gravar."))));
+    const resposta = await passo(() =>
+      fonte.comando
+        ? fonte.comando("separar", dados?.id ?? "", {})
+        : Promise.reject(new Error("A tela não sabe gravar.")),
+    );
     await atualizar();
     if (!resposta) return;
     if (!resposta.ok) {
       setAviso({ tom: "erro", texto: textoDo(resposta) });
       return;
     }
-    setAviso({ tom: "info", texto: mensagem !== "" ? mensagem : "Pedido enviado para a separação." });
+    setAviso({
+      tom: "info",
+      texto: mensagem !== "" ? mensagem : "Pedido enviado para a separação.",
+    });
   }
 
   async function enviarItem() {
@@ -1006,18 +1581,39 @@ function JanelaDoDocumento({
   async function confirmarItens(valor: "S" | "N") {
     if (!dados || dados.tipo !== "orcamento" || marcados.size === 0) return;
     const quantos = marcados.size;
-    const feito = await comando("item", { tipo: "orcamento", acao: "confirmar", itens: [...marcados].join(","), valor });
+    const feito = await comando("item", {
+      tipo: "orcamento",
+      acao: "confirmar",
+      itens: [...marcados].join(","),
+      valor,
+    });
     if (feito === null) return;
     setMarcados(new Set());
-    setAviso({ tom: "info", texto: (valor === "S" ? "Confirmado: " : "Confirmação tirada: ") + itens(quantos) + "." });
+    setAviso({
+      tom: "info",
+      texto:
+        (valor === "S" ? "Confirmado: " : "Confirmação tirada: ") +
+        itens(quantos) +
+        ".",
+    });
   }
 
   async function removerItem(id: string) {
     if (!dados || !editavelItens || id === "") return;
-    await comando("item", { tipo: dados.tipo, acao: "remover", item: id });
+    const removido = await comando("item", {
+      tipo: dados.tipo,
+      acao: "remover",
+      item: id,
+    });
+    // O formulário não fica alterando o item que saiu.
+    if (removido !== null)
+      setItem((atual) => (atual.id === id ? ITEM_VAZIO : atual));
   }
 
-  async function buscar(nome: string, texto: string): Promise<{ valor: string; rotulo: string }[]> {
+  async function buscar(
+    nome: string,
+    texto: string,
+  ): Promise<{ valor: string; rotulo: string }[]> {
     if (!consultar || texto.trim() === "") return [];
     try {
       const resposta = await consultar(nome, { q: texto }, Opcoes);
@@ -1027,7 +1623,11 @@ function JanelaDoDocumento({
     }
   }
 
-  const titulo = dados?.titulo ?? (aberto.id === "" ? "Novo orçamento" : (aberto.tipo === "pedido" ? "Pedido " : "Orçamento ") + aberto.id);
+  const titulo =
+    dados?.titulo ??
+    (aberto.id === ""
+      ? "Novo orçamento"
+      : (aberto.tipo === "pedido" ? "Pedido " : "Orçamento ") + aberto.id);
   const doServidor = dados?.arquivos !== undefined;
   return (
     <Janela
@@ -1040,7 +1640,9 @@ function JanelaDoDocumento({
       rodape={
         pergunta ? (
           <>
-            <span className="tw:mr-auto tw:font-medium tw:whitespace-pre-line tw:text-atencao">{pergunta.texto}</span>
+            <span className="tw:mr-auto tw:font-medium tw:whitespace-pre-line tw:text-atencao">
+              {pergunta.texto}
+            </span>
             <Botao
               onClick={() => {
                 pergunta.aoNao?.();
@@ -1062,43 +1664,83 @@ function JanelaDoDocumento({
             </Botao>
           </>
         ) : (
-        <>
-          <Botao className="tw:mr-auto" disabled={!doServidor} motivo={doServidor ? undefined : AINDA_NAO_GRAVA} onClick={() => setAnexos((atual) => !atual)}>
-            {"Anexos " + (dados?.anexos ?? 0)}
-          </Botao>
-          {dados?.aprovar && (
-            <Botao disabled={!dados.aprovar.permitido || enviando} motivo={enviando ? "Enviando…" : dados.aprovar.motivo} onClick={() => void comando("aprovar", { tipo: "orcamento" })}>
-              {enviando ? "Enviando…" : "Pedir aprovação"}
-            </Botao>
-          )}
-          {aberto.tipo === "orcamento" && (
+          <>
             <Botao
-              disabled={dados?.gerar?.permitido !== true || enviando}
-              motivo={enviando ? "Gerando o pedido…" : (dados?.gerar?.motivo ?? AINDA_NAO_GRAVA)}
-              onClick={() => void gerarPedido()}
+              className="tw:mr-auto"
+              disabled={!doServidor}
+              motivo={doServidor ? undefined : AINDA_NAO_GRAVA}
+              onClick={() => setAnexos((atual) => !atual)}
             >
-              {enviando ? "Gerando o pedido…" : "Gerar Pedido"}
+              {"Anexos " + (dados?.anexos ?? 0)}
             </Botao>
-          )}
-          {dados?.separar && (
-            <Botao disabled={!dados.separar.permitido || enviando || suja} motivo={suja ? "Grave as alterações antes." : dados.separar.motivo} onClick={() => void separar()}>
-              Enviar para separação
-            </Botao>
-          )}
-          {dados?.liberar && (
+            {dados?.aprovar && (
+              <Botao
+                disabled={!dados.aprovar.permitido || enviando}
+                motivo={enviando ? "Enviando…" : dados.aprovar.motivo}
+                onClick={() => void comando("aprovar", { tipo: "orcamento" })}
+              >
+                {enviando ? "Enviando…" : "Pedir aprovação"}
+              </Botao>
+            )}
+            {aberto.tipo === "orcamento" && dados?.somenteLeitura !== true && (
+              <Botao
+                disabled={dados?.gerar?.permitido !== true || enviando}
+                motivo={
+                  enviando
+                    ? "Gerando o pedido…"
+                    : (dados?.gerar?.motivo ?? AINDA_NAO_GRAVA)
+                }
+                onClick={() => void gerarPedido()}
+              >
+                {enviando ? "Gerando o pedido…" : "Gerar Pedido"}
+              </Botao>
+            )}
+            {dados?.separar && (
+              <Botao
+                disabled={!dados.separar.permitido || enviando || suja}
+                motivo={
+                  suja ? "Grave as alterações antes." : dados.separar.motivo
+                }
+                onClick={() => void separar()}
+              >
+                Enviar para separação
+              </Botao>
+            )}
+            {dados?.liberar && (
+              <Botao
+                disabled={!dados.liberar.permitido || enviando || suja}
+                motivo={
+                  enviando
+                    ? "Liberando…"
+                    : suja
+                      ? "Grave as alterações antes de liberar."
+                      : dados.liberar.motivo
+                }
+                onClick={() => void liberar()}
+              >
+                Liberar para Expedição
+              </Botao>
+            )}
             <Botao
-              disabled={!dados.liberar.permitido || enviando || suja}
-              motivo={enviando ? "Liberando…" : suja ? "Grave as alterações antes de liberar." : dados.liberar.motivo}
-              onClick={() => void liberar()}
+              onClick={aoFechar}
+              variante={dados?.somenteLeitura === true ? "primario" : undefined}
             >
-              Liberar para Expedição
+              Fechar
             </Botao>
-          )}
-          <Botao onClick={aoFechar}>Fechar</Botao>
-          <Botao variante="primario" atalho={ATALHOS.gravar} disabled={!editavel || enviando} motivo={enviando ? "Gravando…" : editavel ? undefined : motivoGravar} onClick={() => void gravar()}>
-            {enviando ? "Gravando…" : "Gravar"}
-          </Botao>
-        </>
+            {dados?.somenteLeitura !== true && (
+              <Botao
+                variante="primario"
+                atalho={ATALHOS.gravar}
+                disabled={!editavel || enviando}
+                motivo={
+                  enviando ? "Gravando…" : editavel ? undefined : motivoGravar
+                }
+                onClick={() => void gravar()}
+              >
+                {enviando ? "Gravando…" : "Gravar"}
+              </Botao>
+            )}
+          </>
         )
       }
     >
@@ -1140,7 +1782,9 @@ function JanelaDoDocumento({
           aoSecao={setSecao}
           foco={foco}
           anexos={anexos}
-          aoAnexo={(descricao, nome) => void comando("anexo", { tipo: dados.tipo, descricao, nome })}
+          aoAnexo={(descricao, nome) =>
+            void comando("anexo", { tipo: dados.tipo, descricao, nome })
+          }
           aoAbrirArquivo={async (id, tipo) => {
             if (!consultar) return;
             try {
@@ -1149,18 +1793,36 @@ function JanelaDoDocumento({
                 tipo === "cliente" ? { origem: "cliente", id } : { tipo, id },
                 z.object({ nome: z.string(), descricao: z.string() }),
               );
-              setAviso({ tom: "info", texto: arquivo.descricao + " (" + arquivo.nome + ")" });
+              setAviso({
+                tom: "info",
+                texto: arquivo.descricao + " (" + arquivo.nome + ")",
+              });
             } catch (erro) {
               setAviso({ tom: "erro", texto: mensagemDe(erro) });
             }
           }}
-          aoParcela={editavel ? (numero, campos) => void comando("parcela", { tipo: dados.tipo, numero, ...campos }) : undefined}
-          previa={condicaoNova === "" ? undefined : { condicao: condicaoNova, dados: previa.data, erro: previa.error ? mensagemDe(previa.error) : "" }}
+          aoParcela={
+            editavel
+              ? (numero, campos) =>
+                  void comando("parcela", {
+                    tipo: dados.tipo,
+                    numero,
+                    ...campos,
+                  })
+              : undefined
+          }
+          previa={
+            condicaoNova === ""
+              ? undefined
+              : {
+                  condicao: condicaoNova,
+                  dados: previa.data,
+                  erro: previa.error ? mensagemDe(previa.error) : "",
+                }
+          }
         />
       ) : (
-        <p role="status" className="tw:text-muted">
-          Carregando…
-        </p>
+        <Carregando />
       )}
     </Janela>
   );
@@ -1205,9 +1867,15 @@ function Corpo({
   campos: Campos;
   aoCampos: (campos: Campos) => void;
   erros: Record<string, string>;
-  aoBuscarCliente: (texto: string) => Promise<{ valor: string; rotulo: string }[]>;
-  aoBuscarProduto: (texto: string) => Promise<{ valor: string; rotulo: string }[]>;
-  aoBuscarTransportadora: (texto: string) => Promise<{ valor: string; rotulo: string }[]>;
+  aoBuscarCliente: (
+    texto: string,
+  ) => Promise<{ valor: string; rotulo: string }[]>;
+  aoBuscarProduto: (
+    texto: string,
+  ) => Promise<{ valor: string; rotulo: string }[]>;
+  aoBuscarTransportadora: (
+    texto: string,
+  ) => Promise<{ valor: string; rotulo: string }[]>;
   item: ItemRascunho;
   aoItem: (item: ItemRascunho) => void;
   aoEnviarItem: () => void;
@@ -1230,14 +1898,25 @@ function Corpo({
   const [novoAnexo, setNovoAnexo] = React.useState({ descricao: "", nome: "" });
   const raiz = React.useRef<HTMLDivElement>(null);
   // Só o orçamento gravado confirma itens; a linha confirmada fica verde.
-  const confirma = documento.tipo === "orcamento" && documento.id !== "" && documento.itens.length > 0;
+  const confirma =
+    documento.tipo === "orcamento" &&
+    documento.id !== "" &&
+    documento.itens.length > 0 &&
+    documento.somenteLeitura !== true;
   const confirmados = React.useMemo(
-    () => new Set(documento.itens.filter((linha) => linha.confirmado === true).map((linha) => linha.id)),
+    () =>
+      new Set(
+        documento.itens
+          .filter((linha) => linha.confirmado === true)
+          .map((linha) => linha.id),
+      ),
     [documento.itens],
   );
   React.useEffect(() => {
     if (!foco) return;
-    const campo = raiz.current?.querySelector("[data-fx-campo='" + CSS.escape(foco.id) + "']");
+    const campo = raiz.current?.querySelector(
+      "[data-fx-campo='" + CSS.escape(foco.id) + "']",
+    );
     campo?.querySelector<HTMLElement>(FOCAVEL)?.focus();
   }, [foco]);
   return (
@@ -1252,7 +1931,10 @@ function Corpo({
         </Aviso>
       )}
       {anexos && (
-        <section aria-label="Anexos" className="tw:flex tw:shrink-0 tw:flex-col tw:gap-2 tw:rounded-md tw:border tw:border-line tw:p-2">
+        <section
+          aria-label="Anexos"
+          className="tw:flex tw:shrink-0 tw:flex-col tw:gap-2 tw:rounded-md tw:border tw:border-line tw:p-2"
+        >
           {(documento.arquivos ?? []).length === 0 ? (
             <p className="tw:text-muted">Nenhum anexo.</p>
           ) : (
@@ -1262,11 +1944,19 @@ function Corpo({
                   <button
                     type="button"
                     className="tw:text-left"
-                    onClick={() => aoAbrirArquivo(arquivo.id, arquivo.somenteLeitura ? "cliente" : documento.tipo)}
+                    onClick={() =>
+                      aoAbrirArquivo(
+                        arquivo.id,
+                        arquivo.somenteLeitura ? "cliente" : documento.tipo,
+                      )
+                    }
                   >
                     {arquivo.descricao || arquivo.nome}
                     {arquivo.somenteLeitura ? " (cliente)" : ""}
-                    <span className="tw:text-muted"> · {arquivo.quem} · {arquivo.quando}</span>
+                    <span className="tw:text-muted">
+                      {" "}
+                      · {arquivo.quem} · {arquivo.quando}
+                    </span>
                   </button>
                 </li>
               ))}
@@ -1282,10 +1972,23 @@ function Corpo({
               }}
             >
               <Campo nome="Descrição do anexo" rotulo="Descrição">
-                <Entrada value={novoAnexo.descricao} onChange={(evento) => setNovoAnexo({ ...novoAnexo, descricao: evento.target.value })} />
+                <Entrada
+                  value={novoAnexo.descricao}
+                  onChange={(evento) =>
+                    setNovoAnexo({
+                      ...novoAnexo,
+                      descricao: evento.target.value,
+                    })
+                  }
+                />
               </Campo>
               <Campo nome="Arquivo" rotulo="Arquivo">
-                <Entrada value={novoAnexo.nome} onChange={(evento) => setNovoAnexo({ ...novoAnexo, nome: evento.target.value })} />
+                <Entrada
+                  value={novoAnexo.nome}
+                  onChange={(evento) =>
+                    setNovoAnexo({ ...novoAnexo, nome: evento.target.value })
+                  }
+                />
               </Campo>
               <Botao type="submit">Incluir anexo</Botao>
             </form>
@@ -1293,11 +1996,19 @@ function Corpo({
         </section>
       )}
       <div className="tw:flex tw:min-h-0 tw:min-w-0 tw:flex-1 tw:gap-3">
-        <GrupoDeAbas valor={secao} aoMudar={aoSecao} className="tw:flex tw:min-h-0 tw:min-w-0 tw:flex-1 tw:flex-col">
+        <GrupoDeAbas
+          valor={secao}
+          aoMudar={aoSecao}
+          className="tw:flex tw:min-h-0 tw:min-w-0 tw:flex-1 tw:flex-col"
+        >
           <ListaDeAbas
             rotulo="Seções do documento"
             className="tw:border-b tw:border-line"
-            abas={SECOES.map((daSecao) => ({ id: daSecao.id, rotulo: daSecao.rotulo, erros: contagemDe(daSecao.id, erros) }))}
+            abas={SECOES.map((daSecao) => ({
+              id: daSecao.id,
+              rotulo: daSecao.rotulo,
+              erros: contagemDe(daSecao.id, erros),
+            }))}
           />
           <PainelDeAba
             id="itens"
@@ -1312,7 +2023,11 @@ function Corpo({
                   evento.preventDefault();
                   produtoRef.current?.querySelector("input")?.focus();
                 }
-                if (evento.key === "Delete" && evento.target instanceof HTMLElement && evento.target.closest("table")) {
+                if (
+                  evento.key === "Delete" &&
+                  evento.target instanceof HTMLElement &&
+                  evento.target.closest("table")
+                ) {
                   const id = chaveDaLinha(evento.target);
                   if (id !== "") {
                     evento.preventDefault();
@@ -1322,26 +2037,40 @@ function Corpo({
               }}
             >
               {editavel ? (
-                <CabecalhoEditavel documento={documento} campos={campos} aoMudar={aoCampos} aoBuscarCliente={aoBuscarCliente} />
+                <CabecalhoEditavel
+                  documento={documento}
+                  campos={campos}
+                  aoMudar={aoCampos}
+                  aoBuscarCliente={aoBuscarCliente}
+                />
               ) : (
                 <Cabecalho documento={documento} />
               )}
-              <Campo nome="Observação" rotulo="Observação" desabilitado={!editavel} className="tw:shrink-0">
+              <Campo
+                nome="Observação"
+                rotulo="Observação"
+                desabilitado={!editavel}
+                className="tw:shrink-0"
+              >
                 <AreaDeTexto
                   disabled={!editavel}
                   value={campos.observacao}
-                  onChange={(evento) => aoCampos({ ...campos, observacao: evento.target.value })}
+                  onChange={(evento) =>
+                    aoCampos({ ...campos, observacao: evento.target.value })
+                  }
                 />
               </Campo>
-              <EntradaDeItem
-                editavel={editavelItens}
-                motivo={motivo}
-                item={item}
-                aoMudar={aoItem}
-                aoEnviar={aoEnviarItem}
-                produtoRef={produtoRef}
-                aoBuscarProduto={aoBuscarProduto}
-              />
+              {documento.somenteLeitura !== true && (
+                <EntradaDeItem
+                  editavel={editavelItens}
+                  motivo={motivo}
+                  item={item}
+                  aoMudar={aoItem}
+                  aoEnviar={aoEnviarItem}
+                  produtoRef={produtoRef}
+                  aoBuscarProduto={aoBuscarProduto}
+                />
+              )}
               <div className="tw:flex tw:min-h-0 tw:flex-1 tw:flex-col tw:gap-1">
                 <Grade
                   rotulo="Itens"
@@ -1354,7 +2083,9 @@ function Corpo({
                   aoAbrir={
                     editavelItens
                       ? (linha) => {
-                          const achado = documento.itens.find((atual) => atual.id === linha.chave);
+                          const achado = documento.itens.find(
+                            (atual) => atual.id === linha.chave,
+                          );
                           if (!achado) return;
                           aoItem({
                             id: achado.id,
@@ -1372,13 +2103,25 @@ function Corpo({
                   destacadas={confirmados}
                   vazio={<Vazio titulo="Nenhum item" />}
                 />
-                <AjudaDosItens quantidade={documento.itens.length}>
+                <AjudaDosItens
+                  quantidade={documento.itens.length}
+                  atalhos={documento.somenteLeitura !== true}
+                >
                   {confirma && (
                     <>
-                      <span className="tw:text-success">{confirmados.size + " de " + documento.itens.length + " confirmados"}</span>
+                      <span className="tw:text-success">
+                        {confirmados.size +
+                          " de " +
+                          documento.itens.length +
+                          " confirmados"}
+                      </span>
                       <Botao
                         disabled={marcados.size === 0 || enviando}
-                        motivo={marcados.size === 0 ? "Marque os itens na grade." : undefined}
+                        motivo={
+                          marcados.size === 0
+                            ? "Marque os itens na grade."
+                            : undefined
+                        }
                         onClick={() => aoConfirmar("N")}
                       >
                         Tirar confirmação
@@ -1386,10 +2129,16 @@ function Corpo({
                       <Botao
                         variante="primario"
                         disabled={marcados.size === 0 || enviando}
-                        motivo={marcados.size === 0 ? "Marque os itens na grade." : undefined}
+                        motivo={
+                          marcados.size === 0
+                            ? "Marque os itens na grade."
+                            : undefined
+                        }
                         onClick={() => aoConfirmar("S")}
                       >
-                        {marcados.size === 0 ? "Confirmar itens" : "Confirmar " + itens(marcados.size)}
+                        {marcados.size === 0
+                          ? "Confirmar itens"
+                          : "Confirmar " + itens(marcados.size)}
                       </Botao>
                     </>
                   )}
@@ -1397,7 +2146,11 @@ function Corpo({
               </div>
             </div>
           </PainelDeAba>
-          <PainelDeAba id="frete" manterMontada className="tw:min-h-0 tw:flex-1 tw:overflow-auto tw:pt-3">
+          <PainelDeAba
+            id="frete"
+            manterMontada
+            className="tw:min-h-0 tw:flex-1 tw:overflow-auto tw:pt-3"
+          >
             <SecaoDeFrete
               documento={documento}
               editavel={editavel}
@@ -1407,8 +2160,19 @@ function Corpo({
               aoBuscarTransportadora={aoBuscarTransportadora}
             />
           </PainelDeAba>
-          <PainelDeAba id="parcelas" manterMontada className="tw:flex tw:min-h-0 tw:flex-1 tw:flex-col tw:pt-3">
-            <SecaoDeParcelas documento={documento} editavel={editavel} campos={campos} aoCampos={aoCampos} aoParcela={aoParcela} previa={previa} />
+          <PainelDeAba
+            id="parcelas"
+            manterMontada
+            className="tw:flex tw:min-h-0 tw:flex-1 tw:flex-col tw:pt-3"
+          >
+            <SecaoDeParcelas
+              documento={documento}
+              editavel={editavel}
+              campos={campos}
+              aoCampos={aoCampos}
+              aoParcela={aoParcela}
+              previa={previa}
+            />
           </PainelDeAba>
         </GrupoDeAbas>
         <Resumo documento={documento} aoAbrir={aoAbrir} />
@@ -1426,51 +2190,136 @@ function CabecalhoEditavel({
   documento: Documento;
   campos: Campos;
   aoMudar: (campos: Campos) => void;
-  aoBuscarCliente: (texto: string) => Promise<{ valor: string; rotulo: string }[]>;
+  aoBuscarCliente: (
+    texto: string,
+  ) => Promise<{ valor: string; rotulo: string }[]>;
 }) {
   const pedido = documento.tipo === "pedido";
   return (
     <div className="tw:grid tw:shrink-0 tw:grid-cols-12 tw:gap-x-3 tw:gap-y-2.5">
       {pedido ? (
-        <Leitura rotulo="Cliente" valor={documento.cliente} span="tw:col-span-5" />
+        <Leitura
+          rotulo="Cliente"
+          valor={documento.cliente}
+          span="tw:col-span-5"
+        />
       ) : (
         <Campo nome="Cliente" rotulo="Cliente" className="tw:col-span-5">
           <Procura
             key={documento.id + ":" + campos.clienteId}
             aoBuscar={aoBuscarCliente}
-            opcoes={campos.clienteId === "" ? [] : [{ valor: campos.clienteId, rotulo: campos.cliente }]}
+            opcoes={
+              campos.clienteId === ""
+                ? []
+                : [{ valor: campos.clienteId, rotulo: campos.cliente }]
+            }
             defaultValue={campos.clienteId}
             placeholder="Nome do cliente"
             semResultado="Nada casou."
-            aoMudar={(valor, rotulo) => aoMudar({ ...campos, clienteId: valor, cliente: rotulo ?? "" })}
+            aoMudar={(valor, rotulo) =>
+              aoMudar({ ...campos, clienteId: valor, cliente: rotulo ?? "" })
+            }
           />
         </Campo>
       )}
-      <Leitura rotulo="CNPJ/CPF" valor={documento.documentoCliente} span="tw:col-span-3" />
-      <Leitura rotulo="Lista de preço" valor={documento.listaPreco} span="tw:col-span-2" />
-      <Leitura rotulo="Vendedor" valor={documento.vendedor} span="tw:col-span-2" />
-      <Leitura rotulo="Emissão" valor={documento.emissao} span="tw:col-span-2" />
+      <Leitura
+        rotulo="CNPJ/CPF"
+        valor={documento.documentoCliente}
+        span="tw:col-span-3"
+      />
+      <Leitura
+        rotulo="Lista de preço"
+        valor={documento.listaPreco}
+        span="tw:col-span-2"
+      />
+      <Leitura
+        rotulo="Vendedor"
+        valor={documento.vendedor}
+        span="tw:col-span-2"
+      />
+      <Leitura
+        rotulo="Emissão"
+        valor={documento.emissao}
+        span="tw:col-span-2"
+      />
       <Campo nome="Validade" rotulo="Validade" className="tw:col-span-2">
-        <Entrada value={campos.validade} onChange={(evento) => aoMudar({ ...campos, validade: evento.target.value })} />
+        <Entrada
+          value={campos.validade}
+          className={
+            emAberto(documento) && dataVencida(campos.validade)
+              ? CLASSE_VENCIDA
+              : undefined
+          }
+          title={
+            emAberto(documento) && dataVencida(campos.validade)
+              ? "Validade vencida."
+              : undefined
+          }
+          onChange={(evento) =>
+            aoMudar({ ...campos, validade: evento.target.value })
+          }
+        />
       </Campo>
-      <Campo nome="Ordem de compra" rotulo="Ordem de compra" className="tw:col-span-4">
-        <Entrada value={campos.ordemCompra} onChange={(evento) => aoMudar({ ...campos, ordemCompra: evento.target.value })} />
+      <Campo nome="Destino" rotulo="Destino" className="tw:col-span-3">
+        <Escolha
+          key={documento.tipo + documento.id + ":" + (documento.destino ?? "")}
+          opcoes={documento.destinos ?? []}
+          defaultValue={campos.destino}
+          placeholder="Padrão do cliente"
+          aoMudar={(valor) => aoMudar({ ...campos, destino: valor })}
+        />
       </Campo>
-      <Campo nome="Prazo de entrega" rotulo="Prazo de entrega" className="tw:col-span-4">
-        <Entrada value={campos.prazoEntrega} onChange={(evento) => aoMudar({ ...campos, prazoEntrega: evento.target.value })} />
+      <Campo
+        nome="Ordem de compra"
+        rotulo="Ordem de compra"
+        className="tw:col-span-3"
+      >
+        <Entrada
+          value={campos.ordemCompra}
+          onChange={(evento) =>
+            aoMudar({ ...campos, ordemCompra: evento.target.value })
+          }
+        />
+      </Campo>
+      <Campo
+        nome="Prazo de entrega"
+        rotulo="Prazo de entrega"
+        className="tw:col-span-2"
+      >
+        {/* No pedido a coluna é data (T005_Prazo_Entrega); no orçamento, texto livre. */}
+        <Entrada
+          value={campos.prazoEntrega}
+          mascara={documento.tipo === "pedido" ? "data" : undefined}
+          onChange={(evento) =>
+            aoMudar({ ...campos, prazoEntrega: evento.target.value })
+          }
+        />
       </Campo>
     </div>
   );
 }
 
-export default function JanelaDoCrm({ fonte, chave, aba, aoFechar }: PropsDaJanelaLivre) {
+export default function JanelaDoCrm({
+  fonte,
+  chave,
+  aba,
+  aoFechar,
+}: PropsDaJanelaLivre) {
   // A pilha de documentos: a linha da lista abre o primeiro, e cada vínculo empilha outro.
-  const [pilha, setPilha] = React.useState<Aberto[]>([{ tipo: aba === "pedidos" ? "pedido" : "orcamento", id: chave }]);
+  const [pilha, setPilha] = React.useState<Aberto[]>([
+    { tipo: aba === "pedidos" ? "pedido" : "orcamento", id: chave },
+  ]);
 
+  // O documento que já está na pilha não abre de novo: as janelas acima dele fecham e ele volta
+  // à frente. Sem isso, orçamento → pedido → orçamento → pedido empilhava janelas sem fim.
   function abrir(tipo: Tipo, id: string) {
     setPilha((atual) => {
-      const topo = atual[atual.length - 1];
-      return topo?.tipo === tipo && topo.id === id ? atual : [...atual, { tipo, id }];
+      const aberto = atual.findIndex(
+        (item) => item.tipo === tipo && item.id === id,
+      );
+      return aberto >= 0
+        ? atual.slice(0, aberto + 1)
+        : [...atual, { tipo, id }];
     });
   }
 
@@ -1481,11 +2330,30 @@ export default function JanelaDoCrm({ fonte, chave, aba, aoFechar }: PropsDaJane
           key={indice + ":" + aberto.tipo + ":" + aberto.id}
           aberto={aberto}
           fonte={fonte}
-          aoFechar={indice === 0 ? aoFechar : () => setPilha((atual) => atual.slice(0, indice))}
+          aoFechar={
+            indice === 0
+              ? aoFechar
+              : () => setPilha((atual) => atual.slice(0, indice))
+          }
           aoAbrir={abrir}
-          aoTrocar={(id) => setPilha((atual) => atual.map((item, i) => (i === indice ? { ...item, id } : item)))}
+          aoTrocar={(id) =>
+            setPilha((atual) =>
+              atual.map((item, i) => (i === indice ? { ...item, id } : item)),
+            )
+          }
         />
       ))}
     </>
   );
+}
+
+// As análises (ven/analiseorcamento e ven/analisepedido) abrem o documento nesta mesma janela,
+// pela rota delas, que responde só a leitura (somenteLeitura). A aba diz o tipo da linha. Ficam
+// aqui, e não num arquivo à parte, para o código do C.R.M. seguir num pedaço só.
+export function JanelaDaAnaliseDeOrcamento(props: PropsDaJanelaLivre) {
+  return <JanelaDoCrm {...props} aba="" />;
+}
+
+export function JanelaDaAnaliseDePedido(props: PropsDaJanelaLivre) {
+  return <JanelaDoCrm {...props} aba="pedidos" />;
 }

@@ -81,21 +81,32 @@ function lerGrupos(lista: unknown[]): Grupo[] {
   return proximos;
 }
 
-/** Busca o menu da rota. Sem resposta, o chrome segue com a lista vazia. */
+/**
+ * Busca o menu da rota. Sem resposta, o chrome segue com o menu que tinha e a sidebar oferece
+ * tentar de novo; a conexão que volta pede de novo sozinha.
+ */
 export async function carregarMenu(): Promise<void> {
+  let resposta: Response | null = null;
   try {
-    const resposta = await fetch("/fx/menu", {
+    resposta = await fetch("/fx/menu", {
       credentials: "same-origin",
       headers: { Accept: "application/json" },
     });
-    if (resposta.ok) {
+  } catch (erro) {
+    // O fetch rejeita com TypeError quando a rede não responde.
+    if ((erro as { name?: unknown } | null)?.name === "TypeError") window.dispatchEvent(new Event("fx:sem-resposta"));
+  }
+  let falhou = !resposta?.ok;
+  if (resposta?.ok) {
+    try {
       const json = (await resposta.json()) as { grupos?: unknown };
       grupos = lerGrupos(Array.isArray(json.grupos) ? json.grupos : []);
+    } catch {
+      falhou = true;
     }
-  } catch {
-    // A rota falhou. O chrome continua, e o menu fica como estava.
   }
   estado.menuPronto = true;
+  estado.menuFalhou = falhou;
   mudou();
 }
 
