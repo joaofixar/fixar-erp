@@ -17,7 +17,7 @@ return array(
     array('grupo' => 'Cadastros', 'nome' => 'Transportadoras', 'c029' => 2, 'tela' => 'cad/transportadoras'),
     array('grupo' => 'Cadastros', 'nome' => 'Representantes', 'c029' => 3, 'tela' => 'cad/representantes'),
     array('grupo' => 'Cadastros', 'nome' => 'Agenda de Contatos', 'c029' => 4, 'tela' => 'cad/agenda'),
-    array('grupo' => 'Cadastros', 'nome' => 'Produtos', 'c029' => 5, 'atalho' => 'F3', 'tela' => 'cad/produtos'),
+    array('grupo' => 'Cadastros', 'nome' => 'Produtos', 'c029' => 5, 'foraDoVendedor' => true, 'atalho' => 'F3', 'tela' => 'cad/produtos'),
     array('grupo' => 'Cadastros', 'nome' => 'Bancos/Caixas', 'c029' => 8, 'tela' => 'cad/bancos'),
     array('grupo' => 'Cadastros', 'nome' => 'Centro de Custos', 'c029' => 9, 'tela' => 'cad/cad015'),
     array('grupo' => 'Cadastros', 'nome' => 'Funcionários', 'c029' => 10, 'tela' => 'cad/funcionarios'),
