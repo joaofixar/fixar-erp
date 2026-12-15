@@ -68,3 +68,22 @@ export function Icone({ nome, rotulo, className }: Props) {
     />
   );
 }
+
+// O ícone do comando da tela pelo nome ou pelo rótulo (Baixar, Estornar, Cancelar…). Sem par, sem ícone.
+export function iconeDoComando(nome: string, rotulo: string): NomeDoIcone | undefined {
+  const texto = (nome + " " + rotulo).toLowerCase();
+  if (/baix|receb|pag(ar|o)\b/.test(texto)) return "baixa";
+  if (/estorn|devolv/.test(texto)) return "estorno";
+  if (/cancel|negar|n[aã]o liberar/.test(texto)) return "cancelar";
+  if (/exclu|remov|inativ/.test(texto)) return "excluir";
+  if (/renegoc|duplic|copi/.test(texto)) return "copiar";
+  if (/imprim|pdf/.test(texto)) return "imprimir";
+  if (/aprov|liber|confer|separ/.test(texto)) return "confirmar";
+  if (/inclu|novo|lan[cç]/.test(texto)) return "incluir";
+  if (/alter|edit|defin/.test(texto)) return "editar";
+  if (/arquivo|gerar|export/.test(texto)) return "documento";
+  if (/^\s*fechar\b/.test(texto.trim())) return "fechar";
+  if (/gravar/.test(texto)) return "gravar";
+  if (/atualiz/.test(texto)) return "atualizar";
+  return undefined;
+}

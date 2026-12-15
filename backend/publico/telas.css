@@ -195,6 +195,9 @@
   .tw\:z-100000 {
     z-index: 100000;
   }
+  .tw\:order-first {
+    order: -9999;
+  }
   .tw\:col-span-1 {
     grid-column: span 1 / span 1;
   }

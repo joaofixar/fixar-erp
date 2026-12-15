@@ -10,7 +10,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@ui-sdk/react/tooltip";
 import * as React from "react";
 import { useAtalho } from "../atalhos";
 import { cx } from "../classes";
-import { Icone, type NomeDoIcone } from "../icones";
+import { Icone, iconeDoComando, type NomeDoIcone } from "../icones";
 import { Tecla } from "./Tecla";
 
 // comando e comandoPrimario: o botão da barra de comandos do modelo F (ADR 0052), plano, com
@@ -35,6 +35,18 @@ const VARIANTES: Record<VarianteDoBotao, string> = {
   comandoPerigo: "tw:h-7 tw:rounded-sm tw:border-transparent tw:px-2 tw:text-danger tw:hover:bg-danger-soft tw:focus-visible:border-danger",
 };
 
+// Dentro da barra de comandos (a aba da bancada, ADR 0054), o botão vira comando: plano, com o
+// ícone pelo rótulo. Quem já pede a variante de comando fica como pediu.
+const NaBarra = React.createContext(false);
+export const NaBarraDeComandos = NaBarra.Provider;
+
+const NA_BARRA: Partial<Record<VarianteDoBotao, VarianteDoBotao>> = {
+  primario: "comandoPrimario",
+  padrao: "comando",
+  discreto: "comando",
+  perigo: "comandoPerigo",
+};
+
 /** As classes do botão, para a parte de um componente que já é o botão (o Close de um diálogo). */
 export function classesDoBotao(variante: VarianteDoBotao = "padrao"): string {
   return cx(BASE, VARIANTES[variante]);
@@ -53,7 +65,10 @@ type Props = Omit<React.ComponentProps<typeof Button>, "className" | "children">
   children: React.ReactNode;
 };
 
-export function Botao({ variante = "padrao", icone, atalho, motivo, className, children, disabled, ...resto }: Props) {
+export function Botao({ variante: pedida = "padrao", icone: proprio, atalho, motivo, className, children, disabled, ...resto }: Props) {
+  const naBarra = React.useContext(NaBarra);
+  const variante = naBarra ? (NA_BARRA[pedida] ?? pedida) : pedida;
+  const icone = proprio ?? (naBarra && typeof children === "string" ? iconeDoComando("", children) : undefined);
   const botao = React.useRef<HTMLButtonElement>(null);
   const dica = useShortcutHint(atalho ?? "");
   useAtalho(atalho, () => botao.current?.click(), typeof children === "string" ? children : undefined);
@@ -67,7 +82,8 @@ export function Botao({ variante = "padrao", icone, atalho, motivo, className, c
       focusableWhenDisabled
       aria-keyshortcuts={atalho ? dica.ariaKeyshortcuts : undefined}
       data-variante={variante}
-      className={cx(BASE, VARIANTES[variante], className)}
+      // Na barra, a ação principal vem primeiro, como no modelo F, onde quer que a tela a ponha.
+      className={cx(BASE, VARIANTES[variante], naBarra && variante === "comandoPrimario" && "tw:order-first", className)}
     >
       {icone && <Icone nome={icone} />}
       {children}

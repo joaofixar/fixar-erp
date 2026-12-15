@@ -33073,6 +33073,8 @@
     comandoPrimario: "tw:h-7 tw:rounded-sm tw:border-accent tw:bg-accent tw:px-2 tw:text-on-accent tw:hover:bg-accent-strong tw:focus-visible:border-accent-strong",
     comandoPerigo: "tw:h-7 tw:rounded-sm tw:border-transparent tw:px-2 tw:text-danger tw:hover:bg-danger-soft tw:focus-visible:border-danger"
   };
+  var NaBarra = React7.createContext(false);
+  var NaBarraDeComandos = NaBarra.Provider;
   function classesDoBotao(variante = "padrao") {
     return cx(BASE, VARIANTES[variante]);
   }

@@ -34,7 +34,7 @@ import { Escolha } from "../componentes/Escolha";
 import { Grade, pontoDoTom, tomDoTexto, type AcoesDaColuna, type ColunaDaGrade, type ControleDaGrade } from "../componentes/Grade";
 import { Paginacao } from "../componentes/Paginacao";
 import { Vazio } from "../componentes/Vazio";
-import type { NomeDoIcone } from "../icones";
+import { iconeDoComando } from "../icones";
 import { TELAS_LIVRES, type CargaDaJanelaLivre } from "../livres/registro";
 import { CelulaEditavel } from "./CelulaEditavel";
 import { alternarOrdem, arranjoInicial, congelarColuna, definirLargura, descongelarColuna, esconderColuna, larguraDaTela, mostrarColuna, moverColuna, soltarColuna, type ArranjoLocal } from "./arranjo";
@@ -1216,18 +1216,3 @@ export function textoDaSoma(lista: Lista, marcadas: ReadonlySet<string>): string
   return [linhas.length + (linhas.length === 1 ? " marcada" : " marcadas"), ...somas].join(" · ");
 }
 
-// O ícone do comando da tela pelo nome ou pelo rótulo (Baixar, Estornar, Cancelar…). Sem par, sem ícone.
-function iconeDoComando(nome: string, rotulo: string): NomeDoIcone | undefined {
-  const texto = (nome + " " + rotulo).toLowerCase();
-  if (/baix|receb|pag(ar|o)\b/.test(texto)) return "baixa";
-  if (/estorn|devolv/.test(texto)) return "estorno";
-  if (/cancel|negar|n[aã]o liberar/.test(texto)) return "cancelar";
-  if (/exclu|remov|inativ/.test(texto)) return "excluir";
-  if (/renegoc|duplic|copi/.test(texto)) return "copiar";
-  if (/imprim|pdf/.test(texto)) return "imprimir";
-  if (/aprov|liber|confer|separ/.test(texto)) return "confirmar";
-  if (/inclu|novo|lan[cç]/.test(texto)) return "incluir";
-  if (/alter|edit|defin/.test(texto)) return "editar";
-  if (/arquivo|gerar|export/.test(texto)) return "documento";
-  return undefined;
-}

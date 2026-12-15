@@ -11,7 +11,7 @@ import { Dialog, DialogBackdrop, DialogContent, DialogTitle } from "@ui-sdk/reac
 import * as React from "react";
 import { LugarDosAtalhosProvider, useEscopoDaTela, useLugarDosAtalhos } from "../atalhos";
 import type { Hospede } from "../tela/hospede";
-import { Botao } from "./Botao";
+import { Botao, NaBarraDeComandos } from "./Botao";
 
 type Props = {
   aberta: boolean;
@@ -135,9 +135,10 @@ function JanelaComoAba({ aberta, titulo, alta = false, suja = false, aoFechar, r
       <LugarDosAtalhosProvider value={lugar}>
         <PedidosDaJanela.Provider value={pedidos}>
           <JanelaNaAba.Provider value={null}>
-            {comandos && (
+            {/* Sem barra própria, os botões do rodapé sobem para a barra do topo (modelo F, ADR 0054). */}
+            {(comandos ?? rodape) && (
               <div className="tw:flex tw:shrink-0 tw:flex-wrap tw:items-center tw:gap-0.5 tw:border-0 tw:border-b tw:border-solid tw:border-line tw:bg-header tw:px-1.5 tw:py-1" role="toolbar" aria-label={"Comandos de " + titulo}>
-                {comandos}
+                <NaBarraDeComandos value>{comandos ?? rodape}</NaBarraDeComandos>
               </div>
             )}
             <div className="tw:flex tw:shrink-0 tw:flex-wrap tw:items-center tw:gap-2 tw:border-0 tw:border-b tw:border-solid tw:border-line tw:px-3 tw:py-1.5">
@@ -157,7 +158,7 @@ function JanelaComoAba({ aberta, titulo, alta = false, suja = false, aoFechar, r
                 corpo.current?.querySelector<HTMLElement>("input:not([type='hidden']), textarea, [data-slot='select-trigger']")?.focus();
               }}
               aoFechar={aoFechar}
-              rodape={rodape}
+              rodape={comandos ? rodape : null}
             />
           </JanelaNaAba.Provider>
         </PedidosDaJanela.Provider>

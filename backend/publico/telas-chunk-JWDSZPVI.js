@@ -9,7 +9,7 @@ import {
   learnLabels,
   usePlaceContent,
   usePlacedContent
-} from "./telas-chunk-F5JYBJBI.js";
+} from "./telas-chunk-KQWDJ3C6.js";
 import {
   CONTROLE,
   HandleScope,
@@ -39,7 +39,7 @@ import {
   usePart,
   usePopupContainer,
   usePrimitive
-} from "./telas-chunk-BUBGMSIA.js";
+} from "./telas-chunk-JQPH5OHX.js";
 import {
   __toESM
 } from "./telas-chunk-4KS7FWJK.js";

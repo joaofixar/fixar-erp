@@ -9,6 +9,7 @@ import {
   Connected,
   HandleScope,
   LugarDosAtalhosProvider,
+  NaBarraDeComandos,
   activeElement,
   alertDialogPreset,
   announcePending,
@@ -58,7 +59,7 @@ import {
   usePart,
   usePopupContainer,
   usePrimitive
-} from "./telas-chunk-BUBGMSIA.js";
+} from "./telas-chunk-JQPH5OHX.js";
 import {
   isBrowser
 } from "./telas-chunk-PTGA4RXY.js";
@@ -787,7 +788,7 @@ function JanelaComoAba({ aberta, titulo, alta = false, suja = false, aoFechar, r
       },
       className: "tw:relative tw:flex tw:h-full tw:min-h-0 tw:flex-col tw:bg-paper tw:text-ink tw:outline-none",
       children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(LugarDosAtalhosProvider, { value: lugar, children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(PedidosDaJanela.Provider, { value: pedidos, children: /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(JanelaNaAba.Provider, { value: null, children: [
-        comandos && /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "tw:flex tw:shrink-0 tw:flex-wrap tw:items-center tw:gap-0.5 tw:border-0 tw:border-b tw:border-solid tw:border-line tw:bg-header tw:px-1.5 tw:py-1", role: "toolbar", "aria-label": "Comandos de " + titulo, children: comandos }),
+        (comandos ?? rodape) && /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "tw:flex tw:shrink-0 tw:flex-wrap tw:items-center tw:gap-0.5 tw:border-0 tw:border-b tw:border-solid tw:border-line tw:bg-header tw:px-1.5 tw:py-1", role: "toolbar", "aria-label": "Comandos de " + titulo, children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(NaBarraDeComandos, { value: true, children: comandos ?? rodape }) }),
         /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "tw:flex tw:shrink-0 tw:flex-wrap tw:items-center tw:gap-2 tw:border-0 tw:border-b tw:border-solid tw:border-line tw:px-3 tw:py-1.5", children: [
           /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("h2", { className: "tw:m-0 tw:text-cromado-titulo tw:font-semibold", children: titulo }),
           selos
@@ -809,7 +810,7 @@ function JanelaComoAba({ aberta, titulo, alta = false, suja = false, aoFechar, r
               corpo.current?.querySelector("input:not([type='hidden']), textarea, [data-slot='select-trigger']")?.focus();
             },
             aoFechar,
-            rodape
+            rodape: comandos ? rodape : null
           }
         )
       ] }) }) })

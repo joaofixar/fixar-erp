@@ -33453,6 +33453,23 @@
       }
     );
   }
+  function iconeDoComando(nome, rotulo) {
+    const texto = (nome + " " + rotulo).toLowerCase();
+    if (/baix|receb|pag(ar|o)\b/.test(texto)) return "baixa";
+    if (/estorn|devolv/.test(texto)) return "estorno";
+    if (/cancel|negar|n[aã]o liberar/.test(texto)) return "cancelar";
+    if (/exclu|remov|inativ/.test(texto)) return "excluir";
+    if (/renegoc|duplic|copi/.test(texto)) return "copiar";
+    if (/imprim|pdf/.test(texto)) return "imprimir";
+    if (/aprov|liber|confer|separ/.test(texto)) return "confirmar";
+    if (/inclu|novo|lan[cç]/.test(texto)) return "incluir";
+    if (/alter|edit|defin/.test(texto)) return "editar";
+    if (/arquivo|gerar|export/.test(texto)) return "documento";
+    if (/^\s*fechar\b/.test(texto.trim())) return "fechar";
+    if (/gravar/.test(texto)) return "gravar";
+    if (/atualiz/.test(texto)) return "atualizar";
+    return void 0;
+  }
 
   // src/desktop/componentes/Aviso.tsx
   var import_jsx_runtime8 = __toESM(require_jsx_runtime(), 1);
@@ -34065,8 +34082,19 @@
     comandoPrimario: "tw:h-7 tw:rounded-sm tw:border-accent tw:bg-accent tw:px-2 tw:text-on-accent tw:hover:bg-accent-strong tw:focus-visible:border-accent-strong",
     comandoPerigo: "tw:h-7 tw:rounded-sm tw:border-transparent tw:px-2 tw:text-danger tw:hover:bg-danger-soft tw:focus-visible:border-danger"
   };
+  var NaBarra = React12.createContext(false);
+  var NaBarraDeComandos = NaBarra.Provider;
+  var NA_BARRA = {
+    primario: "comandoPrimario",
+    padrao: "comando",
+    discreto: "comando",
+    perigo: "comandoPerigo"
+  };
   var DICA = "tw:max-w-64 tw:rounded-md tw:bg-side tw:px-2 tw:py-1 tw:text-cromado-rotulo tw:text-side-ink tw:shadow-flutuante";
-  function Botao({ variante = "padrao", icone, atalho, motivo, className, children, disabled, ...resto }) {
+  function Botao({ variante: pedida = "padrao", icone: proprio, atalho, motivo, className, children, disabled, ...resto }) {
+    const naBarra = React12.useContext(NaBarra);
+    const variante = naBarra ? NA_BARRA[pedida] ?? pedida : pedida;
+    const icone = proprio ?? (naBarra && typeof children === "string" ? iconeDoComando("", children) : void 0);
     const botao = React12.useRef(null);
     const dica = useShortcutHint(atalho ?? "");
     useAtalho(atalho, () => botao.current?.click(), typeof children === "string" ? children : void 0);
@@ -34079,7 +34107,7 @@
         focusableWhenDisabled: true,
         "aria-keyshortcuts": atalho ? dica.ariaKeyshortcuts : void 0,
         "data-variante": variante,
-        className: cx(BASE, VARIANTES[variante], className),
+        className: cx(BASE, VARIANTES[variante], naBarra && variante === "comandoPrimario" && "tw:order-first", className),
         children: [
           icone && /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(Icone, { nome: icone }),
           children,
