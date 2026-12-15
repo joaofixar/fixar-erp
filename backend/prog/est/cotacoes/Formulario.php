@@ -79,7 +79,7 @@ final class Formulario implements Parte
     );
 
     /** @return array<string, string> */
-    private static function contatos(?\Fx\Framework\Banco\Conexao $banco, string $fornecedor): array
+    public static function contatos(?\Fx\Framework\Banco\Conexao $banco, string $fornecedor): array
     {
         $opcoes = array('' => '');
         if ($banco === null || !ctype_digit($fornecedor)) {

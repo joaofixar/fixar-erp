@@ -27,7 +27,7 @@ exigir(array_column($lista['colunas'], 'rotulo') === array(
 ), 'as colunas do est016grid01, sem as de acao: ' . json_encode(array_column($lista['colunas'], 'rotulo')));
 $linha = $lista['linhas'][0];
 exigir($linha['chave'] === '900' && $linha['celulas'][2] === '03/11/2026' && $linha['celulas'][12] === '1.234,50' && $linha['celulas'][20] === 'MP,PE', 'a linha vem pronta: ' . json_encode($linha));
-exigir($lista['incluir']['permitido'] === false, 'incluir OC ainda e no Hardness');
+exigir($lista['incluir']['permitido'] === true, 'a OC se inclui pelo framework (ticket 22)');
 exigir(array_column($lista['abas'] ?? array(), 'rotulo', 'id') === array('' => 'Ordens', 'produtos' => 'Produtos'), 'as abas: ' . json_encode($lista['abas'] ?? null));
 $sql = $banco->ultima('LIMIT');
 exigir(str_contains($sql, 'T224_C004_Id = 3') && str_contains($sql, '(T224_T224_Id_Agrupado <= 0 OR T224_T224_Id_Agrupado IS NULL)') && str_contains($sql, 'GROUP BY T224_Id'), 'da empresa, sem as agrupadas (grid.php:111-112): ' . $sql);

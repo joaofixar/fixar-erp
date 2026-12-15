@@ -7,8 +7,8 @@ use Fx\Framework\Definicao;
 use Fx\Framework\Tela\Base;
 
 /**
- * Ordens de compra (est016 do Hardness), por enquanto só leitura: a lista, os produtos e o histórico
- * de status. No Hardness abre pela faixa do S.R.M. (Ordem Compra, C029 171, srm001/tab.php:48-50).
+ * Ordens de compra (est016 do Hardness): a lista, os produtos e o histórico de status, e a ficha da OC
+ * (ticket 22). No Hardness abre pela faixa do S.R.M. (Ordem Compra, C029 171, srm001/tab.php:48-50).
  * Ficam com outros tickets: Por grupo, que abre depois de gerar as OCs (est009/grid.php:1944;
  * tickets 28 e 29), e a Análise de OC, que tem menu próprio [173] (ticket 25).
  */
@@ -29,6 +29,12 @@ final class Tela extends Base
     public function titulo(): string
     {
         return 'Ordem de compra';
+    }
+
+    /** A OC abre em ficha (est016content02, content.php:32). */
+    public function edicao(): string
+    {
+        return 'ficha';
     }
 
     public function abasDaLista(): array
