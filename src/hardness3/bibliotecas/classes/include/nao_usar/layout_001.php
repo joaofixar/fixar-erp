@@ -214,7 +214,7 @@ mysql_query("update T117 set T117_Codigo_Barras='$linha' where T117_Id='$nT117_I
        echo "<font class=fonte>$mT002[T002_Numero_Duplicata]</font>";
       echo "</td>";
       echo "<td align=center>";
-       echo "<font class=fonte>".troca_data_dma($mT002[T002_Data_Vencimento])."</font>";
+       echo "<font class=fonte>".troca_data_dma($mT002['T002_Data_Vencimento'])."</font>";
       echo "</td>";
       echo "<td align=right>";
        echo "<font class=fonte>R$ $mT002[T002_Valor_Total]</font>";

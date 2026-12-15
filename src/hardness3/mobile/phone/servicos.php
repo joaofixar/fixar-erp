@@ -225,7 +225,7 @@ EOT;
 		$cor_aguardando=$cor;
 	}
 
-    if ($row[T005_Flag_Aguardando_Entrega]=='S')
+    if ($row['T005_Flag_Aguardando_Entrega']=='S')
     {                                                                                                                                      
         $row['D024_Nome_Empresa'].="<font style='font-weight:normal;font-size:12px;color:$cor_aguardando''><i>Aguardando na loja</i></font>";
 	}

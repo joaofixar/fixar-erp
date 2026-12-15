@@ -1800,16 +1800,16 @@ if (!empty($cErro))
        $cSql_D002 = mysql_query($cClausula);
        while ($mD002 = mysql_fetch_array($cSql_D002))
        {
-            if ($mD002[D002_Grupo]!='' and $mD002[D002_Codigo]=='0')
+            if ($mD002['D002_Grupo']!='' and $mD002['D002_Codigo']=='0')
             {
                $cSql = mysql_query("insert into D060 (D060_C008_Id,D060_Codigo,D060_Descricao_Grupo) values ('$mD002[D002_C008_Id]','$mD002[D002_Grupo]','$mD002[D002_Descricao_Produto]')");
                echo mysql_error();
                $nD060_Id = mysql_insert_id();
-               $Grupo=$mD002[D002_Grupo];
+               $Grupo=$mD002['D002_Grupo'];
                //mysql_query("delete from D002 where D002_Id='$mD002[D002_Id]'");
                //echo mysql_error();
             }
-            elseif($Grupo==$mD002[D002_Grupo])
+            elseif($Grupo==$mD002['D002_Grupo'])
             {
                mysql_query("update D002 set D002_D060_Id='$nD060_Id' where D002_Id='$mD002[D002_Id]'");
                mysql_query("update D001 set D001_D060_Id='$nD060_Id' where D001_D002_Id='$mD002[D002_Id]'");
@@ -3456,7 +3456,7 @@ if (mysql_num_rows($cSql)==0)
 if ($cConfirmado=='S')
 {    
     $Data_Alteracao_Arquivo_Erros_NFe=date("Y-m-d H:i:s", filemtime('codigo_erros_nfe.php'));
-    if ($mConfig[C020_Data_Ultima_Atualizacao_Erros_NFe]!=$Data_Alteracao_Arquivo_Erros_NFe)
+    if ($mConfig['C020_Data_Ultima_Atualizacao_Erros_NFe']!=$Data_Alteracao_Arquivo_Erros_NFe)
     {	
 		include "codigo_erros_nfe.php";
 		mysql_query("update C020 set C020_Data_Ultima_Atualizacao_Erros_NFe='$Data_Alteracao_Arquivo_Erros_NFe'");	

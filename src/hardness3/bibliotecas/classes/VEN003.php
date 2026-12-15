@@ -19454,7 +19454,7 @@ EOT;
             {
                 return "T007_Id não existe: {$T007_Id}";
             }
-            if ($mT007[T007_Flag_ACP]!='6')
+            if ($mT007['T007_Flag_ACP']!='6')
             {
                 return "O Tipo do documento não é NF-e. Verifique!!!<BR><BR>Tipo: {$mT007[T007_Flag_ACP]}";
             }
@@ -19515,11 +19515,11 @@ EOT;
                 ///////////////////////////////////////////////////////////////////////////////////////////////////
                 //-- INVERSAO DOS FLAG POR SER UM CANCELAMENTO
                 ///////////////////////////////////////////////////////////////////////////////////////////////////
-                if ($mT008[D006_Flag_Estoque]=='D') {
+                if ($mT008['D006_Flag_Estoque']=='D') {
                     $Flag_Operacao_Historico="E";
-                } elseif($mT008[D006_Flag_Estoque]=='C'){
+                } elseif($mT008['D006_Flag_Estoque']=='C'){
                     $Flag_Operacao_Historico="S";
-                } elseif($mT008[D006_Flag_Estoque]=='N'){
+                } elseif($mT008['D006_Flag_Estoque']=='N'){
                     $Flag_Operacao_Historico="N";
                 }
 
@@ -19529,7 +19529,7 @@ EOT;
                 $T066=mysql_query("select T066_Id from T066 where T066_D048_Id='1' and T066_D009_Id='{$mT008['T008_D009_Id']}'");
                 $mT066=mysql_fetch_array($T066);
 
-                $CAD002->D001_reprocessa_historico(0, $mT008[T008_D009_Id], 100);
+                $CAD002->D001_reprocessa_historico(0, $mT008['T008_D009_Id'], 100);
 
                 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
                 // HISTORICO DO PRODUTO

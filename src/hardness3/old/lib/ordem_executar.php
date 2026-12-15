@@ -50,7 +50,7 @@ if (!empty($cOrdem))
     {
        if ($cOrdem=='D001_Codigo_Produto')
        {
-           if ($mConfig[C020_Ordenar_Codigo_Numerico]=='S')
+           if ($mConfig['C020_Ordenar_Codigo_Numerico']=='S')
            {
                $cOrdem="substring(D001_Codigo_Produto,1,locate('-',concat(D001_Codigo_Produto,'-'))) desc,floor(substring(D001_Codigo_Produto,locate('-',concat(D001_Codigo_Produto,'-'))+1,20))";
            }
@@ -77,7 +77,7 @@ if (!empty($cOrdem))
     {
        if ($cOrdem=='D001_Codigo_Produto')
        {
-           if ($mConfig[C020_Ordenar_Codigo_Numerico]=='S')
+           if ($mConfig['C020_Ordenar_Codigo_Numerico']=='S')
            {
                $cOrdem="substring(D001_Codigo_Produto,1,locate('-',concat(D001_Codigo_Produto,'-'))),floor(substring(D001_Codigo_Produto,locate('-',concat(D001_Codigo_Produto,'-'))+1,20))";
            }

@@ -141,7 +141,9 @@ final class Json
             if ($resposta === null) {
                 return self::erro(404, self::NAO_ACHADO);
             }
-            return array('status' => 200, 'dados' => is_array($resposta['arquivo'] ?? null) ? self::entregar($tela, $contexto, $resposta) : $resposta);
+            // O arquivo que já tem rota (o DANFE do Hardness) vai como está; o com conteúdo é guardado.
+            $guardar = is_array($resposta['arquivo'] ?? null) && !isset($resposta['arquivo']['rota']);
+            return array('status' => 200, 'dados' => $guardar ? self::entregar($tela, $contexto, $resposta) : $resposta);
         }
         return self::erro(404, self::NAO_ACHADO);
     }

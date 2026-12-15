@@ -19,7 +19,7 @@ if(isset($_REQUEST['gerarPedido'])) {
 	$T003=mysql_query("select * from T003 where T003_Id='{$T003_Id}'");
 	$mT003=mysql_fetch_array($T003);
 	
-	If ($mT003[T003_D024_Id]<=0)
+	If ($mT003['T003_D024_Id']<=0)
 	{
 	   echo <<<EOT
 	        <script>

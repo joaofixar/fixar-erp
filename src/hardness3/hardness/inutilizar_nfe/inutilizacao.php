@@ -66,9 +66,9 @@ if (empty($T007_Numero_Nota_Fiscal_Final))
 }
 
 
-$mC004[C004_Cnpj]=str_replace(array("-",".","/"," "),"",$mC004[C004_Cnpj]);
+$mC004['C004_Cnpj']=str_replace(array("-",".","/"," "),"",$mC004['C004_Cnpj']);
 
-if (empty($mC004[C004_Cnpj]))
+if (empty($mC004['C004_Cnpj']))
 {
    echo "<script>parent.document.getElementById('Div_Transmitindo').style.display='none';</script>";
    msg_alerta("Nao foi preenchido o CNPJ no cadastro da empresa emitente.");
@@ -108,7 +108,7 @@ if (!empty($cErro))
    exit;
 }
 
-if ($T007_Numero_Nota_Fiscal_Final>=$mT007_Ultimo[T007_Numero_Nota_Fiscal] and $mC004[C004_Ambiente_NFe]=='1')
+if ($T007_Numero_Nota_Fiscal_Final>=$mT007_Ultimo['T007_Numero_Nota_Fiscal'] and $mC004['C004_Ambiente_NFe']=='1')
 {
    echo "<script>parent.document.getElementById('Div_Transmitindo').style.display='none';</script>";
    msg_alerta("A última nfe emitida é o número $mT007_Ultimo[T007_Numero_Nota_Fiscal], por favor não utilize numeração superior");
@@ -140,19 +140,19 @@ for ($xNF=$T007_Numero_Nota_Fiscal_Inicial;$xNF<=$T007_Numero_Nota_Fiscal_Final;
     
     if (mysql_num_rows($cSql_T007)>0)
     {
-        if (!empty($mT007[T007_Protocolo_Inutilizacao]))
+        if (!empty($mT007['T007_Protocolo_Inutilizacao']))
         {
            echo "<script>parent.document.getElementById('Div_Transmitindo').style.display='none';</script>";
            msg_alerta("NF-e: $mT007[T007_Numero_Nota_Fiscal] já foi inutilizada");
            exit;
         }
-        if (!empty($mT007[T007_Numero_Protocolo_Cancelamento_Nfe]))
+        if (!empty($mT007['T007_Numero_Protocolo_Cancelamento_Nfe']))
         {
            echo "<script>parent.document.getElementById('Div_Transmitindo').style.display='none';</script>";
            msg_alerta("NF-e: $mT007[T007_Numero_Nota_Fiscal] ESTA CANCELADA");
            exit;
         }
-        if (!empty($mT007[T007_Numero_Protocolo_Nfe]))
+        if (!empty($mT007['T007_Numero_Protocolo_Nfe']))
         {
            echo "<script>parent.document.getElementById('Div_Transmitindo').style.display='none';</script>";
            msg_alerta("NF-e: $mT007[T007_Numero_Nota_Fiscal] já foi enviada para o SEFAZ");
@@ -172,14 +172,14 @@ for ($xNF=$T007_Numero_Nota_Fiscal_Inicial;$xNF<=$T007_Numero_Nota_Fiscal_Final;
 $resultado = mysql_query("select * from C020 where C020_C004_Id = '{$Empresa_Atual}'");
 $mConfig = mysql_fetch_array($resultado);
 
-if ($mConfig[C020_NFe_Treinamento]=='S' and $mT007[T007_Ambiente_NFe]!='2')
+if ($mConfig['C020_NFe_Treinamento']=='S' and $mT007['T007_Ambiente_NFe']!='2')
 {
    echo "<script>parent.document.getElementById('Div_Transmitindo').style.display='none';</script>";
    msg_alerta("NFe esta definida como treinamento e o ambiente não é homologacao, verifique!");
    exit;
 }
 
-if ($mConfig[C020_NFe_Treinamento]=='S')
+if ($mConfig['C020_NFe_Treinamento']=='S')
 {
    msg_alerta("Aviso!/pIsso é apenas um treinamento, os dados n�o ser�o enviados para a SEFAZ");
 }
@@ -202,7 +202,7 @@ elseif (strlen($T007_Justificativa_Inutilizacao)>255)
     exit;
 }
 
-if ($mC004[C004_Ambiente_NFe]=='2')
+if ($mC004['C004_Ambiente_NFe']=='2')
 {
    echo "Ambiente de Homologação<BR>";
 }
@@ -210,7 +210,7 @@ if ($mC004[C004_Ambiente_NFe]=='2')
 mysql_query("SET AUTOCOMMIT=0");
 mysql_query("START TRANSACTION");
 
-if ($mConfig[C020_NFe_Treinamento]=='S')
+if ($mConfig['C020_NFe_Treinamento']=='S')
 {
      include "gravar_inutilizacao.php";
      
@@ -318,19 +318,19 @@ if ($mConfig[C020_NFe_Treinamento]=='S')
                              ");
       while( $arrT008 = mysql_fetch_array($ConT008) )
       {
-		  if( $arrT008[D006_Flag_Estoque] == 'D' )
+		  if( $arrT008['D006_Flag_Estoque'] == 'D' )
                  $Flag_Operacao_Historico="E";
 
-      	  elseif( $arrT008[D006_Flag_Estoque] == 'C' )
+      	  elseif( $arrT008['D006_Flag_Estoque'] == 'C' )
                  $Flag_Operacao_Historico="S";
 
-      	  elseif( $arrT008[D006_Flag_Estoque] == 'N' )
+      	  elseif( $arrT008['D006_Flag_Estoque'] == 'N' )
                  $Flag_Operacao_Historico="N";
 
           $cSql_T066=mysql_query("select T066_Id from T066 where T066_D048_Id='$D048_Id' and T066_D009_Id='$mT008[T008_D009_Id]'");
           $mT066=mysql_fetch_array($cSql_T066);
 
-          D001_reprocessa_historico($arrT008[D049_D001_Id]);
+          D001_reprocessa_historico($arrT008['D049_D001_Id']);
        	  
       }
       
@@ -374,7 +374,7 @@ else
     $Diretorio_NFe = $confUsuario['pathRaiz'] . "../hardness/dados_usuarios/".$confUsuario['dbDatabase']."/nfe";
     //-- $Diretorio_Usuario é definido no arquivo include/pasta_usuario.inc
     $oNFE->setPastaArquivoXML("$Diretorio_NFe/xml");
-    $oNFE->setIdentAmbiente($mC004[C004_Ambiente_NFe]);
+    $oNFE->setIdentAmbiente($mC004['C004_Ambiente_NFe']);
 
     if ($T007_Serie>=900)
     {
@@ -385,16 +385,16 @@ else
        $oNFE->setTipoDocAuxiliar('1');
     }
 
-    $oNFE->setCodigoUFEmitente($mC004[D018_Codigo_IBGE]);
-    $oNFE->setModeloCertificado($mConfig[C020_NFe_Tipo_Certificado]);
-    $oNFE->setCnpjEmitente($mC004[C004_Cnpj]);
-    $oNFE->setUFEmitente($mC004[D018_UF]);
-    if ($mC004[C004_Versao_NFe]=='1.10') $oNFE->setWebService();
+    $oNFE->setCodigoUFEmitente($mC004['D018_Codigo_IBGE']);
+    $oNFE->setModeloCertificado($mConfig['C020_NFe_Tipo_Certificado']);
+    $oNFE->setCnpjEmitente($mC004['C004_Cnpj']);
+    $oNFE->setUFEmitente($mC004['D018_UF']);
+    if ($mC004['C004_Versao_NFe']=='1.10') $oNFE->setWebService();
     $oNFE->setVersaoNFe($mC004['C004_Versao_NFe']);
-    $oNFE->setSenhaCertificado($mC004[C004_Senha_Certificados]);
+    $oNFE->setSenhaCertificado($mC004['C004_Senha_Certificados']);
     $oNFE->setCertificadoHardness(DIR_WWW."/principal/hardness.pem");
-    $oNFE->setCertificadoPEM($mC004[C004_Localizacao_Certificados]."$mC004[C004_Id].pem");
-    $oNFE->carregaCertP12($mC004[C004_Localizacao_Certificados]."$mC004[C004_Id].pfx");
+    $oNFE->setCertificadoPEM($mC004['C004_Localizacao_Certificados']."$mC004[C004_Id].pem");
+    $oNFE->carregaCertP12($mC004['C004_Localizacao_Certificados']."$mC004[C004_Id].pfx");
 
     if($T007_Flag_ACP==8){
       $modelo='65';
@@ -415,7 +415,7 @@ else
             exit;
         }
         //-- ASSINA O XML CASO SEJA A3, SE FOR A1 ELE ASSINA NO RETORNO DO CANCELAMENTO
-        if ($mConfig[C020_NFe_Tipo_Certificado]=='A3')
+        if ($mConfig['C020_NFe_Tipo_Certificado']=='A3')
         {
             $Origem="INUT_".$oNFE->id_inutilizacao.".xml";
             $Destino="INUT_assinado_".$oNFE->id_inutilizacao.".xml";

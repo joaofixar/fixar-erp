@@ -10,7 +10,7 @@ import "./telas-chunk-NBT6AEI6.js";
 import "./telas-chunk-HZ2HN2F5.js";
 import {
   JanelaDoComando
-} from "./telas-chunk-6BCQ3MF7.js";
+} from "./telas-chunk-24OJXMM6.js";
 import "./telas-chunk-G5XXF5QP.js";
 import {
   Janela

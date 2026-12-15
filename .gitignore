@@ -30,6 +30,8 @@ src/hardness3/ide/sysConfig.php
 src/hardness3/scripts/queueMDFE/conf.php
 src/hardness3/scripts/queueMDFE/conf.php.original
 src/hardness3/scripts/queueNF/conf.original.php
+# Gravado na subida pelo infra/docker/php/gravar-conf.php (senha do banco).
+src/hardness3/scripts/queueNF/conf.php
 src/hardness3/dados_usuarios/
 src/hardness3/smarty/templates_c/
 src/hardness3/smarty/cache/

@@ -9,7 +9,7 @@ include "../include/conexao.inc";
 // Funções Genéricas em PHP
 include "../func/funcoes_genericas.inc";
 
-$T117_Id = $_GET[T117_Id];
+$T117_Id = $_GET['T117_Id'];
 
 if ($T117_Id<=0) {
    msg_alerta("T117_Id nao existe!");
@@ -30,13 +30,13 @@ $mT117=mysql_fetch_array($T117);
 
 if ($Campo_Editado=='T117_Flag_Enviar_Remessa')
 {
-   if ($mT117[T117_Flag_Cancelado]=='S')
+   if ($mT117['T117_Flag_Cancelado']=='S')
    {
       echo "<script>parent.MostrarMensagem('none');</script>";
       msg_alerta("Esse boleto esta cancelado");
       exit;
    }
-   if ($mT117[T117_T035_Id]>0)
+   if ($mT117['T117_T035_Id']>0)
    {
       echo "<script>parent.MostrarMensagem('none');</script>";
       msg_alerta("Esse boleto esta na remessa lote numero: $mT117[T117_T035_Id], não pode ser alterado");

@@ -170,7 +170,7 @@ EOT;
 		                       where T001_Id='{$r_T001_Id}'");
 		$mT001 = mysql_fetch_array($cSql_T001);
 
-		if (empty($mT001[T001_Demonstrativo_Custo])) {
+		if (empty($mT001['T001_Demonstrativo_Custo'])) {
 		  //msg_alerta('Demonstração não diponivel para esse histórico');
 		  //echo "<script>self.close();</script>";
 		  //exit;
@@ -180,26 +180,26 @@ EOT;
 		//$mC007=mysql_fetch_array($C007);
 		     
 		unset($mDemonstrativo_Custo);
-		$mDemonstrativo_Custo[] = " ,,Preço,,".number_format($mT001[T001_Valor_Preco_Unitario],5,',','.');
-		$Custo_Final=$mT001[T001_Valor_Preco_Unitario];
-		$mDemonstrativo_Custo[] = "-,,Desconto nos Itens,,".number_format($mT001[T001_Valor_Desconto_Unitario],5,',','.');
-		$Custo_Final-=$mT001[T001_Valor_Desconto_Unitario];
-		$mDemonstrativo_Custo[] = " ,,Preço Liquido,,".number_format($mT001[T001_Valor_Preco_Unitario]-$mT001[T001_Valor_Desconto_Unitario],5,',','.');
+		$mDemonstrativo_Custo[] = " ,,Preço,,".number_format($mT001['T001_Valor_Preco_Unitario'],5,',','.');
+		$Custo_Final=$mT001['T001_Valor_Preco_Unitario'];
+		$mDemonstrativo_Custo[] = "-,,Desconto nos Itens,,".number_format($mT001['T001_Valor_Desconto_Unitario'],5,',','.');
+		$Custo_Final-=$mT001['T001_Valor_Desconto_Unitario'];
+		$mDemonstrativo_Custo[] = " ,,Preço Liquido,,".number_format($mT001['T001_Valor_Preco_Unitario']-$mT001['T001_Valor_Desconto_Unitario'],5,',','.');
 		//$mDemonstrativo_Custo[] = ",, ,,";
 		//if ($mC004[C004_Flag_Empresa_Simples]!='1' and $mT001[D006_Flag_Deb_Crd_ICMS]=='S')
 		//{
 		        //$mDemonstrativo_Custo[] = "-,,$mT001[T001_Aliquota_ICMS]% ICMS,,".number_format($Custo_Final*($mT001[T001_Aliquota_ICMS]/100),5,',','.');
-		        $mDemonstrativo_Custo[] = " ,,$mT001[T001_Aliquota_ICMS]% ICMS,,".number_format($mT001[T001_Valor_ICMS],5,',','.');
+		        $mDemonstrativo_Custo[] = " ,,$mT001[T001_Aliquota_ICMS]% ICMS,,".number_format($mT001['T001_Valor_ICMS'],5,',','.');
 		    //$Custo_Final-=round($mT001[T001_Valor_ICMS],2);
 		//}
 
-        $mDemonstrativo_Custo[] = " ,,$mT001[T001_Aliquota_PIS]% PIS,,".number_format($mT001[T001_Valor_PIS],5,',','.');
-        $mDemonstrativo_Custo[] = " ,,$mT001[T001_Aliquota_COFINS]% COFINS,,".number_format($mT001[T001_Valor_COFINS],5,',','.');
+        $mDemonstrativo_Custo[] = " ,,$mT001[T001_Aliquota_PIS]% PIS,,".number_format($mT001['T001_Valor_PIS'],5,',','.');
+        $mDemonstrativo_Custo[] = " ,,$mT001[T001_Aliquota_COFINS]% COFINS,,".number_format($mT001['T001_Valor_COFINS'],5,',','.');
 
 		//if ($mT001[D006_Flag_Credita_IPI]!='S')
 		//{
-		        $mDemonstrativo_Custo[] = "+,,$mT001[T001_Aliquota_IPI]% IPI,,".number_format($mT001[T001_Valor_IPI],5,',','.');
-		    $Custo_Final+=$mT001[T001_Valor_IPI];
+		        $mDemonstrativo_Custo[] = "+,,$mT001[T001_Aliquota_IPI]% IPI,,".number_format($mT001['T001_Valor_IPI'],5,',','.');
+		    $Custo_Final+=$mT001['T001_Valor_IPI'];
 		//}
 
 		/*
@@ -216,30 +216,30 @@ EOT;
 		//$mDemonstrativo_Custo[] = "+,,ICMS Dif.Aliquotas,,".number_format($mT001[T001_Valor_ICMS_Diferenca_Aliquotas],5,',','.');
 		//$Custo_Final+=$mT001[T001_Valor_ICMS_Diferenca_Aliquotas];
 
-		if ($mT001[D006_Flag_Substituicao_Tributaria]=='S')
+		if ($mT001['D006_Flag_Substituicao_Tributaria']=='S')
 		{
-		    $mDemonstrativo_Custo[] = "+,,$mT001[T001_Percentual_ST]% ST,,".number_format($mT001[T001_Valor_ST],5,',','.');
-		    $Custo_Final+=$mT001[T001_Valor_ST];
-		} else if($mT001[D006_Flag_Substituicao_Tributaria]!='S' && $mT001[T001_Valor_ST] > 0){
-			$mDemonstrativo_Custo[] = " ,,<font color='red'>$mT001[T001_Percentual_ST]% ST</font>,,<font color='red'>".number_format($mT001[T001_Valor_ST],5,',','.')."</font>";
+		    $mDemonstrativo_Custo[] = "+,,$mT001[T001_Percentual_ST]% ST,,".number_format($mT001['T001_Valor_ST'],5,',','.');
+		    $Custo_Final+=$mT001['T001_Valor_ST'];
+		} else if($mT001['D006_Flag_Substituicao_Tributaria']!='S' && $mT001['T001_Valor_ST'] > 0){
+			$mDemonstrativo_Custo[] = " ,,<font color='red'>$mT001[T001_Percentual_ST]% ST</font>,,<font color='red'>".number_format($mT001['T001_Valor_ST'],5,',','.')."</font>";
 		} else {
-			$mDemonstrativo_Custo[] = " ,,$mT001[T001_Percentual_ST]% ST,,".number_format($mT001[T001_Valor_ST],5,',','.')."";
+			$mDemonstrativo_Custo[] = " ,,$mT001[T001_Percentual_ST]% ST,,".number_format($mT001['T001_Valor_ST'],5,',','.')."";
 		}
 
-		$mDemonstrativo_Custo[] = "+,,$mT001[T001_Aliquota_ICMS_Diferenca_Aliquotas]% DIFAL ICMS,,".number_format($mT001[T001_Valor_ICMS_Diferenca_Aliquotas],5,',','.')."";
-        $Custo_Final+=$mT001[T001_Valor_ICMS_Diferenca_Aliquotas];
+		$mDemonstrativo_Custo[] = "+,,$mT001[T001_Aliquota_ICMS_Diferenca_Aliquotas]% DIFAL ICMS,,".number_format($mT001['T001_Valor_ICMS_Diferenca_Aliquotas'],5,',','.')."";
+        $Custo_Final+=$mT001['T001_Valor_ICMS_Diferenca_Aliquotas'];
 
 		//}
-		$mDemonstrativo_Custo[] = "+,,Frete,,".number_format($mT001[T001_Valor_Frete],5,',','.');
-		$Custo_Final+=round($mT001[T001_Valor_Frete],2);
-		$mDemonstrativo_Custo[] = "+,,Seguro,,".number_format($mT001[T001_Valor_Seguro],5,',','.');
-		$Custo_Final+=round($mT001[T001_Valor_Seguro]/$mT001[T001_Quantidade],2);
-		$mDemonstrativo_Custo[] = "+,,Despesas Acessórias,,".number_format($mT001[T001_Valor_Despesas_Acessorias],5,',','.');
-		$Custo_Final+=round($mT001[T001_Valor_Despesas_Acessorias],2);
+		$mDemonstrativo_Custo[] = "+,,Frete,,".number_format($mT001['T001_Valor_Frete'],5,',','.');
+		$Custo_Final+=round($mT001['T001_Valor_Frete'],2);
+		$mDemonstrativo_Custo[] = "+,,Seguro,,".number_format($mT001['T001_Valor_Seguro'],5,',','.');
+		$Custo_Final+=round($mT001['T001_Valor_Seguro']/$mT001['T001_Quantidade'],2);
+		$mDemonstrativo_Custo[] = "+,,Despesas Acessórias,,".number_format($mT001['T001_Valor_Despesas_Acessorias'],5,',','.');
+		$Custo_Final+=round($mT001['T001_Valor_Despesas_Acessorias'],2);
 		//$mDemonstrativo_Custo[] = ",, ,,";
-		if($mT001[T001A_Valor_Acrescimo_Custo] > 0){
-			$mDemonstrativo_Custo[] = "+,,Acrescimo,," . number_format($mT001[T001A_Valor_Acrescimo_Custo], 5, ',', '.');
-			$Custo_Final+=round($mT001[T001A_Valor_Acrescimo_Custo],2);
+		if($mT001['T001A_Valor_Acrescimo_Custo'] > 0){
+			$mDemonstrativo_Custo[] = "+,,Acrescimo,," . number_format($mT001['T001A_Valor_Acrescimo_Custo'], 5, ',', '.');
+			$Custo_Final+=round($mT001['T001A_Valor_Acrescimo_Custo'],2);
 		}
 		$mDemonstrativo_Custo[] = "=,,<font style='font-weight:bold'>Custo Final,,<font style='font-weight:bold'>".number_format($Custo_Final,5,',','.')."</font>";
 
@@ -552,7 +552,7 @@ EOT;
 		                       where D009_Id='{$r_D009_Id}' AND D069_Flag_Tabela_Principal='S'");
 		$mD069 = mysql_fetch_array($cSql_D009);
 
-		if (empty($mD069[T001_Demonstrativo_Custo])) {
+		if (empty($mD069['T001_Demonstrativo_Custo'])) {
 			//msg_alerta('Demonstração não diponivel para esse histórico');
 			//echo "<script>self.close();</script>";
 			//exit;
@@ -562,25 +562,25 @@ EOT;
 		//$mC007=mysql_fetch_array($C007);
 		     
 		unset($mDemonstrativo_Custo);
-		$mDemonstrativo_Custo[] = " ,,Preço,,".number_format($mD069[D069_Valor_Preco_Original],5,',','.');
-		$Custo_Final=$mD069[D069_Valor_Preco_Original];
-		$mDemonstrativo_Custo[] = "-,,Desconto nos Itens,,".number_format($mD069[D069_Valor_Preco_Original]*($mD069[D069_Percentual_Desconto]/100),5,',','.');
-		$Custo_Final-=$mD069[D069_Valor_Preco_Original]*($mD069[D069_Percentual_Desconto]/100);
-		$mDemonstrativo_Custo[] = " ,,Preço Liquido,,".number_format($mD069[D069_Valor_Preco_Unitario],5,',','.');
+		$mDemonstrativo_Custo[] = " ,,Preço,,".number_format($mD069['D069_Valor_Preco_Original'],5,',','.');
+		$Custo_Final=$mD069['D069_Valor_Preco_Original'];
+		$mDemonstrativo_Custo[] = "-,,Desconto nos Itens,,".number_format($mD069['D069_Valor_Preco_Original']*($mD069['D069_Percentual_Desconto']/100),5,',','.');
+		$Custo_Final-=$mD069['D069_Valor_Preco_Original']*($mD069['D069_Percentual_Desconto']/100);
+		$mDemonstrativo_Custo[] = " ,,Preço Liquido,,".number_format($mD069['D069_Valor_Preco_Unitario'],5,',','.');
 		//$mDemonstrativo_Custo[] = ",, ,,";
-		if ($mC004[C004_Flag_Empresa_Simples]!='1') // and $mD069[D006_Flag_Deb_Crd_ICMS]=='S'
+		if ($mC004['C004_Flag_Empresa_Simples']!='1') // and $mD069[D006_Flag_Deb_Crd_ICMS]=='S'
 		{
 			//$mDemonstrativo_Custo[] = "-,,$mD069[D069_Aliquota_ICMS]% ICMS,,".number_format($Custo_Final*($mD069[T014_Aliquota_ICMS]/100),5,',','.');
-		        $mDemonstrativo_Custo[] = " ,,$mD069[D069_Aliquota_ICMS]% ICMS,,".number_format($mD069[D069_Valor_ICMS]/$mD069[D069_Quantidade],5,',','.');
+		        $mDemonstrativo_Custo[] = " ,,$mD069[D069_Aliquota_ICMS]% ICMS,,".number_format($mD069['D069_Valor_ICMS']/$mD069['D069_Quantidade'],5,',','.');
 			//$Custo_Final-=round($mD069[D069_Valor_ICMS]/$mD069[D069_Quantidade],2);
 		}
-		$mDemonstrativo_Custo[] = " ,,$mD069[D069_Aliquota_PIS]% PIS,,".number_format($mD069[D069_Valor_PIS]/$mD069[D069_Quantidade],5,',','.');
-		$mDemonstrativo_Custo[] = " ,,$mD069[D069_Aliquota_COFINS]% COFINS,,".number_format($mD069[D069_Valor_COFINS]/$mD069[D069_Quantidade],5,',','.');
+		$mDemonstrativo_Custo[] = " ,,$mD069[D069_Aliquota_PIS]% PIS,,".number_format($mD069['D069_Valor_PIS']/$mD069['D069_Quantidade'],5,',','.');
+		$mDemonstrativo_Custo[] = " ,,$mD069[D069_Aliquota_COFINS]% COFINS,,".number_format($mD069['D069_Valor_COFINS']/$mD069['D069_Quantidade'],5,',','.');
 
 		//if ($mD069[D006_Flag_Credita_IPI]!='S')
 		//{
-		        $mDemonstrativo_Custo[] = "+,,$mD069[D069_Aliquota_IPI]% IPI,,".number_format($mD069[D069_Valor_IPI]/$mD069[D069_Quantidade],5,',','.');
-		    $Custo_Final+=$mD069[D069_Valor_IPI]/$mD069[D069_Quantidade];
+		        $mDemonstrativo_Custo[] = "+,,$mD069[D069_Aliquota_IPI]% IPI,,".number_format($mD069['D069_Valor_IPI']/$mD069['D069_Quantidade'],5,',','.');
+		    $Custo_Final+=$mD069['D069_Valor_IPI']/$mD069['D069_Quantidade'];
 		//}
 
 		/*
@@ -599,20 +599,20 @@ EOT;
 
 		//if ($mD069[D069_Flag_ST]=='S')
 			//{
-		    $mDemonstrativo_Custo[] = "+,,$mD069[D069_Percentual_ST]% ST,,".number_format($mD069[D069_Valor_ICMS_Substituicao_Retencao],5,',','.');
-		    $Custo_Final+=$mD069[D069_Valor_ICMS_Substituicao_Retencao];
+		    $mDemonstrativo_Custo[] = "+,,$mD069[D069_Percentual_ST]% ST,,".number_format($mD069['D069_Valor_ICMS_Substituicao_Retencao'],5,',','.');
+		    $Custo_Final+=$mD069['D069_Valor_ICMS_Substituicao_Retencao'];
 		//}
 		//}
 
-		$mDemonstrativo_Custo[] = "+,,$mD069[D069_Aliquota_ICMS_Diferenca_Aliquotas]% ICMS DIFAL,,".number_format($mD069[D069_Valor_ICMS_Diferenca_Aliquotas],5,',','.');
-		$Custo_Final+=$mD069[D069_Valor_ICMS_Diferenca_Aliquotas];
+		$mDemonstrativo_Custo[] = "+,,$mD069[D069_Aliquota_ICMS_Diferenca_Aliquotas]% ICMS DIFAL,,".number_format($mD069['D069_Valor_ICMS_Diferenca_Aliquotas'],5,',','.');
+		$Custo_Final+=$mD069['D069_Valor_ICMS_Diferenca_Aliquotas'];
 
-		$mDemonstrativo_Custo[] = "+,,Frete,,".number_format($mD069[D069_Valor_Frete],5,',','.');
-		$Custo_Final+=$mD069[D069_Valor_Frete];
-		$mDemonstrativo_Custo[] = "+,,Seguro,,".number_format($mD069[T014_Valor_Seguro]/$mD069[T014_Quantidade],5,',','.');
-		$Custo_Final+=round($mD069[T014_Valor_Seguro]/$mD069[T014_Quantidade],2);
-		$mDemonstrativo_Custo[] = "+,,Despesas Acessórias,,".number_format($mD069[T014_Valor_Despesas_Acessorias]/$mD069[T014_Quantidade],5,',','.');
-		$Custo_Final+=round($mD069[T014_Valor_Despesas_Acessorias]/$mD069[T014_Quantidade],2);
+		$mDemonstrativo_Custo[] = "+,,Frete,,".number_format($mD069['D069_Valor_Frete'],5,',','.');
+		$Custo_Final+=$mD069['D069_Valor_Frete'];
+		$mDemonstrativo_Custo[] = "+,,Seguro,,".number_format($mD069['T014_Valor_Seguro']/$mD069['T014_Quantidade'],5,',','.');
+		$Custo_Final+=round($mD069['T014_Valor_Seguro']/$mD069['T014_Quantidade'],2);
+		$mDemonstrativo_Custo[] = "+,,Despesas Acessórias,,".number_format($mD069['T014_Valor_Despesas_Acessorias']/$mD069['T014_Quantidade'],5,',','.');
+		$Custo_Final+=round($mD069['T014_Valor_Despesas_Acessorias']/$mD069['T014_Quantidade'],2);
 		//$mDemonstrativo_Custo[] = ",, ,,";
 		$mDemonstrativo_Custo[] = "=,,<font style='font-weight:bold'>Custo Final,,<font style='font-weight:bold'>".number_format($Custo_Final,5,',','.')."</font>";
 		//$mDemonstrativo_Custo[] = "=,,Custo Final,,".number_format($Custo_Final,5,',','.');
@@ -787,8 +787,8 @@ EOT;
 
 			$mDemonstrativo_Custo[] = "+,,Frete,,".gCorrigeNumero(($T219['T219_Valor_Frete']+$T219['T219_Valor_Frete_Total'])/$T219['T219_Quantidade'], 5);
 			$Custo_Final+=($T219['T219_Valor_Frete']+$T219['T219_Valor_Frete_Total'])/$T219['T219_Quantidade'];
-			$mDemonstrativo_Custo[] = "+,,Seguro,,".gCorrigeNumero($T219[T014_Valor_Seguro]/$T219[T014_Quantidade], 5);
-			$Custo_Final+=round($T219[T014_Valor_Seguro]/$T219[T014_Quantidade],2);
+			$mDemonstrativo_Custo[] = "+,,Seguro,,".gCorrigeNumero($T219['T014_Valor_Seguro']/$T219['T014_Quantidade'], 5);
+			$Custo_Final+=round($T219['T014_Valor_Seguro']/$T219['T014_Quantidade'],2);
 			$mDemonstrativo_Custo[] = "+,,Despesas Acessórias,,".gCorrigeNumero($T219['T219_Valor_Despesas_Acessorias_Unitario'], 5);
 			$Custo_Final+=round($T219['T219_Valor_Despesas_Acessorias_Unitario'],2);
 			$mDemonstrativo_Custo[] = "=,,<font style='font-weight:bold'>Custo Final,,<font style='font-weight:bold'>".gCorrigeNumero($Custo_Final, 5)."</font>";
@@ -827,8 +827,8 @@ EOT;
 
 			$mDemonstrativo_Custo[] = "+,,Frete,,".gCorrigeNumero($T225['T225_Valor_Frete'], 5);
 			$Custo_Final+=$T225['T225_Valor_Frete'];
-			$mDemonstrativo_Custo[] = "+,,Seguro,,".gCorrigeNumero($T225[T014_Valor_Seguro]/$T225[T014_Quantidade], 5);
-			$Custo_Final+=round($T225[T014_Valor_Seguro]/$T225[T014_Quantidade],2);
+			$mDemonstrativo_Custo[] = "+,,Seguro,,".gCorrigeNumero($T225['T014_Valor_Seguro']/$T225['T014_Quantidade'], 5);
+			$Custo_Final+=round($T225['T014_Valor_Seguro']/$T225['T014_Quantidade'],2);
 			$mDemonstrativo_Custo[] = "+,,Despesas Acessórias,,".gCorrigeNumero($T225['T225_Valor_Despesas_Acessorias_Unitario'], 5);
 			$Custo_Final+=round($T225['T225_Valor_Despesas_Acessorias_Unitario'],2);
 			$mDemonstrativo_Custo[] = "=,,<font style='font-weight:bold'>Custo Final,,<font style='font-weight:bold'>".gCorrigeNumero($Custo_Final, 5)."</font>";

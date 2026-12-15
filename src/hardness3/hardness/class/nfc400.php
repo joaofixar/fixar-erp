@@ -609,11 +609,11 @@ for ($pagina = 1; $pagina <= $nTotal_Paginas; $pagina++) {
         $endereco_emitente .= " - " . utf8_decode($enderEmit->getElementsByTagName("xBairro")->item(0)->nodeValue);
         $endereco_emitente .= " - " . utf8_decode($enderEmit->getElementsByTagName("xMun")->item(0)->nodeValue).'/'.utf8_decode($enderEmit->getElementsByTagName("UF")->item(0)->nodeValue);
         $endereco_emitente .= " - " . "CEP: ".utf8_decode($emit->getElementsByTagName("CEP")->item(0)->nodeValue)." - FONE: ".utf8_decode($emit->getElementsByTagName("fone")->item(0)->nodeValue);
-        if (!empty($mT007[C004_E_Mail]))
+        if (!empty($mT007['C004_E_Mail']))
         {
             $endereco_emitente .= "<br/>" . "$mT007[C004_E_Mail]";
         }
-        if (!empty($mT007[C004_Site]))
+        if (!empty($mT007['C004_Site']))
         {
             $endereco_emitente .= "<br/>" . "$mT007[C004_Site]";
         }
@@ -651,7 +651,7 @@ for ($pagina = 1; $pagina <= $nTotal_Paginas; $pagina++) {
         }
         else
         {
-            if ($mT007[C020_NFe_Treinamento]=='S' or $this->visualizacao=='S')
+            if ($mT007['C020_NFe_Treinamento']=='S' or $this->visualizacao=='S')
             {
                 //
             }
@@ -861,7 +861,7 @@ for ($pagina = 1; $pagina <= $nTotal_Paginas; $pagina++) {
         /*
         * LOOP PRODUTOS
         */
-        if ($mT007[C004_Codigo_Regime_Tributario]=='3'){
+        if ($mT007['C004_Codigo_Regime_Tributario']=='3'){
             $Titulo_CST = "CST";
         } else {
             $Titulo_CST = "CSOSN";
@@ -1014,7 +1014,7 @@ EOT;
 </div>
 EOT;
         }
-        elseif ($mT007[C020_NFe_Treinamento]=='S')
+        elseif ($mT007['C020_NFe_Treinamento']=='S')
         {
             echo <<<EOT
 <div style="text-align: center; position: absolute; font-size: 85px; z-index: 100; top: 520px; left: 120px; opacity: 0.4; font-weight: bold; white-space: nowrap; font-family: Arial;">
@@ -1022,7 +1022,7 @@ EOT;
 </div>
 EOT;
         }
-        elseif ($mT007[T007_Flag_Cancelada]=='S')
+        elseif ($mT007['T007_Flag_Cancelada']=='S')
         {
            echo <<<EOT
 <div style="text-align: center; position: absolute; font-size: 120px; z-index: 100; top: 300px; left: 245px; opacity: 0.4; font-weight: bold; white-space: nowrap; font-family: Arial; color: #f42e2c;">
@@ -1454,11 +1454,11 @@ for ($pagina = 1; $pagina <= $nTotal_Paginas; $pagina++) {
         $endereco_emitente .= " - " . utf8_decode($enderEmit->getElementsByTagName("xBairro")->item(0)->nodeValue);
         $endereco_emitente .= " - " . utf8_decode($enderEmit->getElementsByTagName("xMun")->item(0)->nodeValue).'/'.utf8_decode($enderEmit->getElementsByTagName("UF")->item(0)->nodeValue);
         $endereco_emitente .= " - " . "CEP: ".utf8_decode($emit->getElementsByTagName("CEP")->item(0)->nodeValue)." - FONE: ".utf8_decode($emit->getElementsByTagName("fone")->item(0)->nodeValue);
-        if (!empty($mT007[C004_E_Mail]))
+        if (!empty($mT007['C004_E_Mail']))
         {
             $endereco_emitente .= "<br/>" . "$mT007[C004_E_Mail]";
         }
-        if (!empty($mT007[C004_Site]))
+        if (!empty($mT007['C004_Site']))
         {
             $endereco_emitente .= "<br/>" . "$mT007[C004_Site]";
         }
@@ -1496,7 +1496,7 @@ for ($pagina = 1; $pagina <= $nTotal_Paginas; $pagina++) {
         }
         else
         {
-            if ($mT007[C020_NFe_Treinamento]=='S' or $this->visualizacao=='S')
+            if ($mT007['C020_NFe_Treinamento']=='S' or $this->visualizacao=='S')
             {
                 //
             }
@@ -1707,7 +1707,7 @@ for ($pagina = 1; $pagina <= $nTotal_Paginas; $pagina++) {
         /*
         * LOOP PRODUTOS
         */
-        if ($mT007[C004_Codigo_Regime_Tributario]=='3'){
+        if ($mT007['C004_Codigo_Regime_Tributario']=='3'){
             $Titulo_CST = "CST";
         } else {
             $Titulo_CST = "CSOSN";

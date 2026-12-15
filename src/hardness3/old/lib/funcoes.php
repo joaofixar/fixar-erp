@@ -1089,9 +1089,9 @@ function D001_reprocessa_historico($D001_Id=0,$D009_Id=0)
     $C020=mysql_query("select * from C020 where C020_C004_Id='$Empresa_Atual'");
     $mC020=mysql_fetch_array($C020);
     
-    if ($mC020[C020_IPV_Custo]<=0)
+    if ($mC020['C020_IPV_Custo']<=0)
     {
-        $mC020[C020_IPV_Custo]=1;
+        $mC020['C020_IPV_Custo']=1;
     }
     
     if (mysql_num_rows($cSql_D009)<=0)
@@ -1137,53 +1137,53 @@ function D001_reprocessa_historico($D001_Id=0,$D009_Id=0)
             $Custo_Medio=0;
             while ($mT001=mysql_fetch_array($cSql_T001)) {
 
-                  if ($mT001[T001_Flag_Operacao]!='C')
+                  if ($mT001['T001_Flag_Operacao']!='C')
                   {
 
-                      if (($mT001[T007_D006_Id]==19) and ($Empresa_Atual==1)) {
-                          if ($mT001[T001_Quantidade]<=0) {
-                              $Custo_Medio=((($Saldo-$mT001[T008_Quantidade])*$Custo_Medio)+($mT001[T001_Valor_Preco_Unitario]*$mT001[T008_Quantidade]))/($Saldo);
+                      if (($mT001['T007_D006_Id']==19) and ($Empresa_Atual==1)) {
+                          if ($mT001['T001_Quantidade']<=0) {
+                              $Custo_Medio=((($Saldo-$mT001['T008_Quantidade'])*$Custo_Medio)+($mT001['T001_Valor_Preco_Unitario']*$mT001['T008_Quantidade']))/($Saldo);
                           } else {
-                              $Custo_Medio=(($Saldo*$Custo_Medio)+($mT001[T001_Valor_Preco_Unitario]*$mT001[T001_Quantidade]))/($Saldo+$mT001[T001_Quantidade]);
+                              $Custo_Medio=(($Saldo*$Custo_Medio)+($mT001['T001_Valor_Preco_Unitario']*$mT001['T001_Quantidade']))/($Saldo+$mT001['T001_Quantidade']);
                           }
                       }
 
-                      if (($mT001[T001_Flag_Atualiza_Custo]=='S') and ($mT001[T001_Flag_Operacao]!='S')) {
-                          if ($mT001[T001_Valor_Custo_Medio_Unitario]<=0) {
-                              if (($Saldo+$mT001[T001_Quantidade])>0) {
-                                 $Custo_Medio=(($Saldo*$Custo_Medio)+($mT001[T001_Valor_Preco_Unitario]*$mT001[T001_Quantidade]))/($Saldo+$mT001[T001_Quantidade]);
+                      if (($mT001['T001_Flag_Atualiza_Custo']=='S') and ($mT001['T001_Flag_Operacao']!='S')) {
+                          if ($mT001['T001_Valor_Custo_Medio_Unitario']<=0) {
+                              if (($Saldo+$mT001['T001_Quantidade'])>0) {
+                                 $Custo_Medio=(($Saldo*$Custo_Medio)+($mT001['T001_Valor_Preco_Unitario']*$mT001['T001_Quantidade']))/($Saldo+$mT001['T001_Quantidade']);
                               } else {
-                                 $Custo_Medio=$mT001[T001_Valor_Preco_Unitario];
+                                 $Custo_Medio=$mT001['T001_Valor_Preco_Unitario'];
                               }
                           } else {
-                              $Custo_Medio=$mT001[T001_Valor_Custo_Medio_Unitario];
+                              $Custo_Medio=$mT001['T001_Valor_Custo_Medio_Unitario'];
                           }
-                          $Custo=$mT001[T001_Valor_Preco_Unitario];
+                          $Custo=$mT001['T001_Valor_Preco_Unitario'];
 
-                          $D024_Id=$mT001[T001_D024_Id];
-                          $D024_Id_Fornecedor=$mT001[T001_D024_Id];
+                          $D024_Id=$mT001['T001_D024_Id'];
+                          $D024_Id_Fornecedor=$mT001['T001_D024_Id'];
                           $mFD024[$D024_Id]=$D024_Id;
                       }
 
-                      $T066_Id=$mT001[T001_T066_Id];
-                      if ($mT001[T001_Flag_Operacao]=='S') {
-                          $Saldo-=$mT001[T001_Quantidade];
-                          $mSaldo_T066[$T066_Id]-=$mT001[T001_Quantidade];
-                          if ($mT001[D006_Flag_Venda_Compra_Outros]=='V')
+                      $T066_Id=$mT001['T001_T066_Id'];
+                      if ($mT001['T001_Flag_Operacao']=='S') {
+                          $Saldo-=$mT001['T001_Quantidade'];
+                          $mSaldo_T066[$T066_Id]-=$mT001['T001_Quantidade'];
+                          if ($mT001['D006_Flag_Venda_Compra_Outros']=='V')
                           {
-                             $D024_Id=$mT001[T001_D024_Id];
+                             $D024_Id=$mT001['T001_D024_Id'];
                              $mCD024[$D024_Id]=$D024_Id;
                           }
-                      } else if ($mT001[T001_Flag_Operacao]=='E') {
-                          $Saldo+=$mT001[T001_Quantidade];
-                          $mSaldo_T066[$T066_Id]+=$mT001[T001_Quantidade];
-                      } else if ($mT001[T001_Flag_Operacao]=='B') {
-                          $Saldo=$mT001[T001_Quantidade];
-                          $mSaldo_T066[$T066_Id]=$mT001[T001_Quantidade];
+                      } else if ($mT001['T001_Flag_Operacao']=='E') {
+                          $Saldo+=$mT001['T001_Quantidade'];
+                          $mSaldo_T066[$T066_Id]+=$mT001['T001_Quantidade'];
+                      } else if ($mT001['T001_Flag_Operacao']=='B') {
+                          $Saldo=$mT001['T001_Quantidade'];
+                          $mSaldo_T066[$T066_Id]=$mT001['T001_Quantidade'];
                       }
                   }
 
-                  if (($mT001[T001_Flag_MMF]=='S') and ($mD009[D049_Flag_Nacional_Importado]=='I')) {
+                  if (($mT001['T001_Flag_MMF']=='S') and ($mD009['D049_Flag_Nacional_Importado']=='I')) {
                       $D016=mysql_query("select D016_Valor_Engepecas from D016 where D016_Data<='$mT001[T001_Data_Lancamento]' order by D016_Data desc limit 1");
                       $mD016=mysql_fetch_array($D016);
                       $Custo_Reais=$Custo*$mD016[0];
@@ -1198,10 +1198,10 @@ function D001_reprocessa_historico($D001_Id=0,$D009_Id=0)
                       $Custo_Medio=0;
                   }
 
-                  if ((number_format($Saldo,2)!=number_format($mT001[T001_Quantidade_Saldo],2)) or
-                      (number_format($Custo_Medio,2)!=number_format($mT001[T001_Valor_Custo_Medio_Unitario],2)) or
-                      ((number_format($mT001[T001_Valor_Custo_Unitario],2)!=number_format($Custo_Reais,2)) and ($mT001[T001_Flag_MMF]=='S')) or
-                      (($mT001[T001_Valor_Custo_Unitario]<=0) and ($Custo_Reais>0)))
+                  if ((number_format($Saldo,2)!=number_format($mT001['T001_Quantidade_Saldo'],2)) or
+                      (number_format($Custo_Medio,2)!=number_format($mT001['T001_Valor_Custo_Medio_Unitario'],2)) or
+                      ((number_format($mT001['T001_Valor_Custo_Unitario'],2)!=number_format($Custo_Reais,2)) and ($mT001['T001_Flag_MMF']=='S')) or
+                      (($mT001['T001_Valor_Custo_Unitario']<=0) and ($Custo_Reais>0)))
                   {
                       mysql_query("update T001 set T001_Quantidade_Saldo='$Saldo',
                                                    T001_Valor_Custo_Unitario='$Custo_Reais',
@@ -1231,7 +1231,7 @@ function D001_reprocessa_historico($D001_Id=0,$D009_Id=0)
              
              $mD069=mysql_fetch_array($D069);
 
-             if ($mD009[D049_Flag_Tipo]=='MD')
+             if ($mD009['D049_Flag_Tipo']=='MD')
              {
              	$D049=mysql_query("select D009_Valor_Custo_Compra,
                                           D049_ICF,
@@ -1246,33 +1246,33 @@ function D001_reprocessa_historico($D001_Id=0,$D009_Id=0)
                                          where D049_D001_Id='$mD009[D049_D001_Id]' and D049_Flag_Tipo='CP' and D009_C004_Id='$Empresa_Atual'");
              	$mD049=mysql_fetch_array($D049);
              	$Custo_Tabela=0;
-                if ($mD049[D049_Valor_Preco_Tabela]>0)
+                if ($mD049['D049_Valor_Preco_Tabela']>0)
                 {
-             	   	$Custo_Tabela=$mD049[D049_Valor_Preco_Tabela]-($mD049[D049_Valor_Preco_Tabela]*($mD049[D049_Percentual_Desconto_Tabela]/100));
-             	    $Custo_Tabela=$Custo_Tabela-($Custo_Tabela*($mD049[D049_Aliquota_ICMS_Tabela]/100));
+             	   	$Custo_Tabela=$mD049['D049_Valor_Preco_Tabela']-($mD049['D049_Valor_Preco_Tabela']*($mD049['D049_Percentual_Desconto_Tabela']/100));
+             	    $Custo_Tabela=$Custo_Tabela-($Custo_Tabela*($mD049['D049_Aliquota_ICMS_Tabela']/100));
                 }
-             	$Custo=$mD049[D009_Valor_Custo_Compra];
-             	if (($mD049[C008_Flag_Custo]=='TABELA' and $Custo_Tabela>0) or ($Custo<=0))
+             	$Custo=$mD049['D009_Valor_Custo_Compra'];
+             	if (($mD049['C008_Flag_Custo']=='TABELA' and $Custo_Tabela>0) or ($Custo<=0))
              	{
              		$Custo=$Custo_Tabela;
              	}
-             	if ($mD009[D082_Percentual_Acrescimo]>0)
+             	if ($mD009['D082_Percentual_Acrescimo']>0)
              	{
-             		$Custo = $Custo*(1+($mD009[D082_Percentual_Acrescimo]/100));
+             		$Custo = $Custo*(1+($mD009['D082_Percentual_Acrescimo']/100));
              	}
              }
              else
              {
-                if ($mD009[D049_Valor_Preco_Tabela]>0)
+                if ($mD009['D049_Valor_Preco_Tabela']>0)
                 {
-             	   	$Custo_Tabela=$mD009[D049_Valor_Preco_Tabela]-($mD009[D049_Valor_Preco_Tabela]*($mD009[D049_Percentual_Desconto_Tabela]/100));
-             	    $Custo_Tabela=$Custo_Tabela-($Custo_Tabela*($mD009[D049_Aliquota_ICMS_Tabela]/100));
-             	    if (($mD009[C008_Flag_Custo]=='TABELA' and $Custo_Tabela>0) or ($Custo<=0))
+             	   	$Custo_Tabela=$mD009['D049_Valor_Preco_Tabela']-($mD009['D049_Valor_Preco_Tabela']*($mD009['D049_Percentual_Desconto_Tabela']/100));
+             	    $Custo_Tabela=$Custo_Tabela-($Custo_Tabela*($mD009['D049_Aliquota_ICMS_Tabela']/100));
+             	    if (($mD009['C008_Flag_Custo']=='TABELA' and $Custo_Tabela>0) or ($Custo<=0))
              	    {
              		    $Custo=$Custo_Tabela;
              	    }
                 }
-                else if ($mD009[D049_Flag_Tipo]=='MT')
+                else if ($mD009['D049_Flag_Tipo']=='MT')
                 {
                     $D042=mysql_query("select D042_Id
                                         from D042 left join D049 on D049_Id=D042_D049_Id_Itens
@@ -1303,9 +1303,9 @@ function D001_reprocessa_historico($D001_Id=0,$D009_Id=0)
              	$Custo=0;
              }
               
-             if ($mD009[D049_ICF]<=0)
+             if ($mD009['D049_ICF']<=0)
              {
-                 $mD009[D049_ICF]=0;
+                 $mD009['D049_ICF']=0;
              }
 
              mysql_query("update D009
@@ -1337,7 +1337,7 @@ function D001_reprocessa_historico($D001_Id=0,$D009_Id=0)
                       }
                  }
              }
-	         if ($mD009[D049_IPV]>0)
+	         if ($mD009['D049_IPV']>0)
              {
 	             mysql_query("update D041
 	                       left join D049 on D049_Id=D041_D049_Id
@@ -1349,7 +1349,7 @@ function D001_reprocessa_historico($D001_Id=0,$D009_Id=0)
 	                           where D009_Id='$mD009[D009_Id]'
 	                             and ifnull(D009_Flag_Preco_Tabelado,'N')!='S'");
              }
-             else if ($mC020[C020_IPV_Revenda]>0)
+             else if ($mC020['C020_IPV_Revenda']>0)
              {
 	             mysql_query("update D041
 	                       left join D049 on D049_Id=D041_D049_Id
@@ -1379,7 +1379,7 @@ function D001_reprocessa_historico($D001_Id=0,$D009_Id=0)
                           else
                           {
                               $mD083=mysql_fetch_array($D083);
-                              if ($mD083[D083_Flag_Fornecedor]!='S')
+                              if ($mD083['D083_Flag_Fornecedor']!='S')
                               {
                                   mysql_query("update D083 set D083_Flag_Fornecedor='S' where D083_Id='$mD083[D083_Id]'");
                               }
@@ -1405,7 +1405,7 @@ function D001_reprocessa_historico($D001_Id=0,$D009_Id=0)
                           else
                           {
                               $mD083=mysql_fetch_array($D083);
-                              if ($mD083[D083_Flag_Cliente]!='S')
+                              if ($mD083['D083_Flag_Cliente']!='S')
                               {
                                   mysql_query("update D083 set D083_Flag_Cliente='S' where D083_Id='$mD083[D083_Id]'");
                               }
@@ -1488,9 +1488,9 @@ function D001_reprocessa_historico_rapido($D001_Id=0,$D009_Id=0)
     $C020=mysql_query("select * from C020 where C020_C004_Id='$Empresa_Atual'");
     $mC020=mysql_fetch_array($C020);
     
-    if ($mC020[C020_IPV_Custo]<=0)
+    if ($mC020['C020_IPV_Custo']<=0)
     {
-        $mC020[C020_IPV_Custo]=1;
+        $mC020['C020_IPV_Custo']=1;
     }
     
     if (mysql_num_rows($cSql_D009)<=0)
@@ -1516,9 +1516,9 @@ function D001_reprocessa_historico_rapido($D001_Id=0,$D009_Id=0)
                                     limit 1");
              $mT001=mysql_fetch_array($cSql_T001);
              
-             $Custo=$mT001[T001_Valor_Preco_Unitario];
+             $Custo=$mT001['T001_Valor_Preco_Unitario'];
              
-             if ($mD009[D049_Flag_Tipo]=='MD')
+             if ($mD009['D049_Flag_Tipo']=='MD')
              {
              	$D049=mysql_query("select D009_Valor_Custo_Compra,
                                           D049_ICF,
@@ -1533,33 +1533,33 @@ function D001_reprocessa_historico_rapido($D001_Id=0,$D009_Id=0)
                                          where D049_D001_Id='$mD009[D049_D001_Id]' and D049_Flag_Tipo='CP' and D009_C004_Id='$Empresa_Atual'");
              	$mD049=mysql_fetch_array($D049);
              	$Custo_Tabela=0;
-                if ($mD049[D049_Valor_Preco_Tabela]>0)
+                if ($mD049['D049_Valor_Preco_Tabela']>0)
                 {
-             	   	$Custo_Tabela=$mD049[D049_Valor_Preco_Tabela]-($mD049[D049_Valor_Preco_Tabela]*($mD049[D049_Percentual_Desconto_Tabela]/100));
-             	    $Custo_Tabela=$Custo_Tabela-($Custo_Tabela*($mD049[D049_Aliquota_ICMS_Tabela]/100));
+             	   	$Custo_Tabela=$mD049['D049_Valor_Preco_Tabela']-($mD049['D049_Valor_Preco_Tabela']*($mD049['D049_Percentual_Desconto_Tabela']/100));
+             	    $Custo_Tabela=$Custo_Tabela-($Custo_Tabela*($mD049['D049_Aliquota_ICMS_Tabela']/100));
                 }
-             	$Custo=$mD049[D009_Valor_Custo_Compra];
-             	if (($mD049[C008_Flag_Custo]=='TABELA' and $Custo_Tabela>0) or ($Custo<=0))
+             	$Custo=$mD049['D009_Valor_Custo_Compra'];
+             	if (($mD049['C008_Flag_Custo']=='TABELA' and $Custo_Tabela>0) or ($Custo<=0))
              	{
              		$Custo=$Custo_Tabela;
              	}
-             	if ($mD009[D082_Percentual_Acrescimo]>0)
+             	if ($mD009['D082_Percentual_Acrescimo']>0)
              	{
-             		$Custo = $Custo*(1+($mD009[D082_Percentual_Acrescimo]/100));
+             		$Custo = $Custo*(1+($mD009['D082_Percentual_Acrescimo']/100));
              	}
              }
              else
              {
-                if ($mD009[D049_Valor_Preco_Tabela]>0)
+                if ($mD009['D049_Valor_Preco_Tabela']>0)
                 {
-             	   	$Custo_Tabela=$mD009[D049_Valor_Preco_Tabela]-($mD009[D049_Valor_Preco_Tabela]*($mD009[D049_Percentual_Desconto_Tabela]/100));
-             	    $Custo_Tabela=$Custo_Tabela-($Custo_Tabela*($mD009[D049_Aliquota_ICMS_Tabela]/100));
-             	    if (($mD009[C008_Flag_Custo]=='TABELA' and $Custo_Tabela>0) or ($Custo<=0))
+             	   	$Custo_Tabela=$mD009['D049_Valor_Preco_Tabela']-($mD009['D049_Valor_Preco_Tabela']*($mD009['D049_Percentual_Desconto_Tabela']/100));
+             	    $Custo_Tabela=$Custo_Tabela-($Custo_Tabela*($mD009['D049_Aliquota_ICMS_Tabela']/100));
+             	    if (($mD009['C008_Flag_Custo']=='TABELA' and $Custo_Tabela>0) or ($Custo<=0))
              	    {
              		    $Custo=$Custo_Tabela;
              	    }
                 }
-                else if ($mD009[D049_Flag_Tipo]=='MT')
+                else if ($mD009['D049_Flag_Tipo']=='MT')
                 {
                     $D042=mysql_query("select D042_Id
                                         from D042 left join D049 on D049_Id=D042_D049_Id_Itens
@@ -1590,9 +1590,9 @@ function D001_reprocessa_historico_rapido($D001_Id=0,$D009_Id=0)
              	$Custo=0;
              }
               
-             if ($mD009[D049_ICF]<=0)
+             if ($mD009['D049_ICF']<=0)
              {
-                 $mD009[D049_ICF]=0;
+                 $mD009['D049_ICF']=0;
              }
 
              mysql_query("update D009
@@ -1604,7 +1604,7 @@ function D001_reprocessa_historico_rapido($D001_Id=0,$D009_Id=0)
                                  D009_Valor_Custo_Unitario=D009_Valor_Custo_Compra*if($mD009[D049_ICF]>0,$mD009[D049_ICF],if(D082_ICF>0,D082_ICF,if(C008_ICF>0,C008_ICF,$mC020[C020_IPV_Custo])))
                            where D009_Id='$mD009[D009_Id]'");
                            
-	         if ($mD009[D049_IPV]>0)
+	         if ($mD009['D049_IPV']>0)
              {
 	             mysql_query("update D041
 	                       left join D049 on D049_Id=D041_D049_Id
@@ -1616,7 +1616,7 @@ function D001_reprocessa_historico_rapido($D001_Id=0,$D009_Id=0)
 	                           where D009_Id='$mD009[D009_Id]'
 	                             and ifnull(D009_Flag_Preco_Tabelado,'N')!='S'");
              }
-             else if ($mC020[C020_IPV_Revenda]>0)
+             else if ($mC020['C020_IPV_Revenda']>0)
              {
 	             mysql_query("update D041
 	                       left join D049 on D049_Id=D041_D049_Id
@@ -1656,9 +1656,9 @@ function D001_reprocessa_historico_geral() {
     $C020=mysql_query("select * from C020 where C020_C004_Id='$Empresa_Atual'");
     $mC020=mysql_fetch_array($C020);
 
-    if ($mC020[C020_IPV_Custo]<=0)
+    if ($mC020['C020_IPV_Custo']<=0)
     {
-        $mC020[C020_IPV_Custo]=1;
+        $mC020['C020_IPV_Custo']=1;
     }
 
     while ($mD009=mysql_fetch_array($cSql_D009)) {
@@ -1694,44 +1694,44 @@ function D001_reprocessa_historico_geral() {
             $Custo_Medio=0;
             while ($mT001=mysql_fetch_array($cSql_T001)) {
 
-                  if ($mT001[T001_Flag_Operacao]!='C')
+                  if ($mT001['T001_Flag_Operacao']!='C')
                   {
 
-                      if (($mT001[T007_D006_Id]==19) and ($Empresa_Atual==1)) {
-                          if ($mT001[T001_Quantidade]<=0) {
-                              $Custo_Medio=((($Saldo-$mT001[T008_Quantidade])*$Custo_Medio)+($mT001[T001_Valor_Preco_Unitario]*$mT001[T008_Quantidade]))/($Saldo);
+                      if (($mT001['T007_D006_Id']==19) and ($Empresa_Atual==1)) {
+                          if ($mT001['T001_Quantidade']<=0) {
+                              $Custo_Medio=((($Saldo-$mT001['T008_Quantidade'])*$Custo_Medio)+($mT001['T001_Valor_Preco_Unitario']*$mT001['T008_Quantidade']))/($Saldo);
                           } else {
-                              $Custo_Medio=(($Saldo*$Custo_Medio)+($mT001[T001_Valor_Preco_Unitario]*$mT001[T001_Quantidade]))/($Saldo+$mT001[T001_Quantidade]);
+                              $Custo_Medio=(($Saldo*$Custo_Medio)+($mT001['T001_Valor_Preco_Unitario']*$mT001['T001_Quantidade']))/($Saldo+$mT001['T001_Quantidade']);
                           }
                       }
 
-                      if ($mT001[T001_Flag_Atualiza_Custo]=='S') {
-                          if ($mT001[T001_Valor_Custo_Medio_Unitario]<=0) {
-                              if (($Saldo+$mT001[T001_Quantidade])>0) {
-                                 $Custo_Medio=(($Saldo*$Custo_Medio)+($mT001[T001_Valor_Preco_Unitario]*$mT001[T001_Quantidade]))/($Saldo+$mT001[T001_Quantidade]);
+                      if ($mT001['T001_Flag_Atualiza_Custo']=='S') {
+                          if ($mT001['T001_Valor_Custo_Medio_Unitario']<=0) {
+                              if (($Saldo+$mT001['T001_Quantidade'])>0) {
+                                 $Custo_Medio=(($Saldo*$Custo_Medio)+($mT001['T001_Valor_Preco_Unitario']*$mT001['T001_Quantidade']))/($Saldo+$mT001['T001_Quantidade']);
                               } else {
-                                 $Custo_Medio=$mT001[T001_Valor_Preco_Unitario];
+                                 $Custo_Medio=$mT001['T001_Valor_Preco_Unitario'];
                               }
                           } else {
-                              $Custo_Medio=$mT001[T001_Valor_Custo_Medio_Unitario];
+                              $Custo_Medio=$mT001['T001_Valor_Custo_Medio_Unitario'];
                           }
-                          $Custo=$mT001[T001_Valor_Preco_Unitario];
+                          $Custo=$mT001['T001_Valor_Preco_Unitario'];
                       }
 
-                      $T066_Id=$mT001[T001_T066_Id];
-                      if ($mT001[T001_Flag_Operacao]=='S') {
-                          $Saldo-=$mT001[T001_Quantidade];
-                          $mSaldo_T066[$T066_Id]-=$mT001[T001_Quantidade];
-                      } else if ($mT001[T001_Flag_Operacao]=='E') {
-                          $Saldo+=$mT001[T001_Quantidade];
-                          $mSaldo_T066[$T066_Id]+=$mT001[T001_Quantidade];
-                      } else if ($mT001[T001_Flag_Operacao]=='B') {
-                          $Saldo=$mT001[T001_Quantidade];
-                          $mSaldo_T066[$T066_Id]=$mT001[T001_Quantidade];
+                      $T066_Id=$mT001['T001_T066_Id'];
+                      if ($mT001['T001_Flag_Operacao']=='S') {
+                          $Saldo-=$mT001['T001_Quantidade'];
+                          $mSaldo_T066[$T066_Id]-=$mT001['T001_Quantidade'];
+                      } else if ($mT001['T001_Flag_Operacao']=='E') {
+                          $Saldo+=$mT001['T001_Quantidade'];
+                          $mSaldo_T066[$T066_Id]+=$mT001['T001_Quantidade'];
+                      } else if ($mT001['T001_Flag_Operacao']=='B') {
+                          $Saldo=$mT001['T001_Quantidade'];
+                          $mSaldo_T066[$T066_Id]=$mT001['T001_Quantidade'];
                       }
                   }
 
-                  if (($mT001[T001_Flag_MMF]=='S') and ($mD009[D049_Flag_Nacional_Importado]=='I')) {
+                  if (($mT001['T001_Flag_MMF']=='S') and ($mD009['D049_Flag_Nacional_Importado']=='I')) {
                       $D016=mysql_query("select D016_Valor_Engepecas from D016 where D016_Data<='$mT001[T001_Data_Lancamento]' order by D016_Data desc limit 1");
                       $mD016=mysql_fetch_array($D016);
                       $Custo_Reais=$Custo*$mD016[0];
@@ -1739,10 +1739,10 @@ function D001_reprocessa_historico_geral() {
                       $Custo_Reais=$Custo;
                   }
 
-                  if ((number_format($Saldo,2)!=number_format($mT001[T001_Quantidade_Saldo],2)) or
-                      (number_format($Custo_Medio,2)!=number_format($mT001[T001_Valor_Custo_Medio_Unitario],2)) or
-                      ((number_format($mT001[T001_Valor_Custo_Unitario],2)!=number_format($Custo_Reais,2)) and ($mT001[T001_Flag_MMF]=='S')) or
-                      (($mT001[T001_Valor_Custo_Unitario]<=0) and ($Custo_Reais>0)))
+                  if ((number_format($Saldo,2)!=number_format($mT001['T001_Quantidade_Saldo'],2)) or
+                      (number_format($Custo_Medio,2)!=number_format($mT001['T001_Valor_Custo_Medio_Unitario'],2)) or
+                      ((number_format($mT001['T001_Valor_Custo_Unitario'],2)!=number_format($Custo_Reais,2)) and ($mT001['T001_Flag_MMF']=='S')) or
+                      (($mT001['T001_Valor_Custo_Unitario']<=0) and ($Custo_Reais>0)))
                   {
                       mysql_query("update T001 set T001_Quantidade_Saldo='$Saldo',
                                                    T001 set T001_Valor_Custo_Unitario='$Custo_Reais',
@@ -1761,7 +1761,7 @@ function D001_reprocessa_historico_geral() {
 
              if ($Custo<=0)
              {
-                 if (($mD009[D049_Flag_Tipo]=='MD'))
+                 if (($mD009['D049_Flag_Tipo']=='MD'))
                  {
                      $D049=mysql_query("select D009_Valor_Custo_Compra
                                           from D009
@@ -1769,15 +1769,15 @@ function D001_reprocessa_historico_geral() {
                                          where D049_D001_Id='$mD009[D049_D001_Id]' and D049_Flag_Tipo='CP' and D009_C004_Id='$Empresa_Atual'");
 
                      $mD049=mysql_fetch_array($D049);
-                     $Custo=$mD049[D009_Valor_Custo_Compra];
+                     $Custo=$mD049['D009_Valor_Custo_Compra'];
                  }
                  else
                  {
-                    $Custo=$mD009[D049_Valor_Preco_Tabela]-($mD009[D049_Valor_Preco_Tabela]*($mD009[D049_Percentual_Desconto_Tabela]/100));
+                    $Custo=$mD009['D049_Valor_Preco_Tabela']-($mD009['D049_Valor_Preco_Tabela']*($mD009['D049_Percentual_Desconto_Tabela']/100));
                  }
-                 if ($mD009[D082_Percentual_Acrescimo]>0)
+                 if ($mD009['D082_Percentual_Acrescimo']>0)
                  {
-                     $Custo = $Custo * (1+($mD009[D082_Percentual_Acrescimo]/100));
+                     $Custo = $Custo * (1+($mD009['D082_Percentual_Acrescimo']/100));
                  }
                  if ($Custo<0)
                  {
@@ -1786,7 +1786,7 @@ function D001_reprocessa_historico_geral() {
 
              }
 
-             $Custo_Unitario=$Custo*$mC020[C020_IPV_Custo];
+             $Custo_Unitario=$Custo*$mC020['C020_IPV_Custo'];
              mysql_query("update D009 set D009_Valor_Custo_Medio_Unitario='$Custo_Medio',
                                           D009_Valor_Custo_Compra='$Custo',
                                           D009_Valor_Melhor_Custo='$mD009[Melhor_Custo]',

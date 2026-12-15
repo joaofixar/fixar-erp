@@ -264,21 +264,21 @@ if($rowsT059 > 0){
 	{
 		$mT059['T059_Descricao_Produto'] = str_replace(trim($mT059['T189_Descricao_Produto']), '', trim($mT059['T059_Descricao_Produto']));
 		$mT059['D024_Nome_Empresa']=substr($mT059['D024_Nome_Empresa'],0,10);
-		if ($mT059[T174_Flag_Indisponivel]=='S'){
+		if ($mT059['T174_Flag_Indisponivel']=='S'){
 			$retorno .= " <br><font color='blue' style='font-weight:normal'>{$mT059['D024_Nome_Empresa']}: </font><font color='#D96C00' style='font-weight:normal'><i>{$mT059['T174_Descricao_Produto']}</font><font color='red'> INDISPONÍVEL </font>";
 			$pagina = "href='./requisicoesCompraProduto.php?T189_Id={$row[T189_Id]}'";
 		}
-		else if ($mT059[T174_Valor_Custo_Unitario]>0 && $mT059['T010_Flag_Cotacao_Finalizada'] == 'S')
+		else if ($mT059['T174_Valor_Custo_Unitario']>0 && $mT059['T010_Flag_Cotacao_Finalizada'] == 'S')
 		{
 			if($C007['C007_Flag_Vendedor']=='D' OR $C007['C007_Flag_Vendedor']=='S'){
-				$retorno .= " <br><font color='blue' style='font-weight:normal'>{$mT059['D024_Nome_Empresa']}: </font><font color='#D96C00' style='font-weight:normal'><i>{$mT059['T174_Descricao_Produto']}</font><font color='green'> R$ ".number_format($mT059[T174_Valor_Custo_Unitario],2,',','.')." x ".number_format($mT059[T174_IPV],2,',','.')." = R$ ".number_format($mT059[T174_Preco_Venda],2,',','.')."</font>";
+				$retorno .= " <br><font color='blue' style='font-weight:normal'>{$mT059['D024_Nome_Empresa']}: </font><font color='#D96C00' style='font-weight:normal'><i>{$mT059['T174_Descricao_Produto']}</font><font color='green'> R$ ".number_format($mT059['T174_Valor_Custo_Unitario'],2,',','.')." x ".number_format($mT059['T174_IPV'],2,',','.')." = R$ ".number_format($mT059['T174_Preco_Venda'],2,',','.')."</font>";
 			} else {
-				$retorno .= " <br><font color='blue' style='font-weight:normal'>{$mT059['D024_Nome_Empresa']}: </font><font color='#D96C00' style='font-weight:normal'><i>{$mT059['T174_Descricao_Produto']}</font><font color='green'> R$ ".number_format($mT059[T174_Preco_Venda],2,',','.')."</font>";
+				$retorno .= " <br><font color='blue' style='font-weight:normal'>{$mT059['D024_Nome_Empresa']}: </font><font color='#D96C00' style='font-weight:normal'><i>{$mT059['T174_Descricao_Produto']}</font><font color='green'> R$ ".number_format($mT059['T174_Preco_Venda'],2,',','.')."</font>";
 			}
-			if (!empty($mT059[T174_Prazo_Entrega_Dias])) {
+			if (!empty($mT059['T174_Prazo_Entrega_Dias'])) {
 				$retorno .= " <font color='blue' style='font-weight:normal'>Ent:</font> <font color='green'>{$mT059['T174_Prazo_Entrega_Dias']}</font>";
 			}
-			if(!empty($T189[T006_T005_Id])){
+			if(!empty($T189['T006_T005_Id'])){
 				$pagina = "href='./requisicoesCompraProduto.php?T189_Id={$row[T189_Id]}'";
 			} else {
 				$pagina = "href='./orcamento.php?T003_Id={$T189[T004_T003_Id]}'";		
@@ -287,10 +287,10 @@ if($rowsT059 > 0){
 			$retorno .= " <br><font color='blue' style='font-weight:normal'>{$mT059['D024_Nome_Empresa']}: </font><font color='blue'> COTANDO </font>";
 			$pagina = "href='./requisicoesCompraProduto.php?T189_Id={$row[T189_Id]}'";
 		}
-		if (!empty($mT059[T174_Observacao])) {
+		if (!empty($mT059['T174_Observacao'])) {
 			$retorno .= " <font color='#D96C00' style='font-weight:normal'><i>{$mT059['T174_Observacao']}</font>";
 		}
-		if (!empty($mT059[T011_Id])) {
+		if (!empty($mT059['T011_Id'])) {
 			$retorno .= " <font color='#880088' style='font-weight:bold'>OC {$mT059['T011_Id']} {$mT059['T011_Prazo_Entrega']}</font>";
 			if(empty($T189['T006_T005_Id'])) {
 				$pagina = "href='./requisicoesCompraProduto.php?T189_Id={$row[T189_Id]}'";
@@ -311,7 +311,7 @@ if($rowsT059 > 0){
 		echo mysql_error();
 		$resT013 = mysql_fetch_array($resT013);
 
-		if (!empty($mT059[T011_Id]) && !empty($resT013[0])) {
+		if (!empty($mT059['T011_Id']) && !empty($resT013[0])) {
 			$retorno .= " <font color='#880088' style='font-weight:bold'>NF {$resT013[0]}</font>";
 		}                             
 }
@@ -334,7 +334,7 @@ EOT;
 	$resT010 = mysql_query($sqlT010);
 	echo mysql_error();
 	$rowsT010 = mysql_fetch_array($resT010);
-    if (!empty($rowsT010[T010_Observacao]))
+    if (!empty($rowsT010['T010_Observacao']))
     {
         $retorno .= "<br><font color='#D96C00' style='font-weight:normal'><i>{$rowsT010['T010_Observacao']}</font>";
     }

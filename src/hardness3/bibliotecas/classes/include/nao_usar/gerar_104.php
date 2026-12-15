@@ -15,7 +15,7 @@ if($g['C031']['atualizarNossoNumeroBoleto'] != 'S' && !empty($mD007['T117_Codigo
 	$partes = explode("-",$mD007['T117_Nosso_Numero']); //retira o dígito verificador e o "-"
    $dadosboleto["nosso_numero3"] = substr($partes[0],-9); // tamanho 9
 }else{
-	$dadosboleto["nosso_numero3"] = STR_PAD(substr($mD007[D007_Nosso_Numero],0,9),9,'0',STR_PAD_LEFT); // tamanho 9
+	$dadosboleto["nosso_numero3"] = STR_PAD(substr($mD007['D007_Nosso_Numero'],0,9),9,'0',STR_PAD_LEFT); // tamanho 9
 }
 
 
@@ -29,20 +29,20 @@ $nValor_Total=number_format($nValor_Total,2,'.','');
 //valor tem 10 digitos, sem virgula
 $valor = b104_formata_numero(str_replace('.','',$nValor_Total),10,0,"valor");
 //agencia é 4 digitos
-$agencia = b104_formata_numero($mD007[D007_Numero_Agencia],4,0);
+$agencia = b104_formata_numero($mD007['D007_Numero_Agencia'],4,0);
 //conta é 5 digitos
-$conta = b104_formata_numero($mD007[D007_Numero_Conta],5,0);
+$conta = b104_formata_numero($mD007['D007_Numero_Conta'],5,0);
 //dv da conta
-$conta_dv = b104_formata_numero($mD007[D007_Digito_Verificador_Conta],1,0);
+$conta_dv = b104_formata_numero($mD007['D007_Digito_Verificador_Conta'],1,0);
 
 //conta cedente (sem dv) com 6 digitos
-if (strlen($mD007[D007_Codigo_Cedente])>6)
+if (strlen($mD007['D007_Codigo_Cedente'])>6)
 {
    mysql_query("ROLLBACK");
    msg_alerta("Campo: Numero do cedente definido na conta bancaria não pode ultrapassar 6 caracteres: $mD007[D007_Codigo_Cedente]");
    exit;
 }
-$conta_cedente = b104_formata_numero($mD007[D007_Codigo_Cedente],6,0);
+$conta_cedente = b104_formata_numero($mD007['D007_Codigo_Cedente'],6,0);
 //dv da conta cedente
 $conta_cedente_dv = b104_digitoVerificador_cedente($conta_cedente);
 

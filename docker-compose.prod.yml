@@ -48,6 +48,30 @@ services:
     expose:
       - "80"
 
+  # A transmissão da NF-e à Sefaz (scripts/queueNF do Hardness): lê a fila global.Q001 que o
+  # Enviar do legado e o Emitir NF-e da tela nova gravam. Mesma imagem do web, outro processo:
+  # uma Sefaz lenta não segura o sistema. Divide com o web os dados da empresa, onde ficam o
+  # certificado (cadastro de Empresas), o XML e o DANFE.
+  nfe:
+    build:
+      context: .
+      dockerfile: infra/docker/php/Dockerfile.prod
+    image: fixar-erp-producao
+    restart: unless-stopped
+    mem_limit: 512m
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      TZ: America/Sao_Paulo
+      MARIADB_DATABASE: ${MARIADB_DATABASE:-fixar}
+      MARIADB_USER: ${MARIADB_USER:-fixar}
+      MARIADB_PASSWORD: ${MARIADB_PASSWORD:?defina MARIADB_PASSWORD}
+      DB_HOST: db
+    volumes:
+      - dados-usuarios:/var/www/html/hardness3/dados_usuarios
+    command: ["/usr/local/bin/fila-nfe"]
+
   db:
     build:
       context: .
