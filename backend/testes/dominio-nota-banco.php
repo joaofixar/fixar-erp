@@ -20,6 +20,8 @@ require_once dirname(__DIR__, 2) . '/framework/testes/apoio/teste-de-tela.php';
 
 use Fx\Dominio\Fiscal\GeracaoDaNota;
 use Fx\Dominio\Fiscal\ImpostosDosItens;
+use Fx\Dominio\Fiscal\Nfe\Autorizacao;
+use Fx\Dominio\Fiscal\Nfe\PortaDaSefaz;
 use Fx\Dominio\Fiscal\Nfe\Sefaz;
 use Fx\Dominio\Fiscal\Nfe\XmlDaNota;
 use Fx\Framework\Banco\Mysqli;
@@ -149,6 +151,45 @@ try {
     exigir(str_contains($assinado, '<Signature') && str_contains($assinado, '<vNF>157.50</vNF>'), 'assinado, com o total da nota: ' . $assinado);
     exigir(str_contains($assinado, "<IBSCBS>") && str_contains($assinado, "<IBSCBSTot>"), "grupo da Reforma (empresa com CBS/IBS): " . $assinado);
     exigir(str_contains($assinado, 'NF-E EMITIDA EM AMBIENTE DE HOMOLOGACAO') && str_contains($assinado, '<CST>00</CST>') && str_contains($assinado, '<nDup>001</nDup>'), 'homologação, ICMS 00 e duplicata');
+
+    // A autorização com uma Sefaz de mentira: lote síncrono, protocolo que confere com o DigestValue.
+    $cru->query("UPDATE C004 SET C004_Certificado_Digital = '" . base64_encode($pfx) . "', C004_Senha_Certificados = 'teste' WHERE C004_Id = 990002");
+    $falsa = new class ($ferramentas) extends PortaDaSefaz {
+        public string $resposta = '';
+        public function enviar(string $xmlAssinado, string $lote): string
+        {
+            preg_match('#<DigestValue>([^<]+)</DigestValue>#', $xmlAssinado, $d);
+            preg_match('#Id="NFe(\d{44})"#', $xmlAssinado, $c);
+            return $this->resposta = '<retEnviNFe xmlns="http://www.portalfiscal.inf.br/nfe" versao="4.00"><tpAmb>2</tpAmb><cStat>104</cStat>'
+                . '<xMotivo>Lote processado</xMotivo><protNFe versao="4.00"><infProt><tpAmb>2</tpAmb><verAplic>T</verAplic><chNFe>' . $c[1]
+                . '</chNFe><dhRecbto>2026-12-15T10:00:00-03:00</dhRecbto><nProt>135260000000001</nProt><digVal>' . $d[1]
+                . '</digVal><cStat>100</cStat><xMotivo>Autorizado o uso da NF-e</xMotivo></infProt></protNFe></retEnviNFe>';
+        }
+    };
+    $pasta = sys_get_temp_dir() . '/fx-nfe-teste';
+    $resultado = Autorizacao::transmitir($banco, $r['nota'], static fn (array $empresa): PortaDaSefaz => $falsa, $pasta,
+        array('CNPJ' => '11222333000181', 'xContato' => 'Teste', 'email' => 'teste@exemplo.com.br', 'fone' => '1133334444'), 0);
+    exigir($resultado['ok'] === true && $resultado['codigo'] === 9, 'autorizada: ' . json_encode($resultado));
+    $gravada = $banco->consultar('SELECT T007_Numero_Protocolo_Nfe, T007_Chave_Acesso_Nfe, T007_Arquivo_XML, T007_TX_Resposta_Codigo FROM T007 WHERE T007_Id = ?', array($r['nota']))[0];
+    exigir((string) $gravada['T007_Numero_Protocolo_Nfe'] === '135260000000001' && strlen((string) $gravada['T007_Chave_Acesso_Nfe']) === 44
+        && str_contains((string) $gravada['T007_Arquivo_XML'], '<nfeProc') && (int) $gravada['T007_TX_Resposta_Codigo'] === 9, 'protocolo, chave e nfeProc gravados');
+    exigir(is_file($pasta . '/xml/autorizado/NFe' . $gravada['T007_Chave_Acesso_Nfe'] . '-procNFe.xml'), 'nfeProc na pasta da empresa');
+    $de_novo = Autorizacao::transmitir($banco, $r['nota'], static fn (array $empresa): PortaDaSefaz => $falsa, $pasta, array(), 0);
+    exigir($de_novo['codigo'] === 119, 'autorizada não vai de novo');
+
+    // Rejeição: o motivo vai para a aba Notas.
+    $cru->query("UPDATE T007 SET T007_Numero_Protocolo_Nfe = '', T007_Chave_Acesso_Nfe = '', T007_Arquivo_XML_Temp = '' WHERE T007_Id = " . (int) $r['nota']);
+    $recusa = new class ($ferramentas) extends PortaDaSefaz {
+        public function enviar(string $xmlAssinado, string $lote): string
+        {
+            return '<retEnviNFe xmlns="http://www.portalfiscal.inf.br/nfe" versao="4.00"><cStat>225</cStat><xMotivo>Falha no Schema XML</xMotivo></retEnviNFe>';
+        }
+    };
+    $resultado = Autorizacao::transmitir($banco, $r['nota'], static fn (array $empresa): PortaDaSefaz => $recusa, '',
+        array('CNPJ' => '11222333000181', 'xContato' => 'Teste', 'email' => 'teste@exemplo.com.br', 'fone' => '1133334444'), 0);
+    $gravada = $banco->consultar('SELECT T007_TX_Resposta_Codigo, T007_TX_Resposta_Extra, T007_TX_Retorno_Sefaz FROM T007 WHERE T007_Id = ?', array($r['nota']))[0];
+    exigir($resultado['ok'] === false && $resultado['mensagem'] === '225 - Falha no Schema XML' && (int) $gravada['T007_TX_Resposta_Codigo'] === 202
+        && $gravada['T007_TX_Resposta_Extra'] === '225', 'rejeição gravada: ' . json_encode(array($resultado, $gravada)));
 
     // De novo: já tem nota.
     $r = GeracaoDaNota::gerar($banco, '990002', 990002, 990002, $c031);

@@ -21,6 +21,8 @@ final class XmlDaNota
 {
     public const FALHA = 'Não foi possível ler a nota para montar o XML.';
     public const SEM_NOTA = 'Nota fiscal não encontrada.';
+    /** Está em toda recusa de nota que o sistema novo ainda não monta: a fila deixa para o emissor do legado. */
+    public const NAO_ATENDE = 'ainda não transmite';
     /** O CST do ICMS pelo D059_Id (nfe4.class.php:2577-3925). */
     private const CST_ICMS = array(1 => '00', 2 => '10', 3 => '20', 4 => '30', 5 => '40', 6 => '41', 7 => '50', 8 => '51', 9 => '60',
         10 => '70', 11 => '90', 12 => '10', 14 => '90');
@@ -49,7 +51,7 @@ final class XmlDaNota
             return self::SEM_NOTA;
         }
         if ((int) $n['T007_Flag_ACP'] !== 6) {
-            return 'O sistema novo transmite só NF-e (modelo 55).';
+            return 'Este modelo de documento o sistema novo ' . self::NAO_ATENDE . ' (só NF-e, modelo 55).';
         }
         $itens = $banco->consultar(
             'SELECT T008.*, T008A.*, D059_Codigo_ST, D006_Descricao, D006_Deduz_ICMS_Desonerado_Valor_Total, D006_Flag_Destaca_Reducao_ICMS_XML,'
@@ -76,7 +78,7 @@ final class XmlDaNota
                 default => null,
             };
             if ($fora !== null) {
-                return 'O item ' . $i['T008_Codigo_Produto'] . ' é de ' . $fora . ', que o sistema novo ainda não transmite.';
+                return 'O item ' . $i['T008_Codigo_Produto'] . ' é de ' . $fora . ', que o sistema novo ' . self::NAO_ATENDE . '.';
             }
         }
 
@@ -245,7 +247,7 @@ final class XmlDaNota
         if (trim((string) ($n['T007A_Ordem_Compra'] ?? '')) !== '') {
             $mk->tagcompra(self::std(array('xPed' => trim((string) $n['T007A_Ordem_Compra']))));
         }
-        $mk->taginfRespTec(self::std($responsavel));
+        $mk->taginfRespTec(self::std($responsavel !== array() ? $responsavel : self::responsavel($n)));
 
         try {
             $xml = $mk->render();
@@ -258,6 +260,20 @@ final class XmlDaNota
             return 'XML da nota com erro: ' . implode('; ', $erros);
         }
         return array('xml' => $xml, 'chave' => $mk->getChave());
+    }
+
+    /**
+     * O responsável técnico (infRespTec): o legado mandava o do Hardness; o sistema agora é da própria
+     * empresa, então vai o cadastro dela (C004).
+     */
+    public static function responsavel(array $empresa): array
+    {
+        return array(
+            'CNPJ' => self::digitos((string) ($empresa['C004_Cnpj'] ?? '')),
+            'xContato' => mb_substr(trim((string) ($empresa['C004_Responsavel_Contato'] ?? '')) ?: (string) ($empresa['C004_Nome_Empresa'] ?? ''), 0, 60),
+            'email' => trim((string) ($empresa['C004_E_Mail'] ?? '')) ?: 'nfe@empresa.com.br',
+            'fone' => self::digitos(($empresa['C004_DDD_Telefone'] ?? '') . ($empresa['C004_Telefone'] ?? '')) ?: '0000000000',
+        );
     }
 
     /** O indIEDest (nfe4.class.php:1243-1270): não contribuinte 9, isento ou sem IE 2, contribuinte 1. */
