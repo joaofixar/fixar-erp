@@ -18,7 +18,7 @@ import {
   useMutation,
   useQuery,
   useQueryClient
-} from "./telas-chunk-J3WANOBY.js";
+} from "./telas-chunk-4NZX4F62.js";
 import {
   __toESM
 } from "./telas-chunk-4KS7FWJK.js";

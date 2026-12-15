@@ -162,6 +162,8 @@ export const Comando = z.object({
   aba: z.optional(z.string()),
   // O texto que a janela do comando mostra acima dos campos (o layout esperado do CSV).
   descricao: z.optional(z.string()),
+  // Devolve arquivo: só este abre a aba no clique (o navegador barra a aberta depois da resposta).
+  arquivo: z.optional(z.boolean()),
   campos: z.optional(z.array(CampoDoFormulario)),
 });
 export type Comando = z.infer<typeof Comando>;

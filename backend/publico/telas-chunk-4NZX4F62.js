@@ -23240,6 +23240,8 @@ var Comando = object({
   aba: optional(string2()),
   // O texto que a janela do comando mostra acima dos campos (o layout esperado do CSV).
   descricao: optional(string2()),
+  // Devolve arquivo: só este abre a aba no clique (o navegador barra a aberta depois da resposta).
+  arquivo: optional(boolean2()),
   campos: optional(array(CampoDoFormulario))
 });
 var Arranjo = object({

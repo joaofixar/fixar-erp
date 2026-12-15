@@ -2,17 +2,17 @@
    mudar a fonte e rodar npm run build em frontend. */
 import {
   Procura
-} from "./telas-chunk-7ZI7OOIV.js";
+} from "./telas-chunk-YWVCY2PG.js";
 import {
   Janela,
   useJanela
-} from "./telas-chunk-CURAPLX7.js";
+} from "./telas-chunk-WV3ED4CB.js";
 import {
   Data
-} from "./telas-chunk-CKQOI4YL.js";
+} from "./telas-chunk-NZRZPLW3.js";
 import {
   Escolha
-} from "./telas-chunk-SUYI5HWS.js";
+} from "./telas-chunk-TNCS4PP3.js";
 import {
   AreaDeTexto,
   Aviso,
@@ -27,7 +27,7 @@ import {
   require_jsx_runtime,
   require_react,
   require_react_dom
-} from "./telas-chunk-J3WANOBY.js";
+} from "./telas-chunk-4NZX4F62.js";
 import {
   __toESM
 } from "./telas-chunk-4KS7FWJK.js";
@@ -248,7 +248,7 @@ function prepararAba(aba) {
   }
 }
 function reservarAbaDoComando(comando) {
-  if (comando.campos?.length) return null;
+  if (!comando.arquivo || comando.campos?.length) return null;
   const aba = window.open("about:blank", "_blank");
   if (aba) prepararAba(aba);
   return aba;
@@ -290,7 +290,7 @@ function JanelaDoComando({ fonte, chave, chaves, aba, abaDoArquivo, comando, aoF
   function tomarAba(abaDoClique, doGesto) {
     if (abaAberta.current && !abaAberta.current.closed) return;
     const doClique = abaDoClique && !abaDoClique.closed ? abaDoClique : null;
-    const nova = doClique ?? (doGesto ? window.open("about:blank", "_blank") : null);
+    const nova = doClique ?? (doGesto && comando?.arquivo ? window.open("about:blank", "_blank") : null);
     if (nova && !doClique) prepararAba(nova);
     abaAberta.current = nova;
   }
