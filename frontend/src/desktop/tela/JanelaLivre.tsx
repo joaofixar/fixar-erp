@@ -6,7 +6,8 @@ import * as React from "react";
 import { Aviso } from "../componentes/Aviso";
 import { Carregando } from "../componentes/Carregando";
 import { Botao } from "../componentes/Botao";
-import { Janela } from "../componentes/Janela";
+import { Janela, JanelaNaAbaProvider } from "../componentes/Janela";
+import type { Hospede } from "./hospede";
 import { JANELAS_LIVRES, type CargaDaJanelaLivre, type PropsDaJanelaLivre } from "../livres/registro";
 import type { Fonte } from "./contrato";
 import { FALHA_DE_CARGA, SEM_DESENHO } from "./TelaLivre";
@@ -66,5 +67,17 @@ export function JanelaLivre({ rota, fonte, chave, aba, titulo, aoFechar, janelas
         <Desenho fonte={fonte} chave={chave} aba={aba} aoFechar={aoFechar} />
       </React.Suspense>
     </Barreira>
+  );
+}
+
+/**
+ * O documento da janela livre numa aba da bancada (ADR 0051): o mesmo desenho, com a janela de
+ * fora feita aba. Fechar (ou gravar e fechar) fecha a aba e volta para a lista.
+ */
+export function DocumentoNaAba({ rota, fonte, hospede, chave, aba }: { rota: string; fonte: Fonte; hospede: Hospede; chave: string; aba: string }) {
+  return (
+    <JanelaNaAbaProvider value={{ hospede, chave }}>
+      <JanelaLivre rota={rota} fonte={fonte} chave={chave} aba={aba} titulo={chave || "Novo"} aoFechar={() => hospede.fechar()} />
+    </JanelaNaAbaProvider>
   );
 }

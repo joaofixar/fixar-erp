@@ -2,7 +2,7 @@
    mudar a fonte e rodar npm run build em frontend. */
 import {
   JanelaDoComando
-} from "./telas-chunk-PSFM2IWY.js";
+} from "./telas-chunk-W5HW3EUF.js";
 import "./telas-chunk-SWLFMB5T.js";
 import {
   LinhaDoTempo
@@ -23,7 +23,7 @@ import "./telas-chunk-NBT6AEI6.js";
 import "./telas-chunk-HZ2HN2F5.js";
 import {
   Janela
-} from "./telas-chunk-I6GUZJEQ.js";
+} from "./telas-chunk-XN432356.js";
 import "./telas-chunk-XOLG7Q67.js";
 import {
   Aviso,
@@ -56,7 +56,7 @@ import {
 var React = __toESM(require_react(), 1);
 var import_jsx_runtime = __toESM(require_jsx_runtime(), 1);
 var JanelaDoPedido = React.lazy(
-  () => import("./telas-crm-R7ITBMFS.js").then((m) => ({ default: m.JanelaDaAnaliseDePedido }))
+  () => import("./telas-crm-4YXOV6FD.js").then((m) => ({ default: m.JanelaDaAnaliseDePedido }))
 );
 var Titulo = object({
   tipo: _enum(["receber", "pagar"]),

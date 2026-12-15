@@ -464,8 +464,10 @@ function ListaDaAba({ fonte, aba = "", naAba = false, naFaixa = false, faixaDeci
       hospede?.aoRetomar(() => {
         focoAoChegar.current = "grade";
         setRetomadas((quantas) => quantas + 1);
+        // O documento ou a ficha que fechou pode ter mudado a linha (status, total).
+        void guardado.invalidateQueries({ queryKey: GUARDADO.lista(fonte) });
       }),
-    [hospede],
+    [hospede, guardado, fonte],
   );
 
   function filtrar(evento: React.FormEvent<HTMLFormElement>) {
@@ -500,7 +502,21 @@ function ListaDaAba({ fonte, aba = "", naAba = false, naFaixa = false, faixaDeci
       hospede.abrirFicha(chave, nome || titulo);
       return;
     }
+    if (lista.edicao === "livre") {
+      abrirLivre(chave, lista.linhas.find((linha) => (linha.abre ?? linha.chave) === chave)?.titulo || titulo);
+      return;
+    }
     setJanela({ chave, titulo });
+    setAberta(true);
+  }
+
+  // A janela livre: na bancada o documento abre numa aba própria (ADR 0051); fora dela, por cima.
+  function abrirLivre(chave: string, titulo: string, daAba?: string) {
+    if (hospede?.abrirDocumento && hospede.regiao) {
+      hospede.abrirDocumento(chave, titulo, daAba ?? aba);
+      return;
+    }
+    setJanela({ chave, titulo, aba: daAba });
     setAberta(true);
   }
 
@@ -519,8 +535,7 @@ function ListaDaAba({ fonte, aba = "", naAba = false, naFaixa = false, faixaDeci
     if (!pedido) return;
     // A janela livre abre o documento da aba do código (o pedido, no C.R.M.).
     if (lista.edicao === "livre" && !aoAbrir) {
-      setJanela({ chave: pedido.chave, titulo: lista.janela.editar + " " + pedido.chave, aba: pedido.aba || undefined });
-      setAberta(true);
+      abrirLivre(pedido.chave, lista.janela.editar + " " + pedido.chave, pedido.aba || undefined);
       return;
     }
     abrir(pedido.chave);
@@ -825,8 +840,7 @@ function ListaDaAba({ fonte, aba = "", naAba = false, naFaixa = false, faixaDeci
     const aoAbrirNumero =
       destino !== undefined && lista.edicao === "livre" && !aoEscolher
         ? (numero: string) => {
-            setJanela({ chave: numero, titulo: numero, aba: destino });
-            setAberta(true);
+            abrirLivre(numero, numero, destino);
           }
         : undefined;
     return [{ ...colunaDaGrade(coluna), total: coluna.total, largura: vigente.larguras[folha.id], congelada: folha.id === vigente.congelada, acoes, editor, marcacao, aoAbrirNumero }];

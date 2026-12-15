@@ -3,9 +3,14 @@
 //
 // Com alteração não gravada (suja), Esc e Cancelar não fecham: a janela pergunta antes.
 // O rodapé recebe os botões da janela; enquanto ela pergunta, o rodapé é a pergunta.
+//
+// Na bancada, o documento da janela livre abre numa aba (ADR 0051): dentro de JanelaNaAba, a
+// janela de fora vira a própria aba (título, miolo e rodapé ocupando a área, sem véu). As janelas
+// que ela abre por cima (o histórico, a lupa) seguem modais, presas à aba.
 import { Dialog, DialogBackdrop, DialogContent, DialogTitle } from "@ui-sdk/react/dialog";
 import * as React from "react";
-import { LugarDosAtalhosProvider, useLugarDosAtalhos } from "../atalhos";
+import { LugarDosAtalhosProvider, useEscopoDaTela, useLugarDosAtalhos } from "../atalhos";
+import type { Hospede } from "../tela/hospede";
 import { Botao } from "./Botao";
 
 type Props = {
@@ -33,7 +38,118 @@ export function useJanela(): Pedidos {
   return React.useContext(PedidosDaJanela);
 }
 
-export function Janela({ aberta, titulo, largura = 480, alta = false, acima = false, suja = false, aoFechar, rodape, children }: Props) {
+// O hóspede da aba em que a janela de fora se desenha. Nulo: janela modal, como sempre.
+const JanelaNaAba = React.createContext<{ hospede: Hospede; chave: string } | null>(null);
+
+export const JanelaNaAbaProvider = JanelaNaAba.Provider;
+
+export function Janela(props: Props) {
+  const naAba = React.useContext(JanelaNaAba);
+  if (naAba && !props.acima) return <JanelaComoAba {...props} hospede={naAba.hospede} chave={naAba.chave} />;
+  return <JanelaModal {...props} />;
+}
+
+function Rodape({ perguntando, continuar, aoFechar, rodape }: { perguntando: boolean; continuar: () => void; aoFechar: () => void; rodape: React.ReactNode }) {
+  if (perguntando)
+    return (
+      // As chaves separam os dois rodapés: sem elas o React reaproveita o botão
+      // apertado, que viraria o Gravar ainda dentro do mesmo clique.
+      <div
+        key="pergunta"
+        role="alert"
+        className="tw:flex tw:shrink-0 tw:items-center tw:justify-end tw:gap-2 tw:border-t tw:border-line tw:bg-header tw:px-3 tw:py-2"
+      >
+        <span className="tw:mr-auto tw:font-medium tw:text-atencao">Há alterações não gravadas.</span>
+        <Botao autoFocus onClick={continuar}>
+          Continuar editando
+        </Botao>
+        <Botao variante="perigo" onClick={aoFechar}>
+          Descartar
+        </Botao>
+      </div>
+    );
+  if (!rodape) return null;
+  return (
+    <div key="rodape" className="tw:flex tw:shrink-0 tw:items-center tw:justify-end tw:gap-2 tw:border-t tw:border-line tw:bg-header tw:px-3 tw:py-2">
+      {rodape}
+    </div>
+  );
+}
+
+function JanelaComoAba({ aberta, titulo, alta = false, suja = false, aoFechar, rodape, children, hospede, chave }: Props & { hospede: Hospede; chave: string }) {
+  const raiz = React.useRef<HTMLDivElement>(null);
+  const corpo = React.useRef<HTMLDivElement>(null);
+  const { lugar, aoFocar, aoDesfocar } = useEscopoDaTela(raiz);
+  const [perguntando, setPerguntando] = React.useState(false);
+  React.useEffect(() => {
+    if (!suja) setPerguntando(false);
+    hospede.marcarAlterada(suja);
+  }, [suja, hospede]);
+  // A aba leva o título do documento ("Pedido Nº 595236"), que chega com ele.
+  React.useEffect(() => {
+    if (aberta && titulo) hospede.identificar(chave, titulo);
+  }, [aberta, titulo, chave, hospede]);
+  // A aba nova recebe o foco (Esc e Ctrl+S valem já), sem tirar de quem o desenho já focou.
+  React.useEffect(() => {
+    if (aberta && !raiz.current?.contains(document.activeElement)) raiz.current?.focus();
+  }, [aberta]);
+  // Fechar a aba pelo x, com alteração pendente, pergunta aqui no rodapé.
+  React.useEffect(
+    () =>
+      hospede.aoPedirFechamento(() => {
+        if (!suja) return false;
+        setPerguntando(true);
+        return true;
+      }),
+    [hospede, suja],
+  );
+  const pedidos = React.useMemo<Pedidos>(() => ({ pedirFechamento: () => (suja ? setPerguntando(true) : aoFechar()) }), [suja, aoFechar]);
+  if (!aberta) return null;
+  return (
+    <div
+      ref={raiz}
+      data-fx-react=""
+      data-fx-janela-em-aba=""
+      tabIndex={-1}
+      role="region"
+      aria-label={titulo}
+      onFocus={aoFocar}
+      onBlur={aoDesfocar}
+      onKeyDown={(evento) => {
+        if (evento.key !== "Escape" || evento.defaultPrevented) return;
+        if (evento.target instanceof Element && evento.target.closest("[role='dialog']")) return;
+        evento.preventDefault();
+        pedidos.pedirFechamento();
+      }}
+      className="tw:relative tw:flex tw:h-full tw:min-h-0 tw:flex-col tw:bg-paper tw:text-ink tw:outline-none"
+    >
+      <LugarDosAtalhosProvider value={lugar}>
+        <PedidosDaJanela.Provider value={pedidos}>
+          <JanelaNaAba.Provider value={null}>
+            <h2 className="tw:m-0 tw:shrink-0 tw:border-0 tw:border-b tw:border-solid tw:border-line tw:bg-header tw:px-3 tw:py-2 tw:text-cromado-titulo tw:font-semibold">{titulo}</h2>
+            <div
+              ref={corpo}
+              className={alta ? "tw:flex tw:min-h-0 tw:flex-1 tw:flex-col tw:overflow-hidden tw:p-3" : "tw:min-h-0 tw:flex-1 tw:overflow-auto tw:p-3"}
+            >
+              {children}
+            </div>
+            <Rodape
+              perguntando={perguntando}
+              continuar={() => {
+                setPerguntando(false);
+                corpo.current?.querySelector<HTMLElement>("input:not([type='hidden']), textarea, [data-slot='select-trigger']")?.focus();
+              }}
+              aoFechar={aoFechar}
+              rodape={rodape}
+            />
+          </JanelaNaAba.Provider>
+        </PedidosDaJanela.Provider>
+      </LugarDosAtalhosProvider>
+    </div>
+  );
+}
+
+function JanelaModal({ aberta, titulo, largura = 480, alta = false, acima = false, suja = false, aoFechar, rodape, children }: Props) {
   const conteudo = React.useRef<HTMLDivElement>(null);
   const [perguntando, setPerguntando] = React.useState(false);
   const daTela = useLugarDosAtalhos();
@@ -110,32 +226,7 @@ export function Janela({ aberta, titulo, largura = 480, alta = false, acima = fa
             >
               {children}
             </div>
-            {perguntando ? (
-              // As chaves separam os dois rodapés: sem elas o React reaproveita o botão
-              // apertado, que viraria o Gravar ainda dentro do mesmo clique.
-              <div
-                key="pergunta"
-                role="alert"
-                className="tw:flex tw:shrink-0 tw:items-center tw:justify-end tw:gap-2 tw:border-t tw:border-line tw:bg-header tw:px-3 tw:py-2"
-              >
-                <span className="tw:mr-auto tw:font-medium tw:text-atencao">Há alterações não gravadas.</span>
-                <Botao autoFocus onClick={continuar}>
-                  Continuar editando
-                </Botao>
-                <Botao variante="perigo" onClick={aoFechar}>
-                  Descartar
-                </Botao>
-              </div>
-            ) : (
-              rodape && (
-                <div
-                  key="rodape"
-                  className="tw:flex tw:shrink-0 tw:items-center tw:justify-end tw:gap-2 tw:border-t tw:border-line tw:bg-header tw:px-3 tw:py-2"
-                >
-                  {rodape}
-                </div>
-              )
-            )}
+            <Rodape perguntando={perguntando} continuar={continuar} aoFechar={aoFechar} rodape={rodape} />
           </PedidosDaJanela.Provider>
         </LugarDosAtalhosProvider>
       </DialogContent>

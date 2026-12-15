@@ -50,6 +50,7 @@ import {
   styleReset,
   trackInput,
   useControllerEntry,
+  useEscopoDaTela,
   useHandle,
   useLugarDosAtalhos,
   useNearest,
@@ -710,7 +711,105 @@ var PedidosDaJanela = React2.createContext({ pedirFechamento: () => {
 function useJanela() {
   return React2.useContext(PedidosDaJanela);
 }
-function Janela({ aberta, titulo, largura = 480, alta = false, acima = false, suja = false, aoFechar, rodape, children }) {
+var JanelaNaAba = React2.createContext(null);
+var JanelaNaAbaProvider = JanelaNaAba.Provider;
+function Janela(props) {
+  const naAba = React2.useContext(JanelaNaAba);
+  if (naAba && !props.acima) return /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(JanelaComoAba, { ...props, hospede: naAba.hospede, chave: naAba.chave });
+  return /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(JanelaModal, { ...props });
+}
+function Rodape({ perguntando, continuar, aoFechar, rodape }) {
+  if (perguntando)
+    return (
+      // As chaves separam os dois rodapés: sem elas o React reaproveita o botão
+      // apertado, que viraria o Gravar ainda dentro do mesmo clique.
+      /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(
+        "div",
+        {
+          role: "alert",
+          className: "tw:flex tw:shrink-0 tw:items-center tw:justify-end tw:gap-2 tw:border-t tw:border-line tw:bg-header tw:px-3 tw:py-2",
+          children: [
+            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "tw:mr-auto tw:font-medium tw:text-atencao", children: "Há alterações não gravadas." }),
+            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Botao, { autoFocus: true, onClick: continuar, children: "Continuar editando" }),
+            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Botao, { variante: "perigo", onClick: aoFechar, children: "Descartar" })
+          ]
+        },
+        "pergunta"
+      )
+    );
+  if (!rodape) return null;
+  return /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "tw:flex tw:shrink-0 tw:items-center tw:justify-end tw:gap-2 tw:border-t tw:border-line tw:bg-header tw:px-3 tw:py-2", children: rodape }, "rodape");
+}
+function JanelaComoAba({ aberta, titulo, alta = false, suja = false, aoFechar, rodape, children, hospede, chave }) {
+  const raiz = React2.useRef(null);
+  const corpo = React2.useRef(null);
+  const { lugar, aoFocar, aoDesfocar } = useEscopoDaTela(raiz);
+  const [perguntando, setPerguntando] = React2.useState(false);
+  React2.useEffect(() => {
+    if (!suja) setPerguntando(false);
+    hospede.marcarAlterada(suja);
+  }, [suja, hospede]);
+  React2.useEffect(() => {
+    if (aberta && titulo) hospede.identificar(chave, titulo);
+  }, [aberta, titulo, chave, hospede]);
+  React2.useEffect(() => {
+    if (aberta && !raiz.current?.contains(document.activeElement)) raiz.current?.focus();
+  }, [aberta]);
+  React2.useEffect(
+    () => hospede.aoPedirFechamento(() => {
+      if (!suja) return false;
+      setPerguntando(true);
+      return true;
+    }),
+    [hospede, suja]
+  );
+  const pedidos = React2.useMemo(() => ({ pedirFechamento: () => suja ? setPerguntando(true) : aoFechar() }), [suja, aoFechar]);
+  if (!aberta) return null;
+  return /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
+    "div",
+    {
+      ref: raiz,
+      "data-fx-react": "",
+      "data-fx-janela-em-aba": "",
+      tabIndex: -1,
+      role: "region",
+      "aria-label": titulo,
+      onFocus: aoFocar,
+      onBlur: aoDesfocar,
+      onKeyDown: (evento) => {
+        if (evento.key !== "Escape" || evento.defaultPrevented) return;
+        if (evento.target instanceof Element && evento.target.closest("[role='dialog']")) return;
+        evento.preventDefault();
+        pedidos.pedirFechamento();
+      },
+      className: "tw:relative tw:flex tw:h-full tw:min-h-0 tw:flex-col tw:bg-paper tw:text-ink tw:outline-none",
+      children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(LugarDosAtalhosProvider, { value: lugar, children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(PedidosDaJanela.Provider, { value: pedidos, children: /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(JanelaNaAba.Provider, { value: null, children: [
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("h2", { className: "tw:m-0 tw:shrink-0 tw:border-0 tw:border-b tw:border-solid tw:border-line tw:bg-header tw:px-3 tw:py-2 tw:text-cromado-titulo tw:font-semibold", children: titulo }),
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
+          "div",
+          {
+            ref: corpo,
+            className: alta ? "tw:flex tw:min-h-0 tw:flex-1 tw:flex-col tw:overflow-hidden tw:p-3" : "tw:min-h-0 tw:flex-1 tw:overflow-auto tw:p-3",
+            children
+          }
+        ),
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
+          Rodape,
+          {
+            perguntando,
+            continuar: () => {
+              setPerguntando(false);
+              corpo.current?.querySelector("input:not([type='hidden']), textarea, [data-slot='select-trigger']")?.focus();
+            },
+            aoFechar,
+            rodape
+          }
+        )
+      ] }) }) })
+    }
+  );
+}
+function JanelaModal({ aberta, titulo, largura = 480, alta = false, acima = false, suja = false, aoFechar, rodape, children }) {
   const conteudo = React2.useRef(null);
   const [perguntando, setPerguntando] = React2.useState(false);
   const daTela = useLugarDosAtalhos();
@@ -769,30 +868,7 @@ function Janela({ aberta, titulo, largura = 480, alta = false, acima = false, su
                   children
                 }
               ),
-              perguntando ? (
-                // As chaves separam os dois rodapés: sem elas o React reaproveita o botão
-                // apertado, que viraria o Gravar ainda dentro do mesmo clique.
-                /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(
-                  "div",
-                  {
-                    role: "alert",
-                    className: "tw:flex tw:shrink-0 tw:items-center tw:justify-end tw:gap-2 tw:border-t tw:border-line tw:bg-header tw:px-3 tw:py-2",
-                    children: [
-                      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "tw:mr-auto tw:font-medium tw:text-atencao", children: "Há alterações não gravadas." }),
-                      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Botao, { autoFocus: true, onClick: continuar, children: "Continuar editando" }),
-                      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Botao, { variante: "perigo", onClick: aoFechar, children: "Descartar" })
-                    ]
-                  },
-                  "pergunta"
-                )
-              ) : rodape && /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
-                "div",
-                {
-                  className: "tw:flex tw:shrink-0 tw:items-center tw:justify-end tw:gap-2 tw:border-t tw:border-line tw:bg-header tw:px-3 tw:py-2",
-                  children: rodape
-                },
-                "rodape"
-              )
+              /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Rodape, { perguntando, continuar, aoFechar, rodape })
             ] }) })
           }
         )
@@ -803,5 +879,6 @@ function Janela({ aberta, titulo, largura = 480, alta = false, acima = false, su
 
 export {
   useJanela,
+  JanelaNaAbaProvider,
   Janela
 };

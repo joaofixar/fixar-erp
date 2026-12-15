@@ -9,6 +9,11 @@ export type Hospede = {
    * rota: a tela do registro, quando ele não é da aba que o menu abriu (a faixa montou outra).
    */
   abrirFicha(chave: string, titulo: string, rota?: string): void;
+  /**
+   * Abre o documento da janela livre (o orçamento do C.R.M., o título) numa aba própria da
+   * bancada, no centro (ADR 0051). aba: a aba da lista de onde ele veio (pedidos).
+   */
+  abrirDocumento?(chave: string, titulo: string, aba: string): void;
   /** A ficha passou a ser deste registro, com este nome: a aba dela acompanha. */
   identificar(chave: string, titulo: string): void;
   /** Fecha a aba da tela e volta para quem a abriu. */
@@ -52,6 +57,7 @@ export type Hospede = {
 export type DesktopDasTelas = {
   abrirFicha(no: HTMLElement, chave: string, titulo: string, rota?: string): void;
   identificar(no: HTMLElement, chave: string, titulo: string): void;
+  abrirDocumento?(no: HTMLElement, chave: string, titulo: string, aba: string): void;
   fechar(no: HTMLElement): void;
   avatarMudou?(no: HTMLElement): void;
   regiao?(no: HTMLElement, qual: "inspetor" | "painel"): HTMLElement | null;

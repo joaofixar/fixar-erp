@@ -181,6 +181,33 @@ const desktop: DesktopDasTelas = {
     void preencherPainel(painel, url, rota, chave);
   },
 
+  // O documento da janela livre numa aba própria (ADR 0051). O nó nasce aqui: não há HTML a
+  // pedir ao servidor, a tela desenha o documento pela rota e pela chave.
+  abrirDocumento(no, chave, titulo, aba) {
+    const rota = no.getAttribute("data-fx-tela") ?? "";
+    const chaveDoPedido = rota + "?" + aba + ":" + chave;
+    const pedida = chave === "" ? undefined : pedidas.get(chaveDoPedido);
+    if (pedida && indiceDaAba(pedida) >= 0) {
+      mostrarAba(pedida);
+      return;
+    }
+    fichas += 1;
+    const raiz = "fx-ficha-" + fichas;
+    const origem = raizDe(no);
+    if (origem) origens.set(raiz, origem);
+    if (chave !== "") pedidas.set(chaveDoPedido, raiz);
+    const painel = colocarPainel(raiz);
+    abrirAba(raiz, titulo);
+    const novo = document.createElement("div");
+    novo.setAttribute("data-fx-tela", rota);
+    novo.setAttribute("data-fx-ficha", chave);
+    novo.setAttribute("data-fx-em-aba", aba);
+    novo.className = "tw:h-full";
+    novo.innerHTML = CARREGANDO_HTML;
+    painel.replaceChildren(novo);
+    montarTelas();
+  },
+
   identificar(no, chave, titulo) {
     no.setAttribute("data-fx-ficha", chave);
     renomearAba(raizDe(no), titulo);

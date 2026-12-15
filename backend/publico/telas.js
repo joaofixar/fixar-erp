@@ -18,7 +18,7 @@ import {
   dicaDoCampo,
   registrarListaDaBusca,
   reservarAbaDoComando
-} from "./telas-chunk-PSFM2IWY.js";
+} from "./telas-chunk-W5HW3EUF.js";
 import {
   Intervalo
 } from "./telas-chunk-SWLFMB5T.js";
@@ -43,8 +43,9 @@ import "./telas-chunk-NBT6AEI6.js";
 import "./telas-chunk-HZ2HN2F5.js";
 import {
   Janela,
+  JanelaNaAbaProvider,
   useJanela
-} from "./telas-chunk-I6GUZJEQ.js";
+} from "./telas-chunk-XN432356.js";
 import "./telas-chunk-XOLG7Q67.js";
 import {
   ATALHOS,
@@ -16614,25 +16615,25 @@ function Barra({ rotulo = "Ações", ladoDireito, children }) {
 // src/desktop/livres/registro.ts
 var TELAS_LIVRES = {
   "/fx/etc/auditoria/": () => import("./telas-auditoria-UNJLHRPV.js"),
-  "/fx/cad/usuario/": () => import("./telas-usuario-P5G22KXP.js")
+  "/fx/cad/usuario/": () => import("./telas-usuario-GN2LIWPH.js")
 };
 var JANELAS_LIVRES = {
-  "/fx/ven/crm/": () => import("./telas-crm-R7ITBMFS.js"),
-  "/fx/ven/condicoes/": () => import("./telas-condicoes-64XAECBN.js"),
+  "/fx/ven/crm/": () => import("./telas-crm-4YXOV6FD.js"),
+  "/fx/ven/condicoes/": () => import("./telas-condicoes-NVK6U5B2.js"),
   // As análises abrem o documento na janela do C.R.M., só para leitura (o servidor tira os botões).
-  "/fx/ven/analiseorcamento/": () => import("./telas-crm-R7ITBMFS.js").then((m) => ({
+  "/fx/ven/analiseorcamento/": () => import("./telas-crm-4YXOV6FD.js").then((m) => ({
     default: m.JanelaDaAnaliseDeOrcamento
   })),
-  "/fx/ven/analisepedido/": () => import("./telas-crm-R7ITBMFS.js").then((m) => ({ default: m.JanelaDaAnaliseDePedido })),
+  "/fx/ven/analisepedido/": () => import("./telas-crm-4YXOV6FD.js").then((m) => ({ default: m.JanelaDaAnaliseDePedido })),
   // O título a receber; o pedido de origem abre dentro dela na janela do C.R.M., só para leitura.
-  "/fx/fin/receber/": () => import("./telas-receber-YZBRAXYJ.js"),
-  "/fx/fin/pagar/": () => import("./telas-receber-YZBRAXYJ.js"),
+  "/fx/fin/receber/": () => import("./telas-receber-KB5QUP5W.js"),
+  "/fx/fin/pagar/": () => import("./telas-receber-KB5QUP5W.js"),
   // A conta do Caixa e Bancos: saldo, resumo do período e o extrato.
-  "/fx/fin/caixa/": () => import("./telas-caixa-N5HRNP2O.js"),
+  "/fx/fin/caixa/": () => import("./telas-caixa-YE3FWP3P.js"),
   // A análise de crédito (fin/analisecredito) também é uma fila de pedidos.
-  "/fx/fin/analisecredito/": () => import("./telas-crm-R7ITBMFS.js").then((m) => ({ default: m.JanelaDaAnaliseDePedido })),
+  "/fx/fin/analisecredito/": () => import("./telas-crm-4YXOV6FD.js").then((m) => ({ default: m.JanelaDaAnaliseDePedido })),
   // O limite de crédito do cliente (a aba Clientes da Análise de Crédito do legado).
-  "/fx/fin/limites/": () => import("./telas-limites-MP5PO3BW.js")
+  "/fx/fin/limites/": () => import("./telas-limites-EBLBPZ3K.js")
 };
 
 // src/desktop/tela/CelulaEditavel.tsx
@@ -17003,6 +17004,9 @@ function JanelaLivre({ rota, fonte, chave, aba, titulo, aoFechar, janelas = JANE
       children: /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(Desenho, { fonte, chave, aba, aoFechar })
     }
   ) });
+}
+function DocumentoNaAba({ rota, fonte, hospede, chave, aba }) {
+  return /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(JanelaNaAbaProvider, { value: { hospede, chave }, children: /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(JanelaLivre, { rota, fonte, chave, aba, titulo: chave || "Novo", aoFechar: () => hospede.fechar() }) });
 }
 
 // src/desktop/tela/RegioesDaLinha.tsx
@@ -17384,8 +17388,9 @@ function ListaDaAba({ fonte, aba = "", naAba = false, naFaixa = false, faixaDeci
     () => hospede?.aoRetomar(() => {
       focoAoChegar.current = "grade";
       setRetomadas((quantas) => quantas + 1);
+      void guardado2.invalidateQueries({ queryKey: GUARDADO.lista(fonte) });
     }),
-    [hospede]
+    [hospede, guardado2, fonte]
   );
   function filtrar(evento) {
     evento.preventDefault();
@@ -17416,7 +17421,19 @@ function ListaDaAba({ fonte, aba = "", naAba = false, naFaixa = false, faixaDeci
       hospede.abrirFicha(chave, nome || titulo);
       return;
     }
+    if (lista.edicao === "livre") {
+      abrirLivre(chave, lista.linhas.find((linha) => (linha.abre ?? linha.chave) === chave)?.titulo || titulo);
+      return;
+    }
     setJanela({ chave, titulo });
+    setAberta(true);
+  }
+  function abrirLivre(chave, titulo, daAba) {
+    if (hospede?.abrirDocumento && hospede.regiao) {
+      hospede.abrirDocumento(chave, titulo, daAba ?? aba);
+      return;
+    }
+    setJanela({ chave, titulo, aba: daAba });
     setAberta(true);
   }
   const principal = aba === "" && !naFaixa && !aoEscolher;
@@ -17430,8 +17447,7 @@ function ListaDaAba({ fonte, aba = "", naAba = false, naFaixa = false, faixaDeci
     const pedido = hospede?.pegarRegistroPedido?.();
     if (!pedido) return;
     if (lista.edicao === "livre" && !aoAbrir) {
-      setJanela({ chave: pedido.chave, titulo: lista.janela.editar + " " + pedido.chave, aba: pedido.aba || void 0 });
-      setAberta(true);
+      abrirLivre(pedido.chave, lista.janela.editar + " " + pedido.chave, pedido.aba || void 0);
       return;
     }
     abrir(pedido.chave);
@@ -17684,8 +17700,7 @@ function ListaDaAba({ fonte, aba = "", naAba = false, naFaixa = false, faixaDeci
     const marcacao = coluna.marcacao && fonte.marcar ? { aoMarcar: (chave, valor) => void marcarCelula(coluna.id, chave, valor), pendentes } : void 0;
     const destino = coluna.abreAba;
     const aoAbrirNumero = destino !== void 0 && lista.edicao === "livre" && !aoEscolher ? (numero) => {
-      setJanela({ chave: numero, titulo: numero, aba: destino });
-      setAberta(true);
+      abrirLivre(numero, numero, destino);
     } : void 0;
     return [{ ...colunaDaGrade(coluna), total: coluna.total, largura: vigente.larguras[folha.id], congelada: folha.id === vigente.congelada, acoes, editor, marcacao, aoAbrirNumero }];
   });
@@ -18530,6 +18545,7 @@ var telas = {
     const hospede = {
       abrirFicha: (chave, titulo, rota2) => desktop.abrirFicha(no, chave, titulo, rota2),
       identificar: (chave, titulo) => desktop.identificar(no, chave, titulo),
+      abrirDocumento: desktop.abrirDocumento ? (chave, titulo, aba) => desktop.abrirDocumento?.(no, chave, titulo, aba) : void 0,
       fechar: () => desktop.fechar(no),
       avatarMudou: () => desktop.avatarMudou?.(no),
       regiao: (qual) => desktop.regiao?.(no, qual) ?? null,
@@ -18548,14 +18564,15 @@ var telas = {
       }
     };
     montada.raiz.render(
-      /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(QueryClientProvider, { client: guardado, children: no.hasAttribute("data-fx-livre") ? /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(TelaLivre, { rota, fonte, hospede, chave: ficha ?? void 0 }) : ficha === null ? /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(
+      /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(QueryClientProvider, { client: guardado, children: ficha !== null && no.hasAttribute("data-fx-em-aba") ? /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(DocumentoNaAba, { rota, fonte, hospede, chave: ficha, aba: no.getAttribute("data-fx-em-aba") ?? "" }) : no.hasAttribute("data-fx-livre") ? /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(TelaLivre, { rota, fonte, hospede, chave: ficha ?? void 0 }) : ficha === null ? /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(
         TelaDeLista,
         {
           fonte,
           hospede,
           outraTela: (outra) => ({
             fonte: fonteHttp(outra),
-            hospede: { ...hospede, abrirFicha: (chave, titulo) => desktop.abrirFicha(no, chave, titulo, outra) }
+            // A outra tela da faixa não abre documento em aba com a rota desta.
+            hospede: { ...hospede, abrirFicha: (chave, titulo) => desktop.abrirFicha(no, chave, titulo, outra), abrirDocumento: void 0 }
           })
         }
       ) : /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(Ficha, { fonte, chave: ficha, hospede }) })

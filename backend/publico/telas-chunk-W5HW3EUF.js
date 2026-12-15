@@ -12,7 +12,7 @@ import {
 import {
   Janela,
   useJanela
-} from "./telas-chunk-I6GUZJEQ.js";
+} from "./telas-chunk-XN432356.js";
 import {
   AreaDeTexto,
   Aviso,

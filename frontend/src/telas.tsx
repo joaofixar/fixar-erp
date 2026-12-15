@@ -10,6 +10,7 @@ import { Ficha } from "./desktop/tela/Ficha";
 import type { DesktopDasTelas, Hospede, TelasDoDesktop } from "./desktop/tela/hospede";
 import { fonteHttp } from "./desktop/tela/http";
 import { TelaLivre } from "./desktop/tela/TelaLivre";
+import { DocumentoNaAba } from "./desktop/tela/JanelaLivre";
 import { TelaDeLista } from "./desktop/tela/TelaDeLista";
 
 const guardado = new QueryClient({
@@ -57,6 +58,7 @@ const telas: TelasDoDesktop = {
     const hospede: Hospede = {
       abrirFicha: (chave, titulo, rota) => desktop.abrirFicha(no, chave, titulo, rota),
       identificar: (chave, titulo) => desktop.identificar(no, chave, titulo),
+      abrirDocumento: desktop.abrirDocumento ? (chave, titulo, aba) => desktop.abrirDocumento?.(no, chave, titulo, aba) : undefined,
       fechar: () => desktop.fechar(no),
       avatarMudou: () => desktop.avatarMudou?.(no),
       regiao: (qual) => desktop.regiao?.(no, qual) ?? null,
@@ -76,7 +78,9 @@ const telas: TelasDoDesktop = {
     };
     montada.raiz.render(
       <QueryClientProvider client={guardado}>
-        {no.hasAttribute("data-fx-livre") ? (
+        {ficha !== null && no.hasAttribute("data-fx-em-aba") ? (
+          <DocumentoNaAba rota={rota} fonte={fonte} hospede={hospede} chave={ficha} aba={no.getAttribute("data-fx-em-aba") ?? ""} />
+        ) : no.hasAttribute("data-fx-livre") ? (
           <TelaLivre rota={rota} fonte={fonte} hospede={hospede} chave={ficha ?? undefined} />
         ) : ficha === null ? (
           <TelaDeLista
@@ -84,7 +88,8 @@ const telas: TelasDoDesktop = {
             hospede={hospede}
             outraTela={(outra) => ({
               fonte: fonteHttp(outra),
-              hospede: { ...hospede, abrirFicha: (chave, titulo) => desktop.abrirFicha(no, chave, titulo, outra) },
+              // A outra tela da faixa não abre documento em aba com a rota desta.
+              hospede: { ...hospede, abrirFicha: (chave, titulo) => desktop.abrirFicha(no, chave, titulo, outra), abrirDocumento: undefined },
             })}
           />
         ) : (

@@ -35279,6 +35279,32 @@
       const url = rota + "ficha/" + (chave2 ? "?acaoId=" + encodeURIComponent(chave2) : "");
       void preencherPainel(painel, url, rota, chave2);
     },
+    // O documento da janela livre numa aba própria (ADR 0051). O nó nasce aqui: não há HTML a
+    // pedir ao servidor, a tela desenha o documento pela rota e pela chave.
+    abrirDocumento(no, chave2, titulo, aba) {
+      const rota = no.getAttribute("data-fx-tela") ?? "";
+      const chaveDoPedido = rota + "?" + aba + ":" + chave2;
+      const pedida = chave2 === "" ? void 0 : pedidas.get(chaveDoPedido);
+      if (pedida && indiceDaAba(pedida) >= 0) {
+        mostrarAba(pedida);
+        return;
+      }
+      fichas += 1;
+      const raiz = "fx-ficha-" + fichas;
+      const origem = raizDe(no);
+      if (origem) origens.set(raiz, origem);
+      if (chave2 !== "") pedidas.set(chaveDoPedido, raiz);
+      const painel = colocarPainel(raiz);
+      abrirAba(raiz, titulo);
+      const novo = document.createElement("div");
+      novo.setAttribute("data-fx-tela", rota);
+      novo.setAttribute("data-fx-ficha", chave2);
+      novo.setAttribute("data-fx-em-aba", aba);
+      novo.className = "tw:h-full";
+      novo.innerHTML = CARREGANDO_HTML;
+      painel.replaceChildren(novo);
+      montarTelas();
+    },
     identificar(no, chave2, titulo) {
       no.setAttribute("data-fx-ficha", chave2);
       renomearAba(raizDe(no), titulo);

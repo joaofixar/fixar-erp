@@ -25,7 +25,7 @@ import "./telas-chunk-NBT6AEI6.js";
 import "./telas-chunk-HZ2HN2F5.js";
 import {
   Janela
-} from "./telas-chunk-I6GUZJEQ.js";
+} from "./telas-chunk-XN432356.js";
 import "./telas-chunk-XOLG7Q67.js";
 import {
   ATALHOS,
