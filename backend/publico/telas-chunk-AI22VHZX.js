@@ -4,8 +4,9 @@ import {
   Avatar,
   AvatarFallback,
   AvatarImage
-} from "./telas-chunk-2K2BP4CR.js";
+} from "./telas-chunk-WWOTWA56.js";
 import {
+  Icone,
   Tooltip,
   TooltipContent,
   TooltipTrigger,
@@ -20,7 +21,7 @@ import {
   live,
   orientationOf,
   require_jsx_runtime
-} from "./telas-chunk-4NZX4F62.js";
+} from "./telas-chunk-MOMBW65V.js";
 import {
   dev,
   selects
@@ -326,6 +327,12 @@ var TimelineDescription = parts.Description;
 
 // src/desktop/componentes/LinhaDoTempo.tsx
 var import_jsx_runtime = __toESM(require_jsx_runtime(), 1);
+var SINAIS = {
+  baixa: { icone: "baixa", cor: "tw:bg-success-soft tw:text-success" },
+  estorno: { icone: "estorno", cor: "tw:bg-accent-soft tw:text-atencao" },
+  alerta: { icone: "erro", cor: "tw:bg-danger-soft tw:text-danger" },
+  inicio: { icone: "documento", cor: "tw:bg-accent-soft tw:text-accent" }
+};
 var DATA_DO_BANCO = /^(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{2}):(\d{2}))?/;
 function quandoLegivel(quando) {
   const partes = DATA_DO_BANCO.exec(quando);
@@ -334,6 +341,10 @@ function quandoLegivel(quando) {
   return `${dia}/${mes}/${ano}` + (hora ? ` ${hora}:${minuto}` : "");
 }
 function PontoDoEvento({ evento, grande }) {
+  if (evento.sinal) {
+    const sinal = SINAIS[evento.sinal];
+    return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "tw:grid tw:place-items-center tw:rounded-full tw:ring-2 tw:ring-header " + sinal.cor + (grande ? " tw:size-9" : " tw:size-6"), children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Icone, { nome: sinal.icone, className: "tw:size-3.5" }) });
+  }
   const ponto = /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(
     Avatar,
     {
@@ -365,7 +376,7 @@ function LinhaDoTempo({ eventos, rotulo = "Histórico", grande = false }) {
           !ultimo && /* @__PURE__ */ (0, import_jsx_runtime.jsx)(TimelineConnector, { className: "tw:absolute tw:bottom-1 tw:w-px tw:-translate-x-1/2 tw:bg-line " + (grande ? "tw:top-10 tw:left-[1.125rem]" : "tw:top-7 tw:left-3") }),
           /* @__PURE__ */ (0, import_jsx_runtime.jsx)(TimelineTitle, { className: "tw:col-start-2 tw:leading-snug", children: evento.texto }),
           /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "tw:col-start-2 tw:flex tw:flex-wrap tw:items-baseline tw:gap-x-1.5 tw:text-cromado-rotulo tw:text-muted", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime.jsx)(TimelineDescription, { className: "tw:font-medium", children: evento.quem || "—" }),
+            evento.quem || !evento.sinal ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(TimelineDescription, { className: "tw:font-medium", children: evento.quem || "—" }) : null,
             /* @__PURE__ */ (0, import_jsx_runtime.jsx)(TimelineTime, { dateTime: evento.quando, children: quandoLegivel(evento.quando) })
           ] })
         ]
