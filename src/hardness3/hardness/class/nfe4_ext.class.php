@@ -4582,7 +4582,7 @@ EOT;
                 return FALSE;
             }
 
-            $doc->RetornoXMLSefaz=$xmlresp;
+            $this->RetornoXMLSefaz=$xmlresp;
 
             //tratar dados de retorno
             $doc = new \DOMDocument(); //cria objeto DOM
@@ -4793,7 +4793,7 @@ EOT;
                 return FALSE;
             }
 
-            $doc->RetornoXMLSefaz=$xmlresp;
+            $this->RetornoXMLSefaz=$xmlresp;
             
             // tratar dados de retorno
             $doc = new \DOMDocument(); //cria objeto DOM
@@ -5062,7 +5062,7 @@ EOT;
                 return FALSE;
             }
 
-            $doc->RetornoXMLSefaz=$xmlresp;
+            $this->RetornoXMLSefaz=$xmlresp;
 
             // tratar dados de retorno
             $doc = new \DOMDocument(); //cria objeto DOM
