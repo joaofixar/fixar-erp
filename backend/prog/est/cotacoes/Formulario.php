@@ -20,7 +20,7 @@ final class Formulario implements Parte
     {
         $banco = $contexto->banco;
         return Construtor::de('T218', 'T218_Id')
-            ->escolha('T218_Flag_Destino_Produto', 'Destino', self::destinos(), array('largura' => 4))
+            ->escolha('T218_Flag_Destino_Produto', 'Destino', self::DESTINOS, array('largura' => 4))
             ->busca('T218_D024_Id', 'Fornecedor', 'cad/fornecedores', array('largura' => 8))
             ->data('T218_Data_Emissao', 'Emissão', array('value' => date('d/m/Y')))
             ->escolha('T218_Flag_Acp', 'Tipo documento', array(
@@ -52,9 +52,7 @@ final class Formulario implements Parte
     }
 
     /** CAD002::retornaDestinoProdutos (src/hardness3/bibliotecas/classes/CAD002.php:12359-12389). */
-    private static function destinos(): array
-    {
-        return array(
+    public const DESTINOS = array(
             '' => '...', '1' => '1 - INDUSTRIALIZAÇÃO', '2' => '2 - REVENDA', '3' => '3 - CONSUMO', '4' => '4 - ESPECIAL',
             '5' => '5 - BONIFICAÇÃO', '6' => '6 - TROCA', '7' => '7 - DEMONSTRAÇÃO', '8' => '8 - CONSIGNAÇÃO', '9' => '9 - VENDA FUTURA',
             '10' => '10 - VENDA CONTA E ORDEM', '11' => '11 - VENDA PRÓ-EMPREGO', '12' => '12 - REMESSA PARA CONSERTO',
@@ -63,8 +61,7 @@ final class Formulario implements Parte
             '20' => '20 - REMESSA VENDA FUTURA', '21' => '21 - PRÓ-EMPREGO CONSUMO', '22' => '22 - PRÓ-EMPREGO SEM DESTAQUE',
             '23' => '23 - CONTA E CORDEM (TRANSFORMAÇÃO)', '24' => '24 - SUCATA', '25' => '25 - DRAWBACK', '26' => '26 - REIDI',
             '27' => '27 - MATERIAL PUBLICITARIO',
-        );
-    }
+    );
 
     /** @return array<string, string> */
     private static function contatos(?\Fx\Framework\Banco\Conexao $banco, string $fornecedor): array
