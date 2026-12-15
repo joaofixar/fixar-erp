@@ -39,6 +39,8 @@ final class Baixa
     public const NADA_A_ESTORNAR = 'O título não tem recebimento para estornar.';
     public const BANCOS_DIFERENTES = 'Este título foi baixado em bancos diferentes; o estorno não é possível.';
     public const SEM_MOTIVO = 'Diga o motivo do estorno.';
+    public const SEM_LANCAMENTO = 'O recebimento deste título não tem lançamento em banco/caixa; estorne pelo Contas a Receber do legado.';
+    public const JA_RECEBIDO = 'O título tem valor recebido; estorne antes de cancelar.';
 
     /** Os bancos/caixas ativos (form.php:1083), ou só o do usuário com a C029 267. */
     public static function bancos(Contexto $contexto): array
@@ -217,6 +219,10 @@ final class Baixa
         if ((int) ($resumo['Bancos'] ?? 0) > 1) {
             return self::desfazer($db, self::BANCOS_DIFERENTES);
         }
+        // Recebido sem lançamento em banco/caixa: não há conta para devolver o valor.
+        if ((int) ($resumo['Ultimo'] ?? 0) <= 0) {
+            return self::desfazer($db, self::SEM_LANCAMENTO);
+        }
         $ultimo = $db->consultar('SELECT T019_D007_Id, T019_D027_Id FROM T019 WHERE T019_Id = ?', array((string) ($resumo['Ultimo'] ?? '0')));
         $origem = is_array($ultimo) ? ($ultimo[0] ?? array()) : array();
         $nome = trim((string) $titulo['T002_Numero_Duplicata']);
@@ -273,7 +279,7 @@ final class Baixa
             return array('ok' => false, 'geral' => self::FALHA);
         }
         $linhas = $db->consultar(
-            'SELECT T002_Id, T002_Valor_Total, IFNULL(T002_T002_Id_Agrupado, 0) AS Agrupado,'
+            'SELECT T002_Id, T002_Valor_Total, T002_Valor_Recebido, IFNULL(T002_T002_Id_Agrupado, 0) AS Agrupado,'
             . ' (SELECT COUNT(*) FROM T019 WHERE T019_T002_Id = T002_Id) AS Lancamentos'
             . " FROM T002 WHERE T002_Id = ? AND T002_C004_Id = ? AND IFNULL(T002_Flag_Cancelada, 'N') <> 'S' FOR UPDATE",
             array($id, $contexto->empresa),
@@ -287,6 +293,9 @@ final class Baixa
         }
         if ((int) $titulo['Lancamentos'] > 0) {
             return self::desfazer($db, self::COM_LANCAMENTO);
+        }
+        if ((float) ($titulo['T002_Valor_Recebido'] ?? 0) > 0) {
+            return self::desfazer($db, self::JA_RECEBIDO);
         }
         $passos = array(
             array('UPDATE T002 SET T002_Motivo_Cancelamento = ? WHERE T002_Id = ?', array(self::cabido($motivo, 2000), $id)),

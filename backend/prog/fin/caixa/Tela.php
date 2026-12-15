@@ -62,7 +62,11 @@ final class Tela extends Base
         if ($acaoId === null || Contas::conta($contexto, $acaoId) === null) {
             return array();
         }
-        return array(Comandos::lancar($contexto), Comandos::transferir($contexto, $acaoId), Comandos::atualizarSaldo());
+        $comandos = array(Comandos::lancar($contexto), Comandos::transferir($contexto, $acaoId));
+        if (Contas::lancamentos($contexto, $acaoId) > 0) {
+            $comandos[] = Comandos::atualizarSaldo();
+        }
+        return $comandos;
     }
 
     public function comando(string $nome, Contexto $contexto, array $dados): ?array

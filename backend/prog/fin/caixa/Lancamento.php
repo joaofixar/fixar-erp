@@ -135,6 +135,9 @@ final class Lancamento
     /** fin003/grid_func-ajax.php:33: refaz o saldo corrido da T019 e o saldo da conta. */
     public static function atualizarSaldo(Contexto $contexto, string $conta): array
     {
+        if (Contas::lancamentos($contexto, $conta) === 0) {
+            return array('ok' => false, 'geral' => 'A conta não tem lançamentos; o saldo guardado fica como está.');
+        }
         $db = $contexto->banco;
         if ($db === null || !$db->iniciar()) {
             return array('ok' => false, 'geral' => self::FALHA);

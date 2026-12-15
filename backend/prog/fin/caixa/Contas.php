@@ -18,6 +18,13 @@ final class Contas
 
     private const VALE = "IFNULL(T019_Flag_Excluido, 'N') <> 'S'";
 
+    /** Quantos lançamentos valem na conta: sem nenhum, o Atualizar saldo zeraria o saldo guardado. */
+    public static function lancamentos(Contexto $contexto, string $id): int
+    {
+        $linhas = ctype_digit($id) ? $contexto->banco?->consultar('SELECT COUNT(*) AS Quantos FROM T019 WHERE T019_D007_Id = ' . $id . ' AND ' . self::VALE) : null;
+        return (int) (is_array($linhas) ? ($linhas[0]['Quantos'] ?? 0) : 0);
+    }
+
     public static function conta(Contexto $contexto, string $id): ?array
     {
         if (!ctype_digit($id) || $contexto->banco === null || $contexto->empresa <= 0) {
@@ -50,7 +57,7 @@ final class Contas
             'SELECT IFNULL(SUM(T019_Valor_Lancamento), 0) AS Saldo FROM T019 WHERE T019_D007_Id = ' . $id
             . ' AND ' . self::VALE . " AND T019_Data_Lancamento < '" . $de . "'"
         );
-        $geral = $db?->consultar('SELECT IFNULL(SUM(T019_Valor_Lancamento), 0) AS Saldo FROM T019 WHERE T019_D007_Id = ' . $id . ' AND ' . self::VALE);
+        $geral = $db?->consultar('SELECT IFNULL(SUM(T019_Valor_Lancamento), 0) AS Saldo, COUNT(*) AS Quantos FROM T019 WHERE T019_D007_Id = ' . $id . ' AND ' . self::VALE);
         $linhas = $db?->consultar(
             'SELECT T019_Id, T019_Data_Lancamento, T019_Referente, T019_Complemento, T019_Valor_Lancamento, T019_Observacao, T019_Conciliado,'
             . ' T019_T002_Id, T019_T015_Id, D014_SubConta, D024_Nome_Fantasia, IF(D027_Id > 0, D027_Portador, D031_Portador) AS Portador'
@@ -105,7 +112,8 @@ final class Contas
             'numero' => trim((string) ($conta['D007_Numero_conta'] ?? '')),
             'saldo' => Receber::valor($guardado),
             // O saldo da D007 que a trigger mantém e a soma dos lançamentos não batem: "Atualizar saldo".
-            'saldoDivergente' => abs($guardado - $calculado) >= 0.01 ? Receber::valor($calculado) : '',
+            // Sem nenhum lançamento não há de onde refazer o saldo: nada a avisar.
+            'saldoDivergente' => (int) ($geral[0]['Quantos'] ?? 0) > 0 && abs($guardado - $calculado) >= 0.01 ? Receber::valor($calculado) : '',
             'de' => $de,
             'ate' => $ate,
             'saldoAnterior' => Receber::valor($inicial),

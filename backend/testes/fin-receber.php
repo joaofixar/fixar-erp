@@ -232,6 +232,13 @@ exigir(str_contains((string) ($recusa['geral'] ?? ''), 'mesmo cliente') && end($
 [, $recusa] = pedirJson('fin', 'receber', 'comando/renegociar', post: array('chaves' => array('41'), 'aba' => '', 'parcelas' => '0', 'vencimento' => '', 'intervalo' => '0'), envio: true, permissoes: array(35), banco: $doisTitulos());
 exigir(count($recusa['erros'] ?? array()) === 3, 'recusa campo a campo: ' . json_encode($recusa));
 
+// Recebido sem lançamento em banco: não estorna nem cancela pela tela nova.
+[, $janela] = pedirJson('fin', 'receber', 'consulta/titulo', 'id=41', permissoes: array(35), banco: $bancoDaBaixa(array('T002_Valor_Recebido' => '100', 'T002_Data_Recebimento' => '2026-12-10', 'Lancamentos' => '0')));
+exigir(array_column($janela['comandos'], 'nome') === array('alterarTitulo'), 'recebido sem lancamento so altera: ' . json_encode(array_column($janela['comandos'], 'nome')));
+$banco = (new BancoFalso())->quando('FOR UPDATE', $aberto(array('T002_Valor_Recebido' => '62.50')))->quando('COUNT(DISTINCT T019_D007_Id)', array(array('Bancos' => '0', 'Ultimo' => null)))->quando('FROM T002 LEFT JOIN D024', $aberto());
+[, $recusa] = pedirJson('fin', 'receber', 'comando/estornar', post: array('chave' => '41', 'motivo' => 'x', 'data' => '12/12/2026'), envio: true, permissoes: array(35), banco: $banco);
+exigir(str_contains((string) ($recusa['geral'] ?? ''), 'legado') && end($banco->passos) === 'ROLLBACK', 'sem lancamento nao estorna');
+
 // Vendedor de fato (C007_Flag_Vendedor 'V'): só os títulos dos clientes da carteira dele.
 $vendedor = static fn (): BancoFalso => (new BancoFalso())->quando('SELECT C007_Flag_Vendedor', array(array('C007_Flag_Vendedor' => 'V')));
 $banco = $vendedor();

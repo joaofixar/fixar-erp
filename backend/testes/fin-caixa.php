@@ -19,10 +19,10 @@ exigir($status === 200 && ($lista['incluir']['permitido'] ?? true) === false, 'a
 exigir(str_contains($banco->ultima('LIMIT'), 'D007_C004_Id = 3') && str_contains($banco->ultima('LIMIT'), "IFNULL(D007_Flag_Ativo, 'S') = 'S'"), 'so as contas ativas da empresa');
 
 $conta = array(array('D007_Id' => '1', 'D007_Nome_Banco' => 'ITAU', 'D007_Numero_Agencia' => '123', 'D007_Numero_conta' => '4567', 'D007_Valor_Saldo' => '150.00', 'D007_C004_Id' => '3'));
-$bancoDaConta = static fn (string $geral = '150.00'): BancoFalso => (new BancoFalso(array(), '700'))
+$bancoDaConta = static fn (string $geral = '150.00', string $quantos = '2'): BancoFalso => (new BancoFalso(array(), '700'))
     ->quando('FROM D007 WHERE D007_Id = 1', $conta)
     ->quando('T019_Data_Lancamento <', array(array('Saldo' => '100.00')))
-    ->quando('AS Saldo FROM T019 WHERE T019_D007_Id = 1 AND IFNULL', array(array('Saldo' => $geral)))
+    ->quando('Quantos FROM T019 WHERE T019_D007_Id = 1', array(array('Saldo' => $geral, 'Quantos' => $quantos)))
     ->quando('FROM T019 LEFT JOIN D014', array(
         array('T019_Id' => '10', 'T019_Data_Lancamento' => '2026-12-01', 'T019_Referente' => 'DUPLI . No. 1', 'T019_Valor_Lancamento' => '80', 'T019_T002_Id' => '41'),
         array('T019_Id' => '11', 'T019_Data_Lancamento' => '2026-12-02', 'T019_Referente' => 'TARIFA', 'T019_Valor_Lancamento' => '-30', 'D014_SubConta' => 'DESPESAS BANCARIAS'),
@@ -44,6 +44,13 @@ exigir($janela['saldoDivergente'] === '149,00' && $janela['ate'] === date('Y-m-d
 
 [$status] = pedirJson('fin', 'caixa', 'consulta/conta', 'id=99', permissoes: array(37), banco: $bancoDaConta());
 exigir($status === 500, 'conta de fora nao abre: ' . $status);
+
+// Conta sem nenhum lançamento (a carga da produção não trouxe a T019): sem aviso e sem Atualizar saldo.
+[, $janela] = pedirJson('fin', 'caixa', 'consulta/conta', 'id=1', permissoes: array(37), banco: $bancoDaConta('0', '0'));
+exigir($janela['saldoDivergente'] === '' && array_column($janela['comandos'], 'nome') === array('lancar', 'transferir'), 'sem lancamento nao refaz o saldo: ' . json_encode(array_column($janela['comandos'], 'nome')));
+$banco = $bancoDaConta('0', '0');
+[, $recusa] = pedirJson('fin', 'caixa', 'comando/atualizarSaldo', post: array('chave' => '1'), envio: true, permissoes: array(37), banco: $banco);
+exigir(($recusa['ok'] ?? true) === false && $banco->passos === array(), 'atualizar saldo sem lancamento nao zera');
 
 // Lançar: saída negativa, com a conta do plano.
 $banco = $bancoDaConta();
