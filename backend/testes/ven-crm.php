@@ -217,6 +217,7 @@ exigir(str_contains($insert, 'T003_C004_Id') && str_contains($insert, '3'), 'a e
 exigir(str_contains($insert, 'CURDATE()'), 'a emissao de hoje');
 exigir(str_contains($insert, 'T003_C007_Id_Vendedor_Interno') && str_contains($insert, '7'), 'o usuario como vendedor interno');
 exigir(str_contains($insert, "T003_Flag_Status_Orcamento") && str_contains($insert, "'P'"), 'nasce Pendente');
+exigir(str_contains($insert, 'T003_Flag_Acp') && str_contains($insert, "'6'"), 'nasce como NFe, o padrao do ven001 (sem tipo a NF-e para no VEN012)');
 exigir(str_contains($insert, "T003_Flag_Lista_Preco") && str_contains($insert, "'1'"), 'a lista de preco vem do cliente, nao do post');
 exigir(!str_contains($insert, '1999-01-01') && !str_contains($insert, 'OUTRO') && !str_contains($insert, '00.000.000/0001-00'), 'vendedor, emissao e documento nao sao editaveis');
 exigir(!str_contains($insert, 'Boleto') && !str_contains($insert, '12.50') && str_contains($insert, '07/12/2026'), 'forma e o frete digitado no novo nao gravam; a validade grava');
@@ -523,6 +524,7 @@ exigir(str_contains($sql, 'INSERT INTO T005') && str_contains($sql, 'T005_T003_I
 $insertT005 = (string) current(array_filter($banco->passos, static fn (string $p): bool => str_starts_with($p, 'INSERT INTO T005 ')));
 exigir(str_contains($insertT005, 'T005_C007_Id_Embalagem') && preg_match("/T005_Prazo_Entrega.*SELECT T003_Id, '0', 'Pendente', NULL/", $insertT005) === 1, 'o pedido preenche a coluna obrigatoria sem padrao (modo estrito): ' . $insertT005);
 exigir(str_ends_with($insertT005, 'FROM T003 LEFT JOIN T003A ON T003A_T003_Id = T003_Id WHERE T003_Id = 40 AND T003_C004_Id = 3') && !str_contains($insertT005, 'JOIN D024'), 'o cabecalho vem da T003, sem a D024 no INSERT (o gatilho da T005 grava nela): ' . $insertT005);
+exigir(str_contains($insertT005, "IF(IFNULL(T003_Flag_Acp, '') IN ('', '0'), '6', T003_Flag_Acp)"), 'orcamento sem tipo de documento gera pedido NFe');
 // O que o legado copia e a NF-e lê: destino (regra de CFOP), endereços, comissão, alçada liberada.
 foreach (array('T005_Flag_Destino_Produto', 'T005_D148_Id_Entrega', 'T005_D148_Id_Cobranca', 'T005_Percentual_Comissao', 'T005_Liberou_Alcada_C007_Id', 'T005_C007_Id_Vendedor_Externo', 'T005_Ordem_Compra') as $coluna) {
     exigir(str_contains($insertT005, $coluna), 'o pedido copia ' . $coluna);

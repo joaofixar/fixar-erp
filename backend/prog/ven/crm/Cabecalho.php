@@ -139,6 +139,9 @@ final class Cabecalho
             // (VEN001.php incluirCabecalhoOrcamento, por volta da linha 96); esta leva segue o pedido da janela.
             $valores['T003_C007_Id_Vendedor_Interno'] = (string) $contexto->usuario;
             $valores['T003_Flag_Status_Orcamento'] = Literal::texto('P');
+            // O tipo de documento do ven001 (form.php:298-308 e form_func-ajax.php:894): NFCe para o
+            // cliente do cupom fiscal (C031 codigoClienteCupomFiscal), NFe para os outros.
+            $valores['T003_Flag_Acp'] = Literal::texto($clienteId === $contexto->configuracao('codigoClienteCupomFiscal') ? '8' : '6');
             $valores['T003_Valor_Total_Produtos'] = '0.00';
             $valores['T003_Valor_Total'] = $frete['valor'];
             $sql = 'INSERT INTO T003 (' . implode(', ', array_keys($valores)) . ') VALUES ('
