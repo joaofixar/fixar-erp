@@ -30,7 +30,8 @@ final class XmlDaNota
         23 => '500', 24 => '900');
 
     /**
-     * @param array{CNPJ: string, xContato: string, email: string, fone: string} $responsavel o responsável técnico (infRespTec)
+     * @param array<string, string> $responsavel o responsável técnico: a configuração de ResponsavelTecnico::doAmbiente
+     *     (com o CSRT por ambiente) ou, nos testes, o infRespTec pronto (CNPJ, xContato, email, fone)
      * @return array{xml: string, chave: string}|string o XML sem assinatura, ou o motivo
      */
     public static function montar(Conexao $banco, string $nota, array $responsavel): array|string
@@ -52,6 +53,10 @@ final class XmlDaNota
         }
         if ((int) $n['T007_Flag_ACP'] !== 6) {
             return 'Este modelo de documento o sistema novo ' . self::NAO_ATENDE . ' (só NF-e, modelo 55).';
+        }
+        $infRespTec = ResponsavelTecnico::infRespTec($responsavel, $n);
+        if (is_string($infRespTec)) {
+            return $infRespTec;
         }
         $itens = $banco->consultar(
             'SELECT T008.*, T008A.*, D059_Codigo_ST, D006_Descricao, D006_Deduz_ICMS_Desonerado_Valor_Total, D006_Flag_Destaca_Reducao_ICMS_XML,'
@@ -247,7 +252,7 @@ final class XmlDaNota
         if (trim((string) ($n['T007A_Ordem_Compra'] ?? '')) !== '') {
             $mk->tagcompra(self::std(array('xPed' => trim((string) $n['T007A_Ordem_Compra']))));
         }
-        $mk->taginfRespTec(self::std($responsavel !== array() ? $responsavel : self::responsavel($n)));
+        $mk->taginfRespTec(self::std($infRespTec));
 
         try {
             $xml = $mk->render();

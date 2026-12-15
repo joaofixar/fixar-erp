@@ -17,6 +17,7 @@ require_once dirname(__DIR__) . '/autoload.php';
 
 use Fx\Dominio\Fiscal\Nfe\Autorizacao;
 use Fx\Dominio\Fiscal\Nfe\PortaDaSefaz;
+use Fx\Dominio\Fiscal\Nfe\ResponsavelTecnico;
 use Fx\Dominio\Fiscal\Nfe\Sefaz;
 use Fx\Dominio\Fiscal\Nfe\XmlDaNota;
 use Fx\Framework\Banco\Configuracao;
@@ -39,7 +40,8 @@ if ($fila === array()) {
 }
 $nota = (string) (int) $fila[0]['Q001_T007_Id'];
 
-$previa = XmlDaNota::montar($banco, $nota, array());
+$responsavel = ResponsavelTecnico::doAmbiente(getenv());
+$previa = XmlDaNota::montar($banco, $nota, $responsavel);
 if (is_string($previa) && str_contains($previa, XmlDaNota::NAO_ATENDE)) {
     echo "nfe: nota {$nota} fica com o emissor do legado: {$previa}\n";
     exit(3);
@@ -48,7 +50,7 @@ if (is_string($previa) && str_contains($previa, XmlDaNota::NAO_ATENDE)) {
 $banco->executar('DELETE FROM `global`.`Q001` WHERE Q001_Id = ?', array((string) $fila[0]['Q001_Id']));
 $porta = static fn (array $empresa): PortaDaSefaz => new PortaDaSefaz(Sefaz::ferramentas($empresa, $empresa['pfx'], $empresa['senha']));
 try {
-    $resultado = Autorizacao::transmitir($banco, $nota, $porta, $pasta, array());
+    $resultado = Autorizacao::transmitir($banco, $nota, $porta, $pasta, $responsavel);
 } catch (\Throwable $e) {
     $banco->executar("UPDATE T007 SET T007_TX_Resposta_Codigo = 122, T007_TX_Mensagem = ?, T007_TX_Flag_Erro = '1' WHERE T007_Id = ?",
         array(mb_substr('Falha inesperada na transmissão: ' . $e->getMessage(), 0, 250), $nota));

@@ -22,6 +22,7 @@ use Fx\Dominio\Fiscal\GeracaoDaNota;
 use Fx\Dominio\Fiscal\ImpostosDosItens;
 use Fx\Dominio\Fiscal\Nfe\Autorizacao;
 use Fx\Dominio\Fiscal\Nfe\PortaDaSefaz;
+use Fx\Dominio\Fiscal\Nfe\ResponsavelTecnico;
 use Fx\Dominio\Fiscal\Nfe\Sefaz;
 use Fx\Dominio\Fiscal\Nfe\XmlDaNota;
 use Fx\Framework\Banco\Mysqli;
@@ -152,6 +153,17 @@ try {
     }
     exigir(str_contains($assinado, '<Signature') && str_contains($assinado, '<vNF>157.50</vNF>'), 'assinado, com o total da nota: ' . $assinado);
     exigir(str_contains($assinado, "<IBSCBS>") && str_contains($assinado, "<IBSCBSTot>"), "grupo da Reforma (empresa com CBS/IBS): " . $assinado);
+    // Com o CSRT do responsável técnico (ADR 0046): idCSRT e hashCSRT = base64(sha1(CSRT + chave)), dentro do esquema.
+    $csrt = ResponsavelTecnico::doAmbiente(array('FX_NFE_RESP_CNPJ' => '99888777000166', 'FX_NFE_CSRT_ID_HOMOLOGACAO' => '01', 'FX_NFE_CSRT_HOMOLOGACAO' => 'G8063VRTNDMO886SFNK5LDUDEI24XJ22YIPO'));
+    $comCsrt = XmlDaNota::montar($banco, $r['nota'], $csrt);
+    exigir(is_array($comCsrt), 'montou com CSRT: ' . (is_string($comCsrt) ? $comCsrt : ''));
+    $hash = base64_encode(sha1('G8063VRTNDMO886SFNK5LDUDEI24XJ22YIPO' . $comCsrt['chave'], true));
+    exigir(str_contains($comCsrt['xml'], '<CNPJ>99888777000166</CNPJ><xContato>') && str_contains($comCsrt['xml'], '<idCSRT>01</idCSRT><hashCSRT>' . $hash . '</hashCSRT>'), 'infRespTec com CSRT: ' . $comCsrt['xml']);
+    try {
+        Sefaz::assinar($ferramentas, $comCsrt['xml']);
+    } catch (\Throwable $e) {
+        exigir(false, 'XML com CSRT fora do esquema: ' . $e->getMessage());
+    }
     exigir(str_contains($assinado, 'NF-E EMITIDA EM AMBIENTE DE HOMOLOGACAO') && str_contains($assinado, '<CST>00</CST>') && str_contains($assinado, '<nDup>001</nDup>'), 'homologação, ICMS 00 e duplicata');
 
     // A autorização com uma Sefaz de mentira: lote síncrono, protocolo que confere com o DigestValue.
