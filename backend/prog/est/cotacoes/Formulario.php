@@ -42,6 +42,21 @@ final class Formulario implements Parte
             ->areaDeTexto('T218_Observacao', 'Observação')
             // form.php:247: a hora da inclusão vai para a auxiliar.
             ->campo('T218A_Hora_Emissao', 'hidden', 'Hora emissão', array('value' => date('H:i:s')))
+            // est015FormTotalOrcamento (form.php:1651-1760): os totais que a T218_Gravar_Totalizacao_3 grava,
+            // só leitura. A alçada de desconto, herdada do orçamento de venda, fica de fora.
+            ->secao('Totais', true)
+            ->valor('T218_Valor_Total_Produtos_Sem_Desconto', 'Produtos sem desconto', 2, array('largura' => 3))
+            ->valor('T218_Valor_Desconto', 'Desconto R$', 2, array('largura' => 3))
+            ->valor('T218_Valor_Total_Produtos', 'Produtos', 2, array('largura' => 3))
+            ->valor('T218_Valor_ST', 'S.T.', 2, array('largura' => 3))
+            ->valor('T218_Valor_Total_IPI', 'IPI', 2, array('largura' => 3))
+            ->valor('T218_Valor_Total_ICMS', 'ICMS', 2, array('largura' => 3))
+            ->valor('T218_Valor_Total_Servicos', 'Serviços', 2, array('largura' => 3))
+            ->valor('T218_Valor_Despesas_Acessorias', 'Dp. Acess.', 2, array('largura' => 3))
+            ->valor('T218_Valor_Total_Agregados', 'Agregados', 2, array('largura' => 3))
+            ->valor('T218_Valor_Troca', 'Trocas', 2, array('largura' => 3))
+            ->valor('T218_Peso_Total', 'Peso total', 3, array('largura' => 3))
+            ->valor('T218_Valor_Total', 'Total', 2, array('largura' => 3))
             // configuracoes/T218.php:28-55: fornecedor, data, comprador, CFOP, tipo de documento e contato.
             ->obrigatorio('T218_D024_Id', 'T218_Data_Emissao', 'T218_Flag_Acp')
             ->existe('T218_D024_Id', 'D024_Id')

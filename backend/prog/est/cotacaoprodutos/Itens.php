@@ -11,6 +11,7 @@ final class Itens
     public const NAO_ACHADO = 'Item não encontrado.';
     public const COM_OC = 'Há item marcado que já está em ordem de compra.';
     public const FALHA = 'Não foi possível gravar na base local.';
+    public const FATURADA = 'Esta cotação já foi faturada, não é permitido mudar a CFOP.';
 
     /** O item, se é de uma cotação da empresa da sessão. */
     public static function daEmpresa(Contexto $contexto, string $id): ?array
@@ -158,6 +159,8 @@ final class Itens
             'T219_Codigo_Substituto' => (string) ($p['D083_Codigo_Produto_Fornecedor'] ?? ''),
             'T219_Flag_Origem_Produto' => (string) ($p['D049_Origem_Mercadoria'] ?? ''),
             'T219_Flag_Destino_Produto' => $destino,
+            // form_func-ajax.php:239: o CFOP pela regra, só com fornecedor e produto.
+            'T219_D006_Id' => Cfop::doItem($contexto, $fornecedor, $produto, '', ''),
             'T219_Valor_Preco_Unitario' => '0,0000',
             'fx_estoqueLiquido' => $numero($p['D009_Quantidade_Estoque_Liquido'] ?? 0),
             'fx_estoqueLoja' => $numero($p['D009_Quantidade_Estoque_Loja'] ?? 0),
@@ -169,6 +172,76 @@ final class Itens
             $saida['aviso'] = $aviso;
         }
         return $saida;
+    }
+
+    /**
+     * O CFOP pela regra e as alíquotas dos itens marcados: est015atualizarCFOP (EST015.php:7493-7529) e o
+     * laço do atualizarAliquota (form_func-ajax.php:366-520), que recusa a cotação com item em OC. Um item
+     * com erro desfaz todos (o legado grava os outros); a lista de erros volta inteira.
+     */
+    public static function recalcular(Contexto $contexto, mixed $chaves): array
+    {
+        $banco = $contexto->banco;
+        $ids = is_array($chaves) ? array_values(array_filter($chaves, static fn ($id): bool => is_string($id) && ctype_digit($id))) : array();
+        if ($banco === null || $ids === array() || count($ids) !== count($chaves)) {
+            return array('ok' => false, 'geral' => self::NAO_ACHADO);
+        }
+        $lista = implode(', ', $ids);
+        $itens = $banco->consultar('SELECT T219_Id, T219_T218_Id, T219_D009_Id, T219_Flag_Origem_Produto, T219_Flag_Destino_Produto, T218_D024_Id'
+            . ' FROM T219 JOIN T218 ON T218_Id = T219_T218_Id WHERE T219_Id IN (' . $lista . ') AND T218_C004_Id = ' . $contexto->empresa);
+        if (!is_array($itens) || count($itens) !== count($ids)) {
+            return array('ok' => false, 'geral' => self::NAO_ACHADO);
+        }
+        $cotacoes = array_values(array_unique(array_map('strval', array_column($itens, 'T219_T218_Id'))));
+        $faturada = $banco->consultar('SELECT 1 FROM T219 JOIN T225 ON T225_T219_Id = T219_Id WHERE T219_T218_Id IN (' . implode(', ', $cotacoes) . ') LIMIT 1');
+        if (is_array($faturada) && $faturada !== array()) {
+            return array('ok' => false, 'geral' => self::FATURADA);
+        }
+        $passos = array();
+        $erros = array();
+        foreach ($itens as $item) {
+            $id = (string) $item['T219_Id'];
+            $cfop = Cfop::doItem($contexto, (string) $item['T218_D024_Id'], (string) $item['T219_D009_Id'], (string) $item['T219_Flag_Origem_Produto'], (string) $item['T219_Flag_Destino_Produto']);
+            $passos[] = 'UPDATE T219 LEFT JOIN D009 ON D009_Id=T219_D009_Id LEFT JOIN D049 ON D049_Id=D009_D049_Id LEFT JOIN D001 ON D001_Id=D049_D001_Id'
+                . ' SET T219_D006_Id = ' . ($cfop === '' ? '0' : $cfop) . ', T219_Flag_Pre_Cadastro = D001_Flag_Pre_Cadastro WHERE T219_Id = ' . $id;
+            $aliquotas = Aliquotas::doItem($contexto, $id, $cfop);
+            if ($aliquotas['erro'] !== '') {
+                $erros[] = $aliquotas['erro'];
+            }
+            array_push($passos, ...$aliquotas['passos']);
+        }
+        if ($erros !== array()) {
+            return array('ok' => false, 'geral' => implode(' ', $erros));
+        }
+        foreach ($cotacoes as $cotacao) {
+            array_push($passos, ...self::refazerCotacao($cotacao));
+        }
+        $antes = $banco->consultar('SELECT * FROM T219 WHERE T219_Id IN (' . $lista . ')');
+        if (!$banco->iniciar()) {
+            return array('ok' => false, 'geral' => self::FALHA);
+        }
+        foreach ($passos as $sql) {
+            if ($banco->executar($sql) === false) {
+                $banco->desfazer();
+                return array('ok' => false, 'geral' => self::FALHA);
+            }
+        }
+        if (!$banco->confirmar()) {
+            $banco->desfazer();
+            return array('ok' => false, 'geral' => self::FALHA);
+        }
+        $depois = $banco->consultar('SELECT * FROM T219 WHERE T219_Id IN (' . $lista . ')');
+        $anteriores = is_array($antes) ? array_column($antes, null, 'T219_Id') : array();
+        foreach (is_array($depois) ? $depois : array() as $linha) {
+            if (!isset($linha['T219_Id'])) {
+                continue;
+            }
+            $auditoria = Auditoria::sql('U', 'T219', (string) $linha['T219_Id'], Auditoria::alterados($anteriores[$linha['T219_Id']] ?? array(), $linha), implode('; ', $passos), $contexto->usuario, $contexto->ip);
+            if ($auditoria !== '') {
+                $banco->executar($auditoria);
+            }
+        }
+        return array('ok' => true, 'chave' => '');
     }
 
     /** O excluirItensMarcados (form_func-ajax.php:1219-1230), numa transação, com a T162 por item. */

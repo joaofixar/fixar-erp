@@ -45,6 +45,7 @@ final class Regras extends Base
     {
         $cotacao = Itens::cotacaoDoItem($contexto, $id);
         return array_merge(
+            self::cfopEAliquotas($contexto, $id),
             array(
                 'UPDATE T219 LEFT JOIN D009 ON D009_Id = T219_D009_Id LEFT JOIN D049 ON D049_Id = D009_D049_Id LEFT JOIN D001 ON D001_Id = D049_D001_Id'
                 . ' SET T219_C004_Id = ' . $contexto->empresa . ', T219_Item = 9999, T219_Codigo_Produto = D001_Codigo_Produto, T219_Flag_Pre_Cadastro = D001_Flag_Pre_Cadastro'
@@ -57,6 +58,29 @@ final class Regras extends Base
             Itens::refazerCotacao($cotacao),
             Itens::tarefa($contexto, $cotacao),
         );
+    }
+
+    /**
+     * form.php:936-979: sem CFOP, o da regra (com a origem e o destino do item); depois as alíquotas,
+     * que leem o CFOP do item. Erro nas alíquotas (produto sem dados fiscais, NCM exigida) deixa o
+     * item com o que foi digitado, como o legado, que já gravou o item quando avisa.
+     */
+    private static function cfopEAliquotas(Contexto $contexto, string $id): array
+    {
+        $linhas = $contexto->banco?->consultar('SELECT T219_D006_Id, T219_D009_Id, T219_Flag_Origem_Produto, T219_Flag_Destino_Produto, T218_D024_Id'
+            . ' FROM T219 JOIN T218 ON T218_Id = T219_T218_Id WHERE T219_Id = ' . $id);
+        $item = is_array($linhas) ? ($linhas[0] ?? null) : null;
+        if ($item === null) {
+            return array();
+        }
+        $passos = array();
+        $cfop = null;
+        if ((int) ($item['T219_D006_Id'] ?? 0) <= 0) {
+            $cfop = Cfop::doItem($contexto, (string) $item['T218_D024_Id'], (string) $item['T219_D009_Id'], (string) $item['T219_Flag_Origem_Produto'], (string) $item['T219_Flag_Destino_Produto']);
+            $passos[] = 'UPDATE T219 SET T219_D006_Id = ' . ($cfop === '' ? '0' : $cfop) . ' WHERE T219_Id = ' . $id;
+        }
+        $aliquotas = Aliquotas::doItem($contexto, $id, $cfop);
+        return array_merge($passos, $aliquotas['erro'] === '' ? $aliquotas['passos'] : array());
     }
 
     /**

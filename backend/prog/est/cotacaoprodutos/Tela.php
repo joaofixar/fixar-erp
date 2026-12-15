@@ -12,6 +12,7 @@ use Fx\Framework\Tela\Base;
 final class Tela extends Base
 {
     public const EXCLUIR = 'excluirMarcados';
+    public const RECALCULAR = 'recalcularImpostos';
 
     public function permissao(): ?int
     {
@@ -33,14 +34,21 @@ final class Tela extends Base
         return true;
     }
 
-    /** O excluirItensMarcados (form_func-ajax.php:1219-1230): os itens marcados, de uma vez. */
+    /** Nos itens marcados: o atualizarCFOP e o atualizarAliquota (form_func-ajax.php:366-520, 1232-1248) e o excluirItensMarcados (1219-1230). */
     public function comandosDaLista(Contexto $contexto, string $aba): array
     {
-        return array(array('nome' => self::EXCLUIR, 'rotulo' => 'Excluir marcados', 'onde' => 'selecao', 'perigo' => true));
+        return array(
+            array('nome' => self::RECALCULAR, 'rotulo' => 'Atualizar CFOP e alíquotas', 'onde' => 'selecao'),
+            array('nome' => self::EXCLUIR, 'rotulo' => 'Excluir marcados', 'onde' => 'selecao', 'perigo' => true),
+        );
     }
 
     public function comando(string $nome, Contexto $contexto, array $dados): ?array
     {
-        return $nome === self::EXCLUIR ? Itens::excluir($contexto, $dados['chaves'] ?? array(), ($dados['confirmado'] ?? '') === 'S') : null;
+        return match ($nome) {
+            self::EXCLUIR => Itens::excluir($contexto, $dados['chaves'] ?? array(), ($dados['confirmado'] ?? '') === 'S'),
+            self::RECALCULAR => Itens::recalcular($contexto, $dados['chaves'] ?? array()),
+            default => null,
+        };
     }
 }
