@@ -21,6 +21,10 @@ RUN apt-get update \
     && apt-get purge -y --auto-remove $PHPIZE_DEPS \
     && rm -rf /var/lib/apt/lists/* /etc/nginx/sites-enabled /etc/nginx/conf.d
 
+# Certificado A1 antigo (RC2/3DES) no OpenSSL 3: cadastro de Empresas e assinatura da NF-e.
+COPY infra/docker/php/openssl-legado.sh /tmp/openssl-legado.sh
+RUN sh /tmp/openssl-legado.sh && rm /tmp/openssl-legado.sh
+
 COPY infra/docker/php/nginx.conf /etc/nginx/nginx.conf
 COPY infra/docker/php/fixar-php.conf /etc/nginx/fixar-php.conf
 COPY infra/docker/php/php-fpm.conf /usr/local/etc/php-fpm.d/zz-fixar.conf
