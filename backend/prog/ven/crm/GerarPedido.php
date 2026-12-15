@@ -443,7 +443,9 @@ final class GerarPedido
         'T005_Observacao' => 'T003_Observacao',
         'T005_Observacao_Comercial' => 'T003_Observacao_Comercial',
         'T005_Observacao_Nota_Fiscal' => "''",
-        'T005_Flag_ACP' => 'T003_Flag_Acp',
+        // Orçamento sem tipo de documento (os da tela nova até o PR 40) vira NFe, o padrão do
+        // ven001 (form.php:306): sem ele o retornaProximaNF do VEN012 para no PHP 8.
+        'T005_Flag_ACP' => "IF(IFNULL(T003_Flag_Acp, '') IN ('', '0'), '6', T003_Flag_Acp)",
         'T005_Data_Emissao' => 'CURDATE()',
         'T005_Hora_Emissao' => 'CURTIME()',
         'T005_Flag_Situacao' => "'1'",
