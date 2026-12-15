@@ -49,6 +49,18 @@ final class ReformaTributaria
         return $saida;
     }
 
+    /** Os indicadores da CST (ind_gIBSCBS, ind_gTransfCred, ind_gAjusteCompet...): '1' quando o grupo vai no XML. */
+    public function indicadorDaCst(string $cst, string $indicador): bool
+    {
+        return (string) (self::tabelaCst()[$cst][$indicador] ?? '0') === '1';
+    }
+
+    /** Os indicadores da classificação (ind_gTribRegular, ind_gEstornoCred...). */
+    public function indicadorDaClassificacao(string $classificacao, string $indicador): bool
+    {
+        return (string) (self::tabelaClassificacao()[$classificacao][$indicador] ?? '0') === '1';
+    }
+
     public function existeCst(string $cst): bool
     {
         return isset(self::tabelaCst()[$cst]);

@@ -23,11 +23,12 @@ $fora = array_flip(array(
     // NF-e do framework (ADR 0044): rotinas da totalização e apelidos dos modelos [CAMPO] e do destino.
     'T007_Gravar_Totalizacao_4', 'T008_Gravar_Totalizacao_4', 'D009_Custo_Unitario', 'T008_BC_ICMS_ST_Compra', 'T008_Valor_ICMS_ST_Compra',
     'T007_BC_ICMS_ST_Compra', 'T007_Valor_ICMS_ST_Compra', 'T007_Valor_Total_Diferimento', 'D024_D018_UF',
+    'T002_Baixar_Titulo', 'T002_Gravar_Totalizacao', 'D001_reprocessa_historico', 'D009_Quantidade_Pedido_Por_Locacao', 'T005_Gravar_Totalizacao_4',
 ));
 
 $pastas = array('ven/crm', 'ven/analiseorcamento', 'ven/analisepedido', 'fin/analisecredito', 'ven/condicoes', 'est/expedicao', 'cad/d024', 'cad/clientes');
 $faltam = array();
-$arquivos = array_merge(glob($raiz . '/backend/dominio/Fiscal/*.php') ?: array(), glob($raiz . '/backend/dominio/Vendas/*.php') ?: array());
+$arquivos = array_merge(glob($raiz . '/backend/dominio/Fiscal/*.php') ?: array(), glob($raiz . '/backend/dominio/Fiscal/Nfe/*.php') ?: array(), glob($raiz . '/backend/dominio/Vendas/*.php') ?: array(), glob($raiz . '/backend/dominio/Financeiro/*.php') ?: array(), glob($raiz . '/backend/dominio/Estoque/*.php') ?: array());
 foreach ($pastas as $pasta) {
     $arquivos = array_merge($arquivos, glob($raiz . '/backend/prog/' . $pasta . '/*.php') ?: array());
 }
@@ -35,7 +36,8 @@ foreach ($arquivos as $arquivo) {
     $codigo = (string) file_get_contents($arquivo);
     preg_match_all('/\b[CDT][0-9]{3}A?_[A-Za-z0-9_]+\b/', $codigo, $achados);
     foreach (array_unique($achados[0]) as $nome) {
-        if (!isset($existe[$nome]) && !isset($fora[$nome])) {
+        // Prefixo montado no código ('T008_Valor_' . $imposto): confere-se pelo teste com banco.
+        if (!isset($existe[$nome]) && !isset($fora[$nome]) && !str_ends_with($nome, '_')) {
             $faltam[] = basename(dirname($arquivo)) . '/' . basename($arquivo) . ': ' . $nome;
         }
     }

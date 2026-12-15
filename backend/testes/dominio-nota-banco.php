@@ -20,6 +20,8 @@ require_once dirname(__DIR__, 2) . '/framework/testes/apoio/teste-de-tela.php';
 
 use Fx\Dominio\Fiscal\GeracaoDaNota;
 use Fx\Dominio\Fiscal\ImpostosDosItens;
+use Fx\Dominio\Fiscal\Nfe\Sefaz;
+use Fx\Dominio\Fiscal\Nfe\XmlDaNota;
 use Fx\Framework\Banco\Mysqli;
 
 $cru = new \mysqli('localhost', (string) (getenv('FX_BANCO_USUARIO') ?: 'root'), (string) getenv('FX_BANCO_SENHA'), (string) (getenv('FX_BANCO_NOME') ?: 'fixar'), 0, $socket);
@@ -39,7 +41,7 @@ function limparNota(\mysqli $cru): void
     }
     foreach (array('T001 WHERE T001_D009_Id', 'T238 WHERE T238_T005_Id', 'T066 WHERE T066_Id', 'D004 WHERE D004_Id', 'T006A WHERE T006A_T006_Id', 'T006 WHERE T006_Id', 'T005A WHERE T005A_T005_Id',
         'T090 WHERE T090_T005_Id', 'T178 WHERE T178_T005_Id', 'D085 WHERE D085_T005_Id', 'T005 WHERE T005_Id', 'D149 WHERE D149_Id', 'D009A WHERE D009A_D009_Id', 'D009 WHERE D009_Id',
-        'D049 WHERE D049_Id', 'D001 WHERE D001_Id', 'D005 WHERE D005_Id', 'D006 WHERE D006_Id', 'D059 WHERE D059_Id', 'D088 WHERE D088_Id', 'D014 WHERE D014_Id',
+        'D049 WHERE D049_Id', 'D001 WHERE D001_Id', 'D005 WHERE D005_Id', 'D037 WHERE D037_Id', 'D006 WHERE D006_Id', 'D059 WHERE D059_Id', 'D088 WHERE D088_Id', 'D014 WHERE D014_Id',
         'D024 WHERE D024_Id', 'D053 WHERE D053_C004_Id', 'D020 WHERE D020_Id', 'D030 WHERE D030_Id', 'D018 WHERE D018_Id', 'C020 WHERE C020_C004_Id',
         'C004 WHERE C004_Id', 'D022 WHERE D022_Id', 'D027 WHERE D027_Id', 'C007 WHERE C007_Id') as $alvo) {
         $cru->query('DELETE FROM ' . $alvo . ' = 990002');
@@ -49,17 +51,20 @@ function limparNota(\mysqli $cru): void
 limparNota($cru);
 $base = (string) ($cru->query('SELECT DATABASE() AS b')->fetch_assoc()['b'] ?? '');
 $fixtures = array(
-    "INSERT INTO C004 (C004_Id, C004_D018_Id, C004_Cnpj, C004_Banco_Dados, C004_Ambiente_NFe, C004_Ultimo_Numero_Nota_Fiscal_Eletronica, C004_Ultimo_Numero_Serie_NFE, C004_Percentual_PIS, C004_Percentual_COFINS) VALUES (990002, 990002, '11.222.333/0001-81', '" . $base . "', 2, '0', '1', 1.65, 7.6)",
+    "INSERT INTO C004 (C004_Id, C004_D018_Id, C004_D020_Id, C004_Nome_Empresa, C004_Logradouro, C004_Numero, C004_Bairro, C004_Cep, C004_Inscricao_Estadual, C004_Codigo_Regime_Tributario, C004_Flag_Tipo_Preenchimento_Reforma_Tributaria, C004_Cnpj, C004_Banco_Dados, C004_Ambiente_NFe, C004_Ultimo_Numero_Nota_Fiscal_Eletronica, C004_Ultimo_Numero_Serie_NFE, C004_Percentual_PIS, C004_Percentual_COFINS) VALUES (990002, 990002, 990002, 'EMPRESA TESTE LTDA', 'RUA B', '20', 'CENTRO', '01001-000', '123.456.789.110', 3, '1', '11.222.333/0001-81', '" . $base . "', 2, '0', '1', 1.65, 7.6)",
     "INSERT INTO C020 (C020_C004_Id, C020_NFe_Habilitada, C020_Pre_Pedido_Vendedor_Obrigatorio, C020_Casas_Decimais_Quantidade) VALUES (990002, 'S', 'N', 2)",
-    "INSERT INTO D018 (D018_Id, D018_UF) VALUES (990002, 'ZY')",
-    "INSERT INTO D030 (D030_Id, D030_Nome_Pais) VALUES (990002, 'BRASIL')",
-    "INSERT INTO D020 (D020_Id, D020_D018_Id, D020_Nome_Cidade, D020_UF) VALUES (990002, 990002, 'CIDADE TESTE', 'ZY')",
+    "INSERT INTO D018 (D018_Id, D018_UF, D018_Codigo_IBGE) VALUES (990002, 'SP', 35)",
+    "INSERT INTO D030 (D030_Id, D030_Nome_Pais, D030_Codigo_Pais) VALUES (990002, 'BRASIL', '1058')",
+    "INSERT INTO D020 (D020_Id, D020_D018_Id, D020_Nome_Cidade, D020_UF, D020_Codigo_IBGE) VALUES (990002, 990002, 'SAO PAULO', 'SP', '3550308')",
     "INSERT INTO D053 (D053_D018_Id, D053_C004_Id, D053_Aliquota_ICMS_1, D053_Aliquota_ICMS_2, D053_ST_ICMS_Interno, D053_ST_ICMS_Inter_Estadual) VALUES (990002, 990002, 18, 18, 18, 12)",
-    "INSERT INTO D024 (D024_Id, D024_D018_Id, D024_D020_Id, D024_D030_Id, D024_Nome_Empresa, D024_Cnpj, D024_Cep, D024_Endereco, D024_Numero, D024_Bairro, D024_Inscricao_Estadual, D024_Flag_Pessoa_Fisica_Juridica, D024_Flag_Contribuinte) VALUES (990002, 990002, 990002, 990002, 'CLIENTE TESTE', '44.555.666/0001-00', '01000-000', 'RUA A', '10', 'CENTRO', '123', 'J', '1')",
+    "INSERT INTO D024 (D024_Id, D024_D018_Id, D024_D020_Id, D024_D030_Id, D024_Nome_Empresa, D024_Cnpj, D024_Cep, D024_Endereco, D024_Numero, D024_Bairro, D024_Inscricao_Estadual, D024_Flag_Pessoa_Fisica_Juridica, D024_Flag_Contribuinte) VALUES (990002, 990002, 990002, 990002, 'CLIENTE TESTE', '44.555.666/0001-00', '01000-000', 'RUA A', '10', 'CENTRO', '123456789', 'J', '2')",
     "INSERT INTO D014 (D014_Id, D014_Conta) VALUES (990002, 'VENDAS')",
     "INSERT INTO D059 (D059_Id, D059_Codigo_ST) VALUES (990002, '00')",
+    // O XML escolhe o grupo do ICMS pelo D059_Id padrão do Hardness (1 = 00).
+    "INSERT IGNORE INTO D059 (D059_Id, D059_Codigo_ST) VALUES (1, '00')",
     "INSERT INTO D088 (D088_Id, D088_Codigo_ST) VALUES (990002, '50')",
-    "INSERT INTO D006 (D006_Id, D006_D059_Id, D006_D088_Id, D006_D014_Id, D006_Codigo_CFOP, D006_Flag_Entrada_Saida, D006_Flag_Venda_Compra_Outros, D006_Flag_Estoque, D006_Flag_Gera_Contas, D006_Flag_MMF, D006_Flag_Atualiza_Custo, D006_Flag_Isento_ICMS, D006_Flag_Isento_PIS, D006_Flag_Isento_COFINS, D006_Situacao_Tributaria_PIS, D006_Situacao_Tributaria_COFINS, D006_Modalidade_ICMS, D006_Flag_Substituicao_Tributaria, D006_Observacao) VALUES (990002, 990002, 990002, 990002, 5.102, 'S', 'V', 'D', 'R', 'N', 'N', 'N', 'N', 'N', '01', '01', 3, 'N', 'Nota [NUMERO_NOTA_FISCAL]')",
+    "INSERT INTO D006 (D006_Id, D006_D059_Id, D006_D088_Id, D006_D014_Id, D006_Codigo_CFOP, D006_Flag_Entrada_Saida, D006_Flag_Venda_Compra_Outros, D006_Flag_Estoque, D006_Flag_Gera_Contas, D006_Flag_MMF, D006_Flag_Atualiza_Custo, D006_Flag_Isento_ICMS, D006_Flag_Isento_PIS, D006_Flag_Isento_COFINS, D006_Situacao_Tributaria_PIS, D006_Situacao_Tributaria_COFINS, D006_Modalidade_ICMS, D006_Flag_Substituicao_Tributaria, D006_Observacao, D006_Descricao, D006_Situacao_Tributaria_CBS_IBS, D006_Classificacao_Tributaria_CBS_IBS) VALUES (990002, 1, 990002, 990002, 5.102, 'S', 'V', 'D', 'R', 'N', 'N', 'N', 'N', 'N', '01', '01', 3, 'N', 'Nota [NUMERO_NOTA_FISCAL]', 'VENDA DE PRODUCAO DO ESTABELECIMENTO', '000', '000001')",
+    "INSERT INTO D037 (D037_Id, D037_Unidade) VALUES (990002, 'PC')",
     "INSERT INTO D005 (D005_Id, D005_Classificacao_Fiscal) VALUES (990002, '84818099')",
     "INSERT INTO D001 (D001_Id, D001_D005_Id, D001_Peso_Unitario_Kg, D001_Descricao_Produto) VALUES (990002, 990002, 1.5, 'Produto de teste')",
     "INSERT INTO D049 (D049_Id, D049_D001_Id, D049_Origem_Mercadoria) VALUES (990002, 990002, '0')",
@@ -73,7 +78,7 @@ $fixtures = array(
     "INSERT INTO C007 (C007_Id, C007_Flag_Vendedor) VALUES (990002, 'V')",
     "INSERT INTO T005 (T005_Id, T005_C004_Id, T005_D024_Id, T005_Flag_ACP, T005_Flag_Status, T005_C007_Id_Embalagem, T005_C007_Id_Vendedor_Interno, T005_D022_Id, T005_Flag_Frete, T005_Data_Emissao, T005_D006_Id, T005_Numero_Parcelas, T005_Numero_Dias, T005_Pgto_Primeiro_Vcto_Tipo, T005_Ordem_Compra, T005_Peso_Bruto, T005_Peso_Liquido, T005_Quantidade_Volumes, T005_Observacao_Nota_Fiscal) VALUES (990002, 990002, 990002, '6', '3', 0, 990002, 990002, '0', CURDATE(), 990002, 1, 30, 'DIAS', 'OC9', 4.5, 4.5, 1, 'Observacao do pedido')",
     "INSERT INTO T005A (T005A_T005_Id, T005A_Flag_Ratear_Frete_Custo) VALUES (990002, 'N')",
-    "INSERT INTO T006 (T006_Id, T006_T005_Id, T006_Item, T006_C004_Id, T006_D009_Id, T006_D006_Id, T006_D005_Id, T006_T066_Id, T006_Quantidade, T006_Valor_Preco_Unitario, T006_Valor_Preco_Sem_Desconto_Unitario, T006_Valor_Preco_Original, T006_Valor_Preco_Tabela, T006_Valor_Total_Preco, T006_Codigo_Produto, T006_Descricao_Produto, T006_Flag_Origem_Produto, T006_Numero_Pedido_Compra) VALUES (990002, 990002, 1, 990002, 990002, 990002, 990002, 990002, 3, 50, 50, 50, 50, 150, 'TESTE1', 'Produto de teste', '0', 'OC9')",
+    "INSERT INTO T006 (T006_Id, T006_D037_Id, T006_T005_Id, T006_Item, T006_C004_Id, T006_D009_Id, T006_D006_Id, T006_D005_Id, T006_T066_Id, T006_Quantidade, T006_Valor_Preco_Unitario, T006_Valor_Preco_Sem_Desconto_Unitario, T006_Valor_Preco_Original, T006_Valor_Preco_Tabela, T006_Valor_Total_Preco, T006_Codigo_Produto, T006_Descricao_Produto, T006_Flag_Origem_Produto, T006_Numero_Pedido_Compra) VALUES (990002, 990002, 990002, 1, 990002, 990002, 990002, 990002, 990002, 3, 50, 50, 50, 50, 150, 'TESTE1', 'Produto de teste', '0', 'OC9')",
     "INSERT INTO T238 (T238_T005_Id, T238_T006_Id, T238_D004_Id, T238_T066_Id, T238_Quantidade_Separacao) VALUES (990002, 990002, 990002, 990002, 3)",
     "INSERT INTO T090 (T090_T005_Id, T090_Numero_Parcela, T090_Prazos_Dias, T090_Valor_Parcela, T090_D027_Id) VALUES (990002, 1, 30, 157.5, 990002)",
 );
@@ -128,6 +133,22 @@ try {
     $c004 = $banco->consultar('SELECT C004_Ultimo_Numero_Nota_Fiscal_Eletronica AS u FROM C004 WHERE C004_Id = 990002')[0]['u'] ?? '';
     exigir((string) $c004 === '1', 'último número na empresa: ' . $c004);
     exigir(count($banco->consultar("SELECT 1 FROM T178 WHERE T178_T005_Id = 990002 AND T178_Descricao LIKE 'Gerou a NF-e 1%'")) === 1, 'histórico do pedido');
+
+    // O XML pela sped-nfe, assinado e validado contra o esquema oficial com um certificado de teste.
+    $xml = XmlDaNota::montar($banco, $r['nota'], array('CNPJ' => '11222333000181', 'xContato' => 'Teste', 'email' => 'teste@exemplo.com.br', 'fone' => '1133334444'));
+    exigir(is_array($xml) && strlen($xml['chave']) === 44, 'montou o XML: ' . (is_string($xml) ? $xml : ''));
+    $chave = openssl_pkey_new(array('private_key_bits' => 2048));
+    $certificado = openssl_csr_sign(openssl_csr_new(array('commonName' => 'EMPRESA TESTE:11222333000181'), $chave), null, $chave, 30);
+    openssl_pkcs12_export($certificado, $pfx, $chave, 'teste');
+    $ferramentas = Sefaz::ferramentas(array('razao' => 'EMPRESA TESTE LTDA', 'uf' => 'SP', 'cnpj' => '11222333000181', 'ambiente' => 2, 'reforma' => true), $pfx, 'teste');
+    try {
+        $assinado = Sefaz::assinar($ferramentas, $xml['xml']);
+    } catch (\Throwable $e) {
+        exigir(false, 'XML fora do esquema: ' . $e->getMessage() . "\n" . $xml['xml']);
+    }
+    exigir(str_contains($assinado, '<Signature') && str_contains($assinado, '<vNF>157.50</vNF>'), 'assinado, com o total da nota: ' . $assinado);
+    exigir(str_contains($assinado, "<IBSCBS>") && str_contains($assinado, "<IBSCBSTot>"), "grupo da Reforma (empresa com CBS/IBS): " . $assinado);
+    exigir(str_contains($assinado, 'NF-E EMITIDA EM AMBIENTE DE HOMOLOGACAO') && str_contains($assinado, '<CST>00</CST>') && str_contains($assinado, '<nDup>001</nDup>'), 'homologação, ICMS 00 e duplicata');
 
     // De novo: já tem nota.
     $r = GeracaoDaNota::gerar($banco, '990002', 990002, 990002, $c031);
