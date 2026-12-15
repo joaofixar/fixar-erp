@@ -27,7 +27,7 @@ exigir(array_column($lista['colunas'], 'rotulo') === array(
 ), 'as colunas do est015GridPrincipalOrcamentos, sem as de acao: ' . json_encode(array_column($lista['colunas'], 'rotulo')));
 $linha = $lista['linhas'][0];
 exigir($linha['chave'] === '700' && $linha['celulas'][2] === '03/11/2026' && $linha['celulas'][13] === '2.500,00', 'a linha vem pronta: ' . json_encode($linha));
-exigir($lista['incluir']['permitido'] === false, 'incluir cotacao ainda e no Hardness');
+exigir($lista['incluir']['permitido'] === true, 'a cotacao se inclui pelo framework (ticket 17)');
 exigir(array_column($lista['abas'] ?? array(), 'rotulo', 'id') === array('' => 'Cotações', 'canceladas' => 'Canceladas', 'produtos' => 'Produtos'), 'as abas: ' . json_encode($lista['abas'] ?? null));
 $sql = $banco->ultima('LIMIT');
 exigir(str_contains($sql, 'T218_C004_Id = 3') && str_contains($sql, 'GROUP BY T218_Id'), 'da empresa (grid.php:113): ' . $sql);
@@ -99,5 +99,55 @@ exigir($status === 403, 'sem a 170 nao le as cotacoes do fornecedor: ' . $status
 $banco = (new BancoFalso())->quando('FROM D024', array(array('D024_Id' => '55', 'D024_Nome_Empresa' => 'ACO')));
 [, $fornecedor] = pedirJson('est', 'srm', 'consulta/fornecedor', 'id=55', permissoes: array(181, 170), banco: $banco);
 exigir(array_column($fornecedor['listas'], 'rotulo') === array('Cotações', 'Produtos das cotações'), 'as listas do fornecedor: ' . json_encode($fornecedor['listas']));
+
+
+// O cabeçalho da cotação (est015FormOrcamento, form.php:146-411), ticket 17 parte 1.
+[$status] = pedirJson('est', 'cotacoes', 'form', permissoes: array());
+exigir($status === 403, 'sem a C029 170 nao abre a ficha: ' . $status);
+$banco = (new BancoFalso())->quando('FROM D013', array(array('D013_Id' => '31', 'texto' => 'ANA - 11 - 5555')));
+[$status, $ficha] = pedirJson('est', 'cotacoes', 'form', permissoes: array(170), banco: $banco);
+exigir($status === 200 && array_column($ficha['campos'], 'id') === array(
+    'T218_Flag_Destino_Produto', 'T218_D024_Id', 'T218_Data_Emissao', 'T218_Flag_Acp', 'T218_D013_Id', 'T218_D006_Id', 'T218_C007_Id_Vendedor_Interno',
+    'T218_Prazo_Entrega', 'T218_Forma_Pagamento', 'T218_Flag_Frete', 'T218_D022_Id', 'T218_Valor_Frete', 'T218_D036_Id', 'T218_Data_Finalizado_Fornecedor',
+    'T218_Observacao', 'T218A_Hora_Emissao',
+), 'os campos do layout do legado (form.php:111): ' . $status . ' ' . json_encode(array_column($ficha['campos'] ?? array(), 'id')));
+
+$cabecalho = array(
+    'T218_Flag_Destino_Produto' => '2', 'T218_D024_Id' => '55', 'T218_Data_Emissao' => '15/12/2026', 'T218_Flag_Acp' => '6', 'T218_D013_Id' => '31',
+    'T218_D006_Id' => '12', 'T218_C007_Id_Vendedor_Interno' => '7', 'T218_Prazo_Entrega' => '10 dias', 'T218_Forma_Pagamento' => '28 ddl',
+    'T218_Flag_Frete' => '0', 'T218_D022_Id' => '', 'T218_Valor_Frete' => '0,00', 'T218_D036_Id' => '', 'T218_Data_Finalizado_Fornecedor' => '',
+    'T218_Observacao' => '', 'T218A_Hora_Emissao' => '10:00:00',
+);
+$banco = (new BancoFalso(array(array('existe' => '1'))))
+    ->quando('FROM D013', array(array('D013_Id' => '31', 'texto' => 'ANA')))
+    ->quando('MAX(T218_Grupo)', array(array('grupo' => '41')));
+[$status, $resposta, $banco] = pedirJson('est', 'cotacoes', 'form', post: $cabecalho, envio: true, permissoes: array(170), banco: $banco, hardness: array('C031' => array('comprasCalcularST' => 'S')));
+exigir($status === 200 && ($resposta['ok'] ?? false) === true, 'inclui: ' . json_encode($resposta));
+exigir(str_starts_with($banco->passos[0] ?? '', 'INSERT INTO T218 '), 'grava a T218: ' . ($banco->passos[0] ?? ''));
+$depois = implode("\n", array_filter($banco->passos, static fn (string $sql): bool => str_starts_with($sql, 'UPDATE T218 LEFT JOIN D024')));
+foreach (array('T218_C004_Id = 3', 'T218_Nome_Cliente = D024_Nome_Empresa', 'T218_Grupo = 42', "T218_Flag_Calcular_ST = 'S'", "T218_Flag_Calcular_IPI = 'N'", "T218_Pgto_Parcelas = IF(COALESCE(D024_Quantidade_Parcelas, '') NOT IN ('', '0')") as $trecho) {
+    exigir(str_contains($depois, $trecho), 'depois de incluir (form.php:374-411) sem ' . $trecho . ': ' . $depois);
+}
+[, $resposta] = pedirJson('est', 'cotacoes', 'form', post: array('T218_D024_Id' => '', 'T218_D013_Id' => '') + $cabecalho, envio: true, permissoes: array(170), banco: new BancoFalso(array(array('existe' => '1'))));
+exigir(isset($resposta['erros']['T218_D024_Id'], $resposta['erros']['T218_D013_Id']), 'fornecedor e contato sao obrigatorios (T218.php:28-55): ' . json_encode($resposta));
+
+// A edição: só a cotação da empresa; totaliza e acerta o status (T218.php:72-122).
+$daEmpresa = static fn (string $ligados = '0'): BancoFalso => (new BancoFalso(array(array('existe' => '1'))))
+    ->quando('AND T218_C004_Id = 3', array(array('T218_Id' => '700')))
+    ->quando('AS ligados', array(array('T218_Valor_Frete' => '0.00', 'ligados' => $ligados)))
+    ->quando('FROM D013', array(array('D013_Id' => '31', 'texto' => 'ANA')))
+    ->quando('SELECT T219_Id FROM T219', array(array('T219_Id' => '81'), array('T219_Id' => '82')));
+[$status, $resposta, $banco] = pedirJson('est', 'cotacoes', 'form', query: 'acaoId=700', post: $cabecalho, envio: true, permissoes: array(170), banco: $daEmpresa());
+exigir($status === 200 && ($resposta['ok'] ?? false) === true, 'altera: ' . json_encode($resposta));
+$passos = implode("\n", $banco->passos);
+foreach (array("CALL T219_Gravar_Totalizacao('81')", "CALL T219_Gravar_Totalizacao('82')", "CALL T218_Gravar_Totalizacao_3('700')", "IF(T218_Flag_Perdido = 'S', 'C', IF(EXISTS(SELECT 1 FROM T224") as $trecho) {
+    exigir(str_contains($passos, $trecho), 'depois de alterar sem ' . $trecho . ': ' . $passos);
+}
+[, $resposta] = pedirJson('est', 'cotacoes', 'form', query: 'acaoId=700', post: array('T218_Valor_Frete' => '50,00') + $cabecalho, envio: true, permissoes: array(170), banco: $daEmpresa('2'));
+exigir(($resposta['erros']['T218_Valor_Frete'] ?? '') === Fx\Prog\Est\Cotacoes\Regras::FRETE_COM_ITENS, 'frete com itens de venda segue no Hardness: ' . json_encode($resposta));
+[, $resposta] = pedirJson('est', 'cotacoes', 'form', query: 'acaoId=700', post: array('T218_Valor_Frete' => '50,00') + $cabecalho, envio: true, permissoes: array(170), banco: $daEmpresa());
+exigir(($resposta['ok'] ?? false) === true, 'sem itens de venda o frete muda: ' . json_encode($resposta));
+[, $resposta, $banco] = pedirJson('est', 'cotacoes', 'form', query: 'acaoId=700', post: $cabecalho, envio: true, permissoes: array(170), banco: (new BancoFalso(array(array('existe' => '1'))))->quando('AND T218_C004_Id = 3', array()));
+exigir(($resposta['ok'] ?? null) !== true && $banco->passos === array(), 'cotacao de outra empresa nao grava: ' . json_encode($resposta));
 
 echo "ok\n";
