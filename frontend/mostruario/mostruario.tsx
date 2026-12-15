@@ -45,6 +45,7 @@ import { crm } from "./exemplo-crm";
 import { usuario } from "./exemplo-usuario";
 import { titulo } from "./exemplo-titulo";
 import JanelaDoTitulo from "../src/desktop/livres/fin/receber";
+import { JanelaNaAbaProvider } from "../src/desktop/componentes/Janela";
 import { CampoDeBusca } from "../src/desktop/tela/CampoDeBusca";
 import { configuracaoDaFaixa, fornecedoresDaLupa, marcasDaFaixa, ROTA_DAS_MARCAS, ROTA_DOS_FORNECEDORES } from "./exemplo-faixa";
 
@@ -523,6 +524,47 @@ function ListaNaBancada({ fonte: crua }: { fonte: Fonte }) {
   );
 }
 
+// O orçamento na bancada (modelo F, ADR 0054): a barra de comandos no topo, o cabeçalho em três
+// colunas, e TOTAIS/ITEM/ALÇADA/FLUXO no inspetor, PARCELAS/FRETE/... no painel. ?tela=bancada-crm.
+const JanelaDoCrm = React.lazy(() => import("../src/desktop/livres/ven/crm"));
+
+function DocumentoNaBancada({ fonte }: { fonte: Fonte }) {
+  const inspetor = React.useRef<HTMLDivElement>(null);
+  const painel = React.useRef<HTMLDivElement>(null);
+  const [pronto, setPronto] = React.useState(false);
+  React.useEffect(() => setPronto(true), []);
+  const hospede = React.useMemo<Hospede>(
+    () => ({
+      abrirFicha: () => {},
+      identificar: () => {},
+      fechar: () => {},
+      aoRetomar: () => () => {},
+      aoPedirFechamento: () => () => {},
+      marcarAlterada: () => {},
+      regiao: (qual) => (qual === "inspetor" ? inspetor.current : painel.current),
+      status: () => {},
+    }),
+    [],
+  );
+  return (
+    <div data-fx-react="" className="tw:flex tw:h-screen tw:flex-col">
+      <div className="tw:flex tw:min-h-0 tw:flex-1">
+        <div className="tw:min-w-0 tw:flex-1">
+          {pronto && (
+            <React.Suspense fallback={null}>
+              <JanelaNaAbaProvider value={{ hospede, chave: "40" }}>
+                <JanelaDoCrm fonte={fonte} chave="40" aba="" aoFechar={() => {}} />
+              </JanelaNaAbaProvider>
+            </React.Suspense>
+          )}
+        </div>
+        <aside ref={inspetor} data-fx-regiao="inspetor" className="tw:flex tw:w-72 tw:flex-col tw:border-0 tw:border-l tw:border-solid tw:border-divisa" />
+      </div>
+      <div ref={painel} data-fx-regiao="painel" className="tw:flex tw:h-56 tw:flex-col tw:border-0 tw:border-t tw:border-solid tw:border-divisa" />
+    </div>
+  );
+}
+
 function Lupas() {
   const fornecedores = React.useMemo(() => fornecedoresDaLupa(), []);
   const fonte = React.useMemo<Fonte>(
@@ -766,7 +808,7 @@ function TelaInteira({ qual }: { qual: string }) {
     if (qual === "fora") return fora();
     if (qual === "clientes" || qual === "bancada") return clientes();
     if (qual === "auditoria" || qual === "livre-sem-desenho") return auditoria();
-    if (qual === "crm") return crm();
+    if (qual === "crm" || qual === "bancada-crm") return crm();
     if (qual === "analise") return analiseDeOrcamento();
     if (qual === "condicoes") return condicoes();
     if (qual === "centros-ajusta") return centrosDeCusto({ ajusta: true });
@@ -786,6 +828,7 @@ function TelaInteira({ qual }: { qual: string }) {
     );
   }
   if (qual === "bancada" || qual === "bancada-centros") return <ListaNaBancada fonte={fonte} />;
+  if (qual === "bancada-crm") return <DocumentoNaBancada fonte={fonte} />;
   if (qual === "usuario") return <JanelaDoUsuarioDeExemplo fonte={fonte} />;
   // A janela do título do financeiro, com o título de exemplo.
   if (qual === "titulo") return <div data-fx-react="" className="tw:h-screen"><JanelaDoTitulo fonte={fonte} chave="177891" aba="" aoFechar={() => {}} /></div>;

@@ -24,6 +24,10 @@ type Props = {
   suja?: boolean;
   aoFechar: () => void;
   rodape?: React.ReactNode;
+  // Na aba da bancada (modelo F, ADR 0054): a barra de comandos no topo, no lugar do rodapé, e os
+  // selos ao lado do título. A janela modal ignora os dois.
+  comandos?: React.ReactNode;
+  selos?: React.ReactNode;
   children: React.ReactNode;
 };
 
@@ -42,6 +46,11 @@ export function useJanela(): Pedidos {
 const JanelaNaAba = React.createContext<{ hospede: Hospede; chave: string } | null>(null);
 
 export const JanelaNaAbaProvider = JanelaNaAba.Provider;
+
+/** A aba em que a próxima Janela se desenha, para quem a abre saber se está na bancada. */
+export function useJanelaNaAba(): { hospede: Hospede; chave: string } | null {
+  return React.useContext(JanelaNaAba);
+}
 
 export function Janela(props: Props) {
   const naAba = React.useContext(JanelaNaAba);
@@ -76,7 +85,7 @@ function Rodape({ perguntando, continuar, aoFechar, rodape }: { perguntando: boo
   );
 }
 
-function JanelaComoAba({ aberta, titulo, alta = false, suja = false, aoFechar, rodape, children, hospede, chave }: Props & { hospede: Hospede; chave: string }) {
+function JanelaComoAba({ aberta, titulo, alta = false, suja = false, aoFechar, rodape, comandos, selos, children, hospede, chave }: Props & { hospede: Hospede; chave: string }) {
   const raiz = React.useRef<HTMLDivElement>(null);
   const corpo = React.useRef<HTMLDivElement>(null);
   const { lugar, aoFocar, aoDesfocar } = useEscopoDaTela(raiz);
@@ -126,10 +135,18 @@ function JanelaComoAba({ aberta, titulo, alta = false, suja = false, aoFechar, r
       <LugarDosAtalhosProvider value={lugar}>
         <PedidosDaJanela.Provider value={pedidos}>
           <JanelaNaAba.Provider value={null}>
-            <h2 className="tw:m-0 tw:shrink-0 tw:border-0 tw:border-b tw:border-solid tw:border-line tw:bg-header tw:px-3 tw:py-2 tw:text-cromado-titulo tw:font-semibold">{titulo}</h2>
+            {comandos && (
+              <div className="tw:flex tw:shrink-0 tw:flex-wrap tw:items-center tw:gap-0.5 tw:border-0 tw:border-b tw:border-solid tw:border-line tw:bg-header tw:px-1.5 tw:py-1" role="toolbar" aria-label={"Comandos de " + titulo}>
+                {comandos}
+              </div>
+            )}
+            <div className="tw:flex tw:shrink-0 tw:flex-wrap tw:items-center tw:gap-2 tw:border-0 tw:border-b tw:border-solid tw:border-line tw:px-3 tw:py-1.5">
+              <h2 className="tw:m-0 tw:text-cromado-titulo tw:font-semibold">{titulo}</h2>
+              {selos}
+            </div>
             <div
               ref={corpo}
-              className={alta ? "tw:flex tw:min-h-0 tw:flex-1 tw:flex-col tw:overflow-hidden tw:p-3" : "tw:min-h-0 tw:flex-1 tw:overflow-auto tw:p-3"}
+              className={cxCorpo(alta, comandos !== undefined)}
             >
               {children}
             </div>
@@ -147,6 +164,12 @@ function JanelaComoAba({ aberta, titulo, alta = false, suja = false, aoFechar, r
       </LugarDosAtalhosProvider>
     </div>
   );
+}
+
+// Com a barra de comandos (modelo F) o miolo vai de ponta a ponta: as seções desenham a própria folga.
+function cxCorpo(alta: boolean, plano: boolean): string {
+  const folga = plano ? "" : " tw:p-3";
+  return alta ? "tw:flex tw:min-h-0 tw:flex-1 tw:flex-col tw:overflow-hidden" + folga : "tw:min-h-0 tw:flex-1 tw:overflow-auto" + folga;
 }
 
 function JanelaModal({ aberta, titulo, largura = 480, alta = false, acima = false, suja = false, aoFechar, rodape, children }: Props) {

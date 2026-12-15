@@ -12,6 +12,8 @@ export const ATALHOS = {
   filtro: "f3",
   atualizar: "alt+f5",
   gravar: "mod+s",
+  // O próximo passo do documento (Gerar pedido, Liberar para expedição), como no modelo F.
+  proximoPasso: "f9",
   // Alt sozinho abre o menu do Chrome. O par com Shift fica na página.
   csv: "alt+shift+c",
   pdf: "alt+shift+p",

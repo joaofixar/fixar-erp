@@ -19,6 +19,7 @@
   :root, :host {
     --tw-font-sans: "Segoe UI", system-ui, sans-serif;
     --tw-spacing: 0.25rem;
+    --tw-container-xl: 36rem;
     --tw-font-weight-normal: 400;
     --tw-font-weight-medium: 500;
     --tw-font-weight-semibold: 600;
@@ -378,6 +379,9 @@
   .tw\:h-3 {
     height: calc(var(--tw-spacing) * 3);
   }
+  .tw\:h-4 {
+    height: calc(var(--tw-spacing) * 4);
+  }
   .tw\:h-5 {
     height: calc(var(--tw-spacing) * 5);
   }
@@ -522,6 +526,9 @@
   .tw\:max-w-none {
     max-width: none;
   }
+  .tw\:max-w-xl {
+    max-width: var(--tw-container-xl);
+  }
   .tw\:min-w-\(--anchor-width\) {
     min-width: var(--anchor-width);
   }
@@ -588,6 +595,9 @@
   }
   .tw\:list-none {
     list-style-type: none;
+  }
+  .tw\:grid-cols-1 {
+    grid-template-columns: repeat(1, minmax(0, 1fr));
   }
   .tw\:grid-cols-2 {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -696,6 +706,9 @@
   }
   .tw\:gap-x-4 {
     column-gap: calc(var(--tw-spacing) * 4);
+  }
+  .tw\:gap-x-6 {
+    column-gap: calc(var(--tw-spacing) * 6);
   }
   .tw\:gap-y-0\.5 {
     row-gap: calc(var(--tw-spacing) * 0.5);
@@ -980,6 +993,9 @@
   }
   .tw\:pt-1 {
     padding-top: var(--tw-spacing);
+  }
+  .tw\:pt-2 {
+    padding-top: calc(var(--tw-spacing) * 2);
   }
   .tw\:pt-3 {
     padding-top: calc(var(--tw-spacing) * 3);
@@ -1344,6 +1360,17 @@
   }
   .tw\:\[\&_\[role\=tab\]\]\:uppercase [role=tab] {
     text-transform: uppercase;
+  }
+  .tw\:\[\&_label\]\:sr-only label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+    border-width: 0;
   }
 }
 :root[data-fx-tema="escuro"] {

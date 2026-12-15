@@ -58,7 +58,7 @@ import {
   usePart,
   usePopupContainer,
   usePrimitive
-} from "./telas-chunk-7BICMOMK.js";
+} from "./telas-chunk-BUBGMSIA.js";
 import {
   isBrowser
 } from "./telas-chunk-PTGA4RXY.js";
@@ -713,6 +713,9 @@ function useJanela() {
 }
 var JanelaNaAba = React2.createContext(null);
 var JanelaNaAbaProvider = JanelaNaAba.Provider;
+function useJanelaNaAba() {
+  return React2.useContext(JanelaNaAba);
+}
 function Janela(props) {
   const naAba = React2.useContext(JanelaNaAba);
   if (naAba && !props.acima) return /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(JanelaComoAba, { ...props, hospede: naAba.hospede, chave: naAba.chave });
@@ -740,7 +743,7 @@ function Rodape({ perguntando, continuar, aoFechar, rodape }) {
   if (!rodape) return null;
   return /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "tw:flex tw:shrink-0 tw:items-center tw:justify-end tw:gap-2 tw:border-t tw:border-line tw:bg-header tw:px-3 tw:py-2", children: rodape }, "rodape");
 }
-function JanelaComoAba({ aberta, titulo, alta = false, suja = false, aoFechar, rodape, children, hospede, chave }) {
+function JanelaComoAba({ aberta, titulo, alta = false, suja = false, aoFechar, rodape, comandos, selos, children, hospede, chave }) {
   const raiz = React2.useRef(null);
   const corpo = React2.useRef(null);
   const { lugar, aoFocar, aoDesfocar } = useEscopoDaTela(raiz);
@@ -784,12 +787,16 @@ function JanelaComoAba({ aberta, titulo, alta = false, suja = false, aoFechar, r
       },
       className: "tw:relative tw:flex tw:h-full tw:min-h-0 tw:flex-col tw:bg-paper tw:text-ink tw:outline-none",
       children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(LugarDosAtalhosProvider, { value: lugar, children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(PedidosDaJanela.Provider, { value: pedidos, children: /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(JanelaNaAba.Provider, { value: null, children: [
-        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("h2", { className: "tw:m-0 tw:shrink-0 tw:border-0 tw:border-b tw:border-solid tw:border-line tw:bg-header tw:px-3 tw:py-2 tw:text-cromado-titulo tw:font-semibold", children: titulo }),
+        comandos && /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "tw:flex tw:shrink-0 tw:flex-wrap tw:items-center tw:gap-0.5 tw:border-0 tw:border-b tw:border-solid tw:border-line tw:bg-header tw:px-1.5 tw:py-1", role: "toolbar", "aria-label": "Comandos de " + titulo, children: comandos }),
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "tw:flex tw:shrink-0 tw:flex-wrap tw:items-center tw:gap-2 tw:border-0 tw:border-b tw:border-solid tw:border-line tw:px-3 tw:py-1.5", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("h2", { className: "tw:m-0 tw:text-cromado-titulo tw:font-semibold", children: titulo }),
+          selos
+        ] }),
         /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
           "div",
           {
             ref: corpo,
-            className: alta ? "tw:flex tw:min-h-0 tw:flex-1 tw:flex-col tw:overflow-hidden tw:p-3" : "tw:min-h-0 tw:flex-1 tw:overflow-auto tw:p-3",
+            className: cxCorpo(alta, comandos !== void 0),
             children
           }
         ),
@@ -808,6 +815,10 @@ function JanelaComoAba({ aberta, titulo, alta = false, suja = false, aoFechar, r
       ] }) }) })
     }
   );
+}
+function cxCorpo(alta, plano) {
+  const folga = plano ? "" : " tw:p-3";
+  return alta ? "tw:flex tw:min-h-0 tw:flex-1 tw:flex-col tw:overflow-hidden" + folga : "tw:min-h-0 tw:flex-1 tw:overflow-auto" + folga;
 }
 function JanelaModal({ aberta, titulo, largura = 480, alta = false, acima = false, suja = false, aoFechar, rodape, children }) {
   const conteudo = React2.useRef(null);
@@ -880,5 +891,6 @@ function JanelaModal({ aberta, titulo, largura = 480, alta = false, acima = fals
 export {
   useJanela,
   JanelaNaAbaProvider,
+  useJanelaNaAba,
   Janela
 };

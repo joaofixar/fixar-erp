@@ -23,7 +23,7 @@ import {
   resolveSource,
   scrollToShow,
   stepFor
-} from "./telas-chunk-7BICMOMK.js";
+} from "./telas-chunk-BUBGMSIA.js";
 import {
   isRTL
 } from "./telas-chunk-PTGA4RXY.js";

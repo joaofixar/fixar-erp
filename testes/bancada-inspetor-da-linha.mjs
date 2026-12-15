@@ -87,7 +87,7 @@ test("a primeira linha já aparece no inspetor, com o cabeçalho e as listas lig
   assert.ok(campos.includes("Contatos"), campos.join(", "));
   const painel = pagina.locator('[data-fx-regiao="painel"] [data-fx-painel-de="101"]');
   await painel.waitFor();
-  assert.match(await painel.innerText(), /Contatos \(0\)/);
+  assert.match(await painel.innerText(), /Contatos \(0\)/i, "a aba vem em maiúsculas (ADR 0052)");
   assert.deepEqual(erros, []);
   await fechar();
 });
