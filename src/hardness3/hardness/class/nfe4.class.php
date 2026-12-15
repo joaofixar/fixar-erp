@@ -373,7 +373,9 @@ class classeNFe extends classeNFeExt  //extends Funcoes
         // Espacos nas extremidades alteram o tamanho usado para definir a tag CNPJ ou CPF.
         $this->setCnpjCpfDestinatario(trim($mT007['T007_Cliente_CNPJ_CPF']));
         $this->setNomeDestinatario($mT007['T007_Cliente_Razao']); 
-        //$this->setNomeDestinatario("NF-E EMITIDA EM AMBIENTE DE HOMOLOGACAO - SEM VALOR FISCAL");
+        if ((string) $this->identificacao_ambiente === '2') {
+            $this->setNomeDestinatario("NF-E EMITIDA EM AMBIENTE DE HOMOLOGACAO - SEM VALOR FISCAL");
+        }
         $this->setLogradouroDestinatario($mT007['T007_Cliente_Endereco']);
         $this->setNumeroLogradouroDestinatario($mT007['T007_Cliente_Endereco_Numero']);
         $this->setComplementoDestinatario($mT007['T007_Cliente_Complemento']);

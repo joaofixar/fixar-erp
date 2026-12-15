@@ -120,8 +120,14 @@ final class Apoio
      */
     public static function textoCabido(string $valor, int $largura): string
     {
+        return self::texto(self::cabido($valor, $largura));
+    }
+
+    /** O texto que cabe na coluna latin1, sem aspas: para os comandos com parâmetro (?). */
+    public static function cabido(string $valor, int $largura): string
+    {
         $latin1 = @iconv('UTF-8', 'ISO-8859-1//TRANSLIT//IGNORE', $valor);
         $limpo = $latin1 === false ? $valor : (string) iconv('ISO-8859-1', 'UTF-8', $latin1);
-        return self::texto(mb_substr(trim($limpo), 0, $largura));
+        return mb_substr(trim($limpo), 0, $largura);
     }
 }

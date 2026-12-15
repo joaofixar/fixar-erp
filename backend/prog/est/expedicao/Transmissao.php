@@ -2,6 +2,8 @@
 
 namespace Fx\Prog\Est\Expedicao;
 
+use Fx\Dominio\Fiscal\Nfe\Danfe;
+use Fx\Dominio\Fiscal\Nfe\EmailDaNota;
 use Fx\Framework\Contexto;
 use Fx\Framework\Literal;
 use Fx\Prog\Ven\Crm\Apoio;
@@ -10,7 +12,8 @@ use Fx\Prog\Ven\Crm\Apoio;
  * A transmissão da NF-e à Sefaz pela Expedição nova (docs/adr/0040). Faz o que o Enviar da
  * aba "Enviar NFe para Sefaz" faz (ven012/grid_func-ajax.php:388-404): marca a nota como
  * "Iniciando processo" (código 12) e grava a linha em global.Q001. Quem transmite é o serviço
- * nfe (scripts/queueNF), que grava na T007 o andamento, o protocolo ou a rejeição.
+ * nfe (backend/ferramentas/fila-nfe.php, sped-nfe; ADR 0045), que grava na T007 o andamento, o
+ * protocolo ou a rejeição. O DANFE e o e-mail ao cliente saem pela sped-da (Danfe, EmailDaNota).
  *
  * A aba Notas lê esse andamento: os códigos de 1 a 15 são o caminho, 9 é autorizada, de 100 em
  * diante é erro (scripts/queueNF/codigos.php), e 201/202 trazem o retorno da Sefaz.
@@ -21,6 +24,8 @@ final class Transmissao
     public const TRANSMITIR_MARCADOS = 'transmitirNfeMarcados';
     public const DANFE = 'danfe';
     public const DANFE_MARCADA = 'danfeMarcada';
+    public const EMAIL = 'enviarEmail';
+    public const EMAIL_MARCADOS = 'enviarEmailMarcados';
 
     public const SEM_NOTA = 'ainda não tem NF-e gerada.';
     public const AUTORIZADA = 'a NF-e já está autorizada.';
@@ -188,7 +193,7 @@ final class Transmissao
         return array('ok' => true, 'chave' => $feitos[0], 'mensagem' => implode("\n", $linhas));
     }
 
-    /** O DANFE da nota autorizada: o imprimir_danfe do Hardness, em PDF, na aba do comando. */
+    /** O DANFE da nota autorizada, em PDF pela sped-da (Fx\Dominio\Fiscal\Nfe\Danfe), na aba do comando. */
     public static function danfe(Contexto $contexto, array $pedido): array
     {
         $nota = self::nota($contexto, (string) $pedido['T005_Id']);
@@ -201,20 +206,68 @@ final class Transmissao
         if (trim((string) ($nota['T007_Numero_Protocolo_Nfe'] ?? '')) === '') {
             return Apoio::geral(self::SEM_AUTORIZACAO);
         }
-        $consulta = http_build_query(array(
-            'Query' => md5($nota['T007_D024_Id'] . '|' . $nota['T007_Id']),
-            'vlrNF' => $contexto->configuracao('exibirValorNFDANFE'),
-            'T007_Id' => $nota['T007_Id'],
-            'impressaoHtml' => 'false',
-        ));
+        $danfe = Danfe::gerar($contexto->banco, (int) $nota['T007_Id'], $contexto->dados);
+        if (is_string($danfe)) {
+            return Apoio::geral($danfe);
+        }
         return array(
             'ok' => true,
             'chave' => (string) $pedido['T005_Id'],
-            'arquivo' => array(
-                'nome' => 'DANFE ' . $nota['T007_Numero_Nota_Fiscal'] . '.pdf',
-                'rota' => '/hardness3/hardness/danfe/imprimir_danfe.php?' . $consulta,
-            ),
+            'arquivo' => array('nome' => $danfe['nome'], 'tipo' => 'application/pdf', 'conteudo' => $danfe['pdf']),
         );
+    }
+
+    public static function declaracaoEmail(): array
+    {
+        return array(
+            'nome' => self::EMAIL,
+            'rotulo' => 'Enviar por e-mail',
+            'permissao' => Acoes::PERMISSAO_NFE,
+            'descricao' => 'Manda o XML e o DANFE da NF-e autorizada ao e-mail de nota do cliente.',
+        );
+    }
+
+    /**
+     * Envia XML e DANFE das notas autorizadas dos pedidos, pela caixa da NF-e ou a de quem envia.
+     * Uma recusa não para as outras.
+     *
+     * @param list<array> $pedidos
+     */
+    public static function email(Contexto $contexto, array $pedidos, ?\Closure $carteiro = null): array
+    {
+        $c031 = array();
+        foreach (array('NFeEnviarEmailVendedorInterno', 'NFeEnviarEmailIncluirContatosCC', 'NFeModificarTituloEmail', 'NFe_Email',
+            'NFe_Email_SMTP_Usuario', 'NFe_Email_SMTP_Senha', 'NFe_Email_SMTP_Servidor', 'NFe_Email_SMTP_Porta', 'NFe_Email_SMTP_Seguranca') as $chave) {
+            $c031[$chave] = $contexto->configuracao($chave);
+        }
+        $linhas = array();
+        $algum = false;
+        foreach ($pedidos as $pedido) {
+            $id = (string) $pedido['T005_Id'];
+            $nota = self::nota($contexto, $id);
+            if ($nota === false) {
+                return Apoio::geral(Acoes::FALHA);
+            }
+            if ($nota === null) {
+                $linhas[] = 'Pedido ' . $id . ': ' . self::SEM_NOTA;
+                continue;
+            }
+            if (trim((string) ($nota['T007_Numero_Protocolo_Nfe'] ?? '')) === '') {
+                $linhas[] = 'Pedido ' . $id . ': ' . self::SEM_AUTORIZACAO;
+                continue;
+            }
+            $feito = EmailDaNota::enviar($contexto->banco, (int) $nota['T007_Id'], $contexto->dados, $c031, $contexto->usuario, $carteiro);
+            if (is_string($feito)) {
+                $linhas[] = 'Pedido ' . $id . ': ' . $feito;
+                continue;
+            }
+            $algum = true;
+            $linhas[] = $feito['mensagem'];
+        }
+        if (!$algum) {
+            return Apoio::geral(implode("\n", $linhas));
+        }
+        return array('ok' => true, 'chave' => (string) $pedidos[0]['T005_Id'], 'mensagem' => implode("\n", $linhas));
     }
 
     /** A nota viva do pedido, null sem nota, false se a base falhou. */

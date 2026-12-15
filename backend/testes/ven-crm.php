@@ -153,15 +153,25 @@ foreach (array(
     array(array('T003_Flag_Status_Liberacao' => '1', 'T003_Motivo_Pedido_Liberacao' => 'Desconto acima'), 'Aguardando', 'Aguardando a análise comercial: Desconto acima'),
     array(array('T003_Flag_Status_Liberacao' => '2', 'Liberou' => 'BRUNO', 'T003_Liberou_Alcada_Data' => '2026-12-04 09:58:00'), 'Aprovada', 'Aprovada por BRUNO em 04/12/2026.'),
     array(array('T003_Flag_Status_Liberacao' => '3', 'T003_Flag_Status_Orcamento' => 'N', 'Liberou' => 'BRUNO', 'T003_Liberou_Alcada_Data' => '2026-12-04 09:58:00', 'T003_Liberou_Alcada_Observacao_Nao_Liberado' => 'sem margem'), 'Negada', 'Negada por BRUNO em 04/12/2026: sem margem'),
-    array(array('T003_Flag_Status_Liberacao' => '0'), '', ''),
-    array(array('T003_Flag_Status_Liberacao' => '4', 'T003_Motivo_Pedido_Liberacao' => '<b><br><font style="color:red">Motivo caiu para análise (alçadas): <br />Desconto 12,00 acima de 10,00</b></font>'), 'Exige aprovação', "Motivo caiu para análise (alçadas):\nDesconto 12,00 acima de 10,00"),
+    // 0 e 4 são conferidos de novo ao abrir (AlcadaDaSessao): sem faixas nem desconto, não exige.
+    array(array('T003_Flag_Status_Liberacao' => '0'), 'Não exige', ''),
+    array(array('T003_Flag_Status_Liberacao' => '4', 'T003_Motivo_Pedido_Liberacao' => 'antigo'), 'Não exige', ''),
 ) as [$mais, $aprovacao, $nota]) {
     $banco = (new BancoFalso())->quando('FROM T003', array(array_merge($linhaT003, $mais)))->quando('FROM T005', array())->quando('FROM T004', array());
     [, $daAlcada] = pedirJson('ven', 'crm', 'consulta/documento', 'tipo=orcamento&id=40', permissoes: array(14), banco: $banco);
     exigir(($daAlcada['aprovacao'] ?? null) === $aprovacao && ($daAlcada['alcada'] ?? null) === $nota, 'a alcada na liberacao ' . $mais['T003_Flag_Status_Liberacao'] . ': ' . json_encode(array($daAlcada['aprovacao'] ?? null, $daAlcada['alcada'] ?? null)));
-    $geraJa = !in_array($mais['T003_Flag_Status_Liberacao'], array('1', '4'), true);
+    $geraJa = !in_array($mais['T003_Flag_Status_Liberacao'], array('1'), true);
     exigir(($daAlcada['gerar']['permitido'] ?? null) === $geraJa, 'gerar pedido na liberacao ' . $mais['T003_Flag_Status_Liberacao'] . ': ' . json_encode($daAlcada['gerar'] ?? null));
 }
+
+// Ao abrir, o desconto acima do limite (vazio = 0) pede o diretor: exige aprovação, e o Gerar trava.
+$banco = (new BancoFalso())
+    ->quando('AS original', array(array('original' => '100', 'praticado' => '80')))
+    ->quando('C007_Flag_Vendedor FROM C007', array(array('C007_Flag_Vendedor' => 'N')))
+    ->quando('FROM T003', array(array_merge($linhaT003, array('T003_Flag_Status_Liberacao' => '0', 'produtos' => '100', 'total' => '80'))))
+    ->quando('FROM T005', array())->quando('FROM T004', array());
+[, $daAlcada] = pedirJson('ven', 'crm', 'consulta/documento', 'tipo=orcamento&id=40', permissoes: array(14), banco: $banco);
+exigir(($daAlcada['aprovacao'] ?? null) === 'Exige aprovação' && ($daAlcada['alcada'] ?? null) === 'O desconto de 20,00% passa de 0,00%.' && ($daAlcada['gerar']['permitido'] ?? true) === false && $banco->passos === array(), 'a alcada ao vivo so le: ' . json_encode(array($daAlcada['aprovacao'] ?? null, $daAlcada['alcada'] ?? null, $daAlcada['gerar'] ?? null)));
 exigir($documento['aprovacao'] === '' && $documento['anexos'] === 0 && $documento['historico'] === array(), 'o negado nao inventa o eixo de aprovacao');
 
 [$status] = pedirJson('ven', 'crm', 'consulta/documento', 'tipo=orcamento&id=abc', permissoes: array(14), banco: new BancoFalso());
@@ -501,17 +511,28 @@ $gerar = static function (array $post, BancoFalso $banco, array $hardness = arra
 };
 $recusouPedido = static function (array $resposta, BancoFalso $banco, string $trecho): void {
     $texto = (string) ($resposta['geral'] ?? '');
-    exigir(($resposta['ok'] ?? true) === false && $banco->passos === array() && str_contains($texto, $trecho), 'recusa sem pedido (' . $trecho . '): ' . json_encode($resposta) . implode("\n", $banco->passos));
+    // A conferência da alçada grava antes (GerarPedido, como o ven001); o pedido não.
+    $passos = array_values(array_filter($banco->passos, static fn (string $sql): bool => !str_starts_with($sql, 'UPDATE T003 SET T003_Flag_Status_Liberacao')));
+    exigir(($resposta['ok'] ?? true) === false && $passos === array() && str_contains($texto, $trecho), 'recusa sem pedido (' . $trecho . '): ' . json_encode($resposta) . implode("\n", $banco->passos));
 };
 
 [$status] = pedirJson('ven', 'crm', 'comando/gerar', post: array('chave' => '40'), envio: true, permissoes: array());
 exigir($status === 403, 'sem a C029 14 nao gera');
 
-foreach (array('4' => 'fora da alçada', '1' => 'aguarda a análise') as $flag => $trecho) {
-    $banco = $bancoGerar(array('T003_Flag_Status_Liberacao' => $flag) + $cabecalhoGerar, array($itemGerar), array($parcelaGerar));
-    [, $recusa] = $gerar(array('chave' => '40'), $banco);
-    $recusouPedido($recusa, $banco, $trecho);
-}
+$banco = $bancoGerar(array('T003_Flag_Status_Liberacao' => '1') + $cabecalhoGerar, array($itemGerar), array($parcelaGerar));
+[, $recusa] = $gerar(array('chave' => '40'), $banco);
+$recusouPedido($recusa, $banco, 'aguarda a análise');
+exigir($banco->passos === array(), 'na analise a alcada nao e conferida de novo: ' . implode("\n", $banco->passos));
+
+// A alçada é conferida de novo no Gerar: desconto acima do limite grava 4 e recusa.
+$banco = (new BancoFalso(array(), '77'))
+    ->quando('AS original', array(array('original' => '100', 'praticado' => '80')))
+    ->quando('FROM T003', array(array('T003_Flag_Status_Liberacao' => '0', 'produtos' => '100', 'total' => '100') + $cabecalhoGerar))
+    ->quando('FROM T004', array($itemGerar))
+    ->quando('FROM T089', array($parcelaGerar));
+[, $recusa] = $gerar(array('chave' => '40'), $banco);
+$recusouPedido($recusa, $banco, 'fora da alçada');
+exigir(str_contains($recusa['geral'] ?? '', 'O desconto de 20,00% passa de 0,00%.') && count($banco->passos) === 1 && str_contains($banco->passos[0], "T003_Flag_Status_Liberacao = '4', T003_Flag_Alcada = 'D'"), 'grava o 4 com o motivo: ' . implode("\n", $banco->passos));
 $banco = $bancoGerar(array('T003_Flag_Status_Liberacao' => '2') + $cabecalhoGerar, array($itemGerar), array($parcelaGerar));
 [, $gerou] = $gerar(array('chave' => '40'), $banco);
 exigir(($gerou['ok'] ?? false) === true, 'orcamento aprovado gera o pedido: ' . json_encode($gerou));
@@ -607,7 +628,7 @@ $jaPedido = $itemGerar;
 $jaPedido['T006_Id'] = '5';
 $banco = $bancoGerar($cabecalhoGerar, array($jaPedido), array($parcelaGerar));
 [, $recusa] = $gerar(array('chave' => '40'), $banco);
-exigir(($recusa['geral'] ?? '') === 'Nenhum item confirmado para gerar o pedido. Marque os itens na grade e clique em Confirmar.' && $banco->passos === array(), 'repetir nao duplica a linha que ja virou pedido: ' . json_encode($recusa));
+exigir(($recusa['geral'] ?? '') === 'Nenhum item confirmado para gerar o pedido. Marque os itens na grade e clique em Confirmar.' && count($banco->passos) === 1, 'repetir nao duplica a linha que ja virou pedido: ' . json_encode($recusa));
 exigir(str_contains($banco->ultima('FROM T004'), 'T006_T004_Id IS NULL') && str_contains($banco->ultima('FROM T004'), "T005_Flag_Status = '8'"), 'a leitura so pega item sem pedido ou com pedido cancelado');
 
 $cancelado = $itemGerar;
@@ -774,7 +795,7 @@ $banco = (new BancoFalso())
 [$status, $documento] = pedirJson('ven', 'crm', 'consulta/documento', 'tipo=orcamento&id=40', permissoes: array(14), banco: $banco);
 $textos = array_map(static fn (array $e): string => $e['quem'] . ': ' . $e['texto'], $documento['historico'] ?? array());
 exigir($textos === array('ANA: Enviado para análise de crédito: cliente possui limite de crédito insuficiente. Valor pedido R$ 633,68 Saldo R$ -633,68; primeira venda para este cliente.', 'ANA: Liberou para expedição', 'ANA: Gerou o pedido & seguiu', 'ANA: Dentro da alçada', 'JHON: Aprovou na análise comercial', 'ANA: Pediu aprovação'), 'a aprovacao entra no historico entre as linhas da T178, sem HTML, e a conferencia da alcada resumida: ' . json_encode($textos));
-exigir(str_contains($banco->ultima('FROM T003'), 'T003_Liberou_Alcada_C007_Id'), 'a consulta traz quem aprovou');
+exigir(count(array_filter($banco->consultas, static fn (string $sql): bool => str_contains($sql, 'FROM T003') && str_contains($sql, 'Liberou.C007_Primeiro_Nome'))) > 0, 'a consulta traz quem aprovou');
 
 $banco = (new BancoFalso())
     ->quando('FROM T003', array(array_merge($linhaT003, array('T003_Flag_Status_Orcamento' => 'A'))))
@@ -1230,10 +1251,10 @@ $documentoPedido = static function (string $flag, array $permissoes = array(14))
 };
 $doc = $documentoPedido('0');
 exigir(($doc['liberar']['permitido'] ?? null) === true && !isset($doc['separar']) && !isset($doc['flag']), 'pendente libera e o flag nao vaza: ' . json_encode(array($doc['liberar'] ?? null, $doc['separar'] ?? null)));
-foreach (array('9', '14', '15', '22') as $flag) {
+foreach (array('9', '14', '15', '22', '26') as $flag) {
     exigir(($documentoPedido($flag)['liberar']['permitido'] ?? null) === true, 'o status ' . $flag . ' libera');
 }
-foreach (array('1', '2', '3', '6', '26') as $flag) {
+foreach (array('1', '2', '3', '6') as $flag) {
     exigir(($documentoPedido($flag)['liberar']['permitido'] ?? null) === false, 'o status ' . $flag . ' nao libera');
 }
 exigir(($documentoPedido('1')['separar']['permitido'] ?? null) === true, 'parado em Imprimir mostra o envio para a separacao');
@@ -1324,5 +1345,40 @@ exigir(($refez['ok'] ?? false) === true && str_contains($sql, 'DELETE FROM T090 
 $banco = $recalcular('616.70');
 pedirJson('ven', 'crm', 'comando/recalcularParcelas', post: array('chave' => '77', 'tipo' => 'pedido'), envio: true, permissoes: array(14), banco: $banco);
 exigir($banco->passos === array(), 'parcelas ja no total nao mudam');
+
+// O recalcular do navegador refaz os impostos dos itens no servidor e depois as parcelas.
+$banco = (new BancoFalso())
+    ->quando('AS empresa FROM T005', array(array('empresa' => '3')))
+    ->quando('T005_Flag_Devolucao', array(array('T005_Id' => '77', 'empresa' => '3', 'cliente' => '5', 'acp' => '1', 'D018_UF' => 'SP')))
+    ->quando('AS origemGravada', array(array('id' => '901', 'numero' => '1', 'produto' => '12', 'cfop' => '6', 'origemGravada' => '0')))
+    ->quando('FROM D006', array(array('D006_Id' => '6', 'D059_Id' => '1', 'D059_Codigo_ST' => '00', 'D006_Flag_Venda_Compra_Outros' => 'V')))
+    ->quando('D009_IPI_3', array(array('D009_Id' => '12', 'D005_Id' => '40', 'D005_Classificacao_Fiscal' => '84818099', 'D049_Origem_Mercadoria' => '0', 'Aliquota_IPI' => '5')))
+    ->quando('FROM T005 WHERE T005_Id', array(array('T005_Id' => '77', 'T005_C004_Id' => '3', 'T005_Data_Emissao' => '2026-12-14', 'T005_Valor_Total' => '0')));
+[, $refez] = pedirJson('ven', 'crm', 'comando/recalcular', post: array('chave' => '77', 'tipo' => 'pedido'), envio: true, permissoes: array(14), banco: $banco);
+$sql = implode("\n", $banco->passos);
+exigir(($refez['ok'] ?? false) === true && str_contains($sql, "T006_D005_Id = '40', T006_Classificacao_Fiscal = '84818099', T006_Aliquota_IPI = '5.00'") && str_contains($sql, "CALL T006_Gravar_Totalizacao_4('901')")
+    && str_contains($sql, "CALL T005_Gravar_Totalizacao_4('77')") && str_contains($sql, 'COMMIT'), 'recalcular grava os impostos e totaliza: ' . $sql . json_encode($refez));
+$banco = (new BancoFalso())->quando('AS empresa FROM T005', array(array('empresa' => '9')));
+[, $recusa] = pedirJson('ven', 'crm', 'comando/recalcular', post: array('chave' => '77', 'tipo' => 'pedido'), envio: true, permissoes: array(14), banco: $banco);
+exigir(($recusa['ok'] ?? true) === false && $banco->passos === array(), 'documento de outra empresa nao recalcula');
+
+// Liberar para Expedição (Liberacao): a C029 299 tira; em análise comercial recusa; fora da alçada devolve erros.alcada.
+[, $r] = pedirJson('ven', 'crm', 'comando/liberar', post: array('chave' => '50'), envio: true, permissoes: array(14, 299), banco: new BancoFalso());
+exigir(($r['geral'] ?? '') === Fx\Prog\Ven\Crm\Documentos::SEM_PERMISSAO_LIBERAR, 'a 299 tira o liberar: ' . json_encode($r));
+$banco = (new BancoFalso())->quando('FROM T005', array(array('T005_Id' => '50', 'T005_Flag_Status' => '13', 'T005_C004_Id' => '3')));
+[, $r] = pedirJson('ven', 'crm', 'comando/liberar', post: array('chave' => '50'), envio: true, permissoes: array(14), banco: $banco);
+exigir(($r['geral'] ?? '') === Fx\Prog\Ven\Crm\Liberacao::EM_ANALISE && $banco->passos === array(), 'em analise nao libera: ' . json_encode($r));
+$banco = (new BancoFalso())
+    ->quando('C007_Flag_Vendedor FROM C007', array(array('C007_Flag_Vendedor' => 'N')))
+    ->quando('AS original', array(array('original' => '100', 'praticado' => '60')))
+    ->quando('AS liberacao', array(array('liberacao' => '0', 'total' => '100', 'situacao' => '0')))
+    ->quando('FROM T005', array(array('T005_Id' => '50', 'T005_Flag_Status' => '0', 'T005_C004_Id' => '3', 'T005_Valor_Total' => '100', 'D006_Flag_Gera_Contas' => 'N')))
+    ->quando('FROM T006', array(array('T006_Codigo_Produto' => 'M8', 'Cfop' => '5', 'Ncm' => '9', 'T006_Flag_Origem_Produto' => '0')));
+[, $r] = pedirJson('ven', 'crm', 'comando/liberar', post: array('chave' => '50'), envio: true, permissoes: array(14), banco: $banco);
+exigir(str_contains($r['erros']['alcada'] ?? '', 'O desconto de 40,00% passa de 0,00%.') && count($banco->passos) === 1 && str_contains($banco->passos[0], "T005_Flag_Status_Liberacao = '4'"), 'fora da alcada: ' . json_encode($r) . implode("\n", $banco->passos));
+$banco = (new BancoFalso())->quando('FROM T005', array(array('T005_Flag_Status' => '0', 'T005_Flag_Status_Liberacao' => '4', 'T005_Motivo_Pedido_Liberacao' => 'Perfil usuário: N<br />Motivo caiu na liberação (Alçadas):<br />Desconto alto<br />REGRAS:<br />x')));
+[, $r] = pedirJson('ven', 'crm', 'comando/pedirAnalise', post: array('chave' => '50'), envio: true, permissoes: array(14), banco: $banco);
+$sql = implode("\n", $banco->passos);
+exigir(($r['ok'] ?? false) === true && str_contains($sql, "T005_Flag_Status = '13'") && str_contains($sql, "'Pediu aprovação: Desconto alto'"), 'pedir analise: ' . json_encode($r) . $sql);
 
 echo "ok\n";

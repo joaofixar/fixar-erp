@@ -8,10 +8,13 @@ import {
   ListaDeAbas,
   PainelDeAba
 } from "./telas-chunk-V5EVFDOS.js";
+import "./telas-chunk-E7N246HG.js";
 import {
-  chamarLegado,
-  textoDoLegado
-} from "./telas-chunk-HS33CJNY.js";
+  Procura
+} from "./telas-chunk-RUFKO4YD.js";
+import {
+  Escolha
+} from "./telas-chunk-X3R6BOWN.js";
 import {
   Carregando,
   Grade,
@@ -20,17 +23,10 @@ import {
 } from "./telas-chunk-6QCLOBAB.js";
 import "./telas-chunk-NBT6AEI6.js";
 import "./telas-chunk-HZ2HN2F5.js";
-import "./telas-chunk-E7N246HG.js";
-import {
-  Procura
-} from "./telas-chunk-RUFKO4YD.js";
 import {
   Janela
 } from "./telas-chunk-3NPR5T7M.js";
 import "./telas-chunk-XOLG7Q67.js";
-import {
-  Escolha
-} from "./telas-chunk-X3R6BOWN.js";
 import {
   ATALHOS,
   AreaDeTexto,
@@ -66,93 +62,6 @@ import {
 
 // src/desktop/livres/ven/crm.tsx
 var React = __toESM(require_react(), 1);
-
-// src/desktop/livres/ven/alcada-legado.ts
-var PERGUNTA = /^A libera[çc][ãa]o deste or[çc]amento exige maior al[çc]ada, pedir libera[çc][ãa]o\?\s*/i;
-async function conferirAlcadaDoOrcamento(id) {
-  const r = await chamarLegado(
-    "/ven/ven001/form_func-ajax/",
-    "verificaAlcadaNovo",
-    { T003_Id: id, gerarPedido: "1" },
-    "conferir a alçada"
-  );
-  if (r.code === true) return { tipo: "dentro" };
-  if (r.code === false) return { tipo: "fora", motivo: soOMotivo(textoDoLegado(r.data).replace(PERGUNTA, "")) };
-  return { tipo: "nada" };
-}
-function soOMotivo(texto) {
-  const linhas = texto.split("\n").map((linha) => linha.trim()).filter((linha) => linha !== "");
-  let saida = [];
-  let achouMotivo = false;
-  for (const linha of linhas) {
-    if (/^REGRAS\b/i.test(linha)) break;
-    if (!achouMotivo && /^Motivo\b/i.test(linha)) {
-      achouMotivo = true;
-      saida = [];
-    }
-    saida.push(linha);
-  }
-  return saida.join("\n").trim();
-}
-
-// src/desktop/livres/ven/aliquotas-legado.ts
-var ROTAS = {
-  orcamento: { caminho: "/ven/ven001/form_func-ajax/", chave: "T003_Id" },
-  pedido: { caminho: "/ven/ven002/form_func-ajax/", chave: "T005_Id" }
-};
-var VOLTAS = 200;
-async function atualizarAliquotas(tipo, id) {
-  const rota = ROTAS[tipo];
-  for (let volta = 0; volta < VOLTAS; volta++) {
-    const r = await chamarLegado(
-      rota.caminho,
-      "atualizarAliquota",
-      {
-        [rota.chave]: id,
-        inicio: volta === 0 ? "1" : "0",
-        // O legado faz get_object_vars(json_decode(opcoes)): sem objeto, o PHP 8 para com erro.
-        opcoes: "{}",
-        extra: ""
-      },
-      "atualizar as alíquotas"
-    );
-    if (r.code === false) {
-      return textoDoLegado(r.data) || textoDoLegado(r.erros) || "Não foi possível atualizar as alíquotas.";
-    }
-    if (Number(r.concluido) === 1) {
-      return Number(r.erro) > 0 ? textoDoLegado(r.erros) || "Alguns itens ficaram sem alíquotas." : null;
-    }
-  }
-  return "A atualização das alíquotas não terminou.";
-}
-
-// src/desktop/livres/ven/faturar-legado.ts
-function chamar(acao, parametros) {
-  return chamarLegado("/ven/ven002/form_func-ajax/", acao, parametros, "liberar o pedido");
-}
-async function conferirAlcada(pedido) {
-  const r = await chamar("verificaAlcadaNovo", { T005_Id: pedido, acao: "faturar" });
-  if (r.code === true) return { tipo: "liberado" };
-  if (r.code === "erro") return { tipo: "erro", texto: textoDoLegado(r.data) };
-  return { tipo: "analise", codigo: String(r.code), texto: textoDoLegado(r.data) };
-}
-async function faturar(pedido) {
-  const r = await chamar("faturarPedido", { T005_Id: pedido });
-  return { ok: r.code === true, texto: textoDoLegado(r.data) };
-}
-async function desistir(pedido) {
-  await chamar("abortouFaturarPedido", { T005_Id: pedido });
-}
-async function pedirAnalise(pedido, codigo) {
-  const r = await chamar("enviarParaAnalise", { T005_Id: pedido, alcadaUpdate: codigo, acao: "faturar" });
-  return { ok: r.code === true, texto: textoDoLegado(r.data) };
-}
-async function conferirNFe(pedido) {
-  const r = await chamar("validarCamposNFe", { T005_Id: pedido });
-  return { ok: r.code === true, texto: textoDoLegado(r.data) };
-}
-
-// src/desktop/livres/ven/crm.tsx
 var import_jsx_runtime = __toESM(require_jsx_runtime(), 1);
 var Vinculo = object({
   tipo: _enum(["orcamento", "pedido"]),
@@ -307,7 +216,6 @@ var FRETE = [
 function freteEditavel(flag) {
   return flag === "0" || flag === "1" || flag === "2" || flag === "3" || flag === "4";
 }
-var FORA_DA_ALCADA = "Este orçamento está fora da alçada. Peça aprovação antes de gerar o pedido.";
 var AINDA_NAO_GRAVA = "A inclusão e a edição ainda não estão no desktop novo.";
 function colunasDoItem(documento) {
   const direita = { alinhar: "direita", estreita: true };
@@ -1163,34 +1071,6 @@ function JanelaDoDocumento({
   });
   const [item, setItem] = React.useState(ITEM_VAZIO);
   const [aviso, setAviso] = React.useState({ tom: "erro", texto: "" });
-  const [alcadaAoVivo, setAlcadaAoVivo] = React.useState({
-    tipo: "nada"
-  });
-  const conferirAoVivo = dados && dados.tipo === "orcamento" && dados.id !== "" && dados.status === "Pendente" && dados.somenteLeitura !== true && dados.gravar?.permitido === true;
-  const pesoDaAlcada = dados ? [
-    dados.id,
-    dados.totais.total,
-    dados.totais.desconto,
-    dados.prazoMedio,
-    dados.itens.length
-  ].join("|") : "";
-  React.useEffect(() => {
-    if (!conferirAoVivo || !dados) {
-      setAlcadaAoVivo({ tipo: "nada" });
-      return;
-    }
-    let valendo = true;
-    conferirAlcadaDoOrcamento(dados.id).then((resposta) => valendo && setAlcadaAoVivo(resposta)).catch(() => valendo && setAlcadaAoVivo({ tipo: "nada" }));
-    return () => {
-      valendo = false;
-    };
-  }, [conferirAoVivo, pesoDaAlcada]);
-  const comAlcada = dados && dados.aprovacao === "" && alcadaAoVivo.tipo !== "nada" ? {
-    ...dados,
-    aprovacao: alcadaAoVivo.tipo === "dentro" ? "Não exige" : "Exige aprovação",
-    alcada: alcadaAoVivo.tipo === "fora" ? alcadaAoVivo.motivo || "Fora da alçada." : ""
-  } : dados;
-  const foraDaAlcada = alcadaAoVivo.tipo === "fora";
   const [erros, setErros] = React.useState({});
   const [secao, setSecao] = React.useState("itens");
   const [foco, setFoco] = React.useState(
@@ -1225,24 +1105,17 @@ function JanelaDoDocumento({
       }
       setErros({});
       if ((nome === "gravar" || nome === "item" && dadosPost.acao !== "confirmar") && chave !== "" && (dadosPost.tipo === "orcamento" || dadosPost.tipo === "pedido")) {
-        const falha = await atualizarAliquotas(dadosPost.tipo, chave).catch(
-          (erro) => mensagemDe(erro)
+        const recalculo = await fonte.comando("recalcular", chave, { tipo: dadosPost.tipo }).catch(
+          (erro) => ({
+            ok: false,
+            geral: mensagemDe(erro)
+          })
         );
-        if (falha !== null)
+        if (!recalculo.ok)
           setAviso({
             tom: "erro",
-            texto: (texto ? texto + "\n\n" : "") + "Alíquotas: " + falha
+            texto: (texto ? texto + "\n\n" : "") + textoDo(recalculo)
           });
-        else {
-          const parcelas = await fonte.comando("recalcularParcelas", chave, { tipo: dadosPost.tipo }).catch(
-            (erro) => ({
-              ok: false,
-              geral: mensagemDe(erro)
-            })
-          );
-          if (!parcelas.ok)
-            setAviso({ tom: "erro", texto: "Parcelas: " + textoDo(parcelas) });
-        }
       }
       void guardado.invalidateQueries({ queryKey: GUARDADO.lista(fonte) });
       if (chave !== "") {
@@ -1296,16 +1169,6 @@ function JanelaDoDocumento({
   }
   async function gerarPedido() {
     if (!dados || dados.tipo !== "orcamento") return;
-    const alcada = await passo(() => conferirAlcadaDoOrcamento(dados.id));
-    if (alcada === null) return;
-    if (alcada.tipo === "fora") {
-      setAviso({
-        tom: "erro",
-        texto: "O orçamento saiu da alçada aprovada. Peça aprovação de novo." + (alcada.motivo ? "\n\n" + alcada.motivo : "")
-      });
-      await atualizar();
-      return;
-    }
     const id = await comando("gerar", {});
     if (id) aoAbrir("pedido", id);
   }
@@ -1324,60 +1187,54 @@ function JanelaDoDocumento({
     void guardado.invalidateQueries({ queryKey: GUARDADO.lista(fonte) });
     await documento.refetch();
   }
-  async function liberar() {
-    if (!dados || dados.tipo !== "pedido") return;
+  async function liberar(confirmado = false) {
+    if (!dados || dados.tipo !== "pedido" || !fonte.comando) return;
     const id = dados.id;
+    const comandar = fonte.comando.bind(fonte);
     setAviso({ tom: "erro", texto: "" });
-    const nfe = await passo(() => conferirNFe(id));
-    if (!nfe) return;
-    if (!nfe.ok) {
-      setAviso({ tom: "erro", texto: nfe.texto });
-      setPergunta({
-        texto: "A NF-e tem alertas de validação. Continuar mesmo assim?",
-        sim: "Continuar",
-        aoSim: () => void conferirLiberacao(id)
-      });
-      return;
-    }
-    await conferirLiberacao(id);
-  }
-  async function conferirLiberacao(id) {
-    const alcada = await passo(() => conferirAlcada(id));
-    if (!alcada) return;
-    if (alcada.tipo === "erro") {
-      setAviso({ tom: "erro", texto: alcada.texto });
-      return;
-    }
-    if (alcada.tipo === "analise") {
-      setPergunta({
-        texto: alcada.texto,
-        sim: "Pedir liberação",
-        aoSim: () => void analisar(id, alcada.codigo)
-      });
-      return;
-    }
-    setPergunta({
-      texto: "Liberar o pedido " + id + " para a expedição?",
-      sim: "Liberar",
-      aoSim: () => void efetivar(id),
-      aoNao: () => void desistir(id).catch(() => void 0)
-    });
-  }
-  async function analisar(id, codigo) {
-    const resposta = await passo(() => pedirAnalise(id, codigo));
+    const resposta = await passo(
+      () => comandar("liberar", id, confirmado ? { confirmado: "S" } : {})
+    );
     if (!resposta) return;
-    setAviso({ tom: resposta.ok ? "info" : "erro", texto: resposta.texto });
+    if (resposta.ok) {
+      const renovado = await documento.refetch();
+      void guardado.invalidateQueries({ queryKey: GUARDADO.lista(fonte) });
+      setAviso({
+        tom: "info",
+        texto: renovado.data?.status === "Financeiro" ? "O cliente tem restrições de crédito: o pedido foi para a análise de crédito." : "Pedido liberado e enviado para a separação."
+      });
+      return;
+    }
+    if (resposta.confirmar) {
+      setPergunta({
+        texto: resposta.confirmar,
+        sim: "Liberar",
+        aoSim: () => void liberar(true)
+      });
+      return;
+    }
+    const alcada = resposta.erros?.alcada;
+    if (alcada) {
+      await atualizar();
+      setPergunta({
+        texto: alcada + "\n\nPedir aprovação?",
+        sim: "Pedir aprovação",
+        aoSim: () => void pedirAprovacao(id)
+      });
+      return;
+    }
+    setAviso({ tom: "erro", texto: textoDo(resposta) });
     await atualizar();
   }
-  async function efetivar(id) {
-    const faturado = await passo(() => faturar(id));
-    if (!faturado) return;
-    if (!faturado.ok) {
-      setAviso({ tom: "erro", texto: faturado.texto });
-      await atualizar();
-      return;
-    }
-    await separar(faturado.texto);
+  async function pedirAprovacao(id) {
+    if (!fonte.comando) return;
+    const comandar = fonte.comando.bind(fonte);
+    const resposta = await passo(() => comandar("pedirAnalise", id, {}));
+    if (!resposta) return;
+    setAviso(
+      resposta.ok ? { tom: "info", texto: "Pedido enviado para a análise comercial." } : { tom: "erro", texto: textoDo(resposta) }
+    );
+    await atualizar();
   }
   async function separar(mensagem = "") {
     const resposta = await passo(
@@ -1502,8 +1359,8 @@ function JanelaDoDocumento({
         aberto.tipo === "orcamento" && dados?.somenteLeitura !== true && /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
           Botao,
           {
-            disabled: dados?.gerar?.permitido !== true || foraDaAlcada || enviando,
-            motivo: enviando ? "Gerando o pedido…" : foraDaAlcada ? FORA_DA_ALCADA : dados?.gerar?.motivo ?? AINDA_NAO_GRAVA,
+            disabled: dados?.gerar?.permitido !== true || enviando,
+            motivo: enviando ? "Gerando o pedido…" : dados?.gerar?.motivo ?? AINDA_NAO_GRAVA,
             onClick: () => void gerarPedido(),
             children: enviando ? "Gerando o pedido…" : "Gerar Pedido"
           }
@@ -1549,7 +1406,7 @@ function JanelaDoDocumento({
       children: documento.error ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Aviso, { tom: "erro", children: mensagemDe(documento.error) }) : dados && campos ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
         Corpo,
         {
-          documento: comAlcada ?? dados,
+          documento: dados,
           aoAbrir,
           editavel,
           editavelItens,

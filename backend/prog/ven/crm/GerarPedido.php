@@ -16,7 +16,8 @@ final class GerarPedido
     public const PARCELAS = 'O valor total das parcelas não confere com o total do orçamento, verifique a forma de pagamento.';
     public const CLIENTE_PRE = 'O Cliente esta em PRÉ-CADASTRO verificar.';
     public const EXIGE_APROVACAO = 'Este orçamento está fora da alçada. Peça aprovação antes de gerar o pedido.';
-    public const AGUARDANDO = 'Este orçamento aguarda a análise comercial. Gere o pedido depois da aprovação.';
+    public const SAIU_DA_ALCADA = 'O orçamento mudou depois da aprovação e saiu da alçada. Peça aprovação de novo.';
+    public const AGUARDANDO ='Este orçamento aguarda a análise comercial. Gere o pedido depois da aprovação.';
 
     public static function gerar(Contexto $contexto, array $dados): array
     {
@@ -32,6 +33,22 @@ final class GerarPedido
         $cabecalho = self::cabecalho($contexto, $chave);
         if (is_string($cabecalho)) {
             return Apoio::geral($cabecalho);
+        }
+        // Como o Gerar Pedido do ven001 (form_func-ajax.php:1870): a alçada é conferida de novo,
+        // contra o que foi aprovado. Na análise (1) fica como está.
+        $liberacao = trim((string) ($cabecalho['T003_Flag_Status_Liberacao'] ?? ''));
+        if ($liberacao !== '1') {
+            $alcada = AlcadaDaSessao::conferir($contexto, 'orcamento', $chave);
+            if (is_string($alcada)) {
+                return Apoio::geral($alcada);
+            }
+            if ($alcada['fora']) {
+                $motivo = implode("\n", $alcada['motivos']);
+                return Apoio::geral(($liberacao === '2' ? self::SAIU_DA_ALCADA : self::EXIGE_APROVACAO) . ($motivo === '' ? '' : "\n\n" . $motivo));
+            }
+            if ($alcada['status'] !== null) {
+                $cabecalho['T003_Flag_Status_Liberacao'] = $alcada['status'];
+            }
         }
         $itens = self::itens($contexto, $chave);
         if (is_string($itens)) {

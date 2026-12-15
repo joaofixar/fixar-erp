@@ -91,7 +91,7 @@ final class Documentos
      * A análise da alçada pelo Flag_Status_Liberacao, que o pedido de aprovação põe em 1 e a
      * análise comercial em 2 (aprovou, VEN005/VEN013) ou 3 (negou). 4: a conferência da alçada
      * (VEN001::verificaAlcadaNovo) achou o documento fora da alçada e ainda não pediram. 0 ou vazio
-     * não diz se exige; no orçamento Pendente a janela confere ao vivo (alcada-legado.ts).
+     * não diz se exige; no orçamento aberto o servidor confere ao vivo (comAlcadaAoVivo).
      */
     public const APROVACAO = array('1' => 'Aguardando', '2' => 'Aprovada', '3' => 'Negada', '4' => 'Exige aprovação');
 
@@ -161,6 +161,39 @@ final class Documentos
         return 'Negada' . $por . ($motivo === '' ? '.' : ': ' . $motivo);
     }
 
+    /**
+     * A alçada do orçamento aberto, conferida agora para quem está na sessão (só lê; o Gerar
+     * Pedido confere e grava). Vale enquanto ninguém pediu aprovação nem negou: liberação vazia,
+     * 0, 4, ou 2 (aprovada, que cai se o orçamento mudou depois). Falhar na conta deixa como está.
+     */
+    private static function comAlcadaAoVivo(Contexto $contexto, array $documento, array $linha, string $id): array
+    {
+        $liberacao = trim((string) ($linha['T003_Flag_Status_Liberacao'] ?? ''));
+        $situacao = (string) ($linha['T003_Flag_Status_Orcamento'] ?? '');
+        if (!in_array($liberacao, array('', '0', '2', '4'), true) || in_array($situacao, array('C', 'F', 'L', 'N'), true)) {
+            return $documento;
+        }
+        $alcada = AlcadaDaSessao::avaliar($contexto, 'orcamento', $id);
+        if (is_string($alcada) || ($alcada['status'] === null && !$alcada['fora'])) {
+            return $documento;
+        }
+        $motivo = implode("\n", $alcada['motivos']);
+        if ($alcada['fora']) {
+            $documento['aprovacao'] = self::APROVACAO['4'];
+            $documento['alcada'] = $liberacao === '2'
+                ? GerarPedido::SAIU_DA_ALCADA . ($motivo === '' ? '' : "\n" . $motivo)
+                : ($motivo === '' ? 'Fora da alçada.' : $motivo);
+            $documento['gerar'] = array('permitido' => false, 'motivo' => $liberacao === '2' ? GerarPedido::SAIU_DA_ALCADA : GerarPedido::EXIGE_APROVACAO);
+            return $documento;
+        }
+        if ($liberacao !== '2') {
+            $documento['aprovacao'] = 'Não exige';
+            $documento['alcada'] = '';
+            $documento['gerar'] = array('permitido' => true);
+        }
+        return $documento;
+    }
+
     /** null = não há esse documento (404). */
     public static function documento(Contexto $contexto, string $tipo, string $id): ?array
     {
@@ -189,7 +222,7 @@ final class Documentos
     private static function doTipo(Contexto $contexto, $banco, string $tipo, string $id, bool $precoBruto, bool $travaPortador): ?array
     {
         if ($tipo === 'orcamento') {
-            return self::orcamento($banco, $contexto->empresa, $id, $precoBruto, $contexto->configuracao('bloqueioOrcamentoConfirmado') === 'S', $travaPortador);
+            return self::orcamento($banco, $contexto->empresa, $id, $precoBruto, $contexto->configuracao('bloqueioOrcamentoConfirmado') === 'S', $travaPortador, $contexto);
         }
         if ($tipo === 'pedido') {
             $documento = self::pedido($banco, $contexto->empresa, $id, $precoBruto, $travaPortador);
@@ -222,14 +255,14 @@ final class Documentos
         if ($contexto->pode(299)) {
             return array('permitido' => false, 'motivo' => self::SEM_PERMISSAO_LIBERAR);
         }
-        if (!in_array($flag, array('', '0', '9', '14', '15', '22'), true)) {
+        if (!in_array($flag, Liberacao::LIBERAVEIS, true)) {
             return array('permitido' => false, 'motivo' => self::JA_LIBERADO);
         }
         return array('permitido' => true);
     }
 
     /** @param \Fx\Framework\Banco\Conexao $banco */
-    private static function orcamento($banco, int $empresa, string $id, bool $precoBruto, bool $bloqueiaIncluir, bool $travaPortador): ?array
+    private static function orcamento($banco, int $empresa, string $id, bool $precoBruto, bool $bloqueiaIncluir, bool $travaPortador, Contexto $contexto): ?array
     {
         // O documento do cliente como na tela de clientes (prog/cad/d024/Lista.php); ordem de compra,
         // prazo de entrega e observação são os campos do form do ven001 (form.php:325-333). Os totais
@@ -334,6 +367,9 @@ final class Documentos
             ? array('permitido' => false, 'motivo' => Apoio::JA_GEROU)
             : array('permitido' => true);
         $documento['gerar'] = GerarPedido::liberacao((string) ($linha['T003_Flag_Status_Liberacao'] ?? ''));
+        if (!$temPedido) {
+            $documento = self::comAlcadaAoVivo($contexto, $documento, $linha, $id);
+        }
         $documento['editarItens'] = $temPedido && $bloqueiaIncluir
             ? array('permitido' => false, 'motivo' => Apoio::JA_GEROU)
             : array('permitido' => true);

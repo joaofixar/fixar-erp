@@ -6,8 +6,5 @@ export type Continuacao = (chaves: string[], avisar: (texto: string) => void) =>
 
 export type CargaDaContinuacao = () => Promise<{ default: Continuacao }>;
 
-export const CONTINUACOES: Record<string, CargaDaContinuacao> = {
-  "gerar-nfe-legado": () => import("./est/gerar-nfe-legado"),
-  "aprovar-orcamento-legado": () => import("./ven/aprovar-legado").then((m) => ({ default: m.aprovarOrcamentos })),
-  "aprovar-pedido-legado": () => import("./ven/aprovar-legado").then((m) => ({ default: m.aprovarPedidos })),
-};
+// Vazio desde a NF-e gerada no framework (ADR 0044): nenhuma ponte com o legado sobrou.
+export const CONTINUACOES: Record<string, CargaDaContinuacao> = {};

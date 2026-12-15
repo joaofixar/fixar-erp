@@ -35,15 +35,6 @@ import {
   type Gravacao,
 } from "../../tela/contrato";
 import type { PropsDaJanelaLivre } from "../registro";
-import { type AlcadaAoVivo, conferirAlcadaDoOrcamento } from "./alcada-legado";
-import { atualizarAliquotas } from "./aliquotas-legado";
-import {
-  conferirAlcada,
-  conferirNFe,
-  desistir,
-  faturar,
-  pedirAnalise,
-} from "./faturar-legado";
 
 const Vinculo = z.object({
   tipo: z.enum(["orcamento", "pedido"]),
@@ -212,8 +203,6 @@ type Tipo = "orcamento" | "pedido";
 type Aberto = { tipo: Tipo; id: string };
 
 // O mesmo motivo do Incluir da lista (backend/prog/ven/crm/Regras.php): a ação aparece, e não grava.
-const FORA_DA_ALCADA =
-  "Este orçamento está fora da alçada. Peça aprovação antes de gerar o pedido.";
 const AINDA_NAO_GRAVA =
   "A inclusão e a edição ainda não estão no desktop novo.";
 
@@ -1338,55 +1327,6 @@ function JanelaDoDocumento({
     tom: "erro" | "info";
     texto: string;
   }>({ tom: "erro", texto: "" });
-  // A alçada do orçamento Pendente, antes de pedir aprovação: conferida no legado ao abrir e a
-  // cada mudança do que pesa nela (total, desconto, prazo médio).
-  const [alcadaAoVivo, setAlcadaAoVivo] = React.useState<AlcadaAoVivo>({
-    tipo: "nada",
-  });
-  const conferirAoVivo =
-    dados &&
-    dados.tipo === "orcamento" &&
-    dados.id !== "" &&
-    dados.status === "Pendente" &&
-    dados.somenteLeitura !== true &&
-    dados.gravar?.permitido === true;
-  const pesoDaAlcada = dados
-    ? [
-        dados.id,
-        dados.totais.total,
-        dados.totais.desconto,
-        dados.prazoMedio,
-        dados.itens.length,
-      ].join("|")
-    : "";
-  React.useEffect(() => {
-    if (!conferirAoVivo || !dados) {
-      setAlcadaAoVivo({ tipo: "nada" });
-      return;
-    }
-    let valendo = true;
-    conferirAlcadaDoOrcamento(dados.id)
-      .then((resposta) => valendo && setAlcadaAoVivo(resposta))
-      .catch(() => valendo && setAlcadaAoVivo({ tipo: "nada" }));
-    return () => {
-      valendo = false;
-    };
-    // pesoDaAlcada resume o que muda a conferência.
-  }, [conferirAoVivo, pesoDaAlcada]);
-  const comAlcada =
-    dados && dados.aprovacao === "" && alcadaAoVivo.tipo !== "nada"
-      ? {
-          ...dados,
-          aprovacao:
-            alcadaAoVivo.tipo === "dentro" ? "Não exige" : "Exige aprovação",
-          alcada:
-            alcadaAoVivo.tipo === "fora"
-              ? alcadaAoVivo.motivo || "Fora da alçada."
-              : "",
-        }
-      : dados;
-  // A conferência ao vivo grava o 4 na T003, e o servidor também recusa; aqui o botão já trava.
-  const foraDaAlcada = alcadaAoVivo.tipo === "fora";
   const [erros, setErros] = React.useState<Record<string, string>>({});
   const [secao, setSecao] = React.useState<string>("itens");
   const [foco, setFoco] = React.useState<{ id: string; vez: number } | null>(
@@ -1440,35 +1380,27 @@ function JanelaDoDocumento({
         return null;
       }
       setErros({});
-      // Item novo, alterado ou removido muda os impostos: o legado recalcula as alíquotas. O
-      // gravar do cabeçalho também (frete, destino e o total que ele grava sem os impostos).
+      // Item novo, alterado ou removido muda os impostos; o gravar do cabeçalho também (cliente,
+      // destino, frete). O servidor recalcula os impostos dos itens, os totais e as parcelas.
       if (
         (nome === "gravar" ||
           (nome === "item" && dadosPost.acao !== "confirmar")) &&
         chave !== "" &&
         (dadosPost.tipo === "orcamento" || dadosPost.tipo === "pedido")
       ) {
-        const falha = await atualizarAliquotas(dadosPost.tipo, chave).catch(
-          (erro: unknown) => mensagemDe(erro),
-        );
-        if (falha !== null)
+        const recalculo = await fonte
+          .comando("recalcular", chave, { tipo: dadosPost.tipo })
+          .catch(
+            (erro: unknown): Gravacao => ({
+              ok: false,
+              geral: mensagemDe(erro),
+            }),
+          );
+        if (!recalculo.ok)
           setAviso({
             tom: "erro",
-            texto: (texto ? texto + "\n\n" : "") + "Alíquotas: " + falha,
+            texto: (texto ? texto + "\n\n" : "") + textoDo(recalculo),
           });
-        // Com o total final (impostos inclusos), as parcelas acompanham, como no legado.
-        else {
-          const parcelas = await fonte
-            .comando("recalcularParcelas", chave, { tipo: dadosPost.tipo })
-            .catch(
-              (erro: unknown): Gravacao => ({
-                ok: false,
-                geral: mensagemDe(erro),
-              }),
-            );
-          if (!parcelas.ok)
-            setAviso({ tom: "erro", texto: "Parcelas: " + textoDo(parcelas) });
-        }
       }
       void guardado.invalidateQueries({ queryKey: GUARDADO.lista(fonte) });
       if (chave !== "") {
@@ -1527,23 +1459,10 @@ function JanelaDoDocumento({
     if (dados.id === "" && chaveNova !== "") aoTrocar(chaveNova);
   }
 
-  // Como o Gerar Pedido do ven001 (form_func-ajax.php:1870): a alçada é conferida de novo,
-  // contra os valores aprovados (VEN001::verificaAlcadaNovo). Item mudado depois da aprovação
-  // pode tirar o orçamento da alçada; aí o legado grava 4 e o servidor recusa.
+  // O servidor confere a alçada de novo contra o que foi aprovado (GerarPedido::gerar) e recusa
+  // com o motivo quando o orçamento saiu dela.
   async function gerarPedido() {
     if (!dados || dados.tipo !== "orcamento") return;
-    const alcada = await passo(() => conferirAlcadaDoOrcamento(dados.id));
-    if (alcada === null) return;
-    if (alcada.tipo === "fora") {
-      setAviso({
-        tom: "erro",
-        texto:
-          "O orçamento saiu da alçada aprovada. Peça aprovação de novo." +
-          (alcada.motivo ? "\n\n" + alcada.motivo : ""),
-      });
-      await atualizar();
-      return;
-    }
     const id = await comando("gerar", {});
     if (id) aoAbrir("pedido", id);
   }
@@ -1565,66 +1484,63 @@ function JanelaDoDocumento({
     await documento.refetch();
   }
 
-  // O caminho do botão Faturar do ven002 (content.php:606-750), pela ponte com o Hardness:
-  // alertas da NF-e, alçada, a pergunta, e o faturamento ou o pedido de análise. Liberado, o
-  // pedido vai direto para a Separação (comando separar), sem a etapa Imprimir.
-  async function liberar() {
-    if (!dados || dados.tipo !== "pedido") return;
+  // O caminho do botão Faturar do ven002 (content.php:606-750), no servidor (Liberacao.php):
+  // confere, pergunta, e libera direto para a Separação ou manda para a análise de crédito. Fora
+  // da alçada, oferece pedir aprovação.
+  async function liberar(confirmado = false) {
+    if (!dados || dados.tipo !== "pedido" || !fonte.comando) return;
     const id = dados.id;
+    const comandar = fonte.comando.bind(fonte);
     setAviso({ tom: "erro", texto: "" });
-    const nfe = await passo(() => conferirNFe(id));
-    if (!nfe) return;
-    if (!nfe.ok) {
-      setAviso({ tom: "erro", texto: nfe.texto });
-      setPergunta({
-        texto: "A NF-e tem alertas de validação. Continuar mesmo assim?",
-        sim: "Continuar",
-        aoSim: () => void conferirLiberacao(id),
-      });
-      return;
-    }
-    await conferirLiberacao(id);
-  }
-
-  async function conferirLiberacao(id: string) {
-    const alcada = await passo(() => conferirAlcada(id));
-    if (!alcada) return;
-    if (alcada.tipo === "erro") {
-      setAviso({ tom: "erro", texto: alcada.texto });
-      return;
-    }
-    if (alcada.tipo === "analise") {
-      setPergunta({
-        texto: alcada.texto,
-        sim: "Pedir liberação",
-        aoSim: () => void analisar(id, alcada.codigo),
-      });
-      return;
-    }
-    setPergunta({
-      texto: "Liberar o pedido " + id + " para a expedição?",
-      sim: "Liberar",
-      aoSim: () => void efetivar(id),
-      aoNao: () => void desistir(id).catch(() => undefined),
-    });
-  }
-
-  async function analisar(id: string, codigo: string) {
-    const resposta = await passo(() => pedirAnalise(id, codigo));
+    const resposta = await passo(() =>
+      comandar("liberar", id, confirmado ? { confirmado: "S" } : {}),
+    );
     if (!resposta) return;
-    setAviso({ tom: resposta.ok ? "info" : "erro", texto: resposta.texto });
+    if (resposta.ok) {
+      const renovado = await documento.refetch();
+      void guardado.invalidateQueries({ queryKey: GUARDADO.lista(fonte) });
+      setAviso({
+        tom: "info",
+        texto:
+          renovado.data?.status === "Financeiro"
+            ? "O cliente tem restrições de crédito: o pedido foi para a análise de crédito."
+            : "Pedido liberado e enviado para a separação.",
+      });
+      return;
+    }
+    if (resposta.confirmar) {
+      setPergunta({
+        texto: resposta.confirmar,
+        sim: "Liberar",
+        aoSim: () => void liberar(true),
+      });
+      return;
+    }
+    const alcada = resposta.erros?.alcada;
+    if (alcada) {
+      await atualizar();
+      setPergunta({
+        texto: alcada + "\n\nPedir aprovação?",
+        sim: "Pedir aprovação",
+        aoSim: () => void pedirAprovacao(id),
+      });
+      return;
+    }
+    setAviso({ tom: "erro", texto: textoDo(resposta) });
     await atualizar();
   }
 
-  async function efetivar(id: string) {
-    const faturado = await passo(() => faturar(id));
-    if (!faturado) return;
-    if (!faturado.ok) {
-      setAviso({ tom: "erro", texto: faturado.texto });
-      await atualizar();
-      return;
-    }
-    await separar(faturado.texto);
+  async function pedirAprovacao(id: string) {
+    if (!fonte.comando) return;
+    const comandar = fonte.comando.bind(fonte);
+    const resposta = await passo(() => comandar("pedirAnalise", id, {}));
+    if (!resposta) return;
+    setAviso(
+      resposta.ok
+        ? { tom: "info", texto: "Pedido enviado para a análise comercial." }
+        : { tom: "erro", texto: textoDo(resposta) },
+    );
+    await atualizar();
   }
 
   // Pedido em análise de crédito (Financeiro) fica como está: o comando só move quem está em Imprimir.
@@ -1768,15 +1684,11 @@ function JanelaDoDocumento({
             )}
             {aberto.tipo === "orcamento" && dados?.somenteLeitura !== true && (
               <Botao
-                disabled={
-                  dados?.gerar?.permitido !== true || foraDaAlcada || enviando
-                }
+                disabled={dados?.gerar?.permitido !== true || enviando}
                 motivo={
                   enviando
                     ? "Gerando o pedido…"
-                    : foraDaAlcada
-                      ? FORA_DA_ALCADA
-                      : (dados?.gerar?.motivo ?? AINDA_NAO_GRAVA)
+                    : (dados?.gerar?.motivo ?? AINDA_NAO_GRAVA)
                 }
                 onClick={() => void gerarPedido()}
               >
@@ -1836,7 +1748,7 @@ function JanelaDoDocumento({
         <Aviso tom="erro">{mensagemDe(documento.error)}</Aviso>
       ) : dados && campos ? (
         <Corpo
-          documento={comAlcada ?? dados}
+          documento={dados}
           aoAbrir={aoAbrir}
           editavel={editavel}
           editavelItens={editavelItens}

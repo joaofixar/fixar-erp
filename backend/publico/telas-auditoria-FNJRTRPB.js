@@ -4,18 +4,18 @@ import {
   Paginacao
 } from "./telas-chunk-B56KV7O4.js";
 import {
+  Data
+} from "./telas-chunk-Q4IHSHYP.js";
+import {
+  Escolha
+} from "./telas-chunk-X3R6BOWN.js";
+import {
   Carregando,
   Grade,
   Vazio
 } from "./telas-chunk-6QCLOBAB.js";
 import "./telas-chunk-NBT6AEI6.js";
 import "./telas-chunk-HZ2HN2F5.js";
-import {
-  Data
-} from "./telas-chunk-Q4IHSHYP.js";
-import {
-  Escolha
-} from "./telas-chunk-X3R6BOWN.js";
 import {
   Aviso,
   Botao,
