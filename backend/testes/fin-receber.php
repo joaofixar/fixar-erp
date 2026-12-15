@@ -156,11 +156,11 @@ exigir(str_contains(implode("\n", $banco->passos), "'" . date('Y-m-d') . "', 'ES
 
 // A janela traz os comandos pelo estado do título.
 [, $janela] = pedirJson('fin', 'receber', 'consulta/titulo', 'id=41', permissoes: array(35), banco: $bancoDaBaixa());
-exigir(array_column($janela['comandos'] ?? array(), 'nome') === array('baixarTitulo', 'cancelar'), 'aberto sem lancamento baixa e cancela: ' . json_encode(array_column($janela['comandos'] ?? array(), 'nome')));
+exigir(array_column($janela['comandos'] ?? array(), 'nome') === array('baixarTitulo', 'alterarTitulo', 'cancelar'), 'aberto sem lancamento baixa e cancela: ' . json_encode(array_column($janela['comandos'] ?? array(), 'nome')));
 [, $janela] = pedirJson('fin', 'receber', 'consulta/titulo', 'id=41', permissoes: array(35), banco: $bancoDaBaixa(array('T002_Valor_Recebido' => '10', 'Lancamentos' => '1')));
-exigir(array_column($janela['comandos'], 'nome') === array('baixarTitulo', 'estornar'), 'parcial baixa e estorna');
+exigir(array_column($janela['comandos'], 'nome') === array('baixarTitulo', 'estornar', 'alterarTitulo'), 'parcial baixa e estorna');
 [, $janela] = pedirJson('fin', 'receber', 'consulta/titulo', 'id=41', permissoes: array(35), banco: $bancoDaBaixa(array('T002_Valor_Recebido' => '100', 'T002_Data_Recebimento' => '2026-12-10', 'Lancamentos' => '1')));
-exigir(array_column($janela['comandos'], 'nome') === array('estornar'), 'recebido so estorna');
+exigir(array_column($janela['comandos'], 'nome') === array('estornar', 'alterarTitulo'), 'recebido so estorna');
 
 // Cancelar: C029 190, sem lançamento; motivo, T020 CANCELADO pelo total e a marca.
 $bancoDoCancelar = static fn (string $lancamentos = '0', string $agrupado = '0'): BancoFalso => (new BancoFalso())
@@ -176,6 +176,35 @@ exigir(str_contains((string) ($recusa['geral'] ?? ''), '190'), 'sem a C029 190 n
 $banco = $bancoDoCancelar('2');
 [, $recusa] = pedirJson('fin', 'receber', 'comando/cancelar', post: array('chave' => '41', 'motivo' => 'x'), envio: true, permissoes: array(35, 190), banco: $banco);
 exigir(str_contains((string) ($recusa['geral'] ?? ''), 'estorne') && end($banco->passos) === 'ROLLBACK', 'com lancamento nao cancela');
+
+// Incluir título à mão: o cliente, a taxa do portador, as rotinas e a T002A.
+$bancoDoCadastro = static fn (array $titulo = array()): BancoFalso => (new BancoFalso(array(), '555'))
+    ->quando('FROM D027', array(array('D027_Id' => '5', 'D027_Portador' => 'BOLETO')))
+    ->quando('FROM D014', array(array('D014_Id' => '9', 'Nome' => 'VENDAS')))
+    ->quando('SELECT D024_Nome_Empresa FROM D024', array(array('D024_Nome_Empresa' => 'ACME LTDA')))
+    ->quando('FROM T002 LEFT JOIN D024', $aberto($titulo + array('T002_Valor_Duplicata' => '100', 'T002_D027_Id' => '5', 'T002_D014_Id' => '9')));
+$banco = $bancoDoCadastro();
+[, $lista] = pedirJson('fin', 'receber', '', 'pagina=1', permissoes: array(35), banco: $banco);
+exigir(in_array('incluirTitulo', array_column($lista['comandos'] ?? array(), 'nome'), true), 'a lista oferece Incluir titulo: ' . json_encode(array_column($lista['comandos'] ?? array(), 'nome')));
+$banco = $bancoDoCadastro();
+[, $incluiu] = pedirJson('fin', 'receber', 'comando/incluirTitulo', post: array('cliente' => '8', 'duplicata' => 'AV-1', 'documento' => '', 'emissao' => '14/12/2026', 'vencimento' => '14/01/2027', 'valor' => '1.000,00', 'portador' => '5', 'plano' => '9', 'observacao' => 'avulso'), envio: true, permissoes: array(35), banco: $banco);
+$passos = implode("\n", $banco->passos);
+exigir(($incluiu['ok'] ?? false) === true && ($incluiu['chave'] ?? '') === '555', 'inclui: ' . json_encode($incluiu));
+exigir(str_contains($passos, "VALUES ('8', '5', '9', (SELECT D014_D032_Id FROM D014 WHERE D014_Id = '9'), '3', 'ACME LTDA', 'AV-1', '', '2026-12-14', '2027-01-14', '2027-01-14', '1000.00', '1000.00'"), 'o insert da T002: ' . $passos);
+exigir(str_contains($passos, "'T'") && str_contains($passos, "CALL T002_Gravar_Totalizacao('555')") && str_contains($passos, 'INSERT INTO T002A') && end($banco->passos) === 'COMMIT', 'taxa do portador, rotinas e T002A');
+[, $recusa] = pedirJson('fin', 'receber', 'comando/incluirTitulo', post: array('cliente' => '', 'duplicata' => '', 'emissao' => 'x', 'vencimento' => '', 'valor' => '0', 'portador' => '77', 'plano' => ''), envio: true, permissoes: array(35), banco: $bancoDoCadastro());
+exigir(count($recusa['erros'] ?? array()) === 7, 'recusa campo a campo: ' . json_encode($recusa));
+
+// Alterar: C029 190; com recebimento o valor não muda.
+$banco = $bancoDoCadastro();
+[, $alterou] = pedirJson('fin', 'receber', 'comando/alterarTitulo', post: array('chave' => '41', 'duplicata' => '1200A', 'documento' => '', 'emissao' => '01/12/2026', 'vencimento' => '20/12/2026', 'valor' => '120', 'portador' => '5', 'plano' => '9', 'observacao' => ''), envio: true, permissoes: array(35, 190), banco: $banco);
+$passos = implode("\n", $banco->passos);
+exigir(($alterou['ok'] ?? false) === true && str_contains($passos, "T002_Valor_Duplicata = '120.00' WHERE T002_Id = '41'") && str_contains($passos, "CALL T002_Baixar_Titulo('41'") && !str_contains($passos, 'T002A'), 'altera e recalcula: ' . $passos);
+[, $recusa] = pedirJson('fin', 'receber', 'comando/alterarTitulo', post: array('chave' => '41'), envio: true, permissoes: array(35), banco: $bancoDoCadastro());
+exigir(str_contains((string) ($recusa['geral'] ?? ''), '190'), 'sem a C029 190 nao altera');
+$banco = $bancoDoCadastro(array('T002_Valor_Recebido' => '10'));
+pedirJson('fin', 'receber', 'comando/alterarTitulo', post: array('chave' => '41', 'duplicata' => '1200A', 'emissao' => '01/12/2026', 'vencimento' => '20/12/2026', 'valor' => '999', 'portador' => '5', 'plano' => '9'), envio: true, permissoes: array(35, 190), banco: $banco);
+exigir(!str_contains(implode("\n", $banco->passos), 'T002_Valor_Duplicata ='), 'com recebimento o valor fica');
 
 // Vendedor de fato (C007_Flag_Vendedor 'V'): só os títulos dos clientes da carteira dele.
 $vendedor = static fn (): BancoFalso => (new BancoFalso())->quando('SELECT C007_Flag_Vendedor', array(array('C007_Flag_Vendedor' => 'V')));

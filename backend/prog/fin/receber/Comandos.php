@@ -47,6 +47,29 @@ final class Comandos
         );
     }
 
+    public static function incluirTitulo(Contexto $contexto): array
+    {
+        return array(
+            'nome' => 'incluirTitulo',
+            'rotulo' => 'Incluir título',
+            'onde' => 'lista',
+            'permissao' => self::PERMISSAO,
+            'descricao' => 'Título avulso, fora da nota. A taxa do portador entra como desconto, como no legado.',
+            'campos' => Cadastro::campos($contexto),
+        );
+    }
+
+    public static function alterarTitulo(Contexto $contexto, array $titulo): array
+    {
+        return array(
+            'nome' => 'alterarTitulo',
+            'rotulo' => 'Alterar',
+            'permissao' => Baixa::PERMISSAO_ALTERAR,
+            'descricao' => (float) ($titulo['T002_Valor_Recebido'] ?? 0) > 0 ? 'O título já tem recebimento: o valor não muda.' : 'Os totais e o saldo se refazem ao gravar.',
+            'campos' => Cadastro::campos($contexto, $titulo),
+        );
+    }
+
     public static function estornar(Contexto $contexto): array
     {
         $campos = array(array('id' => 'motivo', 'rotulo' => 'Motivo', 'tipo' => 'area', 'valor' => '', 'obrigatorio' => true));
@@ -94,12 +117,12 @@ final class Comandos
     public static function executar(string $nome, Contexto $contexto, array $dados): ?array
     {
         // O comando da janela não passa pela conferência da lista: a C029 confere aqui.
-        if (in_array($nome, array('baixarMarcados', 'baixarTitulo', 'estornar', 'cancelar'), true) && !$contexto->pode(self::PERMISSAO)) {
+        if (in_array($nome, array('baixarMarcados', 'baixarTitulo', 'estornar', 'cancelar', 'incluirTitulo', 'alterarTitulo'), true) && !$contexto->pode(self::PERMISSAO)) {
             return array('ok' => false, 'geral' => 'Seu perfil não tem a permissão do Contas a Receber.');
         }
         $texto = static fn (string $chave): string => trim((string) ($dados[$chave] ?? ''));
         // O título da janela tem de ser visível para quem pede (empresa e carteira do vendedor).
-        if (in_array($nome, array('baixarTitulo', 'estornar', 'cancelar'), true) && Titulos::titulo($contexto, $texto('chave')) === null) {
+        if (in_array($nome, array('baixarTitulo', 'estornar', 'cancelar', 'alterarTitulo'), true) && Titulos::titulo($contexto, $texto('chave')) === null) {
             return array('ok' => false, 'geral' => 'Título não encontrado.');
         }
         $banco = $texto('banco');
@@ -132,6 +155,10 @@ final class Comandos
                     return array('ok' => false, 'erros' => $erros);
                 }
                 return Baixa::baixar($contexto, array($chave => $valores + array('portador' => $texto('portador'))), $banco, $recebimento, $baixa);
+            case 'incluirTitulo':
+                return Cadastro::incluir($contexto, $dados);
+            case 'alterarTitulo':
+                return Cadastro::alterar($contexto, $texto('chave'), $dados);
             case 'cancelar':
                 return Baixa::cancelar($contexto, $texto('chave'), $texto('motivo'));
             case 'estornar':

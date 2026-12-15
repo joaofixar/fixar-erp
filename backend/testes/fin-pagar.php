@@ -53,11 +53,11 @@ $banco = $bancoDoPagar()->quando('FROM T019', array(array('T019_Data_Lancamento'
 [$status, $titulo] = pedirJson('fin', 'pagar', 'consulta/titulo', 'id=51', permissoes: array(36), banco: $banco);
 exigir($status === 200 && ($titulo['tipo'] ?? '') === 'pagar' && $titulo['cliente'] === 'IMOBILIARIA', 'a janela do titulo: ' . json_encode($titulo));
 exigir(str_starts_with($titulo['lancamentos'][0]['texto'], 'Pago 50,00'), 'o pagamento negativo aparece como Pago');
-exigir(array_column($titulo['comandos'], 'nome') === array('baixarTitulo', 'excluir'), 'aberto sem lancamento paga e exclui: ' . json_encode(array_column($titulo['comandos'], 'nome')));
+exigir(array_column($titulo['comandos'], 'nome') === array('baixarTitulo', 'alterarTitulo', 'excluir'), 'aberto sem lancamento paga e exclui: ' . json_encode(array_column($titulo['comandos'], 'nome')));
 [, $janela] = pedirJson('fin', 'pagar', 'consulta/titulo', 'id=51', permissoes: array(36), banco: $bancoDoPagar(array('T015_T007_Id' => '9')));
-exigir(array_column($janela['comandos'], 'nome') === array('baixarTitulo'), 'o que veio da nota nao exclui');
+exigir(array_column($janela['comandos'], 'nome') === array('baixarTitulo', 'alterarTitulo'), 'o que veio da nota nao exclui');
 [, $janela] = pedirJson('fin', 'pagar', 'consulta/titulo', 'id=51', permissoes: array(36), banco: $bancoDoPagar(array('T015_Valor_Pago' => '200', 'T015_Data_Pagamento' => '2026-12-10', 'Lancamentos' => '1')));
-exigir(array_column($janela['comandos'], 'nome') === array('estornar'), 'pago so estorna');
+exigir(array_column($janela['comandos'], 'nome') === array('estornar', 'alterarTitulo'), 'pago so estorna');
 
 // Pagar parcial com juros e desconto.
 $banco = $bancoDoPagar();
@@ -118,5 +118,26 @@ exigir(str_contains((string) ($recusa['geral'] ?? ''), 'lançamentos') && end($b
 $banco = $bancoDoExcluir(array('Entrada' => '3'));
 [, $recusa] = pedirJson('fin', 'pagar', 'comando/excluir', post: array('chave' => '51'), envio: true, permissoes: array(36, 111), banco: $banco);
 exigir(str_contains((string) ($recusa['geral'] ?? ''), 'recebida'), 'da entrada de nota nao exclui');
+
+// Incluir e alterar à mão.
+$bancoDoCadastro = static fn (array $titulo = array()): BancoFalso => $bancoDoPagar($titulo + array('T015_Valor_Duplicata' => '200', 'T015_D014_Id' => '9'))
+    ->quando('FROM D014', array(array('D014_Id' => '9', 'Nome' => 'ALUGUEL')))
+    ->quando('FROM D073', array(array('D073_Id' => '2', 'D073_Nome' => 'ADM')))
+    ->quando('SELECT D024_Nome_Empresa FROM D024', array(array('D024_Nome_Empresa' => 'IMOBILIARIA LTDA')));
+$banco = $bancoDoCadastro();
+[, $lista] = pedirJson('fin', 'pagar', '', 'pagina=1', permissoes: array(36), banco: $banco);
+exigir(in_array('incluirTitulo', array_column($lista['comandos'] ?? array(), 'nome'), true), 'a lista oferece Incluir titulo');
+$banco = $bancoDoCadastro();
+[, $incluiu] = pedirJson('fin', 'pagar', 'comando/incluirTitulo', post: array('fornecedor' => '8', 'duplicata' => 'ALUG-12', 'emissao' => '14/12/2026', 'vencimento' => '05/01/2027', 'valor' => '2.500,00', 'portador' => '4', 'plano' => '9', 'centro' => '2', 'codigo' => '123', 'observacao' => ''), envio: true, permissoes: array(36), banco: $banco);
+$passos = implode("\n", $banco->passos);
+exigir(($incluiu['ok'] ?? false) === true && str_contains($passos, "VALUES ('8', '4', '9', (SELECT D014_D032_Id FROM D014 WHERE D014_Id = '9'), '2', '3', 'IMOBILIARIA LTDA', 'ALUG-12', '', '2026-12-14', '2027-01-05', '2027-01-05', '2500.00', '2500.00'"), 'o insert da T015: ' . $passos);
+exigir(str_contains($passos, 'CALL T015_Gravar_Totalizacao') && end($banco->passos) === 'COMMIT', 'as rotinas');
+[, $recusa] = pedirJson('fin', 'pagar', 'comando/incluirTitulo', post: array('fornecedor' => 'x', 'centro' => '99'), envio: true, permissoes: array(36), banco: $bancoDoCadastro());
+exigir(count($recusa['erros'] ?? array()) === 8, 'recusa campo a campo: ' . json_encode($recusa));
+$banco = $bancoDoCadastro();
+[, $alterou] = pedirJson('fin', 'pagar', 'comando/alterarTitulo', post: array('chave' => '51', 'duplicata' => 'NF 77', 'emissao' => '01/12/2026', 'vencimento' => '20/12/2026', 'valor' => '210', 'portador' => '4', 'plano' => '9', 'centro' => ''), envio: true, permissoes: array(36, 191), banco: $banco);
+exigir(($alterou['ok'] ?? false) === true && str_contains(implode("\n", $banco->passos), "T015_D073_Id = NULL") && str_contains(implode("\n", $banco->passos), "T015_Valor_Duplicata = '210.00'"), 'altera: ' . implode("\n", $banco->passos));
+[, $recusa] = pedirJson('fin', 'pagar', 'comando/alterarTitulo', post: array('chave' => '51'), envio: true, permissoes: array(36), banco: $bancoDoCadastro());
+exigir(str_contains((string) ($recusa['geral'] ?? ''), '191'), 'sem a C029 191 nao altera');
 
 echo "ok\n";

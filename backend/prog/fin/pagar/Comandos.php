@@ -46,6 +46,29 @@ final class Comandos
         );
     }
 
+    public static function incluirTitulo(Contexto $contexto): array
+    {
+        return array(
+            'nome' => 'incluirTitulo',
+            'rotulo' => 'Incluir título',
+            'onde' => 'lista',
+            'permissao' => self::PERMISSAO,
+            'descricao' => 'Conta a pagar avulsa, fora da entrada de nota.',
+            'campos' => Cadastro::campos($contexto),
+        );
+    }
+
+    public static function alterarTitulo(Contexto $contexto, array $titulo): array
+    {
+        return array(
+            'nome' => 'alterarTitulo',
+            'rotulo' => 'Alterar',
+            'permissao' => Cadastro::PERMISSAO_ALTERAR,
+            'descricao' => (float) ($titulo['T015_Valor_Pago'] ?? 0) > 0 ? 'O título já tem pagamento: o valor não muda.' : 'Os totais e o saldo se refazem ao gravar.',
+            'campos' => Cadastro::campos($contexto, $titulo),
+        );
+    }
+
     public static function estornar(Contexto $contexto): array
     {
         $campos = array(array('id' => 'motivo', 'rotulo' => 'Motivo', 'tipo' => 'area', 'valor' => '', 'obrigatorio' => true));
@@ -89,7 +112,7 @@ final class Comandos
 
     public static function executar(string $nome, Contexto $contexto, array $dados): ?array
     {
-        if (in_array($nome, array('baixarMarcados', 'baixarTitulo', 'estornar', 'excluir'), true) && !$contexto->pode(self::PERMISSAO)) {
+        if (in_array($nome, array('baixarMarcados', 'baixarTitulo', 'estornar', 'excluir', 'incluirTitulo', 'alterarTitulo'), true) && !$contexto->pode(self::PERMISSAO)) {
             return array('ok' => false, 'geral' => 'Seu perfil não tem a permissão do Contas a Pagar.');
         }
         $texto = static fn (string $chave): string => trim((string) ($dados[$chave] ?? ''));
@@ -123,6 +146,10 @@ final class Comandos
                 return Pagamento::baixar($contexto, array($texto('chave') => $valores + array('portador' => $texto('portador'))), $banco, $data);
             case 'estornar':
                 return Pagamento::estornar($contexto, $texto('chave'), $texto('motivo'), Receber::dataIso($texto('data')));
+            case 'incluirTitulo':
+                return Cadastro::incluir($contexto, $dados);
+            case 'alterarTitulo':
+                return Cadastro::alterar($contexto, $texto('chave'), $dados);
             case 'excluir':
                 return Pagamento::excluir($contexto, $texto('chave'));
         }

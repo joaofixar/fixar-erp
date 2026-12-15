@@ -89,6 +89,7 @@ final class Tela extends Base
         if ((float) ($titulo['T015_Valor_Pago'] ?? 0) > 0) {
             $comandos[] = Comandos::estornar($contexto);
         }
+        $comandos[] = Comandos::alterarTitulo($contexto, $titulo);
         if ((int) ($titulo['Lancamentos'] ?? 0) === 0 && (int) ($titulo['T015_T013_Id'] ?? 0) <= 0 && (int) ($titulo['T015_T007_Id'] ?? 0) <= 0) {
             $comandos[] = Comandos::excluir();
         }
@@ -97,7 +98,9 @@ final class Tela extends Base
 
     public function comandosDaLista(Contexto $contexto, string $aba): array
     {
-        return in_array($aba, array('', 'vencidos', 'hoje', 'todos'), true) ? array(Comandos::baixarMarcados($contexto)) : array();
+        $comandos = in_array($aba, array('', 'vencidos', 'hoje', 'todos'), true) ? array(Comandos::baixarMarcados($contexto)) : array();
+        $comandos[] = Comandos::incluirTitulo($contexto);
+        return $comandos;
     }
 
     public function comando(string $nome, Contexto $contexto, array $dados): ?array
