@@ -194,7 +194,7 @@ final class Pagamento
             return array('ok' => false, 'geral' => Receber::FALHA);
         }
         $linhas = $db->consultar(
-            'SELECT T015_Id, IFNULL(T015_T013_Id, 0) AS Entrada, IFNULL(T015_T007_Id, 0) AS Nota,'
+            'SELECT T015_Id, T015_Valor_Pago, IFNULL(T015_T013_Id, 0) AS Entrada, IFNULL(T015_T007_Id, 0) AS Nota,'
             . ' (SELECT COUNT(*) FROM T019 WHERE T019_T015_Id = T015_Id) AS Lancamentos'
             . ' FROM T015 WHERE T015_Id = ? AND ' . Titulos::daEmpresa($contexto) . " AND IFNULL(T015_Flag_Cancelada, 'N') <> 'S' FOR UPDATE",
             array($id),
@@ -203,6 +203,7 @@ final class Pagamento
         $recusa = match (true) {
             $titulo === null => 'Título não encontrado ou já excluído.',
             (int) $titulo['Lancamentos'] > 0 => 'Titulo não pode ser excluido pois possui lançamentos bancários.',
+            (float) ($titulo['T015_Valor_Pago'] ?? 0) > 0 => 'O título tem valor pago; estorne antes de excluir.',
             (int) $titulo['Entrada'] > 0 => 'Titulo não pode ser excluido pois foi gerado a partir de uma nota fiscal recebida.',
             (int) $titulo['Nota'] > 0 => 'Titulo não pode ser excluido pois foi gerado a partir de uma nota fiscal emitida.',
             default => null,

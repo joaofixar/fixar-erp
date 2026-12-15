@@ -132,31 +132,6 @@ final class Lancamento
         return array('ok' => true, 'chave' => $origem, 'mensagem' => 'Transferência feita.');
     }
 
-    /** fin003/grid_func-ajax.php:33: refaz o saldo corrido da T019 e o saldo da conta. */
-    public static function atualizarSaldo(Contexto $contexto, string $conta): array
-    {
-        $db = $contexto->banco;
-        if ($db === null || !$db->iniciar()) {
-            return array('ok' => false, 'geral' => self::FALHA);
-        }
-        $passos = array(
-            array('SET @fx_saldo := 0', array()),
-            array("UPDATE T019 SET T019_Saldo = (@fx_saldo := @fx_saldo + T019_Valor_Lancamento) WHERE T019_D007_Id = ? AND IFNULL(T019_Flag_Excluido, 'N') <> 'S' ORDER BY T019_Data_Lancamento, T019_Id", array($conta)),
-            array("UPDATE T019 SET T019_Saldo = 0 WHERE T019_D007_Id = ? AND T019_Flag_Excluido = 'S'", array($conta)),
-            array("UPDATE D007 SET D007_Valor_Saldo = (SELECT IFNULL(SUM(T019_Valor_Lancamento), 0) FROM T019 WHERE T019_D007_Id = ? AND IFNULL(T019_Flag_Excluido, 'N') <> 'S') WHERE D007_Id = ?", array($conta, $conta)),
-        );
-        foreach ($passos as [$sql, $valores]) {
-            if ($db->executar($sql, $valores) === false) {
-                error_log('[fx financeiro] o banco recusou: ' . $db->erro() . ' | ' . $sql);
-                return self::desfazer($db);
-            }
-        }
-        if (!$db->confirmar()) {
-            return self::desfazer($db);
-        }
-        return array('ok' => true, 'chave' => $conta, 'mensagem' => 'Saldo atualizado.');
-    }
-
     private static function inserir(Conexao $db, string $conta, int $empresa, string $data, string $descricao, string $valor, string $flag, string $plano, string $observacao): bool
     {
         $ok = $db->executar(

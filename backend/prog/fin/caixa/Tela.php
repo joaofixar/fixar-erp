@@ -62,7 +62,9 @@ final class Tela extends Base
         if ($acaoId === null || Contas::conta($contexto, $acaoId) === null) {
             return array();
         }
-        return array(Comandos::lancar($contexto), Comandos::transferir($contexto, $acaoId), Comandos::atualizarSaldo());
+        // Sem Atualizar saldo (fin003): refazer o saldo pela soma da T019 zeraria as contas da
+        // produção, cuja T019 não tem o histórico; o saldo da D007 segue pelos gatilhos.
+        return array(Comandos::lancar($contexto), Comandos::transferir($contexto, $acaoId));
     }
 
     public function comando(string $nome, Contexto $contexto, array $dados): ?array

@@ -24,7 +24,6 @@ const Conta = z.object({
   agencia: z.string(),
   numero: z.string(),
   saldo: z.string(),
-  saldoDivergente: z.string(),
   de: z.string(),
   ate: z.string(),
   saldoAnterior: z.string(),
@@ -180,13 +179,6 @@ export default function JanelaDaConta({
               </label>
             </div>
           </div>
-          {conta.saldoDivergente ? (
-            <Aviso tom="atencao">
-              {"A soma dos lançamentos dá " +
-                conta.saldoDivergente +
-                ", diferente do saldo guardado. Use Atualizar saldo para acertar."}
-            </Aviso>
-          ) : null}
           <div className="tw:grid tw:grid-cols-4 tw:gap-4 tw:rounded-md tw:border tw:border-line tw:p-3">
             <Numero rotulo="Saldo anterior" valor={conta.saldoAnterior} />
             <Numero rotulo="Entradas" valor={conta.entradas} tom="entrada" />
