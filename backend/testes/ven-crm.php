@@ -794,7 +794,7 @@ exigir(!str_contains($sql, 'T005_Flag_ACP') && !str_contains($sql, 'T005_Flag_St
 
 $banco = (new BancoFalso())->quando('FROM T005', array(array_merge($pedidoPendente, array('T005_Flag_Status' => '2', 'T005_Nome_Status' => 'Faturado'))));
 [, $recusa] = $gravar(array('tipo' => 'pedido', 'chave' => '9', 'observacao' => 'Nova', 'frete' => '0'), $banco);
-exigir(($recusa['geral'] ?? '') === 'Este pedido já foi faturado ou está cancelado.' && $banco->passos === array(), 'pedido fora de pendente recusa gravar: ' . json_encode($recusa));
+exigir(($recusa['geral'] ?? '') === 'Este pedido já foi liberado para a expedição ou está cancelado.' && $banco->passos === array(), 'pedido fora de pendente recusa gravar: ' . json_encode($recusa));
 
 $banco = (new BancoFalso())
     ->quando('retornaCFOP', $regraCfop)
@@ -835,10 +835,10 @@ exigir(($apagou['ok'] ?? false) === true && str_contains($sql, 'DELETE FROM T006
 
 $banco = (new BancoFalso())->quando('FROM T005', array(array_merge($pedidoPendente, array('T005_Flag_Status' => '2', 'T005_Nome_Status' => 'Faturado'))));
 [, $recusa] = $item(array('tipo' => 'pedido', 'acao' => 'incluir', 'chave' => '9', 'produto' => '15', 'quantidade' => '1', 'preco' => '9'), $banco);
-exigir(($recusa['geral'] ?? '') === 'Este pedido já foi faturado ou está cancelado.' && $banco->passos === array(), 'pedido fora de pendente recusa incluir: ' . json_encode($recusa));
+exigir(($recusa['geral'] ?? '') === 'Este pedido já foi liberado para a expedição ou está cancelado.' && $banco->passos === array(), 'pedido fora de pendente recusa incluir: ' . json_encode($recusa));
 $banco = (new BancoFalso())->quando('FROM T005', array(array_merge($pedidoPendente, array('T005_Flag_Status' => '2', 'T005_Nome_Status' => 'Faturado'))));
 [, $recusa] = $parcela(array('tipo' => 'pedido', 'chave' => '9', 'numero' => '1', 'valor' => '1'), $banco);
-exigir(($recusa['geral'] ?? '') === 'Este pedido já foi faturado ou está cancelado.' && $banco->passos === array(), 'pedido fora de pendente recusa a parcela: ' . json_encode($recusa));
+exigir(($recusa['geral'] ?? '') === 'Este pedido já foi liberado para a expedição ou está cancelado.' && $banco->passos === array(), 'pedido fora de pendente recusa a parcela: ' . json_encode($recusa));
 
 $banco = (new BancoFalso())->quando('FROM D024', array(
     array('D024_Id' => '8', 'D024_C004_Id' => '3', 'D024_Nome_Fantasia' => 'ACME', 'D024_Flag_Cliente' => 'S', 'D024_Flag_Ativo' => 'S'),

@@ -38,6 +38,12 @@ final class Tela extends Base
         return 'Pedido';
     }
 
+    /** É uma fila: o pedido chega pelo Liberar para Expedição. */
+    public function inclui(): bool
+    {
+        return false;
+    }
+
     public function tituloEditar(): string
     {
         return 'Pedido';

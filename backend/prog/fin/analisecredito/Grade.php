@@ -50,8 +50,10 @@ final class Grade implements Parte
             // grid_func-callback.php calculaSaldoLimite: limite − (vencido + a vencer + outros + este pedido).
             ->coluna('IFNULL(D024_Valor_Limite, 0) - (' . self::VENCIDO . ' + ' . self::VENCER . ' + ' . self::OUTROS . ' + T005_Valor_Total) as Saldo', 'Saldo do limite', array('tipo' => 'numero', 'colunaCasasDecimais' => 2, 'estreita' => true))
             // FIN007::formaPagamento: vencimento (ou prazo), valor e portador de cada parcela.
-            ->coluna("(SELECT GROUP_CONCAT(CONCAT(IFNULL(DATE_FORMAT(T090_Data_Vencimento, '%d/%m/%Y'), CONCAT(T090_Prazos_Dias, ' dias')), ' - ',"
-                . " FORMAT(T090_Valor_Parcela, 2, 'de_DE'), ' - ', IFNULL(D027_Portador, '')) ORDER BY T090_Prazos_Dias SEPARATOR ' | ')"
+            // Cada pedaço convertido: a D027 é latin1 e o FORMAT/DATE_FORMAT vêm na collation da
+            // conexão, e o CONCAT recusa a mistura (Illegal mix of collations) na produção.
+            ->coluna("(SELECT GROUP_CONCAT(CONCAT(CONVERT(IFNULL(DATE_FORMAT(T090_Data_Vencimento, '%d/%m/%Y'), CONCAT(T090_Prazos_Dias, ' dias')) USING utf8mb4), ' - ',"
+                . " CONVERT(FORMAT(T090_Valor_Parcela, 2, 'de_DE') USING utf8mb4), ' - ', CONVERT(IFNULL(D027_Portador, '') USING utf8mb4)) ORDER BY T090_Prazos_Dias SEPARATOR ' | ')"
                 . ' FROM T090 LEFT JOIN D027 ON D027_Id = T090_D027_Id WHERE T090_T005_Id = T005_Id) as Pagamento', 'Forma de pagamento')
             // O legado grava o motivo com HTML (VEN002.php:6996): a lista mostra só o texto.
             ->coluna("TRIM(REGEXP_REPLACE(T005_Motivo_Pedido_Liberacao, '<[^>]*>', ' ')) as Motivo", 'Motivo')

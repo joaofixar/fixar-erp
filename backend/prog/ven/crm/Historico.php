@@ -12,6 +12,8 @@ use Fx\Framework\Contexto;
  */
 final class Historico
 {
+    private const IMPRESSAO = 'Enviou para impressão';
+
     /**
      * Mais recente primeiro (ORDER BY T178_Id DESC).
      *
@@ -116,12 +118,15 @@ final class Historico
         if ($linhas === false) {
             return null;
         }
-        return array_map(static fn (array $linha): array => array(
+        $eventos = array_map(static fn (array $linha): array => array(
             'quando' => (string) ($linha['quando'] ?? ''),
             'quem' => (string) ($linha['quem'] ?? ''),
             'texto' => self::resumo(self::semHtml((string) ($linha['texto'] ?? ''))),
             'usuario' => (int) ($linha['usuario'] ?? 0),
         ), $linhas);
+        // O faturar do legado grava "Enviou para impressão", etapa que a tela nova não tem: o
+        // pedido segue direto para a separação, que tem a sua própria linha.
+        return array_values(array_filter($eventos, static fn (array $evento): bool => $evento['texto'] !== self::IMPRESSAO));
     }
 
     /**
