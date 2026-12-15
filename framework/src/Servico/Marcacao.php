@@ -75,10 +75,14 @@ final class Marcacao
             $sql = 'UPDATE ' . $tabela . ' SET ' . $marcacao['coluna'] . ' = ? WHERE ' . $id . ' = ?';
             $registro = (string) ($antes[$id] ?? '');
             $feito = $banco->executar($sql, array($valor, $registro));
+            $depois = $antes;
+            $depois[$marcacao['coluna']] = $valor;
         } else {
             $colunas = array_merge(array($marcacao['linha'], $marcacao['pai']), $marcacao['copias'], array($marcacao['coluna']));
             $sql = 'INSERT INTO ' . $tabela . ' (' . implode(', ', $colunas) . ') VALUES (' . implode(', ', array_fill(0, count($colunas), '?')) . ')';
-            $feito = $banco->executar($sql, array_merge(array($linha, $pai), array_fill(0, count($marcacao['copias']), $pai), array($valor)));
+            $valores = array_merge(array($linha, $pai), array_fill(0, count($marcacao['copias']), $pai), array($valor));
+            $feito = $banco->executar($sql, $valores);
+            $depois = array_combine($colunas, $valores);
             $registro = (string) $feito;
         }
         if ($feito === false || !$banco->confirmar()) {
@@ -86,9 +90,6 @@ final class Marcacao
             return array('status' => 200, 'dados' => array('ok' => false, 'erro' => self::FALHA_BANCO));
         }
         // A T162 é MyISAM e fica fora da transação, como na ficha.
-        $depois = is_array($antes)
-            ? array($marcacao['coluna'] => $valor)
-            : array_combine($colunas, array_merge(array($linha, $pai), array_fill(0, count($marcacao['copias']), $pai), array($valor)));
         $auditoria = Auditoria::sql(is_array($antes) ? 'U' : 'I', $tabela, $registro, Auditoria::alterados($antes ?? array(), $depois), $sql, $contexto->usuario, $contexto->ip);
         if ($auditoria !== '') {
             $banco->executar($auditoria);
