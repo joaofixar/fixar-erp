@@ -127,7 +127,9 @@ export function medirArea(): void {
   window.oneWindow = false;
   window.desktopLeft = Math.round(rect.left);
   window.desktopRight = 0;
-  window.desktopDown = 0;
+  // O que fica embaixo da área (a barra de status e o painel inferior da bancada). O resize do
+  // sistema.js mede a janela cheia pela altura da página menos o de cima e o de baixo.
+  window.desktopDown = Math.max(0, Math.round(window.innerHeight - rect.bottom));
   window.desktopUp = Math.round(rect.top);
   window.desktopUpFull = window.desktopUp;
   window.desktopWidth = Math.round(rect.right);
@@ -140,6 +142,21 @@ export function medirArea(): void {
   desktop.style.width = rect.width + "px";
   desktop.style.height = rect.height + "px";
   desktop.style.margin = "0";
+}
+
+/**
+ * A janela de módulo do Hardness (noBorder) ocupa a altura da página menos o topo, no resize
+ * do sistema.js (calc(100% - desktopUp)). Na bancada há a barra de status embaixo da área:
+ * sem este acerto a janela passaria por cima dela. Roda depois do resize do sistema.js.
+ */
+function encaixarJanelasCheias(): void {
+  const embaixo = Number(window.desktopDown) || 0;
+  if (!embaixo || !window.jQuery) return;
+  const extraVertical = (window as unknown as { getExtraVerticalSpace?: (janela: JQuery) => number }).getExtraVerticalSpace;
+  for (const janela of document.querySelectorAll<HTMLElement>(".ui-dialog.noBorder")) {
+    const extra = typeof extraVertical === "function" ? Number(extraVertical(jq()(janela))) || 0 : 0;
+    janela.style.height = "calc(100% - " + window.desktopUp + "px - " + embaixo + "px - " + extra + "px)";
+  }
 }
 
 /** Os conteúdos dos diálogos da raiz, do mais novo ao mais antigo. */
@@ -790,6 +807,7 @@ export function ligarLegado(): void {
   // dele e devolve só a aba visível.
   window.addEventListener("resize", () => {
     medirArea();
+    encaixarJanelasCheias();
     fecharPops();
     aplicarMiolo();
   });

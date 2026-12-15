@@ -39913,7 +39913,7 @@
     window.oneWindow = false;
     window.desktopLeft = Math.round(rect.left);
     window.desktopRight = 0;
-    window.desktopDown = 0;
+    window.desktopDown = Math.max(0, Math.round(window.innerHeight - rect.bottom));
     window.desktopUp = Math.round(rect.top);
     window.desktopUpFull = window.desktopUp;
     window.desktopWidth = Math.round(rect.right);
@@ -39926,6 +39926,15 @@
     desktop3.style.width = rect.width + "px";
     desktop3.style.height = rect.height + "px";
     desktop3.style.margin = "0";
+  }
+  function encaixarJanelasCheias() {
+    const embaixo = Number(window.desktopDown) || 0;
+    if (!embaixo || !window.jQuery) return;
+    const extraVertical = window.getExtraVerticalSpace;
+    for (const janela of document.querySelectorAll(".ui-dialog.noBorder")) {
+      const extra = typeof extraVertical === "function" ? Number(extraVertical(jq()(janela))) || 0 : 0;
+      janela.style.height = "calc(100% - " + window.desktopUp + "px - " + embaixo + "px - " + extra + "px)";
+    }
   }
   function conteudosDaRaiz(raiz) {
     const lista = [];
@@ -40432,6 +40441,7 @@
     medirArea();
     window.addEventListener("resize", () => {
       medirArea();
+      encaixarJanelasCheias();
       fecharPops();
       aplicarMiolo();
     });
