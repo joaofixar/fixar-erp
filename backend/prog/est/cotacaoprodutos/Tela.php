@@ -29,6 +29,12 @@ final class Tela extends Base
         return 'Produto da cotação';
     }
 
+    /** A aba Agregados da edição do produto (tab.php:139). */
+    public function filhas(): array
+    {
+        return array('agregados' => array('rotulo' => 'Agregados', 'tela' => 'est/cotacaoagregados', 'coluna' => 'T202_T219_Id', 'edicao' => 'aoLado'));
+    }
+
     public function exclui(): bool
     {
         return true;

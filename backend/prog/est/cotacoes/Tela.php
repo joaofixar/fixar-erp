@@ -31,7 +31,7 @@ final class Tela extends Base
         return 'Cotação de compra';
     }
 
-    /** A cotação abre em ficha, com os produtos ao lado (est015ContentEditarOrcamento, content.php:640-660). */
+    /** A cotação abre em ficha, com os produtos ao lado (est015TabEditarOrcamento, tab.php:67-105). */
     public function edicao(): string
     {
         return 'ficha';
@@ -39,12 +39,13 @@ final class Tela extends Base
 
     public function filhas(): array
     {
-        return array('produtos' => array(
-            'rotulo' => 'Produtos',
-            'tela' => 'est/cotacaoprodutos',
-            'coluna' => 'T219_T218_Id',
-            'edicao' => 'aoLado',
-        ));
+        return array(
+            'produtos' => array('rotulo' => 'Produtos', 'tela' => 'est/cotacaoprodutos', 'coluna' => 'T219_T218_Id', 'edicao' => 'aoLado'),
+            // est015contentServicos e est015contentTrocas (content.php:712-750). No legado as abas estão
+            // comentadas (tab.php:95-96); entram aqui por decisão do ticket 17.
+            'servicos' => array('rotulo' => 'Serviços', 'tela' => 'est/cotacaoservicos', 'coluna' => 'T223_T218_Id', 'edicao' => 'aoLado'),
+            'trocas' => array('rotulo' => 'Trocas', 'tela' => 'est/cotacaotrocas', 'coluna' => 'T222_T218_Id', 'edicao' => 'aoLado'),
+        );
     }
 
     public function abasDaLista(): array

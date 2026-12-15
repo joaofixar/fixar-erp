@@ -115,6 +115,15 @@ final class Filha extends Base
         return $this->tela->exclui();
     }
 
+    /**
+     * As listas do registro filho (os agregados do item da cotação): respondem em
+     * {rota desta filha}filha/{nome}/{chave}/, e a chave tem de ser deste pai (RegrasDaFilha).
+     */
+    public function filhas(): array
+    {
+        return $this->tela->filhas();
+    }
+
     public function regras(): Regras
     {
         return new RegrasDaFilha($this->tela->regras(), $this->tela, $this->coluna, $this->idPai);
