@@ -2398,11 +2398,15 @@ export default function JanelaDoCrm({
     { tipo: aba === "pedidos" ? "pedido" : "orcamento", id: chave },
   ]);
 
+  // O documento que já está na pilha não abre de novo: as janelas acima dele fecham e ele volta
+  // à frente. Sem isso, orçamento → pedido → orçamento → pedido empilhava janelas sem fim.
   function abrir(tipo: Tipo, id: string) {
     setPilha((atual) => {
-      const topo = atual[atual.length - 1];
-      return topo?.tipo === tipo && topo.id === id
-        ? atual
+      const aberto = atual.findIndex(
+        (item) => item.tipo === tipo && item.id === id,
+      );
+      return aberto >= 0
+        ? atual.slice(0, aberto + 1)
         : [...atual, { tipo, id }];
     });
   }
