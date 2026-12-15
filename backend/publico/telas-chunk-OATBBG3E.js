@@ -344,12 +344,21 @@ var {
   celula: "td"
 });
 var TONS_DA_ETIQUETA = {
-  sucesso: { fundo: "tw:bg-success-soft tw:text-success", ponto: "tw:bg-success" },
+  sucesso: {
+    fundo: "tw:bg-success-soft tw:text-success",
+    ponto: "tw:bg-success"
+  },
   perigo: { fundo: "tw:bg-danger-soft tw:text-danger", ponto: "tw:bg-danger" },
-  atencao: { fundo: "tw:bg-atencao/12 tw:text-atencao", ponto: "tw:bg-atencao" },
+  atencao: {
+    fundo: "tw:bg-atencao/12 tw:text-atencao",
+    ponto: "tw:bg-atencao"
+  },
   info: { fundo: "tw:bg-accent-soft tw:text-accent", ponto: "tw:bg-accent" },
   neutro: { fundo: "tw:bg-hover tw:text-ink", ponto: "tw:bg-muted" },
-  apagado: { fundo: "tw:bg-hover tw:text-muted tw:line-through", ponto: "tw:bg-line-strong" }
+  apagado: {
+    fundo: "tw:bg-hover tw:text-muted tw:line-through",
+    ponto: "tw:bg-line-strong"
+  }
 };
 function pontoDoTom(tom) {
   return TONS_DA_ETIQUETA[tom].ponto;
@@ -370,10 +379,17 @@ function dataVencida(texto, hoje = /* @__PURE__ */ new Date()) {
   const [ano, mes, dia] = br ? [br[3], br[2], br[1]] : iso ? [iso[1], iso[2], iso[3]] : [];
   if (!ano || !mes || !dia) return false;
   const data = new Date(Number(ano), Number(mes) - 1, Number(dia));
-  const inicioDeHoje = new Date(hoje.getFullYear(), hoje.getMonth(), hoje.getDate());
+  const inicioDeHoje = new Date(
+    hoje.getFullYear(),
+    hoje.getMonth(),
+    hoje.getDate()
+  );
   return data.getTime() < inicioDeHoje.getTime();
 }
-function ComNumerosEmLink({ texto, aoAbrir }) {
+function ComNumerosEmLink({
+  texto,
+  aoAbrir
+}) {
   const itens = texto.split(", ");
   return /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(import_jsx_runtime2.Fragment, { children: itens.map((item, indice) => {
     const achado = /^(\d+)(.*)$/s.exec(item);
@@ -398,12 +414,30 @@ function ComNumerosEmLink({ texto, aoAbrir }) {
     ] }, indice);
   }) });
 }
-function EtiquetaDeStatus({ tom, children }) {
+function EtiquetaDeStatus({
+  tom,
+  children
+}) {
   const cores = TONS_DA_ETIQUETA[tom];
-  return /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("span", { className: cx("tw:inline-flex tw:items-center tw:gap-1.5 tw:rounded-full tw:px-2 tw:py-px tw:font-medium tw:whitespace-nowrap", cores.fundo), children: [
-    /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { "aria-hidden": true, className: cx("tw:size-1.5 tw:shrink-0 tw:rounded-full", cores.ponto) }),
-    children
-  ] });
+  return /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)(
+    "span",
+    {
+      className: cx(
+        "tw:inline-flex tw:items-center tw:gap-1.5 tw:rounded-full tw:px-2 tw:py-px tw:font-medium tw:whitespace-nowrap",
+        cores.fundo
+      ),
+      children: [
+        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
+          "span",
+          {
+            "aria-hidden": true,
+            className: cx("tw:size-1.5 tw:shrink-0 tw:rounded-full", cores.ponto)
+          }
+        ),
+        children
+      ]
+    }
+  );
 }
 var ALINHAR = {
   esquerda: "tw:text-left",
@@ -441,7 +475,9 @@ var PASSO_DA_LARGURA = 16;
 var MOTIVO_ULTIMA = "A grade precisa de ao menos uma coluna visível.";
 var MOTIVO_MINIMO = "A coluna já está no tamanho do rótulo e dos ícones.";
 function quedaNoPonto(rolagem, id, x) {
-  const caixas = [...rolagem.querySelectorAll("[data-fx-coluna]")].flatMap((th) => {
+  const caixas = [
+    ...rolagem.querySelectorAll("[data-fx-coluna]")
+  ].flatMap((th) => {
     if (th.hasAttribute("data-fx-congelada")) return [];
     const coluna = th.dataset.fxColuna;
     return coluna ? [{ id: coluna, caixa: th.getBoundingClientRect() }] : [];
@@ -461,7 +497,14 @@ function quedaNoPonto(rolagem, id, x) {
   const topo = primeira.caixa.top;
   return {
     indice,
-    marca: { left: referencia, top: topo, height: Math.max(rolagem.getBoundingClientRect().bottom - topo, primeira.caixa.height) }
+    marca: {
+      left: referencia,
+      top: topo,
+      height: Math.max(
+        rolagem.getBoundingClientRect().bottom - topo,
+        primeira.caixa.height
+      )
+    }
   };
 }
 var MOTIVO_ESQUERDA = "Esta é a primeira coluna.";
@@ -488,9 +531,14 @@ function minimoDoCabecalho(th) {
   const borda = parseFloat(estilo.borderLeftWidth) + parseFloat(estilo.borderRightWidth);
   const miolo = rotulo.parentElement;
   const intervalo = miolo ? parseFloat(getComputedStyle(miolo).columnGap) : 0;
-  return Math.ceil(texto + icones.getBoundingClientRect().width + padding + borda + (Number.isNaN(intervalo) ? 0 : intervalo));
+  return Math.ceil(
+    texto + icones.getBoundingClientRect().width + padding + borda + (Number.isNaN(intervalo) ? 0 : intervalo)
+  );
 }
-function BordaDaColuna({ aoMudar, aoSoltar }) {
+function BordaDaColuna({
+  aoMudar,
+  aoSoltar
+}) {
   const arrastou = React.useRef(false);
   const inicio = React.useRef(null);
   const largura = React.useRef(0);
@@ -515,11 +563,15 @@ function BordaDaColuna({ aoMudar, aoSoltar }) {
       onPointerMove: (evento) => {
         const ponto = inicio.current;
         if (!ponto) return;
-        if (!arrastou.current && Math.abs(evento.clientX - ponto.x) < PASSO_DO_ARRASTE) return;
+        if (!arrastou.current && Math.abs(evento.clientX - ponto.x) < PASSO_DO_ARRASTE)
+          return;
         arrastou.current = true;
         const th = evento.currentTarget.closest("th");
         const minimo = th ? minimoDoCabecalho(th) : 1;
-        const proxima = Math.max(minimo, Math.round(evento.clientX - ponto.esquerda));
+        const proxima = Math.max(
+          minimo,
+          Math.round(evento.clientX - ponto.esquerda)
+        );
         largura.current = proxima;
         aoMudar(proxima);
       },
@@ -538,11 +590,21 @@ function BordaDaColuna({ aoMudar, aoSoltar }) {
         aoSoltar(null);
       },
       className: "tw:absolute tw:inset-y-0 tw:right-0 tw:z-2 tw:w-2 tw:cursor-col-resize tw:touch-none",
-      children: /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { "aria-hidden": "true", className: "tw:absolute tw:inset-y-0 tw:right-0 tw:w-px tw:bg-line" })
+      children: /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
+        "span",
+        {
+          "aria-hidden": "true",
+          className: "tw:absolute tw:inset-y-0 tw:right-0 tw:w-px tw:bg-line"
+        }
+      )
     }
   );
 }
-function ItemDoMenu({ rotulo, motivo, aoAtivar }) {
+function ItemDoMenu({
+  rotulo,
+  motivo,
+  aoAtivar
+}) {
   return /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)(
     "button",
     {
@@ -556,7 +618,9 @@ function ItemDoMenu({ rotulo, motivo, aoAtivar }) {
       },
       className: cx(
         "tw:flex tw:w-full tw:flex-col tw:justify-center tw:rounded-sm tw:px-2 tw:text-left tw:whitespace-nowrap tw:text-ink tw:outline-none",
-        "tw:hover:bg-accent-soft tw:focus-visible:bg-accent-soft tw:aria-disabled:opacity-55",
+        "tw:hover:bg-accent-soft tw:focus-visible:bg-accent-soft",
+        // Indisponível: o rótulo apagado e o motivo legível, sem realce ao passar.
+        "tw:aria-disabled:text-muted tw:aria-disabled:hover:bg-transparent",
         motivo ? "tw:min-h-campo tw:py-1" : "tw:h-campo"
       ),
       children: [
@@ -585,7 +649,8 @@ function CaixaDaColuna({
           if (motivo) evento.preventDefault();
         },
         onKeyDown: (evento) => {
-          if (motivo && (evento.key === " " || evento.key === "Enter")) evento.preventDefault();
+          if (motivo && (evento.key === " " || evento.key === "Enter"))
+            evento.preventDefault();
         },
         onChange: () => {
           if (!motivo) aoAlternar(coluna.id, !coluna.visivel);
@@ -599,7 +664,10 @@ function CaixaDaColuna({
     ] })
   ] });
 }
-function TituloDaColuna({ coluna, arraste }) {
+function TituloDaColuna({
+  coluna,
+  arraste
+}) {
   const acoes = coluna.acoes;
   const raiz = React.useRef(null);
   const menu = React.useRef(null);
@@ -638,9 +706,16 @@ function TituloDaColuna({ coluna, arraste }) {
     if (!modo || !painel.current) return;
     const caixa = painel.current.getBoundingClientRect();
     const margem = 8;
-    if (caixa.left < margem - 1) setLugar((antes) => ({ ...antes, left: antes.left + margem - caixa.left }));
+    if (caixa.left < margem - 1)
+      setLugar((antes) => ({
+        ...antes,
+        left: antes.left + margem - caixa.left
+      }));
     else if (caixa.right > window.innerWidth - margem + 1) {
-      setLugar((antes) => ({ ...antes, left: antes.left - (caixa.right - (window.innerWidth - margem)) }));
+      setLugar((antes) => ({
+        ...antes,
+        left: antes.left - (caixa.right - (window.innerWidth - margem))
+      }));
     }
   }, [modo, lugar.left, lugar.top]);
   React.useEffect(() => {
@@ -655,7 +730,8 @@ function TituloDaColuna({ coluna, arraste }) {
         fechar();
         return;
       }
-      if (evento.key !== "ArrowDown" && evento.key !== "ArrowUp" && evento.key !== "Home" && evento.key !== "End") return;
+      if (evento.key !== "ArrowDown" && evento.key !== "ArrowUp" && evento.key !== "Home" && evento.key !== "End")
+        return;
       evento.preventDefault();
       evento.stopPropagation();
       const itens2 = [...painel.current.querySelectorAll(seletor)];
@@ -669,7 +745,8 @@ function TituloDaColuna({ coluna, arraste }) {
     }
     function fora(evento) {
       const alvo = evento.target;
-      if (!painel.current?.contains(alvo) && !menu.current?.contains(alvo)) fechar(false);
+      if (!painel.current?.contains(alvo) && !menu.current?.contains(alvo))
+        fechar(false);
     }
     document.addEventListener("keydown", teclado, true);
     document.addEventListener("mousedown", fora);
@@ -695,126 +772,188 @@ function TituloDaColuna({ coluna, arraste }) {
     coluna.congelada ? { rotulo: "Descongelar", aoAtivar: acoes.aoDescongelar } : { rotulo: "Congelar", aoAtivar: acoes.aoCongelar }
   );
   itens.push(
-    acoes.podeMoverEsquerda && !coluna.congelada ? { rotulo: "Mover para a esquerda", aoAtivar: () => acoes.aoMover("esquerda") } : { rotulo: "Mover para a esquerda", motivo: coluna.congelada ? MOTIVO_CONGELADA : MOTIVO_ESQUERDA, aoAtivar: () => {
-    } }
+    acoes.podeMoverEsquerda && !coluna.congelada ? {
+      rotulo: "Mover para a esquerda",
+      aoAtivar: () => acoes.aoMover("esquerda")
+    } : {
+      rotulo: "Mover para a esquerda",
+      motivo: coluna.congelada ? MOTIVO_CONGELADA : MOTIVO_ESQUERDA,
+      aoAtivar: () => {
+      }
+    }
   );
   itens.push(
-    acoes.podeMoverDireita && !coluna.congelada ? { rotulo: "Mover para a direita", aoAtivar: () => acoes.aoMover("direita") } : { rotulo: "Mover para a direita", motivo: coluna.congelada ? MOTIVO_CONGELADA : MOTIVO_DIREITA, aoAtivar: () => {
-    } }
-  );
-  itens.push({ rotulo: "Colunas", fecha: false, aoAtivar: () => setModo("colunas") });
-  itens.push({ rotulo: "Restaurar", aoAtivar: acoes.aoRestaurar });
-  return /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { ref: raiz, className: "tw:flex tw:w-full tw:min-w-0 tw:items-center tw:gap-1", children: [
-    /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
-      "button",
-      {
-        type: "button",
-        "data-fx-rotulo": "",
-        onClick: () => {
-          if (arrastou.current) {
-            arrastou.current = false;
-            return;
-          }
-          if (acoes.ordenavel) acoes.aoOrdenar();
-        },
-        onPointerDown: (evento) => {
-          if (evento.button !== 0) return;
-          inicio.current = { x: evento.clientX, y: evento.clientY };
-          arrastou.current = false;
-          evento.currentTarget.setPointerCapture(evento.pointerId);
-        },
-        onPointerMove: (evento) => {
-          const ponto = inicio.current;
-          if (!ponto) return;
-          if (!arrastou.current && Math.hypot(evento.clientX - ponto.x, evento.clientY - ponto.y) < PASSO_DO_ARRASTE) return;
-          arrastou.current = true;
-          arraste?.aoMover(coluna.id, evento.clientX);
-        },
-        onPointerUp: (evento) => {
-          if (!inicio.current) return;
-          inicio.current = null;
-          if (arrastou.current) arraste?.aoSoltar(coluna.id);
-          if (evento.currentTarget.hasPointerCapture(evento.pointerId)) evento.currentTarget.releasePointerCapture(evento.pointerId);
-        },
-        onPointerCancel: () => {
-          const foi = arrastou.current;
-          inicio.current = null;
-          arrastou.current = false;
-          if (foi) arraste?.aoCancelar();
-        },
-        onKeyDown: (evento) => {
-          if (evento.key === "ArrowDown") {
-            evento.preventDefault();
-            abrirMenu();
-          }
-        },
-        className: cx(
-          "tw:min-w-0 tw:flex-1 tw:truncate tw:rounded-sm tw:font-semibold tw:outline-none tw:focus-visible:shadow-foco",
-          alinhamento === "direita" && "tw:text-right",
-          alinhamento === "centro" && "tw:text-center",
-          alinhamento === "esquerda" && "tw:text-left"
-        ),
-        children: coluna.rotulo
+    acoes.podeMoverDireita && !coluna.congelada ? {
+      rotulo: "Mover para a direita",
+      aoAtivar: () => acoes.aoMover("direita")
+    } : {
+      rotulo: "Mover para a direita",
+      motivo: coluna.congelada ? MOTIVO_CONGELADA : MOTIVO_DIREITA,
+      aoAtivar: () => {
       }
-    ),
-    /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("span", { "data-fx-icones": "", className: "tw:flex tw:shrink-0 tw:items-center tw:gap-0.5", children: [
-      acoes.ordenada === "asc" && /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Icone, { nome: "crescente", rotulo: "Ordem crescente", className: "tw:text-muted" }),
-      acoes.ordenada === "desc" && /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Icone, { nome: "decrescente", rotulo: "Ordem decrescente", className: "tw:text-muted" }),
-      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
-        "button",
-        {
-          ref: menu,
-          type: "button",
-          tabIndex: -1,
-          "aria-label": "Ações",
-          "aria-haspopup": "menu",
-          "aria-expanded": modo !== null,
-          onClick: () => modo ? fechar(false) : abrirMenu(),
-          className: "tw:grid tw:place-items-center tw:rounded-sm tw:p-0.5 tw:text-muted tw:outline-none tw:hover:bg-hover tw:hover:text-ink tw:focus-visible:shadow-foco",
-          children: /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Icone, { nome: "seta" })
-        }
-      )
-    ] }),
-    modo && // A janela do shell começa em z-index 9999. O menu nasce no body, por cima dela.
-    (0, import_react_dom.createPortal)(
-      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
-        "div",
-        {
-          ref: painel,
-          role: modo === "menu" ? "menu" : "group",
-          "aria-label": modo === "menu" ? "Ações da coluna " + coluna.rotulo : "Colunas",
-          style: { top: lugar.top, left: lugar.left },
-          className: "tw:fixed tw:z-100000 tw:max-h-[70vh] tw:w-max tw:min-w-44 tw:overflow-auto tw:rounded-md tw:border tw:border-line tw:bg-paper tw:p-1 tw:text-left tw:text-passo tw:font-normal tw:text-ink tw:shadow-flutuante",
-          children: modo === "menu" ? itens.map((item) => /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
-            ItemDoMenu,
-            {
-              rotulo: item.rotulo,
-              motivo: item.motivo,
-              aoAtivar: () => {
-                item.aoAtivar();
-                if (item.fecha !== false) fechar();
+    }
+  );
+  itens.push({
+    rotulo: "Colunas",
+    fecha: false,
+    aoAtivar: () => setModo("colunas")
+  });
+  itens.push({ rotulo: "Restaurar", aoAtivar: acoes.aoRestaurar });
+  return /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)(
+    "div",
+    {
+      ref: raiz,
+      className: "tw:flex tw:w-full tw:min-w-0 tw:items-center tw:gap-1",
+      children: [
+        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
+          "button",
+          {
+            type: "button",
+            "data-fx-rotulo": "",
+            onClick: () => {
+              if (arrastou.current) {
+                arrastou.current = false;
+                return;
+              }
+              if (acoes.ordenavel) acoes.aoOrdenar();
+            },
+            onPointerDown: (evento) => {
+              if (evento.button !== 0) return;
+              inicio.current = { x: evento.clientX, y: evento.clientY };
+              arrastou.current = false;
+              evento.currentTarget.setPointerCapture(evento.pointerId);
+            },
+            onPointerMove: (evento) => {
+              const ponto = inicio.current;
+              if (!ponto) return;
+              if (!arrastou.current && Math.hypot(evento.clientX - ponto.x, evento.clientY - ponto.y) < PASSO_DO_ARRASTE)
+                return;
+              arrastou.current = true;
+              arraste?.aoMover(coluna.id, evento.clientX);
+            },
+            onPointerUp: (evento) => {
+              if (!inicio.current) return;
+              inicio.current = null;
+              if (arrastou.current) arraste?.aoSoltar(coluna.id);
+              if (evento.currentTarget.hasPointerCapture(evento.pointerId))
+                evento.currentTarget.releasePointerCapture(evento.pointerId);
+            },
+            onPointerCancel: () => {
+              const foi = arrastou.current;
+              inicio.current = null;
+              arrastou.current = false;
+              if (foi) arraste?.aoCancelar();
+            },
+            onKeyDown: (evento) => {
+              if (evento.key === "ArrowDown") {
+                evento.preventDefault();
+                abrirMenu();
               }
             },
-            item.rotulo
-          )) : acoes.colunas.map((item) => /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
-            CaixaDaColuna,
+            className: cx(
+              "tw:min-w-0 tw:flex-1 tw:truncate tw:rounded-sm tw:font-semibold tw:outline-none tw:focus-visible:shadow-foco",
+              alinhamento === "direita" && "tw:text-right",
+              alinhamento === "centro" && "tw:text-center",
+              alinhamento === "esquerda" && "tw:text-left"
+            ),
+            children: coluna.rotulo
+          }
+        ),
+        /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)(
+          "span",
+          {
+            "data-fx-icones": "",
+            className: "tw:flex tw:shrink-0 tw:items-center tw:gap-0.5",
+            children: [
+              acoes.ordenada === "asc" && /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
+                Icone,
+                {
+                  nome: "crescente",
+                  rotulo: "Ordem crescente",
+                  className: "tw:text-muted"
+                }
+              ),
+              acoes.ordenada === "desc" && /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
+                Icone,
+                {
+                  nome: "decrescente",
+                  rotulo: "Ordem decrescente",
+                  className: "tw:text-muted"
+                }
+              ),
+              /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
+                "button",
+                {
+                  ref: menu,
+                  type: "button",
+                  tabIndex: -1,
+                  "aria-label": "Ações",
+                  "aria-haspopup": "menu",
+                  "aria-expanded": modo !== null,
+                  onClick: () => modo ? fechar(false) : abrirMenu(),
+                  className: "tw:grid tw:place-items-center tw:rounded-sm tw:p-0.5 tw:text-muted tw:outline-none tw:hover:bg-hover tw:hover:text-ink tw:focus-visible:shadow-foco",
+                  children: /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Icone, { nome: "seta" })
+                }
+              )
+            ]
+          }
+        ),
+        modo && // A janela do shell começa em z-index 9999. O menu nasce no body, por cima dela.
+        (0, import_react_dom.createPortal)(
+          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
+            "div",
             {
-              coluna: item,
-              ultima: item.visivel && visiveis <= 1,
-              aoAlternar: acoes.aoAlternar
-            },
-            item.id
-          ))
-        }
-      ),
-      document.body
-    )
-  ] });
+              ref: painel,
+              "data-fx-react": "",
+              role: modo === "menu" ? "menu" : "group",
+              "aria-label": modo === "menu" ? "Ações da coluna " + coluna.rotulo : "Colunas",
+              style: { top: lugar.top, left: lugar.left },
+              className: "tw:fixed tw:z-100000 tw:max-h-[70vh] tw:w-max tw:min-w-44 tw:overflow-auto tw:rounded-md tw:border tw:border-line tw:bg-paper tw:p-1 tw:text-left tw:text-passo tw:font-normal tw:text-ink tw:shadow-flutuante",
+              children: modo === "menu" ? itens.map((item, indice) => /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)(React.Fragment, { children: [
+                (indice === 3 || indice === 6) && /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
+                  "div",
+                  {
+                    role: "separator",
+                    className: "tw:mx-1 tw:my-1 tw:h-px tw:bg-line"
+                  }
+                ),
+                /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
+                  ItemDoMenu,
+                  {
+                    rotulo: item.rotulo,
+                    motivo: item.motivo,
+                    aoAtivar: () => {
+                      item.aoAtivar();
+                      if (item.fecha !== false) fechar();
+                    }
+                  }
+                )
+              ] }, item.rotulo)) : acoes.colunas.map((item) => /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
+                CaixaDaColuna,
+                {
+                  coluna: item,
+                  ultima: item.visivel && visiveis <= 1,
+                  aoAlternar: acoes.aoAlternar
+                },
+                item.id
+              ))
+            }
+          ),
+          document.body
+        )
+      ]
+    }
+  );
 }
-function EditorDaCelula({ sair, children }) {
+function EditorDaCelula({
+  sair,
+  children
+}) {
   const caixa = React.useRef(null);
   React.useEffect(() => {
-    caixa.current?.querySelector("input, textarea, [data-slot='select-trigger']")?.focus();
+    caixa.current?.querySelector(
+      "input, textarea, [data-slot='select-trigger']"
+    )?.focus();
   }, []);
   const parar = (evento) => evento.stopPropagation();
   return /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
@@ -893,7 +1032,9 @@ function Grade({
     const px = th ? Math.round(th.getBoundingClientRect().width) : 0;
     setMarcaPx((atual) => atual === px ? atual : px);
   });
-  const sobra = colunas.some((coluna) => larguraDe(coluna) === void 0 && !coluna.estreita);
+  const sobra = colunas.some(
+    (coluna) => larguraDe(coluna) === void 0 && !coluna.estreita
+  );
   const marca = aoMarcar !== void 0;
   const temTotal = colunas.some((coluna) => coluna.total !== void 0);
   const quantas = marca ? linhas.filter((linha) => marcadas?.has(linha.chave)).length : 0;
@@ -908,7 +1049,9 @@ function Grade({
   }, [linhas]);
   React.useImperativeHandle(controle, () => ({
     focar() {
-      const celulas = rolagem.current?.querySelectorAll('[data-slot="grade-celula"]');
+      const celulas = rolagem.current?.querySelectorAll(
+        '[data-slot="grade-celula"]'
+      );
       if (!celulas?.length) return;
       const ativa = Array.from(celulas).find((celula) => celula.tabIndex === 0);
       (ativa ?? celulas[0])?.focus();
@@ -935,7 +1078,11 @@ function Grade({
               const coluna = colunas[posicao];
               const linha = linhas[indice];
               if (!coluna?.marcacao || !linha) return false;
-              if (!coluna.marcacao.pendentes.has(linha.chave)) coluna.marcacao.aoMarcar(linha.chave, linha.celulas[posicao] !== "S");
+              if (!coluna.marcacao.pendentes.has(linha.chave))
+                coluna.marcacao.aoMarcar(
+                  linha.chave,
+                  linha.celulas[posicao] !== "S"
+                );
               return true;
             },
             onMarcar: marca ? (indice) => {
@@ -946,12 +1093,17 @@ function Grade({
             onEditar: (indice, posicao) => {
               const linha = linhas[indice];
               const coluna = colunas[posicao];
-              if (linha && coluna) setEditando({ chave: linha.chave, coluna: coluna.id });
+              if (linha && coluna)
+                setEditando({ chave: linha.chave, coluna: coluna.id });
             },
             "aria-label": rotulo,
             "aria-multiselectable": marca || void 0,
             "aria-rowcount": total === void 0 ? void 0 : total + 1,
-            className: cx(temLargura && !sobra ? "tw:w-max" : "tw:w-full", "tw:text-passo", ocupada && "tw:opacity-60"),
+            className: cx(
+              temLargura && !sobra ? "tw:w-max" : "tw:w-full",
+              "tw:text-passo",
+              ocupada && "tw:opacity-60"
+            ),
             children: [
               /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("thead", { children: /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)(Linha, { id: prefixo + "titulos", "aria-rowindex": 1, children: [
                 marca && /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
@@ -968,7 +1120,10 @@ function Grade({
                         marcada: todas,
                         parcial: quantas > 0 && !todas,
                         rotulo: "Marcar as linhas da página",
-                        aoMudar: () => aoMarcar(linhas.map((linha) => linha.chave), !todas)
+                        aoMudar: () => aoMarcar(
+                          linhas.map((linha) => linha.chave),
+                          !todas
+                        )
                       }
                     )
                   }
@@ -982,7 +1137,10 @@ function Grade({
                       "data-fx-coluna": coluna.id,
                       "data-fx-congelada": coluna.congelada ? "" : void 0,
                       "aria-sort": coluna.acoes?.ordenada === "asc" ? "ascending" : coluna.acoes?.ordenada === "desc" ? "descending" : coluna.acoes?.ordenavel ? "none" : void 0,
-                      style: estiloDaColuna(px, coluna.congelada ? marcaPx : void 0),
+                      style: estiloDaColuna(
+                        px,
+                        coluna.congelada ? marcaPx : void 0
+                      ),
                       className: cx(
                         "tw:sticky tw:top-0 tw:border-b tw:border-line tw:bg-header tw:p-(--fx-cabeca) tw:font-semibold tw:whitespace-nowrap tw:text-muted",
                         temCongelada ? coluna.congelada ? "tw:z-3 tw:border-r tw:border-line" : "tw:z-2" : "tw:z-1",
@@ -992,7 +1150,13 @@ function Grade({
                         temLargura && px === void 0 && !coluna.estreita && "tw:w-full"
                       ),
                       children: [
-                        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(TituloDaColuna, { coluna, arraste: coluna.acoes && !coluna.congelada ? arraste : void 0 }),
+                        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
+                          TituloDaColuna,
+                          {
+                            coluna,
+                            arraste: coluna.acoes && !coluna.congelada ? arraste : void 0
+                          }
+                        ),
                         coluna.acoes && /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
                           BordaDaColuna,
                           {
@@ -1052,7 +1216,10 @@ function Grade({
                           id,
                           row: indice,
                           col: posicao,
-                          style: estiloDaColuna(px, coluna.congelada ? marcaPx : void 0),
+                          style: estiloDaColuna(
+                            px,
+                            coluna.congelada ? marcaPx : void 0
+                          ),
                           className: cx(
                             "tw:border-b tw:border-grid-line tw:p-(--fx-celula) tw:outline-none tw:group-hover:bg-hover",
                             "tw:focus-visible:bg-selected-cell tw:focus-visible:shadow-celula",
@@ -1084,7 +1251,22 @@ function Grade({
                                 aoMudar: () => void 0
                               }
                             ) })
-                          ) : coluna.tons && tomDoTexto(coluna.tons, linha.celulas[posicao] ?? "") ? /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(EtiquetaDeStatus, { tom: tomDoTexto(coluna.tons, linha.celulas[posicao] ?? "") ?? "neutro", children: linha.celulas[posicao] }) : coluna.aoAbrirNumero && (linha.celulas[posicao] ?? "") !== "" ? /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(ComNumerosEmLink, { texto: linha.celulas[posicao] ?? "", aoAbrir: coluna.aoAbrirNumero }) : linha.celulas[posicao] ?? ""
+                          ) : coluna.tons && tomDoTexto(coluna.tons, linha.celulas[posicao] ?? "") ? /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
+                            EtiquetaDeStatus,
+                            {
+                              tom: tomDoTexto(
+                                coluna.tons,
+                                linha.celulas[posicao] ?? ""
+                              ) ?? "neutro",
+                              children: linha.celulas[posicao]
+                            }
+                          ) : coluna.aoAbrirNumero && (linha.celulas[posicao] ?? "") !== "" ? /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
+                            ComNumerosEmLink,
+                            {
+                              texto: linha.celulas[posicao] ?? "",
+                              aoAbrir: coluna.aoAbrirNumero
+                            }
+                          ) : linha.celulas[posicao] ?? ""
                         },
                         coluna.id
                       );
@@ -1108,7 +1290,10 @@ function Grade({
                   return /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
                     "td",
                     {
-                      style: estiloDaColuna(px, coluna.congelada ? marcaPx : void 0),
+                      style: estiloDaColuna(
+                        px,
+                        coluna.congelada ? marcaPx : void 0
+                      ),
                       className: cx(
                         "tw:sticky tw:bottom-0 tw:border-t tw:border-line tw:bg-header tw:p-(--fx-celula) tw:font-medium tw:whitespace-nowrap",
                         ALINHAR[coluna.alinhar ?? "esquerda"],

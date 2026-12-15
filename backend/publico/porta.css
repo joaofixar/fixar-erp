@@ -237,11 +237,17 @@
   .tw\:-mx-1 {
     margin-inline: calc(var(--tw-spacing) * -1);
   }
+  .tw\:mx-1 {
+    margin-inline: var(--tw-spacing);
+  }
   .tw\:mx-auto {
     margin-inline: auto;
   }
   .tw\:my-0\.5 {
     margin-block: calc(var(--tw-spacing) * 0.5);
+  }
+  .tw\:my-1 {
+    margin-block: var(--tw-spacing);
   }
   .tw\:ms-auto {
     margin-inline-start: auto;
@@ -396,6 +402,9 @@
   }
   .tw\:h-full {
     height: 100%;
+  }
+  .tw\:h-px {
+    height: 1px;
   }
   .tw\:max-h-\(--available-height\) {
     max-height: var(--available-height);
@@ -1269,8 +1278,13 @@
   :where([data-required]) .tw\:in-data-required\:inline {
     display: inline;
   }
-  .tw\:aria-disabled\:opacity-55[aria-disabled="true"] {
-    opacity: 55%;
+  .tw\:aria-disabled\:text-muted[aria-disabled="true"] {
+    color: var(--tw-color-muted);
+  }
+  @media (hover: hover) {
+    .tw\:aria-disabled\:hover\:bg-transparent[aria-disabled="true"]:hover {
+      background-color: transparent;
+    }
   }
   .tw\:aria-selected\:bg-accent-soft[aria-selected="true"] {
     background-color: var(--tw-color-accent-soft);
