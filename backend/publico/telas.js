@@ -16617,20 +16617,20 @@ var TELAS_LIVRES = {
   "/fx/cad/usuario/": () => import("./telas-usuario-5ZRS5D3G.js")
 };
 var JANELAS_LIVRES = {
-  "/fx/ven/crm/": () => import("./telas-crm-5MYE4TDZ.js"),
+  "/fx/ven/crm/": () => import("./telas-crm-R2J6DE4T.js"),
   "/fx/ven/condicoes/": () => import("./telas-condicoes-45GO5R22.js"),
   // As análises abrem o documento na janela do C.R.M., só para leitura (o servidor tira os botões).
-  "/fx/ven/analiseorcamento/": () => import("./telas-crm-5MYE4TDZ.js").then((m) => ({
+  "/fx/ven/analiseorcamento/": () => import("./telas-crm-R2J6DE4T.js").then((m) => ({
     default: m.JanelaDaAnaliseDeOrcamento
   })),
-  "/fx/ven/analisepedido/": () => import("./telas-crm-5MYE4TDZ.js").then((m) => ({ default: m.JanelaDaAnaliseDePedido })),
+  "/fx/ven/analisepedido/": () => import("./telas-crm-R2J6DE4T.js").then((m) => ({ default: m.JanelaDaAnaliseDePedido })),
   // O título a receber; o pedido de origem abre dentro dela na janela do C.R.M., só para leitura.
-  "/fx/fin/receber/": () => import("./telas-receber-HZWNOHAQ.js"),
-  "/fx/fin/pagar/": () => import("./telas-receber-HZWNOHAQ.js"),
+  "/fx/fin/receber/": () => import("./telas-receber-GYGRGNXB.js"),
+  "/fx/fin/pagar/": () => import("./telas-receber-GYGRGNXB.js"),
   // A conta do Caixa e Bancos: saldo, resumo do período e o extrato.
   "/fx/fin/caixa/": () => import("./telas-caixa-PLANYI2K.js"),
   // A análise de crédito (fin/analisecredito) também é uma fila de pedidos.
-  "/fx/fin/analisecredito/": () => import("./telas-crm-5MYE4TDZ.js").then((m) => ({ default: m.JanelaDaAnaliseDePedido })),
+  "/fx/fin/analisecredito/": () => import("./telas-crm-R2J6DE4T.js").then((m) => ({ default: m.JanelaDaAnaliseDePedido })),
   // O limite de crédito do cliente (a aba Clientes da Análise de Crédito do legado).
   "/fx/fin/limites/": () => import("./telas-limites-VPMRXH63.js")
 };

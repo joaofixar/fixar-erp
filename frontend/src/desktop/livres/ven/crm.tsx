@@ -36,7 +36,6 @@ import {
 } from "../../tela/contrato";
 import type { PropsDaJanelaLivre } from "../registro";
 import { type AlcadaAoVivo, conferirAlcadaDoOrcamento } from "./alcada-legado";
-import { atualizarAliquotas } from "./aliquotas-legado";
 import {
   conferirAlcada,
   conferirNFe,
@@ -1440,35 +1439,27 @@ function JanelaDoDocumento({
         return null;
       }
       setErros({});
-      // Item novo, alterado ou removido muda os impostos: o legado recalcula as alíquotas. O
-      // gravar do cabeçalho também (frete, destino e o total que ele grava sem os impostos).
+      // Item novo, alterado ou removido muda os impostos; o gravar do cabeçalho também (cliente,
+      // destino, frete). O servidor recalcula os impostos dos itens, os totais e as parcelas.
       if (
         (nome === "gravar" ||
           (nome === "item" && dadosPost.acao !== "confirmar")) &&
         chave !== "" &&
         (dadosPost.tipo === "orcamento" || dadosPost.tipo === "pedido")
       ) {
-        const falha = await atualizarAliquotas(dadosPost.tipo, chave).catch(
-          (erro: unknown) => mensagemDe(erro),
-        );
-        if (falha !== null)
+        const recalculo = await fonte
+          .comando("recalcular", chave, { tipo: dadosPost.tipo })
+          .catch(
+            (erro: unknown): Gravacao => ({
+              ok: false,
+              geral: mensagemDe(erro),
+            }),
+          );
+        if (!recalculo.ok)
           setAviso({
             tom: "erro",
-            texto: (texto ? texto + "\n\n" : "") + "Alíquotas: " + falha,
+            texto: (texto ? texto + "\n\n" : "") + textoDo(recalculo),
           });
-        // Com o total final (impostos inclusos), as parcelas acompanham, como no legado.
-        else {
-          const parcelas = await fonte
-            .comando("recalcularParcelas", chave, { tipo: dadosPost.tipo })
-            .catch(
-              (erro: unknown): Gravacao => ({
-                ok: false,
-                geral: mensagemDe(erro),
-              }),
-            );
-          if (!parcelas.ok)
-            setAviso({ tom: "erro", texto: "Parcelas: " + textoDo(parcelas) });
-        }
       }
       void guardado.invalidateQueries({ queryKey: GUARDADO.lista(fonte) });
       if (chave !== "") {

@@ -80,6 +80,7 @@ final class Tela extends Base
             'item' => Itens::comando($contexto, $dados),
             'parcela' => Parcelas::editar($contexto, $dados),
             'recalcularParcelas' => Parcelas::recalcular($contexto, $dados),
+            'recalcular' => Recalculo::documento($contexto, $dados),
             'anexo' => Anexos::incluir($contexto, $dados),
             'gerar' => GerarPedido::gerar($contexto, $dados),
             'aprovar' => Aprovacao::pedir($contexto, $dados),
