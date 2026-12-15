@@ -28,7 +28,7 @@ function fecharPeloDesenho(window) {
 
 // O login vem da sessão em maiúsculas, como o legado mostra.
 // avatares: o endereço que cada consulta sessao devolve, na ordem; a última se repete.
-function pagina({ tema = "", nome = "Val Souza", troca = false, sessao = 200, avatares = [null], pacote = true, versao = "" } = {}) {
+function pagina({ tema = "", acento = "", nome = "Val Souza", troca = false, sessao = 200, avatares = [null], pacote = true, versao = "" } = {}) {
   const dom = new JSDOM(
     '<!DOCTYPE html><html><head><meta name="fx-empresa-nome" content="Empresa de validação">' +
       (versao ? '<meta name="fx-telas" content="' + versao + '">' : "") +
@@ -45,6 +45,7 @@ function pagina({ tema = "", nome = "Val Souza", troca = false, sessao = 200, av
   const window = dom.window;
   abertas.push(window);
   if (tema) window.localStorage.setItem("fx-tema", tema);
+  if (acento) window.localStorage.setItem("fx-acento", acento);
   window.jQuery = function () {
     return { each() {}, unbind() {}, data: () => undefined };
   };
@@ -142,7 +143,7 @@ function tecla(window, alvo, key) {
   alvo.dispatchEvent(new window.KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }));
 }
 
-test("o flutuante mostra o nome e o perfil, Usuário, tema, densidade e Sair, nessa ordem", async () => {
+test("o flutuante mostra o nome e o perfil, Usuário, tema, destaque, densidade e Sair, nessa ordem", async () => {
   const window = pagina();
   const menu = await abrirMenu(window);
   const textos = [...menu.querySelectorAll("p")].map((p) => p.textContent.trim());
@@ -150,7 +151,7 @@ test("o flutuante mostra o nome e o perfil, Usuário, tema, densidade e Sair, ne
   const itens = [...menu.querySelectorAll("[role=menuitem]")].map(
     (item) => item.getAttribute("aria-label") || item.textContent.trim(),
   );
-  assert.deepEqual(itens, ["Usuário", "Tema: Do sistema", "Densidade: Pequeno", "Sair"]);
+  assert.deepEqual(itens, ["Usuário", "Tema: Claro", "Destaque: Azul", "Densidade: Pequeno", "Sair"]);
   const passos = [...menu.querySelectorAll("[data-fx-passo]")].map((item) => item.textContent.trim());
   assert.deepEqual(passos, ["Pequeno", "Médio", "Grande"]);
 });
@@ -278,8 +279,33 @@ test("o switch do tema troca o tema na hora, grava no navegador e o flutuante fi
   assert.equal(doc.querySelector('[data-fx-preferencia="tema"]').getAttribute("aria-label"), "Tema: Escuro");
   clicar(window, doc.querySelector('[data-fx-tema-opcao="sistema"]'));
   await esperar();
-  assert.equal(window.localStorage.getItem("fx-tema"), "");
-  assert.equal(doc.documentElement.getAttribute("data-fx-tema"), "claro");
+  assert.equal(window.localStorage.getItem("fx-tema"), "sistema");
+  assert.equal(doc.documentElement.getAttribute("data-fx-tema"), "claro", "sem matchMedia, o do sistema é o claro");
+  clicar(window, doc.querySelector('[data-fx-tema-opcao="claro"]'));
+  await esperar();
+  assert.equal(window.localStorage.getItem("fx-tema"), "", "o claro é o padrão e não se grava");
+});
+
+test("o destaque troca a cor de acento na hora e fica gravado; azul é o padrão", async () => {
+  const window = pagina();
+  const doc = window.document;
+  assert.equal(doc.documentElement.getAttribute("data-fx-acento"), null);
+  const menu = await abrirMenu(window);
+  clicar(window, menu.querySelector('[data-fx-acento-opcao="rosa"]'));
+  await esperar();
+  assert.equal(doc.documentElement.getAttribute("data-fx-acento"), "rosa");
+  assert.equal(window.localStorage.getItem("fx-acento"), "rosa");
+  assert.equal(doc.querySelector('[data-fx-preferencia="destaque"]').getAttribute("aria-label"), "Destaque: Rosa");
+  clicar(window, doc.querySelector('[data-fx-acento-opcao="azul"]'));
+  await esperar();
+  assert.equal(doc.documentElement.getAttribute("data-fx-acento"), null);
+  assert.equal(window.localStorage.getItem("fx-acento"), "");
+});
+
+test("o destaque gravado vale ao carregar, com o tema escuro também", () => {
+  const window = pagina({ tema: "escuro", acento: "violeta" });
+  assert.equal(window.document.documentElement.getAttribute("data-fx-tema"), "escuro");
+  assert.equal(window.document.documentElement.getAttribute("data-fx-acento"), "violeta");
 });
 
 test("o tema gravado vale ao carregar", () => {
@@ -292,9 +318,9 @@ test("as setas para os lados trocam a opção da linha realçada", async () => {
   const doc = window.document;
   await abrirMenu(window);
   const linha = doc.querySelector('[data-fx-preferencia="tema"]');
-  linha.dispatchEvent(new window.KeyboardEvent("keydown", { key: "ArrowLeft", bubbles: true, cancelable: true }));
+  linha.dispatchEvent(new window.KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true, cancelable: true }));
   await esperar();
-  assert.equal(doc.documentElement.getAttribute("data-fx-tema"), "escuro", "a seta para a esquerda não foi para Escuro");
+  assert.equal(doc.documentElement.getAttribute("data-fx-tema"), "escuro", "a seta para a direita não foi para Escuro");
   const densidade = doc.querySelector('[data-fx-preferencia="densidade"]');
   densidade.dispatchEvent(new window.KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true, cancelable: true }));
   await esperar();

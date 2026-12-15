@@ -27,6 +27,13 @@ export type Hospede = {
   marcarAlterada(alterada: boolean): void;
   /** A tela trocou ou removeu o avatar de quem está na sessão: o shell pede o endereço de novo. */
   avatarMudou?(): void;
+  /**
+   * O nó da região da bancada (ADR 0047) em que a tela desenha o inspetor ou o painel inferior.
+   * A região só aparece para a aba da tela, e só depois deste pedido. Sem bancada, null.
+   */
+  regiao?(qual: "inspetor" | "painel"): HTMLElement | null;
+  /** O texto da tela na barra de status, como a soma da seleção. Vazio tira. */
+  status?(texto: string): void;
 };
 
 // O que o shell oferece ao pacote das telas. O nó é o [data-fx-tela] em que a tela está.
@@ -36,6 +43,8 @@ export type DesktopDasTelas = {
   identificar(no: HTMLElement, chave: string, titulo: string): void;
   fechar(no: HTMLElement): void;
   avatarMudou?(no: HTMLElement): void;
+  regiao?(no: HTMLElement, qual: "inspetor" | "painel"): HTMLElement | null;
+  status?(no: HTMLElement, texto: string): void;
 };
 
 // O que o pacote (backend/publico/telas.js) deixa em window.fxTelas para o shell.

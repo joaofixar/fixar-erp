@@ -1,7 +1,7 @@
 // A ponte com o Hardness. A página logada ainda é o index.tpl dele (ADR 0034): o shell
 // entra pelo gancho do template e convive com as globais do sistema.js. Tudo o que fala
-// com o Hardness mora aqui (e os acertos visuais das janelas dele, em miolo.ts). O
-// AppShell só conhece o estado e os ganchos; quando a última tela migrar, este arquivo e
+// com o Hardness mora aqui (e os acertos visuais das janelas dele, em miolo.ts). A
+// bancada só conhece o estado e os ganchos; quando a última tela migrar, este arquivo e
 // o miolo.ts saem e o resto do shell fica como está.
 //
 //   - a tela do legado abre o diálogo dela dentro da aba do shell (abrirJanela);
@@ -744,7 +744,7 @@ export function tirarNuvemESelos(): void {
   }
 }
 
-/** Antes de pintar: o que o AppShell lê do legado. */
+/** Antes de pintar: o que a bancada lê do legado. */
 export function prepararLegado(): void {
   ganchos.conta = conta;
   ganchos.contagem = contagem;

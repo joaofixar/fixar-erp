@@ -7,7 +7,7 @@
 // lista que a abriu.
 import type { DesktopDasTelas, TelasDoDesktop } from "../desktop/tela/hospede";
 import { CARREGANDO_HTML, mostrarFalha, soltar } from "./carga";
-import { abrirAba, estado, fecharAba, indiceDaAba, mostrarAba, renomearAba, type Aba } from "./estado";
+import { abrirAba, escreverStatus, estado, fecharAba, indiceDaAba, mostrarAba, ocuparRegiao, renomearAba, type Aba, type Regiao } from "./estado";
 
 const PACOTE = { js: "/fx/telas.js", css: "/fx/telas.css" };
 
@@ -174,7 +174,36 @@ const desktop: DesktopDasTelas = {
     const raiz = raizDe(no);
     if (raiz) fecharTela(raiz, true);
   },
+
+  regiao(no, qual) {
+    const raiz = raizDe(no);
+    if (!raiz) return null;
+    return noDaRegiao(raiz, qual);
+  },
+
+  status(no, texto) {
+    const raiz = raizDe(no);
+    if (raiz) escreverStatus(raiz, texto);
+  },
 };
+
+/**
+ * O nó da aba dentro da região da bancada. Cada aba tem o seu; a bancada mostra só o da aba
+ * visível (Regioes.tsx). Fechar a aba remove o nó (estado.ts, fecharAba).
+ */
+function noDaRegiao(raiz: string, qual: Regiao): HTMLElement | null {
+  const lugar = document.querySelector<HTMLElement>('[data-fx-regiao="' + qual + '"]');
+  if (!lugar) return null;
+  let no = [...lugar.children].find((filho) => filho.getAttribute("data-fx-regiao-de") === raiz) as HTMLElement | undefined;
+  if (!no) {
+    no = document.createElement("div");
+    no.setAttribute("data-fx-regiao-de", raiz);
+    no.className = "tw:flex tw:h-full tw:min-h-0 tw:flex-col";
+    lugar.appendChild(no);
+  }
+  ocuparRegiao(raiz, qual);
+  return no;
+}
 
 /** As abas com alteração não gravada em alguma tela, na ordem da faixa. */
 export function abasAlteradas(): Aba[] {
