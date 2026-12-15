@@ -4,23 +4,25 @@ import {
   Avatar,
   AvatarFallback,
   AvatarImage
-} from "./telas-chunk-3Y5JG3MC.js";
+} from "./telas-chunk-T5JJFM5F.js";
+import {
+  EsqueletoDaFicha,
+  SessaoTerminada,
+  useEdicao
+} from "./telas-chunk-3IKDSBI5.js";
 import {
   ControleDoCampo,
-  EsqueletoDaFicha,
   JanelaDoComando,
-  SessaoTerminada,
   dicaDoCampo,
-  reservarAbaDoComando,
-  useEdicao
-} from "./telas-chunk-YDVD3WKV.js";
-import "./telas-chunk-43DEE27L.js";
+  reservarAbaDoComando
+} from "./telas-chunk-MMLLMOMH.js";
+import "./telas-chunk-7ZI7OOIV.js";
 import {
   Janela
-} from "./telas-chunk-UX2OE4FC.js";
+} from "./telas-chunk-CURAPLX7.js";
 import "./telas-chunk-XOLG7Q67.js";
-import "./telas-chunk-FFVK3UP4.js";
-import "./telas-chunk-RDFBY5QA.js";
+import "./telas-chunk-CKQOI4YL.js";
+import "./telas-chunk-SUYI5HWS.js";
 import {
   ATALHOS,
   Aviso,
@@ -37,7 +39,7 @@ import {
   require_react,
   string,
   useEscopoDaTela
-} from "./telas-chunk-BTO64W3P.js";
+} from "./telas-chunk-J3WANOBY.js";
 import "./telas-chunk-7CXIVOQO.js";
 import "./telas-chunk-PTGA4RXY.js";
 import "./telas-chunk-I6QYNWBF.js";

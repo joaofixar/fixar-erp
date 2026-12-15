@@ -397,6 +397,9 @@
   .tw\:max-h-\(--available-height\) {
     max-height: var(--available-height);
   }
+  .tw\:max-h-40 {
+    max-height: calc(var(--tw-spacing) * 40);
+  }
   .tw\:max-h-\[70vh\] {
     max-height: 70vh;
   }
@@ -591,6 +594,9 @@
   .tw\:grid-cols-2 {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+  .tw\:grid-cols-4 {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
   .tw\:grid-cols-6 {
     grid-template-columns: repeat(6, minmax(0, 1fr));
   }
@@ -608,6 +614,9 @@
   }
   .tw\:grid-cols-\[minmax\(0\,1fr\)_96px_80px_112px_112px_auto\] {
     grid-template-columns: minmax(0,1fr) 96px 80px 112px 112px auto;
+  }
+  .tw\:grid-cols-\[minmax\(0\,1fr\)_minmax\(0\,1fr\)\] {
+    grid-template-columns: minmax(0,1fr) minmax(0,1fr);
   }
   .tw\:flex-col {
     flex-direction: column;
@@ -662,6 +671,9 @@
   }
   .tw\:gap-5 {
     gap: calc(var(--tw-spacing) * 5);
+  }
+  .tw\:gap-6 {
+    gap: calc(var(--tw-spacing) * 6);
   }
   .tw\:gap-x-1\.5 {
     column-gap: calc(var(--tw-spacing) * 1.5);

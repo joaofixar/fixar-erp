@@ -9,7 +9,7 @@ import {
   require_jsx_runtime,
   require_react,
   require_react_dom
-} from "./telas-chunk-BTO64W3P.js";
+} from "./telas-chunk-J3WANOBY.js";
 import {
   isRTL
 } from "./telas-chunk-PTGA4RXY.js";
@@ -1157,6 +1157,7 @@ export {
   pontoDoTom,
   tomDoTexto,
   dataVencida,
+  EtiquetaDeStatus,
   Grade,
   Vazio
 };
