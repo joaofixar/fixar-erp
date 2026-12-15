@@ -244,6 +244,13 @@ PONTUAIS = (
         b"$doc->RetornoXMLSefaz=$xmlresp;",
         b"$this->RetornoXMLSefaz=$xmlresp;",
     ),
+    # Em homologação a Sefaz exige este nome no destinatário (rejeição 598). O Hardness deixava
+    # a linha comentada e trocava à mão; aqui vale sempre que a nota é do ambiente 2.
+    (
+        "hardness/class/nfe4.class.php",
+        b'        //$this->setNomeDestinatario("NF-E EMITIDA EM AMBIENTE DE HOMOLOGACAO - SEM VALOR FISCAL");\n',
+        b'        if ((string) $this->identificacao_ambiente === \'2\') {\n            $this->setNomeDestinatario("NF-E EMITIDA EM AMBIENTE DE HOMOLOGACAO - SEM VALOR FISCAL");\n        }\n',
+    ),
     # O PHP 8 exige a assinatura inteira do SoapClient::__doRequest (transmissão da NF-e).
     (
         "hardness/class/nfe4_ext.class.php",
