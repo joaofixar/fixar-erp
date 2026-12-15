@@ -94,7 +94,10 @@ export type TomDaEtiqueta =
   | "atencao"
   | "info"
   | "neutro"
-  | "apagado";
+  | "apagado"
+  // O que está acontecendo agora (a nota indo para a Sefaz): a bolinha gira e a lista se
+  // atualiza sozinha enquanto houver um.
+  | "andamento";
 
 // A etiqueta de status da grade: fundo suave do tom e a bolinha cheia, sobre os tokens.
 const TONS_DA_ETIQUETA: Record<
@@ -115,6 +118,10 @@ const TONS_DA_ETIQUETA: Record<
   apagado: {
     fundo: "tw:bg-hover tw:text-muted tw:line-through",
     ponto: "tw:bg-line-strong",
+  },
+  andamento: {
+    fundo: "tw:bg-accent-soft tw:text-accent",
+    ponto: "tw:bg-accent",
   },
 };
 
@@ -215,10 +222,17 @@ export function EtiquetaDeStatus({
         cores.fundo,
       )}
     >
-      <span
-        aria-hidden
-        className={cx("tw:size-1.5 tw:shrink-0 tw:rounded-full", cores.ponto)}
-      />
+      {tom === "andamento" ? (
+        <Icone
+          nome="carregando"
+          className="tw:animate-spin tw:motion-reduce:animate-none"
+        />
+      ) : (
+        <span
+          aria-hidden
+          className={cx("tw:size-1.5 tw:shrink-0 tw:rounded-full", cores.ponto)}
+        />
+      )}
       {children}
     </span>
   );

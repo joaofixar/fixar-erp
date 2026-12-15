@@ -32,6 +32,24 @@ final class Transmissao
     /** O andamento que a fila grava (codigos.php). Antes de 1 minuto, a nota está na fila. */
     private const ANDANDO = array(1, 2, 3, 4, 5, 6, 7, 8, 10, 11, 12, 13, 14);
 
+    /**
+     * Andamento mais velho que isso é transmissão que parou: o processo da fila caiu no meio
+     * (erro fatal) e a nota ficou com o último código. A Sefaz responde em segundos.
+     */
+    public const MINUTOS_PARADA = 3;
+
+    public const PAROU = 'A transmissão parou sem resposta. Clique em Transmitir de novo; se repetir, avise o suporte.';
+
+    /** O tom de cada situação na coluna; "andamento" gira e faz a aba se atualizar sozinha. */
+    public const TONS = array(
+        'Gerada' => 'neutro',
+        'Na fila' => 'andamento',
+        'Transmitindo' => 'andamento',
+        'Parou' => 'perigo',
+        'Rejeitada' => 'perigo',
+        'Autorizada' => 'sucesso',
+    );
+
     /** Os erros internos da fila (codigos.php, 100 a 123), para a coluna Motivo. */
     private const ERROS = array(
         100 => 'Erro interno: a nota não foi encontrada.',
@@ -72,10 +90,18 @@ final class Transmissao
         return 'CASE'
             . ' WHEN ' . self::autorizada() . " THEN 'Autorizada'"
             . ' WHEN T007_TX_Resposta_Codigo = 9 THEN \'Autorizada\''
+            . ' WHEN ' . self::parada() . " THEN 'Parou'"
             . " WHEN T007_TX_Resposta_Codigo = 12 THEN 'Na fila'"
             . ' WHEN T007_TX_Resposta_Codigo IN (' . $andando . ") THEN 'Transmitindo'"
             . " WHEN T007_TX_Resposta_Codigo >= 100 THEN 'Rejeitada'"
             . " ELSE 'Gerada' END";
+    }
+
+    /** Andamento sem notícia da fila há mais de MINUTOS_PARADA. */
+    public static function parada(): string
+    {
+        return 'T007_TX_Resposta_Codigo IN (' . implode(', ', self::ANDANDO) . ')'
+            . " AND IFNULL(T007_TX_Timestamp_Envio_Sefaz, '2000-01-01') < NOW() - INTERVAL " . self::MINUTOS_PARADA . ' MINUTE';
     }
 
     /** O motivo da rejeição: o retorno da Sefaz ou o erro da fila. */
@@ -86,7 +112,8 @@ final class Transmissao
             $erros .= ' WHEN ' . $codigo . ' THEN ' . Literal::texto($texto);
         }
         // As colunas são latin1; o texto daqui, utf8mb4: CONVERT evita a mistura de collation.
-        return 'CASE WHEN T007_TX_Resposta_Codigo >= 200'
+        return 'CASE WHEN ' . self::parada() . ' THEN ' . Literal::texto(self::PAROU)
+            . ' WHEN T007_TX_Resposta_Codigo >= 200'
             . " THEN CONVERT(TRIM(CONCAT(IFNULL(T007_TX_Resposta_Extra, ''), ' ', IFNULL(T007_TX_Retorno_Sefaz, ''))) USING utf8mb4)"
             . ' WHEN T007_TX_Resposta_Codigo >= 100 THEN CASE T007_TX_Resposta_Codigo' . $erros
             . " ELSE CONVERT(IFNULL(NULLIF(T007_TX_Mensagem, ''), 'Erro na transmissão.') USING utf8mb4) END"

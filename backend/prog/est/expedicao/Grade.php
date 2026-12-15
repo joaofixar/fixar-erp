@@ -58,7 +58,7 @@ final class Grade implements Parte
                 ->coluna('T007_Data_Emissao', 'Emissão', array('estreita' => true))
                 ->coluna('D024_Nome_Fantasia', 'Cliente', array('titulo' => true))
                 ->coluna("FORMAT(T007_Valor_Total, 2, 'de_DE') as TotalNota", 'Valor', array('tipo' => 'numero', 'estreita' => true))
-                ->coluna(Transmissao::situacao() . ' as Situacao', 'Situação', array('estreita' => true))
+                ->coluna(Transmissao::situacao() . ' as Situacao', 'Situação', array('estreita' => true, 'tons' => Transmissao::TONS))
                 ->coluna(Transmissao::motivo() . ' as Motivo', 'Motivo')
                 ->filtro('T005_Id', 'Pedido', 'numero')
                 ->filtro('T007_Numero_Nota_Fiscal', 'NF-e', 'numero')

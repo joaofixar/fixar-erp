@@ -9,7 +9,7 @@ import {
   require_jsx_runtime,
   useHandle,
   usePart
-} from "./telas-chunk-MOMBW65V.js";
+} from "./telas-chunk-5IPPQE2Z.js";
 import {
   __toESM
 } from "./telas-chunk-4KS7FWJK.js";

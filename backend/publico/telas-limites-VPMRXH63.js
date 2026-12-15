@@ -5,19 +5,19 @@ import {
   EtiquetaDeStatus,
   Grade,
   Vazio
-} from "./telas-chunk-OATBBG3E.js";
+} from "./telas-chunk-6QCLOBAB.js";
 import "./telas-chunk-NBT6AEI6.js";
 import "./telas-chunk-HZ2HN2F5.js";
 import {
   JanelaDoComando
-} from "./telas-chunk-24OJXMM6.js";
-import "./telas-chunk-G5XXF5QP.js";
+} from "./telas-chunk-UFFCPEUK.js";
+import "./telas-chunk-RUFKO4YD.js";
 import {
   Janela
-} from "./telas-chunk-4X4KKD2Y.js";
+} from "./telas-chunk-3NPR5T7M.js";
 import "./telas-chunk-XOLG7Q67.js";
-import "./telas-chunk-LM65ZNVD.js";
-import "./telas-chunk-CM6L35FJ.js";
+import "./telas-chunk-Q4IHSHYP.js";
+import "./telas-chunk-X3R6BOWN.js";
 import {
   Aviso,
   Botao,
@@ -33,7 +33,7 @@ import {
   string,
   useQuery,
   useQueryClient
-} from "./telas-chunk-MOMBW65V.js";
+} from "./telas-chunk-5IPPQE2Z.js";
 import "./telas-chunk-7CXIVOQO.js";
 import "./telas-chunk-PTGA4RXY.js";
 import "./telas-chunk-I6QYNWBF.js";

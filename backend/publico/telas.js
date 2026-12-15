@@ -5,17 +5,17 @@ import {
   GrupoDeAbas,
   ListaDeAbas,
   PainelDeAba
-} from "./telas-chunk-IAE4FIO7.js";
+} from "./telas-chunk-V5EVFDOS.js";
 import {
   Paginacao
-} from "./telas-chunk-NGKMVS5T.js";
+} from "./telas-chunk-B56KV7O4.js";
 import {
   Carregando,
   Grade,
   Vazio,
   pontoDoTom,
   tomDoTexto
-} from "./telas-chunk-OATBBG3E.js";
+} from "./telas-chunk-6QCLOBAB.js";
 import "./telas-chunk-NBT6AEI6.js";
 import "./telas-chunk-HZ2HN2F5.js";
 import {
@@ -25,7 +25,7 @@ import {
   SessaoTerminada,
   fonteHttp,
   useEdicao
-} from "./telas-chunk-BVJP5EXK.js";
+} from "./telas-chunk-RVICQTCY.js";
 import {
   CampoDeBusca,
   ControleDoCampo,
@@ -33,19 +33,19 @@ import {
   dicaDoCampo,
   registrarListaDaBusca,
   reservarAbaDoComando
-} from "./telas-chunk-24OJXMM6.js";
-import "./telas-chunk-G5XXF5QP.js";
+} from "./telas-chunk-UFFCPEUK.js";
+import "./telas-chunk-RUFKO4YD.js";
 import {
   Janela,
   useJanela
-} from "./telas-chunk-4X4KKD2Y.js";
+} from "./telas-chunk-3NPR5T7M.js";
 import "./telas-chunk-XOLG7Q67.js";
 import {
   Intervalo
-} from "./telas-chunk-LM65ZNVD.js";
+} from "./telas-chunk-Q4IHSHYP.js";
 import {
   Escolha
-} from "./telas-chunk-CM6L35FJ.js";
+} from "./telas-chunk-X3R6BOWN.js";
 import {
   ATALHOS,
   Aviso,
@@ -69,7 +69,7 @@ import {
   useEscopoDaTela,
   useQuery,
   useQueryClient
-} from "./telas-chunk-MOMBW65V.js";
+} from "./telas-chunk-5IPPQE2Z.js";
 import "./telas-chunk-7CXIVOQO.js";
 import "./telas-chunk-PTGA4RXY.js";
 import "./telas-chunk-I6QYNWBF.js";
@@ -16613,26 +16613,26 @@ function Barra({ rotulo = "Ações", ladoDireito, children }) {
 
 // src/desktop/livres/registro.ts
 var TELAS_LIVRES = {
-  "/fx/etc/auditoria/": () => import("./telas-auditoria-DMIVRPRQ.js"),
-  "/fx/cad/usuario/": () => import("./telas-usuario-QYIDZ6FZ.js")
+  "/fx/etc/auditoria/": () => import("./telas-auditoria-GL3HXKBN.js"),
+  "/fx/cad/usuario/": () => import("./telas-usuario-5ZRS5D3G.js")
 };
 var JANELAS_LIVRES = {
-  "/fx/ven/crm/": () => import("./telas-crm-2JH5C2BP.js"),
-  "/fx/ven/condicoes/": () => import("./telas-condicoes-RHNSPHCS.js"),
+  "/fx/ven/crm/": () => import("./telas-crm-5MYE4TDZ.js"),
+  "/fx/ven/condicoes/": () => import("./telas-condicoes-45GO5R22.js"),
   // As análises abrem o documento na janela do C.R.M., só para leitura (o servidor tira os botões).
-  "/fx/ven/analiseorcamento/": () => import("./telas-crm-2JH5C2BP.js").then((m) => ({
+  "/fx/ven/analiseorcamento/": () => import("./telas-crm-5MYE4TDZ.js").then((m) => ({
     default: m.JanelaDaAnaliseDeOrcamento
   })),
-  "/fx/ven/analisepedido/": () => import("./telas-crm-2JH5C2BP.js").then((m) => ({ default: m.JanelaDaAnaliseDePedido })),
+  "/fx/ven/analisepedido/": () => import("./telas-crm-5MYE4TDZ.js").then((m) => ({ default: m.JanelaDaAnaliseDePedido })),
   // O título a receber; o pedido de origem abre dentro dela na janela do C.R.M., só para leitura.
-  "/fx/fin/receber/": () => import("./telas-receber-5FPFXX4P.js"),
-  "/fx/fin/pagar/": () => import("./telas-receber-5FPFXX4P.js"),
+  "/fx/fin/receber/": () => import("./telas-receber-HZWNOHAQ.js"),
+  "/fx/fin/pagar/": () => import("./telas-receber-HZWNOHAQ.js"),
   // A conta do Caixa e Bancos: saldo, resumo do período e o extrato.
-  "/fx/fin/caixa/": () => import("./telas-caixa-AZGAEB6Z.js"),
+  "/fx/fin/caixa/": () => import("./telas-caixa-PLANYI2K.js"),
   // A análise de crédito (fin/analisecredito) também é uma fila de pedidos.
-  "/fx/fin/analisecredito/": () => import("./telas-crm-2JH5C2BP.js").then((m) => ({ default: m.JanelaDaAnaliseDePedido })),
+  "/fx/fin/analisecredito/": () => import("./telas-crm-5MYE4TDZ.js").then((m) => ({ default: m.JanelaDaAnaliseDePedido })),
   // O limite de crédito do cliente (a aba Clientes da Análise de Crédito do legado).
-  "/fx/fin/limites/": () => import("./telas-limites-WPWG3ZGG.js")
+  "/fx/fin/limites/": () => import("./telas-limites-VPMRXH63.js")
 };
 
 // src/desktop/tela/CelulaEditavel.tsx
@@ -16960,6 +16960,13 @@ function JanelaLivre({ rota, fonte, chave, aba, titulo, aoFechar, janelas = JANE
 
 // src/desktop/tela/TelaDeLista.tsx
 var import_jsx_runtime6 = __toESM(require_jsx_runtime(), 1);
+var INTERVALO_DO_ANDAMENTO = 4e3;
+function temAndamento(lista) {
+  if (!lista) return false;
+  return lista.colunas.some(
+    (coluna, indice) => coluna.tons !== void 0 && lista.linhas.some((linha) => tomDoTexto(coluna.tons, linha.celulas[indice] ?? "") === "andamento")
+  );
+}
 function colunaDaGrade(coluna) {
   return {
     id: coluna.id,
@@ -17182,7 +17189,9 @@ function ListaDaAba({ fonte, aba = "", naAba = false, selo, tomarFoco = true, ho
     queryKey: [...GUARDADO.lista(fonte), aba, filtro, pagina, chaveDaOrdem(ordemPedida), versao, tamanho ?? 0],
     queryFn: () => fonte.lista(filtro, pagina, aba, ordemPedida, tamanho),
     // Enquanto a página nova não chega, a anterior continua na tela.
-    placeholderData: keepPreviousData
+    placeholderData: keepPreviousData,
+    // Linha com algo andando (a nota indo para a Sefaz): a lista pede de novo sozinha.
+    refetchInterval: (query) => temAndamento(query.state.data) ? INTERVALO_DO_ANDAMENTO : false
   });
   const lista = consulta.data ?? null;
   const porPaginaAtual = lista?.porPagina ?? 0;
@@ -17217,7 +17226,7 @@ function ListaDaAba({ fonte, aba = "", naAba = false, selo, tomarFoco = true, ho
   }
   const vigente = arranjo ?? (lista ? arranjoInicial(lista) : null);
   const ordemEmUso = mexeu.current ? vigente?.ordem ?? "" : ordemPedida ?? (vigente?.ordem || lista?.ordem || "");
-  const carregando = consulta.isFetching || consulta.isPlaceholderData;
+  const carregando = consulta.isFetching && !temAndamento(lista) || consulta.isPlaceholderData;
   const falha = consulta.error ? mensagemDe(consulta.error) : "";
   const atualizar = () => void consulta.refetch();
   const [retomadas, setRetomadas] = React6.useState(0);

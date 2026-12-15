@@ -49,6 +49,17 @@ import { TelaLivre } from "./TelaLivre";
 // aba: a janela abre o registro de outra aba da lista (o número do pedido na lista de orçamentos).
 type Janela = { chave: string; titulo: string; aba?: string };
 
+// De quanto em quanto tempo a lista com algo andando se atualiza sozinha.
+const INTERVALO_DO_ANDAMENTO = 4000;
+
+function temAndamento(lista: Lista | undefined | null): boolean {
+  if (!lista) return false;
+  return lista.colunas.some(
+    (coluna, indice) =>
+      coluna.tons !== undefined && lista.linhas.some((linha) => tomDoTexto(coluna.tons, linha.celulas[indice] ?? "") === "andamento"),
+  );
+}
+
 function colunaDaGrade(coluna: Coluna): ColunaDaGrade {
   return {
     id: coluna.id,
@@ -385,6 +396,8 @@ function ListaDaAba({ fonte, aba = "", naAba = false, selo, tomarFoco = true, ho
     queryFn: () => fonte.lista(filtro, pagina, aba, ordemPedida, tamanho),
     // Enquanto a página nova não chega, a anterior continua na tela.
     placeholderData: keepPreviousData,
+    // Linha com algo andando (a nota indo para a Sefaz): a lista pede de novo sozinha.
+    refetchInterval: (query) => (temAndamento(query.state.data) ? INTERVALO_DO_ANDAMENTO : false),
   });
   const lista = consulta.data ?? null;
   // Mede a área da grade e pede de novo quando cabe outro número de linhas (abrir, redimensionar,
@@ -426,7 +439,8 @@ function ListaDaAba({ fonte, aba = "", naAba = false, selo, tomarFoco = true, ho
   const ordemEmUso = mexeu.current ? (vigente?.ordem ?? "") : (ordemPedida ?? (vigente?.ordem || lista?.ordem || ""));
   // A página anterior fica no lugar enquanto a nova não chega. Ela não conta como chegada:
   // senão o Enter do filtro gasta a ida à grade na lista vazia que ainda está na tela.
-  const carregando = consulta.isFetching || consulta.isPlaceholderData;
+  // A leitura automática do andamento não acende o carregando: a etiqueta já gira.
+  const carregando = (consulta.isFetching && !temAndamento(lista)) || consulta.isPlaceholderData;
   const falha = consulta.error ? mensagemDe(consulta.error) : "";
   const atualizar = () => void consulta.refetch();
 

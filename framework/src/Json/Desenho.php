@@ -46,7 +46,7 @@ final class Desenho
 
     private const DATA_VAZIA = '00/00/0000';
 
-    private const TONS = array('sucesso', 'perigo', 'atencao', 'info', 'neutro', 'apagado');
+    private const TONS = array('sucesso', 'perigo', 'atencao', 'info', 'neutro', 'apagado', 'andamento');
 
     public static function lista(Base $tela, Definicao $definicao, Resposta $resposta, Pedido $pedido, ?string $recusa, Contexto $contexto): array
     {
@@ -348,7 +348,8 @@ final class Desenho
             $saida['ordenavel'] = true;
         }
         // tons: o texto da célula (sem caixa) => o tom da etiqueta (sucesso, perigo, atencao,
-        // info, neutro, apagado). "apagado" também esmaece a linha (cancelado).
+        // info, neutro, apagado, andamento). "apagado" também esmaece a linha (cancelado);
+        // "andamento" gira e faz a lista se atualizar sozinha enquanto houver um.
         if (isset($coluna['tons']) && is_array($coluna['tons'])) {
             $tons = array();
             foreach ($coluna['tons'] as $texto => $tom) {
