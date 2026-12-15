@@ -33,7 +33,7 @@ import {
   dicaDoCampo,
   registrarListaDaBusca,
   reservarAbaDoComando
-} from "./telas-chunk-GKHGFR5L.js";
+} from "./telas-chunk-MMLLMOMH.js";
 import "./telas-chunk-7ZI7OOIV.js";
 import {
   Janela,
@@ -16614,19 +16614,19 @@ function Barra({ rotulo = "Ações", ladoDireito, children }) {
 // src/desktop/livres/registro.ts
 var TELAS_LIVRES = {
   "/fx/etc/auditoria/": () => import("./telas-auditoria-CTAECN2S.js"),
-  "/fx/cad/usuario/": () => import("./telas-usuario-WBVDCYAH.js")
+  "/fx/cad/usuario/": () => import("./telas-usuario-NKEQKWHY.js")
 };
 var JANELAS_LIVRES = {
-  "/fx/ven/crm/": () => import("./telas-crm-PWJ6ZQH3.js"),
+  "/fx/ven/crm/": () => import("./telas-crm-SSEMCGBU.js"),
   "/fx/ven/condicoes/": () => import("./telas-condicoes-CG74ZMUF.js"),
   // As análises abrem o documento na janela do C.R.M., só para leitura (o servidor tira os botões).
-  "/fx/ven/analiseorcamento/": () => import("./telas-crm-PWJ6ZQH3.js").then((m) => ({ default: m.JanelaDaAnaliseDeOrcamento })),
-  "/fx/ven/analisepedido/": () => import("./telas-crm-PWJ6ZQH3.js").then((m) => ({ default: m.JanelaDaAnaliseDePedido })),
+  "/fx/ven/analiseorcamento/": () => import("./telas-crm-SSEMCGBU.js").then((m) => ({ default: m.JanelaDaAnaliseDeOrcamento })),
+  "/fx/ven/analisepedido/": () => import("./telas-crm-SSEMCGBU.js").then((m) => ({ default: m.JanelaDaAnaliseDePedido })),
   // O título a receber; o pedido de origem abre dentro dela na janela do C.R.M., só para leitura.
-  "/fx/fin/receber/": () => import("./telas-receber-GH7SX7RH.js"),
-  "/fx/fin/pagar/": () => import("./telas-receber-GH7SX7RH.js"),
+  "/fx/fin/receber/": () => import("./telas-receber-TSUVXMKL.js"),
+  "/fx/fin/pagar/": () => import("./telas-receber-TSUVXMKL.js"),
   // A conta do Caixa e Bancos: saldo, resumo do período e o extrato.
-  "/fx/fin/caixa/": () => import("./telas-caixa-IUW7CCKQ.js")
+  "/fx/fin/caixa/": () => import("./telas-caixa-KBZXNL5M.js")
 };
 
 // src/desktop/tela/CelulaEditavel.tsx

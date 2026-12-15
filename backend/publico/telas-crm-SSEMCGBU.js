@@ -77,8 +77,53 @@ async function conferirAlcadaDoOrcamento(id) {
     "conferir a alçada"
   );
   if (r.code === true) return { tipo: "dentro" };
-  if (r.code === false) return { tipo: "fora", motivo: textoDoLegado(r.data).replace(PERGUNTA, "").trim() };
+  if (r.code === false) return { tipo: "fora", motivo: soOMotivo(textoDoLegado(r.data).replace(PERGUNTA, "")) };
   return { tipo: "nada" };
+}
+function soOMotivo(texto) {
+  const linhas = texto.split("\n").map((linha) => linha.trim()).filter((linha) => linha !== "");
+  let saida = [];
+  let achouMotivo = false;
+  for (const linha of linhas) {
+    if (/^REGRAS\b/i.test(linha)) break;
+    if (!achouMotivo && /^Motivo\b/i.test(linha)) {
+      achouMotivo = true;
+      saida = [];
+    }
+    saida.push(linha);
+  }
+  return saida.join("\n").trim();
+}
+
+// src/desktop/livres/ven/aliquotas-legado.ts
+var ROTAS = {
+  orcamento: { caminho: "/ven/ven001/form_func-ajax/", chave: "T003_Id" },
+  pedido: { caminho: "/ven/ven002/form_func-ajax/", chave: "T005_Id" }
+};
+var VOLTAS = 200;
+async function atualizarAliquotas(tipo, id) {
+  const rota = ROTAS[tipo];
+  for (let volta = 0; volta < VOLTAS; volta++) {
+    const r = await chamarLegado(
+      rota.caminho,
+      "atualizarAliquota",
+      {
+        [rota.chave]: id,
+        inicio: volta === 0 ? "1" : "0",
+        // O legado faz get_object_vars(json_decode(opcoes)): sem objeto, o PHP 8 para com erro.
+        opcoes: "{}",
+        extra: ""
+      },
+      "atualizar as alíquotas"
+    );
+    if (r.code === false) {
+      return textoDoLegado(r.data) || textoDoLegado(r.erros) || "Não foi possível atualizar as alíquotas.";
+    }
+    if (Number(r.concluido) === 1) {
+      return Number(r.erro) > 0 ? textoDoLegado(r.erros) || "Alguns itens ficaram sem alíquotas." : null;
+    }
+  }
+  return "A atualização das alíquotas não terminou.";
 }
 
 // src/desktop/livres/ven/faturar-legado.ts
@@ -150,6 +195,11 @@ var Documento = object({
     array(object({ valor: string(), rotulo: string() }))
   ),
   tiposTransporte: optional(
+    array(object({ valor: string(), rotulo: string() }))
+  ),
+  // Destino da mercadoria (T003/T005_Flag_Destino_Produto): a regra de CFOP do item usa.
+  destino: optional(string()),
+  destinos: optional(
     array(object({ valor: string(), rotulo: string() }))
   ),
   condicoes: array(string()),
@@ -1024,7 +1074,8 @@ function camposDe(documento) {
     portadorId: documento.portadorId ?? "",
     ordemCompra: documento.ordemCompra,
     prazoEntrega: documento.prazoEntrega,
-    observacao: documento.observacao
+    observacao: documento.observacao,
+    destino: documento.destino ?? ""
   };
 }
 var CAMPOS_COM_LUGAR = ["fretePorConta", "frete"];
@@ -1173,6 +1224,16 @@ function JanelaDoDocumento({
         return null;
       }
       setErros({});
+      if (nome === "item" && dadosPost.acao !== "confirmar" && chave !== "" && (dadosPost.tipo === "orcamento" || dadosPost.tipo === "pedido")) {
+        const falha = await atualizarAliquotas(dadosPost.tipo, chave).catch(
+          (erro) => mensagemDe(erro)
+        );
+        if (falha !== null)
+          setAviso({
+            tom: "erro",
+            texto: (texto ? texto + "\n\n" : "") + "Alíquotas: " + falha
+          });
+      }
       void guardado.invalidateQueries({ queryKey: GUARDADO.lista(fonte) });
       if (chave !== "") {
         const renovado = await documento.refetch();
@@ -1213,7 +1274,8 @@ function JanelaDoDocumento({
       frete: campos.frete,
       transportadora: campos.transportadoraId,
       tipoTransporte: campos.tipoTransporteId,
-      portador: campos.portadorId
+      portador: campos.portadorId,
+      destino: campos.destino
     };
     if (campos.condicao !== campos.condicaoInicial)
       post.condicao = campos.condicao;
@@ -1223,6 +1285,17 @@ function JanelaDoDocumento({
     if (dados.id === "" && chaveNova !== "") aoTrocar(chaveNova);
   }
   async function gerarPedido() {
+    if (!dados || dados.tipo !== "orcamento") return;
+    const alcada = await passo(() => conferirAlcadaDoOrcamento(dados.id));
+    if (alcada === null) return;
+    if (alcada.tipo === "fora") {
+      setAviso({
+        tom: "erro",
+        texto: "O orçamento saiu da alçada aprovada. Peça aprovação de novo." + (alcada.motivo ? "\n\n" + alcada.motivo : "")
+      });
+      await atualizar();
+      return;
+    }
     const id = await comando("gerar", {});
     if (id) aoAbrir("pedido", id);
   }
@@ -1905,12 +1978,22 @@ function CabecalhoEditavel({
         onChange: (evento) => aoMudar({ ...campos, validade: evento.target.value })
       }
     ) }),
+    /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Campo, { nome: "Destino", rotulo: "Destino", className: "tw:col-span-3", children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
+      Escolha,
+      {
+        opcoes: documento.destinos ?? [],
+        defaultValue: campos.destino,
+        placeholder: "Padrão do cliente",
+        aoMudar: (valor) => aoMudar({ ...campos, destino: valor })
+      },
+      documento.tipo + documento.id + ":" + (documento.destino ?? "")
+    ) }),
     /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
       Campo,
       {
         nome: "Ordem de compra",
         rotulo: "Ordem de compra",
-        className: "tw:col-span-4",
+        className: "tw:col-span-3",
         children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
           Entrada,
           {
@@ -1925,7 +2008,7 @@ function CabecalhoEditavel({
       {
         nome: "Prazo de entrega",
         rotulo: "Prazo de entrega",
-        className: "tw:col-span-4",
+        className: "tw:col-span-2",
         children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
           Entrada,
           {

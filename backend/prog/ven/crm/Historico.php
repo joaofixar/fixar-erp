@@ -28,6 +28,51 @@ final class Historico
         return self::linhas($banco, implode(' OR ', $filtros));
     }
 
+    /**
+     * A decisão da análise comercial do orçamento. O Aprovar passa pelo VEN005 do legado, que
+     * grava quem e quando na T003 (Liberou_Alcada_C007_Id e _Data) e não escreve na T178; o Negar segue o
+     * mesmo VEN005. A linha entra na ordem da data, como as da T178.
+     *
+     * @param list<array{quando: string, quem: string, texto: string, usuario: int}> $eventos
+     * @return list<array{quando: string, quem: string, texto: string, usuario: int}>
+     */
+    public static function comDecisao(array $eventos, array $linha): array
+    {
+        $liberacao = trim((string) ($linha['T003_Flag_Status_Liberacao'] ?? ''));
+        $quando = trim((string) ($linha['T003_Liberou_Alcada_Data'] ?? ''));
+        if (($liberacao !== '2' && $liberacao !== '3') || $quando === '' || str_starts_with($quando, '0000')) {
+            return $eventos;
+        }
+        // A decisão gravada na T178 (Analise) já está na lista: não repete.
+        foreach ($eventos as $evento) {
+            if ($evento['quando'] === $quando || preg_match('/^(Aprovou|Negou) na análise comercial/u', $evento['texto']) === 1) {
+                return $eventos;
+            }
+        }
+        $motivo = trim((string) ($linha['T003_Liberou_Alcada_Observacao_Nao_Liberado'] ?? ''));
+        $decisao = array(
+            'quando' => $quando,
+            'quem' => trim((string) ($linha['Liberou'] ?? '')),
+            'texto' => $liberacao === '2'
+                ? 'Aprovou na análise comercial'
+                : 'Negou na análise comercial' . ($motivo === '' ? '' : ': ' . $motivo),
+            'usuario' => (int) ($linha['T003_Liberou_Alcada_C007_Id'] ?? 0),
+        );
+        $saida = array();
+        $entrou = false;
+        foreach ($eventos as $evento) {
+            if (!$entrou && strcmp($quando, $evento['quando']) >= 0) {
+                $saida[] = $decisao;
+                $entrou = true;
+            }
+            $saida[] = $evento;
+        }
+        if (!$entrou) {
+            $saida[] = $decisao;
+        }
+        return $saida;
+    }
+
     /** @return list<array{quando: string, quem: string, texto: string, usuario: int}>|null */
     public static function pedido($banco, string $id): ?array
     {
@@ -74,8 +119,16 @@ final class Historico
         return array_map(static fn (array $linha): array => array(
             'quando' => (string) ($linha['quando'] ?? ''),
             'quem' => (string) ($linha['quem'] ?? ''),
-            'texto' => (string) ($linha['texto'] ?? ''),
+            'texto' => self::semHtml((string) ($linha['texto'] ?? '')),
             'usuario' => (int) ($linha['usuario'] ?? 0),
         ), $linhas);
+    }
+
+    /** O legado grava a descrição com <b> e entidades; a linha do tempo mostra texto. */
+    private static function semHtml(string $texto): string
+    {
+        $quebras = preg_replace('/<br\s*\/?>/i', ' ', $texto) ?? $texto;
+        $limpo = html_entity_decode(strip_tags($quebras), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+        return trim(preg_replace('/\s+/u', ' ', $limpo) ?? $limpo);
     }
 }

@@ -9681,7 +9681,7 @@ EOT;
 
             $valorST = $varA - $varB;
         }
-        $aliquotaST = ($valorST/$preco)*100;
+        $aliquotaST = ($preco != 0) ? ($valorST/$preco)*100 : 0;
         $aliquotaST = ($aliquotaST < 0) ? 0 : $aliquotaST;
 
         if($valorST > 0){

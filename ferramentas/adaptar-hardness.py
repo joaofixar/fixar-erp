@@ -215,6 +215,21 @@ def adaptar_consultas(texto):
 
 # Trocas pontuais: (arquivo, trecho do PHP 7, trecho que o PHP 8 aceita).
 PONTUAIS = (
+    # O Hardness foi escrito para o banco sem modo estrito: '' em coluna numérica ou de data
+    # vira 0, e texto longo é cortado. A MariaDB nova vem com STRICT_TRANS_TABLES, e aí o
+    # UPDATE inteiro falha (Atualizar Alíquotas, por exemplo). Só a conexão do legado volta
+    # ao modo antigo; o Fx continua estrito.
+    (
+        "bibliotecas/conexaoBanco.php",
+        b"\\mysqli_query($con,'SET NAMES utf8;');",
+        b"\\mysqli_query($con,\"SET NAMES utf8, SESSION sql_mode='NO_ENGINE_SUBSTITUTION';\");",
+    ),
+    # Divisão por zero no preço de venda quando o produto não tem custo (Atualizar Alíquotas).
+    (
+        "bibliotecas/classes/CAD002.php",
+        b"$aliquotaST = ($valorST/$preco)*100;",
+        b"$aliquotaST = ($preco != 0) ? ($valorST/$preco)*100 : 0;",
+    ),
     # Divisão por zero na média do total quando a grade vem vazia.
     (
         "sistema/totais.php",

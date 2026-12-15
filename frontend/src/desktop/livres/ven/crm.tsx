@@ -36,6 +36,7 @@ import {
 } from "../../tela/contrato";
 import type { PropsDaJanelaLivre } from "../registro";
 import { type AlcadaAoVivo, conferirAlcadaDoOrcamento } from "./alcada-legado";
+import { atualizarAliquotas } from "./aliquotas-legado";
 import {
   conferirAlcada,
   conferirNFe,
@@ -88,6 +89,11 @@ const Documento = z.object({
     z.array(z.object({ valor: z.string(), rotulo: z.string() })),
   ),
   tiposTransporte: z.optional(
+    z.array(z.object({ valor: z.string(), rotulo: z.string() })),
+  ),
+  // Destino da mercadoria (T003/T005_Flag_Destino_Produto): a regra de CFOP do item usa.
+  destino: z.optional(z.string()),
+  destinos: z.optional(
     z.array(z.object({ valor: z.string(), rotulo: z.string() })),
   ),
   condicoes: z.array(z.string()),
@@ -1171,6 +1177,7 @@ type Campos = {
   ordemCompra: string;
   prazoEntrega: string;
   observacao: string;
+  destino: string;
 };
 
 function condicaoAtual(documento: Documento): string {
@@ -1208,6 +1215,7 @@ function camposDe(documento: Documento): Campos {
     ordemCompra: documento.ordemCompra,
     prazoEntrega: documento.prazoEntrega,
     observacao: documento.observacao,
+    destino: documento.destino ?? "",
   };
 }
 
@@ -1432,6 +1440,22 @@ function JanelaDoDocumento({
         return null;
       }
       setErros({});
+      // Item novo, alterado ou removido muda os impostos: o legado recalcula as alíquotas.
+      if (
+        nome === "item" &&
+        dadosPost.acao !== "confirmar" &&
+        chave !== "" &&
+        (dadosPost.tipo === "orcamento" || dadosPost.tipo === "pedido")
+      ) {
+        const falha = await atualizarAliquotas(dadosPost.tipo, chave).catch(
+          (erro: unknown) => mensagemDe(erro),
+        );
+        if (falha !== null)
+          setAviso({
+            tom: "erro",
+            texto: (texto ? texto + "\n\n" : "") + "Alíquotas: " + falha,
+          });
+      }
       void guardado.invalidateQueries({ queryKey: GUARDADO.lista(fonte) });
       if (chave !== "") {
         const renovado = await documento.refetch();
@@ -1479,6 +1503,7 @@ function JanelaDoDocumento({
       transportadora: campos.transportadoraId,
       tipoTransporte: campos.tipoTransporteId,
       portador: campos.portadorId,
+      destino: campos.destino,
     };
     if (campos.condicao !== campos.condicaoInicial)
       post.condicao = campos.condicao;
@@ -1488,7 +1513,23 @@ function JanelaDoDocumento({
     if (dados.id === "" && chaveNova !== "") aoTrocar(chaveNova);
   }
 
+  // Como o Gerar Pedido do ven001 (form_func-ajax.php:1870): a alçada é conferida de novo,
+  // contra os valores aprovados (VEN001::verificaAlcadaNovo). Item mudado depois da aprovação
+  // pode tirar o orçamento da alçada; aí o legado grava 4 e o servidor recusa.
   async function gerarPedido() {
+    if (!dados || dados.tipo !== "orcamento") return;
+    const alcada = await passo(() => conferirAlcadaDoOrcamento(dados.id));
+    if (alcada === null) return;
+    if (alcada.tipo === "fora") {
+      setAviso({
+        tom: "erro",
+        texto:
+          "O orçamento saiu da alçada aprovada. Peça aprovação de novo." +
+          (alcada.motivo ? "\n\n" + alcada.motivo : ""),
+      });
+      await atualizar();
+      return;
+    }
     const id = await comando("gerar", {});
     if (id) aoAbrir("pedido", id);
   }
@@ -2286,10 +2327,19 @@ function CabecalhoEditavel({
           }
         />
       </Campo>
+      <Campo nome="Destino" rotulo="Destino" className="tw:col-span-3">
+        <Escolha
+          key={documento.tipo + documento.id + ":" + (documento.destino ?? "")}
+          opcoes={documento.destinos ?? []}
+          defaultValue={campos.destino}
+          placeholder="Padrão do cliente"
+          aoMudar={(valor) => aoMudar({ ...campos, destino: valor })}
+        />
+      </Campo>
       <Campo
         nome="Ordem de compra"
         rotulo="Ordem de compra"
-        className="tw:col-span-4"
+        className="tw:col-span-3"
       >
         <Entrada
           value={campos.ordemCompra}
@@ -2301,7 +2351,7 @@ function CabecalhoEditavel({
       <Campo
         nome="Prazo de entrega"
         rotulo="Prazo de entrega"
-        className="tw:col-span-4"
+        className="tw:col-span-2"
       >
         {/* No pedido a coluna é data (T005_Prazo_Entrega); no orçamento, texto livre. */}
         <Entrada

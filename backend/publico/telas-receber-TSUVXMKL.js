@@ -14,7 +14,7 @@ import "./telas-chunk-HZ2HN2F5.js";
 import "./telas-chunk-T5JJFM5F.js";
 import {
   JanelaDoComando
-} from "./telas-chunk-GKHGFR5L.js";
+} from "./telas-chunk-MMLLMOMH.js";
 import "./telas-chunk-7ZI7OOIV.js";
 import {
   Janela
@@ -50,7 +50,7 @@ import {
 var React = __toESM(require_react(), 1);
 var import_jsx_runtime = __toESM(require_jsx_runtime(), 1);
 var JanelaDoPedido = React.lazy(
-  () => import("./telas-crm-PWJ6ZQH3.js").then((m) => ({ default: m.JanelaDaAnaliseDePedido }))
+  () => import("./telas-crm-SSEMCGBU.js").then((m) => ({ default: m.JanelaDaAnaliseDePedido }))
 );
 var Titulo = object({
   tipo: _enum(["receber", "pagar"]),

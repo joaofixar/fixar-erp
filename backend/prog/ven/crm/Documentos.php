@@ -65,6 +65,8 @@ final class Documentos
             'portadorSomenteLeitura' => false,
             'portadores' => $listas['portadores'],
             'tiposTransporte' => $listas['tipos'],
+            'destino' => '',
+            'destinos' => self::destinos(),
             'condicoes' => array(),
             'parcelas' => array(),
             'prazoMedio' => '',
@@ -102,6 +104,28 @@ final class Documentos
         return implode("\n", $linhas);
     }
 
+    /**
+     * Só o motivo da alçada (decisão do Jhon, 14/12): o legado manda também o perfil e as REGRAS
+     * (as faixas de quem configura, muitas vazias), que ficam de fora.
+     */
+    public static function motivo(string $html): string
+    {
+        $linhas = explode("\n", self::semHtml($html));
+        $saida = array();
+        $achouMotivo = false;
+        foreach ($linhas as $linha) {
+            if (preg_match('/^REGRAS\b/iu', $linha) === 1) {
+                break;
+            }
+            if (!$achouMotivo && preg_match('/^Motivo\b/iu', $linha) === 1) {
+                $achouMotivo = true;
+                $saida = array();
+            }
+            $saida[] = $linha;
+        }
+        return trim(implode("\n", $saida));
+    }
+
     private static function aprovacao(array $linha, string $tabela): string
     {
         return self::APROVACAO[trim((string) ($linha[$tabela . '_Flag_Status_Liberacao'] ?? ''))] ?? '';
@@ -112,11 +136,11 @@ final class Documentos
     {
         $liberacao = trim((string) ($linha[$tabela . '_Flag_Status_Liberacao'] ?? ''));
         if ($liberacao === '4') {
-            $motivo = self::semHtml((string) ($linha[$tabela . '_Motivo_Pedido_Liberacao'] ?? ''));
+            $motivo = self::motivo((string) ($linha[$tabela . '_Motivo_Pedido_Liberacao'] ?? ''));
             return $motivo === '' ? 'Fora da alçada.' : $motivo;
         }
         if ($liberacao === '1') {
-            $motivo = self::semHtml((string) ($linha[$tabela . '_Motivo_Pedido_Liberacao'] ?? ''));
+            $motivo = self::motivo((string) ($linha[$tabela . '_Motivo_Pedido_Liberacao'] ?? ''));
             return $motivo === '' ? 'Aguardando a análise comercial.' : 'Aguardando a análise comercial: ' . $motivo;
         }
         // O negado antes da liberação 3 (dado antigo) ainda mostra o motivo (grid_func-callback.php:49-72).
@@ -213,13 +237,13 @@ final class Documentos
         $linhas = $banco->consultar(
             'SELECT T003_Id, T003_D024_Id, T003_Data_Emissao, D024_Nome_Fantasia, T003_Valor_Total,'
             . " IF(D024_Flag_Pessoa_Fisica_Juridica = 'F', D024_Cpf, D024_Cnpj) AS Documento,"
-            . ' T003_Ordem_Compra, T003_Prazo_Entrega, T003_Observacao,'
+            . ' T003_Ordem_Compra, T003_Prazo_Entrega, T003_Observacao, T003_Flag_Destino_Produto,'
             . ' T003_Flag_Lista_Preco, T003_Validade_Proposta,'
             . ' T003_Valor_Total_Produtos_Sem_Desconto, T003_Valor_Desconto, T003_Valor_Total_Produtos, T003_Valor_Frete,'
             . ' T003_Flag_Frete, T003_D022_Id, T003_D036_Id, T003_D027_Id, D024_D027_Id,'
             . ' D022_Nome_Empresa AS Transportadora, D036_Tipo_Transporte AS TipoTransporte, D027_Portador AS Portador,'
             . ' T003_Flag_Status_Orcamento, T003_Liberou_Alcada_Observacao_Nao_Liberado, Vendedor.C007_Primeiro_Nome AS Vendedor,'
-            . ' T003_Flag_Status_Liberacao, T003_Motivo_Pedido_Liberacao, T003_Liberou_Alcada_Data, Liberou.C007_Primeiro_Nome AS Liberou'
+            . ' T003_Flag_Status_Liberacao, T003_Motivo_Pedido_Liberacao, T003_Liberou_Alcada_Data, T003_Liberou_Alcada_C007_Id, Liberou.C007_Primeiro_Nome AS Liberou'
             . ' FROM T003'
             . ' LEFT JOIN C007 AS Liberou ON Liberou.C007_Id = T003_Liberou_Alcada_C007_Id'
             . ' LEFT JOIN D024 ON D024_Id = T003_D024_Id'
@@ -302,7 +326,7 @@ final class Documentos
         if ($historico === null) {
             return array('erro' => self::FALHA);
         }
-        $documento['historico'] = $historico;
+        $documento['historico'] = Historico::comDecisao($historico, $linha);
         $temPedido = $pedidos !== array();
         // O cabeçalho trava (T003.php:209). Gerar de novo continua: a linha que já tem T006 fica de fora.
         // Incluir outro item só trava com bloqueioOrcamentoConfirmado (T004.php:270).
@@ -329,7 +353,7 @@ final class Documentos
         $linhas = $banco->consultar(
             'SELECT T005_Id, T005_T003_Id, T005_D024_Id, T005_Flag_Status, T005_Data_Emissao, D024_Nome_Fantasia, T005_Valor_Total,'
             . " IF(D024_Flag_Pessoa_Fisica_Juridica = 'F', D024_Cpf, D024_Cnpj) AS Documento,"
-            . ' T005_Ordem_Compra, T005_Prazo_Entrega, T005_Observacao,'
+            . ' T005_Ordem_Compra, T005_Prazo_Entrega, T005_Observacao, T005_Flag_Destino_Produto,'
             . ' T005_Flag_Lista_Preco, T005_Validade_Proposta,'
             . ' T005_Valor_Total_Produtos_Sem_Desconto, T005_Valor_Desconto, T005_Valor_Total_Produtos, T005_Valor_Frete,'
             . ' T005_Flag_Frete, T005_D022_Id, T005_D036_Id, T005_D027_Id, D024_D027_Id,'
@@ -597,6 +621,16 @@ final class Documentos
      * @param array{portadores: list<array{valor: string, rotulo: string}>, tipos: list<array{valor: string, rotulo: string}>} $listas
      * @return array<string, mixed>
      */
+    /** @return list<array{valor: string, rotulo: string}> */
+    private static function destinos(): array
+    {
+        $opcoes = array();
+        foreach (Cabecalho::DESTINOS as $valor => $rotulo) {
+            $opcoes[] = array('valor' => (string) $valor, 'rotulo' => $rotulo);
+        }
+        return $opcoes;
+    }
+
     private static function comFrete(array $documento, array $linha, string $prefixo, bool $trava, array $listas): array
     {
         $flag = trim((string) ($linha[$prefixo . '_Flag_Frete'] ?? ''));
@@ -610,6 +644,8 @@ final class Documentos
         $documento['portadorSomenteLeitura'] = $trava && trim((string) ($linha['D024_D027_Id'] ?? '')) !== '';
         $documento['portadores'] = $listas['portadores'];
         $documento['tiposTransporte'] = $listas['tipos'];
+        $documento['destino'] = trim((string) ($linha[$prefixo . '_Flag_Destino_Produto'] ?? ''));
+        $documento['destinos'] = self::destinos();
         return $documento;
     }
 

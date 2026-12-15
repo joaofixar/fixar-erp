@@ -50,6 +50,9 @@ if [ "$pronto" -eq 1 ]; then
     bash /usr/local/bin/aplicar-estrutura-ausente.sh
     echo "Aplicando rotinas ausentes"
     bash /usr/local/bin/aplicar-rotinas-ausentes.sh
+    # Rotinas e gatilhos com o sql_mode do Hardness (NO_ENGINE_SUBSTITUTION), não o estrito.
+    echo "Ajustando o modo das rotinas e gatilhos"
+    bash /usr/local/bin/rotinas-sem-modo-estrito.sh || echo "o ajuste do modo das rotinas falhou" >&2
     # As tabelas do sistema novo: sem elas o orçamento e o pedido não abrem (as condições de
     # pagamento) e a grade não guarda o arranjo. Os dois scripts só criam o que falta e só
     # carregam as faixas com o cadastro vazio, então rodam em toda subida.

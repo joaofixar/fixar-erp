@@ -55,6 +55,7 @@ $sql = implode("\n", $banco->passos);
 exigir(($negou['ok'] ?? false) === true, 'negar anda: ' . json_encode($negou));
 exigir(str_contains($sql, "T003_Flag_Status_Orcamento = 'N'") && str_contains($sql, "T003_Flag_Status_Liberacao = '3'") && str_contains($sql, 'T003_Liberou_Alcada_C007_Id = 7') && str_contains($sql, "Observacao_Nao_Liberado = 'Desconto alto...'"), 'o update do ven005, com o motivo em latin1: ' . $sql);
 exigir(str_contains($sql, 'UPDATE T003A SET T003A_Liberou_Alcada_Frete = 0 WHERE T003A_T003_Id = 9') && end($banco->passos) === 'COMMIT', 'zera o frete liberado e confirma');
+exigir(str_contains($sql, 'INSERT INTO T178') && str_contains($sql, "'Negou na análise comercial. Motivo: Desconto alto...', 'T003:9'"), 'a negacao do orcamento fica no historico: ' . $sql);
 
 // Fora da fila (outra alçada ou já decidido): não grava. O Servico\Json já recusa pela Regras::pertence.
 $banco = $alcada('S');
@@ -75,6 +76,14 @@ exigir(($aprovou['continuar'] ?? null) === array('nome' => 'aprovar-orcamento-le
 $banco = $naFila('D', 'T005');
 [, $aprovou] = pedirJson('ven', 'analisepedido', 'comando/aprovarMarcados', post: array('chaves' => array('9')), envio: true, permissoes: array(99), banco: $banco);
 exigir(($aprovou['continuar']['nome'] ?? '') === 'aprovar-pedido-legado', 'aprovar o pedido vai pela ponte: ' . json_encode($aprovou));
+
+// Depois da ponte, a aprovação do orçamento vai para o histórico (T178), conferida na T003.
+$banco = new BancoFalso();
+[, $registrou] = pedirJson('ven', 'analiseorcamento', 'comando/registrarAprovacao', post: array('chave' => '9,x,10'), envio: true, permissoes: array(18), banco: $banco, usuario: 7);
+$sql = implode("\n", $banco->passos);
+exigir(($registrou['ok'] ?? false) === true, 'registrar anda: ' . json_encode($registrou));
+exigir(substr_count($sql, 'INSERT INTO T178') === 2 && str_contains($sql, "'Aprovou na análise comercial', 'T003:9' FROM T003 WHERE T003_Id = 9"), 'uma linha por orcamento: ' . $sql);
+exigir(str_contains($sql, "T003_Flag_Status_Liberacao = '2' AND T003_Liberou_Alcada_C007_Id = 7") && str_contains($sql, 'NOT EXISTS'), 'so o que a base confirma, uma vez: ' . $sql);
 
 // O documento na janela é só para leitura: não grava, nem pede aprovação.
 $documento = Fx\Prog\Ven\Crm\Analise::documento(new Fx\Framework\Contexto(), 'orcamento', '9');

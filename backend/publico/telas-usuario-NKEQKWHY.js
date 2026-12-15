@@ -15,7 +15,7 @@ import {
   JanelaDoComando,
   dicaDoCampo,
   reservarAbaDoComando
-} from "./telas-chunk-GKHGFR5L.js";
+} from "./telas-chunk-MMLLMOMH.js";
 import "./telas-chunk-7ZI7OOIV.js";
 import {
   Janela
