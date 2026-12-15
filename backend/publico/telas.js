@@ -16626,7 +16626,9 @@ var JANELAS_LIVRES = {
   "/fx/fin/receber/": () => import("./telas-receber-TSUVXMKL.js"),
   "/fx/fin/pagar/": () => import("./telas-receber-TSUVXMKL.js"),
   // A conta do Caixa e Bancos: saldo, resumo do período e o extrato.
-  "/fx/fin/caixa/": () => import("./telas-caixa-KBZXNL5M.js")
+  "/fx/fin/caixa/": () => import("./telas-caixa-KBZXNL5M.js"),
+  // O limite de crédito do cliente (a aba Clientes da Análise de Crédito do legado).
+  "/fx/fin/limites/": () => import("./telas-limites-NFVPSW7E.js")
 };
 
 // src/desktop/tela/CelulaEditavel.tsx

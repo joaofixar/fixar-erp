@@ -49,7 +49,7 @@ final class Tela extends Base
         return 'livre';
     }
 
-    /** O título nasce na nota ou no fin001; incluir à mão fica para a próxima fatia. */
+    /** O incluir à mão é o comando Incluir título da lista (Cadastro.php), não o formulário. */
     public function inclui(): bool
     {
         return false;
@@ -105,6 +105,9 @@ final class Tela extends Base
         if ((float) ($titulo['T002_Valor_Recebido'] ?? 0) > 0 && !$reparcelado) {
             $comandos[] = Comandos::estornar($contexto);
         }
+        if (!$reparcelado) {
+            $comandos[] = Comandos::alterarTitulo($contexto, $titulo);
+        }
         // O legado só oferece o cancelar ao título sem lançamento (campoCancelarTituloReceber.php).
         if ((int) ($titulo['Lancamentos'] ?? 0) === 0 && !$reparcelado) {
             $comandos[] = Comandos::cancelar();
@@ -115,7 +118,9 @@ final class Tela extends Base
     /** Baixar nas linhas marcadas das filas abertas: cada título recebe o saldo inteiro. */
     public function comandosDaLista(Contexto $contexto, string $aba): array
     {
-        return in_array($aba, array('', 'vencidos', 'cobranca', 'perdidos', 'todos'), true) ? array(Comandos::baixarMarcados($contexto)) : array();
+        $comandos = in_array($aba, array('', 'vencidos', 'cobranca', 'perdidos', 'todos'), true) ? array(Comandos::baixarMarcados($contexto), Comandos::renegociar($contexto)) : array();
+        $comandos[] = Comandos::incluirTitulo($contexto);
+        return $comandos;
     }
 
     public function comando(string $nome, Contexto $contexto, array $dados): ?array

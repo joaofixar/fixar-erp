@@ -41,5 +41,7 @@ export const JANELAS_LIVRES: Record<string, CargaDaJanelaLivre> = {
   "/fx/fin/pagar/": () => import("./fin/receber"),
   // A conta do Caixa e Bancos: saldo, resumo do período e o extrato.
   "/fx/fin/caixa/": () => import("./fin/caixa"),
+  // O limite de crédito do cliente (a aba Clientes da Análise de Crédito do legado).
+  "/fx/fin/limites/": () => import("./fin/limites"),
 };
 

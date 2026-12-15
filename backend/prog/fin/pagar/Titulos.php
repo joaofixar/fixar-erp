@@ -45,7 +45,7 @@ final class Titulos
             . ' T015_Valor_Duplicata, T015_Valor_Juros, T015_Valor_Desconto, T015_Valor_Total, T015_Valor_Pago,'
             . ' ' . self::SALDO . ' AS Saldo, ' . self::ATRASO . ' AS Atraso, ' . self::SITUACAO . ' AS Situacao,'
             . ' T015_T015_Id_Agrupado, T015_Observacao, T015_Numero_Nota_Fiscal, T015_Codigo_Barras, T015_T013_Id, T015_T007_Id,'
-            . ' T015_D031_Id, D024_Nome_Fantasia, D024_Nome_Empresa, D024_Cnpj, D031_Portador, D014_SubConta, D073_Nome, C004_Nome_Abreviado,'
+            . ' T015_D031_Id, T015_D014_Id, T015_D073_Id, D024_Nome_Fantasia, D024_Nome_Empresa, D024_Cnpj, D031_Portador, D014_SubConta, D073_Nome, C004_Nome_Abreviado,'
             . ' (SELECT COUNT(*) FROM T019 WHERE T019_T015_Id = T015_Id) AS Lancamentos'
             . ' FROM T015 LEFT JOIN D024 ON D024_Id = T015_D024_Id LEFT JOIN D031 ON D031_Id = T015_D031_Id'
             . ' LEFT JOIN D014 ON D014_Id = T015_D014_Id LEFT JOIN D073 ON D073_Id = T015_D073_Id LEFT JOIN C004 ON C004_Id = T015_C004_Id'
