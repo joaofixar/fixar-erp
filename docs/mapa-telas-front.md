@@ -10,6 +10,21 @@ Levantado em 09/12/2026, na branch `framework` (`7acf5e28`). Os termos estão no
 - **Faixa da lista:** os destinos lado a lado no miolo de uma tela com lista. Outra lista desta tela, ou outra tela. Mostrar outra tela não abre outra aba: a aba guarda o nome da tela que o menu abriu, e o painel monta a tela de destino, faixa dela incluída. O botão da lista que abre um processo dessa faixa traz o item para o painel. Tela que só existe na faixa não entra no menu.
 - **Pasta com parte própria:** marca do inventário (ticket 27) na pasta inteira do legado, quando há desenho que não cabe em lista com formulário (`outro*.php`, painel, relatório ou processo). Não é um tipo de tela. Na migração, cada parte cai em tela livre, janela livre ou tela genérica.
 
+## Na bancada (ADR 0047 a 0051)
+
+Desde a fase 5 da bancada (15/12/2026), cada tipo de tela aparece assim no desktop logado, para todos os usuários:
+
+| Tipo | Onde abre | Decisão |
+|---|---|---|
+| Lista padrão | Centro, com o inspetor da linha focada à direita (Ctrl+I) e as listas filhas no painel inferior (Ctrl+J). O clique foca; duplo clique ou Enter abrem. A seleção soma na barra de status. | ADR 0049 |
+| Genérica em janela | O formulário abre no inspetor, numa coluna, no lugar da janela por cima. | ADR 0050 |
+| Genérica em ficha | Aba própria no centro, até 96rem. | ADR 0050 |
+| Janela livre | O documento abre em aba própria no centro, com a largura toda; as janelas que ele abre seguem modais. | ADR 0051 |
+| Tela livre | Aba própria, como antes. | ADR 0019 |
+| Legado (Hardness) | Aba própria, ocupando a área inteira. | ADR 0047 |
+
+Toda tela tem um código de três letras (`codigo` em `backend/menu/entradas.php`) e abre pelo Ir para (F6), com ou sem número (ADR 0048). Para ver sem Docker: mostruário em `/?tela=bancada` (lista com inspetor e painel) e `/?tela=bancada-centros` (edição no inspetor).
+
 ## 1. Telas que já estão no backend (45)
 
 ### Tela livre: 1, e já tem arquivo
