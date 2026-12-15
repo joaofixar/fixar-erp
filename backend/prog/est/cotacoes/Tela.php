@@ -95,6 +95,16 @@ final class Tela extends Base
             )),
             // Imprimir (content.php:343-370): o PDF da cotação, entregue uma vez.
             array('nome' => 'imprimir', 'rotulo' => 'Imprimir', 'arquivo' => true),
+            // E-mail (content.php:318-340): o PDF em anexo, pela caixa de quem envia.
+            array('nome' => 'email', 'rotulo' => 'E-mail', 'campos' => array(
+                array('id' => 'para', 'rotulo' => 'Para', 'tipo' => 'texto', 'valor' => Envio::destinatario($contexto, $acaoId), 'obrigatorio' => true),
+                array('id' => 'assunto', 'rotulo' => 'Assunto', 'tipo' => 'texto', 'valor' => 'Cotação de Compra Nº ' . $acaoId, 'obrigatorio' => true),
+                array('id' => 'mensagem', 'rotulo' => 'Mensagem', 'tipo' => 'texto', 'valor' => 'Segue nossa cotação de Compra ' . $acaoId . ' em anexo.'),
+            )),
+            // WhatsApp (content.php:229-268): o texto da cotação; abre o WhatsApp numa aba.
+            array('nome' => 'whatsapp', 'rotulo' => 'WhatsApp', 'arquivo' => true, 'campos' => array(
+                array('id' => 'celular', 'rotulo' => 'Celular', 'tipo' => 'texto', 'valor' => Envio::celular($contexto, $acaoId), 'obrigatorio' => true),
+            )),
             // Enviar para análise (content.php:290): vai para a lista de análise (est/cotacoesanalise).
             array('nome' => 'analise', 'rotulo' => 'Enviar para análise'),
             // Cancelar com motivo (grid_func-callback.php:35-50, form.php:3300-3360).
@@ -113,7 +123,7 @@ final class Tela extends Base
     {
         $id = (string) ($dados['chave'] ?? '');
         $valor = (string) ($dados['valor'] ?? '');
-        if (!in_array($nome, array('ipv', 'desconto', 'descontoReais', 'valorTotal', 'parcelas', 'mudarEmpresa', 'importar', 'analise', 'cancelar', 'imprimir'), true)) {
+        if (!in_array($nome, array('ipv', 'desconto', 'descontoReais', 'valorTotal', 'parcelas', 'mudarEmpresa', 'importar', 'analise', 'cancelar', 'imprimir', 'email', 'whatsapp'), true)) {
             return null;
         }
         if (!$this->regras()->pertence($contexto, $id)) {
@@ -128,6 +138,8 @@ final class Tela extends Base
             'mudarEmpresa' => Empresas::mudar($contexto, $id, (string) ($dados['empresa'] ?? '')),
             'importar' => Importar::itens($contexto, $id, (string) ($dados['origem'] ?? '')),
             'imprimir' => Impressao::cotacao($contexto, $id),
+            'email' => Envio::email($contexto, $id, $dados),
+            'whatsapp' => Envio::whatsapp($contexto, $id, (string) ($dados['celular'] ?? '')),
             'analise' => Liberacao::enviar($contexto, $id),
             'cancelar' => Cancelamento::cancelar($contexto, $id, (string) ($dados['motivo'] ?? ''), (string) ($dados['observacao'] ?? '')),
         };

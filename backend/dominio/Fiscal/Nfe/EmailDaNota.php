@@ -177,7 +177,12 @@ final class EmailDaNota
         return array_values(array_unique(array_merge($a, $b)));
     }
 
-    private static function smtp(array $caixa, array $mensagem): ?string
+    /**
+     * Envia pela caixa (caixa()); devolve o erro ou null. A cotação de compra também usa.
+     *
+     * @param array{para: list<string>, cc: list<string>, assunto: string, corpo: string, anexos: list<array{nome: string, conteudo: string, tipo: string}>} $mensagem
+     */
+    public static function smtp(array $caixa, array $mensagem): ?string
     {
         $mail = new PHPMailer(true);
         try {
