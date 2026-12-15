@@ -26,3 +26,4 @@ Decisão:
 - O certificado A1 sobe pelo cadastro de Empresas (legado), que grava o `.pfx` e os `.pem` em `dados_usuarios/<banco>/nfe/cert/` e o caminho em `C004_Localizacao_Certificados`.
 - Os logs da fila aparecem no serviço `nfe` do Coolify e em `/tmp/QueueNF-*.txt` dentro dele.
 - Com a C031 `NFeEnviarEmailAutomatico` a fila manda o DANFE ao cliente na autorização, também em homologação.
+- A imagem liga o provedor `legacy` do OpenSSL 3 (`infra/docker/php/openssl-legado.sh`). O `.pfx` da Fixar veio cifrado com algoritmo antigo e o `openssl_pkcs12_read` recusava o envio no cadastro de Empresas ("digital envelope routines::unsupported"); a assinatura da fila lê o mesmo arquivo.
