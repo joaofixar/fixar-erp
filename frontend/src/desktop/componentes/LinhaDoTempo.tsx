@@ -15,8 +15,19 @@ import {
   TimelineTitle,
 } from "@ui-sdk/react/timeline";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@ui-sdk/react/tooltip";
+import { Icone, type NomeDoIcone } from "../icones";
 
-export type EventoDaLinha = { quando: string; quem: string; texto: string; avatar?: string };
+// sinal: o evento é de um tipo (baixa, estorno...) e não de uma pessoa; o ponto mostra o ícone
+// do tipo na cor dele, no lugar do avatar.
+export type SinalDoEvento = "baixa" | "estorno" | "alerta" | "inicio";
+export type EventoDaLinha = { quando: string; quem: string; texto: string; avatar?: string; sinal?: SinalDoEvento };
+
+const SINAIS: Record<SinalDoEvento, { icone: NomeDoIcone; cor: string }> = {
+  baixa: { icone: "baixa", cor: "tw:bg-success-soft tw:text-success" },
+  estorno: { icone: "estorno", cor: "tw:bg-accent-soft tw:text-atencao" },
+  alerta: { icone: "erro", cor: "tw:bg-danger-soft tw:text-danger" },
+  inicio: { icone: "documento", cor: "tw:bg-accent-soft tw:text-accent" },
+};
 
 const DATA_DO_BANCO = /^(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{2}):(\d{2}))?/;
 
@@ -29,6 +40,14 @@ function quandoLegivel(quando: string): string {
 }
 
 function PontoDoEvento({ evento, grande }: { evento: EventoDaLinha; grande: boolean }) {
+  if (evento.sinal) {
+    const sinal = SINAIS[evento.sinal];
+    return (
+      <span className={"tw:grid tw:place-items-center tw:rounded-full tw:ring-2 tw:ring-header " + sinal.cor + (grande ? " tw:size-9" : " tw:size-6")}>
+        <Icone nome={sinal.icone} className="tw:size-3.5" />
+      </span>
+    );
+  }
   const ponto = (
     <Avatar
       className={
@@ -71,7 +90,7 @@ export function LinhaDoTempo({ eventos, rotulo = "Histórico", grande = false }:
             {!ultimo && <TimelineConnector className={"tw:absolute tw:bottom-1 tw:w-px tw:-translate-x-1/2 tw:bg-line " + (grande ? "tw:top-10 tw:left-[1.125rem]" : "tw:top-7 tw:left-3")} />}
             <TimelineTitle className="tw:col-start-2 tw:leading-snug">{evento.texto}</TimelineTitle>
             <div className="tw:col-start-2 tw:flex tw:flex-wrap tw:items-baseline tw:gap-x-1.5 tw:text-cromado-rotulo tw:text-muted">
-              <TimelineDescription className="tw:font-medium">{evento.quem || "—"}</TimelineDescription>
+              {evento.quem || !evento.sinal ? <TimelineDescription className="tw:font-medium">{evento.quem || "—"}</TimelineDescription> : null}
               <TimelineTime dateTime={evento.quando}>{quandoLegivel(evento.quando)}</TimelineTime>
             </div>
           </TimelineItem>

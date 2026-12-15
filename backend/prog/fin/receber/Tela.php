@@ -102,14 +102,15 @@ final class Tela extends Base
         if (($titulo['T002_Data_Recebimento'] ?? null) === null && !$reparcelado) {
             $comandos[] = Comandos::baixarTitulo($contexto, $titulo);
         }
-        if ((float) ($titulo['T002_Valor_Recebido'] ?? 0) > 0 && !$reparcelado) {
+        // O estorno devolve ao banco do último lançamento: sem lançamento, fica no legado.
+        if ((float) ($titulo['T002_Valor_Recebido'] ?? 0) > 0 && (int) ($titulo['Lancamentos'] ?? 0) > 0 && !$reparcelado) {
             $comandos[] = Comandos::estornar($contexto);
         }
         if (!$reparcelado) {
             $comandos[] = Comandos::alterarTitulo($contexto, $titulo);
         }
         // O legado só oferece o cancelar ao título sem lançamento (campoCancelarTituloReceber.php).
-        if ((int) ($titulo['Lancamentos'] ?? 0) === 0 && !$reparcelado) {
+        if ((int) ($titulo['Lancamentos'] ?? 0) === 0 && (float) ($titulo['T002_Valor_Recebido'] ?? 0) <= 0 && !$reparcelado) {
             $comandos[] = Comandos::cancelar();
         }
         return $comandos;

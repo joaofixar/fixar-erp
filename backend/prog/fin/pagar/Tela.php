@@ -90,7 +90,7 @@ final class Tela extends Base
             $comandos[] = Comandos::estornar($contexto);
         }
         $comandos[] = Comandos::alterarTitulo($contexto, $titulo);
-        if ((int) ($titulo['Lancamentos'] ?? 0) === 0 && (int) ($titulo['T015_T013_Id'] ?? 0) <= 0 && (int) ($titulo['T015_T007_Id'] ?? 0) <= 0) {
+        if ((int) ($titulo['Lancamentos'] ?? 0) === 0 && (float) ($titulo['T015_Valor_Pago'] ?? 0) <= 0 && (int) ($titulo['T015_T013_Id'] ?? 0) <= 0 && (int) ($titulo['T015_T007_Id'] ?? 0) <= 0) {
             $comandos[] = Comandos::excluir();
         }
         return $comandos;

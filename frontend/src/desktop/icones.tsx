@@ -6,7 +6,7 @@
 // para o estado (aviso, confirmação) e para o controle que não tem rótulo.
 //
 // Os desenhos são do lucide-react. O empacotador leva só os que esta tabela cita.
-import { ArrowDown, ArrowUp, Calendar, ChevronDown, CircleAlert, CircleCheck, Eye, EyeOff, Info, LoaderCircle, Maximize2, Search, TriangleAlert, X, type LucideIcon } from "lucide-react";
+import { ArrowDown, ArrowDownToLine, ArrowUp, Calendar, ChevronDown, CircleAlert, CircleCheck, Eye, EyeOff, FileText, Info, LoaderCircle, Maximize2, Search, TriangleAlert, Undo2, X, type LucideIcon } from "lucide-react";
 import { cx } from "./classes";
 
 export const ICONES = {
@@ -24,6 +24,9 @@ export const ICONES = {
   fechar: X,
   expandir: Maximize2,
   carregando: LoaderCircle,
+  baixa: ArrowDownToLine,
+  estorno: Undo2,
+  documento: FileText,
 } as const satisfies Record<string, LucideIcon>;
 
 export type NomeDoIcone = keyof typeof ICONES;

@@ -99,6 +99,15 @@ final class Titulos
         $vencimento = self::data($texto('T002_Data_Vencimento'));
         $original = self::data($texto('T002_Data_Vencimento_Original'));
         $pedido = $texto('T007_T005_Id');
+        $nota = $texto('T007_Numero_Nota_Fiscal') !== '' ? $texto('T007_Numero_Nota_Fiscal') : $texto('T002_Numero_Nota_Fiscal');
+        // Baixa positiva e estorno negativo, como na T019 do receber (FIN001.php:28 e :880).
+        $lancamentos = array_map(static fn (array $l): array => array(
+            'data' => trim((string) ($l['T019_Data_Lancamento'] ?? '')),
+            'banco' => trim((string) ($l['D007_Nome_Banco'] ?? '')),
+            'portador' => trim((string) ($l['D027_Portador'] ?? '')),
+            'motivo' => trim((string) ($l['T019_Obs_Estorno'] ?? '')),
+            'valor' => (float) ($l['T019_Valor_Lancamento'] ?? 0),
+        ), self::lancamentos($contexto, $id));
         return array(
             'tipo' => 'receber',
             'id' => (string) $t['T002_Id'],
@@ -117,7 +126,7 @@ final class Titulos
             'conta' => $texto('D014_SubConta'),
             'vendedor' => $texto('Vendedor'),
             'nossoNumero' => $texto('T117_Nosso_Numero'),
-            'nota' => $texto('T007_Numero_Nota_Fiscal') !== '' ? $texto('T007_Numero_Nota_Fiscal') : $texto('T002_Numero_Nota_Fiscal'),
+            'nota' => $nota,
             'pedido' => ctype_digit($pedido) && $pedido !== '0' ? $pedido : '',
             'empresa' => '',
             'observacao' => trim($texto('T002_Observacao') . "\n" . $texto('T002_Observacao_Cobranca')),
@@ -137,15 +146,25 @@ final class Titulos
                 'tipo' => ($a['T020_Flag_Deb_Cred'] ?? '') === 'C' ? 'Acréscimo' : 'Desconto',
                 'valor' => self::valor($a['T020_Valor'] ?? 0),
             ), self::acrescimos($contexto, $id)),
-            // O mais recente primeiro, como a linha do tempo do C.R.M.
-            'lancamentos' => array_reverse(array_map(static fn (array $l): array => array(
-                'quando' => trim((string) ($l['T019_Data_Lancamento'] ?? '')),
-                'quem' => trim((string) ($l['D007_Nome_Banco'] ?? '')) !== '' ? trim((string) $l['D007_Nome_Banco']) : 'Banco/caixa',
-                'texto' => ((float) ($l['T019_Valor_Lancamento'] ?? 0) < 0 ? 'Estorno de ' : 'Recebido ')
-                    . self::valor(abs((float) ($l['T019_Valor_Lancamento'] ?? 0)))
-                    . (trim((string) ($l['D027_Portador'] ?? '')) !== '' ? ' · ' . trim((string) $l['D027_Portador']) : '')
-                    . (trim((string) ($l['T019_Obs_Estorno'] ?? '')) !== '' ? ' · ' . trim((string) $l['T019_Obs_Estorno']) : ''),
-            ), self::lancamentos($contexto, $id))),
+            'percentual' => Painel::percentual((float) ($t['T002_Valor_Recebido'] ?? 0), (float) ($t['T002_Valor_Total'] ?? 0)),
+            'contaCorrente' => Painel::contaCorrente(array(
+                'duplicata' => (float) ($t['T002_Valor_Duplicata'] ?? 0),
+                'juros' => (float) ($t['T002_Valor_Juros'] ?? 0),
+                'desconto' => (float) ($t['T002_Valor_Desconto'] ?? 0),
+                'taxas' => (float) ($t['T002_Valor_Taxas'] ?? 0),
+                'total' => (float) ($t['T002_Valor_Total'] ?? 0),
+                'baixado' => (float) ($t['T002_Valor_Recebido'] ?? 0),
+                'saldo' => (float) ($t['Saldo'] ?? 0),
+            ), $lancamentos, 'Recebido'),
+            'eventos' => Painel::eventos(
+                $lancamentos,
+                'Recebido',
+                substr($texto('T002_Data_Emissao'), 0, 10),
+                substr($texto('T002_Data_Vencimento'), 0, 10),
+                $texto('Atraso') !== '',
+                $nota !== '' ? 'Título gerado pela NF ' . $nota : 'Título emitido',
+            ),
+            'resumo' => Painel::resumo($contexto, 'receber', $texto('T002_D024_Id')),
         );
     }
 

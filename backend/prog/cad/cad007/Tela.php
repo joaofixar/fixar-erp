@@ -67,7 +67,7 @@ final class Tela extends Base
     /** O abreCertificado do legado (grid_func-ajax.php:33-52), na barra da ficha. */
     public function comandos(Contexto $contexto, ?string $acaoId): array
     {
-        return array(array('nome' => self::ABRIR, 'rotulo' => 'Abrir arquivo', 'permissao' => null));
+        return array(array('nome' => self::ABRIR, 'rotulo' => 'Abrir arquivo', 'permissao' => null, 'arquivo' => true));
     }
 
     public function comando(string $nome, Contexto $contexto, array $dados): ?array

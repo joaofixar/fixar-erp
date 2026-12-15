@@ -361,6 +361,9 @@
   .tw\:h-\(--fx-aba\) {
     height: var(--fx-aba);
   }
+  .tw\:h-1\.5 {
+    height: calc(var(--tw-spacing) * 1.5);
+  }
   .tw\:h-2\.5 {
     height: calc(var(--tw-spacing) * 2.5);
   }
@@ -397,8 +400,8 @@
   .tw\:max-h-\(--available-height\) {
     max-height: var(--available-height);
   }
-  .tw\:max-h-40 {
-    max-height: calc(var(--tw-spacing) * 40);
+  .tw\:max-h-72 {
+    max-height: calc(var(--tw-spacing) * 72);
   }
   .tw\:max-h-\[70vh\] {
     max-height: 70vh;
@@ -426,6 +429,9 @@
   }
   .tw\:min-h-dvh {
     min-height: 100dvh;
+  }
+  .tw\:min-h-full {
+    min-height: 100%;
   }
   .tw\:w-0\.5 {
     width: calc(var(--tw-spacing) * 0.5);
@@ -594,8 +600,14 @@
   .tw\:grid-cols-2 {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+  .tw\:grid-cols-3 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
   .tw\:grid-cols-4 {
     grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .tw\:grid-cols-5 {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
   }
   .tw\:grid-cols-6 {
     grid-template-columns: repeat(6, minmax(0, 1fr));

@@ -61,8 +61,20 @@ exigir($status === 200 && ($titulo['duplicata'] ?? '') === '1200A' && $titulo['p
 exigir($titulo['vencimento'] === '11/12/2026' && $titulo['vencimentoOriginal'] === '01/12/2026' && $titulo['recebimento'] === '', 'datas no formato da tela');
 exigir($titulo['valores']['total'] === '1.234,50' && $titulo['atraso'] === '3 dias' && $titulo['pedido'] === '77', 'valores e origem');
 exigir($titulo['acrescimos'][0]['tipo'] === 'Desconto', 'o D da T020 e desconto');
-exigir(str_starts_with($titulo['lancamentos'][0]['texto'], 'Estorno de 100,00') && str_contains($titulo['lancamentos'][0]['texto'], 'ERRO'), 'o estorno vem primeiro, com o motivo: ' . json_encode($titulo['lancamentos']));
-exigir(str_contains($banco->ultima('FROM T002'), 'T002_C004_Id = 3'), 'so o titulo da empresa');
+exigir(str_starts_with($titulo['eventos'][1]['texto'], 'Estorno de 100,00') && str_contains($titulo['eventos'][1]['texto'], 'ERRO') && $titulo['eventos'][1]['sinal'] === 'estorno', 'o estorno, com o motivo: ' . json_encode($titulo['eventos']));
+exigir(array_column($titulo['eventos'], 'sinal') === array('alerta', 'estorno', 'baixa'), 'lancamentos e o vencimento que passou, do mais novo: ' . json_encode($titulo['eventos']));
+$conta = array_column($titulo['contaCorrente'], 'valor', 'rotulo');
+exigir(($conta['− Recebido em 1 vez'] ?? '') === '100,00' && ($conta['+ Estornado'] ?? '') === '100,00' && ($conta['= Saldo'] ?? '') === '90,00', 'a conta corrente do titulo: ' . json_encode($titulo['contaCorrente']));
+exigir($titulo['resumo'] === null && $titulo['percentual'] === 0, 'sem cliente nao ha resumo: ' . json_encode($titulo['resumo']));
+exigir(str_contains($banco->ultima('FROM T002 LEFT JOIN D024'), 'T002_C004_Id = 3'), 'so o titulo da empresa');
+$comResumo = (new BancoFalso())
+    ->quando('FROM T002 LEFT JOIN D024', array(array('T002_Id' => '41', 'T002_D024_Id' => '9', 'Saldo' => '60', 'T002_Valor_Total' => '100', 'T002_Valor_Recebido' => '40', 'T002_Data_Emissao' => '2026-11-01', 'T007_Numero_Nota_Fiscal' => 'A1')))
+    ->quando('AS Limite', array(array('Quantos' => '2', 'Aberto' => '160', 'Vencidos' => '1', 'Vencido' => '60', 'Limite' => '150')));
+[, $titulo] = pedirJson('fin', 'receber', 'consulta/titulo', 'id=41', permissoes: array(35), banco: $comResumo);
+exigir($titulo['resumo']['aberto'] === '160,00' && $titulo['resumo']['livre'] === '-10,00' && $titulo['resumo']['livreNegativo'] === true && $titulo['resumo']['vencidos'] === '1 título', 'o resumo do cliente com limite: ' . json_encode($titulo['resumo']));
+exigir(str_contains($comResumo->ultima('AS Limite'), 'T002_D024_Id = 9 AND T002_C004_Id = 3'), 'o resumo e do cliente nesta empresa');
+exigir(($titulo['contaCorrente'][5]['rotulo'] ?? '') === '− Recebido sem lançamento' && $titulo['percentual'] === 40, 'recebido sem T019 aparece a parte: ' . json_encode($titulo['contaCorrente']));
+exigir(end($titulo['eventos'])['texto'] === 'Título gerado pela NF A1', 'a emissao fecha a linha do tempo');
 exigir(str_contains($banco->ultima('FROM T019 LEFT JOIN D007'), "IFNULL(T019_Flag_Excluido, 'N') <> 'S'"), 'sem lancamento excluido');
 
 [$status, $recusa] = pedirJson('fin', 'receber', 'consulta/documento', 'tipo=orcamento&id=9', permissoes: array(35), banco: new BancoFalso());
@@ -120,6 +132,7 @@ exigir(str_contains(implode("\n", $banco->passos), "UPDATE T002 SET T002_D027_Id
 $banco = $bancoDaBaixa();
 pedirJson('fin', 'receber', 'comando/baixarTitulo', post: array('chave' => '41', 'valor' => '10', 'banco' => '1', 'recebimento' => '01/01/2020', 'baixa' => '01/01/2020'), envio: true, permissoes: array(35, 267), banco: $banco);
 exigir(str_contains($banco->ultima('FROM D007'), 'C007_D007_Id FROM C007 WHERE C007_Id = 7'), 'o banco do usuario');
+exigir(str_contains($banco->ultima('FROM D007'), 'NOT EXISTS (SELECT 1 FROM C007 WHERE C007_Id = 7 AND IFNULL(C007_D007_Id, 0) > 0)'), 'usuario sem banco ve todos os ativos');
 exigir(str_contains(implode("\n", $banco->passos), "'" . date('Y-m-d') . "', 'DUPLI"), 'a data e hoje');
 
 // Baixar marcados: o saldo inteiro de cada um.
@@ -231,6 +244,13 @@ $banco = $doisTitulos('9');
 exigir(str_contains((string) ($recusa['geral'] ?? ''), 'mesmo cliente') && end($banco->passos) === 'ROLLBACK', 'clientes diferentes nao');
 [, $recusa] = pedirJson('fin', 'receber', 'comando/renegociar', post: array('chaves' => array('41'), 'aba' => '', 'parcelas' => '0', 'vencimento' => '', 'intervalo' => '0'), envio: true, permissoes: array(35), banco: $doisTitulos());
 exigir(count($recusa['erros'] ?? array()) === 3, 'recusa campo a campo: ' . json_encode($recusa));
+
+// Recebido sem lançamento em banco: não estorna nem cancela pela tela nova.
+[, $janela] = pedirJson('fin', 'receber', 'consulta/titulo', 'id=41', permissoes: array(35), banco: $bancoDaBaixa(array('T002_Valor_Recebido' => '100', 'T002_Data_Recebimento' => '2026-12-10', 'Lancamentos' => '0')));
+exigir(array_column($janela['comandos'], 'nome') === array('alterarTitulo'), 'recebido sem lancamento so altera: ' . json_encode(array_column($janela['comandos'], 'nome')));
+$banco = (new BancoFalso())->quando('FOR UPDATE', $aberto(array('T002_Valor_Recebido' => '62.50')))->quando('COUNT(DISTINCT T019_D007_Id)', array(array('Bancos' => '0', 'Ultimo' => null)))->quando('FROM T002 LEFT JOIN D024', $aberto());
+[, $recusa] = pedirJson('fin', 'receber', 'comando/estornar', post: array('chave' => '41', 'motivo' => 'x', 'data' => '12/12/2026'), envio: true, permissoes: array(35), banco: $banco);
+exigir(str_contains((string) ($recusa['geral'] ?? ''), 'legado') && end($banco->passos) === 'ROLLBACK', 'sem lancamento nao estorna');
 
 // Vendedor de fato (C007_Flag_Vendedor 'V'): só os títulos dos clientes da carteira dele.
 $vendedor = static fn (): BancoFalso => (new BancoFalso())->quando('SELECT C007_Flag_Vendedor', array(array('C007_Flag_Vendedor' => 'V')));

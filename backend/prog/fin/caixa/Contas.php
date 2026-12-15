@@ -46,11 +46,13 @@ final class Contas
         if ($de > $ate) {
             [$de, $ate] = array($ate, $de);
         }
-        $anterior = $db?->consultar(
-            'SELECT IFNULL(SUM(T019_Valor_Lancamento), 0) AS Saldo FROM T019 WHERE T019_D007_Id = ' . $id
-            . ' AND ' . self::VALE . " AND T019_Data_Lancamento < '" . $de . "'"
+        // O saldo de verdade é o da D007, que os gatilhos da T019 mantêm. A T019 da produção não
+        // tem o histórico inteiro (a carga não a trouxe), então o saldo anterior vem de trás para a
+        // frente: o guardado menos o que entrou e saiu da data inicial em diante.
+        $depois = $db?->consultar(
+            'SELECT IFNULL(SUM(T019_Valor_Lancamento), 0) AS Movimento FROM T019 WHERE T019_D007_Id = ' . $id
+            . ' AND ' . self::VALE . " AND T019_Data_Lancamento >= '" . $de . "'"
         );
-        $geral = $db?->consultar('SELECT IFNULL(SUM(T019_Valor_Lancamento), 0) AS Saldo FROM T019 WHERE T019_D007_Id = ' . $id . ' AND ' . self::VALE);
         $linhas = $db?->consultar(
             'SELECT T019_Id, T019_Data_Lancamento, T019_Referente, T019_Complemento, T019_Valor_Lancamento, T019_Observacao, T019_Conciliado,'
             . ' T019_T002_Id, T019_T015_Id, D014_SubConta, D024_Nome_Fantasia, IF(D027_Id > 0, D027_Portador, D031_Portador) AS Portador'
@@ -63,7 +65,8 @@ final class Contas
         $linhas = is_array($linhas) ? $linhas : array();
         $cortado = count($linhas) > self::LIMITE;
         $linhas = array_slice($linhas, 0, self::LIMITE);
-        $saldo = round((float) ($anterior[0]['Saldo'] ?? 0), 2);
+        $guardado = round((float) ($conta['D007_Valor_Saldo'] ?? 0), 2);
+        $saldo = round($guardado - (float) ($depois[0]['Movimento'] ?? 0), 2);
         $inicial = $saldo;
         $entradas = 0.0;
         $saidas = 0.0;
@@ -96,16 +99,12 @@ final class Contas
                 'saldo' => Receber::valor($saldo),
             );
         }
-        $guardado = round((float) ($conta['D007_Valor_Saldo'] ?? 0), 2);
-        $calculado = round((float) ($geral[0]['Saldo'] ?? 0), 2);
         return array(
             'id' => (string) $conta['D007_Id'],
             'nome' => trim((string) $conta['D007_Nome_Banco']),
             'agencia' => trim((string) ($conta['D007_Numero_Agencia'] ?? '')),
             'numero' => trim((string) ($conta['D007_Numero_conta'] ?? '')),
             'saldo' => Receber::valor($guardado),
-            // O saldo da D007 que a trigger mantém e a soma dos lançamentos não batem: "Atualizar saldo".
-            'saldoDivergente' => abs($guardado - $calculado) >= 0.01 ? Receber::valor($calculado) : '',
             'de' => $de,
             'ate' => $ate,
             'saldoAnterior' => Receber::valor($inicial),

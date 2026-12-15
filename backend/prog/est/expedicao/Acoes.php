@@ -129,7 +129,7 @@ final class Acoes
 
     private static function declaracaoImprimir(): array
     {
-        return array('nome' => self::IMPRIMIR, 'rotulo' => 'Imprimir pedido', 'permissao' => 20);
+        return array('nome' => self::IMPRIMIR, 'rotulo' => 'Imprimir pedido', 'permissao' => 20, 'arquivo' => true);
     }
 
     public static function executar(string $nome, Contexto $contexto, array $dados): ?array
