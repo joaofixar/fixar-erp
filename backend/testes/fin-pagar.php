@@ -140,4 +140,13 @@ exigir(($alterou['ok'] ?? false) === true && str_contains(implode("\n", $banco->
 [, $recusa] = pedirJson('fin', 'pagar', 'comando/alterarTitulo', post: array('chave' => '51'), envio: true, permissoes: array(36), banco: $bancoDoCadastro());
 exigir(str_contains((string) ($recusa['geral'] ?? ''), '191'), 'sem a C029 191 nao altera');
 
+// Renegociar no pagar: os de origem ficam cancelados, histórico em T196/T248.
+$banco = (new BancoFalso(array(), '700'))->quando('FOR UPDATE', array(
+    array('Id' => '51', 'Pessoa' => '8', 'Empresa' => '3', 'Plano' => '9', 'Grupo' => '1', 'Portador' => '4', 'Duplicata' => 'NF 77', 'Documento' => '', 'NotaId' => '0', 'Saldo' => '200.00', 'Nome' => 'IMOBILIARIA', 'Centro' => '2'),
+))->quando('FROM T015 LEFT JOIN D024', $aberto());
+[, $dividiu] = pedirJson('fin', 'pagar', 'comando/renegociar', post: array('chaves' => array('51'), 'aba' => '', 'parcelas' => '2', 'vencimento' => '10/01/2027', 'intervalo' => '15'), envio: true, permissoes: array(36), banco: $banco);
+$passos = implode("\n", $banco->passos);
+exigir(($dividiu['ok'] ?? false) === true && substr_count($passos, 'INSERT INTO T015 (') === 2 && str_contains($passos, "'51B', '51', CURDATE(), '2027-01-25'"), 'divide em dois: ' . $passos);
+exigir(str_contains($passos, 'INSERT INTO T196') && str_contains($passos, "T015_Flag_Cancelada = 'S'") && end($banco->passos) === 'COMMIT', 'cancela o de origem e guarda o historico');
+
 echo "ok\n";

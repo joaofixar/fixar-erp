@@ -118,7 +118,7 @@ final class Tela extends Base
     /** Baixar nas linhas marcadas das filas abertas: cada título recebe o saldo inteiro. */
     public function comandosDaLista(Contexto $contexto, string $aba): array
     {
-        $comandos = in_array($aba, array('', 'vencidos', 'cobranca', 'perdidos', 'todos'), true) ? array(Comandos::baixarMarcados($contexto)) : array();
+        $comandos = in_array($aba, array('', 'vencidos', 'cobranca', 'perdidos', 'todos'), true) ? array(Comandos::baixarMarcados($contexto), Comandos::renegociar($contexto)) : array();
         $comandos[] = Comandos::incluirTitulo($contexto);
         return $comandos;
     }

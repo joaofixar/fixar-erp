@@ -98,7 +98,7 @@ final class Tela extends Base
 
     public function comandosDaLista(Contexto $contexto, string $aba): array
     {
-        $comandos = in_array($aba, array('', 'vencidos', 'hoje', 'todos'), true) ? array(Comandos::baixarMarcados($contexto)) : array();
+        $comandos = in_array($aba, array('', 'vencidos', 'hoje', 'todos'), true) ? array(Comandos::baixarMarcados($contexto), Comandos::renegociar($contexto)) : array();
         $comandos[] = Comandos::incluirTitulo($contexto);
         return $comandos;
     }

@@ -47,6 +47,18 @@ final class Comandos
         );
     }
 
+    public static function renegociar(Contexto $contexto): array
+    {
+        return array(
+            'nome' => 'renegociar',
+            'rotulo' => 'Renegociar',
+            'onde' => 'selecao',
+            'permissao' => self::PERMISSAO,
+            'descricao' => 'Os títulos marcados, do mesmo cliente, viram novas parcelas iguais do saldo somado. Uma parcela agrupa; várias reparcelam ou dividem.',
+            'campos' => Renegociacao::campos($contexto, 'receber'),
+        );
+    }
+
     public static function incluirTitulo(Contexto $contexto): array
     {
         return array(
@@ -117,7 +129,7 @@ final class Comandos
     public static function executar(string $nome, Contexto $contexto, array $dados): ?array
     {
         // O comando da janela não passa pela conferência da lista: a C029 confere aqui.
-        if (in_array($nome, array('baixarMarcados', 'baixarTitulo', 'estornar', 'cancelar', 'incluirTitulo', 'alterarTitulo'), true) && !$contexto->pode(self::PERMISSAO)) {
+        if (in_array($nome, array('baixarMarcados', 'baixarTitulo', 'estornar', 'cancelar', 'incluirTitulo', 'alterarTitulo', 'renegociar'), true) && !$contexto->pode(self::PERMISSAO)) {
             return array('ok' => false, 'geral' => 'Seu perfil não tem a permissão do Contas a Receber.');
         }
         $texto = static fn (string $chave): string => trim((string) ($dados[$chave] ?? ''));
@@ -155,6 +167,8 @@ final class Comandos
                     return array('ok' => false, 'erros' => $erros);
                 }
                 return Baixa::baixar($contexto, array($chave => $valores + array('portador' => $texto('portador'))), $banco, $recebimento, $baixa);
+            case 'renegociar':
+                return Renegociacao::renegociar($contexto, 'receber', array_map('strval', (array) ($dados['chaves'] ?? array())), $dados);
             case 'incluirTitulo':
                 return Cadastro::incluir($contexto, $dados);
             case 'alterarTitulo':
