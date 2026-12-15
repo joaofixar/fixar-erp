@@ -206,9 +206,11 @@ final class GeracaoDaNota
         $itens = $banco->consultar(
             'SELECT T006_Id, T006_D009_Id, T006_Codigo_Produto, T006_Quantidade, T006_Valor_ICMS_Substituicao_Retencao, T006_Valor_ICMS,'
             . ' T006_Valor_IPI, T006_Valor_PIS, T006_Valor_COFINS, T006_Valor_Preco_Unitario, T006_D006_Id, D006_Flag_Venda_Compra_Outros,'
-            . ' D006_Codigo_Beneficio_Fiscal, D006_Codigo_Beneficio_Credito_Presumido, D006_Percentual_Beneficio_Credito_Presumido,'
+            . ' D006_Codigo_Beneficio_Fiscal, D006_Valor_Codigo_Beneficio_Fiscal, D024_Codigo_Beneficio_Fiscal,'
+            . ' D006_Codigo_Beneficio_Credito_Presumido, D006_Percentual_Beneficio_Credito_Presumido,'
             . ' D006_Codigo_Beneficio_Reducao_Base_ICMS, T006_Aliquota_ICMS, T006_ST_ICMS_Interno, T006A_Percentual_FCP'
             . ' FROM T006 LEFT JOIN D006 ON D006_Id = T006_D006_Id LEFT JOIN T006A ON T006A_T006_Id = T006_Id'
+            . ' LEFT JOIN T005 ON T005_Id = T006_T005_Id LEFT JOIN D024 ON D024_Id = T005_D024_Id'
             . ' WHERE T006_T005_Id = ? AND T006_Quantidade > 0 AND T006_Flag_Status != 3 ORDER BY T006_Item',
             array($pedido)
         );
@@ -230,7 +232,7 @@ final class GeracaoDaNota
             $fcp = array_key_exists('Percentual_FCP', $imp) ? $imp['Percentual_FCP'] : $item['T006A_Percentual_FCP'];
             $linha = $copiar(self::insercaoDoItem(), array(
                 $nota, $operacao, self::n((float) $icms), (string) self::classificacao($p), self::n((float) $stInterno), self::n((float) $fcp),
-                (string) ($item['D006_Codigo_Beneficio_Fiscal'] ?? ''), $observacaoCliente ? 'S' : 'N',
+                self::beneficioFiscal($item), $observacaoCliente ? 'S' : 'N',
                 (string) $item['T006_Id'],
             ));
             if ($linha === false || $linha === '0') {
@@ -714,6 +716,16 @@ final class GeracaoDaNota
             . ' WHERE T005_Id = ?';
     }
 
+    /**
+     * O cBenef do item (VEN001::retornaAliquotas, VEN001.php:10759-10765): D006_Codigo_Beneficio_Fiscal = 'S'
+     * manda usar o código do cliente; sem ele, vale o código fixo da operação (D006_Valor_Codigo_Beneficio_Fiscal).
+     */
+    public static function beneficioFiscal(array $item): string
+    {
+        $codigo = (string) ($item['D006_Codigo_Beneficio_Fiscal'] ?? '') === 'S' ? trim((string) ($item['D024_Codigo_Beneficio_Fiscal'] ?? '')) : '';
+        return $codigo !== '' ? $codigo : trim((string) ($item['D006_Valor_Codigo_Beneficio_Fiscal'] ?? ''));
+    }
+
     /** O INSERT da T008 copiado do item do pedido (VEN012.php:5060-5330). ? = nota, operação, ICMS, classificação, ST interno, FCP, benefício, obs. do cliente, item. */
     private static function insercaoDoItem(): string
     {
@@ -726,6 +738,16 @@ final class GeracaoDaNota
             'T008_Codigo_CFOP' => 'D006_Codigo_CFOP', 'T008_Flag_Entrada_Saida' => '?', 'T008_Data_Emissao' => 'CURDATE()', 'T008_Nome_Transportadora' => "''",
             'T008_Aliquota_IPI' => 'T006_Aliquota_IPI', 'T008_Flag_Nacional_Importado' => 'D049_Flag_Nacional_Importado', 'T008_Aliquota_ICMS' => '?',
             'T008_Percentual_Reducao_ICMS' => 'T006_Percentual_Reducao_ICMS', 'T008_Valor_Base_ICMS' => 'T006_Valor_Base_ICMS',
+            // Os valores derivados do ICMS vêm do item do pedido (já totalizado): a T008_Gravar_Totalizacao_4 só
+            // recalcula com D006_Flag_Devolucao = 'N', e na base ela costuma estar NULL (o legado recalculava pelo
+            // gatilho PHP da T008). Sem isso o XML saía com vICMSOp/vBC do CST 51 zerados.
+            'T008_Valor_Base_ICMS_Sem_Reducao' => 'T006_Valor_Base_ICMS_Sem_Reducao',
+            'T008_Valor_Base_ICMS_Impresso' => "IF(SUBSTRING(T006_Flag_Situacao_Tributaria, 2, 2) IN ('51', '90', '10'), T006_Valor_Base_ICMS_Sem_Reducao, T006_Valor_Base_ICMS)",
+            'T008_Valor_Base_ICMS_Substituicao' => 'T006_Valor_Base_ICMS_Substituicao',
+            'T008_Valor_ICMS_Substituicao_Retencao' => 'T006_Valor_ICMS_Substituicao_Retencao',
+            'T008_Valor_Base_Partilha_ICMS' => 'T006_Valor_Base_Partilha_ICMS',
+            'T008_Valor_Partilha_ICMS_Destino' => 'T006_Valor_Partilha_ICMS_Destino',
+            'T008_Valor_Partilha_ICMS_Origem' => 'T006_Valor_Partilha_ICMS_Origem',
             'T008_Valor_Base_IPI' => 'T006_Valor_Base_IPI', 'T008_Valor_ICMS' => 'T006_Valor_ICMS', 'T008_Valor_IPI' => 'T006_Valor_IPI',
             'T008_Valor_Custo_Unitario' => 'T006_Valor_Custo_Unitario', 'T008_Valor_Custo_Compra_Unitario' => 'D009_Valor_Custo_Compra',
             'T008_Numero_Nota_Fiscal' => "''", 'T008_Codigo_Produto' => 'T006_Codigo_Produto',

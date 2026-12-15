@@ -497,7 +497,8 @@ final class XmlDaNota
             'cBenefRBC' => trim((string) ($i['T008A_Codigo_Beneficio_Reducao_Base_ICMS'] ?? '')) ?: null,
             'vICMSOp' => self::v($operacao),
             'pDif' => self::v($i['T008_Percentual_Reducao_ICMS']),
-            'vICMSDif' => $diferido < 0 ? self::v($diferido) : null,
+            // Negativo vira 0, como o legado (nfe4.class.php:3011-3014); o esquema não aceita valor negativo.
+            'vICMSDif' => self::v(max(0.0, $diferido)),
         ));
     }
 

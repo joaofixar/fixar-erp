@@ -35,4 +35,8 @@ $venda = array('D006_Flag_Entrada_Saida' => 'S', 'D006_Flag_Gera_Contas' => 'R',
 exigir(GeracaoDaNota::classificacao($venda) === 1, 'venda que gera contas a receber');
 exigir(GeracaoDaNota::classificacao(array('D006_Flag_Devolucao' => 'S') + $venda) !== 1, 'devolução não é venda');
 
+exigir(GeracaoDaNota::beneficioFiscal(array('D006_Codigo_Beneficio_Fiscal' => 'S', 'D024_Codigo_Beneficio_Fiscal' => 'PR830001', 'D006_Valor_Codigo_Beneficio_Fiscal' => 'PR810000')) === 'PR830001', 'cBenef do cliente quando a operação manda');
+exigir(GeracaoDaNota::beneficioFiscal(array('D006_Codigo_Beneficio_Fiscal' => 'S', 'D024_Codigo_Beneficio_Fiscal' => '', 'D006_Valor_Codigo_Beneficio_Fiscal' => 'PR810000')) === 'PR810000', 'sem código no cliente vale o da operação');
+exigir(GeracaoDaNota::beneficioFiscal(array('D006_Codigo_Beneficio_Fiscal' => '', 'D024_Codigo_Beneficio_Fiscal' => 'PR830001', 'D006_Valor_Codigo_Beneficio_Fiscal' => '')) === '', 'a flag não é o código');
+
 echo "ok\n";

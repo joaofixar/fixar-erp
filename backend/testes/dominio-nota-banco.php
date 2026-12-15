@@ -112,6 +112,8 @@ try {
     $nota = $banco->consultar('SELECT * FROM T007 WHERE T007_Id = ?', array($r['nota']))[0] ?? array();
     exigir((string) $nota['T007_T005_Id'] === '990002' && $nota['T007_Numero_Nota_Fiscal'] === '1' && $nota['T007_Serie'] === '1' && $nota['T007_Flag_ACP'] === '6', 'cabeçalho da nota: ' . json_encode(array_intersect_key($nota, array_flip(array('T007_T005_Id', 'T007_Numero_Nota_Fiscal', 'T007_Serie', 'T007_Flag_ACP')))));
     exigir((float) $nota['T007_Valor_Total'] === 157.5, 'nota totalizada pela rotina do banco: ' . $nota['T007_Valor_Total']);
+    $itemNota = $banco->consultar("SELECT T008_Valor_Base_ICMS_Sem_Reducao AS s, T008_Valor_Base_ICMS_Impresso AS i, T006_Valor_Base_ICMS_Sem_Reducao AS p FROM T008 JOIN T006 ON T006_Id = T008_T006_Id WHERE T008_T007_Id = ?", array($r["nota"]));
+    exigir((float) $itemNota[0]["s"] > 0 && (float) $itemNota[0]["s"] === (float) $itemNota[0]["p"] && (float) $itemNota[0]["i"] > 0, "base sem redução e base impressa vêm do pedido: " . json_encode($itemNota));
     exigir(str_contains((string) $nota['T007_Observacao_Nota_Fiscal_1'], 'Observacao do pedido') && str_contains((string) $nota['T007_Observacao_Nota_Fiscal_1'], 'Nota 1;'), 'observação com a do pedido e o modelo da CFOP: ' . $nota['T007_Observacao_Nota_Fiscal_1']);
     exigir($nota['T007_Cliente_CNPJ_CPF'] === '44.555.666/0001-00' && $nota['T007_Flag_Travar_Nota'] === 'S', 'cliente e nota travada');
 

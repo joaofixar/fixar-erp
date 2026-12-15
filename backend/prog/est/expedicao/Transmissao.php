@@ -120,8 +120,10 @@ final class Transmissao
         return 'CASE WHEN ' . self::parada() . ' THEN ' . Literal::texto(self::PAROU)
             . ' WHEN T007_TX_Resposta_Codigo >= 200'
             . " THEN CONVERT(TRIM(CONCAT(IFNULL(T007_TX_Resposta_Extra, ''), ' ', IFNULL(T007_TX_Retorno_Sefaz, ''))) USING utf8mb4)"
+            // O transmissor novo (ADR 0045) grava o motivo detalhado na T007_TX_Mensagem: ele vem antes do texto do código.
+            . " WHEN T007_TX_Resposta_Codigo >= 100 AND IFNULL(T007_TX_Mensagem, '') != '' THEN CONVERT(T007_TX_Mensagem USING utf8mb4)"
             . ' WHEN T007_TX_Resposta_Codigo >= 100 THEN CASE T007_TX_Resposta_Codigo' . $erros
-            . " ELSE CONVERT(IFNULL(NULLIF(T007_TX_Mensagem, ''), 'Erro na transmissão.') USING utf8mb4) END"
+            . " ELSE 'Erro na transmissão.' END"
             . " ELSE '' END";
     }
 
