@@ -91,35 +91,63 @@ function BarraDeContagem({
   const doAtivo = ativo !== "" && !dados.valores.some((item) => item.valor === ativo) ? [{ valor: ativo, rotulo: rotuloDoAtivo || ativo, quantidade: 0, soma: undefined, tom: undefined }] : [];
   const itens = [{ valor: "", rotulo: "Todos", quantidade: soma, soma: undefined, tom: undefined }, ...dados.valores, ...doAtivo];
   return (
-    // A faixa de indicadores do modelo F (ADR 0052): uma célula por valor, de ponta a ponta. O
-    // número grande é a soma de valor quando a tela manda (valor), senão a quantidade.
-    <div role="toolbar" aria-label="Quantos em cada status" className="tw:flex tw:shrink-0 tw:overflow-x-auto tw:border-0 tw:border-b tw:border-solid tw:border-line tw:bg-paper">
+    // A faixa de indicadores do modelo F (ADR 0052): uma célula por valor, de ponta a ponta.
+    <FaixaDeIndicadores rotulo="Quantos em cada status">
       {itens.map((item) => {
         const escolhido = item.valor === ativo;
-        const valor = item.soma;
         return (
-          <Button
+          <CelulaDeIndicador
             key={item.valor || "todos"}
-            aria-pressed={escolhido}
-            data-fx-contagem={item.valor}
-            onClick={() => aoEscolher(escolhido && item.valor !== "" ? "" : item.valor)}
-            className={cx(
-              "tw:flex tw:min-w-32 tw:flex-1 tw:cursor-pointer tw:flex-col tw:items-start tw:gap-0 tw:border-0 tw:border-r tw:border-b-2 tw:border-solid tw:border-r-line tw:px-2.5 tw:py-1 tw:text-left tw:outline-none tw:last:border-r-0",
-              "tw:focus-visible:shadow-foco",
-              escolhido ? "tw:border-b-accent tw:bg-accent-soft" : "tw:border-b-transparent tw:bg-paper tw:hover:bg-hover",
-            )}
-          >
-            <span className="tw:flex tw:items-center tw:gap-1.5 tw:text-cromado-rotulo tw:text-muted">
-              {item.tom && <span aria-hidden className={cx("tw:size-1.5 tw:shrink-0 tw:rounded-full", pontoDoTom(item.tom))} />}
-              {item.rotulo + (valor !== undefined ? " · " + item.quantidade.toLocaleString("pt-BR") : "")}
-            </span>
-            <span className={cx("tw:text-cromado-titulo tw:font-semibold tw:tabular-nums", textoDoTom(item.tom))}>
-              {valor ?? item.quantidade.toLocaleString("pt-BR")}
-            </span>
-          </Button>
+            escolhido={escolhido}
+            dado={{ ...item, contagem: item.valor }}
+            aoEscolher={() => aoEscolher(escolhido && item.valor !== "" ? "" : item.valor)}
+          />
         );
       })}
+    </FaixaDeIndicadores>
+  );
+}
+
+function FaixaDeIndicadores({ rotulo, children }: { rotulo: string; children: React.ReactNode }) {
+  return (
+    <div role="toolbar" aria-label={rotulo} className="tw:flex tw:shrink-0 tw:overflow-x-auto tw:border-0 tw:border-b tw:border-solid tw:border-line tw:bg-paper">
+      {children}
     </div>
+  );
+}
+
+// O número grande é a soma de valor quando a tela manda (soma), senão a quantidade.
+function CelulaDeIndicador({
+  dado,
+  escolhido,
+  aoEscolher,
+}: {
+  dado: { rotulo: string; quantidade: number; soma?: string | undefined; tom?: string | undefined; contagem?: string; indicador?: string };
+  escolhido: boolean;
+  aoEscolher: () => void;
+}) {
+  return (
+    <Button
+      aria-pressed={escolhido}
+      data-fx-contagem={dado.contagem}
+      data-fx-indicador={dado.indicador}
+      onClick={aoEscolher}
+      className={cx(
+        "tw:flex tw:min-w-32 tw:flex-1 tw:flex-col tw:items-start tw:gap-0 tw:border-0 tw:border-r tw:border-b-2 tw:border-solid tw:border-r-line tw:px-2.5 tw:py-1 tw:text-left tw:outline-none tw:last:border-r-0",
+        "tw:focus-visible:shadow-foco",
+        // O indicador que não leva a uma fila (7 dias, 30 dias) só informa.
+        dado.indicador === "" ? "tw:cursor-default" : "tw:cursor-pointer",
+        escolhido ? "tw:border-b-accent tw:bg-accent-soft" : "tw:border-b-transparent tw:bg-paper tw:hover:bg-hover",
+      )}
+    >
+      <span className="tw:flex tw:items-center tw:gap-1.5 tw:text-cromado-rotulo tw:text-muted">
+        {dado.tom && <span aria-hidden className={cx("tw:size-1.5 tw:shrink-0 tw:rounded-full", pontoDoTom(dado.tom as Parameters<typeof pontoDoTom>[0]))} />}
+        {dado.rotulo + (dado.soma !== undefined ? " · " + dado.quantidade.toLocaleString("pt-BR") : "")}
+      </span>
+      <span className={cx("tw:text-cromado-titulo tw:font-semibold tw:tabular-nums", textoDoTom(dado.tom))}>
+        {dado.soma ?? dado.quantidade.toLocaleString("pt-BR")}
+      </span>
+    </Button>
   );
 }
 
@@ -997,7 +1025,22 @@ function ListaDaAba({ fonte, aba = "", naFaixa = false, faixaDecidida = true, at
           </form>
         )}
 
-        {lista.contagem && lista.contagem.valores.length > 0 && (
+        {lista.indicadores && lista.indicadores.length > 0 && (
+          <FaixaDeIndicadores rotulo="Indicadores">
+            {lista.indicadores.map((indicador) => (
+              <CelulaDeIndicador
+                key={indicador.rotulo}
+                dado={{ ...indicador, indicador: indicador.aba ?? "" }}
+                escolhido={indicador.aba !== undefined && indicador.aba === aba}
+                aoEscolher={() => {
+                  if (indicador.aba !== undefined && aoEscolherAba) aoEscolherAba(indicador.aba);
+                }}
+              />
+            ))}
+          </FaixaDeIndicadores>
+        )}
+
+        {!lista.indicadores?.length && lista.contagem && lista.contagem.valores.length > 0 && (
           <BarraDeContagem
             contagem={lista.contagem}
             ativo={filtro[lista.contagem.filtro] ?? ""}

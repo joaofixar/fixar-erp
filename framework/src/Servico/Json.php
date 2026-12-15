@@ -433,6 +433,10 @@ final class Json
         }
         $recusa = self::recusaDeGravar($tela, $contexto, new Pedido($tela->rota() . 'form/'));
         $dados = Desenho::lista($tela, $definicao, $resposta, $pedido, $recusa, $contexto);
+        $indicadores = $tela->indicadores($contexto, $aba);
+        if ($indicadores !== array()) {
+            $dados['indicadores'] = array_values($indicadores);
+        }
         // A célula é alteração: vale a C029 da tela, não a recusa de incluir (a D053 não inclui e edita).
         $editaveis = Edicao::editaveis($tela, $contexto, $definicao);
         foreach ($dados['colunas'] as $indice => $coluna) {

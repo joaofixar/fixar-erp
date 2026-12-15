@@ -200,6 +200,19 @@ export const Lista = z.object({
   incluir: Permissao,
   // Uma fila (as análises): a lista não mostra o botão Incluir.
   semIncluir: z.optional(z.boolean()),
+  // A faixa de indicadores da tela (modelo F, ADR 0053): toma o lugar da contagem por status.
+  // aba: a lista que o clique abre.
+  indicadores: z.optional(
+    z.array(
+      z.object({
+        rotulo: z.string(),
+        quantidade: z.number(),
+        soma: z.optional(z.string()),
+        tom: z.optional(z.enum(["sucesso", "perigo", "atencao", "info", "neutro", "apagado", "andamento"])),
+        aba: z.optional(z.string()),
+      }),
+    ),
+  ),
   // Quantos registros há em cada valor de um filtro de escolha, com o resto do filtro aplicado.
   // A barra acima da lista mostra um por valor; o clique filtra por ele.
   contagem: z.optional(
@@ -287,6 +300,17 @@ export const Inspetor = z.object({
   cabecalho: z.optional(Cabecalho),
   // Quando a tela manda as seções, elas tomam o lugar das células da linha.
   secoes: z.optional(z.array(SecaoDoInspetor)),
+  // As tabelas do painel inferior (MOVIMENTOS, SIMULAÇÃO): só leitura, uma aba cada, antes das filhas.
+  tabelas: z.optional(
+    z.array(
+      z.object({
+        id: z.string(),
+        titulo: z.string(),
+        colunas: z.array(z.object({ rotulo: z.string(), numero: z.optional(z.boolean()) })),
+        linhas: z.array(z.array(z.string())),
+      }),
+    ),
+  ),
   filhas: z.optional(z.array(z.extend(FilhaDoRegistro, { total: z.optional(z.number()) }))),
 });
 export type Inspetor = z.infer<typeof Inspetor>;

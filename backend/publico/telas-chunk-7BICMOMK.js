@@ -23596,6 +23596,19 @@ var Lista = object({
   incluir: Permissao,
   // Uma fila (as análises): a lista não mostra o botão Incluir.
   semIncluir: optional(boolean2()),
+  // A faixa de indicadores da tela (modelo F, ADR 0053): toma o lugar da contagem por status.
+  // aba: a lista que o clique abre.
+  indicadores: optional(
+    array(
+      object({
+        rotulo: string2(),
+        quantidade: number2(),
+        soma: optional(string2()),
+        tom: optional(_enum(["sucesso", "perigo", "atencao", "info", "neutro", "apagado", "andamento"])),
+        aba: optional(string2())
+      })
+    )
+  ),
   // Quantos registros há em cada valor de um filtro de escolha, com o resto do filtro aplicado.
   // A barra acima da lista mostra um por valor; o clique filtra por ele.
   contagem: optional(
@@ -23669,6 +23682,17 @@ var Inspetor = object({
   cabecalho: optional(Cabecalho),
   // Quando a tela manda as seções, elas tomam o lugar das células da linha.
   secoes: optional(array(SecaoDoInspetor)),
+  // As tabelas do painel inferior (MOVIMENTOS, SIMULAÇÃO): só leitura, uma aba cada, antes das filhas.
+  tabelas: optional(
+    array(
+      object({
+        id: string2(),
+        titulo: string2(),
+        colunas: array(object({ rotulo: string2(), numero: optional(boolean2()) })),
+        linhas: array(array(string2()))
+      })
+    )
+  ),
   filhas: optional(array(extend2(FilhaDoRegistro, { total: optional(number2()) })))
 });
 var Gravacao = union([

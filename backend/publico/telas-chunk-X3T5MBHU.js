@@ -23,7 +23,7 @@ import {
   resolveSource,
   scrollToShow,
   stepFor
-} from "./telas-chunk-K35AFXRW.js";
+} from "./telas-chunk-7BICMOMK.js";
 import {
   isRTL
 } from "./telas-chunk-PTGA4RXY.js";
@@ -888,7 +888,8 @@ function Abas({ rotulo, abas, inicial, valor, aoMudar, manterMontadas, plana = f
         className: cx(
           "tw:border-b tw:border-line",
           plana && "tw:gap-4 tw:px-2.5",
-          maiusculas && "tw:text-cromado-rotulo tw:uppercase tw:tracking-wide"
+          // O tamanho e a caixa vão no próprio role="tab": o ui-sdk fixa o texto dele.
+          maiusculas && "tw:[&_[role=tab]]:text-cromado-rotulo tw:[&_[role=tab]]:uppercase tw:[&_[role=tab]]:tracking-wide"
         )
       }
     ),

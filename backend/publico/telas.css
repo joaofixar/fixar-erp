@@ -568,6 +568,9 @@
   .tw\:cursor-col-resize {
     cursor: col-resize;
   }
+  .tw\:cursor-default {
+    cursor: default;
+  }
   .tw\:cursor-move {
     cursor: move;
   }
@@ -1330,6 +1333,17 @@
     .tw\:motion-reduce\:animate-none {
       animation: none;
     }
+  }
+  .tw\:\[\&_\[role\=tab\]\]\:text-cromado-rotulo [role=tab] {
+    font-size: var(--tw-text-cromado-rotulo);
+    line-height: var(--tw-leading, var(--tw-text-cromado-rotulo--line-height));
+  }
+  .tw\:\[\&_\[role\=tab\]\]\:tracking-wide [role=tab] {
+    --tw-tracking: var(--tw-tracking-wide);
+    letter-spacing: var(--tw-tracking-wide);
+  }
+  .tw\:\[\&_\[role\=tab\]\]\:uppercase [role=tab] {
+    text-transform: uppercase;
   }
 }
 :root[data-fx-tema="escuro"] {

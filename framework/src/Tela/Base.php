@@ -145,6 +145,19 @@ abstract class Base
     }
 
     /**
+     * A faixa de indicadores acima da lista $aba (modelo F, ADR 0053): uma célula por indicador,
+     * array('rotulo', 'quantidade' => int, 'soma' => '58.230,75', 'tom' => 'perigo', 'aba' => 'vencidos').
+     * aba: a lista que o clique abre. Vazio: a lista mostra a contagem por status, se tiver.
+     * Respeita o recorte da grade (empresa, carteira do vendedor).
+     *
+     * @return list<array{rotulo: string, quantidade: int, soma?: string, tom?: string, aba?: string}>
+     */
+    public function indicadores(Contexto $contexto, string $aba): array
+    {
+        return array();
+    }
+
+    /**
      * Como a edição abre no desktop novo: 'janela' sobre a lista, 'ficha' em aba própria, ou
      * 'livre', a janela sobre a lista com desenho próprio (a janela livre de docs/adr/0019):
      * o corpo vem de frontend/src/desktop/livres/{modulo}/{tela}.tsx, registrado pela rota,

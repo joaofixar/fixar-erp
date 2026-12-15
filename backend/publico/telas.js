@@ -2,7 +2,7 @@
    mudar a fonte e rodar npm run build em frontend. */
 import {
   Paginacao
-} from "./telas-chunk-GU2GIRSL.js";
+} from "./telas-chunk-4R6G7XI5.js";
 import {
   EDITAVEL,
   EsqueletoDaFicha,
@@ -10,7 +10,7 @@ import {
   SessaoTerminada,
   fonteHttp,
   useEdicao
-} from "./telas-chunk-MOVZKWIG.js";
+} from "./telas-chunk-QXW22QST.js";
 import {
   CampoDeBusca,
   ControleDoCampo,
@@ -18,34 +18,34 @@ import {
   dicaDoCampo,
   registrarListaDaBusca,
   reservarAbaDoComando
-} from "./telas-chunk-PTTPQXI4.js";
+} from "./telas-chunk-R7DXEWR4.js";
 import {
   Intervalo
-} from "./telas-chunk-3RO35EEA.js";
+} from "./telas-chunk-P7NM727J.js";
 import {
   Abas,
   GrupoDeAbas,
   ListaDeAbas,
   PainelDeAba
-} from "./telas-chunk-HDPBDKCO.js";
-import "./telas-chunk-FOUTVM36.js";
+} from "./telas-chunk-X3T5MBHU.js";
+import "./telas-chunk-UNN3J67F.js";
 import {
   Escolha
-} from "./telas-chunk-RQGEH2NM.js";
+} from "./telas-chunk-X7NIPTES.js";
 import {
   Carregando,
   Grade,
   Vazio,
   pontoDoTom,
   tomDoTexto
-} from "./telas-chunk-KL2HTVCS.js";
+} from "./telas-chunk-NNEDZ322.js";
 import "./telas-chunk-NBT6AEI6.js";
 import "./telas-chunk-HZ2HN2F5.js";
 import {
   Janela,
   JanelaNaAbaProvider,
   useJanela
-} from "./telas-chunk-Z5ELJJZB.js";
+} from "./telas-chunk-UJTBTHTR.js";
 import "./telas-chunk-XOLG7Q67.js";
 import {
   ATALHOS,
@@ -68,7 +68,7 @@ import {
   useEscopoDaTela,
   useQuery,
   useQueryClient
-} from "./telas-chunk-K35AFXRW.js";
+} from "./telas-chunk-7BICMOMK.js";
 import "./telas-chunk-7CXIVOQO.js";
 import "./telas-chunk-PTGA4RXY.js";
 import "./telas-chunk-I6QYNWBF.js";
@@ -16612,26 +16612,26 @@ function Barra({ rotulo = "Ações", ladoDireito, children }) {
 
 // src/desktop/livres/registro.ts
 var TELAS_LIVRES = {
-  "/fx/etc/auditoria/": () => import("./telas-auditoria-KNT2TWRD.js"),
-  "/fx/cad/usuario/": () => import("./telas-usuario-VNNUNZWN.js")
+  "/fx/etc/auditoria/": () => import("./telas-auditoria-GWH7Q5E7.js"),
+  "/fx/cad/usuario/": () => import("./telas-usuario-V73DXPU7.js")
 };
 var JANELAS_LIVRES = {
-  "/fx/ven/crm/": () => import("./telas-crm-HI34PW53.js"),
-  "/fx/ven/condicoes/": () => import("./telas-condicoes-BMG5Z3LD.js"),
+  "/fx/ven/crm/": () => import("./telas-crm-CDK32HL7.js"),
+  "/fx/ven/condicoes/": () => import("./telas-condicoes-3YPHBOT3.js"),
   // As análises abrem o documento na janela do C.R.M., só para leitura (o servidor tira os botões).
-  "/fx/ven/analiseorcamento/": () => import("./telas-crm-HI34PW53.js").then((m) => ({
+  "/fx/ven/analiseorcamento/": () => import("./telas-crm-CDK32HL7.js").then((m) => ({
     default: m.JanelaDaAnaliseDeOrcamento
   })),
-  "/fx/ven/analisepedido/": () => import("./telas-crm-HI34PW53.js").then((m) => ({ default: m.JanelaDaAnaliseDePedido })),
+  "/fx/ven/analisepedido/": () => import("./telas-crm-CDK32HL7.js").then((m) => ({ default: m.JanelaDaAnaliseDePedido })),
   // O título a receber; o pedido de origem abre dentro dela na janela do C.R.M., só para leitura.
-  "/fx/fin/receber/": () => import("./telas-receber-NOOTANYR.js"),
-  "/fx/fin/pagar/": () => import("./telas-receber-NOOTANYR.js"),
+  "/fx/fin/receber/": () => import("./telas-receber-C5YTNFFV.js"),
+  "/fx/fin/pagar/": () => import("./telas-receber-C5YTNFFV.js"),
   // A conta do Caixa e Bancos: saldo, resumo do período e o extrato.
-  "/fx/fin/caixa/": () => import("./telas-caixa-375RLUV2.js"),
+  "/fx/fin/caixa/": () => import("./telas-caixa-WYNWANVM.js"),
   // A análise de crédito (fin/analisecredito) também é uma fila de pedidos.
-  "/fx/fin/analisecredito/": () => import("./telas-crm-HI34PW53.js").then((m) => ({ default: m.JanelaDaAnaliseDePedido })),
+  "/fx/fin/analisecredito/": () => import("./telas-crm-CDK32HL7.js").then((m) => ({ default: m.JanelaDaAnaliseDePedido })),
   // O limite de crédito do cliente (a aba Clientes da Análise de Crédito do legado).
-  "/fx/fin/limites/": () => import("./telas-limites-3UD5PA6G.js")
+  "/fx/fin/limites/": () => import("./telas-limites-OLHQYBYV.js")
 };
 
 // src/desktop/tela/CelulaEditavel.tsx
@@ -17053,7 +17053,8 @@ function RegioesDaLinha({ fonte, hospede, lista, aba, chave, ordem, aoAbrir, edi
   const dados = inspetor.data?.chave === parada ? inspetor.data : void 0;
   const filhas = dados?.filhas ?? [];
   const noDoInspetor = useRegiao(hospede, "inspetor", true);
-  const noDoPainel = useRegiao(hospede, "painel", filhas.length > 0);
+  const tabelas = dados?.tabelas ?? [];
+  const noDoPainel = useRegiao(hospede, "painel", filhas.length > 0 || tabelas.length > 0);
   const [abaDoPainel, setAbaDoPainel] = React6.useState("");
   const aoMudarPai = React6.useRef(() => {
     void guardado2.invalidateQueries({ queryKey: GUARDADO.lista(fonte) });
@@ -17087,8 +17088,20 @@ function RegioesDaLinha({ fonte, hospede, lista, aba, chave, ordem, aoAbrir, edi
       /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("kbd", { "data-fx-tecla": "", children: "Enter" })
     ] }) })
   ] });
-  const abaVisivel = filhas.some((filha) => filha.id === abaDoPainel) ? abaDoPainel : filhas[0]?.id ?? "";
-  const corpoDoPainel = dados && filhas.length ? /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { "data-fx-painel-de": dados.chave, className: "tw:flex tw:min-h-0 tw:flex-1 tw:flex-col", children: /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
+  const abasDoPainel = [
+    ...tabelas.map((tabela) => ({
+      id: "t:" + tabela.id,
+      rotulo: tabela.titulo + " (" + tabela.linhas.length + ")",
+      conteudo: /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(TabelaDoPainel, { tabela })
+    })),
+    ...filhas.map((filha) => ({
+      id: filha.id,
+      rotulo: filha.rotulo + (filha.total !== void 0 ? " (" + filha.total + ")" : ""),
+      conteudo: /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(ListaFilha, { fonte, filha, aoMudarPai }, filha.rota)
+    }))
+  ];
+  const abaVisivel = abasDoPainel.some((item) => item.id === abaDoPainel) ? abaDoPainel : abasDoPainel[0]?.id ?? "";
+  const corpoDoPainel = dados && abasDoPainel.length ? /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { "data-fx-painel-de": dados.chave, className: "tw:flex tw:min-h-0 tw:flex-1 tw:flex-col", children: /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
     Abas,
     {
       plana: true,
@@ -17096,11 +17109,7 @@ function RegioesDaLinha({ fonte, hospede, lista, aba, chave, ordem, aoAbrir, edi
       rotulo: "Ligados ao registro",
       valor: abaVisivel,
       aoMudar: setAbaDoPainel,
-      abas: filhas.map((filha) => ({
-        id: filha.id,
-        rotulo: filha.rotulo + (filha.total !== void 0 ? " (" + filha.total + ")" : ""),
-        conteudo: filha.id === abaVisivel ? /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(ListaFilha, { fonte, filha, aoMudarPai }, filha.rota) : null
-      }))
+      abas: abasDoPainel.map((item) => item.id === abaVisivel || item.id.startsWith("t:") ? item : { ...item, conteudo: null })
     }
   ) }) : /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { className: "tw:m-0 tw:px-2.5 tw:py-3 tw:text-muted", children: parada && inspetor.isFetching ? "Carregando…" : "Este registro não tem listas ligadas." });
   return /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)(import_jsx_runtime6.Fragment, { children: [
@@ -17135,6 +17144,27 @@ function SecaoDoInspetor({ secao }) {
     ] }, indice + linha.rotulo)) })
   ] });
 }
+function TabelaDoPainel({ tabela }) {
+  if (tabela.linhas.length === 0) return /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { className: "tw:m-0 tw:px-2.5 tw:py-3 tw:text-muted", children: "Nada registrado." });
+  return /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("table", { "data-fx-tabela-do-painel": tabela.id, className: "tw:w-full tw:border-collapse tw:text-passo", children: [
+    /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("thead", { children: /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("tr", { children: tabela.colunas.map((coluna) => /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
+      "th",
+      {
+        className: "tw:sticky tw:top-0 tw:border-0 tw:border-r tw:border-b tw:border-solid tw:border-line tw:bg-header tw:p-(--fx-cabeca) tw:font-semibold tw:whitespace-nowrap tw:last:border-r-0 " + (coluna.numero ? "tw:text-right" : "tw:text-left"),
+        children: coluna.rotulo
+      },
+      coluna.rotulo
+    )) }) }),
+    /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("tbody", { children: tabela.linhas.map((linha, indice) => /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("tr", { className: "tw:hover:bg-hover", children: tabela.colunas.map((coluna, posicao) => /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
+      "td",
+      {
+        className: "tw:border-0 tw:border-r tw:border-b tw:border-solid tw:border-grid-line tw:p-(--fx-celula) tw:last:border-r-0 " + (coluna.numero ? "tw:text-right tw:tabular-nums tw:whitespace-nowrap" : ""),
+        children: linha[posicao] ?? ""
+      },
+      coluna.rotulo
+    )) }, indice)) })
+  ] });
+}
 
 // src/desktop/tela/TelaDeLista.tsx
 var import_jsx_runtime7 = __toESM(require_jsx_runtime(), 1);
@@ -17166,33 +17196,51 @@ function BarraDeContagem({
   const doAtivo = ativo !== "" && !dados.valores.some((item) => item.valor === ativo) ? [{ valor: ativo, rotulo: rotuloDoAtivo || ativo, quantidade: 0, soma: void 0, tom: void 0 }] : [];
   const itens = [{ valor: "", rotulo: "Todos", quantidade: soma, soma: void 0, tom: void 0 }, ...dados.valores, ...doAtivo];
   return (
-    // A faixa de indicadores do modelo F (ADR 0052): uma célula por valor, de ponta a ponta. O
-    // número grande é a soma de valor quando a tela manda (valor), senão a quantidade.
-    /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("div", { role: "toolbar", "aria-label": "Quantos em cada status", className: "tw:flex tw:shrink-0 tw:overflow-x-auto tw:border-0 tw:border-b tw:border-solid tw:border-line tw:bg-paper", children: itens.map((item) => {
+    // A faixa de indicadores do modelo F (ADR 0052): uma célula por valor, de ponta a ponta.
+    /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(FaixaDeIndicadores, { rotulo: "Quantos em cada status", children: itens.map((item) => {
       const escolhido = item.valor === ativo;
-      const valor = item.soma;
-      return /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)(
-        Button,
+      return /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(
+        CelulaDeIndicador,
         {
-          "aria-pressed": escolhido,
-          "data-fx-contagem": item.valor,
-          onClick: () => aoEscolher(escolhido && item.valor !== "" ? "" : item.valor),
-          className: cx(
-            "tw:flex tw:min-w-32 tw:flex-1 tw:cursor-pointer tw:flex-col tw:items-start tw:gap-0 tw:border-0 tw:border-r tw:border-b-2 tw:border-solid tw:border-r-line tw:px-2.5 tw:py-1 tw:text-left tw:outline-none tw:last:border-r-0",
-            "tw:focus-visible:shadow-foco",
-            escolhido ? "tw:border-b-accent tw:bg-accent-soft" : "tw:border-b-transparent tw:bg-paper tw:hover:bg-hover"
-          ),
-          children: [
-            /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("span", { className: "tw:flex tw:items-center tw:gap-1.5 tw:text-cromado-rotulo tw:text-muted", children: [
-              item.tom && /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("span", { "aria-hidden": true, className: cx("tw:size-1.5 tw:shrink-0 tw:rounded-full", pontoDoTom(item.tom)) }),
-              item.rotulo + (valor !== void 0 ? " · " + item.quantidade.toLocaleString("pt-BR") : "")
-            ] }),
-            /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("span", { className: cx("tw:text-cromado-titulo tw:font-semibold tw:tabular-nums", textoDoTom(item.tom)), children: valor ?? item.quantidade.toLocaleString("pt-BR") })
-          ]
+          escolhido,
+          dado: { ...item, contagem: item.valor },
+          aoEscolher: () => aoEscolher(escolhido && item.valor !== "" ? "" : item.valor)
         },
         item.valor || "todos"
       );
     }) })
+  );
+}
+function FaixaDeIndicadores({ rotulo, children }) {
+  return /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("div", { role: "toolbar", "aria-label": rotulo, className: "tw:flex tw:shrink-0 tw:overflow-x-auto tw:border-0 tw:border-b tw:border-solid tw:border-line tw:bg-paper", children });
+}
+function CelulaDeIndicador({
+  dado,
+  escolhido,
+  aoEscolher
+}) {
+  return /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)(
+    Button,
+    {
+      "aria-pressed": escolhido,
+      "data-fx-contagem": dado.contagem,
+      "data-fx-indicador": dado.indicador,
+      onClick: aoEscolher,
+      className: cx(
+        "tw:flex tw:min-w-32 tw:flex-1 tw:flex-col tw:items-start tw:gap-0 tw:border-0 tw:border-r tw:border-b-2 tw:border-solid tw:border-r-line tw:px-2.5 tw:py-1 tw:text-left tw:outline-none tw:last:border-r-0",
+        "tw:focus-visible:shadow-foco",
+        // O indicador que não leva a uma fila (7 dias, 30 dias) só informa.
+        dado.indicador === "" ? "tw:cursor-default" : "tw:cursor-pointer",
+        escolhido ? "tw:border-b-accent tw:bg-accent-soft" : "tw:border-b-transparent tw:bg-paper tw:hover:bg-hover"
+      ),
+      children: [
+        /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("span", { className: "tw:flex tw:items-center tw:gap-1.5 tw:text-cromado-rotulo tw:text-muted", children: [
+          dado.tom && /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("span", { "aria-hidden": true, className: cx("tw:size-1.5 tw:shrink-0 tw:rounded-full", pontoDoTom(dado.tom)) }),
+          dado.rotulo + (dado.soma !== void 0 ? " · " + dado.quantidade.toLocaleString("pt-BR") : "")
+        ] }),
+        /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("span", { className: cx("tw:text-cromado-titulo tw:font-semibold tw:tabular-nums", textoDoTom(dado.tom)), children: dado.soma ?? dado.quantidade.toLocaleString("pt-BR") })
+      ]
+    }
   );
 }
 function textoDoTom(tom) {
@@ -17866,7 +17914,18 @@ function ListaDaAba({ fonte, aba = "", naFaixa = false, faixaDecidida = true, at
           },
           limpezas
         ),
-        lista.contagem && lista.contagem.valores.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(
+        lista.indicadores && lista.indicadores.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(FaixaDeIndicadores, { rotulo: "Indicadores", children: lista.indicadores.map((indicador) => /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(
+          CelulaDeIndicador,
+          {
+            dado: { ...indicador, indicador: indicador.aba ?? "" },
+            escolhido: indicador.aba !== void 0 && indicador.aba === aba,
+            aoEscolher: () => {
+              if (indicador.aba !== void 0 && aoEscolherAba) aoEscolherAba(indicador.aba);
+            }
+          },
+          indicador.rotulo
+        )) }),
+        !lista.indicadores?.length && lista.contagem && lista.contagem.valores.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(
           BarraDeContagem,
           {
             contagem: lista.contagem,

@@ -8,6 +8,7 @@ use Fx\Framework\Grade\Procura;
 use Fx\Framework\Json\Desenho;
 use Fx\Framework\Tela\Base;
 use Fx\Prog\Ven\Crm\Analise;
+use Fx\Prog\Ven\Crm\Carteira;
 
 /**
  * Contas a Receber no desktop novo (o fin001 do Hardness, menu Financeiro [35]). A lista se
@@ -54,6 +55,37 @@ final class Tela extends Base
         $todos = Grade::daFila($contexto, 'todos');
         return Procura::chave($contexto, $todos, $numero)
             ?? Procura::chave($contexto, $todos, $numero, 'T002_Numero_Duplicata');
+    }
+
+    /** O título no inspetor da bancada: TÍTULO, SALDO, CLIENTE e o painel MOVIMENTOS (ADR 0053). */
+    public function inspetor(Contexto $contexto, string $chave, string $aba): ?array
+    {
+        $janela = Titulos::janela($contexto, $chave);
+        return $janela === null ? null : Inspecao::doTitulo($janela);
+    }
+
+    /**
+     * A faixa acima da lista: o que venceu, o que vence hoje, em 7 e em 30 dias, e o recebido no
+     * mês, com o recorte da grade (empresa, cancelado, reparcelado, carteira do vendedor).
+     */
+    public function indicadores(Contexto $contexto, string $aba): array
+    {
+        $recorte = 'T002_C004_Id = ' . $contexto->empresa . " AND IFNULL(T002_Flag_Cancelada, 'N') <> 'S'";
+        if ($contexto->configuracao('exibirTitulosReceberAgrupados') !== 'S') {
+            $recorte .= ' AND (T002_T002_Id_Agrupado <= 0 OR T002_T002_Id_Agrupado IS NULL)';
+        }
+        $carteira = Carteira::filtro($contexto, 'T002_D024_Id');
+        if ($carteira !== null) {
+            $recorte .= ' AND ' . $carteira;
+        }
+        $aberto = Titulos::ABERTO . " AND IFNULL(T002_Flag_Status, '1') <> '2'";
+        return Indicadores::calcular($contexto, 'T002', $recorte, $aberto, 'T002_Data_Vencimento', 'T002_Valor_Saldo', array(
+            'baixa' => Titulos::RECEBIDO,
+            'dataDaBaixa' => 'T002_Data_Recebimento',
+            'valorDaBaixa' => 'T002_Valor_Recebido',
+            'rotulo' => 'Recebido no mês',
+            'aba' => 'recebidos',
+        ));
     }
 
     public function edicao(): string

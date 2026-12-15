@@ -8,7 +8,7 @@ import * as React from "react";
 import { createPortal } from "react-dom";
 import { Abas } from "../componentes/Abas";
 import { Botao } from "../componentes/Botao";
-import { GUARDADO, type Fonte, type Lista, type SecaoDoInspetor as Secao } from "./contrato";
+import { GUARDADO, type Fonte, type Inspetor, type Lista, type SecaoDoInspetor as Secao } from "./contrato";
 import type { Hospede } from "./hospede";
 import { ListaFilha } from "./ListaFilha";
 
@@ -68,7 +68,8 @@ export function RegioesDaLinha({ fonte, hospede, lista, aba, chave, ordem, aoAbr
   const dados = inspetor.data?.chave === parada ? inspetor.data : undefined;
   const filhas = dados?.filhas ?? [];
   const noDoInspetor = useRegiao(hospede, "inspetor", true);
-  const noDoPainel = useRegiao(hospede, "painel", filhas.length > 0);
+  const tabelas = dados?.tabelas ?? [];
+  const noDoPainel = useRegiao(hospede, "painel", filhas.length > 0 || tabelas.length > 0);
   const [abaDoPainel, setAbaDoPainel] = React.useState("");
   const aoMudarPai = React.useRef(() => {
     void guardado.invalidateQueries({ queryKey: GUARDADO.lista(fonte) });
@@ -134,8 +135,20 @@ export function RegioesDaLinha({ fonte, hospede, lista, aba, chave, ordem, aoAbr
     </div>
   );
 
-  const abaVisivel = filhas.some((filha) => filha.id === abaDoPainel) ? abaDoPainel : (filhas[0]?.id ?? "");
-  const corpoDoPainel = dados && filhas.length ? (
+  const abasDoPainel = [
+    ...tabelas.map((tabela) => ({
+      id: "t:" + tabela.id,
+      rotulo: tabela.titulo + " (" + tabela.linhas.length + ")",
+      conteudo: <TabelaDoPainel tabela={tabela} />,
+    })),
+    ...filhas.map((filha) => ({
+      id: filha.id,
+      rotulo: filha.rotulo + (filha.total !== undefined ? " (" + filha.total + ")" : ""),
+      conteudo: <ListaFilha key={filha.rota} fonte={fonte} filha={filha} aoMudarPai={aoMudarPai} />,
+    })),
+  ];
+  const abaVisivel = abasDoPainel.some((item) => item.id === abaDoPainel) ? abaDoPainel : (abasDoPainel[0]?.id ?? "");
+  const corpoDoPainel = dados && abasDoPainel.length ? (
     <div data-fx-painel-de={dados.chave} className="tw:flex tw:min-h-0 tw:flex-1 tw:flex-col">
       <Abas
         plana
@@ -143,11 +156,8 @@ export function RegioesDaLinha({ fonte, hospede, lista, aba, chave, ordem, aoAbr
         rotulo="Ligados ao registro"
         valor={abaVisivel}
         aoMudar={setAbaDoPainel}
-        abas={filhas.map((filha) => ({
-          id: filha.id,
-          rotulo: filha.rotulo + (filha.total !== undefined ? " (" + filha.total + ")" : ""),
-          conteudo: filha.id === abaVisivel ? <ListaFilha key={filha.rota} fonte={fonte} filha={filha} aoMudarPai={aoMudarPai} /> : null,
-        }))}
+        // Só a lista filha da aba visível monta (cada uma consulta o servidor); as tabelas já vieram.
+        abas={abasDoPainel.map((item) => (item.id === abaVisivel || item.id.startsWith("t:") ? item : { ...item, conteudo: null }))}
       />
     </div>
   ) : (
@@ -199,5 +209,42 @@ function SecaoDoInspetor({ secao }: { secao: Secao }) {
         ))}
       </dl>
     </section>
+  );
+}
+
+type Tabela = NonNullable<Inspetor["tabelas"]>[number];
+
+/** Uma tabela do painel (MOVIMENTOS): grade plana, só leitura, número à direita. */
+function TabelaDoPainel({ tabela }: { tabela: Tabela }) {
+  if (tabela.linhas.length === 0) return <p className="tw:m-0 tw:px-2.5 tw:py-3 tw:text-muted">Nada registrado.</p>;
+  return (
+    <table data-fx-tabela-do-painel={tabela.id} className="tw:w-full tw:border-collapse tw:text-passo">
+      <thead>
+        <tr>
+          {tabela.colunas.map((coluna) => (
+            <th
+              key={coluna.rotulo}
+              className={"tw:sticky tw:top-0 tw:border-0 tw:border-r tw:border-b tw:border-solid tw:border-line tw:bg-header tw:p-(--fx-cabeca) tw:font-semibold tw:whitespace-nowrap tw:last:border-r-0 " + (coluna.numero ? "tw:text-right" : "tw:text-left")}
+            >
+              {coluna.rotulo}
+            </th>
+          ))}
+        </tr>
+      </thead>
+      <tbody>
+        {tabela.linhas.map((linha, indice) => (
+          <tr key={indice} className="tw:hover:bg-hover">
+            {tabela.colunas.map((coluna, posicao) => (
+              <td
+                key={coluna.rotulo}
+                className={"tw:border-0 tw:border-r tw:border-b tw:border-solid tw:border-grid-line tw:p-(--fx-celula) tw:last:border-r-0 " + (coluna.numero ? "tw:text-right tw:tabular-nums tw:whitespace-nowrap" : "")}
+              >
+                {linha[posicao] ?? ""}
+              </td>
+            ))}
+          </tr>
+        ))}
+      </tbody>
+    </table>
   );
 }
