@@ -24,6 +24,7 @@ exigir($status === 200 && array_column($ficha['filhas'] ?? array(), 'rota', 'id'
     'servicos' => '/fx/est/cotacoes/filha/servicos/700/',
     'trocas' => '/fx/est/cotacoes/filha/trocas/700/',
     'parcelas' => '/fx/est/cotacoes/filha/parcelas/700/',
+    'documentos' => '/fx/est/cotacoes/filha/documentos/700/',
     'grupo' => '/fx/est/cotacoes/filha/grupo/700/',
 ), 'as filhas da cotacao: ' . json_encode($ficha['filhas'] ?? $ficha));
 

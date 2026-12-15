@@ -49,6 +49,7 @@ final class Tela extends Base
             // est015contentPagamentos (content.php:1017-1037): a lista; gerar é o comando Parcelas.
             'parcelas' => array('rotulo' => 'Parcelas', 'tela' => 'est/cotacaoparcelas', 'coluna' => 'T220_T218_Id'),
             // Produtos X Fornecedor do grupo (content.php:159): os itens das cotações do mesmo grupo.
+            'documentos' => array('rotulo' => 'Documentos', 'tela' => 'est/cotacaodocumentos', 'coluna' => 'T221_T218_Id', 'edicao' => 'aoLado'),
             'grupo' => array('rotulo' => 'Grupo', 'tela' => 'est/cotacaogrupo',
                 'vinculo' => "T219_T218_Id IN (SELECT G.T218_Id FROM T218 AS G JOIN T218 AS P ON P.T218_Grupo = G.T218_Grupo WHERE P.T218_Id = {pai} AND G.T218_Grupo > 0 AND G.T218_Flag_Perdido != 'S')"),
         );
