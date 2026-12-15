@@ -88,6 +88,10 @@ final class Tela extends Base
             array('nome' => 'valorTotal', 'rotulo' => 'Definir valor total', 'campos' => array(array('id' => 'valor', 'rotulo' => 'Valor Total (R$)', 'tipo' => 'texto', 'obrigatorio' => true,
                 'valor' => number_format((float) ($t218['T218_Valor_Total'] ?? 0), 2, ',', '.')))),
             array('nome' => 'parcelas', 'rotulo' => 'Gerar parcelas', 'campos' => $parcelas),
+            // Importar Ítens (content.php:198): o campo do legado se chama "Ordem de compra" (form.php:3874), mas é a cotação.
+            array('nome' => 'importar', 'rotulo' => 'Importar itens', 'campos' => array(
+                array('id' => 'origem', 'rotulo' => 'Cotação de origem', 'tipo' => 'texto', 'obrigatorio' => true),
+            )),
             // Trocar empresa (est015/outro.php:396): a cotação inteira vai para a empresa escolhida.
             array('nome' => 'mudarEmpresa', 'rotulo' => 'Trocar empresa', 'campos' => array(
                 array('id' => 'empresa', 'rotulo' => 'Empresa', 'tipo' => 'escolha', 'opcoes' => Empresas::opcoes($contexto), 'valor' => (string) $contexto->empresa, 'obrigatorio' => true),
@@ -99,7 +103,7 @@ final class Tela extends Base
     {
         $id = (string) ($dados['chave'] ?? '');
         $valor = (string) ($dados['valor'] ?? '');
-        if (!in_array($nome, array('ipv', 'desconto', 'descontoReais', 'valorTotal', 'parcelas', 'mudarEmpresa'), true)) {
+        if (!in_array($nome, array('ipv', 'desconto', 'descontoReais', 'valorTotal', 'parcelas', 'mudarEmpresa', 'importar'), true)) {
             return null;
         }
         if (!$this->regras()->pertence($contexto, $id)) {
@@ -112,6 +116,7 @@ final class Tela extends Base
             'valorTotal' => Precos::emReais($contexto, $id, $valor, true),
             'parcelas' => Parcelas::gerar($contexto, $id, $dados),
             'mudarEmpresa' => Empresas::mudar($contexto, $id, (string) ($dados['empresa'] ?? '')),
+            'importar' => Importar::itens($contexto, $id, (string) ($dados['origem'] ?? '')),
         };
     }
 

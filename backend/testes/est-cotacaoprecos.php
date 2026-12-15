@@ -27,7 +27,7 @@ $comando = static fn (string $nome, array $post, ?BancoFalso $b = null, array $p
 // A barra da ficha traz os cinco comandos; a simulação é o rótulo de cada número de parcelas (form.php:3060-3075).
 [$status, $ficha] = pedirJson('est', 'cotacoes', 'form', 'acaoId=700', permissoes: array(170), banco: $banco());
 $comandos = array_column($ficha['comandos'] ?? array(), null, 'nome');
-exigir($status === 200 && array_keys($comandos) === array('ipv', 'desconto', 'descontoReais', 'valorTotal', 'parcelas', 'mudarEmpresa'), 'os comandos da ficha: ' . json_encode(array_keys($comandos)));
+exigir($status === 200 && array_keys($comandos) === array('ipv', 'desconto', 'descontoReais', 'valorTotal', 'parcelas', 'importar', 'mudarEmpresa'), 'os comandos da ficha: ' . json_encode(array_keys($comandos)));
 $simulacao = array_column(array_column($comandos['parcelas']['campos'], null, 'id')['parcelas']['opcoes'], 'rotulo', 'valor');
 exigir($simulacao['0'] === 'A COMBINAR' && $simulacao['3'] === '03 x - 33,33 = 100,00' && $simulacao['4'] === '04 x - 27,00* = 108,00' && count($simulacao) === 25, 'a simulacao (90 + 10 de servicos, juros simples 2% depois de 3): ' . json_encode($simulacao));
 exigir(!isset(array_column($comandos['parcelas']['campos'], null, 'id')['frete']), 'frete na primeira parcela so com a C031');
