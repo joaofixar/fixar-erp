@@ -225,11 +225,12 @@ PONTUAIS = (
         b"\\mysqli_query($con,\"SET NAMES utf8, SESSION sql_mode='NO_ENGINE_SUBSTITUTION';\");",
     ),
     # A fila de transmissão da NF-e (serviço nfe) conecta por conta própria: mesmo charset e
-    # mesmo modo sem estrito da conexão do legado.
+    # mesmo modo sem estrito da conexão do legado. Também não passa pelo index do sistema, que
+    # cria $g['tabelasCache']: sem ela o mysql_query do legado para no in_array(..., null).
     (
         "scripts/queueNF/queueNF.php",
         b"$g['conexaoBanco'] = $con;\nif (isset($usarUTF8)",
-        b"$g['conexaoBanco'] = $con;\n\\mysqli_query($con, \"SET NAMES utf8, SESSION sql_mode='NO_ENGINE_SUBSTITUTION';\");\nif (isset($usarUTF8)",
+        b"$g['conexaoBanco'] = $con;\n\\mysqli_query($con, \"SET NAMES utf8, SESSION sql_mode='NO_ENGINE_SUBSTITUTION';\");\n$g['tabelasCache'] = array();\nif (isset($usarUTF8)",
     ),
     # O PHP 8 exige a assinatura inteira do SoapClient::__doRequest (transmissão da NF-e).
     (
