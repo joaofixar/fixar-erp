@@ -38,7 +38,7 @@ final class Tela extends Base
     /** O abreDocumento do legado (grid_func-ajax.php:17-37), na barra do registro. */
     public function comandos(Contexto $contexto, ?string $acaoId): array
     {
-        return array(array('nome' => self::ABRIR, 'rotulo' => 'Abrir arquivo', 'permissao' => null));
+        return array(array('nome' => self::ABRIR, 'rotulo' => 'Abrir arquivo', 'permissao' => null, 'arquivo' => true));
     }
 
     /** O legado sempre baixa o arquivo (Content-Disposition: attachment). */

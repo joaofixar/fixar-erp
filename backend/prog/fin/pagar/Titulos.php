@@ -3,6 +3,7 @@
 namespace Fx\Prog\Fin\Pagar;
 
 use Fx\Framework\Contexto;
+use Fx\Prog\Fin\Receber\Painel;
 use Fx\Prog\Fin\Receber\Titulos as Receber;
 
 /**
@@ -45,7 +46,7 @@ final class Titulos
             . ' T015_Valor_Duplicata, T015_Valor_Juros, T015_Valor_Desconto, T015_Valor_Total, T015_Valor_Pago,'
             . ' ' . self::SALDO . ' AS Saldo, ' . self::ATRASO . ' AS Atraso, ' . self::SITUACAO . ' AS Situacao,'
             . ' T015_T015_Id_Agrupado, T015_Observacao, T015_Numero_Nota_Fiscal, T015_Codigo_Barras, T015_T013_Id, T015_T007_Id,'
-            . ' T015_D031_Id, T015_D014_Id, T015_D073_Id, D024_Nome_Fantasia, D024_Nome_Empresa, D024_Cnpj, D031_Portador, D014_SubConta, D073_Nome, C004_Nome_Abreviado,'
+            . ' T015_D031_Id, T015_D014_Id, T015_D073_Id, T015_D024_Id, D024_Nome_Fantasia, D024_Nome_Empresa, D024_Cnpj, D031_Portador, D014_SubConta, D073_Nome, C004_Nome_Abreviado,'
             . ' (SELECT COUNT(*) FROM T019 WHERE T019_T015_Id = T015_Id) AS Lancamentos'
             . ' FROM T015 LEFT JOIN D024 ON D024_Id = T015_D024_Id LEFT JOIN D031 ON D031_Id = T015_D031_Id'
             . ' LEFT JOIN D014 ON D014_Id = T015_D014_Id LEFT JOIN D073 ON D073_Id = T015_D073_Id LEFT JOIN C004 ON C004_Id = T015_C004_Id'
@@ -74,6 +75,15 @@ final class Titulos
             . ' FROM T019 LEFT JOIN D007 ON D007_Id = T019_D007_Id LEFT JOIN D031 ON D031_Id = T019_D031_Id'
             . " WHERE T019_T015_Id = " . $id . " AND IFNULL(T019_Flag_Excluido, 'N') <> 'S' ORDER BY T019_Data_Lancamento, T019_Id"
         );
+        // No pagar o pagamento é negativo em T019 e o estorno, positivo (FIN002.php:291 e :198):
+        // o sinal vira para o sentido do título (baixa positiva).
+        $normais = array_map(static fn (array $l): array => array(
+            'data' => trim((string) ($l['T019_Data_Lancamento'] ?? '')),
+            'banco' => trim((string) ($l['D007_Nome_Banco'] ?? '')),
+            'portador' => trim((string) ($l['D031_Portador'] ?? '')),
+            'motivo' => trim((string) ($l['T019_Obs_Estorno'] ?? '')),
+            'valor' => -(float) ($l['T019_Valor_Lancamento'] ?? 0),
+        ), is_array($lancamentos) ? $lancamentos : array());
         return array(
             'tipo' => 'pagar',
             'id' => (string) $t['T015_Id'],
@@ -112,15 +122,25 @@ final class Titulos
                 'tipo' => ($a['T033_Flag_Deb_Cred'] ?? '') === 'C' ? 'Acréscimo' : 'Desconto',
                 'valor' => Receber::valor($a['T033_Valor'] ?? 0),
             ), is_array($acrescimos) ? $acrescimos : array()),
-            // No pagar o pagamento é negativo em T019 e o estorno, positivo (FIN002.php:291 e :198).
-            'lancamentos' => array_reverse(array_map(static fn (array $l): array => array(
-                'quando' => trim((string) ($l['T019_Data_Lancamento'] ?? '')),
-                'quem' => trim((string) ($l['D007_Nome_Banco'] ?? '')) !== '' ? trim((string) $l['D007_Nome_Banco']) : 'Banco/caixa',
-                'texto' => ((float) ($l['T019_Valor_Lancamento'] ?? 0) > 0 ? 'Estorno de ' : 'Pago ')
-                    . Receber::valor(abs((float) ($l['T019_Valor_Lancamento'] ?? 0)))
-                    . (trim((string) ($l['D031_Portador'] ?? '')) !== '' ? ' · ' . trim((string) $l['D031_Portador']) : '')
-                    . (trim((string) ($l['T019_Obs_Estorno'] ?? '')) !== '' ? ' · ' . trim((string) $l['T019_Obs_Estorno']) : ''),
-            ), is_array($lancamentos) ? $lancamentos : array())),
+            'percentual' => Painel::percentual((float) ($t['T015_Valor_Pago'] ?? 0), (float) ($t['T015_Valor_Total'] ?? 0)),
+            'contaCorrente' => Painel::contaCorrente(array(
+                'duplicata' => (float) ($t['T015_Valor_Duplicata'] ?? 0),
+                'juros' => (float) ($t['T015_Valor_Juros'] ?? 0),
+                'desconto' => (float) ($t['T015_Valor_Desconto'] ?? 0),
+                'taxas' => null,
+                'total' => (float) ($t['T015_Valor_Total'] ?? 0),
+                'baixado' => (float) ($t['T015_Valor_Pago'] ?? 0),
+                'saldo' => (float) ($t['Saldo'] ?? 0),
+            ), $normais, 'Pago'),
+            'eventos' => Painel::eventos(
+                $normais,
+                'Pago',
+                substr($texto('T015_Data_Emissao'), 0, 10),
+                substr($texto('T015_Data_Vencimento'), 0, 10),
+                $texto('Atraso') !== '',
+                $texto('T015_Numero_Nota_Fiscal') !== '' ? 'Título lançado da NF ' . $texto('T015_Numero_Nota_Fiscal') : 'Título lançado',
+            ),
+            'resumo' => Painel::resumo($contexto, 'pagar', $texto('T015_D024_Id')),
         );
     }
 }

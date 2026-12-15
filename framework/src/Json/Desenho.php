@@ -288,6 +288,11 @@ final class Desenho
             if (isset($comando['aba'])) {
                 $item['aba'] = (string) $comando['aba'];
             }
+            // O comando devolve arquivo (PDF, anexo): só ele reserva a aba no clique, que o navegador
+            // bloquearia depois da resposta. Os outros não abrem aba nenhuma.
+            if (!empty($comando['arquivo'])) {
+                $item['arquivo'] = true;
+            }
             if (isset($comando['descricao'])) {
                 $item['descricao'] = (string) $comando['descricao'];
             }

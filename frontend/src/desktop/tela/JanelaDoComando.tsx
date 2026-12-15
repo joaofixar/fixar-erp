@@ -48,8 +48,9 @@ function prepararAba(aba: Window) {
 }
 
 // Sem campos o clique já envia, então a aba tem de nascer nele. Com campos, nasce no Continuar.
+// Só o comando que devolve arquivo reserva aba: nos outros ela abriria e fecharia em branco.
 export function reservarAbaDoComando(comando: Comando): Window | null {
-  if (comando.campos?.length) return null;
+  if (!comando.arquivo || comando.campos?.length) return null;
   const aba = window.open("about:blank", "_blank");
   if (aba) prepararAba(aba);
   return aba;
@@ -103,7 +104,7 @@ export function JanelaDoComando({ fonte, chave, chaves, aba, abaDoArquivo, coman
   function tomarAba(abaDoClique: Window | null, doGesto: boolean) {
     if (abaAberta.current && !abaAberta.current.closed) return;
     const doClique = abaDoClique && !abaDoClique.closed ? abaDoClique : null;
-    const nova = doClique ?? (doGesto ? window.open("about:blank", "_blank") : null);
+    const nova = doClique ?? (doGesto && comando?.arquivo ? window.open("about:blank", "_blank") : null);
     if (nova && !doClique) prepararAba(nova);
     abaAberta.current = nova;
   }

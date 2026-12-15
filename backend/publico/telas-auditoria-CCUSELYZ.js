@@ -2,20 +2,20 @@
    mudar a fonte e rodar npm run build em frontend. */
 import {
   Paginacao
-} from "./telas-chunk-2MUPC7EZ.js";
+} from "./telas-chunk-NGKMVS5T.js";
 import {
   Carregando,
   Grade,
   Vazio
-} from "./telas-chunk-C6UV2J2X.js";
+} from "./telas-chunk-QBNDEGVF.js";
 import "./telas-chunk-NBT6AEI6.js";
 import "./telas-chunk-HZ2HN2F5.js";
 import {
   Data
-} from "./telas-chunk-CKQOI4YL.js";
+} from "./telas-chunk-LM65ZNVD.js";
 import {
   Escolha
-} from "./telas-chunk-SUYI5HWS.js";
+} from "./telas-chunk-CM6L35FJ.js";
 import {
   Aviso,
   Botao,
@@ -32,7 +32,7 @@ import {
   require_react,
   string,
   useQuery
-} from "./telas-chunk-J3WANOBY.js";
+} from "./telas-chunk-MOMBW65V.js";
 import "./telas-chunk-7CXIVOQO.js";
 import "./telas-chunk-PTGA4RXY.js";
 import "./telas-chunk-I6QYNWBF.js";

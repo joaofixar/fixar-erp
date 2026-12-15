@@ -52,7 +52,12 @@ $bancoDoPagar = static fn (array $titulo = array()): BancoFalso => (new BancoFal
 $banco = $bancoDoPagar()->quando('FROM T019', array(array('T019_Data_Lancamento' => '2026-12-02', 'T019_Valor_Lancamento' => '-50', 'D007_Nome_Banco' => 'ITAU')));
 [$status, $titulo] = pedirJson('fin', 'pagar', 'consulta/titulo', 'id=51', permissoes: array(36), banco: $banco);
 exigir($status === 200 && ($titulo['tipo'] ?? '') === 'pagar' && $titulo['cliente'] === 'IMOBILIARIA', 'a janela do titulo: ' . json_encode($titulo));
-exigir(str_starts_with($titulo['lancamentos'][0]['texto'], 'Pago 50,00'), 'o pagamento negativo aparece como Pago');
+exigir(str_starts_with($titulo['eventos'][0]['texto'], 'Pago 50,00') && $titulo['eventos'][0]['sinal'] === 'baixa', 'o pagamento negativo aparece como Pago: ' . json_encode($titulo['eventos']));
+$conta = array_column($titulo['contaCorrente'], 'valor', 'rotulo');
+exigir(($conta['− Pago em 1 vez'] ?? '') === '50,00' && !isset($conta['− Taxas do portador']), 'a conta corrente do pagar, sem taxas: ' . json_encode($titulo['contaCorrente']));
+$banco = $bancoDoPagar(array('T015_D024_Id' => '8'))->quando('AS Vencidos', array(array('Quantos' => '3', 'Aberto' => '900', 'Vencidos' => '0', 'Vencido' => '0')));
+[, $comResumo] = pedirJson('fin', 'pagar', 'consulta/titulo', 'id=51', permissoes: array(36), banco: $banco);
+exigir($comResumo['resumo']['abertos'] === '3 títulos' && $comResumo['resumo']['limite'] === '' && str_contains($banco->ultima('AS Vencidos'), 'T015_D024_Id = 8 AND T015_C004_Id = 3'), 'o resumo do fornecedor, sem limite: ' . json_encode($comResumo['resumo']));
 exigir(array_column($titulo['comandos'], 'nome') === array('baixarTitulo', 'alterarTitulo', 'excluir'), 'aberto sem lancamento paga e exclui: ' . json_encode(array_column($titulo['comandos'], 'nome')));
 [, $janela] = pedirJson('fin', 'pagar', 'consulta/titulo', 'id=51', permissoes: array(36), banco: $bancoDoPagar(array('T015_T007_Id' => '9')));
 exigir(array_column($janela['comandos'], 'nome') === array('baixarTitulo', 'alterarTitulo'), 'o que veio da nota nao exclui');

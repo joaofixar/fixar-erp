@@ -43,6 +43,8 @@ import { condicoes } from "./exemplo-condicoes";
 import { analiseDeOrcamento } from "./exemplo-analise";
 import { crm } from "./exemplo-crm";
 import { usuario } from "./exemplo-usuario";
+import { titulo } from "./exemplo-titulo";
+import JanelaDoTitulo from "../src/desktop/livres/fin/receber";
 import { CampoDeBusca } from "../src/desktop/tela/CampoDeBusca";
 import { configuracaoDaFaixa, fornecedoresDaLupa, marcasDaFaixa, ROTA_DAS_MARCAS, ROTA_DOS_FORNECEDORES } from "./exemplo-faixa";
 
@@ -733,6 +735,7 @@ function TelaInteira({ qual }: { qual: string }) {
     if (qual === "condicoes") return condicoes();
     if (qual === "centros-ajusta") return centrosDeCusto({ ajusta: true });
     if (qual === "usuario") return usuario();
+    if (qual === "titulo") return titulo();
     if (qual === "faixa") return configuracaoDaFaixa();
     if (qual === "acessos") return acessos();
     return centrosDeCusto();
@@ -747,6 +750,8 @@ function TelaInteira({ qual }: { qual: string }) {
     );
   }
   if (qual === "usuario") return <JanelaDoUsuarioDeExemplo fonte={fonte} />;
+  // A janela do título do financeiro, com o título de exemplo.
+  if (qual === "titulo") return <div data-fx-react="" className="tw:h-screen"><JanelaDoTitulo fonte={fonte} chave="177891" aba="" aoFechar={() => {}} /></div>;
   // O C.R.M. é a lista padrão com a janela livre: o registro aqui aponta pela fonte de exemplo.
   if (qual === "crm") {
     return (
