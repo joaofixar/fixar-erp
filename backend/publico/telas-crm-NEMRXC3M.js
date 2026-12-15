@@ -1587,7 +1587,7 @@ function JanelaDoDocumento({
         return null;
       }
       setErros({});
-      if (nome === "item" && dadosPost.acao !== "confirmar" && chave !== "" && (dadosPost.tipo === "orcamento" || dadosPost.tipo === "pedido")) {
+      if ((nome === "gravar" || nome === "item" && dadosPost.acao !== "confirmar") && chave !== "" && (dadosPost.tipo === "orcamento" || dadosPost.tipo === "pedido")) {
         const falha = await atualizarAliquotas(dadosPost.tipo, chave).catch(
           (erro) => mensagemDe(erro)
         );

@@ -1440,10 +1440,11 @@ function JanelaDoDocumento({
         return null;
       }
       setErros({});
-      // Item novo, alterado ou removido muda os impostos: o legado recalcula as alíquotas.
+      // Item novo, alterado ou removido muda os impostos: o legado recalcula as alíquotas. O
+      // gravar do cabeçalho também (frete, destino e o total que ele grava sem os impostos).
       if (
-        nome === "item" &&
-        dadosPost.acao !== "confirmar" &&
+        (nome === "gravar" ||
+          (nome === "item" && dadosPost.acao !== "confirmar")) &&
         chave !== "" &&
         (dadosPost.tipo === "orcamento" || dadosPost.tipo === "pedido")
       ) {
