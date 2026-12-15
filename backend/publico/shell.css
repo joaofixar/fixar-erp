@@ -795,6 +795,9 @@
   .tw\:text-accent-soft {
     color: var(--tw-color-accent-soft);
   }
+  .tw\:text-atencao {
+    color: var(--tw-color-atencao);
+  }
   .tw\:text-danger {
     color: var(--tw-color-danger);
   }

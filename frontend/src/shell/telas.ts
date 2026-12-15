@@ -7,6 +7,7 @@
 // lista que a abriu.
 import type { DesktopDasTelas, TelasDoDesktop } from "../desktop/tela/hospede";
 import { CARREGANDO_HTML, mostrarFalha, soltar } from "./carga";
+import { registrarRegistro, renomearRegistro } from "./preferidas";
 import { abrirAba, alternarRegiao, escreverStatus, estado, fecharAba, indiceDaAba, mostrarAba, ocuparRegiao, renomearAba, type Aba, type Regiao } from "./estado";
 
 const PACOTE = { js: "/fx/telas.js", css: "/fx/telas.css" };
@@ -175,6 +176,7 @@ const desktop: DesktopDasTelas = {
     const origem = raizDe(no);
     if (origem) origens.set(raiz, origem);
     if (chave !== "") pedidas.set(rota + "?" + chave, raiz);
+    registrarRegistro({ rota, aba: "", chave, titulo });
     const painel = colocarPainel(raiz);
     abrirAba(raiz, titulo);
     const url = rota + "ficha/" + (chave ? "?acaoId=" + encodeURIComponent(chave) : "");
@@ -196,6 +198,7 @@ const desktop: DesktopDasTelas = {
     const origem = raizDe(no);
     if (origem) origens.set(raiz, origem);
     if (chave !== "") pedidas.set(chaveDoPedido, raiz);
+    registrarRegistro({ rota, aba, chave, titulo });
     const painel = colocarPainel(raiz);
     abrirAba(raiz, titulo);
     const novo = document.createElement("div");
@@ -211,6 +214,7 @@ const desktop: DesktopDasTelas = {
   identificar(no, chave, titulo) {
     no.setAttribute("data-fx-ficha", chave);
     renomearAba(raizDe(no), titulo);
+    renomearRegistro(no.getAttribute("data-fx-tela") ?? "", chave, titulo);
   },
 
   fechar(no) {

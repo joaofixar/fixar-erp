@@ -32190,8 +32190,50 @@
   __iconData32.node;
   var SquareTerminal = createLucideIcon(__iconData32);
 
-  // node_modules/lucide-react/dist/esm/icons/sun.mjs
+  // node_modules/lucide-react/dist/esm/icons/star-off.mjs
   var __iconData33 = {
+    name: "star-off",
+    size: 24,
+    node: [
+      [
+        "path",
+        {
+          d: "m10.344 4.688 1.181-2.393a.53.53 0 0 1 .95 0l2.31 4.679a2.12 2.12 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.237 3.152",
+          key: "19ctli"
+        }
+      ],
+      [
+        "path",
+        {
+          d: "m17.945 17.945.43 2.505a.53.53 0 0 1-.771.56l-4.618-2.428a2.12 2.12 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.12 2.12 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a8 8 0 0 0 .4-.099",
+          key: "ptqqvy"
+        }
+      ],
+      ["path", { d: "m2 2 20 20", key: "1ooewy" }]
+    ]
+  };
+  __iconData33.node;
+  var StarOff = createLucideIcon(__iconData33);
+
+  // node_modules/lucide-react/dist/esm/icons/star.mjs
+  var __iconData34 = {
+    name: "star",
+    size: 24,
+    node: [
+      [
+        "path",
+        {
+          d: "M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.12 2.12 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.12 2.12 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.12 2.12 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.12 2.12 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.12 2.12 0 0 0 1.597-1.16z",
+          key: "1ijqcx"
+        }
+      ]
+    ]
+  };
+  __iconData34.node;
+  var Star = createLucideIcon(__iconData34);
+
+  // node_modules/lucide-react/dist/esm/icons/sun.mjs
+  var __iconData35 = {
     name: "sun",
     size: 24,
     node: [
@@ -32206,11 +32248,11 @@
       ["path", { d: "m19.07 4.93-1.41 1.41", key: "1shlcs" }]
     ]
   };
-  __iconData33.node;
-  var Sun = createLucideIcon(__iconData33);
+  __iconData35.node;
+  var Sun = createLucideIcon(__iconData35);
 
   // node_modules/lucide-react/dist/esm/icons/user-round.mjs
-  var __iconData34 = {
+  var __iconData36 = {
     name: "user-round",
     size: 24,
     node: [
@@ -32219,11 +32261,11 @@
     ],
     aliases: ["user-2"]
   };
-  __iconData34.node;
-  var UserRound = createLucideIcon(__iconData34);
+  __iconData36.node;
+  var UserRound = createLucideIcon(__iconData36);
 
   // node_modules/lucide-react/dist/esm/icons/users.mjs
-  var __iconData35 = {
+  var __iconData37 = {
     name: "users",
     size: 24,
     node: [
@@ -32233,11 +32275,11 @@
       ["circle", { cx: "9", cy: "7", r: "4", key: "nufk8" }]
     ]
   };
-  __iconData35.node;
-  var Users = createLucideIcon(__iconData35);
+  __iconData37.node;
+  var Users = createLucideIcon(__iconData37);
 
   // node_modules/lucide-react/dist/esm/icons/wallet.mjs
-  var __iconData36 = {
+  var __iconData38 = {
     name: "wallet",
     size: 24,
     node: [
@@ -32251,11 +32293,11 @@
       ["path", { d: "M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4", key: "xoc0q4" }]
     ]
   };
-  __iconData36.node;
-  var Wallet = createLucideIcon(__iconData36);
+  __iconData38.node;
+  var Wallet = createLucideIcon(__iconData38);
 
   // node_modules/lucide-react/dist/esm/icons/wifi-off.mjs
-  var __iconData37 = {
+  var __iconData39 = {
     name: "wifi-off",
     size: 24,
     node: [
@@ -32268,11 +32310,11 @@
       ["path", { d: "m2 2 20 20", key: "1ooewy" }]
     ]
   };
-  __iconData37.node;
-  var WifiOff = createLucideIcon(__iconData37);
+  __iconData39.node;
+  var WifiOff = createLucideIcon(__iconData39);
 
   // node_modules/lucide-react/dist/esm/icons/x.mjs
-  var __iconData38 = {
+  var __iconData40 = {
     name: "x",
     size: 24,
     node: [
@@ -32280,8 +32322,8 @@
       ["path", { d: "m6 6 12 12", key: "d8bk6v" }]
     ]
   };
-  __iconData38.node;
-  var X = createLucideIcon(__iconData38);
+  __iconData40.node;
+  var X = createLucideIcon(__iconData40);
 
   // src/shell/carga.tsx
   var import_react4 = __toESM(require_react(), 1);
@@ -35155,10 +35197,62 @@
     if (atuais[0] === raiz) return;
     gravarPreferencia(chave("recentes"), JSON.stringify([raiz, ...atuais.filter((item) => item !== raiz)].slice(0, RECENTES)));
   }
-
-  // src/shell/bancada/comum.tsx
-  var import_react5 = __toESM(require_react(), 1);
-  var import_react_dom3 = __toESM(require_react_dom(), 1);
+  var REGISTROS = 8;
+  function raizDoRegistro(rota) {
+    return rota.replace(/^\/+|\/+$/g, "").replace(/^fx\//, "");
+  }
+  function lerRegistros(lista) {
+    try {
+      const valor = JSON.parse(lerPreferencia(chave(lista)) || "[]");
+      if (!Array.isArray(valor)) return [];
+      return valor.flatMap((item) => {
+        const r = item;
+        return r && typeof r.rota === "string" && typeof r.chave === "string" && r.chave !== "" ? [{ rota: raizDoRegistro(r.rota), aba: typeof r.aba === "string" ? r.aba : "", chave: r.chave, titulo: typeof r.titulo === "string" ? r.titulo : r.chave }] : [];
+      });
+    } catch {
+      return [];
+    }
+  }
+  function gravarRegistros(lista, registros) {
+    gravarPreferencia(chave(lista), JSON.stringify(registros));
+  }
+  function mesmo(a, b) {
+    return a.rota === raizDoRegistro(b.rota) && a.chave === b.chave && (b.aba === void 0 || a.aba === b.aba);
+  }
+  function favoritos() {
+    return lerRegistros("favoritos");
+  }
+  function registrosRecentes() {
+    const marcados = favoritos();
+    return lerRegistros("registros").filter((r) => !marcados.some((f) => mesmo(f, r)));
+  }
+  function ehFavorito(registro) {
+    return favoritos().some((f) => mesmo(f, registro));
+  }
+  function alternarFavorito(registro) {
+    const atuais = favoritos();
+    gravarRegistros("favoritos", ehFavorito(registro) ? atuais.filter((f) => !mesmo(f, registro)) : [...atuais, registro]);
+    mudou();
+  }
+  function registrarRegistro(registro) {
+    if (registro.chave === "") return;
+    const atuais = lerRegistros("registros");
+    const anterior = atuais.find((r) => mesmo(r, registro));
+    const titulo = registro.titulo && registro.titulo !== registro.chave ? registro.titulo : anterior?.titulo ?? registro.titulo;
+    gravarRegistros("registros", [{ ...registro, rota: raizDoRegistro(registro.rota), titulo }, ...atuais.filter((r) => !mesmo(r, registro))].slice(0, REGISTROS));
+    mudou();
+  }
+  function renomearRegistro(rota, chaveDoRegistro, titulo) {
+    if (chaveDoRegistro === "" || titulo === "") return;
+    let mudouAlgo = false;
+    for (const lista of ["registros", "favoritos"]) {
+      const atuais = lerRegistros(lista);
+      if (!atuais.some((r) => mesmo(r, { rota, chave: chaveDoRegistro }) && r.titulo !== titulo)) continue;
+      gravarRegistros(lista, atuais.map((r) => mesmo(r, { rota, chave: chaveDoRegistro }) ? { ...r, titulo } : r));
+      mudouAlgo = true;
+    }
+    if (mudouAlgo) mudou();
+  }
 
   // src/shell/telas.ts
   var PACOTE = { js: "/fx/telas.js", css: "/fx/telas.css" };
@@ -35282,6 +35376,7 @@
       const origem = raizDe(no);
       if (origem) origens.set(raiz, origem);
       if (chave2 !== "") pedidas.set(rota + "?" + chave2, raiz);
+      registrarRegistro({ rota, aba: "", chave: chave2, titulo });
       const painel = colocarPainel(raiz);
       abrirAba(raiz, titulo);
       const url = rota + "ficha/" + (chave2 ? "?acaoId=" + encodeURIComponent(chave2) : "");
@@ -35302,6 +35397,7 @@
       const origem = raizDe(no);
       if (origem) origens.set(raiz, origem);
       if (chave2 !== "") pedidas.set(chaveDoPedido, raiz);
+      registrarRegistro({ rota, aba, chave: chave2, titulo });
       const painel = colocarPainel(raiz);
       abrirAba(raiz, titulo);
       const novo = document.createElement("div");
@@ -35316,6 +35412,7 @@
     identificar(no, chave2, titulo) {
       no.setAttribute("data-fx-ficha", chave2);
       renomearAba(raizDe(no), titulo);
+      renomearRegistro(no.getAttribute("data-fx-tela") ?? "", chave2, titulo);
     },
     fechar(no) {
       const raiz = raizDe(no);
@@ -35406,6 +35503,8 @@
   }
 
   // src/shell/bancada/comum.tsx
+  var import_react5 = __toESM(require_react(), 1);
+  var import_react_dom3 = __toESM(require_react_dom(), 1);
   var import_jsx_runtime9 = __toESM(require_jsx_runtime(), 1);
   var ICONE_DO_GRUPO = {
     cadastros: Users,
@@ -35528,6 +35627,44 @@
       entradas2.map((entrada) => /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(ItemDaArvore, { entrada, recuo: "tw:pl-2.5" }, raizDaEntrada(entrada) || entrada.nome))
     ] });
   }
+  function ItemDeRegistro({ registro }) {
+    const entrada = entradaDaTela(registro.rota);
+    const favorito = ehFavorito(registro);
+    const codigo = registro.aba === "pedidos" && entrada?.codigo === "VEN" ? "PED" : entrada?.codigo;
+    return /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("div", { "data-fx-linha-da-arvore": "", className: "tw:group tw:relative", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)(
+        Button,
+        {
+          "data-fx-registro": registro.rota + "?" + registro.aba + ":" + registro.chave,
+          title: registro.titulo,
+          className: LINHA + " tw:pr-8 tw:pl-2.5 tw:text-ink tw:hover:bg-hover",
+          onClick: () => abrirRegistroDaTela(registro.rota, entrada?.nome ?? registro.titulo, registro.chave, registro.aba),
+          children: [
+            /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(CodigoDaEntrada, { codigo }),
+            /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("span", { "data-fx-rotulo": "", className: "tw:min-w-0 tw:flex-1 tw:truncate", children: registro.titulo })
+          ]
+        }
+      ),
+      /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(
+        Button,
+        {
+          "aria-pressed": favorito,
+          "aria-label": (favorito ? "Tirar dos favoritos " : "Pôr nos favoritos ") + registro.titulo,
+          title: favorito ? "Tirar dos favoritos" : "Pôr nos favoritos",
+          className: "tw:absolute tw:right-2.5 tw:top-0.5 tw:grid tw:size-[18px] tw:place-items-center tw:rounded-sm tw:text-muted tw:outline-none tw:hover:bg-hover tw:hover:text-ink tw:focus-visible:opacity-100 tw:focus-visible:shadow-foco tw:group-hover:opacity-100 tw:group-focus-within:opacity-100 " + (favorito ? "tw:opacity-100 tw:text-atencao" : "tw:opacity-0"),
+          onClick: () => alternarFavorito(registro),
+          children: favorito ? /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(StarOff, { size: 11, "aria-hidden": "true" }) : /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(Star, { size: 11, "aria-hidden": "true" })
+        }
+      )
+    ] });
+  }
+  function Registros({ rotulo, nome, registros }) {
+    if (!registros.length) return null;
+    return /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("div", { "data-fx-atalhos": nome, role: "group", "aria-label": rotulo, className: "tw:mb-1 tw:border-0 tw:border-b tw:border-solid tw:border-divisa tw:pb-1", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("p", { className: "tw:m-0 tw:flex tw:h-[20px] tw:items-center tw:px-2.5 tw:text-cromado-rotulo tw:font-semibold tw:uppercase tw:tracking-wide tw:text-muted", children: rotulo }),
+      registros.map((registro) => /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(ItemDeRegistro, { registro }, registro.rota + "?" + registro.aba + ":" + registro.chave))
+    ] });
+  }
   function GrupoDaArvore({ grupo }) {
     const chave2 = chaveDoGrupo(grupo.nome);
     const aberto = estado.gruposAbertos.includes(chave2);
@@ -35602,8 +35739,10 @@
                 /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(ScrollAreaViewport, { className: "tw:h-full tw:max-h-full tw:overflow-y-auto tw:py-1", children: /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)(ScrollAreaContent, { "data-fx-menu-conteudo": "", children: [
                   !estado.menuPronto && /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(MenuCarregando, {}),
                   estado.menuFalhou && /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(MenuFalhou, {}),
+                  estado.menuPronto && /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(Registros, { rotulo: "Favoritos", nome: "favoritos", registros: favoritos() }),
                   estado.menuPronto && /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(Atalhos, { rotulo: "Fixadas", nome: "fixadas", entradas: fixadas() }),
                   estado.menuPronto && /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(Atalhos, { rotulo: "Recentes", nome: "recentes", entradas: recentes() }),
+                  estado.menuPronto && /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(Registros, { rotulo: "Registros recentes", nome: "registros", registros: registrosRecentes() }),
                   gruposDoMenu().filter((grupo) => chaveDoGrupo(grupo.nome) !== "apps").map((grupo) => /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(GrupoDaArvore, { grupo }, grupo.nome))
                 ] }) }),
                 /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(ScrollAreaScrollbar, { orientation: "vertical", className: "tw:w-2", children: /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(ScrollAreaThumb, { className: "tw:rounded-full tw:bg-scroll-handle" }) })
