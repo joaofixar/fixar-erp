@@ -1,4 +1,4 @@
-// A empresa em uso fica no topo, onde ficava o caminho da aba: quem olha qualquer tela sabe
+// A empresa em uso fica no topo, ao lado do caminho da aba: quem olha qualquer tela sabe
 // de que empresa são os dados. Com mais de uma empresa o nome é o controle da troca.
 // A troca fecha todas as abas; com alteração não gravada numa tela, o shell pergunta antes.
 import assert from "node:assert/strict";
@@ -121,7 +121,12 @@ test("com uma empresa o topo mostra o nome dela, sem controle de troca", async (
   await abrirClientes(window);
   assert.deepEqual(abas(window), ["Clientes"]);
   assert.equal(topo(window).querySelector("#fx-empresa").textContent.trim(), "Empresa de validação", "a aba aberta não tira a empresa do topo");
-  assert.equal(doc.getElementById("fx-caminho"), null, "o caminho da aba saiu do topo");
+  // Na bancada (ADR 0047) o caminho da aba voltou ao topo, ao lado da empresa.
+  assert.deepEqual(
+    [...(doc.getElementById("fx-caminho")?.querySelectorAll("span") ?? [])].map((parte) => parte.textContent),
+    ["Cadastros", "Clientes"],
+    "o topo não mostra o caminho da aba",
+  );
 });
 
 test("com mais de uma empresa o nome abre a lista, com a atual marcada", () => {
