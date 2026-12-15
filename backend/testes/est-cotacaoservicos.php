@@ -17,12 +17,13 @@ $banco = static fn (array $antes = array()): BancoFalso => array_reduce(array_ke
     ->quando('SELECT T202_T219_Id FROM T202', array(array('T202_T219_Id' => '81')))
     ->quando('SELECT T219_T218_Id FROM T219', array(array('T219_T218_Id' => '700')));
 
-// A ficha da cotação leva produtos, serviços e trocas.
+// A ficha da cotação leva produtos, serviços, trocas e parcelas (ticket 18).
 [$status, $ficha] = pedirJson('est', 'cotacoes', 'form', 'acaoId=700', permissoes: array(170), banco: $banco());
 exigir($status === 200 && array_column($ficha['filhas'] ?? array(), 'rota', 'id') === array(
     'produtos' => '/fx/est/cotacoes/filha/produtos/700/',
     'servicos' => '/fx/est/cotacoes/filha/servicos/700/',
     'trocas' => '/fx/est/cotacoes/filha/trocas/700/',
+    'parcelas' => '/fx/est/cotacoes/filha/parcelas/700/',
 ), 'as filhas da cotacao: ' . json_encode($ficha['filhas'] ?? $ficha));
 
 // Serviços (est015GridServicos, grid.php:925-1009): da cotação e da empresa, com a quantidade confirmada editável.
