@@ -24,7 +24,7 @@ $fora = array_flip(array(
 
 $pastas = array('ven/crm', 'ven/analiseorcamento', 'ven/analisepedido', 'fin/analisecredito', 'ven/condicoes', 'est/expedicao', 'cad/d024', 'cad/clientes');
 $faltam = array();
-$arquivos = glob($raiz . '/backend/dominio/Fiscal/*.php') ?: array();
+$arquivos = array_merge(glob($raiz . '/backend/dominio/Fiscal/*.php') ?: array(), glob($raiz . '/backend/dominio/Vendas/*.php') ?: array());
 foreach ($pastas as $pasta) {
     $arquivos = array_merge($arquivos, glob($raiz . '/backend/prog/' . $pasta . '/*.php') ?: array());
 }

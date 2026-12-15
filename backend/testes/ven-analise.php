@@ -1,7 +1,7 @@
 <?php
 
 // As análises comerciais no desktop novo (ven/analiseorcamento e ven/analisepedido, docs/adr/0038):
-// a fila da alçada, Negar nativo com motivo, Aprovar pela ponte com o legado e o documento só
+// a fila da alçada, Negar e Aprovar nativos (docs/adr/0042) e o documento só
 // para leitura na janela do C.R.M.
 
 if (PHP_SAPI !== 'cli') {
@@ -45,7 +45,8 @@ exigir($status === 200 && str_contains($sql, "T005_Flag_Status = '13'") && str_c
 
 // Negar o orçamento: sem motivo não grava; com motivo, o UPDATE do ven005.
 $naFila = static fn (string $flag, string $tabela): BancoFalso => $alcada($flag)
-    ->quando('SELECT ' . $tabela . '_Id FROM ' . $tabela, array(array($tabela . '_Id' => '9')));
+    ->quando('SELECT ' . $tabela . '_Id FROM ' . $tabela, array(array($tabela . '_Id' => '9')))
+    ->quando('AS liberacao', array(array('liberacao' => '1', 'total' => '90', 'produtos' => '90', 'produtosConfirmado' => '0', 'situacao' => '13')));
 $banco = $naFila('S', 'T003');
 [, $recusa] = pedirJson('ven', 'analiseorcamento', 'comando/negarMarcados', post: array('chaves' => array('9'), 'motivo' => '  '), envio: true, permissoes: array(18), banco: $banco);
 exigir(($recusa['ok'] ?? true) === false && $banco->passos === array(), 'sem motivo nao nega: ' . json_encode($recusa));
@@ -69,21 +70,29 @@ $sql = implode("\n", $banco->passos);
 exigir(($negou['ok'] ?? false) === true && str_contains($sql, "T005_Flag_Status = '15'") && str_contains($sql, "T005_Flag_Status_Liberacao = '3'"), 'o update do ven013: ' . $sql);
 exigir(str_contains($sql, 'INSERT INTO T178') && str_contains($sql, 'NEGADO</b> na análise comercial. <b>Motivo:</b> Sem crédito'), 'o historico do pedido negado: ' . $sql);
 
-// Aprovar: confere e segue no navegador pela ponte com o legado.
-$banco = $naFila('D', 'T003');
-[, $aprovou] = pedirJson('ven', 'analiseorcamento', 'comando/aprovarMarcados', post: array('chaves' => array('9')), envio: true, permissoes: array(18), banco: $banco);
-exigir(($aprovou['continuar'] ?? null) === array('nome' => 'aprovar-orcamento-legado', 'chaves' => array('9')) && $banco->passos === array(), 'aprovar o orcamento vai pela ponte: ' . json_encode($aprovou));
-$banco = $naFila('D', 'T005');
-[, $aprovou] = pedirJson('ven', 'analisepedido', 'comando/aprovarMarcados', post: array('chaves' => array('9')), envio: true, permissoes: array(99), banco: $banco);
-exigir(($aprovou['continuar']['nome'] ?? '') === 'aprovar-pedido-legado', 'aprovar o pedido vai pela ponte: ' . json_encode($aprovou));
-
-// Depois da ponte, a aprovação do orçamento vai para o histórico (T178), conferida na T003.
-$banco = new BancoFalso();
-[, $registrou] = pedirJson('ven', 'analiseorcamento', 'comando/registrarAprovacao', post: array('chave' => '9,x,10'), envio: true, permissoes: array(18), banco: $banco, usuario: 7);
+// Aprovar é nativo (AlcadaDoDocumento::aprovar): grava o aprovado, a liberação 2 e o histórico.
+$banco = $naFila('D', 'T003')
+    ->quando('AS original', array(array('original' => '100', 'praticado' => '90')))
+    ->quando('AS prazo', array(array('n' => '1', 'prazo' => '28', 'portador' => 'BOLETO')));
+[, $aprovou] = pedirJson('ven', 'analiseorcamento', 'comando/aprovarMarcados', post: array('chaves' => array('9')), envio: true, permissoes: array(18), banco: $banco, usuario: 7);
 $sql = implode("\n", $banco->passos);
-exigir(($registrou['ok'] ?? false) === true, 'registrar anda: ' . json_encode($registrou));
-exigir(substr_count($sql, 'INSERT INTO T178') === 2 && str_contains($sql, "'Aprovou na análise comercial', 'T003:9' FROM T003 WHERE T003_Id = 9"), 'uma linha por orcamento: ' . $sql);
-exigir(str_contains($sql, "T003_Flag_Status_Liberacao = '2' AND T003_Liberou_Alcada_C007_Id = 7") && str_contains($sql, 'NOT EXISTS'), 'so o que a base confirma, uma vez: ' . $sql);
+exigir(($aprovou['ok'] ?? false) === true && !isset($aprovou['continuar']), 'aprovar o orcamento anda sem ponte: ' . json_encode($aprovou));
+exigir(str_contains($sql, "T003_Flag_Status_Liberacao = '2'") && str_contains($sql, "T003_Flag_Status_Orcamento = 'A'") && str_contains($sql, "T003_Liberou_Alcada_C007_Id = '7'"), 'o update do ven005: ' . $sql);
+exigir(str_contains($sql, "T003_Liberou_Alcada_Prazo_Medio = '28'") && str_contains($sql, "T003_Liberou_Alcada_Desconto = '10'") && str_contains($sql, "T003_Liberou_Portador_Pagamento = 'BOLETO'"), 'grava o que foi aprovado: ' . $sql);
+exigir(str_contains($sql, "'Aprovou na análise comercial', 'T003:9'") && end($banco->passos) === 'COMMIT', 'o historico do orcamento aprovado: ' . $sql);
+
+$banco = $naFila('D', 'T005')->quando('AS prazo', array(array('n' => '2', 'prazo' => '45', 'portador' => 'BOLETO')));
+[, $aprovou] = pedirJson('ven', 'analisepedido', 'comando/aprovarMarcados', post: array('chaves' => array('9')), envio: true, permissoes: array(99), banco: $banco, usuario: 7);
+$sql = implode("\n", $banco->passos);
+exigir(($aprovou['ok'] ?? false) === true, 'aprovar o pedido anda: ' . json_encode($aprovou));
+exigir(str_contains($sql, "T005_Flag_Status = '14'") && str_contains($sql, "T005_Flag_Status_Liberacao = '2'") && str_contains($sql, "T005_Liberou_Portador_Pagamento = ''"), 'o update do ven013 (portador so com uma parcela): ' . $sql);
+exigir(str_contains($sql, 'T006_Liberou_Alcada_Saldo_Futuro') && str_contains($sql, 'D009_Id = T006_D009_Id') && str_contains($sql, "VALUES ('9', '7', CURRENT_TIMESTAMP(), 'Aprovou na análise comercial'"), 'saldo futuro e historico do pedido: ' . $sql);
+
+// Falha no meio desfaz o documento e diz onde parou.
+$banco = $naFila('D', 'T003');
+$banco->recusar = array('INSERT INTO T178');
+[, $aprovou] = pedirJson('ven', 'analiseorcamento', 'comando/aprovarMarcados', post: array('chaves' => array('9')), envio: true, permissoes: array(18), banco: $banco, usuario: 7);
+exigir(($aprovou['ok'] ?? true) === false && end($banco->passos) === 'ROLLBACK' && str_contains($aprovou['geral'] ?? '', 'Orçamento 9: Não foi possível aprovar.'), 'falha desfaz: ' . json_encode($aprovou));
 
 // O documento na janela é só para leitura: não grava, nem pede aprovação.
 $documento = Fx\Prog\Ven\Crm\Analise::documento(new Fx\Framework\Contexto(), 'orcamento', '9');

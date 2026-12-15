@@ -1,11 +1,6 @@
 /* Gerado de frontend/src/telas.tsx por construir.mjs. Não editar aqui:
    mudar a fonte e rodar npm run build em frontend. */
 import {
-  Avatar,
-  AvatarFallback,
-  AvatarImage
-} from "./telas-chunk-E7N246HG.js";
-import {
   EsqueletoDaFicha,
   SessaoTerminada,
   useEdicao
@@ -15,13 +10,18 @@ import {
   JanelaDoComando,
   dicaDoCampo,
   reservarAbaDoComando
-} from "./telas-chunk-UFFCPEUK.js";
+} from "./telas-chunk-UOW7CFTV.js";
+import "./telas-chunk-Q4IHSHYP.js";
+import {
+  Avatar,
+  AvatarFallback,
+  AvatarImage
+} from "./telas-chunk-E7N246HG.js";
 import "./telas-chunk-RUFKO4YD.js";
 import {
   Janela
 } from "./telas-chunk-3NPR5T7M.js";
 import "./telas-chunk-XOLG7Q67.js";
-import "./telas-chunk-Q4IHSHYP.js";
 import "./telas-chunk-X3R6BOWN.js";
 import {
   ATALHOS,

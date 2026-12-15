@@ -19,6 +19,7 @@ require_once dirname(__DIR__) . '/autoload.php';
 require_once dirname(__DIR__, 2) . '/framework/testes/apoio/teste-de-tela.php';
 
 use Fx\Dominio\Fiscal\ImpostosDosItens;
+use Fx\Dominio\Vendas\AlcadaDoDocumento;
 use Fx\Framework\Banco\Mysqli;
 
 $cru = new \mysqli('localhost', (string) (getenv('FX_BANCO_USUARIO') ?: 'root'), (string) getenv('FX_BANCO_SENHA'), (string) (getenv('FX_BANCO_NOME') ?: 'fixar'), 0, $socket);
@@ -33,7 +34,8 @@ function limpar(\mysqli $cru): void
     foreach (array('T004A WHERE T004A_T004_Id', 'T004 WHERE T004_Id', 'T003A WHERE T003A_T003_Id', 'T003 WHERE T003_Id', 'T006A WHERE T006A_T006_Id',
         'T006 WHERE T006_Id', 'T005 WHERE T005_Id', 'D149 WHERE D149_Id', 'D009 WHERE D009_Id', 'D049 WHERE D049_Id', 'D001 WHERE D001_Id',
         'D005 WHERE D005_Id', 'D006 WHERE D006_Id', 'D059 WHERE D059_Id', 'D088 WHERE D088_Id', 'D024 WHERE D024_Id', 'D053 WHERE D053_C004_Id',
-        'D018 WHERE D018_Id', 'C004 WHERE C004_Id', 'D022 WHERE D022_Id') as $alvo) {
+        'D018 WHERE D018_Id', 'C004 WHERE C004_Id', 'D022 WHERE D022_Id', 'T089 WHERE T089_T003_Id', 'T090 WHERE T090_T005_Id',
+        'T005A WHERE T005A_T005_Id', 'T178 WHERE T178_T005_Id', 'C007 WHERE C007_Id', "T178 WHERE T178_Observacao = 'T003:990001' AND 990001") as $alvo) {
         $cru->query('DELETE FROM ' . $alvo . ' = 990001');
     }
 }
@@ -57,6 +59,10 @@ $fixtures = array(
     "INSERT INTO T003A (T003A_T003_Id) VALUES (990001)",
     "INSERT INTO T004 (T004_Id, T004_T003_Id, T004_Item, T004_C004_Id, T004_D009_Id, T004_D006_Id, T004_Quantidade, T004_Quantidade_Confirmada, T004_Valor_Preco_Unitario, T004_Valor_Preco_Original, T004_Valor_Preco_Tabela, T004_Valor_Total_Preco, T004_Descricao_Produto) VALUES (990001, 990001, 1, 990001, 990001, 990001, 2, 2, 100, 100, 100, 200, 'Produto de teste')",
     "INSERT INTO T005 (T005_Id, T005_C004_Id, T005_D024_Id, T005_Flag_ACP, T005_C007_Id_Embalagem) VALUES (990001, 990001, 990001, '1', 0)",
+    "INSERT INTO C007 (C007_Id, C007_Flag_Vendedor) VALUES (990001, 'V')",
+    "INSERT INTO T005A (T005A_T005_Id, T005A_Flag_Ratear_Frete_Custo) VALUES (990001, 'N')",
+    "INSERT INTO T089 (T089_T003_Id, T089_Numero_Parcela, T089_Prazos_Dias, T089_Valor_Parcela) VALUES (990001, 1, 28, 105), (990001, 2, 56, 105)",
+    "INSERT INTO T090 (T090_T005_Id, T090_Numero_Parcela, T090_Prazos_Dias, T090_Valor_Parcela) VALUES (990001, 1, 30, 157.5)",
     "INSERT INTO T006 (T006_Id, T006_T005_Id, T006_Item, T006_C004_Id, T006_D009_Id, T006_D006_Id, T006_Quantidade, T006_Valor_Preco_Unitario, T006_Valor_Preco_Sem_Desconto_Unitario, T006_Valor_Preco_Original, T006_Valor_Preco_Tabela, T006_Valor_Total_Preco, T006_Descricao_Produto) VALUES (990001, 990001, 1, 990001, 990001, 990001, 3, 50, 50, 50, 50, 150, 'Produto de teste')",
 );
 foreach ($fixtures as $sql) {
@@ -90,6 +96,30 @@ try {
     exigir((float) $doc['T005_Valor_Total'] === 157.5 && (float) $doc['T005_Aliquota_ICMS'] === 7.0, 'pedido totalizado: ' . $doc['T005_Valor_Total']);
 
     exigir(ImpostosDosItens::recalcular($banco, 'orcamento', '999999999') === ImpostosDosItens::SEM_DOCUMENTO, 'documento que não existe');
+
+    // A alçada (Fx\Dominio\Vendas): dentro, fora pelo desconto, aprovar e o aprovado que continua.
+    $config = array('usarAlcada' => 'S', 'obrigatorioGerarParcelaOrcamento' => 'S', 'precopadraoVendaProduto' => 'liquido',
+        'alcadaVenda_valorInicial01' => '0.01', 'alcadaVenda_valorFinal01' => '5000.00', 'alcadaVenda_qtdeParcelas01' => '4', 'alcadaVenda_prazoMedio01' => '120',
+        'alcadaVendaSupervisor_descontoMinimoSupervisor' => '34.00', 'alcadaVendaSupervisor_descontoMaximoSupervisor' => '38.50');
+    $r = AlcadaDoDocumento::conferir($banco, 'orcamento', '990001', 990001, $config);
+    exigir(is_array($r) && !$r['fora'] && $r['status'] === '0', 'orcamento dentro: ' . json_encode($r));
+    $cru->query('UPDATE T003 SET T003_Valor_Desconto_Manual = 80 WHERE T003_Id = 990001');
+    $r = AlcadaDoDocumento::conferir($banco, 'orcamento', '990001', 990001, $config);
+    exigir(is_array($r) && $r['fora'] && $r['motivos'] === array('O desconto de 40,00% passa de 38,50%.'), 'desconto de 40%: ' . json_encode($r));
+    $doc = $banco->consultar('SELECT T003_Flag_Status_Liberacao, T003_Flag_Alcada, T003_Motivo_Pedido_Liberacao FROM T003 WHERE T003_Id = 990001')[0] ?? array();
+    exigir($doc['T003_Flag_Status_Liberacao'] === '4' && $doc['T003_Flag_Alcada'] === 'D' && str_contains((string) $doc['T003_Motivo_Pedido_Liberacao'], 'Motivo caiu'), 'gravou o 4: ' . json_encode($doc));
+    exigir(AlcadaDoDocumento::aprovar($banco, 'orcamento', '990001', 990001, 'liquido') === null, 'aprovou o orcamento');
+    $doc = $banco->consultar('SELECT T003_Flag_Status_Liberacao, T003_Flag_Status_Orcamento, T003_Liberou_Alcada_Desconto, T003_Liberou_Alcada_Prazo_Medio, T003_Liberou_Parcelas_Pagamento FROM T003 WHERE T003_Id = 990001')[0] ?? array();
+    exigir($doc['T003_Flag_Status_Liberacao'] === '2' && $doc['T003_Flag_Status_Orcamento'] === 'A' && (float) $doc['T003_Liberou_Alcada_Desconto'] === 40.0 && (float) $doc['T003_Liberou_Alcada_Prazo_Medio'] === 42.0, 'gravou o aprovado: ' . json_encode($doc));
+    exigir(count($banco->consultar("SELECT 1 FROM T178 WHERE T178_Observacao = 'T003:990001'")) === 1, 'historico da aprovacao');
+    $r = AlcadaDoDocumento::conferir($banco, 'orcamento', '990001', 990001, $config);
+    exigir(is_array($r) && !$r['fora'] && $r['status'] === null, 'aprovado continua aprovado: ' . json_encode($r));
+
+    $r = AlcadaDoDocumento::conferir($banco, 'pedido', '990001', 990001, $config);
+    exigir(is_array($r) && !$r['fora'] && $r['status'] === '0', 'pedido dentro: ' . json_encode($r));
+    exigir(AlcadaDoDocumento::aprovar($banco, 'pedido', '990001', 990001, 'liquido') === null, 'aprovou o pedido');
+    $doc = $banco->consultar('SELECT T005_Flag_Status, T005_Nome_Status, T005_Flag_Status_Liberacao, T005_Liberou_Portador_Pagamento FROM T005 WHERE T005_Id = 990001')[0] ?? array();
+    exigir($doc['T005_Flag_Status'] === '14' && $doc['T005_Flag_Status_Liberacao'] === '2', 'pedido aprovado: ' . json_encode($doc));
 } finally {
     $cru->query("SET SESSION sql_mode = ''");
     limpar($cru);

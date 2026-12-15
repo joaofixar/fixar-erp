@@ -4,6 +4,8 @@ status: accepted
 
 # Análises comerciais negam no servidor novo e aprovam pela ponte com o Hardness
 
+> O Aprovar pela ponte foi trocado pelo nativo no ADR 0042.
+
 A Análise de Orçamento (`ven005`, C029 18) e a Análise de Pedido (`ven013`, C029 99) são as filas da alçada: o orçamento que pediu aprovação (`T003_Flag_Status_Liberacao` 1) e o pedido que o Liberar para Expedição mandou para Analise Com. (`T005_Flag_Status` 13). Quem tem `C007_Flag_Vendedor` D vê todas as alçadas; os outros, só a sua (`ven005/grid.php:63`, `ven013/grid.php:62`).
 
 As duas viraram telas novas (`ven/analiseorcamento` e `ven/analisepedido`), com a regra comum em `backend/prog/ven/crm/Analise.php`:

@@ -67,34 +67,6 @@ import {
 // src/desktop/livres/ven/crm.tsx
 var React = __toESM(require_react(), 1);
 
-// src/desktop/livres/ven/alcada-legado.ts
-var PERGUNTA = /^A libera[çc][ãa]o deste or[çc]amento exige maior al[çc]ada, pedir libera[çc][ãa]o\?\s*/i;
-async function conferirAlcadaDoOrcamento(id) {
-  const r = await chamarLegado(
-    "/ven/ven001/form_func-ajax/",
-    "verificaAlcadaNovo",
-    { T003_Id: id, gerarPedido: "1" },
-    "conferir a alçada"
-  );
-  if (r.code === true) return { tipo: "dentro" };
-  if (r.code === false) return { tipo: "fora", motivo: soOMotivo(textoDoLegado(r.data).replace(PERGUNTA, "")) };
-  return { tipo: "nada" };
-}
-function soOMotivo(texto) {
-  const linhas = texto.split("\n").map((linha) => linha.trim()).filter((linha) => linha !== "");
-  let saida = [];
-  let achouMotivo = false;
-  for (const linha of linhas) {
-    if (/^REGRAS\b/i.test(linha)) break;
-    if (!achouMotivo && /^Motivo\b/i.test(linha)) {
-      achouMotivo = true;
-      saida = [];
-    }
-    saida.push(linha);
-  }
-  return saida.join("\n").trim();
-}
-
 // src/desktop/livres/ven/faturar-legado.ts
 function chamar(acao, parametros) {
   return chamarLegado("/ven/ven002/form_func-ajax/", acao, parametros, "liberar o pedido");
@@ -276,7 +248,6 @@ var FRETE = [
 function freteEditavel(flag) {
   return flag === "0" || flag === "1" || flag === "2" || flag === "3" || flag === "4";
 }
-var FORA_DA_ALCADA = "Este orçamento está fora da alçada. Peça aprovação antes de gerar o pedido.";
 var AINDA_NAO_GRAVA = "A inclusão e a edição ainda não estão no desktop novo.";
 function colunasDoItem(documento) {
   const direita = { alinhar: "direita", estreita: true };
@@ -1132,34 +1103,6 @@ function JanelaDoDocumento({
   });
   const [item, setItem] = React.useState(ITEM_VAZIO);
   const [aviso, setAviso] = React.useState({ tom: "erro", texto: "" });
-  const [alcadaAoVivo, setAlcadaAoVivo] = React.useState({
-    tipo: "nada"
-  });
-  const conferirAoVivo = dados && dados.tipo === "orcamento" && dados.id !== "" && dados.status === "Pendente" && dados.somenteLeitura !== true && dados.gravar?.permitido === true;
-  const pesoDaAlcada = dados ? [
-    dados.id,
-    dados.totais.total,
-    dados.totais.desconto,
-    dados.prazoMedio,
-    dados.itens.length
-  ].join("|") : "";
-  React.useEffect(() => {
-    if (!conferirAoVivo || !dados) {
-      setAlcadaAoVivo({ tipo: "nada" });
-      return;
-    }
-    let valendo = true;
-    conferirAlcadaDoOrcamento(dados.id).then((resposta) => valendo && setAlcadaAoVivo(resposta)).catch(() => valendo && setAlcadaAoVivo({ tipo: "nada" }));
-    return () => {
-      valendo = false;
-    };
-  }, [conferirAoVivo, pesoDaAlcada]);
-  const comAlcada = dados && dados.aprovacao === "" && alcadaAoVivo.tipo !== "nada" ? {
-    ...dados,
-    aprovacao: alcadaAoVivo.tipo === "dentro" ? "Não exige" : "Exige aprovação",
-    alcada: alcadaAoVivo.tipo === "fora" ? alcadaAoVivo.motivo || "Fora da alçada." : ""
-  } : dados;
-  const foraDaAlcada = alcadaAoVivo.tipo === "fora";
   const [erros, setErros] = React.useState({});
   const [secao, setSecao] = React.useState("itens");
   const [foco, setFoco] = React.useState(
@@ -1258,16 +1201,6 @@ function JanelaDoDocumento({
   }
   async function gerarPedido() {
     if (!dados || dados.tipo !== "orcamento") return;
-    const alcada = await passo(() => conferirAlcadaDoOrcamento(dados.id));
-    if (alcada === null) return;
-    if (alcada.tipo === "fora") {
-      setAviso({
-        tom: "erro",
-        texto: "O orçamento saiu da alçada aprovada. Peça aprovação de novo." + (alcada.motivo ? "\n\n" + alcada.motivo : "")
-      });
-      await atualizar();
-      return;
-    }
     const id = await comando("gerar", {});
     if (id) aoAbrir("pedido", id);
   }
@@ -1464,8 +1397,8 @@ function JanelaDoDocumento({
         aberto.tipo === "orcamento" && dados?.somenteLeitura !== true && /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
           Botao,
           {
-            disabled: dados?.gerar?.permitido !== true || foraDaAlcada || enviando,
-            motivo: enviando ? "Gerando o pedido…" : foraDaAlcada ? FORA_DA_ALCADA : dados?.gerar?.motivo ?? AINDA_NAO_GRAVA,
+            disabled: dados?.gerar?.permitido !== true || enviando,
+            motivo: enviando ? "Gerando o pedido…" : dados?.gerar?.motivo ?? AINDA_NAO_GRAVA,
             onClick: () => void gerarPedido(),
             children: enviando ? "Gerando o pedido…" : "Gerar Pedido"
           }
@@ -1511,7 +1444,7 @@ function JanelaDoDocumento({
       children: documento.error ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Aviso, { tom: "erro", children: mensagemDe(documento.error) }) : dados && campos ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
         Corpo,
         {
-          documento: comAlcada ?? dados,
+          documento: dados,
           aoAbrir,
           editavel,
           editavelItens,

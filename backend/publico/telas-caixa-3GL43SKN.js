@@ -1,23 +1,23 @@
 /* Gerado de frontend/src/telas.tsx por construir.mjs. Não editar aqui:
    mudar a fonte e rodar npm run build em frontend. */
 import {
+  JanelaDoComando
+} from "./telas-chunk-UOW7CFTV.js";
+import {
+  Data
+} from "./telas-chunk-Q4IHSHYP.js";
+import {
   Carregando,
   Grade,
   Vazio
 } from "./telas-chunk-6QCLOBAB.js";
 import "./telas-chunk-NBT6AEI6.js";
 import "./telas-chunk-HZ2HN2F5.js";
-import {
-  JanelaDoComando
-} from "./telas-chunk-UFFCPEUK.js";
 import "./telas-chunk-RUFKO4YD.js";
 import {
   Janela
 } from "./telas-chunk-3NPR5T7M.js";
 import "./telas-chunk-XOLG7Q67.js";
-import {
-  Data
-} from "./telas-chunk-Q4IHSHYP.js";
 import "./telas-chunk-X3R6BOWN.js";
 import {
   Aviso,

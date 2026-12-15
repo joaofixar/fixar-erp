@@ -35,7 +35,6 @@ import {
   type Gravacao,
 } from "../../tela/contrato";
 import type { PropsDaJanelaLivre } from "../registro";
-import { type AlcadaAoVivo, conferirAlcadaDoOrcamento } from "./alcada-legado";
 import {
   conferirAlcada,
   conferirNFe,
@@ -211,8 +210,6 @@ type Tipo = "orcamento" | "pedido";
 type Aberto = { tipo: Tipo; id: string };
 
 // O mesmo motivo do Incluir da lista (backend/prog/ven/crm/Regras.php): a ação aparece, e não grava.
-const FORA_DA_ALCADA =
-  "Este orçamento está fora da alçada. Peça aprovação antes de gerar o pedido.";
 const AINDA_NAO_GRAVA =
   "A inclusão e a edição ainda não estão no desktop novo.";
 
@@ -1337,55 +1334,6 @@ function JanelaDoDocumento({
     tom: "erro" | "info";
     texto: string;
   }>({ tom: "erro", texto: "" });
-  // A alçada do orçamento Pendente, antes de pedir aprovação: conferida no legado ao abrir e a
-  // cada mudança do que pesa nela (total, desconto, prazo médio).
-  const [alcadaAoVivo, setAlcadaAoVivo] = React.useState<AlcadaAoVivo>({
-    tipo: "nada",
-  });
-  const conferirAoVivo =
-    dados &&
-    dados.tipo === "orcamento" &&
-    dados.id !== "" &&
-    dados.status === "Pendente" &&
-    dados.somenteLeitura !== true &&
-    dados.gravar?.permitido === true;
-  const pesoDaAlcada = dados
-    ? [
-        dados.id,
-        dados.totais.total,
-        dados.totais.desconto,
-        dados.prazoMedio,
-        dados.itens.length,
-      ].join("|")
-    : "";
-  React.useEffect(() => {
-    if (!conferirAoVivo || !dados) {
-      setAlcadaAoVivo({ tipo: "nada" });
-      return;
-    }
-    let valendo = true;
-    conferirAlcadaDoOrcamento(dados.id)
-      .then((resposta) => valendo && setAlcadaAoVivo(resposta))
-      .catch(() => valendo && setAlcadaAoVivo({ tipo: "nada" }));
-    return () => {
-      valendo = false;
-    };
-    // pesoDaAlcada resume o que muda a conferência.
-  }, [conferirAoVivo, pesoDaAlcada]);
-  const comAlcada =
-    dados && dados.aprovacao === "" && alcadaAoVivo.tipo !== "nada"
-      ? {
-          ...dados,
-          aprovacao:
-            alcadaAoVivo.tipo === "dentro" ? "Não exige" : "Exige aprovação",
-          alcada:
-            alcadaAoVivo.tipo === "fora"
-              ? alcadaAoVivo.motivo || "Fora da alçada."
-              : "",
-        }
-      : dados;
-  // A conferência ao vivo grava o 4 na T003, e o servidor também recusa; aqui o botão já trava.
-  const foraDaAlcada = alcadaAoVivo.tipo === "fora";
   const [erros, setErros] = React.useState<Record<string, string>>({});
   const [secao, setSecao] = React.useState<string>("itens");
   const [foco, setFoco] = React.useState<{ id: string; vez: number } | null>(
@@ -1518,23 +1466,10 @@ function JanelaDoDocumento({
     if (dados.id === "" && chaveNova !== "") aoTrocar(chaveNova);
   }
 
-  // Como o Gerar Pedido do ven001 (form_func-ajax.php:1870): a alçada é conferida de novo,
-  // contra os valores aprovados (VEN001::verificaAlcadaNovo). Item mudado depois da aprovação
-  // pode tirar o orçamento da alçada; aí o legado grava 4 e o servidor recusa.
+  // O servidor confere a alçada de novo contra o que foi aprovado (GerarPedido::gerar) e recusa
+  // com o motivo quando o orçamento saiu dela.
   async function gerarPedido() {
     if (!dados || dados.tipo !== "orcamento") return;
-    const alcada = await passo(() => conferirAlcadaDoOrcamento(dados.id));
-    if (alcada === null) return;
-    if (alcada.tipo === "fora") {
-      setAviso({
-        tom: "erro",
-        texto:
-          "O orçamento saiu da alçada aprovada. Peça aprovação de novo." +
-          (alcada.motivo ? "\n\n" + alcada.motivo : ""),
-      });
-      await atualizar();
-      return;
-    }
     const id = await comando("gerar", {});
     if (id) aoAbrir("pedido", id);
   }
@@ -1759,15 +1694,11 @@ function JanelaDoDocumento({
             )}
             {aberto.tipo === "orcamento" && dados?.somenteLeitura !== true && (
               <Botao
-                disabled={
-                  dados?.gerar?.permitido !== true || foraDaAlcada || enviando
-                }
+                disabled={dados?.gerar?.permitido !== true || enviando}
                 motivo={
                   enviando
                     ? "Gerando o pedido…"
-                    : foraDaAlcada
-                      ? FORA_DA_ALCADA
-                      : (dados?.gerar?.motivo ?? AINDA_NAO_GRAVA)
+                    : (dados?.gerar?.motivo ?? AINDA_NAO_GRAVA)
                 }
                 onClick={() => void gerarPedido()}
               >
@@ -1827,7 +1758,7 @@ function JanelaDoDocumento({
         <Aviso tom="erro">{mensagemDe(documento.error)}</Aviso>
       ) : dados && campos ? (
         <Corpo
-          documento={comAlcada ?? dados}
+          documento={dados}
           aoAbrir={aoAbrir}
           editavel={editavel}
           editavelItens={editavelItens}
