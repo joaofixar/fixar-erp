@@ -233,7 +233,7 @@ var React2 = __toESM(require_react(), 1);
 
 // src/desktop/livres/continuacoes.ts
 var CONTINUACOES = {
-  "gerar-nfe-legado": () => import("./telas-gerar-nfe-legado-37DKRKN3.js"),
+  "gerar-nfe-legado": () => import("./telas-gerar-nfe-legado-5M4L67VI.js"),
   "aprovar-orcamento-legado": () => import("./telas-aprovar-legado-RGE3KRIK.js").then((m) => ({ default: m.aprovarOrcamentos })),
   "aprovar-pedido-legado": () => import("./telas-aprovar-legado-RGE3KRIK.js").then((m) => ({ default: m.aprovarPedidos }))
 };

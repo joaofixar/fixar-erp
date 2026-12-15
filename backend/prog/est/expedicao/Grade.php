@@ -20,6 +20,7 @@ final class Grade implements Parte
         'conferencia' => array('10'),
         'emitir' => array('3'),
         'coleta' => array('4'),
+        'notas' => array('4'),
     );
 
     public function definicao(Contexto $contexto): Definicao
@@ -30,7 +31,7 @@ final class Grade implements Parte
     public static function daEtapa(Contexto $contexto, string $aba): Definicao
     {
         $status = implode(', ', array_map(static fn (string $s): string => "'" . $s . "'", self::STATUS[$aba] ?? array('-1')));
-        return Construtor::de('T005')
+        $construtor = Construtor::de('T005')
             ->juntar('left join D024 on D024_Id=T005_D024_Id')
             ->juntar('left join D020 on D020_Id=D024_D020_Id')
             ->juntar('left join D018 on D018_Id=D024_D018_Id')
@@ -41,7 +42,30 @@ final class Grade implements Parte
             // ven002/grid.php:136: o pedido agrupado em outro fica de fora.
             ->onde('(T005_T005_Id_Agrupado <= 0 OR T005_T005_Id_Agrupado IS NULL)')
             // O mais antigo primeiro: é a fila de quem separa.
-            ->ordenar('T005_Id ASC')
+            ->ordenar('T005_Id ASC');
+        // A nota gerada põe o pedido em 4 antes da Sefaz responder (VEN012.php:4749). Até a
+        // autorização ele fica em Notas; a coleta só vê o pedido com a nota autorizada.
+        if ($aba === 'notas' || $aba === 'coleta') {
+            $construtor = $construtor
+                ->juntar(Transmissao::juntarNota())
+                ->onde($aba === 'notas' ? 'T007_Id IS NOT NULL AND NOT (' . Transmissao::autorizada() . ')'
+                    : '(T007_Id IS NULL OR ' . Transmissao::autorizada() . ')');
+        }
+        if ($aba === 'notas') {
+            return $construtor
+                ->coluna('T005_Id', 'Pedido', array('chavePrimaria' => true, 'tipo' => 'numero', 'estreita' => true))
+                ->coluna('T007_Numero_Nota_Fiscal', 'NF-e', array('tipo' => 'numero', 'estreita' => true))
+                ->coluna('T007_Data_Emissao', 'Emissão', array('estreita' => true))
+                ->coluna('D024_Nome_Fantasia', 'Cliente', array('titulo' => true))
+                ->coluna("FORMAT(T007_Valor_Total, 2, 'de_DE') as TotalNota", 'Valor', array('tipo' => 'numero', 'estreita' => true))
+                ->coluna(Transmissao::situacao() . ' as Situacao', 'Situação', array('estreita' => true))
+                ->coluna(Transmissao::motivo() . ' as Motivo', 'Motivo')
+                ->filtro('T005_Id', 'Pedido', 'numero')
+                ->filtro('T007_Numero_Nota_Fiscal', 'NF-e', 'numero')
+                ->filtro('D024_Nome_Empresa, D024_Nome_Fantasia', 'Cliente')
+                ->definicao();
+        }
+        return $construtor
             ->coluna('T005_Id', 'Pedido', array('chavePrimaria' => true, 'tipo' => 'numero', 'estreita' => true))
             ->coluna('T005_Data_Emissao', 'Emissão', array('estreita' => true))
             ->coluna('D024_Nome_Fantasia', 'Cliente', array('titulo' => true))

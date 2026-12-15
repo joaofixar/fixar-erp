@@ -4,6 +4,7 @@ namespace Fx\Prog\Est\Expedicao;
 
 use Fx\Framework\Banco\Conexao;
 use Fx\Framework\Contexto;
+use Fx\Framework\Json\Desenho;
 use Fx\Framework\Literal;
 use Fx\Prog\Ven\Crm\Apoio;
 use Fx\Prog\Ven\Crm\Separacao;
@@ -90,6 +91,13 @@ final class Acoes
         if ($flag === '3' && $contexto->pode(self::PERMISSAO_NFE)) {
             $comandos[] = self::declaracaoGerarNfe();
         }
+        if ($flag === '4' && $contexto->pode(self::PERMISSAO_NFE)) {
+            $nota = Transmissao::nota($contexto, (string) $pedido['T005_Id']);
+            if (is_array($nota)) {
+                $comandos[] = trim((string) ($nota['T007_Numero_Protocolo_Nfe'] ?? '')) === ''
+                    ? Transmissao::declaracaoTransmitir() : Transmissao::declaracaoDanfe();
+            }
+        }
         $comandos[] = self::declaracaoImprimir();
         return $comandos;
     }
@@ -103,6 +111,12 @@ final class Acoes
         }
         if ($aba === 'emitir' && $contexto->pode(self::PERMISSAO_NFE)) {
             $comandos[] = array('nome' => self::GERAR_NFE_MARCADOS, 'onde' => 'selecao') + self::declaracaoGerarNfe();
+        }
+        if ($aba === 'notas') {
+            $comandos[] = array('nome' => Transmissao::TRANSMITIR_MARCADOS, 'onde' => 'selecao') + Transmissao::declaracaoTransmitir();
+        }
+        if ($aba === 'coleta') {
+            $comandos[] = array('nome' => Transmissao::DANFE_MARCADA, 'onde' => 'selecao') + Transmissao::declaracaoDanfe();
         }
         $comandos[] = array('nome' => self::IMPRIMIR_MARCADOS, 'onde' => 'selecao') + self::declaracaoImprimir();
         return $comandos;
@@ -122,9 +136,9 @@ final class Acoes
     {
         return array(
             'nome' => self::GERAR_NFE,
-            'rotulo' => 'Gerar NF-e',
+            'rotulo' => 'Emitir NF-e',
             'permissao' => self::PERMISSAO_NFE,
-            'descricao' => 'Gera a nota fiscal do pedido, como o faturamento em lote do Gerar Notas Fiscais. A transmissão segue pela fila Enviar NFe para Sefaz.',
+            'descricao' => 'Gera a nota fiscal do pedido e manda para a Sefaz. Acompanhe o retorno na aba Notas.',
         );
     }
 
@@ -135,13 +149,22 @@ final class Acoes
 
     public static function executar(string $nome, Contexto $contexto, array $dados): ?array
     {
-        $daLista = array(self::SEPARADO_MARCADOS => self::SEPARADO, self::IMPRIMIR_MARCADOS => self::IMPRIMIR, self::GERAR_NFE_MARCADOS => self::GERAR_NFE);
+        $daLista = array(
+            self::SEPARADO_MARCADOS => self::SEPARADO,
+            self::IMPRIMIR_MARCADOS => self::IMPRIMIR,
+            self::GERAR_NFE_MARCADOS => self::GERAR_NFE,
+            Transmissao::TRANSMITIR_MARCADOS => Transmissao::TRANSMITIR,
+            Transmissao::DANFE_MARCADA => Transmissao::DANFE,
+        );
         if (isset($daLista[$nome])) {
             if (!is_array($dados['chaves'] ?? null)) {
                 return self::geral(self::NAO_ACHADO);
             }
             $nome = $daLista[$nome];
-        } elseif (in_array($nome, array(self::SEPARADO, self::CONFERIDO, self::IMPRIMIR, self::GERAR_NFE), true)) {
+        } elseif ($nome === Transmissao::TRANSMITIR && is_array($dados['chaves'] ?? null)) {
+            // O Emitir NF-e, depois da ponte que gera as notas (gerar-nfe-legado.ts), manda os
+            // pedidos gerados. Cada um é conferido abaixo (Acoes::pedido).
+        } elseif (in_array($nome, array(self::SEPARADO, self::CONFERIDO, self::IMPRIMIR, self::GERAR_NFE, Transmissao::TRANSMITIR, Transmissao::DANFE), true)) {
             unset($dados['chaves']);
         } else {
             return null;
@@ -164,6 +187,15 @@ final class Acoes
         }
         if ($nome === self::GERAR_NFE) {
             return self::gerarNfe($contexto, $pedidos);
+        }
+        if ($nome === Transmissao::TRANSMITIR || $nome === Transmissao::DANFE) {
+            if (!$contexto->pode(self::PERMISSAO_NFE)) {
+                return self::geral(Desenho::SEM_PERMISSAO_DO_COMANDO);
+            }
+            if ($nome === Transmissao::DANFE) {
+                return count($pedidos) === 1 ? Transmissao::danfe($contexto, $pedidos[0]) : self::geral(Transmissao::UMA_NOTA);
+            }
+            return Transmissao::transmitir($contexto, $pedidos);
         }
         if ($nome === self::CONFERIDO) {
             return count($pedidos) === 1 ? self::conferido($contexto, $pedidos[0], $dados) : self::geral(self::NAO_ACHADO);

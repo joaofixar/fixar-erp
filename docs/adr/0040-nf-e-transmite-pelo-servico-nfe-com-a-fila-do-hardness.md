@@ -14,7 +14,7 @@ Decisão:
 - Um serviço `nfe` no `docker-compose.prod.yml`, com a mesma imagem do `web`, roda `fila-nfe` (o laço do `queueNF.php` como www-data). Ele divide com o `web` o volume `dados_usuarios`, onde ficam o certificado (gravado pelo cadastro de Empresas), o XML e o DANFE. Uma Sefaz lenta não segura o sistema.
 - O `gravar-conf.php` grava o `scripts/queueNF/conf.php` com a senha do banco do ambiente.
 - O emissor nunca tinha rodado no PHP 8. A transmissão entra nas adaptações do `ferramentas/adaptar-hardness.py`: conexão da fila sem modo estrito, assinatura do `SoapClient::__doRequest`, certificado ausente sem parar o processo e, em todo o legado, chave de array com nome de coluna sem aspas (`$m[T007_Id]`), que no PHP 8 é constante indefinida e para o pedido.
-- O Jhon escolheu (15/12) que a Expedição nova tenha um botão só, Emitir NF-e: gera a nota e já põe na fila. A tela acompanha a situação da nota pela T007.
+- O Jhon escolheu (15/12) que a Expedição nova tenha um botão só, Emitir NF-e: gera a nota (a ponte da ADR 0037) e o comando `transmitirNfe` já põe na fila (`Expedicao\Transmissao`). A aba Notas mostra o pedido em 4 com a nota ainda sem protocolo, com a situação (Gerada, Na fila, Transmitindo, Rejeitada) e o motivo; Transmitir manda de novo depois de corrigir. Aguardando coleta só mostra o pedido com a nota autorizada, e tem o DANFE (o `imprimir_danfe.php` do Hardness).
 
 ## Considered Options
 

@@ -10,13 +10,16 @@ if (PHP_SAPI !== 'cli') {
 require_once dirname(__DIR__) . '/autoload.php';
 require_once dirname(__DIR__, 2) . '/framework/testes/apoio/teste-de-tela.php';
 
+use Fx\Prog\Est\Expedicao\Transmissao;
+
 [$status] = pedirJson('est', 'expedicao', '', 'pagina=1', permissoes: array(14));
 exigir($status === 403, 'sem a C029 20 nao le');
 
-// As abas: Separação (1 e 2), Conferência (10), Emitir NF (3), Aguardando coleta (4). Sem Imprimir.
+// As abas: Separação (1 e 2), Conferência (10), Emitir NF (3), Notas e Aguardando coleta (4,
+// pela NF-e: sem e com autorização). Sem Imprimir.
 $banco = new BancoFalso();
 [$status, $lista] = pedirJson('est', 'expedicao', '', 'pagina=1', permissoes: array(20), banco: $banco);
-exigir($status === 200 && array_column($lista['abas'], 'rotulo') === array('Separação', 'Conferência', 'Emitir NF', 'Aguardando coleta'), 'as etapas sem Imprimir: ' . json_encode($lista['abas'] ?? null));
+exigir($status === 200 && array_column($lista['abas'], 'rotulo') === array('Separação', 'Conferência', 'Emitir NF', 'Notas', 'Aguardando coleta'), 'as etapas sem Imprimir: ' . json_encode($lista['abas'] ?? null));
 $sql = $banco->ultima('LIMIT');
 exigir(str_contains($sql, "T005_Flag_Status IN ('1', '2')") && str_contains($sql, 'T005_C004_Id = 3'), 'a separacao junta o 1 e o 2, da empresa: ' . $sql);
 exigir(($lista['incluir']['permitido'] ?? true) === false && ($lista['semIncluir'] ?? false) === true, 'a expedicao nao inclui pedido nem mostra o Incluir');
@@ -25,7 +28,7 @@ foreach (array('conferencia' => "('10')", 'emitir' => "('3')", 'coleta' => "('4'
     $banco = new BancoFalso();
     [, $daAba] = pedirJson('est', 'expedicao', 'lista/' . $aba, 'pagina=1', permissoes: array(20), banco: $banco);
     exigir(str_contains($banco->ultima('LIMIT'), 'T005_Flag_Status IN ' . $filtro), 'a aba ' . $aba . ' filtra o status');
-    $esperados = array('imprimirMarcados');
+    $esperados = $aba === 'coleta' ? array('danfeMarcada', 'imprimirMarcados') : array('imprimirMarcados');
     exigir(array_column($daAba['comandos'] ?? array(), 'nome') === $esperados, 'os comandos da aba ' . $aba . ': ' . json_encode(array_column($daAba['comandos'] ?? array(), 'nome')));
 }
 
@@ -153,6 +156,60 @@ exigir(($recusa['geral'] ?? '') === 'Pedido 9: O pedido não está na etapa Emit
 $banco = (new BancoFalso())->quando('D024_Nome_Fantasia, D022_Nome_Empresa', $pedido('10'));
 [, $gerou] = pedirJson('est', 'expedicao', 'comando/gerarNfe', post: array('chave' => '9'), envio: true, permissoes: array(20, 17), banco: $banco, hardness: array('C031' => array('pedidoGerarNFEmQualquerStatus' => 'S')));
 exigir(isset($gerou['continuar']), 'com pedidoGerarNFEmQualquerStatus o 10 gera');
+
+// Notas: o pedido em 4 com a NF-e sem protocolo; a coleta, o 4 com a NF-e autorizada (ADR 0040).
+$banco = new BancoFalso();
+[, $notas] = pedirJson('est', 'expedicao', 'lista/notas', 'pagina=1', permissoes: array(20, 17), banco: $banco);
+$sql = $banco->ultima('LIMIT');
+exigir(str_contains($sql, "T005_Flag_Status IN ('4')") && str_contains($sql, "T007_Id IS NOT NULL AND NOT (IFNULL(T007_Numero_Protocolo_Nfe, '') != '')"), 'notas: o 4 com a nota sem protocolo: ' . $sql);
+exigir(str_contains($sql, 'as Situacao') && str_contains($sql, 'as Motivo'), 'notas mostram situacao e motivo');
+exigir(array_column($notas['comandos'] ?? array(), 'nome') === array('transmitirNfeMarcados', 'imprimirMarcados'), 'notas transmitem: ' . json_encode(array_column($notas['comandos'] ?? array(), 'nome')));
+$banco = new BancoFalso();
+pedirJson('est', 'expedicao', 'lista/coleta', 'pagina=1', permissoes: array(20, 17), banco: $banco);
+exigir(str_contains($banco->ultima('LIMIT'), "(T007_Id IS NULL OR IFNULL(T007_Numero_Protocolo_Nfe, '') != '')"), 'a coleta so ve a nota autorizada');
+
+// Transmitir: marca a nota (12) e grava a fila global.Q001, como o Enviar do legado.
+$nota = static fn (array $mais = array()): array => array($mais + array(
+    'T007_Id' => '55', 'T007_D024_Id' => '77', 'T007_Numero_Nota_Fiscal' => '101243', 'T007_Numero_Protocolo_Nfe' => '',
+    'T007_TX_Resposta_Codigo' => '0', 'T007_TX_Timestamp_Envio_Sefaz' => '', 'T007_Flag_Almoxarifado' => 'S', 'T007_Flag_Analise_Credito' => '',
+));
+$banco = (new BancoFalso())->quando('D024_Nome_Fantasia, D022_Nome_Empresa', $pedido('4'))->quando('FROM T007 WHERE T007_T005_Id', $nota());
+[, $foi] = pedirJson('est', 'expedicao', 'comando/transmitirNfeMarcados', post: array('chaves' => array('9'), 'aba' => 'notas'), envio: true, permissoes: array(20, 17), banco: $banco, usuario: 7);
+exigir(($foi['ok'] ?? false) === true, 'transmitir: ' . json_encode($foi));
+$passos = implode("\n", $banco->passos);
+exigir(str_contains($passos, 'T007_TX_Resposta_Codigo = 12') && str_contains($passos, 'WHERE T007_Id = 55 AND T007_C004_Id = 3'), 'marca a nota da empresa: ' . $passos);
+exigir(str_contains($passos, 'INSERT INTO `global`.`Q001`') && str_contains($passos, 'VALUES (DATABASE(), 55, 3, ') && str_contains($passos, ", 7)"), 'grava a fila com a nota, a empresa e o usuario: ' . $passos);
+// Pelo Emitir NF-e, depois da ponte: o mesmo comando com as chaves, sem aba.
+$banco = (new BancoFalso())->quando('D024_Nome_Fantasia, D022_Nome_Empresa', $pedido('4'))->quando('FROM T007 WHERE T007_T005_Id', $nota());
+[, $foi] = pedirJson('est', 'expedicao', 'comando/transmitirNfe', post: array('chaves' => array('9')), envio: true, permissoes: array(20, 17), banco: $banco, usuario: 7);
+exigir(($foi['ok'] ?? false) === true && str_contains(implode("\n", $banco->passos), 'Q001'), 'o emitir manda as geradas para a fila');
+[, $foi] = pedirJson('est', 'expedicao', 'comando/transmitirNfe', post: array('chaves' => array('9')), envio: true, permissoes: array(20), banco: $banco, usuario: 7);
+exigir(($foi['ok'] ?? true) === false, 'sem a C029 17 nao transmite');
+// Recusas: sem nota, autorizada, na fila há menos de 1 minuto.
+foreach (array(
+    'sem nota' => array(array(), Transmissao::SEM_NOTA),
+    'autorizada' => array($nota(array('T007_Numero_Protocolo_Nfe' => '141260000000001')), Transmissao::AUTORIZADA),
+    'na fila' => array($nota(array('T007_TX_Resposta_Codigo' => '12', 'T007_TX_Timestamp_Envio_Sefaz' => date('Y-m-d H:i:s'))), Transmissao::EM_ANDAMENTO),
+) as $caso => [$resposta, $texto]) {
+    $banco = (new BancoFalso())->quando('D024_Nome_Fantasia, D022_Nome_Empresa', $pedido('4'))->quando('FROM T007 WHERE T007_T005_Id', $resposta);
+    [, $recusa] = pedirJson('est', 'expedicao', 'comando/transmitirNfe', post: array('chave' => '9'), envio: true, permissoes: array(20, 17), banco: $banco);
+    exigir(str_contains((string) ($recusa['geral'] ?? ''), $texto) && $banco->passos === array(), 'transmitir recusa ' . $caso . ': ' . json_encode($recusa));
+}
+// Parada há mais de 1 minuto vai de novo.
+$banco = (new BancoFalso())->quando('D024_Nome_Fantasia, D022_Nome_Empresa', $pedido('4'))->quando('FROM T007 WHERE T007_T005_Id', $nota(array('T007_TX_Resposta_Codigo' => '6', 'T007_TX_Timestamp_Envio_Sefaz' => '2026-01-01 10:00:00')));
+[, $foi] = pedirJson('est', 'expedicao', 'comando/transmitirNfe', post: array('chave' => '9'), envio: true, permissoes: array(20, 17), banco: $banco);
+exigir(($foi['ok'] ?? false) === true, 'a nota parada vai de novo');
+
+// A ficha no 4: Transmitir sem protocolo, DANFE com protocolo.
+$banco = (new BancoFalso())->quando('D024_Nome_Fantasia, D022_Nome_Empresa', $pedido('4'))->quando('FROM T007 WHERE T007_T005_Id', $nota())->quando('FROM T005', $pedido('4'));
+[, $ficha] = pedirJson('est', 'expedicao', 'form', 'acaoId=9', permissoes: array(20, 17), banco: $banco);
+exigir(array_column($ficha['comandos'] ?? array(), 'nome') === array('transmitirNfe', 'imprimir'), 'a ficha da nota sem protocolo transmite: ' . json_encode(array_column($ficha['comandos'] ?? array(), 'nome')));
+$autorizada = $nota(array('T007_Numero_Protocolo_Nfe' => '141260000000001'));
+$banco = (new BancoFalso())->quando('D024_Nome_Fantasia, D022_Nome_Empresa', $pedido('4'))->quando('FROM T007 WHERE T007_T005_Id', $autorizada);
+[, $danfe] = pedirJson('est', 'expedicao', 'comando/danfeMarcada', post: array('chaves' => array('9'), 'aba' => 'coleta'), envio: true, permissoes: array(20, 17), banco: $banco, hardness: array('C031' => array('exibirValorNFDANFE' => 'S')));
+$rota = (string) ($danfe['arquivo']['rota'] ?? '');
+exigir(str_starts_with($rota, '/hardness3/hardness/danfe/imprimir_danfe.php?Query=' . md5('77|55')) && str_contains($rota, 'vlrNF=S&T007_Id=55&impressaoHtml=false'), 'o DANFE abre o do Hardness: ' . json_encode($danfe));
+
 
 // Imprimir: um PDF com os marcados, sem mudar o status.
 if (class_exists(\TCPDF::class)) {

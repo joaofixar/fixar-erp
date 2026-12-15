@@ -63,6 +63,23 @@ async function gerarUma(pedido) {
     return textoDoLegado(daNota.data) || "Erro ao totalizar os produtos da nota.";
   return null;
 }
+async function transmitir(pedidos) {
+  const corpo = new URLSearchParams();
+  for (const pedido of pedidos) corpo.append("chaves[]", pedido);
+  try {
+    const resposta = await fetch("/fx/est/expedicao/comando/transmitirNfe/", {
+      method: "POST",
+      body: corpo,
+      credentials: "same-origin",
+      headers: { Accept: "application/json" }
+    });
+    const dados = await resposta.json();
+    if (resposta.ok && dados.ok === true) return null;
+    return typeof dados.geral === "string" && dados.geral !== "" ? dados.geral : "Não foi possível mandar a nota para a Sefaz.";
+  } catch {
+    return "Não foi possível mandar a nota para a Sefaz.";
+  }
+}
 var gerarNfe = async (chaves, avisar) => {
   const feitos = [];
   const falhas = [];
@@ -90,9 +107,17 @@ var gerarNfe = async (chaves, avisar) => {
   }
   const linhas = [];
   if (feitos.length) {
-    linhas.push(
-      (feitos.length === 1 ? "Nota gerada para o pedido " : "Notas geradas para os pedidos ") + feitos.join(", ") + ". A transmissão segue pela fila Enviar NFe para Sefaz."
-    );
+    avisar("Mandando para a Sefaz…");
+    const recusa = await transmitir(feitos);
+    const notas = (feitos.length === 1 ? "Nota gerada para o pedido " : "Notas geradas para os pedidos ") + feitos.join(", ");
+    if (recusa === null) {
+      linhas.push(
+        notas + " e enviada para a Sefaz. Acompanhe o retorno na aba Notas."
+      );
+    } else {
+      linhas.push(notas + ", mas não foi para a Sefaz: " + recusa);
+      falhas.push("Use Transmitir na aba Notas para mandar de novo.");
+    }
   }
   linhas.push(...falhas);
   return { ok: falhas.length === 0, texto: linhas.join("\n\n") };

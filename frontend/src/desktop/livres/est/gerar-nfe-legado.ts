@@ -2,7 +2,8 @@
 // VEN012::gerarNotaFiscal não migra. O Gerar NF-e da Expedição nova segue, pedido a pedido, o
 // mesmo caminho do botão de lote (src/hardness3/prog/ven/ven012/grid.php:316-420): prepara,
 // valida o formulário, totaliza o pedido, gera a nota, totaliza a nota e tira a marca. A nota
-// gerada vai para a fila Enviar NFe para Sefaz, como hoje, e o pedido vai a Aguardando coleta.
+// gerada vai para a Sefaz pelo comando transmitirNfe da Expedição (global.Q001, docs/adr/0040)
+// e o pedido aparece na aba Notas até a autorização.
 // O servidor da Expedição já conferiu a etapa e marcou os pedidos (T005_Flag_Marcado).
 import type { Continuacao } from "../continuacoes";
 import { chamarLegado, textoDoLegado } from "../jsonp-legado";
@@ -99,6 +100,27 @@ async function gerarUma(pedido: string): Promise<string | null> {
   return null;
 }
 
+// Põe as notas geradas na fila da Sefaz. null: foram; texto: por que não.
+async function transmitir(pedidos: string[]): Promise<string | null> {
+  const corpo = new URLSearchParams();
+  for (const pedido of pedidos) corpo.append("chaves[]", pedido);
+  try {
+    const resposta = await fetch("/fx/est/expedicao/comando/transmitirNfe/", {
+      method: "POST",
+      body: corpo,
+      credentials: "same-origin",
+      headers: { Accept: "application/json" },
+    });
+    const dados = (await resposta.json()) as { ok?: unknown; geral?: unknown };
+    if (resposta.ok && dados.ok === true) return null;
+    return typeof dados.geral === "string" && dados.geral !== ""
+      ? dados.geral
+      : "Não foi possível mandar a nota para a Sefaz.";
+  } catch {
+    return "Não foi possível mandar a nota para a Sefaz.";
+  }
+}
+
 const gerarNfe: Continuacao = async (chaves, avisar) => {
   const feitos: string[] = [];
   const falhas: string[] = [];
@@ -139,13 +161,20 @@ const gerarNfe: Continuacao = async (chaves, avisar) => {
   }
   const linhas: string[] = [];
   if (feitos.length) {
-    linhas.push(
+    avisar("Mandando para a Sefaz…");
+    const recusa = await transmitir(feitos);
+    const notas =
       (feitos.length === 1
         ? "Nota gerada para o pedido "
-        : "Notas geradas para os pedidos ") +
-        feitos.join(", ") +
-        ". A transmissão segue pela fila Enviar NFe para Sefaz.",
-    );
+        : "Notas geradas para os pedidos ") + feitos.join(", ");
+    if (recusa === null) {
+      linhas.push(
+        notas + " e enviada para a Sefaz. Acompanhe o retorno na aba Notas.",
+      );
+    } else {
+      linhas.push(notas + ", mas não foi para a Sefaz: " + recusa);
+      falhas.push("Use Transmitir na aba Notas para mandar de novo.");
+    }
   }
   linhas.push(...falhas);
   return { ok: falhas.length === 0, texto: linhas.join("\n\n") };

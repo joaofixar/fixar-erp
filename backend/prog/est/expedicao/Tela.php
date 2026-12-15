@@ -10,7 +10,8 @@ use Fx\Framework\Tela\Base;
  * Expedição de mercadorias no desktop novo (o est002 do Hardness, menu Estoque > Expedição [20]).
  *
  * As abas seguem as etapas do pedido depois do Liberar para Expedição (docs/adr/0036), sem a
- * etapa Imprimir: Separação (status 1 e 2), Conferência (10), Emitir NF (3) e Aguardando coleta (4).
+ * etapa Imprimir: Separação (status 1 e 2), Conferência (10), Emitir NF (3), Notas (4 com a NF-e
+ * ainda sem autorização) e Aguardando coleta (4 com a NF-e autorizada).
  * Imprimir o pedido é um comando de qualquer aba, não uma etapa. A ficha mostra o pedido e os
  * itens, só para consulta, e os comandos da etapa: Separado, Conferido, Imprimir pedido.
  */
@@ -19,6 +20,8 @@ final class Tela extends Base
     public const ABAS = array(
         'conferencia' => 'Conferência',
         'emitir' => 'Emitir NF',
+        // A nota gerada até a Sefaz autorizar (docs/adr/0040).
+        'notas' => 'Notas',
         'coleta' => 'Aguardando coleta',
     );
 
