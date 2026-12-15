@@ -157,25 +157,25 @@ echo mysql_error();
   	   echo "<tr bgcolor=$cor Id='l_$mT117[T117_Id]' height=19>";
 
           echo "<td align=center class='fontemed' >";
-             echo $mT117[T117_Nosso_Numero].'&nbsp;';
+             echo $mT117['T117_Nosso_Numero'].'&nbsp;';
           echo "</td>";
           echo "<td align=left class='fontemed' >";
-             echo $mT117[D007_Nome_Banco];
+             echo $mT117['D007_Nome_Banco'];
           echo "</td>";
           echo "<td align=left class='fontemed' >";
-             echo substr($mT117[D024_Nome_Empresa],0,30);
+             echo substr($mT117['D024_Nome_Empresa'],0,30);
           echo "</td>";
           echo "<td align=center class='fontemed' >";
-             echo troca_data_dma($mT117[T117_Data_Emissao]);
+             echo troca_data_dma($mT117['T117_Data_Emissao']);
           echo "</td>";
           echo "<td align=center class='fontemed' >";
-             echo troca_data_dma($mT117[T117_Data_Vencimento]);
+             echo troca_data_dma($mT117['T117_Data_Vencimento']);
           echo "</td>";
           echo "<td align=center class='fontemed' >";
-             echo troca_data_dma($mT117[T002_Data_Recebimento]);
+             echo troca_data_dma($mT117['T002_Data_Recebimento']);
           echo "</td>";
           echo "<td align=right class='fontemed' >";
-             echo number_format($mT117[T117_Valor_Total],2,',','.');
+             echo number_format($mT117['T117_Valor_Total'],2,',','.');
           echo "</td>";
           //echo "<td align=right class='fontemed' >";
              //echo number_format($mT117[T117_Valor_Total],2,',','.');
@@ -186,7 +186,7 @@ echo mysql_error();
        echo "</tr>";
        
        $total_boletos += 1;
-       $valor_total +=  $mT117[T117_Valor_Total];
+       $valor_total +=  $mT117['T117_Valor_Total'];
 
   }
 

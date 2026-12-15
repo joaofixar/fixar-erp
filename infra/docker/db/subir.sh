@@ -60,6 +60,16 @@ if [ "$pronto" -eq 1 ]; then
         echo "Aplicando ${semente}"
         mariadb --protocol=socket -uroot -hlocalhost -p"${MARIADB_ROOT_PASSWORD:-}" "$banco" < "/semente/${semente}.sql"
     done
+    # O banco `global` do Hardness: a fila de transmissão da NF-e (infra/banco/global.sql),
+    # que o serviço nfe lê. Uma falha aqui não segura a subida: só a transmissão fica parada.
+    echo "Aplicando o banco global (fila da NF-e)"
+    if mariadb --protocol=socket -uroot -hlocalhost -p"${MARIADB_ROOT_PASSWORD:-}" < /semente/global.sql; then
+        mariadb --protocol=socket -uroot -hlocalhost -p"${MARIADB_ROOT_PASSWORD:-}" \
+            -e "GRANT ALL PRIVILEGES ON \`global\`.* TO '${MARIADB_USER:-fixar}'@'%'; FLUSH PRIVILEGES;" \
+            || echo "a permissão no banco global falhou" >&2
+    else
+        echo "o banco global falhou; a NF-e não transmite" >&2
+    fi
     touch "$marcar"
 fi
 

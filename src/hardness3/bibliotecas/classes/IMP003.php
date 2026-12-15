@@ -751,8 +751,8 @@ EOT;
             $T066 = mysql_query("select T055_T066_Id, T066_D004_Id from T055 lef join T066 on T066_Id=T055_T066_Id where T055_Id='{$mT055['T055_Id']}'");
             $mT066=mysql_fetch_array($T066);
             if (mysql_num_rows($T066)>1){
-                $mT066[T066_Id]=0;
-                $mT066[T066_D004_Id]=0;
+                $mT066['T066_Id']=0;
+                $mT066['T066_D004_Id']=0;
             }
 
             // Valores que podem ser retornados e irão para a nota fiscal de acordo com a necessidade do cliente

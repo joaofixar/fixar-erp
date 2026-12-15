@@ -372,11 +372,11 @@ class danfe
             {
                 $this->pdf->Image("../imagens/jpg/danfe_pre_visualizacao.jpg",0,20,230,237);
             }
-            elseif ($mT007[C020_NFe_Treinamento]=='S')
+            elseif ($mT007['C020_NFe_Treinamento']=='S')
             {
                 $this->pdf->Image("../imagens/jpg/danfe_demonstracao.jpg",0,20,230,237);
             }
-            elseif ($mT007[T007_Flag_Cancelada]=='S')
+            elseif ($mT007['T007_Flag_Cancelada']=='S')
             {
                $this->pdf->Image("../imagens/jpg/danfe_cancelado.jpg",0,20,230,237);
             }
@@ -472,11 +472,11 @@ class danfe
 	        $this->linha( 0,  0,  45.5, 44.0-$extra, "", "", "", utf8_decode($enderEmit->getElementsByTagName("xMun")->item(0)->nodeValue).'/'.utf8_decode($enderEmit->getElementsByTagName("UF")->item(0)->nodeValue));
 	        $this->linha( 0,  0,  45.5, 48.0-$extra, "", "", "", "CEP: ".utf8_decode($emit->getElementsByTagName("CEP")->item(0)->nodeValue)." - FONE: ".utf8_decode($emit->getElementsByTagName("fone")->item(0)->nodeValue));
 
-            if (!empty($mT007[C004_E_Mail]))
+            if (!empty($mT007['C004_E_Mail']))
             {
      	        $this->linha( 0,  0,  45.5, 52.0-$extra, "", "", "", "$mT007[C004_E_Mail]");
             }
-            if (!empty($mT007[C004_Site]))
+            if (!empty($mT007['C004_Site']))
             {
      	        $this->linha( 0,  0,  45.5, 56.0-$extra, "", "", "", "$mT007[C004_Site]");
             }
@@ -509,7 +509,7 @@ class danfe
 			else
 			{
 
-                if ($mT007[C020_NFe_Treinamento]=='S' or $this->visualizacao=='S')
+                if ($mT007['C020_NFe_Treinamento']=='S' or $this->visualizacao=='S')
                 {
     	            $this->linha(14.8,    80, 120.0,  49.8-$extra,  "BTRL", "", "", "");
     	            $this->linha(14.8,    80, 120.0,  52.8-$extra,      "", "", "", "");
@@ -850,17 +850,17 @@ class danfe
 		        $this->pdf->SetAutopagebreak(false);
 
                 $DadosCompl="";
-                if (!empty($mT007[C007_Primeiro_Nome]))
+                if (!empty($mT007['C007_Primeiro_Nome']))
                 {
-                    $DadosCompl="Vendedor: ".$mT007[C007_Primeiro_Nome];
+                    $DadosCompl="Vendedor: ".$mT007['C007_Primeiro_Nome'];
                 }
-                if ($mT007[T007_T005_Id]>0)
+                if ($mT007['T007_T005_Id']>0)
                 {
                     if (!empty($DadosCompl))
                     {
                        $DadosCompl.=" - ";
                     }
-                    $DadosCompl.="Pedido: ".$mT007[T007_T005_Id];
+                    $DadosCompl.="Pedido: ".$mT007['T007_T005_Id'];
                 }
 
                 if (!empty($DadosCompl))

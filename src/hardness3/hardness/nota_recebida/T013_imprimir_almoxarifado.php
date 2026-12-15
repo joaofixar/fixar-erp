@@ -182,7 +182,7 @@ $Pagina_Atual=0;
                  echo "<tr bgcolor=white>";
                    echo "<td colspan=3>";
                    echo "<font class='fonte'></font><br> ";
-                   if ($mT013[D024_Id]>0) {
+                   if ($mT013['D024_Id']>0) {
                        echo "<font class='fonte' style='font-size:12px'><b>{$mT013[D024_Id]} - {$mT013[D024_Nome_Empresa]}</b></font><br>";
                        echo "<font class='fonte' style='font-size:12px'>CNPJ: {$mT013[D024_Cnpj]}</font><br>";
                        echo "<font class='fonte' style='font-size:12px'>FONE: {$mT013[D024_Telefone_1]} - FAX: {$mT013[D024_Fax]}</font><br>";
@@ -205,7 +205,7 @@ $Pagina_Atual=0;
                    }
         		 echo "<br>";
                  echo "<td align=right>";
-                   if ($mC004[C004_Flag_Empresa_Simples]=='1') {
+                   if ($mC004['C004_Flag_Empresa_Simples']=='1') {
                        echo "<table border=0 cellpadding=5 style='border:1px dotted black' bgcolor=#f4f4f4><tr><td align=center><font class=fonte style='font-size:12px;color:red'>Empresa Participante do<br><b>SUPER SIMPLES</b></td></tr></table>";
                    }
                  echo "</td>";

@@ -615,7 +615,7 @@ while ($mT117 = mysql_fetch_array($cSql_T117))
 	
 	//-- Aceite  - Identificação de título aceito ou não ACEITO
 	//-- posição: 109   109 (01) A=ACEITE N=Não ACEITE
-	if ($mT117[T117_Aceite]=='S') { $mT117[T117_Aceite]='A'; } else { $mT117[T117_Aceite]='N'; }
+	if ($mT117['T117_Aceite']=='S') { $mT117['T117_Aceite']='A'; } else { $mT117['T117_Aceite']='N'; }
 	$cString .= prepararCampo("Aceite","Char",1,0,"$mT117[T117_Aceite]");
 
 	//-- Data de Emissão - Data da emissão do título

@@ -178,10 +178,10 @@ echo "<table align=center border=0 valign=top cellpadding=3 cellspacing=0 bgcolo
     $D032_Tipo='9999';
     while ($mD014=mysql_fetch_array($D014)) {
     
-          if ($mD014[D032_Tipo]!=$D032_Tipo) {
+          if ($mD014['D032_Tipo']!=$D032_Tipo) {
 
             $Bold='font-weight:bold';
-            $D032_Tipo=$mD014[D032_Tipo];
+            $D032_Tipo=$mD014['D032_Tipo'];
 
             $T018=mysql_query("select sum(T018_Valor) Total
                                   from D014
@@ -231,7 +231,7 @@ echo "<table align=center border=0 valign=top cellpadding=3 cellspacing=0 bgcolo
 
             $TotalD032=$mT002[0]-$mT015[0];
 
-            $mD032[T018_Valor]=$mT018[Total];
+            $mD032['T018_Valor']=$mT018[Total];
             $mD032[Recebido]=$mT002[0];
             $mD032[Pago]=$mT015[0];
 
@@ -265,7 +265,7 @@ echo "<table align=center border=0 valign=top cellpadding=3 cellspacing=0 bgcolo
             echo "<tr bgcolor='lightblue'>";
               if (!empty($Mes)){
                   echo "<td align=right>";
-                    echo "<font class=fontemed style='font-size:$Fonte;$Bold'>".number_format($mD032[T018_Valor],2,',','.')."</font>";
+                    echo "<font class=fontemed style='font-size:$Fonte;$Bold'>".number_format($mD032['T018_Valor'],2,',','.')."</font>";
                   echo "</td>";
               }
               echo "<td align=right>";
@@ -281,10 +281,10 @@ echo "<table align=center border=0 valign=top cellpadding=3 cellspacing=0 bgcolo
 
           }
 
-          if ($mD014[D014_D032_Id]!=$D032_Id) {
+          if ($mD014['D014_D032_Id']!=$D032_Id) {
 
             $Bold='font-weight:bold';
-            $D032_Id=$mD014[D014_D032_Id];
+            $D032_Id=$mD014['D014_D032_Id'];
 
             $T018=mysql_query("select sum(T018_Valor) Total
                                   from D014
@@ -327,14 +327,14 @@ echo "<table align=center border=0 valign=top cellpadding=3 cellspacing=0 bgcolo
 
             $TotalD032=$mT002[0]-$mT015[0];
 
-            $mD032[T018_Valor]=$mT018[Total];
+            $mD032['T018_Valor']=$mT018[Total];
             $mD032[Recebido]=$mT002[0];
             $mD032[Pago]=$mT015[0];
 
             $espaco='';
             $Fonte=14;
     
-            $D032_Id=$mD014[D014_D032_Id];
+            $D032_Id=$mD014['D014_D032_Id'];
 
             if (($Contas=='1') and ($TotalD032==0)) {
                 continue;
@@ -348,7 +348,7 @@ echo "<table align=center border=0 valign=top cellpadding=3 cellspacing=0 bgcolo
               echo "</td>";
               if (!empty($Mes)){
                   echo "<td align=right>";
-                    echo "<font class=fontemed style='font-size:$Fonte;$Bold'>".number_format($mD032[T018_Valor],2,',','.')."</font>";
+                    echo "<font class=fontemed style='font-size:$Fonte;$Bold'>".number_format($mD032['T018_Valor'],2,',','.')."</font>";
                   echo "</td>";
               }
               echo "<td align=right>";
@@ -366,19 +366,19 @@ echo "<table align=center border=0 valign=top cellpadding=3 cellspacing=0 bgcolo
 
           $Total=$mD014[Recebido]-$mD014[Pago];
           $Resultado+=$Total;
-          if ($mD014[D014_Flag_Tipo]=='RC')
+          if ($mD014['D014_Flag_Tipo']=='RC')
           {
-              $Total_Projecao+=$mD014[T018_Valor];
+              $Total_Projecao+=$mD014['T018_Valor'];
           } else {
-            $Total_Projecao-=$mD014[T018_Valor];
+            $Total_Projecao-=$mD014['T018_Valor'];
           }
           $Total_Recebido+=$mD014[Recebido];
 
           $Total_Pago+=$mD014[Pago];
 
-          $D032_Id=$mD014[D014_D032_Id];
+          $D032_Id=$mD014['D014_D032_Id'];
 
-          if (($Contas=='1') and ($Total==0) and ($mD014[T018_Valor]<=0)) {
+          if (($Contas=='1') and ($Total==0) and ($mD014['T018_Valor']<=0)) {
              continue;
           }
 
@@ -401,7 +401,7 @@ echo "<table align=center border=0 valign=top cellpadding=3 cellspacing=0 bgcolo
             if (!empty($Mes))
             {
               echo "<td align=right>";
-                echo "<font class=fontemed style='font-size:$Fonte;$Bold'>".number_format($mD014[T018_Valor],2,',','.')."</font>";
+                echo "<font class=fontemed style='font-size:$Fonte;$Bold'>".number_format($mD014['T018_Valor'],2,',','.')."</font>";
               echo "</td>";
             }
             echo "<td align=right>";

@@ -50,40 +50,40 @@ $modelo = ($mT007['T007_Flag_ACP'] == '6') ? '55' : '65';
 
 $T127 = mysql_query("SELECT * FROM T127 WHERE T127_Numero_Nota_Fiscal = '$mT007[T007_Numero_Nota_Fiscal]' AND T127_C004_Id = '$mT007[T007_C004_Id]' AND T127_Modelo='$modelo' ORDER BY T127_Id DESC LIMIT 1");
 $mT127 = mysql_fetch_array($T127);
-if($mT127[T127_Codigo_Retorno] != '100'){
+if($mT127['T127_Codigo_Retorno'] != '100'){
     msg_alerta("NF-e não autorizada! Erro Sefaz: " . $mT127['T127_Retorno_Sefaz']);
     exit;
 }
 
-if($mT127[T127_Codigo_Retorno] == '301' || $mT127[T127_Codigo_Retorno] == '302'){         
+if($mT127['T127_Codigo_Retorno'] == '301' || $mT127['T127_Codigo_Retorno'] == '302'){         
     msg_alerta("Esta NF-e está DENEGADA! Não pode ser impressa");
     exit;
 }
 
-if ($mT007[T007_Flag_ACP]!='6')
+if ($mT007['T007_Flag_ACP']!='6')
 {
    //msg_erro_nfe("O Tipo do documento não é NF-e. Verifique!!!<BR><BR>Tipo: $mT007[T007_Flag_ACP]");
    //exit;
 }
 
-if ($mT007[T007_Flag_Cancelada]=='S' and (empty($mT007[T007_Numero_Recibo_Nfe]) or empty($mT007[T007_Numero_Protocolo_Nfe])))
+if ($mT007['T007_Flag_Cancelada']=='S' and (empty($mT007['T007_Numero_Recibo_Nfe']) or empty($mT007['T007_Numero_Protocolo_Nfe'])))
 {
     echo "<p align=center><font class=fonte_atencao>NOTA FISCAL ESTA CANCELADA NAO PODE SER TRANSMITIDA PARA O SEFAZ</font></p>";
     exit;
 }
 
-if ($mT007[T007_Ambiente_NFe]=='2')
+if ($mT007['T007_Ambiente_NFe']=='2')
 {
-   if (empty($mT007[T007_Numero_Recibo_Nfe]))
+   if (empty($mT007['T007_Numero_Recibo_Nfe']))
    {
        echo "<p align=center><font class=fonte_atencao>Ambiente de Homologação</font></p>";
    }
-   elseif (empty($mT007[T007_Numero_Protocolo_Nfe]))
+   elseif (empty($mT007['T007_Numero_Protocolo_Nfe']))
    {
        echo "<p align=center><font class=fonte_atencao>Ambiente de Homologação</font></p>";
    }
 }
-if ($mT007[T007_Versao_Nfe]=='4.00'){
+if ($mT007['T007_Versao_Nfe']=='4.00'){
 	if($mT007['T007_Flag_ACP']==8){
 		// personalização do danfe
 		$danfe = "../dados_usuarios/$Banco_Dados/nfc400.php";
@@ -102,7 +102,7 @@ if ($mT007[T007_Versao_Nfe]=='4.00'){
 			include "../class/danfe400.php";
 		}
 	}	
-} else if ($mT007[T007_Versao_Nfe]=='3.10'){
+} else if ($mT007['T007_Versao_Nfe']=='3.10'){
 	if($mT007['T007_Flag_ACP']==8){
 		// personalização do danfe
 		$danfe = "../dados_usuarios/$Banco_Dados/nfc310.php";
@@ -120,7 +120,7 @@ if ($mT007[T007_Versao_Nfe]=='4.00'){
 			include "../class/danfe310.php";
 		}
 	}
-} else if ($mT007[T007_Versao_Nfe]=='2.00') {
+} else if ($mT007['T007_Versao_Nfe']=='2.00') {
     // personalização do danfe
 	$danfe = "../dados_usuarios/$Banco_Dados/danfe200.php";
 	if (file_exists($danfe)) {
@@ -146,46 +146,46 @@ if (!empty($cErro))
 	exit;
 }
 
-if ($mT007[T007_Flag_ACP]=="6")
+if ($mT007['T007_Flag_ACP']=="6")
 {
-	if (empty($mT007[T007_Numero_Protocolo_Nfe]))
+	if (empty($mT007['T007_Numero_Protocolo_Nfe']))
 	{
 	    echo "NF-e não possui autorização para ser impressa";
 	    exit;
 	}
-	$cAno_Mes_NFe=substr($mT007[T007_Data_Emissao],0,7);
+	$cAno_Mes_NFe=substr($mT007['T007_Data_Emissao'],0,7);
 
 	$oDanfe=new danfe();	
-	$cArquivo=$Diretorio_NFe."/xml/autorizado/{$cAno_Mes_NFe}/".$mT007[T007_Numero_Protocolo_Nfe].".xml";
+	$cArquivo=$Diretorio_NFe."/xml/autorizado/{$cAno_Mes_NFe}/".$mT007['T007_Numero_Protocolo_Nfe'].".xml";
 	if (!file_exists($cArquivo))
 	{
-		$cArquivo=$Diretorio_NFe."/xml/autorizado/".$mT007[T007_Numero_Protocolo_Nfe].".xml";
+		$cArquivo=$Diretorio_NFe."/xml/autorizado/".$mT007['T007_Numero_Protocolo_Nfe'].".xml";
 		if (!file_exists($cArquivo))
 		{
 			echo "<p align=left style='font-arial,verdana,san-serif;font-size:24;font-weight:bold;'>Não encontrado o XML para o protocolo: $mT007[T007_Numero_Protocolo_Nfe]</p>";
     		exit;
 		}
 	}
-    $mArq=explode(".",$mT007[C004_Logo_Marca]);
+    $mArq=explode(".",$mT007['C004_Logo_Marca']);
     $nExt=count($mArq)-1;
     $cExtensao_Arquivo=$mArq[$nExt];
 
 	$ponteiro=fopen($cArquivo, "r");
 	$oDanfe->xml=fread($ponteiro, filesize($cArquivo));
-	$oDanfe->setT007_Id($mT007[T007_Id]);
+	$oDanfe->setT007_Id($mT007['T007_Id']);
 	$oDanfe->setLinhasPrimeiraPagina(32);
 	$oDanfe->setLinhasSegundaPagina(100);
 	$oDanfe->setNomeArquivoPDF("danfe.pdf");
 	$oDanfe->setSaidaArquivo("I");
 	$oDanfe->canhoto   = true;
-	$oDanfe->casas_decimais_preco=$mT007[T007_Casas_Decimais_Preco];
-	$oDanfe->casas_decimais_quantidade=$mT007[T007_Casas_Decimais_Quantidade];
+	$oDanfe->casas_decimais_preco=$mT007['T007_Casas_Decimais_Preco'];
+	$oDanfe->casas_decimais_quantidade=$mT007['T007_Casas_Decimais_Quantidade'];
 	$oDanfe->issqn     = false;
 	$oDanfe->pdf       = new PDF_Code128("P", 'mm', 'A4');
 	$Empresa_Atual = $mT007['C004_Id'];
 	$oDanfe->logomarca = "$Diretorio_Imagens/$Empresa_Atual"."_nfe.$cExtensao_Arquivo";
 	
-	if ($mT007[T007_Versao_Nfe]!='2.00' && $mT007[T007_Versao_Nfe]!='3.10' &&  $mT007[T007_Versao_Nfe]!='4.00') {
+	if ($mT007['T007_Versao_Nfe']!='2.00' && $mT007['T007_Versao_Nfe']!='3.10' &&  $mT007['T007_Versao_Nfe']!='4.00') {
 	// todos já utilizam o novo modelo de pdf
     $oDanfe->gera();
     } else {
@@ -214,45 +214,45 @@ if ($mT007[T007_Flag_ACP]=="6")
     mysql_query("update T007 set T007_Flag_Impresso='S' where T007_Id='$mT007[T007_Id]'");
 
 }else if($mT007['T007_Flag_ACP']=="8"){
-	if (empty($mT007[T007_Numero_Protocolo_Nfe]))
+	if (empty($mT007['T007_Numero_Protocolo_Nfe']))
 	{
 	    echo "NF-e não possui autorização para ser impressa";
 	    exit;
 	}
-	$cAno_Mes_NFe=substr($mT007[T007_Data_Emissao],0,7);
+	$cAno_Mes_NFe=substr($mT007['T007_Data_Emissao'],0,7);
 
 	$oDanfe=new danfe();	
-	$cArquivo=$Diretorio_NFe."/xml/autorizado/{$cAno_Mes_NFe}/".$mT007[T007_Numero_Protocolo_Nfe].".xml";
+	$cArquivo=$Diretorio_NFe."/xml/autorizado/{$cAno_Mes_NFe}/".$mT007['T007_Numero_Protocolo_Nfe'].".xml";
 	if (!file_exists($cArquivo))
 	{
-		$cArquivo=$Diretorio_NFe."/xml/autorizado/".$mT007[T007_Numero_Protocolo_Nfe].".xml";
+		$cArquivo=$Diretorio_NFe."/xml/autorizado/".$mT007['T007_Numero_Protocolo_Nfe'].".xml";
 		if (!file_exists($cArquivo))
 		{
 			echo "<p align=left style='font-arial,verdana,san-serif;font-size:24;font-weight:bold;'>Não encontrado o XML para o protocolo: $mT007[T007_Numero_Protocolo_Nfe]</p>";
     		exit;
 		}
 	}
-    $mArq=explode(".",$mT007[C004_Logo_Marca]);
+    $mArq=explode(".",$mT007['C004_Logo_Marca']);
     $nExt=count($mArq)-1;
     $cExtensao_Arquivo=$mArq[$nExt];
 
 	$ponteiro=fopen($cArquivo, "r");
 	$oDanfe->xml=fread($ponteiro, filesize($cArquivo));
-	$oDanfe->setT007_Id($mT007[T007_Id]);
+	$oDanfe->setT007_Id($mT007['T007_Id']);
 	$oDanfe->setLinhasPrimeiraPagina(32);
 	$oDanfe->setLinhasSegundaPagina(100);
 	$oDanfe->setNomeArquivoPDF("nfce.pdf");
 	$oDanfe->setSaidaArquivo("I");
 	$oDanfe->canhoto   = true;
-	$oDanfe->casas_decimais_preco=$mT007[T007_Casas_Decimais_Preco];
-	$oDanfe->casas_decimais_quantidade=$mT007[T007_Casas_Decimais_Quantidade];
+	$oDanfe->casas_decimais_preco=$mT007['T007_Casas_Decimais_Preco'];
+	$oDanfe->casas_decimais_quantidade=$mT007['T007_Casas_Decimais_Quantidade'];
 	$oDanfe->issqn     = false;
 	$oDanfe->pdf       = new PDF_Code128("P", 'mm', 'A4');
 	$oDanfe->geraQRCode2();
 	$Empresa_Atual = $mT007['C004_Id'];
 	$qrcode = $oDanfe->qrcode = "../../hardness/dados_usuarios/e229/nfce/qrcode/{$mT007['T007_Numero_Protocolo_Nfe']}.jpg";
 	$logomarca = $oDanfe->logomarca = "../../hardness/imagens/png/nfce.png";
-	if ($mT007[T007_Versao_Nfe]!='2.00' && $mT007[T007_Versao_Nfe]!='3.10') {
+	if ($mT007['T007_Versao_Nfe']!='2.00' && $mT007['T007_Versao_Nfe']!='3.10') {
 		// todos já utilizam o novo modelo de pdf
 	    $oDanfe->gera();
     } else {

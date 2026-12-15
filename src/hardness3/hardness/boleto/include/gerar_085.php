@@ -15,15 +15,15 @@ $valor = b085_formata_numero($nValor_Total,10,0,"valor");
 //convenio 6 dígitos
 $convenio = b085_formata_numero($mD007['D007_Numero_Convenio'],6,0);
 
-$conta = $mD007[D007_Numero_Conta];
+$conta = $mD007['D007_Numero_Conta'];
 //conta corrente 6 digitos
-$contaFormatada = str_pad($mD007[D007_Numero_Conta],8,'0');
+$contaFormatada = str_pad($mD007['D007_Numero_Conta'],8,'0');
 
 //dv da conta
-$conta_dv = b085_formata_numero($mD007[D007_Digito_Verificador_Conta],1,0);
+$conta_dv = b085_formata_numero($mD007['D007_Digito_Verificador_Conta'],1,0);
 
 //agencia � 4 digitos
-$agencia = b085_formata_numero($mD007[D007_Numero_Agencia],4,0);
+$agencia = b085_formata_numero($mD007['D007_Numero_Agencia'],4,0);
 
 $contaComDv = str_pad("$conta$conta_dv",8,0);
 
@@ -36,11 +36,11 @@ $numBoleto = b085_formata_numero($mD007['D007_Nosso_Numero'],9,0);
 // $dv_nosso_numero = b085_digitoVerificador_nossonumero($nnum);
 
 //conta cedente (sem dv) � 7 digitos
-$conta_cedente = b085_formata_numero($mD007[D007_Numero_Conta],7,0);
+$conta_cedente = b085_formata_numero($mD007['D007_Numero_Conta'],7,0);
 //dv da conta cedente
-$conta_cedente_dv = b085_formata_numero($mD007[D007_Digito_Verificador_Conta],1,0);
+$conta_cedente_dv = b085_formata_numero($mD007['D007_Digito_Verificador_Conta'],1,0);
 
-$carteira = b085_formata_numero($mD007[D007_Tipo_Carteira_Banco_Brasil],2,0);
+$carteira = b085_formata_numero($mD007['D007_Tipo_Carteira_Banco_Brasil'],2,0);
 //$ag_contacedente = $agencia . $conta_cedente;
 
 // 43 numeros para o calculo do digito verificador do codigo de barras
@@ -51,7 +51,7 @@ $linha = "$codigobanco$nummoeda$dv$fator_vencimento$valor$convenio$contaComDv$nu
 // $linha = "$codigobanco$nummoeda$dv$fator_vencimento$valor$agencia$nnum$conta_cedente"."0";
 
 // $nossonumero = substr($nnum,0,2).'/'.substr($nnum,2).'-'.$dv_nosso_numero;
-$agencia_codigo = $agencia."-".$mD007[D007_Digito_Verificador_Agencia]." / ". $conta_cedente ."-". $conta_cedente_dv;
+$agencia_codigo = $agencia."-".$mD007['D007_Digito_Verificador_Agencia']." / ". $conta_cedente ."-". $conta_cedente_dv;
 
 $codigo_barras = $linha;
 $linha_digitavel = b085_monta_linha_digitavel($linha);

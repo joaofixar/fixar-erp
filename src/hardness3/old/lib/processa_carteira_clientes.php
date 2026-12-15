@@ -212,18 +212,18 @@ while ($mT124=mysql_fetch_array($T124))
 {
 	
 	unset($mValores);
-	if ($xMes>=1 ) $mValores[]=$mT124[T124_Vendas_01];
-	if ($xMes>=2 ) $mValores[]=$mT124[T124_Vendas_02];
-	if ($xMes>=3 ) $mValores[]=$mT124[T124_Vendas_03];
-	if ($xMes>=4 ) $mValores[]=$mT124[T124_Vendas_04];
-	if ($xMes>=5 ) $mValores[]=$mT124[T124_Vendas_05];
-	if ($xMes>=6 ) $mValores[]=$mT124[T124_Vendas_06];
-	if ($xMes>=7 ) $mValores[]=$mT124[T124_Vendas_07];
-	if ($xMes>=8 ) $mValores[]=$mT124[T124_Vendas_08];
-	if ($xMes>=9 ) $mValores[]=$mT124[T124_Vendas_09];
-	if ($xMes>=10) $mValores[]=$mT124[T124_Vendas_10];
-	if ($xMes>=11) $mValores[]=$mT124[T124_Vendas_11];
-	if ($xMes>=12) $mValores[]=$mT124[T124_Vendas_12];
+	if ($xMes>=1 ) $mValores[]=$mT124['T124_Vendas_01'];
+	if ($xMes>=2 ) $mValores[]=$mT124['T124_Vendas_02'];
+	if ($xMes>=3 ) $mValores[]=$mT124['T124_Vendas_03'];
+	if ($xMes>=4 ) $mValores[]=$mT124['T124_Vendas_04'];
+	if ($xMes>=5 ) $mValores[]=$mT124['T124_Vendas_05'];
+	if ($xMes>=6 ) $mValores[]=$mT124['T124_Vendas_06'];
+	if ($xMes>=7 ) $mValores[]=$mT124['T124_Vendas_07'];
+	if ($xMes>=8 ) $mValores[]=$mT124['T124_Vendas_08'];
+	if ($xMes>=9 ) $mValores[]=$mT124['T124_Vendas_09'];
+	if ($xMes>=10) $mValores[]=$mT124['T124_Vendas_10'];
+	if ($xMes>=11) $mValores[]=$mT124['T124_Vendas_11'];
+	if ($xMes>=12) $mValores[]=$mT124['T124_Vendas_12'];
 	
 	sort($mValores);
 	

@@ -66,7 +66,7 @@ echo "<table border=0 gcolor=#F2F2EE cellpadding=3 cellspacing=0 align=left widt
 					echo "<tr>";
 						echo "<td align=right>";
 							$nTabIndex++;
-							echo "<textarea name='T199_Correcao' id='T199_Correcao' cols='30' rows='7' $cClassCampo style='text-transform: uppercase;width:100%;' tabindex='$nTabIndex' onKeyUp=\"ContaCaracter('T199_Correcao',1000)\">".htmlspecialchars($mT199[T199_Correcao],ENT_QUOTES)."</textarea>";
+							echo "<textarea name='T199_Correcao' id='T199_Correcao' cols='30' rows='7' $cClassCampo style='text-transform: uppercase;width:100%;' tabindex='$nTabIndex' onKeyUp=\"ContaCaracter('T199_Correcao',1000)\">".htmlspecialchars($mT199['T199_Correcao'],ENT_QUOTES)."</textarea>";
 						echo "</td>";
 					echo "</tr>";
 					echo "<tr>";

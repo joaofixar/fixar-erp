@@ -247,23 +247,23 @@ class classeNFe extends classeNFeExt  //extends Funcoes
             $mC031[$rowC031['C031_Campo']] = $rowC031['C031_Valor'];
         }
 
-        if (!empty($mT007[T007_Numero_Recibo_Nfe]))
+        if (!empty($mT007['T007_Numero_Recibo_Nfe']))
         {
            //$this->mErrorMsg[] = "Esta nota já foi transmitida, não pode ser transmitida novamente.";
            //$this->errorStatus = true;
         }
-        if (empty($mT007[T007_Cliente_Pais]))
+        if (empty($mT007['T007_Cliente_Pais']))
         {
            $this->mErrorMsg[] = "Necessário preenchimento do campo País";
            $this->errorStatus = true;
         }
-        if (empty($mT007[T007_Cliente_Codigo_Pais]))
+        if (empty($mT007['T007_Cliente_Codigo_Pais']))
         {
            $this->mErrorMsg[] = "Necessário preenchimento do campo CÓDIGO do País";
            $this->errorStatus = true;
         }
 
-        if ($this->versao_nfe!='1.10' and $mT007[T007_Empresa_Usuaria_CRT]!=1 and $mT007[T007_Empresa_Usuaria_CRT]!=2 and $mT007[T007_Empresa_Usuaria_CRT]!=3)
+        if ($this->versao_nfe!='1.10' and $mT007['T007_Empresa_Usuaria_CRT']!=1 and $mT007['T007_Empresa_Usuaria_CRT']!=2 and $mT007['T007_Empresa_Usuaria_CRT']!=3)
         {
            $this->mErrorMsg[] = "CRT Empresa Usuaria não definido";
            $this->errorStatus = true;
@@ -282,11 +282,11 @@ class classeNFe extends classeNFeExt  //extends Funcoes
             $this->setDataEmissao($mT007['T007_Data_Emissao'].'T'.$mT007['T007_Hora_Emissao'].$mT007['T007_Fuso_Horario_Emissao']);
         }
         $this->setDataSaida($mT007['T007_Data_Saida'].'T'.$mT007['T007_Hora_Saida'].$mT007['T007_Fuso_Horario_Saida']);
-        $this->setCodigoUFEmitente($mT007[T007_Empresa_Usuaria_Codigo_Estado_IBGE]);
-        $this->setCnpjEmitente($mT007[T007_Empresa_Usuaria_Cnpj]);
-        $this->setSerieNF($mT007[T007_Serie]);
-        $this->setNumeroNotaFiscal($mT007[T007_Numero_Nota_Fiscal]);
-        $this->D024_Flag_Pessoa_Fisica_Juridica = $mT007[D024_Flag_Pessoa_Fisica_Juridica];
+        $this->setCodigoUFEmitente($mT007['T007_Empresa_Usuaria_Codigo_Estado_IBGE']);
+        $this->setCnpjEmitente($mT007['T007_Empresa_Usuaria_Cnpj']);
+        $this->setSerieNF($mT007['T007_Serie']);
+        $this->setNumeroNotaFiscal($mT007['T007_Numero_Nota_Fiscal']);
+        $this->D024_Flag_Pessoa_Fisica_Juridica = $mT007['D024_Flag_Pessoa_Fisica_Juridica'];
 
         //-- Dados do cabecalho da nota
         
@@ -303,8 +303,8 @@ class classeNFe extends classeNFeExt  //extends Funcoes
         unset($mDescricao_CFOP);
         while ($mT008 = mysql_fetch_array($cSql_T008))
         {
-               $mDescricao_CFOP[] = $mT008[D006_Descricao];
-               $cD006_Flag_Estado = $mT008[D006_Flag_Estado];
+               $mDescricao_CFOP[] = $mT008['D006_Descricao'];
+               $cD006_Flag_Estado = $mT008['D006_Flag_Estado'];
         }
         $cDescricao_CFOP=implode(" - ",$mDescricao_CFOP);
         $cDescricao_CFOP=substr($cDescricao_CFOP,0,60);
@@ -347,44 +347,44 @@ class classeNFe extends classeNFeExt  //extends Funcoes
         $rtcPermitePisCofins = $rtcPermiteIcmsII
             || ($rtcDebitoPagamentoAntecipado && substr($mT007['T007_Data_Emissao'], 0, 4) === '2026');
         
-        $mT007[T007_Empresa_Usuaria_Inscricao_Estadual]=str_replace(array('-','/','.','_'),"",$mT007[T007_Empresa_Usuaria_Inscricao_Estadual]);
-        $mT007[T007_Cliente_Inscricao_Estadual]=str_replace(array('-','/','.','_'),"",$mT007[T007_Cliente_Inscricao_Estadual]);
-        $mT007[T007_Transportadora_Inscricao_Estadual]=str_replace(array('-','/','.','_'),"",$mT007[T007_Transportadora_Inscricao_Estadual]);
-        $mT007[T007_Cliente_Telefone]=str_replace(array('-','/','.','_', ' '),"",$mT007[T007_Cliente_Telefone]);
+        $mT007['T007_Empresa_Usuaria_Inscricao_Estadual']=str_replace(array('-','/','.','_'),"",$mT007['T007_Empresa_Usuaria_Inscricao_Estadual']);
+        $mT007['T007_Cliente_Inscricao_Estadual']=str_replace(array('-','/','.','_'),"",$mT007['T007_Cliente_Inscricao_Estadual']);
+        $mT007['T007_Transportadora_Inscricao_Estadual']=str_replace(array('-','/','.','_'),"",$mT007['T007_Transportadora_Inscricao_Estadual']);
+        $mT007['T007_Cliente_Telefone']=str_replace(array('-','/','.','_', ' '),"",$mT007['T007_Cliente_Telefone']);
                 
         //-- Dados do emitente
-        $this->setNomeRazaoEmitente($mT007[T007_Empresa_Usuaria_Nome]);
-        $this->setNomeFantasiaEmitente($mT007[T007_Empresa_Usuaria_Nome]);
-        $this->setLogradouroEmitente($mT007[T007_Empresa_Usuaria_Endereco]);
-        $this->setNumeroLogradouroEmitente($mT007[T007_Empresa_Usuaria_Numero]);
+        $this->setNomeRazaoEmitente($mT007['T007_Empresa_Usuaria_Nome']);
+        $this->setNomeFantasiaEmitente($mT007['T007_Empresa_Usuaria_Nome']);
+        $this->setLogradouroEmitente($mT007['T007_Empresa_Usuaria_Endereco']);
+        $this->setNumeroLogradouroEmitente($mT007['T007_Empresa_Usuaria_Numero']);
         $this->setComplementoEmitente("");
-        $this->setBairroEmitente($mT007[T007_Empresa_Usuaria_Bairro]);
-        $this->setCodigoMunicipioEmitente($mT007[T007_Empresa_Usuaria_Codigo_Cidade_IBGE]);
-        $this->setMunicipioEmitente($mT007[T007_Empresa_Usuaria_Cidade]);
-        $this->setUFEmitente($mT007[T007_Empresa_Usuaria_Uf]);
-        $this->setCEPEmitente($mT007[T007_Empresa_Usuaria_Cep]);
-        $this->setTelefoneEmitente($mT007[T007_Empresa_Usuaria_Telefone]);
-        $this->setInscricaoEstadualEmitente($mT007[T007_Empresa_Usuaria_Inscricao_Estadual]);
+        $this->setBairroEmitente($mT007['T007_Empresa_Usuaria_Bairro']);
+        $this->setCodigoMunicipioEmitente($mT007['T007_Empresa_Usuaria_Codigo_Cidade_IBGE']);
+        $this->setMunicipioEmitente($mT007['T007_Empresa_Usuaria_Cidade']);
+        $this->setUFEmitente($mT007['T007_Empresa_Usuaria_Uf']);
+        $this->setCEPEmitente($mT007['T007_Empresa_Usuaria_Cep']);
+        $this->setTelefoneEmitente($mT007['T007_Empresa_Usuaria_Telefone']);
+        $this->setInscricaoEstadualEmitente($mT007['T007_Empresa_Usuaria_Inscricao_Estadual']);
         $this->setInscricaoEstadualSubTribEmitente("{$mT007['D053_Inscricao_Estadual_ST']}");
-        $this->setInscricaoMunicipalEmitente($mT007[T007_Inscricao_Municipal]);
-        $this->setCNAEEmitente($mT007[T007_Empresa_Usuaria_CNAE_Fiscal]);
+        $this->setInscricaoMunicipalEmitente($mT007['T007_Inscricao_Municipal']);
+        $this->setCNAEEmitente($mT007['T007_Empresa_Usuaria_CNAE_Fiscal']);
 
         //-- Dados do destinatario
         // Espacos nas extremidades alteram o tamanho usado para definir a tag CNPJ ou CPF.
-        $this->setCnpjCpfDestinatario(trim($mT007[T007_Cliente_CNPJ_CPF]));
-        $this->setNomeDestinatario($mT007[T007_Cliente_Razao]); 
+        $this->setCnpjCpfDestinatario(trim($mT007['T007_Cliente_CNPJ_CPF']));
+        $this->setNomeDestinatario($mT007['T007_Cliente_Razao']); 
         //$this->setNomeDestinatario("NF-E EMITIDA EM AMBIENTE DE HOMOLOGACAO - SEM VALOR FISCAL");
-        $this->setLogradouroDestinatario($mT007[T007_Cliente_Endereco]);
-        $this->setNumeroLogradouroDestinatario($mT007[T007_Cliente_Endereco_Numero]);
-        $this->setComplementoDestinatario($mT007[T007_Cliente_Complemento]);
-        $this->setBairroDestinatario($mT007[T007_Cliente_Bairro]);
-        $this->setCodigoMunicipioDestinatario($mT007[T007_Cliente_Codigo_Cidade_IBGE]);
-        $this->setMunicipioDestinatario($mT007[T007_Cliente_Cidade]);
-        $this->setUFDestinatario($mT007[T007_Cliente_Estado]);
-        $this->setCEPDestinatario($mT007[T007_Cliente_CEP]);
-        $this->setTelefoneDestinatario($mT007[T007_Cliente_Telefone]);
-        $this->setInscricaEstadualDestinatario($mT007[T007_Cliente_Inscricao_Estadual]);
-        $this->setInscricaSuframaDestinatario($mT007[T007_Cliente_Inscricao_Suframa]);
+        $this->setLogradouroDestinatario($mT007['T007_Cliente_Endereco']);
+        $this->setNumeroLogradouroDestinatario($mT007['T007_Cliente_Endereco_Numero']);
+        $this->setComplementoDestinatario($mT007['T007_Cliente_Complemento']);
+        $this->setBairroDestinatario($mT007['T007_Cliente_Bairro']);
+        $this->setCodigoMunicipioDestinatario($mT007['T007_Cliente_Codigo_Cidade_IBGE']);
+        $this->setMunicipioDestinatario($mT007['T007_Cliente_Cidade']);
+        $this->setUFDestinatario($mT007['T007_Cliente_Estado']);
+        $this->setCEPDestinatario($mT007['T007_Cliente_CEP']);
+        $this->setTelefoneDestinatario($mT007['T007_Cliente_Telefone']);
+        $this->setInscricaEstadualDestinatario($mT007['T007_Cliente_Inscricao_Estadual']);
+        $this->setInscricaSuframaDestinatario($mT007['T007_Cliente_Inscricao_Suframa']);
          
         //-- Dados do destinatario retira
         /*
@@ -428,26 +428,26 @@ class classeNFe extends classeNFeExt  //extends Funcoes
                 if((!empty($mD148['D148_Cnpj']) || !empty($mD148['D148_Cpf']) && (!empty($mD148['D148_Rua']) && !empty($mD148['D148_Numero']) && !empty($mD148['D148_Bairro']) && !empty($mD148['D020_Nome_Cidade'])))){
                     //-- Dados do destinatario entrega
                     //$this->setCnpjCpfEntrega($mT007[T007_Cliente_CNPJ_CPF]);
-                    $this->setLogradouroEntrega($mD148[D148_Rua]);
-                    $this->setNumeroLogradouroEntrega($mD148[D148_Numero]);
-                    $this->setComplementoEntrega($mD148[D148_Complemento]);
-                    $this->setBairroEntrega($mD148[D148_Bairro]);
-                    $this->setCodigoMunicipioEntrega($mD148[D020_Codigo_IBGE]);
-                    $this->setMunicipioEntrega($mD148[D020_Nome_Cidade]);
-                    $this->setUFEntrega($mD148[D018_UF]);
-                    $this->setNomeEntrega($mD148[D148_Nome]);
-                    $this->setCepEntrega($mD148[D148_Cep]);
-                    $this->setTelefoneEntrega($mD148[D148_DDD_Telefone].$mD148[D148_Telefone]);
-                    $this->setCnpjEntrega($mD148[D148_Cnpj]);
-                    $this->setCpfEntrega($mD148[D148_Cpf]);
-                    $this->setInscricaoEstadualEntrega($mD148[D148_Inscricao_Estadual]);
+                    $this->setLogradouroEntrega($mD148['D148_Rua']);
+                    $this->setNumeroLogradouroEntrega($mD148['D148_Numero']);
+                    $this->setComplementoEntrega($mD148['D148_Complemento']);
+                    $this->setBairroEntrega($mD148['D148_Bairro']);
+                    $this->setCodigoMunicipioEntrega($mD148['D020_Codigo_IBGE']);
+                    $this->setMunicipioEntrega($mD148['D020_Nome_Cidade']);
+                    $this->setUFEntrega($mD148['D018_UF']);
+                    $this->setNomeEntrega($mD148['D148_Nome']);
+                    $this->setCepEntrega($mD148['D148_Cep']);
+                    $this->setTelefoneEntrega($mD148['D148_DDD_Telefone'].$mD148['D148_Telefone']);
+                    $this->setCnpjEntrega($mD148['D148_Cnpj']);
+                    $this->setCpfEntrega($mD148['D148_Cpf']);
+                    $this->setInscricaoEstadualEntrega($mD148['D148_Inscricao_Estadual']);
                 }
             }
         }
 
         //-- VALIDACOES FRETE
         
-        $nFlagFrete = $mT007[T007_Flag_Frete];
+        $nFlagFrete = $mT007['T007_Flag_Frete'];
 
   	    /*if ($this->versao_nfe=='1.10')
         {
@@ -462,15 +462,15 @@ class classeNFe extends classeNFeExt  //extends Funcoes
         }*/
         
        //-- FAZ A VALIDACAO NOS DADOS DO TRANSPORTADOR CASO EXISTAM DADOS DO TRANSPORTADOR
-       $mT007[T007_Transportadora_CNPJ]=$this->validarCnpjTransportadora($mT007[T007_Transportadora_CNPJ]);
-       $mT007[T007_Nome_Transportadora]=$this->validarNomeTransportadora($mT007[T007_Nome_Transportadora]);
-       $mT007[T007_Transportadora_Inscricao_Estadual]=$this->validarInscricaoEstadualTransportadora($mT007[T007_Transportadora_Inscricao_Estadual]);
-       $mT007[T007_Transportadora_Endereco]=$this->validarEnderecoTransportadora($mT007[T007_Transportadora_Endereco]);
-       $mT007[T007_Transportadora_Cidade]=$this->validarCidadeTransportadora($mT007[T007_Transportadora_Cidade]);
-       $mT007[T007_Transportadora_Estado]=$this->validarEstadoTransportadora($mT007[T007_Transportadora_Estado]);
+       $mT007['T007_Transportadora_CNPJ']=$this->validarCnpjTransportadora($mT007['T007_Transportadora_CNPJ']);
+       $mT007['T007_Nome_Transportadora']=$this->validarNomeTransportadora($mT007['T007_Nome_Transportadora']);
+       $mT007['T007_Transportadora_Inscricao_Estadual']=$this->validarInscricaoEstadualTransportadora($mT007['T007_Transportadora_Inscricao_Estadual']);
+       $mT007['T007_Transportadora_Endereco']=$this->validarEnderecoTransportadora($mT007['T007_Transportadora_Endereco']);
+       $mT007['T007_Transportadora_Cidade']=$this->validarCidadeTransportadora($mT007['T007_Transportadora_Cidade']);
+       $mT007['T007_Transportadora_Estado']=$this->validarEstadoTransportadora($mT007['T007_Transportadora_Estado']);
 
-        $mT007[T007_Observacao_Nota_Fiscal_1]=$this->validarObsFisco($mT007[T007_Observacao_Nota_Fiscal_1]);
-        $mT007[T007_Observacao_Nota_Fiscal_2]=$this->validarObsContribuinte($mT007[T007_Observacao_Nota_Fiscal_2]);
+        $mT007['T007_Observacao_Nota_Fiscal_1']=$this->validarObsFisco($mT007['T007_Observacao_Nota_Fiscal_1']);
+        $mT007['T007_Observacao_Nota_Fiscal_2']=$this->validarObsContribuinte($mT007['T007_Observacao_Nota_Fiscal_2']);
         
         $chaveAcesso = '';
         if($mT007['T007A_Flag_Contingencia_Offline'] == 'S') {
@@ -578,7 +578,7 @@ class classeNFe extends classeNFeExt  //extends Funcoes
         
         //-- Tipo do Documento Fiscal
         //-- 0-entrada / 1-saída
-        if ($mT007[T007_Flag_Entrada_Saida]=='E')
+        if ($mT007['T007_Flag_Entrada_Saida']=='E')
         {
             $cFlag_Entrada_Saida='0';
         }
@@ -757,15 +757,15 @@ class classeNFe extends classeNFeExt  //extends Funcoes
                 $oB12a   = $oNovo->createElement("NFref");
                 $oB01->appendChild($oB12a);
                 
-                if ($mT132[T132_Tipo]=='NFe')
+                if ($mT132['T132_Tipo']=='NFe')
                 {
                     //-- Chave de acesso das NF-e referenciadas
                     //-- Utilizar esta TAG para referenciar uma Nota Fiscal Eletrônica emitida anteriormente, vinculada a NF-e atual.
-                    $oB13   = $oNovo->createElement("refNFe",$mT132[T132_Chave_Acesso]);
+                    $oB13   = $oNovo->createElement("refNFe",$mT132['T132_Chave_Acesso']);
                     $oB12a->appendChild($oB13);
                 }
                 
-                if ($mT132[T132_Tipo]=='NF')
+                if ($mT132['T132_Tipo']=='NF')
                 {
                     //-- Grupo com as informações das NF referenciadas Idem a informação da TAG anterior,
                     //-- referenciando uma Nota Fiscal modelo 1/1A normal (a NF referenciada não é uma NF-e).
@@ -774,35 +774,35 @@ class classeNFe extends classeNFeExt  //extends Funcoes
 
                     //-- Código da UF do emitente do Documento Fiscal
                     //-- Utilizar a Tabela do IBGE (Anexo IV - Tabela de UF, Município e País)
-                    $oB15   = $oNovo->createElement("cUF",$mT132[T132_UF_IBGE]);
+                    $oB15   = $oNovo->createElement("cUF",$mT132['T132_UF_IBGE']);
                     $oB14->appendChild($oB15);
 
                     //-- Ano e Mês de emissão da NF-e
                     //-- AAMM da emissão da NF
-                    $oB16   = $oNovo->createElement("AAMM",$mT132[T132_Ano_Mes]);
+                    $oB16   = $oNovo->createElement("AAMM",$mT132['T132_Ano_Mes']);
                     $oB14->appendChild($oB16);
 
                     //-- CNPJ do emitente
                     //-- Informar o CNPJ do emitente da NF
-                    $oB17   = $oNovo->createElement("CNPJ",$mT132[T132_Cnpj]);
+                    $oB17   = $oNovo->createElement("CNPJ",$mT132['T132_Cnpj']);
                     $oB14->appendChild($oB17);
 
                     //-- Modelo do Documento Fiscal
                     //-- Informar o código do modelo do Documento fiscal: 01 – modelo 01
-                    $oB18   = $oNovo->createElement("mod",$mT132[T132_Modelo]);
+                    $oB18   = $oNovo->createElement("mod",$mT132['T132_Modelo']);
                     $oB14->appendChild($oB18);
 
                     //-- Série do Documento Fiscal
                     //-- Informar a série do documento fiscal (informar zero se inexistente).
-                    $oB19   = $oNovo->createElement("serie",$mT132[T132_Serie]);
+                    $oB19   = $oNovo->createElement("serie",$mT132['T132_Serie']);
                     $oB14->appendChild($oB19);
 
                     //-- Número do Documento Fiscal - Aceita de 1 à 999999999
-                    $oB20   = $oNovo->createElement("nNF",$mT132[T132_Numero_Nota_Fiscal]);
+                    $oB20   = $oNovo->createElement("nNF",$mT132['T132_Numero_Nota_Fiscal']);
                     $oB14->appendChild($oB20);
                 }
 
-                if ($mT132[T132_Tipo]=='NF_PRODUTOR')
+                if ($mT132['T132_Tipo']=='NF_PRODUTOR')
                 {
                     //-- Grupo de informações da NF de produtor rural referenciada
                     $oB20a   = $oNovo->createElement("refNFP");
@@ -810,58 +810,58 @@ class classeNFe extends classeNFeExt  //extends Funcoes
 
                     //-- Código da UF do emitente do Documento Fiscal
                     //-- Utilizar a Tabela do IBGE (Anexo IV - Tabela de UF, Município e País)
-                    $oB20b   = $oNovo->createElement("cUF",$mT132[T132_UF_IBGE]);
+                    $oB20b   = $oNovo->createElement("cUF",$mT132['T132_UF_IBGE']);
                     $oB20a->appendChild($oB20b);
 
                     //-- Ano e Mês de emissão da NF-e
                     //-- AAMM da emissão da NF de produtor (v2.0)
-                    $oB20c   = $oNovo->createElement("AAMM",$mT132[T132_Ano_Mes]);
+                    $oB20c   = $oNovo->createElement("AAMM",$mT132['T132_Ano_Mes']);
                     $oB20a->appendChild($oB20c);
 
-                    if ($mT132[T132_Pessoa_Fisica_Juridica]=='J')
+                    if ($mT132['T132_Pessoa_Fisica_Juridica']=='J')
                     {
                         //-- CNPJ do emitente
                         //-- Informar o CNPJ do emitente da NF de produtor (v2.0)
-                        $oB20d   = $oNovo->createElement("CNPJ",$mT132[T132_Cnpj]);
+                        $oB20d   = $oNovo->createElement("CNPJ",$mT132['T132_Cnpj']);
                         $oB20a->appendChild($oB20d);
                     }
-                    elseif ($mT132[T132_Pessoa_Fisica_Juridica]=='F')
+                    elseif ($mT132['T132_Pessoa_Fisica_Juridica']=='F')
                     {
                         //-- CPF do emitente
                         //-- Informar o CPF do emitente da NF de produtor (v2.0)
-                        $oB20e   = $oNovo->createElement("CPF",$mT132[T132_Cpf]);
+                        $oB20e   = $oNovo->createElement("CPF",$mT132['T132_Cpf']);
                         $oB20a->appendChild($oB20e);
                     }
                     
                     //-- IE do emitente
                     //-- Informar a IE do emitente da NF de Produtor (v2.0)
-                    $oB20f   = $oNovo->createElement("IE",$mT132[T132_Inscricao_Estadual]);
+                    $oB20f   = $oNovo->createElement("IE",$mT132['T132_Inscricao_Estadual']);
                     $oB20a->appendChild($oB20f);
 
                     //-- Modelo do Documento Fiscal
                     //-- Informar o código 04 – NF de Produtor ou 01- para NF avulsa (v2.0)
-                    $oB20f   = $oNovo->createElement("mod",$mT132[T132_Modelo]);
+                    $oB20f   = $oNovo->createElement("mod",$mT132['T132_Modelo']);
                     $oB20a->appendChild($oB20f);
 
                     //-- Série do Documento Fiscal
                     //-- Informar a série do documento fiscal (informar zero se inexistente) (v2.0).
-                    $oB20g   = $oNovo->createElement("serie",$mT132[T132_Serie]);
+                    $oB20g   = $oNovo->createElement("serie",$mT132['T132_Serie']);
                     $oB20a->appendChild($oB20g);
 
                     //-- Número do Documento Fiscal - Aceita de 1 à 999999999
-                    $oB20h   = $oNovo->createElement("nNF",$mT132[T132_Numero_Nota_Fiscal]);
+                    $oB20h   = $oNovo->createElement("nNF",$mT132['T132_Numero_Nota_Fiscal']);
                     $oB20a->appendChild($oB20h);
                 }
                 
-                if ($mT132[T132_Tipo]=='CTe')
+                if ($mT132['T132_Tipo']=='CTe')
                 {
                     //-- Chave de acesso do CT-e referenciada
                     //-- Utilizar esta TAG para referenciar um CT-e emitido anteriormente, vinculada a NF-e atual - (v2.0).
-                    $B20i   = $oNovo->createElement("refCTe",$mT132[T132_Chave_Acesso]);
+                    $B20i   = $oNovo->createElement("refCTe",$mT132['T132_Chave_Acesso']);
                     $oB12a->appendChild($B20i);
                 }
 
-                if ($mT132[T132_Tipo]=='CUPOM')
+                if ($mT132['T132_Tipo']=='CUPOM')
                 {
 
                     //-- Informações do Cupom Fiscal referenciado
@@ -872,17 +872,17 @@ class classeNFe extends classeNFeExt  //extends Funcoes
                     //-- Preencher com "2B", quando se tratar de Cupom Fiscal emitido por máquina registradora (não ECF),
                     //-- com "2C", quando se tratar de Cupom Fiscal PDV,
                     //-- ou "2D", quando se tratar de Cupom Fiscal (emitido por ECF) (v2.0).
-                    $oB20k   = $oNovo->createElement("mod",$mT132[T132_Cupom_Modelo]);
+                    $oB20k   = $oNovo->createElement("mod",$mT132['T132_Cupom_Modelo']);
                     $B20j->appendChild($oB20k);
 
                     //-- Número de ordem seqüencial do ECF
                     //-- Informar o número de ordem seqüencial do ECF que emitiu o Cupom Fiscal vinculado à NF-e (v2.0).
-                    $oB20l   = $oNovo->createElement("nECF",$mT132[T132_Cupom_Numero_EFC]);
+                    $oB20l   = $oNovo->createElement("nECF",$mT132['T132_Cupom_Numero_EFC']);
                     $B20j->appendChild($oB20l);
                     
                     //-- Número do Contador de Ordem de Operação - COO
                     //-- Informar o Número do Contador de Ordem de Operação - COO vinculado à NF-e (v2.0).
-                    $oB20m   = $oNovo->createElement("nCOO",$mT132[T132_Cupom_Numero_COO]);
+                    $oB20m   = $oNovo->createElement("nCOO",$mT132['T132_Cupom_Numero_COO']);
                     $B20j->appendChild($oB20m);
                 }
 
@@ -1118,7 +1118,7 @@ class classeNFe extends classeNFeExt  //extends Funcoes
             //-- 1 – Simples Nacional;
             //-- 2 – Simples Nacional – excesso de sublimite de receita bruta;
             //-- 3 – Regime Normal. (v2.0).
-            $oC21 = $oNovo->createElement("CRT",$mT007[T007_Empresa_Usuaria_CRT]);
+            $oC21 = $oNovo->createElement("CRT",$mT007['T007_Empresa_Usuaria_CRT']);
       		$oC01->appendChild($oC21);
         }
 
@@ -1239,7 +1239,7 @@ class classeNFe extends classeNFeExt  //extends Funcoes
             //-- . literal “ISENTO” para destinatários
             //-- contribuintes do ICMS que são isentos de inscrição no cadastro de contribuintes do ICMS
             $indIEDest = '';
-            if (($this->D024_Flag_Pessoa_Fisica_Juridica == 'J' || $this->D024_Flag_Pessoa_Fisica_Juridica == 'F') && $mT007[T007_Flag_ACP]!=8) {
+            if (($this->D024_Flag_Pessoa_Fisica_Juridica == 'J' || $this->D024_Flag_Pessoa_Fisica_Juridica == 'F') && $mT007['T007_Flag_ACP']!=8) {
                 if (($mT007['D024_Flag_Revenda_Consumidor'] == '2' && trim($this->getInscricaEstadualDestinatario()) == '' && $servidorId == 'NF') || ($mT007['D024_Flag_Contribuinte']=='0' && $servidorId != 'NF')) {
                     // Caso seja NAO CONTRIBUINTE e a IE esteja em branco
                     $oE16a = $oNovo->createElement("indIEDest", "9");
@@ -1278,11 +1278,11 @@ class classeNFe extends classeNFeExt  //extends Funcoes
     		   $oE01->appendChild($oE18);
     		}
 
-            $mT007[D024_E_Mail] = $this->adicionarEspape($mT007[D024_E_Mail]);
-            if (!empty($mT007[D024_E_Mail]) and $this->versao_nfe!='1.10')
+            $mT007['D024_E_Mail'] = $this->adicionarEspape($mT007['D024_E_Mail']);
+            if (!empty($mT007['D024_E_Mail']) and $this->versao_nfe!='1.10')
             {
                 //-- Informar o e-mail do destinatário. O campo pode ser utilizado para informar o e-mail de recepção da NF-e indicada pelo destinatário (v2.0)
-                $mT007[D024_E_Mail] = substr($mT007[D024_E_Mail],0,60);
+                $mT007['D024_E_Mail'] = substr($mT007['D024_E_Mail'],0,60);
                 $oE19 = $oNovo->createElement("email", "$mT007[D024_E_Mail]");
                 $oE01->appendChild($oE19);
                 
@@ -1457,14 +1457,14 @@ class classeNFe extends classeNFeExt  //extends Funcoes
             }
 
             //-- Código do País
-            if(!empty($mD148[D030_Codigo_Pais]))
+            if(!empty($mD148['D030_Codigo_Pais']))
             {
                 $oG11 = $oNovo->createElement("cPais","$mD148[D030_Codigo_Pais]");
                 $oG01->appendChild($oG11);
             }
 
             //-- Nome do País
-            if(!empty($mD148[D030_Nome_Pais]))
+            if(!empty($mD148['D030_Nome_Pais']))
             {
                 $oG12 = $oNovo->createElement("xPais","$mD148[D030_Nome_Pais]");
                 $oG01->appendChild($oG12);
@@ -1479,10 +1479,10 @@ class classeNFe extends classeNFeExt  //extends Funcoes
             }
 
             //Email
-            $mD148[D148_Email] = $this->adicionarEspape($mD148[D148_Email]);
-            if (!empty($mD148[D148_Email]) and $this->versao_nfe!='1.10')
+            $mD148['D148_Email'] = $this->adicionarEspape($mD148['D148_Email']);
+            if (!empty($mD148['D148_Email']) and $this->versao_nfe!='1.10')
             {
-                $mD148[D148_Email] = substr($mD148[D148_Email],0,60);
+                $mD148['D148_Email'] = substr($mD148['D148_Email'],0,60);
                 $oG14 = $oNovo->createElement("email", "$mD148[D148_Email]");
                 $oG01->appendChild($oG14);                
             }
@@ -1888,7 +1888,7 @@ class classeNFe extends classeNFeExt  //extends Funcoes
                 $enviarCSLLXml = true;
             }
 
-            $cOrigem_Mercadoria=substr($mT008[T008_Flag_Situacao_Tributaria],0,1);
+            $cOrigem_Mercadoria=substr($mT008['T008_Flag_Situacao_Tributaria'],0,1);
 
             // $sqlT290 = mysqli_query("SELECT SUM(T290_Valor_Base_ICMS_Substituicao) AS T007_BC_ICMS_ST_Compra, SUM(T290_Valor_ICMS_Substituicao) AS T007_Valor_ICMS_ST_Compra, T290_T008_Id FROM T290 LEFT JOIN T008 ON T008_Id=T290_T008_Id WHERE T290_T008_Id='{$mT008['T008_Id']}'");
             // $mT290   = mysql_fetch_array($sqlT290);
@@ -1932,7 +1932,7 @@ class classeNFe extends classeNFeExt  //extends Funcoes
             $rtcEnviarIpi = $rtcPermiteIpi
                 && (!$rtcDebitoPagamentoAntecipado || (float) $mT008['T008_Valor_IPI'] != 0);
 
-            if ($rtcEnviarIpi && $this->versao_nfe!='1.10' and empty($mT008[T008_Situacao_Tributaria_IPI]))
+            if ($rtcEnviarIpi && $this->versao_nfe!='1.10' and empty($mT008['T008_Situacao_Tributaria_IPI']))
             {
                $this->mErrorMsg[] = "Codigo da situação tributária nao foi preenchido";
                $this->errorStatus = true;
@@ -1940,9 +1940,9 @@ class classeNFe extends classeNFeExt  //extends Funcoes
 
             $nSequencial++;
 
-            $mT008[T008_Classificacao_Fiscal]=str_replace(".","",$mT008[T008_Classificacao_Fiscal]);
-            $mT008[T008_Codigo_CFOP]=str_replace(".","",$mT008[T008_Codigo_CFOP]);
-            $mT008[T008_Descricao_Produto]=$this->adicionarEspape($mT008[T008_Descricao_Produto]);
+            $mT008['T008_Classificacao_Fiscal']=str_replace(".","",$mT008['T008_Classificacao_Fiscal']);
+            $mT008['T008_Codigo_CFOP']=str_replace(".","",$mT008['T008_Codigo_CFOP']);
+            $mT008['T008_Descricao_Produto']=$this->adicionarEspape($mT008['T008_Descricao_Produto']);
             $mT008['T008_CNPJ_Importador'] = trim($mT008['T008_CNPJ_Importador']);
             $mT008['T008_CNPJ_Importador']=str_replace(array('.','/','-'), '', $mT008['T008_CNPJ_Importador']);
 
@@ -1976,15 +1976,15 @@ class classeNFe extends classeNFeExt  //extends Funcoes
             //-- própria. Formato ”CFOP9999”
             $mT008['T008_Codigo_Produto']=$this->adicionarEspape($mT008['T008_Codigo_Produto']);
             //$mT008['T008_Codigo_Produto']=$mT008['T008_Codigo_Produto'];
-            $oI02 = $oNovo->createElement("cProd",$mT008[T008_Codigo_Produto]);
+            $oI02 = $oNovo->createElement("cProd",$mT008['T008_Codigo_Produto']);
     		$oI01->appendChild($oI02);
 
             //-- GTIN (Global Trade Item Number) do produto, antigo código EAN ou código de barras
             //-- Preencher com o código GTIN-8, GTIN-12, GTIN-13 ou GTIN-14 (antigos códigos EAN, UPC e DUN-14), não informar o conteúdo da
             //-- TAG em caso de o produto não possuir este código.
             
-            $cEAN = trim($mT008[T008_Codigo_Barras]);
-            $len = strlen(trim($mT008[T008_Codigo_Barras]));
+            $cEAN = trim($mT008['T008_Codigo_Barras']);
+            $len = strlen(trim($mT008['T008_Codigo_Barras']));
             if ($len != 8 && $len != 12 && $len != 13 && $len != 14) {
                 $cEAN = "SEM GTIN";
             }
@@ -2034,41 +2034,41 @@ class classeNFe extends classeNFeExt  //extends Funcoes
                         }
                     }
                 }
-                $mT008[T008_Descricao_Produto] = $descricaoProduto;
+                $mT008['T008_Descricao_Produto'] = $descricaoProduto;
             } else {
                 //Código mantido por compatibilidade das versões mais antigas do sistema
                 
                 //-- Incluindo código substituto junto a descrição
-                if (!empty($mT008[T008_Codigo_Substituto]))
+                if (!empty($mT008['T008_Codigo_Substituto']))
                 {
-                    $mT008[T008_Descricao_Produto].=' '.$mT008[T008_Codigo_Substituto];
+                    $mT008['T008_Descricao_Produto'].=' '.$mT008['T008_Codigo_Substituto'];
                 }
 
                 //-- Descrição do produto ou serviço
-                if (!empty($mT008[D082_Marca]) and $mT007[C020_Imprimir_Marca_NF]=='S')
+                if (!empty($mT008['D082_Marca']) and $mT007['C020_Imprimir_Marca_NF']=='S')
                 {
 // ------------------DESCOMENTAR ESSA LINHA - ELA FOI COMENTADA PARA REALIZAÇÃO DOS TESTES DA NFC-E -----------------------------------------------------------//
-                    $mT008[T008_Descricao_Produto].=' '.$mT008[D082_Marca];
+                    $mT008['T008_Descricao_Produto'].=' '.$mT008['D082_Marca'];
                 }
                 
                 //-- Incluindo código substituto junto a descrição
-                if (!empty($mT008[T008_Codigo_Barras]))
+                if (!empty($mT008['T008_Codigo_Barras']))
                 {
-                    $mT008[T008_Descricao_Produto].=' '.$mT008[T008_Codigo_Produto];
+                    $mT008['T008_Descricao_Produto'].=' '.$mT008['T008_Codigo_Produto'];
                 }
             }
 
-            $mT008[T008_Descricao_Produto]=$this->adicionarEspape($mT008[T008_Descricao_Produto]);
+            $mT008['T008_Descricao_Produto']=$this->adicionarEspape($mT008['T008_Descricao_Produto']);
             //$mT008[T008_Descricao_Produto]=$mT008[T008_Descricao_Produto];
-            $oI04 = $oNovo->createElement("xProd",$mT008[T008_Descricao_Produto]);
+            $oI04 = $oNovo->createElement("xProd",$mT008['T008_Descricao_Produto']);
     		    $oI01->appendChild($oI04);
 
             //-- Código NCM (8 posições), informar o gênero (posição do capítulo do NCM) quando a operação não for de comércio exterior (importação/ exportação)
             //-- ou o produto não seja tributado pelo IPI.
             //-- Em caso de serviço informar o código 99 (v2.0)
-            if (strlen(trim($mT008[T008_Classificacao_Fiscal]))>0)
+            if (strlen(trim($mT008['T008_Classificacao_Fiscal']))>0)
             {
-                $oI05 = $oNovo->createElement("NCM",$mT008[T008_Classificacao_Fiscal]);
+                $oI05 = $oNovo->createElement("NCM",$mT008['T008_Classificacao_Fiscal']);
                 $oI01->appendChild($oI05);
             }
 
@@ -2076,25 +2076,25 @@ class classeNFe extends classeNFeExt  //extends Funcoes
             //-- Código Especificador da Substituição Tributária – CEST, que estabelece a
             //-- sistemática de uniformização e identificação das mercadorias e bens passíveis de
             //-- sujeição aos regimes de substituição tributária e de antecipação de recolhimento do ICMS
-            $mT008[T008_Codigo_CEST] = str_replace(array('.', '-', ' '), '', $mT008[T008_Codigo_CEST]);
-            if (strlen(trim($mT008[T008_Codigo_CEST]))>0)
+            $mT008['T008_Codigo_CEST'] = str_replace(array('.', '-', ' '), '', $mT008['T008_Codigo_CEST']);
+            if (strlen(trim($mT008['T008_Codigo_CEST']))>0)
             {
-                $oI05c = $oNovo->createElement("CEST",$mT008[T008_Codigo_CEST]);
+                $oI05c = $oNovo->createElement("CEST",$mT008['T008_Codigo_CEST']);
                 $oI01->appendChild($oI05c);
             }
-            if(!empty($mT008[T008_Indicador_Escala])){
-                $oI05d = $oNovo->createElement("indEscala",$mT008[T008_Indicador_Escala]);
+            if(!empty($mT008['T008_Indicador_Escala'])){
+                $oI05d = $oNovo->createElement("indEscala",$mT008['T008_Indicador_Escala']);
                 $oI01->appendChild($oI05d);
             }
 
-            if($mT008[T008_Indicador_Escala] == 'N'){
-                $mT008[D001_CNPJ_Fabricante] = str_replace("/", "", str_replace(".", "", str_replace("-", "", $mT008[D001_CNPJ_Fabricante])));
-                $I05e = $oNovo->createElement("CNPJFab",$mT008[D001_CNPJ_Fabricante]);
+            if($mT008['T008_Indicador_Escala'] == 'N'){
+                $mT008['D001_CNPJ_Fabricante'] = str_replace("/", "", str_replace(".", "", str_replace("-", "", $mT008['D001_CNPJ_Fabricante'])));
+                $I05e = $oNovo->createElement("CNPJFab",$mT008['D001_CNPJ_Fabricante']);
                 $oI01->appendChild($I05e);   
             }
 
-            if(!empty($mT008[T008_Codigo_Beneficio_Fiscal])){
-                $oI05d = $oNovo->createElement("cBenef",$mT008[T008_Codigo_Beneficio_Fiscal]);
+            if(!empty($mT008['T008_Codigo_Beneficio_Fiscal'])){
+                $oI05d = $oNovo->createElement("cBenef",$mT008['T008_Codigo_Beneficio_Fiscal']);
                 $oI01->appendChild($oI05d);
             }
 
@@ -2118,7 +2118,7 @@ class classeNFe extends classeNFeExt  //extends Funcoes
             //Calculo da diferença de aliquotas
             //$aliquotaICMSST = $mT008[T008_ST_ICMS_Interno] - $mT008[T008_ICMS_Inter_Estadual];
             // Enviar a aliquota cheia
-            $aliquotaICMSST = $mT008[T008_ST_ICMS_Interno];
+            $aliquotaICMSST = $mT008['T008_ST_ICMS_Interno'];
             $aliquotaICMSST = ($aliquotaICMSST > 0) ? $aliquotaICMSST : 0;
 
     		 /*
@@ -2135,47 +2135,47 @@ class classeNFe extends classeNFeExt  //extends Funcoes
 
             //-- Código Fiscal de Operações e Prestações
             //-- Utilizar Tabela de CFOP
-            $oI08 = $oNovo->createElement("CFOP",$mT008[T008_Codigo_CFOP]);
+            $oI08 = $oNovo->createElement("CFOP",$mT008['T008_Codigo_CFOP']);
     		$oI01->appendChild($oI08);
 
             //-- Unidade Comercial
             //-- Informar a unidade de comercialização do produto.
-            $mT008[T008_Unidade]=$this->adicionarEspape($mT008[T008_Unidade]);
-            if (!empty($mT008[T008_Unidade]))
+            $mT008['T008_Unidade']=$this->adicionarEspape($mT008['T008_Unidade']);
+            if (!empty($mT008['T008_Unidade']))
             {
                //$mT008[T008_Unidade]=$mT008[T008_Unidade];
-               $oI09 = $oNovo->createElement("uCom",substr($mT008[T008_Unidade],0,3));
+               $oI09 = $oNovo->createElement("uCom",substr($mT008['T008_Unidade'],0,3));
                $oI01->appendChild($oI09);
             }
 
             //-- Quantidade Comercial
             //-- Informar a quantidade de comercialização do produto.
-            if($mT008[T008A_D184_Id] > 0 && $mT008[T008A_Quantidade_Comercial] > 0){
-                $mT008[T008_Quantidade] = $mT008[T008A_Quantidade_Comercial];
+            if($mT008['T008A_D184_Id'] > 0 && $mT008['T008A_Quantidade_Comercial'] > 0){
+                $mT008['T008_Quantidade'] = $mT008['T008A_Quantidade_Comercial'];
             }
-            $oI10 = $oNovo->createElement("qCom",number_format($mT008[T008_Quantidade],4,'.',''));
+            $oI10 = $oNovo->createElement("qCom",number_format($mT008['T008_Quantidade'],4,'.',''));
     		$oI01->appendChild($oI10);
 
             //-- Valor Unitário de comercialização
             //-- Informar o valor unitário de comercialização do produto, campo meramente informativo, o contribuinte pode utilizar a
             //-- precisão desejada (0-10 decimais). Para efeitos de cálculo, o valor unitário será obtido pela divisão do valor do
             //-- produto pela quantidade comercial. (v2.0)
-            if($mT008[T008A_D184_Id] > 0 && $mT008[T008A_Preco_Unitario_Comercial] > 0){
-                $mT008[T008_Valor_Preco_Sem_Desconto_Unitario] = $mT008[T008A_Preco_Unitario_Comercial];
+            if($mT008['T008A_D184_Id'] > 0 && $mT008['T008A_Preco_Unitario_Comercial'] > 0){
+                $mT008['T008_Valor_Preco_Sem_Desconto_Unitario'] = $mT008['T008A_Preco_Unitario_Comercial'];
             }
-            $oI10a = $oNovo->createElement("vUnCom",number_format($mT008[T008_Valor_Preco_Sem_Desconto_Unitario],10,'.',''));
+            $oI10a = $oNovo->createElement("vUnCom",number_format($mT008['T008_Valor_Preco_Sem_Desconto_Unitario'],10,'.',''));
     		$oI01->appendChild($oI10a);
 
             //-- Valor Total Bruto dos Produtos ou Serviços
-            $oI11 = $oNovo->createElement("vProd",number_format($mT008[T008_Valor_Total_Preco_Sem_Desconto],2,'.',''));
+            $oI11 = $oNovo->createElement("vProd",number_format($mT008['T008_Valor_Total_Preco_Sem_Desconto'],2,'.',''));
     		$oI01->appendChild($oI11);
 
             // ----------------- VOLTAR AQUI --------------------------//
             //-- GTIN (Global Trade Item Number) da unidade tributável, antigo código EAN ou código de barras
             //-- Preencher com o código GTIN-8, GTIN-12, GTIN-13 ou GTIN-14 (antigos códigos EAN, UPC e DUN-14) da unidade tributável do
             //-- produto, não informar o conteúdo da TAG em caso de o produto não possuir este código.
-            $cEANTrib = trim($mT008[T008_Codigo_Barras_Tributavel]);
-            $lenTrib = strlen(trim($mT008[T008_Codigo_Barras_Tributavel]));
+            $cEANTrib = trim($mT008['T008_Codigo_Barras_Tributavel']);
+            $lenTrib = strlen(trim($mT008['T008_Codigo_Barras_Tributavel']));
             if ($lenTrib != 8 && $lenTrib != 12 && $lenTrib != 13 && $lenTrib != 14) {
                 $cEANTrib = "SEM GTIN";
             }
@@ -2190,46 +2190,46 @@ class classeNFe extends classeNFeExt  //extends Funcoes
                                    FROM D037 
                                   WHERE D037_Id='{$mT008['T008_D037_Id_Tributavel']}'");
                 $mD037 = mysql_fetch_array($D037);    
-                $mD037[D037_Unidade]=$this->adicionarEspape($mD037[D037_Unidade]);
-                $oI13 = $oNovo->createElement("uTrib",$mD037[D037_Unidade]);
+                $mD037['D037_Unidade']=$this->adicionarEspape($mD037['D037_Unidade']);
+                $oI13 = $oNovo->createElement("uTrib",$mD037['D037_Unidade']);
                 $oI01->appendChild($oI13);
 
             } else {
                 
-                $oI13 = $oNovo->createElement("uTrib",$mT008[T008_Unidade]);
+                $oI13 = $oNovo->createElement("uTrib",$mT008['T008_Unidade']);
                 $oI01->appendChild($oI13);
             }
 
             //-- Quantidade Tributável
             //-- Informar a quantidade de tributação do produto (v2.0).
-            if(empty($mT008[T008_Quantidade_Tributavel])){
-                $mT008[T008_Quantidade_Tributavel] = $mT008[T008_Quantidade];
+            if(empty($mT008['T008_Quantidade_Tributavel'])){
+                $mT008['T008_Quantidade_Tributavel'] = $mT008['T008_Quantidade'];
             }
-            $oI14 = $oNovo->createElement("qTrib",number_format($mT008[T008_Quantidade_Tributavel],4,'.',''));
+            $oI14 = $oNovo->createElement("qTrib",number_format($mT008['T008_Quantidade_Tributavel'],4,'.',''));
     		$oI01->appendChild($oI14);
 
             //-- Valor Unitário de tributação
             //-- Informar o valor unitário de tributação do produto, campo meramente informativo, o contribuinte pode utilizar a
             //-- precisão desejada (0-10 decimais). Para efeitos de cálculo, o valor unitário será obtido pela divisão do valor do
             //-- produto pela quantidade tributável.
-            if($mT008[T008_Valor_Preco_Sem_Desconto_Unitario_Tributavel] <= 0){
-                $mT008[T008_Valor_Preco_Sem_Desconto_Unitario_Tributavel] = $mT008[T008_Valor_Preco_Sem_Desconto_Unitario];
+            if($mT008['T008_Valor_Preco_Sem_Desconto_Unitario_Tributavel'] <= 0){
+                $mT008['T008_Valor_Preco_Sem_Desconto_Unitario_Tributavel'] = $mT008['T008_Valor_Preco_Sem_Desconto_Unitario'];
             }
-            $oI14a = $oNovo->createElement("vUnTrib",number_format($mT008[T008_Valor_Preco_Sem_Desconto_Unitario_Tributavel],10,'.',''));
+            $oI14a = $oNovo->createElement("vUnTrib",number_format($mT008['T008_Valor_Preco_Sem_Desconto_Unitario_Tributavel'],10,'.',''));
     		$oI01->appendChild($oI14a);
 
 
-            if ($mT008[T008_Valor_Total_Frete]>0)
+            if ($mT008['T008_Valor_Total_Frete']>0)
             {
                 //-- Valor Total do Frete
-                $oI15 = $oNovo->createElement("vFrete",number_format($mT008[T008_Valor_Total_Frete],2,'.',''));
+                $oI15 = $oNovo->createElement("vFrete",number_format($mT008['T008_Valor_Total_Frete'],2,'.',''));
         		$oI01->appendChild($oI15);
             }
 
-            if ($mT008[T008_Valor_Total_Seguro]>0)
+            if ($mT008['T008_Valor_Total_Seguro']>0)
             {
                 //-- Valor Total do Frete
-                $oI16 = $oNovo->createElement("vSeg",number_format($mT008[T008_Valor_Total_Seguro],2,'.',''));
+                $oI16 = $oNovo->createElement("vSeg",number_format($mT008['T008_Valor_Total_Seguro'],2,'.',''));
         		$oI01->appendChild($oI16);
             }
 
@@ -2239,17 +2239,17 @@ class classeNFe extends classeNFeExt  //extends Funcoes
     		$oI01->appendChild($oI16);
             */
 
-            if ($mT008[T008_Valor_Total_Desconto]>0)
+            if ($mT008['T008_Valor_Total_Desconto']>0)
             {
                 //-- Valor do Desconto
-                $oI17 = $oNovo->createElement("vDesc",number_format($mT008[T008_Valor_Total_Desconto],2,'.',''));
+                $oI17 = $oNovo->createElement("vDesc",number_format($mT008['T008_Valor_Total_Desconto'],2,'.',''));
     		    $oI01->appendChild($oI17);
             }
 
-            if (number_format($mT008[T008_Valor_Total_Despesas_Acessorias],2,'.','')>0 and $this->versao_nfe!='1.10')
+            if (number_format($mT008['T008_Valor_Total_Despesas_Acessorias'],2,'.','')>0 and $this->versao_nfe!='1.10')
             {
                 //-- Outras despesas acessórias
-                $oI17a = $oNovo->createElement("vOutro",number_format($mT008[T008_Valor_Total_Despesas_Acessorias],2,'.',''));
+                $oI17a = $oNovo->createElement("vOutro",number_format($mT008['T008_Valor_Total_Despesas_Acessorias'],2,'.',''));
     		    $oI01->appendChild($oI17a);
             }
             
@@ -2564,8 +2564,8 @@ class classeNFe extends classeNFeExt  //extends Funcoes
             //-- TAG Lei da Transparencia (opcional)
             // Criação de campo opcional para que o contribuinte possa informar o valor aproximado correspondente a totalidade dos tributos federais, estaduais e municipais, cuja incidência influa na formação do respectivo preço de venda, atendendo o disposto na Lei citada; (Lei nº 12.741/12)
             if(isset($mT007['T007_Valor_Total_Trib_Transparencia']) && $mT007['T007_Valor_Total_Trib_Transparencia'] > 0 && $mT007['C020_Atualizacao_Lei_Transparencia']=='N') {
-                $this->vTotTrib += number_format($mT008[T008_Valor_Trib_Transparencia],2,'.','');
-                $oM02 = $oNovo->createElement("vTotTrib", number_format($mT008[T008_Valor_Trib_Transparencia],2,'.',''));
+                $this->vTotTrib += number_format($mT008['T008_Valor_Trib_Transparencia'],2,'.','');
+                $oM02 = $oNovo->createElement("vTotTrib", number_format($mT008['T008_Valor_Trib_Transparencia'],2,'.',''));
                 $oM01->appendChild($oM02);
             }
 
@@ -2575,7 +2575,7 @@ class classeNFe extends classeNFeExt  //extends Funcoes
                 $oN01 = $oNovo->createElement("ICMS");
                 $oM01->appendChild($oN01);
 
-                if ($mT008[T008_D059_Id]==1)
+                if ($mT008['T008_D059_Id']==1)
                 {
                     //-- TAG de grupo do CST = 00
                     //-- CST – 00 – Tributada integralmente
@@ -2604,31 +2604,31 @@ class classeNFe extends classeNFeExt  //extends Funcoes
                     $oN02->appendChild($oN13);
 
                     //-- Valor da BC do ICMS
-                    $oN15 = $oNovo->createElement("vBC",number_format($mT008[T008_Valor_Base_ICMS_Impresso],2,'.',''));
+                    $oN15 = $oNovo->createElement("vBC",number_format($mT008['T008_Valor_Base_ICMS_Impresso'],2,'.',''));
                     $oN02->appendChild($oN15);
 
                     //-- Alíquota do imposto
-                    $oN16 = $oNovo->createElement("pICMS",number_format($mT008[T008_Aliquota_ICMS],2,'.',''));
+                    $oN16 = $oNovo->createElement("pICMS",number_format($mT008['T008_Aliquota_ICMS'],2,'.',''));
                     $oN02->appendChild($oN16);
 
                     //-- Valor do ICMS
-                    $oN17 = $oNovo->createElement("vICMS",number_format($mT008[T008_Valor_ICMS],2,'.',''));
+                    $oN17 = $oNovo->createElement("vICMS",number_format($mT008['T008_Valor_ICMS'],2,'.',''));
                     $oN02->appendChild($oN17);
 
-                    if($mT008[T008_Valor_FCP] > 0 && ($indIEDest != '9' || $this->D024_Flag_Pessoa_Fisica_Juridica == 'I')){
+                    if($mT008['T008_Valor_FCP'] > 0 && ($indIEDest != '9' || $this->D024_Flag_Pessoa_Fisica_Juridica == 'I')){
 
                         //-- aliquota FCP 
-                        $oN17b = $oNovo->createElement("pFCP",number_format($mT008[T008_Percentual_FCP],2,'.',''));
+                        $oN17b = $oNovo->createElement("pFCP",number_format($mT008['T008_Percentual_FCP'],2,'.',''));
                         $oN02->appendChild($oN17b);
 
                         //-- aliquota FCP 
                         //$oN17c = $oNovo->createElement("vFCP",number_format($mT008[T008_Valor_FCP],2,'.',''));
-                        $oN17c = $oNovo->createElement("vFCP",number_format($mT008[T008_Valor_FCP],2,'.',''));
+                        $oN17c = $oNovo->createElement("vFCP",number_format($mT008['T008_Valor_FCP'],2,'.',''));
                         $oN02->appendChild($oN17c);
                     }
 
                 }
-                elseif($mT008[T008_D059_Id]==2)
+                elseif($mT008['T008_D059_Id']==2)
                 {
                     //-- TAG de grupo do CST = 10
                     //-- CST - 10 - Tributada e com cobrança do ICMS por substituição tributária
@@ -2656,34 +2656,34 @@ class classeNFe extends classeNFeExt  //extends Funcoes
                     $oN03->appendChild($oN13);
 
                     //-- Percentual da Redução de BC
-                    if ($mT008[T008_Percentual_Reducao_ICMS]>0){
-                        $oN14 = $oNovo->createElement("pRedBC",number_format($mT008[T008_Percentual_Reducao_ICMS],2,'.',''));
+                    if ($mT008['T008_Percentual_Reducao_ICMS']>0){
+                        $oN14 = $oNovo->createElement("pRedBC",number_format($mT008['T008_Percentual_Reducao_ICMS'],2,'.',''));
                         $oN03->appendChild($oN14);
                     }
 
                     //-- Valor da BC do ICMS
-                    $oN15 = $oNovo->createElement("vBC",number_format($mT008[T008_Valor_Base_ICMS_Impresso],2,'.',''));
+                    $oN15 = $oNovo->createElement("vBC",number_format($mT008['T008_Valor_Base_ICMS_Impresso'],2,'.',''));
                     $oN03->appendChild($oN15);
 
                     //-- Alíquota do imposto
-                    $oN16 = $oNovo->createElement("pICMS",number_format($mT008[T008_Aliquota_ICMS],2,'.',''));
+                    $oN16 = $oNovo->createElement("pICMS",number_format($mT008['T008_Aliquota_ICMS'],2,'.',''));
                     $oN03->appendChild($oN16);
 
                     //-- Valor do ICMS
-                    $oN17 = $oNovo->createElement("vICMS",number_format($mT008[T008_Valor_ICMS],2,'.',''));
+                    $oN17 = $oNovo->createElement("vICMS",number_format($mT008['T008_Valor_ICMS'],2,'.',''));
                     $oN03->appendChild($oN17);
 
-                    if($mT008[T008_Valor_FCP] > 0 && $indIEDest != '9' && $indFinal != '1'){
+                    if($mT008['T008_Valor_FCP'] > 0 && $indIEDest != '9' && $indFinal != '1'){
                         //-- Valor da Base de Cálculo do FCP
-                        $oN17a = $oNovo->createElement("vBCFCP",number_format($mT008[T008_Valor_Base_FCP],2,'.',''));
+                        $oN17a = $oNovo->createElement("vBCFCP",number_format($mT008['T008_Valor_Base_FCP'],2,'.',''));
                         $oN03->appendChild($oN17a);
 
                         //-- Percentual do Fundo de Combate à Pobreza (FCP)
-                        $oN17b = $oNovo->createElement("pFCP",number_format($mT008[T008_Percentual_FCP],2,'.',''));
+                        $oN17b = $oNovo->createElement("pFCP",number_format($mT008['T008_Percentual_FCP'],2,'.',''));
                         $oN03->appendChild($oN17b);
 
                         //-- Valor do Fundo de Combate à Pobreza (FCP)
-                        $oN17c = $oNovo->createElement("vFCP",number_format($mT008[T008_Valor_FCP],2,'.',''));
+                        $oN17c = $oNovo->createElement("vFCP",number_format($mT008['T008_Valor_FCP'],2,'.',''));
                         $oN03->appendChild($oN17c);
                     }
 
@@ -2698,21 +2698,21 @@ class classeNFe extends classeNFeExt  //extends Funcoes
                     $oN03->appendChild($oN18);
 
                     //-- Percentual da margem de valor Adicionado do ICMS ST
-                    if ($mT008[T008_ST_VA]>0)
+                    if ($mT008['T008_ST_VA']>0)
                     {
-                        $oN19 = $oNovo->createElement("pMVAST",number_format($mT008[T008_ST_VA],2,'.',''));
+                        $oN19 = $oNovo->createElement("pMVAST",number_format($mT008['T008_ST_VA'],2,'.',''));
                         $oN03->appendChild($oN19);
                     }
                     
                     //-- Percentual da Redução de BC do ICMS ST
-                    if ($mT008[T008_Percentual_Reducao_ICMS_ST]>0)
+                    if ($mT008['T008_Percentual_Reducao_ICMS_ST']>0)
                     {
-                    $oN20 = $oNovo->createElement("pRedBCST",number_format($mT008[T008_Percentual_Reducao_ICMS_ST],2,'.',''));
+                    $oN20 = $oNovo->createElement("pRedBCST",number_format($mT008['T008_Percentual_Reducao_ICMS_ST'],2,'.',''));
                     $oN03->appendChild($oN20);
                     }
 
                     //-- Valor da BC do ICMS ST
-                    $oN21 = $oNovo->createElement("vBCST",number_format($mT008[T008_Valor_Base_ICMS_Substituicao],2,'.',''));
+                    $oN21 = $oNovo->createElement("vBCST",number_format($mT008['T008_Valor_Base_ICMS_Substituicao'],2,'.',''));
                     $oN03->appendChild($oN21);
 
                     //-- Alíquota do imposto do ICMS ST
@@ -2721,25 +2721,25 @@ class classeNFe extends classeNFeExt  //extends Funcoes
                     $oN03->appendChild($oN22);
 
                     //-- Valor do ICMS ST retido
-                    $oN23 = $oNovo->createElement("vICMSST",number_format($mT008[T008_Valor_ICMS_Substituicao_Retencao],2,'.',''));
+                    $oN23 = $oNovo->createElement("vICMSST",number_format($mT008['T008_Valor_ICMS_Substituicao_Retencao'],2,'.',''));
                     $oN03->appendChild($oN23);
                 
                     //if($mT008[T008_Valor_FCP_ST] > 0 && $indIEDest != '9' && $indFinal != '1'){
-                    if($mT008[T008_Valor_FCP_ST] > 0){
+                    if($mT008['T008_Valor_FCP_ST'] > 0){
                         //-- Valor da Base de Cálculo do FCP retido por Substituição Tributária
-                        $oN23a = $oNovo->createElement("vBCFCPST",number_format($mT008[T008_Valor_Base_FCP_ST],2,'.',''));
+                        $oN23a = $oNovo->createElement("vBCFCPST",number_format($mT008['T008_Valor_Base_FCP_ST'],2,'.',''));
                         $oN03->appendChild($oN23a);
                         
                         //-- Percentual do FCP retido por Substituição Tributária
-                        $oN23b = $oNovo->createElement("pFCPST",number_format($mT008[T008_Percentual_FCP],2,'.',''));
+                        $oN23b = $oNovo->createElement("pFCPST",number_format($mT008['T008_Percentual_FCP'],2,'.',''));
                         $oN03->appendChild($oN23b);
 
                         //-- Valor do FCP retido por Substituição Tributária
-                        $oN23d = $oNovo->createElement("vFCPST",number_format($mT008[T008_Valor_FCP_ST],2,'.',''));
+                        $oN23d = $oNovo->createElement("vFCPST",number_format($mT008['T008_Valor_FCP_ST'],2,'.',''));
                         $oN03->appendChild($oN23d);
                     }
                 }
-                elseif($mT008[T008_D059_Id]==3)
+                elseif($mT008['T008_D059_Id']==3)
                 {
                     //-- TAG de grupo do CST = 20
                     //-- CST – 20 - Com redução de base de cálculo
@@ -2767,38 +2767,38 @@ class classeNFe extends classeNFeExt  //extends Funcoes
                     $oN04->appendChild($oN13);
 
                     //-- Percentual da Redução de BC
-                    $oN14 = $oNovo->createElement("pRedBC",number_format($mT008[T008_Percentual_Reducao_ICMS],2,'.',''));
+                    $oN14 = $oNovo->createElement("pRedBC",number_format($mT008['T008_Percentual_Reducao_ICMS'],2,'.',''));
                     $oN04->appendChild($oN14);
 
                     //-- Valor da BC do ICMS
-                    $oN15 = $oNovo->createElement("vBC",number_format($mT008[T008_Valor_Base_ICMS_Impresso],2,'.',''));
+                    $oN15 = $oNovo->createElement("vBC",number_format($mT008['T008_Valor_Base_ICMS_Impresso'],2,'.',''));
                     $oN04->appendChild($oN15);
 
                     //-- Alíquota do imposto
-                    $oN16 = $oNovo->createElement("pICMS",number_format($mT008[T008_Aliquota_ICMS],2,'.',''));
+                    $oN16 = $oNovo->createElement("pICMS",number_format($mT008['T008_Aliquota_ICMS'],2,'.',''));
                     $oN04->appendChild($oN16);
 
                     //-- Valor do ICMS
-                    $oN17 = $oNovo->createElement("vICMS",number_format($mT008[T008_Valor_ICMS],2,'.',''));
+                    $oN17 = $oNovo->createElement("vICMS",number_format($mT008['T008_Valor_ICMS'],2,'.',''));
                     $oN04->appendChild($oN17);
 
-                    if($mT008[T008_Valor_FCP] > 0 && $indIEDest != '9' && $indFinal != '1'){
+                    if($mT008['T008_Valor_FCP'] > 0 && $indIEDest != '9' && $indFinal != '1'){
                         //-- Valor da Base de Cálculo do FCP retido por Substituição Tributária
-                        $oN17a = $oNovo->createElement("vBCFCP",number_format($mT008[T008_Valor_Base_FCP],2,'.',''));
+                        $oN17a = $oNovo->createElement("vBCFCP",number_format($mT008['T008_Valor_Base_FCP'],2,'.',''));
                         $oN04->appendChild($oN17a);
 
                         //-- Percentual do FCP retido por Substituição Tributária
-                        $oN17b = $oNovo->createElement("pFCP",number_format($mT008[T008_Percentual_FCP],2,'.',''));
+                        $oN17b = $oNovo->createElement("pFCP",number_format($mT008['T008_Percentual_FCP'],2,'.',''));
                         $oN04->appendChild($oN17b);
 
                         //-- Valor do FCP retido por Substituição Tributária
-                        $oN17c = $oNovo->createElement("vFCP",number_format($mT008[T008_Valor_FCP],2,'.',''));
+                        $oN17c = $oNovo->createElement("vFCP",number_format($mT008['T008_Valor_FCP'],2,'.',''));
                         $oN04->appendChild($oN17c);
                     }
 
-                    if(!empty($mT008[T008_Motivo_Desoneracao_ICMS])){
+                    if(!empty($mT008['T008_Motivo_Desoneracao_ICMS'])){
                         //-- Valor desonerado
-                        $oN28a = $oNovo->createElement("vICMSDeson",$mT008[T008_Valor_ICMS_Desonerado]);
+                        $oN28a = $oNovo->createElement("vICMSDeson",$mT008['T008_Valor_ICMS_Desonerado']);
                         $oN04->appendChild($oN28a);                
 
                         //-- Motivo da desoneração
@@ -2814,7 +2814,7 @@ class classeNFe extends classeNFeExt  //extends Funcoes
                     }
                     
                 }
-                elseif($mT008[T008_D059_Id]==4)
+                elseif($mT008['T008_D059_Id']==4)
                 {
                     //-- TAG de grupo do CST = 30
                     //-- CST – 30 - Isenta ou não tributada e com cobrança do ICMS por substituição tributária
@@ -2844,21 +2844,21 @@ class classeNFe extends classeNFeExt  //extends Funcoes
                     $oN05->appendChild($oN18);
 
                     //-- Percentual da margem de valor Adicionado do ICMS ST
-                    if ($mT008[T008_ST_VA]>0)
+                    if ($mT008['T008_ST_VA']>0)
                     {
-                    $oN19 = $oNovo->createElement("pMVAST",number_format($mT008[T008_ST_VA],2,'.',''));
+                    $oN19 = $oNovo->createElement("pMVAST",number_format($mT008['T008_ST_VA'],2,'.',''));
                     $oN05->appendChild($oN19);
                     }
 
                     //-- Percentual da Redução de BC do ICMS ST
-                    if ($mT008[T008_Percentual_Reducao_ICMS_ST]>0)
+                    if ($mT008['T008_Percentual_Reducao_ICMS_ST']>0)
                     {
-                    $oN20 = $oNovo->createElement("pRedBCST",number_format($mT008[T008_Percentual_Reducao_ICMS_ST],2,'.',''));
+                    $oN20 = $oNovo->createElement("pRedBCST",number_format($mT008['T008_Percentual_Reducao_ICMS_ST'],2,'.',''));
                     $oN05->appendChild($oN20);
                     }
 
                     //-- Valor da BC do ICMS ST
-                    $oN21 = $oNovo->createElement("vBCST",number_format($mT008[T008_Valor_Base_ICMS_Substituicao],2,'.',''));
+                    $oN21 = $oNovo->createElement("vBCST",number_format($mT008['T008_Valor_Base_ICMS_Substituicao'],2,'.',''));
                     $oN05->appendChild($oN21);
 
                     //-- Alíquota do imposto do ICMS ST
@@ -2867,26 +2867,26 @@ class classeNFe extends classeNFeExt  //extends Funcoes
                     $oN05->appendChild($oN22);
 
                     //-- Valor do ICMS ST retido
-                    $oN23 = $oNovo->createElement("vICMSST",number_format($mT008[T008_Valor_ICMS_Substituicao_Retencao],2,'.',''));
+                    $oN23 = $oNovo->createElement("vICMSST",number_format($mT008['T008_Valor_ICMS_Substituicao_Retencao'],2,'.',''));
                     $oN05->appendChild($oN23);
 
-                    if($mT008[T008_Valor_FCP_ST] > 0){
+                    if($mT008['T008_Valor_FCP_ST'] > 0){
                         //-- Valor da Base de Cálculo do FCP retido por Substituição Tributária
-                        $oN23a = $oNovo->createElement("vBCFCPST",number_format($mT008[T008_Valor_Base_FCP_ST],2,'.',''));
+                        $oN23a = $oNovo->createElement("vBCFCPST",number_format($mT008['T008_Valor_Base_FCP_ST'],2,'.',''));
                         $oN05->appendChild($oN23a);
 
                         //-- Percentual do FCP retido por Substituição Tributária
-                        $oN23b = $oNovo->createElement("pFCPST",number_format($mT008[T008_Percentual_FCP],2,'.',''));
+                        $oN23b = $oNovo->createElement("pFCPST",number_format($mT008['T008_Percentual_FCP'],2,'.',''));
                         $oN05->appendChild($oN23b);
 
                         //-- Valor do FCP retido por Substituição Tributária
-                        $oN23d = $oNovo->createElement("vFCPST",number_format($mT008[T008_Valor_FCP_ST],2,'.',''));
+                        $oN23d = $oNovo->createElement("vFCPST",number_format($mT008['T008_Valor_FCP_ST'],2,'.',''));
                         $oN05->appendChild($oN23d);
                     }
 
-                    if(!empty($mT008[T008_Motivo_Desoneracao_ICMS])){
+                    if(!empty($mT008['T008_Motivo_Desoneracao_ICMS'])){
                         //-- Valor desonerado
-                        $oN27 = $oNovo->createElement("vICMSDeson",$mT008[T008_Valor_ICMS_Desonerado]);
+                        $oN27 = $oNovo->createElement("vICMSDeson",$mT008['T008_Valor_ICMS_Desonerado']);
                         $oN05->appendChild($oN27);                
 
                         //-- Motivo da desoneração
@@ -2901,7 +2901,7 @@ class classeNFe extends classeNFeExt  //extends Funcoes
                         }
                     }
                 }
-                elseif($mT008[T008_D059_Id]==5 or $mT008[T008_D059_Id]==6 or $mT008[T008_D059_Id]==7)
+                elseif($mT008['T008_D059_Id']==5 or $mT008['T008_D059_Id']==6 or $mT008['T008_D059_Id']==7)
                 {
                     //-- TAG de grupo do CST = 40, 41 ou 50
                     //-- 4 = CST – 40 - Isenta
@@ -2921,12 +2921,12 @@ class classeNFe extends classeNFeExt  //extends Funcoes
                     //-- 40 - Isenta
                     //-- 41 - Não tributada
                     //-- 50 - Suspensão
-                    $oN12 = $oNovo->createElement("CST",$mT008[D059_Codigo_ST]);
+                    $oN12 = $oNovo->createElement("CST",$mT008['D059_Codigo_ST']);
                     $oN06->appendChild($oN12);
 
-                    if(!empty($mT008[T008_Motivo_Desoneracao_ICMS])){
+                    if(!empty($mT008['T008_Motivo_Desoneracao_ICMS'])){
                         //-- Valor desonerado
-                        $oN27 = $oNovo->createElement("vICMSDeson",$mT008[T008_Valor_ICMS_Desonerado]);
+                        $oN27 = $oNovo->createElement("vICMSDeson",$mT008['T008_Valor_ICMS_Desonerado']);
                         $oN06->appendChild($oN27);                
 
                         //-- Motivo da desoneração
@@ -2941,7 +2941,7 @@ class classeNFe extends classeNFeExt  //extends Funcoes
                         }
                     }
                 }
-                elseif($mT008[T008_D059_Id]=='8')
+                elseif($mT008['T008_D059_Id']=='8')
                 {
                     //-- TAG de grupo do CST – 51 - Diferimento
                     //-- A exigência do preenchimento das informações do ICMS diferido fica à critério de cada UF.
@@ -2969,7 +2969,7 @@ class classeNFe extends classeNFeExt  //extends Funcoes
                     $oN07->appendChild($oN13);
 
                     //-- Percentual da Redução de BC
-                    $reducaoICMSDiferido = ($mT008['D006_Flag_Destaca_Reducao_ICMS_XML'] == 'N') ? 0 : $mT008[T008_Percentual_Reducao_ICMS];
+                    $reducaoICMSDiferido = ($mT008['D006_Flag_Destaca_Reducao_ICMS_XML'] == 'N') ? 0 : $mT008['T008_Percentual_Reducao_ICMS'];
                     $oN14 = $oNovo->createElement("pRedBC",number_format($reducaoICMSDiferido,2,'.',''));
                     $oN07->appendChild($oN14);
 
@@ -2984,29 +2984,29 @@ class classeNFe extends classeNFeExt  //extends Funcoes
                     /* ================================================================================ */
 
                     //-- Valor da BC do ICMS
-                    $oN15 = $oNovo->createElement("vBC",number_format($mT008[T008_Valor_Base_ICMS_Impresso],2,'.',''));
+                    $oN15 = $oNovo->createElement("vBC",number_format($mT008['T008_Valor_Base_ICMS_Impresso'],2,'.',''));
                     $oN07->appendChild($oN15);
 
                     //-- Alíquota do imposto
-                    $oN16 = $oNovo->createElement("pICMS",number_format($mT008[T008_Aliquota_ICMS],2,'.',''));
+                    $oN16 = $oNovo->createElement("pICMS",number_format($mT008['T008_Aliquota_ICMS'],2,'.',''));
                     $oN07->appendChild($oN16);
 
 
                     //if($mT008[T008_Valor_ICMS]>0){
                         //-- Valor como se não tivesse o diferimento
 
-                        $percentual_Diferimento = ($mT008[T008_Valor_Base_ICMS_Sem_Reducao] * $mT008[T008_Aliquota_ICMS] / 100);
+                        $percentual_Diferimento = ($mT008['T008_Valor_Base_ICMS_Sem_Reducao'] * $mT008['T008_Aliquota_ICMS'] / 100);
                         $N16a = $oNovo->createElement("vICMSOp",number_format($percentual_Diferimento,2,'.',''));
                         $oN07->appendChild($N16a);
                         
                         //-- No caso de diferimento total, informar o percentual de diferimento "100".
                         //$percentual_Diferimento = ($mT008[T008_Valor_ICMS] * 100) / $mT008[T008_Valor_ICMS_Oculto];
-                        $N16b = $oNovo->createElement("pDif",number_format($mT008[T008_Percentual_Reducao_ICMS],2,'.',''));
+                        $N16b = $oNovo->createElement("pDif",number_format($mT008['T008_Percentual_Reducao_ICMS'],2,'.',''));
                         $oN07->appendChild($N16b);
 
                         //-- Valor do diferimento 
                         //$valor_Diferido = $mT008[T008_Valor_ICMS_Oculto] - $mT008[T008_Valor_ICMS]; 
-                        $valor_Diferido = $percentual_Diferimento - $mT008[T008_Valor_ICMS];
+                        $valor_Diferido = $percentual_Diferimento - $mT008['T008_Valor_ICMS'];
                         if ($valor_Diferido<0){
                             $valor_Diferido = 0;
                         }
@@ -3016,25 +3016,25 @@ class classeNFe extends classeNFeExt  //extends Funcoes
                     //}
                     
                     //-- Valor do ICMS
-                    $oN17 = $oNovo->createElement("vICMS",number_format($mT008[T008_Valor_ICMS],2,'.',''));
+                    $oN17 = $oNovo->createElement("vICMS",number_format($mT008['T008_Valor_ICMS'],2,'.',''));
                     $oN07->appendChild($oN17);
 
-                    if($mT008[T008_Valor_FCP] > 0){
+                    if($mT008['T008_Valor_FCP'] > 0){
                         //-- Valor da Base de Cálculo do FCP
-                        $oN17 = $oNovo->createElement("vBCFCP",number_format($mT008[T008_Valor_Base_FCP],2,'.',''));
+                        $oN17 = $oNovo->createElement("vBCFCP",number_format($mT008['T008_Valor_Base_FCP'],2,'.',''));
                         $oN07->appendChild($oN17);
 
                         //-- Percentual do Fundo de Combate à Pobreza (FCP)
-                        $oN17 = $oNovo->createElement("pFCP",number_format($mT008[T008_Percentual_FCP],2,'.',''));
+                        $oN17 = $oNovo->createElement("pFCP",number_format($mT008['T008_Percentual_FCP'],2,'.',''));
                         $oN07->appendChild($oN17);
 
                         //-- Valor do Fundo de Combate à Pobreza (FCP)
-                        $oN17 = $oNovo->createElement("vFCP",number_format($mT008[T008_Valor_FCP],2,'.',''));
+                        $oN17 = $oNovo->createElement("vFCP",number_format($mT008['T008_Valor_FCP'],2,'.',''));
                         $oN07->appendChild($oN17);
                     }
                 
                 }
-                elseif($mT008[T008_D059_Id]==9)
+                elseif($mT008['T008_D059_Id']==9)
                 {
                     //-- CST – 60 - ICMS cobrado anteriormente por substituição
                     $oN08 = $oNovo->createElement("ICMS60");
@@ -3053,34 +3053,34 @@ class classeNFe extends classeNFeExt  //extends Funcoes
 
                     //-- Valor da BC do ICMS ST retido
                     //-- Valor da BC do ICMS ST cobrado anteriormente por ST
-                    $oN21 = $oNovo->createElement("vBCSTRet",number_format($mT008[T008_Valor_Base_ICMS_Substituicao_Retido],2,'.',''));
+                    $oN21 = $oNovo->createElement("vBCSTRet",number_format($mT008['T008_Valor_Base_ICMS_Substituicao_Retido'],2,'.',''));
                     $oN08->appendChild($oN21);
 
                     //-- Alíquota suportada pelo Consumidor Final
-                    $oN21a = $oNovo->createElement("pST",number_format($mT008[T008_Aliquota_ST_FCP],2,'.',''));
+                    $oN21a = $oNovo->createElement("pST",number_format($mT008['T008_Aliquota_ST_FCP'],2,'.',''));
                     $oN08->appendChild($oN21a);
 
                     //-- Valor do ICMS próprio do Substituto
                     //-- Valor do ICMS Próprio do Substituto cobrado em operação anterior
-                    $oN21b = $oNovo->createElement("vICMSSubstituto",number_format($mT008[T008_Valor_ICMS_Substituto],2,'.',''));
+                    $oN21b = $oNovo->createElement("vICMSSubstituto",number_format($mT008['T008_Valor_ICMS_Substituto'],2,'.',''));
                     $oN08->appendChild($oN21b);
 
                     //-- Valor do ICMS ST retido
                     //-- Valor do ICMS ST cobrado anteriormente por ST
-                    $oN23 = $oNovo->createElement("vICMSSTRet",number_format($mT008[T008_Valor_ICMS_Substituicao_Retido],2,'.',''));
+                    $oN23 = $oNovo->createElement("vICMSSTRet",number_format($mT008['T008_Valor_ICMS_Substituicao_Retido'],2,'.',''));
                     $oN08->appendChild($oN23);
 
-                    if($mT008[T008_Valor_FCP_Retido] > 0){
+                    if($mT008['T008_Valor_FCP_Retido'] > 0){
                         //-- Valor da Base de Cálculo do FCP retido anteriormente por ST
-                        $oN23a = $oNovo->createElement("vBCFCPSTRet",number_format($mT008[T008_Valor_Base_FCP_Ret],2,'.',''));
+                        $oN23a = $oNovo->createElement("vBCFCPSTRet",number_format($mT008['T008_Valor_Base_FCP_Ret'],2,'.',''));
                         $oN08->appendChild($oN23a);
 
                         //-- Percentual do FCP retido anteriormente por Substituição Tributária
-                        $oN23b = $oNovo->createElement("pFCPSTRet",number_format($mT008[T008_Percentual_FCP],2,'.',''));
+                        $oN23b = $oNovo->createElement("pFCPSTRet",number_format($mT008['T008_Percentual_FCP'],2,'.',''));
                         $oN08->appendChild($oN23b);
 
                         //-- Valor do FCP retido por Substituição Tributária
-                        $oN23d = $oNovo->createElement("vFCPSTRet",number_format($mT008[T008_Valor_FCP_Retido],2,'.',''));
+                        $oN23d = $oNovo->createElement("vFCPSTRet",number_format($mT008['T008_Valor_FCP_Retido'],2,'.',''));
                         $oN08->appendChild($oN23d);
                     }
 
@@ -3103,7 +3103,7 @@ class classeNFe extends classeNFeExt  //extends Funcoes
                     //     $oN08->appendChild($oN17);
                     // }
                 }
-                elseif($mT008[T008_D059_Id]==10)
+                elseif($mT008['T008_D059_Id']==10)
                 {
                     //-- TAG de grupo do CST = 70
                     //-- CST - 70 - Com redução de base de cálculo e cobrança do ICMS por substituição tributária
@@ -3131,7 +3131,7 @@ class classeNFe extends classeNFeExt  //extends Funcoes
                     $oN09->appendChild($oN13);
 
                     //-- Percentual da Redução de BC
-                    $oN14 = $oNovo->createElement("pRedBC",number_format($mT008[T008_Percentual_Reducao_ICMS],2,'.',''));
+                    $oN14 = $oNovo->createElement("pRedBC",number_format($mT008['T008_Percentual_Reducao_ICMS'],2,'.',''));
                     $oN09->appendChild($oN14);
 
                     // -- Valores não conhecidos, portanto comentados
@@ -3140,28 +3140,28 @@ class classeNFe extends classeNFeExt  //extends Funcoes
                     // $mT008[T008_Valor_Base_ICMS_Impresso] = $T008_Valor_Base_ICMS_Impresso[0] . $decimaisBaseICMS;
                     
                     //-- Valor da BC do ICMS
-                    $oN15 = $oNovo->createElement("vBC",number_format($mT008[T008_Valor_Base_ICMS_Impresso],2,'.',''));
+                    $oN15 = $oNovo->createElement("vBC",number_format($mT008['T008_Valor_Base_ICMS_Impresso'],2,'.',''));
                     $oN09->appendChild($oN15);
 
                     //-- Alíquota do imposto
-                    $oN16 = $oNovo->createElement("pICMS",number_format($mT008[T008_Aliquota_ICMS],2,'.',''));
+                    $oN16 = $oNovo->createElement("pICMS",number_format($mT008['T008_Aliquota_ICMS'],2,'.',''));
                     $oN09->appendChild($oN16);
 
                     //-- Valor do ICMS
-                    $oN17 = $oNovo->createElement("vICMS",number_format($mT008[T008_Valor_ICMS],2,'.',''));
+                    $oN17 = $oNovo->createElement("vICMS",number_format($mT008['T008_Valor_ICMS'],2,'.',''));
                     $oN09->appendChild($oN17);
 
-                    if($mT008[T008_Valor_FCP] > 0){
+                    if($mT008['T008_Valor_FCP'] > 0){
                         //-- Valor da Base de Cálculo do FCP
-                        $oN17a = $oNovo->createElement("vBCFCP",number_format($mT008[T008_Valor_Base_FCP],2,'.',''));
+                        $oN17a = $oNovo->createElement("vBCFCP",number_format($mT008['T008_Valor_Base_FCP'],2,'.',''));
                         $oN09->appendChild($oN17a);
 
                         //-- Percentual do Fundo de Combate à Pobreza (FCP)
-                        $oN17b = $oNovo->createElement("pFCP",number_format($mT008[T008_Percentual_FCP],2,'.',''));
+                        $oN17b = $oNovo->createElement("pFCP",number_format($mT008['T008_Percentual_FCP'],2,'.',''));
                         $oN09->appendChild($oN17b);
 
                         //-- Valor do Fundo de Combate à Pobreza (FCP)
-                        $oN17c = $oNovo->createElement("vFCP",number_format($mT008[T008_Valor_FCP],2,'.',''));
+                        $oN17c = $oNovo->createElement("vFCP",number_format($mT008['T008_Valor_FCP'],2,'.',''));
                         $oN09->appendChild($oN17c);           
                     }
                     //-- Modalidade de determinação da BC do ICMS ST
@@ -3175,21 +3175,21 @@ class classeNFe extends classeNFeExt  //extends Funcoes
                     $oN09->appendChild($oN18);
 
                     //-- Percentual da margem de valor Adicionado do ICMS ST
-                    if ($mT008[T008_ST_VA]>0)
+                    if ($mT008['T008_ST_VA']>0)
                     {
-                    $oN19 = $oNovo->createElement("pMVAST",number_format($mT008[T008_ST_VA],2,'.',''));
+                    $oN19 = $oNovo->createElement("pMVAST",number_format($mT008['T008_ST_VA'],2,'.',''));
                     $oN09->appendChild($oN19);
                     }
 
                     //-- Percentual da Redução de BC do ICMS ST
-                    if ($mT008[T008_Percentual_Reducao_ICMS_ST]>0)
+                    if ($mT008['T008_Percentual_Reducao_ICMS_ST']>0)
                     {
-                    $oN20 = $oNovo->createElement("pRedBCST",number_format($mT008[T008_Percentual_Reducao_ICMS_ST],2,'.',''));
+                    $oN20 = $oNovo->createElement("pRedBCST",number_format($mT008['T008_Percentual_Reducao_ICMS_ST'],2,'.',''));
                     $oN09->appendChild($oN20);
                     }
 
                     //-- Valor da BC do ICMS ST
-                    $oN21 = $oNovo->createElement("vBCST",number_format($mT008[T008_Valor_Base_ICMS_Substituicao],2,'.',''));
+                    $oN21 = $oNovo->createElement("vBCST",number_format($mT008['T008_Valor_Base_ICMS_Substituicao'],2,'.',''));
                     $oN09->appendChild($oN21);
 
                     //-- Alíquota do imposto do ICMS ST
@@ -3198,28 +3198,28 @@ class classeNFe extends classeNFeExt  //extends Funcoes
                     $oN09->appendChild($oN22);
 
                     //-- Valor do ICMS ST
-                    $oN23 = $oNovo->createElement("vICMSST",number_format($mT008[T008_Valor_ICMS_Substituicao_Retencao],2,'.',''));
+                    $oN23 = $oNovo->createElement("vICMSST",number_format($mT008['T008_Valor_ICMS_Substituicao_Retencao'],2,'.',''));
                     $oN09->appendChild($oN23);
 
-                    if($mT008[T008_Valor_FCP_ST] > 0){
+                    if($mT008['T008_Valor_FCP_ST'] > 0){
                         //-- Valor da Base de Cálculo do FCP retido por Substituição Tributária
-                        $oN23a = $oNovo->createElement("vBCFCPST",number_format($mT008[T008_Valor_Base_FCP_ST],2,'.',''));
+                        $oN23a = $oNovo->createElement("vBCFCPST",number_format($mT008['T008_Valor_Base_FCP_ST'],2,'.',''));
                         $oN09->appendChild($oN23a);
 
                         //-- Percentual do FCP retido por Substituição Tributária
-                        $oN23b = $oNovo->createElement("pFCPST",number_format($mT008[T008_Percentual_FCP],2,'.',''));
+                        $oN23b = $oNovo->createElement("pFCPST",number_format($mT008['T008_Percentual_FCP'],2,'.',''));
                         $oN09->appendChild($oN23b);
 
                         //-- Valor do FCP retido por Substituição Tributária
-                        $oN23d = $oNovo->createElement("vFCPST",number_format($mT008[T008_Valor_FCP_ST],2,'.',''));
+                        $oN23d = $oNovo->createElement("vFCPST",number_format($mT008['T008_Valor_FCP_ST'],2,'.',''));
                         $oN09->appendChild($oN23d);
                     }
 
 
 
-                    if(!empty($mT008[T008_Motivo_Desoneracao_ICMS])){
+                    if(!empty($mT008['T008_Motivo_Desoneracao_ICMS'])){
                         //-- Valor desonerado
-                        $oN27 = $oNovo->createElement("vICMSDeson",$mT008[T008_Valor_ICMS_Desonerado]);
+                        $oN27 = $oNovo->createElement("vICMSDeson",$mT008['T008_Valor_ICMS_Desonerado']);
                         $oN09->appendChild($oN27);                
 
                         //-- Motivo da desoneração
@@ -3234,7 +3234,7 @@ class classeNFe extends classeNFeExt  //extends Funcoes
                         }
                     }
                 }
-                elseif($mT008[T008_D059_Id]==11)
+                elseif($mT008['T008_D059_Id']==11)
                 {
                     //-- TAG de grupo do CST = 90
                     //-- CST - 90 – Outros
@@ -3261,39 +3261,39 @@ class classeNFe extends classeNFeExt  //extends Funcoes
                     $oN10->appendChild($oN13);
 
                     //-- Valor da BC do ICMS
-                    $oN15 = $oNovo->createElement("vBC",number_format($mT008[T008_Valor_Base_ICMS_Impresso],2,'.',''));
+                    $oN15 = $oNovo->createElement("vBC",number_format($mT008['T008_Valor_Base_ICMS_Impresso'],2,'.',''));
                     $oN10->appendChild($oN15);
 
-                    if ($mT008[T008_Percentual_Reducao_ICMS]>0)
+                    if ($mT008['T008_Percentual_Reducao_ICMS']>0)
                     {
                         //-- Valor da Reducao BC do ICMS
-                        $oN14 = $oNovo->createElement("pRedBC",number_format($mT008[T008_Percentual_Reducao_ICMS],2,'.',''));
+                        $oN14 = $oNovo->createElement("pRedBC",number_format($mT008['T008_Percentual_Reducao_ICMS'],2,'.',''));
                         $oN10->appendChild($oN14);
                     }
                     
                     //-- Percentual do ICMS
-                    $oN16 = $oNovo->createElement("pICMS",number_format($mT008[T008_Aliquota_ICMS],2,'.',''));
+                    $oN16 = $oNovo->createElement("pICMS",number_format($mT008['T008_Aliquota_ICMS'],2,'.',''));
                     $oN10->appendChild($oN16);
                     
                     //-- Valor do ICMS
-                    $oN17 = $oNovo->createElement("vICMS",number_format($mT008[T008_Valor_ICMS],2,'.',''));
+                    $oN17 = $oNovo->createElement("vICMS",number_format($mT008['T008_Valor_ICMS'],2,'.',''));
                     $oN10->appendChild($oN17);
                     
-                    if($mT008[T008_Valor_FCP] > 0){
+                    if($mT008['T008_Valor_FCP'] > 0){
                         //-- Valor da Base de Cálculo do FCP
-                        $oN17a = $oNovo->createElement("vBCFCP",number_format($mT008[T008_Valor_Base_FCP],2,'.',''));
+                        $oN17a = $oNovo->createElement("vBCFCP",number_format($mT008['T008_Valor_Base_FCP'],2,'.',''));
                         $oN10->appendChild($oN17a);
 
                         //-- Percentual do Fundo de Combate à Pobreza (FCP)
-                        $oN17b = $oNovo->createElement("pFCP",number_format($mT008[T008_Percentual_FCP],2,'.',''));
+                        $oN17b = $oNovo->createElement("pFCP",number_format($mT008['T008_Percentual_FCP'],2,'.',''));
                         $oN10->appendChild($oN17b);
 
                         //-- Valor do Fundo de Combate à Pobreza (FCP)
-                        $oN17c = $oNovo->createElement("vFCP",number_format($mT008[T008_Valor_FCP],2,'.',''));
+                        $oN17c = $oNovo->createElement("vFCP",number_format($mT008['T008_Valor_FCP'],2,'.',''));
                         $oN10->appendChild($oN17c);
                     }
 
-                    if ($mT008[T008_Valor_ICMS_Substituicao_Retencao]>0 or $mT008[T008_Valor_Base_ICMS_Substituicao]>0)
+                    if ($mT008['T008_Valor_ICMS_Substituicao_Retencao']>0 or $mT008['T008_Valor_Base_ICMS_Substituicao']>0)
                     {
                         //-- Modalidade de determinação da BC do ICMS ST
                         //-- 0 – Preço tabelado ou máximo sugerido;
@@ -3305,25 +3305,25 @@ class classeNFe extends classeNFeExt  //extends Funcoes
                         $oN18 = $oNovo->createElement("modBCST","{$mT008['T008_Modalidade_ICMS_Substituicao']}");
                         $oN10->appendChild($oN18);
 
-                        if ($mT008[T008_ST_VA]>0)
+                        if ($mT008['T008_ST_VA']>0)
                         {
                         //-- Percentual da margem de valor Adicionado do ICMS ST
-                        $oN19 = $oNovo->createElement("pMVAST",number_format($mT008[T008_ST_VA],2,'.',''));
+                        $oN19 = $oNovo->createElement("pMVAST",number_format($mT008['T008_ST_VA'],2,'.',''));
                         $oN10->appendChild($oN19);
                         }
 
                         //-- Percentual da Redução de BC do ICMS ST
-                        if ($mT008[T008_Percentual_Reducao_ICMS_ST]>0)
+                        if ($mT008['T008_Percentual_Reducao_ICMS_ST']>0)
                         {
-                        $oN20 = $oNovo->createElement("pRedBCST",number_format($mT008[T008_Percentual_Reducao_ICMS_ST],2,'.',''));
+                        $oN20 = $oNovo->createElement("pRedBCST",number_format($mT008['T008_Percentual_Reducao_ICMS_ST'],2,'.',''));
                         $oN10->appendChild($oN20);
                         }
 
                         //-- Valor da BC do ICMS ST
-                        $oN21 = $oNovo->createElement("vBCST",number_format($mT008[T008_Valor_Base_ICMS_Substituicao],2,'.',''));
+                        $oN21 = $oNovo->createElement("vBCST",number_format($mT008['T008_Valor_Base_ICMS_Substituicao'],2,'.',''));
                         $oN10->appendChild($oN21);
 
-                        if ($mT008[T008_ICMS_Inter_Estadual]>0)
+                        if ($mT008['T008_ICMS_Inter_Estadual']>0)
                         {
                             //-- Alíquota do imposto do ICMS ST
                             //$oN22 = $oNovo->createElement("pICMSST",number_format($mT008[T008_ICMS_Inter_Estadual],2,'.',''));
@@ -3332,26 +3332,26 @@ class classeNFe extends classeNFeExt  //extends Funcoes
                         }
 
                         //-- Valor do ICMS ST retido
-                        $oN23 = $oNovo->createElement("vICMSST",number_format($mT008[T008_Valor_ICMS_Substituicao_Retencao],2,'.',''));
+                        $oN23 = $oNovo->createElement("vICMSST",number_format($mT008['T008_Valor_ICMS_Substituicao_Retencao'],2,'.',''));
                         $oN10->appendChild($oN23);
 
-                        if($mT008[T008_Valor_FCP_ST] > 0){
+                        if($mT008['T008_Valor_FCP_ST'] > 0){
                             //-- Valor da Base de Cálculo do FCP retido por Substituição Tributária
-                            $oN23a = $oNovo->createElement("vBCFCPST",number_format($mT008[T008_Valor_Base_FCP_ST],2,'.',''));
+                            $oN23a = $oNovo->createElement("vBCFCPST",number_format($mT008['T008_Valor_Base_FCP_ST'],2,'.',''));
                             $oN10->appendChild($oN23a);
 
                             //-- Percentual do FCP retido por Substituição Tributária
-                            $oN23b = $oNovo->createElement("pFCPST",number_format($mT008[T008_Percentual_FCP],2,'.',''));
+                            $oN23b = $oNovo->createElement("pFCPST",number_format($mT008['T008_Percentual_FCP'],2,'.',''));
                             $oN10->appendChild($oN23b);
 
                             //-- Valor do FCP retido por Substituição Tributária
-                            $oN23d = $oNovo->createElement("vFCPST",number_format($mT008[T008_Valor_FCP_ST],2,'.',''));
+                            $oN23d = $oNovo->createElement("vFCPST",number_format($mT008['T008_Valor_FCP_ST'],2,'.',''));
                             $oN10->appendChild($oN23d);
                         }
 
-                        if(!empty($mT008[T008_Motivo_Desoneracao_ICMS])){
+                        if(!empty($mT008['T008_Motivo_Desoneracao_ICMS'])){
                             //-- Valor desonerado
-                            $oN27 = $oNovo->createElement("vICMSDeson",$mT008[T008_Valor_ICMS_Desonerado]);
+                            $oN27 = $oNovo->createElement("vICMSDeson",$mT008['T008_Valor_ICMS_Desonerado']);
                             $oN10->appendChild($oN27);                
 
                             //-- Motivo da desoneração
@@ -3367,7 +3367,7 @@ class classeNFe extends classeNFeExt  //extends Funcoes
                         }
                     }
                 }
-                elseif($mT008[T008_D059_Id]==12 or $mT008[T008_D059_Id]==14)
+                elseif($mT008['T008_D059_Id']==12 or $mT008['T008_D059_Id']==14)
                 {
                     //-- 12 - 10 TRIBUTADA E COM COBRANÇA DE ICMS POR SUBSTITUIÇÃO TRIBUTÁRIA (COM PARTILHA DO ICMS ENTRE A UF DE ORIGEM E UF DE DESTINO DEFINIDA NA LEGISLAÇÃO)
                     //-- 14 - 90 OUTRAS (COM PARTILHA DO ICMS ENTRE A UF DE ORIGEM E A UF DE DESTINO OU A UF DEFINIDA NA LEGISLAÇÃO)
@@ -3401,22 +3401,22 @@ class classeNFe extends classeNFeExt  //extends Funcoes
                     $oN10a->appendChild($oN13);
 
                     //-- Valor da BC do ICMS
-                    $oN15 = $oNovo->createElement("vBC",number_format($mT008[T008_Valor_Base_ICMS_Impresso],2,'.',''));
+                    $oN15 = $oNovo->createElement("vBC",number_format($mT008['T008_Valor_Base_ICMS_Impresso'],2,'.',''));
                     $oN10a->appendChild($oN15);
 
-                    if ($mT008[T008_Percentual_Reducao_ICMS]>0)
+                    if ($mT008['T008_Percentual_Reducao_ICMS']>0)
                     {
                         //-- Percentual da Redução de BC
-                        $oN14 = $oNovo->createElement("pRedBC",number_format($mT008[T008_Percentual_Reducao_ICMS],2,'.',''));
+                        $oN14 = $oNovo->createElement("pRedBC",number_format($mT008['T008_Percentual_Reducao_ICMS'],2,'.',''));
                         $oN10a->appendChild($oN14);
                     }
 
                     //-- Alíquota do imposto
-                    $oN16 = $oNovo->createElement("pICMS",number_format($mT008[T008_Aliquota_ICMS],2,'.',''));
+                    $oN16 = $oNovo->createElement("pICMS",number_format($mT008['T008_Aliquota_ICMS'],2,'.',''));
                     $oN10a->appendChild($oN16);
 
                     //-- Valor do ICMS
-                    $oN17 = $oNovo->createElement("vICMS",number_format($mT008[T008_Valor_ICMS],2,'.',''));
+                    $oN17 = $oNovo->createElement("vICMS",number_format($mT008['T008_Valor_ICMS'],2,'.',''));
                     $oN10a->appendChild($oN17);
 
                     //-- Modalidade de determinação da BC do ICMS ST
@@ -3430,21 +3430,21 @@ class classeNFe extends classeNFeExt  //extends Funcoes
                     $oN10a->appendChild($oN18);
 
                     //-- Percentual da margem de valor Adicionado do ICMS ST
-                    if ($mT008[T008_ST_VA]>0)
+                    if ($mT008['T008_ST_VA']>0)
                     {
-                    $oN19 = $oNovo->createElement("pMVAST",number_format($mT008[T008_ST_VA],2,'.',''));
+                    $oN19 = $oNovo->createElement("pMVAST",number_format($mT008['T008_ST_VA'],2,'.',''));
                     $oN10a->appendChild($oN19);
                     }
 
                     //-- Percentual da Redução de BC do ICMS ST
-                    if ($mT008[T008_Percentual_Reducao_ICMS_ST]>0)
+                    if ($mT008['T008_Percentual_Reducao_ICMS_ST']>0)
                     {
-                    $oN20 = $oNovo->createElement("pRedBCST",number_format($mT008[T008_Percentual_Reducao_ICMS_ST],2,'.',''));
+                    $oN20 = $oNovo->createElement("pRedBCST",number_format($mT008['T008_Percentual_Reducao_ICMS_ST'],2,'.',''));
                     $oN10a->appendChild($oN20);
                     }
 
                     //-- Valor da BC do ICMS ST
-                    $oN21 = $oNovo->createElement("vBCST",number_format($mT008[T008_Valor_Base_ICMS_Substituicao],2,'.',''));
+                    $oN21 = $oNovo->createElement("vBCST",number_format($mT008['T008_Valor_Base_ICMS_Substituicao'],2,'.',''));
                     $oN10a->appendChild($oN21);
 
                     //-- Alíquota do imposto do ICMS ST
@@ -3453,21 +3453,21 @@ class classeNFe extends classeNFeExt  //extends Funcoes
                     $oN10a->appendChild($oN22);
 
                     //-- Valor do ICMS ST
-                    $oN23 = $oNovo->createElement("vICMSST",number_format($mT008[T008_Valor_ICMS_Substituicao_Retencao],2,'.',''));
+                    $oN23 = $oNovo->createElement("vICMSST",number_format($mT008['T008_Valor_ICMS_Substituicao_Retencao'],2,'.',''));
                     $oN10a->appendChild($oN23);
 
                     //-- Percentual da BC operação própria
                     //-- Percentual para determinação do valor da Base de Cálculo da operação própria.
-                    $oN25 = $oNovo->createElement("pBCOp",number_format($mT008[T008_Percentual_Base_Operacao_Propria],2,'.',''));
+                    $oN25 = $oNovo->createElement("pBCOp",number_format($mT008['T008_Percentual_Base_Operacao_Propria'],2,'.',''));
                     $oN10a->appendChild($oN25);
                     
                     //-- UF para qual é devido o ICMS ST
                     //-- Sigla da UF para qual é devido o ICMS ST da operação. (v2.0)
-                    $oN24 = $oNovo->createElement("UFST",$mT008[T008_UF_ICMS_Substituicao_Devido]);
+                    $oN24 = $oNovo->createElement("UFST",$mT008['T008_UF_ICMS_Substituicao_Devido']);
                     $oN10a->appendChild($oN24);
 
                 }
-                elseif($mT008[T008_D059_Id]==13)
+                elseif($mT008['T008_D059_Id']==13)
                 {
                     //-- 13 - 41 NÃO TRIBUTADA (ICMSST DEVIDO PARA UF DE DESTINO, NAS OPERAÇÕES INTERESTADUAIS DE PRODUTOS QUE TIVERAM RETENÇÃO ANTECIPADA DE ICMS POR ST NA UF DO REMETENTE)
                     
@@ -3493,41 +3493,41 @@ class classeNFe extends classeNFeExt  //extends Funcoes
 
                     //-- Valor do BC do ICMS ST retido na UF remetente
                     //-- Informar o valor da BC do ICMS ST retido na UF remetente (v2.0)
-                    $oN26 = $oNovo->createElement("vBCSTRet",number_format($mT008[T008_Valor_Base_ICMS_Substituicao_Retido],2,'.',''));
+                    $oN26 = $oNovo->createElement("vBCSTRet",number_format($mT008['T008_Valor_Base_ICMS_Substituicao_Retido'],2,'.',''));
                     $oN10b->appendChild($oN26);
 
                     //-- Valor do ICMS ST retido na UF remetente
                     //-- Informar o valor do ICMS ST retido na UF remetente (iv2.0)
-                    $oN27 = $oNovo->createElement("vICMSSTRet",number_format($mT008[T008_Valor_ICMS_Substituicao_Retido],2,'.',''));
+                    $oN27 = $oNovo->createElement("vICMSSTRet",number_format($mT008['T008_Valor_ICMS_Substituicao_Retido'],2,'.',''));
                     $oN10b->appendChild($oN27);
 
-                    if($mT008[T008_Valor_FCP_Retido] > 0){
+                    if($mT008['T008_Valor_FCP_Retido'] > 0){
                         //-- Valor da Base de Cálculo do FCP retido anteriormente
-                        $oN27a = $oNovo->createElement("vBCFCPSTRet",number_format($mT008[T008_Valor_Base_FCP_Ret],2,'.',''));
+                        $oN27a = $oNovo->createElement("vBCFCPSTRet",number_format($mT008['T008_Valor_Base_FCP_Ret'],2,'.',''));
                         $oN10b->appendChild($oN27a);
 
                         //-- Percentual do FCP retido anteriormente por Substituição Tributária
-                        $oN27b = $oNovo->createElement("pFCPSTRet",number_format($mT008[T008_Percentual_FCP],2,'.',''));
+                        $oN27b = $oNovo->createElement("pFCPSTRet",number_format($mT008['T008_Percentual_FCP'],2,'.',''));
                         $oN10b->appendChild($oN27b);
 
                         //-- Valor do FCP retido anteriormente por Substituição Tributária
-                        $oN27d = $oNovo->createElement("vFCPSTRet",number_format($mT008[T008_Valor_FCP_Retido],2,'.',''));
+                        $oN27d = $oNovo->createElement("vFCPSTRet",number_format($mT008['T008_Valor_FCP_Retido'],2,'.',''));
                         $oN10b->appendChild($oN27d);
 
                     }
 
                     //-- Valor da BC do ICMS ST da UF destino
                     //-- Informar o valor da BC do ICMS ST da UF destino (v2.0)
-                    $oN31 = $oNovo->createElement("vBCSTDest",number_format($mT008[T008_Valor_Base_ICMS_Substituicao_Destino],2,'.',''));
+                    $oN31 = $oNovo->createElement("vBCSTDest",number_format($mT008['T008_Valor_Base_ICMS_Substituicao_Destino'],2,'.',''));
                     $oN10b->appendChild($oN31);
 
                     //-- Valor do ICMS ST da UF destino
                     //-- Informar o valor da BC do ICMS ST da UF destino (v2.0)
-                    $oN32 = $oNovo->createElement("vICMSSTDest",number_format($mT008[T008_Valor_ICMS_Substituicao_Destino],2,'.',''));
+                    $oN32 = $oNovo->createElement("vICMSSTDest",number_format($mT008['T008_Valor_ICMS_Substituicao_Destino'],2,'.',''));
                     $oN10b->appendChild($oN32);
                     
                 }
-                elseif($mT008[T008_D059_Id]==15)
+                elseif($mT008['T008_D059_Id']==15)
                 {
                     //-- 15 - 101 Tributada pelo Simples Nacional com permissão de crédito
                     
@@ -3549,15 +3549,15 @@ class classeNFe extends classeNFeExt  //extends Funcoes
                     $oN10c->appendChild($oN12a);
                     
                     //-- Alíquota aplicável de cálculo do crédito (Simples Nacional).
-                    $oN29 = $oNovo->createElement("pCredSN",number_format($mT008[T008_Aliquota_ICMS_Credito],2,'.',''));
+                    $oN29 = $oNovo->createElement("pCredSN",number_format($mT008['T008_Aliquota_ICMS_Credito'],2,'.',''));
                     $oN10c->appendChild($oN29);
 
                     //-- Valor crédito do ICMS que pode ser aproveitado nos termos do art. 23 da LC 123 (Simples Nacional)
-                    $oN30 = $oNovo->createElement("vCredICMSSN",number_format($mT008[T008_Valor_ICMS_Credito],2,'.',''));
+                    $oN30 = $oNovo->createElement("vCredICMSSN",number_format($mT008['T008_Valor_ICMS_Credito'],2,'.',''));
                     $oN10c->appendChild($oN30);
 
                 }
-                elseif($mT008[T008_D059_Id]==16 or $mT008[T008_D059_Id]==17 or $mT008[T008_D059_Id]==21 or $mT008[T008_D059_Id]==22)
+                elseif($mT008['T008_D059_Id']==16 or $mT008['T008_D059_Id']==17 or $mT008['T008_D059_Id']==21 or $mT008['T008_D059_Id']==22)
                 {
                     //-- 16 - 102 Tributada pelo Simples Nacional sem permissão de crédito
                     //-- 17 - 103 Isenção do ICMS no Simples Nacional para faixa de receita bruta
@@ -3581,11 +3581,11 @@ class classeNFe extends classeNFeExt  //extends Funcoes
                     //-- 103 – Isenção do ICMS no Simples Nacional para faixa de receita bruta.
                     //-- 300 – Imune.
                     //-- 400 – Não tributada pelo Simples Nacional (v.2.0) (v.2.0)
-                    $oN12a = $oNovo->createElement("CSOSN",$mT008[D059_Codigo_ST]);
+                    $oN12a = $oNovo->createElement("CSOSN",$mT008['D059_Codigo_ST']);
                     $oN10d->appendChild($oN12a);
 
                 }
-                elseif($mT008[T008_D059_Id]==18)
+                elseif($mT008['T008_D059_Id']==18)
                 {
                     //-- 18 - 201 Tributada pelo Simples Nacional com permissão de crédito e com cobrança do ICMS por Substituição Tributária
 
@@ -3617,21 +3617,21 @@ class classeNFe extends classeNFeExt  //extends Funcoes
                     $oN10e->appendChild($oN18);
 
                     //-- Percentual da margem de valor Adicionado do ICMS ST
-                    if ($mT008[T008_ST_VA]>0)
+                    if ($mT008['T008_ST_VA']>0)
                     {
-                    $oN19 = $oNovo->createElement("pMVAST",number_format($mT008[T008_ST_VA],2,'.',''));
+                    $oN19 = $oNovo->createElement("pMVAST",number_format($mT008['T008_ST_VA'],2,'.',''));
                     $oN10e->appendChild($oN19);
                     }
 
                     //-- Percentual da Redução de BC do ICMS ST
-                    if ($mT008[T008_Percentual_Reducao_ICMS_ST]>0)
+                    if ($mT008['T008_Percentual_Reducao_ICMS_ST']>0)
                     {
-                    $oN20 = $oNovo->createElement("pRedBCST",number_format($mT008[T008_Percentual_Reducao_ICMS_ST],2,'.',''));
+                    $oN20 = $oNovo->createElement("pRedBCST",number_format($mT008['T008_Percentual_Reducao_ICMS_ST'],2,'.',''));
                     $oN10e->appendChild($oN20);
                     }
 
                     //-- Valor da BC do ICMS ST
-                    $oN21 = $oNovo->createElement("vBCST",number_format($mT008[T008_Valor_Base_ICMS_Substituicao],2,'.',''));
+                    $oN21 = $oNovo->createElement("vBCST",number_format($mT008['T008_Valor_Base_ICMS_Substituicao'],2,'.',''));
                     $oN10e->appendChild($oN21);
 
                     //-- Alíquota do imposto do ICMS ST
@@ -3640,33 +3640,33 @@ class classeNFe extends classeNFeExt  //extends Funcoes
                     $oN10e->appendChild($oN22);
 
                     //-- Valor do ICMS ST
-                    $oN23 = $oNovo->createElement("vICMSST",number_format($mT008[T008_Valor_ICMS_Substituicao_Retencao],2,'.',''));
+                    $oN23 = $oNovo->createElement("vICMSST",number_format($mT008['T008_Valor_ICMS_Substituicao_Retencao'],2,'.',''));
                     $oN10e->appendChild($oN23);
 
-                    if($mT008[T008_Valor_FCP_ST] > 0){
+                    if($mT008['T008_Valor_FCP_ST'] > 0){
                         //-- Valor da Base de Cálculo do FCP retido por Substituição Tributária
-                        $oN23a = $oNovo->createElement("vBCFCPST",number_format($mT008[T008_Valor_Base_FCP_ST],2,'.',''));
+                        $oN23a = $oNovo->createElement("vBCFCPST",number_format($mT008['T008_Valor_Base_FCP_ST'],2,'.',''));
                         $oN10e->appendChild($oN23a);
 
                         //-- Percentual do FCP retido por Substituição Tributária
-                        $oN23b = $oNovo->createElement("pFCPST",number_format($mT008[T008_Percentual_FCP],2,'.',''));
+                        $oN23b = $oNovo->createElement("pFCPST",number_format($mT008['T008_Percentual_FCP'],2,'.',''));
                         $oN10e->appendChild($oN23b);
 
                         //-- Valor do FCP retido por Substituição Tributária
-                        $oN23d = $oNovo->createElement("vFCPST",number_format($mT008[T008_Valor_FCP_ST],2,'.',''));
+                        $oN23d = $oNovo->createElement("vFCPST",number_format($mT008['T008_Valor_FCP_ST'],2,'.',''));
                         $oN10e->appendChild($oN23d);
                     }
                     
                     //-- Alíquota aplicável de cálculo do crédito (Simples Nacional).
-                    $oN29 = $oNovo->createElement("pCredSN",number_format($mT008[T008_Aliquota_ICMS_Credito],2,'.',''));
+                    $oN29 = $oNovo->createElement("pCredSN",number_format($mT008['T008_Aliquota_ICMS_Credito'],2,'.',''));
                     $oN10e->appendChild($oN29);
 
                     //-- Valor crédito do ICMS que pode ser aproveitado nos termos do art. 23 da LC 123 (Simples Nacional)
-                    $oN30 = $oNovo->createElement("vCredICMSSN",number_format($mT008[T008_Valor_ICMS_Credito],2,'.',''));
+                    $oN30 = $oNovo->createElement("vCredICMSSN",number_format($mT008['T008_Valor_ICMS_Credito'],2,'.',''));
                     $oN10e->appendChild($oN30);
 
                 }
-                elseif($mT008[T008_D059_Id]==19 or $mT008[T008_D059_Id]==20)
+                elseif($mT008['T008_D059_Id']==19 or $mT008['T008_D059_Id']==20)
                 {
                     //-- 19 - 202- Tributada pelo Simples Nacional sem permissão de crédito e com cobrança do ICMS por Substituição Tributária
                     //-- 20 - 203- Isenção do ICMS nos Simples Nacional para faixa de receita bruta e com cobrança do ICMS por Substituição Tributária (v.2.0)
@@ -3686,7 +3686,7 @@ class classeNFe extends classeNFeExt  //extends Funcoes
                     //-- Código de Situação da Operação – Simples Nacional
                     //-- 202- Tributada pelo Simples Nacional sem permissão de crédito e com cobrança do ICMS por Substituição Tributária
                     //-- 203- Isenção do ICMS nos Simples Nacional para faixa de receita bruta e com cobrança do ICMS por Substituição Tributária (v.2.0)
-                    $oN12a = $oNovo->createElement("CSOSN",$mT008[D059_Codigo_ST]);
+                    $oN12a = $oNovo->createElement("CSOSN",$mT008['D059_Codigo_ST']);
                     $oN10f->appendChild($oN12a);
                     
                     //-- Modalidade de determinação da BC do ICMS ST
@@ -3700,21 +3700,21 @@ class classeNFe extends classeNFeExt  //extends Funcoes
                     $oN10f->appendChild($oN18);
 
                     //-- Percentual da margem de valor Adicionado do ICMS ST
-                    if ($mT008[T008_ST_VA]>0)
+                    if ($mT008['T008_ST_VA']>0)
                     {
-                    $oN19 = $oNovo->createElement("pMVAST",number_format($mT008[T008_ST_VA],2,'.',''));
+                    $oN19 = $oNovo->createElement("pMVAST",number_format($mT008['T008_ST_VA'],2,'.',''));
                     $oN10f->appendChild($oN19);
                     }
 
                     //-- Percentual da Redução de BC do ICMS ST
-                    if ($mT008[T008_Percentual_Reducao_ICMS_ST]>0)
+                    if ($mT008['T008_Percentual_Reducao_ICMS_ST']>0)
                     {
-                    $oN20 = $oNovo->createElement("pRedBCST",number_format($mT008[T008_Percentual_Reducao_ICMS_ST],2,'.',''));
+                    $oN20 = $oNovo->createElement("pRedBCST",number_format($mT008['T008_Percentual_Reducao_ICMS_ST'],2,'.',''));
                     $oN10f->appendChild($oN20);
                     }
 
                     //-- Valor da BC do ICMS ST
-                    $oN21 = $oNovo->createElement("vBCST",number_format($mT008[T008_Valor_Base_ICMS_Substituicao],2,'.',''));
+                    $oN21 = $oNovo->createElement("vBCST",number_format($mT008['T008_Valor_Base_ICMS_Substituicao'],2,'.',''));
                     $oN10f->appendChild($oN21);
 
                     //-- Alíquota do imposto do ICMS ST
@@ -3723,24 +3723,24 @@ class classeNFe extends classeNFeExt  //extends Funcoes
                     $oN10f->appendChild($oN22);
 
                     //-- Valor do ICMS ST
-                    $oN23 = $oNovo->createElement("vICMSST",number_format($mT008[T008_Valor_ICMS_Substituicao_Retencao],2,'.',''));
+                    $oN23 = $oNovo->createElement("vICMSST",number_format($mT008['T008_Valor_ICMS_Substituicao_Retencao'],2,'.',''));
                     $oN10f->appendChild($oN23);
 
-                    if($mT008[T008_Valor_FCP_ST] > 0){
+                    if($mT008['T008_Valor_FCP_ST'] > 0){
                         //-- Valor da Base de Cálculo do FCP retido por Substituição Tributária
-                        $oN23a = $oNovo->createElement("vBCFCPST",number_format($mT008[T008_Valor_Base_FCP_ST],2,'.',''));
+                        $oN23a = $oNovo->createElement("vBCFCPST",number_format($mT008['T008_Valor_Base_FCP_ST'],2,'.',''));
                         $oN10f->appendChild($oN23a);
 
                         //-- Percentual do FCP retido por Substituição Tributária
-                        $oN23b = $oNovo->createElement("pFCPST",number_format($mT008[T008_Percentual_FCP],2,'.',''));
+                        $oN23b = $oNovo->createElement("pFCPST",number_format($mT008['T008_Percentual_FCP'],2,'.',''));
                         $oN10f->appendChild($oN23b);
 
                         //-- Valor do FCP retido por Substituição Tributária
-                        $oN23d = $oNovo->createElement("vFCPST",number_format($mT008[T008_Valor_FCP_ST],2,'.',''));
+                        $oN23d = $oNovo->createElement("vFCPST",number_format($mT008['T008_Valor_FCP_ST'],2,'.',''));
                         $oN10f->appendChild($oN23d);
                     }
                 }
-                elseif($mT008[T008_D059_Id]==23)
+                elseif($mT008['T008_D059_Id']==23)
                 {
                     //-- 23 - 500 ICMS cobrado anteriormente por substituição tributária (substituído) ou por antecipação
                     
@@ -3763,42 +3763,42 @@ class classeNFe extends classeNFeExt  //extends Funcoes
 
                     //-- Valor da BC do ICMS ST retido
                     //-- Valor da BC do ICMS ST cobrado anteriormente por ST
-                    $oN26 = $oNovo->createElement("vBCSTRet",number_format($mT008[T008_Valor_Base_ICMS_Substituicao_Retido],2,'.',''));
+                    $oN26 = $oNovo->createElement("vBCSTRet",number_format($mT008['T008_Valor_Base_ICMS_Substituicao_Retido'],2,'.',''));
                     $oN10g->appendChild($oN26);
 
                     //-- Alíquota suportada pelo Consumidor Final, 
                     //-- Deve ser informada a alíquota do cálculo do ICMS-ST, já incluso o FCP caso incida sobre a mercadoria.
-                    $oN26a = $oNovo->createElement("pST",number_format($mT008[T008_Aliquota_ST_FCP],2,'.',''));
+                    $oN26a = $oNovo->createElement("pST",number_format($mT008['T008_Aliquota_ST_FCP'],2,'.',''));
                     $oN10g->appendChild($oN26a);
 
                     //-- Valor do ICMS próprio do Substituto
                     //-- Valor do ICMS Próprio do Substituto cobrado em operação anterior
-                    $oN21b = $oNovo->createElement("vICMSSubstituto",number_format($mT008[T008_Valor_ICMS_Substituto],2,'.',''));
+                    $oN21b = $oNovo->createElement("vICMSSubstituto",number_format($mT008['T008_Valor_ICMS_Substituto'],2,'.',''));
                     $oN10g->appendChild($oN21b);
 
                     //-- Valor do ICMS ST retido
                     //-- Valor do ICMS ST cobrado anteriormente por ST
-                    $oN27 = $oNovo->createElement("vICMSSTRet",number_format($mT008[T008_Valor_ICMS_Substituicao_Retido],2,'.',''));
+                    $oN27 = $oNovo->createElement("vICMSSTRet",number_format($mT008['T008_Valor_ICMS_Substituicao_Retido'],2,'.',''));
                     $oN10g->appendChild($oN27);
 
                     
-                    if($mT008[T008_Valor_FCP_Retido] > 0){
+                    if($mT008['T008_Valor_FCP_Retido'] > 0){
                         //-- Valor da Base de Cálculo do FCP retido anteriormente
-                        $oN27a = $oNovo->createElement("vBCFCPSTRet",number_format($mT008[T008_Valor_Base_FCP_Ret],2,'.',''));
+                        $oN27a = $oNovo->createElement("vBCFCPSTRet",number_format($mT008['T008_Valor_Base_FCP_Ret'],2,'.',''));
                         $oN10g->appendChild($oN27a);
 
                         //-- Percentual do FCP retido anteriormente por Substituição Tributária
-                        $oN27b = $oNovo->createElement("pFCPSTRet",number_format($mT008[T008_Percentual_FCP],2,'.',''));
+                        $oN27b = $oNovo->createElement("pFCPSTRet",number_format($mT008['T008_Percentual_FCP'],2,'.',''));
                         $oN10g->appendChild($oN27b);
 
                         //-- Valor do FCP retido anteriormente por Substituição Tributária
-                        $oN27d = $oNovo->createElement("vFCPSTRet",number_format($mT008[T008_Valor_FCP_Retido],2,'.',''));
+                        $oN27d = $oNovo->createElement("vFCPSTRet",number_format($mT008['T008_Valor_FCP_Retido'],2,'.',''));
                         $oN10g->appendChild($oN27d);
 
                     }
 
                 }
-                elseif($mT008[T008_D059_Id]==24)
+                elseif($mT008['T008_D059_Id']==24)
                 {
                     //-- 24 - 900 Outros
 
@@ -3828,22 +3828,22 @@ class classeNFe extends classeNFeExt  //extends Funcoes
                     $oN10h->appendChild($oN13);
 
                     //-- Valor da BC do ICMS
-                    $oN15 = $oNovo->createElement("vBC",number_format($mT008[T008_Valor_Base_ICMS_Impresso],2,'.',''));
+                    $oN15 = $oNovo->createElement("vBC",number_format($mT008['T008_Valor_Base_ICMS_Impresso'],2,'.',''));
                     $oN10h->appendChild($oN15);
 
-                    if ($mT008[T008_Percentual_Reducao_ICMS]>0)
+                    if ($mT008['T008_Percentual_Reducao_ICMS']>0)
                     {
                         //-- Percentual da Redução de BC
-                        $oN14 = $oNovo->createElement("pRedBC",number_format($mT008[T008_Percentual_Reducao_ICMS],2,'.',''));
+                        $oN14 = $oNovo->createElement("pRedBC",number_format($mT008['T008_Percentual_Reducao_ICMS'],2,'.',''));
                         $oN10h->appendChild($oN14);
                     }
                     
                     //-- Alíquota do imposto
-                    $oN16 = $oNovo->createElement("pICMS",number_format($mT008[T008_Aliquota_ICMS],2,'.',''));
+                    $oN16 = $oNovo->createElement("pICMS",number_format($mT008['T008_Aliquota_ICMS'],2,'.',''));
                     $oN10h->appendChild($oN16);
 
                     //-- Valor do ICMS
-                    $oN17 = $oNovo->createElement("vICMS",number_format($mT008[T008_Valor_ICMS],2,'.',''));
+                    $oN17 = $oNovo->createElement("vICMS",number_format($mT008['T008_Valor_ICMS'],2,'.',''));
                     $oN10h->appendChild($oN17);
 
                     //-- Modalidade de determinação da BC do ICMS ST
@@ -3857,21 +3857,21 @@ class classeNFe extends classeNFeExt  //extends Funcoes
                     $oN10h->appendChild($oN18);
 
                     //-- Percentual da margem de valor Adicionado do ICMS ST
-                    if ($mT008[T008_ST_VA]>0)
+                    if ($mT008['T008_ST_VA']>0)
                     {
-                    $oN19 = $oNovo->createElement("pMVAST",number_format($mT008[T008_ST_VA],2,'.',''));
+                    $oN19 = $oNovo->createElement("pMVAST",number_format($mT008['T008_ST_VA'],2,'.',''));
                     $oN10h->appendChild($oN19);
                     }
 
                     //-- Percentual da Redução de BC do ICMS ST
-                    if ($mT008[T008_Percentual_Reducao_ICMS_ST]>0)
+                    if ($mT008['T008_Percentual_Reducao_ICMS_ST']>0)
                     {
-                    $oN20 = $oNovo->createElement("pRedBCST",number_format($mT008[T008_Percentual_Reducao_ICMS_ST],2,'.',''));
+                    $oN20 = $oNovo->createElement("pRedBCST",number_format($mT008['T008_Percentual_Reducao_ICMS_ST'],2,'.',''));
                     $oN10h->appendChild($oN20);
                     }
 
                     //-- Valor da BC do ICMS ST
-                    $oN21 = $oNovo->createElement("vBCST",number_format($mT008[T008_Valor_Base_ICMS_Substituicao],2,'.',''));
+                    $oN21 = $oNovo->createElement("vBCST",number_format($mT008['T008_Valor_Base_ICMS_Substituicao'],2,'.',''));
                     $oN10h->appendChild($oN21);
 
                     //-- Alíquota do imposto do ICMS ST
@@ -3880,29 +3880,29 @@ class classeNFe extends classeNFeExt  //extends Funcoes
                     $oN10h->appendChild($oN22);
 
                     //-- Valor do ICMS ST
-                    $oN23 = $oNovo->createElement("vICMSST",number_format($mT008[T008_Valor_ICMS_Substituicao_Retencao],2,'.',''));
+                    $oN23 = $oNovo->createElement("vICMSST",number_format($mT008['T008_Valor_ICMS_Substituicao_Retencao'],2,'.',''));
                     $oN10h->appendChild($oN23);
 
-                    if($mT008[T008_Valor_FCP_ST] > 0){
+                    if($mT008['T008_Valor_FCP_ST'] > 0){
                         //-- Valor da Base de Cálculo do FCP retido por Substituição Tributária
-                        $oN23a = $oNovo->createElement("vBCFCPST",number_format($mT008[T008_Valor_Base_FCP_ST],2,'.',''));
+                        $oN23a = $oNovo->createElement("vBCFCPST",number_format($mT008['T008_Valor_Base_FCP_ST'],2,'.',''));
                         $oN10h->appendChild($oN23a);
 
                         //-- Percentual do FCP retido por Substituição Tributária
-                        $oN23b = $oNovo->createElement("pFCPST",number_format($mT008[T008_Percentual_FCP],2,'.',''));
+                        $oN23b = $oNovo->createElement("pFCPST",number_format($mT008['T008_Percentual_FCP'],2,'.',''));
                         $oN10h->appendChild($oN23b);
 
                         //-- Valor do FCP retido por Substituição Tributária
-                        $oN23d = $oNovo->createElement("vFCPST",number_format($mT008[T008_Valor_FCP_ST],2,'.',''));
+                        $oN23d = $oNovo->createElement("vFCPST",number_format($mT008['T008_Valor_FCP_ST'],2,'.',''));
                         $oN10h->appendChild($oN23d);
                     }
                     
                     //-- Alíquota aplicável de cálculo do crédito (Simples Nacional).
-                    $oN29 = $oNovo->createElement("pCredSN",number_format($mT008[T008_Aliquota_ICMS_Credito],2,'.',''));
+                    $oN29 = $oNovo->createElement("pCredSN",number_format($mT008['T008_Aliquota_ICMS_Credito'],2,'.',''));
                     $oN10h->appendChild($oN29);
 
                     //-- Valor crédito do ICMS que pode ser aproveitado nos termos do art. 23 da LC 123 (Simples Nacional)
-                    $oN30 = $oNovo->createElement("vCredICMSSN",number_format($mT008[T008_Valor_ICMS_Credito],2,'.',''));
+                    $oN30 = $oNovo->createElement("vCredICMSSN",number_format($mT008['T008_Valor_ICMS_Credito'],2,'.',''));
                     $oN10h->appendChild($oN30);
 
 
@@ -3912,9 +3912,9 @@ class classeNFe extends classeNFeExt  //extends Funcoes
             if($rtcEnviarIpi && $this->getModeloNF()=='55'){
 
                 // Se for uma NF Complementar e tiver valor de IPI, precisa criar as tags do IPI mesmo que a NCM seja 000000
-                if ($mT008[T008_Classificacao_Fiscal] != '00'
-                    || ($this->getFinalidadeNFe() == '2' && $mT007[T007_Valor_Total_IPI] > 0)
-                    || ($rtcFinalidadeCreditoDebito && $mT007[T007_Valor_Total_IPI] > 0)) {
+                if ($mT008['T008_Classificacao_Fiscal'] != '00'
+                    || ($this->getFinalidadeNFe() == '2' && $mT007['T007_Valor_Total_IPI'] > 0)
+                    || ($rtcFinalidadeCreditoDebito && $mT007['T007_Valor_Total_IPI'] > 0)) {
                     /////////////////////////////////////////////////////////////////////////////////////////
                     //-- O - Imposto sobre Produtos Industrializados
                     /////////////////////////////////////////////////////////////////////////////////////////
@@ -3967,21 +3967,21 @@ class classeNFe extends classeNFeExt  //extends Funcoes
                         $oO07->appendChild($oO09);
                         
                         //-- Valor da BC do IPI
-                        $oO10 = $oNovo->createElement("vBC",number_format($mT008[T008_Valor_Base_IPI],2,'.',''));
+                        $oO10 = $oNovo->createElement("vBC",number_format($mT008['T008_Valor_Base_IPI'],2,'.',''));
                         $oO07->appendChild($oO10);
 
                         //-- Alíquota do IPI
-                        $oO13 = $oNovo->createElement("pIPI",number_format($mT008[T008_Aliquota_IPI],2,'.',''));
+                        $oO13 = $oNovo->createElement("pIPI",number_format($mT008['T008_Aliquota_IPI'],2,'.',''));
                         $oO07->appendChild($oO13);
 
                         //-- Valor do IPI
-                        $oO14 = $oNovo->createElement("vIPI",number_format($mT008[T008_Valor_IPI],2,'.',''));
+                        $oO14 = $oNovo->createElement("vIPI",number_format($mT008['T008_Valor_IPI'],2,'.',''));
                         $oO07->appendChild($oO14);
                     }
-                    elseif ($mT008[T008_Situacao_Tributaria_IPI]=='00' or
-                        $mT008[T008_Situacao_Tributaria_IPI]=='49' or
-                        $mT008[T008_Situacao_Tributaria_IPI]=='50' or
-                        $mT008[T008_Situacao_Tributaria_IPI]=='99')
+                    elseif ($mT008['T008_Situacao_Tributaria_IPI']=='00' or
+                        $mT008['T008_Situacao_Tributaria_IPI']=='49' or
+                        $mT008['T008_Situacao_Tributaria_IPI']=='50' or
+                        $mT008['T008_Situacao_Tributaria_IPI']=='99')
                     {
                         //-- TAG de grupo do CST 00, 49, 50 e 99
                         //-- Informar apenas um dos grupos O07 ou O08 com base valor atribuído ao campo O09 – CST do IPI
@@ -3997,7 +3997,7 @@ class classeNFe extends classeNFeExt  //extends Funcoes
                         $oO07->appendChild($oO09);
 
                         //-- Valor da BC do IPI
-                        $oO10 = $oNovo->createElement("vBC",number_format($mT008[T008_Valor_Base_IPI],2,'.',''));
+                        $oO10 = $oNovo->createElement("vBC",number_format($mT008['T008_Valor_Base_IPI'],2,'.',''));
                         $oO07->appendChild($oO10);
                         /*
                         //-- Quantidade total na unidade padrão para tributação (somente para os produtos tributados por unidade)
@@ -4009,22 +4009,22 @@ class classeNFe extends classeNFeExt  //extends Funcoes
                         $oO07->appendChild($oO12);
                         */
                         //-- Alíquota do IPI
-                        $oO13 = $oNovo->createElement("pIPI",number_format($mT008[T008_Aliquota_IPI],2,'.',''));
+                        $oO13 = $oNovo->createElement("pIPI",number_format($mT008['T008_Aliquota_IPI'],2,'.',''));
                         $oO07->appendChild($oO13);
                         //-- Valor do IPI
-                        $oO14 = $oNovo->createElement("vIPI",number_format($mT008[T008_Valor_IPI],2,'.',''));
+                        $oO14 = $oNovo->createElement("vIPI",number_format($mT008['T008_Valor_IPI'],2,'.',''));
                         $oO07->appendChild($oO14);
                     }
-                    elseif ($mT008[T008_Situacao_Tributaria_IPI]=='01' or
-                        $mT008[T008_Situacao_Tributaria_IPI]=='02' or
-                        $mT008[T008_Situacao_Tributaria_IPI]=='03' or
-                        $mT008[T008_Situacao_Tributaria_IPI]=='04' or
-                        $mT008[T008_Situacao_Tributaria_IPI]=='05' or
-                        $mT008[T008_Situacao_Tributaria_IPI]=='51' or
-                        $mT008[T008_Situacao_Tributaria_IPI]=='52' or
-                        $mT008[T008_Situacao_Tributaria_IPI]=='53' or
-                        $mT008[T008_Situacao_Tributaria_IPI]=='54' or
-                        $mT008[T008_Situacao_Tributaria_IPI]=='55')
+                    elseif ($mT008['T008_Situacao_Tributaria_IPI']=='01' or
+                        $mT008['T008_Situacao_Tributaria_IPI']=='02' or
+                        $mT008['T008_Situacao_Tributaria_IPI']=='03' or
+                        $mT008['T008_Situacao_Tributaria_IPI']=='04' or
+                        $mT008['T008_Situacao_Tributaria_IPI']=='05' or
+                        $mT008['T008_Situacao_Tributaria_IPI']=='51' or
+                        $mT008['T008_Situacao_Tributaria_IPI']=='52' or
+                        $mT008['T008_Situacao_Tributaria_IPI']=='53' or
+                        $mT008['T008_Situacao_Tributaria_IPI']=='54' or
+                        $mT008['T008_Situacao_Tributaria_IPI']=='55')
                     {
                         //-- TAG de grupo do CST 01, 02, 03, 04, 51, 52, 53, 54 e 55
                         $oO08 = $oNovo->createElement("IPINT");
@@ -4097,7 +4097,7 @@ class classeNFe extends classeNFeExt  //extends Funcoes
                 $oQ01 = $oNovo->createElement("PIS");
         		$oM01->appendChild($oQ01);
 
-                if ($mT008[T008_Situacao_Tributaria_PIS]=='01' || $mT008[T008_Situacao_Tributaria_PIS]=='02')
+                if ($mT008['T008_Situacao_Tributaria_PIS']=='01' || $mT008['T008_Situacao_Tributaria_PIS']=='02')
                 {
                     //-- TAG do grupo de PIS tributado pela alíquota
                     //-- CST = 01 e 02
@@ -4105,22 +4105,22 @@ class classeNFe extends classeNFeExt  //extends Funcoes
                     $oQ01->appendChild($oQ02);
 
                     //-- Código de Situação Tributária do PIS
-                    $oQ06 = $oNovo->createElement("CST",$mT008[T008_Situacao_Tributaria_PIS]);
+                    $oQ06 = $oNovo->createElement("CST",$mT008['T008_Situacao_Tributaria_PIS']);
                     $oQ02->appendChild($oQ06);
 
                     //-- Valor da Base de Cálculo do PIS
-                    $oQ07 = $oNovo->createElement("vBC",number_format($mT008[T008_Valor_Base_PIS],2,'.',''));
+                    $oQ07 = $oNovo->createElement("vBC",number_format($mT008['T008_Valor_Base_PIS'],2,'.',''));
                     $oQ02->appendChild($oQ07);
 
                     //-- Alíquota do PIS (em percentual)
-                    $oQ08 = $oNovo->createElement("pPIS",number_format($mT008[T008_Aliquota_PIS],2,'.',''));
+                    $oQ08 = $oNovo->createElement("pPIS",number_format($mT008['T008_Aliquota_PIS'],2,'.',''));
                     $oQ02->appendChild($oQ08);
 
                     //-- Valor do PIS
-                    $oQ09 = $oNovo->createElement("vPIS",number_format($mT008[T008_Valor_PIS],2,'.',''));
+                    $oQ09 = $oNovo->createElement("vPIS",number_format($mT008['T008_Valor_PIS'],2,'.',''));
                     $oQ02->appendChild($oQ09);
                 }
-                elseif ($mT008[T008_Situacao_Tributaria_PIS]=='03')
+                elseif ($mT008['T008_Situacao_Tributaria_PIS']=='03')
                 {
                     //-- TAG do grupo de PIS tributado por Qtde
                     //-- CST = 03
@@ -4133,7 +4133,7 @@ class classeNFe extends classeNFeExt  //extends Funcoes
                     $oQ03->appendChild($oQ06);
 
                     //-- Quantidade Vendida
-                    $oQ10 = $oNovo->createElement("qBCProd",number_format($mT008[T008_Quantidade],4,',','.'));
+                    $oQ10 = $oNovo->createElement("qBCProd",number_format($mT008['T008_Quantidade'],4,',','.'));
                     $oQ03->appendChild($oQ10);
 
                     /** duvida na aliquota do pis em reais */
@@ -4142,10 +4142,10 @@ class classeNFe extends classeNFeExt  //extends Funcoes
                     $oQ03->appendChild($oQ11);
 
                     //-- Valor do PIS
-                    $oQ09 = $oNovo->createElement("vPIS",number_format($mT008[T008_Valor_Base_PIS],2,',','.'));
+                    $oQ09 = $oNovo->createElement("vPIS",number_format($mT008['T008_Valor_Base_PIS'],2,',','.'));
                     $oQ03->appendChild($oQ09);
                 }
-                elseif ($mT008[T008_Situacao_Tributaria_PIS]=='04' || $mT008[T008_Situacao_Tributaria_PIS]=='05' || $mT008[T008_Situacao_Tributaria_PIS]=='06' || $mT008[T008_Situacao_Tributaria_PIS]=='07' || $mT008[T008_Situacao_Tributaria_PIS]=='08' || $mT008[T008_Situacao_Tributaria_PIS]=='09')
+                elseif ($mT008['T008_Situacao_Tributaria_PIS']=='04' || $mT008['T008_Situacao_Tributaria_PIS']=='05' || $mT008['T008_Situacao_Tributaria_PIS']=='06' || $mT008['T008_Situacao_Tributaria_PIS']=='07' || $mT008['T008_Situacao_Tributaria_PIS']=='08' || $mT008['T008_Situacao_Tributaria_PIS']=='09')
                 {
                     //-- TAG do grupo de PIS não tributado
                     //-- CST = 04, 06, 07, 08 ou 09
@@ -4207,20 +4207,20 @@ class classeNFe extends classeNFeExt  //extends Funcoes
 
                     //-- Código de Situação Tributária do PIS
                     //-- 99 - Outras Operações
-                    $oQ06 = $oNovo->createElement("CST",$mT008[T008_Situacao_Tributaria_PIS]);
+                    $oQ06 = $oNovo->createElement("CST",$mT008['T008_Situacao_Tributaria_PIS']);
                     $oQ05->appendChild($oQ06);
 
                     //-- Valor da Base de Cálculo do PIS
                     //-- Informar campos para cálculo do PIS em percentual (P07 e P08) ou campos para PIS em valor (P10 e P11).
-                    $oQ07 = $oNovo->createElement("vBC",number_format($mT008[T008_Valor_Base_PIS],2,'.',''));
+                    $oQ07 = $oNovo->createElement("vBC",number_format($mT008['T008_Valor_Base_PIS'],2,'.',''));
                     $oQ05->appendChild($oQ07);
 
                     //-- Alíquota do PIS (em percentual)
-                    $oQ08 = $oNovo->createElement("pPIS",number_format($mT008[T008_Aliquota_PIS],2,'.',''));
+                    $oQ08 = $oNovo->createElement("pPIS",number_format($mT008['T008_Aliquota_PIS'],2,'.',''));
                     $oQ05->appendChild($oQ08);
 
-                    $nQuantidade_PIS = $mT008[T008_Quantidade];
-                    if ($mT008[T008_Valor_Base_PIS]==0)
+                    $nQuantidade_PIS = $mT008['T008_Quantidade'];
+                    if ($mT008['T008_Valor_Base_PIS']==0)
                     {
                     $nQuantidade_PIS=0;
                     }
@@ -4234,7 +4234,7 @@ class classeNFe extends classeNFeExt  //extends Funcoes
                     //$oQ05->appendChild($oQ11);
 
                     //-- Valor do PIS
-                    $oQ09 = $oNovo->createElement("vPIS",number_format($mT008[T008_Valor_PIS],2,'.',''));
+                    $oQ09 = $oNovo->createElement("vPIS",number_format($mT008['T008_Valor_PIS'],2,'.',''));
                     $oQ05->appendChild($oQ09);
                 }
             }
@@ -4312,7 +4312,7 @@ class classeNFe extends classeNFeExt  //extends Funcoes
                     $oS03->appendChild($oS06);
 
                     //-- Quantidade Vendida
-                    $oS09 = $oNovo->createElement("qBCProd",number_format($mT008[T008_Quantidade],4,'.',''));
+                    $oS09 = $oNovo->createElement("qBCProd",number_format($mT008['T008_Quantidade'],4,'.',''));
                     $oS03->appendChild($oS09);
 
                     /** duvida na aliquota do cofins em reais */
@@ -4321,10 +4321,10 @@ class classeNFe extends classeNFeExt  //extends Funcoes
                     $oS03->appendChild($oS10);
 
                     //-- Valor do COFINS
-                    $oS11 = $oNovo->createElement("vCOFINS",number_format($mT008[T008_Valor_COFINS],2,'.',''));
+                    $oS11 = $oNovo->createElement("vCOFINS",number_format($mT008['T008_Valor_COFINS'],2,'.',''));
                     $oS03->appendChild($oS11);
                 }   
-                elseif ($mT008[T008_Situacao_Tributaria_COFINS]=='04' || $mT008[T008_Situacao_Tributaria_COFINS]=='05' || $mT008[T008_Situacao_Tributaria_COFINS]=='06' || $mT008[T008_Situacao_Tributaria_COFINS]=='07' || $mT008[T008_Situacao_Tributaria_COFINS]=='08' || $mT008[T008_Situacao_Tributaria_COFINS]=='09')
+                elseif ($mT008['T008_Situacao_Tributaria_COFINS']=='04' || $mT008['T008_Situacao_Tributaria_COFINS']=='05' || $mT008['T008_Situacao_Tributaria_COFINS']=='06' || $mT008['T008_Situacao_Tributaria_COFINS']=='07' || $mT008['T008_Situacao_Tributaria_COFINS']=='08' || $mT008['T008_Situacao_Tributaria_COFINS']=='09')
                 {
                     //-- TAG do grupo de COFINS não tributado
                     $oS04 = $oNovo->createElement("COFINSNT");
@@ -4410,7 +4410,7 @@ class classeNFe extends classeNFeExt  //extends Funcoes
                     //$oS05->appendChild($oS10);
 
                     //-- Valor do COFINS
-                    $oS11 = $oNovo->createElement("vCOFINS",number_format($mT008[T008_Valor_COFINS],2,'.',''));
+                    $oS11 = $oNovo->createElement("vCOFINS",number_format($mT008['T008_Valor_COFINS'],2,'.',''));
                     $oS05->appendChild($oS11);
                 }
             }
@@ -4740,9 +4740,9 @@ class classeNFe extends classeNFeExt  //extends Funcoes
             /////////////////////////////////////////////////////////////////////////////////////////
             //-- Informações Adicionais do Produto
             //-- Norma referenciada, informações complementares, etc.
-            $mT008[T008_Informacoes_Adicionais] = $this->adicionarEspape($mT008[T008_Informacoes_Adicionais]);
-            if (!empty($mT008[T008_Informacoes_Adicionais])) {
-                $oV01 = $oNovo->createElement("infAdProd",$mT008[T008_Informacoes_Adicionais]);
+            $mT008['T008_Informacoes_Adicionais'] = $this->adicionarEspape($mT008['T008_Informacoes_Adicionais']);
+            if (!empty($mT008['T008_Informacoes_Adicionais'])) {
+                $oV01 = $oNovo->createElement("infAdProd",$mT008['T008_Informacoes_Adicionais']);
                 $oH01->appendChild($oV01);
             }
 
@@ -4897,29 +4897,29 @@ class classeNFe extends classeNFeExt  //extends Funcoes
 		// B25-80: os totais precisam acompanhar os grupos efetivamente enviados.
 		// Zerar apenas a tag do item e manter totais legados produziria XML
 		// estruturalmente válido, porém inconsistente para a autorização.
-		$valorTotalBaseIcmsXML = $rtcPermiteIcmsII ? $mT007[T007_Valor_Total_Base_ICMS_Impresso] : 0;
-		$valorTotalIcmsXML = $rtcPermiteIcmsII ? $mT007[T007_Valor_Total_ICMS] : 0;
-		$valorTotalIcmsDesoneradoXML = $rtcPermiteIcmsII ? $mT007[T007_Valor_Total_ICMS_Desonerado] : 0;
-		$valorTotalPartilhaOrigemXML = $rtcPermiteIcmsII ? $mT007[T007_Valor_Total_Partilha_ICMS_Origem] : 0;
-		$valorTotalFcpXML = $rtcPermiteIcmsII ? $mT007[T007_Valor_Total_FCP] : 0;
-		$valorBaseIcmsStXML = $rtcPermiteIcmsII ? $mT007[T007_Valor_Base_ICMS_Substituicao] : 0;
-		$valorIcmsStXML = $rtcPermiteIcmsII ? $mT007[T007_Valor_ICMS_Substituicao_Retencao] : 0;
-		$valorFcpStXML = $rtcPermiteIcmsII ? $mT007[T007_Valor_FCP_ST] : 0;
-		$valorFcpStRetXML = $rtcPermiteIcmsII ? $mT007[T007_Valor_FCP_ST_Ret] : 0;
-		$valorIiXML = $rtcPermiteIcmsII ? $mT007[T007_Valor_Total_Imposto_Importacao] : 0;
-		$valorIpiXML = $rtcPermiteIpi ? $mT007[T007_Valor_Total_IPI] : 0;
-		$valorIpiDevolvidoXML = $rtcPermiteIcmsII ? $mT007[T007_Valor_Total_IPI_Devolucao] : 0;
+		$valorTotalBaseIcmsXML = $rtcPermiteIcmsII ? $mT007['T007_Valor_Total_Base_ICMS_Impresso'] : 0;
+		$valorTotalIcmsXML = $rtcPermiteIcmsII ? $mT007['T007_Valor_Total_ICMS'] : 0;
+		$valorTotalIcmsDesoneradoXML = $rtcPermiteIcmsII ? $mT007['T007_Valor_Total_ICMS_Desonerado'] : 0;
+		$valorTotalPartilhaOrigemXML = $rtcPermiteIcmsII ? $mT007['T007_Valor_Total_Partilha_ICMS_Origem'] : 0;
+		$valorTotalFcpXML = $rtcPermiteIcmsII ? $mT007['T007_Valor_Total_FCP'] : 0;
+		$valorBaseIcmsStXML = $rtcPermiteIcmsII ? $mT007['T007_Valor_Base_ICMS_Substituicao'] : 0;
+		$valorIcmsStXML = $rtcPermiteIcmsII ? $mT007['T007_Valor_ICMS_Substituicao_Retencao'] : 0;
+		$valorFcpStXML = $rtcPermiteIcmsII ? $mT007['T007_Valor_FCP_ST'] : 0;
+		$valorFcpStRetXML = $rtcPermiteIcmsII ? $mT007['T007_Valor_FCP_ST_Ret'] : 0;
+		$valorIiXML = $rtcPermiteIcmsII ? $mT007['T007_Valor_Total_Imposto_Importacao'] : 0;
+		$valorIpiXML = $rtcPermiteIpi ? $mT007['T007_Valor_Total_IPI'] : 0;
+		$valorIpiDevolvidoXML = $rtcPermiteIcmsII ? $mT007['T007_Valor_Total_IPI_Devolucao'] : 0;
 		$valorPisXML = $rtcPermitePisCofins ? $valorTotalPISNormal : 0;
 		$valorCofinsXML = $rtcPermitePisCofins ? $valorTotalCOFINSNormal : 0;
-		$valorTotalNFeXML = (float) $mT007[T007_Valor_Total];
+		$valorTotalNFeXML = (float) $mT007['T007_Valor_Total'];
 		if (!$rtcPermiteIcmsII) {
-			$valorTotalNFeXML -= (float) $mT007[T007_Valor_ICMS_Substituicao_Retencao]
-				+ (float) $mT007[T007_Valor_FCP_ST]
-				+ (float) $mT007[T007_Valor_Total_Imposto_Importacao]
-				+ (float) $mT007[T007_Valor_Total_IPI_Devolucao];
+			$valorTotalNFeXML -= (float) $mT007['T007_Valor_ICMS_Substituicao_Retencao']
+				+ (float) $mT007['T007_Valor_FCP_ST']
+				+ (float) $mT007['T007_Valor_Total_Imposto_Importacao']
+				+ (float) $mT007['T007_Valor_Total_IPI_Devolucao'];
 		}
 		if (!$rtcPermiteIpi) {
-			$valorTotalNFeXML -= (float) $mT007[T007_Valor_Total_IPI];
+			$valorTotalNFeXML -= (float) $mT007['T007_Valor_Total_IPI'];
 		}
 		$valorTotalNFeXML = max(0, $valorTotalNFeXML);
 
@@ -4936,7 +4936,7 @@ class classeNFe extends classeNFeExt  //extends Funcoes
         $oW02->appendChild($oW04a);
 
         if ($rtcPermiteIcmsII && $mT007['T007_Flag_Destino_Operacao'] == '2' && $this->getModeloNF() != '65' && $cFlag_Entrada_Saida != '0' && $indIEDest == '9' && $indFinal == '1'){
-            $vFCPUFDest = $mT007[T007_Valor_Total_FCP];
+            $vFCPUFDest = $mT007['T007_Valor_Total_FCP'];
         } else {
             $vFCPUFDest = 0;
         }
@@ -4946,7 +4946,7 @@ class classeNFe extends classeNFeExt  //extends Funcoes
         $oW02->appendChild($W04c);
 
         if ($rtcPermiteIcmsII && $mT007['T007_Flag_Destino_Operacao'] == '2' && $this->getModeloNF() != '65' && $cFlag_Entrada_Saida != '0' && $indIEDest == '9' && $indFinal == '1'){
-            $vICMSUFDest = $mT007[T007_Valor_Total_Partilha_ICMS_Destino];
+            $vICMSUFDest = $mT007['T007_Valor_Total_Partilha_ICMS_Destino'];
         } else{
             $vICMSUFDest = 0;
         }
@@ -4959,7 +4959,7 @@ class classeNFe extends classeNFeExt  //extends Funcoes
         $W04g     = $oNovo->createElement("vICMSUFRemet",number_format($valorTotalPartilhaOrigemXML,2,'.',''));
         $oW02->appendChild($W04g);
 
-        if($valorTotalFcpXML > 0 && $indIEDest == '9' && $indFinal == '1' && $this->D024_Flag_Pessoa_Fisica_Juridica != 'I' && $mT007[T007_Flag_Entrada_Saida] != 'E'){
+        if($valorTotalFcpXML > 0 && $indIEDest == '9' && $indFinal == '1' && $this->D024_Flag_Pessoa_Fisica_Juridica != 'I' && $mT007['T007_Flag_Entrada_Saida'] != 'E'){
             $valorTotalFcpXML = 0;
         }
         //-- Valor Total do FCP (Fundo de Combate à Pobreza)
@@ -4983,19 +4983,19 @@ class classeNFe extends classeNFeExt  //extends Funcoes
         $oW02->appendChild($oW06b);
         
         //-- Valor Total dos produtos e serviços
-        $oW07     = $oNovo->createElement("vProd",number_format($mT007[T007_Valor_Total_Produtos],2,'.',''));
+        $oW07     = $oNovo->createElement("vProd",number_format($mT007['T007_Valor_Total_Produtos'],2,'.',''));
 		$oW02->appendChild($oW07);
 
         //-- Valor Total do Frete
-        $oW08     = $oNovo->createElement("vFrete",number_format($mT007[T007_Valor_Frete],2,'.',''));
+        $oW08     = $oNovo->createElement("vFrete",number_format($mT007['T007_Valor_Frete'],2,'.',''));
 		$oW02->appendChild($oW08);
 
         //-- Valor Total do Seguro
-        $oW09     = $oNovo->createElement("vSeg",number_format($mT007[T007_Valor_Seguro],2,'.',''));
+        $oW09     = $oNovo->createElement("vSeg",number_format($mT007['T007_Valor_Seguro'],2,'.',''));
 		$oW02->appendChild($oW09);
 
         //-- Valor Total do Desconto
-        $oW10     = $oNovo->createElement("vDesc",number_format($mT007[T007_Valor_Desconto],2,'.',''));
+        $oW10     = $oNovo->createElement("vDesc",number_format($mT007['T007_Valor_Desconto'],2,'.',''));
 		$oW02->appendChild($oW10);
 
         //-- Valor Total do II
@@ -5019,7 +5019,7 @@ class classeNFe extends classeNFeExt  //extends Funcoes
 		$oW02->appendChild($oW14);
 
         //-- Valor das despesas acessorias
-        $oW15     = $oNovo->createElement("vOutro",number_format($mT007[T007_Valor_Despesas_Acessorias],2,'.',''));
+        $oW15     = $oNovo->createElement("vOutro",number_format($mT007['T007_Valor_Despesas_Acessorias'],2,'.',''));
 		$oW02->appendChild($oW15);
 
         //-- Valor Total da NF-e
@@ -5185,7 +5185,7 @@ class classeNFe extends classeNFeExt  //extends Funcoes
         $oX02     = $oNovo->createElement("modFrete","$nFlagFrete");
 		$oX01->appendChild($oX02);
 		
-        if (!empty($mT007[T007_Nome_Transportadora]))
+        if (!empty($mT007['T007_Nome_Transportadora']))
 		{
             //-- TAG de grupo Transportador
             $oX03     = $oNovo->createElement("transporta");
@@ -5193,54 +5193,54 @@ class classeNFe extends classeNFeExt  //extends Funcoes
 
     		//-- Para as duas tags abaixo:
     		//-- Informar o CNPJ ou o CPF do Transportador, preenchendo os zeros não significativos.
-            if (strlen($mT007[T007_Transportadora_CNPJ])=='14')
+            if (strlen($mT007['T007_Transportadora_CNPJ'])=='14')
             {
                 //-- CNPJ
-                $oX04 = $oNovo->createElement("CNPJ",$mT007[T007_Transportadora_CNPJ]);
+                $oX04 = $oNovo->createElement("CNPJ",$mT007['T007_Transportadora_CNPJ']);
     		    $oX03->appendChild($oX04);
             }
-            elseif (strlen($mT007[T007_Transportadora_CNPJ])=='11')
+            elseif (strlen($mT007['T007_Transportadora_CNPJ'])=='11')
             {
                //-- CPF
-               $oX05 = $oNovo->createElement("CPF",$mT007[T007_Transportadora_CNPJ]);
+               $oX05 = $oNovo->createElement("CPF",$mT007['T007_Transportadora_CNPJ']);
     		   $oX03->appendChild($oX05);
             }
             
             //-- Razão Social ou nome
-            $mT007[T007_Nome_Transportadora]=$this->adicionarEspape($mT007[T007_Nome_Transportadora]);
+            $mT007['T007_Nome_Transportadora']=$this->adicionarEspape($mT007['T007_Nome_Transportadora']);
             //$mT007[T007_Nome_Transportadora]=$mT007[T007_Nome_Transportadora];
-            $oX06     = $oNovo->createElement("xNome",$mT007[T007_Nome_Transportadora]);
+            $oX06     = $oNovo->createElement("xNome",$mT007['T007_Nome_Transportadora']);
     		$oX03->appendChild($oX06);
 
-            $mT007[T007_Transportadora_Inscricao_Estadual]=$this->adicionarEspape($mT007[T007_Transportadora_Inscricao_Estadual]);
-            if (!empty($mT007[T007_Transportadora_Inscricao_Estadual]))
+            $mT007['T007_Transportadora_Inscricao_Estadual']=$this->adicionarEspape($mT007['T007_Transportadora_Inscricao_Estadual']);
+            if (!empty($mT007['T007_Transportadora_Inscricao_Estadual']))
             {
                 //-- Inscrição Estadual
-                $oX07     = $oNovo->createElement("IE",$mT007[T007_Transportadora_Inscricao_Estadual]);
+                $oX07     = $oNovo->createElement("IE",$mT007['T007_Transportadora_Inscricao_Estadual']);
         		$oX03->appendChild($oX07);
             }
             
-            $mT007[T007_Transportadora_Endereco]=$this->adicionarEspape($mT007[T007_Transportadora_Endereco]);
-            if (!empty($mT007[T007_Transportadora_Endereco]))
+            $mT007['T007_Transportadora_Endereco']=$this->adicionarEspape($mT007['T007_Transportadora_Endereco']);
+            if (!empty($mT007['T007_Transportadora_Endereco']))
             {
                 //-- Endereço Completo
-                $oX08     = $oNovo->createElement("xEnder",$mT007[T007_Transportadora_Endereco]);
+                $oX08     = $oNovo->createElement("xEnder",$mT007['T007_Transportadora_Endereco']);
         		$oX03->appendChild($oX08);
         	}
 
-            $mT007[T007_Transportadora_Cidade]=$this->adicionarEspape($mT007[T007_Transportadora_Cidade]);
-        	if (!empty($mT007[T007_Transportadora_Cidade]))
+            $mT007['T007_Transportadora_Cidade']=$this->adicionarEspape($mT007['T007_Transportadora_Cidade']);
+        	if (!empty($mT007['T007_Transportadora_Cidade']))
         	{
                 //-- Nome do município
-                $oX09     = $oNovo->createElement("xMun",$mT007[T007_Transportadora_Cidade]);
+                $oX09     = $oNovo->createElement("xMun",$mT007['T007_Transportadora_Cidade']);
         		$oX03->appendChild($oX09);
             }
             
-            $mT007[T007_Transportadora_Estado]=$this->adicionarEspape($mT007[T007_Transportadora_Estado]);
-            if (!empty($mT007[T007_Transportadora_Estado]))
+            $mT007['T007_Transportadora_Estado']=$this->adicionarEspape($mT007['T007_Transportadora_Estado']);
+            if (!empty($mT007['T007_Transportadora_Estado']))
             {
                 //-- Sigla da UF
-                $oX10     = $oNovo->createElement("UF",$mT007[T007_Transportadora_Estado]);
+                $oX10     = $oNovo->createElement("UF",$mT007['T007_Transportadora_Estado']);
         		$oX03->appendChild($oX10);
             }
             
@@ -5276,7 +5276,7 @@ class classeNFe extends classeNFeExt  //extends Funcoes
     		$oX11->appendChild($oX17);
             */
             
-            if (!empty($mT007[T007_Transportadora_Placa_Veiculo]))
+            if (!empty($mT007['T007_Transportadora_Placa_Veiculo']))
             {
                 //-- TAG de grupo Veículo
                 $oX18     = $oNovo->createElement("veicTransp");
@@ -5315,63 +5315,63 @@ class classeNFe extends classeNFeExt  //extends Funcoes
 		
 		}
 
-		if (!empty($mT007[T007_Quantidade_Volumes]) ||
-            !empty($mT007[T007_Especie]) ||
-            !empty($mT007[T007_Marca]) ||
-            !empty($mT007[T007_Numero_Caixas]) ||
-            $mT007[T007_Peso_Bruto]>0 ||
-            $mT007[T007_Peso_Liquido]>0)
+		if (!empty($mT007['T007_Quantidade_Volumes']) ||
+            !empty($mT007['T007_Especie']) ||
+            !empty($mT007['T007_Marca']) ||
+            !empty($mT007['T007_Numero_Caixas']) ||
+            $mT007['T007_Peso_Bruto']>0 ||
+            $mT007['T007_Peso_Liquido']>0)
 		{
 
             //-- TAG de grupo Volumes
             $oX26     = $oNovo->createElement("vol");
     		$oX01->appendChild($oX26);
 
-            $mT007[T007_Quantidade_Volumes]=$this->adicionarEspape($mT007[T007_Quantidade_Volumes]);
-    		if ($mT007[T007_Quantidade_Volumes]>0)
+            $mT007['T007_Quantidade_Volumes']=$this->adicionarEspape($mT007['T007_Quantidade_Volumes']);
+    		if ($mT007['T007_Quantidade_Volumes']>0)
     		{
                 //-- Quantidade de volumes transportados
-                $oX27     = $oNovo->createElement("qVol",$mT007[T007_Quantidade_Volumes]);
+                $oX27     = $oNovo->createElement("qVol",$mT007['T007_Quantidade_Volumes']);
         		$oX26->appendChild($oX27);
             }
 
-            $mT007[T007_Especie]=$this->adicionarEspape($mT007[T007_Especie]);
-    		if (!empty($mT007[T007_Especie]))
+            $mT007['T007_Especie']=$this->adicionarEspape($mT007['T007_Especie']);
+    		if (!empty($mT007['T007_Especie']))
     		{
                 //-- Espécie dos volumes transportados
-                $oX28     = $oNovo->createElement("esp",$mT007[T007_Especie]);
+                $oX28     = $oNovo->createElement("esp",$mT007['T007_Especie']);
         		$oX26->appendChild($oX28);
             }
 
-            $mT007[T007_Marca]=$this->adicionarEspape($mT007[T007_Marca]);
-    		if (!empty($mT007[T007_Marca]))
+            $mT007['T007_Marca']=$this->adicionarEspape($mT007['T007_Marca']);
+    		if (!empty($mT007['T007_Marca']))
     		{
                 //-- Marca dos volumes transportados
-                $oX29     = $oNovo->createElement("marca",$mT007[T007_Marca]);
+                $oX29     = $oNovo->createElement("marca",$mT007['T007_Marca']);
         		$oX26->appendChild($oX29);
             }
 
-            $mT007[T007_Numero_Caixas]=$this->adicionarEspape($mT007[T007_Numero_Caixas]);
-    		if (!empty($mT007[T007_Numero_Caixas]))
+            $mT007['T007_Numero_Caixas']=$this->adicionarEspape($mT007['T007_Numero_Caixas']);
+    		if (!empty($mT007['T007_Numero_Caixas']))
     		{
                 //-- Numeração dos volumes transportados
-                $oX30     = $oNovo->createElement("nVol",$mT007[T007_Numero_Caixas]);
+                $oX30     = $oNovo->createElement("nVol",$mT007['T007_Numero_Caixas']);
         		$oX26->appendChild($oX30);
             }
 
-            $mT007[T007_Peso_Liquido]=$this->adicionarEspape($mT007[T007_Peso_Liquido]);
-    		if ($mT007[T007_Peso_Liquido]>0)
+            $mT007['T007_Peso_Liquido']=$this->adicionarEspape($mT007['T007_Peso_Liquido']);
+    		if ($mT007['T007_Peso_Liquido']>0)
     		{
                 //-- Peso Líquido (em kg)
-                $oX31     = $oNovo->createElement("pesoL",number_format($mT007[T007_Peso_Liquido],3,'.',''));
+                $oX31     = $oNovo->createElement("pesoL",number_format($mT007['T007_Peso_Liquido'],3,'.',''));
         		$oX26->appendChild($oX31);
             }
 
-            $mT007[T007_Peso_Bruto]=$this->adicionarEspape($mT007[T007_Peso_Bruto]);
-    		if ($mT007[T007_Peso_Bruto]>0)
+            $mT007['T007_Peso_Bruto']=$this->adicionarEspape($mT007['T007_Peso_Bruto']);
+    		if ($mT007['T007_Peso_Bruto']>0)
     		{
         		//-- Peso Bruto (em kg)
-                $oX32     = $oNovo->createElement("pesoB",number_format($mT007[T007_Peso_Bruto],3,'.',''));
+                $oX32     = $oNovo->createElement("pesoB",number_format($mT007['T007_Peso_Bruto'],3,'.',''));
         		$oX26->appendChild($oX32);
     		}
 		}
@@ -5468,7 +5468,7 @@ class classeNFe extends classeNFeExt  //extends Funcoes
                 $oY02->appendChild($oY03);
 
                 //-- Valor Original da Fatura
-                $oY04     = $oNovo->createElement("vOrig",number_format($mT007[T007_Valor_Total],2,'.',''));
+                $oY04     = $oNovo->createElement("vOrig",number_format($mT007['T007_Valor_Total'],2,'.',''));
                 $oY02->appendChild($oY04);
 
                 //-- Valor do desconto
@@ -5476,7 +5476,7 @@ class classeNFe extends classeNFeExt  //extends Funcoes
                 $oY02->appendChild($oY05);
 
                 //-- Valor Líquido da Fatura
-                $oY06     = $oNovo->createElement("vLiq",number_format($mT007[T007_Valor_Total],2,'.',''));
+                $oY06     = $oNovo->createElement("vLiq",number_format($mT007['T007_Valor_Total'],2,'.',''));
                 $oY02->appendChild($oY06);
                 //}
 
@@ -5494,13 +5494,13 @@ class classeNFe extends classeNFeExt  //extends Funcoes
                 {
 
                     //-- Número da Duplicata
-                    if (empty($mT002[T002_Numero_Duplicata]))
+                    if (empty($mT002['T002_Numero_Duplicata']))
                     {
                        //$mT002[T002_Numero_Duplicata]=STR_PAD($mT002[T002_Numero_Duplicata],4,'0',STR_PAD_LEFT);
                     }
 
-                    $mT002[T002_Numero_Duplicata]=$this->adicionarEspape($mT002[T002_Numero_Duplicata]);
-                    $mT002[D027_Portador]=substr($this->adicionarEspape($mT002[D027_Portador]),0,$charsPortador);
+                    $mT002['T002_Numero_Duplicata']=$this->adicionarEspape($mT002['T002_Numero_Duplicata']);
+                    $mT002['D027_Portador']=substr($this->adicionarEspape($mT002['D027_Portador']),0,$charsPortador);
 
                     //Caso o tipo do portador seja "E-COMMERCE" será impresso apenas 1 duplicata com o nome do portador e o valor total da nota fiscal
                     if($mT002['D027_Flag_Tipo'] == '4'){
@@ -5509,13 +5509,13 @@ class classeNFe extends classeNFeExt  //extends Funcoes
                             /* NT 2025.001 Simplificação Operacional: NFC-e: Leiaute do QR-Code versão 3, NF-e: Resposta Síncrona para Lote com somente 1 NF-e 
                             Validação para não colocar duplicata caso seje uma só e a data de vencimento é igual a data de emissão
                             Gabriel Cegantini 01/09/2025 */
-                            if ( !(mysql_num_rows($cSql_T002) == 1 AND $mT002[T002_Data_Vencimento] == $mT007['T007_Data_Emissao']) ) {
+                            if ( !(mysql_num_rows($cSql_T002) == 1 AND $mT002['T002_Data_Vencimento'] == $mT007['T007_Data_Emissao']) ) {
                                 //if($this->getModeloNF()=='55'){
                                 //-- TAG de grupo da Duplicata
                                 $oY07     = $oNovo->createElement("dup");
                                 $oY01->appendChild($oY07);
     
-                                $numeroDuplicata = str_pad($mT002[T118_Numero_Parcela], 3, '0', STR_PAD_LEFT);
+                                $numeroDuplicata = str_pad($mT002['T118_Numero_Parcela'], 3, '0', STR_PAD_LEFT);
                                 $oY08     = $oNovo->createElement("nDup","$numeroDuplicata");
                                 //$oY08     = $oNovo->createElement("nDup","$mT002[D027_Portador]");
                                 $oY07->appendChild($oY08);
@@ -5536,13 +5536,13 @@ class classeNFe extends classeNFeExt  //extends Funcoes
                         /* NT 2025.001 Simplificação Operacional: NFC-e: Leiaute do QR-Code versão 3, NF-e: Resposta Síncrona para Lote com somente 1 NF-e 
                         Validação para não colocar duplicata caso seje uma só e a data de vencimento é igual a data de emissão
                         Gabriel Cegantini 01/09/2025 */
-                        if ( !(mysql_num_rows($cSql_T002) == 1 AND $mT002[T002_Data_Vencimento] == $mT007['T007_Data_Emissao']) ) {
+                        if ( !(mysql_num_rows($cSql_T002) == 1 AND $mT002['T002_Data_Vencimento'] == $mT007['T007_Data_Emissao']) ) {
                             //if($this->getModeloNF()=='55'){
                             //-- TAG de grupo da Duplicata
                             $oY07     = $oNovo->createElement("dup");
                             $oY01->appendChild($oY07);
     
-                            $numeroDuplicata = str_pad($mT002[T118_Numero_Parcela], 3, '0', STR_PAD_LEFT);
+                            $numeroDuplicata = str_pad($mT002['T118_Numero_Parcela'], 3, '0', STR_PAD_LEFT);
                             $oY08     = $oNovo->createElement("nDup","$numeroDuplicata");
                             $oY07->appendChild($oY08);
     
@@ -5678,7 +5678,7 @@ class classeNFe extends classeNFeExt  //extends Funcoes
                     $oYA01->appendChild($oYA01a);
 
                     if($mT002['D027_Tipo_Forma_Pagamento_NFCE'] == '90'){
-                        $mT002[T002_Valor_Duplicata] = 0;                        
+                        $mT002['T002_Valor_Duplicata'] = 0;                        
                     }
 
                     $oYA02 = $oNovo->createElement("tPag", "{$mT002['D027_Tipo_Forma_Pagamento_NFCE']}");
@@ -5694,7 +5694,7 @@ class classeNFe extends classeNFeExt  //extends Funcoes
                         $valorTroco += $mT002['T002_Valor_Troco'];
                     }
 
-                    $oYA03 = $oNovo->createElement("vPag", number_format($mT002[T002_Valor_Duplicata],2,'.',''));
+                    $oYA03 = $oNovo->createElement("vPag", number_format($mT002['T002_Valor_Duplicata'],2,'.',''));
                     $oYA01a->appendChild($oYA03);
 
                     if(($mT002['D027_Tipo_Forma_Pagamento_NFCE']==03 || $mT002['D027_Tipo_Forma_Pagamento_NFCE']==04 || $mT002['D027_Tipo_Forma_Pagamento_NFCE']==17)){
@@ -5751,19 +5751,19 @@ class classeNFe extends classeNFeExt  //extends Funcoes
 
         // Substituição de variavéis dentro das observações. Exemplo: R$ [[T007_Total_ICMS]]
 
-		if (!empty($mT007[T007_Observacao_Nota_Fiscal_1]))
+		if (!empty($mT007['T007_Observacao_Nota_Fiscal_1']))
 		{
             //-- Informações Adicionais de Interesse do Fisco
             $mT007['T007_Observacao_Nota_Fiscal_1'] = $this->substVariaveis($mT007['T007_Id'], $mT007['T007_Observacao_Nota_Fiscal_1']);
-            $oZ02     = $oNovo->createElement("infAdFisco",$mT007[T007_Observacao_Nota_Fiscal_1]);
+            $oZ02     = $oNovo->createElement("infAdFisco",$mT007['T007_Observacao_Nota_Fiscal_1']);
 		    $oZ01->appendChild($oZ02);
         }
 		
-		if (!empty($mT007[T007_Observacao_Nota_Fiscal_2]))
+		if (!empty($mT007['T007_Observacao_Nota_Fiscal_2']))
 		{
             $mT007['T007_Observacao_Nota_Fiscal_2'] = $this->substVariaveis($mT007['T007_Id'], $mT007['T007_Observacao_Nota_Fiscal_2']);
             //-- Informações Complementares de interesse do Contribuinte
-            $oZ03     = $oNovo->createElement("infCpl",$mT007[T007_Observacao_Nota_Fiscal_2]);
+            $oZ03     = $oNovo->createElement("infCpl",$mT007['T007_Observacao_Nota_Fiscal_2']);
     		$oZ01->appendChild($oZ03);
         }
         
@@ -5815,7 +5815,7 @@ class classeNFe extends classeNFeExt  //extends Funcoes
 
 		*/
 
-        if (!empty($mT007[T007_Exportacao_UF_Embarque]) and !empty($mT007[T007_Exportacao_Local_Embarque]))
+        if (!empty($mT007['T007_Exportacao_UF_Embarque']) and !empty($mT007['T007_Exportacao_Local_Embarque']))
         {
             //-- TAG de Grupo de Exportação
             //-- Informar apenas na exportação.
@@ -5832,7 +5832,7 @@ class classeNFe extends classeNFeExt  //extends Funcoes
         }
 
         // Grupo ZB. Informações de Compras
-        if (!empty($mT007[T007A_Ordem_Compra])) {
+        if (!empty($mT007['T007A_Ordem_Compra'])) {
             //-- TAG de Grupo de Compra
             $oZB01 = $oNovo->createElement("compra");
     		$oA01->appendChild($oZB01);

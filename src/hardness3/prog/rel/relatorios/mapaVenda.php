@@ -240,7 +240,7 @@ if ($T007_C007_Id_Vendedor_Interno>0) {
 
                  echo "<tr bgcolor='#f4f4f4'>";
                    echo "<td align=center>";
-                     echo "<font class=fonte>".gCorrigeData($mT007[T007_Data_Emissao])."</font>";
+                     echo "<font class=fonte>".gCorrigeData($mT007['T007_Data_Emissao'])."</font>";
                    echo "</td>";
                    echo "<td align=center>";
                      echo "<font class=fonte>".number_format($mT007[Notas],0,',','.')."</font>";

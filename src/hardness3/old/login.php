@@ -47,13 +47,13 @@ if (empty($e)) {
 
 $cC004=mysql_query("select * from C004 where C004_Id='$e'");
 $mC004=mysql_fetch_array($cC004);
-If (empty($mC004[C004_Banco_Configuracao])) {
+If (empty($mC004['C004_Banco_Configuracao'])) {
    echo "<script>
 	      alert('Banco de configuração nao definido');
 	    </script>"; 
    exit;
 }
-$cBd_Configuracao=$mC004[C004_Banco_Configuracao];
+$cBd_Configuracao=$mC004['C004_Banco_Configuracao'];
 
 
 $cC020=mysql_query("select C020_Modelo_Sistema_Nfe from C020 where C020_C004_Id='$mC004[C004_Id]'");
@@ -82,11 +82,11 @@ $mC020=mysql_fetch_array($cC020);
 
    $Senha=base64_encode($s);
 
-   $cSenha=base64_decode($mSenha[C007_Senha]);
+   $cSenha=base64_decode($mSenha['C007_Senha']);
 
    // Verifica se a Senha Digitada pelo usuario � valida.
 
-   if ($Senha!=$mSenha[C007_Senha]) {
+   if ($Senha!=$mSenha['C007_Senha']) {
       echo "<script>
               alert('Login ou Senha Inv�lida (3)');
               parent.document.getElementById('l').value='';
@@ -96,8 +96,8 @@ $mC020=mysql_fetch_array($cC020);
       exit;
    }
 
-   if (!empty($mSenha[C007_Cargo])) {
-      $mSenha[C007_Cargo]='  -   (  '.$mSenha[C007_Cargo].'  )';
+   if (!empty($mSenha['C007_Cargo'])) {
+      $mSenha['C007_Cargo']='  -   (  '.$mSenha['C007_Cargo'].'  )';
    }
 
    // verifica se a senha esta vencida 30 DIAS
@@ -105,7 +105,7 @@ $mC020=mysql_fetch_array($cC020);
                                                  and C007_Ativo='S'
                                                  and C007_Data_Alteracao_Senha<=date_sub(current_date(), interval 30 day)");
    echo mysql_error();
-          If (empty($mC004[C004_Caminho_Sistema])) {
+          If (empty($mC004['C004_Caminho_Sistema'])) {
              // Pasta da empresa
              echo "<script>
                      alert('Pasta da empresa não definida');

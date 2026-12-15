@@ -230,10 +230,10 @@ function opcao($Texto,$Opcao,$Link)
    //-- VERIFICA SE O USUARIO TEM ACESSO A OPCAO DE CANCELAR PEDIDO PENDENTE
    $C030=mysql_query("select C030_Acesso_Liberado from $cBd_Configuracao.C030 where C030_C029_Id='$Opcao' and C030_Id_Perfil='$Perfil_Usuario'");
    $mC030=mysql_fetch_array($C030);
-   if (($mC030[C030_Acesso_Liberado]=='S') or (($Opcao=='49' or $Opcao=='86' or $Opcao=='51') and ($Usuario_Atual=='63'))) {
+   if (($mC030['C030_Acesso_Liberado']=='S') or (($Opcao=='49' or $Opcao=='86' or $Opcao=='51') and ($Usuario_Atual=='63'))) {
        $retorno="<tr class=cor_opcao width=100%>";
          $retorno.="<td width=150 align=left>";
-          if (($mC030[C030_Acesso_Liberado]=='S') or (($Opcao=='49' or $Opcao=='86' or $Opcao=='51') and ($Usuario_Atual=='63')))
+          if (($mC030['C030_Acesso_Liberado']=='S') or (($Opcao=='49' or $Opcao=='86' or $Opcao=='51') and ($Usuario_Atual=='63')))
           {
               $retorno.="<a href='$Link'>$Texto</a>";
           }
@@ -262,7 +262,7 @@ function opcao_grupo($Opcao)
    {
       $retorno = false;
       $mC030=mysql_fetch_array($C030);
-      if ($mC030[C030_Acesso_Liberado]=='S') {
+      if ($mC030['C030_Acesso_Liberado']=='S') {
          $retorno = true;
       }
    }

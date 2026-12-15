@@ -116,7 +116,7 @@ echo "<link rel=stylesheet href='../classes/classe_tamanho_medio_firefox.css' ty
 
       	   echo "<tr class='tr_dados' bgcolor='$cor'>";
               echo "<td align=left bgcolor='$cor' class='td_itens' style=''>";
-                 echo "<font class=fonte>".($mT117[D007_Nome_Banco])."</font>";
+                 echo "<font class=fonte>".($mT117['D007_Nome_Banco'])."</font>";
               echo "</td>";
               echo "<td align=center bgcolor='$cor' class='td_itens' style=''>";
                  echo "<font class=fonte>$mT117[Qte_Notas]</font>";

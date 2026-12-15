@@ -18,7 +18,7 @@ include "../include/config_usuarios.inc";
 $C007=mysql_query("select * from C007 where C007_Id='$Usuario_Atual'");
 $mC007=mysql_fetch_array($C007);
 
-if ( $mC007[C007_Usuario_Suporte] != 'S' ) {
+if ( $mC007['C007_Usuario_Suporte'] != 'S' ) {
     ECHO "ACESSO NEGADO!";
     exit;
 }

@@ -224,6 +224,26 @@ PONTUAIS = (
         b"\\mysqli_query($con,'SET NAMES utf8;');",
         b"\\mysqli_query($con,\"SET NAMES utf8, SESSION sql_mode='NO_ENGINE_SUBSTITUTION';\");",
     ),
+    # A fila de transmissão da NF-e (serviço nfe) conecta por conta própria: mesmo charset e
+    # mesmo modo sem estrito da conexão do legado.
+    (
+        "scripts/queueNF/queueNF.php",
+        b"$g['conexaoBanco'] = $con;\nif (isset($usarUTF8)",
+        b"$g['conexaoBanco'] = $con;\n\\mysqli_query($con, \"SET NAMES utf8, SESSION sql_mode='NO_ENGINE_SUBSTITUTION';\");\nif (isset($usarUTF8)",
+    ),
+    # O PHP 8 exige a assinatura inteira do SoapClient::__doRequest (transmissão da NF-e).
+    (
+        "hardness/class/nfe4_ext.class.php",
+        b"    function __doRequest($request, $location, $action, $version) {\n        $request = str_replace(':ns1', '', $request);",
+        b"    function __doRequest($request, $location, $action, $version, $oneWay = false): ?string {\n        $request = str_replace(':ns1', '', $request);",
+    ),
+    # Sem o arquivo do certificado o PHP 8 para no file_get_contents(''); a nota segue até a
+    # assinatura, que responde o erro 121 (certificado não existe).
+    (
+        "hardness/class/nfe4_ext.class.php",
+        "           //$this->errorStatus = true;\n        }\n        else\n        {\n            $this->pathCert = $pathCert;".encode(),
+        "           //$this->errorStatus = true;\n           return FALSE;\n        }\n        else\n        {\n            $this->pathCert = $pathCert;".encode(),
+    ),
     # Divisão por zero no preço de venda quando o produto não tem custo (Atualizar Alíquotas).
     (
         "bibliotecas/classes/CAD002.php",
@@ -424,6 +444,51 @@ def adaptar_chaves(texto):
     return bytes(novo)
 
 
+COLUNA_NUA = re.compile(br"\s*([A-Z][0-9]{2,3}[A-Z]?_[A-Za-z0-9_]+)\s*\]")
+
+
+def adaptar_colunas_nuas(texto):
+    # $m[T007_Id] -> $m['T007_Id']. No PHP 7 a constante indefinida virava texto com um
+    # aviso; no PHP 8 para o pedido (a transmissão da NF-e caía no nfe4.class.php). Só nomes
+    # de coluna (T007_..., C004_...), que nunca são constantes, e só no código: string,
+    # comentário e HTML ficam como estão.
+    trocas = []
+    i, n, codigo = 0, len(texto), False
+    while i < n:
+        if not codigo:
+            j = texto.find(b"<?", i)
+            if j < 0:
+                break
+            i, codigo = j + 2, True
+            continue
+        c = texto[i:i + 1]
+        if texto.startswith(b"?>", i):
+            i, codigo = i + 2, False
+        elif c in (b"'", b'"', b"`"):
+            i = pular_string(texto, i)
+        elif texto.startswith(b"<<<", i):
+            i = pular_heredoc(texto, i) or i + 3
+        elif texto.startswith(b"/*", i):
+            j = texto.find(b"*/", i + 2)
+            i = n if j < 0 else j + 2
+        elif c == b"#" or texto.startswith(b"//", i):
+            m = re.compile(br"\n|\?>").search(texto, i)
+            i = n if not m else m.start()
+        elif c == b"[":
+            m = COLUNA_NUA.match(texto, i + 1)
+            if m:
+                trocas.append((m.start(1), m.end(1)))
+            i += 1
+        else:
+            i += 1
+    if not trocas:
+        return texto
+    novo = bytearray(texto)
+    for inicio, fim in reversed(trocas):
+        novo[inicio:fim] = b"'" + bytes(novo[inicio:fim]) + b"'"
+    return bytes(novo)
+
+
 # O desktop liga o shell por este trecho. A publicação devolve o template sem ele. O ?v= é a
 # data do arquivo na imagem: cada deploy muda o endereço, e nem o navegador nem a Cloudflare
 # servem o de antes. A meta fx-telas faz o mesmo no pacote que o shell carrega (telas.ts).
@@ -511,6 +576,7 @@ def adaptar(raiz):
         novo = CHAMADA.sub(SEM_ARGUMENTO, original)
         relativo = caminho.relative_to(raiz).as_posix()
         novo = adaptar_chaves(novo)
+        novo = adaptar_colunas_nuas(novo)
         novo = ALINHAR.sub(br"\1'\2'", novo)
         novo = REFERENCIA_NEW.sub(b"= new", novo)
         novo = AUTOLOAD.sub(br"spl_autoload_register(function (\1) {\2});", novo)

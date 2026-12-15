@@ -77,7 +77,7 @@
                                                          echo "<option value='$mC004[C004_Id]'";
                                                          if ((empty($Id_Empresa)) and ($i==1)) {
                                                             echo " SELECTED";
-                                                         } else if ($mC004[C004_Id]==$Id_Empresa) {
+                                                         } else if ($mC004['C004_Id']==$Id_Empresa) {
                                                             echo " SELECTED";
                                                          }
                                                          echo ">$mC004[C004_Nome_Empresa] ($mC004[D020_Nome_Cidade])</option>";

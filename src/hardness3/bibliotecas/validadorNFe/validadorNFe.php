@@ -121,8 +121,8 @@ class validadorNFe_
             unset($mDescricao_CFOP);
             while ($mT006 = mysql_fetch_array($cSql_T006))
             {
-                   $mDescricao_CFOP[] = $mT006[D006_Descricao];
-                   $cD006_Flag_Estado = $mT006[D006_Flag_Estado];
+                   $mDescricao_CFOP[] = $mT006['D006_Descricao'];
+                   $cD006_Flag_Estado = $mT006['D006_Flag_Estado'];
             }
             $cDescricao_CFOP=implode(" - ",$mDescricao_CFOP);
             $cDescricao_CFOP=substr($cDescricao_CFOP,0,60);
@@ -220,8 +220,8 @@ class validadorNFe_
             unset($mDescricao_CFOP);
             while ($mT006 = mysql_fetch_array($cSql_T006))
             {
-                   $mDescricao_CFOP[] = $mT006[D006_Descricao];
-                   $cD006_Flag_Estado = $mT006[D006_Flag_Estado];
+                   $mDescricao_CFOP[] = $mT006['D006_Descricao'];
+                   $cD006_Flag_Estado = $mT006['D006_Flag_Estado'];
             }
             $cDescricao_CFOP=implode(" - ",$mDescricao_CFOP);
             $cDescricao_CFOP=substr($cDescricao_CFOP,0,60);
@@ -321,8 +321,8 @@ class validadorNFe_
             unset($mDescricao_CFOP);
             while ($mT006 = mysql_fetch_array($cSql_T006))
             {
-                   $mDescricao_CFOP[] = $mT006[D006_Descricao];
-                   $cD006_Flag_Estado = $mT006[D006_Flag_Estado];
+                   $mDescricao_CFOP[] = $mT006['D006_Descricao'];
+                   $cD006_Flag_Estado = $mT006['D006_Flag_Estado'];
             }
             $cDescricao_CFOP=implode(" - ",$mDescricao_CFOP);
             $cDescricao_CFOP=substr($cDescricao_CFOP,0,60);

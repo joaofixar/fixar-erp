@@ -48,7 +48,7 @@ if (mysql_num_rows($cSql_T117)==0)
 {
    msg_alterta("Boleto não encontrado");
 }
-if ($mT117[T117_Flag_Cancelado]=='S')
+if ($mT117['T117_Flag_Cancelado']=='S')
 {
    msg_alerta("Boleto já está cancelado");
    echo "<script>parent.parent.Recarrega();</script>";

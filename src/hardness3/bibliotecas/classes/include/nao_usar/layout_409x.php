@@ -345,7 +345,7 @@ $dadosboleto["codigo_banco_com_dv"] = $codigo_banco_com_dv;
                            echo "<font class=fonte>$mT002[T002_Numero_Duplicata]</font>";
                           echo "</td>";
                           echo "<td align=center>";
-                           echo "<font class=fonte>".troca_data_dma($mT002[T002_Data_Vencimento])."</font>";
+                           echo "<font class=fonte>".troca_data_dma($mT002['T002_Data_Vencimento'])."</font>";
                           echo "</td>";
                           echo "<td align=right>";
                            echo "<font class=fonte>R$ $mT002[T002_Valor_Total]</font>";

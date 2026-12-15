@@ -45,46 +45,46 @@ $cArquivo=$Diretorio_Usuario."/arq_temp/etiqueta.txt";
 while ($mT006=mysql_fetch_array($cSql_T006))
 {
 
-    if ($mT006[T006_Quantidade_Etiqueta]<=0)
+    if ($mT006['T006_Quantidade_Etiqueta']<=0)
     {
         continue;
     }
 
-    if (!empty($mT006[T006_Codigo_Substituto]))
+    if (!empty($mT006['T006_Codigo_Substituto']))
     {
-       $mT006[T006_Codigo_Produto]=$mT006[T006_Codigo_Substituto];
+       $mT006['T006_Codigo_Produto']=$mT006['T006_Codigo_Substituto'];
     }
     
-    $Qte_Etiq=$mT006[T006_Quantidade]/$mT006[T006_Quantidade_Etiqueta];
+    $Qte_Etiq=$mT006['T006_Quantidade']/$mT006['T006_Quantidade_Etiqueta'];
     
-    $QteProd=$mT006[T006_Quantidade] / $Qte_Etiq;
+    $QteProd=$mT006['T006_Quantidade'] / $Qte_Etiq;
     
-    $Resto = $Qte_Etiq - ($mT006[T006_Quantidade]*$Qte_Prod);
+    $Resto = $Qte_Etiq - ($mT006['T006_Quantidade']*$Qte_Prod);
     $xQt=0;
     for ($x=1;$x<=$Qte_Etiq;$x++)
     {
         $mLinha[]="^xa";
         $mLinha[]="^LH10,10";
-        $mLinha[]="^FO50,220^A0N25,25,^FDCLIENTE: ".trim($mT006[D024_Nome_Empresa])."^FS";
-        $mLinha[]="^FO50,260^A0N25,25,^FDMATERIAL: ".trim($mT006[T006_Descricao_Produto])." - ".trim($mT006[D082_Marca])."^FS";
-        $mLinha[]="^FO50,300^A0N25,25,^FDQTDE: ".number_format($mT006[T006_Quantidade_Etiqueta],2,',','.')."^FS";
-        $mLinha[]="^FO225,300^A0N25,25,^FD ".trim($mT006[D037_Unidade])."^FS";
-        $mLinha[]="^FO350,300^A0N25,25,^FDCODIGO: ".trim($mT006[T006_Codigo_Produto])."^FS";
+        $mLinha[]="^FO50,220^A0N25,25,^FDCLIENTE: ".trim($mT006['D024_Nome_Empresa'])."^FS";
+        $mLinha[]="^FO50,260^A0N25,25,^FDMATERIAL: ".trim($mT006['T006_Descricao_Produto'])." - ".trim($mT006['D082_Marca'])."^FS";
+        $mLinha[]="^FO50,300^A0N25,25,^FDQTDE: ".number_format($mT006['T006_Quantidade_Etiqueta'],2,',','.')."^FS";
+        $mLinha[]="^FO225,300^A0N25,25,^FD ".trim($mT006['D037_Unidade'])."^FS";
+        $mLinha[]="^FO350,300^A0N25,25,^FDCODIGO: ".trim($mT006['T006_Codigo_Produto'])."^FS";
         $mLinha[]="^FT20,192^XGNEWLA000.GRF,1,1^FS";
         $mLinha[]="^PQ1,0,1,Y^XZ";
 
-        $xQt+=$mT006[T006_Quantidade_Etiqueta];
+        $xQt+=$mT006['T006_Quantidade_Etiqueta'];
     }
-        if ($Resto>0 and ($mT006[T006_Quantidade]-$xQt)>0)
+        if ($Resto>0 and ($mT006['T006_Quantidade']-$xQt)>0)
         {
-            $mT006[T006_Quantidade_Etiqueta]=$mT006[T006_Quantidade]-$xQt;
+            $mT006['T006_Quantidade_Etiqueta']=$mT006['T006_Quantidade']-$xQt;
             $mLinha[]="^xa";
             $mLinha[]="^LH10,10";
-            $mLinha[]="^FO50,220^A0N25,25,^FDCLIENTE: ".trim($mT006[D024_Nome_Empresa])." - ".trim($mT006[D082_Marca])."^FS";
-            $mLinha[]="^FO50,260^A0N25,25,^FDMATERIAL: ".trim($mT006[T006_Descricao_Produto])."^FS";
-            $mLinha[]="^FO50,300^A0N25,25,^FDQTDE: ".number_format($mT006[T006_Quantidade_Etiqueta],2,',','.')."^FS";
-            $mLinha[]="^FO225,300^A0N25,25,^FD ".trim($mT006[D037_Unidade])."^FS";
-            $mLinha[]="^FO350,300^A0N25,25,^FDCODIGO: ".trim($mT006[T006_Codigo_Produto])."^FS";
+            $mLinha[]="^FO50,220^A0N25,25,^FDCLIENTE: ".trim($mT006['D024_Nome_Empresa'])." - ".trim($mT006['D082_Marca'])."^FS";
+            $mLinha[]="^FO50,260^A0N25,25,^FDMATERIAL: ".trim($mT006['T006_Descricao_Produto'])."^FS";
+            $mLinha[]="^FO50,300^A0N25,25,^FDQTDE: ".number_format($mT006['T006_Quantidade_Etiqueta'],2,',','.')."^FS";
+            $mLinha[]="^FO225,300^A0N25,25,^FD ".trim($mT006['D037_Unidade'])."^FS";
+            $mLinha[]="^FO350,300^A0N25,25,^FDCODIGO: ".trim($mT006['T006_Codigo_Produto'])."^FS";
             $mLinha[]="^FT20,192^XGNEWLA000.GRF,1,1^FS";
             $mLinha[]="^PQ1,0,1,Y^XZ";
         }

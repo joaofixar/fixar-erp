@@ -17477,7 +17477,7 @@ EOT;
             $mD009     = mysql_fetch_array($D009);
             
             $cErro = mysql_error();
-            if (!empty($cErro) or $mD009[D009_Id] <= 0) {
+            if (!empty($cErro) or $mD009['D009_Id'] <= 0) {
                 $retorno = "ERRO: " . $cErro . "<br />";
                 $retorno .= "Clausula: " . $cClausula;
                 mysql_query("ROLLBACK");
@@ -17494,7 +17494,7 @@ EOT;
                 $Codigo_Produto_Nota = $mT006['T006_Codigo_Produto'];
             }
 
-            $Aliquotas = $VEN001->retornaAliquotas($mD009[D009_Id],false,false, $T007_Id, false, false, false, $T006_D006_Id, false);
+            $Aliquotas = $VEN001->retornaAliquotas($mD009['D009_Id'],false,false, $T007_Id, false, false, false, $T006_D006_Id, false);
 
 			$Observacao = "";
 			if (!empty($mT006['T006_Observacao']) && $g['C031']['exibirObservacaoClienteNF']=='S') {
@@ -20074,13 +20074,13 @@ EOT;
                 $Flag_Operacao_Historico="N";
             }
                 
-            if (!empty($mT006[D049_Codigo_Barras])){
-                $Codigo_Barras = $mT006[D049_Codigo_Barras];
+            if (!empty($mT006['D049_Codigo_Barras'])){
+                $Codigo_Barras = $mT006['D049_Codigo_Barras'];
             } else {
-                $Codigo_Barras = $mT006[D001_Codigo_Barras];
+                $Codigo_Barras = $mT006['D001_Codigo_Barras'];
             }
-            if(empty($mT006[D001_Codigo_Barras_Tributavel])){
-                $mT006[D001_Codigo_Barras_Tributavel]=$Codigo_Barras;
+            if(empty($mT006['D001_Codigo_Barras_Tributavel'])){
+                $mT006['D001_Codigo_Barras_Tributavel']=$Codigo_Barras;
             }
 
             // valida se qual unidade utilizar
@@ -22141,10 +22141,10 @@ EOT;
                 $Flag_Operacao_Historico = "N";
             }
             
-            if (!empty($mT006[D049_Codigo_Barras])) {
-                $Codigo_Barras = $mT006[D049_Codigo_Barras];
+            if (!empty($mT006['D049_Codigo_Barras'])) {
+                $Codigo_Barras = $mT006['D049_Codigo_Barras'];
             } else {
-                $Codigo_Barras = $mT006[D001_Codigo_Barras];
+                $Codigo_Barras = $mT006['D001_Codigo_Barras'];
             }
             
             $mT006['T006_Descricao_Produto'] = addslashes($mT006['T006_Descricao_Produto']);
@@ -23177,11 +23177,11 @@ EOT;
             return mysql_error();
         }
         while ($mT008 = mysql_fetch_array($resT008)) {
-            if ($mT008[D006_Flag_Estoque] == 'D') {
+            if ($mT008['D006_Flag_Estoque'] == 'D') {
                 $Flag_Operacao_Historico = "S";
-            } elseif ($mT008[D006_Flag_Estoque] == 'C') {
+            } elseif ($mT008['D006_Flag_Estoque'] == 'C') {
                 $Flag_Operacao_Historico = "E";
-            } elseif ($mT008[D006_Flag_Estoque] == 'N') {
+            } elseif ($mT008['D006_Flag_Estoque'] == 'N') {
                 $Flag_Operacao_Historico = "N";
             }
             if (!empty($mT008['T008_T006_Id'])) {
@@ -23189,7 +23189,7 @@ EOT;
             } else {
                 /////////////////////////////////////////////////////////////
                 //-- HISTORICO DO PRODUTO
-                $tmpD004_Id = getD004($mT008[T008_T066_Id]);
+                $tmpD004_Id = getD004($mT008['T008_T066_Id']);
                 $cClausula  = " insert into T001 ( ";
                 $cClausula .= " T001_D024_Id_Cliente, ";
                 $cClausula .= " T001_D024_Id, ";
@@ -23271,7 +23271,7 @@ EOT;
         $cSql_T007_Novo = mysql_query("select * from T007 where T007_Id=$T007_Id");
         $mT007_Novo     = mysql_fetch_array($cSql_T007_Novo);
         
-        $Valor_Total_Base_Comissao = $mT007_Novo[T007_Valor_Total_Produtos] + $mT007_Novo[T007_Valor_Mao_Obra];
+        $Valor_Total_Base_Comissao = $mT007_Novo['T007_Valor_Total_Produtos'] + $mT007_Novo['T007_Valor_Mao_Obra'];
         
         ////////////////////////////////////////////////////////////
         //-- GERAR CONTAS A PAGAR OU A RECEBER
@@ -23349,12 +23349,12 @@ EOT;
             
             $mT118_T007 = mysql_fetch_array($cSql_T118_T007);
             
-            if ((mysql_num_rows($cSql_T118_T007) == 0) and ($Tipo_Saida != 'IMPRESSAO') and $mConfig[C020_Pre_Pedido_Prazos_Obrigatorio] == 'S') {
+            if ((mysql_num_rows($cSql_T118_T007) == 0) and ($Tipo_Saida != 'IMPRESSAO') and $mConfig['C020_Pre_Pedido_Prazos_Obrigatorio'] == 'S') {
                 mysql_query("rollback");
                 return "PRAZO ATUAL É A COMBINAR, VOCE DEVE SELECIONAR UM PRAZO PARA PROSSEGUIR";
             }
             
-            $nTroco = $mT118_T007[Total_Parcelas] - $mT118_T007[T007_Valor_Total];
+            $nTroco = $mT118_T007[Total_Parcelas] - $mT118_T007['T007_Valor_Total'];
             if ($nTroco < 0) {
                 mysql_query("rollback");
                 $mT118_T007['T007_Valor_ICMS_Substituicao_Retencao'] = gCorrigeNumero($mT118_T007['T007_Valor_ICMS_Substituicao_Retencao']);
@@ -23393,33 +23393,33 @@ EOT;
             
             while ($mT118 = mysql_fetch_array($cSql_T118)) {
 
-                $valorParcela = $mT118[T118_Valor_Parcela];
+                $valorParcela = $mT118['T118_Valor_Parcela'];
                   if ($nTroco > 0 && $mT118['D027_Id'] == $D027_Id_Troco) {
-                    $valorParcela = $mT118[T118_Valor_Parcela] - $nTroco;
+                    $valorParcela = $mT118['T118_Valor_Parcela'] - $nTroco;
                   }
                 
-                $Numero_Parcela   = $mT118[T118_Numero_Parcela];
-                $Numero_Documento = 'NF D1 ' . $mT007[T007_Numero_Nota_Fiscal];
+                $Numero_Parcela   = $mT118['T118_Numero_Parcela'];
+                $Numero_Documento = 'NF D1 ' . $mT007['T007_Numero_Nota_Fiscal'];
                 
-                if (empty($mT118[T118_Numero_Duplicata])) {
-                    $Numero_Duplicata = 'NF D1 ' . $mT007_Novo[T007_Numero_Nota_Fiscal] . $mLetras[$cont++];
+                if (empty($mT118['T118_Numero_Duplicata'])) {
+                    $Numero_Duplicata = 'NF D1 ' . $mT007_Novo['T007_Numero_Nota_Fiscal'] . $mLetras[$cont++];
                 } else {
-                    $Numero_Duplicata = 'NF D1 ' . $mT118[T118_Numero_Duplicata];
+                    $Numero_Duplicata = 'NF D1 ' . $mT118['T118_Numero_Duplicata'];
                 }
                 
                 // PDV NOVO (não tem prazo na tela de pagamento)
-                $mT118[T118_Prazos_Dias] = 0;
+                $mT118['T118_Prazos_Dias'] = 0;
                 $T002_Id                 = '';
-                if ($mT118[T118_Prazos_Dias] >= 0) {
+                if ($mT118['T118_Prazos_Dias'] >= 0) {
                     $cSql_Vencimento = mysql_query("select DATE_ADD(current_date(),INTERVAL $mT118[T118_Prazos_Dias] DAY) as Vencimento");
                     $mVencimento     = mysql_fetch_array($cSql_Vencimento);
                     
                     mysql_query("update T118 set T118_Data_Vencimento='$mVencimento[0]' where T118_Id='$mT118[T118_Id]'");
                     
-                    $Valor_Base_Comissao_Titulo = round(($valorParcela * $Valor_Total_Base_Comissao) / $mT007_Novo[T007_Valor_Total], 2);
-                    $Valor_Comissao             = round($Valor_Base_Comissao_Titulo * ($mT007[T007_Percentual_Comissao] / 100), 2);
+                    $Valor_Base_Comissao_Titulo = round(($valorParcela * $Valor_Total_Base_Comissao) / $mT007_Novo['T007_Valor_Total'], 2);
+                    $Valor_Comissao             = round($Valor_Base_Comissao_Titulo * ($mT007['T007_Percentual_Comissao'] / 100), 2);
                     
-                    if (empty($mT118[T118_Numero_Duplicata])) {
+                    if (empty($mT118['T118_Numero_Duplicata'])) {
                         $Numero_Duplicata = 'NF-' . $Proximo_Numero;
                         $Numero_Documento = $Proximo_Numero;
                     }
@@ -23497,12 +23497,12 @@ EOT;
                     $T002_Id = $g['mysqlLastId'];
                 }
                 
-                if (empty($mT118[T118_Numero_Duplicata])) {
+                if (empty($mT118['T118_Numero_Duplicata'])) {
                     $Numero_Duplicata = 'NF-' . $Proximo_Numero;
                     $Numero_Documento = $Proximo_Numero;
                 }
                 
-                if ($mT118[D027_Flag_Baixa_Automatica] == 'S' && $mT007[D089_D007_Id] > 0) {
+                if ($mT118['D027_Flag_Baixa_Automatica'] == 'S' && $mT007['D089_D007_Id'] > 0) {
                     $cClausula = " insert into T019 ( ";
                     $cClausula .= " T019_T007_Id, ";
                     $cClausula .= " T019_D007_Id, ";

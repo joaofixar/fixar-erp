@@ -671,8 +671,8 @@ while ($mT117=mysql_fetch_array($T117))
     $mT117['D024_Numero']=\hardness\gLimpaTexto($mT117['D024_Numero']);
     
     //$cVariavel=substr($mT117['D024_Endereco']." ".$mT117['D024_Numero'],0,$tamEnd);
-    $mT117[D024_Endereco]=\hardness\gLimpaAcentos($mT117[D024_Endereco]);
-    $mT117[D024_Endereco]=\hardness\gLimpaTexto($mT117[D024_Endereco]);
+    $mT117['D024_Endereco']=\hardness\gLimpaAcentos($mT117['D024_Endereco']);
+    $mT117['D024_Endereco']=\hardness\gLimpaTexto($mT117['D024_Endereco']);
     $cVariavel=substr($mT117['D024_Endereco'],0,$tamEnd);
     $cVariavel=STR_PAD($cVariavel." ".$mT117['D024_Numero'],38," ",STR_PAD_RIGHT);
     $cDetalhe.="$cVariavel";   
@@ -688,8 +688,8 @@ while ($mT117=mysql_fetch_array($T117))
     // Bairro do sacado
     // Posi��o inicial 315 / final 326 /tamanho 012
     // Alfanum�rico
-    $mT117[D024_Bairro]=\hardness\gLimpaAcentos($mT117[D024_Bairro]);
-    $mT117[D024_Bairro]=\hardness\gLimpaTexto($mT117[D024_Bairro]);      
+    $mT117['D024_Bairro']=\hardness\gLimpaAcentos($mT117['D024_Bairro']);
+    $mT117['D024_Bairro']=\hardness\gLimpaTexto($mT117['D024_Bairro']);      
     $mT117['D024_Bairro']=substr($mT117['D024_Bairro'],0,12);
     $cVariavel=STR_PAD($mT117['D024_Bairro'],12," ",STR_PAD_RIGHT);
     $cDetalhe.="$cVariavel";

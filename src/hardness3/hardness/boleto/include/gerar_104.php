@@ -17,7 +17,7 @@ if($g['C031']['atualizarNossoNumeroBoleto'] != 'S' && !empty($mD007['T117_Codigo
 	$partes = explode("-",$mD007['T117_Nosso_Numero']); //retira o d�gito verificador e o "-"
    $dadosboleto["nosso_numero3"] = substr($partes[0],-9); // tamanho 9
 }else{
-	$dadosboleto["nosso_numero3"] = STR_PAD(substr($mD007[D007_Nosso_Numero],0,9),9,'0',STR_PAD_LEFT); // tamanho 9
+	$dadosboleto["nosso_numero3"] = STR_PAD(substr($mD007['D007_Nosso_Numero'],0,9),9,'0',STR_PAD_LEFT); // tamanho 9
 }
 
 $codigobanco           = "104";
@@ -29,11 +29,11 @@ $nValor_Total          = number_format($nValor_Total,2,'.','');
 //valor tem 10 digitos, sem virgula
 $valor    = b104_formata_numero(str_replace('.','',$nValor_Total),10,0,"valor");
 //agencia 4 digitos
-$agencia  = b104_formata_numero($mD007[D007_Numero_Agencia],4,0);
+$agencia  = b104_formata_numero($mD007['D007_Numero_Agencia'],4,0);
 //conta 5 digitos
-$conta    = b104_formata_numero($mD007[D007_Numero_Conta],5,0);
+$conta    = b104_formata_numero($mD007['D007_Numero_Conta'],5,0);
 //dv da conta
-$conta_dv = b104_formata_numero($mD007[D007_Digito_Verificador_Conta],1,0);
+$conta_dv = b104_formata_numero($mD007['D007_Digito_Verificador_Conta'],1,0);
 
 // Separa o DV informado no cadastro e preserva a composicao numerica existente.
 try {

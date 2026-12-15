@@ -4478,11 +4478,11 @@ EOT;
         // Agrupa os campos de ordem de compra e observacao de todos os pedidos
         $T224 = mysql_query("SELECT * FROM T224 WHERE T224_Flag_Duplicar='S'");
         while ($mT224 = mysql_fetch_assoc($T224)) {
-            $T224_Ordem_Compra .= $mT224[T224_Ordem_Compra] . ' ';
-            $T224_Observacao .= $mT224[T224_Observacao] . ' ';
-            $T224_Observacao_Comercial .= $mT224[T224_Observacao_Comercial] . ' ';
-            $T224_Observacao_Nota_Fiscal .= $mT224[T224_Observacao_Nota_Fiscal] . ' ';
-            $T224_Observacao_1 .= $mT224[T224_Observacao_1] . ' ';
+            $T224_Ordem_Compra .= $mT224['T224_Ordem_Compra'] . ' ';
+            $T224_Observacao .= $mT224['T224_Observacao'] . ' ';
+            $T224_Observacao_Comercial .= $mT224['T224_Observacao_Comercial'] . ' ';
+            $T224_Observacao_Nota_Fiscal .= $mT224['T224_Observacao_Nota_Fiscal'] . ' ';
+            $T224_Observacao_1 .= $mT224['T224_Observacao_1'] . ' ';
         }
         
         // Cria o novo cabecalho

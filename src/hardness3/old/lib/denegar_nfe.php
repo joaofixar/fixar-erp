@@ -25,12 +25,12 @@ if (empty($T007_Id)) {
          msg_alerta("T007_Id n�o existe: $T007_Id");
          exit;
       }
-      if ($mT007[T007_Flag_ACP]!='6')
+      if ($mT007['T007_Flag_ACP']!='6')
       {
          msg_alerta("O Tipo do documento n�o � NF-e. Verifique!!!<BR><BR>Tipo: $mT007[T007_Flag_ACP]");
          exit;
       }
-      if (!empty($mT007[T007_Numero_Protocolo_Nfe]))
+      if (!empty($mT007['T007_Numero_Protocolo_Nfe']))
       {
 //         msg_alerta("NF-e possui Protocolo de autoriza��o do Sefaz, nao pode ser DENEGADA. Protocolo: $mT007[T007_Numero_Protocolo_Nfe]");
 //         exit;
@@ -95,15 +95,15 @@ if (empty($T007_Id)) {
           ///////////////////////////////////////////////////////////////////////////////////////////////////
           //-- INVERSAO DOS FLAG POR SER UM CANCELAMENTO
           ///////////////////////////////////////////////////////////////////////////////////////////////////
-    	  if ($mT008[D006_Flag_Estoque]=='D') {
+    	  if ($mT008['D006_Flag_Estoque']=='D') {
 
                  $Flag_Operacao_Historico="E";
 
-      	  } elseif($mT008[D006_Flag_Estoque]=='C'){
+      	  } elseif($mT008['D006_Flag_Estoque']=='C'){
 
                  $Flag_Operacao_Historico="S";
 
-      	  } elseif($mT008[D006_Flag_Estoque]=='N'){
+      	  } elseif($mT008['D006_Flag_Estoque']=='N'){
 
                  $Flag_Operacao_Historico="N";
 
@@ -115,7 +115,7 @@ if (empty($T007_Id)) {
           $cSql_T066=sql_query("select T066_Id from T066 where T066_D048_Id='1' and T066_D009_Id='$mT008[T008_D009_Id]'");
           $mT066=sql_fetch_array($cSql_T066);
 
-          D001_reprocessa_historico($mT008[D049_D001_Id]);
+          D001_reprocessa_historico($mT008['D049_D001_Id']);
   
           ///////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
           // HISTORICO DO PRODUTO

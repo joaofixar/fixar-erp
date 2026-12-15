@@ -12,21 +12,21 @@ $cvt = "04";
 
 $fator_vencimento = b409_fator_vencimento(troca_data_dma($cT117_Data_Vencimento));
 $vencimento_amd = substr(str_replace("-","",$cT117_Data_Vencimento),2,6);
-$dv_agencia=$mD007[D007_Digito_Verificador_Agencia];
+$dv_agencia=$mD007['D007_Digito_Verificador_Agencia'];
 
 $nValor_Total=number_format($nValor_Total,2,'.','');
 
 //valor tem 10 digitos, sem virgula
 $valor = b409_formata_numero($nValor_Total,10,0,"valor");
 //agencia é 4 digitos
-$agencia = b409_formata_numero($mD007[D007_Numero_Agencia],4,0);
+$agencia = b409_formata_numero($mD007['D007_Numero_Agencia'],4,0);
 //conta é 6 digitos + 1 do dv
-$conta = b409_formata_numero($mD007[D007_Numero_Conta],6,0);
+$conta = b409_formata_numero($mD007['D007_Numero_Conta'],6,0);
 //dv da conta
-$conta_dv = b409_formata_numero($mD007[D007_Digito_Verificador_Conta],1,0);
+$conta_dv = b409_formata_numero($mD007['D007_Digito_Verificador_Conta'],1,0);
 
 //nosso número (sem dv) é 14 digitos
-$nnum = b409_formata_numero(substr($mD007[D007_Nosso_Numero],0,10),10,0);
+$nnum = b409_formata_numero(substr($mD007['D007_Nosso_Numero'],0,10),10,0);
 //dv do nosso número
 $dv_nosso_numero = b409_modulo_11($nnum);
 $nossonumero_dv = $nnum.$dv_nosso_numero;

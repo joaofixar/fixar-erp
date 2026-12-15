@@ -209,14 +209,14 @@ $cString  .= prepararCampo("Prefixo da Cooperativa","Num",4,0,"$mD007[D007_Numer
 $cString  .= prepararCampo("Digito Verificador do Prefixo","Char",1,0,"$mD007[D007_Digito_Verificador_Agencia]");
 
 //-- Obter o digito verificador a partir do Código do cedente
-$dvExplode = explode("-", $mD007[D007_Codigo_Cedente]);
+$dvExplode = explode("-", $mD007['D007_Codigo_Cedente']);
 $dv = $dvExplode[1];
 
 //-- Concatenando o Código do cedente e o digito verificador do Código caso exista
 if($dv!=null){
-    $codCedenteDv = trim($mD007[D007_Codigo_Cedente]).trim($dv);
+    $codCedenteDv = trim($mD007['D007_Codigo_Cedente']).trim($dv);
 }else{
-    $codCedenteDv = trim($mD007[D007_Codigo_Cedente]);
+    $codCedenteDv = trim($mD007['D007_Codigo_Cedente']);
 }
 
 //-- Código do cliente/beneficiário e dígito verificador do Código
@@ -279,27 +279,27 @@ while ($mT117 = mysql_fetch_array($cSql_T117))
     $nSeq++;
 
     //-- ELIMINA CARACATERES INVALIDOS PARA CFP OU CNPJ
-    if ($mT117[D024_Flag_Pessoa_Fisica_Juridica]=='F')
+    if ($mT117['D024_Flag_Pessoa_Fisica_Juridica']=='F')
     {
        $cCpfCnpjTipo='01';
-       $mT117[D024_Cpf] = trim($mT117[D024_Cpf]);
-       $cCpfCnpj  = str_replace(array(".","-","/"," "),"",$mT117[D024_Cpf]);
+       $mT117['D024_Cpf'] = trim($mT117['D024_Cpf']);
+       $cCpfCnpj  = str_replace(array(".","-","/"," "),"",$mT117['D024_Cpf']);
     }
-    elseif ($mT117[D024_Flag_Pessoa_Fisica_Juridica]=='J')
+    elseif ($mT117['D024_Flag_Pessoa_Fisica_Juridica']=='J')
     {
        $cCpfCnpjTipo='02';
-       $mT117[D024_Cnpj] = trim($mT117[D024_Cnpj]);
-       $cCpfCnpj  = str_replace(array(".","-","/"," "),"",$mT117[D024_Cnpj]);
+       $mT117['D024_Cnpj'] = trim($mT117['D024_Cnpj']);
+       $cCpfCnpj  = str_replace(array(".","-","/"," "),"",$mT117['D024_Cnpj']);
     }
 
-    $mT117[D024_Cpf]  = trim($mT117[D024_Cpf]);
-    $mT117[D024_Cpf]  = str_replace(array(".","-","/"," "),"",$mT117[D024_Cpf]);
+    $mT117['D024_Cpf']  = trim($mT117['D024_Cpf']);
+    $mT117['D024_Cpf']  = str_replace(array(".","-","/"," "),"",$mT117['D024_Cpf']);
     
-    $mT117[D024_Cnpj] = trim($mT117[D024_Cnpj]);
-    $mT117[D024_Cnpj] = str_replace(array(".","-","/"," "),"",$mT117[D024_Cnpj]);
+    $mT117['D024_Cnpj'] = trim($mT117['D024_Cnpj']);
+    $mT117['D024_Cnpj'] = str_replace(array(".","-","/"," "),"",$mT117['D024_Cnpj']);
     
-    $mT117[D024_Cep]  = trim($mT117[D024_Cep]);
-    $mT117[D024_Cep]  = str_replace(array(".","-"," "),"",$mT117[D024_Cep]);
+    $mT117['D024_Cep']  = trim($mT117['D024_Cep']);
+    $mT117['D024_Cep']  = str_replace(array(".","-"," "),"",$mT117['D024_Cep']);
     
     /*$mD007[D007_Instrucao_Protesto_1]
     $mD007[D007_Instrucao_Protesto_2]
@@ -344,7 +344,7 @@ while ($mT117 = mysql_fetch_array($cSql_T117))
 
     //-- Nosso Número  - Identificação do Título no Banco
     //-- posicao 063   074 9(12) 
-    $mT117[T117_Nosso_Numero] = str_replace("-", "", $mT117[T117_Nosso_Numero]);
+    $mT117['T117_Nosso_Numero'] = str_replace("-", "", $mT117['T117_Nosso_Numero']);
     $cString .= prepararCampo("Nosso Numero","Num",12,0,"$mT117[T117_Nosso_Numero]");
 
     //-- Número da parcela 
@@ -433,7 +433,7 @@ while ($mT117 = mysql_fetch_array($cSql_T117))
 
     //-- Aceite  - Identificação de Título aceito ou Nº ACEITO
     //-- posição: 150   150 X(01) 0=ACEITE 1=Nºo ACEITE
-    if ($mT117[T117_Aceite]=='S') { 
+    if ($mT117['T117_Aceite']=='S') { 
         $aceite='0'; 
     } else { 
         $aceite='1'; 

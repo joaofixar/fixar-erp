@@ -36,17 +36,17 @@ $mConfig = mysql_fetch_array($resultado);
 //     $mC004[C004_Versao_NFe] = '3.10';
 // }
 
-if ($mC004[C004_Versao_NFe]=='1.10')
+if ($mC004['C004_Versao_NFe']=='1.10')
 {
    //--  Class para gerar o arquivo da NFe VERSAO 1.10
    include "../class/nfe.class.php";
 }
-else if ($mC004[C004_Versao_NFe]=='2.00')
+else if ($mC004['C004_Versao_NFe']=='2.00')
 {
    //--  Class para gerar o arquivo da NFe VERSAO 2.00
    include "../class/nfe2.class.php";
 }
-else if ($mC004[C004_Versao_NFe]=='3.10')
+else if ($mC004['C004_Versao_NFe']=='3.10')
 {
    //--  Class para gerar o arquivo da NFe VERSAO 2.00
    include "../class/nfe3.class.php";
@@ -60,11 +60,11 @@ else
 set_time_limit(0);
 
 $nAno_Atual                      = $_GET[Ano_Atual];
-$T007_Serie                      = $_GET[T007_Serie];
-$T007_Numero_Nota_Fiscal_Inicial = $_GET[T007_Numero_Nota_Fiscal_Inicial];
-$T007_Numero_Nota_Fiscal_Final   = $_GET[T007_Numero_Nota_Fiscal_Final];
-$T007_Justificativa_Inutilizacao = $_GET[T007_Justificativa_Inutilizacao];
-$T007_Flag_ACP                    = $_GET[T007_Flag_ACP];
+$T007_Serie                      = $_GET['T007_Serie'];
+$T007_Numero_Nota_Fiscal_Inicial = $_GET['T007_Numero_Nota_Fiscal_Inicial'];
+$T007_Numero_Nota_Fiscal_Final   = $_GET['T007_Numero_Nota_Fiscal_Final'];
+$T007_Justificativa_Inutilizacao = $_GET['T007_Justificativa_Inutilizacao'];
+$T007_Flag_ACP                    = $_GET['T007_Flag_ACP'];
 $Recuperacao_Inutilizacao         = (int) ($_GET['T127_Recuperacao_Id'] ?? 0) > 0;
 $ven003DivRefresh                = $_GET['ven003DivRefresh'] ?? '';
 
@@ -93,11 +93,11 @@ elseif (strlen($T007_Justificativa_Inutilizacao)>255)
     exit;
 }
 
-$xCNPJ=$mC004[C004_Cnpj];
-$mC004[C004_Cnpj]=str_replace(array("-",".","/"," "),"",$mC004[C004_Cnpj]);
+$xCNPJ=$mC004['C004_Cnpj'];
+$mC004['C004_Cnpj']=str_replace(array("-",".","/"," "),"",$mC004['C004_Cnpj']);
 
 
-if (empty($mC004[C004_Cnpj]))
+if (empty($mC004['C004_Cnpj']))
 {
    echo "<script>parent.document.getElementById('Div_Transmitindo').style.display='none';</script>";
    msg_alerta("Nao foi preenchido o CNPJ no cadastro da empresa emitente.");
@@ -115,7 +115,7 @@ $oNFE = new classeNFe($T007_Flag_ACP);
 //-- $Diretorio_Usuario � definido no arquivo include/pasta_usuario.inc
 $Diretorio_NFe = $confUsuario['pathRaiz'] . "../hardness/dados_usuarios/".$confUsuario['dbDatabase']."/nfe";
 $oNFE->setPastaArquivoXML("$Diretorio_NFe/xml");
-$oNFE->setIdentAmbiente($mC004[C004_Ambiente_NFe]);
+$oNFE->setIdentAmbiente($mC004['C004_Ambiente_NFe']);
 if ($T007_Serie>=900)
 {
    $oNFE->setTipoDocAuxiliar('3');
@@ -129,23 +129,23 @@ if($T007_Flag_ACP==8){
 }else{
     $modelo='55';
 }
-$oNFE->setCodigoUFEmitente($mC004[D018_Codigo_IBGE]);
-$oNFE->setModeloCertificado($mConfig[C020_NFe_Tipo_Certificado]);
-$oNFE->setCnpjEmitente($mC004[C004_Cnpj]);
-$oNFE->setUFEmitente($mC004[D018_UF]);
-if ($mC004[C004_Versao_NFe]=='1.10') $oNFE->setWebService();
-$oNFE->setVersaoNFe($mC004[C004_Versao_NFe]);
-$oNFE->setSenhaCertificado($mC004[C004_Senha_Certificados]);
+$oNFE->setCodigoUFEmitente($mC004['D018_Codigo_IBGE']);
+$oNFE->setModeloCertificado($mConfig['C020_NFe_Tipo_Certificado']);
+$oNFE->setCnpjEmitente($mC004['C004_Cnpj']);
+$oNFE->setUFEmitente($mC004['D018_UF']);
+if ($mC004['C004_Versao_NFe']=='1.10') $oNFE->setWebService();
+$oNFE->setVersaoNFe($mC004['C004_Versao_NFe']);
+$oNFE->setSenhaCertificado($mC004['C004_Senha_Certificados']);
 $oNFE->setCertificadoHardness(DIR_WWW."/principal/hardness.pem");
-$oNFE->setCertificadoPEM($mC004[C004_Localizacao_Certificados]."$mC004[C004_Id].pem");
-$oNFE->carregaCertP12($mC004[C004_Localizacao_Certificados]."$mC004[C004_Id].pfx");
+$oNFE->setCertificadoPEM($mC004['C004_Localizacao_Certificados']."$mC004[C004_Id].pem");
+$oNFE->carregaCertP12($mC004['C004_Localizacao_Certificados']."$mC004[C004_Id].pfx");
 $oNFE->criarIdInutilizacao($nAno_Atual,$T007_Serie,$modelo,$T007_Numero_Nota_Fiscal_Inicial,$T007_Numero_Nota_Fiscal_Final,$T007_Justificativa_Inutilizacao);
 
 $cArquivo_Assinado = $oNFE->getPastaArquivoXML().'assinado/INUT_assinado_'.$oNFE->id_inutilizacao.'.xml';
 
 $cArquivo_Sem_Assinatura=$oNFE->getPastaArquivoXML()."assinado/INUT_".$oNFE->id_inutilizacao.".xml";
 
-if (!file_exists("$cArquivo_Assinado") and $mConfig[C020_NFe_Tipo_Certificado]=='A3')
+if (!file_exists("$cArquivo_Assinado") and $mConfig['C020_NFe_Tipo_Certificado']=='A3')
 {
    $Origem="INUT_".$oNFE->id_inutilizacao.".xml";
    $Destino="INUT_assinado_".$oNFE->id_inutilizacao.".xml";
@@ -295,13 +295,13 @@ if ($oNFE->retornoInutilizaNF($nAno_Atual,$T007_Serie,$modelo,$T007_Numero_Nota_
                              ");
       while( $arrT008 = mysql_fetch_array($ConT008) )
       {
-		  if( $arrT008[D006_Flag_Estoque] == 'D' )
+		  if( $arrT008['D006_Flag_Estoque'] == 'D' )
                  $Flag_Operacao_Historico="E";
 
-      	  elseif( $arrT008[D006_Flag_Estoque] == 'C' )
+      	  elseif( $arrT008['D006_Flag_Estoque'] == 'C' )
                  $Flag_Operacao_Historico="S";
 
-      	  elseif( $arrT008[D006_Flag_Estoque] == 'N' )
+      	  elseif( $arrT008['D006_Flag_Estoque'] == 'N' )
                  $Flag_Operacao_Historico="N";
 
           $cSql_T066=mysql_query("select T066_Id from T066 where T066_D048_Id='$D048_Id' and T066_D009_Id='$mT008[T008_D009_Id]'");
@@ -505,11 +505,11 @@ else
                                 LEFT JOIN D049 on D049_Id=D009_D049_Id
                               WHERE T008_T007_Id='{$arrT007['T007_Id']}'");
         while($arrT008 = mysql_fetch_array($ConT008)){
-            if($arrT008[D006_Flag_Estoque] == 'D'){
+            if($arrT008['D006_Flag_Estoque'] == 'D'){
                 $Flag_Operacao_Historico="E";
-            } elseif($arrT008[D006_Flag_Estoque] == 'C'){
+            } elseif($arrT008['D006_Flag_Estoque'] == 'C'){
                 $Flag_Operacao_Historico="S";
-            } elseif($arrT008[D006_Flag_Estoque] == 'N'){
+            } elseif($arrT008['D006_Flag_Estoque'] == 'N'){
                 $Flag_Operacao_Historico="N";
             }
 
