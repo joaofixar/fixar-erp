@@ -160,8 +160,9 @@ final class Json
         if (is_array($montada)) {
             return $montada;
         }
-        if ($envio) {
-            $post[(string) ($tela->filhas()[$nome]['coluna'] ?? '')] = $pai;
+        $coluna = (string) ($tela->filhas()[$nome]['coluna'] ?? '');
+        if ($envio && $coluna !== '') {
+            $post[$coluna] = $pai;
         }
         $resto = array_slice($partes, 3);
         $resposta = self::atender($montada, $contexto, implode('/', $resto), $query, $post, $envio, $arquivos);
@@ -185,12 +186,15 @@ final class Json
         $formulario = $tela->formulario($contexto);
         $alvo = is_array($declarada) ? Busca::tela((string) $declarada['tela']) : null;
         $coluna = (string) ($declarada['coluna'] ?? '');
-        if ($alvo === null || $pai === '' || $formulario === null || preg_match('/^[A-Za-z]\w*$/', $coluna) !== 1
+        // Sem coluna, o 'vinculo' é o SQL que recorta a lista pelo pai ({pai}): a filha não inclui.
+        $vinculo = $coluna === '' ? (string) ($declarada['vinculo'] ?? '') : '';
+        if ($alvo === null || $pai === '' || $formulario === null
+            || ($vinculo === '' ? preg_match('/^[A-Za-z]\w*$/', $coluna) !== 1 : !str_contains($vinculo, '{pai}'))
             || !$tela->regras()->pertence($contexto, $pai) || !self::existe($contexto, $formulario, $pai)
             || (($registro = $tela->registro($contexto)) !== null && $pai !== $registro)) {
             return self::erro(404, self::NAO_ACHADO);
         }
-        return new Filha($alvo, $tela, $nome, $coluna, $pai);
+        return new Filha($alvo, $tela, $nome, $coluna, $pai, $vinculo);
     }
 
     /**

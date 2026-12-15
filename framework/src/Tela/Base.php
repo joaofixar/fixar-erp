@@ -85,8 +85,11 @@ abstract class Base
      * (Tela\Filha). Vazio = a ficha não tem listas.
      * edicao (opcional): 'janela', o padrão, abre o registro filho numa janela; 'aoLado' põe o
      * formulário ao lado da lista e o esvazia depois de gravar, para o próximo (os itens do pedido).
+     * vinculo (no lugar de coluna): o SQL que recorta a filha pelo pai, com {pai} no lugar da chave,
+     * quando a ligação não é uma coluna (os itens das cotações do mesmo grupo). Sem coluna, a filha
+     * não grava a chave do pai: a tela dela recusa incluir.
      *
-     * @return array<string, array{rotulo: string, tela: string, coluna: string, edicao?: string}>
+     * @return array<string, array{rotulo: string, tela: string, coluna?: string, vinculo?: string, edicao?: string}>
      */
     public function filhas(): array
     {
