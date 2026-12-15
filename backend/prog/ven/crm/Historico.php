@@ -119,9 +119,55 @@ final class Historico
         return array_map(static fn (array $linha): array => array(
             'quando' => (string) ($linha['quando'] ?? ''),
             'quem' => (string) ($linha['quem'] ?? ''),
-            'texto' => self::semHtml((string) ($linha['texto'] ?? '')),
+            'texto' => self::resumo(self::semHtml((string) ($linha['texto'] ?? ''))),
             'usuario' => (int) ($linha['usuario'] ?? 0),
         ), $linhas);
+    }
+
+    /**
+     * O verificaAlcadaNovo do legado (VEN001.php:11714) grava, a cada conferência dentro da alçada,
+     * o motivo com todas as regras da faixa. Na linha do tempo basta o resultado.
+     */
+    private static function resumo(string $texto): string
+    {
+        // Alçada e crédito conferidos sem pedir análise: basta o resultado.
+        if (str_starts_with($texto, 'Motivo não caiu na liberação de crédito')) {
+            return 'Crédito liberado sem análise';
+        }
+        if (str_starts_with($texto, 'Motivo não caiu na liberação')) {
+            return 'Dentro da alçada';
+        }
+        // O faturar do legado é o Liberar para Expedição da tela nova (VEN002.php:2706, 4912).
+        if (strcasecmp($texto, 'Faturou pedido') === 0) {
+            return 'Liberou para expedição';
+        }
+        // VEN002.php:6996: os motivos da análise de crédito, cada um começando por "- ".
+        if (str_starts_with($texto, '- Obrigatório análise de crédito')) {
+            // O primeiro só diz que o portador (id) exige análise: fica o porquê.
+            $motivos = array_values(array_filter(array_map(
+                static fn (string $parte): string => rtrim(trim($parte), '.'),
+                explode(' - ', ' ' . trim(substr($texto, 1))),
+            ), static fn (string $motivo): bool => $motivo !== '' && !str_starts_with($motivo, 'Obrigatório análise de crédito')));
+            if ($motivos === array()) {
+                return 'Enviado para análise de crédito';
+            }
+            return 'Enviado para análise de crédito: ' . implode('; ', array_map(
+                static fn (string $motivo): string => mb_strtolower(mb_substr($motivo, 0, 1)) . mb_substr($motivo, 1),
+                $motivos,
+            )) . '.';
+        }
+        // A análise de crédito do legado (FIN007.php:303-321 e :103) na linguagem da tela nova,
+        // onde a impressão virou a Separação.
+        if (str_starts_with($texto, 'Autorizou crédito')) {
+            return str_replace(array('Autorizou crédito', 'Enviado para impressão'), array('Liberou crédito', 'Enviado para separação'), $texto);
+        }
+        if ($texto === 'Retornou para o Vendedor') {
+            return 'Devolveu ao vendedor';
+        }
+        if ($texto === 'Não aprovado na primeira liberação' || $texto === 'Não liberado') {
+            return 'Crédito não liberado';
+        }
+        return $texto;
     }
 
     /** O legado grava a descrição com <b> e entidades; a linha do tempo mostra texto. */

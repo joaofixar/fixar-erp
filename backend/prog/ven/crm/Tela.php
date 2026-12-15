@@ -79,6 +79,7 @@ final class Tela extends Base
             'gravar' => Cabecalho::gravar($contexto, $dados),
             'item' => Itens::comando($contexto, $dados),
             'parcela' => Parcelas::editar($contexto, $dados),
+            'recalcularParcelas' => Parcelas::recalcular($contexto, $dados),
             'anexo' => Anexos::incluir($contexto, $dados),
             'gerar' => GerarPedido::gerar($contexto, $dados),
             'aprovar' => Aprovacao::pedir($contexto, $dados),

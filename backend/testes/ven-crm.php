@@ -272,7 +272,7 @@ exigir(str_contains($banco->ultima('FROM C007'), 'C007_Id = 7'), 'o vendedor e o
 $produto = array(array(
     'D009_Id' => '15', 'D009_C004_Id' => '3', 'D001_Codigo_Produto' => 'M8',
     'D001_Descricao_Produto' => 'Parafuso', 'D037_Id' => '3', 'D037_Unidade' => 'UN',
-    'D001_D005_Id' => '9', 'D001_Flag_Origem_Produto' => '0',
+    'D001_D005_Id' => '9', 'D001_Flag_Origem_Produto' => '0', 'D009_Quantidade_Estoque_Liquido' => '120.00',
 ));
 $orcamentoAberto = array(array(
     'T003_Id' => '40', 'T003_C004_Id' => '3', 'T003_D024_Id' => '8', 'T003_Data_Emissao' => '2026-12-04',
@@ -521,8 +521,13 @@ $sql = implode("\n", $banco->passos);
 exigir(($gerou['ok'] ?? false) === true && ($gerou['chave'] ?? '') === '77', 'gerar devolve o pedido: ' . json_encode($gerou));
 exigir(str_contains($sql, 'INSERT INTO T005') && str_contains($sql, 'T005_T003_Id') && str_contains($sql, '40') && str_contains($sql, 'T005_C004_Id') && str_contains($sql, 'T005_D024_Id'), 'o pedido liga o orcamento, a empresa e o cliente');
 $insertT005 = (string) current(array_filter($banco->passos, static fn (string $p): bool => str_starts_with($p, 'INSERT INTO T005 ')));
-exigir(str_contains($insertT005, 'T005_C007_Id_Embalagem') && preg_match("/T005_Prazo_Entrega.*VALUES/", $insertT005) === 1, 'o pedido preenche a coluna obrigatoria sem padrao (modo estrito): ' . $insertT005);
-exigir(str_contains($sql, "T005_Flag_Status") && str_contains($sql, "'0'") && str_contains($sql, 'Pendente') && str_contains($sql, 'OC-1') && str_contains($sql, 'Galpao'), 'nasce Pendente e copia o cabecalho comercial');
+exigir(str_contains($insertT005, 'T005_C007_Id_Embalagem') && preg_match("/T005_Prazo_Entrega.*SELECT T003_Id, '0', 'Pendente', NULL/", $insertT005) === 1, 'o pedido preenche a coluna obrigatoria sem padrao (modo estrito): ' . $insertT005);
+exigir(str_ends_with($insertT005, 'FROM T003 LEFT JOIN T003A ON T003A_T003_Id = T003_Id WHERE T003_Id = 40 AND T003_C004_Id = 3') && !str_contains($insertT005, 'JOIN D024'), 'o cabecalho vem da T003, sem a D024 no INSERT (o gatilho da T005 grava nela): ' . $insertT005);
+// O que o legado copia e a NF-e lê: destino (regra de CFOP), endereços, comissão, alçada liberada.
+foreach (array('T005_Flag_Destino_Produto', 'T005_D148_Id_Entrega', 'T005_D148_Id_Cobranca', 'T005_Percentual_Comissao', 'T005_Liberou_Alcada_C007_Id', 'T005_C007_Id_Vendedor_Externo', 'T005_Ordem_Compra') as $coluna) {
+    exigir(str_contains($insertT005, $coluna), 'o pedido copia ' . $coluna);
+}
+exigir(str_contains($sql, 'INSERT INTO T005A (T005A_T005_Id') && str_contains($sql, 'SELECT 77, IFNULL(T003A_Flag_Ratear_Frete_Custo'), 'o cabecalho estendido do pedido: ' . $sql);
 exigir(str_contains($sql, 'INSERT INTO T006 (T006_T005_Id, T006_T004_Id') && str_contains($sql, 'SELECT 77, T004_Id') && str_contains($sql, 'FROM T004 LEFT JOIN T004A ON T004A_T004_Id = T004_Id LEFT JOIN D005 ON D005_Id = T004_D005_Id WHERE T004_Id = 1'), 'o item confirmado entra no pedido copiado da T004: ' . $sql);
 // A alçada do legado divide pelo preço original (VEN002::calculaPercentualDescontoPedido): sem ele, Fatal no PHP 8.
 exigir(str_contains($sql, 'IF(T004_Valor_Preco_Original > 0, T004_Valor_Preco_Original, T004_Valor_Preco_Sem_Desconto_Unitario)') && str_contains($sql, 'T006_Valor_Preco_Sem_Desconto_Unitario') && str_contains($sql, 'T006_Aliquota_ICMS'), 'o item leva o preco original e os impostos do orcamento');
@@ -758,12 +763,15 @@ $banco = (new BancoFalso())
     ->quando('FROM T005', array())
     ->quando('FROM T004', array())
     ->quando('FROM T178', array(
+        array('quando' => '2026-12-06 10:00:00', 'quem' => 'ANA', 'texto' => '- Obrigatório análise de crédito para o portador 3 - Cliente possui limite de crédito insuficiente. Valor pedido R$ 633,68 Saldo R$ -633,68. - Primeira venda para este cliente'),
+        array('quando' => '2026-12-06 09:30:00', 'quem' => 'ANA', 'texto' => 'Faturou Pedido'),
         array('quando' => '2026-12-06 09:00:00', 'quem' => 'ANA', 'texto' => 'Gerou o <b>pedido</b> &amp; seguiu'),
+        array('quando' => '2026-12-05 11:00:00', 'quem' => 'ANA', 'texto' => 'Motivo não caiu na liberação (Alçadas): <br /><br />A forma de pagamento se enquadra em 4 parcela(s). REGRAS: DE R$ 0,01 ATÉ 5.000,00'),
         array('quando' => '2026-12-05 09:00:00', 'quem' => 'ANA', 'texto' => 'Pediu aprovação'),
     ));
 [$status, $documento] = pedirJson('ven', 'crm', 'consulta/documento', 'tipo=orcamento&id=40', permissoes: array(14), banco: $banco);
 $textos = array_map(static fn (array $e): string => $e['quem'] . ': ' . $e['texto'], $documento['historico'] ?? array());
-exigir($textos === array('ANA: Gerou o pedido & seguiu', 'JHON: Aprovou na análise comercial', 'ANA: Pediu aprovação'), 'a aprovacao entra no historico entre as linhas da T178, sem HTML: ' . json_encode($textos));
+exigir($textos === array('ANA: Enviado para análise de crédito: cliente possui limite de crédito insuficiente. Valor pedido R$ 633,68 Saldo R$ -633,68; primeira venda para este cliente.', 'ANA: Liberou para expedição', 'ANA: Gerou o pedido & seguiu', 'ANA: Dentro da alçada', 'JHON: Aprovou na análise comercial', 'ANA: Pediu aprovação'), 'a aprovacao entra no historico entre as linhas da T178, sem HTML, e a conferencia da alcada resumida: ' . json_encode($textos));
 exigir(str_contains($banco->ultima('FROM T003'), 'T003_Liberou_Alcada_C007_Id'), 'a consulta traz quem aprovou');
 
 $banco = (new BancoFalso())
@@ -796,6 +804,7 @@ $banco = (new BancoFalso())
 [, $gravou] = $item(array('tipo' => 'pedido', 'acao' => 'incluir', 'chave' => '9', 'produto' => '15', 'quantidade' => '2', 'preco' => '9'), $banco);
 $sql = implode("\n", $banco->passos);
 exigir(($gravou['ok'] ?? false) === true && str_contains($sql, 'T006_Quantidade') && str_contains($sql, '2.000') && str_contains($sql, 'T005_Valor_Total_Produtos') && str_contains($sql, '18.00'), 'incluir item no pedido recalcula a linha e os totais: ' . $sql);
+exigir(str_contains($sql, 'T006_D037_Id') && str_contains($sql, 'T006_D005_Id') && str_contains($sql, 'T006_Flag_Origem_Produto') && str_contains($sql, 'T006_Quantidade_Estoque'), 'o item do pedido leva unidade, NCM, origem e o estoque que o faturar confere: ' . $sql);
 $banco = (new BancoFalso())
     ->quando('retornaCFOP', $regraCfop)
     ->quando('FROM T005', array(array_merge($pedidoPendente, array('T005_D024_Id' => '8'))))
@@ -1296,5 +1305,22 @@ exigir(($recusa['geral'] ?? '') === Fx\Prog\Ven\Crm\Carteira::FORA && $banco->pa
 $banco = $doVendedor();
 pedirJson('ven', 'crm', 'consulta/clientes', 'q=acme', permissoes: array(14), banco: $banco, usuario: 7);
 exigir(str_contains($banco->ultima('FROM D024 WHERE D024_Flag_Cliente'), 'D024_C007_Vendedor_Interno = 7'), 'a busca de cliente do orcamento e da carteira: ' . $banco->ultima('FROM D024 WHERE'));
+
+// Depois do item e das alíquotas, as parcelas acompanham o total (impostos inclusos), com os mesmos prazos.
+$recalcular = static function (string $total): BancoFalso {
+    return (new BancoFalso())
+        ->quando('FROM T090', array(
+            array('prazo' => '28', 'portador' => '4', 'valor' => '300.00'),
+            array('prazo' => '35', 'portador' => '4', 'valor' => '316.70'),
+        ))
+        ->quando('FROM T005', array(array('T005_Id' => '77', 'T005_C004_Id' => '3', 'T005_Data_Emissao' => '2026-12-14', 'T005_Valor_Total' => $total)));
+};
+$banco = $recalcular('633.68');
+[, $refez] = pedirJson('ven', 'crm', 'comando/recalcularParcelas', post: array('chave' => '77', 'tipo' => 'pedido'), envio: true, permissoes: array(14), banco: $banco);
+$sql = implode("\n", $banco->passos);
+exigir(($refez['ok'] ?? false) === true && str_contains($sql, 'DELETE FROM T090 WHERE T090_T005_Id = 77') && str_contains($sql, "VALUES (77, 4, 1, '28', '2027-01-11', 316.84)") && str_contains($sql, "VALUES (77, 4, 2, '35', '2027-01-18', 316.84)"), 'as parcelas acompanham o total do pedido: ' . $sql);
+$banco = $recalcular('616.70');
+pedirJson('ven', 'crm', 'comando/recalcularParcelas', post: array('chave' => '77', 'tipo' => 'pedido'), envio: true, permissoes: array(14), banco: $banco);
+exigir($banco->passos === array(), 'parcelas ja no total nao mudam');
 
 echo "ok\n";
