@@ -46,20 +46,9 @@ final class Comandos
         );
     }
 
-    public static function atualizarSaldo(): array
-    {
-        return array(
-            'nome' => 'atualizarSaldo',
-            'rotulo' => 'Atualizar saldo',
-            'permissao' => self::PERMISSAO,
-            'descricao' => 'Refaz o saldo da conta e o saldo de cada lançamento pela soma, na ordem das datas.',
-            'campos' => array(),
-        );
-    }
-
     public static function executar(string $nome, Contexto $contexto, array $dados): ?array
     {
-        if (!in_array($nome, array('lancar', 'transferir', 'atualizarSaldo'), true)) {
+        if (!in_array($nome, array('lancar', 'transferir'), true)) {
             return null;
         }
         if (!$contexto->pode(self::PERMISSAO)) {
@@ -72,7 +61,6 @@ final class Comandos
         return match ($nome) {
             'lancar' => Lancamento::lancar($contexto, $conta, $dados),
             'transferir' => Lancamento::transferir($contexto, $conta, $dados),
-            'atualizarSaldo' => Lancamento::atualizarSaldo($contexto, $conta),
         };
     }
 }

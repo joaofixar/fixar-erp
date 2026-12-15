@@ -52,7 +52,6 @@ var Conta = object({
   agencia: string(),
   numero: string(),
   saldo: string(),
-  saldoDivergente: string(),
   de: string(),
   ate: string(),
   saldoAnterior: string(),
@@ -189,7 +188,6 @@ function JanelaDaConta({
               ] })
             ] })
           ] }),
-          conta.saldoDivergente ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Aviso, { tom: "atencao", children: "A soma dos lançamentos dá " + conta.saldoDivergente + ", diferente do saldo guardado. Use Atualizar saldo para acertar." }) : null,
           /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "tw:grid tw:grid-cols-4 tw:gap-4 tw:rounded-md tw:border tw:border-line tw:p-3", children: [
             /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Numero, { rotulo: "Saldo anterior", valor: conta.saldoAnterior }),
             /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Numero, { rotulo: "Entradas", valor: conta.entradas, tom: "entrada" }),
