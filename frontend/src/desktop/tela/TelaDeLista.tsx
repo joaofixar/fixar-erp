@@ -42,9 +42,9 @@ import { GUARDADO, mensagemDe, type CampoDoFiltro, type Coluna, type Comando, ty
 import type { Hospede } from "./hospede";
 import { SessaoTerminada } from "./http";
 import { JanelaDoComando, reservarAbaDoComando } from "./JanelaDoComando";
-import { JanelaDoFormulario } from "./JanelaDoFormulario";
+import { EdicaoNoInspetor, JanelaDoFormulario } from "./JanelaDoFormulario";
 import { JanelaLivre } from "./JanelaLivre";
-import { RegioesDaLinha } from "./RegioesDaLinha";
+import { RegioesDaLinha, useRegiao } from "./RegioesDaLinha";
 import { TelaLivre } from "./TelaLivre";
 
 // aba: a janela abre o registro de outra aba da lista (o número do pedido na lista de orçamentos).
@@ -720,6 +720,12 @@ function ListaDaAba({ fonte, aba = "", naAba = false, naFaixa = false, faixaDeci
     getCoreRowModel: getCoreRowModel(),
   });
 
+  // A bancada (ADR 0050): o registro da janela padrão abre no inspetor, e não numa janela por cima.
+  const noDaEdicao = useRegiao(hospede, "inspetor", inspeciona && lista?.edicao !== "ficha" && lista?.edicao !== "livre");
+  const editaNoInspetor = noDaEdicao !== null;
+  React.useEffect(() => {
+    if (aberta && editaNoInspetor) hospede?.mostrarRegiao?.("inspetor");
+  }, [aberta, editaNoInspetor, hospede]);
   // A bancada (ADR 0049): a seleção soma as colunas de valor na barra de status, como numa planilha.
   const somaDaSelecao = lista && ativa && !naFaixa && !aoEscolher ? textoDaSoma(lista, marcadas) : "";
   React.useEffect(() => {
@@ -996,6 +1002,7 @@ function ListaDaAba({ fonte, aba = "", naAba = false, naFaixa = false, faixaDeci
             chave={focada}
             ordem={lista.linhas.map((linha) => linha.chave)}
             aoAbrir={abrir}
+            editando={aberta && editaNoInspetor}
           />
         )}
         </div>
@@ -1047,6 +1054,21 @@ function ListaDaAba({ fonte, aba = "", naAba = false, naFaixa = false, faixaDeci
               titulo={janela.titulo}
               aoFechar={() => setAberta(false)}
               janelas={janelas}
+            />
+          )
+        ) : editaNoInspetor ? (
+          aberta && noDaEdicao && (
+            <EdicaoNoInspetor
+              key={janela?.chave ?? ""}
+              fonte={fonte}
+              no={noDaEdicao}
+              chave={janela?.chave ?? ""}
+              titulo={janela?.titulo ?? ""}
+              aoFechar={() => setAberta(false)}
+              aoGravar={() => {
+                setAberta(false);
+                atualizar();
+              }}
             />
           )
         ) : (

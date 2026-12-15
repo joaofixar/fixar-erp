@@ -16773,12 +16773,13 @@ function larguraDaTela(arranjo, id) {
 
 // src/desktop/tela/JanelaDoFormulario.tsx
 var React3 = __toESM(require_react(), 1);
+var import_react_dom = __toESM(require_react_dom(), 1);
 var import_jsx_runtime3 = __toESM(require_jsx_runtime(), 1);
 function Cancelar() {
   const janela = useJanela();
   return /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Botao, { onClick: janela.pedirFechamento, children: "Cancelar" });
 }
-function JanelaDoFormulario({ fonte, aberta, chave, titulo, largura, aoFechar, aoGravar }) {
+function useFormulario(fonte, aberta, chave, aoGravar) {
   const idDoFormulario = React3.useId();
   const [dados, setDados] = React3.useState(null);
   const [falha, setFalha] = React3.useState("");
@@ -16837,48 +16838,94 @@ function JanelaDoFormulario({ fonte, aberta, chave, titulo, largura, aoFechar, a
     });
   }
   const podeGravar = dados?.gravar.permitido ?? false;
+  return { idDoFormulario, dados, falha, erros, geral, gravando, suja, formulario, gravar, mudou, podeGravar };
+}
+function CorpoDoFormulario({ fonte, f, colunas }) {
+  const { falha, dados, formulario, idDoFormulario, gravar, geral, erros, mudou } = f;
+  if (falha) return /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Aviso, { tom: "erro", children: falha });
+  if (!dados) return /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Carregando, {});
+  return /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("form", { ref: formulario, id: idDoFormulario, onSubmit: gravar, className: "tw:flex tw:flex-col tw:gap-3", children: [
+    geral && /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Aviso, { tom: "erro", children: geral }),
+    /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: colunas === 2 ? "tw:grid tw:grid-cols-2 tw:gap-x-3 tw:gap-y-2" : "tw:flex tw:flex-col tw:gap-2", children: dados.campos.map(
+      (campo) => campo.tipo === "oculto" ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("input", { type: "hidden", name: campo.id, defaultValue: campo.valor }, campo.id) : /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
+        Campo,
+        {
+          nome: campo.id,
+          rotulo: campo.rotulo,
+          erro: erros[campo.id],
+          descricao: dicaDoCampo(campo, dados.chave !== ""),
+          className: colunas === 2 && (campo.tipo === "texto" || campo.tipo === "area" || campo.tipo === "busca") ? "tw:col-span-2" : void 0,
+          children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(ControleDoCampo, { campo, fonte, aoMudar: () => mudou(campo.id) })
+        },
+        campo.id
+      )
+    ) })
+  ] });
+}
+function BotaoGravar({ f }) {
+  const { idDoFormulario, dados, gravando, podeGravar } = f;
+  return /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
+    Botao,
+    {
+      type: "submit",
+      form: idDoFormulario,
+      variante: "primario",
+      atalho: ATALHOS.gravar,
+      disabled: !dados || gravando || !podeGravar,
+      motivo: dados && !podeGravar ? dados.gravar.motivo : void 0,
+      "aria-busy": gravando || void 0,
+      children: "Gravar"
+    }
+  );
+}
+function JanelaDoFormulario({ fonte, aberta, chave, titulo, largura, aoFechar, aoGravar }) {
+  const f = useFormulario(fonte, aberta, chave, aoGravar);
   return /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
     Janela,
     {
       aberta,
       titulo,
       largura,
-      suja,
+      suja: f.suja,
       aoFechar,
       rodape: /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(import_jsx_runtime3.Fragment, { children: [
         /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Cancelar, {}),
-        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
-          Botao,
-          {
-            type: "submit",
-            form: idDoFormulario,
-            variante: "primario",
-            atalho: ATALHOS.gravar,
-            disabled: !dados || gravando || !podeGravar,
-            motivo: dados && !podeGravar ? dados.gravar.motivo : void 0,
-            "aria-busy": gravando || void 0,
-            children: "Gravar"
-          }
-        )
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(BotaoGravar, { f })
       ] }),
-      children: falha ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Aviso, { tom: "erro", children: falha }) : !dados ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Carregando, {}) : /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("form", { ref: formulario, id: idDoFormulario, onSubmit: gravar, className: "tw:flex tw:flex-col tw:gap-3", children: [
-        geral && /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Aviso, { tom: "erro", children: geral }),
-        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "tw:grid tw:grid-cols-2 tw:gap-x-3 tw:gap-y-2", children: dados.campos.map(
-          (campo) => campo.tipo === "oculto" ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("input", { type: "hidden", name: campo.id, defaultValue: campo.valor }, campo.id) : /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
-            Campo,
-            {
-              nome: campo.id,
-              rotulo: campo.rotulo,
-              erro: erros[campo.id],
-              descricao: dicaDoCampo(campo, dados.chave !== ""),
-              className: campo.tipo === "texto" || campo.tipo === "area" || campo.tipo === "busca" ? "tw:col-span-2" : void 0,
-              children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(ControleDoCampo, { campo, fonte, aoMudar: () => mudou(campo.id) })
-            },
-            campo.id
-          )
-        ) })
-      ] })
+      children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(CorpoDoFormulario, { fonte, f, colunas: 2 })
     }
+  );
+}
+function EdicaoNoInspetor({ fonte, no, chave, titulo, aoFechar, aoGravar }) {
+  const f = useFormulario(fonte, true, chave, aoGravar);
+  const [perguntando, setPerguntando] = React3.useState(false);
+  const pedirFechamento = () => f.suja ? setPerguntando(true) : aoFechar();
+  return (0, import_react_dom.createPortal)(
+    /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(
+      "div",
+      {
+        "data-fx-edicao-no-inspetor": chave || "novo",
+        className: "tw:flex tw:min-h-0 tw:flex-1 tw:flex-col",
+        onKeyDown: (evento) => {
+          if (evento.key !== "Escape") return;
+          evento.stopPropagation();
+          pedirFechamento();
+        },
+        children: [
+          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { className: "tw:m-0 tw:truncate tw:border-0 tw:border-b tw:border-solid tw:border-divisa tw:px-2.5 tw:py-2 tw:font-semibold", title: titulo, children: titulo }),
+          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "tw:min-h-0 tw:flex-1 tw:overflow-auto tw:px-2.5 tw:py-2", children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(CorpoDoFormulario, { fonte, f, colunas: 1 }) }),
+          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "tw:flex tw:flex-wrap tw:items-center tw:gap-1.5 tw:border-0 tw:border-t tw:border-solid tw:border-divisa tw:px-2.5 tw:py-2", children: perguntando ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(import_jsx_runtime3.Fragment, { children: [
+            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "tw:mr-auto tw:text-muted", children: "Descartar as alterações?" }),
+            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Botao, { onClick: () => setPerguntando(false), children: "Continuar editando" }),
+            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Botao, { variante: "perigo", onClick: aoFechar, children: "Descartar" })
+          ] }) : /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(import_jsx_runtime3.Fragment, { children: [
+            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(BotaoGravar, { f }),
+            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Botao, { onClick: pedirFechamento, children: "Cancelar" })
+          ] }) })
+        ]
+      }
+    ),
+    no
   );
 }
 
@@ -16960,7 +17007,7 @@ function JanelaLivre({ rota, fonte, chave, aba, titulo, aoFechar, janelas = JANE
 
 // src/desktop/tela/RegioesDaLinha.tsx
 var React6 = __toESM(require_react(), 1);
-var import_react_dom = __toESM(require_react_dom(), 1);
+var import_react_dom2 = __toESM(require_react_dom(), 1);
 var import_jsx_runtime6 = __toESM(require_jsx_runtime(), 1);
 var ESPERA = 150;
 function useRegiao(hospede, qual, pedir) {
@@ -16980,7 +17027,7 @@ function useParada(chave) {
   }, [chave, parada]);
   return parada;
 }
-function RegioesDaLinha({ fonte, hospede, lista, aba, chave, ordem, aoAbrir }) {
+function RegioesDaLinha({ fonte, hospede, lista, aba, chave, ordem, aoAbrir, editando = false }) {
   const guardado2 = useQueryClient();
   const parada = useParada(chave);
   const inspetor = useQuery({
@@ -17045,8 +17092,8 @@ function RegioesDaLinha({ fonte, hospede, lista, aba, chave, ordem, aoAbrir }) {
     }
   ) }) : /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { className: "tw:m-0 tw:px-2.5 tw:py-3 tw:text-muted", children: parada && inspetor.isFetching ? "Carregando…" : "Este registro não tem listas ligadas." });
   return /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)(import_jsx_runtime6.Fragment, { children: [
-    noDoInspetor ? (0, import_react_dom.createPortal)(corpoDoInspetor, noDoInspetor) : null,
-    noDoPainel ? (0, import_react_dom.createPortal)(corpoDoPainel, noDoPainel) : null
+    noDoInspetor && !editando ? (0, import_react_dom2.createPortal)(corpoDoInspetor, noDoInspetor) : null,
+    noDoPainel ? (0, import_react_dom2.createPortal)(corpoDoPainel, noDoPainel) : null
   ] });
 }
 function juntarCampos(daLinha, doResumo) {
@@ -17560,6 +17607,11 @@ function ListaDaAba({ fonte, aba = "", naAba = false, naFaixa = false, faixaDeci
     manualSorting: true,
     getCoreRowModel: getCoreRowModel()
   });
+  const noDaEdicao = useRegiao(hospede, "inspetor", inspeciona && lista?.edicao !== "ficha" && lista?.edicao !== "livre");
+  const editaNoInspetor = noDaEdicao !== null;
+  React7.useEffect(() => {
+    if (aberta && editaNoInspetor) hospede?.mostrarRegiao?.("inspetor");
+  }, [aberta, editaNoInspetor, hospede]);
   const somaDaSelecao = lista && ativa && !naFaixa && !aoEscolher ? textoDaSoma(lista, marcadas) : "";
   React7.useEffect(() => {
     if (!hospede?.status) return;
@@ -17796,7 +17848,8 @@ function ListaDaAba({ fonte, aba = "", naAba = false, naFaixa = false, faixaDeci
               aba,
               chave: focada,
               ordem: lista.linhas.map((linha) => linha.chave),
-              aoAbrir: abrir
+              aoAbrir: abrir,
+              editando: aberta && editaNoInspetor
             }
           )
         ] }),
@@ -17848,6 +17901,20 @@ function ListaDaAba({ fonte, aba = "", naAba = false, naFaixa = false, faixaDeci
               janelas
             }
           )
+        ) : editaNoInspetor ? aberta && noDaEdicao && /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(
+          EdicaoNoInspetor,
+          {
+            fonte,
+            no: noDaEdicao,
+            chave: janela?.chave ?? "",
+            titulo: janela?.titulo ?? "",
+            aoFechar: () => setAberta(false),
+            aoGravar: () => {
+              setAberta(false);
+              atualizar();
+            }
+          },
+          janela?.chave ?? ""
         ) : /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(
           JanelaDoFormulario,
           {
@@ -18466,6 +18533,7 @@ var telas = {
       fechar: () => desktop.fechar(no),
       avatarMudou: () => desktop.avatarMudou?.(no),
       regiao: (qual) => desktop.regiao?.(no, qual) ?? null,
+      mostrarRegiao: (qual) => desktop.mostrarRegiao?.(no, qual),
       status: (texto) => desktop.status?.(no, texto),
       aoRetomar: (ouvinte) => assinar(montada.aoRetomar, ouvinte),
       aoPedirFechamento: (ouvinte) => assinar(montada.aoPedirFechamento, ouvinte),

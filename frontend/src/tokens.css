@@ -91,7 +91,7 @@
   --spacing-cartao: 24px;
   --container-cartao: 384px;
   /* A coluna do conteúdo da ficha: em monitor largo o campo não estica até a borda. */
-  --container-ficha: 72rem;
+  --container-ficha: 96rem;
   /* As medidas iniciais das regiões da bancada. A pessoa arrasta a divisa e a medida fica
      neste navegador (estado.ts). */
   --spacing-arvore: 210px;

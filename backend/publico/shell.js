@@ -35292,6 +35292,9 @@
       if (!raiz) return null;
       return noDaRegiao(raiz, qual);
     },
+    mostrarRegiao(_no, qual) {
+      if (!estado.abertas[qual]) alternarRegiao(qual);
+    },
     status(no, texto2) {
       const raiz = raizDe(no);
       if (raiz) escreverStatus(raiz, texto2);
@@ -35304,6 +35307,7 @@
     if (!no) {
       no = document.createElement("div");
       no.setAttribute("data-fx-regiao-de", raiz);
+      no.setAttribute("data-fx-react", "");
       no.className = "tw:flex tw:h-full tw:min-h-0 tw:flex-col";
       lugar.appendChild(no);
     }

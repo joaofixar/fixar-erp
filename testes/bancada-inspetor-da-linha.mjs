@@ -110,3 +110,22 @@ test("andar na grade troca o registro do inspetor; o clique só foca, a marcaç�
   assert.deepEqual(erros, []);
   await fechar();
 });
+
+test("o registro da janela padrão abre para edição no inspetor, e não numa janela por cima", async () => {
+  const { pagina, erros, fechar } = await abrir("/?tela=bancada-centros");
+  await pagina.locator('[data-fx-linha="0"] td').nth(2).dblclick();
+  const edicao = pagina.locator('[data-fx-regiao="inspetor"] [data-fx-edicao-no-inspetor="1"]');
+  await edicao.waitFor();
+  assert.equal(await pagina.locator("[role=dialog]").count(), 0, "abriu janela por cima");
+  const nome = edicao.getByRole("textbox", { name: /Nome/ });
+  await nome.fill("ADMINISTRATIVO GERAL");
+  await pagina.keyboard.press("Escape");
+  await edicao.getByText("Descartar as alterações?").waitFor();
+  await edicao.getByRole("button", { name: "Continuar editando" }).click();
+  await edicao.getByRole("button", { name: /Gravar/ }).click();
+  await edicao.waitFor({ state: "detached" });
+  await pagina.locator('[data-fx-linha="0"]', { hasText: "ADMINISTRATIVO GERAL" }).waitFor();
+  await pagina.locator("[data-fx-inspetor-campos]").waitFor();
+  assert.deepEqual(erros, []);
+  await fechar();
+});

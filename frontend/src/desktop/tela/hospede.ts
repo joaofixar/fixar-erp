@@ -32,6 +32,8 @@ export type Hospede = {
    * A região só aparece para a aba da tela, e só depois deste pedido. Sem bancada, null.
    */
   regiao?(qual: "inspetor" | "painel"): HTMLElement | null;
+  /** Abre a região que a pessoa tinha fechado (a edição no inspetor, ADR 0050). */
+  mostrarRegiao?(qual: "inspetor" | "painel"): void;
   /** O texto da tela na barra de status, como a soma da seleção. Vazio tira. */
   status?(texto: string): void;
   /**
@@ -53,6 +55,7 @@ export type DesktopDasTelas = {
   fechar(no: HTMLElement): void;
   avatarMudou?(no: HTMLElement): void;
   regiao?(no: HTMLElement, qual: "inspetor" | "painel"): HTMLElement | null;
+  mostrarRegiao?(no: HTMLElement, qual: "inspetor" | "painel"): void;
   status?(no: HTMLElement, texto: string): void;
 };
 

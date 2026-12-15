@@ -24,10 +24,12 @@ type Props = {
   // As chaves na ordem da página: a seguinte à focada é pedida de antemão.
   ordem: string[];
   aoAbrir: (chave: string) => void;
+  // A lista editando no inspetor (ADR 0050): o formulário toma o lugar do resumo da linha.
+  editando?: boolean;
 };
 
 /** O nó da região, pedido uma vez ao hóspede. Sem bancada (o mostruário), null. */
-function useRegiao(hospede: Hospede | undefined, qual: "inspetor" | "painel", pedir: boolean): HTMLElement | null {
+export function useRegiao(hospede: Hospede | undefined, qual: "inspetor" | "painel", pedir: boolean): HTMLElement | null {
   const [no, setNo] = React.useState<HTMLElement | null>(null);
   React.useEffect(() => {
     if (!pedir || no || !hospede?.regiao) return;
@@ -47,7 +49,7 @@ function useParada(chave: string): string {
   return parada;
 }
 
-export function RegioesDaLinha({ fonte, hospede, lista, aba, chave, ordem, aoAbrir }: Props) {
+export function RegioesDaLinha({ fonte, hospede, lista, aba, chave, ordem, aoAbrir, editando = false }: Props) {
   const guardado = useQueryClient();
   const parada = useParada(chave);
   const inspetor = useQuery({
@@ -147,7 +149,7 @@ export function RegioesDaLinha({ fonte, hospede, lista, aba, chave, ordem, aoAbr
 
   return (
     <>
-      {noDoInspetor ? createPortal(corpoDoInspetor, noDoInspetor) : null}
+      {noDoInspetor && !editando ? createPortal(corpoDoInspetor, noDoInspetor) : null}
       {noDoPainel ? createPortal(corpoDoPainel, noDoPainel) : null}
     </>
   );

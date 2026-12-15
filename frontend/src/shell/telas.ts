@@ -7,7 +7,7 @@
 // lista que a abriu.
 import type { DesktopDasTelas, TelasDoDesktop } from "../desktop/tela/hospede";
 import { CARREGANDO_HTML, mostrarFalha, soltar } from "./carga";
-import { abrirAba, escreverStatus, estado, fecharAba, indiceDaAba, mostrarAba, ocuparRegiao, renomearAba, type Aba, type Regiao } from "./estado";
+import { abrirAba, alternarRegiao, escreverStatus, estado, fecharAba, indiceDaAba, mostrarAba, ocuparRegiao, renomearAba, type Aba, type Regiao } from "./estado";
 
 const PACOTE = { js: "/fx/telas.js", css: "/fx/telas.css" };
 
@@ -197,6 +197,10 @@ const desktop: DesktopDasTelas = {
     return noDaRegiao(raiz, qual);
   },
 
+  mostrarRegiao(_no, qual) {
+    if (!estado.abertas[qual]) alternarRegiao(qual);
+  },
+
   status(no, texto) {
     const raiz = raizDe(no);
     if (raiz) escreverStatus(raiz, texto);
@@ -214,6 +218,8 @@ function noDaRegiao(raiz: string, qual: Regiao): HTMLElement | null {
   if (!no) {
     no = document.createElement("div");
     no.setAttribute("data-fx-regiao-de", raiz);
+    // Quem desenha aqui é a tela React: os atalhos do Hardness (Ctrl+S) ficam de fora, como na aba.
+    no.setAttribute("data-fx-react", "");
     no.className = "tw:flex tw:h-full tw:min-h-0 tw:flex-col";
     lugar.appendChild(no);
   }

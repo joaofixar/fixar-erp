@@ -60,6 +60,7 @@ const telas: TelasDoDesktop = {
       fechar: () => desktop.fechar(no),
       avatarMudou: () => desktop.avatarMudou?.(no),
       regiao: (qual) => desktop.regiao?.(no, qual) ?? null,
+      mostrarRegiao: (qual) => desktop.mostrarRegiao?.(no, qual),
       status: (texto) => desktop.status?.(no, texto),
       aoRetomar: (ouvinte) => assinar(montada.aoRetomar, ouvinte),
       aoPedirFechamento: (ouvinte) => assinar(montada.aoPedirFechamento, ouvinte),

@@ -489,7 +489,9 @@ function ListaComFicha({ fonte, tomarFoco }: { fonte: Fonte; tomarFoco: boolean 
 
 // A lista na bancada (ADR 0049): o inspetor à direita e o painel inferior seguem a linha
 // focada, e a soma da seleção vai para a barra de status. Com ?tela=bancada.
-function ListaNaBancada({ fonte }: { fonte: Fonte }) {
+function ListaNaBancada({ fonte: crua }: { fonte: Fonte }) {
+  // A lista sem inspetor próprio mostra só as células da linha.
+  const fonte = React.useMemo<Fonte>(() => (crua.inspetor ? crua : { ...crua, inspetor: async (chave) => ({ chave }) }), [crua]);
   const [ficha, setFicha] = React.useState<string | null>(null);
   const [status, setStatus] = React.useState("");
   const inspetor = React.useRef<HTMLDivElement>(null);
@@ -783,7 +785,7 @@ function TelaInteira({ qual }: { qual: string }) {
       </div>
     );
   }
-  if (qual === "bancada") return <ListaNaBancada fonte={fonte} />;
+  if (qual === "bancada" || qual === "bancada-centros") return <ListaNaBancada fonte={fonte} />;
   if (qual === "usuario") return <JanelaDoUsuarioDeExemplo fonte={fonte} />;
   // A janela do título do financeiro, com o título de exemplo.
   if (qual === "titulo") return <div data-fx-react="" className="tw:h-screen"><JanelaDoTitulo fonte={fonte} chave="177891" aba="" aoFechar={() => {}} /></div>;
