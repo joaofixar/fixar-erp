@@ -13,4 +13,7 @@ Decisão:
 - `Fx\Dominio\Fiscal\Nfe\PortaDaSefaz` é a única costura com a rede; os testes trocam por uma SEFAZ falsa.
 - O serviço `nfe` do compose roda `backend/ferramentas/fila-nfe.php`, que lê a mesma `global.Q001`. Nota que o framework ainda não monta (outro modelo, importação, exportação, medicamento, combustível, lote) sai com código 3 e o laço chama o `queueNF.php` legado para ela.
 
-Fica para depois: estorno de estoque e títulos de nota denegada; DANFE e e-mail ao cliente (próxima fatia, sped-da).
+- `Fx\Dominio\Fiscal\Nfe\Danfe` faz o DANFE pela nfephp-org/sped-da a partir do nfeProc (T007, o arquivo da Autorizacao ou os caminhos do queueNF legado), com a logo da empresa como o legado (`imagens/logo/{empresa}.{ext}`). O DANFE da Expedição deixa de abrir o `imprimir_danfe.php` do Hardness.
+- `Fx\Dominio\Fiscal\Nfe\EmailDaNota` manda XML e DANFE ao cliente (e-mail de nota, senão o geral; vendedor interno e contatos D013 conforme a C031), pelo PHPMailer 7. Remetente: a caixa da NF-e na C031 (`NFe_Email*`), senão a caixa de quem envia (C007, ADR 0031). Grava `T007_Data_Envio_Email`. Na Expedição é o comando "Enviar por e-mail" (aba Aguardando coleta e ficha da nota autorizada). Não é automático: no queueNF do Hardness a etapa de e-mail está desligada (queueNF.php:849), então ligar o envio automático é uma decisão à parte. O padrão Hardness (caixa fixa da Hardness no etapa4) não foi portado.
+
+Fica para depois: estorno de estoque e títulos de nota denegada; carta de correção, certificado de qualidade e boletos no e-mail; cancelamento e inutilização pela sped-nfe.

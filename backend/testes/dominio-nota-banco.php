@@ -166,7 +166,7 @@ try {
                 . '</digVal><cStat>100</cStat><xMotivo>Autorizado o uso da NF-e</xMotivo></infProt></protNFe></retEnviNFe>';
         }
     };
-    $pasta = sys_get_temp_dir() . '/fx-nfe-teste';
+    $pasta = sys_get_temp_dir() . '/fx-dados-teste/nfe';
     $resultado = Autorizacao::transmitir($banco, $r['nota'], static fn (array $empresa): PortaDaSefaz => $falsa, $pasta,
         array('CNPJ' => '11222333000181', 'xContato' => 'Teste', 'email' => 'teste@exemplo.com.br', 'fone' => '1133334444'), 0);
     exigir($resultado['ok'] === true && $resultado['codigo'] === 9, 'autorizada: ' . json_encode($resultado));
@@ -176,6 +176,32 @@ try {
     exigir(is_file($pasta . '/xml/autorizado/NFe' . $gravada['T007_Chave_Acesso_Nfe'] . '-procNFe.xml'), 'nfeProc na pasta da empresa');
     $de_novo = Autorizacao::transmitir($banco, $r['nota'], static fn (array $empresa): PortaDaSefaz => $falsa, $pasta, array(), 0);
     exigir($de_novo['codigo'] === 119, 'autorizada não vai de novo');
+    // DANFE pela sped-da: da T007 e, sem ela, do arquivo da pasta (dados/nfe).
+    $danfe = \Fx\Dominio\Fiscal\Nfe\Danfe::gerar($banco, (int) $r['nota'], dirname($pasta), false);
+    exigir(is_array($danfe) && str_starts_with($danfe['pdf'], '%PDF'), 'DANFE em PDF: ' . (is_string($danfe) ? $danfe : ''));
+    $semBase = array('T007_Arquivo_XML' => '', 'T007_Chave_Acesso_Nfe' => $gravada['T007_Chave_Acesso_Nfe']);
+    exigir(str_contains((string) \Fx\Dominio\Fiscal\Nfe\Danfe::xml($semBase, dirname($pasta)), '<nfeProc'), 'XML lido do arquivo');
+    exigir(\Fx\Dominio\Fiscal\Nfe\Danfe::xml($semBase, dirname($pasta) . '/x') === null, 'sem XML na pasta errada');
+    // E-mail ao cliente: XML e DANFE, pela caixa do usuário; um carteiro falso no lugar do SMTP.
+    $Email = \Fx\Dominio\Fiscal\Nfe\EmailDaNota::class;
+    exigir($Email::enviar($banco, (int) $r['nota'], dirname($pasta), array(), 990002, static fn (): ?string => null) === $Email::SEM_DESTINATARIO, 'sem e-mail do cliente');
+    $banco->executar("UPDATE D024 SET D024_E_Mail = 'compras@cliente.test; Ana <ana@cliente.test>' WHERE D024_Id = 990002");
+    $banco->executar("UPDATE C007 SET C007_Email = 'vendas@fixar.test' WHERE C007_Id = 990002");
+    exigir($Email::enviar($banco, (int) $r['nota'], dirname($pasta), array(), 990002, static fn (): ?string => null) === $Email::SEM_CAIXA, 'sem senha não há caixa');
+    $banco->executar("UPDATE C007 SET C007_Email_SMTP_Senha = 'x', C007_Email_SMTP_Servidor = 'smtp.hostinger.com', C007_Email_SMTP_Porta = '465', C007_Email_SMTP_Seguranca = 1 WHERE C007_Id = 990002");
+    $visto = array();
+    $carteiro = static function (array $caixa, array $mensagem) use (&$visto): ?string {
+        $visto = array($caixa, $mensagem);
+        return null;
+    };
+    $enviado = $Email::enviar($banco, (int) $r['nota'], dirname($pasta), array('NFeEnviarEmailVendedorInterno' => 'S'), 990002, $carteiro);
+    exigir(is_array($enviado) && $visto[0]['seguranca'] === 'ssl' && $visto[0]['endereco'] === 'vendas@fixar.test', 'caixa do usuário em SSL: ' . json_encode($enviado));
+    exigir($visto[1]['para'] === array('compras@cliente.test', 'ana@cliente.test', 'vendas@fixar.test'), 'destinatários: ' . json_encode($visto[1]['para']));
+    exigir(count($visto[1]['anexos']) === 2 && str_contains($visto[1]['anexos'][0]['conteudo'], '<nfeProc') && str_starts_with($visto[1]['anexos'][1]['conteudo'], '%PDF'), 'XML e DANFE anexados');
+    $quando = $banco->consultar('SELECT T007_Data_Envio_Email FROM T007 WHERE T007_Id = ?', array($r['nota']));
+    exigir(str_starts_with((string) $quando[0]['T007_Data_Envio_Email'], date('Y-m-d')), 'data do envio gravada');
+    $falhou = $Email::enviar($banco, (int) $r['nota'], dirname($pasta), array(), 990002, static fn (): ?string => 'recusado');
+    exigir($falhou === 'O e-mail não foi enviado: recusado', 'erro do SMTP volta');
 
     // Rejeição: o motivo vai para a aba Notas.
     $cru->query("UPDATE T007 SET T007_Numero_Protocolo_Nfe = '', T007_Chave_Acesso_Nfe = '', T007_Arquivo_XML_Temp = '' WHERE T007_Id = " . (int) $r['nota']);

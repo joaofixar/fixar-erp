@@ -95,6 +95,9 @@ final class Acoes
             if (is_array($nota)) {
                 $comandos[] = trim((string) ($nota['T007_Numero_Protocolo_Nfe'] ?? '')) === ''
                     ? Transmissao::declaracaoTransmitir() : Transmissao::declaracaoDanfe();
+                if (trim((string) ($nota['T007_Numero_Protocolo_Nfe'] ?? '')) !== '') {
+                    $comandos[] = Transmissao::declaracaoEmail();
+                }
             }
         }
         $comandos[] = self::declaracaoImprimir();
@@ -116,6 +119,7 @@ final class Acoes
         }
         if ($aba === 'coleta') {
             $comandos[] = array('nome' => Transmissao::DANFE_MARCADA, 'onde' => 'selecao') + Transmissao::declaracaoDanfe();
+            $comandos[] = array('nome' => Transmissao::EMAIL_MARCADOS, 'onde' => 'selecao') + Transmissao::declaracaoEmail();
         }
         $comandos[] = array('nome' => self::IMPRIMIR_MARCADOS, 'onde' => 'selecao') + self::declaracaoImprimir();
         return $comandos;
@@ -154,13 +158,14 @@ final class Acoes
             self::GERAR_NFE_MARCADOS => self::GERAR_NFE,
             Transmissao::TRANSMITIR_MARCADOS => Transmissao::TRANSMITIR,
             Transmissao::DANFE_MARCADA => Transmissao::DANFE,
+            Transmissao::EMAIL_MARCADOS => Transmissao::EMAIL,
         );
         if (isset($daLista[$nome])) {
             if (!is_array($dados['chaves'] ?? null)) {
                 return self::geral(self::NAO_ACHADO);
             }
             $nome = $daLista[$nome];
-        } elseif (in_array($nome, array(self::SEPARADO, self::CONFERIDO, self::IMPRIMIR, self::GERAR_NFE, Transmissao::TRANSMITIR, Transmissao::DANFE), true)) {
+        } elseif (in_array($nome, array(self::SEPARADO, self::CONFERIDO, self::IMPRIMIR, self::GERAR_NFE, Transmissao::TRANSMITIR, Transmissao::DANFE, Transmissao::EMAIL), true)) {
             unset($dados['chaves']);
         } else {
             return null;
@@ -184,9 +189,12 @@ final class Acoes
         if ($nome === self::GERAR_NFE) {
             return self::gerarNfe($contexto, $pedidos);
         }
-        if ($nome === Transmissao::TRANSMITIR || $nome === Transmissao::DANFE) {
+        if ($nome === Transmissao::TRANSMITIR || $nome === Transmissao::DANFE || $nome === Transmissao::EMAIL) {
             if (!$contexto->pode(self::PERMISSAO_NFE)) {
                 return self::geral(Desenho::SEM_PERMISSAO_DO_COMANDO);
+            }
+            if ($nome === Transmissao::EMAIL) {
+                return Transmissao::email($contexto, $pedidos);
             }
             if ($nome === Transmissao::DANFE) {
                 return count($pedidos) === 1 ? Transmissao::danfe($contexto, $pedidos[0]) : self::geral(Transmissao::UMA_NOTA);

@@ -6,6 +6,7 @@
         "php": ">=8.3",
         "nfephp-org/sped-da": "^1.1",
         "nfephp-org/sped-nfe": "^5.2",
+        "phpmailer/phpmailer": "^7.5",
         "tecnickcom/tcpdf": "^6.10"
     },
     "config": {

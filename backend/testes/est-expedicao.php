@@ -28,7 +28,7 @@ foreach (array('conferencia' => "('10')", 'emitir' => "('3')", 'coleta' => "('4'
     $banco = new BancoFalso();
     [, $daAba] = pedirJson('est', 'expedicao', 'lista/' . $aba, 'pagina=1', permissoes: array(20), banco: $banco);
     exigir(str_contains($banco->ultima('LIMIT'), 'T005_Flag_Status IN ' . $filtro), 'a aba ' . $aba . ' filtra o status');
-    $esperados = $aba === 'coleta' ? array('danfeMarcada', 'imprimirMarcados') : array('imprimirMarcados');
+    $esperados = $aba === 'coleta' ? array('danfeMarcada', 'enviarEmailMarcados', 'imprimirMarcados') : array('imprimirMarcados');
     exigir(array_column($daAba['comandos'] ?? array(), 'nome') === $esperados, 'os comandos da aba ' . $aba . ': ' . json_encode(array_column($daAba['comandos'] ?? array(), 'nome')));
 }
 
@@ -205,10 +205,11 @@ $banco = (new BancoFalso())->quando('D024_Nome_Fantasia, D022_Nome_Empresa', $pe
 exigir(array_column($ficha['comandos'] ?? array(), 'nome') === array('transmitirNfe', 'imprimir'), 'a ficha da nota sem protocolo transmite: ' . json_encode(array_column($ficha['comandos'] ?? array(), 'nome')));
 $autorizada = $nota(array('T007_Numero_Protocolo_Nfe' => '141260000000001'));
 $banco = (new BancoFalso())->quando('D024_Nome_Fantasia, D022_Nome_Empresa', $pedido('4'))->quando('FROM T007 WHERE T007_T005_Id', $autorizada);
-[, $danfe] = pedirJson('est', 'expedicao', 'comando/danfeMarcada', post: array('chaves' => array('9'), 'aba' => 'coleta'), envio: true, permissoes: array(20, 17), banco: $banco, hardness: array('C031' => array('exibirValorNFDANFE' => 'S')));
-$rota = (string) ($danfe['arquivo']['rota'] ?? '');
-exigir(str_starts_with($rota, '/hardness3/hardness/danfe/imprimir_danfe.php?Query=' . md5('77|55')) && str_contains($rota, 'vlrNF=S&T007_Id=55&impressaoHtml=false'), 'o DANFE abre o do Hardness: ' . json_encode($danfe));
-
+$banco->quando('FROM T007 LEFT JOIN C004', array(array('T007_Id' => '55', 'T007_C004_Id' => '1', 'T007_Numero_Nota_Fiscal' => '101243',
+    'T007_Chave_Acesso_Nfe' => '', 'T007_Numero_Protocolo_Nfe' => '141260000000001', 'T007_Data_Emissao' => '2026-12-15', 'T007_Arquivo_XML' => '',
+    'T007_Flag_Cancelada' => 'N', 'C004_Logo_Marca' => '')));
+[, $danfe] = pedirJson('est', 'expedicao', 'comando/danfeMarcada', post: array('chaves' => array('9'), 'aba' => 'coleta'), envio: true, permissoes: array(20, 17), banco: $banco);
+exigir(str_contains((string) ($danfe['geral'] ?? ''), \Fx\Dominio\Fiscal\Nfe\Danfe::SEM_XML) && !isset($danfe['arquivo']), 'o DANFE é do framework e avisa sem XML: ' . json_encode($danfe));
 
 // Imprimir: um PDF com os marcados, sem mudar o status.
 if (class_exists(\TCPDF::class)) {
