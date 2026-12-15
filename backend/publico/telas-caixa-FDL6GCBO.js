@@ -2,10 +2,12 @@
    mudar a fonte e rodar npm run build em frontend. */
 import {
   JanelaDoComando
-} from "./telas-chunk-S2QPC5C4.js";
+} from "./telas-chunk-EZ5FLQOC.js";
 import {
   Data
 } from "./telas-chunk-Q4IHSHYP.js";
+import "./telas-chunk-RUFKO4YD.js";
+import "./telas-chunk-X3R6BOWN.js";
 import {
   Carregando,
   Grade,
@@ -13,12 +15,10 @@ import {
 } from "./telas-chunk-6QCLOBAB.js";
 import "./telas-chunk-NBT6AEI6.js";
 import "./telas-chunk-HZ2HN2F5.js";
-import "./telas-chunk-RUFKO4YD.js";
 import {
   Janela
 } from "./telas-chunk-3NPR5T7M.js";
 import "./telas-chunk-XOLG7Q67.js";
-import "./telas-chunk-X3R6BOWN.js";
 import {
   Aviso,
   Botao,

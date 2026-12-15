@@ -1,5 +1,5 @@
 ---
-status: accepted
+status: superseded by 0044
 ---
 
 # Gerar NF-e da Expedição continua no navegador pelo faturamento em lote do Hardness

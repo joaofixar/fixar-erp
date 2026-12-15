@@ -20,6 +20,9 @@ $fora = array_flip(array(
     'D009_Quantidade_OC_3', 'D148_Id_Redespacho', 'D088_Com_Aliquota', 'D088_Sem_Aliquota', 'D088_Codigo_ST_Sem_Aliquota',
     // Rotinas do banco; e a coluna em outra caixa (o MariaDB não diferencia).
     'D009_IPI_3', 'T006_Gravar_Totalizacao_4', 'D018_Uf',
+    // NF-e do framework (ADR 0044): rotinas da totalização e apelidos dos modelos [CAMPO] e do destino.
+    'T007_Gravar_Totalizacao_4', 'T008_Gravar_Totalizacao_4', 'D009_Custo_Unitario', 'T008_BC_ICMS_ST_Compra', 'T008_Valor_ICMS_ST_Compra',
+    'T007_BC_ICMS_ST_Compra', 'T007_Valor_ICMS_ST_Compra', 'T007_Valor_Total_Diferimento', 'D024_D018_UF',
 ));
 
 $pastas = array('ven/crm', 'ven/analiseorcamento', 'ven/analisepedido', 'fin/analisecredito', 'ven/condicoes', 'est/expedicao', 'cad/d024', 'cad/clientes');

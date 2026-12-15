@@ -7,12 +7,12 @@ import {
   Procura
 } from "./telas-chunk-RUFKO4YD.js";
 import {
+  Escolha
+} from "./telas-chunk-X3R6BOWN.js";
+import {
   Janela,
   useJanela
 } from "./telas-chunk-3NPR5T7M.js";
-import {
-  Escolha
-} from "./telas-chunk-X3R6BOWN.js";
 import {
   AreaDeTexto,
   Aviso,
@@ -232,9 +232,7 @@ function ControleDoCampo({ campo, opcoes = campo.opcoes ?? [], exigir = true, pl
 var React2 = __toESM(require_react(), 1);
 
 // src/desktop/livres/continuacoes.ts
-var CONTINUACOES = {
-  "gerar-nfe-legado": () => import("./telas-gerar-nfe-legado-A3FDVR5S.js")
-};
+var CONTINUACOES = {};
 
 // src/desktop/tela/JanelaDoComando.tsx
 var import_jsx_runtime3 = __toESM(require_jsx_runtime(), 1);

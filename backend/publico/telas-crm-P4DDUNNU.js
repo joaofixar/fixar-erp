@@ -8,6 +8,13 @@ import {
   ListaDeAbas,
   PainelDeAba
 } from "./telas-chunk-V5EVFDOS.js";
+import "./telas-chunk-E7N246HG.js";
+import {
+  Procura
+} from "./telas-chunk-RUFKO4YD.js";
+import {
+  Escolha
+} from "./telas-chunk-X3R6BOWN.js";
 import {
   Carregando,
   Grade,
@@ -16,17 +23,10 @@ import {
 } from "./telas-chunk-6QCLOBAB.js";
 import "./telas-chunk-NBT6AEI6.js";
 import "./telas-chunk-HZ2HN2F5.js";
-import "./telas-chunk-E7N246HG.js";
-import {
-  Procura
-} from "./telas-chunk-RUFKO4YD.js";
 import {
   Janela
 } from "./telas-chunk-3NPR5T7M.js";
 import "./telas-chunk-XOLG7Q67.js";
-import {
-  Escolha
-} from "./telas-chunk-X3R6BOWN.js";
 import {
   ATALHOS,
   AreaDeTexto,

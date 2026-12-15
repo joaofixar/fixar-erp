@@ -137,8 +137,8 @@ $banco = (new BancoFalso())->quando('FROM T005', array());
 [, $recusa] = pedirJson('est', 'expedicao', 'comando/separadoMarcados', post: array('chaves' => array('9'), 'aba' => ''), envio: true, permissoes: array(20), banco: $banco);
 exigir(($recusa['ok'] ?? true) === false && $banco->passos === array(), 'pedido de fora nao anda');
 
-// Gerar NF-e: na ficha do 3 com a C029 17; o servidor confere a etapa, marca e manda o navegador
-// continuar pela ponte com o lote do ven012.
+// Gerar NF-e: na ficha do 3 com a C029 17; o servidor confere a etapa e gera a nota no framework
+// (GeracaoDaNota, ADR 0044; a geração de verdade está em dominio-nota-banco.php). Sem continuação.
 $banco = (new BancoFalso())->quando('D024_Nome_Fantasia, D022_Nome_Empresa', $pedido('3'))->quando('FROM T005', $pedido('3'));
 [, $ficha] = pedirJson('est', 'expedicao', 'form', 'acaoId=9', permissoes: array(20, 17), banco: $banco);
 exigir(array_column($ficha['comandos'] ?? array(), 'nome') === array('gerarNfe', 'imprimir'), 'o 3 gera NF-e com a C029 17');
@@ -146,8 +146,8 @@ exigir(array_column($ficha['comandos'] ?? array(), 'nome') === array('gerarNfe',
 exigir(array_column($daAba['comandos'] ?? array(), 'nome') === array('gerarNfeMarcados', 'imprimirMarcados'), 'a aba Emitir NF gera NF-e com a C029 17');
 $banco = (new BancoFalso())->quando('D024_Nome_Fantasia, D022_Nome_Empresa', $pedido('3'));
 [, $gerou] = pedirJson('est', 'expedicao', 'comando/gerarNfeMarcados', post: array('chaves' => array('9'), 'aba' => 'emitir'), envio: true, permissoes: array(20, 17), banco: $banco);
-exigir(($gerou['continuar'] ?? null) === array('nome' => 'gerar-nfe-legado', 'chaves' => array('9')), 'gerar NF-e continua no navegador: ' . json_encode($gerou));
-exigir(str_contains(implode(';', $banco->passos), "SET T005_Flag_Marcado = 'S' WHERE T005_C004_Id = 3 AND T005_Id IN (9)"), 'marca o pedido para o lote: ' . implode(';', $banco->passos));
+exigir(!isset($gerou['continuar']) && ($gerou['ok'] ?? true) === false && str_starts_with((string) ($gerou['geral'] ?? ''), 'Pedido 9: '), 'gerar NF-e roda no servidor e diz o motivo por pedido: ' . json_encode($gerou));
+exigir(!str_contains(implode(';', $banco->passos), 'T005_Flag_Marcado'), 'sem marca de lote: ' . implode(';', $banco->passos));
 [$status, $semPerfil] = pedirJson('est', 'expedicao', 'comando/gerarNfeMarcados', post: array('chaves' => array('9'), 'aba' => 'emitir'), envio: true, permissoes: array(20), banco: (new BancoFalso())->quando('D024_Nome_Fantasia, D022_Nome_Empresa', $pedido('3')));
 exigir(($semPerfil['ok'] ?? true) === false && !isset($semPerfil['continuar']), 'sem a C029 17 nao gera: ' . $status . json_encode($semPerfil));
 $banco = (new BancoFalso())->quando('D024_Nome_Fantasia, D022_Nome_Empresa', $pedido('10'));
@@ -155,7 +155,7 @@ $banco = (new BancoFalso())->quando('D024_Nome_Fantasia, D022_Nome_Empresa', $pe
 exigir(($recusa['geral'] ?? '') === 'Pedido 9: O pedido não está na etapa Emitir NF.' && $banco->passos === array(), 'fora do 3 nao gera');
 $banco = (new BancoFalso())->quando('D024_Nome_Fantasia, D022_Nome_Empresa', $pedido('10'));
 [, $gerou] = pedirJson('est', 'expedicao', 'comando/gerarNfe', post: array('chave' => '9'), envio: true, permissoes: array(20, 17), banco: $banco, hardness: array('C031' => array('pedidoGerarNFEmQualquerStatus' => 'S')));
-exigir(isset($gerou['continuar']), 'com pedidoGerarNFEmQualquerStatus o 10 gera');
+exigir(($gerou['geral'] ?? '') !== 'Pedido 9: O pedido não está na etapa Emitir NF.' && str_starts_with((string) ($gerou['geral'] ?? ''), 'Pedido 9: '), 'com pedidoGerarNFEmQualquerStatus o 10 tenta gerar: ' . json_encode($gerou));
 
 // Notas: o pedido em 4 com a NF-e sem protocolo; a coleta, o 4 com a NF-e autorizada (ADR 0040).
 $banco = new BancoFalso();
@@ -182,10 +182,6 @@ exigir(($foi['ok'] ?? false) === true, 'transmitir: ' . json_encode($foi));
 $passos = implode("\n", $banco->passos);
 exigir(str_contains($passos, 'T007_TX_Resposta_Codigo = 12') && str_contains($passos, 'WHERE T007_Id = 55 AND T007_C004_Id = 3'), 'marca a nota da empresa: ' . $passos);
 exigir(str_contains($passos, 'INSERT INTO `global`.`Q001`') && str_contains($passos, 'VALUES (DATABASE(), 55, 3, ') && str_contains($passos, ", 7)"), 'grava a fila com a nota, a empresa e o usuario: ' . $passos);
-// Pelo Emitir NF-e, depois da ponte: o mesmo comando com as chaves, sem aba.
-$banco = (new BancoFalso())->quando('D024_Nome_Fantasia, D022_Nome_Empresa', $pedido('4'))->quando('FROM T007 WHERE T007_T005_Id', $nota());
-[, $foi] = pedirJson('est', 'expedicao', 'comando/transmitirNfe', post: array('chaves' => array('9')), envio: true, permissoes: array(20, 17), banco: $banco, usuario: 7);
-exigir(($foi['ok'] ?? false) === true && str_contains(implode("\n", $banco->passos), 'Q001'), 'o emitir manda as geradas para a fila');
 [, $foi] = pedirJson('est', 'expedicao', 'comando/transmitirNfe', post: array('chaves' => array('9')), envio: true, permissoes: array(20), banco: $banco, usuario: 7);
 exigir(($foi['ok'] ?? true) === false, 'sem a C029 17 nao transmite');
 // Recusas: sem nota, autorizada, na fila há menos de 1 minuto.

@@ -6,6 +6,7 @@ use Fx\Framework\Banco\Conexao;
 use Fx\Framework\Contexto;
 use Fx\Framework\Json\Desenho;
 use Fx\Framework\Literal;
+use Fx\Dominio\Fiscal\GeracaoDaNota;
 use Fx\Prog\Ven\Crm\Apoio;
 use Fx\Prog\Ven\Crm\Separacao;
 
@@ -24,11 +25,9 @@ final class Acoes
     // mesmo nome, e a ficha manda só a chave.
     public const SEPARADO_MARCADOS = 'separadoMarcados';
     public const IMPRIMIR_MARCADOS = 'imprimirMarcados';
-    // Gerar NF-e: o servidor confere e marca; a nota sai pela ponte com o faturamento em lote do
-    // ven012 (frontend/src/desktop/livres/est/gerar-nfe-legado.ts), enquanto o VEN012 não migra.
+    // Gerar NF-e: gera no framework (GeracaoDaNota) e manda para a Sefaz.
     public const GERAR_NFE = 'gerarNfe';
     public const GERAR_NFE_MARCADOS = 'gerarNfeMarcados';
-    public const CONTINUACAO_NFE = 'gerar-nfe-legado';
     /** A C029 do Gerar Notas Fiscais (ven012) no menu. */
     public const PERMISSAO_NFE = 17;
     public const NAO_EMITE = 'O pedido não está na etapa Emitir NF.';
@@ -161,9 +160,6 @@ final class Acoes
                 return self::geral(self::NAO_ACHADO);
             }
             $nome = $daLista[$nome];
-        } elseif ($nome === Transmissao::TRANSMITIR && is_array($dados['chaves'] ?? null)) {
-            // O Emitir NF-e, depois da ponte que gera as notas (gerar-nfe-legado.ts), manda os
-            // pedidos gerados. Cada um é conferido abaixo (Acoes::pedido).
         } elseif (in_array($nome, array(self::SEPARADO, self::CONFERIDO, self::IMPRIMIR, self::GERAR_NFE, Transmissao::TRANSMITIR, Transmissao::DANFE), true)) {
             unset($dados['chaves']);
         } else {
@@ -384,9 +380,10 @@ final class Acoes
     }
 
     /**
-     * Gerar NF-e, a parte do servidor: o mesmo filtro do ven012PrepararFaturamentoLote
-     * (ven012/grid_func-ajax.php:40-90), e a marca T005_Flag_Marcado que ele exige. A nota é
-     * gerada pelo navegador, pedido a pedido, nas rotas do ven012 (continuar).
+     * Emitir NF-e: o mesmo filtro do ven012PrepararFaturamentoLote (ven012/grid_func-ajax.php:40-90),
+     * a nota gerada no framework (Fx\Dominio\Fiscal\GeracaoDaNota, ADR 0044), pedido a pedido, e as
+     * notas geradas vão direto para a Sefaz (Transmissao::transmitir), como o Jhon escolheu em 15/12.
+     * Um pedido recusado não para os outros; a resposta diz o que saiu e o que ficou.
      */
     private static function gerarNfe(Contexto $contexto, array $pedidos): array
     {
@@ -394,29 +391,41 @@ final class Acoes
             return self::geral('Seu perfil não pode gerar nota fiscal.');
         }
         $qualquerStatus = $contexto->configuracao('pedidoGerarNFEmQualquerStatus') === 'S';
-        $ids = array();
         foreach ($pedidos as $pedido) {
-            $id = (string) $pedido['T005_Id'];
             $flag = (string) $pedido['T005_Flag_Status'];
             $emite = $qualquerStatus ? !in_array($flag, array('', '0', '4', '5', '8'), true) : $flag === '3';
             if (!$emite) {
-                return self::geral('Pedido ' . $id . ': ' . self::NAO_EMITE);
+                return self::geral('Pedido ' . $pedido['T005_Id'] . ': ' . self::NAO_EMITE);
             }
-            $ids[] = $id;
         }
-        $banco = $contexto->banco;
-        $banco->iniciar();
-        $marca = "UPDATE T005 SET T005_Flag_Marcado = 'S' WHERE T005_C004_Id = " . $contexto->empresa
-            . ' AND T005_Id IN (' . implode(', ', $ids) . ')';
-        if (!self::rodar($banco, array($marca))) {
-            return self::geral(self::FALHA);
+        $c031 = array();
+        foreach (GeracaoDaNota::chavesDaConfiguracao() as $chave) {
+            $c031[$chave] = $contexto->configuracao($chave);
         }
-        $banco->confirmar();
-        return array(
-            'ok' => true,
-            'chave' => $ids[0],
-            'continuar' => array('nome' => self::CONTINUACAO_NFE, 'chaves' => $ids),
-        );
+        $gerados = array();
+        $notas = array();
+        $falhas = array();
+        foreach ($pedidos as $pedido) {
+            $id = (string) $pedido['T005_Id'];
+            $r = GeracaoDaNota::gerar($contexto->banco, $id, $contexto->empresa, $contexto->usuario, $c031);
+            if ($r['ok']) {
+                $gerados[] = $pedido;
+                $notas[] = $r['numero'];
+            } else {
+                $falhas[] = 'Pedido ' . $id . ': ' . $r['motivo'];
+            }
+        }
+        if ($gerados === array()) {
+            return self::geral(implode("\n\n", $falhas));
+        }
+        $linhas = array((count($notas) === 1 ? 'NF-e ' : 'NF-es ') . implode(', ', $notas) . ' gerada' . (count($notas) === 1 ? '' : 's') . '.');
+        $envio = Transmissao::transmitir($contexto, $gerados);
+        if (($envio['ok'] ?? false) === true) {
+            $linhas[] = (string) $envio['mensagem'];
+        } else {
+            $linhas[] = 'Não foi para a Sefaz: ' . (string) ($envio['geral'] ?? self::FALHA) . ' Use Transmitir na aba Notas para mandar de novo.';
+        }
+        return array('ok' => true, 'chave' => (string) $gerados[0]['T005_Id'], 'mensagem' => implode("\n\n", array_merge($linhas, $falhas)));
     }
 
     /** O validarPedidoParaAvancar do EST002 (19-59): o status esperado e nenhuma NF-e ativa. */
