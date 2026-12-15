@@ -4,6 +4,7 @@ namespace Fx\Prog\Est\Cotacaoprodutos;
 
 use Fx\Framework\Contexto;
 use Fx\Framework\Tela\Base;
+use Fx\Prog\Est\Cotacoes\Empresas;
 
 /**
  * Os produtos da cotação (est015GridProdutos e est015FormProdutos, src/hardness3/prog/est/est015).
@@ -13,6 +14,7 @@ final class Tela extends Base
 {
     public const EXCLUIR = 'excluirMarcados';
     public const RECALCULAR = 'recalcularImpostos';
+    public const DIVIDIR = 'dividir';
 
     public function permissao(): ?int
     {
@@ -45,6 +47,10 @@ final class Tela extends Base
     {
         return array(
             array('nome' => self::RECALCULAR, 'rotulo' => 'Atualizar CFOP e alíquotas', 'onde' => 'selecao'),
+            // Dividir Orçamento (est015/outro.php:395): os marcados vão para uma cotação nova.
+            array('nome' => self::DIVIDIR, 'rotulo' => 'Dividir', 'onde' => 'selecao', 'campos' => array(
+                array('id' => 'empresa', 'rotulo' => 'Empresa', 'tipo' => 'escolha', 'opcoes' => Empresas::opcoes($contexto), 'valor' => (string) $contexto->empresa, 'obrigatorio' => true),
+            )),
             array('nome' => self::EXCLUIR, 'rotulo' => 'Excluir marcados', 'onde' => 'selecao', 'perigo' => true),
         );
     }
@@ -54,6 +60,7 @@ final class Tela extends Base
         return match ($nome) {
             self::EXCLUIR => Itens::excluir($contexto, $dados['chaves'] ?? array(), ($dados['confirmado'] ?? '') === 'S'),
             self::RECALCULAR => Itens::recalcular($contexto, $dados['chaves'] ?? array()),
+            self::DIVIDIR => Empresas::dividir($contexto, (string) ($dados['pai'] ?? ''), $dados['chaves'] ?? array(), (string) ($dados['empresa'] ?? '')),
             default => null,
         };
     }

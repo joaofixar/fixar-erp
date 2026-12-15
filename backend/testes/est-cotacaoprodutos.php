@@ -49,7 +49,7 @@ exigir($status === 200, 'a lista abre: ' . $status . ' ' . json_encode($lista));
 exigir(array_slice(array_column($lista['colunas'], 'rotulo'), 0, 8) === array('It', 'Código', 'Sub-item', 'Cód.Forn', 'Produto', 'Marca', 'TP', 'CFOP'), 'as colunas do est015GridProdutos: ' . json_encode(array_column($lista['colunas'], 'rotulo')));
 $sql = $banco->ultima('LIMIT');
 exigir(str_contains($sql, 'T219_T218_Id') && str_contains($sql, "'700'") && str_contains($sql, 'T218_C004_Id = 3') && str_contains($sql, 'ORDER BY T219_Item, T219_Id'), 'da cotacao e da empresa: ' . $sql);
-exigir(array_column($lista['comandos'] ?? array(), 'nome') === array(Fx\Prog\Est\Cotacaoprodutos\Tela::RECALCULAR, Fx\Prog\Est\Cotacaoprodutos\Tela::EXCLUIR), 'recalcular e excluir marcados: ' . json_encode($lista['comandos'] ?? null));
+exigir(array_column($lista['comandos'] ?? array(), 'nome') === array(Fx\Prog\Est\Cotacaoprodutos\Tela::RECALCULAR, Fx\Prog\Est\Cotacaoprodutos\Tela::DIVIDIR, Fx\Prog\Est\Cotacaoprodutos\Tela::EXCLUIR), 'recalcular, dividir e excluir marcados: ' . json_encode($lista['comandos'] ?? null));
 [$status] = pedirJson('est', 'cotacoes', 'filha/produtos/700', permissoes: array(), banco: $cotacao());
 exigir($status === 403, 'sem a C029 170: ' . $status);
 
