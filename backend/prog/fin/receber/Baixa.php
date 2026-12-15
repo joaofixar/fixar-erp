@@ -42,7 +42,7 @@ final class Baixa
     public const SEM_LANCAMENTO = 'O recebimento deste título não tem lançamento em banco/caixa; estorne pelo Contas a Receber do legado.';
     public const JA_RECEBIDO = 'O título tem valor recebido; estorne antes de cancelar.';
 
-    /** Os bancos/caixas ativos (form.php:1083), ou só o do usuário com a C029 267. */
+    /** Os bancos/caixas ativos (form.php:1083), ou só o do usuário com a C029 267 (todos, se ele não tiver banco). */
     public static function bancos(Contexto $contexto): array
     {
         if ($contexto->banco === null) {
@@ -50,7 +50,10 @@ final class Baixa
         }
         $sql = "SELECT D007_Id, D007_Nome_Banco FROM D007 WHERE IFNULL(D007_Flag_Ativo, 'S') = 'S'";
         if ($contexto->pode(self::PERMISSAO_BANCO_DO_USUARIO)) {
-            $sql .= ' AND D007_Id = (SELECT C007_D007_Id FROM C007 WHERE C007_Id = ' . (int) $contexto->usuario . ')';
+            // Sem banco no usuário (o perfil de administrador tem todas as permissões, a 267 junto),
+            // a lista vazia travaria a baixa: aí valem todos os bancos ativos.
+            $sql .= ' AND (D007_Id = (SELECT C007_D007_Id FROM C007 WHERE C007_Id = ' . (int) $contexto->usuario . ')'
+                . ' OR NOT EXISTS (SELECT 1 FROM C007 WHERE C007_Id = ' . (int) $contexto->usuario . ' AND IFNULL(C007_D007_Id, 0) > 0))';
         }
         $linhas = $contexto->banco->consultar($sql . ' ORDER BY D007_Nome_Banco');
         $saida = array();

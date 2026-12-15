@@ -120,6 +120,7 @@ exigir(str_contains(implode("\n", $banco->passos), "UPDATE T002 SET T002_D027_Id
 $banco = $bancoDaBaixa();
 pedirJson('fin', 'receber', 'comando/baixarTitulo', post: array('chave' => '41', 'valor' => '10', 'banco' => '1', 'recebimento' => '01/01/2020', 'baixa' => '01/01/2020'), envio: true, permissoes: array(35, 267), banco: $banco);
 exigir(str_contains($banco->ultima('FROM D007'), 'C007_D007_Id FROM C007 WHERE C007_Id = 7'), 'o banco do usuario');
+exigir(str_contains($banco->ultima('FROM D007'), 'NOT EXISTS (SELECT 1 FROM C007 WHERE C007_Id = 7 AND IFNULL(C007_D007_Id, 0) > 0)'), 'usuario sem banco ve todos os ativos');
 exigir(str_contains(implode("\n", $banco->passos), "'" . date('Y-m-d') . "', 'DUPLI"), 'a data e hoje');
 
 // Baixar marcados: o saldo inteiro de cada um.
