@@ -726,6 +726,16 @@ final class GeracaoDaNota
             'T008_Codigo_CFOP' => 'D006_Codigo_CFOP', 'T008_Flag_Entrada_Saida' => '?', 'T008_Data_Emissao' => 'CURDATE()', 'T008_Nome_Transportadora' => "''",
             'T008_Aliquota_IPI' => 'T006_Aliquota_IPI', 'T008_Flag_Nacional_Importado' => 'D049_Flag_Nacional_Importado', 'T008_Aliquota_ICMS' => '?',
             'T008_Percentual_Reducao_ICMS' => 'T006_Percentual_Reducao_ICMS', 'T008_Valor_Base_ICMS' => 'T006_Valor_Base_ICMS',
+            // Os valores derivados do ICMS vêm do item do pedido (já totalizado): a T008_Gravar_Totalizacao_4 só
+            // recalcula com D006_Flag_Devolucao = 'N', e na base ela costuma estar NULL (o legado recalculava pelo
+            // gatilho PHP da T008). Sem isso o XML saía com vICMSOp/vBC do CST 51 zerados.
+            'T008_Valor_Base_ICMS_Sem_Reducao' => 'T006_Valor_Base_ICMS_Sem_Reducao',
+            'T008_Valor_Base_ICMS_Impresso' => "IF(SUBSTRING(T006_Flag_Situacao_Tributaria, 2, 2) IN ('51', '90', '10'), T006_Valor_Base_ICMS_Sem_Reducao, T006_Valor_Base_ICMS)",
+            'T008_Valor_Base_ICMS_Substituicao' => 'T006_Valor_Base_ICMS_Substituicao',
+            'T008_Valor_ICMS_Substituicao_Retencao' => 'T006_Valor_ICMS_Substituicao_Retencao',
+            'T008_Valor_Base_Partilha_ICMS' => 'T006_Valor_Base_Partilha_ICMS',
+            'T008_Valor_Partilha_ICMS_Destino' => 'T006_Valor_Partilha_ICMS_Destino',
+            'T008_Valor_Partilha_ICMS_Origem' => 'T006_Valor_Partilha_ICMS_Origem',
             'T008_Valor_Base_IPI' => 'T006_Valor_Base_IPI', 'T008_Valor_ICMS' => 'T006_Valor_ICMS', 'T008_Valor_IPI' => 'T006_Valor_IPI',
             'T008_Valor_Custo_Unitario' => 'T006_Valor_Custo_Unitario', 'T008_Valor_Custo_Compra_Unitario' => 'D009_Valor_Custo_Compra',
             'T008_Numero_Nota_Fiscal' => "''", 'T008_Codigo_Produto' => 'T006_Codigo_Produto',
