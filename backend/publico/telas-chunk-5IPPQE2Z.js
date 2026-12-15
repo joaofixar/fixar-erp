@@ -23196,7 +23196,7 @@ var Coluna = object({
   // A célula é uma caixa S/N que grava ao marcar (Fonte.marcar): "S" marcada, o resto não.
   marcacao: optional(boolean2()),
   // O texto da célula, em minúsculas => o tom da etiqueta. "apagado" também esmaece a linha.
-  tons: optional(record(string2(), _enum(["sucesso", "perigo", "atencao", "info", "neutro", "apagado"]))),
+  tons: optional(record(string2(), _enum(["sucesso", "perigo", "atencao", "info", "neutro", "apagado", "andamento"]))),
   // Data que vence (validade, vencimento): a que já passou sai em vermelho.
   vence: optional(boolean2()),
   // A aba da lista cujos registros os números da célula abrem (a coluna Pedidos do orçamento).
@@ -23326,7 +23326,7 @@ var Lista = object({
           valor: string2(),
           rotulo: string2(),
           quantidade: number2(),
-          tom: optional(_enum(["sucesso", "perigo", "atencao", "info", "neutro", "apagado"]))
+          tom: optional(_enum(["sucesso", "perigo", "atencao", "info", "neutro", "apagado", "andamento"]))
         })
       )
     })

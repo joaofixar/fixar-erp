@@ -55,7 +55,7 @@ export const Coluna = z.object({
   // A célula é uma caixa S/N que grava ao marcar (Fonte.marcar): "S" marcada, o resto não.
   marcacao: z.optional(z.boolean()),
   // O texto da célula, em minúsculas => o tom da etiqueta. "apagado" também esmaece a linha.
-  tons: z.optional(z.record(z.string(), z.enum(["sucesso", "perigo", "atencao", "info", "neutro", "apagado"]))),
+  tons: z.optional(z.record(z.string(), z.enum(["sucesso", "perigo", "atencao", "info", "neutro", "apagado", "andamento"]))),
   // Data que vence (validade, vencimento): a que já passou sai em vermelho.
   vence: z.optional(z.boolean()),
   // A aba da lista cujos registros os números da célula abrem (a coluna Pedidos do orçamento).
@@ -210,7 +210,7 @@ export const Lista = z.object({
           valor: z.string(),
           rotulo: z.string(),
           quantidade: z.number(),
-          tom: z.optional(z.enum(["sucesso", "perigo", "atencao", "info", "neutro", "apagado"])),
+          tom: z.optional(z.enum(["sucesso", "perigo", "atencao", "info", "neutro", "apagado", "andamento"])),
         }),
       ),
     }),

@@ -9,7 +9,7 @@ import {
   require_jsx_runtime,
   require_react,
   require_react_dom
-} from "./telas-chunk-MOMBW65V.js";
+} from "./telas-chunk-5IPPQE2Z.js";
 import {
   isRTL
 } from "./telas-chunk-PTGA4RXY.js";
@@ -358,6 +358,10 @@ var TONS_DA_ETIQUETA = {
   apagado: {
     fundo: "tw:bg-hover tw:text-muted tw:line-through",
     ponto: "tw:bg-line-strong"
+  },
+  andamento: {
+    fundo: "tw:bg-accent-soft tw:text-accent",
+    ponto: "tw:bg-accent"
   }
 };
 function pontoDoTom(tom) {
@@ -427,7 +431,13 @@ function EtiquetaDeStatus({
         cores.fundo
       ),
       children: [
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
+        tom === "andamento" ? /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
+          Icone,
+          {
+            nome: "carregando",
+            className: "tw:animate-spin tw:motion-reduce:animate-none"
+          }
+        ) : /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
           "span",
           {
             "aria-hidden": true,
