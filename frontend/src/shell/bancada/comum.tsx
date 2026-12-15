@@ -21,6 +21,7 @@ import { flushSync } from "react-dom";
 import { DICA } from "../../desktop/componentes/Botao";
 import { estado, fecharPaleta, fecharPops, ganchos, ouvir } from "../estado";
 import { raizDaEntrada, type Entrada } from "../menu";
+import { registrarRecente } from "../preferidas";
 import { abrirTelaDoMenu } from "../telas";
 
 const ICONE_DO_GRUPO: Record<string, LucideIcon> = {
@@ -71,6 +72,7 @@ export function BotaoDeIcone({
 export function escolher(entrada: Entrada, evento?: { ctrlKey?: boolean }): void {
   fecharPops();
   fecharPaleta();
+  registrarRecente(entrada);
   if (entrada.tela) abrirTelaDoMenu(entrada.tela, entrada.nome);
   else if (entrada.acao) ganchos.executar(entrada.acao, { ctrlKey: evento?.ctrlKey ?? false });
 }
@@ -81,6 +83,15 @@ export function ehAVisivel(entrada: Entrada): boolean {
 
 export function abreFora(entrada: Entrada): boolean {
   return entrada.acao?.includes("window.open(") ?? false;
+}
+
+/** O código de transação da entrada (ADR 0048), em monoespaçada, na frente do nome. */
+export function CodigoDaEntrada({ codigo }: { codigo?: string }) {
+  return (
+    <span data-fx-codigo="" aria-hidden="true" className="tw:w-[3.4ch] tw:shrink-0 tw:font-mono tw:text-cromado-rotulo tw:text-muted">
+      {codigo ?? ""}
+    </span>
+  );
 }
 
 /** Os atributos que dizem o destino da entrada, lidos pelos testes e pelo percurso. */

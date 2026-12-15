@@ -4,6 +4,7 @@ namespace Fx\Prog\Fin\Receber;
 
 use Fx\Framework\Contexto;
 use Fx\Framework\Definicao;
+use Fx\Framework\Grade\Procura;
 use Fx\Framework\Json\Desenho;
 use Fx\Framework\Tela\Base;
 use Fx\Prog\Ven\Crm\Analise;
@@ -42,6 +43,17 @@ final class Tela extends Base
     public function tituloEditar(): string
     {
         return 'Título a receber';
+    }
+
+    /**
+     * No Ir para ("REC A23363A") o número é o do título ou a duplicata, em qualquer fila
+     * (a principal só tem os em aberto). O recorte da empresa e da carteira é o da grade.
+     */
+    public function registroDoNumero(Contexto $contexto, string $numero, string $aba): ?string
+    {
+        $todos = Grade::daFila($contexto, 'todos');
+        return Procura::chave($contexto, $todos, $numero)
+            ?? Procura::chave($contexto, $todos, $numero, 'T002_Numero_Duplicata');
     }
 
     public function edicao(): string

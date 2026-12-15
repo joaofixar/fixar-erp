@@ -43,8 +43,8 @@ export function loginDaSessao(): string {
 }
 
 /**
- * O campo de ir para. Hoje abre a pesquisa do menu (a paleta); com o código de transação
- * (ADR 0047, fase 2) ele passa a abrir a tela e o registro pelo código, como VEN 174688.
+ * O campo de ir para: abre a paleta, que aceita o código de transação (VEN) e o código com o
+ * número do registro (VEN 174688, ADR 0048), além do nome da tela.
  */
 function IrPara() {
   return (
@@ -56,7 +56,7 @@ function IrPara() {
       onClick={abrirPaleta}
     >
       <SquareTerminal size={13} aria-hidden="true" className="tw:shrink-0 tw:text-accent-soft" />
-      <span className="tw:flex-1 tw:truncate tw:text-left">Ir para…</span>
+      <span className="tw:flex-1 tw:truncate tw:text-left">Ir para: código ou tela</span>
       <kbd data-fx-tecla="">F6</kbd>
     </Button>
   );
@@ -75,6 +75,7 @@ function Caminho() {
           <ChevronRight size={12} aria-hidden="true" className="tw:shrink-0 tw:opacity-60" />
         </>
       ) : null}
+      {entrada?.codigo ? <code data-fx-codigo="" className="tw:shrink-0 tw:font-mono tw:text-side-ink">{entrada.codigo}</code> : null}
       <span className="tw:min-w-0 tw:truncate">{aba.titulo}</span>
     </p>
   );

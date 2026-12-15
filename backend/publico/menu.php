@@ -240,13 +240,14 @@ function fxAcaoDaTela(array $entrada): string
     return "abrirJanela(event, divIdRootAberto(), '', menuId('{$tela}'), '{$titulo}', '.: {$titulo} :.', '/fx/{$modulo}/{$tela}/', '', {$janela});";
 }
 
-// O menu do perfil no formato que o Hardness desenha: grupo => nome => ação, ou array('(F2)', ação).
-function fxMenuDoPerfil(array $entradas, array $acesso): array
+// As entradas que o perfil vê, na ordem da fonte: a C029 (uma, ou qualquer de uma lista), a alçada,
+// o usuário e o recorte do vendedor de fato. O menu e o Ir para (rota /fx/ir) leem daqui.
+function fxEntradasDoPerfil(array $entradas, array $acesso): array
 {
     $usuario = isset($acesso['usuario']) ? (int) $acesso['usuario'] : 0;
     $nivel = isset($acesso['nivel']) ? (int) $acesso['nivel'] : 0;
     $vendedorDeFato = isset($acesso['vendedor']) && (string) $acesso['vendedor'] === 'V';
-    $menu = array();
+    $liberadas = array();
     foreach ($entradas as $entrada) {
         $ids = isset($entrada['c029']) ? (array) $entrada['c029'] : array();
         $liberada = $ids === array();
@@ -259,6 +260,16 @@ function fxMenuDoPerfil(array $entradas, array $acesso): array
             || ($vendedorDeFato && !empty($entrada['foraDoVendedor']))) {
             continue;
         }
+        $liberadas[] = $entrada;
+    }
+    return $liberadas;
+}
+
+// O menu do perfil no formato que o Hardness desenha: grupo => nome => ação, ou array('(F2)', ação).
+function fxMenuDoPerfil(array $entradas, array $acesso): array
+{
+    $menu = array();
+    foreach (fxEntradasDoPerfil($entradas, $acesso) as $entrada) {
         $acao = isset($entrada['tela']) ? fxAcaoDaTela($entrada) : (string) $entrada['legado'];
         $menu[$entrada['grupo']][$entrada['nome']] = isset($entrada['atalho']) ? array('(' . $entrada['atalho'] . ')', $acao) : $acao;
     }
@@ -268,11 +279,9 @@ function fxMenuDoPerfil(array $entradas, array $acesso): array
 // O menu para o shell (rota /fx/menu): a tela do framework vai como tela; o resto, como ação.
 function fxMenuEmJson(array $menu, array $entradas): array
 {
-    $telas = array();
+    $daFonte = array();
     foreach ($entradas as $entrada) {
-        if (isset($entrada['tela'])) {
-            $telas[$entrada['grupo'] . '|' . $entrada['nome']] = $entrada;
-        }
+        $daFonte[$entrada['grupo'] . '|' . $entrada['nome']] = $entrada;
     }
     $grupos = array();
     foreach ($menu as $grupo => $itens) {
@@ -283,7 +292,12 @@ function fxMenuEmJson(array $menu, array $entradas): array
                 $item['atalho'] = trim((string) $valor[0], '()');
                 $valor = $valor[1];
             }
-            $tela = $telas[$grupo . '|' . $nome] ?? null;
+            $fonte = $daFonte[$grupo . '|' . $nome] ?? null;
+            // O código de transação (ADR 0048). A Loja e o grupo Apps não vêm da fonte e ficam sem.
+            if (isset($fonte['codigo'])) {
+                $item['codigo'] = (string) $fonte['codigo'];
+            }
+            $tela = isset($fonte['tela']) ? $fonte : null;
             if ($tela !== null) {
                 $item['tela'] = $tela['tela'];
                 $item['cheia'] = !empty($tela['cheia']);

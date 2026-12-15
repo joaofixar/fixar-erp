@@ -17062,7 +17062,7 @@ function FaixaDaLista(props) {
     setAtual(id);
     setAbertas((antes) => antes.includes(id) ? antes : [...antes, id]);
   }
-  if (abas.length < 2) return /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(ListaDaAba, { ...props, aba: "", naAba: props.naFaixa === true });
+  if (abas.length < 2) return /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(ListaDaAba, { ...props, aba: "", naAba: props.naFaixa === true, faixaDecidida: principal.data !== void 0 });
   return /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { "data-fx-react": "", className: "tw:flex tw:h-full tw:min-h-0 tw:flex-col tw:bg-paper tw:px-2 tw:pt-2", children: /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
     Abas,
     {
@@ -17145,7 +17145,7 @@ function baixar(blob, nome) {
 function mesmoArranjo(um, outro) {
   return um !== null && um.ordem === outro.ordem && um.colunas.join("\0") === outro.colunas.join("\0") && um.escondidas.join("\0") === outro.escondidas.join("\0") && mesmasLarguras(um.larguras, outro.larguras) && um.congelada === outro.congelada;
 }
-function ListaDaAba({ fonte, aba = "", naAba = false, selo, tomarFoco = true, hospede, janelas, aoAbrir, aoEscolher, aoEscolherAba }) {
+function ListaDaAba({ fonte, aba = "", naAba = false, naFaixa = false, faixaDecidida = true, selo, tomarFoco = true, hospede, janelas, aoAbrir, aoEscolher, aoEscolherAba }) {
   const raiz = React6.useRef(null);
   const { lugar, aoFocar, aoDesfocar } = useEscopoDaTela(raiz);
   const formularioDoFiltro = React6.useRef(null);
@@ -17276,6 +17276,23 @@ function ListaDaAba({ fonte, aba = "", naAba = false, selo, tomarFoco = true, ho
     setJanela({ chave, titulo });
     setAberta(true);
   }
+  const principal = aba === "" && !naFaixa && !aoEscolher;
+  const [registrosPedidos, setRegistrosPedidos] = React6.useState(0);
+  React6.useEffect(() => {
+    if (!principal || !hospede?.aoPedirRegistro) return;
+    return hospede.aoPedirRegistro(() => setRegistrosPedidos((quantos) => quantos + 1));
+  }, [principal, hospede]);
+  React6.useEffect(() => {
+    if (!principal || !lista || !faixaDecidida) return;
+    const pedido = hospede?.pegarRegistroPedido?.();
+    if (!pedido) return;
+    if (lista.edicao === "livre" && !aoAbrir) {
+      setJanela({ chave: pedido.chave, titulo: lista.janela.editar + " " + pedido.chave, aba: pedido.aba || void 0 });
+      setAberta(true);
+      return;
+    }
+    abrir(pedido.chave);
+  }, [registrosPedidos, lista, principal, faixaDecidida]);
   function exportar(tipo) {
     if (!lista || !fonte.exportar) return;
     if (lista.pedeFiltro && Object.keys(filtro).length === 0) return;
@@ -18288,7 +18305,14 @@ var telas = {
     if (montadas.has(no)) return;
     const rota = no.getAttribute("data-fx-tela") ?? "";
     const ficha = no.getAttribute("data-fx-ficha");
-    const montada = { raiz: (0, import_client.createRoot)(no), aoRetomar: /* @__PURE__ */ new Set(), aoPedirFechamento: /* @__PURE__ */ new Set(), alterada: false };
+    const montada = {
+      raiz: (0, import_client.createRoot)(no),
+      aoRetomar: /* @__PURE__ */ new Set(),
+      aoPedirFechamento: /* @__PURE__ */ new Set(),
+      aoPedirRegistro: /* @__PURE__ */ new Set(),
+      registroPedido: null,
+      alterada: false
+    };
     montadas.set(no, montada);
     const fonte = fonteHttp(rota);
     const hospede = {
@@ -18300,6 +18324,12 @@ var telas = {
       status: (texto) => desktop.status?.(no, texto),
       aoRetomar: (ouvinte) => assinar(montada.aoRetomar, ouvinte),
       aoPedirFechamento: (ouvinte) => assinar(montada.aoPedirFechamento, ouvinte),
+      aoPedirRegistro: (ouvinte) => assinar(montada.aoPedirRegistro, ouvinte),
+      pegarRegistroPedido: () => {
+        const pedido = montada.registroPedido;
+        montada.registroPedido = null;
+        return pedido;
+      },
       marcarAlterada: (alterada) => {
         montada.alterada = alterada;
       }
@@ -18332,6 +18362,12 @@ var telas = {
   },
   alterada(no) {
     return montadas.get(no)?.alterada ?? false;
+  },
+  abrirRegistro(no, chave, aba) {
+    const montada = montadas.get(no);
+    if (!montada) return;
+    montada.registroPedido = { chave, aba };
+    for (const ouvinte of montada.aoPedirRegistro) ouvinte();
   }
 };
 window.fxTelas = telas;

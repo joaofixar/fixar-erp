@@ -33,6 +33,8 @@ const origens = new Map<string, string>();
 // de ler o servidor; até lá é isto que impede o segundo clique de abrir outra.
 const pedidas = new Map<string, string>();
 let fichas = 0;
+// Raiz da aba -> o registro que o Ir para pediu antes de a tela montar (ADR 0048).
+const registrosPendentes = new Map<string, { chave: string; aba: string }>();
 
 /** O pacote das telas, carregado uma vez. A janela do usuário (usuario.ts) monta por ele também. */
 export function carregar(): Promise<TelasDoDesktop> {
@@ -128,6 +130,20 @@ export function abrirTelaDoMenu(rota: string, titulo: string): void {
   abrirAba(rota, titulo);
   const caminho = "/fx/" + rota.replace(/^\/+|\/+$/g, "") + "/";
   void preencherPainel(painel, caminho, caminho);
+}
+
+/**
+ * O Ir para com número (VEN 174688, ADR 0048): abre a aba da tela, ou volta para ela, e pede o
+ * registro à lista principal. A tela que ainda não montou recebe o pedido quando montar.
+ */
+export function abrirRegistroDaTela(rota: string, titulo: string, chave: string, aba = ""): void {
+  abrirTelaDoMenu(rota, titulo);
+  const no = telasDaRaiz(rota)[0];
+  if (no && window.fxTelas?.abrirRegistro) {
+    window.fxTelas.abrirRegistro(no, chave, aba);
+    return;
+  }
+  registrosPendentes.set(rota, { chave, aba });
 }
 
 function telasDaRaiz(raiz: string): HTMLElement[] {
@@ -247,6 +263,12 @@ export function montarTelas(): void {
         if (!no.isConnected) continue;
         montadas.add(no);
         telas.montar(no, desktop);
+        const raiz = raizDe(no);
+        const pedido = raiz ? registrosPendentes.get(raiz) : undefined;
+        if (raiz && pedido) {
+          registrosPendentes.delete(raiz);
+          telas.abrirRegistro?.(no, pedido.chave, pedido.aba);
+        }
       }
     },
     (erro: unknown) => {

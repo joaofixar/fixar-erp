@@ -20,7 +20,15 @@ const guardado = new QueryClient({
   },
 });
 
-type Montada = { raiz: Root; aoRetomar: Set<() => void>; aoPedirFechamento: Set<() => boolean>; alterada: boolean };
+type Montada = {
+  raiz: Root;
+  aoRetomar: Set<() => void>;
+  aoPedirFechamento: Set<() => boolean>;
+  aoPedirRegistro: Set<() => void>;
+  // O registro que o Ir para pediu e a lista ainda não pegou.
+  registroPedido: { chave: string; aba: string } | null;
+  alterada: boolean;
+};
 
 const montadas = new WeakMap<HTMLElement, Montada>();
 
@@ -36,7 +44,14 @@ const telas: TelasDoDesktop = {
     if (montadas.has(no)) return;
     const rota = no.getAttribute("data-fx-tela") ?? "";
     const ficha = no.getAttribute("data-fx-ficha");
-    const montada: Montada = { raiz: createRoot(no), aoRetomar: new Set(), aoPedirFechamento: new Set(), alterada: false };
+    const montada: Montada = {
+      raiz: createRoot(no),
+      aoRetomar: new Set(),
+      aoPedirFechamento: new Set(),
+      aoPedirRegistro: new Set(),
+      registroPedido: null,
+      alterada: false,
+    };
     montadas.set(no, montada);
     const fonte = fonteHttp(rota);
     const hospede: Hospede = {
@@ -48,6 +63,12 @@ const telas: TelasDoDesktop = {
       status: (texto) => desktop.status?.(no, texto),
       aoRetomar: (ouvinte) => assinar(montada.aoRetomar, ouvinte),
       aoPedirFechamento: (ouvinte) => assinar(montada.aoPedirFechamento, ouvinte),
+      aoPedirRegistro: (ouvinte) => assinar(montada.aoPedirRegistro, ouvinte),
+      pegarRegistroPedido: () => {
+        const pedido = montada.registroPedido;
+        montada.registroPedido = null;
+        return pedido;
+      },
       marcarAlterada: (alterada) => {
         montada.alterada = alterada;
       },
@@ -89,6 +110,13 @@ const telas: TelasDoDesktop = {
 
   alterada(no: HTMLElement) {
     return montadas.get(no)?.alterada ?? false;
+  },
+
+  abrirRegistro(no: HTMLElement, chave: string, aba: string) {
+    const montada = montadas.get(no);
+    if (!montada) return;
+    montada.registroPedido = { chave, aba };
+    for (const ouvinte of montada.aoPedirRegistro) ouvinte();
   },
 };
 

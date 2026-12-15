@@ -31797,8 +31797,20 @@
   __iconData8.node;
   var CircleCheck = createLucideIcon(__iconData8);
 
-  // node_modules/lucide-react/dist/esm/icons/droplet.mjs
+  // node_modules/lucide-react/dist/esm/icons/corner-down-left.mjs
   var __iconData9 = {
+    name: "corner-down-left",
+    size: 24,
+    node: [
+      ["path", { d: "M20 4v7a4 4 0 0 1-4 4H4", key: "6o5b7l" }],
+      ["path", { d: "m9 10-5 5 5 5", key: "1kshq7" }]
+    ]
+  };
+  __iconData9.node;
+  var CornerDownLeft = createLucideIcon(__iconData9);
+
+  // node_modules/lucide-react/dist/esm/icons/droplet.mjs
+  var __iconData10 = {
     name: "droplet",
     size: 24,
     node: [
@@ -31811,11 +31823,11 @@
       ]
     ]
   };
-  __iconData9.node;
-  var Droplet = createLucideIcon(__iconData9);
+  __iconData10.node;
+  var Droplet = createLucideIcon(__iconData10);
 
   // node_modules/lucide-react/dist/esm/icons/external-link.mjs
-  var __iconData10 = {
+  var __iconData11 = {
     name: "external-link",
     size: 24,
     node: [
@@ -31824,11 +31836,11 @@
       ["path", { d: "M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6", key: "a6xqqp" }]
     ]
   };
-  __iconData10.node;
-  var ExternalLink = createLucideIcon(__iconData10);
+  __iconData11.node;
+  var ExternalLink = createLucideIcon(__iconData11);
 
   // node_modules/lucide-react/dist/esm/icons/folder-tree.mjs
-  var __iconData11 = {
+  var __iconData12 = {
     name: "folder-tree",
     size: 24,
     node: [
@@ -31850,11 +31862,11 @@
       ["path", { d: "M3 3v13a2 2 0 0 0 2 2h3", key: "k8epm1" }]
     ]
   };
-  __iconData11.node;
-  var FolderTree = createLucideIcon(__iconData11);
+  __iconData12.node;
+  var FolderTree = createLucideIcon(__iconData12);
 
   // node_modules/lucide-react/dist/esm/icons/folder.mjs
-  var __iconData12 = {
+  var __iconData13 = {
     name: "folder",
     size: 24,
     node: [
@@ -31867,11 +31879,11 @@
       ]
     ]
   };
-  __iconData12.node;
-  var Folder = createLucideIcon(__iconData12);
+  __iconData13.node;
+  var Folder = createLucideIcon(__iconData13);
 
   // node_modules/lucide-react/dist/esm/icons/globe.mjs
-  var __iconData13 = {
+  var __iconData14 = {
     name: "globe",
     size: 24,
     node: [
@@ -31880,11 +31892,11 @@
       ["path", { d: "M2 12h20", key: "9i4pu4" }]
     ]
   };
-  __iconData13.node;
-  var Globe = createLucideIcon(__iconData13);
+  __iconData14.node;
+  var Globe = createLucideIcon(__iconData14);
 
   // node_modules/lucide-react/dist/esm/icons/house.mjs
-  var __iconData14 = {
+  var __iconData15 = {
     name: "house",
     size: 24,
     node: [
@@ -31899,11 +31911,11 @@
     ],
     aliases: ["home"]
   };
-  __iconData14.node;
-  var House = createLucideIcon(__iconData14);
+  __iconData15.node;
+  var House = createLucideIcon(__iconData15);
 
   // node_modules/lucide-react/dist/esm/icons/layout-grid.mjs
-  var __iconData15 = {
+  var __iconData16 = {
     name: "layout-grid",
     size: 24,
     node: [
@@ -31913,11 +31925,11 @@
       ["rect", { width: "7", height: "7", x: "3", y: "14", rx: "1", key: "1bb6yr" }]
     ]
   };
-  __iconData15.node;
-  var LayoutGrid = createLucideIcon(__iconData15);
+  __iconData16.node;
+  var LayoutGrid = createLucideIcon(__iconData16);
 
   // node_modules/lucide-react/dist/esm/icons/log-out.mjs
-  var __iconData16 = {
+  var __iconData17 = {
     name: "log-out",
     size: 24,
     node: [
@@ -31926,11 +31938,11 @@
       ["path", { d: "M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4", key: "1uf3rs" }]
     ]
   };
-  __iconData16.node;
-  var LogOut = createLucideIcon(__iconData16);
+  __iconData17.node;
+  var LogOut = createLucideIcon(__iconData17);
 
   // node_modules/lucide-react/dist/esm/icons/monitor.mjs
-  var __iconData17 = {
+  var __iconData18 = {
     name: "monitor",
     size: 24,
     node: [
@@ -31939,11 +31951,11 @@
       ["line", { x1: "12", x2: "12", y1: "17", y2: "21", key: "vw1qmm" }]
     ]
   };
-  __iconData17.node;
-  var Monitor = createLucideIcon(__iconData17);
+  __iconData18.node;
+  var Monitor = createLucideIcon(__iconData18);
 
   // node_modules/lucide-react/dist/esm/icons/moon.mjs
-  var __iconData18 = {
+  var __iconData19 = {
     name: "moon",
     size: 24,
     node: [
@@ -31956,11 +31968,11 @@
       ]
     ]
   };
-  __iconData18.node;
-  var Moon = createLucideIcon(__iconData18);
+  __iconData19.node;
+  var Moon = createLucideIcon(__iconData19);
 
   // node_modules/lucide-react/dist/esm/icons/package.mjs
-  var __iconData19 = {
+  var __iconData20 = {
     name: "package",
     size: 24,
     node: [
@@ -31976,11 +31988,11 @@
       ["path", { d: "m7.5 4.27 9 5.15", key: "1c824w" }]
     ]
   };
-  __iconData19.node;
-  var Package = createLucideIcon(__iconData19);
+  __iconData20.node;
+  var Package = createLucideIcon(__iconData20);
 
   // node_modules/lucide-react/dist/esm/icons/palette.mjs
-  var __iconData20 = {
+  var __iconData21 = {
     name: "palette",
     size: 24,
     node: [
@@ -31997,11 +32009,11 @@
       ["circle", { cx: "8.5", cy: "7.5", r: ".5", fill: "currentColor", key: "fotxhn" }]
     ]
   };
-  __iconData20.node;
-  var Palette = createLucideIcon(__iconData20);
+  __iconData21.node;
+  var Palette = createLucideIcon(__iconData21);
 
   // node_modules/lucide-react/dist/esm/icons/panel-bottom.mjs
-  var __iconData21 = {
+  var __iconData22 = {
     name: "panel-bottom",
     size: 24,
     node: [
@@ -32009,11 +32021,11 @@
       ["path", { d: "M3 15h18", key: "5xshup" }]
     ]
   };
-  __iconData21.node;
-  var PanelBottom = createLucideIcon(__iconData21);
+  __iconData22.node;
+  var PanelBottom = createLucideIcon(__iconData22);
 
   // node_modules/lucide-react/dist/esm/icons/panel-right.mjs
-  var __iconData22 = {
+  var __iconData23 = {
     name: "panel-right",
     size: 24,
     node: [
@@ -32021,11 +32033,49 @@
       ["path", { d: "M15 3v18", key: "14nvp0" }]
     ]
   };
-  __iconData22.node;
-  var PanelRight = createLucideIcon(__iconData22);
+  __iconData23.node;
+  var PanelRight = createLucideIcon(__iconData23);
+
+  // node_modules/lucide-react/dist/esm/icons/pin-off.mjs
+  var __iconData24 = {
+    name: "pin-off",
+    size: 24,
+    node: [
+      ["path", { d: "M12 17v5", key: "bb1du9" }],
+      ["path", { d: "M15 9.34V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H7.89", key: "znwnzq" }],
+      ["path", { d: "m2 2 20 20", key: "1ooewy" }],
+      [
+        "path",
+        {
+          d: "M9 9v1.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h11",
+          key: "c9qhm2"
+        }
+      ]
+    ]
+  };
+  __iconData24.node;
+  var PinOff = createLucideIcon(__iconData24);
+
+  // node_modules/lucide-react/dist/esm/icons/pin.mjs
+  var __iconData25 = {
+    name: "pin",
+    size: 24,
+    node: [
+      ["path", { d: "M12 17v5", key: "bb1du9" }],
+      [
+        "path",
+        {
+          d: "M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z",
+          key: "1nkz8b"
+        }
+      ]
+    ]
+  };
+  __iconData25.node;
+  var Pin = createLucideIcon(__iconData25);
 
   // node_modules/lucide-react/dist/esm/icons/receipt-text.mjs
-  var __iconData23 = {
+  var __iconData26 = {
     name: "receipt-text",
     size: 24,
     node: [
@@ -32041,11 +32091,11 @@
       ]
     ]
   };
-  __iconData23.node;
-  var ReceiptText = createLucideIcon(__iconData23);
+  __iconData26.node;
+  var ReceiptText = createLucideIcon(__iconData26);
 
   // node_modules/lucide-react/dist/esm/icons/rotate-cw.mjs
-  var __iconData24 = {
+  var __iconData27 = {
     name: "rotate-cw",
     size: 24,
     node: [
@@ -32053,11 +32103,11 @@
       ["path", { d: "M21 3v5h-5", key: "1q7to0" }]
     ]
   };
-  __iconData24.node;
-  var RotateCw = createLucideIcon(__iconData24);
+  __iconData27.node;
+  var RotateCw = createLucideIcon(__iconData27);
 
   // node_modules/lucide-react/dist/esm/icons/rows-3.mjs
-  var __iconData25 = {
+  var __iconData28 = {
     name: "rows-3",
     size: 24,
     node: [
@@ -32067,11 +32117,11 @@
     ],
     aliases: ["panels-top-bottom"]
   };
-  __iconData25.node;
-  var Rows3 = createLucideIcon(__iconData25);
+  __iconData28.node;
+  var Rows3 = createLucideIcon(__iconData28);
 
   // node_modules/lucide-react/dist/esm/icons/search.mjs
-  var __iconData26 = {
+  var __iconData29 = {
     name: "search",
     size: 24,
     node: [
@@ -32079,11 +32129,11 @@
       ["circle", { cx: "11", cy: "11", r: "8", key: "4ej97u" }]
     ]
   };
-  __iconData26.node;
-  var Search = createLucideIcon(__iconData26);
+  __iconData29.node;
+  var Search = createLucideIcon(__iconData29);
 
   // node_modules/lucide-react/dist/esm/icons/settings.mjs
-  var __iconData27 = {
+  var __iconData30 = {
     name: "settings",
     size: 24,
     node: [
@@ -32097,11 +32147,11 @@
       ["circle", { cx: "12", cy: "12", r: "3", key: "1v7zrd" }]
     ]
   };
-  __iconData27.node;
-  var Settings = createLucideIcon(__iconData27);
+  __iconData30.node;
+  var Settings = createLucideIcon(__iconData30);
 
   // node_modules/lucide-react/dist/esm/icons/shopping-cart.mjs
-  var __iconData28 = {
+  var __iconData31 = {
     name: "shopping-cart",
     size: 24,
     node: [
@@ -32123,11 +32173,11 @@
       ["circle", { cx: "8", cy: "20", r: "2", key: "ckkr5m" }]
     ]
   };
-  __iconData28.node;
-  var ShoppingCart = createLucideIcon(__iconData28);
+  __iconData31.node;
+  var ShoppingCart = createLucideIcon(__iconData31);
 
   // node_modules/lucide-react/dist/esm/icons/square-terminal.mjs
-  var __iconData29 = {
+  var __iconData32 = {
     name: "square-terminal",
     size: 24,
     node: [
@@ -32137,11 +32187,11 @@
     ],
     aliases: ["terminal-square"]
   };
-  __iconData29.node;
-  var SquareTerminal = createLucideIcon(__iconData29);
+  __iconData32.node;
+  var SquareTerminal = createLucideIcon(__iconData32);
 
   // node_modules/lucide-react/dist/esm/icons/sun.mjs
-  var __iconData30 = {
+  var __iconData33 = {
     name: "sun",
     size: 24,
     node: [
@@ -32156,11 +32206,11 @@
       ["path", { d: "m19.07 4.93-1.41 1.41", key: "1shlcs" }]
     ]
   };
-  __iconData30.node;
-  var Sun = createLucideIcon(__iconData30);
+  __iconData33.node;
+  var Sun = createLucideIcon(__iconData33);
 
   // node_modules/lucide-react/dist/esm/icons/user-round.mjs
-  var __iconData31 = {
+  var __iconData34 = {
     name: "user-round",
     size: 24,
     node: [
@@ -32169,11 +32219,11 @@
     ],
     aliases: ["user-2"]
   };
-  __iconData31.node;
-  var UserRound = createLucideIcon(__iconData31);
+  __iconData34.node;
+  var UserRound = createLucideIcon(__iconData34);
 
   // node_modules/lucide-react/dist/esm/icons/users.mjs
-  var __iconData32 = {
+  var __iconData35 = {
     name: "users",
     size: 24,
     node: [
@@ -32183,11 +32233,11 @@
       ["circle", { cx: "9", cy: "7", r: "4", key: "nufk8" }]
     ]
   };
-  __iconData32.node;
-  var Users = createLucideIcon(__iconData32);
+  __iconData35.node;
+  var Users = createLucideIcon(__iconData35);
 
   // node_modules/lucide-react/dist/esm/icons/wallet.mjs
-  var __iconData33 = {
+  var __iconData36 = {
     name: "wallet",
     size: 24,
     node: [
@@ -32201,11 +32251,11 @@
       ["path", { d: "M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4", key: "xoc0q4" }]
     ]
   };
-  __iconData33.node;
-  var Wallet = createLucideIcon(__iconData33);
+  __iconData36.node;
+  var Wallet = createLucideIcon(__iconData36);
 
   // node_modules/lucide-react/dist/esm/icons/wifi-off.mjs
-  var __iconData34 = {
+  var __iconData37 = {
     name: "wifi-off",
     size: 24,
     node: [
@@ -32218,11 +32268,11 @@
       ["path", { d: "m2 2 20 20", key: "1ooewy" }]
     ]
   };
-  __iconData34.node;
-  var WifiOff = createLucideIcon(__iconData34);
+  __iconData37.node;
+  var WifiOff = createLucideIcon(__iconData37);
 
   // node_modules/lucide-react/dist/esm/icons/x.mjs
-  var __iconData35 = {
+  var __iconData38 = {
     name: "x",
     size: 24,
     node: [
@@ -32230,8 +32280,8 @@
       ["path", { d: "m6 6 12 12", key: "d8bk6v" }]
     ]
   };
-  __iconData35.node;
-  var X = createLucideIcon(__iconData35);
+  __iconData38.node;
+  var X = createLucideIcon(__iconData38);
 
   // src/shell/carga.tsx
   var import_react4 = __toESM(require_react(), 1);
@@ -33043,7 +33093,7 @@
       const grupo = bruto;
       const nome = tituloDaEntrada(texto(grupo.nome));
       if (!nome || !Array.isArray(grupo.entradas)) continue;
-      const entradas = [];
+      const entradas2 = [];
       for (const itemBruto of grupo.entradas) {
         if (!itemBruto || typeof itemBruto !== "object") continue;
         const item = itemBruto;
@@ -33054,9 +33104,10 @@
         else if (typeof item.acao === "string" && item.acao !== "") entrada.acao = item.acao;
         else continue;
         if (typeof item.atalho === "string" && item.atalho !== "") entrada.atalho = item.atalho;
-        entradas.push(entrada);
+        if (typeof item.codigo === "string" && /^[A-Z]{3}$/.test(item.codigo)) entrada.codigo = item.codigo;
+        entradas2.push(entrada);
       }
-      if (entradas.length) proximos.push({ nome, entradas });
+      if (entradas2.length) proximos.push({ nome, entradas: entradas2 });
     }
     return proximos;
   }
@@ -33086,10 +33137,10 @@
   function chaveDoGrupo(nome) {
     return dobrar(nome).replace(/[^a-z0-9]/g, "");
   }
-  function grupoDaChave(chave) {
+  function grupoDaChave(chave2) {
     let achado = null;
     for (const grupo of gruposDoMenu()) {
-      if (chaveDoGrupo(grupo.nome) === chave) achado = grupo;
+      if (chaveDoGrupo(grupo.nome) === chave2) achado = grupo;
     }
     return achado;
   }
@@ -33100,6 +33151,15 @@
     for (const grupo of gruposDoMenu()) {
       for (const entrada of grupo.entradas) {
         if (entrada.acao?.includes("lojaApps")) return entrada;
+      }
+    }
+    return null;
+  }
+  function entradaDoCodigo(codigo) {
+    const procurado = codigo.trim().toUpperCase();
+    for (const grupo of gruposDoMenu()) {
+      for (const entrada of grupo.entradas) {
+        if (entrada.codigo === procurado) return entrada;
       }
     }
     return null;
@@ -33128,7 +33188,7 @@
     for (const grupo of gruposDoMenu()) {
       for (const entrada of grupo.entradas) {
         if (raizDaEntrada(entrada) === String(raiz)) {
-          return { grupo: grupo.nome, chave: chaveDoGrupo(grupo.nome), nome: entrada.nome };
+          return { grupo: grupo.nome, chave: chaveDoGrupo(grupo.nome), nome: entrada.nome, codigo: entrada.codigo };
         }
       }
     }
@@ -33136,16 +33196,16 @@
   }
 
   // src/shell/estado.ts
-  function lerPreferencia(chave) {
+  function lerPreferencia(chave2) {
     try {
-      return window.localStorage.getItem(chave) || "";
+      return window.localStorage.getItem(chave2) || "";
     } catch {
       return "";
     }
   }
-  function gravarPreferencia(chave, valor) {
+  function gravarPreferencia(chave2, valor) {
     try {
-      window.localStorage.setItem(chave, valor);
+      window.localStorage.setItem(chave2, valor);
     } catch {
     }
   }
@@ -33166,8 +33226,8 @@
     const acento = lerPreferencia("fx-acento");
     return ACENTOS.includes(acento) ? acento : "azul";
   }
-  function lerMedida(chave, padrao, minimo, maximo) {
-    const valor = Number(lerPreferencia(chave));
+  function lerMedida(chave2, padrao, minimo, maximo) {
+    const valor = Number(lerPreferencia(chave2));
     return Number.isFinite(valor) && valor >= minimo && valor <= maximo ? valor : padrao;
   }
   var MEDIDAS = {
@@ -33176,8 +33236,8 @@
     painel: { chave: "fx-altura-painel", padrao: 210, minimo: 120, maximo: 520 }
   };
   function medidaInicial(qual) {
-    const { chave, padrao, minimo, maximo } = MEDIDAS[qual];
-    return lerMedida(chave, padrao, minimo, maximo);
+    const { chave: chave2, padrao, minimo, maximo } = MEDIDAS[qual];
+    return lerMedida(chave2, padrao, minimo, maximo);
   }
   var estado = {
     abas: [],
@@ -33204,7 +33264,7 @@
     arrastando: null,
     /** A rota /fx/menu já respondeu, com ou sem entradas. */
     menuPronto: false,
-    paleta: { aberta: false, filtro: "" },
+    paleta: { aberta: false, filtro: "", aviso: "", indo: false },
     pergunta: null,
     /**
      * Quem está na sessão, além do que o legado escreve na página, e a janela do próprio
@@ -33352,13 +33412,13 @@
     return estado.visivel != null && !!estado.regioes[estado.visivel]?.[regiao];
   }
   function medir(qual, valor, gravar = false) {
-    const { chave, minimo, maximo } = MEDIDAS[qual];
+    const { chave: chave2, minimo, maximo } = MEDIDAS[qual];
     const limitado = Math.round(Math.min(maximo, Math.max(minimo, valor)));
     if (limitado !== estado.medidas[qual]) {
       estado.medidas[qual] = limitado;
       mudou();
     }
-    if (gravar) gravarPreferencia(chave, String(limitado));
+    if (gravar) gravarPreferencia(chave2, String(limitado));
   }
   function escreverStatus(raiz, texto2) {
     if ((estado.status[raiz] ?? "") === texto2) return;
@@ -33394,17 +33454,17 @@
       if (estado.tema === "sistema") aplicarTema();
     });
   }
-  function alternarGrupo(chave) {
-    const indice = estado.gruposAbertos.indexOf(chave);
+  function alternarGrupo(chave2) {
+    const indice = estado.gruposAbertos.indexOf(chave2);
     if (indice >= 0) estado.gruposAbertos.splice(indice, 1);
-    else estado.gruposAbertos.push(chave);
+    else estado.gruposAbertos.push(chave2);
     gravarPreferencia("fx-grupos", JSON.stringify(estado.gruposAbertos));
     mudou();
   }
   function abrirGrupoDaAba(raiz) {
-    const chave = entradaDaRaiz(raiz)?.chave;
-    if (!chave || estado.gruposAbertos.includes(chave)) return;
-    estado.gruposAbertos.push(chave);
+    const chave2 = entradaDaRaiz(raiz)?.chave;
+    if (!chave2 || estado.gruposAbertos.includes(chave2)) return;
+    estado.gruposAbertos.push(chave2);
     gravarPreferencia("fx-grupos", JSON.stringify(estado.gruposAbertos));
   }
   function fecharPops() {
@@ -33414,7 +33474,7 @@
     mudou();
   }
   function soltarOutros() {
-    estado.paleta = { aberta: false, filtro: "" };
+    estado.paleta = { aberta: false, filtro: "", aviso: "", indo: false };
     if (estado.pop === "sino") ganchos.fecharSino();
   }
   function alternarPop(nome) {
@@ -33422,13 +33482,13 @@
     estado.pop = estado.pop === nome ? null : nome;
     mudou();
   }
-  function alternarGrupoNoPop(chave) {
+  function alternarGrupoNoPop(chave2) {
     soltarOutros();
-    if (estado.pop === "grupo" && estado.grupoDoPop === chave) {
+    if (estado.pop === "grupo" && estado.grupoDoPop === chave2) {
       estado.pop = null;
     } else {
       estado.pop = "grupo";
-      estado.grupoDoPop = chave;
+      estado.grupoDoPop = chave2;
     }
     mudou();
   }
@@ -33438,18 +33498,18 @@
       return;
     }
     if (!ganchos.abrirSino()) return;
-    estado.paleta = { aberta: false, filtro: "" };
+    estado.paleta = { aberta: false, filtro: "", aviso: "", indo: false };
     estado.pop = "sino";
     mudou();
   }
   function abrirPaleta() {
     if (estado.pop) fecharPops();
-    estado.paleta = { aberta: true, filtro: "" };
+    estado.paleta = { aberta: true, filtro: "", aviso: "", indo: false };
     mudou();
   }
   function fecharPaleta() {
     if (!estado.paleta.aberta) return;
-    estado.paleta = { aberta: false, filtro: "" };
+    estado.paleta = { aberta: false, filtro: "", aviso: "", indo: false };
     mudou();
   }
   function alternarPaleta() {
@@ -35039,6 +35099,55 @@
   var ScrollAreaCorner = parts3.Corner;
   var ScrollAreaScrollToEnd = parts3.ScrollToEnd;
 
+  // src/shell/preferidas.ts
+  var RECENTES = 6;
+  function chave(lista) {
+    const login2 = estado.usuario.login.trim().toLowerCase();
+    return "fx-" + lista + (login2 ? ":" + login2 : "");
+  }
+  function ler(lista) {
+    try {
+      const valor = JSON.parse(lerPreferencia(chave(lista)) || "[]");
+      return Array.isArray(valor) ? valor.filter((item) => typeof item === "string" && item !== "") : [];
+    } catch {
+      return [];
+    }
+  }
+  function entradas(raizes2) {
+    const doMenu = /* @__PURE__ */ new Map();
+    for (const grupo of gruposDoMenu()) {
+      for (const entrada of grupo.entradas) {
+        const raiz = raizDaEntrada(entrada);
+        if (raiz && !doMenu.has(raiz)) doMenu.set(raiz, entrada);
+      }
+    }
+    return raizes2.flatMap((raiz) => doMenu.get(raiz) ?? []);
+  }
+  function fixadas() {
+    return entradas(ler("fixados"));
+  }
+  function recentes() {
+    const fixados = new Set(ler("fixados"));
+    return entradas(ler("recentes").filter((raiz) => !fixados.has(raiz)));
+  }
+  function estaFixada(entrada) {
+    return ler("fixados").includes(raizDaEntrada(entrada));
+  }
+  function alternarFixada(entrada) {
+    const raiz = raizDaEntrada(entrada);
+    if (!raiz) return;
+    const atuais = ler("fixados");
+    gravarPreferencia(chave("fixados"), JSON.stringify(atuais.includes(raiz) ? atuais.filter((item) => item !== raiz) : [...atuais, raiz]));
+    mudou();
+  }
+  function registrarRecente(entrada) {
+    const raiz = raizDaEntrada(entrada);
+    if (!raiz) return;
+    const atuais = ler("recentes");
+    if (atuais[0] === raiz) return;
+    gravarPreferencia(chave("recentes"), JSON.stringify([raiz, ...atuais.filter((item) => item !== raiz)].slice(0, RECENTES)));
+  }
+
   // src/shell/bancada/comum.tsx
   var import_react5 = __toESM(require_react(), 1);
   var import_react_dom3 = __toESM(require_react_dom(), 1);
@@ -35057,6 +35166,7 @@
   var origens = /* @__PURE__ */ new Map();
   var pedidas = /* @__PURE__ */ new Map();
   var fichas = 0;
+  var registrosPendentes = /* @__PURE__ */ new Map();
   function carregar() {
     if (!carga && window.fxTelas) carga = Promise.resolve(window.fxTelas);
     if (carga) return carga;
@@ -35130,12 +35240,21 @@
     const caminho = "/fx/" + rota.replace(/^\/+|\/+$/g, "") + "/";
     void preencherPainel(painel, caminho, caminho);
   }
+  function abrirRegistroDaTela(rota, titulo, chave2, aba = "") {
+    abrirTelaDoMenu(rota, titulo);
+    const no = telasDaRaiz(rota)[0];
+    if (no && window.fxTelas?.abrirRegistro) {
+      window.fxTelas.abrirRegistro(no, chave2, aba);
+      return;
+    }
+    registrosPendentes.set(rota, { chave: chave2, aba });
+  }
   function telasDaRaiz(raiz) {
     return [...montadas].filter((no) => no.isConnected && raizDe(no) === raiz);
   }
   var desktop = {
-    abrirFicha(no, chave, titulo, rota = no.getAttribute("data-fx-tela") ?? "") {
-      const pedida = chave === "" ? void 0 : pedidas.get(rota + "?" + chave);
+    abrirFicha(no, chave2, titulo, rota = no.getAttribute("data-fx-tela") ?? "") {
+      const pedida = chave2 === "" ? void 0 : pedidas.get(rota + "?" + chave2);
       if (pedida && indiceDaAba(pedida) >= 0) {
         mostrarAba(pedida);
         for (const outra of telasDaRaiz(pedida)) window.fxTelas?.retomar(outra);
@@ -35143,8 +35262,8 @@
       }
       for (const outra of montadas) {
         const raiz2 = raizDe(outra);
-        if (chave === "" || !raiz2 || !outra.isConnected) continue;
-        if (outra.getAttribute("data-fx-tela") === rota && outra.getAttribute("data-fx-ficha") === chave) {
+        if (chave2 === "" || !raiz2 || !outra.isConnected) continue;
+        if (outra.getAttribute("data-fx-tela") === rota && outra.getAttribute("data-fx-ficha") === chave2) {
           mostrarAba(raiz2);
           window.fxTelas?.retomar(outra);
           return;
@@ -35154,14 +35273,14 @@
       const raiz = "fx-ficha-" + fichas;
       const origem = raizDe(no);
       if (origem) origens.set(raiz, origem);
-      if (chave !== "") pedidas.set(rota + "?" + chave, raiz);
+      if (chave2 !== "") pedidas.set(rota + "?" + chave2, raiz);
       const painel = colocarPainel(raiz);
       abrirAba(raiz, titulo);
-      const url = rota + "ficha/" + (chave ? "?acaoId=" + encodeURIComponent(chave) : "");
-      void preencherPainel(painel, url, rota, chave);
+      const url = rota + "ficha/" + (chave2 ? "?acaoId=" + encodeURIComponent(chave2) : "");
+      void preencherPainel(painel, url, rota, chave2);
     },
-    identificar(no, chave, titulo) {
-      no.setAttribute("data-fx-ficha", chave);
+    identificar(no, chave2, titulo) {
+      no.setAttribute("data-fx-ficha", chave2);
       renomearAba(raizDe(no), titulo);
     },
     fechar(no) {
@@ -35225,6 +35344,12 @@
           if (!no.isConnected) continue;
           montadas.add(no);
           telas.montar(no, desktop);
+          const raiz = raizDe(no);
+          const pedido = raiz ? registrosPendentes.get(raiz) : void 0;
+          if (raiz && pedido) {
+            registrosPendentes.delete(raiz);
+            telas.abrirRegistro?.(no, pedido.chave, pedido.aba);
+          }
         }
       },
       (erro) => {
@@ -35257,8 +35382,8 @@
     outros: Folder,
     configuracao: Settings
   };
-  function IconeDoGrupo({ chave, tamanho, className }) {
-    const Desenho = ICONE_DO_GRUPO[chave] ?? Folder;
+  function IconeDoGrupo({ chave: chave2, tamanho, className }) {
+    const Desenho = ICONE_DO_GRUPO[chave2] ?? Folder;
     return /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(Desenho, { size: tamanho, "aria-hidden": "true", className });
   }
   function BotaoDeIcone({
@@ -35282,6 +35407,7 @@
   function escolher(entrada, evento) {
     fecharPops();
     fecharPaleta();
+    registrarRecente(entrada);
     if (entrada.tela) abrirTelaDoMenu(entrada.tela, entrada.nome);
     else if (entrada.acao) ganchos.executar(entrada.acao, { ctrlKey: evento?.ctrlKey ?? false });
   }
@@ -35290,6 +35416,9 @@
   }
   function abreFora(entrada) {
     return entrada.acao?.includes("window.open(") ?? false;
+  }
+  function CodigoDaEntrada({ codigo }) {
+    return /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("span", { "data-fx-codigo": "", "aria-hidden": "true", className: "tw:w-[3.4ch] tw:shrink-0 tw:font-mono tw:text-cromado-rotulo tw:text-muted", children: codigo ?? "" });
   }
   function destino(entrada) {
     return {
@@ -35321,40 +35450,63 @@
   // src/shell/bancada/Arvore.tsx
   var import_jsx_runtime9 = __toESM(require_jsx_runtime(), 1);
   var LINHA = "tw:flex tw:h-[22px] tw:w-full tw:items-center tw:gap-1.5 tw:pr-2 tw:text-left tw:outline-none tw:focus-visible:shadow-foco";
-  function ItemDaArvore({ entrada }) {
+  function ItemDaArvore({ entrada, recuo = "tw:pl-[22px]" }) {
     const ativo = ehAVisivel(entrada);
-    return /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)(
-      Button,
-      {
-        ...destino(entrada),
-        "aria-current": ativo ? "page" : void 0,
-        className: LINHA + " tw:pl-[22px] " + (ativo ? "tw:bg-selecao tw:font-semibold tw:text-ink" : "tw:text-ink tw:hover:bg-hover"),
-        onClick: (evento) => escolher(entrada, evento),
-        children: [
-          /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("span", { "data-fx-rotulo": "", className: "tw:min-w-0 tw:flex-1 tw:truncate", children: entrada.nome }),
-          entrada.atalho ? /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("kbd", { "data-fx-tecla": "", children: entrada.atalho }) : null,
-          abreFora(entrada) ? /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(ExternalLink, { size: 11, "aria-hidden": "true", className: "tw:shrink-0 tw:text-muted" }) : null
-        ]
-      }
-    );
+    const fixada = estaFixada(entrada);
+    return /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { "data-fx-linha-da-arvore": "", className: "tw:group tw:relative", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)(
+        Button,
+        {
+          ...destino(entrada),
+          "aria-current": ativo ? "page" : void 0,
+          className: LINHA + " tw:pr-8 " + recuo + " " + (ativo ? "tw:bg-selecao tw:font-semibold tw:text-ink" : "tw:text-ink tw:hover:bg-hover"),
+          onClick: (evento) => escolher(entrada, evento),
+          children: [
+            /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(CodigoDaEntrada, { codigo: entrada.codigo }),
+            /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("span", { "data-fx-rotulo": "", className: "tw:min-w-0 tw:flex-1 tw:truncate", children: entrada.nome }),
+            entrada.atalho ? /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("kbd", { "data-fx-tecla": "", children: entrada.atalho }) : null,
+            abreFora(entrada) ? /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(ExternalLink, { size: 11, "aria-hidden": "true", className: "tw:shrink-0 tw:text-muted" }) : null
+          ]
+        }
+      ),
+      /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(
+        Button,
+        {
+          "data-fx-fixar": raizDaEntrada(entrada),
+          "aria-pressed": fixada,
+          "aria-label": (fixada ? "Desafixar " : "Fixar ") + entrada.nome,
+          title: fixada ? "Desafixar" : "Fixar no topo",
+          className: "tw:absolute tw:right-2.5 tw:top-0.5 tw:grid tw:size-[18px] tw:place-items-center tw:rounded-sm tw:text-muted tw:outline-none tw:hover:bg-hover tw:hover:text-ink tw:focus-visible:opacity-100 tw:focus-visible:shadow-foco tw:group-hover:opacity-100 tw:group-focus-within:opacity-100 " + (fixada ? "tw:opacity-100 tw:text-accent" : "tw:opacity-0"),
+          onClick: () => alternarFixada(entrada),
+          children: fixada ? /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(PinOff, { size: 11, "aria-hidden": "true" }) : /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Pin, { size: 11, "aria-hidden": "true" })
+        }
+      )
+    ] });
+  }
+  function Atalhos({ rotulo, nome, entradas: entradas2 }) {
+    if (!entradas2.length) return null;
+    return /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { "data-fx-atalhos": nome, role: "group", "aria-label": rotulo, className: "tw:mb-1 tw:border-0 tw:border-b tw:border-solid tw:border-divisa tw:pb-1", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("p", { className: "tw:m-0 tw:flex tw:h-[20px] tw:items-center tw:px-2.5 tw:text-cromado-rotulo tw:font-semibold tw:uppercase tw:tracking-wide tw:text-muted", children: rotulo }),
+      entradas2.map((entrada) => /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(ItemDaArvore, { entrada, recuo: "tw:pl-2.5" }, raizDaEntrada(entrada) || entrada.nome))
+    ] });
   }
   function GrupoDaArvore({ grupo }) {
-    const chave = chaveDoGrupo(grupo.nome);
-    const aberto = estado.gruposAbertos.includes(chave);
+    const chave2 = chaveDoGrupo(grupo.nome);
+    const aberto = estado.gruposAbertos.includes(chave2);
     const temAtivo = grupo.entradas.some(ehAVisivel);
-    return /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("div", { "data-fx-grupo": chave, children: /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)(
+    return /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("div", { "data-fx-grupo": chave2, children: /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)(
       Collapsible,
       {
         open: aberto,
         onOpenChange: (proximo) => {
-          if (proximo !== aberto) alternarGrupo(chave);
+          if (proximo !== aberto) alternarGrupo(chave2);
         },
         children: [
           /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)(
             CollapsibleTrigger,
             {
               type: "button",
-              "data-fx-grupo-titulo": chave,
+              "data-fx-grupo-titulo": chave2,
               "data-fx-ativo": temAtivo ? "" : void 0,
               "aria-expanded": aberto,
               title: grupo.nome,
@@ -35412,6 +35564,8 @@
                 /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(ScrollAreaViewport, { className: "tw:h-full tw:max-h-full tw:overflow-y-auto tw:py-1", children: /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)(ScrollAreaContent, { "data-fx-menu-conteudo": "", children: [
                   !estado.menuPronto && /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(MenuCarregando, {}),
                   estado.menuFalhou && /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(MenuFalhou, {}),
+                  estado.menuPronto && /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Atalhos, { rotulo: "Fixadas", nome: "fixadas", entradas: fixadas() }),
+                  estado.menuPronto && /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Atalhos, { rotulo: "Recentes", nome: "recentes", entradas: recentes() }),
                   gruposDoMenu().filter((grupo) => chaveDoGrupo(grupo.nome) !== "apps").map((grupo) => /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(GrupoDaArvore, { grupo }, grupo.nome))
                 ] }) }),
                 /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(ScrollAreaScrollbar, { orientation: "vertical", className: "tw:w-2", children: /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(ScrollAreaThumb, { className: "tw:rounded-full tw:bg-scroll-handle" }) })
@@ -37048,7 +37202,7 @@
         onClick: abrirPaleta,
         children: [
           /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(SquareTerminal, { size: 13, "aria-hidden": "true", className: "tw:shrink-0 tw:text-accent-soft" }),
-          /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("span", { className: "tw:flex-1 tw:truncate tw:text-left", children: "Ir para…" }),
+          /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("span", { className: "tw:flex-1 tw:truncate tw:text-left", children: "Ir para: código ou tela" }),
           /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("kbd", { "data-fx-tecla": "", children: "F6" })
         ]
       }
@@ -37063,6 +37217,7 @@
         /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("span", { className: "tw:shrink-0", children: entrada.grupo }),
         /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(ChevronRight, { size: 12, "aria-hidden": "true", className: "tw:shrink-0 tw:opacity-60" })
       ] }) : null,
+      entrada?.codigo ? /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("code", { "data-fx-codigo": "", className: "tw:shrink-0 tw:font-mono tw:text-side-ink", children: entrada.codigo }) : null,
       /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("span", { className: "tw:min-w-0 tw:truncate", children: aba.titulo })
     ] });
   }
@@ -39220,15 +39375,79 @@
   var DialogClose = parts8.Close;
   var DialogShortcut = parts8.Shortcut;
 
+  // src/shell/ir.ts
+  var PEDIDO = /^([A-Za-z][A-Za-z0-9_]{1,19})(?:\s+(\S+))?$/;
+  var FALHA = "Não foi possível ir para o código. Confira a conexão e tente de novo.";
+  function pedidoDoIr(texto2) {
+    const partes = PEDIDO.exec(texto2.trim().replace(/\s+/g, " "));
+    if (!partes) return null;
+    const codigo = (partes[1] ?? "").toUpperCase();
+    const numero = partes[2] ?? "";
+    if (!numero && !entradaDoCodigo(codigo) && !/\d/.test(codigo)) return null;
+    return { codigo, numero };
+  }
+  async function irPara(texto2) {
+    const pedido = pedidoDoIr(texto2);
+    if (!pedido) return;
+    const local = pedido.numero ? null : entradaDoCodigo(pedido.codigo);
+    if (local?.tela) {
+      fecharPaleta();
+      registrarRecente(local);
+      abrirTelaDoMenu(local.tela, local.nome);
+      return;
+    }
+    estado.paleta.indo = true;
+    estado.paleta.aviso = "";
+    mudou();
+    let resposta = null;
+    try {
+      const http = await fetch("/fx/ir/?q=" + encodeURIComponent(pedido.codigo + (pedido.numero ? " " + pedido.numero : "")), {
+        credentials: "same-origin",
+        headers: { Accept: "application/json" }
+      });
+      resposta = await http.json().catch(() => null);
+      if (!http.ok && !resposta?.erro) resposta = { erro: FALHA };
+    } catch (erro) {
+      if (erro?.name === "TypeError") window.dispatchEvent(new Event("fx:sem-resposta"));
+    }
+    estado.paleta.indo = false;
+    executar(resposta ?? { erro: FALHA });
+  }
+  function executar(resposta) {
+    if (resposta.tela && resposta.nome) {
+      fecharPaleta();
+      const entrada = entradaDaTela(resposta.tela);
+      if (entrada) registrarRecente(entrada);
+      if (resposta.chave) abrirRegistroDaTela(resposta.tela, resposta.nome, resposta.chave, resposta.aba ?? "");
+      else abrirTelaDoMenu(resposta.tela, resposta.nome);
+      return;
+    }
+    if (resposta.acao) {
+      fecharPaleta();
+      const entrada = resposta.codigo ? entradaDoCodigo(resposta.codigo) : null;
+      if (entrada) registrarRecente(entrada);
+      ganchos.executar(resposta.acao, { ctrlKey: false });
+      return;
+    }
+    estado.paleta.aviso = resposta.erro ?? (resposta.candidatos?.length ? "Escolha uma das telas abaixo." : FALHA);
+    mudou();
+  }
+
   // src/shell/bancada/Paleta.tsx
   var import_jsx_runtime19 = __toESM(require_jsx_runtime(), 1);
   function itensDaPaleta() {
-    const chave = dobrar(estado.paleta.filtro.trim());
+    const texto2 = estado.paleta.filtro.trim();
+    const chave2 = dobrar(texto2);
+    const codigo = texto2.split(/\s+/)[0]?.toUpperCase() ?? "";
     const lista = [];
+    const exata = codigo.length === 3 ? gruposDoMenu().flatMap((grupo) => grupo.entradas.filter((entrada) => entrada.codigo === codigo).map((entrada) => ({ grupo: grupo.nome, entrada }))) : [];
+    for (const { grupo, entrada } of exata) lista.push({ grupo, entradas: [entrada] });
     for (const grupo of gruposDoMenu()) {
-      const doGrupo = !chave || dobrar(grupo.nome).includes(chave);
-      const entradas = grupo.entradas.filter((entrada) => doGrupo || dobrar(entrada.nome).includes(chave));
-      if (entradas.length) lista.push({ grupo: grupo.nome, entradas });
+      const doGrupo = !chave2 || dobrar(grupo.nome).includes(chave2);
+      const entradas2 = grupo.entradas.filter(
+        (entrada) => !exata.some((achada) => achada.entrada === entrada) && (doGrupo || dobrar(entrada.nome).includes(chave2) || !!codigo && !!entrada.codigo?.startsWith(codigo))
+      );
+      if (entradas2.length) lista.push({ grupo: grupo.nome, entradas: entradas2 });
     }
     return lista;
   }
@@ -39244,6 +39463,10 @@
       " abrir"
     ] }),
     /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)("span", { children: [
+      "código e número abrem o registro: ",
+      /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("kbd", { "data-fx-tecla": "", children: "VEN 174688" })
+    ] }),
+    /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)("span", { children: [
       /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("kbd", { "data-fx-tecla": "", children: "Esc" }),
       " fechar"
     ] })
@@ -39251,8 +39474,10 @@
   function Paleta() {
     useMedidaDaJanela();
     const grupos2 = itensDaPaleta();
-    const entradas = /* @__PURE__ */ new Map();
+    const entradas2 = /* @__PURE__ */ new Map();
     let indice = 0;
+    const pedido = pedidoDoIr(estado.paleta.filtro);
+    const ofereceIr = pedido !== null && (pedido.numero !== "" || !grupos2.some(({ entradas: doGrupo }) => doGrupo.some((entrada) => entrada.codigo === pedido.codigo)));
     const area = estado.paleta.aberta ? document.getElementById("fx-area")?.getBoundingClientRect() : void 0;
     const posicao = area ? { left: area.left + area.width / 2 + "px", top: area.top + area.height / 2 + "px", transform: "translate(-50%, -50%)" } : void 0;
     return /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)(
@@ -39277,7 +39502,7 @@
                 fecharPaleta();
               },
               children: [
-                /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(DialogTitle, { className: "tw:sr-only", children: "Pesquisar o menu" }),
+                /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(DialogTitle, { className: "tw:sr-only", children: "Ir para" }),
                 /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)("div", { id: "fx-paleta", className: "tw:contents", children: [
                   /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)(
                     Command,
@@ -39286,10 +39511,15 @@
                       query: estado.paleta.filtro,
                       onQueryChange: (texto2) => {
                         estado.paleta.filtro = texto2;
+                        estado.paleta.aviso = "";
                         mudou();
                       },
                       onAction: (valor) => {
-                        const entrada = entradas.get(valor);
+                        if (valor === "ir") {
+                          void irPara(estado.paleta.filtro);
+                          return;
+                        }
+                        const entrada = entradas2.get(valor);
                         if (entrada) escolher(entrada);
                       },
                       className: "tw:flex tw:min-h-0 tw:flex-1 tw:flex-col",
@@ -39300,36 +39530,59 @@
                             CommandInput,
                             {
                               id: "fx-paleta-filtro",
-                              placeholder: "Filtrar o menu",
-                              "aria-label": "Filtrar o menu",
+                              placeholder: "Código (VEN 174688) ou nome da tela",
+                              "aria-label": "Ir para: código ou nome da tela",
                               className: "tw:w-full tw:bg-paper tw:py-3.5 tw:text-cromado-titulo tw:text-ink tw:outline-none"
                             }
                           )
                         ] }),
-                        /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(CommandEmpty, { className: "tw:m-0 tw:px-3.5 tw:py-4 tw:text-muted", children: "Não há item" }),
-                        /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(CommandList, { id: "fx-paleta-lista", className: "tw:min-h-0 tw:flex-1 tw:overflow-auto tw:py-1.5", children: grupos2.map(({ grupo, entradas: doGrupo }) => /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)(CommandGroup, { children: [
-                          /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(CommandGroupLabel, { className: "tw:m-0 tw:px-3.5 tw:pb-0.5 tw:pt-2.5 tw:text-cromado-rotulo tw:font-semibold tw:uppercase tw:tracking-wide tw:text-muted", children: grupo }),
-                          doGrupo.map((entrada) => {
-                            const valor = String(indice++);
-                            entradas.set(valor, entrada);
-                            return /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)(
-                              CommandItem,
-                              {
-                                value: valor,
-                                label: entrada.nome,
-                                ...destino(entrada),
-                                "data-fx-paleta-item": valor,
-                                className: "tw:group tw:mx-1.5 tw:flex tw:w-[calc(100%-0.75rem)] tw:items-center tw:gap-2.5 tw:rounded-md tw:px-2 tw:py-1.5 tw:text-left tw:text-ink tw:data-highlighted:bg-accent-soft tw:data-highlighted:text-accent",
-                                children: [
-                                  /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(CommandItemIcon, { children: /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(IconeDoGrupo, { chave: chaveDoGrupo(grupo), tamanho: 15, className: "tw:shrink-0 tw:text-muted tw:group-data-highlighted:text-accent" }) }),
-                                  /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("span", { "data-fx-rotulo": "", className: "tw:min-w-0 tw:flex-1 tw:truncate", children: entrada.nome }),
-                                  entrada.atalho ? /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("kbd", { "data-fx-tecla": "", children: entrada.atalho }) : null
-                                ]
-                              },
-                              valor
-                            );
-                          })
-                        ] }, grupo)) })
+                        estado.paleta.aviso || estado.paleta.indo ? /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("p", { role: "status", "data-fx-paleta-aviso": "", className: "tw:m-0 tw:border-b tw:border-line tw:px-3.5 tw:py-2 " + (estado.paleta.indo ? "tw:text-muted" : "tw:text-danger"), children: estado.paleta.indo ? "Procurando…" : estado.paleta.aviso }) : null,
+                        /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(CommandEmpty, { className: "tw:m-0 tw:px-3.5 tw:py-4 tw:text-muted tw:empty:hidden", children: "Não há item" }),
+                        /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)(CommandList, { id: "fx-paleta-lista", className: "tw:min-h-0 tw:flex-1 tw:overflow-auto tw:py-1.5", children: [
+                          ofereceIr && pedido ? /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(CommandGroup, { children: /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)(
+                            CommandItem,
+                            {
+                              value: "ir",
+                              label: "Ir para " + pedido.codigo + " " + pedido.numero,
+                              "data-fx-paleta-ir": "",
+                              className: "tw:group tw:mx-1.5 tw:flex tw:w-[calc(100%-0.75rem)] tw:items-center tw:gap-2.5 tw:rounded-md tw:px-2 tw:py-1.5 tw:text-left tw:text-ink tw:data-highlighted:bg-accent-soft tw:data-highlighted:text-accent",
+                              children: [
+                                /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(CommandItemIcon, { children: /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(CornerDownLeft, { size: 15, "aria-hidden": "true", className: "tw:shrink-0 tw:text-muted tw:group-data-highlighted:text-accent" }) }),
+                                /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)("span", { className: "tw:min-w-0 tw:flex-1 tw:truncate", children: [
+                                  "Ir para ",
+                                  /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)("span", { className: "tw:font-mono tw:font-semibold", children: [
+                                    pedido.codigo,
+                                    pedido.numero ? " " + pedido.numero : ""
+                                  ] })
+                                ] })
+                              ]
+                            }
+                          ) }) : null,
+                          grupos2.map(({ grupo, entradas: doGrupo }, posicao2) => /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)(CommandGroup, { children: [
+                            /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(CommandGroupLabel, { className: "tw:m-0 tw:px-3.5 tw:pb-0.5 tw:pt-2.5 tw:text-cromado-rotulo tw:font-semibold tw:uppercase tw:tracking-wide tw:text-muted", children: grupo }),
+                            doGrupo.map((entrada) => {
+                              const valor = String(indice++);
+                              entradas2.set(valor, entrada);
+                              return /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)(
+                                CommandItem,
+                                {
+                                  value: valor,
+                                  label: entrada.nome,
+                                  ...destino(entrada),
+                                  "data-fx-paleta-item": valor,
+                                  className: "tw:group tw:mx-1.5 tw:flex tw:w-[calc(100%-0.75rem)] tw:items-center tw:gap-2.5 tw:rounded-md tw:px-2 tw:py-1.5 tw:text-left tw:text-ink tw:data-highlighted:bg-accent-soft tw:data-highlighted:text-accent",
+                                  children: [
+                                    /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(CommandItemIcon, { children: /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(IconeDoGrupo, { chave: chaveDoGrupo(grupo), tamanho: 15, className: "tw:shrink-0 tw:text-muted tw:group-data-highlighted:text-accent" }) }),
+                                    /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(CodigoDaEntrada, { codigo: entrada.codigo }),
+                                    /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("span", { "data-fx-rotulo": "", className: "tw:min-w-0 tw:flex-1 tw:truncate", children: entrada.nome }),
+                                    entrada.atalho ? /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("kbd", { "data-fx-tecla": "", children: entrada.atalho }) : null
+                                  ]
+                                },
+                                valor
+                              );
+                            })
+                          ] }, posicao2 + grupo))
+                        ] })
                       ]
                     }
                   ),
@@ -39686,13 +39939,13 @@
   var import_jsx_runtime25 = __toESM(require_jsx_runtime(), 1);
   var ICONE_DO_TRILHO = "tw:relative tw:grid tw:h-[34px] tw:w-9 tw:shrink-0 tw:place-items-center tw:text-side-muted tw:outline-none tw:hover:text-white tw:focus-visible:shadow-foco";
   var ESCOLHIDO = " tw:text-white tw:shadow-[inset_2px_0_0_var(--tw-color-accent)]";
-  function abrirModulo(chave) {
+  function abrirModulo(chave2) {
     if (estado.recolhida) {
-      alternarGrupoNoPop(chave);
+      alternarGrupoNoPop(chave2);
       return;
     }
-    if (!estado.gruposAbertos.includes(chave)) alternarGrupo(chave);
-    document.querySelector('#fx-menu [data-fx-grupo="' + chave + '"]')?.scrollIntoView({ block: "nearest" });
+    if (!estado.gruposAbertos.includes(chave2)) alternarGrupo(chave2);
+    document.querySelector('#fx-menu [data-fx-grupo="' + chave2 + '"]')?.scrollIntoView({ block: "nearest" });
   }
   function Trilho() {
     const noInicio = estado.visivel == null;
@@ -39738,21 +39991,21 @@
       ),
       /* @__PURE__ */ (0, import_jsx_runtime25.jsx)("span", { "aria-hidden": "true", className: "tw:mx-2 tw:my-1 tw:h-px tw:shrink-0 tw:bg-side-line" }),
       modulos.map((grupo) => {
-        const chave = chaveDoGrupo(grupo.nome);
+        const chave2 = chaveDoGrupo(grupo.nome);
         const temAtivo = estado.visivel != null && grupo.entradas.some((entrada) => raizDaEntrada(entrada) === estado.visivel);
-        const aberto = estado.pop === "grupo" && estado.grupoDoPop === chave;
+        const aberto = estado.pop === "grupo" && estado.grupoDoPop === chave2;
         return /* @__PURE__ */ (0, import_jsx_runtime25.jsx)(
           BotaoDeIcone,
           {
             rotulo: grupo.nome,
             lado: "right",
-            "data-fx-modulo": chave,
+            "data-fx-modulo": chave2,
             "data-fx-ativo": temAtivo ? "" : void 0,
             "aria-haspopup": estado.recolhida ? "menu" : void 0,
             "aria-expanded": estado.recolhida ? aberto : void 0,
             className: ICONE_DO_TRILHO + (temAtivo || aberto ? " tw:text-white" : ""),
-            onClick: () => abrirModulo(chave),
-            children: /* @__PURE__ */ (0, import_jsx_runtime25.jsx)(IconeDoGrupo, { chave, tamanho: 16 })
+            onClick: () => abrirModulo(chave2),
+            children: /* @__PURE__ */ (0, import_jsx_runtime25.jsx)(IconeDoGrupo, { chave: chave2, tamanho: 16 })
           },
           grupo.nome
         );
@@ -40106,7 +40359,7 @@
       return raiz;
     };
   }
-  function executar(acao, evento) {
+  function executar2(acao, evento) {
     const codigo = String(acao).replace(TELA_DO_MENU, "$1'$3'$2");
     const rodar = new Function("event", codigo);
     rodar({ ctrlKey: evento.ctrlKey });
@@ -40414,7 +40667,7 @@
     ganchos.densidade = (passo) => {
       if (typeof window.alterarTamanhoFonte === "function") window.alterarTamanhoFonte(passo);
     };
-    ganchos.executar = executar;
+    ganchos.executar = executar2;
     ganchos.abaMudou = () => {
       aplicarMiolo();
       atualizarTrabalho();

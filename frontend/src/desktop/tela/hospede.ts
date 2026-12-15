@@ -34,6 +34,15 @@ export type Hospede = {
   regiao?(qual: "inspetor" | "painel"): HTMLElement | null;
   /** O texto da tela na barra de status, como a soma da seleção. Vazio tira. */
   status?(texto: string): void;
+  /**
+   * O Ir para (ADR 0048) pediu um registro desta tela. O hóspede guarda o pedido até a lista
+   * principal o pegar (pegarRegistroPedido), quando ela já tem as linhas: a lista que remonta
+   * enquanto carrega (a faixa de abas chegando) não perde o pedido. O ouvinte só avisa que há
+   * pedido. Devolve o desligar.
+   */
+  aoPedirRegistro?(ouvinte: () => void): () => void;
+  /** O registro pedido e a aba da lista em que ele está; pegar tira o pedido. Sem pedido, null. */
+  pegarRegistroPedido?(): { chave: string; aba: string } | null;
 };
 
 // O que o shell oferece ao pacote das telas. O nó é o [data-fx-tela] em que a tela está.
@@ -57,4 +66,6 @@ export type TelasDoDesktop = {
   seguraFechamento(no: HTMLElement): boolean;
   /** true: a tela tem alteração não gravada. Só responde; não pergunta nada a ninguém. */
   alterada(no: HTMLElement): boolean;
+  /** Pede à tela montada no nó que abra o registro (o Ir para, ADR 0048). */
+  abrirRegistro?(no: HTMLElement, chave: string, aba: string): void;
 };

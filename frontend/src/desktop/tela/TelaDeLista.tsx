@@ -208,7 +208,9 @@ function FaixaDaLista(props: Props) {
     setAtual(id);
     setAbertas((antes) => (antes.includes(id) ? antes : [...antes, id]));
   }
-  if (abas.length < 2) return <ListaDaAba {...props} aba="" naAba={props.naFaixa === true} />;
+  // O Ir para só entrega o registro depois de a faixa decidir se tem abas: a principal sem abas
+  // dá lugar a outra quando as abas chegam, e a janela aberta na primeira sumiria com ela.
+  if (abas.length < 2) return <ListaDaAba {...props} aba="" naAba={props.naFaixa === true} faixaDecidida={principal.data !== undefined} />;
   return (
     <div data-fx-react="" className="tw:flex tw:h-full tw:min-h-0 tw:flex-col tw:bg-paper tw:px-2 tw:pt-2">
       <Abas
@@ -338,7 +340,7 @@ function mesmoArranjo(um: ArranjoLocal | null, outro: ArranjoLocal): boolean {
   );
 }
 
-function ListaDaAba({ fonte, aba = "", naAba = false, selo, tomarFoco = true, hospede, janelas, aoAbrir, aoEscolher, aoEscolherAba }: Props & { naAba?: boolean; aoEscolherAba?: (id: string) => void }) {
+function ListaDaAba({ fonte, aba = "", naAba = false, naFaixa = false, faixaDecidida = true, selo, tomarFoco = true, hospede, janelas, aoAbrir, aoEscolher, aoEscolherAba }: Props & { naAba?: boolean; faixaDecidida?: boolean; aoEscolherAba?: (id: string) => void }) {
   const raiz = React.useRef<HTMLDivElement>(null);
   const { lugar, aoFocar, aoDesfocar } = useEscopoDaTela(raiz);
   const formularioDoFiltro = React.useRef<HTMLFormElement>(null);
@@ -500,6 +502,30 @@ function ListaDaAba({ fonte, aba = "", naAba = false, selo, tomarFoco = true, ho
     setJanela({ chave, titulo });
     setAberta(true);
   }
+
+  // O Ir para (ADR 0048) abre o registro pela lista principal da tela que o menu abriu: só ela
+  // pega o pedido, e não a de outra tela montada na faixa nem a lupa. O pedido fica com o hóspede
+  // até haver lista: a principal que remonta enquanto carrega (a faixa de abas chegando) o acha lá.
+  const principal = aba === "" && !naFaixa && !aoEscolher;
+  const [registrosPedidos, setRegistrosPedidos] = React.useState(0);
+  React.useEffect(() => {
+    if (!principal || !hospede?.aoPedirRegistro) return;
+    return hospede.aoPedirRegistro(() => setRegistrosPedidos((quantos) => quantos + 1));
+  }, [principal, hospede]);
+  React.useEffect(() => {
+    if (!principal || !lista || !faixaDecidida) return;
+    const pedido = hospede?.pegarRegistroPedido?.();
+    if (!pedido) return;
+    // A janela livre abre o documento da aba do código (o pedido, no C.R.M.).
+    if (lista.edicao === "livre" && !aoAbrir) {
+      setJanela({ chave: pedido.chave, titulo: lista.janela.editar + " " + pedido.chave, aba: pedido.aba || undefined });
+      setAberta(true);
+      return;
+    }
+    abrir(pedido.chave);
+    // abrir lê a lista do render: a dependência é o pedido e a chegada da lista.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [registrosPedidos, lista, principal, faixaDecidida]);
 
   // A janela do PDF abre no clique, antes da espera: o navegador aceita porque a pessoa pediu.
   // A Promise volta ao botão: ele fica pendente e o resto da lista continua usável.

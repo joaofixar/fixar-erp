@@ -4,6 +4,7 @@ namespace Fx\Framework\Tela;
 
 use Fx\Framework\Contexto;
 use Fx\Framework\Definicao;
+use Fx\Framework\Grade\Procura;
 use Fx\Framework\Pedido;
 
 /**
@@ -117,6 +118,19 @@ abstract class Base
     public function registro(Contexto $contexto): ?string
     {
         return null;
+    }
+
+    /**
+     * A chave do registro que o número digitado no Ir para aponta ("VEN 174688", ADR 0048), na lista
+     * $aba ('' = a principal). null: não existe, ou a pessoa não o veria na lista. O padrão procura a
+     * chave na própria grade, com o recorte dela (empresa, fila, carteira do vendedor), e confere
+     * Regras::pertence. A tela cujo número não é a chave (a duplicata do título) sobrescreve.
+     */
+    public function registroDoNumero(Contexto $contexto, string $numero, string $aba): ?string
+    {
+        $grade = $aba === '' ? $this->grade($contexto) : $this->gradeDaAba($aba, $contexto);
+        $chave = $grade === null ? null : Procura::chave($contexto, $grade, $numero);
+        return $chave !== null && $this->regras()->pertence($contexto, $chave) ? $chave : null;
     }
 
     /**
