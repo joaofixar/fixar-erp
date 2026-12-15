@@ -89,5 +89,22 @@ exigir(str_contains($sql, 'D001_Codigo_Produto = 123') && str_contains($sql, "C0
 // A faixa do S.R.M.
 [, $srm] = pedirJson('est', 'srm', '', 'pagina=1', permissoes: array(181, 94), banco: new BancoFalso());
 exigir(array_column($srm['abas'] ?? array(), 'rota', 'rotulo') === array('Compras Estoque/Emergência' => '/fx/est/comprasestoque/'), 'a faixa do S.R.M.: ' . json_encode($srm['abas'] ?? null));
+// O item aparece com a 94 ou a 95 (srm001/tab.php:55); só com a 95, abre a emergência.
+$ambas = array('C031' => array('desabilitarCotacaoEmergencia' => 'N', 'desabilitarCompraEmergencia' => 'N'));
+[, $srm] = pedirJson('est', 'srm', '', 'pagina=1', permissoes: array(181, 95), banco: new BancoFalso(), hardness: $ambas);
+exigir(array_column($srm['abas'] ?? array(), 'rota', 'rotulo') === array('Compras Estoque/Emergência' => '/fx/est/emergencia/'), 'so a 95: ' . json_encode($srm['abas'] ?? null));
+[, $srm] = pedirJson('est', 'srm', '', 'pagina=1', permissoes: array(181, 95), banco: new BancoFalso(), hardness: array('C031' => array('desabilitarCompraEmergencia' => 'N')));
+exigir(array_column($srm['abas'] ?? array(), 'rota', 'rotulo') === array('Compras Estoque/Emergência' => '/fx/est/comprasemergencia/'), 'so a 95 sem a cotacao: ' . json_encode($srm['abas'] ?? null));
+[, $srm] = pedirJson('est', 'srm', '', 'pagina=1', permissoes: array(181, 95), banco: new BancoFalso());
+exigir(array_column($srm['abas'] ?? array(), 'rota', 'rotulo') === array(), 'so a 95 com as duas desligadas: ' . json_encode($srm['abas'] ?? null));
+[, $srm] = pedirJson('est', 'srm', '', 'pagina=1', permissoes: array(181, 94, 95), banco: new BancoFalso(), hardness: $ambas);
+exigir(array_column($srm['abas'] ?? array(), 'rota', 'rotulo') === array('Compras Estoque/Emergência' => '/fx/est/comprasestoque/'), 'a 94 e a 95: ' . json_encode($srm['abas'] ?? null));
+
+// A emergência: a Cotação Emergência com Compras Emergência ao lado, sem M1 a M4.
+[$status, $lista] = pedirJson('est', 'emergencia', '', 'pagina=1', permissoes: array(95), banco: new BancoFalso(), hardness: $ambas);
+exigir($status === 200 && array_column($lista['abas'], 'rotulo', 'id') === array('' => 'Cotação Emergência', 'comprasemergencia' => 'Compras Emergência'), 'as abas da emergencia: ' . $status . ' ' . json_encode($lista['abas'] ?? $lista));
+exigir(in_array('Cotar', array_column($lista['colunas'], 'rotulo'), true) && $lista['incluir']['permitido'] === false, 'a grade da cotacao, so leitura: ' . json_encode(array_column($lista['colunas'], 'rotulo')));
+[$status] = pedirJson('est', 'emergencia', '', 'pagina=1', permissoes: array(94), banco: new BancoFalso(), hardness: $ambas);
+exigir($status === 403, 'sem a 95: ' . $status);
 
 echo "ok\n";

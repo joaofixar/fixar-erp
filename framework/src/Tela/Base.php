@@ -68,9 +68,10 @@ abstract class Base
      * As outras listas da tela, em abas ao lado da principal (o tab.php do legado): nome => título.
      * Cada uma vem de gradeDaAba() e se pede em GET lista/{nome}/. Vazio = só a lista principal.
      * A aba que é outra tela vem como ['rotulo' => ..., 'tela' => 'modulo/tela']: o desktop abre a
-     * rota dela, e quem não tem a C029 de lá não vê a aba.
+     * rota dela, e quem não tem a C029 de lá não vê a aba. Com 'tela' => [rotas], a aba abre a
+     * primeira que a pessoa pode abrir (o item do legado que aparece com a C029 94 ou 95).
      *
-     * @return array<string, string|array{rotulo: string, tela: string}>
+     * @return array<string, string|array{rotulo: string, tela: string|list<string>}>
      */
     public function abasDaLista(): array
     {

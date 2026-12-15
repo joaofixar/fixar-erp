@@ -406,10 +406,14 @@ final class Json
                     continue;
                 }
                 // A aba de outra tela leva a rota dela; sem a C029 de lá ou desligada pela C031, não aparece.
-                $destino = Busca::tela((string) ($titulo['tela'] ?? ''));
-                $permissao = $destino?->permissao();
-                if ($destino !== null && ($permissao === null || $contexto->pode($permissao)) && $destino->ligada($contexto)) {
-                    $dados['abas'][] = array('id' => (string) $nome, 'rotulo' => (string) ($titulo['rotulo'] ?? ''), 'rota' => $destino->rota());
+                // Com uma lista de telas, vale a primeira que a pessoa pode abrir.
+                foreach ((array) ($titulo['tela'] ?? '') as $rota) {
+                    $destino = Busca::tela((string) $rota);
+                    $permissao = $destino?->permissao();
+                    if ($destino !== null && ($permissao === null || $contexto->pode($permissao)) && $destino->ligada($contexto)) {
+                        $dados['abas'][] = array('id' => (string) $nome, 'rotulo' => (string) ($titulo['rotulo'] ?? ''), 'rota' => $destino->rota());
+                        break;
+                    }
                 }
             }
         }
