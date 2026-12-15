@@ -232,6 +232,18 @@ PONTUAIS = (
         b"$g['conexaoBanco'] = $con;\nif (isset($usarUTF8)",
         b"$g['conexaoBanco'] = $con;\n\\mysqli_query($con, \"SET NAMES utf8, SESSION sql_mode='NO_ENGINE_SUBSTITUTION';\");\n$g['tabelasCache'] = array();\nif (isset($usarUTF8)",
     ),
+    # O retorno da Sefaz ia para $doc antes de $doc existir: o PHP 7 criava um objeto à toa
+    # (e o DOMDocument logo depois o trocava); o PHP 8 para. A fila lê $oNFE->RetornoXMLSefaz.
+    (
+        "hardness/class/nfe4_ext.class.php",
+        b"$doc->RetornoXMLSefaz=$xmlresp;",
+        b"$this->RetornoXMLSefaz=$xmlresp;",
+    ),
+    (
+        "hardness/class/mdfe3_ext.class.php",
+        b"$doc->RetornoXMLSefaz=$xmlresp;",
+        b"$this->RetornoXMLSefaz=$xmlresp;",
+    ),
     # O PHP 8 exige a assinatura inteira do SoapClient::__doRequest (transmissão da NF-e).
     (
         "hardness/class/nfe4_ext.class.php",
