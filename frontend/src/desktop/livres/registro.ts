@@ -57,4 +57,6 @@ export const JANELAS_LIVRES: Record<string, CargaDaJanelaLivre> = {
   // A análise de crédito (fin/analisecredito) também é uma fila de pedidos.
   "/fx/fin/analisecredito/": () =>
     import("./ven/crm").then((m) => ({ default: m.JanelaDaAnaliseDePedido })),
+  // O limite de crédito do cliente (a aba Clientes da Análise de Crédito do legado).
+  "/fx/fin/limites/": () => import("./fin/limites"),
 };

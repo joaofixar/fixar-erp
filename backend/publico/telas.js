@@ -16630,7 +16630,9 @@ var JANELAS_LIVRES = {
   // A conta do Caixa e Bancos: saldo, resumo do período e o extrato.
   "/fx/fin/caixa/": () => import("./telas-caixa-KBZXNL5M.js"),
   // A análise de crédito (fin/analisecredito) também é uma fila de pedidos.
-  "/fx/fin/analisecredito/": () => import("./telas-crm-LUKSSPTZ.js").then((m) => ({ default: m.JanelaDaAnaliseDePedido }))
+  "/fx/fin/analisecredito/": () => import("./telas-crm-LUKSSPTZ.js").then((m) => ({ default: m.JanelaDaAnaliseDePedido })),
+  // O limite de crédito do cliente (a aba Clientes da Análise de Crédito do legado).
+  "/fx/fin/limites/": () => import("./telas-limites-NFVPSW7E.js")
 };
 
 // src/desktop/tela/CelulaEditavel.tsx

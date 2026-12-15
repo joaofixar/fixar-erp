@@ -43,7 +43,7 @@ final class Titulos
             . " NULLIF(T002_Data_Recebimento, '0000-00-00') AS T002_Data_Recebimento, NULLIF(T002_Data_Baixa, '0000-00-00') AS T002_Data_Baixa,"
             . ' T002_Valor_Duplicata, T002_Valor_Juros, T002_Valor_Desconto, T002_Valor_Taxas, T002_Valor_Total,'
             . ' T002_Valor_Recebido, ' . self::SALDO . ' AS Saldo, ' . self::ATRASO . ' AS Atraso, ' . self::SITUACAO . ' AS Situacao,'
-            . ' T002_Flag_Status, T002_T002_Id_Agrupado, T002_Observacao, T002_Observacao_Cobranca, T002_Numero_Nota_Fiscal,'
+            . ' T002_Flag_Status, T002_T002_Id_Agrupado, T002_D027_Id, T002_D014_Id, T002_Observacao, T002_Observacao_Cobranca, T002_Numero_Nota_Fiscal,'
             . ' T002_T007_Id, T007_T005_Id, T007_Numero_Nota_Fiscal, T002_D024_Id, D024_Nome_Fantasia, D024_Nome_Empresa, D024_Cnpj,'
             . ' D027_Portador, D014_SubConta, Vendedor.C007_Primeiro_Nome AS Vendedor, T117_Nosso_Numero,'
             . ' (SELECT COUNT(*) FROM T019 WHERE T019_T002_Id = T002_Id) AS Lancamentos'

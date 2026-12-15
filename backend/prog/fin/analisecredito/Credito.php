@@ -23,8 +23,8 @@ use Fx\Prog\Ven\Crm\Separacao;
  *
  * Ficam de fora, por não serem usados na Fixar: o pedido de transporte entre empresas
  * (VEN002::gerarPedidoTransporte, item com estoque de outra empresa: recusa), a integração WMS e
- * o pedido duplicado na matriz (faturamentoMultiEmpresa). A aba Clientes e a Análise de Crédito
- * (Nota) do fin007 seguem no legado.
+ * o pedido duplicado na matriz (faturamentoMultiEmpresa). A Análise de Crédito
+ * (Nota) segue no legado; a aba Clientes do fin007 virou fin/limites.
  */
 final class Credito
 {
