@@ -23603,6 +23603,7 @@ export {
   _enum,
   optional,
   nullable,
+  Comando,
   GravacaoDoArranjo,
   Lista,
   Formulario,

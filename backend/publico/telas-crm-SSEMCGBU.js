@@ -1,10 +1,13 @@
 /* Gerado de frontend/src/telas.tsx por construir.mjs. Não editar aqui:
    mudar a fonte e rodar npm run build em frontend. */
 import {
+  LinhaDoTempo
+} from "./telas-chunk-AVIMJY4K.js";
+import {
   GrupoDeAbas,
   ListaDeAbas,
   PainelDeAba
-} from "./telas-chunk-V45YJSHY.js";
+} from "./telas-chunk-V2W4RXF4.js";
 import {
   chamarLegado,
   textoDoLegado
@@ -14,24 +17,20 @@ import {
   Grade,
   Vazio,
   dataVencida
-} from "./telas-chunk-34D73D6Y.js";
+} from "./telas-chunk-C6UV2J2X.js";
 import "./telas-chunk-NBT6AEI6.js";
 import "./telas-chunk-HZ2HN2F5.js";
-import {
-  Avatar,
-  AvatarFallback,
-  AvatarImage
-} from "./telas-chunk-3Y5JG3MC.js";
+import "./telas-chunk-T5JJFM5F.js";
 import {
   Procura
-} from "./telas-chunk-43DEE27L.js";
+} from "./telas-chunk-7ZI7OOIV.js";
 import {
   Janela
-} from "./telas-chunk-UX2OE4FC.js";
+} from "./telas-chunk-CURAPLX7.js";
 import "./telas-chunk-XOLG7Q67.js";
 import {
   Escolha
-} from "./telas-chunk-RDFBY5QA.js";
+} from "./telas-chunk-SUYI5HWS.js";
 import {
   ATALHOS,
   AreaDeTexto,
@@ -43,39 +42,23 @@ import {
   Icone,
   Opcoes,
   Tecla,
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
   _enum,
   array,
   boolean,
-  checkName,
-  createParts,
-  createRovingFocus,
   cx,
-  definePrimitive,
-  direct,
-  flagWhileBound,
-  idPart,
-  keyWhileBound,
-  live,
   mensagemDe,
   number,
   object,
   optional,
-  orientationOf,
   require_jsx_runtime,
   require_react,
   string,
   useQuery,
   useQueryClient
-} from "./telas-chunk-BTO64W3P.js";
+} from "./telas-chunk-J3WANOBY.js";
 import "./telas-chunk-7CXIVOQO.js";
 import "./telas-chunk-PTGA4RXY.js";
-import {
-  dev,
-  selects
-} from "./telas-chunk-I6QYNWBF.js";
+import "./telas-chunk-I6QYNWBF.js";
 import "./telas-chunk-BXD244GH.js";
 import {
   __toESM
@@ -83,352 +66,6 @@ import {
 
 // src/desktop/livres/ven/crm.tsx
 var React = __toESM(require_react(), 1);
-
-// node_modules/@ui-sdk/core/dist/components/timeline/timeline.js
-var noPositions = {};
-var itemSelector = '[data-slot="timeline-item"]';
-var fromOptions = (options) => ({
-  orientation: orientationOf(options.orientation, "vertical"),
-  feed: !!options.feed,
-  busy: !!options.busy
-});
-var statusAttrs = (status) => ({
-  "data-complete": status === "complete" ? "" : void 0,
-  "data-current": status === "current" ? "" : void 0,
-  "data-upcoming": status === "upcoming" ? "" : void 0
-});
-var pageStep = (event) => event.altKey || event.ctrlKey || event.metaKey || event.shiftKey ? void 0 : event.key === "PageDown" ? 1 : event.key === "PageUp" ? -1 : void 0;
-var partId = (id, part, key) => `${id}-${part}-${idPart(key)}`;
-function timelineApiBody(context) {
-  const { store, options } = context;
-  const roving = createRovingFocus(context, {
-    slot: "item",
-    key: "stop",
-    orientation: () => store.get().orientation,
-    loop: () => options().loop ?? true,
-    preferred: (item) => item.props?.status === "current",
-    onItemsChange: measure
-  });
-  function measure() {
-    const items = roving.items();
-    const keys = items.map((item) => item.key);
-    context.element("root")?.style.setProperty("--timeline-count", String(keys.length));
-    items.forEach(
-      (item, index) => item.el.style.setProperty("--timeline-index", String(index))
-    );
-    const { feed } = store.get();
-    store.set({
-      first: keys[0] ?? null,
-      last: keys[keys.length - 1] ?? null,
-      positions: feed ? Object.fromEntries(keys.map((key, index) => [key, index + 1])) : noPositions,
-      size: feed ? keys.length : 0
-    });
-  }
-  function keydown(event, el) {
-    if (event.defaultPrevented) {
-      return;
-    }
-    const step = store.get().feed ? pageStep(event) : void 0;
-    if (step) {
-      const items = roving.items();
-      const next = items[items.findIndex((item) => item.el === el) + step];
-      if (next) {
-        event.preventDefault();
-        next.el.focus();
-      }
-      return;
-    }
-    if (event.target === el && !event.shiftKey) {
-      roving.keydown(event, el);
-    }
-  }
-  return {
-    focus: (value) => roving.focus(value),
-    internal: {
-      roving,
-      measure,
-      keydown
-    }
-  };
-}
-var timelineApi = timelineApiBody;
-var itemState = (state, props) => ({
-  status: props.status,
-  orientation: state.orientation
-});
-var itemPartAttrs = (state, props) => ({
-  ...statusAttrs(props.status),
-  "data-orientation": state.orientation
-});
-var insideItem = selects({
-  stop: [],
-  first: [],
-  last: [],
-  positions: [],
-  size: [],
-  titles: [],
-  times: [],
-  descriptions: [],
-  bound: []
-});
-var itemProps = {
-  value: { kind: "string", from: "item" },
-  status: { kind: "string", from: "item.status" }
-};
-var timelinePrimitive = /* @__PURE__ */ definePrimitive({
-  name: "timeline",
-  options: {
-    orientation: "string",
-    loop: "boolean",
-    feed: "boolean",
-    busy: "boolean",
-    controller: "value"
-  },
-  state: (options) => ({
-    ...fromOptions(options),
-    stop: null,
-    first: null,
-    last: null,
-    positions: noPositions,
-    size: 0,
-    titles: [],
-    times: [],
-    descriptions: [],
-    bound: false
-  }),
-  live: ["first", "last", "positions", "size", "times", "descriptions"],
-  sync: fromOptions,
-  api: timelineApi,
-  slots: (slot) => ({
-    root: slot({
-      role: (state) => state.feed ? "feed" : "list",
-      roles: ["list", "feed"],
-      selects: selects({
-        stop: [],
-        first: [],
-        last: [],
-        positions: [],
-        size: [],
-        titles: [],
-        times: [],
-        descriptions: [],
-        bound: []
-      }),
-      state: (state) => ({
-        orientation: state.orientation,
-        feed: state.feed,
-        busy: state.busy
-      }),
-      attrs: (state) => ({
-        "aria-busy": state.feed && state.busy ? "true" : void 0,
-        "data-orientation": state.orientation,
-        "data-busy": state.feed && state.busy ? "" : void 0
-      }),
-      bind(el, { api, id, store }) {
-        if (dev && store.get().feed) {
-          checkName(el, "Timeline", { component: "timeline", id });
-        }
-        api.internal.measure();
-        let feed = store.get().feed;
-        const unflag = flagWhileBound(store, "bound");
-        const unsubscribe = store.subscribe(() => {
-          if (store.get().feed !== feed) {
-            feed = store.get().feed;
-            queueMicrotask(api.internal.measure);
-          }
-        });
-        if (typeof MutationObserver === "undefined") {
-          return () => {
-            unflag();
-            unsubscribe();
-          };
-        }
-        const observer = new MutationObserver((records) => {
-          const moved = records.some(
-            ({ addedNodes }) => [...addedNodes].some(
-              (node) => node instanceof Element && (node.matches(itemSelector) || !!node.querySelector(itemSelector))
-            )
-          );
-          if (moved) {
-            queueMicrotask(api.internal.measure);
-          }
-        });
-        observer.observe(el, { childList: true, subtree: true });
-        return () => {
-          observer.disconnect();
-          unflag();
-          unsubscribe();
-          el.style.removeProperty("--timeline-count");
-        };
-      }
-    }),
-    item: slot({
-      role: (state) => state.feed ? "article" : "listitem",
-      roles: ["listitem", "article"],
-      props: { value: "id", status: "string" },
-      selects: selects({
-        stop: ({ key }) => [key, null],
-        first: ({ key }) => [key],
-        last: ({ key }) => [key],
-        positions: ({ key }) => [key],
-        titles: ({ key }) => [key],
-        times: ({ key }) => [key],
-        descriptions: ({ key }) => [key]
-      }),
-      state: (state, { props }) => itemState(state, props),
-      attrs: (state, { id, key, props, api }) => ({
-        tabindex: api.internal.roving.tabIndex(state, { key, props }),
-        "aria-current": props.status === "current" ? "step" : void 0,
-        "aria-labelledby": !state.bound || state.titles.includes(key) ? partId(id, "title", key) : void 0,
-        ...itemPartAttrs(state, props)
-      }),
-      // A title binding moves the name without rendering the item again.
-      direct: direct(["aria-labelledby"]),
-      live: live((state, { id, key }) => {
-        const position = state.positions[key];
-        const described = [
-          state.times.includes(key) && partId(id, "time", key),
-          state.descriptions.includes(key) && partId(id, "description", key)
-        ].filter(Boolean);
-        return {
-          "aria-describedby": described.length ? described.join(" ") : void 0,
-          "aria-posinset": position === void 0 ? void 0 : String(position),
-          "aria-setsize": position === void 0 ? void 0 : String(state.size),
-          "data-first": state.first === key ? "" : void 0,
-          "data-last": state.last === key ? "" : void 0
-        };
-      }),
-      on: {
-        keydown: (event, { el, api }) => api.internal.keydown(event, el)
-      },
-      bind(el, part) {
-        const leave = part.api.internal.roving.bind(el, part);
-        return () => {
-          leave();
-          el.style.removeProperty("--timeline-index");
-        };
-      }
-    }),
-    marker: slot({
-      props: itemProps,
-      selects: insideItem,
-      state: (state, { props }) => itemState(state, props),
-      attrs: (state, { props }) => ({
-        "aria-hidden": "true",
-        ...itemPartAttrs(state, props)
-      })
-    }),
-    connector: slot({
-      props: itemProps,
-      selects: insideItem,
-      state: (state, { props }) => itemState(state, props),
-      attrs: (state, { props }) => ({
-        "aria-hidden": "true",
-        ...itemPartAttrs(state, props)
-      })
-    }),
-    time: slot({
-      props: itemProps,
-      selects: insideItem,
-      state: (state, { props }) => itemState(state, props),
-      attrs: (state, { id, key, props }) => ({
-        id: partId(id, "time", key),
-        ...itemPartAttrs(state, props)
-      }),
-      bind: (el, { key, store }) => keyWhileBound(store, "times", key)
-    }),
-    title: slot({
-      props: itemProps,
-      selects: insideItem,
-      state: (state, { props }) => itemState(state, props),
-      attrs: (state, { id, key, props }) => ({
-        id: partId(id, "title", key),
-        ...itemPartAttrs(state, props)
-      }),
-      bind: (el, { key, store }) => keyWhileBound(store, "titles", key)
-    }),
-    description: slot({
-      props: itemProps,
-      selects: insideItem,
-      state: (state, { props }) => itemState(state, props),
-      attrs: (state, { id, key, props }) => ({
-        id: partId(id, "description", key),
-        ...itemPartAttrs(state, props)
-      }),
-      bind: (el, { key, store }) => keyWhileBound(store, "descriptions", key)
-    })
-  })
-});
-var timeline = timelinePrimitive;
-
-// node_modules/@ui-sdk/react/dist/timeline.js
-var parts = createParts(timeline, {
-  root: "div",
-  item: "div",
-  marker: "div",
-  connector: "div",
-  time: "time",
-  title: "div",
-  description: "div"
-});
-var Timeline = parts.Root;
-var TimelineItem = parts.Item;
-var TimelineMarker = parts.Marker;
-var TimelineConnector = parts.Connector;
-var TimelineTime = parts.Time;
-var TimelineTitle = parts.Title;
-var TimelineDescription = parts.Description;
-
-// src/desktop/componentes/LinhaDoTempo.tsx
-var import_jsx_runtime = __toESM(require_jsx_runtime(), 1);
-var DATA_DO_BANCO = /^(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{2}):(\d{2}))?/;
-function quandoLegivel(quando) {
-  const partes = DATA_DO_BANCO.exec(quando);
-  if (!partes) return quando;
-  const [, ano, mes, dia, hora, minuto] = partes;
-  return `${dia}/${mes}/${ano}` + (hora ? ` ${hora}:${minuto}` : "");
-}
-function PontoDoEvento({ evento, grande }) {
-  const ponto = /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(
-    Avatar,
-    {
-      className: "tw:grid tw:place-items-center tw:overflow-hidden tw:rounded-full tw:bg-accent-soft tw:font-semibold tw:uppercase tw:text-accent tw:ring-2 tw:ring-header " + (grande ? "tw:size-9 tw:text-cromado-titulo" : "tw:size-6 tw:text-cromado-rotulo"),
-      children: [
-        evento.avatar ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(AvatarImage, { src: evento.avatar, alt: "", className: "tw:size-full tw:object-cover" }) : null,
-        /* @__PURE__ */ (0, import_jsx_runtime.jsx)(AvatarFallback, { children: (evento.quem.trim().charAt(0) || "?").toUpperCase() })
-      ]
-    }
-  );
-  if (!evento.avatar) return ponto;
-  return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(Tooltip, { children: [
-    /* @__PURE__ */ (0, import_jsx_runtime.jsx)(TooltipTrigger, { render: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "tw:block tw:cursor-zoom-in" }), children: ponto }),
-    /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(TooltipContent, { side: "left", sideOffset: 8, className: "tw:z-50 tw:flex tw:flex-col tw:items-center tw:gap-1.5 tw:rounded-lg tw:border tw:border-line tw:bg-paper tw:p-2 tw:shadow-flutuante", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime.jsx)("img", { src: evento.avatar, alt: "", className: "tw:size-32 tw:rounded-md tw:object-cover" }),
-      /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "tw:text-cromado-rotulo tw:font-medium tw:text-ink", children: evento.quem })
-    ] })
-  ] });
-}
-function LinhaDoTempo({ eventos, rotulo = "Histórico", grande = false }) {
-  return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Timeline, { "aria-label": rotulo, className: "tw:flex tw:flex-col", children: eventos.map((evento, indice) => {
-    const ultimo = indice === eventos.length - 1;
-    return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(
-      TimelineItem,
-      {
-        className: (grande ? "tw:relative tw:grid tw:grid-cols-[2.25rem_1fr] tw:gap-x-3 tw:rounded-md" : "tw:relative tw:grid tw:grid-cols-[1.5rem_1fr] tw:gap-x-2 tw:rounded-md") + " tw:outline-none tw:focus-visible:ring-2 tw:focus-visible:ring-accent" + (ultimo ? "" : grande ? " tw:pb-4" : " tw:pb-3"),
-        children: [
-          /* @__PURE__ */ (0, import_jsx_runtime.jsx)(TimelineMarker, { className: "tw:relative tw:z-10 tw:row-span-2 tw:pt-px", children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(PontoDoEvento, { evento, grande }) }),
-          !ultimo && /* @__PURE__ */ (0, import_jsx_runtime.jsx)(TimelineConnector, { className: "tw:absolute tw:bottom-1 tw:w-px tw:-translate-x-1/2 tw:bg-line " + (grande ? "tw:top-10 tw:left-[1.125rem]" : "tw:top-7 tw:left-3") }),
-          /* @__PURE__ */ (0, import_jsx_runtime.jsx)(TimelineTitle, { className: "tw:col-start-2 tw:leading-snug", children: evento.texto }),
-          /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "tw:col-start-2 tw:flex tw:flex-wrap tw:items-baseline tw:gap-x-1.5 tw:text-cromado-rotulo tw:text-muted", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime.jsx)(TimelineDescription, { className: "tw:font-medium", children: evento.quem || "—" }),
-            /* @__PURE__ */ (0, import_jsx_runtime.jsx)(TimelineTime, { dateTime: evento.quando, children: quandoLegivel(evento.quando) })
-          ] })
-        ]
-      },
-      indice + evento.quando + evento.quem + evento.texto
-    );
-  }) });
-}
 
 // src/desktop/livres/ven/alcada-legado.ts
 var PERGUNTA = /^A libera[çc][ãa]o deste or[çc]amento exige maior al[çc]ada, pedir libera[çc][ãa]o\?\s*/i;
@@ -516,7 +153,7 @@ async function conferirNFe(pedido) {
 }
 
 // src/desktop/livres/ven/crm.tsx
-var import_jsx_runtime2 = __toESM(require_jsx_runtime(), 1);
+var import_jsx_runtime = __toESM(require_jsx_runtime(), 1);
 var Vinculo = object({
   tipo: _enum(["orcamento", "pedido"]),
   id: string(),
@@ -736,8 +373,8 @@ function Etiqueta({
   cor,
   children
 }) {
-  return /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("span", { className: "tw:inline-flex tw:items-center tw:gap-1.5 tw:rounded-full tw:border tw:border-line tw:bg-paper tw:px-2 tw:py-0.5", children: [
-    /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { "aria-hidden": true, className: cor, children: "●" }),
+  return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { className: "tw:inline-flex tw:items-center tw:gap-1.5 tw:rounded-full tw:border tw:border-line tw:bg-paper tw:px-2 tw:py-0.5", children: [
+    /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { "aria-hidden": true, className: cor, children: "●" }),
     children
   ] });
 }
@@ -747,7 +384,7 @@ function Leitura({
   span,
   vencida
 }) {
-  return /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Campo, { nome: rotulo, rotulo, className: span, children: /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
+  return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Campo, { nome: rotulo, rotulo, className: span, children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
     Entrada,
     {
       readOnly: true,
@@ -764,8 +401,8 @@ function emAberto(documento) {
   return documento.gravar?.permitido === true;
 }
 function Cabecalho({ documento }) {
-  return /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "tw:grid tw:shrink-0 tw:grid-cols-12 tw:gap-x-3 tw:gap-y-2.5", children: [
-    /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
+  return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "tw:grid tw:shrink-0 tw:grid-cols-12 tw:gap-x-3 tw:gap-y-2.5", children: [
+    /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
       Leitura,
       {
         rotulo: "Cliente",
@@ -773,7 +410,7 @@ function Cabecalho({ documento }) {
         span: "tw:col-span-5"
       }
     ),
-    /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
+    /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
       Leitura,
       {
         rotulo: "CNPJ/CPF",
@@ -781,7 +418,7 @@ function Cabecalho({ documento }) {
         span: "tw:col-span-3"
       }
     ),
-    /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
+    /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
       Leitura,
       {
         rotulo: "Lista de preço",
@@ -789,7 +426,7 @@ function Cabecalho({ documento }) {
         span: "tw:col-span-2"
       }
     ),
-    /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
+    /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
       Leitura,
       {
         rotulo: "Vendedor",
@@ -797,7 +434,7 @@ function Cabecalho({ documento }) {
         span: "tw:col-span-2"
       }
     ),
-    /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
+    /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
       Leitura,
       {
         rotulo: "Emissão",
@@ -805,7 +442,7 @@ function Cabecalho({ documento }) {
         span: "tw:col-span-2"
       }
     ),
-    /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
+    /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
       Leitura,
       {
         rotulo: "Validade",
@@ -814,7 +451,7 @@ function Cabecalho({ documento }) {
         vencida: emAberto(documento) && dataVencida(documento.validade)
       }
     ),
-    /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
+    /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
       Leitura,
       {
         rotulo: "Ordem de compra",
@@ -822,7 +459,7 @@ function Cabecalho({ documento }) {
         span: "tw:col-span-4"
       }
     ),
-    /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
+    /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
       Leitura,
       {
         rotulo: "Prazo de entrega",
@@ -860,16 +497,16 @@ function EntradaDeItem({
   aoBuscarProduto
 }) {
   if (!editavel) {
-    return /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("div", { className: "tw:shrink-0 tw:rounded-md tw:border tw:border-line tw:bg-header tw:p-2", children: /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "tw:grid tw:grid-cols-[minmax(0,1fr)_96px_80px_112px_112px_auto] tw:items-end tw:gap-2", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Campo, { nome: "Produto", rotulo: "Produto", desabilitado: true, children: /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Entrada, { disabled: true, placeholder: "Código ou descrição" }) }),
-      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Campo, { nome: "Quantidade", rotulo: "Quantidade", desabilitado: true, children: /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Entrada, { disabled: true }) }),
-      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Campo, { nome: "Desc", rotulo: "Desc. %", desabilitado: true, children: /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Entrada, { disabled: true }) }),
-      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Campo, { nome: "Preço venda", rotulo: "Preço venda", desabilitado: true, children: /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Entrada, { disabled: true }) }),
-      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Campo, { nome: "Total do item", rotulo: "Total", desabilitado: true, children: /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Entrada, { disabled: true, value: "—" }) }),
-      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Botao, { disabled: true, motivo, children: "Incluir" })
+    return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: "tw:shrink-0 tw:rounded-md tw:border tw:border-line tw:bg-header tw:p-2", children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "tw:grid tw:grid-cols-[minmax(0,1fr)_96px_80px_112px_112px_auto] tw:items-end tw:gap-2", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Campo, { nome: "Produto", rotulo: "Produto", desabilitado: true, children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Entrada, { disabled: true, placeholder: "Código ou descrição" }) }),
+      /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Campo, { nome: "Quantidade", rotulo: "Quantidade", desabilitado: true, children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Entrada, { disabled: true }) }),
+      /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Campo, { nome: "Desc", rotulo: "Desc. %", desabilitado: true, children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Entrada, { disabled: true }) }),
+      /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Campo, { nome: "Preço venda", rotulo: "Preço venda", desabilitado: true, children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Entrada, { disabled: true }) }),
+      /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Campo, { nome: "Total do item", rotulo: "Total", desabilitado: true, children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Entrada, { disabled: true, value: "—" }) }),
+      /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Botao, { disabled: true, motivo, children: "Incluir" })
     ] }) });
   }
-  return /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
+  return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
     "form",
     {
       className: "tw:shrink-0 tw:rounded-md tw:border tw:border-line tw:bg-header tw:p-2",
@@ -877,8 +514,8 @@ function EntradaDeItem({
         evento.preventDefault();
         aoEnviar();
       },
-      children: /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "tw:grid tw:grid-cols-[minmax(0,1fr)_96px_80px_112px_112px_auto] tw:items-end tw:gap-2", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("div", { ref: produtoRef, children: /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Campo, { nome: "Produto", rotulo: "Produto", children: /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
+      children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "tw:grid tw:grid-cols-[minmax(0,1fr)_96px_80px_112px_112px_auto] tw:items-end tw:gap-2", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { ref: produtoRef, children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Campo, { nome: "Produto", rotulo: "Produto", children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
           Procura,
           {
             aoBuscar: aoBuscarProduto,
@@ -900,29 +537,29 @@ function EntradaDeItem({
           },
           item.id + ":" + (item.produto || item.texto)
         ) }) }),
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Campo, { nome: "Quantidade", rotulo: "Quantidade", children: /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Campo, { nome: "Quantidade", rotulo: "Quantidade", children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
           Entrada,
           {
             value: item.quantidade,
             onChange: (evento) => aoMudar({ ...item, quantidade: evento.target.value })
           }
         ) }),
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Campo, { nome: "Desc", rotulo: "Desc. %", children: /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Campo, { nome: "Desc", rotulo: "Desc. %", children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
           Entrada,
           {
             value: item.desconto,
             onChange: (evento) => aoMudar({ ...item, desconto: evento.target.value })
           }
         ) }),
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Campo, { nome: "Preço venda", rotulo: "Preço venda", children: /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Campo, { nome: "Preço venda", rotulo: "Preço venda", children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
           Entrada,
           {
             value: item.preco,
             onChange: (evento) => aoMudar({ ...item, preco: evento.target.value })
           }
         ) }),
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Campo, { nome: "Total do item", rotulo: "Total", children: /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Entrada, { readOnly: true, value: totalDoItem(item.quantidade, item.preco) }) }),
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Botao, { type: "submit", children: item.id ? "Alterar" : "Incluir" })
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Campo, { nome: "Total do item", rotulo: "Total", children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Entrada, { readOnly: true, value: totalDoItem(item.quantidade, item.preco) }) }),
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Botao, { type: "submit", children: item.id ? "Alterar" : "Incluir" })
       ] })
     }
   );
@@ -933,14 +570,14 @@ function Secao({
   children,
   className
 }) {
-  return /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)(
+  return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(
     "section",
     {
       "aria-label": titulo,
       className: cx("tw:flex tw:flex-col tw:gap-1.5", className),
       children: [
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "tw:flex tw:shrink-0 tw:items-center tw:justify-between tw:gap-2", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("h3", { className: "tw:text-cromado-rotulo tw:font-semibold tw:uppercase tw:tracking-wide tw:text-muted", children: titulo }),
+        /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "tw:flex tw:shrink-0 tw:items-center tw:justify-between tw:gap-2", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("h3", { className: "tw:text-cromado-rotulo tw:font-semibold tw:uppercase tw:tracking-wide tw:text-muted", children: titulo }),
           acao
         ] }),
         children
@@ -949,20 +586,20 @@ function Secao({
   );
 }
 function Totais({ totais }) {
-  const linha = (rotulo, valor) => /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "tw:flex tw:items-baseline tw:justify-between tw:gap-2", children: [
-    /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("dt", { className: "tw:text-muted", children: rotulo }),
-    /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("dd", { className: "tw:tabular-nums", children: valor || "—" })
+  const linha = (rotulo, valor) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "tw:flex tw:items-baseline tw:justify-between tw:gap-2", children: [
+    /* @__PURE__ */ (0, import_jsx_runtime.jsx)("dt", { className: "tw:text-muted", children: rotulo }),
+    /* @__PURE__ */ (0, import_jsx_runtime.jsx)("dd", { className: "tw:tabular-nums", children: valor || "—" })
   ] });
   const desconto = totais.descontoPercentual ? totais.desconto + " (" + totais.descontoPercentual + "%)" : totais.desconto;
-  return /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("dl", { className: "tw:flex tw:flex-col tw:gap-1", children: [
+  return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("dl", { className: "tw:flex tw:flex-col tw:gap-1", children: [
     linha("Tabela", totais.tabela),
     linha("Desconto", desconto),
     linha("Produtos", totais.produtos),
     linha("Frete", totais.frete),
-    /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("div", { className: "tw:my-0.5 tw:border-t tw:border-line" }),
-    /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "tw:flex tw:items-baseline tw:justify-between tw:gap-2 tw:font-semibold", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("dt", { children: "Total" }),
-      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("dd", { className: "tw:tabular-nums", children: totais.total || "—" })
+    /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: "tw:my-0.5 tw:border-t tw:border-line" }),
+    /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "tw:flex tw:items-baseline tw:justify-between tw:gap-2 tw:font-semibold", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime.jsx)("dt", { children: "Total" }),
+      /* @__PURE__ */ (0, import_jsx_runtime.jsx)("dd", { className: "tw:tabular-nums", children: totais.total || "—" })
     ] })
   ] });
 }
@@ -979,22 +616,22 @@ function Resumo({
   const notaDaAlcada = documento.alcada !== "";
   const eventos = documento.historico;
   const [historicoAberto, setHistoricoAberto] = React.useState(false);
-  return /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)(
+  return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(
     "aside",
     {
       "aria-label": "Resumo do documento",
       className: "tw:flex tw:min-h-0 tw:w-75 tw:shrink-0 tw:flex-col tw:gap-4 tw:overflow-hidden tw:rounded-lg tw:border tw:border-line tw:bg-header tw:p-2.5",
       children: [
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "tw:flex tw:shrink-0 tw:flex-wrap tw:items-center tw:gap-1.5", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Etiqueta, { cor: corDoStatus(documento), children: documento.status || "—" }),
-          documento.aprovacao !== "" && /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)(Etiqueta, { cor: corDaAprovacao(documento.aprovacao), children: [
+        /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "tw:flex tw:shrink-0 tw:flex-wrap tw:items-center tw:gap-1.5", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Etiqueta, { cor: corDoStatus(documento), children: documento.status || "—" }),
+          documento.aprovacao !== "" && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(Etiqueta, { cor: corDaAprovacao(documento.aprovacao), children: [
             "Aprovação: ",
             documento.aprovacao
           ] })
         ] }),
-        (dentroDaAlcada || notaDaAlcada) && /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)(Secao, { titulo: "Alçada", className: "tw:shrink-0", children: [
-          dentroDaAlcada && /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("p", { className: "tw:text-success", children: "Dentro da Alçada." }),
-          notaDaAlcada && /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
+        (dentroDaAlcada || notaDaAlcada) && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(Secao, { titulo: "Alçada", className: "tw:shrink-0", children: [
+          dentroDaAlcada && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { className: "tw:text-success", children: "Dentro da Alçada." }),
+          notaDaAlcada && /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
             "p",
             {
               className: "tw:whitespace-pre-line " + (documento.aprovacao === "" ? "tw:text-danger" : corDaAprovacao(documento.aprovacao)),
@@ -1002,8 +639,8 @@ function Resumo({
             }
           )
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Secao, { titulo: "Totais", className: "tw:shrink-0", children: /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Totais, { totais: documento.totais }) }),
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Secao, { titulo: "Documentos ligados", className: "tw:shrink-0", children: documento.vinculos.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("p", { className: "tw:text-muted", children: documento.tipo === "orcamento" ? "Nenhum Pedido gerado." : "Sem Orçamento de origem." }) : /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("div", { className: "tw:flex tw:flex-col tw:items-start tw:gap-1", children: documento.vinculos.map((vinculo) => /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Secao, { titulo: "Totais", className: "tw:shrink-0", children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Totais, { totais: documento.totais }) }),
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Secao, { titulo: "Documentos ligados", className: "tw:shrink-0", children: documento.vinculos.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { className: "tw:text-muted", children: documento.tipo === "orcamento" ? "Nenhum Pedido gerado." : "Sem Orçamento de origem." }) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: "tw:flex tw:flex-col tw:items-start tw:gap-1", children: documento.vinculos.map((vinculo) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
           Botao,
           {
             onClick: () => aoAbrir(vinculo.tipo, vinculo.id),
@@ -1011,12 +648,12 @@ function Resumo({
           },
           vinculo.tipo + vinculo.id
         )) }) }),
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
           Secao,
           {
             titulo: "Histórico",
             className: "tw:min-h-0 tw:flex-1",
-            acao: eventos.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
+            acao: eventos.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
               Botao,
               {
                 variante: "discreto",
@@ -1024,13 +661,13 @@ function Resumo({
                 title: "Ver o histórico inteiro",
                 className: "tw:h-6 tw:px-1",
                 onClick: () => setHistoricoAberto(true),
-                children: /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Icone, { nome: "expandir" })
+                children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Icone, { nome: "expandir" })
               }
             ),
-            children: /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("div", { className: "tw:min-h-0 tw:flex-1 tw:overflow-auto", children: eventos.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("p", { className: "tw:text-muted", children: "Nada registrado ainda." }) : /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(LinhaDoTempo, { eventos }) })
+            children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: "tw:min-h-0 tw:flex-1 tw:overflow-auto", children: eventos.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { className: "tw:text-muted", children: "Nada registrado ainda." }) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)(LinhaDoTempo, { eventos }) })
           }
         ),
-        historicoAberto && /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
+        historicoAberto && /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
           Janela,
           {
             aberta: true,
@@ -1038,8 +675,8 @@ function Resumo({
             titulo: "Histórico do " + documento.titulo,
             largura: 560,
             aoFechar: () => setHistoricoAberto(false),
-            rodape: /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Botao, { autoFocus: true, onClick: () => setHistoricoAberto(false), children: "Fechar" }),
-            children: /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
+            rodape: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Botao, { autoFocus: true, onClick: () => setHistoricoAberto(false), children: "Fechar" }),
+            children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
               LinhaDoTempo,
               {
                 eventos,
@@ -1067,15 +704,15 @@ function SecaoDeFrete({
     campos.tipoTransporteId,
     documento.tipoTransporte ?? ""
   );
-  return /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "tw:grid tw:min-w-0 tw:grid-cols-12 tw:gap-x-3 tw:gap-y-2.5", children: [
-    /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("div", { "data-fx-campo": "fretePorConta", className: "tw:col-span-8", children: /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
+  return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "tw:grid tw:min-w-0 tw:grid-cols-12 tw:gap-x-3 tw:gap-y-2.5", children: [
+    /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { "data-fx-campo": "fretePorConta", className: "tw:col-span-8", children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
       Campo,
       {
         nome: "Frete por conta",
         rotulo: "Por conta de quem",
         desabilitado: !editavel,
         erro: erros.fretePorConta,
-        children: /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
+        children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
           Escolha,
           {
             disabled: !editavel,
@@ -1101,14 +738,14 @@ function SecaoDeFrete({
         )
       }
     ) }),
-    /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("div", { "data-fx-campo": "frete", className: "tw:col-span-4", children: /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
+    /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { "data-fx-campo": "frete", className: "tw:col-span-4", children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
       Campo,
       {
         nome: "Valor do frete",
         rotulo: "Valor",
         desabilitado: !freteAberto,
         erro: erros.frete,
-        children: /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
+        children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
           Entrada,
           {
             numero: true,
@@ -1119,14 +756,14 @@ function SecaoDeFrete({
         )
       }
     ) }),
-    /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
+    /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
       Campo,
       {
         nome: "Transportadora",
         rotulo: "Transportadora",
         desabilitado: !freteAberto,
         className: "tw:col-span-6",
-        children: /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
+        children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
           Procura,
           {
             disabled: !freteAberto,
@@ -1150,14 +787,14 @@ function SecaoDeFrete({
         )
       }
     ),
-    /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
+    /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
       Campo,
       {
         nome: "Tipo de transporte",
         rotulo: "Tipo",
         desabilitado: !freteAberto,
         className: "tw:col-span-6",
-        children: /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
+        children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
           Escolha,
           {
             disabled: !freteAberto,
@@ -1185,16 +822,16 @@ function SecaoDeParcelas({
     campos.portadorId,
     documento.portador ?? ""
   );
-  return /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "tw:flex tw:min-h-0 tw:min-w-0 tw:flex-1 tw:flex-col tw:gap-3", children: [
-    /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "tw:grid tw:shrink-0 tw:grid-cols-12 tw:gap-x-3 tw:gap-y-2.5", children: [
-      documento.condicoes.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("p", { className: "tw:col-span-6 tw:text-muted", children: "Não há condição para este valor." }) : /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
+  return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "tw:flex tw:min-h-0 tw:min-w-0 tw:flex-1 tw:flex-col tw:gap-3", children: [
+    /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "tw:grid tw:shrink-0 tw:grid-cols-12 tw:gap-x-3 tw:gap-y-2.5", children: [
+      documento.condicoes.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { className: "tw:col-span-6 tw:text-muted", children: "Não há condição para este valor." }) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
         Campo,
         {
           nome: "Condição de pagamento",
           rotulo: "Condição de pagamento",
           desabilitado: !editavel,
           className: "tw:col-span-6",
-          children: /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
+          children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
             Escolha,
             {
               disabled: !editavel,
@@ -1210,7 +847,7 @@ function SecaoDeParcelas({
           )
         }
       ),
-      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
+      /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
         Campo,
         {
           nome: "Portador",
@@ -1218,7 +855,7 @@ function SecaoDeParcelas({
           className: "tw:col-span-6",
           desabilitado: !editavel || documento.portadorSomenteLeitura === true,
           descricao: documento.portadorSomenteLeitura ? "O portador do cliente não se troca nesta alçada." : void 0,
-          children: /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
+          children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
             Escolha,
             {
               disabled: !editavel || documento.portadorSomenteLeitura === true,
@@ -1232,7 +869,7 @@ function SecaoDeParcelas({
         }
       )
     ] }),
-    /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
+    /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
       GradeDeParcelas,
       {
         documento,
@@ -1275,7 +912,7 @@ function EditorDaParcela({
     if (texto.trim() !== valor) aoGravar(texto.trim());
     sair();
   };
-  return /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
+  return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
     Entrada,
     {
       numero,
@@ -1305,7 +942,7 @@ function GradeDeParcelas({
     const atual = documento.parcelas.find(
       (parcela) => parcela.numero === linha.chave
     );
-    return /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
+    return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
       EditorDaParcela,
       {
         valor: atual?.[campo] ?? "",
@@ -1333,8 +970,8 @@ function GradeDeParcelas({
   } else if (aoParcela && parcelas.length > 0) {
     nota = soValor ? "Enter no valor altera a parcela. Prazo e vencimento seguem a condição." : "Enter na célula altera prazo, vencimento ou valor.";
   }
-  return /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "tw:flex tw:min-h-0 tw:flex-1 tw:flex-col tw:gap-1", children: [
-    /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
+  return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "tw:flex tw:min-h-0 tw:flex-1 tw:flex-col tw:gap-1", children: [
+    /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
       Grade,
       {
         rotulo: "Parcelas",
@@ -1350,7 +987,7 @@ function GradeDeParcelas({
         })),
         total: parcelas.length,
         ocupada: emPrevia && !previa.dados && previa.erro === "",
-        vazio: /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
+        vazio: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
           Vazio,
           {
             titulo: emPrevia ? "A condição não gera parcelas." : "Nenhuma parcela gravada."
@@ -1358,20 +995,20 @@ function GradeDeParcelas({
         )
       }
     ),
-    /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)(
+    /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(
       "div",
       {
         role: "status",
         className: "tw:flex tw:h-6 tw:shrink-0 tw:items-center tw:gap-3 tw:text-cromado-rotulo tw:text-muted",
         children: [
-          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
             "span",
             {
               className: cx(emPrevia && previa.erro !== "" && "tw:text-danger"),
               children: nota
             }
           ),
-          prazoMedio !== "" && /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("span", { className: "tw:ms-auto", children: [
+          prazoMedio !== "" && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { className: "tw:ms-auto", children: [
             "Prazo médio ",
             prazoMedio,
             " dias"
@@ -1387,22 +1024,22 @@ function AjudaDosItens({
   children
 }) {
   const conta = quantidade === 1 ? "1 item" : quantidade + " itens";
-  return /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "tw:flex tw:h-6 tw:shrink-0 tw:items-center tw:gap-3 tw:text-cromado-rotulo tw:text-muted", children: [
-    atalhos && /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)(import_jsx_runtime2.Fragment, { children: [
-      /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("span", { children: [
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Tecla, { atalho: "Enter" }),
+  return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "tw:flex tw:h-6 tw:shrink-0 tw:items-center tw:gap-3 tw:text-cromado-rotulo tw:text-muted", children: [
+    atalhos && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [
+      /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Tecla, { atalho: "Enter" }),
         " altera a linha"
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("span", { children: [
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Tecla, { atalho: "Del" }),
+      /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Tecla, { atalho: "Del" }),
         " remove"
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("span", { children: [
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Tecla, { atalho: "Ins" }),
+      /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Tecla, { atalho: "Ins" }),
         " novo item"
       ] })
     ] }),
-    /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { className: "tw:ms-auto", children: conta }),
+    /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "tw:ms-auto", children: conta }),
     children
   ] });
 }
@@ -1792,7 +1429,7 @@ function JanelaDoDocumento({
   }
   const titulo = dados?.titulo ?? (aberto.id === "" ? "Novo orçamento" : (aberto.tipo === "pedido" ? "Pedido " : "Orçamento ") + aberto.id);
   const doServidor = dados?.arquivos !== void 0;
-  return /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
+  return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
     Janela,
     {
       aberta: true,
@@ -1801,9 +1438,9 @@ function JanelaDoDocumento({
       alta: true,
       suja,
       aoFechar,
-      rodape: pergunta ? /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)(import_jsx_runtime2.Fragment, { children: [
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { className: "tw:mr-auto tw:font-medium tw:whitespace-pre-line tw:text-atencao", children: pergunta.texto }),
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
+      rodape: pergunta ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "tw:mr-auto tw:font-medium tw:whitespace-pre-line tw:text-atencao", children: pergunta.texto }),
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
           Botao,
           {
             onClick: () => {
@@ -1813,7 +1450,7 @@ function JanelaDoDocumento({
             children: "Não"
           }
         ),
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
           Botao,
           {
             variante: "primario",
@@ -1826,8 +1463,8 @@ function JanelaDoDocumento({
             children: pergunta.sim
           }
         )
-      ] }) : /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)(import_jsx_runtime2.Fragment, { children: [
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
+      ] }) : /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
           Botao,
           {
             className: "tw:mr-auto",
@@ -1837,7 +1474,7 @@ function JanelaDoDocumento({
             children: "Anexos " + (dados?.anexos ?? 0)
           }
         ),
-        dados?.aprovar && /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
+        dados?.aprovar && /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
           Botao,
           {
             disabled: !dados.aprovar.permitido || enviando,
@@ -1846,7 +1483,7 @@ function JanelaDoDocumento({
             children: enviando ? "Enviando…" : "Pedir aprovação"
           }
         ),
-        aberto.tipo === "orcamento" && dados?.somenteLeitura !== true && /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
+        aberto.tipo === "orcamento" && dados?.somenteLeitura !== true && /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
           Botao,
           {
             disabled: dados?.gerar?.permitido !== true || foraDaAlcada || enviando,
@@ -1855,7 +1492,7 @@ function JanelaDoDocumento({
             children: enviando ? "Gerando o pedido…" : "Gerar Pedido"
           }
         ),
-        dados?.separar && /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
+        dados?.separar && /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
           Botao,
           {
             disabled: !dados.separar.permitido || enviando || suja,
@@ -1864,7 +1501,7 @@ function JanelaDoDocumento({
             children: "Enviar para separação"
           }
         ),
-        dados?.liberar && /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
+        dados?.liberar && /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
           Botao,
           {
             disabled: !dados.liberar.permitido || enviando || suja,
@@ -1873,7 +1510,7 @@ function JanelaDoDocumento({
             children: "Liberar para Expedição"
           }
         ),
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
           Botao,
           {
             onClick: aoFechar,
@@ -1881,7 +1518,7 @@ function JanelaDoDocumento({
             children: "Fechar"
           }
         ),
-        dados?.somenteLeitura !== true && /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
+        dados?.somenteLeitura !== true && /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
           Botao,
           {
             variante: "primario",
@@ -1893,7 +1530,7 @@ function JanelaDoDocumento({
           }
         )
       ] }),
-      children: documento.error ? /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Aviso, { tom: "erro", children: mensagemDe(documento.error) }) : dados && campos ? /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
+      children: documento.error ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Aviso, { tom: "erro", children: mensagemDe(documento.error) }) : dados && campos ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
         Corpo,
         {
           documento: comAlcada ?? dados,
@@ -1956,7 +1593,7 @@ function JanelaDoDocumento({
             erro: previa.error ? mensagemDe(previa.error) : ""
           }
         }
-      ) : /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Carregando, {})
+      ) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Carregando, {})
     }
   );
 }
@@ -2007,21 +1644,21 @@ function Corpo({
     );
     campo?.querySelector(FOCAVEL)?.focus();
   }, [foco]);
-  return /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)(
+  return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(
     "div",
     {
       ref: raiz,
       "data-fx-documento": documento.tipo + "-" + (documento.id || "novo"),
       className: "tw:flex tw:min-h-0 tw:min-w-0 tw:flex-1 tw:flex-col tw:gap-3 tw:overflow-hidden",
       children: [
-        aviso.texto !== "" && /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Aviso, { tom: aviso.tom, children: /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { className: "tw:whitespace-pre-line", children: aviso.texto }) }),
-        anexos && /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)(
+        aviso.texto !== "" && /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Aviso, { tom: aviso.tom, children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "tw:whitespace-pre-line", children: aviso.texto }) }),
+        anexos && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(
           "section",
           {
             "aria-label": "Anexos",
             className: "tw:flex tw:shrink-0 tw:flex-col tw:gap-2 tw:rounded-md tw:border tw:border-line tw:p-2",
             children: [
-              (documento.arquivos ?? []).length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("p", { className: "tw:text-muted", children: "Nenhum anexo." }) : /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("ul", { className: "tw:flex tw:list-none tw:flex-col tw:gap-1 tw:p-0", children: (documento.arquivos ?? []).map((arquivo) => /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("li", { children: /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)(
+              (documento.arquivos ?? []).length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { className: "tw:text-muted", children: "Nenhum anexo." }) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)("ul", { className: "tw:flex tw:list-none tw:flex-col tw:gap-1 tw:p-0", children: (documento.arquivos ?? []).map((arquivo) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("li", { children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(
                 "button",
                 {
                   type: "button",
@@ -2033,7 +1670,7 @@ function Corpo({
                   children: [
                     arquivo.descricao || arquivo.nome,
                     arquivo.somenteLeitura ? " (cliente)" : "",
-                    /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("span", { className: "tw:text-muted", children: [
+                    /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { className: "tw:text-muted", children: [
                       " ",
                       "· ",
                       arquivo.quem,
@@ -2043,7 +1680,7 @@ function Corpo({
                   ]
                 }
               ) }, arquivo.id + arquivo.nome)) }),
-              editavel && /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)(
+              editavel && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(
                 "form",
                 {
                   className: "tw:flex tw:items-end tw:gap-2",
@@ -2053,7 +1690,7 @@ function Corpo({
                     setNovoAnexo({ descricao: "", nome: "" });
                   },
                   children: [
-                    /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Campo, { nome: "Descrição do anexo", rotulo: "Descrição", children: /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
+                    /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Campo, { nome: "Descrição do anexo", rotulo: "Descrição", children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
                       Entrada,
                       {
                         value: novoAnexo.descricao,
@@ -2063,29 +1700,29 @@ function Corpo({
                         })
                       }
                     ) }),
-                    /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Campo, { nome: "Arquivo", rotulo: "Arquivo", children: /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
+                    /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Campo, { nome: "Arquivo", rotulo: "Arquivo", children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
                       Entrada,
                       {
                         value: novoAnexo.nome,
                         onChange: (evento) => setNovoAnexo({ ...novoAnexo, nome: evento.target.value })
                       }
                     ) }),
-                    /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Botao, { type: "submit", children: "Incluir anexo" })
+                    /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Botao, { type: "submit", children: "Incluir anexo" })
                   ]
                 }
               )
             ]
           }
         ),
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "tw:flex tw:min-h-0 tw:min-w-0 tw:flex-1 tw:gap-3", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)(
+        /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "tw:flex tw:min-h-0 tw:min-w-0 tw:flex-1 tw:gap-3", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(
             GrupoDeAbas,
             {
               valor: secao,
               aoMudar: aoSecao,
               className: "tw:flex tw:min-h-0 tw:min-w-0 tw:flex-1 tw:flex-col",
               children: [
-                /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
+                /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
                   ListaDeAbas,
                   {
                     rotulo: "Seções do documento",
@@ -2097,13 +1734,13 @@ function Corpo({
                     }))
                   }
                 ),
-                /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
+                /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
                   PainelDeAba,
                   {
                     id: "itens",
                     manterMontada: true,
                     className: "tw:flex tw:min-h-0 tw:flex-1 tw:flex-col tw:gap-3 tw:overflow-hidden tw:pt-3",
-                    children: /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)(
+                    children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(
                       "div",
                       {
                         className: "tw:flex tw:min-h-0 tw:flex-1 tw:flex-col tw:gap-3",
@@ -2122,7 +1759,7 @@ function Corpo({
                           }
                         },
                         children: [
-                          editavel ? /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
+                          editavel ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
                             CabecalhoEditavel,
                             {
                               documento,
@@ -2130,15 +1767,15 @@ function Corpo({
                               aoMudar: aoCampos,
                               aoBuscarCliente
                             }
-                          ) : /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Cabecalho, { documento }),
-                          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
+                          ) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Cabecalho, { documento }),
+                          /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
                             Campo,
                             {
                               nome: "Observação",
                               rotulo: "Observação",
                               desabilitado: !editavel,
                               className: "tw:shrink-0",
-                              children: /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
+                              children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
                                 AreaDeTexto,
                                 {
                                   disabled: !editavel,
@@ -2148,7 +1785,7 @@ function Corpo({
                               )
                             }
                           ),
-                          documento.somenteLeitura !== true && /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
+                          documento.somenteLeitura !== true && /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
                             EntradaDeItem,
                             {
                               editavel: editavelItens,
@@ -2160,8 +1797,8 @@ function Corpo({
                               aoBuscarProduto
                             }
                           ),
-                          /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "tw:flex tw:min-h-0 tw:flex-1 tw:flex-col tw:gap-1", children: [
-                            /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
+                          /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "tw:flex tw:min-h-0 tw:flex-1 tw:flex-col tw:gap-1", children: [
+                            /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
                               Grade,
                               {
                                 rotulo: "Itens",
@@ -2188,17 +1825,17 @@ function Corpo({
                                 marcadas: confirma ? marcados : void 0,
                                 aoMarcar: confirma ? aoMarcar : void 0,
                                 destacadas: confirmados,
-                                vazio: /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Vazio, { titulo: "Nenhum item" })
+                                vazio: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Vazio, { titulo: "Nenhum item" })
                               }
                             ),
-                            /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
+                            /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
                               AjudaDosItens,
                               {
                                 quantidade: documento.itens.length,
                                 atalhos: documento.somenteLeitura !== true,
-                                children: confirma && /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)(import_jsx_runtime2.Fragment, { children: [
-                                  /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { className: "tw:text-success", children: confirmados.size + " de " + documento.itens.length + " confirmados" }),
-                                  /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
+                                children: confirma && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [
+                                  /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "tw:text-success", children: confirmados.size + " de " + documento.itens.length + " confirmados" }),
+                                  /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
                                     Botao,
                                     {
                                       disabled: marcados.size === 0 || enviando,
@@ -2207,7 +1844,7 @@ function Corpo({
                                       children: "Tirar confirmação"
                                     }
                                   ),
-                                  /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
+                                  /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
                                     Botao,
                                     {
                                       variante: "primario",
@@ -2226,13 +1863,13 @@ function Corpo({
                     )
                   }
                 ),
-                /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
+                /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
                   PainelDeAba,
                   {
                     id: "frete",
                     manterMontada: true,
                     className: "tw:min-h-0 tw:flex-1 tw:overflow-auto tw:pt-3",
-                    children: /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
+                    children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
                       SecaoDeFrete,
                       {
                         documento,
@@ -2245,13 +1882,13 @@ function Corpo({
                     )
                   }
                 ),
-                /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
+                /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
                   PainelDeAba,
                   {
                     id: "parcelas",
                     manterMontada: true,
                     className: "tw:flex tw:min-h-0 tw:flex-1 tw:flex-col tw:pt-3",
-                    children: /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
+                    children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
                       SecaoDeParcelas,
                       {
                         documento,
@@ -2267,7 +1904,7 @@ function Corpo({
               ]
             }
           ),
-          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Resumo, { documento, aoAbrir })
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Resumo, { documento, aoAbrir })
         ] })
       ]
     }
@@ -2280,15 +1917,15 @@ function CabecalhoEditavel({
   aoBuscarCliente
 }) {
   const pedido = documento.tipo === "pedido";
-  return /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "tw:grid tw:shrink-0 tw:grid-cols-12 tw:gap-x-3 tw:gap-y-2.5", children: [
-    pedido ? /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
+  return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "tw:grid tw:shrink-0 tw:grid-cols-12 tw:gap-x-3 tw:gap-y-2.5", children: [
+    pedido ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
       Leitura,
       {
         rotulo: "Cliente",
         valor: documento.cliente,
         span: "tw:col-span-5"
       }
-    ) : /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Campo, { nome: "Cliente", rotulo: "Cliente", className: "tw:col-span-5", children: /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
+    ) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Campo, { nome: "Cliente", rotulo: "Cliente", className: "tw:col-span-5", children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
       Procura,
       {
         aoBuscar: aoBuscarCliente,
@@ -2300,7 +1937,7 @@ function CabecalhoEditavel({
       },
       documento.id + ":" + campos.clienteId
     ) }),
-    /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
+    /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
       Leitura,
       {
         rotulo: "CNPJ/CPF",
@@ -2308,7 +1945,7 @@ function CabecalhoEditavel({
         span: "tw:col-span-3"
       }
     ),
-    /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
+    /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
       Leitura,
       {
         rotulo: "Lista de preço",
@@ -2316,7 +1953,7 @@ function CabecalhoEditavel({
         span: "tw:col-span-2"
       }
     ),
-    /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
+    /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
       Leitura,
       {
         rotulo: "Vendedor",
@@ -2324,7 +1961,7 @@ function CabecalhoEditavel({
         span: "tw:col-span-2"
       }
     ),
-    /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
+    /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
       Leitura,
       {
         rotulo: "Emissão",
@@ -2332,7 +1969,7 @@ function CabecalhoEditavel({
         span: "tw:col-span-2"
       }
     ),
-    /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Campo, { nome: "Validade", rotulo: "Validade", className: "tw:col-span-2", children: /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
+    /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Campo, { nome: "Validade", rotulo: "Validade", className: "tw:col-span-2", children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
       Entrada,
       {
         value: campos.validade,
@@ -2341,7 +1978,7 @@ function CabecalhoEditavel({
         onChange: (evento) => aoMudar({ ...campos, validade: evento.target.value })
       }
     ) }),
-    /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Campo, { nome: "Destino", rotulo: "Destino", className: "tw:col-span-3", children: /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
+    /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Campo, { nome: "Destino", rotulo: "Destino", className: "tw:col-span-3", children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
       Escolha,
       {
         opcoes: documento.destinos ?? [],
@@ -2351,13 +1988,13 @@ function CabecalhoEditavel({
       },
       documento.tipo + documento.id + ":" + (documento.destino ?? "")
     ) }),
-    /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
+    /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
       Campo,
       {
         nome: "Ordem de compra",
         rotulo: "Ordem de compra",
         className: "tw:col-span-3",
-        children: /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
+        children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
           Entrada,
           {
             value: campos.ordemCompra,
@@ -2366,13 +2003,13 @@ function CabecalhoEditavel({
         )
       }
     ),
-    /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
+    /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
       Campo,
       {
         nome: "Prazo de entrega",
         rotulo: "Prazo de entrega",
         className: "tw:col-span-2",
-        children: /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
+        children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
           Entrada,
           {
             value: campos.prazoEntrega,
@@ -2399,7 +2036,7 @@ function JanelaDoCrm({
       return topo?.tipo === tipo && topo.id === id ? atual : [...atual, { tipo, id }];
     });
   }
-  return /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(import_jsx_runtime2.Fragment, { children: pilha.map((aberto, indice) => /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
+  return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(import_jsx_runtime.Fragment, { children: pilha.map((aberto, indice) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
     JanelaDoDocumento,
     {
       aberto,
@@ -2414,10 +2051,10 @@ function JanelaDoCrm({
   )) });
 }
 function JanelaDaAnaliseDeOrcamento(props) {
-  return /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(JanelaDoCrm, { ...props, aba: "" });
+  return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(JanelaDoCrm, { ...props, aba: "" });
 }
 function JanelaDaAnaliseDePedido(props) {
-  return /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(JanelaDoCrm, { ...props, aba: "pedidos" });
+  return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(JanelaDoCrm, { ...props, aba: "pedidos" });
 }
 export {
   JanelaDaAnaliseDeOrcamento,

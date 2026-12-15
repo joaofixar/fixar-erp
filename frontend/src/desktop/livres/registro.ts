@@ -36,5 +36,10 @@ export const JANELAS_LIVRES: Record<string, CargaDaJanelaLivre> = {
   // As análises abrem o documento na janela do C.R.M., só para leitura (o servidor tira os botões).
   "/fx/ven/analiseorcamento/": () => import("./ven/crm").then((m) => ({ default: m.JanelaDaAnaliseDeOrcamento })),
   "/fx/ven/analisepedido/": () => import("./ven/crm").then((m) => ({ default: m.JanelaDaAnaliseDePedido })),
+  // O título a receber; o pedido de origem abre dentro dela na janela do C.R.M., só para leitura.
+  "/fx/fin/receber/": () => import("./fin/receber"),
+  "/fx/fin/pagar/": () => import("./fin/receber"),
+  // A conta do Caixa e Bancos: saldo, resumo do período e o extrato.
+  "/fx/fin/caixa/": () => import("./fin/caixa"),
 };
 
