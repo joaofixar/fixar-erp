@@ -2048,8 +2048,10 @@ function JanelaDoCrm({
   ]);
   function abrir(tipo, id) {
     setPilha((atual) => {
-      const topo = atual[atual.length - 1];
-      return topo?.tipo === tipo && topo.id === id ? atual : [...atual, { tipo, id }];
+      const aberto = atual.findIndex(
+        (item) => item.tipo === tipo && item.id === id
+      );
+      return aberto >= 0 ? atual.slice(0, aberto + 1) : [...atual, { tipo, id }];
     });
   }
   return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(import_jsx_runtime.Fragment, { children: pilha.map((aberto, indice) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
