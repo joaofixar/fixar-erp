@@ -156,6 +156,17 @@ final class Historico
                 $motivos,
             )) . '.';
         }
+        // A análise de crédito do legado (FIN007.php:303-321 e :103) na linguagem da tela nova,
+        // onde a impressão virou a Separação.
+        if (str_starts_with($texto, 'Autorizou crédito')) {
+            return str_replace(array('Autorizou crédito', 'Enviado para impressão'), array('Liberou crédito', 'Enviado para separação'), $texto);
+        }
+        if ($texto === 'Retornou para o Vendedor') {
+            return 'Devolveu ao vendedor';
+        }
+        if ($texto === 'Não aprovado na primeira liberação' || $texto === 'Não liberado') {
+            return 'Crédito não liberado';
+        }
         return $texto;
     }
 

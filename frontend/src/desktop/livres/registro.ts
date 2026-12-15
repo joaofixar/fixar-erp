@@ -7,9 +7,16 @@ import type { Hospede } from "../tela/hospede";
 
 // chave: o registro em que a tela abre, quando ela é de um registro só (a janela do usuário).
 // tomarFoco: falso quando a tela divide a página com outras (o mostruário).
-export type PropsDaTelaLivre = { fonte: Fonte; hospede?: Hospede; chave?: string; tomarFoco?: boolean };
+export type PropsDaTelaLivre = {
+  fonte: Fonte;
+  hospede?: Hospede;
+  chave?: string;
+  tomarFoco?: boolean;
+};
 
-export type CargaDaTelaLivre = () => Promise<{ default: React.ComponentType<PropsDaTelaLivre> }>;
+export type CargaDaTelaLivre = () => Promise<{
+  default: React.ComponentType<PropsDaTelaLivre>;
+}>;
 
 export const TELAS_LIVRES: Record<string, CargaDaTelaLivre> = {
   "/fx/etc/auditoria/": () => import("./etc/auditoria"),
@@ -28,13 +35,21 @@ export type PropsDaJanelaLivre = {
   aoFechar: () => void;
 };
 
-export type CargaDaJanelaLivre = () => Promise<{ default: React.ComponentType<PropsDaJanelaLivre> }>;
+export type CargaDaJanelaLivre = () => Promise<{
+  default: React.ComponentType<PropsDaJanelaLivre>;
+}>;
 
 export const JANELAS_LIVRES: Record<string, CargaDaJanelaLivre> = {
   "/fx/ven/crm/": () => import("./ven/crm"),
   "/fx/ven/condicoes/": () => import("./ven/condicoes"),
   // As análises abrem o documento na janela do C.R.M., só para leitura (o servidor tira os botões).
-  "/fx/ven/analiseorcamento/": () => import("./ven/crm").then((m) => ({ default: m.JanelaDaAnaliseDeOrcamento })),
-  "/fx/ven/analisepedido/": () => import("./ven/crm").then((m) => ({ default: m.JanelaDaAnaliseDePedido })),
+  "/fx/ven/analiseorcamento/": () =>
+    import("./ven/crm").then((m) => ({
+      default: m.JanelaDaAnaliseDeOrcamento,
+    })),
+  "/fx/ven/analisepedido/": () =>
+    import("./ven/crm").then((m) => ({ default: m.JanelaDaAnaliseDePedido })),
+  // A análise de crédito (fin/analisecredito) também é uma fila de pedidos.
+  "/fx/fin/analisecredito/": () =>
+    import("./ven/crm").then((m) => ({ default: m.JanelaDaAnaliseDePedido })),
 };
-

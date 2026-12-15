@@ -20,7 +20,7 @@ $fora = array_flip(array(
     'D009_Quantidade_OC_3', 'D148_Id_Redespacho',
 ));
 
-$pastas = array('ven/crm', 'ven/analiseorcamento', 'ven/analisepedido', 'ven/condicoes', 'est/expedicao', 'cad/d024', 'cad/clientes');
+$pastas = array('ven/crm', 'ven/analiseorcamento', 'ven/analisepedido', 'fin/analisecredito', 'ven/condicoes', 'est/expedicao', 'cad/d024', 'cad/clientes');
 $faltam = array();
 foreach ($pastas as $pasta) {
     foreach (glob($raiz . '/backend/prog/' . $pasta . '/*.php') ?: array() as $arquivo) {
