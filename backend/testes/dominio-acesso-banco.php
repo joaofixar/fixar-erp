@@ -248,6 +248,15 @@ exigir(($r['geral'] ?? '') === \Fx\Prog\Cad\Usuarios\Tela::O_PROPRIO, 'não tira
 exigir(($r['geral'] ?? '') === \Fx\Prog\Cad\Usuarios\Tela::SO_ADMINISTRADOR, 'só administrador dá administrador');
 [, $r] = pedirJson('cad', 'usuarios', 'comando/administrador', post: array('chave' => '990301', 'administrador' => 'S'), envio: true, permissoes: array(84), banco: $banco, usuario: 990302);
 exigir(($r['ok'] ?? null) === true && Acesso::administrador($banco, 990301), 'dá o administrador');
+[$status, $lista] = pedirJson('cad', 'perfis', '', 'C021_Nome_Perfil=televendas', permissoes: array(84), banco: $banco, usuario: 990302);
+exigir($status === 200 && count($lista['linhas'] ?? array()) >= 1 && count($lista['indicadores'] ?? array()) === 2, 'a lista de perfis roda no MariaDB: ' . json_encode($lista['erro'] ?? $lista['linhas'] ?? null));
+[, $r] = pedirJson('cad', 'perfis', 'comando/vendas', post: array('chave' => '990202', 'visibilidade' => 'meus', 'semLimite' => 'S'), envio: true, permissoes: array(84), banco: $banco, usuario: 990302);
+exigir(($r['ok'] ?? null) === true && Visibilidade::doPerfil($banco, 990202) === 'meus' && in_array(Visibilidade::SEM_LIMITE, Leitura::chaves($banco, 990202), true), 'grava as vendas do perfil: ' . json_encode($r));
+[$status, $inspetor] = pedirJson('cad', 'perfis', 'inspetor/990202', permissoes: array(84), banco: $banco, usuario: 990302);
+$perfil = array_column($inspetor['secoes'][0]['linhas'] ?? array(), 'valor', 'rotulo');
+exigir($status === 200 && ($perfil['Clientes que vê'] ?? '') === 'Só os meus' && ($perfil['Aprova qualquer alçada'] ?? '') === 'Sim' && count($inspetor['tabelas'][2]['linhas'] ?? array()) === 1, 'o inspetor do perfil: ' . json_encode($inspetor));
+$cru->query("DELETE FROM fx_perfil_permissao WHERE permissao = '" . Visibilidade::SEM_LIMITE . "'");
+$cru->query("UPDATE fx_perfil SET visibilidade = 'todos'");
 $cru->query('UPDATE fx_usuario SET administrador = 0 WHERE id = 990301');
 $cru->query('DELETE FROM fx_equipe_membro');
 $cru->query('DELETE FROM fx_equipe');
