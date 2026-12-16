@@ -111,21 +111,207 @@ export function TabelaDoPainel({ tabela }: { tabela: Tabela }) {
 type Imagem = NonNullable<Inspetor["imagens"]>[number];
 
 /**
+ * O envio de fotos pelo inspetor da ficha (ADR 0058). enviar recebe o arquivo como a pessoa
+ * escolheu e devolve a recusa, ou nada quando gravou; remover, o mesmo com o id da foto.
+ */
+export type EnvioDeFotos = {
+  permitido: boolean;
+  motivo?: string;
+  enviar: (arquivo: File) => Promise<string | undefined>;
+  remover: (id: string) => Promise<string | undefined>;
+};
+
+export const TIPOS_DA_FOTO = ["image/jpeg", "image/png", "image/webp"];
+const TAMANHO_DA_ESCOLHA = 20 * 1024 * 1024;
+const LADO_DA_FOTO = 1600;
+export const FOTO_FORA_DO_FORMATO = "Escolha uma imagem JPG, PNG ou WebP de até 20 MB.";
+const FOTO_ILEGIVEL = "Não foi possível ler esta imagem. Escolha outra.";
+const SEM_WEBP = "Este navegador não gerou o WebP.";
+
+/**
+ * A foto escolhida reduzida a 1600 px no lado maior e convertida em WebP, no navegador: o envio
+ * fica leve e o servidor não precisa decodificar imagem (o GD da produção não tem WebP).
+ */
+export async function fotoEmWebp(arquivo: File): Promise<File> {
+  if (!TIPOS_DA_FOTO.includes(arquivo.type) || arquivo.size > TAMANHO_DA_ESCOLHA) throw new Error(FOTO_FORA_DO_FORMATO);
+  let imagem: ImageBitmap;
+  try {
+    imagem = await createImageBitmap(arquivo);
+  } catch {
+    throw new Error(FOTO_ILEGIVEL);
+  }
+  const fator = Math.min(1, LADO_DA_FOTO / Math.max(imagem.width, imagem.height));
+  const quadro = document.createElement("canvas");
+  quadro.width = Math.max(1, Math.round(imagem.width * fator));
+  quadro.height = Math.max(1, Math.round(imagem.height * fator));
+  const contexto = quadro.getContext("2d");
+  if (!contexto) throw new Error(SEM_WEBP);
+  contexto.imageSmoothingQuality = "high";
+  contexto.drawImage(imagem, 0, 0, quadro.width, quadro.height);
+  imagem.close();
+  const blob = await new Promise<Blob | null>((pronto) => quadro.toBlob(pronto, "image/webp", 0.85));
+  if (!blob || blob.type !== "image/webp") throw new Error(SEM_WEBP);
+  const nome = arquivo.name.replace(/\.[^.]*$/, "") || "foto";
+  return new File([blob], nome + ".webp", { type: "image/webp" });
+}
+
+/** O primeiro arquivo de imagem que veio no arrasto, ou null. */
+function arquivoDoArrasto(evento: React.DragEvent): File | null {
+  return Array.from(evento.dataTransfer.files).find((arquivo) => arquivo.type.startsWith("image/")) ?? null;
+}
+
+/**
  * As fotos do registro no topo do inspetor (o produto: parafusos e fixadores se reconhecem de
  * olho). A primeira aparece grande; com mais de uma, as miniaturas trocam. Clicar amplia numa
  * janela por cima, com as setas para passar.
+ *
+ * Com envio (a ficha do produto), a pessoa adiciona: sem foto nenhuma, a área inteira chama
+ * para adicionar (clicar ou arrastar a imagem); com fotos, a miniatura "+" e o arrasto sobre a
+ * foto. A foto guardada no bucket (com id) sai pela janela ampliada.
  */
-export function FotosDoRegistro({ imagens, titulo, compacta = false }: { imagens: Imagem[]; titulo: string; compacta?: boolean }) {
+export function FotosDoRegistro({ imagens, titulo, compacta = false, envio }: { imagens: Imagem[]; titulo: string; compacta?: boolean; envio?: EnvioDeFotos }) {
   const [atual, setAtual] = React.useState(0);
   const [ampliada, setAmpliada] = React.useState(false);
   const [falhas, setFalhas] = React.useState<Record<string, boolean>>({});
+  const [ocupado, setOcupado] = React.useState<"" | "enviando" | "removendo">("");
+  const [erro, setErro] = React.useState("");
+  const [sobre, setSobre] = React.useState(false);
+  const [confirmarRemocao, setConfirmarRemocao] = React.useState(false);
+  const escolha = React.useRef<HTMLInputElement>(null);
+  const quantas = React.useRef(imagens.length);
+  const podeEnviar = !!envio?.permitido;
+
+  // A foto enviada vai para o fim: depois de gravar, ela aparece grande.
+  React.useEffect(() => {
+    if (imagens.length > quantas.current) setAtual(imagens.length - 1);
+    quantas.current = imagens.length;
+  }, [imagens.length]);
+
+  async function enviar(arquivo: File | null | undefined) {
+    if (!arquivo || !envio || !podeEnviar || ocupado) return;
+    setErro("");
+    setOcupado("enviando");
+    try {
+      const recusa = await envio.enviar(arquivo);
+      if (recusa) setErro(recusa);
+    } catch (falha) {
+      setErro(falha instanceof Error ? falha.message : String(falha));
+    } finally {
+      setOcupado("");
+      if (escolha.current) escolha.current.value = "";
+    }
+  }
+
+  async function remover(id: string) {
+    if (!envio || ocupado) return;
+    setErro("");
+    setOcupado("removendo");
+    try {
+      const recusa = await envio.remover(id);
+      if (recusa) setErro(recusa);
+      else {
+        setAmpliada(false);
+        setAtual(0);
+      }
+    } catch (falha) {
+      setErro(falha instanceof Error ? falha.message : String(falha));
+    } finally {
+      setOcupado("");
+      setConfirmarRemocao(false);
+    }
+  }
+
+  // O arrasto vale na seção inteira quando a pessoa pode enviar.
+  const arrasto = podeEnviar
+    ? {
+        onDragOver: (evento: React.DragEvent) => {
+          if (!Array.from(evento.dataTransfer.types).includes("Files")) return;
+          evento.preventDefault();
+          evento.dataTransfer.dropEffect = "copy";
+          setSobre(true);
+        },
+        onDragLeave: (evento: React.DragEvent) => {
+          if (!evento.currentTarget.contains(evento.relatedTarget as Node | null)) setSobre(false);
+        },
+        onDrop: (evento: React.DragEvent) => {
+          evento.preventDefault();
+          setSobre(false);
+          const arquivo = arquivoDoArrasto(evento);
+          if (arquivo) void enviar(arquivo);
+          else setErro(FOTO_FORA_DO_FORMATO);
+        },
+      }
+    : {};
+
+  const entrada = podeEnviar ? (
+    <input
+      ref={escolha}
+      type="file"
+      accept={TIPOS_DA_FOTO.join(",")}
+      hidden
+      data-fx-escolher-foto=""
+      onChange={(evento) => void enviar(evento.target.files?.[0])}
+    />
+  ) : null;
+  const aviso = erro ? (
+    <p role="alert" className="tw:m-0 tw:px-2 tw:pb-2 tw:text-danger">
+      {erro}
+    </p>
+  ) : null;
+
   const indice = Math.min(atual, imagens.length - 1);
   const imagem = imagens[indice];
-  if (!imagem) return null;
+  if (!imagem) {
+    if (!envio) return null;
+    return (
+      <section data-fx-fotos="" aria-label="Fotos" className="tw:border-0 tw:border-b tw:border-solid tw:border-divisa tw:bg-paper tw:p-2" {...arrasto}>
+        {entrada}
+        <button
+          type="button"
+          data-fx-sem-foto=""
+          disabled={!podeEnviar || !!ocupado}
+          title={podeEnviar ? "Adicionar foto" : envio.motivo}
+          onClick={() => escolha.current?.click()}
+          className={cx(
+            "tw:flex tw:w-full tw:flex-col tw:items-center tw:justify-center tw:gap-1 tw:rounded-md tw:border tw:border-dashed tw:p-3 tw:text-center tw:outline-none tw:focus-visible:shadow-foco",
+            compacta ? "tw:h-36" : "tw:aspect-[4/3]",
+            sobre ? "tw:border-accent tw:bg-accent-soft tw:text-accent" : "tw:border-line tw:bg-header tw:text-muted",
+            podeEnviar && !ocupado ? "tw:cursor-pointer tw:hover:border-accent tw:hover:text-accent" : "tw:cursor-default",
+          )}
+        >
+          <span className="tw:mb-1 tw:flex tw:size-12 tw:items-center tw:justify-center tw:rounded-full tw:border tw:border-solid tw:border-line tw:bg-paper tw:[&>svg]:size-6">
+            <Icone nome={ocupado ? "carregando" : "foto"} className={ocupado ? "tw:animate-spin" : undefined} />
+          </span>
+          {ocupado ? (
+            <span className="tw:font-semibold">Enviando foto…</span>
+          ) : podeEnviar ? (
+            <>
+              <span className="tw:font-semibold tw:text-ink">Adicionar foto</span>
+              <span>Arraste a imagem aqui ou clique para escolher</span>
+              <span className="tw:text-cromado-rotulo">JPG, PNG ou WebP</span>
+            </>
+          ) : (
+            <>
+              <span className="tw:font-semibold">Sem foto</span>
+              {envio.motivo ? <span className="tw:text-cromado-rotulo">{envio.motivo}</span> : null}
+            </>
+          )}
+        </button>
+        {erro ? <p role="alert" className="tw:m-0 tw:pt-2 tw:text-danger">{erro}</p> : null}
+      </section>
+    );
+  }
   const passar = (passo: number) => setAtual((indice + passo + imagens.length) % imagens.length);
   const nome = imagem.titulo || titulo;
+  const miniaturas = !compacta && (imagens.length > 1 || podeEnviar);
   return (
-    <section data-fx-fotos="" aria-label="Fotos" className="tw:border-0 tw:border-b tw:border-solid tw:border-divisa tw:bg-paper">
+    <section
+      data-fx-fotos=""
+      aria-label="Fotos"
+      className={cx("tw:border-0 tw:border-b tw:border-solid tw:border-divisa tw:bg-paper", sobre && "tw:bg-accent-soft tw:shadow-[inset_0_0_0_2px_var(--color-accent)]")}
+      {...arrasto}
+    >
+      {entrada}
       <button
         type="button"
         onClick={() => setAmpliada(true)}
@@ -151,7 +337,7 @@ export function FotosDoRegistro({ imagens, titulo, compacta = false }: { imagens
           {imagens.length > 1 ? indice + 1 + "/" + imagens.length + " · " : ""}ampliar
         </span>
       </button>
-      {imagens.length > 1 && !compacta ? (
+      {miniaturas ? (
         <div role="group" aria-label="Outras fotos" className="tw:flex tw:gap-1 tw:overflow-x-auto tw:px-2 tw:pb-2">
           {imagens.map((outra, posicao) => (
             <button
@@ -168,9 +354,29 @@ export function FotosDoRegistro({ imagens, titulo, compacta = false }: { imagens
               <img src={outra.url} alt="" loading="lazy" className="tw:max-h-full tw:max-w-full tw:object-contain" />
             </button>
           ))}
+          {podeEnviar ? (
+            <button
+              type="button"
+              data-fx-adicionar-foto=""
+              aria-label="Adicionar foto"
+              title="Adicionar foto (ou arraste a imagem sobre a foto)"
+              disabled={!!ocupado}
+              onClick={() => escolha.current?.click()}
+              className="tw:flex tw:size-10 tw:shrink-0 tw:cursor-pointer tw:items-center tw:justify-center tw:rounded-sm tw:border tw:border-dashed tw:border-line tw:bg-header tw:p-0 tw:text-muted tw:outline-none tw:hover:border-accent tw:hover:text-accent tw:focus-visible:shadow-foco"
+            >
+              <Icone nome={ocupado === "enviando" ? "carregando" : "incluir"} className={ocupado === "enviando" ? "tw:animate-spin" : undefined} />
+            </button>
+          ) : null}
         </div>
       ) : null}
-      <Dialog open={ampliada} onOpenChange={setAmpliada}>
+      {aviso}
+      <Dialog
+        open={ampliada}
+        onOpenChange={(aberta) => {
+          setAmpliada(aberta);
+          setConfirmarRemocao(false);
+        }}
+      >
         <DialogBackdrop className="tw:fixed tw:inset-0 tw:z-200000 tw:bg-side/60" />
         <DialogContent
           className="tw:fixed tw:inset-8 tw:z-200001 tw:m-0 tw:flex tw:flex-col tw:overflow-hidden tw:rounded-xl tw:border tw:border-solid tw:border-line tw:bg-paper tw:p-0 tw:text-ink tw:shadow-flutuante tw:outline-none"
@@ -189,8 +395,19 @@ export function FotosDoRegistro({ imagens, titulo, compacta = false }: { imagens
                 <Botao variante="comando" onClick={() => passar(1)}>Próxima</Botao>
               </>
             ) : null}
+            {podeEnviar && imagem.id ? (
+              <Botao
+                variante="comandoPerigo"
+                icone="excluir"
+                disabled={!!ocupado}
+                onClick={() => (confirmarRemocao ? void remover(imagem.id!) : setConfirmarRemocao(true))}
+              >
+                {ocupado === "removendo" ? "Removendo…" : confirmarRemocao ? "Confirmar remoção" : "Remover foto"}
+              </Botao>
+            ) : null}
             <Botao variante="comando" icone="fechar" onClick={() => setAmpliada(false)}>Fechar</Botao>
           </div>
+          {erro ? <p role="alert" className="tw:m-0 tw:bg-danger-soft tw:px-3 tw:py-1 tw:text-danger">{erro}</p> : null}
           <div className="tw:flex tw:min-h-0 tw:flex-1 tw:items-center tw:justify-center tw:bg-paper tw:p-4">
             <img src={imagem.url} alt={nome} className="tw:max-h-full tw:max-w-full tw:object-contain" />
           </div>
