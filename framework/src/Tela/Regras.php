@@ -38,6 +38,17 @@ class Regras
     }
 
     /**
+     * SQL que roda na mesma transação, antes do DELETE do registro (os filhos que o legado apaga
+     * primeiro). Os DELETE FROM daqui não travam a exclusão no restricaoExcluir.
+     *
+     * @return list<string>
+     */
+    public function antesDeExcluir(Contexto $contexto, string $id, array $registro): array
+    {
+        return array();
+    }
+
+    /**
      * Erros por campo, depois da validação do formulário e antes de gravar (o restricaoIncluirUpdate
      * da configuracoes/<T>.php). Lista vazia = pode gravar.
      *

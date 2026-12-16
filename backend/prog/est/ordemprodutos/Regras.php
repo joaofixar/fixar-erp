@@ -8,6 +8,7 @@ use Fx\Framework\Formulario\Validacao;
 use Fx\Framework\Literal;
 use Fx\Framework\Pedido;
 use Fx\Framework\Tela\Regras as Base;
+use Fx\Prog\Est\Ordemservicos\Copias;
 use Fx\Prog\Est\Ordens\Regras as DaOrdem;
 
 /**
@@ -16,9 +17,10 @@ use Fx\Prog\Est\Ordens\Regras as DaOrdem;
  *
  * Os gatilhos da T225 rodam com mysqli_query sem conexão, que não executa; aqui rodam a totalização do item
  * e da OC, e na edição o preço sem desconto e o original seguem o digitado (T225.php:84-90), como na cotação.
+ * Os serviços do produto (D135 na T230, EST016.php:2970-3062) entram aqui, sem o veículo (T231).
  * Ficam de fora: o desconto e o IPV da inclusão (parte 4), o T189 (o legado grava T189_T225_Id, que não
- * existe), o controle de produto do pedido (C031 controleProdutoPedido), os serviços do produto (D135 na
- * T230, parte 3), a alçada da OC (aplicarAlcadaOC, ticket 25) e o reprocessamento das OCs dos pedidos.
+ * existe), o controle de produto do pedido (C031 controleProdutoPedido), a alçada da OC
+ * (aplicarAlcadaOC, ticket 25) e o reprocessamento das OCs dos pedidos.
  */
 final class Regras extends Base
 {
@@ -120,6 +122,8 @@ final class Regras extends Base
             Itens::codigoNoFornecedor($id),
             self::aliquotas($contexto, $id),
             array("CALL T225_Gravar_Totalizacao('" . $id . "')"),
+            // A cópia do D135 entra antes da totalização da OC: o T224_Gravar_Totalizacao_3 lê o T230.
+            Copias::doProduto($contexto, (string) $item['T225_T224_Id'], $id, (string) $item['T225_D009_Id']),
             Itens::refazerOrdem((string) $item['T225_T224_Id']),
         );
     }

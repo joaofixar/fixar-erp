@@ -187,6 +187,11 @@ final class RegrasDaFilha extends Regras
         return $this->regras->recusaExcluir($contexto, $id);
     }
 
+    public function antesDeExcluir(Contexto $contexto, string $id, array $registro): array
+    {
+        return $this->regras->antesDeExcluir($contexto, $id, $registro);
+    }
+
     public function erros(Contexto $contexto, Pedido $pedido): array
     {
         return $this->regras->erros($contexto, $pedido);

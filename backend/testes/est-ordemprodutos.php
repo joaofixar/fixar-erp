@@ -118,4 +118,25 @@ exigir(($resposta['geral'] ?? '') === DaOrdem::APROVADA, 'aprovada recusa a excl
 $passos = implode("\n", $banco->passos);
 exigir(str_contains($passos, 'DELETE FROM T225') && str_contains($passos, "CALL T224_Gravar_Totalizacao_3('500')"), 'exclui e totaliza: ' . json_encode($resposta) . ' ' . $passos);
 
+// Serviços do produto (EST016.php:2970-3062): D135 vira T230, e o cadastro vira processo e material.
+// Sem D001_Id (a resposta de base) não copia nada: o incluir acima não ganha INSERT INTO T230.
+[, $resposta, $banco] = pedirJson('est', 'ordens', 'filha/produtos/500/form', post: $item, envio: true, permissoes: array(171), banco: $ordem(array(
+    'fx_servico_produto' => array(array('D001_Id' => '40')),
+    'D135_D001_Id' => array(array('D135_D112_Id' => '4', 'D112_D110_Id' => '2', 'D112_Titulo' => 'REVISAO', 'D112_Descricao' => 'Revisao geral', 'D112_Tempo_Estimado' => '01:30:00', 'D112_Valor_Unitario' => '150')),
+    'D113_D112_Id' => array(array('D113_Titulo' => 'Desmontar', 'D113_Descricao' => 'Abrir')),
+    'D114_D112_Id' => array(array('D114_D037_Id' => '1', 'D114_D009_Id' => '900', 'D114_Quantidade' => '2')),
+)));
+exigir(($resposta['ok'] ?? false) === true, 'inclui o produto com servico: ' . json_encode($resposta));
+$passos = implode("\n", $banco->passos);
+foreach (array(
+    "INSERT INTO T230 (T230_T224_Id, T230_D112_Id, T230_D110_Id, T230_T225_Id, T230_Titulo, T230_Descricao, T230_Tempo_Estimado, T230_Quantidade, T230_Status, T230_Valor_Unitario, T230_Valor_Total) VALUES ('500', '4', '2', '1', 'REVISAO', 'Revisao geral', '01:30:00', '1', 'P', '150', '150')",
+    'SET @fx_t230 = LAST_INSERT_ID()',
+    "INSERT INTO T148 (T148_T230_Id, T148_Titulo, T148_Descricao) VALUES (@fx_t230, 'Desmontar', 'Abrir')",
+    "INSERT INTO T149 (T149_D037_Id, T149_D009_Id, T149_T230_Id, T149_Quantidade) VALUES ('1', '900', @fx_t230, '2')",
+) as $trecho) {
+    exigir(str_contains($passos, $trecho), 'copia do produto sem ' . $trecho . ': ' . $passos);
+}
+exigir(!str_contains($passos, 'T231'), 'sem o veiculo: ' . $passos);
+exigir(strpos($passos, 'INSERT INTO T230') < strpos($passos, "CALL T224_Gravar_Totalizacao_3('500')"), 'a totalizacao da OC ve o servico: ' . $passos);
+
 echo "ok\n";
