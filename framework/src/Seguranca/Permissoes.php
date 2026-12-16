@@ -12,8 +12,8 @@ use Fx\Framework\Banco\Conexao;
 final class Permissoes
 {
     /** O usuário que o legado trata como root (isRoot) e as C029 que ele ganha sempre. */
-    private const ROOT = 63;
-    private const DO_ROOT = array(53, 54, 84);
+    public const ROOT = 63;
+    public const DO_ROOT = array(53, 54, 84);
 
     /**
      * Sem banco, sem perfil ou com a consulta falhando, nada é liberado.
