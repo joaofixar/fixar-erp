@@ -70,15 +70,21 @@ $novoBanco = static fn (array $caixa = array()): BancoFalso => (new BancoFalso()
     ->quando('FROM fx_email_envio', array());
 $contexto = static fn (BancoFalso $banco, array $permissoes = array(14)): Contexto => new Contexto(banco: $banco, permissoes: $permissoes, empresa: 3, usuario: 236);
 
+// O PDF de verdade (Vendas\Pdf) tem teste próprio: aqui um gerador falso guarda o que recebeu.
+$pdfs = array();
+EmailDeVenda::$gerador = static function (string $chave, $banco, int $id, string $dados, string $quem) use (&$pdfs): array {
+    $pdfs[] = array($chave, $id, $dados, $quem);
+    return array('nome' => 'Orçamento ' . $id . '.pdf', 'conteudo' => '%PDF falso');
+};
 $modelo = new EmailDoOrcamento();
 $rascunho = $modelo->rascunho($contexto($novoBanco()), 174688);
 exigir(is_array($rascunho), 'rascunho do orçamento: ' . json_encode($rascunho));
 exigir($rascunho['para'] === array('ana@acme.test') && $rascunho['documento'] === 'VEN 174688' && $rascunho['assunto'] === 'Orçamento 174688 - FIXAR', 'contato do documento, código e assunto: ' . json_encode($rascunho));
-exigir(str_starts_with($rascunho['texto'], "Ana,\n\nSegue o orçamento 174688"), 'texto padrão com a saudação ao contato');
+exigir(str_starts_with($rascunho['texto'], "Ana,\n\nSegue o orçamento 174688, com o PDF em anexo."), 'texto padrão com a saudação ao contato');
 exigir(count($rascunho['itens']['linhas']) === 2 && $rascunho['itens']['linhas'][1][3] === '2,5' && $rascunho['itens']['linhas'][1][5] === 'R$ 950,50', 'itens formatados: ' . json_encode($rascunho['itens']));
 $rotulos = array_column($rascunho['resumo'], 'valor', 'rotulo');
 exigir($rotulos['Total'] === 'R$ 1.235,50' && $rotulos['Frete'] === 'R$ 35,00' && !isset($rotulos['Desconto']) && $rotulos['Condição de pagamento'] === '28/56', 'resumo sem o desconto zerado: ' . json_encode($rotulos));
-exigir(!class_exists(EmailDeVenda::PDF) ? $rascunho['avisos'] === array(EmailDeVenda::SEM_PDF) && $rascunho['anexos'] === array() : true, 'sem a classe do PDF, avisa e não anexa');
+exigir($rascunho['anexos'] === array('Orçamento 174688.pdf') && $rascunho['avisos'] === array(), 'o rascunho anuncia o PDF');
 exigir($modelo->rascunho(new Contexto(banco: $novoBanco(), empresa: 9, usuario: 236), 174688) === EmailDeVenda::NAO_ACHADO, 'documento de outra empresa não abre');
 
 // --- Layout: tudo escapado, número à direita, assinatura como a pessoa gravou.
@@ -114,7 +120,7 @@ exigir($caixa['endereco'] === 'bruno@fixar.test' && $caixa['seguranca'] === 'ssl
 exigir($mensagem['cc'] === array('compras@acme.test') && $mensagem['cco'] === array('bruno@fixar.test') && $mensagem['assunto'] === 'Seu orçamento', 'cópias e assunto da janela');
 exigir(str_contains($mensagem['html'], 'Bom dia') && str_contains($mensagem['html'], 'Bruno · Vendas') && str_contains($mensagem['texto'], 'Bom dia'), 'corpo com texto e assinatura');
 $insercao = implode("\n", array_filter($banco->passos, static fn (string $sql): bool => str_contains($sql, 'INSERT INTO fx_email_envio')));
-exigir(str_contains($insercao, "'orcamento', '174688', 'VEN 174688', 'bruno@fixar.test', 'ana@acme.test'") && str_contains($insercao, "'Bom dia', '', '1', ''"), 'histórico do aceito: ' . $insercao);
+exigir(str_contains($insercao, "'orcamento', '174688', 'VEN 174688', 'bruno@fixar.test', 'ana@acme.test'") && str_contains($insercao, "'Bom dia', 'Orçamento 174688.pdf', '1', ''"), 'histórico do aceito: ' . $insercao);
 // Recusado pelo servidor: volta o motivo e também fica no histórico.
 $banco = $novoBanco($caixaDoUsuario);
 $r = Envio::enviar($contexto($banco), $modelo, 174688, null, static fn (): ?string => 'SMTP Error: Could not authenticate.');
@@ -150,19 +156,16 @@ exigir($tela->comando('enviar', $contexto($vendedor), array('modelo' => 'orcamen
 $feito = $tela->comando('enviar', $contexto($novoBanco($caixaDoUsuario)), array('modelo' => 'orcamento', 'id' => '174688', 'para' => 'ana@acme.test', 'assunto' => '', 'texto' => 'B'));
 exigir($feito === array('ok' => false, 'erros' => array('assunto' => Envio::SEM_ASSUNTO)), 'pela tela, o erro do campo volta como na gravação: ' . json_encode($feito));
 
-// --- Com o PDF do orçamento (Fx\Dominio\Vendas\Pdf): vai em anexo, sem aviso. O falso só entra
-// enquanto a classe de verdade não existe.
-if (!class_exists(EmailDeVenda::PDF)) {
-    eval('namespace Fx\\Dominio\\Vendas; final class Pdf { public static array $pedidos = array();'
-        . ' public static function orcamento($banco, int $id, string $dados = "", string $quem = ""): array|string {'
-        . ' self::$pedidos[] = array($id, $dados, $quem); return array("nome" => "Orçamento " . $id . ".pdf", "conteudo" => "%PDF falso"); } }');
-    $enviados = array();
-    $banco = $novoBanco($caixaDoUsuario);
-    $comPdf = $modelo->rascunho($contexto($banco), 174688);
-    exigir($comPdf['anexos'] === array('Orçamento 174688.pdf') && $comPdf['avisos'] === array() && str_contains($comPdf['texto'], 'com o PDF em anexo'), 'com o PDF, o rascunho anuncia o anexo');
-    $r = Envio::enviar(new Contexto(banco: $banco, permissoes: array(14), empresa: 3, usuario: 236, dados: '/dados/fixar'), $modelo, 174688, null, $carteiro);
-    exigir($r['ok'] === true && $enviados[0][1]['anexos'] === array(array('nome' => 'Orçamento 174688.pdf', 'conteudo' => '%PDF falso', 'tipo' => 'application/pdf')), 'o PDF vai anexado: ' . json_encode($r));
-    exigir(\Fx\Dominio\Vendas\Pdf::$pedidos === array(array(174688, '/dados/fixar', 'Bruno')), 'o PDF recebe a pasta da base e quem enviou: ' . json_encode(\Fx\Dominio\Vendas\Pdf::$pedidos));
-}
+// --- O PDF: vai anexado, gerado com a pasta da base e quem enviou; se não sai, o envio para.
+$enviados = array();
+$pdfs = array();
+$banco = $novoBanco($caixaDoUsuario);
+$r = Envio::enviar(new Contexto(banco: $banco, permissoes: array(14), empresa: 3, usuario: 236, dados: '/dados/fixar'), $modelo, 174688, null, $carteiro);
+exigir($r['ok'] === true && $enviados[0][1]['anexos'] === array(array('nome' => 'Orçamento 174688.pdf', 'conteudo' => '%PDF falso', 'tipo' => 'application/pdf')), 'o PDF vai anexado: ' . json_encode($r));
+exigir($pdfs === array(array('orcamento', 174688, '/dados/fixar', 'Bruno')), 'o PDF recebe a pasta da base e quem enviou: ' . json_encode($pdfs));
+EmailDeVenda::$gerador = static fn (): string => \Fx\Dominio\Vendas\Pdf::SEM_PAGAMENTO;
+$enviados = array();
+$r = Envio::enviar($contexto($novoBanco($caixaDoUsuario)), $modelo, 174688, null, $carteiro);
+exigir($r === array('ok' => false, 'geral' => 'O PDF não saiu: ' . \Fx\Dominio\Vendas\Pdf::SEM_PAGAMENTO) && $enviados === array(), 'sem o PDF, não envia: ' . json_encode($r));
 
 echo "ok\n";

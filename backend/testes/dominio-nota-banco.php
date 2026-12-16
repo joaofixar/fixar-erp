@@ -25,6 +25,7 @@ use Fx\Dominio\Fiscal\Nfe\PortaDaSefaz;
 use Fx\Dominio\Fiscal\Nfe\ResponsavelTecnico;
 use Fx\Dominio\Fiscal\Nfe\Sefaz;
 use Fx\Dominio\Fiscal\Nfe\XmlDaNota;
+use Fx\Dominio\Vendas\Pdf;
 use Fx\Framework\Banco\Mysqli;
 
 $cru = new \mysqli('localhost', (string) (getenv('FX_BANCO_USUARIO') ?: 'root'), (string) getenv('FX_BANCO_SENHA'), (string) (getenv('FX_BANCO_NOME') ?: 'fixar'), 0, $socket);
@@ -240,6 +241,18 @@ try {
     $gravada = $banco->consultar('SELECT T007_TX_Resposta_Codigo, T007_TX_Resposta_Extra, T007_TX_Retorno_Sefaz FROM T007 WHERE T007_Id = ?', array($r['nota']))[0];
     exigir($resultado['ok'] === false && $resultado['mensagem'] === '225 - Falha no Schema XML' && (int) $gravada['T007_TX_Resposta_Codigo'] === 202
         && $gravada['T007_TX_Resposta_Extra'] === '225', 'rejeição gravada: ' . json_encode(array($resultado, $gravada)));
+
+    // O PDF do pedido no visual do FX (ADR 0063): os dados da base, o HTML e o arquivo do dompdf.
+    $dadosDoPdf = Pdf::dados($banco, 'pedido', 990002);
+    exigir(is_array($dadosDoPdf) && $dadosDoPdf['numero'] === '990002' && count($dadosDoPdf['itens']) === 1, 'dados do PDF: ' . json_encode($dadosDoPdf));
+    $htmlDoPdf = Pdf::html($dadosDoPdf + array('agora' => '16/12/2026 10:00', 'quem' => 'Teste'));
+    exigir(str_contains($htmlDoPdf, 'CLIENTE TESTE') && str_contains($htmlDoPdf, 'Produto de teste') && str_contains($htmlDoPdf, 'Nº 990002') && str_contains($htmlDoPdf, 'OC9'), 'o HTML traz cliente, item, número e OC');
+    $pdfDoPedido = Pdf::pedido($banco, 990002, '', 'Teste');
+    exigir(is_array($pdfDoPedido) && str_starts_with($pdfDoPedido['conteudo'], '%PDF') && $pdfDoPedido['nome'] === 'Pedido 990002.pdf', 'o PDF sai: ' . (is_string($pdfDoPedido) ? $pdfDoPedido : $pdfDoPedido['nome']));
+    exigir(Pdf::pedido($banco, 1) === Pdf::NAO_ACHADO, 'pedido inexistente');
+    if (getenv('FX_PDF_SAIDA')) {
+        file_put_contents((string) getenv('FX_PDF_SAIDA'), $pdfDoPedido['conteudo']);
+    }
 
     // De novo: já tem nota.
     $r = GeracaoDaNota::gerar($banco, '990002', 990002, 990002, $c031);

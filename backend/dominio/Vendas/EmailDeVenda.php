@@ -16,17 +16,21 @@ use Fx\Framework\Contexto;
  *
  * O destinatário padrão é o do legado (VEN001::montarEmail, VEN001.php:443): o contato do
  * documento (D013) e, sem ele, o e-mail do cliente. O corpo leva o resumo e os itens; o PDF no tema
- * do FX vai em anexo quando Fx\Dominio\Vendas\Pdf existir (o PDF do orçamento e do pedido); antes
- * disso o e-mail sai só com o corpo, e a janela avisa.
+ * do FX (Pdf, ADR 0063) vai em anexo. Se o PDF não sai (sem forma de pagamento, parcelas que não
+ * batem), o envio para com o motivo.
  */
 abstract class EmailDeVenda implements Modelo
 {
     public const NAO_ACHADO = 'Documento não encontrado.';
     public const FALHA = 'Não foi possível ler o documento.';
-    public const SEM_PDF = 'O PDF do documento ainda não está disponível: o e-mail sai com o resumo e os itens no corpo.';
 
-    /** A classe que gera o PDF no tema do FX: orcamento()/pedido() devolvem {nome, conteudo} ou o motivo. */
-    public const PDF = 'Fx\\Dominio\\Vendas\\Pdf';
+    /**
+     * Quem gera o PDF: (chave, banco, id, pasta da base, quem) → {nome, conteudo} ou o motivo. Null é
+     * o Pdf no tema do FX (Pdf::orcamento/pedido); os testes trocam.
+     *
+     * @var (\Closure(string, \Fx\Framework\Banco\Conexao, int, string, string): (array{nome: string, conteudo: string}|string))|null
+     */
+    public static ?\Closure $gerador = null;
 
     abstract protected function tabela(): string;
 
@@ -100,7 +104,6 @@ abstract class EmailDeVenda implements Modelo
                 $resumo[] = array('rotulo' => $rotulo, 'valor' => $valor);
             }
         }
-        $temPdf = class_exists(self::PDF);
         return array(
             'documento' => $this->codigo() . ' ' . $id,
             'titulo' => $titulo,
@@ -110,15 +113,15 @@ abstract class EmailDeVenda implements Modelo
             'cc' => array(),
             'assunto' => $titulo . ($empresa !== '' ? ' - ' . $empresa : ''),
             'texto' => $saudacao . ",\n\nSegue o " . mb_strtolower($this->nome(), 'UTF-8') . ' ' . $id
-                . ($temPdf ? ', com o PDF em anexo.' : '.') . "\n\nQualquer dúvida, estou à disposição.",
+                . ', com o PDF em anexo.' . "\n\nQualquer dúvida, estou à disposição.",
             'resumo' => $resumo,
             'itens' => array(
                 'colunas' => array('Código', 'Descrição', 'Un.', 'Qtd.', 'Unitário', 'Total'),
                 'numericas' => array(3, 4, 5),
                 'linhas' => $itens,
             ),
-            'anexos' => $temPdf ? array($this->nome() . ' ' . $id . '.pdf') : array(),
-            'avisos' => $temPdf ? array() : array(self::SEM_PDF),
+            'anexos' => array($this->nome() . ' ' . $id . '.pdf'),
+            'avisos' => array(),
         );
     }
 
@@ -129,23 +132,20 @@ abstract class EmailDeVenda implements Modelo
 
     public function anexos(Contexto $contexto, int $id): array|string
     {
-        if (!class_exists(self::PDF) || $contexto->banco === null) {
-            return array();
+        if ($contexto->banco === null) {
+            return self::FALHA;
         }
-        $metodo = array(self::PDF, $this->chave());
-        if (!is_callable($metodo)) {
-            return array();
-        }
-        // Pdf::orcamento/pedido($banco, $id, $pastaDados, $quem): a pasta da base (a logo) e quem gerou (o rodapé).
+        // A pasta da base (a logo) e quem gerou (o rodapé do PDF).
         $quem = $contexto->banco->consultar('SELECT C007_Primeiro_Nome FROM C007 WHERE C007_Id = ?', array($contexto->usuario));
-        $pdf = call_user_func($metodo, $contexto->banco, $id, $contexto->dados, is_array($quem) ? trim((string) ($quem[0]['C007_Primeiro_Nome'] ?? '')) : '');
+        $nome = is_array($quem) ? trim((string) ($quem[0]['C007_Primeiro_Nome'] ?? '')) : '';
+        $gerador = self::$gerador ?? static fn (string $chave, $banco, int $id, string $dados, string $quem): array|string => $chave === 'pedido'
+            ? Pdf::pedido($banco, $id, $dados, $quem)
+            : Pdf::orcamento($banco, $id, $dados, $quem);
+        $pdf = $gerador($this->chave(), $contexto->banco, $id, $contexto->dados, $nome);
         if (is_string($pdf)) {
-            return $pdf;
+            return 'O PDF não saiu: ' . $pdf;
         }
-        if (!is_array($pdf) || !isset($pdf['nome'], $pdf['conteudo'])) {
-            return array();
-        }
-        return array(array('nome' => (string) $pdf['nome'], 'conteudo' => (string) $pdf['conteudo'], 'tipo' => 'application/pdf'));
+        return array(array('nome' => $pdf['nome'], 'conteudo' => $pdf['conteudo'], 'tipo' => 'application/pdf'));
     }
 
     public function enviado(Contexto $contexto, int $id): void

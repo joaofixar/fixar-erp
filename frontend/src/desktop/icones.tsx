@@ -7,7 +7,7 @@
 // comandos do modelo F (ADR 0052), que mostra ícone e nome, como num sistema de mesa.
 //
 // Os desenhos são do lucide-react. O empacotador leva só os que esta tabela cita.
-import { ArrowDown, ArrowDownToLine, ArrowUp, Ban, Calendar, Check, ChevronDown, CircleAlert, CircleCheck, Copy, Download, Eye, EyeOff, FileText, Filter, ImagePlus, Info, LoaderCircle, Mail, Maximize2, Pencil, Play, Plus, Printer, RotateCw, Save, Search, Trash2, TriangleAlert, Undo2, X, Columns3, Bookmark, type LucideIcon } from "lucide-react";
+import { ArrowDown, ArrowDownToLine, ArrowUp, Ban, Calendar, Check, ChevronDown, CircleAlert, CircleCheck, Copy, Download, Eye, EyeOff, FileText, Filter, ImagePlus, Info, LoaderCircle, Mail, Maximize2, MessageCircle, Pencil, Play, Plus, Printer, RotateCw, Save, Search, Trash2, TriangleAlert, Undo2, X, Columns3, Bookmark, type LucideIcon } from "lucide-react";
 import { cx } from "./classes";
 
 export const ICONES = {
@@ -34,6 +34,8 @@ export const ICONES = {
   visoes: Bookmark,
   exportar: Download,
   imprimir: Printer,
+  whatsapp: MessageCircle,
+  email: Mail,
   gravar: Save,
   copiar: Copy,
   excluir: Trash2,
@@ -43,7 +45,6 @@ export const ICONES = {
   executar: Play,
   colunas: Columns3,
   foto: ImagePlus,
-  email: Mail,
 } as const satisfies Record<string, LucideIcon>;
 
 export type NomeDoIcone = keyof typeof ICONES;

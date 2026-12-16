@@ -36,10 +36,10 @@ pelo sistema, no tema do FX (16/12/2026).
   do orçamento e do pedido mostra os envios.
 - A tela `etc/email` (sem menu) serve a janela comum `JanelaDeEmail`
   (`frontend/src/desktop/livres/etc/email.tsx`): rascunho, prévia e enviar. Confere a C029 do
-  modelo e, para o vendedor de fato, a carteira. O orçamento e o pedido abrem a janela pelo botão
-  "Enviar por e-mail" (Alt+Shift+E).
-- O PDF do orçamento e do pedido vem de `Vendas\Pdf` (outro PR). Enquanto ele não existe, o e-mail
-  sai com o resumo e os itens no corpo, e a janela avisa.
+  modelo e, para o vendedor de fato, a carteira. O orçamento e o pedido abrem a janela pelo menu Imprimir.
+- O PDF do orçamento e do pedido vem de `Vendas\Pdf` (ADR 0063) e vai em anexo; se ele não sai
+  (sem forma de pagamento, parcelas que não batem), o envio para com o motivo. A janela abre pelo
+  item "Enviar por e-mail" do menu Imprimir do documento (Alt+Shift+E).
 
 ## Consequências
 

@@ -36,8 +36,8 @@ export function email({ semCaixa = false }: { semCaixa?: boolean } = {}): Fonte 
     cc: "",
     assunto: "Orçamento 174688 - FIXAR",
     texto: TEXTO,
-    anexos: [] as string[],
-    avisos: ["O PDF do documento ainda não está disponível: o e-mail sai com o resumo e os itens no corpo."],
+    anexos: ["Orçamento 174688.pdf"],
+    avisos: [] as string[],
     remetente: semCaixa ? null : { endereco: "bruno@fixarindustrial.com.br", nome: "Bruno" },
     semCaixa: semCaixa ? "Sua caixa de e-mail não está configurada. Configure em Meu usuário para enviar." : "",
     historico: [

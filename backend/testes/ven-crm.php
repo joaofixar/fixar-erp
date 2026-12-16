@@ -50,7 +50,7 @@ exigir(($lista['contagem'] ?? null) === array('filtro' => 'T003_Flag_Status_Orca
 )), 'a contagem por status: ' . json_encode($lista['contagem'] ?? null));
 $pedidosDaLista = array_values(array_filter($lista['colunas'], static fn (array $coluna): bool => $coluna['rotulo'] === 'Pedidos'))[0] ?? array();
 exigir(($pedidosDaLista['abreAba'] ?? '') === 'pedidos', 'o numero do pedido abre o pedido: ' . json_encode($pedidosDaLista));
-exigir(array_column($lista['abas'] ?? array(), 'rotulo', 'id') === array('' => 'Orçamentos', 'pedidos' => 'Pedidos'), 'a tela tem a aba Pedidos');
+exigir(($lista['abas'] ?? array()) === array(), 'os pedidos sairam da aba e tem opcao propria (ven/pedidos)');
 exigir($lista['linhas'][0]['chave'] === '40' && $lista['linhas'][0]['celulas'][1] === '04/12/2026' && $lista['linhas'][0]['celulas'][4] === '1.500,50', 'a linha vem pronta: ' . json_encode($lista['linhas'][0]));
 exigir($lista['linhas'][0]['celulas'][6] === 'Negado - sem margem', 'o status sai do campoStatus (grid_func-callback.php:49-72)');
 exigir($lista['linhas'][0]['celulas'][7] === '9 - Pendente - 1500.50' && $lista['linhas'][0]['celulas'][9] === 'JOAO 119999' && $lista['linhas'][0]['celulas'][11] === 'CARLA', 'pedidos, contato e supervisor saem da grade do ven001');
@@ -77,8 +77,9 @@ $banco = (new BancoFalso())
         'T005_Id' => '9', 'T005_Data_Emissao' => '2026-12-03', 'D024_Nome_Fantasia' => 'ACME',
         'Total' => '80,00', 'TotalRT' => '0,00', 'Estoque' => 'PE', 'NF' => '100', 'T005_Nome_Status' => 'Pendente', 'Vendedor' => 'BRUNO',
     )));
-[$status, $lista] = pedirJson('ven', 'crm', 'lista/pedidos', 'pagina=1', permissoes: array(14), banco: $banco);
-exigir($status === 200 && $lista['edicao'] === 'livre' && $lista['linhas'][0]['celulas'][7] === 'Pendente', 'a aba pedidos usa o nome gravado na T005');
+[$status, $lista] = pedirJson('ven', 'pedidos', '', 'pagina=1', permissoes: array(14), banco: $banco);
+exigir($status === 200 && $lista['edicao'] === 'livre' && $lista['linhas'][0]['celulas'][7] === 'Pendente', 'a lista de pedidos usa o nome gravado na T005: ' . json_encode($lista));
+exigir(($lista['inclui'] ?? null) !== true, 'pedido nasce do orcamento: sem Incluir');
 exigir($lista['linhas'][0]['celulas'][5] === 'PE' && $lista['linhas'][0]['celulas'][6] === '100', 'estoque e nota saem da grade do ven002 (grid.php:99 e 107)');
 $sql = $banco->ultima('LIMIT');
 exigir(str_contains($sql, 'T005_C004_Id = 3') && str_contains($sql, 'T005_T005_Id_Agrupado <= 0'), 'o pedido agrupado fica de fora (ven002/grid.php:136)');
@@ -1310,7 +1311,7 @@ $banco = $doVendedor();
 pedirJson('ven', 'crm', '', 'pagina=1', permissoes: array(14), banco: $banco, usuario: 7);
 exigir(str_contains($banco->ultima('FROM T003'), 'T003_D024_Id IN (SELECT D024_Id FROM D024 WHERE D024_C007_Vendedor_Interno = 7)'), 'a lista de orcamentos do vendedor e da carteira: ' . $banco->ultima('FROM T003'));
 $banco = $doVendedor();
-pedirJson('ven', 'crm', 'lista/pedidos', 'pagina=1', permissoes: array(14), banco: $banco, usuario: 7);
+pedirJson('ven', 'pedidos', '', 'pagina=1', permissoes: array(14), banco: $banco, usuario: 7);
 exigir(str_contains($banco->ultima('FROM T005'), 'T005_D024_Id IN (SELECT D024_Id FROM D024 WHERE D024_C007_Vendedor_Interno = 7)'), 'a lista de pedidos do vendedor e da carteira: ' . $banco->ultima('FROM T005'));
 $banco = (new BancoFalso())->quando('FROM C007', array(array('C007_Flag_Vendedor' => 'S')));
 pedirJson('ven', 'crm', '', 'pagina=1', permissoes: array(14), banco: $banco, usuario: 7);
