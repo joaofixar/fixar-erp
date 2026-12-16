@@ -39,6 +39,8 @@ import { centrosDeCusto, clientes, conteiner, fora, itens, usuarios } from "./ex
 import { produtos } from "./exemplo-produto";
 import { acessos } from "./exemplo-acessos";
 import { auditoria } from "./exemplo-auditoria";
+import { email } from "./exemplo-email";
+import { JanelaDeEmail } from "../src/desktop/livres/etc/email";
 import { marcas } from "./exemplo-celula";
 import { condicoes } from "./exemplo-condicoes";
 import { analiseDeOrcamento } from "./exemplo-analise";
@@ -835,6 +837,7 @@ function Mostruario() {
 // data-tela no nó de montagem, que é como a prova põe a tela dentro do desktop do Hardness.
 function TelaInteira({ qual }: { qual: string }) {
   const fonte = React.useMemo(() => {
+    if (qual === "email" || qual === "email-sem-caixa") return email({ semCaixa: qual === "email-sem-caixa" });
     if (qual === "consulta") return itens();
     if (qual === "edicao") return itens({ podeIncluir: true });
     if (qual === "fora") return fora();
@@ -858,6 +861,14 @@ function TelaInteira({ qual }: { qual: string }) {
     return (
       <div className={no?.hasAttribute("data-tela") ? "tw:h-full" : "tw:h-screen"}>
         <TelaLivre rota={rota} fonte={fonte} />
+      </div>
+    );
+  }
+  // A janela Enviar por e-mail, com o orçamento de exemplo. ?tela=email ou email-sem-caixa.
+  if (qual === "email" || qual === "email-sem-caixa") {
+    return (
+      <div data-fx-react="" className="tw:relative tw:h-screen">
+        <JanelaDeEmail fonte={fonte} modelo="orcamento" id="174688" aoFechar={() => {}} />
       </div>
     );
   }

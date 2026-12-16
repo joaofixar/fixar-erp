@@ -2,6 +2,7 @@
 
 namespace Fx\Prog\Ven\Crm;
 
+use Fx\Dominio\Email\Historico as Envios;
 use Fx\Dominio\Usuario\Avatar;
 use Fx\Framework\Contexto;
 
@@ -73,6 +74,26 @@ final class Historico
             $saida[] = $decisao;
         }
         return $saida;
+    }
+
+    /**
+     * Os e-mails do documento (o módulo de e-mail, docs/adr/0062) entram na linha do tempo, na
+     * ordem da data. Sem a tabela ainda, a linha do tempo fica como estava.
+     *
+     * @param list<array{quando: string, quem: string, texto: string, usuario: int}> $eventos
+     * @return list<array{quando: string, quem: string, texto: string, usuario: int}>
+     */
+    public static function comEmails($banco, int $empresa, string $modelo, string $id, array $eventos): array
+    {
+        $envios = ctype_digit($id) ? Envios::doDocumento($banco, $empresa, $modelo, (int) $id) : false;
+        if ($envios === false || $envios === array()) {
+            return $eventos;
+        }
+        foreach ($envios as $envio) {
+            $eventos[] = array('quando' => $envio['quando'], 'quem' => $envio['quem'], 'texto' => Envios::frase($envio), 'usuario' => $envio['usuario']);
+        }
+        usort($eventos, static fn (array $a, array $b): int => strcmp($b['quando'], $a['quando']));
+        return $eventos;
     }
 
     /** @return list<array{quando: string, quem: string, texto: string, usuario: int}>|null */
