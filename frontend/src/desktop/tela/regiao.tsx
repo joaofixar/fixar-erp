@@ -273,29 +273,30 @@ export function FotosDoRegistro({ imagens, titulo, compacta = false, envio }: { 
           title={podeEnviar ? "Adicionar foto" : envio.motivo}
           onClick={() => escolha.current?.click()}
           className={cx(
-            "tw:flex tw:w-full tw:flex-col tw:items-center tw:justify-center tw:gap-1 tw:rounded-md tw:border tw:border-dashed tw:p-3 tw:text-center tw:outline-none tw:focus-visible:shadow-foco",
-            compacta ? "tw:h-36" : "tw:aspect-[4/3]",
+            // Sem foto, uma faixa baixa: os quadros (estoque, custos, preço) ficam à vista.
+            "tw:flex tw:h-16 tw:w-full tw:items-center tw:gap-3 tw:rounded-md tw:border tw:border-dashed tw:px-3 tw:text-left tw:outline-none tw:focus-visible:shadow-foco",
             sobre ? "tw:border-accent tw:bg-accent-soft tw:text-accent" : "tw:border-line tw:bg-header tw:text-muted",
             podeEnviar && !ocupado ? "tw:cursor-pointer tw:hover:border-accent tw:hover:text-accent" : "tw:cursor-default",
           )}
         >
-          <span className="tw:mb-1 tw:flex tw:size-12 tw:items-center tw:justify-center tw:rounded-full tw:border tw:border-solid tw:border-line tw:bg-paper tw:[&>svg]:size-6">
+          <span className="tw:flex tw:size-9 tw:shrink-0 tw:items-center tw:justify-center tw:rounded-full tw:border tw:border-solid tw:border-line tw:bg-paper tw:[&>svg]:size-5">
             <Icone nome={ocupado ? "carregando" : "foto"} className={ocupado ? "tw:animate-spin" : undefined} />
           </span>
-          {ocupado ? (
-            <span className="tw:font-semibold">Enviando foto…</span>
-          ) : podeEnviar ? (
-            <>
-              <span className="tw:font-semibold tw:text-ink">Adicionar foto</span>
-              <span>Arraste a imagem aqui ou clique para escolher</span>
-              <span className="tw:text-cromado-rotulo">JPG, PNG ou WebP</span>
-            </>
-          ) : (
-            <>
-              <span className="tw:font-semibold">Sem foto</span>
-              {envio.motivo ? <span className="tw:text-cromado-rotulo">{envio.motivo}</span> : null}
-            </>
-          )}
+          <span className="tw:flex tw:min-w-0 tw:flex-col">
+            {ocupado ? (
+              <span className="tw:font-semibold">Enviando foto…</span>
+            ) : podeEnviar ? (
+              <>
+                <span className="tw:font-semibold tw:text-ink">Adicionar foto</span>
+                <span className="tw:text-cromado-rotulo">Arraste ou clique · JPG, PNG ou WebP</span>
+              </>
+            ) : (
+              <>
+                <span className="tw:font-semibold">Sem foto</span>
+                {envio.motivo ? <span className="tw:truncate tw:text-cromado-rotulo">{envio.motivo}</span> : null}
+              </>
+            )}
+          </span>
         </button>
         {erro ? <p role="alert" className="tw:m-0 tw:pt-2 tw:text-danger">{erro}</p> : null}
       </section>

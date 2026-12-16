@@ -28,7 +28,7 @@ import {
   TabelaDoPainel,
   fotoEmWebp,
   useRegiao
-} from "./telas-chunk-AZB346H2.js";
+} from "./telas-chunk-V3YF5XKJ.js";
 import {
   Abas,
   GrupoDeAbas,
@@ -17144,20 +17144,20 @@ var TELAS_LIVRES = {
   "/fx/cad/usuario/": () => import("./telas-usuario-MEM3X5ZO.js")
 };
 var JANELAS_LIVRES = {
-  "/fx/ven/crm/": () => import("./telas-crm-5MJKGWD6.js"),
+  "/fx/ven/crm/": () => import("./telas-crm-XPSFXGC2.js"),
   "/fx/ven/condicoes/": () => import("./telas-condicoes-MPIXXHV6.js"),
   // As análises abrem o documento na janela do C.R.M., só para leitura (o servidor tira os botões).
-  "/fx/ven/analiseorcamento/": () => import("./telas-crm-5MJKGWD6.js").then((m) => ({
+  "/fx/ven/analiseorcamento/": () => import("./telas-crm-XPSFXGC2.js").then((m) => ({
     default: m.JanelaDaAnaliseDeOrcamento
   })),
-  "/fx/ven/analisepedido/": () => import("./telas-crm-5MJKGWD6.js").then((m) => ({ default: m.JanelaDaAnaliseDePedido })),
+  "/fx/ven/analisepedido/": () => import("./telas-crm-XPSFXGC2.js").then((m) => ({ default: m.JanelaDaAnaliseDePedido })),
   // O título a receber; o pedido de origem abre dentro dela na janela do C.R.M., só para leitura.
-  "/fx/fin/receber/": () => import("./telas-receber-LBYTF2IB.js"),
-  "/fx/fin/pagar/": () => import("./telas-receber-LBYTF2IB.js"),
+  "/fx/fin/receber/": () => import("./telas-receber-KOUSAIUE.js"),
+  "/fx/fin/pagar/": () => import("./telas-receber-KOUSAIUE.js"),
   // A conta do Caixa e Bancos: saldo, resumo do período e o extrato.
   "/fx/fin/caixa/": () => import("./telas-caixa-P3QNLHX2.js"),
   // A análise de crédito (fin/analisecredito) também é uma fila de pedidos.
-  "/fx/fin/analisecredito/": () => import("./telas-crm-5MJKGWD6.js").then((m) => ({ default: m.JanelaDaAnaliseDePedido })),
+  "/fx/fin/analisecredito/": () => import("./telas-crm-XPSFXGC2.js").then((m) => ({ default: m.JanelaDaAnaliseDePedido })),
   // O limite de crédito do cliente (a aba Clientes da Análise de Crédito do legado).
   "/fx/fin/limites/": () => import("./telas-limites-U54IT57U.js")
 };

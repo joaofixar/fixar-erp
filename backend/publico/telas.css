@@ -372,10 +372,6 @@
     width: calc(var(--tw-spacing) * 10);
     height: calc(var(--tw-spacing) * 10);
   }
-  .tw\:size-12 {
-    width: calc(var(--tw-spacing) * 12);
-    height: calc(var(--tw-spacing) * 12);
-  }
   .tw\:size-14 {
     width: calc(var(--tw-spacing) * 14);
     height: calc(var(--tw-spacing) * 14);
@@ -415,6 +411,9 @@
   }
   .tw\:h-7 {
     height: calc(var(--tw-spacing) * 7);
+  }
+  .tw\:h-16 {
+    height: calc(var(--tw-spacing) * 16);
   }
   .tw\:h-36 {
     height: calc(var(--tw-spacing) * 36);
@@ -1480,9 +1479,9 @@
     white-space: nowrap;
     border-width: 0;
   }
-  .tw\:\[\&\>svg\]\:size-6 > svg {
-    width: calc(var(--tw-spacing) * 6);
-    height: calc(var(--tw-spacing) * 6);
+  .tw\:\[\&\>svg\]\:size-5 > svg {
+    width: calc(var(--tw-spacing) * 5);
+    height: calc(var(--tw-spacing) * 5);
   }
 }
 :root[data-fx-tema="escuro"] {

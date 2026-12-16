@@ -6,7 +6,7 @@ import {
 import {
   SecaoDoInspetor,
   useRegiao
-} from "./telas-chunk-AZB346H2.js";
+} from "./telas-chunk-V3YF5XKJ.js";
 import {
   Abas,
   GrupoDeAbas,

@@ -151,7 +151,7 @@ test("sem foto, o inspetor mostra a área de adicionar; a foto enviada aparece e
   const inspetor = pagina.locator('[data-fx-regiao="inspetor"]');
   const area = inspetor.locator("[data-fx-sem-foto]");
   await area.waitFor();
-  assert.match(await area.innerText(), /Adicionar foto\s+Arraste a imagem aqui ou clique para escolher/);
+  assert.match(await area.innerText(), /Adicionar foto\s+Arraste ou clique/);
   // Os comandos das fotos não aparecem na barra.
   assert.equal(await pagina.getByRole("toolbar", { name: "Ações" }).getByRole("button", { name: /foto/i }).count(), 0);
   const [escolha] = await Promise.all([pagina.waitForEvent("filechooser"), area.click()]);
