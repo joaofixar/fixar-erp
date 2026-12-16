@@ -21,13 +21,13 @@ function exigir($ok, $mensagem)
 }
 
 $fonte = array(
-    array('grupo' => 'Cadastros', 'nome' => 'Clientes', 'codigo' => 'CLI', 'c029' => 1, 'tela' => 'cad/clientes'),
-    array('grupo' => 'Vendas', 'nome' => 'Orçamentos e pedidos', 'codigo' => 'VEN', 'sinonimos' => array('VEN001'), 'codigosDasAbas' => array('PED' => 'pedidos'), 'c029' => 14, 'tela' => 'ven/crm', 'cheia' => true),
+    array('grupo' => 'Cadastros', 'nome' => 'Clientes', 'codigo' => 'CLI', 'c029' => 1, 'doVendedor' => true, 'tela' => 'cad/clientes'),
+    array('grupo' => 'Vendas', 'nome' => 'Orçamentos e pedidos', 'codigo' => 'VEN', 'sinonimos' => array('VEN001'), 'codigosDasAbas' => array('PED' => 'pedidos'), 'c029' => 14, 'doVendedor' => true, 'tela' => 'ven/crm', 'cheia' => true),
     array('grupo' => 'Financeiro', 'nome' => 'Contas a Receber (nova)', 'codigo' => 'REC', 'sinonimos' => array('FIN001'), 'c029' => 35, 'tela' => 'fin/receber', 'cheia' => true),
     array('grupo' => 'Financeiro', 'nome' => 'Contas a Receber', 'codigo' => 'RCL', 'c029' => 35, 'legado' => "abrirJanela(event, 'fin001', '', menuId('fin001'), 'x');"),
     array('grupo' => 'Vendas', 'nome' => 'Notas Fiscais', 'codigo' => 'NFS', 'c029' => 16, 'legado' => "abrirJanela(event, 'ven003', '', menuId('ven003'), 'x');"),
     array('grupo' => 'Cadastros', 'nome' => '&nbsp;&nbsp;> Certificados', 'codigo' => 'CER', 'c029' => 7, 'tela' => 'cad/cad007'),
-    array('grupo' => 'Cadastros', 'nome' => 'Produtos', 'codigo' => 'PRO', 'c029' => 5, 'foraDoVendedor' => true, 'tela' => 'cad/produtos'),
+    array('grupo' => 'Cadastros', 'nome' => 'Produtos', 'codigo' => 'PRO', 'c029' => 5, 'tela' => 'cad/produtos'),
 );
 
 // O registro "existe" quando o número está nesta lista (o que a grade da tela mostraria).
@@ -86,6 +86,10 @@ $r = Ir::resolver($vendedor, 'PRO', $achar);
 exigir($r['status'] === 404, 'o vendedor de fato não abre Produtos pelo código');
 $r = Ir::resolver($vendedor, 'FIN001', $achar);
 exigir($r['status'] === 404, 'nem pelo sinônimo');
+$r = Ir::resolver($vendedor, 'VEN 174688', $achar);
+exigir($r['status'] === 200, 'o vendedor de fato abre o orçamento pelo código');
+$com35 = fxEntradasDoPerfil($fonte, array('permissoes' => array(1 => true, 14 => true, 16 => true, 35 => true), 'usuario' => 236, 'vendedor' => 'V'));
+exigir(array_column($com35, 'codigo') === array('CLI', 'VEN'), 'mesmo com outras C029, o vendedor de fato só vê Clientes e Orçamentos: ' . json_encode(array_column($com35, 'codigo')));
 
 // O texto que não é código: candidatos pelo começo do código e pelo nome, sem acento.
 $r = Ir::resolver($vistas, 'orcamentos', $achar);

@@ -6,7 +6,9 @@
 // grupo, nome: onde a entrada aparece.
 // c029: a permissão que a libera; uma lista libera com qualquer uma. Sem c029, aparece sempre.
 // alcada / usuario: só para quem tem essa alçada, ou só para esse usuário.
-// foraDoVendedor: some para o vendedor de fato (C007_Flag_Vendedor 'V'), que tem a permissão por outro motivo.
+// doVendedor: o vendedor de fato (C007_Flag_Vendedor 'V') só vê estas entradas, e só abre a tela delas
+// (Jhon, 16/12: Cadastros > Clientes e Vendas > Orçamentos e pedidos). Vale no menu, na árvore, no Ir para
+// e na rota /fx/{modulo}/{tela}/ (fxTelaDoVendedor, em publico/menu.php).
 // atalho: a tecla (F2, F3).
 // codigo: o código de transação da tela (ADR 0048), três letras, único. É o que se digita no Ir para
 // (F6): "VEN" abre a lista, "VEN 174688" abre o registro. A ação do legado aceita também o menuId dele
@@ -16,12 +18,12 @@
 // legado: a ação do Hardness, como estava. Migrar a tela é trocar legado por tela.
 
 return array(
-    array('grupo' => 'Cadastros', 'nome' => 'Clientes', 'codigo' => 'CLI', 'c029' => 1, 'atalho' => 'F2', 'tela' => 'cad/clientes'),
+    array('grupo' => 'Cadastros', 'nome' => 'Clientes', 'codigo' => 'CLI', 'c029' => 1, 'doVendedor' => true, 'atalho' => 'F2', 'tela' => 'cad/clientes'),
     array('grupo' => 'Cadastros', 'nome' => 'Fornecedores', 'codigo' => 'FOR', 'c029' => 1, 'tela' => 'cad/fornecedores'),
     array('grupo' => 'Cadastros', 'nome' => 'Transportadoras', 'codigo' => 'TRA', 'c029' => 2, 'tela' => 'cad/transportadoras'),
     array('grupo' => 'Cadastros', 'nome' => 'Representantes', 'codigo' => 'REP', 'c029' => 3, 'tela' => 'cad/representantes'),
     array('grupo' => 'Cadastros', 'nome' => 'Agenda de Contatos', 'codigo' => 'AGE', 'c029' => 4, 'tela' => 'cad/agenda'),
-    array('grupo' => 'Cadastros', 'nome' => 'Produtos', 'codigo' => 'PRO', 'c029' => 5, 'foraDoVendedor' => true, 'atalho' => 'F3', 'tela' => 'cad/produtos'),
+    array('grupo' => 'Cadastros', 'nome' => 'Produtos', 'codigo' => 'PRO', 'c029' => 5, 'atalho' => 'F3', 'tela' => 'cad/produtos'),
     array('grupo' => 'Cadastros', 'nome' => 'Bancos/Caixas', 'codigo' => 'BAN', 'c029' => 8, 'tela' => 'cad/bancos'),
     array('grupo' => 'Cadastros', 'nome' => 'Centro de Custos', 'codigo' => 'CCU', 'c029' => 9, 'tela' => 'cad/cad015'),
     array('grupo' => 'Cadastros', 'nome' => 'Funcionários', 'codigo' => 'FUN', 'c029' => 10, 'tela' => 'cad/funcionarios'),
@@ -29,7 +31,7 @@ return array(
     array('grupo' => 'Cadastros', 'nome' => 'Cliente - Grupos', 'codigo' => 'GCL', 'c029' => 240, 'tela' => 'cad/grupos'),
     array('grupo' => 'Cadastros', 'nome' => '&nbsp;&nbsp;> Certificados', 'codigo' => 'CER', 'c029' => 7, 'tela' => 'cad/cad007'),
     array('grupo' => 'Vendas', 'nome' => 'C.R.M.', 'codigo' => 'CRM', 'c029' => 104, 'legado' => 'abrirJanela(event, \'crm001\', \'\', menuId(\'crm001\'), \'C.R.M\', \'.: C.R.M :.\', \'/crm/crm001/content/crm001ContentPrincipal/\', \'\', \'full\', false, \'topleft\', false);'),
-    array('grupo' => 'Vendas', 'nome' => 'Orçamentos e pedidos', 'codigo' => 'VEN', 'sinonimos' => array('VEN001', 'VEN002'), 'codigosDasAbas' => array('PED' => 'pedidos'), 'c029' => 14, 'tela' => 'ven/crm', 'cheia' => true),
+    array('grupo' => 'Vendas', 'nome' => 'Orçamentos e pedidos', 'codigo' => 'VEN', 'sinonimos' => array('VEN001', 'VEN002'), 'codigosDasAbas' => array('PED' => 'pedidos'), 'c029' => 14, 'doVendedor' => true, 'tela' => 'ven/crm', 'cheia' => true),
     array('grupo' => 'Vendas', 'nome' => 'Emails', 'codigo' => 'EML', 'c029' => 13, 'legado' => 'abrirJanela(event, \'etc006\', \'\', menuId(\'etc006\'), \'Emails\', \'Emails Recebidos/Enviados\', \'/etc/etc006/content/etc006ContentLeitura/\', \'\', \'full\', false, \'topleft\', false);'),
     array('grupo' => 'Vendas', 'nome' => 'Notas Fiscais', 'codigo' => 'NFS', 'c029' => 16, 'legado' => 'abrirJanela(event, \'ven003\', \'\', menuId(\'ven003\'), \'Notas Fiscais\', \'.:Notas Fiscais:.\', \'/ven/ven003/content/ven003ContentPrincipal/\', \'\', \'full\', false, \'topleft\', false);'),
     array('grupo' => 'Vendas', 'nome' => 'Emitir Notas Fiscais (Loja)', 'codigo' => 'NFL', 'c029' => 17, 'legado' => 'abrirJanela(event, \'ven012\', \'\', menuId(\'ven012\'), \'Gerar Notas Fiscais\', \'.:Gerar Notas Fiscais:.\', \'/ven/ven012/content/ven012ContentPrincipal/\', \'\', \'full\', false, \'topleft\', false);'),
@@ -105,7 +107,7 @@ return array(
     array('grupo' => 'Configuração', 'nome' => 'Empresas', 'codigo' => 'EMP', 'c029' => 57, 'legado' => 'abrirJanela(event, divIdRootAberto(), \'\', menuId(\'cad031\'), \'Empresas\', \'.: Empresas :.\', \'/cad/cad031/content/cad031ContentEmpresas/\', \'\', [950,550], false, false, \'center\');'),
     array('grupo' => 'Configuração', 'nome' => 'Produtos', 'codigo' => 'CPR', 'c029' => 63, 'tela' => 'cad/produtosconfig'),
     array('grupo' => 'Configuração', 'nome' => 'Comercial', 'codigo' => 'CCM', 'c029' => array(71, 92, 194, 197, 204), 'legado' => 'abrirJanela(event, divIdRootAberto(), \'\', menuId(\'cad046\'), \'Comercial\', \'.: Comercial :.\', \'/crm/crm001/content/crm001ContentConfiguracoesComerciais/\', \'\', [950,550], false, false, \'center\');'),
-    array('grupo' => 'Configuração', 'nome' => 'Condições de pagamento', 'codigo' => 'CPG', 'c029' => 14, 'foraDoVendedor' => true, 'tela' => 'ven/condicoes'),
+    array('grupo' => 'Configuração', 'nome' => 'Condições de pagamento', 'codigo' => 'CPG', 'c029' => 14, 'tela' => 'ven/condicoes'),
     array('grupo' => 'Configuração', 'nome' => 'Financeiro', 'codigo' => 'CFI', 'c029' => 62, 'tela' => 'cad/financeiroconfig'),
     array('grupo' => 'Configuração', 'nome' => 'P.C.P.', 'codigo' => 'CPC', 'c029' => 120, 'legado' => 'abrirJanela(event, divIdRootAberto(), \'\', menuId(\'cad053\'), \'P.C.P.\', \'.: P.C.P. :.\', \'/cad/cad053/content/cad053ContentEngenharia/\', \'\', [950,550], false, false, \'center\');'),
     array('grupo' => 'Configuração', 'nome' => 'Comex', 'codigo' => 'CCX', 'c029' => 58, 'legado' => 'abrirJanela(event, divIdRootAberto(), \'\', menuId(\'cad017\'), \'Comex\', \'.: Comex :.\', \'/cad/cad017/content/cad017ContentConfiguracaoDI/\', \'\', [950,550], false, false, \'center\');'),
@@ -114,7 +116,7 @@ return array(
     array('grupo' => 'Configuração', 'nome' => 'Periféricos', 'codigo' => 'PER', 'c029' => 246, 'tela' => 'cad/perifericos'),
     array('grupo' => 'Configuração', 'nome' => 'BI', 'codigo' => 'CBI', 'c029' => 247, 'legado' => 'abrirJanela(event, divIdRootAberto(), \'\', menuId(\'bi002\'), \'BI\', \'.: BI :.\', \'/bi/bi002/content/bi002ContentConfBI/\', \'\', [950,550], false, false, \'center\');'),
     array('grupo' => 'Configuração', 'nome' => 'Suporte Técnico', 'codigo' => 'SUP', 'c029' => array(223, 224), 'legado' => 'abrirJanela(event, divIdRootAberto(), \'\', menuId(\'RegSupConf\'), \'Configurações Suporte\', \'.: Configurações Suporte :.\', \'/outros/registroSuporteCliente/registroSuporteCliente/contentConfiguracaoSuporte/\', \'\', [950,550], false, false, \'center\');'),
-    array('grupo' => 'Configuração', 'nome' => 'Opções', 'codigo' => 'OPC', 'foraDoVendedor' => true, 'legado' => 'abrirJanela(event, divIdRootAberto(), \'\', menuId(\'cad058\'), \'Opções\', \'Opções\', \'/cad/cad058/content/cad058ContentConfGlobal/\', \'\', [1000,680], false, \'center\');'),
+    array('grupo' => 'Configuração', 'nome' => 'Opções', 'codigo' => 'OPC', 'legado' => 'abrirJanela(event, divIdRootAberto(), \'\', menuId(\'cad058\'), \'Opções\', \'Opções\', \'/cad/cad058/content/cad058ContentConfGlobal/\', \'\', [1000,680], false, \'center\');'),
     array('grupo' => 'Configuração', 'nome' => 'Personalizações', 'codigo' => 'PSN', 'usuario' => 63, 'legado' => 'abrirJanela(event, divIdRootAberto(), \'\', menuId(\'Personalizacao\'), \'\', \'\', \'/sistema/personalizacaoConf/content/sistemaPConfPrincipal/\', \'\', \'full\', false, \'topleft\', false);'),
     array('grupo' => 'Configuração', 'nome' => 'IDE', 'codigo' => 'IDE', 'usuario' => 63, 'legado' => 'abrirJanela(event, \'IDE\', \'\', menuId(\'grids\'), \'IDE\', \'.: IDE :.\', \'/sistema/personalizacaoLowCode/content/ide/\', \'\', \'full\', false, \'topleft\', false);'),
     array('grupo' => 'Configuração', 'nome' => 'Exportar Personalizações', 'codigo' => 'EPS', 'usuario' => 63, 'legado' => 'abrirJanela(event, divIdRootAberto(), \'\', menuId(\'impExpPers\'), \'Exportar/Importar Personalizações\', \'.: Exportar/Importar Personalizações :.\', \'/sistema/funcoes/expImpPersonalizacao/content/\', \'\', false, false, \'center\');'),
