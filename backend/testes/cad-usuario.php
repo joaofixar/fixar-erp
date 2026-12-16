@@ -27,6 +27,9 @@ exigir($status === 200 && $lista === array('titulo' => 'Usuário', 'edicao' => '
 // nunca a senha.
 [$status, $sessao] = pedirJson('cad', 'usuario', 'consulta/sessao', banco: $ana());
 exigir($status === 200 && $sessao === array('login' => 'ana', 'nome' => 'ANA SILVA', 'avatar' => null), 'a consulta sessao dá o login e o nome, e sem armazenador não há avatar: ' . json_encode($sessao));
+// Meu acesso (ADR 0061): as seções do inspetor de Usuários, de quem está na sessão, sem a C029 84.
+[$status, $acesso] = pedirJson('cad', 'usuario', 'consulta/acesso', banco: $ana());
+exigir($status === 200 && array_column($acesso['secoes'] ?? array(), 'titulo') === array('Acesso', 'Comercial', 'Empresas') && !str_contains((string) json_encode($acesso), '$2y$'), 'a consulta acesso dá o meu acesso, sem senha: ' . json_encode($acesso));
 [$status] = pedirJson('cad', 'usuario', 'consulta/sessao', banco: $ana(), usuario: 63);
 exigir($status === 200, 'a consulta sessao responde também à conta 63 (ADR 0036)');
 

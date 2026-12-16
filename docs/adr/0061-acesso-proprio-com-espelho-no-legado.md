@@ -86,3 +86,15 @@ cache quando grava, o mysqli do framework não.
   Trocar perfis de muita gente na importação faria a conferência divergir do legado, e a virada
   exige zero diferença; o enxugamento é tirar o tipo diretor usuário a usuário na tela nova.
 - `fx_acesso_historico` guarda quem mudou usuário, perfil ou equipe.
+
+## Telas (quarto a sexto passos)
+
+- Usuários, Perfis e Meu usuário seguem gravando cadastro, empresas e marcações na C007/C019/C030
+  pelas fichas do framework; o `Reflexo` traz cada gravação para as tabelas próprias. O que só existe
+  no sistema novo (administrador, equipes, visibilidade, alçada sem limite) grava direto nas fx_ e
+  no `fx_acesso_historico`. Quando o legado sair, as fichas passam a gravar nas fx_ e o reflexo some.
+- Usuários: faixa de indicadores, inspetor (acesso, comercial, empresas; painel com permissões e
+  histórico), Copiar acessos, Administrador (só um administrador dá; ninguém tira o próprio) e a
+  seleção "Equipe de vendas". Aba nova `cad/equipes`.
+- Perfis: colunas de uso, inspetor com quem usa e permissões, comando Vendas (visibilidade e
+  `vendas.alcada.sem_limite`). Meu usuário: painel "Meu acesso", só leitura.

@@ -112,6 +112,29 @@ export function usuario(): Fonte {
     },
     async consultar(nome, _dados, esquema) {
       await espera(40);
+      if (nome === "acesso") {
+        return esquema.parse({
+          secoes: [
+            { titulo: "Acesso", linhas: [
+              { rotulo: "Login", valor: gravado.C007_Login },
+              { rotulo: "Situação", valor: "Ativo", tom: "sucesso" },
+              { rotulo: "Administrador", valor: "Não" },
+              { rotulo: "Último acesso", valor: "16/12/2026 08:12" },
+              { rotulo: "Senha", valor: "Protegida" },
+              { rotulo: "Horário", valor: "Qualquer hora" },
+              { rotulo: "IP", valor: "Qualquer" },
+            ] },
+            { titulo: "Comercial", linhas: [
+              { rotulo: "Tipo", valor: "Vendedor" },
+              { rotulo: "Supervisor", valor: "ANA" },
+              { rotulo: "Equipes", valor: "TELEVENDAS" },
+              { rotulo: "Clientes que vê", valor: "Só os dele" },
+              { rotulo: "Aprova qualquer alçada", valor: "Não" },
+            ] },
+            { titulo: "Empresas", linhas: [{ rotulo: "FIXAR MATRIZ", valor: "TELEVENDAS" }] },
+          ],
+        });
+      }
       if (nome !== "sessao") throw new Error("Não encontrado.");
       return esquema.parse({ login: gravado.C007_Login, nome: gravado.C007_Nome, avatar: avatar || null });
     },
