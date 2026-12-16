@@ -15,7 +15,6 @@ import {
   abrirPreferencias,
   avisos,
   caixa,
-  cancelarAcao,
   carregarLista,
   escolherAba,
   escolherAssunto,
@@ -27,7 +26,6 @@ import {
   pedirPermissaoDoWindows,
   permissaoDoWindows,
   quando,
-  rodarAcao,
   sinoAbriu,
   abrirDaNotificacao,
   type Notificacao,
@@ -54,7 +52,7 @@ const TOM: Record<string, string> = {
   mu: "tw:bg-faixa tw:text-muted",
 };
 
-// O botão da notificação: o do desktop, mais baixo, para caber duas ações numa linha.
+// O botão da notificação: o do desktop, mais baixo.
 const BOTAO = " tw:h-6 tw:px-2 tw:text-[12.5px]";
 
 function IconeDaNotificacao({ n }: { n: Notificacao }) {
@@ -66,49 +64,28 @@ function IconeDaNotificacao({ n }: { n: Notificacao }) {
   );
 }
 
-/** Os botões da notificação, ou o andamento da ação que está rodando. */
+/**
+ * O botão da notificação: só abre o documento. Gerar pedido e Liberar para expedição ficam no
+ * documento, com o vendedor olhando o que vai fazer (ADR 0060). Ações de comando gravadas antes
+ * disso são ignoradas.
+ */
 function Acoes({ n }: { n: Notificacao }) {
-  const andamento = caixa.andamento[n.id];
-  if (andamento?.fase === "perguntando") {
-    return (
-      <div data-fx-notificacao-pergunta="" className="tw:mt-2 tw:flex tw:flex-wrap tw:items-center tw:gap-1.5">
-        <span className="tw:w-full tw:text-[12.5px] tw:font-medium">{andamento.texto}</span>
-        <Button className={classesDoBotao("primario") + BOTAO} onClick={() => void rodarAcao(n, andamento.acao, true)}>
-          Confirmar
-        </Button>
-        <Button className={classesDoBotao("padrao") + BOTAO} onClick={() => cancelarAcao(n.id)}>
-          Cancelar
-        </Button>
-      </div>
-    );
-  }
-  if (andamento?.fase === "rodando") {
-    return <p className="tw:m-0 tw:mt-2 tw:text-[12.5px] tw:text-muted">{andamento.acao.rotulo}…</p>;
-  }
-  if (andamento?.fase === "feito" || andamento?.fase === "erro") {
-    const abrir = andamento.abrir;
-    return (
-      <div className="tw:mt-2 tw:flex tw:flex-wrap tw:items-center tw:gap-1.5">
-        <span role={andamento.fase === "erro" ? "alert" : "status"} className={"tw:w-full tw:text-[12.5px] " + (andamento.fase === "erro" ? "tw:text-danger" : "tw:text-success")}>
-          {andamento.texto}
-        </span>
-        {abrir ? (
-          <Button className={classesDoBotao("padrao") + BOTAO} onClick={() => void abrirDaNotificacao(n, { rotulo: "Abrir", tipo: "abrir", ir: abrir })}>
-            Abrir
-          </Button>
-        ) : null}
-      </div>
-    );
-  }
-  if (!n.acoes.length) return null;
+  const erro = caixa.andamento[n.id];
+  const abrir = n.acoes.filter((acao) => acao.tipo === "abrir" && acao.ir);
+  if (!abrir.length && !erro) return null;
   return (
-    <div className="tw:mt-2 tw:flex tw:flex-wrap tw:gap-1.5">
-      {n.acoes.map((acao) => (
+    <div className="tw:mt-2 tw:flex tw:flex-wrap tw:items-center tw:gap-1.5">
+      {erro ? (
+        <span role="alert" className="tw:w-full tw:text-[12.5px] tw:text-danger">
+          {erro.texto}
+        </span>
+      ) : null}
+      {abrir.map((acao) => (
         <Button
           key={acao.rotulo}
-          data-fx-notificacao-acao={acao.nome ?? acao.tipo}
-          className={classesDoBotao(acao.principal ? "primario" : "padrao") + BOTAO}
-          onClick={() => void rodarAcao(n, acao)}
+          data-fx-notificacao-acao="abrir"
+          className={classesDoBotao("padrao") + BOTAO}
+          onClick={() => void abrirDaNotificacao(n, acao)}
         >
           {acao.rotulo}
         </Button>

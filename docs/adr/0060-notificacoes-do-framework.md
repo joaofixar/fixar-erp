@@ -33,16 +33,18 @@ Plano e prints aprovados pelo Jhon: https://claude.ai/artifact/PQnCjtv3nHE6ABTTc
   não virar uma enxurrada de avisos. Assim não depende de rotina agendada, e o que o legado marca
   também chega.
 - Estoque só avisa para pedido que ainda pode ser liberado; com todos os itens cobertos, a
-  notificação traz o botão Liberar para expedição; com parte, diz quantos.
+  notificação diz que já pode liberar para expedição; com parte, diz quantos.
 - Tela `etc/notificacoes` (sem C029: cada pessoa lê só a própria caixa): consultas `resumo`,
   `lista`, `preferencias`; comandos `lidas`, `todasLidas`, `preferencias`.
 - Shell: uma sonda a cada 30 s só na aba visível; com todas escondidas, uma aba líder sonda a
   cada 60 s e repassa às outras por `BroadcastChannel`. O sino abre o painel novo (Não lidas /
-  Todas, assuntos, ações), o que é novo aparece como aviso no canto da tela e, com o sistema
+  Todas, assuntos), o que é novo aparece como aviso no canto da tela e, com o sistema
   minimizado e a preferência ligada, como notificação do Windows. A troca de empresa em outra aba
   é percebida pela sonda (substitui o `verificaEmpresaAtual`).
-- Ações da notificação reaproveitam os comandos das telas (`ven/crm` `gerar` e `liberar`, com a
-  mesma confirmação) e o Ir para (`abrirCodigo`) para abrir o documento.
+- A notificação só abre o documento (pelo Ir para, `abrirCodigo`). A primeira versão trazia
+  Gerar pedido e Liberar para expedição no próprio aviso; o Jhon (16/12) preferiu tirar: o
+  vendedor clicaria sem abrir o orçamento ou o pedido, e a ação pede atenção. Ações `comando`
+  já gravadas são ignoradas pelo shell.
 
 ## Consequências
 

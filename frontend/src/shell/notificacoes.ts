@@ -12,16 +12,10 @@ import { abrirCodigo } from "./ir";
 
 export type AcaoDaNotificacao = {
   rotulo: string;
+  /** Só "abrir" aparece; "comando" ficou de notificações antigas e é ignorado. */
   tipo: "abrir" | "comando";
-  /** abrir: o código do Ir para ("PED 595240"). */
+  /** O código do Ir para ("PED 595240"). */
   ir?: string;
-  /** comando: a rota da tela, o nome e a chave, como o botão da tela manda. */
-  rota?: string;
-  nome?: string;
-  chave?: string;
-  /** Pergunta antes de mandar. */
-  confirmar?: string;
-  principal?: boolean;
 };
 
 export type Notificacao = {
@@ -50,11 +44,8 @@ export type PreferenciaDoTipo = {
 };
 
 /** O que a ação de uma notificação está fazendo agora, no painel e no aviso. */
-export type Andamento =
-  | { fase: "perguntando"; acao: AcaoDaNotificacao; texto: string }
-  | { fase: "rodando"; acao: AcaoDaNotificacao }
-  | { fase: "feito"; texto: string; abrir?: string }
-  | { fase: "erro"; texto: string; abrir?: string };
+/** O erro ao abrir o documento, mostrado na própria notificação. */
+export type Andamento = { fase: "erro"; texto: string };
 
 export const ROTA = "/fx/etc/notificacoes/";
 const SONDA_A_FRENTE = 30_000;
@@ -369,72 +360,6 @@ export async function abrirDaNotificacao(notificacao: Notificacao, acao: AcaoDaN
     tirarAviso(notificacao.id);
     andar(notificacao.id, null);
   }
-}
-
-type RespostaDoComando = { ok?: boolean; chave?: string; confirmar?: string; geral?: string; erros?: Record<string, string> };
-
-/** O comando da tela, como o botão dela manda; o que o servidor perguntar, o painel pergunta. */
-export async function rodarAcao(notificacao: Notificacao, acao: AcaoDaNotificacao, confirmado = false): Promise<void> {
-  if (acao.tipo === "abrir") {
-    await abrirDaNotificacao(notificacao, acao);
-    return;
-  }
-  if (!acao.rota || !acao.nome || !acao.chave) return;
-  if (acao.confirmar && !confirmado) {
-    andar(notificacao.id, { fase: "perguntando", acao, texto: acao.confirmar });
-    return;
-  }
-  andar(notificacao.id, { fase: "rodando", acao });
-  const corpo = new URLSearchParams({ chave: acao.chave });
-  // O servidor já perguntou (Liberacao::liberar responde confirmar): vai confirmado.
-  if (confirmado) corpo.set("confirmado", "S");
-  let resposta: RespostaDoComando | null = null;
-  try {
-    const http = await fetch(acao.rota + "comando/" + encodeURIComponent(acao.nome) + "/", {
-      method: "POST",
-      body: corpo,
-      credentials: "same-origin",
-      headers: { Accept: "application/json" },
-    });
-    if (http.status === 401) window.dispatchEvent(new Event("fx:sessao-terminada"));
-    resposta = (await http.json().catch(() => null)) as RespostaDoComando | null;
-    if (!http.ok && resposta && !resposta.geral) resposta = { geral: (resposta as { erro?: string }).erro ?? FALHA };
-  } catch {
-    resposta = null;
-  }
-  const doc = documentoDoCodigo(notificacao);
-  if (!resposta) {
-    andar(notificacao.id, { fase: "erro", texto: FALHA });
-    return;
-  }
-  if (resposta.confirmar && !confirmado) {
-    andar(notificacao.id, { fase: "perguntando", acao: { ...acao, confirmar: undefined }, texto: resposta.confirmar });
-    return;
-  }
-  if (resposta.ok) {
-    void marcarLida(notificacao.id);
-    if (acao.nome === "gerar" && resposta.chave) {
-      andar(notificacao.id, { fase: "feito", texto: "Pedido " + resposta.chave + " gerado.", abrir: "PED " + resposta.chave });
-    } else if (acao.nome === "liberar") {
-      andar(notificacao.id, { fase: "feito", texto: "Pedido " + acao.chave + " liberado para a expedição.", abrir: doc });
-    } else {
-      andar(notificacao.id, { fase: "feito", texto: "Feito.", abrir: doc });
-    }
-    return;
-  }
-  const alcada = resposta.erros?.alcada;
-  const texto = alcada
-    ? alcada.split("\n")[0] + " Abra o pedido para pedir aprovação."
-    : resposta.geral ?? Object.values(resposta.erros ?? {})[0] ?? FALHA;
-  andar(notificacao.id, { fase: "erro", texto, abrir: doc });
-}
-
-export function cancelarAcao(id: number): void {
-  andar(id, null);
-}
-
-function documentoDoCodigo(notificacao: Notificacao): string | undefined {
-  return notificacao.acoes.find((a) => a.tipo === "abrir")?.ir;
 }
 
 // --- Preferências
