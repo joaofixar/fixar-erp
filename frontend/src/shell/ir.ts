@@ -57,6 +57,7 @@ export async function irPara(texto: string): Promise<void> {
       credentials: "same-origin",
       headers: { Accept: "application/json" },
     });
+    if (http.status === 401) window.dispatchEvent(new Event("fx:sessao-terminada"));
     resposta = (await http.json().catch(() => null)) as RespostaDoIr | null;
     if (!http.ok && !resposta?.erro) resposta = { erro: FALHA };
   } catch (erro) {

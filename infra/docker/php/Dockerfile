@@ -20,6 +20,7 @@ RUN sh /tmp/openssl-legado.sh && rm /tmp/openssl-legado.sh
 
 COPY nginx.conf /etc/nginx/nginx.conf
 COPY fixar-php.conf /etc/nginx/fixar-php.conf
+COPY seguranca.conf /etc/nginx/seguranca.conf
 COPY php-fpm.conf /usr/local/etc/php-fpm.d/zz-fixar.conf
 COPY web.sh /usr/local/bin/web
 COPY compatibilidade.php /usr/local/etc/php/compatibilidade.php

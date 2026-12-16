@@ -114,6 +114,53 @@ export function ligarConexao(): void {
   window.addEventListener("offline", semResposta);
   window.addEventListener("online", () => void sondar());
   window.addEventListener("fx:sem-resposta", semResposta);
+  ligarSessao();
+}
+
+// --- Sessão
+//
+// A sessão vence por inatividade no servidor (o mesmo prazo do Hardness). Quem pede ao servidor e
+// recebe 401 avisa com fx:sessao-terminada, e a página inteira vai para o login, em vez de cada
+// aba mostrar "A sessão terminou". Ao voltar para a aba depois de um tempo escondida, o shell
+// confere a sessão antes de a pessoa clicar em algo.
+
+const LOGIN = "/login/";
+const CONFERE_SESSAO = "/fx/cad/usuario/consulta/sessao/";
+/** Escondida por menos que isto, a volta não confere: a sessão não venceu nesse meio-tempo. */
+const ESCONDIDA_MS = 5 * 60 * 1000;
+let indoAoLogin = false;
+let escondidaDesde = 0;
+
+/** Leva a página ao login uma vez só, sem deixar a página vencida no histórico. */
+export function sessaoTerminou(): void {
+  if (indoAoLogin) return;
+  indoAoLogin = true;
+  window.location.replace(LOGIN);
+}
+
+async function conferirSessao(): Promise<void> {
+  try {
+    const resposta = await fetch(CONFERE_SESSAO, { credentials: "same-origin", cache: "no-store", headers: { Accept: "application/json" } });
+    if (resposta.status === 401) sessaoTerminou();
+  } catch {
+    // Sem rede: o aviso de conexão cuida.
+  }
+}
+
+function ligarSessao(): void {
+  window.addEventListener("fx:sessao-terminada", sessaoTerminou);
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "hidden") {
+      escondidaDesde = Date.now();
+      return;
+    }
+    if (escondidaDesde > 0 && Date.now() - escondidaDesde >= ESCONDIDA_MS) void conferirSessao();
+    escondidaDesde = 0;
+  });
+  // A página que o navegador devolve do cache de voltar/avançar pode ser de uma sessão vencida.
+  window.addEventListener("pageshow", (evento) => {
+    if (evento.persisted) void conferirSessao();
+  });
 }
 
 /** A faixa do aviso, entre o topo e as abas. Sem aviso ela fica vazia, sem altura. */

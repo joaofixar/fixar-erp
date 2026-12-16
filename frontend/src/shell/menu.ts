@@ -100,6 +100,7 @@ export async function carregarMenu(): Promise<void> {
     // O fetch rejeita com TypeError quando a rede não responde.
     if ((erro as { name?: unknown } | null)?.name === "TypeError") window.dispatchEvent(new Event("fx:sem-resposta"));
   }
+  if (resposta?.status === 401) window.dispatchEvent(new Event("fx:sessao-terminada"));
   let falhou = !resposta?.ok;
   if (resposta?.ok) {
     try {
