@@ -33034,8 +33034,25 @@
   __iconData4.node;
   var Ban = createLucideIcon(__iconData4);
 
-  // node_modules/lucide-react/dist/esm/icons/calendar.mjs
+  // node_modules/lucide-react/dist/esm/icons/bookmark.mjs
   var __iconData5 = {
+    name: "bookmark",
+    size: 24,
+    node: [
+      [
+        "path",
+        {
+          d: "M17 3a2 2 0 0 1 2 2v15a1 1 0 0 1-1.496.868l-4.512-2.578a2 2 0 0 0-1.984 0l-4.512 2.578A1 1 0 0 1 5 20V5a2 2 0 0 1 2-2z",
+          key: "oz39mx"
+        }
+      ]
+    ]
+  };
+  __iconData5.node;
+  var Bookmark = createLucideIcon(__iconData5);
+
+  // node_modules/lucide-react/dist/esm/icons/calendar.mjs
+  var __iconData6 = {
     name: "calendar",
     size: 24,
     node: [
@@ -33045,29 +33062,29 @@
       ["path", { d: "M3 9h18", key: "1pudct" }]
     ]
   };
-  __iconData5.node;
-  var Calendar = createLucideIcon(__iconData5);
+  __iconData6.node;
+  var Calendar = createLucideIcon(__iconData6);
 
   // node_modules/lucide-react/dist/esm/icons/check.mjs
-  var __iconData6 = {
+  var __iconData7 = {
     name: "check",
     size: 24,
     node: [["path", { d: "M20 6 9 17l-5-5", key: "1gmf2c" }]]
   };
-  __iconData6.node;
-  var Check = createLucideIcon(__iconData6);
+  __iconData7.node;
+  var Check = createLucideIcon(__iconData7);
 
   // node_modules/lucide-react/dist/esm/icons/chevron-down.mjs
-  var __iconData7 = {
+  var __iconData8 = {
     name: "chevron-down",
     size: 24,
     node: [["path", { d: "m6 9 6 6 6-6", key: "qrunsl" }]]
   };
-  __iconData7.node;
-  var ChevronDown = createLucideIcon(__iconData7);
+  __iconData8.node;
+  var ChevronDown = createLucideIcon(__iconData8);
 
   // node_modules/lucide-react/dist/esm/icons/circle-check.mjs
-  var __iconData8 = {
+  var __iconData9 = {
     name: "circle-check",
     size: 24,
     node: [
@@ -33076,11 +33093,11 @@
     ],
     aliases: ["check-circle-2"]
   };
-  __iconData8.node;
-  var CircleCheck = createLucideIcon(__iconData8);
+  __iconData9.node;
+  var CircleCheck = createLucideIcon(__iconData9);
 
   // node_modules/lucide-react/dist/esm/icons/circle-exclamation-point.mjs
-  var __iconData9 = {
+  var __iconData10 = {
     name: "circle-exclamation-point",
     size: 24,
     node: [
@@ -33090,11 +33107,11 @@
     ],
     aliases: ["alert-circle", "circle-alert"]
   };
-  __iconData9.node;
-  var CircleExclamationPoint = createLucideIcon(__iconData9);
+  __iconData10.node;
+  var CircleExclamationPoint = createLucideIcon(__iconData10);
 
   // node_modules/lucide-react/dist/esm/icons/columns-3.mjs
-  var __iconData10 = {
+  var __iconData11 = {
     name: "columns-3",
     size: 24,
     node: [
@@ -33104,11 +33121,11 @@
     ],
     aliases: ["panels-left-right"]
   };
-  __iconData10.node;
-  var Columns3 = createLucideIcon(__iconData10);
+  __iconData11.node;
+  var Columns3 = createLucideIcon(__iconData11);
 
   // node_modules/lucide-react/dist/esm/icons/copy.mjs
-  var __iconData11 = {
+  var __iconData12 = {
     name: "copy",
     size: 24,
     node: [
@@ -33116,11 +33133,11 @@
       ["path", { d: "M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2", key: "zix9uf" }]
     ]
   };
-  __iconData11.node;
-  var Copy = createLucideIcon(__iconData11);
+  __iconData12.node;
+  var Copy = createLucideIcon(__iconData12);
 
   // node_modules/lucide-react/dist/esm/icons/download.mjs
-  var __iconData12 = {
+  var __iconData13 = {
     name: "download",
     size: 24,
     node: [
@@ -33129,11 +33146,11 @@
       ["path", { d: "m7 10 5 5 5-5", key: "brsn70" }]
     ]
   };
-  __iconData12.node;
-  var Download = createLucideIcon(__iconData12);
+  __iconData13.node;
+  var Download = createLucideIcon(__iconData13);
 
   // node_modules/lucide-react/dist/esm/icons/eye-off.mjs
-  var __iconData13 = {
+  var __iconData14 = {
     name: "eye-off",
     size: 24,
     node: [
@@ -33155,11 +33172,11 @@
       ["path", { d: "m2 2 20 20", key: "1ooewy" }]
     ]
   };
-  __iconData13.node;
-  var EyeOff = createLucideIcon(__iconData13);
+  __iconData14.node;
+  var EyeOff = createLucideIcon(__iconData14);
 
   // node_modules/lucide-react/dist/esm/icons/eye.mjs
-  var __iconData14 = {
+  var __iconData15 = {
     name: "eye",
     size: 24,
     node: [
@@ -33173,11 +33190,11 @@
       ["circle", { cx: "12", cy: "12", r: "3", key: "1v7zrd" }]
     ]
   };
-  __iconData14.node;
-  var Eye = createLucideIcon(__iconData14);
+  __iconData15.node;
+  var Eye = createLucideIcon(__iconData15);
 
   // node_modules/lucide-react/dist/esm/icons/file-text.mjs
-  var __iconData15 = {
+  var __iconData16 = {
     name: "file-text",
     size: 24,
     node: [
@@ -33194,11 +33211,11 @@
       ["path", { d: "M16 17H8", key: "z1uh3a" }]
     ]
   };
-  __iconData15.node;
-  var FileText = createLucideIcon(__iconData15);
+  __iconData16.node;
+  var FileText = createLucideIcon(__iconData16);
 
   // node_modules/lucide-react/dist/esm/icons/funnel.mjs
-  var __iconData16 = {
+  var __iconData17 = {
     name: "funnel",
     size: 24,
     node: [
@@ -33212,11 +33229,11 @@
     ],
     aliases: ["filter"]
   };
-  __iconData16.node;
-  var Funnel = createLucideIcon(__iconData16);
+  __iconData17.node;
+  var Funnel = createLucideIcon(__iconData17);
 
   // node_modules/lucide-react/dist/esm/icons/image-plus.mjs
-  var __iconData17 = {
+  var __iconData18 = {
     name: "image-plus",
     size: 24,
     node: [
@@ -33227,11 +33244,11 @@
       ["circle", { cx: "9", cy: "9", r: "2", key: "af1f0g" }]
     ]
   };
-  __iconData17.node;
-  var ImagePlus = createLucideIcon(__iconData17);
+  __iconData18.node;
+  var ImagePlus = createLucideIcon(__iconData18);
 
   // node_modules/lucide-react/dist/esm/icons/info.mjs
-  var __iconData18 = {
+  var __iconData19 = {
     name: "info",
     size: 24,
     node: [
@@ -33240,21 +33257,21 @@
       ["path", { d: "M12 8h.01", key: "e9boi3" }]
     ]
   };
-  __iconData18.node;
-  var Info = createLucideIcon(__iconData18);
+  __iconData19.node;
+  var Info = createLucideIcon(__iconData19);
 
   // node_modules/lucide-react/dist/esm/icons/loader-circle.mjs
-  var __iconData19 = {
+  var __iconData20 = {
     name: "loader-circle",
     size: 24,
     node: [["path", { d: "M21 12a9 9 0 1 1-6.219-8.56", key: "13zald" }]],
     aliases: ["loader-2"]
   };
-  __iconData19.node;
-  var LoaderCircle = createLucideIcon(__iconData19);
+  __iconData20.node;
+  var LoaderCircle = createLucideIcon(__iconData20);
 
   // node_modules/lucide-react/dist/esm/icons/maximize-2.mjs
-  var __iconData20 = {
+  var __iconData21 = {
     name: "maximize-2",
     size: 24,
     node: [
@@ -33264,11 +33281,11 @@
       ["path", { d: "M9 21H3v-6", key: "wtvkvv" }]
     ]
   };
-  __iconData20.node;
-  var Maximize2 = createLucideIcon(__iconData20);
+  __iconData21.node;
+  var Maximize2 = createLucideIcon(__iconData21);
 
   // node_modules/lucide-react/dist/esm/icons/pencil.mjs
-  var __iconData21 = {
+  var __iconData22 = {
     name: "pencil",
     size: 24,
     node: [
@@ -33282,11 +33299,11 @@
       ["path", { d: "m15 5 4 4", key: "1mk7zo" }]
     ]
   };
-  __iconData21.node;
-  var Pencil = createLucideIcon(__iconData21);
+  __iconData22.node;
+  var Pencil = createLucideIcon(__iconData22);
 
   // node_modules/lucide-react/dist/esm/icons/play.mjs
-  var __iconData22 = {
+  var __iconData23 = {
     name: "play",
     size: 24,
     node: [
@@ -33299,11 +33316,11 @@
       ]
     ]
   };
-  __iconData22.node;
-  var Play = createLucideIcon(__iconData22);
+  __iconData23.node;
+  var Play = createLucideIcon(__iconData23);
 
   // node_modules/lucide-react/dist/esm/icons/plus.mjs
-  var __iconData23 = {
+  var __iconData24 = {
     name: "plus",
     size: 24,
     node: [
@@ -33311,11 +33328,11 @@
       ["path", { d: "M12 5v14", key: "s699le" }]
     ]
   };
-  __iconData23.node;
-  var Plus = createLucideIcon(__iconData23);
+  __iconData24.node;
+  var Plus = createLucideIcon(__iconData24);
 
   // node_modules/lucide-react/dist/esm/icons/printer.mjs
-  var __iconData24 = {
+  var __iconData25 = {
     name: "printer",
     size: 24,
     node: [
@@ -33330,11 +33347,11 @@
       ["rect", { x: "6", y: "14", width: "12", height: "8", rx: "1", key: "1ue0tg" }]
     ]
   };
-  __iconData24.node;
-  var Printer = createLucideIcon(__iconData24);
+  __iconData25.node;
+  var Printer = createLucideIcon(__iconData25);
 
   // node_modules/lucide-react/dist/esm/icons/rotate-cw.mjs
-  var __iconData25 = {
+  var __iconData26 = {
     name: "rotate-cw",
     size: 24,
     node: [
@@ -33342,11 +33359,11 @@
       ["path", { d: "M21 3v5h-5", key: "1q7to0" }]
     ]
   };
-  __iconData25.node;
-  var RotateCw = createLucideIcon(__iconData25);
+  __iconData26.node;
+  var RotateCw = createLucideIcon(__iconData26);
 
   // node_modules/lucide-react/dist/esm/icons/save.mjs
-  var __iconData26 = {
+  var __iconData27 = {
     name: "save",
     size: 24,
     node: [
@@ -33361,11 +33378,11 @@
       ["path", { d: "M7 3v4a1 1 0 0 0 1 1h7", key: "t51u73" }]
     ]
   };
-  __iconData26.node;
-  var Save = createLucideIcon(__iconData26);
+  __iconData27.node;
+  var Save = createLucideIcon(__iconData27);
 
   // node_modules/lucide-react/dist/esm/icons/search.mjs
-  var __iconData27 = {
+  var __iconData28 = {
     name: "search",
     size: 24,
     node: [
@@ -33373,11 +33390,11 @@
       ["circle", { cx: "11", cy: "11", r: "8", key: "4ej97u" }]
     ]
   };
-  __iconData27.node;
-  var Search = createLucideIcon(__iconData27);
+  __iconData28.node;
+  var Search = createLucideIcon(__iconData28);
 
   // node_modules/lucide-react/dist/esm/icons/trash.mjs
-  var __iconData28 = {
+  var __iconData29 = {
     name: "trash",
     size: 24,
     node: [
@@ -33389,11 +33406,11 @@
     ],
     aliases: ["trash-2"]
   };
-  __iconData28.node;
-  var Trash = createLucideIcon(__iconData28);
+  __iconData29.node;
+  var Trash = createLucideIcon(__iconData29);
 
   // node_modules/lucide-react/dist/esm/icons/triangle-exclamation-point.mjs
-  var __iconData29 = {
+  var __iconData30 = {
     name: "triangle-exclamation-point",
     size: 24,
     node: [
@@ -33409,11 +33426,11 @@
     ],
     aliases: ["alert-triangle", "triangle-alert"]
   };
-  __iconData29.node;
-  var TriangleExclamationPoint = createLucideIcon(__iconData29);
+  __iconData30.node;
+  var TriangleExclamationPoint = createLucideIcon(__iconData30);
 
   // node_modules/lucide-react/dist/esm/icons/undo-2.mjs
-  var __iconData30 = {
+  var __iconData31 = {
     name: "undo-2",
     size: 24,
     node: [
@@ -33421,11 +33438,11 @@
       ["path", { d: "M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5 5.5 5.5 0 0 1-5.5 5.5H11", key: "1hiwst" }]
     ]
   };
-  __iconData30.node;
-  var Undo2 = createLucideIcon(__iconData30);
+  __iconData31.node;
+  var Undo2 = createLucideIcon(__iconData31);
 
   // node_modules/lucide-react/dist/esm/icons/x.mjs
-  var __iconData31 = {
+  var __iconData32 = {
     name: "x",
     size: 24,
     node: [
@@ -33433,8 +33450,8 @@
       ["path", { d: "m6 6 12 12", key: "d8bk6v" }]
     ]
   };
-  __iconData31.node;
-  var X = createLucideIcon(__iconData31);
+  __iconData32.node;
+  var X = createLucideIcon(__iconData32);
 
   // src/desktop/icones.tsx
   var import_jsx_runtime7 = __toESM(require_jsx_runtime(), 1);
@@ -33459,6 +33476,7 @@
     incluir: Plus,
     atualizar: RotateCw,
     filtro: Funnel,
+    visoes: Bookmark,
     exportar: Download,
     imprimir: Printer,
     gravar: Save,

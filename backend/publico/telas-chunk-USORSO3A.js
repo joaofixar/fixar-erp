@@ -49,7 +49,7 @@ import {
   usePart,
   usePopupContainer,
   usePrimitive
-} from "./telas-chunk-33KUOQV7.js";
+} from "./telas-chunk-SLFZLBCP.js";
 import {
   onProps,
   selects
@@ -2677,31 +2677,7 @@ function Data({ valor, aoMudar, aoSair, required, readOnly }) {
     }
   );
 }
-function Intervalo({ nome }) {
-  return /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(
-    DatePicker,
-    {
-      mode: "range",
-      locale: "pt-BR",
-      weekStartsOn: 0,
-      startName: `${nome}[0]`,
-      endName: `${nome}[1]`,
-      children: [
-        /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "tw:flex tw:items-center tw:gap-1", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "tw:w-28", children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(DatePickerInput, { name: "", "aria-label": "De", className: CONTROLE }) }),
-          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { "aria-hidden": "true", className: "tw:text-muted", children: "–" }),
-          /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "tw:relative tw:w-28", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(DatePickerInput, { end: true, name: "", "aria-label": "Até", className: cx(CONTROLE, "tw:pr-7") }),
-            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Gatilho, { rotulo: "Escolher o período" })
-          ] })
-        ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Calendario, {})
-      ]
-    }
-  );
-}
 
 export {
-  Data,
-  Intervalo
+  Data
 };

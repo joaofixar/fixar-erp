@@ -82,6 +82,10 @@ export const CampoDoFiltro = z.object({
   opcoes: z.optional(z.array(Opcao)),
   // Só na busca: a tela cuja lista se abre. O filtro manda a chave escolhida.
   busca: z.optional(z.object({ rota: z.string() })),
+  // A coluna da grade em que a caixa do filtro mora (ADR 0059). Sem ela, vai para Mais filtros.
+  coluna: z.optional(z.string()),
+  // A busca rápida procura nele.
+  rapida: z.optional(z.boolean()),
 });
 export type CampoDoFiltro = z.infer<typeof CampoDoFiltro>;
 

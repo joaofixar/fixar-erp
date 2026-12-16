@@ -13,7 +13,7 @@ const JSDOM = carregarJsdom();
 
 const VAZIO = "O primeiro aparece aqui depois de incluído.";
 const USE = "Utilize o filtro";
-const PREENCHA = "Preencha um campo do filtro e clique em Filtrar para ver os registros.";
+const PREENCHA = "Digite na busca (F3) ou numa caixa de filtro e tecle Enter para ver os registros.";
 
 function lista(extra = {}) {
   return {
