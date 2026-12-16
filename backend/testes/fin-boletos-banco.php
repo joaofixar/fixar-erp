@@ -20,6 +20,8 @@ require_once dirname(__DIR__) . '/autoload.php';
 require_once dirname(__DIR__, 2) . '/framework/testes/apoio/teste-de-tela.php';
 
 use Fx\Dominio\Financeiro\Cobranca\CodigoDeBarras;
+use Fx\Dominio\Financeiro\Cobranca\EmailDoBoleto;
+use Fx\Dominio\Financeiro\Cobranca\PdfDoBoleto;
 use Fx\Dominio\Financeiro\Cobranca\GeracaoDaRemessa;
 use Fx\Dominio\Financeiro\Cobranca\GeracaoDoBoleto;
 use Fx\Framework\Banco\Mysqli;
@@ -58,8 +60,8 @@ $fixtures = array(
     'INSERT INTO C004 (C004_Id, C004_Nome_Empresa, C004_Cnpj) VALUES (' . E . ", 'FIXAR TESTE LTDA', '09.597.355/0001-84')",
     'INSERT INTO D018 (D018_Id, D018_UF, D018_Estado) VALUES (' . E . ", 'PR', 'PARANA')",
     'INSERT INTO D020 (D020_Id, D020_D018_Id, D020_Nome_Cidade, D020_UF) VALUES (' . E . ', ' . E . ", 'CURITIBA', 'PR')",
-    'INSERT INTO D024 (D024_Id, D024_D020_Id, D024_Nome_Empresa, D024_Flag_Pessoa_Fisica_Juridica, D024_Cnpj, D024_Endereco, D024_Numero, D024_Bairro, D024_Cep) VALUES ('
-        . E . ', ' . E . ", 'CLIENTE BOLETO LTDA', 'J', '11.222.333/0001-81', 'RUA DAS FLORES', '100', 'CENTRO', '80000-000')",
+    'INSERT INTO D024 (D024_Id, D024_D020_Id, D024_Nome_Empresa, D024_Flag_Pessoa_Fisica_Juridica, D024_Cnpj, D024_Endereco, D024_Numero, D024_Bairro, D024_Cep, D024_E_Mail, D024_E_Mail_Boleto) VALUES ('
+        . E . ', ' . E . ", 'CLIENTE BOLETO LTDA', 'J', '11.222.333/0001-81', 'RUA DAS FLORES', '100', 'CENTRO', '80000-000', 'geral@cliente.test', 'boleto@cliente.test')",
     'INSERT INTO D027 (D027_Id, D027_Portador) VALUES (' . E . ", 'BOLETO TESTE')",
     'INSERT INTO D062 (D062_Id, D062_Numero_Banco, D062_Nome_Banco) VALUES (' . ITAU . ", '341', 'ITAU'), (" . BB . ", '001', 'BANCO DO BRASIL')",
     'INSERT INTO D007 (D007_Id, D007_C004_Id, D007_D062_Id, D007_Nome_Banco, D007_Nome_Conta, D007_Numero_Agencia, D007_Numero_Conta, D007_Digito_Verificador_Conta,'
@@ -130,6 +132,25 @@ exigir(array_unique(array_map('strlen', $linhas)) === array(240) && substr($linh
 exigir((int) um($cru, 'SELECT D007_Numero_Sequencial_Remessa AS s FROM D007 WHERE D007_Id = ' . BB)['s'] === 6, 'BB 240: sequencial da conta avança');
 exigir(str_ends_with($r['nome'], '02'), 'segunda remessa do dia termina em 02');
 
+
+// ---------- PDF e e-mail ----------
+$pdf = PdfDoBoleto::gerar($db, E, array($b1['T117_Id'], $b3['T117_Id']));
+exigir(is_array($pdf) && str_starts_with($pdf['pdf'], '%PDF') && $pdf['nome'] === 'boletos.pdf', 'PDF de dois boletos');
+exigir(PdfDoBoleto::gerar($db, E + 1, array($b1['T117_Id'])) === PdfDoBoleto::NAO_ACHADO, 'PDF de boleto de outra empresa é recusado');
+$dados = PdfDoBoleto::dados($db, E, $b1['T117_Id']);
+exigir($dados['nossoNumero'] === '109/00000100-' . substr($dados['nossoNumero'], -1) && $dados['bancoComDv'] === '341-7' && $dados['valor'] === '150,00' && $dados['vencimento'] === '15/01/2027', 'PDF: nosso número impresso, banco, valor e vencimento');
+$caixa = array('NFe_Email' => 'cobranca@fixar.test', 'NFe_Email_SMTP_Servidor' => 'smtp.test', 'NFe_Email_SMTP_Senha' => 'x', 'NFe_Email_SMTP_Porta' => '587');
+$enviado = null;
+$carteiro = static function (array $c, array $m) use (&$enviado): ?string {
+    $enviado = array($c, $m);
+    return null;
+};
+$r = EmailDoBoleto::enviar($db, E, $b1['T117_Id'], $caixa, 1, $carteiro);
+exigir(is_array($r) && $enviado[1]['para'] === array('boleto@cliente.test') && $enviado[0]['endereco'] === 'cobranca@fixar.test', 'e-mail vai ao e-mail de boleto do cliente, pela caixa da empresa');
+exigir($enviado[1]['anexos'][0]['tipo'] === 'application/pdf' && str_contains($enviado[1]['corpo'], $b1['T117_Linha_Digitavel']), 'e-mail com o PDF e a linha digitável');
+exigir(!str_starts_with((string) um($cru, 'SELECT T117_Data_Envio_Email AS d FROM T117 WHERE T117_Id = ' . $b1['T117_Id'])['d'], '0000'), 'marca a data do envio');
+exigir(EmailDoBoleto::enviar($db, E, $b1['T117_Id'], array(), 999999, $carteiro) === \Fx\Dominio\Fiscal\Nfe\EmailDaNota::SEM_CAIXA, 'sem caixa de e-mail, avisa');
+
 // ---------- Conferências da remessa ----------
 $problemas = GeracaoDaRemessa::conferir(array(
     array('T002_Numero_Duplicata' => 'X-1', 'T117_Nosso_Numero' => '1', 'T117_Linha_Digitavel' => '34191.09008 00010.012345 67890.123456 1 00000000000000', 'D024_Nome_Empresa' => 'SEM CEP', 'D024_Flag_Pessoa_Fisica_Juridica' => 'F', 'D024_Endereco' => 'R', 'D024_Bairro' => 'B', 'D020_Nome_Cidade' => 'C', 'D024_Cep' => '-'),
@@ -160,5 +181,7 @@ $r = Retorno::importar($contexto, 'RET.TXT', $retorno);
 exigir(($r['resumo']['baixados'] ?? 0) === 1, 'o retorno baixa o título pelo boleto gerado: ' . json_encode($r, JSON_UNESCAPED_UNICODE));
 exigir(um($cru, 'SELECT T002_Data_Recebimento AS d FROM T002 WHERE T002_Id = ' . $t1)['d'] === '2027-01-20', 'título 1 recebido na data de crédito');
 
-limpar($cru);
+if (getenv('FX_MANTER') === false) {
+    limpar($cru);
+}
 echo "ok\n";
