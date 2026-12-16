@@ -38,6 +38,9 @@ import {
 import { centrosDeCusto, clientes, conteiner, fora, itens, usuarios } from "./exemplo";
 import { produtos } from "./exemplo-produto";
 import { acessos } from "./exemplo-acessos";
+import { equipe, perfil } from "./exemplo-perfil";
+import JanelaDoPerfil from "../src/desktop/livres/cad/perfil";
+import JanelaDaEquipe from "../src/desktop/livres/cad/equipe";
 import { auditoria } from "./exemplo-auditoria";
 import { email } from "./exemplo-email";
 import { JanelaDeEmail } from "../src/desktop/livres/etc/email";
@@ -853,6 +856,8 @@ function TelaInteira({ qual }: { qual: string }) {
     if (qual === "titulo") return titulo();
     if (qual === "faixa") return configuracaoDaFaixa();
     if (qual === "acessos") return acessos();
+    if (qual === "perfil") return perfil();
+    if (qual === "equipe") return equipe();
     return centrosDeCusto();
   }, [qual]);
   // A tela livre acha o desenho pela rota, como no desktop; a sem desenho mostra o erro.
@@ -876,6 +881,9 @@ function TelaInteira({ qual }: { qual: string }) {
   if (qual === "bancada-crm") return <DocumentoNaBancada fonte={fonte} />;
   if (qual === "bancada-produto" || qual === "bancada-produto-sem-foto") return <FichaNaBancada fonte={fonte} />;
   if (qual === "usuario") return <JanelaDoUsuarioDeExemplo fonte={fonte} />;
+  // O perfil e a equipe de vendas (revisão de 16/12/2026), nas janelas da bancada.
+  if (qual === "perfil") return <div data-fx-react="" className="tw:relative tw:h-screen"><JanelaDoPerfil fonte={fonte} chave="59" aba="" aoFechar={() => {}} /></div>;
+  if (qual === "equipe") return <div data-fx-react="" className="tw:relative tw:h-screen"><JanelaDaEquipe fonte={fonte} chave="3" aba="" aoFechar={() => {}} /></div>;
   // A janela do título do financeiro, com o título de exemplo.
   if (qual === "titulo") return <div data-fx-react="" className="tw:h-screen"><JanelaDoTitulo fonte={fonte} chave="177891" aba="" aoFechar={() => {}} /></div>;
   // O C.R.M. é a lista padrão com a janela livre: o registro aqui aponta pela fonte de exemplo.

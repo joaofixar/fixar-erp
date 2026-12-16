@@ -235,9 +235,6 @@
   .tw\:order-first {
     order: -9999;
   }
-  .tw\:col-span-1 {
-    grid-column: span 1 / span 1;
-  }
   .tw\:col-span-2 {
     grid-column: span 2 / span 2;
   }
@@ -285,6 +282,9 @@
   }
   .tw\:ms-auto {
     margin-inline-start: auto;
+  }
+  .tw\:me-2 {
+    margin-inline-end: calc(var(--tw-spacing) * 2);
   }
   .tw\:mt-1 {
     margin-top: var(--tw-spacing);
@@ -577,6 +577,9 @@
   .tw\:w-56 {
     width: calc(var(--tw-spacing) * 56);
   }
+  .tw\:w-60 {
+    width: calc(var(--tw-spacing) * 60);
+  }
   .tw\:w-64 {
     width: calc(var(--tw-spacing) * 64);
   }
@@ -723,9 +726,6 @@
   .tw\:grid-cols-5 {
     grid-template-columns: repeat(5, minmax(0, 1fr));
   }
-  .tw\:grid-cols-6 {
-    grid-template-columns: repeat(6, minmax(0, 1fr));
-  }
   .tw\:grid-cols-12 {
     grid-template-columns: repeat(12, minmax(0, 1fr));
   }
@@ -755,6 +755,12 @@
   }
   .tw\:grid-cols-\[minmax\(0\,1fr\)_minmax\(0\,1fr\)\] {
     grid-template-columns: minmax(0,1fr) minmax(0,1fr);
+  }
+  .tw\:grid-cols-\[minmax\(0\,1fr\)_minmax\(0\,1fr\)_auto\] {
+    grid-template-columns: minmax(0,1fr) minmax(0,1fr) auto;
+  }
+  .tw\:grid-cols-\[minmax\(0\,2fr\)_minmax\(0\,1fr\)\] {
+    grid-template-columns: minmax(0,2fr) minmax(0,1fr);
   }
   .tw\:grid-cols-\[minmax\(0\,26rem\)_minmax\(0\,1fr\)\] {
     grid-template-columns: minmax(0,26rem) minmax(0,1fr);
@@ -1164,9 +1170,6 @@
   .tw\:px-3 {
     padding-inline: calc(var(--tw-spacing) * 3);
   }
-  .tw\:px-4 {
-    padding-inline: calc(var(--tw-spacing) * 4);
-  }
   .tw\:px-5 {
     padding-inline: calc(var(--tw-spacing) * 5);
   }
@@ -1190,9 +1193,6 @@
   }
   .tw\:py-3 {
     padding-block: calc(var(--tw-spacing) * 3);
-  }
-  .tw\:py-4 {
-    padding-block: calc(var(--tw-spacing) * 4);
   }
   .tw\:py-8 {
     padding-block: calc(var(--tw-spacing) * 8);
@@ -1561,6 +1561,9 @@
   }
   .tw\:focus-visible\:bg-accent-soft:focus-visible {
     background-color: var(--tw-color-accent-soft);
+  }
+  .tw\:focus-visible\:bg-hover:focus-visible {
+    background-color: var(--tw-color-hover);
   }
   .tw\:focus-visible\:bg-selected-cell:focus-visible {
     background-color: var(--tw-color-selected-cell);

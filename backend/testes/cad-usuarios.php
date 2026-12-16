@@ -33,10 +33,14 @@ exigir(str_contains($banco->ultima('FROM C007'), "C007.C007_Ativo = 'N'") && arr
 $ids = array_column($ficha['campos'] ?? array(), 'id');
 $json = (string) json_encode($ficha);
 exigir($status === 200 && in_array('C007_Login', $ids, true) && in_array('C007_Valor_Maximo_PO', $ids, true) && in_array('C007A_Ramal', $ids, true), 'a ficha leva Usuário e Parâmetros: ' . json_encode($ids));
-exigir(array_column($ficha['secoes'] ?? array(), 'rotulo') === array('Usuário', 'Parâmetros'), 'nas seções Usuário e Parâmetros: ' . json_encode($ficha['secoes'] ?? null));
+// Revisão de 16/12/2026: uma seção, nos assuntos da bancada; Compras só para o comprador.
+exigir(array_column($ficha['secoes'] ?? array(), 'rotulo') === array('Usuário') && array_column($ficha['secoes'][0]['grupos'] ?? array(), 'rotulo') === array('Identificação', 'Restrições de acesso', 'Vendas', 'Compras', 'Caixa de e-mail'), 'os assuntos da ficha: ' . json_encode($ficha['secoes'] ?? null));
+foreach (array('C007_Cpf', 'C007_Cnpj', 'C007_Endereco', 'C007_C007_Id', 'C007_Flag_Departamento', 'C007_IPV_1', 'C007_Cota_Vendas_Diaria', 'C007_Programacao_Vendas') as $saiu) {
+    exigir(!in_array($saiu, $ids, true), $saiu . ' saiu da ficha');
+}
+exigir(($ficha['campos'][array_search('C007_Valor_Maximo_PO', $ids, true)]['quando'] ?? null) === array('campo' => 'C007_Flag_Vendedor', 'valores' => array('C')), 'os limites de compra só aparecem para o comprador');
 exigir(!in_array('C007_Senha', $ids, true) && !str_contains($json, '$2y$') && !str_contains($json, 'U2VncmVkbzA=') && !str_contains($json, 'smtp-guardada'), 'sem senha de login, hash, histórico nem a senha do SMTP');
 exigir((array_values(array_filter($ficha['campos'], static fn (array $c): bool => $c['id'] === 'C007_Email_SMTP_Senha'))[0]['segredo'] ?? false) === true, 'a senha do SMTP é segredo');
-exigir(($ficha['campos'][array_search('C007_D020_Id', $ids, true)]['dependeDe'] ?? '') === 'C007_D018_Id', 'a cidade depende da UF');
 
 // O recorte (pertence): o ativo não abre nos inativos e vice-versa; a 63 em nenhuma.
 [$status] = pedirJson('cad', 'usuariosinativos', 'form', 'acaoId=9', permissoes: array(84), banco: $usuario('S'));
@@ -51,7 +55,7 @@ exigir(($r['ok'] ?? null) === false && $banco->passos === array(), 'a 63 não gr
 // A gravação: as regras da C007 e o login de outro ativo.
 $campos = array('C007_Flag_Vendedor' => 'V', 'C007_Ativo' => 'S', 'C007_Login' => 'joao', 'C007_Primeiro_Nome' => 'João', 'C007_Nome' => 'João Silva', 'C007_Cpf' => '', 'C007_Cnpj' => '', 'C007_Email_SMTP_Senha' => '', 'C007_Senha' => 'Injetada1');
 [, $r] = pedirJson('cad', 'usuarios', 'form', 'acaoId=9', post: array('C007_Primeiro_Nome' => '', 'C007_Nome' => '', 'C007_Cpf' => '111') + $campos, envio: true, permissoes: array(84), banco: $usuario());
-exigir(array_keys($r['erros'] ?? array()) === array('C007_Primeiro_Nome', 'C007_Nome', 'C007_Cpf'), 'primeiro nome e nome obrigatórios, CPF válido (configuracoes/C007.php): ' . json_encode($r));
+exigir(array_keys($r['erros'] ?? array()) === array('C007_Nome', 'C007_Primeiro_Nome'), 'nome e primeiro nome obrigatórios (configuracoes/C007.php): ' . json_encode($r));
 $repetido = $usuario(banco: (new BancoFalso())->quando('C007_Login = ', array(array('usuario' => '12 - MARIA'))));
 [, $r] = pedirJson('cad', 'usuarios', 'form', 'acaoId=9', post: $campos, envio: true, permissoes: array(84), banco: $repetido);
 exigir(str_contains($r['erros']['C007_Login'] ?? '', '12 - MARIA'), 'recusa o login de outro ativo (form.php:267): ' . json_encode($r));

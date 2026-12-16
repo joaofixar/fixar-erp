@@ -40,7 +40,7 @@ final class Grade implements Parte
     }
 
     /** @return non-empty-list<string> os módulos da empresa, só números; nenhum vira 0, como no legado. */
-    private static function modulos(Contexto $contexto): array
+    public static function modulos(Contexto $contexto): array
     {
         $linhas = $contexto->banco?->consultar('SELECT C004_Modulos FROM C004 WHERE C004_Id = ?', array((string) $contexto->empresa));
         $modulos = array();

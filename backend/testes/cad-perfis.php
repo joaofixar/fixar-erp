@@ -133,3 +133,43 @@ exigir(array_column($inspetor['tabelas'] ?? array(), 'id') === array('usuarios',
 exigir(!in_array('vendas', array_column($ficha['comandos'] ?? array(), 'nome'), true), 'sem o comando Vendas antes da virada');
 [, $r] = pedirJson('cad', 'perfis', 'comando/vendas', post: array('chave' => '5', 'visibilidade' => 'equipe', 'semLimite' => 'S'), envio: true, permissoes: array(84), banco: (new BancoFalso())->quando('FROM C021', array(array('C021_Id' => '5', 'C021_Nome_Perfil' => 'GERENTE'))));
 exigir(($r['geral'] ?? '') === Perfis::ANTES_DA_VIRADA, 'Vendas recusa antes da virada: ' . json_encode($r));
+
+// Revisão de 16/12/2026: a ficha do perfil na bancada (consulta perfil + gravarPerfil, livres/cad/perfil.tsx).
+use Fx\Prog\Cad\Perfis\Ficha;
+
+[, $lista] = pedirJson('cad', 'perfis', permissoes: array(84), banco: $perfil());
+exigir(($lista['edicao'] ?? '') === 'livre', 'o perfil abre na janela livre: ' . json_encode($lista['edicao'] ?? null));
+$fichaDoPerfil = static fn (): BancoFalso => (new BancoFalso())
+    ->quando('FROM C021 WHERE C021_Id <>', array(array('C021_Id' => '7', 'C021_Nome_Perfil' => 'CAIXA')))
+    ->quando('FROM C021 WHERE C021_Id', array(array('C021_Id' => '5', 'C021_Nome_Perfil' => 'GERENTE')))
+    ->quando('AS liberada', array(
+        array('C029_Id' => '14', 'grupo' => 'Vendas', 'descricao' => 'Orçamentos', 'C029_Flag_Tipo' => 'M', 'liberada' => '1'),
+        array('C029_Id' => '17', 'grupo' => 'Vendas', 'descricao' => 'Gerar NF-e', 'C029_Flag_Tipo' => 'A', 'liberada' => '0'),
+        array('C029_Id' => '35', 'grupo' => 'Financeiro', 'descricao' => 'Contas a receber', 'C029_Flag_Tipo' => 'M', 'liberada' => '0'),
+    ));
+[$status, $lido] = pedirJson('cad', 'perfis', 'consulta/perfil', 'id=5', permissoes: array(84), banco: $fichaDoPerfil());
+exigir($status === 200 && ($lido['nome'] ?? '') === 'GERENTE' && ($lido['virada'] ?? null) === false && ($lido['aviso'] ?? '') === Ficha::ANTES_DA_VIRADA, 'a ficha lê o perfil e avisa antes da virada: ' . json_encode($lido));
+exigir(array_column($lido['modulos'] ?? array(), 'nome') === array('Vendas', 'Financeiro') && ($lido['modulos'][0]['permissoes'][0] ?? null) === array('id' => '14', 'rotulo' => 'Orçamentos', 'tipo' => 'Menu', 'liberada' => true) && ($lido['modulos'][0]['permissoes'][1]['tipo'] ?? '') === 'Ação', 'as permissões por módulo, com a marca: ' . json_encode($lido['modulos'] ?? null));
+exigir(($lido['perfis'] ?? null) === array(array('valor' => '7', 'rotulo' => 'CAIXA')) && !in_array('permissoes', array_column($lido['tabelas'] ?? array(), 'id'), true), 'os outros perfis para copiar; o painel sem a tabela de permissões');
+[, $lido] = pedirJson('cad', 'perfis', 'consulta/perfil', 'id=99', permissoes: array(84), banco: new BancoFalso());
+exigir(($lido['erro'] ?? '') === Ficha::NAO_ACHADO, 'perfil que não existe');
+
+$gravacao = static fn (): BancoFalso => (new BancoFalso())
+    ->quando('FROM C021 WHERE C021_Id', array(array('C021_Id' => '5', 'C021_Nome_Perfil' => 'GERENTE')))
+    ->quando('SELECT C029_Id FROM C029', array(array('C029_Id' => '12'), array('C029_Id' => '14'), array('C029_Id' => '17')))
+    ->quando('FROM C030 WHERE', static fn (string $sql): array => str_contains($sql, "c030_C029_Id = '12'") ? array(array('C030_Id' => '40')) : array());
+$gravar = static fn (array $post, ?BancoFalso $banco = null, array $permissoes = array(84)): array => pedirJson('cad', 'perfis', 'comando/gravarPerfil', post: $post, envio: true, permissoes: $permissoes, banco: $banco ?? $gravacao());
+[, $r, $banco] = $gravar(array('chave' => '5', 'nome' => 'Gerência', 'liberar' => '12,14,999', 'bloquear' => '17,14', 'visibilidade' => 'meus', 'semLimite' => 'S'));
+$passos = $banco->passos;
+exigir(($r['ok'] ?? null) === true && ($passos[0] ?? '') === "UPDATE C021 SET C021_Nome_Perfil = 'GERÊNCIA' WHERE C021_Id = '5'", 'grava o nome em maiúsculas: ' . json_encode($passos));
+exigir(in_array("UPDATE C030 SET C030_Acesso_Liberado = 'S' WHERE C030_C021_Id = '5' AND c030_C029_Id = '12'", $passos, true), 'com linha, altera a C030: ' . json_encode($passos));
+exigir(in_array("INSERT INTO C030 (C030_C021_Id, c030_C029_Id, C030_Id_Perfil, C030_Acesso_Liberado) VALUES ('5', '14', '5', 'S')", $passos, true), 'sem linha, inclui com C030_Id_Perfil');
+exigir(!array_filter($passos, static fn (string $s): bool => str_contains($s, "'999'") || str_contains($s, "'17'")), 'ignora a C029 que não existe e não inclui linha só para bloquear');
+exigir(!array_filter($passos, static fn (string $s): bool => str_contains($s, 'fx_perfil SET')), 'antes da virada, Clientes que vê não grava');
+exigir(in_array('COMMIT', $passos, true) && (bool) array_filter($passos, static fn (string $s): bool => str_contains($s, 'INSERT INTO T162') && str_contains($s, "'C021'")), 'numa transação, com a troca do nome auditada');
+[, $r, $banco] = $gravar(array('chave' => '5', 'nome' => ' '));
+exigir(($r['erros'] ?? null) === array('nome' => Ficha::SEM_NOME) && $banco->passos === array(), 'o nome é obrigatório');
+[, $r, $banco] = $gravar(array('chave' => '', 'nome' => 'Expedição', 'liberar' => '12'), (new BancoFalso(id: '21'))->quando('SELECT C029_Id FROM C029', array(array('C029_Id' => '12'))));
+exigir(($r['ok'] ?? null) === true && ($r['chave'] ?? '') === '21' && ($banco->passos[0] ?? '') === "INSERT INTO C021 (C021_Nome_Perfil) VALUES ('EXPEDIÇÃO')" && in_array("INSERT INTO C030 (C030_C021_Id, c030_C029_Id, C030_Id_Perfil, C030_Acesso_Liberado) VALUES ('21', '12', '21', 'S')", $banco->passos, true), 'cria o perfil com as permissões: ' . json_encode($banco->passos));
+[$status, , $banco] = $gravar(array('chave' => '5', 'nome' => 'X'), null, array(86));
+exigir($status === 403 && $banco->passos === array(), 'sem a C029 84 não grava');

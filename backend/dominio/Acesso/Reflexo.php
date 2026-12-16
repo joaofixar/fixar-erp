@@ -81,7 +81,12 @@ final class Reflexo
         if (!is_array($linhas) || !is_array($liberadas) || !$banco->iniciar()) {
             return false;
         }
-        $ok = $banco->executar('DELETE FROM fx_perfil_permissao WHERE perfil = ?', array($id)) !== false;
+        // As permissões só do sistema novo (Catalogo::PROPRIAS) não estão na C030: ficam.
+        $proprias = array_keys(Catalogo::PROPRIAS);
+        $ok = $banco->executar(
+            'DELETE FROM fx_perfil_permissao WHERE perfil = ? AND permissao NOT IN (' . implode(', ', array_fill(0, count($proprias), '?')) . ')',
+            array_merge(array($id), $proprias)
+        ) !== false;
         if (!isset($linhas[0])) {
             $ok = $ok && $banco->executar('DELETE FROM fx_perfil WHERE id = ?', array($id)) !== false;
         } else {

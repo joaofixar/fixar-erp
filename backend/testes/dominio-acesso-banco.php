@@ -236,6 +236,15 @@ exigir(($r['ok'] ?? null) === true && ($r2['ok'] ?? null) === true, 'põe respon
 exigir($status === 200 && count($equipes['linhas'] ?? array()) === 1, 'a lista de equipes roda: ' . json_encode($equipes['erro'] ?? $equipes['linhas'] ?? null));
 [$status, $inspetor] = pedirJson('cad', 'equipes', 'inspetor/' . $televendas, permissoes: array(84), banco: $banco, usuario: 990302);
 exigir($status === 200 && count($inspetor['tabelas'][0]['linhas'] ?? array()) === 2, 'o inspetor da equipe mostra os membros: ' . json_encode($inspetor));
+// A ficha da equipe (revisão de 16/12): lê os membros com clientes e orçamentos, e grava a grade inteira.
+[$status, $ficha] = pedirJson('cad', 'equipes', 'consulta/equipe', 'id=' . $televendas, permissoes: array(84), banco: $banco, usuario: 990302);
+exigir($status === 200 && ($ficha['virada'] ?? null) === true && array_column($ficha['membros'] ?? array(), 'papel') === array('responsavel', 'vendedor') && count($ficha['usuarios'] ?? array()) >= 2, 'a ficha da equipe no MariaDB: ' . json_encode($ficha));
+[, $r] = pedirJson('cad', 'equipes', 'comando/gravarEquipe', post: array('chave' => '', 'nome' => 'Balcão', 'ativo' => '1', 'membros' => '990302:responsavel,990301:vendedor'), envio: true, permissoes: array(84), banco: $banco, usuario: 990302);
+exigir(($r['geral'] ?? '') === sprintf(Equipes::OUTRA_EQUIPE, 'JOAO', 'TELEVENDAS') || str_contains((string) ($r['geral'] ?? ''), 'já é vendedor da equipe'), 'o vendedor fica numa equipe só: ' . json_encode($r));
+[, $r] = pedirJson('cad', 'equipes', 'comando/gravarEquipe', post: array('chave' => '', 'nome' => 'Balcão', 'ativo' => '1', 'membros' => '990302:responsavel'), envio: true, permissoes: array(84), banco: $banco, usuario: 990302);
+exigir(($r['ok'] ?? null) === true, 'o responsável pode estar em várias: ' . json_encode($r));
+$cru->query('DELETE FROM fx_equipe_membro WHERE equipe = ' . (int) ($r['chave'] ?? 0));
+$cru->query('DELETE FROM fx_equipe WHERE id = ' . (int) ($r['chave'] ?? 0));
 [, $r] = pedirJson('cad', 'equipes', 'comando/excluir', post: array('chave' => $televendas, 'confirmado' => 'S'), envio: true, permissoes: array(84), banco: $banco, usuario: 990302);
 exigir(($r['ok'] ?? null) === false && str_contains((string) json_encode($r), 'membros'), 'equipe com membros não se exclui: ' . json_encode($r));
 [$status, $inspetor] = pedirJson('cad', 'usuarios', 'inspetor/990301', permissoes: array(84), banco: $banco, usuario: 990302);

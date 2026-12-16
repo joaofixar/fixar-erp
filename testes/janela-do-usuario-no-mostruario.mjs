@@ -93,7 +93,7 @@ test("o cabeçalho é quem está na sessão, e o cadastro e a caixa vêm num cor
     // O login aparece no cabeçalho e não é campo da janela.
     assert.equal(await janela.locator("[data-fx-campo='C007_Login']").count(), 0, "o login virou campo");
     assert.equal(await janela.locator("[data-fx-campo='C007_Cnpj']").count(), 0, "a janela pede CNPJ");
-    assert.deepEqual(await janela.getByRole("heading", { level: 2 }).allInnerTexts(), ["CADASTRO", "CAIXA DE E-MAIL"]);
+    assert.deepEqual(await janela.getByRole("heading", { level: 2 }).allInnerTexts(), ["IDENTIFICAÇÃO", "E-MAIL", "MEU ACESSO"]);
     // O telefone é um campo só: o rótulo e, lado a lado, o DDD e o número.
     const ddd = await campo(janela, "C007_DDD_Telefone").boundingBox();
     const numero = await campo(janela, "C007_Telefone").boundingBox();
@@ -125,15 +125,12 @@ test("gravar pelo atalho não fecha, confirma e traz o nome novo ao cabeçalho",
 test("a recusa do servidor fica no campo, e o foco vai para o primeiro errado", async () => {
   const { pagina, janela, fechar } = await abrir();
   try {
-    await campo(janela, "C007_Cpf").fill("123");
     await campo(janela, "C007_Nome").fill("");
     await janela.getByRole("button", { name: /Gravar/ }).click();
     await janela.getByText("Preencha o campo.").waitFor();
-    await janela.getByText("O CPF tem 11 números: 000.000.000-00.").waitFor();
     assert.equal(await pagina.evaluate(() => document.activeElement?.closest("[data-fx-campo]")?.getAttribute("data-fx-campo")), "C007_Nome");
     // Trocar o e-mail sem a senha da caixa: a recusa vai para a senha.
     await campo(janela, "C007_Nome").fill("Ana");
-    await campo(janela, "C007_Cpf").fill("");
     await campo(janela, "C007_Email").fill("nova@fixar.com.br");
     await janela.getByRole("button", { name: /Gravar/ }).click();
     await janela.getByText("Informe a senha da caixa de e-mail.").waitFor();
@@ -146,12 +143,12 @@ test("a recusa do servidor fica no campo, e o foco vai para o primeiro errado", 
 test("com alteração pendente, Alterar senha espera, e Esc e Fechar perguntam antes", async () => {
   const { pagina, janela, fechar } = await abrir();
   try {
-    await campo(janela, "C007_Numero").fill("121");
+    await campo(janela, "C007_Telefone").fill("3333-4445");
     assert.equal(await janela.getByRole("button", { name: "Alterar senha" }).isDisabled(), true, "o comando não esperou gravar ou descartar");
     await pagina.keyboard.press("Escape");
     await janela.getByText("Há alterações não gravadas.").waitFor();
     await janela.getByRole("button", { name: "Continuar editando" }).click();
-    assert.equal(await campo(janela, "C007_Numero").inputValue(), "121", "continuar perdeu o digitado");
+    assert.equal(await campo(janela, "C007_Telefone").inputValue(), "3333-4445", "continuar perdeu o digitado");
     await janela.getByRole("button", { name: "Fechar" }).click();
     await janela.getByRole("button", { name: "Descartar e fechar" }).click();
     await pagina.locator("[data-fx-janela-fechada]").waitFor();
@@ -195,7 +192,7 @@ test("Alterar senha troca a senha de entrada numa janela própria, e o Esc fecha
 test("a releitura depois de gravar não tira o foco da janela que a pessoa já abriu", async () => {
   const { pagina, janela, fechar } = await abrir();
   try {
-    await campo(janela, "C007_Complemento").fill("SALA 2");
+    await campo(janela, "C007_Telefone").fill("3333-4446");
     await pagina.keyboard.press("Control+s");
     // Gravou e a releitura ainda não chegou: a pessoa já vai para a senha.
     await janela.getByRole("status").filter({ hasText: /Gravado às/ }).waitFor();
@@ -243,7 +240,7 @@ const avatar = (janela) => janela.locator("[data-fx-avatar-da-janela]");
 const escolher = (janela, arquivo) => janela.locator("[data-fx-avatar-arquivo]").setInputFiles(arquivo);
 const recebidos = (pagina) => pagina.evaluate(() => (window.fxAvataresRecebidos ?? []).length);
 
-test("sem avatar, a inicial do login; Trocar e Remover ficam no cabeçalho, fora do rodapé", async () => {
+test("sem avatar, a inicial do login; Trocar e Remover ficam no cabeçalho, fora da barra de comandos", async () => {
   const { janela, erros, fechar } = await abrir();
   try {
     assert.equal((await avatar(janela).innerText()).trim().toUpperCase(), "A");
@@ -251,8 +248,8 @@ test("sem avatar, a inicial do login; Trocar e Remover ficam no cabeçalho, fora
     assert.equal(await janela.locator("header").getByRole("button", { name: "Trocar avatar" }).count(), 1);
     // Sem imagem, o Remover fica visível e desabilitado (CODING_STANDARDS.md, Frontend).
     assert.equal(await janela.getByRole("button", { name: "Remover avatar" }).isDisabled(), true, "Remover sem imagem");
-    const doRodape = (await janela.locator("footer").getByRole("button").allInnerTexts()).map((texto) => texto.trim());
-    assert.ok(doRodape.includes("Alterar senha") && !doRodape.some((texto) => texto.includes("avatar")), "o avatar foi para o rodapé: " + doRodape.join(", "));
+    const doRodape = (await janela.getByRole("toolbar", { name: "Ações" }).getByRole("button").allInnerTexts()).map((texto) => texto.trim());
+    assert.ok(doRodape.includes("Alterar senha") && !doRodape.some((texto) => texto.includes("avatar")), "o avatar foi para a barra: " + doRodape.join(", "));
     assert.deepEqual(erros, []);
   } finally {
     await fechar();
