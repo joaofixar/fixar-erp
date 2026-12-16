@@ -2,7 +2,8 @@
 
 // Leitura dos retornos CNAB (backend/dominio/Financeiro/Cobranca/Retorno): arquivos montados campo
 // a campo pelas posições dos manuais e conferidos também com as expressões do legado
-// (layouts_remessa/{341,001}/retorno_*.php) onde o legado lê certo.
+// (layouts_remessa/{341,001}/retorno_*.php) onde o legado lê certo, e trechos de retornos reais
+// dos três bancos (dados/retorno, nome do pagador trocado).
 
 if (PHP_SAPI !== 'cli') {
     exit(1);
@@ -164,6 +165,41 @@ $d = Decisao::para(ocorrencia('06', true, 104), $aberto, true);
 exigir($d['acao'] === Decisao::BAIXAR && $d['juros'] === 4.0, 'decisão: excedente vira juros com D007 = S');
 exigir(Decisao::para(ocorrencia('06', true, 60), $aberto, true)['situacao'] === 'Pago a menor', 'decisão: pago a menor fica pendente');
 exigir(Decisao::para(ocorrencia('06', true, 0), $aberto, true)['acao'] === Decisao::PENDENTE, 'decisão: liquidação sem valor fica pendente');
+
+// ---------- Arquivos reais (trechos de 15/12/2026, nome do pagador trocado) ----------
+$real = static fn (string $nome) => Leitor::ler((string) file_get_contents(__DIR__ . '/dados/retorno/' . $nome));
+$aberto = static fn (float $saldo): array => array('saldo' => $saldo, 'aberto' => true);
+
+$s = $real('santander-400.txt');
+exigir($s->banco === '033' && $s->agencia === '2190' && $s->convenio === '628057' && count($s->titulos) === 7 && count($s->liquidacoes()) === 5, 'real santander: cabeçalho e contagem');
+[$exato, $juros, $semTarifa, $abatido, $liquidaAbatido, $entrada, $outraCarteira] = $s->titulos;
+exigir($exato->nossoNumeroLimpo() === '56740' && $exato->pago === 3602.02 && $exato->tarifa === 0.44, 'real santander: liquidação exata');
+exigir(Decisao::para($exato, $aberto(3602.02), false)['situacao'] === 'Baixado', 'real santander: baixa exata');
+$d = Decisao::para($juros, $aberto(1462.79), false);
+exigir($d['acao'] === Decisao::BAIXAR && abs($d['juros'] - 30.38) < 0.001, 'real santander: juros do banco');
+exigir($semTarifa->tarifa === 0.0 && $semTarifa->pago === 827.11, 'real santander: liquidação sem tarifa');
+exigir(!$abatido->liquidacao && $abatido->ocorrencia === '12', 'real santander: abatimento concedido não baixa');
+$d = Decisao::para($liquidaAbatido, $aberto(975.73), false);
+exigir($d['acao'] === Decisao::BAIXAR && abs($d['desconto'] - 268.36) < 0.001, 'real santander: liquidação com abatimento');
+exigir(Decisao::para($liquidaAbatido, $aberto(707.37), false)['situacao'] === 'Baixado', 'real santander: abatimento já lançado no título');
+exigir(!$entrada->liquidacao && $entrada->pago === 0.0, 'real santander: ocorrência 05 sem pagamento');
+exigir($outraCarteira->liquidacao && $outraCarteira->nossoNumeroLimpo() === '63703', 'real santander: outra carteira da mesma conta');
+exigir(ContaDoArquivo::confere($s, array('D062_Numero_Banco' => '33', 'D007_Codigo_Cedente' => '0628057')), 'real santander: conta pelo código do beneficiário');
+
+$i = $real('itau-400.txt');
+exigir($i->banco === '341' && $i->agencia === '7473' && $i->conta === '71142' && $i->contaDv === '7' && count($i->liquidacoes()) === 2, 'real itaú: cabeçalho');
+[$exato, $juros, $tarifa] = $i->titulos;
+exigir($exato->boleto() === '142568' && $exato->nossoNumeroLimpo() === '20727' && $exato->pago === 2091.17 && $exato->tarifa === 1.5, 'real itaú: liquidação exata pelo id do boleto');
+$d = Decisao::para($juros, $aberto(1620.57), false);
+exigir($d['acao'] === Decisao::BAIXAR && abs($d['juros'] - 0.90) < 0.001, 'real itaú: juros');
+exigir(Decisao::para($tarifa, $aberto(1880.90), false)['acao'] === Decisao::IGNORAR, 'real itaú: ocorrência 29 (tarifa) não baixa');
+exigir(ContaDoArquivo::confere($i, array('D062_Numero_Banco' => '341', 'D007_Numero_Agencia' => '7473', 'D007_Numero_Conta' => '71142', 'D007_Digito_Verificador_Conta' => '7')), 'real itaú: conta');
+
+$b = $real('bb-400.txt');
+exigir($b->banco === '001' && $b->agencia === '4500' && $b->conta === '23677' && $b->convenio === '3486926' && count($b->titulos) === 1, 'real bb: cabeçalho');
+$t = $b->titulos[0];
+exigir($t->nossoNumeroLimpo() === '34869260000035939' && $t->pago === 2782.65 && $t->tarifa === 1.64 && $t->documento === '97503B', 'real bb: liquidação');
+exigir(Decisao::para($t, $aberto(2782.65), false)['situacao'] === 'Baixado', 'real bb: baixa exata');
 
 // ---------- Recusas ----------
 exigir(falha('') !== '', 'vazio recusado');
