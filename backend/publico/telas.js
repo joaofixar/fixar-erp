@@ -2,7 +2,7 @@
    mudar a fonte e rodar npm run build em frontend. */
 import {
   Paginacao
-} from "./telas-chunk-J26TNHQI.js";
+} from "./telas-chunk-DK5LFECI.js";
 import {
   EDITAVEL,
   EsqueletoDaFicha,
@@ -10,7 +10,7 @@ import {
   SessaoTerminada,
   fonteHttp,
   useEdicao
-} from "./telas-chunk-FSAUNWOE.js";
+} from "./telas-chunk-XDASEO3A.js";
 import {
   CampoDeBusca,
   ControleDoCampo,
@@ -18,40 +18,40 @@ import {
   dicaDoCampo,
   registrarListaDaBusca,
   reservarAbaDoComando
-} from "./telas-chunk-S3N2F3RS.js";
-import "./telas-chunk-VAYHO2YL.js";
+} from "./telas-chunk-D4HQAATZ.js";
+import "./telas-chunk-UC3IRYCF.js";
 import {
   SecaoDoInspetor,
   useRegiao
-} from "./telas-chunk-TVLLCEOW.js";
+} from "./telas-chunk-UJFQXRBG.js";
 import {
   Abas,
   GrupoDeAbas,
   ListaDeAbas,
   PainelDeAba
-} from "./telas-chunk-QLJ52WTV.js";
-import "./telas-chunk-S4F2V62A.js";
+} from "./telas-chunk-SSGJABHJ.js";
+import "./telas-chunk-6OC5M2QB.js";
 import {
   Escolha,
   Placed,
   hasChild,
   usePlaceContent,
   usePlacedContent
-} from "./telas-chunk-DZFWEI6W.js";
+} from "./telas-chunk-S4VUAUBK.js";
 import {
   Carregando,
   Grade,
   Vazio,
   pontoDoTom,
   tomDoTexto
-} from "./telas-chunk-C7JH2VXP.js";
+} from "./telas-chunk-MBPWQMA4.js";
 import "./telas-chunk-NBT6AEI6.js";
 import "./telas-chunk-HZ2HN2F5.js";
 import {
   Janela,
   JanelaNaAbaProvider,
   useJanela
-} from "./telas-chunk-O7ZJMR6F.js";
+} from "./telas-chunk-WKURGEHZ.js";
 import "./telas-chunk-XOLG7Q67.js";
 import {
   ATALHOS,
@@ -123,7 +123,7 @@ import {
   usePrimitive,
   useQuery,
   useQueryClient
-} from "./telas-chunk-VAKOSR4V.js";
+} from "./telas-chunk-3IOO6DZX.js";
 import "./telas-chunk-7CXIVOQO.js";
 import "./telas-chunk-PTGA4RXY.js";
 import {
@@ -17840,29 +17840,143 @@ function FiltrosAplicados({
     /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(Button, { className: "tw:h-[22px] tw:rounded-sm tw:px-1.5 tw:text-accent tw:outline-none tw:hover:bg-hover tw:focus-visible:shadow-foco", onClick: aoLimpar, children: "Limpar" })
   ] });
 }
+function chaveDasVisoes(lista) {
+  const login = document.documentElement.getAttribute("data-fx-login") ?? "";
+  return "fx-visoes:" + login + ":" + lista;
+}
+function lerVisoes(lista) {
+  try {
+    const valor = JSON.parse(window.localStorage.getItem(chaveDasVisoes(lista)) || "[]");
+    if (!Array.isArray(valor)) return [];
+    return valor.filter(
+      (item) => typeof item === "object" && item !== null && typeof item.nome === "string" && typeof item.filtro === "object" && item.filtro !== null
+    );
+  } catch {
+    return [];
+  }
+}
+function gravarVisoes(lista, visoes) {
+  try {
+    window.localStorage.setItem(chaveDasVisoes(lista), JSON.stringify(visoes));
+  } catch {
+  }
+}
+function VisoesDaLista({
+  lista,
+  filtro,
+  aoAplicar
+}) {
+  const [aberto, setAberto] = React6.useState(false);
+  const [visoes, setVisoes] = React6.useState(() => lerVisoes(lista));
+  const [nome, setNome] = React6.useState("");
+  const filtrado = Object.keys(filtro).length > 0;
+  const atual = visoes.find((visao) => JSON.stringify(visao.filtro) === JSON.stringify(filtro));
+  function mudar(novas) {
+    setVisoes(novas);
+    gravarVisoes(lista, novas);
+  }
+  function salvar() {
+    const limpo = nome.trim();
+    if (!limpo || !filtrado) return;
+    mudar([...visoes.filter((visao) => visao.nome.toLowerCase() !== limpo.toLowerCase()), { nome: limpo, filtro }]);
+    setNome("");
+  }
+  return /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)(
+    Popover,
+    {
+      open: aberto,
+      onOpenChange: (abrir) => {
+        if (abrir) setVisoes(lerVisoes(lista));
+        setAberto(abrir);
+      },
+      children: [
+        /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)(PopoverTrigger, { "data-fx-visoes": "", title: "Filtros salvos com nome", className: classesDoBotao("comando"), children: [
+          /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(Icone, { nome: "visoes" }),
+          atual ? atual.nome : "Visões"
+        ] }),
+        /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)(
+          PopoverContent,
+          {
+            "data-fx-react": "",
+            "aria-label": "Visões",
+            side: "bottom",
+            align: "start",
+            sideOffset: 2,
+            className: "tw:z-100000 tw:w-72 tw:rounded-md tw:border tw:border-solid tw:border-line tw:bg-paper tw:p-1 tw:text-passo tw:text-ink tw:shadow-flutuante tw:outline-none",
+            children: [
+              visoes.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("div", { className: "tw:px-2 tw:py-1 tw:text-cromado-rotulo tw:text-muted", children: "Nenhuma visão salva. Filtre a lista e dê um nome abaixo." }) : /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("ul", { className: "tw:m-0 tw:list-none tw:p-0", children: visoes.map((visao) => /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("li", { className: "tw:flex tw:items-center tw:rounded-sm tw:hover:bg-hover", children: [
+                /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(
+                  Button,
+                  {
+                    className: cx("tw:h-campo tw:min-w-0 tw:flex-1 tw:truncate tw:rounded-sm tw:px-2 tw:text-left tw:outline-none tw:focus-visible:shadow-foco", visao === atual && "tw:font-semibold tw:text-accent"),
+                    onClick: () => {
+                      setAberto(false);
+                      aoAplicar(visao.filtro);
+                    },
+                    children: visao.nome
+                  }
+                ),
+                /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(
+                  Button,
+                  {
+                    "aria-label": "Apagar a visão " + visao.nome,
+                    title: "Apagar a visão",
+                    className: "tw:grid tw:h-campo tw:place-items-center tw:rounded-sm tw:px-1.5 tw:text-muted tw:outline-none tw:hover:text-danger tw:focus-visible:shadow-foco",
+                    onClick: () => mudar(visoes.filter((outra) => outra !== visao)),
+                    children: /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(Icone, { nome: "excluir" })
+                  }
+                )
+              ] }, visao.nome)) }),
+              /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: "tw:mt-1 tw:flex tw:items-center tw:gap-1 tw:border-0 tw:border-t tw:border-solid tw:border-line tw:px-1 tw:pt-1.5 tw:pb-0.5", children: [
+                /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(
+                  Input,
+                  {
+                    "aria-label": "Nome da visão",
+                    placeholder: filtrado ? "Nome para o filtro de agora" : "Filtre a lista para salvar",
+                    disabled: !filtrado,
+                    value: nome,
+                    onChange: (evento) => setNome(evento.currentTarget.value),
+                    onKeyDown: (evento) => {
+                      if (evento.key === "Enter") {
+                        evento.preventDefault();
+                        salvar();
+                      }
+                    },
+                    className: cx(CAIXA, "tw:h-campo tw:font-sans")
+                  }
+                ),
+                /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(Button, { className: classesDoBotao("comandoPrimario"), disabled: !filtrado || nome.trim() === "", onClick: salvar, children: "Salvar" })
+              ] })
+            ]
+          }
+        )
+      ]
+    }
+  );
+}
 
 // src/desktop/livres/registro.ts
 var TELAS_LIVRES = {
-  "/fx/etc/auditoria/": () => import("./telas-auditoria-AD5F4EFY.js"),
-  "/fx/cad/usuario/": () => import("./telas-usuario-5GCMN4BM.js")
+  "/fx/etc/auditoria/": () => import("./telas-auditoria-Z7E5CJUZ.js"),
+  "/fx/cad/usuario/": () => import("./telas-usuario-XFV6C5PG.js")
 };
 var JANELAS_LIVRES = {
-  "/fx/ven/crm/": () => import("./telas-crm-KYO33QLP.js"),
-  "/fx/ven/condicoes/": () => import("./telas-condicoes-6UHB3Z2K.js"),
+  "/fx/ven/crm/": () => import("./telas-crm-PGJ27QSZ.js"),
+  "/fx/ven/condicoes/": () => import("./telas-condicoes-742TEOLZ.js"),
   // As análises abrem o documento na janela do C.R.M., só para leitura (o servidor tira os botões).
-  "/fx/ven/analiseorcamento/": () => import("./telas-crm-KYO33QLP.js").then((m) => ({
+  "/fx/ven/analiseorcamento/": () => import("./telas-crm-PGJ27QSZ.js").then((m) => ({
     default: m.JanelaDaAnaliseDeOrcamento
   })),
-  "/fx/ven/analisepedido/": () => import("./telas-crm-KYO33QLP.js").then((m) => ({ default: m.JanelaDaAnaliseDePedido })),
+  "/fx/ven/analisepedido/": () => import("./telas-crm-PGJ27QSZ.js").then((m) => ({ default: m.JanelaDaAnaliseDePedido })),
   // O título a receber; o pedido de origem abre dentro dela na janela do C.R.M., só para leitura.
-  "/fx/fin/receber/": () => import("./telas-receber-IKP7K5GY.js"),
-  "/fx/fin/pagar/": () => import("./telas-receber-IKP7K5GY.js"),
+  "/fx/fin/receber/": () => import("./telas-receber-W55SZ66U.js"),
+  "/fx/fin/pagar/": () => import("./telas-receber-W55SZ66U.js"),
   // A conta do Caixa e Bancos: saldo, resumo do período e o extrato.
-  "/fx/fin/caixa/": () => import("./telas-caixa-SIKDSPL2.js"),
+  "/fx/fin/caixa/": () => import("./telas-caixa-UMJF7TBQ.js"),
   // A análise de crédito (fin/analisecredito) também é uma fila de pedidos.
-  "/fx/fin/analisecredito/": () => import("./telas-crm-KYO33QLP.js").then((m) => ({ default: m.JanelaDaAnaliseDePedido })),
+  "/fx/fin/analisecredito/": () => import("./telas-crm-PGJ27QSZ.js").then((m) => ({ default: m.JanelaDaAnaliseDePedido })),
   // O limite de crédito do cliente (a aba Clientes da Análise de Crédito do legado).
-  "/fx/fin/limites/": () => import("./telas-limites-WK4FD4HJ.js")
+  "/fx/fin/limites/": () => import("./telas-limites-5TEYPA3B.js")
 };
 
 // src/desktop/tela/CelulaEditavel.tsx
@@ -19162,7 +19276,8 @@ function ListaDaAba({ fonte, aba = "", naFaixa = false, faixaDecidida = true, at
                   if (id === void 0) setMaisAberto(false);
                 }
               }
-            )
+            ),
+            !aoEscolher && /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(VisoesDaLista, { lista: fonte.id + "|" + aba, filtro, aoAplicar: aplicarFiltro })
           ] }),
           colunasDoPainel.length > 1 && /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(MenuDaBarra, { rotulo: "Colunas", icone: "colunas", dica: "Mostrar ou esconder colunas", "data-fx-comando-colunas": "", children: colunasDoPainel.map((coluna) => {
             const ultima = coluna.visivel && colunasDoPainel.filter((item) => item.visivel).length <= 1;

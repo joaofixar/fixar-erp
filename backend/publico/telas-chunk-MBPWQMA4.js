@@ -9,7 +9,7 @@ import {
   require_jsx_runtime,
   require_react,
   require_react_dom
-} from "./telas-chunk-VAKOSR4V.js";
+} from "./telas-chunk-3IOO6DZX.js";
 import {
   isRTL
 } from "./telas-chunk-PTGA4RXY.js";

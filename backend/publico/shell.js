@@ -33610,6 +33610,7 @@
   function nomearLogin(login2) {
     if (estado.usuario.login === login2) return;
     estado.usuario.login = login2;
+    document.documentElement.setAttribute("data-fx-login", login2.trim().toLowerCase());
     mudou();
   }
   function mostrarAvatar(endereco) {

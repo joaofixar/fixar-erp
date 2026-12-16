@@ -358,3 +358,129 @@ export function FiltrosAplicados({
     </div>
   );
 }
+
+// As visões salvas (ADR 0057): um filtro com nome, por login e por lista, neste navegador.
+export type Visao = { nome: string; filtro: ValoresDoFiltro };
+
+function chaveDasVisoes(lista: string): string {
+  const login = document.documentElement.getAttribute("data-fx-login") ?? "";
+  return "fx-visoes:" + login + ":" + lista;
+}
+
+export function lerVisoes(lista: string): Visao[] {
+  try {
+    const valor: unknown = JSON.parse(window.localStorage.getItem(chaveDasVisoes(lista)) || "[]");
+    if (!Array.isArray(valor)) return [];
+    return valor.filter(
+      (item): item is Visao =>
+        typeof item === "object" && item !== null && typeof (item as Visao).nome === "string" && typeof (item as Visao).filtro === "object" && (item as Visao).filtro !== null,
+    );
+  } catch {
+    return [];
+  }
+}
+
+function gravarVisoes(lista: string, visoes: Visao[]): void {
+  try {
+    window.localStorage.setItem(chaveDasVisoes(lista), JSON.stringify(visoes));
+  } catch {
+    // Sem armazenamento, a visão vale só até fechar.
+  }
+}
+
+/** O menu Visões: aplicar uma visão, salvar o filtro de agora com um nome, apagar. */
+export function VisoesDaLista({
+  lista,
+  filtro,
+  aoAplicar,
+}: {
+  // fonte.id + aba: cada lista tem as suas.
+  lista: string;
+  filtro: ValoresDoFiltro;
+  aoAplicar: (filtro: ValoresDoFiltro) => void;
+}) {
+  const [aberto, setAberto] = React.useState(false);
+  const [visoes, setVisoes] = React.useState<Visao[]>(() => lerVisoes(lista));
+  const [nome, setNome] = React.useState("");
+  const filtrado = Object.keys(filtro).length > 0;
+  const atual = visoes.find((visao) => JSON.stringify(visao.filtro) === JSON.stringify(filtro));
+  function mudar(novas: Visao[]) {
+    setVisoes(novas);
+    gravarVisoes(lista, novas);
+  }
+  function salvar() {
+    const limpo = nome.trim();
+    if (!limpo || !filtrado) return;
+    mudar([...visoes.filter((visao) => visao.nome.toLowerCase() !== limpo.toLowerCase()), { nome: limpo, filtro }]);
+    setNome("");
+  }
+  return (
+    <Popover
+      open={aberto}
+      onOpenChange={(abrir) => {
+        if (abrir) setVisoes(lerVisoes(lista));
+        setAberto(abrir);
+      }}
+    >
+      <PopoverTrigger data-fx-visoes="" title="Filtros salvos com nome" className={classesDoBotao("comando")}>
+        <Icone nome="visoes" />
+        {atual ? atual.nome : "Visões"}
+      </PopoverTrigger>
+      <PopoverContent
+        data-fx-react=""
+        aria-label="Visões"
+        side="bottom"
+        align="start"
+        sideOffset={2}
+        className="tw:z-100000 tw:w-72 tw:rounded-md tw:border tw:border-solid tw:border-line tw:bg-paper tw:p-1 tw:text-passo tw:text-ink tw:shadow-flutuante tw:outline-none"
+      >
+        {visoes.length === 0 ? (
+          <div className="tw:px-2 tw:py-1 tw:text-cromado-rotulo tw:text-muted">Nenhuma visão salva. Filtre a lista e dê um nome abaixo.</div>
+        ) : (
+          <ul className="tw:m-0 tw:list-none tw:p-0">
+            {visoes.map((visao) => (
+              <li key={visao.nome} className="tw:flex tw:items-center tw:rounded-sm tw:hover:bg-hover">
+                <Button
+                  className={cx("tw:h-campo tw:min-w-0 tw:flex-1 tw:truncate tw:rounded-sm tw:px-2 tw:text-left tw:outline-none tw:focus-visible:shadow-foco", visao === atual && "tw:font-semibold tw:text-accent")}
+                  onClick={() => {
+                    setAberto(false);
+                    aoAplicar(visao.filtro);
+                  }}
+                >
+                  {visao.nome}
+                </Button>
+                <Button
+                  aria-label={"Apagar a visão " + visao.nome}
+                  title="Apagar a visão"
+                  className="tw:grid tw:h-campo tw:place-items-center tw:rounded-sm tw:px-1.5 tw:text-muted tw:outline-none tw:hover:text-danger tw:focus-visible:shadow-foco"
+                  onClick={() => mudar(visoes.filter((outra) => outra !== visao))}
+                >
+                  <Icone nome="excluir" />
+                </Button>
+              </li>
+            ))}
+          </ul>
+        )}
+        <div className="tw:mt-1 tw:flex tw:items-center tw:gap-1 tw:border-0 tw:border-t tw:border-solid tw:border-line tw:px-1 tw:pt-1.5 tw:pb-0.5">
+          <Input
+            aria-label="Nome da visão"
+            placeholder={filtrado ? "Nome para o filtro de agora" : "Filtre a lista para salvar"}
+            disabled={!filtrado}
+            value={nome}
+            onChange={(evento) => setNome(evento.currentTarget.value)}
+            onKeyDown={(evento) => {
+              if (evento.key === "Enter") {
+                evento.preventDefault();
+                salvar();
+              }
+            }}
+            className={cx(CAIXA, "tw:h-campo tw:font-sans")}
+          />
+          <Button className={classesDoBotao("comandoPrimario")} disabled={!filtrado || nome.trim() === ""} onClick={salvar}>
+            Salvar
+          </Button>
+        </div>
+      </PopoverContent>
+    </Popover>
+  );
+}

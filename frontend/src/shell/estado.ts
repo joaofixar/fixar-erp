@@ -475,6 +475,8 @@ export function nomearUsuario(nome: string): void {
 export function nomearLogin(login: string): void {
   if (estado.usuario.login === login) return;
   estado.usuario.login = login;
+  // As telas (outro pacote) guardam as visões das listas por login (ADR 0057).
+  document.documentElement.setAttribute("data-fx-login", login.trim().toLowerCase());
   mudou();
 }
 

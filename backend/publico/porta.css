@@ -1148,6 +1148,9 @@
   .tw\:pr-9 {
     padding-right: calc(var(--tw-spacing) * 9);
   }
+  .tw\:pb-0\.5 {
+    padding-bottom: calc(var(--tw-spacing) * 0.5);
+  }
   .tw\:pb-1 {
     padding-bottom: var(--tw-spacing);
   }
@@ -1186,6 +1189,9 @@
   }
   .tw\:font-mono {
     font-family: var(--tw-font-mono);
+  }
+  .tw\:font-sans {
+    font-family: var(--tw-font-sans);
   }
   .tw\:text-cromado {
     font-size: var(--tw-text-cromado);
@@ -1424,6 +1430,9 @@
     }
     .tw\:hover\:bg-hover:hover {
       background-color: var(--tw-color-hover);
+    }
+    .tw\:hover\:text-danger:hover {
+      color: var(--tw-color-danger);
     }
     .tw\:hover\:text-ink:hover {
       color: var(--tw-color-ink);

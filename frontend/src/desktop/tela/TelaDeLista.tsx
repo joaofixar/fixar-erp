@@ -29,7 +29,7 @@ import { Barra } from "../componentes/Barra";
 import { Botao } from "../componentes/Botao";
 import { CaixaDaBarra, ItemDaBarra, MenuDaBarra, SeparadorDaBarra } from "../componentes/MenuDaBarra";
 import { registrarListaDaBusca } from "./CampoDeBusca";
-import { BUSCA, BuscaRapida, CaixaDoFiltro, FiltrosAplicados, MaisFiltros } from "./FiltroDaLista";
+import { BUSCA, BuscaRapida, CaixaDoFiltro, FiltrosAplicados, MaisFiltros, VisoesDaLista } from "./FiltroDaLista";
 import { validar } from "./formulas";
 import { Grade, pontoDoTom, tomDoTexto, type AcoesDaColuna, type ColunaDaGrade, type ControleDaGrade } from "../componentes/Grade";
 import { Paginacao } from "../componentes/Paginacao";
@@ -1065,6 +1065,7 @@ function ListaDaAba({ fonte, aba = "", naFaixa = false, faixaDecidida = true, at
                   }}
                 />
               )}
+              {!aoEscolher && <VisoesDaLista lista={fonte.id + "|" + aba} filtro={filtro} aoAplicar={aplicarFiltro} />}
             </>
           )}
           {colunasDoPainel.length > 1 && (

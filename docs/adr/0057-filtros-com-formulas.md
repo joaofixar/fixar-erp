@@ -27,6 +27,11 @@ busca rápida, linha de filtro sob o cabeçalho, "Mais filtros" e chips.
   expressão igual) e `rapida`.
 - Produtos ganha os filtros Pré-cadastro e Comprar que faltavam.
 
+- Visões: o filtro aplicado pode ser salvo com um nome (menu Visões na barra) e reaplicado com
+  um clique. Ficam neste navegador, por login e por lista (`fx-visoes:{login}:{rota}|{aba}`),
+  como as telas fixadas da árvore (ADR 0048). Levar para o servidor (uma tabela como a
+  fx_arranjo_grade) fica para quando precisarem valer em outro computador.
+
 ## Consequências
 
 - `LIKE` agora escapa `_` e `%` digitados; data final de intervalo vira `< fim+1` (pega o dia todo

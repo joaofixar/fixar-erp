@@ -3,7 +3,7 @@
 import {
   require_jsx_runtime,
   require_react
-} from "./telas-chunk-VAKOSR4V.js";
+} from "./telas-chunk-3IOO6DZX.js";
 import {
   __toESM
 } from "./telas-chunk-4KS7FWJK.js";
