@@ -46,7 +46,7 @@ $daCaixa = static fn (array $ids): array => array_values(array_filter($ids, stat
 [, $ficha] = pedirJson('cad', 'usuario', 'form', 'acaoId=7', permissoes: array(), banco: $ana(), hardness: array('C031' => array('recebimentoEmail' => 'S')));
 exigir($daCaixa(array_column($ficha['campos'] ?? array(), 'id')) === array('C007_Email', 'C007_Email_SMTP_Senha', 'C007_Email_Assinatura'), 'a caixa só pede endereço, senha e assinatura: ' . json_encode(array_column($ficha['campos'] ?? array(), 'id')));
 $assinatura = array_values(array_filter($ficha['campos'], static fn (array $c): bool => $c['id'] === 'C007_Email_Assinatura'))[0] ?? array();
-exigir(($assinatura['tipo'] ?? '') === 'area', 'a assinatura continua área de texto: ' . json_encode($assinatura));
+exigir(($assinatura['tipo'] ?? '') === 'html' && ($assinatura['imagens'] ?? '') === 'imagemAssinatura', 'a assinatura é texto formatado com imagens: ' . json_encode($assinatura));
 
 [$status] = pedirJson('cad', 'usuario', 'form', 'acaoId=8', permissoes: array(), banco: $ana());
 exigir($status === 404, 'não abre o cadastro de outro usuário');
@@ -257,3 +257,23 @@ exigir(array_keys($armazem->objetos) === array($chave) && $armazem->removidos ==
 exigir(array_column($ficha['comandos'] ?? array(), 'nome') === array('senha'), 'sem armazenador, só o Alterar senha: ' . json_encode(array_column($ficha['comandos'] ?? array(), 'nome')));
 [, $r] = pedirJson('cad', 'usuario', 'comando/avatar', post: array('chave' => '7'), envio: true, banco: $ana(), arquivos: $enviado($webp(256)));
 exigir($r === array('ok' => false, 'geral' => Avatar::INDISPONIVEL), 'sem armazenador, o comando recusa: ' . json_encode($r));
+
+// A imagem da assinatura (editor de texto formatado): PNG ou JPEG até 1600 px e 1 MB, guardada pelo
+// sha256 do conteúdo; o endereço público vai na chave da resposta, para o editor inserir.
+use Fx\Dominio\Usuario\ImagemDeAssinatura;
+
+$armazem = new ArmazenadorFalso();
+[, $ficha] = pedirJson('cad', 'usuario', 'form', 'acaoId=7', banco: $ana(), armazenador: $armazem);
+$daImagem = array_values(array_filter($ficha['comandos'] ?? array(), static fn (array $c): bool => $c['nome'] === ImagemDeAssinatura::COMANDO))[0] ?? array();
+exigir(($daImagem['escondido'] ?? false) === true && ($daImagem['campos'][0]['tipo'] ?? '') === 'arquivo', 'a ficha tem o comando escondido da imagem: ' . json_encode($daImagem));
+$mandarImagem = static fn (array $arquivos): array
+    => pedirJson('cad', 'usuario', 'comando/' . ImagemDeAssinatura::COMANDO, post: array('chave' => '7'), envio: true, banco: $ana(), arquivos: $arquivos, armazenador: $armazem)[1];
+$r = $mandarImagem($enviado($png, 'logo.png'));
+$esperada = 'assinaturas/' . hash('sha256', $png) . '.png';
+exigir($r === array('ok' => true, 'chave' => '/fx/imagem/' . $esperada) && ($armazem->objetos[$esperada]['tipo'] ?? '') === 'image/png', 'o PNG sobe com o nome do conteúdo: ' . json_encode($r));
+exigir(ImagemDeAssinatura::chaveAceita($esperada) && !ImagemDeAssinatura::chaveAceita('usuarios/7/avatar.webp') && !ImagemDeAssinatura::chaveAceita('assinaturas/../x.png'), 'o endereço público só serve imagens de assinatura');
+$grande = "\x89PNG\r\n\x1a\n" . pack('N', 13) . 'IHDR' . pack('NN', 2000, 100) . "\x08\x06\0\0\0" . pack('N', 0);
+foreach (array('WebP' => $enviado($webp(256)), 'WebP com nome de PNG' => $enviado($webp(256), 'logo.png'), 'texto' => $enviado('oi', 'logo.png'), 'mais de 1600 px' => $enviado($grande, 'logo.png')) as $caso => $arquivos) {
+    $r = $mandarImagem($arquivos);
+    exigir(($r['erros']['imagem'] ?? '') !== '' && count($armazem->objetos) === 1, 'recusa ' . $caso . ': ' . json_encode($r));
+}

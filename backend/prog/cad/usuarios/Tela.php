@@ -4,6 +4,7 @@ namespace Fx\Prog\Cad\Usuarios;
 
 use Fx\Dominio\Acesso\Equipes;
 use Fx\Dominio\Acesso\Historico;
+use Fx\Dominio\Usuario\ImagemDeAssinatura;
 use Fx\Framework\Contexto;
 use Fx\Framework\Seguranca\Acesso;
 use Fx\Framework\Seguranca\TrocaDeSenha;
@@ -82,6 +83,7 @@ class Tela extends Base
     public function comandos(Contexto $contexto, ?string $acaoId): array
     {
         $comandos = array(array('nome' => 'senha', 'rotulo' => 'Alterar senha', 'permissao' => 84, 'campos' => TrocaDeSenha::campos(false)));
+        array_push($comandos, ...ImagemDeAssinatura::comandos($contexto, 84));
         $comandos[] = array(
             'nome' => 'acessos',
             'rotulo' => 'Copiar acessos',
@@ -131,7 +133,7 @@ class Tela extends Base
 
     public function comando(string $nome, Contexto $contexto, array $dados): ?array
     {
-        if (!in_array($nome, array('senha', 'acessos', 'administrador', 'equipe'), true)) {
+        if (!in_array($nome, array('senha', 'acessos', 'administrador', 'equipe', ImagemDeAssinatura::COMANDO), true)) {
             return null;
         }
         $banco = $contexto->banco;
@@ -140,6 +142,9 @@ class Tela extends Base
         }
         if ($nome === 'equipe') {
             return $this->equipe($contexto, $dados);
+        }
+        if ($nome === ImagemDeAssinatura::COMANDO) {
+            return ImagemDeAssinatura::receber($contexto, $dados);
         }
         $registro = (string) ($dados['chave'] ?? '');
         if (!$this->regras()->pertence($contexto, $registro)) {

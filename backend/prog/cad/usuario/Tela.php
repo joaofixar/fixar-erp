@@ -3,6 +3,7 @@
 namespace Fx\Prog\Cad\Usuario;
 
 use Fx\Dominio\Usuario\Avatar;
+use Fx\Dominio\Usuario\ImagemDeAssinatura;
 use Fx\Framework\Contexto;
 use Fx\Framework\Seguranca\TrocaDeSenha;
 use Fx\Framework\Tela\Base;
@@ -97,6 +98,7 @@ final class Tela extends Base
         return array_merge(
             array(array('nome' => 'senha', 'rotulo' => 'Alterar senha', 'permissao' => null, 'campos' => TrocaDeSenha::campos(true))),
             Avatar::comandos($contexto),
+            ImagemDeAssinatura::comandos($contexto, null),
         );
     }
 
@@ -111,6 +113,7 @@ final class Tela extends Base
             'senha' => static fn (): array => TrocaDeSenha::executar($contexto, $registro, $dados, true),
             'avatar' => static fn (): array => Avatar::trocar($contexto, $contexto->usuario, is_array($dados[Avatar::CAMPO] ?? null) ? $dados[Avatar::CAMPO] : array()),
             'semAvatar' => static fn (): array => Avatar::remover($contexto, $contexto->usuario),
+            ImagemDeAssinatura::COMANDO => static fn (): array => ImagemDeAssinatura::receber($contexto, $dados),
             default => null,
         };
         if ($acao === null) {

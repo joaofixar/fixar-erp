@@ -36,7 +36,8 @@ export function usuario(): Fonte {
     C007_Numero: "120",
     C007_Complemento: "",
     C007_Email: "ana@fixar.com.br",
-    C007_Email_Assinatura: "Ana Silva\nFixar Industrial",
+    C007_Email_Assinatura:
+      '<p><strong>Ana Silva</strong><br><span style="color: #4b5563">Vendas · Fixar Industrial</span></p><p><a href="https://fixar.com.br" target="_blank">fixar.com.br</a> · (41) 3333-0000</p>',
   };
 
   function formulario(): Formulario {
@@ -53,7 +54,7 @@ export function usuario(): Fonte {
         texto("C007_Complemento", "Complemento", gravado.C007_Complemento!, { maximo: 20, maiusculas: true }),
         texto("C007_Email", "E-mail", gravado.C007_Email!),
         texto("C007_Email_SMTP_Senha", "Senha do e-mail", "", { segredo: true }),
-        { id: "C007_Email_Assinatura", rotulo: "Assinatura do e-mail", tipo: "area", valor: gravado.C007_Email_Assinatura!, largura: 12 },
+        { id: "C007_Email_Assinatura", rotulo: "Assinatura do e-mail", tipo: "html", valor: gravado.C007_Email_Assinatura!, imagens: "imagemAssinatura", largura: 12 },
       ],
       gravar: { permitido: true },
       cabecalho: { titulo: gravado.C007_Nome || gravado.C007_Login!, resumo: [{ rotulo: "Login", valor: gravado.C007_Login! }], selos: [] },
@@ -147,6 +148,8 @@ export function usuario(): Fonte {
         avatar = URL.createObjectURL(imagem);
         return { ok: true, chave: "7" };
       }
+      // A imagem da assinatura: a rota guardaria no bucket e devolveria /fx/imagem/assinaturas/…
+      if (nome === "imagemAssinatura") return { ok: true, chave: "/fx/favicon.svg" };
       if (nome === "semAvatar") {
         avatar = "";
         return { ok: true, chave: "7" };

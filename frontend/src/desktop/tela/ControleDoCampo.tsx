@@ -1,5 +1,6 @@
 // O controle de um campo do formulário, escolhido pelo tipo que o contrato diz. A janela e
 // a ficha desenham o mesmo campo do mesmo jeito.
+import * as React from "react";
 import { AreaDeTexto, Entrada } from "../componentes/Campo";
 import { Data } from "../componentes/Data";
 import { Escolha } from "../componentes/Escolha";
@@ -17,6 +18,9 @@ const MASCARA_DO_TIPO: Partial<Record<TipoDeCampo, Mascara>> = {
   tempo: "tempo",
   inteiro: "inteiro",
 };
+
+// O editor de texto formatado só carrega quando a tela tem um campo html (ADR 0062).
+const EditorDeTexto = React.lazy(() => import("../componentes/EditorDeTexto"));
 
 // Acima disto a lista não cabe na tela de uma vez: a pessoa procura digitando.
 const LISTA_LONGA = 30;
@@ -79,6 +83,20 @@ export function ControleDoCampo({ campo, opcoes = campo.opcoes ?? [], exigir = t
         aoMudar={aoMudar}
         aoSair={aoSair}
       />
+    );
+  }
+  if (campo.tipo === "html") {
+    return (
+      <React.Suspense fallback={<AreaDeTexto defaultValue="" readOnly aria-busy="true" placeholder="Carregando o editor…" />}>
+        <EditorDeTexto
+          nome={campo.id}
+          valor={campo.valor}
+          somenteLeitura={campo.somenteLeitura}
+          comandoDaImagem={campo.imagens}
+          fonte={fonte}
+          aoMudar={aoMudar}
+        />
+      </React.Suspense>
     );
   }
   if (campo.tipo === "area") {

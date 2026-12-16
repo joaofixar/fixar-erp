@@ -29,6 +29,7 @@ final class Desenho
     private const TIPOS = array(
         'text' => 'texto',
         'textarea' => 'area',
+        'html' => 'html',
         'select' => 'escolha',
         'data' => 'data',
         'hidden' => 'oculto',
@@ -213,6 +214,9 @@ final class Desenho
             }
             if (!empty($campo['calcula'])) {
                 $item['calcula'] = true;
+            }
+            if ($tipo === 'html' && isset($campo['imagens'])) {
+                $item['imagens'] = (string) $campo['imagens'];
             }
             foreach (array('largura', 'quando', 'confere', 'descricao') as $chave) {
                 if (isset($campo[$chave])) {

@@ -64,11 +64,12 @@ function Secao({ titulo, children }: { titulo: string; children: React.ReactNode
 type CorpoProps = {
   dados: Formulario;
   erros: Record<string, string>;
+  fonte: Fonte;
   aoMudar: (id: string) => void;
 };
 
 // Os campos. Nasce de novo a cada leitura do servidor, com o que ele guardou.
-function Corpo({ dados, erros, aoMudar }: CorpoProps) {
+function Corpo({ dados, erros, fonte, aoMudar }: CorpoProps) {
   const porId = new Map(dados.campos.map((campo) => [campo.id, campo]));
   const alteracao = dados.chave !== "";
 
@@ -84,7 +85,7 @@ function Corpo({ dados, erros, aoMudar }: CorpoProps) {
           erro={erros[id]}
           descricao={dicaDoCampo(doCampo, alteracao)}
         >
-          <ControleDoCampo campo={doCampo} exigir={false} aoMudar={() => aoMudar(id)} />
+          <ControleDoCampo campo={doCampo} exigir={false} fonte={fonte} aoMudar={() => aoMudar(id)} />
         </Campo>
       </div>
     );
@@ -261,7 +262,7 @@ export default function JanelaDoUsuario({ fonte, hospede, chave = "", tomarFoco 
           aria-busy={consulta.isFetching || undefined}
           className="tw:flex tw:min-h-0 tw:flex-1 tw:flex-col tw:gap-5 tw:overflow-auto tw:px-4 tw:py-4"
         >
-          <Corpo key={lidoEm} dados={dados} erros={erros} aoMudar={edicao.mudou} />
+          <Corpo key={lidoEm} dados={dados} erros={erros} fonte={fonte} aoMudar={edicao.mudou} />
         </form>
         <MeuAcesso fonte={fonte} />
         </div>
@@ -280,7 +281,7 @@ export default function JanelaDoUsuario({ fonte, hospede, chave = "", tomarFoco 
             </div>
           ) : (
             <div key="acoes" role="group" aria-label="Ações" className="tw:flex tw:flex-1 tw:items-center tw:gap-1.5">
-              {dados.comandos?.filter((comando) => !DO_AVATAR.has(comando.nome)).map((comando) => (
+              {dados.comandos?.filter((comando) => !DO_AVATAR.has(comando.nome) && !comando.escondido).map((comando) => (
                 <Botao
                   key={comando.nome}
                   variante={comando.perigo ? "perigo" : "padrao"}
