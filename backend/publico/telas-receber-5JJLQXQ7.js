@@ -2,28 +2,28 @@
    mudar a fonte e rodar npm run build em frontend. */
 import {
   JanelaDoComando
-} from "./telas-chunk-D4HQAATZ.js";
-import "./telas-chunk-UC3IRYCF.js";
+} from "./telas-chunk-XZQHT6JZ.js";
+import "./telas-chunk-VEPGLOMZ.js";
 import {
   LinhaDoTempo
-} from "./telas-chunk-6DFPHTV4.js";
+} from "./telas-chunk-Z7XFEOKJ.js";
 import {
   Abas
-} from "./telas-chunk-SSGJABHJ.js";
-import "./telas-chunk-3YBPBJJS.js";
-import "./telas-chunk-6OC5M2QB.js";
-import "./telas-chunk-S4VUAUBK.js";
+} from "./telas-chunk-7OOUNDWZ.js";
+import "./telas-chunk-JJRH7XFX.js";
+import "./telas-chunk-YM3N3WMC.js";
+import "./telas-chunk-DZANLM77.js";
 import {
   Carregando,
   EtiquetaDeStatus,
   Grade,
   Vazio
-} from "./telas-chunk-MBPWQMA4.js";
+} from "./telas-chunk-SVIQCSEU.js";
 import "./telas-chunk-NBT6AEI6.js";
 import "./telas-chunk-HZ2HN2F5.js";
 import {
   Janela
-} from "./telas-chunk-WKURGEHZ.js";
+} from "./telas-chunk-NYDUTPDP.js";
 import "./telas-chunk-XOLG7Q67.js";
 import {
   Aviso,
@@ -43,7 +43,7 @@ import {
   string,
   useQuery,
   useQueryClient
-} from "./telas-chunk-3IOO6DZX.js";
+} from "./telas-chunk-THPVCW3M.js";
 import "./telas-chunk-7CXIVOQO.js";
 import "./telas-chunk-PTGA4RXY.js";
 import "./telas-chunk-6KNMIWXB.js";
@@ -56,7 +56,7 @@ import {
 var React = __toESM(require_react(), 1);
 var import_jsx_runtime = __toESM(require_jsx_runtime(), 1);
 var JanelaDoPedido = React.lazy(
-  () => import("./telas-crm-PGJ27QSZ.js").then((m) => ({ default: m.JanelaDaAnaliseDePedido }))
+  () => import("./telas-crm-X6UG4SVM.js").then((m) => ({ default: m.JanelaDaAnaliseDePedido }))
 );
 var Titulo = object({
   tipo: _enum(["receber", "pagar"]),

@@ -59,7 +59,7 @@ import {
   usePart,
   usePopupContainer,
   usePrimitive
-} from "./telas-chunk-3IOO6DZX.js";
+} from "./telas-chunk-THPVCW3M.js";
 import {
   isBrowser
 } from "./telas-chunk-PTGA4RXY.js";
@@ -890,6 +890,10 @@ function JanelaModal({ aberta, titulo, largura = 480, alta = false, acima = fals
 }
 
 export {
+  Dialog,
+  DialogBackdrop,
+  DialogContent,
+  DialogTitle,
   useJanela,
   JanelaNaAbaProvider,
   useJanelaNaAba,

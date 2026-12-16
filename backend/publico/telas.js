@@ -2,7 +2,7 @@
    mudar a fonte e rodar npm run build em frontend. */
 import {
   Paginacao
-} from "./telas-chunk-DK5LFECI.js";
+} from "./telas-chunk-SSGVA6QK.js";
 import {
   EDITAVEL,
   EsqueletoDaFicha,
@@ -10,7 +10,7 @@ import {
   SessaoTerminada,
   fonteHttp,
   useEdicao
-} from "./telas-chunk-XDASEO3A.js";
+} from "./telas-chunk-GKMBPLAF.js";
 import {
   CampoDeBusca,
   ControleDoCampo,
@@ -18,40 +18,42 @@ import {
   dicaDoCampo,
   registrarListaDaBusca,
   reservarAbaDoComando
-} from "./telas-chunk-D4HQAATZ.js";
-import "./telas-chunk-UC3IRYCF.js";
+} from "./telas-chunk-XZQHT6JZ.js";
+import "./telas-chunk-VEPGLOMZ.js";
 import {
+  FotosDoRegistro,
   SecaoDoInspetor,
+  TabelaDoPainel,
   useRegiao
-} from "./telas-chunk-UJFQXRBG.js";
+} from "./telas-chunk-UL3VXBVU.js";
 import {
   Abas,
   GrupoDeAbas,
   ListaDeAbas,
   PainelDeAba
-} from "./telas-chunk-SSGJABHJ.js";
-import "./telas-chunk-6OC5M2QB.js";
+} from "./telas-chunk-7OOUNDWZ.js";
+import "./telas-chunk-YM3N3WMC.js";
 import {
   Escolha,
   Placed,
   hasChild,
   usePlaceContent,
   usePlacedContent
-} from "./telas-chunk-S4VUAUBK.js";
+} from "./telas-chunk-DZANLM77.js";
 import {
   Carregando,
   Grade,
   Vazio,
   pontoDoTom,
   tomDoTexto
-} from "./telas-chunk-MBPWQMA4.js";
+} from "./telas-chunk-SVIQCSEU.js";
 import "./telas-chunk-NBT6AEI6.js";
 import "./telas-chunk-HZ2HN2F5.js";
 import {
   Janela,
   JanelaNaAbaProvider,
   useJanela
-} from "./telas-chunk-WKURGEHZ.js";
+} from "./telas-chunk-NYDUTPDP.js";
 import "./telas-chunk-XOLG7Q67.js";
 import {
   ATALHOS,
@@ -66,6 +68,7 @@ import {
   Icone,
   Input,
   LugarDosAtalhosProvider,
+  NaBarraDeComandos,
   QueryClient,
   QueryClientProvider,
   Tecla,
@@ -123,7 +126,7 @@ import {
   usePrimitive,
   useQuery,
   useQueryClient
-} from "./telas-chunk-3IOO6DZX.js";
+} from "./telas-chunk-THPVCW3M.js";
 import "./telas-chunk-7CXIVOQO.js";
 import "./telas-chunk-PTGA4RXY.js";
 import {
@@ -14001,6 +14004,7 @@ var import_client = __toESM(require_client(), 1);
 
 // src/desktop/tela/Ficha.tsx
 var React14 = __toESM(require_react(), 1);
+var import_react_dom3 = __toESM(require_react_dom(), 1);
 
 // src/desktop/tela/ListaFilha.tsx
 var React13 = __toESM(require_react(), 1);
@@ -17957,26 +17961,26 @@ function VisoesDaLista({
 
 // src/desktop/livres/registro.ts
 var TELAS_LIVRES = {
-  "/fx/etc/auditoria/": () => import("./telas-auditoria-Z7E5CJUZ.js"),
-  "/fx/cad/usuario/": () => import("./telas-usuario-XFV6C5PG.js")
+  "/fx/etc/auditoria/": () => import("./telas-auditoria-M4Z27VVA.js"),
+  "/fx/cad/usuario/": () => import("./telas-usuario-KOO2355N.js")
 };
 var JANELAS_LIVRES = {
-  "/fx/ven/crm/": () => import("./telas-crm-PGJ27QSZ.js"),
-  "/fx/ven/condicoes/": () => import("./telas-condicoes-742TEOLZ.js"),
+  "/fx/ven/crm/": () => import("./telas-crm-X6UG4SVM.js"),
+  "/fx/ven/condicoes/": () => import("./telas-condicoes-CVKR4K6J.js"),
   // As análises abrem o documento na janela do C.R.M., só para leitura (o servidor tira os botões).
-  "/fx/ven/analiseorcamento/": () => import("./telas-crm-PGJ27QSZ.js").then((m) => ({
+  "/fx/ven/analiseorcamento/": () => import("./telas-crm-X6UG4SVM.js").then((m) => ({
     default: m.JanelaDaAnaliseDeOrcamento
   })),
-  "/fx/ven/analisepedido/": () => import("./telas-crm-PGJ27QSZ.js").then((m) => ({ default: m.JanelaDaAnaliseDePedido })),
+  "/fx/ven/analisepedido/": () => import("./telas-crm-X6UG4SVM.js").then((m) => ({ default: m.JanelaDaAnaliseDePedido })),
   // O título a receber; o pedido de origem abre dentro dela na janela do C.R.M., só para leitura.
-  "/fx/fin/receber/": () => import("./telas-receber-W55SZ66U.js"),
-  "/fx/fin/pagar/": () => import("./telas-receber-W55SZ66U.js"),
+  "/fx/fin/receber/": () => import("./telas-receber-5JJLQXQ7.js"),
+  "/fx/fin/pagar/": () => import("./telas-receber-5JJLQXQ7.js"),
   // A conta do Caixa e Bancos: saldo, resumo do período e o extrato.
-  "/fx/fin/caixa/": () => import("./telas-caixa-UMJF7TBQ.js"),
+  "/fx/fin/caixa/": () => import("./telas-caixa-KQI5BFA6.js"),
   // A análise de crédito (fin/analisecredito) também é uma fila de pedidos.
-  "/fx/fin/analisecredito/": () => import("./telas-crm-PGJ27QSZ.js").then((m) => ({ default: m.JanelaDaAnaliseDePedido })),
+  "/fx/fin/analisecredito/": () => import("./telas-crm-X6UG4SVM.js").then((m) => ({ default: m.JanelaDaAnaliseDePedido })),
   // O limite de crédito do cliente (a aba Clientes da Análise de Crédito do legado).
-  "/fx/fin/limites/": () => import("./telas-limites-5TEYPA3B.js")
+  "/fx/fin/limites/": () => import("./telas-limites-QKA7FGRB.js")
 };
 
 // src/desktop/tela/CelulaEditavel.tsx
@@ -18408,6 +18412,7 @@ function RegioesDaLinha({ fonte, hospede, lista, aba, chave, ordem, aoAbrir, edi
       /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("p", { "data-fx-inspetor-titulo": "", className: "tw:m-0 tw:font-semibold tw:text-ink", children: titulo }),
       dados?.cabecalho?.selos.length ? /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("p", { className: "tw:m-0 tw:flex tw:flex-wrap tw:gap-1", children: dados.cabecalho.selos.map((selo) => /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("span", { className: "tw:rounded-sm tw:bg-accent-soft tw:px-1.5 tw:text-cromado-rotulo tw:text-accent", children: selo }, selo)) }) : null
     ] }),
+    dados?.imagens?.length ? /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(FotosDoRegistro, { imagens: dados.imagens, titulo, compacta: true }) : null,
     dados?.secoes?.length ? dados.secoes.map((secao) => /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(SecaoDoInspetor, { secao }, secao.titulo)) : /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("dl", { "data-fx-inspetor-campos": "", className: "tw:m-0 tw:grid tw:grid-cols-[auto_minmax(0,1fr)] tw:gap-x-3 tw:gap-y-0.5 tw:px-2.5 tw:py-2", children: juntarCampos(campos, dados?.cabecalho?.resumo ?? []).map((campo, indice) => /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)(React11.Fragment, { children: [
       /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("dt", { className: "tw:truncate tw:text-muted", title: campo.rotulo, children: campo.rotulo }),
       /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("dd", { className: "tw:m-0 tw:truncate tw:text-right tw:tabular-nums tw:text-ink", title: campo.valor, children: campo.valor })
@@ -18457,27 +18462,6 @@ function RegioesDaLinha({ fonte, hospede, lista, aba, chave, ordem, aoAbrir, edi
 function juntarCampos(daLinha, doResumo) {
   const vistos = new Set(daLinha.map((campo) => campo.rotulo.toLowerCase()));
   return [...daLinha, ...doResumo.filter((campo) => campo.valor.trim() !== "" && !vistos.has(campo.rotulo.toLowerCase()))];
-}
-function TabelaDoPainel({ tabela }) {
-  if (tabela.linhas.length === 0) return /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("p", { className: "tw:m-0 tw:px-2.5 tw:py-3 tw:text-muted", children: "Nada registrado." });
-  return /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("table", { "data-fx-tabela-do-painel": tabela.id, className: "tw:w-full tw:border-collapse tw:text-passo", children: [
-    /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("thead", { children: /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("tr", { children: tabela.colunas.map((coluna) => /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(
-      "th",
-      {
-        className: "tw:sticky tw:top-0 tw:border-0 tw:border-r tw:border-b tw:border-solid tw:border-line tw:bg-header tw:p-(--fx-cabeca) tw:font-semibold tw:whitespace-nowrap tw:last:border-r-0 " + (coluna.numero ? "tw:text-right" : "tw:text-left"),
-        children: coluna.rotulo
-      },
-      coluna.rotulo
-    )) }) }),
-    /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("tbody", { children: tabela.linhas.map((linha, indice) => /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("tr", { className: "tw:hover:bg-hover", children: tabela.colunas.map((coluna, posicao) => /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(
-      "td",
-      {
-        className: "tw:border-0 tw:border-r tw:border-b tw:border-solid tw:border-grid-line tw:p-(--fx-celula) tw:last:border-r-0 " + (coluna.numero ? "tw:text-right tw:tabular-nums tw:whitespace-nowrap" : ""),
-        children: linha[posicao] ?? ""
-      },
-      coluna.rotulo
-    )) }, indice)) })
-  ] });
 }
 
 // src/desktop/tela/TelaDeLista.tsx
@@ -19660,34 +19644,23 @@ function FormularioAoLado({ fonte, chave, aoTerminar }) {
 
 // src/desktop/tela/Ficha.tsx
 var import_jsx_runtime13 = __toESM(require_jsx_runtime(), 1);
-var LARGURAS = {
-  1: "tw:col-span-1",
-  2: "tw:col-span-2",
-  3: "tw:col-span-3",
-  4: "tw:col-span-4",
-  5: "tw:col-span-5",
-  6: "tw:col-span-6",
-  7: "tw:col-span-7",
-  8: "tw:col-span-8",
-  9: "tw:col-span-9",
-  10: "tw:col-span-10",
-  11: "tw:col-span-11",
-  12: "tw:col-span-12"
-};
 var SELO = "tw:shrink-0 tw:rounded-sm tw:bg-accent-soft tw:px-1.5 tw:text-cromado-rotulo tw:font-medium tw:text-accent";
-var COLUNA = "tw:mx-auto tw:w-full tw:max-w-ficha";
-var CORPO = "tw:min-h-0 tw:flex-1 tw:overflow-auto tw:p-4";
+var CORPO = "tw:min-h-0 tw:flex-1 tw:overflow-auto";
+function larguraDoCampo(largura) {
+  return (largura ?? 12) >= 7 ? "tw:@3xl:col-span-2" : "";
+}
 function Grupo({ rotulo, children }) {
   const id = React14.useId();
   return /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)(
-    "div",
+    "section",
     {
       role: "group",
       "aria-labelledby": rotulo ? id : void 0,
-      className: "tw:rounded-lg tw:border tw:border-line tw:bg-paper tw:p-3 tw:shadow-campo",
+      "data-fx-bloco": rotulo,
+      className: "tw:border-0 tw:border-b tw:border-solid tw:border-divisa tw:px-3 tw:pt-2 tw:pb-2.5",
       children: [
-        rotulo && /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("h2", { id, className: "tw:mb-2 tw:font-semibold", children: rotulo }),
-        /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("div", { className: "tw:grid tw:grid-cols-12 tw:items-start tw:gap-x-3 tw:gap-y-2", children })
+        rotulo && /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("h2", { id, className: "tw:m-0 tw:mb-1.5 tw:text-cromado-rotulo tw:font-semibold tw:uppercase tw:tracking-wide tw:text-muted", children: rotulo }),
+        /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("div", { className: "tw:grid tw:max-w-ficha tw:grid-cols-1 tw:items-start tw:gap-x-4 tw:gap-y-1 tw:@3xl:grid-cols-2", children })
       ]
     }
   );
@@ -19825,9 +19798,10 @@ function Corpo({ fonte, dados, secoes, emAbas, erros, aoMudar, aoAbrirOutro, aoT
     const conferencia = conferencias[campo.id];
     const pai = campo.dependeDe ? porId.get(campo.dependeDe) : void 0;
     const semPai = !!pai && (valores[pai.id] ?? "") === "";
-    return /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("div", { "data-fx-campo": campo.id, className: cx("tw:min-w-0", LARGURAS[campo.largura ?? 12]), children: /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(
+    return /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("div", { "data-fx-campo": campo.id, className: cx("tw:min-w-0", larguraDoCampo(campo.largura)), children: /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(
       Campo,
       {
+        aoLado: true,
         nome: campo.id,
         rotulo: campo.rotulo,
         obrigatorio: campo.obrigatorio,
@@ -19854,7 +19828,7 @@ function Corpo({ fonte, dados, secoes, emAbas, erros, aoMudar, aoAbrirOutro, aoT
     ) }, campo.id);
   }
   function desenharSecao(daSecao) {
-    return /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("div", { className: cx(COLUNA, "tw:flex tw:flex-col tw:gap-3"), children: daSecao.grupos.map((grupo, indice) => /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(Grupo, { rotulo: grupo.rotulo, children: grupo.campos.map(desenhar) }, grupo.rotulo || indice)) });
+    return /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("div", { className: "tw:@container tw:flex tw:flex-col", children: daSecao.grupos.map((grupo, indice) => /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(Grupo, { rotulo: grupo.rotulo, children: grupo.campos.map(desenhar) }, grupo.rotulo || indice)) });
   }
   const ocultos = dados.campos.filter((campo) => campo.tipo === "oculto");
   return /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)(import_jsx_runtime13.Fragment, { children: [
@@ -19923,35 +19897,40 @@ function Ficha({ fonte, chave: chaveInicial, hospede, tomarFoco = true }) {
       role: "region",
       onFocus: aoFocar,
       onBlur: aoDesfocar,
-      className: "tw:relative tw:h-full tw:min-h-0 tw:bg-canvas",
+      className: "tw:relative tw:flex tw:h-full tw:min-h-0 tw:bg-paper tw:text-ink",
       children: [
-        /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)(GrupoDeAbas, { valor: secaoAberta, aoMudar: abrirAba, className: "tw:flex tw:h-full tw:min-h-0 tw:flex-col", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("header", { className: cx("tw:shrink-0 tw:border-b tw:border-line tw:bg-paper tw:px-4 tw:pt-3", !temAbas && "tw:pb-3"), children: [
-            /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("div", { className: cx(COLUNA, "tw:flex tw:flex-wrap tw:items-start tw:gap-x-3 tw:gap-y-2"), children: [
-              /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("div", { className: "tw:min-w-0 tw:flex-1", children: cabecalho && /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)(import_jsx_runtime13.Fragment, { children: [
-                /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("div", { className: "tw:flex tw:items-center tw:gap-2", children: [
-                  /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("h1", { className: "tw:min-w-0 tw:truncate tw:text-ficha-titulo tw:font-semibold", children: cabecalho.titulo }),
-                  cabecalho.selos.map((selo) => /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("span", { "data-fx-selo": "", className: SELO, children: selo }, selo))
-                ] }),
-                cabecalho.resumo.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("dl", { className: "tw:flex tw:flex-wrap tw:gap-x-4 tw:text-muted", children: cabecalho.resumo.map((item) => /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("div", { className: "tw:flex tw:gap-1", children: [
-                  /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("dt", { children: item.rotulo }),
-                  /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("dd", { className: "tw:font-medium tw:text-ink tw:tabular-nums", children: item.valor })
-                ] }, item.rotulo)) })
-              ] }) }),
-              perguntando ? (
-                // As chaves separam os dois grupos: sem elas o React reaproveita o botão apertado.
-                /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("div", { role: "alert", className: "tw:flex tw:shrink-0 tw:items-center tw:gap-1.5", children: [
-                  /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("span", { className: "tw:mr-0.5 tw:font-medium tw:text-atencao", children: "Há alterações não gravadas." }),
-                  /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(Botao, { autoFocus: true, onClick: continuar, children: "Continuar editando" }),
-                  /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(Botao, { variante: "perigo", onClick: () => hospede?.fechar(), children: "Descartar e fechar" })
-                ] }, "pergunta")
-              ) : (
-                // A ação principal fica na ponta: é onde o olho termina a linha do registro.
-                /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("div", { role: "group", "aria-label": "Ações", className: "tw:flex tw:shrink-0 tw:items-center tw:gap-1.5", children: [
-                  situacao && /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("span", { role: "status", className: "tw:mr-1 tw:flex tw:items-center tw:gap-1 tw:text-success", children: [
-                    /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(Icone, { nome: "sucesso" }),
-                    situacao
-                  ] }),
+        /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)(GrupoDeAbas, { valor: secaoAberta, aoMudar: abrirAba, className: "tw:flex tw:min-h-0 tw:min-w-0 tw:flex-1 tw:flex-col", children: [
+          perguntando ? (
+            // As chaves separam os dois grupos: sem elas o React reaproveita o botão apertado.
+            /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("div", { role: "alert", className: "tw:flex tw:shrink-0 tw:flex-wrap tw:items-center tw:gap-1.5 tw:border-0 tw:border-b tw:border-solid tw:border-line tw:bg-header tw:px-2 tw:py-1", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("span", { className: "tw:mr-0.5 tw:font-medium tw:text-atencao", children: "Há alterações não gravadas." }),
+              /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(Botao, { autoFocus: true, onClick: continuar, children: "Continuar editando" }),
+              /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(Botao, { variante: "perigo", onClick: () => hospede?.fechar(), children: "Descartar e fechar" })
+            ] }, "pergunta")
+          ) : (
+            // A barra de comandos do modelo F: Gravar primeiro, os comandos do registro, Fechar na ponta.
+            /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(
+              "div",
+              {
+                role: "toolbar",
+                "aria-label": "Ações",
+                className: "tw:flex tw:shrink-0 tw:flex-wrap tw:items-center tw:gap-0.5 tw:border-0 tw:border-b tw:border-solid tw:border-line tw:bg-header tw:px-1.5 tw:py-1",
+                children: /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)(NaBarraDeComandos, { value: true, children: [
+                  /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(
+                    Botao,
+                    {
+                      type: "submit",
+                      form: idDoFormulario,
+                      variante: "primario",
+                      icone: "gravar",
+                      atalho: ATALHOS.gravar,
+                      disabled: edicao.gravando || !podeGravar,
+                      motivo: podeGravar ? void 0 : dados.gravar.motivo,
+                      "aria-busy": edicao.gravando || void 0,
+                      children: edicao.gravando ? "Gravando…" : "Gravar"
+                    }
+                  ),
+                  dados.comandos?.length ? /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("span", { "aria-hidden": true, className: "tw:mx-1 tw:h-4 tw:w-px tw:bg-line" }) : null,
                   dados.comandos?.map((comando) => /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(
                     Botao,
                     {
@@ -19966,28 +19945,32 @@ function Ficha({ fonte, chave: chaveInicial, hospede, tomarFoco = true }) {
                     },
                     comando.nome
                   )),
-                  hospede && /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(Botao, { onClick: pedirFechamento, children: "Fechar" }),
-                  /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(
-                    Botao,
-                    {
-                      type: "submit",
-                      form: idDoFormulario,
-                      variante: "primario",
-                      atalho: ATALHOS.gravar,
-                      disabled: edicao.gravando || !podeGravar,
-                      motivo: podeGravar ? void 0 : dados.gravar.motivo,
-                      "aria-busy": edicao.gravando || void 0,
-                      children: "Gravar"
-                    }
-                  )
-                ] }, "acoes")
-              )
-            ] }),
+                  /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("span", { className: "tw:ml-auto" }),
+                  situacao && /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("span", { role: "status", className: "tw:mr-1 tw:flex tw:items-center tw:gap-1 tw:text-success", children: [
+                    /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(Icone, { nome: "sucesso" }),
+                    situacao
+                  ] }),
+                  dados.chave !== "" && /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(Botao, { icone: "atualizar", disabled: suja || consulta.isFetching, motivo: suja ? "Grave ou descarte as alterações antes." : void 0, onClick: () => void consulta.refetch(), children: "Atualizar" }),
+                  hospede && /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(Botao, { icone: "fechar", onClick: pedirFechamento, children: "Fechar" })
+                ] })
+              },
+              "acoes"
+            )
+          ),
+          /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("header", { className: "tw:flex tw:min-h-8 tw:shrink-0 tw:flex-wrap tw:items-center tw:gap-x-3 tw:gap-y-1 tw:border-0 tw:border-b tw:border-solid tw:border-line tw:px-3", children: [
+            cabecalho ? /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)(import_jsx_runtime13.Fragment, { children: [
+              /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("h1", { className: "tw:m-0 tw:min-w-0 tw:truncate tw:py-1 tw:text-cromado-titulo tw:font-semibold", children: cabecalho.titulo }),
+              cabecalho.selos.map((selo) => /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("span", { "data-fx-selo": "", className: SELO, children: selo }, selo)),
+              cabecalho.resumo.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("dl", { className: "tw:m-0 tw:flex tw:flex-wrap tw:gap-x-3 tw:text-muted", children: cabecalho.resumo.map((item) => /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("div", { className: "tw:flex tw:gap-1", children: [
+                /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("dt", { children: item.rotulo }),
+                /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("dd", { className: "tw:m-0 tw:font-medium tw:text-ink tw:tabular-nums", children: item.valor })
+              ] }, item.rotulo)) })
+            ] }) : /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("h1", { className: "tw:m-0 tw:py-1 tw:text-cromado-titulo tw:font-semibold", children: titulo || (dados.chave === "" ? "Inclusão" : "Ficha") }),
             temAbas && /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(
               ListaDeAbas,
               {
                 rotulo: "Seções do cadastro",
-                className: cx(COLUNA, "tw:mt-2"),
+                className: "tw:ml-auto tw:self-end",
                 abas: [
                   ...secoes.map((daSecao) => ({
                     id: daSecao.id,
@@ -20000,7 +19983,7 @@ function Ficha({ fonte, chave: chaveInicial, hospede, tomarFoco = true }) {
               }
             )
           ] }),
-          geral && /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("div", { className: "tw:shrink-0 tw:px-4 tw:pt-3", children: /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("div", { className: COLUNA, children: /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(Aviso, { tom: "erro", children: geral }) }) }),
+          geral && /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("div", { className: "tw:shrink-0 tw:px-3 tw:pt-2", children: /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(Aviso, { tom: "erro", children: geral }) }),
           /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(
             "form",
             {
@@ -20026,8 +20009,9 @@ function Ficha({ fonte, chave: chaveInicial, hospede, tomarFoco = true }) {
               )
             }
           ),
-          filhas.map((filha) => /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(PainelDeAba, { id: "filha:" + filha.id, manterMontada: true, className: "tw:min-h-0 tw:flex-1 tw:p-4", children: /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("div", { className: cx(COLUNA, "tw:h-full tw:overflow-hidden tw:rounded-lg tw:border tw:border-line tw:bg-paper"), children: filha.habilitada && filhasAbertas.includes("filha:" + filha.id) && /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(ListaFilha, { fonte, filha, aoMudarPai }, filha.rota) }) }, filha.id))
+          filhas.map((filha) => /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(PainelDeAba, { id: "filha:" + filha.id, manterMontada: true, className: "tw:min-h-0 tw:flex-1 tw:overflow-hidden", children: filha.habilitada && filhasAbertas.includes("filha:" + filha.id) && /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(ListaFilha, { fonte, filha, aoMudarPai }, filha.rota) }, filha.id))
         ] }),
+        /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(RegioesDaFicha, { fonte, hospede, chave: dados.chave, lidoEm, titulo: cabecalho?.titulo || titulo }),
         /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(
           JanelaDoComando,
           {
@@ -20050,6 +20034,40 @@ function Ficha({ fonte, chave: chaveInicial, hospede, tomarFoco = true }) {
       ]
     }
   ) });
+}
+function RegioesDaFicha({ fonte, hospede, chave, lidoEm, titulo }) {
+  const pedir = chave !== "" && !!fonte.inspetor;
+  const inspetor = useQuery({
+    queryKey: [...GUARDADO.inspetor(fonte, "", chave), lidoEm],
+    queryFn: () => fonte.inspetor(chave, ""),
+    enabled: pedir,
+    staleTime: 3e4
+  });
+  const dados = inspetor.data?.chave === chave ? inspetor.data : void 0;
+  const temInspetor = !!dados && (!!dados.secoes?.length || !!dados.imagens?.length);
+  const tabelas = dados?.tabelas ?? [];
+  const noDoInspetor = useRegiao(hospede, "inspetor", temInspetor);
+  const noDoPainel = useRegiao(hospede, "painel", tabelas.length > 0);
+  const [abaDoPainel, setAbaDoPainel] = React14.useState("");
+  if (!pedir || !dados) return null;
+  const corpoDoInspetor = temInspetor ? /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("div", { "data-fx-inspetor-da-ficha": chave, className: "tw:flex tw:min-h-0 tw:flex-1 tw:flex-col tw:overflow-auto", children: [
+    dados.imagens?.length ? /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(FotosDoRegistro, { imagens: dados.imagens, titulo }, chave) : null,
+    dados.secoes?.map((secao) => /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(SecaoDoInspetor, { secao }, secao.titulo))
+  ] }) : null;
+  const abas = tabelas.map((tabela) => ({
+    id: tabela.id,
+    rotulo: tabela.titulo + " (" + tabela.linhas.length + (tabela.linhas.length >= 100 ? "+" : "") + ")",
+    conteudo: /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(TabelaDoPainel, { tabela })
+  }));
+  const abaVisivel = abas.some((aba) => aba.id === abaDoPainel) ? abaDoPainel : abas[0]?.id ?? "";
+  const corpoDoPainel = abas.length ? /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("div", { "data-fx-painel-da-ficha": chave, className: "tw:flex tw:min-h-0 tw:flex-1 tw:flex-col", children: /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(Abas, { plana: true, maiusculas: true, rotulo: "Ligados ao registro", valor: abaVisivel, aoMudar: setAbaDoPainel, abas }) }) : null;
+  if (!hospede?.regiao) {
+    return corpoDoInspetor ? /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("aside", { "aria-label": "Inspetor", className: "tw:flex tw:w-80 tw:shrink-0 tw:flex-col tw:border-0 tw:border-l tw:border-solid tw:border-line tw:bg-header", children: corpoDoInspetor }) : null;
+  }
+  return /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)(import_jsx_runtime13.Fragment, { children: [
+    noDoInspetor && corpoDoInspetor ? (0, import_react_dom3.createPortal)(corpoDoInspetor, noDoInspetor) : null,
+    noDoPainel && corpoDoPainel ? (0, import_react_dom3.createPortal)(corpoDoPainel, noDoPainel) : null
+  ] });
 }
 
 // src/telas.tsx
