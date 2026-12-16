@@ -32,7 +32,7 @@ exigir(($r['ok'] ?? null) === false && $banco->passos === array(), 'a 63 não se
 [, $r, $banco] = pedirJson('cad', 'ipacesso', 'form', post: array('C007_Primeiro_Nome' => 'X', 'C007_Nome' => 'X', 'C007_Flag_Vendedor' => 'N'), envio: true, permissoes: array(84), banco: $ativo());
 exigir(($r['ok'] ?? null) === false && ($r['geral'] ?? '') === Ip::SEM_INCLUSAO && $banco->passos === array(), 'a aba do IP não inclui usuário: ' . json_encode($r));
 [, $ficha] = pedirJson('cad', 'ipacesso', 'form', 'acaoId=9', permissoes: array(84), banco: $ativo());
-exigir(in_array('C007_Login', array_column($ficha['campos'] ?? array(), 'id'), true) && array_column($ficha['comandos'] ?? array(), 'nome') === array('senha'), 'o clique abre a ficha do usuário, sem excluir: ' . json_encode($ficha['comandos'] ?? null));
+exigir(in_array('C007_Login', array_column($ficha['campos'] ?? array(), 'id'), true) && array_column($ficha['comandos'] ?? array(), 'nome') === array('senha', 'acessos'), 'o clique abre a ficha do usuário, sem excluir: ' . json_encode($ficha['comandos'] ?? null));
 
 // Perfil Email: o e-mail, e um perfil ou um usuário, nunca os dois.
 [$status, $lista, $banco] = pedirJson('cad', 'perfilemail', '', 'C007_Nome=ana', permissoes: array(84));
@@ -65,10 +65,10 @@ exigir(($r['ok'] ?? null) === true && in_array('DELETE FROM D207 WHERE D207_Id =
 
 // Ticket 14: o contêiner Usuários/Perfis, com as abas na ordem do legado (cad030TabPrincipal).
 [$status, $lista] = pedirJson('cad', 'usuarios', permissoes: array(84));
-exigir($status === 200 && array_column($lista['abas'] ?? array(), 'rotulo') === array('Usuários', 'Perfis', 'Usuários Inativos', 'IP Acesso', 'Perfil Email', 'Feriados'), 'as abas, sem a API sem a 248: ' . json_encode($lista['abas'] ?? null));
-exigir(array_column($lista['abas'], 'rota') === array('/fx/cad/perfis/', '/fx/cad/usuariosinativos/', '/fx/cad/ipacesso/', '/fx/cad/perfilemail/', '/fx/cad/feriados/'), 'cada aba abre a rota da sua tela: ' . json_encode($lista['abas']));
+exigir($status === 200 && array_column($lista['abas'] ?? array(), 'rotulo') === array('Usuários', 'Perfis', 'Equipes de vendas', 'Usuários Inativos', 'IP Acesso', 'Perfil Email', 'Feriados'), 'as abas, sem a API sem a 248: ' . json_encode($lista['abas'] ?? null));
+exigir(array_column($lista['abas'], 'rota') === array('/fx/cad/perfis/', '/fx/cad/equipes/', '/fx/cad/usuariosinativos/', '/fx/cad/ipacesso/', '/fx/cad/perfilemail/', '/fx/cad/feriados/'), 'cada aba abre a rota da sua tela: ' . json_encode($lista['abas']));
 [, $lista] = pedirJson('cad', 'usuarios', permissoes: array(84, 248));
-exigir((end($lista['abas'])['rota'] ?? '') === '/fx/cad/usuariosapi/' && count($lista['abas']) === 7, 'com a 248, a aba Usuários API: ' . json_encode($lista['abas'] ?? null));
+exigir((end($lista['abas'])['rota'] ?? '') === '/fx/cad/usuariosapi/' && count($lista['abas']) === 8, 'com a 248, a aba Usuários API: ' . json_encode($lista['abas'] ?? null));
 foreach (array('usuariosinativos', 'ipacesso') as $tela) {
     [, $lista] = pedirJson('cad', $tela, permissoes: array(84));
     exigir(!isset($lista['abas']), $tela . ' é aba, não outro contêiner: ' . json_encode($lista['abas'] ?? null));

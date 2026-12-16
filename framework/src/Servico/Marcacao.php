@@ -8,6 +8,7 @@ use Fx\Framework\Formulario\Auditoria;
 use Fx\Framework\Grade\Sql;
 use Fx\Framework\Literal;
 use Fx\Framework\Tela\Base;
+use Fx\Framework\Seguranca\Acesso;
 
 /**
  * A coluna de marcação (Construtor\Grade::marcacao): a caixa S/N cujo valor mora numa tabela de
@@ -85,6 +86,7 @@ final class Marcacao
             $banco->desfazer();
             return array('status' => 200, 'dados' => array('ok' => false, 'erro' => self::FALHA_BANCO));
         }
+        Acesso::refletir($banco, $tabela, array($marcacao['pai'] => $pai, $marcacao['linha'] => $linha));
         // A T162 é MyISAM e fica fora da transação, como na ficha.
         $depois = is_array($antes)
             ? array($marcacao['coluna'] => $valor)

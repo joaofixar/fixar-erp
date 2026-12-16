@@ -16,8 +16,8 @@ exigir($status === 403, 'sem a C029 84 a tela recusa');
 exigir($status === 403, 'a C029 86 (Usuário) não abre os perfis');
 
 [$status, $lista, $banco] = pedirJson('cad', 'perfis', '', 'C021_Nome_Perfil=gerente', permissoes: array(84), banco: (new BancoFalso())->quando('FROM C021', array(array('C021_Id' => '5', 'C021_Nome_Perfil' => 'GERENTE'))));
-exigir($status === 200 && array_column($lista['colunas'], 'id') === array('C021_Id', 'C021_Nome_Perfil') && array_column($lista['filtros'], 'id') === array('C021_Nome_Perfil'), 'a lista e o filtro do legado: ' . json_encode($lista['colunas']));
-exigir(str_contains($banco->ultima('FROM C021'), "LIKE '%gerente%'"), 'o filtro procura pelo nome: ' . $banco->ultima('FROM C021'));
+exigir($status === 200 && array_column($lista['colunas'], 'id') === array('C021_Id', 'C021_Nome_Perfil', 'fx_usuarios', 'fx_permissoes', 'fx_visibilidade') && array_column($lista['filtros'], 'id') === array('C021_Nome_Perfil'), 'a lista e o filtro do legado: ' . json_encode($lista['colunas']));
+exigir(str_contains($banco->ultima('LIKE'), "LIKE '%gerente%'"), 'o filtro procura pelo nome: ' . $banco->ultima('LIKE'));
 
 [$status, $ficha] = pedirJson('cad', 'perfis', 'form', permissoes: array(84));
 exigir($status === 200 && array_column($ficha['campos'], 'id') === array('C021_Nome_Perfil'), 'a ficha leva o nome do perfil');
@@ -116,3 +116,20 @@ exigir(($passos[2] ?? '') === 'COMMIT' && str_contains($passos[3] ?? '', 'INSERT
 exigir(($r['erros'] ?? null) === array('origem' => Perfis::ORIGEM, 'nome' => Perfis::NOME) && $banco->passos === array(), 'pede a origem que existe e o nome: ' . json_encode($r));
 [$status, , $banco] = pedirJson('cad', 'perfis', 'comando/copiar', post: array('origem' => '5', 'nome' => 'X', 'aba' => ''), envio: true, permissoes: array(86), banco: $perfil());
 exigir($status === 403 && $banco->passos === array(), 'sem a C029 84 não copia');
+
+// Modelo F (ADR 0061): indicadores, inspetor e o comando Vendas (só depois da virada).
+$banco = (new BancoFalso())->quando('AS perfis', array(array('perfis' => '12', 'vazios' => '3')))->quando('FROM C021', array(array('C021_Id' => '5', 'C021_Nome_Perfil' => 'GERENTE')));
+[, $lista] = pedirJson('cad', 'perfis', '', '', permissoes: array(84), banco: $banco);
+exigir(array_column($lista['indicadores'] ?? array(), 'quantidade') === array(12, 3) && ($lista['indicadores'][1]['tom'] ?? '') === 'atencao', 'indicadores dos perfis: ' . json_encode($lista['indicadores'] ?? null));
+$banco = (new BancoFalso())
+    ->quando('FROM C021 WHERE C021_Id', array(array('C021_Id' => '5', 'C021_Nome_Perfil' => 'GERENTE')))
+    ->quando('FROM C019 JOIN C007', array(array('C007_Id' => '9', 'C007_Primeiro_Nome' => 'JOAO', 'C007_Nome' => 'JOAO SILVA', 'C007_Ativo' => 'S', 'C007_Flag_Vendedor' => 'V', 'empresa' => 'MATRIZ')))
+    ->quando('FROM C029 WHERE', array(array('C029_Id' => '14', 'grupo' => 'Vendas', 'descricao' => 'Orçamentos', 'C029_Flag_Tipo' => 'M'), array('C029_Id' => '17', 'grupo' => 'Vendas', 'descricao' => 'Liberar', 'C029_Flag_Tipo' => 'A')));
+[$status, $inspetor] = pedirJson('cad', 'perfis', 'inspetor/5', permissoes: array(84), banco: $banco);
+$linhas = array_column($inspetor['secoes'][0]['linhas'] ?? array(), 'valor', 'rotulo');
+exigir($status === 200 && $linhas === array('Usuários ativos' => '1', 'Menus' => '1', 'Ações' => '1'), 'o inspetor do perfil antes da virada: ' . json_encode($inspetor));
+exigir(array_column($inspetor['tabelas'] ?? array(), 'id') === array('usuarios', 'permissoes', 'historico') && ($inspetor['tabelas'][0]['linhas'][0][4] ?? '') === 'Vendedor', 'quem usa, permissões e histórico');
+[, $ficha] = pedirJson('cad', 'perfis', 'form', 'acaoId=5', permissoes: array(84), banco: (new BancoFalso())->quando('FROM C021', array(array('C021_Id' => '5', 'C021_Nome_Perfil' => 'GERENTE'))));
+exigir(!in_array('vendas', array_column($ficha['comandos'] ?? array(), 'nome'), true), 'sem o comando Vendas antes da virada');
+[, $r] = pedirJson('cad', 'perfis', 'comando/vendas', post: array('chave' => '5', 'visibilidade' => 'equipe', 'semLimite' => 'S'), envio: true, permissoes: array(84), banco: (new BancoFalso())->quando('FROM C021', array(array('C021_Id' => '5', 'C021_Nome_Perfil' => 'GERENTE'))));
+exigir(($r['geral'] ?? '') === Perfis::ANTES_DA_VIRADA, 'Vendas recusa antes da virada: ' . json_encode($r));

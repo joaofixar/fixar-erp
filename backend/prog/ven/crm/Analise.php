@@ -2,6 +2,7 @@
 
 namespace Fx\Prog\Ven\Crm;
 
+use Fx\Dominio\Acesso\Visibilidade;
 use Fx\Dominio\Vendas\AlcadaDoDocumento;
 use Fx\Framework\Contexto;
 
@@ -33,7 +34,7 @@ final class Analise
     /** O motivo cabe no aviso do vendedor e no histórico; a coluna é text. */
     public const MOTIVO_MAXIMO = 500;
 
-    /** A alçada de quem está na sessão (C007_Flag_Vendedor). null = não leu. 'D' = todas. */
+    /** A alçada de quem está na sessão (C007_Flag_Vendedor). null = não leu. 'D' = todas (Visibilidade::semLimite). */
     public static function alcada(Contexto $contexto): ?string
     {
         if ($contexto->banco === null || $contexto->usuario <= 0) {
@@ -43,7 +44,8 @@ final class Analise
         if (!is_array($linhas) || !isset($linhas[0])) {
             return null;
         }
-        return (string) ($linhas[0]['C007_Flag_Vendedor'] ?? '');
+        // Depois da virada, quem tem vendas.alcada.sem_limite (ou é administrador) vê todas, como o 'D'.
+        return Visibilidade::semLimite($contexto->banco, (int) $contexto->usuario) ? 'D' : (string) ($linhas[0]['C007_Flag_Vendedor'] ?? '');
     }
 
     /**

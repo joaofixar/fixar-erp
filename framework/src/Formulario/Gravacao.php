@@ -71,7 +71,7 @@ final class Gravacao
     }
 
     // arquivo grava o nome; o arquivo vai para Regras::destinoArquivo (Servico\Gravacao).
-    private const TIPOS = array('text', 'data', 'hidden', 'pesquisa', 'busca', 'select', 'textarea', 'cep', 'cnpj', 'cpf', 'moeda', 'dataHora', 'tempo', 'arquivo');
+    private const TIPOS = array('text', 'data', 'hidden', 'pesquisa', 'busca', 'select', 'textarea', 'cep', 'cnpj', 'cpf', 'moeda', 'dataHora', 'tempo', 'arquivo', 'html');
 
     /**
      * reject é botão ou campo de apoio; disabled e readonly a tela não deixa editar.
@@ -97,6 +97,9 @@ final class Gravacao
         if ($tipo === 'data') {
             $iso = Validacao::dataIso((string) $enviado);
             return Literal::texto($iso ?? '');
+        }
+        if ($tipo === 'html') {
+            return Literal::texto(Html::limpar((string) $enviado));
         }
         $texto = trim((string) $enviado);
         if (in_array($tipo, array('moeda', 'dataHora', 'tempo'), true)) {

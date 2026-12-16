@@ -53,6 +53,7 @@ final class TrocaDeSenha
             $banco->desfazer();
             return array('ok' => false, 'geral' => self::FALHA);
         }
+        Acesso::refletir($banco, 'C007', array('C007_Id' => $id));
         // A T162 é MyISAM e fica fora da transação, como na gravação do formulário. O SQL vai com
         // os ?, e as colunas da senha só como alteradas, mascaradas.
         $auditoria = Auditoria::sql(

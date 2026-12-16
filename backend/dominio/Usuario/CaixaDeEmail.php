@@ -30,9 +30,9 @@ final class CaixaDeEmail
             ->grupo('Caixa de e-mail')
             ->texto(self::ENDERECO, 'E-mail', array('length' => array(50, 60)) + $semMaiusculas)
             ->segredo(self::SENHA, 'Senha do e-mail', array('length' => array(50, 60)))
-            // O legado edita a assinatura em HTML (nicEditor); aqui o texto vai como está, e o envio
-            // cola o valor gravado.
-            ->areaDeTexto('C007_Email_Assinatura', 'Assinatura do e-mail', array('length' => array(7, 65)) + $semMaiusculas);
+            // HTML, como o nicEditor do legado gravava: o editor de texto formatado do desktop, com
+            // imagem (ImagemDeAssinatura). Formulario\Html limpa antes de gravar; o envio cola o valor.
+            ->html('C007_Email_Assinatura', 'Assinatura do e-mail', array('imagens' => ImagemDeAssinatura::COMANDO));
     }
 
     /**
