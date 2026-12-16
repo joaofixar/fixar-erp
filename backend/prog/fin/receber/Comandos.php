@@ -2,7 +2,9 @@
 
 namespace Fx\Prog\Fin\Receber;
 
+use Fx\Dominio\Financeiro\Cobranca\GeracaoDoBoleto;
 use Fx\Framework\Contexto;
+use Fx\Prog\Fin\Boletos\Comandos as ContasDeCobranca;
 
 /**
  * Os comandos do Contas a Receber novo e a tradução do que chega do desktop para a Baixa.
@@ -44,6 +46,20 @@ final class Comandos
                 ),
                 self::camposDoBanco($contexto),
             ),
+        );
+    }
+
+    /** Gerar boleto nos títulos marcados, na conta de cobrança escolhida (FIN005::gerarBoleto nativo). */
+    public static function gerarBoletos(Contexto $contexto): array
+    {
+        $contas = ContasDeCobranca::contas($contexto);
+        return array(
+            'nome' => 'gerarBoletos',
+            'rotulo' => 'Gerar boleto',
+            'onde' => 'selecao',
+            'permissao' => self::PERMISSAO,
+            'descricao' => 'Um boleto por título marcado, pelo saldo e no vencimento do título. Imprima, envie e mande ao banco em Boletos (nova).',
+            'campos' => array(array('id' => 'conta', 'rotulo' => 'Conta de cobrança', 'tipo' => 'escolha', 'valor' => (string) array_key_first($contas), 'obrigatorio' => true, 'opcoes' => $contas)),
         );
     }
 
@@ -129,7 +145,7 @@ final class Comandos
     public static function executar(string $nome, Contexto $contexto, array $dados): ?array
     {
         // O comando da janela não passa pela conferência da lista: a C029 confere aqui.
-        if (in_array($nome, array('baixarMarcados', 'baixarTitulo', 'estornar', 'cancelar', 'incluirTitulo', 'alterarTitulo', 'renegociar'), true) && !$contexto->pode(self::PERMISSAO)) {
+        if (in_array($nome, array('baixarMarcados', 'baixarTitulo', 'estornar', 'cancelar', 'incluirTitulo', 'alterarTitulo', 'renegociar', 'gerarBoletos'), true) && !$contexto->pode(self::PERMISSAO)) {
             return array('ok' => false, 'geral' => 'Seu perfil não tem a permissão do Contas a Receber.');
         }
         $texto = static fn (string $chave): string => trim((string) ($dados[$chave] ?? ''));
@@ -167,6 +183,17 @@ final class Comandos
                     return array('ok' => false, 'erros' => $erros);
                 }
                 return Baixa::baixar($contexto, array($chave => $valores + array('portador' => $texto('portador'))), $banco, $recebimento, $baixa);
+            case 'gerarBoletos':
+                $titulos = array_values(array_filter(array_map('strval', (array) ($dados['chaves'] ?? array())), static fn (string $id): bool => Titulos::titulo($contexto, $id) !== null));
+                if ($titulos === array()) {
+                    return array('ok' => false, 'geral' => 'Marque os títulos.');
+                }
+                $r = GeracaoDoBoleto::gerar($contexto->banco, $contexto->empresa, $texto('conta'), $titulos);
+                if (!$r['ok']) {
+                    return array('ok' => false, 'geral' => (string) $r['erro']);
+                }
+                $quantos = count($r['boletos']);
+                return array('ok' => true, 'chave' => $titulos[0], 'mensagem' => ($quantos === 1 ? '1 boleto gerado' : $quantos . ' boletos gerados') . '. Imprima, envie e gere a remessa em Boletos (nova).');
             case 'renegociar':
                 return Renegociacao::renegociar($contexto, 'receber', array_map('strval', (array) ($dados['chaves'] ?? array())), $dados);
             case 'incluirTitulo':

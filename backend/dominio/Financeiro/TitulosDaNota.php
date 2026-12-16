@@ -2,6 +2,7 @@
 
 namespace Fx\Dominio\Financeiro;
 
+use Fx\Dominio\Financeiro\Cobranca\GeracaoDoBoleto;
 use Fx\Framework\Banco\Conexao;
 
 /**
@@ -14,8 +15,8 @@ use Fx\Framework\Banco\Conexao;
  * (número da nota + letra da parcela), a comissão proporcional, o título (T002), o desconto de
  * tabela do cliente (T020) e a baixa automática do portador (T019 + T002_Baixar_Titulo).
  *
- * O boleto não sai aqui: o título nasce e o boleto do portador que emite boleto é gerado na tela de
- * boletos do sistema antigo (FIN005::gerarBoleto), como o resto do boleto e do CNAB nesta rodada.
+ * O portador que emite boleto (D027_Flag_Boleto = 'S', com conta) gera o boleto da parcela na hora,
+ * pelo boleto nativo (Cobranca\GeracaoDoBoleto, ADR 0061), como o VEN012 fazia.
  */
 final class TitulosDaNota
 {
@@ -58,7 +59,7 @@ final class TitulosDaNota
     {
         $parcelas = $banco->consultar(
             'SELECT T090_Id, T090_Numero_Parcela, T090_Data_Vencimento, T090_Prazos_Dias, T090_Valor_Parcela, T090_D027_Id,'
-            . ' D027_Flag_Baixa_Automatica, D027_D007_Id, D027_Baixa_Automatica_Dias, D027_Portador, D007_Numero_Agencia, D007_Numero_Conta,'
+            . ' D027_Flag_Baixa_Automatica, D027_Flag_Boleto, D027_D007_Id, D027_Baixa_Automatica_Dias, D027_Portador, D007_Numero_Agencia, D007_Numero_Conta,'
             . ' T090_Numero_Cheque, T090_Banco_Cheque, T090_Agencia_Cheque, T090_Conta_Corrente_Cheque, T090_Nome_Cheque, T090_Data_Cheque,'
             . ' T090_Cidade_Cheque, CURDATE() AS Hoje'
             . ' FROM T090 LEFT JOIN D027 ON D027_Id = T090_D027_Id LEFT JOIN D007 ON D007_Id = D027_D007_Id'
@@ -119,6 +120,13 @@ final class TitulosDaNota
                     if ($banco->executar($sql, $valores) === false) {
                         return 'Não foi possível gravar o desconto de tabela da parcela ' . $numeroParcela . '.';
                     }
+                }
+            }
+            // VEN012.php:6232-6400: o portador que emite boleto gera o boleto da parcela na conta dele.
+            if ((string) ($p['D027_Flag_Boleto'] ?? '') === 'S' && (int) ($p['D027_D007_Id'] ?? 0) > 0 && (string) ($p['D027_Flag_Baixa_Automatica'] ?? '') !== 'S') {
+                $boleto = GeracaoDoBoleto::gerarNaTransacao($banco, (int) $n['C004_Id'], (string) $p['D027_D007_Id'], $titulo);
+                if (!ctype_digit($boleto)) {
+                    return 'Boleto da parcela ' . $numeroParcela . ': ' . $boleto;
                 }
             }
             if ((string) ($p['D027_Flag_Baixa_Automatica'] ?? '') === 'S' && (int) ($p['D027_D007_Id'] ?? 0) > 0) {
