@@ -1,7 +1,7 @@
 // A Fonte do servidor: a tela pedida em JSON na própria rota dela (docs/adr/0020).
 // Toda resposta é conferida contra o contrato antes de chegar à tela.
 import type * as z from "zod/mini";
-import { Calculo, CelulaGravada, Conferencia, Formulario, Gravacao, GravacaoDoArranjo, Lista, Opcoes, type Fonte } from "./contrato";
+import { Calculo, CelulaGravada, Conferencia, Formulario, Gravacao, GravacaoDoArranjo, Inspetor, Lista, Opcoes, type Fonte } from "./contrato";
 
 // A sessão acabou (401). A tela oferece entrar de novo em vez de tentar de novo.
 export class SessaoTerminada extends Error {}
@@ -37,7 +37,11 @@ async function pedir<T>(esquema: z.ZodMiniType<T>, url: string, corpo?: URLSearc
   } catch {
     if (resposta.ok) throw new Error(FORA_DO_ACORDO + ".");
   }
-  if (resposta.status === 401) throw new SessaoTerminada(mensagemDoServidor(dados, 401));
+  if (resposta.status === 401) {
+    // No shell a página inteira vai para o login (shell/carga.tsx); fora dele, a tela oferece entrar de novo.
+    window.dispatchEvent(new Event("fx:sessao-terminada"));
+    throw new SessaoTerminada(mensagemDoServidor(dados, 401));
+  }
   if (!resposta.ok) throw new Error(mensagemDoServidor(dados, resposta.status));
   const lido = esquema.safeParse(dados);
   if (!lido.success) {
@@ -99,6 +103,7 @@ export function fonteHttp(rota: string): Fonte {
       return pedir(GravacaoDoArranjo, rota + (aba ? "lista/" + encodeURIComponent(aba) + "/" : ""), corpo);
     },
     formulario: (chave) => pedir(Formulario, rota + "form/" + consulta(chave ? { acaoId: chave } : {})),
+    inspetor: (chave, aba) => pedir(Inspetor, rota + "inspetor/" + encodeURIComponent(chave) + "/" + consulta(aba ? { aba } : {})),
     gravar(chave, dados) {
       const corpo = emTexto(dados);
       if (chave) corpo.set("acaoId", chave);

@@ -1,7 +1,8 @@
 // Shell do desktop logado (ADR 0034). Entra pelo gancho de index.tpl (ADR 0006) e sai em
 // backend/publico/shell.js.
 //
-//   shell/AppShell.tsx  o chrome: sidebar, topo, faixa de abas, flutuantes, paleta;
+//   shell/bancada/      o chrome no modelo F (ADR 0047): topo, trilho, árvore, abas,
+//                       centro, inspetor, painel inferior, status, flutuantes, paleta;
 //   shell/estado.ts     o que o shell lembra e as ações sobre isso;
 //   shell/menu.ts       o menu do perfil, da rota /fx/menu;
 //   shell/telas.ts      a tela nova em React, montada na aba;
@@ -12,7 +13,7 @@
 import { createElement } from "react";
 import { flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";
-import { AppShell } from "./shell/AppShell";
+import { Bancada } from "./shell/bancada/Bancada";
 import { estado, ligarTema } from "./shell/estado";
 import { ligarLegado, prepararLegado, tirarNuvemESelos } from "./shell/legado";
 import { ligarConexao, quandoVoltar } from "./shell/carga";
@@ -58,7 +59,7 @@ function montar(): void {
   document.body.appendChild(raiz);
   prepararLegado();
   flushSync(() => {
-    createRoot(raiz).render(createElement(AppShell, { raiz }));
+    createRoot(raiz).render(createElement(Bancada, { raiz }));
   });
   ligarConexao();
   // O menu que não veio é pedido de novo quando a conexão volta.

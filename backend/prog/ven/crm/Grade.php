@@ -76,10 +76,10 @@ final class Grade implements Parte
             ->coluna('D024_Nome_Fantasia', 'Nome fantasia', array('titulo' => true))
             ->coluna('D006_Codigo_CFOP', 'CFOP', array('estreita' => true))
             // O colunaCasasDecimais do legado: duas casas, no formato 1.234,56.
-            ->coluna("FORMAT(T003_Valor_Total, 2, 'de_DE') as Total", 'Valor total', array('tipo' => 'numero', 'estreita' => true))
+            ->coluna("T003_Valor_Total as Total", 'Valor total', array('tipo' => 'numero', 'colunaCasasDecimais' => 2, 'estreita' => true))
             // Total RT é a coluna da reforma que a grade mostra; o detalhe (CBS, IBS) fica no nível 4
             // (ven001/grid.php:38-46). Não há C031 que a esconda.
-            ->coluna("FORMAT(T003A_Valor_Total_Reforma, 2, 'de_DE') as TotalRT", 'Total RT', array('tipo' => 'numero', 'estreita' => true))
+            ->coluna("T003A_Valor_Total_Reforma as TotalRT", 'Total RT', array('tipo' => 'numero', 'colunaCasasDecimais' => 2, 'estreita' => true))
             ->coluna(self::statusDoOrcamento(), 'Status', array('estreita' => true, 'tons' => self::TONS_DO_ORCAMENTO))
             // O número de cada pedido abre o pedido na janela, sem trocar de aba.
             ->coluna(self::pedidosDoOrcamento(), 'Pedidos', array('abreAba' => 'pedidos'))
@@ -87,10 +87,10 @@ final class Grade implements Parte
             ->coluna(self::contatoDoOrcamento(), 'Contato')
             ->coluna('Vendedor.C007_Primeiro_Nome as Vendedor', 'Vendedor')
             ->coluna('Supervisor.C007_Primeiro_Nome as Supervisor', 'Supervisor')
-            ->filtro('T003_Id', 'Orçamento', 'numero')
-            ->filtro('D024_Nome_Empresa, D024_Nome_Fantasia', 'Cliente')
+            ->filtro('T003_Id', 'Orçamento', 'numero', rapida: true)
+            ->filtro('D024_Nome_Empresa, D024_Nome_Fantasia', 'Cliente', rapida: true, coluna: 'D024_Nome_Fantasia')
             ->filtro('Vendedor.C007_Primeiro_Nome', 'Vendedor')
-            ->filtroEscolha('T003_Flag_Status_Orcamento', 'Status', Documentos::STATUS_ORCAMENTO, 'Todos')
+            ->filtroEscolha('T003_Flag_Status_Orcamento', 'Status', Documentos::STATUS_ORCAMENTO, 'Todos', 'Status')
             ->filtro('T003_Data_Emissao', 'Emissão', 'data')
             // "12 em Análise" acima da lista; o clique filtra pelo status.
             ->contarPor('T003_Flag_Status_Orcamento', self::TONS_DO_ORCAMENTO)
@@ -111,18 +111,18 @@ final class Grade implements Parte
             ->coluna('T005_Id', 'Pedido', array('chavePrimaria' => true, 'tipo' => 'numero', 'estreita' => true))
             ->coluna('T005_Data_Emissao', 'Emissão', array('estreita' => true))
             ->coluna('D024_Nome_Fantasia', 'Nome fantasia', array('titulo' => true))
-            ->coluna("FORMAT(T005_Valor_Total, 2, 'de_DE') as Total", 'Valor total', array('tipo' => 'numero', 'estreita' => true))
+            ->coluna("T005_Valor_Total as Total", 'Valor total', array('tipo' => 'numero', 'colunaCasasDecimais' => 2, 'estreita' => true))
             // Total RT e Estoque saem na grade (ven002/grid.php:90 e 99). Não há C031 que os esconda.
             // O supervisor do pedido está na grade com colunaExibir N (ven002/grid.php:109) e fica de fora.
             // Subconsulta, não JOIN: base sem a UNIQUE de T005A_T005_Id repetia o pedido na lista.
-            ->coluna("(SELECT FORMAT(T005A_Valor_Total_Reforma, 2, 'de_DE') FROM T005A WHERE T005A_T005_Id = T005_Id ORDER BY T005A_Id LIMIT 1) as TotalRT", 'Total RT', array('tipo' => 'numero', 'estreita' => true))
+            ->coluna("(SELECT T005A_Valor_Total_Reforma FROM T005A WHERE T005A_T005_Id = T005_Id ORDER BY T005A_Id LIMIT 1) as TotalRT", 'Total RT', array('tipo' => 'numero', 'colunaCasasDecimais' => 2, 'estreita' => true))
             ->coluna(self::estoqueDoPedido(), 'Estoque', array('estreita' => true))
             ->coluna(self::notasDoPedido(), 'NF', array('estreita' => true))
             // ven002/grid.php: o status do pedido é o nome gravado na própria T005.
             ->coluna('T005_Nome_Status', 'Status', array('estreita' => true, 'tons' => self::TONS_DO_PEDIDO))
             ->coluna('Vendedor.C007_Primeiro_Nome as Vendedor', 'Vendedor')
-            ->filtro('T005_Id', 'Pedido', 'numero')
-            ->filtro('D024_Nome_Empresa, D024_Nome_Fantasia', 'Cliente')
+            ->filtro('T005_Id', 'Pedido', 'numero', rapida: true)
+            ->filtro('D024_Nome_Empresa, D024_Nome_Fantasia', 'Cliente', rapida: true, coluna: 'D024_Nome_Fantasia')
             ->filtro('Vendedor.C007_Primeiro_Nome', 'Vendedor')
             ->filtro('T005_Nome_Status', 'Status')
             ->filtro('T005_Data_Emissao', 'Emissão', 'data')

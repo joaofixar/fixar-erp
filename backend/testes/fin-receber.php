@@ -267,4 +267,39 @@ $banco = new BancoFalso();
 pedirJson('fin', 'receber', '', 'pagina=1', permissoes: array(35), banco: $banco);
 exigir(!str_contains($banco->ultima('LIMIT'), 'D024_C007_Vendedor_Interno'), 'quem nao e vendedor ve tudo');
 
+// Modelo F (ADR 0053): a faixa de indicadores sobre a lista, no recorte da grade.
+$banco = (new BancoFalso())->quando('AS VencidosQ', array(array('VencidosQ' => '23', 'VencidosS' => '58230.75', 'HojeQ' => '0', 'HojeS' => '0', 'SeteQ' => '4', 'SeteS' => '10', 'TrintaQ' => '9', 'TrintaS' => '20', 'MesQ' => '12', 'MesS' => '1500')));
+[$status, $lista] = pedirJson('fin', 'receber', '', 'pagina=1', permissoes: array(35), banco: $banco);
+$indicadores = $lista['indicadores'] ?? array();
+exigir(array_column($indicadores, 'rotulo') === array('Vencidos', 'Hoje', '7 dias', '30 dias', 'Recebido no mês'), 'os indicadores: ' . json_encode($indicadores));
+exigir($indicadores[0]['quantidade'] === 23 && $indicadores[0]['soma'] === '58.230,75' && $indicadores[0]['tom'] === 'perigo' && $indicadores[0]['aba'] === 'vencidos', 'vencidos com soma e fila: ' . json_encode($indicadores[0]));
+exigir(!isset($indicadores[1]['tom']) && !isset($indicadores[1]['aba']), 'hoje sem titulo nao pinta e nao tem fila no receber');
+exigir(($indicadores[4]['aba'] ?? '') === 'recebidos' && $indicadores[4]['soma'] === '1.500,00', 'recebido no mes leva aos recebidos');
+$sql = $banco->ultima('AS VencidosQ');
+exigir(str_contains($sql, 'T002_C004_Id = 3') && str_contains($sql, 'T002_T002_Id_Agrupado <= 0') && str_contains($sql, "T002_Flag_Cancelada"), 'o recorte da grade: ' . $sql);
+$banco = $vendedor();
+pedirJson('fin', 'receber', '', 'pagina=1', permissoes: array(35), banco: $banco);
+exigir(str_contains($banco->ultima('AS VencidosQ'), 'D024_C007_Vendedor_Interno = 7'), 'os indicadores do vendedor ficam na carteira');
+
+// O inspetor do título: TÍTULO, SALDO, CLIENTE e a tabela MOVIMENTOS com saldo corrido.
+$banco = (new BancoFalso())
+    ->quando('LIMIT', array(array('T002_Id' => '41')))
+    ->quando('FROM T002 LEFT JOIN D024', array(array(
+        'T002_Id' => '41', 'T002_Numero_Duplicata' => '1200A', 'Situacao' => 'Vencido', 'Saldo' => '90', 'Atraso' => '3',
+        'T002_Data_Emissao' => '2026-11-01', 'T002_Data_Vencimento' => '2026-12-11', 'T002_Valor_Duplicata' => '100',
+        'T002_Valor_Total' => '100', 'T002_Valor_Recebido' => '10', 'D024_Nome_Fantasia' => 'ACME', 'T002_D024_Id' => '5',
+    )))
+    ->quando('FROM T020', array())
+    ->quando('FROM T019', array(array('T019_Data_Lancamento' => '2026-12-02', 'T019_Valor_Lancamento' => '10', 'D007_Nome_Banco' => 'ITAU', 'D027_Portador' => 'BOLETO')));
+[$status, $inspetor] = pedirJson('fin', 'receber', 'inspetor/41', permissoes: array(35), banco: $banco);
+exigir($status === 200, 'o inspetor do titulo abre: ' . $status);
+exigir(array_column($inspetor['secoes'] ?? array(), 'titulo') === array('Título', 'Saldo', 'Cliente'), 'as secoes: ' . json_encode($inspetor['secoes'] ?? null));
+$saldo = end($inspetor['secoes'][1]['linhas']);
+exigir($saldo['rotulo'] === 'Saldo' && $saldo['valor'] === '90,00' && $saldo['destaque'] === true && $saldo['tom'] === 'perigo', 'o saldo vencido em destaque: ' . json_encode($saldo));
+$movimentos = $inspetor['tabelas'][0] ?? array();
+exigir(($movimentos['id'] ?? '') === 'movimentos' && count($movimentos['colunas']) === 6, 'a tabela movimentos');
+exigir($movimentos['linhas'][0] === array('01/11/2026', 'Emissão do título', '', '100,00', '', '100,00'), 'a emissao debita: ' . json_encode($movimentos['linhas'][0]));
+exigir($movimentos['linhas'][1] === array('02/12/2026', 'Recebido · ITAU', 'BOLETO', '', '10,00', '90,00'), 'a baixa credita com saldo corrido: ' . json_encode($movimentos['linhas'][1]));
+exigir(count($movimentos['linhas']) === 2, 'saldo fecha sem linha de diferenca');
+
 echo "ok\n";

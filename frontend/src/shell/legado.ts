@@ -1,7 +1,7 @@
 // A ponte com o Hardness. A página logada ainda é o index.tpl dele (ADR 0034): o shell
 // entra pelo gancho do template e convive com as globais do sistema.js. Tudo o que fala
-// com o Hardness mora aqui (e os acertos visuais das janelas dele, em miolo.ts). O
-// AppShell só conhece o estado e os ganchos; quando a última tela migrar, este arquivo e
+// com o Hardness mora aqui (e os acertos visuais das janelas dele, em miolo.ts). A
+// bancada só conhece o estado e os ganchos; quando a última tela migrar, este arquivo e
 // o miolo.ts saem e o resto do shell fica como está.
 //
 //   - a tela do legado abre o diálogo dela dentro da aba do shell (abrirJanela);
@@ -127,7 +127,9 @@ export function medirArea(): void {
   window.oneWindow = false;
   window.desktopLeft = Math.round(rect.left);
   window.desktopRight = 0;
-  window.desktopDown = 0;
+  // O que fica embaixo da área (a barra de status e o painel inferior da bancada). O resize do
+  // sistema.js mede a janela cheia pela altura da página menos o de cima e o de baixo.
+  window.desktopDown = Math.max(0, Math.round(window.innerHeight - rect.bottom));
   window.desktopUp = Math.round(rect.top);
   window.desktopUpFull = window.desktopUp;
   window.desktopWidth = Math.round(rect.right);
@@ -140,6 +142,21 @@ export function medirArea(): void {
   desktop.style.width = rect.width + "px";
   desktop.style.height = rect.height + "px";
   desktop.style.margin = "0";
+}
+
+/**
+ * A janela de módulo do Hardness (noBorder) ocupa a altura da página menos o topo, no resize
+ * do sistema.js (calc(100% - desktopUp)). Na bancada há a barra de status embaixo da área:
+ * sem este acerto a janela passaria por cima dela. Roda depois do resize do sistema.js.
+ */
+function encaixarJanelasCheias(): void {
+  const embaixo = Number(window.desktopDown) || 0;
+  if (!embaixo || !window.jQuery) return;
+  const extraVertical = (window as unknown as { getExtraVerticalSpace?: (janela: JQuery) => number }).getExtraVerticalSpace;
+  for (const janela of document.querySelectorAll<HTMLElement>(".ui-dialog.noBorder")) {
+    const extra = typeof extraVertical === "function" ? Number(extraVertical(jq()(janela))) || 0 : 0;
+    janela.style.height = "calc(100% - " + window.desktopUp + "px - " + embaixo + "px - " + extra + "px)";
+  }
 }
 
 /** Os conteúdos dos diálogos da raiz, do mais novo ao mais antigo. */
@@ -481,9 +498,15 @@ function posicionarSino(): void {
   const rect = botao.getBoundingClientRect();
   const largura = painel.offsetWidth || 450;
   painel.style.position = "fixed";
-  painel.style.top = rect.bottom + 4 + "px";
   painel.style.right = "auto";
-  painel.style.left = Math.max(8, rect.right - largura) + "px";
+  // O sino mora no trilho (à esquerda): o painel abre ao lado dele, de cima para baixo.
+  if (rect.left < window.innerWidth / 2) {
+    painel.style.top = Math.max(8, Math.min(rect.top, window.innerHeight - 320)) + "px";
+    painel.style.left = rect.right + 8 + "px";
+  } else {
+    painel.style.top = rect.bottom + 4 + "px";
+    painel.style.left = Math.max(8, rect.right - largura) + "px";
+  }
   painel.style.zIndex = "200002";
   const alerta = document.getElementById("messageAlert");
   if (alerta) alerta.style.zIndex = "200002";
@@ -744,7 +767,7 @@ export function tirarNuvemESelos(): void {
   }
 }
 
-/** Antes de pintar: o que o AppShell lê do legado. */
+/** Antes de pintar: o que a bancada lê do legado. */
 export function prepararLegado(): void {
   ganchos.conta = conta;
   ganchos.contagem = contagem;
@@ -790,6 +813,7 @@ export function ligarLegado(): void {
   // dele e devolve só a aba visível.
   window.addEventListener("resize", () => {
     medirArea();
+    encaixarJanelasCheias();
     fecharPops();
     aplicarMiolo();
   });

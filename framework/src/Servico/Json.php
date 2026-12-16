@@ -9,6 +9,7 @@ use Fx\Framework\Formulario\Busca;
 use Fx\Framework\Formulario\Opcoes;
 use Fx\Framework\Grade\Arranjo;
 use Fx\Framework\Grade\Pdf;
+use Fx\Framework\Grade\Sql;
 use Fx\Framework\Json\Desenho;
 use Fx\Framework\Literal;
 use Fx\Framework\Pedido;
@@ -119,6 +120,9 @@ final class Json
         }
         if ($primeira === 'form' && $segunda === '') {
             return $envio ? self::gravar($tela, $contexto, $query, $post, $arquivos) : self::formulario($tela, $contexto, $query);
+        }
+        if ($primeira === 'inspetor' && $segunda !== '' && !$envio) {
+            return self::inspetor($tela, $contexto, rawurldecode($segunda), Consulta::valor($query, 'aba'));
         }
         if ($primeira === 'consulta' && $segunda !== '' && !$envio) {
             $resposta = $tela->consulta($segunda, $contexto, Consulta::valores($query));
@@ -244,6 +248,53 @@ final class Json
             );
         }
         return $filhas;
+    }
+
+    /**
+     * GET inspetor/{chave}/?aba=: o que o inspetor da bancada mostra da linha focada (ADR 0049).
+     * Só responde o registro que a lista da aba mostraria (Base::registroDoNumero). Leve: o
+     * cabeçalho da tela (Base::cabecalho, com os valores do registro, se ela tem formulário e
+     * cabeçalho) e as listas filhas com a quantidade de linhas, sem as linhas. A tela que tem mais
+     * a dizer sobrescreve Base::inspetor.
+     */
+    private static function inspetor(Base $tela, Contexto $contexto, string $chave, string $aba): array
+    {
+        if ($tela->registroDoNumero($contexto, $chave, $aba) !== $chave) {
+            return self::erro(404, self::NAO_ACHADO);
+        }
+        $dados = array('chave' => $chave);
+        $proprio = $tela->inspetor($contexto, $chave, $aba);
+        if ($proprio === null) {
+            $proprio = array();
+            $formulario = $aba === '' ? $tela->formulario($contexto) : null;
+            if ($formulario !== null) {
+                $resultado = Gravacao::executar($tela, $formulario, $contexto, 'acaoId=' . rawurlencode($chave), array(), false, null);
+                if ($resultado->erros === array() && $resultado->pedido->campos !== array()) {
+                    $cabecalho = $tela->cabecalho($contexto, $resultado->pedido->campos, $chave);
+                    if ($cabecalho !== array()) {
+                        $proprio['cabecalho'] = $cabecalho;
+                    }
+                }
+            }
+        }
+        $dados += $proprio;
+        if ($aba === '') {
+            $filhas = array();
+            foreach (self::filhasDoRegistro($tela, $contexto, $chave) as $filha) {
+                $montada = self::resolverFilha($tela, $contexto, $filha['id'], $chave);
+                $grade = $montada instanceof Filha ? $montada->grade($contexto) : null;
+                if ($grade === null || $contexto->banco === null) {
+                    continue;
+                }
+                $contadas = $contexto->banco->consultar(Sql::contagem($grade, $grade->vinculo));
+                $filha['total'] = is_array($contadas) && isset($contadas[0]) && is_array($contadas[0]) ? (int) reset($contadas[0]) : 0;
+                $filhas[] = $filha;
+            }
+            if ($filhas !== array()) {
+                $dados['filhas'] = $filhas;
+            }
+        }
+        return array('status' => 200, 'dados' => $dados);
     }
 
     private static function existe(Contexto $contexto, Definicao $formulario, string $chave): bool
@@ -389,6 +440,10 @@ final class Json
         }
         $recusa = self::recusaDeGravar($tela, $contexto, new Pedido($tela->rota() . 'form/'));
         $dados = Desenho::lista($tela, $definicao, $resposta, $pedido, $recusa, $contexto);
+        $indicadores = $tela->indicadores($contexto, $aba);
+        if ($indicadores !== array()) {
+            $dados['indicadores'] = array_values($indicadores);
+        }
         // A célula é alteração: vale a C029 da tela, não a recusa de incluir (a D053 não inclui e edita).
         $editaveis = Edicao::editaveis($tela, $contexto, $definicao);
         foreach ($dados['colunas'] as $indice => $coluna) {

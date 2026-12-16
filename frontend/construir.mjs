@@ -117,6 +117,9 @@ async function empacotar(entrada, arquivo, pedacos) {
     // O React escolhe a versão de produção por esta variável; sem ela o pacote levaria a de
     // desenvolvimento, maior e mais lenta.
     define: { "process.env.NODE_ENV": '"production"' },
+    // Minificado: o shell cai de 1,6 MB para cerca de 620 KB, e a porta (login) de 1,4 MB para
+    // cerca de 520 KB. O sistema.js não passa por aqui: é script clássico emendado (ADR 0016).
+    minify: true,
     legalComments: "none",
     banner: { js: aviso.replace("%s", entrada) },
     write: false,

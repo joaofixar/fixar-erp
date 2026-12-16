@@ -29,7 +29,7 @@ final class Grade implements Parte
             ->coluna('T005_Flag_Alcada', 'Alçada', array('estreita' => true))
             ->coluna('D024_Nome_Empresa', 'Cliente', array('titulo' => true))
             ->coluna(Analise::doc('T005') . ' as Doc', 'Doc', array('estreita' => true))
-            ->coluna("FORMAT(T005_Valor_Total, 2, 'de_DE') as Total", 'Valor', array('tipo' => 'numero', 'estreita' => true))
+            ->coluna("T005_Valor_Total as Total", 'Valor', array('tipo' => 'numero', 'colunaCasasDecimais' => 2, 'estreita' => true))
             // O legado grava o motivo com HTML (VEN001::verificaAlcadaNovo): a lista mostra só o texto.
             ->coluna("TRIM(REGEXP_REPLACE(T005_Motivo_Pedido_Liberacao, '<[^>]*>', ' ')) as Motivo", 'Motivo')
             ->coluna("FORMAT(T005_IPV, 4, 'de_DE') as IPV", 'IPV', array('tipo' => 'numero', 'estreita' => true))

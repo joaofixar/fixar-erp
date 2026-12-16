@@ -36,6 +36,7 @@ import {
   type NomeDoIcone,
 } from "../src/desktop";
 import { centrosDeCusto, clientes, conteiner, fora, itens, usuarios } from "./exemplo";
+import { produtos } from "./exemplo-produto";
 import { acessos } from "./exemplo-acessos";
 import { auditoria } from "./exemplo-auditoria";
 import { marcas } from "./exemplo-celula";
@@ -45,6 +46,7 @@ import { crm } from "./exemplo-crm";
 import { usuario } from "./exemplo-usuario";
 import { titulo } from "./exemplo-titulo";
 import JanelaDoTitulo from "../src/desktop/livres/fin/receber";
+import { JanelaNaAbaProvider } from "../src/desktop/componentes/Janela";
 import { CampoDeBusca } from "../src/desktop/tela/CampoDeBusca";
 import { configuracaoDaFaixa, fornecedoresDaLupa, marcasDaFaixa, ROTA_DAS_MARCAS, ROTA_DOS_FORNECEDORES } from "./exemplo-faixa";
 
@@ -487,6 +489,114 @@ function ListaComFicha({ fonte, tomarFoco }: { fonte: Fonte; tomarFoco: boolean 
   );
 }
 
+// A lista na bancada (ADR 0049): o inspetor à direita e o painel inferior seguem a linha
+// focada, e a soma da seleção vai para a barra de status. Com ?tela=bancada.
+function ListaNaBancada({ fonte: crua }: { fonte: Fonte }) {
+  // A lista sem inspetor próprio mostra só as células da linha.
+  const fonte = React.useMemo<Fonte>(() => (crua.inspetor ? crua : { ...crua, inspetor: async (chave) => ({ chave }) }), [crua]);
+  const [ficha, setFicha] = React.useState<string | null>(null);
+  const [status, setStatus] = React.useState("");
+  const inspetor = React.useRef<HTMLDivElement>(null);
+  const painel = React.useRef<HTMLDivElement>(null);
+  const hospede = React.useMemo<Hospede>(
+    () => ({
+      abrirFicha: (chave) => setFicha(chave),
+      identificar: () => {},
+      fechar: () => setFicha(null),
+      aoRetomar: () => () => {},
+      aoPedirFechamento: () => () => {},
+      marcarAlterada: () => {},
+      regiao: (qual) => (qual === "inspetor" ? inspetor.current : painel.current),
+      status: setStatus,
+    }),
+    [],
+  );
+  return (
+    <div data-fx-react="" className="tw:flex tw:h-screen tw:flex-col">
+      <div className="tw:flex tw:min-h-0 tw:flex-1">
+        <div className="tw:min-w-0 tw:flex-1">
+          {ficha !== null ? <Ficha key={ficha} fonte={fonte} chave={ficha} hospede={hospede} /> : <TelaDeLista fonte={fonte} selo="Dados de exemplo" hospede={hospede} />}
+        </div>
+        <aside ref={inspetor} data-fx-regiao="inspetor" className="tw:flex tw:w-72 tw:flex-col tw:border-0 tw:border-l tw:border-solid tw:border-divisa" />
+      </div>
+      <div ref={painel} data-fx-regiao="painel" className="tw:flex tw:h-56 tw:flex-col tw:border-0 tw:border-t tw:border-solid tw:border-divisa" />
+      <footer data-fx-status-da-tela="" className="tw:h-6 tw:px-2 tw:text-cromado-rotulo">{status}</footer>
+    </div>
+  );
+}
+
+// A ficha do produto na bancada (modelo F, ADR 0057): blocos com o rótulo ao lado, a foto e os
+// quadros no inspetor, o histórico de movimentações no painel. ?tela=bancada-produto.
+function FichaNaBancada({ fonte }: { fonte: Fonte }) {
+  const inspetor = React.useRef<HTMLDivElement>(null);
+  const painel = React.useRef<HTMLDivElement>(null);
+  const [pronto, setPronto] = React.useState(false);
+  React.useEffect(() => setPronto(true), []);
+  const hospede = React.useMemo<Hospede>(
+    () => ({
+      abrirFicha: () => {},
+      identificar: () => {},
+      fechar: () => {},
+      aoRetomar: () => () => {},
+      aoPedirFechamento: () => () => {},
+      marcarAlterada: () => {},
+      regiao: (qual) => (qual === "inspetor" ? inspetor.current : painel.current),
+      status: () => {},
+    }),
+    [],
+  );
+  return (
+    <div data-fx-react="" className="tw:flex tw:h-screen tw:flex-col">
+      <div className="tw:flex tw:min-h-0 tw:flex-1">
+        <div className="tw:min-w-0 tw:flex-1">{pronto && <Ficha fonte={fonte} chave="1" hospede={hospede} />}</div>
+        <aside ref={inspetor} data-fx-regiao="inspetor" className="tw:flex tw:w-80 tw:flex-col tw:border-0 tw:border-l tw:border-solid tw:border-divisa tw:bg-header" />
+      </div>
+      <div ref={painel} data-fx-regiao="painel" className="tw:flex tw:h-56 tw:flex-col tw:border-0 tw:border-t tw:border-solid tw:border-divisa" />
+    </div>
+  );
+}
+
+// O orçamento na bancada (modelo F, ADR 0054): a barra de comandos no topo, o cabeçalho em três
+// colunas, e TOTAIS/ITEM/ALÇADA/FLUXO no inspetor, PARCELAS/FRETE/... no painel. ?tela=bancada-crm.
+const JanelaDoCrm = React.lazy(() => import("../src/desktop/livres/ven/crm"));
+
+function DocumentoNaBancada({ fonte }: { fonte: Fonte }) {
+  const inspetor = React.useRef<HTMLDivElement>(null);
+  const painel = React.useRef<HTMLDivElement>(null);
+  const [pronto, setPronto] = React.useState(false);
+  React.useEffect(() => setPronto(true), []);
+  const hospede = React.useMemo<Hospede>(
+    () => ({
+      abrirFicha: () => {},
+      identificar: () => {},
+      fechar: () => {},
+      aoRetomar: () => () => {},
+      aoPedirFechamento: () => () => {},
+      marcarAlterada: () => {},
+      regiao: (qual) => (qual === "inspetor" ? inspetor.current : painel.current),
+      status: () => {},
+    }),
+    [],
+  );
+  return (
+    <div data-fx-react="" className="tw:flex tw:h-screen tw:flex-col">
+      <div className="tw:flex tw:min-h-0 tw:flex-1">
+        <div className="tw:min-w-0 tw:flex-1">
+          {pronto && (
+            <React.Suspense fallback={null}>
+              <JanelaNaAbaProvider value={{ hospede, chave: "40" }}>
+                <JanelaDoCrm fonte={fonte} chave="40" aba="" aoFechar={() => {}} />
+              </JanelaNaAbaProvider>
+            </React.Suspense>
+          )}
+        </div>
+        <aside ref={inspetor} data-fx-regiao="inspetor" className="tw:flex tw:w-72 tw:flex-col tw:border-0 tw:border-l tw:border-solid tw:border-divisa" />
+      </div>
+      <div ref={painel} data-fx-regiao="painel" className="tw:flex tw:h-56 tw:flex-col tw:border-0 tw:border-t tw:border-solid tw:border-divisa" />
+    </div>
+  );
+}
+
 function Lupas() {
   const fornecedores = React.useMemo(() => fornecedoresDaLupa(), []);
   const fonte = React.useMemo<Fonte>(
@@ -728,9 +838,11 @@ function TelaInteira({ qual }: { qual: string }) {
     if (qual === "consulta") return itens();
     if (qual === "edicao") return itens({ podeIncluir: true });
     if (qual === "fora") return fora();
-    if (qual === "clientes") return clientes();
+    if (qual === "clientes" || qual === "bancada") return clientes();
     if (qual === "auditoria" || qual === "livre-sem-desenho") return auditoria();
-    if (qual === "crm") return crm();
+    if (qual === "crm" || qual === "bancada-crm") return crm();
+    if (qual === "produto" || qual === "bancada-produto") return produtos();
+    if (qual === "bancada-produto-sem-foto") return produtos({ semFoto: true });
     if (qual === "analise") return analiseDeOrcamento();
     if (qual === "condicoes") return condicoes();
     if (qual === "centros-ajusta") return centrosDeCusto({ ajusta: true });
@@ -749,6 +861,9 @@ function TelaInteira({ qual }: { qual: string }) {
       </div>
     );
   }
+  if (qual === "bancada" || qual === "bancada-centros") return <ListaNaBancada fonte={fonte} />;
+  if (qual === "bancada-crm") return <DocumentoNaBancada fonte={fonte} />;
+  if (qual === "bancada-produto" || qual === "bancada-produto-sem-foto") return <FichaNaBancada fonte={fonte} />;
   if (qual === "usuario") return <JanelaDoUsuarioDeExemplo fonte={fonte} />;
   // A janela do título do financeiro, com o título de exemplo.
   if (qual === "titulo") return <div data-fx-react="" className="tw:h-screen"><JanelaDoTitulo fonte={fonte} chave="177891" aba="" aoFechar={() => {}} /></div>;

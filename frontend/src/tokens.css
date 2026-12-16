@@ -24,6 +24,9 @@
   --color-side: #1b2430;
   --color-side-ink: #e8edf2;
   --color-side-muted: #9aa6b4;
+  /* A bancada (modelo F): o trilho de ícones e a borda dos campos sobre o topo escuro. */
+  --color-side-2: #232e3c;
+  --color-side-line: #2b3644;
   --color-accent: #2f5d9e;
   --color-accent-strong: color-mix(in srgb, #2f5d9e 82%, black);
   --color-on-accent: #ffffff;
@@ -33,6 +36,12 @@
   --color-paper: #ffffff;
   --color-header: #fafbfc;
   --color-readonly: #f3f4f6;
+  /* Bancada: fundo da árvore, do inspetor e do painel inferior; a faixa de abas; a borda
+     entre as regiões; a linha e o item escolhidos. */
+  --color-painel: #f6f7f9;
+  --color-faixa: #eef1f5;
+  --color-divisa: #cfd5dc;
+  --color-selecao: #dce7f5;
   /* Texto */
   --color-ink: #1a1d21;
   --color-muted: #646d79;
@@ -82,7 +91,12 @@
   --spacing-cartao: 24px;
   --container-cartao: 384px;
   /* A coluna do conteúdo da ficha: em monitor largo o campo não estica até a borda. */
-  --container-ficha: 72rem;
+  --container-ficha: 96rem;
+  /* As medidas iniciais das regiões da bancada. A pessoa arrasta a divisa e a medida fica
+     neste navegador (estado.ts). */
+  --spacing-arvore: 210px;
+  --spacing-inspetor: 300px;
+  --spacing-painel: 210px;
 
   /* Movimento. O "Carregando" só aparece se a espera passar de 300 ms: a carga rápida não pisca. */
   --animate-surgir: fx-surgir 160ms ease-out 300ms both;
@@ -104,6 +118,8 @@
   --tw-color-side: #141a22;
   --tw-color-side-ink: #e8edf2;
   --tw-color-side-muted: #8e9aa8;
+  --tw-color-side-2: #1a212b;
+  --tw-color-side-line: #2a313b;
   --tw-color-accent: #6b9be0;
   --tw-color-accent-strong: color-mix(in srgb, #6b9be0 82%, white);
   --tw-color-on-accent: #0f1318;
@@ -112,6 +128,10 @@
   --tw-color-paper: #171c23;
   --tw-color-header: #1b2129;
   --tw-color-readonly: #1d232b;
+  --tw-color-painel: #141920;
+  --tw-color-faixa: #12171d;
+  --tw-color-divisa: #2a313b;
+  --tw-color-selecao: #22344d;
   --tw-color-ink: #e6eaef;
   --tw-color-muted: #9aa4b1;
   --tw-color-line: #2a313b;
@@ -133,4 +153,64 @@
   --tw-color-scroll-handle: #3a4350;
   --tw-shadow-flutuante: 0 16px 40px rgb(0 0 0 / 0.45);
   --tw-shadow-superficie: 0 1px 2px rgb(0 0 0 / 0.3), 0 0 0 1px rgb(255 255 255 / 0.04);
+}
+
+/* Cor de destaque (ADR 0047). Troca só o acento: botão principal, seleção, aba ativa e barra de
+   status. As cores de papel (perigo, sucesso, atenção) não mudam com ela. O shell põe
+   data-fx-acento no <html> (estado.ts); sem o atributo, ou com "azul", vale o navy do tema. */
+:root[data-fx-acento="rosa"] {
+  --tw-color-accent: #b4326e;
+  --tw-color-accent-strong: color-mix(in srgb, #b4326e 82%, black);
+  --tw-color-accent-soft: #f8e9f0;
+  --tw-color-selecao: #f3dbe6;
+  --tw-color-selected-cell: #f5e1ea;
+}
+:root[data-fx-acento="violeta"] {
+  --tw-color-accent: #6247aa;
+  --tw-color-accent-strong: color-mix(in srgb, #6247aa 82%, black);
+  --tw-color-accent-soft: #efebf8;
+  --tw-color-selecao: #e2dcf3;
+  --tw-color-selected-cell: #e7e2f5;
+}
+:root[data-fx-acento="petroleo"] {
+  --tw-color-accent: #1f6b75;
+  --tw-color-accent-strong: color-mix(in srgb, #1f6b75 82%, black);
+  --tw-color-accent-soft: #e6f1f2;
+  --tw-color-selecao: #d3e7e9;
+  --tw-color-selected-cell: #dcecee;
+}
+:root[data-fx-acento="grafite"] {
+  --tw-color-accent: #3d4a5c;
+  --tw-color-accent-strong: color-mix(in srgb, #3d4a5c 82%, black);
+  --tw-color-accent-soft: #eceef1;
+  --tw-color-selecao: #dde1e7;
+  --tw-color-selected-cell: #e3e6eb;
+}
+:root[data-fx-tema="escuro"][data-fx-acento="rosa"] {
+  --tw-color-accent: #e57aa9;
+  --tw-color-accent-strong: color-mix(in srgb, #e57aa9 82%, white);
+  --tw-color-accent-soft: #3a2230;
+  --tw-color-selecao: #4a2a3b;
+  --tw-color-selected-cell: #452838;
+}
+:root[data-fx-tema="escuro"][data-fx-acento="violeta"] {
+  --tw-color-accent: #a58cf0;
+  --tw-color-accent-strong: color-mix(in srgb, #a58cf0 82%, white);
+  --tw-color-accent-soft: #2a2440;
+  --tw-color-selecao: #352d52;
+  --tw-color-selected-cell: #312a4b;
+}
+:root[data-fx-tema="escuro"][data-fx-acento="petroleo"] {
+  --tw-color-accent: #5cb8c2;
+  --tw-color-accent-strong: color-mix(in srgb, #5cb8c2 82%, white);
+  --tw-color-accent-soft: #19313a;
+  --tw-color-selecao: #1f3d47;
+  --tw-color-selected-cell: #1d3942;
+}
+:root[data-fx-tema="escuro"][data-fx-acento="grafite"] {
+  --tw-color-accent: #a3b1c2;
+  --tw-color-accent-strong: color-mix(in srgb, #a3b1c2 82%, white);
+  --tw-color-accent-soft: #252c36;
+  --tw-color-selecao: #2e3743;
+  --tw-color-selected-cell: #2b333e;
 }

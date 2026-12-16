@@ -7,7 +7,8 @@
 // lista que a abriu.
 import type { DesktopDasTelas, TelasDoDesktop } from "../desktop/tela/hospede";
 import { CARREGANDO_HTML, mostrarFalha, soltar } from "./carga";
-import { abrirAba, estado, fecharAba, indiceDaAba, mostrarAba, renomearAba, type Aba } from "./estado";
+import { registrarRegistro, renomearRegistro } from "./preferidas";
+import { abrirAba, alternarRegiao, escreverStatus, estado, fecharAba, indiceDaAba, mostrarAba, ocuparRegiao, renomearAba, type Aba, type Regiao } from "./estado";
 
 const PACOTE = { js: "/fx/telas.js", css: "/fx/telas.css" };
 
@@ -33,6 +34,8 @@ const origens = new Map<string, string>();
 // de ler o servidor; até lá é isto que impede o segundo clique de abrir outra.
 const pedidas = new Map<string, string>();
 let fichas = 0;
+// Raiz da aba -> o registro que o Ir para pediu antes de a tela montar (ADR 0048).
+const registrosPendentes = new Map<string, { chave: string; aba: string }>();
 
 /** O pacote das telas, carregado uma vez. A janela do usuário (usuario.ts) monta por ele também. */
 export function carregar(): Promise<TelasDoDesktop> {
@@ -75,6 +78,10 @@ export function carregar(): Promise<TelasDoDesktop> {
 export async function lerNoDaTela(url: string, reserva: string): Promise<string> {
   try {
     const resposta = await fetch(url, { credentials: "same-origin" });
+    // Sem sessão a rota desvia para o login: o shell leva a página inteira para lá.
+    if (resposta.redirected && new URL(resposta.url).pathname.startsWith("/login")) {
+      window.dispatchEvent(new Event("fx:sessao-terminada"));
+    }
     if (resposta.ok) {
       const corpo = await resposta.text();
       if (corpo.includes("data-fx-tela")) return corpo;
@@ -130,6 +137,20 @@ export function abrirTelaDoMenu(rota: string, titulo: string): void {
   void preencherPainel(painel, caminho, caminho);
 }
 
+/**
+ * O Ir para com número (VEN 174688, ADR 0048): abre a aba da tela, ou volta para ela, e pede o
+ * registro à lista principal. A tela que ainda não montou recebe o pedido quando montar.
+ */
+export function abrirRegistroDaTela(rota: string, titulo: string, chave: string, aba = ""): void {
+  abrirTelaDoMenu(rota, titulo);
+  const no = telasDaRaiz(rota)[0];
+  if (no && window.fxTelas?.abrirRegistro) {
+    window.fxTelas.abrirRegistro(no, chave, aba);
+    return;
+  }
+  registrosPendentes.set(rota, { chave, aba });
+}
+
 function telasDaRaiz(raiz: string): HTMLElement[] {
   return [...montadas].filter((no) => no.isConnected && raizDe(no) === raiz);
 }
@@ -159,22 +180,87 @@ const desktop: DesktopDasTelas = {
     const origem = raizDe(no);
     if (origem) origens.set(raiz, origem);
     if (chave !== "") pedidas.set(rota + "?" + chave, raiz);
+    registrarRegistro({ rota, aba: "", chave, titulo });
     const painel = colocarPainel(raiz);
     abrirAba(raiz, titulo);
     const url = rota + "ficha/" + (chave ? "?acaoId=" + encodeURIComponent(chave) : "");
     void preencherPainel(painel, url, rota, chave);
   },
 
+  // O documento da janela livre numa aba própria (ADR 0051). O nó nasce aqui: não há HTML a
+  // pedir ao servidor, a tela desenha o documento pela rota e pela chave.
+  abrirDocumento(no, chave, titulo, aba) {
+    const rota = no.getAttribute("data-fx-tela") ?? "";
+    const chaveDoPedido = rota + "?" + aba + ":" + chave;
+    const pedida = chave === "" ? undefined : pedidas.get(chaveDoPedido);
+    if (pedida && indiceDaAba(pedida) >= 0) {
+      mostrarAba(pedida);
+      return;
+    }
+    fichas += 1;
+    const raiz = "fx-ficha-" + fichas;
+    const origem = raizDe(no);
+    if (origem) origens.set(raiz, origem);
+    if (chave !== "") pedidas.set(chaveDoPedido, raiz);
+    registrarRegistro({ rota, aba, chave, titulo });
+    const painel = colocarPainel(raiz);
+    abrirAba(raiz, titulo);
+    const novo = document.createElement("div");
+    novo.setAttribute("data-fx-tela", rota);
+    novo.setAttribute("data-fx-ficha", chave);
+    novo.setAttribute("data-fx-em-aba", aba);
+    novo.className = "tw:h-full";
+    novo.innerHTML = CARREGANDO_HTML;
+    painel.replaceChildren(novo);
+    montarTelas();
+  },
+
   identificar(no, chave, titulo) {
     no.setAttribute("data-fx-ficha", chave);
     renomearAba(raizDe(no), titulo);
+    renomearRegistro(no.getAttribute("data-fx-tela") ?? "", chave, titulo);
   },
 
   fechar(no) {
     const raiz = raizDe(no);
     if (raiz) fecharTela(raiz, true);
   },
+
+  regiao(no, qual) {
+    const raiz = raizDe(no);
+    if (!raiz) return null;
+    return noDaRegiao(raiz, qual);
+  },
+
+  mostrarRegiao(_no, qual) {
+    if (!estado.abertas[qual]) alternarRegiao(qual);
+  },
+
+  status(no, texto) {
+    const raiz = raizDe(no);
+    if (raiz) escreverStatus(raiz, texto);
+  },
 };
+
+/**
+ * O nó da aba dentro da região da bancada. Cada aba tem o seu; a bancada mostra só o da aba
+ * visível (Regioes.tsx). Fechar a aba remove o nó (estado.ts, fecharAba).
+ */
+function noDaRegiao(raiz: string, qual: Regiao): HTMLElement | null {
+  const lugar = document.querySelector<HTMLElement>('[data-fx-regiao="' + qual + '"]');
+  if (!lugar) return null;
+  let no = [...lugar.children].find((filho) => filho.getAttribute("data-fx-regiao-de") === raiz) as HTMLElement | undefined;
+  if (!no) {
+    no = document.createElement("div");
+    no.setAttribute("data-fx-regiao-de", raiz);
+    // Quem desenha aqui é a tela React: os atalhos do Hardness (Ctrl+S) ficam de fora, como na aba.
+    no.setAttribute("data-fx-react", "");
+    no.className = "tw:flex tw:h-full tw:min-h-0 tw:flex-col";
+    lugar.appendChild(no);
+  }
+  ocuparRegiao(raiz, qual);
+  return no;
+}
 
 /** As abas com alteração não gravada em alguma tela, na ordem da faixa. */
 export function abasAlteradas(): Aba[] {
@@ -218,6 +304,12 @@ export function montarTelas(): void {
         if (!no.isConnected) continue;
         montadas.add(no);
         telas.montar(no, desktop);
+        const raiz = raizDe(no);
+        const pedido = raiz ? registrosPendentes.get(raiz) : undefined;
+        if (raiz && pedido) {
+          registrosPendentes.delete(raiz);
+          telas.abrirRegistro?.(no, pedido.chave, pedido.aba);
+        }
       }
     },
     (erro: unknown) => {

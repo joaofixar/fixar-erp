@@ -9,9 +9,13 @@ import * as React from "react";
 
 export const ATALHOS = {
   incluir: "alt+i",
+  // A busca rápida da lista; com Ctrl, a linha de filtro embaixo dos títulos (ADR 0059).
   filtro: "f3",
+  linhaDeFiltro: "ctrl+f3",
   atualizar: "alt+f5",
   gravar: "mod+s",
+  // O próximo passo do documento (Gerar pedido, Liberar para expedição), como no modelo F.
+  proximoPasso: "f9",
   // Alt sozinho abre o menu do Chrome. O par com Shift fica na página.
   csv: "alt+shift+c",
   pdf: "alt+shift+p",
@@ -68,20 +72,55 @@ function usar(escopo: string | null): void {
   if (escopo) shortcuts.setScope(escopo, true);
 }
 
+// As telas montadas, para a tecla achar a tela em uso quando o foco está fora delas.
+// `semFoco`: a tela que responde sem o foco dentro dela (a tela da aba na bancada). A tela dentro
+// de outra página (a lista filha da ficha) só responde com o foco nela.
+const registradas = new Map<string, { raiz: React.RefObject<HTMLElement | null>; semFoco: boolean }>();
+
+function visivel(no: HTMLElement | null | undefined): no is HTMLElement {
+  return !!no && no.isConnected && no.getClientRects().length > 0;
+}
+
+// Antes dos atalhos (na captura): o foco dentro de uma tela escolhe ela (a mais funda, na faixa
+// de outra); fora de todas (a árvore, o inspetor, a faixa de abas), vale a última em uso se
+// ainda está à vista, senão a primeira à vista. Sem isto, F3 só funcionava com o foco na grade.
+function escolherPelaTecla(): void {
+  const ativo = document.activeElement;
+  let dona: [string, HTMLElement] | null = null;
+  for (const [escopo, { raiz }] of registradas) {
+    const no = raiz.current;
+    if (!no || !ativo || !no.contains(ativo)) continue;
+    if (!dona || dona[1].contains(no)) dona = [escopo, no];
+  }
+  if (dona) {
+    usar(dona[0]);
+    return;
+  }
+  if (emUso && visivel(registradas.get(emUso)?.raiz.current)) return;
+  for (const [escopo, { raiz, semFoco }] of registradas) {
+    if (!semFoco || !visivel(raiz.current)) continue;
+    usar(escopo);
+    return;
+  }
+}
+
+if (typeof document !== "undefined") document.addEventListener("keydown", escolherPelaTecla, true);
+
 // Liga os atalhos da tela quando o foco entra nela. Eles continuam ligados se o foco
 // some (a linha focada saiu da grade) e desligam quando o foco vai para outro lugar.
-export function useEscopoDaTela(raiz: React.RefObject<HTMLElement | null>): {
+export function useEscopoDaTela(raiz: React.RefObject<HTMLElement | null>, semFoco = false): {
   lugar: Lugar;
   aoFocar: () => void;
   aoDesfocar: (evento: React.FocusEvent<HTMLElement>) => void;
 } {
   const escopo = "fx-tela-" + React.useId();
-  React.useEffect(
-    () => () => {
+  React.useEffect(() => {
+    registradas.set(escopo, { raiz, semFoco });
+    return () => {
+      registradas.delete(escopo);
       if (emUso === escopo) usar(null);
-    },
-    [escopo],
-  );
+    };
+  }, [escopo, raiz, semFoco]);
   const lugar = React.useMemo<Lugar>(() => ({ escopo, raiz }), [escopo, raiz]);
   return {
     lugar,

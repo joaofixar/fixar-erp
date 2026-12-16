@@ -90,11 +90,28 @@ exigir(isset($doShell['Apps']['Reforma Tributária']), 'os extras continuam');
 $json = fxMenuEmJson($doShell, $entradas);
 exigir($json['grupos'][0]['nome'] === 'Cadastros', 'o primeiro grupo e Cadastros');
 exigir(
-    $json['grupos'][0]['entradas'][0] === array('nome' => 'Clientes', 'atalho' => 'F2', 'tela' => 'cad/clientes', 'cheia' => false),
-    'Clientes vai como tela, com o F2'
+    $json['grupos'][0]['entradas'][0] === array('nome' => 'Clientes', 'atalho' => 'F2', 'codigo' => 'CLI', 'tela' => 'cad/clientes', 'cheia' => false),
+    'Clientes vai como tela, com o F2 e o código'
 );
 $apps = array_values(array_filter($json['grupos'], static fn ($g) => $g['nome'] === 'Apps'))[0];
 exigir(str_starts_with($apps['entradas'][0]['acao'], 'window.open('), 'o extra vai como acao');
+exigir(!isset($apps['entradas'][0]['codigo']), 'o extra fora da fonte fica sem código');
+
+// O código de transação (ADR 0048): toda entrada tem um, de três letras, sem repetir, e nenhum
+// sinônimo ou código de aba repete um código.
+$codigos = array();
+foreach ($entradas as $entrada) {
+    $codigo = (string) ($entrada['codigo'] ?? '');
+    exigir(preg_match('/^[A-Z]{3}$/', $codigo) === 1, 'a entrada tem código de três letras: ' . $entrada['nome']);
+    exigir(!isset($codigos[$codigo]), 'o código não se repete: ' . $codigo);
+    $codigos[$codigo] = true;
+}
+foreach ($entradas as $entrada) {
+    foreach (array_merge($entrada['sinonimos'] ?? array(), array_keys($entrada['codigosDasAbas'] ?? array())) as $outro) {
+        exigir(preg_match('/^[A-Z][A-Z0-9]{2,9}$/', $outro) === 1 && !isset($codigos[$outro]), 'o sinônimo é único: ' . $outro);
+        $codigos[$outro] = true;
+    }
+}
 
 // A rota existe na configuração do nginx (docs/adr/0035).
 $nginx = (string) file_get_contents(dirname(__DIR__) . '/infra/docker/php/nginx.conf');

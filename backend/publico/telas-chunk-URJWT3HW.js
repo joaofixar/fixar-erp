@@ -1,0 +1,3 @@
+/* Gerado de frontend/src/telas.tsx por construir.mjs. Não editar aqui:
+   mudar a fonte e rodar npm run build em frontend. */
+function r(t,e){return{hidden:t?void 0:e?"until-found":""}}function s(){return typeof document<"u"&&"onbeforematch"in document.body}function u(t,e){let n=()=>{if(e.shown())return;let o=t.getAttribute("hidden");e.findable()?o!=="until-found"&&t.setAttribute("hidden","until-found"):o==="until-found"&&t.setAttribute("hidden","")};n();let i=typeof MutationObserver>"u"?void 0:new MutationObserver(n);return i?.observe(t,{attributes:!0,attributeFilter:["hidden"]}),t.addEventListener("beforematch",e.reveal),Object.assign(()=>{i?.disconnect(),t.removeEventListener("beforematch",e.reveal)},{check:n})}export{r as a,s as b,u as c};

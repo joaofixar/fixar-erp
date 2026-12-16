@@ -91,19 +91,32 @@ type Props = {
   aoMudar?: (id: string) => void;
   // As abas de trás ficam na página, escondidas.
   manterMontadas?: boolean;
+  // As abas da bancada (ADR 0052): a faixa de ponta a ponta e o conteúdo sem folga. maiusculas é a
+  // do painel inferior (MOVIMENTOS (4)).
+  plana?: boolean;
+  maiusculas?: boolean;
 };
 
-export function Abas({ rotulo, abas, inicial, valor, aoMudar, manterMontadas }: Props) {
+export function Abas({ rotulo, abas, inicial, valor, aoMudar, manterMontadas, plana = false, maiusculas = false }: Props) {
   return (
     <GrupoDeAbas valor={valor} inicial={inicial ?? abas[0]?.id} aoMudar={aoMudar} className="tw:flex tw:min-h-0 tw:flex-1 tw:flex-col">
-      <ListaDeAbas rotulo={rotulo} abas={abas} className="tw:border-b tw:border-line" />
+      <ListaDeAbas
+        rotulo={rotulo}
+        abas={abas}
+        className={cx(
+          "tw:border-b tw:border-line",
+          plana && "tw:gap-4 tw:px-2.5",
+          // O tamanho e a caixa vão no próprio role="tab": o ui-sdk fixa o texto dele.
+          maiusculas && "tw:[&_[role=tab]]:text-cromado-rotulo tw:[&_[role=tab]]:uppercase tw:[&_[role=tab]]:tracking-wide",
+        )}
+      />
       {abas.map((aba) => (
         <PainelDeAba
           key={aba.id}
           id={aba.id}
           manterMontada={manterMontadas}
           // A folga dos lados é do anel de foco, que a rolagem cortaria.
-          className="tw:-mx-1 tw:min-h-0 tw:flex-1 tw:overflow-auto tw:px-1 tw:pt-3 tw:pb-1"
+          className={plana ? "tw:min-h-0 tw:flex-1 tw:overflow-auto" : "tw:-mx-1 tw:min-h-0 tw:flex-1 tw:overflow-auto tw:px-1 tw:pt-3 tw:pb-1"}
         >
           {aba.conteudo}
         </PainelDeAba>

@@ -127,8 +127,8 @@ final class Grade implements Parte
             ->coluna('D009A_Ficha_Conteudo_Importacao', 'Número FCI', array('colunaExibir' => false, 'colunaAlinhar' => 'left'))
             ->coluna('D001A_Id', 'D001A_Id', array('colunaExibir' => false))
             ->coluna('D001A_Quantidade_Estoque_Tray', 'Estoque Tray', array('colunaExibir' => false, 'colunaAlinhar' => 'right'))
-            ->filtro('D001_Codigo_Produto', 'Código')
-            ->filtro('D001_Descricao_Produto', 'Descrição')
+            ->filtro('D001_Codigo_Produto', 'Código', rapida: true)
+            ->filtro('D001_Descricao_Produto', 'Descrição', rapida: true)
             ->filtro('ifnull((select group_concat(distinct D083_Codigo_Produto_Fornecedor separator \' \') from D083 where D083_D001_Id=D001_Id)[[VIRGULA]]\'\')', 'Referência')
             ->filtro('concat(ifnull(D001_Codigo_Barras[[VIRGULA]]\'\')[[VIRGULA]]\' \'[[VIRGULA]]ifnull(D001_Codigo_Barra1[[VIRGULA]]\'\')[[VIRGULA]]\' \'[[VIRGULA]]ifnull((select group_concat(distinct D083_Codigo_Barras separator \' \') from D083 where D083_D001_Id=D001_Id)[[VIRGULA]]\'\'))', 'Cód. Barras')
             ->filtro('D082_Marca', 'Marca')
@@ -152,10 +152,10 @@ final class Grade implements Parte
             ->filtro('D049_Modelo', 'Modelo')
             ->filtro('D049_Origem_Mercadoria', 'Origem')
             ->filtro('D049_Flag_Curva_ABC', 'Curva ABC')
-            // Filtro D001_Flag_Pre_Cadastro do tipo select não traduzido.
+            ->filtroEscolha('D001_Flag_Pre_Cadastro', 'Pré-cadastro', array('S' => 'Sim', 'N' => 'Não'))
             ->filtro('D009_Valor_Custo_Unitario', 'Custo R$', 'numero')
             ->filtro('D049_Flag_Tipo', 'Tipo')
-            // Filtro D049_Flag_Nao_Comprar do tipo select não traduzido.
+            ->filtroEscolha('D049_Flag_Nao_Comprar', 'Comprar', array('N' => 'Sim', 'S' => 'Não'))
             ->filtro('D070_Data_Vencimento', 'Validade Tabela', 'data')
             ->filtro('D049_Data_Cadastro', 'Cadastro', 'data')
             ->filtro('D001_Flag_Tipo_Item', 'Categoria')

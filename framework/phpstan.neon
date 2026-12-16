@@ -1,0 +1,11 @@
+# Análise estática do framework e do backend (php framework/vendor/bin/phpstan, ou o phar).
+# Nível 3: hoje sem erro nenhum, e o CI barra o que aparecer. O nível 5 acusa 151 (quase todos
+# o tipo das opções de Construtor::escolha); subir o nível quando estiverem resolvidos.
+parameters:
+  level: 3
+  paths:
+    - src
+    - ../backend/prog
+    - ../backend/dominio
+  bootstrapFiles:
+    - ../backend/autoload.php

@@ -1,7 +1,7 @@
 // O comportamento da grade de dados, que o UI SDK não traz pronta. Sai do createGridFocus
 // do @ui-sdk/core: a grade inteira é uma parada só do Tab, e setas, Home, End, Page Up,
 // Page Down e Ctrl+Home/End andam entre as células. Enter ou clique abre a linha, como
-// no Hardness. Na grade que marca linhas, Espaço marca ou desmarca a linha da célula.
+// no Hardness (na bancada, com focaNoClique, o clique só foca e o duplo clique abre). Na grade que marca linhas, Espaço marca ou desmarca a linha da célula.
 // A célula editável não abre a linha: duplo clique, Enter ou F2 a põem em edição.
 // Na célula de uma coluna de marcação, clique e Espaço marcam a caixa dela, e não a linha.
 import { byCell, createGridFocus, definePrimitive, selects, type GridCell } from "@ui-sdk/core";
@@ -16,11 +16,13 @@ export type OpcoesDaGrade = {
   onEditar?: (linha: number, coluna: number) => void;
   // true: a célula tem caixa de marcar e foi marcada; o clique não abre e o Espaço não marca a linha.
   onMarcarCelula?: (linha: number, coluna: number) => boolean;
+  // A bancada (ADR 0049): com o inspetor ao lado, o clique só foca a linha; duplo clique ou Enter abrem.
+  focaNoClique?: boolean;
 };
 
 export const grade = definePrimitive({
   name: "grade",
-  options: { linhas: "number", colunas: "number", porPagina: "number", onAbrir: "callback", onMarcar: "callback", onMarcarCelula: "callback", editavel: "callback", onEditar: "callback" },
+  options: { linhas: "number", colunas: "number", porPagina: "number", onAbrir: "callback", onMarcar: "callback", onMarcarCelula: "callback", focaNoClique: "boolean", editavel: "callback", onEditar: "callback" },
   state: (_opcoes: OpcoesDaGrade) => ({ ativa: null as GridCell | null }),
   api: (context) => {
     const foco = createGridFocus(context, {
@@ -39,6 +41,7 @@ export const grade = definePrimitive({
     return {
       foco,
       abrir: (linha: number) => context.options().onAbrir?.(linha),
+      focaNoClique: () => context.options().focaNoClique === true,
       // false: a grade não marca linhas, e o Espaço segue o caminho dele.
       marcar: (linha: number) => {
         const marcar = context.options().onMarcar;
@@ -74,7 +77,7 @@ export const grade = definePrimitive({
         "data-ativa": api.foco.isActive(state, props) ? "" : undefined,
       }),
       press: ({ api, props }) => {
-        if (!api.editavel(props.col) && !api.marcarCelula(props.row, props.col)) api.abrir(props.row);
+        if (!api.editavel(props.col) && !api.marcarCelula(props.row, props.col) && !api.focaNoClique()) api.abrir(props.row);
       },
       on: {
         keydown: (evento, { api, props }) => {
@@ -90,6 +93,7 @@ export const grade = definePrimitive({
         },
         dblclick: (_evento, { api, props }) => {
           if (api.editavel(props.col)) api.editar(props.row, props.col);
+          else if (api.focaNoClique()) api.abrir(props.row);
         },
         pointerdown: (evento, { api, props }) => {
           api.foco.focus(props, { reason: "item-press", event: evento });

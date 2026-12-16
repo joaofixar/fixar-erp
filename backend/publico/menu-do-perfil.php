@@ -25,6 +25,8 @@ header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store');
 header('X-Content-Type-Options: nosniff');
 
+// O prazo de inatividade do Hardness: renova o relógio, ou tira a sessão vencida.
+Sessao::manterNoLegado($_SESSION, time());
 $sessao = Sessao::doLegado($_SESSION);
 if (!$sessao->temEmpresa()) {
     http_response_code(401);

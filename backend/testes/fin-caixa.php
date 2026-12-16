@@ -74,4 +74,10 @@ exigir(isset($recusa['erros']['destino']), 'nao transfere para a propria conta')
 [$status] = pedirJson('fin', 'caixa', 'comando/lancar', post: array('chave' => '1'), envio: true, permissoes: array(35), banco: $bancoDaConta());
 exigir($status === 403, 'sem a C029 37 nao lanca: ' . $status);
 
+// Modelo F (ADR 0053): a conta no inspetor e o EXTRATO no painel.
+$banco = $bancoDaConta()->quando('LIMIT 0, 1', array(array('D007_Id' => '1')));
+[$status, $inspetor] = pedirJson('fin', 'caixa', 'inspetor/1', permissoes: array(37), banco: $banco);
+exigir($status === 200 && array_column($inspetor['secoes'] ?? array(), 'titulo') === array('Conta', 'Últimos 30 dias'), 'o inspetor da conta: ' . $status . json_encode($inspetor));
+exigir(($inspetor['tabelas'][0]['id'] ?? '') === 'extrato' && $inspetor['tabelas'][0]['linhas'][0][6] === '150,00', 'o extrato com saldo corrido no painel');
+
 echo "ok\n";

@@ -35,6 +35,8 @@ if (session_status() !== PHP_SESSION_ACTIVE) {
 }
 
 // A sessão é a do Hardness: a porta grava as chaves e doLegado lê (ADR 0023, ADR 0034).
+// O prazo de inatividade do Hardness: renova o relógio, ou tira a sessão vencida.
+Sessao::manterNoLegado($_SESSION, time());
 $sessao = Sessao::doLegado($_SESSION);
 $temEmpresa = $sessao->temEmpresa();
 $empresa = $sessao->empresa;

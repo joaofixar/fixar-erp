@@ -1,0 +1,48 @@
+# Confere cada PR e cada push no master: testes PHP, análise estática e o desktop (tipos e
+# saída do build igual às fontes). Os testes de navegador que precisam da Base local ficam de fora.
+name: conferir
+
+on:
+  pull_request:
+  push:
+    branches: [master]
+
+concurrency:
+  group: conferir-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  php:
+    name: PHP (testes e PHPStan)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.3"
+          extensions: mysqli, soap, gd, intl, zip, apcu, mbstring
+          tools: composer:v2, phpstan:2
+          coverage: none
+      - name: Dependências do framework
+        run: composer install --no-interaction --no-progress --working-dir=framework
+      - name: Testes PHP
+        run: php ferramentas/testes/todos.php
+      - name: PHPStan
+        run: phpstan analyse -c framework/phpstan.neon --no-progress --memory-limit=2G
+
+  desktop:
+    name: Desktop (tipos e build)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - name: Tipos e saída do build em dia
+        run: npm run conferir

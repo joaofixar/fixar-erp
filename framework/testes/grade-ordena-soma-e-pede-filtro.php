@@ -60,6 +60,11 @@ namespace {
 
     // SQL: a ordem vai pela posição da coluna no SELECT e troca o ORDER BY da tela.
     $definicao = (new Fx\Prog\Tst\Tst006\Grade())->definicao(new Fx\Framework\Contexto());
+    // A coluna de valor soma sem dizer (ADR 0049); a que diz false, a formatada pelo banco e o percentual sem tipo, não.
+    exigir(Sql::totaliza(array('colunaValor' => 'X_Valor', 'tipo' => 'numero', 'colunaCasasDecimais' => 2)), 'a coluna de valor soma por padrao');
+    exigir(!Sql::totaliza(array('colunaValor' => 'X_Valor', 'tipo' => 'numero', 'colunaCasasDecimais' => 2, 'colunaTotal' => false)), 'a tela desliga a soma');
+    exigir(!Sql::totaliza(array('colunaValor' => "FORMAT(X_Valor, 2, 'de_DE') as V", 'tipo' => 'numero', 'colunaCasasDecimais' => 2)), 'a coluna formatada pelo banco nao soma');
+    exigir(!Sql::totaliza(array('colunaValor' => 'X_Aliquota', 'colunaCasasDecimais' => 2)), 'o percentual sem tipo numero nao soma');
     exigir(Sql::ordem($definicao, 'Total') === '3 ASC', 'o apelido ordena pela posicao: ' . Sql::ordem($definicao, 'Total'));
     exigir(Sql::ordem($definicao, '-X006_Id') === '1 DESC', 'o menos e decrescente');
     exigir(Sql::ordem($definicao, 'X006_Nome') === '', 'colunaOrdenar false nao ordena');
@@ -88,7 +93,7 @@ namespace {
     exigir(($lista['ordem'] ?? '') === '-Total', 'a lista diz a ordem em que veio');
     $colunas = array_column($lista['colunas'], null, 'id');
     exigir(($colunas['X006_Id']['ordenavel'] ?? false) === true && !isset($colunas['X006_Nome']['ordenavel']), 'a lista diz quais colunas ordenam');
-    exigir(($colunas['Total']['total'] ?? '') === '1234.50' && ($colunas['X006_Peso']['total'] ?? '') === '2.000', 'o total vem com as casas da coluna');
+    exigir(($colunas['Total']['total'] ?? '') === '1.234,50' && ($colunas['X006_Peso']['total'] ?? '') === '2,000', 'o total vem com as casas da coluna, como a celula');
     exigir(!isset($colunas['X006_Id']['total']) && !isset($lista['pedeFiltro']), 'so as colunas de total somam, e a lista nao pede filtro');
 
     [, $lista] = pedirJson('tst', 'tst006', '', 'ordem=X006_Nome', permissoes: array(5), banco: $banco);
