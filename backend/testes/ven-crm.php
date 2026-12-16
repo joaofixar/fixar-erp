@@ -58,7 +58,7 @@ $sql = $banco->ultima('LIMIT');
 exigir(str_contains($sql, 'T003_C004_Id = 3'), 'so a empresa da tela');
 exigir(str_contains($sql, 'T003_Id = 40') && str_contains($sql, "T003_Flag_Status_Orcamento = 'N'"), 'numero e status filtram');
 exigir(str_contains($sql, "(D024_Nome_Empresa LIKE '%acme%' OR D024_Nome_Fantasia LIKE '%acme%')"), 'o filtro cliente cobre razao e fantasia');
-exigir(str_contains($sql, "T003_Data_Emissao >= '2026-12-01'") && str_contains($sql, "T003_Data_Emissao <= '2026-12-04'"), 'o periodo e um filtro so e aceita iso e dd/mm/aaaa');
+exigir(str_contains($sql, "T003_Data_Emissao >= '2026-12-01'") && str_contains($sql, "T003_Data_Emissao < '2026-12-05'"), 'o periodo e um filtro so e aceita iso e dd/mm/aaaa');
 exigir(str_contains($sql, 'ORDER BY T003_Id DESC'), 'o numero maior primeiro');
 exigir(str_contains($sql, "CONVERT('S' USING latin1)"), 'o texto do IF vai em latin1, a colacao das tabelas');
 $contagem = $banco->ultima('fx_contagem');

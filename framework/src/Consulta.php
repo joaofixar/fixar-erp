@@ -47,6 +47,10 @@ final class Consulta
                 $filtro[$chave] = $bruto[$chave];
             }
         }
+        // A busca rápida (Grade\Filtro::BUSCA) procura nas colunas dos filtros rápidos.
+        if (isset($bruto[\Fx\Framework\Grade\Filtro::BUSCA]) && is_string($bruto[\Fx\Framework\Grade\Filtro::BUSCA]) && $definidos !== array()) {
+            $filtro[\Fx\Framework\Grade\Filtro::BUSCA] = $bruto[\Fx\Framework\Grade\Filtro::BUSCA];
+        }
         return $filtro;
     }
 
@@ -59,7 +63,7 @@ final class Consulta
             }
             $nome = rawurldecode(explode('=', $par, 2)[0]);
             $nome = preg_replace('/\[[^\]]*\]$/', '', $nome) ?? $nome;
-            if (isset($definidos[$nome])) {
+            if (isset($definidos[$nome]) || ($nome === \Fx\Framework\Grade\Filtro::BUSCA && $definidos !== array())) {
                 return true;
             }
         }

@@ -70,9 +70,14 @@ final class Grade
     /**
      * Filtro de texto, número ou data. "A, B" procura o valor em qualquer uma das colunas.
      */
-    public function filtro(string $colunas, string $titulo, string $tipo = 'texto'): self
+    /**
+     * $rapida: a busca rápida da barra procura nas colunas deste filtro (sem nenhum marcado, nos
+     * dois primeiros de texto). $coluna: o id da coluna da grade embaixo da qual a caixa fica;
+     * sem ele, vale a coluna com a mesma expressão, e o filtro sem coluna vai para Mais filtros.
+     */
+    public function filtro(string $colunas, string $titulo, string $tipo = 'texto', bool $rapida = false, string $coluna = ''): self
     {
-        $this->filtros[$colunas] = array('titulo' => $titulo, 'tipo' => $tipo);
+        $this->filtros[$colunas] = array('titulo' => $titulo, 'tipo' => $tipo) + ($rapida ? array('rapida' => true) : array()) + ($coluna !== '' ? array('coluna' => $coluna) : array());
         return $this;
     }
 
