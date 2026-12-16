@@ -49,8 +49,8 @@ Plano e prints aprovados pelo Jhon: https://claude.ai/artifact/PQnCjtv3nHE6ABTTc
 ## Consequências
 
 - Sai do legado: `verificaEmpresaAtual` (10 s) e `montarNotificacoes` (20 s). O `#messageAlert`
-  fica escondido. Fica o chat do Hardness (60 s) até sabermos se é usado.
-- Uma aba passa de ~13 para 2 requisições por minuto (sonda + chat); abas escondidas não sondam.
+  fica escondido. O chat do Hardness (60 s) também saiu: ninguém usa (Jhon, 16/12).
+- Uma aba passa de ~13 para 2 requisições por minuto (só a sonda do sino); abas escondidas não sondam.
 - Novas notificações entram declarando o tipo em `Tipos::LISTA` e chamando `Caixa::enviar`
   (ou uma leitura nova na vigia, para marcas do legado).
 - Fica para depois: filas por permissão (quem aprova recebe os pendentes), NF-e/e-mail,
