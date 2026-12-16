@@ -51,7 +51,7 @@ final class Tela extends Base
     public function consulta(string $nome, Contexto $contexto, array $dados): ?array
     {
         // O vendedor de fato só abre o documento de cliente da carteira (Carteira.php).
-        if (($nome === 'documento' || $nome === 'parcelas')
+        if (($nome === 'documento' || $nome === 'parcelas' || $nome === 'pdf')
             && !Carteira::documento($contexto, (string) ($dados['tipo'] ?? ''), (string) ($dados['id'] ?? ''))) {
             return null;
         }
@@ -63,6 +63,7 @@ final class Tela extends Base
             'clientes' => Cabecalho::procurar($contexto, $dados),
             'transportadoras' => Cabecalho::transportadoras($contexto, $dados),
             'arquivo' => Anexos::abrir($contexto, $dados),
+            'pdf' => Impressao::link($contexto, $dados),
             default => null,
         };
     }
