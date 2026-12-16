@@ -390,9 +390,6 @@
   .tw\:w-9 {
     width: calc(var(--tw-spacing) * 9);
   }
-  .tw\:w-10 {
-    width: calc(var(--tw-spacing) * 10);
-  }
   .tw\:w-24 {
     width: calc(var(--tw-spacing) * 24);
   }
@@ -759,8 +756,14 @@
       background-color: color-mix(in oklab, var(--tw-color-white) 60%, transparent);
     }
   }
+  .tw\:fill-accent {
+    fill: var(--tw-color-accent);
+  }
   .tw\:fill-none {
     fill: none;
+  }
+  .tw\:fill-on-accent {
+    fill: var(--tw-color-on-accent);
   }
   .tw\:stroke-current {
     stroke: currentcolor;

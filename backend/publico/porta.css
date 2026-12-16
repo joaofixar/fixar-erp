@@ -454,11 +454,17 @@
   .tw\:h-60 {
     height: calc(var(--tw-spacing) * 60);
   }
+  .tw\:h-80 {
+    height: calc(var(--tw-spacing) * 80);
+  }
   .tw\:h-\[22px\] {
     height: 22px;
   }
   .tw\:h-\[22px\]\! {
     height: 22px !important;
+  }
+  .tw\:h-\[34rem\] {
+    height: 34rem;
   }
   .tw\:h-\[calc\(100\%-2rem\)\] {
     height: calc(100% - 2rem);
@@ -540,6 +546,9 @@
   }
   .tw\:w-9 {
     width: calc(var(--tw-spacing) * 9);
+  }
+  .tw\:w-10 {
+    width: calc(var(--tw-spacing) * 10);
   }
   .tw\:w-11\/12 {
     width: calc(11 / 12 * 100%);
@@ -746,6 +755,9 @@
   }
   .tw\:grid-cols-\[minmax\(0\,1fr\)_minmax\(0\,1fr\)\] {
     grid-template-columns: minmax(0,1fr) minmax(0,1fr);
+  }
+  .tw\:grid-cols-\[minmax\(0\,26rem\)_minmax\(0\,1fr\)\] {
+    grid-template-columns: minmax(0,26rem) minmax(0,1fr);
   }
   .tw\:flex-col {
     flex-direction: column;
@@ -1134,6 +1146,9 @@
   .tw\:p-6 {
     padding: calc(var(--tw-spacing) * 6);
   }
+  .tw\:px-0 {
+    padding-inline: 0px;
+  }
   .tw\:px-1 {
     padding-inline: var(--tw-spacing);
   }
@@ -1417,6 +1432,9 @@
   }
   .tw\:opacity-60 {
     opacity: 60%;
+  }
+  .tw\:opacity-70 {
+    opacity: 70%;
   }
   .tw\:opacity-80 {
     opacity: 80%;

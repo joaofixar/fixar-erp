@@ -448,11 +448,17 @@
   .tw\:h-60 {
     height: calc(var(--tw-spacing) * 60);
   }
+  .tw\:h-80 {
+    height: calc(var(--tw-spacing) * 80);
+  }
   .tw\:h-\[22px\] {
     height: 22px;
   }
   .tw\:h-\[22px\]\! {
     height: 22px !important;
+  }
+  .tw\:h-\[34rem\] {
+    height: 34rem;
   }
   .tw\:h-\[calc\(100\%-2rem\)\] {
     height: calc(100% - 2rem);
@@ -525,6 +531,9 @@
   }
   .tw\:w-7 {
     width: calc(var(--tw-spacing) * 7);
+  }
+  .tw\:w-10 {
+    width: calc(var(--tw-spacing) * 10);
   }
   .tw\:w-11\/12 {
     width: calc(11 / 12 * 100%);
@@ -722,6 +731,9 @@
   .tw\:grid-cols-\[minmax\(0\,1fr\)_minmax\(0\,1fr\)\] {
     grid-template-columns: minmax(0,1fr) minmax(0,1fr);
   }
+  .tw\:grid-cols-\[minmax\(0\,26rem\)_minmax\(0\,1fr\)\] {
+    grid-template-columns: minmax(0,26rem) minmax(0,1fr);
+  }
   .tw\:flex-col {
     flex-direction: column;
   }
@@ -766,6 +778,9 @@
   }
   .tw\:gap-2 {
     gap: calc(var(--tw-spacing) * 2);
+  }
+  .tw\:gap-2\.5 {
+    gap: calc(var(--tw-spacing) * 2.5);
   }
   .tw\:gap-3 {
     gap: calc(var(--tw-spacing) * 3);
@@ -1037,8 +1052,14 @@
   .tw\:bg-white {
     background-color: var(--tw-color-white);
   }
+  .tw\:fill-accent {
+    fill: var(--tw-color-accent);
+  }
   .tw\:fill-none {
     fill: none;
+  }
+  .tw\:fill-on-accent {
+    fill: var(--tw-color-on-accent);
   }
   .tw\:stroke-current {
     stroke: currentcolor;
@@ -1078,6 +1099,9 @@
   }
   .tw\:p-4 {
     padding: calc(var(--tw-spacing) * 4);
+  }
+  .tw\:px-0 {
+    padding-inline: 0px;
   }
   .tw\:px-1 {
     padding-inline: var(--tw-spacing);
@@ -1195,6 +1219,10 @@
   }
   .tw\:font-sans {
     font-family: var(--tw-font-sans);
+  }
+  .tw\:text-cromado {
+    font-size: var(--tw-text-cromado);
+    line-height: var(--tw-leading, var(--tw-text-cromado--line-height));
   }
   .tw\:text-cromado-rotulo {
     font-size: var(--tw-text-cromado-rotulo);
@@ -1318,6 +1346,9 @@
   }
   .tw\:opacity-60 {
     opacity: 60%;
+  }
+  .tw\:opacity-70 {
+    opacity: 70%;
   }
   .tw\:opacity-80 {
     opacity: 80%;

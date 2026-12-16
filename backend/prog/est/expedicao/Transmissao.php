@@ -3,6 +3,7 @@
 namespace Fx\Prog\Est\Expedicao;
 
 use Fx\Dominio\Fiscal\Nfe\Danfe;
+use Fx\Dominio\Email\Envio;
 use Fx\Dominio\Fiscal\Nfe\EmailDaNota;
 use Fx\Framework\Contexto;
 use Fx\Framework\Literal;
@@ -230,18 +231,14 @@ final class Transmissao
     }
 
     /**
-     * Envia XML e DANFE das notas autorizadas dos pedidos, pela caixa da NF-e ou a de quem envia.
+     * Envia XML e DANFE das notas autorizadas dos pedidos, pela caixa da NF-e ou a de quem envia
+     * (o módulo de e-mail, docs/adr/0062: o envio entra no histórico da nota).
      * Uma recusa não para as outras.
      *
      * @param list<array> $pedidos
      */
     public static function email(Contexto $contexto, array $pedidos, ?\Closure $carteiro = null): array
     {
-        $c031 = array();
-        foreach (array('NFeEnviarEmailVendedorInterno', 'NFeEnviarEmailIncluirContatosCC', 'NFeModificarTituloEmail', 'NFe_Email',
-            'NFe_Email_SMTP_Usuario', 'NFe_Email_SMTP_Senha', 'NFe_Email_SMTP_Servidor', 'NFe_Email_SMTP_Porta', 'NFe_Email_SMTP_Seguranca') as $chave) {
-            $c031[$chave] = $contexto->configuracao($chave);
-        }
         $linhas = array();
         $algum = false;
         foreach ($pedidos as $pedido) {
@@ -258,9 +255,9 @@ final class Transmissao
                 $linhas[] = 'Pedido ' . $id . ': ' . self::SEM_AUTORIZACAO;
                 continue;
             }
-            $feito = EmailDaNota::enviar($contexto->banco, (int) $nota['T007_Id'], $contexto->dados, $c031, $contexto->usuario, $carteiro);
-            if (is_string($feito)) {
-                $linhas[] = 'Pedido ' . $id . ': ' . $feito;
+            $feito = Envio::enviar($contexto, new EmailDaNota(), (int) $nota['T007_Id'], null, $carteiro);
+            if ($feito['ok'] !== true) {
+                $linhas[] = 'Pedido ' . $id . ': ' . ($feito['geral'] ?? implode(' ', $feito['erros'] ?? array()));
                 continue;
             }
             $algum = true;

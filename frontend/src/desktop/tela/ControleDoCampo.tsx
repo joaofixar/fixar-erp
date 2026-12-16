@@ -19,7 +19,7 @@ const MASCARA_DO_TIPO: Partial<Record<TipoDeCampo, Mascara>> = {
   inteiro: "inteiro",
 };
 
-// O editor de texto formatado só carrega quando a tela tem um campo html (ADR 0062).
+// O editor de texto formatado só carrega quando a tela tem um campo html (ADR 0064).
 const EditorDeTexto = React.lazy(() => import("../componentes/EditorDeTexto"));
 
 // Acima disto a lista não cabe na tela de uma vez: a pessoa procura digitando.

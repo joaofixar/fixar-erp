@@ -62,7 +62,7 @@ if [ "$pronto" -eq 1 ]; then
     # fica sem notificações. Os
     # scripts só criam o que falta e só carregam as faixas com o cadastro vazio, então rodam em
     # toda subida.
-    for semente in condicoes-de-pagamento arranjo-da-grade fotos-do-produto notificacoes acessos; do
+    for semente in condicoes-de-pagamento arranjo-da-grade fotos-do-produto notificacoes acessos email; do
         echo "Aplicando ${semente}"
         mariadb --protocol=socket -uroot -hlocalhost -p"${MARIADB_ROOT_PASSWORD:-}" "$banco" < "/semente/${semente}.sql"
     done

@@ -138,9 +138,9 @@ function fxEhVendedorDeFato(array $acesso): bool
 }
 
 // As telas que a rota /fx/{modulo}/{tela}/ serve ao vendedor de fato: as das entradas doVendedor e as de
-// apoio do shell (cad/usuario: Meu usuário e a conferência da sessão; etc/notificacoes: o sino). As listas filhas (contatos,
+// apoio do shell (cad/usuario: Meu usuário e a conferência da sessão; etc/notificacoes: o sino; etc/email: a janela Enviar por e-mail, que confere a carteira). As listas filhas (contatos,
 // endereços) vão pela rota da tela mãe e não precisam entrar aqui.
-const FX_TELAS_DE_APOIO_DO_VENDEDOR = array('cad/usuario', 'etc/notificacoes');
+const FX_TELAS_DE_APOIO_DO_VENDEDOR = array('cad/usuario', 'etc/notificacoes', 'etc/email');
 
 function fxTelaDoVendedor(array $entradas, string $modulo, string $tela): bool
 {

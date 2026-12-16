@@ -1,5 +1,5 @@
 // O editor de texto formatado (campo "html" do contrato): Tiptap por baixo, a cara da bancada por
-// cima (ADR 0062). O Tiptap não traz visual: a barra é o Toolbar/Toggle do ui-sdk com os ícones
+// cima (ADR 0064). O Tiptap não traz visual: a barra é o Toolbar/Toggle do ui-sdk com os ícones
 // do desktop, e o texto usa os tokens do tema. Carregado sob demanda (ControleDoCampo), para o
 // editor não pesar nas telas que não o usam.
 //

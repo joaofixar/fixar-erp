@@ -356,6 +356,20 @@ JQUERY = (
         b"$g['conteudo']['jsArquivo'][] = '/fx/jquery.js';",
     ),
 )
+# O kit do Font Awesome do fornecedor só atende os domínios do Hardness e devolve 403 aqui.
+# O desktop usa a cópia livre que já vem na publicação (smarty/B2B/vendor/fontawesome-free).
+FONTAWESOME = (
+    (
+        "sistema/index-framework.php",
+        b"$g['conteudo']['jsArquivo'][] = 'https://kit.fontawesome.com/67c8471bba.js';",
+        b"$g['conteudo']['cssArquivo'][] = $g['pathWeb'] . 'smarty/B2B/vendor/fontawesome-free/css/all.min.css';",
+    ),
+    (
+        "prog/est/est015/outro.php",
+        b"<script src='https://kit.fontawesome.com/67c8471bba.js'></script>",
+        b"<link rel='stylesheet' href='/hardness3/smarty/B2B/vendor/fontawesome-free/css/all.min.css'>",
+    ),
+)
 # function __autoload() deixou de existir; o corpo de uma linha vai para o spl_autoload_register.
 AUTOLOAD = re.compile(br"function __autoload\((\$\w+)\)\s*\{([^{}]*)\}")
 # 'colunaAlinhar' => center: constante indefinida no PHP 8.
@@ -563,7 +577,7 @@ def adaptar_pontuais(relativo, texto):
 
 
 def adaptar_area(relativo, texto):
-    for arquivo, cru, seguro in AREA + JQUERY:
+    for arquivo, cru, seguro in AREA + JQUERY + FONTAWESOME:
         if arquivo != relativo:
             continue
         if seguro in texto:
