@@ -68,7 +68,7 @@ exigir(($r['ok'] ?? null) === true && in_array('DELETE FROM D207 WHERE D207_Id =
 exigir($status === 200 && array_column($lista['abas'] ?? array(), 'rotulo') === array('Usuários', 'Perfis', 'Equipes de vendas', 'Usuários Inativos', 'IP Acesso', 'Perfil Email', 'Feriados'), 'as abas, sem a API sem a 248: ' . json_encode($lista['abas'] ?? null));
 exigir(array_column($lista['abas'], 'rota') === array('/fx/cad/perfis/', '/fx/cad/equipes/', '/fx/cad/usuariosinativos/', '/fx/cad/ipacesso/', '/fx/cad/perfilemail/', '/fx/cad/feriados/'), 'cada aba abre a rota da sua tela: ' . json_encode($lista['abas']));
 [, $lista] = pedirJson('cad', 'usuarios', permissoes: array(84, 248));
-exigir((end($lista['abas'])['rota'] ?? '') === '/fx/cad/usuariosapi/' && count($lista['abas']) === 7, 'com a 248, a aba Usuários API: ' . json_encode($lista['abas'] ?? null));
+exigir((end($lista['abas'])['rota'] ?? '') === '/fx/cad/usuariosapi/' && count($lista['abas']) === 8, 'com a 248, a aba Usuários API: ' . json_encode($lista['abas'] ?? null));
 foreach (array('usuariosinativos', 'ipacesso') as $tela) {
     [, $lista] = pedirJson('cad', $tela, permissoes: array(84));
     exigir(!isset($lista['abas']), $tela . ' é aba, não outro contêiner: ' . json_encode($lista['abas'] ?? null));
