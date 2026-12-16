@@ -38,12 +38,13 @@ final class Tela extends Base
         return 'ficha';
     }
 
-    /** Produtos (est016content04, content.php:865-884) e serviços (est016content05, content.php:926-942) ao lado da ficha. */
+    /** Produtos (est016content04, content.php:865-884), serviços (est016content05, content.php:926-942) e trocas (est016contentTrocas, content.php:906-921) ao lado da ficha. */
     public function filhas(): array
     {
         return array(
             'produtos' => array('rotulo' => 'Produtos', 'tela' => 'est/ordemprodutos', 'coluna' => 'T225_T224_Id', 'edicao' => 'aoLado'),
             'servicos' => array('rotulo' => 'Serviços', 'tela' => 'est/ordemservicos', 'coluna' => 'T230_T224_Id', 'edicao' => 'aoLado'),
+            'trocas' => array('rotulo' => 'Trocas', 'tela' => 'est/ordemtrocas', 'coluna' => 'T222_T224_Id', 'edicao' => 'aoLado'),
         );
     }
 
