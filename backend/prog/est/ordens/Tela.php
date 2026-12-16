@@ -75,7 +75,7 @@ final class Tela extends Base
             }
         }
         $total = Parcelas::cabeca($contexto, $acaoId)['total'];
-        return array(
+        return array_merge(array(
             array('nome' => 'ipv', 'rotulo' => 'Aplicar IPV', 'campos' => array(array('id' => 'ipv', 'rotulo' => 'Aplicar IPV', 'tipo' => 'texto', 'obrigatorio' => true))),
             array('nome' => 'desconto', 'rotulo' => 'Desconto %', 'campos' => array(
                 array('id' => 'desconto', 'rotulo' => '% Desconto', 'tipo' => 'texto', 'obrigatorio' => true),
@@ -84,14 +84,23 @@ final class Tela extends Base
             array('nome' => 'descontoReais', 'rotulo' => 'Desconto R$', 'campos' => array(array('id' => 'valor', 'rotulo' => 'Desconto (R$)', 'tipo' => 'texto', 'obrigatorio' => true))),
             array('nome' => 'valorTotal', 'rotulo' => 'Definir valor total', 'campos' => array(array('id' => 'valor', 'rotulo' => 'Valor Total (R$)', 'tipo' => 'texto', 'obrigatorio' => true, 'valor' => number_format($total, 2, ',', '.')))),
             array('nome' => 'parcelas', 'rotulo' => 'Gerar parcelas', 'campos' => $parcelas),
-        );
+        ), Status::daFicha($contexto, $acaoId));
+    }
+
+    /** Processar as OCs vencidas da empresa (EST016.php:5359), na barra da lista. */
+    public function comandosDaLista(Contexto $contexto, string $aba): array
+    {
+        return $aba === '' ? array(array('nome' => 'processarVencidas', 'rotulo' => 'Processar vencidas', 'onde' => 'lista')) : array();
     }
 
     public function comando(string $nome, Contexto $contexto, array $dados): ?array
     {
+        if ($nome === 'processarVencidas') {
+            return Status::vencidas($contexto);
+        }
         $id = (string) ($dados['chave'] ?? '');
         $valor = (string) ($dados['valor'] ?? '');
-        if (!in_array($nome, array('ipv', 'desconto', 'descontoReais', 'valorTotal', 'parcelas'), true)) {
+        if (!in_array($nome, array('ipv', 'desconto', 'descontoReais', 'valorTotal', 'parcelas', 'cancelar', 'reativar', 'finalizar', 'retornar'), true)) {
             return null;
         }
         if (!$this->regras()->pertence($contexto, $id)) {
@@ -103,6 +112,10 @@ final class Tela extends Base
             'descontoReais' => Precos::emReais($contexto, $id, $valor, false),
             'valorTotal' => Precos::emReais($contexto, $id, $valor, true),
             'parcelas' => Parcelas::gerar($contexto, $id, $dados),
+            'cancelar' => Status::cancelar($contexto, $id, (string) ($dados['observacao'] ?? ''), (string) ($dados['motivo'] ?? '')),
+            'reativar' => Status::reativar($contexto, $id),
+            'finalizar' => Status::finalizar($contexto, $id),
+            'retornar' => Status::retornar($contexto, $id),
         };
     }
 

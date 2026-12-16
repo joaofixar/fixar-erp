@@ -2,7 +2,9 @@
 
 namespace Fx\Prog\Est\Ordemprodutos;
 
+use Fx\Framework\Contexto;
 use Fx\Framework\Tela\Base;
+use Fx\Prog\Est\Ordens\Status;
 
 /**
  * Os produtos da OC (est016grid02 e est016form02/est016FormProdutosEditar, src/hardness3/prog/est/est016).
@@ -35,5 +37,30 @@ final class Tela extends Base
     public function exclui(): bool
     {
         return true;
+    }
+
+    /** cancelarProduto (EST016.php:6424). A observação entra no histórico, como o ticket pede. */
+    public function comandos(Contexto $contexto, ?string $acaoId): array
+    {
+        if ($acaoId === null || !$this->regras()->pertence($contexto, $acaoId)) {
+            return array();
+        }
+        return array(array(
+            'nome' => 'cancelarItem',
+            'rotulo' => 'Cancelar item',
+            'campos' => array(array('id' => 'observacao', 'rotulo' => 'Observação', 'tipo' => 'texto', 'obrigatorio' => true)),
+        ));
+    }
+
+    public function comando(string $nome, Contexto $contexto, array $dados): ?array
+    {
+        if ($nome !== 'cancelarItem') {
+            return null;
+        }
+        $id = (string) ($dados['chave'] ?? '');
+        if (!$this->regras()->pertence($contexto, $id)) {
+            return array('ok' => false, 'geral' => 'Item não encontrado.');
+        }
+        return Status::cancelarItem($contexto, $id, (string) ($dados['observacao'] ?? ''));
     }
 }
