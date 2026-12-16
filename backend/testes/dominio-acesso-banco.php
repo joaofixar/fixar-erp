@@ -21,10 +21,15 @@ require_once dirname(__DIR__, 2) . '/framework/testes/apoio/teste-de-tela.php';
 use Fx\Dominio\Acesso\Conferencia;
 use Fx\Dominio\Acesso\Espelho;
 use Fx\Dominio\Acesso\Estrutura;
+use Fx\Dominio\Acesso\Fonte;
 use Fx\Dominio\Acesso\Importacao;
 use Fx\Dominio\Acesso\Leitura;
+use Fx\Dominio\Acesso\Virada;
 use Fx\Framework\Banco\Mysqli;
+use Fx\Framework\Seguranca\Acesso;
 use Fx\Framework\Seguranca\Permissoes;
+use Fx\Framework\Seguranca\Recusa;
+use Fx\Framework\Seguranca\Sessao;
 
 $cru = new \mysqli('localhost', (string) (getenv('FX_BANCO_USUARIO') ?: 'root'), (string) getenv('FX_BANCO_SENHA'), (string) (getenv('FX_BANCO_NOME') ?: 'fixar'), 0, $socket);
 $cru->set_charset('latin1');
@@ -130,9 +135,64 @@ exigir(($ana['C007_Login'] ?? '') === 'ana' && $ana['C007_Flag_Vendedor'] === 'V
 $nome = $cru->query('SELECT C021_Nome_Perfil FROM C021 WHERE C021_Id = 990202')->fetch_assoc();
 exigir(($nome['C021_Nome_Perfil'] ?? '') === 'TELEVENDAS NOVO', 'C021: nome espelhado');
 
-// --- Depois da virada a importação não roda mais.
-$cru->query("INSERT INTO fx_acesso_estado (chave, valor) VALUES ('fonte', 'fx')");
+// --- Virada: importa, confere e só vira sem diferença.
+$fonte = new Fonte();
+Acesso::registrar($fonte);
+exigir(Acesso::fonte($banco) === null, 'antes da virada a fonte não manda');
+exigir(Virada::administrador($banco, 'joao', true) === Virada::ANTES_DA_VIRADA, 'administrador só depois da virada');
+$cru->query("UPDATE C007 SET C007_Ativo = 'S', C007_Senha = '" . base64_encode('segredo1') . "' WHERE C007_Id = 990301");
+$virou = Virada::virar($banco);
+exigir($virou === true, 'vira sem diferença: ' . json_encode($virou));
+$fonte->esquecer();
+exigir(Acesso::fonte($banco) === $fonte, 'depois da virada a fonte manda');
+exigir(Virada::virar($banco) === Virada::JA_VIROU, 'virar de novo avisa');
 exigir(Importacao::rodar($banco) === Importacao::DEPOIS_DA_VIRADA, 'depois da virada a importação recusa');
+
+// Login pela fonte própria: confere a senha antiga (base64) e já regrava em bcrypt, nos dois lados.
+$quarta = (new DateTimeImmutable('2026-12-16 10:00:00', new DateTimeZone('America/Fortaleza')))->getTimestamp();
+$cru->query("UPDATE fx_usuario SET login = 'maria.nova' WHERE id = 990301");
+$sessao = Sessao::entrar($banco, 'maria.nova', 'segredo1', $quarta, '10.0.0.1');
+exigir($sessao instanceof Sessao && $sessao->usuario === 990301 && $sessao->perfil === 990201, 'entra pelo login do novo, com o perfil do novo');
+$senhas = $cru->query('SELECT u.senha, C007_Senha, u.ultimo_acesso FROM fx_usuario u JOIN C007 ON C007_Id = u.id WHERE u.id = 990301')->fetch_assoc();
+exigir(password_verify('segredo1', (string) $senhas['senha']) && $senhas['senha'] === $senhas['C007_Senha'], 'senha base64 virou bcrypt no novo e no legado');
+exigir($senhas['ultimo_acesso'] !== null, 'último acesso no novo');
+exigir(Sessao::entrar($banco, 'root', '', $quarta, '10.0.0.1') instanceof Recusa, 'conta do sistema não entra');
+$cru->query('UPDATE fx_usuario SET ativo = 0 WHERE id = 990302');
+exigir(Sessao::entrar($banco, 'joao', 'segredo2', $quarta, '10.0.0.1') instanceof Recusa, 'inativo no novo não entra (mesmo ativo no legado)');
+$cru->query('UPDATE fx_usuario SET ativo = 1 WHERE id = 990302');
+
+// Permissões pela fonte: o perfil do novo; o administrador ganha todas.
+$lido = Permissoes::doPerfil($banco, 990201, 990302);
+sort($lido);
+exigir($lido === array(990101, 990102, 990103, 990104), 'permissões do perfil pelo novo: ' . json_encode($lido));
+exigir(Virada::administrador($banco, 'joao', true) === true, 'liga o administrador');
+exigir(Acesso::administrador($banco, 990302) && Acesso::administrador($banco, 63), 'administrador pela chave (o 63 veio administrador da importação)');
+$todas = (int) $cru->query('SELECT COUNT(*) AS n FROM C029')->fetch_assoc()['n'];
+exigir(count(Permissoes::doPerfil($banco, 990201, 990302)) === $todas, 'administrador tem todas as C029');
+exigir(is_string(Virada::administrador($banco, 'ninguem', true)), 'login que não existe');
+
+// Reflexo: uma tela que grava no legado traz a mudança, sem perder o administrador.
+$cru->query("UPDATE C007 SET C007_Nome = 'JOAO LIMA FILHO', C007_Flag_Vendedor = 'V' WHERE C007_Id = 990302");
+Acesso::refletir($banco, 'C007', array('C007_Id' => 990302));
+$joao = $cru->query('SELECT u.nome, u.administrador, c.tipo FROM fx_usuario u JOIN fx_usuario_comercial c ON c.usuario = u.id WHERE u.id = 990302')->fetch_assoc();
+exigir($joao['nome'] === 'JOAO LIMA FILHO' && $joao['tipo'] === 'vendedor' && (int) $joao['administrador'] === 1, 'reflexo do usuário: ' . json_encode($joao));
+$cru->query('DELETE FROM C019 WHERE C019_C007_Id = 990302 AND C019_C004_Id = 990002');
+Acesso::refletir($banco, 'C019', array('C019_C007_Id' => 990302));
+exigir(Leitura::perfil($banco, 990302, 990002) === 0, 'reflexo da empresa tirada');
+$cru->query("UPDATE C030 SET C030_Acesso_Liberado = 'N' WHERE C030_C021_Id = 990201 AND C030_C029_Id = 990104");
+Acesso::refletir($banco, 'c030', array('C030_C021_Id' => 990201, 'C030_C029_Id' => 990104));
+exigir(!in_array('legado.990104', Leitura::chaves($banco, 990201), true), 'reflexo da marcação do perfil');
+$cru->query('DELETE FROM C019 WHERE C019_C007_Id = 990304');
+$cru->query('DELETE FROM C007 WHERE C007_Id = 990304');
+Acesso::refletir($banco, 'C007', array('C007_Id' => 990304));
+exigir((int) $cru->query('SELECT COUNT(*) AS n FROM fx_usuario WHERE id = 990304')->fetch_assoc()['n'] === 0, 'reflexo do usuário excluído');
+Acesso::refletir($banco, 'T005', array('T005_Id' => 1));
+
+// Voltar: o legado manda de novo.
+exigir(Virada::voltar($banco), 'volta');
+$fonte->esquecer();
+exigir(Acesso::fonte($banco) === null && !Acesso::administrador($banco, 990302) && Acesso::administrador($banco, 63), 'de volta ao legado: root é o 63');
+Acesso::registrar(null);
 
 $limpar();
 echo "ok\n";

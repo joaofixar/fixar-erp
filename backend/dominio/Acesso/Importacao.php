@@ -21,6 +21,14 @@ final class Importacao
     /** O usuário que o legado trata como root (isRoot em reprocessarEmpresaAtual). */
     public const ROOT = 63;
 
+    /** O que se lê da C007 para montar o usuário (a importação inteira e o Reflexo de um só). */
+    public const COLUNAS_C007 = 'C007_Id, C007_Login, C007_Nome, C007_Primeiro_Nome, C007_Email, C007_Cargo, C007_Senha,'
+        . ' C007_Senha_Anterior_1, C007_Senha_Anterior_2, C007_Senha_Anterior_3, C007_Data_Alteracao_Senha,'
+        . ' C007_Flag_Senha_Nao_Expira, C007_Ativo, C007_D024_Id, C007_Acesso_Hora_Inicio, C007_Acesso_Hora_Fim,'
+        . ' C007_IP_Acesso, C007_Acesso_Dias_Nao_Uteis, C007_D206_Id, C007_Ultimo_Acesso, C007_Flag_Vendedor,'
+        . ' C007_C007_Id, C007_Id_Vendedor_Substituto, C007_Cota_Vendas_Mensal, C007_Cota_Vendas_Diaria,'
+        . ' C007_Percentual_Comissao';
+
     /** De onde vem o acesso hoje: legado (antes da virada) ou fx. */
     public static function fonte(Conexao $banco): string
     {
@@ -82,14 +90,7 @@ final class Importacao
     /** @return array{usuarios: int, perfis: int, permissoes: int, empresas: int}|string */
     private static function copiar(Conexao $banco): array|string
     {
-        $usuarios = $banco->consultar(
-            'SELECT C007_Id, C007_Login, C007_Nome, C007_Primeiro_Nome, C007_Email, C007_Cargo, C007_Senha,'
-            . ' C007_Senha_Anterior_1, C007_Senha_Anterior_2, C007_Senha_Anterior_3, C007_Data_Alteracao_Senha,'
-            . ' C007_Flag_Senha_Nao_Expira, C007_Ativo, C007_D024_Id, C007_Acesso_Hora_Inicio, C007_Acesso_Hora_Fim,'
-            . ' C007_IP_Acesso, C007_Acesso_Dias_Nao_Uteis, C007_D206_Id, C007_Ultimo_Acesso, C007_Flag_Vendedor,'
-            . ' C007_C007_Id, C007_Id_Vendedor_Substituto, C007_Cota_Vendas_Mensal, C007_Cota_Vendas_Diaria,'
-            . ' C007_Percentual_Comissao FROM C007 ORDER BY C007_Id'
-        );
+        $usuarios = $banco->consultar('SELECT ' . self::COLUNAS_C007 . ' FROM C007 ORDER BY C007_Id');
         if ($usuarios === false) {
             return 'Não foi possível ler a C007: ' . $banco->erro();
         }
@@ -109,11 +110,7 @@ final class Importacao
             return 'Não foi possível ler a C021: ' . $banco->erro();
         }
         foreach ($perfis as $linha) {
-            $ok = $banco->executar(
-                'INSERT INTO fx_perfil (id, nome) VALUES (?, ?) ON DUPLICATE KEY UPDATE nome = VALUES(nome)',
-                array((int) $linha['C021_Id'], self::texto($linha['C021_Nome_Perfil'] ?? '', 60))
-            );
-            if ($ok === false) {
+            if (!self::perfil($banco, $linha)) {
                 return 'Não foi possível gravar o perfil ' . (int) $linha['C021_Id'] . ': ' . $banco->erro();
             }
         }
@@ -131,18 +128,11 @@ final class Importacao
         }
         $permissoes = 0;
         foreach ($liberadas as $linha) {
-            $c029 = (int) ($linha['C030_C029_Id'] ?? 0);
-            if ($c029 <= 0) {
-                continue;
+            $gravou = self::permissao($banco, $linha);
+            if ($gravou === false) {
+                return 'Não foi possível gravar a permissão ' . (int) $linha['C030_C029_Id'] . ': ' . $banco->erro();
             }
-            $ok = $banco->executar(
-                'INSERT IGNORE INTO fx_perfil_permissao (perfil, permissao) VALUES (?, ?)',
-                array((int) $linha['C030_C021_Id'], Catalogo::chaveDaC029($c029))
-            );
-            if ($ok === false) {
-                return 'Não foi possível gravar a permissão ' . $c029 . ': ' . $banco->erro();
-            }
-            $permissoes++;
+            $permissoes += $gravou ? 1 : 0;
         }
 
         // O legado acha o perfil da empresa pela primeira C019 que casa; aqui vale a de menor id.
@@ -154,11 +144,7 @@ final class Importacao
         }
         $empresas = 0;
         foreach ($ligacoes as $linha) {
-            $ok = $banco->executar(
-                'INSERT IGNORE INTO fx_usuario_empresa (usuario, empresa, perfil, ordem) VALUES (?, ?, ?, ?)',
-                array((int) $linha['C019_C007_Id'], (int) $linha['C019_C004_Id'], (int) $linha['C019_C021_Id'], (int) ($linha['C019_Ordem_Empresa'] ?? 0))
-            );
-            if ($ok === false) {
+            if (!self::empresa($banco, $linha)) {
                 return 'Não foi possível gravar a empresa do usuário ' . (int) $linha['C019_C007_Id'] . ': ' . $banco->erro();
             }
             $empresas++;
@@ -166,8 +152,52 @@ final class Importacao
         return array('usuarios' => count($usuarios), 'perfis' => count($perfis), 'permissoes' => $permissoes, 'empresas' => $empresas);
     }
 
-    /** @param array<string, mixed> $linha */
-    private static function usuario(Conexao $banco, array $linha): bool
+    /** @param array<string, mixed> $linha C021_Id e C021_Nome_Perfil */
+    public static function perfil(Conexao $banco, array $linha): bool
+    {
+        return $banco->executar(
+            'INSERT INTO fx_perfil (id, nome) VALUES (?, ?) ON DUPLICATE KEY UPDATE nome = VALUES(nome)',
+            array((int) $linha['C021_Id'], self::texto($linha['C021_Nome_Perfil'] ?? '', 60))
+        ) !== false;
+    }
+
+    /**
+     * Uma C030 liberada vira a chave do catálogo. null = linha sem C029 (pulada); false = falha.
+     *
+     * @param array<string, mixed> $linha C030_C021_Id e C030_C029_Id
+     */
+    public static function permissao(Conexao $banco, array $linha): ?bool
+    {
+        $c029 = (int) ($linha['C030_C029_Id'] ?? 0);
+        if ($c029 <= 0) {
+            return null;
+        }
+        return $banco->executar(
+            'INSERT IGNORE INTO fx_perfil_permissao (perfil, permissao) VALUES (?, ?)',
+            array((int) $linha['C030_C021_Id'], Catalogo::chaveDaC029($c029))
+        ) !== false;
+    }
+
+    /**
+     * Uma C019. Quem chama lê em ordem de C019_Id: a primeira da empresa vale (INSERT IGNORE).
+     *
+     * @param array<string, mixed> $linha
+     */
+    public static function empresa(Conexao $banco, array $linha): bool
+    {
+        return $banco->executar(
+            'INSERT IGNORE INTO fx_usuario_empresa (usuario, empresa, perfil, ordem) VALUES (?, ?, ?, ?)',
+            array((int) $linha['C019_C007_Id'], (int) $linha['C019_C004_Id'], (int) $linha['C019_C021_Id'], (int) ($linha['C019_Ordem_Empresa'] ?? 0))
+        ) !== false;
+    }
+
+    /**
+     * Grava o usuário da linha da C007. Com $manterAdministrador (o Reflexo, depois da virada), o
+     * administrador de quem já existe fica como está: ele não mora na C007.
+     *
+     * @param array<string, mixed> $linha
+     */
+    public static function usuario(Conexao $banco, array $linha, bool $manterAdministrador = false): bool
     {
         $anteriores = array();
         foreach (array('C007_Senha_Anterior_1', 'C007_Senha_Anterior_2', 'C007_Senha_Anterior_3') as $coluna) {
@@ -195,7 +225,10 @@ final class Importacao
             'ultimo_acesso' => self::dataHora($linha['C007_Ultimo_Acesso'] ?? null),
         );
         $colunas = array_keys($valores);
-        $atualizar = array_map(static fn (string $c): string => $c . ' = VALUES(' . $c . ')', array_slice($colunas, 1));
+        $atualizar = array_map(
+            static fn (string $c): string => $c . ' = VALUES(' . $c . ')',
+            array_values(array_filter(array_slice($colunas, 1), static fn (string $c): bool => !$manterAdministrador || $c !== 'administrador'))
+        );
         return $banco->executar(
             'INSERT INTO fx_usuario (' . implode(', ', $colunas) . ') VALUES (' . implode(', ', array_fill(0, count($colunas), '?')) . ')'
             . ' ON DUPLICATE KEY UPDATE ' . implode(', ', $atualizar),
@@ -204,7 +237,7 @@ final class Importacao
     }
 
     /** @param array<string, mixed> $linha */
-    private static function comercial(Conexao $banco, array $linha): bool
+    public static function comercial(Conexao $banco, array $linha): bool
     {
         $supervisor = (int) ($linha['C007_C007_Id'] ?? 0);
         $substituto = (int) ($linha['C007_Id_Vendedor_Substituto'] ?? 0);

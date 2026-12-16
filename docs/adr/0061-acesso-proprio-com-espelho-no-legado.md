@@ -54,3 +54,20 @@ cache quando grava, o mysqli do framework não.
   A virada resolve, porque a gravação passa pelo espelho.
 - Saem no fim da migração: o espelho, C019, C021, C030, `C007_Id_Perfil`, as chaves
   `C021_Visualizar_*` e as colunas mortas da C007.
+
+## Virada (segundo passo)
+
+- O framework não conhece as tabelas próprias: define `Seguranca\FonteDeAcesso` e `Seguranca\Acesso`;
+  o backend registra `Dominio\Acesso\Fonte` no autoload. A fonte só responde quando
+  `fx_acesso_estado.fonte = 'fx'`; antes disso tudo segue lendo C007/C019/C030.
+- Com a fonte ativa: `Sessao` confere conta e empresas por ela (conta `sistema` não entra), grava o
+  último acesso e regrava a senha base64 em bcrypt no primeiro login que confere;
+  `Permissoes::doPerfil` dá as C029 das chaves do perfil, ou todas para o administrador;
+  `Acesso::administrador` substitui o 63 no menu e no shell. As telas legadas do Hardness seguem com
+  o perfil da C030 (o administrador ali vale o que o perfil dele der).
+- A virada é um comando (`acessos.php virar`): importa, confere e só troca a fonte com zero
+  diferença. `acessos.php voltar` devolve ao legado. `acessos.php administrador LOGIN sim|nao`.
+- Enquanto Usuários, Perfis e Meu usuário gravarem no legado, `Acesso::refletir` (chamado pela
+  ficha, exclusão, marcação, troca de senha e cópia de perfil depois de confirmar) limpa o cache do
+  legado sempre e, depois da virada, traz aquele usuário ou perfil de volta para as tabelas
+  próprias (`Reflexo`), sem mexer no administrador. Isso resolve o achado do cache da C030.

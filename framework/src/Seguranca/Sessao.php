@@ -59,6 +59,12 @@ final readonly class Sessao
         $conexao->executar(
             'UPDATE C007 SET C007_Ultimo_Acesso = NOW() WHERE C007_Id = ' . (int) $usuario['C007_Id']
         );
+        // Com a fonte própria: último acesso nela também, e a senha antiga em base64 vira bcrypt no
+        // primeiro login que confere.
+        $fonte = Acesso::fonte($conexao);
+        if ($fonte !== null) {
+            $fonte->entrou($conexao, (int) $usuario['C007_Id'], Senha::ehHash((string) ($usuario['C007_Senha'] ?? '')) ? null : Senha::hash($senha));
+        }
         return new self(
             (int) $ligacao['C019_C004_Id'],
             (int) $usuario['C007_Id'],
@@ -101,13 +107,18 @@ final readonly class Sessao
         if ($login === 'root' || substr($login, 0, 5) === 'hard_') {
             return new Recusa('Login ou senha inválidos.');
         }
-        $usuarios = $conexao->consultar(
-            'SELECT C007_Id, C007_Senha, C007_Ativo, C007_IP_Acesso, C007_Acesso_Hora_Inicio, C007_Acesso_Hora_Fim,'
-            . ' C007_Acesso_Dias_Nao_Uteis, C007_D206_Id, C007_Nome, C007_Primeiro_Nome, C007_Flag_Vendedor,'
-            . ' C007_Cargo, C007_Usuario_Suporte FROM C007 WHERE C007_Login = '
-            . Literal::texto($login) . ' LIMIT 1'
-        );
-        $usuario = is_array($usuarios) ? ($usuarios[0] ?? null) : null;
+        $fonte = Acesso::fonte($conexao);
+        if ($fonte !== null) {
+            $usuario = $fonte->conta($conexao, $login);
+        } else {
+            $usuarios = $conexao->consultar(
+                'SELECT C007_Id, C007_Senha, C007_Ativo, C007_IP_Acesso, C007_Acesso_Hora_Inicio, C007_Acesso_Hora_Fim,'
+                . ' C007_Acesso_Dias_Nao_Uteis, C007_D206_Id, C007_Nome, C007_Primeiro_Nome, C007_Flag_Vendedor,'
+                . ' C007_Cargo, C007_Usuario_Suporte FROM C007 WHERE C007_Login = '
+                . Literal::texto($login) . ' LIMIT 1'
+            );
+            $usuario = is_array($usuarios) ? ($usuarios[0] ?? null) : null;
+        }
         // A conta 63 entra como as outras, com a própria senha; a senha mestre do legado não vale aqui (ADR 0036).
         if (
             !is_array($usuario)
@@ -116,7 +127,7 @@ final readonly class Sessao
         ) {
             return new Recusa('Login ou senha inválidos.');
         }
-        $ligacoes = $conexao->consultar(
+        $ligacoes = $fonte !== null ? $fonte->ligacoes($conexao, (int) $usuario['C007_Id']) : $conexao->consultar(
             'SELECT C019_C004_Id, C019_C021_Id, C019_Ordem_Empresa, C004_Id, C004_Ordem_Empresa, C004_Flag_Ativo,'
             . ' C004_Nome_Empresa, C004_Caminho_Sistema, C004_Banco_Configuracao'
             . ' FROM C019 LEFT JOIN C004 ON C004_Id = C019_C004_Id WHERE C019_C007_Id = '
@@ -496,6 +507,15 @@ final readonly class Sessao
     private function ligacaoComEmpresa(Conexao $conexao, int $empresa): ?array
     {
         if ($empresa <= 0) {
+            return null;
+        }
+        $fonte = Acesso::fonte($conexao);
+        if ($fonte !== null) {
+            foreach ($fonte->ligacoes($conexao, $this->usuario) as $linha) {
+                if ((int) ($linha['C019_C004_Id'] ?? 0) === $empresa) {
+                    return $linha;
+                }
+            }
             return null;
         }
         $linhas = $conexao->consultar(

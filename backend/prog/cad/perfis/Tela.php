@@ -5,6 +5,7 @@ namespace Fx\Prog\Cad\Perfis;
 use Fx\Framework\Contexto;
 use Fx\Framework\Formulario\Auditoria;
 use Fx\Framework\Tela\Base;
+use Fx\Framework\Seguranca\Acesso;
 
 /**
  * Perfis (C021). Gerada por ferramentas/tela a partir de prog/cad/cad032 (grid.php: cad032GridPerfis;
@@ -102,6 +103,7 @@ final class Tela extends Base
             $banco->desfazer();
             return array('ok' => false, 'geral' => self::FALHA);
         }
+        Acesso::refletir($banco, 'C021', array('C021_Id' => $id));
         // A T162 é MyISAM e fica fora da transação, como na ficha.
         $auditoria = Auditoria::sql('I', 'C021', (string) $id, array('C021_Nome_Perfil' => array(null, $novo)), $perfil . '; ' . $acessos, $contexto->usuario, $contexto->ip);
         if ($auditoria !== '') {

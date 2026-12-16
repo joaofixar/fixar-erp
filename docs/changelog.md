@@ -8,6 +8,7 @@ As entregas aprovadas, da mais nova para a mais antiga. Cada linha diz o que mud
 
 - Tabelas próprias de usuários, empresas, perfis, permissões e lado comercial (`fx_usuario`, `fx_usuario_empresa`, `fx_perfil`, `fx_perfil_permissao`, `fx_usuario_comercial`), criadas na subida do db. Nada muda para quem usa: o acesso ainda vem do legado (ADR 0061).
 - `php /backend/ferramentas/acessos.php` importa o acesso do legado e confere, usuário por usuário e empresa por empresa, que as tabelas novas dão as mesmas permissões.
+- `acessos.php virar` passa login, menu e permissões para as tabelas novas (só com a conferência zerada); `acessos.php voltar` desfaz e `acessos.php administrador LOGIN sim` torna um usuário administrador. Senhas antigas viram bcrypt no primeiro login depois da virada. Gravar usuário ou perfil pelas telas novas agora limpa o cache do legado (ADR 0061).
 
 ### Desktop no modelo bancada (fases 2 a 5)
 
