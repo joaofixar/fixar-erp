@@ -60,12 +60,14 @@ type Props = Omit<React.ComponentProps<typeof Button>, "className" | "children">
   // O ícone na frente do nome (a barra de comandos, ADR 0052).
   icone?: NomeDoIcone;
   atalho?: string;
+  // As ferramentas da lista (Filtro, Atualizar) não escrevem a tecla: ela fica na dica.
+  teclaOculta?: boolean;
   motivo?: string;
   className?: string;
   children: React.ReactNode;
 };
 
-export function Botao({ variante: pedida = "padrao", icone: proprio, atalho, motivo, className, children, disabled, ...resto }: Props) {
+export function Botao({ variante: pedida = "padrao", icone: proprio, atalho, teclaOculta, motivo, className, children, disabled, ...resto }: Props) {
   const naBarra = React.useContext(NaBarra);
   const variante = naBarra ? (NA_BARRA[pedida] ?? pedida) : pedida;
   const icone = proprio ?? (naBarra && typeof children === "string" ? iconeDoComando("", children) : undefined);
@@ -82,12 +84,13 @@ export function Botao({ variante: pedida = "padrao", icone: proprio, atalho, mot
       focusableWhenDisabled
       aria-keyshortcuts={atalho ? dica.ariaKeyshortcuts : undefined}
       data-variante={variante}
+      title={teclaOculta && atalho ? (typeof children === "string" ? children : (resto["aria-label"] ?? "")) + " (" + dica.text + ")" : resto.title}
       // Na barra, a ação principal vem primeiro, como no modelo F, onde quer que a tela a ponha.
       className={cx(BASE, VARIANTES[variante], naBarra && variante === "comandoPrimario" && "tw:order-first", className)}
     >
       {icone && <Icone nome={icone} />}
       {children}
-      {atalho && <Tecla atalho={atalho} sobreAcento={variante === "primario" || variante === "comandoPrimario"} />}
+      {atalho && !teclaOculta && <Tecla atalho={atalho} sobreAcento={variante === "primario" || variante === "comandoPrimario"} />}
     </Button>
   );
 

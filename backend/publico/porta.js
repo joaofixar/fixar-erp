@@ -33093,8 +33093,22 @@
   __iconData9.node;
   var CircleExclamationPoint = createLucideIcon(__iconData9);
 
-  // node_modules/lucide-react/dist/esm/icons/copy.mjs
+  // node_modules/lucide-react/dist/esm/icons/columns-3.mjs
   var __iconData10 = {
+    name: "columns-3",
+    size: 24,
+    node: [
+      ["rect", { width: "18", height: "18", x: "3", y: "3", rx: "2", key: "afitv7" }],
+      ["path", { d: "M9 3v18", key: "fh3hqa" }],
+      ["path", { d: "M15 3v18", key: "14nvp0" }]
+    ],
+    aliases: ["panels-left-right"]
+  };
+  __iconData10.node;
+  var Columns3 = createLucideIcon(__iconData10);
+
+  // node_modules/lucide-react/dist/esm/icons/copy.mjs
+  var __iconData11 = {
     name: "copy",
     size: 24,
     node: [
@@ -33102,11 +33116,11 @@
       ["path", { d: "M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2", key: "zix9uf" }]
     ]
   };
-  __iconData10.node;
-  var Copy = createLucideIcon(__iconData10);
+  __iconData11.node;
+  var Copy = createLucideIcon(__iconData11);
 
   // node_modules/lucide-react/dist/esm/icons/download.mjs
-  var __iconData11 = {
+  var __iconData12 = {
     name: "download",
     size: 24,
     node: [
@@ -33115,11 +33129,11 @@
       ["path", { d: "m7 10 5 5 5-5", key: "brsn70" }]
     ]
   };
-  __iconData11.node;
-  var Download = createLucideIcon(__iconData11);
+  __iconData12.node;
+  var Download = createLucideIcon(__iconData12);
 
   // node_modules/lucide-react/dist/esm/icons/eye-off.mjs
-  var __iconData12 = {
+  var __iconData13 = {
     name: "eye-off",
     size: 24,
     node: [
@@ -33141,11 +33155,11 @@
       ["path", { d: "m2 2 20 20", key: "1ooewy" }]
     ]
   };
-  __iconData12.node;
-  var EyeOff = createLucideIcon(__iconData12);
+  __iconData13.node;
+  var EyeOff = createLucideIcon(__iconData13);
 
   // node_modules/lucide-react/dist/esm/icons/eye.mjs
-  var __iconData13 = {
+  var __iconData14 = {
     name: "eye",
     size: 24,
     node: [
@@ -33159,11 +33173,11 @@
       ["circle", { cx: "12", cy: "12", r: "3", key: "1v7zrd" }]
     ]
   };
-  __iconData13.node;
-  var Eye = createLucideIcon(__iconData13);
+  __iconData14.node;
+  var Eye = createLucideIcon(__iconData14);
 
   // node_modules/lucide-react/dist/esm/icons/file-text.mjs
-  var __iconData14 = {
+  var __iconData15 = {
     name: "file-text",
     size: 24,
     node: [
@@ -33180,11 +33194,11 @@
       ["path", { d: "M16 17H8", key: "z1uh3a" }]
     ]
   };
-  __iconData14.node;
-  var FileText = createLucideIcon(__iconData14);
+  __iconData15.node;
+  var FileText = createLucideIcon(__iconData15);
 
   // node_modules/lucide-react/dist/esm/icons/funnel.mjs
-  var __iconData15 = {
+  var __iconData16 = {
     name: "funnel",
     size: 24,
     node: [
@@ -33198,11 +33212,11 @@
     ],
     aliases: ["filter"]
   };
-  __iconData15.node;
-  var Funnel = createLucideIcon(__iconData15);
+  __iconData16.node;
+  var Funnel = createLucideIcon(__iconData16);
 
   // node_modules/lucide-react/dist/esm/icons/info.mjs
-  var __iconData16 = {
+  var __iconData17 = {
     name: "info",
     size: 24,
     node: [
@@ -33211,21 +33225,21 @@
       ["path", { d: "M12 8h.01", key: "e9boi3" }]
     ]
   };
-  __iconData16.node;
-  var Info = createLucideIcon(__iconData16);
+  __iconData17.node;
+  var Info = createLucideIcon(__iconData17);
 
   // node_modules/lucide-react/dist/esm/icons/loader-circle.mjs
-  var __iconData17 = {
+  var __iconData18 = {
     name: "loader-circle",
     size: 24,
     node: [["path", { d: "M21 12a9 9 0 1 1-6.219-8.56", key: "13zald" }]],
     aliases: ["loader-2"]
   };
-  __iconData17.node;
-  var LoaderCircle = createLucideIcon(__iconData17);
+  __iconData18.node;
+  var LoaderCircle = createLucideIcon(__iconData18);
 
   // node_modules/lucide-react/dist/esm/icons/maximize-2.mjs
-  var __iconData18 = {
+  var __iconData19 = {
     name: "maximize-2",
     size: 24,
     node: [
@@ -33235,11 +33249,11 @@
       ["path", { d: "M9 21H3v-6", key: "wtvkvv" }]
     ]
   };
-  __iconData18.node;
-  var Maximize2 = createLucideIcon(__iconData18);
+  __iconData19.node;
+  var Maximize2 = createLucideIcon(__iconData19);
 
   // node_modules/lucide-react/dist/esm/icons/pencil.mjs
-  var __iconData19 = {
+  var __iconData20 = {
     name: "pencil",
     size: 24,
     node: [
@@ -33253,11 +33267,11 @@
       ["path", { d: "m15 5 4 4", key: "1mk7zo" }]
     ]
   };
-  __iconData19.node;
-  var Pencil = createLucideIcon(__iconData19);
+  __iconData20.node;
+  var Pencil = createLucideIcon(__iconData20);
 
   // node_modules/lucide-react/dist/esm/icons/play.mjs
-  var __iconData20 = {
+  var __iconData21 = {
     name: "play",
     size: 24,
     node: [
@@ -33270,11 +33284,11 @@
       ]
     ]
   };
-  __iconData20.node;
-  var Play = createLucideIcon(__iconData20);
+  __iconData21.node;
+  var Play = createLucideIcon(__iconData21);
 
   // node_modules/lucide-react/dist/esm/icons/plus.mjs
-  var __iconData21 = {
+  var __iconData22 = {
     name: "plus",
     size: 24,
     node: [
@@ -33282,11 +33296,11 @@
       ["path", { d: "M12 5v14", key: "s699le" }]
     ]
   };
-  __iconData21.node;
-  var Plus = createLucideIcon(__iconData21);
+  __iconData22.node;
+  var Plus = createLucideIcon(__iconData22);
 
   // node_modules/lucide-react/dist/esm/icons/printer.mjs
-  var __iconData22 = {
+  var __iconData23 = {
     name: "printer",
     size: 24,
     node: [
@@ -33301,11 +33315,11 @@
       ["rect", { x: "6", y: "14", width: "12", height: "8", rx: "1", key: "1ue0tg" }]
     ]
   };
-  __iconData22.node;
-  var Printer = createLucideIcon(__iconData22);
+  __iconData23.node;
+  var Printer = createLucideIcon(__iconData23);
 
   // node_modules/lucide-react/dist/esm/icons/rotate-cw.mjs
-  var __iconData23 = {
+  var __iconData24 = {
     name: "rotate-cw",
     size: 24,
     node: [
@@ -33313,11 +33327,11 @@
       ["path", { d: "M21 3v5h-5", key: "1q7to0" }]
     ]
   };
-  __iconData23.node;
-  var RotateCw = createLucideIcon(__iconData23);
+  __iconData24.node;
+  var RotateCw = createLucideIcon(__iconData24);
 
   // node_modules/lucide-react/dist/esm/icons/save.mjs
-  var __iconData24 = {
+  var __iconData25 = {
     name: "save",
     size: 24,
     node: [
@@ -33332,11 +33346,11 @@
       ["path", { d: "M7 3v4a1 1 0 0 0 1 1h7", key: "t51u73" }]
     ]
   };
-  __iconData24.node;
-  var Save = createLucideIcon(__iconData24);
+  __iconData25.node;
+  var Save = createLucideIcon(__iconData25);
 
   // node_modules/lucide-react/dist/esm/icons/search.mjs
-  var __iconData25 = {
+  var __iconData26 = {
     name: "search",
     size: 24,
     node: [
@@ -33344,11 +33358,11 @@
       ["circle", { cx: "11", cy: "11", r: "8", key: "4ej97u" }]
     ]
   };
-  __iconData25.node;
-  var Search = createLucideIcon(__iconData25);
+  __iconData26.node;
+  var Search = createLucideIcon(__iconData26);
 
   // node_modules/lucide-react/dist/esm/icons/trash.mjs
-  var __iconData26 = {
+  var __iconData27 = {
     name: "trash",
     size: 24,
     node: [
@@ -33360,11 +33374,11 @@
     ],
     aliases: ["trash-2"]
   };
-  __iconData26.node;
-  var Trash = createLucideIcon(__iconData26);
+  __iconData27.node;
+  var Trash = createLucideIcon(__iconData27);
 
   // node_modules/lucide-react/dist/esm/icons/triangle-exclamation-point.mjs
-  var __iconData27 = {
+  var __iconData28 = {
     name: "triangle-exclamation-point",
     size: 24,
     node: [
@@ -33380,11 +33394,11 @@
     ],
     aliases: ["alert-triangle", "triangle-alert"]
   };
-  __iconData27.node;
-  var TriangleExclamationPoint = createLucideIcon(__iconData27);
+  __iconData28.node;
+  var TriangleExclamationPoint = createLucideIcon(__iconData28);
 
   // node_modules/lucide-react/dist/esm/icons/undo-2.mjs
-  var __iconData28 = {
+  var __iconData29 = {
     name: "undo-2",
     size: 24,
     node: [
@@ -33392,11 +33406,11 @@
       ["path", { d: "M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5 5.5 5.5 0 0 1-5.5 5.5H11", key: "1hiwst" }]
     ]
   };
-  __iconData28.node;
-  var Undo2 = createLucideIcon(__iconData28);
+  __iconData29.node;
+  var Undo2 = createLucideIcon(__iconData29);
 
   // node_modules/lucide-react/dist/esm/icons/x.mjs
-  var __iconData29 = {
+  var __iconData30 = {
     name: "x",
     size: 24,
     node: [
@@ -33404,8 +33418,8 @@
       ["path", { d: "m6 6 12 12", key: "d8bk6v" }]
     ]
   };
-  __iconData29.node;
-  var X = createLucideIcon(__iconData29);
+  __iconData30.node;
+  var X = createLucideIcon(__iconData30);
 
   // src/desktop/icones.tsx
   var import_jsx_runtime7 = __toESM(require_jsx_runtime(), 1);
@@ -33438,7 +33452,8 @@
     cancelar: Ban,
     confirmar: Check,
     editar: Pencil,
-    executar: Play
+    executar: Play,
+    colunas: Columns3
   };
   var DESENHO = "tw:size-icone tw:shrink-0 tw:fill-none tw:stroke-current tw:stroke-2 tw:[stroke-linecap:round] tw:[stroke-linejoin:round]";
   function Icone({ nome, rotulo, className }) {
@@ -34052,6 +34067,37 @@
       description: descricao
     });
   }
+  var emUso = null;
+  function usar(escopo) {
+    if (emUso === escopo) return;
+    if (emUso) shortcuts.setScope(emUso, false);
+    emUso = escopo;
+    if (escopo) shortcuts.setScope(escopo, true);
+  }
+  var registradas = /* @__PURE__ */ new Map();
+  function visivel(no2) {
+    return !!no2 && no2.isConnected && no2.getClientRects().length > 0;
+  }
+  function escolherPelaTecla() {
+    const ativo = document.activeElement;
+    let dona = null;
+    for (const [escopo, { raiz }] of registradas) {
+      const no2 = raiz.current;
+      if (!no2 || !ativo || !no2.contains(ativo)) continue;
+      if (!dona || dona[1].contains(no2)) dona = [escopo, no2];
+    }
+    if (dona) {
+      usar(dona[0]);
+      return;
+    }
+    if (emUso && visivel(registradas.get(emUso)?.raiz.current)) return;
+    for (const [escopo, { raiz, semFoco }] of registradas) {
+      if (!semFoco || !visivel(raiz.current)) continue;
+      usar(escopo);
+      return;
+    }
+  }
+  if (typeof document !== "undefined") document.addEventListener("keydown", escolherPelaTecla, true);
 
   // src/desktop/componentes/Tecla.tsx
   var import_jsx_runtime10 = __toESM(require_jsx_runtime(), 1);
@@ -34091,7 +34137,7 @@
     perigo: "comandoPerigo"
   };
   var DICA = "tw:max-w-64 tw:rounded-md tw:bg-side tw:px-2 tw:py-1 tw:text-cromado-rotulo tw:text-side-ink tw:shadow-flutuante";
-  function Botao({ variante: pedida = "padrao", icone: proprio, atalho, motivo, className, children, disabled, ...resto }) {
+  function Botao({ variante: pedida = "padrao", icone: proprio, atalho, teclaOculta, motivo, className, children, disabled, ...resto }) {
     const naBarra = React12.useContext(NaBarra);
     const variante = naBarra ? NA_BARRA[pedida] ?? pedida : pedida;
     const icone = proprio ?? (naBarra && typeof children === "string" ? iconeDoComando("", children) : void 0);
@@ -34107,11 +34153,12 @@
         focusableWhenDisabled: true,
         "aria-keyshortcuts": atalho ? dica.ariaKeyshortcuts : void 0,
         "data-variante": variante,
+        title: teclaOculta && atalho ? (typeof children === "string" ? children : resto["aria-label"] ?? "") + " (" + dica.text + ")" : resto.title,
         className: cx(BASE, VARIANTES[variante], naBarra && variante === "comandoPrimario" && "tw:order-first", className),
         children: [
           icone && /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(Icone, { nome: icone }),
           children,
-          atalho && /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(Tecla, { atalho, sobreAcento: variante === "primario" || variante === "comandoPrimario" })
+          atalho && !teclaOculta && /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(Tecla, { atalho, sobreAcento: variante === "primario" || variante === "comandoPrimario" })
         ]
       }
     );

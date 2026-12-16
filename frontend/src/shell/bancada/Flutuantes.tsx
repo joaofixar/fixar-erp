@@ -61,7 +61,6 @@ function ItemDoMenu({ entrada }: { entrada: Entrada }) {
       onSelect={(evento) => escolher(entrada, evento as unknown as MouseEvent)}
     >
       <span data-fx-rotulo="" className="tw:min-w-0 tw:flex-1 tw:truncate">{entrada.nome}</span>
-      {entrada.atalho ? <kbd data-fx-tecla="">{entrada.atalho}</kbd> : null}
       {abreFora(entrada) ? (
         <MenuItemIcon>
           <ExternalLink size={12} aria-hidden="true" className="tw:shrink-0 tw:opacity-60" />

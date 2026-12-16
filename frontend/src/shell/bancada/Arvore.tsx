@@ -29,7 +29,6 @@ function ItemDaArvore({ entrada, recuo = "tw:pl-[22px]" }: { entrada: Entrada; r
       >
         <CodigoDaEntrada codigo={entrada.codigo} />
         <span data-fx-rotulo="" className="tw:min-w-0 tw:flex-1 tw:truncate">{entrada.nome}</span>
-        {entrada.atalho ? <kbd data-fx-tecla="">{entrada.atalho}</kbd> : null}
         {abreFora(entrada) ? <ExternalLink size={11} aria-hidden="true" className="tw:shrink-0 tw:text-muted" /> : null}
       </Button>
       <Button

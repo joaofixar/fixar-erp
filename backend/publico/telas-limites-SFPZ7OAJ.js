@@ -2,21 +2,21 @@
    mudar a fonte e rodar npm run build em frontend. */
 import {
   JanelaDoComando
-} from "./telas-chunk-YJIOEDJ3.js";
-import "./telas-chunk-IMNBQXJ7.js";
-import "./telas-chunk-JWDSZPVI.js";
-import "./telas-chunk-KQWDJ3C6.js";
+} from "./telas-chunk-LCC6L5DJ.js";
+import "./telas-chunk-AVEQQQZU.js";
+import "./telas-chunk-DADDC5T5.js";
+import "./telas-chunk-6QXBBT26.js";
 import {
   Carregando,
   EtiquetaDeStatus,
   Grade,
   Vazio
-} from "./telas-chunk-TKK5HKOD.js";
+} from "./telas-chunk-FXIFGEZE.js";
 import "./telas-chunk-NBT6AEI6.js";
 import "./telas-chunk-HZ2HN2F5.js";
 import {
   Janela
-} from "./telas-chunk-TLGPF2UC.js";
+} from "./telas-chunk-UL6TBID5.js";
 import "./telas-chunk-XOLG7Q67.js";
 import {
   Aviso,
@@ -33,11 +33,11 @@ import {
   string,
   useQuery,
   useQueryClient
-} from "./telas-chunk-JQPH5OHX.js";
+} from "./telas-chunk-XCL4Y7CZ.js";
 import "./telas-chunk-7CXIVOQO.js";
 import "./telas-chunk-PTGA4RXY.js";
-import "./telas-chunk-I6QYNWBF.js";
-import "./telas-chunk-BXD244GH.js";
+import "./telas-chunk-6KNMIWXB.js";
+import "./telas-chunk-ANJ5UC2X.js";
 import {
   __toESM
 } from "./telas-chunk-4KS7FWJK.js";

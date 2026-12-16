@@ -3,8 +3,8 @@
 import {
   supportsHiddenUntilFound
 } from "./telas-chunk-HZ2HN2F5.js";
-import "./telas-chunk-I6QYNWBF.js";
-import "./telas-chunk-BXD244GH.js";
+import "./telas-chunk-6KNMIWXB.js";
+import "./telas-chunk-ANJ5UC2X.js";
 import "./telas-chunk-4KS7FWJK.js";
 
 // node_modules/@ui-sdk/core/dist/foundation/lists/findable-rows.js

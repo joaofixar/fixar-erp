@@ -155,7 +155,9 @@ test("os atalhos da tela ficam ao lado do rótulo e fazem o que o botão faz", a
     const tela = pagina.locator("[data-fx-tela-de-lista]");
     assert.equal(await tela.getByRole("button", { name: "Incluir" }).getAttribute("aria-keyshortcuts"), "Alt+I");
     assert.match(await tela.getByRole("button", { name: "Incluir" }).innerText(), /Alt\+I/);
-    assert.match(await tela.getByRole("button", { name: "Atualizar" }).innerText(), /Alt\+F5/);
+    // As ferramentas da lista (Atualizar) levam a tecla na dica, não no rótulo.
+    assert.equal(await tela.getByRole("button", { name: "Atualizar" }).getAttribute("aria-keyshortcuts"), "Alt+F5");
+    assert.match(await tela.getByRole("button", { name: "Atualizar" }).getAttribute("title"), /Alt\+F5/);
 
     // F3 leva ao filtro de qualquer lugar da tela.
     await linhas(pagina).first().locator("td").first().focus();
@@ -260,12 +262,12 @@ test("o atalho de CSV não trava o resto da lista", async () => {
   const { pagina, erros, fechar } = await abrir("/?tela=centros");
   try {
     await linhas(pagina).first().waitFor();
-    const csv = pagina.getByRole("button", { name: "CSV", exact: true });
-    const pdf = pagina.getByRole("button", { name: "PDF", exact: true });
-    await csv.focus();
+    // CSV e PDF moram no menu Exportar; a tecla roda com o menu fechado.
+    const exportar = pagina.getByRole("button", { name: "Exportar", exact: true });
+    await linhas(pagina).first().locator("td").first().focus();
     await pagina.keyboard.press("Alt+Shift+C");
     assert.equal(await pagina.getByRole("button", { name: "Filtrar", exact: true }).isEnabled(), true);
-    assert.equal(await pdf.isEnabled(), true);
+    assert.equal(await exportar.isEnabled(), true);
     assert.equal(await pagina.getByRole("alert").count(), 0);
     assert.deepEqual(erros, []);
   } finally {

@@ -8,7 +8,6 @@ import { useEffect, useLayoutEffect, useRef, type DragEvent } from "react";
 import { estado, mostrarAba, soltarAba } from "../estado";
 import { entradaDaRaiz } from "../menu";
 import { fecharTela } from "../telas";
-import { IconeDoGrupo } from "./comum";
 
 export function Abas() {
   const ref = useRef<HTMLDivElement>(null);
@@ -94,7 +93,11 @@ export function Abas() {
               estado.arrastando = null;
             }}
           >
-            {entrada ? <IconeDoGrupo chave={entrada.chave} tamanho={13} className={ativa ? "tw:shrink-0 tw:text-accent" : "tw:shrink-0"} /> : null}
+            {entrada?.codigo ? (
+              <code data-fx-codigo="" aria-hidden="true" className={"tw:shrink-0 tw:font-mono tw:text-cromado-rotulo " + (ativa ? "tw:font-semibold tw:text-accent" : "tw:text-muted")}>
+                {entrada.codigo}
+              </code>
+            ) : null}
             <span className={"tw:min-w-0 tw:flex-1 tw:truncate tw:text-left" + (ativa ? " tw:font-medium" : "")}>{aba.titulo}</span>
             <Button
               data-fx-fechar={aba.raiz}

@@ -19,6 +19,7 @@ import {
   animateOutTogether,
   attrs,
   authorOwned,
+  awake,
   checkControlled,
   checkEvent,
   checkPrevented,
@@ -31,11 +32,13 @@ import {
   enlist,
   expectControlled,
   exposeShortcuts,
+  firstAsleep,
   forgetControlled,
   handlers,
   heardControlled,
   held,
   heldState,
+  isAsleep,
   isMeasuring,
   liveAttrs,
   madeLabel,
@@ -63,7 +66,7 @@ import {
   warnMissing,
   writeOpen,
   yieldToAuthor
-} from "./telas-chunk-I6QYNWBF.js";
+} from "./telas-chunk-6KNMIWXB.js";
 import {
   afterPaint,
   ahead,
@@ -72,9 +75,10 @@ import {
   isComposing,
   on,
   registerUninherited,
+  selectEvent,
   setStyle,
   writeStyle
-} from "./telas-chunk-BXD244GH.js";
+} from "./telas-chunk-ANJ5UC2X.js";
 import {
   __commonJS,
   __privateAdd,
@@ -6475,6 +6479,13 @@ function openAttrs(open) {
     "data-closed": open ? void 0 : ""
   };
 }
+function checkedAttrs(checked2) {
+  return {
+    "data-checked": checked2 === true ? "" : void 0,
+    "data-unchecked": checked2 === false ? "" : void 0,
+    "data-indeterminate": checked2 === "indeterminate" ? "" : void 0
+  };
+}
 var unsafeIdPart = /[\s%]/;
 function idPart(value) {
   return unsafeIdPart.test(value) ? value.replace(/[\s%]/g, encodeURIComponent) : value;
@@ -10083,7 +10094,7 @@ function createPopup(primitiveContext, config2) {
   const triggerSlot = config2.trigger ?? "trigger";
   const change = createChange(context);
   const contentProps = (key) => key !== void 0 && context.props(contentSlot, key) || elements(context, contentSlot)[0]?.props || context.props(contentSlot) || {};
-  const triggerElement = () => {
+  const triggerElement2 = () => {
     if (rules?.trigger) {
       return rules.trigger();
     }
@@ -10095,7 +10106,7 @@ function createPopup(primitiveContext, config2) {
   const openedFrom = () => {
     const key = store.get().trigger;
     if (rules?.trigger || key === null || key === goneAtOpen) {
-      return triggerElement();
+      return triggerElement2();
     }
     const only = onlyTrigger ?? elements(context, triggerSlot).length <= 1;
     return element(triggerSlot, key) ?? (only ? element(triggerSlot) : void 0);
@@ -10138,7 +10149,7 @@ function createPopup(primitiveContext, config2) {
     get control() {
       return control;
     },
-    triggerElement,
+    triggerElement: triggerElement2,
     triggerSlot,
     nextTrigger,
     // Before any binds, like on a server, the first rendered.
@@ -10189,9 +10200,9 @@ function createPopup(primitiveContext, config2) {
     position: preset.placement?.position,
     owner: { component: context.label, id: context.id },
     store,
-    trigger: triggerElement,
+    trigger: triggerElement2,
     returnTrigger: openedFrom,
-    contains: (target, event) => rules?.contains ? rules.contains(target, event) : !!triggerElement()?.contains(target) || !!press2?.contains(target, event),
+    contains: (target, event) => rules?.contains ? rules.contains(target, event) : !!triggerElement2()?.contains(target) || !!press2?.contains(target, event),
     close: dismiss,
     modal: () => rules?.modal?.() ?? modalTriple(store.get().modal),
     parent: () => rules?.parent?.(),
@@ -10283,7 +10294,7 @@ function createPopup(primitiveContext, config2) {
   const controller = {
     ...control.api,
     getPayload: () => store.get().payload,
-    focus: () => triggerElement()?.focus()
+    focus: () => triggerElement2()?.focus()
   };
   return {
     ...controller,
@@ -10531,18 +10542,18 @@ function watchMoves(wake, popup) {
 
 // node_modules/@ui-sdk/core/dist/foundation/platform/position.js
 function renderedRect(el) {
-  let rendered = el;
+  let rendered2 = el;
   if (!el.getClientRects().length) {
     if (getComputedStyle(el).display !== "contents") {
       return void 0;
     }
-    rendered = el.ownerDocument.createRange();
-    rendered.selectNodeContents(el);
-    if (!rendered.getClientRects().length) {
+    rendered2 = el.ownerDocument.createRange();
+    rendered2.selectNodeContents(el);
+    if (!rendered2.getClientRects().length) {
       return void 0;
     }
   }
-  const { x, y, width, height } = rendered.getBoundingClientRect();
+  const { x, y, width, height } = rendered2.getBoundingClientRect();
   return { x, y, width, height };
 }
 function anchorRect(anchor) {
@@ -11358,9 +11369,9 @@ function createRovingFocus(context, options) {
         }
         leave();
         if (had && !pending && store.get()[key] === part.key) {
-          const wait = pending = { key: part.key, from: el, left: true };
+          const wait2 = pending = { key: part.key, from: el, left: true };
           setTimeout(() => {
-            if (pending !== wait) {
+            if (pending !== wait2) {
               return;
             }
             pending = null;
@@ -11834,14 +11845,14 @@ function focusOpening(core) {
           });
         }
       };
-      const wait = preset.focusDelay ?? options().delay ?? preset.delay ?? 0;
+      const wait2 = preset.focusDelay ?? options().delay ?? preset.delay ?? 0;
       clear();
       if (store.get().open) {
         open();
         return;
       }
-      if (wait > 0) {
-        timer = setTimeout(open, wait);
+      if (wait2 > 0) {
+        timer = setTimeout(open, wait2);
       } else {
         open();
       }
@@ -12007,7 +12018,7 @@ function createPopupPayload(store, change) {
 
 // node_modules/@ui-sdk/core/dist/foundation/popups/presentation.js
 var loading;
-var load = () => loading ?? (loading = import("./telas-sheet-presentation-P3IHY73L.js"));
+var load = () => loading ?? (loading = import("./telas-sheet-presentation-WFA33OLN.js"));
 var matches = (query) => isBrowser && typeof matchMedia === "function" && matchMedia(query).matches;
 function matchesSheet() {
   return matches("(max-width: 640px) and (pointer: coarse)");
@@ -12068,6 +12079,7 @@ function createPresentation(store, layer, setting, fallback, dismissal) {
     }
   };
 }
+var sheetModal = (presentation, setting, fallback) => setting ?? (presentation === "sheet" ? true : fallback);
 var sheetSnapPoints = [0.5, 1];
 function bindSheetInput(el, link) {
   const { store } = link;
@@ -12133,6 +12145,14 @@ var alertDialogPreset = {
   press: pressOpening,
   triggerName,
   resetStyles: styleReset
+};
+var menuPreset = {
+  payload: createPopupPayload,
+  behavior: "menu",
+  role: "menu",
+  dismissal: createDismissal,
+  placement,
+  presentation: sheetPresentation
 };
 var selectPreset = {
   behavior: "select",
@@ -13211,14 +13231,14 @@ function endComposition(context, store, key, value, event) {
 // node_modules/@ui-sdk/core/dist/components/combobox/combobox-api.js
 var CREATE = "\0create";
 var controlSlots = ["input", "chips", "trigger", "clear", "label"];
-function initialQuery(options, value, rendered) {
+function initialQuery(options, value, rendered2) {
   const first = listOf(value)[0];
   if (first === void 0 || options.multiple) {
     return "";
   }
   const toKey = (item) => itemKey(item, options.itemToValue);
   const key = toKey(first);
-  return options.itemToLabel?.(first) ?? (options.items && flattenData(options.items, toKey).find((entry) => entry.key === key)?.label) ?? rendered?.(key) ?? (typeof first === "string" ? first : key);
+  return options.itemToLabel?.(first) ?? (options.items && flattenData(options.items, toKey).find((entry) => entry.key === key)?.label) ?? rendered2?.(key) ?? (typeof first === "string" ? first : key);
 }
 function initialComboboxState(options) {
   const empty = () => options.multiple ? [] : null;
@@ -14986,12 +15006,12 @@ function createShortcuts() {
      * Returns a function that unregisters it.
      */
     register(keys, handler, options = {}) {
-      const taken = dev && typeof keys === "string" && !options.when ? normalize2(keys).find(
+      const taken2 = dev && typeof keys === "string" && !options.when ? normalize2(keys).find(
         (key) => entries.some(
           (entry2) => typeof entry2.keys === "string" && normalize2(entry2.keys).includes(key) && entry2.options.scope === options.scope && entry2.options.layer === options.layer && !entry2.options.when
         )
       ) : void 0;
-      if (taken) {
+      if (taken2) {
         warn(
           `The shortcut "${keys}" is registered twice in the same scope. The newest one wins.`
         );
@@ -15119,6 +15139,1638 @@ function shortcutSlot(slot, inherited) {
       };
     }
   });
+}
+
+// node_modules/@ui-sdk/core/dist/foundation/popups/safe-area.js
+function createSafeArea({ restTimeout = 300 } = {}) {
+  let apex;
+  let popup;
+  let axis = "x";
+  let last;
+  let restTimer;
+  let expired = false;
+  return {
+    // Call when the pointer leaves the trigger. `along` is the axis the popup
+    // sits on from its trigger: "x" beside it, "y" above or below.
+    start(point, target, along = "x") {
+      apex = point;
+      last = point;
+      popup = target;
+      axis = along;
+      expired = false;
+    },
+    stop() {
+      apex = popup = last = void 0;
+      clearTimeout(restTimer);
+    },
+    active: () => !!apex && !expired,
+    // True when the move should be ignored.
+    // `onRest` runs if the pointer stops inside the area.
+    contains(point, onRest) {
+      if (!apex || !popup || expired) {
+        return false;
+      }
+      const rect = popup.getBoundingClientRect();
+      const near = axis === "x" ? rect.left >= apex.x ? rect.left : rect.right : rect.top >= apex.y ? rect.top : rect.bottom;
+      const inside = axis === "x" ? inTriangle(
+        point,
+        apex,
+        { x: near, y: rect.top - 8 },
+        { x: near, y: rect.bottom + 8 }
+      ) : inTriangle(
+        point,
+        apex,
+        { x: rect.left - 8, y: near },
+        { x: rect.right + 8, y: near }
+      );
+      const progressing = !last || Math.abs(near - point[axis]) <= Math.abs(near - last[axis]) + 1;
+      last = point;
+      clearTimeout(restTimer);
+      if (!inside || !progressing) {
+        return false;
+      }
+      restTimer = setTimeout(() => {
+        expired = true;
+        onRest();
+      }, restTimeout);
+      return true;
+    }
+  };
+}
+function inTriangle(p, a, b, c) {
+  const sign = (p1, p2, p3) => (p1.x - p3.x) * (p2.y - p3.y) - (p2.x - p3.x) * (p1.y - p3.y);
+  const d1 = sign(p, a, b);
+  const d2 = sign(p, b, c);
+  const d3 = sign(p, c, a);
+  const negative = d1 < 0 || d2 < 0 || d3 < 0;
+  const positive = d1 > 0 || d2 > 0 || d3 > 0;
+  return !(negative && positive);
+}
+
+// node_modules/@ui-sdk/core/dist/components/menu/menu-api.js
+var itemSelector = '[role="menuitem"],[role="menuitemcheckbox"],[role="menuitemradio"]';
+function eachShortcut2(items, run) {
+  for (const item of items) {
+    if (typeof item === "string") {
+      continue;
+    }
+    if ((item.type ?? "item") === "item" && "shortcut" in item && item.shortcut && !item.disabled) {
+      run(item.value, item.shortcut);
+    }
+    if (item.type === "group" || item.type === "submenu" && !item.disabled) {
+      eachShortcut2(item.items, run);
+    }
+  }
+}
+function wait(store, key, pending, done) {
+  store.set({ pending: [...store.get().pending, key] });
+  const settled = () => store.get().pending.filter((other) => other !== key);
+  pending.then(
+    () => {
+      store.set({ pending: settled() });
+      done();
+    },
+    (reason) => store.set({ pending: settled(), error: { key, reason } })
+  );
+}
+function bindItemShortcuts(store, layer, run) {
+  let bound;
+  let offs;
+  const sync = () => {
+    const { shortcutItems } = store.get();
+    if (shortcutItems === bound) {
+      return;
+    }
+    bound = shortcutItems;
+    if (offs) {
+      offs.forEach((off) => off());
+      offs = void 0;
+    }
+    if (!shortcutItems) {
+      return;
+    }
+    const runShortcut = (value) => {
+      const key = `shortcut:${value}`;
+      if (store.get().pending.includes(key)) {
+        return;
+      }
+      if (store.get().error?.key === key) {
+        store.set({ error: null });
+      }
+      const result = run(value);
+      if (isPromise(result)) {
+        wait(store, key, result, () => {
+        });
+      }
+    };
+    const registered = [];
+    eachShortcut2(
+      shortcutItems,
+      (value, shortcut) => registered.push(
+        shortcuts.register(shortcut, () => runShortcut(value), { layer })
+      )
+    );
+    if (registered.length) {
+      offs = registered;
+    }
+  };
+  sync();
+  const unsubscribe = store.subscribe(sync);
+  return () => {
+    unsubscribe();
+    offs?.forEach((off) => off());
+  };
+}
+function menuApiBody(context) {
+  const { id, store, options, element, props } = context;
+  deriveOpen(
+    context,
+    ["highlighted"],
+    (open) => open ? void 0 : { highlighted: null }
+  );
+  const parent = options().parent;
+  const entries = createOrder();
+  const byElement = /* @__PURE__ */ new WeakMap();
+  const children = /* @__PURE__ */ new Set();
+  const typeahead = createTypeahead();
+  const safeArea = createSafeArea();
+  let pendingFocus = "none";
+  announcePending(
+    { ...context, options: () => root().options() },
+    () => store.get().pending.length > 0
+  );
+  let hoverTimer;
+  let session = 0;
+  let pointerX = NaN;
+  let pointerY = NaN;
+  const menubarOf = parent ? void 0 : options().menubar;
+  const bar = () => menubarOf?.();
+  function activeTrigger() {
+    const key = store.get().trigger;
+    if (key === null) {
+      return {
+        el: element("trigger") ?? element("context-trigger"),
+        context: false
+      };
+    }
+    const button2 = element("trigger", key);
+    if (button2) {
+      return { el: button2, context: false };
+    }
+    return { el: element("context-trigger", key), context: true };
+  }
+  const triggerElement2 = () => activeTrigger().el;
+  const pressesTrigger = (target) => elements(context, "trigger").some(
+    ({ el, props: props2 }) => el.contains(target) && !triggerDisabled(store.get(), props2)
+  );
+  const kit = createPopup(
+    context,
+    {
+      preset: menuPreset,
+      // The root closes the whole tree when the window loses focus.
+      behavior: { blur: parent ? "never" : "always" },
+      rules: () => ({
+        trigger: triggerElement2,
+        dismiss(reason, { event, focus, returnValue }) {
+          if (reason === "focus-out") {
+            root().focusTrigger();
+            return root().hide({ reason, event, focus: false });
+          }
+          hide4({
+            reason,
+            event,
+            focus: reason === "outside-press" ? false : focus === true,
+            returnValue
+          });
+        },
+        // A context area counts as inside only for the secondary button, which
+        // moves the open menu instead of closing it.
+        contains(target, event) {
+          if ([...children].some((child) => child.treeContains(target))) {
+            return true;
+          }
+          if (bar()?.internal.onTrigger(target)) {
+            return true;
+          }
+          if (event && pressesTrigger(target)) {
+            return true;
+          }
+          const { el, context: context2 } = activeTrigger();
+          if (!el?.contains(target)) {
+            return false;
+          }
+          return !context2 || event?.button === 2;
+        },
+        // Submenus share their root's modality, and only the root hides the page.
+        modal: () => ({
+          ...modalTriple(root().modalSetting()),
+          ...parent && { inertAndLock: false }
+        }),
+        // A modal menu in a menubar leaves the menubar usable, so another menu can take over.
+        persistent: () => {
+          const barElement = bar()?.internal.element();
+          return barElement && root().modalSetting() === true ? [barElement] : [];
+        },
+        parent: parent && (() => parent.internal.layer()),
+        // Submenus present like their root. A context menu and a menubar's menus stay popovers.
+        presentation: () => parent ? parent.presentation() : bar() || activeTrigger().context ? "popover" : options().presentation,
+        onOpenChange(open) {
+          parent?.internal.childOpenChanged(id, open);
+          bar()?.internal.openChanged(id, open);
+          if (open) {
+            return;
+          }
+          session++;
+          clearTimeout(hoverTimer);
+          safeArea.stop();
+          typeahead.reset();
+          children.forEach(
+            (child) => child.hide({ reason: "parent-close", focus: false })
+          );
+          store.set({ highlighted: null });
+        },
+        // A submenu closes one level and focuses the item that opened it.
+        onEscape: parent ? (event) => {
+          hide4({ reason: "escape-key", event, focus: false });
+          focusTriggerItem();
+        } : void 0,
+        // A sibling, or another menu of the menubar, that refuses to close stays the open one.
+        open(request, open) {
+          const { event } = request;
+          const siblings = parent ? [...parent.internal.children] : [];
+          if (!siblings.every(
+            (sibling) => sibling === api || closes(sibling, "submenu-switch")
+          )) {
+            return;
+          }
+          if (bar()?.internal.opening(id, event) === false) {
+            return;
+          }
+          pendingFocus = request.focus ?? "first";
+          openedByHover = request.reason === "trigger-hover";
+          open(request.by ?? openerOf(event));
+        },
+        // Another trigger takes the menu over where it's pressed, so an open
+        // again only moves focus.
+        reopen(request) {
+          pendingFocus = request.focus ?? "first";
+          runPendingFocus()?.focus({ preventScroll: true });
+        },
+        // Submenus close first, so one that refuses keeps its parent open. One
+        // closing with its parent moves focus to its trigger item: a portalled
+        // submenu isn't inside the parent, which then wouldn't return focus.
+        close({ reason, event }, close) {
+          const child = openChild();
+          if (child && !withSource(
+            changeSource(reason, event),
+            () => closes(child, "parent-close")
+          )) {
+            return;
+          }
+          const el = popup.element();
+          const active2 = el && activeElement(el.ownerDocument);
+          const held3 = reason === "parent-close" && !!active2 && composedContains(el, active2);
+          if (close() && held3) {
+            focusTriggerItem();
+          }
+        }
+      })
+    }
+  );
+  const popup = kit.internal.popup;
+  const presentation = kit.internal.presentation;
+  const control = kit.internal.control;
+  const { show, hide: hide4 } = control;
+  function root() {
+    return parent ? parent.root() : api;
+  }
+  function entryFor(key) {
+    const entry = key === null ? void 0 : entries.get(key);
+    return entry?.el.isConnected ? entry : void 0;
+  }
+  const entryOf2 = (el) => byElement.get(el);
+  function highlight(key, { focus = true, scroll = false } = {}) {
+    const found2 = entryFor(key);
+    const child = openChild();
+    if (child && found2?.el !== child.triggerElement() && key !== null && !closes(child, "submenu-switch")) {
+      return;
+    }
+    store.set({ highlighted: key });
+    if (!focus) {
+      return;
+    }
+    if (found2) {
+      found2.el.focus({ preventScroll: true });
+      if (scroll) {
+        found2.el.scrollIntoView({ block: "nearest" });
+      }
+    } else {
+      popup.element()?.focus({ preventScroll: true });
+    }
+  }
+  function openChild() {
+    return [...children].find((child) => child.isOpen());
+  }
+  function closes(menu, reason, event) {
+    return !menu.isOpen() || menu.hide({ reason, event, focus: false });
+  }
+  function focusTrigger() {
+    triggerElement2()?.focus({ preventScroll: true });
+  }
+  let lastHighlighted;
+  store.subscribe(() => {
+    const next = entryFor(store.get().highlighted)?.el;
+    if (next === lastHighlighted) {
+      return;
+    }
+    lastHighlighted?.removeAttribute("data-highlighted");
+    next?.setAttribute("data-highlighted", "");
+    lastHighlighted = next;
+  });
+  function focusTriggerItem() {
+    const trigger = element("trigger");
+    const key = trigger && parent?.internal.entryOf(trigger)?.key;
+    if (key !== void 0 && parent) {
+      parent.internal.highlight(key);
+    }
+  }
+  function checkboxValue(itemProps) {
+    return itemProps.checked ?? store.get().values[itemProps.value] ?? itemProps.defaultChecked ?? false;
+  }
+  const places = /* @__PURE__ */ new Map();
+  store.subscribe(() => {
+    const content = props("content");
+    if (places.size && !store.get().mounted && !content?.keepMounted) {
+      places.clear();
+    }
+  });
+  function placeKey(group, groupProps) {
+    if (!groupProps?.unnamed || !store.get().mounted) {
+      return;
+    }
+    let place2 = places.get(group);
+    if (place2 === void 0) {
+      place2 = places.size;
+      places.set(group, place2);
+    }
+    return `radio@${place2}`;
+  }
+  function forgetOtherPlace(group) {
+    const place2 = placeKey(
+      group,
+      props("radio-group", group)
+    );
+    const { values } = store.get();
+    const kept = place2 && values[place2];
+    if (place2 && kept !== void 0 && values[`radio:${group}`] === void 0 && !entries.get(`${group}:${kept}`)) {
+      const { [place2]: _, ...rest } = values;
+      store.set({ values: rest });
+    }
+  }
+  function radioValue(group) {
+    const groupProps = props("radio-group", group);
+    const place2 = placeKey(group, groupProps);
+    if (groupProps?.value !== void 0) {
+      return groupProps.value;
+    }
+    const { values } = store.get();
+    const own2 = values[`radio:${group}`] ?? (place2 && values[place2]);
+    return own2 ?? groupProps?.defaultValue ?? null;
+  }
+  function setCheckbox(itemProps, event, reason = "item-press") {
+    const next = !checkboxValue(itemProps);
+    const details = createDetails(
+      { reason, event },
+      changeSource(reason, event)
+    );
+    itemProps.onCheckedChange?.(next, details);
+    if (details.canceled) {
+      return false;
+    }
+    const shared2 = createDetails(
+      { reason, event, value: itemProps.value },
+      changeSource(reason, event)
+    );
+    root().options().onCheckedChange?.(next, shared2);
+    if (shared2.canceled) {
+      return false;
+    }
+    if (itemProps.checked === void 0) {
+      store.set({ values: { ...store.get().values, [itemProps.value]: next } });
+    }
+    return true;
+  }
+  function setRadio(group, value, event, reason = "item-press") {
+    const groupProps = props("radio-group", group);
+    if (radioValue(group) === value) {
+      return false;
+    }
+    const details = createDetails(
+      { reason, event },
+      changeSource(reason, event)
+    );
+    groupProps?.onValueChange?.(value, details);
+    if (details.canceled) {
+      return false;
+    }
+    const shared2 = createDetails(
+      { reason, event, group },
+      changeSource(reason, event)
+    );
+    root().options().onValueChange?.(value, shared2);
+    if (shared2.canceled) {
+      return false;
+    }
+    if (groupProps?.value === void 0) {
+      const place2 = placeKey(group, groupProps);
+      store.set({
+        values: {
+          ...store.get().values,
+          [`radio:${group}`]: value,
+          ...place2 && { [place2]: value }
+        }
+      });
+    }
+    return true;
+  }
+  const api = {
+    ...control.api,
+    id,
+    options,
+    getPayload: () => store.get().payload,
+    focus: () => focusTrigger(),
+    show,
+    hide: hide4,
+    parentMenu: () => parent,
+    popupElement: () => popup.element(),
+    itemProps: (slot, key) => props(slot, key),
+    triggerElement: triggerElement2,
+    focusTriggerItem,
+    checkboxValue,
+    radioValue,
+    forgetOtherPlace,
+    setCheckbox,
+    setRadio,
+    root,
+    treeContains,
+    isMounted: () => store.get().mounted,
+    // A sheet is modal unless the app says otherwise.
+    modalSetting: () => sheetModal(
+      store.get().presentation,
+      options().modal ?? bar()?.internal.modal(),
+      "pointer"
+    ),
+    menubar: bar,
+    presentation: () => store.get().presentation,
+    anchor: (el, setting) => control.anchor() ?? (el ? contentAnchor(el, setting, triggerElement2) : triggerElement2()),
+    // Runs a plain item and closes the whole tree. Focus returns to the root
+    // trigger, unless the item opened something that took it, like a dialog.
+    action(value, event) {
+      const top = root();
+      if (value !== void 0) {
+        top.runAction(value, event);
+      }
+      top.hide({ reason: "item-press", event, focus: "unless-moved" });
+    },
+    runAction: (value, event) => options().onAction?.(value, { event }),
+    wait(key, pending, done) {
+      const started = session;
+      wait(store, key, pending, () => started === session && done());
+    },
+    isPending: (key) => store.get().pending.includes(key),
+    clearError(key) {
+      if (store.get().error?.key === key) {
+        store.set({ error: null });
+      }
+    },
+    focusTrigger,
+    // Internal. Used by submenus and slots.
+    internal: {
+      findEntry,
+      entryOf: entryOf2,
+      children,
+      safeArea,
+      subscribe: store.subscribe,
+      register(el, item) {
+        const entry = { ...item, el };
+        const remove = entries.add(entry);
+        byElement.set(el, entry);
+        return () => {
+          remove();
+          if (byElement.get(el) === entry) {
+            byElement.delete(el);
+          }
+        };
+      },
+      highlight,
+      childOpenChanged(childId, open) {
+        if (open) {
+          clearTimeout(hoverTimer);
+          store.set({ openChild: childId });
+        } else if (store.get().openChild === childId) {
+          store.set({ openChild: null });
+        }
+      },
+      hoverItem(el, event) {
+        if (event.pointerType === "touch") {
+          return;
+        }
+        const moved = pointerX !== event.clientX || pointerY !== event.clientY;
+        pointerX = event.clientX;
+        pointerY = event.clientY;
+        if (!moved && store.get().highlighted !== null) {
+          return;
+        }
+        hover(el, event);
+      },
+      cancelHoverOpen: () => clearTimeout(hoverTimer),
+      trackPointer(event) {
+        if (event.pointerType === "touch") {
+          return;
+        }
+        pointerX = event.clientX;
+        pointerY = event.clientY;
+      },
+      popup,
+      presentation,
+      firstTrigger: kit.internal.firstTrigger,
+      layer: () => popup.layer(),
+      barArrow,
+      barKeydown,
+      runPendingFocus,
+      onKeyDown,
+      pointerPress,
+      takeOver: control.takeOver,
+      contextOpen,
+      consumePressClick() {
+        const pressed = pressClick;
+        pressClick = false;
+        return pressed;
+      }
+    }
+  };
+  function hover(el, event) {
+    const entry = entryOf2(el);
+    if (!entry) {
+      return;
+    }
+    const child = openChild();
+    if (child && child.triggerElement() !== el) {
+      if (safeArea.contains(
+        { x: event.clientX, y: event.clientY },
+        () => hover(el, event)
+      )) {
+        return;
+      }
+      safeArea.stop();
+      if (!closes(child, "submenu-switch", event)) {
+        return;
+      }
+    }
+    if (store.get().highlighted !== entry.key || document.activeElement !== el) {
+      highlight(entry.key);
+    }
+    clearTimeout(hoverTimer);
+    if (entry.openSubmenu && !entry.disabled() && store.get().presentation !== "sheet") {
+      hoverTimer = setTimeout(
+        () => !entry.disabled() && entry.openSubmenu("none", "trigger-hover", event),
+        options().delay ?? 100
+      );
+    }
+  }
+  let pressClick = false;
+  let openedByHover = false;
+  function barArrow(by, event) {
+    const result = bar()?.internal.menuArrow(id, by, event);
+    if (result === "close") {
+      hide4({ reason: "escape-key", event });
+    }
+    return !!result;
+  }
+  function barKeydown(event, el, key, props2) {
+    const focus = bar().internal.triggerKeydown(
+      event,
+      id,
+      el,
+      triggerDisabled(store.get(), props2)
+    );
+    if (focus) {
+      show({ focus, event, trigger: key, payload: props2.payload });
+    }
+  }
+  function pointerPress(trigger, event, key, payload) {
+    pressClick = true;
+    const { open, trigger: active2 } = store.get();
+    const opening = !open || active2 !== null && active2 !== key;
+    if (!open) {
+      show({ focus: "popup", event, trigger: key, payload });
+    } else if (opening) {
+      control.takeOver({
+        trigger: key,
+        payload,
+        reason: "trigger-press",
+        event
+      });
+    } else if (!openedByHover) {
+      hide4({ reason: "trigger-press", event });
+    } else {
+      requestAnimationFrame(() => {
+        const active22 = activeElement(trigger.ownerDocument);
+        if (store.get().open && active22 && composedContains(trigger, active22)) {
+          highlight(store.get().highlighted);
+        }
+      });
+    }
+    openedByHover = false;
+    const start = { x: event.clientX, y: event.clientY };
+    const off = on(window, "pointerup", (up) => {
+      off();
+      const target = up.composedPath()[0];
+      if (!composedContains(trigger, target)) {
+        pressClick = false;
+      }
+      if (!opening) {
+        return;
+      }
+      const held3 = up.timeStamp - event.timeStamp >= 200;
+      const moved = Math.hypot(up.clientX - start.x, up.clientY - start.y) > 4;
+      if (!held3 || !moved && composedContains(trigger, target)) {
+        return;
+      }
+      const item = composedClosest(target, itemSelector);
+      const entry = item && findEntry(item);
+      if (entry && !entry.entry.disabled() && !entry.entry.openSubmenu) {
+        entry.entry.activate(up);
+      } else if (!item && !composedContains(trigger, target) && !root().treeContains(target)) {
+        hide4({ reason: "trigger-release", event: up, focus: false });
+      }
+    });
+  }
+  function contextOpen(at, {
+    event,
+    by,
+    key,
+    payload
+  }) {
+    if (store.get().open) {
+      control.takeOver({
+        trigger: key,
+        payload,
+        anchor: at,
+        reason: "trigger-press",
+        event
+      });
+      if (by === "keyboard") {
+        show({ focus: "first", event });
+      }
+      return;
+    }
+    show({
+      focus: by === "keyboard" ? "first" : "popup",
+      event,
+      by,
+      anchor: at,
+      trigger: key,
+      payload
+    });
+  }
+  function findEntry(el) {
+    const entry = entryOf2(el);
+    if (entry) {
+      return { entry };
+    }
+    for (const child of children) {
+      const found2 = child.internal.findEntry(el);
+      if (found2) {
+        return found2;
+      }
+    }
+  }
+  function treeContains(target) {
+    const el = popup.element() ?? element("content");
+    if (el && composedContains(el, target)) {
+      return true;
+    }
+    return [...children].some((child) => child.treeContains(target));
+  }
+  function shownEntries() {
+    const list = entries.list();
+    const el = popup.element();
+    return el && rendered(el) ? list.filter((entry) => rendered(entry.el)) : list;
+  }
+  function runPendingFocus() {
+    const focus = pendingFocus;
+    pendingFocus = "none";
+    const list = shownEntries();
+    if (focus === "first" && list.length) {
+      highlight(list[0].key, { scroll: true });
+    } else if (focus === "last" && list.length) {
+      highlight(list.at(-1).key, { scroll: true });
+    } else if (focus === "popup") {
+      return popup.element();
+    }
+  }
+  function onKeyDown(event) {
+    const target = event.target;
+    if (target.closest('[role="menu"]') !== popup.element()) {
+      return;
+    }
+    const list = shownEntries();
+    const focused = entryOf2(document.activeElement);
+    const currentKey = focused?.key ?? store.get().highlighted;
+    const index = list.findIndex((entry) => entry.key === currentKey);
+    const current = list[index];
+    const loop = options().loop ?? true;
+    const move = (next) => {
+      event.preventDefault();
+      if (!list.length) {
+        return;
+      }
+      const clamped = loop ? (next + list.length) % list.length : Math.max(0, Math.min(list.length - 1, next));
+      highlight(list[clamped].key, { scroll: true });
+    };
+    const rtl = isRTL(popup.element());
+    const key = rtl && event.key === "ArrowRight" ? "ArrowLeft" : rtl && event.key === "ArrowLeft" ? "ArrowRight" : event.key;
+    switch (key) {
+      case "ArrowDown":
+        return move(index === -1 ? 0 : index + 1);
+      case "ArrowUp":
+        return move(index === -1 ? list.length - 1 : index - 1);
+      case "Home":
+      case "PageUp":
+        return move(0);
+      case "End":
+      case "PageDown":
+        return move(list.length - 1);
+      case "ArrowRight":
+        if (current?.openSubmenu && !current.disabled()) {
+          event.preventDefault();
+          current.openSubmenu("first", "trigger-press", event);
+        } else if (root().internal.barArrow(1, event)) {
+          event.preventDefault();
+        }
+        return;
+      case "ArrowLeft":
+        if (parent) {
+          event.preventDefault();
+          hide4({ reason: "escape-key", event, focus: false });
+          focusTriggerItem();
+        } else if (barArrow(-1, event)) {
+          event.preventDefault();
+        }
+        return;
+      case "Escape": {
+        event.preventDefault();
+        const child = openChild();
+        if (child) {
+          child.hide({ reason: "escape-key", event, focus: false });
+          return;
+        }
+        if (parent) {
+          hide4({ reason: "escape-key", event, focus: false });
+          focusTriggerItem();
+        } else {
+          hide4({ reason: "escape-key", event });
+        }
+        return;
+      }
+      case "Tab":
+        return popup.keydown(event);
+      case "Enter":
+      case " ": {
+        if (event.key === " " && typeahead.active()) {
+          const found2 = typeahead(
+            " ",
+            list.map((entry) => entry.label()),
+            index
+          );
+          if (found2 !== -1) {
+            event.preventDefault();
+            highlight(list[found2].key, { scroll: true });
+            return;
+          }
+          typeahead.reset();
+        }
+        if (!current || current.disabled() || current.openSubmenu || current.el.matches("a[href]")) {
+          event.preventDefault();
+          if (!current || current.disabled()) {
+            return;
+          }
+          const el = current.el;
+          if (current.openSubmenu) {
+            current.openSubmenu("first", "trigger-press", event);
+          } else {
+            withSource(sourceOf(event), () => el.click());
+          }
+          return;
+        }
+        current.activate(event);
+        event.preventDefault();
+        return;
+      }
+    }
+    if (event.key.length === 1 && !event.ctrlKey && !event.metaKey && !event.altKey) {
+      const found2 = typeahead(
+        event.key,
+        list.map((entry) => entry.label()),
+        index
+      );
+      if (found2 !== -1) {
+        event.preventDefault();
+        highlight(list[found2].key, { scroll: true });
+      }
+    }
+  }
+  return api;
+}
+var rendered = (el) => !el.closest("[inert]") && (el.checkVisibility?.({ visibilityProperty: true }) ?? !el.closest("[hidden]"));
+var menuApi = menuApiBody;
+var triggerDisabled = (state, props) => !!props.disabled || state.barDisabled;
+
+// node_modules/@ui-sdk/core/dist/components/menu/menu-parts.js
+var menuGroupLabelledBy = (state, id, group) => state.groupLabels.includes(group) ? `${id}-label-${idPart(group)}` : void 0;
+var inMenubar = (state, part) => state.barred ? part.api.menubar() : void 0;
+var firstTrigger = (state, part) => state.trigger === null ? firstAsleep(part, "trigger") ?? part.api.internal.firstTrigger() : void 0;
+var namedByTrigger = (state, nested) => !state.named && (nested || (state.trigger === null ? state.triggers.length > 0 : state.triggers.includes(state.trigger)));
+var triggerElement = (state, key) => state.triggerElements[key] ?? "button";
+var unreadByItems2 = {
+  open: [],
+  mounted: [],
+  presentation: [],
+  openChild: [],
+  trigger: [],
+  payload: [],
+  barStop: [],
+  barDisabled: [],
+  groupLabels: [],
+  triggers: [],
+  triggerElements: [],
+  shortcutItems: [],
+  named: []
+};
+var menuKeys = Object.keys({
+  nested: 0,
+  barred: 0,
+  open: 0,
+  mounted: 0,
+  highlighted: 0,
+  values: 0,
+  presentation: 0,
+  openChild: 0,
+  apple: 0,
+  trigger: 0,
+  payload: 0,
+  barStop: 0,
+  barDisabled: 0,
+  groupLabels: 0,
+  triggers: 0,
+  triggerElements: 0,
+  shortcutItems: 0,
+  pending: 0,
+  error: 0,
+  named: 0
+});
+var unreadBesides = (...read) => Object.fromEntries(
+  menuKeys.filter((key) => !read.includes(key)).map((key) => [key, []])
+);
+var menuSlots = (slot) => ({
+  trigger: slot({
+    props: {
+      id: "id",
+      disabled: "boolean",
+      focusableWhenDisabled: "boolean",
+      payload: "value",
+      shortcut: "string"
+    },
+    selects: selects({
+      values: [],
+      presentation: [],
+      openChild: [],
+      payload: [],
+      groupLabels: [],
+      triggers: [],
+      shortcutItems: [],
+      apple: ({ props }) => props.shortcut ? [true, false] : [],
+      triggerElements: ({ key }) => [key]
+    }),
+    // A submenu's trigger is an item of its parent menu, and a menubar's an item
+    // of the menubar. Any other is a button, whatever it's rendered as.
+    role: (state, part) => {
+      if (state.nested || inMenubar(state, part)) {
+        return "menuitem";
+      }
+      return triggerElement(state, part.key) === "other" ? "button" : void 0;
+    },
+    roles: ["menuitem", "button"],
+    focus: "roving",
+    state: (state, { key, props }) => ({
+      open: state.open && (state.nested || state.trigger === null || state.trigger === key),
+      disabled: triggerDisabled(state, props)
+    }),
+    attrs: (state, part) => {
+      const { id, key, props } = part;
+      if (state.nested) {
+        return {
+          ...popupTriggerAttrs({ ...state, trigger: null }, id, "menu"),
+          tabindex: "-1",
+          "aria-disabled": props.disabled ? "true" : void 0,
+          "data-disabled": props.disabled ? "" : void 0
+        };
+      }
+      const menubar = inMenubar(state, part);
+      if (menubar) {
+        const disabled = triggerDisabled(state, props);
+        const stop = state.barStop ?? menubar.internal.isStop(id, !disabled);
+        return {
+          ...popupTriggerAttrs(
+            state,
+            id,
+            "menu",
+            key,
+            firstTrigger(state, part)
+          ),
+          type: "button",
+          tabindex: stop ? "0" : "-1",
+          "aria-disabled": disabled ? "true" : void 0,
+          "data-disabled": disabled ? "" : void 0,
+          "aria-keyshortcuts": props.shortcut ? ariaKeyshortcuts(props.shortcut, state.apple) : void 0
+        };
+      }
+      return {
+        ...popupTriggerAttrs(state, id, "menu", key, firstTrigger(state, part)),
+        ...buttonElementAttrs(triggerElement(state, key), {
+          type: "button",
+          disabled: !!props.disabled,
+          focusable: !!props.focusableWhenDisabled
+        }),
+        "data-disabled": props.disabled ? "" : void 0,
+        "aria-keyshortcuts": props.shortcut ? ariaKeyshortcuts(props.shortcut, state.apple) : void 0
+      };
+    },
+    on: {
+      keydown(event, { api, el, key, props }) {
+        if (api.root() !== api) {
+          return;
+        }
+        if (api.menubar()) {
+          return api.internal.barKeydown(event, el, key, props);
+        }
+        if (props.disabled) {
+          return;
+        }
+        const native = el.tagName === "BUTTON";
+        const payload = props.payload;
+        if (event.key === "ArrowDown" || !native && (event.key === "Enter" || event.key === " ")) {
+          event.preventDefault();
+          api.show({ focus: "first", event, trigger: key, payload });
+        } else if (event.key === "ArrowUp") {
+          event.preventDefault();
+          api.show({ focus: "last", event, trigger: key, payload });
+        }
+      },
+      pointerdown(event, { api, el, key, props, store }) {
+        if (api.root() !== api || event.button !== 0 || event.pointerType === "touch") {
+          return;
+        }
+        if (triggerDisabled(store.get(), props)) {
+          return;
+        }
+        api.internal.pointerPress(el, event, key, props.payload);
+      },
+      pointermove(event, context) {
+        if (isAsleep(context)) {
+          return;
+        }
+        const { api, el, id } = context;
+        api.parentMenu()?.internal.hoverItem(el, event);
+        api.menubar()?.internal.hoverMove(id, event);
+      },
+      pointerenter(event, context) {
+        if (isAsleep(context)) {
+          return;
+        }
+        context.api.menubar()?.internal.hover(context.id, event);
+      },
+      pointerleave(event, context) {
+        if (isAsleep(context) || event.pointerType === "touch") {
+          return;
+        }
+        const { api, id } = context;
+        const popup = api.popupElement();
+        api.menubar()?.internal.leave(id, event, popup);
+        if (api.isOpen() && popup) {
+          api.parentMenu()?.internal.safeArea.start(
+            { x: event.clientX, y: event.clientY },
+            popup
+          );
+        } else {
+          api.parentMenu()?.internal.cancelHoverOpen();
+        }
+      }
+    },
+    press({ api, key, props, el, store }, event) {
+      if (api.root() !== api) {
+        if (props.disabled || el?.getAttribute("aria-disabled") === "true") {
+          return;
+        }
+        if (!api.isOpen()) {
+          api.show({
+            focus: event?.detail === 0 ? "first" : "none",
+            event,
+            reason: "trigger-press"
+          });
+          return;
+        }
+        if (api.presentation() !== "sheet") {
+          return;
+        }
+        api.hide({ reason: "trigger-press", event, focus: false });
+        api.focusTriggerItem();
+        return;
+      }
+      if (triggerDisabled(store.get(), props) || api.internal.consumePressClick()) {
+        return;
+      }
+      const active2 = store.get().trigger;
+      if (api.isOpen() && active2 !== null && active2 !== key) {
+        return api.internal.takeOver({
+          trigger: key,
+          payload: props.payload,
+          reason: "trigger-press",
+          event
+        });
+      }
+      if (api.isOpen()) {
+        api.hide({ reason: "trigger-press", event });
+      } else {
+        api.show({
+          focus: "first",
+          event,
+          reason: "trigger-press",
+          trigger: key,
+          payload: props.payload
+        });
+      }
+    },
+    // A root trigger's own state and shortcuts are in place while its menu sleeps.
+    asleep(el, part) {
+      const { store, key, id } = part;
+      checkName(el, "The trigger", { component: "menu", id });
+      trackInput();
+      const state = store.get();
+      if (state.nested) {
+        return;
+      }
+      const change = {};
+      if (state.trigger === null) {
+        change.trigger = key;
+      }
+      const element = buttonElement(el);
+      if (!inMenubar(state, part) && triggerElement(state, key) !== element) {
+        change.triggerElements = { ...state.triggerElements, [key]: element };
+      }
+      if (change.trigger !== void 0 || change.triggerElements) {
+        store.set(change);
+      }
+      if (store.get().trigger === key && !el.hasAttribute("id")) {
+        el.id = `${id}-trigger`;
+      }
+      const cleanups = [
+        keyWhileBound(store, "triggers", key),
+        // A root trigger's shortcut opens the menu with its first item focused, or closes it.
+        bindPartShortcut(
+          () => part.props.shortcut,
+          (event) => {
+            if (triggerDisabled(store.get(), part.props)) {
+              return;
+            }
+            const api = awake(part);
+            if (api.isOpen()) {
+              api.hide({ reason: "shortcut", event });
+            } else {
+              api.show({
+                focus: "first",
+                event,
+                trigger: key,
+                payload: part.props.payload,
+                reason: "shortcut"
+              });
+            }
+          },
+          { layer: el },
+          (listener) => onProps(part, listener),
+          store
+        ),
+        // Data menus run their items' shortcuts while closed.
+        bindItemShortcuts(
+          store,
+          el,
+          (value, event) => awake(part).runAction(value, event)
+        ),
+        () => {
+          if (store.get().trigger === key && !store.get().open) {
+            store.set({ trigger: null });
+          }
+          setTimeout(() => {
+            const api = part.api;
+            if (store.get().trigger === key && api?.isOpen() && api.popupElement() && !api.triggerElement()) {
+              api.hide({ reason: "imperative" });
+            }
+          });
+        }
+      ];
+      return () => cleanups.forEach((cleanup) => cleanup());
+    },
+    bind(el, { api, store, key, id }) {
+      const parentMenu = api.parentMenu();
+      if (parentMenu) {
+        return parentMenu.internal.register(el, {
+          key: el.id,
+          kind: "submenu",
+          label: () => labelOf(el),
+          disabled: () => !!api.itemProps("trigger", key)?.disabled || el.getAttribute("aria-disabled") === "true",
+          activate: (event) => api.show({ focus: "first", event, reason: "trigger-press" }),
+          openSubmenu: (focus, reason, event) => api.show({ focus, reason, event })
+        });
+      }
+      const menubar = api.menubar();
+      if (!menubar) {
+        return;
+      }
+      const latest = () => api.itemProps("trigger", key) ?? {};
+      const follow = () => {
+        const stop = menubar.internal.stop();
+        store.set({
+          barStop: stop === null ? store.get().barStop : stop === id,
+          barDisabled: menubar.internal.disabled()
+        });
+      };
+      const cleanups = [
+        menubar.internal.join(id, el, {
+          isOpen: api.isOpen,
+          disabled: () => triggerDisabled(store.get(), latest()),
+          open: (options) => api.show({ ...options, trigger: key, payload: latest().payload }),
+          close: (options) => api.hide(options)
+        }),
+        menubar.internal.subscribe(follow)
+      ];
+      follow();
+      return () => cleanups.forEach((cleanup) => cleanup());
+    }
+  }),
+  // An area that opens the menu at the pointer on a right-click or a long
+  // press, and at the focused element on Shift+F10 or the context menu key.
+  content: slot({
+    props: {
+      side: "string",
+      align: "string",
+      sideOffset: "number",
+      alignOffset: "number",
+      collisionPadding: "number",
+      arrowPadding: "number",
+      container: "value",
+      anchor: "string",
+      finalFocus: "string",
+      keepMounted: "boolean"
+    },
+    selects: selects(
+      unreadBesides(
+        "open",
+        "mounted",
+        "nested",
+        "presentation",
+        "payload",
+        "trigger",
+        "triggers",
+        "named"
+      )
+    ),
+    connect: registerPopupElement,
+    role: "menu",
+    keys: [
+      "ArrowDown",
+      "ArrowUp",
+      "ArrowRight",
+      "ArrowLeft",
+      "Home",
+      "End",
+      "PageUp",
+      "PageDown",
+      "Enter",
+      " ",
+      "Escape",
+      "Tab",
+      "typeahead"
+    ],
+    state: (state, part) => ({
+      open: state.open,
+      nested: state.nested,
+      presentation: state.presentation,
+      // Submenus show the payload their root menu opened with.
+      payload: state.nested ? part.api.root().getPayload() : state.payload
+    }),
+    present: (state, { props }) => state.mounted || !!props.keepMounted,
+    attrs: (state, { id }) => ({
+      ...popupContentAttrs(state, id),
+      "aria-labelledby": namedByTrigger(state, state.nested) ? `${id}-trigger` : void 0,
+      "data-presentation": state.presentation,
+      "data-nested": state.nested ? "" : void 0
+    }),
+    on: {
+      keydown: (event, { api }) => api.internal.onKeyDown(event),
+      focusin(event, { api, store }) {
+        const entry = api.internal.entryOf(event.target);
+        if (entry && store.get().highlighted !== entry.key) {
+          store.set({ highlighted: entry.key });
+        }
+      },
+      // Moves over separators and gaps count, so coming back to the same item reads as a move.
+      pointermove: (event, { api }) => api.internal.trackPointer(event),
+      pointerenter(event, { api }) {
+        api.parentMenu()?.internal.safeArea.stop();
+        api.menubar()?.internal.enterMenu();
+      },
+      pointerleave(event, { api, store, el }) {
+        if (event.pointerType === "touch") {
+          return;
+        }
+        const target = event.relatedTarget;
+        if (target && el.contains(target)) {
+          return;
+        }
+        if (api.internal.children.size && [...api.internal.children].some((child) => child.isOpen())) {
+          return;
+        }
+        if (store.get().highlighted !== null) {
+          api.internal.highlight(null);
+        }
+      }
+    },
+    bind(el, part) {
+      const { api, key, props: initial, store } = part;
+      adoptPlatform(store);
+      const parentMenu = api.parentMenu();
+      const props = () => api.itemProps("content", key) ?? initial;
+      let firstItem;
+      const name = () => {
+        const named2 = el.hasAttribute("aria-label");
+        if (named2 !== !!store.get().named) {
+          later(store, (draft) => {
+            draft.named = named2;
+          });
+        }
+      };
+      name();
+      const observer = new MutationObserver(name);
+      observer.observe(el, { attributeFilter: ["aria-label"] });
+      const unbind = api.internal.presentation.bind(el, {
+        anchor: () => api.anchor(el, props().anchor),
+        position: () => {
+          const trigger = api.triggerElement();
+          firstItem ?? (firstItem = parentMenu ? firstItemOffset(el) : 0);
+          const latest = props();
+          return placementOptions(latest, {
+            // Submenus and the menus of a vertical menubar open to the side.
+            side: latest.side ?? (parentMenu || api.menubar()?.internal.orientation() === "vertical" ? isRTL(trigger) ? "left" : "right" : "bottom"),
+            align: "start",
+            sideOffset: parentMenu ? 0 : 4,
+            alignOffset: -firstItem
+          });
+        },
+        rendered: (listener) => onProps(part, listener),
+        initialFocus: api.internal.runPendingFocus,
+        // In a sheet, a submenu shows in its parent's place, under its trigger.
+        drillIn: parentMenu && (() => [parentMenu.popupElement(), api.triggerElement()])
+      });
+      return () => {
+        observer.disconnect();
+        unbind?.();
+      };
+    }
+  }),
+  // The full-screen element a root menu presented as a sheet sits in. The
+  // adapters render it around the content, which they render only while present.
+  viewport: slot({
+    selects: selects(unreadBesides("presentation", "nested")),
+    present: (state) => state.presentation === "sheet" && !state.nested
+  }),
+  item: slot({
+    props: {
+      id: "id",
+      value: "string",
+      label: "string",
+      disabled: "boolean",
+      destructive: "boolean",
+      shortcut: "string",
+      closeOnSelect: "boolean",
+      onSelect: "action"
+    },
+    selects: selects({
+      ...unreadByItems2,
+      highlighted: ({ key }) => [key],
+      pending: ({ key }) => [key],
+      values: []
+    }),
+    role: "menuitem",
+    focus: "roving",
+    state: (state, { key, props }) => ({
+      highlighted: state.highlighted === key,
+      disabled: !!props.disabled,
+      pending: state.pending.includes(key),
+      error: state.error?.key === key ? state.error.reason : void 0
+    }),
+    attrs: (state, { id, key, props }) => ({
+      id: `${id}-item-${idPart(key)}`,
+      tabindex: "-1",
+      "aria-disabled": props.disabled || state.pending.includes(key) ? "true" : void 0,
+      "aria-busy": state.pending.includes(key) ? "true" : void 0,
+      "data-disabled": props.disabled ? "" : void 0,
+      "data-pending": state.pending.includes(key) ? "" : void 0,
+      "data-destructive": props.destructive ? "" : void 0,
+      "aria-keyshortcuts": props.shortcut ? ariaKeyshortcuts(props.shortcut, state.apple) : void 0
+    }),
+    on: {
+      pointermove: (event, { api, el }) => api.internal.hoverItem(el, event)
+    },
+    press: ({ api, key, props }, event) => activateItem(api, key, props, event),
+    bind(el, { api, key, props, id }) {
+      if (dev && !props.label && !labelOf(el).trim()) {
+        warn("An item has no text. Pass a label so typeahead can find it.", {
+          component: "menu",
+          id
+        });
+      }
+      const current = () => api.itemProps("item", key) ?? props;
+      const cleanups = [
+        on(el, "click", (event) => linkClick(api, key, current, el, event)),
+        api.internal.register(el, {
+          key,
+          kind: "item",
+          label: () => current().label ?? labelOf(el),
+          disabled: () => el.getAttribute("aria-disabled") === "true",
+          activate: (event) => activateItem(api, key, current(), event)
+        })
+      ];
+      return () => cleanups.forEach((cleanup) => cleanup());
+    }
+  }),
+  group: slot({
+    props: { id: "id" },
+    selects: selects(unreadBesides("groupLabels")),
+    role: "group",
+    attrs: (state, { id, key }) => ({
+      "aria-labelledby": menuGroupLabelledBy(state, id, key)
+    })
+  }),
+  // `group` is the id of the group or the name of the radio group it labels.
+  "group-label": slot({
+    // Internal: passed by renderers, the group's `id` or the radio group's `name`.
+    props: { group: "string" },
+    selects: selects(unreadBesides()),
+    attrs: (state, { id, props }) => ({
+      id: `${id}-label-${idPart(props.group ?? "")}`
+    }),
+    bind: (el, { store, props }) => keyWhileBound(store, "groupLabels", props.group)
+  }),
+  separator: slot({
+    selects: selects(unreadBesides()),
+    role: "separator",
+    attrs: () => ({ "aria-orientation": "horizontal" })
+  }),
+  shortcut: slot({
+    selects: selects({ values: [] }),
+    attrs: () => ({ "aria-hidden": "true", translate: "no" })
+  })
+});
+var menuSlot = (definition) => definition;
+var menuCheckable = /* @__PURE__ */ (() => ({
+  slots: {
+    "checkbox-item": menuSlot({
+      props: {
+        value: "string",
+        label: "string",
+        disabled: "boolean",
+        checked: "boolean",
+        defaultChecked: "boolean",
+        onCheckedChange: "callback",
+        closeOnSelect: "boolean"
+      },
+      selects: selects({
+        ...unreadByItems2,
+        highlighted: ({ key }) => [key],
+        values: ({ props }) => [props.value]
+      }),
+      role: "menuitemcheckbox",
+      focus: "roving",
+      state: (state, { key, props, api }) => ({
+        highlighted: state.highlighted === key,
+        disabled: !!props.disabled,
+        checked: api.checkboxValue(props)
+      }),
+      attrs: (state, { id, key, props, api }) => {
+        const checked2 = api.checkboxValue(props);
+        return {
+          id: `${id}-item-${idPart(key)}`,
+          tabindex: "-1",
+          "aria-checked": String(checked2),
+          "aria-disabled": props.disabled ? "true" : void 0,
+          "data-disabled": props.disabled ? "" : void 0,
+          ...checkedAttrs(checked2)
+        };
+      },
+      on: {
+        pointermove: (event, { api, el }) => api.internal.hoverItem(el, event)
+      },
+      press: ({ api, props }, event) => toggleCheckbox(api, props, event),
+      bind(el, { api, key, props }) {
+        return api.internal.register(el, {
+          key,
+          kind: "checkbox",
+          label: () => (api.itemProps("checkbox-item", key) ?? props).label ?? labelOf(el),
+          disabled: () => el.getAttribute("aria-disabled") === "true",
+          activate: (event) => toggleCheckbox(
+            api,
+            api.itemProps("checkbox-item", key) ?? props,
+            event
+          )
+        });
+      }
+    }),
+    "radio-group": menuSlot({
+      props: {
+        name: "id",
+        unnamed: "boolean",
+        value: "string",
+        defaultValue: "string",
+        onValueChange: "callback"
+      },
+      selects: selects({
+        ...unreadBesides("groupLabels"),
+        values: ({ props }) => [`radio:${props.name}`]
+      }),
+      role: "group",
+      state: (state, { props, api }) => ({ value: api.radioValue(props.name) }),
+      attrs: (state, { id, props }) => ({
+        "aria-labelledby": menuGroupLabelledBy(state, id, props.name)
+      }),
+      // After the group's items bind.
+      bind(el, { api, props }) {
+        queueMicrotask(() => api.forgetOtherPlace(props.name));
+      }
+    }),
+    "radio-item": menuSlot({
+      props: {
+        // The radio group's `name`. Renderers fill it from the group around the item.
+        group: { kind: "string", from: "radio-group.name" },
+        value: "string",
+        label: "string",
+        disabled: "boolean",
+        closeOnSelect: "boolean"
+      },
+      // Registered under its group too, since radio groups may share values.
+      selects: selects({
+        ...unreadByItems2,
+        highlighted: ({ key, props }) => [`${props.group}:${key}`],
+        values: ({ props }) => [`radio:${props.group}`]
+      }),
+      role: "menuitemradio",
+      focus: "roving",
+      state: (state, { key, props, api }) => ({
+        highlighted: state.highlighted === `${props.group}:${key}`,
+        disabled: !!props.disabled,
+        checked: api.radioValue(props.group) === props.value
+      }),
+      attrs: (state, { id, key, props, api }) => {
+        const checked2 = api.radioValue(props.group) === props.value;
+        return {
+          id: `${id}-item-${idPart(props.group ?? "")}-${idPart(key)}`,
+          tabindex: "-1",
+          "aria-checked": String(checked2),
+          "aria-disabled": props.disabled ? "true" : void 0,
+          "data-disabled": props.disabled ? "" : void 0,
+          ...checkedAttrs(checked2)
+        };
+      },
+      on: {
+        pointermove: (event, { api, el }) => api.internal.hoverItem(el, event)
+      },
+      press: ({ api, props }, event) => selectRadio(api, props, event),
+      bind(el, { api, key, props }) {
+        return api.internal.register(el, {
+          key: `${props.group}:${key}`,
+          kind: "radio",
+          label: () => (api.itemProps("radio-item", key) ?? props).label ?? labelOf(el),
+          disabled: () => el.getAttribute("aria-disabled") === "true",
+          activate: (event) => selectRadio(
+            api,
+            api.itemProps("radio-item", key) ?? props,
+            event
+          )
+        });
+      }
+    }),
+    // The check or dot inside a checkbox or radio item.
+    "item-indicator": menuSlot({
+      props: {
+        id: "id",
+        // Internal: passed by renderers, from the checkbox or radio item it's in.
+        item: "string",
+        itemKey: "string",
+        group: "string",
+        keepMounted: "boolean"
+      },
+      selects: selects({
+        ...unreadBesides(),
+        values: ({ props, api }) => [indicatorEntry(api, props)]
+      }),
+      present: (state, { props, api }) => !!props.keepMounted || indicatorState(api, props).checked,
+      state: (state, { props, api }) => indicatorState(api, props),
+      attrs: (state, { props, api }) => {
+        const { checked: checked2, disabled } = indicatorState(api, props);
+        return {
+          "aria-hidden": "true",
+          ...checkedAttrs(checked2),
+          "data-disabled": disabled ? "" : void 0
+        };
+      },
+      // Animates in when its item becomes checked.
+      bind: (el, { api, props }) => indicatorState(api, props).checked ? animateEntering(el) : void 0
+    })
+  }
+}))();
+function indicatorEntry(api, props) {
+  if (props.item === "checkbox-item") {
+    return props.itemKey;
+  }
+  const item = api.itemProps(props.item, props.itemKey);
+  return `radio:${props.group ?? item?.group}`;
+}
+function indicatorState(api, props) {
+  const item = api.itemProps(props.item, props.itemKey);
+  if (!item) {
+    return { checked: false, disabled: false };
+  }
+  const checked2 = props.item === "checkbox-item" ? api.checkboxValue(item) : api.radioValue(props.group ?? item.group) === item.value;
+  return { checked: checked2, disabled: !!item.disabled };
+}
+function firstItemOffset(el) {
+  const style = getComputedStyle(el);
+  return (parseFloat(style.paddingTop) || 0) + (parseFloat(style.borderTopWidth) || 0);
+}
+var taken = /* @__PURE__ */ new WeakSet();
+function activateItem(api, key, props, event, selection = event ?? selectEvent()) {
+  if (props.disabled || api.isPending(key)) {
+    return;
+  }
+  if (event) {
+    taken.add(event);
+  }
+  api.clearError(key);
+  const results = [props.onSelect?.(selection)];
+  const prevented2 = selection.defaultPrevented;
+  if (!prevented2 && props.value !== void 0) {
+    results.push(api.root().runAction(props.value, event));
+  }
+  const closes = !prevented2 && props.closeOnSelect !== false;
+  const pending = results.filter(isPromise);
+  if (pending.length) {
+    api.wait(
+      key,
+      Promise.all(pending),
+      () => closes && api.action(void 0, event)
+    );
+  } else if (closes) {
+    api.action(void 0, event);
+  }
+}
+function linkClick(api, key, props, el, event) {
+  if (!el.matches("a[href]") || opensElsewhere(event, el)) {
+    return;
+  }
+  const done = (last) => {
+    if (last === event && event.defaultPrevented && !taken.has(event)) {
+      activateItem(api, key, props(), event, selectEvent());
+    }
+  };
+  el.ownerDocument.defaultView?.addEventListener("click", done, { once: true });
+}
+function toggleCheckbox(api, props, event) {
+  if (props.disabled) {
+    return;
+  }
+  if (api.setCheckbox(props, event) && props.closeOnSelect) {
+    api.action(void 0, event);
+  }
+}
+function selectRadio(api, props, event) {
+  if (props.disabled) {
+    return;
+  }
+  const group = props.group;
+  const chosen = api.radioValue(group) === props.value || api.setRadio(group, props.value, event);
+  if (chosen && props.closeOnSelect) {
+    api.action(void 0, event);
+  }
 }
 
 // node_modules/@ui-sdk/core/dist/components/select/select-keyboard.js
@@ -15424,8 +17076,8 @@ function selectApiBody(context) {
   let openedBy = "imperative";
   let mountsQueued = false;
   const toKey = (value) => itemKey(value, options().itemToValue);
-  const triggerElement = () => element("trigger");
-  const focusTrigger = (options2) => triggerElement()?.focus(options2);
+  const triggerElement2 = () => element("trigger");
+  const focusTrigger = (options2) => triggerElement2()?.focus(options2);
   const contentElement = () => popup.element() ?? element("content");
   const searchElement = () => element("input");
   const searching2 = () => virtual(store.get());
@@ -15494,7 +17146,7 @@ function selectApiBody(context) {
     rules: () => ({
       dismiss(reason, { event, focus }) {
         if (reason === "focus-out") {
-          triggerElement()?.focus({ preventScroll: true });
+          triggerElement2()?.focus({ preventScroll: true });
           return hide4({ reason, event, focus: false });
         }
         hide4({ reason, event, focus });
@@ -15525,7 +17177,7 @@ function selectApiBody(context) {
           return trackModality(
             el,
             modalityOf(openedBy),
-            () => store.get().virtualFocus ? [triggerElement()] : []
+            () => store.get().virtualFocus ? [triggerElement2()] : []
           );
         }
       },
@@ -15563,7 +17215,7 @@ function selectApiBody(context) {
       listbox.highlight(target.key, { focus: false });
     }
     if (searching2()) {
-      return searchElement() ?? (store.get().virtualFocus ? triggerElement() : void 0) ?? contentElement();
+      return searchElement() ?? (store.get().virtualFocus ? triggerElement2() : void 0) ?? contentElement();
     }
     if (!target) {
       return contentElement();
@@ -15690,7 +17342,7 @@ function selectApiBody(context) {
     announcement: () => options().announcement
   });
   function alignedAnchor(content) {
-    const trigger = triggerElement();
+    const trigger = triggerElement2();
     if (!trigger || popup.opener() === "touch") {
       return null;
     }
@@ -15821,8 +17473,8 @@ function selectApiBody(context) {
         return optionId(id, highlighted2);
       },
       alignedAnchor,
-      triggerElement,
-      controlElement: triggerElement,
+      triggerElement: triggerElement2,
+      controlElement: triggerElement2,
       formElement,
       onContentKeyDown: keyboard.onContentKeyDown,
       onTriggerKeyDown: keyboard.onTriggerKeyDown,
@@ -15987,7 +17639,7 @@ function listName2(state, id, api) {
     "aria-label": name
   };
 }
-var unreadByItems2 = {
+var unreadByItems3 = {
   open: [],
   mounted: [],
   value: [],
@@ -16283,7 +17935,7 @@ var selectSlots = (slot) => ({
     selects: selects({
       highlighted: ({ key }) => [key],
       listing: ({ key }) => [key],
-      ...unreadByItems2
+      ...unreadByItems3
     }),
     state: (state, { key, props, api }) => itemState2(state, key, props, api),
     attrs: (state, { id, key, props, api }) => {
@@ -16386,13 +18038,13 @@ function watchLabel(el, fix) {
     clearTimeout(timer);
   };
   let waits = 0;
-  const wait = () => {
+  const wait2 = () => {
     timer = setTimeout(() => {
       if (labels(el)) {
         return done();
       }
       if (!el.isConnected) {
-        return ++waits < 10 ? wait() : done();
+        return ++waits < 10 ? wait2() : done();
       }
       done();
       warn(
@@ -16401,7 +18053,7 @@ function watchLabel(el, fix) {
       );
     }, labelWait);
   };
-  wait();
+  wait2();
 }
 function checkFieldOutside(el, slot, fix = "Put the control inside it, or point its `for` at the control.") {
   if (!dev || !el || checked.has(el) || typeof MutationObserver === "undefined") {
@@ -16851,14 +18503,39 @@ function usar(escopo) {
   emUso = escopo;
   if (escopo) shortcuts.setScope(escopo, true);
 }
-function useEscopoDaTela(raiz) {
+var registradas = /* @__PURE__ */ new Map();
+function visivel(no) {
+  return !!no && no.isConnected && no.getClientRects().length > 0;
+}
+function escolherPelaTecla() {
+  const ativo = document.activeElement;
+  let dona = null;
+  for (const [escopo, { raiz }] of registradas) {
+    const no = raiz.current;
+    if (!no || !ativo || !no.contains(ativo)) continue;
+    if (!dona || dona[1].contains(no)) dona = [escopo, no];
+  }
+  if (dona) {
+    usar(dona[0]);
+    return;
+  }
+  if (emUso && visivel(registradas.get(emUso)?.raiz.current)) return;
+  for (const [escopo, { raiz, semFoco }] of registradas) {
+    if (!semFoco || !visivel(raiz.current)) continue;
+    usar(escopo);
+    return;
+  }
+}
+if (typeof document !== "undefined") document.addEventListener("keydown", escolherPelaTecla, true);
+function useEscopoDaTela(raiz, semFoco = false) {
   const escopo = "fx-tela-" + React8.useId();
-  React8.useEffect(
-    () => () => {
+  React8.useEffect(() => {
+    registradas.set(escopo, { raiz, semFoco });
+    return () => {
+      registradas.delete(escopo);
       if (emUso === escopo) usar(null);
-    },
-    [escopo]
-  );
+    };
+  }, [escopo, raiz, semFoco]);
   const lugar = React8.useMemo(() => ({ escopo, raiz }), [escopo, raiz]);
   return {
     lugar,
@@ -17219,8 +18896,22 @@ var __iconData9 = {
 __iconData9.node;
 var CircleExclamationPoint = createLucideIcon(__iconData9);
 
-// node_modules/lucide-react/dist/esm/icons/copy.mjs
+// node_modules/lucide-react/dist/esm/icons/columns-3.mjs
 var __iconData10 = {
+  name: "columns-3",
+  size: 24,
+  node: [
+    ["rect", { width: "18", height: "18", x: "3", y: "3", rx: "2", key: "afitv7" }],
+    ["path", { d: "M9 3v18", key: "fh3hqa" }],
+    ["path", { d: "M15 3v18", key: "14nvp0" }]
+  ],
+  aliases: ["panels-left-right"]
+};
+__iconData10.node;
+var Columns3 = createLucideIcon(__iconData10);
+
+// node_modules/lucide-react/dist/esm/icons/copy.mjs
+var __iconData11 = {
   name: "copy",
   size: 24,
   node: [
@@ -17228,11 +18919,11 @@ var __iconData10 = {
     ["path", { d: "M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2", key: "zix9uf" }]
   ]
 };
-__iconData10.node;
-var Copy = createLucideIcon(__iconData10);
+__iconData11.node;
+var Copy = createLucideIcon(__iconData11);
 
 // node_modules/lucide-react/dist/esm/icons/download.mjs
-var __iconData11 = {
+var __iconData12 = {
   name: "download",
   size: 24,
   node: [
@@ -17241,11 +18932,11 @@ var __iconData11 = {
     ["path", { d: "m7 10 5 5 5-5", key: "brsn70" }]
   ]
 };
-__iconData11.node;
-var Download = createLucideIcon(__iconData11);
+__iconData12.node;
+var Download = createLucideIcon(__iconData12);
 
 // node_modules/lucide-react/dist/esm/icons/eye-off.mjs
-var __iconData12 = {
+var __iconData13 = {
   name: "eye-off",
   size: 24,
   node: [
@@ -17267,11 +18958,11 @@ var __iconData12 = {
     ["path", { d: "m2 2 20 20", key: "1ooewy" }]
   ]
 };
-__iconData12.node;
-var EyeOff = createLucideIcon(__iconData12);
+__iconData13.node;
+var EyeOff = createLucideIcon(__iconData13);
 
 // node_modules/lucide-react/dist/esm/icons/eye.mjs
-var __iconData13 = {
+var __iconData14 = {
   name: "eye",
   size: 24,
   node: [
@@ -17285,11 +18976,11 @@ var __iconData13 = {
     ["circle", { cx: "12", cy: "12", r: "3", key: "1v7zrd" }]
   ]
 };
-__iconData13.node;
-var Eye = createLucideIcon(__iconData13);
+__iconData14.node;
+var Eye = createLucideIcon(__iconData14);
 
 // node_modules/lucide-react/dist/esm/icons/file-text.mjs
-var __iconData14 = {
+var __iconData15 = {
   name: "file-text",
   size: 24,
   node: [
@@ -17306,11 +18997,11 @@ var __iconData14 = {
     ["path", { d: "M16 17H8", key: "z1uh3a" }]
   ]
 };
-__iconData14.node;
-var FileText = createLucideIcon(__iconData14);
+__iconData15.node;
+var FileText = createLucideIcon(__iconData15);
 
 // node_modules/lucide-react/dist/esm/icons/funnel.mjs
-var __iconData15 = {
+var __iconData16 = {
   name: "funnel",
   size: 24,
   node: [
@@ -17324,11 +19015,11 @@ var __iconData15 = {
   ],
   aliases: ["filter"]
 };
-__iconData15.node;
-var Funnel = createLucideIcon(__iconData15);
+__iconData16.node;
+var Funnel = createLucideIcon(__iconData16);
 
 // node_modules/lucide-react/dist/esm/icons/info.mjs
-var __iconData16 = {
+var __iconData17 = {
   name: "info",
   size: 24,
   node: [
@@ -17337,21 +19028,21 @@ var __iconData16 = {
     ["path", { d: "M12 8h.01", key: "e9boi3" }]
   ]
 };
-__iconData16.node;
-var Info = createLucideIcon(__iconData16);
+__iconData17.node;
+var Info = createLucideIcon(__iconData17);
 
 // node_modules/lucide-react/dist/esm/icons/loader-circle.mjs
-var __iconData17 = {
+var __iconData18 = {
   name: "loader-circle",
   size: 24,
   node: [["path", { d: "M21 12a9 9 0 1 1-6.219-8.56", key: "13zald" }]],
   aliases: ["loader-2"]
 };
-__iconData17.node;
-var LoaderCircle = createLucideIcon(__iconData17);
+__iconData18.node;
+var LoaderCircle = createLucideIcon(__iconData18);
 
 // node_modules/lucide-react/dist/esm/icons/maximize-2.mjs
-var __iconData18 = {
+var __iconData19 = {
   name: "maximize-2",
   size: 24,
   node: [
@@ -17361,11 +19052,11 @@ var __iconData18 = {
     ["path", { d: "M9 21H3v-6", key: "wtvkvv" }]
   ]
 };
-__iconData18.node;
-var Maximize2 = createLucideIcon(__iconData18);
+__iconData19.node;
+var Maximize2 = createLucideIcon(__iconData19);
 
 // node_modules/lucide-react/dist/esm/icons/pencil.mjs
-var __iconData19 = {
+var __iconData20 = {
   name: "pencil",
   size: 24,
   node: [
@@ -17379,11 +19070,11 @@ var __iconData19 = {
     ["path", { d: "m15 5 4 4", key: "1mk7zo" }]
   ]
 };
-__iconData19.node;
-var Pencil = createLucideIcon(__iconData19);
+__iconData20.node;
+var Pencil = createLucideIcon(__iconData20);
 
 // node_modules/lucide-react/dist/esm/icons/play.mjs
-var __iconData20 = {
+var __iconData21 = {
   name: "play",
   size: 24,
   node: [
@@ -17396,11 +19087,11 @@ var __iconData20 = {
     ]
   ]
 };
-__iconData20.node;
-var Play = createLucideIcon(__iconData20);
+__iconData21.node;
+var Play = createLucideIcon(__iconData21);
 
 // node_modules/lucide-react/dist/esm/icons/plus.mjs
-var __iconData21 = {
+var __iconData22 = {
   name: "plus",
   size: 24,
   node: [
@@ -17408,11 +19099,11 @@ var __iconData21 = {
     ["path", { d: "M12 5v14", key: "s699le" }]
   ]
 };
-__iconData21.node;
-var Plus = createLucideIcon(__iconData21);
+__iconData22.node;
+var Plus = createLucideIcon(__iconData22);
 
 // node_modules/lucide-react/dist/esm/icons/printer.mjs
-var __iconData22 = {
+var __iconData23 = {
   name: "printer",
   size: 24,
   node: [
@@ -17427,11 +19118,11 @@ var __iconData22 = {
     ["rect", { x: "6", y: "14", width: "12", height: "8", rx: "1", key: "1ue0tg" }]
   ]
 };
-__iconData22.node;
-var Printer = createLucideIcon(__iconData22);
+__iconData23.node;
+var Printer = createLucideIcon(__iconData23);
 
 // node_modules/lucide-react/dist/esm/icons/rotate-cw.mjs
-var __iconData23 = {
+var __iconData24 = {
   name: "rotate-cw",
   size: 24,
   node: [
@@ -17439,11 +19130,11 @@ var __iconData23 = {
     ["path", { d: "M21 3v5h-5", key: "1q7to0" }]
   ]
 };
-__iconData23.node;
-var RotateCw = createLucideIcon(__iconData23);
+__iconData24.node;
+var RotateCw = createLucideIcon(__iconData24);
 
 // node_modules/lucide-react/dist/esm/icons/save.mjs
-var __iconData24 = {
+var __iconData25 = {
   name: "save",
   size: 24,
   node: [
@@ -17458,11 +19149,11 @@ var __iconData24 = {
     ["path", { d: "M7 3v4a1 1 0 0 0 1 1h7", key: "t51u73" }]
   ]
 };
-__iconData24.node;
-var Save = createLucideIcon(__iconData24);
+__iconData25.node;
+var Save = createLucideIcon(__iconData25);
 
 // node_modules/lucide-react/dist/esm/icons/search.mjs
-var __iconData25 = {
+var __iconData26 = {
   name: "search",
   size: 24,
   node: [
@@ -17470,11 +19161,11 @@ var __iconData25 = {
     ["circle", { cx: "11", cy: "11", r: "8", key: "4ej97u" }]
   ]
 };
-__iconData25.node;
-var Search = createLucideIcon(__iconData25);
+__iconData26.node;
+var Search = createLucideIcon(__iconData26);
 
 // node_modules/lucide-react/dist/esm/icons/trash.mjs
-var __iconData26 = {
+var __iconData27 = {
   name: "trash",
   size: 24,
   node: [
@@ -17486,11 +19177,11 @@ var __iconData26 = {
   ],
   aliases: ["trash-2"]
 };
-__iconData26.node;
-var Trash = createLucideIcon(__iconData26);
+__iconData27.node;
+var Trash = createLucideIcon(__iconData27);
 
 // node_modules/lucide-react/dist/esm/icons/triangle-exclamation-point.mjs
-var __iconData27 = {
+var __iconData28 = {
   name: "triangle-exclamation-point",
   size: 24,
   node: [
@@ -17506,11 +19197,11 @@ var __iconData27 = {
   ],
   aliases: ["alert-triangle", "triangle-alert"]
 };
-__iconData27.node;
-var TriangleExclamationPoint = createLucideIcon(__iconData27);
+__iconData28.node;
+var TriangleExclamationPoint = createLucideIcon(__iconData28);
 
 // node_modules/lucide-react/dist/esm/icons/undo-2.mjs
-var __iconData28 = {
+var __iconData29 = {
   name: "undo-2",
   size: 24,
   node: [
@@ -17518,11 +19209,11 @@ var __iconData28 = {
     ["path", { d: "M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5 5.5 5.5 0 0 1-5.5 5.5H11", key: "1hiwst" }]
   ]
 };
-__iconData28.node;
-var Undo2 = createLucideIcon(__iconData28);
+__iconData29.node;
+var Undo2 = createLucideIcon(__iconData29);
 
 // node_modules/lucide-react/dist/esm/icons/x.mjs
-var __iconData29 = {
+var __iconData30 = {
   name: "x",
   size: 24,
   node: [
@@ -17530,8 +19221,8 @@ var __iconData29 = {
     ["path", { d: "m6 6 12 12", key: "d8bk6v" }]
   ]
 };
-__iconData29.node;
-var X = createLucideIcon(__iconData29);
+__iconData30.node;
+var X = createLucideIcon(__iconData30);
 
 // src/desktop/icones.tsx
 var import_jsx_runtime3 = __toESM(require_jsx_runtime(), 1);
@@ -17564,7 +19255,8 @@ var ICONES = {
   cancelar: Ban,
   confirmar: Check,
   editar: Pencil,
-  executar: Play
+  executar: Play,
+  colunas: Columns3
 };
 var DESENHO = "tw:size-icone tw:shrink-0 tw:fill-none tw:stroke-current tw:stroke-2 tw:[stroke-linecap:round] tw:[stroke-linejoin:round]";
 function Icone({ nome, rotulo, className }) {
@@ -18022,6 +19714,10 @@ function handOver(instance, options, preview, outers) {
   }
 }
 var readers = /* @__PURE__ */ new WeakMap();
+function reading(handle, read) {
+  readers.set(read, handle);
+  return read;
+}
 function outersOf(options) {
   let outers;
   for (const key in options) {
@@ -18287,7 +19983,7 @@ function usePartState(handle, name, props, around, needsState, render, restId) {
   const { instance } = handle;
   const [, rerender] = React10.useReducer((count) => count + 1, 0);
   const part = instance.part(name, props, true);
-  const rendered = readIn(
+  const rendered2 = readIn(
     handle,
     (showing) => {
       const shows = present(part, props, showing);
@@ -18317,16 +20013,16 @@ function usePartState(handle, name, props, around, needsState, render, restId) {
     },
     around
   );
-  const state = rendered.present && needsState ? new Proxy(rendered.snapshot, {
+  const state = rendered2.present && needsState ? new Proxy(rendered2.snapshot, {
     get(target, key) {
       if (typeof key === "string") {
         ;
-        (rendered.read ?? (rendered.read = /* @__PURE__ */ new Set())).add(key);
+        (rendered2.read ?? (rendered2.read = /* @__PURE__ */ new Set())).add(key);
       }
       return target[key];
     }
   }) : emptySnapshot;
-  const last = React10.useRef(rendered);
+  const last = React10.useRef(rendered2);
   const preview = previews.get(handle);
   if (preview && !preview.handed) {
     preview.pending.add(last);
@@ -18382,8 +20078,8 @@ function usePartState(handle, name, props, around, needsState, render, restId) {
     if (part.el && !inPage(instance)) {
       anchors.set(instance, part.el);
     }
-    last.current = rendered;
-    if (rendered.state !== instance.get() || rendered.version !== renderVersion(instance) || rendered.around !== void 0 || preview !== void 0) {
+    last.current = rendered2;
+    if (rendered2.state !== instance.get() || rendered2.version !== renderVersion(instance) || rendered2.around !== void 0 || preview !== void 0) {
       check(true);
     }
     if (changed) {
@@ -18412,7 +20108,7 @@ function usePartState(handle, name, props, around, needsState, render, restId) {
       unsubscribe();
     };
   }, [part, selected, check]);
-  return { part, rendered, state };
+  return { part, rendered: rendered2, state };
 }
 var kindOf = (spec) => typeof spec === "object" ? spec.kind : spec;
 var fromOf = (spec, key) => {
@@ -18499,7 +20195,7 @@ function usePart(handle, slot, slotProps, props = {}, tag = "div") {
     shown: { ...inside.shown, [slot]: slotProps }
   } : inside;
   const needsState = typeof render === "function" || typeof props.className === "function" || typeof props.style === "function" || typeof props.children === "function";
-  const { part, rendered, state } = usePartState(
+  const { part, rendered: rendered2, state } = usePartState(
     owner,
     slot,
     slotProps,
@@ -18523,37 +20219,37 @@ function usePart(handle, slot, slotProps, props = {}, tag = "div") {
   });
   React10.useLayoutEffect(() => {
     const kept2 = reused.get(part);
-    if (kept2?.shows.has(rendered)) {
-      kept2.committed = rendered;
+    if (kept2?.shows.has(rendered2)) {
+      kept2.committed = rendered2;
     }
   });
   const kept = reused.get(part);
-  if (kept?.committed && kept.tag === tag && rendered.present && typeof render !== "function" && typeof props.children !== "function" && sameAttrs(kept.props, props) && sameAttrs(kept.slotProps, slotProps) && sameAttrs(kept.attrs, rendered.attrs) && [...kept.read].every(
-    (key) => sameSlotState(rendered.snapshot[key], kept.snapshot[key])
+  if (kept?.committed && kept.tag === tag && rendered2.present && typeof render !== "function" && typeof props.children !== "function" && sameAttrs(kept.props, props) && sameAttrs(kept.slotProps, slotProps) && sameAttrs(kept.attrs, rendered2.attrs) && [...kept.read].every(
+    (key) => sameSlotState(rendered2.snapshot[key], kept.snapshot[key])
   )) {
     for (const key of kept.read) {
       void state[key];
     }
-    kept.shows.add(rendered);
+    kept.shows.add(rendered2);
     return provided === scope ? kept.element : /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(context.Provider, { value: provided, children: kept.element });
   }
-  const merged = rendered.present ? elementPropsFromAttrs(
+  const merged = rendered2.present ? elementPropsFromAttrs(
     part,
-    rendered.attrs,
+    rendered2.attrs,
     props,
-    rendered.userId,
+    rendered2.userId,
     true
   ) : void 0;
   const element = merged ? renderElement(tag, merged, render, state) : null;
   if (merged) {
     reused.set(part, {
-      shows: new WeakSet([rendered]),
+      shows: new WeakSet([rendered2]),
       tag,
       props,
       slotProps,
-      attrs: rendered.attrs,
-      snapshot: rendered.snapshot,
-      read: new Set(rendered.read),
+      attrs: rendered2.attrs,
+      snapshot: rendered2.snapshot,
+      read: new Set(rendered2.read),
       element
     });
   } else {
@@ -18665,6 +20361,12 @@ function createParts(primitive, tags) {
   }
   return parts3;
 }
+function useAround(primitive, slot) {
+  return React10.useContext(scopeOf(primitive).context)?.around[slot];
+}
+function sharesProps(primitive, slot) {
+  scopeOf(primitive).provides.add(slot);
+}
 
 // node_modules/@ui-sdk/react/dist/button.js
 function Button({
@@ -18738,7 +20440,7 @@ function bindPopupContent(el, internal, key, part) {
     preset,
     control,
     contentProps,
-    triggerElement,
+    triggerElement: triggerElement2,
     element,
     popup,
     press: press2,
@@ -18751,7 +20453,7 @@ function bindPopupContent(el, internal, key, part) {
   return (presentation ?? popup).bind(el, {
     inline,
     // What it's placed against: a controller's anchor, the content's, or the trigger.
-    anchor: () => control.anchor() ?? placement2?.anchor(el, contentProps().anchor, triggerElement),
+    anchor: () => control.anchor() ?? placement2?.anchor(el, contentProps().anchor, triggerElement2),
     // Props are read on every check, so a new side applies while open.
     position: placement2 && !inline ? () => placement2.options(
       contentProps(key),
@@ -19480,8 +21182,11 @@ var NA_BARRA = {
   discreto: "comando",
   perigo: "comandoPerigo"
 };
+function classesDoBotao(variante = "padrao") {
+  return cx(BASE, VARIANTES[variante]);
+}
 var DICA = "tw:max-w-64 tw:rounded-md tw:bg-side tw:px-2 tw:py-1 tw:text-cromado-rotulo tw:text-side-ink tw:shadow-flutuante";
-function Botao({ variante: pedida = "padrao", icone: proprio, atalho, motivo, className, children, disabled, ...resto }) {
+function Botao({ variante: pedida = "padrao", icone: proprio, atalho, teclaOculta, motivo, className, children, disabled, ...resto }) {
   const naBarra = React14.useContext(NaBarra);
   const variante = naBarra ? NA_BARRA[pedida] ?? pedida : pedida;
   const icone = proprio ?? (naBarra && typeof children === "string" ? iconeDoComando("", children) : void 0);
@@ -19497,11 +21202,12 @@ function Botao({ variante: pedida = "padrao", icone: proprio, atalho, motivo, cl
       focusableWhenDisabled: true,
       "aria-keyshortcuts": atalho ? dica.ariaKeyshortcuts : void 0,
       "data-variante": variante,
+      title: teclaOculta && atalho ? (typeof children === "string" ? children : resto["aria-label"] ?? "") + " (" + dica.text + ")" : resto.title,
       className: cx(BASE, VARIANTES[variante], naBarra && variante === "comandoPrimario" && "tw:order-first", className),
       children: [
         icone && /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Icone, { nome: icone }),
         children,
-        atalho && /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Tecla, { atalho, sobreAcento: variante === "primario" || variante === "comandoPrimario" })
+        atalho && !teclaOculta && /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Tecla, { atalho, sobreAcento: variante === "primario" || variante === "comandoPrimario" })
       ]
     }
   );
@@ -21010,12 +22716,12 @@ function useJoinField(field2, own2) {
   };
 }
 function ownDescription(props, render) {
-  const rendered = resolveLazy(render);
-  const own2 = React15.isValidElement(rendered) ? rendered.props["aria-describedby"] : void 0;
-  if (own2 === void 0 || !React15.isValidElement(rendered)) {
-    return [props, rendered];
+  const rendered2 = resolveLazy(render);
+  const own2 = React15.isValidElement(rendered2) ? rendered2.props["aria-describedby"] : void 0;
+  if (own2 === void 0 || !React15.isValidElement(rendered2)) {
+    return [props, rendered2];
   }
-  const element = React15.cloneElement(rendered, {
+  const element = React15.cloneElement(rendered2, {
     "aria-describedby": void 0
   });
   return [{ ...props, "aria-describedby": own2 }, element];
@@ -23881,6 +25587,7 @@ export {
   activeElement,
   initialApple,
   ariaKeyshortcuts,
+  formatShortcut,
   pageLocale,
   bindPageLocale,
   localeOf,
@@ -23946,6 +25653,9 @@ export {
   bindPartShortcut,
   shortcutOf,
   shortcutSlot,
+  menuApi,
+  menuSlots,
+  menuCheckable,
   initialSelectState,
   syncSelectState,
   selectApi,
@@ -23954,11 +25664,13 @@ export {
   ATALHOS,
   LugarDosAtalhosProvider,
   useLugarDosAtalhos,
+  useAtalho,
   useEscopoDaTela,
   cx,
   CONTROLE,
   renderElement,
   usePrimitive,
+  reading,
   extendHandle,
   slotIn,
   readIn,
@@ -23967,6 +25679,9 @@ export {
   useHandle,
   usePart,
   createParts,
+  useAround,
+  sharesProps,
+  Check,
   Icone,
   iconeDoComando,
   Aviso,
@@ -23991,6 +25706,7 @@ export {
   TooltipContent,
   Tecla,
   NaBarraDeComandos,
+  classesDoBotao,
   Botao,
   useFieldControl,
   ownDescription,
