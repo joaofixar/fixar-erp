@@ -132,7 +132,7 @@ test("o registro da janela padrão abre para edição no inspetor, e não numa j
 
 test("na bancada o F3 leva à busca rápida, e Enter aplica e mostra o chip", async () => {
   const { pagina, erros, fechar } = await abrir("/?tela=bancada");
-  assert.equal(await pagina.locator("form[aria-label='Filtro']").count(), 0, "o formulário de filtro saiu (ADR 0057)");
+  assert.equal(await pagina.locator("form[aria-label='Filtro']").count(), 0, "o formulário de filtro saiu (ADR 0059)");
   await pagina.locator('[data-fx-linha="0"] td').nth(1).click();
   await pagina.keyboard.press("F3");
   await pagina.waitForFunction(() => document.activeElement?.getAttribute("aria-label") === "Busca rápida");

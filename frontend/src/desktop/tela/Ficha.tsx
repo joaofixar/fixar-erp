@@ -29,6 +29,7 @@ import {
   type Conferencia,
   type Fonte,
   type Formulario,
+  type Gravacao,
   type Inspetor,
   type Opcao,
   type Secao,
@@ -37,7 +38,7 @@ import { ControleDoCampo, dicaDoCampo } from "./ControleDoCampo";
 import type { Hospede } from "./hospede";
 import { JanelaDoComando, reservarAbaDoComando } from "./JanelaDoComando";
 import { ListaFilha } from "./ListaFilha";
-import { FotosDoRegistro, SecaoDoInspetor, TabelaDoPainel, useRegiao } from "./regiao";
+import { fotoEmWebp, FotosDoRegistro, SecaoDoInspetor, TabelaDoPainel, useRegiao, type EnvioDeFotos } from "./regiao";
 import { SessaoTerminada } from "./http";
 import { EDITAVEL, useEdicao } from "./useEdicao";
 
@@ -407,6 +408,8 @@ export function Ficha({ fonte, chave: chaveInicial, hospede, tomarFoco = true }:
 
   const cabecalho = dados.cabecalho;
   const podeGravar = dados.gravar.permitido;
+  // Os escondidos (as fotos) são chamados pelo inspetor, não pela barra.
+  const comandosDaBarra = (dados.comandos ?? []).filter((comando) => !comando.escondido);
   const temAbas = idsDasAbas.length > 1;
 
   return (
@@ -454,8 +457,8 @@ export function Ficha({ fonte, chave: chaveInicial, hospede, tomarFoco = true }:
                 >
                   {edicao.gravando ? "Gravando…" : "Gravar"}
                 </Botao>
-                {dados.comandos?.length ? <span aria-hidden className="tw:mx-1 tw:h-4 tw:w-px tw:bg-line" /> : null}
-                {dados.comandos?.map((comando) => (
+                {comandosDaBarra.length ? <span aria-hidden className="tw:mx-1 tw:h-4 tw:w-px tw:bg-line" /> : null}
+                {comandosDaBarra.map((comando) => (
                   <Botao
                     key={comando.nome}
                     variante={comando.perigo ? "perigo" : "padrao"}
@@ -608,6 +611,33 @@ type PropsDasRegioes = {
  * GET inspetor/{chave}/ (as fotos, as seções, as tabelas). Na bancada vão para as regiões dela;
  * sem bancada, o inspetor fica numa coluna à direita e o painel não aparece.
  */
+/**
+ * O envio de fotos do inspetor (ADR 0058): converte no navegador e chama os comandos escondidos
+ * da tela (foto, semFoto). Depois de gravar, o inspetor lê de novo e a foto aparece.
+ */
+function useEnvioDeFotos(fonte: Fonte, chave: string, fotos: Inspetor["fotos"], releu: () => unknown): EnvioDeFotos | undefined {
+  return React.useMemo(() => {
+    if (!fotos || !fonte.comando) return undefined;
+    const comando = fonte.comando;
+    const recusa = (resposta: Gravacao) =>
+      resposta.ok ? undefined : resposta.geral || Object.values(resposta.erros ?? {})[0] || "A foto não foi gravada. Tente de novo.";
+    return {
+      permitido: fotos.permitido,
+      motivo: fotos.motivo,
+      async enviar(arquivo) {
+        const resposta = await comando(fotos.enviar, chave, { imagem: await fotoEmWebp(arquivo) });
+        await releu();
+        return recusa(resposta);
+      },
+      async remover(id) {
+        const resposta = await comando(fotos.remover, chave, { foto: id });
+        await releu();
+        return recusa(resposta);
+      },
+    };
+  }, [fonte, chave, fotos, releu]);
+}
+
 function RegioesDaFicha({ fonte, hospede, chave, lidoEm, titulo }: PropsDasRegioes) {
   const pedir = chave !== "" && !!fonte.inspetor;
   const inspetor = useQuery({
@@ -617,7 +647,8 @@ function RegioesDaFicha({ fonte, hospede, chave, lidoEm, titulo }: PropsDasRegio
     staleTime: 30_000,
   });
   const dados: Inspetor | undefined = inspetor.data?.chave === chave ? inspetor.data : undefined;
-  const temInspetor = !!dados && (!!dados.secoes?.length || !!dados.imagens?.length);
+  const envio = useEnvioDeFotos(fonte, chave, dados?.fotos, inspetor.refetch);
+  const temInspetor = !!dados && (!!dados.secoes?.length || !!dados.imagens?.length || !!envio);
   const tabelas = dados?.tabelas ?? [];
   const noDoInspetor = useRegiao(hospede, "inspetor", temInspetor);
   const noDoPainel = useRegiao(hospede, "painel", tabelas.length > 0);
@@ -626,7 +657,7 @@ function RegioesDaFicha({ fonte, hospede, chave, lidoEm, titulo }: PropsDasRegio
 
   const corpoDoInspetor = temInspetor ? (
     <div data-fx-inspetor-da-ficha={chave} className="tw:flex tw:min-h-0 tw:flex-1 tw:flex-col tw:overflow-auto">
-      {dados.imagens?.length ? <FotosDoRegistro key={chave} imagens={dados.imagens} titulo={titulo} /> : null}
+      {dados.imagens?.length || envio ? <FotosDoRegistro key={chave} imagens={dados.imagens ?? []} titulo={titulo} envio={envio} /> : null}
       {dados.secoes?.map((secao) => <SecaoDoInspetor key={secao.titulo} secao={secao} />)}
     </div>
   ) : null;

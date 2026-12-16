@@ -842,6 +842,7 @@ function TelaInteira({ qual }: { qual: string }) {
     if (qual === "auditoria" || qual === "livre-sem-desenho") return auditoria();
     if (qual === "crm" || qual === "bancada-crm") return crm();
     if (qual === "produto" || qual === "bancada-produto") return produtos();
+    if (qual === "bancada-produto-sem-foto") return produtos({ semFoto: true });
     if (qual === "analise") return analiseDeOrcamento();
     if (qual === "condicoes") return condicoes();
     if (qual === "centros-ajusta") return centrosDeCusto({ ajusta: true });
@@ -862,7 +863,7 @@ function TelaInteira({ qual }: { qual: string }) {
   }
   if (qual === "bancada" || qual === "bancada-centros") return <ListaNaBancada fonte={fonte} />;
   if (qual === "bancada-crm") return <DocumentoNaBancada fonte={fonte} />;
-  if (qual === "bancada-produto") return <FichaNaBancada fonte={fonte} />;
+  if (qual === "bancada-produto" || qual === "bancada-produto-sem-foto") return <FichaNaBancada fonte={fonte} />;
   if (qual === "usuario") return <JanelaDoUsuarioDeExemplo fonte={fonte} />;
   // A janela do título do financeiro, com o título de exemplo.
   if (qual === "titulo") return <div data-fx-react="" className="tw:h-screen"><JanelaDoTitulo fonte={fonte} chave="177891" aba="" aoFechar={() => {}} /></div>;

@@ -93,7 +93,7 @@ final class Grade
             $lista[] = array('title' => $texto, 'value' => (string) $valor);
         }
         $this->filtros[$coluna] = array('titulo' => $titulo, 'tipo' => 'select', 'select' => $lista);
-        // A caixa embaixo de outra coluna da grade (ADR 0057): o status que a grade mostra por CASE.
+        // A caixa embaixo de outra coluna da grade (ADR 0059): o status que a grade mostra por CASE.
         if ($colunaDaGrade !== '') {
             $this->filtros[$coluna]['coluna'] = $colunaDaGrade;
         }

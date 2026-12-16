@@ -79,7 +79,7 @@ export type ColunaDaGrade = {
     aoMarcar: (chave: string, marcar: boolean) => void;
     pendentes: ReadonlyMap<string, boolean>;
   };
-  // A caixa da linha de filtro, embaixo do título (ADR 0057). aplicado: o título ganha o ponto.
+  // A caixa da linha de filtro, embaixo do título (ADR 0059). aplicado: o título ganha o ponto.
   filtro?: { caixa: React.ReactNode; aplicado: boolean };
 };
 
@@ -270,7 +270,7 @@ type Props = {
   aoFocarLinha?: (linha: LinhaDaGrade) => void;
   // A linha que o inspetor mostra: fica marcada mesmo com o foco fora da grade.
   focada?: string;
-  // A linha de filtro embaixo dos títulos (ADR 0057): cada coluna desenha a caixa dela.
+  // A linha de filtro embaixo dos títulos (ADR 0059): cada coluna desenha a caixa dela.
   linhaDeFiltro?: boolean;
 };
 

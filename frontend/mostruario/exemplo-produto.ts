@@ -414,7 +414,7 @@ const FICHA = {
     },
     {
       "id": "D009_Preco_1",
-      "rotulo": "Preço 1",
+      "rotulo": "Preço",
       "tipo": "valor",
       "valor": "1,8600",
       "casas": 4,
@@ -422,7 +422,7 @@ const FICHA = {
     },
     {
       "id": "D009_IPV_1",
-      "rotulo": "Índice (IPV 1)",
+      "rotulo": "IPV",
       "tipo": "valor",
       "valor": "2,246713",
       "casas": 6,
@@ -788,11 +788,11 @@ const INSPETOR = {
       "titulo": "Preço",
       "linhas": [
         {
-          "rotulo": "Preço 1",
+          "rotulo": "Preço",
           "valor": "1,8600"
         },
         {
-          "rotulo": "Índice (IPV 1)",
+          "rotulo": "IPV",
           "valor": "2,246713"
         },
         {
@@ -1129,7 +1129,11 @@ const INSPETOR = {
   ]
 } as unknown as Inspetor;
 
-export function produtos(): Fonte {
+// semFoto: o produto começa sem foto (a área de adicionar). As fotos enviadas ficam na memória,
+// como se o bucket as guardasse: o envio de verdade é o comando da rota (ADR 0058).
+export function produtos({ semFoto = false }: { semFoto?: boolean } = {}): Fonte {
+  let proxima = 1;
+  let fotos: { id?: string; url: string; titulo: string }[] = semFoto ? [] : (INSPETOR.imagens ?? []).map((imagem) => ({ ...imagem, url: FOTO }));
   return {
     id: "exemplo/produtos",
     async lista(): Promise<Lista> {
@@ -1157,7 +1161,15 @@ export function produtos(): Fonte {
       return { ok: true, chave };
     },
     async inspetor(chave: string) {
-      return { ...INSPETOR, chave, imagens: (INSPETOR.imagens ?? []).map((imagem) => ({ ...imagem, url: FOTO })) };
+      return { ...INSPETOR, chave, imagens: fotos, fotos: { enviar: "foto", remover: "semFoto", permitido: true } };
+    },
+    async comando(nome: string, chave: string, dados: Record<string, string | File> = {}) {
+      const imagem = dados.imagem;
+      if (nome === "foto" && imagem instanceof File) {
+        fotos = [...fotos, { id: String(proxima++), url: URL.createObjectURL(imagem), titulo: imagem.name }];
+      }
+      if (nome === "semFoto") fotos = fotos.filter((foto) => foto.id !== dados.foto);
+      return { ok: true as const, chave };
     },
   };
 }

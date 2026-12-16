@@ -2,36 +2,36 @@
    mudar a fonte e rodar npm run build em frontend. */
 import {
   LinhaDoTempo
-} from "./telas-chunk-Z7XFEOKJ.js";
+} from "./telas-chunk-5EYUOG2U.js";
 import {
   SecaoDoInspetor,
   useRegiao
-} from "./telas-chunk-UL3VXBVU.js";
+} from "./telas-chunk-TJIULQRI.js";
 import {
   Abas,
   GrupoDeAbas,
   ListaDeAbas,
   PainelDeAba
-} from "./telas-chunk-7OOUNDWZ.js";
-import "./telas-chunk-JJRH7XFX.js";
+} from "./telas-chunk-ZQDLYWNQ.js";
+import "./telas-chunk-4ADEIZCZ.js";
 import {
   Procura
-} from "./telas-chunk-YM3N3WMC.js";
+} from "./telas-chunk-GFFZJSBS.js";
 import {
   Escolha
-} from "./telas-chunk-DZANLM77.js";
+} from "./telas-chunk-WXKSFOHE.js";
 import {
   Carregando,
   Grade,
   Vazio,
   dataVencida
-} from "./telas-chunk-SVIQCSEU.js";
+} from "./telas-chunk-DWAGULKZ.js";
 import "./telas-chunk-NBT6AEI6.js";
 import "./telas-chunk-HZ2HN2F5.js";
 import {
   Janela,
   useJanelaNaAba
-} from "./telas-chunk-NYDUTPDP.js";
+} from "./telas-chunk-UDSTEYK6.js";
 import "./telas-chunk-XOLG7Q67.js";
 import {
   ATALHOS,
@@ -58,7 +58,7 @@ import {
   string,
   useQuery,
   useQueryClient
-} from "./telas-chunk-THPVCW3M.js";
+} from "./telas-chunk-SLFZLBCP.js";
 import "./telas-chunk-7CXIVOQO.js";
 import "./telas-chunk-PTGA4RXY.js";
 import "./telas-chunk-6KNMIWXB.js";

@@ -8,7 +8,7 @@ use Fx\Framework\Formulario\Validacao;
 use Fx\Framework\Literal;
 
 /**
- * O WHERE do filtro da grade (ADR 0057). Cada caixa aceita fórmulas, as mesmas em toda tela e
+ * O WHERE do filtro da grade (ADR 0059). Cada caixa aceita fórmulas, as mesmas em toda tela e
  * quase as mesmas do Hardness (interfaceUsuario.php):
  *
  *   abc      texto contém (espaço vira %: "ch pb" acha "CH PB 1/2"); número igual; data o dia

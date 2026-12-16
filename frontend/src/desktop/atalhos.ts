@@ -9,7 +9,7 @@ import * as React from "react";
 
 export const ATALHOS = {
   incluir: "alt+i",
-  // A busca rápida da lista; com Ctrl, a linha de filtro embaixo dos títulos (ADR 0057).
+  // A busca rápida da lista; com Ctrl, a linha de filtro embaixo dos títulos (ADR 0059).
   filtro: "f3",
   linhaDeFiltro: "ctrl+f3",
   atualizar: "alt+f5",

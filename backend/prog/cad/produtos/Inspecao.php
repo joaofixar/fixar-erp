@@ -76,8 +76,8 @@ final class Inspecao
                 array('rotulo' => 'Custo × ICF', 'valor' => self::custo($custo), 'destaque' => true),
             )))),
             array('titulo' => 'Preço', 'linhas' => array_values(array_filter(array(
-                array('rotulo' => 'Preço 1', 'valor' => self::custo($preco)),
-                array('rotulo' => 'Índice (IPV 1)', 'valor' => number_format((float) ($p['D009_IPV_1'] ?? 0), 6, ',', '.')),
+                array('rotulo' => 'Preço', 'valor' => self::custo($preco)),
+                array('rotulo' => 'IPV', 'valor' => number_format((float) ($p['D009_IPV_1'] ?? 0), 6, ',', '.')),
                 self::linha('Última venda', Titulos::data($texto('D009_Data_Ultima_Venda'))),
                 $margem !== null ? array('rotulo' => 'Margem', 'valor' => number_format($margem, 1, ',', '.') . '%', 'destaque' => true, 'tom' => $margem < 0 ? 'perigo' : 'sucesso') : null,
             )))),
@@ -101,13 +101,14 @@ final class Inspecao
             self::linha('NCM', $texto('D005_Classificacao_Fiscal')),
         )));
 
-        return array(
+        $envio = Fotos::envio($contexto, $id);
+        return ($envio === null ? array() : array('fotos' => $envio)) + array(
             'cabecalho' => array(
                 'titulo' => trim($texto('D001_Codigo_Produto') . ' · ' . $texto('D001_Descricao_Produto'), ' ·'),
                 'selos' => $selos,
                 'resumo' => $resumo,
             ),
-            'imagens' => self::imagens($banco, $id, $contexto->dados),
+            'imagens' => array_merge(Fotos::lista($contexto, $id), self::imagens($banco, $id, $contexto->dados)),
             'secoes' => $secoes,
             'tabelas' => $temD009 ? array(
                 self::movimentacoes($banco, $d009),

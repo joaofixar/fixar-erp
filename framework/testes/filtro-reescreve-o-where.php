@@ -53,7 +53,7 @@ $resposta = Tela::abrir(
 );
 
 $esperado = "SELECT T140_Id, T140_Tipo_Certificado, T140_Data_Emissao FROM T140\n"
-    // "O'Hara%" começa com O'Hara (ADR 0057); o fim do intervalo vai até o fim do dia.
+    // "O'Hara%" começa com O'Hara (ADR 0059); o fim do intervalo vai até o fim do dia.
     . "WHERE T140_Tipo_Certificado LIKE 'O\\'Hara%' AND T140_Id = 15 AND T140_Data_Emissao >= '2024-02-01' AND T140_Data_Emissao < '2025-01-01'\n"
     . 'GROUP BY T140_Id';
 

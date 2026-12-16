@@ -2,7 +2,7 @@
    mudar a fonte e rodar npm run build em frontend. */
 import {
   Paginacao
-} from "./telas-chunk-SSGVA6QK.js";
+} from "./telas-chunk-OWV22YVV.js";
 import {
   EDITAVEL,
   EsqueletoDaFicha,
@@ -10,7 +10,7 @@ import {
   SessaoTerminada,
   fonteHttp,
   useEdicao
-} from "./telas-chunk-GKMBPLAF.js";
+} from "./telas-chunk-CUQUKN34.js";
 import {
   CampoDeBusca,
   ControleDoCampo,
@@ -18,42 +18,43 @@ import {
   dicaDoCampo,
   registrarListaDaBusca,
   reservarAbaDoComando
-} from "./telas-chunk-XZQHT6JZ.js";
-import "./telas-chunk-VEPGLOMZ.js";
+} from "./telas-chunk-RZP3EN22.js";
+import "./telas-chunk-USORSO3A.js";
 import {
   FotosDoRegistro,
   SecaoDoInspetor,
   TabelaDoPainel,
+  fotoEmWebp,
   useRegiao
-} from "./telas-chunk-UL3VXBVU.js";
+} from "./telas-chunk-TJIULQRI.js";
 import {
   Abas,
   GrupoDeAbas,
   ListaDeAbas,
   PainelDeAba
-} from "./telas-chunk-7OOUNDWZ.js";
-import "./telas-chunk-YM3N3WMC.js";
+} from "./telas-chunk-ZQDLYWNQ.js";
+import "./telas-chunk-GFFZJSBS.js";
 import {
   Escolha,
   Placed,
   hasChild,
   usePlaceContent,
   usePlacedContent
-} from "./telas-chunk-DZANLM77.js";
+} from "./telas-chunk-WXKSFOHE.js";
 import {
   Carregando,
   Grade,
   Vazio,
   pontoDoTom,
   tomDoTexto
-} from "./telas-chunk-SVIQCSEU.js";
+} from "./telas-chunk-DWAGULKZ.js";
 import "./telas-chunk-NBT6AEI6.js";
 import "./telas-chunk-HZ2HN2F5.js";
 import {
   Janela,
   JanelaNaAbaProvider,
   useJanela
-} from "./telas-chunk-NYDUTPDP.js";
+} from "./telas-chunk-UDSTEYK6.js";
 import "./telas-chunk-XOLG7Q67.js";
 import {
   ATALHOS,
@@ -126,7 +127,7 @@ import {
   usePrimitive,
   useQuery,
   useQueryClient
-} from "./telas-chunk-THPVCW3M.js";
+} from "./telas-chunk-SLFZLBCP.js";
 import "./telas-chunk-7CXIVOQO.js";
 import "./telas-chunk-PTGA4RXY.js";
 import {
@@ -17961,26 +17962,26 @@ function VisoesDaLista({
 
 // src/desktop/livres/registro.ts
 var TELAS_LIVRES = {
-  "/fx/etc/auditoria/": () => import("./telas-auditoria-M4Z27VVA.js"),
-  "/fx/cad/usuario/": () => import("./telas-usuario-KOO2355N.js")
+  "/fx/etc/auditoria/": () => import("./telas-auditoria-GXYS35VR.js"),
+  "/fx/cad/usuario/": () => import("./telas-usuario-E6VVJ4UW.js")
 };
 var JANELAS_LIVRES = {
-  "/fx/ven/crm/": () => import("./telas-crm-X6UG4SVM.js"),
-  "/fx/ven/condicoes/": () => import("./telas-condicoes-CVKR4K6J.js"),
+  "/fx/ven/crm/": () => import("./telas-crm-RATRPFKU.js"),
+  "/fx/ven/condicoes/": () => import("./telas-condicoes-MYT2IGF4.js"),
   // As análises abrem o documento na janela do C.R.M., só para leitura (o servidor tira os botões).
-  "/fx/ven/analiseorcamento/": () => import("./telas-crm-X6UG4SVM.js").then((m) => ({
+  "/fx/ven/analiseorcamento/": () => import("./telas-crm-RATRPFKU.js").then((m) => ({
     default: m.JanelaDaAnaliseDeOrcamento
   })),
-  "/fx/ven/analisepedido/": () => import("./telas-crm-X6UG4SVM.js").then((m) => ({ default: m.JanelaDaAnaliseDePedido })),
+  "/fx/ven/analisepedido/": () => import("./telas-crm-RATRPFKU.js").then((m) => ({ default: m.JanelaDaAnaliseDePedido })),
   // O título a receber; o pedido de origem abre dentro dela na janela do C.R.M., só para leitura.
-  "/fx/fin/receber/": () => import("./telas-receber-5JJLQXQ7.js"),
-  "/fx/fin/pagar/": () => import("./telas-receber-5JJLQXQ7.js"),
+  "/fx/fin/receber/": () => import("./telas-receber-ZCJ6GJWM.js"),
+  "/fx/fin/pagar/": () => import("./telas-receber-ZCJ6GJWM.js"),
   // A conta do Caixa e Bancos: saldo, resumo do período e o extrato.
-  "/fx/fin/caixa/": () => import("./telas-caixa-KQI5BFA6.js"),
+  "/fx/fin/caixa/": () => import("./telas-caixa-LDQ2WUI5.js"),
   // A análise de crédito (fin/analisecredito) também é uma fila de pedidos.
-  "/fx/fin/analisecredito/": () => import("./telas-crm-X6UG4SVM.js").then((m) => ({ default: m.JanelaDaAnaliseDePedido })),
+  "/fx/fin/analisecredito/": () => import("./telas-crm-RATRPFKU.js").then((m) => ({ default: m.JanelaDaAnaliseDePedido })),
   // O limite de crédito do cliente (a aba Clientes da Análise de Crédito do legado).
-  "/fx/fin/limites/": () => import("./telas-limites-QKA7FGRB.js")
+  "/fx/fin/limites/": () => import("./telas-limites-RKR46M2V.js")
 };
 
 // src/desktop/tela/CelulaEditavel.tsx
@@ -19886,6 +19887,7 @@ function Ficha({ fonte, chave: chaveInicial, hospede, tomarFoco = true }) {
   }
   const cabecalho = dados.cabecalho;
   const podeGravar = dados.gravar.permitido;
+  const comandosDaBarra = (dados.comandos ?? []).filter((comando) => !comando.escondido);
   const temAbas = idsDasAbas.length > 1;
   return /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(LugarDosAtalhosProvider, { value: lugar, children: /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)(
     "div",
@@ -19930,8 +19932,8 @@ function Ficha({ fonte, chave: chaveInicial, hospede, tomarFoco = true }) {
                       children: edicao.gravando ? "Gravando…" : "Gravar"
                     }
                   ),
-                  dados.comandos?.length ? /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("span", { "aria-hidden": true, className: "tw:mx-1 tw:h-4 tw:w-px tw:bg-line" }) : null,
-                  dados.comandos?.map((comando) => /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(
+                  comandosDaBarra.length ? /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("span", { "aria-hidden": true, className: "tw:mx-1 tw:h-4 tw:w-px tw:bg-line" }) : null,
+                  comandosDaBarra.map((comando) => /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(
                     Botao,
                     {
                       variante: comando.perigo ? "perigo" : "padrao",
@@ -20035,6 +20037,27 @@ function Ficha({ fonte, chave: chaveInicial, hospede, tomarFoco = true }) {
     }
   ) });
 }
+function useEnvioDeFotos(fonte, chave, fotos, releu) {
+  return React14.useMemo(() => {
+    if (!fotos || !fonte.comando) return void 0;
+    const comando = fonte.comando;
+    const recusa = (resposta) => resposta.ok ? void 0 : resposta.geral || Object.values(resposta.erros ?? {})[0] || "A foto não foi gravada. Tente de novo.";
+    return {
+      permitido: fotos.permitido,
+      motivo: fotos.motivo,
+      async enviar(arquivo) {
+        const resposta = await comando(fotos.enviar, chave, { imagem: await fotoEmWebp(arquivo) });
+        await releu();
+        return recusa(resposta);
+      },
+      async remover(id) {
+        const resposta = await comando(fotos.remover, chave, { foto: id });
+        await releu();
+        return recusa(resposta);
+      }
+    };
+  }, [fonte, chave, fotos, releu]);
+}
 function RegioesDaFicha({ fonte, hospede, chave, lidoEm, titulo }) {
   const pedir = chave !== "" && !!fonte.inspetor;
   const inspetor = useQuery({
@@ -20044,14 +20067,15 @@ function RegioesDaFicha({ fonte, hospede, chave, lidoEm, titulo }) {
     staleTime: 3e4
   });
   const dados = inspetor.data?.chave === chave ? inspetor.data : void 0;
-  const temInspetor = !!dados && (!!dados.secoes?.length || !!dados.imagens?.length);
+  const envio = useEnvioDeFotos(fonte, chave, dados?.fotos, inspetor.refetch);
+  const temInspetor = !!dados && (!!dados.secoes?.length || !!dados.imagens?.length || !!envio);
   const tabelas = dados?.tabelas ?? [];
   const noDoInspetor = useRegiao(hospede, "inspetor", temInspetor);
   const noDoPainel = useRegiao(hospede, "painel", tabelas.length > 0);
   const [abaDoPainel, setAbaDoPainel] = React14.useState("");
   if (!pedir || !dados) return null;
   const corpoDoInspetor = temInspetor ? /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("div", { "data-fx-inspetor-da-ficha": chave, className: "tw:flex tw:min-h-0 tw:flex-1 tw:flex-col tw:overflow-auto", children: [
-    dados.imagens?.length ? /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(FotosDoRegistro, { imagens: dados.imagens, titulo }, chave) : null,
+    dados.imagens?.length || envio ? /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(FotosDoRegistro, { imagens: dados.imagens ?? [], titulo, envio }, chave) : null,
     dados.secoes?.map((secao) => /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(SecaoDoInspetor, { secao }, secao.titulo))
   ] }) : null;
   const abas = tabelas.map((tabela) => ({

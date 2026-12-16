@@ -1,4 +1,4 @@
-# 0057 — Filtros das grades com fórmulas e busca rápida
+# 0059 — Filtros das grades com fórmulas e busca rápida
 
 Data: 16/12/2026
 

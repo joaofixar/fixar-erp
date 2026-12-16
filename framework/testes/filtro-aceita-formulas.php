@@ -9,7 +9,7 @@ require_once dirname(__DIR__) . '/autoload.php';
 use Fx\Framework\Definicao;
 use Fx\Framework\Grade\Filtro;
 
-// As fórmulas da caixa de filtro (ADR 0057), uma por linha: o tipo, o que a pessoa digita e o
+// As fórmulas da caixa de filtro (ADR 0059), uma por linha: o tipo, o que a pessoa digita e o
 // SQL esperado. Vazio = a fórmula não fecha e não filtra.
 function falhar($mensagem)
 {

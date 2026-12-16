@@ -100,3 +100,70 @@ exigir(array_column($inspetor['tabelas'] ?? array(), 'id') === array('movimentac
 $movimento = $inspetor['tabelas'][0]['linhas'][0] ?? array();
 exigir(($movimento[0] ?? '') === '15/12/2026' && ($movimento[5] ?? '') === 'S' && ($movimento[6] ?? '') === '-250,00' && ($inspetor['tabelas'][0]['tons']['valores']['S'] ?? '') === 'perigo', 'a saida vem negativa e pinta de vermelho: ' . json_encode($movimento));
 exigir(str_contains($banco->ultima('FROM T001'), 'WHERE T001_D009_Id = 77 ORDER BY T001_Data_Lancamento DESC'), 'o historico e o da D009 da empresa');
+
+// Fotos no R2 (ADR 0058): o inspetor da ficha envia e remove; o arquivo vai para o bucket do ERP e
+// a fx_produto_foto guarda a chave. Aqui o armazenador é o falso: nada fala com o Cloudflare.
+$webp = static function (int $largura, int $altura = 0): string {
+    $chunk = 'VP8X' . pack('V', 10) . "\0\0\0\0" . substr(pack('V', $largura - 1), 0, 3) . substr(pack('V', ($altura ?: $largura) - 1), 0, 3);
+    return 'RIFF' . pack('V', strlen($chunk) + 4) . 'WEBP' . $chunk;
+};
+$enviada = static function (string $conteudo, string $nome = 'parafuso.webp'): array {
+    $origem = tempnam(sys_get_temp_dir(), 'foto');
+    file_put_contents($origem, $conteudo);
+    return array('imagem' => array('nome' => $nome, 'origem' => $origem));
+};
+$comFotos = static fn (array $fotos = array(), int $total = 0, string $pre = 'N'): BancoFalso => (new BancoFalso(array(), '41'))
+    ->quando('D001_Flag_Pre_Cadastro', array(array('D001_Flag_Pre_Cadastro' => $pre)))
+    ->quando('COUNT(*) AS total FROM fx_produto_foto', array(array('total' => (string) $total)))
+    ->quando('SELECT chave FROM fx_produto_foto WHERE id = 5 AND produto_id = 1', array(array('chave' => 'produtos/1/fotos/abc.webp')))
+    ->quando('FROM fx_produto_foto', $fotos)
+    ->quando('SELECT D001_Id FROM D001 WHERE D001_Id = 1', array(array('D001_Id' => '1')));
+$enviarFoto = static fn (BancoFalso $banco, ArmazenadorFalso $armazem, array $arquivos, array $permissoes = array(5, 186)): array
+    => pedirJson('cad', 'produtos', 'comando/foto', post: array('chave' => '1'), envio: true, permissoes: $permissoes, banco: $banco, arquivos: $arquivos, armazenador: $armazem);
+
+$armazem = new ArmazenadorFalso();
+[, $ficha] = pedirJson('cad', 'produtos', 'form', 'acaoId=1', permissoes: array(5, 186), banco: $comFotos(), armazenador: $armazem);
+$daFoto = array_values(array_filter($ficha['comandos'] ?? array(), static fn (array $c): bool => $c['nome'] === 'foto'))[0] ?? array();
+exigir(($daFoto['escondido'] ?? false) === true && ($daFoto['campos'][0]['tipo'] ?? '') === 'arquivo', 'os comandos das fotos vêm escondidos da barra: ' . json_encode($ficha['comandos'] ?? null));
+[, $semArmazem] = pedirJson('cad', 'produtos', 'form', 'acaoId=1', permissoes: array(5, 186), banco: $comFotos());
+exigir(($semArmazem['comandos'] ?? array()) === array(), 'sem R2 no ambiente, a ficha não oferece fotos');
+
+[, $r, $banco] = $enviarFoto($b = $comFotos(), $armazem, $enviada($webp(1600, 1200)));
+$chaves = array_keys($armazem->objetos);
+exigir($r === array('ok' => true, 'chave' => '1') && count($chaves) === 1 && preg_match('#^produtos/1/fotos/[0-9a-f]{24}\.webp$#', $chaves[0]) === 1, 'a foto vai para o bucket: ' . json_encode(array($r, $chaves)));
+exigir(str_contains(implode("\n", $b->passos), "INSERT INTO fx_produto_foto (produto_id, chave, nome, ordem, criado_por) VALUES ('1', '" . $chaves[0] . "', 'parafuso.webp', '0', '7')"), 'a linha guarda a chave: ' . implode("\n", $b->passos));
+
+[, $r] = $enviarFoto($comFotos(), $armazem = new ArmazenadorFalso(), $enviada($webp(3000)));
+exigir(($r['erros']['imagem'] ?? '') === Fx\Prog\Cad\Produtos\Fotos::RECUSADA && $armazem->objetos === array(), 'foto grande demais é recusada');
+[, $r] = $enviarFoto($comFotos(), $armazem, $enviada("\x89PNG\r\n\x1a\n", 'x.webp'));
+exigir(($r['erros']['imagem'] ?? '') === Fx\Prog\Cad\Produtos\Fotos::RECUSADA, 'o conteúdo manda, não o nome');
+[, $r] = $enviarFoto($comFotos(total: 12), $armazem, $enviada($webp(800)));
+exigir(($r['geral'] ?? '') === Fx\Prog\Cad\Produtos\Fotos::CHEIO, 'até 12 fotos por produto');
+[, $r] = $enviarFoto($comFotos(), $armazem, $enviada($webp(800)), array(5));
+exigir(($r['geral'] ?? '') === 'Você não possui permissão para incluir/alterar/excluir produtos' && $armazem->objetos === array(), 'sem a 186, não envia foto');
+[, $r] = $enviarFoto($comFotos(pre: 'S'), $armazem, $enviada($webp(800)), array(5, 187));
+exigir(($r['ok'] ?? false) === true, 'no pré-cadastro, a 187 basta');
+$b = $comFotos();
+$b->recusar[] = 'INSERT INTO fx_produto_foto';
+[, $r] = $enviarFoto($b, $armazem = new ArmazenadorFalso(), $enviada($webp(800)));
+exigir(($r['geral'] ?? '') === Fx\Prog\Cad\Produtos\Fotos::NAO_GRAVOU && $armazem->objetos === array() && count($armazem->removidos) === 1, 'sem a linha, o arquivo sai do bucket');
+
+$armazem = new ArmazenadorFalso();
+$armazem->objetos['produtos/1/fotos/abc.webp'] = array('conteudo' => 'x', 'tipo' => 'image/webp');
+[, $r] = pedirJson('cad', 'produtos', 'comando/semFoto', post: array('chave' => '1', 'foto' => '5'), envio: true, permissoes: array(5, 186), banco: $b = $comFotos(), armazenador: $armazem);
+exigir($r === array('ok' => true, 'chave' => '1') && $armazem->objetos === array() && str_contains(implode("\n", $b->passos), 'DELETE FROM fx_produto_foto WHERE id = 5 AND produto_id = 1'), 'remover apaga o arquivo e a linha: ' . json_encode($r));
+[, $r] = pedirJson('cad', 'produtos', 'comando/semFoto', post: array('chave' => '1', 'foto' => '6'), envio: true, permissoes: array(5, 186), banco: $comFotos(), armazenador: $armazem);
+exigir(($r['geral'] ?? '') === Fx\Prog\Cad\Produtos\Fotos::NAO_ACHADA, 'foto de outro produto não sai');
+
+// No inspetor, as fotos do R2 vêm antes das do legado, com id para remover, e o envio diz se pode.
+$banco = (new BancoFalso())
+    ->quando('D009_Quantidade_Separado_3', array(array('pedido' => '0', 'separado' => '0')))
+    ->quando('FROM fx_produto_foto', array(array('id' => '5', 'chave' => 'produtos/1/fotos/abc.webp', 'nome' => 'frente.webp')))
+    ->quando('FROM T172', array())->quando('FROM T144', array())
+    ->quando('FROM T001', array())->quando('FROM T006', array())->quando('FROM T004', array())->quando('FROM T225', array())
+    ->quando('SELECT D001_Flag_Pre_Cadastro FROM D001', array(array('D001_Flag_Pre_Cadastro' => 'N')))
+    ->quando('LIMIT 1', array($produto))
+    ->quando('FROM D001', array($produto));
+[, $inspetor] = pedirJson('cad', 'produtos', 'inspetor/1', permissoes: array(5), banco: $banco, armazenador: new ArmazenadorFalso());
+exigir(($inspetor['imagens'] ?? null) === array(array('id' => '5', 'url' => 'https://armazem.falso/produtos/1/fotos/abc.webp?validade=3600', 'titulo' => 'frente.webp')), 'a foto do R2 vem com endereço temporário: ' . json_encode($inspetor['imagens'] ?? null));
+exigir(($inspetor['fotos'] ?? null) === array('enviar' => 'foto', 'remover' => 'semFoto', 'permitido' => false, 'motivo' => 'Você não possui permissão para incluir/alterar/excluir produtos'), 'sem a 186, o inspetor diz que não pode enviar: ' . json_encode($inspetor['fotos'] ?? null));

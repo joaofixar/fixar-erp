@@ -1,4 +1,4 @@
-// As fórmulas dos filtros (ADR 0057), do lado do desktop: conferir a caixa antes de pedir a
+// As fórmulas dos filtros (ADR 0059), do lado do desktop: conferir a caixa antes de pedir a
 // lista e descrever o filtro aplicado nos chips. Quem traduz para SQL é o servidor
 // (Grade\Filtro::clausula); aqui vale a mesma gramática.
 //

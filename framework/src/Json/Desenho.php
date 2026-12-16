@@ -112,7 +112,7 @@ final class Desenho
             if ($tipo === 'busca') {
                 $item['busca'] = array('rota' => Busca::rota((string) ($filtro['busca'] ?? ''), $contexto));
             }
-            // A caixa mora embaixo da coluna da grade (ADR 0057): a pedida, ou a de mesma expressão.
+            // A caixa mora embaixo da coluna da grade (ADR 0059): a pedida, ou a de mesma expressão.
             $coluna = (string) ($filtro['coluna'] ?? '') !== '' ? (string) $filtro['coluna'] : ($porExpressao[strtolower(trim((string) $id))] ?? '');
             if ($coluna !== '') {
                 $item['coluna'] = $coluna;
@@ -305,6 +305,10 @@ final class Desenho
             // bloquearia depois da resposta. Os outros não abrem aba nenhuma.
             if (!empty($comando['arquivo'])) {
                 $item['arquivo'] = true;
+            }
+            // Sem botão na barra: outra parte da tela o chama (o envio de foto pelo inspetor).
+            if (!empty($comando['escondido'])) {
+                $item['escondido'] = true;
             }
             if (isset($comando['descricao'])) {
                 $item['descricao'] = (string) $comando['descricao'];

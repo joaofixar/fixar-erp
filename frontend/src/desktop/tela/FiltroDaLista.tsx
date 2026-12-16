@@ -1,4 +1,4 @@
-// O filtro das listas na proposta C (ADR 0057): a busca rápida na barra (F3), a linha de caixas
+// O filtro das listas na proposta C (ADR 0059): a busca rápida na barra (F3), a linha de caixas
 // embaixo dos títulos da grade (Ctrl+F3), "Mais filtros" para o que não é coluna à vista e os
 // chips do que está aplicado. As caixas aceitam fórmulas (formulas.ts); Enter aplica.
 import { Button } from "@ui-sdk/react/button";
@@ -359,7 +359,7 @@ export function FiltrosAplicados({
   );
 }
 
-// As visões salvas (ADR 0057): um filtro com nome, por login e por lista, neste navegador.
+// As visões salvas (ADR 0059): um filtro com nome, por login e por lista, neste navegador.
 export type Visao = { nome: string; filtro: ValoresDoFiltro };
 
 function chaveDasVisoes(lista: string): string {
