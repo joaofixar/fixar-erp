@@ -21,6 +21,7 @@ import {
   type ColunaDaGrade,
 } from "../../componentes/Grade";
 import { Janela, useJanelaNaAba } from "../../componentes/Janela";
+import { ItemDaBarra, MenuDaBarra } from "../../componentes/MenuDaBarra";
 import type { Hospede } from "../../tela/hospede";
 import { SecaoDoInspetor, useRegiao } from "../../tela/regiao";
 import { createPortal } from "react-dom";
@@ -38,6 +39,7 @@ import {
   type Fonte,
   type Gravacao,
 } from "../../tela/contrato";
+import { JanelaDeEmail } from "../etc/email";
 import type { PropsDaJanelaLivre } from "../registro";
 
 const Vinculo = z.object({
@@ -1341,6 +1343,8 @@ function JanelaDoDocumento({
     null,
   );
   const [anexos, setAnexos] = React.useState(false);
+  // A janela Enviar por e-mail (o módulo de e-mail, docs/adr/0062), sobre o documento gravado.
+  const [email, setEmail] = React.useState(false);
   // O item com o foco na grade: o inspetor mostra, e o Excluir item da barra remove.
   const [itemFocado, setItemFocado] = React.useState("");
   const [enviando, setEnviando] = React.useState(false);
@@ -1657,6 +1661,33 @@ function JanelaDoDocumento({
             fazer: () => void liberar(),
           }
         : undefined;
+  // Imprimir (ADR 0063): o servidor confere o documento e devolve o link assinado do PDF, que vale 30
+  // dias. Baixar abre o link; WhatsApp abre a conversa com o celular do contato e o link no texto.
+  // A aba nasce no clique: aberta depois da resposta, o navegador a bloquearia.
+  async function imprimir(modo: "baixar" | "whatsapp") {
+    if (!consultar || aberto.id === "") return;
+    const aba = window.open("about:blank", "_blank");
+    try {
+      const link = await consultar(
+        "pdf",
+        { tipo: aberto.tipo, id: aberto.id },
+        z.object({ caminho: z.string(), nome: z.string(), telefone: z.string(), texto: z.string() }),
+      );
+      const url = window.location.origin + link.caminho;
+      const destino =
+        modo === "baixar"
+          ? url
+          : "https://wa.me/" + link.telefone + "?text=" + encodeURIComponent(link.texto + " " + url);
+      if (aba) aba.location.href = destino;
+      else window.location.assign(destino);
+      if (modo === "whatsapp" && link.telefone === "") {
+        setAviso({ tom: "info", texto: "O cliente não tem celular no cadastro: escolha o contato no WhatsApp." });
+      }
+    } catch (erro) {
+      aba?.close();
+      setAviso({ tom: "erro", texto: mensagemDe(erro) });
+    }
+  }
   const comandosDaBarra = bancada ? (
     <>
       {!somenteLeitura && (
@@ -1704,6 +1735,25 @@ function JanelaDoDocumento({
         >
           Enviar para separação
         </Botao>
+      )}
+      {aberto.id !== "" && (
+        <MenuDaBarra rotulo="Imprimir" icone="imprimir" dica="PDF do documento no visual do FX" data-fx-comando-imprimir="">
+          <ItemDaBarra icone="exportar" aoEscolher={() => void imprimir("baixar")}>
+            Baixar PDF
+          </ItemDaBarra>
+          <ItemDaBarra icone="whatsapp" aoEscolher={() => void imprimir("whatsapp")}>
+            Enviar pelo WhatsApp
+          </ItemDaBarra>
+          <ItemDaBarra
+            icone="email"
+            atalho={ATALHOS.email}
+            disabled={!dados || suja}
+            motivo={suja ? "Grave as alterações antes de enviar." : undefined}
+            aoEscolher={() => setEmail(true)}
+          >
+            Enviar por e-mail
+          </ItemDaBarra>
+        </MenuDaBarra>
       )}
       {!somenteLeitura && (
         <>
@@ -1945,6 +1995,17 @@ function JanelaDoDocumento({
         />
       ) : (
         <Carregando />
+      )}
+      {email && aberto.id !== "" && (
+        <JanelaDeEmail
+          modelo={aberto.tipo === "pedido" ? "pedido" : "orcamento"}
+          id={aberto.id}
+          aoFechar={() => setEmail(false)}
+          aoEnviar={(texto) => {
+            setAviso({ tom: "info", texto });
+            void atualizar();
+          }}
+        />
       )}
     </Janela>
   );

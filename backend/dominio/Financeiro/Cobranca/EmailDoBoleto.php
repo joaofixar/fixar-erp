@@ -3,7 +3,9 @@
 namespace Fx\Dominio\Financeiro\Cobranca;
 
 use Closure;
-use Fx\Dominio\Fiscal\Nfe\EmailDaNota;
+use Fx\Dominio\Email\Caixa;
+use Fx\Dominio\Email\Carteiro;
+use Fx\Dominio\Email\Enderecos;
 use Fx\Framework\Banco\Conexao;
 
 /**
@@ -31,13 +33,13 @@ final class EmailDoBoleto
         }
         $linha = $db->consultar('SELECT D024_E_Mail_Boleto, D024_E_Mail FROM T117 JOIN D024 ON D024_Id = T117_D024_Id WHERE T117_Id = ?', array($boleto));
         $cliente = is_array($linha) && isset($linha[0]) ? $linha[0] : array();
-        $para = EmailDaNota::enderecos(trim((string) ($cliente['D024_E_Mail_Boleto'] ?? '')) !== '' ? (string) $cliente['D024_E_Mail_Boleto'] : (string) ($cliente['D024_E_Mail'] ?? ''));
+        $para = Enderecos::ler(trim((string) ($cliente['D024_E_Mail_Boleto'] ?? '')) !== '' ? (string) $cliente['D024_E_Mail_Boleto'] : (string) ($cliente['D024_E_Mail'] ?? ''));
         if ($para === array()) {
             return self::SEM_DESTINATARIO;
         }
-        $caixa = EmailDaNota::caixa($db, $c031, $usuario);
+        $caixa = Caixa::daNfe($db, $c031, $usuario);
         if ($caixa === null) {
-            return EmailDaNota::SEM_CAIXA;
+            return Caixa::SEM_CAIXA;
         }
         $pdf = PdfDoBoleto::gerar($db, $empresa, array($boleto));
         if (is_string($pdf)) {
@@ -51,11 +53,13 @@ final class EmailDoBoleto
         if ($caixa['assinatura'] !== '' && trim($caixa['assinatura']) !== '<br>') {
             $corpo .= '<br /><br />' . $caixa['assinatura'];
         }
-        $erro = ($carteiro ?? EmailDaNota::smtp(...))($caixa, array(
+        $erro = ($carteiro ?? Carteiro::smtp(...))($caixa, array(
             'para' => $para,
             'cc' => array(),
+            'cco' => array(),
             'assunto' => 'Boleto de cobrança' . ($dados['documento'] !== '' ? ' - ' . $dados['documento'] : ''),
-            'corpo' => $corpo,
+            'html' => $corpo,
+            'texto' => trim(html_entity_decode(strip_tags(str_replace('<br />', "\n", $corpo)), ENT_QUOTES, 'UTF-8')),
             'anexos' => array(array('nome' => $pdf['nome'], 'conteudo' => $pdf['pdf'], 'tipo' => 'application/pdf')),
         ));
         if ($erro !== null) {

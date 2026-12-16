@@ -8,6 +8,8 @@ COPY infra/banco/condicoes-de-pagamento.sql /semente/condicoes-de-pagamento.sql
 COPY infra/banco/arranjo-da-grade.sql /semente/arranjo-da-grade.sql
 COPY infra/banco/fotos-do-produto.sql /semente/fotos-do-produto.sql
 COPY infra/banco/notificacoes.sql /semente/notificacoes.sql
+COPY infra/banco/acessos.sql /semente/acessos.sql
+COPY infra/banco/email.sql /semente/email.sql
 # O banco global do Hardness (fila de transmissão da NF-e).
 COPY infra/banco/global.sql /semente/global.sql
 COPY infra/banco/aplicar-rotinas-ausentes.sh /usr/local/bin/aplicar-rotinas-ausentes.sh

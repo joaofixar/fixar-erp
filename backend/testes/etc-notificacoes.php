@@ -13,8 +13,10 @@ require_once dirname(__DIR__, 2) . '/framework/testes/apoio/teste-de-tela.php';
 
 use Fx\Dominio\Notificacoes\Caixa;
 use Fx\Dominio\Notificacoes\Estrutura;
+use Fx\Dominio\Notificacoes\Filas;
 use Fx\Dominio\Notificacoes\Tipos;
 use Fx\Dominio\Notificacoes\Vigia;
+use Fx\Framework\Contexto;
 
 // --- Estrutura: o mesmo DDL no arquivo da subida do banco e no código.
 $arquivo = (string) file_get_contents(dirname(__DIR__, 2) . '/infra/banco/notificacoes.sql');
@@ -118,7 +120,10 @@ exigir(str_contains($update, '9') && !str_contains($update, 'OR 1'), 'só chaves
 exigir(str_contains($update, '236'), 'marca só na caixa de quem pediu');
 
 [$status, $prefs] = pedirJson('etc', 'notificacoes', 'consulta/preferencias', banco: new BancoFalso(), usuario: 236);
-exigir($status === 200 && count($prefs['tipos']) === count(Tipos::LISTA), 'as preferências listam todos os tipos');
+$filas = array_filter(Tipos::LISTA, static fn (array $dados): bool => isset($dados['permissao']));
+exigir($status === 200 && count($prefs['tipos']) === count(Tipos::LISTA) - count($filas), 'sem permissão, as preferências não mostram as filas: ' . count($prefs['tipos']));
+[, $prefs] = pedirJson('etc', 'notificacoes', 'consulta/preferencias', permissoes: array(17, 18, 20, 39, 99), banco: new BancoFalso(), usuario: 236);
+exigir(count($prefs['tipos']) === count(Tipos::LISTA), 'com as permissões, todos os tipos: ' . count($prefs['tipos']));
 $grava = (new BancoFalso())->quando('MAX(id)', array(array('nao_lidas' => '0', 'ultima' => '0')));
 pedirJson('etc', 'notificacoes', 'comando/preferencias', post: array('preferencias' => array('estoque_parcial' => array('tela' => '1', 'windows' => '0'), 'inventado' => array('tela' => '1'))), envio: true, banco: $grava, usuario: 236);
 $gravou = implode("\n", $grava->passos);
@@ -128,3 +133,57 @@ exigir(str_contains($gravou, 'estoque_parcial') && !str_contains($gravou, 'inven
 exigir(isset($semSessao['erro']) && !isset($semSessao['naoLidas']), 'sem usuário na sessão não lê caixa nenhuma: ' . json_encode($semSessao));
 
 exigir(Caixa::POR_PAGINA === 30, 'página de 30');
+
+
+// --- Devolução: o pedido que voltou ao vendedor avisa e marca a devolução como lida.
+$devolvido = (new BancoFalso())
+    ->quando('GET_LOCK', array(array('ok' => '1')))
+    ->quando('FROM fx_notificacao_vigia', array(array('recente' => '0')))
+    ->quando("T005_Flag_Reenviado_Almoxarifado = 'S'", array($pedido(array('id' => '595260', 'marca' => 'N'))))
+    ->quando('Flag_Notificacao', array());
+exigir(Vigia::rodar($devolvido) === 1, 'o pedido devolvido avisa o vendedor');
+$passos = implode("\n", $devolvido->passos);
+exigir(str_contains($passos, "'pedido_devolvido'") && str_contains($passos, 'voltou para você') && str_contains($passos, 'PED 595260'), 'aviso de devolução abre o pedido: ' . $passos);
+exigir(str_contains($passos, "T005_Flag_Reenviado_Almoxarifado_Lido = 'S' WHERE T005_Id = '595260'"), 'a devolução fica lida');
+exigir(str_contains($devolvido->ultima("T005_Flag_Reenviado_Almoxarifado = 'S'"), "IN ('', '0', '14', '15')"), 'só o pedido que segue com o vendedor (pendente, aprovado, negado)');
+
+// --- Filas: cada documento na fila vira notificação para quem pode; o que saiu da fila some.
+$naFila = static fn (string $id): array => array('id' => $id, 'total' => '1500', 'cliente' => 'ACME', 'vendedor' => 'ANA');
+$banco = (new BancoFalso())
+    ->quando('FROM fx_notificacao_vigia', array(array('recente' => '0')))
+    ->quando('SELECT id, tipo, numero FROM fx_notificacao', array(
+        array('id' => '50', 'tipo' => 'fila_credito', 'numero' => '595270'),
+        array('id' => '51', 'tipo' => 'fila_credito', 'numero' => '595271'),
+        array('id' => '52', 'tipo' => 'fila_emitir', 'numero' => '595280'),
+    ))
+    ->quando("T005_Flag_Status = '6'", array($naFila('595270'), $naFila('595272')));
+$contexto = new Contexto(banco: $banco, empresa: 3, usuario: 40, permissoes: array(39));
+$entraram = Filas::sincronizar($contexto);
+$passos = implode("\n", $banco->passos);
+exigir($entraram === 1, 'entra só o que chegou à fila: ' . $entraram);
+exigir(str_contains($passos, "'fila_credito'") && str_contains($passos, 'Pedido 595272 entrou na análise de crédito') && str_contains($passos, 'ACR 595272'), 'aviso da fila abre o pedido na análise: ' . $passos);
+exigir(str_contains($passos, 'R$ 1.500,00') && str_contains($passos, 'vendedor ANA'), 'detalhe com cliente, valor e vendedor');
+exigir(str_contains($passos, 'DELETE FROM fx_notificacao WHERE usuario = 40 AND id IN (51)') && str_contains($passos, 'DELETE FROM fx_notificacao WHERE usuario = 40 AND id IN (52)'), 'sai o que alguém tratou (51) e a fila sem permissão (52): ' . $passos);
+$sqlCredito = $banco->ultima("T005_Flag_Status = '6'");
+exigir(str_contains($sqlCredito, 'T005_C004_Id = 3') && str_contains($sqlCredito, 'T005_Flag_Aguardar_Liberacao'), 'crédito da empresa, sem os pedidos em Aguardar: ' . $sqlCredito);
+exigir($banco->ultima("T005_Flag_Status = '3'") === '' && $banco->ultima("T003_Flag_Status_Liberacao") === '', 'sem permissão, a fila nem é lida');
+
+// Primeira sincronização da pessoa: entra como lida.
+$primeira = (new BancoFalso())
+    ->quando('FROM fx_notificacao_vigia', array())
+    ->quando('SELECT id, tipo, numero FROM fx_notificacao', array())
+    ->quando("T005_Flag_Status = '3'", array($naFila('595290')));
+Filas::sincronizar(new Contexto(banco: $primeira, empresa: 3, usuario: 40, permissoes: array(17)));
+$insercao = implode("\n", array_filter($primeira->passos, static fn (string $sql): bool => str_contains($sql, 'INSERT INTO fx_notificacao (')));
+exigir(str_contains($insercao, 'EMI 595290') && str_contains($insercao, 'NOW()'), 'a fila que já existia entra lida: ' . $insercao);
+
+// A análise segue a alçada de quem vê; a sincronização respeita o intervalo.
+$alcada = (new BancoFalso())
+    ->quando('FROM fx_notificacao_vigia', array(array('recente' => '0')))
+    ->quando('C007_Flag_Vendedor', array(array('C007_Flag_Vendedor' => 'S')))
+    ->quando('SELECT id, tipo, numero FROM fx_notificacao', array());
+$consultas = Filas::consultas(new Contexto(banco: $alcada, empresa: 3, usuario: 40, permissoes: array(18, 99)));
+exigir(str_contains((string) $consultas[Tipos::FILA_ORCAMENTO], "T003_Flag_Alcada = 'S'") && str_contains((string) $consultas[Tipos::FILA_PEDIDO], "T005_Flag_Status = '13'"), 'orçamento e pedido na alçada da pessoa');
+exigir($consultas[Tipos::FILA_CREDITO] === null && $consultas[Tipos::FILA_COLETA] === null, 'sem 39 e 20, sem crédito nem coleta');
+$recente = (new BancoFalso())->quando('FROM fx_notificacao_vigia', array(array('recente' => '1')));
+exigir(Filas::sincronizar(new Contexto(banco: $recente, empresa: 3, usuario: 40, permissoes: array(39))) === 0 && $recente->ultima('T005') === '', 'sincronização recente não lê as filas');

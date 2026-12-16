@@ -7,13 +7,13 @@
 // c029: a permissão que a libera; uma lista libera com qualquer uma. Sem c029, aparece sempre.
 // alcada / usuario: só para quem tem essa alçada, ou só para esse usuário.
 // doVendedor: o vendedor de fato (C007_Flag_Vendedor 'V') só vê estas entradas, e só abre a tela delas
-// (Jhon, 16/12: Cadastros > Clientes e Vendas > Orçamentos e pedidos). Vale no menu, na árvore, no Ir para
+// (Jhon, 16/12: Cadastros > Clientes e Vendas > Orçamentos e Pedidos). Vale no menu, na árvore, no Ir para
 // e na rota /fx/{modulo}/{tela}/ (fxTelaDoVendedor, em publico/menu.php).
 // atalho: a tecla (F2, F3).
 // codigo: o código de transação da tela (ADR 0048), três letras, único. É o que se digita no Ir para
 // (F6): "VEN" abre a lista, "VEN 174688" abre o registro. A ação do legado aceita também o menuId dele
 // (FIN001); sinonimos dá outros nomes à tela nova, e vence o menuId da entrada legada que ela substitui.
-// codigosDasAbas: código => aba da lista que ele abre (PED => pedidos, no C.R.M.).
+// codigosDasAbas: código => aba da lista que ele abre (ex.: XYZ => pedidos).
 // tela: a tela do framework (modulo/tela), aberta do jeito padrão; cheia: abre ocupando a área.
 // legado: a ação do Hardness, como estava. Migrar a tela é trocar legado por tela.
 
@@ -31,7 +31,8 @@ return array(
     array('grupo' => 'Cadastros', 'nome' => 'Cliente - Grupos', 'codigo' => 'GCL', 'c029' => 240, 'tela' => 'cad/grupos'),
     array('grupo' => 'Cadastros', 'nome' => '&nbsp;&nbsp;> Certificados', 'codigo' => 'CER', 'c029' => 7, 'tela' => 'cad/cad007'),
     array('grupo' => 'Vendas', 'nome' => 'C.R.M.', 'codigo' => 'CRM', 'c029' => 104, 'legado' => 'abrirJanela(event, \'crm001\', \'\', menuId(\'crm001\'), \'C.R.M\', \'.: C.R.M :.\', \'/crm/crm001/content/crm001ContentPrincipal/\', \'\', \'full\', false, \'topleft\', false);'),
-    array('grupo' => 'Vendas', 'nome' => 'Orçamentos e pedidos', 'codigo' => 'VEN', 'sinonimos' => array('VEN001', 'VEN002'), 'codigosDasAbas' => array('PED' => 'pedidos'), 'c029' => 14, 'doVendedor' => true, 'tela' => 'ven/crm', 'cheia' => true),
+    array('grupo' => 'Vendas', 'nome' => 'Orçamentos', 'codigo' => 'VEN', 'sinonimos' => array('VEN001', 'ORC'), 'c029' => 14, 'doVendedor' => true, 'tela' => 'ven/crm', 'cheia' => true),
+    array('grupo' => 'Vendas', 'nome' => 'Pedidos', 'codigo' => 'PED', 'sinonimos' => array('VEN002'), 'c029' => 14, 'doVendedor' => true, 'tela' => 'ven/pedidos', 'cheia' => true),
     array('grupo' => 'Vendas', 'nome' => 'Emails', 'codigo' => 'EML', 'c029' => 13, 'legado' => 'abrirJanela(event, \'etc006\', \'\', menuId(\'etc006\'), \'Emails\', \'Emails Recebidos/Enviados\', \'/etc/etc006/content/etc006ContentLeitura/\', \'\', \'full\', false, \'topleft\', false);'),
     array('grupo' => 'Vendas', 'nome' => 'Notas Fiscais', 'codigo' => 'NFS', 'c029' => 16, 'legado' => 'abrirJanela(event, \'ven003\', \'\', menuId(\'ven003\'), \'Notas Fiscais\', \'.:Notas Fiscais:.\', \'/ven/ven003/content/ven003ContentPrincipal/\', \'\', \'full\', false, \'topleft\', false);'),
     array('grupo' => 'Vendas', 'nome' => 'Emitir Notas Fiscais (Loja)', 'codigo' => 'NFL', 'c029' => 17, 'legado' => 'abrirJanela(event, \'ven012\', \'\', menuId(\'ven012\'), \'Gerar Notas Fiscais\', \'.:Gerar Notas Fiscais:.\', \'/ven/ven012/content/ven012ContentPrincipal/\', \'\', \'full\', false, \'topleft\', false);'),
@@ -43,7 +44,7 @@ return array(
     array('grupo' => 'Estoque', 'nome' => 'P.C.P.', 'codigo' => 'PCP', 'c029' => 203, 'legado' => 'abrirJanela(event, \'est017\', \'\', menuId(\'est017\'), \'P.C.P\', \'.: P.C.P :.\', \'/est/est017/content/est017ContentPrincipal/\', \'\', \'full\', false, \'topleft\', false);'),
     array('grupo' => 'Estoque', 'nome' => 'Estoque', 'codigo' => 'EST', 'c029' => 110, 'legado' => 'abrirJanela(event, \'est013Estoque\', \'\', menuId(\'est013Estoque\'), \'Estoque\', \'.: Estoque :.\', \'/est/est003/content/est003Content/\', \'\', \'full\', false, \'topleft\', false);'),
     array('grupo' => 'Estoque', 'nome' => 'Expedição Mercadorias', 'codigo' => 'EXL', 'c029' => 20, 'legado' => 'abrirJanela(event, \'est002\', \'\', menuId(\'est002\'), \'Expedição de Mercadorias 1\', \'.: Expedição de Mercadorias 1 :.\', \'/est/est002/content/est002ContentPrincipal/\', \'\', \'full\', false, \'topleft\', false);'),
-    array('grupo' => 'Estoque', 'nome' => 'Expedição (nova)', 'codigo' => 'EXP', 'sinonimos' => array('EST002'), 'c029' => 20, 'tela' => 'est/expedicao', 'cheia' => true),
+    array('grupo' => 'Estoque', 'nome' => 'Expedição (nova)', 'codigo' => 'EXP', 'sinonimos' => array('EST002'), 'codigosDasAbas' => array('EMI' => 'emitir', 'COL' => 'coleta'), 'c029' => 20, 'tela' => 'est/expedicao', 'cheia' => true),
     array('grupo' => 'Estoque', 'nome' => 'Notas Fiscais Recebidas', 'codigo' => 'NFR', 'c029' => 21, 'legado' => 'abrirJanela(event, \'est004\', \'\', menuId(\'est004\'), \'Notas Fiscais Recebidas\', \'.: Notas Fiscais Recebidas :.\', \'/est/est004/content/est004ContentPrincipal/\', \'\', \'full\', false, \'topleft\', false);'),
     array('grupo' => 'Estoque', 'nome' => 'Conhecimentos', 'codigo' => 'CTE', 'c029' => 22, 'legado' => 'abrirJanela(event, \'est005\', \'\', menuId(\'est005\'), \'Conhecimentos\', \'.: Conhecimentos :.\', \'/est/est005/content/est005ContentPrincipal/\', \'\', \'full\', false, \'topleft\', false);'),
     array('grupo' => 'Estoque', 'nome' => 'RMA', 'codigo' => 'RMA', 'c029' => 98, 'legado' => 'abrirJanela(event, \'est011\', \'\', menuId(\'est011\'), \'Produtos em Garantia/Conserto\', \'.: Produtos em Garantia/Conserto :.\', \'/est/est011/content/est011ContentGarantiaConserto/\', \'\', \'full\', false, \'topleft\', false);'),

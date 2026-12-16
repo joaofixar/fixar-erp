@@ -7,8 +7,8 @@ use Fx\Framework\Definicao;
 use Fx\Framework\Tela\Base;
 
 /**
- * C.R.M. de orçamentos e pedidos no desktop novo. A lista é a padrão: os orçamentos da T003
- * e, na aba ao lado, os pedidos da T005 (Grade.php). O clique na linha abre a janela livre
+ * C.R.M. de orçamentos e pedidos no desktop novo. A lista é a padrão: os orçamentos da T003.
+ * Os pedidos da T005 têm a opção própria ven/pedidos, que usa a Grade::pedidos e esta tela. O clique na linha abre a janela livre
  * do documento (frontend/src/desktop/livres/ven/crm.tsx). Gravar, o item, a parcela, o anexo,
  * gerar o pedido e pedir aprovação são comando() nesta mesma rota. As linhas de menu do
  * ven001 e do ven002 seguem comentadas (docs/adr/0002).
@@ -41,11 +41,8 @@ final class Tela extends Base
         return 'livre';
     }
 
-    public function abasDaLista(): array
-    {
-        return array('pedidos' => 'Pedidos');
-    }
-
+    // Os pedidos têm opção própria no menu (ven/pedidos, 16/12). A grade da aba continua aqui para
+    // o número do pedido na lista de orçamentos (abreAba) e o Ir para com a aba pedidos.
     public function gradeDaAba(string $nome, Contexto $contexto): ?Definicao
     {
         return $nome === 'pedidos' ? Grade::pedidos($contexto) : null;
@@ -54,7 +51,7 @@ final class Tela extends Base
     public function consulta(string $nome, Contexto $contexto, array $dados): ?array
     {
         // O vendedor de fato só abre o documento de cliente da carteira (Carteira.php).
-        if (($nome === 'documento' || $nome === 'parcelas')
+        if (($nome === 'documento' || $nome === 'parcelas' || $nome === 'pdf')
             && !Carteira::documento($contexto, (string) ($dados['tipo'] ?? ''), (string) ($dados['id'] ?? ''))) {
             return null;
         }
@@ -66,6 +63,7 @@ final class Tela extends Base
             'clientes' => Cabecalho::procurar($contexto, $dados),
             'transportadoras' => Cabecalho::transportadoras($contexto, $dados),
             'arquivo' => Anexos::abrir($contexto, $dados),
+            'pdf' => Impressao::link($contexto, $dados),
             default => null,
         };
     }

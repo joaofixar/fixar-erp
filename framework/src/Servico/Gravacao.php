@@ -20,6 +20,7 @@ use Fx\Framework\Seguranca\Senha;
 use Fx\Framework\Tela as Motor;
 use Fx\Framework\Tela\Base;
 use Fx\Framework\Tela\Regras;
+use Fx\Framework\Seguranca\Acesso;
 
 /**
  * Abre o formulário de uma tela e grava: permissão, validação, transação com os ganchos das Regras,
@@ -157,6 +158,9 @@ final class Gravacao
         if (!$emLote && !$banco->confirmar()) {
             $banco->desfazer();
             return new Resultado($definicao, $pedido, array('_banco' => self::FALHA_BANCO));
+        }
+        if (!$emLote) {
+            Acesso::refletir($banco, $definicao->tabela, $depois);
         }
         // A T162 é MyISAM e não entra na transação: só audita o que foi confirmado.
         // shortcut: falha na auditoria não desfaz a gravação nem avisa; quando houver log do fx, registrar ali.

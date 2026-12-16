@@ -25,7 +25,7 @@ final class Formulario implements Parte
         $formulario = Construtor::de('C007', 'C007_Id')
             ->secao('Usuário')
             ->grupo('Cadastro')
-            ->escolha('C007_Flag_Vendedor', 'Tipo', array('N' => 'Normal', 'V' => 'Vendedor', 'C' => 'Comprador', 'S' => 'Supervisor', 'D' => 'Diretor'), array('value' => 'N'))
+            ->escolha('C007_Flag_Vendedor', 'Tipo', array('N' => 'Normal', 'V' => 'Vendedor', 'C' => 'Comprador', 'S' => 'Supervisor', 'D' => 'Diretoria (importado)'), array('value' => 'N'))
             ->escolha('C007_Flag_Departamento', 'Departamento', array('' => '...', 'G' => 'GERAL', 'C' => 'COMPRAS', 'E' => 'ESTOQUE', 'V' => 'VENDAS', 'F' => 'FINANCEIRO'))
             ->escolha('C007_Ativo', 'Ativo', $simNao, array('value' => 'S'))
             ->texto('C007_Login', 'Login', array('length' => array(33, 60)) + $semMaiusculas)

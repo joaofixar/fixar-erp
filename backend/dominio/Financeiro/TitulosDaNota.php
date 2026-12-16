@@ -16,7 +16,7 @@ use Fx\Framework\Banco\Conexao;
  * tabela do cliente (T020) e a baixa automática do portador (T019 + T002_Baixar_Titulo).
  *
  * O portador que emite boleto (D027_Flag_Boleto = 'S', com conta) gera o boleto da parcela na hora,
- * pelo boleto nativo (Cobranca\GeracaoDoBoleto, ADR 0062), como o VEN012 fazia.
+ * pelo boleto nativo (Cobranca\GeracaoDoBoleto, ADR 0065), como o VEN012 fazia.
  */
 final class TitulosDaNota
 {

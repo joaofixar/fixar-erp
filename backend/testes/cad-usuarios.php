@@ -20,8 +20,8 @@ $usuario = static fn (string $ativo = 'S', array $mais = array(), ?BancoFalso $b
 exigir($status === 403, 'sem a C029 84 a tela recusa');
 
 [$status, $lista, $banco] = pedirJson('cad', 'usuarios', '', 'C007_Primeiro_Nome=jo&fx_supervisor=ana&C007_Flag_Vendedor=V', permissoes: array(84), banco: $usuario());
-$sql = $banco->ultima('FROM C007');
-exigir($status === 200 && array_column($lista['colunas'], 'rotulo') === array('Id', 'Usuário', 'Nome completo', 'Tipo', 'Empresa - Perfil', 'Supervisor', 'Substituto', 'Alteração senha'), 'as colunas do legado: ' . json_encode(array_column($lista['colunas'] ?? array(), 'rotulo')));
+$sql = $banco->ultima('fx_supervisor');
+exigir($status === 200 && array_column($lista['colunas'], 'rotulo') === array('Id', 'Usuário', 'Nome completo', 'Tipo', 'Empresa - Perfil', 'Supervisor', 'Substituto', 'Alteração senha', 'Equipes', 'Último acesso'), 'as colunas do legado: ' . json_encode(array_column($lista['colunas'] ?? array(), 'rotulo')));
 exigir(array_column($lista['filtros'], 'id') === array('C007_Primeiro_Nome', 'fx_supervisor', 'C007_Flag_Vendedor'), 'os filtros: usuário, supervisor e tipo');
 exigir(str_contains($sql, "C007.C007_Ativo = 'S'") && str_contains($sql, 'C007.C007_Id <> 63') && str_contains($sql, "LIKE '%jo%'") && str_contains($sql, "LIKE '%ana%'") && str_contains($sql, "C007_Flag_Vendedor = 'V'"), 'só os ativos, sem a 63, com os filtros: ' . $sql);
 exigir(!str_contains($sql, 'C007_Senha'), 'a lista não lê a senha');
@@ -175,3 +175,33 @@ foreach (array('avatar', 'semAvatar') as $nome) {
     [$status] = pedirJson('cad', 'usuarios', 'comando/' . $nome, post: array('chave' => '9'), envio: true, permissoes: array(84), banco: $usuario(), armazenador: $armazem);
     exigir($status === 404 && array_keys($armazem->objetos) === array('usuarios/9/avatar.webp'), 'a ficha de Usuários/Perfis não tem o comando ' . $nome);
 }
+
+// Modelo F (ADR 0061): indicadores, inspetor e os comandos do acesso. Antes da virada (o banco
+// falso não tem fx_acesso_estado) não há Administrador nem Equipe de vendas.
+$banco = $usuario(banco: (new BancoFalso())->quando('AS ativos', array(array('ativos' => '40', 'vendedores' => '25', 'diretoria' => '6', 'parados' => '3', 'antigas' => '0')))->quando('C007_Login = ', array()));
+[, $lista] = pedirJson('cad', 'usuarios', '', '', permissoes: array(84), banco: $banco);
+$indicadores = $lista['indicadores'] ?? array();
+exigir(array_column($indicadores, 'rotulo') === array('Ativos', 'Vendedores', 'Diretoria (importado)', 'Sem acesso há 30 dias', 'Senha antiga') && ($indicadores[2]['tom'] ?? '') === 'atencao' && !isset($indicadores[4]['tom']), 'indicadores dos usuários: ' . json_encode($indicadores));
+exigir(!in_array('equipe', array_column($lista['comandos'] ?? array(), 'nome'), true), 'sem Equipe de vendas antes da virada');
+[, $lista] = pedirJson('cad', 'usuariosinativos', '', '', permissoes: array(84), banco: $usuario('N'));
+exigir(($lista['indicadores'] ?? array()) === array(), 'os inativos não têm indicadores');
+$banco = $usuario('S', array('C007_Ultimo_Acesso' => '2026-12-15 09:30:00', 'supervisor' => 'ANA', 'C007_Acesso_Hora_Inicio' => '08:00:00', 'C007_Acesso_Hora_Fim' => '18:00:00'), (new BancoFalso())
+    ->quando('FROM C019 LEFT JOIN C004', array(array('empresa' => 'MATRIZ', 'perfil' => 'TELEVENDAS')))->quando('C007_Login = ', array()));
+[$status, $inspetor] = pedirJson('cad', 'usuarios', 'inspetor/9', permissoes: array(84), banco: $banco);
+$secoes = array_column($inspetor['secoes'] ?? array(), 'linhas', 'titulo');
+$valor = static fn (string $secao, string $rotulo): string => (string) (array_column($secoes[$secao] ?? array(), 'valor', 'rotulo')[$rotulo] ?? '');
+exigir($status === 200 && array_keys($secoes) === array('Acesso', 'Comercial', 'Empresas'), 'o inspetor do usuário: ' . json_encode($inspetor));
+exigir($valor('Acesso', 'Último acesso') === '15/12/2026 09:30' && $valor('Acesso', 'Senha') === 'Protegida' && $valor('Acesso', 'Horário') === '08:00 às 18:00', 'acesso no inspetor: ' . json_encode($secoes['Acesso'] ?? null));
+exigir($valor('Comercial', 'Tipo') === 'Vendedor' && $valor('Comercial', 'Supervisor') === 'ANA' && $valor('Comercial', 'Clientes que vê') === 'Só os dele' && $valor('Empresas', 'MATRIZ') === 'TELEVENDAS', 'comercial e empresas: ' . json_encode($secoes));
+exigir(array_column($inspetor['tabelas'] ?? array(), 'id') === array('permissoes', 'historico') && !str_contains((string) json_encode($inspetor), '$2y$'), 'painel com permissões e histórico, sem a senha');
+[, $ficha] = pedirJson('cad', 'usuarios', 'form', 'acaoId=9', permissoes: array(84), banco: $usuario());
+exigir(array_column($ficha['comandos'] ?? array(), 'nome') === array('senha', 'acessos', 'excluir'), 'antes da virada: Alterar senha, Copiar acessos e Excluir: ' . json_encode(array_column($ficha['comandos'] ?? array(), 'nome')));
+[, $r] = pedirJson('cad', 'usuarios', 'comando/administrador', post: array('chave' => '9', 'administrador' => 'S'), envio: true, permissoes: array(84), banco: $usuario());
+exigir(($r['geral'] ?? '') === \Fx\Prog\Cad\Usuarios\Tela::ANTES_DA_VIRADA, 'administrador só depois da virada: ' . json_encode($r));
+[, $r, $banco] = pedirJson('cad', 'usuarios', 'comando/acessos', post: array('chave' => '9', 'origem' => '12'), envio: true, permissoes: array(84), banco: $usuario());
+$passos = implode('; ', $banco->passos);
+exigir(($r['ok'] ?? null) === true && str_contains($passos, "DELETE FROM C019 WHERE C019_C007_Id = '9'") && str_contains($passos, "FROM C019 WHERE C019_C007_Id = '12'"), 'copia as empresas e os perfis: ' . $passos . json_encode($r));
+[, $r] = pedirJson('cad', 'usuarios', 'comando/acessos', post: array('chave' => '9', 'origem' => '9'), envio: true, permissoes: array(84), banco: $usuario());
+exigir(isset($r['erros']['origem']), 'não copia de si mesmo');
+
+echo "ok\n";

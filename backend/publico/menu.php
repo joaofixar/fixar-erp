@@ -1,15 +1,19 @@
 <?php
 namespace hardness;
 
-// A Loja de apps fica em Configuração para o usuário 63 ou o usuário de suporte.
+// A Loja de apps fica em Configuração para o administrador (isRoot: o 63 no legado, a chave de
+// administrador depois da virada, docs/adr/0061) ou o usuário de suporte.
 // O flag de sessão do gVerificaRoot não entra: um Diretor não herda o root.
 // O item de criar app sai. O grupo Apps entra depois de Gerencial.
 // Cada atalho abre o endereço de hoje numa aba nova do navegador.
 
 function fxEhRoot(array $acesso): bool
 {
-    $usuario = isset($acesso['usuario']) ? (string) $acesso['usuario'] : '';
     $suporte = isset($acesso['suporte']) ? (string) $acesso['suporte'] : '';
+    if (array_key_exists('root', $acesso)) {
+        return !empty($acesso['root']) || $suporte === 'S';
+    }
+    $usuario = isset($acesso['usuario']) ? (string) $acesso['usuario'] : '';
     return $usuario === '63' || $suporte === 'S';
 }
 
@@ -134,9 +138,9 @@ function fxEhVendedorDeFato(array $acesso): bool
 }
 
 // As telas que a rota /fx/{modulo}/{tela}/ serve ao vendedor de fato: as das entradas doVendedor e as de
-// apoio do shell (cad/usuario: Meu usuário e a conferência da sessão; etc/notificacoes: o sino). As listas filhas (contatos,
+// apoio do shell (cad/usuario: Meu usuário e a conferência da sessão; etc/notificacoes: o sino; etc/email: a janela Enviar por e-mail, que confere a carteira). As listas filhas (contatos,
 // endereços) vão pela rota da tela mãe e não precisam entrar aqui.
-const FX_TELAS_DE_APOIO_DO_VENDEDOR = array('cad/usuario', 'etc/notificacoes');
+const FX_TELAS_DE_APOIO_DO_VENDEDOR = array('cad/usuario', 'etc/notificacoes', 'etc/email');
 
 function fxTelaDoVendedor(array $entradas, string $modulo, string $tela): bool
 {
@@ -197,7 +201,7 @@ function fxUrlDashboard($g): string
     $autorizacao = array(
         'usuario' => isset($g['usuarioAtual']) ? (int) $g['usuarioAtual'] : 0,
         'perfil' => isset($g['perfilUsuario']) ? (int) $g['perfilUsuario'] : 0,
-        'root' => !empty($g['isRoot']) || (isset($g['usuarioAtual']) && (int) $g['usuarioAtual'] === 63),
+        'root' => isset($g['isRoot']) ? !empty($g['isRoot']) : (isset($g['usuarioAtual']) && (int) $g['usuarioAtual'] === 63),
         'diretor' => (isset($g['nivelAlcada']) && (int) $g['nivelAlcada'] === 4) || $flag === 'D',
     );
     if (!dashboardPersonalizadoHabilitado($empresa) || !dashboardPersonalizadoPodeAcessar($autorizacao, $empresa)) {
@@ -237,6 +241,7 @@ function fxAcessoDoShell($g): array
     return array(
         'usuario' => isset($g['usuarioAtual']) ? $g['usuarioAtual'] : 0,
         'suporte' => isset($linha['C007_Usuario_Suporte']) ? $linha['C007_Usuario_Suporte'] : '',
+        'root' => isset($g['isRoot']) ? !empty($g['isRoot']) : (isset($g['usuarioAtual']) && (string) $g['usuarioAtual'] === '63'),
         'permissoes' => isset($g['c029Ids']) && is_array($g['c029Ids']) ? $g['c029Ids'] : array(),
         'nivel' => isset($g['nivelAlcada']) ? $g['nivelAlcada'] : 0,
         'empresa' => isset($g['empresaAtual']) ? $g['empresaAtual'] : 0,

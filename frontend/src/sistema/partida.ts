@@ -1036,8 +1036,8 @@ $(document).ready(function () {
         },
       );
     };
-    funcoesMensagens.chat();
-    _0x196f24(funcoesMensagens.chat);
+    // O chat do Hardness não é usado (Jhon, 16/12): funcoesMensagens.chat fica definida, mas não
+    // sonda mais a cada 60 s (ADR 0060).
     setInterval(function () {
       var _0x929a7a = new Date().getTime();
       $(".grid:visible").each(function () {

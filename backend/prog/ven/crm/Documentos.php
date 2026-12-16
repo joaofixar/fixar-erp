@@ -359,7 +359,7 @@ final class Documentos
         if ($historico === null) {
             return array('erro' => self::FALHA);
         }
-        $documento['historico'] = Historico::comDecisao($historico, $linha);
+        $documento['historico'] = Historico::comEmails($banco, $empresa, 'orcamento', $id, Historico::comDecisao($historico, $linha));
         $temPedido = $pedidos !== array();
         // O cabeçalho trava (T003.php:209). Gerar de novo continua: a linha que já tem T006 fica de fora.
         // Incluir outro item só trava com bloqueioOrcamentoConfirmado (T004.php:270).
@@ -475,7 +475,7 @@ final class Documentos
         if ($historico === null) {
             return array('erro' => self::FALHA);
         }
-        $documento['historico'] = $historico;
+        $documento['historico'] = Historico::comEmails($banco, $empresa, 'pedido', $id, $historico);
         $flag = (string) ($linha['T005_Flag_Status'] ?? '');
         $nome = (string) ($linha['T005_Nome_Status'] ?? '');
         $pendente = $flag === '0' || ($flag === '' && $nome === 'Pendente');

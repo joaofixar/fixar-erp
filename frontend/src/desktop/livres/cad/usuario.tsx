@@ -6,7 +6,9 @@
 // Formulario e pelas Regras de lá, com a validação, a caixa da Hostinger e a auditoria. O ciclo
 // de edição é o da Ficha (useEdicao); só o desenho é daqui. O avatar (ADR 0032) fica no
 // cabeçalho, com Trocar e Remover, que gravam na hora (avatar.tsx).
+import { useQuery } from "@tanstack/react-query";
 import * as React from "react";
+import * as z from "zod/mini";
 import { ATALHOS, LugarDosAtalhosProvider, useEscopoDaTela } from "../../atalhos";
 import { cx } from "../../classes";
 import { Aviso } from "../../componentes/Aviso";
@@ -14,10 +16,11 @@ import { EsqueletoDaFicha } from "../../componentes/Esqueleto";
 import { Botao } from "../../componentes/Botao";
 import { Campo } from "../../componentes/Campo";
 import { Icone } from "../../icones";
-import { mensagemDe, type CampoDoFormulario, type Comando, type Formulario } from "../../tela/contrato";
+import { mensagemDe, SecaoDoInspetor as SecaoDoAcesso, type CampoDoFormulario, type Comando, type Fonte, type Formulario } from "../../tela/contrato";
 import { ControleDoCampo, dicaDoCampo } from "../../tela/ControleDoCampo";
 import { SessaoTerminada } from "../../tela/http";
 import { JanelaDoComando, reservarAbaDoComando } from "../../tela/JanelaDoComando";
+import { SecaoDoInspetor } from "../../tela/regiao";
 import { useEdicao } from "../../tela/useEdicao";
 import type { PropsDaTelaLivre } from "../registro";
 import { AvatarDoUsuario } from "./avatar";
@@ -61,11 +64,12 @@ function Secao({ titulo, children }: { titulo: string; children: React.ReactNode
 type CorpoProps = {
   dados: Formulario;
   erros: Record<string, string>;
+  fonte: Fonte;
   aoMudar: (id: string) => void;
 };
 
 // Os campos. Nasce de novo a cada leitura do servidor, com o que ele guardou.
-function Corpo({ dados, erros, aoMudar }: CorpoProps) {
+function Corpo({ dados, erros, fonte, aoMudar }: CorpoProps) {
   const porId = new Map(dados.campos.map((campo) => [campo.id, campo]));
   const alteracao = dados.chave !== "";
 
@@ -81,7 +85,7 @@ function Corpo({ dados, erros, aoMudar }: CorpoProps) {
           erro={erros[id]}
           descricao={dicaDoCampo(doCampo, alteracao)}
         >
-          <ControleDoCampo campo={doCampo} exigir={false} aoMudar={() => aoMudar(id)} />
+          <ControleDoCampo campo={doCampo} exigir={false} fonte={fonte} aoMudar={() => aoMudar(id)} />
         </Campo>
       </div>
     );
@@ -125,6 +129,36 @@ function Corpo({ dados, erros, aoMudar }: CorpoProps) {
       </Secao>
       <Secao titulo="Caixa de e-mail">{CAIXA.map((item) => campo(item.id, item.colunas))}</Secao>
     </>
+  );
+}
+
+const Acesso = z.object({ secoes: z.array(SecaoDoAcesso) });
+
+// Meu acesso (ADR 0061): o que a pessoa tem, só leitura, no inspetor à direita, como na bancada.
+// Quem muda perfil, equipe ou administrador é Configuração > Usuários.
+function MeuAcesso({ fonte }: { fonte: Fonte }) {
+  const acesso = useQuery({
+    queryKey: [fonte.id, "acesso"],
+    queryFn: () => {
+      if (!fonte.consultar) throw new Error("A tela não sabe consultar o servidor.");
+      return fonte.consultar("acesso", {}, Acesso);
+    },
+  });
+  return (
+    <aside
+      aria-label="Meu acesso"
+      data-fx-meu-acesso=""
+      className="tw:flex tw:w-72 tw:shrink-0 tw:flex-col tw:overflow-auto tw:border-0 tw:border-l tw:border-solid tw:border-line tw:bg-header"
+    >
+      <h2 className="tw:m-0 tw:px-2.5 tw:pt-3 tw:pb-1 tw:text-cromado-rotulo tw:font-semibold tw:uppercase tw:tracking-wide tw:text-muted">Meu acesso</h2>
+      {acesso.error ? (
+        <div className="tw:p-2.5">
+          <Aviso tom="erro">{mensagemDe(acesso.error)}</Aviso>
+        </div>
+      ) : (
+        acesso.data?.secoes.map((secao) => <SecaoDoInspetor key={secao.titulo} secao={secao} />)
+      )}
+    </aside>
   );
 }
 
@@ -218,6 +252,7 @@ export default function JanelaDoUsuario({ fonte, hospede, chave = "", tomarFoco 
           </div>
         )}
 
+        <div className="tw:flex tw:min-h-0 tw:flex-1">
         <form
           ref={formulario}
           id={idDoFormulario}
@@ -227,8 +262,10 @@ export default function JanelaDoUsuario({ fonte, hospede, chave = "", tomarFoco 
           aria-busy={consulta.isFetching || undefined}
           className="tw:flex tw:min-h-0 tw:flex-1 tw:flex-col tw:gap-5 tw:overflow-auto tw:px-4 tw:py-4"
         >
-          <Corpo key={lidoEm} dados={dados} erros={erros} aoMudar={edicao.mudou} />
+          <Corpo key={lidoEm} dados={dados} erros={erros} fonte={fonte} aoMudar={edicao.mudou} />
         </form>
+        <MeuAcesso fonte={fonte} />
+        </div>
 
         <footer className="tw:flex tw:shrink-0 tw:items-center tw:gap-1.5 tw:border-0 tw:border-t tw:border-solid tw:border-line tw:bg-header tw:px-4 tw:py-2.5">
           {perguntando ? (
@@ -244,7 +281,7 @@ export default function JanelaDoUsuario({ fonte, hospede, chave = "", tomarFoco 
             </div>
           ) : (
             <div key="acoes" role="group" aria-label="Ações" className="tw:flex tw:flex-1 tw:items-center tw:gap-1.5">
-              {dados.comandos?.filter((comando) => !DO_AVATAR.has(comando.nome)).map((comando) => (
+              {dados.comandos?.filter((comando) => !DO_AVATAR.has(comando.nome) && !comando.escondido).map((comando) => (
                 <Botao
                   key={comando.nome}
                   variante={comando.perigo ? "perigo" : "padrao"}

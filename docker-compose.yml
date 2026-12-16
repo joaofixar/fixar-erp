@@ -62,6 +62,8 @@ services:
       - ./infra/banco/arranjo-da-grade.sql:/docker-entrypoint-initdb.d/arranjo-da-grade.sql:ro
       - ./infra/banco/fotos-do-produto.sql:/docker-entrypoint-initdb.d/fotos-do-produto.sql:ro
       - ./infra/banco/notificacoes.sql:/docker-entrypoint-initdb.d/notificacoes.sql:ro
+      - ./infra/banco/acessos.sql:/docker-entrypoint-initdb.d/acessos.sql:ro
+      - ./infra/banco/email.sql:/docker-entrypoint-initdb.d/email.sql:ro
       - ./infra/banco/usuario-vendedor.sql:/docker-entrypoint-initdb.d/usuario-vendedor.sql:ro
       - ./infra/banco/unificar-cidades.sh:/docker-entrypoint-initdb.d/geografia-unificar-cidades.sh:ro
       - ./infra/banco/de-para-cidades.csv:/dados/de-para-cidades.csv:ro

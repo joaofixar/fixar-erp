@@ -72,11 +72,11 @@ exigir(array_keys($soDoVendedor) === array('D') && array_keys($soDoVendedor['D']
 exigir(isset(fxMenuDoPerfil($comVendedor, array('permissoes' => array(5 => true), 'usuario' => 7, 'nivel' => 2, 'vendedor' => 'S'))['D']['Config']), 'o supervisor ve');
 $doVendedor = fxMenuDoShell(array(), array('c029Ids' => array(1 => true, 5 => true, 14 => true, 35 => true), 'usuarioAtual' => 7, 'C007' => array('C007_Flag_Vendedor' => 'V')));
 exigir(array_keys($doVendedor) === array('Cadastros', 'Vendas') && array_keys($doVendedor['Cadastros']) === array('Clientes')
-    && array_keys($doVendedor['Vendas']) === array('Orçamentos e pedidos'), 'o vendedor de fato fica so com Clientes e Orcamentos e pedidos, sem Apps: ' . json_encode($doVendedor));
+    && array_keys($doVendedor['Vendas']) === array('Orçamentos', 'Pedidos'), 'o vendedor de fato fica so com Clientes, Orcamentos e Pedidos, sem Apps: ' . json_encode($doVendedor));
 
 // A rota da tela: o vendedor de fato só abre as telas dele e a de apoio do shell.
 $fonteReal = fxEntradasDoMenu();
-exigir(fxTelaDoVendedor($fonteReal, 'cad', 'clientes') && fxTelaDoVendedor($fonteReal, 'ven', 'crm') && fxTelaDoVendedor($fonteReal, 'cad', 'usuario') && fxTelaDoVendedor($fonteReal, 'etc', 'notificacoes'), 'clientes, orcamentos, o usuario e o sino abrem');
+exigir(fxTelaDoVendedor($fonteReal, 'cad', 'clientes') && fxTelaDoVendedor($fonteReal, 'ven', 'crm') && fxTelaDoVendedor($fonteReal, 'ven', 'pedidos') && fxTelaDoVendedor($fonteReal, 'cad', 'usuario') && fxTelaDoVendedor($fonteReal, 'etc', 'notificacoes'), 'clientes, orcamentos, o usuario e o sino abrem');
 exigir(!fxTelaDoVendedor($fonteReal, 'cad', 'produtos') && !fxTelaDoVendedor($fonteReal, 'cad', 'fornecedores') && !fxTelaDoVendedor($fonteReal, 'fin', 'receber'), 'produtos, fornecedores e receber nao abrem');
 
 // A tela do framework vira o abrirJanela padrão; o título é o nome sem o recuo.

@@ -147,9 +147,9 @@ $carteiro = static function (array $c, array $m) use (&$enviado): ?string {
 };
 $r = EmailDoBoleto::enviar($db, E, $b1['T117_Id'], $caixa, 1, $carteiro);
 exigir(is_array($r) && $enviado[1]['para'] === array('boleto@cliente.test') && $enviado[0]['endereco'] === 'cobranca@fixar.test', 'e-mail vai ao e-mail de boleto do cliente, pela caixa da empresa');
-exigir($enviado[1]['anexos'][0]['tipo'] === 'application/pdf' && str_contains($enviado[1]['corpo'], $b1['T117_Linha_Digitavel']), 'e-mail com o PDF e a linha digitável');
+exigir($enviado[1]['anexos'][0]['tipo'] === 'application/pdf' && str_contains($enviado[1]['html'], $b1['T117_Linha_Digitavel']), 'e-mail com o PDF e a linha digitável');
 exigir(!str_starts_with((string) um($cru, 'SELECT T117_Data_Envio_Email AS d FROM T117 WHERE T117_Id = ' . $b1['T117_Id'])['d'], '0000'), 'marca a data do envio');
-exigir(EmailDoBoleto::enviar($db, E, $b1['T117_Id'], array(), 999999, $carteiro) === \Fx\Dominio\Fiscal\Nfe\EmailDaNota::SEM_CAIXA, 'sem caixa de e-mail, avisa');
+exigir(EmailDoBoleto::enviar($db, E, $b1['T117_Id'], array(), 999999, $carteiro) === \Fx\Dominio\Email\Caixa::SEM_CAIXA, 'sem caixa de e-mail, avisa');
 
 // ---------- Conferências da remessa ----------
 $problemas = GeracaoDaRemessa::conferir(array(
