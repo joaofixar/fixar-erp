@@ -220,6 +220,38 @@ exigir(Espelho::perfil($banco, 990201) && (int) $cru->query('SELECT COUNT(*) AS 
 $cru->query("DELETE FROM fx_perfil_permissao WHERE permissao = '" . Visibilidade::SEM_LIMITE . "'");
 $cru->query("UPDATE fx_perfil SET visibilidade = 'todos' WHERE id = 990201");
 
+// --- As telas (cad/usuarios e cad/equipes) contra o banco de verdade, depois da virada.
+[$status, $lista] = pedirJson('cad', 'usuarios', '', 'C007_Primeiro_Nome=jo', permissoes: array(84), banco: $banco, usuario: 990302);
+exigir($status === 200 && in_array('Equipes', array_column($lista['colunas'] ?? array(), 'rotulo'), true) && count($lista['indicadores'] ?? array()) >= 4, 'a lista de usuários roda no MariaDB: ' . json_encode($lista['erro'] ?? $lista['indicadores'] ?? null));
+exigir(in_array('equipe', array_column($lista['comandos'] ?? array(), 'nome'), true), 'depois da virada a lista tem Equipe de vendas');
+[$status, $r] = pedirJson('cad', 'equipes', 'form', post: array('nome' => 'Televendas', 'ativo' => '1'), envio: true, permissoes: array(84), banco: $banco, usuario: 990302);
+exigir($status === 200 && ($r['ok'] ?? null) === true, 'cria a equipe pela ficha: ' . json_encode($r));
+$televendas = (string) ($r['chave'] ?? '');
+[, $r] = pedirJson('cad', 'usuarios', 'comando/equipe', post: array('chaves' => array('990301'), 'equipe' => $televendas, 'papel' => 'vendedor'), envio: true, permissoes: array(84), banco: $banco, usuario: 990302);
+exigir(($r['geral'] ?? '') === Equipes::SEM_RESPONSAVEL, 'primeiro o responsável: ' . json_encode($r));
+[, $r] = pedirJson('cad', 'usuarios', 'comando/equipe', post: array('chaves' => array('990302'), 'equipe' => $televendas, 'papel' => 'responsavel'), envio: true, permissoes: array(84), banco: $banco, usuario: 990302);
+[, $r2] = pedirJson('cad', 'usuarios', 'comando/equipe', post: array('chaves' => array('990301'), 'equipe' => $televendas, 'papel' => 'vendedor'), envio: true, permissoes: array(84), banco: $banco, usuario: 990302);
+exigir(($r['ok'] ?? null) === true && ($r2['ok'] ?? null) === true, 'põe responsável e vendedor: ' . json_encode(array($r, $r2)));
+[$status, $equipes] = pedirJson('cad', 'equipes', '', '', permissoes: array(84), banco: $banco, usuario: 990302);
+exigir($status === 200 && count($equipes['linhas'] ?? array()) === 1, 'a lista de equipes roda: ' . json_encode($equipes['erro'] ?? $equipes['linhas'] ?? null));
+[$status, $inspetor] = pedirJson('cad', 'equipes', 'inspetor/' . $televendas, permissoes: array(84), banco: $banco, usuario: 990302);
+exigir($status === 200 && count($inspetor['tabelas'][0]['linhas'] ?? array()) === 2, 'o inspetor da equipe mostra os membros: ' . json_encode($inspetor));
+[, $r] = pedirJson('cad', 'equipes', 'comando/excluir', post: array('chave' => $televendas, 'confirmado' => 'S'), envio: true, permissoes: array(84), banco: $banco, usuario: 990302);
+exigir(($r['ok'] ?? null) === false && str_contains((string) json_encode($r), 'membros'), 'equipe com membros não se exclui: ' . json_encode($r));
+[$status, $inspetor] = pedirJson('cad', 'usuarios', 'inspetor/990301', permissoes: array(84), banco: $banco, usuario: 990302);
+$comercial = array_column(array_column($inspetor['secoes'] ?? array(), 'linhas', 'titulo')['Comercial'] ?? array(), 'valor', 'rotulo');
+exigir($status === 200 && str_contains((string) ($comercial['Equipes'] ?? ''), 'TELEVENDAS'), 'o inspetor do usuário mostra a equipe: ' . json_encode($inspetor));
+exigir(count($inspetor['tabelas'][1]['linhas'] ?? array()) >= 1, 'e o histórico: ' . json_encode($inspetor['tabelas'][1] ?? null));
+[, $r] = pedirJson('cad', 'usuarios', 'comando/administrador', post: array('chave' => '990302', 'administrador' => 'N'), envio: true, permissoes: array(84), banco: $banco, usuario: 990302);
+exigir(($r['geral'] ?? '') === \Fx\Prog\Cad\Usuarios\Tela::O_PROPRIO, 'não tira o próprio administrador');
+[, $r] = pedirJson('cad', 'usuarios', 'comando/administrador', post: array('chave' => '990301', 'administrador' => 'S'), envio: true, permissoes: array(84), banco: $banco, usuario: 990301);
+exigir(($r['geral'] ?? '') === \Fx\Prog\Cad\Usuarios\Tela::SO_ADMINISTRADOR, 'só administrador dá administrador');
+[, $r] = pedirJson('cad', 'usuarios', 'comando/administrador', post: array('chave' => '990301', 'administrador' => 'S'), envio: true, permissoes: array(84), banco: $banco, usuario: 990302);
+exigir(($r['ok'] ?? null) === true && Acesso::administrador($banco, 990301), 'dá o administrador');
+$cru->query('UPDATE fx_usuario SET administrador = 0 WHERE id = 990301');
+$cru->query('DELETE FROM fx_equipe_membro');
+$cru->query('DELETE FROM fx_equipe');
+
 // Voltar: o legado manda de novo.
 exigir(Virada::voltar($banco), 'volta');
 $fonte->esquecer();

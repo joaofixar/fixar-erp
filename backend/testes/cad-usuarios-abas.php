@@ -32,7 +32,7 @@ exigir(($r['ok'] ?? null) === false && $banco->passos === array(), 'a 63 não se
 [, $r, $banco] = pedirJson('cad', 'ipacesso', 'form', post: array('C007_Primeiro_Nome' => 'X', 'C007_Nome' => 'X', 'C007_Flag_Vendedor' => 'N'), envio: true, permissoes: array(84), banco: $ativo());
 exigir(($r['ok'] ?? null) === false && ($r['geral'] ?? '') === Ip::SEM_INCLUSAO && $banco->passos === array(), 'a aba do IP não inclui usuário: ' . json_encode($r));
 [, $ficha] = pedirJson('cad', 'ipacesso', 'form', 'acaoId=9', permissoes: array(84), banco: $ativo());
-exigir(in_array('C007_Login', array_column($ficha['campos'] ?? array(), 'id'), true) && array_column($ficha['comandos'] ?? array(), 'nome') === array('senha'), 'o clique abre a ficha do usuário, sem excluir: ' . json_encode($ficha['comandos'] ?? null));
+exigir(in_array('C007_Login', array_column($ficha['campos'] ?? array(), 'id'), true) && array_column($ficha['comandos'] ?? array(), 'nome') === array('senha', 'acessos'), 'o clique abre a ficha do usuário, sem excluir: ' . json_encode($ficha['comandos'] ?? null));
 
 // Perfil Email: o e-mail, e um perfil ou um usuário, nunca os dois.
 [$status, $lista, $banco] = pedirJson('cad', 'perfilemail', '', 'C007_Nome=ana', permissoes: array(84));

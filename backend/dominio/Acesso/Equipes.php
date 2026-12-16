@@ -89,6 +89,54 @@ final class Equipes
         return $id;
     }
 
+    /**
+     * Põe (ou troca o papel de) estes usuários na equipe, ou tira (papel vazio). Os outros membros
+     * ficam como estão. Devolve quantos mudaram, ou a recusa.
+     *
+     * @param list<int> $usuarios
+     */
+    public static function membros(Conexao $banco, int $equipe, array $usuarios, string $papel, int $autor): int|string
+    {
+        $linha = $banco->consultar('SELECT id, nome, ativo FROM fx_equipe WHERE id = ?', array($equipe));
+        if (!is_array($linha) || !isset($linha[0])) {
+            return Importacao::fonte($banco) !== Importacao::FONTE_FX ? self::ANTES_DA_VIRADA : self::NAO_ACHADA;
+        }
+        $atuais = $banco->consultar('SELECT usuario, papel FROM fx_equipe_membro WHERE equipe = ?', array($equipe));
+        if (!is_array($atuais)) {
+            return self::FALHA;
+        }
+        $membros = array();
+        foreach ($atuais as $m) {
+            $membros[(int) $m['usuario']] = (string) $m['papel'];
+        }
+        foreach ($usuarios as $usuario) {
+            if ($papel === '') {
+                unset($membros[(int) $usuario]);
+            } else {
+                $membros[(int) $usuario] = $papel;
+            }
+        }
+        $gravou = self::gravar($banco, $equipe, (string) $linha[0]['nome'], (int) $linha[0]['ativo'] === 1, $membros, $autor);
+        if (!is_int($gravou)) {
+            return $gravou;
+        }
+        $acao = $papel === '' ? 'Saiu da equipe ' : 'Entrou na equipe ';
+        foreach ($usuarios as $usuario) {
+            Historico::registrar($banco, $autor, Historico::USUARIO, (int) $usuario, $acao . $linha[0]['nome'], $papel === self::RESPONSAVEL ? 'Responsável' : ($papel === '' ? '' : 'Vendedor'));
+        }
+        return count($usuarios);
+    }
+
+    /**
+     * Depois de a equipe mudar por fora (a ficha de cad/equipes: nome, ativa), acerta o supervisor e
+     * o tipo dos membros e espelha. Roda dentro da transação de quem chama.
+     */
+    public static function acertarMembros(Conexao $banco, int $equipe): bool
+    {
+        $membros = $banco->consultar('SELECT usuario FROM fx_equipe_membro WHERE equipe = ?', array($equipe));
+        return is_array($membros) && self::ajustar($banco, array_map(static fn (array $l): int => (int) $l['usuario'], $membros));
+    }
+
     public static function excluir(Conexao $banco, int $id, int $autor): true|string
     {
         if (Importacao::fonte($banco) !== Importacao::FONTE_FX) {

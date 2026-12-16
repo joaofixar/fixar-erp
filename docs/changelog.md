@@ -10,6 +10,7 @@ As entregas aprovadas, da mais nova para a mais antiga. Cada linha diz o que mud
 - `php /backend/ferramentas/acessos.php` importa o acesso do legado e confere, usuário por usuário e empresa por empresa, que as tabelas novas dão as mesmas permissões.
 - `acessos.php virar` passa login, menu e permissões para as tabelas novas (só com a conferência zerada); `acessos.php voltar` desfaz e `acessos.php administrador LOGIN sim` torna um usuário administrador. Senhas antigas viram bcrypt no primeiro login depois da virada. Gravar usuário ou perfil pelas telas novas agora limpa o cache do legado (ADR 0061).
 - Equipes de vendas (responsáveis e vendedores) e visibilidade por perfil (todos, da equipe, só os meus): o responsável vê clientes, documentos e títulos da equipe. Permissão nova "Aprovar orçamento e pedido de qualquer alçada". Valem depois da virada (ADR 0061).
+- Usuários no modelo F: faixa com ativos, vendedores, Diretoria (importado), sem acesso há 30 dias e senha antiga; inspetor com acesso, comercial (equipes, clientes que vê, alçada), empresas, permissões e histórico; comandos Copiar acessos e Administrador; marcar usuários e pôr ou tirar de uma equipe; aba Equipes de vendas (ADR 0061).
 
 ### Desktop no modelo bancada (fases 2 a 5)
 
