@@ -57,14 +57,15 @@ final class Pdf
         $html = self::html($dados);
         $opcoes = new Options();
         $opcoes->setIsRemoteEnabled(false);
-        $opcoes->setDefaultFont('DejaVu Sans');
+        $opcoes->setDefaultFont('Helvetica');
         $opcoes->setChroot(array(sys_get_temp_dir()));
         $dompdf = new Dompdf($opcoes);
         $dompdf->setPaper('A4');
         $dompdf->loadHtml($html, 'UTF-8');
         $dompdf->render();
         $canvas = $dompdf->getCanvas();
-        $canvas->page_text(510, 815, 'Página {PAGE_NUM} de {PAGE_COUNT}', 'DejaVu Sans', 6.5, array(0.39, 0.43, 0.47));
+        $fonte = $dompdf->getFontMetrics()->getFont('Helvetica');
+        $canvas->page_text(518, 818, 'Página {PAGE_NUM} de {PAGE_COUNT}', $fonte, 6.5, array(0.39, 0.43, 0.47));
         return array(
             'nome' => ($tipo === 'pedido' ? 'Pedido ' : 'Orçamento ') . $id . '.pdf',
             'conteudo' => (string) $dompdf->output(),
@@ -120,8 +121,8 @@ final class Pdf
         $itens = $banco->consultar(
             "SELECT {$i}_Item AS Item, {$i}_Codigo_Produto AS Codigo, {$i}_Descricao_Produto AS Descricao, {$i}_Quantidade AS Quantidade,"
             . " {$i}_Valor_Preco_Unitario AS Unitario, {$i}_Valor_Total_Preco AS Total, {$i}_Aliquota_IPI AS AliquotaIPI, {$i}_Valor_IPI AS IPI,"
-            . " {$i}_Observacao AS Observacao, D001_NCM AS NCM, D037_Unidade AS Unidade"
-            . " FROM {$i} LEFT JOIN D009 ON D009_Id = {$i}_D009_Id LEFT JOIN D049 ON D049_Id = D009_D049_Id LEFT JOIN D001 ON D001_Id = D049_D001_Id"
+            . " {$i}_Observacao AS Observacao, COALESCE(NULLIF({$i}_Classificacao_Fiscal, ''), D005_Classificacao_Fiscal) AS NCM, D037_Unidade AS Unidade"
+            . " FROM {$i} LEFT JOIN D005 ON D005_Id = {$i}_D005_Id"
             . " LEFT JOIN D037 ON D037_Id = {$i}_D037_Id"
             . " WHERE {$i}_{$t}_Id = ? ORDER BY {$i}_Item, {$i}_Id",
             array($id)
@@ -158,16 +159,25 @@ final class Pdf
         return is_array($linhas) && isset($linhas[0]) ? (string) $linhas[0]['C031_Valor'] : '';
     }
 
-    /** A logo como o legado (imagens/logo/{C004_Id}.{extensão do C004_Logo_Marca}), em data URI. */
-    private static function logo(array $c, string $pastaDados): string
+    /**
+     * A logo em data URI. Na faixa azul vai a marca branca do shell (publico/fixar-branca.png); sem ela, a
+     * logo da empresa como o legado (imagens/logo/{C004_Id}.{extensão do C004_Logo_Marca}), num quadro branco.
+     *
+     * @return array{src: string, branca: bool}|null
+     */
+    private static function logo(array $c, string $pastaDados): ?array
     {
+        $branca = dirname(__DIR__, 2) . '/publico/fixar-branca.png';
+        if (is_file($branca)) {
+            return array('src' => 'data:image/png;base64,' . base64_encode((string) file_get_contents($branca)), 'branca' => true);
+        }
         $extensao = strtolower(pathinfo((string) ($c['C004_Logo_Marca'] ?? ''), PATHINFO_EXTENSION));
         $caminho = $pastaDados . '/imagens/logo/' . (int) ($c['C004_Id'] ?? 0) . '.' . $extensao;
         if ($pastaDados === '' || !in_array($extensao, array('png', 'jpg', 'jpeg', 'gif'), true) || !is_file($caminho)) {
-            return '';
+            return null;
         }
         $tipo = $extensao === 'jpg' ? 'jpeg' : $extensao;
-        return 'data:image/' . $tipo . ';base64,' . base64_encode((string) file_get_contents($caminho));
+        return array('src' => 'data:image/' . $tipo . ';base64,' . base64_encode((string) file_get_contents($caminho)), 'branca' => false);
     }
 
     /** O HTML do PDF, puro (os testes conferem o texto sem passar pelo dompdf). */
@@ -211,7 +221,7 @@ final class Pdf
             $prodTotal += (float) $it['Total'];
             $obs = trim((string) $it['Observacao']) !== '' ? '<div class="obs">' . $e($it['Observacao']) . '</div>' : '';
             $linhas .= '<tr' . ($n % 2 === 1 ? ' class="z"' : '') . '><td class="mut">' . $e(str_pad((string) ($it['Item'] ?: $n + 1), 2, '0', STR_PAD_LEFT)) . '</td><td>' . $e($it['Codigo']) . '</td><td>' . $e($it['Descricao']) . $obs . '</td>'
-                . '<td class="mut">' . $e($it['NCM']) . '</td><td>' . $e($it['Unidade']) . '</td><td class="n">' . self::num($it['Quantidade'], -1) . '</td>'
+                . '<td class="mut">' . $e(self::ncm($it['NCM'])) . '</td><td>' . $e($it['Unidade']) . '</td><td class="n">' . self::num($it['Quantidade'], -1) . '</td>'
                 . '<td class="n">' . self::num($it['Unitario']) . '</td><td class="n">' . self::num($it['AliquotaIPI'], -1) . '</td><td class="n">' . self::num($it['IPI']) . '</td><td class="n">' . self::num($it['Total']) . '</td></tr>';
         }
 
@@ -229,7 +239,7 @@ final class Pdf
             }
             $totaisHtml .= '<tr><td class="mut">' . $rotulo . '</td><td class="n">' . self::num($valor) . '</td></tr>';
         }
-        $logo = (string) ($d['logo'] ?? '') !== '' ? '<td class="logo"><img src="' . $e($d['logo']) . '"></td>' : '';
+        $logo = is_array($d['logo'] ?? null) ? '<td class="logo"><img class="' . ($d['logo']['branca'] ? 'branca' : 'quadro') . '" src="' . $e($d['logo']['src']) . '"></td>' : '';
         $quem = trim((string) ($d['quem'] ?? '')) !== '' ? ' por ' . $e($d['quem']) : '';
         $observacao = nl2br($e($c['Observacao']));
 
@@ -241,20 +251,20 @@ final class Pdf
         $Z = self::ZEBRA;
         return <<<HTML
 <!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><style>
-@page{margin:11mm 11mm 13mm}*{box-sizing:border-box}body{margin:0;font-family:"DejaVu Sans",sans-serif;color:{$I};font-size:7.6pt;line-height:1.3}
+@page{margin:8mm 8mm 12mm}*{box-sizing:border-box}body{margin:0;font-family:Helvetica,Arial,sans-serif;color:{$I};font-size:8.4pt;line-height:1.3}
 table{border-collapse:collapse;width:100%}.n{text-align:right}.mut{color:{$M}}
-.faixa td{background:{$A};color:#fff;padding:7px 10px;vertical-align:middle}.faixa .logo{width:1%;padding-right:2px}.faixa .logo img{height:30px;background:#fff;padding:3px}
-.faixa .emp{font-size:6.8pt}.faixa .emp b{font-size:8.6pt}.faixa .num{text-align:right;white-space:nowrap}.faixa .num small{display:block;font-size:6.2pt;letter-spacing:1px;text-transform:uppercase}.faixa .num b{font-size:15pt}
-.cards td{background:{$S};border:1px solid {$V};border-top:0;padding:4px 7px;width:20%}.cards small{display:block;font-size:5.8pt;text-transform:uppercase;letter-spacing:.5px;color:{$M}}.cards b{font-size:8pt}
-.bloco{border:1px solid {$V};border-top:0;margin-bottom:7px}.bloco>tbody>tr>td{padding:4px 7px;vertical-align:top}.bloco>tbody>tr>td+td{border-left:1px solid {$V}}
-.h{font-size:6.2pt;text-transform:uppercase;letter-spacing:.5px;color:{$A};font-weight:bold;margin:0 0 2px}
-.kv td{padding:0 4px 1px 0;vertical-align:top}.kv td.r{color:{$M};width:74px;white-space:nowrap}
-.it{border:1px solid {$V}}.it thead{display:table-header-group}.it th{background:{$I};color:#fff;font-size:6.2pt;text-transform:uppercase;padding:3px 4px;text-align:left}.it th.n{text-align:right}
-.it td{padding:2.5px 4px;border-left:1px solid {$V};border-right:1px solid {$V};vertical-align:top}.it tr.z td{background:{$Z}}.it tfoot td{border-top:1px solid {$V};background:#eef1f5;font-weight:bold}
-.it tr{page-break-inside:avoid}.obs{color:{$M};font-size:6.6pt}
-.fim{border:1px solid {$V};margin-top:7px;page-break-inside:avoid}.fim>tbody>tr>td{padding:5px 7px;vertical-align:top}.fim>tbody>tr>td+td{border-left:1px solid {$V}}
-.tot td{padding:0.5px 0}.tot td.n{width:90px}.grande td{background:{$A};color:#fff;padding:5px 7px}.grande b{font-size:11pt}
-.gerado{margin-top:10px;padding-top:4px;border-top:1px solid {$V};font-size:6.3pt;color:{$M}}
+.faixa td{background:{$A};color:#fff;padding:8px 10px;vertical-align:middle}.faixa .logo{width:1%;padding-right:4px}.faixa .logo img.branca{height:28px}.faixa .logo img.quadro{height:30px;background:#fff;padding:3px}
+.faixa .emp{font-size:7.4pt;line-height:1.35}.faixa .emp b{font-size:10.5pt}.faixa .num{text-align:right;white-space:nowrap}.faixa .num small{display:block;font-size:6.8pt;letter-spacing:1px;text-transform:uppercase}.faixa .num b{font-size:18pt}
+.cards td{background:{$S};border:1px solid {$V};border-top:0;padding:4px 8px;width:20%}.cards small{display:block;font-size:6.2pt;text-transform:uppercase;letter-spacing:.5px;color:{$M}}.cards b{font-size:9.2pt}
+.bloco{border:1px solid {$V};border-top:0;margin-bottom:8px}.bloco>tbody>tr>td{padding:4px 8px 5px;vertical-align:top}.bloco>tbody>tr>td+td{border-left:1px solid {$V}}
+.h{font-size:6.8pt;text-transform:uppercase;letter-spacing:.5px;color:{$A};font-weight:bold;margin:0 0 2px}
+.kv td{padding:0 4px 1px 0;vertical-align:top}.kv td.r{color:{$M};width:72px;white-space:nowrap}
+.it{border:1px solid {$V};border-top:1px solid {$I}}.it thead{display:table-header-group}.it th{background:{$I};color:#fff;font-size:6.8pt;text-transform:uppercase;padding:5px 4px;text-align:left;border:1px solid {$I}}.it th.n{text-align:right}
+.it td{padding:3px 4px;border-left:1px solid {$V};border-right:1px solid {$V};vertical-align:top}.it tr.z td{background:{$Z}}.it tfoot td{border-top:1px solid {$V};background:#eef1f5;font-weight:bold}
+.it tr{page-break-inside:avoid}.obs{color:{$M};font-size:7.2pt}
+.fim{border:1px solid {$V};margin-top:8px;page-break-inside:avoid}.fim>tbody>tr>td{padding:5px 8px;vertical-align:top}.fim>tbody>tr>td+td{border-left:1px solid {$V}}
+.tot td{padding:1px 8px}.grande td{background:{$A};color:#fff;padding:6px 8px}.grande b{font-size:12.5pt}
+.gerado{margin-top:12px;padding-top:4px;border-top:1px solid {$V};font-size:7pt;color:{$M}}
 </style></head><body>
 <table class="faixa"><tr>{$logo}<td class="emp"><b>{$e($c['C004_Nome_Empresa'])}</b><br>{$empresaLinha1}<br>{$empresaLinha2}</td><td class="num"><small>{$e($d['tipo'])}</small><b>Nº {$e($d['numero'])}</b></td></tr></table>
 <table class="cards"><tr>{$cartoesHtml}</tr></table>
@@ -263,10 +273,17 @@ table{border-collapse:collapse;width:100%}.n{text-align:right}.mut{color:{$M}}
 <table class="it"><thead><tr><th>#</th><th>Código</th><th>Descrição</th><th>NCM</th><th>Un</th><th class="n">Qtd</th><th class="n">Unit.</th><th class="n">IPI %</th><th class="n">IPI</th><th class="n">Total</th></tr></thead><tbody>{$linhas}</tbody>
 <tfoot><tr><td colspan="5">{$e(count($d['itens']))} itens</td><td class="n">{$e(self::num($qtd, -1))}</td><td></td><td></td><td class="n">{$e(self::num($ipiTotal))}</td><td class="n">{$e(self::num($prodTotal))}</td></tr></tfoot></table>
 <table class="fim"><tr><td style="width:36%"><p class="h">Pagamento</p>{$pagamento}{$parcelasHtml}</td><td><p class="h">Observação</p>{$observacao}</td>
-<td style="width:30%;padding:5px 0 0"><table class="tot" style="margin:0 7px;width:auto">{$totaisHtml}</table><table class="grande" style="margin-top:4px"><tr><td>Total</td><td class="n"><b>R$ {$e(self::num($c['Total']))}</b></td></tr></table></td></tr></table>
+<td style="width:30%;padding:5px 0 0"><table class="tot">{$totaisHtml}</table><table class="grande" style="margin-top:4px"><tr><td>Total</td><td class="n"><b>R$ {$e(self::num($c['Total']))}</b></td></tr></table></td></tr></table>
 <div class="gerado">{$e($d['tipo'])} gerado pelo FX ERP em {$e($d['agora'] ?? '')}{$quem}</div>
 </body></html>
 HTML;
+    }
+
+    /** NCM de 8 dígitos como 7318.15.00; o resto como veio. */
+    public static function ncm($valor): string
+    {
+        $v = trim((string) $valor);
+        return preg_match('/^\d{8}$/', $v) === 1 ? substr($v, 0, 4) . '.' . substr($v, 4, 2) . '.' . substr($v, 6, 2) : $v;
     }
 
     public static function num($valor, int $casas = 2): string
