@@ -6,7 +6,7 @@ import {
   css,
   definePrimitive,
   resolveSource
-} from "./telas-chunk-XCL4Y7CZ.js";
+} from "./telas-chunk-LFBKMPUD.js";
 import {
   on
 } from "./telas-chunk-ANJ5UC2X.js";

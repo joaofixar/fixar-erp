@@ -1,21 +1,24 @@
-// A ficha: o registro inteiro numa aba do desktop, para o cadastro que não cabe numa janela.
-// Em cima, uma faixa branca que não rola: quem é o registro, as ações à direita com a
-// principal (Gravar) por último, e as seções em abas. Embaixo, sobre o fundo da área, um
-// formulário só: cada assunto da seção é um cartão com os campos numa grade de 12 colunas, e
-// tudo segue no mesmo envio. O conteúdo fica numa coluna centrada de largura máxima: em
-// monitor largo o campo não estica até a borda.
+// A ficha: o registro inteiro numa aba do desktop, no desenho do modelo F (ADR 0057). Em cima, a
+// barra de comandos (Gravar primeiro, os comandos do registro, Fechar na ponta) e a linha de quem
+// é o registro, com as seções em abas à direita. Embaixo, um formulário só: cada assunto da seção
+// é um bloco plano com o nome em maiúsculas e os campos com o rótulo ao lado, em duas colunas.
+// O que só se lê do registro (as fotos, os quadros de estoque e custo, o histórico) vem do
+// inspetor da tela (GET inspetor/{chave}/) e vai para as regiões da bancada: as seções e as
+// fotos no inspetor à direita, as tabelas no painel de baixo. Sem bancada (o mostruário), o
+// inspetor fica numa coluna à direita da própria ficha.
 //
 // Quem diz o que está errado é o servidor, no campo: a seção com erro mostra quantos, a
 // ficha vai para a primeira e o foco para o primeiro campo errado. O que foi digitado fica.
 // Depois de gravar a ficha continua aberta, com o que o servidor guardou.
-import { useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import * as React from "react";
+import { createPortal } from "react-dom";
 import { ATALHOS, LugarDosAtalhosProvider, useEscopoDaTela } from "../atalhos";
 import { cx } from "../classes";
-import { GrupoDeAbas, ListaDeAbas, PainelDeAba } from "../componentes/Abas";
+import { Abas, GrupoDeAbas, ListaDeAbas, PainelDeAba } from "../componentes/Abas";
 import { Aviso } from "../componentes/Aviso";
 import { EsqueletoDaFicha } from "../componentes/Esqueleto";
-import { Botao } from "../componentes/Botao";
+import { Botao, NaBarraDeComandos } from "../componentes/Botao";
 import { Campo } from "../componentes/Campo";
 import { Icone } from "../icones";
 import {
@@ -26,6 +29,7 @@ import {
   type Conferencia,
   type Fonte,
   type Formulario,
+  type Inspetor,
   type Opcao,
   type Secao,
 } from "./contrato";
@@ -33,47 +37,37 @@ import { ControleDoCampo, dicaDoCampo } from "./ControleDoCampo";
 import type { Hospede } from "./hospede";
 import { JanelaDoComando, reservarAbaDoComando } from "./JanelaDoComando";
 import { ListaFilha } from "./ListaFilha";
+import { FotosDoRegistro, SecaoDoInspetor, TabelaDoPainel, useRegiao } from "./regiao";
 import { SessaoTerminada } from "./http";
 import { EDITAVEL, useEdicao } from "./useEdicao";
 
-// As classes ficam escritas inteiras: o Tailwind só acha a classe que lê na fonte.
-const LARGURAS: Record<number, string> = {
-  1: "tw:col-span-1",
-  2: "tw:col-span-2",
-  3: "tw:col-span-3",
-  4: "tw:col-span-4",
-  5: "tw:col-span-5",
-  6: "tw:col-span-6",
-  7: "tw:col-span-7",
-  8: "tw:col-span-8",
-  9: "tw:col-span-9",
-  10: "tw:col-span-10",
-  11: "tw:col-span-11",
-  12: "tw:col-span-12",
-};
-
 const SELO = "tw:shrink-0 tw:rounded-sm tw:bg-accent-soft tw:px-1.5 tw:text-cromado-rotulo tw:font-medium tw:text-accent";
 
-// A coluna do conteúdo. O cabeçalho e o corpo usam a mesma, para começarem na mesma linha.
-const COLUNA = "tw:mx-auto tw:w-full tw:max-w-ficha";
-const CORPO = "tw:min-h-0 tw:flex-1 tw:overflow-auto tw:p-4";
+const CORPO = "tw:min-h-0 tw:flex-1 tw:overflow-auto";
 
-// Um assunto da seção: um cartão com o nome dele e os campos na grade de 12 colunas.
+// Duas colunas de campos com o rótulo ao lado (modelo F). O campo largo (largura 7 ou mais, na
+// grade de 12 que o servidor manda) ocupa a linha inteira; a ficha estreita fica numa coluna só.
+function larguraDoCampo(largura: number | undefined): string {
+  return (largura ?? 12) >= 7 ? "tw:@3xl:col-span-2" : "";
+}
+
+// Um assunto da seção: um bloco plano com o nome em maiúsculas e os campos em duas colunas.
 function Grupo({ rotulo, children }: { rotulo: string; children: React.ReactNode }) {
   const id = React.useId();
   return (
-    <div
+    <section
       role="group"
       aria-labelledby={rotulo ? id : undefined}
-      className="tw:rounded-lg tw:border tw:border-line tw:bg-paper tw:p-3 tw:shadow-campo"
+      data-fx-bloco={rotulo}
+      className="tw:border-0 tw:border-b tw:border-solid tw:border-divisa tw:px-3 tw:pt-2 tw:pb-2.5"
     >
       {rotulo && (
-        <h2 id={id} className="tw:mb-2 tw:font-semibold">
+        <h2 id={id} className="tw:m-0 tw:mb-1.5 tw:text-cromado-rotulo tw:font-semibold tw:uppercase tw:tracking-wide tw:text-muted">
           {rotulo}
         </h2>
       )}
-      <div className="tw:grid tw:grid-cols-12 tw:items-start tw:gap-x-3 tw:gap-y-2">{children}</div>
-    </div>
+      <div className="tw:grid tw:max-w-ficha tw:grid-cols-1 tw:items-start tw:gap-x-4 tw:gap-y-1 tw:@3xl:grid-cols-2">{children}</div>
+    </section>
   );
 }
 
@@ -262,8 +256,9 @@ function Corpo({ fonte, dados, secoes, emAbas, erros, aoMudar, aoAbrirOutro, aoT
     const pai = campo.dependeDe ? porId.get(campo.dependeDe) : undefined;
     const semPai = !!pai && (valores[pai.id] ?? "") === "";
     return (
-      <div key={campo.id} data-fx-campo={campo.id} className={cx("tw:min-w-0", LARGURAS[campo.largura ?? 12])}>
+      <div key={campo.id} data-fx-campo={campo.id} className={cx("tw:min-w-0", larguraDoCampo(campo.largura))}>
         <Campo
+          aoLado
           nome={campo.id}
           rotulo={campo.rotulo}
           obrigatorio={campo.obrigatorio}
@@ -296,7 +291,7 @@ function Corpo({ fonte, dados, secoes, emAbas, erros, aoMudar, aoAbrirOutro, aoT
 
   function desenharSecao(daSecao: Secao): React.ReactNode {
     return (
-      <div className={cx(COLUNA, "tw:flex tw:flex-col tw:gap-3")}>
+      <div className="tw:@container tw:flex tw:flex-col">
         {daSecao.grupos.map((grupo, indice) => (
           <Grupo key={grupo.rotulo || indice} rotulo={grupo.rotulo}>
             {grupo.campos.map(desenhar)}
@@ -424,91 +419,105 @@ export function Ficha({ fonte, chave: chaveInicial, hospede, tomarFoco = true }:
         role="region"
         onFocus={aoFocar}
         onBlur={aoDesfocar}
-        className="tw:relative tw:h-full tw:min-h-0 tw:bg-canvas"
+        className="tw:relative tw:flex tw:h-full tw:min-h-0 tw:bg-paper tw:text-ink"
       >
-        <GrupoDeAbas valor={secaoAberta} aoMudar={abrirAba} className="tw:flex tw:h-full tw:min-h-0 tw:flex-col">
-          <header className={cx("tw:shrink-0 tw:border-b tw:border-line tw:bg-paper tw:px-4 tw:pt-3", !temAbas && "tw:pb-3")}>
-            <div className={cx(COLUNA, "tw:flex tw:flex-wrap tw:items-start tw:gap-x-3 tw:gap-y-2")}>
-              <div className="tw:min-w-0 tw:flex-1">
-                {cabecalho && (
-                  <>
-                    <div className="tw:flex tw:items-center tw:gap-2">
-                      <h1 className="tw:min-w-0 tw:truncate tw:text-ficha-titulo tw:font-semibold">{cabecalho.titulo}</h1>
-                      {cabecalho.selos.map((selo) => (
-                        <span key={selo} data-fx-selo="" className={SELO}>
-                          {selo}
-                        </span>
-                      ))}
-                    </div>
-                    {cabecalho.resumo.length > 0 && (
-                      <dl className="tw:flex tw:flex-wrap tw:gap-x-4 tw:text-muted">
-                        {cabecalho.resumo.map((item) => (
-                          <div key={item.rotulo} className="tw:flex tw:gap-1">
-                            <dt>{item.rotulo}</dt>
-                            <dd className="tw:font-medium tw:text-ink tw:tabular-nums">{item.valor}</dd>
-                          </div>
-                        ))}
-                      </dl>
-                    )}
-                  </>
-                )}
-              </div>
-
-              {perguntando ? (
-                // As chaves separam os dois grupos: sem elas o React reaproveita o botão apertado.
-                <div key="pergunta" role="alert" className="tw:flex tw:shrink-0 tw:items-center tw:gap-1.5">
-                  <span className="tw:mr-0.5 tw:font-medium tw:text-atencao">Há alterações não gravadas.</span>
-                  <Botao autoFocus onClick={continuar}>
-                    Continuar editando
-                  </Botao>
-                  <Botao variante="perigo" onClick={() => hospede?.fechar()}>
-                    Descartar e fechar
-                  </Botao>
-                </div>
-              ) : (
-                // A ação principal fica na ponta: é onde o olho termina a linha do registro.
-                <div key="acoes" role="group" aria-label="Ações" className="tw:flex tw:shrink-0 tw:items-center tw:gap-1.5">
-                  {situacao && (
-                    <span role="status" className="tw:mr-1 tw:flex tw:items-center tw:gap-1 tw:text-success">
-                      <Icone nome="sucesso" />
-                      {situacao}
-                    </span>
-                  )}
-                  {dados.comandos?.map((comando) => (
-                    <Botao
-                      key={comando.nome}
-                      variante={comando.perigo ? "perigo" : "padrao"}
-                      // Comando age sobre o registro gravado: com alteração pendente, a pessoa decide antes.
-                      disabled={!comando.permitido.permitido || suja}
-                      motivo={suja ? "Grave ou descarte as alterações antes." : comando.permitido.motivo}
-                      onClick={() => {
-                        setAbaDoArquivo(reservarAbaDoComando(comando));
-                        setComandoAberto(comando);
-                      }}
-                    >
-                      {comando.rotulo}
-                    </Botao>
-                  ))}
-                  {hospede && <Botao onClick={pedirFechamento}>Fechar</Botao>}
-                  <Botao
-                    type="submit"
-                    form={idDoFormulario}
-                    variante="primario"
-                    atalho={ATALHOS.gravar}
-                    disabled={edicao.gravando || !podeGravar}
-                    motivo={podeGravar ? undefined : dados.gravar.motivo}
-                    aria-busy={edicao.gravando || undefined}
-                  >
-                    Gravar
-                  </Botao>
-                </div>
-              )}
+        <GrupoDeAbas valor={secaoAberta} aoMudar={abrirAba} className="tw:flex tw:min-h-0 tw:min-w-0 tw:flex-1 tw:flex-col">
+          {perguntando ? (
+            // As chaves separam os dois grupos: sem elas o React reaproveita o botão apertado.
+            <div key="pergunta" role="alert" className="tw:flex tw:shrink-0 tw:flex-wrap tw:items-center tw:gap-1.5 tw:border-0 tw:border-b tw:border-solid tw:border-line tw:bg-header tw:px-2 tw:py-1">
+              <span className="tw:mr-0.5 tw:font-medium tw:text-atencao">Há alterações não gravadas.</span>
+              <Botao autoFocus onClick={continuar}>
+                Continuar editando
+              </Botao>
+              <Botao variante="perigo" onClick={() => hospede?.fechar()}>
+                Descartar e fechar
+              </Botao>
             </div>
+          ) : (
+            // A barra de comandos do modelo F: Gravar primeiro, os comandos do registro, Fechar na ponta.
+            <div
+              key="acoes"
+              role="toolbar"
+              aria-label="Ações"
+              className="tw:flex tw:shrink-0 tw:flex-wrap tw:items-center tw:gap-0.5 tw:border-0 tw:border-b tw:border-solid tw:border-line tw:bg-header tw:px-1.5 tw:py-1"
+            >
+              <NaBarraDeComandos value>
+                <Botao
+                  type="submit"
+                  form={idDoFormulario}
+                  variante="primario"
+                  icone="gravar"
+                  atalho={ATALHOS.gravar}
+                  disabled={edicao.gravando || !podeGravar}
+                  motivo={podeGravar ? undefined : dados.gravar.motivo}
+                  aria-busy={edicao.gravando || undefined}
+                >
+                  {edicao.gravando ? "Gravando…" : "Gravar"}
+                </Botao>
+                {dados.comandos?.length ? <span aria-hidden className="tw:mx-1 tw:h-4 tw:w-px tw:bg-line" /> : null}
+                {dados.comandos?.map((comando) => (
+                  <Botao
+                    key={comando.nome}
+                    variante={comando.perigo ? "perigo" : "padrao"}
+                    // Comando age sobre o registro gravado: com alteração pendente, a pessoa decide antes.
+                    disabled={!comando.permitido.permitido || suja}
+                    motivo={suja ? "Grave ou descarte as alterações antes." : comando.permitido.motivo}
+                    onClick={() => {
+                      setAbaDoArquivo(reservarAbaDoComando(comando));
+                      setComandoAberto(comando);
+                    }}
+                  >
+                    {comando.rotulo}
+                  </Botao>
+                ))}
+                <span className="tw:ml-auto" />
+                {situacao && (
+                  <span role="status" className="tw:mr-1 tw:flex tw:items-center tw:gap-1 tw:text-success">
+                    <Icone nome="sucesso" />
+                    {situacao}
+                  </span>
+                )}
+                {dados.chave !== "" && (
+                  <Botao icone="atualizar" disabled={suja || consulta.isFetching} motivo={suja ? "Grave ou descarte as alterações antes." : undefined} onClick={() => void consulta.refetch()}>
+                    Atualizar
+                  </Botao>
+                )}
+                {hospede && (
+                  <Botao icone="fechar" onClick={pedirFechamento}>
+                    Fechar
+                  </Botao>
+                )}
+              </NaBarraDeComandos>
+            </div>
+          )}
 
+          <header className="tw:flex tw:min-h-8 tw:shrink-0 tw:flex-wrap tw:items-center tw:gap-x-3 tw:gap-y-1 tw:border-0 tw:border-b tw:border-solid tw:border-line tw:px-3">
+            {cabecalho ? (
+              <>
+                <h1 className="tw:m-0 tw:min-w-0 tw:truncate tw:py-1 tw:text-cromado-titulo tw:font-semibold">{cabecalho.titulo}</h1>
+                {cabecalho.selos.map((selo) => (
+                  <span key={selo} data-fx-selo="" className={SELO}>
+                    {selo}
+                  </span>
+                ))}
+                {cabecalho.resumo.length > 0 && (
+                  <dl className="tw:m-0 tw:flex tw:flex-wrap tw:gap-x-3 tw:text-muted">
+                    {cabecalho.resumo.map((item) => (
+                      <div key={item.rotulo} className="tw:flex tw:gap-1">
+                        <dt>{item.rotulo}</dt>
+                        <dd className="tw:m-0 tw:font-medium tw:text-ink tw:tabular-nums">{item.valor}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                )}
+              </>
+            ) : (
+              <h1 className="tw:m-0 tw:py-1 tw:text-cromado-titulo tw:font-semibold">{titulo || (dados.chave === "" ? "Inclusão" : "Ficha")}</h1>
+            )}
             {temAbas && (
               <ListaDeAbas
                 rotulo="Seções do cadastro"
-                className={cx(COLUNA, "tw:mt-2")}
+                className="tw:ml-auto tw:self-end"
                 abas={[
                   ...secoes.map((daSecao) => ({
                     id: daSecao.id,
@@ -523,10 +532,8 @@ export function Ficha({ fonte, chave: chaveInicial, hospede, tomarFoco = true }:
           </header>
 
           {geral && (
-            <div className="tw:shrink-0 tw:px-4 tw:pt-3">
-              <div className={COLUNA}>
-                <Aviso tom="erro">{geral}</Aviso>
-              </div>
+            <div className="tw:shrink-0 tw:px-3 tw:pt-2">
+              <Aviso tom="erro">{geral}</Aviso>
             </div>
           )}
 
@@ -553,15 +560,15 @@ export function Ficha({ fonte, chave: chaveInicial, hospede, tomarFoco = true }:
           </form>
 
           {filhas.map((filha) => (
-            <PainelDeAba key={filha.id} id={"filha:" + filha.id} manterMontada className="tw:min-h-0 tw:flex-1 tw:p-4">
-              <div className={cx(COLUNA, "tw:h-full tw:overflow-hidden tw:rounded-lg tw:border tw:border-line tw:bg-paper")}>
-                {filha.habilitada && filhasAbertas.includes("filha:" + filha.id) && (
-                  <ListaFilha key={filha.rota} fonte={fonte} filha={filha} aoMudarPai={aoMudarPai} />
-                )}
-              </div>
+            <PainelDeAba key={filha.id} id={"filha:" + filha.id} manterMontada className="tw:min-h-0 tw:flex-1 tw:overflow-hidden">
+              {filha.habilitada && filhasAbertas.includes("filha:" + filha.id) && (
+                <ListaFilha key={filha.rota} fonte={fonte} filha={filha} aoMudarPai={aoMudarPai} />
+              )}
             </PainelDeAba>
           ))}
         </GrupoDeAbas>
+
+        <RegioesDaFicha fonte={fonte} hospede={hospede} chave={dados.chave} lidoEm={lidoEm} titulo={cabecalho?.titulo || titulo} />
 
         <JanelaDoComando
           fonte={fonte}
@@ -583,5 +590,71 @@ export function Ficha({ fonte, chave: chaveInicial, hospede, tomarFoco = true }:
         />
       </div>
     </LugarDosAtalhosProvider>
+  );
+}
+
+type PropsDasRegioes = {
+  fonte: Fonte;
+  hospede?: Hospede;
+  // Vazia na inclusão: ainda não há o que mostrar.
+  chave: string;
+  // Muda a cada leitura da ficha (depois de gravar): o inspetor lê de novo junto.
+  lidoEm: number;
+  titulo: string;
+};
+
+/**
+ * O inspetor e o painel da ficha (modelo F, ADR 0057): o que a tela diz do registro no
+ * GET inspetor/{chave}/ (as fotos, as seções, as tabelas). Na bancada vão para as regiões dela;
+ * sem bancada, o inspetor fica numa coluna à direita e o painel não aparece.
+ */
+function RegioesDaFicha({ fonte, hospede, chave, lidoEm, titulo }: PropsDasRegioes) {
+  const pedir = chave !== "" && !!fonte.inspetor;
+  const inspetor = useQuery({
+    queryKey: [...GUARDADO.inspetor(fonte, "", chave), lidoEm],
+    queryFn: () => fonte.inspetor!(chave, ""),
+    enabled: pedir,
+    staleTime: 30_000,
+  });
+  const dados: Inspetor | undefined = inspetor.data?.chave === chave ? inspetor.data : undefined;
+  const temInspetor = !!dados && (!!dados.secoes?.length || !!dados.imagens?.length);
+  const tabelas = dados?.tabelas ?? [];
+  const noDoInspetor = useRegiao(hospede, "inspetor", temInspetor);
+  const noDoPainel = useRegiao(hospede, "painel", tabelas.length > 0);
+  const [abaDoPainel, setAbaDoPainel] = React.useState("");
+  if (!pedir || !dados) return null;
+
+  const corpoDoInspetor = temInspetor ? (
+    <div data-fx-inspetor-da-ficha={chave} className="tw:flex tw:min-h-0 tw:flex-1 tw:flex-col tw:overflow-auto">
+      {dados.imagens?.length ? <FotosDoRegistro key={chave} imagens={dados.imagens} titulo={titulo} /> : null}
+      {dados.secoes?.map((secao) => <SecaoDoInspetor key={secao.titulo} secao={secao} />)}
+    </div>
+  ) : null;
+
+  const abas = tabelas.map((tabela) => ({
+    id: tabela.id,
+    rotulo: tabela.titulo + " (" + tabela.linhas.length + (tabela.linhas.length >= 100 ? "+" : "") + ")",
+    conteudo: <TabelaDoPainel tabela={tabela} />,
+  }));
+  const abaVisivel = abas.some((aba) => aba.id === abaDoPainel) ? abaDoPainel : (abas[0]?.id ?? "");
+  const corpoDoPainel = abas.length ? (
+    <div data-fx-painel-da-ficha={chave} className="tw:flex tw:min-h-0 tw:flex-1 tw:flex-col">
+      <Abas plana maiusculas rotulo="Ligados ao registro" valor={abaVisivel} aoMudar={setAbaDoPainel} abas={abas} />
+    </div>
+  ) : null;
+
+  // Na bancada, as regiões dela. Sem bancada (o mostruário), o inspetor numa coluna da ficha.
+  if (!hospede?.regiao) {
+    return corpoDoInspetor ? (
+      <aside aria-label="Inspetor" className="tw:flex tw:w-80 tw:shrink-0 tw:flex-col tw:border-0 tw:border-l tw:border-solid tw:border-line tw:bg-header">
+        {corpoDoInspetor}
+      </aside>
+    ) : null;
+  }
+  return (
+    <>
+      {noDoInspetor && corpoDoInspetor ? createPortal(corpoDoInspetor, noDoInspetor) : null}
+      {noDoPainel && corpoDoPainel ? createPortal(corpoDoPainel, noDoPainel) : null}
+    </>
   );
 }

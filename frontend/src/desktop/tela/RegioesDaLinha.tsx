@@ -9,8 +9,8 @@ import { createPortal } from "react-dom";
 import { Abas } from "../componentes/Abas";
 import { Botao } from "../componentes/Botao";
 import { Tecla } from "../componentes/Tecla";
-import { GUARDADO, type Fonte, type Inspetor, type Lista } from "./contrato";
-import { SecaoDoInspetor, useRegiao } from "./regiao";
+import { GUARDADO, type Fonte, type Lista } from "./contrato";
+import { FotosDoRegistro, SecaoDoInspetor, TabelaDoPainel, useRegiao } from "./regiao";
 
 export { SecaoDoInspetor, useRegiao };
 import type { Hospede } from "./hospede";
@@ -95,6 +95,7 @@ export function RegioesDaLinha({ fonte, hospede, lista, aba, chave, ordem, aoAbr
           </p>
         ) : null}
       </div>
+      {dados?.imagens?.length ? <FotosDoRegistro imagens={dados.imagens} titulo={titulo} compacta /> : null}
       {dados?.secoes?.length ? (
         dados.secoes.map((secao) => <SecaoDoInspetor key={secao.titulo} secao={secao} />)
       ) : (
@@ -170,41 +171,4 @@ export function RegioesDaLinha({ fonte, hospede, lista, aba, chave, ordem, aoAbr
 function juntarCampos(daLinha: { rotulo: string; valor: string }[], doResumo: { rotulo: string; valor: string }[]) {
   const vistos = new Set(daLinha.map((campo) => campo.rotulo.toLowerCase()));
   return [...daLinha, ...doResumo.filter((campo) => campo.valor.trim() !== "" && !vistos.has(campo.rotulo.toLowerCase()))];
-}
-
-type Tabela = NonNullable<Inspetor["tabelas"]>[number];
-
-/** Uma tabela do painel (MOVIMENTOS): grade plana, só leitura, número à direita. */
-function TabelaDoPainel({ tabela }: { tabela: Tabela }) {
-  if (tabela.linhas.length === 0) return <p className="tw:m-0 tw:px-2.5 tw:py-3 tw:text-muted">Nada registrado.</p>;
-  return (
-    <table data-fx-tabela-do-painel={tabela.id} className="tw:w-full tw:border-collapse tw:text-passo">
-      <thead>
-        <tr>
-          {tabela.colunas.map((coluna) => (
-            <th
-              key={coluna.rotulo}
-              className={"tw:sticky tw:top-0 tw:border-0 tw:border-r tw:border-b tw:border-solid tw:border-line tw:bg-header tw:p-(--fx-cabeca) tw:font-semibold tw:whitespace-nowrap tw:last:border-r-0 " + (coluna.numero ? "tw:text-right" : "tw:text-left")}
-            >
-              {coluna.rotulo}
-            </th>
-          ))}
-        </tr>
-      </thead>
-      <tbody>
-        {tabela.linhas.map((linha, indice) => (
-          <tr key={indice} className="tw:hover:bg-hover">
-            {tabela.colunas.map((coluna, posicao) => (
-              <td
-                key={coluna.rotulo}
-                className={"tw:border-0 tw:border-r tw:border-b tw:border-solid tw:border-grid-line tw:p-(--fx-celula) tw:last:border-r-0 " + (coluna.numero ? "tw:text-right tw:tabular-nums tw:whitespace-nowrap" : "")}
-              >
-                {linha[posicao] ?? ""}
-              </td>
-            ))}
-          </tr>
-        ))}
-      </tbody>
-    </table>
-  );
 }

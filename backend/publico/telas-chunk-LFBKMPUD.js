@@ -25425,10 +25425,19 @@ var Inspetor = object({
         id: string2(),
         titulo: string2(),
         colunas: array(object({ rotulo: string2(), numero: optional(boolean2()) })),
-        linhas: array(array(string2()))
+        linhas: array(array(string2())),
+        // A coluna cujo valor pinta a linha (a operação do histórico: E entrada, S saída).
+        tons: optional(
+          object({
+            coluna: number2(),
+            valores: record(string2(), _enum(["sucesso", "perigo", "atencao", "info", "neutro"]))
+          })
+        )
       })
     )
   ),
+  // As fotos do registro (o produto): a primeira aparece grande no topo do inspetor.
+  imagens: optional(array(object({ url: string2(), titulo: string2() }))),
   filhas: optional(array(extend2(FilhaDoRegistro, { total: optional(number2()) })))
 });
 var Gravacao = union([

@@ -308,9 +308,18 @@ export const Inspetor = z.object({
         titulo: z.string(),
         colunas: z.array(z.object({ rotulo: z.string(), numero: z.optional(z.boolean()) })),
         linhas: z.array(z.array(z.string())),
+        // A coluna cujo valor pinta a linha (a operação do histórico: E entrada, S saída).
+        tons: z.optional(
+          z.object({
+            coluna: z.number(),
+            valores: z.record(z.string(), z.enum(["sucesso", "perigo", "atencao", "info", "neutro"])),
+          }),
+        ),
       }),
     ),
   ),
+  // As fotos do registro (o produto): a primeira aparece grande no topo do inspetor.
+  imagens: z.optional(z.array(z.object({ url: z.string(), titulo: z.string() }))),
   filhas: z.optional(z.array(z.extend(FilhaDoRegistro, { total: z.optional(z.number()) }))),
 });
 export type Inspetor = z.infer<typeof Inspetor>;
