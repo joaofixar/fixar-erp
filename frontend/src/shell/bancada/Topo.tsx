@@ -3,8 +3,8 @@
 // (Flutuantes.tsx).
 import { Avatar, AvatarFallback, AvatarImage } from "@ui-sdk/react/avatar";
 import { Button } from "@ui-sdk/react/button";
-import { ArrowRightLeft, Bell, ChevronRight, ChevronsUpDown, LayoutGrid, SquareTerminal } from "lucide-react";
-import { abrirPaleta, alternarPop, alternarSino, estado, ganchos } from "../estado";
+import { ArrowRightLeft, ChevronRight, ChevronsUpDown, LayoutGrid, SquareTerminal } from "lucide-react";
+import { abrirPaleta, alternarPop, estado, ganchos } from "../estado";
 import { entradaDaRaiz, grupoApps } from "../menu";
 import { avatarCarregou, avatarNaoCarregou } from "../usuario";
 import { BotaoDeIcone } from "./comum";
@@ -116,13 +116,13 @@ function Conta() {
       <Button
         data-fx-avatar=""
         aria-label={"Usuário " + login}
+        title={login}
         aria-haspopup="menu"
         aria-expanded={estado.pop === "avatar"}
-        className="tw:flex tw:h-[26px] tw:min-w-0 tw:items-center tw:gap-1.5 tw:rounded tw:pl-0.5 tw:pr-1.5 tw:text-side-ink tw:outline-none tw:hover:bg-white/10 tw:hover:text-white tw:focus-visible:shadow-foco"
+        className="tw:flex tw:h-[26px] tw:min-w-0 tw:items-center tw:rounded tw:px-0.5 tw:text-side-ink tw:outline-none tw:hover:bg-white/10 tw:hover:text-white tw:focus-visible:shadow-foco"
         onClick={() => alternarPop("avatar")}
       >
         <AvatarDaConta login={login} imagem={estado.usuario.avatar} />
-        <span className="tw:max-w-32 tw:truncate">{login}</span>
       </Button>
       {usuarios.length > 1 ? (
         <BotaoDeIcone
@@ -141,7 +141,6 @@ function Conta() {
 }
 
 export function Topo() {
-  const numero = ganchos.contagem();
   return (
     <header className="tw:col-span-full tw:flex tw:h-8 tw:min-w-0 tw:items-center tw:gap-2.5 tw:bg-side tw:pl-2 tw:pr-1.5 tw:text-side-ink">
       <div data-fx-marca="" className="tw:flex tw:shrink-0 tw:items-center tw:gap-1.5">
@@ -161,24 +160,6 @@ export function Topo() {
         onClick={() => alternarPop("apps")}
       >
         <LayoutGrid size={15} aria-hidden="true" />
-      </BotaoDeIcone>
-      <BotaoDeIcone
-        rotulo="Alertas"
-        data-fx-sino=""
-        aria-haspopup="dialog"
-        aria-expanded={estado.pop === "sino"}
-        className={BOTAO_DO_TOPO + " tw:relative"}
-        onClick={alternarSino}
-      >
-        <Bell size={15} aria-hidden="true" />
-        <span
-          data-fx-sino-contagem=""
-          hidden={numero === ""}
-          aria-hidden="true"
-          className="tw:pointer-events-none tw:absolute tw:top-0 tw:right-0 tw:min-w-3.5 tw:rounded-full tw:bg-danger tw:px-0.5 tw:text-center tw:text-[10px] tw:font-semibold tw:leading-3.5 tw:text-white"
-        >
-          {numero}
-        </span>
       </BotaoDeIcone>
       <Conta />
     </header>

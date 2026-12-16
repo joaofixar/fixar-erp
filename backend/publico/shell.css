@@ -121,17 +121,17 @@
   .tw\:top-\(--segmented-control-indicator-top\) {
     top: var(--segmented-control-indicator-top);
   }
-  .tw\:top-0 {
-    top: 0px;
-  }
   .tw\:top-0\.5 {
     top: calc(var(--tw-spacing) * 0.5);
+  }
+  .tw\:top-1 {
+    top: var(--tw-spacing);
   }
   .tw\:top-1\/2 {
     top: calc(1 / 2 * 100%);
   }
-  .tw\:right-0 {
-    right: 0px;
+  .tw\:right-0\.5 {
+    right: calc(var(--tw-spacing) * 0.5);
   }
   .tw\:right-2\.5 {
     right: calc(var(--tw-spacing) * 2.5);
@@ -360,9 +360,6 @@
   }
   .tw\:w-px {
     width: 1px;
-  }
-  .tw\:max-w-32 {
-    max-width: calc(var(--tw-spacing) * 32);
   }
   .tw\:max-w-60 {
     max-width: calc(var(--tw-spacing) * 60);
@@ -716,9 +713,6 @@
   }
   .tw\:pb-2 {
     padding-bottom: calc(var(--tw-spacing) * 2);
-  }
-  .tw\:pl-0\.5 {
-    padding-left: calc(var(--tw-spacing) * 0.5);
   }
   .tw\:pl-1\.5 {
     padding-left: calc(var(--tw-spacing) * 1.5);

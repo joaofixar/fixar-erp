@@ -21,12 +21,13 @@ import { Button } from "@ui-sdk/react/button";
 import { getCoreRowModel, useReactTable, type ColumnDef, type ColumnSizingState, type VisibilityState } from "@tanstack/react-table";
 import * as React from "react";
 import { cx } from "../classes";
-import { ATALHOS, LugarDosAtalhosProvider, useEscopoDaTela } from "../atalhos";
+import { ATALHOS, LugarDosAtalhosProvider, useAtalho, useEscopoDaTela } from "../atalhos";
 import { Abas } from "../componentes/Abas";
 import { Aviso } from "../componentes/Aviso";
 import { EsqueletoDaLista } from "../componentes/Esqueleto";
 import { Barra } from "../componentes/Barra";
 import { Botao } from "../componentes/Botao";
+import { CaixaDaBarra, ItemDaBarra, MenuDaBarra, SeparadorDaBarra } from "../componentes/MenuDaBarra";
 import { Campo, Entrada } from "../componentes/Campo";
 import { CampoDeBusca, registrarListaDaBusca } from "./CampoDeBusca";
 import { Intervalo } from "../componentes/Data";
@@ -34,7 +35,7 @@ import { Escolha } from "../componentes/Escolha";
 import { Grade, pontoDoTom, tomDoTexto, type AcoesDaColuna, type ColunaDaGrade, type ControleDaGrade } from "../componentes/Grade";
 import { Paginacao } from "../componentes/Paginacao";
 import { Vazio } from "../componentes/Vazio";
-import { iconeDoComando } from "../icones";
+import { Icone, iconeDoComando } from "../icones";
 import { TELAS_LIVRES, type CargaDaJanelaLivre } from "../livres/registro";
 import { CelulaEditavel } from "./CelulaEditavel";
 import { alternarOrdem, arranjoInicial, congelarColuna, definirLargura, descongelarColuna, esconderColuna, larguraDaTela, mostrarColuna, moverColuna, soltarColuna, type ArranjoLocal } from "./arranjo";
@@ -188,6 +189,69 @@ function ControleDoFiltro({ campo, valor, fonte }: { campo: CampoDoFiltro; valor
   if (campo.tipo === "escolha") return <Escolha opcoes={campo.opcoes ?? []} defaultValue={valor} />;
   if (campo.tipo === "data") return <Intervalo nome={campo.id} />;
   return <Entrada defaultValue={valor} numero={campo.tipo === "numero"} />;
+}
+
+/** O F3 da lista: mora dentro do lugar dos atalhos da tela, como o botão. */
+function AtalhoDoFiltro({ aoApertar }: { aoApertar: () => void }) {
+  const ultimo = React.useRef(aoApertar);
+  ultimo.current = aoApertar;
+  useAtalho(ATALHOS.filtro, () => ultimo.current(), "Filtro");
+  return null;
+}
+
+/**
+ * O filtro aplicado com o formulário recolhido: um chip por campo, que abre o formulário no
+ * clique e sai no x. A data mostra o intervalo ("Emissão: 01/12/2026 a 15/12/2026").
+ */
+function FiltrosAplicados({
+  campos,
+  filtro,
+  aoAbrir,
+  aoTirar,
+  aoLimpar,
+}: {
+  campos: CampoDoFiltro[];
+  filtro: ValoresDoFiltro;
+  aoAbrir: () => void;
+  aoTirar: (chaves: string[]) => void;
+  aoLimpar: () => void;
+}) {
+  const chips = campos.flatMap((campo) => {
+    const chaves = Object.keys(filtro).filter((chave) => chave === campo.id || chave.startsWith(campo.id + "["));
+    if (!chaves.length) return [];
+    let valor: string;
+    if (campo.tipo === "data") {
+      const de = filtro[campo.id + "[0]"] ?? "";
+      const ate = filtro[campo.id + "[1]"] ?? "";
+      valor = de && ate ? de + " a " + ate : de ? "a partir de " + de : "até " + ate;
+    } else {
+      const bruto = filtro[campo.id] ?? "";
+      valor = campo.opcoes?.find((opcao) => opcao.valor === bruto)?.rotulo ?? bruto;
+    }
+    return [{ id: campo.id, rotulo: campo.rotulo, valor, chaves }];
+  });
+  if (!chips.length) return null;
+  return (
+    <div role="group" aria-label="Filtro aplicado" data-fx-filtro-aplicado="" className="tw:flex tw:shrink-0 tw:flex-wrap tw:items-center tw:gap-1 tw:border-0 tw:border-b tw:border-solid tw:border-line tw:bg-paper tw:px-2 tw:py-1">
+      {chips.map((chip) => (
+        <span key={chip.id} className="tw:inline-flex tw:h-[22px] tw:items-center tw:rounded-sm tw:border tw:border-solid tw:border-line tw:bg-accent-soft tw:text-ink">
+          <Button className="tw:h-full tw:rounded-l-sm tw:pl-1.5 tw:pr-1 tw:outline-none tw:hover:bg-hover tw:focus-visible:shadow-foco" title="Mudar o filtro" onClick={aoAbrir}>
+            <span className="tw:text-muted">{chip.rotulo}:</span> <span className="tw:font-medium">{chip.valor}</span>
+          </Button>
+          <Button
+            aria-label={"Tirar o filtro " + chip.rotulo}
+            className="tw:grid tw:h-full tw:place-items-center tw:rounded-r-sm tw:px-1 tw:text-muted tw:outline-none tw:hover:bg-hover tw:hover:text-ink tw:focus-visible:shadow-foco"
+            onClick={() => aoTirar(chip.chaves)}
+          >
+            <Icone nome="fechar" />
+          </Button>
+        </span>
+      ))}
+      <Button className="tw:h-[22px] tw:rounded-sm tw:px-1.5 tw:text-accent tw:outline-none tw:hover:bg-hover tw:focus-visible:shadow-foco" onClick={aoLimpar}>
+        Limpar
+      </Button>
+    </div>
+  );
 }
 
 // A lupa entra: a chave mora num input oculto e o foco é o botão.
@@ -379,7 +443,7 @@ function mesmoArranjo(um: ArranjoLocal | null, outro: ArranjoLocal): boolean {
 
 function ListaDaAba({ fonte, aba = "", naFaixa = false, faixaDecidida = true, ativa = true, selo, tomarFoco = true, hospede, janelas, aoAbrir, aoEscolher, aoEscolherAba }: Props & { naAba?: boolean; faixaDecidida?: boolean; ativa?: boolean; aoEscolherAba?: (id: string) => void }) {
   const raiz = React.useRef<HTMLDivElement>(null);
-  const { lugar, aoFocar, aoDesfocar } = useEscopoDaTela(raiz);
+  const { lugar, aoFocar, aoDesfocar } = useEscopoDaTela(raiz, !!hospede?.regiao && !aoEscolher && tomarFoco);
   const formularioDoFiltro = React.useRef<HTMLFormElement>(null);
   const grade = React.useRef<ControleDaGrade>(null);
   // Para onde o foco vai quando a consulta em andamento chegar.
@@ -522,6 +586,7 @@ function ListaDaAba({ fonte, aba = "", naFaixa = false, faixaDecidida = true, at
       if (typeof valor === "string" && valor.trim() !== "") valores[nome] = valor.trim();
     }
     focoAoChegar.current = "grade";
+    setFiltroAberto(false);
     // Filtrar de novo com o mesmo filtro também consulta: é o que a pessoa pediu.
     if (pagina === 1 && JSON.stringify(valores) === JSON.stringify(filtro)) atualizar();
     setFiltro(valores);
@@ -823,10 +888,21 @@ function ListaDaAba({ fonte, aba = "", naFaixa = false, faixaDecidida = true, at
 
   const filtrado = Object.keys(filtro).length > 0;
   // Fora da bancada (o mostruário comum, a lupa), o filtro segue sempre à mostra.
-  const filtroVisivel = filtroAberto || !!lista.pedeFiltro || filtrado || !hospede?.regiao || !!aoEscolher;
+  // Filtrada, a lista recolhe o formulário e mostra o que está aplicado (os chips).
+  const filtroVisivel = filtroAberto || (!!lista.pedeFiltro && !filtrado) || !hospede?.regiao || !!aoEscolher;
+  const recolhe = !!hospede?.regiao && !aoEscolher;
+  // O clique no Filtro abre e fecha; o F3 abre e põe o foco no primeiro campo (comandoDoFiltro).
+  function alternarFiltro() {
+    if (filtroVisivel && recolhe && !(lista?.pedeFiltro && !filtrado)) {
+      setFiltroAberto(false);
+      return;
+    }
+    setFiltroAberto(true);
+    setPedidosDoFiltro((quantos) => quantos + 1);
+  }
   function comandoDoFiltro() {
     const dentro = formularioDoFiltro.current?.contains(document.activeElement) === true;
-    if (filtroVisivel && dentro && !lista?.pedeFiltro && !filtrado) {
+    if (filtroVisivel && dentro && recolhe && !(lista?.pedeFiltro && !filtrado)) {
       setFiltroAberto(false);
       return;
     }
@@ -942,14 +1018,6 @@ function ListaDaAba({ fonte, aba = "", naFaixa = false, faixaDecidida = true, at
               Incluir
             </Botao>
           )}
-          <Botao variante="comando" icone="atualizar" atalho={ATALHOS.atualizar} onClick={atualizar}>
-            Atualizar
-          </Botao>
-          {lista.filtros.length > 0 && (
-            <Botao variante="comando" icone="filtro" atalho={ATALHOS.filtro} aria-expanded={filtroVisivel} data-fx-comando-filtro="" onClick={comandoDoFiltro}>
-              {filtrado ? "Filtro (" + Object.keys(filtro).length + ")" : "Filtro"}
-            </Botao>
-          )}
           {comandos.map((comando) => {
             const naSelecao = comando.onde === "selecao";
             const semLinha = naSelecao && marcadasAVista.length === 0;
@@ -973,32 +1041,66 @@ function ListaDaAba({ fonte, aba = "", naFaixa = false, faixaDecidida = true, at
               </Botao>
             );
           })}
-          {fonte.exportar && !aoEscolher && (
+          <SeparadorDaBarra />
+          {lista.filtros.length > 0 && (
             <>
+              <AtalhoDoFiltro aoApertar={comandoDoFiltro} />
               <Botao
                 variante="comando"
-                icone="exportar"
-                atalho={ATALHOS.csv}
-                pendingAnnouncement="Exportando"
-                disabled={!!lista.pedeFiltro && !filtrado}
-                motivo={lista.pedeFiltro && !filtrado ? "Preencha um campo do filtro e filtre para exportar." : undefined}
-                onClick={() => exportar("csv")}
+                icone="filtro"
+                aria-expanded={filtroVisivel}
+                aria-keyshortcuts="F3"
+                title="Filtro (F3)"
+                data-fx-comando-filtro=""
+                onClick={alternarFiltro}
               >
-                CSV
-              </Botao>
-              <Botao
-                variante="comando"
-                icone="imprimir"
-                atalho={ATALHOS.pdf}
-                pendingAnnouncement="Exportando"
-                disabled={!!lista.pedeFiltro && !filtrado}
-                motivo={lista.pedeFiltro && !filtrado ? "Preencha um campo do filtro e filtre para exportar." : undefined}
-                onClick={() => exportar("pdf")}
-              >
-                PDF
+                {filtrado ? "Filtro (" + Object.keys(filtro).length + ")" : "Filtro"}
               </Botao>
             </>
           )}
+          {colunasDoPainel.length > 1 && (
+            <MenuDaBarra rotulo="Colunas" icone="colunas" dica="Mostrar ou esconder colunas" data-fx-comando-colunas="">
+              {colunasDoPainel.map((coluna) => {
+                const ultima = coluna.visivel && colunasDoPainel.filter((item) => item.visivel).length <= 1;
+                return (
+                  <CaixaDaBarra
+                    key={coluna.id}
+                    marcada={coluna.visivel}
+                    disabled={ultima}
+                    motivo={ultima ? "A grade precisa de uma coluna à mostra." : undefined}
+                    aoMudar={(visivel) => aplicar(visivel ? mostrarColuna(vigente, coluna.id) : esconderColuna(vigente, coluna.id))}
+                  >
+                    {coluna.rotulo}
+                  </CaixaDaBarra>
+                );
+              })}
+            </MenuDaBarra>
+          )}
+          {fonte.exportar && !aoEscolher && (
+            <MenuDaBarra rotulo="Exportar" icone="exportar" data-fx-comando-exportar="">
+              <ItemDaBarra
+                icone="exportar"
+                atalho={ATALHOS.csv}
+                disabled={!!lista.pedeFiltro && !filtrado}
+                motivo="Preencha um campo do filtro e filtre para exportar."
+                aoEscolher={() => void exportar("csv")}
+              >
+                Planilha (CSV)
+              </ItemDaBarra>
+              <ItemDaBarra
+                icone="imprimir"
+                atalho={ATALHOS.pdf}
+                disabled={!!lista.pedeFiltro && !filtrado}
+                motivo="Preencha um campo do filtro e filtre para exportar."
+                aoEscolher={() => void exportar("pdf")}
+              >
+                Relatório (PDF)
+              </ItemDaBarra>
+            </MenuDaBarra>
+          )}
+          <Botao variante="comando" icone="atualizar" atalho={ATALHOS.atualizar} teclaOculta aria-label="Atualizar" onClick={atualizar}>
+            <span className="tw:sr-only">Atualizar</span>
+          </Botao>
         </Barra>
 
         {lista.filtros.length > 0 && filtroVisivel && (
@@ -1023,6 +1125,22 @@ function ListaDaAba({ fonte, aba = "", naFaixa = false, faixaDecidida = true, at
               </Botao>
             </div>
           </form>
+        )}
+
+        {lista.filtros.length > 0 && !filtroVisivel && filtrado && (
+          <FiltrosAplicados
+            campos={lista.filtros}
+            filtro={filtro}
+            aoAbrir={alternarFiltro}
+            aoTirar={(chaves) => {
+              const novo: ValoresDoFiltro = { ...filtro };
+              for (const chave of chaves) delete novo[chave];
+              setFiltro(novo);
+              setPagina(1);
+              setLimpezas((quantas) => quantas + 1);
+            }}
+            aoLimpar={limpar}
+          />
         )}
 
         {lista.indicadores && lista.indicadores.length > 0 && (

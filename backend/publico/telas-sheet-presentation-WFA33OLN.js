@@ -18,7 +18,7 @@ import {
   on,
   setStyle,
   writeStyle
-} from "./telas-chunk-BXD244GH.js";
+} from "./telas-chunk-ANJ5UC2X.js";
 import "./telas-chunk-4KS7FWJK.js";
 
 // node_modules/@ui-sdk/core/dist/foundation/motion/handoff.js

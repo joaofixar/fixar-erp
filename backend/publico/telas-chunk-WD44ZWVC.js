@@ -6,10 +6,10 @@ import {
   css,
   definePrimitive,
   resolveSource
-} from "./telas-chunk-JQPH5OHX.js";
+} from "./telas-chunk-XCL4Y7CZ.js";
 import {
   on
-} from "./telas-chunk-BXD244GH.js";
+} from "./telas-chunk-ANJ5UC2X.js";
 
 // node_modules/@ui-sdk/core/dist/components/avatar/image-status.js
 function imageStatus(img, hasSource2) {

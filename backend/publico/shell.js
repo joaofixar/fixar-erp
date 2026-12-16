@@ -521,7 +521,7 @@
   var require_react_dom_production = __commonJS({
     "node_modules/react-dom/cjs/react-dom.production.js"(exports) {
       "use strict";
-      var React16 = require_react();
+      var React17 = require_react();
       function formatProdErrorMessage(code) {
         var url = "https://react.dev/errors/" + code;
         if (1 < arguments.length) {
@@ -563,7 +563,7 @@
           implementation
         };
       }
-      var ReactSharedInternals = React16.__CLIENT_INTERNALS_DO_NOT_USE_OR_WARN_USERS_THEY_CANNOT_UPGRADE;
+      var ReactSharedInternals = React17.__CLIENT_INTERNALS_DO_NOT_USE_OR_WARN_USERS_THEY_CANNOT_UPGRADE;
       function getCrossOriginStringAs(as, input) {
         if ("font" === as) return "";
         if ("string" === typeof input)
@@ -990,7 +990,7 @@
     "node_modules/react-dom/cjs/react-dom-client.production.js"(exports) {
       "use strict";
       var Scheduler = require_scheduler();
-      var React16 = require_react();
+      var React17 = require_react();
       var ReactDOM = require_react_dom();
       function formatProdErrorMessage(code) {
         var url = "https://react.dev/errors/" + code;
@@ -1281,7 +1281,7 @@
         return null;
       }
       var isArrayImpl = Array.isArray;
-      var ReactSharedInternals = React16.__CLIENT_INTERNALS_DO_NOT_USE_OR_WARN_USERS_THEY_CANNOT_UPGRADE;
+      var ReactSharedInternals = React17.__CLIENT_INTERNALS_DO_NOT_USE_OR_WARN_USERS_THEY_CANNOT_UPGRADE;
       var ReactDOMSharedInternals = ReactDOM.__DOM_INTERNALS_DO_NOT_USE_OR_WARN_USERS_THEY_CANNOT_UPGRADE;
       var sharedNotPendingObject = {
         pending: false,
@@ -14430,7 +14430,7 @@
           0 === i && attemptExplicitHydrationTarget(target);
         }
       };
-      var isomorphicReactPackageVersion$jscomp$inline_2043 = React16.version;
+      var isomorphicReactPackageVersion$jscomp$inline_2043 = React17.version;
       if ("19.3.1" !== isomorphicReactPackageVersion$jscomp$inline_2043)
         throw Error(
           formatProdErrorMessage(
@@ -32330,6 +32330,9 @@
   var import_react_dom2 = __toESM(require_react_dom(), 1);
   var import_client = __toESM(require_client(), 1);
 
+  // node_modules/@ui-sdk/react/dist/shortcuts.js
+  var React3 = __toESM(require_react(), 1);
+
   // node_modules/@ui-sdk/core/dist/components/tooltip/tooltip.js
   init_dev_stub();
   init_announce();
@@ -32817,14 +32820,14 @@
   var tooltip = tooltipPrimitive;
 
   // node_modules/@ui-sdk/react/dist/tooltip.js
-  var React5 = __toESM(require_react(), 1);
+  var React6 = __toESM(require_react(), 1);
 
   // node_modules/@ui-sdk/react/dist/popup.js
-  var React4 = __toESM(require_react(), 1);
+  var React5 = __toESM(require_react(), 1);
   var import_react_dom = __toESM(require_react_dom(), 1);
 
   // node_modules/@ui-sdk/react/dist/controller-target.js
-  var React3 = __toESM(require_react(), 1);
+  var React4 = __toESM(require_react(), 1);
   var controlled = /* @__PURE__ */ new WeakMap();
   function controlledEntry(controller) {
     let entry = controlled.get(controller);
@@ -32839,7 +32842,7 @@
   var noController = () => () => {
   };
   function useControllerTarget(controller, nearest) {
-    const subscribe2 = React3.useCallback(
+    const subscribe2 = React4.useCallback(
       (listener) => {
         if (!controller) {
           return () => {
@@ -32854,14 +32857,14 @@
       [controller]
     );
     const read = () => controller ? controlled.get(controller)?.value : void 0;
-    return React3.useSyncExternalStore(
+    return React4.useSyncExternalStore(
       controller ? subscribe2 : noController,
       read,
       () => void 0
     ) ?? nearest;
   }
   function useControllerEntry(controller, value) {
-    React3.useLayoutEffect(() => {
+    React4.useLayoutEffect(() => {
       if (!controller) {
         return;
       }
@@ -32880,13 +32883,13 @@
 
   // node_modules/@ui-sdk/react/dist/popup.js
   var import_jsx_runtime2 = __toESM(require_jsx_runtime(), 1);
-  var InheritedContainer = React4.createContext(void 0);
+  var InheritedContainer = React5.createContext(void 0);
   function usePopupContainer(own) {
-    const inherited = React4.useContext(InheritedContainer);
+    const inherited = React5.useContext(InheritedContainer);
     return own ?? inherited;
   }
   function useOwnContainer(own, root) {
-    const fromRoot = React4.useContext(root);
+    const fromRoot = React5.useContext(root);
     return own ?? fromRoot;
   }
   function renderPopup(element, container) {
@@ -32897,14 +32900,14 @@
     container
   }) {
     const target = portalTarget(container);
-    const [tree] = React4.useState(followTree);
-    React4.useInsertionEffect(() => {
+    const [tree] = React5.useState(followTree);
+    React5.useInsertionEffect(() => {
       if (target) {
         tree.placed(target);
       }
     }, [tree, target]);
     const part = element;
-    const tracked = React4.cloneElement(part, {
+    const tracked = React5.cloneElement(part, {
       ref: mergeRefs(part.props.ref ?? null, tree.track)
     });
     const content = container ? /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(InheritedContainer.Provider, { value: container, children: tracked }) : tracked;
@@ -32970,12 +32973,12 @@
     tree,
     target
   }) {
-    React4.useInsertionEffect(() => {
+    React5.useInsertionEffect(() => {
       if (target) {
         tree.placing(target);
       }
     }, [tree, target]);
-    React4.useLayoutEffect(() => {
+    React5.useLayoutEffect(() => {
       tree.shown();
       return tree.hidden;
     }, [tree]);
@@ -33029,8 +33032,8 @@
   // node_modules/@ui-sdk/react/dist/tooltip.js
   var import_jsx_runtime3 = __toESM(require_jsx_runtime(), 1);
   var parts = createParts(tooltip, { trigger: "button", arrow: "div" });
-  var ContainerContext = React5.createContext(void 0);
-  var InTriggerContext = React5.createContext(false);
+  var ContainerContext = React6.createContext(void 0);
+  var InTriggerContext = React6.createContext(false);
   function Tooltip({ children, container, ...options }) {
     const handle = usePrimitive(tooltip, options);
     useControllerEntry(options.controller, handle);
@@ -33083,12 +33086,43 @@
   var TooltipArrow = parts.Arrow;
 
   // src/desktop/componentes/Botao.tsx
-  var React7 = __toESM(require_react(), 1);
+  var React8 = __toESM(require_react(), 1);
 
   // src/desktop/atalhos.ts
-  var React6 = __toESM(require_react(), 1);
-  var LugarDosAtalhos = React6.createContext({});
+  var React7 = __toESM(require_react(), 1);
+  var LugarDosAtalhos = React7.createContext({});
   var LugarDosAtalhosProvider = LugarDosAtalhos.Provider;
+  var emUso = null;
+  function usar(escopo) {
+    if (emUso === escopo) return;
+    if (emUso) shortcuts.setScope(emUso, false);
+    emUso = escopo;
+    if (escopo) shortcuts.setScope(escopo, true);
+  }
+  var registradas = /* @__PURE__ */ new Map();
+  function visivel(no) {
+    return !!no && no.isConnected && no.getClientRects().length > 0;
+  }
+  function escolherPelaTecla() {
+    const ativo = document.activeElement;
+    let dona = null;
+    for (const [escopo, { raiz }] of registradas) {
+      const no = raiz.current;
+      if (!no || !ativo || !no.contains(ativo)) continue;
+      if (!dona || dona[1].contains(no)) dona = [escopo, no];
+    }
+    if (dona) {
+      usar(dona[0]);
+      return;
+    }
+    if (emUso && visivel(registradas.get(emUso)?.raiz.current)) return;
+    for (const [escopo, { raiz, semFoco }] of registradas) {
+      if (!semFoco || !visivel(raiz.current)) continue;
+      usar(escopo);
+      return;
+    }
+  }
+  if (typeof document !== "undefined") document.addEventListener("keydown", escolherPelaTecla, true);
 
   // src/desktop/classes.ts
   function cx(...partes) {
@@ -33115,7 +33149,7 @@
     comandoPrimario: "tw:h-7 tw:rounded-sm tw:border-accent tw:bg-accent tw:px-2 tw:text-on-accent tw:hover:bg-accent-strong tw:focus-visible:border-accent-strong",
     comandoPerigo: "tw:h-7 tw:rounded-sm tw:border-transparent tw:px-2 tw:text-danger tw:hover:bg-danger-soft tw:focus-visible:border-danger"
   };
-  var NaBarra = React7.createContext(false);
+  var NaBarra = React8.createContext(false);
   var NaBarraDeComandos = NaBarra.Provider;
   function classesDoBotao(variante = "padrao") {
     return cx(BASE, VARIANTES[variante]);
@@ -33530,16 +33564,6 @@
   function alternarPop(nome) {
     soltarOutros();
     estado.pop = estado.pop === nome ? null : nome;
-    mudou();
-  }
-  function alternarGrupoNoPop(chave2) {
-    soltarOutros();
-    if (estado.pop === "grupo" && estado.grupoDoPop === chave2) {
-      estado.pop = null;
-    } else {
-      estado.pop = "grupo";
-      estado.grupoDoPop = chave2;
-    }
     mudou();
   }
   function alternarSino() {
@@ -35116,7 +35140,7 @@
   var scrollArea = scrollAreaPrimitive;
 
   // node_modules/@ui-sdk/react/dist/scroll-area.js
-  var React8 = __toESM(require_react(), 1);
+  var React9 = __toESM(require_react(), 1);
   var import_jsx_runtime8 = __toESM(require_jsx_runtime(), 1);
   var parts3 = createParts(scrollArea, {
     root: "div",
@@ -35125,7 +35149,7 @@
     corner: "div",
     "scroll-to-end": "button"
   });
-  var OrientationContext = React8.createContext(
+  var OrientationContext = React9.createContext(
     "vertical"
   );
   var ScrollArea = parts3.Root;
@@ -35143,7 +35167,7 @@
     ) });
   }
   function ScrollAreaThumb(props) {
-    const orientation2 = React8.useContext(OrientationContext);
+    const orientation2 = React9.useContext(OrientationContext);
     return usePart(scrollArea, "thumb", { id: orientation2, orientation: orientation2 }, props);
   }
   var ScrollAreaCorner = parts3.Corner;
@@ -35601,7 +35625,6 @@
           children: [
             /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(CodigoDaEntrada, { codigo: entrada.codigo }),
             /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("span", { "data-fx-rotulo": "", className: "tw:min-w-0 tw:flex-1 tw:truncate", children: entrada.nome }),
-            entrada.atalho ? /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("kbd", { "data-fx-tecla": "", children: entrada.atalho }) : null,
             abreFora(entrada) ? /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(ExternalLink, { size: 11, "aria-hidden": "true", className: "tw:shrink-0 tw:text-muted" }) : null
           ]
         }
@@ -35923,31 +35946,31 @@
   var menu = menuPrimitive;
 
   // node_modules/@ui-sdk/react/dist/menu.js
-  var React11 = __toESM(require_react(), 1);
+  var React12 = __toESM(require_react(), 1);
 
   // node_modules/@ui-sdk/react/dist/children.js
-  var React9 = __toESM(require_react(), 1);
+  var React10 = __toESM(require_react(), 1);
   function hasChild(children, type) {
-    for (const child of React9.Children.toArray(children)) {
-      if (React9.isValidElement(child) && (child.type === type || hasChild(child.props.children, type))) {
+    for (const child of React10.Children.toArray(children)) {
+      if (React10.isValidElement(child) && (child.type === type || hasChild(child.props.children, type))) {
         return true;
       }
     }
     return false;
   }
-  var PlacedContext = React9.createContext(null);
+  var PlacedContext = React10.createContext(null);
   function usePlacedContent(wanted) {
-    const placed = React9.useRef(0);
-    const rendersOwn = React9.useRef(wanted);
-    const [, rerender] = React9.useReducer((count) => count + 1, 0);
+    const placed = React10.useRef(0);
+    const rendersOwn = React10.useRef(wanted);
+    const [, rerender] = React10.useReducer((count) => count + 1, 0);
     const seen = placed.current > 0;
-    React9.useLayoutEffect(() => {
+    React10.useLayoutEffect(() => {
       rendersOwn.current = wanted;
       if (wanted && placed.current > 0 !== seen) {
         rerender();
       }
     });
-    const register2 = React9.useCallback(() => {
+    const register2 = React10.useCallback(() => {
       placed.current += 1;
       if (rendersOwn.current) {
         rerender();
@@ -35963,13 +35986,13 @@
   }
   var Placed = PlacedContext.Provider;
   function usePlaceContent() {
-    const register2 = React9.useContext(PlacedContext);
-    React9.useLayoutEffect(() => register2?.(), [register2]);
+    const register2 = React10.useContext(PlacedContext);
+    React10.useLayoutEffect(() => register2?.(), [register2]);
   }
 
   // node_modules/@ui-sdk/react/dist/menubar-context.js
-  var React10 = __toESM(require_react(), 1);
-  var MenubarContext = React10.createContext(null);
+  var React11 = __toESM(require_react(), 1);
+  var MenubarContext = React11.createContext(null);
 
   // node_modules/@ui-sdk/react/dist/menu.js
   var import_jsx_runtime12 = __toESM(require_jsx_runtime(), 1);
@@ -35979,15 +36002,15 @@
     separator: "div"
   });
   sharesProps(menu, "radio-group");
-  var ContainerContext2 = React11.createContext(void 0);
-  var GroupContext = React11.createContext(null);
-  var ItemContext = React11.createContext(null);
+  var ContainerContext2 = React12.createContext(void 0);
+  var GroupContext = React12.createContext(null);
+  var ItemContext = React12.createContext(null);
   function useMenu() {
     return useHandle(menu);
   }
   function useApple(menu2, listen3) {
-    const [, setApple] = React11.useState(menu2.state.apple);
-    React11.useLayoutEffect(() => {
+    const [, setApple] = React12.useState(menu2.state.apple);
+    React12.useLayoutEffect(() => {
       if (!listen3) {
         return;
       }
@@ -35999,7 +36022,7 @@
     return useAround(menu, "radio-group")?.name;
   }
   function Menu({ children, items, container, ...options }) {
-    const menubar = React11.useContext(MenubarContext);
+    const menubar = React12.useContext(MenubarContext);
     const menu2 = usePrimitive(menu, {
       items,
       ...options,
@@ -36064,7 +36087,7 @@
     ...props
   }) {
     const menu2 = useMenu();
-    const id = React11.useId();
+    const id = React12.useId();
     const apple2 = useApple(menu2, !!shortcut);
     const item = {
       id,
@@ -36105,7 +36128,7 @@
       onCheckedChange,
       closeOnSelect
     };
-    const indicator = React11.useMemo(
+    const indicator = React12.useMemo(
       () => ({ item: "checkbox-item", itemKey: value }),
       [value]
     );
@@ -36121,7 +36144,7 @@
   }) {
     const menu2 = useMenu();
     menu2.instance.use(menuCheckable);
-    const generated = React11.useId();
+    const generated = React12.useId();
     const group = name ?? generated;
     const part = {
       id: group,
@@ -36145,7 +36168,7 @@
     menu2.instance.use(menuCheckable);
     const group = useRadioGroup();
     const item = { group: group ?? "", value, label, disabled, closeOnSelect };
-    const indicator = React11.useMemo(
+    const indicator = React12.useMemo(
       () => ({ item: "radio-item", itemKey: value, group: group ?? "" }),
       [value, group]
     );
@@ -36161,8 +36184,8 @@
   }) {
     const menu2 = useMenu();
     menu2.instance.use(menuCheckable);
-    const id = React11.useId();
-    const item = React11.useContext(ItemContext);
+    const id = React12.useId();
+    const item = React12.useContext(ItemContext);
     if (!item) {
       throw new Error(
         "<MenuItemIndicator> must be used inside a checkbox or radio item."
@@ -36184,17 +36207,17 @@
   }) {
     const menu2 = useMenu();
     menu2.instance.use(menuItemIcons);
-    const part = { id: React11.useId(), mirror };
+    const part = { id: React12.useId(), mirror };
     return usePart(menu2, "item-icon", part, { ...props, render }, "span");
   }
   function MenuGroup(props) {
-    const id = React11.useId();
+    const id = React12.useId();
     return /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(GroupContext.Provider, { value: id, children: usePart(useMenu(), "group", { id }, props) });
   }
   function MenuGroupLabel({ render, ...props }) {
     const menu2 = useMenu();
     const radioGroup2 = useRadioGroup();
-    const plainGroup = React11.useContext(GroupContext);
+    const plainGroup = React12.useContext(GroupContext);
     const group = radioGroup2 ?? plainGroup;
     if (!group) {
       throw new Error(
@@ -36969,17 +36992,17 @@
   var segmentedControl = segmentedControlPrimitive;
 
   // node_modules/@ui-sdk/react/dist/segmented-control.js
-  var React13 = __toESM(require_react(), 1);
+  var React14 = __toESM(require_react(), 1);
 
   // node_modules/@ui-sdk/react/dist/field-context.js
-  var React12 = __toESM(require_react(), 1);
-  var FieldContext = React12.createContext(null);
+  var React13 = __toESM(require_react(), 1);
+  var FieldContext = React13.createContext(null);
   var noop = () => () => {
   };
   var zero = () => 0;
   function useJoinField(field2, own) {
     const version = field2 ? () => renderVersion(field2.instance) : zero;
-    React12.useSyncExternalStore(
+    React13.useSyncExternalStore(
       field2 ? field2.instance.subscribe : noop,
       version,
       version
@@ -37015,11 +37038,11 @@
   }
   function ownDescription(props, render) {
     const rendered2 = resolveLazy(render);
-    const own = React12.isValidElement(rendered2) ? rendered2.props["aria-describedby"] : void 0;
-    if (own === void 0 || !React12.isValidElement(rendered2)) {
+    const own = React13.isValidElement(rendered2) ? rendered2.props["aria-describedby"] : void 0;
+    if (own === void 0 || !React13.isValidElement(rendered2)) {
       return [props, rendered2];
     }
-    const element = React12.cloneElement(rendered2, {
+    const element = React13.cloneElement(rendered2, {
       "aria-describedby": void 0
     });
     return [{ ...props, "aria-describedby": own }, element];
@@ -37030,8 +37053,8 @@
     }
     return (props, state) => {
       const [own, element] = field2 ? ownDescription(props, render) : [props, render];
-      return React12.createElement(
-        React12.Fragment,
+      return React13.createElement(
+        React13.Fragment,
         null,
         renderElement(tag, field2 ? field2.props(own) : own, element, state),
         after
@@ -37058,7 +37081,7 @@
     render,
     ...props
   }) {
-    const field2 = useJoinField(React13.useContext(FieldContext));
+    const field2 = useJoinField(React14.useContext(FieldContext));
     const control = usePrimitive(segmentedControl, {
       value,
       defaultValue,
@@ -37421,19 +37444,17 @@
     const { usuarios: usuarios2 } = ganchos.conta();
     const login2 = loginDaSessao();
     return /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)("div", { id: "fx-avatar", className: "tw:relative tw:flex tw:shrink-0 tw:items-center tw:gap-0.5", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)(
+      /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(
         Button,
         {
           "data-fx-avatar": "",
           "aria-label": "Usuário " + login2,
+          title: login2,
           "aria-haspopup": "menu",
           "aria-expanded": estado.pop === "avatar",
-          className: "tw:flex tw:h-[26px] tw:min-w-0 tw:items-center tw:gap-1.5 tw:rounded tw:pl-0.5 tw:pr-1.5 tw:text-side-ink tw:outline-none tw:hover:bg-white/10 tw:hover:text-white tw:focus-visible:shadow-foco",
+          className: "tw:flex tw:h-[26px] tw:min-w-0 tw:items-center tw:rounded tw:px-0.5 tw:text-side-ink tw:outline-none tw:hover:bg-white/10 tw:hover:text-white tw:focus-visible:shadow-foco",
           onClick: () => alternarPop("avatar"),
-          children: [
-            /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(AvatarDaConta, { login: login2, imagem: estado.usuario.avatar }),
-            /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("span", { className: "tw:max-w-32 tw:truncate", children: login2 })
-          ]
+          children: /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(AvatarDaConta, { login: login2, imagem: estado.usuario.avatar })
         }
       ),
       usuarios2.length > 1 ? /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(
@@ -37451,7 +37472,6 @@
     ] });
   }
   function Topo() {
-    const numero = ganchos.contagem();
     return /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)("header", { className: "tw:col-span-full tw:flex tw:h-8 tw:min-w-0 tw:items-center tw:gap-2.5 tw:bg-side tw:pl-2 tw:pr-1.5 tw:text-side-ink", children: [
       /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)("div", { "data-fx-marca": "", className: "tw:flex tw:shrink-0 tw:items-center tw:gap-1.5", children: [
         /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("img", { "data-fx-logo": "", src: "/fx/fixar-branca.png", alt: "Fixar Industrial", width: "40", height: "20", className: "tw:block tw:h-5 tw:w-10 tw:shrink-0" }),
@@ -37471,30 +37491,6 @@
           className: BOTAO_DO_TOPO,
           onClick: () => alternarPop("apps"),
           children: /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(LayoutGrid, { size: 15, "aria-hidden": "true" })
-        }
-      ),
-      /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)(
-        BotaoDeIcone,
-        {
-          rotulo: "Alertas",
-          "data-fx-sino": "",
-          "aria-haspopup": "dialog",
-          "aria-expanded": estado.pop === "sino",
-          className: BOTAO_DO_TOPO + " tw:relative",
-          onClick: alternarSino,
-          children: [
-            /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(Bell, { size: 15, "aria-hidden": "true" }),
-            /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(
-              "span",
-              {
-                "data-fx-sino-contagem": "",
-                hidden: numero === "",
-                "aria-hidden": "true",
-                className: "tw:pointer-events-none tw:absolute tw:top-0 tw:right-0 tw:min-w-3.5 tw:rounded-full tw:bg-danger tw:px-0.5 tw:text-center tw:text-[10px] tw:font-semibold tw:leading-3.5 tw:text-white",
-                children: numero
-              }
-            )
-          ]
         }
       ),
       /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(Conta, {})
@@ -37548,7 +37544,6 @@
         onSelect: (evento) => escolher(entrada, evento),
         children: [
           /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("span", { "data-fx-rotulo": "", className: "tw:min-w-0 tw:flex-1 tw:truncate", children: entrada.nome }),
-          entrada.atalho ? /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("kbd", { "data-fx-tecla": "", children: entrada.atalho }) : null,
           abreFora(entrada) ? /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(MenuItemIcon, { children: /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(ExternalLink, { size: 12, "aria-hidden": "true", className: "tw:shrink-0 tw:opacity-60" }) }) : null
         ]
       }
@@ -38747,7 +38742,7 @@
   var command = commandPrimitive;
 
   // node_modules/@ui-sdk/react/dist/command.js
-  var React14 = __toESM(require_react(), 1);
+  var React15 = __toESM(require_react(), 1);
   var import_jsx_runtime17 = __toESM(require_jsx_runtime(), 1);
   var parts7 = createParts(command, {
     input: "input",
@@ -38757,8 +38752,8 @@
     separator: "div",
     status: "div"
   });
-  var PageContext = React14.createContext(void 0);
-  var DataContext = React14.createContext(false);
+  var PageContext = React15.createContext(void 0);
+  var DataContext = React15.createContext(false);
   function useCommand() {
     return useHandle(command);
   }
@@ -38845,10 +38840,10 @@
     ...props
   }) {
     const command2 = useCommand();
-    const generated = React14.useId();
+    const generated = React15.useId();
     const group = useAround(command, "group")?.id;
-    const inPage2 = React14.useContext(PageContext);
-    const data = React14.useContext(DataContext);
+    const inPage2 = React15.useContext(PageContext);
+    const data = React15.useContext(DataContext);
     const key = value ?? generated;
     const item = {
       id: key,
@@ -39418,9 +39413,9 @@
   var import_react9 = __toESM(require_react(), 1);
 
   // node_modules/@ui-sdk/react/dist/dialog-parts.js
-  var React15 = __toESM(require_react(), 1);
+  var React16 = __toESM(require_react(), 1);
   var import_jsx_runtime18 = __toESM(require_jsx_runtime(), 1);
-  var TriggerContext = React15.createContext(null);
+  var TriggerContext = React16.createContext(null);
   var text = (state) => state.text;
   function dialogParts(primitive, name, viewport) {
     const parts9 = createParts(primitive, {
@@ -39429,7 +39424,7 @@
       close: "button",
       trigger: "button"
     });
-    const ContainerContext3 = React15.createContext(void 0);
+    const ContainerContext3 = React16.createContext(void 0);
     function Root({
       children,
       container,
@@ -39476,7 +39471,7 @@
       ) });
     }
     function Backdrop(props) {
-      const target = usePopupContainer(React15.useContext(ContainerContext3));
+      const target = usePopupContainer(React16.useContext(ContainerContext3));
       const element = usePart(primitive, "backdrop", {}, props);
       return element && renderPopup(element, target);
     }
@@ -39506,7 +39501,7 @@
       return element && (inline ? element : renderPopup(element, target));
     }
     function Shortcut(props) {
-      const trigger = React15.useContext(TriggerContext);
+      const trigger = React16.useContext(TriggerContext);
       if (useNearest(primitive)) {
         return /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(ShortcutPart, { inherited: trigger?.shortcut, ...props });
       }
@@ -39751,8 +39746,7 @@
                                   children: [
                                     /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(CommandItemIcon, { children: /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(IconeDoGrupo, { chave: chaveDoGrupo(grupo), tamanho: 15, className: "tw:shrink-0 tw:text-muted tw:group-data-highlighted:text-accent" }) }),
                                     /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(CodigoDaEntrada, { codigo: entrada.codigo }),
-                                    /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("span", { "data-fx-rotulo": "", className: "tw:min-w-0 tw:flex-1 tw:truncate", children: entrada.nome }),
-                                    entrada.atalho ? /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("kbd", { "data-fx-tecla": "", children: entrada.atalho }) : null
+                                    /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("span", { "data-fx-rotulo": "", className: "tw:min-w-0 tw:flex-1 tw:truncate", children: entrada.nome })
                                   ]
                                 },
                                 valor
@@ -39924,7 +39918,7 @@
                 estado.arrastando = null;
               },
               children: [
-                entrada ? /* @__PURE__ */ (0, import_jsx_runtime23.jsx)(IconeDoGrupo, { chave: entrada.chave, tamanho: 13, className: ativa ? "tw:shrink-0 tw:text-accent" : "tw:shrink-0" }) : null,
+                entrada?.codigo ? /* @__PURE__ */ (0, import_jsx_runtime23.jsx)("code", { "data-fx-codigo": "", "aria-hidden": "true", className: "tw:shrink-0 tw:font-mono tw:text-cromado-rotulo " + (ativa ? "tw:font-semibold tw:text-accent" : "tw:text-muted"), children: entrada.codigo }) : null,
                 /* @__PURE__ */ (0, import_jsx_runtime23.jsx)("span", { className: "tw:min-w-0 tw:flex-1 tw:truncate tw:text-left" + (ativa ? " tw:font-medium" : ""), children: aba.titulo }),
                 /* @__PURE__ */ (0, import_jsx_runtime23.jsx)(
                   Button,
@@ -39991,15 +39985,15 @@
     return /* @__PURE__ */ (0, import_jsx_runtime24.jsx)("div", { ref: lugar, "data-fx-regiao": regiao, "aria-label": rotulo, className: "tw:relative tw:min-h-0 tw:flex-1 tw:overflow-hidden" });
   }
   function Inspetor() {
-    const visivel = regiaoVisivel("inspetor");
+    const visivel2 = regiaoVisivel("inspetor");
     return /* @__PURE__ */ (0, import_jsx_runtime24.jsxs)(import_jsx_runtime24.Fragment, { children: [
-      visivel ? /* @__PURE__ */ (0, import_jsx_runtime24.jsx)(Divisa, { qual: "inspetor", rotulo: "Largura do inspetor" }) : null,
+      visivel2 ? /* @__PURE__ */ (0, import_jsx_runtime24.jsx)(Divisa, { qual: "inspetor", rotulo: "Largura do inspetor" }) : null,
       /* @__PURE__ */ (0, import_jsx_runtime24.jsxs)(
         "aside",
         {
           id: "fx-inspetor",
           "aria-label": "Inspetor",
-          hidden: !visivel,
+          hidden: !visivel2,
           style: { width: estado.medidas.inspetor },
           className: "tw:flex tw:min-h-0 tw:shrink-0 tw:flex-col tw:bg-painel",
           children: [
@@ -40024,15 +40018,15 @@
     ] });
   }
   function PainelInferior() {
-    const visivel = regiaoVisivel("painel");
+    const visivel2 = regiaoVisivel("painel");
     return /* @__PURE__ */ (0, import_jsx_runtime24.jsxs)(import_jsx_runtime24.Fragment, { children: [
-      visivel ? /* @__PURE__ */ (0, import_jsx_runtime24.jsx)(Divisa, { qual: "painel", rotulo: "Altura do painel inferior" }) : null,
+      visivel2 ? /* @__PURE__ */ (0, import_jsx_runtime24.jsx)(Divisa, { qual: "painel", rotulo: "Altura do painel inferior" }) : null,
       /* @__PURE__ */ (0, import_jsx_runtime24.jsx)(
         "section",
         {
           id: "fx-painel-inferior",
           "aria-label": "Painel inferior",
-          hidden: !visivel,
+          hidden: !visivel2,
           style: { height: estado.medidas.painel },
           className: "tw:flex tw:min-h-0 tw:shrink-0 tw:flex-col tw:bg-paper",
           children: /* @__PURE__ */ (0, import_jsx_runtime24.jsx)(Lugar, { regiao: "painel", rotulo: "Painel inferior" })
@@ -40119,17 +40113,36 @@
   var import_jsx_runtime26 = __toESM(require_jsx_runtime(), 1);
   var ICONE_DO_TRILHO = "tw:relative tw:grid tw:h-[34px] tw:w-9 tw:shrink-0 tw:place-items-center tw:text-side-muted tw:outline-none tw:hover:text-white tw:focus-visible:shadow-foco";
   var ESCOLHIDO = " tw:text-white tw:shadow-[inset_2px_0_0_var(--tw-color-accent)]";
-  function abrirModulo(chave2) {
-    if (estado.recolhida) {
-      alternarGrupoNoPop(chave2);
-      return;
-    }
-    if (!estado.gruposAbertos.includes(chave2)) alternarGrupo(chave2);
-    document.querySelector('#fx-menu [data-fx-grupo="' + chave2 + '"]')?.scrollIntoView({ block: "nearest" });
+  function Notificacoes() {
+    const numero = ganchos.contagem();
+    return /* @__PURE__ */ (0, import_jsx_runtime26.jsxs)(
+      BotaoDeIcone,
+      {
+        rotulo: "Notificações",
+        lado: "right",
+        "data-fx-sino": "",
+        "aria-haspopup": "dialog",
+        "aria-expanded": estado.pop === "sino",
+        className: ICONE_DO_TRILHO + (estado.pop === "sino" ? ESCOLHIDO : ""),
+        onClick: alternarSino,
+        children: [
+          /* @__PURE__ */ (0, import_jsx_runtime26.jsx)(Bell, { size: 17, "aria-hidden": "true" }),
+          /* @__PURE__ */ (0, import_jsx_runtime26.jsx)(
+            "span",
+            {
+              "data-fx-sino-contagem": "",
+              hidden: numero === "",
+              "aria-hidden": "true",
+              className: "tw:pointer-events-none tw:absolute tw:top-1 tw:right-0.5 tw:min-w-3.5 tw:rounded-full tw:bg-danger tw:px-0.5 tw:text-center tw:text-[10px] tw:font-semibold tw:leading-3.5 tw:text-white",
+              children: numero
+            }
+          )
+        ]
+      }
+    );
   }
   function Trilho() {
     const noInicio = estado.visivel == null;
-    const modulos = gruposDoMenu().filter((grupo) => chaveDoGrupo(grupo.nome) !== "apps");
     return /* @__PURE__ */ (0, import_jsx_runtime26.jsxs)("nav", { "aria-label": "Áreas", className: "tw:flex tw:min-h-0 tw:w-9 tw:flex-col tw:overflow-y-auto tw:overflow-x-hidden tw:bg-side-2 tw:[scrollbar-width:none]", children: [
       /* @__PURE__ */ (0, import_jsx_runtime26.jsx)(
         BotaoDeIcone,
@@ -40170,26 +40183,7 @@
         }
       ),
       /* @__PURE__ */ (0, import_jsx_runtime26.jsx)("span", { "aria-hidden": "true", className: "tw:mx-2 tw:my-1 tw:h-px tw:shrink-0 tw:bg-side-line" }),
-      modulos.map((grupo) => {
-        const chave2 = chaveDoGrupo(grupo.nome);
-        const temAtivo = estado.visivel != null && grupo.entradas.some((entrada) => raizDaEntrada(entrada) === estado.visivel);
-        const aberto = estado.pop === "grupo" && estado.grupoDoPop === chave2;
-        return /* @__PURE__ */ (0, import_jsx_runtime26.jsx)(
-          BotaoDeIcone,
-          {
-            rotulo: grupo.nome,
-            lado: "right",
-            "data-fx-modulo": chave2,
-            "data-fx-ativo": temAtivo ? "" : void 0,
-            "aria-haspopup": estado.recolhida ? "menu" : void 0,
-            "aria-expanded": estado.recolhida ? aberto : void 0,
-            className: ICONE_DO_TRILHO + (temAtivo || aberto ? " tw:text-white" : ""),
-            onClick: () => abrirModulo(chave2),
-            children: /* @__PURE__ */ (0, import_jsx_runtime26.jsx)(IconeDoGrupo, { chave: chave2, tamanho: 16 })
-          },
-          grupo.nome
-        );
-      })
+      /* @__PURE__ */ (0, import_jsx_runtime26.jsx)(Notificacoes, {})
     ] });
   }
 
@@ -40227,6 +40221,11 @@
       fecharPops();
     }
   }
+  function prenderTeclasDoNavegador(evento) {
+    const f = /^F([1-9]|1[01])$/.test(evento.key) && evento.key !== "F5";
+    const ctrl = (evento.ctrlKey || evento.metaKey) && !evento.altKey && ["s", "p"].includes(evento.key?.toLowerCase());
+    if (f || ctrl) evento.preventDefault();
+  }
   function aoClicarFora(evento) {
     if (estado.pop !== "sino" || evento.target.closest?.("[data-fx-sino], [data-fx-alertas], #messageAlert, .ui-datepicker")) return;
     fecharPops();
@@ -40239,7 +40238,9 @@
     (0, import_react13.useEffect)(() => {
       document.addEventListener("keydown", aoTecla, true);
       document.addEventListener("click", aoClicarFora);
+      window.addEventListener("keydown", prenderTeclasDoNavegador);
       return () => {
+        window.removeEventListener("keydown", prenderTeclasDoNavegador);
         document.removeEventListener("keydown", aoTecla, true);
         document.removeEventListener("click", aoClicarFora);
       };
@@ -40630,9 +40631,14 @@
     const rect = botao.getBoundingClientRect();
     const largura = painel.offsetWidth || 450;
     painel.style.position = "fixed";
-    painel.style.top = rect.bottom + 4 + "px";
     painel.style.right = "auto";
-    painel.style.left = Math.max(8, rect.right - largura) + "px";
+    if (rect.left < window.innerWidth / 2) {
+      painel.style.top = Math.max(8, Math.min(rect.top, window.innerHeight - 320)) + "px";
+      painel.style.left = rect.right + 8 + "px";
+    } else {
+      painel.style.top = rect.bottom + 4 + "px";
+      painel.style.left = Math.max(8, rect.right - largura) + "px";
+    }
     painel.style.zIndex = "200002";
     const alerta = document.getElementById("messageAlert");
     if (alerta) alerta.style.zIndex = "200002";

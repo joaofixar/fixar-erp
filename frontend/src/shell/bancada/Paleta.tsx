@@ -151,7 +151,6 @@ export function Paleta() {
                         </CommandItemIcon>
                         <CodigoDaEntrada codigo={entrada.codigo} />
                         <span data-fx-rotulo="" className="tw:min-w-0 tw:flex-1 tw:truncate">{entrada.nome}</span>
-                        {entrada.atalho ? <kbd data-fx-tecla="">{entrada.atalho}</kbd> : null}
                       </CommandItem>
                     );
                   })}

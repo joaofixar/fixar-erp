@@ -8,6 +8,7 @@ import * as React from "react";
 import { createPortal } from "react-dom";
 import { Abas } from "../componentes/Abas";
 import { Botao } from "../componentes/Botao";
+import { Tecla } from "../componentes/Tecla";
 import { GUARDADO, type Fonte, type Inspetor, type Lista } from "./contrato";
 import { SecaoDoInspetor, useRegiao } from "./regiao";
 
@@ -122,7 +123,7 @@ export function RegioesDaLinha({ fonte, hospede, lista, aba, chave, ordem, aoAbr
       {inspetor.isError ? <p className="tw:m-0 tw:px-2.5 tw:py-2 tw:text-danger">Não foi possível ler o registro.</p> : null}
       <div className="tw:mt-auto tw:flex tw:gap-1.5 tw:border-0 tw:border-t tw:border-solid tw:border-divisa tw:px-2.5 tw:py-2">
         <Botao variante="primario" onClick={() => aoAbrir(linha.abre ?? linha.chave)}>
-          Abrir <kbd data-fx-tecla="">Enter</kbd>
+          Abrir <Tecla atalho="enter" sobreAcento />
         </Botao>
       </div>
     </div>

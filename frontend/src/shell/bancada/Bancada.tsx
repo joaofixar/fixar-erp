@@ -69,6 +69,17 @@ function aoTecla(evento: KeyboardEvent): void {
   }
 }
 
+/**
+ * As teclas que o navegador usaria (F3 procurar, F1 ajuda, F7 cursor, F11 tela cheia, Ctrl S
+ * salvar a página, Ctrl P imprimir) ficam com o sistema. Corre no fim (window, na bolha): os
+ * atalhos das telas já tiveram a vez. F5 (recarregar) e F12 (ferramentas) seguem com o navegador.
+ */
+function prenderTeclasDoNavegador(evento: KeyboardEvent): void {
+  const f = /^F([1-9]|1[01])$/.test(evento.key) && evento.key !== "F5";
+  const ctrl = (evento.ctrlKey || evento.metaKey) && !evento.altKey && ["s", "p"].includes(evento.key?.toLowerCase());
+  if (f || ctrl) evento.preventDefault();
+}
+
 function aoClicarFora(evento: MouseEvent): void {
   if (estado.pop !== "sino" || (evento.target as Element).closest?.("[data-fx-sino], [data-fx-alertas], #messageAlert, .ui-datepicker")) return;
   fecharPops();
@@ -82,7 +93,9 @@ export function Bancada({ raiz }: { raiz: HTMLElement }): ReactElement {
   useEffect(() => {
     document.addEventListener("keydown", aoTecla, true);
     document.addEventListener("click", aoClicarFora);
+    window.addEventListener("keydown", prenderTeclasDoNavegador);
     return () => {
+      window.removeEventListener("keydown", prenderTeclasDoNavegador);
       document.removeEventListener("keydown", aoTecla, true);
       document.removeEventListener("click", aoClicarFora);
     };

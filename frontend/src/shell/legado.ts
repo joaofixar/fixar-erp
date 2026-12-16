@@ -498,9 +498,15 @@ function posicionarSino(): void {
   const rect = botao.getBoundingClientRect();
   const largura = painel.offsetWidth || 450;
   painel.style.position = "fixed";
-  painel.style.top = rect.bottom + 4 + "px";
   painel.style.right = "auto";
-  painel.style.left = Math.max(8, rect.right - largura) + "px";
+  // O sino mora no trilho (à esquerda): o painel abre ao lado dele, de cima para baixo.
+  if (rect.left < window.innerWidth / 2) {
+    painel.style.top = Math.max(8, Math.min(rect.top, window.innerHeight - 320)) + "px";
+    painel.style.left = rect.right + 8 + "px";
+  } else {
+    painel.style.top = rect.bottom + 4 + "px";
+    painel.style.left = Math.max(8, rect.right - largura) + "px";
+  }
   painel.style.zIndex = "200002";
   const alerta = document.getElementById("messageAlert");
   if (alerta) alerta.style.zIndex = "200002";

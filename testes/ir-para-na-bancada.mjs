@@ -97,7 +97,7 @@ async function digitar(window, texto) {
   await esperar();
 }
 
-const abas = (doc) => [...doc.querySelectorAll("#fx-faixa [role=tab]")].map((aba) => aba.textContent.trim());
+const abas = (doc) => [...doc.querySelectorAll("#fx-faixa [role=tab]")].map((aba) => aba.getAttribute("title"));
 
 test("a árvore mostra o código na frente da tela", async () => {
   const window = pagina();

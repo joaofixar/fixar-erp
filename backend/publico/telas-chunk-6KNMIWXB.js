@@ -5,7 +5,7 @@ import {
   entering,
   isComposing,
   on
-} from "./telas-chunk-BXD244GH.js";
+} from "./telas-chunk-ANJ5UC2X.js";
 import {
   __privateAdd,
   __privateGet,
@@ -835,6 +835,7 @@ var AsleepContext = (_a2 = class {
     return awake(__privateGet(this, _part));
   }
 }, _part = new WeakMap(), _a2);
+var isAsleep = (value) => value instanceof AsleepContext;
 function view(part, props) {
   const kept = part;
   if (kept.owner.sleeping) {
@@ -1493,6 +1494,7 @@ export {
   selects,
   select,
   AsleepPart,
+  isAsleep,
   provisional,
   ordered,
   enlist,
