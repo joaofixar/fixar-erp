@@ -6,6 +6,7 @@ import { Button } from "@ui-sdk/react/button";
 import { ArrowRightLeft, ChevronRight, ChevronsUpDown, LayoutGrid, SquareTerminal } from "lucide-react";
 import { abrirPaleta, alternarPop, estado, ganchos } from "../estado";
 import { entradaDaRaiz, grupoApps } from "../menu";
+import { MarcaFx } from "../../desktop/componentes/MarcaFx";
 import { avatarCarregou, avatarNaoCarregou } from "../usuario";
 import { BotaoDeIcone } from "./comum";
 
@@ -144,7 +145,7 @@ export function Topo() {
   return (
     <header className="tw:col-span-full tw:flex tw:h-8 tw:min-w-0 tw:items-center tw:gap-2.5 tw:bg-side tw:pl-2 tw:pr-1.5 tw:text-side-ink">
       <div data-fx-marca="" className="tw:flex tw:shrink-0 tw:items-center tw:gap-1.5">
-        <img data-fx-logo="" src="/fx/fixar-branca.png" alt="Fixar Industrial" width="40" height="20" className="tw:block tw:h-5 tw:w-10 tw:shrink-0" />
+        <MarcaFx data-fx-logo="" className="tw:block tw:size-5" />
         <p data-fx-rotulo="" className="tw:m-0 tw:font-bold tw:text-white">FX ERP</p>
       </div>
       <IrPara />

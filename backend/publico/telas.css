@@ -1011,8 +1011,14 @@
   .tw\:bg-veu {
     background-color: var(--tw-color-veu);
   }
+  .tw\:fill-accent {
+    fill: var(--tw-color-accent);
+  }
   .tw\:fill-none {
     fill: none;
+  }
+  .tw\:fill-on-accent {
+    fill: var(--tw-color-on-accent);
   }
   .tw\:stroke-current {
     stroke: currentcolor;
