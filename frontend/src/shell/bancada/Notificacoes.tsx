@@ -5,7 +5,7 @@ import { Button } from "@ui-sdk/react/button";
 import { Dialog, DialogBackdrop, DialogClose, DialogContent, DialogDescription, DialogTitle } from "@ui-sdk/react/dialog";
 import { Switch, SwitchThumb } from "@ui-sdk/react/switch";
 import { Toast, ToastClose, ToastRegion } from "@ui-sdk/react/toast";
-import { Check, CheckCheck, ChevronRight, CircleCheck, CircleX, Package, PackageCheck, Settings2, Wallet, X, type LucideIcon } from "lucide-react";
+import { Check, CheckCheck, ChevronRight, CircleCheck, CircleX, FileText, Hourglass, Package, PackageCheck, Settings2, Truck, Undo2, Wallet, X, type LucideIcon } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { classesDoBotao } from "../../desktop/componentes/Botao";
@@ -41,6 +41,13 @@ const ICONE: Record<string, LucideIcon> = {
   credito_negado: Wallet,
   estoque_chegou: PackageCheck,
   estoque_parcial: Package,
+  pedido_devolvido: Undo2,
+  // As filas: um documento esperando quem tem a permissão.
+  fila_credito: Wallet,
+  fila_orcamento: Hourglass,
+  fila_pedido: Hourglass,
+  fila_emitir: FileText,
+  fila_coleta: Truck,
 };
 
 const COR: Record<string, string> = {

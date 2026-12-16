@@ -53,5 +53,24 @@ Plano e prints aprovados pelo Jhon: https://claude.ai/artifact/PQnCjtv3nHE6ABTTc
 - Uma aba passa de ~13 para 2 requisições por minuto (só a sonda do sino); abas escondidas não sondam.
 - Novas notificações entram declarando o tipo em `Tipos::LISTA` e chamando `Caixa::enviar`
   (ou uma leitura nova na vigia, para marcas do legado).
-- Fica para depois: filas por permissão (quem aprova recebe os pendentes), NF-e/e-mail,
-  mensagens entre pessoas e a faixa "Entrou estoque" dentro do documento.
+- Fica para depois: NF-e/e-mail, mensagens entre pessoas e a faixa "Entrou estoque" dentro do
+  documento.
+
+## Filas do fluxo de vendas (16/12)
+
+O Jhon pediu que o financeiro saiba quando um pedido entra na análise de crédito, e afins.
+
+- `Filas::sincronizar` roda na sonda do sino, por pessoa, no máximo a cada 20 s (relógio
+  `fila:{usuario}:{empresa}` na `fx_notificacao_vigia`). Cada documento numa fila vira uma
+  notificação para quem tem a permissão; quando o documento sai da fila (alguém tratou), a
+  notificação some da caixa de todos. Não há marca no documento: a fila é a consulta da tela.
+- Filas: análise de crédito (C029 39, `Credito::naFila`, sem os pedidos em Aguardar), análise de
+  orçamento (18) e de pedido (99) na alçada da pessoa (`Analise::naFila`), Emitir NF (17,
+  status 3) e Aguardando coleta (20, a aba da Expedição). Teto de 300 por fila.
+- A primeira sincronização da pessoa grava como lido o que já estava na fila.
+- O tipo com `permissao` em `Tipos::LISTA` só aparece nas preferências de quem a tem.
+- A notificação abre o documento na fila pelo Ir para: ACR, AOR, APE e os códigos novos das abas
+  da Expedição, EMI (Emitir NF) e COL (Aguardando coleta).
+- Evento pessoal novo na vigia: pedido devolvido ao vendedor (`T005_Flag_Reenviado_Almoxarifado`
+  com `_Lido = N`, posto pelo Devolver da análise de crédito e pelo Hardness); a vigia marca
+  `_Lido = S`, como o legado fazia ao abrir o pedido.

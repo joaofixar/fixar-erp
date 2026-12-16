@@ -10,6 +10,8 @@ use Fx\Framework\Banco\Conexao;
  *  - T003/T005_Flag_Notificacao_Liberacao: S aprovado, N negado na análise comercial
  *    (AlcadaDoDocumento::aprovar, crm/Analise, VEN005, VEN013);
  *  - T005_Flag_Notificacao_Financeiro: S crédito liberado, N negado (fin/analisecredito, FIN007);
+ *  - T005_Flag_Reenviado_Almoxarifado = S com o _Lido = N: o pedido voltou ao vendedor
+ *    (Devolver da fin/analisecredito, FIN007, EST002 e VEN012 do Hardness);
  *  - T005_Flag_Notificacao_Estoque: S entrou saldo que cobre um item (Estoque\Reserva e o
  *    CAD002::processaEstoquePedidos do Hardness, também na entrada de NF de compra).
  *
@@ -51,7 +53,8 @@ final class Vigia
                 return 0;
             }
             return self::orcamentos($banco, $primeira) + self::pedidos($banco, $primeira)
-                + self::credito($banco, $primeira) + self::estoque($banco, $primeira);
+                + self::credito($banco, $primeira) + self::estoque($banco, $primeira)
+                + self::devolvidos($banco, $primeira);
         } finally {
             $banco->consultar("SELECT RELEASE_LOCK('" . self::TRAVA . "')");
         }
@@ -232,6 +235,38 @@ final class Vigia
         return $gerou;
     }
 
+    /**
+     * O pedido voltou para o vendedor (NOTIFICACOES.php::pedidoRetornoAlmoxarifado): o financeiro
+     * devolveu na análise de crédito, ou o almoxarifado na expedição. A marca lida vira _Lido = S,
+     * como o Hardness fazia ao abrir o pedido.
+     */
+    public static function devolvidos(Conexao $banco, bool $primeira = false): int
+    {
+        $linhas = $banco->consultar(
+            "SELECT T005_Id AS id, T005_C004_Id AS empresa, 'N' AS marca,"
+            . ' ' . self::VENDEDOR . ' AS vendedor, ' . self::CLIENTE . ' AS cliente, 0 AS agiu'
+            . ' FROM T005'
+            . ' LEFT JOIN D024 ON D024_Id = T005_D024_Id'
+            . " WHERE T005_Flag_Reenviado_Almoxarifado = 'S' AND T005_Flag_Reenviado_Almoxarifado_Lido = 'N'"
+            . " AND IFNULL(T005_Flag_Status, '') IN ('', '0', '14', '15')"
+            . ' AND T005_Data_Emissao >= CURRENT_DATE() - INTERVAL 30 DAY'
+            . ' ORDER BY T005_Id LIMIT ' . self::LIMITE
+        );
+        $gerou = 0;
+        foreach (is_array($linhas) ? $linhas : array() as $linha) {
+            $id = (string) $linha['id'];
+            $gerou += self::entregar($banco, $linha, array(
+                'tipo' => Tipos::PEDIDO_DEVOLVIDO,
+                'titulo' => 'Pedido ' . $id . ' voltou para você',
+                'detalhe' => self::juntar(array((string) $linha['cliente'], 'devolvido pelo financeiro ou almoxarifado', 'veja o histórico do pedido')),
+                'documento' => 'pedido',
+                'numero' => $id,
+                'acoes' => array(self::abrir('Abrir pedido', 'PED ' . $id)),
+            ), $primeira, "UPDATE T005 SET T005_Flag_Reenviado_Almoxarifado_Lido = 'S' WHERE T005_Id = ? AND T005_Flag_Reenviado_Almoxarifado_Lido = ?");
+        }
+        return $gerou;
+    }
+
     private const VENDEDOR = 'COALESCE(NULLIF(T005_C007_Id_Vendedor_Interno, 0), T005_C007_Id, 0)';
     private const CLIENTE = "COALESCE(NULLIF(D024_Nome_Fantasia, ''), D024_Nome_Empresa, '')";
     private const QUEM = "COALESCE(NULLIF(C007_Nome, ''), C007_Login, '')";
@@ -265,20 +300,18 @@ final class Vigia
     }
 
     /** @return array<string, mixed> */
-    private static function abrir(string $rotulo, string $ir): array
+    public static function abrir(string $rotulo, string $ir): array
     {
         return array('rotulo' => $rotulo, 'tipo' => 'abrir', 'ir' => $ir);
     }
 
-
-
     /** @param list<string> $partes */
-    private static function juntar(array $partes): string
+    public static function juntar(array $partes): string
     {
         return implode(' · ', array_values(array_filter(array_map('trim', $partes), static fn (string $parte): bool => $parte !== '')));
     }
 
-    private static function reais(mixed $valor): string
+    public static function reais(mixed $valor): string
     {
         $numero = (float) $valor;
         return $numero > 0 ? 'R$ ' . number_format($numero, 2, ',', '.') : '';
