@@ -25,6 +25,16 @@ final class Catalogo
     public const NOMEADAS = array();
 
     /**
+     * As permissões que só existem no sistema novo (sem C029, o espelho não as leva ao legado):
+     * chave => [rótulo, módulo].
+     *
+     * @var array<string, array{0: string, 1: string}>
+     */
+    public const PROPRIAS = array(
+        Visibilidade::SEM_LIMITE => array('Aprovar orçamento e pedido de qualquer alçada', 'Vendas'),
+    );
+
+    /**
      * A chave de uma C029: a nomeada que aponta para ela, senão "legado.N".
      *
      * @param array<string, array{0: string, 1: string, 2: int}>|null $nomeadas para os testes

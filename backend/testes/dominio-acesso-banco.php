@@ -19,12 +19,15 @@ require_once dirname(__DIR__) . '/autoload.php';
 require_once dirname(__DIR__, 2) . '/framework/testes/apoio/teste-de-tela.php';
 
 use Fx\Dominio\Acesso\Conferencia;
+use Fx\Dominio\Acesso\Equipes;
 use Fx\Dominio\Acesso\Espelho;
 use Fx\Dominio\Acesso\Estrutura;
 use Fx\Dominio\Acesso\Fonte;
+use Fx\Dominio\Acesso\Historico;
 use Fx\Dominio\Acesso\Importacao;
 use Fx\Dominio\Acesso\Leitura;
 use Fx\Dominio\Acesso\Virada;
+use Fx\Dominio\Acesso\Visibilidade;
 use Fx\Framework\Banco\Mysqli;
 use Fx\Framework\Seguranca\Acesso;
 use Fx\Framework\Seguranca\Permissoes;
@@ -45,7 +48,7 @@ $limpar = static function () use ($cru, $usuarios, $perfis): void {
     ) as $alvo) {
         $cru->query('DELETE FROM ' . $alvo);
     }
-    foreach (array('fx_usuario', 'fx_usuario_empresa', 'fx_perfil', 'fx_perfil_permissao', 'fx_usuario_comercial', 'fx_acesso_estado') as $tabela) {
+    foreach (array('fx_usuario', 'fx_usuario_empresa', 'fx_perfil', 'fx_perfil_permissao', 'fx_usuario_comercial', 'fx_acesso_estado', 'fx_equipe', 'fx_equipe_membro', 'fx_acesso_historico') as $tabela) {
         $cru->query('DROP TABLE IF EXISTS ' . $tabela);
     }
     Estrutura::esquecer();
@@ -188,10 +191,42 @@ Acesso::refletir($banco, 'C007', array('C007_Id' => 990304));
 exigir((int) $cru->query('SELECT COUNT(*) AS n FROM fx_usuario WHERE id = 990304')->fetch_assoc()['n'] === 0, 'reflexo do usuário excluído');
 Acesso::refletir($banco, 'T005', array('T005_Id' => 1));
 
+// --- Equipes de vendas e visibilidade.
+$cru->query("UPDATE C007 SET C007_Flag_Vendedor = 'N' WHERE C007_Id = 990302");
+exigir(Visibilidade::vendedores($banco, 990302, 990201) === null, 'perfil "todos" (o padrão da importação) vê tudo');
+$cru->query("UPDATE fx_perfil SET visibilidade = 'equipe' WHERE id = 990201");
+exigir(Equipes::gravar($banco, 0, 'Televendas', true, array(990301 => Equipes::VENDEDOR), 990302) === Equipes::SEM_RESPONSAVEL, 'equipe sem responsável');
+$equipe = Equipes::gravar($banco, 0, ' Televendas ', true, array(990302 => Equipes::RESPONSAVEL, 990301 => Equipes::VENDEDOR), 990302);
+exigir(is_int($equipe), 'grava a equipe: ' . json_encode($equipe));
+exigir(Visibilidade::vendedores($banco, 990302, 990201) === array(990302, 990301), 'o responsável vê a equipe');
+exigir(Visibilidade::vendedores($banco, 990301, 990201) === array(990301), 'o membro vendedor vê só os dele');
+$legado = $cru->query('SELECT C007_Id, C007_Flag_Vendedor, C007_C007_Id FROM C007 WHERE C007_Id IN (990301, 990302) ORDER BY C007_Id')->fetch_all(MYSQLI_ASSOC);
+exigir((int) $legado[0]['C007_C007_Id'] === 990302 && $legado[1]['C007_Flag_Vendedor'] === 'S', 'legado: supervisor do vendedor e responsável como S: ' . json_encode($legado));
+$cru->query("UPDATE C007 SET C007_Flag_Vendedor = 'V' WHERE C007_Id = 990301");
+exigir(Visibilidade::vendedores($banco, 990301, 990201) === array(990301) && Visibilidade::vendedorDeFato($banco, 990301), 'vendedor de fato fica em "meus"');
+$lista = Equipes::listar($banco);
+exigir(count($lista) === 1 && $lista[0]['nome'] === 'Televendas' && count($lista[0]['membros']) === 2 && $lista[0]['membros'][0]['papel'] === 'responsavel', 'lista as equipes');
+exigir(count(Historico::de($banco, Historico::EQUIPE, $equipe)) === 1, 'histórico da equipe');
+exigir(Equipes::gravar($banco, $equipe, 'Televendas', false, array(990302 => Equipes::RESPONSAVEL, 990301 => Equipes::VENDEDOR), 990302) === $equipe, 'desativa');
+exigir(Visibilidade::vendedores($banco, 990302, 990201) === array(990302), 'equipe inativa não conta');
+exigir(Equipes::excluir($banco, $equipe, 990302) === true && Equipes::listar($banco) === array(), 'exclui a equipe');
+// Alçada sem limite: administrador, a permissão própria, ou o D importado.
+exigir(Visibilidade::semLimite($banco, 990302), 'administrador aprova qualquer alçada');
+exigir(!Visibilidade::semLimite($banco, 990301), 'vendedor não');
+$c030 = (int) $cru->query('SELECT COUNT(*) AS n FROM C030 WHERE C030_C021_Id = 990201')->fetch_assoc()['n'];
+$cru->query("INSERT INTO fx_perfil_permissao (perfil, permissao) VALUES (990201, '" . Visibilidade::SEM_LIMITE . "')");
+exigir(Visibilidade::semLimite($banco, 990301), 'a permissão vendas.alcada.sem_limite no perfil');
+exigir(Espelho::perfil($banco, 990201) && (int) $cru->query('SELECT COUNT(*) AS n FROM C030 WHERE C030_C021_Id = 990201')->fetch_assoc()['n'] === $c030, 'a permissão própria não vai para a C030');
+$cru->query("DELETE FROM fx_perfil_permissao WHERE permissao = '" . Visibilidade::SEM_LIMITE . "'");
+$cru->query("UPDATE fx_perfil SET visibilidade = 'todos' WHERE id = 990201");
+
 // Voltar: o legado manda de novo.
 exigir(Virada::voltar($banco), 'volta');
 $fonte->esquecer();
 exigir(Acesso::fonte($banco) === null && !Acesso::administrador($banco, 990302) && Acesso::administrador($banco, 63), 'de volta ao legado: root é o 63');
+$cru->query("UPDATE C007 SET C007_Flag_Vendedor = 'V' WHERE C007_Id = 990301");
+exigir(Visibilidade::vendedores($banco, 990301, 990201) === array(990301) && Visibilidade::vendedores($banco, 990302, 990201) === null, 'no legado, só o V tem recorte');
+exigir(Equipes::gravar($banco, 0, 'X', true, array(990302 => Equipes::RESPONSAVEL), 990302) === Equipes::ANTES_DA_VIRADA, 'equipe só depois da virada');
 Acesso::registrar(null);
 
 $limpar();

@@ -71,3 +71,18 @@ cache quando grava, o mysqli do framework não.
   ficha, exclusão, marcação, troca de senha e cópia de perfil depois de confirmar) limpa o cache do
   legado sempre e, depois da virada, traz aquele usuário ou perfil de volta para as tabelas
   próprias (`Reflexo`), sem mexer no administrador. Isso resolve o achado do cache da C030.
+
+## Equipes e visibilidade (terceiro passo)
+
+- `fx_equipe` e `fx_equipe_membro` (responsável ou vendedor), só para vendas; gravam só depois da
+  virada (`Equipes`). Para o legado: o vendedor ganha como supervisor (C007_C007_Id) o primeiro
+  responsável da primeira equipe ativa; o responsável vira 'S' (salvo diretor); membro sem tipo, 'V'.
+- `fx_perfil.visibilidade`: todos (padrão da importação), equipe ou meus. `Visibilidade::vendedores`
+  alimenta a `Carteira` (clientes, orçamentos, pedidos, títulos, limites). O vendedor de fato fica
+  sempre em "meus". Antes da virada, só o 'V' tem recorte, como hoje.
+- O "Diretor" não vira perfil: os usuários com 'D' seguem marcados (tipo diretor, "Diretoria
+  (importado)" na tela) e aprovam qualquer alçada, e a nova permissão própria
+  `vendas.alcada.sem_limite` (sem C029; o espelho não a leva) faz o mesmo para quem o perfil der.
+  Trocar perfis de muita gente na importação faria a conferência divergir do legado, e a virada
+  exige zero diferença; o enxugamento é tirar o tipo diretor usuário a usuário na tela nova.
+- `fx_acesso_historico` guarda quem mudou usuário, perfil ou equipe.

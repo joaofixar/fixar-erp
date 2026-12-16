@@ -2,6 +2,7 @@
 
 namespace Fx\Prog\Ven\Crm;
 
+use Fx\Dominio\Acesso\Visibilidade;
 use Fx\Framework\Contexto;
 
 /**
@@ -140,8 +141,7 @@ final class Parcelas
         if ($contexto->banco === null || $contexto->usuario <= 0) {
             return false;
         }
-        $linhas = $contexto->banco->consultar('SELECT C007_Flag_Vendedor FROM C007 WHERE C007_Id = ' . (int) $contexto->usuario);
-        return is_array($linhas) && (string) ($linhas[0]['C007_Flag_Vendedor'] ?? '') === 'V';
+        return Visibilidade::vendedorDeFato($contexto->banco, (int) $contexto->usuario);
     }
 
     /**

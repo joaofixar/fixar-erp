@@ -71,3 +71,31 @@ CREATE TABLE IF NOT EXISTS fx_acesso_estado (
   alterado_em datetime NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
   PRIMARY KEY (chave)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS fx_equipe (
+  id int unsigned NOT NULL AUTO_INCREMENT,
+  nome varchar(60) NOT NULL,
+  ativo tinyint(1) NOT NULL DEFAULT 1,
+  alterado_em datetime NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
+  PRIMARY KEY (id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS fx_equipe_membro (
+  equipe int unsigned NOT NULL,
+  usuario int unsigned NOT NULL,
+  papel varchar(12) NOT NULL DEFAULT 'vendedor',
+  PRIMARY KEY (equipe, usuario),
+  KEY usuario (usuario)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS fx_acesso_historico (
+  id int unsigned NOT NULL AUTO_INCREMENT,
+  quando datetime NOT NULL DEFAULT current_timestamp(),
+  autor int unsigned NOT NULL DEFAULT 0,
+  alvo varchar(10) NOT NULL,
+  alvo_id int unsigned NOT NULL,
+  acao varchar(60) NOT NULL,
+  detalhe varchar(2000) NOT NULL DEFAULT '',
+  PRIMARY KEY (id),
+  KEY alvo (alvo, alvo_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
