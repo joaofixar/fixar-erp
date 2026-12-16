@@ -16,6 +16,7 @@ compacta (C), que aguenta pedido com muitos itens, com a faixa azul reta no topo
 - `Fx\Dominio\Vendas\Pdf::orcamento()` e `::pedido()` montam o HTML (só tabelas) e geram o PDF com
   o dompdf (`dompdf/dompdf` no `framework/composer.json`), A4, DejaVu Sans, sem recurso remoto. A
   logo vem de `dados_usuarios/{base}/imagens/logo/{C004_Id}.ext` em data URI.
+- O rodapé da empresa (C004_Observacao_Rodape_*, HTML do editor do Hardness) não entra no PDF, a pedido do Jhon.
 - A regra do legado para imprimir/enviar vale aqui: com a condição que gera contas
   (`D006_Flag_Gera_Contas = 'R'`) e `permitirOrcamentoEmailImpSemPagamento = 'N'` na C031, as
   parcelas precisam existir e somar o total (`ven001/form_func-ajax.php:1382`).
