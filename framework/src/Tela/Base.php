@@ -4,6 +4,7 @@ namespace Fx\Framework\Tela;
 
 use Fx\Framework\Contexto;
 use Fx\Framework\Definicao;
+use Fx\Framework\Grade\Procura;
 use Fx\Framework\Pedido;
 
 /**
@@ -117,6 +118,43 @@ abstract class Base
     public function registro(Contexto $contexto): ?string
     {
         return null;
+    }
+
+    /**
+     * A chave do registro que o número digitado no Ir para aponta ("VEN 174688", ADR 0048), na lista
+     * $aba ('' = a principal). null: não existe, ou a pessoa não o veria na lista. O padrão procura a
+     * chave na própria grade, com o recorte dela (empresa, fila, carteira do vendedor), e confere
+     * Regras::pertence. A tela cujo número não é a chave (a duplicata do título) sobrescreve.
+     */
+    public function registroDoNumero(Contexto $contexto, string $numero, string $aba): ?string
+    {
+        $grade = $aba === '' ? $this->grade($contexto) : $this->gradeDaAba($aba, $contexto);
+        $chave = $grade === null ? null : Procura::chave($contexto, $grade, $numero);
+        return $chave !== null && $this->regras()->pertence($contexto, $chave) ? $chave : null;
+    }
+
+    /**
+     * O que o inspetor da bancada mostra do registro $chave da lista $aba (ADR 0049), quando a tela
+     * quer mais do que o padrão (o cabeçalho com os valores do formulário e as filhas). O formato é
+     * o do cabeçalho: array('cabecalho' => array('titulo', 'resumo', 'selos')). null = o padrão.
+     * O registro já foi conferido (Base::registroDoNumero).
+     */
+    public function inspetor(Contexto $contexto, string $chave, string $aba): ?array
+    {
+        return null;
+    }
+
+    /**
+     * A faixa de indicadores acima da lista $aba (modelo F, ADR 0053): uma célula por indicador,
+     * array('rotulo', 'quantidade' => int, 'soma' => '58.230,75', 'tom' => 'perigo', 'aba' => 'vencidos').
+     * aba: a lista que o clique abre. Vazio: a lista mostra a contagem por status, se tiver.
+     * Respeita o recorte da grade (empresa, carteira do vendedor).
+     *
+     * @return list<array{rotulo: string, quantidade: int, soma?: string, tom?: string, aba?: string}>
+     */
+    public function indicadores(Contexto $contexto, string $aba): array
+    {
+        return array();
     }
 
     /**

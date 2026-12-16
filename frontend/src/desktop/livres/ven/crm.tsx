@@ -20,7 +20,11 @@ import {
   Grade,
   type ColunaDaGrade,
 } from "../../componentes/Grade";
-import { Janela } from "../../componentes/Janela";
+import { Janela, useJanelaNaAba } from "../../componentes/Janela";
+import type { Hospede } from "../../tela/hospede";
+import { SecaoDoInspetor, useRegiao } from "../../tela/regiao";
+import { createPortal } from "react-dom";
+import { Abas } from "../../componentes/Abas";
 import { LinhaDoTempo } from "../../componentes/LinhaDoTempo";
 import { Procura } from "../../componentes/Procura";
 import { Tecla } from "../../componentes/Tecla";
@@ -1262,12 +1266,16 @@ function JanelaDoDocumento({
   aoFechar,
   aoAbrir,
   aoTrocar,
+  bancada,
 }: {
   aberto: Aberto;
   fonte: Fonte;
   aoFechar: () => void;
   aoAbrir: (tipo: Tipo, id: string) => void;
   aoTrocar: (id: string) => void;
+  // A aba da bancada em que o documento se desenha no modelo F (ADR 0054): comandos no topo,
+  // inspetor e painel da bancada. Sem ela, a janela modal de sempre.
+  bancada?: Hospede;
 }) {
   const consultar = fonte.consultar;
   const guardado = useQueryClient();
@@ -1333,6 +1341,8 @@ function JanelaDoDocumento({
     null,
   );
   const [anexos, setAnexos] = React.useState(false);
+  // O item com o foco na grade: o inspetor mostra, e o Excluir item da barra remove.
+  const [itemFocado, setItemFocado] = React.useState("");
   const [enviando, setEnviando] = React.useState(false);
   // A pergunta toma o lugar do rodapé, como a de alteração não gravada da Janela.
   const [pergunta, setPergunta] = React.useState<{
@@ -1629,6 +1639,112 @@ function JanelaDoDocumento({
       ? "Novo orçamento"
       : (aberto.tipo === "pedido" ? "Pedido " : "Orçamento ") + aberto.id);
   const doServidor = dados?.arquivos !== undefined;
+  const somenteLeitura = dados?.somenteLeitura === true;
+  // O próximo passo do documento: o botão do fim do FLUXO no inspetor e o F9 da barra.
+  const proximo =
+    aberto.tipo === "orcamento" && !somenteLeitura
+      ? {
+          rotulo: enviando ? "Gerando o pedido…" : "Gerar pedido",
+          permitido: dados?.gerar?.permitido === true && !enviando,
+          motivo: enviando ? "Gerando o pedido…" : (dados?.gerar?.motivo ?? AINDA_NAO_GRAVA),
+          fazer: () => void gerarPedido(),
+        }
+      : dados?.liberar
+        ? {
+            rotulo: "Liberar para expedição",
+            permitido: dados.liberar.permitido && !enviando && !suja,
+            motivo: enviando ? "Liberando…" : suja ? "Grave as alterações antes de liberar." : dados.liberar.motivo,
+            fazer: () => void liberar(),
+          }
+        : undefined;
+  const comandosDaBarra = bancada ? (
+    <>
+      {!somenteLeitura && (
+        <Botao
+          variante="comandoPrimario"
+          icone="gravar"
+          atalho={ATALHOS.gravar}
+          disabled={!editavel || enviando}
+          motivo={enviando ? "Gravando…" : editavel ? undefined : motivoGravar}
+          onClick={() => void gravar()}
+        >
+          {enviando ? "Gravando…" : "Gravar"}
+        </Botao>
+      )}
+      {dados?.aprovar && (
+        <Botao
+          variante="comando"
+          icone="confirmar"
+          disabled={!dados.aprovar.permitido || enviando}
+          motivo={enviando ? "Enviando…" : dados.aprovar.motivo}
+          onClick={() => void comando("aprovar", { tipo: "orcamento" })}
+        >
+          Pedir aprovação
+        </Botao>
+      )}
+      {proximo && (
+        <Botao
+          variante="comando"
+          icone="executar"
+          atalho={ATALHOS.proximoPasso}
+          disabled={!proximo.permitido}
+          motivo={proximo.permitido ? undefined : proximo.motivo}
+          onClick={proximo.fazer}
+        >
+          {proximo.rotulo}
+        </Botao>
+      )}
+      {dados?.separar && (
+        <Botao
+          variante="comando"
+          icone="executar"
+          disabled={!dados.separar.permitido || enviando || suja}
+          motivo={suja ? "Grave as alterações antes." : dados.separar.motivo}
+          onClick={() => void separar()}
+        >
+          Enviar para separação
+        </Botao>
+      )}
+      {!somenteLeitura && (
+        <>
+          <span aria-hidden className="tw:mx-1 tw:h-4 tw:w-px tw:bg-line" />
+          <Botao
+            variante="comando"
+            icone="incluir"
+            disabled={!editavelItens}
+            motivo={editavelItens ? undefined : motivoItens}
+            onClick={() => produtoRef.current?.querySelector("input")?.focus()}
+          >
+            Item <kbd data-fx-tecla="">Ins</kbd>
+          </Botao>
+          <Botao
+            variante="comando"
+            icone="excluir"
+            disabled={!editavelItens || itemFocado === ""}
+            motivo={!editavelItens ? motivoItens : itemFocado === "" ? "Escolha o item na grade." : undefined}
+            onClick={() => void removerItem(itemFocado)}
+          >
+            Excluir item <kbd data-fx-tecla="">Del</kbd>
+          </Botao>
+        </>
+      )}
+      <span className="tw:ml-auto" />
+      <Botao variante="comando" icone="atualizar" onClick={() => void atualizar()}>
+        Atualizar
+      </Botao>
+      <Botao variante="comando" icone="fechar" onClick={aoFechar}>
+        Fechar
+      </Botao>
+    </>
+  ) : undefined;
+  const selos =
+    bancada && dados ? (
+      <>
+        <Etiqueta cor={corDoStatus(dados)}>{dados.status || "—"}</Etiqueta>
+        {dados.aprovacao !== "" && <Etiqueta cor={corDaAprovacao(dados.aprovacao)}>{"Alçada: " + dados.aprovacao.toLowerCase()}</Etiqueta>}
+        <span className="tw:text-muted">{"Emissão " + dados.emissao}</span>
+      </>
+    ) : undefined;
   return (
     <Janela
       aberta
@@ -1637,8 +1753,10 @@ function JanelaDoDocumento({
       alta
       suja={suja}
       aoFechar={aoFechar}
+      comandos={comandosDaBarra}
+      selos={selos}
       rodape={
-        pergunta ? (
+        bancada && !pergunta ? undefined : pergunta ? (
           <>
             <span className="tw:mr-auto tw:font-medium tw:whitespace-pre-line tw:text-atencao">
               {pergunta.texto}
@@ -1820,6 +1938,10 @@ function JanelaDoDocumento({
                   erro: previa.error ? mensagemDe(previa.error) : "",
                 }
           }
+          bancada={bancada}
+          itemFocado={itemFocado}
+          aoFocarItem={setItemFocado}
+          proximo={proximo}
         />
       ) : (
         <Carregando />
@@ -1858,7 +1980,15 @@ function Corpo({
   aoAbrirArquivo,
   aoParcela,
   previa,
+  bancada,
+  itemFocado = "",
+  aoFocarItem,
+  proximo,
 }: {
+  bancada?: Hospede;
+  itemFocado?: string;
+  aoFocarItem?: (id: string) => void;
+  proximo?: ProximoPasso;
   documento: Documento;
   aoAbrir: (tipo: Tipo, id: string) => void;
   editavel: boolean;
@@ -1919,6 +2049,45 @@ function Corpo({
     );
     campo?.querySelector<HTMLElement>(FOCAVEL)?.focus();
   }, [foco]);
+  if (bancada)
+    return (
+      <CorpoNaBancada
+        hospede={bancada}
+        documento={documento}
+        aoAbrir={aoAbrir}
+        editavel={editavel}
+        editavelItens={editavelItens}
+        motivo={motivo}
+        campos={campos}
+        aoCampos={aoCampos}
+        erros={erros}
+        aoBuscarCliente={aoBuscarCliente}
+        aoBuscarProduto={aoBuscarProduto}
+        aoBuscarTransportadora={aoBuscarTransportadora}
+        item={item}
+        aoItem={aoItem}
+        aoEnviarItem={aoEnviarItem}
+        aoRemoverItem={aoRemoverItem}
+        marcados={marcados}
+        aoMarcar={aoMarcar}
+        aoConfirmar={aoConfirmar}
+        enviando={enviando}
+        produtoRef={produtoRef}
+        aviso={aviso}
+        secao={secao}
+        aoSecao={aoSecao}
+        foco={foco}
+        aoAnexo={aoAnexo}
+        aoAbrirArquivo={aoAbrirArquivo}
+        aoParcela={aoParcela}
+        previa={previa}
+        itemFocado={itemFocado}
+        aoFocarItem={aoFocarItem ?? (() => {})}
+        proximo={proximo}
+        confirma={confirma}
+        confirmados={confirmados}
+      />
+    );
   return (
     <div
       ref={raiz}
@@ -2299,12 +2468,633 @@ function CabecalhoEditavel({
   );
 }
 
+// ——— O documento no modelo F (ADR 0054) ———————————————————————————————————————————————
+// Na aba da bancada o documento segue o mockup do modelo F: a barra de comandos no topo (na
+// Janela), o cabeçalho em três colunas com o rótulo ao lado, a grade de itens ocupando o centro
+// com a linha de inclusão embaixo, e o resto nas regiões da bancada: TOTAIS, ITEM, ALÇADA e
+// FLUXO no inspetor; PARCELAS, FRETE E VOLUMES, OBSERVAÇÃO, HISTÓRICO e ANEXOS no painel.
+
+type ProximoPasso = { rotulo: string; permitido: boolean; motivo?: string | undefined; fazer: () => void };
+
+const TOM_DA_APROVACAO: Record<string, "sucesso" | "perigo" | "atencao" | undefined> = {
+  Aprovada: "sucesso",
+  "Não exige": "sucesso",
+  Negada: "perigo",
+  "Exige aprovação": "atencao",
+  Aguardando: "atencao",
+};
+
+function CorpoNaBancada({
+  hospede,
+  documento,
+  aoAbrir,
+  editavel,
+  editavelItens,
+  motivo,
+  campos,
+  aoCampos,
+  erros,
+  aoBuscarCliente,
+  aoBuscarProduto,
+  aoBuscarTransportadora,
+  item,
+  aoItem,
+  aoEnviarItem,
+  aoRemoverItem,
+  marcados,
+  aoMarcar,
+  aoConfirmar,
+  enviando,
+  produtoRef,
+  aviso,
+  secao,
+  aoSecao,
+  foco,
+  aoAnexo,
+  aoAbrirArquivo,
+  aoParcela,
+  previa,
+  itemFocado,
+  aoFocarItem,
+  proximo,
+  confirma,
+  confirmados,
+}: {
+  hospede: Hospede;
+  documento: Documento;
+  aoAbrir: (tipo: Tipo, id: string) => void;
+  editavel: boolean;
+  editavelItens: boolean;
+  motivo: string;
+  campos: Campos;
+  aoCampos: (campos: Campos) => void;
+  erros: Record<string, string>;
+  aoBuscarCliente: (texto: string) => Promise<{ valor: string; rotulo: string }[]>;
+  aoBuscarProduto: (texto: string) => Promise<{ valor: string; rotulo: string }[]>;
+  aoBuscarTransportadora: (texto: string) => Promise<{ valor: string; rotulo: string }[]>;
+  item: ItemRascunho;
+  aoItem: (item: ItemRascunho) => void;
+  aoEnviarItem: () => void;
+  aoRemoverItem: (id: string) => void;
+  marcados: ReadonlySet<string>;
+  aoMarcar: (chaves: string[], marcar: boolean) => void;
+  aoConfirmar: (valor: "S" | "N") => void;
+  enviando: boolean;
+  produtoRef: React.RefObject<HTMLDivElement | null>;
+  aviso: { tom: "erro" | "info"; texto: string };
+  secao: string;
+  aoSecao: (id: string) => void;
+  foco: { id: string; vez: number } | null;
+  aoAnexo: (descricao: string, nome: string) => void;
+  aoAbrirArquivo: (id: string, tipo: string) => void;
+  aoParcela?: (numero: string, campos: Record<string, string>) => void;
+  previa?: PreviaDaCondicao;
+  itemFocado: string;
+  aoFocarItem: (id: string) => void;
+  proximo?: ProximoPasso | undefined;
+  confirma: boolean;
+  confirmados: ReadonlySet<string>;
+}) {
+  const noDoInspetor = useRegiao(hospede, "inspetor", true);
+  const noDoPainel = useRegiao(hospede, "painel", true);
+  // O modelo mostra o documento com inspetor e painel abertos.
+  React.useEffect(() => {
+    hospede.mostrarRegiao?.("inspetor");
+    hospede.mostrarRegiao?.("painel");
+  }, [hospede]);
+  // O erro de um campo do painel (o frete) abre a aba dele e põe o foco no campo.
+  React.useEffect(() => {
+    if (!foco) return;
+    hospede.mostrarRegiao?.("painel");
+    const campo = noDoPainel?.querySelector("[data-fx-campo='" + CSS.escape(foco.id) + "']");
+    campo?.querySelector<HTMLElement>(FOCAVEL)?.focus();
+  }, [foco, hospede, noDoPainel]);
+  const focado = documento.itens.find((linha) => linha.id === itemFocado);
+  const colunas = colunasDoItem(documento).map((coluna) => (coluna.id === "total" ? { ...coluna, total: documento.totais.produtos } : coluna));
+  return (
+    <div data-fx-documento={documento.tipo + "-" + (documento.id || "novo")} data-fx-modelo="f" className="tw:flex tw:min-h-0 tw:min-w-0 tw:flex-1 tw:flex-col">
+      {aviso.texto !== "" && (
+        <div className="tw:shrink-0 tw:px-3 tw:pt-2">
+          <Aviso tom={aviso.tom}>
+            <span className="tw:whitespace-pre-line">{aviso.texto}</span>
+          </Aviso>
+        </div>
+      )}
+      <CabecalhoNaBancada documento={documento} editavel={editavel} campos={campos} aoMudar={aoCampos} aoBuscarCliente={aoBuscarCliente} />
+      <div
+        className="tw:flex tw:min-h-0 tw:flex-1 tw:flex-col"
+        onKeyDown={(evento) => {
+          if (!editavelItens) return;
+          if (evento.key === "Insert") {
+            evento.preventDefault();
+            produtoRef.current?.querySelector("input")?.focus();
+          }
+          if (evento.key === "Delete" && evento.target instanceof HTMLElement && evento.target.closest("table")) {
+            const id = chaveDaLinha(evento.target);
+            if (id !== "") {
+              evento.preventDefault();
+              aoRemoverItem(id);
+            }
+          }
+        }}
+      >
+        <div className="tw:flex tw:min-h-0 tw:flex-1 tw:flex-col">
+          <Grade
+            rotulo="Itens"
+            colunas={colunas}
+            linhas={documento.itens.map((linha) => ({ chave: linha.id, celulas: celulasDoItem(documento, linha) }))}
+            total={documento.itens.length}
+            focada={itemFocado}
+            aoFocarLinha={(linha) => aoFocarItem(linha.chave)}
+            aoAbrir={
+              editavelItens
+                ? (linha) => {
+                    const achado = documento.itens.find((atual) => atual.id === linha.chave);
+                    if (!achado) return;
+                    aoItem({ id: achado.id, produto: "", texto: achado.produto, quantidade: achado.quantidade, desconto: achado.desconto, preco: achado.precoVenda });
+                    produtoRef.current?.querySelector("input")?.focus();
+                  }
+                : undefined
+            }
+            marcadas={confirma ? marcados : undefined}
+            aoMarcar={confirma ? aoMarcar : undefined}
+            destacadas={confirmados}
+            vazio={<Vazio titulo="Nenhum item" />}
+          />
+        </div>
+        {documento.somenteLeitura !== true && (
+          <EntradaNaLinha editavel={editavelItens} motivo={motivo} item={item} aoMudar={aoItem} aoEnviar={aoEnviarItem} produtoRef={produtoRef} aoBuscarProduto={aoBuscarProduto} />
+        )}
+        <div className="tw:flex tw:shrink-0 tw:items-center tw:gap-3 tw:border-0 tw:border-t tw:border-solid tw:border-line tw:bg-header tw:px-3 tw:py-1 tw:text-muted">
+          {documento.somenteLeitura !== true && (
+            <span>
+              <kbd data-fx-tecla="">Ins</kbd> inclui · <kbd data-fx-tecla="">Enter</kbd> altera · <kbd data-fx-tecla="">Del</kbd> remove
+            </span>
+          )}
+          {confirma && (
+            <>
+              <span className="tw:text-success">{confirmados.size + " de " + documento.itens.length + " confirmados"}</span>
+              <Botao variante="comando" icone="cancelar" disabled={marcados.size === 0 || enviando} motivo={marcados.size === 0 ? "Marque os itens na grade." : undefined} onClick={() => aoConfirmar("N")}>
+                Tirar confirmação
+              </Botao>
+              <Botao variante="comando" icone="confirmar" disabled={marcados.size === 0 || enviando} motivo={marcados.size === 0 ? "Marque os itens na grade." : undefined} onClick={() => aoConfirmar("S")}>
+                {marcados.size === 0 ? "Confirmar itens" : "Confirmar " + itens(marcados.size)}
+              </Botao>
+            </>
+          )}
+          <span className="tw:ml-auto tw:tabular-nums">{itens(documento.itens.length)}</span>
+        </div>
+      </div>
+      {noDoInspetor ? createPortal(<InspetorDoDocumento documento={documento} focado={focado} aoAbrir={aoAbrir} proximo={proximo} />, noDoInspetor) : null}
+      {noDoPainel
+        ? createPortal(
+            <PainelDoDocumento
+              documento={documento}
+              editavel={editavel}
+              campos={campos}
+              aoCampos={aoCampos}
+              erros={erros}
+              aoBuscarTransportadora={aoBuscarTransportadora}
+              aoParcela={aoParcela}
+              previa={previa}
+              secao={secao}
+              aoSecao={aoSecao}
+              aoAnexo={aoAnexo}
+              aoAbrirArquivo={aoAbrirArquivo}
+            />,
+            noDoPainel,
+          )
+        : null}
+    </div>
+  );
+}
+
+// Um campo do cabeçalho em leitura, com o rótulo ao lado.
+function LeituraAoLado({ rotulo, valor, vencida }: { rotulo: string; valor: string; vencida?: boolean }) {
+  return (
+    <Campo nome={rotulo} rotulo={rotulo} aoLado>
+      <Entrada readOnly value={valor} className={vencida ? CLASSE_VENCIDA : undefined} title={vencida ? rotulo + " vencida." : undefined} />
+    </Campo>
+  );
+}
+
+// O cabeçalho em três colunas do mockup: quem compra, como paga, quem vende e quando entrega.
+function CabecalhoNaBancada({
+  documento,
+  editavel,
+  campos,
+  aoMudar,
+  aoBuscarCliente,
+}: {
+  documento: Documento;
+  editavel: boolean;
+  campos: Campos;
+  aoMudar: (campos: Campos) => void;
+  aoBuscarCliente: (texto: string) => Promise<{ valor: string; rotulo: string }[]>;
+}) {
+  const clienteEditavel = editavel && documento.tipo === "orcamento";
+  const vencida = emAberto(documento) && dataVencida(campos.validade);
+  return (
+    <div className="tw:grid tw:shrink-0 tw:grid-cols-3 tw:gap-x-6 tw:border-0 tw:border-b tw:border-solid tw:border-line tw:px-3 tw:py-2">
+      <div className="tw:flex tw:min-w-0 tw:flex-col tw:gap-1">
+        {clienteEditavel ? (
+          <Campo nome="Cliente" rotulo="Cliente" aoLado>
+            <Procura
+              key={documento.id + ":" + campos.clienteId}
+              aoBuscar={aoBuscarCliente}
+              opcoes={campos.clienteId === "" ? [] : [{ valor: campos.clienteId, rotulo: campos.cliente }]}
+              defaultValue={campos.clienteId}
+              placeholder="Nome do cliente"
+              semResultado="Nada casou."
+              aoMudar={(valor, rotulo) => aoMudar({ ...campos, clienteId: valor, cliente: rotulo ?? "" })}
+            />
+          </Campo>
+        ) : (
+          <LeituraAoLado rotulo="Cliente" valor={documento.cliente} />
+        )}
+        <LeituraAoLado rotulo="CNPJ/CPF" valor={documento.documentoCliente} />
+        {editavel ? (
+          <Campo nome="Ordem de compra" rotulo="OC do cliente" aoLado>
+            <Entrada value={campos.ordemCompra} onChange={(evento) => aoMudar({ ...campos, ordemCompra: evento.target.value })} />
+          </Campo>
+        ) : (
+          <LeituraAoLado rotulo="OC do cliente" valor={documento.ordemCompra} />
+        )}
+      </div>
+      <div className="tw:flex tw:min-w-0 tw:flex-col tw:gap-1">
+        {documento.condicoes.length === 0 ? (
+          <LeituraAoLado rotulo="Condição" valor={campos.condicao || "Sem condição para o valor"} />
+        ) : (
+          <Campo nome="Condição de pagamento" rotulo="Condição" aoLado desabilitado={!editavel}>
+            <Escolha
+              key={campos.condicaoInicial}
+              disabled={!editavel}
+              opcoes={documento.condicoes.map((condicao) => ({ valor: condicao, rotulo: condicao }))}
+              defaultValue={campos.condicao}
+              placeholder="Escolha a condição"
+              aoMudar={(valor) => aoMudar({ ...campos, condicao: valor })}
+            />
+          </Campo>
+        )}
+        <LeituraAoLado rotulo="Lista de preço" valor={documento.listaPreco} />
+        {editavel ? (
+          <Campo nome="Destino" rotulo="Destino" aoLado>
+            <Escolha
+              key={documento.tipo + documento.id + ":" + (documento.destino ?? "")}
+              opcoes={documento.destinos ?? []}
+              defaultValue={campos.destino}
+              placeholder="Padrão do cliente"
+              aoMudar={(valor) => aoMudar({ ...campos, destino: valor })}
+            />
+          </Campo>
+        ) : (
+          <LeituraAoLado rotulo="Destino" valor={(documento.destinos ?? []).find((opcao) => opcao.valor === documento.destino)?.rotulo ?? "Padrão do cliente"} />
+        )}
+      </div>
+      <div className="tw:flex tw:min-w-0 tw:flex-col tw:gap-1">
+        <LeituraAoLado rotulo="Vendedor" valor={documento.vendedor} />
+        {editavel ? (
+          <Campo nome="Validade" rotulo="Validade" aoLado>
+            <Entrada
+              value={campos.validade}
+              className={vencida ? CLASSE_VENCIDA : undefined}
+              title={vencida ? "Validade vencida." : undefined}
+              onChange={(evento) => aoMudar({ ...campos, validade: evento.target.value })}
+            />
+          </Campo>
+        ) : (
+          <LeituraAoLado rotulo="Validade" valor={documento.validade} vencida={vencida} />
+        )}
+        {editavel ? (
+          <Campo nome="Prazo de entrega" rotulo="Entrega" aoLado>
+            {/* No pedido a coluna é data (T005_Prazo_Entrega); no orçamento, texto livre. */}
+            <Entrada value={campos.prazoEntrega} mascara={documento.tipo === "pedido" ? "data" : undefined} onChange={(evento) => aoMudar({ ...campos, prazoEntrega: evento.target.value })} />
+          </Campo>
+        ) : (
+          <LeituraAoLado rotulo="Entrega" valor={documento.prazoEntrega} />
+        )}
+      </div>
+    </div>
+  );
+}
+
+// A linha de incluir item, embaixo da grade: os campos sem rótulo à vista, na largura das colunas.
+function EntradaNaLinha({
+  editavel,
+  motivo,
+  item,
+  aoMudar,
+  aoEnviar,
+  produtoRef,
+  aoBuscarProduto,
+}: {
+  editavel: boolean;
+  motivo: string;
+  item: ItemRascunho;
+  aoMudar: (item: ItemRascunho) => void;
+  aoEnviar: () => void;
+  produtoRef: React.RefObject<HTMLDivElement | null>;
+  aoBuscarProduto: (texto: string) => Promise<{ valor: string; rotulo: string }[]>;
+}) {
+  const semRotulo = "tw:[&_label]:sr-only";
+  return (
+    <form
+      data-fx-entrada-de-item=""
+      aria-label={item.id ? "Alterar item" : "Incluir item"}
+      className="tw:grid tw:shrink-0 tw:grid-cols-[minmax(0,1fr)_96px_80px_112px_112px_auto] tw:items-center tw:gap-1.5 tw:border-0 tw:border-t tw:border-solid tw:border-line tw:bg-paper tw:px-2 tw:py-1"
+      onSubmit={(evento) => {
+        evento.preventDefault();
+        if (editavel) aoEnviar();
+      }}
+    >
+      <div ref={produtoRef}>
+        <Campo nome="Produto" rotulo="Produto" desabilitado={!editavel} className={semRotulo}>
+          {editavel ? (
+            <Procura
+              key={item.id + ":" + (item.produto || item.texto)}
+              aoBuscar={aoBuscarProduto}
+              opcoes={item.texto === "" ? [] : [{ valor: item.produto || "atual", rotulo: item.texto }]}
+              defaultValue={item.produto || (item.texto === "" ? "" : "atual")}
+              placeholder="Ins inclui · produto por código ou descrição"
+              semResultado="Nada casou."
+              aoMudar={(valor, rotulo) => {
+                if (valor === "" || valor === "atual") {
+                  aoMudar({ ...item, produto: "", texto: valor === "atual" ? item.texto : "" });
+                  return;
+                }
+                aoMudar({ ...item, produto: valor, texto: rotulo ?? "" });
+              }}
+            />
+          ) : (
+            <Entrada disabled placeholder="Produto" />
+          )}
+        </Campo>
+      </div>
+      <Campo nome="Quantidade" rotulo="Quantidade" desabilitado={!editavel} className={semRotulo}>
+        <Entrada disabled={!editavel} placeholder="Qtde" value={item.quantidade} onChange={(evento) => aoMudar({ ...item, quantidade: evento.target.value })} />
+      </Campo>
+      <Campo nome="Desc" rotulo="Desc. %" desabilitado={!editavel} className={semRotulo}>
+        <Entrada disabled={!editavel} placeholder="Desc. %" value={item.desconto} onChange={(evento) => aoMudar({ ...item, desconto: evento.target.value })} />
+      </Campo>
+      <Campo nome="Preço venda" rotulo="Preço venda" desabilitado={!editavel} className={semRotulo}>
+        <Entrada disabled={!editavel} placeholder="Preço" value={item.preco} onChange={(evento) => aoMudar({ ...item, preco: evento.target.value })} />
+      </Campo>
+      <Campo nome="Total do item" rotulo="Total" desabilitado className={semRotulo}>
+        <Entrada readOnly value={totalDoItem(item.quantidade, item.preco)} />
+      </Campo>
+      <Botao type="submit" variante="comando" icone={item.id ? "editar" : "incluir"} disabled={!editavel} motivo={editavel ? undefined : motivo}>
+        {item.id ? "Alterar" : "Incluir"}
+      </Botao>
+    </form>
+  );
+}
+
+function InspetorDoDocumento({
+  documento,
+  focado,
+  aoAbrir,
+  proximo,
+}: {
+  documento: Documento;
+  focado: Documento["itens"][number] | undefined;
+  aoAbrir: (tipo: Tipo, id: string) => void;
+  proximo?: ProximoPasso | undefined;
+}) {
+  const t = documento.totais;
+  const desconto = t.descontoPercentual ? t.desconto + " (" + t.descontoPercentual + "%)" : t.desconto;
+  const tomDaAprovacao = TOM_DA_APROVACAO[documento.aprovacao];
+  return (
+    <div data-fx-inspetor-de={documento.tipo + "-" + documento.id} className="tw:flex tw:min-h-0 tw:flex-1 tw:flex-col tw:overflow-auto">
+      <div className="tw:shrink-0 tw:border-0 tw:border-b tw:border-solid tw:border-divisa tw:px-2.5 tw:py-2">
+        <p className="tw:m-0 tw:text-cromado-rotulo tw:font-semibold tw:uppercase tw:tracking-wide tw:text-muted">{(documento.tipo === "pedido" ? "Pedido" : "Orçamento") + " · " + (documento.id || "novo")}</p>
+        <p className="tw:m-0 tw:truncate tw:font-semibold" title={documento.cliente}>
+          {documento.cliente || "—"}
+        </p>
+      </div>
+      <SecaoDoInspetor
+        secao={{
+          titulo: "Totais",
+          linhas: [
+            { rotulo: "Tabela", valor: t.tabela || "—" },
+            { rotulo: "Desconto", valor: desconto || "—" },
+            { rotulo: "Produtos", valor: t.produtos || "—" },
+            { rotulo: "Frete", valor: t.frete || "—" },
+            { rotulo: "Total", valor: t.total || "—", destaque: true },
+          ],
+        }}
+      />
+      {focado ? (
+        <SecaoDoInspetor
+          secao={{
+            titulo: "Item " + focado.item,
+            linhas: [
+              { rotulo: "Código", valor: focado.codigo },
+              { rotulo: "Produto", valor: focado.produto },
+              ...(focado.cfop ? [{ rotulo: "CFOP", valor: focado.cfop }] : []),
+              ...(focado.marca ? [{ rotulo: "Marca", valor: focado.marca }] : []),
+              { rotulo: "Quantidade", valor: focado.quantidade + (focado.unidade ? " " + focado.unidade : "") },
+              { rotulo: "Preço tabela", valor: focado.precoTabela },
+              { rotulo: "Desconto", valor: focado.desconto ? focado.desconto + "%" : "—" },
+              { rotulo: "Preço venda", valor: focado.precoVenda },
+              { rotulo: "Estoque livre", valor: focado.estoque || "—", ...(Number(focado.estoque.replace(/\./g, "").replace(",", ".")) <= 0 ? { tom: "perigo" as const } : {}) },
+              ...(focado.oc && focado.oc !== "0" ? [{ rotulo: "Em compra", valor: focado.oc }] : []),
+              { rotulo: "Total", valor: focado.total, destaque: true },
+            ],
+          }}
+        />
+      ) : (
+        <section className="tw:border-0 tw:border-b tw:border-solid tw:border-divisa tw:px-2.5 tw:py-2">
+          <h3 className="tw:m-0 tw:mb-1 tw:text-cromado-rotulo tw:font-semibold tw:uppercase tw:tracking-wide tw:text-muted">Item</h3>
+          <p className="tw:m-0 tw:text-muted">{documento.itens.length ? "Escolha um item na grade." : "Nenhum item ainda."}</p>
+        </section>
+      )}
+      <section data-fx-inspetor-secao="Alçada" className="tw:border-0 tw:border-b tw:border-solid tw:border-divisa tw:px-2.5 tw:py-2">
+        <h3 className="tw:m-0 tw:mb-1 tw:text-cromado-rotulo tw:font-semibold tw:uppercase tw:tracking-wide tw:text-muted">Alçada</h3>
+        <dl className="tw:m-0 tw:grid tw:grid-cols-[auto_minmax(0,1fr)] tw:gap-x-3 tw:gap-y-0.5">
+          <dt className="tw:text-muted">Aprovação</dt>
+          <dd className={cx("tw:m-0 tw:text-right", tomDaAprovacao === "sucesso" ? "tw:text-success" : tomDaAprovacao === "perigo" ? "tw:text-danger" : tomDaAprovacao === "atencao" ? "tw:text-atencao" : "tw:text-ink")}>
+            {documento.aprovacao || "—"}
+          </dd>
+        </dl>
+        {documento.alcada !== "" && <p className={cx("tw:m-0 tw:mt-1 tw:whitespace-pre-line", documento.aprovacao === "" ? "tw:text-danger" : corDaAprovacao(documento.aprovacao))}>{documento.alcada}</p>}
+      </section>
+      <section data-fx-inspetor-secao="Fluxo" className="tw:px-2.5 tw:py-2">
+        <h3 className="tw:m-0 tw:mb-1 tw:text-cromado-rotulo tw:font-semibold tw:uppercase tw:tracking-wide tw:text-muted">Fluxo</h3>
+        <ol className="tw:m-0 tw:flex tw:list-none tw:flex-col tw:gap-1 tw:p-0">
+          <li className="tw:flex tw:items-center tw:justify-between tw:gap-2">
+            <span className="tw:text-muted">{documento.tipo === "pedido" ? "Pedido" : "Orçamento"}</span>
+            <span className={corDoStatus(documento) + " tw:font-medium"}>{documento.status || "—"}</span>
+          </li>
+          {documento.vinculos.map((vinculo) => (
+            <li key={vinculo.tipo + vinculo.id} className="tw:flex tw:items-center tw:justify-between tw:gap-2">
+              <span className="tw:text-muted">{vinculo.tipo === "pedido" ? "Pedido" : "Orçamento"}</span>
+              <Botao variante="discreto" className="tw:h-6 tw:px-1" onClick={() => aoAbrir(vinculo.tipo, vinculo.id)}>
+                {vinculo.rotulo}
+              </Botao>
+            </li>
+          ))}
+          {documento.vinculos.length === 0 && (
+            <li className="tw:text-muted">{documento.tipo === "orcamento" ? "Nenhum pedido gerado." : "Sem orçamento de origem."}</li>
+          )}
+        </ol>
+        {proximo && (
+          <Botao variante="primario" className="tw:mt-2 tw:w-full" disabled={!proximo.permitido} motivo={proximo.permitido ? undefined : proximo.motivo} onClick={proximo.fazer}>
+            {proximo.rotulo} <kbd data-fx-tecla="">F9</kbd>
+          </Botao>
+        )}
+      </section>
+    </div>
+  );
+}
+
+function PainelDoDocumento({
+  documento,
+  editavel,
+  campos,
+  aoCampos,
+  erros,
+  aoBuscarTransportadora,
+  aoParcela,
+  previa,
+  secao,
+  aoSecao,
+  aoAnexo,
+  aoAbrirArquivo,
+}: {
+  documento: Documento;
+  editavel: boolean;
+  campos: Campos;
+  aoCampos: (campos: Campos) => void;
+  erros: Record<string, string>;
+  aoBuscarTransportadora: (texto: string) => Promise<{ valor: string; rotulo: string }[]>;
+  aoParcela?: (numero: string, campos: Record<string, string>) => void;
+  previa?: PreviaDaCondicao;
+  secao: string;
+  aoSecao: (id: string) => void;
+  aoAnexo: (descricao: string, nome: string) => void;
+  aoAbrirArquivo: (id: string, tipo: string) => void;
+}) {
+  const [novoAnexo, setNovoAnexo] = React.useState({ descricao: "", nome: "" });
+  const arquivos = documento.arquivos ?? [];
+  const portadores = comAtual(documento.portadores ?? [], campos.portadorId, documento.portador ?? "");
+  const folga = "tw:px-3 tw:py-2";
+  const abas = [
+    {
+      id: "parcelas",
+      rotulo: "Parcelas (" + documento.parcelas.length + ")",
+      conteudo: (
+        <div className={"tw:flex tw:min-h-0 tw:flex-col tw:gap-2 " + folga}>
+          <div className="tw:grid tw:max-w-xl tw:grid-cols-1 tw:gap-1">
+            <Campo
+              nome="Portador"
+              rotulo="Portador"
+              aoLado
+              desabilitado={!editavel || documento.portadorSomenteLeitura === true}
+              descricao={documento.portadorSomenteLeitura ? "O portador do cliente não se troca nesta alçada." : undefined}
+            >
+              <Escolha
+                key={documento.id + ":" + (documento.portadorId ?? "")}
+                disabled={!editavel || documento.portadorSomenteLeitura === true}
+                opcoes={portadores}
+                defaultValue={campos.portadorId}
+                placeholder="Selecione"
+                aoMudar={(valor) => aoCampos({ ...campos, portadorId: valor })}
+              />
+            </Campo>
+          </div>
+          <GradeDeParcelas documento={documento} aoParcela={aoParcela} previa={previa} />
+        </div>
+      ),
+    },
+    {
+      id: "frete",
+      rotulo: "Frete e volumes" + (contagemDe("frete", erros) ? " (" + contagemDe("frete", erros) + " erro)" : ""),
+      conteudo: (
+        <div className={folga}>
+          <SecaoDeFrete documento={documento} editavel={editavel} campos={campos} aoCampos={aoCampos} erros={erros} aoBuscarTransportadora={aoBuscarTransportadora} />
+        </div>
+      ),
+    },
+    {
+      id: "observacao",
+      rotulo: "Observação",
+      conteudo: (
+        <div className={folga}>
+          <Campo nome="Observação" rotulo="Observação" desabilitado={!editavel}>
+            <AreaDeTexto disabled={!editavel} value={campos.observacao} onChange={(evento) => aoCampos({ ...campos, observacao: evento.target.value })} />
+          </Campo>
+        </div>
+      ),
+    },
+    {
+      id: "historico",
+      rotulo: "Histórico (" + documento.historico.length + ")",
+      conteudo: <div className={folga}>{documento.historico.length === 0 ? <p className="tw:m-0 tw:text-muted">Nada registrado ainda.</p> : <LinhaDoTempo eventos={documento.historico} />}</div>,
+    },
+    {
+      id: "anexos",
+      rotulo: "Anexos (" + documento.anexos + ")",
+      conteudo: (
+        <div className={"tw:flex tw:flex-col tw:gap-2 " + folga}>
+          {documento.arquivos === undefined ? (
+            <p className="tw:m-0 tw:text-muted">{AINDA_NAO_GRAVA}</p>
+          ) : arquivos.length === 0 ? (
+            <p className="tw:m-0 tw:text-muted">Nenhum anexo.</p>
+          ) : (
+            <ul className="tw:m-0 tw:flex tw:list-none tw:flex-col tw:gap-1 tw:p-0">
+              {arquivos.map((arquivo) => (
+                <li key={arquivo.id + arquivo.nome}>
+                  <Botao variante="discreto" className="tw:h-6 tw:px-1" onClick={() => aoAbrirArquivo(arquivo.id, arquivo.somenteLeitura ? "cliente" : documento.tipo)}>
+                    {(arquivo.descricao || arquivo.nome) + (arquivo.somenteLeitura ? " (cliente)" : "")}
+                  </Botao>
+                  <span className="tw:text-muted">
+                    {" "}
+                    · {arquivo.quem} · {arquivo.quando}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+          {editavel && documento.arquivos !== undefined && (
+            <form
+              className="tw:flex tw:items-end tw:gap-2"
+              onSubmit={(evento) => {
+                evento.preventDefault();
+                aoAnexo(novoAnexo.descricao, novoAnexo.nome);
+                setNovoAnexo({ descricao: "", nome: "" });
+              }}
+            >
+              <Campo nome="Descrição do anexo" rotulo="Descrição">
+                <Entrada value={novoAnexo.descricao} onChange={(evento) => setNovoAnexo({ ...novoAnexo, descricao: evento.target.value })} />
+              </Campo>
+              <Campo nome="Arquivo" rotulo="Arquivo">
+                <Entrada value={novoAnexo.nome} onChange={(evento) => setNovoAnexo({ ...novoAnexo, nome: evento.target.value })} />
+              </Campo>
+              <Botao type="submit" variante="comando" icone="incluir">
+                Incluir anexo
+              </Botao>
+            </form>
+          )}
+        </div>
+      ),
+    },
+  ];
+  // A seção Itens não existe no painel: aberta nela, o painel mostra as parcelas.
+  const valor = abas.some((aba) => aba.id === secao) ? secao : "parcelas";
+  return (
+    <div data-fx-painel-de={documento.tipo + "-" + documento.id} className="tw:flex tw:min-h-0 tw:flex-1 tw:flex-col">
+      <Abas plana maiusculas manterMontadas rotulo="Partes do documento" valor={valor} aoMudar={aoSecao} abas={abas} />
+    </div>
+  );
+}
+
 export default function JanelaDoCrm({
   fonte,
   chave,
   aba,
   aoFechar,
 }: PropsDaJanelaLivre) {
+  const naAba = useJanelaNaAba();
   // A pilha de documentos: a linha da lista abre o primeiro, e cada vínculo empilha outro.
   const [pilha, setPilha] = React.useState<Aberto[]>([
     { tipo: aba === "pedidos" ? "pedido" : "orcamento", id: chave },
@@ -2336,6 +3126,8 @@ export default function JanelaDoCrm({
               : () => setPilha((atual) => atual.slice(0, indice))
           }
           aoAbrir={abrir}
+          // Só o documento de cima desenha no inspetor e no painel da aba.
+          bancada={naAba && indice === pilha.length - 1 ? naAba.hospede : undefined}
           aoTrocar={(id) =>
             setPilha((atual) =>
               atual.map((item, i) => (i === indice ? { ...item, id } : item)),

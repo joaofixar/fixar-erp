@@ -274,6 +274,17 @@ export function clientes(): Fonte {
         comandos: [{ nome: "inativar", rotulo: "Inativar", permitido: { permitido: true }, perigo: true, onde: "selecao" }],
       };
     },
+    // A bancada (ADR 0049): o cabeçalho do registro e as listas filhas com a quantidade.
+    async inspetor(chave: string) {
+      const achado = todos.find((item) => String(item.id) === chave);
+      if (!achado) throw new Error("Registro inexistente.");
+      const ficha = formulario(achado);
+      return {
+        chave,
+        cabecalho: ficha.cabecalho,
+        filhas: (ficha.filhas ?? []).map((item) => ({ ...item, total: filha(item.rota).contatos.length })),
+      };
+    },
     async formulario(chave: string) {
       await espera(100);
       const cliente = todos.find((item) => String(item.id) === chave);

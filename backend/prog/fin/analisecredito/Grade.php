@@ -43,12 +43,12 @@ final class Grade implements Parte
             ->coluna('D024_Flag_Classe', 'Classe', array('estreita' => true))
             ->coluna(Analise::doc('T005') . ' as Doc', 'Doc', array('estreita' => true))
             ->coluna('T005_Valor_Total', 'Valor', array('tipo' => 'numero', 'colunaCasasDecimais' => 2, 'estreita' => true))
-            ->coluna(self::OUTROS . ' as Outros', 'Outros pedidos', array('tipo' => 'numero', 'colunaCasasDecimais' => 2, 'estreita' => true))
-            ->coluna(self::VENCIDO . ' as Vencido', 'Vencido', array('tipo' => 'numero', 'colunaCasasDecimais' => 2, 'estreita' => true))
-            ->coluna(self::VENCER . ' as Vencer', 'A vencer', array('tipo' => 'numero', 'colunaCasasDecimais' => 2, 'estreita' => true))
-            ->coluna('IFNULL(D024_Valor_Limite, 0) as Limite', 'Limite', array('tipo' => 'numero', 'colunaCasasDecimais' => 2, 'estreita' => true))
+            ->coluna(self::OUTROS . ' as Outros', 'Outros pedidos', array('tipo' => 'numero', 'colunaCasasDecimais' => 2, 'colunaTotal' => false, 'estreita' => true))
+            ->coluna(self::VENCIDO . ' as Vencido', 'Vencido', array('tipo' => 'numero', 'colunaCasasDecimais' => 2, 'colunaTotal' => false, 'estreita' => true))
+            ->coluna(self::VENCER . ' as Vencer', 'A vencer', array('tipo' => 'numero', 'colunaCasasDecimais' => 2, 'colunaTotal' => false, 'estreita' => true))
+            ->coluna('IFNULL(D024_Valor_Limite, 0) as Limite', 'Limite', array('tipo' => 'numero', 'colunaCasasDecimais' => 2, 'colunaTotal' => false, 'estreita' => true))
             // grid_func-callback.php calculaSaldoLimite: limite − (vencido + a vencer + outros + este pedido).
-            ->coluna('IFNULL(D024_Valor_Limite, 0) - (' . self::VENCIDO . ' + ' . self::VENCER . ' + ' . self::OUTROS . ' + T005_Valor_Total) as Saldo', 'Saldo do limite', array('tipo' => 'numero', 'colunaCasasDecimais' => 2, 'estreita' => true))
+            ->coluna('IFNULL(D024_Valor_Limite, 0) - (' . self::VENCIDO . ' + ' . self::VENCER . ' + ' . self::OUTROS . ' + T005_Valor_Total) as Saldo', 'Saldo do limite', array('tipo' => 'numero', 'colunaCasasDecimais' => 2, 'colunaTotal' => false, 'estreita' => true))
             // FIN007::formaPagamento: vencimento (ou prazo), valor e portador de cada parcela.
             // Cada pedaço convertido: a D027 é latin1 e o FORMAT/DATE_FORMAT vêm na collation da
             // conexão, e o CONCAT recusa a mistura (Illegal mix of collations) na produção.

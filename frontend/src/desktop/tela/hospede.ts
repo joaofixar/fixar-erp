@@ -9,6 +9,11 @@ export type Hospede = {
    * rota: a tela do registro, quando ele não é da aba que o menu abriu (a faixa montou outra).
    */
   abrirFicha(chave: string, titulo: string, rota?: string): void;
+  /**
+   * Abre o documento da janela livre (o orçamento do C.R.M., o título) numa aba própria da
+   * bancada, no centro (ADR 0051). aba: a aba da lista de onde ele veio (pedidos).
+   */
+  abrirDocumento?(chave: string, titulo: string, aba: string): void;
   /** A ficha passou a ser deste registro, com este nome: a aba dela acompanha. */
   identificar(chave: string, titulo: string): void;
   /** Fecha a aba da tela e volta para quem a abriu. */
@@ -32,8 +37,19 @@ export type Hospede = {
    * A região só aparece para a aba da tela, e só depois deste pedido. Sem bancada, null.
    */
   regiao?(qual: "inspetor" | "painel"): HTMLElement | null;
+  /** Abre a região que a pessoa tinha fechado (a edição no inspetor, ADR 0050). */
+  mostrarRegiao?(qual: "inspetor" | "painel"): void;
   /** O texto da tela na barra de status, como a soma da seleção. Vazio tira. */
   status?(texto: string): void;
+  /**
+   * O Ir para (ADR 0048) pediu um registro desta tela. O hóspede guarda o pedido até a lista
+   * principal o pegar (pegarRegistroPedido), quando ela já tem as linhas: a lista que remonta
+   * enquanto carrega (a faixa de abas chegando) não perde o pedido. O ouvinte só avisa que há
+   * pedido. Devolve o desligar.
+   */
+  aoPedirRegistro?(ouvinte: () => void): () => void;
+  /** O registro pedido e a aba da lista em que ele está; pegar tira o pedido. Sem pedido, null. */
+  pegarRegistroPedido?(): { chave: string; aba: string } | null;
 };
 
 // O que o shell oferece ao pacote das telas. O nó é o [data-fx-tela] em que a tela está.
@@ -41,9 +57,11 @@ export type Hospede = {
 export type DesktopDasTelas = {
   abrirFicha(no: HTMLElement, chave: string, titulo: string, rota?: string): void;
   identificar(no: HTMLElement, chave: string, titulo: string): void;
+  abrirDocumento?(no: HTMLElement, chave: string, titulo: string, aba: string): void;
   fechar(no: HTMLElement): void;
   avatarMudou?(no: HTMLElement): void;
   regiao?(no: HTMLElement, qual: "inspetor" | "painel"): HTMLElement | null;
+  mostrarRegiao?(no: HTMLElement, qual: "inspetor" | "painel"): void;
   status?(no: HTMLElement, texto: string): void;
 };
 
@@ -57,4 +75,6 @@ export type TelasDoDesktop = {
   seguraFechamento(no: HTMLElement): boolean;
   /** true: a tela tem alteração não gravada. Só responde; não pergunta nada a ninguém. */
   alterada(no: HTMLElement): boolean;
+  /** Pede à tela montada no nó que abra o registro (o Ir para, ADR 0048). */
+  abrirRegistro?(no: HTMLElement, chave: string, aba: string): void;
 };

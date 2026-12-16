@@ -77,6 +77,13 @@ abstract class TelaDoPapel extends Base
         );
     }
 
+    /** O inspetor da bancada: o cabeçalho, CADASTRO, FINANCEIRO e os títulos e pedidos no painel. */
+    public function inspetor(Contexto $contexto, string $chave, string $aba): ?array
+    {
+        $proprio = Inspecao::daPessoa($contexto, $this->papel(), $chave);
+        return $proprio === null ? null : array('cabecalho' => $this->cabecalho($contexto, array(), $chave)) + $proprio;
+    }
+
     public function consulta(string $nome, Contexto $contexto, array $dados): ?array
     {
         if ($nome !== 'documento') {

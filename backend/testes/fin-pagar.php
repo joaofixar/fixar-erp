@@ -154,4 +154,16 @@ $passos = implode("\n", $banco->passos);
 exigir(($dividiu['ok'] ?? false) === true && substr_count($passos, 'INSERT INTO T015 (') === 2 && str_contains($passos, "'51B', '51', CURDATE(), '2027-01-25'"), 'divide em dois: ' . $passos);
 exigir(str_contains($passos, 'INSERT INTO T196') && str_contains($passos, "T015_Flag_Cancelada = 'S'") && end($banco->passos) === 'COMMIT', 'cancela o de origem e guarda o historico');
 
+// Modelo F (ADR 0053): indicadores e inspetor do título a pagar.
+$banco = (new BancoFalso())->quando('AS VencidosQ', array(array('VencidosQ' => '2', 'VencidosS' => '300', 'HojeQ' => '1', 'HojeS' => '50', 'SeteQ' => '0', 'SeteS' => '0', 'TrintaQ' => '0', 'TrintaS' => '0', 'MesQ' => '0', 'MesS' => '0')));
+[, $lista] = pedirJson('fin', 'pagar', '', 'pagina=1', permissoes: array(36), banco: $banco);
+$indicadores = $lista['indicadores'] ?? array();
+exigir(array_column($indicadores, 'rotulo') === array('Vencidos', 'Hoje', '7 dias', '30 dias', 'Pago no mês'), 'os indicadores do pagar: ' . json_encode($indicadores));
+exigir(($indicadores[1]['aba'] ?? '') === 'hoje' && ($indicadores[1]['tom'] ?? '') === 'atencao' && ($indicadores[4]['aba'] ?? '') === 'pagos', 'hoje e pago levam as filas');
+$banco = (new BancoFalso())
+    ->quando('LIMIT', array(array('T015_Id' => '9')))
+    ->quando('FROM T015 LEFT JOIN D024', array(array('T015_Id' => '9', 'Situacao' => 'A vencer', 'Saldo' => '50', 'T015_Valor_Duplicata' => '50', 'T015_Valor_Total' => '50', 'T015_Data_Emissao' => '2026-12-01', 'D024_Nome_Fantasia' => 'FORN')));
+[$status, $inspetor] = pedirJson('fin', 'pagar', 'inspetor/9', permissoes: array(36), banco: $banco);
+exigir($status === 200 && array_column($inspetor['secoes'] ?? array(), 'titulo') === array('Título', 'Saldo', 'Fornecedor'), 'o inspetor do pagar: ' . json_encode($inspetor));
+
 echo "ok\n";

@@ -10,6 +10,7 @@ import { Ficha } from "./desktop/tela/Ficha";
 import type { DesktopDasTelas, Hospede, TelasDoDesktop } from "./desktop/tela/hospede";
 import { fonteHttp } from "./desktop/tela/http";
 import { TelaLivre } from "./desktop/tela/TelaLivre";
+import { DocumentoNaAba } from "./desktop/tela/JanelaLivre";
 import { TelaDeLista } from "./desktop/tela/TelaDeLista";
 
 const guardado = new QueryClient({
@@ -20,7 +21,15 @@ const guardado = new QueryClient({
   },
 });
 
-type Montada = { raiz: Root; aoRetomar: Set<() => void>; aoPedirFechamento: Set<() => boolean>; alterada: boolean };
+type Montada = {
+  raiz: Root;
+  aoRetomar: Set<() => void>;
+  aoPedirFechamento: Set<() => boolean>;
+  aoPedirRegistro: Set<() => void>;
+  // O registro que o Ir para pediu e a lista ainda não pegou.
+  registroPedido: { chave: string; aba: string } | null;
+  alterada: boolean;
+};
 
 const montadas = new WeakMap<HTMLElement, Montada>();
 
@@ -36,25 +45,42 @@ const telas: TelasDoDesktop = {
     if (montadas.has(no)) return;
     const rota = no.getAttribute("data-fx-tela") ?? "";
     const ficha = no.getAttribute("data-fx-ficha");
-    const montada: Montada = { raiz: createRoot(no), aoRetomar: new Set(), aoPedirFechamento: new Set(), alterada: false };
+    const montada: Montada = {
+      raiz: createRoot(no),
+      aoRetomar: new Set(),
+      aoPedirFechamento: new Set(),
+      aoPedirRegistro: new Set(),
+      registroPedido: null,
+      alterada: false,
+    };
     montadas.set(no, montada);
     const fonte = fonteHttp(rota);
     const hospede: Hospede = {
       abrirFicha: (chave, titulo, rota) => desktop.abrirFicha(no, chave, titulo, rota),
       identificar: (chave, titulo) => desktop.identificar(no, chave, titulo),
+      abrirDocumento: desktop.abrirDocumento ? (chave, titulo, aba) => desktop.abrirDocumento?.(no, chave, titulo, aba) : undefined,
       fechar: () => desktop.fechar(no),
       avatarMudou: () => desktop.avatarMudou?.(no),
       regiao: (qual) => desktop.regiao?.(no, qual) ?? null,
+      mostrarRegiao: (qual) => desktop.mostrarRegiao?.(no, qual),
       status: (texto) => desktop.status?.(no, texto),
       aoRetomar: (ouvinte) => assinar(montada.aoRetomar, ouvinte),
       aoPedirFechamento: (ouvinte) => assinar(montada.aoPedirFechamento, ouvinte),
+      aoPedirRegistro: (ouvinte) => assinar(montada.aoPedirRegistro, ouvinte),
+      pegarRegistroPedido: () => {
+        const pedido = montada.registroPedido;
+        montada.registroPedido = null;
+        return pedido;
+      },
       marcarAlterada: (alterada) => {
         montada.alterada = alterada;
       },
     };
     montada.raiz.render(
       <QueryClientProvider client={guardado}>
-        {no.hasAttribute("data-fx-livre") ? (
+        {ficha !== null && no.hasAttribute("data-fx-em-aba") ? (
+          <DocumentoNaAba rota={rota} fonte={fonte} hospede={hospede} chave={ficha} aba={no.getAttribute("data-fx-em-aba") ?? ""} />
+        ) : no.hasAttribute("data-fx-livre") ? (
           <TelaLivre rota={rota} fonte={fonte} hospede={hospede} chave={ficha ?? undefined} />
         ) : ficha === null ? (
           <TelaDeLista
@@ -62,7 +88,8 @@ const telas: TelasDoDesktop = {
             hospede={hospede}
             outraTela={(outra) => ({
               fonte: fonteHttp(outra),
-              hospede: { ...hospede, abrirFicha: (chave, titulo) => desktop.abrirFicha(no, chave, titulo, outra) },
+              // A outra tela da faixa não abre documento em aba com a rota desta.
+              hospede: { ...hospede, abrirFicha: (chave, titulo) => desktop.abrirFicha(no, chave, titulo, outra), abrirDocumento: undefined },
             })}
           />
         ) : (
@@ -89,6 +116,13 @@ const telas: TelasDoDesktop = {
 
   alterada(no: HTMLElement) {
     return montadas.get(no)?.alterada ?? false;
+  },
+
+  abrirRegistro(no: HTMLElement, chave: string, aba: string) {
+    const montada = montadas.get(no);
+    if (!montada) return;
+    montada.registroPedido = { chave, aba };
+    for (const ouvinte of montada.aoPedirRegistro) ouvinte();
   },
 };
 

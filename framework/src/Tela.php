@@ -129,7 +129,8 @@ final class Tela
             }
             $soma = array_shift($somas);
             $casas = isset($coluna['colunaCasasDecimais']) ? max(0, (int) $coluna['colunaCasasDecimais']) : 2;
-            $saida[Sql::id($coluna)] = number_format((float) $soma, $casas, '.', '');
+            // Como a célula (Grade\Celula): 1.234,56.
+            $saida[Sql::id($coluna)] = number_format((float) $soma, $casas, ',', '.');
         }
         return $saida;
     }

@@ -46,7 +46,7 @@ export interface Conta {
 
 // --- Preferências deste navegador. Sem localStorage o shell segue com o padrão.
 
-function lerPreferencia(chave: string): string {
+export function lerPreferencia(chave: string): string {
   try {
     return window.localStorage.getItem(chave) || "";
   } catch {
@@ -54,7 +54,7 @@ function lerPreferencia(chave: string): string {
   }
 }
 
-function gravarPreferencia(chave: string, valor: string): void {
+export function gravarPreferencia(chave: string, valor: string): void {
   try {
     window.localStorage.setItem(chave, valor);
   } catch {
@@ -137,7 +137,7 @@ export const estado = {
   arrastando: null as string | null,
   /** A rota /fx/menu já respondeu, com ou sem entradas. */
   menuPronto: false,
-  paleta: { aberta: false, filtro: "" },
+  paleta: { aberta: false, filtro: "", aviso: "", indo: false },
   pergunta: null as Pergunta | null,
   /**
    * Quem está na sessão, além do que o legado escreve na página, e a janela do próprio
@@ -394,7 +394,7 @@ export function fecharPops(): void {
 }
 
 function soltarOutros(): void {
-  estado.paleta = { aberta: false, filtro: "" };
+  estado.paleta = { aberta: false, filtro: "", aviso: "", indo: false };
   if (estado.pop === "sino") ganchos.fecharSino();
 }
 
@@ -422,7 +422,7 @@ export function alternarSino(): void {
     return;
   }
   if (!ganchos.abrirSino()) return;
-  estado.paleta = { aberta: false, filtro: "" };
+  estado.paleta = { aberta: false, filtro: "", aviso: "", indo: false };
   estado.pop = "sino";
   mudou();
 }
@@ -431,13 +431,13 @@ export function alternarSino(): void {
 
 export function abrirPaleta(): void {
   if (estado.pop) fecharPops();
-  estado.paleta = { aberta: true, filtro: "" };
+  estado.paleta = { aberta: true, filtro: "", aviso: "", indo: false };
   mudou();
 }
 
 export function fecharPaleta(): void {
   if (!estado.paleta.aberta) return;
-  estado.paleta = { aberta: false, filtro: "" };
+  estado.paleta = { aberta: false, filtro: "", aviso: "", indo: false };
   mudou();
 }
 

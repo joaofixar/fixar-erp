@@ -23,7 +23,7 @@ import {
   resolveSource,
   scrollToShow,
   stepFor
-} from "./telas-chunk-5IPPQE2Z.js";
+} from "./telas-chunk-JQPH5OHX.js";
 import {
   isRTL
 } from "./telas-chunk-PTGA4RXY.js";
@@ -878,15 +878,27 @@ function ListaDeAbas({ rotulo, abas, className }) {
 function PainelDeAba({ id, manterMontada, className, children }) {
   return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(TabsPanel, { value: id, keepMounted: manterMontada, className: cx("tw:outline-none", className), children });
 }
-function Abas({ rotulo, abas, inicial, valor, aoMudar, manterMontadas }) {
+function Abas({ rotulo, abas, inicial, valor, aoMudar, manterMontadas, plana = false, maiusculas = false }) {
   return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(GrupoDeAbas, { valor, inicial: inicial ?? abas[0]?.id, aoMudar, className: "tw:flex tw:min-h-0 tw:flex-1 tw:flex-col", children: [
-    /* @__PURE__ */ (0, import_jsx_runtime.jsx)(ListaDeAbas, { rotulo, abas, className: "tw:border-b tw:border-line" }),
+    /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
+      ListaDeAbas,
+      {
+        rotulo,
+        abas,
+        className: cx(
+          "tw:border-b tw:border-line",
+          plana && "tw:gap-4 tw:px-2.5",
+          // O tamanho e a caixa vão no próprio role="tab": o ui-sdk fixa o texto dele.
+          maiusculas && "tw:[&_[role=tab]]:text-cromado-rotulo tw:[&_[role=tab]]:uppercase tw:[&_[role=tab]]:tracking-wide"
+        )
+      }
+    ),
     abas.map((aba) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
       PainelDeAba,
       {
         id: aba.id,
         manterMontada: manterMontadas,
-        className: "tw:-mx-1 tw:min-h-0 tw:flex-1 tw:overflow-auto tw:px-1 tw:pt-3 tw:pb-1",
+        className: plana ? "tw:min-h-0 tw:flex-1 tw:overflow-auto" : "tw:-mx-1 tw:min-h-0 tw:flex-1 tw:overflow-auto tw:px-1 tw:pt-3 tw:pb-1",
         children: aba.conteudo
       },
       aba.id

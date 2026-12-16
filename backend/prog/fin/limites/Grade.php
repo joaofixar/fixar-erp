@@ -33,7 +33,7 @@ final class Grade implements Parte
             ->coluna('D024_Valor_Limite', 'Limite', array('tipo' => 'numero', 'estreita' => true, 'colunaCasasDecimais' => 2))
             ->coluna(self::ABERTO . ' as Aberto', 'Em aberto', array('tipo' => 'numero', 'estreita' => true, 'colunaCasasDecimais' => 2))
             ->coluna(self::VENCIDO . ' as Vencido', 'Vencido', array('tipo' => 'numero', 'estreita' => true, 'colunaCasasDecimais' => 2))
-            ->coluna('IFNULL(D024_Valor_Limite, 0) - ' . self::ABERTO . ' as SaldoLimite', 'Saldo do limite', array('tipo' => 'numero', 'estreita' => true, 'colunaCasasDecimais' => 2))
+            ->coluna('IFNULL(D024_Valor_Limite, 0) - ' . self::ABERTO . ' as SaldoLimite', 'Saldo do limite', array('tipo' => 'numero', 'estreita' => true, 'colunaCasasDecimais' => 2, 'colunaTotal' => false))
             ->coluna('D024_Observacao_Financeiro', 'Obs. comercial')
             ->filtro('D024_Nome_Empresa, D024_Nome_Fantasia, D024_Cnpj', 'Cliente')
             ->filtroEscolha('D024_Flag_Liberado', 'Crédito', array('S' => 'Liberado', 'N' => 'Bloqueado'))

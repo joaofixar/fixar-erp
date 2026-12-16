@@ -200,6 +200,19 @@ export const Lista = z.object({
   incluir: Permissao,
   // Uma fila (as análises): a lista não mostra o botão Incluir.
   semIncluir: z.optional(z.boolean()),
+  // A faixa de indicadores da tela (modelo F, ADR 0053): toma o lugar da contagem por status.
+  // aba: a lista que o clique abre.
+  indicadores: z.optional(
+    z.array(
+      z.object({
+        rotulo: z.string(),
+        quantidade: z.number(),
+        soma: z.optional(z.string()),
+        tom: z.optional(z.enum(["sucesso", "perigo", "atencao", "info", "neutro", "apagado", "andamento"])),
+        aba: z.optional(z.string()),
+      }),
+    ),
+  ),
   // Quantos registros há em cada valor de um filtro de escolha, com o resto do filtro aplicado.
   // A barra acima da lista mostra um por valor; o clique filtra por ele.
   contagem: z.optional(
@@ -210,6 +223,8 @@ export const Lista = z.object({
           valor: z.string(),
           rotulo: z.string(),
           quantidade: z.number(),
+          // A soma de valor do grupo, já formatada ("58.230,75"): vira o número grande da faixa.
+          soma: z.optional(z.string()),
           tom: z.optional(z.enum(["sucesso", "perigo", "atencao", "info", "neutro", "apagado", "andamento"])),
         }),
       ),
@@ -235,6 +250,16 @@ export const Lista = z.object({
 });
 export type Lista = z.infer<typeof Lista>;
 
+// Uma lista de outra tela presa ao registro (Contatos do cliente). A rota responde como uma
+// tela inteira (lista, form/, comando/...), já recortada pelo registro.
+export const FilhaDoRegistro = z.object({
+  id: z.string(),
+  rotulo: z.string(),
+  rota: z.string(),
+  habilitada: z.boolean(),
+  edicao: z.enum(["janela", "aoLado"]),
+});
+
 export const Formulario = z.object({
   // Vazia na inclusão.
   chave: z.string(),
@@ -248,19 +273,47 @@ export const Formulario = z.object({
   // tela inteira (lista, form/, comando/...), já recortada pelo registro. Na inclusão vêm
   // desabilitadas e sem rota: só existem depois de gravar. edicao: 'janela' abre o registro filho
   // numa janela; 'aoLado' põe o formulário ao lado da lista e o esvazia depois de gravar (itens).
-  filhas: z.optional(
+  filhas: z.optional(z.array(FilhaDoRegistro)),
+});
+export type Formulario = z.infer<typeof Formulario>;
+
+// O que o inspetor da bancada mostra da linha focada (GET inspetor/{chave}/, ADR 0049): o
+// cabeçalho da tela e as listas filhas com a quantidade de linhas. As células da linha a lista
+// já tem; isto é o que só o servidor sabe.
+// Uma seção do inspetor do modelo F (ADR 0052): título em maiúsculas e linhas rótulo/valor, com o
+// valor à direita. tom pinta o valor; destaque é a linha de total (Saldo), maior e com fio acima.
+export const SecaoDoInspetor = z.object({
+  titulo: z.string(),
+  linhas: z.array(
+    z.object({
+      rotulo: z.string(),
+      valor: z.string(),
+      tom: z.optional(z.enum(["sucesso", "perigo", "atencao", "info", "neutro"])),
+      destaque: z.optional(z.boolean()),
+    }),
+  ),
+});
+export type SecaoDoInspetor = z.infer<typeof SecaoDoInspetor>;
+
+export const Inspetor = z.object({
+  chave: z.string(),
+  cabecalho: z.optional(Cabecalho),
+  // Quando a tela manda as seções, elas tomam o lugar das células da linha.
+  secoes: z.optional(z.array(SecaoDoInspetor)),
+  // As tabelas do painel inferior (MOVIMENTOS, SIMULAÇÃO): só leitura, uma aba cada, antes das filhas.
+  tabelas: z.optional(
     z.array(
       z.object({
         id: z.string(),
-        rotulo: z.string(),
-        rota: z.string(),
-        habilitada: z.boolean(),
-        edicao: z.enum(["janela", "aoLado"]),
+        titulo: z.string(),
+        colunas: z.array(z.object({ rotulo: z.string(), numero: z.optional(z.boolean()) })),
+        linhas: z.array(z.array(z.string())),
       }),
     ),
   ),
+  filhas: z.optional(z.array(z.extend(FilhaDoRegistro, { total: z.optional(z.number()) }))),
 });
-export type Formulario = z.infer<typeof Formulario>;
+export type Inspetor = z.infer<typeof Inspetor>;
 
 export const Gravacao = z.union([
   // atualizarPai: gravou ou excluiu numa lista filha, e o pai mudou com isso (os totais do
@@ -351,6 +404,8 @@ export type Fonte = {
   marcar?(chave: string, valor: "S" | "N"): Promise<CelulaGravada>;
   // Grava uma célula editável da linha {chave}; campo é o id da coluna. Sem isto, a célula não se edita.
   celula?(chave: string, campo: string, valor: string, aba?: string): Promise<CelulaGravada>;
+  // O inspetor da bancada para o registro {chave} da lista {aba} (ADR 0049).
+  inspetor?(chave: string, aba?: string): Promise<Inspetor>;
 };
 
 // Onde o que está guardado de uma tela mora (react-query). Gravar um registro invalida a
@@ -358,6 +413,7 @@ export type Fonte = {
 export const GUARDADO = {
   lista: (fonte: Fonte) => [fonte.id, "lista"] as const,
   formulario: (fonte: Fonte, chave: string) => [fonte.id, "formulario", chave] as const,
+  inspetor: (fonte: Fonte, aba: string, chave: string) => [fonte.id, "inspetor", aba, chave] as const,
 };
 
 export function mensagemDe(erro: unknown): string {

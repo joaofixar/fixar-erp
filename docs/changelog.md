@@ -4,6 +4,13 @@ As entregas aprovadas, da mais nova para a mais antiga. Cada linha diz o que mud
 
 ## Não publicado
 
+### Desktop no modelo bancada (fases 2 a 5)
+
+- Código de três letras em cada tela e Ir para no F6, com número (`VEN 174688`, `PED 595236`, `REC A23363A`), respeitando permissão e carteira do vendedor (ADR 0048). A árvore mostra os códigos e guarda telas fixadas e recentes.
+- Lista com inspetor da linha e painel das listas filhas; totais padrão nas colunas de valor, em pt-BR, sobre o filtro inteiro; soma da seleção na barra de status (ADR 0049).
+- Edição da janela padrão no inspetor e ficha mais larga (ADR 0050).
+- Orçamento, pedido, título e as demais janelas livres abrem em aba própria (ADR 0051).
+
 ### Subida do banco sem recriar coluna que já existe (ERPFX-70)
 
 - O `infra/banco/aplicar-estrutura-ausente.sh` passou a comparar o nome das colunas sem diferenciar maiúsculas e minúsculas. A subida não tenta mais criar a `T013_Cnpj_Fornecedor`, que já existe na base como `T013_CNPJ_Fornecedor`.

@@ -124,6 +124,48 @@ final class Painel
         );
     }
 
+    /**
+     * A tabela MOVIMENTOS do painel da bancada: a conta corrente do título em ordem de data, com
+     * saldo corrido. Débito aumenta o que se deve (a duplicata, o acréscimo, o estorno); crédito
+     * diminui (o desconto, a baixa). Sem lançamento para tudo (a carga da produção não trouxe a
+     * T019), a diferença para o saldo do título fecha numa última linha.
+     *
+     * @param list<array{data: string, historico: string, acrescimo: bool, valor: float}> $acrescimos
+     * @param list<array{data: string, banco: string, portador: string, motivo: string, valor: float}> $lancamentos
+     * @return list<list<string>> Data, Histórico, Portador, Débito, Crédito, Saldo
+     */
+    public static function movimentos(float $duplicata, string $emissao, string $origem, array $acrescimos, array $lancamentos, string $baixa, float $saldoFinal): array
+    {
+        $eventos = array(array(substr($emissao, 0, 10), 0, $origem, '', $duplicata));
+        $ordem = 1;
+        foreach ($acrescimos as $a) {
+            $eventos[] = array(substr($a['data'], 0, 10), $ordem++, $a['historico'] !== '' ? $a['historico'] : ($a['acrescimo'] ? 'Acréscimo' : 'Desconto'), '', $a['acrescimo'] ? $a['valor'] : -$a['valor']);
+        }
+        foreach ($lancamentos as $l) {
+            $estorno = $l['valor'] < 0;
+            $texto = ($estorno ? 'Estorno' : $baixa) . ($l['banco'] !== '' ? ' · ' . $l['banco'] : '') . ($l['motivo'] !== '' ? ' · ' . $l['motivo'] : '');
+            $eventos[] = array(substr($l['data'], 0, 10), $ordem++, $texto, $l['portador'], -$l['valor']);
+        }
+        usort($eventos, static fn (array $a, array $b): int => array($a[0], $a[1]) <=> array($b[0], $b[1]));
+        $saldo = 0.0;
+        $linhas = array();
+        foreach ($eventos as $e) {
+            $saldo = round($saldo + $e[4], 2);
+            $linhas[] = self::movimento(Titulos::data($e[0]), $e[2], $e[3], $e[4], $saldo);
+        }
+        $diferenca = round($saldoFinal - $saldo, 2);
+        if (abs($diferenca) >= 0.01) {
+            $linhas[] = self::movimento('', $diferenca < 0 ? $baixa . ', juros e descontos sem lançamento' : 'Acréscimos sem lançamento', '', $diferenca, $saldoFinal);
+        }
+        return $linhas;
+    }
+
+    /** @return list<string> */
+    private static function movimento(string $data, string $historico, string $portador, float $valor, float $saldo): array
+    {
+        return array($data, $historico, $portador, $valor > 0 ? Titulos::valor($valor) : '', $valor < 0 ? Titulos::valor(-$valor) : '', Titulos::valor($saldo));
+    }
+
     /** O percentual baixado do total, de 0 a 100. */
     public static function percentual(float $baixado, float $total): int
     {

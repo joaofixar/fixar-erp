@@ -108,6 +108,7 @@ final class Titulos
             'motivo' => trim((string) ($l['T019_Obs_Estorno'] ?? '')),
             'valor' => (float) ($l['T019_Valor_Lancamento'] ?? 0),
         ), self::lancamentos($contexto, $id));
+        $acrescimos = self::acrescimos($contexto, $id);
         return array(
             'tipo' => 'receber',
             'id' => (string) $t['T002_Id'],
@@ -145,7 +146,21 @@ final class Titulos
                 'historico' => trim((string) ($a['T020_Historico'] ?? '')),
                 'tipo' => ($a['T020_Flag_Deb_Cred'] ?? '') === 'C' ? 'Acréscimo' : 'Desconto',
                 'valor' => self::valor($a['T020_Valor'] ?? 0),
-            ), self::acrescimos($contexto, $id)),
+            ), $acrescimos),
+            'movimentos' => Painel::movimentos(
+                (float) ($t['T002_Valor_Duplicata'] ?? 0),
+                $texto('T002_Data_Emissao'),
+                $nota !== '' ? 'Emissão · NF ' . $nota : 'Emissão do título',
+                array_map(static fn (array $a): array => array(
+                    'data' => trim((string) ($a['T020_Data_Lancamento'] ?? '')),
+                    'historico' => trim((string) ($a['T020_Historico'] ?? '')),
+                    'acrescimo' => ($a['T020_Flag_Deb_Cred'] ?? '') === 'C',
+                    'valor' => (float) ($a['T020_Valor'] ?? 0),
+                ), $acrescimos),
+                $lancamentos,
+                'Recebido',
+                (float) ($t['Saldo'] ?? 0),
+            ),
             'percentual' => Painel::percentual((float) ($t['T002_Valor_Recebido'] ?? 0), (float) ($t['T002_Valor_Total'] ?? 0)),
             'contaCorrente' => Painel::contaCorrente(array(
                 'duplicata' => (float) ($t['T002_Valor_Duplicata'] ?? 0),

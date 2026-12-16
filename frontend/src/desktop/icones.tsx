@@ -3,10 +3,11 @@
 // desenho de "atencao" é mexer só aqui.
 //
 // Botão com rótulo não leva ícone: o rótulo e o atalho já dizem o que ele faz. O ícone fica
-// para o estado (aviso, confirmação) e para o controle que não tem rótulo.
+// para o estado (aviso, confirmação), para o controle que não tem rótulo e para a barra de
+// comandos do modelo F (ADR 0052), que mostra ícone e nome, como num sistema de mesa.
 //
 // Os desenhos são do lucide-react. O empacotador leva só os que esta tabela cita.
-import { ArrowDown, ArrowDownToLine, ArrowUp, Calendar, ChevronDown, CircleAlert, CircleCheck, Eye, EyeOff, FileText, Info, LoaderCircle, Maximize2, Search, TriangleAlert, Undo2, X, type LucideIcon } from "lucide-react";
+import { ArrowDown, ArrowDownToLine, ArrowUp, Ban, Calendar, Check, ChevronDown, CircleAlert, CircleCheck, Copy, Download, Eye, EyeOff, FileText, Filter, Info, LoaderCircle, Maximize2, Pencil, Play, Plus, Printer, RotateCw, Save, Search, Trash2, TriangleAlert, Undo2, X, type LucideIcon } from "lucide-react";
 import { cx } from "./classes";
 
 export const ICONES = {
@@ -27,6 +28,18 @@ export const ICONES = {
   baixa: ArrowDownToLine,
   estorno: Undo2,
   documento: FileText,
+  incluir: Plus,
+  atualizar: RotateCw,
+  filtro: Filter,
+  exportar: Download,
+  imprimir: Printer,
+  gravar: Save,
+  copiar: Copy,
+  excluir: Trash2,
+  cancelar: Ban,
+  confirmar: Check,
+  editar: Pencil,
+  executar: Play,
 } as const satisfies Record<string, LucideIcon>;
 
 export type NomeDoIcone = keyof typeof ICONES;
@@ -54,4 +67,23 @@ export function Icone({ nome, rotulo, className }: Props) {
       className={cx(DESENHO, className)}
     />
   );
+}
+
+// O ícone do comando da tela pelo nome ou pelo rótulo (Baixar, Estornar, Cancelar…). Sem par, sem ícone.
+export function iconeDoComando(nome: string, rotulo: string): NomeDoIcone | undefined {
+  const texto = (nome + " " + rotulo).toLowerCase();
+  if (/baix|receb|pag(ar|o)\b/.test(texto)) return "baixa";
+  if (/estorn|devolv/.test(texto)) return "estorno";
+  if (/cancel|negar|n[aã]o liberar/.test(texto)) return "cancelar";
+  if (/exclu|remov|inativ/.test(texto)) return "excluir";
+  if (/renegoc|duplic|copi/.test(texto)) return "copiar";
+  if (/imprim|pdf/.test(texto)) return "imprimir";
+  if (/aprov|liber|confer|separ/.test(texto)) return "confirmar";
+  if (/inclu|novo|lan[cç]/.test(texto)) return "incluir";
+  if (/alter|edit|defin/.test(texto)) return "editar";
+  if (/arquivo|gerar|export/.test(texto)) return "documento";
+  if (/^\s*fechar\b/.test(texto.trim())) return "fechar";
+  if (/gravar/.test(texto)) return "gravar";
+  if (/atualiz/.test(texto)) return "atualizar";
+  return undefined;
 }

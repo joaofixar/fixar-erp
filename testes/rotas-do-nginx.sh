@@ -60,6 +60,7 @@ conferir GET  /fx/favicon.svg       200
 conferir GET  /fx/sistema.js         200
 conferir GET  /fx/shell.js           200
 conferir GET  /fx/menu               401
+conferir GET  /fx/ir/?q=CLI          401
 conferir GET  /fx/cad/clientes/      302 /login
 conferir GET  "/hardness3/prog/ven/ven002/ven002/?ajax=true" 200
 

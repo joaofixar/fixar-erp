@@ -4,8 +4,11 @@ namespace Fx\Prog\Fin\Pagar;
 
 use Fx\Framework\Contexto;
 use Fx\Framework\Definicao;
+use Fx\Framework\Grade\Procura;
 use Fx\Framework\Json\Desenho;
 use Fx\Framework\Tela\Base;
+use Fx\Prog\Fin\Receber\Indicadores;
+use Fx\Prog\Fin\Receber\Inspecao;
 
 /**
  * Contas a Pagar no desktop novo (o fin002 do Hardness, menu Financeiro [36]). Mesma forma do
@@ -41,6 +44,17 @@ final class Tela extends Base
         return 'Título a pagar';
     }
 
+    /**
+     * No Ir para ("PAG A23363A") o número é o do título ou a duplicata, em qualquer fila
+     * (a principal só tem os em aberto). O recorte da empresa e da carteira é o da grade.
+     */
+    public function registroDoNumero(Contexto $contexto, string $numero, string $aba): ?string
+    {
+        $todos = Grade::daFila($contexto, 'todos');
+        return Procura::chave($contexto, $todos, $numero)
+            ?? Procura::chave($contexto, $todos, $numero, 'T015_Numero_Duplicata');
+    }
+
     public function edicao(): string
     {
         return 'livre';
@@ -59,6 +73,30 @@ final class Tela extends Base
     public function gradeDaAba(string $nome, Contexto $contexto): ?Definicao
     {
         return isset(self::ABAS[$nome]) ? Grade::daFila($contexto, $nome) : null;
+    }
+
+    /** O título no inspetor da bancada: TÍTULO, SALDO, FORNECEDOR e o painel MOVIMENTOS (ADR 0053). */
+    public function inspetor(Contexto $contexto, string $chave, string $aba): ?array
+    {
+        $janela = Titulos::janela($contexto, $chave);
+        return $janela === null ? null : Inspecao::doTitulo($janela);
+    }
+
+    /** A faixa acima da lista, com o recorte da grade: vencidos, hoje, 7 e 30 dias, pago no mês. */
+    public function indicadores(Contexto $contexto, string $aba): array
+    {
+        $recorte = Titulos::daEmpresa($contexto) . " AND IFNULL(T015_Flag_Cancelada, 'N') <> 'S'";
+        if ($contexto->configuracao('exibirTitulosPagarAgrupados') !== 'S') {
+            $recorte .= ' AND (T015_T015_Id_Agrupado <= 0 OR T015_T015_Id_Agrupado IS NULL)';
+        }
+        return Indicadores::calcular($contexto, 'T015', $recorte, Titulos::ABERTO, 'T015_Data_Vencimento', 'T015_Valor_Saldo', array(
+            'baixa' => Titulos::PAGO,
+            'dataDaBaixa' => 'T015_Data_Pagamento',
+            'valorDaBaixa' => 'T015_Valor_Pago',
+            'rotulo' => 'Pago no mês',
+            'aba' => 'pagos',
+            'abaHoje' => 'hoje',
+        ));
     }
 
     public function consulta(string $nome, Contexto $contexto, array $dados): ?array

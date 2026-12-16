@@ -122,6 +122,20 @@ final class Titulos
                 'tipo' => ($a['T033_Flag_Deb_Cred'] ?? '') === 'C' ? 'Acréscimo' : 'Desconto',
                 'valor' => Receber::valor($a['T033_Valor'] ?? 0),
             ), is_array($acrescimos) ? $acrescimos : array()),
+            'movimentos' => Painel::movimentos(
+                (float) ($t['T015_Valor_Duplicata'] ?? 0),
+                $texto('T015_Data_Emissao'),
+                $texto('T015_Numero_Nota_Fiscal') !== '' ? 'Lançamento · NF ' . $texto('T015_Numero_Nota_Fiscal') : 'Lançamento do título',
+                array_map(static fn (array $a): array => array(
+                    'data' => trim((string) ($a['T033_Data_Lancamento'] ?? '')),
+                    'historico' => trim((string) ($a['T033_Historico'] ?? '')),
+                    'acrescimo' => ($a['T033_Flag_Deb_Cred'] ?? '') === 'C',
+                    'valor' => (float) ($a['T033_Valor'] ?? 0),
+                ), is_array($acrescimos) ? $acrescimos : array()),
+                $normais,
+                'Pago',
+                (float) ($t['Saldo'] ?? 0),
+            ),
             'percentual' => Painel::percentual((float) ($t['T015_Valor_Pago'] ?? 0), (float) ($t['T015_Valor_Total'] ?? 0)),
             'contaCorrente' => Painel::contaCorrente(array(
                 'duplicata' => (float) ($t['T015_Valor_Duplicata'] ?? 0),

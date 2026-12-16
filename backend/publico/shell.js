@@ -31797,8 +31797,20 @@
   __iconData8.node;
   var CircleCheck = createLucideIcon(__iconData8);
 
-  // node_modules/lucide-react/dist/esm/icons/droplet.mjs
+  // node_modules/lucide-react/dist/esm/icons/corner-down-left.mjs
   var __iconData9 = {
+    name: "corner-down-left",
+    size: 24,
+    node: [
+      ["path", { d: "M20 4v7a4 4 0 0 1-4 4H4", key: "6o5b7l" }],
+      ["path", { d: "m9 10-5 5 5 5", key: "1kshq7" }]
+    ]
+  };
+  __iconData9.node;
+  var CornerDownLeft = createLucideIcon(__iconData9);
+
+  // node_modules/lucide-react/dist/esm/icons/droplet.mjs
+  var __iconData10 = {
     name: "droplet",
     size: 24,
     node: [
@@ -31811,11 +31823,11 @@
       ]
     ]
   };
-  __iconData9.node;
-  var Droplet = createLucideIcon(__iconData9);
+  __iconData10.node;
+  var Droplet = createLucideIcon(__iconData10);
 
   // node_modules/lucide-react/dist/esm/icons/external-link.mjs
-  var __iconData10 = {
+  var __iconData11 = {
     name: "external-link",
     size: 24,
     node: [
@@ -31824,11 +31836,11 @@
       ["path", { d: "M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6", key: "a6xqqp" }]
     ]
   };
-  __iconData10.node;
-  var ExternalLink = createLucideIcon(__iconData10);
+  __iconData11.node;
+  var ExternalLink = createLucideIcon(__iconData11);
 
   // node_modules/lucide-react/dist/esm/icons/folder-tree.mjs
-  var __iconData11 = {
+  var __iconData12 = {
     name: "folder-tree",
     size: 24,
     node: [
@@ -31850,11 +31862,11 @@
       ["path", { d: "M3 3v13a2 2 0 0 0 2 2h3", key: "k8epm1" }]
     ]
   };
-  __iconData11.node;
-  var FolderTree = createLucideIcon(__iconData11);
+  __iconData12.node;
+  var FolderTree = createLucideIcon(__iconData12);
 
   // node_modules/lucide-react/dist/esm/icons/folder.mjs
-  var __iconData12 = {
+  var __iconData13 = {
     name: "folder",
     size: 24,
     node: [
@@ -31867,11 +31879,11 @@
       ]
     ]
   };
-  __iconData12.node;
-  var Folder = createLucideIcon(__iconData12);
+  __iconData13.node;
+  var Folder = createLucideIcon(__iconData13);
 
   // node_modules/lucide-react/dist/esm/icons/globe.mjs
-  var __iconData13 = {
+  var __iconData14 = {
     name: "globe",
     size: 24,
     node: [
@@ -31880,11 +31892,11 @@
       ["path", { d: "M2 12h20", key: "9i4pu4" }]
     ]
   };
-  __iconData13.node;
-  var Globe = createLucideIcon(__iconData13);
+  __iconData14.node;
+  var Globe = createLucideIcon(__iconData14);
 
   // node_modules/lucide-react/dist/esm/icons/house.mjs
-  var __iconData14 = {
+  var __iconData15 = {
     name: "house",
     size: 24,
     node: [
@@ -31899,11 +31911,11 @@
     ],
     aliases: ["home"]
   };
-  __iconData14.node;
-  var House = createLucideIcon(__iconData14);
+  __iconData15.node;
+  var House = createLucideIcon(__iconData15);
 
   // node_modules/lucide-react/dist/esm/icons/layout-grid.mjs
-  var __iconData15 = {
+  var __iconData16 = {
     name: "layout-grid",
     size: 24,
     node: [
@@ -31913,11 +31925,11 @@
       ["rect", { width: "7", height: "7", x: "3", y: "14", rx: "1", key: "1bb6yr" }]
     ]
   };
-  __iconData15.node;
-  var LayoutGrid = createLucideIcon(__iconData15);
+  __iconData16.node;
+  var LayoutGrid = createLucideIcon(__iconData16);
 
   // node_modules/lucide-react/dist/esm/icons/log-out.mjs
-  var __iconData16 = {
+  var __iconData17 = {
     name: "log-out",
     size: 24,
     node: [
@@ -31926,11 +31938,11 @@
       ["path", { d: "M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4", key: "1uf3rs" }]
     ]
   };
-  __iconData16.node;
-  var LogOut = createLucideIcon(__iconData16);
+  __iconData17.node;
+  var LogOut = createLucideIcon(__iconData17);
 
   // node_modules/lucide-react/dist/esm/icons/monitor.mjs
-  var __iconData17 = {
+  var __iconData18 = {
     name: "monitor",
     size: 24,
     node: [
@@ -31939,11 +31951,11 @@
       ["line", { x1: "12", x2: "12", y1: "17", y2: "21", key: "vw1qmm" }]
     ]
   };
-  __iconData17.node;
-  var Monitor = createLucideIcon(__iconData17);
+  __iconData18.node;
+  var Monitor = createLucideIcon(__iconData18);
 
   // node_modules/lucide-react/dist/esm/icons/moon.mjs
-  var __iconData18 = {
+  var __iconData19 = {
     name: "moon",
     size: 24,
     node: [
@@ -31956,11 +31968,11 @@
       ]
     ]
   };
-  __iconData18.node;
-  var Moon = createLucideIcon(__iconData18);
+  __iconData19.node;
+  var Moon = createLucideIcon(__iconData19);
 
   // node_modules/lucide-react/dist/esm/icons/package.mjs
-  var __iconData19 = {
+  var __iconData20 = {
     name: "package",
     size: 24,
     node: [
@@ -31976,11 +31988,11 @@
       ["path", { d: "m7.5 4.27 9 5.15", key: "1c824w" }]
     ]
   };
-  __iconData19.node;
-  var Package = createLucideIcon(__iconData19);
+  __iconData20.node;
+  var Package = createLucideIcon(__iconData20);
 
   // node_modules/lucide-react/dist/esm/icons/palette.mjs
-  var __iconData20 = {
+  var __iconData21 = {
     name: "palette",
     size: 24,
     node: [
@@ -31997,11 +32009,11 @@
       ["circle", { cx: "8.5", cy: "7.5", r: ".5", fill: "currentColor", key: "fotxhn" }]
     ]
   };
-  __iconData20.node;
-  var Palette = createLucideIcon(__iconData20);
+  __iconData21.node;
+  var Palette = createLucideIcon(__iconData21);
 
   // node_modules/lucide-react/dist/esm/icons/panel-bottom.mjs
-  var __iconData21 = {
+  var __iconData22 = {
     name: "panel-bottom",
     size: 24,
     node: [
@@ -32009,11 +32021,11 @@
       ["path", { d: "M3 15h18", key: "5xshup" }]
     ]
   };
-  __iconData21.node;
-  var PanelBottom = createLucideIcon(__iconData21);
+  __iconData22.node;
+  var PanelBottom = createLucideIcon(__iconData22);
 
   // node_modules/lucide-react/dist/esm/icons/panel-right.mjs
-  var __iconData22 = {
+  var __iconData23 = {
     name: "panel-right",
     size: 24,
     node: [
@@ -32021,11 +32033,49 @@
       ["path", { d: "M15 3v18", key: "14nvp0" }]
     ]
   };
-  __iconData22.node;
-  var PanelRight = createLucideIcon(__iconData22);
+  __iconData23.node;
+  var PanelRight = createLucideIcon(__iconData23);
+
+  // node_modules/lucide-react/dist/esm/icons/pin-off.mjs
+  var __iconData24 = {
+    name: "pin-off",
+    size: 24,
+    node: [
+      ["path", { d: "M12 17v5", key: "bb1du9" }],
+      ["path", { d: "M15 9.34V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H7.89", key: "znwnzq" }],
+      ["path", { d: "m2 2 20 20", key: "1ooewy" }],
+      [
+        "path",
+        {
+          d: "M9 9v1.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h11",
+          key: "c9qhm2"
+        }
+      ]
+    ]
+  };
+  __iconData24.node;
+  var PinOff = createLucideIcon(__iconData24);
+
+  // node_modules/lucide-react/dist/esm/icons/pin.mjs
+  var __iconData25 = {
+    name: "pin",
+    size: 24,
+    node: [
+      ["path", { d: "M12 17v5", key: "bb1du9" }],
+      [
+        "path",
+        {
+          d: "M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z",
+          key: "1nkz8b"
+        }
+      ]
+    ]
+  };
+  __iconData25.node;
+  var Pin = createLucideIcon(__iconData25);
 
   // node_modules/lucide-react/dist/esm/icons/receipt-text.mjs
-  var __iconData23 = {
+  var __iconData26 = {
     name: "receipt-text",
     size: 24,
     node: [
@@ -32041,11 +32091,11 @@
       ]
     ]
   };
-  __iconData23.node;
-  var ReceiptText = createLucideIcon(__iconData23);
+  __iconData26.node;
+  var ReceiptText = createLucideIcon(__iconData26);
 
   // node_modules/lucide-react/dist/esm/icons/rotate-cw.mjs
-  var __iconData24 = {
+  var __iconData27 = {
     name: "rotate-cw",
     size: 24,
     node: [
@@ -32053,11 +32103,11 @@
       ["path", { d: "M21 3v5h-5", key: "1q7to0" }]
     ]
   };
-  __iconData24.node;
-  var RotateCw = createLucideIcon(__iconData24);
+  __iconData27.node;
+  var RotateCw = createLucideIcon(__iconData27);
 
   // node_modules/lucide-react/dist/esm/icons/rows-3.mjs
-  var __iconData25 = {
+  var __iconData28 = {
     name: "rows-3",
     size: 24,
     node: [
@@ -32067,11 +32117,11 @@
     ],
     aliases: ["panels-top-bottom"]
   };
-  __iconData25.node;
-  var Rows3 = createLucideIcon(__iconData25);
+  __iconData28.node;
+  var Rows3 = createLucideIcon(__iconData28);
 
   // node_modules/lucide-react/dist/esm/icons/search.mjs
-  var __iconData26 = {
+  var __iconData29 = {
     name: "search",
     size: 24,
     node: [
@@ -32079,11 +32129,11 @@
       ["circle", { cx: "11", cy: "11", r: "8", key: "4ej97u" }]
     ]
   };
-  __iconData26.node;
-  var Search = createLucideIcon(__iconData26);
+  __iconData29.node;
+  var Search = createLucideIcon(__iconData29);
 
   // node_modules/lucide-react/dist/esm/icons/settings.mjs
-  var __iconData27 = {
+  var __iconData30 = {
     name: "settings",
     size: 24,
     node: [
@@ -32097,11 +32147,11 @@
       ["circle", { cx: "12", cy: "12", r: "3", key: "1v7zrd" }]
     ]
   };
-  __iconData27.node;
-  var Settings = createLucideIcon(__iconData27);
+  __iconData30.node;
+  var Settings = createLucideIcon(__iconData30);
 
   // node_modules/lucide-react/dist/esm/icons/shopping-cart.mjs
-  var __iconData28 = {
+  var __iconData31 = {
     name: "shopping-cart",
     size: 24,
     node: [
@@ -32123,11 +32173,11 @@
       ["circle", { cx: "8", cy: "20", r: "2", key: "ckkr5m" }]
     ]
   };
-  __iconData28.node;
-  var ShoppingCart = createLucideIcon(__iconData28);
+  __iconData31.node;
+  var ShoppingCart = createLucideIcon(__iconData31);
 
   // node_modules/lucide-react/dist/esm/icons/square-terminal.mjs
-  var __iconData29 = {
+  var __iconData32 = {
     name: "square-terminal",
     size: 24,
     node: [
@@ -32137,11 +32187,53 @@
     ],
     aliases: ["terminal-square"]
   };
-  __iconData29.node;
-  var SquareTerminal = createLucideIcon(__iconData29);
+  __iconData32.node;
+  var SquareTerminal = createLucideIcon(__iconData32);
+
+  // node_modules/lucide-react/dist/esm/icons/star-off.mjs
+  var __iconData33 = {
+    name: "star-off",
+    size: 24,
+    node: [
+      [
+        "path",
+        {
+          d: "m10.344 4.688 1.181-2.393a.53.53 0 0 1 .95 0l2.31 4.679a2.12 2.12 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.237 3.152",
+          key: "19ctli"
+        }
+      ],
+      [
+        "path",
+        {
+          d: "m17.945 17.945.43 2.505a.53.53 0 0 1-.771.56l-4.618-2.428a2.12 2.12 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.12 2.12 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a8 8 0 0 0 .4-.099",
+          key: "ptqqvy"
+        }
+      ],
+      ["path", { d: "m2 2 20 20", key: "1ooewy" }]
+    ]
+  };
+  __iconData33.node;
+  var StarOff = createLucideIcon(__iconData33);
+
+  // node_modules/lucide-react/dist/esm/icons/star.mjs
+  var __iconData34 = {
+    name: "star",
+    size: 24,
+    node: [
+      [
+        "path",
+        {
+          d: "M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.12 2.12 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.12 2.12 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.12 2.12 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.12 2.12 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.12 2.12 0 0 0 1.597-1.16z",
+          key: "1ijqcx"
+        }
+      ]
+    ]
+  };
+  __iconData34.node;
+  var Star = createLucideIcon(__iconData34);
 
   // node_modules/lucide-react/dist/esm/icons/sun.mjs
-  var __iconData30 = {
+  var __iconData35 = {
     name: "sun",
     size: 24,
     node: [
@@ -32156,11 +32248,11 @@
       ["path", { d: "m19.07 4.93-1.41 1.41", key: "1shlcs" }]
     ]
   };
-  __iconData30.node;
-  var Sun = createLucideIcon(__iconData30);
+  __iconData35.node;
+  var Sun = createLucideIcon(__iconData35);
 
   // node_modules/lucide-react/dist/esm/icons/user-round.mjs
-  var __iconData31 = {
+  var __iconData36 = {
     name: "user-round",
     size: 24,
     node: [
@@ -32169,11 +32261,11 @@
     ],
     aliases: ["user-2"]
   };
-  __iconData31.node;
-  var UserRound = createLucideIcon(__iconData31);
+  __iconData36.node;
+  var UserRound = createLucideIcon(__iconData36);
 
   // node_modules/lucide-react/dist/esm/icons/users.mjs
-  var __iconData32 = {
+  var __iconData37 = {
     name: "users",
     size: 24,
     node: [
@@ -32183,11 +32275,11 @@
       ["circle", { cx: "9", cy: "7", r: "4", key: "nufk8" }]
     ]
   };
-  __iconData32.node;
-  var Users = createLucideIcon(__iconData32);
+  __iconData37.node;
+  var Users = createLucideIcon(__iconData37);
 
   // node_modules/lucide-react/dist/esm/icons/wallet.mjs
-  var __iconData33 = {
+  var __iconData38 = {
     name: "wallet",
     size: 24,
     node: [
@@ -32201,11 +32293,11 @@
       ["path", { d: "M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4", key: "xoc0q4" }]
     ]
   };
-  __iconData33.node;
-  var Wallet = createLucideIcon(__iconData33);
+  __iconData38.node;
+  var Wallet = createLucideIcon(__iconData38);
 
   // node_modules/lucide-react/dist/esm/icons/wifi-off.mjs
-  var __iconData34 = {
+  var __iconData39 = {
     name: "wifi-off",
     size: 24,
     node: [
@@ -32218,11 +32310,11 @@
       ["path", { d: "m2 2 20 20", key: "1ooewy" }]
     ]
   };
-  __iconData34.node;
-  var WifiOff = createLucideIcon(__iconData34);
+  __iconData39.node;
+  var WifiOff = createLucideIcon(__iconData39);
 
   // node_modules/lucide-react/dist/esm/icons/x.mjs
-  var __iconData35 = {
+  var __iconData40 = {
     name: "x",
     size: 24,
     node: [
@@ -32230,8 +32322,8 @@
       ["path", { d: "m6 6 12 12", key: "d8bk6v" }]
     ]
   };
-  __iconData35.node;
-  var X = createLucideIcon(__iconData35);
+  __iconData40.node;
+  var X = createLucideIcon(__iconData40);
 
   // src/shell/carga.tsx
   var import_react4 = __toESM(require_react(), 1);
@@ -33005,18 +33097,26 @@
   var CONTROLE_SEM_ALTURA = "tw:w-full tw:min-w-0 tw:rounded-sm tw:border tw:border-line-strong tw:bg-paper tw:px-2 tw:text-passo tw:text-ink tw:outline-none tw:placeholder:text-muted tw:focus-visible:border-accent tw:focus-visible:shadow-foco tw:data-invalid:border-danger tw:data-readonly:bg-readonly tw:data-disabled:bg-readonly tw:data-disabled:text-muted";
   var CONTROLE = "tw:h-campo " + CONTROLE_SEM_ALTURA;
 
-  // src/desktop/componentes/Tecla.tsx
+  // src/desktop/icones.tsx
   var import_jsx_runtime4 = __toESM(require_jsx_runtime(), 1);
 
-  // src/desktop/componentes/Botao.tsx
+  // src/desktop/componentes/Tecla.tsx
   var import_jsx_runtime5 = __toESM(require_jsx_runtime(), 1);
+
+  // src/desktop/componentes/Botao.tsx
+  var import_jsx_runtime6 = __toESM(require_jsx_runtime(), 1);
   var BASE = "tw:inline-flex tw:h-campo tw:shrink-0 tw:items-center tw:justify-center tw:gap-1.5 tw:rounded-md tw:border tw:px-2.5 tw:text-passo tw:font-medium tw:whitespace-nowrap tw:outline-none tw:select-none tw:focus-visible:shadow-foco tw:data-disabled:opacity-55 tw:data-pending:opacity-70";
   var VARIANTES = {
     primario: "tw:border-accent tw:bg-accent tw:text-on-accent tw:hover:bg-accent-strong tw:focus-visible:border-accent-strong",
     padrao: "tw:border-line-strong tw:bg-paper tw:text-ink tw:hover:bg-hover tw:focus-visible:border-accent",
     perigo: "tw:border-danger-line tw:bg-paper tw:text-danger tw:hover:bg-danger-soft tw:focus-visible:border-danger",
-    discreto: "tw:border-transparent tw:text-ink tw:hover:bg-hover tw:focus-visible:border-accent"
+    discreto: "tw:border-transparent tw:text-ink tw:hover:bg-hover tw:focus-visible:border-accent",
+    comando: "tw:h-7 tw:rounded-sm tw:border-transparent tw:px-2 tw:text-ink tw:hover:bg-hover tw:focus-visible:border-accent",
+    comandoPrimario: "tw:h-7 tw:rounded-sm tw:border-accent tw:bg-accent tw:px-2 tw:text-on-accent tw:hover:bg-accent-strong tw:focus-visible:border-accent-strong",
+    comandoPerigo: "tw:h-7 tw:rounded-sm tw:border-transparent tw:px-2 tw:text-danger tw:hover:bg-danger-soft tw:focus-visible:border-danger"
   };
+  var NaBarra = React7.createContext(false);
+  var NaBarraDeComandos = NaBarra.Provider;
   function classesDoBotao(variante = "padrao") {
     return cx(BASE, VARIANTES[variante]);
   }
@@ -33043,7 +33143,7 @@
       const grupo = bruto;
       const nome = tituloDaEntrada(texto(grupo.nome));
       if (!nome || !Array.isArray(grupo.entradas)) continue;
-      const entradas = [];
+      const entradas2 = [];
       for (const itemBruto of grupo.entradas) {
         if (!itemBruto || typeof itemBruto !== "object") continue;
         const item = itemBruto;
@@ -33054,9 +33154,10 @@
         else if (typeof item.acao === "string" && item.acao !== "") entrada.acao = item.acao;
         else continue;
         if (typeof item.atalho === "string" && item.atalho !== "") entrada.atalho = item.atalho;
-        entradas.push(entrada);
+        if (typeof item.codigo === "string" && /^[A-Z]{3}$/.test(item.codigo)) entrada.codigo = item.codigo;
+        entradas2.push(entrada);
       }
-      if (entradas.length) proximos.push({ nome, entradas });
+      if (entradas2.length) proximos.push({ nome, entradas: entradas2 });
     }
     return proximos;
   }
@@ -33086,10 +33187,10 @@
   function chaveDoGrupo(nome) {
     return dobrar(nome).replace(/[^a-z0-9]/g, "");
   }
-  function grupoDaChave(chave) {
+  function grupoDaChave(chave2) {
     let achado = null;
     for (const grupo of gruposDoMenu()) {
-      if (chaveDoGrupo(grupo.nome) === chave) achado = grupo;
+      if (chaveDoGrupo(grupo.nome) === chave2) achado = grupo;
     }
     return achado;
   }
@@ -33100,6 +33201,15 @@
     for (const grupo of gruposDoMenu()) {
       for (const entrada of grupo.entradas) {
         if (entrada.acao?.includes("lojaApps")) return entrada;
+      }
+    }
+    return null;
+  }
+  function entradaDoCodigo(codigo) {
+    const procurado = codigo.trim().toUpperCase();
+    for (const grupo of gruposDoMenu()) {
+      for (const entrada of grupo.entradas) {
+        if (entrada.codigo === procurado) return entrada;
       }
     }
     return null;
@@ -33128,7 +33238,7 @@
     for (const grupo of gruposDoMenu()) {
       for (const entrada of grupo.entradas) {
         if (raizDaEntrada(entrada) === String(raiz)) {
-          return { grupo: grupo.nome, chave: chaveDoGrupo(grupo.nome), nome: entrada.nome };
+          return { grupo: grupo.nome, chave: chaveDoGrupo(grupo.nome), nome: entrada.nome, codigo: entrada.codigo };
         }
       }
     }
@@ -33136,16 +33246,16 @@
   }
 
   // src/shell/estado.ts
-  function lerPreferencia(chave) {
+  function lerPreferencia(chave2) {
     try {
-      return window.localStorage.getItem(chave) || "";
+      return window.localStorage.getItem(chave2) || "";
     } catch {
       return "";
     }
   }
-  function gravarPreferencia(chave, valor) {
+  function gravarPreferencia(chave2, valor) {
     try {
-      window.localStorage.setItem(chave, valor);
+      window.localStorage.setItem(chave2, valor);
     } catch {
     }
   }
@@ -33166,8 +33276,8 @@
     const acento = lerPreferencia("fx-acento");
     return ACENTOS.includes(acento) ? acento : "azul";
   }
-  function lerMedida(chave, padrao, minimo, maximo) {
-    const valor = Number(lerPreferencia(chave));
+  function lerMedida(chave2, padrao, minimo, maximo) {
+    const valor = Number(lerPreferencia(chave2));
     return Number.isFinite(valor) && valor >= minimo && valor <= maximo ? valor : padrao;
   }
   var MEDIDAS = {
@@ -33176,8 +33286,8 @@
     painel: { chave: "fx-altura-painel", padrao: 210, minimo: 120, maximo: 520 }
   };
   function medidaInicial(qual) {
-    const { chave, padrao, minimo, maximo } = MEDIDAS[qual];
-    return lerMedida(chave, padrao, minimo, maximo);
+    const { chave: chave2, padrao, minimo, maximo } = MEDIDAS[qual];
+    return lerMedida(chave2, padrao, minimo, maximo);
   }
   var estado = {
     abas: [],
@@ -33204,7 +33314,7 @@
     arrastando: null,
     /** A rota /fx/menu já respondeu, com ou sem entradas. */
     menuPronto: false,
-    paleta: { aberta: false, filtro: "" },
+    paleta: { aberta: false, filtro: "", aviso: "", indo: false },
     pergunta: null,
     /**
      * Quem está na sessão, além do que o legado escreve na página, e a janela do próprio
@@ -33352,13 +33462,13 @@
     return estado.visivel != null && !!estado.regioes[estado.visivel]?.[regiao];
   }
   function medir(qual, valor, gravar = false) {
-    const { chave, minimo, maximo } = MEDIDAS[qual];
+    const { chave: chave2, minimo, maximo } = MEDIDAS[qual];
     const limitado = Math.round(Math.min(maximo, Math.max(minimo, valor)));
     if (limitado !== estado.medidas[qual]) {
       estado.medidas[qual] = limitado;
       mudou();
     }
-    if (gravar) gravarPreferencia(chave, String(limitado));
+    if (gravar) gravarPreferencia(chave2, String(limitado));
   }
   function escreverStatus(raiz, texto2) {
     if ((estado.status[raiz] ?? "") === texto2) return;
@@ -33394,17 +33504,17 @@
       if (estado.tema === "sistema") aplicarTema();
     });
   }
-  function alternarGrupo(chave) {
-    const indice = estado.gruposAbertos.indexOf(chave);
+  function alternarGrupo(chave2) {
+    const indice = estado.gruposAbertos.indexOf(chave2);
     if (indice >= 0) estado.gruposAbertos.splice(indice, 1);
-    else estado.gruposAbertos.push(chave);
+    else estado.gruposAbertos.push(chave2);
     gravarPreferencia("fx-grupos", JSON.stringify(estado.gruposAbertos));
     mudou();
   }
   function abrirGrupoDaAba(raiz) {
-    const chave = entradaDaRaiz(raiz)?.chave;
-    if (!chave || estado.gruposAbertos.includes(chave)) return;
-    estado.gruposAbertos.push(chave);
+    const chave2 = entradaDaRaiz(raiz)?.chave;
+    if (!chave2 || estado.gruposAbertos.includes(chave2)) return;
+    estado.gruposAbertos.push(chave2);
     gravarPreferencia("fx-grupos", JSON.stringify(estado.gruposAbertos));
   }
   function fecharPops() {
@@ -33414,7 +33524,7 @@
     mudou();
   }
   function soltarOutros() {
-    estado.paleta = { aberta: false, filtro: "" };
+    estado.paleta = { aberta: false, filtro: "", aviso: "", indo: false };
     if (estado.pop === "sino") ganchos.fecharSino();
   }
   function alternarPop(nome) {
@@ -33422,13 +33532,13 @@
     estado.pop = estado.pop === nome ? null : nome;
     mudou();
   }
-  function alternarGrupoNoPop(chave) {
+  function alternarGrupoNoPop(chave2) {
     soltarOutros();
-    if (estado.pop === "grupo" && estado.grupoDoPop === chave) {
+    if (estado.pop === "grupo" && estado.grupoDoPop === chave2) {
       estado.pop = null;
     } else {
       estado.pop = "grupo";
-      estado.grupoDoPop = chave;
+      estado.grupoDoPop = chave2;
     }
     mudou();
   }
@@ -33438,18 +33548,18 @@
       return;
     }
     if (!ganchos.abrirSino()) return;
-    estado.paleta = { aberta: false, filtro: "" };
+    estado.paleta = { aberta: false, filtro: "", aviso: "", indo: false };
     estado.pop = "sino";
     mudou();
   }
   function abrirPaleta() {
     if (estado.pop) fecharPops();
-    estado.paleta = { aberta: true, filtro: "" };
+    estado.paleta = { aberta: true, filtro: "", aviso: "", indo: false };
     mudou();
   }
   function fecharPaleta() {
     if (!estado.paleta.aberta) return;
-    estado.paleta = { aberta: false, filtro: "" };
+    estado.paleta = { aberta: false, filtro: "", aviso: "", indo: false };
     mudou();
   }
   function alternarPaleta() {
@@ -33500,14 +33610,14 @@
   }
 
   // src/shell/carga.tsx
-  var import_jsx_runtime6 = __toESM(require_jsx_runtime(), 1);
+  var import_jsx_runtime7 = __toESM(require_jsx_runtime(), 1);
   var CARREGANDO_HTML = '<div role="status" aria-live="polite" data-fx-carregando="" class="tw:flex tw:h-full tw:min-h-24 tw:items-center tw:justify-center tw:gap-2 tw:bg-paper tw:text-muted tw:animate-surgir"><svg aria-hidden="true" viewBox="0 0 24 24" class="tw:size-4 tw:shrink-0 tw:animate-spin tw:fill-none tw:stroke-current tw:stroke-2 tw:motion-reduce:animate-none"><path d="M21 12a9 9 0 1 1-6.219-8.56" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Carregando…</span></div>';
   var raizes = /* @__PURE__ */ new WeakMap();
   function Falha({ texto: texto2, aoTentar }) {
-    return /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { role: "alert", "data-fx-falha": "", className: "tw:flex tw:h-full tw:flex-col tw:items-center tw:justify-center tw:gap-3 tw:bg-paper tw:px-6 tw:text-center", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(WifiOff, { size: 20, "aria-hidden": "true", className: "tw:text-muted" }),
-      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { className: "tw:m-0 tw:max-w-96 tw:text-ink", children: texto2 }),
-      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Button, { className: classesDoBotao("primario"), onClick: aoTentar, children: "Tentar de novo" })
+    return /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { role: "alert", "data-fx-falha": "", className: "tw:flex tw:h-full tw:flex-col tw:items-center tw:justify-center tw:gap-3 tw:bg-paper tw:px-6 tw:text-center", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(WifiOff, { size: 20, "aria-hidden": "true", className: "tw:text-muted" }),
+      /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("p", { className: "tw:m-0 tw:max-w-96 tw:text-ink", children: texto2 }),
+      /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(Button, { className: classesDoBotao("primario"), onClick: aoTentar, children: "Tentar de novo" })
     ] });
   }
   function mostrarFalha(no, texto2, aoTentar) {
@@ -33574,18 +33684,18 @@
   }
   function AvisoDeConexao() {
     const conexao = estado.conexao;
-    if (conexao === "ok") return /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { "data-fx-conexao": "ok" });
+    if (conexao === "ok") return /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("div", { "data-fx-conexao": "ok" });
     const caiu = conexao === "caiu";
-    return /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)(
+    return /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)(
       "div",
       {
         role: caiu ? "alert" : "status",
         "data-fx-conexao": conexao,
         className: "tw:flex tw:items-center tw:gap-2 tw:border-b tw:px-3 tw:py-1.5 " + (caiu ? "tw:border-danger-line tw:bg-danger-soft tw:text-danger" : "tw:border-success-line tw:bg-success-soft tw:text-success"),
         children: [
-          caiu ? /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(WifiOff, { size: 16, "aria-hidden": "true", className: "tw:shrink-0" }) : /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(CircleCheck, { size: 16, "aria-hidden": "true", className: "tw:shrink-0" }),
-          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { className: "tw:m-0 tw:min-w-0 tw:flex-1 tw:truncate", children: caiu ? "Sem conexão com o servidor. Tentando reconectar…" : "Conexão restabelecida." }),
-          caiu && /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Button, { "data-fx-reconectar": "", className: classesDoBotao("discreto"), onClick: () => void sondar(), children: "Tentar agora" })
+          caiu ? /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(WifiOff, { size: 16, "aria-hidden": "true", className: "tw:shrink-0" }) : /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(CircleCheck, { size: 16, "aria-hidden": "true", className: "tw:shrink-0" }),
+          /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("p", { className: "tw:m-0 tw:min-w-0 tw:flex-1 tw:truncate", children: caiu ? "Sem conexão com o servidor. Tentando reconectar…" : "Conexão restabelecida." }),
+          caiu && /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(Button, { "data-fx-reconectar": "", className: classesDoBotao("discreto"), onClick: () => void sondar(), children: "Tentar agora" })
         ]
       }
     );
@@ -35007,7 +35117,7 @@
 
   // node_modules/@ui-sdk/react/dist/scroll-area.js
   var React8 = __toESM(require_react(), 1);
-  var import_jsx_runtime7 = __toESM(require_jsx_runtime(), 1);
+  var import_jsx_runtime8 = __toESM(require_jsx_runtime(), 1);
   var parts3 = createParts(scrollArea, {
     root: "div",
     viewport: "div",
@@ -35025,7 +35135,7 @@
     orientation: orientation2 = "vertical",
     ...props
   }) {
-    return /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(OrientationContext.Provider, { value: orientation2, children: usePart(
+    return /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(OrientationContext.Provider, { value: orientation2, children: usePart(
       scrollArea,
       "scrollbar",
       { id: orientation2, orientation: orientation2 },
@@ -35039,9 +35149,110 @@
   var ScrollAreaCorner = parts3.Corner;
   var ScrollAreaScrollToEnd = parts3.ScrollToEnd;
 
-  // src/shell/bancada/comum.tsx
-  var import_react5 = __toESM(require_react(), 1);
-  var import_react_dom3 = __toESM(require_react_dom(), 1);
+  // src/shell/preferidas.ts
+  var RECENTES = 6;
+  function chave(lista) {
+    const login2 = estado.usuario.login.trim().toLowerCase();
+    return "fx-" + lista + (login2 ? ":" + login2 : "");
+  }
+  function ler(lista) {
+    try {
+      const valor = JSON.parse(lerPreferencia(chave(lista)) || "[]");
+      return Array.isArray(valor) ? valor.filter((item) => typeof item === "string" && item !== "") : [];
+    } catch {
+      return [];
+    }
+  }
+  function entradas(raizes2) {
+    const doMenu = /* @__PURE__ */ new Map();
+    for (const grupo of gruposDoMenu()) {
+      for (const entrada of grupo.entradas) {
+        const raiz = raizDaEntrada(entrada);
+        if (raiz && !doMenu.has(raiz)) doMenu.set(raiz, entrada);
+      }
+    }
+    return raizes2.flatMap((raiz) => doMenu.get(raiz) ?? []);
+  }
+  function fixadas() {
+    return entradas(ler("fixados"));
+  }
+  function recentes() {
+    const fixados = new Set(ler("fixados"));
+    return entradas(ler("recentes").filter((raiz) => !fixados.has(raiz)));
+  }
+  function estaFixada(entrada) {
+    return ler("fixados").includes(raizDaEntrada(entrada));
+  }
+  function alternarFixada(entrada) {
+    const raiz = raizDaEntrada(entrada);
+    if (!raiz) return;
+    const atuais = ler("fixados");
+    gravarPreferencia(chave("fixados"), JSON.stringify(atuais.includes(raiz) ? atuais.filter((item) => item !== raiz) : [...atuais, raiz]));
+    mudou();
+  }
+  function registrarRecente(entrada) {
+    const raiz = raizDaEntrada(entrada);
+    if (!raiz) return;
+    const atuais = ler("recentes");
+    if (atuais[0] === raiz) return;
+    gravarPreferencia(chave("recentes"), JSON.stringify([raiz, ...atuais.filter((item) => item !== raiz)].slice(0, RECENTES)));
+  }
+  var REGISTROS = 8;
+  function raizDoRegistro(rota) {
+    return rota.replace(/^\/+|\/+$/g, "").replace(/^fx\//, "");
+  }
+  function lerRegistros(lista) {
+    try {
+      const valor = JSON.parse(lerPreferencia(chave(lista)) || "[]");
+      if (!Array.isArray(valor)) return [];
+      return valor.flatMap((item) => {
+        const r = item;
+        return r && typeof r.rota === "string" && typeof r.chave === "string" && r.chave !== "" ? [{ rota: raizDoRegistro(r.rota), aba: typeof r.aba === "string" ? r.aba : "", chave: r.chave, titulo: typeof r.titulo === "string" ? r.titulo : r.chave }] : [];
+      });
+    } catch {
+      return [];
+    }
+  }
+  function gravarRegistros(lista, registros) {
+    gravarPreferencia(chave(lista), JSON.stringify(registros));
+  }
+  function mesmo(a, b) {
+    return a.rota === raizDoRegistro(b.rota) && a.chave === b.chave && (b.aba === void 0 || a.aba === b.aba);
+  }
+  function favoritos() {
+    return lerRegistros("favoritos");
+  }
+  function registrosRecentes() {
+    const marcados = favoritos();
+    return lerRegistros("registros").filter((r) => !marcados.some((f) => mesmo(f, r)));
+  }
+  function ehFavorito(registro) {
+    return favoritos().some((f) => mesmo(f, registro));
+  }
+  function alternarFavorito(registro) {
+    const atuais = favoritos();
+    gravarRegistros("favoritos", ehFavorito(registro) ? atuais.filter((f) => !mesmo(f, registro)) : [...atuais, registro]);
+    mudou();
+  }
+  function registrarRegistro(registro) {
+    if (registro.chave === "") return;
+    const atuais = lerRegistros("registros");
+    const anterior = atuais.find((r) => mesmo(r, registro));
+    const titulo = registro.titulo && registro.titulo !== registro.chave ? registro.titulo : anterior?.titulo ?? registro.titulo;
+    gravarRegistros("registros", [{ ...registro, rota: raizDoRegistro(registro.rota), titulo }, ...atuais.filter((r) => !mesmo(r, registro))].slice(0, REGISTROS));
+    mudou();
+  }
+  function renomearRegistro(rota, chaveDoRegistro, titulo) {
+    if (chaveDoRegistro === "" || titulo === "") return;
+    let mudouAlgo = false;
+    for (const lista of ["registros", "favoritos"]) {
+      const atuais = lerRegistros(lista);
+      if (!atuais.some((r) => mesmo(r, { rota, chave: chaveDoRegistro }) && r.titulo !== titulo)) continue;
+      gravarRegistros(lista, atuais.map((r) => mesmo(r, { rota, chave: chaveDoRegistro }) ? { ...r, titulo } : r));
+      mudouAlgo = true;
+    }
+    if (mudouAlgo) mudou();
+  }
 
   // src/shell/telas.ts
   var PACOTE = { js: "/fx/telas.js", css: "/fx/telas.css" };
@@ -35057,6 +35268,7 @@
   var origens = /* @__PURE__ */ new Map();
   var pedidas = /* @__PURE__ */ new Map();
   var fichas = 0;
+  var registrosPendentes = /* @__PURE__ */ new Map();
   function carregar() {
     if (!carga && window.fxTelas) carga = Promise.resolve(window.fxTelas);
     if (carga) return carga;
@@ -35130,12 +35342,21 @@
     const caminho = "/fx/" + rota.replace(/^\/+|\/+$/g, "") + "/";
     void preencherPainel(painel, caminho, caminho);
   }
+  function abrirRegistroDaTela(rota, titulo, chave2, aba = "") {
+    abrirTelaDoMenu(rota, titulo);
+    const no = telasDaRaiz(rota)[0];
+    if (no && window.fxTelas?.abrirRegistro) {
+      window.fxTelas.abrirRegistro(no, chave2, aba);
+      return;
+    }
+    registrosPendentes.set(rota, { chave: chave2, aba });
+  }
   function telasDaRaiz(raiz) {
     return [...montadas].filter((no) => no.isConnected && raizDe(no) === raiz);
   }
   var desktop = {
-    abrirFicha(no, chave, titulo, rota = no.getAttribute("data-fx-tela") ?? "") {
-      const pedida = chave === "" ? void 0 : pedidas.get(rota + "?" + chave);
+    abrirFicha(no, chave2, titulo, rota = no.getAttribute("data-fx-tela") ?? "") {
+      const pedida = chave2 === "" ? void 0 : pedidas.get(rota + "?" + chave2);
       if (pedida && indiceDaAba(pedida) >= 0) {
         mostrarAba(pedida);
         for (const outra of telasDaRaiz(pedida)) window.fxTelas?.retomar(outra);
@@ -35143,8 +35364,8 @@
       }
       for (const outra of montadas) {
         const raiz2 = raizDe(outra);
-        if (chave === "" || !raiz2 || !outra.isConnected) continue;
-        if (outra.getAttribute("data-fx-tela") === rota && outra.getAttribute("data-fx-ficha") === chave) {
+        if (chave2 === "" || !raiz2 || !outra.isConnected) continue;
+        if (outra.getAttribute("data-fx-tela") === rota && outra.getAttribute("data-fx-ficha") === chave2) {
           mostrarAba(raiz2);
           window.fxTelas?.retomar(outra);
           return;
@@ -35154,15 +35375,44 @@
       const raiz = "fx-ficha-" + fichas;
       const origem = raizDe(no);
       if (origem) origens.set(raiz, origem);
-      if (chave !== "") pedidas.set(rota + "?" + chave, raiz);
+      if (chave2 !== "") pedidas.set(rota + "?" + chave2, raiz);
+      registrarRegistro({ rota, aba: "", chave: chave2, titulo });
       const painel = colocarPainel(raiz);
       abrirAba(raiz, titulo);
-      const url = rota + "ficha/" + (chave ? "?acaoId=" + encodeURIComponent(chave) : "");
-      void preencherPainel(painel, url, rota, chave);
+      const url = rota + "ficha/" + (chave2 ? "?acaoId=" + encodeURIComponent(chave2) : "");
+      void preencherPainel(painel, url, rota, chave2);
     },
-    identificar(no, chave, titulo) {
-      no.setAttribute("data-fx-ficha", chave);
+    // O documento da janela livre numa aba própria (ADR 0051). O nó nasce aqui: não há HTML a
+    // pedir ao servidor, a tela desenha o documento pela rota e pela chave.
+    abrirDocumento(no, chave2, titulo, aba) {
+      const rota = no.getAttribute("data-fx-tela") ?? "";
+      const chaveDoPedido = rota + "?" + aba + ":" + chave2;
+      const pedida = chave2 === "" ? void 0 : pedidas.get(chaveDoPedido);
+      if (pedida && indiceDaAba(pedida) >= 0) {
+        mostrarAba(pedida);
+        return;
+      }
+      fichas += 1;
+      const raiz = "fx-ficha-" + fichas;
+      const origem = raizDe(no);
+      if (origem) origens.set(raiz, origem);
+      if (chave2 !== "") pedidas.set(chaveDoPedido, raiz);
+      registrarRegistro({ rota, aba, chave: chave2, titulo });
+      const painel = colocarPainel(raiz);
+      abrirAba(raiz, titulo);
+      const novo = document.createElement("div");
+      novo.setAttribute("data-fx-tela", rota);
+      novo.setAttribute("data-fx-ficha", chave2);
+      novo.setAttribute("data-fx-em-aba", aba);
+      novo.className = "tw:h-full";
+      novo.innerHTML = CARREGANDO_HTML;
+      painel.replaceChildren(novo);
+      montarTelas();
+    },
+    identificar(no, chave2, titulo) {
+      no.setAttribute("data-fx-ficha", chave2);
       renomearAba(raizDe(no), titulo);
+      renomearRegistro(no.getAttribute("data-fx-tela") ?? "", chave2, titulo);
     },
     fechar(no) {
       const raiz = raizDe(no);
@@ -35172,6 +35422,9 @@
       const raiz = raizDe(no);
       if (!raiz) return null;
       return noDaRegiao(raiz, qual);
+    },
+    mostrarRegiao(_no, qual) {
+      if (!estado.abertas[qual]) alternarRegiao(qual);
     },
     status(no, texto2) {
       const raiz = raizDe(no);
@@ -35185,6 +35438,7 @@
     if (!no) {
       no = document.createElement("div");
       no.setAttribute("data-fx-regiao-de", raiz);
+      no.setAttribute("data-fx-react", "");
       no.className = "tw:flex tw:h-full tw:min-h-0 tw:flex-col";
       lugar.appendChild(no);
     }
@@ -35225,6 +35479,12 @@
           if (!no.isConnected) continue;
           montadas.add(no);
           telas.montar(no, desktop);
+          const raiz = raizDe(no);
+          const pedido = raiz ? registrosPendentes.get(raiz) : void 0;
+          if (raiz && pedido) {
+            registrosPendentes.delete(raiz);
+            telas.abrirRegistro?.(no, pedido.chave, pedido.aba);
+          }
         }
       },
       (erro) => {
@@ -35243,7 +35503,9 @@
   }
 
   // src/shell/bancada/comum.tsx
-  var import_jsx_runtime8 = __toESM(require_jsx_runtime(), 1);
+  var import_react5 = __toESM(require_react(), 1);
+  var import_react_dom3 = __toESM(require_react_dom(), 1);
+  var import_jsx_runtime9 = __toESM(require_jsx_runtime(), 1);
   var ICONE_DO_GRUPO = {
     cadastros: Users,
     vendas: ShoppingCart,
@@ -35257,9 +35519,9 @@
     outros: Folder,
     configuracao: Settings
   };
-  function IconeDoGrupo({ chave, tamanho, className }) {
-    const Desenho = ICONE_DO_GRUPO[chave] ?? Folder;
-    return /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(Desenho, { size: tamanho, "aria-hidden": "true", className });
+  function IconeDoGrupo({ chave: chave2, tamanho, className }) {
+    const Desenho = ICONE_DO_GRUPO[chave2] ?? Folder;
+    return /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Desenho, { size: tamanho, "aria-hidden": "true", className });
   }
   function BotaoDeIcone({
     rotulo,
@@ -35269,19 +35531,20 @@
     children,
     ...resto
   }) {
-    return /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)(Tooltip, { children: [
-      /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(
+    return /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)(Tooltip, { children: [
+      /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(
         TooltipTrigger,
         {
-          render: /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(Button, { ...resto, "aria-label": rotulo, className, children })
+          render: /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Button, { ...resto, "aria-label": rotulo, className, children })
         }
       ),
-      /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(TooltipContent, { side: lado, sideOffset: 4, className: DICA, children: dica })
+      /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(TooltipContent, { side: lado, sideOffset: 4, className: DICA, children: dica })
     ] });
   }
   function escolher(entrada, evento) {
     fecharPops();
     fecharPaleta();
+    registrarRecente(entrada);
     if (entrada.tela) abrirTelaDoMenu(entrada.tela, entrada.nome);
     else if (entrada.acao) ganchos.executar(entrada.acao, { ctrlKey: evento?.ctrlKey ?? false });
   }
@@ -35290,6 +35553,9 @@
   }
   function abreFora(entrada) {
     return entrada.acao?.includes("window.open(") ?? false;
+  }
+  function CodigoDaEntrada({ codigo }) {
+    return /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("span", { "data-fx-codigo": "", "aria-hidden": "true", className: "tw:w-[3.4ch] tw:shrink-0 tw:font-mono tw:text-cromado-rotulo tw:text-muted", children: codigo ?? "" });
   }
   function destino(entrada) {
     return {
@@ -35319,80 +35585,141 @@
   var ROTULO_DA_REGIAO = "tw:m-0 tw:flex tw:h-[26px] tw:shrink-0 tw:items-center tw:gap-2 tw:border-0 tw:border-b tw:border-solid tw:border-divisa tw:px-2.5 tw:text-cromado-rotulo tw:font-semibold tw:uppercase tw:tracking-wide tw:text-muted";
 
   // src/shell/bancada/Arvore.tsx
-  var import_jsx_runtime9 = __toESM(require_jsx_runtime(), 1);
+  var import_jsx_runtime10 = __toESM(require_jsx_runtime(), 1);
   var LINHA = "tw:flex tw:h-[22px] tw:w-full tw:items-center tw:gap-1.5 tw:pr-2 tw:text-left tw:outline-none tw:focus-visible:shadow-foco";
-  function ItemDaArvore({ entrada }) {
+  function ItemDaArvore({ entrada, recuo = "tw:pl-[22px]" }) {
     const ativo = ehAVisivel(entrada);
-    return /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)(
-      Button,
-      {
-        ...destino(entrada),
-        "aria-current": ativo ? "page" : void 0,
-        className: LINHA + " tw:pl-[22px] " + (ativo ? "tw:bg-selecao tw:font-semibold tw:text-ink" : "tw:text-ink tw:hover:bg-hover"),
-        onClick: (evento) => escolher(entrada, evento),
-        children: [
-          /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("span", { "data-fx-rotulo": "", className: "tw:min-w-0 tw:flex-1 tw:truncate", children: entrada.nome }),
-          entrada.atalho ? /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("kbd", { "data-fx-tecla": "", children: entrada.atalho }) : null,
-          abreFora(entrada) ? /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(ExternalLink, { size: 11, "aria-hidden": "true", className: "tw:shrink-0 tw:text-muted" }) : null
-        ]
-      }
-    );
+    const fixada = estaFixada(entrada);
+    return /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("div", { "data-fx-linha-da-arvore": "", className: "tw:group tw:relative", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)(
+        Button,
+        {
+          ...destino(entrada),
+          "aria-current": ativo ? "page" : void 0,
+          className: LINHA + " tw:pr-8 " + recuo + " " + (ativo ? "tw:bg-selecao tw:font-semibold tw:text-ink" : "tw:text-ink tw:hover:bg-hover"),
+          onClick: (evento) => escolher(entrada, evento),
+          children: [
+            /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(CodigoDaEntrada, { codigo: entrada.codigo }),
+            /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("span", { "data-fx-rotulo": "", className: "tw:min-w-0 tw:flex-1 tw:truncate", children: entrada.nome }),
+            entrada.atalho ? /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("kbd", { "data-fx-tecla": "", children: entrada.atalho }) : null,
+            abreFora(entrada) ? /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(ExternalLink, { size: 11, "aria-hidden": "true", className: "tw:shrink-0 tw:text-muted" }) : null
+          ]
+        }
+      ),
+      /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(
+        Button,
+        {
+          "data-fx-fixar": raizDaEntrada(entrada),
+          "aria-pressed": fixada,
+          "aria-label": (fixada ? "Desafixar " : "Fixar ") + entrada.nome,
+          title: fixada ? "Desafixar" : "Fixar no topo",
+          className: "tw:absolute tw:right-2.5 tw:top-0.5 tw:grid tw:size-[18px] tw:place-items-center tw:rounded-sm tw:text-muted tw:outline-none tw:hover:bg-hover tw:hover:text-ink tw:focus-visible:opacity-100 tw:focus-visible:shadow-foco tw:group-hover:opacity-100 tw:group-focus-within:opacity-100 " + (fixada ? "tw:opacity-100 tw:text-accent" : "tw:opacity-0"),
+          onClick: () => alternarFixada(entrada),
+          children: fixada ? /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(PinOff, { size: 11, "aria-hidden": "true" }) : /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(Pin, { size: 11, "aria-hidden": "true" })
+        }
+      )
+    ] });
+  }
+  function Atalhos({ rotulo, nome, entradas: entradas2 }) {
+    if (!entradas2.length) return null;
+    return /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("div", { "data-fx-atalhos": nome, role: "group", "aria-label": rotulo, className: "tw:mb-1 tw:border-0 tw:border-b tw:border-solid tw:border-divisa tw:pb-1", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("p", { className: "tw:m-0 tw:flex tw:h-[20px] tw:items-center tw:px-2.5 tw:text-cromado-rotulo tw:font-semibold tw:uppercase tw:tracking-wide tw:text-muted", children: rotulo }),
+      entradas2.map((entrada) => /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(ItemDaArvore, { entrada, recuo: "tw:pl-2.5" }, raizDaEntrada(entrada) || entrada.nome))
+    ] });
+  }
+  function ItemDeRegistro({ registro }) {
+    const entrada = entradaDaTela(registro.rota);
+    const favorito = ehFavorito(registro);
+    const codigo = registro.aba === "pedidos" && entrada?.codigo === "VEN" ? "PED" : entrada?.codigo;
+    return /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("div", { "data-fx-linha-da-arvore": "", className: "tw:group tw:relative", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)(
+        Button,
+        {
+          "data-fx-registro": registro.rota + "?" + registro.aba + ":" + registro.chave,
+          title: registro.titulo,
+          className: LINHA + " tw:pr-8 tw:pl-2.5 tw:text-ink tw:hover:bg-hover",
+          onClick: () => abrirRegistroDaTela(registro.rota, entrada?.nome ?? registro.titulo, registro.chave, registro.aba),
+          children: [
+            /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(CodigoDaEntrada, { codigo }),
+            /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("span", { "data-fx-rotulo": "", className: "tw:min-w-0 tw:flex-1 tw:truncate", children: registro.titulo })
+          ]
+        }
+      ),
+      /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(
+        Button,
+        {
+          "aria-pressed": favorito,
+          "aria-label": (favorito ? "Tirar dos favoritos " : "Pôr nos favoritos ") + registro.titulo,
+          title: favorito ? "Tirar dos favoritos" : "Pôr nos favoritos",
+          className: "tw:absolute tw:right-2.5 tw:top-0.5 tw:grid tw:size-[18px] tw:place-items-center tw:rounded-sm tw:text-muted tw:outline-none tw:hover:bg-hover tw:hover:text-ink tw:focus-visible:opacity-100 tw:focus-visible:shadow-foco tw:group-hover:opacity-100 tw:group-focus-within:opacity-100 " + (favorito ? "tw:opacity-100 tw:text-atencao" : "tw:opacity-0"),
+          onClick: () => alternarFavorito(registro),
+          children: favorito ? /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(StarOff, { size: 11, "aria-hidden": "true" }) : /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(Star, { size: 11, "aria-hidden": "true" })
+        }
+      )
+    ] });
+  }
+  function Registros({ rotulo, nome, registros }) {
+    if (!registros.length) return null;
+    return /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("div", { "data-fx-atalhos": nome, role: "group", "aria-label": rotulo, className: "tw:mb-1 tw:border-0 tw:border-b tw:border-solid tw:border-divisa tw:pb-1", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("p", { className: "tw:m-0 tw:flex tw:h-[20px] tw:items-center tw:px-2.5 tw:text-cromado-rotulo tw:font-semibold tw:uppercase tw:tracking-wide tw:text-muted", children: rotulo }),
+      registros.map((registro) => /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(ItemDeRegistro, { registro }, registro.rota + "?" + registro.aba + ":" + registro.chave))
+    ] });
   }
   function GrupoDaArvore({ grupo }) {
-    const chave = chaveDoGrupo(grupo.nome);
-    const aberto = estado.gruposAbertos.includes(chave);
+    const chave2 = chaveDoGrupo(grupo.nome);
+    const aberto = estado.gruposAbertos.includes(chave2);
     const temAtivo = grupo.entradas.some(ehAVisivel);
-    return /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("div", { "data-fx-grupo": chave, children: /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)(
+    return /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("div", { "data-fx-grupo": chave2, children: /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)(
       Collapsible,
       {
         open: aberto,
         onOpenChange: (proximo) => {
-          if (proximo !== aberto) alternarGrupo(chave);
+          if (proximo !== aberto) alternarGrupo(chave2);
         },
         children: [
-          /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)(
+          /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)(
             CollapsibleTrigger,
             {
               type: "button",
-              "data-fx-grupo-titulo": chave,
+              "data-fx-grupo-titulo": chave2,
               "data-fx-ativo": temAtivo ? "" : void 0,
               "aria-expanded": aberto,
               title: grupo.nome,
               className: LINHA + " tw:pl-1.5 tw:font-semibold tw:text-ink tw:hover:bg-hover",
               children: [
-                /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("span", { "data-fx-seta": "", className: "tw:grid tw:shrink-0 tw:text-muted", children: /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(ChevronRight, { size: 13, "aria-hidden": "true" }) }),
-                /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("span", { "data-fx-rotulo": "", className: "tw:min-w-0 tw:flex-1 tw:truncate", children: grupo.nome }),
-                !aberto && temAtivo ? /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("span", { "aria-hidden": "true", className: "tw:size-1.5 tw:shrink-0 tw:rounded-full tw:bg-accent" }) : null
+                /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("span", { "data-fx-seta": "", className: "tw:grid tw:shrink-0 tw:text-muted", children: /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(ChevronRight, { size: 13, "aria-hidden": "true" }) }),
+                /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("span", { "data-fx-rotulo": "", className: "tw:min-w-0 tw:flex-1 tw:truncate", children: grupo.nome }),
+                !aberto && temAtivo ? /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("span", { "aria-hidden": "true", className: "tw:size-1.5 tw:shrink-0 tw:rounded-full tw:bg-accent" }) : null
               ]
             }
           ),
-          /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(CollapsiblePanel, { keepMounted: true, hidden: !aberto, "data-fx-itens": "", role: "group", "aria-label": grupo.nome, children: grupo.entradas.map((entrada) => /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(ItemDaArvore, { entrada }, entrada.tela ?? entrada.acao ?? entrada.nome)) })
+          /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(CollapsiblePanel, { keepMounted: true, hidden: !aberto, "data-fx-itens": "", role: "group", "aria-label": grupo.nome, children: grupo.entradas.map((entrada) => /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(ItemDaArvore, { entrada }, entrada.tela ?? entrada.acao ?? entrada.nome)) })
         ]
       }
     ) });
   }
   function MenuCarregando() {
     const barra = "tw:block tw:h-2.5 tw:rounded-sm tw:bg-line tw:motion-safe:animate-pulse";
-    return /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { role: "status", "data-fx-menu-carregando": "", className: "tw:flex tw:flex-col tw:gap-3 tw:px-2.5 tw:pt-3 tw:animate-surgir", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("span", { className: "tw:sr-only", children: "Carregando o menu…" }),
-      [0, 1, 2].map((grupo) => /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { "aria-hidden": "true", className: "tw:flex tw:flex-col tw:gap-2", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("span", { className: barra + " tw:w-24" }),
-        /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("span", { className: barra + " tw:ml-4 tw:w-32" }),
-        /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("span", { className: barra + " tw:ml-4 tw:w-28" })
+    return /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("div", { role: "status", "data-fx-menu-carregando": "", className: "tw:flex tw:flex-col tw:gap-3 tw:px-2.5 tw:pt-3 tw:animate-surgir", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("span", { className: "tw:sr-only", children: "Carregando o menu…" }),
+      [0, 1, 2].map((grupo) => /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("div", { "aria-hidden": "true", className: "tw:flex tw:flex-col tw:gap-2", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("span", { className: barra + " tw:w-24" }),
+        /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("span", { className: barra + " tw:ml-4 tw:w-32" }),
+        /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("span", { className: barra + " tw:ml-4 tw:w-28" })
       ] }, grupo))
     ] });
   }
   function MenuFalhou() {
-    return /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { role: "alert", "data-fx-menu-falhou": "", className: "tw:flex tw:flex-col tw:items-start tw:gap-1.5 tw:px-2.5 tw:pt-3 tw:text-muted", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("p", { className: "tw:m-0", children: "Não foi possível carregar o menu." }),
-      /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)(Button, { className: LINHA + " tw:w-auto tw:rounded tw:px-1.5 tw:text-accent tw:hover:bg-hover", onClick: () => void carregarMenu(), children: [
-        /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(RotateCw, { size: 13, "aria-hidden": "true", className: "tw:shrink-0" }),
-        /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("span", { "data-fx-rotulo": "", children: "Tentar de novo" })
+    return /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("div", { role: "alert", "data-fx-menu-falhou": "", className: "tw:flex tw:flex-col tw:items-start tw:gap-1.5 tw:px-2.5 tw:pt-3 tw:text-muted", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("p", { className: "tw:m-0", children: "Não foi possível carregar o menu." }),
+      /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)(Button, { className: LINHA + " tw:w-auto tw:rounded tw:px-1.5 tw:text-accent tw:hover:bg-hover", onClick: () => void carregarMenu(), children: [
+        /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(RotateCw, { size: 13, "aria-hidden": "true", className: "tw:shrink-0" }),
+        /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("span", { "data-fx-rotulo": "", children: "Tentar de novo" })
       ] })
     ] });
   }
   function Arvore() {
-    return /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)(
+    return /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)(
       "aside",
       {
         "aria-label": "Telas",
@@ -35400,21 +35727,25 @@
         style: { width: estado.medidas.arvore },
         className: "tw:flex tw:min-h-0 tw:shrink-0 tw:flex-col tw:overflow-hidden tw:bg-painel tw:text-ink",
         children: [
-          /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("p", { className: ROTULO_DA_REGIAO, children: "Telas" }),
-          /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(
+          /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("p", { className: ROTULO_DA_REGIAO, children: "Telas" }),
+          /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(
             "nav",
             {
               id: "fx-menu",
               "aria-label": "Menu",
               "data-fx-menu": estado.menuPronto ? "pronto" : "carregando",
               className: "tw:flex tw:min-h-0 tw:flex-1 tw:flex-col tw:overflow-hidden",
-              children: /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)(ScrollArea, { className: "tw:min-h-0 tw:flex-1", children: [
-                /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(ScrollAreaViewport, { className: "tw:h-full tw:max-h-full tw:overflow-y-auto tw:py-1", children: /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)(ScrollAreaContent, { "data-fx-menu-conteudo": "", children: [
-                  !estado.menuPronto && /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(MenuCarregando, {}),
-                  estado.menuFalhou && /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(MenuFalhou, {}),
-                  gruposDoMenu().filter((grupo) => chaveDoGrupo(grupo.nome) !== "apps").map((grupo) => /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(GrupoDaArvore, { grupo }, grupo.nome))
+              children: /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)(ScrollArea, { className: "tw:min-h-0 tw:flex-1", children: [
+                /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(ScrollAreaViewport, { className: "tw:h-full tw:max-h-full tw:overflow-y-auto tw:py-1", children: /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)(ScrollAreaContent, { "data-fx-menu-conteudo": "", children: [
+                  !estado.menuPronto && /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(MenuCarregando, {}),
+                  estado.menuFalhou && /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(MenuFalhou, {}),
+                  estado.menuPronto && /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(Registros, { rotulo: "Favoritos", nome: "favoritos", registros: favoritos() }),
+                  estado.menuPronto && /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(Atalhos, { rotulo: "Fixadas", nome: "fixadas", entradas: fixadas() }),
+                  estado.menuPronto && /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(Atalhos, { rotulo: "Recentes", nome: "recentes", entradas: recentes() }),
+                  estado.menuPronto && /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(Registros, { rotulo: "Registros recentes", nome: "registros", registros: registrosRecentes() }),
+                  gruposDoMenu().filter((grupo) => chaveDoGrupo(grupo.nome) !== "apps").map((grupo) => /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(GrupoDaArvore, { grupo }, grupo.nome))
                 ] }) }),
-                /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(ScrollAreaScrollbar, { orientation: "vertical", className: "tw:w-2", children: /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(ScrollAreaThumb, { className: "tw:rounded-full tw:bg-scroll-handle" }) })
+                /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(ScrollAreaScrollbar, { orientation: "vertical", className: "tw:w-2", children: /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(ScrollAreaThumb, { className: "tw:rounded-full tw:bg-scroll-handle" }) })
               ] })
             }
           )
@@ -35425,7 +35756,7 @@
 
   // src/shell/bancada/Divisa.tsx
   var import_react6 = __toESM(require_react(), 1);
-  var import_jsx_runtime10 = __toESM(require_jsx_runtime(), 1);
+  var import_jsx_runtime11 = __toESM(require_jsx_runtime(), 1);
   var PASSO = 16;
   function Divisa({ qual, rotulo }) {
     const vertical = qual !== "painel";
@@ -35465,7 +35796,7 @@
       evento.preventDefault();
       medir(qual, proxima, true);
     }
-    return /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(
+    return /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(
       "div",
       {
         role: "separator",
@@ -35484,7 +35815,7 @@
         onPointerCancel: aoSoltar,
         onDoubleClick: () => medir(qual, padrao, true),
         onKeyDown: aoTecla2,
-        children: /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(
+        children: /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(
           "span",
           {
             "aria-hidden": "true",
@@ -35641,7 +35972,7 @@
   var MenubarContext = React10.createContext(null);
 
   // node_modules/@ui-sdk/react/dist/menu.js
-  var import_jsx_runtime11 = __toESM(require_jsx_runtime(), 1);
+  var import_jsx_runtime12 = __toESM(require_jsx_runtime(), 1);
   var parts4 = createParts(menu, {
     trigger: "button",
     shortcut: "span",
@@ -35678,10 +36009,10 @@
     const found2 = !!items && hasChild(children, MenuContent);
     const [placed, place2] = usePlacedContent(!!items && !found2);
     const own = placed || found2;
-    const body = /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(Placed, { value: place2, children });
-    return /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(HandleScope, { handle: menu2, children: /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)(ContainerContext2.Provider, { value: container, children: [
-      menubar ? /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(MenubarContext.Provider, { value: null, children: body }) : body,
-      items && !own && /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(Placed, { value: null, children: /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(MenuContent, { children: /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(MenuItems, { items }) }) })
+    const body = /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(Placed, { value: place2, children });
+    return /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(HandleScope, { handle: menu2, children: /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)(ContainerContext2.Provider, { value: container, children: [
+      menubar ? /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(MenubarContext.Provider, { value: null, children: body }) : body,
+      items && !own && /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(Placed, { value: null, children: /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(MenuContent, { children: /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(MenuItems, { items }) }) })
     ] }) });
   }
   function MenuContent({
@@ -35745,9 +36076,9 @@
       destructive,
       onSelect
     };
-    const content = (state) => /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)(import_jsx_runtime11.Fragment, { children: [
+    const content = (state) => /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)(import_jsx_runtime12.Fragment, { children: [
       typeof children === "function" ? children(state) : children,
-      shortcut && /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(MenuShortcut, { children: formatShortcut(shortcut, apple2) })
+      shortcut && /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(MenuShortcut, { children: formatShortcut(shortcut, apple2) })
     ] });
     return usePart(menu2, "item", item, { ...props, children: content, render });
   }
@@ -35778,7 +36109,7 @@
       () => ({ item: "checkbox-item", itemKey: value }),
       [value]
     );
-    return /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(ItemContext.Provider, { value: indicator, children: usePart(menu2, "checkbox-item", item, { ...props, render }) });
+    return /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(ItemContext.Provider, { value: indicator, children: usePart(menu2, "checkbox-item", item, { ...props, render }) });
   }
   function MenuRadioGroup({
     name,
@@ -35821,7 +36152,7 @@
     if (!group) {
       throw new Error("<MenuRadioItem> must be used inside <MenuRadioGroup>.");
     }
-    return /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(ItemContext.Provider, { value: indicator, children: usePart(menu2, "radio-item", item, { ...props, render }) });
+    return /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(ItemContext.Provider, { value: indicator, children: usePart(menu2, "radio-item", item, { ...props, render }) });
   }
   function MenuItemIndicator({
     keepMounted,
@@ -35858,7 +36189,7 @@
   }
   function MenuGroup(props) {
     const id = React11.useId();
-    return /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(GroupContext.Provider, { value: id, children: usePart(useMenu(), "group", { id }, props) });
+    return /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(GroupContext.Provider, { value: id, children: usePart(useMenu(), "group", { id }, props) });
   }
   function MenuGroupLabel({ render, ...props }) {
     const menu2 = useMenu();
@@ -35882,7 +36213,7 @@
   function MenuSub({ children, ...options }) {
     const parent = useMenu();
     const menu2 = usePrimitive(menu, { ...options, parent: parent.api });
-    return /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(HandleScope, { handle: menu2, children });
+    return /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(HandleScope, { handle: menu2, children });
   }
   function MenuSubTrigger({
     disabled,
@@ -35897,7 +36228,7 @@
       switch (item.type) {
         case void 0:
         case "item":
-          return /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(
+          return /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(
             MenuItem,
             {
               value: item.value,
@@ -35910,14 +36241,14 @@
             item.value
           );
         case "separator":
-          return /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(MenuSeparator, {}, `separator-${index}`);
+          return /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(MenuSeparator, {}, `separator-${index}`);
         case "group":
-          return /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)(MenuGroup, { children: [
-            item.label && /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(MenuGroupLabel, { children: item.label }),
-            /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(MenuItems, { items: item.items })
+          return /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)(MenuGroup, { children: [
+            item.label && /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(MenuGroupLabel, { children: item.label }),
+            /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(MenuItems, { items: item.items })
           ] }, `group-${index}`);
         case "checkbox":
-          return /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(
+          return /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(
             MenuCheckboxItem,
             {
               value: item.value,
@@ -35930,15 +36261,15 @@
             item.value
           );
         case "radio-group":
-          return /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)(
+          return /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)(
             MenuRadioGroup,
             {
               name: item.name,
               value: item.value,
               defaultValue: item.defaultValue,
               children: [
-                item.label && /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(MenuGroupLabel, { children: item.label }),
-                item.items.map((radio) => /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(
+                item.label && /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(MenuGroupLabel, { children: item.label }),
+                item.items.map((radio) => /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(
                   MenuRadioItem,
                   {
                     value: radio.value,
@@ -35952,9 +36283,9 @@
             item.name
           );
         case "submenu":
-          return /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)(MenuSub, { children: [
-            /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(MenuSubTrigger, { disabled: item.disabled, children: item.label }),
-            /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(MenuSubContent, { children: /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(MenuItems, { items: item.items }) })
+          return /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)(MenuSub, { children: [
+            /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(MenuSubTrigger, { disabled: item.disabled, children: item.label }),
+            /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(MenuSubContent, { children: /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(MenuItems, { items: item.items }) })
           ] }, `submenu-${index}`);
       }
     });
@@ -36709,7 +37040,7 @@
   }
 
   // node_modules/@ui-sdk/react/dist/segmented-control.js
-  var import_jsx_runtime12 = __toESM(require_jsx_runtime(), 1);
+  var import_jsx_runtime13 = __toESM(require_jsx_runtime(), 1);
   var parts5 = createParts(segmentedControl, { indicator: "span" });
   function SegmentedControl({
     value,
@@ -36758,7 +37089,7 @@
     render,
     ...props
   }) {
-    const input = /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(SegmentedControlInput, { value, disabled });
+    const input = /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(SegmentedControlInput, { value, disabled });
     return usePart(
       segmentedControl,
       "item",
@@ -37014,11 +37345,11 @@
   }
 
   // src/shell/bancada/Topo.tsx
-  var import_jsx_runtime13 = __toESM(require_jsx_runtime(), 1);
+  var import_jsx_runtime14 = __toESM(require_jsx_runtime(), 1);
   var BOTAO_DO_TOPO = "tw:grid tw:size-7 tw:shrink-0 tw:place-items-center tw:rounded tw:text-side-muted tw:outline-none tw:hover:bg-white/10 tw:hover:text-white tw:focus-visible:shadow-foco";
   var INICIAL = "tw:grid tw:size-6 tw:shrink-0 tw:place-items-center tw:rounded-full tw:bg-accent tw:text-cromado-rotulo tw:font-semibold tw:uppercase tw:text-on-accent";
   function AvatarDaConta({ login: login2, imagem = "", grande = false }) {
-    return /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)(
+    return /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)(
       Avatar,
       {
         "aria-hidden": "true",
@@ -37028,8 +37359,8 @@
           if (situacao === "error") avatarNaoCarregou(imagem);
         },
         children: [
-          imagem ? /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(AvatarImage, { src: imagem, alt: "", "data-fx-avatar-imagem": "", className: "tw:size-full tw:object-cover" }) : null,
-          /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(AvatarFallback, { children: login2.charAt(0).toUpperCase() })
+          imagem ? /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(AvatarImage, { src: imagem, alt: "", "data-fx-avatar-imagem": "", className: "tw:size-full tw:object-cover" }) : null,
+          /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(AvatarFallback, { children: login2.charAt(0).toUpperCase() })
         ]
       }
     );
@@ -37038,7 +37369,7 @@
     return estado.usuario.login || ganchos.conta().login;
   }
   function IrPara() {
-    return /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)(
+    return /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)(
       Button,
       {
         "data-fx-pesquisar": "",
@@ -37047,9 +37378,9 @@
         className: "tw:flex tw:h-[22px] tw:w-56 tw:shrink-0 tw:items-center tw:gap-1.5 tw:rounded tw:border tw:border-solid tw:border-side-line tw:bg-side-2 tw:px-1.5 tw:text-side-muted tw:outline-none tw:hover:border-side-muted tw:hover:text-side-ink tw:focus-visible:shadow-foco",
         onClick: abrirPaleta,
         children: [
-          /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(SquareTerminal, { size: 13, "aria-hidden": "true", className: "tw:shrink-0 tw:text-accent-soft" }),
-          /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("span", { className: "tw:flex-1 tw:truncate tw:text-left", children: "Ir para…" }),
-          /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("kbd", { "data-fx-tecla": "", children: "F6" })
+          /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(SquareTerminal, { size: 13, "aria-hidden": "true", className: "tw:shrink-0 tw:text-accent-soft" }),
+          /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("span", { className: "tw:flex-1 tw:truncate tw:text-left", children: "Ir para: código ou tela" }),
+          /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("kbd", { "data-fx-tecla": "", children: "F6" })
         ]
       }
     );
@@ -37057,18 +37388,19 @@
   function Caminho() {
     const entrada = entradaDaRaiz(estado.visivel);
     const aba = estado.abas.find((item) => item.raiz === estado.visivel);
-    if (!aba) return /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("span", { className: "tw:min-w-0 tw:flex-1" });
-    return /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("p", { id: "fx-caminho", className: "tw:m-0 tw:flex tw:min-w-0 tw:flex-1 tw:items-center tw:gap-1 tw:truncate tw:text-side-muted", children: [
-      entrada ? /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)(import_jsx_runtime13.Fragment, { children: [
-        /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("span", { className: "tw:shrink-0", children: entrada.grupo }),
-        /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(ChevronRight, { size: 12, "aria-hidden": "true", className: "tw:shrink-0 tw:opacity-60" })
+    if (!aba) return /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("span", { className: "tw:min-w-0 tw:flex-1" });
+    return /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)("p", { id: "fx-caminho", className: "tw:m-0 tw:flex tw:min-w-0 tw:flex-1 tw:items-center tw:gap-1 tw:truncate tw:text-side-muted", children: [
+      entrada ? /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)(import_jsx_runtime14.Fragment, { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("span", { className: "tw:shrink-0", children: entrada.grupo }),
+        /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(ChevronRight, { size: 12, "aria-hidden": "true", className: "tw:shrink-0 tw:opacity-60" })
       ] }) : null,
-      /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("span", { className: "tw:min-w-0 tw:truncate", children: aba.titulo })
+      entrada?.codigo ? /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("code", { "data-fx-codigo": "", className: "tw:shrink-0 tw:font-mono tw:text-side-ink", children: entrada.codigo }) : null,
+      /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("span", { className: "tw:min-w-0 tw:truncate", children: aba.titulo })
     ] });
   }
   function Empresa() {
     const conta2 = ganchos.conta();
-    return /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("div", { id: "fx-empresa", className: "tw:flex tw:min-w-0 tw:shrink tw:items-center", children: conta2.empresas.length < 2 ? /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("p", { className: "tw:m-0 tw:min-w-0 tw:truncate tw:px-1.5 tw:text-side-ink", title: conta2.empresa, children: conta2.empresa }) : /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)(
+    return /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("div", { id: "fx-empresa", className: "tw:flex tw:min-w-0 tw:shrink tw:items-center", children: conta2.empresas.length < 2 ? /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("p", { className: "tw:m-0 tw:min-w-0 tw:truncate tw:px-1.5 tw:text-side-ink", title: conta2.empresa, children: conta2.empresa }) : /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)(
       Button,
       {
         "data-fx-empresa": "",
@@ -37079,8 +37411,8 @@
         "aria-expanded": estado.pop === "empresa",
         onClick: () => alternarPop("empresa"),
         children: [
-          /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("span", { className: "tw:min-w-0 tw:truncate", children: conta2.empresa }),
-          /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(ChevronsUpDown, { size: 12, "aria-hidden": "true", className: "tw:shrink-0 tw:opacity-70" })
+          /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("span", { className: "tw:min-w-0 tw:truncate", children: conta2.empresa }),
+          /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(ChevronsUpDown, { size: 12, "aria-hidden": "true", className: "tw:shrink-0 tw:opacity-70" })
         ]
       }
     ) });
@@ -37088,8 +37420,8 @@
   function Conta() {
     const { usuarios: usuarios2 } = ganchos.conta();
     const login2 = loginDaSessao();
-    return /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("div", { id: "fx-avatar", className: "tw:relative tw:flex tw:shrink-0 tw:items-center tw:gap-0.5", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)(
+    return /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)("div", { id: "fx-avatar", className: "tw:relative tw:flex tw:shrink-0 tw:items-center tw:gap-0.5", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)(
         Button,
         {
           "data-fx-avatar": "",
@@ -37099,12 +37431,12 @@
           className: "tw:flex tw:h-[26px] tw:min-w-0 tw:items-center tw:gap-1.5 tw:rounded tw:pl-0.5 tw:pr-1.5 tw:text-side-ink tw:outline-none tw:hover:bg-white/10 tw:hover:text-white tw:focus-visible:shadow-foco",
           onClick: () => alternarPop("avatar"),
           children: [
-            /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(AvatarDaConta, { login: login2, imagem: estado.usuario.avatar }),
-            /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("span", { className: "tw:max-w-32 tw:truncate", children: login2 })
+            /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(AvatarDaConta, { login: login2, imagem: estado.usuario.avatar }),
+            /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("span", { className: "tw:max-w-32 tw:truncate", children: login2 })
           ]
         }
       ),
-      usuarios2.length > 1 ? /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(
+      usuarios2.length > 1 ? /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(
         BotaoDeIcone,
         {
           rotulo: "Trocar de usuário",
@@ -37113,22 +37445,22 @@
           "aria-expanded": estado.pop === "troca",
           className: BOTAO_DO_TOPO,
           onClick: () => alternarPop("troca"),
-          children: /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(ArrowRightLeft, { size: 14, "aria-hidden": "true" })
+          children: /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(ArrowRightLeft, { size: 14, "aria-hidden": "true" })
         }
       ) : null
     ] });
   }
   function Topo() {
     const numero = ganchos.contagem();
-    return /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("header", { className: "tw:col-span-full tw:flex tw:h-8 tw:min-w-0 tw:items-center tw:gap-2.5 tw:bg-side tw:pl-2 tw:pr-1.5 tw:text-side-ink", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("div", { "data-fx-marca": "", className: "tw:flex tw:shrink-0 tw:items-center tw:gap-1.5", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("img", { "data-fx-logo": "", src: "/fx/fixar-branca.png", alt: "Fixar Industrial", width: "40", height: "20", className: "tw:block tw:h-5 tw:w-10 tw:shrink-0" }),
-        /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("p", { "data-fx-rotulo": "", className: "tw:m-0 tw:font-bold tw:text-white", children: "FX ERP" })
+    return /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)("header", { className: "tw:col-span-full tw:flex tw:h-8 tw:min-w-0 tw:items-center tw:gap-2.5 tw:bg-side tw:pl-2 tw:pr-1.5 tw:text-side-ink", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)("div", { "data-fx-marca": "", className: "tw:flex tw:shrink-0 tw:items-center tw:gap-1.5", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("img", { "data-fx-logo": "", src: "/fx/fixar-branca.png", alt: "Fixar Industrial", width: "40", height: "20", className: "tw:block tw:h-5 tw:w-10 tw:shrink-0" }),
+        /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("p", { "data-fx-rotulo": "", className: "tw:m-0 tw:font-bold tw:text-white", children: "FX ERP" })
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(IrPara, {}),
-      /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(Caminho, {}),
-      /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(Empresa, {}),
-      /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(
+      /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(IrPara, {}),
+      /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(Caminho, {}),
+      /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(Empresa, {}),
+      /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(
         BotaoDeIcone,
         {
           rotulo: "Apps",
@@ -37138,10 +37470,10 @@
           "aria-expanded": estado.pop === "apps",
           className: BOTAO_DO_TOPO,
           onClick: () => alternarPop("apps"),
-          children: /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(LayoutGrid, { size: 15, "aria-hidden": "true" })
+          children: /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(LayoutGrid, { size: 15, "aria-hidden": "true" })
         }
       ),
-      /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)(
+      /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)(
         BotaoDeIcone,
         {
           rotulo: "Alertas",
@@ -37151,8 +37483,8 @@
           className: BOTAO_DO_TOPO + " tw:relative",
           onClick: alternarSino,
           children: [
-            /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(Bell, { size: 15, "aria-hidden": "true" }),
-            /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(
+            /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(Bell, { size: 15, "aria-hidden": "true" }),
+            /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(
               "span",
               {
                 "data-fx-sino-contagem": "",
@@ -37165,12 +37497,12 @@
           ]
         }
       ),
-      /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(Conta, {})
+      /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(Conta, {})
     ] });
   }
 
   // src/shell/bancada/Flutuantes.tsx
-  var import_jsx_runtime14 = __toESM(require_jsx_runtime(), 1);
+  var import_jsx_runtime15 = __toESM(require_jsx_runtime(), 1);
   function Flutuante({ pop, ancora, rotulo, largura, side = "bottom", align = "end", children }) {
     const aberto = estado.pop === pop;
     (0, import_react7.useEffect)(() => {
@@ -37181,14 +37513,14 @@
       });
       return () => window.cancelAnimationFrame(quadro);
     }, [aberto, rotulo]);
-    return /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(
+    return /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(
       Menu,
       {
         open: aberto,
         onOpenChange: (aberto2) => {
           if (!aberto2 && estado.pop === pop) fecharPops();
         },
-        children: /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(
+        children: /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(
           MenuContent,
           {
             "data-fx-pop": "",
@@ -37207,7 +37539,7 @@
   }
   function ItemDoMenu({ entrada }) {
     const ativo = ehAVisivel(entrada);
-    return /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)(
+    return /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)(
       MenuItem,
       {
         ...destino(entrada),
@@ -37215,9 +37547,9 @@
         className: ITEM_DO_MENU + (ativo ? " tw:bg-accent-soft tw:font-medium tw:text-accent" : ""),
         onSelect: (evento) => escolher(entrada, evento),
         children: [
-          /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("span", { "data-fx-rotulo": "", className: "tw:min-w-0 tw:flex-1 tw:truncate", children: entrada.nome }),
-          entrada.atalho ? /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("kbd", { "data-fx-tecla": "", children: entrada.atalho }) : null,
-          abreFora(entrada) ? /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(MenuItemIcon, { children: /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(ExternalLink, { size: 12, "aria-hidden": "true", className: "tw:shrink-0 tw:opacity-60" }) }) : null
+          /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("span", { "data-fx-rotulo": "", className: "tw:min-w-0 tw:flex-1 tw:truncate", children: entrada.nome }),
+          entrada.atalho ? /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("kbd", { "data-fx-tecla": "", children: entrada.atalho }) : null,
+          abreFora(entrada) ? /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(MenuItemIcon, { children: /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(ExternalLink, { size: 12, "aria-hidden": "true", className: "tw:shrink-0 tw:opacity-60" }) }) : null
         ]
       }
     );
@@ -37241,14 +37573,14 @@
   };
   var DESTAQUES = ACENTOS.map((acento) => ({ valor: acento, ...NOMES_DOS_ACENTOS[acento] }));
   var SEGMENTO = "tw:relative tw:z-10 tw:flex tw:h-6 tw:min-w-6 tw:cursor-default tw:items-center tw:justify-center tw:rounded-md tw:px-1.5 tw:text-cromado-rotulo tw:text-muted tw:outline-none tw:data-checked:font-medium tw:data-checked:text-ink tw:hover:text-ink";
-  function Preferencia({ rotulo, icone: Icone, valor, opcoes, dataDaOpcao, aoEscolher }) {
+  function Preferencia({ rotulo, icone: Icone2, valor, opcoes, dataDaOpcao, aoEscolher }) {
     const atual = opcoes.find((opcao) => opcao.valor === valor) ?? opcoes[0];
     const andar = (passo) => {
       const indice = opcoes.findIndex((opcao) => opcao.valor === atual.valor);
       const proxima = opcoes[indice + passo];
       if (proxima) aoEscolher(proxima.valor);
     };
-    return /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)(
+    return /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)(
       MenuItem,
       {
         closeOnSelect: false,
@@ -37263,9 +37595,9 @@
           andar(evento.key === "ArrowRight" ? 1 : -1);
         },
         children: [
-          /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(MenuItemIcon, { children: /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(Icone, { size: 16, "aria-hidden": "true", className: "tw:text-muted" }) }),
-          /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("span", { className: "tw:flex-1", children: rotulo }),
-          /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)(
+          /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(MenuItemIcon, { children: /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(Icone2, { size: 16, "aria-hidden": "true", className: "tw:text-muted" }) }),
+          /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("span", { className: "tw:flex-1", children: rotulo }),
+          /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)(
             SegmentedControl,
             {
               "aria-hidden": "true",
@@ -37276,10 +37608,10 @@
               className: "tw:relative tw:isolate tw:inline-flex tw:items-center tw:gap-0.5 tw:rounded-lg tw:border tw:border-solid tw:border-line tw:bg-canvas tw:p-0.5",
               onPointerDown: (evento) => evento.stopPropagation(),
               children: [
-                /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(SegmentedControlIndicator, { className: "tw:absolute tw:top-(--segmented-control-indicator-top) tw:left-(--segmented-control-indicator-left) tw:h-(--segmented-control-indicator-height) tw:w-(--segmented-control-indicator-width) tw:rounded-md tw:bg-paper tw:shadow-superficie tw:transition-all tw:duration-200 tw:not-data-visible:hidden tw:data-[activation-direction=none]:transition-none" }),
+                /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(SegmentedControlIndicator, { className: "tw:absolute tw:top-(--segmented-control-indicator-top) tw:left-(--segmented-control-indicator-left) tw:h-(--segmented-control-indicator-height) tw:w-(--segmented-control-indicator-width) tw:rounded-md tw:bg-paper tw:shadow-superficie tw:transition-all tw:duration-200 tw:not-data-visible:hidden tw:data-[activation-direction=none]:transition-none" }),
                 opcoes.map((opcao) => {
                   const Desenho = opcao.icone;
-                  return /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(
+                  return /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(
                     SegmentedControlItem,
                     {
                       value: opcao.valor,
@@ -37287,7 +37619,7 @@
                       title: opcao.nome,
                       ...{ [dataDaOpcao]: opcao.valor },
                       className: SEGMENTO,
-                      children: Desenho ? /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(Desenho, { size: 14, "aria-hidden": "true" }) : opcao.cor ? /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("span", { "aria-hidden": "true", className: "tw:size-3 tw:rounded-full", style: { background: opcao.cor } }) : opcao.nome
+                      children: Desenho ? /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(Desenho, { size: 14, "aria-hidden": "true" }) : opcao.cor ? /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("span", { "aria-hidden": "true", className: "tw:size-3 tw:rounded-full", style: { background: opcao.cor } }) : opcao.nome
                     },
                     opcao.valor
                   );
@@ -37300,43 +37632,43 @@
     );
   }
   function Marcado() {
-    return /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(MenuItemIndicator, { className: "tw:ml-auto tw:shrink-0 tw:text-accent", children: /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(Check, { size: 15, "aria-hidden": "true" }) });
+    return /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(MenuItemIndicator, { className: "tw:ml-auto tw:shrink-0 tw:text-accent", children: /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(Check, { size: 15, "aria-hidden": "true" }) });
   }
   function Flutuantes() {
     const conta2 = ganchos.conta();
     const apps = grupoApps();
     const loja = entradaDaLoja();
     const grupo = grupoDaChave(estado.grupoDoPop);
-    return /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)(import_jsx_runtime14.Fragment, { children: [
-      /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(Flutuante, { pop: "empresa", ancora: "[data-fx-empresa]", rotulo: "Empresas", largura: "tw:w-72", align: "start", children: /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)(MenuRadioGroup, { value: conta2.empresaAtual, onValueChange: (id) => ganchos.trocarEmpresa(id), children: [
-        /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(MenuGroupLabel, { className: ROTULO_DO_MENU, children: "Empresas" }),
-        conta2.empresas.map((empresa) => /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)(MenuRadioItem, { value: String(empresa.id), closeOnSelect: true, "data-fx-empresa-item": empresa.id, className: ITEM_DO_MENU, children: [
-          /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("span", { className: "tw:min-w-0 tw:flex-1 tw:truncate", children: empresa.nome }),
-          /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(Marcado, {})
+    return /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)(import_jsx_runtime15.Fragment, { children: [
+      /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(Flutuante, { pop: "empresa", ancora: "[data-fx-empresa]", rotulo: "Empresas", largura: "tw:w-72", align: "start", children: /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)(MenuRadioGroup, { value: conta2.empresaAtual, onValueChange: (id) => ganchos.trocarEmpresa(id), children: [
+        /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(MenuGroupLabel, { className: ROTULO_DO_MENU, children: "Empresas" }),
+        conta2.empresas.map((empresa) => /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)(MenuRadioItem, { value: String(empresa.id), closeOnSelect: true, "data-fx-empresa-item": empresa.id, className: ITEM_DO_MENU, children: [
+          /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("span", { className: "tw:min-w-0 tw:flex-1 tw:truncate", children: empresa.nome }),
+          /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(Marcado, {})
         ] }, empresa.id))
       ] }) }),
-      /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(Flutuante, { pop: "troca", ancora: "[data-fx-trocar]", rotulo: "Trocar de usuário", largura: "tw:w-64", children: /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(MenuRadioGroup, { value: conta2.usuarioAtual, onValueChange: (id) => ganchos.trocarUsuario(id), children: conta2.usuarios.map((usuario) => /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)(MenuRadioItem, { value: String(usuario.id), closeOnSelect: true, "data-fx-usuario-item": usuario.id, className: ITEM_DO_MENU, children: [
-        /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(AvatarDaConta, { login: usuario.login }),
-        /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("span", { className: "tw:min-w-0 tw:flex-1 tw:truncate", children: usuario.login }),
-        /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(Marcado, {})
+      /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(Flutuante, { pop: "troca", ancora: "[data-fx-trocar]", rotulo: "Trocar de usuário", largura: "tw:w-64", children: /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(MenuRadioGroup, { value: conta2.usuarioAtual, onValueChange: (id) => ganchos.trocarUsuario(id), children: conta2.usuarios.map((usuario) => /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)(MenuRadioItem, { value: String(usuario.id), closeOnSelect: true, "data-fx-usuario-item": usuario.id, className: ITEM_DO_MENU, children: [
+        /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(AvatarDaConta, { login: usuario.login }),
+        /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("span", { className: "tw:min-w-0 tw:flex-1 tw:truncate", children: usuario.login }),
+        /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(Marcado, {})
       ] }, usuario.id)) }) }),
-      /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)(Flutuante, { pop: "avatar", ancora: "#fx-avatar", rotulo: "Usuário", largura: "tw:w-72", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)("div", { className: "tw:flex tw:items-center tw:gap-3 tw:px-2 tw:pt-1.5 tw:pb-2", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(AvatarDaConta, { login: loginDaSessao(), imagem: estado.usuario.avatar, grande: true }),
-          /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)("div", { className: "tw:min-w-0", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("p", { className: "tw:m-0 tw:truncate tw:text-cromado-titulo tw:font-semibold tw:text-ink", children: estado.usuario.nome || loginDaSessao() }),
-            /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("p", { className: "tw:m-0 tw:truncate tw:text-muted", children: conta2.perfil })
+      /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)(Flutuante, { pop: "avatar", ancora: "#fx-avatar", rotulo: "Usuário", largura: "tw:w-72", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)("div", { className: "tw:flex tw:items-center tw:gap-3 tw:px-2 tw:pt-1.5 tw:pb-2", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(AvatarDaConta, { login: loginDaSessao(), imagem: estado.usuario.avatar, grande: true }),
+          /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)("div", { className: "tw:min-w-0", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("p", { className: "tw:m-0 tw:truncate tw:text-cromado-titulo tw:font-semibold tw:text-ink", children: estado.usuario.nome || loginDaSessao() }),
+            /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("p", { className: "tw:m-0 tw:truncate tw:text-muted", children: conta2.perfil })
           ] })
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(MenuSeparator, { className: SEPARADOR }),
-        estado.usuario.semCadastro ? null : /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)(import_jsx_runtime14.Fragment, { children: [
-          /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)(MenuItem, { "data-fx-meu-usuario": "", className: ITEM_DO_MENU, onSelect: abrirJanelaDoUsuario, children: [
-            /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(MenuItemIcon, { children: /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(UserRound, { size: 16, "aria-hidden": "true", className: "tw:text-muted" }) }),
-            /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("span", { children: "Usuário" })
+        /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(MenuSeparator, { className: SEPARADOR }),
+        estado.usuario.semCadastro ? null : /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)(import_jsx_runtime15.Fragment, { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)(MenuItem, { "data-fx-meu-usuario": "", className: ITEM_DO_MENU, onSelect: abrirJanelaDoUsuario, children: [
+            /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(MenuItemIcon, { children: /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(UserRound, { size: 16, "aria-hidden": "true", className: "tw:text-muted" }) }),
+            /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("span", { children: "Usuário" })
           ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(MenuSeparator, { className: SEPARADOR })
+          /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(MenuSeparator, { className: SEPARADOR })
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(
+        /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(
           Preferencia,
           {
             rotulo: "Tema",
@@ -37347,7 +37679,7 @@
             aoEscolher: (tema) => escolherTema(tema)
           }
         ),
-        /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(
+        /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(
           Preferencia,
           {
             rotulo: "Destaque",
@@ -37358,7 +37690,7 @@
             aoEscolher: (acento) => escolherAcento(acento)
           }
         ),
-        /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(
+        /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(
           Preferencia,
           {
             rotulo: "Densidade",
@@ -37369,8 +37701,8 @@
             aoEscolher: (passo) => ganchos.densidade(passo)
           }
         ),
-        /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(MenuSeparator, { className: SEPARADOR }),
-        /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)(
+        /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(MenuSeparator, { className: SEPARADOR }),
+        /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)(
           MenuItem,
           {
             "data-fx-sair": "",
@@ -37379,23 +37711,23 @@
               window.location.href = "/logout";
             },
             children: [
-              /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(MenuItemIcon, { children: /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(LogOut, { size: 16, "aria-hidden": "true", className: "tw:text-muted" }) }),
-              /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("span", { children: "Sair" })
+              /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(MenuItemIcon, { children: /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(LogOut, { size: 16, "aria-hidden": "true", className: "tw:text-muted" }) }),
+              /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("span", { children: "Sair" })
             ]
           }
         )
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)(Flutuante, { pop: "apps", ancora: "[data-fx-apps]", rotulo: "Apps", largura: "tw:w-64", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)(MenuGroup, { children: [
-          /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(MenuGroupLabel, { className: ROTULO_DO_MENU, children: "Apps" }),
-          apps?.entradas.map((entrada) => /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(ItemDoMenu, { entrada }, entrada.tela ?? entrada.acao ?? entrada.nome))
+      /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)(Flutuante, { pop: "apps", ancora: "[data-fx-apps]", rotulo: "Apps", largura: "tw:w-64", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)(MenuGroup, { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(MenuGroupLabel, { className: ROTULO_DO_MENU, children: "Apps" }),
+          apps?.entradas.map((entrada) => /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(ItemDoMenu, { entrada }, entrada.tela ?? entrada.acao ?? entrada.nome))
         ] }),
-        apps && loja ? /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)(import_jsx_runtime14.Fragment, { children: [
-          /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(MenuSeparator, { className: SEPARADOR }),
-          /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(ItemDoMenu, { entrada: loja })
+        apps && loja ? /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)(import_jsx_runtime15.Fragment, { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(MenuSeparator, { className: SEPARADOR }),
+          /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(ItemDoMenu, { entrada: loja })
         ] }) : null
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(
+      /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(
         Flutuante,
         {
           pop: "grupo",
@@ -37404,9 +37736,9 @@
           largura: "tw:w-60",
           side: "right",
           align: "start",
-          children: /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)(MenuGroup, { children: [
-            /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(MenuGroupLabel, { className: ROTULO_DO_MENU, children: grupo?.nome }),
-            grupo?.entradas.map((entrada) => /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(ItemDoMenu, { entrada }, entrada.tela ?? entrada.acao ?? entrada.nome))
+          children: /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)(MenuGroup, { children: [
+            /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(MenuGroupLabel, { className: ROTULO_DO_MENU, children: grupo?.nome }),
+            grupo?.entradas.map((entrada) => /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(ItemDoMenu, { entrada }, entrada.tela ?? entrada.acao ?? entrada.nome))
           ] })
         }
       )
@@ -37416,7 +37748,7 @@
   // src/shell/bancada/JanelaDoUsuario.tsx
   var import_react8 = __toESM(require_react(), 1);
   var import_react_dom4 = __toESM(require_react_dom(), 1);
-  var import_jsx_runtime15 = __toESM(require_jsx_runtime(), 1);
+  var import_jsx_runtime16 = __toESM(require_jsx_runtime(), 1);
   var EDITAVEL_DA_JANELA = "input:not([type='hidden']):not([readonly]):not([disabled]), textarea:not([readonly])";
   function JanelaDoUsuario() {
     const { janelaAberta: aberta, pedidosDeAbrir } = estado.usuario;
@@ -37452,7 +37784,7 @@
       transform: "translateX(-50%)"
     } : void 0;
     return (0, import_react_dom4.createPortal)(
-      /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(
+      /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(
         "section",
         {
           ref: quadro,
@@ -37472,7 +37804,7 @@
             evento.stopPropagation();
             fecharJanelaDoUsuario();
           },
-          children: /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("div", { ref: corpo, className: "tw:flex tw:min-h-0 tw:flex-1 tw:flex-col tw:bg-paper" })
+          children: /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("div", { ref: corpo, className: "tw:flex tw:min-h-0 tw:flex-1 tw:flex-col tw:bg-paper" })
         }
       ),
       document.body
@@ -38416,7 +38748,7 @@
 
   // node_modules/@ui-sdk/react/dist/command.js
   var React14 = __toESM(require_react(), 1);
-  var import_jsx_runtime16 = __toESM(require_jsx_runtime(), 1);
+  var import_jsx_runtime17 = __toESM(require_jsx_runtime(), 1);
   var parts7 = createParts(command, {
     input: "input",
     "item-icon": "span",
@@ -38484,9 +38816,9 @@
       typeof children !== "function" && !!items && !found2
     );
     const own = placed || found2;
-    const content = (state) => typeof children === "function" ? /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(Placed, { value: place2, children: children(state) }) : /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)(import_jsx_runtime16.Fragment, { children: [
-      /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(Placed, { value: place2, children }),
-      /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(Placed, { value: null, children: items && !own && /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(CommandList, {}) })
+    const content = (state) => typeof children === "function" ? /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(Placed, { value: place2, children: children(state) }) : /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)(import_jsx_runtime17.Fragment, { children: [
+      /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(Placed, { value: place2, children }),
+      /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(Placed, { value: null, children: items && !own && /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(CommandList, {}) })
     ] });
     return usePart(command2, "root", {}, { ...props, children: content });
   }
@@ -38497,7 +38829,7 @@
   }) {
     usePlaceContent();
     const command2 = useCommand();
-    const content = (state) => typeof children === "function" ? children(state) : children ?? (command2.state.items ? /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(CommandItems, { items: state.items }) : null);
+    const content = (state) => typeof children === "function" ? children(state) : children ?? (command2.state.items ? /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(CommandItems, { items: state.items }) : null);
     return usePart(command2, "list", {}, { ...props, children: content });
   }
   function CommandItem({
@@ -38547,20 +38879,20 @@
   }
   var CommandStatus = parts7.Status;
   function CommandItems({ items }) {
-    return /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(DataContext.Provider, { value: true, children: items.map((entry, index) => {
+    return /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(DataContext.Provider, { value: true, children: items.map((entry, index) => {
       if (typeof entry === "string") {
-        return /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(CommandItem, { value: entry, children: entry }, entry);
+        return /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(CommandItem, { value: entry, children: entry }, entry);
       }
       if ("type" in entry && entry.type === "separator") {
-        return /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(CommandSeparator, {}, `separator-${index}`);
+        return /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(CommandSeparator, {}, `separator-${index}`);
       }
       if ("type" in entry && entry.type === "group") {
-        return /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)(CommandGroup, { children: [
-          entry.label && /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(CommandGroupLabel, { children: entry.label }),
-          /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(CommandItems, { items: entry.items })
+        return /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)(CommandGroup, { children: [
+          entry.label && /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(CommandGroupLabel, { children: entry.label }),
+          /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(CommandItems, { items: entry.items })
         ] }, `group-${entry.label ?? index}`);
       }
-      return /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(
+      return /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(
         CommandItem,
         {
           value: entry.value,
@@ -39087,7 +39419,7 @@
 
   // node_modules/@ui-sdk/react/dist/dialog-parts.js
   var React15 = __toESM(require_react(), 1);
-  var import_jsx_runtime17 = __toESM(require_jsx_runtime(), 1);
+  var import_jsx_runtime18 = __toESM(require_jsx_runtime(), 1);
   var TriggerContext = React15.createContext(null);
   var text = (state) => state.text;
   function dialogParts(primitive, name, viewport) {
@@ -39105,7 +39437,7 @@
     }) {
       const handle = usePrimitive(primitive, options);
       useControllerEntry(options.controller, handle);
-      return /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(HandleScope, { handle, children: /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(ContainerContext3.Provider, { value: container, children }) });
+      return /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(HandleScope, { handle, children: /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(ContainerContext3.Provider, { value: container, children }) });
     }
     function Trigger({
       controller,
@@ -39133,13 +39465,13 @@
           disabled: !!disabled
         }
       );
-      return /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(TriggerContext.Provider, { value: { shortcut }, children: /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(
+      return /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(TriggerContext.Provider, { value: { shortcut }, children: /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(
         Connected,
         {
           primitive,
           controller,
           fallback: unconnected,
-          children: /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(parts9.Trigger, { ...props })
+          children: /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(parts9.Trigger, { ...props })
         }
       ) });
     }
@@ -39176,7 +39508,7 @@
     function Shortcut(props) {
       const trigger = React15.useContext(TriggerContext);
       if (useNearest(primitive)) {
-        return /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(ShortcutPart, { inherited: trigger?.shortcut, ...props });
+        return /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(ShortcutPart, { inherited: trigger?.shortcut, ...props });
       }
       if (trigger) {
         return null;
@@ -39210,7 +39542,7 @@
   }
 
   // node_modules/@ui-sdk/react/dist/dialog.js
-  var import_jsx_runtime18 = __toESM(require_jsx_runtime(), 1);
+  var import_jsx_runtime19 = __toESM(require_jsx_runtime(), 1);
   var parts8 = dialogParts(dialog, "Dialog", sheetViewport);
   var Dialog = parts8.Root;
   var DialogBackdrop = parts8.Backdrop;
@@ -39220,42 +39552,112 @@
   var DialogClose = parts8.Close;
   var DialogShortcut = parts8.Shortcut;
 
+  // src/shell/ir.ts
+  var PEDIDO = /^([A-Za-z][A-Za-z0-9_]{1,19})(?:\s+(\S+))?$/;
+  var FALHA = "Não foi possível ir para o código. Confira a conexão e tente de novo.";
+  function pedidoDoIr(texto2) {
+    const partes = PEDIDO.exec(texto2.trim().replace(/\s+/g, " "));
+    if (!partes) return null;
+    const codigo = (partes[1] ?? "").toUpperCase();
+    const numero = partes[2] ?? "";
+    if (!numero && !entradaDoCodigo(codigo) && !/\d/.test(codigo)) return null;
+    return { codigo, numero };
+  }
+  async function irPara(texto2) {
+    const pedido = pedidoDoIr(texto2);
+    if (!pedido) return;
+    const local = pedido.numero ? null : entradaDoCodigo(pedido.codigo);
+    if (local?.tela) {
+      fecharPaleta();
+      registrarRecente(local);
+      abrirTelaDoMenu(local.tela, local.nome);
+      return;
+    }
+    estado.paleta.indo = true;
+    estado.paleta.aviso = "";
+    mudou();
+    let resposta = null;
+    try {
+      const http = await fetch("/fx/ir/?q=" + encodeURIComponent(pedido.codigo + (pedido.numero ? " " + pedido.numero : "")), {
+        credentials: "same-origin",
+        headers: { Accept: "application/json" }
+      });
+      resposta = await http.json().catch(() => null);
+      if (!http.ok && !resposta?.erro) resposta = { erro: FALHA };
+    } catch (erro) {
+      if (erro?.name === "TypeError") window.dispatchEvent(new Event("fx:sem-resposta"));
+    }
+    estado.paleta.indo = false;
+    executar(resposta ?? { erro: FALHA });
+  }
+  function executar(resposta) {
+    if (resposta.tela && resposta.nome) {
+      fecharPaleta();
+      const entrada = entradaDaTela(resposta.tela);
+      if (entrada) registrarRecente(entrada);
+      if (resposta.chave) abrirRegistroDaTela(resposta.tela, resposta.nome, resposta.chave, resposta.aba ?? "");
+      else abrirTelaDoMenu(resposta.tela, resposta.nome);
+      return;
+    }
+    if (resposta.acao) {
+      fecharPaleta();
+      const entrada = resposta.codigo ? entradaDoCodigo(resposta.codigo) : null;
+      if (entrada) registrarRecente(entrada);
+      ganchos.executar(resposta.acao, { ctrlKey: false });
+      return;
+    }
+    estado.paleta.aviso = resposta.erro ?? (resposta.candidatos?.length ? "Escolha uma das telas abaixo." : FALHA);
+    mudou();
+  }
+
   // src/shell/bancada/Paleta.tsx
-  var import_jsx_runtime19 = __toESM(require_jsx_runtime(), 1);
+  var import_jsx_runtime20 = __toESM(require_jsx_runtime(), 1);
   function itensDaPaleta() {
-    const chave = dobrar(estado.paleta.filtro.trim());
+    const texto2 = estado.paleta.filtro.trim();
+    const chave2 = dobrar(texto2);
+    const codigo = texto2.split(/\s+/)[0]?.toUpperCase() ?? "";
     const lista = [];
+    const exata = codigo.length === 3 ? gruposDoMenu().flatMap((grupo) => grupo.entradas.filter((entrada) => entrada.codigo === codigo).map((entrada) => ({ grupo: grupo.nome, entrada }))) : [];
+    for (const { grupo, entrada } of exata) lista.push({ grupo, entradas: [entrada] });
     for (const grupo of gruposDoMenu()) {
-      const doGrupo = !chave || dobrar(grupo.nome).includes(chave);
-      const entradas = grupo.entradas.filter((entrada) => doGrupo || dobrar(entrada.nome).includes(chave));
-      if (entradas.length) lista.push({ grupo: grupo.nome, entradas });
+      const doGrupo = !chave2 || dobrar(grupo.nome).includes(chave2);
+      const entradas2 = grupo.entradas.filter(
+        (entrada) => !exata.some((achada) => achada.entrada === entrada) && (doGrupo || dobrar(entrada.nome).includes(chave2) || !!codigo && !!entrada.codigo?.startsWith(codigo))
+      );
+      if (entradas2.length) lista.push({ grupo: grupo.nome, entradas: entradas2 });
     }
     return lista;
   }
-  var RODAPE_DA_PALETA = /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)("div", { "aria-hidden": "true", className: "tw:flex tw:items-center tw:gap-4 tw:border-t tw:border-line tw:bg-header tw:px-3.5 tw:py-2 tw:text-cromado-rotulo tw:text-muted", children: [
-    /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)("span", { children: [
-      /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("kbd", { "data-fx-tecla": "", children: "↑" }),
+  var RODAPE_DA_PALETA = /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("div", { "aria-hidden": "true", className: "tw:flex tw:items-center tw:gap-4 tw:border-t tw:border-line tw:bg-header tw:px-3.5 tw:py-2 tw:text-cromado-rotulo tw:text-muted", children: [
+    /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("span", { children: [
+      /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("kbd", { "data-fx-tecla": "", children: "↑" }),
       " ",
-      /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("kbd", { "data-fx-tecla": "", children: "↓" }),
+      /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("kbd", { "data-fx-tecla": "", children: "↓" }),
       " navegar"
     ] }),
-    /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)("span", { children: [
-      /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("kbd", { "data-fx-tecla": "", children: "Enter" }),
+    /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("span", { children: [
+      /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("kbd", { "data-fx-tecla": "", children: "Enter" }),
       " abrir"
     ] }),
-    /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)("span", { children: [
-      /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("kbd", { "data-fx-tecla": "", children: "Esc" }),
+    /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("span", { children: [
+      "código e número abrem o registro: ",
+      /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("kbd", { "data-fx-tecla": "", children: "VEN 174688" })
+    ] }),
+    /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("span", { children: [
+      /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("kbd", { "data-fx-tecla": "", children: "Esc" }),
       " fechar"
     ] })
   ] });
   function Paleta() {
     useMedidaDaJanela();
     const grupos2 = itensDaPaleta();
-    const entradas = /* @__PURE__ */ new Map();
+    const entradas2 = /* @__PURE__ */ new Map();
     let indice = 0;
+    const pedido = pedidoDoIr(estado.paleta.filtro);
+    const ofereceIr = pedido !== null && (pedido.numero !== "" || !grupos2.some(({ entradas: doGrupo }) => doGrupo.some((entrada) => entrada.codigo === pedido.codigo)));
     const area = estado.paleta.aberta ? document.getElementById("fx-area")?.getBoundingClientRect() : void 0;
     const posicao = area ? { left: area.left + area.width / 2 + "px", top: area.top + area.height / 2 + "px", transform: "translate(-50%, -50%)" } : void 0;
-    return /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)(
+    return /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)(
       Dialog,
       {
         open: estado.paleta.aberta,
@@ -39263,8 +39665,8 @@
           if (!aberta) fecharPaleta();
         },
         children: [
-          /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(DialogBackdrop, { className: "tw:fixed tw:inset-0 tw:z-200000 tw:bg-side/40" }),
-          /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)(
+          /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(DialogBackdrop, { className: "tw:fixed tw:inset-0 tw:z-200000 tw:bg-side/40" }),
+          /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)(
             DialogContent,
             {
               initialFocus: "#fx-paleta-filtro",
@@ -39277,59 +39679,87 @@
                 fecharPaleta();
               },
               children: [
-                /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(DialogTitle, { className: "tw:sr-only", children: "Pesquisar o menu" }),
-                /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)("div", { id: "fx-paleta", className: "tw:contents", children: [
-                  /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)(
+                /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(DialogTitle, { className: "tw:sr-only", children: "Ir para" }),
+                /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("div", { id: "fx-paleta", className: "tw:contents", children: [
+                  /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)(
                     Command,
                     {
                       filter: false,
                       query: estado.paleta.filtro,
                       onQueryChange: (texto2) => {
                         estado.paleta.filtro = texto2;
+                        estado.paleta.aviso = "";
                         mudou();
                       },
                       onAction: (valor) => {
-                        const entrada = entradas.get(valor);
+                        if (valor === "ir") {
+                          void irPara(estado.paleta.filtro);
+                          return;
+                        }
+                        const entrada = entradas2.get(valor);
                         if (entrada) escolher(entrada);
                       },
                       className: "tw:flex tw:min-h-0 tw:flex-1 tw:flex-col",
                       children: [
-                        /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)("div", { className: "tw:flex tw:items-center tw:gap-2.5 tw:border-b tw:border-line tw:px-3.5 tw:text-muted", children: [
-                          /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(Search, { size: 16, "aria-hidden": "true", className: "tw:shrink-0" }),
-                          /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(
+                        /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("div", { className: "tw:flex tw:items-center tw:gap-2.5 tw:border-b tw:border-line tw:px-3.5 tw:text-muted", children: [
+                          /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(Search, { size: 16, "aria-hidden": "true", className: "tw:shrink-0" }),
+                          /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(
                             CommandInput,
                             {
                               id: "fx-paleta-filtro",
-                              placeholder: "Filtrar o menu",
-                              "aria-label": "Filtrar o menu",
+                              placeholder: "Código (VEN 174688) ou nome da tela",
+                              "aria-label": "Ir para: código ou nome da tela",
                               className: "tw:w-full tw:bg-paper tw:py-3.5 tw:text-cromado-titulo tw:text-ink tw:outline-none"
                             }
                           )
                         ] }),
-                        /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(CommandEmpty, { className: "tw:m-0 tw:px-3.5 tw:py-4 tw:text-muted", children: "Não há item" }),
-                        /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(CommandList, { id: "fx-paleta-lista", className: "tw:min-h-0 tw:flex-1 tw:overflow-auto tw:py-1.5", children: grupos2.map(({ grupo, entradas: doGrupo }) => /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)(CommandGroup, { children: [
-                          /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(CommandGroupLabel, { className: "tw:m-0 tw:px-3.5 tw:pb-0.5 tw:pt-2.5 tw:text-cromado-rotulo tw:font-semibold tw:uppercase tw:tracking-wide tw:text-muted", children: grupo }),
-                          doGrupo.map((entrada) => {
-                            const valor = String(indice++);
-                            entradas.set(valor, entrada);
-                            return /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)(
-                              CommandItem,
-                              {
-                                value: valor,
-                                label: entrada.nome,
-                                ...destino(entrada),
-                                "data-fx-paleta-item": valor,
-                                className: "tw:group tw:mx-1.5 tw:flex tw:w-[calc(100%-0.75rem)] tw:items-center tw:gap-2.5 tw:rounded-md tw:px-2 tw:py-1.5 tw:text-left tw:text-ink tw:data-highlighted:bg-accent-soft tw:data-highlighted:text-accent",
-                                children: [
-                                  /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(CommandItemIcon, { children: /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(IconeDoGrupo, { chave: chaveDoGrupo(grupo), tamanho: 15, className: "tw:shrink-0 tw:text-muted tw:group-data-highlighted:text-accent" }) }),
-                                  /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("span", { "data-fx-rotulo": "", className: "tw:min-w-0 tw:flex-1 tw:truncate", children: entrada.nome }),
-                                  entrada.atalho ? /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("kbd", { "data-fx-tecla": "", children: entrada.atalho }) : null
-                                ]
-                              },
-                              valor
-                            );
-                          })
-                        ] }, grupo)) })
+                        estado.paleta.aviso || estado.paleta.indo ? /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("p", { role: "status", "data-fx-paleta-aviso": "", className: "tw:m-0 tw:border-b tw:border-line tw:px-3.5 tw:py-2 " + (estado.paleta.indo ? "tw:text-muted" : "tw:text-danger"), children: estado.paleta.indo ? "Procurando…" : estado.paleta.aviso }) : null,
+                        /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(CommandEmpty, { className: "tw:m-0 tw:px-3.5 tw:py-4 tw:text-muted tw:empty:hidden", children: "Não há item" }),
+                        /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)(CommandList, { id: "fx-paleta-lista", className: "tw:min-h-0 tw:flex-1 tw:overflow-auto tw:py-1.5", children: [
+                          ofereceIr && pedido ? /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(CommandGroup, { children: /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)(
+                            CommandItem,
+                            {
+                              value: "ir",
+                              label: "Ir para " + pedido.codigo + " " + pedido.numero,
+                              "data-fx-paleta-ir": "",
+                              className: "tw:group tw:mx-1.5 tw:flex tw:w-[calc(100%-0.75rem)] tw:items-center tw:gap-2.5 tw:rounded-md tw:px-2 tw:py-1.5 tw:text-left tw:text-ink tw:data-highlighted:bg-accent-soft tw:data-highlighted:text-accent",
+                              children: [
+                                /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(CommandItemIcon, { children: /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(CornerDownLeft, { size: 15, "aria-hidden": "true", className: "tw:shrink-0 tw:text-muted tw:group-data-highlighted:text-accent" }) }),
+                                /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("span", { className: "tw:min-w-0 tw:flex-1 tw:truncate", children: [
+                                  "Ir para ",
+                                  /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("span", { className: "tw:font-mono tw:font-semibold", children: [
+                                    pedido.codigo,
+                                    pedido.numero ? " " + pedido.numero : ""
+                                  ] })
+                                ] })
+                              ]
+                            }
+                          ) }) : null,
+                          grupos2.map(({ grupo, entradas: doGrupo }, posicao2) => /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)(CommandGroup, { children: [
+                            /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(CommandGroupLabel, { className: "tw:m-0 tw:px-3.5 tw:pb-0.5 tw:pt-2.5 tw:text-cromado-rotulo tw:font-semibold tw:uppercase tw:tracking-wide tw:text-muted", children: grupo }),
+                            doGrupo.map((entrada) => {
+                              const valor = String(indice++);
+                              entradas2.set(valor, entrada);
+                              return /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)(
+                                CommandItem,
+                                {
+                                  value: valor,
+                                  label: entrada.nome,
+                                  ...destino(entrada),
+                                  "data-fx-paleta-item": valor,
+                                  className: "tw:group tw:mx-1.5 tw:flex tw:w-[calc(100%-0.75rem)] tw:items-center tw:gap-2.5 tw:rounded-md tw:px-2 tw:py-1.5 tw:text-left tw:text-ink tw:data-highlighted:bg-accent-soft tw:data-highlighted:text-accent",
+                                  children: [
+                                    /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(CommandItemIcon, { children: /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(IconeDoGrupo, { chave: chaveDoGrupo(grupo), tamanho: 15, className: "tw:shrink-0 tw:text-muted tw:group-data-highlighted:text-accent" }) }),
+                                    /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(CodigoDaEntrada, { codigo: entrada.codigo }),
+                                    /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("span", { "data-fx-rotulo": "", className: "tw:min-w-0 tw:flex-1 tw:truncate", children: entrada.nome }),
+                                    entrada.atalho ? /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("kbd", { "data-fx-tecla": "", children: entrada.atalho }) : null
+                                  ]
+                                },
+                                valor
+                              );
+                            })
+                          ] }, posicao2 + grupo))
+                        ] })
                       ]
                     }
                   ),
@@ -39345,13 +39775,13 @@
 
   // node_modules/@ui-sdk/react/dist/alert-dialog.js
   var import_react10 = __toESM(require_react(), 1);
-  var import_jsx_runtime20 = __toESM(require_jsx_runtime(), 1);
+  var import_jsx_runtime21 = __toESM(require_jsx_runtime(), 1);
   var alertParts = dialogParts(
     alertDialog,
     "AlertDialog"
   );
   function AlertDialog(props) {
-    return /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(
+    return /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(
       alertParts.Root,
       {
         ...props
@@ -39366,10 +39796,10 @@
   var AlertDialogShortcut = alertParts.Shortcut;
 
   // src/shell/bancada/Pergunta.tsx
-  var import_jsx_runtime21 = __toESM(require_jsx_runtime(), 1);
+  var import_jsx_runtime22 = __toESM(require_jsx_runtime(), 1);
   function Pergunta() {
     const pergunta = estado.pergunta;
-    return /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)(
+    return /* @__PURE__ */ (0, import_jsx_runtime22.jsxs)(
       AlertDialog,
       {
         open: pergunta != null,
@@ -39377,22 +39807,22 @@
           if (!aberta) fecharPergunta();
         },
         children: [
-          /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(AlertDialogBackdrop, { className: "tw:fixed tw:inset-0 tw:z-200000 tw:bg-side/40" }),
-          /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)(
+          /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(AlertDialogBackdrop, { className: "tw:fixed tw:inset-0 tw:z-200000 tw:bg-side/40" }),
+          /* @__PURE__ */ (0, import_jsx_runtime22.jsxs)(
             AlertDialogContent,
             {
               id: "fx-pergunta",
               initialFocus: "[data-fx-pergunta-voltar]",
               className: "tw:fixed tw:top-1/2 tw:left-1/2 tw:z-200001 tw:m-0 tw:flex tw:w-[min(440px,calc(100%-32px))] tw:-translate-x-1/2 tw:-translate-y-1/2 tw:flex-col tw:gap-3 tw:rounded-xl tw:border tw:border-solid tw:border-line tw:bg-paper tw:p-4 tw:font-sans tw:text-cromado tw:text-ink tw:shadow-flutuante tw:outline-none",
               children: [
-                /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(AlertDialogTitle, { className: "tw:m-0 tw:text-cromado-titulo tw:font-semibold", children: pergunta?.titulo }),
-                /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)(AlertDialogDescription, { render: /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("div", {}), className: "tw:flex tw:flex-col tw:gap-2", children: [
-                  /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("p", { className: "tw:m-0 tw:text-muted", children: pergunta?.texto }),
-                  /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("ul", { className: "tw:m-0 tw:max-h-40 tw:list-none tw:overflow-auto tw:rounded-md tw:border tw:border-solid tw:border-line tw:bg-header tw:p-0", children: pergunta?.itens.map((item, posicao) => /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("li", { className: "tw:truncate tw:border-0 tw:border-b tw:border-solid tw:border-grid-line tw:px-2.5 tw:py-1.5 tw:font-medium tw:last:border-b-0", children: item }, posicao)) })
+                /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(AlertDialogTitle, { className: "tw:m-0 tw:text-cromado-titulo tw:font-semibold", children: pergunta?.titulo }),
+                /* @__PURE__ */ (0, import_jsx_runtime22.jsxs)(AlertDialogDescription, { render: /* @__PURE__ */ (0, import_jsx_runtime22.jsx)("div", {}), className: "tw:flex tw:flex-col tw:gap-2", children: [
+                  /* @__PURE__ */ (0, import_jsx_runtime22.jsx)("p", { className: "tw:m-0 tw:text-muted", children: pergunta?.texto }),
+                  /* @__PURE__ */ (0, import_jsx_runtime22.jsx)("ul", { className: "tw:m-0 tw:max-h-40 tw:list-none tw:overflow-auto tw:rounded-md tw:border tw:border-solid tw:border-line tw:bg-header tw:p-0", children: pergunta?.itens.map((item, posicao) => /* @__PURE__ */ (0, import_jsx_runtime22.jsx)("li", { className: "tw:truncate tw:border-0 tw:border-b tw:border-solid tw:border-grid-line tw:px-2.5 tw:py-1.5 tw:font-medium tw:last:border-b-0", children: item }, posicao)) })
                 ] }),
-                /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("div", { className: "tw:flex tw:justify-end tw:gap-1.5", children: [
-                  /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(AlertDialogClose, { "data-fx-pergunta-voltar": "", className: classesDoBotao("padrao"), children: "Voltar" }),
-                  /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(
+                /* @__PURE__ */ (0, import_jsx_runtime22.jsxs)("div", { className: "tw:flex tw:justify-end tw:gap-1.5", children: [
+                  /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(AlertDialogClose, { "data-fx-pergunta-voltar": "", className: classesDoBotao("padrao"), children: "Voltar" }),
+                  /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(
                     AlertDialogClose,
                     {
                       "data-fx-pergunta-confirmar": "",
@@ -39420,7 +39850,7 @@
 
   // src/shell/bancada/Abas.tsx
   var import_react11 = __toESM(require_react(), 1);
-  var import_jsx_runtime22 = __toESM(require_jsx_runtime(), 1);
+  var import_jsx_runtime23 = __toESM(require_jsx_runtime(), 1);
   function Abas() {
     const ref2 = (0, import_react11.useRef)(null);
     (0, import_react11.useEffect)(() => {
@@ -39453,7 +39883,7 @@
       evento.dataTransfer.effectAllowed = "move";
       evento.dataTransfer.setData("text/plain", raiz);
     }
-    return /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(
+    return /* @__PURE__ */ (0, import_jsx_runtime23.jsx)(
       "div",
       {
         ref: ref2,
@@ -39464,7 +39894,7 @@
         children: estado.abas.map((aba) => {
           const ativa = aba.raiz === estado.visivel;
           const entrada = entradaDaRaiz(aba.raiz);
-          return /* @__PURE__ */ (0, import_jsx_runtime22.jsxs)(
+          return /* @__PURE__ */ (0, import_jsx_runtime23.jsxs)(
             "div",
             {
               role: "tab",
@@ -39494,9 +39924,9 @@
                 estado.arrastando = null;
               },
               children: [
-                entrada ? /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(IconeDoGrupo, { chave: entrada.chave, tamanho: 13, className: ativa ? "tw:shrink-0 tw:text-accent" : "tw:shrink-0" }) : null,
-                /* @__PURE__ */ (0, import_jsx_runtime22.jsx)("span", { className: "tw:min-w-0 tw:flex-1 tw:truncate tw:text-left" + (ativa ? " tw:font-medium" : ""), children: aba.titulo }),
-                /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(
+                entrada ? /* @__PURE__ */ (0, import_jsx_runtime23.jsx)(IconeDoGrupo, { chave: entrada.chave, tamanho: 13, className: ativa ? "tw:shrink-0 tw:text-accent" : "tw:shrink-0" }) : null,
+                /* @__PURE__ */ (0, import_jsx_runtime23.jsx)("span", { className: "tw:min-w-0 tw:flex-1 tw:truncate tw:text-left" + (ativa ? " tw:font-medium" : ""), children: aba.titulo }),
+                /* @__PURE__ */ (0, import_jsx_runtime23.jsx)(
                   Button,
                   {
                     "data-fx-fechar": aba.raiz,
@@ -39506,7 +39936,7 @@
                       evento.stopPropagation();
                       fecharTela(aba.raiz);
                     },
-                    children: /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(X, { size: 12, "aria-hidden": "true" })
+                    children: /* @__PURE__ */ (0, import_jsx_runtime23.jsx)(X, { size: 12, "aria-hidden": "true" })
                   }
                 )
               ]
@@ -39519,12 +39949,15 @@
   }
 
   // src/shell/bancada/Regioes.tsx
-  var import_jsx_runtime23 = __toESM(require_jsx_runtime(), 1);
+  var import_jsx_runtime24 = __toESM(require_jsx_runtime(), 1);
   function useNoDaAbaVisivel(lugar) {
     (0, import_react12.useLayoutEffect)(() => {
       if (!lugar.current) return;
       for (const filho of lugar.current.children) {
-        if (filho instanceof HTMLElement) filho.hidden = filho.getAttribute("data-fx-regiao-de") !== estado.visivel;
+        if (!(filho instanceof HTMLElement)) continue;
+        const escondido = filho.getAttribute("data-fx-regiao-de") !== estado.visivel;
+        filho.hidden = escondido;
+        filho.style.display = escondido ? "none" : "";
       }
     });
   }
@@ -39555,13 +39988,13 @@
   function Lugar({ regiao, rotulo }) {
     const lugar = (0, import_react12.useRef)(null);
     useNoDaAbaVisivel(lugar);
-    return /* @__PURE__ */ (0, import_jsx_runtime23.jsx)("div", { ref: lugar, "data-fx-regiao": regiao, "aria-label": rotulo, className: "tw:relative tw:min-h-0 tw:flex-1 tw:overflow-hidden" });
+    return /* @__PURE__ */ (0, import_jsx_runtime24.jsx)("div", { ref: lugar, "data-fx-regiao": regiao, "aria-label": rotulo, className: "tw:relative tw:min-h-0 tw:flex-1 tw:overflow-hidden" });
   }
   function Inspetor() {
     const visivel = regiaoVisivel("inspetor");
-    return /* @__PURE__ */ (0, import_jsx_runtime23.jsxs)(import_jsx_runtime23.Fragment, { children: [
-      visivel ? /* @__PURE__ */ (0, import_jsx_runtime23.jsx)(Divisa, { qual: "inspetor", rotulo: "Largura do inspetor" }) : null,
-      /* @__PURE__ */ (0, import_jsx_runtime23.jsxs)(
+    return /* @__PURE__ */ (0, import_jsx_runtime24.jsxs)(import_jsx_runtime24.Fragment, { children: [
+      visivel ? /* @__PURE__ */ (0, import_jsx_runtime24.jsx)(Divisa, { qual: "inspetor", rotulo: "Largura do inspetor" }) : null,
+      /* @__PURE__ */ (0, import_jsx_runtime24.jsxs)(
         "aside",
         {
           id: "fx-inspetor",
@@ -39570,9 +40003,9 @@
           style: { width: estado.medidas.inspetor },
           className: "tw:flex tw:min-h-0 tw:shrink-0 tw:flex-col tw:bg-painel",
           children: [
-            /* @__PURE__ */ (0, import_jsx_runtime23.jsxs)("div", { className: ROTULO_DA_REGIAO + " tw:pr-1", children: [
-              /* @__PURE__ */ (0, import_jsx_runtime23.jsx)("span", { className: "tw:flex-1", children: "Inspetor" }),
-              /* @__PURE__ */ (0, import_jsx_runtime23.jsx)(
+            /* @__PURE__ */ (0, import_jsx_runtime24.jsxs)("div", { className: ROTULO_DA_REGIAO + " tw:pr-1", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime24.jsx)("span", { className: "tw:flex-1", children: "Inspetor" }),
+              /* @__PURE__ */ (0, import_jsx_runtime24.jsx)(
                 BotaoDeIcone,
                 {
                   rotulo: "Fechar o inspetor",
@@ -39580,11 +40013,11 @@
                   "aria-keyshortcuts": "Control+I",
                   className: "tw:grid tw:size-5 tw:place-items-center tw:rounded-sm tw:text-muted tw:outline-none tw:hover:bg-line tw:hover:text-ink tw:focus-visible:shadow-foco",
                   onClick: () => alternarRegiao("inspetor"),
-                  children: /* @__PURE__ */ (0, import_jsx_runtime23.jsx)(X, { size: 12, "aria-hidden": "true" })
+                  children: /* @__PURE__ */ (0, import_jsx_runtime24.jsx)(X, { size: 12, "aria-hidden": "true" })
                 }
               )
             ] }),
-            /* @__PURE__ */ (0, import_jsx_runtime23.jsx)(Lugar, { regiao: "inspetor", rotulo: "Inspetor" })
+            /* @__PURE__ */ (0, import_jsx_runtime24.jsx)(Lugar, { regiao: "inspetor", rotulo: "Inspetor" })
           ]
         }
       )
@@ -39592,9 +40025,9 @@
   }
   function PainelInferior() {
     const visivel = regiaoVisivel("painel");
-    return /* @__PURE__ */ (0, import_jsx_runtime23.jsxs)(import_jsx_runtime23.Fragment, { children: [
-      visivel ? /* @__PURE__ */ (0, import_jsx_runtime23.jsx)(Divisa, { qual: "painel", rotulo: "Altura do painel inferior" }) : null,
-      /* @__PURE__ */ (0, import_jsx_runtime23.jsx)(
+    return /* @__PURE__ */ (0, import_jsx_runtime24.jsxs)(import_jsx_runtime24.Fragment, { children: [
+      visivel ? /* @__PURE__ */ (0, import_jsx_runtime24.jsx)(Divisa, { qual: "painel", rotulo: "Altura do painel inferior" }) : null,
+      /* @__PURE__ */ (0, import_jsx_runtime24.jsx)(
         "section",
         {
           id: "fx-painel-inferior",
@@ -39602,7 +40035,7 @@
           hidden: !visivel,
           style: { height: estado.medidas.painel },
           className: "tw:flex tw:min-h-0 tw:shrink-0 tw:flex-col tw:bg-paper",
-          children: /* @__PURE__ */ (0, import_jsx_runtime23.jsx)(Lugar, { regiao: "painel", rotulo: "Painel inferior" })
+          children: /* @__PURE__ */ (0, import_jsx_runtime24.jsx)(Lugar, { regiao: "painel", rotulo: "Painel inferior" })
         }
       )
     ] });
@@ -39610,18 +40043,18 @@
   function Regioes() {
     const area = (0, import_react12.useRef)(null);
     useAvisarMedidaDaArea(area);
-    return /* @__PURE__ */ (0, import_jsx_runtime23.jsxs)("div", { className: "tw:flex tw:min-h-0 tw:min-w-0 tw:flex-1 tw:flex-col", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime23.jsx)(Abas, {}),
-      /* @__PURE__ */ (0, import_jsx_runtime23.jsxs)("div", { className: "tw:flex tw:min-h-0 tw:min-w-0 tw:flex-1", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime23.jsx)("div", { ref: area, id: "fx-area", className: "tw:relative tw:min-h-0 tw:min-w-0 tw:flex-1 tw:overflow-hidden" }),
-        /* @__PURE__ */ (0, import_jsx_runtime23.jsx)(Inspetor, {})
+    return /* @__PURE__ */ (0, import_jsx_runtime24.jsxs)("div", { className: "tw:flex tw:min-h-0 tw:min-w-0 tw:flex-1 tw:flex-col", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime24.jsx)(Abas, {}),
+      /* @__PURE__ */ (0, import_jsx_runtime24.jsxs)("div", { className: "tw:flex tw:min-h-0 tw:min-w-0 tw:flex-1", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime24.jsx)("div", { ref: area, id: "fx-area", className: "tw:relative tw:min-h-0 tw:min-w-0 tw:flex-1 tw:overflow-hidden" }),
+        /* @__PURE__ */ (0, import_jsx_runtime24.jsx)(Inspetor, {})
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime23.jsx)(PainelInferior, {})
+      /* @__PURE__ */ (0, import_jsx_runtime24.jsx)(PainelInferior, {})
     ] });
   }
 
   // src/shell/bancada/Status.tsx
-  var import_jsx_runtime24 = __toESM(require_jsx_runtime(), 1);
+  var import_jsx_runtime25 = __toESM(require_jsx_runtime(), 1);
   function nomeDaBase(endereco) {
     if (/(^|\.)erp\.fixarindustrial\.com\.br$/.test(endereco)) return { nome: "Produção", producao: true };
     if (endereco === "localhost" || endereco === "127.0.0.1" || endereco.endsWith(".localhost")) return { nome: "Base local", producao: false };
@@ -39634,8 +40067,8 @@
     if (!regiaoDaAba(regiao)) return null;
     const nome = regiao === "inspetor" ? "Inspetor" : "Painel";
     const tecla = regiao === "inspetor" ? "Ctrl I" : "Ctrl J";
-    const Icone = regiao === "inspetor" ? PanelRight : PanelBottom;
-    return /* @__PURE__ */ (0, import_jsx_runtime24.jsxs)(
+    const Icone2 = regiao === "inspetor" ? PanelRight : PanelBottom;
+    return /* @__PURE__ */ (0, import_jsx_runtime25.jsxs)(
       Button,
       {
         "data-fx-alternar": regiao,
@@ -39645,8 +40078,8 @@
         className: BOTAO_DA_BARRA + " tw:border-0 tw:border-l tw:border-solid tw:border-white/20",
         onClick: () => alternarRegiao(regiao),
         children: [
-          /* @__PURE__ */ (0, import_jsx_runtime24.jsx)(Icone, { size: 12, "aria-hidden": "true" }),
-          /* @__PURE__ */ (0, import_jsx_runtime24.jsx)("span", { children: nome })
+          /* @__PURE__ */ (0, import_jsx_runtime25.jsx)(Icone2, { size: 12, "aria-hidden": "true" }),
+          /* @__PURE__ */ (0, import_jsx_runtime25.jsx)("span", { children: nome })
         ]
       }
     );
@@ -39658,47 +40091,47 @@
     const alertas = ganchos.contagem();
     const daTela = estado.visivel != null ? estado.status[estado.visivel] ?? "" : "";
     const quem = [loginDaSessao(), conta2.perfil].filter(Boolean).join(" · ");
-    return /* @__PURE__ */ (0, import_jsx_runtime24.jsxs)(
+    return /* @__PURE__ */ (0, import_jsx_runtime25.jsxs)(
       "footer",
       {
         id: "fx-status",
         "aria-label": "Barra de status",
         className: "tw:col-span-full tw:flex tw:h-[22px] tw:min-w-0 tw:items-stretch tw:bg-accent tw:text-[11px] tw:leading-none tw:text-on-accent",
         children: [
-          /* @__PURE__ */ (0, import_jsx_runtime24.jsxs)("span", { "data-fx-base": base.producao ? "producao" : "outra", className: PEDACO + " tw:border-0 tw:border-r tw:border-solid tw:border-white/20", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime24.jsx)("span", { "aria-hidden": "true", className: "tw:size-1.5 tw:rounded-full " + (base.producao ? "tw:bg-white" : "tw:bg-white/60") }),
+          /* @__PURE__ */ (0, import_jsx_runtime25.jsxs)("span", { "data-fx-base": base.producao ? "producao" : "outra", className: PEDACO + " tw:border-0 tw:border-r tw:border-solid tw:border-white/20", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime25.jsx)("span", { "aria-hidden": "true", className: "tw:size-1.5 tw:rounded-full " + (base.producao ? "tw:bg-white" : "tw:bg-white/60") }),
             base.nome
           ] }),
-          quem ? /* @__PURE__ */ (0, import_jsx_runtime24.jsx)("span", { className: PEDACO + " tw:border-0 tw:border-r tw:border-solid tw:border-white/20", children: quem }) : null,
-          conta2.empresa ? /* @__PURE__ */ (0, import_jsx_runtime24.jsx)("span", { className: PEDACO + " tw:min-w-0 tw:shrink tw:truncate", children: conta2.empresa }) : null,
-          /* @__PURE__ */ (0, import_jsx_runtime24.jsx)("span", { className: "tw:min-w-0 tw:flex-1" }),
-          daTela ? /* @__PURE__ */ (0, import_jsx_runtime24.jsx)("output", { "data-fx-status-tela": "", className: PEDACO + " tw:min-w-0 tw:shrink tw:truncate tw:font-medium", children: daTela }) : null,
-          /* @__PURE__ */ (0, import_jsx_runtime24.jsx)(AlternarRegiao, { regiao: "inspetor" }),
-          /* @__PURE__ */ (0, import_jsx_runtime24.jsx)(AlternarRegiao, { regiao: "painel" }),
-          alertas ? /* @__PURE__ */ (0, import_jsx_runtime24.jsx)(Button, { "data-fx-alertas": "", className: BOTAO_DA_BARRA + " tw:border-0 tw:border-l tw:border-solid tw:border-white/20", onClick: alternarSino, children: alertas === "1" ? "1 alerta" : alertas + " alertas" }) : null,
-          /* @__PURE__ */ (0, import_jsx_runtime24.jsx)("time", { dateTime: agora.toISOString().slice(0, 10), className: PEDACO + " tw:border-0 tw:border-l tw:border-solid tw:border-white/20 tw:capitalize", children: DIA.format(agora).replace(",", "").replace(".", "") })
+          quem ? /* @__PURE__ */ (0, import_jsx_runtime25.jsx)("span", { className: PEDACO + " tw:border-0 tw:border-r tw:border-solid tw:border-white/20", children: quem }) : null,
+          conta2.empresa ? /* @__PURE__ */ (0, import_jsx_runtime25.jsx)("span", { className: PEDACO + " tw:min-w-0 tw:shrink tw:truncate", children: conta2.empresa }) : null,
+          /* @__PURE__ */ (0, import_jsx_runtime25.jsx)("span", { className: "tw:min-w-0 tw:flex-1" }),
+          daTela ? /* @__PURE__ */ (0, import_jsx_runtime25.jsx)("output", { "data-fx-status-tela": "", className: PEDACO + " tw:min-w-0 tw:shrink tw:truncate tw:font-medium", children: daTela }) : null,
+          /* @__PURE__ */ (0, import_jsx_runtime25.jsx)(AlternarRegiao, { regiao: "inspetor" }),
+          /* @__PURE__ */ (0, import_jsx_runtime25.jsx)(AlternarRegiao, { regiao: "painel" }),
+          alertas ? /* @__PURE__ */ (0, import_jsx_runtime25.jsx)(Button, { "data-fx-alertas": "", className: BOTAO_DA_BARRA + " tw:border-0 tw:border-l tw:border-solid tw:border-white/20", onClick: alternarSino, children: alertas === "1" ? "1 alerta" : alertas + " alertas" }) : null,
+          /* @__PURE__ */ (0, import_jsx_runtime25.jsx)("time", { dateTime: agora.toISOString().slice(0, 10), className: PEDACO + " tw:border-0 tw:border-l tw:border-solid tw:border-white/20 tw:capitalize", children: DIA.format(agora).replace(",", "").replace(".", "") })
         ]
       }
     );
   }
 
   // src/shell/bancada/Trilho.tsx
-  var import_jsx_runtime25 = __toESM(require_jsx_runtime(), 1);
+  var import_jsx_runtime26 = __toESM(require_jsx_runtime(), 1);
   var ICONE_DO_TRILHO = "tw:relative tw:grid tw:h-[34px] tw:w-9 tw:shrink-0 tw:place-items-center tw:text-side-muted tw:outline-none tw:hover:text-white tw:focus-visible:shadow-foco";
   var ESCOLHIDO = " tw:text-white tw:shadow-[inset_2px_0_0_var(--tw-color-accent)]";
-  function abrirModulo(chave) {
+  function abrirModulo(chave2) {
     if (estado.recolhida) {
-      alternarGrupoNoPop(chave);
+      alternarGrupoNoPop(chave2);
       return;
     }
-    if (!estado.gruposAbertos.includes(chave)) alternarGrupo(chave);
-    document.querySelector('#fx-menu [data-fx-grupo="' + chave + '"]')?.scrollIntoView({ block: "nearest" });
+    if (!estado.gruposAbertos.includes(chave2)) alternarGrupo(chave2);
+    document.querySelector('#fx-menu [data-fx-grupo="' + chave2 + '"]')?.scrollIntoView({ block: "nearest" });
   }
   function Trilho() {
     const noInicio = estado.visivel == null;
     const modulos = gruposDoMenu().filter((grupo) => chaveDoGrupo(grupo.nome) !== "apps");
-    return /* @__PURE__ */ (0, import_jsx_runtime25.jsxs)("nav", { "aria-label": "Áreas", className: "tw:flex tw:min-h-0 tw:w-9 tw:flex-col tw:overflow-y-auto tw:overflow-x-hidden tw:bg-side-2 tw:[scrollbar-width:none]", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime25.jsx)(
+    return /* @__PURE__ */ (0, import_jsx_runtime26.jsxs)("nav", { "aria-label": "Áreas", className: "tw:flex tw:min-h-0 tw:w-9 tw:flex-col tw:overflow-y-auto tw:overflow-x-hidden tw:bg-side-2 tw:[scrollbar-width:none]", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime26.jsx)(
         BotaoDeIcone,
         {
           rotulo: "Início",
@@ -39707,10 +40140,10 @@
           "aria-current": noInicio ? "page" : void 0,
           className: ICONE_DO_TRILHO + (noInicio ? ESCOLHIDO : ""),
           onClick: irParaInicio,
-          children: /* @__PURE__ */ (0, import_jsx_runtime25.jsx)(House, { size: 17, "aria-hidden": "true" })
+          children: /* @__PURE__ */ (0, import_jsx_runtime26.jsx)(House, { size: 17, "aria-hidden": "true" })
         }
       ),
-      /* @__PURE__ */ (0, import_jsx_runtime25.jsx)(
+      /* @__PURE__ */ (0, import_jsx_runtime26.jsx)(
         BotaoDeIcone,
         {
           rotulo: estado.recolhida ? "Mostrar as telas" : "Esconder as telas",
@@ -39721,10 +40154,10 @@
           "aria-pressed": !estado.recolhida,
           className: ICONE_DO_TRILHO + (estado.recolhida ? "" : ESCOLHIDO),
           onClick: alternarRecolhida,
-          children: /* @__PURE__ */ (0, import_jsx_runtime25.jsx)(FolderTree, { size: 17, "aria-hidden": "true" })
+          children: /* @__PURE__ */ (0, import_jsx_runtime26.jsx)(FolderTree, { size: 17, "aria-hidden": "true" })
         }
       ),
-      /* @__PURE__ */ (0, import_jsx_runtime25.jsx)(
+      /* @__PURE__ */ (0, import_jsx_runtime26.jsx)(
         BotaoDeIcone,
         {
           rotulo: "Pesquisar",
@@ -39733,26 +40166,26 @@
           "aria-keyshortcuts": "Control+K",
           className: ICONE_DO_TRILHO + (estado.paleta.aberta ? ESCOLHIDO : ""),
           onClick: abrirPaleta,
-          children: /* @__PURE__ */ (0, import_jsx_runtime25.jsx)(Search, { size: 17, "aria-hidden": "true" })
+          children: /* @__PURE__ */ (0, import_jsx_runtime26.jsx)(Search, { size: 17, "aria-hidden": "true" })
         }
       ),
-      /* @__PURE__ */ (0, import_jsx_runtime25.jsx)("span", { "aria-hidden": "true", className: "tw:mx-2 tw:my-1 tw:h-px tw:shrink-0 tw:bg-side-line" }),
+      /* @__PURE__ */ (0, import_jsx_runtime26.jsx)("span", { "aria-hidden": "true", className: "tw:mx-2 tw:my-1 tw:h-px tw:shrink-0 tw:bg-side-line" }),
       modulos.map((grupo) => {
-        const chave = chaveDoGrupo(grupo.nome);
+        const chave2 = chaveDoGrupo(grupo.nome);
         const temAtivo = estado.visivel != null && grupo.entradas.some((entrada) => raizDaEntrada(entrada) === estado.visivel);
-        const aberto = estado.pop === "grupo" && estado.grupoDoPop === chave;
-        return /* @__PURE__ */ (0, import_jsx_runtime25.jsx)(
+        const aberto = estado.pop === "grupo" && estado.grupoDoPop === chave2;
+        return /* @__PURE__ */ (0, import_jsx_runtime26.jsx)(
           BotaoDeIcone,
           {
             rotulo: grupo.nome,
             lado: "right",
-            "data-fx-modulo": chave,
+            "data-fx-modulo": chave2,
             "data-fx-ativo": temAtivo ? "" : void 0,
             "aria-haspopup": estado.recolhida ? "menu" : void 0,
             "aria-expanded": estado.recolhida ? aberto : void 0,
             className: ICONE_DO_TRILHO + (temAtivo || aberto ? " tw:text-white" : ""),
-            onClick: () => abrirModulo(chave),
-            children: /* @__PURE__ */ (0, import_jsx_runtime25.jsx)(IconeDoGrupo, { chave, tamanho: 16 })
+            onClick: () => abrirModulo(chave2),
+            children: /* @__PURE__ */ (0, import_jsx_runtime26.jsx)(IconeDoGrupo, { chave: chave2, tamanho: 16 })
           },
           grupo.nome
         );
@@ -39761,7 +40194,7 @@
   }
 
   // src/shell/bancada/Bancada.tsx
-  var import_jsx_runtime26 = __toESM(require_jsx_runtime(), 1);
+  var import_jsx_runtime27 = __toESM(require_jsx_runtime(), 1);
   function soCtrl(evento) {
     return evento.ctrlKey && !evento.metaKey && !evento.altKey && !evento.shiftKey;
   }
@@ -39811,20 +40244,20 @@
         document.removeEventListener("click", aoClicarFora);
       };
     }, []);
-    return /* @__PURE__ */ (0, import_jsx_runtime26.jsxs)(import_jsx_runtime26.Fragment, { children: [
-      /* @__PURE__ */ (0, import_jsx_runtime26.jsx)(Topo, {}),
-      /* @__PURE__ */ (0, import_jsx_runtime26.jsx)(AvisoDeConexao, {}),
-      /* @__PURE__ */ (0, import_jsx_runtime26.jsxs)("div", { className: "tw:flex tw:min-h-0 tw:min-w-0", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime26.jsx)(Trilho, {}),
-        /* @__PURE__ */ (0, import_jsx_runtime26.jsx)(Arvore, {}),
-        estado.recolhida ? null : /* @__PURE__ */ (0, import_jsx_runtime26.jsx)(Divisa, { qual: "arvore", rotulo: "Largura da árvore de telas" }),
-        /* @__PURE__ */ (0, import_jsx_runtime26.jsx)(Regioes, {})
+    return /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)(import_jsx_runtime27.Fragment, { children: [
+      /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(Topo, {}),
+      /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(AvisoDeConexao, {}),
+      /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("div", { className: "tw:flex tw:min-h-0 tw:min-w-0", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(Trilho, {}),
+        /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(Arvore, {}),
+        estado.recolhida ? null : /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(Divisa, { qual: "arvore", rotulo: "Largura da árvore de telas" }),
+        /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(Regioes, {})
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime26.jsx)(Status, {}),
-      /* @__PURE__ */ (0, import_jsx_runtime26.jsx)(Flutuantes, {}),
-      /* @__PURE__ */ (0, import_jsx_runtime26.jsx)(Paleta, {}),
-      /* @__PURE__ */ (0, import_jsx_runtime26.jsx)(Pergunta, {}),
-      /* @__PURE__ */ (0, import_jsx_runtime26.jsx)(JanelaDoUsuario, {})
+      /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(Status, {}),
+      /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(Flutuantes, {}),
+      /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(Paleta, {}),
+      /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(Pergunta, {}),
+      /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(JanelaDoUsuario, {})
     ] });
   }
 
@@ -40106,7 +40539,7 @@
       return raiz;
     };
   }
-  function executar(acao, evento) {
+  function executar2(acao, evento) {
     const codigo = String(acao).replace(TELA_DO_MENU, "$1'$3'$2");
     const rodar = new Function("event", codigo);
     rodar({ ctrlKey: evento.ctrlKey });
@@ -40414,7 +40847,7 @@
     ganchos.densidade = (passo) => {
       if (typeof window.alterarTamanhoFonte === "function") window.alterarTamanhoFonte(passo);
     };
-    ganchos.executar = executar;
+    ganchos.executar = executar2;
     ganchos.abaMudou = () => {
       aplicarMiolo();
       atualizarTrabalho();

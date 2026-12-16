@@ -2,6 +2,7 @@
 
 namespace Fx\Prog\Cad\Produtos;
 
+use Fx\Framework\Contexto;
 use Fx\Framework\Tela\Base;
 
 /**
@@ -23,5 +24,11 @@ final class Tela extends Base
     public function edicao(): string
     {
         return 'ficha';
+    }
+
+    /** O produto no inspetor da bancada: PRODUTO, PREÇO E CUSTO, ESTOQUE e as últimas vendas. */
+    public function inspetor(Contexto $contexto, string $chave, string $aba): ?array
+    {
+        return Inspecao::doProduto($contexto, $chave);
     }
 }

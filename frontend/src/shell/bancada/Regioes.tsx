@@ -17,7 +17,11 @@ function useNoDaAbaVisivel(lugar: React.RefObject<HTMLElement | null>): void {
   useLayoutEffect(() => {
     if (!lugar.current) return;
     for (const filho of lugar.current.children) {
-      if (filho instanceof HTMLElement) filho.hidden = filho.getAttribute("data-fx-regiao-de") !== estado.visivel;
+      if (!(filho instanceof HTMLElement)) continue;
+      const escondido = filho.getAttribute("data-fx-regiao-de") !== estado.visivel;
+      filho.hidden = escondido;
+      // O nó tem tw:flex, que vence o [hidden] da folha de estilo: o display decide.
+      filho.style.display = escondido ? "none" : "";
     }
   });
 }
