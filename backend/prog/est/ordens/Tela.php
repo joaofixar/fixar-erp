@@ -84,13 +84,16 @@ final class Tela extends Base
             array('nome' => 'descontoReais', 'rotulo' => 'Desconto R$', 'campos' => array(array('id' => 'valor', 'rotulo' => 'Desconto (R$)', 'tipo' => 'texto', 'obrigatorio' => true))),
             array('nome' => 'valorTotal', 'rotulo' => 'Definir valor total', 'campos' => array(array('id' => 'valor', 'rotulo' => 'Valor Total (R$)', 'tipo' => 'texto', 'obrigatorio' => true, 'valor' => number_format($total, 2, ',', '.')))),
             array('nome' => 'parcelas', 'rotulo' => 'Gerar parcelas', 'campos' => $parcelas),
-        ), Status::daFicha($contexto, $acaoId));
+        ), Status::daFicha($contexto, $acaoId), Movimento::daFicha($contexto, $acaoId));
     }
 
-    /** Processar as OCs vencidas da empresa (EST016.php:5359), na barra da lista. */
+    /** Processar as OCs vencidas da empresa (EST016.php:5359) e gerar a OT (EST016.php:5404), na barra da lista. */
     public function comandosDaLista(Contexto $contexto, string $aba): array
     {
-        return $aba === '' ? array(array('nome' => 'processarVencidas', 'rotulo' => 'Processar vencidas', 'onde' => 'lista')) : array();
+        return $aba === '' ? array_merge(
+            array(array('nome' => 'processarVencidas', 'rotulo' => 'Processar vencidas', 'onde' => 'lista')),
+            Movimento::daLista(),
+        ) : array();
     }
 
     public function comando(string $nome, Contexto $contexto, array $dados): ?array
@@ -98,9 +101,12 @@ final class Tela extends Base
         if ($nome === 'processarVencidas') {
             return Status::vencidas($contexto);
         }
+        if ($nome === 'gerarOt') {
+            return Movimento::executar($nome, $contexto, '', $dados);
+        }
         $id = (string) ($dados['chave'] ?? '');
         $valor = (string) ($dados['valor'] ?? '');
-        if (!in_array($nome, array('ipv', 'desconto', 'descontoReais', 'valorTotal', 'parcelas', 'cancelar', 'reativar', 'finalizar', 'retornar'), true)) {
+        if (!in_array($nome, array('ipv', 'desconto', 'descontoReais', 'valorTotal', 'parcelas', 'cancelar', 'reativar', 'finalizar', 'retornar', 'dividir', 'mudarEmpresa', 'pedidoTransferencia', 'coleta', 'faturarEmergencia'), true)) {
             return null;
         }
         if (!$this->regras()->pertence($contexto, $id)) {
@@ -116,6 +122,11 @@ final class Tela extends Base
             'reativar' => Status::reativar($contexto, $id),
             'finalizar' => Status::finalizar($contexto, $id),
             'retornar' => Status::retornar($contexto, $id),
+            'dividir' => Movimento::executar($nome, $contexto, $id, $dados),
+            'mudarEmpresa' => Movimento::executar($nome, $contexto, $id, $dados),
+            'pedidoTransferencia' => Movimento::executar($nome, $contexto, $id, $dados),
+            'coleta' => Movimento::executar($nome, $contexto, $id, $dados),
+            'faturarEmergencia' => Movimento::executar($nome, $contexto, $id, $dados),
         };
     }
 
