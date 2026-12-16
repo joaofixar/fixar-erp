@@ -1307,10 +1307,10 @@
   --tw-color-selected-cell: #2b333e;
 }
 @layer utilities {
-  :where( #fx-shell, #fx-shell *, #fx-paleta, #fx-paleta *, #fx-pergunta, #fx-pergunta *, [data-fx-pop], [data-fx-pop] *, [data-fx-janela-usuario], [data-fx-janela-usuario] > header, [data-fx-janela-usuario] > header * ) {
+  :where( #fx-shell, #fx-shell *, #fx-paleta, #fx-paleta *, #fx-pergunta, #fx-pergunta *, [data-fx-pop], [data-fx-pop] *, #fx-notificacoes, #fx-notificacoes *, [data-fx-avisos], [data-fx-avisos] *, [data-fx-preferencias], [data-fx-preferencias] *, [data-fx-janela-usuario], [data-fx-janela-usuario] > header, [data-fx-janela-usuario] > header * ) {
     box-sizing: border-box;
   }
-  :where( #fx-shell button, #fx-shell input, #fx-paleta button, #fx-paleta input, #fx-pergunta button, [data-fx-pop] button, [data-fx-janela-usuario] > header button ) {
+  :where( #fx-shell button, #fx-shell input, #fx-paleta button, #fx-paleta input, #fx-pergunta button, [data-fx-pop] button, #fx-notificacoes button, [data-fx-avisos] button, [data-fx-preferencias] button, [data-fx-janela-usuario] > header button ) {
     font: inherit;
     color: inherit;
     background-color: transparent;

@@ -8,6 +8,7 @@ import { Switch, SwitchThumb } from "@ui-sdk/react/switch";
 import { Toast, ToastClose, ToastRegion } from "@ui-sdk/react/toast";
 import { CheckCheck, CircleCheck, CircleX, Package, PackageCheck, Settings2, Wallet, X, type LucideIcon } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { classesDoBotao } from "../../desktop/componentes/Botao";
 import { estado, fecharPops } from "../estado";
 import {
@@ -177,13 +178,16 @@ export function PainelDoSino() {
     if (ultimo && ultimo.dia === dia) ultimo.itens.push(n);
     else grupos.push({ dia, itens: [n] });
   }
-  return (
+  // No body, fora do #fx-shell: o shell é position fixed (um contexto de empilhamento próprio) e
+  // a área das telas ficava por cima do painel, qualquer que fosse o z-index.
+  return createPortal(
     <section
       id="fx-notificacoes"
       data-fx-notificacoes=""
+      data-fx-react=""
       role="dialog"
       aria-label="Notificações"
-      className="tw:fixed tw:top-8 tw:bottom-[22px] tw:left-9 tw:z-200002 tw:flex tw:w-[420px] tw:max-w-[calc(100vw-48px)] tw:flex-col tw:border-0 tw:border-r tw:border-solid tw:border-divisa tw:bg-paper tw:text-cromado tw:text-ink tw:shadow-flutuante"
+      className="tw:fixed tw:top-8 tw:bottom-[22px] tw:left-9 tw:z-200002 tw:flex tw:w-[420px] tw:max-w-[calc(100vw-48px)] tw:flex-col tw:font-sans tw:border-0 tw:border-r tw:border-solid tw:border-divisa tw:bg-paper tw:text-cromado tw:text-ink tw:shadow-flutuante"
     >
       <header className="tw:flex tw:items-center tw:gap-1.5 tw:px-3 tw:pt-2.5 tw:pb-1.5">
         <h2 className="tw:m-0 tw:text-cromado-titulo tw:font-semibold">Notificações</h2>
@@ -274,19 +278,21 @@ export function PainelDoSino() {
       <footer className="tw:flex tw:items-center tw:border-0 tw:border-t tw:border-solid tw:border-line tw:px-3 tw:py-2 tw:text-[12px] tw:text-muted">
         Aprovações, crédito e estoque dos seus documentos.
       </footer>
-    </section>
+    </section>,
+    document.body,
   );
 }
 
 /** Os avisos novos, no canto inferior direito (o Toast do UI SDK). Somem em 8 s. */
 export function AvisosNaTela() {
-  return (
+  return createPortal(
     <ToastRegion
       toaster={avisos}
       aria-label="Avisos"
       expanded
       data-fx-avisos=""
-      className="tw:fixed tw:right-3 tw:bottom-8 tw:z-200003 tw:m-0 tw:flex tw:w-[380px] tw:max-w-[calc(100vw-24px)] tw:list-none tw:flex-col tw:gap-2 tw:p-0"
+      data-fx-react=""
+      className="tw:fixed tw:font-sans tw:text-cromado tw:text-ink tw:right-3 tw:bottom-8 tw:z-200003 tw:m-0 tw:flex tw:w-[380px] tw:max-w-[calc(100vw-24px)] tw:list-none tw:flex-col tw:gap-2 tw:p-0"
     >
       {(item) => {
         const n = item.data as Notificacao;
@@ -307,7 +313,8 @@ export function AvisosNaTela() {
           </Toast>
         );
       }}
-    </ToastRegion>
+    </ToastRegion>,
+    document.body,
   );
 }
 

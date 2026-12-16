@@ -26,6 +26,12 @@
     #fx-pergunta *,
     [data-fx-pop],
     [data-fx-pop] *,
+    #fx-notificacoes,
+    #fx-notificacoes *,
+    [data-fx-avisos],
+    [data-fx-avisos] *,
+    [data-fx-preferencias],
+    [data-fx-preferencias] *,
     [data-fx-janela-usuario],
     [data-fx-janela-usuario] > header,
     [data-fx-janela-usuario] > header *
@@ -40,6 +46,9 @@
     #fx-paleta input,
     #fx-pergunta button,
     [data-fx-pop] button,
+    #fx-notificacoes button,
+    [data-fx-avisos] button,
+    [data-fx-preferencias] button,
     [data-fx-janela-usuario] > header button
   ) {
     font: inherit;
