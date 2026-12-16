@@ -217,11 +217,11 @@ export default function JanelaDoPerfil({ fonte, chave, aoFechar }: PropsDaJanela
         <div key={versao} className="tw:flex tw:min-h-0 tw:flex-1 tw:flex-col tw:gap-2">
           {geral ? <Aviso tom="erro">{geral}</Aviso> : null}
           {perfil.aviso ? <Aviso tom="atencao">{perfil.aviso}</Aviso> : null}
-          <section aria-label="Perfil" className="tw:grid tw:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] tw:items-center tw:gap-x-4 tw:gap-y-1">
-            <Campo nome="nome" rotulo="Nome" obrigatorio aoLado erro={erros.nome}>
+          <section aria-label="Perfil" className="tw:flex tw:flex-wrap tw:items-center tw:gap-x-4 tw:gap-y-1">
+            <Campo nome="nome" rotulo="Nome" obrigatorio aoLado rotuloJunto erro={erros.nome} className="tw:w-96">
               <Entrada defaultValue={nomeAtual} maxLength={50} className="tw:uppercase" onValueChange={(v) => setNome(v)} />
             </Campo>
-            <Campo nome="visibilidade" rotulo="Clientes que vê" aoLado descricao={perfil.virada ? undefined : "Depois da virada."}>
+            <Campo nome="visibilidade" rotulo="Clientes que vê" aoLado rotuloJunto className="tw:w-80" descricao={perfil.virada ? undefined : "Depois da virada."}>
               <Escolha opcoes={perfil.opcoesDeVisibilidade} defaultValue={visibilidadeAtual} disabled={!perfil.virada} aoMudar={(v) => setVisibilidade(v)} />
             </Campo>
             <label className={cx("tw:flex tw:items-center tw:gap-2 tw:whitespace-nowrap", !perfil.virada && "tw:text-muted")}>

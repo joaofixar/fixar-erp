@@ -99,7 +99,7 @@ test("o cabeçalho é quem está na sessão, e o cadastro e a caixa vêm num cor
     const numero = await campo(janela, "C007_Telefone").boundingBox();
     assert.ok(Math.abs(ddd.y - numero.y) < 2 && ddd.x < numero.x, "o DDD não ficou ao lado do número");
     assert.equal(await janela.locator("label", { hasText: /^Telefone/ }).count(), 1);
-    // Um fechar só: o do cabeçalho.
+    // Um fechar só: o do rodapé.
     assert.equal(await janela.getByRole("button", { name: "Fechar" }).count(), 1);
     // O foco começa no primeiro campo editável.
     assert.equal(await pagina.evaluate(() => document.activeElement?.closest("[data-fx-campo]")?.getAttribute("data-fx-campo")), "C007_Nome");
@@ -240,7 +240,7 @@ const avatar = (janela) => janela.locator("[data-fx-avatar-da-janela]");
 const escolher = (janela, arquivo) => janela.locator("[data-fx-avatar-arquivo]").setInputFiles(arquivo);
 const recebidos = (pagina) => pagina.evaluate(() => (window.fxAvataresRecebidos ?? []).length);
 
-test("sem avatar, a inicial do login; Trocar e Remover ficam no cabeçalho, fora da barra de comandos", async () => {
+test("sem avatar, a inicial do login; Trocar e Remover ficam no cabeçalho, fora do rodapé", async () => {
   const { janela, erros, fechar } = await abrir();
   try {
     assert.equal((await avatar(janela).innerText()).trim().toUpperCase(), "A");
@@ -248,8 +248,8 @@ test("sem avatar, a inicial do login; Trocar e Remover ficam no cabeçalho, fora
     assert.equal(await janela.locator("header").getByRole("button", { name: "Trocar avatar" }).count(), 1);
     // Sem imagem, o Remover fica visível e desabilitado (CODING_STANDARDS.md, Frontend).
     assert.equal(await janela.getByRole("button", { name: "Remover avatar" }).isDisabled(), true, "Remover sem imagem");
-    const doRodape = (await janela.getByRole("toolbar", { name: "Ações" }).getByRole("button").allInnerTexts()).map((texto) => texto.trim());
-    assert.ok(doRodape.includes("Alterar senha") && !doRodape.some((texto) => texto.includes("avatar")), "o avatar foi para a barra: " + doRodape.join(", "));
+    const doRodape = (await janela.locator("footer").getByRole("button").allInnerTexts()).map((texto) => texto.trim());
+    assert.ok(doRodape.includes("Alterar senha") && !doRodape.some((texto) => texto.includes("avatar")), "o avatar foi para o rodapé: " + doRodape.join(", "));
     assert.deepEqual(erros, []);
   } finally {
     await fechar();

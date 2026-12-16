@@ -487,6 +487,9 @@
   .tw\:max-h-72 {
     max-height: calc(var(--tw-spacing) * 72);
   }
+  .tw\:max-h-\[32rem\] {
+    max-height: 32rem;
+  }
   .tw\:max-h-\[70vh\] {
     max-height: 70vh;
   }
@@ -510,6 +513,9 @@
   }
   .tw\:min-h-24 {
     min-height: calc(var(--tw-spacing) * 24);
+  }
+  .tw\:min-h-56 {
+    min-height: calc(var(--tw-spacing) * 56);
   }
   .tw\:min-h-campo {
     min-height: var(--fx-campo);
@@ -755,12 +761,6 @@
   }
   .tw\:grid-cols-\[minmax\(0\,1fr\)_minmax\(0\,1fr\)\] {
     grid-template-columns: minmax(0,1fr) minmax(0,1fr);
-  }
-  .tw\:grid-cols-\[minmax\(0\,1fr\)_minmax\(0\,1fr\)_auto\] {
-    grid-template-columns: minmax(0,1fr) minmax(0,1fr) auto;
-  }
-  .tw\:grid-cols-\[minmax\(0\,2fr\)_minmax\(0\,1fr\)\] {
-    grid-template-columns: minmax(0,2fr) minmax(0,1fr);
   }
   .tw\:grid-cols-\[minmax\(0\,26rem\)_minmax\(0\,1fr\)\] {
     grid-template-columns: minmax(0,26rem) minmax(0,1fr);

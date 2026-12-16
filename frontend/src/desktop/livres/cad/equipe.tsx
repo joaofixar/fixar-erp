@@ -177,11 +177,11 @@ export default function JanelaDaEquipe({ fonte, chave, aoFechar }: PropsDaJanela
         <div key={versao} className="tw:flex tw:min-h-0 tw:flex-1 tw:flex-col tw:gap-2">
           {geral ? <Aviso tom="erro">{geral}</Aviso> : null}
           {equipe.aviso ? <Aviso tom="atencao">{equipe.aviso}</Aviso> : null}
-          <section aria-label="Equipe" className="tw:grid tw:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] tw:items-center tw:gap-x-4">
-            <Campo nome="nome" rotulo="Equipe" obrigatorio aoLado erro={erros.nome}>
+          <section aria-label="Equipe" className="tw:flex tw:items-center tw:gap-x-4">
+            <Campo nome="nome" rotulo="Equipe" obrigatorio aoLado rotuloJunto erro={erros.nome} className="tw:w-96">
               <Entrada defaultValue={nomeAtual} maxLength={60} onValueChange={(v) => setNome(v)} />
             </Campo>
-            <Campo nome="ativo" rotulo="Situação" aoLado>
+            <Campo nome="ativo" rotulo="Situação" aoLado rotuloJunto className="tw:w-56">
               <Escolha opcoes={SITUACOES} defaultValue={ativoAtual ? "1" : "0"} aoMudar={(v) => setAtivo(v === "1")} />
             </Campo>
           </section>

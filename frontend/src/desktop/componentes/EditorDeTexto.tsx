@@ -53,7 +53,7 @@ const BOTAO =
 // fundo é branco e o texto escuro também no tema escuro: as cores escolhidas são as do e-mail,
 // que abre em fundo branco, e a pessoa vê o que o cliente vai ver.
 const TEXTO =
-  "tw:min-h-24 tw:rounded-b-sm tw:bg-white tw:px-2 tw:py-1.5 tw:text-passo tw:text-[#111827] tw:outline-none tw:[color-scheme:light] " +
+  "tw:min-h-56 tw:max-h-[32rem] tw:resize-y tw:overflow-auto tw:rounded-b-sm tw:bg-white tw:px-2 tw:py-1.5 tw:text-passo tw:text-[#111827] tw:outline-none tw:[color-scheme:light] " +
   "tw:[&_p]:my-0 tw:[&_p]:min-h-[1.25em] tw:[&_ul]:my-1 tw:[&_ul]:list-disc tw:[&_ul]:pl-5 tw:[&_ol]:my-1 tw:[&_ol]:list-decimal tw:[&_ol]:pl-5 " +
   "tw:[&_a]:text-[#1d4ed8] tw:[&_a]:underline tw:[&_img]:inline-block tw:[&_img]:max-w-full " +
   "tw:[&_img.ProseMirror-selectednode]:outline-2 tw:[&_img.ProseMirror-selectednode]:outline-accent " +
