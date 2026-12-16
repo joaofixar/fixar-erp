@@ -25,6 +25,12 @@ final class Tela extends Base
         return 'Produto da ordem de compra';
     }
 
+    /** A aba Agregados da edição do produto (tab.php:124, est016ContentAgregados). */
+    public function filhas(): array
+    {
+        return array('agregados' => array('rotulo' => 'Agregados', 'tela' => 'est/ordemagregados', 'coluna' => 'T204_T225_Id', 'edicao' => 'aoLado'));
+    }
+
     /** O gExcluirLinha da grade, com a trava da T225 (Regras::recusaExcluir). */
     public function exclui(): bool
     {
