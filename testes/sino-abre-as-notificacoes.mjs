@@ -77,7 +77,7 @@ test("o sino mostra as não lidas, abre o painel e marca como lida", async () =>
   const item = await esperar(() => doc.querySelector('[data-fx-notificacao="7"]'));
   assert.ok(item.textContent.includes("Entrou estoque para o pedido 595240"));
   const botoes = [...item.querySelectorAll("[data-fx-notificacao-acao]")].map((b) => b.textContent);
-  assert.deepEqual(botoes, ["Abrir pedido"], "a notificação só abre o documento");
+  assert.deepEqual(botoes, ["PED 595240"], "a notificação só abre o documento, pelo código");
 
   clicar(window, await esperar(() => doc.querySelector('[data-fx-notificacao="7"] [data-fx-notificacao-lida]')));
   await esperar(() => pedidos.some((p) => p.caminho === "/fx/etc/notificacoes/comando/lidas/" && p.corpo.includes("7")));

@@ -3,10 +3,9 @@
 // ../notificacoes.ts.
 import { Button } from "@ui-sdk/react/button";
 import { Dialog, DialogBackdrop, DialogClose, DialogContent, DialogDescription, DialogTitle } from "@ui-sdk/react/dialog";
-import { SegmentedControl, SegmentedControlIndicator, SegmentedControlItem } from "@ui-sdk/react/segmented-control";
 import { Switch, SwitchThumb } from "@ui-sdk/react/switch";
 import { Toast, ToastClose, ToastRegion } from "@ui-sdk/react/toast";
-import { CheckCheck, CircleCheck, CircleX, Package, PackageCheck, Settings2, Wallet, X, type LucideIcon } from "lucide-react";
+import { Check, CheckCheck, ChevronRight, CircleCheck, CircleX, Package, PackageCheck, Settings2, Wallet, X, type LucideIcon } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { classesDoBotao } from "../../desktop/componentes/Botao";
@@ -31,7 +30,7 @@ import {
   type Notificacao,
   type PreferenciaDoTipo,
 } from "../notificacoes";
-import { BotaoDeIcone } from "./comum";
+import { BotaoDeIcone, ROTULO_DA_REGIAO } from "./comum";
 
 const ICONE: Record<string, LucideIcon> = {
   orcamento_aprovado: CircleCheck,
@@ -44,12 +43,12 @@ const ICONE: Record<string, LucideIcon> = {
   estoque_parcial: Package,
 };
 
-const TOM: Record<string, string> = {
-  ok: "tw:bg-success-soft tw:text-success",
-  ng: "tw:bg-danger-soft tw:text-danger",
-  ac: "tw:bg-accent-soft tw:text-accent",
-  at: "tw:bg-atencao/10 tw:text-atencao",
-  mu: "tw:bg-faixa tw:text-muted",
+const COR: Record<string, string> = {
+  ok: "tw:text-success",
+  ng: "tw:text-danger",
+  ac: "tw:text-accent",
+  at: "tw:text-atencao",
+  mu: "tw:text-muted",
 };
 
 // O botão da notificação: o do desktop, mais baixo.
@@ -58,25 +57,25 @@ const BOTAO = " tw:h-6 tw:px-2 tw:text-[12.5px]";
 function IconeDaNotificacao({ n }: { n: Notificacao }) {
   const Desenho = ICONE[n.tipo] ?? CircleCheck;
   return (
-    <span aria-hidden="true" className={"tw:grid tw:size-[30px] tw:shrink-0 tw:place-items-center tw:rounded-lg " + (TOM[n.tom] ?? TOM.mu)}>
-      <Desenho size={16} strokeWidth={1.75} />
+    <span aria-hidden="true" className={"tw:mt-px tw:grid tw:size-4 tw:shrink-0 tw:place-items-center " + (COR[n.tom] ?? COR.mu)}>
+      <Desenho size={14} strokeWidth={2} />
     </span>
   );
 }
 
 /**
- * O botão da notificação: só abre o documento. Gerar pedido e Liberar para expedição ficam no
- * documento, com o vendedor olhando o que vai fazer (ADR 0060). Ações de comando gravadas antes
- * disso são ignoradas.
+ * O que abre a notificação: o código do documento, como no Ir para ("PED 595240"). Gerar pedido e
+ * Liberar para expedição ficam no documento, com o vendedor olhando o que vai fazer (ADR 0060);
+ * ações de comando gravadas antes disso são ignoradas.
  */
 function Acoes({ n }: { n: Notificacao }) {
   const erro = caixa.andamento[n.id];
   const abrir = n.acoes.filter((acao) => acao.tipo === "abrir" && acao.ir);
   if (!abrir.length && !erro) return null;
   return (
-    <div className="tw:mt-2 tw:flex tw:flex-wrap tw:items-center tw:gap-1.5">
+    <div className="tw:mt-0.5 tw:flex tw:flex-wrap tw:items-center tw:gap-x-2">
       {erro ? (
-        <span role="alert" className="tw:w-full tw:text-[12.5px] tw:text-danger">
+        <span role="alert" className="tw:w-full tw:text-cromado-rotulo tw:text-danger">
           {erro.texto}
         </span>
       ) : null}
@@ -84,10 +83,15 @@ function Acoes({ n }: { n: Notificacao }) {
         <Button
           key={acao.rotulo}
           data-fx-notificacao-acao="abrir"
-          className={classesDoBotao("padrao") + BOTAO}
-          onClick={() => void abrirDaNotificacao(n, acao)}
+          title={acao.rotulo}
+          className="tw:-mx-1 tw:inline-flex tw:h-[18px] tw:items-center tw:gap-0.5 tw:rounded-sm tw:px-1 tw:font-mono tw:text-cromado-rotulo tw:font-medium tw:text-accent tw:outline-none tw:hover:bg-accent-soft tw:hover:underline tw:focus-visible:shadow-foco"
+          onClick={(evento) => {
+            evento.stopPropagation();
+            void abrirDaNotificacao(n, acao);
+          }}
         >
-          {acao.rotulo}
+          {acao.ir}
+          <ChevronRight size={12} aria-hidden="true" />
         </Button>
       ))}
     </div>
@@ -95,24 +99,28 @@ function Acoes({ n }: { n: Notificacao }) {
 }
 
 function Item({ n }: { n: Notificacao }) {
+  const abrir = n.acoes.find((acao) => acao.tipo === "abrir" && acao.ir);
   return (
     <li
       data-fx-notificacao={n.id}
       data-lida={n.lida ? "" : undefined}
+      // A linha toda abre o documento; o botão do código é o caminho pelo teclado.
+      onClick={abrir ? () => void abrirDaNotificacao(n, abrir) : undefined}
       className={
-        "tw:relative tw:grid tw:grid-cols-[30px_1fr_auto] tw:gap-2.5 tw:border-0 tw:border-b tw:border-solid tw:border-grid-line tw:px-3 tw:py-2.5 " +
-        (n.lida ? "" : "tw:bg-accent-soft/55")
+        "tw:group tw:relative tw:grid tw:grid-cols-[16px_1fr_auto] tw:gap-x-2 tw:border-0 tw:border-b tw:border-solid tw:border-grid-line tw:py-1.5 tw:pr-2 tw:pl-2.5 tw:hover:bg-hover " +
+        (abrir ? "tw:cursor-pointer " : "") +
+        (n.lida ? "" : "tw:bg-accent-soft/40")
       }
     >
-      {n.lida ? null : <span aria-label="Não lida" className="tw:absolute tw:top-[19px] tw:left-1 tw:size-1.5 tw:rounded-full tw:bg-accent" />}
+      {n.lida ? null : <span aria-label="Não lida" className="tw:absolute tw:inset-y-0 tw:left-0 tw:w-0.5 tw:bg-accent" />}
       <IconeDaNotificacao n={n} />
       <div className="tw:min-w-0">
-        <p className={"tw:m-0 " + (n.lida ? "tw:font-medium tw:text-muted" : "tw:font-semibold")}>{n.titulo}</p>
-        {n.detalhe ? <p className="tw:m-0 tw:mt-px tw:text-[12.5px] tw:text-muted">{n.detalhe}</p> : null}
+        <p className={"tw:m-0 tw:truncate " + (n.lida ? "tw:text-muted" : "tw:font-semibold")}>{n.titulo}</p>
+        {n.detalhe ? <p className="tw:m-0 tw:text-cromado-rotulo tw:text-muted">{n.detalhe}</p> : null}
         <Acoes n={n} />
       </div>
-      <div className="tw:flex tw:flex-col tw:items-end tw:gap-1">
-        <time dateTime={n.criada} className="tw:whitespace-nowrap tw:text-[11.5px] tw:text-muted">
+      <div className="tw:flex tw:flex-col tw:items-end tw:gap-0.5">
+        <time dateTime={n.criada} className="tw:whitespace-nowrap tw:text-cromado-rotulo tw:text-muted tw:tabular-nums">
           {quando(n.criada)}
         </time>
         {n.lida ? null : (
@@ -120,10 +128,13 @@ function Item({ n }: { n: Notificacao }) {
             rotulo="Marcar como lida"
             data-fx-notificacao-lida=""
             lado="bottom"
-            className="tw:grid tw:size-5 tw:place-items-center tw:rounded tw:text-muted tw:outline-none tw:hover:bg-hover tw:hover:text-ink tw:focus-visible:shadow-foco"
-            onClick={() => void marcarLida(n.id)}
+            className={ICONE_DO_CABECALHO + " tw:opacity-0 tw:group-hover:opacity-100 tw:focus-visible:opacity-100"}
+            onClick={(evento) => {
+              evento.stopPropagation();
+              void marcarLida(n.id);
+            }}
           >
-            <CheckCheck size={13} aria-hidden="true" />
+            <Check size={13} aria-hidden="true" />
           </BotaoDeIcone>
         )}
       </div>
@@ -132,16 +143,17 @@ function Item({ n }: { n: Notificacao }) {
 }
 
 const ICONE_DO_CABECALHO =
-  "tw:grid tw:size-7 tw:place-items-center tw:rounded-md tw:text-muted tw:outline-none tw:hover:bg-hover tw:hover:text-ink tw:focus-visible:shadow-foco";
+  "tw:grid tw:size-5 tw:place-items-center tw:rounded-sm tw:text-muted tw:outline-none tw:hover:bg-hover tw:hover:text-ink tw:focus-visible:shadow-foco tw:disabled:opacity-40";
 
-const SEGMENTO =
-  "tw:relative tw:z-1 tw:flex tw:h-6 tw:items-center tw:gap-1 tw:rounded-md tw:px-2.5 tw:text-cromado tw:text-muted tw:outline-none tw:data-checked:text-ink tw:data-checked:font-medium tw:focus-visible:shadow-foco";
+// As abas da bancada (Abas plana e maiusculas, ADR 0052): sublinhado de acento na escolhida.
+const ABA_DO_PAINEL =
+  "tw:relative tw:-mb-px tw:flex tw:h-[26px] tw:items-center tw:gap-1.5 tw:border-0 tw:border-b-2 tw:border-solid tw:border-transparent tw:text-cromado-rotulo tw:font-semibold tw:uppercase tw:tracking-wide tw:text-muted tw:outline-none tw:hover:text-ink tw:focus-visible:shadow-foco tw:aria-pressed:border-accent tw:aria-pressed:text-ink";
 
 function Contador({ n }: { n: number }) {
-  return n > 0 ? <span className="tw:min-w-[18px] tw:rounded-full tw:bg-accent-soft tw:px-1.5 tw:text-center tw:text-[10.5px] tw:font-semibold tw:leading-4 tw:text-accent">{n > 99 ? "99+" : n}</span> : null;
+  return n > 0 ? <span className="tw:rounded-sm tw:bg-accent tw:px-1 tw:text-[10px] tw:font-semibold tw:leading-[14px] tw:text-on-accent tw:tabular-nums">{n > 99 ? "99+" : n}</span> : null;
 }
 
-/** O painel do sino, ao lado do trilho, da altura da área. */
+/** O painel do sino, ao lado do trilho, da altura da área: uma região da bancada. */
 export function PainelDoSino() {
   const aberto = estado.pop === "sino";
   useEffect(() => {
@@ -164,42 +176,32 @@ export function PainelDoSino() {
       data-fx-react=""
       role="dialog"
       aria-label="Notificações"
-      className="tw:fixed tw:top-8 tw:bottom-[22px] tw:left-9 tw:z-200002 tw:flex tw:w-[420px] tw:max-w-[calc(100vw-48px)] tw:flex-col tw:font-sans tw:border-0 tw:border-r tw:border-solid tw:border-divisa tw:bg-paper tw:text-cromado tw:text-ink tw:shadow-flutuante"
+      className="tw:fixed tw:top-8 tw:bottom-[22px] tw:left-9 tw:z-200002 tw:flex tw:w-[360px] tw:max-w-[calc(100vw-48px)] tw:flex-col tw:border-0 tw:border-r tw:border-solid tw:border-divisa tw:bg-paper tw:font-sans tw:text-cromado tw:text-ink tw:shadow-flutuante"
     >
-      <header className="tw:flex tw:items-center tw:gap-1.5 tw:px-3 tw:pt-2.5 tw:pb-1.5">
-        <h2 className="tw:m-0 tw:text-cromado-titulo tw:font-semibold">Notificações</h2>
-        <div className="tw:ml-auto tw:flex tw:gap-0.5">
+      <header className={ROTULO_DA_REGIAO + " tw:pr-1.5"}>
+        <h2 className="tw:m-0 tw:text-cromado-rotulo tw:font-semibold">Notificações</h2>
+        <div className="tw:ml-auto tw:flex tw:gap-0.5 tw:normal-case tw:tracking-normal">
           <BotaoDeIcone rotulo="Marcar todas como lidas" className={ICONE_DO_CABECALHO} disabled={caixa.naoLidas === 0} onClick={() => void marcarTodas()}>
-            <CheckCheck size={16} aria-hidden="true" />
+            <CheckCheck size={14} aria-hidden="true" />
           </BotaoDeIcone>
           <BotaoDeIcone rotulo="Preferências de notificação" data-fx-preferencias-abrir="" className={ICONE_DO_CABECALHO} onClick={abrirPreferencias}>
-            <Settings2 size={16} aria-hidden="true" />
+            <Settings2 size={14} aria-hidden="true" />
           </BotaoDeIcone>
           <BotaoDeIcone rotulo="Fechar" dica="Fechar (Esc)" className={ICONE_DO_CABECALHO} onClick={fecharPops}>
-            <X size={16} aria-hidden="true" />
+            <X size={14} aria-hidden="true" />
           </BotaoDeIcone>
         </div>
       </header>
-      <div className="tw:flex tw:items-center tw:gap-2 tw:border-0 tw:border-b tw:border-solid tw:border-line tw:px-3 tw:pb-2">
-        <SegmentedControl
-          aria-label="Quais mostrar"
-          value={caixa.aba}
-          onValueChange={(valor) => {
-            if (valor === "naoLidas" || valor === "todas") escolherAba(valor);
-          }}
-          className="tw:relative tw:isolate tw:inline-flex tw:items-center tw:gap-0.5 tw:rounded-lg tw:border tw:border-solid tw:border-line tw:bg-canvas tw:p-0.5"
-        >
-          <SegmentedControlIndicator className="tw:absolute tw:top-(--segmented-control-indicator-top) tw:left-(--segmented-control-indicator-left) tw:h-(--segmented-control-indicator-height) tw:w-(--segmented-control-indicator-width) tw:rounded-md tw:bg-paper tw:shadow-superficie tw:transition-all tw:duration-200 tw:not-data-visible:hidden tw:data-[activation-direction=none]:transition-none" />
-          <SegmentedControlItem value="naoLidas" data-fx-aba-notificacoes="naoLidas" className={SEGMENTO}>
-            Não lidas <Contador n={caixa.naoLidas} />
-          </SegmentedControlItem>
-          <SegmentedControlItem value="todas" data-fx-aba-notificacoes="todas" className={SEGMENTO}>
-            Todas
-          </SegmentedControlItem>
-        </SegmentedControl>
+      <div role="group" aria-label="Quais mostrar" className="tw:flex tw:items-end tw:gap-4 tw:border-0 tw:border-b tw:border-solid tw:border-line tw:px-2.5">
+        <Button aria-pressed={caixa.aba === "naoLidas"} data-fx-aba-notificacoes="naoLidas" className={ABA_DO_PAINEL} onClick={() => escolherAba("naoLidas")}>
+          Não lidas <Contador n={caixa.naoLidas} />
+        </Button>
+        <Button aria-pressed={caixa.aba === "todas"} data-fx-aba-notificacoes="todas" className={ABA_DO_PAINEL} onClick={() => escolherAba("todas")}>
+          Todas
+        </Button>
       </div>
       {Object.keys(caixa.assuntos).length ? (
-        <div role="group" aria-label="Assunto" className="tw:flex tw:flex-wrap tw:gap-1.5 tw:border-0 tw:border-b tw:border-solid tw:border-line tw:px-3 tw:py-2">
+        <div role="group" aria-label="Assunto" className="tw:flex tw:flex-wrap tw:gap-1 tw:border-0 tw:border-b tw:border-solid tw:border-line tw:px-2.5 tw:py-1.5">
           {[["", "Tudo"], ...Object.entries(caixa.assuntos)].map(([chave, nome]) => {
             const escolhido = caixa.assunto === chave;
             return (
@@ -209,8 +211,8 @@ export function PainelDoSino() {
                 data-fx-assunto={chave}
                 onClick={() => escolherAssunto(chave ?? "")}
                 className={
-                  "tw:h-5 tw:rounded-full tw:border tw:border-solid tw:px-2 tw:text-[12px] tw:outline-none tw:focus-visible:shadow-foco " +
-                  (escolhido ? "tw:border-accent tw:bg-accent-soft tw:font-medium tw:text-accent" : "tw:border-line tw:bg-paper tw:text-ink tw:hover:bg-hover")
+                  "tw:h-[22px] tw:rounded-sm tw:border tw:border-solid tw:px-2 tw:text-cromado-rotulo tw:outline-none tw:focus-visible:shadow-foco " +
+                  (escolhido ? "tw:border-accent/50 tw:bg-accent-soft tw:font-medium tw:text-ink" : "tw:border-line tw:text-muted tw:hover:bg-hover tw:hover:text-ink")
                 }
               >
                 {nome}
@@ -221,21 +223,23 @@ export function PainelDoSino() {
       ) : null}
       <div className="tw:min-h-0 tw:flex-1 tw:overflow-auto">
         {caixa.erro ? (
-          <div role="alert" className="tw:flex tw:flex-col tw:items-start tw:gap-2 tw:p-3 tw:text-danger">
+          <div role="alert" className="tw:flex tw:flex-col tw:items-start tw:gap-2 tw:p-2.5 tw:text-danger">
             {caixa.erro}
-            <Button className={classesDoBotao("padrao") + BOTAO} onClick={() => void carregarLista()}>
+            <Button className={classesDoBotao("comando")} onClick={() => void carregarLista()}>
               Tentar de novo
             </Button>
           </div>
         ) : null}
         {!caixa.erro && !caixa.carregando && caixa.itens.length === 0 ? (
-          <p data-fx-notificacoes-vazio="" className="tw:m-0 tw:p-6 tw:text-center tw:text-muted">
-            {caixa.aba === "naoLidas" ? "Nada novo por aqui." : "Nenhuma notificação ainda."}
+          <p data-fx-notificacoes-vazio="" className="tw:m-0 tw:p-4 tw:text-center tw:text-muted">
+            {caixa.aba === "naoLidas" ? "Nenhuma notificação não lida." : "Nenhuma notificação ainda."}
           </p>
         ) : null}
         {grupos.map((grupo) => (
           <section key={grupo.dia} aria-label={grupo.dia}>
-            <h3 className="tw:m-0 tw:px-3 tw:pt-2.5 tw:pb-1 tw:text-cromado-rotulo tw:font-semibold tw:uppercase tw:tracking-wide tw:text-muted">{grupo.dia}</h3>
+            <h3 className="tw:sticky tw:top-0 tw:z-1 tw:m-0 tw:flex tw:h-5 tw:items-center tw:border-0 tw:border-b tw:border-solid tw:border-grid-line tw:bg-faixa tw:px-2.5 tw:text-cromado-rotulo tw:font-semibold tw:uppercase tw:tracking-wide tw:text-muted">
+              {grupo.dia}
+            </h3>
             <ul className="tw:m-0 tw:list-none tw:p-0">
               {grupo.itens.map((n) => (
                 <Item key={n.id} n={n} />
@@ -244,17 +248,14 @@ export function PainelDoSino() {
           </section>
         ))}
         {caixa.mais && !caixa.carregando ? (
-          <div className="tw:p-3 tw:text-center">
-            <Button className={classesDoBotao("discreto") + BOTAO} onClick={() => void carregarLista(true)}>
+          <div className="tw:p-2 tw:text-center">
+            <Button className={classesDoBotao("comando")} onClick={() => void carregarLista(true)}>
               Ver mais antigas
             </Button>
           </div>
         ) : null}
-        {caixa.carregando ? <p className="tw:m-0 tw:p-3 tw:text-center tw:text-muted">Carregando…</p> : null}
+        {caixa.carregando ? <p className="tw:m-0 tw:p-2.5 tw:text-center tw:text-muted">Carregando…</p> : null}
       </div>
-      <footer className="tw:flex tw:items-center tw:border-0 tw:border-t tw:border-solid tw:border-line tw:px-3 tw:py-2 tw:text-[12px] tw:text-muted">
-        Aprovações, crédito e estoque dos seus documentos.
-      </footer>
     </section>,
     document.body,
   );
@@ -269,19 +270,20 @@ export function AvisosNaTela() {
       expanded
       data-fx-avisos=""
       data-fx-react=""
-      className="tw:fixed tw:font-sans tw:text-cromado tw:text-ink tw:right-3 tw:bottom-8 tw:z-200003 tw:m-0 tw:flex tw:w-[380px] tw:max-w-[calc(100vw-24px)] tw:list-none tw:flex-col tw:gap-2 tw:p-0"
+      className="tw:fixed tw:font-sans tw:text-cromado tw:text-ink tw:right-3 tw:bottom-8 tw:z-200003 tw:m-0 tw:flex tw:w-[360px] tw:max-w-[calc(100vw-24px)] tw:list-none tw:flex-col tw:gap-1.5 tw:p-0"
     >
       {(item) => {
         const n = item.data as Notificacao;
         return (
           <Toast
             data-fx-aviso={n.id}
-            className="tw:grid tw:grid-cols-[30px_1fr_16px] tw:gap-2.5 tw:rounded-[10px] tw:border tw:border-solid tw:border-line tw:bg-paper tw:p-3 tw:text-cromado tw:text-ink tw:shadow-flutuante tw:transition-opacity tw:duration-200 tw:data-ending-style:opacity-0 tw:data-starting-style:opacity-0"
+            className="tw:relative tw:grid tw:grid-cols-[16px_1fr_16px] tw:gap-x-2 tw:overflow-hidden tw:rounded-md tw:border tw:border-solid tw:border-line tw:bg-paper tw:py-2 tw:pr-2 tw:pl-3 tw:text-cromado tw:text-ink tw:shadow-flutuante tw:transition-opacity tw:duration-200 tw:data-ending-style:opacity-0 tw:data-starting-style:opacity-0"
           >
+            <span aria-hidden="true" className="tw:absolute tw:inset-y-0 tw:left-0 tw:w-0.5 tw:bg-accent" />
             <IconeDaNotificacao n={n} />
             <div className="tw:min-w-0">
               <p className="tw:m-0 tw:font-semibold">{n.titulo}</p>
-              {n.detalhe ? <p className="tw:m-0 tw:text-[12.5px] tw:text-muted">{n.detalhe}</p> : null}
+              {n.detalhe ? <p className="tw:m-0 tw:text-cromado-rotulo tw:text-muted">{n.detalhe}</p> : null}
               <Acoes n={n} />
             </div>
             <ToastClose aria-label="Fechar aviso" className="tw:grid tw:size-4 tw:place-items-center tw:rounded tw:text-muted tw:outline-none tw:hover:text-ink tw:focus-visible:shadow-foco">
@@ -357,7 +359,7 @@ export function JanelaDePreferencias() {
       <DialogBackdrop className="tw:fixed tw:inset-0 tw:z-200004 tw:bg-side/30" />
       <DialogContent
         data-fx-preferencias=""
-        className="tw:fixed tw:top-1/2 tw:left-1/2 tw:z-200005 tw:m-0 tw:flex tw:max-h-[calc(100vh-48px)] tw:w-[min(720px,calc(100%-32px))] tw:-translate-x-1/2 tw:-translate-y-1/2 tw:flex-col tw:overflow-hidden tw:rounded-xl tw:border tw:border-solid tw:border-line tw:bg-paper tw:font-sans tw:text-cromado tw:text-ink tw:shadow-flutuante tw:outline-none"
+        className="tw:fixed tw:top-1/2 tw:left-1/2 tw:z-200005 tw:m-0 tw:flex tw:max-h-[calc(100vh-48px)] tw:w-[min(720px,calc(100%-32px))] tw:-translate-x-1/2 tw:-translate-y-1/2 tw:flex-col tw:overflow-hidden tw:rounded-md tw:border tw:border-solid tw:border-line tw:bg-paper tw:font-sans tw:text-cromado tw:text-ink tw:shadow-flutuante tw:outline-none"
       >
         <div className="tw:flex tw:items-center tw:gap-2 tw:border-0 tw:border-b tw:border-solid tw:border-line tw:px-4 tw:py-2.5">
           <Settings2 size={16} aria-hidden="true" />
