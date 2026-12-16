@@ -3,6 +3,7 @@
 namespace Fx\Prog\Etc\Notificacoes;
 
 use Fx\Dominio\Notificacoes\Caixa;
+use Fx\Dominio\Notificacoes\Filas;
 use Fx\Dominio\Notificacoes\Preferencias;
 use Fx\Dominio\Notificacoes\Tipos;
 use Fx\Dominio\Notificacoes\Vigia;
@@ -50,6 +51,8 @@ final class Tela extends Base
         }
         if ($nome === 'resumo') {
             Vigia::rodar($banco);
+            // As filas são por pessoa (a permissão e a alçada de cada um): cada sessão cuida da sua.
+            Filas::sincronizar($contexto);
             $resumo = Caixa::resumo($banco, $contexto->empresa, $contexto->usuario);
             $desde = (int) ($dados['desde'] ?? 0);
             // A primeira sonda da página (desde=0) só conhece o ponto de partida: o que já estava
@@ -77,6 +80,9 @@ final class Tela extends Base
             }
             $tipos = array();
             foreach (Tipos::LISTA as $tipo => $dadosDoTipo) {
+                if (!Tipos::paraQuemPode($tipo, $contexto->pode(...))) {
+                    continue;
+                }
                 $tipos[] = array(
                     'tipo' => $tipo,
                     'assunto' => Tipos::ASSUNTOS[$dadosDoTipo['assunto']] ?? '',
