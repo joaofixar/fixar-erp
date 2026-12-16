@@ -88,7 +88,7 @@ function foco(pagina) {
     const campo = el.closest("[data-slot='field']");
     const rotulo = campo?.querySelector("[data-slot='field-label']")?.textContent?.replace("*", "").trim();
     // O texto do atalho vem entre marcas de direção (U+2066 e U+2069), que não se veem.
-    const texto = (rotulo || el.textContent?.trim().slice(0, 40) || "").replace(/[\u2066-\u2069]/g, "");
+    const texto = (rotulo || el.textContent?.trim().slice(0, 40) || el.getAttribute("aria-label") || "").replace(/[\u2066-\u2069]/g, "");
     return [el.getAttribute("data-slot") || el.tagName.toLowerCase(), texto].join(": ");
   });
 }
@@ -101,7 +101,7 @@ test("o percurso de editar um registro se faz só pelo teclado", async () => {
   const { pagina, erros, fechar } = await abrir("/?tela=centros");
   try {
     await linhas(pagina).first().waitFor();
-    assert.equal(await foco(pagina), "input: Centro de custo", "a tela abre com o foco no filtro");
+    assert.equal(await foco(pagina), "input: Busca rápida", "a tela abre com o foco na busca rápida");
 
     await pagina.keyboard.type("manut");
     await pagina.keyboard.press("Enter");
@@ -159,10 +159,16 @@ test("os atalhos da tela ficam ao lado do rótulo e fazem o que o botão faz", a
     assert.equal(await tela.getByRole("button", { name: "Atualizar" }).getAttribute("aria-keyshortcuts"), "Alt+F5");
     assert.match(await tela.getByRole("button", { name: "Atualizar" }).getAttribute("title"), /Alt\+F5/);
 
-    // F3 leva ao filtro de qualquer lugar da tela.
+    // F3 leva à busca rápida de qualquer lugar da tela; Ctrl+F3 abre e fecha a linha de filtro.
     await linhas(pagina).first().locator("td").first().focus();
     await pagina.keyboard.press("F3");
-    assert.equal(await foco(pagina), "input: Centro de custo");
+    assert.equal(await foco(pagina), "input: Busca rápida");
+    const caixas = tela.locator("[data-fx-linha-de-filtro]");
+    const antes = await caixas.count();
+    await pagina.keyboard.press("Control+F3");
+    await pagina.waitForFunction((n) => document.querySelectorAll("[data-fx-linha-de-filtro]").length !== n, antes);
+    await pagina.keyboard.press("Control+F3");
+    await pagina.waitForFunction((n) => document.querySelectorAll("[data-fx-linha-de-filtro]").length === n, antes);
 
     // Alt+F5 consulta de novo.
     const ocupada = tela.locator("[aria-busy='true']").waitFor({ state: "attached" });
@@ -183,7 +189,7 @@ test("os atalhos da tela ficam ao lado do rótulo e fazem o que o botão faz", a
     // Sem alteração, Esc fecha direto e o foco volta para onde estava.
     await pagina.keyboard.press("Escape");
     await janela(pagina).waitFor({ state: "detached" });
-    assert.equal(await foco(pagina), "input: Centro de custo");
+    assert.equal(await foco(pagina), "input: Busca rápida");
     assert.deepEqual(erros, []);
   } finally {
     await fechar();
@@ -239,6 +245,8 @@ test("a lupa do filtro escolhe o registro pelo teclado", async () => {
   const { pagina, erros, fechar } = await abrir("/?tela=faixa");
   try {
     await linhas(pagina).first().waitFor();
+    // O filtro sem coluna à vista (a lupa) mora em Mais filtros.
+    await pagina.locator("[data-fx-mais-filtros]:visible").click();
     const lupa = pagina.locator("[data-fx-lupa]").filter({ has: pagina.locator("[aria-label='Fornecedor']") });
     await lupa.getByRole("button", { name: "Escolher Fornecedor", exact: true }).click();
     const escolha = pagina.getByRole("dialog", { name: "Fornecedor" });
@@ -247,11 +255,14 @@ test("a lupa do filtro escolhe o registro pelo teclado", async () => {
     await escolha.locator("tbody td").first().focus();
     await pagina.keyboard.press("Enter");
     await escolha.waitFor({ state: "hidden" });
+    // Escolher aplica o filtro; o chip mostra o título, não a chave.
+    const chip = pagina.locator("[data-fx-filtro-aplicado]");
+    await chip.getByText("ALFA").waitFor();
+    await pagina.locator("[data-fx-mais-filtros]:visible").click();
     assert.equal(await lupa.locator("[data-fx-busca-titulo]").inputValue(), "ALFA");
     assert.equal(await lupa.locator("[data-fx-busca-chave]").inputValue(), "1");
     await lupa.getByRole("button", { name: "Limpar", exact: true }).click();
-    assert.equal(await lupa.locator("[data-fx-busca-titulo]").inputValue(), "");
-    assert.equal(await lupa.locator("[data-fx-busca-chave]").inputValue(), "");
+    await chip.waitFor({ state: "detached" });
     assert.deepEqual(erros, []);
   } finally {
     await fechar();
@@ -266,7 +277,7 @@ test("o atalho de CSV não trava o resto da lista", async () => {
     const exportar = pagina.getByRole("button", { name: "Exportar", exact: true });
     await linhas(pagina).first().locator("td").first().focus();
     await pagina.keyboard.press("Alt+Shift+C");
-    assert.equal(await pagina.getByRole("button", { name: "Filtrar", exact: true }).isEnabled(), true);
+    assert.equal(await pagina.getByRole("searchbox", { name: "Busca rápida" }).isEnabled(), true);
     assert.equal(await exportar.isEnabled(), true);
     assert.equal(await pagina.getByRole("alert").count(), 0);
     assert.deepEqual(erros, []);
@@ -326,11 +337,7 @@ test("a ação indisponível continua visível, alcançável e diz o motivo", as
     const incluir = pagina.getByRole("button", { name: "Incluir" });
     assert.equal(await incluir.getAttribute("aria-disabled"), "true");
 
-    // Do filtro, Shift+Tab cinco vezes: PDF, CSV, Filtro, Atualizar, Incluir.
-    await pagina.keyboard.press("Shift+Tab");
-    await pagina.keyboard.press("Shift+Tab");
-    await pagina.keyboard.press("Shift+Tab");
-    await pagina.keyboard.press("Shift+Tab");
+    // Da busca rápida, Shift+Tab volta ao Incluir.
     await pagina.keyboard.press("Shift+Tab");
     assert.equal(await foco(pagina), "button: IncluirAlt+I", "o Tab para no botão desabilitado");
     await pagina.getByText("Seu perfil só consulta os itens.").waitFor();
@@ -363,7 +370,7 @@ test("número fica à direita e o passo de densidade muda a altura, não o desen
       pagina.evaluate(() => {
         const celulas = [...document.querySelectorAll("[data-fx-tela-de-lista] tbody tr:first-child td")];
         const estilo = (el) => getComputedStyle(el);
-        const campo = document.querySelector("[data-fx-tela-de-lista] [aria-label='Filtro'] input");
+        const campo = document.querySelector("[data-fx-tela-de-lista] [data-fx-busca-rapida]");
         const botao = document.querySelector("[data-fx-tela-de-lista] button");
         return {
           alinhamento: celulas.map((celula) => estilo(celula).textAlign),

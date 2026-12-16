@@ -12126,6 +12126,18 @@ function sheetPresentation(core, dismissal) {
     dismissal
   );
 }
+var popoverPreset = {
+  payload: createPopupPayload,
+  behavior: "popover",
+  role: "dialog",
+  dismissal: createDismissal,
+  modal: false,
+  placement,
+  presentation: sheetPresentation,
+  press: pressOpening,
+  hover: hoverOpening,
+  resetStyles: styleReset
+};
 var dialogPreset = {
   payload: createPopupPayload,
   behavior: "dialog",
@@ -18466,7 +18478,9 @@ function useShortcutHint(keys) {
 var React8 = __toESM(require_react(), 1);
 var ATALHOS = {
   incluir: "alt+i",
+  // A busca rápida da lista; com Ctrl, a linha de filtro embaixo dos títulos (ADR 0057).
   filtro: "f3",
+  linhaDeFiltro: "ctrl+f3",
   atualizar: "alt+f5",
   gravar: "mod+s",
   // O próximo passo do documento (Gerar pedido, Liberar para expedição), como no modelo F.
@@ -20596,6 +20610,12 @@ function popupDescription(slot) {
   return slot({
     attrs: (state, { id }) => ({ id: `${id}-description` }),
     bind: (el, { store }) => flagWhileBound(store, "described", { now: true })
+  });
+}
+function popupClose(slot) {
+  return slot({
+    attrs: () => ({ type: "button" }),
+    press: ({ api }, event) => api.internal.control.hide({ reason: "close-press", event })
   });
 }
 function popupArrow(slot) {
@@ -25236,7 +25256,11 @@ var CampoDoFiltro = object({
   tipo: _enum(["texto", "numero", "escolha", "data", "busca"]),
   opcoes: optional(array(Opcao)),
   // Só na busca: a tela cuja lista se abre. O filtro manda a chave escolhida.
-  busca: optional(object({ rota: string2() }))
+  busca: optional(object({ rota: string2() })),
+  // A coluna da grade em que a caixa do filtro mora (ADR 0057). Sem ela, vai para Mais filtros.
+  coluna: optional(string2()),
+  // A busca rápida procura nele.
+  rapida: optional(boolean2())
 });
 var Linha = object({
   // O que identifica o registro para abrir a edição.
@@ -25625,10 +25649,12 @@ export {
   announcePending,
   createPopup,
   popupState,
+  preparePosition,
   createRovingFocus,
   contentAnchor,
   placementOptions,
   styleReset,
+  popoverPreset,
   dialogPreset,
   alertDialogPreset,
   datePickerPreset,
@@ -25689,9 +25715,12 @@ export {
   bindPopupContent,
   bindTrigger,
   popupTrigger,
+  popupContent,
   popupViewport,
   popupTitle,
   popupDescription,
+  popupClose,
+  popupArrow,
   useControllerEntry,
   usePopupContainer,
   useOwnContainer,
@@ -25711,6 +25740,7 @@ export {
   useFieldControl,
   ownDescription,
   controlRender,
+  Input,
   mascaraDeValor,
   Campo,
   Entrada,

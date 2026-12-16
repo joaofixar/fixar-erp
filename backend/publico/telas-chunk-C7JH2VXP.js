@@ -9,7 +9,7 @@ import {
   require_jsx_runtime,
   require_react,
   require_react_dom
-} from "./telas-chunk-XCL4Y7CZ.js";
+} from "./telas-chunk-VAKOSR4V.js";
 import {
   isRTL
 } from "./telas-chunk-PTGA4RXY.js";
@@ -1002,7 +1002,8 @@ function Grade({
   controle,
   aoSoltar,
   aoFocarLinha,
-  focada
+  focada,
+  linhaDeFiltro = false
 }) {
   const prefixo = React.useId();
   const rolagem = React.useRef(null);
@@ -1034,6 +1035,17 @@ function Grade({
       }
     };
   }, [aoSoltar]);
+  const linhaDosTitulos = React.useRef(null);
+  const [alturaDosTitulos, setAlturaDosTitulos] = React.useState(0);
+  React.useLayoutEffect(() => {
+    const linha = linhaDosTitulos.current;
+    if (!linhaDeFiltro || !linha) return;
+    const medir = () => setAlturaDosTitulos(linha.getBoundingClientRect().height);
+    medir();
+    const observador = new ResizeObserver(medir);
+    observador.observe(linha);
+    return () => observador.disconnect();
+  }, [linhaDeFiltro]);
   const temLargura = colunas.some((coluna) => larguraDe(coluna) !== void 0);
   const temCongelada = colunas.some((coluna) => coluna.congelada);
   const [marcaPx, setMarcaPx] = React.useState(0);
@@ -1120,74 +1132,103 @@ function Grade({
               ocupada && "tw:opacity-60"
             ),
             children: [
-              /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("thead", { children: /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)(Linha, { id: prefixo + "titulos", "aria-rowindex": 1, children: [
-                marca && /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
-                  "th",
-                  {
-                    "data-fx-marca": temCongelada ? "" : void 0,
-                    className: cx(
-                      "tw:sticky tw:top-0 tw:w-px tw:border-b tw:border-r tw:border-line tw:bg-header tw:p-(--fx-cabeca)",
-                      temCongelada ? "tw:left-0 tw:z-4" : "tw:z-1"
-                    ),
-                    children: /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
-                      Caixa,
-                      {
-                        marcada: todas,
-                        parcial: quantas > 0 && !todas,
-                        rotulo: "Marcar as linhas da página",
-                        aoMudar: () => aoMarcar(
-                          linhas.map((linha) => linha.chave),
-                          !todas
-                        )
-                      }
-                    )
-                  }
-                ),
-                colunas.map((coluna) => {
-                  const px = larguraDe(coluna);
-                  return /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)(
-                    Titulo,
+              /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("thead", { children: [
+                /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)(Linha, { ref: linhaDosTitulos, id: prefixo + "titulos", "aria-rowindex": 1, children: [
+                  marca && /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
+                    "th",
                     {
-                      id: prefixo + "t:" + coluna.id,
-                      "data-fx-coluna": coluna.id,
-                      "data-fx-congelada": coluna.congelada ? "" : void 0,
-                      "aria-sort": coluna.acoes?.ordenada === "asc" ? "ascending" : coluna.acoes?.ordenada === "desc" ? "descending" : coluna.acoes?.ordenavel ? "none" : void 0,
-                      style: estiloDaColuna(
-                        px,
-                        coluna.congelada ? marcaPx : void 0
-                      ),
+                      "data-fx-marca": temCongelada ? "" : void 0,
                       className: cx(
-                        "tw:sticky tw:top-0 tw:border-b tw:border-r tw:border-line tw:last:border-r-0 tw:bg-header tw:p-(--fx-cabeca) tw:font-semibold tw:whitespace-nowrap tw:text-ink",
-                        temCongelada ? coluna.congelada ? "tw:z-3 tw:border-r tw:border-line" : "tw:z-2" : "tw:z-1",
-                        ALINHAR[coluna.alinhar ?? "esquerda"],
-                        coluna.acoes && "tw:relative",
-                        coluna.estreita && px === void 0 && "tw:w-px",
-                        temLargura && px === void 0 && !coluna.estreita && "tw:w-full"
+                        "tw:sticky tw:top-0 tw:w-px tw:border-b tw:border-r tw:border-line tw:bg-header tw:p-(--fx-cabeca)",
+                        temCongelada ? "tw:left-0 tw:z-4" : "tw:z-1"
                       ),
-                      children: [
-                        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
-                          TituloDaColuna,
-                          {
-                            coluna,
-                            arraste: coluna.acoes && !coluna.congelada ? arraste : void 0
-                          }
+                      children: /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
+                        Caixa,
+                        {
+                          marcada: todas,
+                          parcial: quantas > 0 && !todas,
+                          rotulo: "Marcar as linhas da página",
+                          aoMudar: () => aoMarcar(
+                            linhas.map((linha) => linha.chave),
+                            !todas
+                          )
+                        }
+                      )
+                    }
+                  ),
+                  colunas.map((coluna) => {
+                    const px = larguraDe(coluna);
+                    return /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)(
+                      Titulo,
+                      {
+                        id: prefixo + "t:" + coluna.id,
+                        "data-fx-coluna": coluna.id,
+                        "data-fx-congelada": coluna.congelada ? "" : void 0,
+                        "aria-sort": coluna.acoes?.ordenada === "asc" ? "ascending" : coluna.acoes?.ordenada === "desc" ? "descending" : coluna.acoes?.ordenavel ? "none" : void 0,
+                        style: estiloDaColuna(
+                          px,
+                          coluna.congelada ? marcaPx : void 0
                         ),
-                        coluna.acoes && /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
-                          BordaDaColuna,
-                          {
-                            aoMudar: (largura) => setAoVivo({ id: coluna.id, largura }),
-                            aoSoltar: (largura) => {
-                              setAoVivo(null);
-                              coluna.acoes?.aoAjustarLargura(largura);
+                        className: cx(
+                          "tw:sticky tw:top-0 tw:border-b tw:border-r tw:border-line tw:last:border-r-0 tw:bg-header tw:p-(--fx-cabeca) tw:font-semibold tw:whitespace-nowrap tw:text-ink",
+                          temCongelada ? coluna.congelada ? "tw:z-3 tw:border-r tw:border-line" : "tw:z-2" : "tw:z-1",
+                          ALINHAR[coluna.alinhar ?? "esquerda"],
+                          coluna.acoes && "tw:relative",
+                          coluna.filtro?.aplicado && "tw:text-accent!",
+                          coluna.estreita && px === void 0 && "tw:w-px",
+                          temLargura && px === void 0 && !coluna.estreita && "tw:w-full"
+                        ),
+                        children: [
+                          coluna.filtro?.aplicado && /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { "aria-hidden": true, "data-fx-filtrada": "", className: "tw:pointer-events-none tw:absolute tw:top-1 tw:right-1 tw:size-1.5 tw:rounded-full tw:bg-accent" }),
+                          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
+                            TituloDaColuna,
+                            {
+                              coluna,
+                              arraste: coluna.acoes && !coluna.congelada ? arraste : void 0
                             }
-                          }
-                        )
-                      ]
+                          ),
+                          coluna.acoes && /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
+                            BordaDaColuna,
+                            {
+                              aoMudar: (largura) => setAoVivo({ id: coluna.id, largura }),
+                              aoSoltar: (largura) => {
+                                setAoVivo(null);
+                                coluna.acoes?.aoAjustarLargura(largura);
+                              }
+                            }
+                          )
+                        ]
+                      },
+                      coluna.id
+                    );
+                  })
+                ] }),
+                linhaDeFiltro && // Fora do percurso das setas: as caixas são do filtro, não células da grade.
+                /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("tr", { "data-fx-linha-de-filtro": "", "aria-label": "Filtro por coluna", children: [
+                  marca && /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
+                    "td",
+                    {
+                      style: { top: alturaDosTitulos },
+                      className: cx("tw:sticky tw:border-b tw:border-r tw:border-line tw:bg-paper", temCongelada ? "tw:left-0 tw:z-4" : "tw:z-1")
+                    }
+                  ),
+                  colunas.map((coluna) => /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
+                    "td",
+                    {
+                      "data-fx-filtro-da-coluna": coluna.id,
+                      style: { ...estiloDaColuna(larguraDe(coluna), coluna.congelada ? marcaPx : void 0), top: alturaDosTitulos },
+                      className: cx(
+                        "tw:sticky tw:border-b tw:border-r tw:border-line tw:last:border-r-0 tw:bg-paper tw:p-0.5",
+                        temCongelada ? coluna.congelada ? "tw:z-3" : "tw:z-2" : "tw:z-1"
+                      ),
+                      onKeyDown: (evento) => evento.stopPropagation(),
+                      onPointerDown: (evento) => evento.stopPropagation(),
+                      children: coluna.filtro?.caixa
                     },
                     coluna.id
-                  );
-                })
-              ] }) }),
+                  ))
+                ] })
+              ] }),
               /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
                 "tbody",
                 {

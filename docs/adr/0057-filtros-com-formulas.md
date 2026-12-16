@@ -31,4 +31,10 @@ busca rápida, linha de filtro sob o cabeçalho, "Mais filtros" e chips.
 
 - `LIKE` agora escapa `_` e `%` digitados; data final de intervalo vira `< fim+1` (pega o dia todo
   em colunas datetime).
-- O desktop (PR seguinte) troca o formulário pela busca rápida, pela linha de filtro e por Mais filtros.
+- No desktop o formulário de filtros saiu. A barra da lista tem a busca rápida (F3; o "?" mostra as
+  fórmulas), o comando Filtros, que abre e fecha a linha de caixas embaixo dos títulos (Ctrl+F3,
+  lembrado entre visitas), e Mais filtros, com os filtros sem coluna à vista (ou da lupa). Coluna
+  escondida leva a caixa dela para Mais filtros. Enter aplica; escolha aplica ao escolher; Esc
+  devolve a caixa ao aplicado. Fórmula que não fecha deixa a caixa vermelha e não consulta.
+- O título da coluna filtrada ganha um ponto azul; os chips descrevem a fórmula em português
+  ("começa com PAR", "últimos 7 dias") e levam à caixa no clique.

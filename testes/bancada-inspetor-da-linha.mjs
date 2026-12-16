@@ -130,15 +130,15 @@ test("o registro da janela padrão abre para edição no inspetor, e não numa j
   await fechar();
 });
 
-test("na bancada o filtro fica recolhido no comando Filtro, e o F3 o abre com o foco no primeiro campo", async () => {
+test("na bancada o F3 leva à busca rápida, e Enter aplica e mostra o chip", async () => {
   const { pagina, erros, fechar } = await abrir("/?tela=bancada");
-  assert.equal(await pagina.locator("form[aria-label='Filtro']").count(), 0, "o filtro começa recolhido");
+  assert.equal(await pagina.locator("form[aria-label='Filtro']").count(), 0, "o formulário de filtro saiu (ADR 0057)");
   await pagina.locator('[data-fx-linha="0"] td').nth(1).click();
   await pagina.keyboard.press("F3");
-  const nome = pagina.locator("form[aria-label='Filtro']").getByRole("textbox", { name: "Nome" });
-  await nome.waitFor();
-  await pagina.waitForFunction(() => document.activeElement?.closest("form[aria-label='Filtro']") !== null);
-  assert.equal(await pagina.locator("[data-fx-comando-filtro]").getAttribute("aria-expanded"), "true");
+  await pagina.waitForFunction(() => document.activeElement?.getAttribute("aria-label") === "Busca rápida");
+  await pagina.keyboard.type("adm");
+  await pagina.keyboard.press("Enter");
+  await pagina.locator("[data-fx-filtro-aplicado]", { hasText: "Busca:" }).waitFor();
   assert.deepEqual(erros, []);
   await fechar();
 });

@@ -2,17 +2,17 @@
    mudar a fonte e rodar npm run build em frontend. */
 import {
   Data
-} from "./telas-chunk-AVEQQQZU.js";
+} from "./telas-chunk-VAYHO2YL.js";
 import {
   Procura
-} from "./telas-chunk-DADDC5T5.js";
+} from "./telas-chunk-S4F2V62A.js";
 import {
   Escolha
-} from "./telas-chunk-6QXBBT26.js";
+} from "./telas-chunk-DZFWEI6W.js";
 import {
   Janela,
   useJanela
-} from "./telas-chunk-UL6TBID5.js";
+} from "./telas-chunk-O7ZJMR6F.js";
 import {
   AreaDeTexto,
   Aviso,
@@ -27,7 +27,7 @@ import {
   require_jsx_runtime,
   require_react,
   require_react_dom
-} from "./telas-chunk-XCL4Y7CZ.js";
+} from "./telas-chunk-VAKOSR4V.js";
 import {
   __toESM
 } from "./telas-chunk-4KS7FWJK.js";
@@ -75,7 +75,7 @@ function CampoDeBusca({ nome, valor, texto, rota, rotulo, somenteLeitura, fonte,
   function escolher(linha) {
     setEscolha({ valor: linha.chave, texto: linha.titulo });
     setAberta(false);
-    aoMudar(linha.chave);
+    aoMudar(linha.chave, linha.titulo);
   }
   function esvaziar() {
     setEscolha({ valor: "", texto: "" });

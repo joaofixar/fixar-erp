@@ -86,13 +86,17 @@ final class Grade
      *
      * @param array<string, string> $opcoes valor => texto
      */
-    public function filtroEscolha(string $coluna, string $titulo, array $opcoes, string $todos = 'TODOS'): self
+    public function filtroEscolha(string $coluna, string $titulo, array $opcoes, string $todos = 'TODOS', string $colunaDaGrade = ''): self
     {
         $lista = array(array('title' => $todos, 'value' => ''));
         foreach ($opcoes as $valor => $texto) {
             $lista[] = array('title' => $texto, 'value' => (string) $valor);
         }
         $this->filtros[$coluna] = array('titulo' => $titulo, 'tipo' => 'select', 'select' => $lista);
+        // A caixa embaixo de outra coluna da grade (ADR 0057): o status que a grade mostra por CASE.
+        if ($colunaDaGrade !== '') {
+            $this->filtros[$coluna]['coluna'] = $colunaDaGrade;
+        }
         return $this;
     }
 

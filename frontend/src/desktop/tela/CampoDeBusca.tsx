@@ -40,7 +40,8 @@ type Props = {
   rotulo: string;
   somenteLeitura?: boolean;
   fonte?: Fonte;
-  aoMudar: (valor: string) => void;
+  // texto: o título do registro escolhido (o chip do filtro mostra ele, e não a chave).
+  aoMudar: (valor: string, texto?: string) => void;
 };
 
 export function CampoDeBusca({ nome, valor, texto, rota, rotulo, somenteLeitura, fonte, aoMudar }: Props) {
@@ -77,7 +78,7 @@ export function CampoDeBusca({ nome, valor, texto, rota, rotulo, somenteLeitura,
   function escolher(linha: { chave: string; titulo: string }) {
     setEscolha({ valor: linha.chave, texto: linha.titulo });
     setAberta(false);
-    aoMudar(linha.chave);
+    aoMudar(linha.chave, linha.titulo);
   }
 
   function esvaziar() {

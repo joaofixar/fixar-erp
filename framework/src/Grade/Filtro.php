@@ -346,8 +346,10 @@ final class Filtro
     private static function lerDia(string $texto, DateTimeImmutable $hoje): ?DateTimeImmutable
     {
         $texto = trim($texto);
-        if (preg_match('#^(\d{1,2})/(\d{1,2})$#', $texto, $m) === 1) {
-            $texto = $m[1] . '/' . $m[2] . '/' . $hoje->format('Y');
+        // "1/12", "01/12/26", "1/12/2026": dia e mês com dois dígitos, ano com quatro.
+        if (preg_match('#^(\d{1,2})/(\d{1,2})(?:/(\d{2}|\d{4}))?$#', $texto, $m) === 1) {
+            $ano = ($m[3] ?? '') === '' ? (int) $hoje->format('Y') : (strlen($m[3]) === 2 ? 2000 + (int) $m[3] : (int) $m[3]);
+            $texto = sprintf('%02d/%02d/%04d', (int) $m[1], (int) $m[2], $ano);
         }
         $iso = Validacao::dataIso($texto);
         if ($iso === null) {
