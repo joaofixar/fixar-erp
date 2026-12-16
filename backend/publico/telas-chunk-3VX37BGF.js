@@ -1242,6 +1242,7 @@ function Grade({
                               id,
                               row: indice,
                               col: posicao,
+                              title: emEdicao || coluna.marcacao ? void 0 : linha.celulas[posicao] || void 0,
                               style: estiloDaColuna(
                                 px,
                                 coluna.congelada ? marcaPx : void 0
@@ -1252,7 +1253,10 @@ function Grade({
                                 ALINHAR[coluna.alinhar ?? "esquerda"],
                                 coluna.apagarZero && (numeroDaCelula(linha.celulas[posicao] ?? "") ?? 1) <= 0 && "tw:text-muted",
                                 coluna.vence && dataVencida(linha.celulas[posicao] ?? "") && "tw:font-medium tw:text-danger",
-                                coluna.estreita && px === void 0 && "tw:whitespace-nowrap",
+                                // Uma linha só por registro (altura fixa): a página que cabe na tela é
+                                // exata e não oscila. O texto longo corta com reticências e aparece
+                                // inteiro na dica e no inspetor.
+                                "tw:max-w-96 tw:overflow-hidden tw:text-ellipsis tw:whitespace-nowrap",
                                 temLargura && px === void 0 && !coluna.estreita && "tw:w-full",
                                 px !== void 0 && "tw:overflow-hidden",
                                 coluna.congelada && "tw:sticky tw:z-1 tw:border-r tw:border-line tw:bg-paper tw:group-aria-selected:bg-accent-soft"

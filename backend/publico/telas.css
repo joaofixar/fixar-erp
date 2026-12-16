@@ -527,6 +527,9 @@
   .tw\:max-w-90 {
     max-width: calc(var(--tw-spacing) * 90);
   }
+  .tw\:max-w-96 {
+    max-width: calc(var(--tw-spacing) * 96);
+  }
   .tw\:max-w-\[calc\(100\%-2rem\)\] {
     max-width: calc(100% - 2rem);
   }
@@ -1105,6 +1108,9 @@
   }
   .tw\:break-all {
     word-break: break-all;
+  }
+  .tw\:text-ellipsis {
+    text-overflow: ellipsis;
   }
   .tw\:whitespace-nowrap {
     white-space: nowrap;

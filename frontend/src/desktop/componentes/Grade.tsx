@@ -1208,6 +1208,7 @@ export function Grade({
                     id={id}
                     row={indice}
                     col={posicao}
+                    title={emEdicao || coluna.marcacao ? undefined : linha.celulas[posicao] || undefined}
                     style={estiloDaColuna(
                       px,
                       coluna.congelada ? marcaPx : undefined,
@@ -1223,9 +1224,10 @@ export function Grade({
                       coluna.vence &&
                         dataVencida(linha.celulas[posicao] ?? "") &&
                         "tw:font-medium tw:text-danger",
-                      coluna.estreita &&
-                        px === undefined &&
-                        "tw:whitespace-nowrap",
+                      // Uma linha só por registro (altura fixa): a página que cabe na tela é
+                      // exata e não oscila. O texto longo corta com reticências e aparece
+                      // inteiro na dica e no inspetor.
+                      "tw:max-w-96 tw:overflow-hidden tw:text-ellipsis tw:whitespace-nowrap",
                       temLargura &&
                         px === undefined &&
                         !coluna.estreita &&
