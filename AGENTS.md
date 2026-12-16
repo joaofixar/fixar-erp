@@ -6,7 +6,7 @@ Se `graphify-out/graph.json` não existir, gere localmente com `ferramentas/graf
 
 ## Estrutura
 
-- `frontend/`: fontes do desktop. `npm run build` grava em `backend/publico/`.
+- `frontend/`: fontes do desktop. `npm run build` grava em `backend/publico/`. A saída não entra no git (ADR 0066): a imagem de produção e o `./subir` geram.
 - `backend/`: telas em `prog/{modulo}/{tela}/` e `publico/`, servida em `/fx/`.
 - `framework/`: o motor, `Fx\Framework\`.
 - `src/hardness3/`: o Hardness.

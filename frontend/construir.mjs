@@ -9,14 +9,14 @@
 //   jquery.js   o jQuery oficial de vendor/ com os ajustes de src/jquery/compat.ts;
 //   tema.css    a folha de src/tema.css, com o aviso no topo;
 //   o que está em estatico/, byte a byte.
-// A saída entra no git: a imagem PHP não tem Node (ADR 0008 e ADR 0015).
+// A saída não entra no git (ADR 0066): a imagem de produção roda este build num estágio com
+// Node, e a base local roda no ./subir. Assim um merge nunca briga por arquivo gerado.
 //
-//   node construir.mjs             grava a saída
-//   node construir.mjs --conferir  não grava; falha se a saída no repositório está defasada
+//   node construir.mjs   grava a saída em backend/publico
 import { build } from "esbuild";
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { stripTypeScriptTypes } from "node:module";
 import { tmpdir } from "node:os";
 import { basename, dirname, join } from "node:path";
@@ -40,9 +40,9 @@ const saidas = [
 // O CSS do shell nasce de src/entrada.css, que aponta o Tailwind para o shell.js gerado
 // (@source). O das telas nasce de src/telas.css, que lê as fontes dos componentes.
 const folhas = [
-  { entrada: "src/entrada.css", arquivo: "shell.css", origem: " e às classes de " + publico + "/shell.js" },
-  { entrada: "src/telas.css", arquivo: "telas.css", origem: " e às classes de " + fontes + "/src/desktop" },
-  { entrada: "src/porta.css", arquivo: "porta.css", origem: " e às classes de " + fontes + "/src/porta.tsx" },
+  { entrada: "src/entrada.css", arquivo: "shell.css" },
+  { entrada: "src/telas.css", arquivo: "telas.css" },
+  { entrada: "src/porta.css", arquivo: "porta.css" },
 ];
 
 // A folha do tema é servida como foi escrita. A imagem do shell também.
@@ -129,14 +129,10 @@ async function empacotar(entrada, arquivo, pedacos) {
   return resultado.outputFiles.map((saida) => [basename(saida.path), saida.text]);
 }
 
-// Os pedaços de uma construção anterior que esta não gerou: apagados, ou acusados na conferência.
+// Os pedaços de uma construção anterior que esta não gerou: apagados.
 function limparPedacos(pedacos, gerados) {
   for (const nome of readdirSync(servido)) {
     if (!nome.startsWith(pedacos) || !nome.endsWith(".js") || gerados.includes(nome)) continue;
-    if (conferir) {
-      defasados.push([nome, "nenhuma fonte (pedaço que sobrou)"]);
-      continue;
-    }
     rmSync(join(servido, nome));
     console.log("apagado: " + publico + "/" + nome);
   }
@@ -235,65 +231,36 @@ function emendarJquery() {
   );
 }
 
-function noRepositorio(arquivo) {
-  const destino = join(servido, arquivo);
-  return existsSync(destino) ? readFileSync(destino, "utf8").replace(/\r\n/g, "\n") : "";
-}
-
-const conferir = process.argv.includes("--conferir");
-const defasados = [];
-
-function entregar(arquivo, texto, origem) {
-  if (conferir) {
-    if (noRepositorio(arquivo) !== texto) defasados.push([arquivo, origem]);
-    return;
-  }
+function entregar(arquivo, texto) {
   writeFileSync(join(servido, arquivo), texto);
   console.log("gravado: " + publico + "/" + arquivo + " (" + texto.length + " caracteres)");
 }
 
-// Imagem não tem fim de linha para acertar: vai e é conferida byte a byte.
+// Imagem não tem fim de linha para acertar: vai byte a byte.
 function entregarEstatico(arquivo) {
   const bytes = readFileSync(join(aqui, estatico.pasta, arquivo));
-  const destino = join(servido, arquivo);
-  if (conferir) {
-    if (!existsSync(destino) || !readFileSync(destino).equals(bytes)) {
-      defasados.push([arquivo, fontes + "/" + estatico.pasta + "/" + arquivo]);
-    }
-    return;
-  }
-  writeFileSync(destino, bytes);
+  writeFileSync(join(servido, arquivo), bytes);
   console.log("gravado: " + publico + "/" + arquivo + " (" + bytes.length + " bytes)");
 }
 
+mkdirSync(servido, { recursive: true });
+
 for (const { entrada, arquivo, pedacos } of saidas) {
   const gerados = await empacotar(entrada, arquivo, pedacos);
-  for (const [nome, texto] of gerados) entregar(nome, texto, fontes + "/" + entrada);
+  for (const [nome, texto] of gerados) entregar(nome, texto);
   if (pedacos !== undefined) limparPedacos(pedacos, gerados.map(([nome]) => nome));
 }
 
-// Com o JavaScript defasado, o CSS sairia das classes antigas: a conferência para antes.
-if (!defasados.length) {
-  for (const folha of folhas) {
-    entregar(folha.arquivo, gerarCss(folha), fontes + "/" + folha.entrada + folha.origem);
-  }
-}
+// O CSS do shell lê as classes do shell.js que acabou de ser gravado.
+for (const folha of folhas) entregar(folha.arquivo, gerarCss(folha));
 
-entregar(sistema.arquivo, emendarSistema(), fontes + "/" + sistema.pasta);
+entregar(sistema.arquivo, emendarSistema());
 
-entregar(jquery.arquivo, emendarJquery(), fontes + "/" + jquery.oficial + " e " + jquery.compat);
+entregar(jquery.arquivo, emendarJquery());
 
-entregar(tema.arquivo, copiarTema(), fontes + "/" + tema.fonte);
+entregar(tema.arquivo, copiarTema());
 
 for (const arquivo of readdirSync(join(aqui, estatico.pasta)).sort()) {
   entregarEstatico(arquivo);
 }
 
-if (defasados.length) {
-  for (const [arquivo, origem] of defasados) {
-    console.error("FALHOU: " + publico + "/" + arquivo + " não corresponde a " + origem);
-  }
-  console.error("Rode npm run build em " + fontes + " e inclua a saída no commit.");
-  process.exit(1);
-}
-if (conferir) console.log("ok: a saída em " + publico + " corresponde às fontes");
