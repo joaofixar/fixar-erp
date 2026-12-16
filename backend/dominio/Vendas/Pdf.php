@@ -96,7 +96,6 @@ final class Pdf
             . ' C004_Id, C004_Nome_Empresa, C004_Cnpj, C004_Inscricao_Estadual, C004_Logradouro, C004_Numero, C004_Bairro, C004_Cep,'
             . ' C004_DDD_Telefone, C004_Telefone, C004_E_Mail, C004_Site, C004_Logo_Marca,'
             . ' CidadeEmpresa.D020_Nome_Cidade AS CidadeEmpresa, UfEmpresa.D018_UF AS UfEmpresa,'
-            . ($pedido ? ' C004_Observacao_Rodape_Pedido AS Rodape,' : ' C004_Observacao_Rodape_Orcamento AS Rodape,')
             . ' D006_Flag_Gera_Contas'
             . " FROM {$t}"
             . " LEFT JOIN D024 ON D024_Id = {$t}_D024_Id"
@@ -231,7 +230,6 @@ final class Pdf
             $totaisHtml .= '<tr><td class="mut">' . $rotulo . '</td><td class="n">' . self::num($valor) . '</td></tr>';
         }
         $logo = (string) ($d['logo'] ?? '') !== '' ? '<td class="logo"><img src="' . $e($d['logo']) . '"></td>' : '';
-        $rodapeEmpresa = trim((string) ($c['Rodape'] ?? '')) !== '' ? '<div class="rodape-emp">' . nl2br($e($c['Rodape'])) . '</div>' : '';
         $quem = trim((string) ($d['quem'] ?? '')) !== '' ? ' por ' . $e($d['quem']) : '';
         $observacao = nl2br($e($c['Observacao']));
 
@@ -256,7 +254,7 @@ table{border-collapse:collapse;width:100%}.n{text-align:right}.mut{color:{$M}}
 .it tr{page-break-inside:avoid}.obs{color:{$M};font-size:6.6pt}
 .fim{border:1px solid {$V};margin-top:7px;page-break-inside:avoid}.fim>tbody>tr>td{padding:5px 7px;vertical-align:top}.fim>tbody>tr>td+td{border-left:1px solid {$V}}
 .tot td{padding:0.5px 0}.tot td.n{width:90px}.grande td{background:{$A};color:#fff;padding:5px 7px}.grande b{font-size:11pt}
-.rodape-emp{margin-top:8px;font-size:6.8pt;color:{$M}}.gerado{margin-top:10px;padding-top:4px;border-top:1px solid {$V};font-size:6.3pt;color:{$M}}
+.gerado{margin-top:10px;padding-top:4px;border-top:1px solid {$V};font-size:6.3pt;color:{$M}}
 </style></head><body>
 <table class="faixa"><tr>{$logo}<td class="emp"><b>{$e($c['C004_Nome_Empresa'])}</b><br>{$empresaLinha1}<br>{$empresaLinha2}</td><td class="num"><small>{$e($d['tipo'])}</small><b>Nº {$e($d['numero'])}</b></td></tr></table>
 <table class="cards"><tr>{$cartoesHtml}</tr></table>
@@ -266,7 +264,6 @@ table{border-collapse:collapse;width:100%}.n{text-align:right}.mut{color:{$M}}
 <tfoot><tr><td colspan="5">{$e(count($d['itens']))} itens</td><td class="n">{$e(self::num($qtd, -1))}</td><td></td><td></td><td class="n">{$e(self::num($ipiTotal))}</td><td class="n">{$e(self::num($prodTotal))}</td></tr></tfoot></table>
 <table class="fim"><tr><td style="width:36%"><p class="h">Pagamento</p>{$pagamento}{$parcelasHtml}</td><td><p class="h">Observação</p>{$observacao}</td>
 <td style="width:30%;padding:5px 0 0"><table class="tot" style="margin:0 7px;width:auto">{$totaisHtml}</table><table class="grande" style="margin-top:4px"><tr><td>Total</td><td class="n"><b>R$ {$e(self::num($c['Total']))}</b></td></tr></table></td></tr></table>
-{$rodapeEmpresa}
 <div class="gerado">{$e($d['tipo'])} gerado pelo FX ERP em {$e($d['agora'] ?? '')}{$quem}</div>
 </body></html>
 HTML;
