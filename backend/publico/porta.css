@@ -30,6 +30,7 @@
     --tw-radius-sm: 5px;
     --tw-radius-md: 6px;
     --tw-radius-lg: 8px;
+    --tw-radius-xl: 0.75rem;
     --tw-animate-spin: spin 1s linear infinite;
     --tw-animate-pulse: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
     --tw-text-cromado-rotulo: 11px;
@@ -95,6 +96,9 @@
   }
 }
 @layer utilities {
+  .tw\:\@container {
+    container-type: inline-size;
+  }
   .tw\:pointer-events-none {
     pointer-events: none;
   }
@@ -124,6 +128,9 @@
   .tw\:inset-0 {
     inset: 0px;
   }
+  .tw\:inset-8 {
+    inset: calc(var(--tw-spacing) * 8);
+  }
   .tw\:inset-y-0 {
     inset-block: 0px;
   }
@@ -148,11 +155,17 @@
   .tw\:right-0 {
     right: 0px;
   }
+  .tw\:right-2 {
+    right: calc(var(--tw-spacing) * 2);
+  }
   .tw\:bottom-0 {
     bottom: 0px;
   }
   .tw\:bottom-1 {
     bottom: var(--tw-spacing);
+  }
+  .tw\:bottom-1\.5 {
+    bottom: calc(var(--tw-spacing) * 1.5);
   }
   .tw\:left-0 {
     left: 0px;
@@ -199,6 +212,12 @@
   .tw\:z-100000 {
     z-index: 100000;
   }
+  .tw\:z-200000 {
+    z-index: 200000;
+  }
+  .tw\:z-200001 {
+    z-index: 200001;
+  }
   .tw\:order-first {
     order: -9999;
   }
@@ -220,23 +239,8 @@
   .tw\:col-span-6 {
     grid-column: span 6 / span 6;
   }
-  .tw\:col-span-7 {
-    grid-column: span 7 / span 7;
-  }
   .tw\:col-span-8 {
     grid-column: span 8 / span 8;
-  }
-  .tw\:col-span-9 {
-    grid-column: span 9 / span 9;
-  }
-  .tw\:col-span-10 {
-    grid-column: span 10 / span 10;
-  }
-  .tw\:col-span-11 {
-    grid-column: span 11 / span 11;
-  }
-  .tw\:col-span-12 {
-    grid-column: span 12 / span 12;
   }
   .tw\:col-start-2 {
     grid-column-start: 2;
@@ -346,6 +350,9 @@
   .tw\:inline-flex {
     display: inline-flex;
   }
+  .tw\:aspect-\[4\/3\] {
+    aspect-ratio: 4/3;
+  }
   .tw\:size-1\.5 {
     width: calc(var(--tw-spacing) * 1.5);
     height: calc(var(--tw-spacing) * 1.5);
@@ -373,6 +380,10 @@
   .tw\:size-9 {
     width: calc(var(--tw-spacing) * 9);
     height: calc(var(--tw-spacing) * 9);
+  }
+  .tw\:size-10 {
+    width: calc(var(--tw-spacing) * 10);
+    height: calc(var(--tw-spacing) * 10);
   }
   .tw\:size-14 {
     width: calc(var(--tw-spacing) * 14);
@@ -413,6 +424,9 @@
   }
   .tw\:h-7 {
     height: calc(var(--tw-spacing) * 7);
+  }
+  .tw\:h-36 {
+    height: calc(var(--tw-spacing) * 36);
   }
   .tw\:h-60 {
     height: calc(var(--tw-spacing) * 60);
@@ -461,6 +475,9 @@
   }
   .tw\:min-h-0 {
     min-height: 0px;
+  }
+  .tw\:min-h-8 {
+    min-height: calc(var(--tw-spacing) * 8);
   }
   .tw\:min-h-24 {
     min-height: calc(var(--tw-spacing) * 24);
@@ -569,6 +586,9 @@
   }
   .tw\:max-w-ficha {
     max-width: var(--tw-container-ficha);
+  }
+  .tw\:max-w-full {
+    max-width: 100%;
   }
   .tw\:max-w-none {
     max-width: none;
@@ -767,6 +787,9 @@
   .tw\:gap-y-0\.5 {
     row-gap: calc(var(--tw-spacing) * 0.5);
   }
+  .tw\:gap-y-1 {
+    row-gap: var(--tw-spacing);
+  }
   .tw\:gap-y-1\.5 {
     row-gap: calc(var(--tw-spacing) * 1.5);
   }
@@ -778,6 +801,9 @@
   }
   .tw\:gap-y-3 {
     row-gap: calc(var(--tw-spacing) * 3);
+  }
+  .tw\:self-end {
+    align-self: flex-end;
   }
   .tw\:self-start {
     align-self: flex-start;
@@ -810,6 +836,9 @@
   }
   .tw\:rounded-sm {
     border-radius: var(--tw-radius-sm);
+  }
+  .tw\:rounded-xl {
+    border-radius: var(--tw-radius-xl);
   }
   .tw\:rounded-l-sm {
     border-top-left-radius: var(--tw-radius-sm);
@@ -846,6 +875,10 @@
   .tw\:border-b-2 {
     border-bottom-style: var(--tw-border-style);
     border-bottom-width: 2px;
+  }
+  .tw\:border-l {
+    border-left-style: var(--tw-border-style);
+    border-left-width: 1px;
   }
   .tw\:border-dashed {
     --tw-border-style: dashed;
@@ -945,6 +978,12 @@
   .tw\:bg-paper {
     background-color: var(--tw-color-paper);
   }
+  .tw\:bg-paper\/85 {
+    background-color: var(--tw-color-paper);
+    @supports (color: color-mix(in lab, red, red)) {
+      background-color: color-mix(in oklab, var(--tw-color-paper) 85%, transparent);
+    }
+  }
   .tw\:bg-readonly {
     background-color: var(--tw-color-readonly);
   }
@@ -953,6 +992,12 @@
   }
   .tw\:bg-side {
     background-color: var(--tw-color-side);
+  }
+  .tw\:bg-side\/60 {
+    background-color: var(--tw-color-side);
+    @supports (color: color-mix(in lab, red, red)) {
+      background-color: color-mix(in oklab, var(--tw-color-side) 60%, transparent);
+    }
   }
   .tw\:bg-success {
     background-color: var(--tw-color-success);
@@ -989,6 +1034,9 @@
   }
   .tw\:stroke-2 {
     stroke-width: 2;
+  }
+  .tw\:object-contain {
+    object-fit: contain;
   }
   .tw\:object-cover {
     object-fit: cover;
@@ -1109,6 +1157,9 @@
   }
   .tw\:pb-2 {
     padding-bottom: calc(var(--tw-spacing) * 2);
+  }
+  .tw\:pb-2\.5 {
+    padding-bottom: calc(var(--tw-spacing) * 2.5);
   }
   .tw\:pb-3 {
     padding-bottom: calc(var(--tw-spacing) * 3);
@@ -1271,15 +1322,14 @@
   .tw\:accent-accent {
     accent-color: var(--tw-color-accent);
   }
+  .tw\:opacity-0 {
+    opacity: 0%;
+  }
   .tw\:opacity-60 {
     opacity: 60%;
   }
   .tw\:opacity-80 {
     opacity: 80%;
-  }
-  .tw\:shadow-campo {
-    --tw-shadow: 0 1px 1px var(--tw-shadow-color, rgb(15 23 42 / 0.03));
-    box-shadow: var(--tw-inset-shadow), var(--tw-inset-ring-shadow), var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow);
   }
   .tw\:shadow-flutuante {
     --tw-shadow: 0 16px 40px var(--tw-shadow-color, rgb(20 28 40 / 0.18));
@@ -1321,6 +1371,12 @@
     :is(:where(.tw\:group):hover .tw\:group-hover\:bg-hover) {
       background-color: var(--tw-color-hover);
     }
+    :is(:where(.tw\:group):hover .tw\:group-hover\:opacity-100) {
+      opacity: 100%;
+    }
+  }
+  :is(:where(.tw\:group):focus-visible .tw\:group-focus-visible\:opacity-100) {
+    opacity: 100%;
   }
   :is(:where(.tw\:group)[aria-selected="true"] .tw\:group-aria-selected\:bg-accent-soft) {
     background-color: var(--tw-color-accent-soft);
@@ -1500,6 +1556,14 @@
   @media (prefers-reduced-motion: reduce) {
     .tw\:motion-reduce\:animate-none {
       animation: none;
+    }
+  }
+  @container (width >= 48rem) {
+    .tw\:\@3xl\:col-span-2 {
+      grid-column: span 2 / span 2;
+    }
+    .tw\:\@3xl\:grid-cols-2 {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
     }
   }
   .tw\:\[\&_\[role\=tab\]\]\:text-cromado-rotulo [role=tab] {
