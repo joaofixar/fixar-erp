@@ -37,7 +37,11 @@ async function pedir<T>(esquema: z.ZodMiniType<T>, url: string, corpo?: URLSearc
   } catch {
     if (resposta.ok) throw new Error(FORA_DO_ACORDO + ".");
   }
-  if (resposta.status === 401) throw new SessaoTerminada(mensagemDoServidor(dados, 401));
+  if (resposta.status === 401) {
+    // No shell a página inteira vai para o login (shell/carga.tsx); fora dele, a tela oferece entrar de novo.
+    window.dispatchEvent(new Event("fx:sessao-terminada"));
+    throw new SessaoTerminada(mensagemDoServidor(dados, 401));
+  }
   if (!resposta.ok) throw new Error(mensagemDoServidor(dados, resposta.status));
   const lido = esquema.safeParse(dados);
   if (!lido.success) {

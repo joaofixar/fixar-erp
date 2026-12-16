@@ -78,6 +78,10 @@ export function carregar(): Promise<TelasDoDesktop> {
 export async function lerNoDaTela(url: string, reserva: string): Promise<string> {
   try {
     const resposta = await fetch(url, { credentials: "same-origin" });
+    // Sem sessão a rota desvia para o login: o shell leva a página inteira para lá.
+    if (resposta.redirected && new URL(resposta.url).pathname.startsWith("/login")) {
+      window.dispatchEvent(new Event("fx:sessao-terminada"));
+    }
     if (resposta.ok) {
       const corpo = await resposta.text();
       if (corpo.includes("data-fx-tela")) return corpo;

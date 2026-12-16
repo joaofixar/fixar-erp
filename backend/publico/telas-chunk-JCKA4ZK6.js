@@ -1,0 +1,3 @@
+/* Gerado de frontend/src/telas.tsx por construir.mjs. Não editar aqui:
+   mudar a fonte e rodar npm run build em frontend. */
+var n=typeof window<"u"&&typeof document<"u";function i(){return n&&(/iP(hone|ad|od)/.test(navigator.platform)||navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1)}function o(){return n&&/Android/i.test(navigator.userAgent)}function e(t){return!!t&&n&&getComputedStyle(t).direction==="rtl"}var f=t=>t==="start"||t==="end"||t==="inline-start"||t==="inline-end";function u(t,r=!1){return t==="start"||t==="inline-start"?r?"right":"left":t==="end"||t==="inline-end"?r?"left":"right":t}var l={top:"bottom",bottom:"top",left:"right",right:"left"};export{n as a,i as b,o as c,e as d,f as e,u as f,l as g};

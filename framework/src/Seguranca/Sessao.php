@@ -303,6 +303,34 @@ final readonly class Sessao
         );
     }
 
+    /**
+     * A regra de inatividade do Hardness (verificaUsuarioAtivo) nas rotas do fx. Antes elas só
+     * liam a sessão: quem trabalhava só nas telas novas não renovava o relógio, e o Hardness
+     * derrubava a sessão no pedido seguinte; e a sessão vencida seguia valendo no fx.
+     * Vigente: o relógio (Data_Hora_Login) vai para agora e devolve true. Vencida, ou sem
+     * relógio: as chaves saem e devolve false, e a rota responde 401 (ou desvia para o login).
+     * Sem empresa na sessão não há o que conferir: devolve false sem mexer.
+     *
+     * @param array<string, mixed> $sessao o $_SESSION do Hardness
+     */
+    public static function manterNoLegado(array &$sessao, int $instante): bool
+    {
+        if ((int) ($sessao['Empresa_Atual'] ?? 0) <= 0) {
+            return false;
+        }
+        $aberta = $sessao['Data_Hora_Login'] ?? null;
+        $limite = (int) ($sessao['tempoDeslogarInatividade'] ?? 0);
+        if ($limite <= 0) {
+            $limite = self::LIMITE_PADRAO;
+        }
+        if (!is_numeric($aberta) || ($instante - (int) $aberta) > $limite) {
+            $sessao = array();
+            return false;
+        }
+        $sessao['Data_Hora_Login'] = $instante;
+        return true;
+    }
+
     public function temEmpresa(): bool
     {
         return $this->empresa > 0;

@@ -23,16 +23,31 @@ type Resposta = {
 
 const transacao = new URLSearchParams(window.location.search).get("mcp_oauth_tx") ?? "";
 
+// O fundo do sistema com um brilho do acento atrás do cartão. Cor, tema e acento saem dos
+// tokens: o porta.php liga data-fx-tema e data-fx-acento antes de pintar, pela escolha que a
+// pessoa fez no shell (localStorage fx-tema e fx-acento).
 const FUNDO =
-  "tw:flex tw:min-h-dvh tw:flex-col tw:items-center tw:justify-center tw:gap-5 tw:bg-canvas tw:px-5 tw:py-8 " +
-  "tw:bg-[radial-gradient(ellipse_72%_58%_at_50%_36%,color-mix(in_srgb,var(--tw-color-accent)_16%,var(--tw-color-canvas))_0%,transparent_58%),radial-gradient(ellipse_70%_55%_at_50%_42%,var(--tw-color-canvas)_26%,transparent_100%),linear-gradient(color-mix(in_srgb,var(--tw-color-ink)_5.5%,transparent)_1px,transparent_1px),linear-gradient(90deg,color-mix(in_srgb,var(--tw-color-ink)_5.5%,transparent)_1px,transparent_1px)] " +
-  "tw:bg-size-[100%_100%,100%_100%,28px_28px,28px_28px]";
+  "tw:flex tw:min-h-dvh tw:flex-col tw:items-center tw:justify-center tw:gap-4.5 tw:bg-canvas tw:px-5 tw:py-8 " +
+  "tw:bg-[radial-gradient(circle_at_50%_38%,color-mix(in_srgb,var(--tw-color-accent)_10%,transparent),transparent_45%)]";
 
 const CARTAO =
-  "login-card tw:w-full tw:max-w-(--tw-container-cartao) tw:rounded-lg tw:bg-paper tw:px-6 tw:pt-7 tw:pb-6 " +
-  "tw:[box-shadow:0_24px_48px_rgb(20_28_40/0.1),var(--tw-shadow-superficie)] " +
+  "login-card tw:flex tw:w-full tw:max-w-(--tw-container-cartao) tw:flex-col tw:gap-3.5 tw:rounded-lg tw:border tw:border-line tw:bg-paper tw:p-6 tw:shadow-superficie " +
   "tw:[&_label]:text-cromado tw:[&_label]:font-semibold tw:[&_label]:text-ink " +
   "tw:[&_input]:h-controle tw:**:[[role=combobox]]:h-controle";
+
+/** O hexágono do FX ERP (o mesmo do favicon), na cor do acento. */
+function MarcaFx() {
+  return (
+    <svg viewBox="0 0 64 64" aria-hidden="true" className="tw:size-8 tw:shrink-0">
+      <polygon className="tw:fill-accent" points="32,0.5 59.3,16.3 59.3,47.8 32,63.5 4.7,47.8 4.7,16.3" />
+      <g className="tw:fill-on-accent">
+        <polygon points="14,19 30,19 30,25 21,25 21,29.5 28.5,29.5 28.5,35.5 21,35.5 21,45 14,45" />
+        <polygon points="31,19 38,19 51,45 44,45" />
+        <polygon points="44,19 51,19 38,45 31,45" />
+      </g>
+    </svg>
+  );
+}
 
 const CAMPO = cx(CONTROLE_SEM_ALTURA, "tw:h-controle");
 
@@ -121,20 +136,20 @@ function Porta() {
   return (
     <main className={FUNDO}>
       <section className={CARTAO} aria-labelledby="porta-titulo">
-        <img
-          className="login-logo tw:mx-auto tw:mb-4.5 tw:block tw:h-auto tw:w-37"
-          src="/login/fixar.png"
-          alt="Fixar Industrial"
-          width="200"
-          height="101"
-        />
-        <header className="tw:mb-4.5 tw:text-center">
-          <h1 id="porta-titulo" className="tw:text-[22px] tw:leading-7 tw:font-semibold tw:tracking-tight tw:text-ink">
+        <div className="tw:flex tw:items-center tw:gap-2.5 tw:border-b tw:border-line tw:pb-3.5">
+          <MarcaFx />
+          <div>
+            <p className="tw:m-0 tw:text-[15px] tw:leading-5 tw:font-bold tw:text-ink">FX ERP</p>
+            <p className="tw:m-0 tw:text-cromado tw:text-muted">Fixar Industrial</p>
+          </div>
+        </div>
+        <header>
+          <h1 id="porta-titulo" className="tw:m-0 tw:text-[18px] tw:leading-6 tw:font-semibold tw:text-ink">
             Entrar
           </h1>
-          <p className="tw:mt-1.5 tw:text-cromado tw:text-muted">Acesso ao sistema.</p>
+          <p className="tw:m-0 tw:text-cromado tw:text-muted">Acesse com o seu usuário.</p>
         </header>
-        <form id="form-login" className="tw:flex tw:flex-col tw:gap-3.5 tw:[&_button[type=submit]]:h-controle tw:[&_button[type=submit]]:w-full" onSubmit={entrar}>
+        <form id="form-login" className="tw:flex tw:flex-col tw:gap-3 tw:[&_button[type=submit]]:h-controle tw:[&_button[type=submit]]:w-full" onSubmit={entrar}>
           {recusa && (
             <div id="login-erro">
               <Aviso tom="erro">{recusa}</Aviso>
@@ -162,7 +177,7 @@ function Porta() {
               <FieldLabel className="tw:text-cromado tw:font-semibold tw:text-ink">Senha</FieldLabel>
               <button
                 type="button"
-                className="tw:cursor-pointer tw:border-0 tw:bg-transparent tw:p-0 tw:text-cromado tw:font-medium tw:text-muted tw:underline-offset-3 tw:hover:text-ink tw:hover:underline tw:focus-visible:shadow-foco tw:focus-visible:outline-none"
+                className="tw:cursor-pointer tw:border-0 tw:bg-transparent tw:p-0 tw:text-cromado tw:font-medium tw:text-accent tw:underline-offset-3 tw:hover:underline tw:focus-visible:shadow-foco tw:focus-visible:outline-none"
                 onClick={abrirEsqueci}
               >
                 Esqueceu a senha?

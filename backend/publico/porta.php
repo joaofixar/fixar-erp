@@ -22,6 +22,20 @@ echo <<<HTML
 <link rel="icon" href="/fx/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/fx/favicon.ico" sizes="48x48">
 <link rel="apple-touch-icon" href="/fx/apple-touch-icon.png">
+<script>
+// O tema e a cor de destaque que a pessoa escolheu no shell (frontend/src/shell/estado.ts),
+// postos antes de pintar para a porta não piscar no claro. Sem escolha, o claro e o azul.
+(function () {
+  try {
+    var raiz = document.documentElement;
+    var tema = localStorage.getItem("fx-tema") || "";
+    var escuro = tema === "escuro" || (tema === "sistema" && window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches);
+    raiz.setAttribute("data-fx-tema", escuro ? "escuro" : "claro");
+    var acento = localStorage.getItem("fx-acento") || "";
+    if (/^(rosa|violeta|petroleo|grafite)$/.test(acento)) raiz.setAttribute("data-fx-acento", acento);
+  } catch (e) {}
+})();
+</script>
 <link rel="stylesheet" href="{$css}">
 <link rel="stylesheet" href="{$tema}">
 </head>

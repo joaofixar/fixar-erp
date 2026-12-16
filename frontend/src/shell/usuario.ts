@@ -26,6 +26,7 @@ let montado: HTMLElement | null = null;
 export async function carregarSessao(): Promise<void> {
   try {
     const resposta = await fetch(ROTA + "consulta/sessao/", { credentials: "same-origin", headers: { Accept: "application/json" } });
+    if (resposta.status === 401) window.dispatchEvent(new Event("fx:sessao-terminada"));
     marcarSemCadastro(resposta.status === 404);
     if (resposta.status === 404) mostrarAvatar("");
     if (!resposta.ok) return;

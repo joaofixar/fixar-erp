@@ -76,6 +76,8 @@ if [ "$pronto" -eq 1 ]; then
     else
         echo "Volume novo; as rotinas entram pela inicialização"
     fi
+    echo "Convertendo as tabelas MyISAM para InnoDB"
+    bash /usr/local/bin/tabelas-em-innodb.sh || echo "A conversão para InnoDB falhou" >&2
     touch "$marcar"
 fi
 
