@@ -8,13 +8,13 @@ import { Switch, SwitchThumb } from "@ui-sdk/react/switch";
 import { Toast, ToastClose, ToastRegion } from "@ui-sdk/react/toast";
 import { CheckCheck, CircleCheck, CircleX, Package, PackageCheck, Settings2, Wallet, X, type LucideIcon } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { classesDoBotao } from "../../desktop/componentes/Botao";
 import { estado, fecharPops } from "../estado";
 import {
   abrirPreferencias,
   avisos,
   caixa,
-  cancelarAcao,
   carregarLista,
   escolherAba,
   escolherAssunto,
@@ -26,7 +26,6 @@ import {
   pedirPermissaoDoWindows,
   permissaoDoWindows,
   quando,
-  rodarAcao,
   sinoAbriu,
   abrirDaNotificacao,
   type Notificacao,
@@ -53,7 +52,7 @@ const TOM: Record<string, string> = {
   mu: "tw:bg-faixa tw:text-muted",
 };
 
-// O botão da notificação: o do desktop, mais baixo, para caber duas ações numa linha.
+// O botão da notificação: o do desktop, mais baixo.
 const BOTAO = " tw:h-6 tw:px-2 tw:text-[12.5px]";
 
 function IconeDaNotificacao({ n }: { n: Notificacao }) {
@@ -65,49 +64,28 @@ function IconeDaNotificacao({ n }: { n: Notificacao }) {
   );
 }
 
-/** Os botões da notificação, ou o andamento da ação que está rodando. */
+/**
+ * O botão da notificação: só abre o documento. Gerar pedido e Liberar para expedição ficam no
+ * documento, com o vendedor olhando o que vai fazer (ADR 0060). Ações de comando gravadas antes
+ * disso são ignoradas.
+ */
 function Acoes({ n }: { n: Notificacao }) {
-  const andamento = caixa.andamento[n.id];
-  if (andamento?.fase === "perguntando") {
-    return (
-      <div data-fx-notificacao-pergunta="" className="tw:mt-2 tw:flex tw:flex-wrap tw:items-center tw:gap-1.5">
-        <span className="tw:w-full tw:text-[12.5px] tw:font-medium">{andamento.texto}</span>
-        <Button className={classesDoBotao("primario") + BOTAO} onClick={() => void rodarAcao(n, andamento.acao, true)}>
-          Confirmar
-        </Button>
-        <Button className={classesDoBotao("padrao") + BOTAO} onClick={() => cancelarAcao(n.id)}>
-          Cancelar
-        </Button>
-      </div>
-    );
-  }
-  if (andamento?.fase === "rodando") {
-    return <p className="tw:m-0 tw:mt-2 tw:text-[12.5px] tw:text-muted">{andamento.acao.rotulo}…</p>;
-  }
-  if (andamento?.fase === "feito" || andamento?.fase === "erro") {
-    const abrir = andamento.abrir;
-    return (
-      <div className="tw:mt-2 tw:flex tw:flex-wrap tw:items-center tw:gap-1.5">
-        <span role={andamento.fase === "erro" ? "alert" : "status"} className={"tw:w-full tw:text-[12.5px] " + (andamento.fase === "erro" ? "tw:text-danger" : "tw:text-success")}>
-          {andamento.texto}
-        </span>
-        {abrir ? (
-          <Button className={classesDoBotao("padrao") + BOTAO} onClick={() => void abrirDaNotificacao(n, { rotulo: "Abrir", tipo: "abrir", ir: abrir })}>
-            Abrir
-          </Button>
-        ) : null}
-      </div>
-    );
-  }
-  if (!n.acoes.length) return null;
+  const erro = caixa.andamento[n.id];
+  const abrir = n.acoes.filter((acao) => acao.tipo === "abrir" && acao.ir);
+  if (!abrir.length && !erro) return null;
   return (
-    <div className="tw:mt-2 tw:flex tw:flex-wrap tw:gap-1.5">
-      {n.acoes.map((acao) => (
+    <div className="tw:mt-2 tw:flex tw:flex-wrap tw:items-center tw:gap-1.5">
+      {erro ? (
+        <span role="alert" className="tw:w-full tw:text-[12.5px] tw:text-danger">
+          {erro.texto}
+        </span>
+      ) : null}
+      {abrir.map((acao) => (
         <Button
           key={acao.rotulo}
-          data-fx-notificacao-acao={acao.nome ?? acao.tipo}
-          className={classesDoBotao(acao.principal ? "primario" : "padrao") + BOTAO}
-          onClick={() => void rodarAcao(n, acao)}
+          data-fx-notificacao-acao="abrir"
+          className={classesDoBotao("padrao") + BOTAO}
+          onClick={() => void abrirDaNotificacao(n, acao)}
         >
           {acao.rotulo}
         </Button>
@@ -177,13 +155,16 @@ export function PainelDoSino() {
     if (ultimo && ultimo.dia === dia) ultimo.itens.push(n);
     else grupos.push({ dia, itens: [n] });
   }
-  return (
+  // No body, fora do #fx-shell: o shell é position fixed (um contexto de empilhamento próprio) e
+  // a área das telas ficava por cima do painel, qualquer que fosse o z-index.
+  return createPortal(
     <section
       id="fx-notificacoes"
       data-fx-notificacoes=""
+      data-fx-react=""
       role="dialog"
       aria-label="Notificações"
-      className="tw:fixed tw:top-8 tw:bottom-[22px] tw:left-9 tw:z-200002 tw:flex tw:w-[420px] tw:max-w-[calc(100vw-48px)] tw:flex-col tw:border-0 tw:border-r tw:border-solid tw:border-divisa tw:bg-paper tw:text-cromado tw:text-ink tw:shadow-flutuante"
+      className="tw:fixed tw:top-8 tw:bottom-[22px] tw:left-9 tw:z-200002 tw:flex tw:w-[420px] tw:max-w-[calc(100vw-48px)] tw:flex-col tw:font-sans tw:border-0 tw:border-r tw:border-solid tw:border-divisa tw:bg-paper tw:text-cromado tw:text-ink tw:shadow-flutuante"
     >
       <header className="tw:flex tw:items-center tw:gap-1.5 tw:px-3 tw:pt-2.5 tw:pb-1.5">
         <h2 className="tw:m-0 tw:text-cromado-titulo tw:font-semibold">Notificações</h2>
@@ -274,19 +255,21 @@ export function PainelDoSino() {
       <footer className="tw:flex tw:items-center tw:border-0 tw:border-t tw:border-solid tw:border-line tw:px-3 tw:py-2 tw:text-[12px] tw:text-muted">
         Aprovações, crédito e estoque dos seus documentos.
       </footer>
-    </section>
+    </section>,
+    document.body,
   );
 }
 
 /** Os avisos novos, no canto inferior direito (o Toast do UI SDK). Somem em 8 s. */
 export function AvisosNaTela() {
-  return (
+  return createPortal(
     <ToastRegion
       toaster={avisos}
       aria-label="Avisos"
       expanded
       data-fx-avisos=""
-      className="tw:fixed tw:right-3 tw:bottom-8 tw:z-200003 tw:m-0 tw:flex tw:w-[380px] tw:max-w-[calc(100vw-24px)] tw:list-none tw:flex-col tw:gap-2 tw:p-0"
+      data-fx-react=""
+      className="tw:fixed tw:font-sans tw:text-cromado tw:text-ink tw:right-3 tw:bottom-8 tw:z-200003 tw:m-0 tw:flex tw:w-[380px] tw:max-w-[calc(100vw-24px)] tw:list-none tw:flex-col tw:gap-2 tw:p-0"
     >
       {(item) => {
         const n = item.data as Notificacao;
@@ -307,7 +290,8 @@ export function AvisosNaTela() {
           </Toast>
         );
       }}
-    </ToastRegion>
+    </ToastRegion>,
+    document.body,
   );
 }
 

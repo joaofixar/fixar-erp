@@ -13,8 +13,9 @@ const itens = [
     id: 7, tipo: "estoque_chegou", assunto: "estoque", tom: "ac", titulo: "Entrou estoque para o pedido 595240",
     detalhe: "ACME · os 3 itens têm estoque agora", documento: "pedido", numero: "595240",
     acoes: [
+      // Gravada antes de as ações saírem da notificação: o painel ignora.
       { rotulo: "Liberar para expedição", tipo: "comando", rota: "/fx/ven/crm/", nome: "liberar", chave: "595240", principal: true },
-      { rotulo: "Abrir", tipo: "abrir", ir: "PED 595240" },
+      { rotulo: "Abrir pedido", tipo: "abrir", ir: "PED 595240" },
     ],
     criada: new Date().toISOString().slice(0, 19), lida: false,
   },
@@ -75,7 +76,8 @@ test("o sino mostra as não lidas, abre o painel e marca como lida", async () =>
   clicar(window, doc.querySelector("[data-fx-sino]"));
   const item = await esperar(() => doc.querySelector('[data-fx-notificacao="7"]'));
   assert.ok(item.textContent.includes("Entrou estoque para o pedido 595240"));
-  assert.ok(item.querySelector('[data-fx-notificacao-acao="liberar"]'), "a ação Liberar está na notificação");
+  const botoes = [...item.querySelectorAll("[data-fx-notificacao-acao]")].map((b) => b.textContent);
+  assert.deepEqual(botoes, ["Abrir pedido"], "a notificação só abre o documento");
 
   clicar(window, await esperar(() => doc.querySelector('[data-fx-notificacao="7"] [data-fx-notificacao-lida]')));
   await esperar(() => pedidos.some((p) => p.caminho === "/fx/etc/notificacoes/comando/lidas/" && p.corpo.includes("7")));

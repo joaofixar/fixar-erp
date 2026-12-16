@@ -57,9 +57,12 @@ $gerou = Vigia::rodar($banco);
 exigir($gerou === 4, 'aprovado, negado, estoque cheio e parcial (a auto-aprovação e o sem saldo não avisam): ' . $gerou);
 $insercoes = array_values(array_filter($banco->passos, static fn (string $sql): bool => str_contains($sql, 'INSERT INTO fx_notificacao (')));
 exigir(count($insercoes) === 4, 'quatro notificações gravadas');
-exigir(str_contains($insercoes[0], "'pedido_aprovado'") && str_contains($insercoes[0], "'236'") && str_contains($insercoes[0], 'liberar'), 'pedido aprovado vai ao vendedor com o Liberar: ' . $insercoes[0]);
+exigir(str_contains($insercoes[0], "'pedido_aprovado'") && str_contains($insercoes[0], "'236'") && str_contains($insercoes[0], 'PED 595240'), 'pedido aprovado vai ao vendedor e abre o pedido: ' . $insercoes[0]);
 exigir(str_contains($insercoes[1], "'pedido_negado'") && str_contains($insercoes[1], 'Desconto alto'), 'negado leva o motivo');
-exigir(str_contains($insercoes[2], "'estoque_chegou'") && str_contains($insercoes[2], 'liberar'), 'estoque cheio traz o Liberar');
+exigir(str_contains($insercoes[2], "'estoque_chegou'") && str_contains($insercoes[2], 'já pode liberar'), 'estoque cheio diz que já pode liberar');
+foreach ($insercoes as $insercao) {
+    exigir(!str_contains($insercao, '"comando"'), 'a notificação só abre o documento, sem ação de comando: ' . $insercao);
+}
 exigir(str_contains($insercoes[3], "'estoque_parcial'") && str_contains($insercoes[3], '2 de 4'), 'estoque parcial diz quantos');
 $marcas = implode("\n", $banco->passos);
 foreach (array('595240', '595241', '595242') as $id) {

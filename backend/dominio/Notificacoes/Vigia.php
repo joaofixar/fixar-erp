@@ -29,7 +29,6 @@ final class Vigia
     private const LIMITE = 200;
     /** Os status em que o pedido ainda pode ser liberado (Prog\Ven\Crm\Liberacao::LIBERAVEIS). */
     public const LIBERAVEIS = '0, 9, 14, 15, 22, 26';
-    private const CRM = '/fx/ven/crm/';
 
     /** Uma passada, se a última foi há mais de $intervalo segundos. Devolve quantas mandou. */
     public static function rodar(Conexao $banco, int $intervalo = self::INTERVALO): int
@@ -83,10 +82,7 @@ final class Vigia
                     'tipo' => Tipos::ORCAMENTO_APROVADO,
                     'titulo' => 'Orçamento ' . $id . ' aprovado',
                     'detalhe' => self::juntar(array((string) $linha['cliente'], self::reais($linha['total']), self::por('aprovado por', $linha['quem']))),
-                    'acoes' => array(
-                        self::comando('Gerar pedido', 'gerar', $id, 'Gerar o pedido do orçamento ' . $id . '?'),
-                        self::abrir('Abrir', 'VEN ' . $id),
-                    ),
+                    'acoes' => array(self::abrir('Abrir orçamento', 'VEN ' . $id)),
                 )
                 : array(
                     'tipo' => Tipos::ORCAMENTO_NEGADO,
@@ -125,7 +121,7 @@ final class Vigia
                     'tipo' => Tipos::PEDIDO_APROVADO,
                     'titulo' => 'Pedido ' . $id . ' aprovado na análise comercial',
                     'detalhe' => self::juntar(array((string) $linha['cliente'], self::reais($linha['total']), self::por('aprovado por', $linha['quem']))),
-                    'acoes' => array(self::liberar($id), self::abrir('Abrir', 'PED ' . $id)),
+                    'acoes' => array(self::abrir('Abrir pedido', 'PED ' . $id)),
                 )
                 : array(
                     'tipo' => Tipos::PEDIDO_NEGADO,
@@ -184,7 +180,8 @@ final class Vigia
 
     /**
      * Entrou estoque para um pedido que ainda não foi liberado. Com todos os itens que movimentam
-     * estoque cobertos, o aviso traz o Liberar para expedição; com parte, diz quantos.
+     * estoque cobertos, diz que já pode liberar; com parte, diz quantos. A notificação só abre o
+     * pedido: liberar é no documento, com o vendedor olhando (decisão do Jhon, 16/12).
      */
     public static function estoque(Conexao $banco, bool $primeira = false): int
     {
@@ -220,14 +217,14 @@ final class Vigia
                 ? array(
                     'tipo' => Tipos::ESTOQUE_CHEGOU,
                     'titulo' => 'Entrou estoque para o pedido ' . $id,
-                    'detalhe' => self::juntar(array((string) $linha['cliente'], $itens === 1 ? 'o item tem estoque agora' : 'os ' . $itens . ' itens têm estoque agora')),
-                    'acoes' => array(self::liberar($id), self::abrir('Abrir', 'PED ' . $id)),
+                    'detalhe' => self::juntar(array((string) $linha['cliente'], $itens === 1 ? 'o item tem estoque agora' : 'os ' . $itens . ' itens têm estoque agora', 'já pode liberar para expedição')),
+                    'acoes' => array(self::abrir('Abrir pedido', 'PED ' . $id)),
                 )
                 : array(
                     'tipo' => Tipos::ESTOQUE_PARCIAL,
                     'titulo' => 'Estoque parcial para o pedido ' . $id,
                     'detalhe' => self::juntar(array((string) $linha['cliente'], $cobertos . ' de ' . $itens . ' itens com estoque')),
-                    'acoes' => array(self::abrir('Ver itens', 'PED ' . $id)),
+                    'acoes' => array(self::abrir('Abrir pedido', 'PED ' . $id)),
                 );
             $aviso += array('documento' => 'pedido', 'numero' => $id);
             $gerou += self::entregar($banco, $linha, $aviso, $primeira, $apagar);
@@ -273,21 +270,7 @@ final class Vigia
         return array('rotulo' => $rotulo, 'tipo' => 'abrir', 'ir' => $ir);
     }
 
-    /** @return array<string, mixed> */
-    private static function comando(string $rotulo, string $nome, string $chave, string $confirmar = ''): array
-    {
-        $acao = array('rotulo' => $rotulo, 'tipo' => 'comando', 'rota' => self::CRM, 'nome' => $nome, 'chave' => $chave, 'principal' => true);
-        if ($confirmar !== '') {
-            $acao['confirmar'] = $confirmar;
-        }
-        return $acao;
-    }
 
-    /** O Liberar para expedição do pedido: o comando pergunta antes (Liberacao::liberar, confirmar). */
-    private static function liberar(string $id): array
-    {
-        return self::comando('Liberar para expedição', 'liberar', $id);
-    }
 
     /** @param list<string> $partes */
     private static function juntar(array $partes): string
