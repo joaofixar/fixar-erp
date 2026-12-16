@@ -212,9 +212,10 @@ try {
   dizer("A marca, a empresa no topo e o menu");
   const marca = pagina.locator("#fx-shell aside p").first();
   assert.equal((await marca.innerText()).trim(), "FX ERP");
-  assert.ok(
-    await pagina.locator("#fx-shell [data-fx-logo]").evaluate((img) => img.complete && img.naturalWidth > 0),
-    "o logo branco não carregou na marca",
+  assert.equal(
+    await pagina.locator("#fx-shell [data-fx-logo]").evaluate((marca) => marca.tagName.toLowerCase()),
+    "svg",
+    "o hexágono do FX não está na marca",
   );
   const opcoes = await pagina.locator("#selecionaEmpresa option").count();
   const rotulo = pagina.locator("#fx-empresa p");

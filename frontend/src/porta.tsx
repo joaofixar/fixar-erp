@@ -10,6 +10,7 @@ import { Aviso, type TomDoAviso } from "./desktop/componentes/Aviso";
 import { Botao } from "./desktop/componentes/Botao";
 import { Campo, Entrada } from "./desktop/componentes/Campo";
 import { Escolha } from "./desktop/componentes/Escolha";
+import { MarcaFx } from "./desktop/componentes/MarcaFx";
 import { CONTROLE_SEM_ALTURA, cx } from "./desktop/classes";
 import { Icone } from "./desktop/icones";
 
@@ -34,20 +35,6 @@ const CARTAO =
   "login-card tw:flex tw:w-full tw:max-w-(--tw-container-cartao) tw:flex-col tw:gap-3.5 tw:rounded-lg tw:border tw:border-line tw:bg-paper tw:p-6 tw:shadow-superficie " +
   "tw:[&_label]:text-cromado tw:[&_label]:font-semibold tw:[&_label]:text-ink " +
   "tw:[&_input]:h-controle tw:**:[[role=combobox]]:h-controle";
-
-/** O hexágono do FX ERP (o mesmo do favicon), na cor do acento. */
-function MarcaFx() {
-  return (
-    <svg viewBox="0 0 64 64" aria-hidden="true" className="tw:size-8 tw:shrink-0">
-      <polygon className="tw:fill-accent" points="32,0.5 59.3,16.3 59.3,47.8 32,63.5 4.7,47.8 4.7,16.3" />
-      <g className="tw:fill-on-accent">
-        <polygon points="14,19 30,19 30,25 21,25 21,29.5 28.5,29.5 28.5,35.5 21,35.5 21,45 14,45" />
-        <polygon points="31,19 38,19 51,45 44,45" />
-        <polygon points="44,19 51,19 38,45 31,45" />
-      </g>
-    </svg>
-  );
-}
 
 const CAMPO = cx(CONTROLE_SEM_ALTURA, "tw:h-controle");
 
@@ -137,7 +124,7 @@ function Porta() {
     <main className={FUNDO}>
       <section className={CARTAO} aria-labelledby="porta-titulo">
         <div className="tw:flex tw:items-center tw:gap-2.5 tw:border-b tw:border-line tw:pb-3.5">
-          <MarcaFx />
+          <MarcaFx className="tw:size-8" />
           <div>
             <p className="tw:m-0 tw:text-[15px] tw:leading-5 tw:font-bold tw:text-ink">FX ERP</p>
             <p className="tw:m-0 tw:text-cromado tw:text-muted">Fixar Industrial</p>
