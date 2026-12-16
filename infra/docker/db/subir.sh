@@ -58,9 +58,10 @@ if [ "$pronto" -eq 1 ]; then
     echo "Convertendo as tabelas MyISAM para InnoDB"
     bash /usr/local/bin/tabelas-em-innodb.sh || echo "a conversão para InnoDB falhou" >&2
     # As tabelas do sistema novo: sem elas o orçamento e o pedido não abrem (as condições de
-    # pagamento) e a grade não guarda o arranjo. Os dois scripts só criam o que falta e só
-    # carregam as faixas com o cadastro vazio, então rodam em toda subida.
-    for semente in condicoes-de-pagamento arranjo-da-grade; do
+    # pagamento), a grade não guarda o arranjo e a ficha do produto não lista as fotos do R2. Os
+    # scripts só criam o que falta e só carregam as faixas com o cadastro vazio, então rodam em
+    # toda subida.
+    for semente in condicoes-de-pagamento arranjo-da-grade fotos-do-produto; do
         echo "Aplicando ${semente}"
         mariadb --protocol=socket -uroot -hlocalhost -p"${MARIADB_ROOT_PASSWORD:-}" "$banco" < "/semente/${semente}.sql"
     done

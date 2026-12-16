@@ -106,7 +106,8 @@ export function centrosDeCusto({ ajusta = false }: { ajusta?: boolean } = {}): F
   const colunas = ["Id", "Centro de custo", "Grupo"];
 
   function selecionados(filtro: ValoresDoFiltro, ordem: string) {
-    const procurado = (filtro["nome"] ?? "").toUpperCase();
+    // A busca rápida procura no nome, como a caixa da coluna.
+    const procurado = (filtro["nome"] ?? filtro["fx_busca"] ?? "").toUpperCase();
     const grupo = filtro["grupo"] ?? "";
     const achados = centros.filter(
       (centro) => centro.ativo === "S" && centro.nome.includes(procurado) && (grupo === "" || centro.grupo === grupo),
@@ -131,7 +132,7 @@ export function centrosDeCusto({ ajusta = false }: { ajusta?: boolean } = {}): F
           { id: "grupo", rotulo: "Grupo", tipo: "texto" },
         ],
         filtros: [
-          { id: "nome", rotulo: "Centro de custo", tipo: "texto" },
+          { id: "nome", rotulo: "Centro de custo", tipo: "texto", coluna: "nome", rapida: true },
           { id: "grupo", rotulo: "Grupo", tipo: "busca", busca: { rota: grupos.id } },
         ],
         linhas: pagina(pedida.ordenados, numero, porPagina).map((centro) => ({
@@ -408,7 +409,7 @@ export function itens(opcoes: { podeIncluir: boolean } = { podeIncluir: false })
   const rotulos = ["Código", "Descrição", "Un.", "Grupo", "Preço", "Saldo", "Revisão", "Situação"];
 
   function selecionados(filtro: ValoresDoFiltro, ordem: string) {
-    const descricao = (filtro["descricao"] ?? "").toUpperCase();
+    const descricao = (filtro["descricao"] ?? filtro["fx_busca"] ?? "").toUpperCase();
     const achados = todos.filter(
       (item) =>
         item.descricao.includes(descricao) &&
@@ -443,7 +444,7 @@ export function itens(opcoes: { podeIncluir: boolean } = { podeIncluir: false })
           { id: "situacao", rotulo: "Situação", tipo: "texto", estreita: true, ordenavel: true },
         ],
         filtros: [
-          { id: "descricao", rotulo: "Descrição", tipo: "texto" },
+          { id: "descricao", rotulo: "Descrição", tipo: "texto", coluna: "descricao", rapida: true },
           { id: "grupo", rotulo: "Grupo", tipo: "escolha", opcoes: [{ valor: "", rotulo: "Todos" }, ...GRUPOS.map((grupo) => ({ valor: grupo, rotulo: grupo }))] },
           {
             id: "situacao",
