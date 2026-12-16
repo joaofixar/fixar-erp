@@ -7,10 +7,10 @@
 //   - a tela do legado abre o diálogo dela dentro da aba do shell (abrirJanela);
 //   - o #desktop vira uma camada fixa sobre a área do shell;
 //   - quem está logado e em que empresa, lido do que o Hardness escreve na página;
-//   - a troca de empresa e de usuário, o sino e a densidade usam as rotinas dele;
+//   - a troca de empresa e de usuário e a densidade usam as rotinas dele;
 //   - a área de trabalho do Início reaproveita o que ele põe no #desktop;
 //   - os atalhos de teclado dele saem do caminho do shell e das telas em React.
-import { abrirAba, esconderJanelaDoUsuario, estado, fecharPops, fecharTodas, ganchos, indiceDaAba, mostrarAvatar, mudou, perguntar, type Conta } from "./estado";
+import { abrirAba, esconderJanelaDoUsuario, estado, fecharPops, fecharTodas, ganchos, indiceDaAba, mostrarAvatar, perguntar, type Conta } from "./estado";
 import { entradaDaRaiz, entradaDaTela, gruposDoMenu, TELA_DO_MENU } from "./menu";
 import { abasAlteradas, abrirTelaDoMenu } from "./telas";
 import { carregarSessao, janelaAlterada } from "./usuario";
@@ -445,159 +445,12 @@ function atualizarTrabalho(): void {
 }
 
 // ---------------------------------------------------------------------------------------
-// Sino. O pop Alertas é o painel #messageAlert do Hardness (alertAdicionar e
-// acoesNotificacoes em sistema.js), pendurado no ícone. A lista, a contagem, ocultar,
-// atualizar, enviar e o suporte continuam os dele. Fechar descarta o rascunho.
+// Os alertas do Hardness (#messageAlert) saíram: o sino é o das notificações do framework
+// (notificacoes.ts, ADR 0060). O painel dele fica escondido, e a sonda dele parou (partida.ts).
 
-function painelAlertas(): HTMLElement | null {
-  return document.querySelector<HTMLElement>("#messageAlert .messages");
-}
-
-function tituloAlertas(): void {
-  const painel = painelAlertas();
-  if (!painel) return;
-  const titulo = painel.querySelector(".header span");
-  if (titulo) titulo.textContent = "Alertas";
-  painel.setAttribute("role", "dialog");
-  painel.setAttribute("aria-label", "Alertas");
-}
-
-function descartarRascunho(): void {
-  const caixa = document.querySelector<HTMLElement>("#messageAlert .boxenviarmensagem");
-  if (!caixa) return;
-  const area = caixa.querySelector("textarea");
-  if (area) area.value = "";
-  const escolha = caixa.querySelector("select");
-  if (escolha) escolha.selectedIndex = 0;
-  for (const seletor of [".campoData", ".campoTempo"]) {
-    const campo = caixa.querySelector<HTMLInputElement>(seletor);
-    if (campo) campo.value = "";
-  }
-  const travar = caixa.querySelector<HTMLInputElement>('input[name="msgTravar"]');
-  if (travar) travar.checked = false;
-  for (const erro of Array.from(caixa.querySelectorAll("span"))) erro.style.display = "none";
-  caixa.style.display = "none";
-}
-
-function restaurarItensOcultos(): void {
-  for (const item of Array.from(document.querySelectorAll("#messageAlert li.msgalert"))) {
-    if (!/lightgreen/i.test(item.getAttribute("style") || "")) item.setAttribute("style", "");
-  }
-  const olho = document.querySelector("#messageAlert .exibirOcultarNotificacoes");
-  if (!olho) return;
-  olho.classList.remove("exibindo");
-  olho.setAttribute("src", "/hardness3/static/img/check.png");
-  // Rótulo de index.tpl com o olho desligado.
-  olho.setAttribute("title", "Exibir notificações desabilitadas");
-}
-
-function posicionarSino(): void {
-  const botao = document.querySelector("[data-fx-sino]");
-  const painel = painelAlertas();
-  if (!botao || !painel) return;
-  const rect = botao.getBoundingClientRect();
-  const largura = painel.offsetWidth || 450;
-  painel.style.position = "fixed";
-  painel.style.right = "auto";
-  // O sino mora no trilho (à esquerda): o painel abre ao lado dele, de cima para baixo.
-  if (rect.left < window.innerWidth / 2) {
-    painel.style.top = Math.max(8, Math.min(rect.top, window.innerHeight - 320)) + "px";
-    painel.style.left = rect.right + 8 + "px";
-  } else {
-    painel.style.top = rect.bottom + 4 + "px";
-    painel.style.left = Math.max(8, rect.right - largura) + "px";
-  }
-  painel.style.zIndex = "200002";
+function esconderAlertasDoHardness(): void {
   const alerta = document.getElementById("messageAlert");
-  if (alerta) alerta.style.zIndex = "200002";
-  const corpo = painel.querySelector<HTMLElement>(".body");
-  const area = document.getElementById("fx-area");
-  if (!corpo || !area) return;
-  const altura = area.getBoundingClientRect().height;
-  const limite = altura > 80 ? altura - 32 : 0;
-  corpo.style.height = "auto";
-  if (limite && corpo.scrollHeight > limite) corpo.style.height = limite + "px";
-}
-
-// O Hardness abre e fecha o painel com animação; o shell para a que estiver no meio.
-function pararAnimacaoDoPainel(): void {
-  if (!window.jQuery) return;
-  const api = window.jQuery("#messageAlert .messages");
-  if (api && typeof api.stop === "function") api.stop(true, false);
-  const painel = painelAlertas();
-  if (!painel) return;
-  painel.style.height = "";
-  painel.style.overflow = "";
-}
-
-// O Hardness reescreve o título do painel; com o pop aberto ele volta a ser Alertas.
-function vigiarTitulo(): void {
-  const painel = painelAlertas();
-  if (!painel || painel.dataset.fxTitulo) return;
-  const titulo = painel.querySelector(".header span");
-  if (!titulo || typeof MutationObserver !== "function") return;
-  painel.dataset.fxTitulo = "1";
-  new MutationObserver(() => {
-    if (estado.pop === "sino" && titulo.textContent !== "Alertas") titulo.textContent = "Alertas";
-  }).observe(titulo, { childList: true, characterData: true, subtree: true });
-}
-
-function abrirSino(): boolean {
-  const alerta = document.getElementById("messageAlert");
-  const painel = painelAlertas();
-  if (!alerta || !painel) return false;
-  pararAnimacaoDoPainel();
-  window.messageAlertHover = true;
-  if (window.jQuery) window.jQuery("body").unbind("click.message");
-  const enviada = alerta.querySelector<HTMLElement>(".mensagemenviada");
-  if (enviada) enviada.style.display = "none";
-  const corpo = painel.querySelector<HTMLElement>(".body");
-  if (corpo) corpo.style.display = "";
-  for (const agendado of Array.from(alerta.querySelectorAll(".itemAgendado"))) agendado.remove();
-  descartarRascunho();
-  tituloAlertas();
-  vigiarTitulo();
-  painel.style.display = "block";
-  alerta.classList.add("fx-aberto");
-  posicionarSino();
-  return true;
-}
-
-function fecharSino(): void {
-  pararAnimacaoDoPainel();
-  window.messageAlertHover = false;
-  if (window.jQuery) window.jQuery("body").unbind("click.message");
-  descartarRascunho();
-  restaurarItensOcultos();
-  const painel = painelAlertas();
-  if (painel) painel.style.display = "none";
-  const alerta = document.getElementById("messageAlert");
-  if (!alerta) return;
-  alerta.classList.remove("fx-aberto");
-  alerta.style.zIndex = "";
-}
-
-function contagem(): string {
-  const origem = document.querySelector("#messageAlert .alerts");
-  const numero = origem ? parseInt(origem.textContent ?? "", 10) : 0;
-  return numero > 0 ? String(numero) : "";
-}
-
-function ligarSino(): void {
-  const alerta = document.getElementById("messageAlert");
-  // O clique que tira o alerta da lista fecha o pop.
-  alerta?.addEventListener("click", (evento) => {
-    if (estado.pop !== "sino") return;
-    tituloAlertas();
-    const item = (evento.target as Element).closest("li.msgalert");
-    if (!item || item.isConnected) return;
-    fecharPops();
-  });
-  // O selo acompanha a contagem que o Hardness atualiza no painel.
-  const origem = document.querySelector<HTMLElement>("#messageAlert .alerts");
-  if (!origem || origem.dataset.fxObservado || typeof MutationObserver !== "function") return;
-  origem.dataset.fxObservado = "1";
-  new MutationObserver(mudou).observe(origem, { childList: true, characterData: true, subtree: true });
+  if (alerta) alerta.style.display = "none";
 }
 
 // ---------------------------------------------------------------------------------------
@@ -770,9 +623,6 @@ export function tirarNuvemESelos(): void {
 /** Antes de pintar: o que a bancada lê do legado. */
 export function prepararLegado(): void {
   ganchos.conta = conta;
-  ganchos.contagem = contagem;
-  ganchos.abrirSino = abrirSino;
-  ganchos.fecharSino = fecharSino;
   ganchos.trocarEmpresa = (id) => trocar("selecionaEmpresa", "changeEmpresaAtual", id);
   ganchos.trocarUsuario = (id) => trocar("selecionaUsuario", "changeUsuarioAtual", id);
   // Escolher o passo grava o mesmo campo da tela de configuração, e a página abre de novo
@@ -801,7 +651,7 @@ export function ligarLegado(): void {
       if (xhr.status === 0 && xhr.statusText !== "abort") window.dispatchEvent(new Event("fx:sem-resposta"));
     });
   }
-  ligarSino();
+  esconderAlertasDoHardness();
   tirarAtalhosDoMenu();
   tirarTeclasDoMenu();
   cercarAtalhosDoHardness();

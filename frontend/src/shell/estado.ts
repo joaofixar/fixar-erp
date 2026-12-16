@@ -169,11 +169,6 @@ export const ganchos = {
     usuarioAtual: "",
     passo: "12",
   }),
-  /** O número do selo do sino. Vazio quando não há alerta. */
-  contagem: (): string => "",
-  /** Abre o painel de alertas. false quando não há painel. */
-  abrirSino: (): boolean => false,
-  fecharSino: (): void => {},
   trocarEmpresa: (_id: string): void => {},
   trocarUsuario: (_id: string): void => {},
   densidade: (_passo: string): void => {},
@@ -388,14 +383,12 @@ function abrirGrupoDaAba(raiz: string): void {
 
 export function fecharPops(): void {
   if (!estado.pop) return;
-  if (estado.pop === "sino") ganchos.fecharSino();
   estado.pop = null;
   mudou();
 }
 
 function soltarOutros(): void {
   estado.paleta = { aberta: false, filtro: "", aviso: "", indo: false };
-  if (estado.pop === "sino") ganchos.fecharSino();
 }
 
 export function alternarPop(nome: Exclude<Pop, "sino" | "grupo">): void {
@@ -416,12 +409,12 @@ export function alternarGrupoNoPop(chave: string): void {
   mudou();
 }
 
+/** O sino do trilho abre o painel das notificações (bancada/Notificacoes.tsx), que lê a caixa ao montar. */
 export function alternarSino(): void {
   if (estado.pop === "sino") {
     fecharPops();
     return;
   }
-  if (!ganchos.abrirSino()) return;
   estado.paleta = { aberta: false, filtro: "", aviso: "", indo: false };
   estado.pop = "sino";
   mudou();

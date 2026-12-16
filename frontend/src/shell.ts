@@ -8,6 +8,7 @@
 //   shell/telas.ts      a tela nova em React, montada na aba;
 //   shell/carga.tsx     o Carregando e a falha da aba, e o aviso de conexão;
 //   shell/usuario.ts    a janela do usuário e o nome de quem está na sessão;
+//   shell/notificacoes.ts  o sino: a sonda, a caixa, os avisos e as preferências (ADR 0060);
 //   shell/legado.ts     a ponte com o Hardness (sai quando a última tela migrar);
 //   shell/miolo.ts      os acertos visuais nas janelas do Hardness (idem).
 import { createElement } from "react";
@@ -19,6 +20,7 @@ import { ligarLegado, prepararLegado, tirarNuvemESelos } from "./shell/legado";
 import { ligarConexao, quandoVoltar } from "./shell/carga";
 import { carregarMenu } from "./shell/menu";
 import { observarMiolo } from "./shell/miolo";
+import { ligarNotificacoes } from "./shell/notificacoes";
 import { carregarSessao } from "./shell/usuario";
 
 // Os componentes do UI SDK medem e rolam a página. O jsdom dos testes não tem estas APIs.
@@ -70,6 +72,7 @@ function montar(): void {
   void carregarSessao();
   ligarLegado();
   observarMiolo();
+  ligarNotificacoes();
 }
 
 // O shell só monta quando o jQuery e o abrirJanela do Hardness já existem.
