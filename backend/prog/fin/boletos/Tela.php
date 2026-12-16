@@ -8,7 +8,7 @@ use Fx\Framework\Definicao;
 use Fx\Framework\Tela\Base;
 
 /**
- * Boletos e CNAB no desktop novo, sem o legado (ADR 0061): a lista dos boletos em filas pela
+ * Boletos e CNAB no desktop novo, sem o legado (ADR 0062): a lista dos boletos em filas pela
  * situação, a remessa de cada conta, o retorno que baixa os pagos, a impressão e o e-mail. O boleto
  * nasce do título (Gerar boleto no Contas a Receber, ou a NF-e pelo portador que emite boleto).
  */
