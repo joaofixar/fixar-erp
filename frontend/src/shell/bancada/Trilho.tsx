@@ -2,7 +2,8 @@
 // abaixo do traço, as áreas que não são telas do menu (por ora, as notificações). Os módulos
 // ficam só na árvore: repetir no trilho era o mesmo caminho duas vezes.
 import { Bell, FolderTree, House, Search } from "lucide-react";
-import { abrirPaleta, alternarRecolhida, alternarSino, estado, ganchos, irParaInicio } from "../estado";
+import { abrirPaleta, alternarRecolhida, alternarSino, estado, irParaInicio } from "../estado";
+import { caixa } from "../notificacoes";
 import { BotaoDeIcone } from "./comum";
 
 const ICONE_DO_TRILHO =
@@ -10,12 +11,13 @@ const ICONE_DO_TRILHO =
 // A marca do escolhido é uma linha de 2 px na borda esquerda, como no modelo F.
 const ESCOLHIDO = " tw:text-white tw:shadow-[inset_2px_0_0_var(--tw-color-accent)]";
 
-/** O sino: os alertas do Hardness abrem ao lado do trilho, com o número dos não lidos. */
+/** O sino: as notificações (ADR 0060) abrem ao lado do trilho, com o número das não lidas. */
 function Notificacoes() {
-  const numero = ganchos.contagem();
+  const numero = caixa.naoLidas > 99 ? "99+" : caixa.naoLidas > 0 ? String(caixa.naoLidas) : "";
   return (
     <BotaoDeIcone
-      rotulo="Notificações"
+      rotulo={numero ? "Notificações, " + (caixa.naoLidas === 1 ? "1 não lida" : numero + " não lidas") : "Notificações"}
+      dica="Notificações"
       lado="right"
       data-fx-sino=""
       aria-haspopup="dialog"
