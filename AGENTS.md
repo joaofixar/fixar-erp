@@ -42,5 +42,7 @@ Padrões do repositório em `CODING_STANDARDS.md`.
 - Commits: Conventional Commits, descrição em português.
 - Idioma: comentários e documentação em português.
 - Contêineres: Kiri; os comandos continuam `docker` e `docker compose`.
-- Frontend: velocidade operacional, densidade de informação, consistência, descoberta fácil das funções e baixo custo cognitivo; o visual sai dos design tokens.- `sistema-legado/`: só leitura, referência local, fora do git.
+- Frontend: velocidade operacional, densidade de informação, consistência, descoberta fácil das funções e baixo custo cognitivo; o visual sai dos design tokens.
+- Visual: toda tela, janela, painel ou aviso novo segue o visual da bancada (modelo F, ADRs 0052 a 0057): plano, denso, abas planas, rótulos de região em caixa alta, chips retos, nada de cara de SaaS. As regras estão em `CODING_STANDARDS.md`, seção "Visual da bancada".
+- `sistema-legado/`: só leitura, referência local, fora do git.
 - `referencia/`: só leitura, referência não ofuscada dos arquivos de framework do legado.
