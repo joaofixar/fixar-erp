@@ -16,6 +16,7 @@ use Fx\Framework\Tela\Base;
 final class Tela extends Base
 {
     public const ABAS = array('produtos' => 'Produtos');
+    private const SIM_NAO = array('N' => 'Não', 'S' => 'Sim');
 
     public function permissao(): ?int
     {
@@ -45,7 +46,64 @@ final class Tela extends Base
             'produtos' => array('rotulo' => 'Produtos', 'tela' => 'est/ordemprodutos', 'coluna' => 'T225_T224_Id', 'edicao' => 'aoLado'),
             'servicos' => array('rotulo' => 'Serviços', 'tela' => 'est/ordemservicos', 'coluna' => 'T230_T224_Id', 'edicao' => 'aoLado'),
             'trocas' => array('rotulo' => 'Trocas', 'tela' => 'est/ordemtrocas', 'coluna' => 'T222_T224_Id', 'edicao' => 'aoLado'),
+            // est016GridPagamento (grid.php:976-1011). Gerar é o comando da ficha.
+            'parcelas' => array('rotulo' => 'Parcelas', 'tela' => 'est/ordemparcelas', 'coluna' => 'T226_T224_Id'),
         );
+    }
+
+    /** Aplicar IPV, desconto e gerar parcelas (est016/form.php:1561-1639 e EST016.php:1148). */
+    public function comandos(Contexto $contexto, ?string $acaoId): array
+    {
+        if ($acaoId === null || !$this->regras()->pertence($contexto, $acaoId)) {
+            return array();
+        }
+        $linhas = $contexto->banco?->consultar('SELECT T224_Pgto_Parcelas, T224_Pgto_Primeiro_Vcto_Tipo, T224_Pgto_Primeiro_Vcto_Valor,'
+            . ' T224_Pgto_Dias_Vcto_Tipo, T224_Pgto_Dias_Vcto_Valor, T224_Pgto_Portador FROM T224 WHERE T224_Id = ?', array($acaoId));
+        $t224 = is_array($linhas) && isset($linhas[0]) ? $linhas[0] : array();
+        $portadores = $contexto->banco?->consultar('SELECT D031_Id, D031_Portador FROM D031 ORDER BY D031_Portador');
+        $parcelas = array(
+            array('id' => 'parcelas', 'rotulo' => 'Parcelas', 'tipo' => 'escolha', 'opcoes' => Parcelas::simulacao($contexto, $acaoId), 'valor' => (string) ($t224['T224_Pgto_Parcelas'] ?? '') ?: '1'),
+            array('id' => 'primeiroTipo', 'rotulo' => '1º vencimento', 'tipo' => 'escolha', 'opcoes' => array('Dias' => 'Dias', 'Data' => 'Data'), 'valor' => (string) ($t224['T224_Pgto_Primeiro_Vcto_Tipo'] ?? '') ?: 'Dias'),
+            array('id' => 'primeiro', 'rotulo' => 'Dias ou data do 1º vencimento', 'tipo' => 'texto', 'valor' => (string) ($t224['T224_Pgto_Primeiro_Vcto_Valor'] ?? '')),
+            array('id' => 'diasTipo', 'rotulo' => 'Dias venc.', 'tipo' => 'escolha', 'opcoes' => array('I' => 'Intervalo', 'F' => 'Dia Fixo'), 'valor' => ($t224['T224_Pgto_Dias_Vcto_Tipo'] ?? '') === 'Dia Fixo' ? 'F' : 'I'),
+            array('id' => 'dias', 'rotulo' => 'Intervalo ou dia fixo', 'tipo' => 'texto', 'valor' => (string) ($t224['T224_Pgto_Dias_Vcto_Valor'] ?? '')),
+            array('id' => 'portador', 'rotulo' => 'Portador', 'tipo' => 'escolha', 'opcoes' => array('' => '') + array_column(is_array($portadores) ? $portadores : array(), 'D031_Portador', 'D031_Id'), 'valor' => (string) ($t224['T224_Pgto_Portador'] ?? '')),
+        );
+        if ($contexto->configuracao('usarFretePrimeiraParcela') === 'S') {
+            foreach (array('frete' => 'Frete', 'st' => 'ST', 'ipi' => 'IPI') as $id => $rotulo) {
+                $parcelas[] = array('id' => $id, 'rotulo' => $rotulo . ' na primeira parcela', 'tipo' => 'escolha', 'opcoes' => self::SIM_NAO, 'valor' => 'N');
+            }
+        }
+        $total = Parcelas::cabeca($contexto, $acaoId)['total'];
+        return array(
+            array('nome' => 'ipv', 'rotulo' => 'Aplicar IPV', 'campos' => array(array('id' => 'ipv', 'rotulo' => 'Aplicar IPV', 'tipo' => 'texto', 'obrigatorio' => true))),
+            array('nome' => 'desconto', 'rotulo' => 'Desconto %', 'campos' => array(
+                array('id' => 'desconto', 'rotulo' => '% Desconto', 'tipo' => 'texto', 'obrigatorio' => true),
+                array('id' => 'base', 'rotulo' => 'Desconto base', 'tipo' => 'escolha', 'opcoes' => array('tabela' => 'Preço tabela', 'pedido' => 'Preço pedido'), 'valor' => 'tabela'),
+            )),
+            array('nome' => 'descontoReais', 'rotulo' => 'Desconto R$', 'campos' => array(array('id' => 'valor', 'rotulo' => 'Desconto (R$)', 'tipo' => 'texto', 'obrigatorio' => true))),
+            array('nome' => 'valorTotal', 'rotulo' => 'Definir valor total', 'campos' => array(array('id' => 'valor', 'rotulo' => 'Valor Total (R$)', 'tipo' => 'texto', 'obrigatorio' => true, 'valor' => number_format($total, 2, ',', '.')))),
+            array('nome' => 'parcelas', 'rotulo' => 'Gerar parcelas', 'campos' => $parcelas),
+        );
+    }
+
+    public function comando(string $nome, Contexto $contexto, array $dados): ?array
+    {
+        $id = (string) ($dados['chave'] ?? '');
+        $valor = (string) ($dados['valor'] ?? '');
+        if (!in_array($nome, array('ipv', 'desconto', 'descontoReais', 'valorTotal', 'parcelas'), true)) {
+            return null;
+        }
+        if (!$this->regras()->pertence($contexto, $id)) {
+            return array('ok' => false, 'geral' => 'Ordem de compra não encontrada.');
+        }
+        return match ($nome) {
+            'ipv' => Precos::ipv($contexto, $id, (string) ($dados['ipv'] ?? '')),
+            'desconto' => Precos::percentual($contexto, $id, (string) ($dados['desconto'] ?? ''), (string) ($dados['base'] ?? 'tabela')),
+            'descontoReais' => Precos::emReais($contexto, $id, $valor, false),
+            'valorTotal' => Precos::emReais($contexto, $id, $valor, true),
+            'parcelas' => Parcelas::gerar($contexto, $id, $dados),
+        };
     }
 
     public function abasDaLista(): array
