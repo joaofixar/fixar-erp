@@ -152,7 +152,8 @@ final class Regras extends Base
         return is_array($linhas) && isset($linhas[0]) ? (string) ($linhas[0]['D001_Flag_Pre_Cadastro'] ?? '') : '';
     }
 
-    private static function travado(Contexto $contexto, string $id): ?string
+    /** A permissão de alterar o produto $id: 187 no pré-cadastro, senão 186. Também vale para as fotos. */
+    public static function travado(Contexto $contexto, string $id): ?string
     {
         $pre = '';
         if ($contexto->banco !== null && ctype_digit($id)) {

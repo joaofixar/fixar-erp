@@ -164,6 +164,8 @@ export const Comando = z.object({
   descricao: z.optional(z.string()),
   // Devolve arquivo: só este abre a aba no clique (o navegador barra a aberta depois da resposta).
   arquivo: z.optional(z.boolean()),
+  // Sem botão na barra: outra parte da tela o chama (o envio de foto pelo inspetor da ficha).
+  escondido: z.optional(z.boolean()),
   campos: z.optional(z.array(CampoDoFormulario)),
 });
 export type Comando = z.infer<typeof Comando>;
@@ -319,7 +321,12 @@ export const Inspetor = z.object({
     ),
   ),
   // As fotos do registro (o produto): a primeira aparece grande no topo do inspetor.
-  imagens: z.optional(z.array(z.object({ url: z.string(), titulo: z.string() }))),
+  // id: a foto guardada no bucket do ERP, que a pessoa pode remover; sem id, a do legado.
+  imagens: z.optional(z.array(z.object({ id: z.optional(z.string()), url: z.string(), titulo: z.string() }))),
+  // O envio de fotos pela ficha: os comandos e se a pessoa pode (motivo quando não pode).
+  fotos: z.optional(
+    z.object({ enviar: z.string(), remover: z.string(), permitido: z.boolean(), motivo: z.optional(z.string()) }),
+  ),
   filhas: z.optional(z.array(z.extend(FilhaDoRegistro, { total: z.optional(z.number()) }))),
 });
 export type Inspetor = z.infer<typeof Inspetor>;

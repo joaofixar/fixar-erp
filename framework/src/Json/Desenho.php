@@ -293,6 +293,10 @@ final class Desenho
             if (!empty($comando['arquivo'])) {
                 $item['arquivo'] = true;
             }
+            // Sem botão na barra: outra parte da tela o chama (o envio de foto pelo inspetor).
+            if (!empty($comando['escondido'])) {
+                $item['escondido'] = true;
+            }
             if (isset($comando['descricao'])) {
                 $item['descricao'] = (string) $comando['descricao'];
             }

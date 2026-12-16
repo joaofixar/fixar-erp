@@ -47,6 +47,22 @@ final class Tela extends Base
         );
     }
 
+    /** Os comandos das fotos (R2, ADR 0058): escondidos da barra, o inspetor da ficha os usa. */
+    public function comandos(Contexto $contexto, ?string $acaoId): array
+    {
+        return $acaoId === null || $acaoId === '' ? array() : Fotos::comandos($contexto);
+    }
+
+    public function comando(string $nome, Contexto $contexto, array $dados): ?array
+    {
+        $chave = (string) ($dados['chave'] ?? '');
+        return match ($nome) {
+            Fotos::ENVIAR => Fotos::adicionar($contexto, $chave, is_array($dados[Fotos::CAMPO] ?? null) ? $dados[Fotos::CAMPO] : array()),
+            Fotos::REMOVER => Fotos::remover($contexto, $chave, (string) ($dados[Fotos::CAMPO_DA_FOTO] ?? '')),
+            default => null,
+        };
+    }
+
     /** O produto no inspetor da bancada: PRODUTO, PREÇO E CUSTO, ESTOQUE e as últimas vendas. */
     public function inspetor(Contexto $contexto, string $chave, string $aba): ?array
     {
