@@ -548,7 +548,7 @@ EOT;
     <script src='/hardness3/static/js/jquery-1.6.2.min.js'></script>
     <script src='/hardness3/static/js/jquery-ui-1.8.16.custom.min.js'></script>
     <script src='/hardness3/static/js/jquery.showLoading.js'></script>
-    <script src='https://kit.fontawesome.com/67c8471bba.js'></script>
+    <link rel='stylesheet' href='/hardness3/smarty/B2B/vendor/fontawesome-free/css/all.min.css'>
     <link rel='stylesheet' href='/hardness3/static/css/temas/padrao/jqueryui.css' type='text/css'>
     <link rel='stylesheet' href='https://maxcdn.bootstrapcdn.com/font-awesome/4.1.0/css/font-awesome.min.css' type='text/css'>
     <link rel='stylesheet' href='https://fonts.googleapis.com/icon?family=Material+Icons' type='text/css'>

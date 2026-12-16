@@ -39,6 +39,7 @@ import {
   type Fonte,
   type Gravacao,
 } from "../../tela/contrato";
+import { JanelaDeEmail } from "../etc/email";
 import type { PropsDaJanelaLivre } from "../registro";
 
 const Vinculo = z.object({
@@ -1342,6 +1343,8 @@ function JanelaDoDocumento({
     null,
   );
   const [anexos, setAnexos] = React.useState(false);
+  // A janela Enviar por e-mail (o módulo de e-mail, docs/adr/0062), sobre o documento gravado.
+  const [email, setEmail] = React.useState(false);
   // O item com o foco na grade: o inspetor mostra, e o Excluir item da barra remove.
   const [itemFocado, setItemFocado] = React.useState("");
   const [enviando, setEnviando] = React.useState(false);
@@ -1741,6 +1744,15 @@ function JanelaDoDocumento({
           <ItemDaBarra icone="whatsapp" aoEscolher={() => void imprimir("whatsapp")}>
             Enviar pelo WhatsApp
           </ItemDaBarra>
+          <ItemDaBarra
+            icone="email"
+            atalho={ATALHOS.email}
+            disabled={!dados || suja}
+            motivo={suja ? "Grave as alterações antes de enviar." : undefined}
+            aoEscolher={() => setEmail(true)}
+          >
+            Enviar por e-mail
+          </ItemDaBarra>
         </MenuDaBarra>
       )}
       {!somenteLeitura && (
@@ -1983,6 +1995,17 @@ function JanelaDoDocumento({
         />
       ) : (
         <Carregando />
+      )}
+      {email && aberto.id !== "" && (
+        <JanelaDeEmail
+          modelo={aberto.tipo === "pedido" ? "pedido" : "orcamento"}
+          id={aberto.id}
+          aoFechar={() => setEmail(false)}
+          aoEnviar={(texto) => {
+            setAviso({ tom: "info", texto });
+            void atualizar();
+          }}
+        />
       )}
     </Janela>
   );

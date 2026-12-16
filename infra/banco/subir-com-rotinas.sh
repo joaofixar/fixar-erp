@@ -65,6 +65,11 @@ if [ "$pronto" -eq 1 ]; then
         mariadb --protocol=socket -uroot -hlocalhost -p"${MARIADB_ROOT_PASSWORD:-}" "${MARIADB_DATABASE:-fixar}" \
             < /docker-entrypoint-initdb.d/notificacoes.sql || true
     fi
+    if [ -f /docker-entrypoint-initdb.d/email.sql ]; then
+        echo "Aplicando o histórico de e-mails"
+        mariadb --protocol=socket -uroot -hlocalhost -p"${MARIADB_ROOT_PASSWORD:-}" "${MARIADB_DATABASE:-fixar}" \
+            < /docker-entrypoint-initdb.d/email.sql || true
+    fi
     if [ -f /docker-entrypoint-initdb.d/usuario-vendedor.sql ]; then
         echo "Aplicando o usuário de teste vendedor"
         mariadb --protocol=socket -uroot -hlocalhost -p"${MARIADB_ROOT_PASSWORD:-}" "${MARIADB_DATABASE:-fixar}" \
