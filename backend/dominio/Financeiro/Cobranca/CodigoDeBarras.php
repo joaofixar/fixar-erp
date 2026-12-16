@@ -60,7 +60,7 @@ final class CodigoDeBarras
             . $barras[4] . ' ' . substr($barras, 5, 14);
     }
 
-    /** Volta das barras: vencimento (Y-m-d, ou '' sem fator) e valor. Serve à conferência da linha. */
+    /** Volta das barras: fator de vencimento, valor e campo livre. Serve à conferência da linha. */
     public static function ler(string $barras): array
     {
         $fator = (int) substr($barras, 5, 4);
