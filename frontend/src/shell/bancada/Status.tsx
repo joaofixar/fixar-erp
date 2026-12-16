@@ -4,6 +4,7 @@
 import { Button } from "@ui-sdk/react/button";
 import { PanelBottom, PanelRight } from "lucide-react";
 import { alternarRegiao, alternarSino, estado, ganchos, regiaoDaAba, type Regiao } from "../estado";
+import { caixa } from "../notificacoes";
 import { loginDaSessao } from "./Topo";
 
 /** O nome da base pelo endereço: a produção da Fixar, a Base local ou o próprio endereço. */
@@ -45,7 +46,7 @@ export function Status() {
   const agora = new Date();
   const conta = ganchos.conta();
   const base = nomeDaBase(window.location.hostname);
-  const alertas = ganchos.contagem();
+  const naoLidas = caixa.naoLidas;
   const daTela = estado.visivel != null ? (estado.status[estado.visivel] ?? "") : "";
   const quem = [loginDaSessao(), conta.perfil].filter(Boolean).join(" · ");
   return (
@@ -68,9 +69,9 @@ export function Status() {
       ) : null}
       <AlternarRegiao regiao="inspetor" />
       <AlternarRegiao regiao="painel" />
-      {alertas ? (
+      {naoLidas > 0 ? (
         <Button data-fx-alertas="" className={BOTAO_DA_BARRA + " tw:border-0 tw:border-l tw:border-solid tw:border-white/20"} onClick={alternarSino}>
-          {alertas === "1" ? "1 alerta" : alertas + " alertas"}
+          {naoLidas === 1 ? "1 não lida" : naoLidas + " não lidas"}
         </Button>
       ) : null}
       <time dateTime={agora.toISOString().slice(0, 10)} className={PEDACO + " tw:border-0 tw:border-l tw:border-solid tw:border-white/20 tw:capitalize"}>
