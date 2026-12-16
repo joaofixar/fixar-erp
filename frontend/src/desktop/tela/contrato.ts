@@ -345,6 +345,8 @@ export const Gravacao = z.union([
     chave: z.string(),
     atualizarPai: z.optional(z.boolean()),
     arquivo: z.optional(z.object({ nome: z.string(), rota: z.string() })),
+    // abrir: o comando criou um registro de outra tela (a OC gerada pela cotação) e ele abre na ficha dela.
+    abrir: z.optional(z.object({ chave: z.string(), titulo: z.string(), rota: z.string() })),
     // continuar: o comando segue no navegador (livres/registro.ts, CONTINUACOES), com estas chaves.
     continuar: z.optional(z.object({ nome: z.string(), chaves: z.array(z.string()) })),
   }),
