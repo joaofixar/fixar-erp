@@ -83,21 +83,27 @@ final class Baixa
     /**
      * Baixa os títulos. $itens: id => array('valor', 'juros', 'desconto', 'portador'), em reais
      * (float) e portador vazio para manter o do título. As datas chegam em Y-m-d.
+     * $peloRetorno: a baixa automática do retorno bancário, na conta e nas datas do arquivo; não
+     * passa pelas travas do usuário (C029 267: só hoje e só no banco dele).
      *
      * @param array<string, array{valor: float, juros?: float, desconto?: float, portador?: string}> $itens
      * @return array<string, mixed> resposta do comando (ok, ou geral/erros)
      */
-    public static function baixar(Contexto $contexto, array $itens, string $banco, string $dataRecebimento, string $dataBaixa): array
+    public static function baixar(Contexto $contexto, array $itens, string $banco, string $dataRecebimento, string $dataBaixa, bool $peloRetorno = false): array
     {
         if ($contexto->configuracao('baixaTitulos') === 'S') {
             return array('ok' => false, 'geral' => self::PERSONALIZADA);
         }
         $erros = array();
         $bancos = self::bancos($contexto);
-        if ($banco === '' || !isset($bancos[$banco])) {
+        if ($peloRetorno) {
+            if (!ctype_digit($banco) || (int) $banco <= 0) {
+                $erros['banco'] = self::SEM_BANCO;
+            }
+        } elseif ($banco === '' || !isset($bancos[$banco])) {
             $erros['banco'] = $contexto->pode(self::PERMISSAO_BANCO_DO_USUARIO) && $banco !== '' ? self::BANCO_DO_USUARIO : self::SEM_BANCO;
         }
-        if (!self::datasLivres($contexto)) {
+        if (!$peloRetorno && !self::datasLivres($contexto)) {
             $dataRecebimento = $dataBaixa = date('Y-m-d');
         }
         if (!self::dataValida($dataRecebimento)) {
@@ -167,6 +173,10 @@ final class Baixa
                     ),
                 ),
                 array('CALL T002_Gravar_Totalizacao(?)', array($id)),
+                // A rotina só põe a data de recebimento quando a acha em '0000-00-00'; com NULL (a
+                // coluna nasce NULL e o Incluir título não a preenchia) o título zerava o saldo e
+                // seguia em aberto.
+                array("UPDATE T002 SET T002_Data_Recebimento = '0000-00-00' WHERE T002_Id = ? AND T002_Data_Recebimento IS NULL", array($id)),
                 array('CALL T002_Baixar_Titulo(?, ?)', array($id, $dataBaixa)),
             );
             if ($atualizaPortador) {
