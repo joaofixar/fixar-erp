@@ -1402,6 +1402,26 @@
   :is(:where(.tw\:group)[aria-selected="true"] .tw\:group-aria-selected\:bg-accent-soft) {
     background-color: var(--tw-color-accent-soft);
   }
+  .tw\:file\:mr-2::file-selector-button {
+    margin-right: calc(var(--tw-spacing) * 2);
+  }
+  .tw\:file\:cursor-pointer::file-selector-button {
+    cursor: pointer;
+  }
+  .tw\:file\:border-0::file-selector-button {
+    border-style: var(--tw-border-style);
+    border-width: 0px;
+  }
+  .tw\:file\:bg-transparent::file-selector-button {
+    background-color: transparent;
+  }
+  .tw\:file\:font-medium::file-selector-button {
+    --tw-font-weight: var(--tw-font-weight-medium);
+    font-weight: var(--tw-font-weight-medium);
+  }
+  .tw\:file\:text-current::file-selector-button {
+    color: currentcolor;
+  }
   .tw\:placeholder\:text-muted::placeholder {
     color: var(--tw-color-muted);
   }
