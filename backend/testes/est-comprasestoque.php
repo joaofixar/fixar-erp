@@ -122,4 +122,69 @@ $banco = (new BancoFalso())
 $resumo = array_column($inspetor['cabecalho']['resumo'] ?? array(), 'valor', 'rotulo');
 exigir($status === 200 && ($inspetor['cabecalho']['titulo'] ?? '') !== '' && ($resumo['Código'] ?? '') === 'P1', 'o inspetor da linha: ' . json_encode($inspetor));
 
+// Calcular, marcar e gerar a cotação ou a OC (est009/grid_func-ajax.php:267, 469, 876, 1045 e
+// EST015.php:9329). A ficha continua sem incluir.
+$comando = static fn (string $nome, array $post = array(), ?BancoFalso $b = null, array $permissoes = array(94), array $hardness = array()): array => pedirJson(
+    'est', 'comprasestoque', 'comando/' . $nome, post: $post, envio: true, permissoes: $permissoes, banco: $b ?? new BancoFalso(), hardness: $hardness
+);
+
+[$status] = $comando('calcular', array('chaves' => array('70')), null, array());
+exigir($status === 403, 'calcular sem a C029 94: ' . $status);
+
+[, $vazio] = $comando('calcular');
+exigir(($vazio['geral'] ?? '') === 'Marque ao menos uma linha.', 'calcular sem linha: ' . json_encode($vazio));
+[, $sem] = $comando('calcular', array('chaves' => array('x')));
+exigir(($sem['geral'] ?? '') === 'ERRO! Não foi encontrado produtos para processar! Informe suporte técnico', 'calcular sem produto: ' . json_encode($sem));
+
+[, $calc, $b] = $comando('calcular', array('chaves' => array('70', '71')));
+$passos = implode("\n", $b->passos);
+exigir(($calc['geral'] ?? '') === 'Estoque atualizado com sucesso! (2 itens) ' && substr_count($passos, "INSERT INTO D009A") === 2 && str_contains($passos, 'COMMIT'), 'calcula marcando o estoque: ' . json_encode($calc) . ' ' . $passos);
+
+[, $calc, $b] = $comando('calcular', array('chaves' => array('70')), (new BancoFalso())->quando('fx_estoque_ext', array(array('D009A_Id' => '9'))));
+exigir(str_contains(implode("\n", $b->passos), "UPDATE D009A SET D009A_Flag_Atualizar_Estoque = 'S' WHERE D009A_Id = 9"), 'calcula o que ja tem extensao: ' . implode("\n", $b->passos));
+
+[, $marca, $b] = $comando('marcar', array('chaves' => array('70', '71'), 'campo' => 'cotar', 'valor' => 'S'));
+$sql = implode("\n", $b->passos);
+exigir(($marca['ok'] ?? false) === true && str_contains($sql, "D009_Flag_Cotar = 'S'") && str_contains($sql, 'D009_C007_Id_Comprar = 7') && str_contains($sql, 'D009_Id IN (70, 71)') && str_contains($sql, 'D009_C004_Id = 3'), 'marca cotar (EST009.php:18): ' . $sql);
+[, $marca, $b] = $comando('marcar', array('chaves' => array('70'), 'campo' => 'comprar', 'valor' => 'N'));
+exigir(str_contains(implode("\n", $b->passos), "D009_Flag_Comprar = 'N'"), 'desmarca comprar (EST009.php:34): ' . implode("\n", $b->passos));
+[, $marca, $b] = $comando('marcar', array('chaves' => array('70'), 'campo' => 'nao', 'valor' => 'S'));
+$sql = implode("\n", $b->passos);
+exigir(str_contains($sql, "D049_Flag_Nao_Comprar = 'S'") && str_contains($sql, 'D009_Id IN (70)'), 'nao comprar no D049 do produto (EST009.php:50): ' . $sql);
+
+$fornecedor = static fn (array $sobre = array()): array => array(array(
+    'D024_Id' => '40', 'D024_Nome_Empresa' => 'ACO', 'D009_Ids' => '70', 'total' => '1', 'T218_Id' => '700',
+) + $sobre);
+[, $cot] = $comando('cotacao');
+exigir(($cot['geral'] ?? '') === 'Nenhum produto foi selecionado', 'cotacao sem marcado: ' . json_encode($cot));
+[, $cot] = $comando('cotacao', array(), (new BancoFalso())->quando('fx_cotar_estoque', array(array('D024_Id' => '0', 'total' => '1'))));
+exigir(($cot['geral'] ?? '') === 'Existe um produto sem fornecedor.', 'um sem fornecedor: ' . json_encode($cot));
+[, $cot] = $comando('cotacao', array(), (new BancoFalso())->quando('fx_cotar_estoque', array(array('D024_Id' => '', 'total' => '2'))));
+exigir(($cot['geral'] ?? '') === 'Existem 2 produtos sem fornecedor.', 'varios sem fornecedor: ' . json_encode($cot));
+[, $cot] = $comando('cotacao', array(), (new BancoFalso())->quando('fx_cotar_estoque', $fornecedor()));
+exigir(str_contains((string) ($cot['confirmar'] ?? ''), 'Será gerada uma ordem de compra para o fornecedor:') && str_contains((string) $cot['confirmar'], 'ACO 1 produtos'), 'a pergunta da cotacao (grid_func-ajax.php:1086): ' . json_encode($cot));
+
+$item = array(array(
+    'D001_Codigo_Produto' => 'P1', 'D001_Descricao_Produto' => 'PARAFUSO', 'D009_Quantidade_Comprar' => '0',
+    'D009_Quantidade_Comprar_Calculada' => '4', 'D009_Id' => '70', 'D041_Valor_Base' => '1.50', 'D009_C004_Id' => '3',
+    'D005_Id' => '9', 'D037_Id' => '2', 'D083_Codigo_Produto_Fornecedor' => 'FOR-1',
+));
+[, $cot, $b] = $comando('cotacao', array('confirmado' => 'S'), (new BancoFalso())
+    ->quando('fx_cotar_estoque', $fornecedor())
+    ->quando('fx_cotar_grupo', array(array('proximo' => '8')))
+    ->quando('fx_cotar_contato', array(array('T218_D013_Id' => '15')))
+    ->quando('fx_cotar_itens', $item), array(94), array('C031' => array('comprasCalcularST' => 'S')));
+$passos = implode("\n", $b->passos);
+exigir(($cot['ok'] ?? false) === true && str_contains($passos, 'INSERT INTO T218') && str_contains($passos, "'40'") && str_contains($passos, "'6'") && str_contains($passos, "'8'") && str_contains($passos, "'15'") && str_contains($passos, "'S'") && str_contains($passos, 'INSERT INTO T218A') && str_contains($passos, 'INSERT INTO T219') && str_contains($passos, "'4'") && str_contains($passos, "'FOR-1'") && str_contains($passos, "D009_Flag_Cotar = 'N'") && str_contains($passos, 'COMMIT'), 'gera a cotacao (EST015.php:9406): ' . $passos);
+
+[, $oc] = $comando('ordem');
+exigir(($oc['geral'] ?? '') === 'Nenhum produto foi selecionado', 'oc sem marcado: ' . json_encode($oc));
+[, $oc] = $comando('ordem', array(), (new BancoFalso())->quando('fx_oc_estoque', $fornecedor()));
+exigir(str_contains((string) ($oc['confirmar'] ?? ''), 'ACO 1 produto(s)'), 'a pergunta da oc: ' . json_encode($oc));
+[, $oc, $b] = $comando('ordem', array('confirmado' => 'S'), (new BancoFalso())
+    ->quando('fx_oc_estoque', $fornecedor())
+    ->quando('fx_verificar_oc', array(array('itens' => '1', 'ordens' => '1', 'compradores' => 'Ana'))));
+$passos = implode("\n", $b->passos);
+exigir(($oc['ok'] ?? false) === true && ($oc['abrir']['rota'] ?? '') === '/fx/est/ordens/' && str_contains($passos, 'INSERT INTO T224') && str_contains($passos, 'T218_Id = 700'), 'gera a oc pela cotacao: ' . json_encode($oc) . ' ' . $passos);
+
 echo "ok\n";
