@@ -3,26 +3,28 @@
 namespace Fx\Prog\Est\Ordemanalise;
 
 use Fx\Framework\Contexto;
+use Fx\Dominio\Acesso\Catalogo;
 use Fx\Framework\Literal;
+use Fx\Framework\Seguranca\Acesso;
 
 /**
- * A alçada da ordem de compra (EST016::aplicarAlcadaOC, EST016.php:6011-6380). Com a C031
- * controleAlcadasOrdemCompra = 'N' não há controle: qualquer analista aprova.
+ * A alçada da ordem de compra. O cálculo vem de EST016::aplicarAlcadaOC (EST016.php:6011-6380), mas
+ * quem aprova é por pessoa (escolha do Jhon, 17/12/2026), sem a letra C/S/D do legado: na produção os
+ * compradores estão como Diretoria e sem limite, e a letra deixava qualquer um aprovar tudo.
  *
- * O comprador da OC (T224_C007_Id_Vendedor_Interno) tem quatro limites na C007: valor da OC, total
- * aprovado no mês, no mês com o fornecedor e no dia. Dentro de todos, a alçada é dele ('C'). Fora, vale
- * a do supervisor (C007_C007_Id), com os totais dele (as OCs que comprou ou aprovou): dentro, 'S'.
- * Senão, ou se o comprador é diretor, 'D'. Os totais somam a própria OC. C007_Alcada_OC_Empresa_Grupo
- * 'E' conta só a empresa da sessão; 'G' conta o grupo.
+ * Cada pessoa tem quatro limites na C007: valor da OC, total aprovado no mês, no mês com o fornecedor
+ * e no dia (os totais são das OCs que ela comprou ou aprovou, mais a OC em análise). Quem tem a C029
+ * 173 aprova a OC que cabe nos seus limites. Acima, só quem não tem limite: o administrador ou o perfil
+ * com a permissão compras.oc.sem_limite. Limite vazio é zero.
  *
- * Quem aprova (outro.php:1482-1495): o diretor ('D') qualquer uma; o supervisor ('S') a de alçada S ou
- * C; o comprador ('C' ou 'V') só a de alçada C. A fila da análise mostra só o que a pessoa aprova
- * (grid.php:2697).
+ * A alçada gravada na OC (T224_Flag_Alcada) diz até onde ela sobe: 'C' cabe no comprador, 'S' no
+ * supervisor dele (C007_C007_Id), 'D' só em quem não tem limite. C007_Alcada_OC_Empresa_Grupo 'E' conta
+ * só a empresa da sessão. Com a C031 controleAlcadasOrdemCompra = 'N' qualquer analista aprova.
  */
 final class Alcada
 {
-    public const NOMES = array('C' => 'Comprador', 'S' => 'Supervisor', 'D' => 'Diretoria');
-    public const EXIGE_MAIOR = 'A aprovação desta OC exige maior alçada (%s).';
+    public const NOMES = array('C' => 'Comprador', 'S' => 'Supervisor', 'D' => 'Sem limite');
+    public const EXIGE_MAIOR = 'A OC passa dos seus limites de aprovação (alçada: %s).';
 
     /** O controle de alçadas da OC está ligado (padrão 'S', scripts/atualizacaoBase-globais-lista.php:32). */
     public static function controla(Contexto $contexto): bool
@@ -30,45 +32,67 @@ final class Alcada
         return $contexto->configuracao('controleAlcadasOrdemCompra') !== 'N';
     }
 
-    /** A letra da pessoa na C007 (C007_Flag_Vendedor): C, V, S ou D. */
-    public static function letra(Contexto $contexto): string
+    /** Aprova OC de qualquer valor: o administrador ou o perfil com compras.oc.sem_limite. */
+    public static function semLimite(Contexto $contexto): bool
     {
-        $linhas = $contexto->banco?->consultar("SELECT 'fx_letra_oc' AS fx_origem, C007_Flag_Vendedor FROM C007 WHERE C007_Id = ?", array($contexto->usuario));
-        return is_array($linhas) ? strtoupper(trim((string) ($linhas[0]['C007_Flag_Vendedor'] ?? ''))) : '';
+        $banco = $contexto->banco;
+        if ($banco === null || $contexto->usuario <= 0) {
+            return false;
+        }
+        if (Acesso::fonte($banco) === null) {
+            return false;
+        }
+        if (Acesso::administrador($banco, $contexto->usuario)) {
+            return true;
+        }
+        $linhas = $banco->consultar(
+            "SELECT 'fx_sem_limite_oc' AS fx_origem, 1 FROM fx_usuario_empresa e JOIN fx_perfil_permissao p ON p.perfil = e.perfil AND p.permissao = ?"
+            . ' WHERE e.usuario = ? LIMIT 1',
+            array(Catalogo::COMPRAS_SEM_LIMITE, $contexto->usuario)
+        );
+        return is_array($linhas) && $linhas !== array();
     }
 
-    /** A pessoa com a $letra aprova a OC de alçada $alcada (outro.php:1482-1495). */
-    public static function cobre(string $letra, string $alcada): bool
-    {
-        return match ($letra) {
-            'D' => true,
-            'S' => in_array($alcada, array('S', 'C'), true),
-            'C', 'V' => $alcada === 'C',
-            default => false,
-        };
-    }
-
-    /** O filtro da fila da análise (grid.php:2697): o comprador vê a alçada C, o supervisor C e S. */
+    /**
+     * A fila da análise: quem não tem limite vê todas; os outros, as OCs que compraram e as dos
+     * compradores de quem são supervisores (o filtro vai junto do Grade.php, que junta Vendedor).
+     */
     public static function filtroDaFila(Contexto $contexto): string
     {
-        if (!self::controla($contexto)) {
+        if (!self::controla($contexto) || self::semLimite($contexto)) {
             return '1 = 1';
         }
-        return match (self::letra($contexto)) {
-            'C' => "T224_Flag_Alcada = 'C'",
-            'S' => "T224_Flag_Alcada IN ('C', 'S')",
-            default => '1 = 1',
-        };
+        $eu = (int) $contexto->usuario;
+        return '(T224_C007_Id_Vendedor_Interno = ' . $eu . ' OR Vendedor.C007_C007_Id = ' . $eu . ')';
     }
 
-    /** null quando a pessoa aprova a OC; senão a mensagem. Sem controle, todos aprovam. */
+    /** null quando a pessoa aprova a OC; senão a mensagem. Grava a alçada da OC (para a fila). */
     public static function recusa(Contexto $contexto, string $ordem): ?string
     {
         if (!self::controla($contexto)) {
             return null;
         }
         $alcada = self::aplicar($contexto, $ordem)['alcada'];
-        return self::cobre(self::letra($contexto), $alcada) ? null : sprintf(self::EXIGE_MAIOR, self::NOMES[$alcada] ?? $alcada);
+        if (self::semLimite($contexto) || self::dentro(self::minha($contexto, $ordem))) {
+            return null;
+        }
+        return sprintf(self::EXIGE_MAIOR, self::NOMES[$alcada] ?? $alcada);
+    }
+
+    /**
+     * Os limites de quem está na sessão contra a OC.
+     *
+     * @return array{papel: string, nome: string, limites: array<string, float>, comprado: array<string, float>}
+     */
+    public static function minha(Contexto $contexto, string $ordem): array
+    {
+        $oc = self::uma($contexto, "SELECT 'fx_valor_oc' AS fx_origem, T224_Valor_Total, T224_D024_Id FROM T224 WHERE T224_Id = ?", array($ordem));
+        $eu = self::uma($contexto, "SELECT 'fx_limites_oc' AS fx_origem, C007_Id, C007_Primeiro_Nome, C007_Alcada_OC_Empresa_Grupo,"
+            . ' C007_Valor_Maximo_OC, C007_Valor_Maximo_OC_Mes, C007_Valor_Maximo_OC_Fornecedor, C007_Valor_Maximo_OC_Dia'
+            . ' FROM C007 WHERE C007_Id = ?', array($contexto->usuario));
+        $id = (int) $contexto->usuario;
+        return self::linha($contexto, 'Você', $eu, (float) ($oc['T224_Valor_Total'] ?? 0), (int) ($oc['T224_D024_Id'] ?? 0),
+            '(T224_C007_Id_Vendedor_Interno = ' . $id . ' OR T224_Liberou_Alcada_C007_Id = ' . $id . ') AND T224_Id != ' . (int) $ordem);
     }
 
     /**
@@ -101,19 +125,17 @@ final class Alcada
     public static function calcular(Contexto $contexto, string $ordem): array
     {
         $oc = self::uma($contexto, "SELECT 'fx_alcada_oc' AS fx_origem, T224_Valor_Total, T224_D024_Id, T224_C007_Id_Vendedor_Interno,"
-            . ' C007_Id, C007_Primeiro_Nome, C007_Flag_Vendedor, C007_C007_Id, C007_Alcada_OC_Empresa_Grupo,'
+            . ' C007_Id, C007_Primeiro_Nome, C007_C007_Id, C007_Alcada_OC_Empresa_Grupo,'
             . ' C007_Valor_Maximo_OC, C007_Valor_Maximo_OC_Mes, C007_Valor_Maximo_OC_Fornecedor, C007_Valor_Maximo_OC_Dia'
             . ' FROM T224 LEFT JOIN C007 ON C007_Id = T224_C007_Id_Vendedor_Interno WHERE T224_Id = ?', array($ordem));
         $valor = (float) ($oc['T224_Valor_Total'] ?? 0);
         $fornecedor = (int) ($oc['T224_D024_Id'] ?? 0);
         $quadro = array();
-        if (strtoupper((string) ($oc['C007_Flag_Vendedor'] ?? '')) === 'D') {
-            return array('alcada' => 'D', 'quadro' => $quadro);
-        }
-        $pessoa = $oc;
-        $letraDoComprador = strtoupper((string) ($oc['C007_Flag_Vendedor'] ?? ''));
-        if (in_array($letraDoComprador, array('C', 'V'), true)) {
-            $linha = self::linha($contexto, 'Comprador', $oc, $valor, $fornecedor, 'T224_C007_Id_Vendedor_Interno = ' . (int) ($oc['C007_Id'] ?? 0));
+        $comprador = (int) ($oc['C007_Id'] ?? 0);
+        $pessoa = array();
+        if ($comprador > 0) {
+            $linha = self::linha($contexto, 'Comprador', $oc, $valor, $fornecedor,
+                '(T224_C007_Id_Vendedor_Interno = ' . $comprador . ' OR T224_Liberou_Alcada_C007_Id = ' . $comprador . ') AND T224_Id != ' . (int) $ordem);
             $quadro[] = $linha;
             if (self::dentro($linha)) {
                 return array('alcada' => 'C', 'quadro' => $quadro);
@@ -123,9 +145,9 @@ final class Alcada
                 . ' FROM C007 WHERE C007_Id = ?', array((int) ($oc['C007_C007_Id'] ?? 0)));
         }
         $supervisor = (int) ($pessoa['C007_Id'] ?? 0);
-        if ($supervisor > 0) {
+        if ($supervisor > 0 && $supervisor !== $comprador) {
             $linha = self::linha($contexto, 'Supervisor', $pessoa, $valor, $fornecedor,
-                '(T224_C007_Id_Vendedor_Interno = ' . $supervisor . ' OR T224_Liberou_Alcada_C007_Id = ' . $supervisor . ')');
+                '(T224_C007_Id_Vendedor_Interno = ' . $supervisor . ' OR T224_Liberou_Alcada_C007_Id = ' . $supervisor . ') AND T224_Id != ' . (int) $ordem);
             $quadro[] = $linha;
             if (self::dentro($linha)) {
                 return array('alcada' => 'S', 'quadro' => $quadro);
@@ -170,7 +192,7 @@ final class Alcada
     }
 
     /** @param array{limites: array<string, float>, comprado: array<string, float>} $linha */
-    private static function dentro(array $linha): bool
+    public static function dentro(array $linha): bool
     {
         foreach ($linha['limites'] as $chave => $limite) {
             if ($linha['comprado'][$chave] > $limite) {

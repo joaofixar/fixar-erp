@@ -8,8 +8,8 @@ use Fx\Framework\Tela\Base;
 /**
  * Análise da ordem de compra (est016ContentPrincipalAnalise e est016AnaliseOC, outro.php:517). A fila
  * (Grade.php) traz as OCs em análise que a pessoa aprova; Aprovar e Não liberar valem para as
- * marcadas. Quem entra é o analista, C029 173 (bibliotecas/menu.php:39); a alçada de cada OC
- * (Alcada.php) decide se ele aprova. O comprador continua na C029 171 de est/ordens.
+ * marcadas. Quem entra é o analista, C029 173 (bibliotecas/menu.php:39); os limites dele (Alcada.php)
+ * decidem se aprova cada OC. O comprador continua na C029 171 de est/ordens.
  */
 final class Tela extends Base
 {
@@ -86,10 +86,15 @@ final class Tela extends Base
         $secoes = array();
         if (Alcada::controla($contexto)) {
             $calculo = Alcada::calcular($contexto, $chave);
+            $semLimite = Alcada::semLimite($contexto);
+            $minha = Alcada::minha($contexto, $chave);
             $secoes[] = array('titulo' => 'Alçada', 'linhas' => array(
-                array('rotulo' => 'Exige', 'valor' => Alcada::NOMES[$calculo['alcada']] ?? $calculo['alcada']),
-                array('rotulo' => 'Você aprova', 'valor' => Alcada::cobre(Alcada::letra($contexto), $calculo['alcada']) ? 'Sim' : 'Não'),
+                array('rotulo' => 'Cabe em', 'valor' => Alcada::NOMES[$calculo['alcada']] ?? $calculo['alcada']),
+                array('rotulo' => 'Você aprova', 'valor' => $semLimite ? 'Sim (sem limite)' : (Alcada::dentro($minha) ? 'Sim' : 'Não')),
             ));
+            if (!$semLimite) {
+                $calculo['quadro'][] = $minha;
+            }
             foreach ($calculo['quadro'] as $linha) {
                 $linhas = array();
                 foreach ($linha['limites'] as $item => $limite) {
