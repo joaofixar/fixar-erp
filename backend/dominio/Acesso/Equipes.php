@@ -22,6 +22,8 @@ final class Equipes
     public const SEM_RESPONSAVEL = 'A equipe precisa de ao menos um responsável.';
     public const NAO_ACHADA = 'Equipe não encontrada.';
     public const FALHA = 'Não foi possível gravar a equipe. Tente de novo.';
+    // O vendedor fica numa equipe só (o legado só guarda um supervisor); responsável pode estar em várias.
+    public const OUTRA_EQUIPE = '%s já é vendedor da equipe %s. Tire de lá antes.';
 
     /** @return list<array{id: int, nome: string, ativo: bool, membros: list<array{usuario: int, nome: string, papel: string}>}> */
     public static function listar(Conexao $banco): array
@@ -59,6 +61,18 @@ final class Equipes
         $membros = array_filter($membros, static fn (string $papel, int $usuario): bool => $usuario > 0 && in_array($papel, array(self::RESPONSAVEL, self::VENDEDOR), true), ARRAY_FILTER_USE_BOTH);
         if (!in_array(self::RESPONSAVEL, $membros, true)) {
             return self::SEM_RESPONSAVEL;
+        }
+        $vendedores = array_keys($membros, self::VENDEDOR, true);
+        if ($vendedores !== array()) {
+            $outra = $banco->consultar(
+                "SELECT m.usuario, e.nome AS equipe, COALESCE(NULLIF(u.nome, ''), u.login, m.usuario) AS nome FROM fx_equipe_membro m"
+                . ' JOIN fx_equipe e ON e.id = m.equipe LEFT JOIN fx_usuario u ON u.id = m.usuario'
+                . " WHERE m.papel = 'vendedor' AND m.equipe <> ? AND m.usuario IN (" . implode(', ', array_map('intval', $vendedores)) . ') LIMIT 1',
+                array($id)
+            );
+            if (is_array($outra) && isset($outra[0])) {
+                return sprintf(self::OUTRA_EQUIPE, (string) $outra[0]['nome'], (string) $outra[0]['equipe']);
+            }
         }
         $antes = $id > 0 ? $banco->consultar('SELECT usuario FROM fx_equipe_membro WHERE equipe = ?', array($id)) : array();
         if ($id > 0 && $banco->consultar('SELECT id FROM fx_equipe WHERE id = ?', array($id)) === array()) {

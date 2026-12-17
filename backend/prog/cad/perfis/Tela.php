@@ -25,6 +25,20 @@ final class Tela extends Base
     public const ANTES_DA_VIRADA = 'Vale depois da virada do acesso (acessos.php virar).';
     private const FALHA_VENDAS = 'Não foi possível gravar. Tente de novo.';
 
+    /** A ficha é a janela livre do perfil (livres/cad/perfil.tsx), em aba própria. */
+    public function edicao(): string
+    {
+        return 'livre';
+    }
+
+    public function consulta(string $nome, Contexto $contexto, array $dados): ?array
+    {
+        if ($nome !== 'perfil') {
+            return null;
+        }
+        return Ficha::ler($contexto, trim((string) ($dados['id'] ?? ''))) ?? array('erro' => Ficha::NAO_ACHADO);
+    }
+
     public function inspetor(Contexto $contexto, string $chave, string $aba): ?array
     {
         return $aba === '' ? Inspecao::doPerfil($contexto, $chave) : null;
@@ -120,6 +134,9 @@ final class Tela extends Base
     {
         if ($nome === 'vendas') {
             return $this->vendas($contexto, $dados);
+        }
+        if ($nome === 'gravarPerfil') {
+            return $contexto->pode(84) ? Ficha::gravar($contexto, $dados) : array('ok' => false, 'geral' => self::SEM_PERMISSAO);
         }
         if ($nome !== 'copiar') {
             return null;

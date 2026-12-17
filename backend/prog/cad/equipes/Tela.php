@@ -7,9 +7,9 @@ use Fx\Framework\Contexto;
 use Fx\Framework\Tela\Base;
 
 /**
- * Equipes de vendas (fx_equipe; docs/adr/0061): responsáveis e vendedores. Aqui se cria, renomeia,
- * ativa e exclui a equipe; quem entra e sai é pela lista de Usuários (marcar e "Equipe de vendas").
- * Só grava depois da virada do acesso. Aba da janela Configuração > Usuários/Perfis.
+ * Equipes de vendas (fx_equipe; docs/adr/0061): responsáveis e vendedores. A ficha (janela livre
+ * livres/cad/equipe.tsx) cria, renomeia, ativa e acerta os membros; a lista de Usuários também põe e
+ * tira gente ("Equipe de vendas"). Só grava depois da virada do acesso.
  */
 final class Tela extends Base
 {
@@ -31,6 +31,24 @@ final class Tela extends Base
     public function exclui(): bool
     {
         return true;
+    }
+
+    public function edicao(): string
+    {
+        return 'livre';
+    }
+
+    public function consulta(string $nome, Contexto $contexto, array $dados): ?array
+    {
+        if ($nome !== 'equipe') {
+            return null;
+        }
+        return Ficha::ler($contexto, trim((string) ($dados['id'] ?? ''))) ?? array('erro' => Ficha::NAO_ACHADA);
+    }
+
+    public function comando(string $nome, Contexto $contexto, array $dados): ?array
+    {
+        return $nome === 'gravarEquipe' ? Ficha::gravar($contexto, $dados) : null;
     }
 
     public function inspetor(Contexto $contexto, string $chave, string $aba): ?array

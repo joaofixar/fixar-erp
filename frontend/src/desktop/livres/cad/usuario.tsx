@@ -1,6 +1,7 @@
-// A janela do usuário (ADR 0033): o cadastro de quem está na sessão, com desenho próprio, na
-// janela que o shell abre pelo flutuante. Não é a ficha genérica: quem está ali se vê no topo,
-// o cadastro e a caixa de e-mail vêm num corpo só, e as ações ficam no rodapé.
+// A janela do usuário (ADR 0033): o cadastro de quem está na sessão, na janela que o shell abre
+// pelo flutuante. Desde a revisão de 16/12/2026 tem o desenho da bancada (modelo F): a linha de
+// quem é, os assuntos em blocos planos com o rótulo ao lado, Meu acesso à direita como inspetor e,
+// por ser janela, os comandos no rodapé (Gravar na ponta direita).
 //
 // Os dados são os do formulário da rota (backend/prog/cad/usuario): ler e gravar passam pelo
 // Formulario e pelas Regras de lá, com a validação, a caixa da Hostinger e a auditoria. O ciclo
@@ -29,34 +30,31 @@ const LOGIN = "C007_Login";
 const DDD = "C007_DDD_Telefone";
 const TELEFONE = "C007_Telefone";
 
-// Onde cada campo fica, numa grade de 6 colunas. O telefone é um campo só na tela, com o DDD
+// Onde cada campo fica, nas duas colunas do bloco. O telefone é um campo só na tela, com o DDD
 // e o número lado a lado. Campo que a rota passar a mandar e não esteja aqui vai para o fim
 // do cadastro: nada some sem aviso.
 const CADASTRO: { id: string; colunas: string }[] = [
-  { id: "C007_Nome", colunas: "tw:col-span-4" },
-  { id: "C007_Cpf", colunas: "tw:col-span-2" },
-  { id: TELEFONE, colunas: "tw:col-span-2" },
-  { id: "C007_Endereco", colunas: "tw:col-span-2" },
-  { id: "C007_Numero", colunas: "tw:col-span-1" },
-  { id: "C007_Complemento", colunas: "tw:col-span-1" },
+  { id: "C007_Nome", colunas: "tw:@3xl:col-span-2" },
+  { id: TELEFONE, colunas: "" },
 ];
 const CAIXA: { id: string; colunas: string }[] = [
-  { id: "C007_Email", colunas: "tw:col-span-3" },
-  { id: "C007_Email_SMTP_Senha", colunas: "tw:col-span-3" },
-  { id: "C007_Email_Assinatura", colunas: "tw:col-span-6" },
+  { id: "C007_Email", colunas: "" },
+  { id: "C007_Email_SMTP_Senha", colunas: "" },
+  { id: "C007_Email_Assinatura", colunas: "tw:@3xl:col-span-2" },
 ];
 // Os comandos do avatar ficam no cabeçalho, junto da imagem, e não no rodapé.
 const DO_AVATAR = new Set(["avatar", "semAvatar"]);
 const POSICIONADOS = new Set([LOGIN, DDD, ...CADASTRO.map((item) => item.id), ...CAIXA.map((item) => item.id)]);
 
+// Um assunto: bloco plano com o nome em maiúsculas e os campos em duas colunas (o Grupo da Ficha).
 function Secao({ titulo, children }: { titulo: string; children: React.ReactNode }) {
   const id = React.useId();
   return (
-    <section aria-labelledby={id} className="tw:flex tw:flex-col tw:gap-2">
-      <h2 id={id} className="tw:m-0 tw:text-cromado-rotulo tw:font-semibold tw:uppercase tw:tracking-wide tw:text-muted">
+    <section aria-labelledby={id} className="tw:border-0 tw:border-b tw:border-solid tw:border-divisa tw:px-3 tw:pt-2 tw:pb-2.5">
+      <h2 id={id} className="tw:m-0 tw:mb-1.5 tw:text-cromado-rotulo tw:font-semibold tw:uppercase tw:tracking-wide tw:text-muted">
         {titulo}
       </h2>
-      <div className="tw:grid tw:grid-cols-6 tw:items-start tw:gap-x-3 tw:gap-y-2">{children}</div>
+      <div className="tw:grid tw:max-w-ficha tw:grid-cols-1 tw:items-start tw:gap-x-4 tw:gap-y-1 tw:@3xl:grid-cols-2">{children}</div>
     </section>
   );
 }
@@ -79,6 +77,7 @@ function Corpo({ dados, erros, fonte, aoMudar }: CorpoProps) {
     return (
       <div key={id} data-fx-campo={id} className={cx("tw:min-w-0", colunas)}>
         <Campo
+          aoLado
           nome={id}
           rotulo={doCampo.rotulo}
           obrigatorio={doCampo.obrigatorio}
@@ -99,7 +98,7 @@ function Corpo({ dados, erros, fonte, aoMudar }: CorpoProps) {
     const erro = [ddd && erros[DDD], erros[TELEFONE]].filter(Boolean).join(" ");
     return (
       <div key={TELEFONE} className={cx("tw:min-w-0", colunas)}>
-        <Campo nome={TELEFONE} rotulo={ddd?.rotulo || numero.rotulo || "Telefone"} erro={erro || undefined}>
+        <Campo aoLado nome={TELEFONE} rotulo={ddd?.rotulo || numero.rotulo || "Telefone"} erro={erro || undefined}>
           <div className="tw:flex tw:gap-1.5">
             {ddd && (
               <div data-fx-campo={DDD} className="tw:w-14 tw:shrink-0">
@@ -123,11 +122,11 @@ function Corpo({ dados, erros, fonte, aoMudar }: CorpoProps) {
       {ocultos.map((doCampo) => (
         <input key={doCampo.id} type="hidden" name={doCampo.id} defaultValue={doCampo.valor} />
       ))}
-      <Secao titulo="Cadastro">
+      <Secao titulo="Identificação">
         {CADASTRO.map((item) => (item.id === TELEFONE ? telefone(item.colunas) : campo(item.id, item.colunas)))}
-        {outros.map((doCampo) => campo(doCampo.id, "tw:col-span-3"))}
+        {outros.map((doCampo) => campo(doCampo.id, ""))}
       </Secao>
-      <Secao titulo="Caixa de e-mail">{CAIXA.map((item) => campo(item.id, item.colunas))}</Secao>
+      <Secao titulo="E-mail">{CAIXA.map((item) => campo(item.id, item.colunas))}</Secao>
     </>
   );
 }
@@ -184,18 +183,6 @@ export default function JanelaDoUsuario({ fonte, hospede, chave = "", tomarFoco 
   const [comandoAberto, setComandoAberto] = React.useState<Comando | null>(null);
   const [abaDoArquivo, setAbaDoArquivo] = React.useState<Window | null>(null);
 
-  const fechar = (
-    <button
-      type="button"
-      data-fx-janela-fechar=""
-      aria-label="Fechar"
-      title="Fechar"
-      onClick={edicao.pedirFechamento}
-      className="tw:grid tw:size-8 tw:shrink-0 tw:cursor-pointer tw:place-items-center tw:self-start tw:rounded-md tw:border-0 tw:bg-transparent tw:text-muted tw:outline-none tw:hover:bg-hover tw:hover:text-ink tw:focus-visible:shadow-foco"
-    >
-      <Icone nome="fechar" />
-    </button>
-  );
 
   if (!dados) {
     const falha = consulta.error;
@@ -225,6 +212,8 @@ export default function JanelaDoUsuario({ fonte, hospede, chave = "", tomarFoco 
   const login = valorDe(dados, LOGIN);
   const podeGravar = dados.gravar.permitido;
 
+  const comandosDaBarra = dados.comandos?.filter((comando) => !DO_AVATAR.has(comando.nome) && !comando.escondido) ?? [];
+
   return (
     <LugarDosAtalhosProvider value={lugar}>
       <div
@@ -235,53 +224,52 @@ export default function JanelaDoUsuario({ fonte, hospede, chave = "", tomarFoco 
         onBlur={aoDesfocar}
         className="tw:relative tw:flex tw:max-h-full tw:min-h-0 tw:flex-col tw:bg-paper tw:text-ink"
       >
-        <header className="tw:flex tw:shrink-0 tw:items-center tw:gap-3 tw:border-0 tw:border-b tw:border-solid tw:border-line tw:px-4 tw:py-3">
+        <header className="tw:flex tw:shrink-0 tw:items-center tw:gap-3 tw:border-0 tw:border-b tw:border-solid tw:border-line tw:px-3 tw:py-1.5">
           <AvatarDoUsuario fonte={fonte} chave={dados.chave} login={login} comandos={dados.comandos} hospede={hospede}>
-            <h1 className="tw:m-0 tw:truncate tw:text-ficha-titulo tw:font-semibold">{edicao.titulo || login}</h1>
+            <h1 className="tw:m-0 tw:truncate tw:text-cromado-titulo tw:font-semibold">{edicao.titulo || login}</h1>
             {/* O login identifica a entrada no FX ERP: aparece aqui e não se troca por esta janela. */}
             <p className="tw:m-0 tw:truncate tw:text-muted">
               Login <span className="tw:font-medium tw:text-ink">{login}</span>
             </p>
           </AvatarDoUsuario>
-          {fechar}
         </header>
 
         {geral && (
-          <div className="tw:shrink-0 tw:px-4 tw:pt-3">
+          <div className="tw:shrink-0 tw:px-3 tw:pt-2">
             <Aviso tom="erro">{geral}</Aviso>
           </div>
         )}
 
         <div className="tw:flex tw:min-h-0 tw:flex-1">
-        <form
-          ref={formulario}
-          id={idDoFormulario}
-          onSubmit={edicao.gravar}
-          noValidate
-          aria-label="Cadastro do usuário"
-          aria-busy={consulta.isFetching || undefined}
-          className="tw:flex tw:min-h-0 tw:flex-1 tw:flex-col tw:gap-5 tw:overflow-auto tw:px-4 tw:py-4"
-        >
-          <Corpo key={lidoEm} dados={dados} erros={erros} fonte={fonte} aoMudar={edicao.mudou} />
-        </form>
-        <MeuAcesso fonte={fonte} />
+          <form
+            ref={formulario}
+            id={idDoFormulario}
+            onSubmit={edicao.gravar}
+            noValidate
+            aria-label="Cadastro do usuário"
+            aria-busy={consulta.isFetching || undefined}
+            className="tw:@container tw:flex tw:min-h-0 tw:flex-1 tw:flex-col tw:overflow-auto"
+          >
+            <Corpo key={lidoEm} dados={dados} erros={erros} fonte={fonte} aoMudar={edicao.mudou} />
+          </form>
+          <MeuAcesso fonte={fonte} />
         </div>
 
-        <footer className="tw:flex tw:shrink-0 tw:items-center tw:gap-1.5 tw:border-0 tw:border-t tw:border-solid tw:border-line tw:bg-header tw:px-4 tw:py-2.5">
-          {perguntando ? (
-            // As chaves separam os dois rodapés: sem elas o React reaproveita o botão apertado.
-            <div key="pergunta" role="alert" className="tw:flex tw:flex-1 tw:items-center tw:justify-end tw:gap-1.5">
-              <span className="tw:mr-auto tw:font-medium tw:text-atencao">Há alterações não gravadas.</span>
-              <Botao autoFocus onClick={edicao.continuar}>
-                Continuar editando
-              </Botao>
-              <Botao variante="perigo" onClick={() => hospede?.fechar()}>
-                Descartar e fechar
-              </Botao>
-            </div>
-          ) : (
-            <div key="acoes" role="group" aria-label="Ações" className="tw:flex tw:flex-1 tw:items-center tw:gap-1.5">
-              {dados.comandos?.filter((comando) => !DO_AVATAR.has(comando.nome) && !comando.escondido).map((comando) => (
+        {perguntando ? (
+          // As chaves separam os dois rodapés: sem elas o React reaproveita o botão apertado.
+          <div key="pergunta" role="alert" className="tw:flex tw:shrink-0 tw:flex-wrap tw:items-center tw:justify-end tw:gap-1.5 tw:border-0 tw:border-t tw:border-solid tw:border-line tw:bg-header tw:px-2 tw:py-1.5">
+            <span className="tw:mr-auto tw:font-medium tw:text-atencao">Há alterações não gravadas.</span>
+            <Botao autoFocus onClick={edicao.continuar}>
+              Continuar editando
+            </Botao>
+            <Botao variante="perigo" onClick={() => hospede?.fechar()}>
+              Descartar e fechar
+            </Botao>
+          </div>
+        ) : (
+          // O rodapé da janela: os comandos à esquerda; Fechar e Gravar na ponta direita.
+          <footer key="acoes" aria-label="Ações" className="tw:flex tw:shrink-0 tw:flex-wrap tw:items-center tw:gap-1 tw:border-0 tw:border-t tw:border-solid tw:border-line tw:bg-header tw:px-2 tw:py-1.5">
+              {comandosDaBarra.map((comando) => (
                 <Botao
                   key={comando.nome}
                   variante={comando.perigo ? "perigo" : "padrao"}
@@ -296,27 +284,33 @@ export default function JanelaDoUsuario({ fonte, hospede, chave = "", tomarFoco 
                   {comando.rotulo}
                 </Botao>
               ))}
-              <span className="tw:flex-1" />
+              <span className="tw:ml-auto" />
               {situacao && (
                 <span role="status" className="tw:mr-1 tw:flex tw:items-center tw:gap-1 tw:text-success">
                   <Icone nome="sucesso" />
                   {situacao}
                 </span>
               )}
+              {hospede && (
+                <Botao icone="fechar" data-fx-janela-fechar="" onClick={edicao.pedirFechamento}>
+                  Fechar
+                </Botao>
+              )}
               <Botao
                 type="submit"
                 form={idDoFormulario}
                 variante="primario"
+                icone="gravar"
                 atalho={ATALHOS.gravar}
                 disabled={edicao.gravando || !podeGravar}
                 motivo={podeGravar ? undefined : dados.gravar.motivo}
                 aria-busy={edicao.gravando || undefined}
               >
-                Gravar
+                {edicao.gravando ? "Gravando…" : "Gravar"}
               </Botao>
-            </div>
-          )}
-        </footer>
+          </footer>
+        )}
+
 
         <JanelaDoComando
           fonte={fonte}

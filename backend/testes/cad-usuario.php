@@ -73,7 +73,7 @@ exigir(!in_array('C007_Cnpj', array_column($ficha['campos'] ?? array(), 'id'), t
 exigir(($gravou['ok'] ?? null) === true && !str_contains((string) ($banco->passos[0] ?? ''), 'C007_Cnpj'), 'o CNPJ não grava pela janela: ' . json_encode($gravou) . ($banco->passos[0] ?? ''));
 
 [, $recusa] = pedirJson('cad', 'usuario', 'form', 'acaoId=7', post: array('C007_Nome' => '', 'C007_Cpf' => '123') + $campos, envio: true, permissoes: array(), banco: $ana());
-exigir(array_keys($recusa['erros'] ?? array()) === array('C007_Nome', 'C007_Cpf'), 'nome obrigatório e CPF válido (configuracoes/C007.php): ' . json_encode($recusa));
+exigir(array_keys($recusa['erros'] ?? array()) === array('C007_Nome'), 'nome obrigatório (configuracoes/C007.php); o CPF saiu da janela: ' . json_encode($recusa));
 
 // Ticket 03: a senha do SMTP é campo segredo. Grava o que vier, mas não volta ao navegador.
 [, $ficha] = pedirJson('cad', 'usuario', 'form', 'acaoId=7', permissoes: array(), banco: $ana());
