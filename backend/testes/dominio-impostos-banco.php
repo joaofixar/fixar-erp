@@ -167,6 +167,16 @@ try {
     $cenario['esperado']['ICMS']['aliquota'] = '18,00%';
     $dif = \Fx\Prog\Fis\Simulador\Simulacao::conferir($contexto, $cenario);
     exigir(count($dif) === 1 && str_starts_with((string) $dif[0], 'ICMS aliquota: nota 18,00%, cálculo 7,00%'), 'diferenca apontada: ' . json_encode($dif));
+    // Cenário tirado do XML: empresa, cliente e produto vêm pelo documento e pelo cProd.
+    $cru->query("UPDATE C004 SET C004_Cnpj = '99.000.111/0001-91' WHERE C004_Id = 990001");
+    $cru->query("UPDATE D024 SET D024_Cnpj = '99.000.222/0001-72', D024_Flag_Cliente = 'S', D024_Flag_Ativo = 'S' WHERE D024_Id = 990001");
+    $cru->query("UPDATE D001 SET D001_Codigo_Produto = 'ZZ990001' WHERE D001_Id = 990001");
+    $resolvida = \Fx\Prog\Fis\Simulador\Simulacao::resolver($banco, array('emitente' => '99000111000191', 'documento_cliente' => '99000222000172', 'codigo_produto' => 'ZZ990001'));
+    exigir(is_array($resolvida) && $resolvida['empresa'] === '990001' && $resolvida['cliente'] === '990001' && $resolvida['produto'] === '990001', 'resolver pelos documentos: ' . json_encode($resolvida));
+    $cru->query("UPDATE D024 SET D024_Cpf = '123.456.789-09' WHERE D024_Id = 990001");
+    $porCpf = \Fx\Prog\Fis\Simulador\Simulacao::resolver($banco, array('emitente' => '99000111000191', 'documento_cliente' => 'sha256:' . hash('sha256', '12345678909')));
+    exigir(is_array($porCpf) && $porCpf['cliente'] === '990001', 'cpf pelo hash: ' . json_encode($porCpf));
+    exigir(\Fx\Prog\Fis\Simulador\Simulacao::resolver($banco, array('emitente' => '99000111000191', 'documento_cliente' => '11111111000111')) === 'cliente 11111111000111 não está na D024', 'cliente fora da base');
     $r = \Fx\Prog\Fis\Simulador\Simulacao::simular($contexto, array('cliente' => '990001'));
     exigir(($r['erro'] ?? '') === 'Escolha o cliente e o produto.', 'sem produto: ' . json_encode($r));
 } finally {

@@ -3,6 +3,7 @@
 namespace Fx\Prog\Fis\Simulador;
 
 use Fx\Dominio\Fiscal\ImpostosDosItens;
+use Fx\Framework\Banco\Conexao;
 use Fx\Framework\Contexto;
 use Fx\Framework\Formulario\Validacao;
 use Fx\Framework\Literal;
@@ -179,7 +180,56 @@ final class Simulacao
     }
 
     /**
-     * Confere um cenário de ouro (backend/testes/cenarios-fiscais/modelo.json) com o cálculo de
+     * Troca os documentos da nota pelos registros da base: o CNPJ do emitente pela empresa (C004),
+     * o CNPJ/CPF do destinatário pelo cliente (D024) e o código do produto (cProd) pelo D009 da
+     * empresa. Os cenários tirados dos XMLs (ferramentas/cenarios-do-xml.php) vêm assim.
+     *
+     * @param array<string, string> $entrada
+     * @return array<string, string>|string a entrada com empresa/cliente/produto, ou o que faltou
+     */
+    public static function resolver(Conexao $banco, array $entrada): array|string
+    {
+        $digitos = static fn (string $coluna): string => 'REPLACE(REPLACE(REPLACE(' . $coluna . ', \'.\', \'\'), \'/\', \'\'), \'-\', \'\')';
+        if (($entrada['empresa'] ?? '') === '' && ($entrada['emitente'] ?? '') !== '') {
+            $l = $banco->consultar('SELECT C004_Id FROM C004 WHERE ' . $digitos('C004_Cnpj') . ' = ? ORDER BY C004_Id LIMIT 1', array($entrada['emitente']));
+            if (!is_array($l) || $l === array()) {
+                return 'empresa com CNPJ ' . $entrada['emitente'] . ' não está na C004';
+            }
+            $entrada['empresa'] = (string) $l[0]['C004_Id'];
+        }
+        if (($entrada['cliente'] ?? '') === '' && ($entrada['documento_cliente'] ?? '') !== '') {
+            $doc = $entrada['documento_cliente'];
+            // CPF chega como sha256:<hash> (os cenários dos XMLs não guardam CPF em claro).
+            $porHash = str_starts_with($doc, 'sha256:');
+            $onde = $porHash
+                ? 'SHA2(' . $digitos('D024_Cpf') . ', 256) = ?'
+                : '(' . $digitos('D024_Cnpj') . ' = ? OR ' . $digitos('D024_Cpf') . ' = ?)';
+            $l = $banco->consultar(
+                'SELECT D024_Id FROM D024 WHERE D024_Flag_Cliente = \'S\' AND ' . $onde
+                . ' ORDER BY D024_Flag_Ativo = \'S\' DESC, D024_Id DESC LIMIT 1',
+                $porHash ? array(substr($doc, 7)) : array($doc, $doc)
+            );
+            if (!is_array($l) || $l === array()) {
+                return 'cliente ' . $doc . ' não está na D024';
+            }
+            $entrada['cliente'] = (string) $l[0]['D024_Id'];
+        }
+        if (($entrada['produto'] ?? '') === '' && ($entrada['codigo_produto'] ?? '') !== '') {
+            $l = $banco->consultar(
+                'SELECT D009_Id FROM D009 INNER JOIN D049 ON D049_Id = D009_D049_Id INNER JOIN D001 ON D001_Id = D049_D001_Id'
+                . ' WHERE D001_Codigo_Produto = ? AND D009_C004_Id = ? ORDER BY D009_Id LIMIT 1',
+                array($entrada['codigo_produto'], (int) ($entrada['empresa'] ?? 0))
+            );
+            if (!is_array($l) || $l === array()) {
+                return 'produto ' . $entrada['codigo_produto'] . ' não está na D009 da empresa';
+            }
+            $entrada['produto'] = (string) $l[0]['D009_Id'];
+        }
+        return $entrada;
+    }
+
+    /**
+     * Confere um cenário de ouro (backend/ferramentas/cenarios-fiscais/modelo.json) com o cálculo de
      * hoje: uma linha por campo que difere da nota, com a trilha do imposto. Vazio = bateu.
      *
      * @param array{entrada: array<string, mixed>, esperado: array<string, mixed>} $cenario

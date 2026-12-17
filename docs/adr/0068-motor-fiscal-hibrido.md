@@ -37,9 +37,15 @@ fiscais" (https://claude.ai/artifact/55gBiuQinUQyRPC2BPQoza). Ele escolheu o cam
 - Tela **Simulador fiscal** (Fiscal, código SIF, permissão 41 da CFOP): `prog/fis/simulador` e
   `livres/fis/simulador.tsx`. CFOP vazio sai das regras (D137), como no orçamento. Não grava nada.
 - **Cenários de ouro**: um JSON por nota real conferida pelo contador em
-  `backend/testes/cenarios-fiscais/` (formato em `modelo.json`: entrada do item e o que a nota diz
+  `backend/ferramentas/cenarios-fiscais/` (formato em `modelo.json`: entrada do item e o que a nota diz
   por imposto). `backend/ferramentas/cenarios-fiscais.php` confere todos (só leitura) e lista as
   diferenças com a trilha. O mesmo conjunto confere o motor novo na fase 3.
+- **Cenários dos XMLs**: o contador não tem como conferir notas uma a uma, então os XMLs de venda
+  autorizados viram cenários (`backend/ferramentas/cenarios-do-xml.php`): um item por situação
+  (CFOP, UF, indicador de IE, origem nacional/importada, grupo do ICMS, redução e NCM), com cliente
+  e produto pelo CNPJ/CPF e pelo cProd (`Simulacao::resolver`). O primeiro lote
+  (`fixar-xml-set-dez-2026.json`, 6.747 notas de 01/09 a 17/12/2026, 951 situações) mostra o que a
+  Fixar pratica hoje. O XML é o que o Hardness calculou, não o certo: a diferença aponta onde olhar.
 
 ## Consequências
 
