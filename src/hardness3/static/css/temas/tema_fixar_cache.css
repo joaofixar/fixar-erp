@@ -76,7 +76,7 @@ body{
 	filter: progid:DXImageTransform.Microsoft.gradient( startColorstr='#aaaaaa', endColorstr='#e5e5e5',GradientType=1 );
 
 	margin:0px;
-	font-size: 13px;
+	font-size: 12px;
 }
 
 body { font-family: 'Roboto', sans-serif; }
@@ -403,7 +403,7 @@ ul.menu li a
    font-weight: normal;
 } 
 /*ul.menu li a:hover {*/
-/*   font-size: 13px;*/
+/*   font-size: 12px;*/
 /*   font-weight: bold;*/
 /*}*/
 
@@ -587,7 +587,7 @@ table.ctrlalti td {
 	height: auto;
 	overflow-x: scroll;
 	overflow-y: scroll;
-	font-size: 13px;
+	font-size: 12px;
 }
 .grid thead th, .gridFixo thead th, .gridTheadTh {
 	position: sticky;
@@ -595,9 +595,9 @@ table.ctrlalti td {
 	z-index: 1;
 	background: #444444 url(/hardness3/static/css/temas/padrao/images/ui-bg_highlight-soft_44_444444_1x100.png) 50% 50% repeat-x;
 	color: #f9f9f9;
-	font-size: 13px;
+	font-size: 12px;
 	font-weight: normal;
-	padding: 7px;
+	padding: 6px;
 	cursor: pointer;
 	white-space:nowrap;
 	border: 0px solid #f9f9f9;
@@ -630,7 +630,7 @@ table.ctrlalti td {
 }
 .grid tbody td, .gridFixo tbody td {
 	white-space:nowrap;
-	padding: 8px 6px;
+	padding: 9px 7px;
 }
 /* Grid: BIG */
 .grid thead.big th{
@@ -897,9 +897,9 @@ select {
 }
 .ui-widget button { padding: 0;}
 .ui-widget input, .ui-widget select, .ui-widget textarea { padding: 1.3px 3px; }
-.ui-button-text-only .ui-button-text { padding: .3em 0.9em; font-size: 13px !important;}
-.ui-dialog .ui-dialog-titlebar { padding: .37em 0.5em; border-radius: .625rem .625rem 0 0;}
-.ui-dialog .ui-dialog-title { float: left; margin: .1em 16px .1em 0; font-size: 13px;}
+.ui-button-text-only .ui-button-text { padding: .3em 0.9em; font-size: 12px !important;}
+.ui-dialog .ui-dialog-titlebar { padding: .3em 0.5em; border-radius: .625rem .625rem 0 0;}
+.ui-dialog .ui-dialog-title { float: left; margin: .1em 16px .1em 0; font-size: 12px;}
 
 .ui-tabs .ui-tabs-nav { 
 	margin: 0; 
@@ -911,7 +911,7 @@ select {
 	flex-shrink: 0;
 }
 
-.ui-tabs .ui-tabs-nav li a, .ui-tabs.ui-tabs-collapsible .ui-tabs-nav li.ui-tabs-selected a { cursor: pointer; font-size: 13px; } /* first selector in group seems obsolete, but required to overcome bug in Opera applying cursor: text overall if defined elsewhere... */
+.ui-tabs .ui-tabs-nav li a, .ui-tabs.ui-tabs-collapsible .ui-tabs-nav li.ui-tabs-selected a { cursor: pointer; font-size: 12px; } /* first selector in group seems obsolete, but required to overcome bug in Opera applying cursor: text overall if defined elsewhere... */
 /* Tabs: Big */
 .ui-tabs ul.ui-tabs-nav-big {
 	font-size: 17px;
@@ -1030,8 +1030,8 @@ li.disabled .ui-icon {
 .ui-tabs .ui-tabs-nav li a { padding: .45em 1em; }
 
 /* Sobreescreve a fonte e o tamanho da fonte */
-/*.ui-widget { font-family: sans-serif; font-size: 13px; }*/
-.ui-widget { font-size: 13px; }
+/*.ui-widget { font-family: sans-serif; font-size: 12px; }*/
+.ui-widget { font-size: 12px; }
 .ui-widget input, .ui-widget select, .ui-widget textarea, .ui-widget button { padding:1px 3px 1px 3px; font-size: 1em; }
 
 /* Cor da linha selecionada no modo linha */
@@ -1554,11 +1554,11 @@ input:focus, textarea:focus {
 }
 
 .dropdown-menu {
-	font-size: 13px !important;
+	font-size: 12px !important;
 }
 
 .dropdown-menu > li > a {
-	line-height: 21px !important;
+	line-height: 20px !important;
 }
 
 .zoomButtonOption {
@@ -1661,7 +1661,7 @@ input:focus, textarea:focus {
 
 .ui-widget-content .total-padrao .valor, .total-padrao .valor {
 	cursor: pointer;
-	font-size: 13px;
+	font-size: 12px;
 	text-align: right;
     border: 1px solid var(--borda-grid-totais);
     padding: 1px;
@@ -1677,7 +1677,7 @@ input:focus, textarea:focus {
 .total-impressao .valor {
 	border: 0;
 	font-weight: bold;
-	font-size: 13px;
+	font-size: 12px;
 	text-align: right;
 	background: white;
 	width: 95px;

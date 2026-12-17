@@ -47,6 +47,20 @@ exigir(
 exigir(Filtro::where($grade, array('D024_Flag_Cliente' => '')) === '', 'select em todos nao filtra');
 exigir(Filtro::where($grade, array('D024_Nome_Empresa, D024_Nome_Fantasia; DROP' => 'x')) === '', 'nome fora da definicao nao entra');
 
+// Expressão como campo de filtro: a vírgula de fora dos parênteses separa as colunas, a de dentro não.
+// O [[VIRGULA]] do legado também vale.
+$expressoes = Definicao::grade(array(array('colunaValor' => 'T224_Id')), 'T224', '', array(
+    "(SELECT GROUP_CONCAT(T013_Numero, ',') FROM T013 WHERE T013_T224_Id = T224_Id), T224_Id" => array('titulo' => 'NF', 'tipo' => 'texto'),
+    'datediff(curdate()[[VIRGULA]]D009_Data_Ultima_Venda)' => array('titulo' => 'Dias', 'tipo' => 'numero'),
+    'D009_Id; DROP TABLE D009' => array('titulo' => 'Ruim', 'tipo' => 'texto'),
+    'D009_Id -- x' => array('titulo' => 'Comentario', 'tipo' => 'texto'),
+));
+$where = Filtro::where($expressoes, array("(SELECT GROUP_CONCAT(T013_Numero, ',') FROM T013 WHERE T013_T224_Id = T224_Id), T224_Id" => '55'));
+exigir($where === "((SELECT GROUP_CONCAT(T013_Numero, ',') FROM T013 WHERE T013_T224_Id = T224_Id) LIKE '%55%' OR T224_Id LIKE '%55%')", 'subconsulta como filtro: ' . $where);
+$where = Filtro::where($expressoes, array('datediff(curdate()[[VIRGULA]]D009_Data_Ultima_Venda)' => '30'));
+exigir($where === 'datediff(curdate(),D009_Data_Ultima_Venda) = 30', 'funcao como filtro: ' . $where);
+exigir(Filtro::where($expressoes, array('D009_Id; DROP TABLE D009' => 'x', 'D009_Id -- x' => 'x')) === '', 'ponto e virgula e comentario nao entram');
+
 $sql = Sql::montar($grade, "D024_Flag_Cliente = 'S'");
 exigir(!str_contains($sql, '--'), 'o comentario sai do sql: ' . $sql);
 exigir(

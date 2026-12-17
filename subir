@@ -23,9 +23,10 @@ else
 fi
 "$py" infra/preparar-base.py
 # A imagem é reconstruída quando falta ou quando é de antes do nginx (docs/adr/0035).
-rotulo="$(sed -n 's/^LABEL fixar.web="\(.*\)"$/\1/p' infra/docker/php/Dockerfile)"
+# O \r? aceita o Dockerfile com CRLF do checkout do Windows; rótulo vazio sempre reconstrói.
+rotulo="$(sed -n 's/^LABEL fixar.web="\(.*\)"\r\?$/\1/p' infra/docker/php/Dockerfile)"
 atual="$(docker image inspect -f '{{index .Config.Labels "fixar.web"}}' fixar-erp-web 2>/dev/null || true)"
-if [ "$atual" != "$rotulo" ]; then
+if [ -z "$rotulo" ] || [ "$atual" != "$rotulo" ]; then
   docker build -t fixar-erp-web ./infra/docker/php
 fi
 # O desktop servido em /fx/ não está no git (docs/adr/0066): sai das fontes a cada subida.

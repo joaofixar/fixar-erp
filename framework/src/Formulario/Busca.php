@@ -42,7 +42,7 @@ final class Busca
             return '';
         }
         $permissao = $tela->permissao();
-        if ($contexto !== null && $permissao !== null && !$contexto->pode($permissao)) {
+        if ($contexto !== null && (($permissao !== null && !$contexto->pode($permissao)) || !$tela->ligada($contexto))) {
             return '';
         }
         return $tela->rota();
