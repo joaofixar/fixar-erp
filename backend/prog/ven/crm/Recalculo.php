@@ -30,7 +30,7 @@ final class Recalculo
             return Apoio::geral(Apoio::NAO_ACHADO);
         }
         $config = array();
-        foreach (array('precopadraoVendaProduto', 'calcularVolumePedido', 'atualizarAliquotaUnidadeProduto') as $chave) {
+        foreach (array('precopadraoVendaProduto', 'calcularVolumePedido', 'atualizarAliquotaUnidadeProduto', 'ratearFreteVendaNoCusto') as $chave) {
             $config[$chave] = (string) $contexto->configuracao($chave);
         }
         $falha = ImpostosDosItens::recalcular($banco, $tipo, $id, $config);

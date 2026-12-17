@@ -1354,7 +1354,7 @@ $banco = (new BancoFalso())
     ->quando('AS origemGravada', array(array('id' => '901', 'numero' => '1', 'produto' => '12', 'cfop' => '6', 'origemGravada' => '0')))
     ->quando('FROM D006', array(array('D006_Id' => '6', 'D059_Id' => '1', 'D059_Codigo_ST' => '00', 'D006_Flag_Venda_Compra_Outros' => 'V')))
     ->quando('D009_IPI_3', array(array('D009_Id' => '12', 'D005_Id' => '40', 'D005_Classificacao_Fiscal' => '84818099', 'D049_Origem_Mercadoria' => '0', 'Aliquota_IPI' => '5')))
-    ->quando('FROM T005 WHERE T005_Id', array(array('T005_Id' => '77', 'T005_C004_Id' => '3', 'T005_Data_Emissao' => '2026-12-14', 'T005_Valor_Total' => '0')));
+    ->quando('FROM T005 LEFT JOIN T005A', array(array('T005_Id' => '77', 'T005_C004_Id' => '3', 'T005_Data_Emissao' => '2026-12-14', 'T005_Valor_Total' => '0')));
 [, $refez] = pedirJson('ven', 'crm', 'comando/recalcular', post: array('chave' => '77', 'tipo' => 'pedido'), envio: true, permissoes: array(14), banco: $banco);
 $sql = implode("\n", $banco->passos);
 exigir(($refez['ok'] ?? false) === true && str_contains($sql, "T006_D005_Id = '40', T006_Classificacao_Fiscal = '84818099', T006_Aliquota_IPI = '5.00'") && str_contains($sql, "CALL T006_Gravar_Totalizacao_4('901')")

@@ -50,6 +50,30 @@ final class Parcelas
         return $sql;
     }
 
+    /**
+     * O total que as parcelas dividem: o do documento ou, quando o documento usa o total da Reforma
+     * como valor comercial (NF-e/NFC-e com T00xA_Flag_Usar_Total_Reforma = S), o total RT
+     * (VEN001::totalParcelasDocumento). Pede o JOIN da tabela estendida.
+     */
+    public static function totalComercialSql(string $pai): string
+    {
+        return 'CASE WHEN ' . $pai . "_Flag_ACP IN ('6', '8') AND " . $pai . "A_Flag_Usar_Total_Reforma = 'S'"
+            . ' THEN ' . $pai . 'A_Valor_Total_Reforma ELSE ' . $pai . '_Valor_Total END';
+    }
+
+    /** O total comercial já gravado; sem total RT em uso, o $total que o cabeçalho acabou de fazer. */
+    public static function totalComercial(Contexto $contexto, string $pai, string $id, float $total): float
+    {
+        if ($id === '' || $contexto->banco === null) {
+            return $total;
+        }
+        $linhas = $contexto->banco->consultar(
+            'SELECT ' . $pai . 'A_Valor_Total_Reforma AS rt FROM ' . $pai . ' INNER JOIN ' . $pai . 'A ON ' . $pai . 'A_' . $pai . '_Id = ' . $pai . '_Id'
+            . ' WHERE ' . $pai . '_Id = ' . $id . ' AND ' . $pai . "_Flag_ACP IN ('6', '8') AND " . $pai . "A_Flag_Usar_Total_Reforma = 'S'"
+        );
+        return is_array($linhas) && isset($linhas[0]['rt']) ? (float) $linhas[0]['rt'] : $total;
+    }
+
     /** O portador do documento em cada parcela já gravada, sem refazer prazo nem valor. */
     public static function aplicarPortador(string $tabela, string $colunaPai, string $id, string $portador): string
     {
@@ -163,7 +187,8 @@ final class Parcelas
         }
         $pai = $tipo === 'pedido' ? 'T005' : 'T003';
         $docs = $banco->consultar(
-            'SELECT ' . $pai . '_C004_Id, ' . $pai . '_Data_Emissao, ' . $pai . '_Valor_Total FROM ' . $pai . ' WHERE ' . $pai . '_Id = ' . $id
+            'SELECT ' . $pai . '_C004_Id, ' . $pai . '_Data_Emissao, ' . self::totalComercialSql($pai) . ' AS ' . $pai . '_Valor_Total'
+            . ' FROM ' . $pai . ' LEFT JOIN ' . $pai . 'A ON ' . $pai . 'A_' . $pai . '_Id = ' . $pai . '_Id WHERE ' . $pai . '_Id = ' . $id
         );
         if ($docs === false) {
             return array('erro' => Apoio::FALHA);
@@ -217,7 +242,8 @@ final class Parcelas
         $tabela = $pedido ? 'T090' : 'T089';
         $coluna = $tabela . '_' . $pai . '_Id';
         $docs = $banco->consultar(
-            'SELECT ' . $pai . '_C004_Id, ' . $pai . '_Data_Emissao, ' . $pai . '_Valor_Total FROM ' . $pai . ' WHERE ' . $pai . '_Id = ' . $id
+            'SELECT ' . $pai . '_C004_Id, ' . $pai . '_Data_Emissao, ' . self::totalComercialSql($pai) . ' AS ' . $pai . '_Valor_Total'
+            . ' FROM ' . $pai . ' LEFT JOIN ' . $pai . 'A ON ' . $pai . 'A_' . $pai . '_Id = ' . $pai . '_Id WHERE ' . $pai . '_Id = ' . $id
         );
         if ($docs === false) {
             return Apoio::geral(Apoio::FALHA);

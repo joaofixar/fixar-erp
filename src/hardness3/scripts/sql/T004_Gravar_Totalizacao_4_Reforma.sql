@@ -61,10 +61,10 @@ BEGIN
         T004A_Valor_Base_CBS_IBS                = Calcular_T004A_Valor_Base_CBS_IBS(
             T004_Id,
             T004A_Id,
-            T004_Valor_Total_Preco_Sem_Desconto,
+            T004_Valor_Total_Preco,
             T004_Valor_Frete_Total,
             T004_Valor_Total_Despesas_Acessorias,
-            T004_Valor_Total_Desconto,
+            T004A_Valor_Total_Desconto_Manual, -- O preço total já desconta o item; só o desconto manual rateado sai à parte.
             IF(IFNULL(xD006_Flag_Deduz_PIS_Base_IBS_CBS, 'S') = 'N', 0, T004_Valor_PIS),
             IF(IFNULL(xD006_Flag_Deduz_COFINS_Base_IBS_CBS, 'S') = 'N', 0, T004_Valor_COFINS),
             IF(IFNULL(xD006_Flag_Deduz_ICMS_Base_IBS_CBS, 'S') = 'N', 0, T004_Valor_ICMS),
@@ -96,6 +96,23 @@ BEGIN
 
         WHERE T004A_T004_Id=xT004_Id;
 
+    /* NT 2026.005: IBS e CBS do Simples sobre a base já gravada. CRT 2 não tem IBS SN; CST 620 fica fora.
+       NULL distingue alíquota ausente de percentual zero.
+    ================================================== */
+    UPDATE T004A
+      JOIN T004 ON T004_Id = T004A_T004_Id
+      JOIN T003 ON T003_Id = T004_T003_Id
+      LEFT JOIN C004 ON C004_Id = T003_C004_Id
+       SET T004A_Valor_IBS_SN = CASE
+             WHEN C004_Regime_Apuracao_IBS_CBS = 'S' AND C004_Codigo_Regime_Tributario = '1'
+              AND IFNULL(T004A_Situacao_Tributaria_CBS_IBS, '') != '620' AND T004A_Aliquota_IBS_SN IS NOT NULL
+             THEN ROUND(T004A_Valor_Base_CBS_IBS * T004A_Aliquota_IBS_SN / 100, 2) ELSE NULL END,
+           T004A_Valor_CBS_SN = CASE
+             WHEN C004_Regime_Apuracao_IBS_CBS = 'S' AND C004_Codigo_Regime_Tributario IN ('1','2')
+              AND IFNULL(T004A_Situacao_Tributaria_CBS_IBS, '') != '620' AND T004A_Aliquota_CBS_SN IS NOT NULL
+             THEN ROUND(T004A_Valor_Base_CBS_IBS * T004A_Aliquota_CBS_SN / 100, 2) ELSE NULL END
+     WHERE T004_Id = xT004_Id;
+
     /* Totais da Reforma
     =================================================== */
     UPDATE T004A
@@ -108,8 +125,8 @@ BEGIN
     T004A_Valor_Total_Reforma               = Calcular_T004A_Valor_Total_Reforma(
         T004_Id,
         T004A_Id,
-        T004_Valor_Total_Preco_Sem_Desconto,
-        T004_Valor_Total_Desconto,
+        T004_Valor_Total_Preco,
+        T004A_Valor_Total_Desconto_Manual, -- O preço total já desconta o item; só o desconto manual rateado sai à parte.
         xD006_Deduz_ICMS_Desonerado_Valor_Total,
         T004_Valor_ICMS_Desonerado,
         T004_Valor_ST,

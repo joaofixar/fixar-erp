@@ -12,7 +12,12 @@ $raiz = dirname(__DIR__, 2);
 $fotografia = (string) file_get_contents($raiz . '/infra/banco/fotografia.sql');
 preg_match_all('/^\s+`([A-Za-z0-9_]+)`\s/m', $fotografia, $colunas);
 preg_match_all('/CREATE TABLE `([A-Za-z0-9_]+)`/', $fotografia, $tabelas);
-$existe = array_flip(array_merge($colunas[1], $tabelas[1]));
+// As colunas que o atualizacaoBase.php cria na subida (infra/banco/aplicar-estrutura-ausente.sh) também contam:
+// a fotografia não ganha coluna nova, porque os INSERT dela não nomeiam as colunas.
+$estrutura = (string) file_get_contents($raiz . '/src/hardness3/scripts/atualizacaoBase.php');
+preg_match_all('/Criar_Campo\(\s*["\']([A-Za-z0-9_]+)["\']/', $estrutura, $criadas);
+preg_match_all('/^\s*["\']([CDT][0-9]{3}A?_[A-Za-z0-9_]+)["\']\s*=>/m', $estrutura, $criadasEmLista);
+$existe = array_flip(array_merge($colunas[1], $tabelas[1], $criadas[1], $criadasEmLista[1]));
 
 // Funções do banco e apelidos que o código cria (AS ...) ou recebe no envio.
 $fora = array_flip(array(

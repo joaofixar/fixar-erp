@@ -91,6 +91,9 @@ if [ "$pronto" -eq 1 ]; then
     else
         echo "Volume novo; as rotinas entram pela inicialização"
     fi
+    # As rotinas que mudaram depois que a base nasceu (infra/banco/rotinas-atualizadas.txt).
+    echo "Trocando as rotinas atualizadas"
+    bash /usr/local/bin/atualizar-rotinas.sh || echo "A troca das rotinas atualizadas falhou" >&2
     echo "Convertendo as tabelas MyISAM para InnoDB"
     bash /usr/local/bin/tabelas-em-innodb.sh || echo "A conversão para InnoDB falhou" >&2
     touch "$marcar"

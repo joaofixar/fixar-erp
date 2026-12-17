@@ -16086,6 +16086,97 @@ Criar_Campos('D006', array(
 Criar_Campo("T005A_Flag_Analise_Credito_Expedicao", "enum('','P','A','R') NOT NULL DEFAULT ''");
 Criar_Indice("T005A_Flag_Analise_Credito_Expedicao");
 
+/* [REFORMA TRIBUTÁRIA] - Felipe Carrano - NT 2026.005 - 02/12/2026
+   Configuração e snapshots do Simples Nacional na NF. */
+Criar_Campos('C004', array(
+    'C004_Regime_Apuracao_IBS_CBS' => "varchar(1) DEFAULT NULL COMMENT 'S=Simples; R=Regular IBS/CBS'"
+));
+Criar_Campos('D006', array(
+    'D006_Codigo_Atividade_SN' => "varchar(2) DEFAULT NULL COMMENT 'Código cAtivSN'",
+    'D006_Aliquota_IBS_SN' => "decimal(7,4) DEFAULT NULL COMMENT 'Override da alíquota efetiva IBS do Simples'",
+    'D006_Aliquota_CBS_SN' => "decimal(7,4) DEFAULT NULL COMMENT 'Override da alíquota efetiva CBS do Simples'",
+    'D006_Flag_Zerar_Aliquota_IBS' => "enum('S','N') NOT NULL DEFAULT 'N' COMMENT 'Zera alíquotas normais de IBS'",
+    'D006_Flag_Zerar_Aliquota_CBS' => "enum('S','N') NOT NULL DEFAULT 'N' COMMENT 'Zera alíquota normal de CBS'"
+));
+/* [REFORMA TRIBUTÁRIA] - Felipe Carrano - NT 2026.005 - 04/12/2026 */
+Criar_Campos('T134', array(
+    'T134_Aliquota_IBS_SN' => "decimal(7,4) DEFAULT 0.0000 COMMENT 'Alíquota padrão efetiva IBS do Simples'",
+    'T134_Aliquota_CBS_SN' => "decimal(7,4) DEFAULT 0.0000 COMMENT 'Alíquota padrão efetiva CBS do Simples'"
+));
+Criar_Campos('T007A', array(
+    'T007A_Regime_Apuracao_IBS_CBS' => "varchar(1) DEFAULT NULL COMMENT 'Snapshot do regime IBS/CBS'",
+    'T007A_Valor_Total_IBS_SN' => "decimal(15,2) NOT NULL DEFAULT 0.00 COMMENT 'Total IBS do Simples Nacional'",
+    'T007A_Valor_Total_CBS_SN' => "decimal(15,2) NOT NULL DEFAULT 0.00 COMMENT 'Total CBS do Simples Nacional'",
+    'T007A_Flag_Usar_Total_Reforma' => "enum('N','S') NOT NULL DEFAULT 'N'"
+));
+Criar_Campos('T008A', array(
+    'T008A_Codigo_Atividade_SN' => "varchar(2) DEFAULT NULL COMMENT 'Snapshot cAtivSN'",
+    'T008A_Aliquota_IBS_SN' => "decimal(7,4) DEFAULT NULL COMMENT 'Snapshot pIBSSN'",
+    'T008A_Valor_IBS_SN' => "decimal(15,2) DEFAULT NULL COMMENT 'Snapshot vIBSSN'",
+    'T008A_Aliquota_CBS_SN' => "decimal(7,4) DEFAULT NULL COMMENT 'Snapshot pCBSSN'",
+    'T008A_Valor_CBS_SN' => "decimal(15,2) DEFAULT NULL COMMENT 'Snapshot vCBSSN'"
+));
+
+// Dados do Simples Nacional utilizados pelo CT-e.
+Criar_Campos('T084A', array(
+    'T084A_T134_Id' => "int(10) unsigned DEFAULT NULL COMMENT 'Faixa do Simples Nacional selecionada no CT-e'",
+    'T084A_Regime_Apuracao_IBS_CBS' => "varchar(1) DEFAULT NULL COMMENT 'Regime IBS/CBS do CT-e: S=Simples; R=Regular'",
+    'T084A_Aliquota_IBS_SN' => "decimal(7,4) DEFAULT NULL COMMENT 'Alíquota IBS do Simples no CT-e'",
+    'T084A_Valor_IBS_SN' => "decimal(15,2) DEFAULT NULL COMMENT 'Valor IBS do Simples no CT-e'",
+    'T084A_Aliquota_CBS_SN' => "decimal(7,4) DEFAULT NULL COMMENT 'Alíquota CBS do Simples no CT-e'",
+    'T084A_Valor_CBS_SN' => "decimal(15,2) DEFAULT NULL COMMENT 'Valor CBS do Simples no CT-e'"
+));
+
+/* [REFORMA TRIBUTÁRIA] - Felipe Carrano - NT 2026.005 - 07/12/2026 */
+Criar_Campos('T003A', array(
+    'T003A_Valor_Total_IBS_SN' => "decimal(15,2) NOT NULL DEFAULT 0.00 COMMENT 'Total IBS do Simples Nacional'",
+    'T003A_Valor_Total_CBS_SN' => "decimal(15,2) NOT NULL DEFAULT 0.00 COMMENT 'Total CBS do Simples Nacional'",
+    'T003A_Flag_Usar_Total_Reforma' => "enum('N','S') NOT NULL DEFAULT 'N'"
+));
+Criar_Campos('T004A', array(
+    'T004A_Codigo_Atividade_SN' => "varchar(2) DEFAULT NULL COMMENT 'Snapshot cAtivSN'",
+    'T004A_Aliquota_IBS_SN' => "decimal(7,4) DEFAULT NULL COMMENT 'Snapshot pIBSSN'",
+    'T004A_Valor_IBS_SN' => "decimal(15,2) DEFAULT NULL COMMENT 'Snapshot vIBSSN'",
+    'T004A_Aliquota_CBS_SN' => "decimal(7,4) DEFAULT NULL COMMENT 'Snapshot pCBSSN'",
+    'T004A_Valor_CBS_SN' => "decimal(15,2) DEFAULT NULL COMMENT 'Snapshot vCBSSN'"
+));
+
+/* [REFORMA TRIBUTÁRIA] - Felipe Carrano - NT 2026.005 - 07/12/2026 */
+Criar_Campos('T005A', array(
+    'T005A_Valor_Total_IBS_SN' => "decimal(15,2) NOT NULL DEFAULT 0.00 COMMENT 'Total IBS do Simples Nacional'",
+    'T005A_Valor_Total_CBS_SN' => "decimal(15,2) NOT NULL DEFAULT 0.00 COMMENT 'Total CBS do Simples Nacional'",
+    'T005A_Flag_Usar_Total_Reforma' => "enum('N','S') NOT NULL DEFAULT 'N'"
+));
+Criar_Campos('T006A', array(
+    'T006A_Codigo_Atividade_SN' => "varchar(2) DEFAULT NULL COMMENT 'Snapshot cAtivSN'",
+    'T006A_Aliquota_IBS_SN' => "decimal(7,4) DEFAULT NULL COMMENT 'Snapshot pIBSSN'",
+    'T006A_Valor_IBS_SN' => "decimal(15,2) DEFAULT NULL COMMENT 'Snapshot vIBSSN'",
+    'T006A_Aliquota_CBS_SN' => "decimal(7,4) DEFAULT NULL COMMENT 'Snapshot pCBSSN'",
+    'T006A_Valor_CBS_SN' => "decimal(15,2) DEFAULT NULL COMMENT 'Snapshot vCBSSN'"
+));
+
+/* [REFORMA TRIBUTÁRIA] Destaque de PIS e COFINS no XML por CFOP. */
+Criar_Campos('D006', array(
+    'D006_Flag_Destacar_PIS_XML' => "enum('S','N') NOT NULL DEFAULT 'S'",
+    'D006_Flag_Destacar_COFINS_XML' => "enum('S','N') NOT NULL DEFAULT 'S'"
+));
+
+/* [REFORMA TRIBUTÁRIA] Compras governamentais. */
+Criar_Campos('D024A', array(
+    'D024A_Flag_Ente_Publico' => "enum('S','N') NOT NULL DEFAULT 'N' COMMENT 'Cliente identificado como ente publico'",
+    'D024A_Tipo_Ente_Governamental' => "varchar(1) DEFAULT NULL COMMENT 'Tipo de ente governamental para NF-e'",
+    'D024A_Tipo_Operacao_Governamental' => "varchar(1) DEFAULT NULL COMMENT 'Tipo padrao de operacao governamental para NF-e'"
+));
+Criar_Campos('D006', array(
+    'D006_Tratamento_Compra_Governamental' => "varchar(1) DEFAULT NULL COMMENT 'Tratamento sugerido: C com redutor, S sem redutor, N nao se aplica'"
+));
+Criar_Campos('T007A', array(
+    'T007A_Flag_Compra_Governamental' => "enum('S','N') NOT NULL DEFAULT 'N' COMMENT 'Operacao identificada como compra governamental'",
+    'T007A_Tipo_Ente_Governamental' => "varchar(1) DEFAULT NULL COMMENT 'Tipo de ente governamental da NF-e'",
+    'T007A_Tipo_Operacao_Governamental' => "varchar(1) DEFAULT NULL COMMENT 'Tipo de operacao governamental da NF-e'",
+    'T007A_Percentual_Redutor_Governamental' => "decimal(7,4) DEFAULT NULL COMMENT 'Redutor governamental utilizado na NF-e'"
+));
+
 //---- FIM FELIPE
 //-- Gabriel Ribeiro
 Criar_Campo("T013A_JSON", "JSON DEFAULT NULL");

@@ -32,7 +32,7 @@ final class ImpostosDosItens
     /**
      * @param 'orcamento'|'pedido' $tipo
      * @param array<string, string> $config chaves da C031: precopadraoVendaProduto, calcularVolumePedido,
-     *   atualizarAliquotaUnidadeProduto
+     *   atualizarAliquotaUnidadeProduto, ratearFreteVendaNoCusto
      * @return string|null null quando gravou; a mensagem quando não
      */
     public static function recalcular(Conexao $banco, string $tipo, string $documento, array $config = array()): ?string
@@ -53,6 +53,10 @@ final class ImpostosDosItens
             array('INSERT INTO ' . $t->extra . ' (' . $t->extra . '_' . $t->item . '_Id) SELECT ' . $t->item . '_Id FROM ' . $t->item
                 . ' LEFT JOIN ' . $t->extra . ' ON ' . $t->extra . '_' . $t->item . '_Id = ' . $t->item . '_Id'
                 . ' WHERE ' . $t->item . '_' . $t->doc . '_Id = ? AND ' . $t->extra . '_Id IS NULL', array($documento)),
+            // O cabeçalho estendido recebe os totais da reforma; o orçamento criado antes dele não tinha a linha.
+            array('INSERT INTO ' . $t->doc . 'A (' . $t->doc . 'A_' . $t->doc . '_Id, ' . $t->doc . 'A_Flag_Ratear_Frete_Custo) SELECT ' . $t->doc . '_Id, ? FROM ' . $t->doc
+                . ' LEFT JOIN ' . $t->doc . 'A ON ' . $t->doc . 'A_' . $t->doc . '_Id = ' . $t->doc . '_Id'
+                . ' WHERE ' . $t->doc . '_Id = ? AND ' . $t->doc . 'A_Id IS NULL', array(($config['ratearFreteVendaNoCusto'] ?? '') === 'S' ? 'S' : 'N', $documento)),
         );
         $itens = array();
         $ultimo = null;
@@ -156,6 +160,7 @@ final class ImpostosDosItens
             . ' D053.D053_Aliquota_ICMS_Importado_2, D053.D053_Flag_Ajusta_MVA,'
             . ' C004_D018_Id, C004_Flag_Isento_ICMS, C004_Percentual_PIS, C004_Percentual_COFINS, C004_Percentual_IRPJ,'
             . ' C004_Percentual_CSLL, C004_IPV_Padrao_Sem_Lucro, T134_ICMS,'
+            . ' ' . $d . '_T134_Id AS faixaSimples, T134_Aliquota_IBS_SN, T134_Aliquota_CBS_SN, C004_Regime_Apuracao_IBS_CBS,'
             . ' EntregaUF.D018_UF AS entrega_UF, EntregaICMS.D053_ST_ICMS_Interno AS entrega_ICMS_Interno'
             . ' FROM ' . $d
             . ' LEFT JOIN D024 ON D024_Id = ' . $d . '_D024_Id'
@@ -218,7 +223,8 @@ final class ImpostosDosItens
             . ' D006_Percentual_Reducao_Base_DIFAL, D006_Percentual_FCP, D006_Flag_Isento_ICMS_Credito, D006_Aliquota_PIS,'
             . ' D006_Aliquota_COFINS, D006_Flag_Endereco_Aliquota_Icms_Interno_Difal, D006_Aliquota_ICMS, D006_Percentual_Reducao_ICMS,'
             . ' D006_Percentual_Trib_Transparencia, D006_Situacao_Tributaria_CBS_IBS, D006_Classificacao_Tributaria_CBS_IBS,'
-            . ' D006_Situacao_Tributaria_CBS_IBS_Regular, D006_Classificacao_Tributaria_CBS_IBS_Regular'
+            . ' D006_Situacao_Tributaria_CBS_IBS_Regular, D006_Classificacao_Tributaria_CBS_IBS_Regular,'
+            . ' D006_Codigo_Atividade_SN, D006_Flag_Zerar_Aliquota_IBS, D006_Flag_Zerar_Aliquota_CBS'
             . ' FROM D006'
             . ' LEFT JOIN D059 ON D059_Id = D006_D059_Id'
             . ' LEFT JOIN D088 AS D088_Com_Aliquota ON D088_Com_Aliquota.D088_Id = D006_D088_Id'
@@ -404,6 +410,10 @@ final class ImpostosDosItens
             'Percentual_Reducao_CBS_Regular', 'Percentual_Reducao_IBS_UF_Regular', 'Percentual_Reducao_IBS_Municipal_Regular') as $coluna) {
             $extras[$coluna] = self::num($r[$coluna], 4);
         }
+        // Simples Nacional (VEN001.php:3896, VEN002.php:2229): NULL fica NULL, distinto de zero.
+        $extras['Codigo_Atividade_SN'] = $r['Codigo_Atividade_SN'] === null ? null : self::texto($r['Codigo_Atividade_SN'], 2);
+        $extras['Aliquota_IBS_SN'] = $r['Aliquota_IBS_SN'] === null ? null : self::num($r['Aliquota_IBS_SN'], 4);
+        $extras['Aliquota_CBS_SN'] = $r['Aliquota_CBS_SN'] === null ? null : self::num($r['Aliquota_CBS_SN'], 4);
         $sets = array();
         $valores = array();
         foreach ($extras as $coluna => $valor) {

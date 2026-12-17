@@ -56,10 +56,10 @@ BEGIN
     T006A_Valor_Base_CBS_IBS                = Calcular_T006A_Valor_Base_CBS_IBS(
         T006_Id,
         T006A_Id,
-        T006_Valor_Total_Preco_Sem_Desconto,
+        T006_Valor_Total_Preco,
         T006_Valor_Total_Frete,
         T006_Valor_Total_Despesas_Acessorias,
-        T006_Valor_Total_Desconto,
+        T006A_Valor_Total_Desconto_Manual, -- O preço total já desconta o item; só o desconto manual rateado sai à parte.
         IF(IFNULL(xD006_Flag_Deduz_PIS_Base_IBS_CBS, 'S') = 'N', 0, T006_Valor_PIS),
         IF(IFNULL(xD006_Flag_Deduz_COFINS_Base_IBS_CBS, 'S') = 'N', 0, T006_Valor_COFINS),
         IF(IFNULL(xD006_Flag_Deduz_ICMS_Base_IBS_CBS, 'S') = 'N', 0, T006_Valor_ICMS),
@@ -84,6 +84,23 @@ BEGIN
     T006A_Valor_IBS_Municipal_Regular       = Calcular_T006A_Valor_IBS_Municipal(T006_Id, T006A_Id, T006A_Valor_Base_CBS_IBS, T006A_Aliquota_IBS_Municipal_Efetiva_Regular, 0)
     WHERE T006A_T006_Id=xT006_Id;
 
+    /* NT 2026.005: IBS e CBS do Simples sobre a base já gravada. CRT 2 não tem IBS SN; CST 620 fica fora.
+       NULL distingue alíquota ausente de percentual zero.
+    ================================================== */
+    UPDATE T006A
+      JOIN T006 ON T006_Id = T006A_T006_Id
+      JOIN T005 ON T005_Id = T006_T005_Id
+      LEFT JOIN C004 ON C004_Id = T005_C004_Id
+       SET T006A_Valor_IBS_SN = CASE
+             WHEN C004_Regime_Apuracao_IBS_CBS = 'S' AND C004_Codigo_Regime_Tributario = '1'
+              AND IFNULL(T006A_Situacao_Tributaria_CBS_IBS, '') != '620' AND T006A_Aliquota_IBS_SN IS NOT NULL
+             THEN ROUND(T006A_Valor_Base_CBS_IBS * T006A_Aliquota_IBS_SN / 100, 2) ELSE NULL END,
+           T006A_Valor_CBS_SN = CASE
+             WHEN C004_Regime_Apuracao_IBS_CBS = 'S' AND C004_Codigo_Regime_Tributario IN ('1','2')
+              AND IFNULL(T006A_Situacao_Tributaria_CBS_IBS, '') != '620' AND T006A_Aliquota_CBS_SN IS NOT NULL
+             THEN ROUND(T006A_Valor_Base_CBS_IBS * T006A_Aliquota_CBS_SN / 100, 2) ELSE NULL END
+     WHERE T006_Id = xT006_Id;
+
     /* Totais da Reforma
     =================================================== */
     UPDATE T006A
@@ -93,8 +110,8 @@ BEGIN
     T006A_Valor_Total_Reforma               = Calcular_T006A_Valor_Total_Reforma(
         T006_Id,
         T006A_Id,
-        T006_Valor_Total_Preco_Sem_Desconto,
-        T006_Valor_Total_Desconto,
+        T006_Valor_Total_Preco,
+        T006A_Valor_Total_Desconto_Manual, -- O preço total já desconta o item; só o desconto manual rateado sai à parte.
         xD006_Deduz_ICMS_Desonerado_Valor_Total,
         T006_Valor_ICMS_Desonerado,
         T006_Valor_ICMS_Substituicao_Retencao,

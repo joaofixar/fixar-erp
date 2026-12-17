@@ -126,6 +126,27 @@ BEGIN
         WHERE T008_Id=xT008_Id and T007_Flag_Calcular='S' and (T007_Flag_Finalidade_NFe IN ('5','6') or xD006_Flag_Devolucao = 'N' or xC031_Atualizar_Aliquotas_Devolucao = 'S' or xT007A_Flag_Calcular_Reforma_Tributaria_Nota_Devolucao = 'S') AND ifnull(T007_Numero_Protocolo_Nfe,'')='';
     END IF;
 
+    /* NT 2026.005: IBS e CBS do Simples sobre a base do item já gravada, inclusive no cálculo manual.
+       Regime e CRT vêm do snapshot da nota. CRT 2 não tem IBS SN; CST 620 fica fora.
+    ================================================== */
+    UPDATE T008A
+      INNER JOIN T008 ON T008A_T008_Id = T008_Id
+      INNER JOIN T007 ON T008_T007_Id = T007_Id
+      INNER JOIN T007A ON T007A_T007_Id = T007_Id
+       SET T008A_Valor_IBS_SN = CASE
+             WHEN T007A_Regime_Apuracao_IBS_CBS = 'S' AND T007_Empresa_Usuaria_CRT = '1'
+              AND IFNULL(T008A_Situacao_Tributaria_CBS_IBS, '') != '620' AND T008A_Aliquota_IBS_SN IS NOT NULL
+             THEN ROUND(T008A_Valor_Base_CBS_IBS * T008A_Aliquota_IBS_SN / 100, 2) ELSE NULL END,
+           T008A_Valor_CBS_SN = CASE
+             WHEN T007A_Regime_Apuracao_IBS_CBS = 'S' AND T007_Empresa_Usuaria_CRT IN ('1','2')
+              AND IFNULL(T008A_Situacao_Tributaria_CBS_IBS, '') != '620' AND T008A_Aliquota_CBS_SN IS NOT NULL
+             THEN ROUND(T008A_Valor_Base_CBS_IBS * T008A_Aliquota_CBS_SN / 100, 2) ELSE NULL END
+     WHERE T008_Id = xT008_Id
+       AND T007_Flag_Calcular = 'S'
+       AND IFNULL(T007_Flag_Cancelada, 'N') != 'S'
+       AND IFNULL(T007_Flag_Inutilizado, 'N') != 'S'
+       AND IFNULL(T007_Numero_Protocolo_Nfe, '') = '';
+
     /* NT 2025.002 v1.51, UB13: CST 800/811 usam gTransfCred/gAjusteCompet,
        não gIBSCBS. Limpar resíduos de tributação comum em todo recálculo,
        inclusive manual, sem alterar os valores especiais informados.

@@ -250,7 +250,7 @@ final class Aliquotas
             'Percentual_Trib_Municipal' => $municipal,
             'Modalidade_ICMS_Substituicao' => (string) ($cfop['D006_Modalidade_ICMS_Substituicao'] ?? ''),
             'Modalidade_ICMS' => (string) ($cfop['D006_Modalidade_ICMS'] ?? ''),
-        ) + self::reforma($cfop, $produto);
+        ) + self::reforma($cab, $cfop, $produto);
 
         // ACP 3 (documento sem nota) zera os tributos e mantém a origem na CST (VEN001.php:11428).
         if ($acp === '3') {
@@ -271,27 +271,37 @@ final class Aliquotas
     }
 
     /**
-     * CBS/IBS: a classificação da CFOP tem preferência sobre a da NCM (VEN001.php:11378).
+     * CBS/IBS: a classificação da CFOP tem preferência sobre a da NCM (VEN001.php:11378). As alíquotas
+     * cheias são as do ano da conta ($cab['data'], senão hoje). A CFOP pode zerar a CBS ou o IBS
+     * normais, sem mexer na tributação regular nem no Simples (D006_Flag_Zerar_Aliquota_*).
+     *
+     * Simples Nacional (NT 2026.005): a atividade (cAtivSN) vem da CFOP e as alíquotas SN da faixa do
+     * Simples escolhida no documento (T134). Empresa no regime S sem faixa escolhida usa zero; NULL
+     * numa faixa escolhida continua ausente. As rotinas do banco só calculam o valor SN no regime S.
      *
      * @return array<string, mixed>
      */
-    private static function reforma(array $cfop, array $produto): array
+    private static function reforma(array $cab, array $cfop, array $produto): array
     {
         $daCfop = trim((string) ($cfop['D006_Situacao_Tributaria_CBS_IBS'] ?? '')) !== ''
             && trim((string) ($cfop['D006_Classificacao_Tributaria_CBS_IBS'] ?? '')) !== '';
         $fonte = $daCfop ? $cfop : $produto;
         $prefixo = $daCfop ? 'D006_' : 'D005_';
-        $reforma = new ReformaTributaria();
+        $data = isset($cab['data']) ? substr((string) $cab['data'], 0, 10) : null;
+        $reforma = new ReformaTributaria($data);
         $normal = $reforma->aliquotas((string) ($fonte[$prefixo . 'Classificacao_Tributaria_CBS_IBS'] ?? ''));
         $regular = $reforma->aliquotas((string) ($fonte[$prefixo . 'Classificacao_Tributaria_CBS_IBS_Regular'] ?? ''));
+        $zerarIbs = (string) ($cfop['D006_Flag_Zerar_Aliquota_IBS'] ?? '') === 'S';
+        $simplesSemFaixa = (string) ($cab['C004_Regime_Apuracao_IBS_CBS'] ?? '') === 'S' && (int) ($cab['faixaSimples'] ?? 0) <= 0;
+        $atividade = trim((string) ($cfop['D006_Codigo_Atividade_SN'] ?? ''));
         return array(
             'Situacao_Tributaria_CBS_IBS' => (string) ($fonte[$prefixo . 'Situacao_Tributaria_CBS_IBS'] ?? ''),
             'Classificacao_Tributaria_CBS_IBS' => (string) ($fonte[$prefixo . 'Classificacao_Tributaria_CBS_IBS'] ?? ''),
             'Situacao_Tributaria_CBS_IBS_Regular' => (string) ($fonte[$prefixo . 'Situacao_Tributaria_CBS_IBS_Regular'] ?? ''),
             'Classificacao_Tributaria_CBS_IBS_Regular' => (string) ($fonte[$prefixo . 'Classificacao_Tributaria_CBS_IBS_Regular'] ?? ''),
-            'Aliquota_CBS' => $normal['aliquotaCbs'],
-            'Aliquota_IBS_UF' => $normal['aliquotaIbsUf'],
-            'Aliquota_IBS_Municipal' => $normal['aliquotaIbsMunicipal'],
+            'Aliquota_CBS' => (string) ($cfop['D006_Flag_Zerar_Aliquota_CBS'] ?? '') === 'S' ? 0.0 : $normal['aliquotaCbs'],
+            'Aliquota_IBS_UF' => $zerarIbs ? 0.0 : $normal['aliquotaIbsUf'],
+            'Aliquota_IBS_Municipal' => $zerarIbs ? 0.0 : $normal['aliquotaIbsMunicipal'],
             'Percentual_Reducao_CBS' => $normal['percentualReducaoCbs'],
             'Percentual_Reducao_IBS_UF' => $normal['percentualReducaoIbsUf'],
             'Percentual_Reducao_IBS_Municipal' => $normal['percentualReducaoIbsMunicipal'],
@@ -304,7 +314,16 @@ final class Aliquotas
             'Percentual_Reducao_CBS_Regular' => $regular['percentualReducaoCbs'],
             'Percentual_Reducao_IBS_UF_Regular' => $regular['percentualReducaoIbsUf'],
             'Percentual_Reducao_IBS_Municipal_Regular' => $regular['percentualReducaoIbsMunicipal'],
+            'Codigo_Atividade_SN' => $atividade === '' ? null : $atividade,
+            'Aliquota_IBS_SN' => $simplesSemFaixa ? 0.0 : self::opcional($cab['T134_Aliquota_IBS_SN'] ?? null),
+            'Aliquota_CBS_SN' => $simplesSemFaixa ? 0.0 : self::opcional($cab['T134_Aliquota_CBS_SN'] ?? null),
+            'Regime_Apuracao_IBS_CBS' => trim((string) ($cab['C004_Regime_Apuracao_IBS_CBS'] ?? '')),
         );
+    }
+
+    private static function opcional(mixed $valor): ?float
+    {
+        return $valor === null || trim((string) $valor) === '' ? null : (float) $valor;
     }
 
     private static function primeiroPositivo(mixed ...$valores): float

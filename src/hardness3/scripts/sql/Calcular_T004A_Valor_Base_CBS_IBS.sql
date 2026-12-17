@@ -25,6 +25,20 @@ CREATE FUNCTION `Calcular_T004A_Valor_Base_CBS_IBS`(
 
 ) RETURNS decimal(15, 2)
 BEGIN
+    DECLARE xT004A_Tem_Aliquota_SN varchar(1) DEFAULT 'N';
+    -- NT 2026.005: no Simples (regime S, CRT 1/2) a alíquota SN também pede a base.
+    SELECT IF(C004_Regime_Apuracao_IBS_CBS = 'S'
+        AND C004_Codigo_Regime_Tributario IN ('1','2')
+        AND IFNULL(T004A_Situacao_Tributaria_CBS_IBS, '') != '620'
+        AND ((C004_Codigo_Regime_Tributario = '1' AND (T004A_Aliquota_IBS_SN IS NOT NULL OR T004A_Aliquota_CBS_SN IS NOT NULL))
+          OR (C004_Codigo_Regime_Tributario = '2' AND T004A_Aliquota_CBS_SN IS NOT NULL)), 'S', 'N')
+      INTO xT004A_Tem_Aliquota_SN
+      FROM T004A
+      LEFT JOIN T004 ON T004_Id = T004A_T004_Id
+      LEFT JOIN T003 ON T003_Id = T004_T003_Id
+      LEFT JOIN C004 ON C004_Id = T003_C004_Id
+     WHERE T004A_Id = xT004A_Id AND T004_Id = xT004_Id;
+
     -- Caso nenhuma alíquota foi setada, retornamos a base como zero para não influenciar em alguns valores
     IF (
         IFNULL(xT004A_Aliquota_CBS, 0) <= 0
@@ -33,6 +47,7 @@ BEGIN
         AND IFNULL(xT004A_Aliquota_CBS_Regular, 0) <= 0
         AND IFNULL(xT004A_Aliquota_IBS_Municipal_Regular, 0) <= 0
         AND IFNULL(xT004A_Aliquota_IBS_UF_Regular, 0) <= 0
+        AND IFNULL(xT004A_Tem_Aliquota_SN, 'N') != 'S'
     ) THEN
         RETURN 0;
     END IF;
