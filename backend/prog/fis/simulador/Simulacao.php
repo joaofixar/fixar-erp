@@ -7,6 +7,7 @@ use Fx\Framework\Banco\Conexao;
 use Fx\Framework\Contexto;
 use Fx\Framework\Formulario\Validacao;
 use Fx\Framework\Literal;
+use Fx\Prog\Ven\Crm\Cabecalho;
 use Fx\Prog\Ven\Crm\Cfop;
 
 /**
@@ -91,7 +92,19 @@ final class Simulacao
         if (ctype_digit($cfop) && (int) $cfop > 0) {
             $passosCfop[] = 'escolhido na simulação (D006 #' . $cfop . ')';
         } else {
-            $achado = Cfop::doItem($contexto, $cliente, $produto);
+            // O destino entra nas regras como no orçamento: o escolhido ou o padrão do cliente
+            // (Cabecalho::destinoDoCliente). Sem ele, regra que pede destino não casa.
+            $destino = trim((string) ($dados['destino'] ?? ''));
+            if (!isset(Cabecalho::DESTINOS[$destino])) {
+                $linhas = $banco->consultar('SELECT D024_Flag_Destino_Produto, D024_Flag_Contribuinte FROM D024 WHERE D024_Id = ' . (int) $cliente);
+                $destino = is_array($linhas) && isset($linhas[0]) ? Cabecalho::destinoDoCliente($contexto, $linhas[0]) : '';
+                if ($destino !== '') {
+                    $passosCfop[] = 'destino ' . Cabecalho::DESTINOS[$destino] . ' (padrão do cliente)';
+                }
+            } else {
+                $passosCfop[] = 'destino ' . Cabecalho::DESTINOS[$destino] . ' (escolhido na simulação)';
+            }
+            $achado = Cfop::doItem($contexto, $cliente, $produto, $destino);
             if ($achado === false || (string) $achado === '0') {
                 return array('erro' => 'Nenhuma regra de CFOP (D137) vale para este cliente e produto. Escolha o CFOP para simular.');
             }
