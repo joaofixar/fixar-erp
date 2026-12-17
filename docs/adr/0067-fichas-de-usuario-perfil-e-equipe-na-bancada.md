@@ -1,4 +1,4 @@
-# 0066 — Fichas de usuário, perfil e equipe na bancada
+# 0067 — Fichas de usuário, perfil e equipe na bancada
 
 Data: 16/12/2026
 
