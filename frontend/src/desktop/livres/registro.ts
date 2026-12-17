@@ -21,6 +21,7 @@ export type CargaDaTelaLivre = () => Promise<{
 export const TELAS_LIVRES: Record<string, CargaDaTelaLivre> = {
   "/fx/etc/auditoria/": () => import("./etc/auditoria"),
   "/fx/cad/usuario/": () => import("./cad/usuario"),
+  "/fx/fis/simulador/": () => import("./fis/simulador"),
 };
 
 // A janela livre: a tela é a lista padrão (edicao 'livre' no contrato), e só o corpo da

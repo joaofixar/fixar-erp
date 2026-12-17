@@ -145,6 +145,65 @@ final class ImpostosDosItens
         return $saida;
     }
 
+    /** O que a conta lê do cliente (D024, D020, D018), da tabela de ICMS da UF dele (D053), da empresa e da faixa do Simples. */
+    private const COLUNAS_CABECALHO = ' D024_D018_Id, D024_Flag_Revenda_Consumidor, D024_Codigo_Regime_Tributario, D024_Flag_Contribuinte,'
+        . ' D024_Inscricao_Estadual, D024_Flag_Pessoa_Fisica_Juridica, D024_Flag_Isento_ICMS, D024_Flag_Isento_ICMS_Venda,'
+        . ' D024_Percentual_Reducao_ICMS, D024_Aliquota_ICMS, D020_Flag_ICMS, D018.D018_UF,'
+        . ' D053.D053_ST_ICMS_Inter_Estadual, D053.D053_ST_ICMS_Interno, D053.D053_Percentual_FCP, D053.D053_Aliquota_ICMS_1, D053.D053_Aliquota_ICMS_2,'
+        . ' D053.D053_Percentual_Reducao_ICMS_1, D053.D053_Percentual_Reducao_ICMS_2, D053.D053_Aliquota_ICMS_Importado,'
+        . ' D053.D053_Aliquota_ICMS_Importado_2, D053.D053_Flag_Ajusta_MVA,'
+        . ' C004_D018_Id, C004_Flag_Isento_ICMS, C004_Percentual_PIS, C004_Percentual_COFINS, C004_Percentual_IRPJ,'
+        . ' C004_Percentual_CSLL, C004_IPV_Padrao_Sem_Lucro, T134_ICMS,'
+        . ' T134_Aliquota_IBS_SN, T134_Aliquota_CBS_SN, C004_Regime_Apuracao_IBS_CBS';
+
+    /**
+     * Um item fora de documento, para o simulador fiscal: a mesma conta do recalcular, com a trilha
+     * de cada imposto. O CFOP já vem escolhido (a regra de CFOP mora na tela de vendas).
+     *
+     * @param array{empresa: int, cliente: string, produto: string, cfop: string, acp: string, data: string, faixa?: string, origem?: string} $cenario
+     * @return array{cabecalho: array<string, mixed>, cfop: array<string, mixed>, produto: array<string, mixed>, origem: string, impostos: array<string, mixed>, trilha: array<string, list<string>>}|string
+     */
+    public static function simular(Conexao $banco, array $cenario): array|string
+    {
+        foreach (array('cliente', 'produto', 'cfop') as $chave) {
+            if (!ctype_digit((string) ($cenario[$chave] ?? ''))) {
+                return 'Escolha ' . match ($chave) { 'cliente' => 'o cliente', 'produto' => 'o produto', default => 'o CFOP' } . '.';
+            }
+        }
+        $faixa = ctype_digit((string) ($cenario['faixa'] ?? '')) ? (string) $cenario['faixa'] : '0';
+        $linhas = $banco->consultar(
+            'SELECT C004_Id AS empresa, D024_Id AS cliente, ? AS acp, ? AS data,' . self::COLUNAS_CABECALHO . ', ? AS faixaSimples'
+            . ' FROM C004'
+            . ' INNER JOIN D024 ON D024_Id = ?'
+            . ' LEFT JOIN D020 ON D020_Id = D024_D020_Id'
+            . ' LEFT JOIN D018 ON D018_Id = D024_D018_Id'
+            . ' LEFT JOIN D053 ON D053_D018_Id = D024_D018_Id AND D053_C004_Id = C004_Id'
+            . ' LEFT JOIN T134 ON T134_Id = ?'
+            . ' WHERE C004_Id = ?',
+            array((string) $cenario['acp'], (string) $cenario['data'], $faixa, (string) $cenario['cliente'], $faixa, (string) $cenario['empresa'])
+        );
+        if ($linhas === false) {
+            return self::FALHA;
+        }
+        if (!isset($linhas[0])) {
+            return 'Cliente ou empresa não encontrados.';
+        }
+        $cab = $linhas[0];
+        $cfop = self::cfop($banco, (string) $cenario['cfop']);
+        $produto = self::produto($banco, $cab, (string) $cenario['produto'], (string) $cenario['cfop']);
+        if ($cfop === null || $produto === null) {
+            return self::FALHA;
+        }
+        if ($produto === array()) {
+            return 'Produto não encontrado.';
+        }
+        $origem = preg_match('/^[0-8]$/', (string) ($cenario['origem'] ?? '')) === 1 ? (string) $cenario['origem'] : self::origem(array(), $produto);
+        $ibpt = self::ibpt($banco, (string) ($cab['D018_UF'] ?? ''), (string) ($produto['D005_Classificacao_Fiscal'] ?? ''));
+        $trilha = new Trilha();
+        $impostos = Aliquotas::calcular($cab, $cfop, $produto, $origem, $ibpt, $trilha);
+        return array('cabecalho' => $cab, 'cfop' => $cfop, 'produto' => $produto, 'origem' => $origem, 'impostos' => $impostos, 'trilha' => $trilha->passos());
+    }
+
     /** @return array<string, mixed>|string */
     private static function cabecalho(Conexao $banco, Tabelas $t, string $id): array|string
     {
@@ -152,15 +211,7 @@ final class ImpostosDosItens
         $linhas = $banco->consultar(
             'SELECT ' . $d . '_Id, ' . $d . '_C004_Id AS empresa, ' . $d . '_D024_Id AS cliente, ' . ($t->pedido ? 'T005_Flag_ACP' : 'T003_Flag_Acp') . ' AS acp,'
             . ($t->pedido ? ' T005_Flag_Devolucao,' : '')
-            . ' D024_D018_Id, D024_Flag_Revenda_Consumidor, D024_Codigo_Regime_Tributario, D024_Flag_Contribuinte,'
-            . ' D024_Inscricao_Estadual, D024_Flag_Pessoa_Fisica_Juridica, D024_Flag_Isento_ICMS, D024_Flag_Isento_ICMS_Venda,'
-            . ' D024_Percentual_Reducao_ICMS, D024_Aliquota_ICMS, D020_Flag_ICMS, D018.D018_UF,'
-            . ' D053.D053_ST_ICMS_Inter_Estadual, D053.D053_ST_ICMS_Interno, D053.D053_Percentual_FCP, D053.D053_Aliquota_ICMS_1, D053.D053_Aliquota_ICMS_2,'
-            . ' D053.D053_Percentual_Reducao_ICMS_1, D053.D053_Percentual_Reducao_ICMS_2, D053.D053_Aliquota_ICMS_Importado,'
-            . ' D053.D053_Aliquota_ICMS_Importado_2, D053.D053_Flag_Ajusta_MVA,'
-            . ' C004_D018_Id, C004_Flag_Isento_ICMS, C004_Percentual_PIS, C004_Percentual_COFINS, C004_Percentual_IRPJ,'
-            . ' C004_Percentual_CSLL, C004_IPV_Padrao_Sem_Lucro, T134_ICMS,'
-            . ' ' . $d . '_T134_Id AS faixaSimples, T134_Aliquota_IBS_SN, T134_Aliquota_CBS_SN, C004_Regime_Apuracao_IBS_CBS,'
+            . self::COLUNAS_CABECALHO . ', ' . $d . '_T134_Id AS faixaSimples,'
             . ' EntregaUF.D018_UF AS entrega_UF, EntregaICMS.D053_ST_ICMS_Interno AS entrega_ICMS_Interno'
             . ' FROM ' . $d
             . ' LEFT JOIN D024 ON D024_Id = ' . $d . '_D024_Id'
@@ -210,7 +261,7 @@ final class ImpostosDosItens
     private static function cfop(Conexao $banco, string $id): ?array
     {
         $linhas = $banco->consultar(
-            'SELECT D006_Id, D006_D088_Id, D006_Codigo_Enq_Legal_IPI, D006_D059_Id, D006_D088_Id_Sem_Aliquota, D006_Flag_Ajustar_MVA,'
+            'SELECT D006_Id, D006_Codigo_CFOP, D006_Descricao, D006_D088_Id, D006_Codigo_Enq_Legal_IPI, D006_D059_Id, D006_D088_Id_Sem_Aliquota, D006_Flag_Ajustar_MVA,'
             . ' D006_Flag_Isento_COFINS, D006_Flag_Isento_CSLL, D006_Flag_Isento_ICMS, D006_Flag_Isento_IRPJ, D006_Flag_Isento_PIS,'
             . ' D006_Flag_ST_VA, D006_Flag_Substituicao_Tributaria, D006_Flag_Venda_Compra_Outros, D006_Motivo_Desoneracao_ICMS,'
             . ' D006_Percentual_Base_Operacao_Propria, D006_Percentual_Partilha_ICMS_Destino, D006_Percentual_Partilha_ICMS_Origem,'

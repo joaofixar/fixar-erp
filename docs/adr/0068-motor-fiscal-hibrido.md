@@ -1,0 +1,50 @@
+# 0068 — Motor fiscal híbrido e simulador "por que esse imposto?"
+
+Data: 17/12/2026
+
+## Contexto
+
+Parametrizar ICMS, NCM, CFOP e regras de CFOP no Hardness é difícil para o técnico contábil. As
+tabelas herdadas misturam assuntos: a D006 (CFOP, 153 colunas) carrega um cenário fiscal inteiro, a
+D137 (regras de CFOP) tem cerca de 30 critérios, a D053 (ICMS por UF) guarda "não contribuinte" e
+"contribuinte" em Aliquota_ICMS_1 e _2 com reduções cruzadas, o MVA mora em texto
+(D149_Regras_MVA), e a precedência produto → cliente → CFOP → UF só existe no código
+(`Fx\Dominio\Fiscal\Icms`). Nada tem vigência. As telas fis/* novas são portes 1:1 dessas tabelas.
+
+O Jhon pediu (17/12) telas próprias (matriz de UF para o ICMS, NCM, operações e regras) e comparou
+reaproveitar as tabelas contra um motor do zero. O plano está no canvas "Motor fiscal e telas
+fiscais" (https://claude.ai/artifact/55gBiuQinUQyRPC2BPQoza). Ele escolheu o caminho híbrido.
+
+## Decisão
+
+- **Modelo novo com vigência, cópia nas tabelas antigas.** As telas novas gravam num modelo próprio
+  (operação, regra, alíquota por UF, perfil da NCM, protocolo de ST, tabelas oficiais), cada linha
+  com início e fim de vigência. Enquanto houver tela legada que lê D006/D053/D137/D149 (NF manual,
+  compras, CT-e, SPED), o modelo novo escreve uma cópia nelas. A cópia sai na fase 2 do projeto.
+- **Motor na sombra até zero divergência.** O motor novo calcula ao lado do atual e compara; só
+  troca quando os cenários de ouro e a conferência das notas recentes batem.
+- **Fases.** 0: simulador e cenários de ouro sobre o cálculo atual (este ADR). 1: modelo novo e
+  importadores oficiais (NCM Siscomex, TIPI, CEST, cClassTrib, IBPT, interestaduais). 2: telas
+  Matriz ICMS, NCM, Operações e regras. 3: motor na sombra e troca. 4: desligar a cópia.
+
+### Fase 0
+
+- `Fx\Dominio\Fiscal\Trilha` anota, imposto por imposto, de onde veio cada número (tabela, coluna,
+  regra que mandou). `Aliquotas::calcular` recebe a trilha opcional; `Icms::calcular` devolve
+  também a `fonte`. Sem trilha, o cálculo é o mesmo de antes.
+- `ImpostosDosItens::simular` monta o cabeçalho de um cenário (empresa, cliente, produto, CFOP,
+  documento, data, faixa do Simples, origem) sem documento gravado e roda o mesmo cálculo.
+- Tela **Simulador fiscal** (Fiscal, código SIF, permissão 41 da CFOP): `prog/fis/simulador` e
+  `livres/fis/simulador.tsx`. CFOP vazio sai das regras (D137), como no orçamento. Não grava nada.
+- **Cenários de ouro**: um JSON por nota real conferida pelo contador em
+  `backend/testes/cenarios-fiscais/` (formato em `modelo.json`: entrada do item e o que a nota diz
+  por imposto). `backend/ferramentas/cenarios-fiscais.php` confere todos (só leitura) e lista as
+  diferenças com a trilha. O mesmo conjunto confere o motor novo na fase 3.
+
+## Consequências
+
+- Quem parametriza vê por que um imposto saiu como saiu, sem abrir as tabelas.
+- Divergência entre nota real e cálculo vira uma linha legível, antes de qualquer tela nova.
+- A trilha é texto para pessoas: não é contrato. Teste olha a alíquota e o valor, e só procura
+  palavras-chave na trilha.
+- Os valores do simulador são de conferência (item cheio, sem frete, seguro nem desconto).

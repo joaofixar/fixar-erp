@@ -1,0 +1,25 @@
+{
+  "nome": "Venda dentro do estado para contribuinte, produto nacional",
+  "nota": "101234 (número da NF-e real de onde o contador tirou os valores)",
+  "conferido_por": "nome do contador e data",
+  "entrada": {
+    "empresa": "1",
+    "cliente": "D024_Id do cliente",
+    "produto": "D009_Id do produto (o mesmo da procura do orçamento)",
+    "cfop": "D006_Id; vazio para sair das regras de CFOP",
+    "documento": "6",
+    "data": "2027-01-15",
+    "valor": "1000,00",
+    "origem": "",
+    "faixa": ""
+  },
+  "esperado": {
+    "CFOP": { "cst": "5.102" },
+    "ICMS": { "cst": "000", "aliquota": "18,00%", "valor": "180,00" },
+    "IPI": { "cst": "50", "aliquota": "5,00%" },
+    "PIS": { "cst": "01", "aliquota": "1,65%" },
+    "COFINS": { "cst": "01", "aliquota": "7,60%" },
+    "CBS": { "aliquota": "10,40%" },
+    "IBS": { "aliquota": "0,10%" }
+  }
+}
