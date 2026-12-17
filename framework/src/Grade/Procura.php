@@ -35,6 +35,26 @@ final class Procura
         return $chave === null || (string) $chave === '' ? null : (string) $chave;
     }
 
+    /**
+     * A linha inteira da grade cuja chave é $chave, com o recorte dela. O inspetor da tela sem
+     * formulário (só lista) mostra o que a linha já traz. null: nenhuma linha ou a base falhou.
+     *
+     * @return array<string, mixed>|null
+     */
+    public static function linha(Contexto $contexto, Definicao $grade, string $chave): ?array
+    {
+        $coluna = self::colunaDaChave($grade);
+        if ($coluna === null || $contexto->banco === null || trim($chave) === '') {
+            return null;
+        }
+        $where = implode(' AND ', array_filter(
+            array($grade->vinculo, Sql::expressao($coluna) . ' = ' . Literal::texto(trim($chave))),
+            static fn (string $parte): bool => $parte !== ''
+        ));
+        $linhas = $contexto->banco->consultar(Sql::limite(Sql::montar($grade, $where), 1, 1));
+        return is_array($linhas) && isset($linhas[0]) && is_array($linhas[0]) ? $linhas[0] : null;
+    }
+
     /** @return array<string, mixed>|null */
     private static function colunaDaChave(Definicao $grade): ?array
     {

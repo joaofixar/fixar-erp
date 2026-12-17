@@ -107,4 +107,19 @@ exigir(in_array('Cotar', array_column($lista['colunas'], 'rotulo'), true) && $li
 [$status] = pedirJson('est', 'emergencia', '', 'pagina=1', permissoes: array(94), banco: new BancoFalso(), hardness: $ambas);
 exigir($status === 403, 'sem a 95: ' . $status);
 
+// Só lista: sem formulário a linha não abre janela ("Não encontrado") e a busca da barra
+// procura no código, na referência e na descrição.
+$banco = new BancoFalso();
+[, $lista] = pedirJson('est', 'comprasestoque', '', 'pagina=1&fx_busca=abroc', permissoes: array(94), banco: $banco);
+exigir(($lista['edicao'] ?? '') === 'nenhuma', 'a tela so de lista nao abre a linha: ' . json_encode($lista['edicao'] ?? null));
+$sql = $banco->ultima('LIMIT');
+exigir(str_contains($sql, "D001_Descricao_Produto LIKE '%abroc%'") && str_contains($sql, "D001_Codigo_Produto LIKE '%abroc%'"), 'a busca procura na descricao e no codigo: ' . $sql);
+
+// O inspetor da linha mostra o que a própria grade traz.
+$banco = (new BancoFalso())
+    ->quando('FROM D009', array(array('D009_Id' => '70', 'D001_Codigo_Produto' => 'P1', 'D001_Descricao_Produto' => 'PARAFUSO', 'Cotar' => 'Sim')));
+[$status, $inspetor] = pedirJson('est', 'comprasestoque', 'inspetor/70', 'aba=', permissoes: array(94), banco: $banco);
+$resumo = array_column($inspetor['cabecalho']['resumo'] ?? array(), 'valor', 'rotulo');
+exigir($status === 200 && ($inspetor['cabecalho']['titulo'] ?? '') !== '' && ($resumo['Código'] ?? '') === 'P1', 'o inspetor da linha: ' . json_encode($inspetor));
+
 echo "ok\n";

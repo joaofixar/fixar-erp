@@ -226,6 +226,8 @@ type Props = {
   outraTela?: (rota: string) => { fonte: Fonte; hospede?: Hospede };
   // Já está no miolo de uma faixa. A folga da página inteira não entra de novo.
   naFaixa?: boolean;
+  // A tela da faixa que está à vista (o padrão). Só ela alimenta o inspetor e o painel.
+  aVista?: boolean;
 };
 
 // A principal diz quais abas a tela tem. Cada aba carrega quando é aberta pela primeira vez e
@@ -272,7 +274,14 @@ function FaixaDaLista(props: Props) {
           id: "aba:" + aba.id,
           rotulo: aba.rotulo,
           conteudo: !abertas.includes(aba.id) ? null : aba.rota && props.outraTela ? (
-            <TelaMontadaDaFaixa rota={aba.rota} tela={daRota(aba.rota)} janelas={props.janelas} outraTela={props.outraTela} tomarFoco={aba.id === atual} />
+            <TelaMontadaDaFaixa
+              rota={aba.rota}
+              tela={daRota(aba.rota)}
+              janelas={props.janelas}
+              outraTela={props.outraTela}
+              tomarFoco={aba.id === atual}
+              aVista={aba.id === atual && props.aVista !== false}
+            />
           ) : (
             <ListaDaAba {...props} aba={aba.id} naAba ativa={aba.id === atual} aoEscolherAba={escolher} tomarFoco={aba.id !== "" || props.tomarFoco} />
           ),
@@ -289,16 +298,18 @@ function TelaMontadaDaFaixa({
   janelas,
   outraTela,
   tomarFoco,
+  aVista,
 }: {
   rota: string;
   tela: { fonte: Fonte; hospede?: Hospede };
   janelas?: Record<string, CargaDaJanelaLivre>;
   outraTela?: (rota: string) => { fonte: Fonte; hospede?: Hospede };
   tomarFoco?: boolean;
+  aVista?: boolean;
 }) {
   if (TELAS_LIVRES[rota]) return <TelaLivre rota={rota} fonte={tela.fonte} hospede={tela.hospede} />;
   return (
-    <TelaDeLista fonte={tela.fonte} hospede={tela.hospede} janelas={janelas} outraTela={outraTela} tomarFoco={tomarFoco} naFaixa />
+    <TelaDeLista fonte={tela.fonte} hospede={tela.hospede} janelas={janelas} outraTela={outraTela} tomarFoco={tomarFoco} naFaixa aVista={aVista} />
   );
 }
 
@@ -389,7 +400,7 @@ function mesmoArranjo(um: ArranjoLocal | null, outro: ArranjoLocal): boolean {
   );
 }
 
-function ListaDaAba({ fonte, aba = "", naFaixa = false, faixaDecidida = true, ativa = true, selo, tomarFoco = true, hospede, janelas, aoAbrir, aoEscolher, aoEscolherAba }: Props & { naAba?: boolean; faixaDecidida?: boolean; ativa?: boolean; aoEscolherAba?: (id: string) => void }) {
+function ListaDaAba({ fonte, aba = "", naFaixa = false, faixaDecidida = true, ativa = true, aVista = true, selo, tomarFoco = true, hospede, janelas, aoAbrir, aoEscolher, aoEscolherAba }: Props & { naAba?: boolean; faixaDecidida?: boolean; ativa?: boolean; aoEscolherAba?: (id: string) => void }) {
   const raiz = React.useRef<HTMLDivElement>(null);
   const { lugar, aoFocar, aoDesfocar } = useEscopoDaTela(raiz, !!hospede?.regiao && !aoEscolher && tomarFoco);
   const buscaRapida = React.useRef<HTMLInputElement>(null);
@@ -559,6 +570,8 @@ function ListaDaAba({ fonte, aba = "", naFaixa = false, faixaDecidida = true, at
       aoAbrir(chave);
       return;
     }
+    // A tela só de lista: a linha mostra o que traz no inspetor, e não abre "Não encontrado".
+    if (lista.edicao === "nenhuma" && chave) return;
     const titulo = chave ? lista.janela.editar + " " + chave : lista.janela.incluir;
     if (lista.edicao === "ficha" && hospede) {
       const nome = lista.linhas.find((linha) => (linha.abre ?? linha.chave) === chave)?.titulo;
@@ -607,8 +620,10 @@ function ListaDaAba({ fonte, aba = "", naFaixa = false, faixaDecidida = true, at
   }, [registrosPedidos, lista, principal, faixaDecidida]);
 
   // A bancada (ADR 0049): a linha focada alimenta o inspetor e o painel inferior da aba. Só a
-  // lista visível da tela que o menu abriu os usa; a lupa e a lista de outra tela na faixa, não.
-  const inspeciona = ativa && !naFaixa && !aoEscolher && !!hospede?.regiao && !!fonte.inspetor;
+  // lista à vista os usa: a da tela que o menu abriu ou a da tela da faixa que está aberta (as
+  // listas do S.R.M.). A lupa, não.
+  const naVista = ativa && aVista;
+  const inspeciona = naVista && !aoEscolher && !!hospede?.regiao && !!fonte.inspetor;
   const [focada, setFocada] = React.useState("");
   React.useEffect(() => {
     if (!inspeciona || !lista) return;
@@ -799,13 +814,13 @@ function ListaDaAba({ fonte, aba = "", naFaixa = false, faixaDecidida = true, at
   });
 
   // A bancada (ADR 0050): o registro da janela padrão abre no inspetor, e não numa janela por cima.
-  const noDaEdicao = useRegiao(hospede, "inspetor", inspeciona && lista?.edicao !== "ficha" && lista?.edicao !== "livre");
+  const noDaEdicao = useRegiao(hospede, "inspetor", inspeciona && lista?.edicao !== "ficha" && lista?.edicao !== "livre" && lista?.edicao !== "nenhuma");
   const editaNoInspetor = noDaEdicao !== null;
   React.useEffect(() => {
     if (aberta && editaNoInspetor) hospede?.mostrarRegiao?.("inspetor");
   }, [aberta, editaNoInspetor, hospede]);
   // A bancada (ADR 0049): a seleção soma as colunas de valor na barra de status, como numa planilha.
-  const somaDaSelecao = lista && ativa && !naFaixa && !aoEscolher ? textoDaSoma(lista, marcadas) : "";
+  const somaDaSelecao = lista && naVista && !aoEscolher ? textoDaSoma(lista, marcadas) : "";
   React.useEffect(() => {
     if (!hospede?.status) return;
     hospede.status(somaDaSelecao);

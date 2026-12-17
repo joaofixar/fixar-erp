@@ -105,7 +105,8 @@ export function Abas({ rotulo, abas, inicial, valor, aoMudar, manterMontadas, pl
         abas={abas}
         className={cx(
           "tw:border-b tw:border-line",
-          plana && "tw:gap-4 tw:px-2.5",
+          // Plana, a faixa não quebra o nome da aba: rola de lado quando não cabe (o S.R.M. com o inspetor aberto).
+          plana && "tw:gap-4 tw:px-2.5 tw:overflow-x-auto tw:[&_[role=tab]]:shrink-0 tw:[&_[role=tab]]:whitespace-nowrap",
           // O tamanho e a caixa vão no próprio role="tab": o ui-sdk fixa o texto dele.
           maiusculas && "tw:[&_[role=tab]]:text-cromado-rotulo tw:[&_[role=tab]]:uppercase tw:[&_[role=tab]]:tracking-wide",
         )}
