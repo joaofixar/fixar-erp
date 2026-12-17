@@ -6,8 +6,9 @@ use Fx\Framework\Contexto;
 use Fx\Framework\Json\Desenho;
 
 /**
- * O cabeçalho da nota, da cotação e da ordem abre o S.R.M. do fornecedor
- * (est004/outro.php:51, est015/outro.php:83, est016/outro.php:82).
+ * Abre o S.R.M. do fornecedor a partir da nota, da cotação, da ordem
+ * (est004/outro.php:51, est015/outro.php:83, est016/outro.php:82) e do cadastro
+ * (cad001/outro.php:37-47).
  */
 final class Chamada
 {
@@ -47,9 +48,32 @@ final class Chamada
             return array('ok' => false, 'geral' => self::SEM_FORNECEDOR);
         }
         $nome = trim((string) ($linha['D024_Nome_Empresa'] ?? ''));
+        return self::resposta($id, $fornecedor, $nome);
+    }
+
+    /**
+     * O cadastro já é o fornecedor (cad001/outro.php:45). $id e $nome vêm do registro conferido
+     * pela tela.
+     *
+     * @return array{ok: bool, geral?: string, chave?: string, abrir?: array{chave: string, titulo: string, rota: string}}
+     */
+    public static function doFornecedor(Contexto $contexto, string $id, string $nome): array
+    {
+        if (!$contexto->pode(181)) {
+            return array('ok' => false, 'geral' => Desenho::SEM_PERMISSAO_DO_COMANDO);
+        }
+        if (!ctype_digit($id) || (int) $id <= 0) {
+            return array('ok' => false, 'geral' => self::SEM_FORNECEDOR);
+        }
+        return self::resposta($id, $id, trim($nome));
+    }
+
+    /** @return array{ok: true, chave: string, abrir: array{chave: string, titulo: string, rota: string}} */
+    private static function resposta(string $chave, string $fornecedor, string $nome): array
+    {
         return array(
             'ok' => true,
-            'chave' => $id,
+            'chave' => $chave,
             'abrir' => array(
                 'chave' => $fornecedor,
                 'titulo' => $nome !== '' ? $nome : 'S.R.M.',
