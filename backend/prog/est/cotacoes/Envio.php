@@ -2,7 +2,9 @@
 
 namespace Fx\Prog\Est\Cotacoes;
 
-use Fx\Dominio\Fiscal\Nfe\EmailDaNota;
+use Fx\Dominio\Compras\EmailDaCotacao;
+use Fx\Dominio\Email\Caixa;
+use Fx\Dominio\Email\Envio as EnvioDeEmail;
 use Fx\Framework\Contexto;
 use Fx\Framework\Literal;
 use Fx\Prog\Est\Cotacaoprodutos\Itens;
@@ -19,8 +21,6 @@ use Fx\Prog\Est\Cotacaoprodutos\Itens;
 final class Envio
 {
     public const SEM_CELULAR = 'Informe o celular.';
-    public const SEM_DESTINATARIO = 'Informe um e-mail válido.';
-    public const SEM_ASSUNTO = 'Informe o assunto.';
     private const TRACO = '---------------------------------';
 
     /** est015PhoneWhats (2131-2153): o celular do contato, senão o do fornecedor, com +55. */
@@ -69,44 +69,29 @@ final class Envio
     }
 
     /**
-     * O e-mail ao fornecedor com o PDF da cotação em anexo (montarEmail, EST015.php:276-324), pela caixa de
-     * e-mail de quem envia (EmailDaNota::caixa, ADR 0031), gravado na T139 como enviado (etc006/form.php:955-958).
+     * O e-mail ao fornecedor com o PDF da cotação em anexo, pelo módulo de e-mail (docs/adr/0062,
+     * modelo EmailDaCotacao): layout do FX, caixa de quem envia e o histórico em fx_email_envio. Também
+     * grava na T139 como enviado (etc006/form.php:955-958), porque o S.R.M. do Hardness, que segue no
+     * menu ao lado, e a lista de e-mails do S.R.M. leem de lá.
      *
      * @param \Closure(array, array): ?string|null $carteiro envia; devolve o erro ou null. Os testes trocam.
      */
     public static function email(Contexto $contexto, string $cotacao, array $dados, ?\Closure $carteiro = null): array
     {
-        $para = EmailDaNota::enderecos((string) ($dados['para'] ?? ''));
-        $assunto = trim((string) ($dados['assunto'] ?? ''));
-        $erros = array();
-        if ($para === array()) {
-            $erros['para'] = self::SEM_DESTINATARIO;
+        $feito = EnvioDeEmail::enviar($contexto, new EmailDaCotacao(), (int) $cotacao, array(
+            'para' => (string) ($dados['para'] ?? ''),
+            'cc' => (string) ($dados['cc'] ?? ''),
+            'assunto' => (string) ($dados['assunto'] ?? ''),
+            'texto' => (string) ($dados['mensagem'] ?? ''),
+        ), $carteiro);
+        if ($feito['ok'] !== true) {
+            return $feito;
         }
-        if ($assunto === '') {
-            $erros['assunto'] = self::SEM_ASSUNTO;
-        }
-        if ($erros !== array()) {
-            return array('ok' => false, 'erros' => $erros);
-        }
-        $pdf = Impressao::cotacao($contexto, $cotacao);
-        if (($pdf['ok'] ?? false) !== true) {
-            return $pdf;
-        }
-        $caixa = EmailDaNota::caixa($contexto->banco, array(), $contexto->usuario);
-        if ($caixa === null) {
-            return array('ok' => false, 'geral' => EmailDaNota::SEM_CAIXA);
-        }
-        $corpo = nl2br(htmlspecialchars(trim((string) ($dados['mensagem'] ?? ''))), false);
-        if ($caixa['assinatura'] !== '' && trim($caixa['assinatura']) !== '<br>') {
-            $corpo .= '<br /><br />' . $caixa['assinatura'];
-        }
-        $erro = ($carteiro ?? EmailDaNota::smtp(...))($caixa, array('para' => $para, 'cc' => array(), 'assunto' => $assunto, 'corpo' => $corpo,
-            'anexos' => array(array('nome' => 'cotacao-compra-' . $cotacao . '.pdf', 'conteudo' => $pdf['arquivo']['conteudo'], 'tipo' => 'application/pdf'))));
-        if ($erro !== null) {
-            return array('ok' => false, 'geral' => 'O e-mail não foi enviado: ' . $erro);
-        }
-        self::gravar($contexto, $cotacao, $assunto, '"' . $caixa['nome'] . '" <' . $caixa['endereco'] . '>', implode(', ', $para), $corpo);
-        return array('ok' => true, 'chave' => $cotacao);
+        $caixa = $contexto->banco === null ? null : Caixa::doUsuario($contexto->banco, $contexto->usuario);
+        $de = $caixa === null ? self::nome($contexto) : '"' . $caixa['nome'] . '" <' . $caixa['endereco'] . '>';
+        self::gravar($contexto, $cotacao, trim((string) ($dados['assunto'] ?? '')), $de, implode(', ', $feito['para']),
+            nl2br(htmlspecialchars(trim((string) ($dados['mensagem'] ?? ''))), false));
+        return array('ok' => true, 'chave' => $cotacao, 'mensagem' => $feito['mensagem']);
     }
 
     /** O registro na T139, pasta S (enviados), já lido, com o fornecedor, o contato e a cotação (2096-2124). */

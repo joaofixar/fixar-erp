@@ -1,5 +1,5 @@
 // A janela "Enviar por e-mail" (docs/adr/0062): a mesma para todo documento. Quem a abre diz o
-// modelo (orcamento, pedido, nfe) e o id; o servidor (backend/prog/etc/email) devolve o e-mail
+// modelo (orcamento, pedido, nfe, cotacao) e o id; o servidor (backend/prog/etc/email) devolve o e-mail
 // padrão, a caixa que envia e os envios anteriores, e confere permissão e carteira.
 //
 // À esquerda o que a pessoa pode mudar: para, cópia, cópia oculta, assunto e o texto. À direita
@@ -21,7 +21,7 @@ import { fonteHttp } from "../../tela/http";
 
 export const ROTA_DO_EMAIL = "/fx/etc/email/";
 
-export type ModeloDeEmail = "orcamento" | "pedido" | "nfe";
+export type ModeloDeEmail = "orcamento" | "pedido" | "nfe" | "cotacao";
 
 const Envio = z.object({
   quando: z.string(),
