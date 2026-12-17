@@ -99,3 +99,13 @@ CREATE TABLE IF NOT EXISTS fx_acesso_historico (
   PRIMARY KEY (id),
   KEY alvo (alvo, alvo_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- Permissões que o menu usa e que a C029 do Hardness não tem: o menu.php do legado já liberava
+-- "Orçamentos e pedidos" e "Condições de pagamento" pela 14 e o RMA pela 98, mas a C029 nunca teve
+-- essas linhas. Sem elas o administrador (que recebe todas as linhas da C029) fica sem esses itens
+-- no menu e a janela do perfil não consegue liberá-los. Só cria o que falta: uma carga que troque a
+-- C029 apaga de novo, e a próxima subida do banco devolve. O nome vai em latin1 hexadecimal
+-- ('Orçamentos e pedidos') para não depender do charset da conexão do cliente.
+INSERT IGNORE INTO C029 (C029_Id, C029_Descricao_Acesso, C029_Grupo, C029_Flag_NFe, C029_Flag_Tipo, C029_Flag_Modulo) VALUES
+  (14, _latin1 X'4F72E7616D656E746F7320652070656469646F73', 'Vendas', 'N', 'M', NULL),
+  (98, 'RMA', 'Estoque', 'N', 'M', NULL);
