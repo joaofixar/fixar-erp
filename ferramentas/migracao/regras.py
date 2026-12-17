@@ -78,8 +78,15 @@ ORDEM = (f"SELECT T224_Id id FROM T224 WHERE T224_Data_Emissao >= {CORTE} AND T2
          f"UNION SELECT T225_T224_Id FROM ({R_T013}) e JOIN T014 ON T014_T013_Id = e.id JOIN T225 ON T225_Id = T014_T225_Id")
 COTACAO = (f"SELECT T218_Id id FROM T218 WHERE T218_Data_Emissao >= {CORTE} AND T218_C004_Id = {EMP} "
            f"UNION SELECT T224_T218_Id FROM ({ORDEM}) o JOIN T224 ON T224_Id = o.id")
+# Cobrança: os boletos dos títulos que entram, e as remessas e os retornos dos 3 meses da
+# empresa (o retorno já importado pelo Hardness é recusado pelo sistema novo pelo cabeçalho).
+BOLETO = f"SELECT T117_Id id FROM T117 WHERE T117_T002_Id IN ({R_T002})"
+REMESSA = f"SELECT T035_Id id FROM T035 WHERE T035_Data_Processamento >= {CORTE} AND T035_C004_Id = {EMP}"
+RETORNO = f"SELECT T037_Id id FROM T037 WHERE T037_Data_Processamento >= {CORTE} AND T037_C004_Id = {EMP}"
+
 CONJUNTOS = {"nota": NOTA, "pedido": PED, "orcamento": ORC, "estoque": ESTOQUE,
-             "notaentrada": NOTA_ENTRADA, "conhecimento": CONHECIMENTO, "ordem": ORDEM, "cotacao": COTACAO}
+             "notaentrada": NOTA_ENTRADA, "conhecimento": CONHECIMENTO, "ordem": ORDEM, "cotacao": COTACAO,
+             "boleto": BOLETO, "remessa": REMESSA, "retorno": RETORNO}
 LOTES = [  # tabela, conjunto, molde do WHERE, pais por lote
     ("t007", "nota", "T007_Id IN ({ids})", 500),
     ("t007a", "nota", "T007A_T007_Id IN ({ids})", 500),
@@ -115,6 +122,12 @@ LOTES = [  # tabela, conjunto, molde do WHERE, pais por lote
     ("t222", "cotacao", "T222_T218_Id IN ({ids})", 500),
     ("t223", "cotacao", "T223_T218_Id IN ({ids})", 500),
     ("t139", "cotacao", "T139_T218_Id IN ({ids})", 500),
+    # cobrança (boleto, remessa e retorno CNAB)
+    ("t117", "boleto", "T117_Id IN ({ids})", 500),
+    ("t117a", "boleto", "T117A_T117_Id IN ({ids})", 500),
+    ("t035", "remessa", "T035_Id IN ({ids})", 50),
+    ("t037", "retorno", "T037_Id IN ({ids})", 50),
+    ("t038", "retorno", "T038_T037_Id IN ({ids})", 50),
 ]
 with open("conjuntos.tsv", "w", encoding="utf-8", newline="\n") as f:
     for nome, sql in CONJUNTOS.items():
