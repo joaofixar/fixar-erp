@@ -197,7 +197,7 @@ try {
     exigir(is_string(\Fx\Prog\Fis\Simulador\Simulacao::resolver($banco, array('chave' => '41000000', 'codigo_produto' => 'ZZ990001'), true)), 'nota fora da base');
     $semOpcao = \Fx\Prog\Fis\Simulador\Simulacao::resolver($banco, array('empresa' => '990001', 'cliente' => '990001', 'produto' => '990001', 'chave' => '41990001', 'codigo_produto' => 'ZZ990001'));
     exigir(is_array($semOpcao) && ($semOpcao['destino'] ?? '') === '3' && !isset($semOpcao['cfop']), 'destino do item da nota, cfop pelas regras: ' . json_encode($semOpcao));
-    exigir(!isset(\Fx\Prog\Fis\Simulador\Simulacao::resolver($banco, array('chave' => '41000000'))['cfop']), 'sem a opção, cfop pelas regras');
+    exigir(is_string(\Fx\Prog\Fis\Simulador\Simulacao::resolver($banco, array('chave' => '41000000', 'codigo_produto' => 'ZZ990001'))), 'nota fora da base: sem o destino do vendedor, pula');
     exigir(\Fx\Prog\Fis\Simulador\Simulacao::resolver($banco, array('emitente' => '99000111000191', 'documento_cliente' => '11111111000111')) === 'cliente 11111111000111 não está na D024', 'cliente fora da base');
     // IPI do produto nacional comprado: a D009_IPI_3 do repositório dá o IPI da NCM mesmo com
     // zerarIPIProdutoNaoProduzido = 'S', como o Hardness em produção (decisão do Jhon, 17/12/2026).

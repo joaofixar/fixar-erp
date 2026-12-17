@@ -262,11 +262,16 @@ final class Simulacao
                 array($entrada['chave'], (string) ($entrada['codigo_produto'] ?? ''))
             );
             $item = is_array($l) && $l !== array() ? $l[0] : null;
-            if (($entrada['destino'] ?? '') === '' && $item !== null && trim((string) $item['T008_Flag_Destino_Produto']) !== '') {
+            // Sem o item na base, o destino que o vendedor escolheu é desconhecido, e as regras
+            // comparam o destino exato: a conferência pula o cenário em vez de acusar a regra.
+            if ($item === null) {
+                return 'nota ' . $entrada['chave'] . ' não está na T007/T008 desta base';
+            }
+            if (($entrada['destino'] ?? '') === '' && trim((string) $item['T008_Flag_Destino_Produto']) !== '') {
                 $entrada['destino'] = trim((string) $item['T008_Flag_Destino_Produto']);
             }
             if ($cfopDaNota && ($entrada['cfop'] ?? '') === '') {
-                if ($item === null || (int) $item['T008_D006_Id'] === 0) {
+                if ((int) $item['T008_D006_Id'] === 0) {
                     return 'nota ' . $entrada['chave'] . ' não está na T007/T008 desta base';
                 }
                 $entrada['cfop'] = (string) $item['T008_D006_Id'];
