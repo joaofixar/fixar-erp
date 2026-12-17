@@ -96,6 +96,7 @@ foreach ($iterador as $arquivo) {
                 // CPF é dado pessoal: vai só o hash, que o Simulacao::resolver compara com SHA2 na base.
                 'documento_cliente' => (string) ($dest->CNPJ ?? '') !== '' ? (string) $dest->CNPJ : 'sha256:' . hash('sha256', (string) $dest->CPF),
                 'codigo_produto' => (string) $p->cProd,
+                'chave' => substr((string) $inf['Id'], 3),
                 'documento' => '6',
                 'data' => $data,
                 'valor' => (string) $p->vProd,

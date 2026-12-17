@@ -261,7 +261,7 @@ final class ImpostosDosItens
     private static function cfop(Conexao $banco, string $id): ?array
     {
         $linhas = $banco->consultar(
-            'SELECT D006_Id, D006_Codigo_CFOP, D006_Descricao, D006_D088_Id, D006_Codigo_Enq_Legal_IPI, D006_D059_Id, D006_D088_Id_Sem_Aliquota, D006_Flag_Ajustar_MVA,'
+            'SELECT D006_Id, D006_Codigo_CFOP, D006_Descricao, D006_Flag_Somar_IPI_Base_ICMS, D006_D088_Id, D006_Codigo_Enq_Legal_IPI, D006_D059_Id, D006_D088_Id_Sem_Aliquota, D006_Flag_Ajustar_MVA,'
             . ' D006_Flag_Isento_COFINS, D006_Flag_Isento_CSLL, D006_Flag_Isento_ICMS, D006_Flag_Isento_IRPJ, D006_Flag_Isento_PIS,'
             . ' D006_Flag_ST_VA, D006_Flag_Substituicao_Tributaria, D006_Flag_Venda_Compra_Outros, D006_Motivo_Desoneracao_ICMS,'
             . ' D006_Percentual_Base_Operacao_Propria, D006_Percentual_Partilha_ICMS_Destino, D006_Percentual_Partilha_ICMS_Origem,'
