@@ -36,7 +36,7 @@ function limpar(\mysqli $cru): void
     foreach (array('T004A WHERE T004A_T004_Id', 'T004 WHERE T004_Id', 'T003A WHERE T003A_T003_Id', 'T003 WHERE T003_Id', 'T006A WHERE T006A_T006_Id',
         'T006 WHERE T006_Id', 'T005 WHERE T005_Id', 'D149 WHERE D149_Id', 'D009 WHERE D009_Id', 'D049 WHERE D049_Id', 'D001 WHERE D001_Id',
         'D005 WHERE D005_Id', 'D006 WHERE D006_Id', 'D059 WHERE D059_Id', 'D088 WHERE D088_Id', 'D024 WHERE D024_Id', 'D053 WHERE D053_C004_Id',
-        'D018 WHERE D018_Id', 'C004 WHERE C004_Id', 'D022 WHERE D022_Id', 'T089 WHERE T089_T003_Id', 'T090 WHERE T090_T005_Id',
+        'D018 WHERE D018_Id', 'C004 WHERE C004_Id', 'D137 WHERE D137_Id', 'D022 WHERE D022_Id', 'T089 WHERE T089_T003_Id', 'T090 WHERE T090_T005_Id',
         'T005A WHERE T005A_T005_Id', 'T008 WHERE T008_Id', 'T007 WHERE T007_Id', 'D027 WHERE D027_Id', 'T185 WHERE T185_T006_Id', 'T178 WHERE T178_T005_Id', 'C007 WHERE C007_Id', "T178 WHERE T178_Observacao = 'T003:990001' AND 990001") as $alvo) {
         $cru->query('DELETE FROM ' . $alvo . ' = 990001');
     }
@@ -208,6 +208,14 @@ try {
     $ipi = $cru->query('SELECT D009_IPI_3(990001, 990001, 990001, 990001, 1, 1) AS a')->fetch_assoc();
     $cru->query("DELETE FROM C031 WHERE C031_C004_Id = 990001");
     exigir((float) ($ipi['a'] ?? 0) === 5.0, 'IPI do nacional comprado: ' . json_encode($ipi));
+    // Sem CFOP, as regras (D137) recebem o destino padrão do cliente, como no orçamento.
+    exigir($cru->query("INSERT INTO D137 (D137_Id, D137_D006_Id, D137_C004_Id, D137_Empresas, D137_Flag_Revenda_Consumidor, D137_Flag_Destino_Produto, D137_Flag_Inativar) VALUES (990001, 990001, 990001, '', '', '2', 'N')") === true, 'D137: ' . $cru->error);
+    $cru->query("UPDATE D006 SET D006_Flag_Inativo = 'N' WHERE D006_Id = 990001");
+    $cru->query("UPDATE D024 SET D024_Flag_Destino_Produto = '2' WHERE D024_Id = 990001");
+    $r = \Fx\Prog\Fis\Simulador\Simulacao::simular($contexto, array('cliente' => '990001', 'produto' => '990001', 'valor' => '1000,00'));
+    exigir(($r['cfop'] ?? '') === '990001' && str_contains((string) json_encode($r, JSON_UNESCAPED_UNICODE), 'padrão do cliente'), 'regra pelo destino do cliente: ' . json_encode($r['erro'] ?? $r['cfop'] ?? null));
+    $r = \Fx\Prog\Fis\Simulador\Simulacao::simular($contexto, array('cliente' => '990001', 'produto' => '990001', 'destino' => '3'));
+    exigir(isset($r['erro']), 'destino escolhido que nenhuma regra aceita: ' . json_encode($r['cfop'] ?? null));
     $r = \Fx\Prog\Fis\Simulador\Simulacao::simular($contexto, array('cliente' => '990001'));
     exigir(($r['erro'] ?? '') === 'Escolha o cliente e o produto.', 'sem produto: ' . json_encode($r));
 } finally {
