@@ -5,6 +5,8 @@ namespace Fx\Prog\Est\Srm;
 use Fx\Framework\Contexto;
 use Fx\Framework\Formulario\Busca;
 use Fx\Framework\Tela\Base;
+use Fx\Prog\Cad\D024\Inspecao;
+use Fx\Prog\Cad\D024\Papel;
 
 /**
  * S.R.M. no desktop novo (srm001 do Hardness, menu Estoque > S.R.M. [181]). A lista principal é a
@@ -25,10 +27,6 @@ final class Tela extends Base
         return 'Fornecedores';
     }
 
-    /**
-     * A faixa do srm001TabGeral (tab.php:34-63), com as telas que já migraram. Cada item só
-     * aparece com a C029 da tela de destino.
-     */
     /**
      * As listas da visão do fornecedor (srm001TabPrincipalCliente, tab.php:90-140), servidas em
      * filha/{nome}/{fornecedor}/. Migram uma a uma; cada uma só aparece com a C029 da tela.
@@ -70,12 +68,46 @@ final class Tela extends Base
     }
 
     /**
-     * A linha abre a visão do fornecedor (srm001ContentPrincipalSRM) numa janela livre, cujo
-     * desenho é do front (frontend/src/desktop/livres/est/srm.tsx). Ela fala pelas consultas e comandos abaixo.
+     * A linha abre a visão do fornecedor (srm001ContentPrincipalSRM) na ficha genérica do modelo F
+     * (ADR 0057): os dados do cadastro só para ler (Formulario) e as listas do fornecedor nas abas
+     * (filhas()). Na lista, o inspetor mostra CADASTRO e FINANCEIRO e o painel os títulos a pagar.
      */
     public function edicao(): string
     {
-        return 'livre';
+        return 'ficha';
+    }
+
+    public function cabecalho(Contexto $contexto, array $valores, ?string $acaoId): array
+    {
+        $fornecedor = $acaoId === null ? null : Fornecedor::cabecalho($contexto, array('id' => $acaoId));
+        if ($fornecedor === null || isset($fornecedor['erro'])) {
+            return array();
+        }
+        $resumo = array();
+        foreach (array(
+            $fornecedor['documento']['tipo'] => $fornecedor['documento']['numero'],
+            'Cidade' => trim($fornecedor['cidade'], '/'),
+            'Telefone' => $fornecedor['telefone'],
+            'Contato' => $fornecedor['contato'],
+        ) as $rotulo => $valor) {
+            if (trim((string) $valor) !== '') {
+                $resumo[] = array('rotulo' => (string) $rotulo, 'valor' => (string) $valor);
+            }
+        }
+        return array(
+            'titulo' => $fornecedor['razao'] !== '' ? $fornecedor['razao'] : $fornecedor['fantasia'],
+            'resumo' => $resumo,
+            'selos' => array(),
+        );
+    }
+
+    public function inspetor(Contexto $contexto, string $chave, string $aba): ?array
+    {
+        if ($aba !== '') {
+            return null;
+        }
+        $proprio = Inspecao::daPessoa($contexto, Papel::fornecedor(), $chave);
+        return $proprio === null ? null : array('cabecalho' => $this->cabecalho($contexto, array(), $chave)) + $proprio;
     }
 
     public function consulta(string $nome, Contexto $contexto, array $dados): ?array
