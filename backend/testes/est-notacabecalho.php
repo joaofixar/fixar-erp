@@ -58,7 +58,7 @@ $passos = implode("\n", $banco->passos);
 exigir(str_contains($passos, 'T013_T084_Id = IF(T084_Id IS NULL, 0, T084_Id)') && str_contains($passos, 'T013_Nome_Transportadora'), 'conhecimento e transportadora: ' . $passos);
 
 [, $ficha] = pedirJson('est', 'notasrecebidas', 'form', 'acaoId=900', permissoes: array(21, 189), banco: $aberta(array()));
-exigir(array_column($ficha['comandos'] ?? array(), 'nome') === array('verificar', 'compras', 'estoque', 'financeiro', 'reprocessar', 'cancelar', 'reverter', 'excluir', 'totalizar', 'ratear', 'baixar', 'locacao', 'wms', 'cancelarWms', 'parcelas'), 'os comandos da ficha: ' . json_encode($ficha['comandos'] ?? null));
+exigir(array_column($ficha['comandos'] ?? array(), 'nome') === array('verificar', 'compras', 'estoque', 'financeiro', 'reprocessar', 'cancelar', 'reverter', 'excluir', 'totalizar', 'ratear', 'baixar', 'locacao', 'wms', 'cancelarWms', 'parcelas', 'srm'), 'os comandos da ficha: ' . json_encode($ficha['comandos'] ?? null));
 
 $travada = (new BancoFalso(array(array('T013_Id' => '900'))))
     ->quando('fx_nota', array(array('T013_Flag_Travar_Nota' => 'S', 'T013_Flag_Cancelada' => 'N', 'T013_Flag_Estoque_Finalizado' => 'S')))

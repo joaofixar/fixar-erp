@@ -5,6 +5,7 @@ namespace Fx\Prog\Est\Ordens;
 use Fx\Framework\Contexto;
 use Fx\Framework\Definicao;
 use Fx\Framework\Tela\Base;
+use Fx\Prog\Est\Srm\Chamada;
 
 /**
  * Ordens de compra (est016 do Hardness): a lista, os produtos e o histórico de status, e a ficha da OC
@@ -96,7 +97,10 @@ final class Tela extends Base
             array('nome' => 'whatsapp', 'rotulo' => 'WhatsApp', 'arquivo' => true, 'campos' => array(
                 array('id' => 'celular', 'rotulo' => 'Celular', 'tipo' => 'texto'),
             )),
-        ), Status::daFicha($contexto, $acaoId), Movimento::daFicha($contexto, $acaoId));
+        ), Status::daFicha($contexto, $acaoId), Movimento::daFicha($contexto, $acaoId), array(
+            // O fornecedor do cabeçalho abre o S.R.M. (est016/outro.php:82).
+            Chamada::comando(),
+        ));
     }
 
     /** Processar as OCs vencidas da empresa (EST016.php:5359) e gerar a OT (EST016.php:5404), na barra da lista. */
@@ -117,6 +121,9 @@ final class Tela extends Base
             return Movimento::executar($nome, $contexto, '', $dados);
         }
         $id = (string) ($dados['chave'] ?? '');
+        if ($nome === 'srm') {
+            return Chamada::abrir($contexto, 'T224', $id);
+        }
         $valor = (string) ($dados['valor'] ?? '');
         if (!in_array($nome, array('ipv', 'desconto', 'descontoReais', 'valorTotal', 'parcelas', 'cancelar', 'reativar', 'finalizar', 'retornar', 'dividir', 'mudarEmpresa', 'pedidoTransferencia', 'coleta', 'faturarEmergencia', 'pdf', 'email', 'whatsapp'), true)) {
             return null;

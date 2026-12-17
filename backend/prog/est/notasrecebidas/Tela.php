@@ -5,6 +5,7 @@ namespace Fx\Prog\Est\Notasrecebidas;
 use Fx\Framework\Contexto;
 use Fx\Framework\Definicao;
 use Fx\Framework\Tela\Base;
+use Fx\Prog\Est\Srm\Chamada;
 
 /**
  * Notas fiscais recebidas (est004 do Hardness, menu Estoque > Notas Fiscais Recebidas [21]): a lista,
@@ -89,6 +90,8 @@ final class Tela extends Base
                 array('id' => 'intervalo', 'rotulo' => 'Intervalo em dias', 'tipo' => 'texto', 'obrigatorio' => true),
                 array('id' => 'portador', 'rotulo' => 'Portador', 'tipo' => 'texto'),
             )),
+            // O fornecedor do cabeçalho abre o S.R.M. (est004/outro.php:51).
+            Chamada::comando(),
         );
     }
 
@@ -157,6 +160,9 @@ final class Tela extends Base
             );
         }
         $id = (string) ($dados['chave'] ?? '');
+        if ($nome === 'srm') {
+            return Chamada::abrir($contexto, 'T013', $id);
+        }
         $confirmar = (string) ($dados['confirmar'] ?? '');
         return match ($nome) {
             'verificar' => Finalizar::verificar($contexto, $id, $confirmar),
