@@ -102,7 +102,7 @@ final class Simulacao
                     $passosCfop[] = 'destino ' . Cabecalho::DESTINOS[$destino] . ' (padrão do cliente)';
                 }
             } else {
-                $passosCfop[] = 'destino ' . Cabecalho::DESTINOS[$destino] . ' (escolhido na simulação)';
+                $passosCfop[] = 'destino ' . Cabecalho::DESTINOS[$destino] . ' (escolhido na simulação ou do item da nota)';
             }
             $achado = Cfop::doItem($contexto, $cliente, $produto, $destino);
             if ($achado === false || (string) $achado === '0') {
@@ -251,19 +251,26 @@ final class Simulacao
             }
             $entrada['produto'] = (string) $l[0]['D009_Id'];
         }
-        // Com o CFOP da nota, a conferência separa "a regra escolheu outro CFOP" de "o imposto saiu
-        // diferente": usa o D006 que o item gravou na T008 (pela chave de acesso e pelo cProd).
-        if ($cfopDaNota && ($entrada['cfop'] ?? '') === '' && ($entrada['chave'] ?? '') !== '') {
+        // O item da nota na base (pela chave de acesso e pelo cProd) dá o destino que o vendedor
+        // usou, que as regras de CFOP comparam. Com o CFOP da nota, a conferência separa "a regra
+        // escolheu outro CFOP" de "o imposto saiu diferente": usa o D006 que o item gravou.
+        if (($entrada['chave'] ?? '') !== '' && (($entrada['destino'] ?? '') === '' || ($cfopDaNota && ($entrada['cfop'] ?? '') === ''))) {
             $l = $banco->consultar(
-                'SELECT T008_D006_Id FROM T007 INNER JOIN T008 ON T008_T007_Id = T007_Id'
+                'SELECT T008_D006_Id, T008_Flag_Destino_Produto FROM T007 INNER JOIN T008 ON T008_T007_Id = T007_Id'
                 . ' INNER JOIN D009 ON D009_Id = T008_D009_Id INNER JOIN D049 ON D049_Id = D009_D049_Id INNER JOIN D001 ON D001_Id = D049_D001_Id'
                 . ' WHERE T007_Chave_Acesso_Nfe = ? AND D001_Codigo_Produto = ? ORDER BY T008_Id LIMIT 1',
                 array($entrada['chave'], (string) ($entrada['codigo_produto'] ?? ''))
             );
-            if (!is_array($l) || $l === array() || (int) $l[0]['T008_D006_Id'] === 0) {
-                return 'nota ' . $entrada['chave'] . ' não está na T007/T008 desta base';
+            $item = is_array($l) && $l !== array() ? $l[0] : null;
+            if (($entrada['destino'] ?? '') === '' && $item !== null && trim((string) $item['T008_Flag_Destino_Produto']) !== '') {
+                $entrada['destino'] = trim((string) $item['T008_Flag_Destino_Produto']);
             }
-            $entrada['cfop'] = (string) $l[0]['T008_D006_Id'];
+            if ($cfopDaNota && ($entrada['cfop'] ?? '') === '') {
+                if ($item === null || (int) $item['T008_D006_Id'] === 0) {
+                    return 'nota ' . $entrada['chave'] . ' não está na T007/T008 desta base';
+                }
+                $entrada['cfop'] = (string) $item['T008_D006_Id'];
+            }
         }
         return $entrada;
     }
