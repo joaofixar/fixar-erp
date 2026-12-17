@@ -1,3 +1,12 @@
+# Estágio do desktop (docs/adr/0066): gera em backend/publico o que a base serve em /fx/.
+# A saída não está no git; a imagem final não leva Node, só o que este estágio gravou.
+FROM node:22-slim AS desktop
+WORKDIR /repo/frontend
+COPY frontend/package.json frontend/package-lock.json ./
+RUN npm ci --no-audit --no-fund
+COPY frontend ./
+RUN node construir.mjs
+
 FROM php:8.3-fpm
 
 # Mesmas extensões da base local, mais as que o Composer exige (nota, planilha, PDF).
@@ -39,6 +48,7 @@ COPY src /var/www/html
 # O que é nosso entra por cima do Hardness, nos lugares em que a base local monta:
 # a pasta servida em /fx/, as telas e o motor.
 COPY backend/publico /var/www/html/fx
+COPY --from=desktop /repo/backend/publico/ /var/www/html/fx/
 COPY backend /backend
 COPY framework /framework
 

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Prova que o que a base serve em /fx/ saiu das fontes TypeScript de frontend:
-# as fontes passam na checagem de tipos e a saída no repositório é a que o build produz
-# hoje (docs/adr/0015). A base não sobe.
+# as fontes passam na checagem de tipos e o build grava a saída em backend/publico
+# (docs/adr/0066). A base não sobe.
 set -euo pipefail
 
 raiz_repo="$(cd "$(dirname "$0")/.." && pwd)"
@@ -21,5 +21,5 @@ if ! node node_modules/typescript/bin/tsc --noEmit; then
   echo "FALHOU: as fontes do desktop não passam na checagem de tipos" >&2
   exit 1
 fi
-node construir.mjs --conferir >/dev/null
+node construir.mjs >/dev/null
 echo "O desktop servido saiu das fontes TypeScript."

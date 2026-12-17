@@ -1,5 +1,5 @@
 ---
-status: accepted
+status: superseded by 0066
 ---
 
 # O desktop é escrito em TypeScript e a base serve a saída commitada

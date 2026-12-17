@@ -40,5 +40,5 @@ Em `backend/publico`, os PHP de entrada são fonte. Os arquivos de navegador sã
 - No Compose, `./backend/publico` monta em `/var/www/html/fx`, por cima da montagem de `./src`. `./backend` e `./framework` montam em `/backend` e `/framework`, fora do documento servido. A pasta `src/fx/` fica vazia no disco: é o ponto de montagem.
 - A imagem de produção copia `backend/publico`, `backend` e `framework` para os mesmos lugares. Antes ela não levava o motor nem as telas.
 - O autoload do motor conhece só `Fx\Framework\`. As telas entram por `backend/autoload.php`, que carrega o do motor. O teste do motor usa telas de teste; o que precisa de uma tela real fica em `backend/testes/`.
-- O `npm run conferir` em `frontend/` cobre também o `tema.css` e os arquivos de `frontend/estatico/`: falha se o que está em `backend/publico` não é o que o build grava.
+- O `npm run build` em `frontend/` grava também o `tema.css` e os arquivos de `frontend/estatico/` em `backend/publico`. Desde a ADR 0066 essa saída não entra no git.
 - No grafo, o rótulo da estrutura do banco continua `banco/fotografia.sql`.

@@ -43,6 +43,11 @@ if (-not (Test-Path (Join-Path $composerDir 'vendor\autoload.php'))) {
 Executar $python infra/preparar-base.py
 # Sempre constrói: o cache deixa rápido e uma mudança no Dockerfile chega a quem já tinha a imagem.
 Executar docker build --load -q -t fixar-erp-web ./infra/docker/php
+# O desktop servido em /fx/ não está no git (docs/adr/0066): sai das fontes a cada subida.
+# Roda num contêiner Node, com as dependências num volume próprio (binários do Linux).
+$frontend = Join-Path $PSScriptRoot 'frontend'
+$publico = Join-Path $PSScriptRoot 'backend\publico'
+Executar docker run --rm -v "${frontend}:/repo/frontend" -v "${publico}:/repo/backend/publico" -v fixar-erp-desktop-modulos:/repo/frontend/node_modules -w /repo/frontend node:22-slim sh construir-no-conteiner.sh
 Write-Host 'Subindo a base. Na primeira vez o banco aplica as rotinas e leva alguns minutos.'
 # A fotografia entra só com o volume vazio. Um volume já preenchido permanece.
 Executar docker compose up -d --no-build --wait
