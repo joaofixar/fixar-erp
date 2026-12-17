@@ -32,7 +32,7 @@ $sql = $banco->ultima('LIMIT');
 exigir(str_contains($sql, "T013_Numero_Nota_Fiscal != ''") && str_contains($sql, "T013_Flag_Cancelada != 'S'"), 'so notas numeradas e nao canceladas (grid.php:2073-2074): ' . $sql);
 exigir(str_contains($sql, 'GROUP BY D024_Id') && str_contains($sql, 'ORDER BY D024_Nome_Empresa'), 'um fornecedor por linha, pela razao social');
 exigir(str_contains($sql, "(D024_Nome_Empresa LIKE '%aco%' OR D024_Nome_Fantasia LIKE '%aco%')"), 'o filtro fornecedor cobre razao e fantasia');
-exigir(str_contains($sql, "T013_Data_Emissao >= '2026-11-01'") && str_contains($sql, "T013_Data_Emissao <= '2026-11-30"), 'o periodo filtra a emissao da nota');
+exigir(str_contains($sql, "T013_Data_Emissao >= '2026-11-01'") && str_contains($sql, "T013_Data_Emissao < '2026-12-01'"), 'o periodo filtra a emissao da nota');
 exigir(str_contains($sql, 'T013_C004_Id = 3'), 'so as notas da empresa da sessao: ' . $sql);
 exigir(!str_contains($sql, 'C007_Id ='),'fora do perfil 26 ve todos os fornecedores');
 
@@ -47,8 +47,8 @@ $banco = new BancoFalso();
 [$status, $lista] = pedirJson('est', 'srm', '', 'pagina=1', permissoes: array(181), banco: $banco);
 exigir($status === 200 && $banco->ultima('FROM T013') === '', 'sem filtro nao le a base: ' . json_encode($lista));
 
-// A linha abre a visão do fornecedor numa janela livre (srm001ContentPrincipalSRM).
-exigir($lista['edicao'] === 'livre', 'a linha abre a janela livre: ' . json_encode($lista['edicao'] ?? null));
+// A linha abre a visão do fornecedor (srm001ContentPrincipalSRM) na ficha genérica do modelo F.
+exigir($lista['edicao'] === 'ficha', 'a linha abre a ficha: ' . json_encode($lista['edicao'] ?? null));
 exigir($lista['incluir']['permitido'] === false, 'o S.R.M. nao inclui fornecedor: ' . json_encode($lista['incluir']));
 
 // O cabeçalho do fornecedor: srm001InfoCliente e srm001Observacoes (outro.php:8-113 e 318-340).
@@ -66,6 +66,14 @@ exigir($fornecedor['documento'] === array('tipo' => 'CNPJ', 'numero' => '1234567
 exigir($fornecedor['cidade'] === 'JOINVILLE/SC' && $fornecedor['vendedor'] === 'ANA' && $fornecedor['telefone'] === '47-30001000' && $fornecedor['ie'] === '', 'cidade, vendedor, telefone e IE vazia (o legado mostra FALTA)');
 exigir($fornecedor['observacoes'] === array('comercial' => 'Entrega so de manha', 'financeiro' => 'Boleto 28 dias'), 'as observacoes so para leitura');
 exigir(str_contains($banco->ultima('FROM D024'), "WHERE D024_Id = '55'"), 'le o fornecedor pedido');
+
+// A ficha: o cadastro só para ler, o cabeçalho e as listas do fornecedor em abas; gravar é recusado.
+[$status, $ficha] = pedirJson('est', 'srm', 'form', 'acaoId=55', permissoes: array(181, 21, 170, 171, 22, 139, 133), banco: $banco);
+exigir($status === 200, 'a ficha abre: ' . $status . ' ' . json_encode($ficha));
+exigir(($ficha['gravar']['permitido'] ?? true) === false, 'a ficha nao grava: ' . json_encode($ficha['gravar'] ?? null));
+exigir(($ficha['cabecalho']['titulo'] ?? '') === 'ACO FORTE LTDA', 'o cabecalho leva a razao social: ' . json_encode($ficha['cabecalho'] ?? null));
+exigir(array_column($ficha['filhas'] ?? array(), 'rotulo') === array('Notas Recebidas', 'Cotações', 'Produtos das cotações', 'Ordens', 'Produtos das ordens', 'Conhecimentos', 'Pagar', 'E-mail'),
+    'as listas do fornecedor: ' . json_encode(array_column($ficha['filhas'] ?? array(), 'rotulo')));
 [$status] = pedirJson('est', 'srm', 'consulta/fornecedor', 'id=55 OR 1', permissoes: array(181));
 exigir($status === 404, 'id invalido nao chega ao SQL: ' . $status);
 [$status] = pedirJson('est', 'srm', 'consulta/fornecedor', 'id=55', permissoes: array());

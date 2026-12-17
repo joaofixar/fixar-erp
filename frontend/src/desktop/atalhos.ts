@@ -19,6 +19,9 @@ export const ATALHOS = {
   // Alt sozinho abre o menu do Chrome. O par com Shift fica na página.
   csv: "alt+shift+c",
   pdf: "alt+shift+p",
+  // Enviar o documento por e-mail (abre a janela) e, nela, mandar.
+  email: "alt+shift+e",
+  enviar: "mod+enter",
 } as const;
 
 export type Acao = keyof typeof ATALHOS;

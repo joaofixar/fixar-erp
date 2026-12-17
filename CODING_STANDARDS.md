@@ -79,6 +79,20 @@ O desktop tem uma identidade só, o vocabulário Papéis (ADR 0010), e ela mora 
 - A classe `tw:` é a forma canônica que o serviço do Tailwind sugere (`suggestCanonicalClasses`). Valor arbitrário só quando essa forma não existe. A regra do editor está em `.cursor/rules/classes-tailwind.mdc`.
 - Token novo entra no `@theme` com nome de papel (`--color-danger`), e a aparência fica no valor.
 
+### Visual da bancada (modelo F)
+
+Toda tela, janela, painel e aviso do desktop segue o visual da bancada, o modelo F que o Jhon escolheu (ADRs 0047, 0052 a 0057). Coisa nova não inventa outro visual, nem quando está fora das telas (shell, sino, avisos, janelas avulsas). A referência viva são as telas de lista e o documento do crm no mostruário (`?tela=bancada-crm`), e o painel do sino (`shell/bancada/Notificacoes.tsx`) para regiões do shell.
+
+- Cara de sistema, não de SaaS: plano, de ponta a ponta, sem cartões flutuando, sem pílulas e sem cantos muito arredondados (`rounded-sm` nos controles, `rounded-md` no máximo em janela e aviso). Separação por linha de 1 px (`border-line`, `border-divisa`, `border-grid-line`), não por espaço vazio nem por sombra.
+- Região (árvore, inspetor, painel, sino) abre com o rótulo em caixa alta pequena (`ROTULO_DA_REGIAO`, `text-cromado-rotulo`, `uppercase`, `tracking-wide`, `text-muted`) e ícones de 20 px à direita.
+- Abas são planas, com sublinhado de acento na escolhida (`Abas plana`; `maiusculas` no painel e em região). Nada de controle segmentado nem de botões em pílula para trocar de vista.
+- Ações: na aba, a barra de comandos (`Botao` `comando`/`comandoPrimario`/`comandoPerigo`); em janela e formulário, o `Botao` comum. Filtro aplicado e escolha rápida usam chip reto (`h-[22px]`, `rounded-sm`, borda `line`).
+- Texto no tamanho dos tokens: `text-cromado` (13 px) no corpo, `text-cromado-rotulo` (11 px) em rótulo, detalhe, hora e código; `text-cromado-titulo` só em título de janela. Linhas densas (`py-1.5`), números com `tabular-nums`.
+- Estado por cor de papel, sem fundo colorido grande: ícone ou texto em `success`/`danger`/`accent`/`atencao`; não lido ou selecionado com a barra de 2 px de `accent` à esquerda e fundo `accent-soft` leve.
+- Documento se mostra pelo código de transação (`VEN 174688`, `PED 595236`) em fonte mono, e clicar nele abre pelo Ir para.
+- Tudo o que vai para o `body` (portal) entra nas listas de base do `frontend/src/entrada.css`, senão volta o botão nativo do navegador.
+- Funciona no claro e no escuro: só tokens, nada de cor escrita. Mudança visual leva print dos dois temas.
+
 ### Componentes do desktop
 
 Tela nova é React com o UI SDK, em `frontend/src/desktop/` (ADR 0019).
@@ -95,6 +109,8 @@ Tela nova é React com o UI SDK, em `frontend/src/desktop/` (ADR 0019).
   | Gravar | Ctrl+S |
   | CSV | Alt+Shift+C |
   | PDF | Alt+Shift+P |
+  | Enviar por e-mail | Alt+Shift+E |
+  | Enviar (na janela do e-mail) | Ctrl+Enter |
 
 - Ação indisponível é `Botao disabled motivo="…"`.
 - Botão com rótulo não leva ícone. O ícone fica para o estado (aviso, erro, confirmação) e para o controle sem rótulo, com o nome da tabela de `icones.tsx`. Ícone importado direto do `lucide-react` numa tela é defeito de revisão.

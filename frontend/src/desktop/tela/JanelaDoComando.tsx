@@ -92,7 +92,7 @@ export function JanelaDoComando({ fonte, chave, chaves, aba, abaDoArquivo, coman
   const [andamento, setAndamento] = React.useState("");
   const [desfecho, setDesfecho] = React.useState<Desfecho | null>(null);
   // O que foi enviado e o servidor perguntou: a confirmação manda o mesmo.
-  const enviado = React.useRef<Record<string, string>>({});
+  const enviado = React.useRef<Record<string, string | File>>({});
   const abaAberta = React.useRef<Window | null>(null);
   // Sobe quando a janela fecha no meio do envio: a resposta atrasada não abre aba nem pinta erro velho.
   const pedido = React.useRef(0);
@@ -128,7 +128,7 @@ export function JanelaDoComando({ fonte, chave, chaves, aba, abaDoArquivo, coman
     return window.open(rota, "_blank") !== null;
   }
 
-  async function enviar(dados: Record<string, string>, abaDoClique: Window | null, doGesto: boolean) {
+  async function enviar(dados: Record<string, string | File>, abaDoClique: Window | null, doGesto: boolean) {
     if (!comando || !fonte.comando || (doGesto && enviando)) {
       fecharSeEmBranco(abaDoClique);
       return;
@@ -228,9 +228,11 @@ export function JanelaDoComando({ fonte, chave, chaves, aba, abaDoArquivo, coman
 
   function submeter(evento: React.FormEvent<HTMLFormElement>) {
     evento.preventDefault();
-    const dados: Record<string, string> = {};
+    const dados: Record<string, string | File> = {};
     for (const [nome, valor] of new FormData(evento.currentTarget)) {
+      // O campo arquivo sem escolha vem como File vazio: não vai.
       if (typeof valor === "string") dados[nome] = valor;
+      else if (valor.name !== "") dados[nome] = valor;
     }
     void enviar(dados, null, true);
   }

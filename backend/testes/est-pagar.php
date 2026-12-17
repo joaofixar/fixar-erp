@@ -28,7 +28,8 @@ exigir($linha['chave'] === '500' && $linha['celulas'][9] === '10/11/2026' && $li
 exigir($lista['incluir']['permitido'] === false, 'incluir titulo e no financeiro');
 $sql = $banco->ultima('LIMIT');
 exigir(str_contains($sql, 'T015_C004_Id = 3') && str_contains($sql, '(T015_T015_Id_Agrupado <= 0 OR T015_T015_Id_Agrupado IS NULL)'), 'da empresa, sem os agrupados (grid.php:2274-2275): ' . $sql);
-exigir(str_contains($banco->ultima('fx_totais'), 'SUM(fx_total_1)') && !str_contains($banco->ultima('fx_totais'), 'fx_total_2'), 'o rodape soma pago e saldo: ' . $banco->ultima('fx_totais'));
+// ADR 0049: toda coluna de valor soma (duplicata, juros, desconto, pago, total e saldo).
+exigir(str_contains($banco->ultima('fx_totais'), 'T015_Valor_Pago AS') && str_contains($banco->ultima('fx_totais'), 'T015_Valor_Saldo AS'), 'o rodape soma pago e saldo: ' . $banco->ultima('fx_totais'));
 
 // O saldo projetado: a T018 da empresa no período de vencimento (grid.php:2334-2349).
 $banco = (new BancoFalso())->quando('FROM T018', array(array('Saldo' => '1250.75')));

@@ -293,11 +293,16 @@ function Corpo({ fonte, dados, secoes, emAbas, erros, aoMudar, aoAbrirOutro, aoT
   function desenharSecao(daSecao: Secao): React.ReactNode {
     return (
       <div className="tw:@container tw:flex tw:flex-col">
-        {daSecao.grupos.map((grupo, indice) => (
-          <Grupo key={grupo.rotulo || indice} rotulo={grupo.rotulo}>
-            {grupo.campos.map(desenhar)}
-          </Grupo>
-        ))}
+        {daSecao.grupos.map((grupo, indice) => {
+          // O assunto em que todo campo depende de outro (Compras só para o comprador) some inteiro.
+          const campos = grupo.campos.map((id) => porId.get(id));
+          if (campos.length && campos.every((campo) => campo && !visivel(campo))) return null;
+          return (
+            <Grupo key={grupo.rotulo || indice} rotulo={grupo.rotulo}>
+              {grupo.campos.map(desenhar)}
+            </Grupo>
+          );
+        })}
       </div>
     );
   }

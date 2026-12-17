@@ -129,9 +129,10 @@ final class Grade implements Parte
     private static function filtros(Construtor $grade, string $tipoCodigo): Construtor
     {
         return $grade
-            ->filtro('D001_Codigo_Produto', 'Código', $tipoCodigo)
-            ->filtro('D001_Aplicacao, D083_Codigo_Produto_Fornecedor', 'Referência')
-            ->filtro('D001_Descricao_Produto', 'Descrição')
+            // A busca da barra (F3) procura no código, na referência e na descrição.
+            ->filtro('D001_Codigo_Produto', 'Código', $tipoCodigo, true)
+            ->filtro('D001_Aplicacao, D083_Codigo_Produto_Fornecedor', 'Referência', 'texto', true)
+            ->filtro('D001_Descricao_Produto', 'Descrição', 'texto', true)
             ->filtro('D082_Marca', 'Marca')
             ->filtro('C008_Tipo, C008_Id', 'Depto')
             ->filtro('D060_Descricao_Grupo, D060_Id', 'Setor')

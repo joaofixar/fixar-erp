@@ -277,6 +277,12 @@ final class Json
                 }
             }
         }
+        if (!isset($proprio['cabecalho']) && ($aba !== '' || $tela->formulario($contexto) === null)) {
+            $daLinha = self::cabecalhoDaLinha($tela, $contexto, $chave, $aba);
+            if ($daLinha !== array()) {
+                $proprio['cabecalho'] = $daLinha;
+            }
+        }
         $dados += $proprio;
         if ($aba === '') {
             $filhas = array();
@@ -295,6 +301,42 @@ final class Json
             }
         }
         return array('status' => 200, 'dados' => $dados);
+    }
+
+    /** As colunas que o inspetor da tela só de lista mostra, além do título. */
+    private const RESUMO_DA_LINHA = 14;
+
+    /**
+     * O cabeçalho do inspetor da lista que não tem formulário (as listas do S.R.M., as abas de
+     * outra lista): o título e as colunas visíveis da própria linha, com o valor como a grade mostra.
+     *
+     * @return array{titulo?: string, resumo?: list<array{rotulo: string, valor: string}>, selos?: list<string>}
+     */
+    private static function cabecalhoDaLinha(Base $tela, Contexto $contexto, string $chave, string $aba): array
+    {
+        $grade = $aba === '' ? $tela->grade($contexto) : $tela->gradeDaAba($aba, $contexto);
+        $linha = $grade === null ? null : \Fx\Framework\Grade\Procura::linha($contexto, $grade, $chave);
+        if ($grade === null || $linha === null) {
+            return array();
+        }
+        $colunaDoTitulo = Busca::colunaDoTexto($grade);
+        $titulo = $colunaDoTitulo === null ? '' : \Fx\Framework\Grade\Celula::texto($colunaDoTitulo, $linha);
+        $resumo = array();
+        foreach (Sql::visiveis($grade->colunas) as $coluna) {
+            if (count($resumo) >= self::RESUMO_DA_LINHA) {
+                break;
+            }
+            if (!Sql::doSelect($coluna) || $coluna === $colunaDoTitulo) {
+                continue;
+            }
+            $valor = trim(strip_tags(\Fx\Framework\Grade\Celula::texto($coluna, $linha)));
+            $rotulo = trim((string) ($coluna['colunaTitulo'] ?? ''));
+            if ($valor === '' || $rotulo === '') {
+                continue;
+            }
+            $resumo[] = array('rotulo' => $rotulo, 'valor' => $valor);
+        }
+        return array('titulo' => $titulo !== '' ? $titulo : $tela->tituloEditar() . ' ' . $chave, 'resumo' => $resumo, 'selos' => array());
     }
 
     private static function existe(Contexto $contexto, Definicao $formulario, string $chave): bool

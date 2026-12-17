@@ -21,6 +21,8 @@ final class Formulario implements Parte
     {
         $banco = $contexto->banco;
         return Construtor::de('T224', 'T224_Id')
+            // Sem a seção, a ficha (que mostra só as seções declaradas) escondia o cabeçalho.
+            ->secao('Ordem')
             ->escolha('T224_Flag_Destino_Produto', 'Destino', DaCotacao::DESTINOS, array('largura' => 4))
             ->busca('T224_D024_Id', 'Fornecedor', 'cad/fornecedores', array('largura' => 8))
             ->data('T224_Data_Emissao', 'Emissão', array('value' => date('d/m/Y')))

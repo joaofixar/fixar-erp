@@ -51,9 +51,15 @@ export async function irPara(texto: string): Promise<void> {
   estado.paleta.indo = true;
   estado.paleta.aviso = "";
   mudou();
+  const resposta = await perguntarAoIr(pedido.codigo + (pedido.numero ? " " + pedido.numero : ""));
+  estado.paleta.indo = false;
+  executar(resposta ?? { erro: FALHA });
+}
+
+async function perguntarAoIr(texto: string): Promise<RespostaDoIr | null> {
   let resposta: RespostaDoIr | null = null;
   try {
-    const http = await fetch("/fx/ir/?q=" + encodeURIComponent(pedido.codigo + (pedido.numero ? " " + pedido.numero : "")), {
+    const http = await fetch("/fx/ir/?q=" + encodeURIComponent(texto), {
       credentials: "same-origin",
       headers: { Accept: "application/json" },
     });
@@ -63,8 +69,27 @@ export async function irPara(texto: string): Promise<void> {
   } catch (erro) {
     if ((erro as { name?: unknown } | null)?.name === "TypeError") window.dispatchEvent(new Event("fx:sem-resposta"));
   }
-  estado.paleta.indo = false;
-  executar(resposta ?? { erro: FALHA });
+  return resposta;
+}
+
+/**
+ * Abre o registro pelo código, sem a paleta (a notificação: "PED 595240"). Devolve o motivo
+ * quando não abriu, ou "".
+ */
+export async function abrirCodigo(texto: string): Promise<string> {
+  const pedido = pedidoDoIr(texto);
+  if (!pedido) return FALHA;
+  const resposta = await perguntarAoIr(pedido.codigo + (pedido.numero ? " " + pedido.numero : ""));
+  if (resposta?.tela && resposta.nome) {
+    if (resposta.chave) abrirRegistroDaTela(resposta.tela, resposta.nome, resposta.chave, resposta.aba ?? "");
+    else abrirTelaDoMenu(resposta.tela, resposta.nome);
+    return "";
+  }
+  if (resposta?.acao) {
+    ganchos.executar(resposta.acao, { ctrlKey: false });
+    return "";
+  }
+  return resposta?.erro ?? FALHA;
 }
 
 function executar(resposta: RespostaDoIr): void {

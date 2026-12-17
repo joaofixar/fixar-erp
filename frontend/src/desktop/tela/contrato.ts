@@ -39,6 +39,8 @@ export const TipoDeCampo = z.enum([
   "busca",
   // Só nos campos do comando: o arquivo vai em multipart/form-data, com o id do campo.
   "arquivo",
+  // Texto formatado (o editor Tiptap): o valor é HTML, que o servidor limpa antes de gravar.
+  "html",
 ]);
 export type TipoDeCampo = z.infer<typeof TipoDeCampo>;
 
@@ -128,6 +130,8 @@ export const CampoDoFormulario = z.object({
   quando: z.optional(z.object({ campo: z.string(), valores: z.array(z.string()) })),
   // A consulta que confere o valor quando a pessoa sai do campo.
   confere: z.optional(z.string()),
+  // Só no html: o comando escondido que recebe a imagem e devolve o endereço dela em chave.
+  imagens: z.optional(z.string()),
   // Ao sair do campo, o servidor calcula outros a partir do que foi digitado (o func-js do legado).
   calcula: z.optional(z.boolean()),
   // No arquivo: as extensões aceitas, sem o ponto (csv). Vazio: qualquer uma.
@@ -238,7 +242,8 @@ export const Lista = z.object({
   ),
   // Onde o registro abre: numa janela sobre a lista, numa ficha em aba própria, ou numa
   // janela com desenho próprio (livre), registrado pela rota em livres/registro.ts.
-  edicao: z.optional(z.enum(["janela", "ficha", "livre"])),
+  // nenhuma: a tela só de lista (sem formulário); a linha não abre janela.
+  edicao: z.optional(z.enum(["janela", "ficha", "livre", "nenhuma"])),
   // Títulos da inclusão e da edição, e a largura quando é janela.
   janela: z.object({ incluir: z.string(), editar: z.string(), largura: z.optional(z.number()) }),
   // Só na principal: a faixa da lista. A primeira é a principal, com id vazio.

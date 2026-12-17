@@ -83,6 +83,22 @@ src/hardness3/**/*[Vv]edapar*
 # Dependências do deofuscador de JavaScript. Instalar com npm ci em ferramentas/deofuscar-js.
 /ferramentas/deofuscar-js/node_modules/
 # Dependências do build do desktop. Instalar com npm ci em frontend.
+# Saída do build do desktop (docs/adr/0066). Gerada pelo npm run build em frontend, pelo ./subir
+# e pela imagem de produção. Fora do git para o merge não brigar por arquivo gerado.
+/backend/publico/shell.js
+/backend/publico/shell.css
+/backend/publico/telas.js
+/backend/publico/telas-*.js
+/backend/publico/telas.css
+/backend/publico/porta.js
+/backend/publico/porta.css
+/backend/publico/sistema.js
+/backend/publico/jquery.js
+/backend/publico/tema.css
+/backend/publico/apple-touch-icon.png
+/backend/publico/favicon.ico
+/backend/publico/favicon.svg
+/backend/publico/fixar-branca.png
 /frontend/node_modules/
 # Saída do mostruário do desktop. Gerar com npm run mostruario em frontend.
 /frontend/.mostruario/

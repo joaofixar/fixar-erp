@@ -9,90 +9,70 @@ use Fx\Framework\Definicao;
 use Fx\Framework\Tela\Parte;
 
 /**
- * A ficha do usuário: as seções Usuário (cad030FormCadastroUsuario, prog/cad/cad030/form.php:15-395)
- * e Parâmetros (cad030FormParametrosUsuario, form.php:1270-1428). A senha de login não entra na
- * ficha nem na resposta (Seguranca\Senha::COLUNAS): só a senha inicial, na inclusão, e o comando
- * Alterar senha da Tela. A caixa de e-mail é a do CaixaDeEmail. Fica de fora o botão do CEP
- * (buttonSearchCep1).
+ * A ficha do usuário na bancada (revisão de 16/12/2026; legado cad030FormCadastroUsuario e
+ * cad030FormParametrosUsuario, prog/cad/cad030/form.php). Só o que a Fixar usa: identificação,
+ * acesso, restrições, vendas, compras (só para o comprador) e a caixa de e-mail. As empresas e o
+ * perfil em cada uma ficam na aba Empresas e perfis (cad/usuarioempresas); o supervisor vem da
+ * equipe de vendas. Saíram da ficha, e as colunas continuam na C007 com o que já tinham: CPF, CNPJ,
+ * CRC, código de barras, endereço, departamento, expedição, IPV, etiqueta de transporte, nome no
+ * e-commerce, programação de vendas, supervisores, cota diária, ativar cliente inativo e alçada de
+ * OC por empresa/grupo.
+ *
+ * A senha de login não entra na ficha nem na resposta (Seguranca\Senha::COLUNAS): só a senha
+ * inicial, na inclusão, e o comando Alterar senha da Tela.
  */
 final class Formulario implements Parte
 {
+    public const COMPRADOR = array('campo' => 'C007_Flag_Vendedor', 'valores' => array('C'));
+
     public function definicao(Contexto $contexto): Definicao
     {
         $semMaiusculas = array('uppercase' => false);
         $simNao = array('S' => 'Sim', 'N' => 'Não');
         $ativos = "where C007_Ativo = 'S' order by C007_Primeiro_Nome";
+        $comprador = array('quando' => self::COMPRADOR);
         $formulario = Construtor::de('C007', 'C007_Id')
             ->secao('Usuário')
-            ->grupo('Cadastro')
-            ->escolha('C007_Flag_Vendedor', 'Tipo', array('N' => 'Normal', 'V' => 'Vendedor', 'C' => 'Comprador', 'S' => 'Supervisor', 'D' => 'Diretor'), array('value' => 'N'))
-            ->escolha('C007_Flag_Departamento', 'Departamento', array('' => '...', 'G' => 'GERAL', 'C' => 'COMPRAS', 'E' => 'ESTOQUE', 'V' => 'VENDAS', 'F' => 'FINANCEIRO'))
-            ->escolha('C007_Ativo', 'Ativo', $simNao, array('value' => 'S'))
+            ->grupo('Identificação')
+            ->texto('C007_Nome', 'Nome completo', array('length' => array(33, 60), 'largura' => 12))
+            ->texto('C007_Primeiro_Nome', 'Como é chamado', array('length' => array(33, 100)))
             ->texto('C007_Login', 'Login', array('length' => array(33, 60)) + $semMaiusculas)
             // form.php:86 e 273-278: a senha da inclusão passa pela política. Não é coluna: a
             // Regras grava o hash; na alteração a senha se troca pelo comando Alterar senha.
             ->segredo(Regras::SENHA, 'Senha inicial', array('reject' => true, 'length' => array(33, 20)))
-            ->segredo(Regras::CONFIRMACAO, 'Confirme a senha inicial', array('reject' => true, 'length' => array(33, 20)))
-            ->texto('C007_Primeiro_Nome', 'Primeiro Nome', array('length' => array(33, 100)))
-            ->texto('C007_Nome', 'Nome', array('length' => array(33, 60)))
+            ->segredo(Regras::CONFIRMACAO, 'Confirme a senha', array('reject' => true, 'length' => array(33, 20)))
             ->texto('C007_Cargo', 'Cargo', array('length' => array(33, 60)))
+            ->escolha('C007_Ativo', 'Ativo', $simNao, array('value' => 'S'))
             ->texto('C007_DDD_Telefone', 'DDD', array('length' => array(33, 60)))
             ->texto('C007_Telefone', 'Telefone', array('length' => array(33, 60)))
             ->texto('C007A_Ramal', 'Ramal')
-            ->texto('C007_Cpf', 'CPF', array('length' => array(33, 20)))
-            ->texto('C007_Cnpj', 'CNPJ', array('length' => array(33, 20)))
-            ->texto('C007_Crc', 'CRC', array('length' => array(33, 20)))
-            ->texto('C007_Codigo_Barras', 'Código de Barras', array('length' => array(50, 60)))
-            ->escolhaDaBase('C007_C007_Id', 'Supervisor 1', 'C007', 'C007_Id', 'C007_Primeiro_Nome', $ativos, true)
-            ->escolhaDaBase('C007_C007_Id_2', 'Supervisor 2', 'C007', 'C007_Id', 'C007_Primeiro_Nome', $ativos, true)
-            ->escolhaDaBase('C007_Id_Vendedor_Substituto', 'Vendedor Substituto', 'C007', 'C007_Id', 'C007_Primeiro_Nome', $ativos, true)
-            ->escolha('C007_Flag_Ausente', 'Ausente', $simNao, array('value' => 'S'))
-            ->escolha('C007_Flag_Expedicao', 'Expedição', array('' => '...', '1' => 'Comercial', '2' => 'Balcão'))
-            ->valor('C007_IPV_1', 'IPV Venda', 4)
+            ->escolhaDaBase('C007_D007_Id', 'Banco padrão', 'D007', 'D007_Id', 'D007_Nome_Banco', '', true)
             ->grupo('Restrições de acesso')
-            ->texto('C007_IP_Acesso', 'Faixa IP Acesso', array('length' => array(50, 60)))
-            ->tempo('C007_Acesso_Hora_Inicio', 'Início Acesso')
-            ->tempo('C007_Acesso_Hora_Fim', 'Fim Acesso')
-            ->escolha('C007_Acesso_Dias_Nao_Uteis', 'Acesso dias não úteis', $simNao, array('value' => 'S'))
-            ->escolhaDaBase('C007_D206_Id', 'Tabela Feriado', 'D206', 'D206_Id', 'D206_Descricao', '', true)
-            ->escolha('C007_Dispositivo_Acesso', 'Acesso dispositivos', array('0' => 'TODOS', '1' => 'DESKTOP', '2' => 'MOBILE'))
-            ->grupo('Endereço')
-            ->cep('C007_Cep', 'CEP', array('length' => array(10, 15)))
-            ->escolhaDaBase('C007_D018_Id', 'UF', 'D018', 'D018_Id', 'D018_UF', 'order by D018_UF', true)
-            ->escolhaDaBase('C007_D020_Id', 'Cidade', 'D020', 'D020_Id', 'D020_Nome_Cidade', 'order by D020_Nome_Cidade', true)
-            // form.php:108-113: a cidade vem da UF escolhida (alteraEstado).
-            ->dependeDe('C007_D020_Id', 'D020_D018_Id', 'C007_D018_Id')
-            ->texto('C007_Bairro', 'Bairro', array('length' => array(25, 30)))
-            ->texto('C007_Endereco', 'Endereço', array('length' => array(33, 60)))
-            ->texto('C007_Numero', 'Número', array('length' => array(33, 20)))
-            ->texto('C007_Complemento', 'Complemento', array('length' => array(33, 20)));
+            ->tempo('C007_Acesso_Hora_Inicio', 'Entra a partir de')
+            ->tempo('C007_Acesso_Hora_Fim', 'Entra até')
+            ->escolha('C007_Acesso_Dias_Nao_Uteis', 'Dias não úteis', $simNao, array('value' => 'S'))
+            ->escolhaDaBase('C007_D206_Id', 'Feriados', 'D206', 'D206_Id', 'D206_Descricao', '', true)
+            ->texto('C007_IP_Acesso', 'Faixa de IP', array('length' => array(50, 60)))
+            ->escolha('C007_Dispositivo_Acesso', 'Dispositivo', array('0' => 'TODOS', '1' => 'DESKTOP', '2' => 'MOBILE'))
+            ->grupo('Vendas')
+            ->escolha('C007_Flag_Vendedor', 'Tipo', array('N' => 'Normal', 'V' => 'Vendedor', 'C' => 'Comprador', 'S' => 'Supervisor', 'D' => 'Diretoria (importado)'), array('value' => 'N'))
+            ->escolhaDaBase('C007_Id_Vendedor_Substituto', 'Substituto', 'C007', 'C007_Id', 'C007_Primeiro_Nome', $ativos, true)
+            ->escolha('C007_Flag_Ausente', 'Ausente', $simNao, array('value' => 'S', 'descricao' => 'Os pedidos vão ao substituto.'))
+            ->valor('C007_Cota_Vendas_Mensal', 'Cota mensal')
+            ->valor('C007_Percentual_Comissao', 'Comissão %')
+            ->grupo('Compras')
+            ->valor('C007_Valor_Maximo_OC', 'Máximo por OC', 2, $comprador)
+            ->valor('C007_Valor_Maximo_OC_Dia', 'OC por dia', 2, $comprador)
+            ->valor('C007_Valor_Maximo_OC_Mes', 'OC por mês', 2, $comprador)
+            ->valor('C007_Valor_Maximo_OC_Fornecedor', 'OC no mês por fornecedor', 2, $comprador)
+            ->valor('C007_Valor_Maximo_PO', 'Máximo por PO', 2, $comprador)
+            ->valor('C007_Valor_Maximo_PO_Dia', 'PO por dia', 2, $comprador)
+            ->valor('C007_Valor_Maximo_PO_Mes', 'PO por mês', 2, $comprador)
+            ->valor('C007_Valor_Maximo_PO_Fornecedor', 'PO no mês por fornecedor', 2, $comprador);
         // ADR 0031: a caixa é sempre da Hostinger, e a ficha não mostra o servidor nem o IMAP.
         return CaixaDeEmail::campos($formulario)
-            ->secao('Parâmetros')
-            ->grupo('Vendas')
-            ->areaDeTexto('C007_Programacao_Vendas', 'Programação de Vendas')
-            ->valor('C007_Cota_Vendas_Mensal', 'Cota de Vendas Mensal')
-            ->valor('C007_Cota_Vendas_Diaria', 'Cota de Vendas Diária')
-            ->valor('C007_Percentual_Comissao', 'Percentual Comissão')
-            ->texto('C007_Nome_Vendedor_Ecommerce', 'Nome e-commerce', $semMaiusculas)
-            ->escolha('C007_Usuario_Acessos', 'Permite ativar cliente inativo na carteira do próprio vendedor', $simNao)
-            ->escolha('C007_Flag_Tipo_Etiqueta_Transporte', 'Tipo Etiqueta Transporte', array('' => '...', '1' => 'Padrão do sistema', '2' => 'Controle Interno', '3' => 'Mercado Livre', 'T' => 'Definido pela transportadora'))
-            ->escolhaDaBase('C007_D007_Id', 'Banco Padrão', 'D007', 'D007_Id', 'D007_Nome_Banco', '', true)
-            ->grupo('Limites para compra nacional')
-            ->escolha('C007_Alcada_OC_Empresa_Grupo', 'Verifica alçada ordem de compra por empresa ou grupo', array('E' => 'EMPRESA', 'G' => 'GRUPO'), array('value' => 'G'))
-            ->valor('C007_Valor_Maximo_OC', 'Valor máximo da ordem de compra')
-            ->valor('C007_Valor_Maximo_OC_Dia', 'Valor máximo de compra por dia')
-            ->valor('C007_Valor_Maximo_OC_Mes', 'Valor máximo de compra por mês')
-            ->valor('C007_Valor_Maximo_OC_Fornecedor', 'Valor máximo de compra do mês por fornecedor')
-            ->grupo('Limites para compra internacional')
-            ->valor('C007_Valor_Maximo_PO', 'Valor máximo da PO')
-            ->valor('C007_Valor_Maximo_PO_Dia', 'Valor máximo de compra por dia')
-            ->valor('C007_Valor_Maximo_PO_Mes', 'Valor máximo de compra por mês')
-            ->valor('C007_Valor_Maximo_PO_Fornecedor', 'Valor máximo de compra do mês por fornecedor')
-            // configuracoes/C007.php:8-34: primeiro nome, nome e tipo obrigatórios; CPF e CNPJ válidos quando preenchidos.
+            // configuracoes/C007.php:8-34: primeiro nome, nome e tipo obrigatórios.
             ->obrigatorio('C007_Primeiro_Nome', 'C007_Nome', 'C007_Flag_Vendedor')
-            ->validar('C007_Cpf', 'cpf')
-            ->validar('C007_Cnpj', 'cnpj')
             ->definicao();
     }
 }

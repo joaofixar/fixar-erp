@@ -29,6 +29,7 @@ final class Desenho
     private const TIPOS = array(
         'text' => 'texto',
         'textarea' => 'area',
+        'html' => 'html',
         'select' => 'escolha',
         'data' => 'data',
         'hidden' => 'oculto',
@@ -134,7 +135,7 @@ final class Desenho
             'incluir' => self::permissao($recusa),
             // A fila não tem Incluir: o botão some (Tela::inclui).
             'semIncluir' => !$tela->inclui(),
-            'edicao' => in_array($tela->edicao(), array('ficha', 'livre'), true) ? $tela->edicao() : 'janela',
+            'edicao' => self::edicao($tela, $contexto),
             'janela' => array('incluir' => $tela->titulo(), 'editar' => $tela->tituloEditar(), 'largura' => $tamanho[0]),
         );
         if ($resposta->contagem !== array()) {
@@ -149,6 +150,18 @@ final class Desenho
             $saida['pedeFiltro'] = true;
         }
         return $saida;
+    }
+
+    /**
+     * Como a linha abre: 'ficha', 'livre', 'janela' (o formulário da pasta) ou 'nenhuma', a tela só
+     * de lista, sem formulário: a linha não abre janela (só o inspetor mostra o que ela traz).
+     */
+    private static function edicao(Base $tela, Contexto $contexto): string
+    {
+        if (in_array($tela->edicao(), array('ficha', 'livre'), true)) {
+            return $tela->edicao();
+        }
+        return $tela->formulario($contexto) === null ? 'nenhuma' : 'janela';
     }
 
     /**
@@ -213,6 +226,9 @@ final class Desenho
             }
             if (!empty($campo['calcula'])) {
                 $item['calcula'] = true;
+            }
+            if ($tipo === 'html' && isset($campo['imagens'])) {
+                $item['imagens'] = (string) $campo['imagens'];
             }
             foreach (array('largura', 'quando', 'confere', 'descricao') as $chave) {
                 if (isset($campo[$chave])) {

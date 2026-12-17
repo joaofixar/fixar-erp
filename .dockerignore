@@ -3,7 +3,19 @@
 sistema-legado
 referencia
 testes
-frontend
+frontend/node_modules
+frontend/.mostruario
+# A saída do desktop sai do estágio de build da imagem; a cópia local (talvez velha) não entra.
+backend/publico/shell.js
+backend/publico/shell.css
+backend/publico/telas.js
+backend/publico/telas-*.js
+backend/publico/telas.css
+backend/publico/porta.js
+backend/publico/porta.css
+backend/publico/sistema.js
+backend/publico/jquery.js
+backend/publico/tema.css
 backend/testes
 framework/testes
 base

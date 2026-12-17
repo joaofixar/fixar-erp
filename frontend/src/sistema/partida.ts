@@ -951,7 +951,9 @@ $(document).ready(function () {
           },
         );
       };
-    _0x332911();
+    // A sonda da empresa (a cada 10 s) e a dos alertas (a cada 20 s) pararam: o sino do shell
+    // (shell/notificacoes.ts, ADR 0060) faz uma consulta só, a cada 30 s, e recarrega a página
+    // quando a empresa da sessão mudou em outra aba.
     var _0x5edada, _0x3e2788, _0x58d643, _0x153a7a, _0x242e95;
     funcoesMensagens.notificacao = function () {
       $.getJSON(
@@ -1016,8 +1018,7 @@ $(document).ready(function () {
         clearInterval(_0x3e2788);
       }
     };
-    funcoesMensagens.notificacao();
-    _0x196f24(funcoesMensagens.notificacao);
+    // funcoesMensagens.notificacao fica definida (atualizarNotificacoes a chama), mas não roda sozinha.
     funcoesMensagens.chat = function () {
       $.getJSON(
         "/sistema/funcoes/chat/verificarMensagem/?ajax=true" + "&callback=?",
@@ -1035,8 +1036,8 @@ $(document).ready(function () {
         },
       );
     };
-    funcoesMensagens.chat();
-    _0x196f24(funcoesMensagens.chat);
+    // O chat do Hardness não é usado (Jhon, 16/12): funcoesMensagens.chat fica definida, mas não
+    // sonda mais a cada 60 s (ADR 0060).
     setInterval(function () {
       var _0x929a7a = new Date().getTime();
       $(".grid:visible").each(function () {

@@ -104,7 +104,7 @@ exigir(str_contains($passos, 'INSERT INTO T045') && str_contains($passos, "T002_
 exigir(str_contains($passos, "VALUES ('2.50', 'JUROS', 'C'") && !str_contains($passos, "'DESCONTO'"), 'so os juros viram T020');
 exigir(str_contains($passos, "'2026-12-10', 'DUPLI . No. 1200A', '62.50', '1')"), 'o T019 leva valor + juros na data do recebimento: ' . $passos);
 exigir(str_contains($passos, "'1', '5', '3', '8', '2', 'ACME LTDA'"), 'banco, portador do titulo, empresa, cliente e conta');
-exigir(str_contains($passos, "CALL T002_Gravar_Totalizacao('41')") && str_contains($passos, "CALL T002_Baixar_Titulo('41', '2026-12-11')"), 'as rotinas da base com a data da baixa');
+exigir(str_contains($passos, "CALL T002_Gravar_Totalizacao('41')") && str_contains($passos, "CALL T002_Baixar_Titulo('41', '2026-12-11')") && str_contains($passos, "SET T002_Data_Recebimento = '0000-00-00' WHERE T002_Id = '41' AND T002_Data_Recebimento IS NULL"), 'as rotinas da base com a data da baixa');
 exigir(str_contains($passos, 'DELETE FROM T103') && end($banco->passos) === 'COMMIT', 'limpa a T103 e confirma');
 exigir(!str_contains($passos, 'SET T002_D027_Id'), 'sem a C031 o portador do titulo fica');
 
@@ -203,7 +203,7 @@ $banco = $bancoDoCadastro();
 [, $incluiu] = pedirJson('fin', 'receber', 'comando/incluirTitulo', post: array('cliente' => '8', 'duplicata' => 'AV-1', 'documento' => '', 'emissao' => '14/12/2026', 'vencimento' => '14/01/2027', 'valor' => '1.000,00', 'portador' => '5', 'plano' => '9', 'observacao' => 'avulso'), envio: true, permissoes: array(35), banco: $banco);
 $passos = implode("\n", $banco->passos);
 exigir(($incluiu['ok'] ?? false) === true && ($incluiu['chave'] ?? '') === '555', 'inclui: ' . json_encode($incluiu));
-exigir(str_contains($passos, "VALUES ('8', '5', '9', (SELECT D014_D032_Id FROM D014 WHERE D014_Id = '9'), '3', 'ACME LTDA', 'AV-1', '', '2026-12-14', '2027-01-14', '2027-01-14', '1000.00', '1000.00'"), 'o insert da T002: ' . $passos);
+exigir(str_contains($passos, "VALUES ('8', '5', '9', (SELECT D014_D032_Id FROM D014 WHERE D014_Id = '9'), '3', 'ACME LTDA', 'AV-1', '', '2026-12-14', '2027-01-14', '2027-01-14', '0000-00-00', '1000.00', '1000.00'"), 'o insert da T002: ' . $passos);
 exigir(str_contains($passos, "'T'") && str_contains($passos, "CALL T002_Gravar_Totalizacao('555')") && str_contains($passos, 'INSERT INTO T002A') && end($banco->passos) === 'COMMIT', 'taxa do portador, rotinas e T002A');
 [, $recusa] = pedirJson('fin', 'receber', 'comando/incluirTitulo', post: array('cliente' => '', 'duplicata' => '', 'emissao' => 'x', 'vencimento' => '', 'valor' => '0', 'portador' => '77', 'plano' => ''), envio: true, permissoes: array(35), banco: $bancoDoCadastro());
 exigir(count($recusa['erros'] ?? array()) === 7, 'recusa campo a campo: ' . json_encode($recusa));

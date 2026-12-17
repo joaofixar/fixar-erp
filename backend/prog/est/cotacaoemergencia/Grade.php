@@ -69,9 +69,10 @@ final class Grade implements Parte
             ->coluna('D009_Quantidade_Estoque_Liquido as Estoque', 'Estoque', Estoque::numero(2))
             ->coluna('T003_Id', 'Orç.', array('tipo' => 'numero', 'estreita' => true))
             ->coluna('substr(Cliente.D024_Nome_Empresa,1,25) as Cliente', 'Cliente')
-            ->filtro('comprador.C007_Primeiro_Nome', 'Comprador')
-            ->filtro('D001_Codigo_Produto', 'Código')
-            ->filtro('D001_Descricao_Produto', 'Descrição')
+            // A busca da barra (F3) procura no comprador, no código e na descrição.
+            ->filtro('comprador.C007_Primeiro_Nome', 'Comprador', 'texto', true)
+            ->filtro('D001_Codigo_Produto', 'Código', 'texto', true)
+            ->filtro('D001_Descricao_Produto', 'Descrição', 'texto', true)
             ->filtro('D082_Marca', 'Marca')
             ->filtro('vendedor.C007_Primeiro_Nome', 'Vendedor')
             ->filtro('T003_Data_Emissao', 'Emissão orçam.', 'data')

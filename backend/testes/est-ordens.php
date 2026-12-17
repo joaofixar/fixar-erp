@@ -32,7 +32,8 @@ exigir(array_column($lista['abas'] ?? array(), 'rotulo', 'id') === array('' => '
 $sql = $banco->ultima('LIMIT');
 exigir(str_contains($sql, 'T224_C004_Id = 3') && str_contains($sql, '(T224_T224_Id_Agrupado <= 0 OR T224_T224_Id_Agrupado IS NULL)') && str_contains($sql, 'GROUP BY T224_Id'), 'da empresa, sem as agrupadas (grid.php:111-112): ' . $sql);
 exigir(str_contains($sql, 'SELECT T228_Data FROM T228 WHERE T228_T224_Id = T224_Id ORDER BY T228_Id DESC LIMIT 1'), 'a data do ultimo status (srm001/grid.php:343): ' . $sql);
-exigir(str_contains($banco->ultima('fx_totais'), 'SUM(fx_total_1)') && !str_contains($banco->ultima('fx_totais'), 'fx_total_2'), 'o rodape soma valor total e pendente: ' . $banco->ultima('fx_totais'));
+// ADR 0049: toda coluna de valor soma (produtos, impostos, total e pendente).
+exigir(str_contains($banco->ultima('fx_totais'), 'T224_Valor_Total AS') && str_contains($banco->ultima('fx_totais'), 'T224_Valor_Pendente AS'), 'o rodape soma valor total e pendente: ' . $banco->ultima('fx_totais'));
 
 $banco = (new BancoFalso())->quando('C007_Flag_Vendedor', array(array('C007_Flag_Vendedor' => 'V')));
 pedirJson('est', 'ordens', '', 'pagina=1', permissoes: array(171), banco: $banco);

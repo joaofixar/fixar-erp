@@ -70,8 +70,8 @@ final class Modelo2
             ->coluna(Grade::COTAR, 'Cotar', array('estreita' => true))
             ->coluna('D009_Meses_MMF', 'Meses MMF', Grade::numero(2))
             // grid.php:3415-3426. O Código cliente filtra a D083, que o legado não junta: fica de fora.
-            ->filtro('D001_Codigo_Produto', 'Código', 'numero')
-            ->filtro('D001_Descricao_Produto', 'Descrição')
+            ->filtro('D001_Codigo_Produto', 'Código', 'numero', true)
+            ->filtro('D001_Descricao_Produto', 'Descrição', 'texto', true)
             ->filtro('D082_Marca', 'Marca')
             ->filtro('D009_Quantidade_Estoque', 'Estoque', 'numero')
             ->filtro('D009_Quantidade_Comprar_Calculada', 'Qtd. comprar', 'numero')

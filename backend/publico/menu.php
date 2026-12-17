@@ -1,15 +1,19 @@
 <?php
 namespace hardness;
 
-// A Loja de apps fica em Configuração para o usuário 63 ou o usuário de suporte.
+// A Loja de apps fica em Configuração para o administrador (isRoot: o 63 no legado, a chave de
+// administrador depois da virada, docs/adr/0061) ou o usuário de suporte.
 // O flag de sessão do gVerificaRoot não entra: um Diretor não herda o root.
 // O item de criar app sai. O grupo Apps entra depois de Gerencial.
 // Cada atalho abre o endereço de hoje numa aba nova do navegador.
 
 function fxEhRoot(array $acesso): bool
 {
-    $usuario = isset($acesso['usuario']) ? (string) $acesso['usuario'] : '';
     $suporte = isset($acesso['suporte']) ? (string) $acesso['suporte'] : '';
+    if (array_key_exists('root', $acesso)) {
+        return !empty($acesso['root']) || $suporte === 'S';
+    }
+    $usuario = isset($acesso['usuario']) ? (string) $acesso['usuario'] : '';
     return $usuario === '63' || $suporte === 'S';
 }
 
@@ -119,12 +123,37 @@ function fxMontarMenu(array $menu, array $acesso): array
         }
         $menu['Configuração']['Loja de apps'] = fxAcaoDaLoja();
     }
-    $apps = fxItensApps($acesso);
+    // O vendedor de fato fica só com as entradas doVendedor: sem o grupo Apps.
+    $apps = fxEhVendedorDeFato($acesso) ? array() : fxItensApps($acesso);
     if ($apps) {
         return fxGrupoDepois($menu, 'Gerencial', 'Outros', 'Apps', $apps);
     }
     unset($menu['Apps']);
     return $menu;
+}
+
+function fxEhVendedorDeFato(array $acesso): bool
+{
+    return isset($acesso['vendedor']) && (string) $acesso['vendedor'] === 'V';
+}
+
+// As telas que a rota /fx/{modulo}/{tela}/ serve ao vendedor de fato: as das entradas doVendedor e as de
+// apoio do shell (cad/usuario: Meu usuário e a conferência da sessão; etc/notificacoes: o sino; etc/email: a janela Enviar por e-mail, que confere a carteira). As listas filhas (contatos,
+// endereços) vão pela rota da tela mãe e não precisam entrar aqui.
+const FX_TELAS_DE_APOIO_DO_VENDEDOR = array('cad/usuario', 'etc/notificacoes', 'etc/email');
+
+function fxTelaDoVendedor(array $entradas, string $modulo, string $tela): bool
+{
+    $alvo = $modulo . '/' . $tela;
+    if (in_array($alvo, FX_TELAS_DE_APOIO_DO_VENDEDOR, true)) {
+        return true;
+    }
+    foreach ($entradas as $entrada) {
+        if (!empty($entrada['doVendedor']) && isset($entrada['tela']) && (string) $entrada['tela'] === $alvo) {
+            return true;
+        }
+    }
+    return false;
 }
 
 function fxLinhaUsuario($g): array
@@ -172,7 +201,7 @@ function fxUrlDashboard($g): string
     $autorizacao = array(
         'usuario' => isset($g['usuarioAtual']) ? (int) $g['usuarioAtual'] : 0,
         'perfil' => isset($g['perfilUsuario']) ? (int) $g['perfilUsuario'] : 0,
-        'root' => !empty($g['isRoot']) || (isset($g['usuarioAtual']) && (int) $g['usuarioAtual'] === 63),
+        'root' => isset($g['isRoot']) ? !empty($g['isRoot']) : (isset($g['usuarioAtual']) && (int) $g['usuarioAtual'] === 63),
         'diretor' => (isset($g['nivelAlcada']) && (int) $g['nivelAlcada'] === 4) || $flag === 'D',
     );
     if (!dashboardPersonalizadoHabilitado($empresa) || !dashboardPersonalizadoPodeAcessar($autorizacao, $empresa)) {
@@ -212,6 +241,7 @@ function fxAcessoDoShell($g): array
     return array(
         'usuario' => isset($g['usuarioAtual']) ? $g['usuarioAtual'] : 0,
         'suporte' => isset($linha['C007_Usuario_Suporte']) ? $linha['C007_Usuario_Suporte'] : '',
+        'root' => isset($g['isRoot']) ? !empty($g['isRoot']) : (isset($g['usuarioAtual']) && (string) $g['usuarioAtual'] === '63'),
         'permissoes' => isset($g['c029Ids']) && is_array($g['c029Ids']) ? $g['c029Ids'] : array(),
         'nivel' => isset($g['nivelAlcada']) ? $g['nivelAlcada'] : 0,
         'empresa' => isset($g['empresaAtual']) ? $g['empresaAtual'] : 0,
@@ -241,12 +271,12 @@ function fxAcaoDaTela(array $entrada): string
 }
 
 // As entradas que o perfil vê, na ordem da fonte: a C029 (uma, ou qualquer de uma lista), a alçada,
-// o usuário e o recorte do vendedor de fato. O menu e o Ir para (rota /fx/ir) leem daqui.
+// o usuário e o recorte do vendedor de fato (só as entradas doVendedor). O menu e o Ir para (rota /fx/ir) leem daqui.
 function fxEntradasDoPerfil(array $entradas, array $acesso): array
 {
     $usuario = isset($acesso['usuario']) ? (int) $acesso['usuario'] : 0;
     $nivel = isset($acesso['nivel']) ? (int) $acesso['nivel'] : 0;
-    $vendedorDeFato = isset($acesso['vendedor']) && (string) $acesso['vendedor'] === 'V';
+    $vendedorDeFato = fxEhVendedorDeFato($acesso);
     $liberadas = array();
     foreach ($entradas as $entrada) {
         $ids = isset($entrada['c029']) ? (array) $entrada['c029'] : array();
@@ -257,7 +287,7 @@ function fxEntradasDoPerfil(array $entradas, array $acesso): array
         if (!$liberada
             || (isset($entrada['alcada']) && $nivel !== (int) $entrada['alcada'])
             || (isset($entrada['usuario']) && $usuario !== (int) $entrada['usuario'])
-            || ($vendedorDeFato && !empty($entrada['foraDoVendedor']))) {
+            || ($vendedorDeFato && empty($entrada['doVendedor']))) {
             continue;
         }
         $liberadas[] = $entrada;

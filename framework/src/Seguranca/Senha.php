@@ -125,7 +125,8 @@ final class Senha
             : $alterada->modify('+' . $prazoDias . ' days');
     }
 
-    private static function ehHash(string $guardada): bool
+    /** A guardada já é bcrypt (ou outro hash do password_hash); false para a antiga em base64. */
+    public static function ehHash(string $guardada): bool
     {
         return !empty(password_get_info($guardada)['algo']);
     }

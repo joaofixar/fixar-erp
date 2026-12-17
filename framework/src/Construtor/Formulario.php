@@ -41,7 +41,7 @@ final class Formulario
             $campo['grupo'] = $this->grupo;
             if (!isset($campo['largura']) && $tipo !== 'hidden') {
                 $campo['largura'] = match ($tipo) {
-                    'textarea' => 12,
+                    'textarea', 'html' => 12,
                     'moeda', 'data', 'dataHora', 'tempo', 'cep', 'cnpj', 'cpf' => 3,
                     default => 4,
                 };
@@ -77,6 +77,16 @@ final class Formulario
     public function areaDeTexto(string $id, string $rotulo, array $opcoes = array()): self
     {
         return $this->campo($id, 'textarea', $rotulo, $opcoes);
+    }
+
+    /**
+     * Texto formatado (o editor do desktop): grava HTML limpo por Formulario\Html, sem maiúsculas.
+     * 'imagens' => nome do comando da tela que recebe a imagem colada ou escolhida e devolve o
+     * endereço; sem ele, o editor não oferece imagem.
+     */
+    public function html(string $id, string $rotulo, array $opcoes = array()): self
+    {
+        return $this->campo($id, 'html', $rotulo, $opcoes + array('uppercase' => false));
     }
 
     public function data(string $id, string $rotulo, array $opcoes = array()): self

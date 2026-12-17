@@ -33,7 +33,8 @@ exigir($linha['chave'] === '300' && $linha['celulas'][3] === 'SIM' && $linha['ce
 exigir($lista['incluir']['permitido'] === false, 'incluir conhecimento ainda e no Hardness');
 $sql = $banco->ultima('LIMIT');
 exigir(str_contains($sql, 'T084_C004_Id = 3') && str_contains($sql, "T084_Flag_Entrada_Saida = 'E'") && str_contains($sql, 'GROUP BY T084_Id'), 'da empresa, so entrada (grid.php:84-86): ' . $sql);
-exigir(str_contains($banco->ultima('fx_totais'), 'SUM(fx_total_2)') && !str_contains($banco->ultima('fx_totais'), 'fx_total_3'), 'o rodape soma so valor, ICMS e ST (grid.php:139-144): ' . $banco->ultima('fx_totais'));
+// ADR 0049: toda coluna de valor soma; as alíquotas não.
+exigir(str_contains($banco->ultima('fx_totais'), 'T084_Valor_ICMS_ST AS') && !str_contains($banco->ultima('fx_totais'), 'T084_Aliquota_ICMS AS'), 'o rodape soma os valores, sem as aliquotas: ' . $banco->ultima('fx_totais'));
 exigir(!isset($lista['pedeFiltro']), 'sem filtro obrigatorio');
 
 // A faixa do S.R.M. ganha Conhecimentos com a 22.

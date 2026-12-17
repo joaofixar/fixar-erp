@@ -52,7 +52,7 @@ final class Grade implements Parte
             ->coluna('D024_Id', 'Código', array('tipo' => 'numero', 'estreita' => true))
             ->coluna('D024_Nome_Empresa', 'Fornecedor', array('titulo' => true))
             ->coluna('D018_UF', 'UF', array('estreita' => true))
-            ->coluna(self::tipo(), 'Tipo')
+            ->coluna(self::tipo($contexto), 'Tipo')
             ->coluna('D006_Codigo_CFOP', 'CFOP', array('estreita' => true))
             ->coluna('T013_Valor_Total', 'Total', self::total())
             ->coluna('T013_Valor_Total_Produtos', 'Produtos', self::total())
@@ -175,15 +175,22 @@ final class Grade implements Parte
         };
     }
 
-    private static function tipo(): string
+    private static function tipo(Contexto $contexto): string
     {
         $casos = '';
         foreach (self::TIPOS as $codigo => $rotulo) {
             $casos .= " WHEN '" . $codigo . "' THEN '" . $rotulo . "'";
         }
-        // A CC-e lançada aparece ao lado do tipo (grid_func-callback.php:410-413).
-        return 'CONCAT(CASE T013_Tipo' . $casos . " ELSE 'NF-e' END,"
-            . " IF(EXISTS(SELECT 1 FROM T323 WHERE T323_T013_Id = T013_Id), ' CC-e', '')) as Tipo";
+        // A CC-e lançada aparece ao lado do tipo (grid_func-callback.php:410-413). A T323 nasce no
+        // atualizacaoBase.php do Hardness, que a imagem do banco da produção não roda: sem ela, só o tipo.
+        $cce = self::temCce($contexto) ? " IF(EXISTS(SELECT 1 FROM T323 WHERE T323_T013_Id = T013_Id), ' CC-e', '')" : " ''";
+        return 'CONCAT(CASE T013_Tipo' . $casos . " ELSE 'NF-e' END," . $cce . ') as Tipo';
+    }
+
+    private static function temCce(Contexto $contexto): bool
+    {
+        $linhas = $contexto->banco?->consultar("SELECT 1 FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name = 'T323'");
+        return is_array($linhas) && $linhas !== array();
     }
 
     private static function valor(int $casas = 2): array

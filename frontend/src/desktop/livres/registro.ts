@@ -41,6 +41,9 @@ export type CargaDaJanelaLivre = () => Promise<{
 
 export const JANELAS_LIVRES: Record<string, CargaDaJanelaLivre> = {
   "/fx/ven/crm/": () => import("./ven/crm"),
+  // Os pedidos têm opção própria no menu; o documento abre na mesma janela do C.R.M.
+  "/fx/ven/pedidos/": () =>
+    import("./ven/crm").then((m) => ({ default: m.JanelaDaAnaliseDePedido })),
   "/fx/ven/condicoes/": () => import("./ven/condicoes"),
   // As análises abrem o documento na janela do C.R.M., só para leitura (o servidor tira os botões).
   "/fx/ven/analiseorcamento/": () =>
@@ -59,4 +62,8 @@ export const JANELAS_LIVRES: Record<string, CargaDaJanelaLivre> = {
     import("./ven/crm").then((m) => ({ default: m.JanelaDaAnaliseDePedido })),
   // O limite de crédito do cliente (a aba Clientes da Análise de Crédito do legado).
   "/fx/fin/limites/": () => import("./fin/limites"),
+  // O perfil de acesso: clientes que vê, módulos e permissões, gravados por diferença.
+  "/fx/cad/perfis/": () => import("./cad/perfil"),
+  // A equipe de vendas: responsáveis e vendedores numa grade.
+  "/fx/cad/equipes/": () => import("./cad/equipe"),
 };

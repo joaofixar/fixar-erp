@@ -8,6 +8,7 @@ use Fx\Framework\Formulario\Auditoria;
 use Fx\Framework\Literal;
 use Fx\Framework\Seguranca\Senha;
 use Fx\Framework\Tela\Base;
+use Fx\Framework\Seguranca\Acesso;
 
 /**
  * Exclui o registro da ficha: o excluirLinha do legado (prog/sistema/funcoes/excluirLinha.php).
@@ -108,6 +109,7 @@ final class Exclusao
             $banco->desfazer();
             return self::recusa(self::FALHA_BANCO);
         }
+        Acesso::refletir($banco, $tabela, $registro);
         // Como a gravação do formulário: a T162 é MyISAM, e só o que foi apagado é auditado. O campo
         // segredo e a senha de login (o hash e o histórico) vão mascarados.
         $segredos = array_keys(array_filter($definicao->campos, static fn (mixed $campo): bool => is_array($campo) && !empty($campo['segredo'])));

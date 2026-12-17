@@ -58,6 +58,28 @@ if ($temEmpresa && $configuracaoBanco !== null) {
 
 $permissoes = Permissoes::doPerfil($banco, $perfil, $usuario);
 
+// O vendedor de fato (C007_Flag_Vendedor 'V') só abre as telas do menu dele, também pelo endereço direto.
+if ($banco !== null && $usuario > 0) {
+    $linhaDoVendedor = $banco->consultar('SELECT C007_Flag_Vendedor FROM C007 WHERE C007_Id = ' . (int) $usuario);
+    if (is_array($linhaDoVendedor) && (string) ($linhaDoVendedor[0]['C007_Flag_Vendedor'] ?? '') === 'V') {
+        require_once __DIR__ . '/menu.php';
+        if (!\hardness\fxTelaDoVendedor(\hardness\fxEntradasDoMenu(), $modulo, $tela)) {
+            http_response_code(403);
+            header('Cache-Control: no-store');
+            header('X-Content-Type-Options: nosniff');
+            $semAcesso = \Fx\Framework\Servico\Json::SEM_ACESSO;
+            if ((string) ($_GET['formato'] ?? '') === 'json' || str_contains((string) ($_SERVER['HTTP_ACCEPT'] ?? ''), 'application/json')) {
+                header('Content-Type: application/json; charset=utf-8');
+                echo json_encode(array('erro' => $semAcesso), JSON_UNESCAPED_UNICODE);
+            } else {
+                header('Content-Type: text/plain; charset=utf-8');
+                echo $semAcesso;
+            }
+            exit;
+        }
+    }
+}
+
 $diretorioDados = '';
 $diretorioPilha = '';
 $diretorioEntregas = '';

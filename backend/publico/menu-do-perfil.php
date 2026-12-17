@@ -14,6 +14,7 @@ require_once __DIR__ . '/menu.php';
 
 use Fx\Framework\Banco\Configuracao;
 use Fx\Framework\Rota\Tela;
+use Fx\Framework\Seguranca\Acesso;
 use Fx\Framework\Seguranca\Permissoes;
 use Fx\Framework\Seguranca\Sessao;
 
@@ -48,7 +49,7 @@ $g = array(
     'perfilUsuario' => $sessao->perfil,
     'empresaAtual' => $sessao->empresa,
     'nivelAlcada' => $sessao->alcada,
-    'isRoot' => $sessao->usuario === 63,
+    'isRoot' => Acesso::administrador($banco, $sessao->usuario),
     'c029Ids' => array_fill_keys(Permissoes::doPerfil($banco, $sessao->perfil, $sessao->usuario), true),
     'C007' => $linhaUsuario,
 );

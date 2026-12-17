@@ -67,7 +67,19 @@ producao = {
 ESTOQUE = (f"SELECT D009_T001_Id id FROM D009 WHERE D009_C004_Id = {EMP} AND D009_T001_Id > 0 "
            f"UNION SELECT D009_Preco_Loja_T001_Id FROM D009 WHERE D009_C004_Id = {EMP} AND D009_Preco_Loja_T001_Id > 0 "
            f"UNION SELECT D009_Preco_Loja_Real_T001_Id FROM D009 WHERE D009_C004_Id = {EMP} AND D009_Preco_Loja_Real_T001_Id > 0")
-CONJUNTOS = {"nota": NOTA, "pedido": PED, "orcamento": ORC, "estoque": ESTOQUE}
+# Compras (o S.R.M.): os mesmos 3 meses da empresa 1, sem recorte local (o filtro é na produção),
+# para poderem vir sozinhas com o carregar.sh de tabelas. Fecho: nota recebida -> conhecimento e
+# ordem de compra (pelo item da nota, T014, que já vem inteira) -> cotação da ordem.
+R_T013 = f"SELECT T013_Id id FROM T013 WHERE T013_Data_Entrada >= {CORTE} AND T013_C004_Id = {EMP}"
+NOTA_ENTRADA = R_T013
+CONHECIMENTO = (f"SELECT T084_Id id FROM T084 WHERE T084_Data_Emissao >= {CORTE} AND T084_C004_Id = {EMP} "
+                f"UNION SELECT T013_T084_Id FROM ({R_T013}) e JOIN T013 ON T013_Id = e.id")
+ORDEM = (f"SELECT T224_Id id FROM T224 WHERE T224_Data_Emissao >= {CORTE} AND T224_C004_Id = {EMP} "
+         f"UNION SELECT T225_T224_Id FROM ({R_T013}) e JOIN T014 ON T014_T013_Id = e.id JOIN T225 ON T225_Id = T014_T225_Id")
+COTACAO = (f"SELECT T218_Id id FROM T218 WHERE T218_Data_Emissao >= {CORTE} AND T218_C004_Id = {EMP} "
+           f"UNION SELECT T224_T218_Id FROM ({ORDEM}) o JOIN T224 ON T224_Id = o.id")
+CONJUNTOS = {"nota": NOTA, "pedido": PED, "orcamento": ORC, "estoque": ESTOQUE,
+             "notaentrada": NOTA_ENTRADA, "conhecimento": CONHECIMENTO, "ordem": ORDEM, "cotacao": COTACAO}
 LOTES = [  # tabela, conjunto, molde do WHERE, pais por lote
     ("t007", "nota", "T007_Id IN ({ids})", 500),
     ("t007a", "nota", "T007A_T007_Id IN ({ids})", 500),
@@ -78,6 +90,31 @@ LOTES = [  # tabela, conjunto, molde do WHERE, pais por lote
     ("t004", "orcamento", "T004_T003_Id IN ({ids})", 100),
     ("t001", "estoque", "T001_Id IN ({ids})", 2000),
     ("t004a", "orcamento", "T004A_T004_Id IN (SELECT T004_Id FROM T004 WHERE T004_T003_Id IN ({ids}))", 200),
+    # compras (S.R.M.): nota recebida, conhecimento, ordem de compra e cotação, com as filhas
+    ("t013", "notaentrada", "T013_Id IN ({ids})", 500),
+    ("t013a", "notaentrada", "T013A_T013_Id IN ({ids})", 500),
+    ("t085", "notaentrada", "T085_T013_Id IN ({ids})", 500),
+    ("t084", "conhecimento", "T084_Id IN ({ids})", 500),
+    ("t084a", "conhecimento", "T084A_T084_Id IN ({ids})", 500),
+    ("t224", "ordem", "T224_Id IN ({ids})", 500),
+    ("t224a", "ordem", "T224A_T224_Id IN ({ids})", 500),
+    ("t225", "ordem", "T225_T224_Id IN ({ids})", 100),
+    ("t225a", "ordem", "T225A_T225_Id IN (SELECT T225_Id FROM T225 WHERE T225_T224_Id IN ({ids}))", 100),
+    ("t204", "ordem", "T204_T225_Id IN (SELECT T225_Id FROM T225 WHERE T225_T224_Id IN ({ids}))", 100),
+    ("t226", "ordem", "T226_T224_Id IN ({ids})", 500),
+    ("t228", "ordem", "T228_T224_Id IN ({ids})", 500),
+    ("t230", "ordem", "T230_T224_Id IN ({ids})", 500),
+    ("t231", "ordem", "T231_T224_Id IN ({ids})", 500),
+    ("t218", "cotacao", "T218_Id IN ({ids})", 500),
+    ("t218a", "cotacao", "T218A_T218_Id IN ({ids})", 500),
+    ("t219", "cotacao", "T219_T218_Id IN ({ids})", 100),
+    ("t219a", "cotacao", "T219A_T219_Id IN (SELECT T219_Id FROM T219 WHERE T219_T218_Id IN ({ids}))", 100),
+    ("t202", "cotacao", "T202_T219_Id IN (SELECT T219_Id FROM T219 WHERE T219_T218_Id IN ({ids}))", 100),
+    ("t220", "cotacao", "T220_T218_Id IN ({ids})", 500),
+    ("t221", "cotacao", "T221_T218_Id IN ({ids})", 500),
+    ("t222", "cotacao", "T222_T218_Id IN ({ids})", 500),
+    ("t223", "cotacao", "T223_T218_Id IN ({ids})", 500),
+    ("t139", "cotacao", "T139_T218_Id IN ({ids})", 500),
 ]
 with open("conjuntos.tsv", "w", encoding="utf-8", newline="\n") as f:
     for nome, sql in CONJUNTOS.items():
@@ -98,6 +135,8 @@ INTEIRAS = [
     "c008", "d002", "d003", "d004", "d007", "d013", "d014", "d015", "d021", "d022", "d022a", "d027", "d031", "d032",
     "d036", "d037", "d040", "d044", "d047", "d058", "d060", "d073", "d082", "d116", "d146", "d148", "d188",
     "t014", "t075",
+    # apoio das compras (S.R.M.): fornecedor do produto e tabelas pequenas das telas de compra
+    "t208", "t209", "t212", "t232", "t238", "t240", "t241",
 ]
 with open("tabelas-inteiras.txt", "w", encoding="utf-8", newline="\n") as f:
     f.write("\n".join(INTEIRAS) + "\n")

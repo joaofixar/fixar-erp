@@ -2,6 +2,7 @@
 
 namespace Fx\Dominio\Vendas;
 
+use Fx\Dominio\Acesso\Visibilidade;
 use Fx\Framework\Banco\Conexao;
 
 /**
@@ -56,7 +57,9 @@ final class AlcadaDoDocumento
         if ($perfil === false) {
             return self::FALHA;
         }
-        return Alcada::avaliar($config, (string) ($perfil[0]['C007_Flag_Vendedor'] ?? ''), $dados);
+        // Quem aprova qualquer alçada (Acesso\Visibilidade::semLimite) entra como o diretor do legado.
+        $letra = Visibilidade::semLimite($banco, $usuario) ? 'D' : (string) ($perfil[0]['C007_Flag_Vendedor'] ?? '');
+        return Alcada::avaliar($config, $letra, $dados);
     }
 
     /**

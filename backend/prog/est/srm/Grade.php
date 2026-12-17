@@ -39,7 +39,7 @@ final class Grade implements Parte
             // A coluna Razão Social do legado junta código, nome, cidade/UF e CNPJ num HTML; aqui são quatro.
             ->coluna('D024_Id', 'Código', array('chavePrimaria' => true, 'tipo' => 'numero', 'estreita' => true))
             ->coluna('D024_Nome_Empresa', 'Razão social', array('titulo' => true))
-            ->coluna("CONCAT(D020_Nome_Cidade, '/', D018_UF) as Cidade", 'Cidade/UF')
+            ->coluna("CONCAT_WS('/', D020_Nome_Cidade, D018_UF) as Cidade", 'Cidade/UF')
             ->coluna('D024_Cnpj', 'CNPJ', array('estreita' => true))
             // gCorrigeNumero: duas casas, 1.234,56.
             ->coluna("FORMAT(SUM(T013_Valor_Total), 2, 'de_DE') as Total", 'Total R$', array('tipo' => 'numero', 'estreita' => true))

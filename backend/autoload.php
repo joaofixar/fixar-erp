@@ -39,3 +39,6 @@ spl_autoload_register(static function (string $classe): void {
         require $caminho;
     }
 });
+
+// O acesso próprio (docs/adr/0061): depois da virada, sessão e permissões leem as tabelas fx_.
+\Fx\Framework\Seguranca\Acesso::registrar(new \Fx\Dominio\Acesso\Fonte());

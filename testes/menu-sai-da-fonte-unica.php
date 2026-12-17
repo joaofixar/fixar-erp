@@ -62,12 +62,22 @@ exigir(isset($tudo['B']['Diretor']) && isset($tudo['C']['Root']), 'a alcada e o 
 $outro = fxMenuDoPerfil($teste, array('permissoes' => array(5 => true), 'usuario' => 7, 'nivel' => 2));
 exigir(!isset($outro['B']) && !isset($outro['C']), 'sem a alcada, sem o usuario e sem a permissao da lista, nao aparece');
 
-// O vendedor de fato (C007_Flag_Vendedor V) não vê o que é fora do vendedor, mesmo com a permissão.
-$comVendedor = array_merge($teste, array(array('grupo' => 'D', 'nome' => 'Config', 'c029' => 5, 'foraDoVendedor' => true, 'legado' => 'e();')));
-exigir(!isset(fxMenuDoPerfil($comVendedor, array('permissoes' => array(5 => true), 'usuario' => 7, 'nivel' => 2, 'vendedor' => 'V'))['D']), 'o vendedor de fato nao ve a configuracao');
+// O vendedor de fato (C007_Flag_Vendedor V) só vê as entradas doVendedor, mesmo com a permissão das outras.
+$comVendedor = array_merge($teste, array(
+    array('grupo' => 'D', 'nome' => 'Clientes', 'c029' => 5, 'doVendedor' => true, 'tela' => 'cad/clientes'),
+    array('grupo' => 'D', 'nome' => 'Config', 'c029' => 5, 'legado' => 'e();'),
+));
+$soDoVendedor = fxMenuDoPerfil($comVendedor, array('permissoes' => array(5 => true), 'usuario' => 7, 'nivel' => 2, 'vendedor' => 'V'));
+exigir(array_keys($soDoVendedor) === array('D') && array_keys($soDoVendedor['D']) === array('Clientes'), 'o vendedor de fato so ve o que e dele: ' . json_encode($soDoVendedor));
 exigir(isset(fxMenuDoPerfil($comVendedor, array('permissoes' => array(5 => true), 'usuario' => 7, 'nivel' => 2, 'vendedor' => 'S'))['D']['Config']), 'o supervisor ve');
-$doVendedor = fxMenuDoShell(array(), array('c029Ids' => array(14 => true), 'usuarioAtual' => 7, 'C007' => array('C007_Flag_Vendedor' => 'V')));
-exigir(!isset($doVendedor['Configuração']) && isset($doVendedor['Vendas']['Orçamentos e pedidos']), 'o vendedor de fato fica sem Configuracao: ' . json_encode(array_keys($doVendedor)));
+$doVendedor = fxMenuDoShell(array(), array('c029Ids' => array(1 => true, 5 => true, 14 => true, 35 => true), 'usuarioAtual' => 7, 'C007' => array('C007_Flag_Vendedor' => 'V')));
+exigir(array_keys($doVendedor) === array('Cadastros', 'Vendas') && array_keys($doVendedor['Cadastros']) === array('Clientes')
+    && array_keys($doVendedor['Vendas']) === array('Orçamentos', 'Pedidos'), 'o vendedor de fato fica so com Clientes, Orcamentos e Pedidos, sem Apps: ' . json_encode($doVendedor));
+
+// A rota da tela: o vendedor de fato só abre as telas dele e a de apoio do shell.
+$fonteReal = fxEntradasDoMenu();
+exigir(fxTelaDoVendedor($fonteReal, 'cad', 'clientes') && fxTelaDoVendedor($fonteReal, 'ven', 'crm') && fxTelaDoVendedor($fonteReal, 'ven', 'pedidos') && fxTelaDoVendedor($fonteReal, 'cad', 'usuario') && fxTelaDoVendedor($fonteReal, 'etc', 'notificacoes'), 'clientes, orcamentos, o usuario e o sino abrem');
+exigir(!fxTelaDoVendedor($fonteReal, 'cad', 'produtos') && !fxTelaDoVendedor($fonteReal, 'cad', 'fornecedores') && !fxTelaDoVendedor($fonteReal, 'fin', 'receber'), 'produtos, fornecedores e receber nao abrem');
 
 // A tela do framework vira o abrirJanela padrão; o título é o nome sem o recuo.
 exigir(

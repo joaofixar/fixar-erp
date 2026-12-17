@@ -9,7 +9,8 @@
 //   Centro      #fx-area, onde a tela (nova ou do Hardness) abre              Regioes.tsx
 //   Inspetor    à direita, quando a tela da aba o pede (Ctrl I)               Regioes.tsx
 //   Painel      embaixo, quando a tela da aba o pede (Ctrl J)                 Regioes.tsx
-//   Status      base, quem, empresa, o texto da tela, alertas, hora           Status.tsx
+//   Status      base, quem, empresa, o texto da tela, não lidas, hora         Status.tsx
+//   Sino        o painel das notificações, os avisos e as preferências         Notificacoes.tsx
 //
 // Tudo sai dos componentes do UI SDK (ADR 0019), pintados pelos tokens. O estado vem de
 // estado.ts; o que vem do Hardness chega pelos ganchos que legado.ts preenche.
@@ -21,6 +22,7 @@ import { useEstado } from "./comum";
 import { Divisa } from "./Divisa";
 import { Flutuantes } from "./Flutuantes";
 import { JanelaDoUsuario } from "./JanelaDoUsuario";
+import { AvisosNaTela, JanelaDePreferencias, PainelDoSino } from "./Notificacoes";
 import { Paleta } from "./Paleta";
 import { Pergunta } from "./Pergunta";
 import { Regioes } from "./Regioes";
@@ -40,8 +42,7 @@ function tomar(evento: KeyboardEvent): void {
 /**
  * O teclado da bancada, na captura. Ctrl K e F6 abrem a pesquisa; Ctrl B, a árvore; Ctrl I e
  * Ctrl J, o inspetor e o painel, só quando a tela da aba os tem (fora disso a tecla segue para
- * a página). O resto é dos componentes; só o sino, que é o painel do Hardness, fecha aqui no
- * Esc e no clique fora.
+ * a página). O resto é dos componentes; só o painel do sino fecha aqui no Esc e no clique fora.
  */
 function aoTecla(evento: KeyboardEvent): void {
   if (estado.pergunta) return;
@@ -63,7 +64,7 @@ function aoTecla(evento: KeyboardEvent): void {
     alternarRegiao(regiao);
     return;
   }
-  if (estado.pop === "sino" && evento.key === "Escape") {
+  if (estado.pop === "sino" && evento.key === "Escape" && !document.querySelector("[data-fx-preferencias]")) {
     tomar(evento);
     fecharPops();
   }
@@ -81,7 +82,12 @@ function prenderTeclasDoNavegador(evento: KeyboardEvent): void {
 }
 
 function aoClicarFora(evento: MouseEvent): void {
-  if (estado.pop !== "sino" || (evento.target as Element).closest?.("[data-fx-sino], [data-fx-alertas], #messageAlert, .ui-datepicker")) return;
+  if (estado.pop !== "sino") return;
+  // A janela de preferências e os avisos não fecham o painel. O caminho do evento, e não o alvo:
+  // o botão da notificação some no mesmo clique (vira "Confirmar") e já não tem ancestrais.
+  const dentro = "[data-fx-sino], [data-fx-alertas], [data-fx-notificacoes], [data-fx-preferencias], [data-fx-avisos]";
+  const caminho = typeof evento.composedPath === "function" ? evento.composedPath() : [evento.target];
+  if (caminho.some((no) => no instanceof Element && no.matches(dentro))) return;
   fecharPops();
 }
 
@@ -115,6 +121,9 @@ export function Bancada({ raiz }: { raiz: HTMLElement }): ReactElement {
       <Paleta />
       <Pergunta />
       <JanelaDoUsuario />
+      <PainelDoSino />
+      <AvisosNaTela />
+      <JanelaDePreferencias />
     </>
   );
 }

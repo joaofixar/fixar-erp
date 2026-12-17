@@ -2,9 +2,13 @@
 
 namespace Fx\Prog\Cad\Perfis;
 
+use Fx\Dominio\Acesso\Historico;
+use Fx\Dominio\Acesso\Leitura;
+use Fx\Dominio\Acesso\Visibilidade;
 use Fx\Framework\Contexto;
 use Fx\Framework\Formulario\Auditoria;
 use Fx\Framework\Tela\Base;
+use Fx\Framework\Seguranca\Acesso;
 
 /**
  * Perfis (C021). Gerada por ferramentas/tela a partir de prog/cad/cad032 (grid.php: cad032GridPerfis;
@@ -18,6 +22,61 @@ final class Tela extends Base
     public const ORIGEM = 'Escolha o perfil de origem.';
     public const NOME = 'Informe o nome do perfil novo.';
     private const FALHA = 'Não foi possível copiar o perfil. Tente de novo.';
+    public const ANTES_DA_VIRADA = 'Vale depois da virada do acesso (acessos.php virar).';
+    private const FALHA_VENDAS = 'Não foi possível gravar. Tente de novo.';
+
+    /** A ficha é a janela livre do perfil (livres/cad/perfil.tsx), em aba própria. */
+    public function edicao(): string
+    {
+        return 'livre';
+    }
+
+    public function consulta(string $nome, Contexto $contexto, array $dados): ?array
+    {
+        if ($nome !== 'perfil') {
+            return null;
+        }
+        return Ficha::ler($contexto, trim((string) ($dados['id'] ?? ''))) ?? array('erro' => Ficha::NAO_ACHADO);
+    }
+
+    public function inspetor(Contexto $contexto, string $chave, string $aba): ?array
+    {
+        return $aba === '' ? Inspecao::doPerfil($contexto, $chave) : null;
+    }
+
+    public function indicadores(Contexto $contexto, string $aba): array
+    {
+        if ($aba !== '' || $contexto->banco === null) {
+            return array();
+        }
+        $linhas = $contexto->banco->consultar(
+            'SELECT COUNT(*) AS perfis, SUM(NOT EXISTS (SELECT 1 FROM C019 JOIN C007 ON C007_Id = C019_C007_Id AND C007_Ativo = \'S\' WHERE C019_C021_Id = C021_Id)) AS vazios FROM C021'
+        );
+        $l = is_array($linhas) && isset($linhas[0]) ? $linhas[0] : array();
+        return array(
+            array('rotulo' => 'Perfis', 'quantidade' => (int) ($l['perfis'] ?? 0)),
+            array('rotulo' => 'Sem usuário ativo', 'quantidade' => (int) ($l['vazios'] ?? 0)) + ((int) ($l['vazios'] ?? 0) > 0 ? array('tom' => 'atencao') : array()),
+        );
+    }
+
+    /** Depois da virada: o que o perfil vê das vendas e se aprova qualquer alçada (só no sistema novo). */
+    public function comandos(Contexto $contexto, ?string $acaoId): array
+    {
+        $banco = $contexto->banco;
+        if ($banco === null || Acesso::fonte($banco) === null || $acaoId === null || !ctype_digit($acaoId)) {
+            return array();
+        }
+        return array(array(
+            'nome' => 'vendas',
+            'rotulo' => 'Vendas',
+            'permissao' => 84,
+            'descricao' => 'Quais clientes (e os orçamentos, pedidos e títulos deles) quem tem este perfil vê, e se aprova orçamento e pedido de qualquer alçada. O vendedor vê só os dele, seja qual for o perfil.',
+            'campos' => array(
+                array('id' => 'visibilidade', 'rotulo' => 'Clientes que vê', 'tipo' => 'escolha', 'opcoes' => Visibilidade::OPCOES, 'valor' => Visibilidade::doPerfil($banco, (int) $acaoId), 'obrigatorio' => true),
+                array('id' => 'semLimite', 'rotulo' => 'Aprova qualquer alçada', 'tipo' => 'escolha', 'opcoes' => array('S' => 'Sim', 'N' => 'Não'), 'valor' => in_array(Visibilidade::SEM_LIMITE, Leitura::chaves($banco, (int) $acaoId), true) ? 'S' : 'N', 'obrigatorio' => true),
+            ),
+        ));
+    }
 
     public function permissao(): ?int
     {
@@ -73,6 +132,12 @@ final class Tela extends Base
      */
     public function comando(string $nome, Contexto $contexto, array $dados): ?array
     {
+        if ($nome === 'vendas') {
+            return $this->vendas($contexto, $dados);
+        }
+        if ($nome === 'gravarPerfil') {
+            return $contexto->pode(84) ? Ficha::gravar($contexto, $dados) : array('ok' => false, 'geral' => self::SEM_PERMISSAO);
+        }
         if ($nome !== 'copiar') {
             return null;
         }
@@ -102,11 +167,47 @@ final class Tela extends Base
             $banco->desfazer();
             return array('ok' => false, 'geral' => self::FALHA);
         }
+        Acesso::refletir($banco, 'C021', array('C021_Id' => $id));
         // A T162 é MyISAM e fica fora da transação, como na ficha.
         $auditoria = Auditoria::sql('I', 'C021', (string) $id, array('C021_Nome_Perfil' => array(null, $novo)), $perfil . '; ' . $acessos, $contexto->usuario, $contexto->ip);
         if ($auditoria !== '') {
             $banco->executar($auditoria);
         }
         return array('ok' => true, 'chave' => (string) $id);
+    }
+
+    private function vendas(Contexto $contexto, array $dados): array
+    {
+        $banco = $contexto->banco;
+        $id = (string) ($dados['chave'] ?? '');
+        if ($banco === null || !$contexto->pode(84)) {
+            return array('ok' => false, 'geral' => self::SEM_PERMISSAO);
+        }
+        if (Acesso::fonte($banco) === null) {
+            return array('ok' => false, 'geral' => self::ANTES_DA_VIRADA);
+        }
+        $existe = ctype_digit($id) ? $banco->consultar('SELECT id FROM fx_perfil WHERE id = ?', array($id)) : array();
+        $visibilidade = (string) ($dados['visibilidade'] ?? '');
+        if (!is_array($existe) || $existe === array()) {
+            return array('ok' => false, 'geral' => 'Perfil não encontrado.');
+        }
+        if (!isset(Visibilidade::OPCOES[$visibilidade])) {
+            return array('ok' => false, 'erros' => array('visibilidade' => 'Escolha quais clientes o perfil vê.'));
+        }
+        $semLimite = ($dados['semLimite'] ?? '') === 'S';
+        if (!$banco->iniciar()) {
+            return array('ok' => false, 'geral' => self::FALHA_VENDAS);
+        }
+        $ok = $banco->executar('UPDATE fx_perfil SET visibilidade = ? WHERE id = ?', array($visibilidade, $id)) !== false
+            && $banco->executar(
+                $semLimite ? 'INSERT IGNORE INTO fx_perfil_permissao (perfil, permissao) VALUES (?, ?)' : 'DELETE FROM fx_perfil_permissao WHERE perfil = ? AND permissao = ?',
+                array($id, Visibilidade::SEM_LIMITE)
+            ) !== false
+            && Historico::registrar($banco, $contexto->usuario, Historico::PERFIL, (int) $id, 'Alterou as vendas do perfil', 'Clientes: ' . Visibilidade::OPCOES[$visibilidade] . '; qualquer alçada: ' . ($semLimite ? 'sim' : 'não'));
+        if (!$ok || !$banco->confirmar()) {
+            $banco->desfazer();
+            return array('ok' => false, 'geral' => self::FALHA_VENDAS);
+        }
+        return array('ok' => true, 'chave' => $id);
     }
 }

@@ -3,7 +3,8 @@
 # Roda no servidor, ao lado do contêiner do banco, a partir de um checkout do repositório.
 #
 #   ./carregar.sh -c <contêiner do banco> [-d dumps]              prepara e confere
-#   ./carregar.sh -c <contêiner do banco> [-d dumps] --aplicar    e grava no banco do sistema
+#   ./carregar.sh -c <contêiner do banco> [-d dumps] --aplicar --tudo
+#                                                    e grava a carga inteira no banco do sistema
 #   ./carregar.sh -c <contêiner do banco> [-d dumps] [--aplicar] d137 d149 ...
 #                                                    só essas tabelas (as que faltaram)
 #
@@ -27,17 +28,26 @@ set -euo pipefail
 aqui="$(cd "$(dirname "$0")" && pwd)"
 banco_infra="$aqui/../../infra/banco"
 dumps="${DESTINO:-$HOME/migracao-dumps}"
-conteiner="" aplicar=0 pedidas=()
+conteiner="" aplicar=0 tudo=0 pedidas=()
 while [ $# -gt 0 ]; do
     case "$1" in
         -c) conteiner="$2"; shift 2 ;;
         -d) dumps="$2"; shift 2 ;;
         --aplicar) aplicar=1; shift ;;
-        -*) echo "uso: $0 -c contêiner [-d dumps] [--aplicar] [tabela ...]" >&2; exit 2 ;;
+        --tudo) tudo=1; shift ;;
+        -*) echo "uso: $0 -c contêiner [-d dumps] [--aplicar [--tudo]] [tabela ...]" >&2; exit 2 ;;
         *) pedidas+=("${1,,}"); shift ;;
     esac
 done
 [ -n "$conteiner" ] || { echo "falta -c (docker ps mostra o nome do contêiner do banco)" >&2; exit 2; }
+# A carga inteira troca todas as tabelas e os usuários que vêm: só com --tudo escrito. Uma lista
+# de tabelas que ficou vazia (variável sem valor num terminal novo) não pode virar carga inteira.
+if [ "$aplicar" -eq 1 ] && [ "${#pedidas[@]}" -eq 0 ] && [ "$tudo" -ne 1 ]; then
+    echo "--aplicar sem tabelas grava a carga INTEIRA (troca todas as tabelas e a C007)." >&2
+    echo "Se é isso mesmo, acrescente --tudo. Se queria só algumas, escreva as tabelas no comando." >&2
+    exit 2
+fi
+[ "$tudo" -eq 1 ] && [ "${#pedidas[@]}" -gt 0 ] && { echo "--tudo não combina com lista de tabelas" >&2; exit 2; }
 
 # A senha de root e o nome do banco estão no ambiente do contêiner: não passam por aqui.
 sql() { docker exec -i "$conteiner" sh -c 'exec mariadb -uroot -p"$MARIADB_ROOT_PASSWORD" "$@"' sh "$@"; }
@@ -146,7 +156,7 @@ done <<<"$consultas"
 
 if [ "$aplicar" -ne 1 ]; then
     echo; echo "Preparado e conferido no banco migracao. Nada foi gravado no $banco."
-    echo "Para gravar: $0 -c $conteiner -d $dumps --aplicar ${pedidas[*]}"
+    echo "Para gravar: $0 -c $conteiner -d $dumps --aplicar ${pedidas[*]:---tudo}"
     exit 0
 fi
 

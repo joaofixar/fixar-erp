@@ -4,6 +4,17 @@ As entregas aprovadas, da mais nova para a mais antiga. Cada linha diz o que mud
 
 ## Não publicado
 
+### Acesso próprio: tabelas, importação e conferência
+
+- Tabelas próprias de usuários, empresas, perfis, permissões e lado comercial (`fx_usuario`, `fx_usuario_empresa`, `fx_perfil`, `fx_perfil_permissao`, `fx_usuario_comercial`), criadas na subida do db. Nada muda para quem usa: o acesso ainda vem do legado (ADR 0061).
+- `php /backend/ferramentas/acessos.php` importa o acesso do legado e confere, usuário por usuário e empresa por empresa, que as tabelas novas dão as mesmas permissões.
+- `acessos.php virar` passa login, menu e permissões para as tabelas novas (só com a conferência zerada); `acessos.php voltar` desfaz e `acessos.php administrador LOGIN sim` torna um usuário administrador. Senhas antigas viram bcrypt no primeiro login depois da virada. Gravar usuário ou perfil pelas telas novas agora limpa o cache do legado (ADR 0061).
+- Equipes de vendas (responsáveis e vendedores) e visibilidade por perfil (todos, da equipe, só os meus): o responsável vê clientes, documentos e títulos da equipe. Permissão nova "Aprovar orçamento e pedido de qualquer alçada". Valem depois da virada (ADR 0061).
+- Usuários no modelo F: faixa com ativos, vendedores, Diretoria (importado), sem acesso há 30 dias e senha antiga; inspetor com acesso, comercial (equipes, clientes que vê, alçada), empresas, permissões e histórico; comandos Copiar acessos e Administrador; marcar usuários e pôr ou tirar de uma equipe; aba Equipes de vendas (ADR 0061).
+- Perfis no modelo F: colunas de usuários ativos, permissões e clientes que vê; faixa com perfis sem usuário ativo; inspetor com quem usa, permissões por módulo e histórico; comando Vendas (clientes que vê e aprovação de qualquer alçada) depois da virada (ADR 0061).
+- Meu usuário ganha o painel Meu acesso (acesso, comercial e empresas, só leitura) à direita do cadastro (ADR 0061).
+- Assinatura do e-mail com editor de texto formatado (negrito, cor, link, alinhamento, listas) e imagem (escolher, colar ou arrastar; redimensionar), em Meu usuário e na ficha do usuário. O HTML é limpo no servidor e a imagem fica no bucket, com endereço público para o e-mail (ADR 0064).
+
 ### Desktop no modelo bancada (fases 2 a 5)
 
 - Código de três letras em cada tela e Ir para no F6, com número (`VEN 174688`, `PED 595236`, `REC A23363A`), respeitando permissão e carteira do vendedor (ADR 0048). A árvore mostra os códigos e guarda telas fixadas e recentes.
