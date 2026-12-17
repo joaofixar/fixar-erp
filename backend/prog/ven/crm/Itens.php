@@ -2,6 +2,7 @@
 
 namespace Fx\Prog\Ven\Crm;
 
+use Fx\Dominio\Vendas\CodigoDoCliente;
 use Fx\Framework\Contexto;
 use Fx\Framework\Literal;
 
@@ -25,7 +26,9 @@ final class Itens
         }
         $como = Literal::contem($texto);
         $linhas = $banco->consultar(
-            'SELECT D009_Id, D009_C004_Id, D001_Codigo_Produto, D001_Descricao_Produto, D037_Unidade'
+            // Preço 1 sempre (decisão do Jhon, 17/12/2026): sem lista do cliente nem tabela por cliente.
+            'SELECT D009_Id, D009_C004_Id, D001_Codigo_Produto, D001_Descricao_Produto, D037_Unidade,'
+            . ' D009_Preco_1, D009_Quantidade_Estoque_Liquido, D001_Qte_Embalagem'
             . ' FROM D009'
             . ' INNER JOIN D049 ON D049_Id = D009_D049_Id'
             . ' INNER JOIN D001 ON D001_Id = D049_D001_Id'
@@ -46,6 +49,10 @@ final class Itens
                 'valor' => (string) ($linha['D009_Id'] ?? ''),
                 'rotulo' => trim((string) ($linha['D001_Codigo_Produto'] ?? '') . ' ' . (string) ($linha['D001_Descricao_Produto'] ?? '')),
                 'unidade' => (string) ($linha['D037_Unidade'] ?? ''),
+                'preco' => self::numero($linha['D009_Preco_1'] ?? 0, 2),
+                'estoque' => self::numero($linha['D009_Quantidade_Estoque_Liquido'] ?? 0, -1),
+                'embalagem' => (float) ($linha['D001_Qte_Embalagem'] ?? 0) > 0 ? self::numero($linha['D001_Qte_Embalagem'], -1) : '',
+                'semEstoque' => (float) ($linha['D009_Quantidade_Estoque_Liquido'] ?? 0) <= 0,
             );
         }
         return array('opcoes' => $opcoes);
@@ -216,6 +223,13 @@ final class Itens
         }
         if ($produtoId !== '') {
             $valores['T004_D009_Id'] = $produtoId;
+            // O item novo nasce com o código que o cliente usa para o produto (CodigoDoCliente).
+            if (!$alterar) {
+                $lembrado = CodigoDoCliente::lembrado($banco, (string) ($documento['T003_D024_Id'] ?? ''), $produtoId);
+                if ($lembrado !== '') {
+                    $valores['T004_Codigo_Substituto'] = Literal::texto($lembrado);
+                }
+            }
             $valores['T004_Codigo_Produto'] = Literal::texto((string) ($produto['D001_Codigo_Produto'] ?? ''));
             $valores['T004_Descricao_Produto'] = Literal::texto($descricao);
             if ($unidadeId !== '') {
@@ -385,6 +399,90 @@ final class Itens
     }
 
     /** @return array<string, mixed>|string|null null = não pedido */
+    /**
+     * O código que o cliente usa para o produto do item (CodigoDoCliente). Vale também no pedido já
+     * liberado: não muda valor nem imposto, só o que sai no PDF e na NF-e.
+     *
+     * @param array<string, mixed> $dados
+     */
+    public static function codigoDoCliente(Contexto $contexto, array $dados): array
+    {
+        if ($contexto->banco === null) {
+            return Apoio::geral(Apoio::FALHA);
+        }
+        $tipo = ($dados['tipo'] ?? '') === 'pedido' ? 'pedido' : 'orcamento';
+        $documento = Apoio::id((string) ($dados['chave'] ?? ''));
+        $item = Apoio::id((string) ($dados['item'] ?? ''));
+        if ($documento === '' || $item === '') {
+            return Apoio::geral(Apoio::NAO_ACHADO);
+        }
+        $d = $tipo === 'pedido' ? 'T005' : 'T003';
+        $daEmpresa = $contexto->banco->consultar('SELECT ' . $d . '_C004_Id FROM ' . $d . ' WHERE ' . $d . '_Id = ' . $documento);
+        if (!is_array($daEmpresa) || !isset($daEmpresa[0]) || (string) $daEmpresa[0][$d . '_C004_Id'] !== (string) $contexto->empresa) {
+            return Apoio::geral(Apoio::NAO_ACHADO);
+        }
+        $falha = CodigoDoCliente::gravar($contexto->banco, $tipo, $documento, $item, (string) ($dados['codigo'] ?? ''));
+        return $falha === null ? Apoio::ok($documento) : Apoio::erros(array('codigoCliente' => $falha));
+    }
+
+    /**
+     * A ordem de compra do cliente no item (Num. OC e Item OC do ven001/ven002), que a NF-e leva em
+     * xPed/nItemPed e que a Liberação exige com obrigatorioNumOCItemOC. Não mexe em valor nem imposto.
+     *
+     * @param array<string, mixed> $dados
+     */
+    public static function ocDoItem(Contexto $contexto, array $dados): array
+    {
+        $banco = $contexto->banco;
+        if ($banco === null) {
+            return Apoio::geral(Apoio::FALHA);
+        }
+        $pedido = ($dados['tipo'] ?? '') === 'pedido';
+        $d = $pedido ? 'T005' : 'T003';
+        $i = $pedido ? 'T006' : 'T004';
+        $documento = Apoio::id((string) ($dados['chave'] ?? ''));
+        $item = Apoio::id((string) ($dados['item'] ?? ''));
+        if ($documento === '' || $item === '') {
+            return Apoio::geral(Apoio::NAO_ACHADO);
+        }
+        $linhas = $banco->consultar(
+            'SELECT ' . $i . '_Numero_Pedido_Compra AS oc, ' . $i . '_Item_Pedido_Compra AS itemOc FROM ' . $i
+            . ' INNER JOIN ' . $d . ' ON ' . $d . '_Id = ' . $i . '_' . $d . '_Id'
+            . ' WHERE ' . $i . '_Id = ? AND ' . $d . '_Id = ? AND ' . $d . '_C004_Id = ?',
+            array($item, $documento, $contexto->empresa)
+        );
+        if (!is_array($linhas)) {
+            return Apoio::geral(Apoio::FALHA);
+        }
+        if (!isset($linhas[0])) {
+            return Apoio::geral(Apoio::NAO_ACHADO);
+        }
+        $oc = array_key_exists('oc', $dados) ? Apoio::cabido((string) $dados['oc'], 15) : trim((string) ($linhas[0]['oc'] ?? ''));
+        $itemOc = array_key_exists('itemOc', $dados) ? trim((string) $dados['itemOc']) : trim((string) ($linhas[0]['itemOc'] ?? ''));
+        if ($itemOc !== '' && (!ctype_digit($itemOc) || (int) $itemOc > 999999)) {
+            return Apoio::erros(array('itemOc' => 'Tem que ser um número inteiro.'));
+        }
+        $feito = $banco->executar(
+            'UPDATE ' . $i . ' SET ' . $i . '_Numero_Pedido_Compra = ?, ' . $i . '_Item_Pedido_Compra = ? WHERE ' . $i . '_Id = ?',
+            array($oc === '' ? null : $oc, $itemOc === '' || (int) $itemOc === 0 ? null : (int) $itemOc, $item)
+        );
+        if ($feito === false) {
+            Apoio::registrarFalha($banco, 'OC do item');
+            return Apoio::geral(Apoio::FALHA);
+        }
+        return Apoio::ok($documento);
+    }
+
+    /** Número no jeito da tela (1.234,56). casas -1: sem as casas quando é inteiro. */
+    private static function numero(mixed $valor, int $casas): string
+    {
+        $v = (float) $valor;
+        if ($casas < 0) {
+            $casas = abs($v - round($v)) < 0.0001 ? 0 : 2;
+        }
+        return number_format($v, $casas, ',', '.');
+    }
+
     private static function produto(Contexto $contexto, string $id): array|string|null
     {
         $linhas = $contexto->banco->consultar(
@@ -588,6 +686,13 @@ final class Itens
         }
         if ($produtoId !== '') {
             $valores['T006_D009_Id'] = $produtoId;
+            // O item novo nasce com o código que o cliente usa para o produto (CodigoDoCliente).
+            if (!$alterar) {
+                $lembrado = CodigoDoCliente::lembrado($banco, (string) ($documento['T005_D024_Id'] ?? ''), $produtoId);
+                if ($lembrado !== '') {
+                    $valores['T006_Codigo_Substituto'] = Literal::texto($lembrado);
+                }
+            }
             $valores['T006_Codigo_Produto'] = Literal::texto((string) ($produto['D001_Codigo_Produto'] ?? ''));
             $valores['T006_Descricao_Produto'] = Literal::texto($descricao);
             // Unidade, NCM e origem como no item do orçamento: a NF-e lê do item do pedido.

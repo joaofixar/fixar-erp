@@ -14,7 +14,7 @@ import { Aviso } from "../../componentes/Aviso";
 import { Carregando } from "../../componentes/Carregando";
 import { Botao } from "../../componentes/Botao";
 import { AreaDeTexto, Campo, Entrada } from "../../componentes/Campo";
-import { Escolha } from "../../componentes/Escolha";
+import { Escolha, type Opcao } from "../../componentes/Escolha";
 import {
   dataVencida,
   Grade,
@@ -77,6 +77,8 @@ const Documento = z.object({
   fretePorConta: z.optional(z.string()),
   transportadoraId: z.optional(z.string()),
   transportadora: z.optional(z.string()),
+  contatoId: z.optional(z.string()),
+  contato: z.optional(z.string()),
   tipoTransporteId: z.optional(z.string()),
   tipoTransporte: z.optional(z.string()),
   portadorId: z.optional(z.string()),
@@ -115,6 +117,10 @@ const Documento = z.object({
     produtos: z.string(),
     frete: z.string(),
     total: z.string(),
+    // O que o recálculo gravou: IPI e ST somam no total; ICMS, PIS e COFINS já estão no preço.
+    tributos: z.optional(
+      z.object({ ipi: z.string(), st: z.string(), icms: z.string(), pis: z.string(), cofins: z.string(), total: z.string(), percentual: z.string() }),
+    ),
   }),
   status: z.string(),
   alcada: z.string(),
@@ -181,6 +187,10 @@ const Documento = z.object({
       precoVenda: z.string(),
       total: z.string(),
       cfop: z.optional(z.string()),
+      embalagem: z.optional(z.string()),
+      codigoCliente: z.optional(z.string()),
+      ocCliente: z.optional(z.string()),
+      itemOc: z.optional(z.string()),
       // Só no orçamento: a quantidade confirmada (o Gerar Pedido leva só estes) e se já virou pedido.
       confirmado: z.optional(z.boolean()),
       noPedido: z.optional(z.boolean()),
@@ -212,26 +222,48 @@ type Aberto = { tipo: Tipo; id: string };
 const AINDA_NAO_GRAVA =
   "A inclusão e a edição ainda não estão no desktop novo.";
 
+// O que a célula da grade de itens edita no lugar (feedback do vendedor, 17/12/2026).
+type CampoDaCelula = "quantidade" | "desconto" | "precoVenda" | "codigoCliente" | "ocCliente" | "itemOc";
+type AoCelula = (item: string, campo: CampoDaCelula, texto: string) => void;
+
 // Marca, OC, OP e Estoque são as da grade de itens (ven001/grid.php:351, 358 e 382; ven002/grid.php:316, 323, 324 e 329).
 // A OP só existe na grade do pedido. Com preço bruto, os rótulos de preço são os da grade (ven001/grid.php:408-411).
-function colunasDoItem(documento: Documento): ColunaDaGrade[] {
+// A coluna OC do legado é a quantidade em compra; a ordem de compra do cliente fica em "OC cliente"
+// e "It. OC" (Num. OC e Item OC do item). Cód. cli. é o "Código cliente" (T004/T006_Codigo_Substituto).
+// Com aoCelula, Qtde, Desc. %, Preço venda, Cód. cli. e a OC do cliente editam na célula (Enter ou F2).
+function colunasDoItem(documento: Documento, aoCelula?: AoCelula, soCodigo = false): ColunaDaGrade[] {
   const direita = { alinhar: "direita" as const, estreita: true };
+  const editor = (campo: CampoDaCelula, rotulo: string, numero: boolean): ColunaDaGrade["editor"] =>
+    aoCelula && (!soCodigo || campo === "codigoCliente" || campo === "ocCliente" || campo === "itemOc")
+      ? (linha, sair) => {
+          const atual = documento.itens.find((item) => item.id === linha.chave);
+          return (
+            <EditorDaParcela
+              valor={(campo === "precoVenda" ? atual?.precoVenda : atual?.[campo]) ?? ""}
+              numero={numero}
+              rotulo={rotulo + " do item " + (atual?.item ?? "")}
+              aoGravar={(texto) => aoCelula(linha.chave, campo, texto)}
+              sair={sair}
+            />
+          );
+        }
+      : undefined;
   const precos: ColunaDaGrade[] = documento.precoBruto
     ? [
         { id: "precoTabela", rotulo: "Tabela", ...direita },
-        { id: "desconto", rotulo: "% Desc", ...direita },
-        { id: "precoVenda", rotulo: "Preço", ...direita },
+        { id: "desconto", rotulo: "% Desc", ...direita, editor: soCodigo ? undefined : editor("desconto", "Desconto", true) },
+        { id: "precoVenda", rotulo: "Preço", ...direita, editor: soCodigo ? undefined : editor("precoVenda", "Preço", true) },
         { id: "total", rotulo: "Total", ...direita },
       ]
     : [
         { id: "precoTabela", rotulo: "Preço tabela", ...direita },
-        { id: "desconto", rotulo: "Desc. %", ...direita },
-        { id: "precoVenda", rotulo: "Preço venda", ...direita },
+        { id: "desconto", rotulo: "Desc. %", ...direita, editor: soCodigo ? undefined : editor("desconto", "Desconto", true) },
+        { id: "precoVenda", rotulo: "Preço venda", ...direita, editor: soCodigo ? undefined : editor("precoVenda", "Preço", true) },
         { id: "total", rotulo: "Total", ...direita },
       ];
   const meio: ColunaDaGrade[] = [
     { id: "marca", rotulo: "Marca", estreita: true },
-    { id: "oc", rotulo: "OC", ...direita },
+    { id: "oc", rotulo: "Em compra", ...direita },
     ...(documento.tipo === "pedido"
       ? [{ id: "op", rotulo: "OP", ...direita }]
       : []),
@@ -240,11 +272,15 @@ function colunasDoItem(documento: Documento): ColunaDaGrade[] {
   return [
     { id: "item", rotulo: "It", estreita: true },
     { id: "codigo", rotulo: "Código", estreita: true },
+    { id: "codigoCliente", rotulo: "Cód. cli.", estreita: true, editor: editor("codigoCliente", "Código do cliente", false) },
     { id: "produto", rotulo: "Produto" },
     { id: "cfop", rotulo: "CFOP", estreita: true },
+    { id: "ocCliente", rotulo: "OC cliente", estreita: true, editor: editor("ocCliente", "OC do cliente", false) },
+    { id: "itemOc", rotulo: "It. OC", ...direita, editor: editor("itemOc", "Item da OC", true) },
     ...meio,
     { id: "unidade", rotulo: "Un", estreita: true },
-    { id: "quantidade", rotulo: "Qtde", ...direita },
+    { id: "embalagem", rotulo: "Emb.", ...direita },
+    { id: "quantidade", rotulo: "Qtde", ...direita, editor: soCodigo ? undefined : editor("quantidade", "Quantidade", true) },
     ...precos,
   ];
 }
@@ -260,10 +296,14 @@ function celulasDoItem(
   return [
     item.item,
     item.codigo,
+    item.codigoCliente ?? "",
     item.produto,
     item.cfop ?? "",
+    item.ocCliente ?? "",
+    item.itemOc ?? "",
     ...meio,
     item.unidade,
+    item.embalagem ?? "",
     item.quantidade,
     item.precoTabela,
     item.desconto,
@@ -400,6 +440,23 @@ type ItemRascunho = {
   preco: string;
 };
 
+// As colunas da busca do item, na ordem dos extras de buscarProdutos.
+const CABECALHO_DA_BUSCA = ["Un", "Emb.", "Estoque livre", "Preço"];
+
+const ProdutosAchados = z.object({
+  opcoes: z.array(
+    z.object({
+      valor: z.string(),
+      rotulo: z.string(),
+      unidade: z.optional(z.string()),
+      preco: z.optional(z.string()),
+      estoque: z.optional(z.string()),
+      embalagem: z.optional(z.string()),
+      semEstoque: z.optional(z.boolean()),
+    }),
+  ),
+});
+
 const ITEM_VAZIO: ItemRascunho = {
   id: "",
   produto: "",
@@ -408,6 +465,18 @@ const ITEM_VAZIO: ItemRascunho = {
   desconto: "",
   preco: "",
 };
+
+// "1.234,56" → 1234.56; o que não é número volta null.
+function numeroDaTela(texto: string): number | null {
+  const limpo = texto.trim().replace(/\./g, "").replace(",", ".");
+  if (limpo === "") return null;
+  const valor = Number(limpo);
+  return Number.isFinite(valor) ? valor : null;
+}
+
+function numeroNaTela(valor: number): string {
+  return valor.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2, useGrouping: false });
+}
 
 function totalDoItem(quantidade: string, preco: string): string {
   const q = Number(quantidade.replace(/\./g, "").replace(",", "."));
@@ -493,7 +562,8 @@ function EntradaDeItem({
               defaultValue={item.produto || (item.texto === "" ? "" : "atual")}
               placeholder="Código ou descrição"
               semResultado="Nada casou."
-              aoMudar={(valor, rotulo) => {
+              cabecalho={CABECALHO_DA_BUSCA}
+              aoMudar={(valor, rotulo, opcao) => {
                 if (valor === "" || valor === "atual") {
                   aoMudar({
                     ...item,
@@ -502,7 +572,7 @@ function EntradaDeItem({
                   });
                   return;
                 }
-                aoMudar({ ...item, produto: valor, texto: rotulo ?? "" });
+                aoMudar({ ...item, produto: valor, texto: rotulo ?? "", preco: opcao?.dados?.preco || item.preco });
               }}
             />
           </Campo>
@@ -1167,6 +1237,11 @@ type Campos = {
   frete: string;
   transportadoraId: string;
   transportadora: string;
+  // O contato do cabeçalho (T003/T005_D013_Id). Só vai no gravar quando a pessoa escolheu: sem
+  // escolha o servidor mantém, ou põe o primeiro do cliente no documento novo e na troca de cliente.
+  contatoId: string;
+  contato: string;
+  contatoMudou: boolean;
   tipoTransporteId: string;
   portadorId: string;
   ordemCompra: string;
@@ -1205,6 +1280,9 @@ function camposDe(documento: Documento): Campos {
     frete: documento.totais.frete,
     transportadoraId: documento.transportadoraId ?? "",
     transportadora: documento.transportadora ?? "",
+    contatoId: documento.contatoId ?? "",
+    contato: documento.contato ?? "",
+    contatoMudou: false,
     tipoTransporteId: documento.tipoTransporteId ?? "",
     portadorId: documento.portadorId ?? "",
     ordemCompra: documento.ordemCompra,
@@ -1468,6 +1546,7 @@ function JanelaDoDocumento({
     if (campos.condicao !== campos.condicaoInicial)
       post.condicao = campos.condicao;
     if (dados.tipo === "orcamento") post.cliente = campos.clienteId;
+    if (campos.contatoMudou) post.contato = campos.contatoId;
     const chaveNova = await comando("gravar", post);
     if (chaveNova === null) return;
     if (dados.id === "" && chaveNova !== "") aoTrocar(chaveNova);
@@ -1612,6 +1691,44 @@ function JanelaDoDocumento({
     });
   }
 
+  // A edição na célula da grade de itens. Qtde, desconto e preço passam pelo mesmo "item"
+  // (alterar) do formulário, e o servidor recalcula impostos, totais e parcelas; o código e a OC
+  // do cliente têm comando próprio e não mexem em valor.
+  async function editarCelula(id: string, campo: CampoDaCelula, texto: string) {
+    if (!dados) return;
+    if (campo === "codigoCliente") {
+      await comando("codigoCliente", { tipo: dados.tipo, item: id, codigo: texto });
+      return;
+    }
+    if (campo === "ocCliente" || campo === "itemOc") {
+      await comando("ocDoItem", { tipo: dados.tipo, item: id, [campo === "ocCliente" ? "oc" : "itemOc"]: texto });
+      return;
+    }
+    const atual = dados.itens.find((linha) => linha.id === id);
+    if (!atual || !editavelItens) return;
+    let preco = atual.precoVenda;
+    let desconto = atual.desconto;
+    if (campo === "precoVenda") preco = texto;
+    if (campo === "desconto") {
+      // O desconto parte do preço de tabela: o preço de venda acompanha.
+      desconto = texto;
+      const tabela = numeroDaTela(atual.precoTabela);
+      const percentual = numeroDaTela(texto);
+      if (tabela !== null && percentual !== null && percentual >= 0 && percentual < 100)
+        preco = numeroNaTela(Math.round(tabela * (1 - percentual / 100) * 100) / 100);
+    }
+    await comando("item", {
+      tipo: dados.tipo,
+      acao: "alterar",
+      item: id,
+      produto: "",
+      quantidade: campo === "quantidade" ? texto : atual.quantidade,
+      desconto,
+      preco,
+      descricao: atual.produto,
+    });
+  }
+
   async function removerItem(id: string) {
     if (!dados || !editavelItens || id === "") return;
     const removido = await comando("item", {
@@ -1632,6 +1749,28 @@ function JanelaDoDocumento({
     try {
       const resposta = await consultar(nome, { q: texto }, Opcoes);
       return resposta.opcoes;
+    } catch {
+      return [];
+    }
+  }
+
+  // A busca do item traz embalagem, estoque livre e o Preço 1 (decisão do Jhon, 17/12/2026); o preço
+  // vai para o item ao escolher, e o vendedor ainda pode mudar.
+  async function buscarProdutos(texto: string): Promise<Opcao[]> {
+    if (!consultar || texto.trim() === "") return [];
+    try {
+      const resposta = await consultar("produtos", { q: texto }, ProdutosAchados);
+      return resposta.opcoes.map((achado) => ({
+        valor: achado.valor,
+        rotulo: achado.rotulo,
+        extras: [
+          { texto: achado.unidade ?? "" },
+          { texto: achado.embalagem ?? "" },
+          { texto: achado.estoque ?? "", perigo: achado.semEstoque === true },
+          { texto: achado.preco ?? "" },
+        ],
+        dados: { preco: achado.preco ?? "" },
+      }));
     } catch {
       return [];
     }
@@ -1916,6 +2055,7 @@ function JanelaDoDocumento({
         <Aviso tom="erro">{mensagemDe(documento.error)}</Aviso>
       ) : dados && campos ? (
         <Corpo
+          fonte={fonte}
           documento={dados}
           aoAbrir={aoAbrir}
           editavel={editavel}
@@ -1925,12 +2065,18 @@ function JanelaDoDocumento({
           aoCampos={mudarCampos}
           erros={erros}
           aoBuscarCliente={(texto) => buscar("clientes", texto)}
-          aoBuscarProduto={(texto) => buscar("produtos", texto)}
+          aoBuscarProduto={buscarProdutos}
           aoBuscarTransportadora={(texto) => buscar("transportadoras", texto)}
           item={item}
           aoItem={setItem}
           aoEnviarItem={() => void enviarItem()}
           aoRemoverItem={(id) => void removerItem(id)}
+          aoCelula={
+            fonte.comando && dados.somenteLeitura !== true
+              ? (id, campo, texto) => void editarCelula(id, campo, texto)
+              : undefined
+          }
+          soCodigo={!editavelItens}
           marcados={marcados}
           aoMarcar={(chaves, marcar) =>
             setMarcados((atuais) => {
@@ -2012,6 +2158,7 @@ function JanelaDoDocumento({
 }
 
 function Corpo({
+  fonte,
   documento,
   aoAbrir,
   editavel,
@@ -2027,6 +2174,8 @@ function Corpo({
   aoItem,
   aoEnviarItem,
   aoRemoverItem,
+  aoCelula,
+  soCodigo,
   marcados,
   aoMarcar,
   aoConfirmar,
@@ -2046,6 +2195,7 @@ function Corpo({
   aoFocarItem,
   proximo,
 }: {
+  fonte?: Fonte;
   bancada?: Hospede;
   itemFocado?: string;
   aoFocarItem?: (id: string) => void;
@@ -2071,6 +2221,8 @@ function Corpo({
   aoItem: (item: ItemRascunho) => void;
   aoEnviarItem: () => void;
   aoRemoverItem: (id: string) => void;
+  aoCelula?: AoCelula;
+  soCodigo?: boolean;
   marcados: ReadonlySet<string>;
   aoMarcar: (chaves: string[], marcar: boolean) => void;
   aoConfirmar: (valor: "S" | "N") => void;
@@ -2113,6 +2265,7 @@ function Corpo({
   if (bancada)
     return (
       <CorpoNaBancada
+        fonte={fonte}
         hospede={bancada}
         documento={documento}
         aoAbrir={aoAbrir}
@@ -2129,6 +2282,8 @@ function Corpo({
         aoItem={aoItem}
         aoEnviarItem={aoEnviarItem}
         aoRemoverItem={aoRemoverItem}
+        aoCelula={aoCelula}
+        soCodigo={soCodigo}
         marcados={marcados}
         aoMarcar={aoMarcar}
         aoConfirmar={aoConfirmar}
@@ -2304,7 +2459,7 @@ function Corpo({
               <div className="tw:flex tw:min-h-0 tw:flex-1 tw:flex-col tw:gap-1">
                 <Grade
                   rotulo="Itens"
-                  colunas={colunasDoItem(documento)}
+                  colunas={colunasDoItem(documento, aoCelula, soCodigo)}
                   linhas={documento.itens.map((linha) => ({
                     chave: linha.id,
                     celulas: celulasDoItem(documento, linha),
@@ -2562,6 +2717,8 @@ function CorpoNaBancada({
   aoItem,
   aoEnviarItem,
   aoRemoverItem,
+  aoCelula,
+  soCodigo,
   marcados,
   aoMarcar,
   aoConfirmar,
@@ -2580,7 +2737,9 @@ function CorpoNaBancada({
   proximo,
   confirma,
   confirmados,
+  fonte,
 }: {
+  fonte?: Fonte;
   hospede: Hospede;
   documento: Documento;
   aoAbrir: (tipo: Tipo, id: string) => void;
@@ -2597,6 +2756,8 @@ function CorpoNaBancada({
   aoItem: (item: ItemRascunho) => void;
   aoEnviarItem: () => void;
   aoRemoverItem: (id: string) => void;
+  aoCelula?: AoCelula;
+  soCodigo?: boolean;
   marcados: ReadonlySet<string>;
   aoMarcar: (chaves: string[], marcar: boolean) => void;
   aoConfirmar: (valor: "S" | "N") => void;
@@ -2631,7 +2792,7 @@ function CorpoNaBancada({
     campo?.querySelector<HTMLElement>(FOCAVEL)?.focus();
   }, [foco, hospede, noDoPainel]);
   const focado = documento.itens.find((linha) => linha.id === itemFocado);
-  const colunas = colunasDoItem(documento).map((coluna) => (coluna.id === "total" ? { ...coluna, total: documento.totais.produtos } : coluna));
+  const colunas = colunasDoItem(documento, aoCelula, soCodigo).map((coluna) => (coluna.id === "total" ? { ...coluna, total: documento.totais.produtos } : coluna));
   return (
     <div data-fx-documento={documento.tipo + "-" + (documento.id || "novo")} data-fx-modelo="f" className="tw:flex tw:min-h-0 tw:min-w-0 tw:flex-1 tw:flex-col">
       {aviso.texto !== "" && (
@@ -2641,7 +2802,15 @@ function CorpoNaBancada({
           </Aviso>
         </div>
       )}
-      <CabecalhoNaBancada documento={documento} editavel={editavel} campos={campos} aoMudar={aoCampos} aoBuscarCliente={aoBuscarCliente} />
+      <CabecalhoNaBancada
+        documento={documento}
+        editavel={editavel}
+        campos={campos}
+        aoMudar={aoCampos}
+        aoBuscarCliente={aoBuscarCliente}
+        fonte={fonte}
+        aoAbrirCliente={(id, nome) => hospede.abrirFicha(id, nome, "/fx/cad/clientes/")}
+      />
       <div
         className="tw:flex tw:min-h-0 tw:flex-1 tw:flex-col"
         onKeyDown={(evento) => {
@@ -2689,7 +2858,7 @@ function CorpoNaBancada({
         <div className="tw:flex tw:shrink-0 tw:items-center tw:gap-3 tw:border-0 tw:border-t tw:border-solid tw:border-line tw:bg-header tw:px-3 tw:py-1 tw:text-muted">
           {documento.somenteLeitura !== true && (
             <span>
-              <kbd data-fx-tecla="">Ins</kbd> inclui · <kbd data-fx-tecla="">Enter</kbd> altera · <kbd data-fx-tecla="">Del</kbd> remove
+              <kbd data-fx-tecla="">Ins</kbd> inclui · <kbd data-fx-tecla="">Enter</kbd> altera (na Qtde, Desc., Preço, Cód. cli. e OC edita a célula) · <kbd data-fx-tecla="">Del</kbd> remove
             </span>
           )}
           {confirma && (
@@ -2739,6 +2908,181 @@ function LeituraAoLado({ rotulo, valor, vencida }: { rotulo: string; valor: stri
   );
 }
 
+const ContatosDoCliente = z.object({
+  contatos: z.array(
+    z.object({ id: z.string(), nome: z.string(), funcao: z.string(), telefone: z.string(), celular: z.string(), email: z.string() }),
+  ),
+  podeEditar: z.optional(z.boolean()),
+});
+type ContatoDoCliente = z.infer<typeof ContatosDoCliente>["contatos"][number];
+
+function rotuloDoContato(contato: ContatoDoCliente): string {
+  const fone = contato.celular || contato.telefone;
+  return contato.nome + (fone ? " · " + fone : "");
+}
+
+// O contato do documento: a escolha entre os contatos do cliente, o lápis que edita o escolhido e o +
+// que inclui um novo, numa janela pequena, sem sair do documento (feedback do vendedor, 17/12/2026).
+function ContatoDoCabecalho({
+  fonte,
+  editavel,
+  campos,
+  aoMudar,
+}: {
+  fonte?: Fonte;
+  editavel: boolean;
+  campos: Campos;
+  aoMudar: (campos: Campos) => void;
+}) {
+  const consultar = fonte?.consultar;
+  const lista = useQuery({
+    queryKey: [fonte?.id ?? "", "contatos", campos.clienteId],
+    enabled: !!consultar && campos.clienteId !== "",
+    queryFn: () => consultar!("contatos", { cliente: campos.clienteId }, ContatosDoCliente),
+  });
+  const [editando, setEditando] = React.useState<ContatoDoCliente | null>(null);
+  const contatos = lista.data?.contatos ?? [];
+  const podeEditar = editavel && lista.data?.podeEditar !== false && !!fonte?.comando && campos.clienteId !== "";
+  const opcoes = contatos.map((contato) => ({ valor: contato.id, rotulo: rotuloDoContato(contato) }));
+  if (campos.contatoId !== "" && !opcoes.some((opcao) => opcao.valor === campos.contatoId))
+    opcoes.unshift({ valor: campos.contatoId, rotulo: campos.contato });
+  const escolhido = contatos.find((contato) => contato.id === campos.contatoId);
+  const vazio: ContatoDoCliente = { id: "", nome: "", funcao: "", telefone: "", celular: "", email: "" };
+  return (
+    <div className="tw:flex tw:min-w-0 tw:items-end tw:gap-1">
+      <div className="tw:min-w-0 tw:flex-1">
+        {editavel ? (
+          <Campo nome="Contato" rotulo="Contato" aoLado>
+            <Escolha
+              key={campos.clienteId + ":" + campos.contatoId + ":" + contatos.length}
+              opcoes={opcoes}
+              defaultValue={campos.contatoId}
+              placeholder={campos.clienteId === "" ? "Escolha o cliente antes" : contatos.length === 0 && !lista.isLoading ? "Cliente sem contato" : "Primeiro do cliente"}
+              aoMudar={(valor) =>
+                aoMudar({ ...campos, contatoId: valor, contato: contatos.find((contato) => contato.id === valor)?.nome ?? "", contatoMudou: true })
+              }
+            />
+          </Campo>
+        ) : (
+          <LeituraAoLado rotulo="Contato" valor={escolhido ? rotuloDoContato(escolhido) : campos.contato} />
+        )}
+      </div>
+      {podeEditar && escolhido ? (
+        <Botao variante="discreto" className="tw:h-campo tw:px-1.5" aria-label="Editar o contato" title="Editar o contato" onClick={() => setEditando(escolhido)}>
+          <Icone nome="editar" />
+        </Botao>
+      ) : null}
+      {podeEditar ? (
+        <Botao variante="discreto" className="tw:h-campo tw:px-1.5" aria-label="Novo contato" title="Novo contato do cliente" onClick={() => setEditando(vazio)}>
+          <Icone nome="incluir" />
+        </Botao>
+      ) : null}
+      {editando && fonte ? (
+        <JanelaDoContato
+          fonte={fonte}
+          cliente={campos.clienteId}
+          contato={editando}
+          aoFechar={() => setEditando(null)}
+          aoGravar={(id, nome) => {
+            setEditando(null);
+            void lista.refetch();
+            aoMudar({ ...campos, contatoId: id, contato: nome, contatoMudou: true });
+          }}
+        />
+      ) : null}
+    </div>
+  );
+}
+
+function JanelaDoContato({
+  fonte,
+  cliente,
+  contato,
+  aoFechar,
+  aoGravar,
+}: {
+  fonte: Fonte;
+  cliente: string;
+  contato: ContatoDoCliente;
+  aoFechar: () => void;
+  aoGravar: (id: string, nome: string) => void;
+}) {
+  const [valores, setValores] = React.useState(contato);
+  const [erros, setErros] = React.useState<Record<string, string>>({});
+  const [geral, setGeral] = React.useState("");
+  const [enviando, setEnviando] = React.useState(false);
+  const suja = JSON.stringify(valores) !== JSON.stringify(contato);
+  async function gravar() {
+    if (!fonte.comando) return;
+    setEnviando(true);
+    try {
+      const resultado = await fonte.comando("contato", "", {
+        cliente,
+        id: valores.id,
+        nome: valores.nome,
+        funcao: valores.funcao,
+        telefone: valores.telefone,
+        celular: valores.celular,
+        email: valores.email,
+      });
+      if (!resultado.ok) {
+        setErros(resultado.erros ?? {});
+        setGeral(resultado.geral ?? "");
+        return;
+      }
+      aoGravar(resultado.chave ?? valores.id, valores.nome.trim());
+    } catch (erro) {
+      setGeral(mensagemDe(erro));
+    } finally {
+      setEnviando(false);
+    }
+  }
+  const campo = (nome: keyof ContatoDoCliente, rotulo: string, placeholder?: string) => (
+    <Campo nome={nome} rotulo={rotulo} aoLado erro={erros[nome]}>
+      <Entrada
+        value={valores[nome]}
+        placeholder={placeholder}
+        autoFocus={nome === "nome"}
+        onChange={(evento) => setValores({ ...valores, [nome]: evento.target.value })}
+      />
+    </Campo>
+  );
+  return (
+    <Janela
+      aberta
+      acima
+      suja={suja}
+      titulo={contato.id === "" ? "Novo contato" : "Contato " + contato.nome}
+      largura={440}
+      aoFechar={aoFechar}
+      rodape={
+        <>
+          <Botao onClick={aoFechar}>Cancelar</Botao>
+          <Botao variante="primario" disabled={enviando} onClick={() => void gravar()}>
+            {enviando ? "Gravando…" : "Gravar"}
+          </Botao>
+        </>
+      }
+    >
+      <form
+        className="tw:flex tw:flex-col tw:gap-1"
+        onSubmit={(evento) => {
+          evento.preventDefault();
+          void gravar();
+        }}
+      >
+        {geral ? <Aviso tom="erro">{geral}</Aviso> : null}
+        {campo("nome", "Nome")}
+        {campo("funcao", "Função")}
+        {campo("celular", "Celular", "(41) 99999-0000")}
+        {campo("telefone", "Telefone", "(41) 3122-0000")}
+        {campo("email", "E-mail")}
+        <button type="submit" hidden />
+      </form>
+    </Janela>
+  );
+}
+
 // O cabeçalho em três colunas do mockup: quem compra, como paga, quem vende e quando entrega.
 function CabecalhoNaBancada({
   documento,
@@ -2746,33 +3090,55 @@ function CabecalhoNaBancada({
   campos,
   aoMudar,
   aoBuscarCliente,
+  fonte,
+  aoAbrirCliente,
 }: {
   documento: Documento;
   editavel: boolean;
   campos: Campos;
   aoMudar: (campos: Campos) => void;
   aoBuscarCliente: (texto: string) => Promise<{ valor: string; rotulo: string }[]>;
+  fonte?: Fonte;
+  aoAbrirCliente?: (id: string, nome: string) => void;
 }) {
   const clienteEditavel = editavel && documento.tipo === "orcamento";
   const vencida = emAberto(documento) && dataVencida(campos.validade);
   return (
     <div className="tw:grid tw:shrink-0 tw:grid-cols-3 tw:gap-x-6 tw:border-0 tw:border-b tw:border-solid tw:border-line tw:px-3 tw:py-2">
       <div className="tw:flex tw:min-w-0 tw:flex-col tw:gap-1">
-        {clienteEditavel ? (
-          <Campo nome="Cliente" rotulo="Cliente" aoLado>
-            <Procura
-              key={documento.id + ":" + campos.clienteId}
-              aoBuscar={aoBuscarCliente}
-              opcoes={campos.clienteId === "" ? [] : [{ valor: campos.clienteId, rotulo: campos.cliente }]}
-              defaultValue={campos.clienteId}
-              placeholder="Nome do cliente"
-              semResultado="Nada casou."
-              aoMudar={(valor, rotulo) => aoMudar({ ...campos, clienteId: valor, cliente: rotulo ?? "" })}
-            />
-          </Campo>
-        ) : (
-          <LeituraAoLado rotulo="Cliente" valor={documento.cliente} />
-        )}
+        <div className="tw:flex tw:min-w-0 tw:items-end tw:gap-1">
+          <div className="tw:min-w-0 tw:flex-1">
+            {clienteEditavel ? (
+              <Campo nome="Cliente" rotulo="Cliente" aoLado>
+                <Procura
+                  key={documento.id + ":" + campos.clienteId}
+                  aoBuscar={aoBuscarCliente}
+                  opcoes={campos.clienteId === "" ? [] : [{ valor: campos.clienteId, rotulo: campos.cliente }]}
+                  defaultValue={campos.clienteId}
+                  placeholder="Nome do cliente"
+                  semResultado="Nada casou."
+                  aoMudar={(valor, rotulo) =>
+                    aoMudar({ ...campos, clienteId: valor, cliente: rotulo ?? "", contatoId: "", contato: "", contatoMudou: false })
+                  }
+                />
+              </Campo>
+            ) : (
+              <LeituraAoLado rotulo="Cliente" valor={documento.cliente} />
+            )}
+          </div>
+          {aoAbrirCliente && campos.clienteId !== "" ? (
+            <Botao
+              variante="discreto"
+              className="tw:h-campo tw:px-1.5"
+              aria-label="Abrir a ficha do cliente"
+              title="Abrir a ficha do cliente em outra aba"
+              onClick={() => aoAbrirCliente(campos.clienteId, campos.cliente || documento.cliente)}
+            >
+              <Icone nome="abrir" />
+            </Botao>
+          ) : null}
+        </div>
+        <ContatoDoCabecalho fonte={fonte} editavel={editavel} campos={campos} aoMudar={aoMudar} />
         <LeituraAoLado rotulo="CNPJ/CPF" valor={documento.documentoCliente} />
         {editavel ? (
           <Campo nome="Ordem de compra" rotulo="OC do cliente" aoLado>
@@ -2878,12 +3244,13 @@ function EntradaNaLinha({
               defaultValue={item.produto || (item.texto === "" ? "" : "atual")}
               placeholder="Ins inclui · produto por código ou descrição"
               semResultado="Nada casou."
-              aoMudar={(valor, rotulo) => {
+              cabecalho={CABECALHO_DA_BUSCA}
+              aoMudar={(valor, rotulo, opcao) => {
                 if (valor === "" || valor === "atual") {
                   aoMudar({ ...item, produto: "", texto: valor === "atual" ? item.texto : "" });
                   return;
                 }
-                aoMudar({ ...item, produto: valor, texto: rotulo ?? "" });
+                aoMudar({ ...item, produto: valor, texto: rotulo ?? "", preco: opcao?.dados?.preco || item.preco });
               }}
             />
           ) : (
@@ -2944,16 +3311,34 @@ function InspetorDoDocumento({
           ],
         }}
       />
+      {t.tributos ? (
+        <SecaoDoInspetor
+          secao={{
+            titulo: "Tributos",
+            linhas: [
+              { rotulo: "IPI (soma no total)", valor: t.tributos.ipi },
+              { rotulo: "ICMS ST (soma no total)", valor: t.tributos.st },
+              { rotulo: "ICMS (no preço)", valor: t.tributos.icms },
+              { rotulo: "PIS (no preço)", valor: t.tributos.pis },
+              { rotulo: "COFINS (no preço)", valor: t.tributos.cofins },
+              { rotulo: "Total de tributos", valor: t.tributos.total + (t.tributos.percentual ? " · " + t.tributos.percentual + "%" : ""), destaque: true },
+            ],
+          }}
+        />
+      ) : null}
       {focado ? (
         <SecaoDoInspetor
           secao={{
             titulo: "Item " + focado.item,
             linhas: [
               { rotulo: "Código", valor: focado.codigo },
+              ...(focado.codigoCliente ? [{ rotulo: "Cód. cliente", valor: focado.codigoCliente }] : []),
               { rotulo: "Produto", valor: focado.produto },
               ...(focado.cfop ? [{ rotulo: "CFOP", valor: focado.cfop }] : []),
+              ...(focado.ocCliente ? [{ rotulo: "OC cliente", valor: focado.ocCliente + (focado.itemOc ? " / item " + focado.itemOc : "") }] : []),
               ...(focado.marca ? [{ rotulo: "Marca", valor: focado.marca }] : []),
               { rotulo: "Quantidade", valor: focado.quantidade + (focado.unidade ? " " + focado.unidade : "") },
+              ...(focado.embalagem ? [{ rotulo: "Embalagem", valor: focado.embalagem + (focado.unidade ? " " + focado.unidade : "") }] : []),
               { rotulo: "Preço tabela", valor: focado.precoTabela },
               { rotulo: "Desconto", valor: focado.desconto ? focado.desconto + "%" : "—" },
               { rotulo: "Preço venda", valor: focado.precoVenda },

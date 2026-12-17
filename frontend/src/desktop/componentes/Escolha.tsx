@@ -3,7 +3,14 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { CONTROLE, cx } from "../classes";
 import { Icone } from "../icones";
 
-export type Opcao = { valor: string; rotulo: string };
+export type Opcao = {
+  valor: string;
+  rotulo: string;
+  // Colunas à direita na lista da Procura (estoque, preço), na ordem do cabecalho dela.
+  extras?: { texto: string; perigo?: boolean }[];
+  // O que a tela quer de volta ao escolher (o preço do produto), além do valor.
+  dados?: Record<string, string>;
+};
 
 type Props = {
   opcoes: Opcao[];

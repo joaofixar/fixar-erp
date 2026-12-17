@@ -25,6 +25,7 @@ use Fx\Dominio\Fiscal\Nfe\PortaDaSefaz;
 use Fx\Dominio\Fiscal\Nfe\ResponsavelTecnico;
 use Fx\Dominio\Fiscal\Nfe\Sefaz;
 use Fx\Dominio\Fiscal\Nfe\XmlDaNota;
+use Fx\Dominio\Vendas\CodigoDoCliente;
 use Fx\Dominio\Vendas\Pdf;
 use Fx\Framework\Banco\Mysqli;
 
@@ -46,7 +47,7 @@ function limparNota(\mysqli $cru): void
     foreach (array('T001 WHERE T001_D009_Id', 'T238 WHERE T238_T005_Id', 'T066 WHERE T066_Id', 'D004 WHERE D004_Id', 'T006A WHERE T006A_T006_Id', 'T006 WHERE T006_Id', 'T005A WHERE T005A_T005_Id',
         'T090 WHERE T090_T005_Id', 'T178 WHERE T178_T005_Id', 'D085 WHERE D085_T005_Id', 'T005 WHERE T005_Id', 'D149 WHERE D149_Id', 'D009A WHERE D009A_D009_Id', 'D009 WHERE D009_Id',
         'D049 WHERE D049_Id', 'D001 WHERE D001_Id', 'D005 WHERE D005_Id', 'D037 WHERE D037_Id', 'D006 WHERE D006_Id', 'D059 WHERE D059_Id', 'D088 WHERE D088_Id', 'D014 WHERE D014_Id',
-        'D024 WHERE D024_Id', 'D053 WHERE D053_C004_Id', 'D020 WHERE D020_Id', 'D030 WHERE D030_Id', 'D018 WHERE D018_Id', 'C020 WHERE C020_C004_Id',
+        'D083 WHERE D083_D024_Id', 'D024 WHERE D024_Id', 'D053 WHERE D053_C004_Id', 'D020 WHERE D020_Id', 'D030 WHERE D030_Id', 'D018 WHERE D018_Id', 'C020 WHERE C020_C004_Id',
         'C004 WHERE C004_Id', 'D022 WHERE D022_Id', 'D027 WHERE D027_Id', 'C007 WHERE C007_Id') as $alvo) {
         $cru->query('DELETE FROM ' . $alvo . ' = 990002');
     }
@@ -102,6 +103,13 @@ try {
     // O pedido chega à nota já com os impostos e os totais (fatia 1).
     exigir(ImpostosDosItens::recalcular($banco, 'pedido', '990002', array('precopadraoVendaProduto' => 'liquido')) === null, 'impostos do pedido');
 
+    // O código do cliente vai para o item e fica lembrado na D083 para o próximo item do produto.
+    exigir(CodigoDoCliente::gravar($banco, 'pedido', '990002', '990002', 'CLI-Açaí-123') === null, 'gravou o código do cliente');
+    exigir((string) ($banco->consultar('SELECT T006_Codigo_Substituto AS c FROM T006 WHERE T006_Id = 990002')[0]['c'] ?? '') === 'CLI-Açaí-123', 'código no item');
+    exigir(CodigoDoCliente::lembrado($banco, '990002', '990002') === 'CLI-Açaí-123', 'código lembrado pela D083');
+    exigir(CodigoDoCliente::gravar($banco, 'pedido', '990002', '990002', 'CLI-123') === null, 'trocou o código do cliente');
+    exigir(count($banco->consultar("SELECT D083_Id FROM D083 WHERE D083_D024_Id = 990002 AND D083_Flag_Cliente = 'S' AND D083_Codigo_Produto_Fornecedor = 'CLI-123'")) === 1, 'uma linha na D083');
+
     // Sem separação inteira não gera, e nada fica gravado.
     $cru->query('UPDATE T238 SET T238_Quantidade_Separacao = 2 WHERE T238_T005_Id = 990002');
     $r = GeracaoDaNota::gerar($banco, '990002', 990002, 990002, $c031);
@@ -121,6 +129,7 @@ try {
 
     $itens = $banco->consultar('SELECT * FROM T008 LEFT JOIN T008A ON T008A_T008_Id = T008_Id WHERE T008_T007_Id = ?', array($r['nota']));
     exigir(count($itens) === 1 && (float) $itens[0]['T008_Quantidade'] === 3.0 && $itens[0]['T008_Flag_Entrada_Saida'] === 'S' && $itens[0]['T008A_Id'] !== null, 'item da nota com T008A: ' . json_encode($itens[0] ?? null));
+    exigir($itens[0]['T008_Codigo_Substituto'] === 'CLI-123' && str_starts_with((string) $itens[0]['T008_Informacoes_Adicionais'], 'Cod. cliente: CLI-123'), 'código do cliente no item da nota: ' . $itens[0]['T008_Informacoes_Adicionais']);
     exigir((float) $itens[0]['T008_Valor_IPI'] === 7.5 && $itens[0]['T008_Codigo_CFOP'] === '5.102' && (string) $itens[0]['T008_Flag_Classificacao'] === '1', 'impostos do item: ' . json_encode(array($itens[0]['T008_Valor_IPI'], $itens[0]['T008_Codigo_CFOP'], $itens[0]['T008_Flag_Classificacao'])));
 
     exigir(count($banco->consultar('SELECT T118_Id FROM T118 WHERE T118_T007_Id = ?', array($r['nota']))) === 1, 'parcela da nota');

@@ -58,6 +58,8 @@ final class Documentos
             'fretePorConta' => '9',
             'transportadoraId' => '',
             'transportadora' => '',
+            'contatoId' => '',
+            'contato' => '',
             'tipoTransporteId' => '',
             'tipoTransporte' => '',
             'portadorId' => '',
@@ -273,7 +275,8 @@ final class Documentos
             . ' T003_Ordem_Compra, T003_Prazo_Entrega, T003_Observacao, T003_Flag_Destino_Produto,'
             . ' T003_Flag_Lista_Preco, T003_Validade_Proposta,'
             . ' T003_Valor_Total_Produtos_Sem_Desconto, T003_Valor_Desconto, T003_Valor_Total_Produtos, T003_Valor_Frete,'
-            . ' T003_Flag_Frete, T003_D022_Id, T003_D036_Id, T003_D027_Id, D024_D027_Id,'
+            . ' T003_Valor_Total_IPI, T003_Valor_ST AS ValorDaSt, T003_Valor_Total_ICMS, T003_Valor_Total_PIS, T003_Valor_Total_COFINS,'
+            . ' T003_Flag_Frete, T003_D022_Id, T003_D036_Id, T003_D027_Id, D024_D027_Id, T003_D013_Id, D013_Nome_Contato AS Contato,'
             . ' D022_Nome_Empresa AS Transportadora, D036_Tipo_Transporte AS TipoTransporte, D027_Portador AS Portador,'
             . ' T003_Flag_Status_Orcamento, T003_Liberou_Alcada_Observacao_Nao_Liberado, Vendedor.C007_Primeiro_Nome AS Vendedor,'
             . ' T003_Flag_Status_Liberacao, T003_Motivo_Pedido_Liberacao, T003_Liberou_Alcada_Data, T003_Liberou_Alcada_C007_Id, Liberou.C007_Primeiro_Nome AS Liberou'
@@ -281,6 +284,7 @@ final class Documentos
             . ' LEFT JOIN C007 AS Liberou ON Liberou.C007_Id = T003_Liberou_Alcada_C007_Id'
             . ' LEFT JOIN D024 ON D024_Id = T003_D024_Id'
             . ' LEFT JOIN D022 ON D022_Id = T003_D022_Id'
+            . ' LEFT JOIN D013 ON D013_Id = T003_D013_Id'
             . ' LEFT JOIN D036 ON D036_Id = T003_D036_Id'
             . ' LEFT JOIN D027 ON D027_Id = T003_D027_Id'
             . ' LEFT JOIN C007 AS Vendedor ON Vendedor.C007_Id = T003_C007_Id_Vendedor_Interno'
@@ -299,7 +303,7 @@ final class Documentos
         // Marca, estoque e OC da grade de itens (ven001/grid.php:351, 358 e 382). A OP não está nessa grade.
         $itens = $banco->consultar(
             'SELECT T004_Id, T004_Item, T004_Codigo_Produto, T004_Descricao_Produto, SUBSTRING(D082_Marca, 1, 15) AS Marca,'
-            . ' D009_Quantidade_Estoque_Liquido AS Estoque, D009_Quantidade_OC AS OC,'
+            . ' D009_Quantidade_Estoque_Liquido AS Estoque, D009_Quantidade_OC AS OC, D001_Qte_Embalagem AS Embalagem, T004_Codigo_Substituto AS CodigoCliente, T004_Numero_Pedido_Compra AS OcCliente, T004_Item_Pedido_Compra AS ItemOc,'
             . ' unPadrao.D037_Unidade, T004_Quantidade, T004_Quantidade_Confirmada,'
             // A linha que já virou pedido (o cancelado não conta, T004.php:258): o Gerar Pedido a pula.
             . " (SELECT COUNT(*) FROM T006 INNER JOIN T005 ON T005_Id = T006_T005_Id WHERE T006_T004_Id = T004_Id AND T005_Flag_Status != '8') AS NoPedido,"
@@ -311,6 +315,7 @@ final class Documentos
             . ' LEFT JOIN D009 ON D009_Id = T004_D009_Id'
             . ' LEFT JOIN D049 ON D049_Id = D009_D049_Id'
             . ' LEFT JOIN D082 ON D082_Id = D049_D082_Id'
+            . ' LEFT JOIN D001 ON D001_Id = D049_D001_Id'
             . ' WHERE T004_T003_Id = ' . $id
             . ' ORDER BY T004_Item, T004_Id'
         );
@@ -392,7 +397,8 @@ final class Documentos
             . ' T005_Ordem_Compra, T005_Prazo_Entrega, T005_Observacao, T005_Flag_Destino_Produto,'
             . ' T005_Flag_Lista_Preco, T005_Validade_Proposta,'
             . ' T005_Valor_Total_Produtos_Sem_Desconto, T005_Valor_Desconto, T005_Valor_Total_Produtos, T005_Valor_Frete,'
-            . ' T005_Flag_Frete, T005_D022_Id, T005_D036_Id, T005_D027_Id, D024_D027_Id,'
+            . ' T005_Valor_Total_IPI, T005_Valor_ICMS_Substituicao AS ValorDaSt, T005_Valor_Total_ICMS, T005_Valor_Total_PIS, T005_Valor_Total_COFINS,'
+            . ' T005_Flag_Frete, T005_D022_Id, T005_D036_Id, T005_D027_Id, D024_D027_Id, T005_D013_Id, D013_Nome_Contato AS Contato,'
             . ' D022_Nome_Empresa AS Transportadora, D036_Tipo_Transporte AS TipoTransporte, D027_Portador AS Portador,'
             . ' T005_Nome_Status, Vendedor.C007_Primeiro_Nome AS Vendedor,'
             . ' T005_Flag_Status_Liberacao, T005_Motivo_Pedido_Liberacao, T005_Liberou_Alcada_Data,'
@@ -401,6 +407,7 @@ final class Documentos
             . ' LEFT JOIN C007 AS Liberou ON Liberou.C007_Id = T005_Liberou_Alcada_C007_Id'
             . ' LEFT JOIN D024 ON D024_Id = T005_D024_Id'
             . ' LEFT JOIN D022 ON D022_Id = T005_D022_Id'
+            . ' LEFT JOIN D013 ON D013_Id = T005_D013_Id'
             . ' LEFT JOIN D036 ON D036_Id = T005_D036_Id'
             . ' LEFT JOIN D027 ON D027_Id = T005_D027_Id'
             . ' LEFT JOIN C007 AS Vendedor ON Vendedor.C007_Id = T005_C007_Id_Vendedor_Interno'
@@ -417,7 +424,7 @@ final class Documentos
         // Marca, OC, OP e estoque da grade de itens (ven002/grid.php:316, 323, 324 e 329).
         $itens = $banco->consultar(
             'SELECT T006_Id, T006_Item, T006_Codigo_Produto, T006_Descricao_Produto, SUBSTRING(D082_Marca, 1, 15) AS Marca,'
-            . ' T006_Quantidade_Estoque AS Estoque, T006_Quantidade_OC AS OC, T006_Quantidade_OP AS OP,'
+            . ' T006_Quantidade_Estoque AS Estoque, T006_Quantidade_OC AS OC, T006_Quantidade_OP AS OP, D001_Qte_Embalagem AS Embalagem, T006_Codigo_Substituto AS CodigoCliente, T006_Numero_Pedido_Compra AS OcCliente, T006_Item_Pedido_Compra AS ItemOc,'
             . ' unPadrao.D037_Unidade, T006_Quantidade,'
             . ' T006_Valor_Preco_Tabela, T006_Percentual_Desconto, T006_Valor_Preco_Unitario, T006_Valor_Total_Preco,'
             . ' T006_Valor_Preco_Original_Bruto, T006_Percentual_Desconto_Bruto, T006_Valor_Preco_Bruto,'
@@ -427,6 +434,7 @@ final class Documentos
             . ' LEFT JOIN D009 ON D009_Id = T006_D009_Id'
             . ' LEFT JOIN D049 ON D049_Id = D009_D049_Id'
             . ' LEFT JOIN D082 ON D082_Id = D049_D082_Id'
+            . ' LEFT JOIN D001 ON D001_Id = D049_D001_Id'
             . ' WHERE T006_T005_Id = ' . $id
             . ' ORDER BY T006_Item, T006_Id'
         );
@@ -515,6 +523,12 @@ final class Documentos
             'oc' => self::quantidade($linha['OC'] ?? '', 2),
             'op' => self::quantidade($linha['OP'] ?? '', 2),
             'unidade' => (string) ($linha['D037_Unidade'] ?? ''),
+            'codigoCliente' => trim((string) ($linha['CodigoCliente'] ?? '')),
+            // A ordem de compra do cliente (xPed/nItemPed na NF-e); a coluna OC é a quantidade em compra.
+            'ocCliente' => trim((string) ($linha['OcCliente'] ?? '')),
+            'itemOc' => (int) ($linha['ItemOc'] ?? 0) > 0 ? (string) (int) $linha['ItemOc'] : '',
+            'embalagem' => (float) ($linha['Embalagem'] ?? 0) > 0
+                ? self::quantidade($linha['Embalagem'], fmod((float) $linha['Embalagem'], 1.0) == 0.0 ? 0 : 3) : '',
             'quantidade' => self::quantidade($linha[$prefixo . '_Quantidade'] ?? '', $casas),
             'precoTabela' => self::moeda($tabela),
             'desconto' => self::percentual($desconto),
@@ -527,6 +541,7 @@ final class Documentos
             'noPedido' => (int) ($linha['NoPedido'] ?? 0) > 0,
         ) : array());
     }
+
 
     /**
      * Os totais gravados do documento: tabela (sem desconto), desconto (valor e %), produtos, frete e total.
@@ -544,6 +559,31 @@ final class Documentos
             'produtos' => self::moeda($linha[$prefixo . '_Valor_Total_Produtos'] ?? ''),
             'frete' => self::moeda($linha[$prefixo . '_Valor_Frete'] ?? ''),
             'total' => self::moeda($linha[$prefixo . '_Valor_Total'] ?? ''),
+            'tributos' => self::tributos($linha, $prefixo),
+        );
+    }
+
+    /**
+     * Os tributos que o recálculo gravou no cabeçalho (T00x_Gravar_Totalizacao_4): IPI e ST somam no
+     * total da nota; ICMS, PIS e COFINS já estão no preço. O vendedor vê quanto do total é tributo.
+     *
+     * @param array<string, mixed> $linha
+     * @return array<string, string>
+     */
+    private static function tributos(array $linha, string $prefixo): array
+    {
+        $v = static fn (string $coluna): float => (float) ($linha[$prefixo . '_' . $coluna] ?? 0);
+        $st = (float) ($linha['ValorDaSt'] ?? 0);
+        $soma = $v('Valor_Total_IPI') + $st + $v('Valor_Total_ICMS') + $v('Valor_Total_PIS') + $v('Valor_Total_COFINS');
+        $total = $v('Valor_Total');
+        return array(
+            'ipi' => number_format($v('Valor_Total_IPI'), 2, ',', '.'),
+            'st' => number_format($st, 2, ',', '.'),
+            'icms' => number_format($v('Valor_Total_ICMS'), 2, ',', '.'),
+            'pis' => number_format($v('Valor_Total_PIS'), 2, ',', '.'),
+            'cofins' => number_format($v('Valor_Total_COFINS'), 2, ',', '.'),
+            'total' => number_format($soma, 2, ',', '.'),
+            'percentual' => $total > 0 ? number_format($soma / $total * 100, 1, ',', '.') : '',
         );
     }
 
@@ -673,6 +713,8 @@ final class Documentos
         $documento['fretePorConta'] = in_array($flag, array('0', '1', '2', '3', '4', '9'), true) ? $flag : '';
         $documento['transportadoraId'] = trim((string) ($linha[$prefixo . '_D022_Id'] ?? ''));
         $documento['transportadora'] = trim((string) ($linha['Transportadora'] ?? ''));
+        $documento['contatoId'] = trim((string) ($linha[$prefixo . '_D013_Id'] ?? ''));
+        $documento['contato'] = trim((string) ($linha['Contato'] ?? ''));
         $documento['tipoTransporteId'] = trim((string) ($linha[$prefixo . '_D036_Id'] ?? ''));
         $documento['tipoTransporte'] = trim((string) ($linha['TipoTransporte'] ?? ''));
         $documento['portadorId'] = trim((string) ($linha[$prefixo . '_D027_Id'] ?? ''));

@@ -64,6 +64,7 @@ final class Tela extends Base
             'transportadoras' => Cabecalho::transportadoras($contexto, $dados),
             'arquivo' => Anexos::abrir($contexto, $dados),
             'pdf' => Impressao::link($contexto, $dados),
+            'contatos' => Contatos::lista($contexto, $dados),
             default => null,
         };
     }
@@ -85,6 +86,9 @@ final class Tela extends Base
             'separar' => Separacao::separar($contexto, $dados),
             'liberar' => Liberacao::liberar($contexto, $dados),
             'pedirAnalise' => Liberacao::pedirAnalise($contexto, $dados),
+            'contato' => Contatos::gravar($contexto, $dados),
+            'codigoCliente' => Itens::codigoDoCliente($contexto, $dados),
+            'ocDoItem' => Itens::ocDoItem($contexto, $dados),
             default => null,
         };
     }
@@ -101,6 +105,9 @@ final class Tela extends Base
             return false;
         }
         $cliente = (string) ($dados['cliente'] ?? '');
+        if ($nome === 'contato') {
+            return Carteira::cliente($contexto, $cliente);
+        }
         return $nome !== 'gravar' || $cliente === '' || Carteira::cliente($contexto, $cliente);
     }
 }
