@@ -37,7 +37,7 @@ function limpar(\mysqli $cru): void
         'T006 WHERE T006_Id', 'T005 WHERE T005_Id', 'D149 WHERE D149_Id', 'D009 WHERE D009_Id', 'D049 WHERE D049_Id', 'D001 WHERE D001_Id',
         'D005 WHERE D005_Id', 'D006 WHERE D006_Id', 'D059 WHERE D059_Id', 'D088 WHERE D088_Id', 'D024 WHERE D024_Id', 'D053 WHERE D053_C004_Id',
         'D018 WHERE D018_Id', 'C004 WHERE C004_Id', 'D022 WHERE D022_Id', 'T089 WHERE T089_T003_Id', 'T090 WHERE T090_T005_Id',
-        'T005A WHERE T005A_T005_Id', 'D027 WHERE D027_Id', 'T185 WHERE T185_T006_Id', 'T178 WHERE T178_T005_Id', 'C007 WHERE C007_Id', "T178 WHERE T178_Observacao = 'T003:990001' AND 990001") as $alvo) {
+        'T005A WHERE T005A_T005_Id', 'T008 WHERE T008_Id', 'T007 WHERE T007_Id', 'D027 WHERE D027_Id', 'T185 WHERE T185_T006_Id', 'T178 WHERE T178_T005_Id', 'C007 WHERE C007_Id', "T178 WHERE T178_Observacao = 'T003:990001' AND 990001") as $alvo) {
         $cru->query('DELETE FROM ' . $alvo . ' = 990001');
     }
 }
@@ -176,6 +176,15 @@ try {
     $cru->query("UPDATE D024 SET D024_Cpf = '123.456.789-09' WHERE D024_Id = 990001");
     $porCpf = \Fx\Prog\Fis\Simulador\Simulacao::resolver($banco, array('emitente' => '99000111000191', 'documento_cliente' => 'sha256:' . hash('sha256', '12345678909')));
     exigir(is_array($porCpf) && $porCpf['cliente'] === '990001', 'cpf pelo hash: ' . json_encode($porCpf));
+    // Com --cfop-da-nota: o D006 que o item gravou na T008, pela chave de acesso e pelo cProd.
+    $cru->query("SET SESSION sql_mode = ''");
+    $cru->query("INSERT INTO T007 (T007_Id, T007_Chave_Acesso_Nfe) VALUES (990001, '41990001')");
+    $cru->query("INSERT INTO T008 (T008_Id, T008_T007_Id, T008_D009_Id, T008_D006_Id) VALUES (990001, 990001, 990001, 990001)");
+    $cru->query("SET SESSION sql_mode = 'STRICT_TRANS_TABLES,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION'");
+    $daNota = \Fx\Prog\Fis\Simulador\Simulacao::resolver($banco, array('empresa' => '990001', 'cliente' => '990001', 'produto' => '990001', 'chave' => '41990001', 'codigo_produto' => 'ZZ990001'), true);
+    exigir(is_array($daNota) && $daNota['cfop'] === '990001', 'cfop da nota: ' . json_encode($daNota));
+    exigir(is_string(\Fx\Prog\Fis\Simulador\Simulacao::resolver($banco, array('chave' => '41000000', 'codigo_produto' => 'ZZ990001'), true)), 'nota fora da base');
+    exigir(!isset(\Fx\Prog\Fis\Simulador\Simulacao::resolver($banco, array('chave' => '41000000'))['cfop']), 'sem a opção, cfop pelas regras');
     exigir(\Fx\Prog\Fis\Simulador\Simulacao::resolver($banco, array('emitente' => '99000111000191', 'documento_cliente' => '11111111000111')) === 'cliente 11111111000111 não está na D024', 'cliente fora da base');
     $r = \Fx\Prog\Fis\Simulador\Simulacao::simular($contexto, array('cliente' => '990001'));
     exigir(($r['erro'] ?? '') === 'Escolha o cliente e o produto.', 'sem produto: ' . json_encode($r));

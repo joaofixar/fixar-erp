@@ -185,9 +185,10 @@ final class Simulacao
      * empresa. Os cenários tirados dos XMLs (ferramentas/cenarios-do-xml.php) vêm assim.
      *
      * @param array<string, string> $entrada
+     * @param bool $cfopDaNota usa o CFOP (D006) que o item da nota gravou, em vez das regras
      * @return array<string, string>|string a entrada com empresa/cliente/produto, ou o que faltou
      */
-    public static function resolver(Conexao $banco, array $entrada): array|string
+    public static function resolver(Conexao $banco, array $entrada, bool $cfopDaNota = false): array|string
     {
         $digitos = static fn (string $coluna): string => 'REPLACE(REPLACE(REPLACE(' . $coluna . ', \'.\', \'\'), \'/\', \'\'), \'-\', \'\')';
         if (($entrada['empresa'] ?? '') === '' && ($entrada['emitente'] ?? '') !== '') {
@@ -224,6 +225,20 @@ final class Simulacao
                 return 'produto ' . $entrada['codigo_produto'] . ' não está na D009 da empresa';
             }
             $entrada['produto'] = (string) $l[0]['D009_Id'];
+        }
+        // Com o CFOP da nota, a conferência separa "a regra escolheu outro CFOP" de "o imposto saiu
+        // diferente": usa o D006 que o item gravou na T008 (pela chave de acesso e pelo cProd).
+        if ($cfopDaNota && ($entrada['cfop'] ?? '') === '' && ($entrada['chave'] ?? '') !== '') {
+            $l = $banco->consultar(
+                'SELECT T008_D006_Id FROM T007 INNER JOIN T008 ON T008_T007_Id = T007_Id'
+                . ' INNER JOIN D009 ON D009_Id = T008_D009_Id INNER JOIN D049 ON D049_Id = D009_D049_Id INNER JOIN D001 ON D001_Id = D049_D001_Id'
+                . ' WHERE T007_Chave_Acesso_Nfe = ? AND D001_Codigo_Produto = ? ORDER BY T008_Id LIMIT 1',
+                array($entrada['chave'], (string) ($entrada['codigo_produto'] ?? ''))
+            );
+            if (!is_array($l) || $l === array() || (int) $l[0]['T008_D006_Id'] === 0) {
+                return 'nota ' . $entrada['chave'] . ' não está na T007/T008 desta base';
+            }
+            $entrada['cfop'] = (string) $l[0]['T008_D006_Id'];
         }
         return $entrada;
     }

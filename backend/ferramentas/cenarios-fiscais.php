@@ -6,9 +6,10 @@
 // conferidor roda o cálculo atual pelo Simulador fiscal e lista cada diferença. Só lê: a sessão
 // fica em transação somente leitura. Roda no contêiner web (variáveis FX_DB_*) ou contra a Base local:
 //
-//   php backend/ferramentas/cenarios-fiscais.php [pasta ou arquivo .json, padrão backend/ferramentas/cenarios-fiscais] [--todos]
+//   php backend/ferramentas/cenarios-fiscais.php [pasta ou arquivo .json, padrão backend/ferramentas/cenarios-fiscais] [--todos] [--cfop-da-nota]
 //
-// Sem --todos, só os cenários com diferença aparecem. Cliente e produto podem vir pelo documento
+// Sem --todos, só os cenários com diferença aparecem. Com --cfop-da-nota, o CFOP é o que o item
+// da nota gravou (T008_D006_Id), não o das regras: separa erro de regra de CFOP de erro de imposto. Cliente e produto podem vir pelo documento
 // (CNPJ/CPF e cProd), como nos cenários tirados dos XMLs por ferramentas/cenarios-do-xml.php.
 //
 // Sai com 1 quando algum cenário diverge. O mesmo conjunto vai conferir o motor novo na fase 3.
@@ -24,7 +25,8 @@ use Fx\Framework\Contexto;
 use Fx\Prog\Fis\Simulador\Simulacao;
 
 $detalhe = in_array('--todos', $argv, true);
-$argumentos = array_values(array_filter(array_slice($argv, 1), static fn (string $a): bool => $a !== '--todos'));
+$cfopDaNota = in_array('--cfop-da-nota', $argv, true);
+$argumentos = array_values(array_filter(array_slice($argv, 1), static fn (string $a): bool => !str_starts_with($a, '--')));
 $alvo = $argumentos[0] ?? __DIR__ . '/cenarios-fiscais';
 $arquivos = is_dir($alvo) ? (glob(rtrim($alvo, '/') . '/*.json') ?: array()) : array($alvo);
 $arquivos = array_values(array_filter($arquivos, static fn (string $a): bool => basename($a) !== 'modelo.json'));
@@ -58,7 +60,7 @@ foreach ($arquivos as $arquivo) {
             $divergentes++;
             continue;
         }
-        $entrada = Simulacao::resolver($banco, array_map(static fn ($v): string => is_scalar($v) ? (string) $v : '', $cenario['entrada']));
+        $entrada = Simulacao::resolver($banco, array_map(static fn ($v): string => is_scalar($v) ? (string) $v : '', $cenario['entrada']), $cfopDaNota);
         if (is_string($entrada)) {
             // Cliente ou produto que não está nesta base: não é divergência do cálculo.
             $semBase[] = $nome . ': ' . $entrada;
