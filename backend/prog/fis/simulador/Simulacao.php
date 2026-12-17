@@ -112,11 +112,15 @@ final class Simulacao
         $trilha = array('CFOP' => $passosCfop) + $r['trilha'];
 
         $ipi = round($valor * (float) $i['Aliquota_IPI'] / 100, 2);
-        // Venda a consumidor final: o IPI entra na base do ICMS quando a CFOP manda
-        // (D006_Flag_Somar_IPI_Base_ICMS, como na rotina T006_Gravar_Totalizacao_4).
-        $somaIpi = ($r['cfop']['D006_Flag_Somar_IPI_Base_ICMS'] ?? '') === 'S';
+        // IPI na base do ICMS: no pedido, quando a CFOP manda (D006_Flag_Somar_IPI_Base_ICMS, rotina
+        // T006_Gravar_Totalizacao_4); na nota, quando o cliente compra para consumo
+        // (D024_Flag_Revenda_Consumidor 'C' → T007, rotina T008_Gravar_Totalizacao_4:306).
+        $pelaCfop = ($r['cfop']['D006_Flag_Somar_IPI_Base_ICMS'] ?? '') === 'S';
+        $peloCliente = ($r['cabecalho']['D024_Flag_Revenda_Consumidor'] ?? '') === 'C';
+        $somaIpi = $pelaCfop || $peloCliente;
         if ($somaIpi && $ipi > 0) {
-            $passosIpi = 'IPI de ' . self::moeda($ipi) . ' somado à base (D006_Flag_Somar_IPI_Base_ICMS da CFOP)';
+            $passosIpi = 'IPI de ' . self::moeda($ipi) . ' somado à base ('
+                . ($peloCliente ? 'cliente compra para consumo, D024_Flag_Revenda_Consumidor C' : 'D006_Flag_Somar_IPI_Base_ICMS da CFOP') . ')';
             $trilha['ICMS'][] = $passosIpi;
         }
         $baseIcms = ($valor + ($somaIpi ? $ipi : 0.0)) * (1 - (float) $i['Percentual_Reducao_ICMS'] / 100);
@@ -136,8 +140,9 @@ final class Simulacao
             self::linha('FCP', '', null, (float) $i['Percentual_FCP'], null, $trilha['FCP'] ?? array()),
             self::linha('DIFAL', '', null, (float) $i['ST_ICMS_Interno'], null, $trilha['DIFAL'] ?? array(), 'interna'),
             self::linha('IPI', (string) $i['Situacao_Tributaria_IPI'], $valor, (float) $i['Aliquota_IPI'], $ipi, $trilha['IPI'] ?? array()),
-            self::linha('PIS', (string) $i['Situacao_Tributaria_PIS'], $basePis, (float) $i['Aliquota_PIS'], $pis, $trilha['PIS'] ?? array()),
-            self::linha('COFINS', (string) $i['Situacao_Tributaria_COFINS'], $baseCofins, (float) $i['Aliquota_COFINS'], $cofins, $trilha['COFINS'] ?? array()),
+            // Isento sai com alíquota zero no XML, mesmo com a alíquota da NCM gravada no item.
+            self::linha('PIS', (string) $i['Situacao_Tributaria_PIS'], $basePis, $i['Flag_Isento_PIS'] === 'S' ? 0.0 : (float) $i['Aliquota_PIS'], $pis, $trilha['PIS'] ?? array()),
+            self::linha('COFINS', (string) $i['Situacao_Tributaria_COFINS'], $baseCofins, $i['Flag_Isento_COFINS'] === 'S' ? 0.0 : (float) $i['Aliquota_COFINS'], $cofins, $trilha['COFINS'] ?? array()),
             self::linha('CBS', (string) $i['Situacao_Tributaria_CBS_IBS'], $valor, (float) $i['Aliquota_CBS'], $cbs, $trilha['IBS/CBS'] ?? array()),
             self::linha('IBS', (string) $i['Classificacao_Tributaria_CBS_IBS'], $valor, (float) $i['Aliquota_IBS_UF'] + (float) $i['Aliquota_IBS_Municipal'], $ibs, array()),
         );
