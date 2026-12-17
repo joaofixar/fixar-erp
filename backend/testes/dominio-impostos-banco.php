@@ -166,6 +166,11 @@ try {
     $icms = array_column($r['linhas'], null, 'imposto')['ICMS'];
     exigir($icms['base'] === '1.050,00' && $icms['valor'] === '73,50' && str_contains(implode(' | ', $icms['porque']), 'D006_Flag_Somar_IPI_Base_ICMS'), 'ipi na base: ' . json_encode($icms));
     $cru->query("UPDATE D006 SET D006_Flag_Somar_IPI_Base_ICMS = 'N' WHERE D006_Id = 990001");
+    $cru->query("UPDATE D024 SET D024_Flag_Revenda_Consumidor = 'C' WHERE D024_Id = 990001");
+    $r = \Fx\Prog\Fis\Simulador\Simulacao::simular($contexto, array('cliente' => '990001', 'produto' => '990001', 'cfop' => '990001', 'valor' => '1000,00'));
+    $icms = array_column($r['linhas'], null, 'imposto')['ICMS'];
+    exigir($icms['valor'] === '73,50' && str_contains(implode(' | ', $icms['porque']), 'consumo'), 'ipi na base pelo cliente de consumo: ' . json_encode($icms));
+    $cru->query("UPDATE D024 SET D024_Flag_Revenda_Consumidor = NULL WHERE D024_Id = 990001");
     // Cenário de ouro no formato do modelo.json: bate quando a nota diz o mesmo, e aponta a diferença.
     $cenario = array('entrada' => array('cliente' => 990001, 'produto' => 990001, 'cfop' => 990001, 'valor' => '1000,00'),
         'esperado' => array('ICMS' => array('cst' => '000', 'aliquota' => '7', 'valor' => '70,00'), 'IPI' => array('aliquota' => '5,00%')));
