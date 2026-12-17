@@ -117,7 +117,7 @@ exigir($documento['listaPreco'] === 'Preço 1' && $documento['validade'] === '07
 exigir($documento['itens'][0]['cfop'] === '5102', 'o CFOP do item sai da regra, so leitura');
 exigir($documento['condicoes'] === array('28', '28/35/42'), 'a condicao e a da faixa em que o total cai (docs/adr/0021)');
 exigir($documento['prazoMedio'] === '35' && $documento['parcelas'][0]['vencimento'] === '01/01/2027' && $documento['parcelas'][1]['valor'] === '750,50', 'as parcelas gravadas saem da T089: ' . json_encode($documento['parcelas'] ?? null));
-exigir($documento['totais'] === array('tabela' => '1.580,00', 'desconto' => '79,00', 'descontoPercentual' => '5,0', 'produtos' => '1.501,00', 'frete' => '0,00', 'total' => '1.501,00'), 'os totais gravados da T003 saem prontos: ' . json_encode($documento['totais'] ?? null));
+exigir(array_diff_key($documento['totais'], array('tributos' => 1)) === array('tabela' => '1.580,00', 'desconto' => '79,00', 'descontoPercentual' => '5,0', 'produtos' => '1.501,00', 'frete' => '0,00', 'total' => '1.501,00') && ($documento['totais']['tributos']['total'] ?? '') === '0,00', 'os totais gravados da T003 saem prontos: ' . json_encode($documento['totais'] ?? null));
 exigir($documento['status'] === 'Pendente' && $documento['alcada'] === '', 'o status sai puro e sem alcada quando nao foi negado');
 exigir($documento['aprovacao'] === '' && $documento['anexos'] === 0 && $documento['historico'] === array(), 'aprovacao, anexos e historico saem vazios: a base ainda nao tem o eixo');
 exigir($documento['vinculos'] === array(array('tipo' => 'pedido', 'id' => '9', 'rotulo' => 'Pedido Nº 9')), 'o orcamento aponta o pedido que nao esta cancelado');

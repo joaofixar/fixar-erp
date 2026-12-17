@@ -50,7 +50,7 @@ final class Cabecalho
         if ($chave !== '') {
             $linhas = $banco->consultar(
                 'SELECT T003_Id, T003_C004_Id, T003_D024_Id, T003_Data_Emissao, T003_Valor_Total_Produtos, T003_Valor_Frete,'
-                . ' T003_Flag_Frete, T003_D022_Id, T003_D036_Id, T003_D027_Id, T003_Flag_Destino_Produto,'
+                . ' T003_Flag_Frete, T003_D022_Id, T003_D036_Id, T003_D027_Id, T003_Flag_Destino_Produto, T003_D013_Id,'
                 . ' D148_D018_Id AS ufEntrega'
                 . ' FROM T003 LEFT JOIN D148 ON D148_Id = T003_D148_Id_Entrega WHERE T003_Id = ' . $chave
             );
@@ -102,6 +102,10 @@ final class Cabecalho
             $itens = array();
         }
         $transportadora = self::transportadora($contexto, $cliente, $dados, $frete, $atual, 'T003_D022_Id', $trocouCliente);
+        $contato = Contatos::doDocumento($contexto, $dados, $clienteId, $atual === null ? null : (string) ($atual['T003_D013_Id'] ?? ''), $trocouCliente);
+        if (isset($contato['erro'])) {
+            return Apoio::erros(array('contato' => $contato['erro']));
+        }
 
         $validade = trim((string) ($dados['validade'] ?? ''));
         $ordem = trim((string) ($dados['ordemCompra'] ?? ''));
@@ -120,6 +124,7 @@ final class Cabecalho
             'T003_Flag_Frete' => $frete['flag'] === '' ? 'T003_Flag_Frete' : Literal::texto($frete['flag']),
             'T003_Valor_Frete' => $frete['valor'],
             'T003_D022_Id' => $transportadora['id'],
+            'T003_D013_Id' => $contato['id'],
             'T003_Nome_Transportadora' => Apoio::textoCabido($transportadora['nome'], 35),
             'T003_D036_Id' => $frete['tipo'],
             'T003_D027_Id' => $portador === '' ? 'NULL' : $portador,
@@ -609,7 +614,7 @@ final class Cabecalho
             return Apoio::NAO_ACHADO;
         }
         $linhas = $contexto->banco->consultar(
-            'SELECT T005_Id, T005_C004_Id, T005_D024_Id, T005_Flag_Status, T005_Nome_Status, T005_Data_Emissao, T005_Valor_Frete, T005_Flag_Frete, T005_D022_Id, T005_D036_Id, T005_D027_Id, T005_Valor_Total_Produtos, T005_Valor_Total, T005_D006_Id, T005_Flag_Destino_Produto, D148_D018_Id AS ufEntrega'
+            'SELECT T005_Id, T005_C004_Id, T005_D024_Id, T005_Flag_Status, T005_Nome_Status, T005_Data_Emissao, T005_Valor_Frete, T005_Flag_Frete, T005_D022_Id, T005_D036_Id, T005_D027_Id, T005_Valor_Total_Produtos, T005_Valor_Total, T005_D006_Id, T005_Flag_Destino_Produto, T005_D013_Id, D148_D018_Id AS ufEntrega'
             . ' FROM T005 LEFT JOIN D148 ON D148_Id = T005_D148_Id_Entrega WHERE T005_Id = ' . $id
         );
         if ($linhas === false) {
@@ -665,6 +670,10 @@ final class Cabecalho
         $cliente = is_array($cliente) ? $cliente : array();
         $portador = self::portador($contexto, $cliente, $dados, $atual, 'T005_D027_Id', $trocouCliente);
         $transportadora = self::transportadora($contexto, $cliente, $dados, $frete, $atual, 'T005_D022_Id', $trocouCliente);
+        $contato = Contatos::doDocumento($contexto, $dados, $trocouCliente ? $clienteId : (string) ($atual['T005_D024_Id'] ?? ''), (string) ($atual['T005_D013_Id'] ?? ''), $trocouCliente);
+        if (isset($contato['erro'])) {
+            return Apoio::erros(array('contato' => $contato['erro']));
+        }
         // T005_Prazo_Entrega é DATE (no orçamento é texto): vazio grava NULL, e a data vem dd/mm/aaaa.
         $prazoEntrega = self::dataDoPedido((string) ($dados['prazoEntrega'] ?? ''));
         if ($prazoEntrega === null) {
@@ -680,6 +689,7 @@ final class Cabecalho
             'T005_Flag_Frete' => $frete['flag'] === '' ? 'T005_Flag_Frete' : Literal::texto($frete['flag']),
             'T005_Valor_Frete' => $frete['valor'],
             'T005_D022_Id' => $transportadora['id'],
+            'T005_D013_Id' => $contato['id'],
             'T005_Nome_Transportadora' => Apoio::textoCabido($transportadora['nome'], 35),
             'T005_D036_Id' => $frete['tipo'],
             'T005_D027_Id' => $portador === '' ? 'NULL' : $portador,

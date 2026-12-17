@@ -119,7 +119,7 @@ final class Pdf
         $c = $cab[0];
         $i = $pedido ? 'T006' : 'T004';
         $itens = $banco->consultar(
-            "SELECT {$i}_Item AS Item, {$i}_Codigo_Produto AS Codigo, {$i}_Descricao_Produto AS Descricao, {$i}_Quantidade AS Quantidade,"
+            "SELECT {$i}_Id AS Id, {$i}_Codigo_Substituto AS CodigoCliente, {$i}_Item AS Item, {$i}_Codigo_Produto AS Codigo, {$i}_Descricao_Produto AS Descricao, {$i}_Quantidade AS Quantidade,"
             . " {$i}_Valor_Preco_Unitario AS Unitario, {$i}_Valor_Total_Preco AS Total, {$i}_Aliquota_IPI AS AliquotaIPI, {$i}_Valor_IPI AS IPI,"
             . " {$i}_Observacao AS Observacao, COALESCE(NULLIF({$i}_Classificacao_Fiscal, ''), D005_Classificacao_Fiscal) AS NCM, D037_Unidade AS Unidade"
             . " FROM {$i} LEFT JOIN D005 ON D005_Id = {$i}_D005_Id"
@@ -152,6 +152,7 @@ final class Pdf
             'parcelas' => $parcelas,
         );
     }
+
 
     private static function configuracao(Conexao $banco, int $empresa, string $campo): string
     {
@@ -220,6 +221,9 @@ final class Pdf
             $ipiTotal += (float) $it['IPI'];
             $prodTotal += (float) $it['Total'];
             $obs = trim((string) $it['Observacao']) !== '' ? '<div class="obs">' . $e($it['Observacao']) . '</div>' : '';
+            if (trim((string) ($it['CodigoCliente'] ?? '')) !== '') {
+                $obs = '<div class="obs">Seu código: ' . $e($it['CodigoCliente']) . '</div>' . $obs;
+            }
             $linhas .= '<tr' . ($n % 2 === 1 ? ' class="z"' : '') . '><td class="mut">' . $e(str_pad((string) ($it['Item'] ?: $n + 1), 2, '0', STR_PAD_LEFT)) . '</td><td>' . $e($it['Codigo']) . '</td><td>' . $e($it['Descricao']) . $obs . '</td>'
                 . '<td class="mut">' . $e(self::ncm($it['NCM'])) . '</td><td>' . $e($it['Unidade']) . '</td><td class="n">' . self::num($it['Quantidade'], -1) . '</td>'
                 . '<td class="n">' . self::num($it['Unitario']) . '</td><td class="n">' . self::num($it['AliquotaIPI'], -1) . '</td><td class="n">' . self::num($it['IPI']) . '</td><td class="n">' . self::num($it['Total']) . '</td></tr>';
