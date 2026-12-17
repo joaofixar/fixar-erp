@@ -8,8 +8,8 @@ use Fx\Framework\Tela\Base;
 /**
  * Análise da ordem de compra (est016AnaliseOC, outro.php:517). Quem aprova ou não libera é o
  * analista, C029 173 (bibliotecas/menu.php:39). O comprador continua na C029 171 de est/ordens.
- * A fila da análise (status 1 e a alçada do comprador, grid.php:2690-2698) e o item de menu
- * ficam para o ticket 30.
+ * A fila da análise (status 1 e a alçada do comprador, grid.php:2690-2698). O menu abre esta tela
+ * (Estoque > Análise de Ordem de compra).
  */
 final class Tela extends Base
 {
