@@ -181,6 +181,15 @@ $r = Retorno::importar($contexto, 'RET.TXT', $retorno);
 exigir(($r['resumo']['baixados'] ?? 0) === 1, 'o retorno baixa o título pelo boleto gerado: ' . json_encode($r, JSON_UNESCAPED_UNICODE));
 exigir(um($cru, 'SELECT T002_Data_Recebimento AS d FROM T002 WHERE T002_Id = ' . $t1)['d'] === '2027-01-20', 'título 1 recebido na data de crédito');
 
+// A lista da tela, em cada aba, lê da base sem erro e mostra os boletos desta empresa.
+$tela = new \Fx\Prog\Fin\Boletos\Tela();
+foreach (array('', 'nobanco', 'pagos', 'cancelados', 'todos') as $aba) {
+    $r = \Fx\Framework\Servico\Json::atender($tela, $contexto, $aba === '' ? '' : 'lista/' . $aba, 'pagina=1&tamanho=20', array(), false);
+    exigir($r['status'] === 200, 'lista ' . ($aba ?: 'a enviar') . ' abre: ' . json_encode($r['dados'], JSON_UNESCAPED_UNICODE));
+}
+$r = \Fx\Framework\Servico\Json::atender($tela, $contexto, 'lista/todos', 'pagina=1&tamanho=20', array(), false);
+exigir(count($r['dados']['linhas'] ?? array()) >= 2, 'a aba Todos lista os boletos gerados: ' . json_encode($r['dados'], JSON_UNESCAPED_UNICODE));
+
 if (getenv('FX_MANTER') === false) {
     limpar($cru);
 }
