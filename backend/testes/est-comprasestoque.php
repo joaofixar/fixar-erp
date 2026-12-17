@@ -29,7 +29,7 @@ $banco = new BancoFalso();
 exigir($status === 200 && ($lista['pedeFiltro'] ?? false) === true && $banco->ultima('FROM D009') === '', 'o M1 pede filtro: ' . $status . ' ' . json_encode($lista));
 exigir(array_column($lista['colunas'], 'rotulo') === $m1, 'as colunas do M1: ' . json_encode(array_column($lista['colunas'], 'rotulo')));
 exigir(array_column($lista['abas'], 'rotulo', 'id') === array('' => 'M1', 'm2' => 'M2', 'm3' => 'M3', 'm4' => 'M4'), 'as abas: ' . json_encode($lista['abas']));
-exigir($lista['incluir']['permitido'] === false, 'so leitura');
+exigir($lista['incluir']['permitido'] === false && ($lista['incluir']['motivo'] ?? '') === 'A ficha só consulta. Marcar, calcular e gerar são comandos da lista.', 'so leitura: ' . json_encode($lista['incluir']));
 
 $banco = (new BancoFalso())
     ->quando('fx_contagem', array(array('COUNT(*)' => '1')))
