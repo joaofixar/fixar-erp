@@ -72,6 +72,8 @@ services:
       - ./infra/banco/aplicar-estrutura-ausente.sh:/usr/local/bin/aplicar-estrutura-ausente.sh:ro
       - ./infra/banco/ler-estrutura.awk:/usr/local/bin/ler-estrutura.awk:ro
       - ./infra/banco/tabelas-em-innodb.sh:/usr/local/bin/tabelas-em-innodb.sh:ro
+      - ./infra/banco/atualizar-rotinas.sh:/usr/local/bin/atualizar-rotinas.sh:ro
+      - ./infra/banco/rotinas-atualizadas.txt:/rotinas/atualizadas.txt:ro
       - ./infra/banco/subir-com-rotinas.sh:/subir-com-rotinas.sh:ro
       - ./src/hardness3/scripts/sql:/rotinas/sql:ro
       - ./src/hardness3/scripts/atualizacaoBase-rotinas-lista.php:/rotinas/lista.php:ro

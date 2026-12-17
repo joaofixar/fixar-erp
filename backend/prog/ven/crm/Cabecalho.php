@@ -141,12 +141,19 @@ final class Cabecalho
             $valores['T003_Flag_Status_Orcamento'] = Literal::texto('P');
             // O tipo de documento do ven001 (form.php:298-308 e form_func-ajax.php:894): NFCe para o
             // cliente do cupom fiscal (C031 codigoClienteCupomFiscal), NFe para os outros.
-            $valores['T003_Flag_Acp'] = Literal::texto($clienteId === $contexto->configuracao('codigoClienteCupomFiscal') ? '8' : '6');
+            $cupom = $clienteId === $contexto->configuracao('codigoClienteCupomFiscal');
+            $valores['T003_Flag_Acp'] = Literal::texto($cupom ? '8' : '6');
             $valores['T003_Valor_Total_Produtos'] = '0.00';
             $valores['T003_Valor_Total'] = $frete['valor'];
             $sql = 'INSERT INTO T003 (' . implode(', ', array_keys($valores)) . ') VALUES ('
                 . implode(', ', array_values($valores)) . ')';
-            $passos = array($sql);
+            // O cabeçalho estendido nasce junto (VEN001.php:141; ven001/form.php:632): recebe os totais da
+            // reforma e diz se o total RT é o valor comercial (C031 considerarTotalReformaNFe/NFCe).
+            $sim = static fn (string $campo): string => $contexto->configuracao($campo) === 'S' ? "'S'" : "'N'";
+            $passos = array($sql, 'INSERT INTO T003A (T003A_T003_Id, T003A_Hora_Inclusao, T003A_Flag_Ratear_Frete_Custo,'
+                . ' T003A_Flag_Conversao_Unidade, T003A_Flag_Usar_Total_Reforma) VALUES (0, CURTIME(), '
+                . $sim('ratearFreteVendaNoCusto') . ', ' . $sim('utilizaUnidadeConversaoVenda') . ', '
+                . $sim($cupom ? 'considerarTotalReformaNFCe' : 'considerarTotalReformaNFe') . ')');
         } else {
             $totalProdutos = (float) ($atual['T003_Valor_Total_Produtos'] ?? 0);
             $valores['T003_Valor_Total'] = number_format($totalProdutos + (float) $frete['valor'], 2, '.', '');
@@ -173,7 +180,7 @@ final class Cabecalho
                 $chave === '' ? '0' : $chave,
                 $condicao,
                 $emissao,
-                $totalProdutos + (float) $frete['valor'],
+                Parcelas::totalComercial($contexto, 'T003', $chave, $totalProdutos + (float) $frete['valor']),
                 $portador,
             );
             if (is_string($parcelas)) {
@@ -707,7 +714,7 @@ final class Cabecalho
                 $chave,
                 $condicao,
                 $emissao,
-                $produtos + (float) $frete['valor'],
+                Parcelas::totalComercial($contexto, 'T005', $chave, $produtos + (float) $frete['valor']),
                 $portador,
             );
             if (is_string($parcelas)) {

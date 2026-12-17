@@ -27,6 +27,20 @@ CREATE FUNCTION `Calcular_T008A_Valor_Base_CBS_IBS`(
 
 ) RETURNS decimal(15, 2)
 BEGIN 
+    DECLARE xT008A_Tem_Aliquota_SN varchar(1) DEFAULT 'N';
+    -- NT 2026.005: usa o regime e o CRT já gravados na nota (snapshot).
+    SELECT IF(T007A_Regime_Apuracao_IBS_CBS = 'S'
+        AND T007_Empresa_Usuaria_CRT IN ('1','2')
+        AND IFNULL(T008A_Situacao_Tributaria_CBS_IBS, '') != '620'
+        AND ((T007_Empresa_Usuaria_CRT = '1' AND (T008A_Aliquota_IBS_SN IS NOT NULL OR T008A_Aliquota_CBS_SN IS NOT NULL))
+          OR (T007_Empresa_Usuaria_CRT = '2' AND T008A_Aliquota_CBS_SN IS NOT NULL)), 'S', 'N')
+      INTO xT008A_Tem_Aliquota_SN
+      FROM T008A
+      LEFT JOIN T008 ON T008A_T008_Id = T008_Id
+      LEFT JOIN T007 ON T008_T007_Id = T007_Id
+      LEFT JOIN T007A ON T007A_T007_Id = T007_Id
+     WHERE T008A_Id = xT008A_Id AND T008_Id = xT008_Id;
+
     -- Caso nenhuma alíquota foi setada, retornamos a base como zero para não influenciar em alguns valores
     IF (
         IFNULL(xT008A_Aliquota_CBS, 0) <= 0
@@ -34,7 +48,8 @@ BEGIN
         AND IFNULL(xT008A_Aliquota_IBS_UF, 0) <= 0
         AND IFNULL(xT008A_Aliquota_CBS_Regular, 0) <= 0
         AND IFNULL(xT008A_Aliquota_IBS_Municipal_Regular, 0) <= 0
-        AND IFNULL(xT008A_Aliquota_IBS_UF_Regular, 0) <= 0        
+        AND IFNULL(xT008A_Aliquota_IBS_UF_Regular, 0) <= 0
+        AND IFNULL(xT008A_Tem_Aliquota_SN, 'N') != 'S'        
     ) THEN
         RETURN 0;
     END IF;

@@ -50,6 +50,9 @@ if [ "$pronto" -eq 1 ]; then
     bash /usr/local/bin/aplicar-estrutura-ausente.sh
     echo "Aplicando rotinas ausentes"
     bash /usr/local/bin/aplicar-rotinas-ausentes.sh
+    # As rotinas que mudaram depois que a base nasceu (infra/banco/rotinas-atualizadas.txt).
+    echo "Trocando as rotinas atualizadas"
+    bash /usr/local/bin/atualizar-rotinas.sh || echo "a troca das rotinas atualizadas falhou" >&2
     # Rotinas e gatilhos com o sql_mode do Hardness (NO_ENGINE_SUBSTITUTION), não o estrito.
     echo "Ajustando o modo das rotinas e gatilhos"
     bash /usr/local/bin/rotinas-sem-modo-estrito.sh || echo "o ajuste do modo das rotinas falhou" >&2

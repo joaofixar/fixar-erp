@@ -134,6 +134,14 @@ final class XmlDaNota
             $mk->tagrefNFe(self::std(array('refNFe' => (string) $r['T132_Chave_Acesso'])));
         }
 
+        // NT 2026.005: empresa do Simples (CRT 1/2) apura IBS/CBS pelo Simples ('S') ou pelo regime
+        // regular ('R'); o regime é o da empresa quando a nota foi gerada (T007A).
+        $crt = (int) $n['T007_Empresa_Usuaria_CRT'];
+        $simples = in_array($crt, array(1, 2), true);
+        $regime = strtoupper(trim((string) ($n['T007A_Regime_Apuracao_IBS_CBS'] ?? '')));
+        $tribSn = $reforma && $simples && $regime === 'S';
+        // CRT 1 pelo Simples deixa de destacar o gIBSCBS a partir de 2027.
+        $semGrupoRegular = $tribSn && $crt === 1 && (string) $n['T007_Data_Emissao'] >= '2027-01-01';
         $mk->tagemit(self::std(array(
             'xNome' => (string) $n['T007_Empresa_Usuaria_Nome'],
             'xFant' => (string) $n['T007_Empresa_Usuaria_Nome'],
@@ -142,6 +150,7 @@ final class XmlDaNota
             'IM' => trim((string) ($n['T007_Inscricao_Municipal'] ?? '')) ?: null,
             'CNAE' => trim((string) ($n['T007_Inscricao_Municipal'] ?? '')) !== '' ? (self::digitos((string) $n['T007_Empresa_Usuaria_CNAE_Fiscal']) ?: null) : null,
             'CRT' => (int) $n['T007_Empresa_Usuaria_CRT'],
+            'tpRegimeIBSCBS' => $reforma && $simples && $regime === 'R' ? 1 : null,
             'CNPJ' => self::digitos((string) $n['T007_Empresa_Usuaria_Cnpj']),
         )));
         $mk->tagenderEmit(self::std(array(
@@ -194,7 +203,7 @@ final class XmlDaNota
         $rt = new ReformaTributaria();
         foreach ($itens as $k => $i) {
             $item = $k + 1;
-            self::produto($mk, $item, $i, $n);
+            self::produto($mk, $item, $i, $n, $tribSn);
             $mk->tagimposto(self::std(array('item' => $item, 'vTotTrib' => $transparencia ? self::v($i['T008_Valor_Trib_Transparencia']) : null)));
             $erro = self::icms($mk, $item, $i, $indIEDest, $indFinal, $tipo);
             if ($erro !== null) {
@@ -216,7 +225,10 @@ final class XmlDaNota
                 )));
             }
             if ($reforma) {
-                self::ibsCbs($mk, $item, $i, $rt);
+                self::ibsCbs($mk, $item, $i, $rt, $semGrupoRegular);
+                if ($tribSn) {
+                    self::tribSimples($mk, $item, $i, $crt);
+                }
             }
             if (trim((string) $i['T008_Informacoes_Adicionais']) !== '') {
                 $mk->taginfAdProd(self::std(array('item' => $item, 'infAdProd' => mb_substr(trim((string) $i['T008_Informacoes_Adicionais']), 0, 500))));
@@ -224,17 +236,21 @@ final class XmlDaNota
         }
 
         if ($reforma) {
+            // Sem o gIBSCBS nos itens (CRT 1 pelo Simples, 2027 em diante), os totais regulares vão zerados.
+            $t = $semGrupoRegular ? array() : $n;
             $mk->tagIBSCBSTot(self::std(array(
-                'vBCIBSCBS' => self::v($n['T007A_Valor_Total_Base_CBS_IBS'] ?? 0),
-                'gIBS_vIBS' => self::v($n['T007A_Valor_Total_IBS'] ?? 0),
+                'vBCIBSCBS' => self::v($t['T007A_Valor_Total_Base_CBS_IBS'] ?? 0),
+                'gIBS_vIBS' => self::v($t['T007A_Valor_Total_IBS'] ?? 0),
                 'gIBS_vCredPres' => 0, 'gIBS_vCredPresCondSus' => 0,
-                'gIBSUF_vDif' => self::v($n['T007A_Valor_Total_Diferimento_IBS_UF'] ?? 0), 'gIBSUF_vDevTrib' => 0,
-                'gIBSUF_vIBSUF' => self::v($n['T007A_Valor_Total_IBS_UF'] ?? 0),
-                'gIBSMun_vDif' => self::v($n['T007A_Valor_Total_Diferimento_IBS_Municipal'] ?? 0), 'gIBSMun_vDevTrib' => 0,
-                'gIBSMun_vIBSMun' => self::v($n['T007A_Valor_Total_IBS_Municipal'] ?? 0),
-                'gCBS_vDif' => self::v($n['T007A_Valor_Total_Diferimento_CBS'] ?? 0), 'gCBS_vDevTrib' => 0,
-                'gCBS_vCBS' => self::v($n['T007A_Valor_Total_CBS'] ?? 0),
+                'gIBSUF_vDif' => self::v($t['T007A_Valor_Total_Diferimento_IBS_UF'] ?? 0), 'gIBSUF_vDevTrib' => 0,
+                'gIBSUF_vIBSUF' => self::v($t['T007A_Valor_Total_IBS_UF'] ?? 0),
+                'gIBSMun_vDif' => self::v($t['T007A_Valor_Total_Diferimento_IBS_Municipal'] ?? 0), 'gIBSMun_vDevTrib' => 0,
+                'gIBSMun_vIBSMun' => self::v($t['T007A_Valor_Total_IBS_Municipal'] ?? 0),
+                'gCBS_vDif' => self::v($t['T007A_Valor_Total_Diferimento_CBS'] ?? 0), 'gCBS_vDevTrib' => 0,
+                'gCBS_vCBS' => self::v($t['T007A_Valor_Total_CBS'] ?? 0),
                 'gCBS_vCredPres' => 0, 'gCBS_vCredPresCondSus' => 0,
+                'gTribSN_vIBSSN' => $tribSn && $crt === 1 ? self::v($n['T007A_Valor_Total_IBS_SN'] ?? 0) : null,
+                'gTribSN_vCBSSN' => $tribSn ? self::v($n['T007A_Valor_Total_CBS_SN'] ?? 0) : null,
             )));
         }
 
@@ -339,7 +355,7 @@ final class XmlDaNota
         return null;
     }
 
-    private static function produto(Make $mk, int $item, array $i, array $n): void
+    private static function produto(Make $mk, int $item, array $i, array $n, bool $tribSn): void
     {
         $gtin = static function (string $codigo): string {
             $codigo = trim($codigo);
@@ -377,6 +393,9 @@ final class XmlDaNota
             'vDesc' => (float) $i['T008_Valor_Total_Desconto'] > 0 ? self::v($i['T008_Valor_Total_Desconto']) : null,
             'vOutro' => round((float) $i['T008_Valor_Total_Despesas_Acessorias'], 2) > 0 ? self::v($i['T008_Valor_Total_Despesas_Acessorias']) : null,
             'indTot' => 1,
+            // Tabela do cAtivSN: 01 a 04 e 90, sempre com dois dígitos.
+            'cAtivSN' => $tribSn && trim((string) ($i['T008A_Codigo_Atividade_SN'] ?? '')) !== ''
+                ? str_pad(trim((string) $i['T008A_Codigo_Atividade_SN']), 2, '0', STR_PAD_LEFT) : null,
             'xPed' => trim((string) $i['T008_Numero_Pedido_Compra']) ?: null,
             'nItemPed' => trim((string) $i['T008_Item_Pedido_Compra']) ?: null,
             'nFCI' => trim((string) ($i['T008A_Ficha_Conteudo_Importacao'] ?? '')) ?: null,
@@ -539,7 +558,7 @@ final class XmlDaNota
     }
 
     /** O grupo IBSCBS (nfe4.class.php:4488-4730). */
-    private static function ibsCbs(Make $mk, int $item, array $i, ReformaTributaria $rt): void
+    private static function ibsCbs(Make $mk, int $item, array $i, ReformaTributaria $rt, bool $semGrupoRegular = false): void
     {
         $cst = trim((string) ($i['T008A_Situacao_Tributaria_CBS_IBS'] ?? ''));
         $classe = trim((string) ($i['T008A_Classificacao_Tributaria_CBS_IBS'] ?? ''));
@@ -547,7 +566,8 @@ final class XmlDaNota
             return;
         }
         $dados = array('item' => $item, 'CST' => $cst, 'cClassTrib' => $classe);
-        if ($rt->indicadorDaCst($cst, 'ind_gIBSCBS')) {
+        $grupo = $rt->indicadorDaCst($cst, 'ind_gIBSCBS') && !$semGrupoRegular;
+        if ($grupo) {
             $dif = static fn (string $sufixo, string $grupo): array => (float) ($i['T008A_Percentual_Diferimento_' . $sufixo] ?? 0) > 0
                 ? array($grupo . '_pDif' => self::v($i['T008A_Percentual_Diferimento_' . $sufixo], 4), $grupo . '_vDif' => self::v($i['T008A_Valor_Diferimento_' . $sufixo]))
                 : array();
@@ -564,7 +584,7 @@ final class XmlDaNota
                 + $dif('CBS', 'gCBS') + $red('CBS', 'gCBS');
         }
         $mk->tagIBSCBS(self::std($dados));
-        if ($rt->indicadorDaCst($cst, 'ind_gIBSCBS') && $rt->indicadorDaClassificacao($classe, 'ind_gTribRegular')) {
+        if ($grupo && $rt->indicadorDaClassificacao($classe, 'ind_gTribRegular')) {
             $mk->tagIBSCBSTribRegular(self::std(array(
                 'item' => $item,
                 'CSTReg' => (string) $i['T008A_Situacao_Tributaria_CBS_IBS_Regular'],
@@ -577,6 +597,25 @@ final class XmlDaNota
             $mk->taggTransfCred(self::std(array('item' => $item, 'vIBS' => self::v($i['T008A_Valor_IBS_Transferido'] ?? 0),
                 'vCBS' => self::v($i['T008A_Valor_CBS_Transferido'] ?? 0))));
         }
+    }
+
+    /**
+     * O grupo gTribSN do item (NT 2026.005): CRT 1 leva IBS e CBS do Simples; CRT 2 só a CBS. Não vai
+     * na CST 620 nem sem alíquota do Simples (a rotina da reforma deixa NULL).
+     */
+    private static function tribSimples(Make $mk, int $item, array $i, int $crt): void
+    {
+        $cst = trim((string) ($i['T008A_Situacao_Tributaria_CBS_IBS'] ?? ''));
+        if ($cst === '' || $cst === '620' || ($i['T008A_Aliquota_CBS_SN'] ?? null) === null) {
+            return;
+        }
+        $mk->taggTribSN(self::std(array(
+            'item' => $item,
+            'pIBSSN' => $crt === 1 ? self::v($i['T008A_Aliquota_IBS_SN'] ?? 0, 4) : null,
+            'vIBSSN' => $crt === 1 ? self::v($i['T008A_Valor_IBS_SN'] ?? 0) : null,
+            'pCBSSN' => self::v($i['T008A_Aliquota_CBS_SN'], 4),
+            'vCBSSN' => self::v($i['T008A_Valor_CBS_SN'] ?? 0),
+        )));
     }
 
     private static function transporte(Make $mk, array $n): void
@@ -646,8 +685,11 @@ final class XmlDaNota
         $comValor = array_values(array_filter($titulos, static fn (array $t): bool => (float) $t['Valor'] > 0));
         $duplicatas = array_values(array_filter($comValor, static fn (array $t): bool => !(count($comValor) === 1 && (string) $t['Vencimento'] === (string) $n['T007_Data_Emissao'])));
         if ($comValor !== array()) {
-            $mk->tagfat(self::std(array('nFat' => (string) $n['T007_Numero_Nota_Fiscal'], 'vOrig' => self::v($n['T007_Valor_Total']),
-                'vDesc' => 0, 'vLiq' => self::v($n['T007_Valor_Total']))));
+            // Com o total da Reforma como valor comercial, a fatura vale o total RT (como as parcelas).
+            $totalFatura = (string) ($n['T007A_Flag_Usar_Total_Reforma'] ?? '') === 'S' && (float) ($n['T007A_Valor_Total_Reforma'] ?? 0) > 0
+                ? $n['T007A_Valor_Total_Reforma'] : $n['T007_Valor_Total'];
+            $mk->tagfat(self::std(array('nFat' => (string) $n['T007_Numero_Nota_Fiscal'], 'vOrig' => self::v($totalFatura),
+                'vDesc' => 0, 'vLiq' => self::v($totalFatura))));
             foreach ($duplicatas as $t) {
                 $mk->tagdup(self::std(array('nDup' => str_pad((string) (int) $t['Parcela'], 3, '0', STR_PAD_LEFT),
                     'dVenc' => (string) $t['Vencimento'], 'vDup' => self::v($t['Valor']))));

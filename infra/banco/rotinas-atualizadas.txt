@@ -1,0 +1,14 @@
+# Rotinas que mudaram depois que a base de produção nasceu. O aplicar-rotinas-ausentes.sh
+# só cria a que falta; estas são trocadas (CREATE OR REPLACE) quando o arquivo em
+# src/hardness3/scripts/sql muda. Uma por linha; # comenta.
+
+# Reforma Tributária: Simples Nacional (NT 2026.005) e desconto na base de IBS/CBS (17/12/2026).
+Calcular_T004A_Valor_Base_CBS_IBS
+Calcular_T006A_Valor_Base_CBS_IBS
+Calcular_T008A_Valor_Base_CBS_IBS
+T003_Gravar_Totalizacao_4_Reforma
+T004_Gravar_Totalizacao_4_Reforma
+T005_Gravar_Totalizacao_4_Reforma
+T006_Gravar_Totalizacao_4_Reforma
+T007_Gravar_Totalizacao_4_Reforma
+T008_Gravar_Totalizacao_4_Reforma

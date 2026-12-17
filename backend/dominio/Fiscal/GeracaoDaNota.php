@@ -185,8 +185,13 @@ final class GeracaoDaNota
             return self::FALHA;
         }
         $passos = array(
-            array('INSERT INTO T007A (T007A_T007_Id, T007A_Flag_Conversao_Unidade, T007A_D148_Id_Redespacho) VALUES (?, ?, ?)',
-                array($nota, (string) ($p['T005A_Flag_Conversao_Unidade'] ?? ''), (string) max(0, (int) ($p['T005A_D148_Id_Redespacho'] ?? 0)))),
+            // O regime IBS/CBS da empresa fica na nota como foi na emissão, e o total RT como valor comercial
+            // vem do pedido (VEN012.php:4760, NT 2026.005).
+            array('INSERT INTO T007A (T007A_T007_Id, T007A_Flag_Conversao_Unidade, T007A_D148_Id_Redespacho, T007A_Flag_Usar_Total_Reforma,'
+                . ' T007A_Regime_Apuracao_IBS_CBS) VALUES (?, ?, ?, ?, ?)',
+                array($nota, (string) ($p['T005A_Flag_Conversao_Unidade'] ?? ''), (string) max(0, (int) ($p['T005A_D148_Id_Redespacho'] ?? 0)),
+                    (string) ($p['T005A_Flag_Usar_Total_Reforma'] ?? '') === 'S' ? 'S' : 'N',
+                    trim((string) ($p['C004_Regime_Apuracao_IBS_CBS'] ?? '')) === '' ? null : trim((string) $p['C004_Regime_Apuracao_IBS_CBS']))),
             array("UPDATE T005 SET T005_T007_Id = ?, T005_Flag_Status = '4', T005_Nome_Status = T005_Status_Pedido(4, 1), T005_Flag_Marcado = 'N' WHERE T005_Id = ?",
                 array($nota, $pedido)),
         );
@@ -540,7 +545,8 @@ final class GeracaoDaNota
     private static function cabecalho(Conexao $banco, string $pedido): array|string
     {
         $linhas = $banco->consultar(
-            'SELECT T005.*, T005A_Flag_Ratear_Frete_Custo, T005A_Flag_Conversao_Unidade, T005A_D148_Id_Redespacho, D006_Flag_Entrada_Saida,'
+            'SELECT T005.*, T005A_Flag_Ratear_Frete_Custo, T005A_Flag_Conversao_Unidade, T005A_D148_Id_Redespacho, T005A_Flag_Usar_Total_Reforma,'
+            . ' C004_Regime_Apuracao_IBS_CBS, D006_Flag_Entrada_Saida,'
             . ' D006_Flag_Venda_Maquina, D006_Flag_Gera_Contas, D006_Flag_Devolucao, D006_Flag_Venda_Compra_Outros, D006_Flag_Estado, D006_Flag_Estoque,'
             . ' D006_Flag_MMF, D006_Flag_Atualiza_Custo, D006_D014_Id, D014_D032_Id, C007_Primeiro_Nome, D013_Nome_Contato, D036_Tipo_Transporte,'
             . ' D024_Nome_Empresa, D024_Percentual_Desconto_Tabela, D024_Flag_Pessoa_Fisica_Juridica, D024_Cnpj, D024_Cpf, D024_D062_Id,'
@@ -838,15 +844,21 @@ final class GeracaoDaNota
         'Percentual_Diferimento_IBS_UF', 'Percentual_Diferimento_IBS_Municipal', 'Situacao_Tributaria_CBS_IBS_Regular',
         'Classificacao_Tributaria_CBS_IBS_Regular', 'Aliquota_CBS_Regular', 'Aliquota_IBS_UF_Regular', 'Aliquota_IBS_Municipal_Regular',
         'Percentual_Reducao_CBS_Regular', 'Percentual_Reducao_IBS_UF_Regular', 'Percentual_Reducao_IBS_Municipal_Regular',
+        // Simples Nacional, NT 2026.005 (VEN012.php:5359): NULL continua NULL.
+        'Codigo_Atividade_SN', 'Aliquota_IBS_SN', 'Aliquota_CBS_SN',
     );
 
-    /** @return list<string> */
+    /** @return list<string|null> */
     private static function reforma(array $imp): array
     {
         $valores = array();
         foreach (self::CHAVES_REFORMA as $chave) {
-            $valor = $imp[$chave] ?? '';
-            $valores[] = str_contains($chave, 'Tributaria') ? (string) $valor : self::n((float) $valor, 4);
+            $valor = $imp[$chave] ?? null;
+            if (str_ends_with($chave, '_SN')) {
+                $valores[] = $valor === null ? null : (str_starts_with($chave, 'Codigo') ? (string) $valor : self::n((float) $valor, 4));
+                continue;
+            }
+            $valores[] = str_contains($chave, 'Tributaria') ? (string) ($valor ?? '') : self::n((float) $valor, 4);
         }
         return $valores;
     }

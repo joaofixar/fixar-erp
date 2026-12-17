@@ -17,6 +17,8 @@ BEGIN
     DECLARE xT007A_Valor_Total_CBS_Ajuste_Competencia decimal(15, 2);
     DECLARE xT007A_Valor_Total_IBS_Estornado decimal(15, 2);
     DECLARE xT007A_Valor_Total_CBS_Estornado decimal(15, 2);
+    DECLARE xT007A_Valor_Total_IBS_SN decimal(15,2) DEFAULT 0;
+    DECLARE xT007A_Valor_Total_CBS_SN decimal(15,2) DEFAULT 0;
 
 
     /* SELECTS
@@ -36,7 +38,9 @@ BEGIN
            IFNULL(SUM(T008A_Valor_IBS_Ajuste_Competencia), 0),
            IFNULL(SUM(T008A_Valor_CBS_Ajuste_Competencia), 0),
            IFNULL(SUM(T008A_Valor_IBS_Estornado), 0),
-           IFNULL(SUM(T008A_Valor_CBS_Estornado), 0)
+           IFNULL(SUM(T008A_Valor_CBS_Estornado), 0),
+           IFNULL(SUM(T008A_Valor_IBS_SN), 0),
+           IFNULL(SUM(T008A_Valor_CBS_SN), 0)
       INTO xT007A_Valor_Total_Base_CBS_IBS,
            xT007A_Valor_Total_CBS,
            xT007A_Valor_Total_IBS,
@@ -51,7 +55,9 @@ BEGIN
            xT007A_Valor_Total_IBS_Ajuste_Competencia,
            xT007A_Valor_Total_CBS_Ajuste_Competencia,
            xT007A_Valor_Total_IBS_Estornado,
-           xT007A_Valor_Total_CBS_Estornado
+           xT007A_Valor_Total_CBS_Estornado,
+           xT007A_Valor_Total_IBS_SN,
+           xT007A_Valor_Total_CBS_SN
       FROM T008
  LEFT JOIN T008A ON T008A_T008_Id = T008_Id
      WHERE T008_T007_Id = xT007_Id;
@@ -75,6 +81,8 @@ BEGIN
         T007A_Valor_Total_IBS_Ajuste_Competencia      = xT007A_Valor_Total_IBS_Ajuste_Competencia,
         T007A_Valor_Total_CBS_Ajuste_Competencia      = xT007A_Valor_Total_CBS_Ajuste_Competencia,
         T007A_Valor_Total_IBS_Estornado               = xT007A_Valor_Total_IBS_Estornado,
-        T007A_Valor_Total_CBS_Estornado               = xT007A_Valor_Total_CBS_Estornado
+        T007A_Valor_Total_CBS_Estornado               = xT007A_Valor_Total_CBS_Estornado,
+        T007A_Valor_Total_IBS_SN = xT007A_Valor_Total_IBS_SN,
+        T007A_Valor_Total_CBS_SN = xT007A_Valor_Total_CBS_SN
     WHERE T007_Id=xT007_Id and T007_Flag_Calcular='S' AND T007_Flag_Cancelada!='S' AND T007_Flag_Inutilizado!='S' AND ifnull(T007_Numero_Protocolo_Nfe,'')='';
 END;

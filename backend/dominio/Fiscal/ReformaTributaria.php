@@ -10,17 +10,46 @@ namespace Fx\Dominio\Fiscal;
  *
  * Os dados ficam em tabelas/: a CST saiu da constante TABELA_CST_JSON do legado, e a cClassTrib é a
  * publicação oficial de 22/06/2026. Para atualizar, troque o arquivo pela publicação nova do portal
- * da SEFAZ ("Tabela de Código de Classificação Tributária da RT") e acerte CCLASSTRIB.
+ * da SEFAZ ("Tabela de Código de Classificação Tributária da RT") e acerte CCLASSTRIB. As alíquotas
+ * cheias mudam por ano (VIGENCIAS) e valem pela data passada ao construtor.
  */
 final class ReformaTributaria
 {
     private const CST = __DIR__ . '/tabelas/cst-ibs-cbs.json';
     private const CCLASSTRIB = __DIR__ . '/tabelas/cclass-2026-06-22.json';
 
-    // As alíquotas de teste do período de transição (ReformaTributaria.php:21-23).
-    private const ALIQUOTA_CBS = 0.9;
-    private const ALIQUOTA_IBS_UF = 0.1;
-    private const ALIQUOTA_IBS_MUNICIPAL = 0;
+    /**
+     * As alíquotas da transição por ano, a partir da data da conta: [início, CBS, IBS UF, IBS municipal].
+     * 2026 é o ano de teste (CBS 0,9% e IBS 0,1%). Em 2027 e 2028 a CBS é a alíquota de referência
+     * fixada pelo Senado (10,5%, Resolução nº 61/2026) menos 0,1 ponto do IBS de teste, que fica em
+     * 0,05% estadual e 0,05% municipal (transição da LC 214/2025). Conferir com o contador antes de
+     * emitir em 2027. O legado parou nas de teste (ReformaTributaria.php:21-23). De 2029 em diante a
+     * proporção muda: acrescente a linha.
+     */
+    private const VIGENCIAS = array(
+        array('2026-01-01', 0.9, 0.1, 0.0),
+        array('2027-01-01', 10.4, 0.05, 0.05),
+    );
+
+    private readonly string $data;
+
+    /** @param string|null $data Y-m-d da conta; sem ela, hoje */
+    public function __construct(?string $data = null)
+    {
+        $this->data = $data !== null && preg_match('/^\d{4}-\d{2}-\d{2}$/', $data) === 1 ? $data : date('Y-m-d');
+    }
+
+    /** @return array{cbs: float, ibsUf: float, ibsMunicipal: float} as alíquotas cheias que valem na data */
+    public function aliquotasDoPeriodo(): array
+    {
+        $vale = self::VIGENCIAS[0];
+        foreach (self::VIGENCIAS as $linha) {
+            if ($linha[0] <= $this->data) {
+                $vale = $linha;
+            }
+        }
+        return array('cbs' => $vale[1], 'ibsUf' => $vale[2], 'ibsMunicipal' => $vale[3]);
+    }
 
     /** @var array<string, array<string, string>>|null */
     private static ?array $csts = null;
@@ -87,10 +116,11 @@ final class ReformaTributaria
         }
         $temAliquota = $dados['Tipo de Alíquota'] !== 'Sem alíquota' && (string) $dados['ind_gTribRegular'] !== '1';
         $diferimento = (string) (self::tabelaCst()[(string) $dados['CST-IBS/CBS']]['ind_gDif'] ?? '0') === '1' ? 100.0 : 0.0;
+        $periodo = $this->aliquotasDoPeriodo();
         return array(
-            'aliquotaCbs' => $temAliquota ? self::ALIQUOTA_CBS : 0.0,
-            'aliquotaIbsUf' => $temAliquota ? self::ALIQUOTA_IBS_UF : 0.0,
-            'aliquotaIbsMunicipal' => $temAliquota ? (float) self::ALIQUOTA_IBS_MUNICIPAL : 0.0,
+            'aliquotaCbs' => $temAliquota ? $periodo['cbs'] : 0.0,
+            'aliquotaIbsUf' => $temAliquota ? $periodo['ibsUf'] : 0.0,
+            'aliquotaIbsMunicipal' => $temAliquota ? $periodo['ibsMunicipal'] : 0.0,
             'percentualReducaoCbs' => (float) $dados['pRedCBS'],
             'percentualReducaoIbsUf' => (float) $dados['pRedIBS'],
             'percentualReducaoIbsMunicipal' => (float) $dados['pRedIBS'],
