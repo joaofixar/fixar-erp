@@ -41,7 +41,7 @@ exigir(array_column($lista['comandos'] ?? array(), 'nome') === array('aprovar', 
 [$status] = pedirJson('est', 'cotacoesanalise', '', 'pagina=1', permissoes: array(170), banco: $banco());
 exigir($status === 403, 'a lista sem a 173: ' . $status);
 [, $srm] = pedirJson('est', 'srm', '', 'pagina=1', permissoes: array(181, 173), banco: new BancoFalso());
-exigir(array_column($srm['abas'] ?? array(), 'rota', 'rotulo') === array('Análise de Cotação' => '/fx/est/cotacoesanalise/'), 'a aba no S.R.M.: ' . json_encode($srm['abas'] ?? null));
+exigir(array_column($srm['abas'] ?? array(), 'rota', 'rotulo') === array('Análise de Cotação' => '/fx/est/cotacoesanalise/', 'Análise de OC' => '/fx/est/ordemanalise/'), 'a aba no S.R.M.: ' . json_encode($srm['abas'] ?? null));
 
 // Aprovar (7865-7885): quem aprovou, o prazo médio das parcelas, o desconto de 10% e o saldo futuro dos itens.
 [, $resposta, $b] = $analise('aprovar', array());

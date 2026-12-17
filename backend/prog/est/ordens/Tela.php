@@ -100,7 +100,7 @@ final class Tela extends Base
         }
         $id = (string) ($dados['chave'] ?? '');
         $valor = (string) ($dados['valor'] ?? '');
-        if (!in_array($nome, array('ipv', 'desconto', 'descontoReais', 'valorTotal', 'parcelas', 'cancelar', 'reativar', 'finalizar', 'retornar'), true)) {
+        if (!in_array($nome, array('ipv', 'desconto', 'descontoReais', 'valorTotal', 'parcelas', 'cancelar', 'reativar', 'finalizar', 'retornar', 'liberar'), true)) {
             return null;
         }
         if (!$this->regras()->pertence($contexto, $id)) {
@@ -116,6 +116,7 @@ final class Tela extends Base
             'reativar' => Status::reativar($contexto, $id),
             'finalizar' => Status::finalizar($contexto, $id),
             'retornar' => Status::retornar($contexto, $id),
+            'liberar' => Status::liberar($contexto, $id),
         };
     }
 

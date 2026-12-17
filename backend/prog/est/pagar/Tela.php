@@ -13,8 +13,8 @@ final class Tela extends Base
 {
     public function permissao(): ?int
     {
-        // srm001/tab.php:66 e 107.
-        return 139;
+        // A C029 139 do legado (srm001/tab.php:66) não existe na produção; vale a do Contas a Pagar.
+        return 36;
     }
 
     public function nome(): string

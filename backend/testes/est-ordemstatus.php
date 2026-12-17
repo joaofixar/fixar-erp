@@ -85,4 +85,19 @@ exigir(($resposta['geral'] ?? '') === 'Este item já foi cancelado ou já entrou
 $passos = implode("\n", $b->passos);
 exigir(($resposta['ok'] ?? false) === true && str_contains($passos, "T225_Flag_Cancelada = 'S'") && str_contains($passos, 'T225_T219_Id = 0') && str_contains($passos, "CALL T224_Gravar_Totalizacao_3('500')") && str_contains($passos, 'Item cancelado') && str_contains($passos, 'TROCOU'), 'cancela o item: ' . $passos);
 
+// Liberar (verificaAlcada e enviarParaAnalise): dentro da alçada aprova; fora, vai para a fila da análise.
+$pendente = static fn (string $letra, array $mais = array()): BancoFalso => $banco($mais + array(
+    'fx_status_oc' => array(array('T224_Flag_Status' => '0', 'T224_Flag_Tipo' => '1')),
+    'fx_letra_oc' => array(array('C007_Flag_Vendedor' => $letra)),
+    'fx_aprovar_oc' => array(array('T224_Valor_Total' => '87', 'T224_Flag_Coleta' => 'N')),
+));
+[, $resposta, $b] = $comando('liberar', array(), $pendente('D'));
+$passos = implode("\n", $b->passos);
+exigir(($resposta['ok'] ?? false) === true && str_contains($passos, "T224_Flag_Status_Liberacao = '2'") && str_contains($passos, 'OC liberada'), 'liberar dentro da alcada: ' . $passos);
+[, $resposta, $b] = $comando('liberar', array(), $pendente('C'));
+$passos = implode("\n", $b->passos);
+exigir(($resposta['ok'] ?? false) === true && str_contains($passos, "T224_Flag_Status = '1'") && str_contains($passos, 'Enviada para análise') && !str_contains($passos, "T224_Flag_Status_Liberacao = '2'") && str_contains((string) ($resposta['mensagem'] ?? ''), 'Diretoria'), 'fora da alcada vai para a analise: ' . $passos);
+[, $resposta] = $comando('liberar', array(), $banco(array('fx_status_oc' => array(array('T224_Flag_Status' => '3', 'T224_Flag_Tipo' => '1')))));
+exigir(($resposta['geral'] ?? '') === 'Só a ordem pendente ou negada se libera.', 'aprovada nao libera de novo: ' . json_encode($resposta));
+
 echo "ok\n";
