@@ -197,6 +197,17 @@ try {
     exigir(is_string(\Fx\Prog\Fis\Simulador\Simulacao::resolver($banco, array('chave' => '41000000', 'codigo_produto' => 'ZZ990001'), true)), 'nota fora da base');
     exigir(!isset(\Fx\Prog\Fis\Simulador\Simulacao::resolver($banco, array('chave' => '41000000'))['cfop']), 'sem a opção, cfop pelas regras');
     exigir(\Fx\Prog\Fis\Simulador\Simulacao::resolver($banco, array('emitente' => '99000111000191', 'documento_cliente' => '11111111000111')) === 'cliente 11111111000111 não está na D024', 'cliente fora da base');
+    // IPI do produto nacional comprado: a D009_IPI_3 do repositório dá o IPI da NCM mesmo com
+    // zerarIPIProdutoNaoProduzido = 'S', como o Hardness em produção (decisão do Jhon, 17/12/2026).
+    $rotina = (string) file_get_contents(dirname(__DIR__, 2) . '/src/hardness3/scripts/sql/D009_IPI_3.sql');
+    $rotina = (string) preg_replace('/^\s*CREATE\s+FUNCTION/', 'CREATE OR REPLACE FUNCTION', $rotina, 1);
+    exigir($cru->query(rtrim(trim($rotina), ';')) === true, 'recriar D009_IPI_3: ' . $cru->error);
+    $cru->query("DELETE FROM C031 WHERE C031_C004_Id = 990001");
+    exigir($cru->query("INSERT INTO C031 (C031_C004_Id, C031_Campo, C031_Valor_Padrao, C031_Valor) VALUES (990001, 'zerarIPIProdutoNaoProduzido', 'N', 'S')") === true, 'C031: ' . $cru->error);
+    exigir($cru->query("UPDATE D001 SET D001_Flag_Tipo = 'COMPRADO' WHERE D001_Id = 990001") === true, 'D001: ' . $cru->error);
+    $ipi = $cru->query('SELECT D009_IPI_3(990001, 990001, 990001, 990001, 1, 1) AS a')->fetch_assoc();
+    $cru->query("DELETE FROM C031 WHERE C031_C004_Id = 990001");
+    exigir((float) ($ipi['a'] ?? 0) === 5.0, 'IPI do nacional comprado: ' . json_encode($ipi));
     $r = \Fx\Prog\Fis\Simulador\Simulacao::simular($contexto, array('cliente' => '990001'));
     exigir(($r['erro'] ?? '') === 'Escolha o cliente e o produto.', 'sem produto: ' . json_encode($r));
 } finally {

@@ -12,3 +12,6 @@ T005_Gravar_Totalizacao_4_Reforma
 T006_Gravar_Totalizacao_4_Reforma
 T007_Gravar_Totalizacao_4_Reforma
 T008_Gravar_Totalizacao_4_Reforma
+
+# IPI do produto nacional comprado igual ao Hardness em producao (sem o zerarIPIProdutoNaoProduzido; 17/12/2026).
+D009_IPI_3
