@@ -37,7 +37,7 @@ function limpar(\mysqli $cru): void
         'T006 WHERE T006_Id', 'T005 WHERE T005_Id', 'D149 WHERE D149_Id', 'D009 WHERE D009_Id', 'D049 WHERE D049_Id', 'D001 WHERE D001_Id',
         'D005 WHERE D005_Id', 'D006 WHERE D006_Id', 'D059 WHERE D059_Id', 'D088 WHERE D088_Id', 'D024 WHERE D024_Id', 'D053 WHERE D053_C004_Id',
         'D018 WHERE D018_Id', 'C004 WHERE C004_Id', 'D022 WHERE D022_Id', 'T089 WHERE T089_T003_Id', 'T090 WHERE T090_T005_Id',
-        'T005A WHERE T005A_T005_Id', 'D027 WHERE D027_Id', 'T185 WHERE T185_T006_Id', 'T178 WHERE T178_T005_Id', 'C007 WHERE C007_Id', "T178 WHERE T178_Observacao = 'T003:990001' AND 990001") as $alvo) {
+        'T005A WHERE T005A_T005_Id', 'T008 WHERE T008_Id', 'T007 WHERE T007_Id', 'D027 WHERE D027_Id', 'T185 WHERE T185_T006_Id', 'T178 WHERE T178_T005_Id', 'C007 WHERE C007_Id', "T178 WHERE T178_Observacao = 'T003:990001' AND 990001") as $alvo) {
         $cru->query('DELETE FROM ' . $alvo . ' = 990001');
     }
 }
@@ -150,6 +150,66 @@ try {
     $cru->query("UPDATE T005 SET T005_Flag_Status = '0', T005_Ordem_Compra = '' WHERE T005_Id = 990001");
     $r = Liberacao::liberar($contexto, array('chave' => '990001', 'confirmado' => 'S'));
     exigir(($r['geral'] ?? '') === 'Preencha a ordem de compra no cabeçalho do pedido.', 'ordem de compra: ' . json_encode($r));
+    // Simulador fiscal (fase 0 do motor, ADR 0068): o mesmo cálculo, sem gravar, com a trilha.
+    $antes = $banco->consultar('SELECT COUNT(*) AS n FROM T004')[0]['n'] ?? '';
+    $r = \Fx\Prog\Fis\Simulador\Simulacao::simular($contexto, array('cliente' => '990001', 'produto' => '990001', 'cfop' => '990001', 'documento' => '6', 'valor' => '1000,00'));
+    exigir(!isset($r['erro']), 'simular: ' . json_encode($r));
+    $porImposto = array_column($r['linhas'], null, 'imposto');
+    exigir(($porImposto['ICMS']['aliquota'] ?? '') === '7,00%' && ($porImposto['ICMS']['valor'] ?? '') === '70,00', 'icms simulado: ' . json_encode($porImposto['ICMS'] ?? null));
+    exigir(str_contains(implode(' | ', $porImposto['ICMS']['porque']), 'D149_Regras_MVA'), 'trilha do icms explica a troca pela regra da NCM: ' . json_encode($porImposto['ICMS']['porque']));
+    exigir(str_contains(implode(' | ', $porImposto['CFOP']['porque']), 'escolhido na simulação'), 'trilha da cfop: ' . json_encode($porImposto['CFOP']['porque']));
+    exigir(($porImposto['IPI']['aliquota'] ?? '') === '5,00%', 'ipi simulado da D149: ' . json_encode($porImposto['IPI'] ?? null));
+    exigir(($banco->consultar('SELECT COUNT(*) AS n FROM T004')[0]['n'] ?? '') === $antes, 'simular não grava');
+    // Consumidor final: a CFOP manda somar o IPI na base do ICMS (1000 + 5% de IPI, a 7%).
+    $cru->query("UPDATE D006 SET D006_Flag_Somar_IPI_Base_ICMS = 'S' WHERE D006_Id = 990001");
+    $r = \Fx\Prog\Fis\Simulador\Simulacao::simular($contexto, array('cliente' => '990001', 'produto' => '990001', 'cfop' => '990001', 'valor' => '1000,00'));
+    $icms = array_column($r['linhas'], null, 'imposto')['ICMS'];
+    exigir($icms['base'] === '1.050,00' && $icms['valor'] === '73,50' && str_contains(implode(' | ', $icms['porque']), 'D006_Flag_Somar_IPI_Base_ICMS'), 'ipi na base: ' . json_encode($icms));
+    $cru->query("UPDATE D006 SET D006_Flag_Somar_IPI_Base_ICMS = 'N' WHERE D006_Id = 990001");
+    $cru->query("UPDATE D024 SET D024_Flag_Revenda_Consumidor = 'C' WHERE D024_Id = 990001");
+    $r = \Fx\Prog\Fis\Simulador\Simulacao::simular($contexto, array('cliente' => '990001', 'produto' => '990001', 'cfop' => '990001', 'valor' => '1000,00'));
+    $icms = array_column($r['linhas'], null, 'imposto')['ICMS'];
+    exigir($icms['valor'] === '73,50' && str_contains(implode(' | ', $icms['porque']), 'consumo'), 'ipi na base pelo cliente de consumo: ' . json_encode($icms));
+    $cru->query("UPDATE D024 SET D024_Flag_Revenda_Consumidor = NULL WHERE D024_Id = 990001");
+    // Cenário de ouro no formato do modelo.json: bate quando a nota diz o mesmo, e aponta a diferença.
+    $cenario = array('entrada' => array('cliente' => 990001, 'produto' => 990001, 'cfop' => 990001, 'valor' => '1000,00'),
+        'esperado' => array('ICMS' => array('cst' => '000', 'aliquota' => '7', 'valor' => '70,00'), 'IPI' => array('aliquota' => '5,00%')));
+    exigir(\Fx\Prog\Fis\Simulador\Simulacao::conferir($contexto, $cenario) === array(), 'cenario de ouro bate');
+    $cenario['esperado']['ICMS']['aliquota'] = '18,00%';
+    $dif = \Fx\Prog\Fis\Simulador\Simulacao::conferir($contexto, $cenario);
+    exigir(count($dif) === 1 && str_starts_with((string) $dif[0], 'ICMS aliquota: nota 18,00%, cálculo 7,00%'), 'diferenca apontada: ' . json_encode($dif));
+    // Cenário tirado do XML: empresa, cliente e produto vêm pelo documento e pelo cProd.
+    $cru->query("UPDATE C004 SET C004_Cnpj = '99.000.111/0001-91' WHERE C004_Id = 990001");
+    $cru->query("UPDATE D024 SET D024_Cnpj = '99.000.222/0001-72', D024_Flag_Cliente = 'S', D024_Flag_Ativo = 'S' WHERE D024_Id = 990001");
+    $cru->query("UPDATE D001 SET D001_Codigo_Produto = 'ZZ990001' WHERE D001_Id = 990001");
+    $resolvida = \Fx\Prog\Fis\Simulador\Simulacao::resolver($banco, array('emitente' => '99000111000191', 'documento_cliente' => '99000222000172', 'codigo_produto' => 'ZZ990001'));
+    exigir(is_array($resolvida) && $resolvida['empresa'] === '990001' && $resolvida['cliente'] === '990001' && $resolvida['produto'] === '990001', 'resolver pelos documentos: ' . json_encode($resolvida));
+    $cru->query("UPDATE D024 SET D024_Cpf = '123.456.789-09' WHERE D024_Id = 990001");
+    $porCpf = \Fx\Prog\Fis\Simulador\Simulacao::resolver($banco, array('emitente' => '99000111000191', 'documento_cliente' => 'sha256:' . hash('sha256', '12345678909')));
+    exigir(is_array($porCpf) && $porCpf['cliente'] === '990001', 'cpf pelo hash: ' . json_encode($porCpf));
+    // Com --cfop-da-nota: o D006 que o item gravou na T008, pela chave de acesso e pelo cProd.
+    $cru->query("SET SESSION sql_mode = ''");
+    $cru->query("INSERT INTO T007 (T007_Id, T007_Chave_Acesso_Nfe) VALUES (990001, '41990001')");
+    $cru->query("INSERT INTO T008 (T008_Id, T008_T007_Id, T008_D009_Id, T008_D006_Id) VALUES (990001, 990001, 990001, 990001)");
+    $cru->query("SET SESSION sql_mode = 'STRICT_TRANS_TABLES,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION'");
+    $daNota = \Fx\Prog\Fis\Simulador\Simulacao::resolver($banco, array('empresa' => '990001', 'cliente' => '990001', 'produto' => '990001', 'chave' => '41990001', 'codigo_produto' => 'ZZ990001'), true);
+    exigir(is_array($daNota) && $daNota['cfop'] === '990001', 'cfop da nota: ' . json_encode($daNota));
+    exigir(is_string(\Fx\Prog\Fis\Simulador\Simulacao::resolver($banco, array('chave' => '41000000', 'codigo_produto' => 'ZZ990001'), true)), 'nota fora da base');
+    exigir(!isset(\Fx\Prog\Fis\Simulador\Simulacao::resolver($banco, array('chave' => '41000000'))['cfop']), 'sem a opção, cfop pelas regras');
+    exigir(\Fx\Prog\Fis\Simulador\Simulacao::resolver($banco, array('emitente' => '99000111000191', 'documento_cliente' => '11111111000111')) === 'cliente 11111111000111 não está na D024', 'cliente fora da base');
+    // IPI do produto nacional comprado: a D009_IPI_3 do repositório dá o IPI da NCM mesmo com
+    // zerarIPIProdutoNaoProduzido = 'S', como o Hardness em produção (decisão do Jhon, 17/12/2026).
+    $rotina = (string) file_get_contents(dirname(__DIR__, 2) . '/src/hardness3/scripts/sql/D009_IPI_3.sql');
+    $rotina = (string) preg_replace('/^\s*CREATE\s+FUNCTION/', 'CREATE OR REPLACE FUNCTION', $rotina, 1);
+    exigir($cru->query(rtrim(trim($rotina), ';')) === true, 'recriar D009_IPI_3: ' . $cru->error);
+    $cru->query("DELETE FROM C031 WHERE C031_C004_Id = 990001");
+    exigir($cru->query("INSERT INTO C031 (C031_C004_Id, C031_Campo, C031_Valor_Padrao, C031_Valor) VALUES (990001, 'zerarIPIProdutoNaoProduzido', 'N', 'S')") === true, 'C031: ' . $cru->error);
+    exigir($cru->query("UPDATE D001 SET D001_Flag_Tipo = 'COMPRADO' WHERE D001_Id = 990001") === true, 'D001: ' . $cru->error);
+    $ipi = $cru->query('SELECT D009_IPI_3(990001, 990001, 990001, 990001, 1, 1) AS a')->fetch_assoc();
+    $cru->query("DELETE FROM C031 WHERE C031_C004_Id = 990001");
+    exigir((float) ($ipi['a'] ?? 0) === 5.0, 'IPI do nacional comprado: ' . json_encode($ipi));
+    $r = \Fx\Prog\Fis\Simulador\Simulacao::simular($contexto, array('cliente' => '990001'));
+    exigir(($r['erro'] ?? '') === 'Escolha o cliente e o produto.', 'sem produto: ' . json_encode($r));
 } finally {
     $cru->query("SET SESSION sql_mode = ''");
     limpar($cru);

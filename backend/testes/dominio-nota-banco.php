@@ -167,6 +167,39 @@ try {
     }
     exigir(str_contains($assinado, 'NF-E EMITIDA EM AMBIENTE DE HOMOLOGACAO') && str_contains($assinado, '<CST>00</CST>') && str_contains($assinado, '<nDup>001</nDup>'), 'homologação, ICMS 00 e duplicata');
 
+    // NT 2026.005: empresa do Simples (CRT 1) apurando IBS/CBS pelo Simples; fatura no total RT.
+    $nid = (int) $r['nota'];
+    $cru->query("UPDATE T007 SET T007_Empresa_Usuaria_CRT = '1' WHERE T007_Id = " . $nid);
+    $cru->query("UPDATE T007A SET T007A_Regime_Apuracao_IBS_CBS = 'S', T007A_Valor_Total_IBS_SN = 1.5, T007A_Valor_Total_CBS_SN = 3, T007A_Flag_Usar_Total_Reforma = 'S', T007A_Valor_Total_Reforma = 158.88 WHERE T007A_T007_Id = " . $nid);
+    $cru->query("UPDATE T008A INNER JOIN T008 ON T008_Id = T008A_T008_Id SET T008A_Codigo_Atividade_SN = '1', T008A_Aliquota_IBS_SN = 1, T008A_Valor_IBS_SN = 1.5, T008A_Aliquota_CBS_SN = 2, T008A_Valor_CBS_SN = 3 WHERE T008_T007_Id = " . $nid);
+    $sn = XmlDaNota::montar($banco, $r['nota'], array('CNPJ' => '11222333000181', 'xContato' => 'Teste', 'email' => 'teste@exemplo.com.br', 'fone' => '1133334444'));
+    exigir(is_array($sn), 'montou o XML do Simples: ' . (is_string($sn) ? $sn : ''));
+    $x = $sn['xml'];
+    exigir(str_contains($x, '<cAtivSN>01</cAtivSN>') && str_contains($x, '<gTribSN><gIBSSN><pIBSSN>1.0000</pIBSSN><vIBSSN>1.50</vIBSSN></gIBSSN><gCBSSN><pCBSSN>2.0000</pCBSSN><vCBSSN>3.00</vCBSSN></gCBSSN></gTribSN>')
+        && str_contains($x, '<vIBSSN>1.50</vIBSSN><vCBSSN>3.00</vCBSSN>') && !str_contains($x, '<tpRegimeIBSCBS>'), 'cAtivSN e gTribSN no item e no total: ' . $x);
+    exigir(str_contains($x, '<vOrig>158.88</vOrig>') && str_contains($x, '<vLiq>158.88</vLiq>'), 'fatura no total RT');
+    exigir((substr((string) $banco->consultar('SELECT T007_Data_Emissao AS d FROM T007 WHERE T007_Id = ?', array($r['nota']))[0]['d'], 0, 4) >= '2027') === !str_contains($x, '<gIBSCBS>'), 'gIBSCBS some só a partir de 2027');
+    try {
+        Sefaz::assinar($ferramentas, $x);
+    } catch (\Throwable $e) {
+        exigir(false, 'XML do Simples fora do esquema: ' . $e->getMessage());
+    }
+    $cru->query("UPDATE T007 SET T007_Data_Emissao = '2027-01-04', T007_Data_Saida = NULL WHERE T007_Id = " . $nid);
+    $em2027 = XmlDaNota::montar($banco, $r['nota'], array('CNPJ' => '11222333000181', 'xContato' => 'Teste', 'email' => 'teste@exemplo.com.br', 'fone' => '1133334444'));
+    exigir(is_array($em2027) && !str_contains($em2027['xml'], '<gIBSCBS>') && str_contains($em2027['xml'], '<vBCIBSCBS>0.00</vBCIBSCBS>') && str_contains($em2027['xml'], '<gTribSN>'), 'CRT 1 pelo Simples em 2027: sem gIBSCBS, totais regulares zerados: ' . (is_array($em2027) ? $em2027['xml'] : $em2027));
+    $cru->query("UPDATE T007A SET T007A_Regime_Apuracao_IBS_CBS = 'R' WHERE T007A_T007_Id = " . $nid);
+    $regular = XmlDaNota::montar($banco, $r['nota'], array('CNPJ' => '11222333000181', 'xContato' => 'Teste', 'email' => 'teste@exemplo.com.br', 'fone' => '1133334444'));
+    exigir(is_array($regular) && str_contains($regular['xml'], '<tpRegimeIBSCBS>1</tpRegimeIBSCBS>') && !str_contains($regular['xml'], '<gTribSN>') && str_contains($regular['xml'], '<gIBSCBS>'), 'Simples no regime regular: tpRegimeIBSCBS = 1');
+    foreach (array('2027' => $em2027, 'regular' => $regular) as $caso => $montado) {
+        try {
+            Sefaz::assinar($ferramentas, is_array($montado) ? $montado['xml'] : '');
+        } catch (\Throwable $e) {
+            exigir(false, 'XML do Simples (' . $caso . ') fora do esquema: ' . $e->getMessage());
+        }
+    }
+    $cru->query("UPDATE T007 SET T007_Empresa_Usuaria_CRT = '3', T007_Data_Emissao = CURDATE() WHERE T007_Id = " . $nid);
+    $cru->query("UPDATE T007A SET T007A_Regime_Apuracao_IBS_CBS = NULL, T007A_Flag_Usar_Total_Reforma = 'N' WHERE T007A_T007_Id = " . $nid);
+
     // A autorização com uma Sefaz de mentira: lote síncrono, protocolo que confere com o DigestValue.
     $cru->query("UPDATE C004 SET C004_Certificado_Digital = '" . base64_encode($pfx) . "', C004_Senha_Certificados = 'teste' WHERE C004_Id = 990002");
     $falsa = new class ($ferramentas) extends PortaDaSefaz {

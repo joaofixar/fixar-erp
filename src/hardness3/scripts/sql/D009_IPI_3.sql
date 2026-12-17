@@ -59,10 +59,14 @@ BEGIN
       SET xAliquota_IPI=0;
       SET xPercentual_Reducao_IPI=0;
    END IF;
+   /* FX: desligado (decisao do Jhon, 17/12/2026). A funcao do Hardness em producao da o IPI da NCM
+      ao produto nacional comprado (revenda), e as notas de set a dez de 2026 saem assim (6,50).
+      Este bloco zerava o IPI pelo zerarIPIProdutoNaoProduzido da C031.
    IF xD049_Origem_Mercadoria!='1' AND xD049_Origem_Mercadoria!='6' AND ((xD001_Flag_Tipo!='PRODUZIDO' AND xZerarIPIProdutoNaoProduzido = 'S') OR xZerarIPIProdutoNaoProduzido = 'N') THEN
       SET xAliquota_IPI=0;
       SET xPercentual_Reducao_IPI=0;
    END IF;
+   */
    IF xTipo=1 THEN
        RETURN xAliquota_IPI;
    ELSEIF xTipo=2 THEN

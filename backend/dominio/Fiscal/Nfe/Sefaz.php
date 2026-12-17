@@ -12,8 +12,11 @@ use NFePHP\NFe\Tools;
  */
 final class Sefaz
 {
-    /** O esquema com o grupo da Reforma (IBS/CBS) e o anterior. */
-    public const ESQUEMA_REFORMA = 'PL_010_V1.30';
+    /**
+     * O esquema com o grupo da Reforma (IBS/CBS) e o anterior. PL_010i (07/12/2026) traz a NT 2026.005
+     * (Simples: tpRegimeIBSCBS, cAtivSN, gTribSN); o PL_010_V1.30 recusava esses grupos.
+     */
+    public const ESQUEMA_REFORMA = 'PL_010i';
     public const ESQUEMA = 'PL_009_V4';
 
     /**

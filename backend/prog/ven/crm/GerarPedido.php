@@ -534,6 +534,8 @@ final class GerarPedido
         'Valor_Total_IBS_Municipal' => '0', 'Valor_Total_IBS_UF' => '0', 'Valor_Total_IBS' => '0',
         'Valor_Total_Diferimento_CBS' => '0', 'Valor_Total_Diferimento_IBS_UF' => '0',
         'Valor_Total_Diferimento_IBS_Municipal' => '0', 'Valor_Total_Reforma' => '0',
+        // O total RT como valor comercial e os totais do Simples (VEN001.php:2389).
+        'Flag_Usar_Total_Reforma' => "'N'", 'Valor_Total_IBS_SN' => '0', 'Valor_Total_CBS_SN' => '0',
     );
 
     /**
@@ -688,6 +690,8 @@ final class GerarPedido
         'Percentual_Diferimento_IBS_UF', 'Valor_Diferimento_IBS_UF', 'Aliquota_IBS_UF_Regular',
         'Percentual_Reducao_IBS_UF_Regular', 'Aliquota_IBS_UF_Efetiva_Regular', 'Valor_IBS_UF_Regular',
         'Valor_Base_CBS_IBS', 'Valor_Total_Reforma', 'Valor_IBS',
+        // Simples Nacional, NT 2026.005 (VEN001.php:3042).
+        'Codigo_Atividade_SN', 'Aliquota_IBS_SN', 'Valor_IBS_SN', 'Aliquota_CBS_SN', 'Valor_CBS_SN',
     );
 
     /**

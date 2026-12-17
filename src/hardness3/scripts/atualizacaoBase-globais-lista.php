@@ -1,6 +1,9 @@
 <?php
 namespace hardness;
 
+adicionarConfGlobal("considerarTotalReformaNFe", "N", "Considera o total da reforma como referência comercial para NF-e");
+adicionarConfGlobal("considerarTotalReformaNFCe", "N", "Considera o total da reforma como referência comercial para NFC-e");
+
 adicionarConfGlobal("gerarAtividadesManipulacaoItens", "N", "Gera um registro de atividades no orçamento/pedido ao manipular os itens.");
 adicionarConfGlobal("utilizaQuantidadeConversao", "N", "Determina se utiliza o processo de conversão de quantidade.");
 adicionarConfGlobal("conferenciaVolumes", "N", "Habilita a conferência de volumes na conferência da expedição.");

@@ -69,6 +69,7 @@ return array(
     array('grupo' => 'Fiscal', 'nome' => 'ICMS', 'codigo' => 'ICM', 'c029' => 43, 'tela' => 'fis/icms'),
     array('grupo' => 'Fiscal', 'nome' => 'NCM por Grupo', 'codigo' => 'NCG', 'c029' => 44, 'tela' => 'fis/ncmgrupo'),
     array('grupo' => 'Fiscal', 'nome' => 'Simples Nacional', 'codigo' => 'SIM', 'c029' => 89, 'tela' => 'fis/simples'),
+    array('grupo' => 'Fiscal', 'nome' => 'Simulador fiscal', 'codigo' => 'SIF', 'c029' => 41, 'tela' => 'fis/simulador', 'cheia' => true),
     array('grupo' => 'Fiscal', 'nome' => 'Cidades', 'codigo' => 'CID', 'c029' => 45, 'legado' => 'abrirJanela(event, divIdRootAberto(), \'\', menuId(\'fis005\'), \'Cidades\', \'.: Cidades :.\', \'/fis/fis005/content/fis005ContentPrincipal/\', \'\', [1000,600], false, false, \'center\');'),
     array('grupo' => 'Fiscal', 'nome' => 'Países', 'codigo' => 'PAI', 'c029' => 85, 'tela' => 'fis/paises'),
     array('grupo' => 'Fiscal', 'nome' => 'Exportar Sintegra', 'codigo' => 'SIN', 'c029' => 46, 'legado' => 'abrirJanela(event, divIdRootAberto(), \'\', menuId(\'fis006\'), \'Exportar Sintegra\', \'.: Exportar Sintegra :.\', \'/fis/fis006/content/fis006ContentExportarSintegra/\', \'\', [400, 300], false, false, \'center\');'),

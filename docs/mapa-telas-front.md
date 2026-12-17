@@ -32,6 +32,7 @@ Toda tela tem um código de três letras (`codigo` em `backend/menu/entradas.php
 | Tela | Arquivo | Menu |
 |---|---|---|
 | `etc/auditoria` | `livres/etc/auditoria.tsx` ✔ | Outros > Auditoria |
+| `fis/simulador` | `livres/fis/simulador.tsx` ✔ | Fiscal > Simulador fiscal |
 
 ### Janela livre: 1, e já tem arquivo
 
