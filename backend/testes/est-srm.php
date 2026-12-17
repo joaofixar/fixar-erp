@@ -72,7 +72,7 @@ exigir(str_contains($banco->ultima('FROM D024'), "WHERE D024_Id = '55'"), 'le o 
 exigir($status === 200, 'a ficha abre: ' . $status . ' ' . json_encode($ficha));
 exigir(($ficha['gravar']['permitido'] ?? true) === false, 'a ficha nao grava: ' . json_encode($ficha['gravar'] ?? null));
 exigir(($ficha['cabecalho']['titulo'] ?? '') === 'ACO FORTE LTDA', 'o cabecalho leva a razao social: ' . json_encode($ficha['cabecalho'] ?? null));
-exigir(array_column($ficha['filhas'] ?? array(), 'rotulo') === array('Notas Recebidas', 'Cotações', 'Produtos das cotações', 'Ordens', 'Produtos das ordens', 'Conhecimentos', 'Pagar', 'E-mail'),
+exigir(array_column($ficha['filhas'] ?? array(), 'rotulo') === array('Notas Recebidas', 'Produtos das notas', 'Recebidas por e-mail', 'Cotações', 'Produtos das cotações', 'Ordens', 'Produtos das ordens', 'Conhecimentos', 'Pagar', 'E-mail'),
     'as listas do fornecedor: ' . json_encode(array_column($ficha['filhas'] ?? array(), 'rotulo')));
 [$status] = pedirJson('est', 'srm', 'consulta/fornecedor', 'id=55 OR 1', permissoes: array(181));
 exigir($status === 404, 'id invalido nao chega ao SQL: ' . $status);

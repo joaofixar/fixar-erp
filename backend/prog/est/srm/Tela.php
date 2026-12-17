@@ -10,8 +10,7 @@ use Fx\Prog\Cad\D024\Papel;
 
 /**
  * S.R.M. no desktop novo (srm001 do Hardness, menu Estoque > S.R.M. [181]). A lista principal é a
- * de fornecedores (Grade.php). A faixa ganha as telas de compra conforme migram
- * (.scratch/srm/spec.md); até lá, o S.R.M. do Hardness segue no menu ao lado.
+ * de fornecedores (Grade.php). A faixa e o menu abrem as telas de compra daqui.
  */
 final class Tela extends Base
 {
@@ -35,6 +34,8 @@ final class Tela extends Base
     {
         return array(
             'notas' => array('rotulo' => 'Notas Recebidas', 'tela' => 'est/notasdofornecedor', 'coluna' => 'T013_D024_Id'),
+            'produtosdasnotas' => array('rotulo' => 'Produtos das notas', 'tela' => 'est/produtosdasnotasdofornecedor', 'coluna' => 'T013_D024_Id'),
+            'xml' => array('rotulo' => 'Recebidas por e-mail', 'tela' => 'est/notasxml', 'coluna' => 'T139_D024_Id'),
             'cotacoes' => array('rotulo' => 'Cotações', 'tela' => 'est/cotacoesdofornecedor', 'coluna' => 'T218_D024_Id'),
             'produtosdascotacoes' => array('rotulo' => 'Produtos das cotações', 'tela' => 'est/produtosdascotacoesdofornecedor', 'coluna' => 'T218_D024_Id'),
             'ordens' => array('rotulo' => 'Ordens', 'tela' => 'est/ordensdofornecedor', 'coluna' => 'T224_D024_Id'),
