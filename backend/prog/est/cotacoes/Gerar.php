@@ -4,6 +4,7 @@ namespace Fx\Prog\Est\Cotacoes;
 
 use Fx\Framework\Contexto;
 use Fx\Framework\Literal;
+use Fx\Prog\Est\Cotacaoprodutos\Itens;
 
 /**
  * Gerar a OC a partir dos itens marcados da cotação. A verificação é a do botão Gerar O.C.
@@ -47,7 +48,7 @@ final class Gerar
     {
         $banco = $contexto->banco;
         if ($banco === null) {
-            return array('ok' => false, 'geral' => Precos::FALHA);
+            return array('ok' => false, 'geral' => Itens::FALHA);
         }
         if ($contexto->configuracao('permiteOrdemCompraProdutoPreCadastro') === 'N') {
             $pre = $banco->consultar("SELECT 'fx_pre_cadastro_oc' AS fx_origem, COUNT(DISTINCT T219_Id) AS pre FROM T219"
@@ -141,14 +142,14 @@ final class Gerar
     {
         $banco = $contexto->banco;
         if (!$banco->iniciar()) {
-            return array('ok' => false, 'geral' => Precos::FALHA);
+            return array('ok' => false, 'geral' => Itens::FALHA);
         }
         $grupos = $banco->consultar('SELECT T224_Grupo FROM T224 ORDER BY T224_Grupo DESC LIMIT 1');
         $grupo = (int) (is_array($grupos) ? ($grupos[0]['T224_Grupo'] ?? 0) : 0) + 1;
         $id = $banco->executar(self::cabecalho($cotacao, $grupo));
         if ($id === false || !ctype_digit((string) $id)) {
             $banco->desfazer();
-            return array('ok' => false, 'geral' => Precos::FALHA);
+            return array('ok' => false, 'geral' => Itens::FALHA);
         }
         $ordem = (string) $id;
         $passos = array(
@@ -166,7 +167,7 @@ final class Gerar
         foreach ($passos as $sql) {
             if ($banco->executar($sql) === false) {
                 $banco->desfazer();
-                return array('ok' => false, 'geral' => Precos::FALHA);
+                return array('ok' => false, 'geral' => Itens::FALHA);
             }
         }
         $novos = $banco->consultar('SELECT T225_Id FROM T225 WHERE T225_T224_Id = ?', array($ordem));
@@ -174,12 +175,12 @@ final class Gerar
             $itemId = (string) ($item['T225_Id'] ?? '');
             if (ctype_digit($itemId) && $banco->executar("CALL T225_Gravar_Totalizacao('" . $itemId . "')") === false) {
                 $banco->desfazer();
-                return array('ok' => false, 'geral' => Precos::FALHA);
+                return array('ok' => false, 'geral' => Itens::FALHA);
             }
         }
         if ($banco->executar("CALL T224_Gravar_Totalizacao_3('" . $ordem . "')") === false || !$banco->confirmar()) {
             $banco->desfazer();
-            return array('ok' => false, 'geral' => Precos::FALHA);
+            return array('ok' => false, 'geral' => Itens::FALHA);
         }
         return array(
             'ok' => true,
