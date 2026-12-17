@@ -77,11 +77,12 @@ O `carregar.sh` com tabelas só troca o conteúdo delas (com backup antes). Ele 
 As compras não vieram na carga de 2026-12-11. Elas entram por lote filtrado na produção (os mesmos 3 meses da empresa 1, sem recorte local), então vêm sozinhas, sem mexer no resto:
 
 ```bash
-C="t013 t013a t085 t084 t084a t224 t224a t225 t225a t204 t226 t228 t230 t231 t218 t218a t219 t219a t202 t220 t221 t222 t223 t139 t208 t209 t212 t232 t238 t240 t241"
-bash ferramentas/migracao/baixar.sh -s <servidor> -u <readonly> -b <banco> -d /root/migracao-dumps $C
-bash ferramentas/migracao/carregar.sh -c <contêiner do banco> -d /root/migracao-dumps $C            # confere
-bash ferramentas/migracao/carregar.sh -c <contêiner do banco> -d /root/migracao-dumps --aplicar $C  # grava
+bash ferramentas/migracao/baixar.sh -s <servidor> -u <readonly> -b <banco> -d /root/migracao-dumps t013 t013a t085 t084 t084a t224 t224a t225 t225a t204 t226 t228 t230 t231 t218 t218a t219 t219a t202 t220 t221 t222 t223 t139 t208 t209 t212 t232 t238 t240 t241
+bash ferramentas/migracao/carregar.sh -c <contêiner do banco> -d /root/migracao-dumps t013 t013a t085 t084 t084a t224 t224a t225 t225a t204 t226 t228 t230 t231 t218 t218a t219 t219a t202 t220 t221 t222 t223 t139 t208 t209 t212 t232 t238 t240 t241            # confere
+bash ferramentas/migracao/carregar.sh -c <contêiner do banco> -d /root/migracao-dumps --aplicar t013 t013a t085 t084 t084a t224 t224a t225 t225a t204 t226 t228 t230 t231 t218 t218a t219 t219a t202 t220 t221 t222 t223 t139 t208 t209 t212 t232 t238 t240 t241  # grava
 ```
+
+As tabelas vão escritas em cada linha, sem variável: num terminal novo a variável estaria vazia.
 
 A nota recebida entra pela data de entrada; a ordem de compra pela emissão e também quando um item de nota dos 3 meses aponta para ela; a cotação pela emissão e quando uma dessas ordens veio dela.
 

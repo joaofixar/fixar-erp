@@ -22,6 +22,11 @@ function exigir($ok, $mensagem)
 
 $linha = array('Data' => '2026-12-08', 'Valor' => '1234.5', 'Texto' => 'ABC', 'Vazio' => null, 'Total' => '7');
 exigir(Celula::texto(array('colunaValor' => 'Data'), $linha) === '08/12/2026', 'data ISO vira dd/mm/aaaa');
+$horas = array('Meia' => '2026-12-16 00:00:00', 'Hora' => '2026-12-16 16:20:11', 'Zero' => '0000-00-00 00:00:00', 'ZeroData' => '0000-00-00');
+exigir(Celula::texto(array('colunaValor' => 'Meia'), $horas) === '16/12/2026', 'data e hora a meia-noite fica so a data');
+exigir(Celula::texto(array('colunaValor' => 'Hora'), $horas) === '16/12/2026 16:20', 'data e hora vira dd/mm/aaaa hh:mm');
+exigir(Celula::texto(array('colunaValor' => 'Zero'), $horas) === '', 'data e hora zerada sai vazia');
+exigir(Celula::texto(array('colunaValor' => 'ZeroData'), $horas) === '', 'data zerada sai vazia');
 exigir(Celula::texto(array('colunaValor' => 'Valor', 'colunaCasasDecimais' => 2), $linha) === '1.234,50', 'duas casas no formato brasileiro');
 exigir(Celula::texto(array('colunaValor' => 'Valor', 'colunaCasasDecimais' => '0'), $linha) === '1.235', 'sem casas arredonda');
 exigir(Celula::texto(array('colunaValor' => 'Valor'), $linha) === '1234.5', 'sem colunaCasasDecimais fica como veio');
