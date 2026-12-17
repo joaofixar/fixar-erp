@@ -111,9 +111,16 @@ final class Simulacao
         $passosCfop[] = $codigo . ' · ' . trim((string) ($r['cfop']['D006_Descricao'] ?? ''));
         $trilha = array('CFOP' => $passosCfop) + $r['trilha'];
 
-        $baseIcms = $valor * (1 - (float) $i['Percentual_Reducao_ICMS'] / 100);
-        $icms = round($baseIcms * (float) $i['Aliquota_ICMS'] / 100, 2);
         $ipi = round($valor * (float) $i['Aliquota_IPI'] / 100, 2);
+        // Venda a consumidor final: o IPI entra na base do ICMS quando a CFOP manda
+        // (D006_Flag_Somar_IPI_Base_ICMS, como na rotina T006_Gravar_Totalizacao_4).
+        $somaIpi = ($r['cfop']['D006_Flag_Somar_IPI_Base_ICMS'] ?? '') === 'S';
+        if ($somaIpi && $ipi > 0) {
+            $passosIpi = 'IPI de ' . self::moeda($ipi) . ' somado à base (D006_Flag_Somar_IPI_Base_ICMS da CFOP)';
+            $trilha['ICMS'][] = $passosIpi;
+        }
+        $baseIcms = ($valor + ($somaIpi ? $ipi : 0.0)) * (1 - (float) $i['Percentual_Reducao_ICMS'] / 100);
+        $icms = round($baseIcms * (float) $i['Aliquota_ICMS'] / 100, 2);
         $basePis = $valor * (1 - (float) $i['Percentual_Reducao_PIS'] / 100);
         $baseCofins = $valor * (1 - (float) $i['Percentual_Reducao_COFINS'] / 100);
         $pis = $i['Flag_Isento_PIS'] === 'S' ? 0.0 : round($basePis * (float) $i['Aliquota_PIS'] / 100, 2);

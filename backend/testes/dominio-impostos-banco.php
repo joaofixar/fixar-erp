@@ -160,6 +160,12 @@ try {
     exigir(str_contains(implode(' | ', $porImposto['CFOP']['porque']), 'escolhido na simulação'), 'trilha da cfop: ' . json_encode($porImposto['CFOP']['porque']));
     exigir(($porImposto['IPI']['aliquota'] ?? '') === '5,00%', 'ipi simulado da D149: ' . json_encode($porImposto['IPI'] ?? null));
     exigir(($banco->consultar('SELECT COUNT(*) AS n FROM T004')[0]['n'] ?? '') === $antes, 'simular não grava');
+    // Consumidor final: a CFOP manda somar o IPI na base do ICMS (1000 + 5% de IPI, a 7%).
+    $cru->query("UPDATE D006 SET D006_Flag_Somar_IPI_Base_ICMS = 'S' WHERE D006_Id = 990001");
+    $r = \Fx\Prog\Fis\Simulador\Simulacao::simular($contexto, array('cliente' => '990001', 'produto' => '990001', 'cfop' => '990001', 'valor' => '1000,00'));
+    $icms = array_column($r['linhas'], null, 'imposto')['ICMS'];
+    exigir($icms['base'] === '1.050,00' && $icms['valor'] === '73,50' && str_contains(implode(' | ', $icms['porque']), 'D006_Flag_Somar_IPI_Base_ICMS'), 'ipi na base: ' . json_encode($icms));
+    $cru->query("UPDATE D006 SET D006_Flag_Somar_IPI_Base_ICMS = 'N' WHERE D006_Id = 990001");
     // Cenário de ouro no formato do modelo.json: bate quando a nota diz o mesmo, e aponta a diferença.
     $cenario = array('entrada' => array('cliente' => 990001, 'produto' => 990001, 'cfop' => 990001, 'valor' => '1000,00'),
         'esperado' => array('ICMS' => array('cst' => '000', 'aliquota' => '7', 'valor' => '70,00'), 'IPI' => array('aliquota' => '5,00%')));
