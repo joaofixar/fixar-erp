@@ -8,6 +8,7 @@ use Fx\Framework\Tela\Base;
 use Fx\Framework\Tela\Regras;
 use Fx\Prog\Est\Cotacaoemergencia\Grade;
 use Fx\Prog\Est\Cotacaoemergencia\Regras as DaCotacao;
+use Fx\Prog\Est\Cotacaoemergencia\Tela as DaCotacaoTela;
 
 /**
  * A emergência do S.R.M. para quem tem a C029 95 sem a 94: no legado o item Compras
@@ -55,5 +56,15 @@ final class Tela extends Base
         return array(
             'comprasemergencia' => array('rotulo' => 'Compras Emergência', 'tela' => 'est/comprasemergencia'),
         );
+    }
+
+    public function comandosDaLista(Contexto $contexto, string $aba): array
+    {
+        return $aba === '' ? DaCotacaoTela::daLista() : array();
+    }
+
+    public function comando(string $nome, Contexto $contexto, array $dados): ?array
+    {
+        return (new DaCotacaoTela())->comando($nome, $contexto, $dados);
     }
 }
