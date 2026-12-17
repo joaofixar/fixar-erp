@@ -29,6 +29,8 @@ type Props = {
   aoFechar: () => void;
   // O comando gravou; a chave é o registro que a ficha passa a mostrar.
   aoConcluir: (chave: string) => void;
+  // O comando criou um registro de outra tela: abre a ficha dele.
+  aoAbrir?: (abrir: { chave: string; titulo: string; rota: string }) => void;
   // As continuações no navegador; o teste troca.
   continuacoes?: Record<string, CargaDaContinuacao>;
 };
@@ -80,7 +82,7 @@ function Cancelar({ rotulo = "Cancelar", disabled = false }: { rotulo?: string; 
   );
 }
 
-export function JanelaDoComando({ fonte, chave, chaves, aba, abaDoArquivo, comando, aoFechar, aoConcluir, continuacoes = CONTINUACOES }: Props) {
+export function JanelaDoComando({ fonte, chave, chaves, aba, abaDoArquivo, comando, aoFechar, aoConcluir, aoAbrir, continuacoes = CONTINUACOES }: Props) {
   const idDoFormulario = React.useId();
   const [erros, setErros] = React.useState<Record<string, string>>({});
   const [geral, setGeral] = React.useState("");
@@ -151,6 +153,7 @@ export function JanelaDoComando({ fonte, chave, chaves, aba, abaDoArquivo, coman
           return;
         }
         soltarAba();
+        if (resultado.abrir) aoAbrir?.(resultado.abrir);
         const continuar = resultado.continuar;
         if (continuar) {
           await seguir(id, continuar.nome, continuar.chaves, resultado.chave);

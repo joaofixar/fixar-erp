@@ -15,7 +15,8 @@ use Fx\Framework\Seguranca\Acesso;
  * Só a tela que diz exclui() chega aqui. Antes de apagar: a C029 da tela, o registro ser desta
  * tela, a recusa das Regras (o restricaoTravar) e nenhuma tabela apontando para ele (o
  * restricaoExcluir, confSistema.php:277). Sem confirmado=S só confere e devolve a pergunta.
- * Apaga a tabela estendida ({T}A) e o registro na mesma transação; a T162 recebe a ação D.
+ * Regras::antesDeExcluir apaga os filhos na mesma transação, antes do registro, e essas tabelas
+ * não travam. Apaga a tabela estendida ({T}A) e o registro; a T162 recebe a ação D.
  */
 final class Exclusao
 {
@@ -56,6 +57,13 @@ final class Exclusao
         if ($recusa !== null) {
             return self::recusa($recusa);
         }
+        $antes = $regras->antesDeExcluir($contexto, $id, $registro);
+        $isentas = array();
+        foreach ($antes as $sql) {
+            if (preg_match('/^\s*DELETE\s+FROM\s+`?([A-Za-z0-9_]+)`?/i', $sql, $achado) === 1) {
+                $isentas[strtoupper($achado[1])] = true;
+            }
+        }
         $colunas = self::colunas($banco, $tabela);
         if ($colunas === null) {
             return self::recusa('Não foi possível ler as tabelas da base.');
@@ -63,6 +71,9 @@ final class Exclusao
         $usadas = array();
         $estendida = false;
         foreach ($colunas as $coluna) {
+            if (isset($isentas[$coluna['tabela']])) {
+                continue;
+            }
             if ($coluna['tabela'] === $tabela . 'A') {
                 $estendida = $estendida || strcasecmp($coluna['coluna'], $tabela . 'A_' . $tabela . '_Id') === 0;
                 continue;
@@ -79,7 +90,7 @@ final class Exclusao
         if (($dados['confirmado'] ?? '') !== 'S') {
             return array('ok' => false, 'confirmar' => 'Excluir o registro ' . $id . '? Não dá para desfazer.');
         }
-        $passos = array();
+        $passos = $antes;
         if ($estendida) {
             $passos[] = 'DELETE FROM ' . $tabela . 'A WHERE ' . $tabela . 'A_' . $tabela . '_Id = ' . $id;
         }

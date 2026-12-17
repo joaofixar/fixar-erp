@@ -69,9 +69,10 @@ abstract class Base
      * As outras listas da tela, em abas ao lado da principal (o tab.php do legado): nome => título.
      * Cada uma vem de gradeDaAba() e se pede em GET lista/{nome}/. Vazio = só a lista principal.
      * A aba que é outra tela vem como ['rotulo' => ..., 'tela' => 'modulo/tela']: o desktop abre a
-     * rota dela, e quem não tem a C029 de lá não vê a aba.
+     * rota dela, e quem não tem a C029 de lá não vê a aba. Com 'tela' => [rotas], a aba abre a
+     * primeira que a pessoa pode abrir (o item do legado que aparece com a C029 94 ou 95).
      *
-     * @return array<string, string|array{rotulo: string, tela: string}>
+     * @return array<string, string|array{rotulo: string, tela: string|list<string>}>
      */
     public function abasDaLista(): array
     {
@@ -85,12 +86,24 @@ abstract class Base
      * (Tela\Filha). Vazio = a ficha não tem listas.
      * edicao (opcional): 'janela', o padrão, abre o registro filho numa janela; 'aoLado' põe o
      * formulário ao lado da lista e o esvazia depois de gravar, para o próximo (os itens do pedido).
+     * vinculo (no lugar de coluna): o SQL que recorta a filha pelo pai, com {pai} no lugar da chave,
+     * quando a ligação não é uma coluna (os itens das cotações do mesmo grupo). Sem coluna, a filha
+     * não grava a chave do pai: a tela dela recusa incluir.
      *
-     * @return array<string, array{rotulo: string, tela: string, coluna: string, edicao?: string}>
+     * @return array<string, array{rotulo: string, tela: string, coluna?: string, vinculo?: string, edicao?: string}>
      */
     public function filhas(): array
     {
         return array();
+    }
+
+    /**
+     * A configuração da empresa (C031) liga a tela? Desligada, a rota dela responde 404 e a aba que
+     * aponta para ela some, como o legado que nem monta a aba (srm001/tab.php:132-150).
+     */
+    public function ligada(Contexto $contexto): bool
+    {
+        return true;
     }
 
     /** A lista da aba $nome; null = a tela não tem essa aba. */

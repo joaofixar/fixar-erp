@@ -75,6 +75,9 @@ final class Json
         if ($permissao !== null && !$contexto->pode($permissao)) {
             return self::erro(403, self::SEM_ACESSO);
         }
+        if (!$tela->ligada($contexto)) {
+            return self::erro(404, self::NAO_ACHADO);
+        }
         $partes = $caminho === '' ? array() : explode('/', $caminho);
         $primeira = $partes[0] ?? '';
         $segunda = $partes[1] ?? '';
@@ -165,8 +168,9 @@ final class Json
         if (is_array($montada)) {
             return $montada;
         }
-        if ($envio) {
-            $post[(string) ($tela->filhas()[$nome]['coluna'] ?? '')] = $pai;
+        $coluna = (string) ($tela->filhas()[$nome]['coluna'] ?? '');
+        if ($envio && $coluna !== '') {
+            $post[$coluna] = $pai;
         }
         $resto = array_slice($partes, 3);
         $resposta = self::atender($montada, $contexto, implode('/', $resto), $query, $post, $envio, $arquivos);
@@ -190,12 +194,15 @@ final class Json
         $formulario = $tela->formulario($contexto);
         $alvo = is_array($declarada) ? Busca::tela((string) $declarada['tela']) : null;
         $coluna = (string) ($declarada['coluna'] ?? '');
-        if ($alvo === null || $pai === '' || $formulario === null || preg_match('/^[A-Za-z]\w*$/', $coluna) !== 1
+        // Sem coluna, o 'vinculo' é o SQL que recorta a lista pelo pai ({pai}): a filha não inclui.
+        $vinculo = $coluna === '' ? (string) ($declarada['vinculo'] ?? '') : '';
+        if ($alvo === null || $pai === '' || $formulario === null
+            || ($vinculo === '' ? preg_match('/^[A-Za-z]\w*$/', $coluna) !== 1 : !str_contains($vinculo, '{pai}'))
             || !$tela->regras()->pertence($contexto, $pai) || !self::existe($contexto, $formulario, $pai)
             || (($registro = $tela->registro($contexto)) !== null && $pai !== $registro)) {
             return self::erro(404, self::NAO_ACHADO);
         }
-        return new Filha($alvo, $tela, $nome, $coluna, $pai);
+        return new Filha($alvo, $tela, $nome, $coluna, $pai, $vinculo);
     }
 
     /**
@@ -464,11 +471,15 @@ final class Json
                     $dados['abas'][] = array('id' => (string) $nome, 'rotulo' => $titulo);
                     continue;
                 }
-                // A aba de outra tela leva a rota dela; sem a C029 de lá, a aba não aparece.
-                $destino = Busca::tela((string) ($titulo['tela'] ?? ''));
-                $permissao = $destino?->permissao();
-                if ($destino !== null && ($permissao === null || $contexto->pode($permissao))) {
-                    $dados['abas'][] = array('id' => (string) $nome, 'rotulo' => (string) ($titulo['rotulo'] ?? ''), 'rota' => $destino->rota());
+                // A aba de outra tela leva a rota dela; sem a C029 de lá ou desligada pela C031, não aparece.
+                // Com uma lista de telas, vale a primeira que a pessoa pode abrir.
+                foreach ((array) ($titulo['tela'] ?? '') as $rota) {
+                    $destino = Busca::tela((string) $rota);
+                    $permissao = $destino?->permissao();
+                    if ($destino !== null && ($permissao === null || $contexto->pode($permissao)) && $destino->ligada($contexto)) {
+                        $dados['abas'][] = array('id' => (string) $nome, 'rotulo' => (string) ($titulo['rotulo'] ?? ''), 'rota' => $destino->rota());
+                        break;
+                    }
                 }
             }
         }

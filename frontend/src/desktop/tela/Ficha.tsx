@@ -587,6 +587,7 @@ export function Ficha({ fonte, chave: chaveInicial, hospede, tomarFoco = true }:
             setAbaDoArquivo(null);
             setComandoAberto(null);
           }}
+          aoAbrir={(abrir) => hospede?.abrirFicha(abrir.chave, abrir.titulo, abrir.rota)}
           aoConcluir={(outra) => {
             setAbaDoArquivo(null);
             setComandoAberto(null);

@@ -22,6 +22,7 @@ final class Filha extends Base
         private string $nome,
         private string $coluna,
         private string $idPai,
+        private string $vinculo = '',
     ) {
     }
 
@@ -68,7 +69,7 @@ final class Filha extends Base
     public function formulario(Contexto $contexto): ?Definicao
     {
         $definicao = $this->tela->formulario($contexto);
-        if ($definicao !== null) {
+        if ($definicao !== null && $this->coluna !== '') {
             $definicao->campos[$this->coluna] = array('name' => $this->coluna, 'type' => 'hidden', 'label' => '', 'value' => $this->idPai);
         }
         return $definicao;
@@ -115,9 +116,18 @@ final class Filha extends Base
         return $this->tela->exclui();
     }
 
+    /**
+     * As listas do registro filho (os agregados do item da cotação): respondem em
+     * {rota desta filha}filha/{nome}/{chave}/, e a chave tem de ser deste pai (RegrasDaFilha).
+     */
+    public function filhas(): array
+    {
+        return $this->tela->filhas();
+    }
+
     public function regras(): Regras
     {
-        return new RegrasDaFilha($this->tela->regras(), $this->tela, $this->coluna, $this->idPai);
+        return new RegrasDaFilha($this->tela->regras(), $this->tela, $this->condicao());
     }
 
     /** O arranjo é da lista filha, pela rota dela, sem o registro do pai. */
@@ -132,9 +142,12 @@ final class Filha extends Base
         return $this->pai->rota() . 'filha/' . $this->nome . '/' . rawurlencode($this->idPai) . '/';
     }
 
+    /** A coluna do pai igual à rota, ou o vínculo declarado com o pai da rota no lugar de {pai}. */
     private function condicao(): string
     {
-        return $this->coluna . ' = ' . Literal::texto($this->idPai);
+        return $this->vinculo !== ''
+            ? str_replace('{pai}', Literal::texto($this->idPai), $this->vinculo)
+            : $this->coluna . ' = ' . Literal::texto($this->idPai);
     }
 }
 
@@ -143,7 +156,7 @@ final class Filha extends Base
  */
 final class RegrasDaFilha extends Regras
 {
-    public function __construct(private Regras $regras, private Base $tela, private string $coluna, private string $idPai)
+    public function __construct(private Regras $regras, private Base $tela, private string $condicao)
     {
     }
 
@@ -159,7 +172,7 @@ final class RegrasDaFilha extends Regras
         }
         $linhas = $contexto->banco->consultar(
             'SELECT 1 FROM ' . $definicao->tabela . ' WHERE ' . $definicao->chave . ' = ' . Literal::texto($id)
-            . ' AND ' . $this->coluna . ' = ' . Literal::texto($this->idPai) . ' LIMIT 1'
+            . ' AND ' . $this->condicao . ' LIMIT 1'
         );
         return is_array($linhas) && $linhas !== array();
     }
@@ -172,6 +185,11 @@ final class RegrasDaFilha extends Regras
     public function recusaExcluir(Contexto $contexto, string $id): ?string
     {
         return $this->regras->recusaExcluir($contexto, $id);
+    }
+
+    public function antesDeExcluir(Contexto $contexto, string $id, array $registro): array
+    {
+        return $this->regras->antesDeExcluir($contexto, $id, $registro);
     }
 
     public function erros(Contexto $contexto, Pedido $pedido): array
