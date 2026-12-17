@@ -71,8 +71,7 @@ final class Envio
     /**
      * O e-mail ao fornecedor com o PDF da cotação em anexo, pelo módulo de e-mail (docs/adr/0062,
      * modelo EmailDaCotacao): layout do FX, caixa de quem envia e o histórico em fx_email_envio. Também
-     * grava na T139 como enviado (etc006/form.php:955-958), porque o S.R.M. do Hardness, que segue no
-     * menu ao lado, e a lista de e-mails do S.R.M. leem de lá.
+     * grava na T139 como enviado (etc006/form.php:955-958), que a lista de e-mails do S.R.M. lê.
      *
      * @param \Closure(array, array): ?string|null $carteiro envia; devolve o erro ou null. Os testes trocam.
      */

@@ -9,7 +9,8 @@ use Fx\Framework\Tela\Base;
  * Análise da ordem de compra (est016ContentPrincipalAnalise e est016AnaliseOC, outro.php:517). A fila
  * (Grade.php) traz as OCs em análise que a pessoa aprova; Aprovar e Não liberar valem para as
  * marcadas. Quem entra é o analista, C029 173 (bibliotecas/menu.php:39); os limites dele (Alcada.php)
- * decidem se aprova cada OC. O comprador continua na C029 171 de est/ordens.
+ * decidem se aprova cada OC. O comprador continua na C029 171 de est/ordens. O menu abre esta tela
+ * (Estoque > Análise de Ordem de compra).
  */
 final class Tela extends Base
 {

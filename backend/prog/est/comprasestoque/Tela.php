@@ -8,8 +8,8 @@ use Fx\Framework\Tela\Base;
 
 /**
  * Compras de estoque do S.R.M. (srm001TabComprasEstoqueModelos, src/hardness3/prog/srm/srm001/tab.php:303-311),
- * só leitura: os modelos M1 a M4 das grades do est009. Marcar para cotar, editar quantidade e gerar a
- * cotação ou a OC ficam com os tickets de escrita.
+ * os modelos M1 a M4 das grades do est009. A ficha não inclui: marcar, calcular e gerar a cotação
+ * ou a OC são comandos da lista (est009/grid_func-ajax.php:267, 469, 876 e 1045).
  */
 final class Tela extends Base
 {
@@ -49,6 +49,36 @@ final class Tela extends Base
             'm2' => Modelo2::definicao($contexto),
             'm3' => Modelo3::definicao($contexto),
             'm4' => Grade::empresas($contexto),
+            default => null,
+        };
+    }
+
+    public function comandosDaLista(Contexto $contexto, string $aba): array
+    {
+        if ($aba !== '') {
+            return array();
+        }
+        return array(
+            array('nome' => 'calcular', 'rotulo' => 'Calcular estoque', 'onde' => 'selecao'),
+            array('nome' => 'marcar', 'rotulo' => 'Marcar', 'onde' => 'selecao', 'campos' => array(
+                array('id' => 'campo', 'rotulo' => 'Marca', 'tipo' => 'escolha', 'obrigatorio' => true, 'opcoes' => array(
+                    'cotar' => 'Cotar', 'comprar' => 'Comprar', 'nao' => 'Não comprar',
+                )),
+                array('id' => 'valor', 'rotulo' => 'Valor', 'tipo' => 'escolha', 'opcoes' => array('S' => 'Sim', 'N' => 'Não'), 'valor' => 'S'),
+            )),
+            array('nome' => 'cotacao', 'rotulo' => 'Gerar cotação', 'onde' => 'lista'),
+            array('nome' => 'ordem', 'rotulo' => 'Gerar ordem de compra', 'onde' => 'lista'),
+        );
+    }
+
+    public function comando(string $nome, Contexto $contexto, array $dados): ?array
+    {
+        $chaves = is_array($dados['chaves'] ?? null) ? $dados['chaves'] : array();
+        return match ($nome) {
+            'calcular' => Geracao::calcular($contexto, $chaves),
+            'marcar' => Geracao::marcar($contexto, (string) ($dados['campo'] ?? ''), (string) ($dados['valor'] ?? ''), $chaves),
+            'cotacao' => Geracao::cotacao($contexto, (string) ($dados['confirmado'] ?? '')),
+            'ordem' => Geracao::ordem($contexto, (string) ($dados['confirmado'] ?? '')),
             default => null,
         };
     }

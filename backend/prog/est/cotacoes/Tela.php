@@ -5,6 +5,7 @@ namespace Fx\Prog\Est\Cotacoes;
 use Fx\Framework\Contexto;
 use Fx\Framework\Definicao;
 use Fx\Framework\Tela\Base;
+use Fx\Prog\Est\Srm\Chamada;
 
 /**
  * Cotações de compra (est015 do Hardness): a lista, as canceladas por motivo e os produtos cotados,
@@ -118,12 +119,17 @@ final class Tela extends Base
             array('nome' => 'mudarEmpresa', 'rotulo' => 'Trocar empresa', 'campos' => array(
                 array('id' => 'empresa', 'rotulo' => 'Empresa', 'tipo' => 'escolha', 'opcoes' => Empresas::opcoes($contexto), 'valor' => (string) $contexto->empresa, 'obrigatorio' => true),
             )),
+            // O fornecedor do cabeçalho abre o S.R.M. (est015/outro.php:83).
+            Chamada::comando(),
         );
     }
 
     public function comando(string $nome, Contexto $contexto, array $dados): ?array
     {
         $id = (string) ($dados['chave'] ?? '');
+        if ($nome === 'srm') {
+            return Chamada::abrir($contexto, 'T218', $id);
+        }
         $valor = (string) ($dados['valor'] ?? '');
         if (!in_array($nome, array('ipv', 'desconto', 'descontoReais', 'valorTotal', 'parcelas', 'gerarOc', 'mudarEmpresa', 'importar', 'analise', 'cancelar', 'imprimir', 'email', 'whatsapp'), true)) {
             return null;

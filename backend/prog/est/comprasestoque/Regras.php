@@ -9,7 +9,7 @@ use Fx\Framework\Tela\Regras as Base;
 /** A tela só lê. */
 final class Regras extends Base
 {
-    public const RECUSA = 'A compra de estoque ainda se marca, se edita e gera cotação pelo Hardness (Estoque > S.R.M., aba Compras Estoque/Emergência).';
+    public const RECUSA = 'A ficha só consulta. Marcar, calcular e gerar são comandos da lista.';
 
     public function recusa(Contexto $contexto, Pedido $pedido): ?string
     {

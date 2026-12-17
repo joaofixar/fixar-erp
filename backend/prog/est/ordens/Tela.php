@@ -5,6 +5,7 @@ namespace Fx\Prog\Est\Ordens;
 use Fx\Framework\Contexto;
 use Fx\Framework\Definicao;
 use Fx\Framework\Tela\Base;
+use Fx\Prog\Est\Srm\Chamada;
 
 /**
  * Ordens de compra (est016 do Hardness): a lista, os produtos e o histórico de status, e a ficha da OC
@@ -15,7 +16,11 @@ use Fx\Framework\Tela\Base;
  */
 final class Tela extends Base
 {
-    public const ABAS = array('produtos' => 'Produtos');
+    public const ABAS = array(
+        'produtos' => 'Produtos',
+        'divergencias' => 'Divergências',
+        'defeitos' => 'Defeitos',
+    );
     private const SIM_NAO = array('N' => 'Não', 'S' => 'Sim');
 
     public function permissao(): ?int
@@ -48,6 +53,7 @@ final class Tela extends Base
             'trocas' => array('rotulo' => 'Trocas', 'tela' => 'est/ordemtrocas', 'coluna' => 'T222_T224_Id', 'edicao' => 'aoLado'),
             // est016GridPagamento (grid.php:976-1011). Gerar é o comando da ficha.
             'parcelas' => array('rotulo' => 'Parcelas', 'tela' => 'est/ordemparcelas', 'coluna' => 'T226_T224_Id'),
+            'documentos' => array('rotulo' => 'Documentos', 'tela' => 'est/ordemdocumentos', 'coluna' => 'T227_T224_Id', 'edicao' => 'aoLado'),
         );
     }
 
@@ -84,13 +90,26 @@ final class Tela extends Base
             array('nome' => 'descontoReais', 'rotulo' => 'Desconto R$', 'campos' => array(array('id' => 'valor', 'rotulo' => 'Desconto (R$)', 'tipo' => 'texto', 'obrigatorio' => true))),
             array('nome' => 'valorTotal', 'rotulo' => 'Definir valor total', 'campos' => array(array('id' => 'valor', 'rotulo' => 'Valor Total (R$)', 'tipo' => 'texto', 'obrigatorio' => true, 'valor' => number_format($total, 2, ',', '.')))),
             array('nome' => 'parcelas', 'rotulo' => 'Gerar parcelas', 'campos' => $parcelas),
-        ), Status::daFicha($contexto, $acaoId));
+            array('nome' => 'pdf', 'rotulo' => 'PDF', 'arquivo' => true),
+            array('nome' => 'email', 'rotulo' => 'E-mail', 'campos' => array(
+                array('id' => 'para', 'rotulo' => 'Para', 'tipo' => 'texto', 'obrigatorio' => true),
+            )),
+            array('nome' => 'whatsapp', 'rotulo' => 'WhatsApp', 'arquivo' => true, 'campos' => array(
+                array('id' => 'celular', 'rotulo' => 'Celular', 'tipo' => 'texto'),
+            )),
+        ), Status::daFicha($contexto, $acaoId), Movimento::daFicha($contexto, $acaoId), array(
+            // O fornecedor do cabeçalho abre o S.R.M. (est016/outro.php:82).
+            Chamada::comando(),
+        ));
     }
 
-    /** Processar as OCs vencidas da empresa (EST016.php:5359), na barra da lista. */
+    /** Processar as OCs vencidas da empresa (EST016.php:5359) e gerar a OT (EST016.php:5404), na barra da lista. */
     public function comandosDaLista(Contexto $contexto, string $aba): array
     {
-        return $aba === '' ? array(array('nome' => 'processarVencidas', 'rotulo' => 'Processar vencidas', 'onde' => 'lista')) : array();
+        return $aba === '' ? array_merge(
+            array(array('nome' => 'processarVencidas', 'rotulo' => 'Processar vencidas', 'onde' => 'lista')),
+            Movimento::daLista(),
+        ) : array();
     }
 
     public function comando(string $nome, Contexto $contexto, array $dados): ?array
@@ -98,9 +117,15 @@ final class Tela extends Base
         if ($nome === 'processarVencidas') {
             return Status::vencidas($contexto);
         }
+        if ($nome === 'gerarOt') {
+            return Movimento::executar($nome, $contexto, '', $dados);
+        }
         $id = (string) ($dados['chave'] ?? '');
+        if ($nome === 'srm') {
+            return Chamada::abrir($contexto, 'T224', $id);
+        }
         $valor = (string) ($dados['valor'] ?? '');
-        if (!in_array($nome, array('ipv', 'desconto', 'descontoReais', 'valorTotal', 'parcelas', 'cancelar', 'reativar', 'finalizar', 'retornar', 'liberar'), true)) {
+        if (!in_array($nome, array('ipv', 'desconto', 'descontoReais', 'valorTotal', 'parcelas', 'cancelar', 'reativar', 'finalizar', 'retornar', 'liberar', 'dividir', 'mudarEmpresa', 'pedidoTransferencia', 'coleta', 'faturarEmergencia', 'pdf', 'email', 'whatsapp'), true)) {
             return null;
         }
         if (!$this->regras()->pertence($contexto, $id)) {
@@ -117,6 +142,14 @@ final class Tela extends Base
             'finalizar' => Status::finalizar($contexto, $id),
             'retornar' => Status::retornar($contexto, $id),
             'liberar' => Status::liberar($contexto, $id),
+            'dividir' => Movimento::executar($nome, $contexto, $id, $dados),
+            'mudarEmpresa' => Movimento::executar($nome, $contexto, $id, $dados),
+            'pedidoTransferencia' => Movimento::executar($nome, $contexto, $id, $dados),
+            'coleta' => Movimento::executar($nome, $contexto, $id, $dados),
+            'faturarEmergencia' => Movimento::executar($nome, $contexto, $id, $dados),
+            'pdf' => Envio::pdf($contexto, $id),
+            'email' => Envio::email($contexto, $id, (string) ($dados['para'] ?? '')),
+            'whatsapp' => Envio::whatsapp($contexto, $id, (string) ($dados['celular'] ?? '')),
         };
     }
 
@@ -127,7 +160,12 @@ final class Tela extends Base
 
     public function gradeDaAba(string $nome, Contexto $contexto): ?Definicao
     {
-        return isset(self::ABAS[$nome]) ? Grade::produtos($contexto) : null;
+        return match ($nome) {
+            'produtos' => Grade::produtos($contexto),
+            'divergencias' => Grade::divergencias($contexto),
+            'defeitos' => Grade::defeitos($contexto),
+            default => null,
+        };
     }
 
     public function consulta(string $nome, Contexto $contexto, array $dados): ?array
