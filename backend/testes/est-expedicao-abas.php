@@ -1,7 +1,7 @@
 <?php
 
 // As abas que a Expedição Mercadorias ainda guardava (est002/tab.php), na Expedição nova.
-// A permissão continua a C029 20. O item antigo do menu fica até o ticket que o retira.
+// A permissão continua a C029 20. O item antigo saiu do menu: o Ir para cai na Expedição nova.
 
 if (PHP_SAPI !== 'cli') {
     exit(1);
@@ -9,6 +9,8 @@ if (PHP_SAPI !== 'cli') {
 
 require_once dirname(__DIR__) . '/autoload.php';
 require_once dirname(__DIR__, 2) . '/framework/testes/apoio/teste-de-tela.php';
+
+use Fx\Framework\Rota\Ir;
 
 $com = array(20);
 $etapas = array('Separação', 'Conferência', 'Emitir NF', 'Notas', 'Aguardando coleta');
@@ -112,8 +114,15 @@ $menu = array();
 foreach ($fonte as $entrada) {
     $menu[$entrada['grupo'] . '|' . $entrada['nome']] = $entrada;
 }
-$antiga = $menu['Estoque|Expedição Mercadorias'];
-exigir(str_contains((string) ($antiga['legado'] ?? ''), 'est002') && ($antiga['codigo'] ?? '') === 'EXL', 'o item antigo continua no menu: ' . json_encode($antiga));
+exigir(!isset($menu['Estoque|Expedição Mercadorias']), 'o menu Estoque não tem mais Expedição Mercadorias');
+foreach ($fonte as $entrada) {
+    exigir(!str_contains((string) ($entrada['legado'] ?? ''), 'est002ContentPrincipal'), 'a ação do Hardness dessa entrada saiu: ' . ($entrada['nome'] ?? ''));
+}
+$achar = static fn (): ?string => null;
+foreach (array('EXP', 'EST002', 'EXL') as $codigo) {
+    $foi = Ir::resolver($fonte, $codigo, $achar);
+    exigir(($foi['dados']['tela'] ?? '') === 'est/expedicao', 'o Ir para ' . $codigo . ' abre a Expedição nova: ' . json_encode($foi['dados'] ?? null));
+}
 $nova = $menu['Estoque|Expedição (nova)'];
 exigir(($nova['tela'] ?? '') === 'est/expedicao' && ($nova['c029'] ?? null) === 20, 'a expedicao nova continua a mesma: ' . json_encode($nova));
 
