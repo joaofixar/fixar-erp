@@ -4,9 +4,12 @@ set -euo pipefail
 
 cd "$(dirname "$0")"
 
+raiz="$(pwd)"
 case "$(uname -s)" in
   MINGW*|MSYS*|CYGWIN*)
     export DOCKER_HOST="${DOCKER_HOST:-npipe:////./pipe/kiri}"
+    export MSYS_NO_PATHCONV=1
+    raiz="$(pwd -W)"
     ;;
 esac
 
@@ -25,6 +28,19 @@ atual="$(docker image inspect -f '{{index .Config.Labels "fixar.web"}}' fixar-er
 if [ "$atual" != "$rotulo" ]; then
   docker build -t fixar-erp-web ./infra/docker/php
 fi
+# O desktop servido em /fx/ não está no git (docs/adr/0066): sai das fontes a cada subida.
+# Roda num contêiner Node, com as dependências num volume próprio, para não depender do Node da
+# máquina nem misturar os binários do Windows com os do Linux em frontend/node_modules.
+dono=""
+if [ "$(uname -s)" = "Linux" ]; then
+  dono="$(id -u):$(id -g)"
+fi
+docker run --rm -e DONO="$dono" \
+  -v "$raiz/frontend:/repo/frontend" \
+  -v "$raiz/backend/publico:/repo/backend/publico" \
+  -v fixar-erp-desktop-modulos:/repo/frontend/node_modules \
+  -w /repo/frontend node:22-slim \
+  sh construir-no-conteiner.sh
 # A fotografia entra só com o volume vazio. Um volume já preenchido permanece.
 docker compose up -d --no-build --wait
 echo "Base no ar: http://web.fixar-erp.kiri.localhost/login"

@@ -2,14 +2,14 @@
   "name": "fx-desktop",
   "private": true,
   "type": "module",
-  "description": "Fontes do desktop do FX ERP. O que a base serve em /fx/ é a saída do build.",
+  "description": "Fontes do desktop do FX ERP. O que a base serve em /fx/ é a saída do build, fora do git.",
   "engines": {
     "node": ">=22.13"
   },
   "scripts": {
     "build": "node construir.mjs",
     "typecheck": "tsc --noEmit",
-    "conferir": "tsc --noEmit && node construir.mjs --conferir",
+    "conferir": "tsc --noEmit && node construir.mjs",
     "mostruario": "node mostruario.mjs"
   },
   "devDependencies": {

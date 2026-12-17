@@ -99,6 +99,18 @@ export function ControleDoCampo({ campo, opcoes = campo.opcoes ?? [], exigir = t
       </React.Suspense>
     );
   }
+  if (campo.tipo === "arquivo") {
+    // Só nos comandos: a janela manda o File em multipart, com o id do campo (http.ts).
+    return (
+      <Entrada
+        type="file"
+        required={obrigatorio}
+        disabled={campo.somenteLeitura}
+        className="tw:cursor-pointer tw:py-0.5 tw:file:mr-2 tw:file:cursor-pointer tw:file:border-0 tw:file:bg-transparent tw:file:font-medium tw:file:text-current"
+        onValueChange={(valor) => aoMudar(valor)}
+      />
+    );
+  }
   if (campo.tipo === "area") {
     return (
       <AreaDeTexto
