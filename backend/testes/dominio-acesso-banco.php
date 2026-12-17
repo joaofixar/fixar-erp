@@ -217,6 +217,9 @@ $c030 = (int) $cru->query('SELECT COUNT(*) AS n FROM C030 WHERE C030_C021_Id = 9
 $cru->query("INSERT INTO fx_perfil_permissao (perfil, permissao) VALUES (990201, '" . Visibilidade::SEM_LIMITE . "')");
 exigir(Visibilidade::semLimite($banco, 990301), 'a permissão vendas.alcada.sem_limite no perfil');
 exigir(Espelho::perfil($banco, 990201) && (int) $cru->query('SELECT COUNT(*) AS n FROM C030 WHERE C030_C021_Id = 990201')->fetch_assoc()['n'] === $c030, 'a permissão própria não vai para a C030');
+[, $r] = pedirJson('cad', 'perfis', 'comando/compras', post: array('chave' => '990202', 'semLimite' => 'S'), envio: true, permissoes: array(84), banco: $banco, usuario: 990302);
+exigir(($r['ok'] ?? null) === true && in_array(\Fx\Dominio\Acesso\Catalogo::COMPRAS_SEM_LIMITE, Leitura::chaves($banco, 990202), true), 'grava as compras do perfil: ' . json_encode($r));
+$cru->query("DELETE FROM fx_perfil_permissao WHERE permissao = '" . \Fx\Dominio\Acesso\Catalogo::COMPRAS_SEM_LIMITE . "'");
 $cru->query("DELETE FROM fx_perfil_permissao WHERE permissao = '" . Visibilidade::SEM_LIMITE . "'");
 $cru->query("UPDATE fx_perfil SET visibilidade = 'todos' WHERE id = 990201");
 

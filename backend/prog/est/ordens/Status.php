@@ -4,6 +4,8 @@ namespace Fx\Prog\Est\Ordens;
 
 use Fx\Framework\Contexto;
 use Fx\Framework\Literal;
+use Fx\Prog\Est\Ordemanalise\Alcada;
+use Fx\Prog\Est\Ordemanalise\Analise;
 
 /**
  * Status da OC (ticket 24). Cancela a ordem e o item, reativa a vencida, finaliza com ou sem nota,
@@ -27,6 +29,9 @@ final class Status
     public const FORA_DO_CANCELAMENTO = 'Esta ordem não se cancela neste status.';
     public const SEM_ALCADA = 'Cancelar a ordem pede a alçada 4.';
     public const NAO_E_COMPRA = 'Este comando vale para a ordem de compra.';
+    public const FORA_DA_LIBERACAO = 'Só a ordem pendente ou negada se libera.';
+    public const ENVIADA = 'A OC passa da sua alçada e foi para a análise (%s).';
+    public const LIBERADA = 'OC liberada.';
     public const ITEM_RECEBIDO = 'Este item já foi cancelado ou já entrou em nota.';
 
     /**
@@ -127,6 +132,36 @@ final class Status
             ));
     }
 
+    /**
+     * Liberar a OC pendente ou negada (verificaAlcada e enviarParaAnalise, est016/form_func-ajax.php:1229-1285
+     * e EST016.php:3725): dentro da alçada de quem pede (ou sem o controle), aprova como a análise;
+     * fora, vai para a fila da análise (status 1) com a alçada que exige.
+     */
+    public static function liberar(Contexto $contexto, string $ordem): array
+    {
+        if (!in_array(self::flag($contexto, $ordem), array('', '0', '2'), true)) {
+            return array('ok' => false, 'geral' => self::FORA_DA_LIBERACAO);
+        }
+        $recusa = Alcada::recusa($contexto, $ordem);
+        if ($recusa === null) {
+            $resposta = Analise::aprovar($contexto, $ordem);
+            if (($resposta['ok'] ?? false) === true) {
+                $contexto->banco?->executar(self::historia($ordem, $contexto->usuario, 'OC liberada', ''));
+                $resposta['mensagem'] = self::LIBERADA;
+            }
+            return $resposta;
+        }
+        $alcada = Alcada::calcular($contexto, $ordem)['alcada'];
+        $resposta = self::gravar($contexto, $ordem, array(
+            "UPDATE T224 SET T224_Flag_Status_Liberacao = '1', T224_Flag_Status = '1', " . self::nome() . ' WHERE T224_Id = ' . $ordem,
+            self::historia($ordem, $contexto->usuario, 'Enviada para análise', 'Exige alçada: ' . (Alcada::NOMES[$alcada] ?? $alcada)),
+        ));
+        if (($resposta['ok'] ?? false) === true) {
+            $resposta['mensagem'] = sprintf(self::ENVIADA, Alcada::NOMES[$alcada] ?? $alcada);
+        }
+        return $resposta;
+    }
+
     /** retornarOCPendente (form_func-ajax.php:1445-1448). O botão só aparece na compra, no status 3 (content.php:104 e 130-131). */
     public static function retornar(Contexto $contexto, string $ordem): array
     {
@@ -182,6 +217,9 @@ final class Status
         $cabeca = self::cabeca($contexto, $ordem);
         $status = (string) ($cabeca['T224_Flag_Status'] ?? '');
         $comandos = array();
+        if (in_array($status, array('', '0', '2'), true)) {
+            $comandos[] = array('nome' => 'liberar', 'rotulo' => 'Liberar');
+        }
         if (self::podeCancelar($contexto, $status)) {
             $comandos[] = array(
                 'nome' => 'cancelar',
