@@ -19,7 +19,7 @@ exigir($status === 403, 'sem a C029 20 nao le');
 // pela NF-e: sem e com autorização). Sem Imprimir.
 $banco = new BancoFalso();
 [$status, $lista] = pedirJson('est', 'expedicao', '', 'pagina=1', permissoes: array(20), banco: $banco);
-exigir($status === 200 && array_column($lista['abas'], 'rotulo') === array('Separação', 'Conferência', 'Emitir NF', 'Notas', 'Aguardando coleta'), 'as etapas sem Imprimir: ' . json_encode($lista['abas'] ?? null));
+exigir($status === 200 && array_column($lista['abas'], 'rotulo') === array('Separação', 'Conferência', 'Emitir NF', 'Notas', 'Aguardando coleta', 'Coletados', 'Divergências', 'Geral', 'Pedidos retornados', 'Correios'), 'as etapas sem Imprimir, e as abas que faltavam: ' . json_encode($lista['abas'] ?? null));
 $sql = $banco->ultima('LIMIT');
 exigir(str_contains($sql, "T005_Flag_Status IN ('1', '2')") && str_contains($sql, 'T005_C004_Id = 3'), 'a separacao junta o 1 e o 2, da empresa: ' . $sql);
 exigir(($lista['incluir']['permitido'] ?? true) === false && ($lista['semIncluir'] ?? false) === true, 'a expedicao nao inclui pedido nem mostra o Incluir');
