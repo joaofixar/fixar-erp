@@ -54,6 +54,8 @@ final class Tela extends Base
             // Não é aba no legado: abria pela notificação (NOTIFICACOES.php:812), que não migrou.
             'analisecotacoes' => array('rotulo' => 'Análise de Cotação', 'tela' => 'est/cotacoesanalise'),
             'ordens' => array('rotulo' => 'Ordem Compra', 'tela' => 'est/ordens'),
+            // A fila da análise de OC é menu à parte no legado (menu.php:39); aqui também fica na faixa.
+            'analiseordens' => array('rotulo' => 'Análise de OC', 'tela' => 'est/ordemanalise'),
             'notas' => array('rotulo' => 'Notas Fiscais Recebidas', 'tela' => 'est/notasrecebidas'),
             // Com a C029 94 ou a 95 (srm001/tab.php:55); quem só tem a 95 abre a emergência.
             'comprasestoque' => array('rotulo' => 'Compras Estoque/Emergência', 'tela' => array('est/comprasestoque', 'est/emergencia', 'est/comprasemergencia')),

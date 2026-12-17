@@ -47,6 +47,31 @@ fiscais" (https://claude.ai/artifact/55gBiuQinUQyRPC2BPQoza). Ele escolheu o cam
   (`fixar-xml-set-dez-2026.json`, 6.747 notas de 01/09 a 17/12/2026, 951 situações) mostra o que a
   Fixar pratica hoje. O XML é o que o Hardness calculou, não o certo: a diferença aponta onde olhar.
 
+### Fase 1 (primeira parte)
+
+- **Tabelas com vigência** (`infra/banco/tabelas-fiscais.sql`, o mesmo DDL em
+  `Fx\Dominio\Fiscal\Oficial\Estrutura`): `fx_fis_ncm`, `fx_fis_tipi`, `fx_fis_cest`,
+  `fx_fis_icms_uf` (matriz origem × destino; empresa 0 = oficial, empresa N = da empresa) e
+  `fx_fis_importacao` (cada carga com fonte, versão, sha, vigência e o impacto). Linha vigente tem
+  `fim` NULL. Alíquotas em texto com duas casas ("12.00"; "NT" na TIPI; vazio = sem valor).
+- **Vigência** (`Oficial\Vigencia`): chave nova entra; valor diferente encerra a vigente na véspera e
+  abre outra; a que some do arquivo é encerrada; linha que começa no mesmo dia ou antes é correção no
+  lugar. Nada se apaga, então uma nota antiga recalcula com o que valia na data dela.
+- **Fontes** (`Oficial\Fontes`): NCM pelo JSON do Portal Único Siscomex (baixa direto ou por
+  arquivo); TIPI e CEST por planilha em CSV (não há arquivo de máquina estável); interestaduais pela
+  regra das Resoluções do Senado 22/1989 e 13/2012; internas por UF a partir da D053 da empresa,
+  como ponto de partida (não há fonte única).
+- **Importador** (`backend/ferramentas/tabelas-fiscais.php`): sem `--aplicar` mostra o impacto;
+  com ele grava numa transação. Só escreve nas fx_fis_*, nunca nas tabelas do Hardness.
+- **Conferência** (`tabelas-fiscais.php conferir`): NCM de produto ativo fora da tabela vigente
+  (rejeição na Sefaz), interestadual da D053 diferente do Senado, IPI da D149 diferente da TIPI e
+  CEST da D149 que não existe para a NCM.
+- **Simulador**: sem CFOP escolhido, as regras (D137) recebem o destino da mercadoria como no
+  orçamento (o escolhido ou o padrão do cliente). Antes ia vazio, e regra que pede destino não
+  casava: era a causa das notas que caíam na 6.101 na conferência.
+- A cópia do modelo novo nas tabelas antigas entra com as telas (fase 2): até lá ninguém edita o
+  modelo novo, só a importação.
+
 ## Consequências
 
 - Quem parametriza vê por que um imposto saiu como saiu, sem abrir as tabelas.

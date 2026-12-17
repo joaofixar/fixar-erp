@@ -50,6 +50,37 @@ const DOCUMENTOS = [
   { valor: "3", rotulo: "Sem nota" },
 ];
 
+// Destino da mercadoria (Cabecalho::DESTINOS): entra nas regras de CFOP como no orçamento.
+const DESTINOS = [
+  { valor: "1", rotulo: "1 · Industrialização" },
+  { valor: "2", rotulo: "2 · Revenda" },
+  { valor: "3", rotulo: "3 · Consumo" },
+  { valor: "4", rotulo: "4 · Especial" },
+  { valor: "5", rotulo: "5 · Bonificação" },
+  { valor: "6", rotulo: "6 · Troca" },
+  { valor: "7", rotulo: "7 · Demonstração" },
+  { valor: "8", rotulo: "8 · Consignação" },
+  { valor: "9", rotulo: "9 · Venda futura" },
+  { valor: "10", rotulo: "10 · Venda conta e ordem" },
+  { valor: "11", rotulo: "11 · Venda pró-emprego" },
+  { valor: "12", rotulo: "12 · Remessa para conserto" },
+  { valor: "13", rotulo: "13 · Remessa para industrialização" },
+  { valor: "14", rotulo: "14 · Outras saídas" },
+  { valor: "15", rotulo: "15 · Amostra" },
+  { valor: "16", rotulo: "16 · Doação" },
+  { valor: "17", rotulo: "17 · Venda de ativo imobilizado" },
+  { valor: "18", rotulo: "18 · Transferência entre empresas" },
+  { valor: "19", rotulo: "19 · Remessa triangular" },
+  { valor: "20", rotulo: "20 · Remessa venda futura" },
+  { valor: "21", rotulo: "21 · Pró-emprego consumo" },
+  { valor: "22", rotulo: "22 · Pró-emprego sem destaque" },
+  { valor: "23", rotulo: "23 · Conta e ordem (transformação)" },
+  { valor: "24", rotulo: "24 · Sucata" },
+  { valor: "25", rotulo: "25 · Drawback" },
+  { valor: "26", rotulo: "26 · REIDI" },
+  { valor: "27", rotulo: "27 · Material publicitário" },
+];
+
 const ORIGENS = [
   { valor: "0", rotulo: "0 · Nacional" },
   { valor: "1", rotulo: "1 · Importação direta" },
@@ -226,6 +257,9 @@ export default function Simulador({ fonte }: PropsDaTelaLivre) {
           </Campo>
           <Campo nome="valor" rotulo="Valor do item" className="tw:w-32">
             <Entrada name="valor" numero defaultValue="1000,00" />
+          </Campo>
+          <Campo nome="destino" rotulo="Destino (vazio = do cliente)" className="tw:w-56">
+            <Escolha opcoes={DESTINOS} placeholder="Do cliente" aoMudar={(valor) => escolher("destino", valor)} />
           </Campo>
           <Campo nome="origem" rotulo="Origem (vazio = do produto)" className="tw:w-64">
             <Escolha opcoes={ORIGENS} placeholder="Do produto" aoMudar={(valor) => escolher("origem", valor)} />

@@ -68,7 +68,7 @@ exigir($fornecedor['observacoes'] === array('comercial' => 'Entrega so de manha'
 exigir(str_contains($banco->ultima('FROM D024'), "WHERE D024_Id = '55'"), 'le o fornecedor pedido');
 
 // A ficha: o cadastro só para ler, o cabeçalho e as listas do fornecedor em abas; gravar é recusado.
-[$status, $ficha] = pedirJson('est', 'srm', 'form', 'acaoId=55', permissoes: array(181, 21, 170, 171, 22, 139, 133), banco: $banco);
+[$status, $ficha] = pedirJson('est', 'srm', 'form', 'acaoId=55', permissoes: array(181, 21, 170, 171, 22, 36, 133), banco: $banco);
 exigir($status === 200, 'a ficha abre: ' . $status . ' ' . json_encode($ficha));
 exigir(($ficha['gravar']['permitido'] ?? true) === false, 'a ficha nao grava: ' . json_encode($ficha['gravar'] ?? null));
 exigir(($ficha['cabecalho']['titulo'] ?? '') === 'ACO FORTE LTDA', 'o cabecalho leva a razao social: ' . json_encode($ficha['cabecalho'] ?? null));

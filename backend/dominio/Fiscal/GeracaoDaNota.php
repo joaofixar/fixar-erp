@@ -4,6 +4,7 @@ namespace Fx\Dominio\Fiscal;
 
 use Fx\Dominio\Estoque\Historico;
 use Fx\Dominio\Financeiro\TitulosDaNota;
+use Fx\Dominio\Vendas\CodigoDoCliente;
 use Fx\Framework\Banco\Conexao;
 
 /**
@@ -504,12 +505,14 @@ final class GeracaoDaNota
         if ($itens === false) {
             return self::FALHA;
         }
+        // O código que o cliente usa para o produto (T008_Codigo_Substituto) vai na frente do texto adicional.
         foreach ($itens as $i) {
             $modelo = trim((string) ($i['D006_Observacao_Produto'] ?? ''));
-            if ($modelo === '') {
+            $codigo = trim((string) ($i['T008_Codigo_Substituto'] ?? ''));
+            if ($modelo === '' && $codigo === '') {
                 continue;
             }
-            $texto = ObservacaoDaNota::trocar($modelo . ';', $i);
+            $texto = CodigoDoCliente::textoDaNota($codigo, $modelo === '' ? '' : ObservacaoDaNota::trocar($modelo . ';', $i));
             if ($banco->executar('UPDATE T008 SET T008_Informacoes_Adicionais = ? WHERE T008_Id = ?', array($texto, (string) $i['T008_Id'])) === false) {
                 return self::FALHA;
             }

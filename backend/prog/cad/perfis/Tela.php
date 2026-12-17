@@ -2,6 +2,7 @@
 
 namespace Fx\Prog\Cad\Perfis;
 
+use Fx\Dominio\Acesso\Catalogo;
 use Fx\Dominio\Acesso\Historico;
 use Fx\Dominio\Acesso\Leitura;
 use Fx\Dominio\Acesso\Visibilidade;
@@ -67,6 +68,14 @@ final class Tela extends Base
             return array();
         }
         return array(array(
+            'nome' => 'compras',
+            'rotulo' => 'Compras',
+            'permissao' => 84,
+            'descricao' => 'Se quem tem este perfil aprova ordem de compra de qualquer valor. Sem isso, cada um aprova até os limites de OC do próprio usuário.',
+            'campos' => array(
+                array('id' => 'semLimite', 'rotulo' => 'Aprova OC de qualquer valor', 'tipo' => 'escolha', 'opcoes' => array('S' => 'Sim', 'N' => 'Não'), 'valor' => in_array(Catalogo::COMPRAS_SEM_LIMITE, Leitura::chaves($banco, (int) $acaoId), true) ? 'S' : 'N', 'obrigatorio' => true),
+            ),
+        ), array(
             'nome' => 'vendas',
             'rotulo' => 'Vendas',
             'permissao' => 84,
@@ -135,6 +144,9 @@ final class Tela extends Base
         if ($nome === 'vendas') {
             return $this->vendas($contexto, $dados);
         }
+        if ($nome === 'compras') {
+            return $this->compras($contexto, $dados);
+        }
         if ($nome === 'gravarPerfil') {
             return $contexto->pode(84) ? Ficha::gravar($contexto, $dados) : array('ok' => false, 'geral' => self::SEM_PERMISSAO);
         }
@@ -174,6 +186,37 @@ final class Tela extends Base
             $banco->executar($auditoria);
         }
         return array('ok' => true, 'chave' => (string) $id);
+    }
+
+    /** Liga ou desliga compras.oc.sem_limite no perfil (depois da virada). */
+    private function compras(Contexto $contexto, array $dados): array
+    {
+        $banco = $contexto->banco;
+        $id = (string) ($dados['chave'] ?? '');
+        if ($banco === null || !$contexto->pode(84)) {
+            return array('ok' => false, 'geral' => self::SEM_PERMISSAO);
+        }
+        if (Acesso::fonte($banco) === null) {
+            return array('ok' => false, 'geral' => self::ANTES_DA_VIRADA);
+        }
+        $existe = ctype_digit($id) ? $banco->consultar('SELECT id FROM fx_perfil WHERE id = ?', array($id)) : array();
+        if (!is_array($existe) || $existe === array()) {
+            return array('ok' => false, 'geral' => 'Perfil não encontrado.');
+        }
+        $semLimite = ($dados['semLimite'] ?? '') === 'S';
+        if (!$banco->iniciar()) {
+            return array('ok' => false, 'geral' => self::FALHA_VENDAS);
+        }
+        $ok = $banco->executar(
+            $semLimite ? 'INSERT IGNORE INTO fx_perfil_permissao (perfil, permissao) VALUES (?, ?)' : 'DELETE FROM fx_perfil_permissao WHERE perfil = ? AND permissao = ?',
+            array($id, Catalogo::COMPRAS_SEM_LIMITE)
+        ) !== false
+            && Historico::registrar($banco, $contexto->usuario, Historico::PERFIL, (int) $id, 'Alterou as compras do perfil', 'OC de qualquer valor: ' . ($semLimite ? 'sim' : 'não'));
+        if (!$ok || !$banco->confirmar()) {
+            $banco->desfazer();
+            return array('ok' => false, 'geral' => self::FALHA_VENDAS);
+        }
+        return array('ok' => true, 'chave' => $id);
     }
 
     private function vendas(Contexto $contexto, array $dados): array

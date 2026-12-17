@@ -125,7 +125,7 @@ final class Tela extends Base
             return Chamada::abrir($contexto, 'T224', $id);
         }
         $valor = (string) ($dados['valor'] ?? '');
-        if (!in_array($nome, array('ipv', 'desconto', 'descontoReais', 'valorTotal', 'parcelas', 'cancelar', 'reativar', 'finalizar', 'retornar', 'dividir', 'mudarEmpresa', 'pedidoTransferencia', 'coleta', 'faturarEmergencia', 'pdf', 'email', 'whatsapp'), true)) {
+        if (!in_array($nome, array('ipv', 'desconto', 'descontoReais', 'valorTotal', 'parcelas', 'cancelar', 'reativar', 'finalizar', 'retornar', 'liberar', 'dividir', 'mudarEmpresa', 'pedidoTransferencia', 'coleta', 'faturarEmergencia', 'pdf', 'email', 'whatsapp'), true)) {
             return null;
         }
         if (!$this->regras()->pertence($contexto, $id)) {
@@ -141,6 +141,7 @@ final class Tela extends Base
             'reativar' => Status::reativar($contexto, $id),
             'finalizar' => Status::finalizar($contexto, $id),
             'retornar' => Status::retornar($contexto, $id),
+            'liberar' => Status::liberar($contexto, $id),
             'dividir' => Movimento::executar($nome, $contexto, $id, $dados),
             'mudarEmpresa' => Movimento::executar($nome, $contexto, $id, $dados),
             'pedidoTransferencia' => Movimento::executar($nome, $contexto, $id, $dados),

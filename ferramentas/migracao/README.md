@@ -155,3 +155,15 @@ Essa lista é o que se vê nas colunas. Quem fecha a lista é a checagem de órf
 
 - A `C007` precisa vir, mas sem as colunas de segredo: `C007_Senha`, `C007_Senha_Especial`, `C007_Senha_Anterior_1..3`, `C007_Email_SMTP_Senha`, `C007_Banco_Senha`, `C007_Token_Trello` e `C007_Token_Pipe_Drive`. O `recorte.sql` zera essas colunas no banco `migracao`, antes da gravação. A `D024` tem `D024_Senha_Acesso`, que recebe o mesmo tratamento.
 - A `C004` não é migrada: a empresa 1 do banco do sistema precisa ser a mesma da produção (id 1).
+
+## Trazer a cobrança (boletos, remessas e retornos)
+
+A carga de 2026-12-11 não trouxe a cobrança, e a tela Boletos (nova) ficava vazia. Ela entra por lote filtrado na produção, sem recorte local: os boletos (`T117`, `T117A`) dos títulos que entram e as remessas (`T035`) e os retornos (`T037`, `T038`) dos 3 meses da empresa 1. Os retornos servem também para o sistema novo recusar um arquivo que o Hardness já importou.
+
+```bash
+bash ferramentas/migracao/baixar.sh -s <servidor> -u <readonly> -b <banco> -d /root/migracao-dumps t117 t117a t035 t037 t038
+bash ferramentas/migracao/carregar.sh -c <contêiner do banco> -d /root/migracao-dumps t117 t117a t035 t037 t038            # confere
+bash ferramentas/migracao/carregar.sh -c <contêiner do banco> -d /root/migracao-dumps --aplicar t117 t117a t035 t037 t038  # grava
+```
+
+O `--aplicar` troca o conteúdo dessas tabelas: o que foi importado pela tela nova antes disso some.

@@ -159,6 +159,12 @@ export function JanelaDoComando({ fonte, chave, chaves, aba, abaDoArquivo, coman
           await seguir(id, continuar.nome, continuar.chaves, resultado.chave);
           return;
         }
+        if (resultado.mensagem) {
+          // O resumo fica na janela; Fechar recarrega a lista.
+          setDesfecho({ ok: true, texto: resultado.mensagem, chave: resultado.chave });
+          setEnviando(false);
+          return;
+        }
         aoConcluir(resultado.chave);
         return;
       }
