@@ -73,6 +73,8 @@ final class Grade implements Parte
             // grid.php:250-257.
             ->filtroEscolha('T218_Flag_Status_Orcamento', 'Status', array('F' => 'Finalizado', 'P' => 'Pendente', 'C' => 'Cancelado', 'V' => 'Vencido'), 'Todos')
             ->filtroEscolha('T218_Flag_Perdido', 'Cancelada', array('S' => 'Sim', 'N' => 'Não'), 'Todas')
+            // A contagem por status acima da grade (modelo F); o clique filtra.
+            ->contarPor('T218_Flag_Status_Orcamento', array('Pendente' => 'info', 'Finalizado' => 'neutro', 'Vencido' => 'atencao', 'Cancelado' => 'apagado'))
             ->filtro('Orcamento.D013_Nome_Contato', 'Contato')
             ->filtro('D018_UF', 'UF');
         // grid.php:24.

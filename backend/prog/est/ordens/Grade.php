@@ -72,6 +72,8 @@ final class Grade implements Parte
             ->filtro('comprador.C007_Primeiro_Nome', 'Comprador')
             ->filtro('D006_Codigo_CFOP, D006_Descricao, D006_Tipo_CFOP', 'CFOP')
             ->filtro('T224_Nome_Status', 'Status')
+            // A contagem por status acima da grade (modelo F); o clique filtra.
+            ->contarPor('T224_Nome_Status')
             ->filtro('T224_Valor_Total', 'Valor total', 'numero')
             ->filtro('T224_Valor_Pendente', 'Valor pend.', 'numero')
             ->filtro(self::NOTAS, 'NF')

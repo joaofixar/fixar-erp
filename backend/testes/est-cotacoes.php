@@ -35,6 +35,11 @@ exigir(!str_contains($sql, 'Comprador.C007_Id ='), 'quem nao e vendedor nem supe
 exigir(!isset($lista['pedeFiltro']), 'sem a C031 o filtro nao e obrigatorio');
 
 // O vendedor (V) vê as dele, o supervisor (S) as dele e da equipe (grid.php:114); aqui sem a exceção do sem comprador.
+// A contagem por status acima da grade (modelo F), com o rótulo e o tom de cada status.
+$banco = (new BancoFalso())->quando('fx_contar', array(array('fx_valor' => 'P', 'fx_quantos' => '4'), array('fx_valor' => 'C', 'fx_quantos' => '1')));
+[, $lista] = pedirJson('est', 'cotacoes', '', 'pagina=1', permissoes: array(170), banco: $banco);
+exigir(($lista['contagem']['valores'] ?? null) === array(array('valor' => 'P', 'rotulo' => 'Pendente', 'quantidade' => 4, 'tom' => 'info'), array('valor' => 'C', 'rotulo' => 'Cancelado', 'quantidade' => 1, 'tom' => 'apagado')),
+    'a contagem por status: ' . json_encode($lista['contagem'] ?? null));
 $banco = (new BancoFalso())->quando('C007_Flag_Vendedor', array(array('C007_Flag_Vendedor' => 'V')));
 pedirJson('est', 'cotacoes', '', 'pagina=1', permissoes: array(170), banco: $banco);
 exigir(str_contains($banco->ultima('LIMIT'), 'Comprador.C007_Id = 7') && !str_contains($banco->ultima('LIMIT'), 'IS NULL'), 'o vendedor: ' . $banco->ultima('LIMIT'));
