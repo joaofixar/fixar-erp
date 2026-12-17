@@ -1,0 +1,207 @@
+<?php
+
+// Finalizar compras, estoque e financeiro, e cancelar, reverter e excluir (EST004.php:6961, 7703, 8113, 6195).
+
+if (PHP_SAPI !== 'cli') {
+    exit(1);
+}
+
+require_once dirname(__DIR__) . '/autoload.php';
+require_once dirname(__DIR__, 2) . '/framework/testes/apoio/teste-de-tela.php';
+
+use Fx\Prog\Est\Notasrecebidas\Finalizar;
+use Fx\Prog\Est\Notasrecebidas\Nota;
+
+/** @param array<string, array<int, array<string, mixed>>|Closure> $antes */
+function bancoFin(array $antes = array()): BancoFalso
+{
+    $banco = new BancoFalso(array(array('T013_Id' => '900')));
+    foreach ($antes as $trecho => $linhas) {
+        $banco->quando($trecho, $linhas);
+    }
+    $banco->quando('fx_fin_cab', array(cabFin()));
+    foreach (array(
+        'fx_cmp_qtd', 'fx_cmp_d009', 'fx_cmp_oc', 'fx_cmp_div', 'fx_cmp_pre', 'fx_cmp_cfop', 'fx_cmp_sem_cadastro', 'fx_custo',
+        'fx_conhecimento', 'fx_ver_cfop', 'fx_val_cega', 'fx_val_locacao', 'fx_val_oc', 'fx_frete_remocao', 'fx_frete_final',
+        'fx_frete_fontes', 'fx_estoque_ja', 'fx_estoque_faltou', 'fx_sped', 'fx_fin_cfop', 'fx_cancelar_aberta',
+        'fx_cancelar_cancelada', 'fx_cancelar_receber', 'fx_cancelar_pagar', 'fx_cancelar_reparcelado', 'fx_cancelar_oc',
+        'fx_reverter_itens', 'fx_excluir_vinculo', 'fx_excluir_oc', 'fx_reprocessa',
+    ) as $marca) {
+        $banco->quando($marca, array());
+    }
+    return $banco
+        ->quando('fx_fin_d014', array(array('D014_D032_Id' => '8')))
+        ->quando('fx_fin_parcelas', array(array(
+            'T154_Numero_Parcela' => '1', 'T154_Valor_Parcela' => '100.00', 'T154_Data_Vencimento' => '2026-02-10', 'T154_D031_Id' => '3',
+        )))
+        ->quando('fx_estoque_itens', array(array(
+            'T014_Id' => '81', 'T014_D009_Id' => '40', 'T014_Quantidade' => '2', 'T014_Valor_Custo_Unitario' => '10',
+            'T014_Valor_Custo_Final_Unitario' => '10', 'T014_Codigo_Produto' => 'ABC', 'T014_C004_Id' => '3', 'T014_D006_Id' => '12',
+            'T014_T066_Id' => '1', 'D006_Flag_Estoque' => 'C', 'D006_Flag_Atualiza_Custo' => 'N', 'D006_Flag_Devolucao' => 'N',
+            'D001_Codigo_Produto' => 'ABC',
+        )))
+        ->quando('fx_reverter_total', array(array('T013_Valor_Total' => '100')));
+}
+
+/** @return array<string, string> */
+function cabFin(array $sobre = array()): array
+{
+    return $sobre + array(
+        'T013_Flag_Travar_Nota' => 'N', 'T013_Flag_Cancelada' => 'N', 'T013_Flag_Estoque_Finalizado' => 'N',
+        'T013_Flag_Financeiro_Finalizado' => 'N', 'T013_Flag_Frete' => '0', 'T013_Tipo' => '1', 'T013_Flag_Finalidade_NFe' => '1',
+        'T013_Flag_Obrigatorio_OC' => 'N', 'T013_D006_Id' => '12', 'D006_Id' => '12', 'D006_Flag_Venda_Compra_Outros' => 'C',
+        'D006_Flag_Gera_Contas' => 'P', 'D006_D014_Id' => '4', 'D006_D073_Id' => '7', 'T013_D014_Id' => '4', 'T013_D024_Id' => '55',
+        'D024_Flag_Pre_Cadastro' => 'N', 'D024_Nome_Empresa' => 'ACO', 'T013_C004_Id' => '3', 'C004_D024_Id' => '0',
+        'C004_Ultimo_Numero_Controle' => '10', 'T013_Numero_Nota_Fiscal' => '4521', 'T013_Data_Emissao' => '2026-01-10',
+        'T013_Data_Entrada' => '2026-01-12', 'T013_Valor_Total' => '100', 'T013_Valor_Total_Produtos' => '100', 'T013_Valor_Mao_Obra' => '0',
+        'T013_Numero_Parcelas' => '1', 'T013_Valor_Entrada' => '0', 'T013_Numero_Conhecimento' => '',
+    );
+}
+
+function comandoFin(string $nome, array $post = array(), ?BancoFalso $banco = null, array $permissoes = array(21, 189), array $hardness = array()): array
+{
+    return pedirJson('est', 'notasrecebidas', 'comando/' . $nome, post: array('chave' => '900') + $post, envio: true, permissoes: $permissoes, banco: $banco ?? bancoFin(), hardness: $hardness);
+}
+
+[, $resposta] = comandoFin('compras', banco: bancoFin(), permissoes: array(21));
+exigir(($resposta['geral'] ?? '') === Nota::SEM_PERMISSAO, 'sem a 189: ' . json_encode($resposta));
+
+[, $resposta] = comandoFin('compras', banco: bancoFin(array('fx_fin_cab' => array())));
+exigir(($resposta['geral'] ?? '') === Nota::NAO_ENCONTRADA, 'nota de outra empresa: ' . json_encode($resposta));
+
+[, $resposta, $banco] = comandoFin('compras', banco: bancoFin(array('fx_fin_cab' => array(cabFin(array('D024_Flag_Pre_Cadastro' => 'S'))))));
+exigir(($resposta['geral'] ?? '') === Finalizar::PRE_CADASTRO && $banco->passos === array(), 'pre-cadastro: ' . json_encode($resposta));
+
+[, $resposta] = comandoFin('compras', banco: bancoFin(array('fx_fin_cab' => array(cabFin(array('D006_Id' => '0'))))));
+exigir(($resposta['geral'] ?? '') === Finalizar::SEM_NATUREZA, 'sem natureza: ' . json_encode($resposta));
+
+[, $resposta] = comandoFin('compras', banco: bancoFin(array('fx_cmp_qtd' => array(array('T014_Id' => '1')))));
+exigir(($resposta['geral'] ?? '') === Finalizar::SEM_QUANTIDADE, 'sem quantidade: ' . json_encode($resposta));
+
+[, $resposta] = comandoFin('compras', banco: bancoFin(array('fx_cmp_d009' => array(array('T014_Id' => '1')))));
+exigir(($resposta['geral'] ?? '') === Finalizar::D009, 'd009 de outra empresa: ' . json_encode($resposta));
+
+[, $resposta] = comandoFin('compras', banco: bancoFin(array(
+    'fx_fin_cab' => array(cabFin(array('T013_Flag_Obrigatorio_OC' => 'S'))),
+    'fx_cmp_oc' => array(array('T014_Id' => '1')),
+)));
+exigir(($resposta['geral'] ?? '') === Finalizar::SEM_OC, 'sem OC: ' . json_encode($resposta));
+
+[, $resposta] = comandoFin('compras', banco: bancoFin(array('fx_cmp_div' => array(array('T014_Id' => '1')))));
+exigir(($resposta['geral'] ?? '') === Finalizar::DIVERGENCIA, 'divergencia: ' . json_encode($resposta));
+
+[, $resposta] = comandoFin('compras', banco: bancoFin(array('fx_cmp_pre' => array(array('D001_Flag_Pre_Cadastro' => 'S')))));
+exigir(($resposta['geral'] ?? '') === Finalizar::ITEM_PRE, 'item em pre-cadastro: ' . json_encode($resposta));
+
+[, $resposta] = comandoFin('compras', banco: bancoFin(array('fx_cmp_cfop' => array(array('T014_D006_Id' => '0')))));
+exigir(($resposta['geral'] ?? '') === Finalizar::SEM_CFOP_ITEM, 'item sem CFOP: ' . json_encode($resposta));
+
+[, $resposta] = comandoFin('compras', banco: bancoFin(array('fx_cmp_sem_cadastro' => array(array('T014_Id' => '1')))));
+exigir(($resposta['geral'] ?? '') === Finalizar::SEM_CADASTRO, 'item sem cadastro: ' . json_encode($resposta));
+
+[, $resposta] = comandoFin('compras', banco: bancoFin(array('fx_fin_cab' => array(cabFin(array('T013_Flag_Travar_Nota' => 'S'))))));
+exigir(($resposta['geral'] ?? '') === Finalizar::JA_COMPRAS, 'compras de novo: ' . json_encode($resposta));
+
+[, $resposta] = comandoFin('compras', banco: bancoFin(array('fx_custo' => array(array(
+    'D001_Codigo_Produto' => 'ABC', 'D006_Flag_Atualiza_Custo' => 'S', 'T014_Quantidade' => '2',
+    'T014_Valor_Custo_Unitario' => '10', 'T014_Valor_Custo_Final_Unitario' => '12',
+)))));
+exigir(str_contains((string) ($resposta['geral'] ?? ''), 'está com o valor do custo errado') && str_contains((string) ($resposta['geral'] ?? ''), Finalizar::CUSTO_CALCULAR), 'custo: ' . json_encode($resposta));
+
+[, $resposta] = comandoFin('compras', banco: bancoFin(array(
+    'fx_fin_cab' => array(cabFin(array('T013_Flag_Frete' => '4'))),
+    'fx_frete_final' => array(array('T013_Tipo' => '1', 'T013_Flag_Frete' => '4', 'T013_Valor_Total' => '100', 'T013A_T013_Id_Frete_NFS' => '0', 'T013A_JSON' => '')),
+)));
+exigir(($resposta['geral'] ?? '') === 'Selecione Frete NFS e clique em Ratear antes de finalizar a nota de serviço.', 'frete NFS: ' . json_encode($resposta));
+
+[, $resposta, $banco] = comandoFin('verificar', banco: bancoFin(array('fx_ver_cfop' => array(array('T014_Codigo_Produto' => 'ABC', 'T014_Descricao_Produto' => 'Parafuso')))));
+exigir(($resposta['confirmacao'] ?? false) === true && str_contains((string) ($resposta['geral'] ?? ''), 'não movimentar estoque') && $banco->passos === array(), 'a CFOP pede confirmacao: ' . json_encode($resposta));
+
+[, $resposta] = comandoFin('verificar', hardness: array('C031' => array('conferenciaCegaCompras' => 'S')), banco: bancoFin(array('fx_val_cega' => array(array('T014_Id' => '1')))));
+exigir(($resposta['geral'] ?? '') === Finalizar::CONFERENCIA, 'conferencia cega: ' . json_encode($resposta));
+
+[, $resposta] = comandoFin('verificar', banco: bancoFin(array('fx_val_locacao' => array(array('T014_Id' => '1')))));
+exigir(($resposta['geral'] ?? '') === Finalizar::LOCACAO, 'locacao: ' . json_encode($resposta));
+
+[, $resposta] = comandoFin('verificar', banco: bancoFin(array('fx_val_oc' => array(array('T224_Id' => '500', 'T224_Flag_Status' => '10', 'Status' => 'Finalizada')))));
+exigir(($resposta['geral'] ?? '') === Finalizar::OC_FINALIZADA, 'OC finalizada: ' . json_encode($resposta));
+
+[, $resposta] = comandoFin('verificar', banco: bancoFin(array('fx_fin_cab' => array(cabFin(array('T013_Numero_Conhecimento' => '55', 'T013_D022_Id' => ''))))));
+exigir(($resposta['geral'] ?? '') === Finalizar::TRANSPORTADORA, 'conhecimento sem transportadora: ' . json_encode($resposta));
+
+[, $resposta] = comandoFin('estoque');
+exigir(($resposta['geral'] ?? '') === Finalizar::ANTES_ESTOQUE, 'estoque sem compras: ' . json_encode($resposta));
+
+[, $resposta] = comandoFin('financeiro');
+exigir(($resposta['geral'] ?? '') === Finalizar::ANTES_FINANCEIRO, 'financeiro sem compras: ' . json_encode($resposta));
+
+[, $resposta] = comandoFin('financeiro', banco: bancoFin(array('fx_fin_cab' => array(cabFin(array('T013_Flag_Travar_Nota' => 'S', 'D006_Flag_Gera_Contas' => 'N'))))));
+exigir(($resposta['geral'] ?? '') === Finalizar::SEM_CONTAS, 'CFOP sem contas: ' . json_encode($resposta));
+
+[, $resposta] = comandoFin('financeiro', banco: bancoFin(array(
+    'fx_fin_cab' => array(cabFin(array('T013_Flag_Travar_Nota' => 'S', 'D006_D073_Id' => '0'))),
+    'fx_fin_parcelas' => array(),
+)));
+exigir(($resposta['geral'] ?? '') === Finalizar::SEM_CENTRO, 'sem centro de custo: ' . json_encode($resposta));
+
+[, $resposta] = comandoFin('financeiro', banco: bancoFin(array(
+    'fx_fin_cab' => array(cabFin(array('T013_Flag_Travar_Nota' => 'S'))),
+    'fx_fin_parcelas' => array(),
+)));
+exigir(($resposta['geral'] ?? '') === Finalizar::SEM_PARCELAS, 'sem parcelas: ' . json_encode($resposta));
+
+$estado = array('travar' => 'N');
+$banco = bancoFin(array('fx_fin_cab' => static function () use (&$estado): array {
+    return array(cabFin(array('T013_Flag_Travar_Nota' => $estado['travar'])));
+}));
+[, $compras, $banco] = comandoFin('compras', banco: $banco);
+$estado['travar'] = 'S';
+[, $estoque, $banco] = comandoFin('estoque', banco: $banco);
+[, $financeiro, $banco] = comandoFin('financeiro', banco: $banco);
+$passos = implode("\n", $banco->passos);
+$trava = strpos($passos, "T013_Flag_Travar_Nota = 'S'");
+$historico = strpos($passos, 'INSERT INTO T001 ');
+$titulo = strpos($passos, 'INSERT INTO T015 ');
+exigir(($compras['ok'] ?? false) === true && ($estoque['ok'] ?? false) === true && ($financeiro['ok'] ?? false) === true, 'caminho feliz: ' . json_encode(array($compras, $estoque, $financeiro)));
+exigir($trava !== false && $historico !== false && $titulo !== false && $trava < $historico && $historico < $titulo, 'a ordem e trava, historico e titulo: ' . $passos);
+$commit = array_search('COMMIT', $banco->passos, true);
+$t162 = array_search(true, array_map(static fn (string $passo): bool => str_contains($passo, 'INSERT INTO T162'), $banco->passos), true);
+exigir($commit !== false && $t162 !== false && $t162 > $commit, 'a T162 fica depois do COMMIT');
+
+$falha = bancoFin(array('fx_fin_cab' => array(cabFin(array('T013_Flag_Travar_Nota' => 'S')))));
+$falha->recusar = array('INSERT INTO T001 ');
+[, $resposta, $banco] = comandoFin('estoque', banco: $falha);
+exigir(($resposta['ok'] ?? true) === false && in_array('ROLLBACK', $banco->passos, true) && !in_array('COMMIT', $banco->passos, true), 'o erro do historico desfaz: ' . json_encode($banco->passos));
+
+[, $resposta] = comandoFin('cancelar', array('motivo' => ''));
+exigir(($resposta['geral'] ?? '') === Finalizar::MOTIVO, 'motivo obrigatorio: ' . json_encode($resposta));
+
+[, $resposta] = comandoFin('cancelar', array('motivo' => 'errei'), bancoFin(array('fx_cancelar_aberta' => array(array('T013_Id' => '900')))));
+exigir(($resposta['geral'] ?? '') === Finalizar::ABERTA, 'aberta nao cancela: ' . json_encode($resposta));
+
+[, $resposta] = comandoFin('cancelar', array('motivo' => 'errei'), bancoFin(array('fx_cancelar_cancelada' => array(array('T013_Id' => '900')))));
+exigir(($resposta['geral'] ?? '') === Finalizar::JA_CANCELADA, 'ja cancelada: ' . json_encode($resposta));
+
+[, $resposta] = comandoFin('cancelar', array('motivo' => 'errei'), bancoFin(array('fx_frete_remocao' => array(array('T013A_Id' => '1')))));
+exigir(($resposta['geral'] ?? '') === 'Nota com frete NFS rateado não pode ser excluída ou cancelada.', 'frete NFS trava o cancelamento: ' . json_encode($resposta));
+
+[, $resposta, $banco] = comandoFin('cancelar', array('motivo' => 'errei'), bancoFin(array('fx_cancelar_oc' => array(array('T224_Id' => '500')))));
+$passos = implode("\n", $banco->passos);
+exigir(($resposta['ok'] ?? false) === true && str_contains($passos, "T224_Flag_Status = '3'") && str_contains($passos, "T013_Flag_Cancelada = 'S'") && str_contains($passos, "T001_Flag_Operacao = 'C'") && str_contains($passos, "T015_Flag_Cancelada = 'S'"), 'cancela e devolve a OC: ' . $passos);
+
+[, $resposta, $banco] = comandoFin('reverter');
+exigir(($resposta['ok'] ?? false) === true && str_contains(implode("\n", $banco->passos), "T013_Flag_Cancelada = 'N'") && str_contains(implode("\n", $banco->passos), "T013_Flag_Travar_Nota = 'N'"), 'reverte: ' . implode("\n", $banco->passos));
+
+[, $resposta] = comandoFin('excluir', banco: bancoFin(array('fx_fin_cab' => array(cabFin(array('T013_Flag_Travar_Nota' => 'S'))))));
+exigir(($resposta['geral'] ?? '') === Finalizar::JA_COMPRAS, 'finalizada nao exclui: ' . json_encode($resposta));
+
+[, $resposta, $banco] = comandoFin('excluir', banco: bancoFin(array('fx_excluir_oc' => array(array('T224_Id' => '500')))));
+$passos = implode("\n", $banco->passos);
+exigir(($resposta['ok'] ?? false) === true && str_contains($passos, "T224_Flag_Status = '3'") && str_contains($passos, 'DELETE FROM T013 '), 'exclui a aberta e devolve a OC: ' . $passos);
+
+[, $resposta, $banco] = comandoFin('reprocessar', banco: bancoFin(array('fx_reprocessa' => array(array(
+    'T014_D009_Id' => '40', 'D009_Data_Reprocessa_Historico' => '2020-01-01', 'T001_Data_Hora_Insercao' => '2026-01-12', 'T001_Quantidade_Saldo' => '0', 'D009A_Id' => '0',
+)))));
+exigir(($resposta['ok'] ?? false) === true && str_contains(implode("\n", $banco->passos), 'INSERT INTO D009A') && str_contains(implode("\n", $banco->passos), "'S'"), 'marca o produto para reprocessar: ' . implode("\n", $banco->passos));
+
+echo "ok\n";

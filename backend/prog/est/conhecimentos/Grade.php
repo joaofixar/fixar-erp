@@ -9,8 +9,7 @@ use Fx\Framework\Tela\Parte;
 
 /**
  * O est005GridConhecimentos (src/hardness3/prog/est/est005/grid.php:15-183): os conhecimentos de
- * entrada da empresa. Ficam de fora, até a escrita migrar, as colunas de ação (XML, Cancelar,
- * Excluir) e a cor do cancelado.
+ * entrada da empresa. Abrir o XML, cancelar e excluir são comandos da ficha, não colunas.
  */
 final class Grade implements Parte
 {

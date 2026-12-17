@@ -30,7 +30,7 @@ exigir(array_column($lista['colunas'], 'rotulo') === array(
 ), 'as colunas do est005GridConhecimentos, sem as de acao: ' . json_encode(array_column($lista['colunas'], 'rotulo')));
 $linha = $lista['linhas'][0];
 exigir($linha['chave'] === '300' && $linha['celulas'][3] === 'SIM' && $linha['celulas'][4] === '03/11/2026' && $linha['celulas'][11] === '1.234,50', 'a linha vem pronta: ' . json_encode($linha));
-exigir($lista['incluir']['permitido'] === false, 'incluir conhecimento ainda e no Hardness');
+exigir(($lista['incluir']['permitido'] ?? false) === true, 'a ficha inclui o conhecimento');
 $sql = $banco->ultima('LIMIT');
 exigir(str_contains($sql, 'T084_C004_Id = 3') && str_contains($sql, "T084_Flag_Entrada_Saida = 'E'") && str_contains($sql, 'GROUP BY T084_Id'), 'da empresa, so entrada (grid.php:84-86): ' . $sql);
 // ADR 0049: toda coluna de valor soma; as alíquotas não.

@@ -226,6 +226,64 @@ final class Grade implements Parte
         };
     }
 
+    /**
+     * Recebimento da NF com divergência (est016GridProdutosPedido modo RECEBIMENTO, grid.php:1664 e
+     * o filtro em 1847). As colunas de custo e imposto com callback ficam de fora.
+     */
+    public static function divergencias(Contexto $contexto): Definicao
+    {
+        return Construtor::de('T225')
+            ->juntar('LEFT JOIN T224 ON T224_Id = T225_T224_Id')
+            ->juntar('LEFT JOIN D024 ON D024_Id = T224_D024_Id')
+            ->juntar('LEFT JOIN D009 ON D009_Id = T225_D009_Id')
+            ->juntar('LEFT JOIN D049 ON D049_Id = D009_D049_Id')
+            ->juntar('LEFT JOIN D001 ON D001_Id = D049_D001_Id')
+            ->juntar('LEFT JOIN D005 ON D005_Id = T225_D005_Id')
+            ->juntar('LEFT JOIN T014 ON T014_T225_Id = T225_Id')
+            ->juntar('LEFT JOIN T013 ON T013_Id = T014_T013_Id')
+            ->juntar('LEFT JOIN D006 AS D6OC ON T225_D006_Id = D6OC.D006_Id')
+            ->juntar('LEFT JOIN D006 AS D6NF ON T014_D006_Id_Original = D6NF.D006_Id')
+            ->juntar('LEFT JOIN C007 AS Comprador ON Comprador.C007_Id = T224_C007_Id_Vendedor_Interno')
+            ->juntar('LEFT JOIN C007 AS Supervisor ON Supervisor.C007_Id = Comprador.C007_C007_Id')
+            ->onde("T014_Flag_Divergencia = 'S'")
+            ->onde('T224_C004_Id = ' . $contexto->empresa)
+            ->onde("T013_Flag_Travar_Nota != 'S'")
+            ->onde(self::doComprador($contexto, 'Comprador'))
+            ->agrupar('T014_Id')
+            ->coluna('T014_Id', 'Id', array('chavePrimaria' => true, 'colunaExibir' => false))
+            ->coluna('T224_Id', 'OC', array('estreita' => true))
+            ->coluna('Comprador.C007_Primeiro_Nome', 'Comprador')
+            ->coluna('D001_Codigo_Produto', 'Código', array('estreita' => true))
+            ->coluna('T225_Descricao_Produto', 'Descrição', array('titulo' => true))
+            ->coluna('D005_Classificacao_Fiscal', 'NCM OC', array('estreita' => true))
+            ->coluna('T014_Classificacao_Fiscal', 'NCM NF', array('estreita' => true))
+            ->coluna('D6OC.D006_Codigo_CFOP', 'CFOP OC', array('estreita' => true))
+            ->coluna('D6NF.D006_Codigo_CFOP', 'CFOP NF', array('estreita' => true))
+            ->coluna('T225_Quantidade', 'Qte OC', self::valor())
+            ->coluna('T014_Quantidade', 'Qte NF', self::valor())
+            ->coluna('T225_Valor_Preco_Sem_Desconto_Unitario', 'Unitário OC', self::valor(6))
+            ->coluna('T014_Valor_Custo_Unitario', 'Unitário NF', self::valor(6))
+            ->coluna('T014_Flag_Divergencia', 'Divergência', array('estreita' => true))
+            ->definicao();
+    }
+
+    /** Itens de OC ligados a um produto com defeito (est016GridPedidoProdutosDefeito, grid.php:2435). */
+    public static function defeitos(Contexto $contexto): Definicao
+    {
+        return Construtor::de('T225')
+            ->juntar('LEFT JOIN T224 ON T224_Id = T225_T224_Id')
+            ->juntar('LEFT JOIN D024 ON D024_Id = T224_D024_Id')
+            ->onde('T225_T206_Id > 0')
+            ->onde('T224_C004_Id = ' . $contexto->empresa)
+            ->ordenar('T225_Id')
+            ->coluna('T225_Id', 'Id', array('chavePrimaria' => true, 'colunaExibir' => false))
+            ->coluna('T225_T224_Id', 'Pedido', array('estreita' => true))
+            ->coluna('T224_Data_Emissao', 'Data', array('tipo' => 'data', 'estreita' => true))
+            ->coluna('D024_Nome_Empresa', 'Cliente', array('titulo' => true))
+            ->coluna('T225_Quantidade', 'Quantidade', self::valor())
+            ->definicao();
+    }
+
     /** Número com $casas casas. */
     public static function valor(int $casas = 2): array
     {

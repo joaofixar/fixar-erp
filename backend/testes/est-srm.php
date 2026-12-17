@@ -72,7 +72,7 @@ exigir(str_contains($banco->ultima('FROM D024'), "WHERE D024_Id = '55'"), 'le o 
 exigir($status === 200, 'a ficha abre: ' . $status . ' ' . json_encode($ficha));
 exigir(($ficha['gravar']['permitido'] ?? true) === false, 'a ficha nao grava: ' . json_encode($ficha['gravar'] ?? null));
 exigir(($ficha['cabecalho']['titulo'] ?? '') === 'ACO FORTE LTDA', 'o cabecalho leva a razao social: ' . json_encode($ficha['cabecalho'] ?? null));
-exigir(array_column($ficha['filhas'] ?? array(), 'rotulo') === array('Notas Recebidas', 'Cotações', 'Produtos das cotações', 'Ordens', 'Produtos das ordens', 'Conhecimentos', 'Pagar', 'E-mail'),
+exigir(array_column($ficha['filhas'] ?? array(), 'rotulo') === array('Notas Recebidas', 'Produtos das notas', 'Recebidas por e-mail', 'Cotações', 'Produtos das cotações', 'Ordens', 'Produtos das ordens', 'Conhecimentos', 'Pagar', 'E-mail'),
     'as listas do fornecedor: ' . json_encode(array_column($ficha['filhas'] ?? array(), 'rotulo')));
 [$status] = pedirJson('est', 'srm', 'consulta/fornecedor', 'id=55 OR 1', permissoes: array(181));
 exigir($status === 404, 'id invalido nao chega ao SQL: ' . $status);
@@ -114,5 +114,19 @@ exigir($feito['ok'] === false && end($banco->passos) === 'ROLLBACK', 'a falha ao
 $banco = new BancoFalso();
 [, $feito] = pedirJson('est', 'srm', 'comando/esquecer', '', array('id' => '55'), true, permissoes: array(181), banco: $banco);
 exigir($feito['ok'] === true && in_array("UPDATE T240 SET T240_Status = 'F' WHERE T240_C007_Id = '7' AND T240_D024_Id = '55' AND T240_Status = 'A'", $banco->passos, true), 'esquece so o do usuario: ' . json_encode($banco->passos));
+
+// O menu: notas, conhecimentos e análise saem do Hardness, e o S.R.M. antigo sai junto.
+$fonte = require dirname(__DIR__) . '/menu/entradas.php';
+$menu = array_column(array_map(static fn ($e) => array($e['grupo'] . '|' . $e['nome'], $e), $fonte), 1, 0);
+exigir(($menu['Estoque|Notas Fiscais Recebidas']['tela'] ?? '') === 'est/notasrecebidas' && ($menu['Estoque|Notas Fiscais Recebidas']['c029'] ?? null) === 21, 'o menu abre as notas');
+exigir(($menu['Estoque|Conhecimentos']['tela'] ?? '') === 'est/conhecimentos' && ($menu['Estoque|Conhecimentos']['c029'] ?? null) === 22, 'o menu abre os conhecimentos');
+exigir(($menu['Estoque|Análise de Ordem de compra']['tela'] ?? '') === 'est/ordemanalise' && ($menu['Estoque|Análise de Ordem de compra']['c029'] ?? null) === 173, 'o menu abre a analise');
+exigir(($menu['Estoque|S.R.M.']['tela'] ?? '') === 'est/srm' && ($menu['Estoque|S.R.M.']['codigo'] ?? '') === 'SRM' && !isset($menu['Estoque|S.R.M. (novo)']), 'o S.R.M. do menu e o novo');
+exigir(!str_contains(var_export($fonte, true), 'srm001ContentPrincipal') && !str_contains(var_export($fonte, true), 'est004ContentPrincipal') && !str_contains(var_export($fonte, true), 'est005ContentPrincipal') && !str_contains(var_export($fonte, true), 'est016ContentPrincipalAnalise'), 'o Hardness dessas telas saiu do menu');
+
+[, $ficha] = pedirJson('est', 'srm', 'form', 'acaoId=55', permissoes: array(181, 21, 170, 171, 22, 139, 133), banco: new BancoFalso());
+foreach ($ficha['filhas'] ?? array() as $filha) {
+    exigir(str_starts_with((string) ($filha['rota'] ?? ''), '/fx/'), 'a visao do fornecedor abre tela nova: ' . json_encode($filha));
+}
 
 echo "ok\n";
