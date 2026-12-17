@@ -21,10 +21,12 @@ final class Aliquotas
      *   (da função D009_IPI_3 do banco)
      * @param string $origem a origem da mercadoria que vale para o item
      * @param array<string, mixed>|null $ibpt a linha da D165 (UF do cliente e NCM)
+     * @param Trilha|null $trilha recebe, imposto por imposto, de onde veio cada número (simulador)
      * @return array<string, mixed>
      */
-    public static function calcular(array $cab, array $cfop, array $produto, string $origem, ?array $ibpt): array
+    public static function calcular(array $cab, array $cfop, array $produto, string $origem, ?array $ibpt, ?Trilha $trilha = null): array
     {
+        $t = $trilha ?? new Trilha();
         $acp = (string) ($cab['acp'] ?? '');
         $uf = (string) ($cab['D018_UF'] ?? '');
         $regras = (string) ($produto['D149_Regras_MVA'] ?? '');
@@ -38,6 +40,7 @@ final class Aliquotas
         $aliquotaIcms = $normal['aliquota'];
         $reducaoIcms = $normal['reducao'];
         $aliquotaOculto = $oculto['aliquota'];
+        $t->anota('ICMS', $normal['fonte'] . ': ' . self::pct($aliquotaIcms) . ($reducaoIcms > 0 ? ', redução de ' . self::pct($reducaoIcms) . ' na base' : ''));
 
         $aliquotaIpi = (float) ($produto['Aliquota_IPI'] ?? 0);
         $reducaoAliquotaIpi = (float) ($cfop['D006_Reducao_Aliquota_IPI'] ?? 0);
@@ -49,6 +52,7 @@ final class Aliquotas
         if (isset($cab['entrega_UF']) && (string) ($cfop['D006_Flag_Endereco_Aliquota_Icms_Interno_Difal'] ?? '') === 'E'
             && (float) ($cfop['D006_Percentual_Partilha_ICMS_Destino'] ?? 0) > 0 && $uf !== (string) $cab['entrega_UF']) {
             $interno = (float) ($cab['entrega_ICMS_Interno'] ?? 0);
+            $t->anota('DIFAL', 'interna da UF de entrega ' . $cab['entrega_UF'] . ' (a CFOP manda usar o endereço de entrega): ' . self::pct($interno));
         }
 
         // Sem interestadual na tabela da UF, vale a alíquota da operação (VEN001.php:10861).
@@ -59,14 +63,17 @@ final class Aliquotas
                 && (string) ($cab['D024_D018_Id'] ?? '') !== (string) ($cab['C004_D018_Id'] ?? '')
                 && $isentoIcmsCfop !== 'S';
             if ($importado) {
-                $interestadual = (float) ($cab[$semInscricao ? 'D053_Aliquota_ICMS_Importado' : 'D053_Aliquota_ICMS_Importado_2'] ?? 0);
+                $coluna = $semInscricao ? 'D053_Aliquota_ICMS_Importado' : 'D053_Aliquota_ICMS_Importado_2';
             } else {
-                $interestadual = (float) ($cab[$semInscricao ? 'D053_Aliquota_ICMS_1' : 'D053_Aliquota_ICMS_2'] ?? 0);
+                $coluna = $semInscricao ? 'D053_Aliquota_ICMS_1' : 'D053_Aliquota_ICMS_2';
             }
+            $interestadual = (float) ($cab[$coluna] ?? 0);
+            $t->anota('ST', 'sem interestadual de ST na UF (D053_ST_ICMS_Inter_Estadual), vale a da operação (' . $coluna . '): ' . self::pct($interestadual));
         }
 
         // As exceções da NCM por UF (VEN001.php:10891-11117).
         if (trim($regras) !== '') {
+            $antes = array('va' => $va, 'icms' => $aliquotaIcms, 'ie' => $interestadual, 'int' => $interno, 'ipi' => $aliquotaIpi);
             $va = RegrasDaNcm::valor($regras, array('MVA', 'MVAA'), $uf) ?? $va;
             $va = RegrasDaNcm::valor($regras, array('MVACRT' . $crt, 'MVAA'), $uf) ?? $va;
             if ($aliquotaIcms > 0) {
@@ -96,6 +103,14 @@ final class Aliquotas
                 }
                 $va = RegrasDaNcm::valor($regras, array('MVAIMP', 'MVAAIMP'), $uf) ?? $va;
             }
+            $trocas = array('icms' => array('ICMS', 'alíquota'), 'ie' => array('ST', 'interestadual'), 'int' => array('ST', 'interna'),
+                'va' => array('ST', 'MVA original'), 'ipi' => array('IPI', 'alíquota'));
+            $depois = array('va' => $va, 'icms' => $aliquotaIcms, 'ie' => $interestadual, 'int' => $interno, 'ipi' => $aliquotaIpi);
+            foreach ($trocas as $chave => [$imposto, $nome]) {
+                if (abs($depois[$chave] - $antes[$chave]) > 0.00001) {
+                    $t->anota($imposto, 'exceção da NCM para ' . $uf . ' no texto D149_Regras_MVA troca a ' . $nome . ' de ' . self::pct($antes[$chave]) . ' para ' . self::pct($depois[$chave]));
+                }
+            }
         }
 
         // FCP: só com a CFOP que calcula (VEN001.php:11122).
@@ -107,6 +122,8 @@ final class Aliquotas
         } else {
             $fcp = 0.0;
         }
+        $t->anota('FCP', $fcp > 0 ? 'a CFOP calcula FCP: ' . self::pct($fcp) . ((float) ($cfop['D006_Percentual_FCP'] ?? 0) > 0 ? ' (D006_Percentual_FCP)' : ' (D053_Percentual_FCP da UF)')
+            : 'sem FCP: a CFOP não calcula (D006_Flag_Calcula_FCP / _ST / _Retido)');
 
         // As alíquotas de ST da CFOP mandam; o MVA ajustado usa as "_MVA" (VEN001.php:11133-11175).
         if ((float) ($cfop['D006_ST_ICMS_Inter_Estadual'] ?? 0) > 0) {
@@ -139,6 +156,17 @@ final class Aliquotas
         if ((float) ($cfop['D006_Reducao_MVA'] ?? 0) > 0) {
             $va = $va * ((100 - (float) $cfop['D006_Reducao_MVA']) / 100);
         }
+        if ($flagSt === 'S') {
+            $t->anota('ST', 'tem ST: a CFOP pede (D006_Flag_Substituicao_Tributaria) e a NCM tem (D149_Flag_ST); MVA ' . self::pct($va)
+                . ', interestadual ' . self::pct($interestadual) . ', interna ' . self::pct($interno));
+        } else {
+            $t->anota('ST', match (true) {
+                $acp !== '1' && $acp !== '6' => 'sem ST: o documento não é NF-e nem pedido comum (ACP ' . $acp . ')',
+                !$stNaCfop => 'sem ST: a CFOP não pede substituição (D006_Flag_Substituicao_Tributaria)',
+                default => 'sem ST: a NCM não tem ST na empresa (D149_Flag_ST)',
+            });
+        }
+        $t->anota('DIFAL', 'interna usada no DIFAL/ST: ' . self::pct($interno) . ((float) ($cfop['D006_ST_ICMS_Interno'] ?? 0) > 0 ? ' (da CFOP, D006_ST_ICMS_Interno)' : ' (da UF, D053_ST_ICMS_Interno)'));
 
         // CST do ICMS: a origem e o código da situação tributária da CFOP (VEN001.php:11201).
         $codigoSt = (string) ($cfop['D059_Codigo_ST'] ?? '');
@@ -154,6 +182,7 @@ final class Aliquotas
         if ($isentoIcmsCfop === 'D' && in_array((string) ($cfop['D006_D059_Id'] ?? ''), array('5', '6', '7'), true)) {
             $aliquotaIcms = 0.0;
         }
+        $t->anota('ICMS', 'CST ' . $cst . ' = origem ' . ($origem !== '' ? $origem : '(do cadastro)') . ' + situação ' . $codigoSt . ' da CFOP (D059)');
         $credito = (float) ($cab['T134_ICMS'] ?? 0);
         if (($cfop['D006_Flag_Isento_ICMS_Credito'] ?? '') === 'S' && $credito > 0) {
             $credito = 0.0;
@@ -166,6 +195,12 @@ final class Aliquotas
         $csll = self::primeiroPositivo($produto['D149_Aliquota_CSLL'] ?? 0, $cab['C004_Percentual_CSLL'] ?? 0);
         $transparencia = self::primeiroPositivo($produto['D149_Percentual_Trib_Transparencia'] ?? 0, $cfop['D006_Percentual_Trib_Transparencia'] ?? 0, 0);
 
+        $t->anota('PIS', 'alíquota ' . self::pct($pis) . ' ' . self::origemDe(array('NCM na empresa (D149_Aliquota_PIS)' => $produto['D149_Aliquota_PIS'] ?? 0,
+            'CFOP (D006_Aliquota_PIS)' => $cfop['D006_Aliquota_PIS'] ?? 0, 'empresa (C004_Percentual_PIS)' => $cab['C004_Percentual_PIS'] ?? 0)));
+        $t->anota('COFINS', 'alíquota ' . self::pct($cofins) . ' ' . self::origemDe(array('NCM na empresa (D149_Aliquota_COFINS)' => $produto['D149_Aliquota_COFINS'] ?? 0,
+            'CFOP (D006_Aliquota_COFINS)' => $cfop['D006_Aliquota_COFINS'] ?? 0, 'empresa (C004_Percentual_COFINS)' => $cab['C004_Percentual_COFINS'] ?? 0)));
+        $t->anota('IPI', 'alíquota da NCM pela função D009_IPI_3 (produto, cliente, CFOP): ' . self::pct((float) ($produto['Aliquota_IPI'] ?? 0)));
+
         // CST do IPI: na venda a da NCM; sem alíquota, a "sem alíquota" da CFOP (VEN001.php:11263).
         $cstIpi = (string) ($cfop['D088_Codigo_ST'] ?? '');
         if (($cfop['D006_Flag_Venda_Compra_Outros'] ?? '') === 'V' && (int) ($produto['D088_Id'] ?? 0) > 0) {
@@ -175,7 +210,10 @@ final class Aliquotas
         }
         if ($aliquotaIpi > 0 && $reducaoAliquotaIpi > 0) {
             $aliquotaIpi = $aliquotaIpi * ((100 - $reducaoAliquotaIpi) / 100);
+            $t->anota('IPI', 'redução de ' . self::pct($reducaoAliquotaIpi) . ' na alíquota (D006_Reducao_Aliquota_IPI ou REDIPIALI da NCM): ' . self::pct($aliquotaIpi));
         }
+        $t->anota('IPI', 'CST ' . ($cstIpi !== '' ? $cstIpi : '(vazia)') . (($cfop['D006_Flag_Venda_Compra_Outros'] ?? '') === 'V' && (int) ($produto['D088_Id'] ?? 0) > 0
+            ? ' da NCM na empresa (D149_D088_Id)' : ' da CFOP (D006_D088_Id' . ($aliquotaIpi <= 0 && (int) ($cfop['D006_D088_Id_Sem_Aliquota'] ?? 0) > 0 ? '_Sem_Aliquota' : '') . ')'));
 
         // IBPT (lei da transparência, D165): nacional para as origens 0, 3, 4, 5 e 8.
         $federal = (float) ($ibpt[in_array($origem, array('0', '3', '4', '5', '8'), true) ? 'D165_Percentual_Trib_Federal_Nacional' : 'D165_Percentual_Trib_Federal_Importado'] ?? 0);
@@ -195,6 +233,12 @@ final class Aliquotas
         }
         $reducaoPis = $isentoPis === 'S' ? 0.0 : (float) ($cfop['D006_Percentual_Reducao_PIS'] ?? 0);
         $reducaoCofins = $isentoCofins === 'S' ? 0.0 : (float) ($cfop['D006_Percentual_Reducao_COFINS'] ?? 0);
+
+        $t->anota('PIS', 'CST ' . $cstPis . ($isentoPis === 'S' ? ', isento' : '') . (trim((string) ($produto['D149_Situacao_Tributaria_PIS'] ?? '')) !== '' && ($cfop['D006_Flag_Venda_Compra_Outros'] ?? '') === 'V' ? ' (da NCM, D149)' : ' (da CFOP, D006)'));
+        $t->anota('COFINS', 'CST ' . $cstCofins . ($isentoCofins === 'S' ? ', isento' : '') . (trim((string) ($produto['D149_Situacao_Tributaria_COFINS'] ?? '')) !== '' && ($cfop['D006_Flag_Venda_Compra_Outros'] ?? '') === 'V' ? ' (da NCM, D149)' : ' (da CFOP, D006)'));
+        if ($ibpt !== null) {
+            $t->anota('IBPT', 'tabela da transparência (D165) para ' . $uf . ': federal ' . self::pct($federal) . ', estadual ' . self::pct($estadual) . ', municipal ' . self::pct($municipal));
+        }
 
         $ufDevido = (string) ($cfop['D006_UF_ICMS_Substituicao_Devido'] ?? '');
         if ($ufDevido === 'VD') {
@@ -250,7 +294,7 @@ final class Aliquotas
             'Percentual_Trib_Municipal' => $municipal,
             'Modalidade_ICMS_Substituicao' => (string) ($cfop['D006_Modalidade_ICMS_Substituicao'] ?? ''),
             'Modalidade_ICMS' => (string) ($cfop['D006_Modalidade_ICMS'] ?? ''),
-        ) + self::reforma($cab, $cfop, $produto);
+        ) + self::reforma($cab, $cfop, $produto, $t);
 
         // ACP 3 (documento sem nota) zera os tributos e mantém a origem na CST (VEN001.php:11428).
         if ($acp === '3') {
@@ -266,6 +310,7 @@ final class Aliquotas
                 $resultado[$chave] = 'S';
             }
             $resultado['UF_ICMS_Substituicao_Devido'] = '';
+            $t->anota('ICMS', 'documento sem nota (ACP 3): todos os tributos zerados');
         }
         return $resultado;
     }
@@ -281,7 +326,7 @@ final class Aliquotas
      *
      * @return array<string, mixed>
      */
-    private static function reforma(array $cab, array $cfop, array $produto): array
+    private static function reforma(array $cab, array $cfop, array $produto, Trilha $t): array
     {
         $daCfop = trim((string) ($cfop['D006_Situacao_Tributaria_CBS_IBS'] ?? '')) !== ''
             && trim((string) ($cfop['D006_Classificacao_Tributaria_CBS_IBS'] ?? '')) !== '';
@@ -294,6 +339,22 @@ final class Aliquotas
         $zerarIbs = (string) ($cfop['D006_Flag_Zerar_Aliquota_IBS'] ?? '') === 'S';
         $simplesSemFaixa = (string) ($cab['C004_Regime_Apuracao_IBS_CBS'] ?? '') === 'S' && (int) ($cab['faixaSimples'] ?? 0) <= 0;
         $atividade = trim((string) ($cfop['D006_Codigo_Atividade_SN'] ?? ''));
+        $classe = (string) ($fonte[$prefixo . 'Classificacao_Tributaria_CBS_IBS'] ?? '');
+        if ($classe === '') {
+            $t->anota('IBS/CBS', 'sem classificação: nem a CFOP nem a NCM têm cClassTrib');
+        } else {
+            $periodo = $reforma->aliquotasDoPeriodo();
+            [$cbsCheia, $ibsUfCheia, $ibsMunCheia] = array((float) $periodo['cbs'], (float) $periodo['ibsUf'], (float) $periodo['ibsMunicipal']);
+            $t->anota('IBS/CBS', 'CST ' . (string) ($fonte[$prefixo . 'Situacao_Tributaria_CBS_IBS'] ?? '') . ' e cClassTrib ' . $classe . ($daCfop ? ' da CFOP (D006), que manda sobre a NCM' : ' da NCM (D005)')
+                . '; alíquotas do período ' . ($data ?? 'de hoje') . ': CBS ' . self::pct($cbsCheia) . ', IBS UF ' . self::pct($ibsUfCheia) . ', IBS mun. ' . self::pct($ibsMunCheia)
+                . ($normal['percentualReducaoCbs'] > 0 ? '; redução da classificação ' . self::pct($normal['percentualReducaoCbs']) : ''));
+        }
+        if ((string) ($cfop['D006_Flag_Zerar_Aliquota_CBS'] ?? '') === 'S' || $zerarIbs) {
+            $t->anota('IBS/CBS', 'a CFOP zera ' . ($zerarIbs && (string) ($cfop['D006_Flag_Zerar_Aliquota_CBS'] ?? '') === 'S' ? 'IBS e CBS' : ($zerarIbs ? 'o IBS' : 'a CBS')) . ' (D006_Flag_Zerar_Aliquota_*)');
+        }
+        if ((string) ($cab['C004_Regime_Apuracao_IBS_CBS'] ?? '') === 'S') {
+            $t->anota('IBS/CBS', 'empresa apura IBS/CBS pelo Simples (C004_Regime_Apuracao_IBS_CBS = S)' . ($simplesSemFaixa ? '; sem faixa do Simples no documento, alíquotas SN zero' : '; alíquotas SN da faixa (T134)'));
+        }
         return array(
             'Situacao_Tributaria_CBS_IBS' => (string) ($fonte[$prefixo . 'Situacao_Tributaria_CBS_IBS'] ?? ''),
             'Classificacao_Tributaria_CBS_IBS' => (string) ($fonte[$prefixo . 'Classificacao_Tributaria_CBS_IBS'] ?? ''),
@@ -319,6 +380,22 @@ final class Aliquotas
             'Aliquota_CBS_SN' => $simplesSemFaixa ? 0.0 : self::opcional($cab['T134_Aliquota_CBS_SN'] ?? null),
             'Regime_Apuracao_IBS_CBS' => trim((string) ($cab['C004_Regime_Apuracao_IBS_CBS'] ?? '')),
         );
+    }
+
+    private static function pct(float $valor): string
+    {
+        return number_format($valor, 2, ',', '.') . '%';
+    }
+
+    /** @param array<string, mixed> $candidatas rótulo => valor, na ordem de preferência */
+    private static function origemDe(array $candidatas): string
+    {
+        foreach ($candidatas as $rotulo => $valor) {
+            if ((float) $valor > 0) {
+                return 'da ' . $rotulo;
+            }
+        }
+        return '(nenhuma fonte com valor)';
     }
 
     private static function opcional(mixed $valor): ?float

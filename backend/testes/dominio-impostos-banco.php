@@ -150,6 +150,35 @@ try {
     $cru->query("UPDATE T005 SET T005_Flag_Status = '0', T005_Ordem_Compra = '' WHERE T005_Id = 990001");
     $r = Liberacao::liberar($contexto, array('chave' => '990001', 'confirmado' => 'S'));
     exigir(($r['geral'] ?? '') === 'Preencha a ordem de compra no cabeçalho do pedido.', 'ordem de compra: ' . json_encode($r));
+    // Simulador fiscal (fase 0 do motor, ADR 0068): o mesmo cálculo, sem gravar, com a trilha.
+    $antes = $banco->consultar('SELECT COUNT(*) AS n FROM T004')[0]['n'] ?? '';
+    $r = \Fx\Prog\Fis\Simulador\Simulacao::simular($contexto, array('cliente' => '990001', 'produto' => '990001', 'cfop' => '990001', 'documento' => '6', 'valor' => '1000,00'));
+    exigir(!isset($r['erro']), 'simular: ' . json_encode($r));
+    $porImposto = array_column($r['linhas'], null, 'imposto');
+    exigir(($porImposto['ICMS']['aliquota'] ?? '') === '7,00%' && ($porImposto['ICMS']['valor'] ?? '') === '70,00', 'icms simulado: ' . json_encode($porImposto['ICMS'] ?? null));
+    exigir(str_contains(implode(' | ', $porImposto['ICMS']['porque']), 'D149_Regras_MVA'), 'trilha do icms explica a troca pela regra da NCM: ' . json_encode($porImposto['ICMS']['porque']));
+    exigir(str_contains(implode(' | ', $porImposto['CFOP']['porque']), 'escolhido na simulação'), 'trilha da cfop: ' . json_encode($porImposto['CFOP']['porque']));
+    exigir(($porImposto['IPI']['aliquota'] ?? '') === '5,00%', 'ipi simulado da D149: ' . json_encode($porImposto['IPI'] ?? null));
+    exigir(($banco->consultar('SELECT COUNT(*) AS n FROM T004')[0]['n'] ?? '') === $antes, 'simular não grava');
+    // Cenário de ouro no formato do modelo.json: bate quando a nota diz o mesmo, e aponta a diferença.
+    $cenario = array('entrada' => array('cliente' => 990001, 'produto' => 990001, 'cfop' => 990001, 'valor' => '1000,00'),
+        'esperado' => array('ICMS' => array('cst' => '000', 'aliquota' => '7', 'valor' => '70,00'), 'IPI' => array('aliquota' => '5,00%')));
+    exigir(\Fx\Prog\Fis\Simulador\Simulacao::conferir($contexto, $cenario) === array(), 'cenario de ouro bate');
+    $cenario['esperado']['ICMS']['aliquota'] = '18,00%';
+    $dif = \Fx\Prog\Fis\Simulador\Simulacao::conferir($contexto, $cenario);
+    exigir(count($dif) === 1 && str_starts_with((string) $dif[0], 'ICMS aliquota: nota 18,00%, cálculo 7,00%'), 'diferenca apontada: ' . json_encode($dif));
+    // Cenário tirado do XML: empresa, cliente e produto vêm pelo documento e pelo cProd.
+    $cru->query("UPDATE C004 SET C004_Cnpj = '99.000.111/0001-91' WHERE C004_Id = 990001");
+    $cru->query("UPDATE D024 SET D024_Cnpj = '99.000.222/0001-72', D024_Flag_Cliente = 'S', D024_Flag_Ativo = 'S' WHERE D024_Id = 990001");
+    $cru->query("UPDATE D001 SET D001_Codigo_Produto = 'ZZ990001' WHERE D001_Id = 990001");
+    $resolvida = \Fx\Prog\Fis\Simulador\Simulacao::resolver($banco, array('emitente' => '99000111000191', 'documento_cliente' => '99000222000172', 'codigo_produto' => 'ZZ990001'));
+    exigir(is_array($resolvida) && $resolvida['empresa'] === '990001' && $resolvida['cliente'] === '990001' && $resolvida['produto'] === '990001', 'resolver pelos documentos: ' . json_encode($resolvida));
+    $cru->query("UPDATE D024 SET D024_Cpf = '123.456.789-09' WHERE D024_Id = 990001");
+    $porCpf = \Fx\Prog\Fis\Simulador\Simulacao::resolver($banco, array('emitente' => '99000111000191', 'documento_cliente' => 'sha256:' . hash('sha256', '12345678909')));
+    exigir(is_array($porCpf) && $porCpf['cliente'] === '990001', 'cpf pelo hash: ' . json_encode($porCpf));
+    exigir(\Fx\Prog\Fis\Simulador\Simulacao::resolver($banco, array('emitente' => '99000111000191', 'documento_cliente' => '11111111000111')) === 'cliente 11111111000111 não está na D024', 'cliente fora da base');
+    $r = \Fx\Prog\Fis\Simulador\Simulacao::simular($contexto, array('cliente' => '990001'));
+    exigir(($r['erro'] ?? '') === 'Escolha o cliente e o produto.', 'sem produto: ' . json_encode($r));
 } finally {
     $cru->query("SET SESSION sql_mode = ''");
     limpar($cru);
