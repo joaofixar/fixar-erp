@@ -57,7 +57,7 @@ return array(
     array('grupo' => 'Financeiro', 'nome' => 'Limite de Crédito (nova)', 'codigo' => 'LIM', 'c029' => 39, 'tela' => 'fin/limites', 'cheia' => true),
     array('grupo' => 'Financeiro', 'nome' => 'Projeção Orçamentária', 'codigo' => 'PRJ', 'sinonimos' => array('FIN009'), 'c029' => 150, 'tela' => 'fin/projecao', 'cheia' => true),
     array('grupo' => 'Financeiro', 'nome' => 'Créditos Troca', 'codigo' => 'CTR', 'sinonimos' => array('FIN001CREDITOTROCA'), 'c029' => 35, 'tela' => 'fin/creditostroca', 'cheia' => true),
-    array('grupo' => 'Financeiro', 'nome' => 'Serasa - Relato', 'codigo' => 'SER', 'c029' => 178, 'legado' => 'abrirJanela(event, \'fin001Serasa\', \'\', menuId(\'fin001Serasa\'), \'Serasa - Relato\', \'.: Serasa - Relato :.\', \'/fin/fin001/content/fin001ContentSerasaRelato/\', \'\', [500, 200], false, false, \'center\');'),
+    array('grupo' => 'Financeiro', 'nome' => 'Serasa - Relato', 'codigo' => 'SER', 'sinonimos' => array('FIN001SERASA'), 'c029' => 178, 'tela' => 'fin/serasa', 'cheia' => true),
     array('grupo' => 'Fiscal', 'nome' => 'CFOP', 'codigo' => 'CFO', 'c029' => 41, 'tela' => 'fis/cfop'),
     array('grupo' => 'Fiscal', 'nome' => 'NCM', 'codigo' => 'NCM', 'c029' => 42, 'legado' => 'abrirJanela(event, divIdRootAberto(), \'\', menuId(\'fis003\'), \'NCM\', \'.: NCM :.\', \'/fis/fis003/content/fis003ContentNcm/\', \'\', [1000,600], false, false, \'center\');'),
     array('grupo' => 'Fiscal', 'nome' => 'ICMS', 'codigo' => 'ICM', 'c029' => 43, 'tela' => 'fis/icms'),

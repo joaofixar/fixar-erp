@@ -23,6 +23,8 @@ export const TELAS_LIVRES: Record<string, CargaDaTelaLivre> = {
   "/fx/cad/usuario/": () => import("./cad/usuario"),
   "/fx/fis/simulador/": () => import("./fis/simulador"),
   "/fx/est/conferenciacega/": () => import("./est/conferenciacega"),
+  // Serasa - Relato: os arquivos do Relato para subir no portal do Serasa.
+  "/fx/fin/serasa/": () => import("./fin/serasa"),
 };
 
 // A janela livre: a tela é a lista padrão (edicao 'livre' no contrato), e só o corpo da
