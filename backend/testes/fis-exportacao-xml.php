@@ -108,7 +108,14 @@ $telas = array(
     array('est', 'xmlcte', 48, array('inicio', 'fim', 'empresa', 'data', 'transportadora'), 'FROM T084'),
     array('est', 'xmlcteemitido', 297, array('inicio', 'fim', 'empresa', 'data'), 'FROM T084'),
 );
+$fonte = require dirname(__DIR__) . '/menu/entradas.php';
+$doMenu = array();
+foreach ($fonte as $entrada) {
+    $doMenu[$entrada['tela'] ?? ''] = $entrada;
+}
 foreach ($telas as [$modulo, $tela, $c029, $campos, $origem]) {
+    $entrada = $doMenu["$modulo/$tela"] ?? array();
+    exigir(($entrada['c029'] ?? null) === $c029 && !isset($entrada['legado']), "o menu abre $modulo/$tela: " . json_encode($entrada));
     [$status] = pedirJson($modulo, $tela, permissoes: array());
     exigir($status === 403, "$tela recusa sem a C029 $c029");
     [$status, $lista, $banco] = pedirJson($modulo, $tela, permissoes: array($c029), banco: $empresas);
