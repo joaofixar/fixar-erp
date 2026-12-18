@@ -71,7 +71,22 @@ final class Edicao
         // Pelas ligadas também: o campo da conta (D014) numa lista da projeção (T018).
         $linhas = $contexto->banco?->consultar(Tabelas::leitura($formulario, array($campo), $resultado->id, $contexto->empresa));
         $linha = is_array($linhas) && is_array($linhas[0] ?? null) ? $linhas[0] : array();
-        return array('status' => 200, 'dados' => array('ok' => true, 'chave' => $resultado->id, 'celula' => Celula::texto($coluna, $linha)));
+        $editavel = self::editaveis($tela, $contexto, new Definicao('grade', colunas: array($coluna)))[$campo] ?? array();
+        return array('status' => 200, 'dados' => array('ok' => true, 'chave' => $resultado->id, 'celula' => self::rotulo($editavel, Celula::texto($coluna, $linha))));
+    }
+
+    /** O texto da célula de escolha é o rótulo da opção (o 2 do grupo DRE, "2-Despesas administrativas"). */
+    public static function rotulo(array $editavel, string $texto): string
+    {
+        if (($editavel['tipo'] ?? '') !== 'escolha') {
+            return $texto;
+        }
+        foreach ($editavel['opcoes'] ?? array() as $opcao) {
+            if ((string) ($opcao['valor'] ?? '') === $texto) {
+                return (string) ($opcao['rotulo'] ?? $texto);
+            }
+        }
+        return $texto;
     }
 
     /**

@@ -23,6 +23,10 @@ exigir($status === 200 && str_contains($sql, 'FROM T018') && str_contains($sql, 
 exigir(array_column($lista['colunas'] ?? array(), 'rotulo') === array('Ano', 'Mês', 'Dia', 'DRE', 'Grupo', 'Conta', 'Tipo', 'Valor projetado', 'Confirmado', 'A receber', 'Recebido', 'A pagar', 'Pago', '(+)/(-)', 'Pagamento único', 'Saldo projetado'), 'as colunas do fin009GridProjecaoOrcamentaria: ' . json_encode(array_column($lista['colunas'] ?? array(), 'rotulo')));
 exigir(array_column($lista['filtros'] ?? array(), 'rotulo') === array('Ano', 'Mês'), 'os filtros: ' . json_encode($lista['filtros'] ?? null));
 $editaveis = array_keys(array_filter(array_column($lista['colunas'], 'editavel', 'id')));
+$banco = (new BancoFalso())->quando('LIMIT', array(array('T018_Id' => '41', 'T018_Ano' => '2026', 'D014_Grupo_DRE' => '2', 'T018_Flag_Confirmado' => 'S')));
+[, $comDre] = pedirJson('fin', 'projecao', '', 'pagina=1', permissoes: array(150), banco: $banco);
+$posicao = array_search('D014_Grupo_DRE', array_column($comDre['colunas'], 'id'), true);
+exigir(($comDre['linhas'][0]['celulas'][$posicao] ?? '') === '2-Despesas administrativas', 'a escolha mostra o rótulo: ' . json_encode($comDre['linhas'] ?? null));
 exigir(count(array_intersect(array('T018_Valor', 'D014_Grupo_DRE', 'T018_Flag_Confirmado'), $editaveis)) === 3, 'valor, DRE e confirmado editáveis: ' . json_encode($lista['colunas']));
 exigir(array_column($lista['comandos'] ?? array(), 'nome') === array('recalcularProjecao', 'abrirConta'), 'os comandos: ' . json_encode(array_column($lista['comandos'] ?? array(), 'nome')));
 
@@ -41,7 +45,7 @@ $banco = $linha();
 [, $r] = pedirJson('fin', 'projecao', 'celula', post: array('chave' => '41', 'campo' => 'D014_Grupo_DRE', 'valor' => '2'), envio: true, permissoes: array(150), banco: $banco);
 $passos = implode("\n", $banco->passos);
 exigir(($r['ok'] ?? null) === true && str_contains($passos, 'INNER JOIN D014 ON D014_Id = T018_D014_Id') && str_contains($passos, "D014_Grupo_DRE = '2' WHERE T018_Id = '41'") && !str_contains($passos, 'T018_Flag_Confirmado'), 'o DRE grava na conta: ' . $passos);
-exigir(($r['celula'] ?? '') !== '' && str_contains($banco->ultima('SELECT D014_Grupo_DRE'), 'JOIN D014'), 'a célula do DRE relê pela ligação: ' . json_encode($r));
+exigir(($r['celula'] ?? '') === '2-Despesas administrativas' && str_contains($banco->ultima('SELECT D014_Grupo_DRE'), 'JOIN D014'), 'a célula do DRE relê pela ligação: ' . json_encode($r));
 
 // O Confirmado é a marca da linha.
 $banco = $linha();
@@ -78,6 +82,42 @@ exigir(($r['ok'] ?? null) !== true && str_contains((string) ($r['geral'] ?? ''),
 $banco = (new BancoFalso())->quando('SELECT T018_D014_Id', array(array('T018_D014_Id' => '12')))->quando('SELECT T018_Id FROM T018', array(array('T018_Id' => '41')));
 [, $r] = pedirJson('fin', 'projecao', 'comando/abrirConta', post: array('aba' => '', 'chaves' => array('41')), envio: true, permissoes: array(150), banco: $banco);
 exigir(($r['abrir'] ?? null) === array('chave' => '12', 'titulo' => 'Plano de contas 12', 'rota' => '/fx/cad/plano/'), 'abre a conta no plano de contas: ' . json_encode($r));
+
+// Ticket 08: as abas Por grupo e Por mês resumem a T018; Lançamentos é a tela fin/projecaolancamentos.
+exigir((new Fx\Prog\Fin\Projecao\Tela())->abasDaLista() === array('grupo' => 'Por grupo', 'mes' => 'Por mês', 'lancamentos' => array('rotulo' => 'Lançamentos', 'tela' => 'fin/projecaolancamentos')), 'as abas da projeção');
+
+$banco = new BancoFalso();
+[$status, $grupo] = pedirJson('fin', 'projecao', 'lista/grupo', 'pagina=1', permissoes: array(150), banco: $banco);
+$sql = $banco->ultima('LIMIT');
+exigir($status === 200 && str_contains($sql, "T018_C004_Id = '3'") && str_contains($sql, 'GROUP BY T018_Ano, T018_Mes, D032_Id'), 'por grupo, da empresa: ' . $sql);
+exigir(array_column($grupo['colunas'], 'rotulo') === array('Ano', 'Mês', 'Grupo', 'Projeção entrada', 'A receber', 'Recebido', 'Saldo projeção entrada', 'Projeção saída', 'A pagar', 'Pago', 'Saldo projeção saída', 'Resultado projetado', 'Resultado realizado', 'Projeção despesas'), 'as colunas do fin009GridProjecaoOrcamentariaGrupo: ' . json_encode(array_column($grupo['colunas'], 'rotulo')));
+exigir(str_contains($sql, "SUM(IF(D014_Flag_Tipo = 'PG' AND T018_Valor > 0, T018_Valor, 0))") && str_contains($sql, 'SUM(T018_Valor_Recebido) - SUM(T018_Valor_Pago)'), 'as somas do legado: ' . $sql);
+
+$banco = new BancoFalso();
+[$status, $mes] = pedirJson('fin', 'projecao', 'lista/mes', 'pagina=1', permissoes: array(150), banco: $banco);
+$sql = $banco->ultima('LIMIT');
+exigir($status === 200 && str_contains($sql, "T018_C004_Id = '3'") && str_contains($sql, 'GROUP BY T018_Ano, T018_Mes'), 'por mês, da empresa: ' . $sql);
+exigir(array_column($mes['colunas'], 'rotulo') === array('Ano', 'Mês', 'Projeção entrada', 'A receber', 'Recebido', 'Saldo projeção entrada', 'Projeção saída', 'A pagar', 'Pago', 'Saldo projeção saída', 'Lucro projetado', 'Lucro realizado', 'Valor projetado'), 'as colunas do fin009GridProjecaoOrcamentariaMes: ' . json_encode(array_column($mes['colunas'], 'rotulo')));
+exigir(array_filter(array_column($grupo['colunas'] + $mes['colunas'], 'editavel')) === array(), 'os resumos não se editam');
+
+[$status] = pedirJson('fin', 'projecaolancamentos', '', 'pagina=1', permissoes: array(35));
+exigir($status === 403, 'os lançamentos pedem a C029 150');
+$banco = new BancoFalso();
+[$status, $lancamentos] = pedirJson('fin', 'projecaolancamentos', '', 'pagina=1', permissoes: array(150), banco: $banco);
+$sql = $banco->ultima('LIMIT');
+exigir($status === 200 && str_contains($sql, 'FROM T019') && !str_contains($sql, "T019_C004_Id = '") && str_contains($sql, 'T216_T019_Id = T019_Id') && str_contains($sql, 'ORDER BY T019_Data_Lancamento DESC, T019_Id DESC'), 'os lançamentos do fin009GridLancamentos: ' . $sql);
+exigir(array_column($lancamentos['colunas'], 'rotulo') === array('Empresa', 'Banco', 'Data', 'Conta', 'Descrição', 'Complemento', 'Valor', 'Portador', 'Cliente/Fornecedor', 'Observação', 'Extrato'), 'as colunas dos lançamentos: ' . json_encode(array_column($lancamentos['colunas'], 'rotulo')));
+exigir(array_keys(array_filter(array_column($lancamentos['colunas'], 'editavel', 'id'))) === array('T019_D014_Id'), 'só a conta se edita: ' . json_encode($lancamentos['colunas']));
+
+$banco = (new BancoFalso())
+    ->quando('SELECT T019_Id FROM T019', array(array('T019_Id' => '77')))
+    ->quando('FROM D014', array(array('D014_Id' => '12', 'D014_SubConta' => 'ALUGUEL')))
+    ->quando('T019_Id', array(array('T019_Id' => '77', 'T019_D014_Id' => '12')));
+[, $r] = pedirJson('fin', 'projecaolancamentos', 'celula', post: array('chave' => '77', 'campo' => 'T019_D014_Id', 'valor' => '12'), envio: true, permissoes: array(150), banco: $banco);
+exigir(($r['ok'] ?? null) === true && str_contains(implode("\n", $banco->passos), "UPDATE T019 SET T019_D014_Id = '12' WHERE T019_Id = '77'"), 'a conta do lançamento grava: ' . json_encode($r) . implode("\n", $banco->passos));
+$banco = new BancoFalso();
+[, $r] = pedirJson('fin', 'projecaolancamentos', 'celula', post: array('chave' => '77', 'campo' => 'T019_D014_Id', 'valor' => '12'), envio: true, permissoes: array(150), banco: $banco);
+exigir(($r['ok'] ?? null) !== true && $banco->passos === array(), 'o lançamento que não existe não grava');
 
 $menu = require dirname(__DIR__) . '/menu/entradas.php';
 $prj = array_values(array_filter($menu, static fn (array $e): bool => ($e['codigo'] ?? '') === 'PRJ'));

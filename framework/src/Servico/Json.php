@@ -491,6 +491,10 @@ final class Json
         foreach ($dados['colunas'] as $indice => $coluna) {
             if (isset($editaveis[$coluna['id']])) {
                 $dados['colunas'][$indice]['editavel'] = $editaveis[$coluna['id']];
+                // A escolha mostra o rótulo da opção, e a célula do desktop volta dele para o valor.
+                foreach ($dados['linhas'] as $linha => $item) {
+                    $dados['linhas'][$linha]['celulas'][$indice] = Edicao::rotulo($editaveis[$coluna['id']], (string) ($item['celulas'][$indice] ?? ''));
+                }
             }
             // A caixa S/N que grava em marcar/ (Servico\Marcacao).
             if (($definicao->marcacao['coluna'] ?? null) === $coluna['id']) {
