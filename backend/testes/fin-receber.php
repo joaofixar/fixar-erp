@@ -222,7 +222,7 @@ exigir(!str_contains(implode("\n", $banco->passos), 'T002_Valor_Duplicata ='), '
 // Renegociar: dois títulos do mesmo cliente em 3 parcelas, com acréscimo repartido.
 $doisTitulos = static fn (string $pessoa2 = '8'): BancoFalso => (new BancoFalso(array(), '600'))
     ->quando('FROM D027', array(array('D027_Id' => '5', 'D027_Portador' => 'BOLETO')))
-    ->quando('FOR UPDATE', array(
+    ->quando('_Id_Agrupado, 0) <= 0', array(
         array('Id' => '41', 'Pessoa' => '8', 'Empresa' => '3', 'Plano' => '9', 'Grupo' => '1', 'Portador' => '5', 'Duplicata' => '1200A', 'Documento' => '1200', 'NotaId' => '0', 'Saldo' => '60.00', 'Nome' => 'ACME LTDA', 'Comissao' => '0'),
         array('Id' => '42', 'Pessoa' => $pessoa2, 'Empresa' => '3', 'Plano' => '9', 'Grupo' => '1', 'Portador' => '5', 'Duplicata' => '1200B', 'Documento' => '1200', 'NotaId' => '0', 'Saldo' => '40.00', 'Nome' => 'ACME LTDA', 'Comissao' => '0'),
     ))
@@ -232,6 +232,7 @@ $banco = $doisTitulos();
 [, $renegociou] = pedirJson('fin', 'receber', 'comando/renegociar', post: array('chaves' => array('41', '42'), 'aba' => '', 'parcelas' => '3', 'vencimento' => '10/01/2027', 'intervalo' => '30', 'portador' => '', 'acrescimo' => '3,00', 'desconto' => ''), envio: true, permissoes: array(35), banco: $banco);
 $passos = implode("\n", $banco->passos);
 exigir(($renegociou['ok'] ?? false) === true, 'renegocia: ' . json_encode($renegociou));
+exigir(str_contains((string) $banco->ultima('T002_Id IN'), 'FOR UPDATE'), 'renegociar trava os titulos');
 exigir(substr_count($passos, 'INSERT INTO T002 (') === 3 && str_contains($passos, "'1200A', '1200', CURDATE(), '2027-01-10', '2027-01-10', '33.33'") && str_contains($passos, "'1200C', '1200', CURDATE(), '2027-03-11', '2027-03-11', '33.34'"), 'tres parcelas com letras e intervalo: ' . $passos);
 exigir(substr_count($passos, "'Acréscimo reparcelamento', '1.00', 'C'") === 3 && !str_contains($passos, 'Desconto reparcelamento'), 'o acrescimo repartido');
 exigir(str_contains($passos, 'INSERT INTO T166') && substr_count($passos, 'INSERT INTO T244') === 5, 'historico e ligacoes');
@@ -244,6 +245,25 @@ $banco = $doisTitulos('9');
 exigir(str_contains((string) ($recusa['geral'] ?? ''), 'mesmo cliente') && end($banco->passos) === 'ROLLBACK', 'clientes diferentes nao');
 [, $recusa] = pedirJson('fin', 'receber', 'comando/renegociar', post: array('chaves' => array('41'), 'aba' => '', 'parcelas' => '0', 'vencimento' => '', 'intervalo' => '0'), envio: true, permissoes: array(35), banco: $doisTitulos());
 exigir(count($recusa['erros'] ?? array()) === 3, 'recusa campo a campo: ' . json_encode($recusa));
+
+// Simular renegociação (o Simular da Cobranças antiga): as mesmas parcelas, sem gravar nada.
+$simular = array('chaves' => array('41', '42'), 'aba' => '', 'parcelas' => '3', 'vencimento' => '10/01/2027', 'intervalo' => '30', 'portador' => '', 'acrescimo' => '3,00', 'desconto' => '');
+$daLista = array_column(pedirJson('fin', 'receber', 'lista/cobranca', 'pagina=1', permissoes: array(35), banco: new BancoFalso())[1]['comandos'] ?? array(), null, 'nome');
+exigir(($daLista['simularRenegociacao']['onde'] ?? '') === 'selecao' && ($daLista['simularRenegociacao']['leitura'] ?? false) === true && !isset($daLista['renegociar']['leitura']) && array_column($daLista['simularRenegociacao']['campos'] ?? array(), 'id') === array_column($daLista['renegociar']['campos'] ?? array(), 'id'), 'o simular pede os campos do renegociar: ' . json_encode($daLista['simularRenegociacao'] ?? null));
+$banco = $doisTitulos();
+[, $simulou] = pedirJson('fin', 'receber', 'comando/simularRenegociacao', post: $simular, envio: true, permissoes: array(35), banco: $banco);
+exigir(($simulou['ok'] ?? false) === true && $banco->passos === array(), 'simula sem escrever: ' . json_encode($simulou) . ' ' . json_encode($banco->passos));
+exigir(($simulou['mensagem'] ?? '') === "Simulação; nada foi gravado. 2 títulos de ACME LTDA, saldo 100,00, em 3 parcelas:\n1/3 · 10/01/2027 · 34,33\n2/3 · 09/02/2027 · 34,33\n3/3 · 11/03/2027 · 34,34\nTotal 103,00", 'as parcelas simuladas: ' . json_encode($simulou['mensagem'] ?? null));
+exigir(!str_contains((string) $banco->ultima('T002_Id IN'), 'FOR UPDATE'), 'simular nao trava os titulos');
+$banco = $doisTitulos('9');
+[, $recusa] = pedirJson('fin', 'receber', 'comando/simularRenegociacao', post: $simular, envio: true, permissoes: array(35), banco: $banco);
+exigir(($recusa['geral'] ?? '') === 'Só se renegociam juntos títulos do mesmo cliente.' && $banco->passos === array(), 'simular recusa como o renegociar: ' . json_encode($recusa));
+$banco = $doisTitulos();
+[, $recusa] = pedirJson('fin', 'receber', 'comando/simularRenegociacao', post: array('chaves' => array('41'), 'parcelas' => '0', 'vencimento' => '', 'intervalo' => '0'), envio: true, permissoes: array(35), banco: $banco);
+exigir(count($recusa['erros'] ?? array()) === 3 && $banco->passos === array(), 'simular recusa campo a campo: ' . json_encode($recusa));
+$banco = $doisTitulos();
+[, $recusa] = pedirJson('fin', 'receber', 'comando/simularRenegociacao', post: $simular, envio: true, permissoes: array(157), banco: $banco);
+exigir(($recusa['geral'] ?? $recusa['erro'] ?? '') !== '' && ($recusa['ok'] ?? null) !== true && $banco->passos === array(), 'sem a 35 nao simula: ' . json_encode($recusa));
 
 // Recebido sem lançamento em banco: não estorna nem cancela pela tela nova.
 [, $janela] = pedirJson('fin', 'receber', 'consulta/titulo', 'id=41', permissoes: array(35), banco: $bancoDaBaixa(array('T002_Valor_Recebido' => '100', 'T002_Data_Recebimento' => '2026-12-10', 'Lancamentos' => '0')));

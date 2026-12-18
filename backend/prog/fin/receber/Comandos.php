@@ -63,6 +63,19 @@ final class Comandos
         );
     }
 
+    public static function simularRenegociacao(Contexto $contexto): array
+    {
+        return array(
+            'nome' => 'simularRenegociacao',
+            'rotulo' => 'Simular renegociação',
+            'onde' => 'selecao',
+            'leitura' => true,
+            'permissao' => self::PERMISSAO,
+            'descricao' => 'Mostra as parcelas que o Renegociar geraria para os títulos marcados, sem gravar nada.',
+            'campos' => Renegociacao::campos($contexto, 'receber'),
+        );
+    }
+
     public static function renegociar(Contexto $contexto): array
     {
         return array(
@@ -145,7 +158,7 @@ final class Comandos
     public static function executar(string $nome, Contexto $contexto, array $dados): ?array
     {
         // O comando da janela não passa pela conferência da lista: a C029 confere aqui.
-        if (in_array($nome, array('baixarMarcados', 'baixarTitulo', 'estornar', 'cancelar', 'incluirTitulo', 'alterarTitulo', 'renegociar', 'gerarBoletos', 'registrarCobranca'), true) && !$contexto->pode(self::PERMISSAO)) {
+        if (in_array($nome, array('baixarMarcados', 'baixarTitulo', 'estornar', 'cancelar', 'incluirTitulo', 'alterarTitulo', 'renegociar', 'simularRenegociacao', 'gerarBoletos', 'registrarCobranca'), true) && !$contexto->pode(self::PERMISSAO)) {
             return array('ok' => false, 'geral' => 'Seu perfil não tem a permissão do Contas a Receber.');
         }
         $texto = static fn (string $chave): string => trim((string) ($dados[$chave] ?? ''));
@@ -196,6 +209,8 @@ final class Comandos
                 return array('ok' => true, 'chave' => $titulos[0], 'mensagem' => ($quantos === 1 ? '1 boleto gerado' : $quantos . ' boletos gerados') . '. Imprima, envie e gere a remessa em Boletos (nova).');
             case 'renegociar':
                 return Renegociacao::renegociar($contexto, 'receber', array_map('strval', (array) ($dados['chaves'] ?? array())), $dados);
+            case 'simularRenegociacao':
+                return Renegociacao::simular($contexto, 'receber', array_map('strval', (array) ($dados['chaves'] ?? array())), $dados);
             case 'incluirTitulo':
                 return Cadastro::incluir($contexto, $dados);
             case 'alterarTitulo':

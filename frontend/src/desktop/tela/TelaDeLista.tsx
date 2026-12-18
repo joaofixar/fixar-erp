@@ -1261,8 +1261,10 @@ function ListaDaAba({ fonte, aba = "", naFaixa = false, faixaDecidida = true, at
             setComandoAberto(null);
           }}
           aoConcluir={() => {
+            const soLeu = comandoAberto?.leitura === true;
             setAbaDoArquivo(null);
             setComandoAberto(null);
+            if (soLeu) return;
             setMarcadas(new Set());
             focoAoChegar.current = "grade";
             // Todas as listas da tela: o que saiu desta aba pode entrar em outra.

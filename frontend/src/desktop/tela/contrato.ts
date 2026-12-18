@@ -174,6 +174,8 @@ export const Comando = z.object({
   arquivo: z.optional(z.boolean()),
   // Sem botão na barra: outra parte da tela o chama (o envio de foto pelo inspetor da ficha).
   escondido: z.optional(z.boolean()),
+  // Só lê (a simulação da renegociação): fechar mantém as linhas marcadas e não recarrega a lista.
+  leitura: z.optional(z.boolean()),
   campos: z.optional(z.array(CampoDoFormulario)),
 });
 export type Comando = z.infer<typeof Comando>;
