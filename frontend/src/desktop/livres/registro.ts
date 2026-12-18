@@ -59,9 +59,8 @@ export const JANELAS_LIVRES: Record<string, CargaDaJanelaLivre> = {
   "/fx/fin/pagar/": () => import("./fin/receber"),
   // A conta do Caixa e Bancos: saldo, resumo do período e o extrato.
   "/fx/fin/caixa/": () => import("./fin/caixa"),
-  // A análise de crédito (fin/analisecredito) também é uma fila de pedidos.
-  "/fx/fin/analisecredito/": () =>
-    import("./ven/crm").then((m) => ({ default: m.JanelaDaAnaliseDePedido })),
+  // A análise de crédito (fin/analisecredito): o pedido da fila, ou o cliente da aba Notas.
+  "/fx/fin/analisecredito/": () => import("./fin/analisecredito"),
   // O limite de crédito do cliente (a aba Clientes da Análise de Crédito do legado).
   "/fx/fin/limites/": () => import("./fin/limites"),
   // O perfil de acesso: clientes que vê, módulos e permissões, gravados por diferença.
