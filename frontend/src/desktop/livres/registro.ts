@@ -63,6 +63,8 @@ export const JANELAS_LIVRES: Record<string, CargaDaJanelaLivre> = {
   "/fx/fin/analisecredito/": () => import("./fin/analisecredito"),
   // O limite de crédito do cliente (a aba Clientes da Análise de Crédito do legado).
   "/fx/fin/limites/": () => import("./fin/limites"),
+  // Créditos Troca (fin/creditostroca): o saldo e os lançamentos do cliente.
+  "/fx/fin/creditostroca/": () => import("./fin/creditostroca"),
   // O perfil de acesso: clientes que vê, módulos e permissões, gravados por diferença.
   "/fx/cad/perfis/": () => import("./cad/perfil"),
   // A equipe de vendas: responsáveis e vendedores numa grade.
