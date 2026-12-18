@@ -394,12 +394,13 @@ exigir(str_contains($sql, "D085_T002_Id = '41'") && str_contains($sql, 'ORDER BY
 [, $janela] = pedirJson('fin', 'receber', 'consulta/titulo', 'id=41', permissoes: array(35), banco: $banco);
 exigir(($janela['cobranca'] ?? null) === array(array('17/12/2026 09:10', 'ANA', '20/12/2026 14:30', 'Prometeu pagar sexta')), 'a agenda na janela: ' . json_encode($janela['cobranca'] ?? null));
 
-// Receber, Pagar e Caixa antigos saíram do menu; os códigos deles abrem as telas novas.
+// Receber, Pagar, Caixa e Cobranças antigos saíram do menu; os códigos deles abrem as telas novas.
 $fonte = require dirname(__DIR__) . '/menu/entradas.php';
 foreach ($fonte as $entrada) {
-    exigir(!preg_match("/menuId\\('fin00[123]'\\)/", (string) ($entrada['legado'] ?? '')), 'o Hardness do financeiro saiu do menu: ' . ($entrada['nome'] ?? ''));
+    exigir(!preg_match("/menuId\\('fin00[123]_?'\\)/", (string) ($entrada['legado'] ?? '')), 'o Hardness do financeiro saiu do menu: ' . ($entrada['nome'] ?? ''));
+    exigir(($entrada['codigo'] ?? '') !== 'COB', 'a Cobrancas saiu do menu');
 }
-foreach (array('RCL' => 'fin/receber', 'FIN001' => 'fin/receber', 'PGL' => 'fin/pagar', 'FIN002' => 'fin/pagar', 'CXL' => 'fin/caixa', 'FIN003' => 'fin/caixa') as $codigo => $tela) {
+foreach (array('RCL' => 'fin/receber', 'FIN001' => 'fin/receber', 'COB' => 'fin/receber', 'FIN001_' => 'fin/receber', 'PGL' => 'fin/pagar', 'FIN002' => 'fin/pagar', 'CXL' => 'fin/caixa', 'FIN003' => 'fin/caixa') as $codigo => $tela) {
     $foi = \Fx\Framework\Rota\Ir::resolver($fonte, $codigo, static fn (): ?string => null);
     exigir(($foi['dados']['tela'] ?? '') === $tela, "o Ir para $codigo abre $tela: " . json_encode($foi['dados'] ?? null));
 }
