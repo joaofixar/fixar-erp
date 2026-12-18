@@ -55,7 +55,7 @@ return array(
     array('grupo' => 'Financeiro', 'nome' => 'Caixa e Bancos (nova)', 'codigo' => 'CXA', 'sinonimos' => array('FIN003', 'CXL'), 'c029' => 37, 'tela' => 'fin/caixa', 'cheia' => true),
     array('grupo' => 'Financeiro', 'nome' => 'Análise de Crédito', 'codigo' => 'ACR', 'sinonimos' => array('FIN007'), 'codigosDasAbas' => array('ACN' => 'notas', 'FIN007NOTA' => 'notas'), 'c029' => 39, 'tela' => 'fin/analisecredito'),
     array('grupo' => 'Financeiro', 'nome' => 'Limite de Crédito (nova)', 'codigo' => 'LIM', 'c029' => 39, 'tela' => 'fin/limites', 'cheia' => true),
-    array('grupo' => 'Financeiro', 'nome' => 'Projeção Orçamentária', 'codigo' => 'PRJ', 'c029' => 150, 'legado' => 'abrirJanela(event, \'fin009\', \'\', menuId(\'fin009\'), \'Projeção Orçamentária\', \'.:Projeção Orçamentária:.\', \'/fin/fin009/content/fin009content01ProjecaoOrcamentaria/\', \'\', \'full\', false, \'topleft\', false);'),
+    array('grupo' => 'Financeiro', 'nome' => 'Projeção Orçamentária', 'codigo' => 'PRJ', 'sinonimos' => array('FIN009'), 'c029' => 150, 'tela' => 'fin/projecao', 'cheia' => true),
     array('grupo' => 'Financeiro', 'nome' => 'Créditos Troca', 'codigo' => 'CTR', 'sinonimos' => array('FIN001CREDITOTROCA'), 'c029' => 35, 'tela' => 'fin/creditostroca', 'cheia' => true),
     array('grupo' => 'Financeiro', 'nome' => 'Serasa - Relato', 'codigo' => 'SER', 'c029' => 178, 'legado' => 'abrirJanela(event, \'fin001Serasa\', \'\', menuId(\'fin001Serasa\'), \'Serasa - Relato\', \'.: Serasa - Relato :.\', \'/fin/fin001/content/fin001ContentSerasaRelato/\', \'\', [500, 200], false, false, \'center\');'),
     array('grupo' => 'Fiscal', 'nome' => 'CFOP', 'codigo' => 'CFO', 'c029' => 41, 'tela' => 'fis/cfop'),

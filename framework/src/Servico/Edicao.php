@@ -10,7 +10,6 @@ use Fx\Framework\Formulario\Tabelas;
 use Fx\Framework\Formulario\Validacao;
 use Fx\Framework\Grade\Celula;
 use Fx\Framework\Json\Desenho;
-use Fx\Framework\Literal;
 use Fx\Framework\Pedido;
 use Fx\Framework\Pilha;
 use Fx\Framework\Tela as Motor;
@@ -69,9 +68,8 @@ final class Edicao
         if (!$resultado->gravou) {
             return array('status' => 200, 'dados' => array('ok' => false, 'erro' => self::mensagem($resultado->erros)));
         }
-        $linhas = $contexto->banco?->consultar(
-            'SELECT ' . $campo . ' FROM ' . $formulario->tabela . ' WHERE ' . $formulario->chave . ' = ' . Literal::texto($resultado->id) . ' LIMIT 1'
-        );
+        // Pelas ligadas também: o campo da conta (D014) numa lista da projeção (T018).
+        $linhas = $contexto->banco?->consultar(Tabelas::leitura($formulario, array($campo), $resultado->id, $contexto->empresa));
         $linha = is_array($linhas) && is_array($linhas[0] ?? null) ? $linhas[0] : array();
         return array('status' => 200, 'dados' => array('ok' => true, 'chave' => $resultado->id, 'celula' => Celula::texto($coluna, $linha)));
     }

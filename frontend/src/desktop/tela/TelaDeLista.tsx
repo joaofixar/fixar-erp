@@ -1256,6 +1256,8 @@ function ListaDaAba({ fonte, aba = "", naFaixa = false, faixaDecidida = true, at
           aba={aba}
           abaDoArquivo={abaDoArquivo}
           comando={comandoAberto}
+          // O comando que leva a outra tela (o Abrir conta da projeção): a ficha abre na bancada.
+          aoAbrir={(destino) => hospede?.abrirFicha(destino.chave, destino.titulo, destino.rota)}
           aoFechar={() => {
             setAbaDoArquivo(null);
             setComandoAberto(null);

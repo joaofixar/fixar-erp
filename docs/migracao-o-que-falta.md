@@ -1,6 +1,6 @@
 # O que falta para sair do Hardness
 
-Levantado em 17/12/2026, na branch `feat/srm`, depois de trazer a `master` (`ce8490c0`). A conta é o menu vivo, `backend/menu/entradas.php`: 100 entradas, 49 no framework novo, 51 ainda abrem o Hardness (em 18/12 as quatro exportações de XML passaram, e Receber, Pagar, Caixa e Cobranças antigos saíram do menu; COB abre o Contas a Receber novo, que tem a agenda de cobrança e a simulação de renegociação; ACN abre a Análise de Crédito na aba Notas; CTR abre Créditos Troca nova).
+Levantado em 17/12/2026, na branch `feat/srm`, depois de trazer a `master` (`ce8490c0`). A conta é o menu vivo, `backend/menu/entradas.php`: 100 entradas, 50 no framework novo, 50 ainda abrem o Hardness (em 18/12 as quatro exportações de XML passaram, e Receber, Pagar, Caixa e Cobranças antigos saíram do menu; COB abre o Contas a Receber novo, que tem a agenda de cobrança e a simulação de renegociação; ACN abre a Análise de Crédito na aba Notas; CTR abre Créditos Troca nova; PRJ abre a Projeção Orçamentária nova).
 
 O mapa `docs/mapa-telas-front.md` é de 09/12/2026 e está atrás deste arquivo. Os tickets em `.scratch/` ficam fora do git: este relatório é o que viaja para outra máquina.
 
@@ -17,29 +17,29 @@ No merge, o menu de Estoque ficou o desta branch (Estoque, Expedição, Notas Re
 
 ## Para a substituição acabar
 
-Duas coisas ainda prendem o Hardness, além das 51 entradas:
+Duas coisas ainda prendem o Hardness, além das 50 entradas:
 
 1. A página logada ainda é a dele. `frontend/src/shell/legado.ts` é a ponte: empresa, usuário e cada tela antiga abrem por ali. O arquivo sai quando a última tela migrar (ADR 0034).
 2. O acesso próprio já existe, mas login, menu e permissão continuam lendo o legado até `acessos.php virar` (ADR 0061).
 
 Dentro de telas que já migraram, dois buracos combinados: o RMA não grava a nota fiscal de devolução (o botão antigo abre a janela da nota de venda, que segue no Hardness), e a Conferência Cega não abre o faturamento do pedido.
 
-## Menu que já é framework (49)
+## Menu que já é framework (50)
 
 - **Cadastros:** Clientes, Fornecedores, Transportadoras, Representantes, Agenda, Produtos, Bancos/Caixas, Centro de Custos, Funcionários, Plano de Contas, Grupos, Certificados.
 - **Vendas:** Orçamentos, Pedidos, Análise de Orçamento, Análise de Pedido.
 - **Estoque:** S.R.M., Estoque, Expedição (nova), Notas Fiscais Recebidas, Conhecimentos, RMA, Análise de Ordem de compra, Conferência Cega.
-- **Financeiro:** Contas a Receber (nova), Contas a Pagar (nova), Boletos (nova), Caixa e Bancos (nova), Análise de Crédito, Limite de Crédito (nova), Créditos Troca.
+- **Financeiro:** Contas a Receber (nova), Contas a Pagar (nova), Boletos (nova), Caixa e Bancos (nova), Análise de Crédito, Limite de Crédito (nova), Créditos Troca, Projeção Orçamentária.
 - **Fiscal:** CFOP, ICMS, NCM por Grupo, Simples Nacional, Simulador fiscal, Países, Outros, as quatro exportações de XML (XNF, XNE, XCR, XCE).
 - **Outros:** Auditoria.
 - **Configuração:** Usuários/Perfis, Produtos, Condições de pagamento, Financeiro, Nota Fiscal, Periféricos.
 
-## Menu que ainda é Hardness (51)
+## Menu que ainda é Hardness (50)
 
 Operação, sem tela nova no menu:
 
 - **Vendas:** C.R.M. antigo (CRM), Emails (EML), Notas Fiscais (NFS), Emitir Notas Fiscais da Loja (NFL), Nota de Devolução (DEV), PDV.
-- **Financeiro:** Projeção Orçamentária (PRJ), Serasa (SER).
+- **Financeiro:** Serasa (SER).
 - **Fiscal:** NCM, Cidades, SPED Contribuições, SPED Fiscal, Exportação EBS.
 - **Comex:** Importação (IMP), Análise PO (APO).
 - **Gerencial:** Relatórios, BI Dashboards, API, BI Hardness, BI Link.
