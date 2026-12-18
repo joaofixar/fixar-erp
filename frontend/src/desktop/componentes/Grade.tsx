@@ -46,6 +46,9 @@ export type AcoesDaColuna = {
   aoCongelar: () => void;
   aoDescongelar: () => void;
   aoRestaurar: () => void;
+  // As linhas em grupos pelo valor desta coluna. Sem isto, a coluna não agrupa e diz o motivo.
+  aoAgrupar?: () => void;
+  agrupada?: boolean;
   // Pixels, ou null para devolver o tamanho da tela. Quem grava é a lista.
   aoAjustarLargura: (pixels: number | null) => void;
 };
@@ -272,6 +275,9 @@ type Props = {
   focada?: string;
   // A linha de filtro embaixo dos títulos (ADR 0059): cada coluna desenha a caixa dela.
   linhaDeFiltro?: boolean;
+  // O id da coluna que agrupa. As linhas chegam ordenadas por ela: um grupo é cada sequência
+  // de valor igual, com uma linha de título que conta as linhas e soma as colunas de total.
+  agrupar?: string;
 };
 
 const ALINHAR: Record<Alinhamento, string> = {
@@ -366,6 +372,7 @@ function quedaNoPonto(
 const MOTIVO_ESQUERDA = "Esta é a primeira coluna.";
 const MOTIVO_DIREITA = "Esta é a última coluna.";
 const MOTIVO_CONGELADA = "A coluna congelada está à esquerda.";
+const MOTIVO_AGRUPAR = "Agrupa só a coluna que ordena.";
 
 function estiloDaLargura(
   px: number | undefined,
@@ -727,6 +734,14 @@ function TituloDaColuna({
           aoAtivar: () => {},
         },
   );
+  // Abre o terceiro grupo (índice 6), junto de Colunas e Restaurar: muda a grade toda.
+  itens.push(
+    acoes.agrupada
+      ? { rotulo: "Desagrupar", aoAtivar: () => acoes.aoAgrupar?.() }
+      : acoes.aoAgrupar
+        ? { rotulo: "Agrupar", aoAtivar: acoes.aoAgrupar }
+        : { rotulo: "Agrupar", motivo: MOTIVO_AGRUPAR, aoAtivar: () => {} },
+  );
   itens.push({
     rotulo: "Colunas",
     fecha: false,
@@ -932,6 +947,7 @@ export function Grade({
   aoFocarLinha,
   focada,
   linhaDeFiltro = false,
+  agrupar,
 }: Props) {
   const prefixo = React.useId();
   const rolagem = React.useRef<HTMLDivElement>(null);
@@ -1006,6 +1022,7 @@ export function Grade({
     ? linhas.filter((linha) => marcadas?.has(linha.chave)).length
     : 0;
   const todas = linhas.length > 0 && quantas === linhas.length;
+  const grupos = React.useMemo(() => gruposDasLinhas(linhas, colunas, agrupar), [linhas, colunas, agrupar]);
   // A chave repetida (um JOIN que duplica a linha no servidor) deixava no DOM uma linha órfã,
   // que o React não removia e que não abria. A repetida ganha um sufixo.
   const chaves = React.useMemo(() => {
@@ -1203,138 +1220,142 @@ export function Grade({
           }
         >
           {linhas.map((linha, indice) => (
-            <Linha
-              key={chaves[indice]}
-              id={prefixo + "l:" + chaves[indice]}
-              aria-rowindex={primeira + indice + 2}
-              aria-selected={
-                marca ? marcadas?.has(linha.chave) === true : undefined
-              }
-              data-fx-destaque={destacadas?.has(linha.chave) ? "" : undefined}
-              data-fx-apagada={linha.apagada ? "" : undefined}
-              data-fx-linha={indice}
-              data-fx-focada={focada !== undefined && focada === linha.chave ? "" : undefined}
-              className={cx(
-                "tw:group tw:aria-selected:bg-accent-soft",
-                focada !== undefined && focada === linha.chave && "tw:bg-selecao",
-                destacadas?.has(linha.chave) && "tw:bg-success/15",
-                linha.apagada && "tw:text-muted",
-                // A linha que abre ao clicar mostra a mão, inclusive sobre o texto.
-                aoAbrir && "tw:cursor-pointer",
+            <React.Fragment key={chaves[indice]}>
+              {grupos.get(indice) && (
+                <LinhaDoGrupo grupo={grupos.get(indice)!} colunas={colunas} marca={marca} />
               )}
-            >
-              {marca && (
-                <td
-                  className={cx(
-                    "tw:w-px tw:border-b tw:border-r tw:border-grid-line tw:p-(--fx-celula) tw:group-hover:bg-hover",
-                    temCongelada &&
-                      "tw:sticky tw:left-0 tw:z-1 tw:bg-paper tw:group-aria-selected:bg-accent-soft",
-                  )}
-                >
-                  <Caixa
-                    marcada={marcadas?.has(linha.chave) === true}
-                    rotulo={
-                      "Marcar a linha " + (linha.celulas[0] ?? linha.chave)
-                    }
-                    aoMudar={() =>
-                      aoMarcar([linha.chave], !marcadas?.has(linha.chave))
-                    }
-                  />
-                </td>
-              )}
-              {colunas.map((coluna, posicao) => {
-                const px = larguraDe(coluna);
-                const id = prefixo + "c:" + linha.chave + ":" + posicao;
-                const emEdicao =
-                  coluna.editor &&
-                  editando?.chave === linha.chave &&
-                  editando.coluna === coluna.id;
-                return (
-                  <Celula
-                    key={coluna.id}
-                    id={id}
-                    row={indice}
-                    col={posicao}
-                    title={emEdicao || coluna.marcacao ? undefined : linha.celulas[posicao] || undefined}
-                    style={estiloDaColuna(
-                      px,
-                      coluna.congelada ? marcaPx : undefined,
-                    )}
+              <Linha
+                id={prefixo + "l:" + chaves[indice]}
+                aria-rowindex={primeira + indice + 2}
+                aria-selected={
+                  marca ? marcadas?.has(linha.chave) === true : undefined
+                }
+                data-fx-destaque={destacadas?.has(linha.chave) ? "" : undefined}
+                data-fx-apagada={linha.apagada ? "" : undefined}
+                data-fx-linha={indice}
+                data-fx-focada={focada !== undefined && focada === linha.chave ? "" : undefined}
+                className={cx(
+                  "tw:group tw:aria-selected:bg-accent-soft",
+                  focada !== undefined && focada === linha.chave && "tw:bg-selecao",
+                  destacadas?.has(linha.chave) && "tw:bg-success/15",
+                  linha.apagada && "tw:text-muted",
+                  // A linha que abre ao clicar mostra a mão, inclusive sobre o texto.
+                  aoAbrir && "tw:cursor-pointer",
+                )}
+              >
+                {marca && (
+                  <td
                     className={cx(
-                      "tw:border-b tw:border-r tw:border-grid-line tw:last:border-r-0 tw:p-(--fx-celula) tw:outline-none tw:group-hover:bg-hover",
-                      "tw:focus-visible:bg-selected-cell tw:focus-visible:shadow-celula",
-                      ALINHAR[coluna.alinhar ?? "esquerda"],
-                      coluna.apagarZero &&
-                        (numeroDaCelula(linha.celulas[posicao] ?? "") ?? 1) <=
-                          0 &&
-                        "tw:text-muted",
-                      coluna.vence &&
-                        dataVencida(linha.celulas[posicao] ?? "") &&
-                        "tw:font-medium tw:text-danger",
-                      // Uma linha só por registro (altura fixa): a página que cabe na tela é
-                      // exata e não oscila. O texto longo corta com reticências e aparece
-                      // inteiro na dica e no inspetor.
-                      "tw:max-w-96 tw:overflow-hidden tw:text-ellipsis tw:whitespace-nowrap",
-                      temLargura &&
-                        px === undefined &&
-                        !coluna.estreita &&
-                        "tw:w-full",
-                      px !== undefined && "tw:overflow-hidden",
-                      coluna.congelada &&
-                        "tw:sticky tw:z-1 tw:border-r tw:border-line tw:bg-paper tw:group-aria-selected:bg-accent-soft",
+                      "tw:w-px tw:border-b tw:border-r tw:border-grid-line tw:p-(--fx-celula) tw:group-hover:bg-hover",
+                      temCongelada &&
+                        "tw:sticky tw:left-0 tw:z-1 tw:bg-paper tw:group-aria-selected:bg-accent-soft",
                     )}
                   >
-                    {emEdicao ? (
-                      <EditorDaCelula
-                        sair={() => {
-                          setEditando(null);
-                          document.getElementById(id)?.focus();
-                        }}
-                      >
-                        {(sair) => coluna.editor?.(linha, sair)}
-                      </EditorDaCelula>
-                    ) : coluna.marcacao ? (
-                      // Quem marca é a célula (clique ou Espaço, no grade-primitivo): a caixa só mostra.
-                      <span className="tw:pointer-events-none tw:inline-block tw:align-middle">
-                        <Caixa
-                          marcada={
-                            coluna.marcacao.pendentes.get(linha.chave) ??
-                            linha.celulas[posicao] === "S"
+                    <Caixa
+                      marcada={marcadas?.has(linha.chave) === true}
+                      rotulo={
+                        "Marcar a linha " + (linha.celulas[0] ?? linha.chave)
+                      }
+                      aoMudar={() =>
+                        aoMarcar([linha.chave], !marcadas?.has(linha.chave))
+                      }
+                    />
+                  </td>
+                )}
+                {colunas.map((coluna, posicao) => {
+                  const px = larguraDe(coluna);
+                  const id = prefixo + "c:" + linha.chave + ":" + posicao;
+                  const emEdicao =
+                    coluna.editor &&
+                    editando?.chave === linha.chave &&
+                    editando.coluna === coluna.id;
+                  return (
+                    <Celula
+                      key={coluna.id}
+                      id={id}
+                      row={indice}
+                      col={posicao}
+                      title={emEdicao || coluna.marcacao ? undefined : linha.celulas[posicao] || undefined}
+                      style={estiloDaColuna(
+                        px,
+                        coluna.congelada ? marcaPx : undefined,
+                      )}
+                      className={cx(
+                        "tw:border-b tw:border-r tw:border-grid-line tw:last:border-r-0 tw:p-(--fx-celula) tw:outline-none tw:group-hover:bg-hover",
+                        "tw:focus-visible:bg-selected-cell tw:focus-visible:shadow-celula",
+                        ALINHAR[coluna.alinhar ?? "esquerda"],
+                        coluna.apagarZero &&
+                          (numeroDaCelula(linha.celulas[posicao] ?? "") ?? 1) <=
+                            0 &&
+                          "tw:text-muted",
+                        coluna.vence &&
+                          dataVencida(linha.celulas[posicao] ?? "") &&
+                          "tw:font-medium tw:text-danger",
+                        // Uma linha só por registro (altura fixa): a página que cabe na tela é
+                        // exata e não oscila. O texto longo corta com reticências e aparece
+                        // inteiro na dica e no inspetor.
+                        "tw:max-w-96 tw:overflow-hidden tw:text-ellipsis tw:whitespace-nowrap",
+                        temLargura &&
+                          px === undefined &&
+                          !coluna.estreita &&
+                          "tw:w-full",
+                        px !== undefined && "tw:overflow-hidden",
+                        coluna.congelada &&
+                          "tw:sticky tw:z-1 tw:border-r tw:border-line tw:bg-paper tw:group-aria-selected:bg-accent-soft",
+                      )}
+                    >
+                      {emEdicao ? (
+                        <EditorDaCelula
+                          sair={() => {
+                            setEditando(null);
+                            document.getElementById(id)?.focus();
+                          }}
+                        >
+                          {(sair) => coluna.editor?.(linha, sair)}
+                        </EditorDaCelula>
+                      ) : coluna.marcacao ? (
+                        // Quem marca é a célula (clique ou Espaço, no grade-primitivo): a caixa só mostra.
+                        <span className="tw:pointer-events-none tw:inline-block tw:align-middle">
+                          <Caixa
+                            marcada={
+                              coluna.marcacao.pendentes.get(linha.chave) ??
+                              linha.celulas[posicao] === "S"
+                            }
+                            ocupada={coluna.marcacao.pendentes.has(linha.chave)}
+                            rotulo={
+                              coluna.rotulo +
+                              ": " +
+                              (linha.celulas[0] ?? linha.chave)
+                            }
+                            aoMudar={() => undefined}
+                          />
+                        </span>
+                      ) : coluna.tons &&
+                        tomDoTexto(coluna.tons, linha.celulas[posicao] ?? "") ? (
+                        <EtiquetaDeStatus
+                          tom={
+                            tomDoTexto(
+                              coluna.tons,
+                              linha.celulas[posicao] ?? "",
+                            ) ?? "neutro"
                           }
-                          ocupada={coluna.marcacao.pendentes.has(linha.chave)}
-                          rotulo={
-                            coluna.rotulo +
-                            ": " +
-                            (linha.celulas[0] ?? linha.chave)
-                          }
-                          aoMudar={() => undefined}
+                        >
+                          {linha.celulas[posicao]}
+                        </EtiquetaDeStatus>
+                      ) : coluna.aoAbrirNumero &&
+                        (linha.celulas[posicao] ?? "") !== "" ? (
+                        <ComNumerosEmLink
+                          texto={linha.celulas[posicao] ?? ""}
+                          aoAbrir={coluna.aoAbrirNumero}
                         />
-                      </span>
-                    ) : coluna.tons &&
-                      tomDoTexto(coluna.tons, linha.celulas[posicao] ?? "") ? (
-                      <EtiquetaDeStatus
-                        tom={
-                          tomDoTexto(
-                            coluna.tons,
-                            linha.celulas[posicao] ?? "",
-                          ) ?? "neutro"
-                        }
-                      >
-                        {linha.celulas[posicao]}
-                      </EtiquetaDeStatus>
-                    ) : coluna.aoAbrirNumero &&
-                      (linha.celulas[posicao] ?? "") !== "" ? (
-                      <ComNumerosEmLink
-                        texto={linha.celulas[posicao] ?? ""}
-                        aoAbrir={coluna.aoAbrirNumero}
-                      />
-                    ) : (
-                      (linha.celulas[posicao] ?? "")
-                    )}
-                  </Celula>
-                );
-              })}
-            </Linha>
+                      ) : (
+                        (linha.celulas[posicao] ?? "")
+                      )}
+                    </Celula>
+                  );
+                })}
+              </Linha>
+            </React.Fragment>
           ))}
         </tbody>
         {temTotal && (
@@ -1384,5 +1405,57 @@ export function Grade({
         )}
       {linhas.length === 0 && !ocupada && vazio}
     </div>
+  );
+}
+
+type Grupo = { valor: string; linhas: number; somas: (string | undefined)[] };
+
+// O número da célula no formato da tela, com as casas que a coluna usa.
+function somar(textos: string[]): string {
+  const casas = Math.max(0, ...textos.map((texto) => texto.trim().split(",")[1]?.length ?? 0));
+  const soma = textos.reduce((total, texto) => total + (numeroDaCelula(texto) ?? 0), 0);
+  return soma.toLocaleString("pt-BR", { minimumFractionDigits: casas, maximumFractionDigits: casas });
+}
+
+// O índice da primeira linha de cada grupo → o grupo. Vazio sem coluna que agrupa.
+// shortcut: soma e conta só a página à vista; o grupo que segue na outra página recomeça lá. Pedir
+// os totais do grupo ao servidor se a cobrança precisar do total do cliente inteiro.
+export function gruposDasLinhas(linhas: LinhaDaGrade[], colunas: ColunaDaGrade[], agrupar?: string): Map<number, Grupo> {
+  const grupos = new Map<number, Grupo>();
+  const posicao = agrupar === undefined ? -1 : colunas.findIndex((coluna) => coluna.id === agrupar);
+  if (posicao < 0) return grupos;
+  let inicio = 0;
+  linhas.forEach((linha, indice) => {
+    const valor = linha.celulas[posicao] ?? "";
+    const proxima = linhas[indice + 1];
+    if (proxima && (proxima.celulas[posicao] ?? "") === valor) return;
+    const doGrupo = linhas.slice(inicio, indice + 1);
+    grupos.set(inicio, {
+      valor,
+      linhas: doGrupo.length,
+      somas: colunas.map((coluna, c) => (coluna.total === undefined ? undefined : somar(doGrupo.map((l) => l.celulas[c] ?? "")))),
+    });
+    inicio = indice + 1;
+  });
+  return grupos;
+}
+
+// O título do grupo: o valor e quantas linhas até a primeira coluna de total, e a soma de cada uma.
+function LinhaDoGrupo({ grupo, colunas, marca }: { grupo: Grupo; colunas: ColunaDaGrade[]; marca: boolean }) {
+  const primeiraSoma = grupo.somas.findIndex((soma) => soma !== undefined);
+  const vao = primeiraSoma < 0 ? colunas.length : Math.max(1, primeiraSoma);
+  const celula = "tw:border-b tw:border-r tw:border-grid-line tw:last:border-r-0 tw:bg-header tw:p-(--fx-celula) tw:font-semibold tw:whitespace-nowrap";
+  return (
+    <tr data-fx-grupo="">
+      {marca && <td className={celula} />}
+      <th scope="rowgroup" colSpan={vao} className={cx(celula, "tw:text-left")}>
+        {(grupo.valor || "(vazio)") + " · " + grupo.linhas + (grupo.linhas === 1 ? " linha" : " linhas")}
+      </th>
+      {colunas.slice(vao).map((coluna, i) => (
+        <td key={coluna.id} className={cx(celula, ALINHAR[coluna.alinhar ?? "esquerda"])}>
+          {grupo.somas[vao + i] ?? ""}
+        </td>
+      ))}
+    </tr>
   );
 }

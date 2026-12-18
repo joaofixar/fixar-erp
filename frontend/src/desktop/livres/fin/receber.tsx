@@ -96,6 +96,8 @@ const Titulo = z.object({
     }),
   ),
   comandos: z.array(Comando),
+  // Só o receber: a agenda de cobrança (D085), do mais novo. Data, usuário, retornar e mensagem.
+  cobranca: z.optional(z.array(z.array(z.string()))),
 });
 type Titulo = z.infer<typeof Titulo>;
 
@@ -137,6 +139,13 @@ const ROTULOS = {
     resumo: "Este fornecedor no financeiro",
   },
 } as const;
+
+const COLUNAS_DA_COBRANCA: ColunaDaGrade[] = [
+  { id: "data", rotulo: "Data", estreita: true },
+  { id: "usuario", rotulo: "Usuário", estreita: true },
+  { id: "retornar", rotulo: "Retornar", estreita: true },
+  { id: "mensagem", rotulo: "Mensagem" },
+];
 
 const COLUNAS_DOS_ACRESCIMOS: ColunaDaGrade[] = [
   { id: "data", rotulo: "Data", estreita: true },
@@ -529,6 +538,25 @@ function Corpo({
         { id: "resumo", rotulo: "Resumo", conteudo: resumo },
         { id: "pessoa", rotulo: r.pessoa, conteudo: pessoa },
         { id: "detalhes", rotulo: "Detalhes", conteudo: detalhes },
+        ...(titulo.cobranca
+          ? [
+              {
+                id: "cobranca",
+                rotulo: "Cobrança (" + titulo.cobranca.length + ")",
+                conteudo: (
+                  <div className="tw:flex tw:max-h-96 tw:flex-col">
+                    <Grade
+                      rotulo="Agenda de cobrança"
+                      colunas={COLUNAS_DA_COBRANCA}
+                      linhas={titulo.cobranca.map((celulas, indice) => ({ chave: String(indice), celulas }))}
+                      total={titulo.cobranca.length}
+                      vazio={<Vazio titulo="Nenhuma cobrança registrada." />}
+                    />
+                  </div>
+                ),
+              },
+            ]
+          : []),
       ]}
     />
   );

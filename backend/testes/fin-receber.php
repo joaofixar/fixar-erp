@@ -370,6 +370,9 @@ exigir(array_column($cobranca['colunas'] ?? array(), 'rotulo') === array('Data',
 exigir(($cobranca['linhas'][0] ?? null) === array('17/12/2026 09:10', 'ANA', '20/12/2026 14:30', 'Prometeu pagar sexta'), 'a linha da agenda: ' . json_encode($cobranca['linhas'] ?? null));
 $sql = $banco->ultima('FROM D085 LEFT JOIN C007');
 exigir(str_contains($sql, "D085_T002_Id = '41'") && str_contains($sql, 'ORDER BY D085_Data DESC, D085_Id DESC'), 'so a agenda do titulo, do mais novo: ' . $sql);
+// A mesma agenda vai para a aba Cobrança da janela do título.
+[, $janela] = pedirJson('fin', 'receber', 'consulta/titulo', 'id=41', permissoes: array(35), banco: $banco);
+exigir(($janela['cobranca'] ?? null) === array(array('17/12/2026 09:10', 'ANA', '20/12/2026 14:30', 'Prometeu pagar sexta')), 'a agenda na janela: ' . json_encode($janela['cobranca'] ?? null));
 
 // Receber, Pagar e Caixa antigos saíram do menu; os códigos deles abrem as telas novas.
 $fonte = require dirname(__DIR__) . '/menu/entradas.php';

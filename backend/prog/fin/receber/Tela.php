@@ -136,6 +136,8 @@ final class Tela extends Base
             return array('erro' => 'Título não encontrado nesta empresa.');
         }
         $janela['comandos'] = Desenho::comandos($this->comandos($contexto, $id), $contexto);
+        // A agenda do título, a aba Cobrança da janela: as mesmas linhas da tabela do inspetor.
+        $janela['cobranca'] = Agenda::historico($contexto, $id)['linhas'];
         return $janela;
     }
 
