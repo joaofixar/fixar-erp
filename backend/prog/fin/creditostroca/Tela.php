@@ -9,7 +9,7 @@ use Fx\Framework\Tela\Base;
 /**
  * Créditos Troca no desktop novo (fin001ContentCreditoTrocaCentral, C029 35). O clique abre a
  * janela livre do cliente (frontend/src/desktop/livres/fin/creditostroca.tsx) com o saldo e os
- * lançamentos que o formam.
+ * lançamentos que o formam, e o Abater saldo num título a receber em aberto (Abatimento).
  */
 final class Tela extends Base
 {
@@ -53,17 +53,17 @@ final class Tela extends Base
         if ($janela === null) {
             return array('erro' => 'Cliente não encontrado.');
         }
-        $janela['comandos'] = Desenho::comandos($this->comandos($contexto, $id), $contexto);
+        $janela['titulos'] = Abatimento::titulos($contexto, $id);
+        $janela['comandos'] = Desenho::comandos(array(Creditos::comando(), Abatimento::comando($janela['titulos'])), $contexto);
         return $janela;
-    }
-
-    public function comandos(Contexto $contexto, ?string $acaoId): array
-    {
-        return $acaoId === null ? array() : array(Creditos::comando());
     }
 
     public function comando(string $nome, Contexto $contexto, array $dados): ?array
     {
-        return $nome === Creditos::RECALCULAR ? Creditos::recalcular($contexto, $dados) : null;
+        return match ($nome) {
+            Creditos::RECALCULAR => Creditos::recalcular($contexto, $dados),
+            Abatimento::COMANDO => Abatimento::abater($contexto, $dados),
+            default => null,
+        };
     }
 }

@@ -119,11 +119,31 @@ final class Baixa
         if ($db === null || $itens === array() || !$db->iniciar()) {
             return array('ok' => false, 'geral' => self::FALHA);
         }
+        $falha = self::lancar($contexto, $db, $itens, $banco, $dataRecebimento, $dataBaixa, $contexto->configuracao('atualizaPortadorPagamentoTitulo') === 'S');
+        if ($falha !== null) {
+            return $falha;
+        }
+        if (!$db->confirmar()) {
+            return self::desfazer($db, self::FALHA);
+        }
+        $quantos = count($itens);
+        return array('ok' => true, 'chave' => (string) array_key_first($itens), 'mensagem' => $quantos === 1 ? 'Título baixado.' : $quantos . ' títulos baixados.');
+    }
+
+    /**
+     * O miolo da baixa, dentro da transação que o chamador abriu: o lote, e por título o T020, o
+     * T019 e as rotinas da base. Não confirma: o abatimento de crédito troca baixa junto o título
+     * auxiliar que ele mesmo insere. Devolve null, ou a resposta de falha já com a transação desfeita.
+     * $banco e as datas chegam conferidos. $atualizaPortador: a C031 atualizaPortadorPagamentoTitulo.
+     *
+     * @param array<string, array{valor: float, juros?: float, desconto?: float, portador?: string}> $itens
+     */
+    public static function lancar(Contexto $contexto, Conexao $db, array $itens, string $banco, string $dataRecebimento, string $dataBaixa, bool $atualizaPortador): ?array
+    {
         $lote = $db->executar('INSERT INTO T045 (T045_C004_Id, T045_C007_Id, T045_Data) VALUES (?, ?, NOW())', array($contexto->empresa, $contexto->usuario));
         if ($lote === false) {
             return self::desfazer($db, self::FALHA);
         }
-        $atualizaPortador = $contexto->configuracao('atualizaPortadorPagamentoTitulo') === 'S';
         foreach ($itens as $id => $item) {
             $id = (string) $id;
             $titulo = self::tituloAberto($contexto, $db, $id);
@@ -190,11 +210,7 @@ final class Baixa
                 }
             }
         }
-        if (!$db->confirmar()) {
-            return self::desfazer($db, self::FALHA);
-        }
-        $quantos = count($itens);
-        return array('ok' => true, 'chave' => (string) array_key_first($itens), 'mensagem' => $quantos === 1 ? 'Título baixado.' : $quantos . ' títulos baixados.');
+        return null;
     }
 
     /** Estorna o recebido do título (FIN001::estornar). $data em Y-m-d. */

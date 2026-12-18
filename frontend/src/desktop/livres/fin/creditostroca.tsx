@@ -1,10 +1,12 @@
 // O crédito troca do cliente na janela livre (docs/adr/0019): no legado, a janela do fin001
 // listava os títulos a receber e a pagar de portador de crédito antecipado. Aqui a janela mostra
 // o gerado, o utilizado e o saldo, o saldo gravado no cliente (que o Recalcular refaz) e os
-// lançamentos; o comando vem do servidor (backend/prog/fin/creditostroca/Creditos.php).
+// lançamentos, e os títulos em aberto que o Abater saldo baixa; os comandos vêm do servidor
+// (backend/prog/fin/creditostroca/Creditos.php e Abatimento.php).
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import * as React from "react";
 import * as z from "zod/mini";
+import { Abas } from "../../componentes/Abas";
 import { Aviso } from "../../componentes/Aviso";
 import { Botao } from "../../componentes/Botao";
 import { Carregando } from "../../componentes/Carregando";
@@ -33,6 +35,31 @@ const Lancamento = z.object({
   observacao: z.string(),
 });
 
+const Titulo = z.object({
+  id: z.string(),
+  duplicata: z.string(),
+  documento: z.string(),
+  emissao: z.string(),
+  vencimento: z.string(),
+  portador: z.string(),
+  tipo: z.string(),
+  total: z.string(),
+  recebido: z.string(),
+  saldo: z.string(),
+});
+
+const COLUNAS_DOS_TITULOS: ColunaDaGrade[] = [
+  { id: "duplicata", rotulo: "Duplicata" },
+  { id: "documento", rotulo: "Documento", estreita: true },
+  { id: "emissao", rotulo: "Emissão", estreita: true },
+  { id: "vencimento", rotulo: "Vencimento", estreita: true, vence: true },
+  { id: "portador", rotulo: "Portador" },
+  { id: "tipo", rotulo: "Tipo", estreita: true },
+  { id: "total", rotulo: "Total", alinhar: "direita", estreita: true },
+  { id: "recebido", rotulo: "Recebido", alinhar: "direita", estreita: true },
+  { id: "saldo", rotulo: "Saldo", alinhar: "direita", estreita: true },
+];
+
 const Cliente = z.object({
   id: z.string(),
   nome: z.string(),
@@ -44,6 +71,7 @@ const Cliente = z.object({
   saldoNegativo: z.boolean(),
   gravado: z.string(),
   lancamentos: z.array(Lancamento),
+  titulos: z.array(Titulo),
   comandos: z.array(Comando),
 });
 
@@ -176,33 +204,75 @@ export default function JanelaDoCreditoTroca({
               valor={cliente.gravado}
             />
           </div>
-          <div className="tw:flex tw:min-h-0 tw:flex-1 tw:flex-col tw:gap-1.5">
-            <h3 className="tw:text-cromado-rotulo tw:font-semibold tw:uppercase tw:tracking-wide tw:text-muted">
-              {"Lançamentos (" + cliente.lancamentos.length + ")"}
-            </h3>
-            <Grade
-              rotulo="Lançamentos"
-              colunas={COLUNAS}
-              linhas={cliente.lancamentos.map((l) => ({
-                chave: l.id,
-                celulas: [
-                  l.movimento,
-                  l.origem,
-                  l.duplicata,
-                  l.parcela,
-                  l.emissao,
-                  l.vencimento,
-                  l.baixa,
-                  l.total,
-                  l.saldo,
-                  l.saldoCredito,
-                  l.portador,
-                  l.empresa,
-                  l.observacao,
-                ],
-              }))}
-              total={cliente.lancamentos.length}
-              vazio={<Vazio titulo="Nenhum lançamento de crédito troca." />}
+          <div className="tw:flex tw:min-h-0 tw:flex-1 tw:flex-col">
+            <Abas
+              rotulo="Partes do crédito troca"
+              abas={[
+                {
+                  id: "lancamentos",
+                  rotulo: "Lançamentos (" + cliente.lancamentos.length + ")",
+                  conteudo: (
+                    <div className="tw:flex tw:min-h-0 tw:flex-1 tw:flex-col">
+                      <Grade
+                        rotulo="Lançamentos"
+                        colunas={COLUNAS}
+                        linhas={cliente.lancamentos.map((l) => ({
+                          chave: l.id,
+                          celulas: [
+                            l.movimento,
+                            l.origem,
+                            l.duplicata,
+                            l.parcela,
+                            l.emissao,
+                            l.vencimento,
+                            l.baixa,
+                            l.total,
+                            l.saldo,
+                            l.saldoCredito,
+                            l.portador,
+                            l.empresa,
+                            l.observacao,
+                          ],
+                        }))}
+                        total={cliente.lancamentos.length}
+                        vazio={
+                          <Vazio titulo="Nenhum lançamento de crédito troca." />
+                        }
+                      />
+                    </div>
+                  ),
+                },
+                {
+                  id: "titulos",
+                  rotulo: "Títulos em aberto (" + cliente.titulos.length + ")",
+                  conteudo: (
+                    <div className="tw:flex tw:min-h-0 tw:flex-1 tw:flex-col">
+                      <Grade
+                        rotulo="Títulos em aberto"
+                        colunas={COLUNAS_DOS_TITULOS}
+                        linhas={cliente.titulos.map((t) => ({
+                          chave: t.id,
+                          celulas: [
+                            t.duplicata,
+                            t.documento,
+                            t.emissao,
+                            t.vencimento,
+                            t.portador,
+                            t.tipo,
+                            t.total,
+                            t.recebido,
+                            t.saldo,
+                          ],
+                        }))}
+                        total={cliente.titulos.length}
+                        vazio={
+                          <Vazio titulo="Nenhum título a receber em aberto (sem remessa bancária)." />
+                        }
+                      />
+                    </div>
+                  ),
+                },
+              ]}
             />
           </div>
         </div>
