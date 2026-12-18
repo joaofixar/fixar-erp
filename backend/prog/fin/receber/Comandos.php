@@ -145,12 +145,12 @@ final class Comandos
     public static function executar(string $nome, Contexto $contexto, array $dados): ?array
     {
         // O comando da janela não passa pela conferência da lista: a C029 confere aqui.
-        if (in_array($nome, array('baixarMarcados', 'baixarTitulo', 'estornar', 'cancelar', 'incluirTitulo', 'alterarTitulo', 'renegociar', 'gerarBoletos'), true) && !$contexto->pode(self::PERMISSAO)) {
+        if (in_array($nome, array('baixarMarcados', 'baixarTitulo', 'estornar', 'cancelar', 'incluirTitulo', 'alterarTitulo', 'renegociar', 'gerarBoletos', 'registrarCobranca'), true) && !$contexto->pode(self::PERMISSAO)) {
             return array('ok' => false, 'geral' => 'Seu perfil não tem a permissão do Contas a Receber.');
         }
         $texto = static fn (string $chave): string => trim((string) ($dados[$chave] ?? ''));
         // O título da janela tem de ser visível para quem pede (empresa e carteira do vendedor).
-        if (in_array($nome, array('baixarTitulo', 'estornar', 'cancelar', 'alterarTitulo'), true) && Titulos::titulo($contexto, $texto('chave')) === null) {
+        if (in_array($nome, array('baixarTitulo', 'estornar', 'cancelar', 'alterarTitulo', 'registrarCobranca'), true) && Titulos::titulo($contexto, $texto('chave')) === null) {
             return array('ok' => false, 'geral' => 'Título não encontrado.');
         }
         $banco = $texto('banco');
@@ -202,6 +202,8 @@ final class Comandos
                 return Cadastro::alterar($contexto, $texto('chave'), $dados);
             case 'cancelar':
                 return Baixa::cancelar($contexto, $texto('chave'), $texto('motivo'));
+            case 'registrarCobranca':
+                return Agenda::registrar($contexto, $texto('chave'), $dados);
             case 'estornar':
                 return Baixa::estornar($contexto, $texto('chave'), $texto('motivo'), Baixa::dataIso($texto('data')));
         }

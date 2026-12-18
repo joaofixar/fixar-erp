@@ -57,11 +57,16 @@ final class Tela extends Base
             ?? Procura::chave($contexto, $todos, $numero, 'T002_Numero_Duplicata');
     }
 
-    /** O título no inspetor da bancada: TÍTULO, SALDO, CLIENTE e o painel MOVIMENTOS (ADR 0053). */
+    /** O título no inspetor da bancada: TÍTULO, SALDO, CLIENTE e os painéis MOVIMENTOS e COBRANÇA (ADR 0053). */
     public function inspetor(Contexto $contexto, string $chave, string $aba): ?array
     {
         $janela = Titulos::janela($contexto, $chave);
-        return $janela === null ? null : Inspecao::doTitulo($janela);
+        if ($janela === null) {
+            return null;
+        }
+        $inspecao = Inspecao::doTitulo($janela);
+        $inspecao['tabelas'][] = Agenda::historico($contexto, $chave);
+        return $inspecao;
     }
 
     /**
@@ -157,6 +162,7 @@ final class Tela extends Base
         if ((int) ($titulo['Lancamentos'] ?? 0) === 0 && (float) ($titulo['T002_Valor_Recebido'] ?? 0) <= 0 && !$reparcelado) {
             $comandos[] = Comandos::cancelar();
         }
+        $comandos[] = Agenda::comando();
         return $comandos;
     }
 
