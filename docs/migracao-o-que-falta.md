@@ -1,6 +1,6 @@
 # O que falta para sair do Hardness
 
-Levantado em 17/12/2026, na branch `feat/srm`, depois de trazer a `master` (`ce8490c0`). A conta é o menu vivo, `backend/menu/entradas.php`: 105 entradas, 48 no framework novo, 57 ainda abrem o Hardness (as quatro exportações de XML passaram em 18/12).
+Levantado em 17/12/2026, na branch `feat/srm`, depois de trazer a `master` (`ce8490c0`). A conta é o menu vivo, `backend/menu/entradas.php`: 102 entradas, 48 no framework novo, 54 ainda abrem o Hardness (em 18/12 as quatro exportações de XML passaram, e Receber, Pagar e Caixa antigos saíram do menu).
 
 O mapa `docs/mapa-telas-front.md` é de 09/12/2026 e está atrás deste arquivo. Os tickets em `.scratch/` ficam fora do git: este relatório é o que viaja para outra máquina.
 
@@ -17,7 +17,7 @@ No merge, o menu de Estoque ficou o desta branch (Estoque, Expedição, Notas Re
 
 ## Para a substituição acabar
 
-Duas coisas ainda prendem o Hardness, além das 57 entradas:
+Duas coisas ainda prendem o Hardness, além das 54 entradas:
 
 1. A página logada ainda é a dele. `frontend/src/shell/legado.ts` é a ponte: empresa, usuário e cada tela antiga abrem por ali. O arquivo sai quando a última tela migrar (ADR 0034).
 2. O acesso próprio já existe, mas login, menu e permissão continuam lendo o legado até `acessos.php virar` (ADR 0061).
@@ -34,11 +34,7 @@ Dentro de telas que já migraram, dois buracos combinados: o RMA não grava a no
 - **Outros:** Auditoria.
 - **Configuração:** Usuários/Perfis, Produtos, Condições de pagamento, Financeiro, Nota Fiscal, Periféricos.
 
-## Menu que ainda é Hardness (57)
-
-A entrada nova já existe ao lado, e a antiga continua no menu:
-
-- Contas a Receber (RCL), Contas a Pagar (PGL), Caixa e Bancos (CXL).
+## Menu que ainda é Hardness (54)
 
 Operação, sem tela nova no menu:
 
@@ -64,8 +60,7 @@ Os critérios que os tickets locais ainda deixam abertos são de escrita e de fe
 
 ## Por onde continuar
 
-1. Tirar do menu as três antigas que já têm a nova ao lado: Receber (RCL), Pagar (PGL) e Caixa (CXL), quando a nova cobrir o que a pessoa ainda faz na antiga.
-2. Notas Fiscais de venda (NFS), Nota de Devolução (DEV) e o PDV. São o miolo de Vendas que ainda é Hardness.
-3. Fechar as escritas do S.R.M. que a faixa ainda devolve ao Hardness.
-4. NCM, Cidades, SPED, Importação e a configuração que a Fixar abre todo dia (Empresas, Opções).
-5. Com a última tela fora, remover `legado.ts` e fazer a virada do acesso.
+1. Notas Fiscais de venda (NFS), Nota de Devolução (DEV) e o PDV. São o miolo de Vendas que ainda é Hardness.
+2. Fechar as escritas do S.R.M. que a faixa ainda devolve ao Hardness.
+3. NCM, Cidades, SPED, Importação e a configuração que a Fixar abre todo dia (Empresas, Opções).
+4. Com a última tela fora, remover `legado.ts` e fazer a virada do acesso.

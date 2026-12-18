@@ -302,4 +302,14 @@ exigir($movimentos['linhas'][0] === array('01/11/2026', 'Emissão do título', '
 exigir($movimentos['linhas'][1] === array('02/12/2026', 'Recebido · ITAU', 'BOLETO', '', '10,00', '90,00'), 'a baixa credita com saldo corrido: ' . json_encode($movimentos['linhas'][1]));
 exigir(count($movimentos['linhas']) === 2, 'saldo fecha sem linha de diferenca');
 
+// Receber, Pagar e Caixa antigos saíram do menu; os códigos deles abrem as telas novas.
+$fonte = require dirname(__DIR__) . '/menu/entradas.php';
+foreach ($fonte as $entrada) {
+    exigir(!preg_match("/menuId\\('fin00[123]'\\)/", (string) ($entrada['legado'] ?? '')), 'o Hardness do financeiro saiu do menu: ' . ($entrada['nome'] ?? ''));
+}
+foreach (array('RCL' => 'fin/receber', 'FIN001' => 'fin/receber', 'PGL' => 'fin/pagar', 'FIN002' => 'fin/pagar', 'CXL' => 'fin/caixa', 'FIN003' => 'fin/caixa') as $codigo => $tela) {
+    $foi = \Fx\Framework\Rota\Ir::resolver($fonte, $codigo, static fn (): ?string => null);
+    exigir(($foi['dados']['tela'] ?? '') === $tela, "o Ir para $codigo abre $tela: " . json_encode($foi['dados'] ?? null));
+}
+
 echo "ok\n";
