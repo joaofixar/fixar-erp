@@ -14,7 +14,8 @@ use Fx\Prog\Fin\Receber\Titulos;
  * baixado junto. As duas baixas são a nativa do Contas a Receber (Baixa::lancar, ADR 0039), numa
  * transação só, com a totalização do cliente antes e depois.
  *
- * A baixa nativa também põe a conta no título, abre o lote T045 e limpa a T103, como no Receber.
+ * A baixa nativa também põe a conta no título, abre o lote T045 e limpa a T103, como no Receber;
+ * agência e conta do T019 vêm do título.
  *
  * Diferença do legado, decidida com o usuário em 18/12/2026: o título com boleto ativo é recusado. O legado cancelava o boleto e
  * lançava o valor como desconto, que é outra baixa; aqui cancela-se o boleto antes, em Boletos.
@@ -39,11 +40,12 @@ final class Abatimento
             "SELECT T002_Id, T002_Numero_Duplicata, T002_Numero_Documento, T002_Data_Emissao, T002_Data_Vencimento, D027_Portador,"
             . ' IF(' . self::BOLETO . " > 0, 'Boleto', 'Título') AS Tipo, T002_Valor_Total, T002_Valor_Recebido, T002_Valor_Saldo"
             . ' FROM T002 LEFT JOIN D027 ON D027_Id = T002_D027_Id'
-            . ' WHERE T002_D024_Id = ' . $cliente . ' AND T002_C004_Id = ' . $contexto->empresa
+            . ' WHERE T002_D024_Id = ? AND T002_C004_Id = ?'
             . " AND (T002_Data_Recebimento = '0000-00-00' OR T002_Data_Recebimento IS NULL) AND T002_Flag_Cancelada != 'S'"
             . ' AND (T002_T002_Id_Agrupado <= 0 OR T002_T002_Id_Agrupado IS NULL) AND IFNULL(T002_Valor_Saldo, 0) > 0'
             // shortcut: só os 200 primeiros títulos, sem aviso; paginar se algum cliente passar disso.
-            . ' AND IFNULL(T002_T035_Id, 0) <= 0 ORDER BY T002_Data_Vencimento, T002_Id LIMIT 200'
+            . ' AND IFNULL(T002_T035_Id, 0) <= 0 ORDER BY T002_Data_Vencimento, T002_Id LIMIT 200',
+            array($cliente, $contexto->empresa),
         );
         $data = static fn (mixed $valor): string => Titulos::data(trim((string) $valor));
         return array_map(static fn (array $t): array => array(
@@ -127,7 +129,8 @@ final class Abatimento
         $linhas = $db->consultar(
             'SELECT T002_Id, T002_D024_Id, T002_C004_Id, T002_Data_Recebimento, T002_Flag_Cancelada, T002_T002_Id_Agrupado, T002_Valor_Saldo, T002_T035_Id, T002_Numero_Duplicata,'
             . ' ' . self::BOLETO . ' AS Boleto'
-            . ' FROM T002 WHERE T002_Id = ' . $id . ' FOR UPDATE'
+            . ' FROM T002 WHERE T002_Id = ? FOR UPDATE',
+            array($id),
         );
         $titulo = is_array($linhas) && isset($linhas[0]) ? $linhas[0] : null;
         $motivo = self::motivo($contexto, $titulo, $cliente);
@@ -149,7 +152,7 @@ final class Abatimento
             . ' T002_Valor_Recebido, T002_Valor_Juros, T002_Valor_Desconto, T002_Valor_Total, T002_Valor_Original, T002_Data_Lancamento,'
             . ' T002_Hora_Lancamento, T002_Numero_Parcela, T002_Total_Parcelas, T002_Flag_Status, T002_Observacao, T002_Observacao_2)'
             . " VALUES (?, ?, ?, ?, ?, ?, CURRENT_DATE(), CURRENT_DATE(), CURRENT_DATE(), '0000-00-00', ?, ?, 0, 0, 0, ?, ?, CURRENT_DATE(), CURRENT_TIME(), 1, 1, '1', ?, ?)",
-            array($cliente, $contexto->empresa, $portador, Baixa::cabido($nome, 100), $auxiliar, $auxiliar, $texto, $texto, $texto, $texto, $observacao, $observacao),
+            array($cliente, $contexto->empresa, $portador, Baixa::cabido($nome, 100), $auxiliar, $auxiliar, $texto, $texto, $texto, $texto, $observacao, Baixa::cabido($observacao, 40)),
         );
         if ($novo === false || !ctype_digit((string) $novo) || (int) $novo <= 0) {
             return self::desfazer($db, self::FALHA);
@@ -165,10 +168,14 @@ final class Abatimento
         if ($falha !== null) {
             return $falha;
         }
+        // Como o legado: o título cai no valor abatido, o auxiliar fica baixado e o crédito cai junto.
         $restante = self::credito($db, $cliente);
-        $final = $db->consultar('SELECT T002_Valor_Saldo AS Saldo_Final FROM T002 WHERE T002_Id = ' . $id);
+        $finais = array();
+        foreach ($db->consultar('SELECT T002_Id, T002_Valor_Saldo AS Saldo_Final FROM T002 WHERE T002_Id IN (?, ?)', array($id, (string) $novo)) ?: array() as $linha) {
+            $finais[(string) $linha['T002_Id']] = (float) $linha['Saldo_Final'];
+        }
         if ($restante === null || abs($restante - ($credito - $valor)) >= 0.01
-            || !is_array($final) || !isset($final[0]) || abs((float) $final[0]['Saldo_Final'] - ($saldo - $valor)) >= 0.01) {
+            || abs(($finais[$id] ?? -1) - ($saldo - $valor)) >= 0.01 || abs($finais[(string) $novo] ?? -1) >= 0.01) {
             return self::desfazer($db, self::CONFERENCIA);
         }
         if (!$db->confirmar()) {
@@ -197,10 +204,10 @@ final class Abatimento
     /** Totaliza o cliente e lê o saldo de crédito troca gravado; null se o banco recusar. */
     private static function credito(Conexao $db, string $cliente): ?float
     {
-        if ($db->executar("CALL D024_Gravar_Totalizacao('" . $cliente . "')") === false) {
+        if ($db->executar('CALL D024_Gravar_Totalizacao(?)', array($cliente)) === false) {
             return null;
         }
-        $linhas = $db->consultar('SELECT D024_Valor_Credito_Troca FROM D024 WHERE D024_Id = ' . $cliente);
+        $linhas = $db->consultar('SELECT D024_Valor_Credito_Troca FROM D024 WHERE D024_Id = ?', array($cliente));
         return is_array($linhas) && isset($linhas[0]) ? round((float) $linhas[0]['D024_Valor_Credito_Troca'], 2) : null;
     }
 

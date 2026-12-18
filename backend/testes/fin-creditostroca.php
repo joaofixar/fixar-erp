@@ -87,7 +87,10 @@ $abater = static function (array $titulo = array(), float $credito = 150.0, arra
             $baixou = count(array_filter($banco->passos, static fn (string $p): bool => str_starts_with($p, 'CALL T002_Baixar_Titulo'))) > 0;
             return array(array('D024_Valor_Credito_Troca' => (string) ($baixou ? $credito - $valor : $credito)));
         })
-        ->quando('AS Saldo_Final', static fn (): array => array(array('Saldo_Final' => (string) ((float) $titulo['T002_Valor_Saldo'] - min($credito, (float) $titulo['T002_Valor_Saldo'])))));
+        ->quando('AS Saldo_Final', static fn (): array => array(
+            array('T002_Id' => '41', 'Saldo_Final' => (string) ((float) $titulo['T002_Valor_Saldo'] - min($credito, (float) $titulo['T002_Valor_Saldo']))),
+            array('T002_Id' => '1', 'Saldo_Final' => '0'),
+        ));
 };
 $pedir = static fn (BancoFalso $banco, array $post = array('confirmado' => 'S')): array => pedirJson('fin', 'creditostroca', 'comando/abaterCreditoTroca', post: $post + array('chave' => '8', 'titulo' => '41'), envio: true, permissoes: array(35), banco: $banco)[1];
 
@@ -100,6 +103,7 @@ $r = $pedir($banco);
 $passos = implode("\n", $banco->passos);
 exigir(($r['ok'] ?? false) === true && str_contains($r['mensagem'] ?? '', '100,00') && str_contains($r['mensagem'] ?? '', '50,00'), 'abate o saldo do título inteiro e diz o crédito que resta: ' . json_encode($r));
 exigir(str_contains($passos, 'INSERT INTO T002') && str_contains($passos, "'100.00'") && str_contains($passos, 'ABCT-'), 'o título auxiliar de portador 4 no valor abatido: ' . $passos);
+exigir(str_contains($passos, "'ABATIMENTO DE CRÉDITO TROCA NO TÍTULO 41')"), 'a observação 2 do auxiliar cabe nos 40 da coluna: ' . $passos);
 exigir(substr_count($passos, 'CALL T002_Baixar_Titulo') === 2 && substr_count($passos, 'INSERT INTO T019') === 2 && str_contains($passos, "T002_D007_Id = '5'"), 'a baixa nativa no título e no auxiliar, na conta do portador: ' . $passos);
 exigir(str_contains($passos, "T019_Flag_Deb_Crd) VALUES ('41', '5', '30'") && !str_contains($passos, 'UPDATE T002 SET T002_D027_Id'), 'o crédito no portador de abatimento, sem trocar o portador do título: ' . $passos);
 exigir(substr_count($passos, "CALL D024_Gravar_Totalizacao('8')") >= 2 && end($banco->passos) === 'COMMIT', 'totaliza o cliente e confirma: ' . $passos);
@@ -142,7 +146,7 @@ $banco = $cliente()->quando('T002_T035_Id', array(array('T002_Id' => '41', 'T002
 [, $janela] = pedirJson('fin', 'creditostroca', 'consulta/cliente', 'id=8', permissoes: array(35), banco: $banco);
 $sql = $banco->ultima('T002_T035_Id');
 exigir(count($janela['titulos'] ?? array()) === 2 && $janela['titulos'][0]['saldo'] === '100,00' && $janela['titulos'][0]['tipo'] === 'Título', 'os títulos em aberto: ' . json_encode($janela['titulos'] ?? null));
-exigir(str_contains($sql, 'T117_T002_Id') && str_contains($sql, 'T002_D024_Id = 8') && str_contains($sql, 'T002_C004_Id = 3') && str_contains($sql, 'IFNULL(T002_T035_Id, 0) <= 0'), 'os títulos do cliente na empresa, sem remessa: ' . $sql);
+exigir(str_contains($sql, 'T117_T002_Id') && str_contains($sql, "T002_D024_Id = '8'") && str_contains($sql, "T002_C004_Id = '3'") && str_contains($sql, 'IFNULL(T002_T035_Id, 0) <= 0'), 'os títulos do cliente na empresa, sem remessa: ' . $sql);
 $abaterNaJanela = array_values(array_filter($janela['comandos'], static fn (array $c): bool => $c['nome'] === 'abaterCreditoTroca'));
 exigir(count($abaterNaJanela) === 1 && array_column($abaterNaJanela[0]['campos'][0]['opcoes'] ?? array(), 'valor') === array('41'), 'o Abater escolhe o título, menos o de boleto: ' . json_encode($abaterNaJanela));
 
