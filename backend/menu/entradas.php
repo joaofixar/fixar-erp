@@ -109,7 +109,7 @@ return array(
     array('grupo' => 'Configuração', 'nome' => 'Condições de pagamento', 'codigo' => 'CPG', 'c029' => 14, 'tela' => 'ven/condicoes'),
     array('grupo' => 'Configuração', 'nome' => 'Financeiro', 'codigo' => 'CFI', 'c029' => 62, 'tela' => 'cad/financeiroconfig'),
     array('grupo' => 'Configuração', 'nome' => 'P.C.P.', 'codigo' => 'CPC', 'c029' => 120, 'legado' => 'abrirJanela(event, divIdRootAberto(), \'\', menuId(\'cad053\'), \'P.C.P.\', \'.: P.C.P. :.\', \'/cad/cad053/content/cad053ContentEngenharia/\', \'\', [950,550], false, false, \'center\');'),
-    array('grupo' => 'Configuração', 'nome' => 'Comex', 'codigo' => 'CCX', 'c029' => 58, 'legado' => 'abrirJanela(event, divIdRootAberto(), \'\', menuId(\'cad017\'), \'Comex\', \'.: Comex :.\', \'/cad/cad017/content/cad017ContentConfiguracaoDI/\', \'\', [950,550], false, false, \'center\');'),
+    array('grupo' => 'Configuração', 'nome' => 'Comex', 'codigo' => 'CCX', 'c029' => 58, 'tela' => 'cad/comexconfig'),
     array('grupo' => 'Configuração', 'nome' => 'Nota Fiscal', 'codigo' => 'CNF', 'c029' => 266, 'tela' => 'cad/participantes'),
     array('grupo' => 'Configuração', 'nome' => 'MDF-e', 'codigo' => 'MDF', 'c029' => 242, 'tela' => 'fis/mdfeconfig'),
     array('grupo' => 'Configuração', 'nome' => 'Periféricos', 'codigo' => 'PER', 'c029' => 246, 'tela' => 'cad/perifericos'),
