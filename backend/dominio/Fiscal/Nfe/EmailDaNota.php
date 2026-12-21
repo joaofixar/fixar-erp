@@ -34,8 +34,8 @@ final class EmailDaNota implements Modelo
 
     public function permissoes(): array
     {
-        // Expedição Mercadorias [20] e Emitir NF [17], as telas de onde a nota sai.
-        return array(20, 17);
+        // Expedição Mercadorias [20] e Emitir NF [17], as telas de onde a nota sai, e Notas Fiscais [16].
+        return array(20, 17, 16);
     }
 
     public function rascunho(Contexto $contexto, int $id): array|string

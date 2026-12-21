@@ -1,0 +1,136 @@
+<?php
+
+namespace Fx\Prog\Ven\Notas;
+
+use Fx\Dominio\Email\Envio;
+use Fx\Dominio\Fiscal\Nfe\Danfe;
+use Fx\Dominio\Fiscal\Nfe\EmailDaNota;
+use Fx\Framework\Contexto;
+
+/**
+ * As ações sobre as notas marcadas da lista (ticket 03 de .scratch/vendas-notas): o "Imprimir
+ * Marcadas" (ven003/grid_func-ajax.php:401-433), o "Baixar XML Marcadas" (grid_func-ajax.php:160-176,
+ * VEN003::exportarXMLSelecionados, VEN003.php:10259) e o e-mail da nota (validaCampoEmail,
+ * grid_func-callback.php:341-370), pelos módulos que a Expedição já usa.
+ */
+final class Acoes
+{
+    public const DANFE = 'danfe';
+    public const XML = 'xml';
+    public const EMAIL = 'email';
+
+    public const FALHA = 'A base não respondeu. Tente de novo.';
+    public const NENHUMA = 'Nenhuma das notas marcadas tem o que baixar.';
+
+    public static function comandos(): array
+    {
+        return array(
+            array('nome' => self::DANFE, 'rotulo' => 'DANFE', 'onde' => 'selecao', 'permissao' => Tela::PERMISSAO, 'arquivo' => true,
+                'descricao' => 'O DANFE das notas autorizadas: uma nota abre o PDF; várias vêm num zip, um PDF por nota.'),
+            array('nome' => self::XML, 'rotulo' => 'Baixar XML', 'onde' => 'selecao', 'permissao' => Tela::PERMISSAO, 'arquivo' => true,
+                'descricao' => 'O XML autorizado das notas marcadas, num zip.'),
+            array('nome' => self::EMAIL, 'rotulo' => 'Enviar por e-mail', 'onde' => 'selecao', 'permissao' => Tela::PERMISSAO,
+                'descricao' => 'Manda o XML e o DANFE das notas autorizadas ao e-mail de nota do cliente.'),
+        );
+    }
+
+    /** @param list<string> $chaves as notas marcadas, já conferidas pela Regras::pertence */
+    public static function executar(string $nome, Contexto $contexto, array $chaves, ?\Closure $carteiro = null): ?array
+    {
+        return match ($nome) {
+            self::DANFE => self::danfe($contexto, $chaves),
+            self::XML => self::xml($contexto, $chaves),
+            self::EMAIL => self::email($contexto, $chaves, $carteiro),
+            default => null,
+        };
+    }
+
+    private static function danfe(Contexto $contexto, array $chaves): array
+    {
+        $arquivos = array();
+        $fora = array();
+        foreach ($chaves as $chave) {
+            $danfe = Danfe::gerar($contexto->banco, (int) $chave, $contexto->dados);
+            if (is_string($danfe)) {
+                $fora[] = 'Nota ' . $chave . ': ' . $danfe;
+                continue;
+            }
+            $arquivos[$danfe['nome']] = $danfe['pdf'];
+        }
+        if ($arquivos === array()) {
+            return array('ok' => false, 'geral' => implode("\n", $fora));
+        }
+        if (count($chaves) === 1) {
+            return array('ok' => true, 'chave' => '', 'arquivo' => array('nome' => (string) array_key_first($arquivos), 'tipo' => 'application/pdf', 'conteudo' => (string) reset($arquivos)));
+        }
+        // shortcut: um zip com um PDF por nota, porque o framework não tem biblioteca que junte PDFs (o legado juntava com o PDFMerger); trocar por um PDF só se entrar uma.
+        return self::zip($arquivos, $fora, 'danfe.zip');
+    }
+
+    private static function xml(Contexto $contexto, array $chaves): array
+    {
+        $arquivos = array();
+        $fora = array();
+        foreach ($chaves as $chave) {
+            $linhas = $contexto->banco?->consultar(
+                'SELECT T007_Id, T007_Numero_Nota_Fiscal, T007_Chave_Acesso_Nfe, T007_Numero_Protocolo_Nfe, T007_Data_Emissao, T007_Arquivo_XML FROM T007 WHERE T007_Id = ?',
+                array($chave)
+            );
+            if (!is_array($linhas)) {
+                return array('ok' => false, 'geral' => self::FALHA);
+            }
+            $linha = $linhas[0] ?? array();
+            $xml = trim((string) ($linha['T007_Numero_Protocolo_Nfe'] ?? '')) === '' ? null : Danfe::xml($linha, rtrim($contexto->dados, '/'));
+            if ($xml === null) {
+                $fora[] = 'Nota ' . ($linha['T007_Numero_Nota_Fiscal'] ?? $chave) . ': sem XML autorizado.';
+                continue;
+            }
+            $arquivos['NFe' . $linha['T007_Chave_Acesso_Nfe'] . '-procNFe.xml'] = $xml;
+        }
+        return self::zip($arquivos, $fora, 'xml_nfe.zip');
+    }
+
+    private static function email(Contexto $contexto, array $chaves, ?\Closure $carteiro): array
+    {
+        $linhas = array();
+        $algum = false;
+        foreach ($chaves as $chave) {
+            $feito = Envio::enviar($contexto, new EmailDaNota(), (int) $chave, null, $carteiro);
+            if ($feito['ok'] !== true) {
+                $linhas[] = 'Nota ' . $chave . ': ' . ($feito['geral'] ?? implode(' ', $feito['erros'] ?? array()));
+                continue;
+            }
+            $algum = true;
+            $linhas[] = (string) $feito['mensagem'];
+        }
+        return $algum
+            ? array('ok' => true, 'chave' => '', 'mensagem' => implode("\n", $linhas))
+            : array('ok' => false, 'geral' => implode("\n", $linhas));
+    }
+
+    /**
+     * @param array<string, string> $arquivos nome => conteúdo
+     * @param list<string> $fora o que ficou de fora, no erros.txt
+     */
+    private static function zip(array $arquivos, array $fora, string $nome): array
+    {
+        if ($arquivos === array()) {
+            return array('ok' => false, 'geral' => trim(self::NENHUMA . "\n" . implode("\n", $fora)));
+        }
+        $temporario = tempnam(sys_get_temp_dir(), 'fx');
+        $zip = new \ZipArchive();
+        if ($temporario === false || $zip->open($temporario, \ZipArchive::OVERWRITE) !== true) {
+            return array('ok' => false, 'geral' => 'Não foi possível montar o zip.');
+        }
+        foreach ($arquivos as $arquivo => $conteudo) {
+            $zip->addFromString($arquivo, $conteudo);
+        }
+        if ($fora !== array()) {
+            $zip->addFromString('erros.txt', implode("\r\n", $fora));
+        }
+        $zip->close();
+        $conteudo = (string) file_get_contents($temporario);
+        unlink($temporario);
+        return array('ok' => true, 'chave' => '', 'arquivo' => array('nome' => $nome, 'tipo' => 'application/zip', 'conteudo' => $conteudo));
+    }
+}

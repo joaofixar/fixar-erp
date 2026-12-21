@@ -63,6 +63,46 @@ foreach (array('Prazo', 'ICM', 'ST', 'IPI', 'PIS', 'COFINS', 'PIS Ret.', 'COFINS
     exigir(in_array($coluna, $rotulos, true), 'com a alcada 4, a coluna ' . $coluna . ': ' . json_encode($rotulos));
 }
 
+// Ticket 03: DANFE, XML e e-mail das notas marcadas.
+exigir(array_column(array_filter($lista['comandos'] ?? array(), static fn (array $c): bool => ($c['onde'] ?? '') === 'selecao'), 'nome') === array('danfe', 'xml', 'email'), 'as acoes das marcadas: ' . json_encode($lista['comandos'] ?? null));
+
+$proc = '<nfeProc versao="4.00"><NFe/><protNFe/></nfeProc>';
+// As notas da empresa (Regras::pertence) e a leitura de cada uma: 1 autorizada com o XML na T007, 2 sem autorização.
+$notas = static fn (): BancoFalso => (new BancoFalso())
+    ->quando('SELECT T007_Id FROM T007 WHERE', static fn (string $sql): array => str_contains($sql, "T007_C004_Id = '3'") && preg_match("/T007_Id = '(1|2)'/", $sql) ? array(array('T007_Id' => '1')) : array())
+    ->quando('T007_Arquivo_XML FROM T007 WHERE', static fn (string $sql): array => str_contains($sql, "T007_Id = '1'")
+        ? array(array('T007_Id' => '1', 'T007_Numero_Nota_Fiscal' => '4521', 'T007_Chave_Acesso_Nfe' => '42261211222333000144550010000045211000045210', 'T007_Numero_Protocolo_Nfe' => '142260000000001', 'T007_Data_Emissao' => '2026-12-03', 'T007_Arquivo_XML' => $proc))
+        : array(array('T007_Id' => '2', 'T007_Numero_Nota_Fiscal' => '4522', 'T007_Chave_Acesso_Nfe' => '', 'T007_Numero_Protocolo_Nfe' => '', 'T007_Data_Emissao' => '2026-12-03', 'T007_Arquivo_XML' => '')))
+    ->quando('FROM T007 LEFT JOIN D024', array(array('T007_Id' => '2', 'T007_C004_Id' => '3', 'T007_D024_Id' => '55', 'T007_Numero_Protocolo_Nfe' => '')));
+$entregas = sys_get_temp_dir() . '/fx-ven-notas-' . getmypid();
+@mkdir($entregas, 0777, true);
+
+[, $r] = pedirJson('ven', 'notas', 'comando/xml', post: array('chaves' => array('1', '2'), 'aba' => ''), envio: true, permissoes: array(16), banco: $notas(), entregas: $entregas);
+exigir(($r['ok'] ?? null) === true && ($r['arquivo']['nome'] ?? '') === 'xml_nfe.zip', 'o zip do XML: ' . json_encode($r));
+$entregue = Fx\Framework\Servico\Entrega::tirar($entregas, basename(rtrim((string) ($r['arquivo']['rota'] ?? ''), '/')));
+$zip = tempnam(sys_get_temp_dir(), 'fx');
+file_put_contents($zip, (string) ($entregue['conteudo'] ?? ''));
+$aberto = new ZipArchive();
+exigir($aberto->open($zip) === true, 'o zip abre');
+exigir($aberto->getFromName('NFe42261211222333000144550010000045211000045210-procNFe.xml') === $proc, 'o nfeProc da autorizada');
+exigir(str_contains((string) $aberto->getFromName('erros.txt'), 'Nota 4522: sem XML autorizado.'), 'a sem autorizacao vai no erros.txt');
+$aberto->close();
+unlink($zip);
+
+[, $r] = pedirJson('ven', 'notas', 'comando/xml', post: array('chaves' => array('2'), 'aba' => ''), envio: true, permissoes: array(16), banco: $notas());
+exigir(($r['ok'] ?? null) === false && str_contains((string) ($r['geral'] ?? ''), 'Nenhuma das notas marcadas') && !isset($r['arquivo']), 'sem XML nenhum, avisa: ' . json_encode($r));
+
+[, $r] = pedirJson('ven', 'notas', 'comando/danfe', post: array('chaves' => array('2'), 'aba' => ''), envio: true, permissoes: array(16), banco: $notas());
+exigir(($r['ok'] ?? null) === false && str_contains((string) ($r['geral'] ?? ''), 'Nota 2:') && !isset($r['arquivo']), 'DANFE de nota sem autorizacao, avisa: ' . json_encode($r));
+
+[, $r] = pedirJson('ven', 'notas', 'comando/email', post: array('chaves' => array('2'), 'aba' => ''), envio: true, permissoes: array(16), banco: $notas());
+exigir(($r['ok'] ?? null) === false && str_contains((string) ($r['geral'] ?? ''), 'Nota 2: ' . Fx\Dominio\Fiscal\Nfe\EmailDaNota::SEM_AUTORIZACAO), 'e-mail de nota sem autorizacao, avisa: ' . json_encode($r));
+
+[, $r] = pedirJson('ven', 'notas', 'comando/xml', post: array('chaves' => array('9'), 'aba' => ''), envio: true, permissoes: array(16), banco: $notas());
+exigir(($r['ok'] ?? null) !== true && !isset($r['arquivo']), 'nota de outra empresa nao sai: ' . json_encode($r));
+[$status] = pedirJson('ven', 'notas', 'comando/xml', post: array('chaves' => array('1'), 'aba' => ''), envio: true, permissoes: array(17), banco: $notas());
+exigir($status === 403, 'sem a C029 16, recusa: ' . $status);
+
 $menu = require dirname(__DIR__) . '/menu/entradas.php';
 $nova = array_values(array_filter($menu, static fn (array $e): bool => ($e['tela'] ?? '') === 'ven/notas'));
 exigir(count($nova) === 1 && $nova[0]['c029'] === 16 && $nova[0]['grupo'] === 'Vendas', 'o menu tem a Notas Fiscais (nova): ' . json_encode($nova));
