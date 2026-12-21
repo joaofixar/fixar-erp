@@ -42,6 +42,12 @@ class PortaDaSefaz
         return array('pedido' => (string) $ferramentas->lastRequest, 'resposta' => $resposta);
     }
 
+    /** A inutilização da faixa, no ano corrente (retInutNFe). */
+    public function inutilizar(int $serie, int $inicial, int $final, string $justificativa): string
+    {
+        return $this->ferramentas()->sefazInutiliza($serie, $inicial, $final, $justificativa);
+    }
+
     public function assinar(string $xml): string
     {
         return Sefaz::assinar($this->ferramentas(), $xml);

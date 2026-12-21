@@ -6,6 +6,7 @@ use Fx\Dominio\Email\Envio;
 use Fx\Dominio\Fiscal\Nfe\Cancelamento;
 use Fx\Dominio\Fiscal\Nfe\Danfe;
 use Fx\Dominio\Fiscal\Nfe\EmailDaNota;
+use Fx\Dominio\Fiscal\Nfe\Inutilizacao;
 use Fx\Dominio\Fiscal\Nfe\PortaDaSefaz;
 use Fx\Dominio\Fiscal\Nfe\Sefaz;
 use Fx\Framework\Contexto;
@@ -15,7 +16,8 @@ use Fx\Framework\Contexto;
  * Marcadas" (ven003/grid_func-ajax.php:401-433), o "Baixar XML Marcadas" (grid_func-ajax.php:160-176,
  * VEN003::exportarXMLSelecionados, VEN003.php:10259) e o e-mail da nota (validaCampoEmail,
  * grid_func-callback.php:341-370), pelos módulos que a Expedição já usa. E o Cancelar (ticket 04,
- * VEN003::cancelarNotaFiscal), com a C029 169 do legado (VEN003.php:16966).
+ * VEN003::cancelarNotaFiscal), com a C029 169 do legado (VEN003.php:16966), e o Inutilizar da faixa
+ * (ticket 05, a aba Inutilizar do ven003), que no legado não pede permissão além da tela.
  */
 final class Acoes
 {
@@ -23,6 +25,7 @@ final class Acoes
     public const XML = 'xml';
     public const EMAIL = 'email';
     public const CANCELAR = 'cancelar';
+    public const INUTILIZAR = 'inutilizar';
     public const PERMISSAO_CANCELAR = 169;
     public const UMA_NOTA = 'Marque uma nota só para cancelar.';
 
@@ -41,6 +44,14 @@ final class Acoes
             array('nome' => self::CANCELAR, 'rotulo' => 'Cancelar nota', 'onde' => 'selecao', 'permissao' => self::PERMISSAO_CANCELAR,
                 'descricao' => 'Cancela a nota marcada na Sefaz e desfaz títulos, estoque e pedido.',
                 'campos' => array(array('id' => 'motivo', 'rotulo' => 'Motivo do cancelamento', 'tipo' => 'texto', 'obrigatorio' => true))),
+            array('nome' => self::INUTILIZAR, 'rotulo' => 'Inutilizar numeração', 'onde' => 'lista', 'permissao' => Tela::PERMISSAO,
+                'descricao' => 'Inutiliza na Sefaz uma faixa de números da NF-e que não foram usados.',
+                'campos' => array(
+                    array('id' => 'serie', 'rotulo' => 'Série', 'tipo' => 'inteiro', 'valor' => '1', 'obrigatorio' => true),
+                    array('id' => 'inicial', 'rotulo' => 'Numeração inicial', 'tipo' => 'inteiro', 'obrigatorio' => true),
+                    array('id' => 'final', 'rotulo' => 'Numeração final', 'tipo' => 'inteiro', 'obrigatorio' => true),
+                    array('id' => 'justificativa', 'rotulo' => 'Justificativa', 'tipo' => 'texto', 'obrigatorio' => true),
+                )),
         );
     }
 
@@ -55,8 +66,24 @@ final class Acoes
             self::XML => self::xml($contexto, $chaves),
             self::EMAIL => self::email($contexto, $chaves, $carteiro),
             self::CANCELAR => self::cancelar($contexto, $chaves, (string) ($dados['motivo'] ?? '')),
+            self::INUTILIZAR => self::inutilizar($contexto, $dados),
             default => null,
         };
+    }
+
+    private static function inutilizar(Contexto $contexto, array $dados): array
+    {
+        $inteiro = static fn (string $id): int => (int) preg_replace('/\D/', '', (string) ($dados[$id] ?? ''));
+        $feito = Inutilizacao::inutilizar($contexto->banco, $contexto->empresa, $inteiro('serie'), $inteiro('inicial'), $inteiro('final'),
+            (string) ($dados['justificativa'] ?? ''), self::porta());
+        return $feito['ok']
+            ? array('ok' => true, 'chave' => '', 'mensagem' => $feito['mensagem'])
+            : array('ok' => false, 'geral' => $feito['mensagem']);
+    }
+
+    private static function porta(): \Closure
+    {
+        return static fn (array $empresa): PortaDaSefaz => new PortaDaSefaz(Sefaz::ferramentas($empresa, $empresa['pfx'], $empresa['senha']));
     }
 
     private static function cancelar(Contexto $contexto, array $chaves, string $motivo): array
@@ -64,8 +91,7 @@ final class Acoes
         if (count($chaves) !== 1) {
             return array('ok' => false, 'geral' => self::UMA_NOTA);
         }
-        $porta = static fn (array $empresa): PortaDaSefaz => new PortaDaSefaz(Sefaz::ferramentas($empresa, $empresa['pfx'], $empresa['senha']));
-        $feito = Cancelamento::cancelar($contexto->banco, $chaves[0], $motivo, $porta, rtrim($contexto->dados, '/') . '/nfe');
+        $feito = Cancelamento::cancelar($contexto->banco, $chaves[0], $motivo, self::porta(), rtrim($contexto->dados, '/') . '/nfe');
         return $feito['ok']
             ? array('ok' => true, 'chave' => $chaves[0], 'mensagem' => $feito['mensagem'])
             : array('ok' => false, 'geral' => $feito['mensagem']);

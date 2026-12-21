@@ -56,7 +56,7 @@ final class Cancelamento
         if ($recusa !== null) {
             return self::fim(false, $recusa);
         }
-        $motivo = self::motivo($motivo);
+        $motivo = Sefaz::semAcento($motivo);
         if ($motivo === '') {
             return self::fim(false, self::SEM_MOTIVO);
         }
@@ -140,13 +140,6 @@ final class Cancelamento
                 . ' Notas recebidas: ' . implode(', ', array_column($recebidas, 'Numero')) . '.';
         }
         return null;
-    }
-
-    /** O motivo numa linha e sem acento, como o legado (VEN003.php:17018-17026); a NF-e pede de 15 a 255. */
-    private static function motivo(string $motivo): string
-    {
-        $linha = trim(str_replace(array("\r", "\n"), array('', ' '), $motivo));
-        return $linha === '' ? '' : trim((string) @iconv('UTF-8', 'ASCII//TRANSLIT', $linha));
     }
 
     /** O evento na Sefaz. ok com o protocolo na mensagem; o protocolo já fica gravado na nota. */

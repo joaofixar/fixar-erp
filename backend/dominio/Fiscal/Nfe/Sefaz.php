@@ -39,6 +39,17 @@ final class Sefaz
         return $ferramentas;
     }
 
+    /**
+     * O texto livre do pedido (motivo, justificativa) numa linha e sem acento, como o gLimpaAcentos do
+     * legado. Tira os sinais que o iconv do Windows deixa (ã vira ~a); no Linux ele já devolve a letra.
+     */
+    public static function semAcento(string $texto): string
+    {
+        $linha = trim(str_replace(array("\r", "\n"), array('', ' '), $texto));
+        $ascii = $linha === '' ? '' : (string) @iconv('UTF-8', 'ASCII//TRANSLIT', $linha);
+        return trim(str_replace(array('~', '^', '`', '\'', '"'), '', $ascii));
+    }
+
     /** Assina e valida contra o esquema. @return string o XML assinado, ou lança com o motivo. */
     public static function assinar(Tools $ferramentas, string $xml): string
     {

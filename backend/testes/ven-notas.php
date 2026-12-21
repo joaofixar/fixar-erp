@@ -112,6 +112,11 @@ $cancelada = $notas()->quando('FROM T007 LEFT JOIN C004', array(array('T007_Id' 
 [, $r] = pedirJson('ven', 'notas', 'comando/cancelar', post: array('chaves' => array('1'), 'aba' => '', 'motivo' => 'Pedido digitado em duplicidade'), envio: true, permissoes: array(16, 169), banco: $cancelada);
 exigir(($r['ok'] ?? null) === false && ($r['geral'] ?? '') === Fx\Dominio\Fiscal\Nfe\Cancelamento::JA_CANCELADA, 'ja cancelada: ' . json_encode($r));
 
+// Ticket 05: o Inutilizar fica na lista, com a faixa; a recusa vem da Inutilizacao, antes da Sefaz.
+exigir(in_array('inutilizar', array_column(array_filter($lista['comandos'] ?? array(), static fn (array $c): bool => ($c['onde'] ?? '') === 'lista'), 'nome'), true), 'o inutilizar na lista');
+[, $r] = pedirJson('ven', 'notas', 'comando/inutilizar', post: array('aba' => '', 'serie' => '1', 'inicial' => '9', 'final' => '5', 'justificativa' => 'Numeracao pulada por falha'), envio: true, permissoes: array(16), banco: $notas());
+exigir(($r['ok'] ?? null) === false && ($r['geral'] ?? '') === Fx\Dominio\Fiscal\Nfe\Inutilizacao::FAIXA, 'faixa invertida: ' . json_encode($r));
+
 $menu = require dirname(__DIR__) . '/menu/entradas.php';
 $nova = array_values(array_filter($menu, static fn (array $e): bool => ($e['tela'] ?? '') === 'ven/notas'));
 exigir(count($nova) === 1 && $nova[0]['c029'] === 16 && $nova[0]['grupo'] === 'Vendas', 'o menu tem a Notas Fiscais (nova): ' . json_encode($nova));
