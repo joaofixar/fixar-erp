@@ -55,4 +55,18 @@ final class Sefaz
     {
         return $ferramentas->signNFe($xml);
     }
+
+    /** O retorno de um evento (retEnvEvento). @return array{cStat: string, xMotivo: string, nProt: string, dhRegEvento: string} do infEvento, ou do lote */
+    public static function lerEvento(string $xml): array
+    {
+        $dom = new \DOMDocument();
+        @$dom->loadXML($xml);
+        $evento = $dom->getElementsByTagName('infEvento')->item(0);
+        $raiz = $evento ?? $dom->documentElement;
+        $valor = static function (string $tag) use ($raiz): string {
+            $no = $raiz?->getElementsByTagName($tag)->item(0);
+            return $no === null ? '' : trim($no->textContent);
+        };
+        return array('cStat' => $valor('cStat'), 'xMotivo' => $valor('xMotivo'), 'nProt' => $valor('nProt'), 'dhRegEvento' => $valor('dhRegEvento'));
+    }
 }

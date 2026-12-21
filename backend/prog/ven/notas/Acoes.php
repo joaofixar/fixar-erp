@@ -4,6 +4,7 @@ namespace Fx\Prog\Ven\Notas;
 
 use Fx\Dominio\Email\Envio;
 use Fx\Dominio\Fiscal\Nfe\Cancelamento;
+use Fx\Dominio\Fiscal\Nfe\CartaDeCorrecao;
 use Fx\Dominio\Fiscal\Nfe\Danfe;
 use Fx\Dominio\Fiscal\Nfe\EmailDaNota;
 use Fx\Dominio\Fiscal\Nfe\Inutilizacao;
@@ -17,7 +18,8 @@ use Fx\Framework\Contexto;
  * VEN003::exportarXMLSelecionados, VEN003.php:10259) e o e-mail da nota (validaCampoEmail,
  * grid_func-callback.php:341-370), pelos módulos que a Expedição já usa. E o Cancelar (ticket 04,
  * VEN003::cancelarNotaFiscal), com a C029 169 do legado (VEN003.php:16966), e o Inutilizar da faixa
- * (ticket 05, a aba Inutilizar do ven003), que no legado não pede permissão além da tela.
+ * (ticket 05, a aba Inutilizar do ven003), que no legado não pede permissão além da tela. E a carta
+ * de correção (ticket 06, a aba CC-e da nota), também sem permissão própria no legado.
  */
 final class Acoes
 {
@@ -26,8 +28,9 @@ final class Acoes
     public const EMAIL = 'email';
     public const CANCELAR = 'cancelar';
     public const INUTILIZAR = 'inutilizar';
+    public const CORRIGIR = 'cce';
     public const PERMISSAO_CANCELAR = 169;
-    public const UMA_NOTA = 'Marque uma nota só para cancelar.';
+    public const UMA_NOTA = 'Marque uma nota só.';
 
     public const FALHA = 'A base não respondeu. Tente de novo.';
     public const NENHUMA = 'Nenhuma das notas marcadas tem o que baixar.';
@@ -44,6 +47,9 @@ final class Acoes
             array('nome' => self::CANCELAR, 'rotulo' => 'Cancelar nota', 'onde' => 'selecao', 'permissao' => self::PERMISSAO_CANCELAR,
                 'descricao' => 'Cancela a nota marcada na Sefaz e desfaz títulos, estoque e pedido.',
                 'campos' => array(array('id' => 'motivo', 'rotulo' => 'Motivo do cancelamento', 'tipo' => 'texto', 'obrigatorio' => true))),
+            array('nome' => self::CORRIGIR, 'rotulo' => 'Carta de correção', 'onde' => 'selecao', 'permissao' => Tela::PERMISSAO,
+                'descricao' => 'Manda à Sefaz a carta de correção (CC-e) da NF-e marcada.',
+                'campos' => array(array('id' => 'correcao', 'rotulo' => 'Texto da correção', 'tipo' => 'texto', 'obrigatorio' => true))),
             array('nome' => self::INUTILIZAR, 'rotulo' => 'Inutilizar numeração', 'onde' => 'lista', 'permissao' => Tela::PERMISSAO,
                 'descricao' => 'Inutiliza na Sefaz uma faixa de números da NF-e que não foram usados.',
                 'campos' => array(
@@ -67,8 +73,20 @@ final class Acoes
             self::EMAIL => self::email($contexto, $chaves, $carteiro),
             self::CANCELAR => self::cancelar($contexto, $chaves, (string) ($dados['motivo'] ?? '')),
             self::INUTILIZAR => self::inutilizar($contexto, $dados),
+            self::CORRIGIR => self::corrigir($contexto, $chaves, (string) ($dados['correcao'] ?? '')),
             default => null,
         };
+    }
+
+    private static function corrigir(Contexto $contexto, array $chaves, string $correcao): array
+    {
+        if (count($chaves) !== 1) {
+            return array('ok' => false, 'geral' => self::UMA_NOTA);
+        }
+        $feito = CartaDeCorrecao::enviar($contexto->banco, $chaves[0], $contexto->usuario, $correcao, self::porta(), rtrim($contexto->dados, '/') . '/nfe');
+        return $feito['ok']
+            ? array('ok' => true, 'chave' => $chaves[0], 'mensagem' => $feito['mensagem'])
+            : array('ok' => false, 'geral' => $feito['mensagem']);
     }
 
     private static function inutilizar(Contexto $contexto, array $dados): array

@@ -157,7 +157,7 @@ final class Cancelamento
         } catch (\Throwable $e) {
             return self::fim(false, 'Sem resposta da Sefaz: ' . $e->getMessage());
         }
-        $ret = self::ler($evento['resposta']);
+        $ret = Sefaz::lerEvento($evento['resposta']);
         if ($ret['cStat'] === self::DUPLICIDADE) {
             return self::fim(false, 'A Sefaz já tem o cancelamento desta NF-e, mas a nota não tem o protocolo. Avise o suporte. (' . $ret['xMotivo'] . ')');
         }
@@ -238,20 +238,6 @@ final class Cancelamento
             }
         }
         return $banco->confirmar() ? null : self::FALHA;
-    }
-
-    /** @return array{cStat: string, xMotivo: string, nProt: string, dhRegEvento: string} do infEvento, ou do lote */
-    private static function ler(string $xml): array
-    {
-        $dom = new \DOMDocument();
-        @$dom->loadXML($xml);
-        $evento = $dom->getElementsByTagName('infEvento')->item(0);
-        $raiz = $evento ?? $dom->documentElement;
-        $valor = static function (string $tag) use ($raiz): string {
-            $no = $raiz?->getElementsByTagName($tag)->item(0);
-            return $no === null ? '' : trim($no->textContent);
-        };
-        return array('cStat' => $valor('cStat'), 'xMotivo' => $valor('xMotivo'), 'nProt' => $valor('nProt'), 'dhRegEvento' => $valor('dhRegEvento'));
     }
 
     private static function guardar(string $pasta, string $arquivo, string $xml): void

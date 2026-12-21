@@ -64,7 +64,7 @@ foreach (array('Prazo', 'ICM', 'ST', 'IPI', 'PIS', 'COFINS', 'PIS Ret.', 'COFINS
 }
 
 // Ticket 03: DANFE, XML e e-mail das notas marcadas.
-exigir(array_column(array_filter($lista['comandos'] ?? array(), static fn (array $c): bool => ($c['onde'] ?? '') === 'selecao'), 'nome') === array('danfe', 'xml', 'email', 'cancelar'), 'as acoes das marcadas: ' . json_encode($lista['comandos'] ?? null));
+exigir(array_column(array_filter($lista['comandos'] ?? array(), static fn (array $c): bool => ($c['onde'] ?? '') === 'selecao'), 'nome') === array('danfe', 'xml', 'email', 'cancelar', 'cce'), 'as acoes das marcadas: ' . json_encode($lista['comandos'] ?? null));
 
 $proc = '<nfeProc versao="4.00"><NFe/><protNFe/></nfeProc>';
 // As notas da empresa (Regras::pertence) e a leitura de cada uma: 1 autorizada com o XML na T007, 2 sem autorização.
@@ -116,6 +116,12 @@ exigir(($r['ok'] ?? null) === false && ($r['geral'] ?? '') === Fx\Dominio\Fiscal
 exigir(in_array('inutilizar', array_column(array_filter($lista['comandos'] ?? array(), static fn (array $c): bool => ($c['onde'] ?? '') === 'lista'), 'nome'), true), 'o inutilizar na lista');
 [, $r] = pedirJson('ven', 'notas', 'comando/inutilizar', post: array('aba' => '', 'serie' => '1', 'inicial' => '9', 'final' => '5', 'justificativa' => 'Numeracao pulada por falha'), envio: true, permissoes: array(16), banco: $notas());
 exigir(($r['ok'] ?? null) === false && ($r['geral'] ?? '') === Fx\Dominio\Fiscal\Nfe\Inutilizacao::FAIXA, 'faixa invertida: ' . json_encode($r));
+
+// Ticket 06: a CC-e é de uma nota só; a recusa vem da CartaDeCorrecao, antes da Sefaz.
+[, $r] = pedirJson('ven', 'notas', 'comando/cce', post: array('chaves' => array('1', '2'), 'aba' => '', 'correcao' => 'Corrige o endereco de entrega'), envio: true, permissoes: array(16), banco: $notas());
+exigir(($r['geral'] ?? '') === Fx\Prog\Ven\Notas\Acoes::UMA_NOTA, 'cce de uma nota so: ' . json_encode($r));
+[, $r] = pedirJson('ven', 'notas', 'comando/cce', post: array('chaves' => array('1'), 'aba' => '', 'correcao' => 'Corrige o endereco de entrega'), envio: true, permissoes: array(16), banco: $cancelada);
+exigir(($r['geral'] ?? '') === Fx\Dominio\Fiscal\Nfe\CartaDeCorrecao::CANCELADA, 'cce de nota cancelada: ' . json_encode($r));
 
 $menu = require dirname(__DIR__) . '/menu/entradas.php';
 $nova = array_values(array_filter($menu, static fn (array $e): bool => ($e['tela'] ?? '') === 'ven/notas'));

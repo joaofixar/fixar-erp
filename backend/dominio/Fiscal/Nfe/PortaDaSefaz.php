@@ -42,6 +42,18 @@ class PortaDaSefaz
         return array('pedido' => (string) $ferramentas->lastRequest, 'resposta' => $resposta);
     }
 
+    /**
+     * A carta de correção (110110).
+     *
+     * @return array{pedido: string, resposta: string} o evento assinado e o retEnvEvento
+     */
+    public function corrigir(string $chave, string $correcao, int $sequencial): array
+    {
+        $ferramentas = $this->ferramentas();
+        $resposta = $ferramentas->sefazCCe($chave, $correcao, $sequencial);
+        return array('pedido' => (string) $ferramentas->lastRequest, 'resposta' => $resposta);
+    }
+
     /** A inutilização da faixa, no ano corrente (retInutNFe). */
     public function inutilizar(int $serie, int $inicial, int $final, string $justificativa): string
     {
