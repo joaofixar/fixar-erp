@@ -1,7 +1,8 @@
 <?php
 
 // Configuração > Opções (legado cad058): tela livre sobre a C031 da empresa atual, uma seção por
-// assunto. Este arquivo cobre Geral, Cadastros e Interface (ticket 05 de .scratch/configuracao).
+// assunto. Cobre Geral, Cadastros e Interface (ticket 05 de .scratch/configuracao) e Vendas,
+// Estoque e Financeiro (ticket 06).
 //
 //  GET  consulta/opcoes/    as seções que a pessoa vê, cada chave com valor, padrão, explicação e destaque
 //  POST comando/gravar/     secao + valores[chave]: grava só as chaves da seção, só na empresa atual
@@ -20,7 +21,18 @@ $c031 = static fn (): BancoFalso => (new BancoFalso())
     ->quando('FROM C031', array(
         array('C031_Campo' => 'usarDescontoProdutos', 'C031_Valor' => 'S', 'C031_Valor_Padrao' => 'N', 'C031_Observacao' => 'Libera o desconto por produto no pedido.'),
         array('C031_Campo' => 'campoNomeEmpresa', 'C031_Valor' => 'fantasia', 'C031_Valor_Padrao' => 'fantasia', 'C031_Observacao' => ''),
+        array('C031_Campo' => 'NFe_Email_SMTP_Senha', 'C031_Valor' => 'segredo123', 'C031_Valor_Padrao' => '', 'C031_Observacao' => ''),
+        array('C031_Campo' => 'grupoSTContasPagar', 'C031_Valor' => '4', 'C031_Valor_Padrao' => '', 'C031_Observacao' => ''),
+        array('C031_Campo' => 'contaSTContasPagar', 'C031_Valor' => '77', 'C031_Valor_Padrao' => '', 'C031_Observacao' => ''),
+        array('C031_Campo' => 'codigoClienteCupomFiscal', 'C031_Valor' => '10', 'C031_Valor_Padrao' => '', 'C031_Observacao' => ''),
+        array('C031_Campo' => 'numeroMaxParcelas', 'C031_Valor' => '6', 'C031_Valor_Padrao' => '6', 'C031_Observacao' => ''),
+        array('C031_Campo' => 'numeroParcelasPadrao', 'C031_Valor' => '1', 'C031_Valor_Padrao' => '1', 'C031_Observacao' => ''),
     ))
+    ->quando('FROM D032', array(array('D032_Id' => '4', 'D032_Descricao' => 'Impostos'), array('D032_Id' => '5', 'D032_Descricao' => 'Fretes')))
+    ->quando('FROM D014', static fn (string $sql): array => str_contains($sql, "D014_D032_Id = '5'")
+        ? array(array('D014_Id' => '90', 'D014_SubConta' => 'Frete sobre venda'))
+        : array(array('D014_Id' => '78', 'D014_SubConta' => 'ICMS ST')))
+    ->quando('FROM D024', static fn (string $sql): array => str_contains($sql, "D024_Id = '10'") ? array(array('texto' => '10 - Consumidor final')) : array())
     ->quando('FROM C007', array(array('C007_Tamanho_Fonte_Sistema' => '13')));
 $secoes = static fn (array $r): array => array_column($r['secoes'] ?? array(), 'rotulo');
 $campos = static function (array $r, string $secao): array {
@@ -42,9 +54,10 @@ $campos = static function (array $r, string $secao): array {
 [$status, $r] = pedirJson('cad', 'opcoes', 'consulta/opcoes', permissoes: array(), banco: $c031());
 exigir($status === 200 && $secoes($r) === array('Interface'), 'sem a 185 só Interface: ' . json_encode($secoes($r)));
 [, $r] = pedirJson('cad', 'opcoes', 'consulta/opcoes', permissoes: array(185), banco: $c031());
-exigir($secoes($r) === array('Geral', 'Cadastros', 'Interface'), 'com a 185, as seções deste ticket: ' . json_encode($secoes($r)));
+$todas = array('Geral', 'Cadastros', 'Vendas', 'Estoque', 'Financeiro', 'Interface');
+exigir($secoes($r) === $todas, 'com a 185, as seções na ordem das abas do cad058: ' . json_encode($secoes($r)));
 [, $r63] = pedirJson('cad', 'opcoes', 'consulta/opcoes', permissoes: array(), banco: $c031(), usuario: 63);
-exigir($secoes($r63) === array('Geral', 'Cadastros', 'Interface'), 'a conta 63 vê tudo');
+exigir($secoes($r63) === $todas, 'a conta 63 vê tudo');
 
 // A explicação vem da C031_Observacao e o destaque do C031_Valor diferente do padrão (form.php:163-178).
 $geral = $campos($r, 'geral');
@@ -82,5 +95,55 @@ exigir(($ok['ok'] ?? null) === true && in_array("UPDATE C031 SET C031_Valor = C0
 exigir(($recusa['ok'] ?? null) === false && $banco->passos === array(), 'chave que a pessoa não vê não volta ao padrão');
 [, $recusa, $banco] = pedirJson('cad', 'opcoes', 'comando/padrao', post: array('chave' => 'chaveQueNaoExiste'), envio: true, permissoes: array(185), banco: $c031());
 exigir(($recusa['geral'] ?? '') === Tela::SEM_CHAVE && $banco->passos === array(), 'chave fora da definição não grava');
+
+// Ticket 06: uma chave de cada seção grava na C031 da empresa atual.
+foreach (array('vendas' => array('exibirLimitesOrcamentoPedido', 'S'), 'estoque' => array('usarDescontoProdutosCompras', 'N'), 'financeiro' => array('verificarSaldoConta', 'S')) as $secao => [$chave, $valor]) {
+    [, $ok, $banco] = pedirJson('cad', 'opcoes', 'comando/gravar', post: array('secao' => $secao, 'valores' => array($chave => $valor)), envio: true, permissoes: array(185), banco: $c031());
+    exigir(($ok['ok'] ?? null) === true && in_array("UPDATE C031 SET C031_Valor = '{$valor}' WHERE C031_C004_Id = '3' AND C031_Campo = '{$chave}'", $banco->passos, true), "{$secao} grava {$chave} na C031 certa: " . json_encode(array($ok, $banco->passos)));
+}
+
+// As alçadas do vendedor saem do laço do cad058 (form.php:661-668), com número no rótulo e ponto decimal.
+$vendas = $campos($r, 'vendas');
+exigir(($vendas['alcadaVenda_valorInicial10']['rotulo'] ?? '') === 'Valor inicial 10' && ($vendas['alcadaVenda_valorInicial10']['tipo'] ?? '') === 'valor', 'as dez faixas da alçada: ' . json_encode($vendas['alcadaVenda_valorInicial10'] ?? null));
+[, $ok, $banco] = pedirJson('cad', 'opcoes', 'comando/gravar', post: array('secao' => 'vendas', 'valores' => array('alcadaVenda_valorFinal01' => '2.500,00')), envio: true, permissoes: array(185), banco: $c031());
+exigir(str_contains(implode(' ', $banco->passos), "C031_Valor = '2500.00'"), 'a alçada grava com ponto decimal: ' . json_encode($banco->passos));
+
+// A escolha da base traz as opções da tabela, com a vazia primeiro; a conta segue o grupo.
+exigir(($vendas['grupoSTContasPagar']['opcoes'] ?? null) === array(array('valor' => '0', 'rotulo' => '...'), array('valor' => '4', 'rotulo' => 'Impostos'), array('valor' => '5', 'rotulo' => 'Fretes')), 'o grupo vem da D032: ' . json_encode($vendas['grupoSTContasPagar'] ?? null));
+exigir(($vendas['contaSTContasPagar']['depende'] ?? '') === 'grupoSTContasPagar' && array_column($vendas['contaSTContasPagar']['opcoes'], 'valor') === array('0', '78'), 'a conta lista as do grupo guardado');
+[, $escolhas] = pedirJson('cad', 'opcoes', 'consulta/escolhas', 'chave=contaSTContasPagar&de=5', permissoes: array(185), banco: $c031());
+exigir(array_column($escolhas['opcoes'] ?? array(), 'rotulo') === array('...', 'Frete sobre venda'), 'a conta de outro grupo: ' . json_encode($escolhas));
+[, $recusa, $banco] = pedirJson('cad', 'opcoes', 'comando/gravar', post: array('secao' => 'vendas', 'valores' => array('grupoSTContasPagar' => '5', 'contaSTContasPagar' => '78')), envio: true, permissoes: array(185), banco: $c031());
+exigir(isset($recusa['erros']['contaSTContasPagar']) && $banco->passos === array(), 'a conta é conferida contra o grupo enviado: ' . json_encode($recusa));
+[, $ok, $banco] = pedirJson('cad', 'opcoes', 'comando/gravar', post: array('secao' => 'vendas', 'valores' => array('grupoSTContasPagar' => '4', 'contaSTContasPagar' => '77')), envio: true, permissoes: array(185), banco: $c031());
+exigir(($ok['ok'] ?? null) === true, 'o valor já guardado passa, mesmo fora das opções de hoje: ' . json_encode($ok));
+
+// A senha do SMTP nunca volta, e vazia mantém a guardada.
+exigir(array_key_exists('valor', $vendas['NFe_Email_SMTP_Senha'] ?? array()) && $vendas['NFe_Email_SMTP_Senha']['valor'] === null && ($vendas['NFe_Email_SMTP_Senha']['definida'] ?? null) === true && !str_contains(json_encode($r), 'segredo123'), 'a senha guardada não sai na consulta');
+[, $ok, $banco] = pedirJson('cad', 'opcoes', 'comando/gravar', post: array('secao' => 'vendas', 'valores' => array('NFe_Email_SMTP_Senha' => '', 'exibirLimitesOrcamentoPedido' => 'N')), envio: true, permissoes: array(185), banco: $c031());
+exigir(($ok['ok'] ?? null) === true && !str_contains(implode(' ', $banco->passos), 'NFe_Email_SMTP_Senha') && str_contains(implode(' ', $banco->passos), 'exibirLimitesOrcamentoPedido'), 'a senha vazia não grava, o resto grava');
+[, $ok, $banco] = pedirJson('cad', 'opcoes', 'comando/gravar', post: array('secao' => 'vendas', 'valores' => array('NFe_Email_SMTP_Senha' => 'nova')), envio: true, permissoes: array(185), banco: $c031());
+exigir(in_array("UPDATE C031 SET C031_Valor = 'nova' WHERE C031_C004_Id = '3' AND C031_Campo = 'NFe_Email_SMTP_Senha'", $banco->passos, true), 'a senha nova grava');
+
+// A busca do cliente do cupom mostra o nome e recusa cadastro que não existe.
+exigir(($vendas['codigoClienteCupomFiscal']['busca'] ?? '') === 'cad/clientes' && ($vendas['codigoClienteCupomFiscal']['texto'] ?? '') === '10 - Consumidor final', 'a busca traz a tela e o nome: ' . json_encode($vendas['codigoClienteCupomFiscal'] ?? null));
+[, $recusa, $banco] = pedirJson('cad', 'opcoes', 'comando/gravar', post: array('secao' => 'vendas', 'valores' => array('codigoClienteCupomFiscal' => '999')), envio: true, permissoes: array(185), banco: $c031());
+exigir(($recusa['erros']['codigoClienteCupomFiscal'] ?? '') === Tela::SEM_CADASTRO && $banco->passos === array(), 'cadastro inexistente é recusado');
+[, , $banco] = pedirJson('cad', 'opcoes', 'comando/gravar', post: array('secao' => 'estoque', 'valores' => array('fornecedorPadraoCotacao' => '10')), envio: true, permissoes: array(185), banco: $c031());
+exigir(str_contains($banco->ultima("D024_Id = '10'"), "D024_Flag_Ativo = 'S'"), 'o fornecedor da cotação precisa estar ativo');
+
+// Sem a SMT012 na base, os motivos de parada somem, como no cad058 (form.php:1786-1791).
+$estoque = $campos($r, 'estoque');
+exigir(!isset($estoque['motivoParadaIntervalo']) && isset($estoque['locacaoPadraoProducao']), 'sem a SMT012 os motivos de parada ficam fora');
+[, $comTabela] = pedirJson('cad', 'opcoes', 'consulta/opcoes', permissoes: array(185), banco: $c031()->quando('SHOW TABLES', array(array('t' => 'SMT012'))));
+exigir(isset($campos($comTabela, 'estoque')['motivoParadaIntervalo']), 'com a SMT012 eles aparecem');
+
+// Financeiro: parcelas padrão abaixo do máximo (form.php:2608).
+[, $recusa, $banco] = pedirJson('cad', 'opcoes', 'comando/gravar', post: array('secao' => 'financeiro', 'valores' => array('numeroParcelasPadrao' => '6')), envio: true, permissoes: array(185), banco: $c031());
+exigir(($recusa['erros']['numeroParcelasPadrao'] ?? '') === Tela::PARCELAS && $banco->passos === array(), 'parcelas padrão igual ao máximo é recusada: ' . json_encode($recusa));
+[, $recusa] = pedirJson('cad', 'opcoes', 'comando/gravar', post: array('secao' => 'financeiro', 'valores' => array('numeroMaxParcelas' => '1')), envio: true, permissoes: array(185), banco: $c031());
+exigir(($recusa['erros']['numeroMaxParcelas'] ?? '') === Tela::PARCELAS, 'o erro cai no campo enviado');
+[, $ok] = pedirJson('cad', 'opcoes', 'comando/gravar', post: array('secao' => 'financeiro', 'valores' => array('verificarSaldoConta' => 'N')), envio: true, permissoes: array(185), banco: (new BancoFalso())->quando('FROM C031', array(array('C031_Campo' => 'numeroMaxParcelas', 'C031_Valor' => '1'), array('C031_Campo' => 'numeroParcelasPadrao', 'C031_Valor' => '5'))));
+exigir(($ok['ok'] ?? null) === true, 'um par antigo fora da regra não trava outra chave do Financeiro: ' . json_encode($ok));
 
 echo "ok\n";
