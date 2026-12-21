@@ -1,6 +1,6 @@
 # O que falta para sair do Hardness
 
-Levantado em 17/12/2026, na branch `feat/srm`, depois de trazer a `master` (`ce8490c0`). A conta é o menu vivo, `backend/menu/entradas.php`: 100 entradas, 51 no framework novo, 49 ainda abrem o Hardness (em 18/12 as quatro exportações de XML passaram, e Receber, Pagar, Caixa e Cobranças antigos saíram do menu; COB abre o Contas a Receber novo, que tem a agenda de cobrança e a simulação de renegociação; ACN abre a Análise de Crédito na aba Notas; CTR abre Créditos Troca nova; PRJ abre a Projeção Orçamentária nova; SER abre o Serasa - Relato novo, com a remessa normal e, desde 21/12, a conciliação).
+Levantado em 17/12/2026, na branch `feat/srm`, depois de trazer a `master` (`ce8490c0`). A conta é o menu vivo, `backend/menu/entradas.php`: 101 entradas, 52 no framework novo, 49 ainda abrem o Hardness (em 18/12 as quatro exportações de XML passaram, e Receber, Pagar, Caixa e Cobranças antigos saíram do menu; COB abre o Contas a Receber novo, que tem a agenda de cobrança e a simulação de renegociação; ACN abre a Análise de Crédito na aba Notas; CTR abre Créditos Troca nova; PRJ abre a Projeção Orçamentária nova; SER abre o Serasa - Relato novo, com a remessa normal e, desde 21/12, a conciliação).
 
 O mapa `docs/mapa-telas-front.md` é de 09/12/2026 e está atrás deste arquivo. Os tickets em `.scratch/` ficam fora do git: este relatório é o que viaja para outra máquina.
 
@@ -24,7 +24,7 @@ Duas coisas ainda prendem o Hardness, além das 49 entradas:
 
 Dentro de telas que já migraram, dois buracos combinados: o RMA não grava a nota fiscal de devolução (o botão antigo abre a janela da nota de venda, que segue no Hardness), e a Conferência Cega não abre o faturamento do pedido.
 
-## Menu que já é framework (51)
+## Menu que já é framework (52)
 
 - **Cadastros:** Clientes, Fornecedores, Transportadoras, Representantes, Agenda, Produtos, Bancos/Caixas, Centro de Custos, Funcionários, Plano de Contas, Grupos, Certificados.
 - **Vendas:** Orçamentos, Pedidos, Análise de Orçamento, Análise de Pedido.
@@ -32,7 +32,7 @@ Dentro de telas que já migraram, dois buracos combinados: o RMA não grava a no
 - **Financeiro:** Contas a Receber (nova), Contas a Pagar (nova), Boletos (nova), Caixa e Bancos (nova), Análise de Crédito, Limite de Crédito (nova), Créditos Troca, Projeção Orçamentária, Serasa - Relato (remessa normal e conciliação).
 - **Fiscal:** CFOP, ICMS, NCM por Grupo, Simples Nacional, Simulador fiscal, Países, Outros, as quatro exportações de XML (XNF, XNE, XCR, XCE).
 - **Outros:** Auditoria.
-- **Configuração:** Usuários/Perfis, Produtos, Condições de pagamento, Financeiro, Nota Fiscal, Periféricos.
+- **Configuração:** Usuários/Perfis, Empresas (em 21/12: lista, inativas, ficha, certificado digital e inclusão pela conta 63; Avisos, Rodapé, logos e a seção MDF-e ainda não), Produtos, Condições de pagamento, Financeiro, Nota Fiscal, Periféricos.
 
 ## Menu que ainda é Hardness (49)
 
@@ -42,7 +42,7 @@ Operação, sem tela nova no menu:
 - **Fiscal:** NCM, Cidades, SPED Contribuições, SPED Fiscal, Exportação EBS.
 - **Comex:** Importação (IMP), Análise PO (APO).
 - **Gerencial:** Relatórios, BI Dashboards, API, BI Hardness, BI Link.
-- **Configuração:** Empresas, Comercial, P.C.P., Comex, MDF-e, BI, Suporte Técnico, Opções, Personalizações, IDE, Exportar Personalizações, Fast Crud.
+- **Configuração:** Empresas (antiga), para Avisos, Rodapé, logos e MDF-e; Comercial, P.C.P., Comex, MDF-e, BI, Suporte Técnico, Opções, Personalizações, IDE, Exportar Personalizações, Fast Crud.
 
 Fora do uso da Fixar, ou ferramenta de suporte:
 
@@ -61,5 +61,5 @@ Os critérios que os tickets locais ainda deixam abertos são de escrita e de fe
 
 1. Notas Fiscais de venda (NFS), Nota de Devolução (DEV) e o PDV. São o miolo de Vendas que ainda é Hardness.
 2. Fechar as escritas do S.R.M. que a faixa ainda devolve ao Hardness.
-3. NCM, Cidades, SPED, Importação e a configuração que a Fixar abre todo dia (Empresas, Opções).
+3. NCM, Cidades, SPED, Importação e a configuração que a Fixar abre todo dia (Opções; Empresas já migrou).
 4. Com a última tela fora, remover `legado.ts` e fazer a virada do acesso.

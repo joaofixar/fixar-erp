@@ -103,8 +103,9 @@ return array(
     array('grupo' => 'Outros', 'nome' => 'Correção NFC-e', 'codigo' => 'NFC', 'usuario' => 63, 'legado' => 'abrirJanela(event, divIdRootAberto(), \'\', menuId(\'ven003CorrecaoNFCe\'), \'Correção NFC-e\', \'Correção NFC-e\', \'/ven/ven003/content/ven003ContentCorrecaoNFCe/\', \'\', [500,250], false, \'full\');'),
     array('grupo' => 'Outros', 'nome' => 'Processos Banco Dados', 'codigo' => 'PBD', 'usuario' => 63, 'legado' => 'abrirJanela(event, divIdRootAberto(), \'\', menuId(\'processosBD\'), \'Processos Banco Dados\', \'Processos Banco Dados\', \'/outros/processosBancoDados/processosBancoDados/content/\', \'\', [1024,600], false, \'full\');'),
     array('grupo' => 'Configuração', 'nome' => 'Usuários/Perfis', 'codigo' => 'USU', 'c029' => 84, 'tela' => 'cad/usuarios'),
-    array('grupo' => 'Configuração', 'nome' => 'Empresas', 'codigo' => 'EMP', 'c029' => 57, 'legado' => 'abrirJanela(event, divIdRootAberto(), \'\', menuId(\'cad031\'), \'Empresas\', \'.: Empresas :.\', \'/cad/cad031/content/cad031ContentEmpresas/\', \'\', [950,550], false, false, \'center\');'),
-    array('grupo' => 'Configuração', 'nome' => 'Empresas (nova)', 'c029' => 57, 'tela' => 'cad/empresas'),
+    array('grupo' => 'Configuração', 'nome' => 'Empresas', 'codigo' => 'EMP', 'c029' => 57, 'tela' => 'cad/empresas'),
+    // Avisos, Rodapé, as logos e a seção MDF-e ainda só no cad031 (tickets 02 a 04 de .scratch/configuracao).
+    array('grupo' => 'Configuração', 'nome' => 'Empresas (antiga)', 'c029' => 57, 'legado' => 'abrirJanela(event, divIdRootAberto(), \'\', menuId(\'cad031\'), \'Empresas\', \'.: Empresas :.\', \'/cad/cad031/content/cad031ContentEmpresas/\', \'\', [950,550], false, false, \'center\');'),
     array('grupo' => 'Configuração', 'nome' => 'Produtos', 'codigo' => 'CPR', 'c029' => 63, 'tela' => 'cad/produtosconfig'),
     array('grupo' => 'Configuração', 'nome' => 'Comercial', 'codigo' => 'CCM', 'c029' => array(71, 92, 194, 197, 204), 'legado' => 'abrirJanela(event, divIdRootAberto(), \'\', menuId(\'cad046\'), \'Comercial\', \'.: Comercial :.\', \'/crm/crm001/content/crm001ContentConfiguracoesComerciais/\', \'\', [950,550], false, false, \'center\');'),
     array('grupo' => 'Configuração', 'nome' => 'Condições de pagamento', 'codigo' => 'CPG', 'c029' => 14, 'tela' => 'ven/condicoes'),

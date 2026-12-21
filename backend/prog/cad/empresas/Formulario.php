@@ -75,7 +75,8 @@ final class Formulario implements Parte
             ->texto('C004_Banco_Configuracao', 'Banco Configuração', array('length' => array(10, 15)))
             ->texto('C004_Responsavel_Contato', 'Contador Resposável', array('length' => array(40, 80)))
             ->texto('C004_CNAE_Fiscal', 'CNAE Fiscal', array('length' => array(10, 80)))
-            // O certificado digital (C004_Senha_Certificados e o .pfx, form.php:267-268 e 453-490) fica para o ticket dele.
+            // O .pfx entra pelo comando Enviar certificado (Certificado); aqui só a senha, que o legado deixa trocar sozinha (form.php:267).
+            ->segredo('C004_Senha_Certificados', 'Senha Certificados')
             ->escolha('C004_Ambiente_NFe', 'Ambiente NFe', array(1 => '1 - Produção', 2 => '2 - Homologação'), array('value' => '2'))
             ->busca('C004_D024_Id', 'Cliente', 'cad/clientes')
             ->escolha('C004_Fuso_Horario', 'Fuso Horário', array('' => 'Padrão (Brasília)', 'America/Noronha' => 'Fernando de Noronha (UTC -2)', 'America/Sao_Paulo' => 'Brasília (UTC -3/ -2)', 'America/Recife' => 'Brasília (UTC -3)', 'America/Cuiaba' => 'Mato Grosso (UTC -4/-3)', 'America/Porto_Velho' => 'Rondônia (UTC -4)'), array('uppercase' => false))

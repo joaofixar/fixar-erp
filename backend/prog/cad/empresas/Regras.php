@@ -4,6 +4,7 @@ namespace Fx\Prog\Cad\Empresas;
 
 use Fx\Framework\Contexto;
 use Fx\Framework\Pedido;
+use Fx\Framework\Seguranca\Permissoes;
 use Fx\Framework\Tela\Regras as Base;
 
 /**
@@ -12,19 +13,38 @@ use Fx\Framework\Tela\Regras as Base;
  */
 class Regras extends Base
 {
-    public const SEM_INCLUSAO = 'A inclusão de empresa ainda é feita no Hardness.';
+    public const SO_A_CONTA_63 = 'Só a conta 63 inclui empresa.';
 
     public const TIPO_DANFE = 'Selecione Retrato ou Paisagem para o DANFE RTC.';
 
     public const USAR_DANFE_RTC = 'Selecione se a empresa utiliza o DANFE RTC.';
 
-    /**
-     * Só altera. O legado deixa só a conta 63 incluir (cad031/grid.php:58-63), e a inclusão semeia
-     * produtos, UFs, C020 e NCMs da empresa nova (CAD031::inserirAposC004), que ainda não vieram.
-     */
+    /** Só a conta 63 inclui (cad031/grid.php:58-63); alterar segue a C029 57 da tela. */
     public function recusa(Contexto $contexto, Pedido $pedido): ?string
     {
-        return $pedido->acaoId === null || $pedido->acaoId === '' ? self::SEM_INCLUSAO : null;
+        $incluindo = $pedido->acaoId === null || $pedido->acaoId === '';
+        return $incluindo && $contexto->usuario !== Permissoes::ROOT ? self::SO_A_CONTA_63 : null;
+    }
+
+    /**
+     * A empresa nova nasce semeada, como no CAD031::inserirAposC004 (bibliotecas/classes/CAD031.php:12-43):
+     * um D009 por produto, as UFs com código IBGE, a C020 copiada da primeira e uma D149 por NCM.
+     * O legado faz as NCMs pelo FIS003::cadastrarNCM, que também completa as outras empresas; aqui
+     * só a nova.
+     */
+    public function depoisDeIncluir(Contexto $contexto, string $id): array
+    {
+        if (!ctype_digit($id)) {
+            return array();
+        }
+        return array(
+            "INSERT INTO D009 (D009_C004_Id, D009_D049_Id, D009_Data_Cadastro, D009_Flag_Ativo) SELECT {$id}, D049_Id, CURRENT_DATE, 'S' FROM D049"
+                . " WHERE NOT EXISTS (SELECT 1 FROM D009 WHERE D009_D049_Id = D049_Id AND D009_C004_Id = {$id})",
+            "INSERT INTO D053 (D053_C004_Id, D053_D018_Id, D053_UF) SELECT {$id}, D018_Id, D018_UF FROM D018 WHERE D018_Codigo_IBGE IS NOT NULL",
+            "INSERT INTO C020 (C020_C004_Id, C020_Versao_NFe) SELECT {$id}, C020_Versao_NFe FROM C020 WHERE C020_Id = (SELECT MIN(C020_Id) FROM C020)",
+            "INSERT INTO D149 (D149_D005_Id, D149_C004_Id) SELECT D005_Id, {$id} FROM D005"
+                . " WHERE NOT EXISTS (SELECT 1 FROM D149 WHERE D149_D005_Id = D005_Id AND D149_C004_Id = {$id})",
+        );
     }
 
     /** C004.php:112 e :115. Só o campo que veio: a edição na célula manda só a Ordem acesso. */

@@ -30,10 +30,10 @@ exigir(array_column($inativas['colunas'], 'rotulo') === array_column($lista['col
 exigir($status === 200 && array_column($ficha['secoes'] ?? array(), 'rotulo') === array('Geral', 'Parâmetros', 'Impostos', 'Pedido de Venda', 'Configurações', 'Juros', 'Visual', 'CT-e'), 'a ficha tem as seções do legado: ' . json_encode(array_column($ficha['secoes'] ?? array(), 'rotulo')));
 $ids = array_column($ficha['campos'], 'id');
 $campo = static fn (string $id): array => $ficha['campos'][array_search($id, $ids, true)] ?? array();
-foreach (array('C004_Nome_Empresa', 'C004_Cnpj', 'C004_Flag_Ativo', 'C004_Codigo_Regime_Tributario', 'C004_PEDVEN_Botao_Liberar_Separacao', 'C004_Ambiente_NFe', 'C004_D024_Id', 'C004_Senha_Portal_Postal', 'C004_Taxa_Juros', 'C004_Menu_Extra_Html', 'C004_RNTRC') as $id) {
+foreach (array('C004_Nome_Empresa', 'C004_Cnpj', 'C004_Flag_Ativo', 'C004_Codigo_Regime_Tributario', 'C004_PEDVEN_Botao_Liberar_Separacao', 'C004_Ambiente_NFe', 'C004_D024_Id', 'C004_Senha_Portal_Postal', 'C004_Senha_Certificados', 'C004_Taxa_Juros', 'C004_Menu_Extra_Html', 'C004_RNTRC') as $id) {
     exigir(in_array($id, $ids, true), "a ficha leva {$id}");
 }
-foreach (array('C004_D172_Id', 'C004_Flag_Emitente', 'C004_Senha_Certificados', 'btnDownloadCertificado', 'C004_Meses_MMF') as $id) {
+foreach (array('C004_D172_Id', 'C004_Flag_Emitente', 'btnDownloadCertificado', 'C004_Meses_MMF') as $id) {
     exigir(!in_array($id, $ids, true), "{$id} fica fora (seção MDF-e, certificado ou escondido no form_editor)");
 }
 exigir(($campo('C004_D020_Id')['dependeDe'] ?? null) === 'C004_D018_Id', 'a cidade depende da UF (alteraEstadoEmpresas)');
@@ -64,8 +64,21 @@ exigir(($recusa['erros']['C004_Tipo_DANFE'] ?? null) === 'Selecione Retrato ou P
 exigir($status === 200 && ($ok['ok'] ?? null) === true && str_starts_with($banco->passos[0] ?? '', 'UPDATE C004 SET ') && str_ends_with($banco->passos[0], "WHERE C004_Id = '3'"), 'a ficha altera a C004: ' . json_encode(array($ok, $banco->passos)));
 exigir(!str_contains($banco->passos[0] ?? '', 'C004_Senha_Portal_Postal'), 'a senha vazia mantém a da base');
 
+// Incluir é só da conta 63 (grid.php:58-63); a empresa nova nasce semeada (CAD031::inserirAposC004).
 [, $recusa, $banco] = pedirJson('cad', 'empresas', 'form', post: $valida, envio: true, permissoes: array(57), banco: $base());
-exigir(($recusa['ok'] ?? null) === false && $banco->ultima('INSERT INTO C004') === '', 'a tela não inclui empresa (fica com a conta 63 no legado): ' . json_encode($recusa));
+exigir(($recusa['ok'] ?? null) === false && $banco->ultima('INSERT INTO C004') === '', 'só a conta 63 inclui empresa: ' . json_encode($recusa));
+[, $ok, $banco] = pedirJson('cad', 'empresas', 'form', post: $valida, envio: true, permissoes: array(57), banco: $base(), usuario: 63);
+exigir(($ok['ok'] ?? null) === true && str_starts_with($banco->passos[0] ?? '', 'INSERT INTO C004 '), 'a conta 63 inclui: ' . json_encode(array($ok, $banco->passos)));
+$semeadura = implode("\n", $banco->passos);
+foreach (array(
+    'INSERT INTO D009 (D009_C004_Id, D009_D049_Id, D009_Data_Cadastro, D009_Flag_Ativo) SELECT' => 'os produtos da empresa (D009)',
+    'INSERT INTO D053 (D053_C004_Id, D053_D018_Id, D053_UF) SELECT' => 'as UFs da empresa (D053)',
+    'INSERT INTO C020 (C020_C004_Id, C020_Versao_NFe) SELECT' => 'a configuração de NF-e (C020)',
+    'INSERT INTO D149 (D149_D005_Id, D149_C004_Id) SELECT' => 'as NCMs da empresa (D149)',
+) as $trecho => $o) {
+    exigir(str_contains($semeadura, $trecho), "a inclusão semeia {$o}");
+}
+exigir(strpos($semeadura, 'INSERT INTO D149') < strpos($semeadura, 'COMMIT'), 'a semeadura vai na mesma transação');
 
 [, $ok, $banco] = pedirJson('cad', 'empresasinativas', 'form', query: 'acaoId=3', post: array('C004_Flag_Ativo' => 'S') + $valida, envio: true, permissoes: array(57), banco: $base());
 exigir(($ok['ok'] ?? null) === true && str_contains($banco->passos[0] ?? '', "C004_Flag_Ativo = 'S'"), 'a ficha da inativa reativa a empresa: ' . json_encode($ok));
@@ -73,3 +86,55 @@ exigir(($ok['ok'] ?? null) === true && str_contains($banco->passos[0] ?? '', "C0
 // A Ordem acesso se edita na célula da lista (grid.php:28): a regra do DANFE não trava o campo sozinho.
 [, $r, $banco] = pedirJson('cad', 'empresas', 'celula', post: array('chave' => '3', 'campo' => 'C004_Ordem_Empresa', 'valor' => '2'), envio: true, permissoes: array(57), banco: $base());
 exigir(($r['ok'] ?? null) === true && str_starts_with($banco->passos[0] ?? '', 'UPDATE C004 SET C004_Ordem_Empresa'), 'a ordem de acesso grava na célula: ' . json_encode(array($r, $banco->passos)));
+
+// O certificado digital (form.php:267-268 e 640-690): o .pfx com a senha, conferido pelo openssl.
+$pasta = sys_get_temp_dir() . '/fx-empresas-' . getmypid();
+@mkdir($pasta, 0777, true);
+// Configuração mínima do openssl: o PHP do Windows nem sempre acha o openssl.cnf dele.
+file_put_contents($pasta . '/openssl.cnf', "[req]\ndistinguished_name = dn\n[dn]\n");
+$config = array('config' => $pasta . '/openssl.cnf', 'private_key_bits' => 2048);
+$chave = openssl_pkey_new($config);
+$certificado = openssl_csr_sign(openssl_csr_new(array('commonName' => 'FIXAR TESTE'), $chave, $config), null, $chave, 1, $config);
+exigir(openssl_pkcs12_export($certificado, $pfx, $chave, 'segredo1'), 'o teste gera um .pfx');
+file_put_contents($pasta . '/enviado.pfx', $pfx);
+$enviar = static fn (array $post, string $nome = 'certificado.pfx', int $usuario = 7, array $permissoes = array(57)) => pedirJson(
+    'cad', 'empresas', 'comando/certificado', post: array('chave' => '3') + $post, envio: true, permissoes: $permissoes, banco: $base(), usuario: $usuario,
+    arquivos: array('certificado' => array('nome' => $nome, 'origem' => $pasta . '/enviado.pfx')), dados: $pasta . '/dados',
+);
+
+$comandos = array_column($ficha['comandos'] ?? array(), null, 'nome');
+exigir(isset($comandos['certificado'], $comandos['baixarCertificado']), 'a ficha oferece enviar e baixar o certificado: ' . json_encode(array_keys($comandos)));
+$campos = array_column($comandos['certificado']['campos'] ?? array(), null, 'id');
+exigir(($campos['certificado']['tipo'] ?? null) === 'arquivo' && ($campos['certificado']['extensoes'] ?? null) === array('pfx') && ($campos['senha']['segredo'] ?? null) === true, 'o envio pede o .pfx e a senha, escondida');
+
+[, $r, $banco] = $enviar(array('senha' => 'segredo1'), 'certificado.p12');
+exigir(isset($r['erros']['certificado']) && $banco->ultima('UPDATE C004') === '', 'só .pfx: ' . json_encode($r));
+
+[, $r, $banco] = $enviar(array('senha' => 'errada'));
+exigir(($r['erros']['senha'] ?? null) === 'Senha do certificado é inválida!' && $banco->ultima('UPDATE C004') === '', 'a senha errada não grava: ' . json_encode($r));
+
+[, $r] = $enviar(array('senha' => 'segredo1'), usuario: 7, permissoes: array());
+exigir(($r['ok'] ?? null) !== true, 'sem a C029 57 não envia');
+
+$inexistente = (new BancoFalso(array(array('existe' => '1'))))->quando('SELECT C004_Id AS id FROM C004', array());
+[, $r, $banco] = pedirJson('cad', 'empresas', 'comando/certificado', post: array('chave' => '99', 'senha' => 'segredo1'), envio: true, permissoes: array(57), banco: $inexistente,
+    arquivos: array('certificado' => array('nome' => 'certificado.pfx', 'origem' => $pasta . '/enviado.pfx')), dados: $pasta . '/dados');
+exigir(($r['ok'] ?? null) === false && $banco->ultima('UPDATE C004') === '' && !is_file($pasta . '/dados/nfe/cert/99.pfx'), 'empresa que não existe não recebe certificado: ' . json_encode($r));
+
+[, $r, $banco] = $enviar(array('senha' => 'segredo1'));
+$cert = $pasta . '/dados/nfe/cert/';
+exigir(($r['ok'] ?? null) === true && str_starts_with($banco->passos[0] ?? '', 'UPDATE C004 SET C004_Certificado_Digital'), 'o certificado grava na C004: ' . json_encode(array($r, $banco->passos)));
+exigir(str_contains($banco->passos[0], base64_encode($pfx)) && str_contains($banco->passos[0], "C004_Senha_Certificados = 'segredo1'") && str_contains($banco->passos[0], 'C004_Localizacao_Certificados = ') && str_ends_with($banco->passos[0], "WHERE C004_Id = '3'"), 'grava o .pfx em base64, a senha e a pasta, como o legado');
+exigir(file_get_contents($cert . '3.pfx') === $pfx && str_contains((string) file_get_contents($cert . '3_key.pem'), 'PRIVATE KEY') && is_file($cert . '3.pem') && str_contains((string) file_get_contents($cert . '3_cert.pem'), 'CERTIFICATE'), 'os arquivos ficam onde o legado os põe (nfe/cert/{id}.pfx e os .pem)');
+exigir(glob($cert . '*.tmp') === array(), 'nenhum arquivo temporário fica para trás');
+exigir(!str_contains(json_encode($r), 'segredo1'), 'a senha não volta na resposta');
+
+// Baixar devolve o .pfx guardado na C004, pela entrega de uso único da tela (não por URL fixa).
+$guardado = (new BancoFalso(array(array('C004_Id' => '3', 'existe' => '1'))))->quando('C004_Certificado_Digital AS pfx', array(array('pfx' => base64_encode($pfx))));
+[, $r] = pedirJson('cad', 'empresas', 'comando/baixarCertificado', post: array('chave' => '3'), envio: true, permissoes: array(57), banco: $guardado, entregas: $pasta . '/entregas');
+exigir(($r['ok'] ?? null) === true && preg_match('#^/fx/cad/empresas/arquivo/[a-f0-9]{32}/$#', $r['arquivo']['rota'] ?? '') === 1, 'baixar devolve o endereço de uso único: ' . json_encode($r));
+$semCertificado = (new BancoFalso(array(array('C004_Id' => '3'))))->quando('C004_Certificado_Digital AS pfx', array(array('pfx' => '')));
+[, $r] = pedirJson('cad', 'empresas', 'comando/baixarCertificado', post: array('chave' => '3'), envio: true, permissoes: array(57), banco: $semCertificado, entregas: $pasta . '/entregas');
+exigir(($r['ok'] ?? null) === false, 'sem certificado guardado não baixa');
+
+array_map('unlink', array_merge(glob($cert . '*') ?: array(), glob($pasta . '/entregas/*') ?: array(), array($pasta . '/enviado.pfx', $pasta . '/openssl.cnf')));

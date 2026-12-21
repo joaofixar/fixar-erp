@@ -17,4 +17,10 @@ final class Tela extends Empresas
     {
         return array();
     }
+
+    /** A empresa nova nasce ativa: incluir é na lista das ativas. */
+    public function inclui(): bool
+    {
+        return false;
+    }
 }
