@@ -18,8 +18,8 @@ exigir($status === 403, 'sem a C029 57 a tela recusa');
 exigir($status === 200 && array_column($lista['colunas'], 'rotulo') === array('Id', 'Nome Empresa', 'Nome Abreviado', 'Cidade', 'UF', 'Cep', 'Cnpj', 'IE', 'Ordem acesso'), 'a lista leva as colunas do cad031GridEmpresas: ' . json_encode(array_column($lista['colunas'], 'rotulo')));
 exigir(str_contains($banco->ultima('FROM C004'), 'C004_Flag_Ativo="S"'), 'a lista é a das ativas');
 exigir(array_column($lista['filtros'] ?? array(), 'rotulo') === array('Nome Empresa', 'Cidade', 'UF'), 'os filtros do legado');
-exigir(array_column($lista['abas'] ?? array(), 'rotulo') === array('Empresas', 'Inativas'), 'as abas da lista: ' . json_encode($lista['abas'] ?? null));
-exigir(array_column($lista['abas'], 'rota') === array('/fx/cad/empresasinativas/'), 'Inativas abre a tela dela');
+exigir(array_column($lista['abas'] ?? array(), 'rotulo') === array('Empresas', 'Inativas', 'Avisos', 'Avisos inativos'), 'as abas da lista (tab.php:16-20, Avisos com as inativas ao lado): ' . json_encode($lista['abas'] ?? null));
+exigir(array_column($lista['abas'], 'rota') === array('/fx/cad/empresasinativas/', '/fx/cad/avisos/', '/fx/cad/avisosinativos/'), 'cada aba abre a tela dela: ' . json_encode($lista['abas']));
 
 [$status, $inativas, $banco] = pedirJson('cad', 'empresasinativas', permissoes: array(57));
 exigir($status === 200 && str_contains($banco->ultima('FROM C004'), 'C004_Flag_Ativo="N"'), 'a aba Inativas lista as inativas');

@@ -8,7 +8,7 @@ use Fx\Framework\Tela\Base;
 /**
  * Configuração > Empresas (C004), legado cad031 (prog/cad/cad031/tab.php:9, cad031TabEmpresas): a
  * lista das ativas, a aba Inativas e a ficha nas seções do cad031TabCadastroEmpresas (tab.php:32).
- * Fica para o ticket seguinte: Avisos. O certificado digital (Certificado), a
+ * Os avisos são abas da lista (cad/avisos e cad/avisosinativos). O certificado digital (Certificado), a
  * logomarca e as imagens do B2B (Logo) são comandos da ficha; a inclusão é só da conta 63 (Regras).
  */
 class Tela extends Base
@@ -40,6 +40,8 @@ class Tela extends Base
     {
         return array(
             'inativas' => array('rotulo' => 'Inativas', 'tela' => 'cad/empresasinativas'),
+            'avisos' => array('rotulo' => 'Avisos', 'tela' => 'cad/avisos'),
+            'avisosinativos' => array('rotulo' => 'Avisos inativos', 'tela' => 'cad/avisosinativos'),
         );
     }
 
