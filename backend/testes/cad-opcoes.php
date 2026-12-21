@@ -2,7 +2,7 @@
 
 // Configuração > Opções (legado cad058): tela livre sobre a C031 da empresa atual, uma seção por
 // assunto. Cobre Geral, Cadastros e Interface (ticket 05 de .scratch/configuracao) e Vendas,
-// Estoque e Financeiro (ticket 06).
+// Estoque e Financeiro (ticket 06) e Comex, MDF-e, SPED e Jobs (ticket 07).
 //
 //  GET  consulta/opcoes/    as seções que a pessoa vê, cada chave com valor, padrão, explicação e destaque
 //  POST comando/gravar/     secao + valores[chave]: grava só as chaves da seção, só na empresa atual
@@ -25,6 +25,7 @@ $c031 = static fn (): BancoFalso => (new BancoFalso())
         array('C031_Campo' => 'grupoSTContasPagar', 'C031_Valor' => '4', 'C031_Valor_Padrao' => '', 'C031_Observacao' => ''),
         array('C031_Campo' => 'contaSTContasPagar', 'C031_Valor' => '77', 'C031_Valor_Padrao' => '', 'C031_Observacao' => ''),
         array('C031_Campo' => 'codigoClienteCupomFiscal', 'C031_Valor' => '10', 'C031_Valor_Padrao' => '', 'C031_Observacao' => ''),
+        array('C031_Campo' => 'duimpClientSecretProducao', 'C031_Valor' => 'segredoDuimp', 'C031_Valor_Padrao' => '', 'C031_Observacao' => ''),
         array('C031_Campo' => 'numeroMaxParcelas', 'C031_Valor' => '6', 'C031_Valor_Padrao' => '6', 'C031_Observacao' => ''),
         array('C031_Campo' => 'numeroParcelasPadrao', 'C031_Valor' => '1', 'C031_Valor_Padrao' => '1', 'C031_Observacao' => ''),
     ))
@@ -54,7 +55,7 @@ $campos = static function (array $r, string $secao): array {
 [$status, $r] = pedirJson('cad', 'opcoes', 'consulta/opcoes', permissoes: array(), banco: $c031());
 exigir($status === 200 && $secoes($r) === array('Interface'), 'sem a 185 só Interface: ' . json_encode($secoes($r)));
 [, $r] = pedirJson('cad', 'opcoes', 'consulta/opcoes', permissoes: array(185), banco: $c031());
-$todas = array('Geral', 'Cadastros', 'Vendas', 'Estoque', 'Financeiro', 'Interface');
+$todas = array('Geral', 'Cadastros', 'Vendas', 'Estoque', 'Financeiro', 'Comex', 'MDF-e', 'SPED', 'Jobs', 'Interface');
 exigir($secoes($r) === $todas, 'com a 185, as seções na ordem das abas do cad058: ' . json_encode($secoes($r)));
 [, $r63] = pedirJson('cad', 'opcoes', 'consulta/opcoes', permissoes: array(), banco: $c031(), usuario: 63);
 exigir($secoes($r63) === $todas, 'a conta 63 vê tudo');
@@ -145,5 +146,19 @@ exigir(($recusa['erros']['numeroParcelasPadrao'] ?? '') === Tela::PARCELAS && $b
 exigir(($recusa['erros']['numeroMaxParcelas'] ?? '') === Tela::PARCELAS, 'o erro cai no campo enviado');
 [, $ok] = pedirJson('cad', 'opcoes', 'comando/gravar', post: array('secao' => 'financeiro', 'valores' => array('verificarSaldoConta' => 'N')), envio: true, permissoes: array(185), banco: (new BancoFalso())->quando('FROM C031', array(array('C031_Campo' => 'numeroMaxParcelas', 'C031_Valor' => '1'), array('C031_Campo' => 'numeroParcelasPadrao', 'C031_Valor' => '5'))));
 exigir(($ok['ok'] ?? null) === true, 'um par antigo fora da regra não trava outra chave do Financeiro: ' . json_encode($ok));
+
+// Ticket 07: uma chave de cada seção grava na C031 da empresa atual; Integração ainda não tem tela.
+foreach (array('comex' => array('modeloCalculosDI', '2'), 'mdfe' => array('habilitarInfoNotasObs', 'S'), 'sped' => array('PerfilSPEDFiscal', 'B'), 'jobs' => array('venceOrcamento', 'N')) as $secao => [$chave, $valor]) {
+    [, $ok, $banco] = pedirJson('cad', 'opcoes', 'comando/gravar', post: array('secao' => $secao, 'valores' => array($chave => $valor)), envio: true, permissoes: array(185), banco: $c031());
+    exigir(($ok['ok'] ?? null) === true && in_array("UPDATE C031 SET C031_Valor = '{$valor}' WHERE C031_C004_Id = '3' AND C031_Campo = '{$chave}'", $banco->passos, true), "{$secao} grava {$chave} na C031 certa: " . json_encode(array($ok, $banco->passos)));
+}
+[, $recusa] = pedirJson('cad', 'opcoes', 'comando/gravar', post: array('secao' => 'integracao', 'valores' => array('meliClientId' => 'x')), envio: true, permissoes: array(185), banco: $c031());
+exigir(($recusa['geral'] ?? '') === Tela::SEM_SECAO, 'Integração fica sem tela por enquanto');
+
+// Comex: as contas da DI seguem o grupo, o fornecedor é busca, e o Client Secret da Duimp não sai.
+$comex = $campos($r, 'comex');
+exigir(($comex['contaXmlContasPagarIPI']['depende'] ?? '') === 'grupoXmlContasPagarDi' && ($comex['contaXmlContasPagarIPI']['rotulo'] ?? '') === 'Conta do IPI', 'as contas da DI: ' . json_encode($comex['contaXmlContasPagarIPI'] ?? null));
+exigir(($comex['fornecedorXmlContasPagar']['busca'] ?? '') === 'cad/fornecedores' && ($comex['duimpClientIdProducao']['tipo'] ?? '') === 'texto', 'fornecedor e Client ID da Duimp');
+exigir(($comex['duimpClientSecretProducao']['definida'] ?? null) === true && !str_contains(json_encode($r), 'segredoDuimp'), 'o Client Secret da Duimp não sai na consulta');
 
 echo "ok\n";

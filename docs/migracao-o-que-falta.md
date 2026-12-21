@@ -42,7 +42,7 @@ Operação, sem tela nova no menu:
 - **Fiscal:** NCM, Cidades, SPED Contribuições, SPED Fiscal, Exportação EBS.
 - **Comex:** Importação (IMP), Análise PO (APO).
 - **Gerencial:** Relatórios, BI Dashboards, API, BI Hardness, BI Link.
-- **Configuração:** Comercial, P.C.P., Comex, MDF-e, BI, Suporte Técnico, Opções, Personalizações, IDE, Exportar Personalizações, Fast Crud. Opções já tem o back-end em `cad/opcoes` (Geral, Cadastros, Vendas, Estoque, Financeiro e Interface; consulta e comandos descritos na `Tela.php`) e espera o desenho livre `frontend/src/desktop/livres/cad/opcoes.tsx` para o menu trocar.
+- **Configuração:** Comercial, P.C.P., Comex, MDF-e, BI, Suporte Técnico, Opções, Personalizações, IDE, Exportar Personalizações, Fast Crud. Opções já tem o back-end em `cad/opcoes` (todas as seções menos Integração, que ficou para depois; consulta e comandos descritos na `Tela.php`) e espera o desenho livre `frontend/src/desktop/livres/cad/opcoes.tsx` para o menu trocar.
 
 Fora do uso da Fixar, ou ferramenta de suporte:
 

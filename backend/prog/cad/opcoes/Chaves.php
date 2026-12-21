@@ -4,7 +4,8 @@ namespace Fx\Prog\Cad\Opcoes;
 
 /**
  * As chaves da C031 que a tela de Opções mostra, por seção e grupo: a definição versionada tirada do
- * cad058 (prog/cad/cad058/form.php, cad058FormConfGeral:7-226 e cad058FormConfCadastros:227-626),
+ * cad058 (prog/cad/cad058/form.php: os formulários de Geral, Cadastros, Vendas, Estoque, Financeiro,
+ * Declaração de Importação, Duimp, MDF-e, SPED e Jobs; Integração ainda não tem tela),
  * sem ler o legado em execução (docs/adr/0022). Ficam fora as chaves comentadas e as que o
  * form_editor esconde (hidden: 1); elas continuam na C031, sem tela. 'root' só para a conta 63
  * (form.php:145). 'valor' grava com ponto decimal (CAD058::atualizarConfGlobal, gCorrigeNumeroInverte).
@@ -12,8 +13,13 @@ namespace Fx\Prog\Cad\Opcoes;
 final class Chaves
 {
     private const SIM_NAO = array('S' => 'Sim', 'N' => 'Não');
+    // As escolhas da base que mais de uma aba usa (gGeraSelect do cad058).
+    private const CONTA_DO_GRUPO = 'SELECT D014_Id, IF(D154_Id > 0, CONCAT(D154_Descricao, \' - \', D014_SubConta), D014_SubConta) AS D014_SubConta FROM D014 LEFT JOIN D154 ON D154_Id = D014_D154_Id WHERE D014_D032_Id = ? AND D014_Flag_Ativo = \'S\' ORDER BY D014_SubConta';
+    private const GRUPO = 'SELECT D032_Id, D032_Descricao FROM D032 WHERE D032_Flag_Ativo = \'S\' ORDER BY D032_Descricao';
+    private const CENTRO_CUSTO = 'SELECT D073_Id, D073_Nome FROM D073 WHERE D073_Flag_Ativo = \'S\'';
+    private const PORTADOR = 'SELECT D031_Id, D031_Portador FROM D031';
 
-    /** @var array<string, array{rotulo: string, grupos: array<string, array{rotulo: string, chaves: array<string, array{rotulo: string, tipo: string, opcoes?: array<string, string>, root?: bool}>}>}> */
+    /** @var array<string, array{rotulo: string, grupos: array<string, array{rotulo: string, chaves: array<string, array{rotulo: string, tipo: string, opcoes?: array<string, string>, base?: array{sql: string, vazia?: bool, depende?: string, tabela?: string}, busca?: string, ativo?: bool, coluna?: string, root?: bool}>}>}> */
     public const SECOES = array(
         'geral' => array('rotulo' => 'Geral', 'grupos' => array(
             'geral' => array('rotulo' => 'Geral', 'chaves' => array(
@@ -264,10 +270,10 @@ final class Chaves
             )),
             'gnreNotaFiscal' => array('rotulo' => 'Nota fiscal: GNRE-ST', 'chaves' => array(
                 'gerarStContasPagar' => array('rotulo' => 'Incluir ST em contas a pagar ao gerar a nota?', 'tipo' => 'escolha', 'opcoes' => self::SIM_NAO),
-                'grupoSTContasPagar' => array('rotulo' => 'Grupo', 'tipo' => 'escolha', 'base' => array('sql' => 'SELECT D032_Id, D032_Descricao FROM D032 WHERE D032_Flag_Ativo = \'S\' ORDER BY D032_Descricao', 'vazia' => true)),
-                'contaSTContasPagar' => array('rotulo' => 'Conta', 'tipo' => 'escolha', 'base' => array('sql' => 'SELECT D014_Id, IF(D154_Id > 0, CONCAT(D154_Descricao, \' - \', D014_SubConta), D014_SubConta) AS D014_SubConta FROM D014 LEFT JOIN D154 ON D154_Id = D014_D154_Id WHERE D014_D032_Id = ? AND D014_Flag_Ativo = \'S\' ORDER BY D014_SubConta', 'vazia' => true, 'depende' => 'grupoSTContasPagar')),
-                'portadorSTContasPagar' => array('rotulo' => 'Portador', 'tipo' => 'escolha', 'base' => array('sql' => 'SELECT D031_Id, D031_Portador FROM D031', 'vazia' => true)),
-                'centroCustoSTContasPagar' => array('rotulo' => 'Centro custo', 'tipo' => 'escolha', 'base' => array('sql' => 'SELECT D073_Id, D073_Nome FROM D073 WHERE D073_Flag_Ativo = \'S\'', 'vazia' => true)),
+                'grupoSTContasPagar' => array('rotulo' => 'Grupo', 'tipo' => 'escolha', 'base' => array('sql' => self::GRUPO, 'vazia' => true)),
+                'contaSTContasPagar' => array('rotulo' => 'Conta', 'tipo' => 'escolha', 'base' => array('sql' => self::CONTA_DO_GRUPO, 'vazia' => true, 'depende' => 'grupoSTContasPagar')),
+                'portadorSTContasPagar' => array('rotulo' => 'Portador', 'tipo' => 'escolha', 'base' => array('sql' => self::PORTADOR, 'vazia' => true)),
+                'centroCustoSTContasPagar' => array('rotulo' => 'Centro custo', 'tipo' => 'escolha', 'base' => array('sql' => self::CENTRO_CUSTO, 'vazia' => true)),
                 'prazoDiasVencimentoGnreST' => array('rotulo' => 'Prazo a se acrescentar', 'tipo' => 'texto'),
             )),
             'emailNotaFiscal' => array('rotulo' => 'Nota fiscal: e-mail', 'chaves' => array(
@@ -578,6 +584,76 @@ final class Chaves
                 'dataPrimeiroVencimentoPadrao' => array('rotulo' => 'Calcular vencimento a partir da', 'tipo' => 'escolha', 'opcoes' => array('A' => 'Data atual', 'E' => 'Data Emissão')),
                 'usarFretePrimeiraParcela' => array('rotulo' => 'Frete na primeira parcela', 'tipo' => 'escolha', 'opcoes' => self::SIM_NAO),
                 'gerarVencTituloReceberFinalSemana' => array('rotulo' => 'Gera vencimento final de semana', 'tipo' => 'escolha', 'opcoes' => self::SIM_NAO),
+            )),
+        )),
+        'comex' => array('rotulo' => 'Comex', 'grupos' => array(
+            'geral' => array('rotulo' => 'Declaração de importação', 'chaves' => array(
+                'DIUsarBotaoEntradaEstoque' => array('rotulo' => 'Habilitar botão entrada estoque', 'tipo' => 'escolha', 'opcoes' => self::SIM_NAO),
+                'diasMedioPrazo' => array('rotulo' => 'Prazo calculo estoque MP/LP', 'tipo' => 'texto'),
+                'MostrarDocDispesaNaDI' => array('rotulo' => 'Mostrar documentos da despesa junto com documentos DI?', 'tipo' => 'escolha', 'opcoes' => self::SIM_NAO),
+                'usarMoedaEstrangeira' => array('rotulo' => 'Usar moeda estrangeira em "Contas a Pagar"?', 'tipo' => 'escolha', 'opcoes' => self::SIM_NAO),
+                'permitirProdutosDuplicadosImportacao' => array('rotulo' => 'Permitir produtos duplicados na DI?', 'tipo' => 'escolha', 'opcoes' => self::SIM_NAO),
+                'incluirItensPOnaDIFornecedorDiferente' => array('rotulo' => 'Permitir incluir produtos na DI via PO com fornecedores diferentes?', 'tipo' => 'escolha', 'opcoes' => self::SIM_NAO),
+                'habilitaBotaoAtualizarCadastroProdutoViaDI' => array('rotulo' => 'Habilitar botão atualizar cadastro produto via DI', 'tipo' => 'escolha', 'opcoes' => self::SIM_NAO),
+                'modeloCalculosDI' => array('rotulo' => 'Modelo despesas D.I', 'tipo' => 'escolha', 'opcoes' => array('1' => 'Padrão', '2' => 'Novo')),
+                'incluirLocacaoAutomaticaItemDiComValidade' => array('rotulo' => 'Na conferência item com controle validade lança locação automatica no produto se validade for diferente', 'tipo' => 'escolha', 'opcoes' => self::SIM_NAO),
+            )),
+            'contasPagar' => array('rotulo' => 'Declaração de importação: contas a pagar', 'chaves' => array(
+                'geraContaPagarIPIAoImportarXml' => array('rotulo' => 'Gera contas a pagar IPI ao importar XML', 'tipo' => 'escolha', 'opcoes' => self::SIM_NAO),
+                'geraContaPagarIIAoImportarXml' => array('rotulo' => 'Gera contas a pagar II ao importar XML', 'tipo' => 'escolha', 'opcoes' => self::SIM_NAO),
+                'geraContaPagarCofinsAoImportarXml' => array('rotulo' => 'Gera contas a pagar Cofins ao importar XML', 'tipo' => 'escolha', 'opcoes' => self::SIM_NAO),
+                'geraContaPagarPISAoImportarXml' => array('rotulo' => 'Gera contas a pagar PIS ao importar XML', 'tipo' => 'escolha', 'opcoes' => self::SIM_NAO),
+                'geraContaPagarSiscomexAoImportarXml' => array('rotulo' => 'Gera contas a pagar Siscomex ao importar XML', 'tipo' => 'escolha', 'opcoes' => self::SIM_NAO),
+                'grupoXmlContasPagarDi' => array('rotulo' => 'Grupo', 'tipo' => 'escolha', 'base' => array('sql' => self::GRUPO, 'vazia' => true)),
+                'contaXmlContasPagarIPI' => array('rotulo' => 'Conta do IPI', 'tipo' => 'escolha', 'base' => array('sql' => self::CONTA_DO_GRUPO, 'vazia' => true, 'depende' => 'grupoXmlContasPagarDi')),
+                'contaXmlContasPagarII' => array('rotulo' => 'Conta do II', 'tipo' => 'escolha', 'base' => array('sql' => self::CONTA_DO_GRUPO, 'vazia' => true, 'depende' => 'grupoXmlContasPagarDi')),
+                'contaXmlContasPagarCofins' => array('rotulo' => 'Conta da COFINS', 'tipo' => 'escolha', 'base' => array('sql' => self::CONTA_DO_GRUPO, 'vazia' => true, 'depende' => 'grupoXmlContasPagarDi')),
+                'contaXmlContasPagarPIS' => array('rotulo' => 'Conta do PIS', 'tipo' => 'escolha', 'base' => array('sql' => self::CONTA_DO_GRUPO, 'vazia' => true, 'depende' => 'grupoXmlContasPagarDi')),
+                'contaXmlContasPagarSiscomex' => array('rotulo' => 'Conta do Siscomex', 'tipo' => 'escolha', 'base' => array('sql' => self::CONTA_DO_GRUPO, 'vazia' => true, 'depende' => 'grupoXmlContasPagarDi')),
+                'centroCustosXmlContasPagar' => array('rotulo' => 'Centro custo', 'tipo' => 'escolha', 'base' => array('sql' => self::CENTRO_CUSTO, 'vazia' => true)),
+                'portardorXmlContasPagar' => array('rotulo' => 'Portador', 'tipo' => 'escolha', 'base' => array('sql' => self::PORTADOR, 'vazia' => true)),
+                'fornecedorXmlContasPagar' => array('rotulo' => 'Fornecedor', 'tipo' => 'busca', 'busca' => 'cad/fornecedores', 'ativo' => true, 'coluna' => 'CONCAT_WS(\' - \', D024_Id, D024_Nome_Empresa)'),
+            )),
+            'compras' => array('rotulo' => 'Compras', 'chaves' => array(
+                'desabilitarCotacaoEmergenciaInternacional' => array('rotulo' => 'Desabilitar cotação de emergência internacional', 'tipo' => 'escolha', 'opcoes' => self::SIM_NAO),
+                'desabilitarCompraEmergenciaInternacional' => array('rotulo' => 'Desabilitar compras de emergência internacional', 'tipo' => 'escolha', 'opcoes' => self::SIM_NAO),
+                'desabilitarMontagemEmergenciaInternacional' => array('rotulo' => 'Desabilitar montagens de emergência internacional', 'tipo' => 'escolha', 'opcoes' => self::SIM_NAO),
+                'listarItensNacionais' => array('rotulo' => 'Listar itens nacionais em compras internacional', 'tipo' => 'escolha', 'opcoes' => self::SIM_NAO),
+            )),
+            'duimp' => array('rotulo' => 'Duimp', 'chaves' => array(
+                'duimpClientIdProducao' => array('rotulo' => 'Client ID produção', 'tipo' => 'texto'),
+                'duimpClientSecretProducao' => array('rotulo' => 'Client Secret produção', 'tipo' => 'segredo'),
+                'duimpClientIdHomologacao' => array('rotulo' => 'Client ID homologação', 'tipo' => 'texto'),
+                'duimpClientSecretHomologacao' => array('rotulo' => 'Client Secret homologação', 'tipo' => 'segredo'),
+                'duimpPerfil' => array('rotulo' => 'Perfil', 'tipo' => 'escolha', 'opcoes' => array('IMPEXP' => 'Declarante importador/exportador', 'DEPOSIT' => 'Depositário', 'OPERPORT' => 'Operador portuário', 'TRANSPORT' => 'Transportador', 'TRANSPEST' => 'PF representante de TETI', 'AGECARGA' => 'Agente de carga', 'AGEREMESS' => 'Remessa expressa/correio', 'AJUDESPAC' => 'Ajudante de despachante', 'INSTFINANC' => 'Instituição financeira', 'CONTATOOEA' => 'Ponto de contato OEA', 'RESPLEGAL' => 'Responsável legal OEA', 'HABILITAD' => 'Habilitador', 'TERCEIROS' => 'Terceiros (outros intervenientes)')),
+                'duimpAmbiente' => array('rotulo' => 'Ambiente', 'tipo' => 'escolha', 'opcoes' => array('PRODUCAO' => 'Produção', 'HOMOLOGACAO' => 'Homologação')),
+            )),
+        )),
+        'mdfe' => array('rotulo' => 'MDF-e', 'grupos' => array(
+            'geral' => array('rotulo' => 'Geral', 'chaves' => array(
+                'habilitarInfoNotasObs' => array('rotulo' => 'Habilitar dados das NFEs na observação', 'tipo' => 'escolha', 'opcoes' => array('S' => 'SIM', 'N' => 'NÃO')),
+                'habilitarInfoSeguradoraObs' => array('rotulo' => 'Habilitar dados da Seguradora na observação', 'tipo' => 'escolha', 'opcoes' => self::SIM_NAO),
+            )),
+        )),
+        'sped' => array('rotulo' => 'SPED', 'grupos' => array(
+            'geral' => array('rotulo' => 'Geral', 'chaves' => array(
+                'CodigoLayoutSPED' => array('rotulo' => 'Código layout', 'tipo' => 'texto'),
+                'CasasDecimaisSPED' => array('rotulo' => 'Nº casas decimais SPED', 'tipo' => 'texto'),
+                'CasasDecimaisBlocoK' => array('rotulo' => 'Nº casas decimais Bloco K', 'tipo' => 'texto'),
+                'PerfilSPEDFiscal' => array('rotulo' => 'Perfil SPED Fiscal', 'tipo' => 'escolha', 'opcoes' => array('A' => 'Perfil A', 'B' => 'Perfil B')),
+                'dataNFRecebidaSPED' => array('rotulo' => 'Escritura NF recebida pela data', 'tipo' => 'escolha', 'opcoes' => array('1' => 'Data Entrada', '2' => 'Data Emissão', '3' => 'Data Estoque')),
+                'CodigoReceitaSPED' => array('rotulo' => 'Código de Receita do SPED.', 'tipo' => 'texto'),
+                'dataNFRecebidaLancarSPED' => array('rotulo' => 'Enviar data entrada da NF Recebida sendo', 'tipo' => 'escolha', 'opcoes' => array('1' => 'Data Entrada', '2' => 'Data Emissão', '3' => 'Data Estoque')),
+            )),
+        )),
+        'jobs' => array('rotulo' => 'Jobs', 'grupos' => array(
+            'geral' => array('rotulo' => 'Geral', 'chaves' => array(
+                'faturaPedidoAutomaticoComEstoque' => array('rotulo' => 'Faturar pedido com estoque 100%', 'tipo' => 'escolha', 'opcoes' => self::SIM_NAO),
+                'reabastecimentoLojaAutomatico' => array('rotulo' => 'Reabastecimento loja', 'tipo' => 'escolha', 'opcoes' => self::SIM_NAO),
+                'gerarOrdemTransferenciaInterna' => array('rotulo' => 'Gerar Ordem Transferência', 'tipo' => 'escolha', 'opcoes' => self::SIM_NAO),
+                'gerarPedidoCompraInterna' => array('rotulo' => 'Gerar pedido compra interna', 'tipo' => 'escolha', 'opcoes' => self::SIM_NAO),
+                'enviarEmailOrcamentoAutomatico' => array('rotulo' => 'Envio automático Email Orçamento', 'tipo' => 'escolha', 'opcoes' => self::SIM_NAO),
+                'venceOrcamento' => array('rotulo' => 'Vence Orçamento', 'tipo' => 'escolha', 'opcoes' => self::SIM_NAO),
             )),
         )),
     );
