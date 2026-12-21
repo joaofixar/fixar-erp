@@ -26,17 +26,25 @@ exigir($status === 200 && str_contains($banco->ultima('FROM C004'), 'C004_Flag_A
 exigir(array_column($inativas['colunas'], 'rotulo') === array_column($lista['colunas'], 'rotulo'), 'as inativas têm as mesmas colunas');
 
 // A ficha: as seções do cad031TabCadastroEmpresas (tab.php:41-52) que este ticket traz.
-[$status, $ficha] = pedirJson('cad', 'empresas', 'form', query: 'acaoId=3', permissoes: array(57), banco: new BancoFalso(array(array('C004_Id' => '3'))));
-exigir($status === 200 && array_column($ficha['secoes'] ?? array(), 'rotulo') === array('Geral', 'Parâmetros', 'Impostos', 'Pedido de Venda', 'Configurações', 'Juros', 'Rodapé', 'Visual', 'CT-e'), 'a ficha tem as seções do legado: ' . json_encode(array_column($ficha['secoes'] ?? array(), 'rotulo')));
+[$status, $ficha, $bancoDaFicha] = pedirJson('cad', 'empresas', 'form', query: 'acaoId=3', permissoes: array(57), banco: new BancoFalso(array(array('C004_Id' => '3', 'C004_D172_Id' => '5'))));
+exigir($status === 200 && array_column($ficha['secoes'] ?? array(), 'rotulo') === array('Geral', 'Parâmetros', 'Impostos', 'Pedido de Venda', 'Configurações', 'Juros', 'Rodapé', 'Visual', 'MDF-e', 'CT-e'), 'a ficha tem as seções do legado: ' . json_encode(array_column($ficha['secoes'] ?? array(), 'rotulo')));
 $ids = array_column($ficha['campos'], 'id');
 $campo = static fn (string $id): array => $ficha['campos'][array_search($id, $ids, true)] ?? array();
 foreach (array('C004_Nome_Empresa', 'C004_Cnpj', 'C004_Flag_Ativo', 'C004_Codigo_Regime_Tributario', 'C004_PEDVEN_Botao_Liberar_Separacao', 'C004_Ambiente_NFe', 'C004_D024_Id', 'C004_Senha_Portal_Postal', 'C004_Senha_Certificados', 'C004_Taxa_Juros', 'C004_Menu_Extra_Html', 'C004_RNTRC') as $id) {
     exigir(in_array($id, $ids, true), "a ficha leva {$id}");
 }
-foreach (array('C004_D172_Id', 'C004_Flag_Emitente', 'btnDownloadCertificado', 'C004_Meses_MMF') as $id) {
-    exigir(!in_array($id, $ids, true), "{$id} fica fora (seção MDF-e, certificado ou escondido no form_editor)");
+foreach (array('btnDownloadCertificado', 'C004_Meses_MMF', 'C004_Tipo_Transporte_Padrao', 'C004_Tipo_Carga_Padrao') as $id) {
+    exigir(!in_array($id, $ids, true), "{$id} fica fora (certificado ou escondido no legado)");
 }
 exigir(($campo('C004_D020_Id')['dependeDe'] ?? null) === 'C004_D018_Id', 'a cidade depende da UF (alteraEstadoEmpresas)');
+
+// MDF-e (form.php:328-384): emitente, transportador, seguradora, apólice, veículo, ambiente e versão.
+foreach (array('C004_Flag_Emitente', 'C004_Flag_Transportador', 'C004_D172_Id', 'C004_D173_Id', 'C004_D170_Id', 'C004_Ambiente_MDFe', 'C004_Versao_MDFe') as $id) {
+    exigir(in_array($id, $ids, true), "a seção MDF-e leva {$id}");
+}
+exigir(($campo('C004_D173_Id')['dependeDe'] ?? null) === 'C004_D172_Id', 'a apólice segue a seguradora (carregaSeguradoraApolices)');
+$apolices = $bancoDaFicha->ultima('FROM D173');
+exigir(str_contains($apolices, "D173_D172_Id = '5'") && str_contains($apolices, "D173_Flag_Ativo = 'S'"), 'as apólices são as ativas da seguradora gravada: ' . $apolices);
 exigir(($campo('C004_D024_Id')['tipo'] ?? null) === 'busca' && array_key_exists('rota', $campo('C004_D024_Id')['busca'] ?? array()), 'o cliente da empresa é uma busca (a rota de clientes vem com a C029 de lá)');
 exigir(!array_key_exists('valor', $campo('C004_Senha_Portal_Postal')) || $campo('C004_Senha_Portal_Postal')['valor'] === '', 'a senha do portal postal não volta ao navegador');
 
@@ -65,6 +73,22 @@ exigir($status === 200 && ($ok['ok'] ?? null) === true && str_starts_with($banco
 exigir(!str_contains($banco->passos[0] ?? '', 'C004_Senha_Portal_Postal'), 'a senha vazia mantém a da base');
 
 // Incluir é só da conta 63 (grid.php:58-63); a empresa nova nasce semeada (CAD031::inserirAposC004).
+$mdfe = array('C004_D172_Id' => '5', 'C004_D173_Id' => '9', 'C004_D170_Id' => '2');
+[, $recusa] = pedirJson('cad', 'empresas', 'form', query: 'acaoId=3', post: $mdfe + $valida, envio: true, permissoes: array(57), banco: $base()->quando('FROM D173', array()));
+exigir(isset($recusa['erros']['C004_D173_Id']), 'apólice de outra seguradora é recusada: ' . json_encode($recusa));
+[, $recusa] = pedirJson('cad', 'empresas', 'form', query: 'acaoId=3', post: $mdfe + $valida, envio: true, permissoes: array(57), banco: $base()->quando('FROM D172', array()));
+exigir(isset($recusa['erros']['C004_D172_Id']), 'seguradora de outra empresa é recusada: ' . json_encode($recusa));
+[, $recusa] = pedirJson('cad', 'empresas', 'form', query: 'acaoId=3', post: $mdfe + $valida, envio: true, permissoes: array(57), banco: $base()->quando('FROM D170', array()));
+exigir(isset($recusa['erros']['C004_D170_Id']), 'veículo de outra empresa é recusado: ' . json_encode($recusa));
+[, $ok, $banco] = pedirJson('cad', 'empresas', 'form', query: 'acaoId=3', post: $mdfe + $valida, envio: true, permissoes: array(57), banco: $base());
+exigir(($ok['ok'] ?? null) === true && str_contains($banco->passos[0] ?? '', "C004_D173_Id = '9'"), 'seguradora, apólice e veículo da empresa gravam: ' . json_encode($ok));
+[, $recusa] = pedirJson('cad', 'empresas', 'form', query: 'acaoId=3', post: array('C004_Flag_Emitente' => '') + $valida, envio: true, permissoes: array(57, 242), banco: $base());
+exigir(isset($recusa['erros']['C004_Flag_Emitente']), 'com a C029 242 o tipo de emitente é obrigatório (C004.php:44): ' . json_encode($recusa));
+[, $ok] = pedirJson('cad', 'empresas', 'form', query: 'acaoId=3', post: array('C004_Flag_Emitente' => '') + $valida, envio: true, permissoes: array(57), banco: $base());
+exigir(($ok['ok'] ?? null) === true, 'sem a 242 o tipo de emitente pode ficar vazio');
+$conferencia = $banco->ultima('FROM D173');
+exigir(str_contains($conferencia, "D173_Id = '9'") && str_contains($conferencia, "D173_D172_Id = '5'"), 'a conferência da apólice olha a seguradora enviada: ' . $conferencia);
+
 [, $recusa, $banco] = pedirJson('cad', 'empresas', 'form', post: $valida, envio: true, permissoes: array(57), banco: $base());
 exigir(($recusa['ok'] ?? null) === false && $banco->ultima('INSERT INTO C004') === '', 'só a conta 63 inclui empresa: ' . json_encode($recusa));
 [, $ok, $banco] = pedirJson('cad', 'empresas', 'form', post: $valida, envio: true, permissoes: array(57), banco: $base(), usuario: 63);

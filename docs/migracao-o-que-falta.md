@@ -32,7 +32,7 @@ Dentro de telas que já migraram, dois buracos combinados: o RMA não grava a no
 - **Financeiro:** Contas a Receber (nova), Contas a Pagar (nova), Boletos (nova), Caixa e Bancos (nova), Análise de Crédito, Limite de Crédito (nova), Créditos Troca, Projeção Orçamentária, Serasa - Relato (remessa normal e conciliação).
 - **Fiscal:** CFOP, ICMS, NCM por Grupo, Simples Nacional, Simulador fiscal, Países, Outros, as quatro exportações de XML (XNF, XNE, XCR, XCE).
 - **Outros:** Auditoria.
-- **Configuração:** Usuários/Perfis, Empresas (em 21/12: lista, inativas, ficha, certificado digital, inclusão pela conta 63, rodapé e logos; Avisos e a seção MDF-e ainda não), Produtos, Condições de pagamento, Financeiro, Nota Fiscal, Periféricos.
+- **Configuração:** Usuários/Perfis, Empresas (em 21/12: lista, inativas, ficha, certificado digital, inclusão pela conta 63, rodapé, logos e a seção MDF-e; Avisos ainda não), Produtos, Condições de pagamento, Financeiro, Nota Fiscal, Periféricos.
 
 ## Menu que ainda é Hardness (49)
 
@@ -42,7 +42,7 @@ Operação, sem tela nova no menu:
 - **Fiscal:** NCM, Cidades, SPED Contribuições, SPED Fiscal, Exportação EBS.
 - **Comex:** Importação (IMP), Análise PO (APO).
 - **Gerencial:** Relatórios, BI Dashboards, API, BI Hardness, BI Link.
-- **Configuração:** Empresas (antiga), para Avisos e MDF-e; Comercial, P.C.P., Comex, MDF-e, BI, Suporte Técnico, Opções, Personalizações, IDE, Exportar Personalizações, Fast Crud.
+- **Configuração:** Empresas (antiga), para Avisos; Comercial, P.C.P., Comex, MDF-e, BI, Suporte Técnico, Opções, Personalizações, IDE, Exportar Personalizações, Fast Crud.
 
 Fora do uso da Fixar, ou ferramenta de suporte:
 

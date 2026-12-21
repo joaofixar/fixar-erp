@@ -8,7 +8,7 @@ use Fx\Framework\Tela\Base;
 /**
  * Configuração > Empresas (C004), legado cad031 (prog/cad/cad031/tab.php:9, cad031TabEmpresas): a
  * lista das ativas, a aba Inativas e a ficha nas seções do cad031TabCadastroEmpresas (tab.php:32).
- * Ficam para os tickets seguintes: Avisos e a seção MDF-e. O certificado digital (Certificado), a
+ * Fica para o ticket seguinte: Avisos. O certificado digital (Certificado), a
  * logomarca e as imagens do B2B (Logo) são comandos da ficha; a inclusão é só da conta 63 (Regras).
  */
 class Tela extends Base

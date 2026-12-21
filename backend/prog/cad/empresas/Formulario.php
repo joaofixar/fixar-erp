@@ -108,7 +108,24 @@ final class Formulario implements Parte
             ->secao('Visual')
             ->areaDeTexto('C004_Menu_Extra_Html', 'Menu Extra', array('uppercase' => false))
             ->areaDeTexto('C004_Logo_Etiqueta', 'Logo Etiqueta', array('uppercase' => false))
-            // A seção MDF-e (tab.php:50, form.php:340-370) fica para o ticket 03.
+            // tab.php:50, form.php:328-384. Tipo de transporte e de carga o legado esconde ('type' => 'hidden').
+            // As seguradoras e os veículos não saem filtrados pela empresa (o legado filtrava por D172_C004_Id e D170_C004_Id), porque a ficha não sabe o registro aberto; a gravação recusa
+            // as de outra empresa (Regras). Os botões Incluir abriam o cadastro de seguradoras e de veículos.
+            ->secao('MDF-e')
+            ->escolha('C004_Flag_Emitente', 'Tipo de Emitente', array('' => '', '1' => '1 - Prestador de Serviço', '2' => '2 - Carga Própria'))
+            ->escolha('C004_Flag_Transportador', 'Tipo do Transportador', array(
+                '' => '',
+                '1' => '1 - Empresas de Transporte Rodoviário de Carga (ETC)',
+                '2' => '2 - Tranportador Autônomo de Cargas (TAC)',
+                '3' => '3 - Cooperativa de Transporte Rodoviário de Cargas (CTC)',
+            ))
+            ->escolhaDaBase('C004_D172_Id', 'Seguradora Padrão', 'D172', 'D172_Id', 'D172_Nome', "WHERE D172_Flag_Ativo = 'S' ORDER BY D172_Nome", true)
+            ->escolha('C004_D173_Id', 'Apólice Padrão', array())
+            // As ativas da seguradora (carregaSeguradoraApolices, form_func-ajax.php:15); o dependeDe trocaria o filtro das ativas.
+            ->dependeDeOpcoes('C004_D173_Id', 'C004_D172_Id', static fn (string $seguradora): array => self::apolices($contexto, $seguradora))
+            ->escolhaDaBase('C004_D170_Id', 'Veículo Padrão', 'D170', 'D170_Id', 'D170_Identificacao_Veiculo', "WHERE D170_Flag_Ativo = 'S' ORDER BY D170_Identificacao_Veiculo", true)
+            ->escolha('C004_Ambiente_MDFe', 'Ambiente MDF-e', array('1' => '1 - Produção', '2' => '2 - Homologação'), array('value' => '1'))
+            ->escolha('C004_Versao_MDFe', 'Versão MDF-e', array('3.00' => '3.00'), array('value' => '3.00'))
             ->secao('CT-e')
             ->escolha('C004_Ambiente_CTe', 'Ambiente CT-e', array(1 => '1 - Produção', 2 => '2 - Homologação'), array('value' => '2'))
             ->escolha('C004_Versao_CTe', 'Versão CT-e', array('3.00' => '3.00', '4.00' => '4.00'), array('value' => '4.00'))
@@ -181,5 +198,21 @@ final class Formulario implements Parte
             // src/hardness3/configuracoes/C004.php:108: restricaoIncluirUpdate de C004_Casas_Decimais_Preco.
             ->obrigatorio('C004_Casas_Decimais_Preco')
             ->definicao();
+    }
+
+    /** @return array<string, string> valor => texto, com a primeira vazia */
+    private static function apolices(Contexto $contexto, string $seguradora): array
+    {
+        $linhas = $seguradora === '' || $contexto->banco === null ? array() : $contexto->banco->consultar(
+            "SELECT D173_Id AS id, D173_Identificacao AS texto FROM D173 WHERE D173_D172_Id = ? AND D173_Flag_Ativo = 'S' ORDER BY D173_Identificacao",
+            array($seguradora),
+        );
+        $opcoes = array('' => '');
+        foreach (is_array($linhas) ? $linhas : array() as $linha) {
+            if (isset($linha['id'])) {
+                $opcoes[(string) $linha['id']] = (string) ($linha['texto'] ?? '');
+            }
+        }
+        return $opcoes;
     }
 }

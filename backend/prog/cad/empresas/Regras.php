@@ -8,8 +8,7 @@ use Fx\Framework\Seguranca\Permissoes;
 use Fx\Framework\Tela\Regras as Base;
 
 /**
- * As regras da ficha da empresa. As de campo vêm de src/hardness3/configuracoes/C004.php; a do
- * C004_Flag_Emitente (C004.php:44) fica com a seção MDF-e (ticket 03).
+ * As regras da ficha da empresa. As de campo vêm de src/hardness3/configuracoes/C004.php.
  */
 class Regras extends Base
 {
@@ -18,6 +17,10 @@ class Regras extends Base
     public const TIPO_DANFE = 'Selecione Retrato ou Paisagem para o DANFE RTC.';
 
     public const USAR_DANFE_RTC = 'Selecione se a empresa utiliza o DANFE RTC.';
+    public const EMITENTE = 'Selecione o tipo de emitente do MDF-e.';
+    public const SEGURADORA = 'A seguradora não é desta empresa.';
+    public const APOLICE = 'A apólice não é da seguradora escolhida.';
+    public const VEICULO = 'O veículo não é desta empresa.';
 
     /** Só a conta 63 inclui (cad031/grid.php:58-63); alterar segue a C029 57 da tela. */
     public function recusa(Contexto $contexto, Pedido $pedido): ?string
@@ -57,6 +60,39 @@ class Regras extends Base
         }
         if (array_key_exists('C004_Flag_Usar_DANFE_RTC', $campos) && !in_array($campos['C004_Flag_Usar_DANFE_RTC'], array('N', 'S'), true)) {
             $erros['C004_Flag_Usar_DANFE_RTC'] = self::USAR_DANFE_RTC;
+        }
+        // C004.php:44: quem tem a C029 242 não grava a empresa sem o tipo de emitente.
+        if (array_key_exists('C004_Flag_Emitente', $campos) && (string) $campos['C004_Flag_Emitente'] === '' && $contexto->pode(242)) {
+            $erros['C004_Flag_Emitente'] = self::EMITENTE;
+        }
+        return $erros + self::mdfe($contexto, $pedido);
+    }
+
+    /**
+     * Seguradora e veículo da própria empresa, apólice da seguradora escolhida: o legado só oferecia
+     * esses (form.php:345-350, form_func-ajax.php:15), mas não conferia o que chegava.
+     */
+    private static function mdfe(Contexto $contexto, Pedido $pedido): array
+    {
+        $campos = $pedido->campos;
+        $empresa = (string) ($pedido->acaoId ?? '');
+        $seguradora = (string) ($campos['C004_D172_Id'] ?? '');
+        // campo => [SQL que acha o registro, valores, mensagem]
+        $conferir = array(
+            'C004_D172_Id' => array('SELECT D172_Id FROM D172 WHERE D172_Id = ? AND D172_C004_Id = ?', array($empresa), self::SEGURADORA),
+            'C004_D173_Id' => array('SELECT D173_Id FROM D173 WHERE D173_Id = ? AND D173_D172_Id = ?', array($seguradora), self::APOLICE),
+            'C004_D170_Id' => array('SELECT D170_Id FROM D170 WHERE D170_Id = ? AND D170_C004_Id = ?', array($empresa), self::VEICULO),
+        );
+        $erros = array();
+        foreach ($conferir as $campo => [$sql, $valores, $mensagem]) {
+            $valor = (string) ($campos[$campo] ?? '');
+            if ($valor === '' || $contexto->banco === null) {
+                continue;
+            }
+            $linhas = $contexto->banco->consultar($sql, array_merge(array($valor), $valores));
+            if (!is_array($linhas) || $linhas === array()) {
+                $erros[$campo] = $mensagem;
+            }
         }
         return $erros;
     }
