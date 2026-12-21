@@ -35,6 +35,8 @@ return array(
     array('grupo' => 'Vendas', 'nome' => 'Pedidos', 'codigo' => 'PED', 'sinonimos' => array('VEN002'), 'c029' => 14, 'doVendedor' => true, 'tela' => 'ven/pedidos', 'cheia' => true),
     array('grupo' => 'Vendas', 'nome' => 'Emails', 'codigo' => 'EML', 'c029' => 13, 'legado' => 'abrirJanela(event, \'etc006\', \'\', menuId(\'etc006\'), \'Emails\', \'Emails Recebidos/Enviados\', \'/etc/etc006/content/etc006ContentLeitura/\', \'\', \'full\', false, \'topleft\', false);'),
     array('grupo' => 'Vendas', 'nome' => 'Notas Fiscais', 'codigo' => 'NFS', 'c029' => 16, 'legado' => 'abrirJanela(event, \'ven003\', \'\', menuId(\'ven003\'), \'Notas Fiscais\', \'.:Notas Fiscais:.\', \'/ven/ven003/content/ven003ContentPrincipal/\', \'\', \'full\', false, \'topleft\', false);'),
+    // Ao lado da antiga até a ficha e as ações migrarem (.scratch/vendas-notas); depois a NFS passa a abrir esta.
+    array('grupo' => 'Vendas', 'nome' => 'Notas Fiscais (nova)', 'c029' => 16, 'tela' => 'ven/notas', 'cheia' => true),
     array('grupo' => 'Vendas', 'nome' => 'Emitir Notas Fiscais (Loja)', 'codigo' => 'NFL', 'c029' => 17, 'legado' => 'abrirJanela(event, \'ven012\', \'\', menuId(\'ven012\'), \'Gerar Notas Fiscais\', \'.:Gerar Notas Fiscais:.\', \'/ven/ven012/content/ven012ContentPrincipal/\', \'\', \'full\', false, \'topleft\', false);'),
     array('grupo' => 'Vendas', 'nome' => 'Análise de Orçamento', 'codigo' => 'AOR', 'c029' => 18, 'tela' => 'ven/analiseorcamento'),
     array('grupo' => 'Vendas', 'nome' => 'Análise de Pedido', 'codigo' => 'APE', 'c029' => 99, 'tela' => 'ven/analisepedido'),

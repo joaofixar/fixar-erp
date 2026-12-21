@@ -38,7 +38,7 @@ Dentro de telas que já migraram, dois buracos combinados: o RMA não grava a no
 
 Operação, sem tela nova no menu:
 
-- **Vendas:** C.R.M. antigo (CRM), Emails (EML), Notas Fiscais (NFS), Emitir Notas Fiscais da Loja (NFL), Nota de Devolução (DEV), PDV.
+- **Vendas:** C.R.M. antigo (CRM), Emails (EML), Notas Fiscais (NFS; a lista nova já está no menu como "Notas Fiscais (nova)", sem ficha nem ações), Emitir Notas Fiscais da Loja (NFL), Nota de Devolução (DEV), PDV.
 - **Fiscal:** NCM, Cidades, SPED Contribuições, SPED Fiscal, Exportação EBS.
 - **Comex:** Importação (IMP), Análise PO (APO).
 - **Gerencial:** Relatórios, BI Dashboards, API, BI Hardness, BI Link.
