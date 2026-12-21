@@ -1,6 +1,6 @@
 # O que falta para sair do Hardness
 
-Levantado em 17/12/2026, na branch `feat/srm`, depois de trazer a `master` (`ce8490c0`). A conta é o menu vivo, `backend/menu/entradas.php`: 100 entradas, 51 no framework novo, 49 ainda abrem o Hardness (em 18/12 as quatro exportações de XML passaram, e Receber, Pagar, Caixa e Cobranças antigos saíram do menu; COB abre o Contas a Receber novo, que tem a agenda de cobrança e a simulação de renegociação; ACN abre a Análise de Crédito na aba Notas; CTR abre Créditos Troca nova; PRJ abre a Projeção Orçamentária nova; SER abre o Serasa - Relato novo).
+Levantado em 17/12/2026, na branch `feat/srm`, depois de trazer a `master` (`ce8490c0`). A conta é o menu vivo, `backend/menu/entradas.php`: 100 entradas, 51 no framework novo, 49 ainda abrem o Hardness (em 18/12 as quatro exportações de XML passaram, e Receber, Pagar, Caixa e Cobranças antigos saíram do menu; COB abre o Contas a Receber novo, que tem a agenda de cobrança e a simulação de renegociação; ACN abre a Análise de Crédito na aba Notas; CTR abre Créditos Troca nova; PRJ abre a Projeção Orçamentária nova; SER abre o Serasa - Relato novo, com a remessa normal e, desde 21/12, a conciliação).
 
 O mapa `docs/mapa-telas-front.md` é de 09/12/2026 e está atrás deste arquivo. Os tickets em `.scratch/` ficam fora do git: este relatório é o que viaja para outra máquina.
 
@@ -29,7 +29,7 @@ Dentro de telas que já migraram, dois buracos combinados: o RMA não grava a no
 - **Cadastros:** Clientes, Fornecedores, Transportadoras, Representantes, Agenda, Produtos, Bancos/Caixas, Centro de Custos, Funcionários, Plano de Contas, Grupos, Certificados.
 - **Vendas:** Orçamentos, Pedidos, Análise de Orçamento, Análise de Pedido.
 - **Estoque:** S.R.M., Estoque, Expedição (nova), Notas Fiscais Recebidas, Conhecimentos, RMA, Análise de Ordem de compra, Conferência Cega.
-- **Financeiro:** Contas a Receber (nova), Contas a Pagar (nova), Boletos (nova), Caixa e Bancos (nova), Análise de Crédito, Limite de Crédito (nova), Créditos Troca, Projeção Orçamentária, Serasa - Relato (só a remessa normal: até a conciliação chegar, ela não tem caminho no menu).
+- **Financeiro:** Contas a Receber (nova), Contas a Pagar (nova), Boletos (nova), Caixa e Bancos (nova), Análise de Crédito, Limite de Crédito (nova), Créditos Troca, Projeção Orçamentária, Serasa - Relato (remessa normal e conciliação).
 - **Fiscal:** CFOP, ICMS, NCM por Grupo, Simples Nacional, Simulador fiscal, Países, Outros, as quatro exportações de XML (XNF, XNE, XCR, XCE).
 - **Outros:** Auditoria.
 - **Configuração:** Usuários/Perfis, Produtos, Condições de pagamento, Financeiro, Nota Fiscal, Periféricos.

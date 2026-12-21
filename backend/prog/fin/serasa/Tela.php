@@ -10,12 +10,14 @@ use Fx\Framework\Tela\Base;
 
 /**
  * Serasa - Relato no desktop novo (fin001ContentSerasaRelato, C029 178): tela livre com a Remessa
- * normal (fin001FormSerasaRelatoNormal), que entrega o arquivo do Relato para subir no portal.
+ * normal (fin001FormSerasaRelatoNormal), que entrega o arquivo do Relato para subir no portal, e a
+ * Conciliação (fin001FormSerasaRelatoConciliacao), que responde ao arquivo que o Serasa devolve.
  */
 final class Tela extends Base
 {
     public const PERMISSAO = 178;
     public const REMESSA = 'remessaNormal';
+    public const CONCILIACAO = 'conciliacao';
 
     public function permissao(): ?int
     {
@@ -65,12 +67,48 @@ final class Tela extends Base
                 array('id' => 'dataInicio', 'rotulo' => 'Data início', 'tipo' => 'data', 'obrigatorio' => true),
                 array('id' => 'dataFim', 'rotulo' => 'Data fim', 'tipo' => 'data', 'obrigatorio' => true),
             ),
+        ), array(
+            'nome' => self::CONCILIACAO,
+            'rotulo' => 'Conciliação',
+            'permissao' => self::PERMISSAO,
+            'arquivo' => true,
+            'descricao' => 'Recebe o arquivo de conciliação do Serasa e devolve a resposta com as datas de pagamento da base.',
+            'campos' => array(
+                array('id' => 'arquivo', 'rotulo' => 'Arquivo de conciliação', 'tipo' => 'arquivo'),
+            ),
         ));
     }
 
     public function comando(string $nome, Contexto $contexto, array $dados): ?array
     {
-        return $nome === self::REMESSA ? self::remessa($contexto, $dados) : null;
+        return match ($nome) {
+            self::REMESSA => self::remessa($contexto, $dados),
+            self::CONCILIACAO => self::conciliacao($contexto, $dados),
+            default => null,
+        };
+    }
+
+    private static function conciliacao(Contexto $contexto, array $dados): array
+    {
+        $enviado = $dados['arquivo'] ?? null;
+        $origem = is_array($enviado) ? (string) ($enviado['origem'] ?? '') : '';
+        $conteudo = $origem !== '' && is_file($origem) && filesize($origem) <= 10 * 1024 * 1024 ? file_get_contents($origem) : false;
+        if ($conteudo === false || trim($conteudo) === '') {
+            return array('ok' => false, 'erros' => array('arquivo' => 'Envie o arquivo de conciliação do Serasa (até 10 MB).'));
+        }
+        if ($contexto->banco === null) {
+            return array('ok' => false, 'geral' => 'Não foi possível ler os títulos da conciliação.');
+        }
+        $resposta = SerasaRelato::conciliacao($contexto->banco, $conteudo);
+        if (is_array($resposta)) {
+            return array('ok' => false, 'geral' => $resposta['erro']);
+        }
+        // O nome do legado (form.php:2869).
+        return array('ok' => true, 'chave' => '', 'mensagem' => 'Arquivo gerado.', 'arquivo' => array(
+            'nome' => 'CONCILIADO-' . basename((string) ($enviado['nome'] ?? 'conciliacao.txt')),
+            'tipo' => 'text/plain',
+            'conteudo' => $resposta,
+        ));
     }
 
     private static function remessa(Contexto $contexto, array $dados): array
