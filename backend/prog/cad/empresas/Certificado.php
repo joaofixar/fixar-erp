@@ -25,7 +25,6 @@ final class Certificado
     public const SENHA_INVALIDA = 'Senha do certificado é inválida!';
     public const NAO_GRAVOU = 'O certificado não foi gravado. Tente de novo.';
     public const SEM_CERTIFICADO = 'Esta empresa não tem certificado guardado.';
-    public const NAO_ACHADA = 'Empresa não encontrada.';
     public const TAMANHO_MAXIMO = 1024 * 1024;
 
     public static function comandos(int $permissao): array
@@ -44,9 +43,6 @@ final class Certificado
     /** @param array<string, mixed> $dados o envio, com o arquivo {nome, origem} que a rota conferiu */
     public static function receber(Contexto $contexto, Conexao $banco, string $id, array $dados): array
     {
-        if (!self::existe($banco, $id)) {
-            return array('ok' => false, 'geral' => self::NAO_ACHADA);
-        }
         $arquivo = is_array($dados['certificado'] ?? null) ? $dados['certificado'] : array();
         $origem = (string) ($arquivo['origem'] ?? '');
         // A extensão a rota já conferiu (Json::conferirArquivos); aqui o tamanho e o conteúdo.
@@ -91,12 +87,6 @@ final class Certificado
             rename($temporario, $pasta . '/' . $nome);
         }
         return array('ok' => true, 'chave' => $id);
-    }
-
-    private static function existe(Conexao $banco, string $id): bool
-    {
-        $linhas = $banco->consultar('SELECT C004_Id AS id FROM C004 WHERE C004_Id = ?', array($id));
-        return is_array($linhas) && $linhas !== array();
     }
 
     /** @param array<string, string> $temporarios */

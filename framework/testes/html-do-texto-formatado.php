@@ -37,6 +37,13 @@ $link = Html::limpar('<a href="https://fixar.com.br" target="_blank">site</a> <a
 exigir(str_contains($link, 'rel="noopener"') && str_contains($link, 'href="mailto:a@b.c"'), 'links http, mailto, com noopener: ' . $link);
 
 $word = Html::limpar('<font face="Arial"><o:p>Texto — ✓</o:p></font>');
-exigir(!str_contains($word, 'font') && !str_contains($word, 'o:p') && str_contains($word, 'Texto') && preg_match('/[\x{100}-\x{10FFFF}]/u', $word) !== 1, 'marca desconhecida sai e fica o texto, sem caractere fora do latin1: ' . $word);
+exigir(!str_contains($word, 'o:p') && str_contains($word, 'Texto') && preg_match('/[\x{100}-\x{10FFFF}]/u', $word) !== 1, 'marca desconhecida (o:p) sai e fica o texto, sem caractere fora do latin1: ' . $word);
+
+// O texto que o nicEdit do Hardness gravou (os rodapés da C004) mantém cor, tamanho, fonte e alinhamento.
+$nic = Html::limpar('<div align="center"><font color="#ff0000" size="4" face="Arial">Obrigado</font> <sub>1</sub><strike>x</strike></div>');
+exigir($nic === '<div align="center"><font color="#ff0000" size="4" face="Arial">Obrigado</font> <sub>1</sub><strike>x</strike></div>', 'o HTML do nicEdit fica: ' . $nic);
+$nic = Html::limpar('<font color="red;background:url(x)" size="9" face="x<y">t</font>');
+exigir($nic === '<font>t</font>', 'os atributos do font só passam conferidos: ' . $nic);
 
 echo "ok\n";
+

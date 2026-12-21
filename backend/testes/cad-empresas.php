@@ -27,7 +27,7 @@ exigir(array_column($inativas['colunas'], 'rotulo') === array_column($lista['col
 
 // A ficha: as seções do cad031TabCadastroEmpresas (tab.php:41-52) que este ticket traz.
 [$status, $ficha] = pedirJson('cad', 'empresas', 'form', query: 'acaoId=3', permissoes: array(57), banco: new BancoFalso(array(array('C004_Id' => '3'))));
-exigir($status === 200 && array_column($ficha['secoes'] ?? array(), 'rotulo') === array('Geral', 'Parâmetros', 'Impostos', 'Pedido de Venda', 'Configurações', 'Juros', 'Visual', 'CT-e'), 'a ficha tem as seções do legado: ' . json_encode(array_column($ficha['secoes'] ?? array(), 'rotulo')));
+exigir($status === 200 && array_column($ficha['secoes'] ?? array(), 'rotulo') === array('Geral', 'Parâmetros', 'Impostos', 'Pedido de Venda', 'Configurações', 'Juros', 'Rodapé', 'Visual', 'CT-e'), 'a ficha tem as seções do legado: ' . json_encode(array_column($ficha['secoes'] ?? array(), 'rotulo')));
 $ids = array_column($ficha['campos'], 'id');
 $campo = static fn (string $id): array => $ficha['campos'][array_search($id, $ids, true)] ?? array();
 foreach (array('C004_Nome_Empresa', 'C004_Cnpj', 'C004_Flag_Ativo', 'C004_Codigo_Regime_Tributario', 'C004_PEDVEN_Botao_Liberar_Separacao', 'C004_Ambiente_NFe', 'C004_D024_Id', 'C004_Senha_Portal_Postal', 'C004_Senha_Certificados', 'C004_Taxa_Juros', 'C004_Menu_Extra_Html', 'C004_RNTRC') as $id) {
@@ -138,3 +138,37 @@ $semCertificado = (new BancoFalso(array(array('C004_Id' => '3'))))->quando('C004
 exigir(($r['ok'] ?? null) === false, 'sem certificado guardado não baixa');
 
 array_map('unlink', array_merge(glob($cert . '*') ?: array(), glob($pasta . '/entregas/*') ?: array(), array($pasta . '/enviado.pfx', $pasta . '/openssl.cnf')));
+
+// Rodapé (cad031FormCadastroObservacoes): os dois textos formatados do orçamento e do pedido.
+exigir(($campo('C004_Observacao_Rodape_Orcamento')['tipo'] ?? null) === 'html' && ($campo('C004_Observacao_Rodape_Pedido')['tipo'] ?? null) === 'html', 'o rodapé do orçamento e o do pedido são texto formatado');
+[, $ok, $banco] = pedirJson('cad', 'empresas', 'form', query: 'acaoId=3', post: array('C004_Observacao_Rodape_Pedido' => '<p>Obrigado</p><script>x()</script>') + $valida, envio: true, permissoes: array(57), banco: $base());
+exigir(($ok['ok'] ?? null) === true && str_contains($banco->passos[0] ?? '', '<p>Obrigado</p>') && !str_contains($banco->passos[0], '<script'), 'o rodapé grava o HTML limpo: ' . json_encode($banco->passos[0] ?? ''));
+
+// Logo e LogoB2B (cad031FormCadastroLogomarca e cad031FormCadastroLogoB2B): imagens em dados_usuarios/{base}/imagens/logo.
+$png = base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==');
+file_put_contents($pasta . '/logo.png', $png);
+file_put_contents($pasta . '/falso.png', '<html>não é imagem</html>');
+$logo = $pasta . '/dados/imagens/logo/';
+$enviarImagem = static fn (string $comando, array $arquivos, array $permissoes = array(57)) => pedirJson(
+    'cad', 'empresas', 'comando/' . $comando, post: array('chave' => '3'), envio: true, permissoes: $permissoes, banco: $base(), arquivos: $arquivos, dados: $pasta . '/dados',
+);
+exigir(isset($comandos['logo'], $comandos['logoB2B'], $comandos['celularB2B']), 'a ficha oferece enviar a logo e a logo do B2B');
+
+[, $r, $banco] = $enviarImagem('logo', array('logo' => array('nome' => 'marca.png', 'origem' => $pasta . '/falso.png')));
+exigir(($r['ok'] ?? null) === false && isset($r['erros']['logo']) && $banco->ultima('UPDATE C004') === '', 'só imagem de verdade entra: ' . json_encode($r));
+
+[, $r] = $enviarImagem('logo', array('logo' => array('nome' => 'marca.png', 'origem' => $pasta . '/logo.png')), array());
+exigir(($r['ok'] ?? null) !== true, 'sem a C029 57 não troca a logo');
+
+[, $r, $banco] = $enviarImagem('logo', array('logo' => array('nome' => 'marca.png', 'origem' => $pasta . '/logo.png')));
+exigir(($r['ok'] ?? null) === true && ($banco->passos[0] ?? '') === "UPDATE C004 SET C004_Logo_Marca = 'marca.png' WHERE C004_Id = '3'", 'a logo grava o nome na C004: ' . json_encode(array($r, $banco->passos)));
+exigir(file_get_contents($logo . '3.png') === $png && file_get_contents($pasta . '/dados/imagens/3_nfe.png') === $png, 'a logo fica em imagens/logo/{id}.{ext}, que o DANFE e o PDF leem, e em imagens/{id}_nfe.{ext}, que o pré-DANFE e o DAMDFE do Hardness leem');
+[, $r] = $enviarImagem('logo', array('logo' => array('nome' => 'marca.gif', 'origem' => $pasta . '/logo.png')));
+exigir(($r['ok'] ?? null) === true && is_file($logo . '3.png') && !is_file($logo . '3.gif'), 'a extensão sai do conteúdo da imagem, não do nome enviado');
+
+[, $r, $banco] = $enviarImagem('celularB2B', array('celular' => array('nome' => 'cel.png', 'origem' => $pasta . '/logo.png')));
+exigir(($r['ok'] ?? null) === true && ($banco->passos[0] ?? '') === "UPDATE C004 SET C004_Imagem_Celular_B2B = 'B2B_Celular_3.png' WHERE C004_Id = '3'" && file_get_contents($logo . 'B2B_Celular_3.png') === $png, 'a imagem do celular entra sozinha: ' . json_encode(array($r, $banco->passos)));
+[, $r, $banco] = $enviarImagem('logoB2B', array('logo' => array('nome' => 'b2b.png', 'origem' => $pasta . '/logo.png')));
+exigir(($r['ok'] ?? null) === true && ($banco->passos[0] ?? '') === "UPDATE C004 SET C004_Logo_Marca_B2B = 'B2B_3.png' WHERE C004_Id = '3'" && file_get_contents($logo . 'B2B_3.png') === $png, 'a logo do B2B fica em B2B_{id}.{ext}: ' . json_encode(array($r, $banco->passos)));
+
+array_map('unlink', array_merge(glob($logo . '*') ?: array(), glob($pasta . '/dados/imagens/*_nfe.*') ?: array(), array($pasta . '/logo.png', $pasta . '/falso.png')));

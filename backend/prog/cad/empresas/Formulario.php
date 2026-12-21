@@ -100,6 +100,11 @@ final class Formulario implements Parte
             ->valor('C004_Taxa_Juros', 'Taxa de juros', 2, array('length' => array(5, 10)))
             ->texto('C004_Parcelas_Isentas_Juros', 'Parcelas isentas', array('length' => array(5, 10)))
             ->escolha('C004_Tipo_Juros', 'Tipo de juros', array('S' => 'Simples', 'C' => 'Composto'), array('value' => 'S'))
+            // cad031FormCadastroObservacoes (form.php:990-1130): o texto vai no fim do orçamento e do pedido.
+            ->secao('Rodapé')
+            ->html('C004_Observacao_Rodape_Orcamento', 'Rodapé do orçamento')
+            ->html('C004_Observacao_Rodape_Pedido', 'Rodapé do pedido')
+            // A logomarca e as imagens do B2B entram pelos comandos da ficha (Logo).
             ->secao('Visual')
             ->areaDeTexto('C004_Menu_Extra_Html', 'Menu Extra', array('uppercase' => false))
             ->areaDeTexto('C004_Logo_Etiqueta', 'Logo Etiqueta', array('uppercase' => false))
