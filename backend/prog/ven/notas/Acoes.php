@@ -3,21 +3,28 @@
 namespace Fx\Prog\Ven\Notas;
 
 use Fx\Dominio\Email\Envio;
+use Fx\Dominio\Fiscal\Nfe\Cancelamento;
 use Fx\Dominio\Fiscal\Nfe\Danfe;
 use Fx\Dominio\Fiscal\Nfe\EmailDaNota;
+use Fx\Dominio\Fiscal\Nfe\PortaDaSefaz;
+use Fx\Dominio\Fiscal\Nfe\Sefaz;
 use Fx\Framework\Contexto;
 
 /**
  * As ações sobre as notas marcadas da lista (ticket 03 de .scratch/vendas-notas): o "Imprimir
  * Marcadas" (ven003/grid_func-ajax.php:401-433), o "Baixar XML Marcadas" (grid_func-ajax.php:160-176,
  * VEN003::exportarXMLSelecionados, VEN003.php:10259) e o e-mail da nota (validaCampoEmail,
- * grid_func-callback.php:341-370), pelos módulos que a Expedição já usa.
+ * grid_func-callback.php:341-370), pelos módulos que a Expedição já usa. E o Cancelar (ticket 04,
+ * VEN003::cancelarNotaFiscal), com a C029 169 do legado (VEN003.php:16966).
  */
 final class Acoes
 {
     public const DANFE = 'danfe';
     public const XML = 'xml';
     public const EMAIL = 'email';
+    public const CANCELAR = 'cancelar';
+    public const PERMISSAO_CANCELAR = 169;
+    public const UMA_NOTA = 'Marque uma nota só para cancelar.';
 
     public const FALHA = 'A base não respondeu. Tente de novo.';
     public const NENHUMA = 'Nenhuma das notas marcadas tem o que baixar.';
@@ -31,18 +38,37 @@ final class Acoes
                 'descricao' => 'O XML autorizado das notas marcadas, num zip.'),
             array('nome' => self::EMAIL, 'rotulo' => 'Enviar por e-mail', 'onde' => 'selecao', 'permissao' => Tela::PERMISSAO,
                 'descricao' => 'Manda o XML e o DANFE das notas autorizadas ao e-mail de nota do cliente.'),
+            array('nome' => self::CANCELAR, 'rotulo' => 'Cancelar nota', 'onde' => 'selecao', 'permissao' => self::PERMISSAO_CANCELAR,
+                'descricao' => 'Cancela a nota marcada na Sefaz e desfaz títulos, estoque e pedido.',
+                'campos' => array(array('id' => 'motivo', 'rotulo' => 'Motivo do cancelamento', 'tipo' => 'texto', 'obrigatorio' => true))),
         );
     }
 
-    /** @param list<string> $chaves as notas marcadas, já conferidas pela Regras::pertence */
-    public static function executar(string $nome, Contexto $contexto, array $chaves, ?\Closure $carteiro = null): ?array
+    /**
+     * @param list<string> $chaves as notas marcadas, já conferidas pela Regras::pertence
+     * @param array<string, mixed> $dados os campos do comando (o motivo do cancelamento)
+     */
+    public static function executar(string $nome, Contexto $contexto, array $chaves, array $dados = array(), ?\Closure $carteiro = null): ?array
     {
         return match ($nome) {
             self::DANFE => self::danfe($contexto, $chaves),
             self::XML => self::xml($contexto, $chaves),
             self::EMAIL => self::email($contexto, $chaves, $carteiro),
+            self::CANCELAR => self::cancelar($contexto, $chaves, (string) ($dados['motivo'] ?? '')),
             default => null,
         };
+    }
+
+    private static function cancelar(Contexto $contexto, array $chaves, string $motivo): array
+    {
+        if (count($chaves) !== 1) {
+            return array('ok' => false, 'geral' => self::UMA_NOTA);
+        }
+        $porta = static fn (array $empresa): PortaDaSefaz => new PortaDaSefaz(Sefaz::ferramentas($empresa, $empresa['pfx'], $empresa['senha']));
+        $feito = Cancelamento::cancelar($contexto->banco, $chaves[0], $motivo, $porta, rtrim($contexto->dados, '/') . '/nfe');
+        return $feito['ok']
+            ? array('ok' => true, 'chave' => $chaves[0], 'mensagem' => $feito['mensagem'])
+            : array('ok' => false, 'geral' => $feito['mensagem']);
     }
 
     private static function danfe(Contexto $contexto, array $chaves): array

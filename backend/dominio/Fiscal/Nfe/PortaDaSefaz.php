@@ -5,7 +5,7 @@ namespace Fx\Dominio\Fiscal\Nfe;
 use NFePHP\NFe\Tools;
 
 /**
- * Os três pedidos à Sefaz que a autorização faz, atrás de uma porta para o teste trocar por uma
+ * Os pedidos à Sefaz que a autorização e o cancelamento fazem, atrás de uma porta para o teste trocar por uma
  * Sefaz de mentira. A de verdade é a sped-nfe (Tools).
  */
 class PortaDaSefaz
@@ -28,6 +28,18 @@ class PortaDaSefaz
     public function consultarChave(string $chave): string
     {
         return $this->ferramentas()->sefazConsultaChave($chave);
+    }
+
+    /**
+     * O evento de cancelamento (110111).
+     *
+     * @return array{pedido: string, resposta: string} o evento assinado e o retEnvEvento
+     */
+    public function cancelar(string $chave, string $protocolo, string $motivo): array
+    {
+        $ferramentas = $this->ferramentas();
+        $resposta = $ferramentas->sefazCancela($chave, $motivo, $protocolo);
+        return array('pedido' => (string) $ferramentas->lastRequest, 'resposta' => $resposta);
     }
 
     public function assinar(string $xml): string

@@ -64,7 +64,7 @@ foreach (array('Prazo', 'ICM', 'ST', 'IPI', 'PIS', 'COFINS', 'PIS Ret.', 'COFINS
 }
 
 // Ticket 03: DANFE, XML e e-mail das notas marcadas.
-exigir(array_column(array_filter($lista['comandos'] ?? array(), static fn (array $c): bool => ($c['onde'] ?? '') === 'selecao'), 'nome') === array('danfe', 'xml', 'email'), 'as acoes das marcadas: ' . json_encode($lista['comandos'] ?? null));
+exigir(array_column(array_filter($lista['comandos'] ?? array(), static fn (array $c): bool => ($c['onde'] ?? '') === 'selecao'), 'nome') === array('danfe', 'xml', 'email', 'cancelar'), 'as acoes das marcadas: ' . json_encode($lista['comandos'] ?? null));
 
 $proc = '<nfeProc versao="4.00"><NFe/><protNFe/></nfeProc>';
 // As notas da empresa (Regras::pertence) e a leitura de cada uma: 1 autorizada com o XML na T007, 2 sem autorização.
@@ -102,6 +102,15 @@ exigir(($r['ok'] ?? null) === false && str_contains((string) ($r['geral'] ?? '')
 exigir(($r['ok'] ?? null) !== true && !isset($r['arquivo']), 'nota de outra empresa nao sai: ' . json_encode($r));
 [$status] = pedirJson('ven', 'notas', 'comando/xml', post: array('chaves' => array('1'), 'aba' => ''), envio: true, permissoes: array(17), banco: $notas());
 exigir($status === 403, 'sem a C029 16, recusa: ' . $status);
+
+// Ticket 04: o Cancelar pede a C029 169 e uma nota só; as recusas vêm do Cancelamento.
+[, $r] = pedirJson('ven', 'notas', 'comando/cancelar', post: array('chaves' => array('1'), 'aba' => '', 'motivo' => 'Pedido digitado em duplicidade'), envio: true, permissoes: array(16), banco: $notas());
+exigir(($r['ok'] ?? null) !== true && str_contains(json_encode($r, JSON_UNESCAPED_UNICODE), Fx\Framework\Json\Desenho::SEM_PERMISSAO_DO_COMANDO), 'sem a C029 169, recusa o cancelar: ' . json_encode($r));
+[, $r] = pedirJson('ven', 'notas', 'comando/cancelar', post: array('chaves' => array('1', '2'), 'aba' => '', 'motivo' => 'Pedido digitado em duplicidade'), envio: true, permissoes: array(16, 169), banco: $notas());
+exigir(($r['ok'] ?? null) === false && ($r['geral'] ?? '') === Fx\Prog\Ven\Notas\Acoes::UMA_NOTA, 'uma nota so: ' . json_encode($r));
+$cancelada = $notas()->quando('FROM T007 LEFT JOIN C004', array(array('T007_Id' => '1', 'T007_Flag_Cancelada' => 'S', 'T007_Flag_ACP' => '6')));
+[, $r] = pedirJson('ven', 'notas', 'comando/cancelar', post: array('chaves' => array('1'), 'aba' => '', 'motivo' => 'Pedido digitado em duplicidade'), envio: true, permissoes: array(16, 169), banco: $cancelada);
+exigir(($r['ok'] ?? null) === false && ($r['geral'] ?? '') === Fx\Dominio\Fiscal\Nfe\Cancelamento::JA_CANCELADA, 'ja cancelada: ' . json_encode($r));
 
 $menu = require dirname(__DIR__) . '/menu/entradas.php';
 $nova = array_values(array_filter($menu, static fn (array $e): bool => ($e['tela'] ?? '') === 'ven/notas'));

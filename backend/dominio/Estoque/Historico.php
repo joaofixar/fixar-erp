@@ -25,8 +25,11 @@ final class Historico
 
     public const SALDO_DIVERGENTE = 'O histórico do produto tem saldo diferente da soma das locações. Avise o suporte.';
 
-    /** @return string|null null quando gravou; a mensagem quando não */
-    public static function reprocessarVenda(Conexao $banco, string $produto): ?string
+    /**
+     * @param int $rapido quantas linhas do fim reler (o cancelamento da nota usa 20, VEN003.php:17378)
+     * @return string|null null quando gravou; a mensagem quando não
+     */
+    public static function reprocessarVenda(Conexao $banco, string $produto, int $rapido = self::RAPIDO): ?string
     {
         $d009 = $banco->consultar(
             'SELECT D009_Id, IFNULL(D009A_Id, 0) AS D009A_Id FROM D009 LEFT JOIN D009A ON D009A_D009_Id = D009_Id WHERE D009_Id = ?',
@@ -66,7 +69,7 @@ final class Historico
         $ultimoMovimento = '';
         $inicio = 0;
 
-        $pulo = count($linhas) - (self::RAPIDO + 10);
+        $pulo = count($linhas) - ($rapido + 10);
         if ($pulo > 0) {
             // O legado posiciona na linha pulo + 10 e parte dos valores gravados nela.
             $base = $linhas[$pulo + 10];

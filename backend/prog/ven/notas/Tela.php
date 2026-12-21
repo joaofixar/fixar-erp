@@ -7,8 +7,8 @@ use Fx\Framework\Tela\Base;
 
 /**
  * Notas Fiscais no desktop novo (o ven003 do Hardness, menu Vendas > Notas Fiscais [16]): por ora só
- * a lista (.scratch/vendas-notas, ticket 01) e, nas marcadas, DANFE, XML e e-mail (ticket 03). A ficha
- * e as outras ações (CC-e, cancelar, inutilizar) vêm nos próximos tickets; até lá a entrada antiga
+ * a lista (.scratch/vendas-notas, ticket 01) e, nas marcadas, DANFE, XML, e-mail (ticket 03) e o Cancelar (ticket
+ * 04). A ficha e as outras ações (CC-e, inutilizar) vêm nos próximos tickets; até lá a entrada antiga
  * continua no menu ao lado da nova.
  */
 final class Tela extends Base
@@ -43,6 +43,6 @@ final class Tela extends Base
 
     public function comando(string $nome, Contexto $contexto, array $dados): ?array
     {
-        return Acoes::executar($nome, $contexto, array_map('strval', (array) ($dados['chaves'] ?? array())));
+        return Acoes::executar($nome, $contexto, array_map('strval', (array) ($dados['chaves'] ?? array())), $dados);
     }
 }
