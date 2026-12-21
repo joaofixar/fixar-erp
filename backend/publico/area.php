@@ -14,7 +14,7 @@ function fxUrlImagemAviso(string $raiz, string $web, string $banco, string $arqu
     if ($arquivo === '') {
         return '';
     }
-    return $raiz . $web . 'dados_usuarios/' . $banco . '/imagens/avisos/' . $arquivo;
+    return $raiz . $web . 'dados_usuarios/' . $banco . '/imagens/avisos/' . rawurlencode($arquivo);
 }
 
 function fxSqlAvisos(int $perfil, int $empresa, int $usuario): string
@@ -32,9 +32,10 @@ function fxSqlAvisos(int $perfil, int $empresa, int $usuario): string
         GROUP BY C032_Id, C032_Aviso, C007_Nome";
 }
 
+// O nome é texto: escapado, não roda HTML de quem o cadastrou.
 function fxTextoAviso(string $html, string $nome): string
 {
-    return str_replace('[NOME_USUARIO]', $nome, $html);
+    return str_replace('[NOME_USUARIO]', fxEscapar($nome), $html);
 }
 
 function fxLerNotas(string $json): array
@@ -82,7 +83,9 @@ function fxHtmlArea(array $avisos, array $notas): string
         if ($texto === '' && $imagem === '') {
             continue;
         }
-        $fundo = $imagem === '' ? '' : ' style="background-image:url(' . fxEscapar($imagem) . ')"';
+        // Aspas, parênteses e barra invertida codificados: o endereço não fecha o url() do CSS.
+        $endereco = str_replace(array('"', "'", '(', ')', '\\'), array('%22', '%27', '%28', '%29', '%5C'), $imagem);
+        $fundo = $imagem === '' ? '' : ' style="background-image:url(&quot;' . fxEscapar($endereco) . '&quot;)"';
         $html .= '<div data-fx-aviso' . $fundo . '>' . $texto . '</div>';
     }
     foreach ($notas as $nota) {
