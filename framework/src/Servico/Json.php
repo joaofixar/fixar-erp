@@ -259,6 +259,11 @@ final class Json
      */
     private static function inspetor(Base $tela, Contexto $contexto, string $chave, string $aba): array
     {
+        $grade = $aba === '' ? $tela->grade($contexto) : $tela->gradeDaAba($aba, $contexto);
+        if ($grade !== null && \Fx\Framework\Grade\Procura::chaveCalculada($grade)) {
+            // Reler a soma sem o filtro da lista daria outro valor: o inspetor fica com o da linha.
+            return array('status' => 200, 'dados' => array('chave' => $chave));
+        }
         if ($tela->registroDoNumero($contexto, $chave, $aba) !== $chave) {
             return self::erro(404, self::NAO_ACHADO);
         }

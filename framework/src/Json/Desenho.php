@@ -58,13 +58,12 @@ final class Desenho
             }
             $colunas[] = $coluna;
         }
-        $chave = '';
-        $titulo = '';
+        $chave = array();
         // A linha que é de outro registro (o contato, na aba de contatos) abre a ficha dele.
         $abre = '';
         foreach ($definicao->colunas as $coluna) {
             if (is_array($coluna) && !empty($coluna['chavePrimaria'])) {
-                $chave = (string) ($coluna['colunaValor'] ?? '');
+                $chave = $coluna;
             }
             if (is_array($coluna) && !empty($coluna['abrir'])) {
                 $abre = (string) ($coluna['colunaValor'] ?? '');
@@ -72,7 +71,6 @@ final class Desenho
         }
         // O nome da linha: o título da ficha e o texto que a busca devolve ao campo de origem.
         $colunaDoTitulo = Busca::colunaDoTexto($definicao);
-        $titulo = $colunaDoTitulo === null ? '' : (string) ($colunaDoTitulo['colunaValor'] ?? '');
         $linhas = array();
         foreach ($resposta->linhas as $linha) {
             if (!is_array($linha)) {
@@ -83,8 +81,8 @@ final class Desenho
                 $celulas[] = Celula::texto($coluna, $linha);
             }
             $item = array(
-                'chave' => (string) ($linha[$chave] ?? ''),
-                'titulo' => (string) ($linha[$titulo] ?? ''),
+                'chave' => (string) Celula::cru($chave, $linha),
+                'titulo' => (string) Celula::cru($colunaDoTitulo ?? array(), $linha),
                 'celulas' => $celulas,
             );
             if ($abre !== '') {
