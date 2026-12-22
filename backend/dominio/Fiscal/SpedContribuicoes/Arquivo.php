@@ -16,9 +16,6 @@ final class Arquivo
 {
     use Leitura;
 
-    /** Os blocos que ainda saem sem movimento (tickets 15 e 16). */
-    public const BLOCOS_QUE_FALTAM = array('D', 'M');
-
     /** @var list<string> o que falta no cadastro */
     public array $pendencias = array();
     /** @var array<int|string, string> o código de cada conta contábil citada, pelo id */
@@ -57,11 +54,9 @@ final class Arquivo
         )[0] ?? throw new LeituraFalhou();
         $this->cnpj = Texto::codigo($this->matriz['C004_Cnpj']);
         // O bloco 0 é montado por último, porque cadastra o que os outros citam, e sai primeiro.
-        $blocos = array(...BlocoA::linhas($this), ...BlocoC::linhas($this));
-        foreach (self::BLOCOS_QUE_FALTAM as $bloco) {
-            array_push($blocos, '|' . $bloco . '001|1|', '|' . $bloco . '990|2|');
-        }
-        array_push($blocos, '|P001|1|', '|P990|2|', '|1001|1|', '|1990|2|', '|9001|0|');
+        $blocos = array(...BlocoA::linhas($this), ...BlocoC::linhas($this), ...BlocoD::linhas($this));
+        // O bloco M ainda sai sem movimento (ticket 16); o F, sempre, como no Hardness (bloco_D.php:434).
+        array_push($blocos, '|F001|1|', '|F990|2|', '|M001|1|', '|M990|2|', '|P001|1|', '|P990|2|', '|1001|1|', '|1990|2|', '|9001|0|');
         return implode("\r\n", self::encerrar(array_merge(Bloco0::linhas($this), $blocos))) . "\r\n";
     }
 

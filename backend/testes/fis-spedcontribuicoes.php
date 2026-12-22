@@ -30,6 +30,8 @@ $recebida = array('id' => '70', 'numero' => '321', 'participante' => '15', 'emis
 $emitida = array('id' => '80', 'numero' => '55', 'participante' => '16', 'execucao' => null, 'parcelas' => '1') + $recebida;
 $item = array('nota' => '70', 'produto' => 'SV-1', 'descricao' => 'USINAGEM É', 'valor' => '1000', 'desconto' => '0', 'cst_pis' => '50', 'base_pis' => '1000', 'aliquota_pis' => '1.65', 'pis' => '16.5', 'cst_cofins' => '50', 'base_cofins' => '1000', 'aliquota_cofins' => '7.6', 'cofins' => '76', 'credito' => '03', 'conta_id' => '5', 'conta' => '3.1.01');
 $banco = static fn (array $casos = array()): BancoFalso => (new BancoFalso())
+    ->quando('FROM T084 LEFT JOIN D022', $casos['ctes'] ?? array())
+    ->quando('AS base_sem_reducao', $casos['comunicacao'] ?? array())
     ->quando('AS movimento_c', $casos['movimento_c'] ?? array())
     ->quando('AS destaca_frete', $casos['mercadorias'] ?? array())
     ->quando('T008_Flag_Situacao_Tributaria AS cst_icms', $casos['itens_emitidos'] ?? array())
@@ -108,11 +110,11 @@ $esperado = array(
     '|A100|1|0|16|00|||55||03112026||1000,00|0|0,00|1000,00|16,50|1000,00|76,00|0|0|0|',
     '|A170|1|SV-1|USINAGEM É|1000,00|0,00|||01|1000,00|1,65|16,50|01|1000,00|7,60|76,00|3.1.01||',
     '|A990|8|',
-    '|C001|1|', '|C990|2|', '|D001|1|', '|D990|2|', '|M001|1|', '|M990|2|', '|P001|1|', '|P990|2|', '|1001|1|', '|1990|2|', '|9001|0|',
+    '|C001|1|', '|C990|2|', '|D001|1|', '|D990|2|', '|F001|1|', '|F990|2|', '|M001|1|', '|M990|2|', '|P001|1|', '|P990|2|', '|1001|1|', '|1990|2|', '|9001|0|',
 );
 exigir(array_slice($obtido, 0, count($esperado)) === $esperado, 'os blocos 0 e A: ' . json_encode(array_values(array_diff($obtido, $esperado)), JSON_UNESCAPED_UNICODE));
 // O 9900 dos próprios 9900 conta só os registros anteriores, como no Hardness (contribuicoes.php:81).
-exigir(array_slice($obtido, -5) === array('|9900|9990|1|', '|9900|9999|1|', '|9900|9900|27|', '|9990|33|', '|9999|65|') && count($obtido) === 65, 'o encerramento: ' . json_encode(array_slice($obtido, -6)) . count($obtido));
+exigir(array_slice($obtido, -5) === array('|9900|9990|1|', '|9900|9999|1|', '|9900|9900|29|', '|9990|35|', '|9999|69|') && count($obtido) === 69, 'o encerramento: ' . json_encode(array_slice($obtido, -6)) . count($obtido));
 exigir(in_array('|9900|0150|2|', $obtido, true) && in_array('|9900|9001|1|', $obtido, true), 'conta cada registro');
 exigir($falso->passos === array(), 'gerar não grava: ' . json_encode($falso->passos));
 exigir(str_contains($falso->ultima('T154_T013_Id'), 'T013_Data_Entrada >= ') && str_contains($falso->ultima('T154_T013_Id'), 'DATE(T013_Data_Entrada_Estoque) AS execucao') && str_contains($falso->ultima('T154_T013_Id'), "'2026-11-30 23:59:59'"), 'as datas da nota recebida seguem a C031');
@@ -183,6 +185,42 @@ exigir(count(preg_grep('/^\|C100\|0\|/', $obtido) ?: array()) === 0 && count(pre
 [, $r] = $gerar($banco(array('itens_emitidos' => array(array('produto_id' => null, 'produto' => null, 'natureza_id' => null, 'cfop' => null) + $linha)) + $caso), array('confirmado' => ''));
 exigir(str_contains((string) ($r['confirmar'] ?? ''), 'A nota 900 tem item sem produto') && str_contains((string) $r['confirmar'], 'A nota 900 tem item sem CFOP'), 'avisa do item incompleto: ' . json_encode($r, JSON_UNESCAPED_UNICODE));
 
+// Bloco D: o CT-e de entrada e a conta de comunicação, com o crédito.
+$cte = array(
+    'numero' => '456', 'operacao' => 'E', 'participante' => '30', 'modelo' => '57', 'situacao' => '00', 'serie' => '1', 'subserie' => '9', 'chave' => 'CTE1', 'emissao' => '2026-11-06', 'lancamento' => '2026-11-08', 'tipo_cte' => '0', 'original' => '',
+    'valor' => '300.555', 'tipo_frete' => '1', 'base_icms' => '300', 'icms' => '36', 'natureza_frete' => '2', 'credito' => '07', 'cst_pis' => '50', 'base_pis' => '300', 'aliquota_pis' => '1.65', 'pis' => '4.95',
+    'cst_cofins' => '50', 'base_cofins' => '300', 'aliquota_cofins' => '7.6', 'cofins' => '22.8', 'conta_id' => '9', 'conta' => '4.1',
+);
+$comunicacao = array(
+    'id' => '95', 'participante' => '15', 'modelo' => '22', 'serie' => 'U1', 'numero' => '78', 'emissao' => '2026-11-09 10:00:00', 'entrada' => '2026-11-10', 'total' => '500', 'desconto' => '2', 'produtos' => '502', 'base_sem_reducao' => '400.5',
+    'despesas' => '0', 'base_icms' => '300', 'icms' => '58.5', 'pis' => '8.25', 'cofins' => '38', 'chave' => '', 'itens' => '1',
+);
+$casoD = array('ctes' => array($cte, array('numero' => '457', 'operacao' => 'S') + $cte), 'comunicacao' => array($comunicacao, array('id' => '96', 'itens' => '0') + $comunicacao), 'itens_energia' => $caso['itens_energia'], 'contas' => $caso['contas']);
+$falso = $banco($casoD);
+[, $r] = $gerar($falso);
+$obtido = $linhas($r);
+$d = array(
+    '|D001|0|', '|D010|12345678000190|',
+    // O desconto é zero: o Hardness escreve aqui o do último item do bloco C.
+    '|D100|0|1|30|57|00|1|9|456|CTE1|06112026|08112026|0||300,56|0,00|1|300,56|300,00|36,00|||4.1|',
+    '|D101|2|300,56|50|07|300,00|1,65|4,95|4.1|',
+    '|D105|2|300,56|50|07|300,00|7,60|22,80|4.1|',
+    // A série é a da conta: o Hardness repete aqui a do último CT-e.
+    '|D500|0|1|15|22|00|U1||78|09112026|10112026|500,00|2,00|502,00|100,50|0,00|0,00|300,00|58,50||8,25|38,00||',
+    '|D501|50|500,00|04|500,00|1,65|8,25|3.1.01|',
+    '|D990|8|', '|F001|1|', '|F990|2|',
+);
+exigir(array_values(preg_grep('/^\\|[DF]/', $obtido) ?: array()) === $d, 'o bloco D: ' . json_encode(array_values(preg_grep('/^\\|[DF]/', $obtido) ?: array()), JSON_UNESCAPED_UNICODE));
+exigir(count(preg_grep('/^\\|0150\\|30\\|/', $obtido) ?: array()) === 1 && count(preg_grep('/^\\|0500\\|.*\\|4\\.1\\|/', $obtido) ?: array()) === 1 && $falso->passos === array(), 'cita a transportadora e a conta, e não grava');
+
+// Só o CT-e de saída abre o bloco sem documento; no cumulativo ele não abre.
+[, $r] = $gerar($banco(array('ctes' => array(array('operacao' => 'S') + $cte))));
+exigir(array_values(preg_grep('/^\\|D/', $linhas($r)) ?: array()) === array('|D001|0|', '|D010|12345678000190|', '|D990|3|'), 'só CT-e de saída');
+[, $r] = $gerar($banco(array('empresa' => array('C004_Flag_Incidencia_Tributaria' => '2')) + $casoD));
+exigir(array_values(preg_grep('/^\\|D/', $linhas($r)) ?: array()) === array('|D001|1|', '|D990|2|'), 'cumulativo sem o bloco D');
+[, $r] = $gerar($banco(array('ctes' => array(array('participante' => null) + $cte))), array('confirmado' => ''));
+exigir(str_contains((string) ($r['confirmar'] ?? ''), 'O CT-e 456 está sem a transportadora'), 'avisa da transportadora: ' . json_encode($r, JSON_UNESCAPED_UNICODE));
+
 // O regime muda a abertura, e dezembro pede o 0120.
 $comeca = static fn (array $l, string $r): array => array_values(preg_grep('/^\|' . $r . '\|/', $l) ?: array());
 [, $r] = $gerar($banco(array('empresa' => array('C004_Flag_Metodo_Apropriacao_Credito' => '2'))));
@@ -200,7 +238,7 @@ exigir(array_slice($linhas($r), 1, 4) === array('|0001|1|', '|0990|3|', '|A001|1
 // As pendências voltam como pergunta.
 [, $r] = $gerar($banco(array('contador' => array('C007_Cpf' => '', 'C007_Crc' => null), 'recebidas' => array($recebida))), array('confirmado' => ''));
 $pergunta = (string) ($r['confirmar'] ?? '');
-exigir(($r['ok'] ?? null) === false && str_contains($pergunta, 'os blocos D e M') && str_contains($pergunta, 'Falta CPF do contador') && str_contains($pergunta, 'Falta CRC do contador') && str_contains($pergunta, 'A conta 4.1 está inativa'), 'pergunta antes de entregar: ' . $pergunta);
+exigir(($r['ok'] ?? null) === false && str_contains($pergunta, 'o bloco M:') && str_contains($pergunta, 'Falta CPF do contador') && str_contains($pergunta, 'Falta CRC do contador') && str_contains($pergunta, 'A conta 4.1 está inativa'), 'pergunta antes de entregar: ' . $pergunta);
 [, $r] = $gerar($banco(array('movimento' => array(), 'recebidas' => array(array('id' => '70') + $recebida))), array('confirmado' => ''));
 exigir(str_contains((string) ($r['confirmar'] ?? ''), 'nenhuma que abra o bloco 0'), 'serviço sem abertura de bloco 0: ' . json_encode($r));
 

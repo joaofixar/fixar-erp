@@ -221,13 +221,7 @@ final class BlocoC
             . ' FROM T013 LEFT JOIN T013A ON T013A_T013_Id = T013_Id WHERE ' . $arquivo->recebida() . " AND T013_Tipo IN ('6', '11') AND (T013_Valor_Total_PIS > 0 OR T013_Valor_Total_COFINS > 0) ORDER BY T013_Id",
             $arquivo->horas(),
         );
-        $itens = $arquivo->porNota(
-            'SELECT T014_T013_Id AS nota, D006_Flag_Deb_Crd_PIS AS credita_pis, D006_Flag_Deb_Crd_COFINS AS credita_cofins, T014_Valor_Total_Custo AS valor, D006_Base_Calculo_Credito AS credito,'
-            . ' T014_Situacao_Tributaria_PIS AS cst_pis, T014_Valor_Base_PIS AS base_pis, T014_Aliquota_PIS AS aliquota_pis, T014_Valor_PIS AS pis,'
-            . ' T014_Situacao_Tributaria_COFINS AS cst_cofins, T014_Valor_Base_COFINS AS base_cofins, T014_Aliquota_COFINS AS aliquota_cofins, T014_Valor_COFINS AS cofins, D014_Id AS conta_id, D014_Codigo_Plano_Conta_Fiscal AS conta'
-            . ' FROM T014 LEFT JOIN D006 ON D006_Id = T014_D006_Id LEFT JOIN D014 ON D014_Id = D006_D014_Id WHERE T014_T013_Id IN (%s) ORDER BY T014_Id',
-            array_column($contas, 'id'),
-        );
+        $itens = Creditos::itens($arquivo, array_column($contas, 'id'), 'D006_D014_Id');
         $linhas = array();
         foreach ($contas as $conta) {
             $arquivo->temDocumento = true;
@@ -236,20 +230,7 @@ final class BlocoC
                 'C500', $conta['participante'], $conta['modelo'], '00', $conta['serie'], '', $conta['numero'], Texto::data(substr((string) $conta['emissao'], 0, 10)), Texto::data((string) $conta['data']),
                 self::valor($conta['total']), self::valor($conta['icms']), '', self::valor($conta['pis']), self::valor($conta['cofins']), $conta['chave'],
             ));
-            foreach (array('C501' => 'pis', 'C505' => 'cofins') as $registro => $imposto) {
-                foreach ($itens[$conta['id']] ?? array() as $item) {
-                    if ($item['credita_' . $imposto] !== 'S') {
-                        continue;
-                    }
-                    $linhas[] = Texto::registro(array(
-                        $registro, $item['cst_' . $imposto], self::valor($item['valor']), $item['credito'], self::valor($item['base_' . $imposto]), self::valor($item['aliquota_' . $imposto]), self::valor($item[$imposto]), $item['conta'],
-                    ));
-                    // O Hardness cita a conta sem a pôr no 0500.
-                    if ((int) $item['conta_id'] > 0) {
-                        $arquivo->contas[$item['conta_id']] = (string) $item['conta'];
-                    }
-                }
-            }
+            array_push($linhas, ...Creditos::linhas($arquivo, $itens[$conta['id']] ?? array(), array('C501' => 'pis', 'C505' => 'cofins')));
         }
         return $linhas;
     }

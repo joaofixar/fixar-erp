@@ -12,7 +12,7 @@ use Fx\Framework\Tela\Base;
 /**
  * Fiscal > SPED Contribuições (fis011FormSpedContribuicoes, prog/fis/fis011/form.php): tela livre com o comando
  * que gera o arquivo de PIS e COFINS do período. As pendências voltam como pergunta; confirmando, o arquivo vem.
- * Em construção: faltam os blocos de Arquivo::BLOCOS_QUE_FALTAM. O menu ainda abre a do Hardness.
+ * Em construção: falta o bloco M. O menu ainda abre a do Hardness.
  */
 final class Tela extends Base
 {
@@ -87,11 +87,8 @@ final class Tela extends Base
         } catch (LeituraFalhou) {
             return $semLeitura;
         }
-        $pendencias = $arquivo->pendencias;
-        if (Arquivo::BLOCOS_QUE_FALTAM !== array()) {
-            array_unshift($pendencias, 'Esta tela ainda não gera os blocos ' . preg_replace('/, (\w)$/', ' e $1', implode(', ', Arquivo::BLOCOS_QUE_FALTAM)) . ': para entregar, use a do Hardness.');
-        }
-        if ($pendencias !== array() && ($dados['confirmado'] ?? '') !== 'S') {
+        $pendencias = array('Esta tela ainda não gera o bloco M: para entregar, use a do Hardness.', ...$arquivo->pendencias);
+        if (($dados['confirmado'] ?? '') !== 'S') {
             return array('ok' => false, 'confirmar' => implode(' ', array_unique($pendencias)) . ' Gerar o arquivo mesmo assim?');
         }
         return array('ok' => true, 'chave' => '', 'mensagem' => 'Arquivo gerado.', 'arquivo' => array(
