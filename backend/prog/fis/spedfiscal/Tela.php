@@ -132,7 +132,7 @@ final class Tela extends Base
         }
         $pendencias = $arquivo->pendencias;
         if (Arquivo::BLOCOS_QUE_FALTAM !== array()) {
-            array_unshift($pendencias, 'Esta tela ainda não gera os blocos ' . implode(', ', Arquivo::BLOCOS_QUE_FALTAM) . ': para entregar, use a do Hardness.');
+            array_unshift($pendencias, 'Esta tela ainda não gera o bloco ' . implode(', ', Arquivo::BLOCOS_QUE_FALTAM) . ': para entregar, use a do Hardness.');
         }
         if ($pendencias !== array() && !$confirmado) {
             return array('ok' => false, 'confirmar' => implode(' ', $pendencias) . ' Gerar o arquivo mesmo assim?');

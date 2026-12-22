@@ -68,7 +68,7 @@ exigir(isset($r['erros']['contador']), 'contador que não existe é recusado: ' 
 [, $r] = $gerar($banco(array('C007_Cpf' => '', 'C007_Email' => null) + $contador, array(array('D024_Numero' => '12345678901') + $participante)), $envio);
 $pergunta = (string) ($r['confirmar'] ?? '');
 exigir(($r['ok'] ?? null) === false && !isset($r['arquivo']) && str_contains($pergunta, 'CPF do contador') && str_contains($pergunta, 'E-mail do contador') && !str_contains($pergunta, 'CRC') && str_contains($pergunta, '15 - CLIENTE'), 'lista as pendências: ' . json_encode($r, JSON_UNESCAPED_UNICODE));
-exigir(str_contains($pergunta, 'blocos G, H, K:'), 'diz os blocos que ainda não saem: ' . $pergunta);
+exigir(str_contains($pergunta, 'o bloco G:'), 'diz o bloco que ainda não sai: ' . $pergunta);
 
 // O arquivo.
 $falso = $banco($contador, array($participante, $fisica), array(array('instituicao' => '21', 'intermediador' => '22', 'total' => '1234.5')));
@@ -87,7 +87,7 @@ $esperado = array(
     '|B001|1|', '|B990|2|',
     '|C001|1|', '|C990|2|', '|D001|1|', '|D990|2|', '|E001|0|', '|E100|01112026|30112026|',
     // O vencimento sai no primeiro dia do período: o Hardness usa a data como formato do date().
-    '|E110|0,00|0,00|0,00|0,00|0,00|0,00|0,00|0,00|0,00|0,00|0,00|0,00|0,00|0,00|', '|E116|000|0,00|01112026|100099|||||112026|', '|E500|0|01112026|30112026|', '|E520|0|0,00|0,00|0|0|0,00|0,00|', '|E990|7|', '|G001|1|', '|G990|2|', '|H001|1|', '|H990|2|', '|K001|1|', '|K990|2|',
+    '|E110|0,00|0,00|0,00|0,00|0,00|0,00|0,00|0,00|0,00|0,00|0,00|0,00|0,00|0,00|', '|E116|000|0,00|01112026|100099|||||112026|', '|E500|0|01112026|30112026|', '|E520|0|0,00|0,00|0|0|0,00|0,00|', '|E990|7|', '|G001|1|', '|G990|2|', '|H001|1|', '|H990|2|', '|K001|0|', '|K010|0|', '|K100|01112026|30112026|', '|K990|4|',
     '|1001|0|',
     '|1010|N|N|N|N|N|N|S|N|N|N|N|N|N|',
     '|1601|21|22|1234,50|0,00|0,00|',
@@ -95,11 +95,11 @@ $esperado = array(
     '|9001|0|',
     '|9900|0000|1|', '|9900|0001|1|', '|9900|0002|1|', '|9900|0005|1|', '|9900|0100|1|', '|9900|0150|2|', '|9900|0990|1|',
     '|9900|B001|1|', '|9900|B990|1|', '|9900|C001|1|', '|9900|C990|1|', '|9900|D001|1|', '|9900|D990|1|', '|9900|E001|1|', '|9900|E100|1|', '|9900|E110|1|', '|9900|E116|1|', '|9900|E500|1|', '|9900|E520|1|', '|9900|E990|1|',
-    '|9900|G001|1|', '|9900|G990|1|', '|9900|H001|1|', '|9900|H990|1|', '|9900|K001|1|', '|9900|K990|1|',
+    '|9900|G001|1|', '|9900|G990|1|', '|9900|H001|1|', '|9900|H990|1|', '|9900|K001|1|', '|9900|K010|1|', '|9900|K100|1|', '|9900|K990|1|',
     '|9900|1001|1|', '|9900|1010|1|', '|9900|1601|1|', '|9900|1990|1|',
-    '|9900|9001|1|', '|9900|9990|1|', '|9900|9999|1|', '|9900|9900|34|',
-    '|9990|37|',
-    '|9999|68|',
+    '|9900|9001|1|', '|9900|9990|1|', '|9900|9999|1|', '|9900|9900|36|',
+    '|9990|39|',
+    '|9999|72|',
 );
 $obtido = $linhas($r);
 foreach ($esperado as $i => $linha) {
@@ -368,6 +368,48 @@ $pergunta = (string) ($r['confirmar'] ?? '');
 exigir(str_contains($pergunta, 'O débito de ICMS da apuração (1000,00) difere da soma dos documentos (0,00)') && str_contains($pergunta, 'O crédito de IPI da apuração (4,00)'), 'avisa a apuração que não fecha: ' . $pergunta);
 [, $r] = $gerar($apuracao('0'), $envio);
 exigir(!str_contains((string) ($r['confirmar'] ?? ''), 'O débito de ICMS'), 'o total que fecha não vira pendência');
+
+// Blocos H e K: o estoque próprio e o de terceiros, na data de cada bloco.
+$proprio = array('produto' => '901', 'codigo' => ' PF-1 ', 'unidade' => 'PC', 'conta' => '1.1.04', 'preco' => '3', 'custo' => '1.23456', 'saldo_proprio' => '10.500');
+$terceiro = array('produto' => '902', 'codigo' => 'PF-2', 'unidade' => 'CX', 'conta' => null, 'custo' => '2.00000', 'indicador' => '2', 'participante' => '16', 'saldo_terceiros' => '4.250');
+$estoque = static fn (array $terceiros): BancoFalso => (new BancoFalso())->quando('AS saldo_proprio', array($proprio, array('codigo' => 'PF-3', 'produto' => '903', 'saldo_proprio' => '1.000', 'custo' => '0.00500') + $proprio))->quando('AS saldo_terceiros', $terceiros)
+    ->quando('AS intermediador', array())->quando('FROM C004', array($empresa))->quando('FROM C007 LEFT', array($contador))->quando('FROM C007', array(array('id' => '443', 'nome' => 'JOSÉ')))
+    ->quando('AS citados', array($participante))->quando('FROM D024', array($fisica));
+$pedido = array('gerarBlocoH' => 'S', 'dataInventario' => '28/11/2026', 'confirmado' => 'S') + $envio;
+$decimais = array('C031' => array('CasasDecimaisBlocoK' => '2', 'SeparaProdutoPorEmpresa' => 'S') + $opcoes['C031']);
+$falso = $estoque(array($terceiro, array('indicador' => '1') + $terceiro));
+[, $r] = $gerar($falso, $pedido, h: $decimais);
+$obtido = array_values(preg_grep('/^\|(0150|H|K)/', $linhas($r)) ?: array());
+exigir(str_starts_with($obtido[0] ?? '', '|0150|15|') && str_starts_with($obtido[1] ?? '', '|0150|16|'), 'quem tem saldo de terceiros entra no cadastro: ' . json_encode($obtido));
+exigir(array_slice($obtido, 2) === array(
+    '|H001|0|',
+    '|H005|28112026|29,97|01|',
+    '|H010|PF-1|PC|10,500|1,234560|12,96|0|||1.1.04|12,96|',
+    '|H010|PF-3|PC|1,000|0,005000|0,01|0|||1.1.04|0,01|',
+    '|H010|PF-2|CX|4,250|2,000000|8,50|2|16|||8,50|',
+    '|H010|PF-2|CX|4,250|2,000000|8,50|1|16|||8,50|',
+    '|H990|7|',
+    // O K200 leva a data final do período, mesmo com outra data de inventário.
+    '|K001|0|', '|K010|0|', '|K100|01112026|30112026|',
+    '|K200|30112026|PF-1|10,50|0||',
+    '|K200|30112026|PF-3|1,00|0||',
+    '|K200|30112026|PF-2|4,25|2|16|',
+    '|K200|30112026|PF-2|4,25|1|16|',
+    '|K990|8|',
+), 'o inventário e o K200: ' . json_encode($obtido));
+exigir(str_contains($falso->ultima('AS saldo_proprio'), "<= '2026-11-28'") && !str_contains($falso->ultima('AS saldo_proprio'), 'D001_C004_Id'), 'na data do inventário, com os produtos de todas as empresas');
+
+// O custo manual vale para o estoque próprio; o bloco H tem data própria; só os produtos da empresa; sem K200.
+$falso = $estoque(array($terceiro));
+[, $r] = $gerar($falso, array('tipoCusto' => '3', 'dataBlocoH' => '31/10/2026', 'gerarK200' => 'N', 'apenasProdutoEmpresa' => 'S') + $pedido, h: $decimais);
+$obtido = array_values(preg_grep('/^\|(H0|K)/', $linhas($r)) ?: array());
+exigir(array_slice($obtido, 1, 2) === array('|H005|31102026|43,00|01|', '|H010|PF-1|PC|10,500|3,000000|31,50|0|||1.1.04|31,50|') && array_slice($obtido, 4) === array('|H010|PF-2|CX|4,250|2,000000|8,50|2|16|||8,50|', '|K001|0|', '|K010|0|', '|K100|01112026|30112026|', '|K990|4|'), 'custo manual, na data do bloco H, e sem K200: ' . json_encode($obtido));
+exigir(str_contains($falso->ultima('AS saldo_proprio'), "<= '2026-10-31'") && str_contains($falso->ultima('AS saldo_proprio'), 'D001_C004_Id') && str_contains($falso->ultima('AS saldo_terceiros'), 'D001_C004_Id'), 'a data do bloco H e a empresa');
+
+// As pendências do inventário.
+[, $r] = $gerar($estoque(array(array('participante' => null, 'custo' => '0.00400') + $terceiro)), array('confirmado' => '') + $pedido);
+$pergunta = (string) ($r['confirmar'] ?? '');
+exigir(str_contains($pergunta, 'O bloco H sai pelo custo médio') && str_contains($pergunta, 'O total do inventário (12,98) difere da soma dos itens (12,99)') && str_contains($pergunta, 'O produto PF-2 tem saldo de terceiros sem o participante'), 'avisa do inventário: ' . $pergunta);
 
 // Uma leitura que falha não vira arquivo incompleto.
 $falha = (new BancoFalso())->quando('FROM C004', array($empresa))->quando('FROM C007 LEFT', array($contador))->quando('FROM C007', array(array('id' => '443', 'nome' => 'JOSÉ')))->quando('JOIN D024', static fn (): mixed => false);

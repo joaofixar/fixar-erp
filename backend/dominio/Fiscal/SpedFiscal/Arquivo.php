@@ -11,16 +11,18 @@ use Fx\Framework\Banco\Conexao;
  */
 final class Arquivo
 {
-    /** Os blocos que ainda saem sem movimento (tickets 10 e 11). */
-    public const BLOCOS_QUE_FALTAM = array('G', 'H', 'K');
+    /** Os blocos que ainda saem sem movimento (ticket 11). */
+    public const BLOCOS_QUE_FALTAM = array('G');
     private const LOTE = 500;
     /** C031 dataNFRecebidaSPED e dataNFRecebidaLancarSPED (fiscal.php:18-28); o resto é a data de entrada. */
     private const DATAS_DA_NOTA_RECEBIDA = array('2' => 'T013_Data_Emissao', '3' => 'T013_Data_Entrada_Estoque');
 
     /** @var list<string> o que falta no cadastro */
     public array $pendencias = array();
-    /** @var array<int|string, true> quem é citado só num ajuste da apuração, pelo id */
+    /** @var array<int|string, true> quem é citado num ajuste da apuração ou no estoque, pelo id */
     public array $participantes = array();
+    /** @var array<int|string, true> quem tem saldo de terceiros na data do inventário, pelo id */
+    public array $depositarios = array();
     /** @var list<string> os estados com apuração de ST, que pedem o 0015 */
     public array $estados = array();
     /** @var array<int|string, string> o código de cada produto citado, pelo id */
@@ -40,7 +42,7 @@ final class Arquivo
 
     /**
      * @param array<string, string> $opcoes a C031 da empresa
-     * @param array{dataInicial: string, dataFinal: string, tipoEscrituracao: string, contador: string} $pedido datas em aaaa-mm-dd
+     * @param array<string, string> $pedido os campos da tela, com as datas em aaaa-mm-dd
      */
     public function __construct(
         private readonly Conexao $banco,
@@ -59,10 +61,7 @@ final class Arquivo
         // O bloco 0 é montado por último, porque cadastra o que os outros citam, e sai primeiro.
         $documentos = array(...BlocoC::linhas($this), ...BlocoD::linhas($this));
         $blocos = array(...self::semMovimento('B'), ...$documentos, ...BlocoE::linhas($this, $documentos));
-        foreach (self::BLOCOS_QUE_FALTAM as $bloco) {
-            array_push($blocos, ...self::semMovimento($bloco));
-        }
-        array_push($blocos, ...Bloco1::linhas($this));
+        array_push($blocos, ...self::semMovimento('G'), ...Estoque::blocoH($this), ...Estoque::blocoK($this), ...Bloco1::linhas($this));
         return implode("\r\n", self::encerrar(array_merge(Bloco0::linhas($this), $blocos))) . "\r\n";
     }
 

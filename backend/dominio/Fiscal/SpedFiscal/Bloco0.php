@@ -125,8 +125,9 @@ final class Bloco0
             . ' LEFT JOIN D020 ON D020_Id = D024_D020_Id LEFT JOIN D030 ON D030_Id = D024_D030_Id WHERE D024_Id > 0 ORDER BY D024_Id',
             array_merge(...array_column($origens, 1)),
         );
-        // Quem só aparece num ajuste vem depois, na ordem em que foi citado (bloco_0.php:563).
-        $faltam = array_diff(array_keys($arquivo->participantes), array_column($linhas, 'D024_Id'));
+        // Depois, quem tem saldo de terceiros, pelo código, e quem só aparece num ajuste ou no inventário, na ordem em que foi citado (bloco_0.php:466-621).
+        ksort($arquivo->depositarios);
+        $faltam = array_values(array_diff(array_keys($arquivo->depositarios + $arquivo->participantes), array_column($linhas, 'D024_Id')));
         if ($faltam !== array()) {
             $marcadores = implode(', ', array_fill(0, count($faltam), '?'));
             array_push($linhas, ...$arquivo->ler(
@@ -157,7 +158,7 @@ final class Bloco0
             $produto = $cadastro[$id] ?? null;
             if ($produto === null) {
                 // O Hardness escreve um 0200 em branco.
-                $arquivo->pendencias[] = 'O produto ' . $codigo . ' está nas notas e fica sem o registro 0200: falta o depósito dele na empresa ou o ICMS interno do estado.';
+                $arquivo->pendencias[] = 'O produto ' . $codigo . ' está no arquivo sem o registro 0200: falta o depósito dele na empresa ou o ICMS interno do estado.';
                 continue;
             }
             $arquivo->unidades[(string) $produto['unidade_id']] = true;
