@@ -8,8 +8,7 @@ use Fx\Framework\Tela\Base;
 
 /**
  * Relatório DRE por caixas e bancos (prog/rel/fin/grid.php:331, C029 198). Só leitura. As abas Por
- * conta (o demonstrativo do legado, outro.php) e Lançamentos dizem o que forma cada linha. O menu
- * ainda abre os Relatórios do Hardness.
+ * conta (o demonstrativo do legado, outro.php) e Lançamentos dizem o que forma cada linha.
  */
 final class Tela extends Base
 {

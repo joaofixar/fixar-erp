@@ -4,7 +4,7 @@ namespace Fx\Prog\Rel\Movimentacao;
 
 use Fx\Framework\Tela\Base;
 
-/** Relatório Movimentação sintética (prog/rel/est/grid.php:271, C029 198). Só leitura. O menu ainda abre os Relatórios do Hardness. */
+/** Relatório Movimentação sintética (prog/rel/est/grid.php:271, C029 198). Só leitura. */
 final class Tela extends Base
 {
     public function permissao(): ?int

@@ -9,7 +9,7 @@ use Fx\Prog\Rel\Analitico;
 
 /**
  * Relatório Analítico de compras (prog/rel/ven/grid.php:1202, :1541, :1874 e :2198, C029 226). Só
- * leitura. O menu ainda abre os Relatórios do Hardness.
+ * leitura.
  */
 final class Tela extends Base
 {

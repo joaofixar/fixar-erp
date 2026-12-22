@@ -5,8 +5,7 @@ namespace Fx\Prog\Rel\Inadimplencia;
 use Fx\Framework\Tela\Base;
 
 /**
- * Relatório Inadimplência (prog/rel/fin/grid.php:1306, C029 162). Só leitura. O menu ainda abre os
- * Relatórios do Hardness.
+ * Relatório Inadimplência (prog/rel/fin/grid.php:1306, C029 162). Só leitura.
  */
 final class Tela extends Base
 {

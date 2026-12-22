@@ -8,7 +8,7 @@ use Fx\Framework\Tela\Base;
 
 /**
  * Relatório Faturamento (prog/rel/ven/grid.php:5, :197, :297, :408 e :512, C029 164), com uma aba
- * por dimensão. Só leitura. O menu ainda abre os Relatórios do Hardness.
+ * por dimensão. Só leitura.
  */
 final class Tela extends Base
 {

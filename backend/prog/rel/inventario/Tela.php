@@ -4,7 +4,7 @@ namespace Fx\Prog\Rel\Inventario;
 
 use Fx\Framework\Tela\Base;
 
-/** Relatório Inventário (prog/rel/est/grid.php:5, C029 153). Só leitura. O menu ainda abre os Relatórios do Hardness. */
+/** Relatório Inventário (prog/rel/est/grid.php:5, C029 153). Só leitura. */
 final class Tela extends Base
 {
     public function permissao(): ?int

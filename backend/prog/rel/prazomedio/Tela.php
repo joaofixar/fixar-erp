@@ -7,8 +7,7 @@ use Fx\Framework\Definicao;
 use Fx\Framework\Tela\Base;
 
 /**
- * Relatório Prazo médio (prog/rel/ven/grid.php:696 e :865, C029 195). Só leitura. O menu ainda abre
- * os Relatórios do Hardness.
+ * Relatório Prazo médio (prog/rel/ven/grid.php:696 e :865, C029 195). Só leitura.
  */
 final class Tela extends Base
 {

@@ -5,8 +5,7 @@ namespace Fx\Prog\Rel\Fluxocaixa;
 use Fx\Framework\Tela\Base;
 
 /**
- * Relatório Fluxo de Caixa (prog/rel/fin/grid.php:647, C029 149). Só leitura. O menu ainda abre os
- * Relatórios do Hardness.
+ * Relatório Fluxo de Caixa (prog/rel/fin/grid.php:647, C029 149). Só leitura.
  */
 final class Tela extends Base
 {

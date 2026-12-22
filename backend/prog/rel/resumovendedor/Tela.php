@@ -7,8 +7,7 @@ use Fx\Framework\Definicao;
 use Fx\Framework\Tela\Base;
 
 /**
- * Relatório Resumo do vendedor (prog/rel/ven/grid.php:2370, C029 177). Só leitura. O menu ainda abre
- * os Relatórios do Hardness.
+ * Relatório Resumo do vendedor (prog/rel/ven/grid.php:2370, C029 177). Só leitura.
  */
 final class Tela extends Base
 {
