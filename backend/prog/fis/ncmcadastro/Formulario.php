@@ -17,14 +17,14 @@ final class Formulario implements Parte
     public function definicao(Contexto $contexto): Definicao
     {
         $reforma = new ReformaTributaria();
-        $csts = array('' => '...') + $reforma->csts();
+        $csts = array('' => '') + $reforma->csts();
         // A ficha troca estas opções pelas da CST escolhida; a célula, que não vê a CST da linha,
         // oferece todas, e a gravação recusa a de outra CST (Regras).
-        $todas = array('' => '...');
+        $todas = array('' => '');
         foreach (array_keys($reforma->csts()) as $cst) {
             $todas += $reforma->classificacoes((string) $cst);
         }
-        $daCst = static fn (string $cst): array => array('' => '...') + $reforma->classificacoes($cst);
+        $daCst = static fn (string $cst): array => array('' => '') + $reforma->classificacoes($cst);
         return Construtor::de('D005', 'D005_Id')
             // form.php:49-54: escondida no legado, com o padrão Não.
             ->campo('D005_Flag_ST', 'hidden', 'Subs. Tributária', array('value' => 'N'))

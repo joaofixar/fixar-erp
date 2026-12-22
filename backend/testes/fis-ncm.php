@@ -70,11 +70,13 @@ $ficha = static fn (): BancoFalso => (new BancoFalso())
 [, $r] = pedirJson('fis', 'ncm', 'form', 'acaoId=9', permissoes: NCM, banco: $ficha());
 $campos = array_column($r['campos'] ?? array(), null, 'id');
 $cabecalho = $texto($r['cabecalho'] ?? null);
+exigir(($r['cabecalho']['selos'] ?? null) === array(), 'o contrato do desktop exige os selos, mesmo vazios: ' . $cabecalho);
 exigir(str_contains($cabecalho, '73181500') && str_contains($cabecalho, 'PARAFUSOS') && str_contains($cabecalho, '"01"'), 'o cabeçalho mostra a NCM, a EX e a descrição: ' . $cabecalho);
 foreach (array('D149_Aliquota_ICMS_Interno_Compra', 'D149_D088_Id', 'D149_Flag_Isento_PIS', 'D149_Situacao_Tributaria_PIS', 'D149_Flag_Isento_COFINS', 'D149_Situacao_Tributaria_COFINS') as $campo) {
     exigir(isset($campos[$campo]) && !isset($campos[$campo]['somenteLeitura']), "a ficha edita {$campo}");
 }
-exigir(str_contains((string) ($campos['D149_D088_Id']['rotulo'] ?? ''), 'CFOP') && ($campos['D149_D088_Id']['opcoes'][0]['valor'] ?? null) === '', 'o IPI de venda aceita vazio e diz que vale a CFOP: ' . $texto($campos['D149_D088_Id'] ?? null));
+$grupos = array_column($r['secoes'][0]['grupos'] ?? array(), 'campos', 'rotulo');
+exigir(($grupos['Situação tributária do IPI de venda (vazio usa a da CFOP)'] ?? null) === array('D149_D088_Id') && ($campos['D149_D088_Id']['opcoes'][0]['valor'] ?? null) === '', 'o IPI de venda aceita vazio e diz que vale a CFOP: ' . $texto($campos['D149_D088_Id'] ?? null));
 $cst = array_column($campos['D149_Situacao_Tributaria_PIS']['opcoes'] ?? array(), 'valor');
 exigir(count($cst) === 34 && $cst[1] === '01' && end($cst) === '99' && $cst === array_column($campos['D149_Situacao_Tributaria_COFINS']['opcoes'] ?? array(), 'valor'), 'as 33 situações de PIS e COFINS, mais a vazia: ' . $texto($cst));
 
@@ -91,6 +93,10 @@ exigir(\Fx\Dominio\Fiscal\RegrasDaNcm::valor($excecao[1] ?? '', array('MVA'), 'S
 [, $r, $banco] = pedirJson('fis', 'ncm', 'form', 'acaoId=10', post: $enviado, envio: true, permissoes: NCM, banco: $ficha());
 exigir(($r['ok'] ?? null) !== true && $banco->passos === array(), 'a ficha de outra empresa não grava: ' . $texto($r));
 
+// A escolha vazia fica em branco na lista, como no Hardness.
+[, $lista] = pedirJson('fis', 'ncm', permissoes: NCM, banco: (new BancoFalso())->quando('FROM D149', array(array('D149_Id' => '9', 'D149_Flag_ST' => null, 'D149_Indicador_Escala' => ''))));
+exigir(!in_array('...', $lista['linhas'][0]['celulas'] ?? array('...'), true), 'sem reticências na célula vazia: ' . $texto($lista['linhas'] ?? null));
+
 // Da regra da empresa se abre o cadastro da mesma NCM.
 $atalho = static fn (string $chave): array => pedirJson('fis', 'ncm', 'comando/cadastro', post: array('chave' => $chave), envio: true, permissoes: NCM, banco: (new BancoFalso())
     ->quando(static fn (string $sql): bool => str_contains($sql, 'D149_C004_Id AS empresa'), static fn (string $sql): array => array(array('empresa' => str_contains($sql, "'9'") ? '3' : '4')))
@@ -101,5 +107,10 @@ exigir(in_array('cadastro', array_column($r['comandos'] ?? array(), 'nome'), tru
 exigir(($r['abrir']['chave'] ?? '') === '7' && ($r['abrir']['rota'] ?? '') === '/fx/fis/ncmcadastro/', 'o atalho abre o cadastro da mesma NCM: ' . $texto($r));
 [, $r] = $atalho('10');
 exigir(($r['ok'] ?? null) !== true && !isset($r['abrir']), 'a regra de outra empresa não abre: ' . $texto($r));
+
+// O menu sai de backend/menu/entradas.php (docs/adr/0024): NCM abre a tela nova, e o FIS003 do legado continua valendo.
+$menu = array_column(require dirname(__DIR__) . '/menu/entradas.php', null, 'codigo');
+exigir(($menu['NCM']['tela'] ?? '') === 'fis/ncm' && !isset($menu['NCM']['legado']), 'o menu NCM abre a tela nova: ' . $texto($menu['NCM'] ?? null));
+exigir(($menu['NCM']['c029'] ?? null) === 42 && in_array('FIS003', $menu['NCM']['sinonimos'] ?? array(), true), 'NCM pede a C029 42 e atende por FIS003');
 
 echo "ok\n";

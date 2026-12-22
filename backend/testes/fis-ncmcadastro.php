@@ -40,6 +40,11 @@ exigir(($colunas['D005_Flag_Ativo']['tons'] ?? null) === array('n' => 'apagado')
 exigir(array_keys(array_filter($colunas, static fn (array $c): bool => isset($c['editavel']))) === array(CST, CLASSE, CST . '_Regular', CLASSE . '_Regular'), 'só a reforma se edita na célula');
 exigir(count($colunas[CLASSE]['editavel']['opcoes'] ?? array()) > 100, 'a célula oferece as classificações');
 
+// Comparado com o Hardness na Base local: a ficha leva o nome da NCM, e a reforma vazia fica em branco.
+[, $lista] = pedirJson('fis', 'ncmcadastro', permissoes: NCM, banco: (new BancoFalso())->quando('HAVING', array())->quando('FROM D005', array(array('D005_Id' => '7', 'D005_Flag_Ativo' => 'S', 'D005_Classificacao_Fiscal' => '73181500', CST => '', CLASSE => null))));
+$linha = $lista['linhas'][0] ?? array();
+exigir(($linha['titulo'] ?? '') === '73181500' && ($linha['celulas'][3] ?? null) === '' && ($linha['celulas'][4] ?? null) === '', 'a linha: ' . $texto($linha));
+
 // A ficha nova: o padrão do Hardness, sem mostrar a ST.
 [, $ficha] = pedirJson('fis', 'ncmcadastro', 'form', permissoes: NCM);
 $campos = array_column($ficha['campos'], null, 'id');

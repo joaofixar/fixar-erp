@@ -12,7 +12,7 @@ final class Formulario implements Parte
 {
     /** As situações de PIS e de COFINS (form.php:304-341 e 349-386), as mesmas nas duas. */
     private const CST = array(
-        '' => '...',
+        '' => '',
         '01' => '01 - Operação Tributável com Alíquota Básica',
         '02' => '02 - Operação Tributável com Alíquota Diferenciada',
         '03' => '03 - Operação Tributável com Alíquota por Unidade de Medida de Produto',
@@ -50,7 +50,7 @@ final class Formulario implements Parte
 
     public function definicao(Contexto $contexto): Definicao
     {
-        $simNao = array('' => '...', 'S' => 'Sim', 'N' => 'Não');
+        $simNao = array('' => '', 'S' => 'Sim', 'N' => 'Não');
         return Construtor::de('D149', 'D149_Id')
             ->secao('Geral')
             ->texto('D149_Codigo_CEST', 'CEST', array('length' => array(10, 10)))
@@ -63,10 +63,11 @@ final class Formulario implements Parte
             ->valor('D149_Aliquota_CSLL', 'CSLL')
             ->valor('D149_Aliquota_ICMS_Interno_Compra', 'ICMS interno compra')
             ->valor('D149_Percentual_Trib_Transparencia', 'Percentual tributos (Lei transp.)')
-            // Aliquotas.php (domínio fiscal): vazio usa a situação da CFOP.
-            ->escolhaDaBase('D149_D088_Id', 'Sit. tributária IPI venda (vazio usa a da CFOP)', 'D088', 'D088_Id', 'D088_Codigo_ST,D088_Descricao', 'order by D088_Codigo_ST,D088_Descricao', true)
-            ->escolha('D149_Indicador_Escala', 'Indicador de escala', array('' => '...', 'S' => 'Relevante', 'N' => 'Não Relevante'))
+            ->escolha('D149_Indicador_Escala', 'Indicador de escala', array('' => '', 'S' => 'Relevante', 'N' => 'Não Relevante'))
             ->areaDeTexto('D149_Observacao', 'Observação')
+            // Aliquotas.php (domínio fiscal): vazio usa a situação da CFOP.
+            ->grupo('Situação tributária do IPI de venda (vazio usa a da CFOP)')
+            ->escolhaDaBase('D149_D088_Id', 'Situação', 'D088', 'D088_Id', 'D088_Codigo_ST,D088_Descricao', 'order by D088_Codigo_ST,D088_Descricao', true)
             ->secao('PIS e COFINS')
             ->escolha('D149_Flag_Isento_PIS', 'Isento PIS', $simNao)
             ->escolha('D149_Situacao_Tributaria_PIS', 'Situação tributária PIS', self::CST)

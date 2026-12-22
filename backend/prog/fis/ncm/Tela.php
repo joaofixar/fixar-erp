@@ -8,7 +8,7 @@ use Fx\Framework\Tela\Base;
 /**
  * Fiscal > NCM: as regras de NCM da empresa da sessão (D149, fis003GridNcm). A regra não inclui nem
  * exclui: nasce e sai com a NCM do cadastro (D005, FIS003::cadastrarNCM).
- * O "Aplicar regras ST" está comentado no legado e não veio. O menu ainda abre a do Hardness.
+ * O "Aplicar regras ST" está comentado no legado e não veio.
  */
 final class Tela extends Base
 {
@@ -51,6 +51,7 @@ final class Tela extends Base
                 array('rotulo' => 'EX', 'valor' => (string) $ncm['D005_Flag_Aplicacao']),
                 array('rotulo' => 'Descrição', 'valor' => (string) $ncm['D005_Observacao']),
             ),
+            'selos' => array(),
         );
     }
 
