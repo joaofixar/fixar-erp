@@ -61,7 +61,7 @@ final class Grade implements Parte
     }
 
     /** @return array<int, string> id => nome abreviado */
-    private static function empresas(Contexto $contexto, string $filtro): array
+    public static function empresas(Contexto $contexto, string $filtro): array
     {
         $linhas = $contexto->banco?->consultar('SELECT C004_Id, C004_Nome_Abreviado FROM C004' . ($filtro === '' ? '' : ' WHERE ' . $filtro) . ' ORDER BY C004_Id');
         $empresas = array();

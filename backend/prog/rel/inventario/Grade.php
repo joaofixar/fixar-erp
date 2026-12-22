@@ -5,8 +5,8 @@ namespace Fx\Prog\Rel\Inventario;
 use Fx\Framework\Construtor\Grade as Construtor;
 use Fx\Framework\Contexto;
 use Fx\Framework\Definicao;
-use Fx\Framework\Grade\Filtro;
 use Fx\Framework\Tela\Parte;
+use Fx\Prog\Rel\Periodo;
 
 /**
  * O estoque da empresa no fim da data base. O produto que não se moveu depois dela usa o saldo e o
@@ -112,10 +112,8 @@ final class Grade implements Parte
     /** O dia do filtro, ou null se for um período, uma comparação ou não for data (o legado também só aceita um dia, :95). */
     private static function dia(mixed $pedida): ?string
     {
-        if (preg_match("/^x >= '(\d{4}-\d{2}-\d{2})' AND x < '(\d{4}-\d{2}-\d{2})'$/", Filtro::clausula('x', 'data', $pedida), $m) !== 1) {
-            return null;
-        }
-        return date('Y-m-d', (int) strtotime($m[1] . ' +1 day')) === $m[2] ? $m[1] : null;
+        $dias = Periodo::dias($pedida);
+        return $dias !== null && date('Y-m-d', (int) strtotime($dias[0] . ' +1 day')) === $dias[1] ? $dias[0] : null;
     }
 
     private static function movimento(string $coluna, string $onde): string
