@@ -13,7 +13,7 @@ use Fx\Framework\Tela\Regras as Base;
  */
 final class Regras extends Base
 {
-    public const RECUSA = 'A cotação ainda se inclui pelo Hardness (Estoque > S.R.M., aba Cotação Compra).';
+    public const RECUSA = 'Aqui a cotação só se consulta: inclua e edite pela aba Cotação Compra do S.R.M.';
     public const FRETE_COM_ITENS = 'Com itens de orçamento ou pedido de venda na cotação, o valor do frete ainda se altera pelo Hardness.';
 
     /** Só a cotação da empresa da sessão, como a lista (Grade.php). */
