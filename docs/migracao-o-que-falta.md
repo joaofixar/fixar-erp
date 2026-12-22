@@ -42,7 +42,7 @@ Operação, sem tela nova no menu:
 - **Fiscal:** NCM, Cidades, SPED Contribuições, SPED Fiscal, Exportação EBS. Cidades já tem o back-end em `fis/cidades` (cidades e bairros); o menu espera a aba CEP (`global.W004`), que fica em outro banco e a gravação da ficha não alcança.
 - **Comex:** Importação (IMP), Análise PO (APO).
 - **Gerencial:** Relatórios, BI Dashboards, API, BI Hardness, BI Link.
-- **Configuração:** BI, Suporte Técnico, Opções, Personalizações, IDE, Exportar Personalizações, Fast Crud. Opções já tem o back-end em `cad/opcoes` (todas as seções menos Integração, que ficou para depois; consulta e comandos descritos na `Tela.php`) e espera o desenho livre `frontend/src/desktop/livres/cad/opcoes.tsx` para o menu trocar.
+- **Configuração:** BI, Suporte Técnico, Opções, Personalizações, IDE, Exportar Personalizações, Fast Crud. Opções já tem o back-end em `cad/opcoes` (todas as seções menos Integração, que fica fora: a Fixar não usa nenhuma, e as chaves continuam na C031, sem tela; consulta e comandos descritos na `Tela.php`) e espera o desenho livre `frontend/src/desktop/livres/cad/opcoes.tsx` para o menu trocar.
 
 Fora do uso da Fixar, ou ferramenta de suporte:
 

@@ -152,13 +152,13 @@ exigir(($recusa['erros']['numeroMaxParcelas'] ?? '') === Tela::PARCELAS, 'o erro
 [, $ok] = pedirJson('cad', 'opcoes', 'comando/gravar', post: array('secao' => 'financeiro', 'valores' => array('verificarSaldoConta' => 'N')), envio: true, permissoes: array(185), banco: (new BancoFalso())->quando('FROM C031', array(array('C031_Campo' => 'numeroMaxParcelas', 'C031_Valor' => '1'), array('C031_Campo' => 'numeroParcelasPadrao', 'C031_Valor' => '5'))));
 exigir(($ok['ok'] ?? null) === true, 'um par antigo fora da regra não trava outra chave do Financeiro: ' . json_encode($ok));
 
-// Ticket 07: uma chave de cada seção grava na C031 da empresa atual; Integração ainda não tem tela.
+// Ticket 07: uma chave de cada seção grava na C031 da empresa atual; Integração fica fora, a Fixar não usa nenhuma.
 foreach (array('comex' => array('modeloCalculosDI', '2'), 'mdfe' => array('habilitarInfoNotasObs', 'S'), 'sped' => array('PerfilSPEDFiscal', 'B'), 'jobs' => array('venceOrcamento', 'N')) as $secao => [$chave, $valor]) {
     [, $ok, $banco] = pedirJson('cad', 'opcoes', 'comando/gravar', post: array('secao' => $secao, 'valores' => array($chave => $valor)), envio: true, permissoes: array(185), banco: $c031());
     exigir(($ok['ok'] ?? null) === true && in_array("UPDATE C031 SET C031_Valor = '{$valor}' WHERE C031_C004_Id = '3' AND C031_Campo = '{$chave}'", $banco->passos, true), "{$secao} grava {$chave} na C031 certa: " . json_encode(array($ok, $banco->passos)));
 }
 [, $recusa] = pedirJson('cad', 'opcoes', 'comando/gravar', post: array('secao' => 'integracao', 'valores' => array('meliClientId' => 'x')), envio: true, permissoes: array(185), banco: $c031());
-exigir(($recusa['geral'] ?? '') === Tela::SEM_SECAO, 'Integração fica sem tela por enquanto');
+exigir(($recusa['geral'] ?? '') === Tela::SEM_SECAO, 'Integração fica sem tela');
 
 // Comex: as contas da DI seguem o grupo, o fornecedor é busca, e o Client Secret da Duimp não sai.
 $comex = $campos($r, 'comex');
