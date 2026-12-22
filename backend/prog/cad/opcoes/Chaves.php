@@ -5,7 +5,7 @@ namespace Fx\Prog\Cad\Opcoes;
 /**
  * As chaves da C031 que a tela de Opções mostra, por seção e grupo: a definição versionada tirada do
  * cad058 (prog/cad/cad058/form.php: os formulários de Geral, Cadastros, Vendas, Estoque, Financeiro,
- * Declaração de Importação, Duimp, MDF-e, SPED e Jobs; Integração ainda não tem tela),
+ * Declaração de Importação, Duimp, MDF-e, SPED e Jobs; Integração fica fora, a Fixar não usa nenhuma),
  * sem ler o legado em execução (docs/adr/0022). Ficam fora as chaves comentadas e as que o
  * form_editor esconde (hidden: 1); elas continuam na C031, sem tela. 'root' só para a conta 63
  * (form.php:145). 'valor' grava com ponto decimal (CAD058::atualizarConfGlobal, gCorrigeNumeroInverte).
