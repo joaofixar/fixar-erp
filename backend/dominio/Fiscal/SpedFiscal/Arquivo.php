@@ -11,14 +11,24 @@ use Fx\Framework\Banco\Conexao;
  */
 final class Arquivo
 {
-    /** Os blocos que ainda saem sem movimento (tickets 07 a 11). */
-    public const BLOCOS_QUE_FALTAM = array('C', 'D', 'E', 'G', 'H', 'K');
-    /** C031 dataNFRecebidaSPED (fiscal.php:18-22); o resto é a data de entrada. */
-    private const DATA_DA_NOTA_RECEBIDA = array('2' => 'T013_Data_Emissao', '3' => 'T013_Data_Entrada_Estoque');
+    /** Os blocos que ainda saem sem movimento (tickets 08 a 11). */
+    public const BLOCOS_QUE_FALTAM = array('D', 'E', 'G', 'H', 'K');
+    /** C031 dataNFRecebidaSPED e dataNFRecebidaLancarSPED (fiscal.php:18-28); o resto é a data de entrada. */
+    private const DATAS_DA_NOTA_RECEBIDA = array('2' => 'T013_Data_Emissao', '3' => 'T013_Data_Entrada_Estoque');
 
     /** @var list<string> o que falta no cadastro */
     public array $pendencias = array();
+    /** @var array<int|string, string> o código de cada produto citado, pelo id */
+    public array $produtos = array();
+    /** @var array<int|string, true> as unidades citadas, pelo id */
+    public array $unidades = array();
+    /** @var array<int|string, string> as informações complementares citadas (0450), pelo código */
+    public array $informacoes = array();
+    /** @var array<int|string, string> as observações citadas (0460), pelo código */
+    public array $observacoes = array();
+    /** A data que põe a nota recebida no período, e a que sai escrita nela. */
     public readonly string $dataDaNotaRecebida;
+    public readonly string $dataLancada;
     public readonly int $casas;
 
     /**
@@ -31,7 +41,8 @@ final class Arquivo
         public readonly array $opcoes,
         public readonly array $pedido,
     ) {
-        $this->dataDaNotaRecebida = self::DATA_DA_NOTA_RECEBIDA[$opcoes['dataNFRecebidaSPED'] ?? ''] ?? 'T013_Data_Entrada';
+        $this->dataDaNotaRecebida = self::DATAS_DA_NOTA_RECEBIDA[$opcoes['dataNFRecebidaSPED'] ?? ''] ?? 'T013_Data_Entrada';
+        $this->dataLancada = self::DATAS_DA_NOTA_RECEBIDA[$opcoes['dataNFRecebidaLancarSPED'] ?? ''] ?? 'T013_Data_Entrada';
         $this->casas = (int) ($opcoes['CasasDecimaisSPED'] ?? 2);
     }
 
@@ -39,7 +50,7 @@ final class Arquivo
     public function gerar(): string
     {
         // O bloco 0 é montado por último, porque cadastra o que os outros citam, e sai primeiro.
-        $blocos = self::semMovimento('B');
+        $blocos = array(...self::semMovimento('B'), ...BlocoC::linhas($this));
         foreach (self::BLOCOS_QUE_FALTAM as $bloco) {
             array_push($blocos, ...self::semMovimento($bloco));
         }
@@ -47,11 +58,36 @@ final class Arquivo
         return implode("\r\n", self::encerrar(array_merge(Bloco0::linhas($this), $blocos))) . "\r\n";
     }
 
-    /** @throws LeituraFalhou */
+    /**
+     * As linhas, com todo valor em texto: a consulta preparada devolve inteiro nas colunas numéricas.
+     *
+     * @return list<array<string, ?string>>
+     * @throws LeituraFalhou
+     */
     public function ler(string $sql, array $valores): array
     {
         $linhas = $this->banco->consultar($sql, $valores);
-        return is_array($linhas) ? $linhas : throw new LeituraFalhou();
+        if (!is_array($linhas)) {
+            throw new LeituraFalhou();
+        }
+        return array_map(static fn (array $linha): array => array_map(static fn (mixed $valor): ?string => $valor === null ? null : (string) $valor, $linha), $linhas);
+    }
+
+    /** Início, fim e empresa, para a coluna de data sem hora. */
+    public function dias(): array
+    {
+        return array($this->pedido['dataInicial'], $this->pedido['dataFinal'], $this->empresa);
+    }
+
+    /** O mesmo, para a coluna com hora. */
+    public function horas(): array
+    {
+        return array($this->pedido['dataInicial'] . ' 00:00:00', $this->pedido['dataFinal'] . ' 23:59:59', $this->empresa);
+    }
+
+    public function valor(mixed $numero): string
+    {
+        return Texto::decimal($numero, $this->casas);
     }
 
     /** O bloco 9: a contagem de cada registro e do arquivo (fiscal.php:69-101). */

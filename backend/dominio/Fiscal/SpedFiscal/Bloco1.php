@@ -25,12 +25,12 @@ final class Bloco1
             . " AND T007_Flag_Cancelada != 'S' AND T007_Numero_Protocolo_Nfe > 0"
             . ' GROUP BY D027_Tipo_Forma_Pagamento_NFCE, instituicao.D024_Id, intermediador.D024_Id'
             . ' ORDER BY D027_Tipo_Forma_Pagamento_NFCE, instituicao.D024_Id, intermediador.D024_Id',
-            array($arquivo->pedido['dataInicial'], $arquivo->pedido['dataFinal'], $arquivo->empresa),
+            $arquivo->dias(),
         );
         // O Hardness escreve sempre "com dados": calcula $INV_MOV e grava o $IND_MOV do bloco K (bloco_1.php:33-38).
         $linhas = array('|1001|0|', '|1010|N|N|N|N|N|N|' . ($vendas === array() ? 'N' : 'S') . '|N|N|N|N|N|N|');
         foreach ($vendas as $venda) {
-            $linhas[] = Texto::registro(array('1601', $venda['instituicao'], $venda['intermediador'], Texto::decimal($venda['total'], $arquivo->casas), '0,00', Texto::decimal(0, $arquivo->casas)));
+            $linhas[] = Texto::registro(array('1601', $venda['instituicao'], $venda['intermediador'], $arquivo->valor($venda['total']), '0,00', $arquivo->valor(0)));
         }
         $linhas[] = '|1990|' . (count($linhas) + 1) . '|';
         return $linhas;

@@ -2,12 +2,12 @@
 
 namespace Fx\Dominio\Fiscal\SpedFiscal;
 
-/** Bloco 0: a abertura, a empresa, o contador e os participantes das notas (bloco_0.php). */
+/** Bloco 0: a abertura, a empresa, o contador e os cadastros que os outros blocos citam (bloco_0.php). */
 final class Bloco0
 {
     public static function linhas(Arquivo $arquivo): array
     {
-        $linhas = array(...self::empresa($arquivo), self::contador($arquivo), ...self::participantes($arquivo));
+        $linhas = array(...self::empresa($arquivo), self::contador($arquivo), ...self::participantes($arquivo), ...self::produtos($arquivo), ...self::textos($arquivo));
         $linhas[] = '|0990|' . (count($linhas) + 1) . '|';
         return $linhas;
     }
@@ -100,14 +100,13 @@ final class Bloco0
      */
     private static function participantes(Arquivo $arquivo): array
     {
-        ['dataInicial' => $inicio, 'dataFinal' => $fim] = $arquivo->pedido;
         $emitida = static fn (string $nota): string => " $nota.T007_Data_Emissao >= ? AND $nota.T007_Data_Emissao <= ? AND $nota.T007_C004_Id = ? AND $nota.T007_Flag_Cancelada != 'S' AND $nota.T007_Numero_Protocolo_Nfe > 0";
         $data = $arquivo->dataDaNotaRecebida;
         $eletronico = " AND nota.T007_Flag_ACP IN ('6', '8') AND D027_Tipo_Forma_Pagamento_NFCE IN (" . Bloco1::MEIOS_ELETRONICOS . ')';
         // O Hardness parte da T008: nota sem item não conta.
         $pagamento = ' FROM T007 AS nota INNER JOIN D027 ON D027_Id = nota.T007_D027_Id INNER JOIN T008 ON T008_T007_Id = nota.T007_Id INNER JOIN D024 AS pago ON pago.D024_Cnpj = ';
-        $dias = array($inicio, $fim, $arquivo->empresa);
-        $horas = array($inicio . ' 00:00:00', $fim . ' 23:59:59', $arquivo->empresa);
+        $dias = $arquivo->dias();
+        $horas = $arquivo->horas();
         $origens = array(
             array('SELECT nota.T007_D024_Id AS id FROM T007 AS nota WHERE' . $emitida('nota') . " AND nota.T007_Flag_ACP = '6'", $dias),
             array("SELECT T013_D024_Id FROM T013 WHERE $data >= ? AND $data <= ? AND T013_C004_Id = ? AND T013_Flag_Cancelada != 'S' AND T013_Flag_Estoque_Finalizado = 'S'"
@@ -127,6 +126,85 @@ final class Bloco0
             array_merge(...array_column($origens, 1)),
         );
         return array_map(static fn (array $linha): string => self::participante($arquivo, $linha), $linhas);
+    }
+
+    /** As unidades (0190) e os produtos (0200) citados (bloco_0.php:584-707). */
+    private static function produtos(Arquivo $arquivo): array
+    {
+        $cadastro = array();
+        // Um produto por marca e depósito: vale o primeiro, como no Hardness.
+        foreach (array_chunk(array_keys($arquivo->produtos), 500) as $lote) {
+            $cadastro += array_column(array_reverse($arquivo->ler(
+                "SELECT D001_Id AS id, D001_Codigo_Produto AS codigo, D001_Descricao_Produto AS descricao, IF(IFNULL(D049_Codigo_Barras, '') IN ('', '0'), D001_Codigo_Barras, D049_Codigo_Barras) AS barras,"
+                . ' D037_Id AS unidade_id, D037_Unidade AS unidade, D001_Flag_Tipo_Item AS tipo, D005_Classificacao_Fiscal AS ncm, D053_ST_ICMS_Interno AS icms, D149_Codigo_CEST AS cest'
+                . ' FROM D001 INNER JOIN D049 ON D049_D001_Id = D001_Id INNER JOIN D009 ON D009_D049_Id = D049_Id AND D009_C004_Id = ? INNER JOIN C004 ON C004_Id = D009_C004_Id'
+                . ' INNER JOIN D053 ON D053_C004_Id = C004_Id AND D053_D018_Id = C004_D018_Id LEFT JOIN D037 ON D037_Id = D001_D037_Id LEFT JOIN D005 ON D005_Id = D001_D005_Id'
+                . ' LEFT JOIN D149 ON D149_D005_Id = D005_Id AND D149_C004_Id = C004_Id WHERE D001_Id IN (' . implode(', ', array_fill(0, count($lote), '?')) . ') ORDER BY D049_Id, D009_Id, D053_Id',
+                array($arquivo->empresa, ...$lote),
+            )), null, 'id');
+        }
+        $linhas = array();
+        foreach ($arquivo->produtos as $id => $codigo) {
+            $produto = $cadastro[$id] ?? null;
+            if ($produto === null) {
+                // O Hardness escreve um 0200 em branco.
+                $arquivo->pendencias[] = 'O produto ' . $codigo . ' está nas notas e fica sem o registro 0200: falta o depósito dele na empresa ou o ICMS interno do estado.';
+                continue;
+            }
+            $arquivo->unidades[(string) $produto['unidade_id']] = true;
+            $barras = (string) $produto['barras'];
+            $ncm = (string) $produto['ncm'];
+            $linhas[] = Texto::registro(array(
+                '0200',
+                Texto::espacos($produto['codigo']),
+                Texto::limpo($produto['descricao']),
+                in_array(strlen($barras), array(8, 12, 13, 14), true) ? Texto::espacos($barras) : 'SEM GTIN',
+                '',
+                Texto::espacos($produto['unidade']),
+                Texto::espacos($produto['tipo']),
+                Texto::espacos(substr($ncm, 0, 8)),
+                // O Hardness nunca preenche o EX da TIPI: lê uma coluna com outro nome (bloco_0.php:596 e 665).
+                '',
+                Texto::espacos(substr($ncm, 0, 2)),
+                '',
+                $arquivo->valor($produto['icms']),
+                Texto::espacos(str_replace('.', '', (string) $produto['cest'])),
+            ));
+        }
+        return array(...self::unidades($arquivo), ...$linhas);
+    }
+
+    private static function unidades(Arquivo $arquivo): array
+    {
+        $ids = array_filter(array_keys($arquivo->unidades));
+        if ($ids === array()) {
+            return array();
+        }
+        $cadastro = array_column($arquivo->ler(
+            'SELECT D037_Id AS id, D037_Unidade AS unidade, D037_Descricao_Unidade AS descricao FROM D037 WHERE D037_Id IN (' . implode(', ', array_fill(0, count($ids), '?')) . ')',
+            array_values($ids),
+        ), null, 'id');
+        $linhas = array();
+        foreach ($ids as $id) {
+            if (isset($cadastro[$id])) {
+                // A sigla não se repete, mesmo cadastrada duas vezes.
+                $sigla = Texto::espacos($cadastro[$id]['unidade']);
+                $linhas[$sigla] ??= Texto::registro(array('0190', $sigla, Texto::limpo($cadastro[$id]['descricao'])));
+            }
+        }
+        return array_values($linhas);
+    }
+
+    /** As informações complementares (0450) e as observações (0460) citadas (bloco_0.php:830-855). */
+    private static function textos(Arquivo $arquivo): array
+    {
+        $linhas = array();
+        foreach (array('0450' => $arquivo->informacoes, '0460' => $arquivo->observacoes) as $registro => $textos) {
+            foreach ($textos as $codigo => $texto) {
+                $linhas[] = Texto::registro(array((string) $registro, (string) $codigo, Texto::espacos(Texto::limpo($texto))));
+            }
+        }
+        return $linhas;
     }
 
     private static function participante(Arquivo $arquivo, array $linha): string

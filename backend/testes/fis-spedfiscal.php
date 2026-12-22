@@ -10,7 +10,7 @@ if (PHP_SAPI !== 'cli') {
 require_once dirname(__DIR__) . '/autoload.php';
 require_once dirname(__DIR__, 2) . '/framework/testes/apoio/teste-de-tela.php';
 
-$opcoes = array('C031' => array('CodigoLayoutSPED' => '013', 'PerfilSPEDFiscal' => 'A', 'CasasDecimaisSPED' => '2', 'dataNFRecebidaSPED' => '1', 'SeparaProdutoPorEmpresa' => 'N'));
+$opcoes = array('C031' => array('CodigoLayoutSPED' => '013', 'PerfilSPEDFiscal' => 'A', 'CasasDecimaisSPED' => '2', 'dataNFRecebidaSPED' => '1', 'dataNFRecebidaLancarSPED' => '3', 'SeparaProdutoPorEmpresa' => 'N'));
 $empresa = array(
     'C004_Numero_Suframa' => '0', 'C004_Flag_Tipo_Atividade' => '0', 'C004_Nome_Empresa' => 'FIXAÇÃO  INDUSTRIAL', 'C004_Cnpj' => '12.345.678/0001-90', 'D018_UF' => 'PR',
     'C004_Inscricao_Estadual' => '101.111-11', 'D020_Codigo_IBGE' => '4106902', 'C004_Inscricao_Municipal' => '', 'C004_Telefone' => '3333-4444', 'C004_Fax' => null,
@@ -27,7 +27,7 @@ $participante = array(
 );
 $fisica = array('D024_Id' => '16', 'D024_Flag_Pessoa_Fisica_Juridica' => 'F', 'D024_Cpf' => '555.666.777-88', 'D024_Inscricao_Estadual' => '', 'D024_Nome_Empresa' => 'ANA') + $participante;
 $banco = static fn (array $contador, array $participantes, array $pagamentos = array()): BancoFalso => (new BancoFalso())
-    ->quando('SUM(', $pagamentos)
+    ->quando('AS intermediador', $pagamentos)
     ->quando('FROM C004', array($empresa))
     ->quando('FROM C007 LEFT', array($contador))
     ->quando('FROM C007', array(array('id' => '443', 'nome' => 'JOSÉ')))
@@ -68,7 +68,7 @@ exigir(isset($r['erros']['contador']), 'contador que não existe é recusado: ' 
 [, $r] = $gerar($banco(array('C007_Cpf' => '', 'C007_Email' => null) + $contador, array(array('D024_Numero' => '12345678901') + $participante)), $envio);
 $pergunta = (string) ($r['confirmar'] ?? '');
 exigir(($r['ok'] ?? null) === false && !isset($r['arquivo']) && str_contains($pergunta, 'CPF do contador') && str_contains($pergunta, 'E-mail do contador') && !str_contains($pergunta, 'CRC') && str_contains($pergunta, '15 - CLIENTE'), 'lista as pendências: ' . json_encode($r, JSON_UNESCAPED_UNICODE));
-exigir(str_contains($pergunta, 'C, D, E, G, H, K'), 'diz os blocos que ainda não saem: ' . $pergunta);
+exigir(str_contains($pergunta, 'blocos D, E, G, H, K:'), 'diz os blocos que ainda não saem: ' . $pergunta);
 
 // O arquivo.
 $falso = $banco($contador, array($participante, $fisica), array(array('instituicao' => '21', 'intermediador' => '22', 'total' => '1234.5')));
@@ -109,12 +109,119 @@ $consulta = $falso->ultima('JOIN D024');
 exigir(str_contains($consulta, "T013_Data_Entrada >= '2026-11-01 00:00:00'") && str_contains($consulta, "T013_Data_Entrada <= '2026-11-30 23:59:59'") && str_contains($consulta, "T007_C004_Id = '3'"), 'o período e a empresa: ' . $consulta);
 
 // As opções: a data da nota recebida, a atividade e a retificadora. Sem venda por cartão, sem 1601.
-$outros = (new BancoFalso())->quando('SUM(', array())->quando('FROM C004', array(array('C004_Flag_Tipo_Atividade' => '1', 'C004_Numero_Suframa' => '123456789') + $empresa))->quando('FROM C007 LEFT', array($contador))->quando('FROM C007', array(array('id' => '443', 'nome' => 'JOSÉ')));
+$outros = (new BancoFalso())->quando('AS intermediador', array())->quando('FROM C004', array(array('C004_Flag_Tipo_Atividade' => '1', 'C004_Numero_Suframa' => '123456789') + $empresa))->quando('FROM C007 LEFT', array($contador))->quando('FROM C007', array(array('id' => '443', 'nome' => 'JOSÉ')));
 [, $r] = $gerar($outros, array('confirmado' => 'S', 'tipoEscrituracao' => '1', 'numeroRecibo' => 'ABC') + $envio, array(174), array('C031' => array('dataNFRecebidaSPED' => '3') + $opcoes['C031']));
 $obtido = $linhas($r);
 exigir($obtido[0] === '|0000|013|1|01112026|30112026|FIXACAO INDUSTRIAL|12345678000190||PR|10111111|4106902||123456789|A|1|' && $obtido[2] === '|0005|FIXAR|81350070|RUA SAO JOAO|75||CIC|4133334444||fiscal@exemplo.com.br|', 'retificadora de quem não é indústria: ' . json_encode(array_slice($obtido, 0, 3)));
 exigir(in_array('|1010|N|N|N|N|N|N|N|N|N|N|N|N|N|', $obtido, true) && preg_grep('/^\|1601/', $obtido) === array(), 'sem venda por cartão');
 exigir(str_contains($outros->ultima('JOIN D024'), "T013_Data_Entrada_Estoque >= '2026-11-01 00:00:00'"), 'a nota recebida entra pela data de Opções');
+
+// Bloco C. As notas do período, na ordem da emissão.
+$nota = array(
+    'recebida' => '0', 'id' => '0', 'participante' => '15', 'cfop' => '5.102', 'operacao' => 'S', 'modelo' => '55', 'serie' => '1', 'numero' => '10', 'chave' => 'CH10', 'emissao' => '2026-11-03 00:00:00', 'saida' => '2026-11-04',
+    'total' => '110', 'desconto' => '0', 'produtos' => '100', 'tipo_frete' => '0', 'frete' => '5', 'destaca_frete' => 'S', 'despesas' => '0', 'base_icms' => '100', 'icms' => '19.5', 'base_st' => '0', 'st' => '0', 'ipi' => '5', 'ipi_devolucao' => '0',
+    'pis' => '1.65', 'cofins' => '7.6', 'finalidade' => '1', 'cancelada' => 'N', 'fcp_partilha' => '0', 'icms_partilha' => '0', 'situacao' => '',
+);
+$notas = array(
+    // Recebida de terceiros, com frete que não se destaca.
+    array('recebida' => '1', 'id' => '70', 'cfop' => '2.102', 'operacao' => 'E', 'numero' => '900', 'chave' => 'CH900', 'emissao' => '2026-11-01 10:00:00', 'saida' => '2026-11-02', 'destaca_frete' => 'N') + $nota,
+    // Venda a consumidor de outro estado, com partilha.
+    array('id' => '80', 'fcp_partilha' => '2', 'icms_partilha' => '7.5') + $nota,
+    array('id' => '81', 'numero' => '11', 'chave' => 'CH11', 'cancelada' => 'S') + $nota,
+    array('id' => '82', 'numero' => '12', 'chave' => 'CH12', 'modelo' => '65') + $nota,
+    // Devolução de compra: cita a nota do fornecedor.
+    array('id' => '83', 'numero' => '13', 'chave' => 'CH13', 'finalidade' => '4', 'cfop' => '5.202') + $nota,
+);
+$item = array(
+    'nota' => '70', 'produto' => '5', 'codigo' => 'PF-1', 'descricao' => 'PARAFUSO 90°', 'unidade_id' => '2', 'unidade' => 'PC', 'quantidade' => '10.00000', 'custo' => '60', 'desconto' => '1', 'cst' => '00', 'origem' => '1', 'cfop' => '2.102',
+    'base_icms' => '60', 'aliquota_icms' => '12.00', 'icms' => '7.2', 'reducao' => '0', 'base_st' => '0', 'st' => '0', 'cst_ipi' => '50', 'base_ipi' => '60', 'aliquota_ipi' => '5', 'ipi' => '3', 'ipi_devolucao' => '0',
+    'cst_pis' => '50', 'base_pis' => '60', 'aliquota_pis' => '1.65', 'pis' => '0.99', 'cst_cofins' => '50', 'base_cofins' => '60', 'aliquota_cofins' => '7.6', 'cofins' => '4.56',
+    'operacao' => '63', 'credita_icms' => 'S', 'credita_ipi' => 'S', 'credita_pis' => 'S', 'credita_cofins' => 'S',
+);
+$recebidos = array(
+    $item,
+    array('produto' => '6', 'codigo' => 'PF-2', 'custo' => '40', 'desconto' => '0', 'operacao' => '42') + $item,
+    // Sem crédito, e com PIS e COFINS por quantidade: a falta de crédito vence.
+    array('produto' => '5', 'cfop' => '2.556', 'cst' => '102', 'cst_ipi' => '3', 'desconto' => '0', 'operacao' => '20', 'cst_pis' => '03', 'cst_cofins' => '03', 'credita_icms' => 'N', 'credita_ipi' => 'N', 'credita_pis' => 'N', 'credita_cofins' => 'N') + $item,
+);
+$emitidos = array(
+    array('nota' => '80', 'cst' => '000', 'cfop' => '6.108', 'origem' => '', 'reducao' => '-3') + $item,
+    array('nota' => '82', 'cst' => '000', 'cfop' => '5.102', 'origem' => '') + $item,
+    // A CFOP da devolução não debita: o Hardness zera, porque a operação passa a ser a da nota citada (C113).
+    array('nota' => '83', 'cst' => '000', 'cfop' => '5.202', 'origem' => '', 'ipi_devolucao' => '1', 'credita_icms' => 'N', 'credita_ipi' => 'N') + $item,
+    array('nota' => '80', 'cst' => '000', 'cfop' => '6.108', 'origem' => '', 'credita_icms' => 'N') + $item,
+);
+$energia = array(
+    'id' => '90', 'tipo' => '11', 'participante' => '16', 'numero' => '55', 'serie' => '1', 'chave' => 'CH55', 'finalidade' => '1', 'emissao' => '2026-11-20 00:00:00', 'entrada' => '2026-11-21', 'desconto' => '1', 'produtos' => '200', 'despesas' => '3', 'mao_de_obra' => '10',
+    'base_icms' => '200', 'icms' => '36', 'base_st' => '0', 'st' => '0', 'pis' => '3', 'cofins' => '14', 'conta' => '3.1', 'credita_icms' => 'S', 'credita_pis' => 'N', 'credita_cofins' => 'N', 'ligacao' => '3', 'tensao' => '11', 'classe' => '02', 'situacao' => null,
+);
+$comNotas = static fn (): BancoFalso => (new BancoFalso())
+    ->quando('AS tem_movimento', array(array('tem_movimento' => '1')))
+    ->quando('AS notas', $notas)
+    ->quando('AS citadas', array(array('nota' => '83', 'operacao' => 'E', 'recebida' => '1', 'participante' => '15', 'modelo' => '55', 'serie' => '2', 'numero' => '900', 'emissao' => '2026-10-05 08:00:00', 'chave' => 'CH900')))
+    ->quando('AS classe', array($energia))
+    ->quando('AS base_sem_reducao', array(array('nota' => '90', 'cst' => '000', 'cfop' => '1.252', 'aliquota' => '18', 'operacao' => '203', 'base_icms' => '180', 'icms' => '36', 'base_st' => '0', 'st' => '0', 'base_sem_reducao' => '200')))
+    ->quando('FROM T014', $recebidos)
+    ->quando('FROM T008', $emitidos)
+    ->quando('FROM T297', static fn (string $sql): array => str_contains($sql, 'T297_T013_Id IN')
+        ? array(array('id' => '1', 'nota' => '70', 'codigo' => '01', 'descricao' => 'Ajuste  de ICMS', 'complemento' => ' texto  livre '), array('id' => '2', 'nota' => '90', 'codigo' => '02', 'descricao' => 'Energia', 'complemento' => ''))
+        : array())
+    ->quando('FROM T298', array(
+        array('observacao' => '1', 'codigo' => 'PR020007', 'complemento' => 'apuração', 'produto' => 'PF-1', 'base' => '1', 'aliquota' => '1', 'icms' => '1', 'outros' => '1'),
+        array('observacao' => '1', 'codigo' => 'PR10000001', 'complemento' => 'do  documento', 'produto' => 'PF-1', 'base' => '60', 'aliquota' => '12', 'icms' => '7.2', 'outros' => '0'),
+    ))
+    ->quando('FROM D001', array(array('id' => '5', 'codigo' => 'PF-1 ', 'descricao' => 'PARAFUSO 90°', 'barras' => '7891234567895', 'unidade_id' => '2', 'unidade' => 'PC', 'tipo' => '00', 'ncm' => '73181500', 'icms' => '19.5', 'cest' => '10.015.00')))
+    ->quando('FROM D037', array(array('id' => '2', 'unidade' => 'PC', 'descricao' => 'PEÇA')))
+    ->quando('FROM D141', array(array('ecf' => '1')))
+    ->quando('FROM C004', array($empresa))
+    ->quando('FROM C007 LEFT', array($contador))
+    ->quando('FROM C007', array(array('id' => '443', 'nome' => 'JOSÉ')));
+[, $r] = $gerar($comNotas(), $envio);
+$pergunta = (string) ($r['confirmar'] ?? '');
+exigir(str_contains($pergunta, 'PF-2') && !str_contains($pergunta, 'PF-1') && str_contains($pergunta, 'ECF'), 'produto sem cadastro completo e ECF são pendências: ' . $pergunta);
+$falso = $comNotas();
+[, $r] = $gerar($falso, array('confirmado' => 'S') + $envio);
+$obtido = $linhas($r);
+$esperado = array(
+    '|C001|0|',
+    '|C100|0|1|15|55|00|1|900|CH900|01112026|02112026|110,00|2|0,00||100,00|9|0,00||0,00|100,00|19,50|0,00|0,00|5,00|1,65|7,60|||',
+    '|C170|1|PF-1|PARAFUSO 90A|10,00|PC|60,00|1,00|0|100|2102||60,00|12,00|7,20|0,00|0,00|0,00|0|00||60,00|5,00|3,00|50|60,00|1,65|||0,99|50|60,00|7,60|||4,56|||',
+    '|C170|2|PF-2|PARAFUSO 90A|10,00|PC|40,00||0|100|2102||60,00|12,00|7,20|0,00|0,00|0,00|0|00||60,00|5,00|3,00|50|60,00|1,65|||0,99|50|60,00|7,60|||4,56|||',
+    '|C170|3|PF-1|PARAFUSO 90A|10,00|PC|60,00||0|102|2556||0,00|0,00|0,00|0,00|0,00|0,00|0|3||0,00|0,00|0,00|03|0,00|0,00|0|10.00000|0,00|03|0,00|0,00|0|10.00000|0,00|||',
+    '|C190|100|2102|12,00|104,00|120,00|14,40|0,00|0,00|0,00|6,00||',
+    '|C190|102|2556|0,00|20,00|0,00|0,00|0,00|0,00|0,00|0,00||',
+    '|C195|01|texto livre|',
+    '|C197|PR10000001|do documento|PF-1|60,00|12,00|7,20|0,00|',
+    '|C100|1|0|15|55|00|1|10|CH10|03112026|04112026|110,00|2|0,00||100,00|0|5,00||0,00|100,00|19,50|0,00|0,00|5,00|1,65|7,60|||',
+    '|C101|2,00|7,50|0,00|',
+    '|C190|000|6108|12,00|124,00|120,00|14,40|0,00|0,00|0,00|6,00||',
+    '|C100|1|0||55|02|1|11|CH11|||||||||||||||||||||',
+    '|C100|1|0||65|00|1|12|CH12|03112026|04112026|110,00|2|0,00||100,00|0|5,00||0,00|100,00|19,50||||||||',
+    '|C190|000|5102|12,00|62,00|60,00|7,20|0,00|0,00|0,00|3,00||',
+    '|C100|1|0|15|55|00|1|13|CH13|03112026|04112026|110,00|2|0,00||100,00|0|5,00||0,00|100,00|19,50|0,00|0,00|5,00|1,65|7,60|||',
+    '|C110|1.1||',
+    '|C113|0|1|15|55|2||900|05102026|CH900|',
+    '|C190|000|5202|0,00|62,00|0,00|0,00|0,00|0,00|0,00|0,00||',
+    '|C500|0|1|16|66|00|1||02|55|20112026|21112026|212,00|1,00|200,00|10,00|0,00|3,00|200,00|36,00|0,00|0,00||0,00|0,00|3|11|CH55|1||||3.1||||||0,00|0,00|',
+    '|C590|000|1252|18,00|203,00|180,00|36,00|0,00|0,00|20,00|02|',
+    '|C990|22|',
+);
+$blocoC = array_values(preg_grep('/^\|C/', $obtido) ?: array());
+foreach ($esperado as $i => $linha) {
+    exigir(($blocoC[$i] ?? null) === $linha, 'bloco C, linha ' . ($i + 1) . ":\n[" . ($blocoC[$i] ?? '') . "]\n[" . $linha . ']');
+}
+exigir(count($blocoC) === count($esperado), 'só essas linhas no bloco C: ' . count($blocoC));
+$cadastros = array_values(preg_grep('/^\|0(190|200|450|460|990)/', $obtido) ?: array());
+exigir($cadastros === array(
+    '|0190|PC|PECA|',
+    '|0200|PF-1|PARAFUSO 90A|7891234567895||PC|00|73181500||73||19,50|1001500|',
+    '|0450|1.1|Documento(s) referenciado(s):|',
+    '|0460|01|Ajuste de ICMS|',
+    '|0460|02|Energia|',
+    '|0990|11|',
+), 'os cadastros citados, uma vez cada: ' . json_encode($cadastros, JSON_UNESCAPED_UNICODE));
+exigir(str_contains($falso->ultima('AS notas'), "T013_Data_Entrada >= '2026-11-01 00:00:00'") && str_contains($falso->ultima('AS notas'), 'DATE(T013_Data_Entrada_Estoque)'), 'a data que escolhe e a data lançada são opções distintas: ' . $falso->ultima('AS notas'));
+exigir($falso->passos === array(), 'gerar com notas não grava nada');
 
 // Uma leitura que falha não vira arquivo incompleto.
 $falha = (new BancoFalso())->quando('FROM C004', array($empresa))->quando('FROM C007 LEFT', array($contador))->quando('FROM C007', array(array('id' => '443', 'nome' => 'JOSÉ')))->quando('JOIN D024', static fn (): mixed => false);
