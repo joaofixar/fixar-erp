@@ -13,8 +13,8 @@ final class Programacao
     public const MESES = array('Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro');
 
     /**
-     * Os dois meses anteriores e o pedido. A cota é a soma dos textos; as datas são as do último,
-     * como no legado.
+     * Os dois meses anteriores e o pedido. A cota é a soma dos textos (a da semana, pela posição);
+     * as semanas e as datas são as do último, como no legado (grid.php:2500 a :2533).
      *
      * @param list<string> $textos
      * @return list<array{nome: string, inicio: string, fim: string, cota: float|null, semanas: list<array{inicio: string, fim: string, cota: float|null}>}>
@@ -24,20 +24,23 @@ final class Programacao
         $meses = array();
         foreach (array(2, 1, 0) as $antes) {
             $dia = (new \DateTimeImmutable(sprintf('%04d-%02d-01', $ano, $mes)))->modify("-{$antes} months");
-            $semanas = array();
+            $semanas = self::doCalendario($dia);
+            $cotas = array();
             foreach ($textos as $texto) {
-                foreach (self::semanas($texto, (int) $dia->format('n'), (int) $dia->format('Y')) as $indice => $semana) {
-                    $semana['cota'] += $semanas[$indice]['cota'] ?? 0;
-                    $semanas[$indice] = $semana;
+                $lidas = self::semanas($texto, (int) $dia->format('n'), (int) $dia->format('Y'));
+                $semanas = $lidas === array() ? $semanas : $lidas;
+                foreach ($lidas as $indice => $semana) {
+                    $cotas[$indice] = ($cotas[$indice] ?? 0) + $semana['cota'];
                 }
             }
-            $cota = $semanas === array() ? null : array_sum(array_column($semanas, 'cota'));
-            $semanas = $semanas === array() ? self::doCalendario($dia) : $semanas;
+            foreach (array_keys($semanas) as $indice) {
+                $semanas[$indice]['cota'] = $cotas[$indice] ?? null;
+            }
             $meses[] = array(
                 'nome' => self::MESES[(int) $dia->format('n') - 1] . ' ' . $dia->format('Y'),
-                'inicio' => $semanas[0]['inicio'],
-                'fim' => $semanas[count($semanas) - 1]['fim'],
-                'cota' => $cota,
+                'inicio' => min(array_column($semanas, 'inicio')),
+                'fim' => max(array_column($semanas, 'fim')),
+                'cota' => $cotas === array() ? null : array_sum($cotas),
                 'semanas' => $semanas,
             );
         }
@@ -66,18 +69,20 @@ final class Programacao
         preg_match_all(sprintf('#^%02d/%04d +(\d{1,2})/(\d{1,2})-(\d{1,2})/(\d{1,2}) +([\d.,]+)#m', $mes, $ano), $texto, $linhas, PREG_SET_ORDER);
         $semanas = array();
         foreach ($linhas as [, $deDia, $deMes, $ateDia, $ateMes, $cota]) {
-            // O dia que começa depois de terminar é do ano anterior (dezembro no programa de janeiro).
-            $anoDoInicio = array((int) $deMes, (int) $deDia) > array((int) $ateMes, (int) $ateDia) ? $ano - 1 : $ano;
-            if (!checkdate((int) $deMes, (int) $deDia, $anoDoInicio) || !checkdate((int) $ateMes, (int) $ateDia, $ano)) {
-                continue;
+            $inicio = self::data((int) $deDia, (int) $deMes, $mes, $ano);
+            $fim = self::data((int) $ateDia, (int) $ateMes, $mes, $ano);
+            if ($inicio !== null && $fim !== null && $inicio <= $fim) {
+                $semanas[] = array('inicio' => $inicio, 'fim' => $fim, 'cota' => (float) str_replace(array('.', ','), array('', '.'), $cota));
             }
-            $semanas[] = array(
-                'inicio' => sprintf('%04d-%02d-%02d', $anoDoInicio, $deMes, $deDia),
-                'fim' => sprintf('%04d-%02d-%02d', $ano, $ateMes, $ateDia),
-                'cota' => (float) str_replace(array('.', ','), array('', '.'), $cota),
-            );
         }
         return $semanas;
+    }
+
+    /** O dia no ano mais perto do mês programado: dezembro no programa de janeiro é do ano anterior, e o contrário. */
+    private static function data(int $dia, int $mesDoDia, int $mes, int $ano): ?string
+    {
+        $ano += ($mes - $mesDoDia > 6 ? 1 : 0) - ($mesDoDia - $mes > 6 ? 1 : 0);
+        return checkdate($mesDoDia, $dia, $ano) ? sprintf('%04d-%02d-%02d', $ano, $mesDoDia, $dia) : null;
     }
 
     /**

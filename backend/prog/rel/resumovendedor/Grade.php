@@ -6,6 +6,7 @@ use Fx\Framework\Construtor\Grade as Construtor;
 use Fx\Framework\Contexto;
 use Fx\Framework\Definicao;
 use Fx\Framework\Grade\Filtro;
+use Fx\Framework\Literal;
 use Fx\Framework\Tela\Parte;
 use Fx\Prog\Ven\Crm\Carteira;
 
@@ -45,27 +46,29 @@ final class Grade implements Parte
         foreach ($meses as $indice => $mes) {
             $linhas[] = array('nome' => $mes['nome'], 'uteis' => Programacao::diasUteis($mes['inicio'], $mes['fim'])) + $mes + array('ordem' => $indice + 1);
         }
-        $periodo = self::periodo($linhas);
+        $mensais = self::periodo($linhas);
         $cotas = array_filter(array_column($meses, 'cota'), static fn (?float $cota): bool => $cota !== null);
+        // O total é um período de ponta a ponta (grid.php:2583): os meses podem se cruzar ou deixar dias de fora.
         $linhas[] = array(
             'nome' => 'Total',
-            'uteis' => array_sum(array_column($linhas, 'uteis')),
+            'uteis' => Programacao::diasUteis($meses[0]['inicio'], $meses[2]['fim']),
             'inicio' => $meses[0]['inicio'],
             'fim' => $meses[2]['fim'],
             'cota' => $cotas === array() ? null : array_sum($cotas),
-            'ordem' => null,
+            'ordem' => 4,
         );
+        $periodo = self::periodo($linhas);
         $empresa = $contexto->empresa;
         $venda = "INNER JOIN T007 ON T007_Data_Emissao BETWEEN Periodo.Inicio AND Periodo.Fim " . self::VENDA;
         $onde = "WHERE T007_C004_Id = {$empresa} AND T007_Flag_Cancelada <> 'S'{$quem}";
-        // WITH ROLLUP: a linha a mais, de ordem nula, é o total dos três meses.
-        $fim = ' GROUP BY Periodo.Ordem WITH ROLLUP)';
-        $grade = Construtor::de(self::periodo($linhas))
-            ->juntar("LEFT JOIN (SELECT Periodo.Ordem, SUM(T007_Valor_Total_Produtos) AS Realizado, COUNT(DISTINCT T007_D024_Id) AS Clientes, COUNT(*) AS Notas, SUM(T007_Valor_Total_Custo) AS Custo, SUM(" . self::liquido($contexto) . ") AS Liquido FROM {$periodo} {$venda} {$onde}{$fim} Venda ON Venda.Ordem <=> Periodo.Ordem")
-            ->juntar("LEFT JOIN (SELECT Periodo.Ordem, COUNT(DISTINCT T007_D024_Id) AS Clientes, SUM(T007_Valor_Total_Produtos) AS Valor FROM {$periodo} {$venda} {$onde} AND NOT EXISTS (SELECT 1 FROM T007 Antes INNER JOIN D006 Cfop ON Cfop.D006_Id = Antes.T007_D006_Id AND Cfop.D006_Flag_Venda_Compra_Outros = 'V' WHERE Antes.T007_D024_Id = T007.T007_D024_Id AND Antes.T007_C004_Id = {$empresa} AND Antes.T007_Data_Emissao < Periodo.Inicio){$fim} Novo ON Novo.Ordem <=> Periodo.Ordem")
+        $porPeriodo = ' GROUP BY Periodo.Ordem';
+        $grade = Construtor::de($periodo)
+            ->juntar("LEFT JOIN (SELECT Periodo.Ordem, SUM(T007_Valor_Total_Produtos) AS Realizado, COUNT(DISTINCT T007_D024_Id) AS Clientes, COUNT(*) AS Notas, SUM(T007_Valor_Total_Custo) AS Custo, SUM(" . self::liquido($contexto) . ") AS Liquido FROM {$periodo} {$venda} {$onde}{$porPeriodo}) Venda ON Venda.Ordem = Periodo.Ordem")
+            // O novo é do mês em que comprou primeiro, então o total dele vem dos meses (a linha nula do ROLLUP).
+            ->juntar("LEFT JOIN (SELECT Periodo.Ordem, COUNT(DISTINCT T007_D024_Id) AS Clientes, SUM(T007_Valor_Total_Produtos) AS Valor FROM {$mensais} {$venda} {$onde} AND NOT EXISTS (SELECT 1 FROM T007 Antes INNER JOIN D006 Cfop ON Cfop.D006_Id = Antes.T007_D006_Id AND Cfop.D006_Flag_Venda_Compra_Outros = 'V' WHERE Antes.T007_D024_Id = T007.T007_D024_Id AND Antes.T007_C004_Id = {$empresa} AND Antes.T007_Data_Emissao < Periodo.Inicio){$porPeriodo} WITH ROLLUP) Novo ON IFNULL(Novo.Ordem, 4) = Periodo.Ordem")
             // A nota sem parcelas no pedido entra na conta com zero dia, como no legado (:2735).
-            ->juntar("LEFT JOIN (SELECT Periodo.Ordem, SUM(T090_Prazos_Dias) / COUNT(*) AS Dias FROM {$periodo} {$venda} LEFT JOIN T090 ON T090_T005_Id = T007_T005_Id {$onde}{$fim} Prazo ON Prazo.Ordem <=> Periodo.Ordem")
-            ->juntar('LEFT JOIN (SELECT Periodo.Ordem, COUNT(DISTINCT Nota) AS Notas, SUM(Valor) AS Valor FROM ' . self::devolucoes($empresa, $periodo, $meses[0]['inicio'], $meses[2]['fim'], $quem) . "{$fim} Devolucao ON Devolucao.Ordem <=> Periodo.Ordem")
+            ->juntar("LEFT JOIN (SELECT Periodo.Ordem, SUM(T090_Prazos_Dias) / COUNT(*) AS Dias FROM {$periodo} {$venda} LEFT JOIN T090 ON T090_T005_Id = T007_T005_Id {$onde}{$porPeriodo}) Prazo ON Prazo.Ordem = Periodo.Ordem")
+            ->juntar('LEFT JOIN (SELECT Periodo.Ordem, COUNT(DISTINCT Nota) AS Notas, SUM(Valor) AS Valor FROM ' . self::devolucoes($empresa, $periodo, $meses[0]['inicio'], $meses[2]['fim'], $quem) . "{$porPeriodo}) Devolucao ON Devolucao.Ordem = Periodo.Ordem")
             ->ordenar('Periodo.Posicao')
             ->coluna('Periodo.Posicao as Posicao', 'Id', array('chavePrimaria' => true, 'colunaExibir' => false))
             ->coluna('Periodo.Nome as Nome', 'Mês', array('titulo' => true, 'colunaOrdenar' => false))
@@ -149,7 +152,7 @@ final class Grade implements Parte
     }
 
     /**
-     * De quem são as vendas: o recorte da sessão e os filtros, como mais condições do WHERE.
+     * De quem são as vendas, pelo vendedor da nota (a cota é dele; a Carteira iria pelo cliente): o recorte da sessão e os filtros, como mais condições do WHERE.
      *
      * @param array<string, mixed> $filtro
      */
@@ -193,12 +196,12 @@ final class Grade implements Parte
         $partes = array();
         foreach ($linhas as $indice => $linha) {
             $partes[] = sprintf(
-                "SELECT %d AS Posicao, %s AS Ordem, '%s' AS Nome, '%s' AS Inicio, '%s' AS Fim, %d AS Uteis, %s AS Cota",
+                "SELECT %d AS Posicao, %d AS Ordem, %s AS Nome, %s AS Inicio, %s AS Fim, %d AS Uteis, %s AS Cota",
                 $indice + 1,
-                $linha['ordem'] ?? 'NULL',
-                $linha['nome'],
-                $linha['inicio'],
-                $linha['fim'],
+                $linha['ordem'],
+                Literal::texto($linha['nome']),
+                Literal::texto($linha['inicio']),
+                Literal::texto($linha['fim']),
                 $linha['uteis'] ?? 0,
                 $linha['cota'] === null ? 'NULL' : number_format($linha['cota'], 2, '.', '')
             );

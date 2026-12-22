@@ -53,6 +53,21 @@ $semanas = Programacao::ler(array(), 11, 2026)[2]['semanas'];
 exigir(count($semanas) === 6 && $semanas[0] === array('inicio' => '2026-11-01', 'fim' => '2026-11-01', 'cota' => null) && $semanas[1]['inicio'] === '2026-11-02' && $semanas[5]['fim'] === '2026-11-30', 'as semanas do calendário: ' . $texto($semanas));
 exigir(Programacao::ler(array("11/2026 31/11-30/11 5,00"), 11, 2026)[2]['cota'] === null, 'a data que não existe não entra no SQL');
 
+// Textos com número diferente de semanas: as datas são as do último, e a cota do mês soma todos.
+$mes = Programacao::ler(array("11/2026 01/11-15/11 10,00\n11/2026 16/11-22/11 20,00\n11/2026 23/11-30/11 30,00", "11/2026 02/11-15/11 1,00\n11/2026 16/11-29/11 2,00"), 11, 2026)[2];
+exigir($mes['inicio'] === '2026-11-02' && $mes['fim'] === '2026-11-29' && $mes['cota'] === 63.0 && array_column($mes['semanas'], 'cota') === array(11.0, 22.0), 'as semanas do último: ' . $texto($mes));
+// A virada do ano, nos dois sentidos; a semana que termina antes de começar não entra.
+$mes = Programacao::ler(array("12/2025 22/12-28/12 1,00\n12/2025 29/12-02/01 1,00"), 12, 2025)[2];
+exigir($mes['inicio'] === '2025-12-22' && $mes['fim'] === '2026-01-02', 'dezembro termina em janeiro: ' . $texto($mes));
+$mes = Programacao::ler(array("01/2026 22/12-28/12 1,00\n01/2026 29/12-25/01 1,00\n01/2026 20/01-10/01 9,00"), 1, 2026)[2];
+exigir($mes['inicio'] === '2025-12-22' && $mes['fim'] === '2026-01-25' && $mes['cota'] === 2.0, 'janeiro com semana toda em dezembro: ' . $texto($mes));
+
+// O total é um período só: novembro do calendário (até 30/11) e dezembro da programação (desde 29/11)
+// se cruzam, e a nota de 30/11 e os dias úteis contam uma vez.
+[$sql] = $pedir('', array('Mes' => '1', 'Ano' => '2026'), (new BancoFalso())->quando('C007_Programacao_Vendas', array(array('C007_Programacao_Vendas' => $programa))));
+exigir(str_contains($sql, "'Total' AS Nome, '2025-11-01' AS Inicio, '2026-01-25' AS Fim, 60 AS Uteis"), 'o total de ponta a ponta: ' . $sql);
+exigir(substr_count($sql, 'WITH ROLLUP') === 1, 'só o cliente novo soma os meses: ' . $sql);
+
 // Os filtros valem na venda, na devolução e na programação.
 [$sql, , , $banco] = $pedir('', $novembro + array('Vendedor' => 'ana', 'Cargo' => 'interno', 'Supervisor' => 'bia'));
 foreach (array("C007.C007_Primeiro_Nome LIKE '%ana%'", "C007.C007_Cargo LIKE '%interno%'", "Chefe.C007_Primeiro_Nome LIKE '%bia%'") as $trecho) {
