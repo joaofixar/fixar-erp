@@ -14,7 +14,7 @@ $texto = static fn (mixed $r): string => (string) json_encode($r, JSON_UNESCAPED
 $pedir = static function (string $aba, array $filtro, ?BancoFalso $banco = null): array {
     $banco ??= new BancoFalso();
     [$status, $lista] = pedirJson('rel', 'analiticovendas', $aba === '' ? '' : 'lista/' . $aba, 'pagina=1&' . http_build_query($filtro), permissoes: array(195), banco: $banco);
-    return array($banco->ultima(') Venda ON'), $lista, $status, $banco);
+    return array($banco->ultima(') Soma ON'), $lista, $status, $banco);
 };
 $periodo = array('Periodo' => '15/10/2026..30/11/2026');
 $meses = static fn (int $quantos): array => array_map(static fn (int $n): array => array('Mes' => date('Ym', mktime(0, 0, 0, 10 + $n, 1, 2026))), range(0, $quantos - 1));

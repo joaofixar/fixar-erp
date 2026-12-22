@@ -5,6 +5,7 @@ namespace Fx\Prog\Rel\Analiticovendas;
 use Fx\Framework\Contexto;
 use Fx\Framework\Definicao;
 use Fx\Framework\Tela\Base;
+use Fx\Prog\Rel\Analitico;
 
 /**
  * Relatório Analítico de vendas (prog/rel/ven/grid.php:1034, :1379, :1710 e :2036, C029 195). Só
@@ -42,8 +43,8 @@ final class Tela extends Base
     {
         return match ($nome) {
             'clienteqtde' => Grade::cliente($contexto, true),
-            'produto' => Grade::produto($contexto, false),
-            'produtoqtde' => Grade::produto($contexto, true),
+            'produto' => Analitico::produto($contexto, Analitico::VENDAS, false),
+            'produtoqtde' => Analitico::produto($contexto, Analitico::VENDAS, true),
             default => null,
         };
     }
