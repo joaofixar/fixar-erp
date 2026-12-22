@@ -37,8 +37,8 @@ final class Sql
         if ($extra === '') {
             return $sql . ' WHERE ' . $where;
         }
-        // O extra da tela traz o GROUP BY no fim. O filtro entra antes dele.
-        if (preg_match('/\b(GROUP\s+BY|ORDER\s+BY|HAVING|LIMIT)\b/i', $extra, $encaixe, PREG_OFFSET_CAPTURE)) {
+        // O extra da tela traz o GROUP BY no fim. O filtro entra antes dele, não no de uma subconsulta.
+        if (preg_match('/\b(GROUP\s+BY|ORDER\s+BY|HAVING|LIMIT)\b/i', self::porFora($extra), $encaixe, PREG_OFFSET_CAPTURE)) {
             $posicao = $encaixe[0][1];
             $antes = rtrim(substr($extra, 0, $posicao));
             $depois = ltrim(substr($extra, $posicao));
@@ -50,10 +50,21 @@ final class Sql
 
     private static function onde(string $antes, string $where): string
     {
-        if (preg_match('/\bWHERE\b/i', $antes) === 1) {
+        if (preg_match('/\bWHERE\b/i', self::porFora($antes)) === 1) {
             return $antes . ' AND ' . $where;
         }
         return ($antes === '' ? '' : $antes . "\n") . 'WHERE ' . $where;
+    }
+
+    /** O SQL com o que está entre aspas ou parênteses trocado por espaços, sem mudar as posições. */
+    private static function porFora(string $sql): string
+    {
+        $texto = "'(?:[^'\\\\]++|\\\\.|'')*+'";
+        return preg_replace_callback(
+            "/{$texto}|(\\((?:[^()']++|{$texto}|(?1))*+\\))/s",
+            static fn (array $parte): string => str_repeat(' ', strlen($parte[0])),
+            $sql
+        ) ?? $sql;
     }
 
     /** A coluna entra no SELECT: é do banco e tem valor. */
