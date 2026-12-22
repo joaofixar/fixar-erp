@@ -29,6 +29,9 @@ final class Definicao
         // Grade: a contagem por valor de um filtro (Construtor\Grade::contarPor): array('filtro' =>
         // a chave do filtro, 'tons' => texto => tom). A lista mostra quantos há em cada valor.
         public array $contar = array(),
+        // Grade: refaz a definição com os valores do filtro (Construtor\Grade::conforme), quando eles
+        // mudam a consulta por dentro, e não só o WHERE.
+        public ?\Closure $conforme = null,
     ) {
     }
 

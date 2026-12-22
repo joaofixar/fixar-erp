@@ -423,6 +423,9 @@ final class Json
         if ($definicao === null) {
             return null;
         }
+        if ($definicao->conforme !== null) {
+            $definicao = ($definicao->conforme)(Consulta::filtro($query, $definicao->filtros));
+        }
         $definicao = Pilha::aplicar($definicao, $contexto->camadas);
         $gravada = Arranjo::ler($contexto, $tela->chaveDaLista($aba));
         $valores = Consulta::valores($query);

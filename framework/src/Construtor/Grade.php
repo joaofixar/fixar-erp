@@ -20,6 +20,7 @@ final class Grade
     private bool $filtroObrigatorio = false;
     private array $contar = array();
     private array $marcacao = array();
+    private ?\Closure $conforme = null;
 
     private function __construct(private string $origem)
     {
@@ -114,6 +115,31 @@ final class Grade
         return $this;
     }
 
+    /**
+     * Filtro que não vira WHERE: a tela o lê em conforme(). $opcoes vazias: caixa de texto, número
+     * ou data; com opções, escolha, e $todos é o texto do vazio.
+     *
+     * @param array<string, string> $opcoes valor => texto
+     */
+    public function parametro(string $nome, string $titulo, string $tipo = 'texto', array $opcoes = array(), string $todos = 'TODOS'): self
+    {
+        $opcoes === array() ? $this->filtro($nome, $titulo, $tipo) : $this->filtroEscolha($nome, $titulo, $opcoes, $todos);
+        $this->filtros[$nome]['parametro'] = true;
+        return $this;
+    }
+
+    /**
+     * A lista pedida com filtro usa a definição que $montar devolve para os valores dele
+     * (nome do filtro => o que a pessoa escreveu, sem conferir).
+     *
+     * @param \Closure(array<string, mixed>): Definicao $montar
+     */
+    public function conforme(\Closure $montar): self
+    {
+        $this->conforme = $montar;
+        return $this;
+    }
+
     public function juntar(string $juncao): self
     {
         $this->juntas[] = $juncao;
@@ -158,6 +184,7 @@ final class Grade
         $definicao->filtroObrigatorio = $this->filtroObrigatorio;
         $definicao->marcacao = $this->marcacao;
         $definicao->contar = $this->contar;
+        $definicao->conforme = $this->conforme;
         return $definicao;
     }
 
