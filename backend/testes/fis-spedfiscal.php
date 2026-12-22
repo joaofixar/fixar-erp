@@ -68,7 +68,7 @@ exigir(isset($r['erros']['contador']), 'contador que não existe é recusado: ' 
 [, $r] = $gerar($banco(array('C007_Cpf' => '', 'C007_Email' => null) + $contador, array(array('D024_Numero' => '12345678901') + $participante)), $envio);
 $pergunta = (string) ($r['confirmar'] ?? '');
 exigir(($r['ok'] ?? null) === false && !isset($r['arquivo']) && str_contains($pergunta, 'CPF do contador') && str_contains($pergunta, 'E-mail do contador') && !str_contains($pergunta, 'CRC') && str_contains($pergunta, '15 - CLIENTE'), 'lista as pendências: ' . json_encode($r, JSON_UNESCAPED_UNICODE));
-exigir(str_contains($pergunta, 'blocos E, G, H, K:'), 'diz os blocos que ainda não saem: ' . $pergunta);
+exigir(str_contains($pergunta, 'blocos G, H, K:'), 'diz os blocos que ainda não saem: ' . $pergunta);
 
 // O arquivo.
 $falso = $banco($contador, array($participante, $fisica), array(array('instituicao' => '21', 'intermediador' => '22', 'total' => '1234.5')));
@@ -85,19 +85,21 @@ $esperado = array(
     '|0150|16|ANA|1058||55566677788||3550308||AV.  UM|100||SE|',
     '|0990|8|',
     '|B001|1|', '|B990|2|',
-    '|C001|1|', '|C990|2|', '|D001|1|', '|D990|2|', '|E001|1|', '|E990|2|', '|G001|1|', '|G990|2|', '|H001|1|', '|H990|2|', '|K001|1|', '|K990|2|',
+    '|C001|1|', '|C990|2|', '|D001|1|', '|D990|2|', '|E001|0|', '|E100|01112026|30112026|',
+    // O vencimento sai no primeiro dia do período: o Hardness usa a data como formato do date().
+    '|E110|0,00|0,00|0,00|0,00|0,00|0,00|0,00|0,00|0,00|0,00|0,00|0,00|0,00|0,00|', '|E116|000|0,00|01112026|100099|||||112026|', '|E500|0|01112026|30112026|', '|E520|0|0,00|0,00|0|0|0,00|0,00|', '|E990|7|', '|G001|1|', '|G990|2|', '|H001|1|', '|H990|2|', '|K001|1|', '|K990|2|',
     '|1001|0|',
     '|1010|N|N|N|N|N|N|S|N|N|N|N|N|N|',
     '|1601|21|22|1234,50|0,00|0,00|',
     '|1990|4|',
     '|9001|0|',
     '|9900|0000|1|', '|9900|0001|1|', '|9900|0002|1|', '|9900|0005|1|', '|9900|0100|1|', '|9900|0150|2|', '|9900|0990|1|',
-    '|9900|B001|1|', '|9900|B990|1|', '|9900|C001|1|', '|9900|C990|1|', '|9900|D001|1|', '|9900|D990|1|', '|9900|E001|1|', '|9900|E990|1|',
+    '|9900|B001|1|', '|9900|B990|1|', '|9900|C001|1|', '|9900|C990|1|', '|9900|D001|1|', '|9900|D990|1|', '|9900|E001|1|', '|9900|E100|1|', '|9900|E110|1|', '|9900|E116|1|', '|9900|E500|1|', '|9900|E520|1|', '|9900|E990|1|',
     '|9900|G001|1|', '|9900|G990|1|', '|9900|H001|1|', '|9900|H990|1|', '|9900|K001|1|', '|9900|K990|1|',
     '|9900|1001|1|', '|9900|1010|1|', '|9900|1601|1|', '|9900|1990|1|',
-    '|9900|9001|1|', '|9900|9990|1|', '|9900|9999|1|', '|9900|9900|29|',
-    '|9990|32|',
-    '|9999|58|',
+    '|9900|9001|1|', '|9900|9990|1|', '|9900|9999|1|', '|9900|9900|34|',
+    '|9990|37|',
+    '|9999|68|',
 );
 $obtido = $linhas($r);
 foreach ($esperado as $i => $linha) {
@@ -157,6 +159,8 @@ $energia = array(
 );
 $comNotas = static fn (): BancoFalso => (new BancoFalso())
     ->quando('AS tem_movimento', array(array('tem_movimento' => '1')))
+    ->quando('AS contabil', array())
+    ->quando('AS retencao', array())
     ->quando('AS notas', $notas)
     ->quando('AS citadas', array(array('nota' => '83', 'operacao' => 'E', 'recebida' => '1', 'participante' => '15', 'modelo' => '55', 'serie' => '2', 'numero' => '900', 'emissao' => '2026-10-05 08:00:00', 'chave' => 'CH900')))
     ->quando('AS classe', array($energia))
@@ -244,6 +248,8 @@ $ctes = array(
 );
 $comFretes = static fn (array $ctes, array $contas, array $energia = array()): BancoFalso => (new BancoFalso())
     ->quando('AS tem_movimento', array(array('tem_movimento' => '1')))
+    ->quando('AS contabil', array())
+    ->quando('AS retencao', array())
     ->quando('AS notas', array($notas[4]))
     ->quando('AS citadas', array(array('nota' => '83', 'operacao' => 'E', 'recebida' => '1', 'participante' => '15', 'modelo' => '55', 'serie' => '2', 'numero' => '900', 'emissao' => '2026-10-05 08:00:00', 'chave' => 'CH900')))
     ->quando('AS classe', $energia)
@@ -282,6 +288,86 @@ exigir(count($obtido) === count($esperado), 'só essas linhas no bloco D: ' . co
 $obtido = $blocoD($comFretes(array($cte), array(), array($energia)));
 exigir(str_contains($obtido[1] ?? '', '|18,00|||3.1|'), 'a conta de energia (C500) limpa o 1.1 do C110: ' . json_encode($obtido));
 exigir($blocoD($comFretes(array(), array($nfcom))) === array('|D001|1|', '|D990|2|'), 'só com NFCom o bloco sai sem movimento, como no Hardness');
+
+// Bloco E. A apuração, com os ajustes detalhados.
+$ajuste = array(
+    'codigo' => 'PR000001', 'descricao' => 'Débito  do ajuste', 'complemento' => '', 'valor' => '10', 'uf' => 'PR', 'participante' => '15', 'modelo' => '55', 'serie' => '1', 'numero' => '10', 'emissao' => '2026-11-03 00:00:00', 'chave' => 'CH10', 'produto' => '5', 'codigo_produto' => 'PF-1',
+);
+$apuracao = static fn (string $debito = '1000'): BancoFalso => (new BancoFalso())
+    ->quando('AS debitos_icms', array(array('debitos_icms' => $debito)))
+    ->quando('AS creditos_icms', array(array('creditos_icms' => '300')))
+    ->quando('AS codigo_produto', array(
+        array('codigo' => 'PR040002', 'complemento' => 'dedução', 'valor' => '5') + $ajuste,
+        $ajuste,
+        array('codigo' => 'PR10000001') + $ajuste,
+        array('codigo' => 'PR000001', 'valor' => '0') + $ajuste,
+        array('codigo' => 'PR100003', 'valor' => '7') + $ajuste,
+        array('codigo' => 'PR100003', 'valor' => '9', 'uf' => 'EX') + $ajuste,
+        array('codigo' => 'PR220004', 'valor' => '3') + $ajuste,
+        array('codigo' => 'PR350005', 'valor' => '4') + $ajuste,
+    ))
+    ->quando('AS retencao', array(array('uf' => 'PR', 'estado' => '21', 'retencao' => '100', 'devolucao' => '20')))
+    ->quando('AS entrada_st', array(array('uf' => 'PR', 'entrada_st' => '10')))
+    ->quando('AS obrigacao', array(array('uf' => 'PR', 'no_estado' => 'D', 'obrigacao' => '100'), array('uf' => 'PR', 'no_estado' => 'F', 'obrigacao' => '25')))
+    ->quando('AS icms_destino', array(array('uf' => 'PR', 'icms_destino' => '50', 'fcp_destino' => '8', 'icms_devolvido' => '60', 'fcp_devolvido' => '1')))
+    ->quando('AS contabil', array(array('cfop' => '5102', 'cst' => '50', 'contabil' => '200', 'base' => '200', 'ipi' => '10')))
+    ->quando('AS debitos_ipi', array(array('debitos_ipi' => '10')))
+    ->quando('AS creditos_ipi', array(array('creditos_ipi' => '4')))
+    ->quando('AS ie_st', array(array('id' => '21', 'uf' => 'PR', 'ie_st' => '999.111-0')))
+    ->quando('AS citados', array())
+    ->quando('FROM D024', array($participante))
+    ->quando('FROM D001', array(array('id' => '5', 'codigo' => 'PF-1', 'descricao' => 'PARAFUSO', 'barras' => '', 'unidade_id' => '2', 'unidade' => 'PC', 'tipo' => '00', 'ncm' => '73181500', 'icms' => '19.5', 'cest' => '')))
+    ->quando('FROM D037', array(array('id' => '2', 'unidade' => 'PC', 'descricao' => 'PEÇA')))
+    ->quando('FROM C004', array($empresa))
+    ->quando('FROM C007 LEFT', array($contador))
+    ->quando('FROM C007', array(array('id' => '443', 'nome' => 'JOSÉ')));
+[, $r] = $gerar($apuracao(), array('gerarBlocoEDetalhado' => 'S', 'confirmado' => 'S') + $envio);
+$obtido = array_values(preg_grep('/^\|(E|0015|0150|0200)/', $linhas($r)) ?: array());
+$filho = '|15|55|1||10|03112026|PF-1|';
+$esperado = array(
+    '|0015|PR|9991110|',
+    '|0150|15|CLIENTE NA 1|',
+    '|0200|PF-1|',
+    '|E001|0|',
+    '|E100|01112026|30112026|',
+    '|E110|1000,00|0,00|10,00|0,00|300,00|0,00|0,00|0,00|0,00|710,00|5,00|705,00|0,00|0,00|',
+    '|E111|PR000001|Débito do ajuste|10,00|',
+    '|E113' . $filho . '10,00|CH10|',
+    '|E111|PR040002|dedução|5,00|',
+    '|E113' . $filho . '5,00|CH10|',
+    '|E116|000|705,00|01112026|100099|||||112026|',
+    '|E200|PR|01112026|30112026|',
+    '|E210|1|0,00|20,00|0,00|10,00|0,00|100,00|7,00|0,00|77,00|0,00|77,00|0,00|0,00|',
+    '|E220|PR100003|Débito do ajuste|7,00|',
+    '|E240' . $filho . '7,00|CH10|',
+    '|E250|002|70,00|01112026|100099|||||112026|',
+    '|E250|999|0,00|01112026|100099|||||112026|',
+    '|E300|PR|01112026|30112026|',
+    '|E310|1|0,00|50,00|0,00|60,00|3,00|0,00|0,00|0,00|13,00|0,00|0,00|8,00|0,00|1,00|0,00|7,00|0,00|7,00|0,00|4,00|',
+    '|E311|PR220004|Débito do ajuste|3,00|',
+    '|E313|15|55|1||10|CH10|03112026|PF-1|3,00|',
+    '|E311|PR350005|Débito do ajuste|4,00|',
+    '|E313|15|55|1||10|CH10|03112026|PF-1|4,00|',
+    '|E316|000|11,00|01112026|100099|||||112026|',
+    '|E500|0|01112026|30112026|',
+    '|E510|5102|50|200,00|200,00|10,00|',
+    '|E520|0|10,00|4,00|0|0|0,00|6,00|',
+    '|E990|25|',
+);
+foreach ($esperado as $i => $linha) {
+    // Dos cadastros importa só que foram citados.
+    exigir(str_starts_with($obtido[$i] ?? '', $linha) && ($i < 3 || $obtido[$i] === $linha), 'bloco E, linha ' . ($i + 1) . ":\n[" . ($obtido[$i] ?? '') . "]\n[" . $linha . ']');
+}
+exigir(count($obtido) === count($esperado), 'só essas linhas no bloco E: ' . count($obtido));
+[, $r] = $gerar($apuracao('100'), array('confirmado' => 'S') + $envio, h: array('C031' => array('CodigoReceitaSPED' => ' 1015 ') + $opcoes['C031']));
+$obtido = array_values(preg_grep('/^\|(E11|0150)/', $linhas($r)) ?: array());
+exigir($obtido === array('|E110|100,00|0,00|0,00|0,00|300,00|0,00|0,00|0,00|0,00|0,00|0,00|0,00|200,00|0,00|', '|E116|000|0,00|01112026|1015|||||112026|'), 'sem detalhar não há ajuste; o crédito maior passa adiante; a receita vem de Opções: ' . json_encode($obtido));
+// A apuração que não fecha com os documentos vira pendência: aqui não há documento nenhum.
+[, $r] = $gerar($apuracao(), $envio);
+$pergunta = (string) ($r['confirmar'] ?? '');
+exigir(str_contains($pergunta, 'O débito de ICMS da apuração (1000,00) difere da soma dos documentos (0,00)') && str_contains($pergunta, 'O crédito de IPI da apuração (4,00)'), 'avisa a apuração que não fecha: ' . $pergunta);
+[, $r] = $gerar($apuracao('0'), $envio);
+exigir(!str_contains((string) ($r['confirmar'] ?? ''), 'O débito de ICMS'), 'o total que fecha não vira pendência');
 
 // Uma leitura que falha não vira arquivo incompleto.
 $falha = (new BancoFalso())->quando('FROM C004', array($empresa))->quando('FROM C007 LEFT', array($contador))->quando('FROM C007', array(array('id' => '443', 'nome' => 'JOSÉ')))->quando('JOIN D024', static fn (): mixed => false);

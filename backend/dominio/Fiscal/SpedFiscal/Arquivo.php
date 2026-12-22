@@ -11,14 +11,18 @@ use Fx\Framework\Banco\Conexao;
  */
 final class Arquivo
 {
-    /** Os blocos que ainda saem sem movimento (tickets 09 a 11). */
-    public const BLOCOS_QUE_FALTAM = array('E', 'G', 'H', 'K');
+    /** Os blocos que ainda saem sem movimento (tickets 10 e 11). */
+    public const BLOCOS_QUE_FALTAM = array('G', 'H', 'K');
     private const LOTE = 500;
     /** C031 dataNFRecebidaSPED e dataNFRecebidaLancarSPED (fiscal.php:18-28); o resto é a data de entrada. */
     private const DATAS_DA_NOTA_RECEBIDA = array('2' => 'T013_Data_Emissao', '3' => 'T013_Data_Entrada_Estoque');
 
     /** @var list<string> o que falta no cadastro */
     public array $pendencias = array();
+    /** @var array<int|string, true> quem é citado só num ajuste da apuração, pelo id */
+    public array $participantes = array();
+    /** @var list<string> os estados com apuração de ST, que pedem o 0015 */
+    public array $estados = array();
     /** @var array<int|string, string> o código de cada produto citado, pelo id */
     public array $produtos = array();
     /** @var array<int|string, true> as unidades citadas, pelo id */
@@ -53,7 +57,8 @@ final class Arquivo
     public function gerar(): string
     {
         // O bloco 0 é montado por último, porque cadastra o que os outros citam, e sai primeiro.
-        $blocos = array(...self::semMovimento('B'), ...BlocoC::linhas($this), ...BlocoD::linhas($this));
+        $documentos = array(...BlocoC::linhas($this), ...BlocoD::linhas($this));
+        $blocos = array(...self::semMovimento('B'), ...$documentos, ...BlocoE::linhas($this, $documentos));
         foreach (self::BLOCOS_QUE_FALTAM as $bloco) {
             array_push($blocos, ...self::semMovimento($bloco));
         }

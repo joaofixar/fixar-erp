@@ -7,7 +7,7 @@ final class Bloco0
 {
     public static function linhas(Arquivo $arquivo): array
     {
-        $linhas = array(...self::empresa($arquivo), self::contador($arquivo), ...self::participantes($arquivo), ...self::produtos($arquivo), ...self::textos($arquivo));
+        $linhas = array(...self::empresa($arquivo), ...self::inscricoesDeSubstituto($arquivo), ...array(self::contador($arquivo)), ...self::participantes($arquivo), ...self::produtos($arquivo), ...self::textos($arquivo));
         $linhas[] = '|0990|' . (count($linhas) + 1) . '|';
         return $linhas;
     }
@@ -119,12 +119,21 @@ final class Bloco0
             array('SELECT T013_D024_Id FROM T007 AS nota INNER JOIN T132 ON T132_T007_Id = nota.T007_Id INNER JOIN T013 ON T013_Chave_Acesso_Nfe = T132_Chave_Acesso WHERE' . $emitida('nota') . " AND nota.T007_Flag_ACP = '6'", $dias),
             array('SELECT citada.T007_D024_Id FROM T007 AS nota INNER JOIN T132 ON T132_T007_Id = nota.T007_Id INNER JOIN T007 AS citada ON citada.T007_Chave_Acesso_Nfe = T132_Chave_Acesso WHERE' . $emitida('nota') . " AND nota.T007_Flag_ACP = '6'", $dias),
         );
+        $campos = 'SELECT D024_Id, D024_Flag_Pessoa_Fisica_Juridica, D024_Cnpj, D024_Cpf, D024_Inscricao_Estadual, D024_Nome_Empresa, D030_Codigo_Pais, D020_Codigo_IBGE, D024_Endereco, D024_Numero, D024_Complemento, D024_Bairro';
         $linhas = $arquivo->ler(
-            'SELECT D024_Id, D024_Flag_Pessoa_Fisica_Juridica, D024_Cnpj, D024_Cpf, D024_Inscricao_Estadual, D024_Nome_Empresa, D030_Codigo_Pais, D020_Codigo_IBGE, D024_Endereco, D024_Numero, D024_Complemento, D024_Bairro'
-            . ' FROM (' . implode(' UNION ', array_column($origens, 0)) . ') AS citados INNER JOIN D024 ON D024_Id = citados.id'
+            $campos . ' FROM (' . implode(' UNION ', array_column($origens, 0)) . ') AS citados INNER JOIN D024 ON D024_Id = citados.id'
             . ' LEFT JOIN D020 ON D020_Id = D024_D020_Id LEFT JOIN D030 ON D030_Id = D024_D030_Id WHERE D024_Id > 0 ORDER BY D024_Id',
             array_merge(...array_column($origens, 1)),
         );
+        // Quem só aparece num ajuste vem depois, na ordem em que foi citado (bloco_0.php:563).
+        $faltam = array_diff(array_keys($arquivo->participantes), array_column($linhas, 'D024_Id'));
+        if ($faltam !== array()) {
+            $marcadores = implode(', ', array_fill(0, count($faltam), '?'));
+            array_push($linhas, ...$arquivo->ler(
+                $campos . " FROM D024 LEFT JOIN D020 ON D020_Id = D024_D020_Id LEFT JOIN D030 ON D030_Id = D024_D030_Id WHERE D024_Id > 0 AND D024_Id IN ($marcadores) ORDER BY FIELD(D024_Id, $marcadores)",
+                array(...$faltam, ...$faltam),
+            ));
+        }
         return array_map(static fn (array $linha): string => self::participante($arquivo, $linha), $linhas);
     }
 
@@ -202,6 +211,22 @@ final class Bloco0
         foreach (array('0450' => $arquivo->informacoes, '0460' => $arquivo->observacoes) as $registro => $textos) {
             foreach ($textos as $codigo => $texto) {
                 $linhas[] = Texto::registro(array((string) $registro, (string) $codigo, Texto::espacos(Texto::limpo($texto))));
+            }
+        }
+        return $linhas;
+    }
+
+    /** 0015: a inscrição da empresa como substituta nos estados do E200 (bloco_0.php:117-133). */
+    private static function inscricoesDeSubstituto(Arquivo $arquivo): array
+    {
+        $linhas = array();
+        foreach ($arquivo->porNota(
+            'SELECT D018_Id AS id, D018_UF AS uf, D053_Inscricao_Estadual_ST AS ie_st FROM D018 INNER JOIN D053 ON D053_D018_Id = D018_Id WHERE D018_Id IN (%s) AND D053_C004_Id = ' . $arquivo->empresa . ' ORDER BY D018_UF, D053_Id',
+            $arquivo->estados,
+            'id',
+        ) as $inscricoes) {
+            if ((string) $inscricoes[0]['ie_st'] !== '') {
+                $linhas[] = Texto::registro(array('0015', trim((string) $inscricoes[0]['uf']), Texto::codigo($inscricoes[0]['ie_st'])));
             }
         }
         return $linhas;
