@@ -6,8 +6,8 @@ namespace Fx\Dominio\Fiscal\SpedFiscal;
 trait Leitura
 {
     /** A data que põe a nota recebida no período, e a que sai escrita nela. */
-    public readonly string $dataDaNotaRecebida;
-    public readonly string $dataLancada;
+    public string $dataDaNotaRecebida;
+    public string $dataLancada;
 
     /** C031 dataNFRecebidaSPED e dataNFRecebidaLancarSPED (fiscal.php:18-28, contribuicoes.php:18-28); o resto é a data de entrada. */
     private function escolherDatas(array $opcoes): void
