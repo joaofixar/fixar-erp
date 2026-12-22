@@ -108,7 +108,7 @@ return array(
     array('grupo' => 'Configuração', 'nome' => 'Comercial', 'codigo' => 'CCM', 'c029' => array(71, 92, 194, 197, 204, 216), 'tela' => 'cad/comercialconfig'),
     array('grupo' => 'Configuração', 'nome' => 'Condições de pagamento', 'codigo' => 'CPG', 'c029' => 14, 'tela' => 'ven/condicoes'),
     array('grupo' => 'Configuração', 'nome' => 'Financeiro', 'codigo' => 'CFI', 'c029' => 62, 'tela' => 'cad/financeiroconfig'),
-    array('grupo' => 'Configuração', 'nome' => 'P.C.P.', 'codigo' => 'CPC', 'c029' => 120, 'legado' => 'abrirJanela(event, divIdRootAberto(), \'\', menuId(\'cad053\'), \'P.C.P.\', \'.: P.C.P. :.\', \'/cad/cad053/content/cad053ContentEngenharia/\', \'\', [950,550], false, false, \'center\');'),
+    array('grupo' => 'Configuração', 'nome' => 'P.C.P.', 'codigo' => 'CPC', 'c029' => 120, 'tela' => 'cad/pcpconfig'),
     array('grupo' => 'Configuração', 'nome' => 'Comex', 'codigo' => 'CCX', 'c029' => 58, 'tela' => 'cad/comexconfig'),
     array('grupo' => 'Configuração', 'nome' => 'Nota Fiscal', 'codigo' => 'CNF', 'c029' => 266, 'tela' => 'cad/participantes'),
     array('grupo' => 'Configuração', 'nome' => 'MDF-e', 'codigo' => 'MDF', 'c029' => 242, 'tela' => 'fis/mdfeconfig'),
