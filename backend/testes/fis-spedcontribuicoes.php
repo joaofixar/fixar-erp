@@ -13,7 +13,7 @@ require_once dirname(__DIR__, 2) . '/framework/testes/apoio/teste-de-tela.php';
 $opcoes = array('C031' => array('dataNFRecebidaSPED' => '1', 'dataNFRecebidaLancarSPED' => '3'));
 $empresa = array(
     'C004_Id' => '3', 'C004_Nome_Empresa' => 'FIXAÇÃO INDUSTRIAL', 'C004_Cnpj' => '12.345.678/0001-90', 'C004_Numero_Suframa' => '0', 'D018_UF' => 'PR', 'D020_Codigo_IBGE' => '4106902',
-    'C004_Flag_Natureza_Pessoa_Juridica' => '00', 'C004_Flag_Tipo_Atividade' => '2', 'C004_Flag_Incidencia_Tributaria' => '1', 'C004_Flag_Metodo_Apropriacao_Credito' => '1', 'C004_Flag_Tipo_Contribuicao' => '1',
+    'C004_Flag_Natureza_Pessoa_Juridica' => '00', 'C004_Flag_Tipo_Atividade' => '2', 'C004_Flag_Incidencia_Tributaria' => '1', 'C004_Flag_Metodo_Apropriacao_Credito' => '1', 'C004_Flag_Tipo_Contribuicao' => '1', 'C004_Percentual_PIS' => '1.65', 'C004_Percentual_COFINS' => '7.60',
 );
 $contador = array(
     'C007_Nome' => 'JOSÉ', 'C007_Cpf' => '111.222.333-44', 'C007_Crc' => 'PR-012345/O', 'C007_Cnpj' => '', 'C007_Cep' => '80000-000', 'C007_Endereco' => 'RUA B', 'C007_Numero' => '9',
@@ -30,6 +30,12 @@ $recebida = array('id' => '70', 'numero' => '321', 'participante' => '15', 'emis
 $emitida = array('id' => '80', 'numero' => '55', 'participante' => '16', 'execucao' => null, 'parcelas' => '1') + $recebida;
 $item = array('nota' => '70', 'produto' => 'SV-1', 'descricao' => 'USINAGEM É', 'valor' => '1000', 'desconto' => '0', 'cst_pis' => '50', 'base_pis' => '1000', 'aliquota_pis' => '1.65', 'pis' => '16.5', 'cst_cofins' => '50', 'base_cofins' => '1000', 'aliquota_cofins' => '7.6', 'cofins' => '76', 'credito' => '03', 'conta_id' => '5', 'conta' => '3.1.01');
 $banco = static fn (array $casos = array()): BancoFalso => (new BancoFalso())
+    ->quando('AS movimento_m', $casos['movimento_m'] ?? array())
+    ->quando('AS cst_da_entrada', static fn (string $sql): array => str_contains($sql, 'Base_PIS') ? $casos['entradas_pis'] ?? array() : $casos['entradas_cofins'] ?? array())
+    ->quando('AS base_calculo', static fn (string $sql): array => str_contains($sql, 'Base_PIS') ? $casos['detalhes_pis'] ?? array() : $casos['detalhes_cofins'] ?? array())
+    ->quando('AS base_do_51', static fn (string $sql): array => str_contains($sql, 'Base_PIS') ? $casos['cst_51'] ?? array() : array())
+    ->quando('AS custo_final', static fn (string $sql): array => str_contains($sql, 'Base_PIS') ? $casos['saidas_pis'] ?? array() : $casos['saidas_cofins'] ?? array())
+    ->quando('AS receitas', static fn (string $sql): array => str_contains($sql, 'T008_Situacao_Tributaria_PIS') ? $casos['isentas'] ?? array() : array())
     ->quando('FROM T084 LEFT JOIN D022', $casos['ctes'] ?? array())
     ->quando('AS base_sem_reducao', $casos['comunicacao'] ?? array())
     ->quando('AS movimento_c', $casos['movimento_c'] ?? array())
@@ -221,6 +227,61 @@ exigir(array_values(preg_grep('/^\\|D/', $linhas($r)) ?: array()) === array('|D0
 [, $r] = $gerar($banco(array('ctes' => array(array('participante' => null) + $cte))), array('confirmado' => ''));
 exigir(str_contains((string) ($r['confirmar'] ?? ''), 'O CT-e 456 está sem a transportadora'), 'avisa da transportadora: ' . json_encode($r, JSON_UNESCAPED_UNICODE));
 
+// Bloco M: crédito, contribuição, código de receita e receita isenta, do PIS e depois da COFINS.
+$saida = array('cst' => '01', 'aliquota' => '1.65', 'bruto' => '1000', 'base' => '900', 'valor' => '14.84', 'quantidade' => '10', 'custo_final' => '0');
+$casoM = array(
+    'movimento_m' => array(array('movimento_m' => '1')),
+    'entradas_pis' => array(array('estado' => 'I', 'cst_da_entrada' => '01', 'aliquota' => '1.65', 'quantidade' => '4', 'base' => '200', 'bruto' => '210')),
+    'entradas_cofins' => array(array('estado' => 'I', 'cst_da_entrada' => '01', 'aliquota' => '7.60', 'quantidade' => '4', 'base' => '300', 'bruto' => '210')),
+    'detalhes_pis' => array(array('estado' => 'I', 'base_calculo' => '02', 'cst' => '01', 'base' => '200')),
+    'detalhes_cofins' => array(array('estado' => 'I', 'base_calculo' => '02', 'cst' => '01', 'base' => '300')),
+    'cst_51' => array(array('natureza' => '03', 'base_do_51' => '100'), array('natureza' => '13', 'base_do_51' => '50.5')),
+    'saidas_pis' => array($saida, array('cst' => '05', 'base' => '100', 'bruto' => '100') + $saida),
+    'saidas_cofins' => array(array('aliquota' => '7.60') + $saida),
+    'isentas' => array(array('cst' => '04', 'total' => '30', 'conta_id' => '9', 'conta' => '4.1'), array('cst' => '08', 'total' => '40', 'conta_id' => null, 'conta' => null)),
+    'contas' => $caso['contas'],
+);
+$falso = $banco($casoM);
+[, $r] = $gerar($falso);
+$blocoM = static fn (array $linhas): array => array_values(preg_grep('/^\\|M/', $linhas) ?: array());
+$obtido = $linhas($r);
+$m = array(
+    '|M001|0|',
+    '|M100|301|0|200,00|1,65|0,00|0,00|3,30|0|0|0|3,30|0|3,30|0|',
+    '|M105|02||200,00||200,00|200,00||||',
+    // O CST 51 sai à parte, com o saldo todo por usar.
+    '|M100|201|0|150,50|1,65|||2,48|0|0|0|2,48|1|0,00|2,48|',
+    '|M105|03|51|100,00||100,00|100,00||||', '|M105|13|51|50,50||50,50|50,50||||',
+    '|M200|16,50|0,00|0,00|16,50|0,00|0,00|16,50|0,00|0,00|0,00|0,00|16,50|',
+    '|M205|08|691201|16,50|',
+    '|M210|01|1000,00|900,00|0,00|0,00|900,00|1,65|||14,85|0,00|0,00|0,00|0,00|14,85|',
+    '|M210|32|100,00|100,00|0,00|0,00|100,00|1,65|10,00||1,65|0,00|0,00|0,00|0,00|1,65|',
+    '|M400|04|30,00|4.1||', '|M410||30,00|4.1||', '|M400|08|40,00|||', '|M410|999|40,00|||',
+    '|M500|301|0|300,00|7,60|0,00|0,00|22,80|0,00|0,00|0,00|22,80|0|22,80|0,00|',
+    // A base é a da COFINS: o Hardness repete aqui a do último M105 (bloco_M.php:588).
+    '|M505|02|01|300,00||300,00|300,00||||',
+    '|M600|68,40|0,00|0,00|68,40|0,00|0,00|68,40|0,00|0,00|0,00|0,00|68,40|',
+    '|M605|08|585601|68,40|',
+    '|M610|01|1000,00|900,00|0,00|0,00|900,00|7,60|||68,40|0,00|0,00|0,00|0,00|68,40|',
+    '|M990|20|',
+);
+exigir($blocoM($obtido) === $m, 'o bloco M: ' . json_encode(array_values(array_diff($blocoM($obtido), $m)), JSON_UNESCAPED_UNICODE));
+exigir(count(preg_grep('/^\\|0500\\|.*\\|4\\.1\\|/', $obtido) ?: array()) === 1 && $falso->passos === array(), 'cita a conta da receita isenta, e não grava');
+
+// Cumulativo: sem crédito nem isenta, e o total vem do valor das notas. Misto a 0,65%: a contribuição fica fora do total, e a tela avisa.
+$cumulativo = array('empresa' => array('C004_Flag_Incidencia_Tributaria' => '2', 'C004_Percentual_PIS' => '0.65'), 'saidas_pis' => array(array('aliquota' => '0.65', 'valor' => '5.84') + $saida)) + $casoM;
+[, $r] = $gerar($banco($cumulativo));
+$obtido = $blocoM($linhas($r));
+exigir(array_slice($obtido, 0, 4) === array('|M001|0|', '|M200|0,00|0,00|0,00|0,00|0,00|0,00|0,00|5,84|0,00|0,00|5,84|5,84|', '|M205|12|691201|5,84|', '|M210|51|1000,00|900,00|0,00|0,00|900,00|0,65|||5,85|0,00|0,00|0,00|0,00|5,85|'), 'cumulativo: ' . json_encode($obtido));
+[, $r] = $gerar($banco(array('empresa' => array('C004_Flag_Incidencia_Tributaria' => '3', 'C004_Percentual_PIS' => '0.65')) + $cumulativo), array('confirmado' => ''));
+exigir(str_contains((string) ($r['confirmar'] ?? ''), 'A contribuição de PIS apurada (5,85) não entrou toda no total a recolher (0,00).'), 'avisa do misto: ' . json_encode($r, JSON_UNESCAPED_UNICODE));
+
+// Os avisos pela soma dos documentos: o crédito que não chega à apuração, e a venda que não está nos documentos.
+// O CT-e de CFOP com CST 01 é entrada: não conta como venda.
+[, $r] = $gerar($banco(array('ctes' => array($cte, array('numero' => '458', 'cst_pis' => '01') + $cte)) + $casoD + $casoM), array('confirmado' => ''));
+exigir(str_contains((string) ($r['confirmar'] ?? ''), 'Os documentos trazem crédito de PIS de 13,20; a apuração leva 5,78 e não o desconta da contribuição.')
+    && str_contains((string) $r['confirmar'], 'A base de PIS da apuração (1000,00) não é a dos documentos (0,00)'), 'avisa da diferença: ' . json_encode($r, JSON_UNESCAPED_UNICODE));
+
 // O regime muda a abertura, e dezembro pede o 0120.
 $comeca = static fn (array $l, string $r): array => array_values(preg_grep('/^\|' . $r . '\|/', $l) ?: array());
 [, $r] = $gerar($banco(array('empresa' => array('C004_Flag_Metodo_Apropriacao_Credito' => '2'))));
@@ -238,7 +299,7 @@ exigir(array_slice($linhas($r), 1, 4) === array('|0001|1|', '|0990|3|', '|A001|1
 // As pendências voltam como pergunta.
 [, $r] = $gerar($banco(array('contador' => array('C007_Cpf' => '', 'C007_Crc' => null), 'recebidas' => array($recebida))), array('confirmado' => ''));
 $pergunta = (string) ($r['confirmar'] ?? '');
-exigir(($r['ok'] ?? null) === false && str_contains($pergunta, 'o bloco M:') && str_contains($pergunta, 'Falta CPF do contador') && str_contains($pergunta, 'Falta CRC do contador') && str_contains($pergunta, 'A conta 4.1 está inativa'), 'pergunta antes de entregar: ' . $pergunta);
+exigir(($r['ok'] ?? null) === false && !str_contains($pergunta, 'ainda não gera') && str_contains($pergunta, 'Falta CPF do contador') && str_contains($pergunta, 'Falta CRC do contador') && str_contains($pergunta, 'A conta 4.1 está inativa'), 'pergunta antes de entregar: ' . $pergunta);
 [, $r] = $gerar($banco(array('movimento' => array(), 'recebidas' => array(array('id' => '70') + $recebida))), array('confirmado' => ''));
 exigir(str_contains((string) ($r['confirmar'] ?? ''), 'nenhuma que abra o bloco 0'), 'serviço sem abertura de bloco 0: ' . json_encode($r));
 

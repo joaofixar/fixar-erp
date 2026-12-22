@@ -49,14 +49,14 @@ final class Arquivo
     {
         $this->matriz = $this->ler(
             'SELECT C004_Id, C004_Nome_Empresa, C004_Cnpj, C004_Numero_Suframa, D018_UF, D020_Codigo_IBGE, C004_Flag_Natureza_Pessoa_Juridica, C004_Flag_Tipo_Atividade, C004_Flag_Incidencia_Tributaria,'
-            . ' C004_Flag_Metodo_Apropriacao_Credito, C004_Flag_Tipo_Contribuicao FROM C004 LEFT JOIN D018 ON D018_Id = C004_D018_Id LEFT JOIN D020 ON D020_Id = C004_D020_Id WHERE C004_Id = ?',
+            . ' C004_Flag_Metodo_Apropriacao_Credito, C004_Flag_Tipo_Contribuicao, C004_Percentual_PIS, C004_Percentual_COFINS FROM C004 LEFT JOIN D018 ON D018_Id = C004_D018_Id LEFT JOIN D020 ON D020_Id = C004_D020_Id WHERE C004_Id = ?',
             array($this->empresa),
         )[0] ?? throw new LeituraFalhou();
         $this->cnpj = Texto::codigo($this->matriz['C004_Cnpj']);
         // O bloco 0 é montado por último, porque cadastra o que os outros citam, e sai primeiro.
         $blocos = array(...BlocoA::linhas($this), ...BlocoC::linhas($this), ...BlocoD::linhas($this));
-        // O bloco M ainda sai sem movimento (ticket 16); o F, sempre, como no Hardness (bloco_D.php:434).
-        array_push($blocos, '|F001|1|', '|F990|2|', '|M001|1|', '|M990|2|', '|P001|1|', '|P990|2|', '|1001|1|', '|1990|2|', '|9001|0|');
+        // O F sai sempre sem movimento (bloco_D.php:434).
+        array_push($blocos, '|F001|1|', '|F990|2|', ...BlocoM::linhas($this, $blocos), ...array('|P001|1|', '|P990|2|', '|1001|1|', '|1990|2|', '|9001|0|'));
         return implode("\r\n", self::encerrar(array_merge(Bloco0::linhas($this), $blocos))) . "\r\n";
     }
 
