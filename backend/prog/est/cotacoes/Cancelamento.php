@@ -12,7 +12,7 @@ use Fx\Prog\Est\Cotacaoprodutos\Itens;
  * (T004) e do pedido de venda (T006); a cotação fica perdida com o motivo.
  * Diferenças: o motivo é obrigatório (o legado marca "* Motivo" e aceita vazio); recusa a cotação já
  * cancelada ou com OC fora do status 8, que no legado só escondem o botão (grid_func-callback.php:35-50);
- * o UPDATE dos itens do legado usa mysqli_query sem conexão e não roda; aqui roda, numa transação.
+ * tudo numa transação.
  */
 final class Cancelamento
 {

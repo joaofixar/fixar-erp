@@ -9,10 +9,10 @@ use Fx\Framework\Tela\Regras as Base;
 
 /**
  * O cabeçalho da OC: a gravação do est016form01 e do est016FormIncluirOC (src/hardness3/prog/est/est016/form.php)
- * e os gatilhos e a trava da configuracoes/T224.php. Os gatilhos de lá rodam com mysqli_query sem
- * conexão, que não executa: aqui rodam a totalização e os prazos, que só recalculam; ficam de fora zerar
- * os preços brutos dos itens e voltar o status 10 para 9 (T224.php:42 e 47), que mudariam dado que o
- * legado nunca mudou.
+ * e os gatilhos e a trava da configuracoes/T224.php.
+ *
+ * Diferença: alterar o cabeçalho não zera os preços brutos dos itens (T224.php:42). Com a C031
+ * precopadraoVendaProduto bruto, é deles que saem o PDF e os descontos, e a OC ficaria com preço zero.
  */
 final class Regras extends Base
 {
@@ -112,7 +112,8 @@ final class Regras extends Base
 
     /**
      * form.php:271-274: o nome da transportadora; updateAfter (T224.php:38-49): a totalização de cada
-     * item e da OC, e os prazos pelas parcelas, quando há.
+     * item, os prazos pelas parcelas, quando há, a finalizada com valor pendente de volta ao status 9 e
+     * a totalização da OC.
      */
     public function depoisDeAlterar(Contexto $contexto, string $id): array
     {
@@ -122,6 +123,8 @@ final class Regras extends Base
             $sql[] = "CALL T225_Gravar_Totalizacao('" . (int) $item . "')";
         }
         $sql[] = "UPDATE T224 SET T224_Prazos_Pagamentos = IF(T224_Prazos(T224_Id) = '', T224_Prazos_Pagamentos, T224_Prazos(T224_Id)) WHERE T224_Id = " . $id;
+        $sql[] = "UPDATE T224 SET T224_Flag_Status = '9', T224_Nome_Status = T224_Status_Pedido('9', T224_Id) WHERE T224_Id = " . $id
+            . " AND T224_Flag_Status = '10' AND T224_Valor_Pendente > 0";
         $sql[] = "CALL T224_Gravar_Totalizacao_3('" . $id . "')";
         return $sql;
     }

@@ -11,8 +11,7 @@ use Fx\Prog\Est\Cotacaoprodutos\Aliquotas as DaCotacao;
  * com o retornaAliquotas do ramo da OC (EST015.php:6653-6800), que é o da cotação com a T224 e a T225:
  * a conta é a mesma (Cotacaoprodutos\Aliquotas::calcular).
  *
- * Diferenças: a T225A grava sempre (no legado o UPSERT roda com mysqli_query sem conexão); sem a tabela
- * do fornecedor (r_usarTabelaFornecedor), como na cotação.
+ * Diferença: sem a tabela do fornecedor (r_usarTabelaFornecedor), como na cotação.
  */
 final class Aliquotas
 {

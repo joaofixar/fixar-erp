@@ -16,9 +16,8 @@ use Fx\Prog\Est\Cotacoes\Formulario as CabecalhoDaCotacao;
  * form_func-ajax.php:309-433), e não gravam.
  *
  * O preço digitado é o T225_Valor_Preco_Unitario, o que a totalização multiplica: o legado mostra o sem
- * desconto, que na edição não chega ao total (os gatilhos que sincronizam rodam com mysqli_query sem
- * conexão). Ficam de fora o desconto da inclusão (ticket 22, parte 4), o histórico do último preço, o
- * dólar da importação e o pré-cadastro de produto.
+ * desconto, que o gatilho da edição troca pelo unitário (T225.php:84-85). Ficam de fora o desconto da
+ * inclusão (ticket 22, parte 4), o histórico do último preço, o dólar da importação e o pré-cadastro de produto.
  */
 final class Formulario implements Parte
 {
