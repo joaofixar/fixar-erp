@@ -22,6 +22,25 @@ final class Autorizacao
     private const COM_PROTOCOLO = array('100', '150', '110', '301', '302', '303');
     private const DENEGADA = array('110', '301', '302', '303');
     private const DUPLICIDADE = array('204', '539');
+    public const SEM_CERTIFICADO = 'Certificado digital não encontrado. Envie o .pfx no cadastro de Empresas.';
+
+    /**
+     * O que a porta da Sefaz recebe, da linha da T007 com a C004 (C004_Certificado_Digital,
+     * C004_Senha_Certificados, C004_Nome_Empresa, C004_Cnpj, C004_Flag_Tipo_Preenchimento_Reforma_Tributaria,
+     * T007_Empresa_Usuaria_Uf, T007_Ambiente_NFe). Null sem certificado.
+     */
+    public static function empresa(array $n): ?array
+    {
+        $pfx = base64_decode((string) $n['C004_Certificado_Digital'], true);
+        if ($pfx === false || $pfx === '') {
+            return null;
+        }
+        return array(
+            'pfx' => $pfx, 'senha' => (string) $n['C004_Senha_Certificados'], 'razao' => (string) $n['C004_Nome_Empresa'],
+            'uf' => (string) $n['T007_Empresa_Usuaria_Uf'], 'cnpj' => (string) $n['C004_Cnpj'],
+            'ambiente' => (int) $n['T007_Ambiente_NFe'], 'reforma' => (string) $n['C004_Flag_Tipo_Preenchimento_Reforma_Tributaria'] === '1',
+        );
+    }
 
     /**
      * @param \Closure(array): PortaDaSefaz $porta recebe a empresa (pfx, senha, uf...) e devolve a porta
@@ -47,16 +66,12 @@ final class Autorizacao
         if ((string) $n['T007_Flag_Cancelada'] === 'S') {
             return self::fim(false, 106, 'A nota está cancelada e não pode ser transmitida.');
         }
-        $pfx = base64_decode((string) $n['C004_Certificado_Digital'], true);
-        if ($pfx === false || $pfx === '') {
-            return self::gravar($banco, $nota, 121, 'Certificado digital não encontrado. Envie o .pfx no cadastro de Empresas.');
+        $empresa = self::empresa($n);
+        if ($empresa === null) {
+            return self::gravar($banco, $nota, 121, self::SEM_CERTIFICADO);
         }
         try {
-            $sefaz = $porta(array(
-                'pfx' => $pfx, 'senha' => (string) $n['C004_Senha_Certificados'], 'razao' => (string) $n['C004_Nome_Empresa'],
-                'uf' => (string) $n['T007_Empresa_Usuaria_Uf'], 'cnpj' => (string) $n['C004_Cnpj'],
-                'ambiente' => (int) $n['T007_Ambiente_NFe'], 'reforma' => (string) $n['C004_Flag_Tipo_Preenchimento_Reforma_Tributaria'] === '1',
-            ));
+            $sefaz = $porta($empresa);
         } catch (\Throwable $e) {
             return self::gravar($banco, $nota, 107, 'Certificado digital inválido ou senha errada: ' . $e->getMessage());
         }

@@ -169,11 +169,11 @@ exigir(str_contains(implode("\n", $banco->passos), "'" . date('Y-m-d') . "', 'ES
 
 // A janela traz os comandos pelo estado do título.
 [, $janela] = pedirJson('fin', 'receber', 'consulta/titulo', 'id=41', permissoes: array(35), banco: $bancoDaBaixa());
-exigir(array_column($janela['comandos'] ?? array(), 'nome') === array('baixarTitulo', 'alterarTitulo', 'cancelar'), 'aberto sem lancamento baixa e cancela: ' . json_encode(array_column($janela['comandos'] ?? array(), 'nome')));
+exigir(array_column($janela['comandos'] ?? array(), 'nome') === array('baixarTitulo', 'alterarTitulo', 'cancelar', 'registrarCobranca'), 'aberto sem lancamento baixa e cancela: ' . json_encode(array_column($janela['comandos'] ?? array(), 'nome')));
 [, $janela] = pedirJson('fin', 'receber', 'consulta/titulo', 'id=41', permissoes: array(35), banco: $bancoDaBaixa(array('T002_Valor_Recebido' => '10', 'Lancamentos' => '1')));
-exigir(array_column($janela['comandos'], 'nome') === array('baixarTitulo', 'estornar', 'alterarTitulo'), 'parcial baixa e estorna');
+exigir(array_column($janela['comandos'], 'nome') === array('baixarTitulo', 'estornar', 'alterarTitulo', 'registrarCobranca'), 'parcial baixa e estorna');
 [, $janela] = pedirJson('fin', 'receber', 'consulta/titulo', 'id=41', permissoes: array(35), banco: $bancoDaBaixa(array('T002_Valor_Recebido' => '100', 'T002_Data_Recebimento' => '2026-12-10', 'Lancamentos' => '1')));
-exigir(array_column($janela['comandos'], 'nome') === array('estornar', 'alterarTitulo'), 'recebido so estorna');
+exigir(array_column($janela['comandos'], 'nome') === array('estornar', 'alterarTitulo', 'registrarCobranca'), 'recebido so estorna');
 
 // Cancelar: C029 190, sem lançamento; motivo, T020 CANCELADO pelo total e a marca.
 $bancoDoCancelar = static fn (string $lancamentos = '0', string $agrupado = '0'): BancoFalso => (new BancoFalso())
@@ -222,7 +222,7 @@ exigir(!str_contains(implode("\n", $banco->passos), 'T002_Valor_Duplicata ='), '
 // Renegociar: dois títulos do mesmo cliente em 3 parcelas, com acréscimo repartido.
 $doisTitulos = static fn (string $pessoa2 = '8'): BancoFalso => (new BancoFalso(array(), '600'))
     ->quando('FROM D027', array(array('D027_Id' => '5', 'D027_Portador' => 'BOLETO')))
-    ->quando('FOR UPDATE', array(
+    ->quando('_Id_Agrupado, 0) <= 0', array(
         array('Id' => '41', 'Pessoa' => '8', 'Empresa' => '3', 'Plano' => '9', 'Grupo' => '1', 'Portador' => '5', 'Duplicata' => '1200A', 'Documento' => '1200', 'NotaId' => '0', 'Saldo' => '60.00', 'Nome' => 'ACME LTDA', 'Comissao' => '0'),
         array('Id' => '42', 'Pessoa' => $pessoa2, 'Empresa' => '3', 'Plano' => '9', 'Grupo' => '1', 'Portador' => '5', 'Duplicata' => '1200B', 'Documento' => '1200', 'NotaId' => '0', 'Saldo' => '40.00', 'Nome' => 'ACME LTDA', 'Comissao' => '0'),
     ))
@@ -232,6 +232,7 @@ $banco = $doisTitulos();
 [, $renegociou] = pedirJson('fin', 'receber', 'comando/renegociar', post: array('chaves' => array('41', '42'), 'aba' => '', 'parcelas' => '3', 'vencimento' => '10/01/2027', 'intervalo' => '30', 'portador' => '', 'acrescimo' => '3,00', 'desconto' => ''), envio: true, permissoes: array(35), banco: $banco);
 $passos = implode("\n", $banco->passos);
 exigir(($renegociou['ok'] ?? false) === true, 'renegocia: ' . json_encode($renegociou));
+exigir(str_contains((string) $banco->ultima('T002_Id IN'), 'FOR UPDATE'), 'renegociar trava os titulos');
 exigir(substr_count($passos, 'INSERT INTO T002 (') === 3 && str_contains($passos, "'1200A', '1200', CURDATE(), '2027-01-10', '2027-01-10', '33.33'") && str_contains($passos, "'1200C', '1200', CURDATE(), '2027-03-11', '2027-03-11', '33.34'"), 'tres parcelas com letras e intervalo: ' . $passos);
 exigir(substr_count($passos, "'Acréscimo reparcelamento', '1.00', 'C'") === 3 && !str_contains($passos, 'Desconto reparcelamento'), 'o acrescimo repartido');
 exigir(str_contains($passos, 'INSERT INTO T166') && substr_count($passos, 'INSERT INTO T244') === 5, 'historico e ligacoes');
@@ -245,9 +246,28 @@ exigir(str_contains((string) ($recusa['geral'] ?? ''), 'mesmo cliente') && end($
 [, $recusa] = pedirJson('fin', 'receber', 'comando/renegociar', post: array('chaves' => array('41'), 'aba' => '', 'parcelas' => '0', 'vencimento' => '', 'intervalo' => '0'), envio: true, permissoes: array(35), banco: $doisTitulos());
 exigir(count($recusa['erros'] ?? array()) === 3, 'recusa campo a campo: ' . json_encode($recusa));
 
+// Simular renegociação (o Simular da Cobranças antiga): as mesmas parcelas, sem gravar nada.
+$simular = array('chaves' => array('41', '42'), 'aba' => '', 'parcelas' => '3', 'vencimento' => '10/01/2027', 'intervalo' => '30', 'portador' => '', 'acrescimo' => '3,00', 'desconto' => '');
+$daLista = array_column(pedirJson('fin', 'receber', 'lista/cobranca', 'pagina=1', permissoes: array(35), banco: new BancoFalso())[1]['comandos'] ?? array(), null, 'nome');
+exigir(($daLista['simularRenegociacao']['onde'] ?? '') === 'selecao' && ($daLista['simularRenegociacao']['leitura'] ?? false) === true && !isset($daLista['renegociar']['leitura']) && array_column($daLista['simularRenegociacao']['campos'] ?? array(), 'id') === array_column($daLista['renegociar']['campos'] ?? array(), 'id'), 'o simular pede os campos do renegociar: ' . json_encode($daLista['simularRenegociacao'] ?? null));
+$banco = $doisTitulos();
+[, $simulou] = pedirJson('fin', 'receber', 'comando/simularRenegociacao', post: $simular, envio: true, permissoes: array(35), banco: $banco);
+exigir(($simulou['ok'] ?? false) === true && $banco->passos === array(), 'simula sem escrever: ' . json_encode($simulou) . ' ' . json_encode($banco->passos));
+exigir(($simulou['mensagem'] ?? '') === "Simulação; nada foi gravado. 2 títulos de ACME LTDA, saldo 100,00, em 3 parcelas:\n1/3 · 10/01/2027 · 34,33\n2/3 · 09/02/2027 · 34,33\n3/3 · 11/03/2027 · 34,34\nTotal 103,00", 'as parcelas simuladas: ' . json_encode($simulou['mensagem'] ?? null));
+exigir(!str_contains((string) $banco->ultima('T002_Id IN'), 'FOR UPDATE'), 'simular nao trava os titulos');
+$banco = $doisTitulos('9');
+[, $recusa] = pedirJson('fin', 'receber', 'comando/simularRenegociacao', post: $simular, envio: true, permissoes: array(35), banco: $banco);
+exigir(($recusa['geral'] ?? '') === 'Só se renegociam juntos títulos do mesmo cliente.' && $banco->passos === array(), 'simular recusa como o renegociar: ' . json_encode($recusa));
+$banco = $doisTitulos();
+[, $recusa] = pedirJson('fin', 'receber', 'comando/simularRenegociacao', post: array('chaves' => array('41'), 'parcelas' => '0', 'vencimento' => '', 'intervalo' => '0'), envio: true, permissoes: array(35), banco: $banco);
+exigir(count($recusa['erros'] ?? array()) === 3 && $banco->passos === array(), 'simular recusa campo a campo: ' . json_encode($recusa));
+$banco = $doisTitulos();
+[, $recusa] = pedirJson('fin', 'receber', 'comando/simularRenegociacao', post: $simular, envio: true, permissoes: array(157), banco: $banco);
+exigir(($recusa['geral'] ?? $recusa['erro'] ?? '') !== '' && ($recusa['ok'] ?? null) !== true && $banco->passos === array(), 'sem a 35 nao simula: ' . json_encode($recusa));
+
 // Recebido sem lançamento em banco: não estorna nem cancela pela tela nova.
 [, $janela] = pedirJson('fin', 'receber', 'consulta/titulo', 'id=41', permissoes: array(35), banco: $bancoDaBaixa(array('T002_Valor_Recebido' => '100', 'T002_Data_Recebimento' => '2026-12-10', 'Lancamentos' => '0')));
-exigir(array_column($janela['comandos'], 'nome') === array('alterarTitulo'), 'recebido sem lancamento so altera: ' . json_encode(array_column($janela['comandos'], 'nome')));
+exigir(array_column($janela['comandos'], 'nome') === array('alterarTitulo', 'registrarCobranca'), 'recebido sem lancamento so altera: ' . json_encode(array_column($janela['comandos'], 'nome')));
 $banco = (new BancoFalso())->quando('FOR UPDATE', $aberto(array('T002_Valor_Recebido' => '62.50')))->quando('COUNT(DISTINCT T019_D007_Id)', array(array('Bancos' => '0', 'Ultimo' => null)))->quando('FROM T002 LEFT JOIN D024', $aberto());
 [, $recusa] = pedirJson('fin', 'receber', 'comando/estornar', post: array('chave' => '41', 'motivo' => 'x', 'data' => '12/12/2026'), envio: true, permissoes: array(35), banco: $banco);
 exigir(str_contains((string) ($recusa['geral'] ?? ''), 'legado') && end($banco->passos) === 'ROLLBACK', 'sem lancamento nao estorna');
@@ -301,5 +321,88 @@ exigir(($movimentos['id'] ?? '') === 'movimentos' && count($movimentos['colunas'
 exigir($movimentos['linhas'][0] === array('01/11/2026', 'Emissão do título', '', '100,00', '', '100,00'), 'a emissao debita: ' . json_encode($movimentos['linhas'][0]));
 exigir($movimentos['linhas'][1] === array('02/12/2026', 'Recebido · ITAU', 'BOLETO', '', '10,00', '90,00'), 'a baixa credita com saldo corrido: ' . json_encode($movimentos['linhas'][1]));
 exigir(count($movimentos['linhas']) === 2, 'saldo fecha sem linha de diferenca');
+
+// Agenda de cobrança (fin001GridCobrancas, grid.php): a última observação do título, o boleto e
+// a previsão na lista, com os filtros da Cobranças antiga.
+$banco = new BancoFalso();
+[, $lista] = pedirJson('fin', 'receber', 'lista/cobranca', 'pagina=1', permissoes: array(35), banco: $banco);
+$rotulos = array_column($lista['colunas'], 'rotulo');
+foreach (array('Cobrança', 'Contato', 'Retornar', 'Boleto', 'Previsão', 'Vendedor', 'Atraso') as $rotulo) {
+    exigir(in_array($rotulo, $rotulos, true), 'a lista tem a coluna ' . $rotulo . ': ' . json_encode($rotulos));
+}
+$sql = $banco->ultima('LIMIT');
+exigir(str_contains($sql, 'D085_Id = (SELECT MAX(D085_Id) FROM D085 WHERE D085_T002_Id = T002_Id)'), 'so a ultima observacao do titulo: ' . $sql);
+exigir(str_contains($sql, "T117_Flag_Cancelado, 'N') <> 'S'"), 'o boleto que vale e o nao cancelado');
+$filtros = array_column($lista['filtros'], 'rotulo');
+foreach (array('Retornar', 'Contato', 'Observação', 'Previsão', 'Grupo', 'Nosso número') as $rotulo) {
+    exigir(in_array($rotulo, $filtros, true), 'o Receber filtra por ' . $rotulo . ': ' . json_encode($filtros));
+}
+$banco = new BancoFalso();
+pedirJson('fin', 'receber', 'lista/cobranca', 'pagina=1&D085_Data_Previsao_Retorno[0]=18/12/2026&D085_Data_Previsao_Retorno[1]=18/12/2026&D085_Mensagem=promete', permissoes: array(35), banco: $banco);
+$onde = substr($banco->ultima('LIMIT'), (int) strrpos($banco->ultima('LIMIT'), 'WHERE'));
+exigir(str_contains($onde, "D085_Data_Previsao_Retorno >= '2026-12-18'") && str_contains($onde, "D085_Mensagem LIKE '%promete%'"), 'filtra por retornar e pela observacao: ' . $onde);
+
+// A previsão de recebimento se edita na célula, em qualquer fila (grid.php: colunaEditar); nada mais do título.
+$previsao = array_column($lista['colunas'], null, 'id')['T002_Data_Previsao_Recebimento'] ?? array();
+exigir(($previsao['editavel']['tipo'] ?? '') === 'data', 'a previsao e editavel como data: ' . json_encode($previsao));
+$doTitulo = static fn (): BancoFalso => (new BancoFalso())->quando('FROM T002 LEFT JOIN D024', $aberto());
+[, $r, $banco] = pedirJson('fin', 'receber', 'lista/cobranca/celula', post: array('chave' => '41', 'campo' => 'T002_Data_Previsao_Recebimento', 'valor' => '20/12/2026'), envio: true, permissoes: array(35), banco: $doTitulo());
+exigir(($r['ok'] ?? null) === true && str_contains(implode(' ', $banco->passos), "T002_Data_Previsao_Recebimento = '2026-12-20'") && str_contains(implode(' ', $banco->passos), "T002_Id = '41'"), 'grava a previsao: ' . json_encode($r) . json_encode($banco->passos));
+[, $r, $banco] = pedirJson('fin', 'receber', 'celula', post: array('chave' => '41', 'campo' => 'T002_Valor_Duplicata', 'valor' => '1'), envio: true, permissoes: array(35), banco: $doTitulo());
+exigir(($r['ok'] ?? null) !== true && $banco->passos === array(), 'o valor do titulo nao se edita na celula: ' . json_encode($r));
+[, $r, $banco] = pedirJson('fin', 'receber', 'form', post: array('T002_Data_Previsao_Recebimento' => '20/12/2026'), envio: true, permissoes: array(35), banco: $doTitulo());
+exigir(($r['ok'] ?? null) === false && $banco->passos === array(), 'a ficha continua sem incluir titulo: ' . json_encode($r));
+[, $r, $banco] = pedirJson('fin', 'receber', 'celula', post: array('chave' => '41', 'campo' => 'T002_Data_Previsao_Recebimento', 'valor' => '20/12/2026'), envio: true, permissoes: array(35), banco: new BancoFalso());
+exigir(($r['ok'] ?? null) !== true && $banco->passos === array(), 'titulo de fora da empresa nao se edita: ' . json_encode($r));
+
+// Registrar cobrança (crm001FormEditarAgenda, aberto pela agenda do título): só com a C029 157;
+// sem ela o comando aparece desabilitado, como o Cancelar sem a 190.
+$doComando = static fn (array $permissoes): array => array_column(pedirJson('fin', 'receber', 'consulta/titulo', 'id=41', permissoes: $permissoes, banco: $bancoDaBaixa())[1]['comandos'] ?? array(), null, 'nome')['registrarCobranca'] ?? array();
+exigir(($doComando(array(35, 157))['permitido']['permitido'] ?? null) === true, 'com a 157 a janela registra cobranca: ' . json_encode($doComando(array(35, 157))));
+exigir(($doComando(array(35))['permitido']['permitido'] ?? null) === false, 'sem a 157 o comando fica desabilitado: ' . json_encode($doComando(array(35))));
+exigir(array_column($doComando(array(35, 157))['campos'] ?? array(), 'tipo', 'id') === array('mensagem' => 'area', 'retornar' => 'data', 'hora' => 'tempo'), 'mensagem, data e hora de retornar');
+$registrar = array('chave' => '41', 'mensagem' => 'Prometeu pagar sexta', 'retornar' => '20/12/2026', 'hora' => '14:30');
+[, $r, $banco] = pedirJson('fin', 'receber', 'comando/registrarCobranca', post: $registrar, envio: true, permissoes: array(35, 157), banco: $bancoDaBaixa());
+$passos = implode("\n", $banco->passos);
+exigir(($r['ok'] ?? false) === true && ($r['chave'] ?? '') === '41', 'registra: ' . json_encode($r));
+exigir(str_contains($passos, 'INSERT INTO D085') && str_contains($passos, "'8', '41', '7', '7', CURDATE(), CURTIME(), 'Prometeu pagar sexta', '2026-12-20', '14:30:00', 'S', 0"), 'a agenda do titulo, do cliente e do usuario: ' . $passos);
+[, $r, $banco] = pedirJson('fin', 'receber', 'comando/registrarCobranca', post: array('mensagem' => '  ') + $registrar, envio: true, permissoes: array(35, 157), banco: $bancoDaBaixa());
+exigir(isset($r['erros']['mensagem']) && $banco->passos === array(), 'sem mensagem nao registra: ' . json_encode($r));
+[, $r, $banco] = pedirJson('fin', 'receber', 'comando/registrarCobranca', post: array('retornar' => '31/02/2026') + $registrar, envio: true, permissoes: array(35, 157), banco: $bancoDaBaixa());
+exigir(isset($r['erros']['retornar']) && $banco->passos === array(), 'data de retornar invalida: ' . json_encode($r));
+[, $r, $banco] = pedirJson('fin', 'receber', 'comando/registrarCobranca', post: array('retornar' => '', 'hora' => '') + $registrar, envio: true, permissoes: array(35, 157), banco: $bancoDaBaixa());
+exigir(($r['ok'] ?? false) === true && str_contains(implode("\n", $banco->passos), "'Prometeu pagar sexta', '0000-00-00', '00:00:00'"), 'sem retornar grava zerado, como o legado: ' . implode("\n", $banco->passos));
+[, $r, $banco] = pedirJson('fin', 'receber', 'comando/registrarCobranca', post: $registrar, envio: true, permissoes: array(35), banco: $bancoDaBaixa());
+exigir(($r['ok'] ?? true) === false && str_contains((string) ($r['geral'] ?? ''), 'Cobranças') && $banco->passos === array(), 'sem a 157 nao registra: ' . json_encode($r));
+[, $r, $banco] = pedirJson('fin', 'receber', 'comando/registrarCobranca', post: $registrar, envio: true, permissoes: array(157), banco: $bancoDaBaixa());
+exigir(($r['ok'] ?? null) !== true && $banco->passos === array(), 'sem a 35 do Receber nao registra: ' . json_encode($r));
+[, $r, $banco] = pedirJson('fin', 'receber', 'comando/registrarCobranca', post: $registrar, envio: true, permissoes: array(35, 157), banco: new BancoFalso());
+exigir(($r['ok'] ?? true) === false && $banco->passos === array(), 'titulo de fora nao registra: ' . json_encode($r));
+
+// O histórico da agenda do título no painel do inspetor (fin001GridAgendaCobranca: só o título, do mais novo).
+$banco = (new BancoFalso())
+    ->quando('FROM D085 LEFT JOIN C007', array(array('D085_Data' => '2026-12-17', 'D085_Hora' => '09:10:00', 'Usuario' => 'ANA', 'D085_Data_Previsao_Retorno' => '2026-12-20', 'D085_Hora_Previsao_Retorno' => '14:30:00', 'D085_Mensagem' => 'Prometeu pagar sexta')))
+    ->quando('LIMIT', array(array('T002_Id' => '41')))
+    ->quando('FROM T002 LEFT JOIN D024', $aberto());
+[, $inspetor] = pedirJson('fin', 'receber', 'inspetor/41', permissoes: array(35), banco: $banco);
+$cobranca = array_column($inspetor['tabelas'] ?? array(), null, 'id')['cobranca'] ?? array();
+exigir(array_column($cobranca['colunas'] ?? array(), 'rotulo') === array('Data', 'Usuário', 'Retornar', 'Mensagem'), 'a tabela cobranca: ' . json_encode($cobranca));
+exigir(($cobranca['linhas'][0] ?? null) === array('17/12/2026 09:10', 'ANA', '20/12/2026 14:30', 'Prometeu pagar sexta'), 'a linha da agenda: ' . json_encode($cobranca['linhas'] ?? null));
+$sql = $banco->ultima('FROM D085 LEFT JOIN C007');
+exigir(str_contains($sql, "D085_T002_Id = '41'") && str_contains($sql, 'ORDER BY D085_Data DESC, D085_Id DESC'), 'so a agenda do titulo, do mais novo: ' . $sql);
+// A mesma agenda vai para a aba Cobrança da janela do título.
+[, $janela] = pedirJson('fin', 'receber', 'consulta/titulo', 'id=41', permissoes: array(35), banco: $banco);
+exigir(($janela['cobranca'] ?? null) === array(array('17/12/2026 09:10', 'ANA', '20/12/2026 14:30', 'Prometeu pagar sexta')), 'a agenda na janela: ' . json_encode($janela['cobranca'] ?? null));
+
+// Receber, Pagar, Caixa e Cobranças antigos saíram do menu; os códigos deles abrem as telas novas.
+$fonte = require dirname(__DIR__) . '/menu/entradas.php';
+foreach ($fonte as $entrada) {
+    exigir(!preg_match("/menuId\\('fin00[123]_?'\\)/", (string) ($entrada['legado'] ?? '')), 'o Hardness do financeiro saiu do menu: ' . ($entrada['nome'] ?? ''));
+    exigir(($entrada['codigo'] ?? '') !== 'COB', 'a Cobrancas saiu do menu');
+}
+foreach (array('RCL' => 'fin/receber', 'FIN001' => 'fin/receber', 'COB' => 'fin/receber', 'FIN001_' => 'fin/receber', 'PGL' => 'fin/pagar', 'FIN002' => 'fin/pagar', 'CXL' => 'fin/caixa', 'FIN003' => 'fin/caixa') as $codigo => $tela) {
+    $foi = \Fx\Framework\Rota\Ir::resolver($fonte, $codigo, static fn (): ?string => null);
+    exigir(($foi['dados']['tela'] ?? '') === $tela, "o Ir para $codigo abre $tela: " . json_encode($foi['dados'] ?? null));
+}
 
 echo "ok\n";

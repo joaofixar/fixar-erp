@@ -85,4 +85,53 @@ $banco = new BancoFalso();
 [, $fora] = pedirJson('fin', 'analisecredito', 'comando/liberarMarcados', post: array('chaves' => array('9')), envio: true, permissoes: array(39), banco: $banco);
 exigir(($fora['ok'] ?? true) === false && $banco->passos === array(), 'fora da fila nao libera');
 
+// Aba Notas (fin007grid03, a Análise de Crédito (Nota) do legado): as notas da empresa retidas
+// para análise (T007_Flag_Analise_Credito 1), com a situação do cliente.
+[$status] = pedirJson('fin', 'analisecredito', 'lista/notas', 'pagina=1', permissoes: array(35));
+exigir($status === 403, 'sem a C029 39 nao le a aba notas');
+exigir((new Fx\Prog\Fin\Analisecredito\Tela())->abasDaLista() === array('notas' => 'Notas'), 'a aba notas ao lado da fila');
+$banco = (new BancoFalso())->quando('LIMIT', array(array('T007_Id' => '70', 'D024_Id' => '56162', 'T007_Numero_Nota_Fiscal' => '1234')));
+[$status, $notas] = pedirJson('fin', 'analisecredito', 'lista/notas', 'pagina=1', permissoes: array(39), banco: $banco);
+$sql = $banco->ultima('LIMIT');
+exigir($status === 200, 'a aba notas responde: ' . $status . ' ' . json_encode($notas));
+exigir(str_contains($sql, 'T007_C004_Id = 3') && str_contains($sql, "T007_Flag_Analise_Credito = '1'"), 'as notas da empresa em analise: ' . $sql);
+exigir(str_contains($sql, 'T002_D024_Id = T007_D024_Id') && str_contains($sql, 'FROM T118'), 'vencido e a vencer do cliente da nota, forma de pagamento da nota: ' . $sql);
+exigir(array_column($notas['colunas'], 'rotulo') === array('NF', 'Emissão', 'Razão social', 'ABC', 'Classe', 'Valor da nota', 'Vencido', 'A vencer', 'Limite', 'Forma de pagamento', 'Observação financeira', 'Vendedor'), 'as colunas do fin007grid03: ' . json_encode(array_column($notas['colunas'], 'rotulo')));
+exigir(array_column($notas['filtros'], 'rotulo') === array('NF', 'Emissão', 'Razão social', 'Nome fantasia', 'Curva ABC', 'Valor da nota', 'Limite', 'Vendedor'), 'os filtros do fin007grid03: ' . json_encode(array_column($notas['filtros'], 'rotulo')));
+exigir(($notas['linhas'][0]['chave'] ?? '') === '70' && ($notas['linhas'][0]['abre'] ?? '') === '56162', 'a linha e a nota e abre o cliente: ' . json_encode($notas['linhas'][0] ?? null));
+exigir(array_column($notas['comandos'], 'nome') === array('liberarNotas', 'naoLiberarNotas'), 'os comandos da aba notas: ' . json_encode(array_column($notas['comandos'], 'nome')));
+
+// Liberar e Não liberar: pedem confirmação, como o dialogConfirm do legado, e gravam 2 ou 3 (grid_func-ajax.php:88-104).
+$emAnalise = static fn (): BancoFalso => (new BancoFalso())->quando('SELECT T007_Id FROM T007', array(array('T007_Id' => '70')));
+$banco = $emAnalise();
+[, $pergunta] = pedirJson('fin', 'analisecredito', 'comando/liberarNotas', post: array('chaves' => array('70'), 'aba' => 'notas'), envio: true, permissoes: array(39), banco: $banco);
+exigir(($pergunta['confirmar'] ?? '') !== '' && $banco->passos === array(), 'liberar pergunta antes: ' . json_encode($pergunta));
+foreach (array('liberarNotas' => '2', 'naoLiberarNotas' => '3') as $comando => $marca) {
+    $banco = $emAnalise();
+    [, $foi] = pedirJson('fin', 'analisecredito', 'comando/' . $comando, post: array('chaves' => array('70'), 'aba' => 'notas', 'confirmado' => 'S'), envio: true, permissoes: array(39), banco: $banco);
+    $passos = implode("\n", $banco->passos);
+    exigir(($foi['ok'] ?? false) === true && str_contains($passos, "UPDATE T007 SET T007_Flag_Analise_Credito = " . $marca . " WHERE T007_Id = 70 AND T007_Flag_Analise_Credito = '1'"), $comando . ' grava ' . $marca . ': ' . json_encode($foi) . ' ' . $passos);
+}
+$banco = new BancoFalso();
+[, $fora] = pedirJson('fin', 'analisecredito', 'comando/liberarNotas', post: array('chaves' => array('70'), 'aba' => 'notas', 'confirmado' => 'S'), envio: true, permissoes: array(39), banco: $banco);
+exigir(($fora['ok'] ?? true) === false && $banco->passos === array(), 'nota fora da analise nao libera: ' . json_encode($fora));
+$banco = $emAnalise();
+[, $semPermissao] = pedirJson('fin', 'analisecredito', 'comando/liberarNotas', post: array('chaves' => array('70'), 'aba' => 'notas', 'confirmado' => 'S'), envio: true, permissoes: array(35), banco: $banco);
+exigir(($semPermissao['ok'] ?? null) !== true && $banco->passos === array(), 'sem a 39 nao libera nota');
+
+// O clique na nota abre o cliente na janela do limite (o extrato do fin/limites), sem editar a nota.
+$banco = (new BancoFalso())->quando('FROM D024', array(array('D024_Id' => '56162', 'D024_Nome_Empresa' => 'ACME LTDA', 'D024_Valor_Limite' => '1000', 'Aberto' => '300', 'Vencido' => '0')));
+[$status, $cliente] = pedirJson('fin', 'analisecredito', 'consulta/cliente', 'id=56162', permissoes: array(39), banco: $banco);
+exigir($status === 200 && ($cliente['nome'] ?? '') === 'ACME LTDA' && ($cliente['saldo'] ?? '') !== '', 'a janela do cliente: ' . json_encode($cliente));
+
+// O menu: a Análise de Crédito (Nota) do Hardness sai; ACN e fin007Nota abrem a aba notas.
+$fonte = require dirname(__DIR__) . '/menu/entradas.php';
+foreach ($fonte as $entrada) {
+    exigir(!str_contains((string) ($entrada['legado'] ?? ''), "menuId('fin007Nota')") && ($entrada['codigo'] ?? '') !== 'ACN', 'a analise de credito da nota saiu do menu');
+}
+foreach (array('ACN', 'FIN007NOTA', 'fin007Nota') as $codigo) {
+    $foi = \Fx\Framework\Rota\Ir::resolver($fonte, $codigo, static fn (): ?string => null);
+    exigir(($foi['dados']['tela'] ?? '') === 'fin/analisecredito' && ($foi['dados']['aba'] ?? '') === 'notas', "o Ir para $codigo abre a aba notas: " . json_encode($foi['dados'] ?? null));
+}
+
 echo "ok\n";

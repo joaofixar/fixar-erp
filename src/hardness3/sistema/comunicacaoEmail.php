@@ -35,6 +35,9 @@ class comunicacaoEmail {
 			$row = mysql_fetch_assoc($retorno);
 			$pasta = $row['T139_Pasta'];
 		}
+		// Fixar: o servidor de leitura é o do ambiente (ADR 0070).
+		require_once dirname(__DIR__) . '/bibliotecas/classes/TransporteDeEmail.php';
+		list($host, $porta) = \TransporteDeEmail::imap($host, $porta, $login);
 		$this->host = $host;
 		$this->login = $login;
 		$this->password = $password;

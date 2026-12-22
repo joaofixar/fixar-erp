@@ -29,6 +29,15 @@ class Regras
     }
 
     /**
+     * A chave marcada na aba $aba da lista é desta tela? A aba que lista outra tabela (as notas ao
+     * lado da fila de pedidos) responde pela dela; as outras seguem o pertence.
+     */
+    public function pertenceNaAba(Contexto $contexto, string $id, string $aba): bool
+    {
+        return $this->pertence($contexto, $id);
+    }
+
+    /**
      * Recusa de excluir o registro $id (o restricaoTravar com operação excluir), antes da conferência
      * das referências. Texto = não exclui. Só vale para a tela que exclui().
      */

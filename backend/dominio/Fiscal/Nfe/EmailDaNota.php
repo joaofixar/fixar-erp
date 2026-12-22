@@ -18,7 +18,7 @@ use Fx\Framework\Contexto;
  * Destinatários: o e-mail de nota do cliente (ou o geral), mais o vendedor interno com
  * NFeEnviarEmailVendedorInterno = S; os contatos do cliente (D013) vão em cópia, salvo
  * NFeEnviarEmailIncluirContatosCC = N. Remetente: a caixa da NF-e na configuração (NFe_Email e
- * NFe_Email_SMTP_*), senão a caixa de quem envia (C007, ADR 0031).
+ * a senha dela), senão a caixa de quem envia (C007, ADR 0070).
  */
 final class EmailDaNota implements Modelo
 {
@@ -34,8 +34,8 @@ final class EmailDaNota implements Modelo
 
     public function permissoes(): array
     {
-        // Expedição Mercadorias [20] e Emitir NF [17], as telas de onde a nota sai.
-        return array(20, 17);
+        // Expedição Mercadorias [20] e Emitir NF [17], as telas de onde a nota sai, e Notas Fiscais [16].
+        return array(20, 17, 16);
     }
 
     public function rascunho(Contexto $contexto, int $id): array|string

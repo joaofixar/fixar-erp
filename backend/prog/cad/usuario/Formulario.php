@@ -27,7 +27,7 @@ final class Formulario implements Parte
             ->texto('C007_Nome', 'Nome', array('length' => array(33, 60)))
             ->texto('C007_DDD_Telefone', 'Telefone', array('length' => array(33, 60)))
             ->texto('C007_Telefone', '', array('length' => array(33, 60)));
-        // ADR 0031: a caixa é sempre da Hostinger, e a ficha não mostra o servidor nem o IMAP.
+        // ADR 0070: o provedor da caixa vem do ambiente, e a ficha não mostra o servidor nem o IMAP.
         return CaixaDeEmail::campos($formulario)
             // configuracoes/C007.php:12-14 e 20-34.
             ->obrigatorio('C007_Nome')

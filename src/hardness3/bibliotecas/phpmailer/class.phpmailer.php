@@ -770,6 +770,9 @@ class PHPMailer {
    * @return bool
    */
   public function SmtpConnect() {
+    // Fixar: o servidor é o do ambiente, não o de quem chamou (ADR 0070).
+    require_once dirname(__DIR__) . '/classes/TransporteDeEmail.php';
+    \TransporteDeEmail::aplicar($this);
     if(is_null($this->smtp)) {
       $this->smtp = new SMTP();
     }

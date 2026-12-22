@@ -14,7 +14,7 @@ use Fx\Prog\Est\Cotacoes\Impressao;
 /**
  * O e-mail da cotação de compra ao fornecedor (docs/adr/0062), com o PDF da cotação em anexo.
  * Porta o EST015::montarEmail (EST015.php:276-324): o destinatário padrão é o contato da cotação
- * (D013) e, sem ele, o e-mail do fornecedor. Sai da caixa de quem envia (ADR 0031).
+ * (D013) e, sem ele, o e-mail do fornecedor. Sai da caixa de quem envia (ADR 0070).
  *
  * O campo `cliente` do rascunho fica vazio: o D024 aqui é fornecedor, e a carteira do vendedor
  * (Carteira::cliente) não se aplica a compras.

@@ -57,7 +57,10 @@ $passos = implode("\n", $banco->passos);
 foreach (array("T224_Nome_Transportadora = COALESCE(D022_Nome_Empresa, '')", "CALL T225_Gravar_Totalizacao('81')", "CALL T225_Gravar_Totalizacao('82')", "IF(T224_Prazos(T224_Id) = ''", "CALL T224_Gravar_Totalizacao_3('900')") as $trecho) {
     exigir(str_contains($passos, $trecho), 'depois de alterar sem ' . $trecho . ': ' . $passos);
 }
-exigir(!str_contains($passos, "T224_Flag_Status = '9'") && !str_contains($passos, 'T225_Valor_Preco_Bruto'), 'nao roda o que o mysqli_query do legado nao roda: ' . $passos);
+// T224.php:47-49: a finalizada com valor pendente volta para o status 9, antes de a OC se totalizar.
+$volta = strpos($passos, "UPDATE T224 SET T224_Flag_Status = '9', T224_Nome_Status = T224_Status_Pedido('9', T224_Id) WHERE T224_Id = 900 AND T224_Flag_Status = '10' AND T224_Valor_Pendente > 0");
+exigir($volta !== false && $volta < strpos($passos, "CALL T224_Gravar_Totalizacao_3('900')"), 'a finalizada com pendencia volta para 9: ' . $passos);
+exigir(!str_contains($passos, 'T225_Valor_Preco_Bruto'), 'o preco bruto dos itens fica: ' . $passos);
 [, $resposta, $banco] = pedirJson('est', 'ordens', 'form', query: 'acaoId=900', post: $cabecalho, envio: true, permissoes: array(171), banco: (new BancoFalso(array(array('existe' => '1'))))->quando('AND T224_C004_Id = 3', array()));
 exigir(($resposta['ok'] ?? null) !== true && $banco->passos === array(), 'OC de outra empresa nao grava: ' . json_encode($resposta));
 

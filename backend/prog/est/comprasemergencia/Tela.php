@@ -5,11 +5,13 @@ namespace Fx\Prog\Est\Comprasemergencia;
 use Fx\Framework\Contexto;
 use Fx\Framework\Definicao;
 use Fx\Framework\Tela\Base;
+use Fx\Prog\Est\Emergencia\Escrita;
 
 /**
- * Compras Emergência do S.R.M. (srm001TabComprasEmergencia, src/hardness3/prog/srm/srm001/tab.php:285-292),
- * só leitura: os itens de pedido de venda a cotar, em cotação e a comprar. Aba da tela de compras de
- * estoque. Marcar, gerar cotação e gerar OC ficam com os tickets de escrita.
+ * Compras Emergência do S.R.M. (srm001TabComprasEmergencia, src/hardness3/prog/srm/srm001/tab.php:285-292):
+ * os itens de pedido de venda a cotar, em cotação e a comprar. A ficha não inclui. Marcar, gerar a
+ * cotação, a transferência, recuperar a loja e a ordem de produção são comandos da lista
+ * (est009/grid.php:1688 e est017/grid.php:295).
  */
 final class Tela extends Base
 {
@@ -47,6 +49,42 @@ final class Tela extends Base
         return match ($nome) {
             'cotando' => Grade::cotando($contexto),
             'comprar' => Grade::comprar($contexto),
+            default => null,
+        };
+    }
+
+    public function comandosDaLista(Contexto $contexto, string $aba): array
+    {
+        if ($aba !== '') {
+            return array();
+        }
+        return array(
+            array('nome' => 'marcar', 'rotulo' => 'Marcar', 'onde' => 'selecao', 'campos' => array(
+                array('id' => 'campo', 'rotulo' => 'Marca', 'tipo' => 'escolha', 'opcoes' => array('cotar' => 'Cotar', 'producao' => 'Produzir'), 'valor' => 'cotar'),
+                array('id' => 'valor', 'rotulo' => 'Valor', 'tipo' => 'escolha', 'opcoes' => array('S' => 'Sim', 'N' => 'Não'), 'valor' => 'S'),
+            )),
+            array('nome' => 'cotacaoManual', 'rotulo' => 'Gerar cotação manual', 'onde' => 'lista', 'campos' => array(
+                array('id' => 'cotacao', 'rotulo' => 'Cotação', 'tipo' => 'texto'),
+            )),
+            array('nome' => 'cotacaoAutomatica', 'rotulo' => 'Gerar cotações automáticas', 'onde' => 'lista'),
+            array('nome' => 'transferencia', 'rotulo' => 'Gerar transferência', 'onde' => 'lista', 'campos' => array(
+                array('id' => 'empresa', 'rotulo' => 'Origem', 'tipo' => 'texto'),
+            )),
+            array('nome' => 'loja', 'rotulo' => 'Recuperar loja', 'onde' => 'lista'),
+            array('nome' => 'ordemProducao', 'rotulo' => 'Gerar ordem de produção', 'onde' => 'lista'),
+        );
+    }
+
+    public function comando(string $nome, Contexto $contexto, array $dados): ?array
+    {
+        $chaves = is_array($dados['chaves'] ?? null) ? $dados['chaves'] : array();
+        return match ($nome) {
+            'marcar' => Escrita::marcar($contexto, 'T006', (string) ($dados['campo'] ?? 'cotar'), (string) ($dados['valor'] ?? ''), $chaves),
+            'cotacaoManual' => Escrita::manual($contexto, 'pedido', (string) ($dados['confirmado'] ?? ''), (string) ($dados['cotacao'] ?? '')),
+            'cotacaoAutomatica' => Escrita::automatica($contexto, 'pedido', (string) ($dados['confirmado'] ?? '')),
+            'transferencia' => Escrita::transferencia($contexto, (string) ($dados['confirmado'] ?? ''), (string) ($dados['empresa'] ?? '')),
+            'loja' => Escrita::loja($contexto),
+            'ordemProducao' => Escrita::producao($contexto, (string) ($dados['confirmado'] ?? '')),
             default => null,
         };
     }

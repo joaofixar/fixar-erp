@@ -326,6 +326,10 @@ final class Desenho
             if (!empty($comando['escondido'])) {
                 $item['escondido'] = true;
             }
+            // Só lê (uma simulação): fechar a janela não recarrega a lista nem desmarca as linhas.
+            if (!empty($comando['leitura'])) {
+                $item['leitura'] = true;
+            }
             if (isset($comando['descricao'])) {
                 $item['descricao'] = (string) $comando['descricao'];
             }

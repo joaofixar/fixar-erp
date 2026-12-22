@@ -70,7 +70,7 @@ final class Formulario implements Parte
             ->valor('C007_Valor_Maximo_PO_Dia', 'PO por dia', 2, $comprador)
             ->valor('C007_Valor_Maximo_PO_Mes', 'PO por mês', 2, $comprador)
             ->valor('C007_Valor_Maximo_PO_Fornecedor', 'PO no mês por fornecedor', 2, $comprador);
-        // ADR 0031: a caixa é sempre da Hostinger, e a ficha não mostra o servidor nem o IMAP.
+        // ADR 0070: o provedor da caixa vem do ambiente, e a ficha não mostra o servidor nem o IMAP.
         return CaixaDeEmail::campos($formulario)
             // configuracoes/C007.php:8-34: primeiro nome, nome e tipo obrigatórios.
             ->obrigatorio('C007_Primeiro_Nome', 'C007_Nome', 'C007_Flag_Vendedor')

@@ -39,9 +39,34 @@ final class Sefaz
         return $ferramentas;
     }
 
+    /**
+     * O texto livre do pedido (motivo, justificativa) numa linha e sem acento, como o gLimpaAcentos do
+     * legado. Tira os sinais que o iconv do Windows deixa (ã vira ~a); no Linux ele já devolve a letra.
+     */
+    public static function semAcento(string $texto): string
+    {
+        $linha = trim(str_replace(array("\r", "\n"), array('', ' '), $texto));
+        $ascii = $linha === '' ? '' : (string) @iconv('UTF-8', 'ASCII//TRANSLIT', $linha);
+        return trim(str_replace(array('~', '^', '`', '\'', '"'), '', $ascii));
+    }
+
     /** Assina e valida contra o esquema. @return string o XML assinado, ou lança com o motivo. */
     public static function assinar(Tools $ferramentas, string $xml): string
     {
         return $ferramentas->signNFe($xml);
+    }
+
+    /** O retorno de um evento (retEnvEvento). @return array{cStat: string, xMotivo: string, nProt: string, dhRegEvento: string} do infEvento, ou do lote */
+    public static function lerEvento(string $xml): array
+    {
+        $dom = new \DOMDocument();
+        @$dom->loadXML($xml);
+        $evento = $dom->getElementsByTagName('infEvento')->item(0);
+        $raiz = $evento ?? $dom->documentElement;
+        $valor = static function (string $tag) use ($raiz): string {
+            $no = $raiz?->getElementsByTagName($tag)->item(0);
+            return $no === null ? '' : trim($no->textContent);
+        };
+        return array('cStat' => $valor('cStat'), 'xMotivo' => $valor('xMotivo'), 'nProt' => $valor('nProt'), 'dhRegEvento' => $valor('dhRegEvento'));
     }
 }

@@ -12,8 +12,10 @@ final class Html
 {
     /** marca => atributos aceitos (style é conferido à parte). */
     private const MARCAS = array(
-        'p' => array('style'), 'div' => array('style'), 'span' => array('style'), 'br' => array(),
+        'p' => array('style', 'align'), 'div' => array('style', 'align'), 'span' => array('style'), 'br' => array(),
         'strong' => array(), 'b' => array(), 'em' => array(), 'i' => array(), 'u' => array(), 's' => array(),
+        // O que o nicEdit do Hardness grava (rodapés da C004, por exemplo): sem isso o texto antigo perde a formatação.
+        'font' => array('color', 'size', 'face'), 'strike' => array(), 'sub' => array(), 'sup' => array(),
         'h1' => array('style'), 'h2' => array('style'), 'h3' => array('style'), 'hr' => array(), 'blockquote' => array('style'),
         'ul' => array(), 'ol' => array(), 'li' => array('style'),
         'a' => array('href', 'target', 'title'),
@@ -99,6 +101,9 @@ final class Html
                 'target' => $valor === '_blank' ? '_blank' : null,
                 'style' => self::estilo($valor),
                 'width', 'height', 'colspan', 'rowspan', 'cellpadding', 'cellspacing', 'border' => preg_match('/^\d{1,4}%?$/', $valor) === 1 ? $valor : null,
+                'color' => preg_match('/^(#[0-9a-f]{3}|#[0-9a-f]{6}|[a-z]{3,20})$/i', $valor) === 1 ? $valor : null,
+                'size' => preg_match('/^[1-7]$/', $valor) === 1 ? $valor : null,
+                'face' => preg_match('/^[\w ,\'-]{1,60}$/u', $valor) === 1 ? $valor : null,
                 'valign', 'align' => preg_match('/^(left|right|center|top|middle|bottom|justify)$/i', $valor) === 1 ? strtolower($valor) : null,
                 default => mb_substr($valor, 0, 300),
             };

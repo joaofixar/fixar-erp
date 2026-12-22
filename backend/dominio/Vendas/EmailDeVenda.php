@@ -12,7 +12,7 @@ use Fx\Framework\Contexto;
 
 /**
  * O e-mail do orçamento e do pedido (docs/adr/0062): os dois têm o mesmo desenho, mudam a tabela
- * (T003/T004 e T005/T006), o código de transação e o PDF. Sai da caixa de quem envia (ADR 0031).
+ * (T003/T004 e T005/T006), o código de transação e o PDF. Sai da caixa de quem envia (ADR 0070).
  *
  * O destinatário padrão é o do legado (VEN001::montarEmail, VEN001.php:443): o contato do
  * documento (D013) e, sem ele, o e-mail do cliente. O corpo leva o resumo e os itens; o PDF no tema

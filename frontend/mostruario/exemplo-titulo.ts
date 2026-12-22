@@ -88,6 +88,10 @@ export const TITULO = {
     livre: "3.880,00",
     livreNegativo: false,
   },
+  cobranca: [
+    ["17/12/2026 09:10", "ANA", "20/12/2026 14:30", "Prometeu pagar sexta pelo boleto"],
+    ["10/12/2026 16:02", "ANA", "", "Sem resposta no telefone"],
+  ],
   comandos: [
     comando("baixarTitulo", "Baixar"),
     comando("alterarTitulo", "Alterar"),

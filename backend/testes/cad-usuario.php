@@ -40,7 +40,7 @@ exigir(($ficha['cabecalho'] ?? null) === array('titulo' => 'ANA SILVA', 'resumo'
 exigir(!str_contains(json_encode($ficha), 'C007_Senha"') && !str_contains(json_encode($ficha), '$2y$'), 'a ficha não leva a senha nem o hash');
 exigir(!array_filter($ficha['comandos'] ?? array(), static fn (array $c): bool => ($c['nome'] ?? '') === 'excluir'), 'a ficha não exclui');
 
-// ADR 0031: a caixa de e-mail mostra endereço, senha e assinatura, e nunca o servidor, nem com o
+// ADR 0070: a caixa de e-mail mostra endereço, senha e assinatura, e nunca o servidor, nem com o
 // recebimento de e-mail ligado.
 $daCaixa = static fn (array $ids): array => array_values(array_filter($ids, static fn (string $id): bool => str_starts_with($id, 'C007_Email')));
 [, $ficha] = pedirJson('cad', 'usuario', 'form', 'acaoId=7', permissoes: array(), banco: $ana(), hardness: array('C031' => array('recebimentoEmail' => 'S')));
@@ -88,7 +88,7 @@ exigir(str_contains($banco->passos[0] ?? '', "C007_Email_SMTP_Senha = 'NovaSmtp9
 $auditoria = implode("\n", array_filter($banco->passos, static fn (string $sql): bool => str_contains($sql, 'T162')));
 exigir($auditoria !== '' && !str_contains($auditoria, 'NovaSmtp9') && !str_contains($auditoria, 'smtp-guardada') && str_contains($auditoria, "C007_Email_SMTP_Senha = \'***\'"), 'a T162 não guarda a senha do SMTP: ' . $auditoria);
 
-// ADR 0031: com endereço, a gravação escreve a Hostinger, com o usuário SMTP igual ao endereço.
+// ADR 0070: com endereço, a gravação escreve o provedor do ambiente (sem variável, a Hostinger), com o usuário SMTP igual ao endereço.
 $gravacao = static fn (BancoFalso $banco): string => implode("\n", array_filter($banco->passos, static fn (string $sql): bool => str_starts_with($sql, 'UPDATE C007 ')));
 [, $gravou, $banco] = pedirJson('cad', 'usuario', 'form', 'acaoId=7', post: $campos, envio: true, permissoes: array(), banco: $ana());
 $sql = $gravacao($banco);

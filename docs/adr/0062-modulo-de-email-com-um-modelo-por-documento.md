@@ -25,7 +25,7 @@ pelo sistema, no tema do FX (16/12/2026).
 - `Envio` é um só: aplica o que a pessoa mudou na janela, confere os endereços (erro por campo,
   como a gravação das telas), acha a caixa, gera os anexos, monta o corpo e manda pelo `Carteiro`
   (PHPMailer; os testes trocam por uma função).
-- `Caixa`: a do usuário (C007, sempre Hostinger, ADR 0031); a NF-e tenta antes a caixa da
+- `Caixa`: a do usuário (C007, servidor do ambiente, ADR 0070); a NF-e tenta antes a caixa da
   configuração (C031 `NFe_Email*`).
 - `Layout`: o corpo no visual da bancada (modelo F): faixa com a empresa e o código do documento,
   rótulos em caixa alta, tabela densa com linha de 1 px, números à direita, assinatura do usuário.

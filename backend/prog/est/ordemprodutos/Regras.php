@@ -15,8 +15,10 @@ use Fx\Prog\Est\Ordens\Regras as DaOrdem;
  * O item da OC: a inclusão do EST016::incluirProduto (src/hardness3/bibliotecas/classes/EST016.php:2574-2990),
  * a edição do est016FormProdutosEditar (form.php:1455-1460) e os gatilhos e a trava da configuracoes/T225.php.
  *
- * Os gatilhos da T225 rodam com mysqli_query sem conexão, que não executa; aqui rodam a totalização do item
- * e da OC, e na edição o preço sem desconto e o original seguem o digitado (T225.php:84-90), como na cotação.
+ * Dos gatilhos da T225 rodam a totalização do item e da OC, o CFOP do item na OC sem CFOP e, na edição, o
+ * preço sem desconto e o original iguais ao digitado (T225.php:84-90), como na cotação.
+ * Diferença: na inclusão o desconto sobre o preço de tabela fica no item; o insertAfter do legado
+ * (T225.php:53-58) põe o digitado como original e zera o percentual logo depois de gravar.
  * Os serviços do produto (D135 na T230, EST016.php:2970-3062) entram aqui, sem o veículo (T231).
  * Ficam de fora: o desconto e o IPV da inclusão (parte 4), o T189 (o legado grava T189_T225_Id, que não
  * existe), o controle de produto do pedido (C031 controleProdutoPedido), a alçada da OC
@@ -121,7 +123,11 @@ final class Regras extends Base
             ),
             Itens::codigoNoFornecedor($id),
             self::aliquotas($contexto, $id),
-            array("CALL T225_Gravar_Totalizacao('" . $id . "')"),
+            array(
+                "CALL T225_Gravar_Totalizacao('" . $id . "')",
+                // insertAfter (T225.php:62).
+                'UPDATE T224 JOIN T225 ON T225_T224_Id = T224_Id SET T224_D006_Id = T225_D006_Id WHERE T225_Id = ' . $id . ' AND (T224_D006_Id IS NULL OR T224_D006_Id <= 0)',
+            ),
             // A cópia do D135 entra antes da totalização da OC: o T224_Gravar_Totalizacao_3 lê o T230.
             Copias::doProduto($contexto, (string) $item['T225_T224_Id'], $id, (string) $item['T225_D009_Id']),
             Itens::refazerOrdem((string) $item['T225_T224_Id']),

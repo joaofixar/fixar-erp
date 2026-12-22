@@ -22,6 +22,9 @@ export const TELAS_LIVRES: Record<string, CargaDaTelaLivre> = {
   "/fx/etc/auditoria/": () => import("./etc/auditoria"),
   "/fx/cad/usuario/": () => import("./cad/usuario"),
   "/fx/fis/simulador/": () => import("./fis/simulador"),
+  "/fx/est/conferenciacega/": () => import("./est/conferenciacega"),
+  // Serasa - Relato: os arquivos do Relato para subir no portal do Serasa.
+  "/fx/fin/serasa/": () => import("./fin/serasa"),
 };
 
 // A janela livre: a tela é a lista padrão (edicao 'livre' no contrato), e só o corpo da
@@ -58,11 +61,12 @@ export const JANELAS_LIVRES: Record<string, CargaDaJanelaLivre> = {
   "/fx/fin/pagar/": () => import("./fin/receber"),
   // A conta do Caixa e Bancos: saldo, resumo do período e o extrato.
   "/fx/fin/caixa/": () => import("./fin/caixa"),
-  // A análise de crédito (fin/analisecredito) também é uma fila de pedidos.
-  "/fx/fin/analisecredito/": () =>
-    import("./ven/crm").then((m) => ({ default: m.JanelaDaAnaliseDePedido })),
+  // A análise de crédito (fin/analisecredito): o pedido da fila, ou o cliente da aba Notas.
+  "/fx/fin/analisecredito/": () => import("./fin/analisecredito"),
   // O limite de crédito do cliente (a aba Clientes da Análise de Crédito do legado).
   "/fx/fin/limites/": () => import("./fin/limites"),
+  // Créditos Troca (fin/creditostroca): o saldo e os lançamentos do cliente.
+  "/fx/fin/creditostroca/": () => import("./fin/creditostroca"),
   // O perfil de acesso: clientes que vê, módulos e permissões, gravados por diferença.
   "/fx/cad/perfis/": () => import("./cad/perfil"),
   // A equipe de vendas: responsáveis e vendedores numa grade.

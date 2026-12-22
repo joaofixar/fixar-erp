@@ -59,7 +59,15 @@ final class Tela extends Base
 
     public function abasDaLista(): array
     {
-        return self::ABAS;
+        // O que o est002/tab.php ainda guardava, na mesma permissão 20. Cada uma é outra tela
+        // porque grava outra tabela (T007, T005, T238, T268) ou lança o movimento do item.
+        return self::ABAS + array(
+            'coletados' => array('rotulo' => 'Coletados', 'tela' => 'est/coletados'),
+            'divergencias' => array('rotulo' => 'Divergências', 'tela' => 'est/divergenciaspedido'),
+            'geral' => array('rotulo' => 'Geral', 'tela' => 'est/geral'),
+            'retornados' => array('rotulo' => 'Pedidos retornados', 'tela' => 'est/retornados'),
+            'correios' => array('rotulo' => 'Correios', 'tela' => 'est/correios'),
+        );
     }
 
     public function gradeDaAba(string $nome, Contexto $contexto): ?Definicao

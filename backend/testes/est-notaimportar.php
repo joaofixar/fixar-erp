@@ -1,0 +1,92 @@
+<?php
+
+// Importar o XML da NF-e (est004FormImportarXML e EST004::ImportarXML,
+// src/hardness3/bibliotecas/classes/EST004.php:312 e 413). XML inválido e nota repetida
+// não inserem; o válido grava cabeçalho, extensão, parcela e item numa transação, com T162.
+
+if (PHP_SAPI !== 'cli') {
+    exit(1);
+}
+
+require_once dirname(__DIR__) . '/autoload.php';
+require_once dirname(__DIR__, 2) . '/framework/testes/apoio/teste-de-tela.php';
+
+use Fx\Prog\Est\Notasrecebidas\Importar;
+
+$pasta = sys_get_temp_dir() . '/fx-nfe-teste-' . getmypid();
+$dados = $pasta . '/dados';
+@mkdir($pasta);
+@mkdir($dados, 0777, true);
+$arquivo = static function (string $nome, string $conteudo) use ($pasta): array {
+    file_put_contents($pasta . '/' . $nome, $conteudo);
+    return array('xml' => array('nome' => $nome, 'origem' => $pasta . '/' . $nome));
+};
+$xml = static function (string $extra = '', string $dest = '<dest><CNPJ>11222333000181</CNPJ></dest>', string $prot = '<protNFe><infProt><tpAmb>1</tpAmb><chNFe>42261122233300018155001000004521123456789012</chNFe><dhRecbto>2026-11-03T10:05:00-03:00</dhRecbto><nProt>135260000000001</nProt><cStat>100</cStat><xMotivo>Autorizado</xMotivo></infProt></protNFe>'): string {
+    return '<?xml version="1.0" encoding="UTF-8"?><nfeProc><NFe><infNFe>'
+        . '<ide><nNF>4521</nNF><serie>1</serie><dhEmi>2026-11-03T10:00:00-03:00</dhEmi><finNFe>1</finNFe><natOp>COMPRA</natOp></ide>'
+        . '<emit><CNPJ>99888777000166</CNPJ><xNome>ACO FORTE</xNome><xFant>ACO</xFant></emit>'
+        . $dest
+        . '<det nItem="1"><prod><cProd>AF-1</cProd><xProd>PARAFUSO</xProd><NCM>73181500</NCM><CFOP>1102</CFOP><uCom>UN</uCom><qCom>10.0000</qCom><vUnCom>1.500000</vUnCom><vProd>15.00</vProd></prod>'
+        . '<imposto><ICMS><ICMS00><orig>0</orig><CST>00</CST><pICMS>12.00</pICMS><vBC>15.00</vBC><vICMS>1.80</vICMS></ICMS00></ICMS></imposto></det>'
+        . '<total><ICMSTot><vBC>15.00</vBC><vICMS>1.80</vICMS><vBCST>0</vBCST><vST>0</vST><vProd>15.00</vProd><vFrete>0</vFrete><vSeg>0</vSeg><vDesc>0</vDesc><vIPI>0</vIPI><vPIS>0</vPIS><vCOFINS>0</vCOFINS><vOutro>0</vOutro><vNF>15.00</vNF></ICMSTot></total>'
+        . '<transp><modFrete>9</modFrete></transp><cobr><dup><nDup>001</nDup><dVenc>2026-12-03</dVenc><vDup>15.00</vDup></dup></cobr>'
+        . $extra
+        . '</infNFe></NFe>' . $prot . '</nfeProc>';
+};
+$bancoPronto = static fn (): BancoFalso => (new BancoFalso())
+    ->quando('C004_Cnpj', array(array('C004_Cnpj' => '11.222.333/0001-81')))
+    ->quando('D006_Flag_Entrada_Saida', array(array('D006_Id' => '8')))
+    ->quando('D024_Cnpj', array(array('D024_Id' => '55', 'D024_Flag_Ativo' => 'S')));
+$importar = static fn (array $arquivos, ?BancoFalso $banco = null, array $post = array()): array
+    => pedirJson('est', 'notasrecebidas', 'comando/importarXml', post: $post + array('aba' => '', 'incluirItens' => 'S'), envio: true, permissoes: array(21), banco: $banco ?? $bancoPronto(), arquivos: $arquivos, dados: $dados);
+
+[$status] = pedirJson('est', 'notasrecebidas', 'comando/importarXml', post: array('aba' => ''), envio: true, permissoes: array(), banco: new BancoFalso(), arquivos: $arquivo('n.xml', $xml()));
+exigir($status === 403, 'sem a C029 21 nao importa: ' . $status);
+
+[, $lista] = pedirJson('est', 'notasrecebidas', '', 'pagina=1', permissoes: array(21), banco: new BancoFalso());
+$comando = $lista['comandos'][0] ?? array();
+exigir(($comando['nome'] ?? '') === 'importarXml' && ($comando['campos'][0]['extensoes'] ?? null) === array('xml', 'zip'), 'o comando da lista aceita xml e zip: ' . json_encode($comando));
+
+$invalido = $bancoPronto();
+[, $resposta] = $importar($arquivo('ruim.xml', '<nfeProc></nfeProc>'), $invalido);
+exigir(($resposta['geral'] ?? '') === Importar::INCOMPLETO && $invalido->passos === array(), 'xml sem protocolo nao grava: ' . json_encode($resposta) . json_encode($invalido->passos));
+
+$cpf = $bancoPronto();
+[, $resposta] = $importar($arquivo('cpf.xml', $xml(dest: '<dest><CPF>12345678901</CPF></dest>')), $cpf);
+exigir(str_contains((string) ($resposta['geral'] ?? ''), 'Pessoa Física') && $cpf->passos === array(), 'destinatario CPF: ' . json_encode($resposta));
+
+$outro = (new BancoFalso())->quando('C004_Cnpj', array(array('C004_Cnpj' => '00.000.000/0001-91')));
+[, $resposta] = $importar($arquivo('cnpj.xml', $xml()), $outro);
+exigir(str_contains((string) ($resposta['geral'] ?? ''), 'não é o mesmo CNPJ') && $outro->passos === array(), 'cnpj da empresa: ' . json_encode($resposta));
+
+$repetida = $bancoPronto()->quando('T013_Numero_Nota_Fiscal', array(array('T013_Id' => '900', 'T013_Chave_Acesso_Nfe' => 'JA-TEM')));
+[, $resposta] = $importar($arquivo('rep.xml', $xml()), $repetida);
+exigir(str_contains((string) ($resposta['geral'] ?? ''), 'Já existe uma Nota Fiscal lançada com o número 4521') && !str_contains(implode("\n", $repetida->passos), 'INSERT INTO T013 ('), 'nota repetida nao insere: ' . json_encode($resposta) . json_encode($repetida->passos));
+
+$semChave = $bancoPronto()->quando('T013_Numero_Nota_Fiscal', array(array('T013_Id' => '900', 'T013_Chave_Acesso_Nfe' => '')));
+[, $resposta] = $importar($arquivo('chave.xml', $xml()), $semChave);
+exigir(str_contains((string) ($resposta['geral'] ?? ''), 'Importação cancelada') && str_contains(implode("\n", $semChave->passos), 'UPDATE T013 SET T013_Chave_Acesso_Nfe') && !str_contains(implode("\n", $semChave->passos), 'INSERT INTO T013 ('), 'sem chave, preenche e recusa: ' . json_encode($semChave->passos));
+
+$gravou = $bancoPronto();
+[, $resposta] = $importar($arquivo('ok.xml', $xml()), $gravou);
+$passos = implode("\n", $gravou->passos);
+exigir(($resposta['ok'] ?? false) === true, 'importa: ' . json_encode($resposta));
+exigir(str_contains($passos, 'INSERT INTO T013 ') && str_contains($passos, 'INSERT INTO T013A ') && str_contains($passos, 'INSERT INTO T154 ') && str_contains($passos, 'INSERT INTO T014 '), 'grava cabecalho, extensao, parcela e item: ' . $passos);
+exigir(str_contains($passos, "'4521'") && str_contains($passos, "'AF-1'") && str_contains($passos, 'COMMIT'), 'numero, produto e transacao: ' . $passos);
+$t162 = array_values(array_filter($gravou->passos, static fn (string $sql): bool => str_starts_with($sql, 'INSERT INTO T162')));
+exigir(count($t162) >= 4 && array_search('COMMIT', $gravou->passos, true) < array_search($t162[0], $gravou->passos, true), 'a T162 vem depois do commit: ' . $passos);
+exigir(is_file($dados . '/nfe/xml/recebido/135260000000001.xml'), 'o xml fica em nfe/xml/recebido/{protocolo}.xml');
+
+$inativo = (new BancoFalso())
+    ->quando('C004_Cnpj', array(array('C004_Cnpj' => '11.222.333/0001-81')))
+    ->quando('D006_Flag_Entrada_Saida', array(array('D006_Id' => '8')))
+    ->quando('D024_Cnpj', array(array('D024_Id' => '55', 'D024_Flag_Ativo' => 'N')));
+[, $resposta] = $importar($arquivo('inativo.xml', $xml()), $inativo);
+exigir(($resposta['geral'] ?? '') === Importar::INATIVO && !str_contains(implode("\n", $inativo->passos), 'INSERT INTO T013 ('), 'fornecedor inativo: ' . json_encode($resposta));
+
+foreach (glob($dados . '/nfe/xml/recebido/*') ?: array() as $item) {
+    if (is_file($item)) {
+        unlink($item);
+    }
+}
+echo "ok\n";

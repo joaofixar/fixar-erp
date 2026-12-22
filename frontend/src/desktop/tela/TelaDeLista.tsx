@@ -422,6 +422,9 @@ function ListaDaAba({ fonte, aba = "", naFaixa = false, faixaDecidida = true, at
   // undefined: o pedido não traz ordem, e vale a gravada ou a da tela. "" pede a ordem da
   // tela nesta leitura (a terceira ativação). Com coluna, o pedido usa essa.
   const [ordemPedida, setOrdemPedida] = React.useState<string | undefined>(undefined);
+  // A coluna que agrupa as linhas. Vale enquanto a lista ordena por ela.
+  // shortcut: fica na memória da tela e some ao fechar; gravar no arranjo (como a congelada) se pedirem.
+  const [agrupada, setAgrupada] = React.useState("");
   const [versao, setVersao] = React.useState(() => versaoAtual(fonte, aba));
   const [arranjo, setArranjo] = React.useState<ArranjoLocal | null>(null);
   const [erroDoArranjo, setErroDoArranjo] = React.useState("");
@@ -883,6 +886,7 @@ function ListaDaAba({ fonte, aba = "", naFaixa = false, faixaDecidida = true, at
     const coluna = lista.colunas.find((item) => item.id === id);
     return coluna ? [{ id, rotulo: coluna.rotulo, visivel: !vigente.escondidas.includes(id) }] : [];
   });
+  const agrupando = agrupada !== "" && ordemEmUso.replace(/^-/, "") === agrupada ? agrupada : "";
   const colunasDaGrade: ColunaDaGrade[] = folhasVisuais.flatMap((folha) => {
     const coluna = lista.colunas.find((item) => item.id === folha.id);
     if (!coluna) return [];
@@ -902,6 +906,14 @@ function ListaDaAba({ fonte, aba = "", naFaixa = false, faixaDecidida = true, at
       aoCongelar: () => aplicar(congelarColuna(vigente, folha.id)),
       aoDescongelar: () => aplicar(descongelarColuna(vigente)),
       aoRestaurar: () => void restaurar(),
+      agrupada: agrupando === folha.id,
+      aoAgrupar: coluna.ordenavel
+        ? () => {
+            if (agrupando === folha.id) return setAgrupada("");
+            setAgrupada(folha.id);
+            if (ordemEmUso.replace(/^-/, "") !== folha.id) ordenar(folha.id);
+          }
+        : undefined,
       aoAjustarLargura: (pixels) =>
         aplicar(pixels === null ? larguraDaTela(vigente, folha.id) : definirLargura(vigente, folha.id, pixels)),
     };
@@ -1207,6 +1219,7 @@ function ListaDaAba({ fonte, aba = "", naFaixa = false, faixaDecidida = true, at
           linhaDeFiltro={linhaVisivel}
           aoFocarLinha={inspeciona ? (linha) => setFocada(linha.chave) : undefined}
           focada={inspeciona ? focada : undefined}
+          agrupar={agrupando || undefined}
         />
         {inspeciona && (
           <RegioesDaLinha
@@ -1243,13 +1256,17 @@ function ListaDaAba({ fonte, aba = "", naFaixa = false, faixaDecidida = true, at
           aba={aba}
           abaDoArquivo={abaDoArquivo}
           comando={comandoAberto}
+          // O comando que leva a outra tela (o Abrir conta da projeção): a ficha abre na bancada.
+          aoAbrir={(destino) => hospede?.abrirFicha(destino.chave, destino.titulo, destino.rota)}
           aoFechar={() => {
             setAbaDoArquivo(null);
             setComandoAberto(null);
           }}
           aoConcluir={() => {
+            const soLeu = comandoAberto?.leitura === true;
             setAbaDoArquivo(null);
             setComandoAberto(null);
+            if (soLeu) return;
             setMarcadas(new Set());
             focoAoChegar.current = "grade";
             // Todas as listas da tela: o que saiu desta aba pode entrar em outra.

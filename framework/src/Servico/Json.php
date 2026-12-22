@@ -491,6 +491,10 @@ final class Json
         foreach ($dados['colunas'] as $indice => $coluna) {
             if (isset($editaveis[$coluna['id']])) {
                 $dados['colunas'][$indice]['editavel'] = $editaveis[$coluna['id']];
+                // A escolha mostra o rótulo da opção, e a célula do desktop volta dele para o valor.
+                foreach ($dados['linhas'] as $linha => $item) {
+                    $dados['linhas'][$linha]['celulas'][$indice] = Edicao::rotulo($editaveis[$coluna['id']], (string) ($item['celulas'][$indice] ?? ''));
+                }
             }
             // A caixa S/N que grava em marcar/ (Servico\Marcacao).
             if (($definicao->marcacao['coluna'] ?? null) === $coluna['id']) {
@@ -629,7 +633,7 @@ final class Json
 
     /**
      * O comando da lista passa por aqui antes de chegar à tela: a C029 dele e, na seleção, cada
-     * chave marcada tem de ser desta tela (Regras::pertence). Texto = recusa. O comando que não é da
+     * chave marcada tem de ser desta tela (Regras::pertenceNaAba). Texto = recusa. O comando que não é da
      * lista (aba no 'aba' do envio) segue direto para a tela, como antes.
      */
     private static function conferirComandoDaLista(Base $tela, Contexto $contexto, string $nome, array &$post): ?string
@@ -660,7 +664,7 @@ final class Json
         }
         $regras = $tela->regras();
         foreach ($chaves as $chave) {
-            if (!is_string($chave) || $chave === '' || !$regras->pertence($contexto, $chave)) {
+            if (!is_string($chave) || $chave === '' || !$regras->pertenceNaAba($contexto, $chave, $aba)) {
                 return Gravacao::FORA_DA_TELA;
             }
         }

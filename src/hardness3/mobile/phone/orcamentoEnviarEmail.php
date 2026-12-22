@@ -74,9 +74,6 @@ if (isset($_REQUEST['D024_E_Mail'])) {
 	{
 		$mail->Port         = $C007['C007_Email_SMTP_Porta'];
 	}
-	// A caixa da Hostinger sai em SSL na porta 465 (ADR 0031).
-	require_once __DIR__ . '/../../bibliotecas/classes/TransporteDeEmail.php';
-	\TransporteDeEmail::aplicar($mail, $C007);
 	$mPara=preg_split("/[;,]+/",$r_emailPara);
 	for($x=0;$x<count($mPara);$x++)
 	{

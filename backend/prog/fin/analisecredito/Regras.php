@@ -20,4 +20,9 @@ final class Regras extends Base
     {
         return Credito::pertence($contexto, $id);
     }
+
+    public function pertenceNaAba(Contexto $contexto, string $id, string $aba): bool
+    {
+        return $aba === Notas::ABA ? Notas::pertence($contexto, $id) : $this->pertence($contexto, $id);
+    }
 }

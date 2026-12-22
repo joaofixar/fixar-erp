@@ -43,6 +43,9 @@ final class Grade implements Parte
         'Reparcelado' => 'apagado',
     );
 
+    /** A observação de cobrança que a lista mostra é a mais recente do título. */
+    private const ULTIMA_COBRANCA = 'D085_Id = (SELECT MAX(D085_Id) FROM D085 WHERE D085_T002_Id = T002_Id)';
+
     public function definicao(Contexto $contexto): Definicao
     {
         return self::daFila($contexto, '');
@@ -55,6 +58,10 @@ final class Grade implements Parte
             ->juntar('left join D027 on D027_Id=T002_D027_Id')
             ->juntar('left join T007 on T007_Id=T002_T007_Id')
             ->juntar('left join C007 as Vendedor on Vendedor.C007_Id=T007_C007_Id_Vendedor_Interno')
+            // fin001GridCobrancas (grid.php): o boleto que vale, o grupo do cliente e a última observação da agenda.
+            ->juntar("left join T117 on T117_Id=T002_T117_Id and IFNULL(T117_Flag_Cancelado, 'N') <> 'S'")
+            ->juntar('left join D046 on D046_Id=D024_D046_Id')
+            ->juntar('left join D085 on D085_T002_Id=T002_Id and ' . self::ULTIMA_COBRANCA)
             ->onde('T002_C004_Id = ' . $contexto->empresa)
             ->onde("IFNULL(T002_Flag_Cancelada, 'N') <> 'S'")
             ->onde(self::FILAS[$fila] ?? '1 = 0')
@@ -71,6 +78,7 @@ final class Grade implements Parte
             ->coluna('D024_Nome_Fantasia', 'Cliente', array('titulo' => true))
             ->coluna('T002_Data_Emissao', 'Emissão', array('estreita' => true))
             ->coluna('T002_Data_Vencimento', 'Vencimento', array('estreita' => true, 'vence' => true))
+            ->coluna("NULLIF(T117_Data_Vencimento, '0000-00-00') as Boleto", 'Boleto', array('estreita' => true))
             ->coluna(Titulos::ATRASO . ' as Atraso', 'Atraso', array('tipo' => 'numero', 'estreita' => true))
             ->coluna('T002_Valor_Total', 'Total', array('tipo' => 'numero', 'estreita' => true, 'colunaCasasDecimais' => 2, 'colunaTotal' => true))
             ->coluna('T002_Valor_Recebido', 'Recebido', array('tipo' => 'numero', 'estreita' => true, 'colunaCasasDecimais' => 2, 'colunaTotal' => true))
@@ -78,6 +86,10 @@ final class Grade implements Parte
             ->coluna("NULLIF(T002_Data_Recebimento, '0000-00-00') as Recebimento", 'Recebimento', array('estreita' => true))
             ->coluna('D027_Portador', 'Portador')
             ->coluna('Vendedor.C007_Primeiro_Nome as Vendedor', 'Vendedor', array('estreita' => true))
+            ->coluna('T002_Data_Previsao_Recebimento', 'Previsão', array('estreita' => true, 'colunaEditar' => true))
+            ->coluna("NULLIF(D085_Data, '0000-00-00') as Contato", 'Contato', array('estreita' => true))
+            ->coluna("NULLIF(D085_Data_Previsao_Retorno, '0000-00-00') as Retornar", 'Retornar', array('estreita' => true))
+            ->coluna('D085_Mensagem', 'Cobrança')
             ->coluna(Titulos::SITUACAO . ' as Situacao', 'Situação', array('estreita' => true, 'tons' => self::TONS))
             ->filtro('D024_Nome_Empresa, D024_Nome_Fantasia, D024_Cnpj', 'Cliente', rapida: true, coluna: 'D024_Nome_Fantasia')
             ->filtro('T002_Numero_Duplicata', 'Duplicata', rapida: true)
@@ -85,6 +97,12 @@ final class Grade implements Parte
             ->filtro('T002_Data_Emissao', 'Emissão', 'data')
             ->filtro('D027_Portador', 'Portador')
             ->filtro('Vendedor.C007_Primeiro_Nome', 'Vendedor')
+            ->filtro('D085_Data_Previsao_Retorno', 'Retornar', 'data')
+            ->filtro('D085_Data', 'Contato', 'data')
+            ->filtro('D085_Mensagem', 'Observação')
+            ->filtro('T002_Data_Previsao_Recebimento', 'Previsão', 'data')
+            ->filtro('D046_Nome', 'Grupo')
+            ->filtro('T117_Nosso_Numero', 'Nosso número')
             ->definicao();
     }
 }

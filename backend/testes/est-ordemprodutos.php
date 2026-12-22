@@ -73,6 +73,8 @@ foreach (array('T225_C004_Id = 3, T225_D024_Id = T224_D024_Id, T225_Item = 9999'
     "CALL T225_Gravar_Totalizacao('1')", "CALL T224_Gravar_Totalizacao_3('500')", 'SET T225_Item = (@fx_item := @fx_item + 1) WHERE T225_T224_Id = 500') as $trecho) {
     exigir(str_contains($passos, $trecho), 'depois de incluir sem ' . $trecho . ': ' . $passos);
 }
+// T225.php:62: a OC sem CFOP recebe o do item.
+exigir(str_contains($passos, 'SET T224_D006_Id = T225_D006_Id WHERE T225_Id = 1 AND (T224_D006_Id IS NULL OR T224_D006_Id <= 0)'), 'o CFOP do item na OC sem CFOP: ' . $passos);
 exigir(!str_contains($passos, 'T225_Valor_Preco_Bruto') && !str_contains($passos, 'T189'), 'sem o bruto (C031) e sem a T189: ' . $passos);
 [, $resposta] = pedirJson('est', 'ordens', 'filha/produtos/500/form', post: array('T225_Quantidade' => '0') + $item, envio: true, permissoes: array(171), banco: $ordem());
 exigir(isset($resposta['erros']['T225_Quantidade']), 'quantidade maior que zero (T225.php): ' . json_encode($resposta));

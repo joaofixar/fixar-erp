@@ -1,5 +1,5 @@
 ---
-status: accepted
+status: superseded by 0070
 ---
 
 # A caixa de e-mail do usuário é sempre da Hostinger

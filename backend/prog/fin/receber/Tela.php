@@ -57,11 +57,16 @@ final class Tela extends Base
             ?? Procura::chave($contexto, $todos, $numero, 'T002_Numero_Duplicata');
     }
 
-    /** O título no inspetor da bancada: TÍTULO, SALDO, CLIENTE e o painel MOVIMENTOS (ADR 0053). */
+    /** O título no inspetor da bancada: TÍTULO, SALDO, CLIENTE e os painéis MOVIMENTOS e COBRANÇA (ADR 0053). */
     public function inspetor(Contexto $contexto, string $chave, string $aba): ?array
     {
         $janela = Titulos::janela($contexto, $chave);
-        return $janela === null ? null : Inspecao::doTitulo($janela);
+        if ($janela === null) {
+            return null;
+        }
+        $inspecao = Inspecao::doTitulo($janela);
+        $inspecao['tabelas'][] = Agenda::historico($contexto, $chave);
+        return $inspecao;
     }
 
     /**
@@ -131,6 +136,8 @@ final class Tela extends Base
             return array('erro' => 'Título não encontrado nesta empresa.');
         }
         $janela['comandos'] = Desenho::comandos($this->comandos($contexto, $id), $contexto);
+        // A agenda do título, a aba Cobrança da janela: as mesmas linhas da tabela do inspetor.
+        $janela['cobranca'] = Agenda::historico($contexto, $id)['linhas'];
         return $janela;
     }
 
@@ -157,13 +164,14 @@ final class Tela extends Base
         if ((int) ($titulo['Lancamentos'] ?? 0) === 0 && (float) ($titulo['T002_Valor_Recebido'] ?? 0) <= 0 && !$reparcelado) {
             $comandos[] = Comandos::cancelar();
         }
+        $comandos[] = Agenda::comando();
         return $comandos;
     }
 
     /** Baixar nas linhas marcadas das filas abertas: cada título recebe o saldo inteiro. */
     public function comandosDaLista(Contexto $contexto, string $aba): array
     {
-        $comandos = in_array($aba, array('', 'vencidos', 'cobranca', 'perdidos', 'todos'), true) ? array(Comandos::baixarMarcados($contexto), Comandos::gerarBoletos($contexto), Comandos::renegociar($contexto)) : array();
+        $comandos = in_array($aba, array('', 'vencidos', 'cobranca', 'perdidos', 'todos'), true) ? array(Comandos::baixarMarcados($contexto), Comandos::gerarBoletos($contexto), Comandos::renegociar($contexto), Comandos::simularRenegociacao($contexto)) : array();
         $comandos[] = Comandos::incluirTitulo($contexto);
         return $comandos;
     }

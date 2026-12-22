@@ -56,97 +56,70 @@ final class Renegociacao
         return $saida;
     }
 
+    /**
+     * O Simular da Cobranças antiga (fin001Simular, grid.php:2925): as parcelas que o renegociar
+     * geraria, com as mesmas recusas, sem transação, sem trava e sem escrita.
+     * @param list<string> $ids
+     */
+    public static function simular(Contexto $contexto, string $lado, array $ids, array $dados): array
+    {
+        $pedido = self::formulario($contexto, $lado, $ids, $dados);
+        if (isset($pedido['ok'])) {
+            return $pedido;
+        }
+        if ($contexto->banco === null) {
+            return array('ok' => false, 'geral' => self::FALHA);
+        }
+        $plano = self::plano($contexto, $contexto->banco, $lado, $pedido, false);
+        if (isset($plano['ok'])) {
+            return $plano;
+        }
+        $quantos = count($plano['valores']);
+        $linhas = array();
+        $soma = 0.0;
+        foreach ($plano['valores'] as $i => $valor) {
+            $final = round($valor + $plano['acrescimos'][$i] - $plano['descontos'][$i], 2);
+            $soma += $final;
+            $linhas[] = ($i + 1) . '/' . $quantos . ' · ' . date('d/m/Y', strtotime($plano['vencimentos'][$i])) . ' · ' . number_format($final, 2, ',', '.');
+        }
+        $titulos = count($plano['titulos']);
+        return array(
+            'ok' => true,
+            'chave' => (string) $plano['titulos'][0]['Id'],
+            'mensagem' => 'Simulação; nada foi gravado. ' . $titulos . ($titulos === 1 ? ' título de ' : ' títulos de ') . trim((string) $plano['titulos'][0]['Nome'])
+                . ', saldo ' . number_format($plano['total'], 2, ',', '.') . ', em ' . $quantos . ($quantos === 1 ? ' parcela:' : ' parcelas:') . "\n"
+                . implode("\n", $linhas) . "\nTotal " . number_format($soma, 2, ',', '.'),
+        );
+    }
+
     /** @param list<string> $ids */
     public static function renegociar(Contexto $contexto, string $lado, array $ids, array $dados): array
     {
-        $l = self::LADOS[$lado];
-        $t = $l['t'];
-        $texto = static fn (string $chave): string => trim((string) ($dados[$chave] ?? ''));
-        $erros = array();
-        $parcelas = ctype_digit($texto('parcelas')) ? (int) $texto('parcelas') : 0;
-        if ($parcelas < 1 || $parcelas > self::MAXIMO_PARCELAS) {
-            $erros['parcelas'] = 'De 1 a ' . self::MAXIMO_PARCELAS . ' parcelas.';
-        }
-        $intervalo = ctype_digit($texto('intervalo')) ? (int) $texto('intervalo') : -1;
-        if ($intervalo < 1 || $intervalo > 365) {
-            $erros['intervalo'] = 'De 1 a 365 dias.';
-        }
-        $vencimento = Baixa::dataIso($texto('vencimento'));
-        if (!Baixa::dataValida($vencimento)) {
-            $erros['vencimento'] = Baixa::DATA;
-        }
-        $acrescimo = Baixa::numero($texto('acrescimo'));
-        $desconto = Baixa::numero($texto('desconto'));
-        if ($acrescimo === null || $acrescimo < 0) {
-            $erros['acrescimo'] = 'Valor inválido.';
-        }
-        if ($desconto === null || $desconto < 0) {
-            $erros['desconto'] = 'Valor inválido.';
-        }
-        $portador = $texto('portador');
-        $portadores = $lado === 'receber' ? Baixa::portadores($contexto) : \Fx\Prog\Fin\Pagar\Pagamento::portadores($contexto);
-        if ($portador !== '' && !isset($portadores[$portador])) {
-            $erros['portador'] = Baixa::SEM_PORTADOR;
-        }
-        $ids = array_values(array_unique(array_filter(array_map('strval', $ids), 'ctype_digit')));
-        if ($ids === array()) {
-            return array('ok' => false, 'geral' => 'Marque os títulos para renegociar.');
-        }
-        if ($erros !== array()) {
-            return array('ok' => false, 'erros' => $erros);
+        $pedido = self::formulario($contexto, $lado, $ids, $dados);
+        if (isset($pedido['ok'])) {
+            return $pedido;
         }
         $db = $contexto->banco;
         if ($db === null || !$db->iniciar()) {
             return array('ok' => false, 'geral' => self::FALHA);
         }
-        $empresa = $lado === 'pagar' ? \Fx\Prog\Fin\Pagar\Titulos::daEmpresa($contexto) : 'T002_C004_Id = ' . $contexto->empresa;
-        $nota = $lado === 'receber' ? ', T007_Numero_Protocolo_Nfe AS Protocolo, T007_Flag_ACP AS Acp, T007_Numero_Nota_Fiscal AS Nota' : '';
-        $titulos = $db->consultar(
-            'SELECT ' . $t . '_Id AS Id, ' . $t . '_D024_Id AS Pessoa, ' . $t . '_C004_Id AS Empresa, ' . $t . '_D014_Id AS Plano, ' . $t . '_D032_Id AS Grupo,'
-            . ' ' . $t . '_' . $l['portador'] . '_Id AS Portador, ' . $t . '_Numero_Duplicata AS Duplicata, ' . $t . '_Numero_Documento AS Documento,'
-            . ' ' . $t . '_T007_Id AS NotaId, ' . $t . '_Valor_Saldo AS Saldo, D024_Nome_Empresa AS Nome'
-            . ($lado === 'pagar' ? ', T015_D073_Id AS Centro' : ', T002_Percentual_Comissao AS Comissao') . $nota
-            . ' FROM ' . $t . ' LEFT JOIN D024 ON D024_Id = ' . $t . '_D024_Id' . ($lado === 'receber' ? ' LEFT JOIN T007 ON T007_Id = T002_T007_Id' : '')
-            . ' WHERE ' . $t . '_Id IN (' . implode(', ', $ids) . ') AND ' . $empresa
-            . " AND (" . $l['data'] . " IS NULL OR " . $l['data'] . " = '0000-00-00') AND IFNULL(" . $t . "_Flag_Cancelada, 'N') <> 'S'"
-            . ' AND IFNULL(' . $t . '_' . $t . '_Id_Agrupado, 0) <= 0 ORDER BY ' . $t . '_Data_Vencimento, ' . $t . '_Id FOR UPDATE'
-        );
-        $titulos = is_array($titulos) ? $titulos : array();
-        if (count($titulos) !== count($ids)) {
-            return self::desfazer($db, 'Algum título marcado já foi quitado, cancelado ou renegociado.');
+        $plano = self::plano($contexto, $db, $lado, $pedido, true);
+        if (isset($plano['ok'])) {
+            $db->desfazer();
+            return $plano;
         }
-        $pessoa = (string) $titulos[0]['Pessoa'];
-        foreach ($titulos as $titulo) {
-            if ((string) $titulo['Pessoa'] !== $pessoa) {
-                return self::desfazer($db, 'Só se renegociam juntos títulos do mesmo ' . ($lado === 'receber' ? 'cliente.' : 'fornecedor.'));
-            }
-            // FIN001.php:2724: nota sem autorização não se renegocia.
-            if ($lado === 'receber' && (int) ($titulo['NotaId'] ?? 0) > 0 && trim((string) ($titulo['Protocolo'] ?? '')) === '' && in_array((string) ($titulo['Acp'] ?? ''), array('6', '8'), true)) {
-                return self::desfazer($db, 'A nota ' . $titulo['Nota'] . ' do título ' . $titulo['Duplicata'] . ' não tem protocolo de autorização.');
-            }
-        }
-        if ($lado === 'receber' && !Carteira::cliente($contexto, $pessoa)) {
-            return self::desfazer($db, Carteira::FORA);
-        }
-        $total = round(array_sum(array_map(static fn (array $x): float => (float) $x['Saldo'], $titulos)), 2);
-        if ($total <= 0) {
-            return self::desfazer($db, 'Os títulos marcados não têm saldo.');
-        }
+        $l = self::LADOS[$lado];
+        $t = $l['t'];
+        ['titulos' => $titulos, 'pessoa' => $pessoa, 'total' => $total, 'portador' => $portador, 'valores' => $valores, 'acrescimos' => $acrescimos, 'descontos' => $descontos] = $plano;
+        $parcelas = count($valores);
         $primeiro = $titulos[0];
-        $portador = $portador !== '' ? $portador : (string) $primeiro['Portador'];
-        if (!ctype_digit($portador) || (int) $portador <= 0) {
-            return self::desfazer($db, Baixa::SEM_PORTADOR, array('portador' => Baixa::SEM_PORTADOR));
-        }
         $duplicatas = implode(',', array_map(static fn (array $x): string => trim((string) $x['Duplicata']), $titulos));
         $base = trim((string) $primeiro['Documento']) !== '' ? trim((string) $primeiro['Documento']) : (string) $primeiro['Id'];
-        $valores = self::repartir($total, $parcelas);
-        $acrescimos = self::repartir((float) $acrescimo, $parcelas);
-        $descontos = self::repartir((float) $desconto, $parcelas);
         $novos = array();
         foreach ($valores as $i => $valor) {
             // FIN001.php:2770: uma parcela é "AG" mais as duplicatas; várias, o documento com A, B, C...
             $duplicata = $parcelas === 1 ? 'AG ' . $duplicatas : $base . ($i >= 26 ? chr(64 + intdiv($i, 26)) : '') . chr(65 + $i % 26);
-            $dataParcela = date('Y-m-d', strtotime($vencimento . ' +' . ($intervalo * $i) . ' days'));
+            $dataParcela = $plano['vencimentos'][$i];
             $id = self::inserir($db, $lado, $primeiro, $portador, Baixa::cabido($duplicata, 255), $parcelas === 1 ? $duplicatas : $base, $dataParcela, $valor, $i + 1, $parcelas, $duplicatas);
             if ($id === null) {
                 return self::desfazer($db, self::FALHA);
@@ -199,6 +172,101 @@ final class Renegociacao
         return array('ok' => true, 'chave' => $novos[0]['id'], 'mensagem' => count($titulos) . ($quantos === 1 ? ' título agrupado em 1.' : ' título(s) renegociado(s) em ' . $quantos . ' parcelas.'));
     }
 
+    /** Os dados do formulário conferidos, ou a recusa campo a campo. */
+    private static function formulario(Contexto $contexto, string $lado, array $ids, array $dados): array
+    {
+        $texto = static fn (string $chave): string => trim((string) ($dados[$chave] ?? ''));
+        $erros = array();
+        $parcelas = ctype_digit($texto('parcelas')) ? (int) $texto('parcelas') : 0;
+        if ($parcelas < 1 || $parcelas > self::MAXIMO_PARCELAS) {
+            $erros['parcelas'] = 'De 1 a ' . self::MAXIMO_PARCELAS . ' parcelas.';
+        }
+        $intervalo = ctype_digit($texto('intervalo')) ? (int) $texto('intervalo') : -1;
+        if ($intervalo < 1 || $intervalo > 365) {
+            $erros['intervalo'] = 'De 1 a 365 dias.';
+        }
+        $vencimento = Baixa::dataIso($texto('vencimento'));
+        if (!Baixa::dataValida($vencimento)) {
+            $erros['vencimento'] = Baixa::DATA;
+        }
+        $acrescimo = Baixa::numero($texto('acrescimo'));
+        $desconto = Baixa::numero($texto('desconto'));
+        if ($acrescimo === null || $acrescimo < 0) {
+            $erros['acrescimo'] = 'Valor inválido.';
+        }
+        if ($desconto === null || $desconto < 0) {
+            $erros['desconto'] = 'Valor inválido.';
+        }
+        $portador = $texto('portador');
+        $portadores = $lado === 'receber' ? Baixa::portadores($contexto) : \Fx\Prog\Fin\Pagar\Pagamento::portadores($contexto);
+        if ($portador !== '' && !isset($portadores[$portador])) {
+            $erros['portador'] = Baixa::SEM_PORTADOR;
+        }
+        $ids = array_values(array_unique(array_filter(array_map('strval', $ids), 'ctype_digit')));
+        if ($ids === array()) {
+            return array('ok' => false, 'geral' => 'Marque os títulos para renegociar.');
+        }
+        if ($erros !== array()) {
+            return array('ok' => false, 'erros' => $erros);
+        }
+        return array('ids' => $ids, 'parcelas' => $parcelas, 'intervalo' => $intervalo, 'vencimento' => $vencimento, 'acrescimo' => (float) $acrescimo, 'desconto' => (float) $desconto, 'portador' => $portador);
+    }
+
+    /**
+     * Os títulos lidos e as parcelas calculadas, ou a recusa. travar: o renegociar lê com FOR
+     * UPDATE dentro da transação; o simular só lê.
+     */
+    private static function plano(Contexto $contexto, Conexao $db, string $lado, array $pedido, bool $travar): array
+    {
+        $l = self::LADOS[$lado];
+        $t = $l['t'];
+        ['ids' => $ids, 'parcelas' => $parcelas, 'portador' => $portador] = $pedido;
+        $empresa = $lado === 'pagar' ? \Fx\Prog\Fin\Pagar\Titulos::daEmpresa($contexto) : 'T002_C004_Id = ' . $contexto->empresa;
+        $nota = $lado === 'receber' ? ', T007_Numero_Protocolo_Nfe AS Protocolo, T007_Flag_ACP AS Acp, T007_Numero_Nota_Fiscal AS Nota' : '';
+        $titulos = $db->consultar(
+            'SELECT ' . $t . '_Id AS Id, ' . $t . '_D024_Id AS Pessoa, ' . $t . '_C004_Id AS Empresa, ' . $t . '_D014_Id AS Plano, ' . $t . '_D032_Id AS Grupo,'
+            . ' ' . $t . '_' . $l['portador'] . '_Id AS Portador, ' . $t . '_Numero_Duplicata AS Duplicata, ' . $t . '_Numero_Documento AS Documento,'
+            . ' ' . $t . '_T007_Id AS NotaId, ' . $t . '_Valor_Saldo AS Saldo, D024_Nome_Empresa AS Nome'
+            . ($lado === 'pagar' ? ', T015_D073_Id AS Centro' : ', T002_Percentual_Comissao AS Comissao') . $nota
+            . ' FROM ' . $t . ' LEFT JOIN D024 ON D024_Id = ' . $t . '_D024_Id' . ($lado === 'receber' ? ' LEFT JOIN T007 ON T007_Id = T002_T007_Id' : '')
+            . ' WHERE ' . $t . '_Id IN (' . implode(', ', $ids) . ') AND ' . $empresa
+            . " AND (" . $l['data'] . " IS NULL OR " . $l['data'] . " = '0000-00-00') AND IFNULL(" . $t . "_Flag_Cancelada, 'N') <> 'S'"
+            . ' AND IFNULL(' . $t . '_' . $t . '_Id_Agrupado, 0) <= 0 ORDER BY ' . $t . '_Data_Vencimento, ' . $t . '_Id' . ($travar ? ' FOR UPDATE' : '')
+        );
+        $titulos = is_array($titulos) ? $titulos : array();
+        if (count($titulos) !== count($ids)) {
+            return self::recusa('Algum título marcado já foi quitado, cancelado ou renegociado.');
+        }
+        $pessoa = (string) $titulos[0]['Pessoa'];
+        foreach ($titulos as $titulo) {
+            if ((string) $titulo['Pessoa'] !== $pessoa) {
+                return self::recusa('Só se renegociam juntos títulos do mesmo ' . ($lado === 'receber' ? 'cliente.' : 'fornecedor.'));
+            }
+            // FIN001.php:2724: nota sem autorização não se renegocia.
+            if ($lado === 'receber' && (int) ($titulo['NotaId'] ?? 0) > 0 && trim((string) ($titulo['Protocolo'] ?? '')) === '' && in_array((string) ($titulo['Acp'] ?? ''), array('6', '8'), true)) {
+                return self::recusa('A nota ' . $titulo['Nota'] . ' do título ' . $titulo['Duplicata'] . ' não tem protocolo de autorização.');
+            }
+        }
+        if ($lado === 'receber' && !Carteira::cliente($contexto, $pessoa)) {
+            return self::recusa(Carteira::FORA);
+        }
+        $total = round(array_sum(array_map(static fn (array $x): float => (float) $x['Saldo'], $titulos)), 2);
+        if ($total <= 0) {
+            return self::recusa('Os títulos marcados não têm saldo.');
+        }
+        $primeiro = $titulos[0];
+        $portador = $portador !== '' ? $portador : (string) $primeiro['Portador'];
+        if (!ctype_digit($portador) || (int) $portador <= 0) {
+            return self::recusa(Baixa::SEM_PORTADOR, array('portador' => Baixa::SEM_PORTADOR));
+        }
+        $valores = self::repartir($total, $parcelas);
+        return array(
+            'titulos' => $titulos, 'pessoa' => $pessoa, 'total' => $total, 'portador' => $portador, 'valores' => $valores,
+            'acrescimos' => self::repartir($pedido['acrescimo'], $parcelas), 'descontos' => self::repartir($pedido['desconto'], $parcelas),
+            'vencimentos' => array_map(static fn (int $i): string => date('Y-m-d', strtotime($pedido['vencimento'] . ' +' . ($pedido['intervalo'] * $i) . ' days')), array_keys($valores)),
+        );
+    }
+
     private static function inserir(Conexao $db, string $lado, array $primeiro, string $portador, string $duplicata, string $documento, string $vencimento, float $valor, int $parcela, int $parcelas, string $origem): ?string
     {
         $quanto = number_format($valor, 2, '.', '');
@@ -234,9 +302,14 @@ final class Renegociacao
         return (string) $id;
     }
 
-    private static function desfazer(Conexao $db, string $mensagem, array $erros = array()): array
+    private static function desfazer(Conexao $db, string $mensagem): array
     {
         $db->desfazer();
+        return self::recusa($mensagem);
+    }
+
+    private static function recusa(string $mensagem, array $erros = array()): array
+    {
         return $erros !== array() ? array('ok' => false, 'geral' => $mensagem, 'erros' => $erros) : array('ok' => false, 'geral' => $mensagem);
     }
 }

@@ -10,8 +10,9 @@ if (PHP_SAPI !== 'cli') {
 require_once dirname(__DIR__) . '/autoload.php';
 require_once dirname(__DIR__, 2) . '/framework/testes/apoio/teste-de-tela.php';
 
-use Fx\Framework\Rota\Tela as Rota;
 use Fx\Framework\Formulario\Documento;
+use Fx\Framework\Json\Desenho;
+use Fx\Framework\Rota\Tela as Rota;
 
 /** Três cadastros: 15 cliente em pré-cadastro, 16 fornecedor, 17 cliente inativo. */
 function bancoD024(): BancoFalso
@@ -460,5 +461,23 @@ exigir($status === 200 && ($inspetor['secoes'][0]['titulo'] ?? '') === 'Cadastro
 exigir(array_column($inspetor['tabelas'] ?? array(), 'id') === array('titulos', 'pedidos'), 'o painel do cliente traz titulos e pedidos');
 [, $inspetor] = pedirJson('cad', 'fornecedores', 'inspetor/56162', permissoes: array(1), banco: (new BancoFalso())->quando('_Data_Vencimento AS Vencimento', array())->quando('FROM T005', array())->quando('LIMIT', array(array('D024_Id' => '56162', 'D024_Flag_Fornecedor' => 'S'))));
 exigir(array_column($inspetor['tabelas'] ?? array(), 'id') === array('titulos') && ($inspetor['tabelas'][0]['titulo'] ?? '') === 'A pagar', 'o fornecedor so tem os titulos a pagar: ' . json_encode($inspetor['tabelas'] ?? null));
+
+// O cabeçalho do cadastro abre o S.R.M. quando a pessoa é fornecedor (cad001/outro.php:37-47).
+[, $ficha] = pedir('fornecedores', 'form', 'acaoId=16', permissoes: array(1, 181));
+$srm = array_column($ficha['comandos'] ?? array(), null, 'nome')['srm'] ?? array();
+exigir(($srm['rotulo'] ?? '') === 'S.R.M.' && ($srm['permitido']['permitido'] ?? false) === true, 'o fornecedor oferece o S.R.M.: ' . json_encode($srm));
+[, $ficha] = pedir('fornecedores', 'form', 'acaoId=16', permissoes: array(1));
+$srm = array_column($ficha['comandos'] ?? array(), null, 'nome')['srm'] ?? array();
+exigir(($srm['permitido']['permitido'] ?? true) === false && ($srm['permitido']['motivo'] ?? '') === Desenho::SEM_PERMISSAO_DO_COMANDO, 'sem a 181 o S.R.M. fica desabilitado: ' . json_encode($srm));
+[, $clientes] = pedir('clientes', 'form', 'acaoId=15', permissoes: array(1, 181));
+exigir(!isset(array_column($clientes['comandos'] ?? array(), null, 'nome')['srm']), 'o cliente nao oferece o S.R.M.');
+[$status] = pedir('fornecedores', 'comando/srm', post: array('chave' => '16'), envio: true, permissoes: array(181));
+exigir($status === 403, 'sem a C029 da tela nao abre: ' . $status);
+[, $recusa] = pedir('fornecedores', 'comando/srm', post: array('chave' => '16'), envio: true, permissoes: array(1));
+exigir(($recusa['ok'] ?? true) === false && ($recusa['geral'] ?? '') === Desenho::SEM_PERMISSAO_DO_COMANDO && !isset($recusa['abrir']), 'sem a 181 nao abre: ' . json_encode($recusa));
+[, $abriu] = pedir('fornecedores', 'comando/srm', post: array('chave' => '16'), envio: true, permissoes: array(1, 181));
+exigir($abriu === array('ok' => true, 'chave' => '16', 'abrir' => array('chave' => '16', 'titulo' => 'BETA SA', 'rota' => '/fx/est/srm/')), 'abre o S.R.M. do fornecedor: ' . json_encode($abriu));
+[, $cliente] = pedir('fornecedores', 'comando/srm', post: array('chave' => '15'), envio: true, permissoes: array(1, 181));
+exigir(($cliente['ok'] ?? true) === false && ($cliente['geral'] ?? '') === 'Cadastro não encontrado.' && !isset($cliente['abrir']), 'quem nao e fornecedor nao abre: ' . json_encode($cliente));
 
 

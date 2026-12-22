@@ -11,6 +11,6 @@ final class Regras extends Base
 {
     public function recusa(Contexto $contexto, Pedido $pedido): ?string
     {
-        return 'A nota fiscal recebida ainda se inclui pelo Hardness (Estoque > Notas Fiscais Recebidas).';
+        return 'Aqui a nota recebida só se consulta: inclua e edite em Estoque > Notas Fiscais Recebidas.';
     }
 }
