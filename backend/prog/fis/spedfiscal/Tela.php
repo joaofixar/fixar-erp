@@ -5,11 +5,11 @@ namespace Fx\Prog\Fis\Spedfiscal;
 use Fx\Dominio\Fiscal\SpedFiscal\Arquivo;
 use Fx\Dominio\Fiscal\SpedFiscal\Ciap;
 use Fx\Dominio\Fiscal\SpedFiscal\LeituraFalhou;
+use Fx\Dominio\Fiscal\SpedFiscal\Pedido;
 use Fx\Dominio\Fiscal\SpedFiscal\Texto;
 use Fx\Framework\Banco\Conexao;
 use Fx\Framework\Contexto;
 use Fx\Framework\Formulario\Auditoria;
-use Fx\Framework\Formulario\Validacao;
 use Fx\Framework\Json\Desenho;
 use Fx\Framework\Tela\Base;
 
@@ -107,29 +107,7 @@ final class Tela extends Base
         if ($nome === self::BAIXAR) {
             return self::baixar($contexto, $contexto->banco, ($dados['confirmado'] ?? '') === 'S');
         }
-        $pedido = $erros = array();
-        foreach ($this->comandos($contexto, null)[0]['campos'] as $campo) {
-            $id = $campo['id'];
-            $valor = trim((string) ($dados[$id] ?? $campo['valor'] ?? ''));
-            if ($campo['tipo'] === 'data' && $valor !== '') {
-                $valor = Validacao::dataIso($valor);
-                if ($valor === null) {
-                    $erros[$id] = 'A data não existe.';
-                }
-            } elseif ($campo['tipo'] === 'escolha' && !isset($campo['opcoes'][$valor])) {
-                $erros[$id] = 'Escolha uma das opções.';
-            }
-            $pedido[$id] = (string) $valor;
-            if ($pedido[$id] === '' && ($campo['obrigatorio'] ?? false)) {
-                $erros[$id] ??= 'Preencha ' . $campo['rotulo'] . '.';
-            }
-        }
-        if (!isset($erros['dataInicial']) && !isset($erros['dataFinal']) && $pedido['dataFinal'] < $pedido['dataInicial']) {
-            $erros['dataFinal'] = 'A data final é antes da inicial.';
-        }
-        if ($pedido['tipoEscrituracao'] === '1' && $pedido['numeroRecibo'] === '') {
-            $erros['numeroRecibo'] = 'Para uma retificação, informe o número do recibo.';
-        }
+        [$pedido, $erros] = Pedido::ler($this->comandos($contexto, null)[0]['campos'], $dados);
         if ($erros !== array()) {
             return array('ok' => false, 'erros' => $erros);
         }
