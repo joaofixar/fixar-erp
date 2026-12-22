@@ -236,7 +236,7 @@ final class Finalizar
             return self::erro($mensagem);
         }
         $motivoSql = Literal::texto($motivo);
-        return self::transacao($contexto, static function (Conexao $banco) use ($contexto, $nota, $motivoSql): array|string {
+        return self::transacao($contexto, static function (Conexao $banco) use ($nota, $motivoSql): array|string {
             $ordens = $banco->consultar("SELECT 'fx_cancelar_oc' AS fx_origem, T225_T224_Id AS T224_Id FROM T014 LEFT JOIN T225 ON T225_Id = T014_T225_Id WHERE T014_T013_Id = " . $nota . ' GROUP BY T225_T224_Id');
             if (!is_array($ordens)) {
                 return Nota::FALHA;
