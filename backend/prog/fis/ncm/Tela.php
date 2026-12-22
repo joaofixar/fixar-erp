@@ -2,6 +2,7 @@
 
 namespace Fx\Prog\Fis\Ncm;
 
+use Fx\Framework\Contexto;
 use Fx\Framework\Tela\Base;
 
 /**
@@ -25,6 +26,32 @@ final class Tela extends Base
     public function titulo(): string
     {
         return 'Regra da NCM para esta empresa';
+    }
+
+    public function edicao(): string
+    {
+        return 'ficha';
+    }
+
+    /** A NCM é do cadastro (D005), de todas as empresas: aqui só aparece. */
+    public function cabecalho(Contexto $contexto, array $valores, ?string $acaoId): array
+    {
+        $linhas = $acaoId === null ? null : $contexto->banco?->consultar(
+            'SELECT D005_Classificacao_Fiscal, D005_Flag_Aplicacao, D005_Observacao FROM D149'
+            . ' JOIN D005 ON D005_Id = D149_D005_Id WHERE D149_Id = ? AND D149_C004_Id = ?',
+            array($acaoId, $contexto->empresa),
+        );
+        $ncm = is_array($linhas) ? ($linhas[0] ?? null) : null;
+        if ($ncm === null) {
+            return array();
+        }
+        return array(
+            'titulo' => 'NCM ' . $ncm['D005_Classificacao_Fiscal'],
+            'resumo' => array(
+                array('rotulo' => 'EX', 'valor' => (string) $ncm['D005_Flag_Aplicacao']),
+                array('rotulo' => 'Descrição', 'valor' => (string) $ncm['D005_Observacao']),
+            ),
+        );
     }
 
     public function inclui(): bool

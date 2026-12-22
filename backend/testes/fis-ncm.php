@@ -61,4 +61,34 @@ exigir($status === 403 && $banco->passos === array(), 'sem a C029 42 a célula r
 [, $r, $banco] = pedirJson('fis', 'ncm', 'form', post: array('D149_Flag_ST' => 'N', 'D149_Aliquota_IPI' => '5,00'), envio: true, permissoes: NCM, banco: $base());
 exigir(($r['ok'] ?? null) !== true && $banco->passos === array(), 'a rota não inclui regra: ' . $texto($r));
 
+// A ficha (fis003FormNCMAlterar): a NCM do cadastro à vista, só para leitura, e os campos que a lista não tem.
+$ficha = static fn (): BancoFalso => (new BancoFalso())
+    ->quando('JOIN D005', array(array('D005_Classificacao_Fiscal' => '73181500', 'D005_Flag_Aplicacao' => '01', 'D005_Observacao' => 'PARAFUSOS')))
+    ->quando(static fn (string $sql): bool => str_contains($sql, 'D149_C004_Id AS empresa'), static fn (string $sql): array => array(array('empresa' => str_contains($sql, "'9'") ? '3' : '4')))
+    ->quando('FROM D149', array(array('D149_Id' => '9', 'D149_Flag_ST' => 'N')))
+    ->quando('FROM D088', array(array('D088_Id' => '4', 'D088_Codigo_ST' => '50', 'D088_Descricao' => 'SAIDA TRIBUTADA')));
+[, $r] = pedirJson('fis', 'ncm', 'form', 'acaoId=9', permissoes: NCM, banco: $ficha());
+$campos = array_column($r['campos'] ?? array(), null, 'id');
+$cabecalho = $texto($r['cabecalho'] ?? null);
+exigir(str_contains($cabecalho, '73181500') && str_contains($cabecalho, 'PARAFUSOS') && str_contains($cabecalho, '"01"'), 'o cabeçalho mostra a NCM, a EX e a descrição: ' . $cabecalho);
+foreach (array('D149_Aliquota_ICMS_Interno_Compra', 'D149_D088_Id', 'D149_Flag_Isento_PIS', 'D149_Situacao_Tributaria_PIS', 'D149_Flag_Isento_COFINS', 'D149_Situacao_Tributaria_COFINS') as $campo) {
+    exigir(isset($campos[$campo]) && !isset($campos[$campo]['somenteLeitura']), "a ficha edita {$campo}");
+}
+exigir(str_contains((string) ($campos['D149_D088_Id']['rotulo'] ?? ''), 'CFOP') && ($campos['D149_D088_Id']['opcoes'][0]['valor'] ?? null) === '', 'o IPI de venda aceita vazio e diz que vale a CFOP: ' . $texto($campos['D149_D088_Id'] ?? null));
+$cst = array_column($campos['D149_Situacao_Tributaria_PIS']['opcoes'] ?? array(), 'valor');
+exigir(count($cst) === 34 && $cst[1] === '01' && end($cst) === '99' && $cst === array_column($campos['D149_Situacao_Tributaria_COFINS']['opcoes'] ?? array(), 'valor'), 'as 33 situações de PIS e COFINS, mais a vazia: ' . $texto($cst));
+
+$enviado = array('D149_Flag_ST' => 'S', 'D149_Aliquota_ICMS_Interno_Compra' => '19,50', 'D149_D088_Id' => '', 'D149_Flag_Isento_PIS' => 'N',
+    'D149_Situacao_Tributaria_PIS' => '01', 'D149_Regras_MVA' => 'MVA SP 40', 'D005_Classificacao_Fiscal' => '99999999', 'D005_Observacao' => 'OUTRA');
+[, $r, $banco] = pedirJson('fis', 'ncm', 'form', 'acaoId=9', post: $enviado, envio: true, permissoes: NCM, banco: $ficha());
+$gravado = implode("\n", $banco->passos);
+exigir(($r['ok'] ?? null) === true && str_contains($gravado, "D149_Aliquota_ICMS_Interno_Compra = '19.50'") && str_contains($gravado, "D149_Situacao_Tributaria_PIS = '01'"), 'a ficha grava: ' . $texto(array($r, $banco->passos)));
+exigir(!str_contains($gravado, 'UPDATE D005') && !str_contains($gravado, '99999999'), 'a ficha da empresa não mexe no cadastro: ' . $gravado);
+exigir(str_contains($gravado, 'T162'), 'a gravação da ficha vai para a auditoria');
+// O que a ficha grava é o que o cálculo do imposto lê.
+preg_match("/D149_Regras_MVA = '([^']*)'/", $gravado, $excecao);
+exigir(\Fx\Dominio\Fiscal\RegrasDaNcm::valor($excecao[1] ?? '', array('MVA'), 'SP') === 40.0, 'o cálculo lê a exceção gravada: ' . $texto($excecao));
+[, $r, $banco] = pedirJson('fis', 'ncm', 'form', 'acaoId=10', post: $enviado, envio: true, permissoes: NCM, banco: $ficha());
+exigir(($r['ok'] ?? null) !== true && $banco->passos === array(), 'a ficha de outra empresa não grava: ' . $texto($r));
+
 echo "ok\n";
