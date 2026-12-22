@@ -12,7 +12,6 @@ final class BlocoC
 {
     /** O CST de IPI da nota de terceiro vira o de entrada (bloco_C.php:660-683). */
     private const IPI_DE_ENTRADA = array('50' => '00', '51' => '01', '52' => '02', '53' => '03', '54' => '04', '55' => '05', '99' => '49');
-    private const LOTE = 500;
 
     public static function linhas(Arquivo $arquivo): array
     {
@@ -64,6 +63,7 @@ final class BlocoC
             if ($emitida && $nota['modelo'] === '55' && isset($citadas[$nota['id']])) {
                 $linhas[] = '|C110|1.1||';
                 $arquivo->informacoes['1.1'] = 'Documento(s) referenciado(s):';
+                $arquivo->informacaoHerdada = '1.1';
                 foreach ($citadas[$nota['id']] as $citada) {
                     // O laço do Hardness reusa $IND_OPER (bloco_C.php:449): daqui em diante vale a operação da
                     // última nota citada, e é ela que decide o C120 e se o C190 zera o imposto sem crédito.
@@ -238,8 +238,7 @@ final class BlocoC
     private static function itensRecebidos(Arquivo $arquivo, array $notas): array
     {
         $frete = "IF(IFNULL(T013A_Flag_Destaca_Frete_SPED, 'S') = 'S' AND T013_Numero_Conhecimento = 'NAO TEM', T014_Valor_Frete, 0)";
-        return self::porNota(
-            $arquivo,
+        return $arquivo->porNota(
             'SELECT T014_T013_Id AS nota, D001_Id AS produto, D001_Codigo_Produto AS codigo, D001_Descricao_Produto AS descricao, D037_Id AS unidade_id, D037_Unidade AS unidade, CAST(T014_Quantidade AS DECIMAL(20,5)) AS quantidade,'
             . ' T014_Valor_Total_Custo AS custo, T014_Valor_Total_Desconto AS desconto, T014_Flag_Situacao_Tributaria AS cst, T014_Flag_Origem_Produto AS origem, D006_Codigo_CFOP AS cfop,'
             . ' T014_Valor_Base_ICMS AS base_icms, T014_Aliquota_ICMS AS aliquota_icms, T014_Valor_ICMS AS icms, T014_Valor_Base_ICMS * (T014_Percentual_Reducao_ICMS / 100) AS reducao,'
@@ -257,8 +256,7 @@ final class BlocoC
 
     private static function itensEmitidos(Arquivo $arquivo, array $notas): array
     {
-        return self::porNota(
-            $arquivo,
+        return $arquivo->porNota(
             "SELECT T008_T007_Id AS nota, T008_Flag_Situacao_Tributaria AS cst, '' AS origem, D006_Codigo_CFOP AS cfop, T008_Aliquota_ICMS AS aliquota_icms, ROUND(T008_Valor_Base_ICMS_Impresso, 2) AS base_icms,"
             . ' T008_Valor_ICMS AS icms, T008_Valor_Base_ICMS_Impresso * (T008_Percentual_Reducao_ICMS / 100) AS reducao, T008_Valor_Base_ICMS_Substituicao AS base_st, T008_Valor_ICMS_Substituicao_Retencao AS st,'
             . ' T008_Valor_IPI AS ipi, T008_Valor_IPI_Devolucao AS ipi_devolucao, T008_Valor_Total_Desconto AS desconto,'
@@ -272,8 +270,7 @@ final class BlocoC
     /** As notas citadas nas emitidas, próprias e de fornecedores (bloco_C.php:395-446). */
     private static function citadas(Arquivo $arquivo, array $notas): array
     {
-        return self::porNota(
-            $arquivo,
+        return $arquivo->porNota(
             'SELECT DISTINCT citadas.* FROM (SELECT T132_T007_Id AS nota, 0 AS recebida, T007_Id AS id, T007_Flag_Entrada_Saida AS operacao, T007_D024_Id AS participante,'
             . " CASE T007_Flag_ACP WHEN '6' THEN '55' WHEN '8' THEN '65' ELSE '' END AS modelo, T007_Serie AS serie, T007_Numero_Nota_Fiscal AS numero, T007_Data_Emissao AS emissao, T007_Chave_Acesso_Nfe AS chave"
             . " FROM T132 INNER JOIN T007 ON T007_Chave_Acesso_Nfe = T132_Chave_Acesso WHERE T132_Tipo = 'NFe'"
@@ -285,8 +282,7 @@ final class BlocoC
 
     private static function importacoes(Arquivo $arquivo, array $notas): array
     {
-        return self::porNota(
-            $arquivo,
+        return $arquivo->porNota(
             'SELECT T008_T007_Id AS nota, SUM(T008_Valor_PIS) AS pis, SUM(T008_Valor_COFINS) AS cofins, MAX(T075_Numero_DI) AS di'
             . ' FROM T008 INNER JOIN T007 ON T007_Id = T008_T007_Id LEFT JOIN T075 ON T075_Id = T007_T075_Id WHERE T008_T007_Id IN (%s) GROUP BY T008_T007_Id',
             $notas,
@@ -296,14 +292,12 @@ final class BlocoC
     /** As observações da nota, cada uma com os ajustes do documento (bloco_C.php:1157-1211). */
     private static function observacoes(Arquivo $arquivo, string $coluna, array $notas): array
     {
-        $porNota = self::porNota(
-            $arquivo,
+        $porNota = $arquivo->porNota(
             "SELECT $coluna AS nota, T297_Id AS id, D188_Codigo_Observacao AS codigo, D188_Descricao_Observacao AS descricao, T297_Descricao_Complementar_Observacao AS complemento"
             . " FROM T297 LEFT JOIN D188 ON D188_Id = T297_D188_Id WHERE $coluna IN (%s) ORDER BY T297_Id",
             $notas,
         );
-        $ajustes = self::porNota(
-            $arquivo,
+        $ajustes = $arquivo->porNota(
             'SELECT T298_T297_Id AS observacao, D189_Codigo_Ajuste AS codigo, T298_Descricao_Complementar_Ajuste AS complemento, D001_Codigo_Produto AS produto, T298_Valor_Base_ICMS AS base, T298_Aliquota_ICMS AS aliquota,'
             . ' T298_Valor_ICMS AS icms, T298_Outros_Valores AS outros FROM T298 LEFT JOIN D189 ON D189_Id = T298_D189_Id LEFT JOIN T014 ON T014_Id = T298_T014_Id LEFT JOIN T008 ON T008_Id = T298_T008_Id'
             . ' LEFT JOIN D009 ON D009_Id = COALESCE(T008_D009_Id, T014_D009_Id) LEFT JOIN D049 ON D049_Id = D009_D049_Id LEFT JOIN D001 ON D001_Id = D049_D001_Id WHERE T298_T297_Id IN (%s) ORDER BY T298_Id',
@@ -334,21 +328,10 @@ final class BlocoC
             . " WHERE $data >= ? AND $data <= ? AND T013_C004_Id = ? AND T013_Flag_Cancelada != 'S' AND T013_Flag_Estoque_Finalizado = 'S' AND T013_Tipo IN ('6', '11') GROUP BY T013_Id ORDER BY T013_Id",
             $arquivo->horas(),
         );
-        $ids = array_column($contas, 'id');
-        $observacoes = self::porNota(
-            $arquivo,
-            'SELECT T297_T013_Id AS nota, D188_Codigo_Observacao AS codigo, D188_Descricao_Observacao AS descricao FROM T297 LEFT JOIN D188 ON D188_Id = T297_D188_Id WHERE T297_T013_Id IN (%s) ORDER BY T297_Id',
-            $ids,
-        );
-        $totais = self::porNota(
-            $arquivo,
-            'SELECT T014_T013_Id AS nota, T014_Flag_Situacao_Tributaria AS cst, D006_Codigo_CFOP AS cfop, T014_Aliquota_ICMS AS aliquota, SUM(T014_Valor_Total_Custo) + SUM(T014_Valor_Despesas_Acessorias) AS operacao,'
-            . ' SUM(T014_Valor_Base_ICMS) AS base_icms, SUM(T014_Valor_ICMS) AS icms, SUM(T014_Valor_Base_ICMS_Substituicao) AS base_st, SUM(T014_Valor_ICMS_Substituicao) AS st,'
-            . ' SUM(T014_Valor_Base_ICMS / ((100 - T014_Percentual_Reducao_ICMS) / 100)) AS base_sem_reducao'
-            . ' FROM T014 LEFT JOIN D006 ON D006_Id = T014_D006_Id WHERE T014_T013_Id IN (%s)'
-            . ' GROUP BY T014_T013_Id, T014_Flag_Situacao_Tributaria, D006_Codigo_CFOP, T014_Aliquota_ICMS ORDER BY T014_T013_Id, T014_Flag_Situacao_Tributaria, D006_Codigo_CFOP, T014_Aliquota_ICMS',
-            $ids,
-        );
+        if ($contas !== array()) {
+            $arquivo->informacaoHerdada = '';
+        }
+        $totais = $arquivo->totaisDasContas(array_column($contas, 'id'));
         $valor = $arquivo->valor(...);
         $linhas = array();
         foreach ($contas as $conta) {
@@ -362,33 +345,14 @@ final class BlocoC
                 $valor($conta['credita_pis'] === 'S' ? $conta['pis'] : 0), $valor($conta['credita_cofins'] === 'S' ? $conta['cofins'] : 0),
                 $conta['ligacao'], $conta['tensao'], $conta['chave'], in_array($conta['finalidade'], array('1', '3'), true) ? $conta['finalidade'] : '', '', '', '', $conta['conta'], '', '', '', '', '', $valor(0), $valor(0),
             ));
-            $observacao = $observacoes[$conta['id']][0] ?? array('codigo' => '', 'descricao' => '');
             foreach ($totais[$conta['id']] ?? array() as $total) {
-                if ((string) $observacao['codigo'] !== '') {
-                    $arquivo->observacoes[(string) $observacao['codigo']] ??= (string) $observacao['descricao'];
-                }
+                $arquivo->citarObservacao($total);
                 $linhas[] = Texto::registro(array(
                     'C590', $total['cst'], Texto::codigo($total['cfop']), $valor($total['aliquota']), $valor($total['operacao']), $valor($total['base_icms']), $valor($total['icms']), $valor($total['base_st']), $valor($total['st']),
-                    $valor(max(0.0, (float) $total['base_sem_reducao'] - (float) $total['base_icms'])), $observacao['codigo'],
+                    $valor(max(0.0, (float) $total['base_sem_reducao'] - (float) $total['base_icms'])), $total['codigo'],
                 ));
             }
         }
         return $linhas;
-    }
-
-    /**
-     * As linhas da consulta, agrupadas pela nota. O %s da consulta recebe os marcadores do lote.
-     *
-     * @return array<int|string, list<array<string, ?string>>>
-     */
-    private static function porNota(Arquivo $arquivo, string $sql, array $ids, string $grupo = 'nota'): array
-    {
-        $porNota = array();
-        foreach (array_chunk($ids, self::LOTE) as $lote) {
-            foreach ($arquivo->ler(sprintf($sql, implode(', ', array_fill(0, count($lote), '?'))), $lote) as $linha) {
-                $porNota[$linha[$grupo]][] = $linha;
-            }
-        }
-        return $porNota;
     }
 }

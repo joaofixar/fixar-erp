@@ -31,7 +31,7 @@ $banco = static fn (array $contador, array $participantes, array $pagamentos = a
     ->quando('FROM C004', array($empresa))
     ->quando('FROM C007 LEFT', array($contador))
     ->quando('FROM C007', array(array('id' => '443', 'nome' => 'JOSÉ')))
-    ->quando('JOIN D024', $participantes);
+    ->quando('AS citados', $participantes);
 $envio = array('dataInicial' => '01/11/2026', 'dataFinal' => '30/11/2026', 'tipoEscrituracao' => '0', 'numeroRecibo' => '', 'situacaoEspecial' => '', 'contador' => '443', 'gerarK200' => 'S', 'gerarBlocoH' => 'N', 'gerarBlocoG' => 'N', 'gerarBlocoEDetalhado' => 'N', 'tipoCusto' => '1');
 $entregas = sys_get_temp_dir() . '/fx-sped-teste-' . getmypid();
 @mkdir($entregas, 0777, true);
@@ -68,7 +68,7 @@ exigir(isset($r['erros']['contador']), 'contador que não existe é recusado: ' 
 [, $r] = $gerar($banco(array('C007_Cpf' => '', 'C007_Email' => null) + $contador, array(array('D024_Numero' => '12345678901') + $participante)), $envio);
 $pergunta = (string) ($r['confirmar'] ?? '');
 exigir(($r['ok'] ?? null) === false && !isset($r['arquivo']) && str_contains($pergunta, 'CPF do contador') && str_contains($pergunta, 'E-mail do contador') && !str_contains($pergunta, 'CRC') && str_contains($pergunta, '15 - CLIENTE'), 'lista as pendências: ' . json_encode($r, JSON_UNESCAPED_UNICODE));
-exigir(str_contains($pergunta, 'blocos D, E, G, H, K:'), 'diz os blocos que ainda não saem: ' . $pergunta);
+exigir(str_contains($pergunta, 'blocos E, G, H, K:'), 'diz os blocos que ainda não saem: ' . $pergunta);
 
 // O arquivo.
 $falso = $banco($contador, array($participante, $fisica), array(array('instituicao' => '21', 'intermediador' => '22', 'total' => '1234.5')));
@@ -222,6 +222,66 @@ exigir($cadastros === array(
 ), 'os cadastros citados, uma vez cada: ' . json_encode($cadastros, JSON_UNESCAPED_UNICODE));
 exigir(str_contains($falso->ultima('AS notas'), "T013_Data_Entrada >= '2026-11-01 00:00:00'") && str_contains($falso->ultima('AS notas'), 'DATE(T013_Data_Entrada_Estoque)'), 'a data que escolhe e a data lançada são opções distintas: ' . $falso->ultima('AS notas'));
 exigir($falso->passos === array(), 'gerar com notas não grava nada');
+
+// Bloco D. Os conhecimentos de transporte e as contas de comunicação.
+$cte = array(
+    'transportadora' => '40', 'cnpj' => '11.111.111/0001-11', 'cnpj_empresa' => '12.345.678/0001-90', 'modelo' => '57', 'situacao' => '', 'serie' => '1', 'subserie' => '', 'tipo_cte' => '0', 'tipo_frete' => '1', 'numero' => '500', 'chave' => 'CT500', 'original' => null,
+    'emissao' => '2026-11-05', 'lancamento' => '2026-11-06', 'valor' => '150.00', 'base_icms' => '150.00', 'aliquota' => '12.00', 'icms' => '18.00', 'conta' => '', 'conta_cfop' => '3.1', 'tipo_nota' => 'RECEBIDA', 'cfop' => '2.353', 'cst' => '00', 'credita_icms' => 'S',
+    'cidade_origem' => '3550308', 'cidade_destino' => '3304557', 'cidade_parceiro' => '3550308', 'cidade_empresa' => '4106902', 'tomador' => null, 'remetente' => null, 'destinatario' => null, 'cnpj_emitente' => null, 'cnpj_tomador' => null,
+);
+$conta = array(
+    'id' => '91', 'tipo' => '7', 'participante' => '30', 'serie' => '5', 'numero' => '77', 'chave' => '', 'finalidade' => '1', 'emissao' => '2026-11-20 00:00:00', 'entrada' => '2026-11-21', 'total' => '110', 'desconto' => '1', 'produtos' => '100', 'despesas' => '2',
+    'base_icms' => '80', 'icms' => '14.4', 'pis' => '1', 'cofins' => '4.6', 'conta' => '3.2', 'assinante' => '1', 'cidade' => '3550308', 'credita_icms' => 'S', 'credita_pis' => 'N', 'credita_cofins' => 'S',
+);
+$nfcom = array('id' => '92', 'tipo' => '12', 'numero' => '78', 'chave' => 'CH92', 'finalidade' => '3') + $conta;
+$total = array('nota' => '91', 'cst' => '020', 'cfop' => '1.303', 'aliquota' => '18', 'operacao' => '103', 'operacao_liquida' => '101', 'base_icms' => '80', 'icms' => '14.4', 'base_st' => '0', 'st' => '0', 'base_sem_reducao' => '100');
+$ctes = array(
+    $cte,
+    // Sem crédito, com a conta do próprio conhecimento, no lugar da conta da CFOP.
+    array('situacao' => '08', 'subserie' => 'A', 'numero' => '501', 'chave' => 'CT501', 'original' => 'CTORIG', 'conta' => '4.2', 'tipo_nota' => 'EMITIDA', 'credita_icms' => 'N') + $cte,
+    // Emitido pela empresa: o participante é o tomador, e o imposto sai mesmo sem crédito.
+    array('cnpj' => '12345678000190', 'subserie' => 'B', 'numero' => '502', 'chave' => 'CT502', 'tomador' => '15', 'remetente' => '15', 'destinatario' => '16', 'credita_icms' => 'N') + $cte,
+);
+$comFretes = static fn (array $ctes, array $contas, array $energia = array()): BancoFalso => (new BancoFalso())
+    ->quando('AS tem_movimento', array(array('tem_movimento' => '1')))
+    ->quando('AS notas', array($notas[4]))
+    ->quando('AS citadas', array(array('nota' => '83', 'operacao' => 'E', 'recebida' => '1', 'participante' => '15', 'modelo' => '55', 'serie' => '2', 'numero' => '900', 'emissao' => '2026-10-05 08:00:00', 'chave' => 'CH900')))
+    ->quando('AS classe', $energia)
+    ->quando('AS tipo_cte', $ctes)
+    ->quando('AS assinante', $contas)
+    ->quando('AS base_sem_reducao', array($total, array('nota' => '92', 'cst' => '000') + $total))
+    ->quando('FROM T297', static fn (string $sql): array => str_contains($sql, 'T297_T013_Id IN') ? array(array('id' => '3', 'nota' => '91', 'codigo' => '03', 'descricao' => 'Telefonia', 'complemento' => '')) : array())
+    ->quando('FROM C004', array($empresa))
+    ->quando('FROM C007 LEFT', array($contador))
+    ->quando('FROM C007', array(array('id' => '443', 'nome' => 'JOSÉ')));
+$blocoD = static function (BancoFalso $banco) use ($gerar, $envio, $linhas): array {
+    [, $r] = $gerar($banco, array('confirmado' => 'S') + $envio);
+    return array_values(preg_grep('/^\|(D|0460)/', $linhas($r)) ?: array());
+};
+$esperado = array(
+    '|0460|03|Telefonia|',
+    '|D001|0|',
+    // O 1.1 é do C110 da nota de devolução: o Hardness não limpa a variável.
+    '|D100|0|1|40|57|00|1||500|CT500|05112026|06112026|0||150,00||1|150,00|150,00|18,00||1.1|3.1|3550308|4106902|',
+    '|D190|000|2353|12,00|150,00|150,00|18,00|0||',
+    '|D100|0|1|40|57|08|1|A|501|CT501|05112026|06112026|0|CTORIG|150,00||1|150,00|0,00|0,00||1.1|4.2|4106902|3550308|',
+    '|D190|000|2353|0,00|150,00|0,00|0,00|0||',
+    '|D100|1|0|15|57|00|1|B|502|CT502|05112026|06112026|0||150,00||1|150,00|150,00|18,00||1.1|3.1|3550308|3304557|',
+    '|D190|000|2353|12,00|150,00|150,00|18,00|0||',
+    '|D500|0|1|30|21|00||B|77|20112026|21112026|110,00|1,00|100,00|20,00|0,00|2,00|80,00|14,40||0,00|4,60|3.2|1|',
+    '|D590|020|1.303|18,00|101,00|80,00|14,40|0,00|0,00|20,00|03|',
+    '|D700|0|1|30|62|00|5|78|20112026|21112026|110,00|1,00|100,00|20,00|0,00|2,00|80,00|14,40||0,00|4,60|CH92|4|0|||||||3550308||',
+    '|D730|000|1.303|18,00|101,00|80,00|14,40|0,00||',
+    '|D990|12|',
+);
+$obtido = $blocoD($comFretes($ctes, array($conta, $nfcom)));
+foreach ($esperado as $i => $linha) {
+    exigir(($obtido[$i] ?? null) === $linha, 'bloco D, linha ' . ($i + 1) . ":\n[" . ($obtido[$i] ?? '') . "]\n[" . $linha . ']');
+}
+exigir(count($obtido) === count($esperado), 'só essas linhas no bloco D: ' . count($obtido));
+$obtido = $blocoD($comFretes(array($cte), array(), array($energia)));
+exigir(str_contains($obtido[1] ?? '', '|18,00|||3.1|'), 'a conta de energia (C500) limpa o 1.1 do C110: ' . json_encode($obtido));
+exigir($blocoD($comFretes(array(), array($nfcom))) === array('|D001|1|', '|D990|2|'), 'só com NFCom o bloco sai sem movimento, como no Hardness');
 
 // Uma leitura que falha não vira arquivo incompleto.
 $falha = (new BancoFalso())->quando('FROM C004', array($empresa))->quando('FROM C007 LEFT', array($contador))->quando('FROM C007', array(array('id' => '443', 'nome' => 'JOSÉ')))->quando('JOIN D024', static fn (): mixed => false);

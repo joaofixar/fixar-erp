@@ -11,8 +11,9 @@ use Fx\Framework\Banco\Conexao;
  */
 final class Arquivo
 {
-    /** Os blocos que ainda saem sem movimento (tickets 08 a 11). */
-    public const BLOCOS_QUE_FALTAM = array('D', 'E', 'G', 'H', 'K');
+    /** Os blocos que ainda saem sem movimento (tickets 09 a 11). */
+    public const BLOCOS_QUE_FALTAM = array('E', 'G', 'H', 'K');
+    private const LOTE = 500;
     /** C031 dataNFRecebidaSPED e dataNFRecebidaLancarSPED (fiscal.php:18-28); o resto é a data de entrada. */
     private const DATAS_DA_NOTA_RECEBIDA = array('2' => 'T013_Data_Emissao', '3' => 'T013_Data_Entrada_Estoque');
 
@@ -24,6 +25,8 @@ final class Arquivo
     public array $unidades = array();
     /** @var array<int|string, string> as informações complementares citadas (0450), pelo código */
     public array $informacoes = array();
+    /** O 1.1 do último C110, até a primeira conta de energia: o Hardness reusa a variável no D100 (bloco_D.php:182). */
+    public string $informacaoHerdada = '';
     /** @var array<int|string, string> as observações citadas (0460), pelo código */
     public array $observacoes = array();
     /** A data que põe a nota recebida no período, e a que sai escrita nela. */
@@ -50,7 +53,7 @@ final class Arquivo
     public function gerar(): string
     {
         // O bloco 0 é montado por último, porque cadastra o que os outros citam, e sai primeiro.
-        $blocos = array(...self::semMovimento('B'), ...BlocoC::linhas($this));
+        $blocos = array(...self::semMovimento('B'), ...BlocoC::linhas($this), ...BlocoD::linhas($this));
         foreach (self::BLOCOS_QUE_FALTAM as $bloco) {
             array_push($blocos, ...self::semMovimento($bloco));
         }
@@ -71,6 +74,56 @@ final class Arquivo
             throw new LeituraFalhou();
         }
         return array_map(static fn (array $linha): array => array_map(static fn (mixed $valor): ?string => $valor === null ? null : (string) $valor, $linha), $linhas);
+    }
+
+    /**
+     * As linhas da consulta, agrupadas pela nota. O %s da consulta recebe os marcadores do lote.
+     *
+     * @return array<int|string, list<array<string, ?string>>>
+     */
+    public function porNota(string $sql, array $ids, string $grupo = 'nota'): array
+    {
+        $porNota = array();
+        foreach (array_chunk($ids, self::LOTE) as $lote) {
+            foreach ($this->ler(sprintf($sql, implode(', ', array_fill(0, count($lote), '?'))), $lote) as $linha) {
+                $porNota[$linha[$grupo]][] = $linha;
+            }
+        }
+        return $porNota;
+    }
+
+    /** Os totais por CST, CFOP e alíquota das contas de energia e de comunicação, com a primeira observação da conta. */
+    public function totaisDasContas(array $ids): array
+    {
+        $observacoes = $this->porNota(
+            'SELECT T297_T013_Id AS nota, D188_Codigo_Observacao AS codigo, D188_Descricao_Observacao AS descricao FROM T297 LEFT JOIN D188 ON D188_Id = T297_D188_Id WHERE T297_T013_Id IN (%s) ORDER BY T297_Id',
+            $ids,
+        );
+        $totais = $this->porNota(
+            'SELECT T014_T013_Id AS nota, T014_Flag_Situacao_Tributaria AS cst, D006_Codigo_CFOP AS cfop, T014_Aliquota_ICMS AS aliquota, SUM(T014_Valor_Total_Custo) + SUM(T014_Valor_Despesas_Acessorias) AS operacao,'
+            . ' SUM(T014_Valor_Total_Custo) + SUM(T014_Valor_Despesas_Acessorias) - SUM(T014_Valor_Total_Desconto) AS operacao_liquida,'
+            . ' SUM(T014_Valor_Base_ICMS) AS base_icms, SUM(T014_Valor_ICMS) AS icms, SUM(T014_Valor_Base_ICMS_Substituicao) AS base_st, SUM(T014_Valor_ICMS_Substituicao) AS st,'
+            . ' SUM(T014_Valor_Base_ICMS / ((100 - T014_Percentual_Reducao_ICMS) / 100)) AS base_sem_reducao'
+            . ' FROM T014 LEFT JOIN D006 ON D006_Id = T014_D006_Id WHERE T014_T013_Id IN (%s)'
+            . ' GROUP BY T014_T013_Id, T014_Flag_Situacao_Tributaria, D006_Codigo_CFOP, T014_Aliquota_ICMS ORDER BY T014_T013_Id, T014_Flag_Situacao_Tributaria, D006_Codigo_CFOP, T014_Aliquota_ICMS',
+            $ids,
+        );
+        foreach ($totais as $id => &$linhas) {
+            $observacao = $observacoes[$id][0] ?? array('codigo' => '', 'descricao' => '');
+            foreach ($linhas as &$linha) {
+                $linha += $observacao;
+            }
+            unset($linha);
+        }
+        return $totais;
+    }
+
+    /** Põe a observação da linha no 0460. */
+    public function citarObservacao(array $linha): void
+    {
+        if ((string) $linha['codigo'] !== '') {
+            $this->observacoes[(string) $linha['codigo']] ??= (string) $linha['descricao'];
+        }
     }
 
     /** Início, fim e empresa, para a coluna de data sem hora. */
