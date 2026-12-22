@@ -6,23 +6,22 @@ use Fx\Framework\Banco\Conexao;
 
 /**
  * O arquivo do SPED Fiscal, portado de src/hardness3/bibliotecas/SPED/Fiscal. O layout do Hardness é o
- * contrato: registros, ordem, casas decimais e CRLF. Só lê: a baixa do CIAP, que o Hardness fazia aqui
- * (fiscal.php:371-377), não acontece na geração.
+ * contrato: registros, ordem, casas decimais e CRLF. Só lê.
  */
 final class Arquivo
 {
-    /** Os blocos que ainda saem sem movimento (ticket 11). */
-    public const BLOCOS_QUE_FALTAM = array('G');
     private const LOTE = 500;
     /** C031 dataNFRecebidaSPED e dataNFRecebidaLancarSPED (fiscal.php:18-28); o resto é a data de entrada. */
     private const DATAS_DA_NOTA_RECEBIDA = array('2' => 'T013_Data_Emissao', '3' => 'T013_Data_Entrada_Estoque');
 
     /** @var list<string> o que falta no cadastro */
     public array $pendencias = array();
-    /** @var array<int|string, true> quem é citado num ajuste da apuração ou no estoque, pelo id */
+    /** @var array<int|string, true> quem é citado num ajuste da apuração, no CIAP ou no estoque, pelo id */
     public array $participantes = array();
     /** @var array<int|string, true> quem tem saldo de terceiros na data do inventário, pelo id */
     public array $depositarios = array();
+    /** @var list<array<string, ?string>> os ativos do CIAP que saem no bloco G */
+    public array $ativos = array();
     /** @var list<string> os estados com apuração de ST, que pedem o 0015 */
     public array $estados = array();
     /** @var array<int|string, string> o código de cada produto citado, pelo id */
@@ -60,8 +59,8 @@ final class Arquivo
     {
         // O bloco 0 é montado por último, porque cadastra o que os outros citam, e sai primeiro.
         $documentos = array(...BlocoC::linhas($this), ...BlocoD::linhas($this));
-        $blocos = array(...self::semMovimento('B'), ...$documentos, ...BlocoE::linhas($this, $documentos));
-        array_push($blocos, ...self::semMovimento('G'), ...Estoque::blocoH($this), ...Estoque::blocoK($this), ...Bloco1::linhas($this));
+        $blocos = array('|B001|1|', '|B990|2|', ...$documentos, ...BlocoE::linhas($this, $documentos));
+        array_push($blocos, ...Ciap::linhas($this), ...Estoque::blocoH($this), ...Estoque::blocoK($this), ...Bloco1::linhas($this));
         return implode("\r\n", self::encerrar(array_merge(Bloco0::linhas($this), $blocos))) . "\r\n";
     }
 
@@ -159,10 +158,5 @@ final class Arquivo
         array_push($linhas, '|9900|9001|1|', '|9900|9990|1|', '|9900|9999|1|', '|9900|9900|' . $do9900 . '|', '|9990|' . ($do9900 + 3) . '|');
         $linhas[] = '|9999|' . (count($linhas) + 1) . '|';
         return $linhas;
-    }
-
-    private static function semMovimento(string $bloco): array
-    {
-        return array('|' . $bloco . '001|1|', '|' . $bloco . '990|2|');
     }
 }

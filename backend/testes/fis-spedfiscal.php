@@ -68,7 +68,7 @@ exigir(isset($r['erros']['contador']), 'contador que não existe é recusado: ' 
 [, $r] = $gerar($banco(array('C007_Cpf' => '', 'C007_Email' => null) + $contador, array(array('D024_Numero' => '12345678901') + $participante)), $envio);
 $pergunta = (string) ($r['confirmar'] ?? '');
 exigir(($r['ok'] ?? null) === false && !isset($r['arquivo']) && str_contains($pergunta, 'CPF do contador') && str_contains($pergunta, 'E-mail do contador') && !str_contains($pergunta, 'CRC') && str_contains($pergunta, '15 - CLIENTE'), 'lista as pendências: ' . json_encode($r, JSON_UNESCAPED_UNICODE));
-exigir(str_contains($pergunta, 'o bloco G:'), 'diz o bloco que ainda não sai: ' . $pergunta);
+exigir(!str_contains($pergunta, 'ainda não gera'), 'todos os blocos saem: ' . $pergunta);
 
 // O arquivo.
 $falso = $banco($contador, array($participante, $fisica), array(array('instituicao' => '21', 'intermediador' => '22', 'total' => '1234.5')));
@@ -410,6 +410,82 @@ exigir(str_contains($falso->ultima('AS saldo_proprio'), "<= '2026-10-31'") && st
 [, $r] = $gerar($estoque(array(array('participante' => null, 'custo' => '0.00400') + $terceiro)), array('confirmado' => '') + $pedido);
 $pergunta = (string) ($r['confirmar'] ?? '');
 exigir(str_contains($pergunta, 'O bloco H sai pelo custo médio') && str_contains($pergunta, 'O total do inventário (12,98) difere da soma dos itens (12,99)') && str_contains($pergunta, 'O produto PF-2 tem saldo de terceiros sem o participante'), 'avisa do inventário: ' . $pergunta);
+
+// Bloco G: o crédito do ativo imobilizado, e os cadastros dele no bloco 0.
+$ativo = array(
+    'id' => '7', 'valor' => '100.00000', 'parcelas' => '48', 'parcela_atual' => '1', 'inicio' => '2026-11-10', 'fim' => '0000-00-00', 'bem' => 'BEM-1 ', 'utilizacao' => 'Usinagem', 'quantidade' => '1.000', 'produto' => '901', 'codigo' => 'PF-9',
+    'descricao' => 'TORNO | É', 'unidade' => 'PC', 'participante' => '16', 'serie' => '1', 'numero' => '77', 'chave' => 'CH77', 'emissao' => '2025-10-05 08:00:00', 'conta_id' => '5', 'conta' => '1.2.03',
+    'conta_nome' => 'MAQUINAS', 'conta_data' => '2020-01-02', 'centro_id' => '2', 'centro' => 'FABRICA', 'mes_anterior' => '2026-11', 'hoje' => '2026-12-22',
+);
+$ultima = array('id' => '8', 'valor' => '48', 'parcelas' => '12', 'parcela_atual' => '12', 'inicio' => '2025-12-01', 'bem' => '', 'codigo' => 'PF-10 ') + $ativo;
+$meio = array('id' => '9', 'valor' => '36', 'parcelas' => '12', 'parcela_atual' => '5', 'bem' => 'BEM-3') + $ativo;
+$ciap = static fn (array $ativos, array $saidas = array('saidas_tributadas' => '750', 'saidas' => '1000')): BancoFalso => (new BancoFalso())->quando('AS parcela_atual', $ativos)->quando('AS saidas_tributadas', array($saidas))
+    ->quando('FROM D001', array(array('id' => '901', 'codigo' => 'PF-9', 'descricao' => 'TORNO', 'barras' => '', 'unidade_id' => '', 'unidade' => 'PC', 'tipo' => '08', 'ncm' => '84581199', 'icms' => '19.5', 'cest' => '')))
+    ->quando('AS intermediador', array())->quando('FROM C004', array($empresa))->quando('FROM C007 LEFT', array($contador))->quando('FROM C007', array(array('id' => '443', 'nome' => 'JOSÉ')))
+    ->quando('AS citados', array($participante))->quando('FROM D024', array($fisica));
+$pedido = array('gerarBlocoG' => 'S', 'confirmado' => 'S') + $envio;
+$falso = $ciap(array($ativo, $ultima, $meio));
+[, $r] = $gerar($falso, $pedido);
+$obtido = array_values(preg_grep('/^\|(0150|03|05|06|G)/', $linhas($r)) ?: array());
+exigir(str_starts_with($obtido[1] ?? '', '|0150|16|') && array_slice($obtido, 2) === array(
+    '|0300|BEM-1|1|TORNO  É||1.2.03|48|', '|0305|2|Usinagem||',
+    '|0300|PF-10|1|TORNO  É||1.2.03|12|', '|0305|2|Usinagem||',
+    '|0300|BEM-3|1|TORNO  É||1.2.03|12|', '|0305|2|Usinagem||',
+    '|0500|02012020|01|A|1|1.2.03|MAQUINAS|',
+    '|0600|10102012|2|FABRICA|',
+    '|G001|0|',
+    '|G110|01112026|30112026|148,00|9,08|750,00|1000,00|0,75000000|6,81|0,00|',
+    '|G125|BEM-1|01112026|SI|100,00|0,00|0,00|0,00|1|2,08|',
+    '|G130|1|16|55|1|77|CH77|05102025||',
+    '|G140|1|PF-9|1,00000|PC|100,00|0,00|0,00|0,00|',
+    // A última parcela sai com o saldo e, em seguida, com a baixa.
+    '|G125|PF-10|01112026|SI|48,00|0,00|0,00|0,00|12|4,00|',
+    '|G130|1|16|55|1|77|CH77|05102025||',
+    '|G140|1|PF-10 |1,00000|PC|48,00|0,00|0,00|0,00|',
+    '|G125|PF-10|01112026|BA|||||||',
+    '|G130|1|16|55|1|77|CH77|05102025||',
+    '|G140|1|PF-10 |1,00000|PC|48,00|0,00|0,00|0,00|',
+    '|G125|BEM-3|01112026|IM|36,00|0,00|0,00|0,00|5|3,00|',
+    '|G130|1|16|55|1|77|CH77|05102025||',
+    '|G140|1|PF-9|1,00000|PC|36,00|0,00|0,00|0,00|',
+    '|G990|15|',
+), 'o bloco G e os cadastros do ativo: ' . json_encode($obtido, JSON_UNESCAPED_UNICODE));
+exigir($falso->passos === array(), 'gerar o bloco G não dá baixa: ' . json_encode($falso->passos));
+exigir(str_contains($falso->ultima('AS parcela_atual'), "T013_C004_Id = '3'") && str_contains($falso->ultima('AS parcela_atual'), "T007_C004_Id = '3'"), 'os ativos da empresa');
+
+// Sem venda no período não há índice; sem ativo, ou sem pedir, não há movimento.
+[, $r] = $gerar($ciap(array($meio), array('saidas_tributadas' => null, 'saidas' => null)), $pedido);
+exigir(in_array('|G110|01112026|30112026|0,00|3,00|0,00|0,00|0,00000000|0,00|0,00|', $linhas($r), true), 'sem saída o índice é zero');
+foreach (array(array($ciap(array()), $pedido), array($ciap(array($ativo)), array('gerarBlocoG' => 'N') + $pedido)) as [$b, $post]) {
+    [, $r] = $gerar($b, $post);
+    exigir(array_values(preg_grep('/^\|(03|05|06|G)/', $linhas($r)) ?: array()) === array('|G001|1|', '|G990|2|'), 'sem movimento no bloco G');
+}
+
+// O que o validador recusaria vira pendência.
+$semCadastro = array('conta_id' => null, 'conta' => null, 'centro_id' => null, 'centro' => null, 'mes_anterior' => '2027-01', 'valor' => '100', 'parcelas' => '48', 'parcela_atual' => '3');
+[, $r] = $gerar($ciap(array($semCadastro + $ativo, $semCadastro + array('bem' => 'BEM-2') + $ativo)), array('confirmado' => '') + $pedido);
+$pergunta = (string) ($r['confirmar'] ?? '');
+exigir(str_contains($pergunta, 'BEM-1 não tem conta contábil') && str_contains($pergunta, 'BEM-2 não tem centro de custo') && str_contains($pergunta, 'conta as parcelas até hoje') && str_contains($pergunta, 'A soma das parcelas do CIAP (4,17) difere da soma dos bens (4,16)'), 'avisa do CIAP: ' . $pergunta);
+[, $r] = $gerar($ciap(array($meio)), array('confirmado' => '') + $pedido);
+exigir(!str_contains((string) ($r['confirmar'] ?? ''), 'CIAP') && ($r['ok'] ?? null) === true, 'sem o que avisar, entrega direto: ' . json_encode($r));
+
+// A baixa é um comando à parte: mostra os ativos, pede confirmação e registra a auditoria.
+$baixar = static fn (BancoFalso $b, array $post = array(), array $permissoes = array(174)): array => pedirJson('fis', 'spedfiscal', 'comando/baixar', post: $post, envio: true, permissoes: $permissoes, banco: $b, hardness: $opcoes);
+[$status] = $baixar($ciap(array($ultima)), array(), array(160));
+exigir($status === 403, 'sem a C029 174 não dá baixa');
+$falso = $ciap(array($ultima, array('id' => '10', 'bem' => 'BEM-4', 'parcela_atual' => '20') + $ultima));
+[, $r] = $baixar($falso);
+$pergunta = (string) ($r['confirmar'] ?? '');
+exigir(($r['ok'] ?? null) === false && str_contains($pergunta, 'PF-10 (12 parcelas desde 12/2025)') && str_contains($pergunta, 'BEM-4') && str_contains($pergunta, 'antes') && $falso->passos === array(), 'mostra os ativos e não grava: ' . json_encode($r, JSON_UNESCAPED_UNICODE));
+[, $r] = $baixar($falso, array('confirmado' => 'S'));
+exigir(($r['ok'] ?? null) === true && str_contains($falso->passos[0] ?? '', "T316_Flag_Ativo_Baixado = 'S'") && str_contains($falso->passos[0], "T316_Data_Fim_Apropriacao_Credito = '2026-12-22'") && str_contains($falso->passos[0], "IN ('8', '10')") && $falso->passos[1] === 'COMMIT', 'dá baixa na mesma transação: ' . json_encode($falso->passos));
+exigir(count(preg_grep('/INTO T162/', $falso->passos) ?: array()) === 2 && str_contains($falso->ultima('AS parcela_atual'), 'FOR UPDATE'), 'audita cada ativo: ' . json_encode($falso->passos));
+$falso = $ciap(array($ultima));
+$falso->recusar = array('UPDATE T316');
+[, $r] = $baixar($falso, array('confirmado' => 'S'));
+exigir(($r['ok'] ?? null) === false && isset($r['geral']) && $falso->passos === array('ROLLBACK'), 'a falha desfaz: ' . json_encode($falso->passos));
+[, $r] = $baixar($ciap(array()), array('confirmado' => 'S'));
+exigir(($r['ok'] ?? null) === false && str_contains((string) ($r['geral'] ?? ''), 'Nenhum ativo'), 'sem ativo terminado: ' . json_encode($r));
 
 // Uma leitura que falha não vira arquivo incompleto.
 $falha = (new BancoFalso())->quando('FROM C004', array($empresa))->quando('FROM C007 LEFT', array($contador))->quando('FROM C007', array(array('id' => '443', 'nome' => 'JOSÉ')))->quando('JOIN D024', static fn (): mixed => false);

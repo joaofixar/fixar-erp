@@ -7,7 +7,7 @@ final class Bloco0
 {
     public static function linhas(Arquivo $arquivo): array
     {
-        $linhas = array(...self::empresa($arquivo), ...self::inscricoesDeSubstituto($arquivo), ...array(self::contador($arquivo)), ...self::participantes($arquivo), ...self::produtos($arquivo), ...self::textos($arquivo));
+        $linhas = array(...self::empresa($arquivo), ...self::inscricoesDeSubstituto($arquivo), ...array(self::contador($arquivo)), ...self::participantes($arquivo), ...self::produtos($arquivo), ...Ciap::bens($arquivo), ...self::textos($arquivo), ...Ciap::contas($arquivo));
         $linhas[] = '|0990|' . (count($linhas) + 1) . '|';
         return $linhas;
     }
@@ -125,7 +125,7 @@ final class Bloco0
             . ' LEFT JOIN D020 ON D020_Id = D024_D020_Id LEFT JOIN D030 ON D030_Id = D024_D030_Id WHERE D024_Id > 0 ORDER BY D024_Id',
             array_merge(...array_column($origens, 1)),
         );
-        // Depois, quem tem saldo de terceiros, pelo código, e quem só aparece num ajuste ou no inventário, na ordem em que foi citado (bloco_0.php:466-621).
+        // Depois, quem tem saldo de terceiros, pelo código, e quem só aparece num ajuste, no CIAP ou no inventário, na ordem em que foi citado (bloco_0.php:466-621).
         ksort($arquivo->depositarios);
         $faltam = array_values(array_diff(array_keys($arquivo->depositarios + $arquivo->participantes), array_column($linhas, 'D024_Id')));
         if ($faltam !== array()) {
