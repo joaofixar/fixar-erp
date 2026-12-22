@@ -89,7 +89,7 @@ A imagem do usuário no shell. Sem imagem, a inicial do login.
 _Avoid_: foto, perfil
 
 **Caixa de e-mail**:
-O endereço e a senha de e-mail do usuário. O servidor é o da Hostinger.
+O endereço e a senha de e-mail do usuário. O servidor é o do ambiente (ADR 0070).
 _Avoid_: SMTP, perfil
 
 **Perfil**:
