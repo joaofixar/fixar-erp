@@ -278,12 +278,9 @@ final class Chaves
             )),
             'emailNotaFiscal' => array('rotulo' => 'Nota fiscal: e-mail', 'chaves' => array(
                 'NFe_Email' => array('rotulo' => 'E-mail', 'tipo' => 'texto'),
-                'NFe_Email_SMTP_Servidor' => array('rotulo' => 'Servidor SMTP', 'tipo' => 'texto'),
-                'NFe_Email_SMTP_Porta' => array('rotulo' => 'Porta SMTP', 'tipo' => 'texto'),
                 'NFe_Email_SMTP_Autenticacao' => array('rotulo' => 'Autenticação', 'tipo' => 'texto'),
                 'NFe_Email_SMTP_Usuario' => array('rotulo' => 'Usuário', 'tipo' => 'texto'),
                 'NFe_Email_SMTP_Senha' => array('rotulo' => 'Senha', 'tipo' => 'segredo'),
-                'NFe_Email_SMTP_Seguranca' => array('rotulo' => 'Segurança SMTP', 'tipo' => 'escolha', 'opcoes' => array('0' => 'Automático', '1' => 'SSL', '2' => 'TLS')),
             )),
             'cupomFiscal' => array('rotulo' => 'PDV', 'chaves' => array(
                 'cfopCupomFiscalComST' => array('rotulo' => 'CFOP com ST', 'tipo' => 'escolha', 'base' => array('sql' => 'SELECT D006_Id, CONCAT_WS(\' - \', D006_Id, D006_Codigo_CFOP, D006_Descricao) FROM D006 WHERE D006_Flag_Inativo != \'S\' AND D006_Flag_Venda_Compra_Outros = \'V\' ORDER BY D006_Codigo_CFOP', 'vazia' => true)),

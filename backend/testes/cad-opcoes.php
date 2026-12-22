@@ -119,6 +119,11 @@ exigir(isset($recusa['erros']['contaSTContasPagar']) && $banco->passos === array
 [, $ok, $banco] = pedirJson('cad', 'opcoes', 'comando/gravar', post: array('secao' => 'vendas', 'valores' => array('grupoSTContasPagar' => '4', 'contaSTContasPagar' => '77')), envio: true, permissoes: array(185), banco: $c031());
 exigir(($ok['ok'] ?? null) === true, 'o valor já guardado passa, mesmo fora das opções de hoje: ' . json_encode($ok));
 
+// O servidor da caixa da NF-e vem do ambiente (ADR 0070): a seção não o pede nem o grava.
+exigir(isset($vendas['NFe_Email']) && array_intersect(array('NFe_Email_SMTP_Servidor', 'NFe_Email_SMTP_Porta', 'NFe_Email_SMTP_Seguranca'), array_keys($vendas)) === array(), 'a caixa da NF-e não pede servidor: ' . json_encode(array_keys($vendas)));
+[, , $banco] = pedirJson('cad', 'opcoes', 'comando/gravar', post: array('secao' => 'vendas', 'valores' => array('NFe_Email_SMTP_Servidor' => 'smtp.outro.test', 'exibirLimitesOrcamentoPedido' => 'N')), envio: true, permissoes: array(185), banco: $c031());
+exigir(!str_contains(implode(' ', $banco->passos), 'NFe_Email_SMTP_Servidor'), 'o servidor enviado não grava: ' . json_encode($banco->passos));
+
 // A senha do SMTP nunca volta, e vazia mantém a guardada.
 exigir(array_key_exists('valor', $vendas['NFe_Email_SMTP_Senha'] ?? array()) && $vendas['NFe_Email_SMTP_Senha']['valor'] === null && ($vendas['NFe_Email_SMTP_Senha']['definida'] ?? null) === true && !str_contains(json_encode($r), 'segredo123'), 'a senha guardada não sai na consulta');
 [, $ok, $banco] = pedirJson('cad', 'opcoes', 'comando/gravar', post: array('secao' => 'vendas', 'valores' => array('NFe_Email_SMTP_Senha' => '', 'exibirLimitesOrcamentoPedido' => 'N')), envio: true, permissoes: array(185), banco: $c031());
