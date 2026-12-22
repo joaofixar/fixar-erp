@@ -378,16 +378,16 @@
         },
         {
             "name": "nfephp-org/sped-common",
-            "version": "v5.1.18",
+            "version": "v5.1.19",
             "source": {
                 "type": "git",
                 "url": "https://github.com/nfephp-org/sped-common.git",
-                "reference": "39ca47cce3b2b750e305cd84b7d98f3d670f6504"
+                "reference": "12137f0dcd6f95c4ce0db2e9ad2f8dbeed411765"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/nfephp-org/sped-common/zipball/39ca47cce3b2b750e305cd84b7d98f3d670f6504",
-                "reference": "39ca47cce3b2b750e305cd84b7d98f3d670f6504",
+                "url": "https://api.github.com/repos/nfephp-org/sped-common/zipball/12137f0dcd6f95c4ce0db2e9ad2f8dbeed411765",
+                "reference": "12137f0dcd6f95c4ce0db2e9ad2f8dbeed411765",
                 "shasum": ""
             },
             "require": {
@@ -396,7 +396,7 @@
                 "ext-mbstring": "*",
                 "ext-openssl": "*",
                 "ext-soap": "*",
-                "php": ">= 7.4",
+                "php": ">= 8.0",
                 "psr/log": "^1.0||^2.0||^3.0"
             },
             "require-dev": {
@@ -451,22 +451,22 @@
             ],
             "support": {
                 "issues": "https://github.com/nfephp-org/sped-common/issues",
-                "source": "https://github.com/nfephp-org/sped-common/tree/v5.1.18"
+                "source": "https://github.com/nfephp-org/sped-common/tree/v5.1.19"
             },
-            "time": "2026-09-30T21:09:05+00:00"
+            "time": "2026-12-21T12:47:54+00:00"
         },
         {
             "name": "nfephp-org/sped-da",
-            "version": "v1.1.7",
+            "version": "v1.2.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/nfephp-org/sped-da.git",
-                "reference": "105e9c1e1eb218dd489fc0a68ab7813218cd3a4d"
+                "reference": "2fad6d0cae0fa27c1162311c25d98c6bcf19f0fa"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/nfephp-org/sped-da/zipball/105e9c1e1eb218dd489fc0a68ab7813218cd3a4d",
-                "reference": "105e9c1e1eb218dd489fc0a68ab7813218cd3a4d",
+                "url": "https://api.github.com/repos/nfephp-org/sped-da/zipball/2fad6d0cae0fa27c1162311c25d98c6bcf19f0fa",
+                "reference": "2fad6d0cae0fa27c1162311c25d98c6bcf19f0fa",
                 "shasum": ""
             },
             "require": {
@@ -529,9 +529,9 @@
             ],
             "support": {
                 "issues": "https://github.com/nfephp-org/sped-da/issues",
-                "source": "https://github.com/nfephp-org/sped-da/tree/v1.1.7"
+                "source": "https://github.com/nfephp-org/sped-da/tree/v1.2.0"
             },
-            "time": "2026-10-26T13:10:21+00:00"
+            "time": "2026-12-16T23:44:15+00:00"
         },
         {
             "name": "nfephp-org/sped-gtin",
@@ -617,16 +617,16 @@
         },
         {
             "name": "nfephp-org/sped-nfe",
-            "version": "v5.2.12",
+            "version": "v5.2.13",
             "source": {
                 "type": "git",
                 "url": "https://github.com/nfephp-org/sped-nfe.git",
-                "reference": "65f45b2599c2df181857146a1b22eafa1c21a575"
+                "reference": "6996df84865210049e6d36a23861d71c1d329b33"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/nfephp-org/sped-nfe/zipball/65f45b2599c2df181857146a1b22eafa1c21a575",
-                "reference": "65f45b2599c2df181857146a1b22eafa1c21a575",
+                "url": "https://api.github.com/repos/nfephp-org/sped-nfe/zipball/6996df84865210049e6d36a23861d71c1d329b33",
+                "reference": "6996df84865210049e6d36a23861d71c1d329b33",
                 "shasum": ""
             },
             "require": {
@@ -693,9 +693,9 @@
             ],
             "support": {
                 "issues": "https://github.com/nfephp-org/sped-nfe/issues",
-                "source": "https://github.com/nfephp-org/sped-nfe/tree/v5.2.12"
+                "source": "https://github.com/nfephp-org/sped-nfe/tree/v5.2.13"
             },
-            "time": "2026-12-12T13:10:11+00:00"
+            "time": "2026-12-15T20:09:45+00:00"
         },
         {
             "name": "phpmailer/phpmailer",
@@ -909,31 +909,34 @@
         },
         {
             "name": "tecnickcom/tc-lib-barcode",
-            "version": "1.15.4",
+            "version": "1.18.5",
             "source": {
                 "type": "git",
                 "url": "https://github.com/tecnickcom/tc-lib-barcode.git",
-                "reference": "34b0224f71ebfe83adcef9f14f3d81965fb55493"
+                "reference": "a9dbb5f03fb521c873a4539265bdeec6c581ee12"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/tecnickcom/tc-lib-barcode/zipball/34b0224f71ebfe83adcef9f14f3d81965fb55493",
-                "reference": "34b0224f71ebfe83adcef9f14f3d81965fb55493",
+                "url": "https://api.github.com/repos/tecnickcom/tc-lib-barcode/zipball/a9dbb5f03fb521c873a4539265bdeec6c581ee12",
+                "reference": "a9dbb5f03fb521c873a4539265bdeec6c581ee12",
                 "shasum": ""
             },
             "require": {
-                "php": ">=5.4",
-                "tecnickcom/tc-lib-color": "^1.12.1"
+                "ext-bcmath": "*",
+                "ext-date": "*",
+                "ext-gd": "*",
+                "ext-pcre": "*",
+                "php": ">=5.6",
+                "tecnickcom/tc-lib-color": "^1.14"
             },
             "require-dev": {
-                "apigen/apigen": "^4.1.2",
-                "bartlett/php-compatinfo": "^5.0.0",
-                "pdepend/pdepend": "^2.2.2",
-                "phploc/phploc": "^2.1.5|^3.0.0",
-                "phpmd/phpmd": "^2.3.2",
-                "phpunit/phpunit": "4.8.19|^5.0.0",
-                "sebastian/phpcpd": "^2.0.2",
-                "squizlabs/php_codesniffer": "^2.5.0|^3.0.0"
+                "pdepend/pdepend": "2.13.0",
+                "phpmd/phpmd": "2.13.0",
+                "phpunit/phpunit": "10.1.2 || 9.6.7 || 8.5.31 || 7.5.20 || 6.5.14 || 5.7.27 || 4.8.36",
+                "squizlabs/php_codesniffer": "3.7.2 || 2.9.2"
+            },
+            "suggest": {
+                "ext-imagick": "Alternative PNG renderer used by getPngData() when the extension is loaded"
             },
             "type": "library",
             "autoload": {
@@ -943,7 +946,7 @@
             },
             "notification-url": "https://packagist.org/downloads/",
             "license": [
-                "LGPL-3.0"
+                "LGPL-3.0-or-later"
             ],
             "authors": [
                 {
@@ -952,8 +955,8 @@
                     "role": "lead"
                 }
             ],
-            "description": "PHP library to generate linear and bidimensional barcodes",
-            "homepage": "http://www.tecnick.com",
+            "description": "Deprecated 1.x series of the PHP library to generate linear and bidimensional barcodes. Upgrade to tecnickcom/tc-lib-barcode ^2.",
+            "homepage": "https://tcpdf.org",
             "keywords": [
                 "3 of 9",
                 "ANSI MH10.8M-1983",
@@ -966,6 +969,9 @@
                 "EAN 13",
                 "EAN 8",
                 "ECC200",
+                "ISO IEC 15438 2006",
+                "ISO IEC 16022",
+                "ISO IEC 24778 2008",
                 "Intelligent Mail Barcode",
                 "Interleaved 2 of 5",
                 "KIX",
@@ -982,6 +988,7 @@
                 "USD-3",
                 "USPS-B-3200",
                 "USS-93",
+                "aztec",
                 "barcode",
                 "datamatrix",
                 "pdf417",
@@ -993,9 +1000,15 @@
             ],
             "support": {
                 "issues": "https://github.com/tecnickcom/tc-lib-barcode/issues",
-                "source": "https://github.com/tecnickcom/tc-lib-barcode/tree/master"
+                "source": "https://github.com/tecnickcom/tc-lib-barcode"
             },
-            "time": "2016-11-17T18:13:54+00:00"
+            "funding": [
+                {
+                    "url": "https://github.com/sponsors/tecnickcom",
+                    "type": "github"
+                }
+            ],
+            "time": "2026-09-01T22:00:45+00:00"
         },
         {
             "name": "tecnickcom/tc-lib-color",
@@ -1157,5 +1170,5 @@
     "platform-overrides": {
         "php": "8.3.0"
     },
-    "plugin-api-version": "2.6.0"
+    "plugin-api-version": "2.9.0"
 }
