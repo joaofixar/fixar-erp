@@ -91,4 +91,15 @@ exigir(\Fx\Dominio\Fiscal\RegrasDaNcm::valor($excecao[1] ?? '', array('MVA'), 'S
 [, $r, $banco] = pedirJson('fis', 'ncm', 'form', 'acaoId=10', post: $enviado, envio: true, permissoes: NCM, banco: $ficha());
 exigir(($r['ok'] ?? null) !== true && $banco->passos === array(), 'a ficha de outra empresa não grava: ' . $texto($r));
 
+// Da regra da empresa se abre o cadastro da mesma NCM.
+$atalho = static fn (string $chave): array => pedirJson('fis', 'ncm', 'comando/cadastro', post: array('chave' => $chave), envio: true, permissoes: NCM, banco: (new BancoFalso())
+    ->quando(static fn (string $sql): bool => str_contains($sql, 'D149_C004_Id AS empresa'), static fn (string $sql): array => array(array('empresa' => str_contains($sql, "'9'") ? '3' : '4')))
+    ->quando('SELECT D149_D005_Id', static fn (string $sql): array => str_contains($sql, "'9'") ? array(array('D149_D005_Id' => '7')) : array()));
+[, $r] = pedirJson('fis', 'ncm', 'form', 'acaoId=9', permissoes: NCM, banco: $ficha());
+exigir(in_array('cadastro', array_column($r['comandos'] ?? array(), 'nome'), true), 'a ficha tem o atalho: ' . $texto($r['comandos'] ?? null));
+[, $r] = $atalho('9');
+exigir(($r['abrir']['chave'] ?? '') === '7' && ($r['abrir']['rota'] ?? '') === '/fx/fis/ncmcadastro/', 'o atalho abre o cadastro da mesma NCM: ' . $texto($r));
+[, $r] = $atalho('10');
+exigir(($r['ok'] ?? null) !== true && !isset($r['abrir']), 'a regra de outra empresa não abre: ' . $texto($r));
+
 echo "ok\n";

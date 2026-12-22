@@ -31,7 +31,7 @@ exigir($banco->passos === array(), 'sem a C029 42 a ficha não grava');
 
 // A lista: todas as NCM, a inativa apagada.
 [$status, $lista, $banco] = pedirJson('fis', 'ncmcadastro', permissoes: NCM);
-$sql = $banco->ultima('FROM D005');
+$sql = $banco->ultima('ORDER BY D005_Classificacao_Fiscal');
 exigir($status === 200 && str_contains($sql, 'ORDER BY D005_Classificacao_Fiscal') && !str_contains($sql, 'C004_Id'), 'o cadastro é de todas as empresas: ' . $sql);
 exigir(array_column($lista['colunas'], 'id') === array('D005_Flag_Ativo', 'D005_Classificacao_Fiscal', 'D005_Flag_Aplicacao', CST, CLASSE, CST . '_Regular', CLASSE . '_Regular', 'D005_Observacao'), 'as colunas: ' . $texto(array_column($lista['colunas'], 'id')));
 exigir(array_column($lista['filtros'], 'rotulo') === array('NCM', 'EX', 'Descrição', 'Ativo'), 'os filtros: ' . $texto(array_column($lista['filtros'], 'rotulo')));
@@ -58,7 +58,7 @@ exigir(($r['ok'] ?? null) === true && str_starts_with($banco->passos[0], 'INSERT
 exigir(str_starts_with($regra, 'INSERT INTO D149 (D149_D005_Id, D149_C004_Id) SELECT ') && str_contains($regra, 'FROM C004') && str_contains($regra, 'NOT EXISTS'), 'com a regra em cada empresa: ' . $regra);
 exigir(($banco->passos[2] ?? '') === 'COMMIT' && str_contains($banco->passos[3] ?? '', 'T162'), 'na mesma transação, e depois a auditoria: ' . $texto($banco->passos));
 
-$gravada = static fn (array $linha = array()): BancoFalso => (new BancoFalso())->quando('FROM D005', array($linha + array('D005_Id' => '7', 'D005_Flag_ST' => 'S', CST => '200', CLASSE => '200001')));
+$gravada = static fn (array $linha = array()): BancoFalso => (new BancoFalso())->quando('AS repetida', array())->quando('FROM D005', array($linha + array('D005_Id' => '7', 'D005_Flag_ST' => 'S', CST => '200', CLASSE => '200001')));
 [, $r, $banco] = $gravar(array('D005_Flag_ST' => 'S') + $nova, 'acaoId=7', $gravada());
 exigir(($r['ok'] ?? null) === true && str_contains($banco->passos[0], "D005_Flag_ST = 'S'") && str_contains($banco->passos[1], 'NOT EXISTS'), 'alterar mantém a ST e cria a regra que faltar: ' . $texto($banco->passos));
 [, $r, $banco] = $gravar(array('D005_Flag_ST' => '') + $nova, 'acaoId=7', $gravada());
@@ -91,5 +91,44 @@ exigir(($r['ok'] ?? null) === false && $banco->passos === array(), 'trocar a CST
 exigir(($r['ok'] ?? null) === true, 'sem classificação, a CST troca: ' . $texto($r));
 [, , $banco] = $celula('D005_Observacao', 'X');
 exigir($banco->passos === array(), 'a descrição só se altera na ficha');
+
+// Inativar com produto vinculado (form.php:136-141): recusa com a quantidade.
+$comProduto = static fn (int $total): BancoFalso => (new BancoFalso())->quando('AS repetida', array())->quando('FROM D001', array(array('total' => (string) $total)))->quando('FROM D005', array(array('D005_Id' => '7', 'D005_Flag_Ativo' => 'S')));
+foreach (array(1 => 'existe 1 produto vinculado', 12 => 'existem 12 produtos vinculados') as $total => $frase) {
+    [, $r, $banco] = $gravar(array('D005_Flag_Ativo' => 'N') + $nova, 'acaoId=7', $comProduto($total));
+    exigir(str_contains($r['erros']['D005_Flag_Ativo'] ?? '', $frase) && $banco->passos === array(), 'inativar com produto é recusado: ' . $texto($r));
+}
+exigir(str_contains($banco->ultima('FROM D001'), "D005_Flag_Ativo != 'N'"), 'a NCM que já está inativa continua podendo ser alterada: ' . $banco->ultima('FROM D001'));
+[, $r, $banco] = $gravar(array('D005_Flag_Ativo' => 'N') + $nova, 'acaoId=7', $comProduto(0));
+exigir(($r['ok'] ?? null) === true, 'sem produto, inativa: ' . $texto($r));
+
+// A mesma NCM com a mesma EX (a chave I_UNIQUE_D005): recusa clara, na inclusão e na alteração.
+foreach (array('', 'acaoId=7') as $query) {
+    $repetida = (new BancoFalso())->quando('AS repetida', array(array('repetida' => '8')))->quando('FROM D005', array(array('D005_Id' => '7')));
+    [, $r, $banco] = $gravar($nova, $query, $repetida);
+    exigir(str_contains($r['erros']['D005_Classificacao_Fiscal'] ?? '', '73181500 com EX 01 já') && $banco->passos === array(), 'NCM repetida é recusada: ' . $texto($r));
+}
+$sql = $banco->ultima('AS repetida');
+exigir(str_contains($sql, "'73181500'") && str_contains($sql, "'01'") && str_contains($sql, "D005_Id != '7'"), 'a própria NCM não conta como repetida: ' . $sql);
+
+// O aviso das que já estão repetidas (FIS003::verificarNCMDuplicadas), sem mexer no esquema.
+[, $lista] = pedirJson('fis', 'ncmcadastro', permissoes: NCM);
+exigir(!isset($lista['indicadores']), 'sem repetida, sem aviso');
+[, $lista, $banco] = pedirJson('fis', 'ncmcadastro', permissoes: NCM, banco: (new BancoFalso())->quando('HAVING COUNT(*) > 1', array(array('ncm' => '73181500', 'ex' => '01'), array('ncm' => '84821010', 'ex' => '0'))));
+$aviso = $lista['indicadores'][0] ?? array();
+exigir(($aviso['quantidade'] ?? 0) === 2 && ($aviso['tom'] ?? '') === 'perigo' && str_contains($texto($aviso), '73181500 EX 01'), 'a lista avisa quais se repetem: ' . $texto($aviso));
+exigir($banco->passos === array(), 'o aviso não altera o banco');
+
+// Excluir: em uso é recusado; as regras das empresas não contam como uso e saem junto.
+$ligadas = array(array('TABLE_NAME' => 'D001', 'COLUMN_NAME' => 'D001_D005_Id', 'TABLE_COMMENT' => 'Produtos'), array('TABLE_NAME' => 'D149', 'COLUMN_NAME' => 'D149_D005_Id', 'TABLE_COMMENT' => ''));
+$excluir = static fn (array $produtos, array $permissoes = NCM): array => pedirJson('fis', 'ncmcadastro', 'comando/excluir', post: array('chave' => '7', 'confirmado' => 'S'), envio: true, permissoes: $permissoes, banco: (new BancoFalso())
+    ->quando('INFORMATION_SCHEMA', $ligadas)->quando('FROM D001', $produtos)->quando('FROM D149', array(array('1' => '1')))->quando('FROM D005', array(array('D005_Id' => '7'))));
+[, $r, $banco] = $excluir(array(array('1' => '1')));
+exigir(str_contains($r['geral'] ?? '', 'D001 - Produtos') && !str_contains($r['geral'], 'D149') && $banco->passos === array(), 'NCM em uso não se exclui: ' . $texto($r));
+[, $r, $banco] = $excluir(array());
+exigir(($r['ok'] ?? null) === true && str_starts_with($banco->passos[0], 'DELETE FROM D149A ') && $banco->passos[1] === 'DELETE FROM D149 WHERE D149_D005_Id = 7'
+    && $banco->passos[2] === 'DELETE FROM D005 WHERE D005_Id = 7' && $banco->passos[3] === 'COMMIT', 'exclui com as regras, na mesma transação: ' . $texto($banco->passos));
+[, , $banco] = $excluir(array(), array());
+exigir($banco->passos === array(), 'sem a C029 42 não exclui');
 
 echo "ok\n";

@@ -19,7 +19,7 @@ final class Regras extends Base
     public function erros(Contexto $contexto, Pedido $pedido): array
     {
         $reforma = new ReformaTributaria();
-        $erros = array();
+        $erros = self::repetida($contexto, $pedido) + self::inativarEmUso($contexto, $pedido);
         foreach (self::REFORMA as $cstCampo => $classificacaoCampo) {
             $enviados = array_intersect_key($pedido->campos, array($cstCampo => true, $classificacaoCampo => true));
             if ($enviados === array()) {
@@ -43,6 +43,55 @@ final class Regras extends Base
             }
         }
         return $erros;
+    }
+
+    /** A chave I_UNIQUE_D005 (EX e NCM) recusaria com o erro cru do banco. */
+    private static function repetida(Contexto $contexto, Pedido $pedido): array
+    {
+        if (!isset($pedido->campos['D005_Classificacao_Fiscal'], $pedido->campos['D005_Flag_Aplicacao'])) {
+            return array();
+        }
+        $ncm = self::texto($pedido->campos['D005_Classificacao_Fiscal']);
+        $ex = self::texto($pedido->campos['D005_Flag_Aplicacao']);
+        $linhas = $contexto->banco?->consultar(
+            'SELECT D005_Id AS repetida FROM D005 WHERE D005_Classificacao_Fiscal = ? AND D005_Flag_Aplicacao = ? AND D005_Id != ? LIMIT 1',
+            array($ncm, $ex, (string) ($pedido->acaoId ?: '0')),
+        );
+        if (!is_array($linhas)) {
+            return array('D005_Classificacao_Fiscal' => 'Não foi possível conferir se a NCM já existe.');
+        }
+        return $linhas === array() ? array() : array('D005_Classificacao_Fiscal' => "A NCM {$ncm} com EX {$ex} já está cadastrada.");
+    }
+
+    /** form.php:136-141: só a ativa que passa a inativa. A que já estava inativa se altera. */
+    private static function inativarEmUso(Contexto $contexto, Pedido $pedido): array
+    {
+        if ((string) $pedido->acaoId === '' || self::texto($pedido->campos['D005_Flag_Ativo'] ?? '') !== 'N') {
+            return array();
+        }
+        $linhas = $contexto->banco?->consultar(
+            "SELECT COUNT(*) AS total FROM D001 JOIN D005 ON D005_Id = D001_D005_Id WHERE D001_D005_Id = ? AND D005_Flag_Ativo != 'N'",
+            array($pedido->acaoId),
+        );
+        if (!is_array($linhas)) {
+            return array('D005_Flag_Ativo' => 'Não foi possível conferir os produtos da NCM.');
+        }
+        $total = (int) ($linhas[0]['total'] ?? 0);
+        if ($total === 0) {
+            return array();
+        }
+        $produtos = $total === 1 ? 'existe 1 produto vinculado' : "existem {$total} produtos vinculados";
+        return array('D005_Flag_Ativo' => "A NCM não pode ser inativada: {$produtos}. Desvincule e tente novamente.");
+    }
+
+    /** O deleteAfter da D005: as regras das empresas saem junto e não contam como uso. A D149A é da regra. */
+    public function antesDeExcluir(Contexto $contexto, string $id, array $registro): array
+    {
+        $id = (int) $id;
+        return array(
+            "DELETE FROM D149A WHERE D149A_D149_Id IN (SELECT D149_Id FROM D149 WHERE D149_D005_Id = {$id})",
+            "DELETE FROM D149 WHERE D149_D005_Id = {$id}",
+        );
     }
 
     /** A NCM antiga sem ST: o campo não aparece, então a gravação põe o padrão em vez de recusar. */

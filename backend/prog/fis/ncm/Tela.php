@@ -54,6 +54,25 @@ final class Tela extends Base
         );
     }
 
+    public function comandos(Contexto $contexto, ?string $acaoId): array
+    {
+        return array(array('nome' => 'cadastro', 'rotulo' => 'Cadastro da NCM', 'permissao' => 42));
+    }
+
+    public function comando(string $nome, Contexto $contexto, array $dados): ?array
+    {
+        if ($nome !== 'cadastro') {
+            return null;
+        }
+        $id = (string) ($dados['chave'] ?? '');
+        $linhas = $contexto->banco?->consultar('SELECT D149_D005_Id FROM D149 WHERE D149_Id = ? AND D149_C004_Id = ?', array($id, $contexto->empresa));
+        $ncm = (string) ($linhas[0]['D149_D005_Id'] ?? '');
+        if (!ctype_digit($ncm)) {
+            return array('ok' => false, 'geral' => 'NCM não encontrada.');
+        }
+        return array('ok' => true, 'chave' => $id, 'abrir' => array('chave' => $ncm, 'titulo' => 'Cadastro NCM', 'rota' => '/fx/fis/ncmcadastro/'));
+    }
+
     /** fis003/tab.php:7-10. */
     public function abasDaLista(): array
     {
