@@ -37,7 +37,7 @@ final class Tela extends Base
     /**
      * O desenho é o da janela do usuário (frontend/src/desktop/livres/cad/usuario.tsx), não a ficha
      * genérica. Ele lê e grava pelo Formulario e pelas Regras desta rota: a validação, a caixa da
-     * Hostinger e a auditoria continuam aqui (ADR 0019, emenda da janela do usuário).
+     * pessoa e a auditoria continuam aqui (ADR 0019, emenda da janela do usuário).
      */
     public function desenho(): string
     {

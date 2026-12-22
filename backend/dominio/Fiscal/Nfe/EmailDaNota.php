@@ -18,7 +18,7 @@ use Fx\Framework\Contexto;
  * Destinatários: o e-mail de nota do cliente (ou o geral), mais o vendedor interno com
  * NFeEnviarEmailVendedorInterno = S; os contatos do cliente (D013) vão em cópia, salvo
  * NFeEnviarEmailIncluirContatosCC = N. Remetente: a caixa da NF-e na configuração (NFe_Email e
- * NFe_Email_SMTP_*), senão a caixa de quem envia (C007, ADR 0031).
+ * a senha dela), senão a caixa de quem envia (C007, ADR 0070).
  */
 final class EmailDaNota implements Modelo
 {

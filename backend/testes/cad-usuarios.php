@@ -64,7 +64,7 @@ $update = array_values(array_filter($banco->passos, static fn (string $s): bool 
 exigir(($r['ok'] ?? null) === true && str_contains($update, "C007_Primeiro_Nome = 'JOÃO'") && str_contains($update, "C007_Login = 'joao'"), 'grava o usuário: ' . $update . json_encode($r));
 exigir(!str_contains($update, 'C007_Senha') && !str_contains($update, 'Injetada1'), 'a senha de login não se grava pela ficha, nem a do SMTP vazia: ' . $update);
 
-// ADR 0031: a mesma caixa de e-mail da janela do usuário, sempre na Hostinger.
+// A mesma caixa de e-mail da janela do usuário, no provedor do ambiente (ADR 0070; sem variável, a Hostinger).
 use Fx\Dominio\Usuario\CaixaDeEmail;
 
 $caixa = static fn (BancoFalso $banco): string => implode("\n", array_filter($banco->passos, static fn (string $s): bool => str_starts_with($s, 'UPDATE C007 ') && str_contains($s, 'C007_Email')));

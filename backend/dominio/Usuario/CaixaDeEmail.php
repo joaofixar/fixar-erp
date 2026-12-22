@@ -2,24 +2,20 @@
 
 namespace Fx\Dominio\Usuario;
 
+use Fx\Dominio\Email\Provedor;
 use Fx\Framework\Construtor\Formulario as Construtor;
 use Fx\Framework\Contexto;
 use Fx\Framework\Literal;
 
 /**
- * A caixa de e-mail do usuário (C007), sempre na Hostinger (ADR 0031). A ficha pede endereço, senha
- * e assinatura; a gravação escreve o servidor, que não aparece. Vale para a janela de quem está na
+ * A caixa de e-mail do usuário (C007), no provedor do ambiente (ADR 0070). A ficha pede endereço,
+ * senha e assinatura; a gravação escreve o servidor, que não aparece. Vale para a janela de quem está na
  * sessão (cad/usuario) e para a ficha de Usuários/Perfis (cad/usuarios).
  */
 final class CaixaDeEmail
 {
     public const ENDERECO = 'C007_Email';
     public const SENHA = 'C007_Email_SMTP_Senha';
-    public const SERVIDOR_SMTP = 'smtp.hostinger.com';
-    // As portas no tipo da coluna (infra/banco/fotografia.sql): a do SMTP é varchar, a do IMAP é int.
-    public const PORTA_SMTP = '465';
-    public const SERVIDOR_IMAP = 'imap.hostinger.com';
-    public const PORTA_IMAP = 993;
     public const SENHA_OBRIGATORIA = 'Informe a senha da caixa de e-mail.';
 
     /** O grupo da caixa na ficha. A senha é segredo: não volta ao navegador, e vazia mantém a gravada. */
@@ -82,9 +78,10 @@ final class CaixaDeEmail
     }
 
     /**
-     * O SQL que escreve a Hostinger no usuário $id, depois da gravação da ficha (que já gravou o
-     * endereço e a senha digitada). Sem endereço, apaga o servidor, a porta, o usuário SMTP, a senha e
-     * o IMAP. Sem o endereço no envio, não mexe na caixa.
+     * O SQL que escreve o provedor do ambiente no usuário $id, depois da gravação da ficha (que já
+     * gravou o endereço e a senha digitada). O envio não lê o servidor daqui; as colunas ficam
+     * preenchidas porque o Hardness recusa a caixa sem servidor. Sem endereço, apaga o servidor, a
+     * porta, o usuário SMTP, a senha e o IMAP. Sem o endereço no envio, não mexe na caixa.
      *
      * @return list<string>
      */
@@ -99,13 +96,15 @@ final class CaixaDeEmail
             return array('UPDATE C007 SET C007_Email_SMTP_Servidor = NULL, C007_Email_SMTP_Porta = NULL, C007_Email_SMTP_Usuario = NULL, '
                 . self::SENHA . ' = NULL, C007_Email_POP_Servidor = NULL, C007_Email_POP_Porta = NULL' . $onde);
         }
-        return array('UPDATE C007 SET C007_Email_SMTP_Servidor = ' . Literal::texto(self::SERVIDOR_SMTP)
-            . ', C007_Email_SMTP_Porta = ' . Literal::texto(self::PORTA_SMTP)
-            // O envio lê a autenticação como texto ('true', como o FIN005) e a segurança 1 como SSL.
-            . ", C007_Email_SMTP_Autenticacao = 'true', C007_Email_SMTP_Seguranca = 1"
+        $provedor = Provedor::doAmbiente(getenv());
+        // As portas no tipo da coluna (infra/banco/fotografia.sql): a do SMTP é varchar, a do IMAP é int.
+        return array('UPDATE C007 SET C007_Email_SMTP_Servidor = ' . Literal::texto($provedor->smtpServidor)
+            . ', C007_Email_SMTP_Porta = ' . Literal::texto((string) $provedor->smtpPorta)
+            // O Hardness lê a autenticação como texto ('true', como o FIN005) e a segurança 1 SSL, 2 TLS.
+            . ", C007_Email_SMTP_Autenticacao = 'true', C007_Email_SMTP_Seguranca = " . array('ssl' => 1, 'tls' => 2, '' => 0)[$provedor->smtpSeguranca]
             . ', C007_Email_SMTP_Usuario = ' . Literal::texto($endereco)
-            . ', C007_Email_POP_Servidor = ' . Literal::texto(self::SERVIDOR_IMAP)
-            . ', C007_Email_POP_Porta = ' . self::PORTA_IMAP . $onde);
+            . ', C007_Email_POP_Servidor = ' . Literal::texto($provedor->imapServidor)
+            . ', C007_Email_POP_Porta = ' . $provedor->imapPorta . $onde);
     }
 
     private static function endereco(mixed $valor): string

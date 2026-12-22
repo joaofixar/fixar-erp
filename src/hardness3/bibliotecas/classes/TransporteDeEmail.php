@@ -1,42 +1,83 @@
 <?php
 
 /**
- * O transporte do envio a partir da caixa gravada no usuário (linha da C007), sem abrir conexão.
- * A caixa da Fixar é sempre da Hostinger (ADR 0031): smtp.hostinger.com sai em SSL na porta 465.
- * Para outro servidor a decisão não opina, e o envio segue com a lista de hosts que já tinha: a
- * linha gravada com outro servidor só muda na próxima gravação da caixa.
+ * O provedor de e-mail do Hardness: o das FX_EMAIL_* do ambiente (ADR 0070), o mesmo do framework.
+ * Entra em dois pontos por onde tudo passa: a conexão SMTP (phpmailer/class.phpmailer.php,
+ * SmtpConnect) e a leitura IMAP (sistema/comunicacaoEmail.php). O servidor gravado no usuário (C007)
+ * ou na configuração (C031) não conta.
  */
 final class TransporteDeEmail
 {
-    // Os mesmos de Fx\Dominio\Usuario\CaixaDeEmail (SERVIDOR_SMTP e PORTA_SMTP), que o Hardness não
-    // carrega; backend/testes/transporte-de-email.php confere os dois lados.
-    const SERVIDOR_HOSTINGER = 'smtp.hostinger.com';
-    const PORTA_SSL = '465';
+    // As contas do fornecedor (suporte e remetente reserva), com senha e servidor fixos no código do
+    // Hardness. Ficam no servidor delas: a senha não pode ir para o nosso provedor.
+    const CONTA_DO_FORNECEDOR = '/@(hardness1?|chasistemas)\.com\.br$/i';
 
     /**
-     * @return array{seguranca: string, porta: string}|null
+     * A mesma leitura de Fx\Dominio\Email\Provedor, que o Hardness não carrega;
+     * backend/testes/email-provedor.php confere os dois lados.
+     *
+     * @param array $ambiente o getenv()
+     * @return array{servidor: string, porta: int, seguranca: string, imapServidor: string, imapPorta: int}
      */
-    public static function decidir(array $caixa)
+    public static function provedor(array $ambiente)
     {
-        $servidor = strtolower(trim((string) ($caixa['C007_Email_SMTP_Servidor'] ?? '')));
-        if ($servidor === self::SERVIDOR_HOSTINGER) {
-            return array('seguranca' => 'ssl', 'porta' => self::PORTA_SSL);
-        }
-        return null;
+        $segurancas = array('ssl' => 'ssl', 'tls' => 'tls', 'nenhuma' => '');
+        $seguranca = strtolower(trim((string) ($ambiente['FX_EMAIL_SMTP_SEGURANCA'] ?? '')));
+        return array(
+            'servidor' => self::servidor($ambiente['FX_EMAIL_SMTP_SERVIDOR'] ?? '', 'smtp.hostinger.com'),
+            'porta' => self::porta($ambiente['FX_EMAIL_SMTP_PORTA'] ?? '', 465),
+            'seguranca' => $segurancas[$seguranca] ?? 'ssl',
+            'imapServidor' => self::servidor($ambiente['FX_EMAIL_IMAP_SERVIDOR'] ?? '', 'imap.hostinger.com'),
+            'imapPorta' => self::porta($ambiente['FX_EMAIL_IMAP_PORTA'] ?? '', 993),
+        );
     }
 
     /**
-     * Põe a decisão no mailer ($mail, o phpmailer do envio). Vai depois da lista de hosts e da
-     * porta da caixa, para vencê-las; sem decisão, o mailer fica como estava. Não toca no corpo, no
-     * anexo nem no destinatário.
+     * Põe o provedor no mailer ($mail, o phpmailer) antes de conectar. A caixa com senha e sem usuário
+     * (a da NF-e, que pede só endereço e senha) entra com o próprio endereço.
      */
-    public static function aplicar($mail, array $caixa)
+    public static function aplicar($mail)
     {
-        $transporte = self::decidir($caixa);
-        if ($transporte === null) {
+        if (self::doFornecedor($mail->Username)) {
             return;
         }
-        $mail->SMTPSecure = $transporte['seguranca'];
-        $mail->Port = $transporte['porta'];
+        $provedor = self::provedor(getenv());
+        $mail->Host = $provedor['servidor'];
+        $mail->Port = $provedor['porta'];
+        $mail->SMTPSecure = $provedor['seguranca'];
+        if (trim((string) $mail->Username) === '' && (string) $mail->Password !== '') {
+            $mail->Username = $mail->From;
+            $mail->SMTPAuth = true;
+        }
+    }
+
+    /**
+     * O servidor e a porta da leitura. Sem servidor gravado, o recebimento está desligado e segue assim.
+     *
+     * @return array{0: mixed, 1: mixed}
+     */
+    public static function imap($servidor, $porta, $usuario)
+    {
+        if (trim((string) $servidor) === '' || self::doFornecedor($usuario)) {
+            return array($servidor, $porta);
+        }
+        $provedor = self::provedor(getenv());
+        return array($provedor['imapServidor'], $provedor['imapPorta']);
+    }
+
+    private static function doFornecedor($usuario)
+    {
+        return preg_match(self::CONTA_DO_FORNECEDOR, trim((string) $usuario)) === 1;
+    }
+
+    private static function servidor($valor, $padrao)
+    {
+        $servidor = strtolower(trim((string) $valor));
+        return filter_var($servidor, FILTER_VALIDATE_DOMAIN, FILTER_FLAG_HOSTNAME) === false ? $padrao : $servidor;
+    }
+
+    private static function porta($valor, $padrao)
+    {
+        return filter_var($valor, FILTER_VALIDATE_INT, array('options' => array('min_range' => 1, 'max_range' => 65535))) ?: $padrao;
     }
 }

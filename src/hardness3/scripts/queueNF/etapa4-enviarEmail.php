@@ -42,12 +42,10 @@ if (!function_exists(__NAMESPACE__ . '\\configuracoesEmailEtapa4')) {
         foreach ($opcoes as $opcao) {
             $C007 = $opcao['C007'];
             // O servidor da Amm exige autenticação mesmo quando a opção local diz o contrário.
-            // Uma conta sem estes cinco campos não pode ser tentada no envio automático.
+            // Fixar: basta endereço e senha. O servidor é o do ambiente, e o usuário vazio é o endereço
+            // (TransporteDeEmail, ADR 0070).
             if (!is_array($C007) || !filter_var($C007['C007_Email'], FILTER_VALIDATE_EMAIL)
-                || trim((string) $C007['C007_Email_SMTP_Usuario']) == '' || trim((string) $C007['C007_Email_SMTP_Senha']) == ''
-                || trim((string) $C007['C007_Email_SMTP_Servidor']) == ''
-                || filter_var($C007['C007_Email_SMTP_Porta'], FILTER_VALIDATE_INT, array('options' => array('min_range' => 1, 'max_range' => 65535))) === false
-                || !in_array((string) $C007['C007_Email_SMTP_Seguranca'], array('0', '1', '2'))) {
+                || trim((string) $C007['C007_Email_SMTP_Senha']) == '') {
                 continue;
             }
             $configuracoes[] = $opcao;
@@ -93,6 +91,9 @@ if (!function_exists(__NAMESPACE__ . '\\enviarEmailEtapa4')) {
                 $mail->SMTPSecure = 'tls';
                 $mail->SMTPSecurity = 'tls';
             }
+            // Fixar: já com o servidor do ambiente, para o registro abaixo dizer por onde saiu.
+            require_once __DIR__ . '/../../bibliotecas/classes/TransporteDeEmail.php';
+            \TransporteDeEmail::aplicar($mail);
             $contexto = "Etapa 4 | tipo={$tipo} | origem={$opcao['origem']} | tentativa=" . ($indice + 1)
                 . " | empresa={$Q001['Q001_C004_Id']} | T007_Id={$Q001['Q001_T007_Id']} | C007_Id={$Q001['Q001_C007_Id']}";
             fwrite($h, $contexto . " | SMTP={$mail->Host}:{$mail->Port}\r\n");

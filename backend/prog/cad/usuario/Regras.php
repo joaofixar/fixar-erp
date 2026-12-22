@@ -11,7 +11,7 @@ use Fx\Framework\Tela\Regras as Base;
  * A conta 63 entra pela porta nova (ADR 0036) e abre o próprio cadastro como as outras.
  * As regras da C007 que valem para os campos desta ficha (src/hardness3/configuracoes/C007.php:12-34:
  * nome obrigatório, CPF válido quando preenchido) estão no Formulario. A caixa de e-mail é
- * a da Hostinger (ADR 0031, CaixaDeEmail).
+ * a do provedor do ambiente (ADR 0070, CaixaDeEmail).
  */
 final class Regras extends Base
 {

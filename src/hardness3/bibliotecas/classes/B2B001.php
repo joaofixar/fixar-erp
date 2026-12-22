@@ -381,9 +381,6 @@ EOT;
             if (!empty($rowEmailUsuario['C007_Email_SMTP_Porta'])) {
                 $mail->Port = $rowEmailUsuario['C007_Email_SMTP_Porta'];
             }
-            // A caixa da Hostinger sai em SSL na porta 465 (ADR 0031).
-            require_once __DIR__ . '/TransporteDeEmail.php';
-            \TransporteDeEmail::aplicar($mail, $rowEmailUsuario);
            
             $monta_['Para'] = $rowEmailUsuario['D013_E_Mail'];
             $monta_['cc']   = '';
