@@ -17,31 +17,32 @@ No merge, o menu de Estoque ficou o desta branch (Estoque, Expedição, Notas Re
 
 ## Para a substituição acabar
 
-Duas coisas ainda prendem o Hardness, além das 43 entradas:
+Duas coisas ainda prendem o Hardness, além das 42 entradas:
 
 1. A página logada ainda é a dele. `frontend/src/shell/legado.ts` é a ponte: empresa, usuário e cada tela antiga abrem por ali. O arquivo sai quando a última tela migrar (ADR 0034).
 2. O acesso próprio já existe, mas login, menu e permissão continuam lendo o legado até `acessos.php virar` (ADR 0061).
 
 Dentro de telas que já migraram, dois buracos combinados: o RMA não grava a nota fiscal de devolução (o botão antigo abre a janela da nota de venda, que segue no Hardness), e a Conferência Cega não abre o faturamento do pedido.
 
-## Menu que já é framework (58)
+## Menu que já é framework (59)
 
 - **Cadastros:** Clientes, Fornecedores, Transportadoras, Representantes, Agenda, Produtos, Bancos/Caixas, Centro de Custos, Funcionários, Plano de Contas, Grupos, Certificados.
 - **Vendas:** Orçamentos, Pedidos, Análise de Orçamento, Análise de Pedido.
 - **Estoque:** S.R.M., Estoque, Expedição (nova), Notas Fiscais Recebidas, Conhecimentos, RMA, Análise de Ordem de compra, Conferência Cega.
 - **Financeiro:** Contas a Receber (nova), Contas a Pagar (nova), Boletos (nova), Caixa e Bancos (nova), Análise de Crédito, Limite de Crédito (nova), Créditos Troca, Projeção Orçamentária, Serasa - Relato (remessa normal e conciliação).
 - **Fiscal:** CFOP, NCM (regras da empresa e cadastro), ICMS, NCM por Grupo, Simples Nacional, Simulador fiscal, Países, Outros, as quatro exportações de XML (XNF, XNE, XCR, XCE).
+- **Gerencial:** Relatórios (em 22/12: `rel/relatorios`, com o catálogo na lista própria e uma aba por relatório, 11 telas no lugar dos 21 do Hardness).
 - **Outros:** Auditoria.
 - **Configuração:** Usuários/Perfis, Empresas (em 21/12: lista, inativas, ficha, certificado digital, inclusão pela conta 63, rodapé, logos, a seção MDF-e e os avisos), Produtos, Condições de pagamento, Financeiro, Nota Fiscal, Periféricos, Comercial (em 21/12: `cad/comercialconfig`, com os Canais Prospecção Cliente na lista própria e uma aba por cadastro: Motivos Cancelamento, Tipos de Transporte, Moedas, Variáveis IPV, Tipo agenda, Status RMA e Tipo RMA; Pedidos Periódicos, Usuários B2B e Status Ordem Compra ficaram fora), MDF-e (em 21/12: `fis/mdfeconfig`, com os Veículos na lista própria e as abas Lacres e Seguradoras; a ficha da seguradora leva as apólices, e a da apólice as averbações), Comex (em 21/12: `cad/comexconfig`, com os Portos na lista própria e as abas Despachantes, Checklist de processos, Pacotes de despesas, com os valores na ficha, e Despesas), P.C.P. (em 22/12: `cad/pcpconfig`, com as Máquinas na lista própria e a aba Funções).
 
-## Menu que ainda é Hardness (43)
+## Menu que ainda é Hardness (42)
 
 Operação, sem tela nova no menu:
 
 - **Vendas:** C.R.M. antigo (CRM), Emails (EML), Notas Fiscais (NFS; a lista nova já está no menu como "Notas Fiscais (nova)", sem ficha nem ações), Emitir Notas Fiscais da Loja (NFL), Nota de Devolução (DEV), PDV.
 - **Fiscal:** Cidades, SPED Contribuições, SPED Fiscal, Exportação EBS. Cidades já tem o back-end em `fis/cidades` (cidades e bairros); o menu espera a aba CEP (`global.W004`), que fica em outro banco e a gravação da ficha não alcança.
 - **Comex:** Importação (IMP), Análise PO (APO).
-- **Gerencial:** Relatórios, BI Dashboards, API, BI Hardness, BI Link.
+- **Gerencial:** BI Dashboards, API, BI Hardness, BI Link.
 - **Configuração:** BI, Suporte Técnico, Opções, Personalizações, IDE, Exportar Personalizações, Fast Crud. Opções já tem o back-end em `cad/opcoes` (todas as seções menos Integração, que fica fora: a Fixar não usa nenhuma, e as chaves continuam na C031, sem tela; consulta e comandos descritos na `Tela.php`) e espera o desenho livre `frontend/src/desktop/livres/cad/opcoes.tsx` para o menu trocar.
 
 Fora do uso da Fixar, ou ferramenta de suporte:

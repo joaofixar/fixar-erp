@@ -57,6 +57,41 @@ namespace Fx\Prog\Tst\Tst049 {
     }
 }
 
+// Um relatório: a linha é uma soma, e a chave dela é calculada.
+namespace Fx\Prog\Tst\Tst049b {
+
+    use Fx\Framework\Construtor\Grade as Construtor;
+    use Fx\Framework\Contexto;
+    use Fx\Framework\Definicao;
+    use Fx\Framework\Tela\Base;
+    use Fx\Framework\Tela\Parte;
+
+    final class Tela extends Base
+    {
+        public function permissao(): ?int
+        {
+            return 5;
+        }
+
+        public function titulo(): string
+        {
+            return 'Somas';
+        }
+    }
+
+    final class Grade implements Parte
+    {
+        public function definicao(Contexto $contexto): Definicao
+        {
+            return Construtor::de('X049')
+                ->agrupar('X049_Mes')
+                ->coluna('IFNULL(X049_Mes, 0) as Chave', 'Id', array('chavePrimaria' => true, 'colunaExibir' => false))
+                ->coluna('MAX(X049_Nome) as Nome', 'Mês', array('titulo' => true))
+                ->definicao();
+        }
+    }
+}
+
 namespace {
 
     $achado = (new BancoFalso())->quando('SELECT', array(array('X049_Id' => '2')));
@@ -73,6 +108,15 @@ namespace {
 
     [$status] = pedirJson('tst', 'tst049', 'inspetor/2', permissoes: array(), banco: $achado);
     exigir($status === 403, 'sem a C029 da tela o inspetor não abre');
+
+    // A chave calculada chega na linha (sem ela, a grade marca todas como focadas), e o inspetor não
+    // relê a soma, que sairia sem o filtro da lista: ele fica com o que a linha já traz.
+    $somas = (new BancoFalso())->quando('FROM X049', array(array('Chave' => '7', 'Nome' => 'Julho')));
+    [, $lista] = pedirJson('tst', 'tst049b', '', 'pagina=1', permissoes: array(5), banco: $somas);
+    exigir(($lista['linhas'][0]['chave'] ?? '') === '7' && $lista['linhas'][0]['titulo'] === 'Julho', 'a linha leva a chave e o título com apelido: ' . json_encode($lista['linhas'] ?? null));
+    $somas = new BancoFalso();
+    [$status, $dados] = pedirJson('tst', 'tst049b', 'inspetor/7', permissoes: array(5), banco: $somas);
+    exigir($status === 200 && $dados === array('chave' => '7') && $somas->ultima('FROM X049') === '', 'o inspetor da soma não lê a base: ' . $status);
 
     echo "ok\n";
 }

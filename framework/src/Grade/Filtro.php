@@ -37,7 +37,7 @@ final class Filtro
     {
         $partes = array();
         foreach ($definicao->filtros as $campo => $filtro) {
-            if (!is_array($filtro) || !array_key_exists($campo, $valores)) {
+            if (!is_array($filtro) || !array_key_exists($campo, $valores) || !empty($filtro['parametro'])) {
                 continue;
             }
             $colunas = self::colunas((string) $campo);

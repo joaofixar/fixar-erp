@@ -2,6 +2,7 @@
 
 namespace Fx\Framework\Servico;
 
+use Fx\Framework\Banco\TempoEsgotado;
 use Fx\Framework\Consulta;
 use Fx\Framework\Contexto;
 use Fx\Framework\Definicao;
@@ -60,6 +61,7 @@ final class Json
     private const TAMANHO_MAXIMO = 100;
     public const SEM_ACESSO = 'Você não possui permissão para abrir esta tela.';
     public const FALHA_LEITURA = 'Não foi possível ler os dados na base.';
+    public const TEMPO_ESGOTADO = 'A consulta passou do tempo limite. Escolha um período menor ou filtre mais.';
     private const NAO_ACHADO = 'Não encontrado.';
     public const SEM_SELECAO = 'Marque ao menos uma linha.';
     public const SEM_ARQUIVO = 'Escolha o arquivo.';
@@ -259,6 +261,11 @@ final class Json
      */
     private static function inspetor(Base $tela, Contexto $contexto, string $chave, string $aba): array
     {
+        $grade = $aba === '' ? $tela->grade($contexto) : $tela->gradeDaAba($aba, $contexto);
+        if ($grade !== null && \Fx\Framework\Grade\Procura::chaveCalculada($grade)) {
+            // Reler a soma sem o filtro da lista daria outro valor: o inspetor fica com o da linha.
+            return array('status' => 200, 'dados' => array('chave' => $chave));
+        }
         if ($tela->registroDoNumero($contexto, $chave, $aba) !== $chave) {
             return self::erro(404, self::NAO_ACHADO);
         }
@@ -388,7 +395,7 @@ final class Json
         if ($preparado === null) {
             return array('status' => 404, 'corpo' => self::NAO_ACHADO);
         }
-        [$definicao, $gravada, $ordem] = $preparado;
+        [$definicao, $gravada, $ordem, $esgotado] = $preparado;
         $pedido = new Pedido(
             $tela->rota(),
             Consulta::filtro($query, $definicao->filtros),
@@ -396,11 +403,27 @@ final class Json
             ordem: $ordem,
             colunasExportar: Arranjo::colunasDoCsv($definicao, $gravada),
         );
-        $resposta = Motor::abrir($contexto, $definicao, $pedido);
+        $resposta = self::ler($contexto, $definicao, $pedido, $esgotado);
+        if ($resposta->tempoEsgotado) {
+            return array('status' => 500, 'corpo' => self::TEMPO_ESGOTADO);
+        }
         if ($resposta->erros !== array()) {
             return array('status' => 500, 'corpo' => self::FALHA_LEITURA);
         }
         return $resposta;
+    }
+
+    /** A lista que passou do tempo limite volta vazia, mas com as colunas e os filtros: a pessoa muda o período ali mesmo. */
+    private static function ler(Contexto $contexto, Definicao $definicao, Pedido $pedido, bool $esgotado): Resposta
+    {
+        if (!$esgotado) {
+            try {
+                return Motor::abrir($contexto, $definicao, $pedido);
+            } catch (TempoEsgotado) {
+                // Responde como a que já esgotou ao preparar.
+            }
+        }
+        return new Resposta('', Sql::visiveis($definicao->colunas), array(), total: 0, tempoEsgotado: true);
     }
 
     private static function gradeDe(Base $tela, Contexto $contexto, string $aba): ?Definicao
@@ -413,15 +436,23 @@ final class Json
     }
 
     /**
-     * A grade já com a pilha, o arranjo gravado e a ordem das linhas que esta resposta usa.
+     * A grade já com a pilha, o arranjo gravado e a ordem das linhas que esta resposta usa; e se o tempo limite acabou já aqui.
      *
-     * @return array{0: Definicao, 1: array{ordem: string, colunas: list<string>, escondidas: list<string>, larguras?: array<string, int>, congelada?: string}|null, 2: string}|null
+     * @return array{0: Definicao, 1: array{ordem: string, colunas: list<string>, escondidas: list<string>, larguras?: array<string, int>, congelada?: string}|null, 2: string, 3: bool}|null
      */
     private static function prepararLista(Base $tela, Contexto $contexto, string $query, string $aba): ?array
     {
         $definicao = self::gradeDe($tela, $contexto, $aba);
         if ($definicao === null) {
             return null;
+        }
+        $esgotado = false;
+        if ($definicao->conforme !== null) {
+            try {
+                $definicao = ($definicao->conforme)(Consulta::filtro($query, $definicao->filtros));
+            } catch (TempoEsgotado) {
+                $esgotado = true;
+            }
         }
         $definicao = Pilha::aplicar($definicao, $contexto->camadas);
         $gravada = Arranjo::ler($contexto, $tela->chaveDaLista($aba));
@@ -430,7 +461,7 @@ final class Json
         $pedida = is_string($bruta) ? $bruta : '';
         // ordem= (string vazia) é a terceira ativação: esta resposta volta à ordem da tela.
         $pedeOrdemDaTela = is_string($bruta) && trim($bruta) === '';
-        return array($definicao, $gravada, Arranjo::ordemEmUso($definicao, $pedida, $gravada, $pedeOrdemDaTela));
+        return array($definicao, $gravada, Arranjo::ordemEmUso($definicao, $pedida, $gravada, $pedeOrdemDaTela), $esgotado);
     }
 
     /** POST na rota da lista: grava o arranjo inteiro, ou apaga quando o corpo pede restaurar. */
@@ -458,7 +489,7 @@ final class Json
         if ($preparado === null) {
             return self::erro(404, self::NAO_ACHADO);
         }
-        [$definicao, $gravada, $ordem] = $preparado;
+        [$definicao, $gravada, $ordem, $esgotado] = $preparado;
         if (Marcacao::semPai($definicao)) {
             return self::erro(404, self::NAO_ACHADO);
         }
@@ -474,7 +505,7 @@ final class Json
             tamanho: $tamanho,
             ordem: $ordem,
         );
-        $resposta = Motor::abrir($contexto, $definicao, $pedido);
+        $resposta = self::ler($contexto, $definicao, $pedido, $esgotado);
         if ($resposta->erros !== array()) {
             // O HTML da grade já mostra o texto do banco (Html\Grade). A lista em JSON leva o mesmo motivo.
             $motivo = trim((string) ($resposta->erros['sql'] ?? ''));

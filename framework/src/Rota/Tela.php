@@ -76,6 +76,10 @@ final class Tela
             alcada: (int) ($hardness['nivelAlcada'] ?? 0),
             armazenador: $armazenador,
         );
+        // A conexão é só deste pedido (Banco\Configuracao): o limite não passa para outra tela.
+        if ($instancia->tempoLimite() > 0) {
+            $banco?->executar('SET SESSION max_statement_time = ' . $instancia->tempoLimite());
+        }
         $caminhoLimpo = trim($caminho, '/');
         // O arquivo de um comando sai uma vez, com o próprio tipo; a chave só vale na pasta da pessoa.
         if (preg_match('#(?:^|/)arquivo/([a-f0-9]{32})$#', $caminhoLimpo, $entrega) === 1) {

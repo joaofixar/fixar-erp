@@ -55,6 +55,13 @@ final class Procura
         return is_array($linhas) && isset($linhas[0]) && is_array($linhas[0]) ? $linhas[0] : null;
     }
 
+    /** A chave é uma conta ("expr as Chave"): a linha é uma soma, não um registro que se ache de novo. */
+    public static function chaveCalculada(Definicao $grade): bool
+    {
+        $coluna = self::colunaDaChave($grade);
+        return $coluna !== null && Sql::expressao($coluna) !== trim((string) $coluna['colunaValor']);
+    }
+
     /** @return array<string, mixed>|null */
     private static function colunaDaChave(Definicao $grade): ?array
     {

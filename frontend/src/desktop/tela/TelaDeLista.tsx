@@ -165,7 +165,10 @@ function contagem(total: number): string {
 
 // A lista só marca que pede filtro. O vazio é o mesmo em toda tela; a frase que uma tela
 // mandava deixou de existir.
-function vazioDaLista(pedeFiltro: boolean | undefined, filtrado: boolean, limpar: () => void) {
+function vazioDaLista(pedeFiltro: boolean | undefined, tempoEsgotado: boolean | undefined, filtrado: boolean, limpar: () => void) {
+  if (tempoEsgotado) {
+    return <Vazio titulo="A consulta passou do tempo limite" texto="Escolha um período menor ou filtre mais e tecle Enter." />;
+  }
   if (pedeFiltro && !filtrado) {
     return (
       <Vazio titulo="Utilize o filtro" texto="Digite na busca (F3) ou numa caixa de filtro e tecle Enter para ver os registros." />
@@ -1215,7 +1218,7 @@ function ListaDaAba({ fonte, aba = "", naFaixa = false, faixaDecidida = true, at
           marcadas={marca ? marcadas : undefined}
           aoMarcar={marca ? marcar : undefined}
           aoSoltar={(id, indice) => aplicar(soltarColuna(vigente, id, indice))}
-          vazio={vazioDaLista(lista.pedeFiltro, filtrado, limpar)}
+          vazio={vazioDaLista(lista.pedeFiltro, lista.tempoEsgotado, filtrado, limpar)}
           linhaDeFiltro={linhaVisivel}
           aoFocarLinha={inspeciona ? (linha) => setFocada(linha.chave) : undefined}
           focada={inspeciona ? focada : undefined}
