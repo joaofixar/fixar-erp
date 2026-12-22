@@ -14,6 +14,11 @@ final class Bloco0
     private const DA_EMITIDA = ' LEFT JOIN T007A ON T007A_T007_Id = T007_Id';
     private const DA_RECEBIDA = ' LEFT JOIN T013A ON T013A_T013_Id = T013_Id';
 
+    private const PARTICIPANTE = 'SELECT D024_Id, D024_Flag_Pessoa_Fisica_Juridica, D024_Cnpj, D024_Cpf, D024_Inscricao_Estadual, D024_Nome_Empresa, D030_Codigo_Pais, D020_Codigo_IBGE, D024_Endereco, D024_Numero, D024_Complemento, D024_Bairro';
+    private const PRODUTO = 'SELECT D001_Id AS id, D001_Codigo_Produto AS codigo, D001_Descricao_Produto AS descricao, D037_Id AS unidade_id, D037_Unidade AS unidade, D001_Flag_Tipo_Item AS tipo, D005_Classificacao_Fiscal AS ncm';
+    private const CONTA = 'SELECT D014_Id AS id, D014_Codigo_Plano_Conta_Fiscal AS codigo, D014_SubConta AS nome, D014_Data_Inclusao AS data, D014_Codigo_Natureza_Conta_Corrente AS natureza,'
+        . ' D014_Codigo_Indicador_Conta_Corrente AS indicador, D014_Mascara_Plano_Conta_Fiscal AS referencial';
+
     public static function linhas(Arquivo $arquivo): array
     {
         $empresa = $arquivo->matriz;
@@ -37,18 +42,19 @@ final class Bloco0
                 ...array(Texto::registro(array('0140', $empresa['C004_Id'], $empresa['C004_Nome_Empresa'], $cnpj, $empresa['D018_UF'], '', $empresa['D020_Codigo_IBGE'], '', ''))),
                 ...self::participantes($arquivo),
                 ...self::produtos($arquivo),
+                ...self::naturezas($arquivo),
                 ...self::planoDeContas($arquivo, $contas, $cnpj),
-                ...self::centrosDeCusto($contas),
+                ...self::centrosDeCusto($arquivo, $contas),
             );
         }
-        if (!$movimento && $arquivo->temServico) {
-            $arquivo->pendencias[] = 'Há nota de serviço no período, e nenhuma nota de mercadoria: o bloco 0 sai sem os cadastros que ela cita.';
+        if (!$movimento && $arquivo->temDocumento) {
+            $arquivo->pendencias[] = 'Há nota no período, mas nenhuma que abra o bloco 0: os cadastros que ela cita não saem.';
         }
         $linhas[] = '|0990|' . (count($linhas) + 1) . '|';
         return $linhas;
     }
 
-    /** Nota de serviço contratado não tem protocolo e, sozinha, não abre o bloco 0 (bloco_0.php:33-66). */
+    /** A nota sem protocolo (serviço contratado, modelo 1, energia), sozinha, não abre o bloco 0 (bloco_0.php:33-66). */
     private static function temMovimento(Arquivo $arquivo): bool
     {
         return $arquivo->ler(
@@ -98,7 +104,7 @@ final class Bloco0
     private static function participantes(Arquivo $arquivo): array
     {
         $linhas = $arquivo->ler(
-            'SELECT D024_Id, D024_Flag_Pessoa_Fisica_Juridica, D024_Cnpj, D024_Cpf, D024_Inscricao_Estadual, D024_Nome_Empresa, D030_Codigo_Pais, D020_Codigo_IBGE, D024_Endereco, D024_Numero, D024_Complemento, D024_Bairro FROM ('
+            self::PARTICIPANTE . ' FROM ('
             . 'SELECT T007_D024_Id AS id FROM T007' . self::DA_EMITIDA . ' WHERE ' . Arquivo::emitida() . ' AND ' . self::AUTORIZADA . ' AND ' . self::COM_IMPOSTO_EMITIDA
             . ' UNION SELECT T013_D024_Id FROM T013' . self::DA_RECEBIDA . ' WHERE ' . $arquivo->recebida() . ' AND ' . self::COM_IMPOSTO_RECEBIDA
             . " AND ((T013_Tipo = '1' AND T013_Numero_Protocolo_Nfe > 0) OR T013_Tipo IN ('5', '6', '7', '8', '10', '11'))"
@@ -107,6 +113,11 @@ final class Bloco0
             . ') AS citados INNER JOIN D024 ON D024_Id = citados.id LEFT JOIN D020 ON D020_Id = D024_D020_Id LEFT JOIN D030 ON D030_Id = D024_D030_Id WHERE D024_Id > 0 ORDER BY D024_Id',
             array(...$arquivo->dias(), ...$arquivo->horas(), ...$arquivo->dias()),
         );
+        // Depois, quem só os outros blocos citam, na ordem em que aparece.
+        array_push($linhas, ...$arquivo->citados(
+            self::PARTICIPANTE . ' FROM D024 LEFT JOIN D020 ON D020_Id = D024_D020_Id LEFT JOIN D030 ON D030_Id = D024_D030_Id WHERE D024_Id > 0 AND D024_Id IN (%1$s) ORDER BY FIELD(D024_Id, %1$s)',
+            array_values(array_diff(array_keys($arquivo->participantes), array_column($linhas, 'D024_Id'))),
+        ));
         return array_map(static function (array $linha): string {
             // I: estrangeiro, sem documento. F: só CPF. J: só CNPJ.
             $pessoa = $linha['D024_Flag_Pessoa_Fisica_Juridica'];
@@ -124,8 +135,7 @@ final class Bloco0
     private static function produtos(Arquivo $arquivo): array
     {
         $produtos = $arquivo->ler(
-            'SELECT D001_Id AS id, D001_Codigo_Produto AS codigo, D001_Descricao_Produto AS descricao, D037_Id AS unidade_id, D037_Unidade AS unidade, D037_Descricao_Unidade AS unidade_descricao, D001_Flag_Tipo_Item AS tipo,'
-            . ' D005_Classificacao_Fiscal AS ncm FROM ('
+            self::PRODUTO . ' FROM ('
             . 'SELECT T008_D009_Id AS id FROM T008 INNER JOIN T007 ON T007_Id = T008_T007_Id' . self::DA_EMITIDA . ' WHERE ' . Arquivo::emitida() . ' AND ' . self::AUTORIZADA . ' AND ' . self::COM_IMPOSTO_EMITIDA
             . ' UNION SELECT T014_D009_Id FROM T014 INNER JOIN T013 ON T013_Id = T014_T013_Id' . self::DA_RECEBIDA . ' WHERE ' . $arquivo->recebida() . ' AND ' . self::COM_IMPOSTO_RECEBIDA
             . " AND ((T013_Tipo = '1' AND T013_Numero_Protocolo_Nfe > 0) OR T013_Tipo IN ('5', '10'))"
@@ -133,14 +143,35 @@ final class Bloco0
             . ' GROUP BY D001_Id ORDER BY D001_Codigo_Produto, D001_Id',
             array(...$arquivo->dias(), ...$arquivo->horas()),
         );
-        $unidades = $linhas = array();
+        // Depois, os que só o bloco C cita.
+        array_push($produtos, ...$arquivo->citados(
+            self::PRODUTO . ' FROM D001 LEFT JOIN D037 ON D037_Id = D001_D037_Id LEFT JOIN D005 ON D005_Id = D001_D005_Id WHERE D001_Id IN (%1$s) ORDER BY FIELD(D001_Id, %1$s)',
+            array_values(array_diff(array_keys($arquivo->produtos), array_column($produtos, 'id'))),
+        ));
+        // Primeiro as unidades dos itens das notas, e depois as do cadastro do produto.
         foreach ($produtos as $produto) {
             if ((int) $produto['unidade_id'] > 0) {
-                $unidades[$produto['unidade_id']] ??= Texto::registro(array('0190', $produto['unidade'], $produto['unidade_descricao']));
+                $arquivo->unidades[$produto['unidade_id']] = true;
             }
-            $linhas[] = Texto::registro(array('0200', $produto['codigo'], $produto['descricao'], '', '', $produto['unidade'], $produto['tipo'], $produto['ncm'], '', substr((string) $produto['ncm'], 0, 2), '', ''));
         }
-        return array(...array_values($unidades), ...$linhas);
+        $unidades = $arquivo->citados('SELECT D037_Id AS id, D037_Unidade AS unidade, D037_Descricao_Unidade AS descricao FROM D037 WHERE D037_Id IN (%1$s) ORDER BY FIELD(D037_Id, %1$s)', array_keys($arquivo->unidades));
+        return array(
+            ...array_map(static fn (array $unidade): string => Texto::registro(array('0190', $unidade['unidade'], $unidade['descricao'])), $unidades),
+            ...array_map(static fn (array $produto): string => Texto::registro(array(
+                '0200', $produto['codigo'], $produto['descricao'], '', '', $produto['unidade'], $produto['tipo'], $produto['ncm'], '', substr((string) $produto['ncm'], 0, 2), '', '',
+            )), $produtos),
+        );
+    }
+
+    /** O 0400 dos CFOPs que o bloco C cita, com a descrição da primeira natureza de cada um (bloco_0.php:668-692). */
+    private static function naturezas(Arquivo $arquivo): array
+    {
+        $linhas = array();
+        foreach ($arquivo->citados('SELECT D006_Id AS id, D006_Codigo_CFOP AS cfop, D006_Descricao AS descricao FROM D006 WHERE D006_Id IN (%1$s) ORDER BY FIELD(D006_Id, %1$s)', array_keys($arquivo->naturezas)) as $natureza) {
+            $cfop = Texto::codigo($natureza['cfop']);
+            $linhas[$cfop] ??= Texto::registro(array('0400', $cfop, $natureza['descricao']));
+        }
+        return array_values($linhas);
     }
 
     /** As contas ativas da natureza de operação dos itens e dos conhecimentos, com o centro de custo (bloco_0.php:719-811). */
@@ -157,16 +188,12 @@ final class Bloco0
         );
     }
 
-    private const CONTA = 'SELECT D014_Id AS id, D014_Codigo_Plano_Conta_Fiscal AS codigo, D014_SubConta AS nome, D014_Data_Inclusao AS data, D014_Codigo_Natureza_Conta_Corrente AS natureza,'
-        . ' D014_Codigo_Indicador_Conta_Corrente AS indicador, D014_Mascara_Plano_Conta_Fiscal AS referencial';
-
     /** O 0500 das contas usadas e, depois, das que só os outros blocos citam. A inativa vira pendência: no Hardness, sai um 0500 vazio. */
     private static function planoDeContas(Arquivo $arquivo, array $contas, string $cnpj): array
     {
         $faltam = array_values(array_diff(array_keys($arquivo->contas), array_column($contas, 'id')));
         if ($faltam !== array()) {
-            $marcadores = implode(', ', array_fill(0, count($faltam), '?'));
-            $citadas = $arquivo->ler(self::CONTA . " FROM D014 WHERE D014_Flag_Ativo = 'S' AND D014_Id IN ($marcadores) ORDER BY FIELD(D014_Id, $marcadores)", array(...$faltam, ...$faltam));
+            $citadas = $arquivo->citados(self::CONTA . " FROM D014 WHERE D014_Flag_Ativo = 'S' AND D014_Id IN (%1\$s) ORDER BY FIELD(D014_Id, %1\$s)", $faltam);
             foreach (array_diff($faltam, array_column($citadas, 'id')) as $id) {
                 $arquivo->pendencias[] = 'A conta ' . $arquivo->contas[$id] . ' está inativa e sai citada sem o cadastro.';
             }
@@ -178,7 +205,7 @@ final class Bloco0
     }
 
     /** A data fixa é a do Hardness (bloco_0.php:942). */
-    private static function centrosDeCusto(array $contas): array
+    private static function centrosDeCusto(Arquivo $arquivo, array $contas): array
     {
         $centros = array();
         foreach ($contas as $conta) {
@@ -187,6 +214,10 @@ final class Bloco0
             }
         }
         ksort($centros);
+        // Depois, os que só o bloco C cita.
+        foreach ($arquivo->citados('SELECT D073_Id AS id, D073_Nome AS centro FROM D073 WHERE D073_Id IN (%1$s) ORDER BY FIELD(D073_Id, %1$s)', array_keys(array_diff_key($arquivo->centros, $centros))) as $centro) {
+            $centros[] = Texto::registro(array('0600', '10102012', $centro['id'], $centro['centro']));
+        }
         return array_values($centros);
     }
 }

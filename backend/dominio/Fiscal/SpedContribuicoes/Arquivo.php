@@ -16,14 +16,20 @@ final class Arquivo
 {
     use Leitura;
 
-    /** Os blocos que ainda saem sem movimento (tickets 14 a 16). */
-    public const BLOCOS_QUE_FALTAM = array('C', 'D', 'M');
+    /** Os blocos que ainda saem sem movimento (tickets 15 e 16). */
+    public const BLOCOS_QUE_FALTAM = array('D', 'M');
 
     /** @var list<string> o que falta no cadastro */
     public array $pendencias = array();
     /** @var array<int|string, string> o código de cada conta contábil citada, pelo id */
     public array $contas = array();
-    public bool $temServico = false;
+    /** @var array<int|string, true> o que os outros blocos citam, pelo id, na ordem em que aparece */
+    public array $participantes = array();
+    public array $unidades = array();
+    public array $produtos = array();
+    public array $naturezas = array();
+    public array $centros = array();
+    public bool $temDocumento = false;
     /** @var array<string, ?string> a C004 com o estado e a cidade */
     public array $matriz = array();
     public string $cnpj = '';
@@ -51,7 +57,7 @@ final class Arquivo
         )[0] ?? throw new LeituraFalhou();
         $this->cnpj = Texto::codigo($this->matriz['C004_Cnpj']);
         // O bloco 0 é montado por último, porque cadastra o que os outros citam, e sai primeiro.
-        $blocos = BlocoA::linhas($this);
+        $blocos = array(...BlocoA::linhas($this), ...BlocoC::linhas($this));
         foreach (self::BLOCOS_QUE_FALTAM as $bloco) {
             array_push($blocos, '|' . $bloco . '001|1|', '|' . $bloco . '990|2|');
         }
@@ -69,6 +75,12 @@ final class Arquivo
     public function recebida(): string
     {
         return "{$this->dataDaNotaRecebida} >= ? AND {$this->dataDaNotaRecebida} <= ? AND T013_C004_Id = ? AND T013_Flag_Cancelada != 'S' AND T013_Flag_Estoque_Finalizado = 'S' AND IFNULL(T013A_Flag_Escritura_Sped_Contribuicoes, 'S') = 'S'";
+    }
+
+    /** As linhas de um cadastro, na ordem dos ids. O %1$s da consulta recebe os marcadores, no IN e no FIELD. */
+    public function citados(string $sql, array $ids): array
+    {
+        return $ids === array() ? array() : $this->ler(sprintf($sql, implode(', ', array_fill(0, count($ids), '?'))), array(...$ids, ...$ids));
     }
 
     /** O bloco 9 (contribuicoes.php:62-90). O total de 9900 sai sem contar os três últimos, como no Hardness. */

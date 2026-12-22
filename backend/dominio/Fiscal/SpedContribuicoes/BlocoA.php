@@ -26,7 +26,7 @@ final class BlocoA
         if ($recebidas === array() && $emitidas === array()) {
             return array('|A001|1|', '|A990|2|');
         }
-        $arquivo->temServico = true;
+        $arquivo->temDocumento = true;
         $linhas = array(
             '|A001|0|',
             '|A010|' . $arquivo->cnpj . '|',
