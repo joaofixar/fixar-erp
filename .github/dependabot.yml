@@ -1,0 +1,51 @@
+# Atualização das dependências. O Hardness (src/hardness3) fica de fora: as bibliotecas dele são cópias
+# dentro do repositório. Correção e versão menor vêm num PR só por pasta; a versão maior, num PR próprio.
+version: 2
+
+updates:
+  - package-ecosystem: composer
+    directories:
+      - /framework
+      - /ferramentas/deofuscar
+    schedule:
+      interval: weekly
+      day: monday
+      time: "07:00"
+      timezone: America/Sao_Paulo
+    commit-message:
+      prefix: chore
+      include: scope
+    groups:
+      menores:
+        update-types: [minor, patch]
+
+  - package-ecosystem: npm
+    directories:
+      - /frontend
+      - /ferramentas/deofuscar-js
+    schedule:
+      interval: weekly
+      day: monday
+      time: "07:00"
+      timezone: America/Sao_Paulo
+    commit-message:
+      prefix: chore
+      include: scope
+    groups:
+      menores:
+        update-types: [minor, patch]
+
+  - package-ecosystem: github-actions
+    directories:
+      - /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "07:00"
+      timezone: America/Sao_Paulo
+    commit-message:
+      prefix: chore
+      include: scope
+    groups:
+      menores:
+        update-types: [minor, patch]

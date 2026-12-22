@@ -11,6 +11,11 @@
         "tecnickcom/tcpdf": "^6.10"
     },
     "config": {
+        "audit": {
+            "ignore": {
+                "PKSA-2q83-1815-s24b": "TCPDF 6 busca recurso remoto (SSRF). Não nos alcança: nenhuma tela chama Image, ImageSVG, writeHTML nem AddFont. Quem passar a chamar sobe antes para o TCPDF 7."
+            }
+        },
         "platform": {
             "php": "8.3.0"
         },
