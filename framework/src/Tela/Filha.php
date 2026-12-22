@@ -127,7 +127,7 @@ final class Filha extends Base
 
     public function regras(): Regras
     {
-        return new RegrasDaFilha($this->tela->regras(), $this->tela, $this->condicao());
+        return new RegrasDaFilha($this->tela->regras(), $this->tela, $this->condicao(), $this->coluna, $this->idPai);
     }
 
     /** O arranjo é da lista filha, pela rota dela, sem o registro do pai. */
@@ -156,7 +156,7 @@ final class Filha extends Base
  */
 final class RegrasDaFilha extends Regras
 {
-    public function __construct(private Regras $regras, private Base $tela, private string $condicao)
+    public function __construct(private Regras $regras, private Base $tela, private string $condicao, private string $coluna, private string $idPai)
     {
     }
 
@@ -179,6 +179,11 @@ final class RegrasDaFilha extends Regras
 
     public function recusa(Contexto $contexto, Pedido $pedido): ?string
     {
+        // A lista e a ficha nova perguntam sem campos: o pai é o da rota.
+        if ($this->coluna !== '' && (string) ($pedido->campos[$this->coluna] ?? '') === '') {
+            $pedido = clone $pedido;
+            $pedido->campos[$this->coluna] = $this->idPai;
+        }
         return $this->regras->recusa($contexto, $pedido);
     }
 
