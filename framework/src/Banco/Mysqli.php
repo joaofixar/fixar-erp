@@ -48,6 +48,10 @@ final class Mysqli implements Conexao
             // A tela mostra só "Não foi possível..."; o log do contêiner (Coolify) diz o que o banco recusou.
             error_log('[fx banco] ' . $this->conexao->errno . ' ' . $this->conexao->error . ' | '
                 . mb_substr(preg_replace('/\s+/', ' ', $sql) ?? $sql, 0, 500));
+            // ER_STATEMENT_TIMEOUT: passou do max_statement_time (Rota\Tela). A tela que o pediu trata.
+            if ($this->conexao->errno === 1969) {
+                throw new TempoEsgotado();
+            }
         }
         return $resultado;
     }

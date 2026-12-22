@@ -4,14 +4,14 @@ namespace Fx\Prog\Rel\Analiticovendas;
 
 use Fx\Framework\Contexto;
 use Fx\Framework\Definicao;
-use Fx\Framework\Tela\Base;
 use Fx\Prog\Rel\Analitico;
+use Fx\Prog\Rel\Relatorio;
 
 /**
  * Relatório Analítico de vendas (prog/rel/ven/grid.php:1034, :1379, :1710 e :2036, C029 195). Só
  * leitura.
  */
-final class Tela extends Base
+final class Tela extends Relatorio
 {
     public function permissao(): ?int
     {

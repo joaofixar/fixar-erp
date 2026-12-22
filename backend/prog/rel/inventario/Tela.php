@@ -2,10 +2,10 @@
 
 namespace Fx\Prog\Rel\Inventario;
 
-use Fx\Framework\Tela\Base;
+use Fx\Prog\Rel\Relatorio;
 
 /** Relatório Inventário (prog/rel/est/grid.php:5, C029 153). Só leitura. */
-final class Tela extends Base
+final class Tela extends Relatorio
 {
     public function permissao(): ?int
     {

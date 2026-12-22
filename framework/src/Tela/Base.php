@@ -106,6 +106,12 @@ abstract class Base
         return true;
     }
 
+    /** Segundos que cada consulta da tela pode levar no banco; 0 é sem limite. Passou, a lista pede um filtro menor. */
+    public function tempoLimite(): int
+    {
+        return 0;
+    }
+
     /** A lista da aba $nome; null = a tela não tem essa aba. */
     public function gradeDaAba(string $nome, Contexto $contexto): ?Definicao
     {

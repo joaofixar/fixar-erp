@@ -260,6 +260,8 @@ export const Lista = z.object({
   arranjo: z.optional(Arranjo),
   // A lista só consulta com filtro. Sem ele, as linhas vêm vazias e o vazio é sempre o mesmo.
   pedeFiltro: z.optional(z.boolean()),
+  // O banco interrompeu a consulta que passou do tempo limite da tela. As linhas vêm vazias.
+  tempoEsgotado: z.optional(z.boolean()),
 });
 export type Lista = z.infer<typeof Lista>;
 

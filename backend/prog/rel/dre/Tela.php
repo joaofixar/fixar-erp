@@ -4,13 +4,13 @@ namespace Fx\Prog\Rel\Dre;
 
 use Fx\Framework\Contexto;
 use Fx\Framework\Definicao;
-use Fx\Framework\Tela\Base;
+use Fx\Prog\Rel\Relatorio;
 
 /**
  * Relatório DRE por caixas e bancos (prog/rel/fin/grid.php:331, C029 198). Só leitura. As abas Por
  * conta (o demonstrativo do legado, outro.php) e Lançamentos dizem o que forma cada linha.
  */
-final class Tela extends Base
+final class Tela extends Relatorio
 {
     public function permissao(): ?int
     {

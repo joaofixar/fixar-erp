@@ -147,6 +147,9 @@ final class Desenho
         if ($resposta->pedeFiltro) {
             $saida['pedeFiltro'] = true;
         }
+        if ($resposta->tempoEsgotado) {
+            $saida['tempoEsgotado'] = true;
+        }
         return $saida;
     }
 

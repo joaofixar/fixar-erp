@@ -4,12 +4,12 @@ namespace Fx\Prog\Rel\Resumovendedor;
 
 use Fx\Framework\Contexto;
 use Fx\Framework\Definicao;
-use Fx\Framework\Tela\Base;
+use Fx\Prog\Rel\Relatorio;
 
 /**
  * Relatório Resumo do vendedor (prog/rel/ven/grid.php:2370, C029 177). Só leitura.
  */
-final class Tela extends Base
+final class Tela extends Relatorio
 {
     public function permissao(): ?int
     {

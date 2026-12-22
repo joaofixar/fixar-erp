@@ -2,10 +2,10 @@
 
 namespace Fx\Prog\Rel\Movimentacao;
 
-use Fx\Framework\Tela\Base;
+use Fx\Prog\Rel\Relatorio;
 
 /** Relatório Movimentação sintética (prog/rel/est/grid.php:271, C029 198). Só leitura. */
-final class Tela extends Base
+final class Tela extends Relatorio
 {
     public function permissao(): ?int
     {

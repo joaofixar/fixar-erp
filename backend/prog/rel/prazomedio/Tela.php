@@ -4,12 +4,12 @@ namespace Fx\Prog\Rel\Prazomedio;
 
 use Fx\Framework\Contexto;
 use Fx\Framework\Definicao;
-use Fx\Framework\Tela\Base;
+use Fx\Prog\Rel\Relatorio;
 
 /**
  * Relatório Prazo médio (prog/rel/ven/grid.php:696 e :865, C029 195). Só leitura.
  */
-final class Tela extends Base
+final class Tela extends Relatorio
 {
     public function permissao(): ?int
     {

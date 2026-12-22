@@ -4,13 +4,13 @@ namespace Fx\Prog\Rel\Faturamento;
 
 use Fx\Framework\Contexto;
 use Fx\Framework\Definicao;
-use Fx\Framework\Tela\Base;
+use Fx\Prog\Rel\Relatorio;
 
 /**
  * Relatório Faturamento (prog/rel/ven/grid.php:5, :197, :297, :408 e :512, C029 164), com uma aba
  * por dimensão. Só leitura.
  */
-final class Tela extends Base
+final class Tela extends Relatorio
 {
     public function permissao(): ?int
     {

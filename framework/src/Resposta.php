@@ -18,6 +18,8 @@ final class Resposta
         public bool $pedeFiltro = false,
         // Definicao::contar: o valor do filtro => quantas linhas, com o resto do filtro.
         public array $contagem = array(),
+        // O banco interrompeu a consulta (Tela\Base::tempoLimite): as linhas vêm vazias.
+        public bool $tempoEsgotado = false,
     ) {
     }
 }

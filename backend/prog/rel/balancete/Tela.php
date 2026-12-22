@@ -4,14 +4,14 @@ namespace Fx\Prog\Rel\Balancete;
 
 use Fx\Framework\Contexto;
 use Fx\Framework\Definicao;
-use Fx\Framework\Tela\Base;
+use Fx\Prog\Rel\Relatorio;
 
 /**
  * Relatório Balancete (prog/rel/fin/grid.php:988, C029 162), com a Inadimplência ao lado. Só
  * leitura. O legado punha tipo, grupo e conta na mesma lista; aqui cada nível é uma aba, para a
  * ordem e o rodapé da grade valerem.
  */
-final class Tela extends Base
+final class Tela extends Relatorio
 {
     public function permissao(): ?int
     {
