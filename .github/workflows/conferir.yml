@@ -1,4 +1,4 @@
-# Confere cada PR e cada push no master: testes PHP, análise estática e o desktop (tipos e
+# Confere cada PR e cada push no master: testes PHP, análise estática, falhas conhecidas (composer audit) e o desktop (tipos e
 # build sem erro; a saída não está no git, docs/adr/0066). Os testes de navegador que precisam da Base local ficam de fora.
 name: conferir
 
@@ -29,6 +29,23 @@ jobs:
         run: php ferramentas/testes/todos.php
       - name: PHPStan
         run: phpstan analyse -c framework/phpstan.neon --no-progress --memory-limit=2G
+
+  auditoria:
+    name: Falhas conhecidas (composer audit)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.3"
+          tools: composer:v2
+          coverage: none
+      # Pacote abandonado só avisa. A falha aceita fica em config.audit.ignore do composer.json, com o motivo.
+      - name: Framework
+        run: composer audit --locked --abandoned=report --working-dir=framework
+      - name: Desofuscador
+        if: ${{ !cancelled() }}
+        run: composer audit --locked --abandoned=report --working-dir=ferramentas/deofuscar
 
   desktop:
     name: Desktop (tipos e build)
