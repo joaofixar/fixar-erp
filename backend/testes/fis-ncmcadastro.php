@@ -1,0 +1,95 @@
+<?php
+
+// Fiscal > NCM, aba Cadastro (fis003GridD005 e fis003FormNCM): a NCM (D005) de todas as empresas, com
+// a reforma tributária. Tudo pela C029 42.
+
+if (PHP_SAPI !== 'cli') {
+    exit(1);
+}
+
+require_once dirname(__DIR__) . '/autoload.php';
+require_once dirname(__DIR__, 2) . '/framework/testes/apoio/teste-de-tela.php';
+
+const NCM = array(42);
+const CST = 'D005_Situacao_Tributaria_CBS_IBS';
+const CLASSE = 'D005_Classificacao_Tributaria_CBS_IBS';
+$texto = static fn (mixed $r): string => (string) json_encode($r, JSON_UNESCAPED_UNICODE);
+
+// As duas abas, cada uma com a rota dela.
+[, $lista] = pedirJson('fis', 'ncm', permissoes: NCM);
+exigir(array_column($lista['abas'] ?? array(), 'rotulo') === array('Regras desta empresa', 'Cadastro (todas as empresas)')
+    && in_array('/fx/fis/ncmcadastro/', array_column($lista['abas'], 'rota'), true), 'a aba do cadastro abre a rota dela: ' . $texto($lista['abas'] ?? null));
+
+// Sem a permissão, nada abre nem grava.
+$nova = array('D005_Classificacao_Fiscal' => '73181500', 'D005_Flag_Aplicacao' => '01', 'D005_D037_Id_Tributavel' => '', 'D005_Flag_Ativo' => 'S',
+    'D005_Observacao' => 'Parafusos', 'D005_Flag_ST' => 'N', CST => '200', CLASSE => '200001', CST . '_Regular' => '', CLASSE . '_Regular' => '');
+[$status] = pedirJson('fis', 'ncmcadastro', permissoes: array());
+exigir($status === 403, 'sem a C029 42 a lista recusa');
+$banco = new BancoFalso();
+pedirJson('fis', 'ncmcadastro', 'form', post: $nova, envio: true, permissoes: array(), banco: $banco);
+exigir($banco->passos === array(), 'sem a C029 42 a ficha não grava');
+
+// A lista: todas as NCM, a inativa apagada.
+[$status, $lista, $banco] = pedirJson('fis', 'ncmcadastro', permissoes: NCM);
+$sql = $banco->ultima('FROM D005');
+exigir($status === 200 && str_contains($sql, 'ORDER BY D005_Classificacao_Fiscal') && !str_contains($sql, 'C004_Id'), 'o cadastro é de todas as empresas: ' . $sql);
+exigir(array_column($lista['colunas'], 'id') === array('D005_Flag_Ativo', 'D005_Classificacao_Fiscal', 'D005_Flag_Aplicacao', CST, CLASSE, CST . '_Regular', CLASSE . '_Regular', 'D005_Observacao'), 'as colunas: ' . $texto(array_column($lista['colunas'], 'id')));
+exigir(array_column($lista['filtros'], 'rotulo') === array('NCM', 'EX', 'Descrição', 'Ativo'), 'os filtros: ' . $texto(array_column($lista['filtros'], 'rotulo')));
+$colunas = array_column($lista['colunas'], null, 'id');
+exigir(($colunas['D005_Flag_Ativo']['tons'] ?? null) === array('n' => 'apagado'), 'a inativa aparece apagada');
+exigir(array_keys(array_filter($colunas, static fn (array $c): bool => isset($c['editavel']))) === array(CST, CLASSE, CST . '_Regular', CLASSE . '_Regular'), 'só a reforma se edita na célula');
+exigir(count($colunas[CLASSE]['editavel']['opcoes'] ?? array()) > 100, 'a célula oferece as classificações');
+
+// A ficha nova: o padrão do Hardness, sem mostrar a ST.
+[, $ficha] = pedirJson('fis', 'ncmcadastro', 'form', permissoes: NCM);
+$campos = array_column($ficha['campos'], null, 'id');
+exigir(array_column($ficha['secoes'], 'rotulo') === array('NCM', 'Reforma'), 'as seções: ' . $texto($ficha['secoes']));
+exigir(($campos['D005_Flag_ST']['tipo'] ?? '') === 'oculto' && $campos['D005_Flag_ST']['valor'] === 'N' && $campos['D005_Flag_Ativo']['valor'] === 'S', 'a ST vai oculta com N, e a NCM nasce ativa: ' . $texto($campos));
+exigir(array_column($campos[CLASSE]['opcoes'], 'valor') === array('') && ($campos[CLASSE]['dependeDe'] ?? '') === CST, 'sem CST não há classificação a escolher');
+[, $opcoes] = pedirJson('fis', 'ncmcadastro', 'form/opcoes', query: 'campo=' . CLASSE . '&valor=200', permissoes: NCM);
+$valores = array_filter(array_column($opcoes['opcoes'] ?? array(), 'valor'));
+exigir($valores !== array() && array_filter($valores, static fn (string $v): bool => !str_starts_with($v, '200')) === array(), 'só as classificações da CST: ' . $texto($opcoes));
+
+// Gravar: a NCM e a regra que faltar em cada empresa, antes do commit.
+$gravar = static fn (array $post, string $query = '', ?BancoFalso $banco = null): array => pedirJson('fis', 'ncmcadastro', 'form', $query, $post, true, NCM, $banco);
+[, $r, $banco] = $gravar($nova);
+$regra = $banco->passos[1] ?? '';
+exigir(($r['ok'] ?? null) === true && str_starts_with($banco->passos[0], 'INSERT INTO D005 ') && str_contains($banco->passos[0], "'73181500'"), 'inclui a NCM: ' . $texto(array($r, $banco->passos)));
+exigir(str_starts_with($regra, 'INSERT INTO D149 (D149_D005_Id, D149_C004_Id) SELECT ') && str_contains($regra, 'FROM C004') && str_contains($regra, 'NOT EXISTS'), 'com a regra em cada empresa: ' . $regra);
+exigir(($banco->passos[2] ?? '') === 'COMMIT' && str_contains($banco->passos[3] ?? '', 'T162'), 'na mesma transação, e depois a auditoria: ' . $texto($banco->passos));
+
+$gravada = static fn (array $linha = array()): BancoFalso => (new BancoFalso())->quando('FROM D005', array($linha + array('D005_Id' => '7', 'D005_Flag_ST' => 'S', CST => '200', CLASSE => '200001')));
+[, $r, $banco] = $gravar(array('D005_Flag_ST' => 'S') + $nova, 'acaoId=7', $gravada());
+exigir(($r['ok'] ?? null) === true && str_contains($banco->passos[0], "D005_Flag_ST = 'S'") && str_contains($banco->passos[1], 'NOT EXISTS'), 'alterar mantém a ST e cria a regra que faltar: ' . $texto($banco->passos));
+[, $r, $banco] = $gravar(array('D005_Flag_ST' => '') + $nova, 'acaoId=7', $gravada());
+exigir(($r['ok'] ?? null) === true && str_contains($banco->passos[0], "D005_Flag_ST = 'N'"), 'a NCM antiga sem ST grava com o padrão: ' . $texto($r));
+
+foreach (array('D005_Classificacao_Fiscal', 'D005_Flag_Aplicacao') as $campo) {
+    [, $r, $banco] = $gravar(array($campo => ' ') + $nova);
+    exigir(isset($r['erros'][$campo]) && $banco->passos === array(), "{$campo} é obrigatório: " . $texto($r));
+}
+[, $r, $banco] = $gravar(array_diff_key($nova, array('D005_Flag_ST' => '')));
+exigir(isset($r['erros']['D005_Flag_ST']) && $banco->passos === array(), 'sem a ST não inclui: ' . $texto($r));
+
+// O par da reforma.
+foreach (array('', '_Regular') as $sufixo) {
+    [, $r, $banco] = $gravar(array(CST . $sufixo => '000', CLASSE . $sufixo => '200001') + $nova);
+    exigir(isset($r['erros'][CLASSE . $sufixo]) && $banco->passos === array(), 'classificação de outra CST não grava: ' . $texto($r));
+}
+[, $r, $banco] = $gravar(array(CST => '999', CLASSE => '') + $nova);
+exigir(isset($r['erros'][CST]) && $banco->passos === array(), 'CST fora do catálogo não grava: ' . $texto($r));
+
+// Na célula vem um campo só: o outro do par é o gravado.
+$celula = static fn (string $campo, string $valor, array $linha = array()): array => pedirJson('fis', 'ncmcadastro', 'celula', post: array('chave' => '7', 'campo' => $campo, 'valor' => $valor), envio: true, permissoes: NCM, banco: $gravada($linha));
+[, $r, $banco] = $celula(CLASSE, '200002');
+exigir(($r['ok'] ?? null) === true && str_starts_with($banco->passos[0] ?? '', 'UPDATE D005 SET ' . CLASSE . " = '200002'"), 'a célula grava a classificação da CST: ' . $texto($r));
+[, $r, $banco] = $celula(CLASSE, '000001');
+exigir(($r['ok'] ?? null) === false && $banco->passos === array(), 'a célula recusa a classificação de outra CST: ' . $texto($r));
+[, $r, $banco] = $celula(CST, '000');
+exigir(($r['ok'] ?? null) === false && $banco->passos === array(), 'trocar a CST deixando a classificação da antiga é recusado: ' . $texto($r));
+[, $r] = $celula(CST, '000', array(CLASSE => ''));
+exigir(($r['ok'] ?? null) === true, 'sem classificação, a CST troca: ' . $texto($r));
+[, , $banco] = $celula('D005_Observacao', 'X');
+exigir($banco->passos === array(), 'a descrição só se altera na ficha');
+
+echo "ok\n";

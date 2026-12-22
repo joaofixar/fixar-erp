@@ -20,7 +20,7 @@ final class Tela extends Base
 
     public function nome(): string
     {
-        return 'NCM';
+        return 'Regras desta empresa';
     }
 
     public function titulo(): string
@@ -52,6 +52,12 @@ final class Tela extends Base
                 array('rotulo' => 'Descrição', 'valor' => (string) $ncm['D005_Observacao']),
             ),
         );
+    }
+
+    /** fis003/tab.php:7-10. */
+    public function abasDaLista(): array
+    {
+        return array('cadastro' => array('rotulo' => 'Cadastro (todas as empresas)', 'tela' => 'fis/ncmcadastro'));
     }
 
     public function inclui(): bool
