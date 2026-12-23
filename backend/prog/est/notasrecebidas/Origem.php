@@ -165,7 +165,7 @@ final class Origem
             . ' LEFT JOIN D001 ON D001_Id = D049_D001_Id'
             . ' LEFT JOIN D083 ON D083_D049_Id = D049_Id AND D083_D024_Id = ' . $cab['fornecedor']
             . ' LEFT JOIN D005 ON D005_Id = D009_D005_Id(T225_D009_Id)'
-            . ' LEFT JOIN T225A ON T225A_T225_Id = T225_Id'
+            . ' LEFT JOIN T225A ON T225A_T225_Id = T225_Id LEFT JOIN T014 ON T014_T225_Id = T225_Id'
             . self::whereOc($contexto, $cab) . ' AND T225A_Quantidade_Recebida > 0');
         if ($itens === array()) {
             return self::erro(self::NENHUM);
@@ -607,11 +607,11 @@ final class Origem
             }
             $ncm = (string) ($item['T008_Classificacao_Fiscal'] ?? '');
             if ($ncm === '') {
-                $consulta = $banco->consultar("SELECT 'fx_ncm' AS fx_origem, D005_Classificacao_Fiscal FROM D009"
+                $consulta = Nota::linhas($banco, "SELECT 'fx_ncm' AS fx_origem, D005_Classificacao_Fiscal FROM D009"
                     . ' LEFT JOIN D001 ON D001_Id = D009_D001_Id LEFT JOIN D002 ON D002_Id = D001_D002_Id'
                     . ' LEFT JOIN T025 ON T025_D002_Id = D002_Id AND T025_D015_Id = D001_D015_Id'
                     . ' LEFT JOIN D005 ON D005_Id = T025_D005_Id WHERE D009_Id = ' . (int) ($item['T008_D009_Id'] ?? 0));
-                $ncm = is_array($consulta) ? (string) ($consulta[0]['D005_Classificacao_Fiscal'] ?? '') : '';
+                $ncm = (string) ($consulta[0]['D005_Classificacao_Fiscal'] ?? '');
             }
             $id = self::inserirItem($banco, array(
                 'T014_T013_Id' => $nota,
@@ -760,8 +760,7 @@ final class Origem
     /** @return list<array<string, mixed>> */
     private static function linhas(Contexto $contexto, string $sql): array
     {
-        $linhas = $contexto->banco?->consultar($sql);
-        return is_array($linhas) ? $linhas : array();
+        return Nota::linhas($contexto->banco, $sql);
     }
 
     /**
@@ -774,7 +773,11 @@ final class Origem
         if ($banco === null || !$banco->iniciar()) {
             return self::erro(Nota::FALHA);
         }
-        $auditorias = $passos($banco);
+        try {
+            $auditorias = $passos($banco);
+        } catch (\RuntimeException) {
+            $auditorias = Nota::LEITURA;
+        }
         if (is_string($auditorias)) {
             $banco->desfazer();
             return self::erro($auditorias);

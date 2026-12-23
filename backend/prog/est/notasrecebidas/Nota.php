@@ -2,6 +2,7 @@
 
 namespace Fx\Prog\Est\Notasrecebidas;
 
+use Fx\Framework\Banco\Conexao;
 use Fx\Framework\Contexto;
 use Fx\Framework\Formulario\Auditoria;
 
@@ -19,6 +20,7 @@ final class Nota
 
     public const NAO_ENCONTRADA = 'Nota não encontrada na empresa atual.';
     public const FALHA = 'Não foi possível gravar na base local.';
+    public const LEITURA = 'Não foi possível ler a base local. Nada foi gravado.';
 
     /** @return array<string, mixed>|null */
     public static function daEmpresa(Contexto $contexto, string $id): ?array
@@ -33,6 +35,34 @@ final class Nota
             . ' FROM T013 WHERE T013_Id = ' . $id . ' AND T013_C004_Id = ' . $contexto->empresa
         );
         return is_array($linhas) && isset($linhas[0]) ? $linhas[0] : null;
+    }
+
+    /**
+     * A leitura de que uma gravação depende. A consulta recusada não é "sem linhas": lança, e
+     * protegido() devolve a recusa.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public static function linhas(?Conexao $banco, string $sql, array $valores = array()): array
+    {
+        $linhas = $banco?->consultar($sql, $valores);
+        if (!is_array($linhas)) {
+            throw new \RuntimeException(self::LEITURA);
+        }
+        return $linhas;
+    }
+
+    /**
+     * @param callable(): (array<string, mixed>|null) $comando
+     * @return array<string, mixed>|null
+     */
+    public static function protegido(callable $comando): ?array
+    {
+        try {
+            return $comando();
+        } catch (\RuntimeException) {
+            return array('ok' => false, 'geral' => self::LEITURA);
+        }
     }
 
     /** Travada ou cancelada. A alçada que ainda edita fica na Regras (T013.php:54-60). */

@@ -282,7 +282,10 @@ final class Fiscal
             . ' LEFT JOIN T066 ON T066_D009_Id = D009_Id LEFT JOIN D004 ON D004_Id = T066_D004_Id'
             . ' WHERE T014_T013_Id = ' . $nota . ' AND D009_Id IS NOT NULL AND IFNULL(T014_T066_Id, 0) <= 0 GROUP BY T014_Id, D001_Id'
         );
-        if (!is_array($linhas) || $linhas === array()) {
+        if (!is_array($linhas)) {
+            return array('ok' => false, 'geral' => Nota::LEITURA);
+        }
+        if ($linhas === array()) {
             return array('ok' => false, 'geral' => self::LOCACAO_TODAS);
         }
         $erros = '';

@@ -38,6 +38,9 @@ exigir(!str_contains($passos, 'apc_'), 'sem o lote em cache: ' . $passos);
 [, $resposta, $banco] = $comando('totalizar', array(), $nota(array('T013_Flag_Travar_Nota' => 'S')));
 exigir(($resposta['geral'] ?? '') === Nota::FINALIZADA && $banco->passos === array(), 'finalizada nao totaliza: ' . json_encode($resposta));
 
+[, $resposta, $banco] = $comando('totalizar', array(), (new BancoFalso())->quando('SELECT T014_Id', static fn (): bool => false)->quando('fx_nota', array(array('T013_Id' => '900', 'T013_Flag_Travar_Nota' => 'N', 'T013_Flag_Cancelada' => 'N')))->quando('T013', array(array('T013_Id' => '900'))));
+exigir(($resposta['geral'] ?? '') === Nota::LEITURA && $banco->passos === array(), 'itens ilegiveis nao totalizam so o cabecalho: ' . json_encode($resposta));
+
 $rateio = Frete::distribuir(array(
     array('T014_Id' => '1', 'T014_Quantidade' => '1', 'T014_Valor_Custo_Unitario' => '10'),
     array('T014_Id' => '2', 'T014_Quantidade' => '1', 'T014_Valor_Custo_Unitario' => '30'),

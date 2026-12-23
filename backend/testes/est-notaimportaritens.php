@@ -65,6 +65,9 @@ $commit = array_search('COMMIT', $banco->passos, true);
 $t162 = array_search(true, array_map(static fn (string $passo): bool => str_contains($passo, 'INSERT INTO T162'), $banco->passos), true);
 exigir($commit !== false && $t162 !== false && $t162 > $commit, 'a T162 fica depois do COMMIT');
 
+[, $resposta, $banco] = pedirJson('est', 'notasrecebidas', 'filha/oc/900/comando/concluir', post: array(), envio: true, permissoes: array(21, 189), banco: bancoNota(array('fx_itens_oc' => static fn (): bool => false)));
+exigir(($resposta['geral'] ?? '') === Nota::LEITURA && $banco->passos === array(), 'consulta recusada nao vira nenhum item: ' . json_encode($resposta));
+
 $comChave = bancoNota(array(
     'fx_itens_cab' => array(array(
         'T013_Flag_Travar_Nota' => 'N', 'T013_Flag_Cancelada' => 'N', 'T013_Chave_Acesso_Nfe' => '351234',

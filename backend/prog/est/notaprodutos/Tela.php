@@ -4,6 +4,7 @@ namespace Fx\Prog\Est\Notaprodutos;
 
 use Fx\Framework\Contexto;
 use Fx\Framework\Tela\Base;
+use Fx\Prog\Est\Notasrecebidas\Nota;
 use Fx\Prog\Est\Notasrecebidas\Origem;
 
 /**
@@ -55,12 +56,12 @@ final class Tela extends Base
     {
         $nota = (string) ($dados['pai'] ?? '');
         $item = (string) ($dados['chave'] ?? '');
-        return match ($nome) {
+        return Nota::protegido(static fn (): ?array => match ($nome) {
             'associar' => Origem::associar($contexto, $nota, $item, (string) ($dados['D009_Id'] ?? ''), (string) ($dados['T008_Id'] ?? '')),
             'duplicar' => Origem::duplicar($contexto, $nota, $item),
             'desvincular' => Origem::desvincularItem($contexto, $nota, $item, (string) ($dados['T225_Id'] ?? '')),
             'desvincularProduto' => Origem::desvincularProduto($contexto, $nota, $item),
             default => null,
-        };
+        });
     }
 }

@@ -25,7 +25,7 @@ function bancoFin(array $antes = array()): BancoFalso
         'fx_conhecimento', 'fx_ver_cfop', 'fx_val_cega', 'fx_val_locacao', 'fx_val_oc', 'fx_frete_remocao', 'fx_frete_final',
         'fx_frete_fontes', 'fx_estoque_ja', 'fx_estoque_faltou', 'fx_sped', 'fx_fin_cfop', 'fx_cancelar_aberta',
         'fx_cancelar_cancelada', 'fx_cancelar_receber', 'fx_cancelar_pagar', 'fx_cancelar_reparcelado', 'fx_cancelar_oc',
-        'fx_reverter_itens', 'fx_excluir_vinculo', 'fx_excluir_oc', 'fx_reprocessa',
+        'fx_reverter_itens', 'fx_vinculo', 'fx_excluir_oc', 'fx_reprocessa',
     ) as $marca) {
         $banco->quando($marca, array());
     }
@@ -203,5 +203,25 @@ exigir(($resposta['ok'] ?? false) === true && str_contains($passos, "T224_Flag_S
     'T014_D009_Id' => '40', 'D009_Data_Reprocessa_Historico' => '2020-01-01', 'T001_Data_Hora_Insercao' => '2026-01-12', 'T001_Quantidade_Saldo' => '0', 'D009A_Id' => '0',
 )))));
 exigir(($resposta['ok'] ?? false) === true && str_contains(implode("\n", $banco->passos), 'INSERT INTO D009A') && str_contains(implode("\n", $banco->passos), "'S'"), 'marca o produto para reprocessar: ' . implode("\n", $banco->passos));
+
+// A leitura recusada pelo banco não vira "sem itens" (EST004.php:8113): nada é marcado como finalizado.
+foreach (array('fx_estoque_itens', 'fx_estoque_ja', 'fx_sped', 'fx_estoque_faltou') as $marca) {
+    [, $resposta, $banco] = comandoFin('estoque', banco: bancoFin(array('fx_fin_cab' => array(cabFin(array('T013_Flag_Travar_Nota' => 'S'))), $marca => static fn (): bool => false)));
+    exigir(($resposta['geral'] ?? '') === Nota::LEITURA && in_array('ROLLBACK', $banco->passos, true) && !in_array('COMMIT', $banco->passos, true), $marca . ' recusada desfaz: ' . json_encode(array($resposta, $banco->passos)));
+}
+[, $resposta, $banco] = comandoFin('compras', banco: bancoFin(array('fx_cmp_qtd' => static fn (): bool => false)));
+exigir(($resposta['geral'] ?? '') === Nota::LEITURA && $banco->passos === array(), 'conferencia recusada nao trava a nota: ' . json_encode($resposta));
+
+// gPegaRelacionamento (EST004.php:4671 e 4700).
+$vinculo = static fn (string $tabela, string $coluna, array $isentas): BancoFalso => bancoFin(array(
+    'fx_vinculo' => static fn (string $sql): array => str_contains($sql, $coluna === 'T014' ? '%T014_Id' : '%T013_Id')
+        ? array(array('TABLE_NAME' => $isentas[0], 'COLUMN_NAME' => $isentas[0] . '_' . $coluna . '_Id'), array('TABLE_NAME' => $tabela, 'COLUMN_NAME' => $tabela . '_' . $coluna . '_Id')) : array(),
+    'FROM `' . $tabela . '`' => array(array('1' => '1')),
+));
+[, $resposta, $banco] = comandoFin('excluir', banco: $vinculo('T316', 'T014', array('T001')));
+exigir(($resposta['geral'] ?? '') === sprintf(Finalizar::VINCULO_ITEM, 'T316') && in_array('ROLLBACK', $banco->passos, true) && !str_contains(implode("\n", $banco->passos), 'DELETE FROM'), 'item usado em outra tabela: ' . json_encode($resposta));
+exigir(!str_contains(implode("\n", $banco->consultas), 'FROM `T001`'), 'a T001 nao trava');
+[, $resposta, $banco] = comandoFin('excluir', banco: $vinculo('T297', 'T013', array('T154')));
+exigir(($resposta['geral'] ?? '') === sprintf(Finalizar::VINCULO, 'T297') && in_array('ROLLBACK', $banco->passos, true) && !in_array('COMMIT', $banco->passos, true), 'nota usada em outra tabela desfaz: ' . json_encode($resposta));
 
 echo "ok\n";

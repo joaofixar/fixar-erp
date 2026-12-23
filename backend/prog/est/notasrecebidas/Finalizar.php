@@ -15,8 +15,7 @@ use Fx\Framework\Literal;
  * os valores já gravados no item. Subir quando a finalização precisar montar o demonstrativo na hora.
  * shortcut: CAD002::D001_reprocessa_historico (CAD002.php:1159) não entra. O cancelamento marca o
  * histórico como cancelado e o reprocesso marca D009A para o processo automático.
- * shortcut: conferenciaMateriais (EST004.php:89) nesta base não recusa. gPegaRelacionamento
- * (EST004.php:4671) não entra: a exclusão apaga as tabelas que o legado apaga quando não há vínculo.
+ * shortcut: conferenciaMateriais (EST004.php:89) nesta base não recusa.
  */
 final class Finalizar
 {
@@ -60,6 +59,7 @@ final class Finalizar
     public const RECEBER_BAIXADO = '* Existem titulos a receber baixados!<br />';
     public const PAGAR_BAIXADO = '* Existem titulos a pagar baixados!<br />';
     public const REPARCELADO = '* Existem titulos a pagar reparcelados, favor excluir o reparcelamento e tente novamente!<br />';
+    public const VINCULO_ITEM = 'Nota não pode ser excluida<br>Existem itens vinculados a registros de outras tabelas (%s)';
     public const VINCULO = 'Nota não pode ser excluída<br>Existem registros em outras tabelas (%s)';
 
     /** @return array{ok: bool, geral?: string, confirmacao?: bool} */
@@ -129,17 +129,18 @@ final class Finalizar
         if ($validacao !== null) {
             return self::erro($validacao);
         }
-        $itens = self::linhas($contexto, "SELECT 'fx_estoque_itens' AS fx_origem, T014_Id, T014_D009_Id, T014_Quantidade, T014_Valor_Custo_Unitario,"
+        $sql = "SELECT 'fx_estoque_itens' AS fx_origem, T014_Id, T014_D009_Id, T014_Quantidade, T014_Valor_Custo_Unitario,"
             . ' T014_Valor_Custo_Final_Unitario, T014_Codigo_Produto, T014_C004_Id, T014_D006_Id, T014_T066_Id, T014_Valor_Desconto_Unitario,'
             . ' T014_Aliquota_ICMS, T014_Valor_ICMS, T014_Aliquota_IPI, T014_Valor_IPI, T014_Valor_ICMS_Substituicao, T014_Valor_ICMS_Substituicao_Unitario,'
             . ' T014_Valor_Frete, T014_Valor_Seguro, T014_Valor_Despesas_Acessorias, T014_Valor_PIS, T014_Valor_COFINS, T014_Aliquota_PIS, T014_Aliquota_COFINS,'
             . ' T014_Valor_ICMS_Diferenca_Aliquotas, T014_Aliquota_ICMS_Diferenca_Aliquotas, D006_Flag_Estoque, D006_Flag_Atualiza_Custo, D006_Flag_Devolucao,'
             . ' D001_Codigo_Produto, T014A_Valor_Custo_Final_Liquido_Unitario, T014A_Valor_Acrescimo_Custo, T014A_Valor_Frete_NFS, T014A_Valor_CBS, T014A_Valor_IBS,'
             . ' T014A_Aliquota_CBS_Efetiva, T014A_Aliquota_IBS_UF_Efetiva, T014A_Aliquota_IBS_Municipal_Efetiva'
-            . ' FROM T014 LEFT JOIN D006 ON D006_Id = T014_D006_Id LEFT JOIN D009 ON D009_Id = T014_D009_Id LEFT JOIN T001 ON T001_T014_Id = T014_Id'
-            . ' LEFT JOIN T014A ON T014A_T014_Id = T014_Id WHERE T014_T013_Id = ' . $nota . ' AND T001_Id IS NULL');
-        return self::transacao($contexto, static function (Conexao $banco) use ($contexto, $nota, $cab, $itens): array|string {
-            return self::lancarEstoque($banco, $contexto, $nota, $cab, $itens);
+            . ' FROM T014 LEFT JOIN D006 ON D006_Id = T014_D006_Id LEFT JOIN D009 ON D009_Id = T014_D009_Id'
+            . ' LEFT JOIN D049 ON D049_Id = D009_D049_Id LEFT JOIN D001 ON D001_Id = D049_D001_Id LEFT JOIN T001 ON T001_T014_Id = T014_Id'
+            . ' LEFT JOIN T014A ON T014A_T014_Id = T014_Id WHERE T014_T013_Id = ' . $nota . ' AND T001_Id IS NULL';
+        return self::transacao($contexto, static function (Conexao $banco) use ($contexto, $nota, $cab, $sql): array|string {
+            return self::lancarEstoque($banco, $contexto, $nota, $cab, Nota::linhas($banco, $sql));
         });
     }
 
@@ -316,10 +317,6 @@ final class Finalizar
         if ($frete !== true) {
             return self::erro($frete);
         }
-        $vinculo = self::linhas($contexto, "SELECT 'fx_excluir_vinculo' AS fx_origem, tabela FROM T013 WHERE T013_Id = " . $nota . ' AND 1 = 0');
-        if ($vinculo !== array()) {
-            return self::erro(sprintf(self::VINCULO, (string) ($vinculo[0]['tabela'] ?? '')));
-        }
         return self::transacao($contexto, static function (Conexao $banco) use ($nota): array|string {
             $ordens = $banco->consultar("SELECT 'fx_excluir_oc' AS fx_origem, T225_T224_Id AS T224_Id FROM T014 LEFT JOIN T225 ON T225_Id = T014_T225_Id WHERE T014_T013_Id = " . $nota . ' GROUP BY T225_T224_Id');
             if (!is_array($ordens)) {
@@ -331,14 +328,22 @@ final class Finalizar
                     return Nota::FALHA;
                 }
             }
-            foreach (array('T001', 'T014A', 'T014') as $tabela) {
-                $coluna = $tabela === 'T014' ? 'T014_T013_Id' : ($tabela === 'T001' ? 'T001_T013_Id' : 'T014A_T014_Id');
-                $sql = $tabela === 'T014A'
-                    ? 'DELETE T014A FROM T014A JOIN T014 ON T014_Id = T014A_T014_Id WHERE T014_T013_Id = ' . Literal::texto($nota)
-                    : 'DELETE FROM ' . $tabela . ' WHERE ' . $coluna . ' = ' . Literal::texto($nota);
+            $usada = self::vinculo($banco, 'T014', '(SELECT T014_Id FROM T014 WHERE T014_T013_Id = ' . $nota . ')', array('T001', 'T014A', 'T014'));
+            if ($usada !== '') {
+                return sprintf(self::VINCULO_ITEM, $usada);
+            }
+            foreach (array(
+                'DELETE T001 FROM T001 JOIN T014 ON T014_Id = T001_T014_Id WHERE T014_T013_Id = ' . $nota,
+                'DELETE T014A FROM T014A JOIN T014 ON T014_Id = T014A_T014_Id WHERE T014_T013_Id = ' . $nota,
+                'DELETE FROM T014 WHERE T014_T013_Id = ' . $nota,
+            ) as $sql) {
                 if ($banco->executar($sql) === false) {
                     return Nota::FALHA;
                 }
+            }
+            $usada = self::vinculo($banco, 'T013', '(' . $nota . ')', array('T015', 'T085', 'T086', 'T154', 'T013A'));
+            if ($usada !== '') {
+                return sprintf(self::VINCULO, $usada);
             }
             foreach (array('T086', 'T154', 'T085', 'T015', 'T013A', 'T013') as $tabela) {
                 $coluna = $tabela === 'T013' ? 'T013_Id' : $tabela . '_T013_Id';
@@ -348,6 +353,30 @@ final class Finalizar
             }
             return array(array('D', 'T013', $nota, array('T013_Id' => array($nota, null))));
         });
+    }
+
+    /**
+     * gPegaRelacionamento (EST004.php:4671 e 4700): a primeira tabela, fora as isentas, com uma coluna
+     * {X}_{tabela}_Id que aponta para o registro. As colunas saem do banco, como em Servico\Exclusao.
+     *
+     * @param list<string> $isentas
+     */
+    private static function vinculo(Conexao $banco, string $tabela, string $ids, array $isentas): string
+    {
+        $colunas = Nota::linhas($banco, "SELECT 'fx_vinculo' AS fx_origem, C.TABLE_NAME, C.COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS C"
+            . ' INNER JOIN INFORMATION_SCHEMA.TABLES T ON T.TABLE_SCHEMA = C.TABLE_SCHEMA AND T.TABLE_NAME = C.TABLE_NAME'
+            . " AND T.TABLE_TYPE = 'BASE TABLE' WHERE C.TABLE_SCHEMA = DATABASE() AND C.COLUMN_NAME LIKE ? ORDER BY C.TABLE_NAME", array('%' . $tabela . '_Id'));
+        foreach ($colunas as $coluna) {
+            $nome = (string) ($coluna['TABLE_NAME'] ?? '');
+            $campo = (string) ($coluna['COLUMN_NAME'] ?? '');
+            if (in_array(strtoupper($nome), $isentas, true) || preg_match('/^\w+$/', $nome) !== 1 || preg_match('/^[^_\W]+_' . $tabela . '_Id$/i', $campo) !== 1) {
+                continue;
+            }
+            if (Nota::linhas($banco, 'SELECT 1 FROM `' . $nome . '` WHERE ' . $campo . ' IN ' . $ids . ' LIMIT 1') !== array()) {
+                return strtoupper($nome);
+            }
+        }
+        return '';
     }
 
     /**
@@ -364,8 +393,8 @@ final class Finalizar
             if (!ctype_digit($id)) {
                 continue;
             }
-            $ja = $banco->consultar("SELECT 'fx_estoque_ja' AS fx_origem, T001_Id FROM T001 WHERE T001_D009_Id = " . (int) $produto . ' AND T001_T014_Id = ' . $id . " AND T001_Flag_Operacao != 'C'");
-            if (is_array($ja) && $ja !== array()) {
+            $ja = Nota::linhas($banco, "SELECT 'fx_estoque_ja' AS fx_origem, T001_Id FROM T001 WHERE T001_D009_Id = " . (int) $produto . ' AND T001_T014_Id = ' . $id . " AND T001_Flag_Operacao != 'C'");
+            if ($ja !== array()) {
                 return sprintf(self::HISTORICO, (string) ($item['D001_Codigo_Produto'] ?? ''));
             }
             $flag = match ((string) ($item['D006_Flag_Estoque'] ?? '')) {
@@ -403,18 +432,18 @@ final class Finalizar
             }
             $auditorias[] = array('I', 'T001', (string) $gerado, array('T001_T014_Id' => array(null, $id)));
         }
-        $sped = $banco->consultar("SELECT 'fx_sped' AS fx_origem, T014_Id FROM T014 LEFT JOIN D006 ON D006_Id = T014_D006_Id"
+        $sped = Nota::linhas($banco, "SELECT 'fx_sped' AS fx_origem, T014_Id FROM T014 LEFT JOIN D006 ON D006_Id = T014_D006_Id"
             . " WHERE T014_T013_Id = " . $nota . " AND D006_Flag_Escritura_Sped_Contribuicoes = 'S' LIMIT 1");
-        $marca = is_array($sped) && $sped !== array() ? 'S' : 'N';
+        $marca = $sped !== array() ? 'S' : 'N';
         if ($banco->executar("UPDATE T013A SET T013A_Flag_Escritura_Sped_Contribuicoes = '" . $marca . "' WHERE T013A_T013_Id = " . Literal::texto($nota)) === false) {
             return Nota::FALHA;
         }
         if ($banco->executar("UPDATE T013 SET T013_Flag_Estoque_Finalizado = 'S', T013_Data_Entrada_Estoque = NOW() WHERE T013_Id = " . Literal::texto($nota)) === false) {
             return Nota::FALHA;
         }
-        $faltou = $banco->consultar("SELECT 'fx_estoque_faltou' AS fx_origem, T014_Id FROM T014 LEFT JOIN D006 ON D006_Id = T014_D006_Id"
+        $faltou = Nota::linhas($banco, "SELECT 'fx_estoque_faltou' AS fx_origem, T014_Id FROM T014 LEFT JOIN D006 ON D006_Id = T014_D006_Id"
             . ' LEFT JOIN T001 ON T001_T014_Id = T014_Id WHERE T014_T013_Id = ' . $nota . " AND D006_Flag_Estoque != 'N' AND (T001_Id IS NULL OR T001_Id = '')");
-        if (is_array($faltou) && $faltou !== array()) {
+        if ($faltou !== array()) {
             return self::HISTORICO_FALHOU;
         }
         $auditorias[] = array('U', 'T013', $nota, array('T013_Flag_Estoque_Finalizado' => array('N', 'S')));
@@ -713,8 +742,7 @@ final class Finalizar
     /** @return list<array<string, mixed>> */
     private static function linhas(Contexto $contexto, string $sql): array
     {
-        $linhas = $contexto->banco?->consultar($sql);
-        return is_array($linhas) ? $linhas : array();
+        return Nota::linhas($contexto->banco, $sql);
     }
 
     private static function tem(Contexto $contexto, string $sql): bool
@@ -744,7 +772,11 @@ final class Finalizar
         if ($banco === null || !$banco->iniciar()) {
             return self::erro(Nota::FALHA);
         }
-        $auditorias = $passos($banco);
+        try {
+            $auditorias = $passos($banco);
+        } catch (\RuntimeException) {
+            $auditorias = Nota::LEITURA;
+        }
         if (is_string($auditorias)) {
             $banco->desfazer();
             return self::erro($auditorias);
