@@ -21,6 +21,17 @@ abstract class Base
      */
     abstract public function permissao(): ?int;
 
+    /**
+     * Outras C029 que a rota também exige, além de permissao(). A aba da bancada do C.R.M.
+     * pede a 104 da janela e a C029 da aba (crm001/tab.php).
+     *
+     * @return list<int>
+     */
+    public function tambemExige(): array
+    {
+        return array();
+    }
+
     /** Título da janela de inclusão. */
     abstract public function titulo(): string;
 

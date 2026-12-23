@@ -147,6 +147,11 @@ final class Tela
         if ($permissao !== null && !$contexto->pode($permissao)) {
             return self::pagina(403, Json::SEM_ACESSO);
         }
+        foreach ($tela->tambemExige() as $outra) {
+            if (!$contexto->pode($outra)) {
+                return self::pagina(403, Json::SEM_ACESSO);
+            }
+        }
         $arquivo = Entrega::tirar($contexto->entregas, $chave);
         if ($arquivo === null) {
             return self::pagina(404, 'O arquivo não existe mais. Peça de novo.');

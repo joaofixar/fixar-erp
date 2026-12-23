@@ -31,6 +31,11 @@ final class Filha extends Base
         return $this->tela->permissao();
     }
 
+    public function tambemExige(): array
+    {
+        return $this->tela->tambemExige();
+    }
+
     public function titulo(): string
     {
         return $this->tela->titulo();
