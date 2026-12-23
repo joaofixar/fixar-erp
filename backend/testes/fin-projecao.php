@@ -70,7 +70,7 @@ $anterior = $banco->ultima('AS Anterior');
 exigir(str_contains($anterior, "T018_Flag_Confirmado = 'S'") && str_contains($anterior, "IFNULL(a.T018_Flag_Confirmado, '') <> 'S'") && str_contains($anterior, "a.T018_Ano = '" . ($ano + 1) . "' AND a.T018_Mes = '12'"), 'a leitura do confirmado anterior: ' . $anterior);
 exigir(str_contains($passos, "WHERE NOT EXISTS (SELECT 1 FROM T018 WHERE T018_D014_Id = D014_Id AND T018_Ano") && !str_contains($passos, 'D014_D014_Id'), 'a conta sem linha no mês ganha uma: ' . $passos);
 exigir(str_contains($passos, "UPDATE T018 SET T018_Valor_Receber") && !str_contains($passos, 'UPDATE T018 INNER JOIN'), 'o realizado em UPDATE de tabela única, para o saldo ler o recém-gravado');
-foreach (array('INSERT INTO T018', 'UPDATE T015 INNER JOIN T018', 'UPDATE T002 INNER JOIN T018', 'UPDATE T019 INNER JOIN T018', "T018_lancado('3', T018_D014_Id, '01', '" . ($ano - 1) . "', 'E')", "T018_lancado_banco('3', T018_D014_Id, '12', '" . ($ano + 1) . "', 'S')", "IF((SELECT D014_Flag_Tipo FROM D014 WHERE D014_Id = T018_D014_Id) = 'PG'") as $trecho) {
+foreach (array('INSERT INTO T018', 'UPDATE T015 INNER JOIN T018', 'UPDATE T002 INNER JOIN T018', 'UPDATE T019 INNER JOIN T018', "T018_lancado(T018_C004_Id, T018_D014_Id, T018_Mes, T018_Ano, 'E')", "T018_lancado_banco(T018_C004_Id, T018_D014_Id, T018_Mes, T018_Ano, 'S')", "WHERE T018_C004_Id = '3' AND T018_Ano = '" . ($ano - 1) . "' AND T018_Mes = '01'", "WHERE T018_C004_Id = '3' AND T018_Ano = '" . ($ano + 1) . "' AND T018_Mes = '12'", "IF((SELECT D014_Flag_Tipo FROM D014 WHERE D014_Id = T018_D014_Id) = 'PG'") as $trecho) {
     exigir(str_contains($passos, $trecho), 'o recálculo tem ' . $trecho . ': ' . substr($passos, 0, 3000));
 }
 $banco = new BancoFalso();
@@ -137,6 +137,22 @@ foreach (array(
     [, $r] = pedirJson('fin', 'projecaolancamentos', 'coluna', post: array('campo' => 'T019_D014_Id', 'valor' => '12'), envio: true, permissoes: $permissoes, banco: $banco);
     exigir(($r['recusadas'][0]['erro'] ?? '') === $motivo && $banco->passos === array('ROLLBACK'), "$caso não troca a conta no editar todos: " . json_encode($r) . json_encode($banco->passos));
 }
+
+// Trocar a conta refaz o realizado da conta nova no mês (configuracoes/T019.php:71-84, FIN009CalculaProjecao), sem tocar no valor projetado.
+$banco = $comConciliado(array(array('T019_Conciliado' => '0')));
+[, $r] = pedirJson('fin', 'projecaolancamentos', 'celula', post: array('chave' => '77', 'campo' => 'T019_D014_Id', 'valor' => '12'), envio: true, permissoes: array(150), banco: $banco);
+$passos = $banco->passos;
+exigir(($r['ok'] ?? null) === true && str_starts_with($passos[0], "UPDATE T019 SET T019_D014_Id = '12'") && ($passos[4] ?? '') === 'COMMIT', 'a projeção se refaz na transação da troca: ' . json_encode($passos));
+exigir(str_starts_with($passos[1], 'INSERT INTO T018') && str_contains($passos[1], "T019_D014_Id, 0, '3' FROM T019") && str_contains($passos[1], 'NOT EXISTS'), 'a conta sem linha no mês ganha uma, com zero: ' . $passos[1]);
+exigir(str_starts_with($passos[2], 'UPDATE T019 INNER JOIN T018') && str_contains($passos[2], 'IFNULL(T019_T018_Id, 0) <= 0') && str_contains($passos[2], "T019_C004_Id = '3'"), 'o lançamento sem projeção aponta para ela: ' . $passos[2]);
+exigir(str_starts_with($passos[3], 'UPDATE T018 SET T018_Valor_Receber') && str_contains($passos[3], "WHERE T018_C004_Id = '3' AND (T018_D014_Id, T018_Ano, T018_Mes) = (SELECT") && !str_contains($passos[3], 'SET T018_Valor ='), 'o realizado da conta e do mês: ' . $passos[3]);
+foreach (array(1, 2, 3) as $i) {
+    exigir(str_contains($passos[$i], "T019_Id = '77' AND IFNULL(T019_T002_Id, 0) <= 0"), 'o lançamento de título a receber não refaz a projeção: ' . $passos[$i]);
+}
+$banco = $comConciliado(array(array('T019_Conciliado' => '0')));
+$banco->recusar = array('UPDATE T018');
+[, $r] = pedirJson('fin', 'projecaolancamentos', 'celula', post: array('chave' => '77', 'campo' => 'T019_D014_Id', 'valor' => '12'), envio: true, permissoes: array(150), banco: $banco);
+exigir(($r['ok'] ?? null) === false && end($banco->passos) === 'ROLLBACK' && !in_array('COMMIT', $banco->passos, true), 'a projeção que falha desfaz a troca: ' . json_encode($r) . json_encode($banco->passos));
 
 $menu = require dirname(__DIR__) . '/menu/entradas.php';
 $prj = array_values(array_filter($menu, static fn (array $e): bool => ($e['codigo'] ?? '') === 'PRJ'));

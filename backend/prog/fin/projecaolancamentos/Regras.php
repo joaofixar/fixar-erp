@@ -5,6 +5,7 @@ namespace Fx\Prog\Fin\Projecaolancamentos;
 use Fx\Framework\Contexto;
 use Fx\Framework\Pedido;
 use Fx\Framework\Tela\Regras as Base;
+use Fx\Prog\Fin\Projecao\Projecao;
 
 /** O lançamento nasce no caixa; aqui só se troca a conta, de qualquer empresa, como no legado. */
 final class Regras extends Base
@@ -32,5 +33,11 @@ final class Regras extends Base
     {
         $linhas = ctype_digit($id) ? $contexto->banco?->consultar('SELECT T019_Id FROM T019 WHERE T019_Id = ?', array($id)) : null;
         return is_array($linhas) && $linhas !== array();
+    }
+
+    /** O updateAfter da T019: a célula do legado grava pelo mysql_query, que o dispara (bibliotecas/funcoesGerais.php:296,307). */
+    public function depoisDeAlterar(Contexto $contexto, string $id): array
+    {
+        return Projecao::doLancamento((string) $contexto->empresa, $id);
     }
 }
