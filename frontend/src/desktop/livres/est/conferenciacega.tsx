@@ -24,7 +24,7 @@ const Leu = z.object({
 
 type Leitura = { codigo: string; descricao: string; quantidade: number };
 
-export default function ConferenciaCega({ fonte }: PropsDaTelaLivre) {
+export default function ConferenciaCega({ fonte, hospede }: PropsDaTelaLivre) {
   const consultar = fonte.consultar;
   const comando = fonte.comando;
   const [pedido, setPedido] = React.useState<string | null>(null);
@@ -89,6 +89,8 @@ export default function ConferenciaCega({ fonte }: PropsDaTelaLivre) {
         setPedido(null);
         setLinhas([]);
         setAviso({ tom: "sucesso", texto: "Conferência concluída." });
+        // A ficha do pedido na Expedição nova: o mesmo passo do faturamento do Hardness, no shell.
+        if (fim.abrir) hospede?.abrirFicha(fim.abrir.chave, fim.abrir.titulo, fim.abrir.rota);
         return;
       }
       setAviso({ tom: "atencao", texto: fim.geral ?? "Não foi possível finalizar a Conferência." });
