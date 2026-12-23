@@ -313,7 +313,7 @@ final class Importar
                 'T014_Numero_Pedido_Compra' => (string) $item['pedido'],
                 'T014_Item_Pedido_Compra' => (string) $item['itemPedido'],
                 'T014_Codigo_Barras' => (string) $item['ean'],
-            );
+            ) + $item['fcp'];
             $itemId = self::inserir($banco, 'T014', $campos);
             if ($itemId === false) {
                 return self::FALHA;
@@ -329,7 +329,12 @@ final class Importar
                 'T014A_Flag_Destino_Produto' => '2',
                 'T014A_Codigo_Barras_Tributavel' => (string) $item['eanTrib'],
                 'T014A_Ficha_Conteudo_Importacao' => (string) $item['fci'],
-            );
+                'T014A_Aliquota_ICMS' => (string) $item['pIcms'],
+                'T014A_ICMS_Inter_Estadual' => (string) $item['pIcms'],
+                'T014A_Aliquota_ICMS_Interno' => (string) $item['pIcmsSt'],
+                'T014A_Valor_ICMS_Substituicao' => (string) $item['vIcmsSt'],
+                'T014A_Valor_FCP_ST' => $item['fcp']['T014_Valor_FCP_ST'],
+            ) + $item['extensao'];
             $extensaoId = self::inserir($banco, 'T014A', $extensao);
             if ($extensaoId === false) {
                 return self::FALHA;
@@ -516,6 +521,33 @@ final class Importar
             'T013_Codigo_CFOP' => (string) $nota['cfop'],
             'T013_Numero_Controle' => '0',
             'T013_Parcelas' => (string) count($nota['duplicatas']),
+            // Os fixos do INSERT do legado (EST004.php:1038-1098): sem Flag_Calcular N a totalização refaz o valor do XML.
+            'T013_Valor_Encargos' => '0',
+            'T013_Valor_Desconto_Produtos' => '0',
+            'T013_Valor_Total_Base_ICMS_Diferido' => '0',
+            'T013_Casas_Decimais_Valor_ICMS' => '5',
+            'T013_Flag_Calcular_ICMS_IPI' => 'N',
+            'T013_Flag_Arredondar_Valor_IPI' => 'S',
+            'T013_Flag_Calcular_ICMS_Frete' => 'S',
+            'T013_Flag_Calcular_IPI_Frete' => 'S',
+            'T013_D031_Id' => '0',
+            'T013_Numero_Dias' => '30',
+            'T013_Valor_Juros' => '0',
+            'T013_T085_Id' => '0',
+            'T013_Flag_Calcular_ICMS_Despesas_Acessorias' => 'S',
+            'T013_Flag_Calcular_IPI_Despesas_Acessorias' => 'S',
+            'T013_Valor_Mao_Obra' => '0',
+            'T013_Aliquota_ISS' => '0',
+            'T013_Valor_ISS' => '0',
+            'T013_Flag_Calcular_ICMS_Seguro' => 'S',
+            'T013_Flag_Calcular_IPI_Seguro' => 'S',
+            'T013_Valor_Dolar' => '0',
+            'T013_Flag_Calcular' => 'N',
+            'T013_Flag_Validacoes' => 'S',
+            'T013_Valor_Total_FCP' => (string) $totais['vFcp'],
+            'T013_Valor_Total_FCP_ST' => (string) $totais['vFcpSt'],
+            'T013_Valor_Total_FCP_Ret' => (string) $totais['vFcpRet'],
+            'T013_Valor_Total_FCP_Dest' => (string) $totais['vFcpDest'],
             'T013_Valor_Total_Produtos' => (string) $totais['vProd'],
             'T013_Valor_Desconto' => (string) $totais['vDesc'],
             'T013_Valor_Total' => (string) $totais['vNf'],
@@ -558,10 +590,7 @@ final class Importar
         $frete = (float) $nota['totais']['vFrete'];
         return array(
             'T013A_Flag_Destaca_Frete_SPED' => $frete > 0 ? 'S' : 'N',
-            'T013A_Valor_Total_Base_CBS_IBS' => (string) $nota['totais']['vBcIbs'],
-            'T013A_Valor_Total_CBS' => (string) $nota['totais']['vCbs'],
-            'T013A_Valor_Total_IBS' => (string) $nota['totais']['vIbs'],
-        );
+        ) + $nota['extensao'];
     }
 
     /** @return array{id: string, nome: string} */
@@ -700,16 +729,31 @@ final class Importar
                 'vOutro' => self::tag($totais, 'vOutro', '0'),
                 'vPis' => self::tag($totais, 'vPIS', '0'),
                 'vCofins' => self::tag($totais, 'vCOFINS', '0'),
-                'vBcIbs' => $ibs === null ? '0' : self::tag($ibs, 'vBCIBSCBS', '0'),
-                'vCbs' => $ibs === null ? '0' : self::tag($ibs, 'vCBS', '0'),
-                'vIbs' => $ibs === null ? '0' : self::tag($ibs, 'vIBS', '0'),
+                'vFcp' => self::tag($totais, 'vFCP', '0'),
+                'vFcpSt' => self::tag($totais, 'vFCPST', '0'),
+                'vFcpRet' => self::tag($totais, 'vFCPSTRet', '0'),
+                'vFcpDest' => self::tag($totais, 'vFCPUFDest', '0'),
+            ),
+            // EST004.php:559-610.
+            'extensao' => array(
+                'T013A_Valor_Total_ICMS_Mono_Retido' => self::tag($totais, 'vICMSMonoRet', '0'),
+                'T013A_Valor_Total_Base_ICMS_Mono_Retido' => self::tag($totais, 'qBCMonoRet', '0'),
+                'T013A_Valor_Total_Base_CBS_IBS' => self::tag($ibs, 'vBCIBSCBS', '0'),
+                'T013A_Valor_Total_CBS' => self::tag(self::no($ibs, 'gCBS'), 'vCBS', '0'),
+                'T013A_Valor_Total_IBS_Municipal' => self::tag(self::no($ibs, 'gIBSMun'), 'vIBSMun', '0'),
+                'T013A_Valor_Total_IBS_UF' => self::tag(self::no($ibs, 'gIBSUF'), 'vIBSUF', '0'),
+                'T013A_Valor_Total_IBS' => self::tag(self::no($ibs, 'gIBS'), 'vIBS', '0'),
+                'T013A_Valor_Total_Diferimento_CBS' => self::tag(self::no($ibs, 'gCBS'), 'vDif', '0'),
+                'T013A_Valor_Total_Diferimento_IBS_UF' => self::tag(self::no($ibs, 'gIBSUF'), 'vDif', '0'),
+                'T013A_Valor_Total_Diferimento_IBS_Municipal' => self::tag(self::no($ibs, 'gIBSMun'), 'vDif', '0'),
+                'T013A_Valor_Total_Reforma' => $ibs === null ? '0' : self::tag($dom->documentElement, 'vNFTot', '0'),
             ),
             'duplicatas' => $dups,
             'itens' => $itens,
         );
     }
 
-    /** @return array<string, string> */
+    /** @return array<string, string|array<string, string>> */
     private static function item(\DOMElement $det): array
     {
         $prod = $det->getElementsByTagName('prod')->item(0);
@@ -766,10 +810,84 @@ final class Importar
             'vBcCofins' => $cofins === null ? '' : self::tag($cofins, 'vBC'),
             'pCofins' => $cofins === null ? '' : self::tag($cofins, 'pCOFINS'),
             'vCofins' => $cofins === null ? '' : self::tag($cofins, 'vCOFINS'),
+            'fcp' => array(
+                'T014_Valor_Base_FCP' => self::tag($icms, 'vBCFCP', '0'),
+                'T014_Percentual_FCP' => self::tag($icms, 'pFCP', '0'),
+                'T014_Valor_FCP' => self::tag($icms, 'vFCP', '0'),
+                'T014_Valor_Base_FCP_ST' => self::tag($icms, 'vBCFCPST', '0'),
+                'T014_Percentual_FCP_ST' => self::tag($icms, 'pFCPST', '0'),
+                'T014_Valor_FCP_ST' => self::tag($icms, 'vFCPST', '0'),
+                'T014_Valor_Base_FCP_Ret' => self::tag($icms, 'vBCFCPSTRet', '0'),
+                'T014_Percentual_FCP_Ret' => self::tag($icms, 'pFCPSTRet', '0'),
+                'T014_Valor_FCP_Ret' => self::tag($icms, 'vFCPSTRet', '0'),
+                // O FCP do destino fica no ICMSUFDest, fora do ICMS onde o legado procura (EST004.php:1256).
+                'T014_Valor_Base_FCP_Dest' => self::tag($det, 'vBCFCPUFDest', '0'),
+                'T014_Percentual_FCP_Dest' => self::tag($det, 'pFCPUFDest', '0'),
+                'T014_Valor_FCP_Dest' => self::tag($det, 'vFCPUFDest', '0'),
+            ),
+            'extensao' => array(
+                'T014A_Valor_Base_ICMS_Mono_Retido' => self::tag($icms, 'qBCMonoRet', '0'),
+                'T014A_Valor_ICMS_Mono_Retido' => self::tag($icms, 'vICMSMonoRet', '0'),
+            ) + self::reforma($det),
         );
     }
 
-    private static function tag(\DOMNode $no, string $nome, string $padrao = ''): string
+    /**
+     * A CBS e o IBS do item como o XML traz (EST004.php:1291-1376).
+     *
+     * @return array<string, string>
+     */
+    private static function reforma(\DOMElement $det): array
+    {
+        $ibscbs = self::no($det, 'IBSCBS');
+        if ($ibscbs === null) {
+            return array();
+        }
+        $valores = self::no($ibscbs, 'gIBSCBS');
+        $campos = array(
+            'T014A_Situacao_Tributaria_CBS_IBS' => self::tag($ibscbs, 'CST'),
+            'T014A_Classificacao_Tributaria_CBS_IBS' => self::tag($ibscbs, 'cClassTrib'),
+        );
+        if ($valores === null) {
+            return $campos;
+        }
+        $campos += array(
+            'T014A_Valor_Base_CBS_IBS' => self::tag($valores, 'vBC', '0'),
+            'T014A_Valor_IBS' => self::tag($valores, 'vIBS', '0'),
+            'T014A_Valor_Total_Reforma' => self::tag($det, 'vItem', '0'),
+        );
+        $regular = self::no($valores, 'gTribRegular');
+        if ($regular !== null) {
+            $campos += array(
+                'T014A_Situacao_Tributaria_CBS_IBS_Regular' => self::tag($regular, 'CSTReg'),
+                'T014A_Classificacao_Tributaria_CBS_IBS_Regular' => self::tag($regular, 'cClassTribReg'),
+            );
+        }
+        foreach (array('CBS' => array('gCBS', 'CBS'), 'IBS_UF' => array('gIBSUF', 'IBSUF'), 'IBS_Municipal' => array('gIBSMun', 'IBSMun')) as $nome => [$grupo, $tag]) {
+            $no = self::no($valores, $grupo);
+            $reducao = self::no($no, 'gRed');
+            $diferimento = self::no($no, 'gDif');
+            $aliquota = self::tag($no, 'p' . $tag, '0');
+            $campos += array(
+                'T014A_Aliquota_' . $nome => $aliquota,
+                'T014A_Percentual_Reducao_' . $nome => self::tag($reducao, 'pRedAliq', '0'),
+                'T014A_Aliquota_' . $nome . '_Efetiva' => $reducao === null ? $aliquota : self::tag($reducao, 'pAliqEfet', '0'),
+                'T014A_Valor_' . $nome => self::tag($no, 'v' . $tag, '0'),
+                'T014A_Percentual_Diferimento_' . $nome => self::tag($diferimento, 'pDif', '0'),
+                'T014A_Valor_Diferimento_' . $nome => self::tag($diferimento, 'vDif', '0'),
+                'T014A_Aliquota_' . $nome . '_Efetiva_Regular' => self::tag($regular, 'pAliqEfetReg' . $tag, '0'),
+                'T014A_Valor_' . $nome . '_Regular' => self::tag($regular, 'vTribReg' . $tag, '0'),
+            );
+        }
+        return $campos;
+    }
+
+    private static function no(?\DOMElement $pai, string $nome): ?\DOMElement
+    {
+        return $pai?->getElementsByTagName($nome)->item(0);
+    }
+
+    private static function tag(?\DOMNode $no, string $nome, string $padrao = ''): string
     {
         if (!$no instanceof \DOMElement) {
             return $padrao;
