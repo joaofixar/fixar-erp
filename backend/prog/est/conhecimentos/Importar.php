@@ -421,6 +421,14 @@ final class Importar
         foreach ($notas as $nota) {
             $incluir('T085', array('T085_T084_Id' => $id) + $nota);
         }
+        // EST005.php:1480-1562: a recusa do título desfaz a importação inteira.
+        if (($natureza['D006_Flag_Gera_Contas'] ?? '') === 'P' && $contexto->configuracao('gerarPagarAutoAoImportarCTe') === 'S') {
+            $titulo = Escrita::titulo($contexto, $id, $emissao);
+            if (!$titulo['ok']) {
+                throw new \DomainException((string) $titulo['geral']);
+            }
+            $gravados[] = array('T015', (string) $titulo['titulo']);
+        }
         return array($id, $gravados);
     }
 

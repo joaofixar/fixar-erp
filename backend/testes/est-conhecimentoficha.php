@@ -132,9 +132,9 @@ $bancoCte = static function (array $antes = array()): BancoFalso {
         ->quando('fx_cte_transp_d024', array(array('D024_Id' => '61')))
         ->quando('fx_cte_cidades', array(array('empresa_D020' => '500', 'empresa_D018' => '25', 'pessoa_D020' => '900', 'pessoa_D018' => '41')));
 };
-$importar = static fn (array $arquivos, ?BancoFalso $banco = null): array => pedirJson(
+$importar = static fn (array $arquivos, ?BancoFalso $banco = null, array $c031 = array()): array => pedirJson(
     'est', 'conhecimentos', 'comando/importarXml', post: array('aba' => ''), envio: true, permissoes: array(22),
-    banco: $banco ?? $bancoCte(), arquivos: $arquivos, dados: $dados, hardness: array('C031' => array('diasGerarDataVencimento' => '30'))
+    banco: $banco ?? $bancoCte(), arquivos: $arquivos, dados: $dados, hardness: array('C031' => $c031 + array('diasGerarDataVencimento' => '30'))
 );
 
 [$status] = pedirJson('est', 'conhecimentos', 'comando/importarXml', post: array('aba' => ''), envio: true, permissoes: array(), banco: new BancoFalso(), arquivos: $arquivo('cte.xml', $xml()));
@@ -285,6 +285,32 @@ foreach (array(array($comNota, 'fx_cte_nfe_recebida', array(array('T013_Id' => '
     $semGravar->recusar = array('INSERT INTO T085');
     [, $resposta] = $importar($arquivo('falha.xml', $cte($com)), $semGravar);
     exigir(($resposta['ok'] ?? true) === false && end($semGravar->passos) === 'ROLLBACK', 'T085 recusada: ' . json_encode($resposta));
+}
+
+// O pagar automático (EST005.php:1480-1562): só com a C031 'S' e a CFOP que gera contas a pagar.
+$comPagar = static fn (string $gera = 'P', array $sobre = array(), array $antes = array()): BancoFalso => $pertence($bancoCte($antes + array(
+    'fx_cte_cfop' => array(array('D006_Id' => '8', 'D006_D073_Id' => '2', 'D006_Flag_Gera_Contas' => $gera)),
+    'fx_cte_cab' => array($cab($sobre)), 'fx_cte_titulo' => array(), 'fx_cte_pessoa' => array(array('D024_Id' => '61')),
+)));
+$auto = array('gerarPagarAutoAoImportarCTe' => 'S');
+$gerou = $comPagar();
+[, $resposta] = $importar($arquivo('pagar.xml', $cte()), $gerou, $auto);
+$t015 = $insercao($gerou, 'T015');
+exigir(($resposta['ok'] ?? false) === true && $t015['T015_D024_Id'] === '61' && $t015['T015_Data_Emissao'] === '2026-11-03' && $t015['T015_Valor_Original'] === '100', 'gera o pagar com a emissao do CT-e: ' . json_encode(array($resposta, $t015)));
+$passos = implode("\n", $gerou->passos);
+exigir(substr_count($passos, 'COMMIT') === 1 && strpos($passos, 'INSERT INTO T015') < strpos($passos, 'COMMIT'), 'o titulo entra na mesma transacao: ' . $passos);
+foreach (array(array('P', array('gerarPagarAutoAoImportarCTe' => 'N')), array('N', $auto)) as [$gera, $c031]) {
+    $semPagar = $comPagar($gera);
+    [, $resposta] = $importar($arquivo('pagar.xml', $cte()), $semPagar, $c031);
+    exigir(($resposta['ok'] ?? false) === true && $insercao($semPagar, 'T015') === array(), 'nao gera o pagar: ' . $gera . json_encode($c031));
+}
+foreach (array(
+    array(Escrita::SEM_CENTRO, $comPagar('P', array('T084_D073_Id' => '0'))),
+    array(Escrita::SEM_PESSOA, $comPagar('P', array(), array('fx_cte_pessoa' => array()))),
+    array(Escrita::FALHA_LEITURA, $comPagar('P', array(), array('fx_cte_titulo' => static fn (): bool => false))),
+) as [$frase, $recusado]) {
+    [, $resposta] = $importar($arquivo('pagar.xml', $cte()), $recusado, $auto);
+    exigir(($resposta['geral'] ?? '') === $frase && end($recusado->passos) === 'ROLLBACK' && !in_array('COMMIT', $recusado->passos, true), 'o pagar recusado desfaz a importacao: ' . json_encode($resposta));
 }
 
 // O banco recusa: antes da transação nada roda; dentro dela, desfaz.
