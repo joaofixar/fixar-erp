@@ -47,6 +47,12 @@ final class Origem
     /** associarProduto (EST004.php:4879). */
     public const PRODUTO_AUSENTE = 'Erro: O produto não foi encontrado.';
 
+    /** associarProdutoT008 (EST004.php:4797). */
+    public const JA_VINCULADO = 'O item da nota fiscal recebida já está vinculado a um produto, desvincule o produto e tente novamente.';
+
+    public const ORIGEM_AUSENTE = 'Item da nota de origem não encontrado.';
+    public const OC_AUSENTE = 'O item da OC não é deste produto e fornecedor.';
+
     /** est004DesvincularItemNota (grid_func-ajax.php:505). */
     public const NAO_DESVINCULOU = 'Não foi possível desvincular este item da nota fiscal';
 
@@ -67,7 +73,7 @@ final class Origem
                     continue;
                 }
                 if (!ctype_digit($extensao)) {
-                    $gerado = $banco->executar('INSERT INTO T225A (T225A_T225_Id) VALUES (' . Literal::texto($id) . ')');
+                    $gerado = Nota::inserir($banco, 'T225A', array('T225A_T225_Id' => $id));
                     if ($gerado === false || $gerado === '') {
                         return Nota::FALHA;
                     }
@@ -135,14 +141,10 @@ final class Origem
         }
         $valor = self::gravarNumero($quantidade);
         return self::transacao($contexto, static function (Conexao $banco) use ($item, $extensao, $valor): array|string {
-            if (ctype_digit($extensao)) {
-                $sql = 'UPDATE T225A SET T225A_Quantidade_Recebida = ' . Literal::texto($valor) . ' WHERE T225A_Id = ' . Literal::texto($extensao);
-                $id = $extensao;
-            } else {
-                $sql = 'INSERT INTO T225A (T225A_T225_Id, T225A_Quantidade_Recebida) VALUES (' . Literal::texto($item) . ', ' . Literal::texto($valor) . ')';
-                $id = '';
-            }
-            $gerado = $banco->executar($sql);
+            $id = ctype_digit($extensao) ? $extensao : '';
+            $gerado = $id !== ''
+                ? $banco->executar('UPDATE T225A SET T225A_Quantidade_Recebida = ' . Literal::texto($valor) . ' WHERE T225A_Id = ' . Literal::texto($id))
+                : Nota::inserir($banco, 'T225A', array('T225A_T225_Id' => $item, 'T225A_Quantidade_Recebida' => $valor));
             if ($gerado === false) {
                 return Nota::FALHA;
             }
@@ -165,7 +167,7 @@ final class Origem
             . ' LEFT JOIN D001 ON D001_Id = D049_D001_Id'
             . ' LEFT JOIN D083 ON D083_D049_Id = D049_Id AND D083_D024_Id = ' . $cab['fornecedor']
             . ' LEFT JOIN D005 ON D005_Id = D009_D005_Id(T225_D009_Id)'
-            . ' LEFT JOIN T225A ON T225A_T225_Id = T225_Id'
+            . ' LEFT JOIN T225A ON T225A_T225_Id = T225_Id LEFT JOIN T014 ON T014_T225_Id = T225_Id'
             . self::whereOc($contexto, $cab) . ' AND T225A_Quantidade_Recebida > 0');
         if ($itens === array()) {
             return self::erro(self::NENHUM);
@@ -302,7 +304,7 @@ final class Origem
         $marca = (string) ($linha['T086_Id'] ?? '');
         if (self::numero($quantidade) > (float) ($linha['T008_Quantidade'] ?? 0)) {
             if (ctype_digit($marca)) {
-                $contexto->banco->executar('UPDATE T086 SET T086_Quantidade = ' . Literal::texto('') . ' WHERE T086_Id = ' . Literal::texto($marca));
+                $contexto->banco->executar('UPDATE T086 SET T086_Quantidade = 0 WHERE T086_Id = ' . Literal::texto($marca));
             }
             return self::erro(self::SALDO_NF);
         }
@@ -343,7 +345,7 @@ final class Origem
     }
 
     /** @return array{ok: bool, geral?: string} */
-    public static function associar(Contexto $contexto, string $nota, string $item, string $produto, string $origem): array
+    public static function associar(Contexto $contexto, string $nota, string $item, string $produto, string $origem, string $oc = ''): array
     {
         $itemNota = self::itemDaNota($contexto, $nota, $item, 'fx_associar');
         if (is_string($itemNota)) {
@@ -360,15 +362,94 @@ final class Origem
             return self::erro(self::PRODUTO_AUSENTE);
         }
         $t008 = ctype_digit($origem) ? $origem : '0';
-        return self::transacao($contexto, static function (Conexao $banco) use ($contexto, $item, $produto, $t008): array|string {
+        $recusa = $t008 === '0' ? null : self::recusaOrigem($contexto, $item, $t008);
+        $ordem = array();
+        if ($recusa === null && trim($oc) !== '') {
+            $ordem = self::ordemDoItem($contexto, $itemNota, $produto, $oc);
+            $recusa = is_string($ordem) ? $ordem : null;
+        }
+        if ($recusa !== null) {
+            return self::erro($recusa);
+        }
+        $trocaCfop = $contexto->configuracao('associarCfopOcParaNf') === 'S';
+        return self::transacao($contexto, static function (Conexao $banco) use ($contexto, $item, $itemNota, $produto, $t008, $ordem, $trocaCfop): array|string {
             $sql = 'UPDATE T014 SET T014_D009_Id = ' . Literal::texto($produto) . ', T014_T008_Id = ' . Literal::texto($t008)
                 . ', T014_C004_Id = ' . $contexto->empresa . ", T014_T066_Id = '0', T014_Codigo_Produto_Fornecedor = T014_Codigo_Produto"
                 . ' WHERE T014_Id = ' . Literal::texto($item);
             if ($banco->executar($sql) === false) {
                 return Nota::FALHA;
             }
-            return array(array('U', 'T014', $item, array('T014_D009_Id' => array(null, $produto))));
+            $alterados = array('T014_D009_Id' => array(null, $produto));
+            if ($ordem !== array()) {
+                // associarItemNovo (grid_func-ajax.php:445-458): a OC recebe a quantidade do item da nota.
+                $oc = (int) $ordem['T225_Id'];
+                foreach (array(
+                    array("UPDATE T014 SET T014_T225_Id = ?, T014_Flag_Divergencia = 'S' WHERE T014_Id = ?", array($oc, (int) $item)),
+                    array('UPDATE T014 SET T014_D006_Id = ? WHERE T014_Id = ?', array((int) $ordem['T225_D006_Id'], (int) $item)),
+                    array('UPDATE T225 SET T225_Quantidade_Recebida = ? WHERE T225_Id = ?', array((string) $itemNota['T014_Quantidade'], $oc)),
+                    array('CALL T225_Gravar_Totalizacao(?)', array($oc)),
+                ) as $i => [$passo, $valores]) {
+                    if (($i !== 1 || $trocaCfop) && $banco->executar($passo, $valores) === false) {
+                        return Nota::FALHA;
+                    }
+                }
+                $alterados['T014_T225_Id'] = array(null, (string) $oc);
+            }
+            return array(array('U', 'T014', $item, $alterados));
         });
+    }
+
+    /** associarProdutoT008 (EST004.php:4778-4822): já vinculado, preço fora de R$ 0,05 e saldo da nota emitida. */
+    private static function recusaOrigem(Contexto $contexto, string $item, string $t008): ?string
+    {
+        $linhas = Nota::linhas($contexto->banco, "SELECT 'fx_associar_t008' AS fx_origem, T014_T008_Id, T014_Quantidade,"
+            . ' ROUND(T014_Valor_Custo_Unitario - (IFNULL(T014_Valor_Total_Desconto, 0) / T014_Quantidade), 8) AS recebido,'
+            . ' ROUND(IF(T008A_D184_Id > 0, T008A_Preco_Unitario_Comercial, T008_Valor_Preco_Unitario)'
+            . ' - (IFNULL(T008_Valor_Total_Desconto, 0) / IF(T008A_D184_Id > 0, T008A_Quantidade_Comercial, T008_Quantidade)), 8) AS emitido,'
+            . ' T008_Quantidade_Falta_Lancar(T008_Id) AS saldo'
+            . ' FROM T014 JOIN T008 ON T008_Id = ? LEFT JOIN T008A ON T008A_T008_Id = T008_Id WHERE T014_Id = ?', array((int) $t008, (int) $item));
+        if ($linhas === array()) {
+            return self::ORIGEM_AUSENTE;
+        }
+        $linha = $linhas[0];
+        if ((int) ($linha['T014_T008_Id'] ?? 0) > 0) {
+            return self::JA_VINCULADO;
+        }
+        $emitido = (float) ($linha['emitido'] ?? 0);
+        $recebido = (float) ($linha['recebido'] ?? 0);
+        if (round(abs($emitido - $recebido), 8) > 0.05) {
+            return 'O preço unitário da nota emitida (' . number_format($emitido, 6, ',', '.') . ') e o da recebida ('
+                . number_format($recebido, 6, ',', '.') . ') diferem mais de R$ 0,05.';
+        }
+        if ((float) ($linha['T014_Quantidade'] ?? 0) > (float) ($linha['saldo'] ?? 0)) {
+            return 'A quantidade do produto selecionado é menor que o produto nota fiscal recebida! Saldo disponível: '
+                . number_format((float) ($linha['saldo'] ?? 0), 2, ',', '.');
+        }
+        return null;
+    }
+
+    /**
+     * O item da OC que associarItemNovo liga (grid_func-ajax.php:440): do produto, do fornecedor e da empresa da nota.
+     *
+     * @param array<string, mixed> $itemNota
+     * @return array<string, mixed>|string
+     */
+    private static function ordemDoItem(Contexto $contexto, array $itemNota, string $produto, string $oc): array|string
+    {
+        $linhas = !ctype_digit($oc) ? array() : Nota::linhas($contexto->banco, "SELECT 'fx_associar_oc' AS fx_origem, T225_Id, T225_D006_Id,"
+            . ' T225_Quantidade_Pendente_3(T225_Id) AS pendente FROM T225 JOIN T224 ON T224_Id = T225_T224_Id'
+            . " WHERE T225_Id = ? AND T225_D009_Id = ? AND T224_C004_Id = ? AND T225_Flag_Cancelada != 'S'"
+            . ' AND T224_D024_Id = (SELECT T013_D024_Id FROM T013 WHERE T013_Id = ?)',
+            array((int) $oc, (int) $produto, $contexto->empresa, (int) $itemNota['T014_T013_Id']));
+        if ($linhas === array()) {
+            return self::OC_AUSENTE;
+        }
+        $quantidade = (float) ($itemNota['T014_Quantidade'] ?? 0);
+        $pendente = (float) ($linhas[0]['pendente'] ?? 0);
+        if ($quantidade > $pendente && $contexto->configuracao('vincularProdutoNFRecebidaOCQtdDiferentes') !== 'S') {
+            return 'A quantidade da Nota fiscal é maior que o saldo da ordem de compra. NF: ' . $quantidade . ' OC: ' . $pendente;
+        }
+        return $linhas[0];
     }
 
     /** @return array{ok: bool, geral?: string} */
@@ -386,22 +467,18 @@ final class Origem
             $idDuplicado = (string) $linha['T014_Id_Duplicado'];
         }
         $campos = array();
-        $valores = array();
         foreach ($linha as $coluna => $valor) {
             if (!is_string($coluna) || !str_starts_with($coluna, 'T014_') || in_array($coluna, array('T014_Id', 'T014_T225_Id', 'T014_Id_Duplicado'), true)) {
                 continue;
             }
-            $campos[] = $coluna;
-            $valores[] = Literal::texto($valor === null ? '' : (string) $valor);
+            $campos[$coluna] = (string) $valor;
         }
         if ($campos === array()) {
             return self::erro(Nota::FALHA);
         }
-        $campos[] = 'T014_Id_Duplicado';
-        $valores[] = Literal::texto($idDuplicado);
-        $sql = 'INSERT INTO T014 (' . implode(', ', $campos) . ') VALUES (' . implode(', ', $valores) . ')';
-        return self::transacao($contexto, static function (Conexao $banco) use ($sql, $idDuplicado): array|string {
-            $id = $banco->executar($sql);
+        $campos['T014_Id_Duplicado'] = $idDuplicado;
+        return self::transacao($contexto, static function (Conexao $banco) use ($campos, $idDuplicado): array|string {
+            $id = Nota::inserir($banco, 'T014', $campos);
             if ($id === false) {
                 return Nota::FALHA;
             }
@@ -419,6 +496,8 @@ final class Origem
         if (($linha['T013_Flag_Travar_Nota'] ?? '') === 'S') {
             return self::erro(self::FINALIZADA);
         }
+        // Só o item de OC ligado a este item perde a quantidade recebida; o id vem do navegador.
+        $oc = (string) ($linha['T014_T225_Id'] ?? '') === $oc ? $oc : '';
         return self::transacao($contexto, static function (Conexao $banco) use ($item, $oc): array|string {
             if ($banco->executar('UPDATE T014 SET T014_T225_Id = 0 WHERE T014_Id = ' . Literal::texto($item)) === false) {
                 return Nota::FALHA;
@@ -607,11 +686,11 @@ final class Origem
             }
             $ncm = (string) ($item['T008_Classificacao_Fiscal'] ?? '');
             if ($ncm === '') {
-                $consulta = $banco->consultar("SELECT 'fx_ncm' AS fx_origem, D005_Classificacao_Fiscal FROM D009"
+                $consulta = Nota::linhas($banco, "SELECT 'fx_ncm' AS fx_origem, D005_Classificacao_Fiscal FROM D009"
                     . ' LEFT JOIN D001 ON D001_Id = D009_D001_Id LEFT JOIN D002 ON D002_Id = D001_D002_Id'
                     . ' LEFT JOIN T025 ON T025_D002_Id = D002_Id AND T025_D015_Id = D001_D015_Id'
                     . ' LEFT JOIN D005 ON D005_Id = T025_D005_Id WHERE D009_Id = ' . (int) ($item['T008_D009_Id'] ?? 0));
-                $ncm = is_array($consulta) ? (string) ($consulta[0]['D005_Classificacao_Fiscal'] ?? '') : '';
+                $ncm = (string) ($consulta[0]['D005_Classificacao_Fiscal'] ?? '');
             }
             $id = self::inserirItem($banco, array(
                 'T014_T013_Id' => $nota,
@@ -645,11 +724,7 @@ final class Origem
     /** @param array<string, string> $campos */
     private static function inserirItem(Conexao $banco, array $campos): ?string
     {
-        $valores = array();
-        foreach ($campos as $valor) {
-            $valores[] = Literal::texto($valor);
-        }
-        $id = $banco->executar('INSERT INTO T014 (' . implode(', ', array_keys($campos)) . ') VALUES (' . implode(', ', $valores) . ')');
+        $id = Nota::inserir($banco, 'T014', $campos);
         return $id === false || $id === '' ? null : (string) $id;
     }
 
@@ -760,8 +835,7 @@ final class Origem
     /** @return list<array<string, mixed>> */
     private static function linhas(Contexto $contexto, string $sql): array
     {
-        $linhas = $contexto->banco?->consultar($sql);
-        return is_array($linhas) ? $linhas : array();
+        return Nota::linhas($contexto->banco, $sql);
     }
 
     /**
@@ -774,7 +848,11 @@ final class Origem
         if ($banco === null || !$banco->iniciar()) {
             return self::erro(Nota::FALHA);
         }
-        $auditorias = $passos($banco);
+        try {
+            $auditorias = $passos($banco);
+        } catch (\RuntimeException) {
+            $auditorias = Nota::LEITURA;
+        }
         if (is_string($auditorias)) {
             $banco->desfazer();
             return self::erro($auditorias);

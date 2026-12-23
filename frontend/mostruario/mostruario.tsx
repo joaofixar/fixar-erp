@@ -801,6 +801,9 @@ function Mostruario() {
           <Moldura titulo="Servidor fora do ar">
             <TelaDeLista fonte={fontes.fora} tomarFoco={false} />
           </Moldura>
+          <Moldura titulo="Filtro inicial: a lista abre já recortada (o painel do cliente no C.R.M.)">
+            <TelaDeLista fonte={fontes.centros} selo="Dados de exemplo" tomarFoco={false} filtroInicial={{ nome: "Almox" }} />
+          </Moldura>
           <Moldura titulo="Faixa: outra lista, outra tela, lupa no filtro e o botão que traz o item">
             <TelaDeLista
               fonte={fontes.faixa}

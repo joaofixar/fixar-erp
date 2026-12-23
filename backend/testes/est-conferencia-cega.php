@@ -57,10 +57,19 @@ exigir(($leu['geral'] ?? '') === 'Código de barras não encontrado no sistema!'
 
 [, $fim, $b] = pedirJson('est', 'conferenciacega', 'comando/concluir', '', array('pedido' => '40', 'lidas' => '{"789":2}'), true, $com, $banco);
 $passos = implode("\n", $b->passos);
-exigir(($fim['ok'] ?? true) === false && str_contains((string) ($fim['geral'] ?? ''), 'Existe 1 item que não confere.') && str_contains($passos, "T006_Id = '6'") && str_contains($passos, "T006_Flag_Conf_Cega = 'S'") && !str_contains($passos, "T006_Id = '7'"), 'so o que fecha e marcado: ' . $passos . ' ' . json_encode($fim));
+exigir(($fim['ok'] ?? true) === false && str_contains((string) ($fim['geral'] ?? ''), 'Existe 1 item que não confere.') && str_contains($passos, "T006_Id = '6'") && str_contains($passos, "T006_Flag_Conf_Cega = 'S'") && !str_contains($passos, "T006_Id = '7'") && !isset($fim['abrir']), 'so o que fecha e marcado: ' . $passos . ' ' . json_encode($fim));
 [, $fim, $b] = pedirJson('est', 'conferenciacega', 'comando/concluir', '', array('pedido' => '40', 'lidas' => '{"789":2,"790":1}'), true, $com, $banco);
 $passos = implode("\n", $b->passos);
 exigir(($fim['ok'] ?? false) === true && str_contains($passos, "T006_Id = '6'") && str_contains($passos, "T006_Id = '7'"), 'os dois fecham: ' . $passos);
+// src/hardness3/prog/est/est002/grid_func-ajax.php:971-984: sem item em aberto, abre o faturamento do pedido.
+exigir(($fim['abrir']['chave'] ?? '') === '40' && ($fim['abrir']['rota'] ?? '') === '/fx/est/expedicao/', 'concluir com tudo conferido abre o faturamento na Expedicao nova: ' . json_encode($fim));
+$textoDoFim = json_encode($fim);
+exigir(!str_contains((string) $textoDoFim, 'est002') && !str_contains((string) $textoDoFim, 'hardness') && !str_contains((string) $textoDoFim, '/est/'), 'o Hardness nao entra na resposta: ' . $textoDoFim);
+// Expedição nova: C029 20 para abrir a tela (backend/prog/est/expedicao/Tela.php); a 17 é só o Gerar NF-e.
+[$status, $semExp] = pedirJson('est', 'conferenciacega', 'comando/concluir', '', array('pedido' => '40', 'lidas' => '{"789":2,"790":1}'), true, array(17), $banco);
+exigir($status === 403 && !isset($semExp['abrir']), 'sem a permissao da Expedicao o faturamento recusa: ' . $status . ' ' . json_encode($semExp));
+[, $fimOutra] = pedirJson('est', 'conferenciacega', 'comando/concluir', '', array('pedido' => '40', 'lidas' => '{"789":2,"790":1}'), true, $com, new BancoFalso());
+exigir(($fimOutra['ok'] ?? true) === false && ($fimOutra['geral'] ?? '') === 'ID não encontrado no sistema.' && !isset($fimOutra['abrir']), 'pedido de outra empresa recusa: ' . json_encode($fimOutra));
 $seguida = (new BancoFalso(array(
     array('T006_Id' => '6', 'D001_Codigo_Barras' => '789', 'T006_Quantidade' => '2', 'T006_Descricao_Produto' => 'Parafuso', 'D001_Codigo_Produto' => 'PAR', 'D083_Codigo_Barras' => '', 'D083A_Multiplicador' => '', 'T006_Flag_Conf_Cega' => 'S'),
     array('T006_Id' => '7', 'D001_Codigo_Barras' => '790', 'T006_Quantidade' => '1', 'T006_Descricao_Produto' => 'Porca', 'D001_Codigo_Produto' => 'POR', 'D083_Codigo_Barras' => '', 'D083A_Multiplicador' => '', 'T006_Flag_Conf_Cega' => 'N'),

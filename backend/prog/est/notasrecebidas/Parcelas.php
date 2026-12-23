@@ -32,6 +32,7 @@ final class Parcelas
             return array('ok' => false, 'geral' => self::INTERVALO);
         }
         $sql = array('DELETE FROM T154 WHERE T154_T013_Id = ' . $id);
+        $auditorias = array();
         $total = (float) ($nota['T013_Valor_Total'] ?? 0);
         $ipi = (float) ($nota['T013_Valor_Total_IPI'] ?? 0);
         $portador = (int) ($dados['portador'] ?? 0);
@@ -43,11 +44,12 @@ final class Parcelas
             for ($x = 1; $x <= $n; $x++) {
                 $valor = $x === 1 ? $base + $ipi + $sobra : $base;
                 $dias = $intervalo * $x;
+                $auditorias[] = array('I', 'T154', count($sql), array('T154_T013_Id' => array(null, $id), 'T154_Numero_Parcela' => array(null, (string) $x)));
                 $sql[] = 'INSERT INTO T154 (T154_T013_Id, T154_D031_Id, T154_Numero_Parcela, T154_Prazos_Dias, T154_Data_Vencimento, T154_Valor_Parcela)'
                     . ' VALUES (' . $id . ", '" . $portador . "', '" . $x . "', '" . $dias . "', DATE_ADD('" . $emissao . "', INTERVAL " . $dias . ' DAY), '
                     . "'" . number_format($valor, 2, '.', '') . "')";
             }
         }
-        return Nota::gravar($contexto, $sql, array(array('I', 'T154', $id, array('T154_T013_Id' => array(null, $id)))));
+        return Nota::gravar($contexto, $sql, $auditorias);
     }
 }

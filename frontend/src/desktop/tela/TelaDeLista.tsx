@@ -214,6 +214,8 @@ type Props = {
   fonte: Fonte;
   // A lista de uma aba ao lado da principal; vazia, a principal.
   aba?: string;
+  // O filtro com que a lista abre (o painel do cliente no C.R.M.).
+  filtroInicial?: ValoresDoFiltro;
   // Aviso curto à direita da barra, como "Dados de exemplo".
   selo?: string;
   // A tela aberta numa aba toma o foco. Dentro de outra página, não.
@@ -403,7 +405,7 @@ function mesmoArranjo(um: ArranjoLocal | null, outro: ArranjoLocal): boolean {
   );
 }
 
-function ListaDaAba({ fonte, aba = "", naFaixa = false, faixaDecidida = true, ativa = true, aVista = true, selo, tomarFoco = true, hospede, janelas, aoAbrir, aoEscolher, aoEscolherAba }: Props & { naAba?: boolean; faixaDecidida?: boolean; ativa?: boolean; aoEscolherAba?: (id: string) => void }) {
+function ListaDaAba({ fonte, aba = "", filtroInicial, naFaixa = false, faixaDecidida = true, ativa = true, aVista = true, selo, tomarFoco = true, hospede, janelas, aoAbrir, aoEscolher, aoEscolherAba }: Props & { naAba?: boolean; faixaDecidida?: boolean; ativa?: boolean; aoEscolherAba?: (id: string) => void }) {
   const raiz = React.useRef<HTMLDivElement>(null);
   const { lugar, aoFocar, aoDesfocar } = useEscopoDaTela(raiz, !!hospede?.regiao && !aoEscolher && tomarFoco);
   const buscaRapida = React.useRef<HTMLInputElement>(null);
@@ -411,7 +413,7 @@ function ListaDaAba({ fonte, aba = "", naFaixa = false, faixaDecidida = true, at
   // Para onde o foco vai quando a consulta em andamento chegar.
   const focoAoChegar = React.useRef<"filtro" | "grade" | null>(tomarFoco ? "filtro" : null);
 
-  const [filtro, setFiltro] = React.useState<ValoresDoFiltro>({});
+  const [filtro, setFiltro] = React.useState<ValoresDoFiltro>(filtroInicial ?? {});
   // O que está digitado nas caixas e ainda não foi aplicado (Enter aplica).
   const [rascunho, setRascunho] = React.useState<ValoresDoFiltro>({});
   React.useEffect(() => setRascunho(filtro), [filtro]);

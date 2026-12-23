@@ -1,6 +1,22 @@
 # O que falta para sair do Hardness
 
-Levantado em 17/12/2026, na branch `feat/srm`, depois de trazer a `master` (`ce8490c0`). A conta é o menu vivo, `backend/menu/entradas.php`: 100 entradas, 56 no framework novo, 44 ainda abrem o Hardness (em 18/12 as quatro exportações de XML passaram, e Receber, Pagar, Caixa e Cobranças antigos saíram do menu; COB abre o Contas a Receber novo, que tem a agenda de cobrança e a simulação de renegociação; ACN abre a Análise de Crédito na aba Notas; CTR abre Créditos Troca nova; PRJ abre a Projeção Orçamentária nova; SER abre o Serasa - Relato novo, com a remessa normal e, desde 21/12, a conciliação).
+Levantado em 17/12/2026 e atualizado em 23/12/2026, sobre a `master` (`ffb92131`). A conta é o menu vivo, `backend/menu/entradas.php`. Ela conta entradas, não esforço: PDV e Importação pesam mais que um cadastro.
+
+| Grupo | Framework | Hardness | Só do usuário 63 (Hardness) |
+|---|---|---|---|
+| Cadastros | 12 | 0 | 0 |
+| Vendas | 6 | 5 | 0 |
+| Estoque | 8 | 1 | 0 |
+| Financeiro | 9 | 0 | 0 |
+| Fiscal | 12 | 6 | 0 |
+| Comex | 0 | 2 | 0 |
+| Contábil | 0 | 1 | 0 |
+| Gerencial | 1 | 2 | 2 |
+| Outros | 1 | 5 | 10 |
+| Configuração | 11 | 3 | 4 |
+| **Total (101)** | **60** | **25** | **16** |
+
+São 60 de 101 entradas (59%). Sem as 16 do usuário 63 e as 9 fora do uso da Fixar, são 60 de 76 (79%), e faltam 16. Notas Fiscais conta dos dois lados, porque a nova e a antiga estão no menu.
 
 O mapa `docs/mapa-telas-front.md` é de 09/12/2026 e está atrás deste arquivo. Os tickets em `.scratch/` ficam fora do git: este relatório é o que viaja para outra máquina.
 
@@ -17,17 +33,19 @@ No merge, o menu de Estoque ficou o desta branch (Estoque, Expedição, Notas Re
 
 ## Para a substituição acabar
 
-Duas coisas ainda prendem o Hardness, além das 42 entradas:
+Nas telas, duas coisas ainda prendem o Hardness, além das 41 entradas do menu:
 
 1. A página logada ainda é a dele. `frontend/src/shell/legado.ts` é a ponte: empresa, usuário e cada tela antiga abrem por ali. O arquivo sai quando a última tela migrar (ADR 0034).
 2. O acesso próprio já existe, mas login, menu e permissão continuam lendo o legado até `acessos.php virar` (ADR 0061).
 
-Dentro de telas que já migraram, dois buracos combinados: o RMA não grava a nota fiscal de devolução (o botão antigo abre a janela da nota de venda, que segue no Hardness), e a Conferência Cega não abre o faturamento do pedido.
+Fora das telas, rotinas agendadas, REST API, webhooks, MCP, integrações e coletor ainda rodam no código do Hardness. O ADR 0021 deixa essa parte como está até a operação pedir outra coisa ou o Hardness ser desligado.
 
-## Menu que já é framework (59)
+Dentro de telas que já migraram, dois buracos combinados: a nota de devolução nasce no framework (ADR 0071), mas finalizar e transmitir segue no Hardness, em Notas Fiscais; e a Conferência Cega não abre o faturamento do pedido.
+
+## Menu que já é framework (60)
 
 - **Cadastros:** Clientes, Fornecedores, Transportadoras, Representantes, Agenda, Produtos, Bancos/Caixas, Centro de Custos, Funcionários, Plano de Contas, Grupos, Certificados.
-- **Vendas:** Orçamentos, Pedidos, Análise de Orçamento, Análise de Pedido.
+- **Vendas:** Orçamentos, Pedidos, Notas Fiscais (nova; a antiga continua ao lado), Análise de Orçamento, Análise de Pedido, Nota de Devolução (em 23/12: `ven/devolucaoemitidas`, com a origem recebidas na segunda aba; as mesmas duas telas do RMA).
 - **Estoque:** S.R.M., Estoque, Expedição (nova), Notas Fiscais Recebidas, Conhecimentos, RMA, Análise de Ordem de compra, Conferência Cega.
 - **Financeiro:** Contas a Receber (nova), Contas a Pagar (nova), Boletos (nova), Caixa e Bancos (nova), Análise de Crédito, Limite de Crédito (nova), Créditos Troca, Projeção Orçamentária, Serasa - Relato (remessa normal e conciliação).
 - **Fiscal:** CFOP, NCM (regras da empresa e cadastro), ICMS, NCM por Grupo, Simples Nacional, Simulador fiscal, Países, Outros, as quatro exportações de XML (XNF, XNE, XCR, XCE).
@@ -35,32 +53,54 @@ Dentro de telas que já migraram, dois buracos combinados: o RMA não grava a no
 - **Outros:** Auditoria.
 - **Configuração:** Usuários/Perfis, Empresas (em 21/12: lista, inativas, ficha, certificado digital, inclusão pela conta 63, rodapé, logos, a seção MDF-e e os avisos), Produtos, Condições de pagamento, Financeiro, Nota Fiscal, Periféricos, Comercial (em 21/12: `cad/comercialconfig`, com os Canais Prospecção Cliente na lista própria e uma aba por cadastro: Motivos Cancelamento, Tipos de Transporte, Moedas, Variáveis IPV, Tipo agenda, Status RMA e Tipo RMA; Pedidos Periódicos, Usuários B2B e Status Ordem Compra ficaram fora), MDF-e (em 21/12: `fis/mdfeconfig`, com os Veículos na lista própria e as abas Lacres e Seguradoras; a ficha da seguradora leva as apólices, e a da apólice as averbações), Comex (em 21/12: `cad/comexconfig`, com os Portos na lista própria e as abas Despachantes, Checklist de processos, Pacotes de despesas, com os valores na ficha, e Despesas), P.C.P. (em 22/12: `cad/pcpconfig`, com as Máquinas na lista própria e a aba Funções).
 
-## Menu que ainda é Hardness (42)
+## Menu que ainda é Hardness (41)
 
-Operação, sem tela nova no menu:
+Com back-end adiantado (6):
 
-- **Vendas:** C.R.M. antigo (CRM), Emails (EML), Notas Fiscais (NFS; a lista nova já está no menu como "Notas Fiscais (nova)", sem ficha nem ações), Emitir Notas Fiscais da Loja (NFL), Nota de Devolução (DEV), PDV.
-- **Fiscal:** Cidades, SPED Contribuições, SPED Fiscal, Exportação EBS. Cidades já tem o back-end em `fis/cidades` (cidades e bairros); o menu espera a aba CEP (`global.W004`), que fica em outro banco e a gravação da ficha não alcança.
-- **Comex:** Importação (IMP), Análise PO (APO).
-- **Gerencial:** BI Dashboards, API, BI Hardness, BI Link.
-- **Configuração:** BI, Suporte Técnico, Opções, Personalizações, IDE, Exportar Personalizações, Fast Crud. Opções já tem o back-end em `cad/opcoes` (todas as seções menos Integração, que fica fora: a Fixar não usa nenhuma, e as chaves continuam na C031, sem tela; consulta e comandos descritos na `Tela.php`) e espera o desenho livre `frontend/src/desktop/livres/cad/opcoes.tsx` para o menu trocar.
+- **Notas Fiscais (NFS):** a tela nova (`ven/notas`) tem lista, ficha só de leitura, DANFE, XML, e-mail, cancelamento, inutilização e carta de correção. Falta incluir nota sem pedido, que segue na antiga, decidir se a nota não transmitida se edita, e finalizar a nota de devolução, que nasce aberta. Depois disso a NFS passa a abrir a nova.
+- **Emitir Notas Fiscais da Loja (NFL):** sai do menu, e o código abre a Expedição na aba Emitir NF. Antes, conferir na produção se algum perfil tem a C029 17 sem a 20.
+- **SPED Fiscal (SPF) e SPED Contribuições (SPC):** os blocos estão em `backend/dominio/Fiscal/SpedFiscal` e `SpedContribuicoes`. Falta o desenho da tela, a paridade de um mês com o Hardness e o validador da Receita.
+- **Cidades (CID):** o back-end está em `fis/cidades` (cidades e bairros). A troca do menu está na branch `feat/cidades-no-menu` (só local em 22/12, sem push), fora da `master`, e deixa de fora a aba CEP (`global.W004`), que fica em outro banco.
+- **Opções (OPC):** o back-end está em `cad/opcoes`, com todas as seções menos Integração, que fica fora: a Fixar não usa nenhuma, e as chaves continuam na C031, sem tela. Falta o desenho livre `frontend/src/desktop/livres/cad/opcoes.tsx`.
 
-Fora do uso da Fixar, ou ferramenta de suporte:
+Sem substituta pronta (10):
+
+- **Vendas:** C.R.M. antigo (CRM), Emails (EML), PDV. O PDV depende da NFC-e (modelo 65), que o framework ainda não emite.
+- **Fiscal:** Exportação EBS (EBS).
+- **Comex:** Importação (IMP), Análise PO (APO). Só a spec está escrita.
+- **Gerencial:** BI Dashboards (BID), API. As duas esperam o levantamento de uso na produção.
+- **Configuração:** BI (CBI), Suporte Técnico (SUP).
+
+Fora do uso da Fixar (9):
 
 - P.C.P. de Estoque (PCP). A spec de Estoque deixou esta entrada no Hardness.
 - Contábil (CTB): tabelas vazias na produção.
 - Sintegra (SIN) e TXT NF-e (TNF): a operação não usa.
-- Outros: Log Erros, Importação CSV, Exportar Dados PDV, Contratos Clientes, Email Whitelist, Atualização BD, MySQL, Teclas de Atalho, Log Geral, Sistema, Copiar Tabelas, Log erros PHP, Correção NFC-e, Processos de Banco.
+- Outros: Log Erros, Importação CSV, Exportar Dados PDV, Contratos Clientes, Email Whitelist.
+
+Ferramentas só do usuário 63 (16):
+
+- **Gerencial:** BI Hardness, BI Link.
+- **Outros:** Atualização BD (Completo), Atualização BD (Rotinas), MySQL, Teclas de Atalho, Log Geral, Sistema, Copiar Tabelas, Log erros PHP, Correção NFC-e, Processos Banco Dados.
+- **Configuração:** Personalizações, IDE, Exportar Personalizações, Fast Crud.
 
 ## S.R.M.
 
 O menu já abre `est/srm`. A faixa tem cotação, análise de cotação, ordem, notas recebidas, compras de estoque e emergência, e-mail, pagar e conhecimentos. A ficha do fornecedor lista notas, produtos, XML, cotações, ordens, conhecimentos, pagar e e-mail.
 
-Os critérios que os tickets locais ainda deixam abertos são de escrita e de fechamento, não de lista: gerar e editar cotação e OC até o fim, documentos, PDF, e-mail e WhatsApp onde ainda faltar, finalizar e cancelar a nota, carta de correção, WMS, e tirar o que restar de ação do Hardness na faixa. O ticket 01 (faixa vazia e "S.R.M. (novo)" ao lado do antigo) está atrás do código: a faixa existe e o menu tem uma entrada só.
+As escritas já têm comando no código: gerar e editar cotação e OC, PDF, e-mail e WhatsApp, receber e cancelar a nota, anexar a carta de correção, WMS e importação de XML. Os tickets locais ainda marcam boa parte como aberta e estão atrás do código; falta conferir os critérios um a um.
+
+O que as telas ainda mandam fazer no Hardness:
+
+- Enviar, excluir e marcar e-mail pela aba Email (`est/emails/Regras.php`).
+- Lançar e baixar título pela aba Pagar da faixa (`est/pagar/Regras.php`). O Contas a Pagar novo já existe; a mensagem é que ainda aponta para o antigo.
+- Alterar o preço negociado de item de cotação ligado a orçamento ou pedido de venda (`est/cotacaoprodutos/Regras.php`).
+- Alterar o frete de cotação com esses itens (`est/cotacoes/Regras.php`).
 
 ## Por onde continuar
 
-1. Notas Fiscais de venda (NFS), Nota de Devolução (DEV) e o PDV. São o miolo de Vendas que ainda é Hardness.
-2. Fechar as escritas do S.R.M. que a faixa ainda devolve ao Hardness.
-3. Cidades, SPED, Importação e a configuração que a Fixar abre todo dia (Opções; Empresas já migrou).
-4. Com a última tela fora, remover `legado.ts` e fazer a virada do acesso.
+1. Fechar o que está adiantado: Cidades, Opções, os dois SPED, NFL e o que falta em Notas Fiscais.
+2. Finalizar e transmitir a nota de devolução: portar `VEN003::finalizarNf` e, no XML, a referência por item e o IPI devolvido.
+3. Importação e Análise PO, e o PDV com a NFC-e.
+4. Fechar as quatro escritas do S.R.M. que ainda voltam ao Hardness.
+5. Com a última tela fora, remover `legado.ts` e fazer a virada do acesso.
