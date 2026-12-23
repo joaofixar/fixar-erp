@@ -33,6 +33,8 @@ final class Finalizar
     public const ASSINANTE = 'O campo Tipo Assinante na aba Outros, deve ser preenchido quando for uma Nota Fiscal de Serviço de Comunicação ou Telecomunicação';
     public const CUSTO_CALCULAR = "Utilize o botão 'Calcular' para refazer o cálculo do custo.";
     public const ANTES_ESTOQUE = 'É necessário finalizar compras antes de finalizar o estoque';
+    /** Sem par no Hardness, que finaliza a nota vazia sem lançar nada. */
+    public const SEM_ITENS = 'Esta nota não tem itens. Inclua os itens antes de finalizar.';
     public const JA_ESTOQUE = 'Esta nota já foi finalizada no estoque. Não é possível executar novamente esse processo!';
     public const HISTORICO = 'Erro ao inserir histórico do produto. O produto %s já possui um registro no histórico para esta nota fiscal.';
     public const HISTORICO_FALHOU = 'Houve algum erro ao incluir o histórico dos produtos. Por favor, tente novamente. Se o problema persistir entre em contato com nosso suporte técnico';
@@ -156,6 +158,9 @@ final class Finalizar
             . ' LEFT JOIN T014A ON T014A_T014_Id = T014_Id LEFT JOIN T066 ON T066_Id = T014_T066_Id LEFT JOIN T225 ON T225_Id = T014_T225_Id'
             . ' LEFT JOIN T219 ON T219_Id = T225_T219_Id LEFT JOIN T006 ON T006_Id = T219_T006_Id WHERE T014_T013_Id = ' . $nota . ' AND T001_Id IS NULL';
         return self::transacao($contexto, static function (Conexao $banco) use ($contexto, $nota, $cab, $sql): array|string {
+            if (Nota::linhas($banco, "SELECT 'fx_tem_itens' AS fx_origem, T014_Id FROM T014 WHERE T014_T013_Id = ? LIMIT 1", array($nota)) === array()) {
+                return self::SEM_ITENS;
+            }
             return self::lancarEstoque($banco, $contexto, $nota, $cab, Nota::linhas($banco, $sql));
         });
     }
@@ -787,6 +792,10 @@ final class Finalizar
             if ($frete !== true) {
                 return $frete;
             }
+        }
+        // A nota só de mão-de-obra não tem itens (EST004.php:7338 compara com zero).
+        if ((float) ($cab['T013_Valor_Mao_Obra'] ?? 0) <= 0 && !self::tem($contexto, "SELECT 'fx_tem_itens' AS fx_origem, T014_Id FROM T014 WHERE T014_T013_Id = " . $nota . ' LIMIT 1')) {
+            return self::SEM_ITENS;
         }
         $finalidade = (string) ($cab['T013_Flag_Finalidade_NFe'] ?? '');
         $compra = in_array($finalidade, array('1', '4'), true);

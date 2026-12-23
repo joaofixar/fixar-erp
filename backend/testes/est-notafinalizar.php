@@ -80,6 +80,13 @@ exigir(($resposta['geral'] ?? '') === Finalizar::SEM_NATUREZA, 'sem natureza: ' 
 [, $resposta] = comandoFin('compras', banco: bancoFin(array('fx_cmp_qtd' => array(array('T014_Id' => '1')))));
 exigir(($resposta['geral'] ?? '') === Finalizar::SEM_QUANTIDADE, 'sem quantidade: ' . json_encode($resposta));
 
+foreach (array('compras' => 'N', 'estoque' => 'S') as $comando => $travada) {
+    [, $resposta, $banco] = comandoFin($comando, banco: bancoFin(array('fx_fin_cab' => array(cabFin(array('T013_Flag_Travar_Nota' => $travada))), 'fx_tem_itens' => array())));
+    exigir(($resposta['geral'] ?? '') === Finalizar::SEM_ITENS && !str_contains(implode("\n", $banco->passos), 'UPDATE T013'), $comando . ' sem itens nao marca a nota: ' . json_encode($resposta));
+}
+[, $resposta] = comandoFin('compras', banco: bancoFin(array('fx_fin_cab' => array(cabFin(array('T013_Valor_Mao_Obra' => '50'))), 'fx_tem_itens' => array())));
+exigir(($resposta['geral'] ?? '') !== Finalizar::SEM_ITENS, 'nota so de mao de obra nao precisa de item: ' . json_encode($resposta));
+
 [, $resposta] = comandoFin('compras', banco: bancoFin(array('fx_cmp_d009' => array(array('T014_Id' => '1')))));
 exigir(($resposta['geral'] ?? '') === Finalizar::D009, 'd009 de outra empresa: ' . json_encode($resposta));
 
