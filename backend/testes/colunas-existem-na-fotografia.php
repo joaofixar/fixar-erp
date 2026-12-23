@@ -48,7 +48,7 @@ $fora = array_change_key_case(array_flip(array(
     'T148_T230_Id', 'T149_T230_Id', 'T146_T223_Id', 'T152_T223_Id',
 )), CASE_LOWER);
 
-$pastas = array('ven/crm', 'ven/analiseorcamento', 'ven/analisepedido', 'fin/analisecredito', 'ven/condicoes', 'est/expedicao', 'cad/d024', 'cad/clientes');
+$pastas = array('ven/crm', 'ven/pdv', 'ven/analiseorcamento', 'ven/analisepedido', 'fin/analisecredito', 'ven/condicoes', 'est/expedicao', 'cad/d024', 'cad/clientes');
 foreach (glob($raiz . '/backend/prog/est/*', GLOB_ONLYDIR) ?: array() as $pasta) {
     $pastas[] = 'est/' . basename($pasta);
 }
