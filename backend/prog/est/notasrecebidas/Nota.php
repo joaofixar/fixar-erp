@@ -52,6 +52,32 @@ final class Nota
         return $linhas;
     }
 
+    /** @param array<string, string> $campos */
+    public static function inserir(Conexao $banco, string $tabela, array $campos): string|false
+    {
+        return self::semEstrito(
+            $banco,
+            'INSERT INTO ' . $tabela . ' (' . implode(', ', array_keys($campos)) . ') VALUES (' . implode(', ', array_fill(0, count($campos), '?')) . ')',
+            array_values($campos)
+        );
+    }
+
+    /**
+     * A inclusão em NO_ENGINE_SUBSTITUTION, como o Hardness (ADR 0044): a T001, a T013, a T014, a T015 e a D024 têm
+     * coluna obrigatória sem padrão, e o vazio num número (o ICMS do item isento) vira 0.
+     *
+     * @param list<string> $valores
+     */
+    public static function semEstrito(Conexao $banco, string $sql, array $valores): string|false
+    {
+        $modo = $banco->consultar('SELECT @@SESSION.sql_mode AS Modo');
+        if ($modo === false || $banco->executar("SET SESSION sql_mode = 'NO_ENGINE_SUBSTITUTION'") === false) {
+            return false;
+        }
+        $id = $banco->executar($sql, $valores);
+        return $banco->executar('SET SESSION sql_mode = ?', array((string) ($modo[0]['Modo'] ?? ''))) === false ? false : $id;
+    }
+
     /**
      * @param callable(): (array<string, mixed>|null) $comando
      * @return array<string, mixed>|null

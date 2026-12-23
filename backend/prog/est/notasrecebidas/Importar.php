@@ -195,7 +195,7 @@ final class Importar
         }
         $fornecedorId = $fornecedor['id'];
         if ($fornecedorId === '') {
-            $novo = self::inserir($banco, 'D024', $fornecedor['campos']);
+            $novo = Nota::inserir($banco, 'D024', $fornecedor['campos']);
             if ($novo === false) {
                 return self::FALHA;
             }
@@ -203,13 +203,13 @@ final class Importar
             $gravados[] = array('I', 'D024', $novo, $fornecedor['campos']);
         }
         $cabecalho = self::cabecalho($contexto, $nota, $fornecedorId, $cfop, $xml);
-        $notaId = self::inserir($banco, 'T013', $cabecalho);
+        $notaId = Nota::inserir($banco, 'T013', $cabecalho);
         if ($notaId === false) {
             return self::FALHA;
         }
         $gravados[] = array('I', 'T013', $notaId, $cabecalho);
         $extra = self::extensao($nota);
-        $extraId = self::inserir($banco, 'T013A', array('T013A_T013_Id' => $notaId) + $extra);
+        $extraId = Nota::inserir($banco, 'T013A', array('T013A_T013_Id' => $notaId) + $extra);
         if ($extraId === false) {
             return self::FALHA;
         }
@@ -224,7 +224,7 @@ final class Importar
                 'T154_Valor_Parcela' => (string) $dup['valor'],
                 'T154_Prazos_Dias' => (string) $dias,
             );
-            $id = self::inserir($banco, 'T154', $campos);
+            $id = Nota::inserir($banco, 'T154', $campos);
             if ($id === false) {
                 return self::FALHA;
             }
@@ -314,7 +314,7 @@ final class Importar
                 'T014_Item_Pedido_Compra' => (string) $item['itemPedido'],
                 'T014_Codigo_Barras' => (string) $item['ean'],
             ) + $item['fcp'];
-            $itemId = self::inserir($banco, 'T014', $campos);
+            $itemId = Nota::inserir($banco, 'T014', $campos);
             if ($itemId === false) {
                 return self::FALHA;
             }
@@ -335,7 +335,7 @@ final class Importar
                 'T014A_Valor_ICMS_Substituicao' => (string) $item['vIcmsSt'],
                 'T014A_Valor_FCP_ST' => $item['fcp']['T014_Valor_FCP_ST'],
             ) + $item['extensao'];
-            $extensaoId = self::inserir($banco, 'T014A', $extensao);
+            $extensaoId = Nota::inserir($banco, 'T014A', $extensao);
             if ($extensaoId === false) {
                 return self::FALHA;
             }
@@ -494,7 +494,7 @@ final class Importar
             'D006_Codigo_CFOP_Contra_Partida' => substr($limpo, 0, 1) . '.' . substr($limpo, -3),
             'D006_D059_Id' => (string) ($st[0]['D059_Id'] ?? ''),
         );
-        $novo = self::inserir($banco, 'D006', $campos);
+        $novo = Nota::inserir($banco, 'D006', $campos);
         if ($novo === false) {
             return array('erro' => self::FALHA);
         }
@@ -562,7 +562,6 @@ final class Importar
             'T013_Flag_Frete' => self::FRETE[(string) $nota['modFrete']] ?? '',
             'T013_Valor_Frete' => (string) $totais['vFrete'],
             'T013_Nome_Transportadora' => $transportadora['nome'],
-            'T013_D022_Id' => $transportadora['id'],
             'T013_Numero_Parcelas' => (string) count($nota['duplicatas']),
             'T013_Valor_Despesas_Acessorias' => (string) $totais['vOutro'],
             'T013_Valor_Seguro' => (string) $totais['vSeg'],
@@ -581,7 +580,8 @@ final class Importar
             'T013_Flag_Finalidade_NFe' => (string) $nota['finalidade'],
             'T013_Flag_Rateio_Frete' => $contexto->configuracao('formaRateioFreteNotaRecebida'),
             'T013_Flag_Obrigatorio_OC' => $contexto->configuracao('obrigatorioOCNotaFiscalCompra'),
-        );
+        // Sem transportadora fica NULL: com 0 a ficha recusa gravar (a busca não acha o registro).
+        ) + ($transportadora['id'] === '0' ? array() : array('T013_D022_Id' => $transportadora['id']));
     }
 
     /** @param array<string, mixed> $nota @return array<string, string> */
@@ -895,16 +895,6 @@ final class Importar
         $tags = $no->getElementsByTagName($nome);
         $valor = $tags->length > 0 ? trim((string) $tags->item(0)?->textContent) : '';
         return $valor === '' ? $padrao : $valor;
-    }
-
-    /** @param array<string, string> $campos */
-    private static function inserir(Conexao $banco, string $tabela, array $campos): string|false
-    {
-        $valores = array();
-        foreach ($campos as $valor) {
-            $valores[] = Literal::texto($valor);
-        }
-        return $banco->executar('INSERT INTO ' . $tabela . ' (' . implode(', ', array_keys($campos)) . ') VALUES (' . implode(', ', $valores) . ')');
     }
 
     /** @param array<string, string> $campos */

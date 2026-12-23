@@ -33,6 +33,8 @@ final class Finalizar
     public const ASSINANTE = 'O campo Tipo Assinante na aba Outros, deve ser preenchido quando for uma Nota Fiscal de Serviço de Comunicação ou Telecomunicação';
     public const CUSTO_CALCULAR = "Utilize o botão 'Calcular' para refazer o cálculo do custo.";
     public const ANTES_ESTOQUE = 'É necessário finalizar compras antes de finalizar o estoque';
+    /** Sem par no Hardness, que finaliza a nota vazia sem lançar nada. */
+    public const SEM_ITENS = 'Esta nota não tem itens. Inclua os itens antes de finalizar.';
     public const JA_ESTOQUE = 'Esta nota já foi finalizada no estoque. Não é possível executar novamente esse processo!';
     public const HISTORICO = 'Erro ao inserir histórico do produto. O produto %s já possui um registro no histórico para esta nota fiscal.';
     public const HISTORICO_FALHOU = 'Houve algum erro ao incluir o histórico dos produtos. Por favor, tente novamente. Se o problema persistir entre em contato com nosso suporte técnico';
@@ -96,7 +98,7 @@ final class Finalizar
                 "UPDATE T013 SET T013_Flag_Classificacao = '', T013_Flag_Travar_Nota = 'S', T013_Numero_Controle = '" . $controle . "' WHERE T013_Id = " . Literal::texto($nota),
                 "UPDATE C004 SET C004_Ultimo_Numero_Controle = '" . $controle . "' WHERE C004_Id = " . $contexto->empresa,
                 'UPDATE T014 LEFT JOIN D009 ON D009_Id = T014_D009_Id LEFT JOIN D049 ON D049_Id = D009_D049_Id LEFT JOIN D001 ON D001_Id = D049_D001_Id'
-                    . ' LEFT JOIN T013 ON T013_Id = T014_T013_Id SET T014_D003_Id = D001_D003_Id, T014_Flag_Classificacao = T013_Flag_Classificacao WHERE T014_T013_Id = ' . Literal::texto($nota),
+                    . ' LEFT JOIN T013 ON T013_Id = T014_T013_Id SET T014_D003_Id = D001_D003_Id, T014_Flag_Classificacao = 0 WHERE T014_T013_Id = ' . Literal::texto($nota),
                 "UPDATE T224 LEFT JOIN T225 ON T225_T224_Id = T224_Id AND T225_Flag_Cancelada != 'S' LEFT JOIN T014 ON T014_T225_Id = T225_Id"
                     . " LEFT JOIN T013 ON T014_T013_Id = T013_Id SET T224_Flag_Status = '8', T224_Nome_Status = T224_Status_Pedido(T224_Flag_Status, T224_Id)"
                     . " WHERE T013_Id = " . Literal::texto($nota) . " AND T224_Flag_Status = '3'",
@@ -156,6 +158,9 @@ final class Finalizar
             . ' LEFT JOIN T014A ON T014A_T014_Id = T014_Id LEFT JOIN T066 ON T066_Id = T014_T066_Id LEFT JOIN T225 ON T225_Id = T014_T225_Id'
             . ' LEFT JOIN T219 ON T219_Id = T225_T219_Id LEFT JOIN T006 ON T006_Id = T219_T006_Id WHERE T014_T013_Id = ' . $nota . ' AND T001_Id IS NULL';
         return self::transacao($contexto, static function (Conexao $banco) use ($contexto, $nota, $cab, $sql): array|string {
+            if (Nota::linhas($banco, "SELECT 'fx_tem_itens' AS fx_origem, T014_Id FROM T014 WHERE T014_T013_Id = ? LIMIT 1", array($nota)) === array()) {
+                return self::SEM_ITENS;
+            }
             return self::lancarEstoque($banco, $contexto, $nota, $cab, Nota::linhas($banco, $sql));
         });
     }
@@ -451,7 +456,7 @@ final class Finalizar
             $divisor = $divisor > 0 ? $divisor : 1.0;
             $campos = self::historico($nota, $cab, $item, $flag, $quantidade, $divisor);
             $sql = 'INSERT INTO T001 (T001_Data_Lancamento, T001_' . implode(', T001_', array_keys($campos)) . ') VALUES (CURDATE(), ' . implode(', ', array_fill(0, count($campos), '?')) . ')';
-            $gerado = $banco->executar($sql, array_values($campos));
+            $gerado = Nota::semEstrito($banco, $sql, array_values($campos));
             if ($gerado === false || $gerado === '') {
                 return Nota::FALHA;
             }
@@ -763,7 +768,7 @@ final class Finalizar
                 $campos['D073_Id'] = $contas['centro'];
             }
             $sql = 'INSERT INTO ' . $tabela . ' (' . $tabela . '_' . implode(', ' . $tabela . '_', array_keys($campos)) . ') VALUES (' . implode(', ', array_fill(0, count($campos), '?')) . ')';
-            if ($banco->executar($sql, array_values($campos)) === false) {
+            if (Nota::semEstrito($banco, $sql, array_values($campos)) === false) {
                 return $tabela === 'T002' ? 'falha na geração de contas a receber' : 'falha na geração de contas a pagar';
             }
         }
@@ -787,6 +792,10 @@ final class Finalizar
             if ($frete !== true) {
                 return $frete;
             }
+        }
+        // A nota só de mão-de-obra não tem itens (EST004.php:7338 compara com zero).
+        if ((float) ($cab['T013_Valor_Mao_Obra'] ?? 0) <= 0 && !self::tem($contexto, "SELECT 'fx_tem_itens' AS fx_origem, T014_Id FROM T014 WHERE T014_T013_Id = " . $nota . ' LIMIT 1')) {
+            return self::SEM_ITENS;
         }
         $finalidade = (string) ($cab['T013_Flag_Finalidade_NFe'] ?? '');
         $compra = in_array($finalidade, array('1', '4'), true);

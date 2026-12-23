@@ -147,7 +147,7 @@ exigir(($resposta['ok'] ?? false) === true && str_contains($passos, 'T014_T008_I
 [, $resposta, $banco] = pedirJson('est', 'notasrecebidas', 'filha/notas/900/comando/alterar', post: array('item' => '15', 'quantidade' => '8'), envio: true, permissoes: array(21, 189), banco: bancoNota(array(
     'fx_alterar_nf' => array(array('T008_Id' => '15', 'T008_D009_Id' => '40', 'T008_C004_Id' => '3', 'T086_Id' => '3', 'T008_Quantidade' => '1')),
 )));
-exigir(($resposta['geral'] ?? '') === Origem::SALDO_NF && str_contains(implode("\n", $banco->passos), "T086_Quantidade = ''"), 'acima do saldo da nota de origem: ' . json_encode($resposta));
+exigir(($resposta['geral'] ?? '') === Origem::SALDO_NF && str_contains(implode("\n", $banco->passos), "T086_Quantidade = 0 "), 'acima do saldo da nota de origem: ' . json_encode($resposta));
 
 [, $resposta, $banco] = pedirJson('est', 'notasrecebidas', 'filha/notas/900/comando/alterar', post: array('item' => '15', 'quantidade' => '0'), envio: true, permissoes: array(21, 189), banco: bancoNota(array(
     'fx_alterar_nf' => array(array('T008_Id' => '15', 'T008_D009_Id' => '40', 'T008_C004_Id' => '3', 'T086_Id' => '3', 'T008_Quantidade' => '4')),
