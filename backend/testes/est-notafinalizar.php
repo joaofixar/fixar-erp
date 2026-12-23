@@ -129,6 +129,52 @@ exigir(($resposta['geral'] ?? '') === Finalizar::OC_FINALIZADA, 'OC finalizada: 
 [, $resposta] = comandoFin('verificar', banco: bancoFin(array('fx_fin_cab' => array(cabFin(array('T013_Numero_Conhecimento' => '55', 'T013_D022_Id' => ''))))));
 exigir(($resposta['geral'] ?? '') === Finalizar::TRANSPORTADORA, 'conhecimento sem transportadora: ' . json_encode($resposta));
 
+// Os totais do cabeçalho contra os itens (EST004.php:7218-7467).
+$totais = static fn (array $cab, array $somas): BancoFalso => bancoFin(array(
+    'fx_fin_cab' => array(cabFin($cab + array('T013_Flag_Validacoes' => 'S', 'T013_Valor_Total_ICMS' => '18.00', 'T013_Valor_Total_Base_ICMS' => '100.00'))),
+    'fx_cmp_somas' => array($somas + array('base' => '100.00', 'icms' => '18.00', 'ipi' => '0', 'custo' => '100.00000', 'desconto' => '0', 'fcp' => '0')),
+));
+foreach (array(
+    'total' => array(array('T013_Valor_Total' => '150'), array(), 'é diferente do somatório'),
+    'frete do conhecimento' => array(array('T013_Valor_Total' => '110', 'T013_Valor_Frete' => '10'), array(), 'é diferente do somatório'),
+    'sem valor' => array(array('T013_Valor_Total' => '0', 'T013_Valor_Total_Produtos' => '0'), array(), Finalizar::SEM_VALORES),
+    'sem mao de obra' => array(array('T013_Valor_Total_Produtos' => '0', 'T013_Valor_Mao_Obra' => '100'), array(), Finalizar::SEM_MAO_OBRA),
+    'desconto' => array(array(), array('desconto' => '5', 'custo' => '105'), 'VALOR DOS DESCONTOS'),
+    'icms' => array(array(), array('icms' => '18.05'), 'VALOR DO ICMS'),
+    'ipi' => array(array(), array('ipi' => '0.5'), 'Valor IPI do cabeçalho'),
+    'produtos' => array(array(), array('custo' => '99.95'), 'VALOR DOS PRODUTOS'),
+    'base' => array(array(), array('base' => '99.99'), 'VALOR BASE ICMS'),
+    'fcp' => array(array(), array('fcp' => '1'), 'Valor do FCP ST'),
+) as $caso => [$cab, $somas, $trecho]) {
+    [, $resposta, $banco] = comandoFin('compras', banco: $totais($cab, $somas));
+    exigir(str_contains((string) ($resposta['geral'] ?? ''), $trecho) && $banco->passos === array(), $caso . ' diverge: ' . json_encode($resposta));
+}
+[, $resposta] = comandoFin('compras', banco: $totais(array('T013_Numero_Conhecimento' => 'NAO TEM', 'T013_Valor_Frete' => '10', 'T013_Valor_Total' => '110',
+    'T013_Valor_Total_Base_ICMS' => '120', 'T013_Valor_Total_Base_ICMS_Diferido' => '20'), array('icms' => '18.04', 'custo' => '100.04', 'ipi' => '0.49')));
+exigir(($resposta['ok'] ?? false) === true, 'dentro da tolerancia finaliza: ' . json_encode($resposta));
+[, $resposta] = comandoFin('compras', banco: bancoFin(array('fx_fin_cab' => array(cabFin(array('T013_Flag_Validacoes' => 'N', 'T013_Valor_Total' => '150'))))));
+exigir(($resposta['ok'] ?? false) === true, 'sem validacoes nao confere: ' . json_encode($resposta));
+
+// O conhecimento (EST004.php:7474).
+$conhecimento = static fn (array $linha): BancoFalso => bancoFin(array(
+    'fx_fin_cab' => array(cabFin(array('T013_Numero_Conhecimento' => '55', 'T013_D022_Id' => '9', 'T013_Valor_Frete' => '30'))),
+    'fx_conhecimento' => array($linha + array('T084_D022_Id' => '9', 'T084_C004_Id' => '3', 'T084_Flag_Cancelado' => 'N', 'T085_Valor_Total_Nota' => '100.00',
+        'T085_Valor_Rateio' => '30.00', 'rateio' => '80.00', 'conhecimento' => '80.01')),
+));
+foreach (array(
+    'A transportadora da nota' => array('T084_D022_Id' => '8'),
+    'não confere com o valor dos rateios' => array('conhecimento' => '80.02'),
+    'CONHECIMENTO NÃO ENCONTRADO' => array('T084_Flag_Cancelado' => 'S'),
+    'VALOR TOTAL DA NOTA' => array('T085_Valor_Total_Nota' => '99.00'),
+    'VALOR DO FRETE' => array('T085_Valor_Rateio' => '29.00'),
+) as $trecho => $linha) {
+    [, $resposta, $banco] = comandoFin('compras', banco: $conhecimento($linha));
+    exigir(str_contains((string) ($resposta['geral'] ?? ''), $trecho) && $banco->passos === array(), 'conhecimento: ' . $trecho . json_encode($resposta));
+}
+[, $resposta, $banco] = comandoFin('compras', banco: $conhecimento(array()));
+$passos = implode("\n", $banco->passos);
+exigir(($resposta['ok'] ?? false) === true && str_contains($passos, "T084_Flag_Fechado = 'S'") && str_contains($passos, 'SET T014_T066_Id = '), 'fecha o conhecimento e preenche a locacao unica: ' . json_encode($resposta) . $passos);
+
 [, $resposta] = comandoFin('estoque');
 exigir(($resposta['geral'] ?? '') === Finalizar::ANTES_ESTOQUE, 'estoque sem compras: ' . json_encode($resposta));
 

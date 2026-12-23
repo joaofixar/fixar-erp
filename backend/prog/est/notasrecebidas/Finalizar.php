@@ -57,6 +57,9 @@ final class Finalizar
     public const TRANSPORTADORA_DIFERENTE = 'A transportadora da nota fiscal deve ser a mesma do conhecimento de transporte';
     public const MOTIVO = 'Preencha o motivo de cancelamento!';
     public const ABERTA = '* Nota ainda não foi finalizada<br />';
+    public const SEM_VALORES = 'Não foi informado o valor total dos produtos e/ou valor da mão-de-obra';
+    public const SEM_MAO_OBRA = 'Não foi informado a descrição da mão-de-obra';
+    public const FRETE_CONHECIMENTO = 'VALOR DO FRETE NÃO CONFERE COM O CONHECIMENTO, VERIFIQUE SE O VALOR DO FRETE NESTA NOTA CONFERE COM O VALOR DO RATEIO DE FRETE LANÇADO NO CONHECIMENTO PARA ESTA NOTA.';
     public const JA_CANCELADA = '* Essa nota fiscal ja foi cancelada<br />';
     public const RECEBER_BAIXADO = '* Existem titulos a receber baixados!<br />';
     public const PAGAR_BAIXADO = '* Existem titulos a pagar baixados!<br />';
@@ -91,7 +94,7 @@ final class Finalizar
             return self::erro($recusa);
         }
         $controle = (int) ($cab['C004_Ultimo_Numero_Controle'] ?? 0) + 1;
-        return self::transacao($contexto, static function (Conexao $banco) use ($contexto, $nota, $controle): array|string {
+        return self::transacao($contexto, static function (Conexao $banco) use ($contexto, $nota, $cab, $controle): array|string {
             $passos = array(
                 "UPDATE T013 SET T013_Flag_Classificacao = '', T013_Flag_Travar_Nota = 'S', T013_Numero_Controle = '" . $controle . "' WHERE T013_Id = " . Literal::texto($nota),
                 "UPDATE C004 SET C004_Ultimo_Numero_Controle = '" . $controle . "' WHERE C004_Id = " . $contexto->empresa,
@@ -100,7 +103,14 @@ final class Finalizar
                 "UPDATE T224 LEFT JOIN T225 ON T225_T224_Id = T224_Id AND T225_Flag_Cancelada != 'S' LEFT JOIN T014 ON T014_T225_Id = T225_Id"
                     . " LEFT JOIN T013 ON T014_T013_Id = T013_Id SET T224_Flag_Status = '8', T224_Nome_Status = T224_Status_Pedido(T224_Flag_Status, T224_Id)"
                     . " WHERE T013_Id = " . Literal::texto($nota) . " AND T224_Flag_Status = '3'",
+                // EST004.php:7681: o produto com uma locação só recebe essa locação.
+                'UPDATE T014 SET T014_T066_Id = (SELECT MAX(T066_Id) FROM T066 WHERE T066_D009_Id = T014_D009_Id)'
+                    . ' WHERE T014_T013_Id = ' . Literal::texto($nota) . ' AND (SELECT COUNT(*) FROM T066 WHERE T066_D009_Id = T014_D009_Id) = 1',
             );
+            if (self::temConhecimento($cab)) {
+                // EST004.php:7511-7525. O "falta outra nota" do legado compara o fornecedor do próprio conhecimento e nunca ocorre.
+                $passos[] = "UPDATE T085 JOIN T084 ON T084_Id = T085_T084_Id SET T085_Flag_Fechado = 'S', T084_Flag_Fechado = 'S' WHERE " . self::filtroConhecimento($cab);
+            }
             foreach ($passos as $sql) {
                 if ($banco->executar($sql) === false) {
                     return Nota::FALHA;
@@ -611,6 +621,10 @@ final class Finalizar
         if (in_array($tipo, array('7', '8'), true) && (string) ($cab['T013_Tipo_Assinante'] ?? '') === '') {
             return self::ASSINANTE;
         }
+        $totais = ($cab['T013_Flag_Validacoes'] ?? '') === 'S' ? self::totais($contexto, $nota, $cab) : null;
+        if ($totais !== null) {
+            return $totais;
+        }
         $conhecimento = self::conhecimento($contexto, $cab);
         if ($conhecimento !== null) {
             return $conhecimento;
@@ -618,26 +632,120 @@ final class Finalizar
         return self::custo($contexto, $nota);
     }
 
+    /**
+     * Os totais do cabeçalho contra a soma dos itens (EST004.php:7218-7467). Só com T013_Flag_Validacoes = 'S'.
+     *
+     * @param array<string, mixed> $cab
+     */
+    private static function totais(Contexto $contexto, string $nota, array $cab): ?string
+    {
+        $c = static fn (string $campo): float => (float) ($cab['T013_' . $campo] ?? 0);
+        $r = static fn (float $valor): string => number_format($valor, 2, ',', '.');
+        $frete = ($cab['T013_Numero_Conhecimento'] ?? '') === 'NAO TEM' ? $c('Valor_Frete') : 0.0;
+        $geral = $c('Valor_Total_Produtos') + $frete + $c('Valor_Seguro') + $c('Valor_Total_IPI') + $c('Valor_Mao_Obra') + $c('Valor_Despesas_Acessorias')
+            + $c('Valor_ICMS_Substituicao') - $c('Valor_Desconto') + $c('Valor_Total_FCP_ST');
+        if (number_format($c('Valor_Total'), 0) !== number_format($geral, 0)) {
+            return 'Verifique as divergencias!<br />O Valor Total Nota fiscal ' . $r($c('Valor_Total')) . ' é diferente do somatório dos valores:'
+                . '<br />Valor Produtos ' . $r($c('Valor_Total_Produtos')) . '<br />Valor Frete +' . $r($frete) . '<br />Valor Seguro +' . $r($c('Valor_Seguro'))
+                . '<br />Valor IPI +' . $r($c('Valor_Total_IPI')) . '<br />Valor Mão de Obra +' . $r($c('Valor_Mao_Obra'))
+                . '<br />Valor Despesas +' . $r($c('Valor_Despesas_Acessorias')) . '<br />Valor ICMS ST +' . $r($c('Valor_ICMS_Substituicao'))
+                . '<br />Valor FCP ST +' . $r($c('Valor_Total_FCP_ST')) . '<br />Valor Desconto -' . $r($c('Valor_Desconto')) . '<br />Valor Calculado =' . $r($geral);
+        }
+        if ($c('Valor_Total_Produtos') == 0 && $c('Valor_Mao_Obra') == 0) {
+            return self::SEM_VALORES;
+        }
+        if ($c('Valor_Total_Produtos') == 0 && $c('Valor_Mao_Obra') > 0 && trim((string) ($cab['T013_Mao_Obra_1'] ?? '')) === '') {
+            return self::SEM_MAO_OBRA;
+        }
+        $soma = Nota::linhas($contexto->banco, "SELECT 'fx_cmp_somas' AS fx_origem, SUM(T014_Valor_Base_ICMS) AS base, ROUND(SUM(T014_Valor_ICMS), 2) AS icms,"
+            . ' SUM(T014_Valor_IPI) AS ipi, SUM(T014_Valor_Total_Custo) AS custo, SUM(T014_Valor_Total_Desconto) AS desconto, SUM(T014_Valor_FCP_ST) AS fcp'
+            . ' FROM T014 WHERE T014_T013_Id = ? AND T014_Quantidade > 0', array($nota))[0] ?? array();
+        $s = static fn (string $campo): float => round((float) ($soma[$campo] ?? 0), 2);
+        $fora = static fn (float $digitado, float $apurado, float $limite): bool => round(abs($digitado - $apurado), 2) >= $limite;
+        $mensagem = '';
+        $desconto = round($c('Valor_Desconto_Produtos') + $c('Valor_Desconto'), 2);
+        if ($fora($desconto, $s('desconto'), 0.01)) {
+            $mensagem .= 'VALOR DOS DESCONTOS<br />Valor Digitado: ' . $r($desconto) . '<br />Valor Apurado: ' . $r($s('desconto')) . '<br />';
+        }
+        if ($fora($c('Valor_Total_ICMS'), $s('icms'), 0.05)) {
+            return 'VALOR DO ICMS<br />Valor Digitado: ' . $r($c('Valor_Total_ICMS')) . '<br />Valor Apurado: ' . $r($s('icms'))
+                . '<br />SUGESTÃO: Ajuste as casas decimais do valor do ICMS para corrigir.';
+        }
+        if ($fora($c('Valor_Total_IPI'), $s('ipi'), 0.5)) {
+            return 'Valor IPI do cabeçalho da NFe não confere com a soma dos produtos da NFe (IPI Cabeçalho: ' . $r($c('Valor_Total_IPI')) . ' IPI Produtos: ' . $r($s('ipi')) . ')';
+        }
+        $produtos = $c('Valor_Total_Produtos') > 0 ? $c('Valor_Total_Produtos') - $desconto : 0.0;
+        $apurado = round((float) ($soma['custo'] ?? 0) - (float) ($soma['desconto'] ?? 0), 2);
+        if ($fora($produtos, $apurado, 0.05)) {
+            $mensagem .= 'VALOR DOS PRODUTOS<br />Valor Digitado: ' . $r($produtos) . '<br />Valor Apurado: ' . $r($apurado);
+        }
+        if ($mensagem !== '') {
+            return 'Foram encontradas divergencias:<br />' . $mensagem;
+        }
+        $base = $c('Valor_Total_Base_ICMS') - max(0.0, $c('Valor_Total_Base_ICMS_Diferido'));
+        if ($fora($base, $s('base'), 0.01)) {
+            return 'VALOR BASE ICMS<br />Valor Digitado: ' . $r($base) . '<br />Valor Apurado: ' . $r($s('base'));
+        }
+        if ($fora($c('Valor_Total_FCP_ST'), $s('fcp'), 0.01)) {
+            return 'Valor do FCP ST no cabeçalho não confere com a soma dos produtos na nota, por favor verificar<br />Valor cabeçalho: '
+                . $r($c('Valor_Total_FCP_ST')) . '<br />Valor apurado: ' . $r($s('fcp'));
+        }
+        return null;
+    }
+
     /** @param array<string, mixed> $cab */
+    private static function temConhecimento(array $cab): bool
+    {
+        return (int) trim((string) ($cab['T013_Numero_Conhecimento'] ?? '')) > 0;
+    }
+
+    /** @param array<string, mixed> $cab */
+    private static function filtroConhecimento(array $cab): string
+    {
+        return 'T084_Numero_Conhecimento = ' . Literal::texto(trim((string) ($cab['T013_Numero_Conhecimento'] ?? ''))) . ' AND T084_D024_Id = ' . (int) ($cab['T013_D024_Id'] ?? 0)
+            . ' AND T085_Numero_Nota_Fiscal = ' . Literal::texto((string) ($cab['T013_Numero_Nota_Fiscal'] ?? ''));
+    }
+
+    /**
+     * EST004.php:7474-7639. Vários números separados por vírgula nunca passam no legado, que procura antes o texto inteiro.
+     * No estoque o legado exige o rateio exato (EST004.php:8868); aqui vale o centavo de tolerância das compras nos dois.
+     *
+     * @param array<string, mixed> $cab
+     */
     private static function conhecimento(Contexto $contexto, array $cab): ?string
     {
-        $numero = trim((string) ($cab['T013_Numero_Conhecimento'] ?? ''));
-        if ($numero === '' || $numero === 'NAO TEM' || (int) $numero <= 0) {
+        if (!self::temConhecimento($cab)) {
             return null;
         }
         if ((string) ($cab['T013_D022_Id'] ?? '') === '') {
             return self::TRANSPORTADORA;
         }
-        $linhas = self::linhas($contexto, "SELECT 'fx_conhecimento' AS fx_origem, T084_D022_Id, T085_T084_Id FROM T085 LEFT JOIN T084 ON T084_Id = T085_T084_Id"
-            . ' WHERE T084_Numero_Conhecimento = ' . Literal::texto($numero) . ' AND T084_D024_Id = ' . (int) ($cab['T013_D024_Id'] ?? 0)
-            . ' AND T085_Numero_Nota_FIscal = ' . Literal::texto((string) ($cab['T013_Numero_Nota_Fiscal'] ?? '')));
+        $linhas = self::linhas($contexto, "SELECT 'fx_conhecimento' AS fx_origem, T084_D022_Id, T084_C004_Id, T084_Flag_Cancelado, T085_T084_Id, T085_Valor_Total_Nota, T085_Valor_Rateio,"
+            . ' (SELECT SUM(R.T085_Valor_Rateio) FROM T085 R WHERE R.T085_T084_Id = T084_Id) AS rateio, T084_Valor_Conhecimento + IFNULL(T084_Valor_ICMS_ST, 0) AS conhecimento'
+            . ' FROM T085 LEFT JOIN T084 ON T084_Id = T085_T084_Id WHERE ' . self::filtroConhecimento($cab));
         if ($linhas === array()) {
             return self::CONHECIMENTO;
         }
-        if ((string) ($linhas[0]['T084_D022_Id'] ?? '') !== (string) ($cab['T013_D022_Id'] ?? '')) {
-            return self::TRANSPORTADORA_DIFERENTE;
+        $numero = trim((string) $cab['T013_Numero_Conhecimento']);
+        $valido = null;
+        foreach ($linhas as $linha) {
+            if ((string) ($linha['T084_D022_Id'] ?? '') !== (string) $cab['T013_D022_Id']) {
+                return self::TRANSPORTADORA_DIFERENTE;
+            }
+            if (round(abs((float) ($linha['rateio'] ?? 0) - (float) ($linha['conhecimento'] ?? 0)), 2) > 0.01) {
+                return 'O valor total do conhecimento não confere com o valor dos rateios, soma rateio R$ ' . $linha['rateio'] . ', valor conhecimento R$ ' . $linha['conhecimento'] . '.';
+            }
+            if (($linha['T084_Flag_Cancelado'] ?? '') !== 'S' && (string) ($linha['T084_C004_Id'] ?? '') === (string) ($cab['T013_C004_Id'] ?? '')) {
+                $valido ??= $linha;
+            }
         }
-        return null;
+        if ($valido === null) {
+            return 'CONHECIMENTO NÃO ENCONTRADO!<br />Verifique se existe o conhecimento: ' . $numero . '<br />na tela de Conhecimentos.';
+        }
+        if (round((float) $valido['T085_Valor_Total_Nota'], 2) !== round((float) ($cab['T013_Valor_Total'] ?? 0), 2)) {
+            return 'VALOR TOTAL DA NOTA NAO CONFERE COM OS LANCAMENTOS DO CONHECIMENTO ' . $numero;
+        }
+        return round((float) $valido['T085_Valor_Rateio'], 2) === round((float) ($cab['T013_Valor_Frete'] ?? 0), 2) ? null : self::FRETE_CONHECIMENTO;
     }
 
     private static function custo(Contexto $contexto, string $nota): ?string
@@ -771,7 +879,10 @@ final class Finalizar
             . ' D006_Flag_Venda_Compra_Outros, D006_Flag_Gera_Contas, D006_D014_Id, D006_D073_Id, T013_D014_Id, T013_D024_Id, T013_D022_Id,'
             . ' D024_Flag_Pre_Cadastro, D024_Nome_Empresa, D024_D062_Id, T013_D021_Id, T013_Percentual_Comissao_Representante, T013_C004_Id, C004_D024_Id, C004_Ultimo_Numero_Controle, T013_Numero_Nota_Fiscal,'
             . ' T013_Data_Emissao, T013_Data_Entrada, T013_Valor_Total, T013_Valor_Total_Produtos, T013_Valor_Mao_Obra, T013_Numero_Parcelas,'
-            . ' T013_Valor_Entrada, T013_D031_Id_Entrada, T013_Numero_Conhecimento, T013_Classe_Consumo, T013_Tipo_Ligacao, T013_Grupo_Tensao, T013_Tipo_Assinante'
+            . ' T013_Valor_Entrada, T013_D031_Id_Entrada, T013_Numero_Conhecimento, T013_Classe_Consumo, T013_Tipo_Ligacao, T013_Grupo_Tensao, T013_Tipo_Assinante,'
+            . ' T013_Flag_Validacoes, T013_Valor_Frete, T013_Valor_Seguro, T013_Valor_Total_IPI, T013_Valor_Despesas_Acessorias, T013_Valor_ICMS_Substituicao,'
+            . ' T013_Valor_Desconto, T013_Valor_Desconto_Produtos, T013_Valor_Total_FCP_ST, T013_Valor_Total_ICMS, T013_Valor_Total_Base_ICMS,'
+            . ' T013_Valor_Total_Base_ICMS_Diferido, T013_Mao_Obra_1, T013_Valor_Dolar, D006_Flag_Substituicao_Tributaria'
             . ' FROM T013 LEFT JOIN D006 ON D006_Id = T013_D006_Id LEFT JOIN D024 ON D024_Id = T013_D024_Id LEFT JOIN C004 ON C004_Id = T013_C004_Id'
             . ' WHERE T013_Id = ' . $nota . ' AND T013_C004_Id = ' . $contexto->empresa);
         return $linhas[0] ?? Nota::NAO_ENCONTRADA;
