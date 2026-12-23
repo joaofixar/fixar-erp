@@ -23,6 +23,15 @@ $repetido = (new BancoFalso())->quando('fx_cte_repetido', array(array('T084_Id' 
     'T084_Valor_Conhecimento' => '10,00', 'T084_Flag_Fechado' => 'N',
 ), true, array(22), $repetido);
 exigir(($gravou['geral'] ?? '') === 'Este conhecimento já foi lançado! Favor verificar.', 'repetido nao grava: ' . json_encode($gravou));
+foreach (array('form' => 'fx_cte_repetido', 'form/300' => 'fx_cte_abertas') as $caminho => $consulta) {
+    [$rota, $registro] = explode('/', $caminho) + array(1 => '');
+    $semLeitura = (new BancoFalso(array(array('T084_Id' => '300'))))->quando($consulta, static fn (): bool => false);
+    [, $gravou, $banco] = pedirJson('est', 'conhecimentos', $rota, $registro === '' ? '' : 'acaoId=' . $registro, array(
+        'T084_D022_Id' => '4', 'T084_Numero_Conhecimento' => '8812', 'T084_D024_Id' => '55', 'T084_D006_Id' => '8',
+        'T084_Valor_Conhecimento' => '10,00', 'T084_Flag_Fechado' => 'S',
+    ), true, array(22), $semLeitura);
+    exigir(($gravou['geral'] ?? '') === Escrita::FALHA_LEITURA && $banco->passos === array(), $consulta . ' recusada nao grava: ' . json_encode($gravou));
+}
 
 $cab = static fn (array $sobre = array()): array => $sobre + array(
     'T084_Id' => '300', 'T084_Numero_Conhecimento' => '8812', 'T084_Valor_Conhecimento' => '100',
@@ -43,6 +52,39 @@ $passos = implode("\n", $banco->passos);
 exigir(($pagar['ok'] ?? false) === true && str_contains($passos, 'INSERT INTO T015') && str_contains($passos, 'INSERT INTO T162'), 'gera o pagar: ' . $passos);
 $sql = $banco->ultima('fx_cte_cab');
 exigir(str_contains($sql, 'JOIN D014 ON D014_Id = IF(T084A_D014_Id > 0, T084A_D014_Id, D006_D014_Id)'), 'o grupo segue a conta do conhecimento (EST005.php:144): ' . $sql);
+// O título completo (EST005.php:163-205): emissão de hoje, valor e vencimento originais, sem pagamento.
+$titulo = array_values(array_filter($banco->passos, static fn (string $sql): bool => str_starts_with($sql, 'INSERT INTO T015')))[0] ?? '';
+$colunasT015 = static function (string $sql): array {
+    preg_match('/\((.*?)\) VALUES \((.*)\)$/s', $sql, $partes);
+    return array_combine(explode(', ', $partes[1]), str_getcsv($partes[2], ',', "'", ''));
+};
+$gravado = array_map('trim', $colunasT015(str_replace("', '", "','", $titulo)));
+$esperado = array(
+    'T015_D024_Id' => '55', 'T015_Data_Emissao' => date('Y-m-d'), 'T015_Data_Vencimento' => '2026-12-01',
+    'T015_Numero_Documento' => '8812', 'T015_Numero_Duplicata' => '8812', 'T015_Valor_Duplicata' => '100',
+    'T015_Valor_Juros' => '0', 'T015_Valor_Desconto' => '0', 'T015_Valor_Pago' => '0', 'T015_Valor_Total' => '100',
+    'T015_Observacao' => 'Conhecimento de Transporte 8812', 'T015_Valor_Original' => '100',
+    'T015_Data_Vencimento_Original' => '2026-12-01', 'T015_C004_Id' => '3', 'T015_Data_Pagamento' => '0000-00-00',
+    'T015_T084_Id' => '300', 'T015_D014_Id' => '6', 'T015_D032_Id' => '1', 'T015_D073_Id' => '2',
+);
+exigir($gravado == $esperado, 'o título completo: ' . json_encode($gravado));
+
+// A CFOP que gera contas sem conta recusa mesmo com conta no conhecimento (EST005.php:139).
+$pertence = static fn (BancoFalso $banco): BancoFalso => $banco->quando('T084_C004_Id = 3', array(array('T084_Id' => '300')));
+[, $pagar, $banco] = $comando('pagar', $pertence((new BancoFalso())->quando('fx_cte_cab', array($cab(array('D006_D014_Id' => '0', 'T084A_D014_Id' => '9'))))));
+exigir(str_contains((string) ($pagar['geral'] ?? ''), 'A CFOP gera contas a pagar e está sem uma conta definida!') && !str_contains(implode("\n", $banco->passos), 'INSERT'), 'cfop sem conta: ' . json_encode($pagar));
+
+// A consulta que falha não vira "sem linhas": nada é gravado.
+foreach (array('pagar' => 'fx_cte_titulo', 'cancelar' => 'fx_cte_titulo', 'excluir' => 'fx_cte_banco') as $nome => $consulta) {
+    [, $falhou, $banco] = $comando($nome, $pertence((new BancoFalso())->quando('fx_cte_cab', array($cab()))->quando($consulta, static fn (): bool => false)));
+    exigir(($falhou['geral'] ?? '') === Escrita::FALHA_LEITURA && !preg_match('/INSERT|UPDATE|DELETE/', implode("\n", $banco->passos)), $nome . ' com a consulta recusada: ' . json_encode($falhou) . implode("\n", $banco->passos));
+}
+[, $falhou, $banco] = $comando('cancelar', $pertence((new BancoFalso())->quando('fx_cte_cab', array($cab()))->quando('fx_cte_notas', static fn (): bool => false)));
+exigir(($falhou['geral'] ?? '') === Escrita::FALHA_LEITURA && $banco->passos === array(), 'cancelar sem ler as notas: ' . json_encode($falhou));
+$recusa = $pertence((new BancoFalso())->quando('fx_cte_cab', array($cab()))->quando('fx_cte_titulo', array())->quando('fx_cte_pessoa', array(array('D024_Id' => '55'))));
+$recusa->recusar = array('INSERT INTO T015');
+[, $falhou, $banco] = $comando('pagar', $recusa);
+exigir(($falhou['geral'] ?? '') === Escrita::FALHA_TITULO && $banco->passos === array('ROLLBACK'), 'o título recusado desfaz: ' . json_encode($banco->passos));
 
 [, $cancelou] = $comando('cancelar', (new BancoFalso(array(array('T084_Id' => '300'))))->quando('fx_cte_cab', array($cab(array('T084_Flag_Cancelado' => 'S'))))->quando('T084_C004_Id = 3', array(array('T084_Id' => '300'))));
 exigir(($cancelou['geral'] ?? '') === Escrita::JA_CANCELADO, 'ja cancelado: ' . json_encode($cancelou));
@@ -175,7 +217,6 @@ exigir(($gravou['geral'] ?? '') === 'Nota não encontrada!' && !str_contains(imp
 
 $saida = $bancoNota(array(
     'fx_cte_saida' => array(array('T007_Id' => '77')),
-    'fx_cte_incluida' => array(array('T085_Flag_Tipo_Nota' => 'S', 'T085_Numero_Nota_Fiscal' => '4521')),
 ));
 [, $gravou, $banco] = pedirJson('est', 'conhecimentos', 'filha/notas/300/form', post: array(
     'T085_Numero_Nota_Fiscal' => '4521', 'T085_Valor_Total_Nota' => '15,00', 'T085_Flag_Tipo_Nota' => 'S',

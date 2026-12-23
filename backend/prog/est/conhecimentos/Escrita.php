@@ -2,9 +2,9 @@
 
 namespace Fx\Prog\Est\Conhecimentos;
 
+use Fx\Framework\Banco\Conexao;
 use Fx\Framework\Contexto;
 use Fx\Framework\Formulario\Auditoria;
-use Fx\Framework\Literal;
 
 /**
  * Gerar o pagar (EST005.php:96), cancelar (EST005.php:55) e excluir (EST005.php:13).
@@ -21,10 +21,35 @@ final class Escrita
     public const COM_NOTA = 'Existem notas fiscais referente a este conhecimento. Cancele as notas fiscais para cancelar este conhecimento!';
     public const ABERTO = 'Este conhecimento não foi finalizado ainda, utilize a opção excluir';
     public const COM_BANCO = 'Titulo não pode ser excluido pois possui lançamentos bancários. Favor verificar.';
+    public const FALHA_LEITURA = 'Não foi possível ler a base. Nada foi gravado.';
     public const NAO_ENCONTRADO = 'Não encontrei o T084_Id';
 
     /** @return array{ok: bool, geral?: string} */
     public static function pagar(Contexto $contexto, string $id): array
+    {
+        $banco = $contexto->banco;
+        if ($banco === null || !$banco->iniciar()) {
+            return array('ok' => false, 'geral' => self::FALHA_TITULO);
+        }
+        $titulo = self::titulo($contexto, $id, date('Y-m-d'));
+        if (!$titulo['ok']) {
+            $banco->desfazer();
+            return $titulo;
+        }
+        if (!$banco->confirmar()) {
+            $banco->desfazer();
+            return array('ok' => false, 'geral' => self::FALHA_TITULO);
+        }
+        self::auditar($contexto, 'I', 'T015', (string) $titulo['titulo'], 'pagar conhecimento ' . $id);
+        return array('ok' => true);
+    }
+
+    /**
+     * O título do conhecimento (EST005.php:96-212), dentro da transação de quem chama.
+     *
+     * @return array{ok: bool, geral?: string, titulo?: string}
+     */
+    public static function titulo(Contexto $contexto, string $id, string $emissao): array
     {
         $cte = self::cabecalho($contexto, $id);
         if ($cte === null) {
@@ -37,23 +62,30 @@ final class Escrita
         $titulos = $banco->consultar(
             "SELECT 'fx_cte_titulo' AS fx_origem, T015_Id FROM T015 WHERE T015_T084_Id = " . $id . " AND T015_Flag_Cancelada != 'S'"
         );
-        if (is_array($titulos) && $titulos !== array()) {
+        if ($titulos === false) {
+            return array('ok' => false, 'geral' => self::FALHA_LEITURA);
+        }
+        if ($titulos !== array()) {
             return array('ok' => false, 'geral' => 'Já foi gerado o título a pagar Nº ' . $cte['T084_Numero_Conhecimento'] . ' para este conhecimento!');
         }
         if ((int) ($cte['T084_D073_Id'] ?? 0) <= 0) {
             return array('ok' => false, 'geral' => self::SEM_CENTRO);
         }
+        // EST005.php:139: a conta que falta é a da CFOP, mesmo com conta no conhecimento.
         $gera = (string) ($cte['D006_Flag_Gera_Contas'] ?? '');
-        if (($gera === 'P' || $gera === 'R') && (int) ($cte['D006_D014_Id'] ?? 0) <= 0 && (int) ($cte['T084A_D014_Id'] ?? 0) <= 0) {
+        if (($gera === 'P' || $gera === 'R') && (int) ($cte['D006_D014_Id'] ?? 0) <= 0) {
             $tipo = $gera === 'P' ? 'pagar' : 'receber';
             return array('ok' => false, 'geral' => "A CFOP gera contas a {$tipo} e está sem uma conta definida! Verifique o cadastro da CFOP.");
         }
         $conta = (int) ($cte['T084A_D014_Id'] ?? 0) > 0 ? (string) $cte['T084A_D014_Id'] : (string) ($cte['D006_D014_Id'] ?? '');
         $pessoa = $banco->consultar(
-            "SELECT 'fx_cte_pessoa' AS fx_origem, D024_Id FROM D024 WHERE D024_Cnpj = " . Literal::texto((string) ($cte['D022_Cnpj'] ?? ''))
-            . " AND D024_Flag_Ativo != 'N'"
+            "SELECT 'fx_cte_pessoa' AS fx_origem, D024_Id FROM D024 WHERE D024_Cnpj = ? AND D024_Flag_Ativo != 'N'",
+            array((string) ($cte['D022_Cnpj'] ?? ''))
         );
-        $fornecedor = is_array($pessoa) ? (string) ($pessoa[0]['D024_Id'] ?? '') : '';
+        if ($pessoa === false) {
+            return array('ok' => false, 'geral' => self::FALHA_LEITURA);
+        }
+        $fornecedor = (string) ($pessoa[0]['D024_Id'] ?? '');
         if ($fornecedor === '') {
             return array('ok' => false, 'geral' => self::SEM_PESSOA);
         }
@@ -61,30 +93,30 @@ final class Escrita
         if ($vencimento === '' || $vencimento === '0000-00-00') {
             return array('ok' => false, 'geral' => self::SEM_VENCIMENTO);
         }
-        if (!$banco->iniciar()) {
-            return array('ok' => false, 'geral' => self::FALHA_TITULO);
-        }
-        $campos = array(
+        $numero = (string) $cte['T084_Numero_Conhecimento'];
+        $valor = (string) $cte['T084_Valor_Conhecimento'];
+        $gravado = self::inserir($banco, 'T015', array(
             'T015_D024_Id' => $fornecedor,
-            'T015_Numero_Documento' => (string) $cte['T084_Numero_Conhecimento'],
-            'T015_Numero_Duplicata' => (string) $cte['T084_Numero_Conhecimento'],
-            'T015_Valor_Duplicata' => (string) $cte['T084_Valor_Conhecimento'],
-            'T015_Valor_Total' => (string) $cte['T084_Valor_Conhecimento'],
-            'T015_Observacao' => 'Conhecimento de Transporte ' . $cte['T084_Numero_Conhecimento'],
+            'T015_Data_Emissao' => $emissao,
+            'T015_Data_Vencimento' => $vencimento,
+            'T015_Numero_Documento' => $numero,
+            'T015_Numero_Duplicata' => $numero,
+            'T015_Valor_Duplicata' => $valor,
+            'T015_Valor_Juros' => '0',
+            'T015_Valor_Desconto' => '0',
+            'T015_Valor_Pago' => '0',
+            'T015_Valor_Total' => $valor,
+            'T015_Observacao' => 'Conhecimento de Transporte ' . $numero,
+            'T015_Valor_Original' => $valor,
+            'T015_Data_Vencimento_Original' => $vencimento,
             'T015_C004_Id' => (string) $contexto->empresa,
+            'T015_Data_Pagamento' => '0000-00-00',
             'T015_T084_Id' => $id,
             'T015_D014_Id' => $conta,
             'T015_D032_Id' => (string) ($cte['D014_D032_Id'] ?? ''),
             'T015_D073_Id' => (string) $cte['T084_D073_Id'],
-            'T015_Data_Vencimento' => $vencimento,
-        );
-        $gravado = self::inserir($banco, 'T015', $campos);
-        if ($gravado === false || !$banco->confirmar()) {
-            $banco->desfazer();
-            return array('ok' => false, 'geral' => self::FALHA_TITULO);
-        }
-        self::auditar($contexto, 'I', 'T015', $gravado, 'pagar conhecimento ' . $id);
-        return array('ok' => true);
+        ));
+        return $gravado === false ? array('ok' => false, 'geral' => self::FALHA_TITULO) : array('ok' => true, 'titulo' => $gravado);
     }
 
     /** @return array{ok: bool, geral?: string} */
@@ -101,14 +133,20 @@ final class Escrita
         $titulos = $banco->consultar(
             "SELECT 'fx_cte_titulo' AS fx_origem, T015_Id FROM T015 WHERE T015_T084_Id = " . $id . " AND T015_Flag_Cancelada != 'S'"
         );
-        if (is_array($titulos) && $titulos !== array()) {
+        if ($titulos === false) {
+            return array('ok' => false, 'geral' => self::FALHA_LEITURA);
+        }
+        if ($titulos !== array()) {
             return array('ok' => false, 'geral' => self::COM_TITULO);
         }
         $notas = $banco->consultar(
             "SELECT 'fx_cte_notas' AS fx_origem, T013_Id FROM T084 LEFT JOIN T085 ON T085_T084_Id = T084_Id"
             . " LEFT JOIN T013 ON T013_Id = T085_T013_Id WHERE T084_Id = " . $id . " AND T013_Flag_Cancelada != 'S'"
         );
-        if (is_array($notas) && $notas !== array()) {
+        if ($notas === false) {
+            return array('ok' => false, 'geral' => self::FALHA_LEITURA);
+        }
+        if ($notas !== array()) {
             return array('ok' => false, 'geral' => self::COM_NOTA);
         }
         if (($cte['T084_Flag_Fechado'] ?? '') === 'N') {
@@ -140,7 +178,10 @@ final class Escrita
         $banco_ = $banco->consultar(
             "SELECT 'fx_cte_banco' AS fx_origem, T019_Id FROM T015 LEFT JOIN T019 ON T019_T015_Id = T015_Id WHERE T015_T084_Id = " . $id
         );
-        if (is_array($banco_) && (int) ($banco_[0]['T019_Id'] ?? 0) > 0) {
+        if ($banco_ === false) {
+            return array('ok' => false, 'geral' => self::FALHA_LEITURA);
+        }
+        if ((int) ($banco_[0]['T019_Id'] ?? 0) > 0) {
             return array('ok' => false, 'geral' => self::COM_BANCO);
         }
         if (!$banco->iniciar()) {
@@ -185,17 +226,13 @@ final class Escrita
         return is_array($linhas) && isset($linhas[0]) ? $linhas[0] : null;
     }
 
-    /** @param array<string, string> $campos */
-    private static function inserir(\Fx\Framework\Banco\Conexao $banco, string $tabela, array $campos): string|false
+    /** @param array<string, string|null> $campos */
+    public static function inserir(Conexao $banco, string $tabela, array $campos): string|false
     {
-        $colunas = array();
-        $valores = array();
-        foreach ($campos as $coluna => $valor) {
-            $colunas[] = $coluna;
-            $valores[] = Literal::texto($valor);
-        }
-        $id = $banco->executar('INSERT INTO ' . $tabela . ' (' . implode(', ', $colunas) . ') VALUES (' . implode(', ', $valores) . ')');
-        return $id === false ? false : (string) $id;
+        return $banco->executar(
+            'INSERT INTO ' . $tabela . ' (' . implode(', ', array_keys($campos)) . ') VALUES (' . implode(', ', array_fill(0, count($campos), '?')) . ')',
+            array_values($campos)
+        );
     }
 
     private static function auditar(Contexto $contexto, string $acao, string $tabela, string $id, string $query): void
