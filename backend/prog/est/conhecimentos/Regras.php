@@ -35,7 +35,7 @@ final class Regras extends Base
                 "SELECT 'fx_cte_repetido' AS fx_origem, T084_Id FROM T084 WHERE T084_D022_Id = " . Literal::texto($transportadora)
                 . ' AND T084_Numero_Conhecimento = ' . Literal::texto($numero) . ' AND T084_C004_Id = ' . $contexto->empresa
             );
-            return is_array($linhas) && $linhas !== array() ? self::REPETIDO : null;
+            return $linhas === false ? Escrita::FALHA_LEITURA : ($linhas !== array() ? self::REPETIDO : null);
         }
         if (($pedido->campos['T084_Flag_Fechado'] ?? '') !== 'S' || $contexto->banco === null) {
             return null;
@@ -43,7 +43,7 @@ final class Regras extends Base
         $abertas = $contexto->banco->consultar(
             "SELECT 'fx_cte_abertas' AS fx_origem, T085_Id FROM T085 WHERE T085_T084_Id = " . $id . " AND T085_Flag_Fechado = 'N'"
         );
-        return is_array($abertas) && $abertas !== array() ? self::NOTAS_ABERTAS : null;
+        return $abertas === false ? Escrita::FALHA_LEITURA : ($abertas !== array() ? self::NOTAS_ABERTAS : null);
     }
 
     /** A empresa, quem lançou e a entrada, que a lista filtra (grid.php:84-85). O CNPJ copia o da transportadora (form.php:567). */
