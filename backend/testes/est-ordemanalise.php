@@ -101,4 +101,11 @@ exigir(!str_contains($b->ultima('FROM T224'), 'Vendedor.C007_C007_Id = 7'), 'fil
 $titulos = array_column($inspetor['secoes'] ?? array(), 'titulo');
 exigir(in_array('Alçada', $titulos, true) && in_array('Você EU', $titulos, true), 'inspetor: ' . json_encode($inspetor));
 
+// Consulta que falha não aprova com total, prazo ou desconto zerado.
+foreach (array('fx_aprovar_oc', 'fx_prazo_oc', 'fx_desconto_oc') as $trecho) {
+    $b = (new BancoFalso())->quando($trecho, static fn (): bool => false);
+    $resposta = Fx\Prog\Est\Ordemanalise\Analise::aprovar(new Fx\Framework\Contexto(banco: $b, empresa: 3, usuario: 7), '500');
+    exigir(($resposta['ok'] ?? true) === false && $b->passos === array(), 'aprovar com falha em ' . $trecho . ': ' . json_encode($resposta));
+}
+
 echo "ok\n";
