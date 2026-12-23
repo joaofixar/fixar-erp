@@ -26,7 +26,7 @@ final class Faltas
     /** est017/grid.php:179. */
     public const FALTA_PRODUZIR = '(T006_Quantidade-' . self::RESERVA . '-T006_Quantidade_OP)';
 
-    /** O que está em montagem não cancelada (est009/grid.php:2657). */
+    /** O que está em montagem não cancelada (est009/grid.php:2652). */
     private const EM_MONTAGEM = '(SELECT SUM(T048_Quantidade) FROM T048 LEFT JOIN T047 ON T047_Id=T048_T047_Id WHERE T048_D049_Id = D049_Id'
         . " AND T047_C004_Id = D009_C004_Id AND (T047_Flag_Status != 'A' OR T047_Flag_Status IS NULL))";
 
