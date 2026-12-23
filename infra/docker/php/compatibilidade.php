@@ -3,6 +3,35 @@
 error_reporting(E_ALL & ~E_DEPRECATED & ~E_NOTICE & ~E_WARNING);
 ini_set('display_errors', '0');
 
+// As contas do fornecedor (root, hard_*) não entram por nenhuma porta (.scratch/porta-e-acesso,
+// etapa 1). O login antigo do Hardness deixa um hard_* com qualquer senha entrar como o usuário 63
+// quando o domínio configurado não é o do fornecedor, e o nosso não é. Recusamos aqui, antes de
+// qualquer código, porque o arquivo é carregado em todo pedido e a correção porta a porta voltaria
+// na próxima publicação do fornecedor. A porta nova (/fx/entrar.php) já recusa e manda o login em
+// JSON, então o login não chega por $_POST nem $_GET e ela não passa por esta regra.
+(static function (): void {
+    // 'login': a maioria das portas; 'Login': o diálogo de dentro do Hardness; 'l': o login antigo
+    // (sai na etapa 3). Não lemos $_COOKIE para um cookie de mesmo nome não recusar outra tela.
+    foreach (array('login', 'Login', 'l') as $campo) {
+        $bruto = $_POST[$campo] ?? $_GET[$campo] ?? null;
+        if (!is_string($bruto)) {
+            continue;
+        }
+        $valor = strtolower(trim($bruto));
+        if ($valor === 'root' || strncmp($valor, 'hard_', 5) === 0) {
+            error_log(sprintf(
+                'fx acesso: conta do fornecedor recusada login=%s ip=%s',
+                $valor,
+                (string) ($_SERVER['HTTP_X_FORWARDED_FOR'] ?? $_SERVER['REMOTE_ADDR'] ?? '')
+            ));
+            http_response_code(403);
+            header('Content-Type: text/plain; charset=utf-8');
+            echo 'Acesso negado.';
+            exit;
+        }
+    }
+})();
+
 // No PHP 8.1 o mysqli passou a lançar exceção. O legado trata o false da consulta.
 if (function_exists('mysqli_report')) {
     mysqli_report(MYSQLI_REPORT_OFF);
