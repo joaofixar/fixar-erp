@@ -245,31 +245,7 @@ final class Itens
     /** @return array<string, mixed>|array{ok: false, geral: string} */
     private static function notaEditavel(Contexto $contexto): array
     {
-        [$id, $erro] = Venda::aberta($contexto);
-        if ($erro !== null) {
-            return array('ok' => false, 'geral' => $erro);
-        }
-        if ($id === null) {
-            return array('ok' => false, 'geral' => Venda::SEM_VENDA);
-        }
-        $linhas = $contexto->banco?->consultar(
-            'SELECT T007_Id, T007_C004_Id, T007_D024_Id, T007_Flag_Destino_Produto, T007_Numero_Protocolo_Nfe, T007_Flag_Travar_Nota'
-            . ' FROM T007 WHERE T007_Id = ?',
-            array($id)
-        );
-        if ($linhas === false || !isset($linhas[0])) {
-            return array('ok' => false, 'geral' => self::FALHA);
-        }
-        if ((string) ($linhas[0]['T007_C004_Id'] ?? '') !== (string) $contexto->empresa) {
-            return array('ok' => false, 'geral' => Venda::OUTRA_EMPRESA);
-        }
-        if (trim((string) ($linhas[0]['T007_Numero_Protocolo_Nfe'] ?? '')) !== '') {
-            return array('ok' => false, 'geral' => self::TRAVADA);
-        }
-        if ((string) ($linhas[0]['T007_Flag_Travar_Nota'] ?? '') === 'S') {
-            return array('ok' => false, 'geral' => self::FINALIZADA);
-        }
-        return $linhas[0];
+        return Venda::editavel($contexto);
     }
 
     /** @return array<string, mixed>|null */

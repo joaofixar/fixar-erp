@@ -1,11 +1,16 @@
 <?php
 
 // PDV (legado ven015, permissão 252): abre a venda, retoma a NFC-e aberta do usuário
-// e passa o item. Ticket 01 de .scratch/pdv. O menu continua no Hardness até o ticket 06.
+// e passa o item. Tickets 01 e 02 de .scratch/pdv. O menu continua no Hardness até o ticket 06.
 //
-//  POST comando/abrir/     retoma a venda aberta ou grava NFC-e com o cliente padrão do cupom
-//  GET  consulta/produtos/ procura produto da empresa
-//  POST comando/item/      incluir, alterar ou excluir item; devolve a venda com os totais
+//  POST comando/abrir/      retoma a venda aberta ou grava NFC-e com o cliente padrão do cupom
+//  GET  consulta/produtos/  procura produto da empresa
+//  POST comando/item/       incluir, alterar ou excluir item; devolve a venda com os totais
+//  POST comando/documento/  CPF ou CNPJ no cabeçalho da NFC-e
+//  POST comando/desconto/   desconto em reais no cabeçalho, dentro da alçada
+//  POST comando/autorizar/  supervisor ou diretor libera o desconto acima da alçada
+//  POST comando/vendedor/   troca o vendedor interno da nota
+//  POST comando/cancelar/   apaga a venda ainda não finalizada e limpa o usuário
 
 if (PHP_SAPI !== 'cli') {
     exit(1);
@@ -127,6 +132,89 @@ exigir(($excluiu['ok'] ?? false) === true && str_contains($passos, 'DELETE FROM 
 
 [, $outraNota] = pedirJson('ven', 'pdv', 'comando/item', post: array('acao' => 'incluir', 'produto' => '15', 'quantidade' => '1', 'preco' => '10'), envio: true, permissoes: $com, banco: (new BancoFalso())->quando('FROM C007', $outra)->quando('FROM T007', array(array('T007_Id' => '99', 'T007_C004_Id' => '9'))));
 exigir(($outraNota['ok'] ?? true) === false && ($outraNota['geral'] ?? '') === 'A nota não é desta empresa.', 'item em nota de outra empresa recusa: ' . json_encode($outraNota));
+
+// Ticket 02: CPF no cabeçalho (ven015/form.php:288-323).
+$notaCpf = $nota;
+$notaCpf[0]['T007_Cliente_CNPJ_CPF'] = '';
+$banco = (new BancoFalso())->quando('FROM C007', $aberta)->quando('FROM T007', $notaCpf);
+[, $cpf, $b] = pedirJson('ven', 'pdv', 'comando/documento', post: array('documento' => '529.982.247-25'), envio: true, permissoes: $com, banco: $banco);
+$passos = implode("\n", $b->passos);
+exigir(($cpf['ok'] ?? false) === true && str_contains($passos, 'UPDATE T007') && str_contains($passos, 'T007_Cliente_CNPJ_CPF') && str_contains($passos, '52998224725'), 'CPF grava no cabecalho: ' . json_encode($cpf) . ' ' . $passos);
+
+// CNPJ só com permiteGerarNFCPessoaJuridica (ven015/tab.php:38-40).
+$semPj = array('C031' => array('permiteGerarNFCPessoaJuridica' => 'N', 'codigoClienteCupomFiscal' => '6726'));
+$banco = (new BancoFalso())->quando('FROM C007', $aberta)->quando('FROM T007', $notaCpf);
+[, $cnpj, $b] = pedirJson('ven', 'pdv', 'comando/documento', post: array('documento' => '11.222.333/0001-81'), envio: true, permissoes: $com, banco: $banco, hardness: $semPj);
+exigir(($cnpj['ok'] ?? true) === false && str_contains((string) ($cnpj['geral'] ?? ''), 'pessoa jurídica') && !str_contains(implode("\n", $b->passos), 'UPDATE T007'), 'CNPJ recusa sem a opcao da empresa: ' . json_encode($cnpj) . ' ' . implode("\n", $b->passos));
+
+$comPj = array('C031' => array('permiteGerarNFCPessoaJuridica' => 'S', 'codigoClienteCupomFiscal' => '6726'));
+$banco = (new BancoFalso())->quando('FROM C007', $aberta)->quando('FROM T007', $notaCpf);
+[, $cnpj, $b] = pedirJson('ven', 'pdv', 'comando/documento', post: array('documento' => '11.222.333/0001-81'), envio: true, permissoes: $com, banco: $banco, hardness: $comPj);
+$passos = implode("\n", $b->passos);
+exigir(($cnpj['ok'] ?? false) === true && str_contains($passos, 'UPDATE T007') && str_contains($passos, '11222333000181'), 'CNPJ grava com a opcao da empresa: ' . json_encode($cnpj) . ' ' . $passos);
+
+// Desconto dentro da alçada à vista (ven015/form_func-ajax.php:288-331).
+$alcada = array('C031' => array(
+    'codigoClienteCupomFiscal' => '6726',
+    'permiteGerarNFCPessoaJuridica' => 'S',
+    'alcadaVendaSupervisor_descontoMinimoSupervisorAVista' => '34.00',
+    'alcadaVendaSupervisor_descontoMaximoSupervisorAVista' => '38.50',
+));
+$notaDesc = $nota;
+$notaDesc[0]['T007_Valor_Total_Produtos_Sem_Desconto'] = '20.00';
+$notaDesc[0]['T007_Valor_Desconto'] = '0.00';
+$banco = (new BancoFalso())->quando('FROM C007', $aberta)->quando('FROM T007', $notaDesc)->quando('FROM C035', array());
+[, $desc, $b] = pedirJson('ven', 'pdv', 'comando/desconto', post: array('valor' => '4,00'), envio: true, permissoes: $com, banco: $banco, hardness: $alcada);
+$passos = implode("\n", $b->passos);
+exigir(($desc['ok'] ?? false) === true && str_contains($passos, 'UPDATE T007') && str_contains($passos, 'T007_Valor_Desconto') && str_contains($passos, '4'), 'desconto dentro da alcada grava: ' . json_encode($desc) . ' ' . $passos);
+
+$banco = (new BancoFalso())->quando('FROM C007', $aberta)->quando('FROM T007', $notaDesc)->quando('FROM C035', array());
+[, $acima, $b] = pedirJson('ven', 'pdv', 'comando/desconto', post: array('valor' => '10,00'), envio: true, permissoes: $com, banco: $banco, hardness: $alcada);
+$passos = implode("\n", $b->passos);
+exigir(($acima['ok'] ?? true) === false && str_contains((string) ($acima['geral'] ?? ''), 'maior que') && str_contains((string) ($acima['geral'] ?? ''), '34') && !str_contains($passos, 'UPDATE T007'), 'desconto acima da alcada pede autorizacao e nao grava: ' . json_encode($acima) . ' ' . $passos);
+
+// 35% passa do mínimo 34 e cabe no máximo do supervisor 38,50 (autoriza.php:99-164).
+$senhaSuper = password_hash('segredo12', PASSWORD_BCRYPT);
+$supervisor = array(array(
+    'C007_Id' => '9', 'C007_Login' => 'super', 'C007_Senha' => $senhaSuper,
+    'C007_Flag_Vendedor' => 'S', 'C007_Ativo' => 'S',
+));
+$banco = (new BancoFalso())
+    ->quando('C007_T007_Id_PDV', $aberta)
+    ->quando('C007_Login', $supervisor)
+    ->quando('FROM T007', $notaDesc);
+[, $autorizou, $b] = pedirJson('ven', 'pdv', 'comando/autorizar', post: array('login' => 'super', 'senha' => 'segredo12', 'valor' => '7,00'), envio: true, permissoes: $com, banco: $banco, hardness: $alcada);
+$passos = implode("\n", $b->passos);
+exigir(($autorizou['ok'] ?? false) === true && str_contains($passos, 'INSERT INTO C035') && str_contains($passos, "'T007'") && str_contains($passos, "'50'") && str_contains($passos, "'9'"), 'supervisor autoriza o desconto: ' . json_encode($autorizou) . ' ' . $passos);
+
+$banco = (new BancoFalso())
+    ->quando('C007_T007_Id_PDV', $aberta)
+    ->quando('FROM T007', $notaDesc)
+    ->quando('FROM C035', array(array('C035_Valor' => '35.00')));
+[, $desc, $b] = pedirJson('ven', 'pdv', 'comando/desconto', post: array('valor' => '7,00'), envio: true, permissoes: $com, banco: $banco, hardness: $alcada);
+$passos = implode("\n", $b->passos);
+exigir(($desc['ok'] ?? false) === true && str_contains($passos, 'T007_Valor_Desconto') && str_contains($passos, '7'), 'com autorizacao o desconto acima da alcada grava: ' . json_encode($desc) . ' ' . $passos);
+
+// Vendedor da nota (ven015/form.php:540-584).
+$vendedor = array(array('C007_Id' => '12', 'C007_Ativo' => 'S', 'C007_Flag_Vendedor' => 'V', 'C007_Primeiro_Nome' => 'ANA'));
+$banco = (new BancoFalso())
+    ->quando('C007_T007_Id_PDV', $aberta)
+    ->quando('FROM T007', $notaDesc)
+    ->quando('C007_Flag_Vendedor', $vendedor);
+[, $trocou, $b] = pedirJson('ven', 'pdv', 'comando/vendedor', post: array('vendedor' => '12'), envio: true, permissoes: $com, banco: $banco);
+$passos = implode("\n", $b->passos);
+exigir(($trocou['ok'] ?? false) === true && str_contains($passos, 'UPDATE T007') && str_contains($passos, 'T007_C007_Id_Vendedor_Interno') && str_contains($passos, "'12'"), 'trocar o vendedor grava na nota: ' . json_encode($trocou) . ' ' . $passos);
+
+// Cancelar venda aberta (ven015/form_func-ajax.php:10-18 e VEN003.php:17477-17709).
+$banco = (new BancoFalso())
+    ->quando('C007_T007_Id_PDV', $aberta)
+    ->quando('FROM T007', $notaDesc)
+    ->quando('FROM T002', array())
+    ->quando('FROM T127', array())
+    ->quando('FROM T008', $itemLinha);
+[, $cancelou, $b] = pedirJson('ven', 'pdv', 'comando/cancelar', post: array(), envio: true, permissoes: $com, banco: $banco);
+$passos = implode("\n", $b->passos);
+exigir(($cancelou['ok'] ?? false) === true && str_contains($passos, 'DELETE FROM T007') && str_contains($passos, 'C007_T007_Id_PDV'), 'cancelar apaga a nota aberta e limpa a venda do usuario: ' . json_encode($cancelou) . ' ' . $passos);
 
 $menu = require dirname(__DIR__) . '/menu/entradas.php';
 $pdv = array_values(array_filter($menu, static fn (array $e): bool => ($e['codigo'] ?? '') === 'PDV'));

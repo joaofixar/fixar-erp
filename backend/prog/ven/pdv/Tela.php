@@ -32,6 +32,7 @@ final class Tela extends Base
         return match ($nome) {
             'venda' => Venda::ler($contexto),
             'produtos' => Itens::procurar($contexto, $dados),
+            'vendedores' => Venda::vendedores($contexto),
             default => null,
         };
     }
@@ -41,6 +42,11 @@ final class Tela extends Base
         return match ($nome) {
             'abrir' => Venda::abrir($contexto),
             'item' => Itens::comando($contexto, $dados),
+            'documento' => Venda::documento($contexto, $dados),
+            'desconto' => Venda::desconto($contexto, $dados),
+            'autorizar' => Venda::autorizar($contexto, $dados),
+            'vendedor' => Venda::vendedor($contexto, $dados),
+            'cancelar' => Venda::cancelar($contexto),
             default => null,
         };
     }

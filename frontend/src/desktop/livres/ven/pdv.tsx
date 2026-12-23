@@ -1,11 +1,16 @@
-// PDV: a venda NFC-e do caixa. Abre ou retoma a venda do usuário, passa o item pelo teclado
-// e mostra os totais. O servidor é backend/prog/ven/pdv.
+// PDV: a venda NFC-e do caixa. Abre ou retoma a venda do usuário, passa o item pelo teclado,
+// informa CPF ou CNPJ, aplica desconto, troca o vendedor e cancela a venda ainda aberta.
+// O servidor é backend/prog/ven/pdv.
 import * as React from "react";
 import * as z from "zod/mini";
 import { ATALHOS } from "../../atalhos";
+import { Abas } from "../../componentes/Abas";
 import { Aviso, type TomDoAviso } from "../../componentes/Aviso";
-import { Botao } from "../../componentes/Botao";
+import { Barra } from "../../componentes/Barra";
+import { Botao, NaBarraDeComandos } from "../../componentes/Botao";
 import { Campo, Entrada } from "../../componentes/Campo";
+import { Escolha } from "../../componentes/Escolha";
+import { Janela } from "../../componentes/Janela";
 import { Procura } from "../../componentes/Procura";
 import { Vazio } from "../../componentes/Vazio";
 import { mascaraDeValor } from "../../mascaras";
@@ -28,8 +33,19 @@ const Venda = z.object({
   id: z.optional(z.string()),
   cliente: z.optional(z.string()),
   nome: z.optional(z.string()),
+  documento: z.optional(z.string()),
+  vendedor: z.optional(z.string()),
+  desconto: z.optional(z.string()),
+  permiteCnpj: z.optional(z.string()),
   itens: z.optional(z.array(Item)),
-  totais: z.optional(z.object({ produtos: z.string(), total: z.string() })),
+  totais: z.optional(
+    z.object({
+      produtos: z.string(),
+      semDesconto: z.optional(z.string()),
+      desconto: z.optional(z.string()),
+      total: z.string(),
+    }),
+  ),
 });
 
 const Produtos = z.object({
@@ -45,19 +61,41 @@ const Produtos = z.object({
   ),
 });
 
+const Vendedores = z.object({
+  opcoes: z.array(z.object({ valor: z.string(), rotulo: z.string() })),
+});
+
 type Venda = z.infer<typeof Venda>;
+type JanelaPdv = "documento" | "desconto" | "autorizar" | "vendedor" | "cancelar" | null;
 
 function dinheiro(valor: string): string {
   const n = Number(valor);
   return Number.isFinite(n) ? n.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : valor;
 }
 
+function numero(valor: string): number {
+  const n = Number(valor.replace(/\./g, "").replace(",", "."));
+  return Number.isFinite(n) ? n : 0;
+}
+
 const QUANTIDADE = mascaraDeValor(2);
 const PRECO = mascaraDeValor(2);
+const CANCELAR =
+  "Deseja excluir a Nota Fiscal? Este processo irá excluir a nota fiscal e seus itens, assim como os títulos a receber, boletos e lançamentos no caixas e bancos referentes a esta nota.";
 
 function daLinha(campo: HTMLInputElement, nome: "quantidade" | "preco", reserva: string): string {
   const irmao = campo.closest("tr")?.querySelector<HTMLInputElement>(`[data-pdv="${nome}"]`);
   return irmao?.value ?? reserva;
+}
+
+function percentualDoDesconto(venda: Venda | null, valor: string): string {
+  const produtos = Number(venda?.totais?.produtos ?? 0);
+  const sem = Number(venda?.totais?.semDesconto ?? produtos);
+  const desconto = numero(valor);
+  if (!(produtos > 0) || !(desconto > 0)) return "0,00";
+  let pct = (desconto / produtos) * 100;
+  if (sem > 0) pct += ((sem - produtos) / sem) * 100;
+  return pct.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
 
 export default function Pdv({ fonte, tomarFoco = true }: PropsDaTelaLivre) {
@@ -66,12 +104,22 @@ export default function Pdv({ fonte, tomarFoco = true }: PropsDaTelaLivre) {
   const raiz = React.useRef<HTMLDivElement>(null);
   const [venda, setVenda] = React.useState<Venda | null>(null);
   const [aviso, setAviso] = React.useState<{ tom: TomDoAviso; texto: string } | null>(null);
-  const [erros, setErros] = React.useState<{ produto?: string; quantidade?: string; preco?: string }>({});
+  const [erros, setErros] = React.useState<{ produto?: string; quantidade?: string; preco?: string; documento?: string; desconto?: string; vendedor?: string; login?: string }>({});
   const [produto, setProduto] = React.useState("");
   const [quantidade, setQuantidade] = React.useState("1");
   const [preco, setPreco] = React.useState("");
-  const [acao, setAcao] = React.useState<"abrir" | "item" | null>(null);
+  const [acao, setAcao] = React.useState<string | null>(null);
+  const [janela, setJanela] = React.useState<JanelaPdv>(null);
+  const [abaDoc, setAbaDoc] = React.useState("cpf");
+  const [documento, setDocumento] = React.useState("");
+  const [desconto, setDesconto] = React.useState("");
+  const [percentual, setPercentual] = React.useState("");
+  const [login, setLogin] = React.useState("");
+  const [senha, setSenha] = React.useState("");
+  const [vendedor, setVendedor] = React.useState("");
+  const [vendedores, setVendedores] = React.useState<{ valor: string; rotulo: string }[]>([]);
   const ocupado = acao !== null;
+  const aberta = Boolean(venda?.ok);
 
   const ler = React.useCallback(async () => {
     if (!consultar) return;
@@ -85,34 +133,31 @@ export default function Pdv({ fonte, tomarFoco = true }: PropsDaTelaLivre) {
     setAviso(null);
   }, [consultar]);
 
-  React.useEffect(() => {
-    let vivo = true;
-    (async () => {
-      if (!comando) return;
-      setAcao("abrir");
-      try {
-        const abriu = await comando("abrir", "");
-        if (!vivo) return;
-        if (!abriu.ok) {
-          setAviso({ tom: "atencao", texto: abriu.geral ?? "Não foi possível abrir a venda." });
-          return;
-        }
-        await ler();
-      } catch (erro) {
-        if (vivo) setAviso({ tom: "erro", texto: mensagemDe(erro) });
-      } finally {
-        if (vivo) setAcao(null);
+  const abrir = React.useCallback(async () => {
+    if (!comando) return;
+    setAcao("abrir");
+    try {
+      const abriu = await comando("abrir", "");
+      if (!abriu.ok) {
+        setAviso({ tom: "atencao", texto: abriu.geral ?? "Não foi possível abrir a venda." });
+        return;
       }
-    })();
-    return () => {
-      vivo = false;
-    };
+      await ler();
+    } catch (erro) {
+      setAviso({ tom: "erro", texto: mensagemDe(erro) });
+    } finally {
+      setAcao(null);
+    }
   }, [comando, ler]);
 
   React.useEffect(() => {
-    if (!tomarFoco || !venda?.ok) return;
+    void abrir();
+  }, [abrir]);
+
+  React.useEffect(() => {
+    if (!tomarFoco || !venda?.ok || janela) return;
     raiz.current?.querySelector("input")?.focus();
-  }, [tomarFoco, venda?.ok]);
+  }, [tomarFoco, venda?.ok, janela]);
 
   async function buscar(texto: string) {
     if (!consultar || texto.trim() === "") return [];
@@ -202,10 +247,163 @@ export default function Pdv({ fonte, tomarFoco = true }: PropsDaTelaLivre) {
     }
   }
 
+  async function gravarDocumento(evento: React.FormEvent<HTMLFormElement>) {
+    evento.preventDefault();
+    if (!comando || ocupado) return;
+    if (documento.trim() === "") {
+      setErros({ documento: abaDoc === "cnpj" ? "Informe o CNPJ." : "Informe o CPF." });
+      return;
+    }
+    setAcao("documento");
+    try {
+      const gravou = await comando("documento", venda?.id ?? "", { documento });
+      if (!gravou.ok) {
+        setErros({ documento: gravou.geral ?? "Não foi possível gravar o documento." });
+        return;
+      }
+      setJanela(null);
+      await ler();
+    } catch (erro) {
+      setAviso({ tom: "erro", texto: mensagemDe(erro) });
+    } finally {
+      setAcao(null);
+    }
+  }
+
+  async function gravarDesconto(evento: React.FormEvent<HTMLFormElement>) {
+    evento.preventDefault();
+    if (!comando || ocupado) return;
+    if (!(numero(desconto) > 0)) {
+      setErros({ desconto: "Informe o desconto." });
+      return;
+    }
+    setAcao("desconto");
+    try {
+      const gravou = await comando("desconto", venda?.id ?? "", { valor: desconto });
+      if (!gravou.ok) {
+        const geral = gravou.geral ?? "Não foi possível gravar o desconto.";
+        if (geral.includes("maior que")) {
+          setPercentual(percentualDoDesconto(venda, desconto));
+          setErros({ desconto: geral });
+          setJanela("autorizar");
+          return;
+        }
+        setErros({ desconto: geral });
+        return;
+      }
+      setJanela(null);
+      await ler();
+    } catch (erro) {
+      setAviso({ tom: "erro", texto: mensagemDe(erro) });
+    } finally {
+      setAcao(null);
+    }
+  }
+
+  async function gravarAutorizacao(evento: React.FormEvent<HTMLFormElement>) {
+    evento.preventDefault();
+    if (!comando || ocupado) return;
+    if (login.trim() === "" || senha === "") {
+      setErros({ login: "Informe o login e a senha." });
+      return;
+    }
+    setAcao("autorizar");
+    try {
+      const autorizou = await comando("autorizar", venda?.id ?? "", { login, senha, valor: desconto });
+      if (!autorizou.ok) {
+        setErros({ login: autorizou.geral ?? "Login ou senha inválidos" });
+        return;
+      }
+      const gravou = await comando("desconto", venda?.id ?? "", { valor: desconto });
+      if (!gravou.ok) {
+        setAviso({ tom: "atencao", texto: gravou.geral ?? "Não foi possível gravar o desconto." });
+        return;
+      }
+      setJanela(null);
+      setSenha("");
+      await ler();
+    } catch (erro) {
+      setAviso({ tom: "erro", texto: mensagemDe(erro) });
+    } finally {
+      setAcao(null);
+    }
+  }
+
+  async function abrirVendedor() {
+    if (!consultar) return;
+    setJanela("vendedor");
+    setVendedor(venda?.vendedor ?? "");
+    try {
+      const r = await consultar("vendedores", {}, Vendedores);
+      setVendedores(r.opcoes);
+    } catch (erro) {
+      setAviso({ tom: "erro", texto: mensagemDe(erro) });
+    }
+  }
+
+  async function gravarVendedor(evento: React.FormEvent<HTMLFormElement>) {
+    evento.preventDefault();
+    if (!comando || ocupado) return;
+    if (vendedor === "") {
+      setErros({ vendedor: "Escolha o vendedor." });
+      return;
+    }
+    setAcao("vendedor");
+    try {
+      const gravou = await comando("vendedor", venda?.id ?? "", { vendedor });
+      if (!gravou.ok) {
+        setErros({ vendedor: gravou.geral ?? "Não foi possível gravar o vendedor." });
+        return;
+      }
+      setJanela(null);
+      await ler();
+    } catch (erro) {
+      setAviso({ tom: "erro", texto: mensagemDe(erro) });
+    } finally {
+      setAcao(null);
+    }
+  }
+
+  async function confirmarCancelar() {
+    if (!comando || ocupado) return;
+    setAcao("cancelar");
+    try {
+      const gravou = await comando("cancelar", venda?.id ?? "");
+      if (!gravou.ok) {
+        setAviso({ tom: "atencao", texto: gravou.geral ?? "Não foi possível cancelar a venda." });
+        setJanela(null);
+        return;
+      }
+      setJanela(null);
+      await abrir();
+    } catch (erro) {
+      setAviso({ tom: "erro", texto: mensagemDe(erro) });
+    } finally {
+      setAcao(null);
+    }
+  }
+
   const itens = venda?.itens ?? [];
+  const permiteCnpj = venda?.permiteCnpj === "S";
 
   return (
     <div ref={raiz} data-fx-react="" className="tw:flex tw:h-full tw:min-h-0 tw:flex-col tw:bg-paper" aria-busy={ocupado}>
+      <NaBarraDeComandos value={true}>
+        <Barra rotulo="Ações do PDV">
+          <Botao type="button" variante="comando" atalho="f2" disabled={ocupado || !aberta} motivo={!aberta ? "Abra a venda." : ocupado ? "Aguarde." : undefined} onClick={() => { setDocumento(venda?.documento ?? ""); setAbaDoc("cpf"); setErros({}); setJanela("documento"); }}>
+            CPF
+          </Botao>
+          <Botao type="button" variante="comando" atalho="f4" disabled={ocupado || !aberta} motivo={!aberta ? "Abra a venda." : ocupado ? "Aguarde." : undefined} onClick={() => { setDesconto(venda?.desconto && venda.desconto !== "0" ? venda.desconto : ""); setErros({}); setJanela("desconto"); }}>
+            Desconto
+          </Botao>
+          <Botao type="button" variante="comando" atalho="f9" disabled={ocupado || !aberta} motivo={!aberta ? "Abra a venda." : ocupado ? "Aguarde." : undefined} onClick={() => void abrirVendedor()}>
+            Vendedor
+          </Botao>
+          <Botao type="button" variante="comandoPerigo" atalho="f10" disabled={ocupado || !aberta} motivo={!aberta ? "Abra a venda." : ocupado ? "Aguarde." : undefined} onClick={() => setJanela("cancelar")}>
+            Cancelar
+          </Botao>
+        </Barra>
+      </NaBarraDeComandos>
       <div className="tw:flex tw:items-end tw:gap-3 tw:border-b tw:border-line tw:bg-header tw:px-3 tw:py-2">
         <p className="tw:pb-1.5 tw:text-cromado-rotulo tw:font-semibold tw:uppercase tw:tracking-wide tw:text-muted">Venda</p>
         <p className="tw:min-w-0 tw:flex-1 tw:truncate tw:pb-1.5 tw:text-cromado">
@@ -213,6 +411,7 @@ export default function Pdv({ fonte, tomarFoco = true }: PropsDaTelaLivre) {
             <>
               <span className="tw:font-mono">NFC-e {venda.id}</span>
               {venda.nome ? " · " + venda.nome : ""}
+              {venda.documento ? " · " + venda.documento : ""}
             </>
           ) : (
             "Abrindo…"
@@ -330,9 +529,150 @@ export default function Pdv({ fonte, tomarFoco = true }: PropsDaTelaLivre) {
       <div className="tw:mt-auto tw:flex tw:justify-end tw:gap-6 tw:border-t tw:border-line tw:px-3 tw:py-2">
         <p className="tw:text-cromado-rotulo tw:uppercase tw:tracking-wide tw:text-muted">Produtos</p>
         <p className="tw:tabular-nums">{dinheiro(venda?.totais?.produtos ?? "0")}</p>
+        <p className="tw:text-cromado-rotulo tw:uppercase tw:tracking-wide tw:text-muted">Desconto</p>
+        <p className="tw:tabular-nums">{dinheiro(venda?.totais?.desconto ?? venda?.desconto ?? "0")}</p>
         <p className="tw:text-cromado-rotulo tw:uppercase tw:tracking-wide tw:text-muted">Total</p>
         <p className="tw:tabular-nums tw:font-semibold">{dinheiro(venda?.totais?.total ?? "0")}</p>
       </div>
+
+      <Janela
+        aberta={janela === "documento"}
+        titulo={permiteCnpj ? "CPF / CNPJ" : "CPF"}
+        largura={420}
+        aoFechar={() => setJanela(null)}
+        rodape={
+          <>
+            <Botao type="button" onClick={() => setJanela(null)}>
+              Fechar
+            </Botao>
+            <Botao type="submit" form="pdv-documento" variante="primario" atalho={ATALHOS.gravar} disabled={ocupado}>
+              {acao === "documento" ? "Gravando…" : "Gravar"}
+            </Botao>
+          </>
+        }
+      >
+        {permiteCnpj && (
+          <Abas
+            plana
+            rotulo="Documento"
+            valor={abaDoc}
+            aoMudar={(id) => {
+              setAbaDoc(id);
+              setDocumento("");
+              setErros({});
+            }}
+            abas={[
+              { id: "cpf", rotulo: "CPF", conteudo: null },
+              { id: "cnpj", rotulo: "CNPJ", conteudo: null },
+            ]}
+          />
+        )}
+        <form id="pdv-documento" className="tw:flex tw:flex-col tw:gap-2 tw:pt-2" onSubmit={gravarDocumento}>
+          <Campo rotulo={abaDoc === "cnpj" && permiteCnpj ? "CNPJ" : "CPF"} nome="documento" erro={erros.documento} obrigatorio>
+            <Entrada
+              name="documento"
+              value={documento}
+              onChange={(e) => setDocumento(e.target.value)}
+              mascara={abaDoc === "cnpj" && permiteCnpj ? "cnpj" : "cpf"}
+              autoFocus
+            />
+          </Campo>
+        </form>
+      </Janela>
+
+      <Janela
+        aberta={janela === "desconto"}
+        titulo="Desconto"
+        largura={420}
+        aoFechar={() => setJanela(null)}
+        rodape={
+          <>
+            <Botao type="button" onClick={() => setJanela(null)}>
+              Fechar
+            </Botao>
+            <Botao type="submit" form="pdv-desconto" variante="primario" atalho={ATALHOS.gravar} disabled={ocupado}>
+              {acao === "desconto" ? "Gravando…" : "Gravar"}
+            </Botao>
+          </>
+        }
+      >
+        <form id="pdv-desconto" className="tw:flex tw:flex-col tw:gap-2" onSubmit={gravarDesconto}>
+          <Campo rotulo="Desconto" nome="desconto" erro={erros.desconto} obrigatorio>
+            <Entrada name="desconto" value={desconto} onChange={(e) => setDesconto(e.target.value)} numero formato={PRECO} autoFocus />
+          </Campo>
+        </form>
+      </Janela>
+
+      <Janela
+        aberta={janela === "autorizar"}
+        titulo="Autorização"
+        largura={420}
+        aoFechar={() => setJanela(null)}
+        rodape={
+          <>
+            <Botao type="button" onClick={() => setJanela("desconto")}>
+              Voltar
+            </Botao>
+            <Botao type="submit" form="pdv-autorizar" variante="primario" atalho={ATALHOS.gravar} disabled={ocupado}>
+              {acao === "autorizar" ? "Autorizando…" : "Autorizar"}
+            </Botao>
+          </>
+        }
+      >
+        <form id="pdv-autorizar" className="tw:flex tw:flex-col tw:gap-2" onSubmit={gravarAutorizacao}>
+          <Campo rotulo="Percentual" nome="percentual">
+            <Entrada name="percentual" value={percentual} readOnly />
+          </Campo>
+          <Campo rotulo="Login" nome="login" erro={erros.login} obrigatorio>
+            <Entrada name="login" value={login} onChange={(e) => setLogin(e.target.value)} autoFocus />
+          </Campo>
+          <Campo rotulo="Senha" nome="senha" obrigatorio>
+            <Entrada name="senha" type="password" value={senha} onChange={(e) => setSenha(e.target.value)} />
+          </Campo>
+        </form>
+      </Janela>
+
+      <Janela
+        aberta={janela === "vendedor"}
+        titulo="Vendedor"
+        largura={420}
+        aoFechar={() => setJanela(null)}
+        rodape={
+          <>
+            <Botao type="button" onClick={() => setJanela(null)}>
+              Fechar
+            </Botao>
+            <Botao type="submit" form="pdv-vendedor" variante="primario" atalho={ATALHOS.gravar} disabled={ocupado}>
+              {acao === "vendedor" ? "Gravando…" : "Gravar"}
+            </Botao>
+          </>
+        }
+      >
+        <form id="pdv-vendedor" className="tw:flex tw:flex-col tw:gap-2" onSubmit={gravarVendedor}>
+          <Campo rotulo="Vendedor" nome="vendedor" erro={erros.vendedor} obrigatorio>
+            <Escolha opcoes={vendedores} defaultValue={vendedor} aoMudar={setVendedor} />
+          </Campo>
+        </form>
+      </Janela>
+
+      <Janela
+        aberta={janela === "cancelar"}
+        titulo="Cancelar venda"
+        largura={480}
+        aoFechar={() => setJanela(null)}
+        rodape={
+          <>
+            <Botao type="button" onClick={() => setJanela(null)}>
+              Não
+            </Botao>
+            <Botao type="button" variante="perigo" disabled={ocupado} onClick={() => void confirmarCancelar()}>
+              {acao === "cancelar" ? "Cancelando…" : "Sim"}
+            </Botao>
+          </>
+        }
+      >
+        <p className="tw:text-cromado">{CANCELAR}</p>
+      </Janela>
     </div>
   );
 }
