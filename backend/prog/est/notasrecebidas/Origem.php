@@ -73,7 +73,7 @@ final class Origem
                     continue;
                 }
                 if (!ctype_digit($extensao)) {
-                    $gerado = $banco->executar('INSERT INTO T225A (T225A_T225_Id) VALUES (' . Literal::texto($id) . ')');
+                    $gerado = Nota::inserir($banco, 'T225A', array('T225A_T225_Id' => $id));
                     if ($gerado === false || $gerado === '') {
                         return Nota::FALHA;
                     }
@@ -141,14 +141,10 @@ final class Origem
         }
         $valor = self::gravarNumero($quantidade);
         return self::transacao($contexto, static function (Conexao $banco) use ($item, $extensao, $valor): array|string {
-            if (ctype_digit($extensao)) {
-                $sql = 'UPDATE T225A SET T225A_Quantidade_Recebida = ' . Literal::texto($valor) . ' WHERE T225A_Id = ' . Literal::texto($extensao);
-                $id = $extensao;
-            } else {
-                $sql = 'INSERT INTO T225A (T225A_T225_Id, T225A_Quantidade_Recebida) VALUES (' . Literal::texto($item) . ', ' . Literal::texto($valor) . ')';
-                $id = '';
-            }
-            $gerado = $banco->executar($sql);
+            $id = ctype_digit($extensao) ? $extensao : '';
+            $gerado = $id !== ''
+                ? $banco->executar('UPDATE T225A SET T225A_Quantidade_Recebida = ' . Literal::texto($valor) . ' WHERE T225A_Id = ' . Literal::texto($id))
+                : Nota::inserir($banco, 'T225A', array('T225A_T225_Id' => $item, 'T225A_Quantidade_Recebida' => $valor));
             if ($gerado === false) {
                 return Nota::FALHA;
             }
@@ -308,7 +304,7 @@ final class Origem
         $marca = (string) ($linha['T086_Id'] ?? '');
         if (self::numero($quantidade) > (float) ($linha['T008_Quantidade'] ?? 0)) {
             if (ctype_digit($marca)) {
-                $contexto->banco->executar('UPDATE T086 SET T086_Quantidade = ' . Literal::texto('') . ' WHERE T086_Id = ' . Literal::texto($marca));
+                $contexto->banco->executar('UPDATE T086 SET T086_Quantidade = 0 WHERE T086_Id = ' . Literal::texto($marca));
             }
             return self::erro(self::SALDO_NF);
         }
@@ -471,22 +467,18 @@ final class Origem
             $idDuplicado = (string) $linha['T014_Id_Duplicado'];
         }
         $campos = array();
-        $valores = array();
         foreach ($linha as $coluna => $valor) {
             if (!is_string($coluna) || !str_starts_with($coluna, 'T014_') || in_array($coluna, array('T014_Id', 'T014_T225_Id', 'T014_Id_Duplicado'), true)) {
                 continue;
             }
-            $campos[] = $coluna;
-            $valores[] = Literal::texto($valor === null ? '' : (string) $valor);
+            $campos[$coluna] = (string) $valor;
         }
         if ($campos === array()) {
             return self::erro(Nota::FALHA);
         }
-        $campos[] = 'T014_Id_Duplicado';
-        $valores[] = Literal::texto($idDuplicado);
-        $sql = 'INSERT INTO T014 (' . implode(', ', $campos) . ') VALUES (' . implode(', ', $valores) . ')';
-        return self::transacao($contexto, static function (Conexao $banco) use ($sql, $idDuplicado): array|string {
-            $id = $banco->executar($sql);
+        $campos['T014_Id_Duplicado'] = $idDuplicado;
+        return self::transacao($contexto, static function (Conexao $banco) use ($campos, $idDuplicado): array|string {
+            $id = Nota::inserir($banco, 'T014', $campos);
             if ($id === false) {
                 return Nota::FALHA;
             }
