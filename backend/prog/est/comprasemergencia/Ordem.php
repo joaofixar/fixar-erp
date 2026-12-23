@@ -203,7 +203,9 @@ final class Ordem
                 . ' T225_Quantidade_Estoque, T225_Valor_ICMS_Substituicao_Retencao, ' . $iguais('T225') . ')'
                 . ' SELECT ' . $ordem . ', T219_Id, D005_Classificacao_Fiscal, T219_Valor_Preco_Unitario,'
                 . ' IF(T219_Valor_Preco_Original > 0, T219_Valor_Preco_Original, T219_Valor_Preco_Sem_Desconto_Unitario),'
-                . ' ' . ItensDaOrdem::saldo('T219_Id', $itens) . ', T219_Valor_ST, ' . $iguais('T219')
+                . ' ' . ItensDaOrdem::saldo('T219_Id', $itens) . ', T219_Valor_ST, '
+                // A T219 guarda 25 caracteres e a T225, 18.
+                . str_replace('T219_Codigo_Substituto', 'LEFT(T219_Codigo_Substituto, 18)', $iguais('T219'))
                 . ' FROM T219 LEFT JOIN D005 ON D005_Id = T219_D005_Id WHERE T219_Id IN (' . $ids . ')',
             "UPDATE T219 SET T219_Flag_Comprar = 'N' WHERE T219_Id IN (" . $ids . ')'
         );

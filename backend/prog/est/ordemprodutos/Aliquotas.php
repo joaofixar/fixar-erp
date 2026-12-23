@@ -85,7 +85,7 @@ final class Aliquotas
         $campos = array();
         if (($cab['T224_Flag_Calcular_IPI'] ?? '') === 'S') {
             $campos += array('T225_Aliquota_IPI' => $num($a['Aliquota_IPI']), 'T225_Percentual_Reducao_IPI' => $num($a['Percentual_Reducao_IPI']),
-                'T225_Situacao_Tributaria_IPI' => $txt($a['Situacao_Tributaria_IPI']));
+                'T225_Situacao_Tributaria_IPI' => $num($a['Situacao_Tributaria_IPI']));
         }
         if (($cab['T224_Flag_Calcular_ICMS'] ?? '') === 'S') {
             $campos += array('T225_Aliquota_ICMS' => $num($a['Aliquota_ICMS']), 'T225_Percentual_Reducao_ICMS' => $num($a['Percentual_Reducao_ICMS']),
@@ -136,7 +136,7 @@ final class Aliquotas
             'UPDATE T225 LEFT JOIN D006 ON D006_Id=T225_D006_Id LEFT JOIN T224 ON T224_Id=T225_T224_Id LEFT JOIN C004 ON C004_Id=T224_C004_Id'
             . ' LEFT JOIN D005 ON D005_Id=T225_D005_Id LEFT JOIN D149 ON D005_Id=D149_D005_Id AND D149_C004_Id=C004_Id'
             . ' SET ' . $pares . ' WHERE T225_Id = ' . $id,
-            'INSERT INTO T225A (T225A_T225_Id, ' . implode(', ', array_keys($auxiliar)) . ') VALUES (' . $id . ', ' . implode(', ', $auxiliar) . ')'
+            'INSERT INTO T225A (T225A_T225_Id, T225A_T006_Id, ' . implode(', ', array_keys($auxiliar)) . ') VALUES (' . $id . ', 0, ' . implode(', ', $auxiliar) . ')'
             . ' ON DUPLICATE KEY UPDATE ' . implode(', ', array_map(static fn (string $k): string => $k . ' = VALUES(' . $k . ')', array_keys($auxiliar))),
         );
     }

@@ -173,14 +173,15 @@ final class Geracao
                     'T219_T218_Id' => $cotacao,
                     'T219_C004_Id' => (string) ($linha['D009_C004_Id'] ?? $contexto->empresa),
                     'T219_Codigo_Produto' => (string) ($linha['D001_Codigo_Produto'] ?? ''),
-                    'T219_Codigo_Substituto' => (string) ($linha['D083_Codigo_Produto_Fornecedor'] ?? ''),
+                    // A D083 guarda 30 caracteres e a T219, 25.
+                    'T219_Codigo_Substituto' => mb_substr((string) ($linha['D083_Codigo_Produto_Fornecedor'] ?? ''), 0, 25),
                     'T219_Descricao_Produto' => (string) ($linha['D001_Descricao_Produto'] ?? ''),
                     'T219_Quantidade' => (string) $quantidade,
-                    'T219_Valor_Custo_Unitario' => (string) ($linha['D041_Valor_Base'] ?? ''),
+                    'T219_Valor_Custo_Unitario' => (string) ($linha['D041_Valor_Base'] ?? '0'),
                     'T219_D009_Id' => (string) ($linha['D009_Id'] ?? ''),
                     'T219_Item' => (string) $item,
-                    'T219_D037_Id' => (string) ($linha['D037_Id'] ?? ''),
-                    'T219_D005_Id' => (string) ($linha['D005_Id'] ?? ''),
+                    'T219_D037_Id' => (string) ($linha['D037_Id'] ?? '0'),
+                    'T219_D005_Id' => (string) ($linha['D005_Id'] ?? '0'),
                 ));
                 if ($gravado === false) {
                     $banco->desfazer();

@@ -54,7 +54,7 @@ final class Analise
                 . ' T224_Liberou_Alcada_IPV = T224_IPV, T224_Flag_Status = ' . Literal::texto($status) . ','
                 . ' T224_Nome_Status = T224_Status_Pedido(T224_Flag_Status, T224_Id),'
                 . " T224_Flag_Status_Liberacao = '2', T224_Liberou_Alcada_Valor_Total = " . self::numero((string) ($cabeca['T224_Valor_Total'] ?? '0')) . ','
-                . ' T224_Liberou_Alcada_Prazo_Medio = ' . (is_numeric($medio) ? self::numero((string) $medio) : "''") . ','
+                . ' T224_Liberou_Alcada_Prazo_Medio = ' . (is_numeric($medio) ? self::numero((string) $medio) : '0') . ','
                 . ' T224_Liberou_Alcada_Desconto = ' . self::numero((string) $desconto) . ','
                 . " T224_Flag_Visualizou_Liberacao = 'N', T224_Liberou_Alcada_Observacao_Nao_Liberado = ''"
                 . ' WHERE T224_Id = ' . $ordem,

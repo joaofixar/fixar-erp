@@ -290,7 +290,7 @@ final class Escrita
                 'T225_T224_Id' => $ordem,
                 'T225_C004_Id' => (string) $contexto->empresa,
                 'T225_D009_Id' => (string) ($produto['D009_Id'] ?? ''),
-                'T225_D037_Id' => (string) ($produto['D001_D037_Id'] ?? ''),
+                'T225_D037_Id' => (string) ($produto['D001_D037_Id'] ?? '0'),
                 'T225_Codigo_Produto' => (string) ($produto['D001_Codigo_Produto'] ?? ''),
                 'T225_Descricao_Produto' => (string) ($produto['D001_Descricao_Produto'] ?? ''),
                 'T225_Quantidade' => (string) ($linha['Falta'] ?? ''),
@@ -375,7 +375,7 @@ final class Escrita
         foreach ($linhas as $indice => $linha) {
             $loja = $locais[$indice];
             $saida = self::movimento($contexto, $linha, (string) ($loja['T066_Id'] ?? ''), (string) ($loja['D004_Id'] ?? ''), 'S');
-            $entrada = $saida !== false ? self::movimento($contexto, $linha, (string) ($linha['T006_T066_Id'] ?? ''), (string) ($linha['D004_Destino'] ?? '0'), 'E') : false;
+            $entrada = $saida !== false ? self::movimento($contexto, $linha, (string) ($linha['T006_T066_Id'] ?? '0'), (string) ($linha['D004_Destino'] ?? '0'), 'E') : false;
             $pedido = (string) ($linha['T006_Id'] ?? '');
             if ($saida === false || $entrada === false || !ctype_digit($pedido) || $contexto->banco->executar(
                 "UPDATE T006 SET T006_Flag_Gerar_Cotacao = 'N' WHERE T006_Id = " . $pedido
@@ -666,16 +666,17 @@ final class Escrita
             : (string) ($linha['T004_Valor_Preco_Sem_Desconto_Unitario'] ?? $linha['T006_Valor_Preco_Sem_Desconto_Unitario'] ?? '0');
         $campos = array(
             'T219_T218_Id' => $cotacao,
-            'T219_C004_Id' => (string) ($linha['D009_C004_Id'] ?? ''),
+            'T219_C004_Id' => (string) ($linha['D009_C004_Id'] ?? '0'),
             'T219_Codigo_Produto' => (string) ($linha['D001_Codigo_Produto'] ?? ''),
-            'T219_Codigo_Substituto' => (string) ($linha['D083_Codigo_Produto_Fornecedor'] ?? ''),
+            // A D083 guarda 30 caracteres e a T219, 25.
+            'T219_Codigo_Substituto' => mb_substr((string) ($linha['D083_Codigo_Produto_Fornecedor'] ?? ''), 0, 25),
             'T219_Descricao_Produto' => (string) ($linha['D001_Descricao_Produto'] ?? ''),
             'T219_Quantidade' => $quantidade,
             'T219_Valor_Custo_Unitario' => $custo,
             'T219_D009_Id' => (string) ($linha['D009_Id'] ?? ''),
             'T219_Item' => (string) $item,
-            'T219_D037_Id' => (string) ($linha['D037_Id'] ?? ''),
-            'T219_D005_Id' => (string) ($linha['D005_Id'] ?? ''),
+            'T219_D037_Id' => (string) ($linha['D037_Id'] ?? '0'),
+            'T219_D005_Id' => (string) ($linha['D005_Id'] ?? '0'),
         );
         if ($origem === 'pedido') {
             $campos['T219_T006_Id'] = $ligacao;
@@ -690,19 +691,20 @@ final class Escrita
     private static function movimento(Contexto $contexto, array $linha, string $locacao, string $local, string $operacao): string|false
     {
         $id = self::inserir($contexto->banco, 'T001', array(
-            'T001_D024_Id_Cliente' => (string) ($linha['T006_D024_Id'] ?? ''),
-            'T001_D024_Id' => (string) ($linha['T006_D024_Id'] ?? ''),
-            'T001_D009_Id' => (string) ($linha['T006_D009_Id'] ?? ''),
+            'T001_D024_Id_Cliente' => (string) ($linha['T006_D024_Id'] ?? '0'),
+            'T001_D024_Id' => (string) ($linha['T006_D024_Id'] ?? '0'),
+            'T001_D009_Id' => (string) ($linha['T006_D009_Id'] ?? '0'),
             'T001_T066_Id' => $locacao,
-            'T001_C004_Id' => (string) ($linha['T006_C004_Id'] ?? ''),
+            'T001_C004_Id' => (string) ($linha['T006_C004_Id'] ?? '0'),
             'T001_Codigo_Produto' => (string) ($linha['T006_Codigo_Produto'] ?? ''),
             'T001_Data_Lancamento' => 'CURDATE()',
             'T001_Descricao_Operacao' => 'Transferência loja',
             'T001_Quantidade' => (string) ($linha['Falta'] ?? ''),
             'T001_Flag_Operacao' => $operacao,
-            'T001_Valor_Preco_Unitario' => (string) ($linha['T006_Valor_Preco_Unitario'] ?? ''),
-            'T001_Valor_Custo_Unitario' => (string) ($linha['T006_Valor_Custo_Unitario'] ?? ''),
+            'T001_Valor_Preco_Unitario' => (string) ($linha['T006_Valor_Preco_Unitario'] ?? '0'),
+            'T001_Valor_Custo_Unitario' => (string) ($linha['T006_Valor_Custo_Unitario'] ?? '0'),
             'T001_Flag_Atualiza_Custo' => 'N',
+            'T001_Numero_Controle' => '',
             'T001_D004_Id' => $local,
             'T001_T006_Id' => (string) ($linha['T006_Id'] ?? ''),
         ));
