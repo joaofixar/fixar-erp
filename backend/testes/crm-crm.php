@@ -101,4 +101,116 @@ $ped = array_values(array_filter($menu, static fn (array $e): bool => ($e['codig
 exigir(($orc[0]['tela'] ?? '') === 'ven/crm' && ($orc[0]['c029'] ?? null) === 14 && !empty($orc[0]['doVendedor']), 'Orçamentos continua no item próprio, permissão 14: ' . json_encode($orc));
 exigir(($ped[0]['tela'] ?? '') === 'ven/pedidos' && ($ped[0]['c029'] ?? null) === 14 && !empty($ped[0]['doVendedor']), 'Pedidos continua no item próprio, permissão 14: ' . json_encode($ped));
 
+[$status, $bancada] = pedirJson('crm', 'crm', 'consulta/bancada', permissoes: array(104, 121));
+$ids = array_column($bancada['abas'] ?? array(), 'id');
+exigir($status === 200 && $ids === array('clientes'), 'com a 121 a aba Clientes aparece: ' . json_encode($bancada));
+
+[$status, $bancada] = pedirJson('crm', 'crm', 'consulta/bancada', permissoes: array(104, 121, 130, 131));
+$ids = array_column($bancada['abas'] ?? array(), 'id');
+exigir($status === 200 && $ids === array('orcamentos', 'pedidos', 'clientes'), 'a ordem das abas segue o Hardness: ' . json_encode($bancada));
+
+[$status] = pedirJson('crm', 'clientes', '', 'pagina=1', permissoes: array(104));
+exigir($status === 403, 'sem a 121 a rota da aba Clientes recusa: ' . $status);
+
+$banco = (new BancoFalso())
+    ->quando('fx_contagem', array(array('COUNT(*)' => '1')))
+    ->quando('FROM D024', array(array(
+        'D024_Id' => '55', 'D024_Nome_Empresa' => 'ACME LTDA', 'D024_Nome_Fantasia' => 'ACME',
+        'documento' => '33.000.167/0001-01', 'D020_Nome_Cidade' => 'CURITIBA', 'D018_UF' => 'PR',
+    )));
+[$status, $lista] = pedirJson('crm', 'clientes', '', 'pagina=1', permissoes: array(104, 121), banco: $banco);
+exigir($status === 200 && $lista['linhas'][0]['chave'] === '55', 'a aba Clientes reusa a lista nova: ' . json_encode($lista['linhas'][0] ?? null));
+exigir(str_contains($banco->ultima('FROM D024'), "D024_Flag_Ativo='S'"), 'a lista principal e a de ativos: ' . $banco->ultima('FROM D024'));
+
+$banco = $doVendedor();
+pedirJson('crm', 'clientes', '', 'pagina=1', permissoes: array(104, 121), banco: $banco, usuario: 7);
+exigir(str_contains($banco->ultima('FROM D024'), 'D024_C007_Vendedor_Interno = 7'), 'a lista de clientes da bancada respeita a carteira: ' . $banco->ultima('FROM D024'));
+
+$banco = (new BancoFalso())
+    ->quando('fx_contagem', array(array('COUNT(*)' => '1')))
+    ->quando('FROM D024', array(array(
+        'D024_Id' => '56', 'D024_Nome_Empresa' => 'INATIVA LTDA', 'D024_Nome_Fantasia' => 'INATIVA',
+        'documento' => '', 'D020_Nome_Cidade' => 'CURITIBA', 'D018_UF' => 'PR',
+    )));
+[$status, $lista] = pedirJson('crm', 'clientes', 'lista/inativos', 'pagina=1', permissoes: array(104, 121), banco: $banco);
+exigir($status === 200 && $lista['linhas'][0]['chave'] === '56', 'a aba Inativos lista os inativos: ' . json_encode($lista));
+exigir(str_contains($banco->ultima('FROM D024'), "D024_Flag_Ativo='N'"), 'inativos filtra Flag_Ativo N: ' . $banco->ultima('FROM D024'));
+
+$cliente = array(
+    'D024_Id' => '55', 'D024_C004_Id' => '3', 'D024_Flag_Ativo' => 'S', 'D024_Flag_Cliente' => 'S',
+    'D024_Nome_Empresa' => 'ACME LTDA', 'D024_Nome_Fantasia' => 'ACME', 'D024_C007_Vendedor_Interno' => '7',
+    'D024_Endereco' => 'RUA A', 'D024_Numero' => '10', 'D024_Bairro' => 'CENTRO', 'D024_Cnpj' => '33.000.167/0001-01',
+    'D024_Cpf' => '', 'D024_Inscricao_Estadual' => '123', 'D024_E_Mail' => 'a@acme.test', 'D024_DDD_Telefone_1' => '41',
+    'D024_Telefone_1' => '33333333', 'D024_Nome_Contato' => 'JOAO', 'D024_Observacao_Comercial' => 'entrega cedo',
+    'D024_Observacao_Financeiro' => 'boleto', 'D024_Valor_Limite' => '1000.00', 'D024_Data_Cadastro' => '2020-01-01',
+    'D020_Nome_Cidade' => 'CURITIBA', 'D018_UF' => 'PR', 'C007_Primeiro_Nome' => 'ANA',
+);
+$banco = (new BancoFalso())
+    ->quando('FROM D024 WHERE D024_Id', array($cliente))
+    ->quando('FROM T194', array())
+    ->quando('FROM D024 LEFT JOIN', array($cliente))
+    ->quando('FROM T007', array(array('T007_Data_Emissao' => '2026-11-01')))
+    ->quando('FROM T002', array(array('dias' => '12', 'aberto' => '80.00')));
+[, $abriu, $b] = pedirJson('crm', 'crm', 'comando/abrir', post: array('cliente' => '55'), envio: true, permissoes: array(104, 121), banco: $banco, usuario: 7);
+exigir(($abriu['ok'] ?? false) === true && str_contains(implode("\n", $b->passos), 'INSERT INTO T194'), 'abrir o cliente grava a aba recente: ' . json_encode($abriu) . ' ' . implode("\n", $b->passos));
+exigir(($abriu['painel']['cadastro']['razao'] ?? '') === 'ACME LTDA' && ($abriu['painel']['observacoes']['comercial'] ?? '') === 'entrega cedo', 'o painel traz cadastro e observacoes: ' . json_encode($abriu['painel'] ?? null));
+[$status, $painel] = pedirJson('crm', 'crm', 'consulta/painel', 'cliente=55', permissoes: array(104, 121), banco: $banco);
+exigir($status === 200 && ($painel['cadastro']['razao'] ?? '') === 'ACME LTDA' && ($painel['cadastro']['endereco'] ?? '') === 'RUA A 10' && ($painel['financeiro']['aberto'] ?? '') === '80.00', 'consulta/painel devolve cadastro e financeiro: ' . json_encode($painel));
+[$status] = pedirJson('crm', 'crm', 'consulta/painel', 'cliente=55', permissoes: array(104), banco: $banco);
+exigir($status === 404, 'sem a 121 o painel recusa: ' . $status);
+
+$banco = (new BancoFalso())
+    ->quando('FROM D024 WHERE D024_Id', array($cliente))
+    ->quando('FROM T194', array(array('T194_Id' => '9', 'T194_Status' => 'F', 'T194_D024_Id' => '55')))
+    ->quando('FROM D024 LEFT JOIN', array($cliente))
+    ->quando('FROM T007', array())
+    ->quando('FROM T002', array());
+[, $abriu, $b] = pedirJson('crm', 'crm', 'comando/abrir', post: array('cliente' => '55'), envio: true, permissoes: array(104, 121), banco: $banco, usuario: 7);
+exigir(($abriu['ok'] ?? false) === true && str_contains(implode("\n", $b->passos), "T194_Status = 'A'") && !str_contains(implode("\n", $b->passos), 'INSERT INTO T194'), 'reabrir reativa a aba: ' . implode("\n", $b->passos));
+
+$sete = array();
+for ($i = 1; $i <= 7; $i++) {
+    $sete[] = array('T194_Id' => (string) $i, 'T194_Status' => 'A', 'T194_D024_Id' => (string) (100 + $i));
+}
+$banco = (new BancoFalso())
+    ->quando('FROM D024 WHERE D024_Id', array($cliente))
+    ->quando('T194_D024_Id =', array())
+    ->quando('FROM T194', $sete)
+    ->quando('FROM D024 LEFT JOIN', array($cliente))
+    ->quando('FROM T007', array())
+    ->quando('FROM T002', array());
+[, $abriu, $b] = pedirJson('crm', 'crm', 'comando/abrir', post: array('cliente' => '55'), envio: true, permissoes: array(104, 121), banco: $banco, usuario: 7);
+exigir(($abriu['ok'] ?? false) === true && str_contains(implode("\n", $b->passos), "T194_Id = '1'") && str_contains(implode("\n", $b->passos), 'INSERT INTO T194'), 'passar do teto tira a aba mais antiga: ' . implode("\n", $b->passos));
+
+$banco = (new BancoFalso())->quando('FROM T194', array());
+[, $fechou, $b] = pedirJson('crm', 'crm', 'comando/fechar', post: array('cliente' => '55'), envio: true, permissoes: array(104, 121), banco: $banco, usuario: 7);
+exigir(($fechou['ok'] ?? false) === true && str_contains(implode("\n", $b->passos), "T194_Status = 'F'"), 'fechar encerra a aba: ' . implode("\n", $b->passos));
+
+$outra = $cliente;
+$outra['D024_C004_Id'] = '9';
+$banco = (new BancoFalso())->quando('FROM D024 WHERE D024_Id', array($outra));
+[, $abriu] = pedirJson('crm', 'crm', 'comando/abrir', post: array('cliente' => '55'), envio: true, permissoes: array(104, 121), banco: $banco, usuario: 7);
+exigir(($abriu['ok'] ?? true) === false && str_contains((string) ($abriu['geral'] ?? ''), 'empresa'), 'cliente de outra empresa e recusado: ' . json_encode($abriu));
+[$status] = pedirJson('crm', 'crm', 'consulta/painel', 'cliente=55', permissoes: array(104, 121), banco: $banco);
+exigir($status === 404, 'o painel de cliente de outra empresa recusa: ' . $status);
+
+$banco = (new BancoFalso())
+    ->quando('fx_contagem', array(array('COUNT(*)' => '1')))
+    ->quando('FROM T003', array(array(
+        'T003_Id' => '40', 'T003_Data_Emissao' => '2026-12-04', 'D024_Nome_Fantasia' => 'ACME',
+        'D006_Codigo_CFOP' => '5102', 'Total' => '1.500,50', 'TotalRT' => '0,00', 'Status' => 'Pendente',
+        'Pedidos' => '', 'NF' => '', 'Contato' => '', 'Vendedor' => 'ANA', 'Supervisor' => 'CARLA',
+    )));
+pedirJson('crm', 'orcamentos', '', 'pagina=1&T003_D024_Id=55', permissoes: array(104, 130), banco: $banco);
+exigir(str_contains($banco->ultima('LIMIT'), 'T003_D024_Id = 55'), 'a lista de orcamentos do painel filtra o cliente: ' . $banco->ultima('LIMIT'));
+
+$banco = (new BancoFalso())
+    ->quando('fx_contagem', array(array('COUNT(*)' => '1')))
+    ->quando('FROM T005', array(array(
+        'T005_Id' => '9', 'T005_Data_Emissao' => '2026-12-03', 'D024_Nome_Fantasia' => 'ACME',
+        'Total' => '80,00', 'TotalRT' => '0,00', 'Estoque' => 'PE', 'NF' => '100', 'T005_Nome_Status' => 'Pendente', 'Vendedor' => 'BRUNO',
+    )));
+pedirJson('crm', 'pedidos', '', 'pagina=1&T005_D024_Id=55', permissoes: array(104, 131), banco: $banco);
+exigir(str_contains($banco->ultima('LIMIT'), 'T005_D024_Id = 55'), 'a lista de pedidos do painel filtra o cliente: ' . $banco->ultima('LIMIT'));
+
 echo "ok\n";

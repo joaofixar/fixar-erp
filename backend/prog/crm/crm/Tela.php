@@ -32,6 +32,16 @@ final class Tela extends Base
     {
         return match ($nome) {
             'bancada' => Bancada::abas($contexto),
+            'painel' => $contexto->pode(121) ? Painel::ler($contexto, (string) ($dados['cliente'] ?? '')) : null,
+            default => null,
+        };
+    }
+
+    public function comando(string $nome, Contexto $contexto, array $dados): ?array
+    {
+        return match ($nome) {
+            'abrir' => Recentes::abrir($contexto, $dados),
+            'fechar' => Recentes::fechar($contexto, $dados),
             default => null,
         };
     }
