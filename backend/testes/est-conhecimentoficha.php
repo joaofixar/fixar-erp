@@ -65,7 +65,7 @@ $esperado = array(
     'T015_Numero_Documento' => '8812', 'T015_Numero_Duplicata' => '8812', 'T015_Valor_Duplicata' => '100',
     'T015_Valor_Juros' => '0', 'T015_Valor_Desconto' => '0', 'T015_Valor_Pago' => '0', 'T015_Valor_Total' => '100',
     'T015_Observacao' => 'Conhecimento de Transporte 8812', 'T015_Valor_Original' => '100',
-    'T015_Data_Vencimento_Original' => '2026-12-01', 'T015_C004_Id' => '3', 'T015_Data_Pagamento' => '0000-00-00',
+    'T015_Data_Vencimento_Original' => '2026-12-01', 'T015_C004_Id' => '3', 'T015_Data_Pagamento' => '0000-00-00', 'T015_Codigo_Barras' => '',
     'T015_T084_Id' => '300', 'T015_D014_Id' => '6', 'T015_D032_Id' => '1', 'T015_D073_Id' => '2',
 );
 exigir($gravado == $esperado, 'o título completo: ' . json_encode($gravado));

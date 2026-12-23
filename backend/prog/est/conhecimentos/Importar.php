@@ -237,6 +237,7 @@ final class Importar
             array($emitente['Codigo_Cidade_IBGE'])
         );
         $pais = self::linhas($banco, "SELECT 'fx_cte_pais' AS fx_origem, D030_Id FROM D030 WHERE D030_Codigo_Pais = '1058'");
+        // O XML aceita endereço de 255, número, bairro e fantasia de 60; o cadastro, menos: corta, como o banco cortava sozinho.
         $comum = static fn (string $tabela): array => array(
             $tabela . '_D018_Id' => (string) ($cidade[0]['D020_D018_Id'] ?? '0'),
             $tabela . '_D020_Id' => (string) ($cidade[0]['D020_Id'] ?? '0'),
@@ -246,19 +247,20 @@ final class Importar
             $tabela . '_Cnpj' => $cnpj,
             $tabela . '_Inscricao_Estadual' => $emitente['IE'],
             $tabela . '_Cep' => $emitente['CEP'],
-            $tabela . '_Endereco' => $emitente['Rua'],
-            $tabela . '_Bairro' => $emitente['Bairro'],
+            $tabela . '_Endereco' => mb_substr($emitente['Rua'], 0, 40),
+            $tabela . '_Bairro' => mb_substr($emitente['Bairro'], 0, 25),
             $tabela . '_DDD_Telefone_1' => substr($emitente['Telefone'], 0, 2),
             $tabela . '_Telefone_1' => substr($emitente['Telefone'], 2, 16),
         );
         $novos = array();
         if ($id === '') {
-            $novos['D022'] = $comum('D022') + array('D022_D036_Id' => '5');
+            $novos['D022'] = array('D022_DDD_Telefone_1' => (string) (int) substr($emitente['Telefone'], 0, 2)) + $comum('D022') + array('D022_D036_Id' => '5', 'D022_Logo_Etiqueta' => '');
         }
         if ($fornecedor === array()) {
             $novos['D024'] = $comum('D024') + array(
-                'D024_Nome_Fantasia' => $emitente['Nome_Fantasia'],
-                'D024_Numero' => $emitente['Numero'],
+                'D024_Nome_Fantasia' => mb_substr($emitente['Nome_Fantasia'], 0, 50),
+                'D024_Numero' => mb_substr($emitente['Numero'], 0, 15),
+                'D024_Flag_Tipo_Origem' => '0',
                 'D024_Flag_Ativo' => 'S',
                 'D024_Flag_Pre_Cadastro' => 'N',
                 'D024_Data_Cadastro' => date('Y-m-d H:i:s'),
@@ -368,7 +370,7 @@ final class Importar
             'T084_D022_Id' => $transportadora['id'],
             'T084_D024_Id' => $pessoa['id'] === '' ? '0' : $pessoa['id'],
             'T084_D006_Id' => (string) $natureza['D006_Id'],
-            'T084_D073_Id' => (string) ($natureza['D006_D073_Id'] ?? ''),
+            'T084_D073_Id' => (string) ($natureza['D006_D073_Id'] ?? '0'),
             'T084_Tipo_Nota' => $papel['nota'],
             'T084_Numero_Conhecimento' => $cte['numero'],
             'T084_Data_Lancamento' => date('Y-m-d'),
@@ -386,6 +388,7 @@ final class Importar
             'T084_Serie' => $cte['serie'],
             'T084_Tipo_Conhecimento' => $cte['tipo'],
             'T084_Situacao' => '00',
+            'T084_Natureza_Operacao' => '',
             'T084_Base_Calculo_Credito' => $natureza['D006_Base_Calculo_Credito'] ?? null,
             'T084_Indicador_Natureza_Frete' => $natureza['D006_Indicador_Natureza_Frete'] ?? null,
             'T084_Indicador_Tipo_Frete' => $papel['frete'],

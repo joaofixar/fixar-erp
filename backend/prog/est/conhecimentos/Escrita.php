@@ -111,10 +111,11 @@ final class Escrita
             'T015_Data_Vencimento_Original' => $vencimento,
             'T015_C004_Id' => (string) $contexto->empresa,
             'T015_Data_Pagamento' => '0000-00-00',
+            'T015_Codigo_Barras' => '',
             'T015_T084_Id' => $id,
             'T015_D014_Id' => $conta,
-            'T015_D032_Id' => (string) ($cte['D014_D032_Id'] ?? ''),
-            'T015_D073_Id' => (string) $cte['T084_D073_Id'],
+            'T015_D032_Id' => (string) ($cte['D014_D032_Id'] ?? '0'),
+            'T015_D073_Id' => (string) ($cte['T084_D073_Id'] ?? '0'),
         ));
         return $gravado === false ? array('ok' => false, 'geral' => self::FALHA_TITULO) : array('ok' => true, 'titulo' => $gravado);
     }
