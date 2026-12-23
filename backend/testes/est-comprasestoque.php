@@ -177,6 +177,25 @@ $item = array(array(
 $passos = implode("\n", $b->passos);
 exigir(($cot['ok'] ?? false) === true && str_contains($passos, 'INSERT INTO T218') && str_contains($passos, "'40'") && str_contains($passos, "'6'") && str_contains($passos, "'8'") && str_contains($passos, "'15'") && str_contains($passos, "'S'") && str_contains($passos, 'INSERT INTO T218A') && str_contains($passos, 'INSERT INTO T219') && str_contains($passos, "'4'") && str_contains($passos, "'FOR-1'") && str_contains($passos, "D009_Flag_Cotar = 'N'") && str_contains($passos, 'COMMIT'), 'gera a cotacao (EST015.php:9406): ' . $passos);
 
+// O item vem com a NCM e a unidade do produto (EST015.php:9447-9471).
+$sql = $b->ultima('fx_cotar_itens');
+exigir(str_contains($sql, 'LEFT JOIN D037 ON D037_Id = D001_D037_Id') && str_contains($sql, 'LEFT JOIN D005 ON D005_Id = D001_D005_Id'), 'os itens juntam a D037 e a D005: ' . $sql);
+// A leitura que falha ou volta vazia nao pode gravar cotacao sem item.
+$comLeitura = static fn (string $marca, array|false $resposta): array => $comando('cotacao', array('confirmado' => 'S'), (new BancoFalso())
+    ->quando($marca, static fn (): array|false => $resposta)
+    ->quando('fx_cotar_estoque', $fornecedor())
+    ->quando('fx_cotar_grupo', array(array('proximo' => '8')))
+    ->quando('fx_cotar_itens', $item));
+foreach (array(array('fx_cotar_itens', false), array('fx_cotar_itens', array()), array('fx_cotar_grupo', false), array('fx_cotar_contato', false)) as [$marca, $resposta]) {
+    [, $cot, $b] = $comLeitura($marca, $resposta);
+    exigir(($cot['ok'] ?? true) === false && ($cot['geral'] ?? '') !== '' && end($b->passos) === 'ROLLBACK' && !in_array('COMMIT', $b->passos, true), 'cotacao com leitura ruim (' . $marca . ') desfaz: ' . json_encode($cot) . ' ' . implode("\n", $b->passos));
+}
+[, $cot] = $comLeitura('fx_cotar_estoque', false);
+exigir(($cot['geral'] ?? '') === 'Não foi possível ler os produtos marcados.', 'a leitura que falha nao vira nenhum produto: ' . json_encode($cot));
+// O calcular tambem: sem saber se a extensao existe, nao inclui outra.
+[, $calc, $b] = $comando('calcular', array('chaves' => array('70')), (new BancoFalso())->quando('fx_estoque_ext', static fn (): false => false));
+exigir(($calc['ok'] ?? true) === false && $b->passos === array('ROLLBACK'), 'calcular com leitura que falha: ' . implode("\n", $b->passos));
+
 [, $oc] = $comando('ordem');
 exigir(($oc['geral'] ?? '') === 'Nenhum produto foi selecionado', 'oc sem marcado: ' . json_encode($oc));
 [, $oc] = $comando('ordem', array(), (new BancoFalso())->quando('fx_oc_estoque', $fornecedor()));

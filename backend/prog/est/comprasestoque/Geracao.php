@@ -21,6 +21,7 @@ final class Geracao
     public const SEM_ESTOQUE = 'ERRO! Não foi encontrado produtos para processar! Informe suporte técnico';
     public const SEM_FORNECEDOR = 'Existe um produto sem fornecedor.';
     public const SEM_FORNECEDORES = 'Existem %d produtos sem fornecedor.';
+    public const LEITURA = 'Não foi possível ler os produtos marcados.';
 
     /** @param list<string> $produtos @return array{ok: bool, geral?: string} */
     public static function calcular(Contexto $contexto, array $produtos): array
@@ -36,7 +37,11 @@ final class Geracao
             $extensao = $contexto->banco->consultar(
                 "SELECT 'fx_estoque_ext' AS fx_origem, D009A_Id FROM D009A WHERE D009A_D009_Id = " . $id
             );
-            $existe = is_array($extensao) && isset($extensao[0]['D009A_Id']) ? (string) $extensao[0]['D009A_Id'] : '';
+            if ($extensao === false) {
+                $contexto->banco->desfazer();
+                return array('ok' => false, 'geral' => self::SEM_ESTOQUE);
+            }
+            $existe = isset($extensao[0]['D009A_Id']) ? (string) $extensao[0]['D009A_Id'] : '';
             $sql = $existe !== ''
                 ? "UPDATE D009A SET D009A_Flag_Atualizar_Estoque = 'S' WHERE D009A_Id = " . $existe
                 : "INSERT INTO D009A (D009A_D009_Id, D009A_Flag_Atualizar_Estoque) VALUES (" . $id . ", 'S')";
@@ -95,6 +100,10 @@ final class Geracao
             return array('ok' => false, 'geral' => self::NENHUM);
         }
         $grupo = self::proximoGrupo($contexto);
+        if ($grupo === null) {
+            $banco->desfazer();
+            return array('ok' => false, 'geral' => self::LEITURA);
+        }
         $st = $contexto->configuracao('comprasCalcularST') === 'S' ? 'S' : 'N';
         $ipi = $contexto->configuracao('comprasCalcularIPI') === 'S' ? 'S' : 'N';
         $icms = $contexto->configuracao('comprasCalcularICMS') === 'S' ? 'S' : 'N';
@@ -113,7 +122,11 @@ final class Geracao
                 . ' AND T218_D024_Id = ' . (int) $grupoFornecedor['id']
                 . ' AND T218_D013_Id > 0 ORDER BY T218_Id DESC LIMIT 1'
             );
-            $contato = is_array($contatos) && isset($contatos[0]['T218_D013_Id']) ? (int) $contatos[0]['T218_D013_Id'] : 0;
+            if ($contatos === false) {
+                $banco->desfazer();
+                return array('ok' => false, 'geral' => self::LEITURA);
+            }
+            $contato = isset($contatos[0]['T218_D013_Id']) ? (int) $contatos[0]['T218_D013_Id'] : 0;
             $cotacao = self::inserir($banco, 'T218', array(
                 'T218_D024_Id' => (string) $grupoFornecedor['id'],
                 'T218_C004_Id' => (string) $contexto->empresa,
@@ -139,11 +152,17 @@ final class Geracao
                 "SELECT 'fx_cotar_itens' AS fx_origem, D001_Codigo_Produto, D001_Descricao_Produto, D009_Quantidade_Comprar,"
                 . ' D009_Quantidade_Comprar_Calculada, D009_Id, D041_Valor_Base, D009_C004_Id, D005_Id, D037_Id, D083_Codigo_Produto_Fornecedor'
                 . ' FROM D009 LEFT JOIN D049 ON D049_Id = D009_D049_Id LEFT JOIN D001 ON D001_Id = D049_D001_Id'
+                . ' LEFT JOIN D037 ON D037_Id = D001_D037_Id LEFT JOIN D005 ON D005_Id = D001_D005_Id'
                 . ' LEFT JOIN D041 ON D041_D049_Id = D049_Id LEFT JOIN D083 ON D083_D001_Id = D001_Id AND D083_D024_Id = ' . (int) $grupoFornecedor['id']
                 . ' WHERE D009_Id IN (' . implode(', ', $ids) . ') GROUP BY D009_Id'
             );
+            // Sem item, a cotação sairia vazia.
+            if ($itens === false || $itens === array()) {
+                $banco->desfazer();
+                return array('ok' => false, 'geral' => self::LEITURA);
+            }
             $item = 1;
-            foreach (is_array($itens) ? $itens : array() as $linha) {
+            foreach ($itens as $linha) {
                 $quantidade = (float) ($linha['D009_Quantidade_Comprar'] ?? 0);
                 if ($quantidade <= 0) {
                     $quantidade = (float) ($linha['D009_Quantidade_Comprar_Calculada'] ?? 0);
@@ -234,7 +253,10 @@ final class Geracao
                 . ' AND D009_C007_Id_Comprar = ' . $contexto->usuario . ' GROUP BY fornecedor.D024_Id'
             );
         }
-        if (!is_array($linhas) || $linhas === array()) {
+        if ($linhas === false) {
+            return array('geral' => self::LEITURA);
+        }
+        if ($linhas === array()) {
             return array('geral' => self::NENHUM);
         }
         $sem = 0;
@@ -289,10 +311,13 @@ final class Geracao
         return $cabeca . implode('; ', $nomes);
     }
 
-    private static function proximoGrupo(Contexto $contexto): int
+    private static function proximoGrupo(Contexto $contexto): ?int
     {
         $linhas = $contexto->banco?->consultar("SELECT 'fx_cotar_grupo' AS fx_origem, COALESCE(MAX(T218_Grupo), 0) + 1 AS proximo FROM T218");
-        $proximo = is_array($linhas) && isset($linhas[0]['proximo']) ? (int) $linhas[0]['proximo'] : 0;
+        if (!is_array($linhas)) {
+            return null;
+        }
+        $proximo = isset($linhas[0]['proximo']) ? (int) $linhas[0]['proximo'] : 0;
         return $proximo > 0 ? $proximo : 1;
     }
 
