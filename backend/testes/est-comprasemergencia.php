@@ -135,7 +135,7 @@ exigir(str_contains((string) ($auto['confirmar'] ?? ''), 'Será gerada uma cota�
 $passos = implode("\n", $b->passos);
 exigir(($auto['ok'] ?? false) === true && str_contains($passos, 'INSERT INTO T218') && str_contains($passos, "'3'") && str_contains($passos, 'INSERT INTO T218A') && str_contains($passos, 'T219_T004_Id') && str_contains($passos, 'COMMIT'), 'gera a cotacao automatica (EST015.php:8914): ' . $passos);
 
-[, $eng] = $pedido('cotacaoManual', array(), (new BancoFalso())->quando('fx_ped_eng', array(array('sem' => '1'))));
+[, $eng] = $pedido('cotacaoManual', array(), (new BancoFalso())->quando('fx_emerg_conta', array(array('total' => '2', 'sem' => '1'))));
 exigir(($eng['geral'] ?? '') === 'Há um item produzido sem engenharia', 'sem engenharia: ' . json_encode($eng));
 
 [, $ot] = $pedido('transferencia');
@@ -165,7 +165,7 @@ exigir(str_contains((string) ($loja['geral'] ?? ''), 'Não há locação LOJA vi
     ->quando('fx_loja_linhas', array(array(
         'T006_Id' => '60', 'T006_D024_Id' => '8', 'T006_D009_Id' => '70', 'T006_T066_Id' => '4', 'T006_C004_Id' => '3',
         'T006_Codigo_Produto' => 'P1', 'Falta' => '2', 'D009_Quantidade_Estoque_Loja' => '9', 'T006_Valor_Preco_Unitario' => '3',
-        'T006_Valor_Custo_Unitario' => '1', 'D004_Id_Destino' => '6',
+        'T006_Valor_Custo_Unitario' => '1', 'D004_Destino' => '6',
     )))
     ->quando('fx_loja_local', array(array('T066_Id' => '5', 'D004_Id' => '7'))));
 $passos = implode("\n", $b->passos);
@@ -182,5 +182,117 @@ exigir(str_contains((string) ($op['confirmar'] ?? ''), 'P1 - PARAFUSO - 4 UN'), 
 ))));
 $passos = implode("\n", $b->passos);
 exigir(($op['geral'] ?? '') === 'Ordem de produção gerada com sucesso' && str_contains($passos, 'INSERT INTO T255') && str_contains($passos, 'INSERT INTO T255A') && str_contains($passos, 'INSERT INTO T256') && str_contains($passos, 'INSERT INTO T256A') && str_contains($passos, 'INSERT INTO T261') && str_contains($passos, 'D074_D001_Id = 11'), 'gera a op (EST017.php:35): ' . $passos);
+
+// As leituras partem da grade de cada aba, com o que a pessoa marcou (gInsertExtraWhere, est009/grid_func-ajax.php:425 e 576).
+$orcamentoMarcado = array('LEFT JOIN D009 on D009_Id=T004_D009_Id', 'LEFT JOIN D001 on D001_Id=D049_D001_Id', 'D009_C004_Id = 3', 'T219_Id IS NULL', "T004_Flag_Gerar_Cotacao = 'S'", 'T004_C007_Id_Comprador = 7');
+$pedidoMarcado = array('LEFT JOIN D009 on D009_Id=T006_D009_Id', 'LEFT JOIN D001 on D001_Id=D049_D001_Id', 'D009_C004_Id = 3', 'T219_Id IS NULL', "T006_Flag_Gerar_Cotacao = 'S'", 'T006_C007_Id_Comprador = 7');
+$contem = static function (string $sql, array $trechos, string $caso): void {
+    foreach ($trechos as $trecho) {
+        exigir(str_contains($sql, $trecho), $caso . ' sem ' . $trecho . ': ' . $sql);
+    }
+};
+$desfaz = static function (array $resposta, BancoFalso $b, string $caso): void {
+    exigir(($resposta['ok'] ?? true) === false && ($resposta['geral'] ?? '') !== '' && !in_array('COMMIT', $b->passos, true) && ($b->passos === array() || end($b->passos) === 'ROLLBACK'), $caso . ' recusa e desfaz: ' . json_encode($resposta) . ' ' . implode("\n", $b->passos));
+};
+
+$grupo = array(array('D024_Id' => '40', 'D024_Nome_Empresa' => 'ACO', 'ids' => '400,401', 'total' => '2'));
+$prontoAuto = static fn (?string $falha = null, array|false $resposta = false): BancoFalso => ($falha === null ? new BancoFalso() : (new BancoFalso())->quando($falha, static fn (): array|false => $resposta))
+    ->quando('fx_emerg_conta', array(array('total' => '2', 'sem' => '0')))
+    ->quando('fx_emerg_grupo', $grupo)
+    ->quando('fx_emerg_numero', array(array('proximo' => '3')))
+    ->quando('fx_emerg_linhas', $itemOrcamento)
+    ->quando('fx_ped_comp', array(array('D009_Id' => '71', 'D009_C004_Id' => '3', 'D001_Codigo_Produto' => 'C1', 'D074_Quantidade' => '2')));
+[, , $b] = $orcamento('cotacaoAutomatica', array('confirmado' => 'S'), $prontoAuto());
+$contem($b->ultima('fx_emerg_conta'), $orcamentoMarcado, 'a conta do orcamento');
+$contem($b->ultima('fx_emerg_grupo'), array_merge($orcamentoMarcado, array('GROUP_CONCAT(DISTINCT T004_Id)', 'GROUP BY Fornecedor.D024_Id')), 'o grupo do orcamento');
+$contem($b->ultima('fx_emerg_linhas'), array_merge($orcamentoMarcado, array('T004_Id IN (400, 401)', 'D083_D024_Id = 40', 'D009_Quantidade_Estoque_Liquido>0')), 'as linhas do orcamento');
+[, , $b] = $pedido('cotacaoAutomatica', array('confirmado' => 'S'), $prontoAuto());
+$contem($b->ultima('fx_emerg_conta'), array_merge($pedidoMarcado, array('D074_D001_Id = D001_Id')), 'a conta do pedido');
+$contem($b->ultima('fx_emerg_grupo'), array_merge($pedidoMarcado, array('GROUP BY Fornecedor.D024_Id')), 'o grupo do pedido');
+$contem($b->ultima('fx_emerg_linhas'), array_merge($pedidoMarcado, array('T006_Id IN (400, 401)', 'D083_D024_Id = 40')), 'as linhas do pedido');
+
+// Um item com dois fornecedores (T241) entra nas duas cotacoes: as linhas sao lidas antes do primeiro INSERT.
+$doisGrupos = array($grupo[0], array('D024_Id' => '41', 'D024_Nome_Empresa' => 'INOX', 'ids' => '400', 'total' => '1'));
+$banco = new BancoFalso();
+$banco->quando('fx_emerg_conta', array(array('total' => '2')))->quando('fx_emerg_grupo', $doisGrupos)->quando('fx_emerg_numero', array(array('proximo' => '3')))
+    ->quando('fx_emerg_linhas', static fn (): array => str_contains(implode("\n", $banco->passos), 'INSERT INTO T219') ? array() : $itemOrcamento);
+[, $auto, $banco] = $orcamento('cotacaoAutomatica', array('confirmado' => 'S'), $banco);
+exigir(($auto['ok'] ?? false) === true && substr_count(implode("\n", $banco->passos), 'INSERT INTO T219') === 2, 'as duas cotacoes levam o item: ' . json_encode($auto));
+
+// O contato da ultima cotacao, se ativo; senao, o primeiro ativo do fornecedor (EST015.php:8892-8903).
+[, , $b] = $orcamento('cotacaoAutomatica', array('confirmado' => 'S'), $prontoAuto()->quando('fx_emerg_ativo', array(array('D013_Id' => '19')))->quando('fx_emerg_d013', array(array('T218_D013_Id' => '15', 'D013_Flag_Ativo' => 'N'))));
+exigir(str_contains(implode("\n", $b->passos), "'19'") && !str_contains(implode("\n", $b->passos), "'15'"), 'o contato inativo da lugar ao ativo: ' . implode("\n", $b->passos));
+[, , $b] = $orcamento('cotacaoAutomatica', array('confirmado' => 'S'), $prontoAuto()->quando('fx_emerg_d013', array(array('T218_D013_Id' => '15', 'D013_Flag_Ativo' => 'S'))));
+exigir(str_contains(implode("\n", $b->passos), "'15'"), 'o contato ativo fica: ' . implode("\n", $b->passos));
+
+foreach (array('fx_emerg_conta', 'fx_emerg_grupo', 'fx_emerg_numero', 'fx_emerg_d013', 'fx_emerg_linhas') as $falha) {
+    [, $auto, $b] = $orcamento('cotacaoAutomatica', array('confirmado' => 'S'), $prontoAuto($falha));
+    $desfaz($auto, $b, 'automatica com ' . $falha . ' falhando');
+}
+[, $auto, $b] = $orcamento('cotacaoAutomatica', array('confirmado' => 'S'), $prontoAuto('fx_emerg_linhas', array()));
+$desfaz($auto, $b, 'automatica sem linhas');
+
+$produzido = array(array('T006_Id' => '60', 'D001_Id' => '11', 'D049_Flag_Tipo' => 'PD', 'Qtde_Comprar' => '3', 'D001_Codigo_Produto' => 'PA'));
+[, $auto, $b] = $pedido('cotacaoAutomatica', array('confirmado' => 'S'), $prontoAuto('fx_emerg_linhas', $produzido));
+$contem($b->ultima('fx_ped_comp'), array('LEFT JOIN D001 ON D001_Id = D074_D001_Id_Composicao', 'LEFT JOIN D009 ON D009_D049_Id = D049_Id', 'LEFT JOIN D083', 'D083_D024_Id = 40', 'D074_D001_Id = 11', 'D009_C004_Id = 3'), 'os componentes (EST015.php:9226)');
+exigir(($auto['ok'] ?? false) === true && str_contains(implode("\n", $b->passos), "'C1'") && str_contains(implode("\n", $b->passos), "'6'"), 'cota o componente na quantidade dele: ' . implode("\n", $b->passos));
+foreach (array(false, array()) as $resposta) {
+    [, $auto, $b] = $pedido('cotacaoAutomatica', array('confirmado' => 'S'), (new BancoFalso())->quando('fx_ped_comp', static fn (): array|false => $resposta)
+        ->quando('fx_emerg_conta', array(array('total' => '1')))->quando('fx_emerg_grupo', $grupo)->quando('fx_emerg_numero', array(array('proximo' => '3')))->quando('fx_emerg_linhas', $produzido));
+    $desfaz($auto, $b, 'produzido sem componente lido');
+}
+
+$prontoManual = static fn (?string $falha = null): BancoFalso => ($falha === null ? new BancoFalso() : (new BancoFalso())->quando($falha, static fn (): false => false))
+    ->quando('fx_emerg_conta', array(array('total' => '1')))
+    ->quando('fx_emerg_existe', array(array('T218_Id' => '80', 'T218_D024_Id' => '44')))
+    ->quando('fx_emerg_manual', $itemOrcamento);
+[, , $b] = $pedido('cotacaoManual', array('confirmado' => 'S', 'cotacao' => '80'), $prontoManual());
+$contem($b->ultima('fx_emerg_manual'), array_merge($pedidoMarcado, array('D083_D024_Id = 44')), 'a manual do pedido, com o codigo do fornecedor da cotacao');
+foreach (array('fx_emerg_conta', 'fx_emerg_existe', 'fx_emerg_manual') as $falha) {
+    [, $manual, $b] = $orcamento('cotacaoManual', array('confirmado' => 'S', 'cotacao' => '80'), $prontoManual($falha));
+    $desfaz($manual, $b, 'manual com ' . $falha . ' falhando');
+}
+
+$prontoOt = static fn (?string $falha = null, array|false $resposta = false): BancoFalso => ($falha === null ? new BancoFalso() : (new BancoFalso())->quando($falha, static fn (): array|false => $resposta))
+    ->quando('fx_ot_conta', array(array('total' => '1')))
+    ->quando('fx_ot_linhas', $linhaOt)
+    ->quando('fx_ot_estoque', array(array('D009_Quantidade_Estoque_Liquido' => '8')))
+    ->quando('fx_ot_empresa', array(array('C004_D024_Id' => '15')))
+    ->quando('fx_ot_local', array(array('D009_Id' => '70', 'D001_Codigo_Produto' => 'P1', 'D001_Descricao_Produto' => 'PARAFUSO', 'D001_D037_Id' => '2', 'D009_Origem_Mercadoria' => '', 'D049_Origem_Mercadoria' => '5')));
+[, , $b] = $pedido('transferencia', array('confirmado' => 'S', 'empresa' => '2'), $prontoOt());
+$contem($b->ultima('fx_ot_conta'), $pedidoMarcado, 'a conta da transferencia');
+$contem($b->ultima('fx_ot_linhas'), array_merge($pedidoMarcado, array('T006_Quantidade_OC')), 'as linhas da transferencia');
+$contem($b->ultima('fx_ot_empresa'), array("C004_Flag_Ativo = 'S'", 'C004_Id <> 3'), 'a origem (est016/form.php:4889)');
+$passos = implode("\n", $b->passos);
+// O pedido aponta para o item da OC (EST016.php:5740); a T225 nao guarda o pedido.
+$contem($passos, array('UPDATE T006 SET T006_T225_Id = 1', 'T225_Flag_Origem_Produto', "'5'", "D009_Flag_Cotar = 'N'"), 'a transferencia gravada');
+exigir(!str_contains($passos, 'T225_T006_Id'), 'a T225_T006_Id nao existe: ' . $passos);
+foreach (array('fx_ot_conta', 'fx_ot_linhas', 'fx_ot_estoque', 'fx_ot_empresa', 'fx_ot_local') as $falha) {
+    foreach (array(false, array()) as $resposta) {
+        [, $ot, $b] = $pedido('transferencia', array('confirmado' => 'S', 'empresa' => '2'), $prontoOt($falha, $resposta));
+        $desfaz($ot, $b, 'transferencia com ' . $falha . ' ruim');
+    }
+}
+
+$prontoLoja = static fn (?string $falha = null, array|false $resposta = false): BancoFalso => ($falha === null ? new BancoFalso() : (new BancoFalso())->quando($falha, static fn (): array|false => $resposta))
+    ->quando('fx_loja_linhas', array(array('T006_Id' => '60', 'T006_D009_Id' => '70', 'T006_T066_Id' => '4', 'T006_C004_Id' => '3', 'T006_Codigo_Produto' => 'P1', 'Falta' => '2', 'D009_Quantidade_Estoque_Loja' => '9', 'D004_Destino' => '6')))
+    ->quando('fx_loja_local', array(array('T066_Id' => '5', 'D004_Id' => '7')));
+[, , $b] = $pedido('loja', array(), $prontoLoja());
+$contem($b->ultima('fx_loja_linhas'), array('LEFT JOIN D009 on D009_Id=T006_D009_Id', 'D009_C004_Id = 3', "T006_Flag_Gerar_Cotacao = 'S'", 'SELECT T066_D004_Id FROM T066 WHERE T066_Id = T006_T066_Id'), 'as linhas da loja (EST009.php:68)');
+exigir(str_contains(implode("\n", $b->passos), "'6'"), 'a entrada vai para a locacao do pedido: ' . implode("\n", $b->passos));
+foreach (array('fx_loja_linhas', 'fx_loja_local') as $falha) {
+    [, $loja, $b] = $pedido('loja', array(), $prontoLoja($falha));
+    $desfaz($loja, $b, 'loja com ' . $falha . ' falhando');
+    exigir(!str_contains((string) $loja['geral'], 'Não há locação LOJA'), 'a falha nao vira falta de locacao: ' . json_encode($loja));
+}
+
+$linhaOp = array(array('T006_Id' => '60', 'D009_Id' => '70', 'D001_Id' => '11', 'Saldo' => '4', 'T006_Codigo_Produto' => 'P1'));
+$prontoOp = static fn (?string $falha = null): BancoFalso => ($falha === null ? new BancoFalso() : (new BancoFalso())->quando($falha, static fn (): false => false))->quando('fx_op_linhas', $linhaOp);
+[, , $b] = $pedido('ordemProducao', array('confirmado' => 'S'), $prontoOp());
+$contem($b->ultima('fx_op_linhas'), array('LEFT JOIN D009 on D009_Id=T006_D009_Id', 'LEFT JOIN D037 on D037_Id=T006_D037_Id', 'D009_C004_Id = 3', "D049_Flag_Tipo IN ('PD', 'IN')", 'T006_Quantidade_OP', "T006_Flag_Gerar_Producao = 'S'", 'T006_C007_Id_Comprador = 7', 'GROUP BY T006_Id'), 'as linhas da op (est017/grid.php:214-236)');
+foreach (array('fx_op_linhas', 'fx_op_ja') as $falha) {
+    [, $op, $b] = $pedido('ordemProducao', array('confirmado' => 'S'), $prontoOp($falha));
+    $desfaz($op, $b, 'op com ' . $falha . ' falhando');
+}
 
 echo "ok\n";
