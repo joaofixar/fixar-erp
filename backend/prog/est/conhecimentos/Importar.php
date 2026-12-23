@@ -56,11 +56,18 @@ final class Importar
             $pessoa = self::pessoa($banco, $cte, $papel);
             $natureza = self::natureza($contexto, $banco, $cte['cfop']);
             $transportadora = self::transportadora($contexto, $banco, $cte);
+            $notas = self::notas($banco, $cte, $papel, $pessoa);
+            $original = $cte['original'] === '' ? array() : self::linhas(
+                $banco,
+                "SELECT 'fx_cte_original' AS fx_origem, T084_Id FROM T084 WHERE T084_Chave_Acesso_Cte = ? AND T084_C004_Id = ?",
+                array($cte['original'], $contexto->empresa)
+            );
+            $originalId = (string) ($original[0]['T084_Id'] ?? '0');
             if (!$banco->iniciar()) {
                 throw new \DomainException(self::FALHA);
             }
             $aberta = true;
-            [$id, $gravados] = self::gravar($contexto, $banco, $cte, $papel, $pessoa, $natureza, $transportadora);
+            [$id, $gravados] = self::gravar($contexto, $banco, $cte, $papel, $pessoa, $natureza, $transportadora, $notas, $originalId);
             if ($contexto->dados !== '') {
                 $caminho = rtrim($contexto->dados, "/\\") . '/cte/xml/recebido/' . $cte['chave'] . '-' . $cte['protocolo'] . '.xml';
                 if (!Arquivo::guardar($origem, $caminho)) {
@@ -264,15 +271,73 @@ final class Importar
     }
 
     /**
+     * As linhas da T085 pelas chaves de NF-e do XML (EST005.php:1370-1476): a emitida, senão a recebida, da mesma pessoa.
+     *
+     * @param array<string, mixed> $cte
+     * @param array{tipo: int, nota: string, tomadora: string, frete: string} $papel
+     * @param array{id: string, nome: string, documento: string} $pessoa
+     * @return list<array<string, string|null>>
+     */
+    private static function notas(Conexao $banco, array $cte, array $papel, array $pessoa): array
+    {
+        $notas = array();
+        foreach ($cte['nfes'] as $chave) {
+            $emitida = self::linhas(
+                $banco,
+                "SELECT 'fx_cte_nfe_emitida' AS fx_origem, T007_Id, T007_Numero_Nota_Fiscal, T007_Valor_Total FROM T007"
+                . " WHERE T007_Chave_Acesso_Nfe = ? AND T007_D024_Id = ? AND T007_Flag_Cancelada = 'N'",
+                array($chave, $pessoa['id'])
+            )[0] ?? null;
+            $recebida = $emitida !== null ? null : self::linhas(
+                $banco,
+                "SELECT 'fx_cte_nfe_recebida' AS fx_origem, T013_Id, T013_Numero_Nota_Fiscal, T013_Valor_Total FROM T013"
+                . " WHERE T013_Chave_Acesso_Nfe = ? AND T013_D024_Id = ? AND T013_Flag_Cancelada = 'N'",
+                array($chave, $pessoa['id'])
+            )[0] ?? null;
+            if ($emitida === null && $recebida === null) {
+                // EST005.php:1427: a tomadora lança o CT-e mesmo sem a nota.
+                if (($cte['temToma4'] || $papel['tipo'] === 4) && $papel['tomadora'] === 'S') {
+                    continue;
+                }
+                throw new \DomainException("Não foi encontrada NF-e recebida ou emitida com chave de acesso {$chave}.\n\nPor favor verifique:"
+                    . "\n\nSe possui NFe no sistema pela chave de acesso para o cliente"
+                    . "\n\nSe o cliente da nota tem o mesmo cliente encontrado no arquivo: {$pessoa['nome']} - {$pessoa['documento']}"
+                    . "\n\nSe a nota não está cancelada.\n\nSe a chave de acesso é válida no site da sefaz.");
+            }
+            $notas[] = array(
+                'T085_T013_Id' => (string) ($recebida['T013_Id'] ?? '0'),
+                'T085_T007_Id' => $emitida['T007_Id'] ?? null,
+                'T085_Numero_Nota_Fiscal' => (string) ($emitida['T007_Numero_Nota_Fiscal'] ?? $recebida['T013_Numero_Nota_Fiscal'] ?? ''),
+                'T085_Valor_Total_Nota' => (string) ($emitida['T007_Valor_Total'] ?? $recebida['T013_Valor_Total'] ?? '0'),
+                'T085_Valor_Rateio' => '0',
+                'T085_Flag_Fechado' => $emitida !== null ? 'S' : '',
+                'T085_Flag_Tipo_Nota' => $emitida !== null ? 'S' : 'E',
+                'T085_Chave_Acesso_Nfe' => $chave,
+            );
+        }
+        return $notas;
+    }
+
+    /**
      * @param array<string, mixed> $cte
      * @param array{tipo: int, nota: string, tomadora: string, frete: string} $papel
      * @param array{id: string, nome: string, documento: string} $pessoa
      * @param array<string, mixed> $natureza
      * @param array{id: string, cnpj: string, novos: array<string, array<string, string|null>>} $transportadora
+     * @param list<array<string, string|null>> $notas
      * @return array{0: string, 1: list<array{0: string, 1: string}>}
      */
-    private static function gravar(Contexto $contexto, Conexao $banco, array $cte, array $papel, array $pessoa, array $natureza, array $transportadora): array
-    {
+    private static function gravar(
+        Contexto $contexto,
+        Conexao $banco,
+        array $cte,
+        array $papel,
+        array $pessoa,
+        array $natureza,
+        array $transportadora,
+        array $notas,
+        string $originalId,
+    ): array {
         $gravados = array();
         $incluir = static function (string $tabela, array $campos) use ($banco, &$gravados): string {
             $id = Escrita::inserir($banco, $tabela, $campos);
@@ -333,13 +398,29 @@ final class Importar
         ) + self::participantes($cte));
         $incluir('T084A', array(
             'T084A_T084_Id' => $id,
-            'T084A_Cte_Original_Id' => '0',
+            'T084A_Cte_Original_Id' => $originalId,
             'T084A_Chave_Acesso_Cte_Original' => $cte['original'],
             'T084A_Peso_Base_Calculo' => $cte['pesos']['PESO BASE DE CALCULO'] ?? '0',
             'T084A_Peso_Cubado' => $cte['pesos']['PESO CUBADO'] ?? '0',
             'T084A_Peso_Real' => $cte['pesos']['PESO REAL'] ?? '0',
             'T084A_Flag_Empresa_Tomadora' => $papel['tomadora'],
         ));
+        if ((int) $originalId > 0) {
+            // EST005.php:1297-1368: o complementar herda as notas do original.
+            $herdadas = 'T085_T013_Id, T085_Numero_Nota_Fiscal, T085_Valor_Total_Nota, T085_Valor_Rateio, T085_Flag_Fechado, T085_T007_Id,'
+                . ' T085_Flag_Tipo_Nota, T085_Chave_Acesso_Nfe, T085_Flag_Tipo_Documento, T085_Data_Prevista_Entrega, T085_C004_Origem_Id,'
+                . ' T085_Tipo_Documento_Originario, T085_Descricao_Documento, T085_Data_Emissao';
+            $copiou = $banco->executar(
+                'INSERT INTO T085 (T085_T084_Id, ' . $herdadas . ') SELECT ?, ' . $herdadas . ' FROM T085 WHERE T085_T084_Id = ? ORDER BY T085_Id',
+                array($id, $originalId)
+            );
+            if ($copiou === false) {
+                throw new \DomainException(self::FALHA);
+            }
+        }
+        foreach ($notas as $nota) {
+            $incluir('T085', array('T085_T084_Id' => $id) + $nota);
+        }
         return array($id, $gravados);
     }
 
@@ -435,6 +516,10 @@ final class Importar
         foreach ($dom->getElementsByTagName('infQ') as $medida) {
             $pesos[self::texto($medida, 'tpMed')] = self::texto($medida, 'qCarga');
         }
+        $nfes = array();
+        foreach ($dom->getElementsByTagName('infNFe') as $nfe) {
+            $nfes[] = self::texto($nfe, 'chave');
+        }
         $complementar = $grupo('infCteComp');
         $cte = array(
             'protocolo' => $protocolo,
@@ -453,6 +538,8 @@ final class Importar
             'st' => $numeros($dom->documentElement, 'vICMSSTRet'),
             'original' => $complementar !== null ? self::texto($complementar, 'chCTe') : self::texto($grupo('infCteSub'), 'chCte'),
             'pesos' => $pesos,
+            'nfes' => array_filter($nfes),
+            'temToma4' => $grupo('toma4') !== null,
             'temRemetente' => $grupo('rem') !== null,
             'destinatario' => self::participante($grupo('dest')),
             // EST005.php:441: sem dest, o tomador faz as vezes de destinatário na busca do cadastro.

@@ -243,6 +243,50 @@ $d024 = $insercao($nova, 'D024');
 exigir(($resposta['ok'] ?? false) === true && $d022['D022_Cnpj'] === '99.888.777/0001-66' && $d022['D022_D020_Id'] === '700' && $d022['D022_DDD_Telefone_1'] === '11' && $d022['D022_Telefone_1'] === '33334444', 'cadastra a transportadora: ' . json_encode(array($resposta, $d022)));
 exigir($d024['D024_Flag_Fornecedor'] === 'S' && $d024['D024_D030_Id'] === '30' && $insercao($nova, 'T084')['T084_D022_Id'] === '88', 'e o fornecedor dela: ' . json_encode($d024));
 
+// As notas do CT-e pela chave da NF-e (EST005.php:1370-1476): emitida, depois recebida, sem achar recusa.
+$chaveNfe = '35261155444333000122550010000045211000045210';
+$comNota = array('resto' => '<infCTeNorm><infDoc><infNFe><chave>' . $chaveNfe . '</chave></infNFe></infDoc></infCTeNorm>');
+$recebidaCom = $bancoCte(array('fx_cte_nfe_emitida' => array(), 'fx_cte_nfe_recebida' => array(array('T013_Id' => '71', 'T013_Numero_Nota_Fiscal' => '4521', 'T013_Valor_Total' => '900.00'))));
+[, $resposta] = $importar($arquivo('nota.xml', $cte($comNota)), $recebidaCom);
+$t085 = $insercao($recebidaCom, 'T085');
+exigir(($resposta['ok'] ?? false) === true && $t085['T085_T013_Id'] === '71' && $t085['T085_Flag_Tipo_Nota'] === 'E' && $t085['T085_Flag_Fechado'] === ''
+    && $t085['T085_Chave_Acesso_Nfe'] === $chaveNfe && $t085['T085_Valor_Total_Nota'] === '900.00', 'liga a nota recebida: ' . json_encode(array($resposta, $t085)));
+$emitidaCom = $bancoCte(array('fx_cte_nfe_emitida' => array(array('T007_Id' => '72', 'T007_Numero_Nota_Fiscal' => '99', 'T007_Valor_Total' => '50.00'))));
+[, $resposta] = $importar($arquivo('nota.xml', $cte($comNota)), $emitidaCom);
+$t085 = $insercao($emitidaCom, 'T085');
+exigir(($resposta['ok'] ?? false) === true && $t085['T085_T007_Id'] === '72' && $t085['T085_Flag_Tipo_Nota'] === 'S' && $t085['T085_Flag_Fechado'] === 'S', 'liga a nota emitida: ' . json_encode($t085));
+$semNota = $bancoCte();
+[, $resposta] = $importar($arquivo('nota.xml', $cte($comNota)), $semNota);
+exigir(str_contains((string) ($resposta['geral'] ?? ''), 'Não foi encontrada NF-e recebida ou emitida com chave de acesso ' . $chaveNfe) && $semNota->passos === array(), 'sem a nota recusa: ' . json_encode($resposta));
+$tomadora = $bancoCte();
+[, $resposta] = $importar($arquivo('nota.xml', $cte($comNota + array('toma' => $parte('toma4', '<toma>4</toma>' . $cnpj('11222333000181'), 'enderToma'), 'dest' => $fora))), $tomadora);
+exigir(($resposta['ok'] ?? false) === true && $insercao($tomadora, 'T085') === array(), 'a tomadora importa sem a nota: ' . json_encode($resposta));
+
+// O complementar aponta o original e herda as notas dele (EST005.php:1262-1368).
+$original = '35261199888777000166570010000077771000077770';
+$complementar = array('resto' => '<infCteComp><chCTe>' . $original . '</chCTe></infCteComp>');
+$herda = $bancoCte(array('fx_cte_original' => array(array('T084_Id' => '290'))));
+$herda->id = '301';
+[, $resposta] = $importar($arquivo('comp.xml', $cte($complementar)), $herda);
+$t084a = $insercao($herda, 'T084A');
+exigir(($resposta['ok'] ?? false) === true && $insercao($herda, 'T084')['T084_Chave_Acesso_Cte'] === $chaveCte && $t084a['T084A_Cte_Original_Id'] === '290' && $t084a['T084A_Chave_Acesso_Cte_Original'] === $original, 'aponta o original: ' . json_encode($t084a));
+$copia = array_values(array_filter($herda->passos, static fn (string $sql): bool => str_starts_with($sql, 'INSERT INTO T085')));
+exigir(count($copia) === 1 && str_contains($copia[0], "SELECT '301', T085_T013_Id") && str_contains($copia[0], "WHERE T085_T084_Id = '290'"), 'herda as notas: ' . json_encode($copia));
+$semOriginal = $bancoCte();
+[, $resposta] = $importar($arquivo('comp.xml', $cte($complementar)), $semOriginal);
+exigir(($resposta['ok'] ?? false) === true && !str_contains(implode("\n", $semOriginal->passos), 'INSERT INTO T085'), 'sem o original importa sem notas: ' . json_encode($resposta));
+foreach (array('fx_cte_nfe_emitida' => $comNota, 'fx_cte_nfe_recebida' => $comNota, 'fx_cte_original' => $complementar) as $consulta => $com) {
+    $semLeitura = $bancoCte(array($consulta => static fn (): bool => false));
+    [, $resposta] = $importar($arquivo('falha.xml', $cte($com)), $semLeitura);
+    exigir(($resposta['geral'] ?? '') === Escrita::FALHA_LEITURA && $semLeitura->passos === array(), $consulta . ' recusada: ' . json_encode($resposta));
+}
+foreach (array(array($comNota, 'fx_cte_nfe_recebida', array(array('T013_Id' => '71'))), array($complementar, 'fx_cte_original', array(array('T084_Id' => '290')))) as [$com, $consulta, $linhas]) {
+    $semGravar = $bancoCte(array($consulta => $linhas));
+    $semGravar->recusar = array('INSERT INTO T085');
+    [, $resposta] = $importar($arquivo('falha.xml', $cte($com)), $semGravar);
+    exigir(($resposta['ok'] ?? true) === false && end($semGravar->passos) === 'ROLLBACK', 'T085 recusada: ' . json_encode($resposta));
+}
+
 // O banco recusa: antes da transação nada roda; dentro dela, desfaz.
 foreach (array('fx_cte_empresa', 'fx_cte_cadastro', 'fx_cte_cfop', 'fx_cte_transp', 'fx_cte_ja', 'fx_cte_transp_d024') as $consulta) {
     $semLeitura = $bancoCte(array("'" . $consulta . "'" => static fn (): bool => false));
