@@ -76,7 +76,7 @@ final class Nota
 
     /**
      * @param list<string> $sql
-     * @param list<array{0: string, 1: string, 2: string, 3: array<string, array{0: mixed, 1: mixed}>}> $auditorias
+     * @param list<array{0: string, 1: string, 2: string|int, 3: array<string, array{0: mixed, 1: mixed}>}> $auditorias o id inteiro é o índice em $sql do INSERT que o gerou
      * @return array{ok: bool, geral?: string}
      */
     public static function gravar(Contexto $contexto, array $sql, array $auditorias = array()): array
@@ -85,8 +85,10 @@ final class Nota
         if ($banco === null || !$banco->iniciar()) {
             return array('ok' => false, 'geral' => self::FALHA);
         }
+        $ids = array();
         foreach ($sql as $passo) {
-            if ($banco->executar($passo) === false) {
+            $ids[] = $gravado = $banco->executar($passo);
+            if ($gravado === false) {
                 $banco->desfazer();
                 return array('ok' => false, 'geral' => self::FALHA);
             }
@@ -96,7 +98,7 @@ final class Nota
             return array('ok' => false, 'geral' => self::FALHA);
         }
         foreach ($auditorias as [$acao, $tabela, $id, $alterados]) {
-            $registro = Auditoria::sql($acao, $tabela, $id, $alterados, implode('; ', $sql), $contexto->usuario, $contexto->ip);
+            $registro = Auditoria::sql($acao, $tabela, is_int($id) ? (string) $ids[$id] : $id, $alterados, implode('; ', $sql), $contexto->usuario, $contexto->ip);
             if ($registro !== '') {
                 $banco->executar($registro);
             }

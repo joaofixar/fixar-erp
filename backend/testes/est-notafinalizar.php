@@ -25,7 +25,7 @@ function bancoFin(array $antes = array()): BancoFalso
         'fx_conhecimento', 'fx_ver_cfop', 'fx_val_cega', 'fx_val_locacao', 'fx_val_oc', 'fx_frete_remocao', 'fx_frete_final',
         'fx_frete_fontes', 'fx_estoque_ja', 'fx_estoque_faltou', 'fx_sped', 'fx_fin_cfop', 'fx_cancelar_aberta',
         'fx_cancelar_cancelada', 'fx_cancelar_receber', 'fx_cancelar_pagar', 'fx_cancelar_reparcelado', 'fx_cancelar_oc',
-        'fx_reverter_itens', 'fx_vinculo', 'fx_excluir_oc', 'fx_reprocessa',
+        'fx_reverter_itens', 'fx_vinculo', 'fx_excluir_oc', 'fx_reprocessa', 'fx_fin_sem_contas',
     ) as $marca) {
         $banco->quando($marca, array());
     }
@@ -167,6 +167,19 @@ exigir($trava !== false && $historico !== false && $titulo !== false && $trava <
 $commit = array_search('COMMIT', $banco->passos, true);
 $t162 = array_search(true, array_map(static fn (string $passo): bool => str_contains($passo, 'INSERT INTO T162'), $banco->passos), true);
 exigir($commit !== false && $t162 !== false && $t162 > $commit, 'a T162 fica depois do COMMIT');
+
+
+[, $resposta, $banco] = comandoFin('financeiro', banco: bancoFin(array(
+    'fx_fin_cab' => array(cabFin(array('T013_Flag_Travar_Nota' => 'S'))),
+    'fx_fin_sem_contas' => array(array('T014_Codigo_Produto' => 'ABC', 'T014_Descricao_Produto' => 'PARAFUSO', 'D006_Codigo_CFOP' => '1.949')),
+)));
+exigir(str_contains($resposta['geral'] ?? '', 'ABC - PARAFUSO - CFOP: 1.949') && $banco->passos === array(), 'item sem financeiro barra a nota (form_func-ajax.php:487): ' . json_encode($resposta));
+
+[, $resposta, $banco] = comandoFin('financeiro', banco: bancoFin(array('fx_fin_cab' => array(cabFin(array(
+    'T013_Flag_Travar_Nota' => 'S', 'D006_Flag_Gera_Contas' => 'R', 'D024_D062_Id' => '6', 'T013_D021_Id' => '21', 'T013_Percentual_Comissao_Representante' => '1.5',
+))))));
+$titulo = (string) current(preg_grep('/^INSERT INTO T002 /', $banco->passos) ?: array(''));
+exigir(str_contains($titulo, 'T002_D062_Id') && str_contains($titulo, "'6'") && str_contains($titulo, "'21'") && str_contains($titulo, "'1.5'") && str_contains($titulo, 'T002_Hora_Lancamento'), 'o titulo leva cobranca, representante e comissao (EST004.php:7886): ' . json_encode($banco->passos));
 
 $falha = bancoFin(array('fx_fin_cab' => array(cabFin(array('T013_Flag_Travar_Nota' => 'S')))));
 $falha->recusar = array('INSERT INTO T001 ');

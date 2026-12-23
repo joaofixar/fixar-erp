@@ -30,7 +30,8 @@ final class Fiscal
     public const XML_FORA = 'Arquivo XML da carta de correção não localizado.';
     public const XML_INVALIDO = 'O XML da carta de correção é inválido.';
     public const SEM_TEXTO = 'O XML não possui o texto da correção.';
-    public const SEM_ATIVO = 'A nota não tem item de ativo para o CIAP.';
+    public const FORA_DA_NOTA = 'A observação e o item precisam ser desta nota.';
+    public const SEM_ATIVO = 'Escolha um item de ativo desta nota para o CIAP.';
     public const LOCACAO_OK = 'Foram preenchidas as locações de todos os produtos!';
     public const LOCACAO_TODAS = 'Todos produtos estão com locação.';
     public const WMS_OK = 'Nota enviada para WMS com sucesso!';
@@ -219,10 +220,18 @@ final class Fiscal
         if (!(new Regras())->pertence($contexto, $nota)) {
             return array('ok' => false, 'geral' => self::NOTA);
         }
+        // form.php:1855: a observação e o item saem da própria nota. O item é opcional.
+        $item = (string) ($dados['item'] ?? '');
+        $daNota = Nota::linhas($contexto->banco, "SELECT 'fx_obr_nota' AS fx_origem, T297_Id FROM T297 WHERE T297_Id = ? AND T297_T013_Id = ?"
+            . ' AND (? = 0 OR EXISTS (SELECT 1 FROM T014 WHERE T014_Id = ? AND T014_T013_Id = ?))',
+            array((int) ($dados['observacao'] ?? 0), (int) $nota, (int) $item, (int) $item, (int) $nota));
+        if ($daNota === array()) {
+            return array('ok' => false, 'geral' => self::FORA_DA_NOTA);
+        }
         return self::gravarLinha($contexto, 'T298', array(
             'T298_T297_Id' => (string) ($dados['observacao'] ?? ''),
             'T298_D189_Id' => (string) ($dados['ajuste'] ?? ''),
-            'T298_T014_Id' => (string) ($dados['item'] ?? ''),
+            'T298_T014_Id' => $item,
             'T298_Descricao_Complementar_Ajuste' => (string) ($dados['descricao'] ?? ''),
             'T298_Valor_Base_ICMS' => (string) ($dados['base'] ?? '0'),
             'T298_Aliquota_ICMS' => (string) ($dados['aliquota'] ?? '0'),
@@ -243,19 +252,21 @@ final class Fiscal
         if (!(new Regras())->pertence($contexto, $nota) || $contexto->banco === null) {
             return array('ok' => false, 'geral' => self::NOTA);
         }
-        // tab.php:110: a aba só existe com item de ativo (D001_Flag_Tipo_Item 08) e a C029 275.
-        $ativo = $contexto->banco->consultar(
-            "SELECT 'fx_ciap_ativo' AS fx_origem, T014_Id FROM T014"
+        // form.php:2011: só item de ativo (D001_Flag_Tipo_Item 08) da própria nota.
+        $ativo = Nota::linhas($contexto->banco,
+            "SELECT 'fx_ciap_ativo' AS fx_origem, T014_Id, D001_Codigo_Produto FROM T014"
             . ' LEFT JOIN D009 ON D009_Id = T014_D009_Id LEFT JOIN D049 ON D049_Id = D009_D049_Id'
-            . ' LEFT JOIN D001 ON D001_Id = D049_D001_Id WHERE T014_T013_Id = ' . $nota
-            . " AND D001_Flag_Tipo_Item = '08' LIMIT 1"
+            . ' LEFT JOIN D001 ON D001_Id = D049_D001_Id WHERE T014_Id = ? AND T014_T013_Id = ?'
+            . " AND D001_Flag_Tipo_Item = '08'",
+            array((int) ($dados['item'] ?? 0), (int) $nota)
         );
-        if (!is_array($ativo) || !isset($ativo[0])) {
+        if ($ativo === array()) {
             return array('ok' => false, 'geral' => self::SEM_ATIVO);
         }
         return self::gravarLinha($contexto, 'T316', array(
-            'T316_T014_Id' => (string) ($dados['item'] ?? ''),
-            'T316_Codigo_Produto_CIAP' => (string) ($dados['codigo'] ?? ''),
+            'T316_T014_Id' => (string) $ativo[0]['T014_Id'],
+            // form.php:2067: sem código de escrituração, vale o do produto.
+            'T316_Codigo_Produto_CIAP' => trim((string) ($dados['codigo'] ?? '')) !== '' ? (string) $dados['codigo'] : (string) ($ativo[0]['D001_Codigo_Produto'] ?? ''),
             'T316_Descricao_Utilizacao_Bem' => (string) ($dados['descricao'] ?? ''),
             'T316_Data_Inicio_Apropriacao_Credito' => (string) ($dados['inicio'] ?? ''),
             'T316_Numero_Parcelas_Apropriacao' => (string) ($dados['parcelas'] ?? ''),

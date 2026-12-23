@@ -6,7 +6,6 @@ use Fx\Framework\Construtor\Grade as Construtor;
 use Fx\Framework\Contexto;
 use Fx\Framework\Definicao;
 use Fx\Framework\Formulario\Auditoria;
-use Fx\Framework\Literal;
 
 /**
  * Receber uma nota de outra empresa (est004GridNotasFiscaisReceber, grid.php:325, e receberNota,
@@ -82,9 +81,8 @@ final class Recebimentos
         }
         $banco = $contexto->banco;
         // As condições da grade (grid.php:347-357): a origem é desta empresa e ainda não entrou.
-        $linhas = Nota::linhas($banco, "SELECT 'fx_receber' AS fx_origem, T007.* FROM T007 WHERE T007_Id = " . $origem
-            . ' AND T007_C004_Id != ' . $contexto->empresa . " AND T007_Flag_Cancelada != 'S'"
-            . ' AND T007_D024_Id = (SELECT C004_D024_Id FROM C004 WHERE C004_Id = ' . $contexto->empresa . ')');
+        $linhas = Nota::linhas($banco, "SELECT 'fx_receber' AS fx_origem, T007.* FROM T007 WHERE T007_Id = ? AND T007_C004_Id != ? AND T007_Flag_Cancelada != 'S'"
+            . ' AND T007_D024_Id = (SELECT C004_D024_Id FROM C004 WHERE C004_Id = ?)', array((int) $origem, $contexto->empresa, $contexto->empresa));
         $nota = $linhas[0] ?? null;
         if ($nota === null) {
             return array('ok' => false, 'geral' => self::SEM_ORIGEM);
@@ -100,7 +98,7 @@ final class Recebimentos
         if ($matriz <= 0) {
             return array('ok' => false, 'geral' => self::SEM_MATRIZ);
         }
-        $fornecedor = Nota::linhas($banco, "SELECT 'fx_matriz' AS fx_origem, C004_D024_Id FROM C004 WHERE C004_Id = " . $matriz);
+        $fornecedor = Nota::linhas($banco, "SELECT 'fx_matriz' AS fx_origem, C004_D024_Id FROM C004 WHERE C004_Id = ?", array($matriz));
         $fornecedorId = (string) ($fornecedor[0]['C004_D024_Id'] ?? '0');
         if ((int) $fornecedorId <= 0) {
             return array('ok' => false, 'geral' => self::MATRIZ_SEM_FORNECEDOR);
@@ -108,12 +106,12 @@ final class Recebimentos
         if ((int) $cfop <= 0) {
             return array('ok' => false, 'geral' => self::SEM_CFOP);
         }
-        $repetida = Nota::linhas($banco, "SELECT 'fx_receber_ja' AS fx_origem, T013_Id FROM T013 WHERE T013_Numero_Nota_Fiscal = "
-            . Literal::texto((string) ($nota['T007_Numero_Nota_Fiscal'] ?? '')) . ' AND T013_D024_Id = ' . $fornecedorId . ' AND T013_C004_Id = ' . $contexto->empresa);
+        $repetida = Nota::linhas($banco, "SELECT 'fx_receber_ja' AS fx_origem, T013_Id FROM T013 WHERE T013_Numero_Nota_Fiscal = ?"
+            . ' AND T013_D024_Id = ? AND T013_C004_Id = ?', array((string) ($nota['T007_Numero_Nota_Fiscal'] ?? ''), (int) $fornecedorId, $contexto->empresa));
         if ($repetida !== array()) {
             return array('ok' => false, 'geral' => self::JA_RECEBIDA);
         }
-        $destino = Nota::linhas($banco, "SELECT 'fx_receber_cfop' AS fx_origem, D006_Flag_Somar_IPI_Base_ICMS FROM D006 WHERE D006_Id = " . (int) $cfop);
+        $destino = Nota::linhas($banco, "SELECT 'fx_receber_cfop' AS fx_origem, D006_Flag_Somar_IPI_Base_ICMS FROM D006 WHERE D006_Id = ?", array((int) $cfop));
         if ($destino === array()) {
             return array('ok' => false, 'geral' => self::SEM_CFOP);
         }
@@ -122,9 +120,9 @@ final class Recebimentos
             . ' T008_Valor_Total_Preco_Sem_Desconto, T008_Aliquota_ICMS, T008_Aliquota_IPI, T008_Valor_ICMS, T008_Valor_IPI, d.D009_Id,'
             . ' D001_D037_Id, D001_Codigo_Produto, D001_Descricao_Produto, D049_Codigo_Produto_Fornecedor, D049_Origem_Mercadoria, D005_Classificacao_Fiscal'
             . ' FROM T008 LEFT JOIN D009 AS o ON o.D009_Id = T008_D009_Id'
-            . ' LEFT JOIN D009 AS d ON d.D009_Id = (SELECT MIN(x.D009_Id) FROM D009 AS x WHERE x.D009_D049_Id = o.D009_D049_Id AND x.D009_C004_Id = ' . $contexto->empresa . ')'
+            . ' LEFT JOIN D009 AS d ON d.D009_Id = (SELECT MIN(x.D009_Id) FROM D009 AS x WHERE x.D009_D049_Id = o.D009_D049_Id AND x.D009_C004_Id = ?)'
             . ' LEFT JOIN D049 ON D049_Id = d.D009_D049_Id LEFT JOIN D001 ON D001_Id = D049_D001_Id'
-            . ' LEFT JOIN D005 ON D005_Id = D009_D005_Id(d.D009_Id) WHERE T008_T007_Id = ' . $origem . ' ORDER BY T008_Id');
+            . ' LEFT JOIN D005 ON D005_Id = D009_D005_Id(d.D009_Id) WHERE T008_T007_Id = ? ORDER BY T008_Id', array($contexto->empresa, (int) $origem));
         foreach ($itens as $item) {
             if ((int) ($item['D009_Id'] ?? 0) <= 0) {
                 return array('ok' => false, 'geral' => self::PRODUTO_AUSENTE);
@@ -305,13 +303,9 @@ final class Recebimentos
     /** @param array<string, string> $campos */
     private static function inserir(\Fx\Framework\Banco\Conexao $banco, string $tabela, array $campos): string|false
     {
-        $colunas = array();
-        $valores = array();
-        foreach ($campos as $coluna => $valor) {
-            $colunas[] = $coluna;
-            $valores[] = Literal::texto($valor);
-        }
-        $id = $banco->executar('INSERT INTO ' . $tabela . ' (' . implode(', ', $colunas) . ') VALUES (' . implode(', ', $valores) . ')');
-        return $id === false ? false : (string) $id;
+        return $banco->executar(
+            'INSERT INTO ' . $tabela . ' (' . implode(', ', array_keys($campos)) . ') VALUES (' . implode(', ', array_fill(0, count($campos), '?')) . ')',
+            array_values($campos)
+        );
     }
 }

@@ -236,9 +236,9 @@ final class Importar
             return $falha;
         }
         $vinculo = 'UPDATE T014 JOIN D001 ON D001_Codigo_Produto = T014_Codigo_Produto JOIN D049 ON D049_D001_Id = D001_Id'
-            . ' JOIN D009 ON D009_D049_Id = D049_Id AND D009_C004_Id = ' . $contexto->empresa . ' LEFT JOIN T066 ON T066_D009_Id = D009_Id'
-            . ' SET T014_D009_Id = D009_Id, T014_T066_Id = T066_Id WHERE T014_T013_Id = ' . $notaId;
-        return $banco->executar($vinculo) === false ? self::FALHA : null;
+            . ' JOIN D009 ON D009_D049_Id = D049_Id AND D009_C004_Id = ? LEFT JOIN T066 ON T066_D009_Id = D009_Id'
+            . ' SET T014_D009_Id = D009_Id, T014_T066_Id = T066_Id WHERE T014_T013_Id = ?';
+        return $banco->executar($vinculo, array($contexto->empresa, (int) $notaId)) === false ? self::FALHA : null;
     }
 
     /**

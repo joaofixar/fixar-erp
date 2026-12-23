@@ -29,6 +29,7 @@ final class Finalizar
     public const ITEM_PRE = 'Existem itens em PRÉ-CADASTRO. Complete o cadastro e tente novamente.';
     public const SEM_CFOP_ITEM = 'Existe itens sem CFOP, verifique.';
     public const SEM_CADASTRO = 'Devido a natureza da operação estar definida para movimentar o estoque e existirem itens sem cadastro, <br />você não podera finalizar esta nota, cadastre os itens e tente novamente!';
+    public const ITENS_SEM_CONTAS = 'A CFOP dos produtos abaixo está configurada para não gerar financeiro, por favor verifique:';
     public const NAO_CANCELADA = 'Esta nota não está cancelada.';
     public const JA_COMPRAS = 'Nota Fiscal já foi finalizada, não pode ser finalizada novamente!';
     public const ENERGIA = 'Os campos Classe de Consumo, Tipo de Ligação e Grupo de Tensão na aba Outros, devem ser preenchidos quando for uma Nota Fiscal/Conta de Energia Elétrica';
@@ -158,6 +159,15 @@ final class Finalizar
         if (($cab['T013_Flag_Financeiro_Finalizado'] ?? '') === 'S') {
             return self::erro(self::JA_FINANCEIRO);
         }
+        // form_func-ajax.php:487: um item sem financeiro barra a nota, mesmo com outros que geram.
+        $semContas = '';
+        foreach (Nota::linhas($contexto->banco, "SELECT 'fx_fin_sem_contas' AS fx_origem, T014_Codigo_Produto, T014_Descricao_Produto, D006_Codigo_CFOP"
+            . " FROM T014 JOIN D006 ON D006_Id = T014_D006_Id WHERE T014_T013_Id = ? AND D006_Flag_Gera_Contas = 'N'", array((int) $nota)) as $item) {
+            $semContas .= "\n" . $item['T014_Codigo_Produto'] . ' - ' . $item['T014_Descricao_Produto'] . ' - CFOP: ' . $item['D006_Codigo_CFOP'];
+        }
+        if ($semContas !== '') {
+            return self::erro(self::ITENS_SEM_CONTAS . $semContas);
+        }
         $contas = self::contas($contexto, $nota, $cab);
         if (is_string($contas)) {
             return self::erro($contas);
@@ -175,9 +185,9 @@ final class Finalizar
     /** @return array{ok: bool, geral?: string} */
     public static function reprocessar(Contexto $contexto, string $nota): array
     {
-        $recusa = self::pode($contexto, $nota);
-        if ($recusa !== null) {
-            return self::erro($recusa);
+        $cab = self::cabecalho($contexto, $nota);
+        if (is_string($cab)) {
+            return self::erro($cab);
         }
         $itens = self::linhas($contexto, "SELECT 'fx_reprocessa' AS fx_origem, T014_D009_Id, D009_Data_Reprocessa_Historico, T001_Data_Hora_Insercao,"
             . ' T001_Quantidade_Saldo, IFNULL(D009A_Id,0) AS D009A_Id FROM T014 LEFT JOIN T001 ON T014_Id = T001_T014_Id'
@@ -207,9 +217,9 @@ final class Finalizar
     /** @return array{ok: bool, geral?: string} */
     public static function cancelar(Contexto $contexto, string $nota, string $motivo): array
     {
-        $recusa = self::pode($contexto, $nota);
-        if ($recusa !== null) {
-            return self::erro($recusa);
+        $cab = self::cabecalho($contexto, $nota);
+        if (is_string($cab)) {
+            return self::erro($cab);
         }
         $frete = Frete::validarRemocao($contexto, $nota);
         if ($frete !== true) {
@@ -485,38 +495,51 @@ final class Finalizar
     private static function lancarTitulos(Conexao $banco, Contexto $contexto, string $nota, array $cab, array $contas, array $parcelas): array|string
     {
         $total = count($parcelas);
-        $base = $total > 0 ? (((float) ($cab['T013_Valor_Total_Produtos'] ?? 0) + (float) ($cab['T013_Valor_Mao_Obra'] ?? 0)) / $total) : 0;
+        // EST004.php:7851: a base da comissão se divide pelas parcelas do cabeçalho.
+        $divisor = (int) ($cab['T013_Numero_Parcelas'] ?? 0) > 0 ? (int) $cab['T013_Numero_Parcelas'] : max(1, $total);
+        $base = ((float) ($cab['T013_Valor_Total_Produtos'] ?? 0) + (float) ($cab['T013_Valor_Mao_Obra'] ?? 0)) / $divisor;
         $tabela = $contas['gera'] === 'R' ? 'T002' : 'T015';
         $i = 0;
         foreach ($parcelas as $parcela) {
             $i++;
             $numero = (int) ($parcela['T154_Numero_Parcela'] ?? $i);
-            $letra = self::letra($numero);
             $valor = (string) ($parcela['T154_Valor_Parcela'] ?? '0');
-            $vencimento = (string) ($parcela['T154_Data_Vencimento'] ?? '');
-            $duplicata = (string) ($cab['T013_Numero_Nota_Fiscal'] ?? '') . $letra;
+            $documento = (string) ($cab['T013_Numero_Nota_Fiscal'] ?? '');
+            // EST004.php:7886 (T002) e 7976 (T015).
+            $campos = array(
+                'D024_Id' => (string) ($cab['T013_D024_Id'] ?? ''),
+                'T013_Id' => $nota,
+                'C004_Id' => (string) $contexto->empresa,
+                'D021_Id' => (string) ($cab['T013_D021_Id'] ?? '0'),
+                'D014_Id' => $contas['conta'],
+                'D032_Id' => $contas['grupo'],
+                'Nome_Cliente' => $tabela === 'T002' ? '' : (string) ($cab['D024_Nome_Empresa'] ?? ''),
+                'Numero_Duplicata' => $documento . self::letra($numero),
+                'Numero_Documento' => $documento,
+                'Data_Emissao' => (string) ($cab['T013_Data_Emissao'] ?? ''),
+                'Data_Vencimento' => (string) ($parcela['T154_Data_Vencimento'] ?? ''),
+                'Data_Recebimento' => '0000-00-00',
+                'Valor_Duplicata' => $valor,
+                'Valor_Juros' => '0',
+                'Valor_Desconto' => '0',
+                'Valor_Total' => $valor,
+                'Valor_Base_Comissao' => (string) $base,
+                'Percentual_Comissao' => (string) ($cab['T013_Percentual_Comissao_Representante'] ?? '0'),
+                'Data_Lancamento' => $tabela === 'T002' ? date('Y-m-d') : (string) ($cab['T013_Data_Entrada'] ?? ''),
+                'Hora_Lancamento' => date('H:i:s'),
+                'Numero_Parcela' => (string) $numero,
+                'Total_Parcelas' => (string) $total,
+            );
             if ($tabela === 'T002') {
-                $sql = 'INSERT INTO T002 (T002_D024_Id, T002_T013_Id, T002_C004_Id, T002_D014_Id, T002_D032_Id, T002_Numero_Duplicata,'
-                    . ' T002_Numero_Documento, T002_Data_Emissao, T002_Data_Vencimento, T002_Data_Recebimento, T002_Valor_Duplicata, T002_Valor_Total,'
-                    . ' T002_Valor_Base_Comissao, T002_Numero_Parcela, T002_Total_Parcelas) VALUES ('
-                    . Literal::texto((string) ($cab['T013_D024_Id'] ?? '')) . ', ' . Literal::texto($nota) . ', ' . $contexto->empresa . ', '
-                    . Literal::texto($contas['conta']) . ', ' . Literal::texto($contas['grupo']) . ', ' . Literal::texto($duplicata) . ', '
-                    . Literal::texto((string) ($cab['T013_Numero_Nota_Fiscal'] ?? '')) . ', ' . Literal::texto((string) ($cab['T013_Data_Emissao'] ?? '')) . ', '
-                    . Literal::texto($vencimento) . ", '0000-00-00', " . Literal::texto($valor) . ', ' . Literal::texto($valor) . ', '
-                    . Literal::texto((string) $base) . ', ' . Literal::texto((string) $numero) . ', ' . Literal::texto((string) $total) . ')';
+                $campos['D062_Id'] = (string) ($cab['D024_D062_Id'] ?? '0');
             } else {
-                $sql = 'INSERT INTO T015 (T015_D031_Id, T015_D024_Id, T015_T013_Id, T015_C004_Id, T015_D014_Id, T015_D032_Id, T015_D073_Id,'
-                    . ' T015_Nome_Cliente, T015_Numero_Duplicata, T015_Numero_Documento, T015_Data_Emissao, T015_Data_Vencimento, T015_Data_Pagamento,'
-                    . ' T015_Valor_Duplicata, T015_Valor_Total, T015_Valor_Base_Comissao, T015_Data_Lancamento, T015_Numero_Parcela, T015_Total_Parcelas) VALUES ('
-                    . Literal::texto((string) ($parcela['T154_D031_Id'] ?? '')) . ', ' . Literal::texto((string) ($cab['T013_D024_Id'] ?? '')) . ', '
-                    . Literal::texto($nota) . ', ' . $contexto->empresa . ', ' . Literal::texto($contas['conta']) . ', ' . Literal::texto($contas['grupo']) . ', '
-                    . Literal::texto($contas['centro']) . ', ' . Literal::texto((string) ($cab['D024_Nome_Empresa'] ?? '')) . ', ' . Literal::texto($duplicata) . ', '
-                    . Literal::texto((string) ($cab['T013_Numero_Nota_Fiscal'] ?? '')) . ', ' . Literal::texto((string) ($cab['T013_Data_Emissao'] ?? '')) . ', '
-                    . Literal::texto($vencimento) . ", '0000-00-00', " . Literal::texto($valor) . ', ' . Literal::texto($valor) . ', '
-                    . Literal::texto((string) $base) . ', ' . Literal::texto((string) ($cab['T013_Data_Entrada'] ?? '')) . ', '
-                    . Literal::texto((string) $numero) . ', ' . Literal::texto((string) $total) . ')';
+                $campos['Data_Pagamento'] = $campos['Data_Recebimento'];
+                unset($campos['Data_Recebimento']);
+                $campos['D031_Id'] = (string) ($parcela['T154_D031_Id'] ?? '');
+                $campos['D073_Id'] = $contas['centro'];
             }
-            if ($banco->executar($sql) === false) {
+            $sql = 'INSERT INTO ' . $tabela . ' (' . $tabela . '_' . implode(', ' . $tabela . '_', array_keys($campos)) . ') VALUES (' . implode(', ', array_fill(0, count($campos), '?')) . ')';
+            if ($banco->executar($sql, array_values($campos)) === false) {
                 return $tabela === 'T002' ? 'falha na geração de contas a receber' : 'falha na geração de contas a pagar';
             }
         }
@@ -746,7 +769,7 @@ final class Finalizar
         $linhas = self::linhas($contexto, "SELECT 'fx_fin_cab' AS fx_origem, T013_Flag_Travar_Nota, T013_Flag_Cancelada, T013_Flag_Estoque_Finalizado,"
             . ' T013_Flag_Financeiro_Finalizado, T013_Flag_Frete, T013_Tipo, T013_Flag_Finalidade_NFe, T013_Flag_Obrigatorio_OC, T013_D006_Id, D006_Id,'
             . ' D006_Flag_Venda_Compra_Outros, D006_Flag_Gera_Contas, D006_D014_Id, D006_D073_Id, T013_D014_Id, T013_D024_Id, T013_D022_Id,'
-            . ' D024_Flag_Pre_Cadastro, D024_Nome_Empresa, T013_C004_Id, C004_D024_Id, C004_Ultimo_Numero_Controle, T013_Numero_Nota_Fiscal,'
+            . ' D024_Flag_Pre_Cadastro, D024_Nome_Empresa, D024_D062_Id, T013_D021_Id, T013_Percentual_Comissao_Representante, T013_C004_Id, C004_D024_Id, C004_Ultimo_Numero_Controle, T013_Numero_Nota_Fiscal,'
             . ' T013_Data_Emissao, T013_Data_Entrada, T013_Valor_Total, T013_Valor_Total_Produtos, T013_Valor_Mao_Obra, T013_Numero_Parcelas,'
             . ' T013_Valor_Entrada, T013_D031_Id_Entrada, T013_Numero_Conhecimento, T013_Classe_Consumo, T013_Tipo_Ligacao, T013_Grupo_Tensao, T013_Tipo_Assinante'
             . ' FROM T013 LEFT JOIN D006 ON D006_Id = T013_D006_Id LEFT JOIN D024 ON D024_Id = T013_D024_Id LEFT JOIN C004 ON C004_Id = T013_C004_Id'

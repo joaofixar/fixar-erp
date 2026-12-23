@@ -51,6 +51,8 @@ exigir(($obs['ok'] ?? false) === true && str_contains(implode("\n", $banco->pass
 exigir(($apagou['ok'] ?? false) === true && str_contains(implode("\n", $banco->passos), 'DELETE FROM T297'), 'exclui a observacao: ' . implode("\n", $banco->passos));
 
 [, $obr, $banco] = pedirJson('est', 'notasrecebidas', 'filha/obrigacoes/900/comando/incluir', post: array('observacao' => '6', 'ajuste' => '1', 'item' => '70', 'icms' => '1.80'), envio: true, permissoes: array(21), banco: $bancoDaNota());
+[, $recusou, $semVinculo] = pedirJson('est', 'notasrecebidas', 'filha/obrigacoes/900/comando/incluir', post: array('observacao' => '6', 'ajuste' => '1', 'item' => '71'), envio: true, permissoes: array(21), banco: $bancoDaNota()->quando('fx_obr_nota', array()));
+exigir(($recusou['geral'] ?? '') === Fiscal::FORA_DA_NOTA && $semVinculo->passos === array(), 'item de outra nota nao entra na obrigacao: ' . json_encode($recusou));
 exigir(($obr['ok'] ?? false) === true && str_contains(implode("\n", $banco->passos), 'INSERT INTO T298'), 'inclui a obrigacao: ' . implode("\n", $banco->passos));
 
 [$status] = pedirJson('est', 'notasrecebidas', 'filha/ciap/900', permissoes: array(21), banco: $bancoDaNota());
@@ -61,6 +63,14 @@ exigir(in_array('CIAP', array_column($ficha['filhas'] ?? array(), 'rotulo'), tru
 exigir(($ciap['geral'] ?? '') === Fiscal::SEM_ATIVO && !str_contains(implode("\n", $banco->passos), 'INSERT INTO T316'), 'sem ativo nao grava o CIAP: ' . json_encode($ciap));
 [, $ciap, $banco] = pedirJson('est', 'notasrecebidas', 'filha/ciap/900/comando/incluir', post: array('item' => '70', 'codigo' => 'BEM', 'descricao' => 'Prensa', 'parcelas' => '48'), envio: true, permissoes: array(21, 275), banco: $bancoDaNota()->quando('fx_ciap_ativo', array(array('T014_Id' => '70'))));
 exigir(($ciap['ok'] ?? false) === true && str_contains(implode("\n", $banco->passos), 'INSERT INTO T316'), 'grava o CIAP: ' . implode("\n", $banco->passos));
+[, $ciap, $banco] = pedirJson('est', 'notasrecebidas', 'filha/ciap/900/comando/incluir', post: array('item' => '70', 'codigo' => '', 'descricao' => 'Prensa', 'parcelas' => '48'), envio: true, permissoes: array(21, 275), banco: $bancoDaNota()->quando('fx_ciap_ativo', array(array('T014_Id' => '70', 'D001_Codigo_Produto' => 'PR-1'))));
+exigir(str_contains(implode("\n", $banco->passos), "'PR-1'"), 'sem codigo, vale o do produto (form.php:2067): ' . implode("\n", $banco->passos));
+foreach (array(array('obrigacoes', 'fx_obr', 'T298', 'obrigacao'), array('ciap', 'fx_ciap', 'T316', 'ciap')) as [$aba, $marca, $tabela, $campo]) {
+    foreach (array(true, false) as $daNota) {
+        [, $apagou, $banco] = pedirJson('est', 'notasrecebidas', 'filha/' . $aba . '/900/comando/excluir', post: array($campo => '6'), envio: true, permissoes: array(21, 275), banco: $bancoDaNota()->quando($marca, $daNota ? array(array($tabela . '_Id' => '6')) : array()));
+        exigir(($apagou['ok'] ?? null) === $daNota && str_contains(implode("\n", $banco->passos), 'DELETE FROM ' . $tabela) === $daNota, 'exclui ' . $tabela . ' so da propria nota: ' . json_encode($apagou));
+    }
+}
 
 [, $locacao] = pedirJson('est', 'notasrecebidas', 'comando/locacao', post: array('chave' => '900'), envio: true, permissoes: array(21), banco: $bancoDaNota()->quando('fx_locacao', array()));
 exigir(($locacao['geral'] ?? '') === Fiscal::LOCACAO_TODAS, 'sem item pendente: ' . json_encode($locacao));
