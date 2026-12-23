@@ -732,11 +732,7 @@ final class Origem
     /** @param array<string, string> $campos */
     private static function inserirItem(Conexao $banco, array $campos): ?string
     {
-        $valores = array();
-        foreach ($campos as $valor) {
-            $valores[] = Literal::texto($valor);
-        }
-        $id = $banco->executar('INSERT INTO T014 (' . implode(', ', array_keys($campos)) . ') VALUES (' . implode(', ', $valores) . ')');
+        $id = Nota::inserir($banco, 'T014', $campos);
         return $id === false || $id === '' ? null : (string) $id;
     }
 

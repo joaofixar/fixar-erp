@@ -137,10 +137,10 @@ final class Recebimentos
         if (!$banco->iniciar()) {
             return array('ok' => false, 'geral' => Nota::FALHA);
         }
-        $id = self::inserir($banco, 'T013', $campos);
+        $id = Nota::inserir($banco, 'T013', $campos);
         $gravados = array(array('T013', $id));
         foreach ($id === false ? array() : $itens as $item) {
-            $itemId = self::inserir($banco, 'T014', array(
+            $itemId = Nota::inserir($banco, 'T014', array(
                 'T014_T013_Id' => $id,
                 'T014_D009_Id' => (string) $item['D009_Id'],
                 'T014_D006_Id' => $cfop,
@@ -298,14 +298,5 @@ final class Recebimentos
             'tipo' => 'application/xml',
             'conteudo' => $conteudo,
         ));
-    }
-
-    /** @param array<string, string> $campos */
-    private static function inserir(\Fx\Framework\Banco\Conexao $banco, string $tabela, array $campos): string|false
-    {
-        return $banco->executar(
-            'INSERT INTO ' . $tabela . ' (' . implode(', ', array_keys($campos)) . ') VALUES (' . implode(', ', array_fill(0, count($campos), '?')) . ')',
-            array_values($campos)
-        );
     }
 }
