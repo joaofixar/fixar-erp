@@ -30,6 +30,22 @@ final class Importar
     private const FRETE = array('9' => '0', '0' => '1', '1' => '2', '2' => '3');
 
     /**
+     * A nota ACP 6 de outra empresa (receberNota, EST004.php:1851-1871): a CFOP do mapa vale para o
+     * cabeçalho e os itens, e os produtos se ligam pelo código. $cfop vazio procura a CFOP do XML.
+     *
+     * @param array{nome: string, origem: string} $arquivo
+     * @return array{ok: bool, chave?: string, geral?: string}
+     */
+    public static function interna(Contexto $contexto, array $arquivo, string $cfop): array
+    {
+        if (!is_file($arquivo['origem'])) {
+            return self::erro(self::SEM_ARQUIVO);
+        }
+        $resultado = self::um($contexto, $arquivo['nome'], $arquivo['origem'], true, false, false, $cfop);
+        return $resultado === true ? array('ok' => true, 'chave' => '') : self::erro($resultado);
+    }
+
+    /**
      * @param array{nome?: string, origem?: string} $arquivo
      * @return array{ok: bool, chave?: string, geral?: string}
      */
@@ -104,7 +120,7 @@ final class Importar
     }
 
     /** @return true|string true, ou a frase do legado */
-    private static function um(Contexto $contexto, string $nome, string $origem, bool $itens, bool $cadastrarCfop, bool $vincularOc): true|string
+    private static function um(Contexto $contexto, string $nome, string $origem, bool $itens, bool $cadastrarCfop, bool $vincularOc, ?string $interna = null): true|string
     {
         $banco = $contexto->banco;
         if ($banco === null) {
@@ -131,26 +147,56 @@ final class Importar
             }
         }
 
-        $cfop = self::cfop($banco, (string) $nota['cfop'], $cadastrarCfop, $nota, $contexto);
+        $gravados = array();
+        if (!$banco->iniciar()) {
+            return self::FALHA;
+        }
+        try {
+            $falha = self::gravar($banco, $contexto, $nota, $xml, $itens, $cadastrarCfop, $vincularOc, $gravados, $interna);
+        } catch (\RuntimeException) {
+            $falha = Nota::LEITURA;
+        }
+        if (is_array($falha)) {
+            // A nota já existe: nada da importação fica, só a chave que faltava nela (EST004.php:822).
+            $banco->desfazer();
+            $chave = $falha['sql'] === '' ? array('ok' => true) : Nota::gravar($contexto, array($falha['sql']), array($falha['auditoria']));
+            return $chave['ok'] ? $falha['geral'] : self::FALHA;
+        }
+        if ($falha !== null || !$banco->confirmar()) {
+            $banco->desfazer();
+            return $falha ?? self::FALHA;
+        }
+        foreach ($gravados as [$acao, $tabela, $id, $campos]) {
+            self::auditar($contexto, $acao, $tabela, $id, $campos);
+        }
+        return true;
+    }
+
+    /**
+     * A CFOP automática, o fornecedor e a nota, na transação de um(). null quando gravou.
+     *
+     * @param array<string, mixed> $nota
+     * @param list<array{0: string, 1: string, 2: string, 3: array<string, string>}> $gravados
+     * @return null|string|array{geral: string, sql: string, auditoria: array{0: string, 1: string, 2: string, 3: array<string, array{0: mixed, 1: mixed}>}}
+     */
+    private static function gravar(Conexao $banco, Contexto $contexto, array $nota, string $xml, bool $itens, bool $cadastrarCfop, bool $vincularOc, array &$gravados, ?string $interna): null|string|array
+    {
+        $cfop = (string) $interna !== '' ? array('id' => (string) $interna) : self::cfop($banco, (string) $nota['cfop'], $cadastrarCfop, $nota, $gravados);
         if (isset($cfop['erro'])) {
             return $cfop['erro'];
         }
-        $fornecedor = self::fornecedor($banco, $nota, $contexto);
+        $fornecedor = self::fornecedor($banco, $nota);
         if (is_string($fornecedor)) {
             return $fornecedor;
         }
-        $repetida = self::repetida($banco, $nota, $fornecedor['id'], $contexto);
+        $repetida = self::repetida($banco, $nota, $fornecedor['id']);
         if ($repetida !== null) {
             return $repetida;
         }
-
-        $banco->iniciar();
-        $gravados = array();
         $fornecedorId = $fornecedor['id'];
         if ($fornecedorId === '') {
             $novo = self::inserir($banco, 'D024', $fornecedor['campos']);
             if ($novo === false) {
-                $banco->desfazer();
                 return self::FALHA;
             }
             $fornecedorId = $novo;
@@ -159,14 +205,12 @@ final class Importar
         $cabecalho = self::cabecalho($contexto, $nota, $fornecedorId, $cfop, $xml);
         $notaId = self::inserir($banco, 'T013', $cabecalho);
         if ($notaId === false) {
-            $banco->desfazer();
             return self::FALHA;
         }
         $gravados[] = array('I', 'T013', $notaId, $cabecalho);
         $extra = self::extensao($nota);
         $extraId = self::inserir($banco, 'T013A', array('T013A_T013_Id' => $notaId) + $extra);
         if ($extraId === false) {
-            $banco->desfazer();
             return self::FALHA;
         }
         $gravados[] = array('I', 'T013A', $extraId, array('T013A_T013_Id' => $notaId) + $extra);
@@ -182,40 +226,32 @@ final class Importar
             );
             $id = self::inserir($banco, 'T154', $campos);
             if ($id === false) {
-                $banco->desfazer();
                 return self::FALHA;
             }
             $gravados[] = array('I', 'T154', $id, $campos);
             $parcela++;
         }
-        if ($itens) {
-            $falha = self::itens($banco, $contexto, $nota, $notaId, $fornecedorId, $cfop['id'], $vincularOc, $gravados);
-            if ($falha !== null) {
-                $banco->desfazer();
-                return $falha;
-            }
+        $falha = $itens ? self::itens($banco, $contexto, $nota, $notaId, $fornecedorId, $cadastrarCfop, $vincularOc, $gravados, (string) $interna) : null;
+        if ($falha !== null || $interna === null) {
+            return $falha;
         }
-        if (!$banco->confirmar()) {
-            $banco->desfazer();
-            return self::FALHA;
-        }
-        foreach ($gravados as [$acao, $tabela, $id, $campos]) {
-            self::auditar($contexto, $acao, $tabela, $id, $campos);
-        }
-        return true;
+        $vinculo = 'UPDATE T014 JOIN D001 ON D001_Codigo_Produto = T014_Codigo_Produto JOIN D049 ON D049_D001_Id = D001_Id'
+            . ' JOIN D009 ON D009_D049_Id = D049_Id AND D009_C004_Id = ? LEFT JOIN T066 ON T066_D009_Id = D009_Id'
+            . ' SET T014_D009_Id = D009_Id, T014_T066_Id = T066_Id WHERE T014_T013_Id = ?';
+        return $banco->executar($vinculo, array($contexto->empresa, (int) $notaId)) === false ? self::FALHA : null;
     }
 
     /**
      * @param array<string, mixed> $nota
      * @param list<array{0: string, 1: string, 2: string, 3: array<string, string>}> $gravados
      */
-    private static function itens(Conexao $banco, Contexto $contexto, array $nota, string $notaId, string $fornecedorId, string $cfopCabecalho, bool $vincularOc, array &$gravados): ?string
+    private static function itens(Conexao $banco, Contexto $contexto, array $nota, string $notaId, string $fornecedorId, bool $cadastrarCfop, bool $vincularOc, array &$gravados, string $cfop): ?string
     {
         $raiz = substr(self::cnpj((string) $nota['cnpjDest']), 0, 10);
         $emitente = substr(self::cnpj((string) $nota['emitente']['cnpj']), 0, 10);
         $filial = $raiz !== '' && $raiz === $emitente;
         foreach ($nota['itens'] as $item) {
-            $doItem = self::cfop($banco, (string) $item['cfop'], false, $nota, $contexto);
+            $doItem = $cfop !== '' ? array('id' => $cfop) : self::cfop($banco, (string) $item['cfop'], $cadastrarCfop, $nota, $gravados);
             if (isset($doItem['erro'])) {
                 return $doItem['erro'];
             }
@@ -226,8 +262,8 @@ final class Importar
                 : "SELECT D009_Id FROM D009 LEFT JOIN D049 ON D009_D049_Id = D049_Id LEFT JOIN D001 ON D049_D001_Id = D001_Id"
                     . ' LEFT JOIN D083 ON D083_D001_Id = D001_Id AND D083_D024_Id = ' . $fornecedorId
                     . ' WHERE D009_C004_Id = ' . $contexto->empresa . ' AND D083_Codigo_Produto_Fornecedor = ' . Literal::texto($codigo);
-            $achado = $banco->consultar($produto);
-            $d009 = is_array($achado) && isset($achado[0]['D009_Id']) ? (string) $achado[0]['D009_Id'] : '0';
+            $achado = Nota::linhas($banco, $produto);
+            $d009 = (string) ($achado[0]['D009_Id'] ?? '0');
             $quantidade = (float) $item['quantidade'];
             $desconto = (string) $item['desconto'];
             $unitario = $quantidade > 0 ? (string) round((float) $desconto / $quantidade, 6) : '0';
@@ -277,7 +313,7 @@ final class Importar
                 'T014_Numero_Pedido_Compra' => (string) $item['pedido'],
                 'T014_Item_Pedido_Compra' => (string) $item['itemPedido'],
                 'T014_Codigo_Barras' => (string) $item['ean'],
-            );
+            ) + $item['fcp'];
             $itemId = self::inserir($banco, 'T014', $campos);
             if ($itemId === false) {
                 return self::FALHA;
@@ -293,7 +329,12 @@ final class Importar
                 'T014A_Flag_Destino_Produto' => '2',
                 'T014A_Codigo_Barras_Tributavel' => (string) $item['eanTrib'],
                 'T014A_Ficha_Conteudo_Importacao' => (string) $item['fci'],
-            );
+                'T014A_Aliquota_ICMS' => (string) $item['pIcms'],
+                'T014A_ICMS_Inter_Estadual' => (string) $item['pIcms'],
+                'T014A_Aliquota_ICMS_Interno' => (string) $item['pIcmsSt'],
+                'T014A_Valor_ICMS_Substituicao' => (string) $item['vIcmsSt'],
+                'T014A_Valor_FCP_ST' => $item['fcp']['T014_Valor_FCP_ST'],
+            ) + $item['extensao'];
             $extensaoId = self::inserir($banco, 'T014A', $extensao);
             if ($extensaoId === false) {
                 return self::FALHA;
@@ -305,13 +346,13 @@ final class Importar
             if (!$vincularOc || $item['pedido'] === '' || $item['itemPedido'] === '') {
                 continue;
             }
-            $ordem = $banco->consultar('SELECT T225_Id FROM T225 LEFT JOIN T224 ON T224_Id = T225_T224_Id'
+            $ordem = Nota::linhas($banco, 'SELECT T225_Id FROM T225 LEFT JOIN T224 ON T224_Id = T225_T224_Id'
                 . ' WHERE T225_T224_Id = ' . Literal::texto((string) $item['pedido'])
                 . ' AND T225_Item = ' . Literal::texto((string) $item['itemPedido'])
                 . ' AND T224_D024_Id = ' . $fornecedorId
                 . ' AND T225_Quantidade_Pendente_3(T225_Id) >= ' . Literal::texto((string) $item['quantidade'])
                 . ' AND T224_C004_Id = ' . $contexto->empresa);
-            if (!is_array($ordem) || count($ordem) !== 1) {
+            if (count($ordem) !== 1) {
                 continue;
             }
             $t225 = (string) $ordem[0]['T225_Id'];
@@ -325,26 +366,23 @@ final class Importar
     }
 
     /** @param array<string, mixed> $nota @return array{id: string, campos: array<string, string>}|string */
-    private static function fornecedor(Conexao $banco, array $nota, Contexto $contexto): array|string
+    private static function fornecedor(Conexao $banco, array $nota): array|string
     {
         $emit = $nota['emitente'];
         $cnpj = (string) $emit['cnpj'];
         $cpf = (string) $emit['cpf'];
         if ($cnpj !== '') {
             $documento = self::cnpj($cnpj);
-            $linhas = $banco->consultar('SELECT D024_Id, D024_Flag_Ativo FROM D024 WHERE D024_Cnpj = ' . Literal::texto($documento));
+            $linhas = Nota::linhas($banco, 'SELECT D024_Id, D024_Flag_Ativo FROM D024 WHERE D024_Cnpj = ' . Literal::texto($documento));
             $fisica = 'J';
             $cnpjGravar = $documento;
             $cpfGravar = '';
         } else {
             $documento = self::cpf($cpf);
-            $linhas = $banco->consultar('SELECT D024_Id, D024_Flag_Ativo FROM D024 WHERE D024_Cpf = ' . Literal::texto($documento));
+            $linhas = Nota::linhas($banco, 'SELECT D024_Id, D024_Flag_Ativo FROM D024 WHERE D024_Cpf = ' . Literal::texto($documento));
             $fisica = 'F';
             $cnpjGravar = '';
             $cpfGravar = $documento;
-        }
-        if (!is_array($linhas)) {
-            return self::FALHA;
         }
         if ($linhas !== array()) {
             if ((string) ($linhas[0]['D024_Flag_Ativo'] ?? '') !== 'S') {
@@ -352,8 +390,8 @@ final class Importar
             }
             return array('id' => (string) $linhas[0]['D024_Id'], 'campos' => array());
         }
-        $cidade = $banco->consultar('SELECT D020_Id, D020_D018_Id FROM D020 WHERE D020_Codigo_IBGE = ' . Literal::texto((string) $emit['municipio']));
-        $pais = $banco->consultar('SELECT D030_Id FROM D030 WHERE D030_Codigo_Pais = ' . Literal::texto((string) $emit['pais']));
+        $cidade = Nota::linhas($banco, 'SELECT D020_Id, D020_D018_Id FROM D020 WHERE D020_Codigo_IBGE = ' . Literal::texto((string) $emit['municipio']));
+        $pais = Nota::linhas($banco, 'SELECT D030_Id FROM D030 WHERE D030_Codigo_Pais = ' . Literal::texto((string) $emit['pais']));
         $fone = (string) $emit['fone'];
         $telefone = strlen($fone) > 8 ? substr($fone, -8) : $fone;
         $ddd = strlen($fone) > 8 ? str_replace($telefone, '', $fone) : '';
@@ -385,18 +423,22 @@ final class Importar
         ));
     }
 
-    /** @param array<string, mixed> $nota */
-    private static function repetida(Conexao $banco, array $nota, string $fornecedorId, Contexto $contexto): ?string
+    /**
+     * @param array<string, mixed> $nota
+     * @return null|array{geral: string, sql: string, auditoria: array{0: string, 1: string, 2: string, 3: array<string, array{0: mixed, 1: mixed}>}}
+     */
+    private static function repetida(Conexao $banco, array $nota, string $fornecedorId): ?array
     {
         if ($fornecedorId === '') {
             return null;
         }
-        $linhas = $banco->consultar('SELECT T013_Id, T013_Chave_Acesso_Nfe FROM T013 WHERE T013_Numero_Nota_Fiscal = ' . Literal::texto((string) $nota['numero'])
+        $linhas = Nota::linhas($banco, 'SELECT T013_Id, T013_Chave_Acesso_Nfe FROM T013 WHERE T013_Numero_Nota_Fiscal = ' . Literal::texto((string) $nota['numero'])
             . ' AND T013_D024_Id = ' . $fornecedorId . ' AND T013_Serie = ' . Literal::texto((string) $nota['serie']) . " AND T013_Flag_Cancelada != 'S'");
-        if (!is_array($linhas) || $linhas === array()) {
+        if ($linhas === array()) {
             return null;
         }
         $existente = $linhas[0];
+        $sql = '';
         if ((string) ($existente['T013_Chave_Acesso_Nfe'] ?? '') === '') {
             $sql = 'UPDATE T013 SET T013_Chave_Acesso_Nfe = ' . Literal::texto((string) $nota['chave'])
                 . ', T013_Numero_Protocolo_Nfe = ' . Literal::texto((string) $nota['protocolo'])
@@ -404,25 +446,26 @@ final class Importar
                 . ', T013_Ambiente_Nfe = ' . Literal::texto((string) $nota['ambiente'])
                 . ', T013_Retorno_Nfe = ' . Literal::texto($nota['cStat'] . '-' . $nota['motivo'])
                 . ' WHERE T013_Id = ' . $existente['T013_Id'];
-            if ($banco->executar($sql) === false) {
-                return self::FALHA;
-            }
-            self::auditar($contexto, 'U', 'T013', (string) $existente['T013_Id'], array('T013_Chave_Acesso_Nfe' => (string) $nota['chave']));
         }
-        return 'Já existe uma Nota Fiscal lançada com o número ' . $nota['numero'] . ' para esse fornecedor. Importação cancelada!';
+        return array(
+            'geral' => 'Já existe uma Nota Fiscal lançada com o número ' . $nota['numero'] . ' para esse fornecedor. Importação cancelada!',
+            'sql' => $sql,
+            'auditoria' => array('U', 'T013', (string) $existente['T013_Id'], array('T013_Chave_Acesso_Nfe' => array(null, (string) $nota['chave']))),
+        );
     }
 
     /**
      * @param array<string, mixed> $nota
+     * @param list<array{0: string, 1: string, 2: string, 3: array<string, string>}> $gravados
      * @return array{id: string}|array{erro: string}
      */
-    private static function cfop(Conexao $banco, string $codigo, bool $cadastrar, array $nota, Contexto $contexto): array
+    private static function cfop(Conexao $banco, string $codigo, bool $cadastrar, array $nota, array &$gravados): array
     {
         $limpo = str_replace(array('.', ',', '-'), '', $codigo);
-        $linhas = $banco->consultar("SELECT D006_Id FROM D006 WHERE (REPLACE(REPLACE(REPLACE(D006_Codigo_CFOP, '.', ''), ',', ''), '-', '') = " . Literal::texto($limpo)
+        $linhas = Nota::linhas($banco, "SELECT D006_Id FROM D006 WHERE (REPLACE(REPLACE(REPLACE(D006_Codigo_CFOP, '.', ''), ',', ''), '-', '') = " . Literal::texto($limpo)
             . " OR LOCATE(" . Literal::texto($limpo) . ", REPLACE(REPLACE(D006_Codigo_CFOP_Contra_Partida, '.', ''), '-', '')) > 0)"
             . " AND D006_Flag_Entrada_Saida = 'E' AND D006_Flag_Inativo != 'S'");
-        $id = is_array($linhas) && isset($linhas[0]['D006_Id']) ? (string) $linhas[0]['D006_Id'] : '';
+        $id = (string) ($linhas[0]['D006_Id'] ?? '');
         if ($id !== '' && (int) $id > 0) {
             return array('id' => $id);
         }
@@ -436,7 +479,7 @@ final class Importar
             '7' => '3.' . substr($limpo, 1, 3),
             default => $digito . '.' . substr($limpo, -3),
         };
-        $st = $banco->consultar('SELECT D059_Id FROM D059 WHERE D059_Codigo_ST = ' . Literal::texto((string) ($nota['itens'][0]['cst'] ?? '')));
+        $st = Nota::linhas($banco, 'SELECT D059_Id FROM D059 WHERE D059_Codigo_ST = ' . Literal::texto((string) ($nota['itens'][0]['cst'] ?? '')));
         $campos = array(
             'D006_Codigo_CFOP' => $compra,
             'D006_Descricao' => (string) ($nota['natureza'] ?? ''),
@@ -455,7 +498,7 @@ final class Importar
         if ($novo === false) {
             return array('erro' => self::FALHA);
         }
-        self::auditar($contexto, 'I', 'D006', $novo, $campos);
+        $gravados[] = array('I', 'D006', $novo, $campos);
         return array('id' => $novo);
     }
 
@@ -478,6 +521,33 @@ final class Importar
             'T013_Codigo_CFOP' => (string) $nota['cfop'],
             'T013_Numero_Controle' => '0',
             'T013_Parcelas' => (string) count($nota['duplicatas']),
+            // Os fixos do INSERT do legado (EST004.php:1038-1098): sem Flag_Calcular N a totalização refaz o valor do XML.
+            'T013_Valor_Encargos' => '0',
+            'T013_Valor_Desconto_Produtos' => '0',
+            'T013_Valor_Total_Base_ICMS_Diferido' => '0',
+            'T013_Casas_Decimais_Valor_ICMS' => '5',
+            'T013_Flag_Calcular_ICMS_IPI' => 'N',
+            'T013_Flag_Arredondar_Valor_IPI' => 'S',
+            'T013_Flag_Calcular_ICMS_Frete' => 'S',
+            'T013_Flag_Calcular_IPI_Frete' => 'S',
+            'T013_D031_Id' => '0',
+            'T013_Numero_Dias' => '30',
+            'T013_Valor_Juros' => '0',
+            'T013_T085_Id' => '0',
+            'T013_Flag_Calcular_ICMS_Despesas_Acessorias' => 'S',
+            'T013_Flag_Calcular_IPI_Despesas_Acessorias' => 'S',
+            'T013_Valor_Mao_Obra' => '0',
+            'T013_Aliquota_ISS' => '0',
+            'T013_Valor_ISS' => '0',
+            'T013_Flag_Calcular_ICMS_Seguro' => 'S',
+            'T013_Flag_Calcular_IPI_Seguro' => 'S',
+            'T013_Valor_Dolar' => '0',
+            'T013_Flag_Calcular' => 'N',
+            'T013_Flag_Validacoes' => 'S',
+            'T013_Valor_Total_FCP' => (string) $totais['vFcp'],
+            'T013_Valor_Total_FCP_ST' => (string) $totais['vFcpSt'],
+            'T013_Valor_Total_FCP_Ret' => (string) $totais['vFcpRet'],
+            'T013_Valor_Total_FCP_Dest' => (string) $totais['vFcpDest'],
             'T013_Valor_Total_Produtos' => (string) $totais['vProd'],
             'T013_Valor_Desconto' => (string) $totais['vDesc'],
             'T013_Valor_Total' => (string) $totais['vNf'],
@@ -520,10 +590,7 @@ final class Importar
         $frete = (float) $nota['totais']['vFrete'];
         return array(
             'T013A_Flag_Destaca_Frete_SPED' => $frete > 0 ? 'S' : 'N',
-            'T013A_Valor_Total_Base_CBS_IBS' => (string) $nota['totais']['vBcIbs'],
-            'T013A_Valor_Total_CBS' => (string) $nota['totais']['vCbs'],
-            'T013A_Valor_Total_IBS' => (string) $nota['totais']['vIbs'],
-        );
+        ) + $nota['extensao'];
     }
 
     /** @return array{id: string, nome: string} */
@@ -532,8 +599,8 @@ final class Importar
         if ($banco === null || $cnpj === '') {
             return array('id' => '0', 'nome' => $nome);
         }
-        $linhas = $banco->consultar('SELECT D022_Id, D022_Nome_Empresa FROM D022 WHERE D022_Cnpj = ' . Literal::texto(self::cnpj($cnpj)));
-        if (!is_array($linhas) || $linhas === array()) {
+        $linhas = Nota::linhas($banco, 'SELECT D022_Id, D022_Nome_Empresa FROM D022 WHERE D022_Cnpj = ' . Literal::texto(self::cnpj($cnpj)));
+        if ($linhas === array()) {
             return array('id' => '0', 'nome' => $nome);
         }
         return array('id' => (string) $linhas[0]['D022_Id'], 'nome' => (string) $linhas[0]['D022_Nome_Empresa']);
@@ -662,16 +729,31 @@ final class Importar
                 'vOutro' => self::tag($totais, 'vOutro', '0'),
                 'vPis' => self::tag($totais, 'vPIS', '0'),
                 'vCofins' => self::tag($totais, 'vCOFINS', '0'),
-                'vBcIbs' => $ibs === null ? '0' : self::tag($ibs, 'vBCIBSCBS', '0'),
-                'vCbs' => $ibs === null ? '0' : self::tag($ibs, 'vCBS', '0'),
-                'vIbs' => $ibs === null ? '0' : self::tag($ibs, 'vIBS', '0'),
+                'vFcp' => self::tag($totais, 'vFCP', '0'),
+                'vFcpSt' => self::tag($totais, 'vFCPST', '0'),
+                'vFcpRet' => self::tag($totais, 'vFCPSTRet', '0'),
+                'vFcpDest' => self::tag($totais, 'vFCPUFDest', '0'),
+            ),
+            // EST004.php:559-610.
+            'extensao' => array(
+                'T013A_Valor_Total_ICMS_Mono_Retido' => self::tag($totais, 'vICMSMonoRet', '0'),
+                'T013A_Valor_Total_Base_ICMS_Mono_Retido' => self::tag($totais, 'qBCMonoRet', '0'),
+                'T013A_Valor_Total_Base_CBS_IBS' => self::tag($ibs, 'vBCIBSCBS', '0'),
+                'T013A_Valor_Total_CBS' => self::tag(self::no($ibs, 'gCBS'), 'vCBS', '0'),
+                'T013A_Valor_Total_IBS_Municipal' => self::tag(self::no($ibs, 'gIBSMun'), 'vIBSMun', '0'),
+                'T013A_Valor_Total_IBS_UF' => self::tag(self::no($ibs, 'gIBSUF'), 'vIBSUF', '0'),
+                'T013A_Valor_Total_IBS' => self::tag(self::no($ibs, 'gIBS'), 'vIBS', '0'),
+                'T013A_Valor_Total_Diferimento_CBS' => self::tag(self::no($ibs, 'gCBS'), 'vDif', '0'),
+                'T013A_Valor_Total_Diferimento_IBS_UF' => self::tag(self::no($ibs, 'gIBSUF'), 'vDif', '0'),
+                'T013A_Valor_Total_Diferimento_IBS_Municipal' => self::tag(self::no($ibs, 'gIBSMun'), 'vDif', '0'),
+                'T013A_Valor_Total_Reforma' => $ibs === null ? '0' : self::tag($dom->documentElement, 'vNFTot', '0'),
             ),
             'duplicatas' => $dups,
             'itens' => $itens,
         );
     }
 
-    /** @return array<string, string> */
+    /** @return array<string, string|array<string, string>> */
     private static function item(\DOMElement $det): array
     {
         $prod = $det->getElementsByTagName('prod')->item(0);
@@ -728,10 +810,84 @@ final class Importar
             'vBcCofins' => $cofins === null ? '' : self::tag($cofins, 'vBC'),
             'pCofins' => $cofins === null ? '' : self::tag($cofins, 'pCOFINS'),
             'vCofins' => $cofins === null ? '' : self::tag($cofins, 'vCOFINS'),
+            'fcp' => array(
+                'T014_Valor_Base_FCP' => self::tag($icms, 'vBCFCP', '0'),
+                'T014_Percentual_FCP' => self::tag($icms, 'pFCP', '0'),
+                'T014_Valor_FCP' => self::tag($icms, 'vFCP', '0'),
+                'T014_Valor_Base_FCP_ST' => self::tag($icms, 'vBCFCPST', '0'),
+                'T014_Percentual_FCP_ST' => self::tag($icms, 'pFCPST', '0'),
+                'T014_Valor_FCP_ST' => self::tag($icms, 'vFCPST', '0'),
+                'T014_Valor_Base_FCP_Ret' => self::tag($icms, 'vBCFCPSTRet', '0'),
+                'T014_Percentual_FCP_Ret' => self::tag($icms, 'pFCPSTRet', '0'),
+                'T014_Valor_FCP_Ret' => self::tag($icms, 'vFCPSTRet', '0'),
+                // O FCP do destino fica no ICMSUFDest, fora do ICMS onde o legado procura (EST004.php:1256).
+                'T014_Valor_Base_FCP_Dest' => self::tag($det, 'vBCFCPUFDest', '0'),
+                'T014_Percentual_FCP_Dest' => self::tag($det, 'pFCPUFDest', '0'),
+                'T014_Valor_FCP_Dest' => self::tag($det, 'vFCPUFDest', '0'),
+            ),
+            'extensao' => array(
+                'T014A_Valor_Base_ICMS_Mono_Retido' => self::tag($icms, 'qBCMonoRet', '0'),
+                'T014A_Valor_ICMS_Mono_Retido' => self::tag($icms, 'vICMSMonoRet', '0'),
+            ) + self::reforma($det),
         );
     }
 
-    private static function tag(\DOMNode $no, string $nome, string $padrao = ''): string
+    /**
+     * A CBS e o IBS do item como o XML traz (EST004.php:1291-1376).
+     *
+     * @return array<string, string>
+     */
+    private static function reforma(\DOMElement $det): array
+    {
+        $ibscbs = self::no($det, 'IBSCBS');
+        if ($ibscbs === null) {
+            return array();
+        }
+        $valores = self::no($ibscbs, 'gIBSCBS');
+        $campos = array(
+            'T014A_Situacao_Tributaria_CBS_IBS' => self::tag($ibscbs, 'CST'),
+            'T014A_Classificacao_Tributaria_CBS_IBS' => self::tag($ibscbs, 'cClassTrib'),
+        );
+        if ($valores === null) {
+            return $campos;
+        }
+        $campos += array(
+            'T014A_Valor_Base_CBS_IBS' => self::tag($valores, 'vBC', '0'),
+            'T014A_Valor_IBS' => self::tag($valores, 'vIBS', '0'),
+            'T014A_Valor_Total_Reforma' => self::tag($det, 'vItem', '0'),
+        );
+        $regular = self::no($valores, 'gTribRegular');
+        if ($regular !== null) {
+            $campos += array(
+                'T014A_Situacao_Tributaria_CBS_IBS_Regular' => self::tag($regular, 'CSTReg'),
+                'T014A_Classificacao_Tributaria_CBS_IBS_Regular' => self::tag($regular, 'cClassTribReg'),
+            );
+        }
+        foreach (array('CBS' => array('gCBS', 'CBS'), 'IBS_UF' => array('gIBSUF', 'IBSUF'), 'IBS_Municipal' => array('gIBSMun', 'IBSMun')) as $nome => [$grupo, $tag]) {
+            $no = self::no($valores, $grupo);
+            $reducao = self::no($no, 'gRed');
+            $diferimento = self::no($no, 'gDif');
+            $aliquota = self::tag($no, 'p' . $tag, '0');
+            $campos += array(
+                'T014A_Aliquota_' . $nome => $aliquota,
+                'T014A_Percentual_Reducao_' . $nome => self::tag($reducao, 'pRedAliq', '0'),
+                'T014A_Aliquota_' . $nome . '_Efetiva' => $reducao === null ? $aliquota : self::tag($reducao, 'pAliqEfet', '0'),
+                'T014A_Valor_' . $nome => self::tag($no, 'v' . $tag, '0'),
+                'T014A_Percentual_Diferimento_' . $nome => self::tag($diferimento, 'pDif', '0'),
+                'T014A_Valor_Diferimento_' . $nome => self::tag($diferimento, 'vDif', '0'),
+                'T014A_Aliquota_' . $nome . '_Efetiva_Regular' => self::tag($regular, 'pAliqEfetReg' . $tag, '0'),
+                'T014A_Valor_' . $nome . '_Regular' => self::tag($regular, 'vTribReg' . $tag, '0'),
+            );
+        }
+        return $campos;
+    }
+
+    private static function no(?\DOMElement $pai, string $nome): ?\DOMElement
+    {
+        return $pai?->getElementsByTagName($nome)->item(0);
+    }
+
+    private static function tag(?\DOMNode $no, string $nome, string $padrao = ''): string
     {
         if (!$no instanceof \DOMElement) {
             return $padrao;

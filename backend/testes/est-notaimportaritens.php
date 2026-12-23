@@ -65,6 +65,9 @@ $commit = array_search('COMMIT', $banco->passos, true);
 $t162 = array_search(true, array_map(static fn (string $passo): bool => str_contains($passo, 'INSERT INTO T162'), $banco->passos), true);
 exigir($commit !== false && $t162 !== false && $t162 > $commit, 'a T162 fica depois do COMMIT');
 
+[, $resposta, $banco] = pedirJson('est', 'notasrecebidas', 'filha/oc/900/comando/concluir', post: array(), envio: true, permissoes: array(21, 189), banco: bancoNota(array('fx_itens_oc' => static fn (): bool => false)));
+exigir(($resposta['geral'] ?? '') === Nota::LEITURA && $banco->passos === array(), 'consulta recusada nao vira nenhum item: ' . json_encode($resposta));
+
 $comChave = bancoNota(array(
     'fx_itens_cab' => array(array(
         'T013_Flag_Travar_Nota' => 'N', 'T013_Flag_Cancelada' => 'N', 'T013_Chave_Acesso_Nfe' => '351234',
@@ -151,7 +154,7 @@ exigir(($resposta['geral'] ?? '') === Origem::SALDO_NF && str_contains(implode("
 )));
 exigir(($resposta['ok'] ?? false) === true && str_contains(implode("\n", $banco->passos), 'DELETE FROM T086'), 'quantidade zero apaga a marca: ' . implode("\n", $banco->passos));
 
-$item = array('T014_Id' => '81', 'T014_T013_Id' => '900', 'T014_Quantidade' => '2', 'T014_Codigo_Produto' => 'ABC', 'T014_Descricao_Produto' => 'Parafuso', 'T013_Flag_Travar_Nota' => 'N', 'T013_Flag_Cancelada' => 'N');
+$item = array('T014_Id' => '81', 'T014_T225_Id' => '81', 'T014_T013_Id' => '900', 'T014_Quantidade' => '2', 'T014_Codigo_Produto' => 'ABC', 'T014_Descricao_Produto' => 'Parafuso', 'T013_Flag_Travar_Nota' => 'N', 'T013_Flag_Cancelada' => 'N');
 [, $resposta, $banco] = pedirJson('est', 'notasrecebidas', 'filha/produtos/900/comando/associar', post: array('chave' => '81', 'D009_Id' => '40'), envio: true, permissoes: array(21, 189), banco: bancoNota(array(
     'fx_associar' => array(array('T013_Flag_Travar_Nota' => 'S')),
 )));
@@ -162,6 +165,25 @@ exigir(($resposta['geral'] ?? '') === Origem::PRODUTO_FINALIZADA, 'nota finaliza
     'fx_produto' => array(array('D009_Id' => '40')),
 )));
 exigir(($resposta['ok'] ?? false) === true && str_contains(implode("\n", $banco->passos), "T014_D009_Id = '40'") && str_contains(implode("\n", $banco->passos), 'T014_Codigo_Produto_Fornecedor = T014_Codigo_Produto'), 'associa o produto: ' . implode("\n", $banco->passos));
+
+$associarCom = static fn (array $post, array $marcas, array $config = array()): array => pedirJson('est', 'notasrecebidas', 'filha/produtos/900/comando/associar',
+    post: array('chave' => '81', 'D009_Id' => '40') + $post, envio: true, permissoes: array(21, 189),
+    banco: bancoNota($marcas + array('fx_associar_t008' => array(), 'fx_associar_oc' => array(), 'fx_associar' => array($item), 'fx_produto' => array(array('D009_Id' => '40')))), hardness: array('C031' => $config));
+$t008 = array('T014_T008_Id' => '0', 'T014_Quantidade' => '2', 'recebido' => '10.00', 'emitido' => '10.05', 'saldo' => '2');
+foreach (array(array(array(), true, ''), array(array('emitido' => '10.06'), false, 'R$ 0,05'), array(array('saldo' => '1'), false, 'Saldo disponível: 1,00'), array(array('T014_T008_Id' => '9'), false, Origem::JA_VINCULADO)) as [$sobre, $aceita, $frase]) {
+    [, $resposta, $banco] = $associarCom(array('T008_Id' => '15'), array('fx_associar_t008' => array($sobre + $t008)));
+    exigir(($resposta['ok'] ?? null) === $aceita && str_contains($resposta['geral'] ?? '', $frase) && ($aceita || $banco->passos === array()), 'a nota emitida limita preco e saldo (EST004.php:4797): ' . json_encode($resposta));
+}
+$oc = array('T225_Id' => '81', 'T225_D006_Id' => '33', 'pendente' => '2');
+[, $resposta, $banco] = $associarCom(array('T225_Id' => '81'), array('fx_associar_oc' => array($oc)), array('associarCfopOcParaNf' => 'S'));
+$passos = implode("\n", $banco->passos);
+exigir(($resposta['ok'] ?? false) === true && str_contains($passos, "T014_Flag_Divergencia = 'S'") && str_contains($passos, "T014_D006_Id = '33'") && str_contains($passos, "T225_Quantidade_Recebida = '2'") && str_contains($passos, 'COMMIT'), 'liga o item lancado a OC (grid_func-ajax.php:445): ' . $passos);
+[, $resposta, $banco] = $associarCom(array('T225_Id' => '81'), array('fx_associar_oc' => array(array('pendente' => '1') + $oc)));
+exigir(str_contains($resposta['geral'] ?? '', 'NF: 2 OC: 1') && $banco->passos === array(), 'acima do saldo da OC nao liga: ' . json_encode($resposta));
+[, $resposta, $banco] = $associarCom(array('T225_Id' => '81'), array('fx_associar_oc' => array(array('pendente' => '1') + $oc)), array('vincularProdutoNFRecebidaOCQtdDiferentes' => 'S'));
+exigir(($resposta['ok'] ?? false) === true && !str_contains(implode("\n", $banco->passos), 'T014_D006_Id'), 'a chave aceita a diferenca e a CFOP fica: ' . json_encode($banco->passos));
+[, $resposta, $banco] = $associarCom(array('T225_Id' => '99'), array());
+exigir(($resposta['geral'] ?? '') === Origem::OC_AUSENTE && $banco->passos === array(), 'OC de outro produto, fornecedor ou empresa: ' . json_encode($resposta));
 
 [, $resposta, $banco] = pedirJson('est', 'notasrecebidas', 'filha/produtos/900/comando/duplicar', post: array('chave' => '81'), envio: true, permissoes: array(21, 189), banco: bancoNota(array(
     'fx_duplicar' => array($item),
