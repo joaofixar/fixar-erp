@@ -56,7 +56,10 @@ final class Gerar
                 . ' LEFT JOIN D009 ON D009_Id = T219_D009_Id LEFT JOIN D049 ON D049_Id = D009_D049_Id LEFT JOIN D001 ON D001_Id = D049_D001_Id'
                 . ' LEFT JOIN T225 ON T225_T219_Id = T219_Id'
                 . " WHERE T219_T218_Id = ? AND T219_Flag_Comprar = 'S' AND T225_Id IS NULL AND D009_C004_Id = ? AND D001_Flag_Pre_Cadastro = 'S'", array($cotacao, $contexto->empresa));
-            if ((int) (is_array($pre) ? ($pre[0]['pre'] ?? 0) : 0) > 0) {
+            if ($pre === false) {
+                return array('ok' => false, 'geral' => Itens::FALHA);
+            }
+            if ((int) ($pre[0]['pre'] ?? 0) > 0) {
                 return array('ok' => false, 'geral' => self::PRE);
             }
         }
@@ -65,7 +68,10 @@ final class Gerar
             . ' LEFT JOIN T218 ON T218_Id = T219_T218_Id LEFT JOIN T225 ON T225_T219_Id = T219_Id'
             . ' LEFT JOIN D009 ON D009_Id = T219_D009_Id LEFT JOIN C007 ON C007_Id = T218_C007_Id_Vendedor_Interno'
             . " WHERE T219_T218_Id = ? AND T219_Flag_Comprar = 'S' AND T225_Id IS NULL AND D009_C004_Id = ?", array($cotacao, $contexto->empresa));
-        $row = is_array($linhas) ? ($linhas[0] ?? array()) : array();
+        if ($linhas === false) {
+            return array('ok' => false, 'geral' => Itens::FALHA);
+        }
+        $row = $linhas[0] ?? array();
         if ((int) ($row['itens'] ?? 0) <= 0 || (int) ($row['ordens'] ?? 0) <= 0) {
             return array('ok' => false, 'geral' => self::NENHUM);
         }
@@ -80,7 +86,10 @@ final class Gerar
         $vendas = $banco->consultar("SELECT 'fx_venda_oc' AS fx_origem, T219_Codigo_Produto, T219_T218_Id, IFNULL(T219_T006_Id, 0) AS T219_T006_Id,"
             . ' IFNULL(T219_T004_Id, 0) AS T219_T004_Id, IFNULL(T006_T219_Id, 0) AS T006_T219_Id FROM T219'
             . " LEFT JOIN T006 ON T006_Id = T219_T006_Id WHERE T219_Flag_Comprar = 'S' AND T219_T218_Id = ?", array($cotacao));
-        foreach (is_array($vendas) ? $vendas : array() as $item) {
+        if ($vendas === false) {
+            return Itens::FALHA;
+        }
+        foreach ($vendas as $item) {
             if ((int) ($item['T219_T004_Id'] ?? 0) > 0 && ((int) ($item['T219_T006_Id'] ?? 0) <= 0 || (int) ($item['T006_T219_Id'] ?? 0) <= 0)) {
                 return self::ORCAMENTO . ' (Item: ' . (string) ($item['T219_Codigo_Produto'] ?? '') . ' - Cotação: ' . (string) ($item['T219_T218_Id'] ?? '') . ')';
             }
@@ -89,7 +98,10 @@ final class Gerar
             $pre = $banco->consultar("SELECT 'fx_pre_cadastro_oc' AS fx_origem, COUNT(*) AS pre FROM T219"
                 . ' LEFT JOIN D009 ON D009_Id = T219_D009_Id LEFT JOIN D049 ON D049_Id = D009_D049_Id LEFT JOIN D001 ON D001_Id = D049_D001_Id'
                 . " WHERE T219_Flag_Comprar = 'S' AND D001_Flag_Pre_Cadastro = 'S' AND T219_T218_Id = ?", array($cotacao));
-            if ((int) (is_array($pre) ? ($pre[0]['pre'] ?? 0) : 0) > 0) {
+            if ($pre === false) {
+                return Itens::FALHA;
+            }
+            if ((int) ($pre[0]['pre'] ?? 0) > 0) {
                 return self::PRE;
             }
         }
@@ -101,7 +113,10 @@ final class Gerar
         }
         $docs = $banco->consultar("SELECT 'fx_documento_oc' AS fx_origem, D024_Flag_Pessoa_Fisica_Juridica, D024_Cnpj, D024_Cpf"
             . ' FROM T218 LEFT JOIN D024 ON D024_Id = T218_D024_Id WHERE T218_Id = ?', array($cotacao));
-        $doc = is_array($docs) ? ($docs[0] ?? array()) : array();
+        if ($docs === false) {
+            return Itens::FALHA;
+        }
+        $doc = $docs[0] ?? array();
         if (($doc['D024_Flag_Pessoa_Fisica_Juridica'] ?? '') === 'J' && trim((string) ($doc['D024_Cnpj'] ?? '')) === '') {
             return self::CNPJ;
         }
@@ -114,8 +129,11 @@ final class Gerar
     /** verificaDadosCotacao (EST015.php:9555-9583). */
     private static function fiscal(array|false $linhas): ?string
     {
+        if ($linhas === false) {
+            return Itens::FALHA;
+        }
         $texto = '';
-        foreach (is_array($linhas) ? $linhas : array() as $item) {
+        foreach ($linhas as $item) {
             if (!isset($item['T219_Codigo_Produto'])) {
                 continue;
             }
@@ -147,11 +165,11 @@ final class Gerar
         }
         $grupos = $banco->consultar('SELECT T224_Grupo FROM T224 ORDER BY T224_Grupo DESC LIMIT 1');
         $saldos = $banco->consultar("SELECT 'fx_saldo_oc' AS fx_origem, T219_Id, D009_Quantidade_Estoque_Liquido FROM T219 JOIN D009 ON D009_Id = T219_D009_Id WHERE T219_T218_Id = ?", array($cotacao));
-        if ($saldos === false) {
+        if ($grupos === false || $saldos === false) {
             $banco->desfazer();
             return array('ok' => false, 'geral' => Itens::FALHA);
         }
-        $grupo = (int) (is_array($grupos) ? ($grupos[0]['T224_Grupo'] ?? 0) : 0) + 1;
+        $grupo = (int) ($grupos[0]['T224_Grupo'] ?? 0) + 1;
         $id = $banco->executar(self::cabecalho($cotacao, $grupo));
         if ($id === false || !ctype_digit((string) $id)) {
             $banco->desfazer();
@@ -177,7 +195,11 @@ final class Gerar
             }
         }
         $novos = $banco->consultar('SELECT T225_Id FROM T225 WHERE T225_T224_Id = ?', array($ordem));
-        foreach (is_array($novos) ? $novos : array() as $item) {
+        if ($novos === false) {
+            $banco->desfazer();
+            return array('ok' => false, 'geral' => Itens::FALHA);
+        }
+        foreach ($novos as $item) {
             $itemId = (string) ($item['T225_Id'] ?? '');
             if (ctype_digit($itemId) && $banco->executar("CALL T225_Gravar_Totalizacao('" . $itemId . "')") === false) {
                 $banco->desfazer();

@@ -43,6 +43,13 @@ exigir(str_contains($passos, 'INSERT INTO T224') && str_contains($passos, 'T218_
 [, $resposta] = $comando(array('confirmado' => 'S'), $banco(array('fx_venda_oc' => array(array('T219_Codigo_Produto' => 'ABC', 'T219_T218_Id' => '700', 'T219_T006_Id' => '0', 'T219_T004_Id' => '4', 'T006_T219_Id' => '0')))));
 exigir(str_contains((string) ($resposta['geral'] ?? ''), 'vinculada a um orçamento'), 'sem pedido: ' . json_encode($resposta));
 
+// Leitura que falha não é "sem linhas": recusa e não deixa nada gravado.
+$falhou = static fn (): bool => false;
+foreach (array('fx_verificar_oc', 'fx_pre_cadastro_oc', 'fx_venda_oc', 'fx_fiscal_oc', 'fx_documento_oc', 'SELECT T224_Grupo', 'fx_saldo_oc', 'SELECT T225_Id FROM T225 WHERE T225_T224_Id') as $trecho) {
+    [, $resposta, $b] = $comando(array('confirmado' => 'S'), $banco(array($trecho => $falhou)), array(170), array('C031' => array('permiteOrdemCompraProdutoPreCadastro' => 'N')));
+    exigir(($resposta['geral'] ?? '') === 'Não foi possível gravar na base local.' && !in_array('COMMIT', $b->passos, true), 'a leitura ' . $trecho . ' falhou: ' . json_encode($resposta));
+}
+
 // O saldo entra lido: o gatilho da T225 grava na D009 e recusa (1442) o INSERT que a leia.
 [, , $b] = $comando(array('confirmado' => 'S'), $banco(array('fx_saldo_oc' => array(array('T219_Id' => '80', 'D009_Quantidade_Estoque_Liquido' => '4.500')))));
 $insercao = current(array_filter($b->passos, static fn (string $sql): bool => str_starts_with($sql, 'INSERT INTO T225 ')));
