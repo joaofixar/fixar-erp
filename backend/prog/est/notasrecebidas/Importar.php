@@ -30,6 +30,22 @@ final class Importar
     private const FRETE = array('9' => '0', '0' => '1', '1' => '2', '2' => '3');
 
     /**
+     * A nota ACP 6 de outra empresa (receberNota, EST004.php:1851-1871): a CFOP do mapa vale para o
+     * cabeçalho e os itens, e os produtos se ligam pelo código. $cfop vazio procura a CFOP do XML.
+     *
+     * @param array{nome: string, origem: string} $arquivo
+     * @return array{ok: bool, chave?: string, geral?: string}
+     */
+    public static function interna(Contexto $contexto, array $arquivo, string $cfop): array
+    {
+        if (!is_file($arquivo['origem'])) {
+            return self::erro(self::SEM_ARQUIVO);
+        }
+        $resultado = self::um($contexto, $arquivo['nome'], $arquivo['origem'], true, false, false, $cfop);
+        return $resultado === true ? array('ok' => true, 'chave' => '') : self::erro($resultado);
+    }
+
+    /**
      * @param array{nome?: string, origem?: string} $arquivo
      * @return array{ok: bool, chave?: string, geral?: string}
      */
@@ -104,7 +120,7 @@ final class Importar
     }
 
     /** @return true|string true, ou a frase do legado */
-    private static function um(Contexto $contexto, string $nome, string $origem, bool $itens, bool $cadastrarCfop, bool $vincularOc): true|string
+    private static function um(Contexto $contexto, string $nome, string $origem, bool $itens, bool $cadastrarCfop, bool $vincularOc, ?string $interna = null): true|string
     {
         $banco = $contexto->banco;
         if ($banco === null) {
@@ -136,7 +152,7 @@ final class Importar
             return self::FALHA;
         }
         try {
-            $falha = self::gravar($banco, $contexto, $nota, $xml, $itens, $cadastrarCfop, $vincularOc, $gravados);
+            $falha = self::gravar($banco, $contexto, $nota, $xml, $itens, $cadastrarCfop, $vincularOc, $gravados, $interna);
         } catch (\RuntimeException) {
             $falha = Nota::LEITURA;
         }
@@ -163,9 +179,9 @@ final class Importar
      * @param list<array{0: string, 1: string, 2: string, 3: array<string, string>}> $gravados
      * @return null|string|array{geral: string, sql: string, auditoria: array{0: string, 1: string, 2: string, 3: array<string, array{0: mixed, 1: mixed}>}}
      */
-    private static function gravar(Conexao $banco, Contexto $contexto, array $nota, string $xml, bool $itens, bool $cadastrarCfop, bool $vincularOc, array &$gravados): null|string|array
+    private static function gravar(Conexao $banco, Contexto $contexto, array $nota, string $xml, bool $itens, bool $cadastrarCfop, bool $vincularOc, array &$gravados, ?string $interna): null|string|array
     {
-        $cfop = self::cfop($banco, (string) $nota['cfop'], $cadastrarCfop, $nota, $gravados);
+        $cfop = (string) $interna !== '' ? array('id' => (string) $interna) : self::cfop($banco, (string) $nota['cfop'], $cadastrarCfop, $nota, $gravados);
         if (isset($cfop['erro'])) {
             return $cfop['erro'];
         }
@@ -215,20 +231,27 @@ final class Importar
             $gravados[] = array('I', 'T154', $id, $campos);
             $parcela++;
         }
-        return $itens ? self::itens($banco, $contexto, $nota, $notaId, $fornecedorId, $cadastrarCfop, $vincularOc, $gravados) : null;
+        $falha = $itens ? self::itens($banco, $contexto, $nota, $notaId, $fornecedorId, $cadastrarCfop, $vincularOc, $gravados, (string) $interna) : null;
+        if ($falha !== null || $interna === null) {
+            return $falha;
+        }
+        $vinculo = 'UPDATE T014 JOIN D001 ON D001_Codigo_Produto = T014_Codigo_Produto JOIN D049 ON D049_D001_Id = D001_Id'
+            . ' JOIN D009 ON D009_D049_Id = D049_Id AND D009_C004_Id = ' . $contexto->empresa . ' LEFT JOIN T066 ON T066_D009_Id = D009_Id'
+            . ' SET T014_D009_Id = D009_Id, T014_T066_Id = T066_Id WHERE T014_T013_Id = ' . $notaId;
+        return $banco->executar($vinculo) === false ? self::FALHA : null;
     }
 
     /**
      * @param array<string, mixed> $nota
      * @param list<array{0: string, 1: string, 2: string, 3: array<string, string>}> $gravados
      */
-    private static function itens(Conexao $banco, Contexto $contexto, array $nota, string $notaId, string $fornecedorId, bool $cadastrarCfop, bool $vincularOc, array &$gravados): ?string
+    private static function itens(Conexao $banco, Contexto $contexto, array $nota, string $notaId, string $fornecedorId, bool $cadastrarCfop, bool $vincularOc, array &$gravados, string $cfop): ?string
     {
         $raiz = substr(self::cnpj((string) $nota['cnpjDest']), 0, 10);
         $emitente = substr(self::cnpj((string) $nota['emitente']['cnpj']), 0, 10);
         $filial = $raiz !== '' && $raiz === $emitente;
         foreach ($nota['itens'] as $item) {
-            $doItem = self::cfop($banco, (string) $item['cfop'], $cadastrarCfop, $nota, $gravados);
+            $doItem = $cfop !== '' ? array('id' => $cfop) : self::cfop($banco, (string) $item['cfop'], $cadastrarCfop, $nota, $gravados);
             if (isset($doItem['erro'])) {
                 return $doItem['erro'];
             }
