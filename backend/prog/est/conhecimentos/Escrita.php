@@ -177,7 +177,10 @@ final class Escrita
             . ' D006_Flag_Gera_Contas, D006_D014_Id, T084A_D014_Id, D014_D032_Id, D022_Cnpj, T084_Data_Vencimento,'
             . ' T084_Flag_Cancelado, T084_Flag_Fechado FROM T084'
             . ' LEFT JOIN D006 ON D006_Id = T084_D006_Id LEFT JOIN D022 ON D022_Id = T084_D022_Id'
-            . ' LEFT JOIN T084A ON T084_Id = T084A_T084_Id WHERE T084_Id = ' . $id . ' AND T084_C004_Id = ' . $contexto->empresa
+            . ' LEFT JOIN T084A ON T084_Id = T084A_T084_Id'
+            // EST005.php:144-148: a conta do conhecimento vale antes da conta da CFOP, com o grupo (D032) dela.
+            . ' LEFT JOIN D014 ON D014_Id = IF(T084A_D014_Id > 0, T084A_D014_Id, D006_D014_Id)'
+            . ' WHERE T084_Id = ' . $id . ' AND T084_C004_Id = ' . $contexto->empresa
         );
         return is_array($linhas) && isset($linhas[0]) ? $linhas[0] : null;
     }

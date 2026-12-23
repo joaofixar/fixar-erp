@@ -41,6 +41,8 @@ exigir(str_contains((string) ($pagar['geral'] ?? ''), 'Já foi gerado o título 
 [, $pagar, $banco] = $comando('pagar', (new BancoFalso(array(array('T084_Id' => '300'))))->quando('fx_cte_cab', array($cab()))->quando('fx_cte_titulo', array())->quando('fx_cte_pessoa', array(array('D024_Id' => '55')))->quando('T084_C004_Id = 3', array(array('T084_Id' => '300'))));
 $passos = implode("\n", $banco->passos);
 exigir(($pagar['ok'] ?? false) === true && str_contains($passos, 'INSERT INTO T015') && str_contains($passos, 'INSERT INTO T162'), 'gera o pagar: ' . $passos);
+$sql = $banco->ultima('fx_cte_cab');
+exigir(str_contains($sql, 'JOIN D014 ON D014_Id = IF(T084A_D014_Id > 0, T084A_D014_Id, D006_D014_Id)'), 'o grupo segue a conta do conhecimento (EST005.php:144): ' . $sql);
 
 [, $cancelou] = $comando('cancelar', (new BancoFalso(array(array('T084_Id' => '300'))))->quando('fx_cte_cab', array($cab(array('T084_Flag_Cancelado' => 'S'))))->quando('T084_C004_Id = 3', array(array('T084_Id' => '300'))));
 exigir(($cancelou['geral'] ?? '') === Escrita::JA_CANCELADO, 'ja cancelado: ' . json_encode($cancelou));
