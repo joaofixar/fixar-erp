@@ -12,6 +12,7 @@ require_once dirname(__DIR__) . '/autoload.php';
 require_once dirname(__DIR__, 2) . '/framework/testes/apoio/teste-de-tela.php';
 
 use Fx\Prog\Est\Notasrecebidas\Importar;
+use Fx\Prog\Est\Notasrecebidas\Nota;
 
 $pasta = sys_get_temp_dir() . '/fx-nfe-teste-' . getmypid();
 $dados = $pasta . '/dados';
@@ -76,6 +77,24 @@ exigir(str_contains($passos, "'4521'") && str_contains($passos, "'AF-1'") && str
 $t162 = array_values(array_filter($gravou->passos, static fn (string $sql): bool => str_starts_with($sql, 'INSERT INTO T162')));
 exigir(count($t162) >= 4 && array_search('COMMIT', $gravou->passos, true) < array_search($t162[0], $gravou->passos, true), 'a T162 vem depois do commit: ' . $passos);
 exigir(is_file($dados . '/nfe/xml/recebido/135260000000001.xml'), 'o xml fica em nfe/xml/recebido/{protocolo}.xml');
+
+$semCfop = static fn (): BancoFalso => (new BancoFalso())
+    ->quando('C004_Cnpj', array(array('C004_Cnpj' => '11.222.333/0001-81')))
+    ->quando('D006_Flag_Entrada_Saida', array());
+$desfeita = $semCfop()->quando('D024_Cnpj', array(array('D024_Id' => '55', 'D024_Flag_Ativo' => 'N')));
+[, $resposta] = $importar($arquivo('cfop.xml', $xml()), $desfeita, array('cadastrarCfop' => 'S'));
+exigir(($resposta['geral'] ?? '') === Importar::INATIVO && end($desfeita->passos) === 'ROLLBACK' && !in_array('COMMIT', $desfeita->passos, true)
+    && !str_contains(implode("\n", $desfeita->passos), 'INSERT INTO T162'), 'a CFOP automatica se desfaz com a importacao: ' . json_encode($desfeita->passos));
+
+// Leitura que falha não vira "CFOP não existe" nem "nota inédita": nada é gravado.
+foreach (array('D006_Flag_Entrada_Saida', 'T013_Numero_Nota_Fiscal', 'D083_Codigo_Produto_Fornecedor') as $trecho) {
+    $falhou = (new BancoFalso())->quando($trecho, static fn () => false)
+        ->quando('C004_Cnpj', array(array('C004_Cnpj' => '11.222.333/0001-81')))
+        ->quando('D006_Flag_Entrada_Saida', array(array('D006_Id' => '8')))
+        ->quando('D024_Cnpj', array(array('D024_Id' => '55', 'D024_Flag_Ativo' => 'S')));
+    [, $resposta] = $importar($arquivo('falha.xml', $xml()), $falhou, array('cadastrarCfop' => 'S'));
+    exigir(($resposta['geral'] ?? '') === Nota::LEITURA && !in_array('COMMIT', $falhou->passos, true), 'leitura recusada em ' . $trecho . ': ' . json_encode($resposta) . json_encode($falhou->passos));
+}
 
 $inativo = (new BancoFalso())
     ->quando('C004_Cnpj', array(array('C004_Cnpj' => '11.222.333/0001-81')))

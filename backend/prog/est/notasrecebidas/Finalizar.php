@@ -29,6 +29,7 @@ final class Finalizar
     public const ITEM_PRE = 'Existem itens em PRÉ-CADASTRO. Complete o cadastro e tente novamente.';
     public const SEM_CFOP_ITEM = 'Existe itens sem CFOP, verifique.';
     public const SEM_CADASTRO = 'Devido a natureza da operação estar definida para movimentar o estoque e existirem itens sem cadastro, <br />você não podera finalizar esta nota, cadastre os itens e tente novamente!';
+    public const NAO_CANCELADA = 'Esta nota não está cancelada.';
     public const JA_COMPRAS = 'Nota Fiscal já foi finalizada, não pode ser finalizada novamente!';
     public const ENERGIA = 'Os campos Classe de Consumo, Tipo de Ligação e Grupo de Tensão na aba Outros, devem ser preenchidos quando for uma Nota Fiscal/Conta de Energia Elétrica';
     public const ASSINANTE = 'O campo Tipo Assinante na aba Outros, deve ser preenchido quando for uma Nota Fiscal de Serviço de Comunicação ou Telecomunicação';
@@ -270,9 +271,13 @@ final class Finalizar
     /** @return array{ok: bool, geral?: string} */
     public static function reverter(Contexto $contexto, string $nota): array
     {
-        $recusa = self::pode($contexto, $nota);
-        if ($recusa !== null) {
-            return self::erro($recusa);
+        $cab = self::cabecalho($contexto, $nota);
+        if (is_string($cab)) {
+            return self::erro($cab);
+        }
+        // O Hardness só oferece o comando na linha cancelada (est004/grid_func-callback.php:50): numa nota aberta ele apagaria títulos pagos.
+        if (($cab['T013_Flag_Cancelada'] ?? '') !== 'S') {
+            return self::erro(self::NAO_CANCELADA);
         }
         $frete = Frete::validarRemocao($contexto, $nota);
         if ($frete !== true) {
@@ -295,7 +300,28 @@ final class Finalizar
             }
             foreach ($itens as $item) {
                 $id = (string) ($item['T014_Id'] ?? '');
-                if (ctype_digit($id) && $banco->executar("UPDATE T014 SET T014_Flag_Cancelada = 'N' WHERE T014_Id = " . Literal::texto($id)) === false) {
+                if (!ctype_digit($id)) {
+                    continue;
+                }
+                foreach (array(
+                    "UPDATE T014 SET T014_Flag_Cancelada = 'N' WHERE T014_Id = " . $id,
+                    'CALL T014_Gravar_Totalizacao(' . $id . ')',
+                    'CALL T014_Gravar_Totalizacao_Custo(' . $id . ')',
+                    'DELETE FROM T001 WHERE T001_T014_Id = ' . $id,
+                    'DELETE FROM T289 WHERE T289_T014_Id = ' . $id,
+                ) as $sql) {
+                    if ($banco->executar($sql) === false) {
+                        return Nota::FALHA;
+                    }
+                }
+            }
+            // EST004.php:6467-6483: sem apagar o histórico e os títulos, a nota reaberta não finaliza de novo.
+            foreach (array(
+                'CALL T013_Gravar_Totalizacao(' . $nota . ')',
+                'DELETE FROM T015 WHERE T015_T013_Id = ' . $nota,
+                'DELETE FROM T002 WHERE T002_T013_Id = ' . $nota,
+            ) as $sql) {
+                if ($banco->executar($sql) === false) {
                     return Nota::FALHA;
                 }
             }

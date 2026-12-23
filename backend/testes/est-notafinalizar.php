@@ -189,8 +189,23 @@ exigir(($resposta['geral'] ?? '') === 'Nota com frete NFS rateado não pode ser 
 $passos = implode("\n", $banco->passos);
 exigir(($resposta['ok'] ?? false) === true && str_contains($passos, "T224_Flag_Status = '3'") && str_contains($passos, "T013_Flag_Cancelada = 'S'") && str_contains($passos, "T001_Flag_Operacao = 'C'") && str_contains($passos, "T015_Flag_Cancelada = 'S'"), 'cancela e devolve a OC: ' . $passos);
 
-[, $resposta, $banco] = comandoFin('reverter');
+$cancelada = array('fx_fin_cab' => array(cabFin(array('T013_Flag_Cancelada' => 'S'))), 'fx_reverter_itens' => array(array('T014_Id' => '81')));
+[, $resposta, $banco] = comandoFin('reverter', banco: bancoFin($cancelada));
 exigir(($resposta['ok'] ?? false) === true && str_contains(implode("\n", $banco->passos), "T013_Flag_Cancelada = 'N'") && str_contains(implode("\n", $banco->passos), "T013_Flag_Travar_Nota = 'N'"), 'reverte: ' . implode("\n", $banco->passos));
+$sqls = array('UPDATE T013 SET', "UPDATE T014 SET T014_Flag_Cancelada = 'N'", 'DELETE FROM T001 WHERE T001_T014_Id = 81', 'DELETE FROM T289 WHERE T289_T014_Id = 81',
+    'CALL T013_Gravar_Totalizacao(', 'DELETE FROM T015 WHERE T015_T013_Id = ', 'DELETE FROM T002 WHERE T002_T013_Id = ', 'COMMIT');
+$anterior = -1;
+foreach ($sqls as $trecho) {
+    $posicao = strpos(implode("\n", $banco->passos), $trecho);
+    exigir($posicao !== false && $posicao > $anterior, 'a nota revertida volta sem historico nem titulo (EST004.php:6467): ' . $trecho . "\n" . implode("\n", $banco->passos));
+    $anterior = (int) $posicao;
+}
+
+[, $resposta, $banco] = comandoFin('reverter');
+exigir(($resposta['geral'] ?? '') === Finalizar::NAO_CANCELADA && $banco->passos === array(), 'nota aberta nao reverte: ' . json_encode($resposta) . json_encode($banco->passos));
+
+[, $resposta, $banco] = comandoFin('reverter', banco: bancoFin(array('fx_reverter_itens' => static fn () => false) + $cancelada));
+exigir(($resposta['ok'] ?? true) === false && !in_array('COMMIT', $banco->passos, true) && !str_contains(implode("\n", $banco->passos), 'DELETE'), 'itens ilegiveis desfazem a reversao: ' . json_encode($banco->passos));
 
 [, $resposta] = comandoFin('excluir', banco: bancoFin(array('fx_fin_cab' => array(cabFin(array('T013_Flag_Travar_Nota' => 'S'))))));
 exigir(($resposta['geral'] ?? '') === Finalizar::JA_COMPRAS, 'finalizada nao exclui: ' . json_encode($resposta));
