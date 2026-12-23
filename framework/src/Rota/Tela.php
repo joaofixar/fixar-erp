@@ -152,6 +152,19 @@ final class Tela
                 return self::pagina(403, Json::SEM_ACESSO);
             }
         }
+        $uma = $tela->ouExige();
+        if ($uma !== array()) {
+            $tem = false;
+            foreach ($uma as $outra) {
+                if ($contexto->pode($outra)) {
+                    $tem = true;
+                    break;
+                }
+            }
+            if (!$tem) {
+                return self::pagina(403, Json::SEM_ACESSO);
+            }
+        }
         $arquivo = Entrega::tirar($contexto->entregas, $chave);
         if ($arquivo === null) {
             return self::pagina(404, 'O arquivo não existe mais. Peça de novo.');

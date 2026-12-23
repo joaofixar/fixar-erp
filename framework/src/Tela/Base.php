@@ -32,6 +32,17 @@ abstract class Base
         return array();
     }
 
+    /**
+     * C029 em que basta uma, além de permissao() e tambemExige(). A Tabela Preço do C.R.M.
+     * aparece com orçamentos, pedidos ou a 200 (crm001/tab.php:120-122).
+     *
+     * @return list<int>
+     */
+    public function ouExige(): array
+    {
+        return array();
+    }
+
     /** Título da janela de inclusão. */
     abstract public function titulo(): string;
 

@@ -776,6 +776,15 @@ final class Json
                 return true;
             }
         }
+        $uma = $tela->ouExige();
+        if ($uma !== array()) {
+            foreach ($uma as $outra) {
+                if ($contexto->pode($outra)) {
+                    return false;
+                }
+            }
+            return true;
+        }
         return false;
     }
 }

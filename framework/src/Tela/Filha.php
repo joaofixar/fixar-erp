@@ -36,6 +36,11 @@ final class Filha extends Base
         return $this->tela->tambemExige();
     }
 
+    public function ouExige(): array
+    {
+        return $this->tela->ouExige();
+    }
+
     public function titulo(): string
     {
         return $this->tela->titulo();

@@ -1,5 +1,6 @@
 // A bancada do C.R.M. antigo (crm001): as seções que o perfil libera, cada uma com a lista
 // já migrada. Ticket 01: Orçamentos e Pedidos. Ticket 02: Clientes, recentes e painel.
+// Ticket 03: Catálogo, Resumo e Tabela Preço.
 // O servidor é backend/prog/crm/crm.
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import * as React from "react";
@@ -11,6 +12,7 @@ import { Carregando } from "../../componentes/Carregando";
 import { Vazio } from "../../componentes/Vazio";
 import { cx } from "../../classes";
 import { fonteHttp } from "../../tela/http";
+import { JanelaLivre } from "../../tela/JanelaLivre";
 import { TelaDeLista } from "../../tela/TelaDeLista";
 import { mensagemDe } from "../../tela/contrato";
 import type { Hospede } from "../../tela/hospede";
@@ -30,6 +32,44 @@ const Recente = z.object({
 const Bancada = z.object({
   abas: z.array(Aba),
   recentes: z.optional(z.array(Recente)),
+});
+
+const Par = z.object({ quantidade: z.string(), valor: z.string() });
+
+const Resumo = z.object({
+  amplo: z.boolean(),
+  pedidos: z.object({
+    ativos: Par,
+    pendentes: Par,
+    aprovados: Par,
+    negados: Par,
+    analiseComercial: Par,
+    analiseFinanceiro: Par,
+    imprimir: Par,
+    separando: Par,
+    conferindo: Par,
+    gerarNf: Par,
+    aguardandoColeta: Par,
+    vencidos: Par,
+  }),
+  clientes: z.object({
+    cadastrados: z.string(),
+    ativos: z.string(),
+    inativos: z.string(),
+  }),
+  mes: z.object({
+    vendas: Par,
+    orcamentos: Par,
+  }),
+  cancelados: z.array(z.object({ motivo: z.string(), quantidade: z.string(), valor: z.string() })),
+  ativosPorCliente: z.array(z.object({ id: z.string(), nome: z.string(), pedidos: z.string(), total: z.string() })),
+  diario: z.optional(z.array(z.object({
+    data: z.string(),
+    clientes: z.string(),
+    orcamentos: Par,
+    pedidos: Par,
+    notas: Par,
+  }))),
 });
 
 const Painel = z.object({
@@ -65,6 +105,21 @@ function hospedeDaLista(hospede: Hospede | undefined): Hospede | undefined {
   if (hospede === undefined) return undefined;
   return { ...hospede, abrirDocumento: undefined };
 }
+
+const STATUS_DO_PEDIDO: { id: keyof z.infer<typeof Resumo>["pedidos"]; rotulo: string }[] = [
+  { id: "pendentes", rotulo: "Pendentes" },
+  { id: "aprovados", rotulo: "Aprovados" },
+  { id: "negados", rotulo: "Negados" },
+  { id: "analiseComercial", rotulo: "Análise comercial" },
+  { id: "analiseFinanceiro", rotulo: "Análise financeiro" },
+  { id: "imprimir", rotulo: "Imprimir" },
+  { id: "separando", rotulo: "Separando" },
+  { id: "conferindo", rotulo: "Conferindo" },
+  { id: "gerarNf", rotulo: "Gerar NF" },
+  { id: "ativos", rotulo: "Ativos" },
+  { id: "aguardandoColeta", rotulo: "Aguardando coleta" },
+  { id: "vencidos", rotulo: "Vencidos" },
+];
 
 function ListasDoCliente({
   cliente,
@@ -105,6 +160,117 @@ function ListasDoCliente({
   );
 }
 
+function AbaDoResumo({ fonte, aVista }: { fonte: PropsDaTelaLivre["fonte"]; aVista: boolean }) {
+  const consultar = fonte.consultar;
+  const resumo = useQuery({
+    queryKey: [fonte.id, "resumo"],
+    queryFn: () => {
+      if (!consultar) throw new Error("A tela não sabe consultar o servidor.");
+      return consultar("resumo", {}, Resumo);
+    },
+    enabled: aVista,
+  });
+  if (resumo.isPending) return <Carregando />;
+  if (resumo.error) return <Aviso tom="erro">{mensagemDe(resumo.error)}</Aviso>;
+  if (!resumo.data) return null;
+  const dados = resumo.data;
+  return (
+    <div className="tw:flex tw:min-h-0 tw:flex-1 tw:flex-col tw:overflow-auto">
+      <p className="tw:border-b tw:border-line tw:px-2.5 tw:py-1 tw:text-cromado-rotulo tw:uppercase tw:tracking-wide tw:text-muted">Pedidos ativos</p>
+      <TabelaDoResumo
+        cabeca={["Status", "Qtde", "Valor R$"]}
+        numeros={[1, 2]}
+        linhas={STATUS_DO_PEDIDO.map((status) => [status.rotulo, dados.pedidos[status.id].quantidade, dados.pedidos[status.id].valor])}
+      />
+      <p className="tw:border-b tw:border-line tw:px-2.5 tw:py-1 tw:text-cromado-rotulo tw:uppercase tw:tracking-wide tw:text-muted">Clientes</p>
+      <TabelaDoResumo
+        cabeca={["Descrição", "Qtde"]}
+        numeros={[1]}
+        linhas={[
+          ["Ativos", dados.clientes.ativos],
+          ["Inativos", dados.clientes.inativos],
+          ["Cadastrados", dados.clientes.cadastrados],
+        ]}
+      />
+      <p className="tw:border-b tw:border-line tw:px-2.5 tw:py-1 tw:text-cromado-rotulo tw:uppercase tw:tracking-wide tw:text-muted">Mês</p>
+      <TabelaDoResumo
+        cabeca={["Descrição", "Qtde", "Valor R$"]}
+        numeros={[1, 2]}
+        linhas={[
+          ["Vendas", dados.mes.vendas.quantidade, dados.mes.vendas.valor],
+          ["Orçamentos", dados.mes.orcamentos.quantidade, dados.mes.orcamentos.valor],
+        ]}
+      />
+      <p className="tw:border-b tw:border-line tw:px-2.5 tw:py-1 tw:text-cromado-rotulo tw:uppercase tw:tracking-wide tw:text-muted">Orçamentos cancelados</p>
+      <TabelaDoResumo
+        cabeca={["Motivo", "Qtde", "Valor R$"]}
+        numeros={[1, 2]}
+        linhas={dados.cancelados.map((linha) => [linha.motivo === "" ? "—" : linha.motivo, linha.quantidade, linha.valor])}
+      />
+      <p className="tw:border-b tw:border-line tw:px-2.5 tw:py-1 tw:text-cromado-rotulo tw:uppercase tw:tracking-wide tw:text-muted">Pedidos pendentes por cliente</p>
+      <TabelaDoResumo
+        cabeca={["Código", "Cliente", "Pedidos", "Total"]}
+        numeros={[0, 2, 3]}
+        linhas={dados.ativosPorCliente.map((linha) => [linha.id, linha.nome, linha.pedidos, linha.total])}
+      />
+      {dados.amplo && dados.diario ? (
+        <>
+          <p className="tw:border-b tw:border-line tw:px-2.5 tw:py-1 tw:text-cromado-rotulo tw:uppercase tw:tracking-wide tw:text-muted">Resumo diário</p>
+          <TabelaDoResumo
+            cabeca={["Data", "Clientes", "Orçamentos", "Total orç.", "Pedidos", "Total ped.", "Notas", "Total notas"]}
+            numeros={[1, 2, 3, 4, 5, 6, 7]}
+            linhas={dados.diario.map((linha) => [
+              linha.data,
+              linha.clientes,
+              linha.orcamentos.quantidade,
+              linha.orcamentos.valor,
+              linha.pedidos.quantidade,
+              linha.pedidos.valor,
+              linha.notas.quantidade,
+              linha.notas.valor,
+            ])}
+          />
+        </>
+      ) : null}
+    </div>
+  );
+}
+
+function TabelaDoResumo({ cabeca, linhas, numeros }: { cabeca: string[]; linhas: string[][]; numeros: number[] }) {
+  return (
+    <table className="tw:w-full tw:border-b tw:border-line tw:text-cromado">
+      <thead>
+        <tr>
+          {cabeca.map((coluna, indice) => (
+            <th key={coluna} className={cx("tw:px-2.5 tw:py-1 tw:text-cromado-rotulo tw:font-normal tw:uppercase tw:tracking-wide tw:text-muted", numeros.includes(indice) ? "tw:text-right" : "tw:text-left")}>
+              {coluna}
+            </th>
+          ))}
+        </tr>
+      </thead>
+      <tbody>
+        {linhas.length === 0 ? (
+          <tr>
+            <td className="tw:px-2.5 tw:py-1 tw:text-muted" colSpan={cabeca.length}>
+              —
+            </td>
+          </tr>
+        ) : (
+          linhas.map((linha, indice) => (
+            <tr key={indice} className="tw:border-t tw:border-grid-line">
+              {linha.map((celula, coluna) => (
+                <td key={coluna} className={cx("tw:px-2.5 tw:py-1", numeros.includes(coluna) && "tw:tabular-nums tw:text-right")}>
+                  {celula === "" ? "—" : celula}
+                </td>
+              ))}
+            </tr>
+          ))
+        )}
+      </tbody>
+    </table>
+  );
+}
+
 function CampoDoPainel({ rotulo, valor, numero = false }: { rotulo: string; valor: string; numero?: boolean }) {
   return (
     <div className="tw:min-w-0">
@@ -130,6 +296,8 @@ export default function Crm({ fonte, hospede, tomarFoco = true }: PropsDaTelaLiv
   const [atual, setAtual] = React.useState("");
   const [cliente, setCliente] = React.useState("");
   const [aviso, setAviso] = React.useState("");
+  const [tabela, setTabela] = React.useState("");
+  const [orcamento, setOrcamento] = React.useState<{ chave: string; titulo: string } | null>(null);
   React.useEffect(() => {
     const primeira = abas[0];
     if (primeira !== undefined && !abas.some((aba) => aba.id === atual) && !recentes.some((aba) => aba.id === atual)) {
@@ -137,6 +305,16 @@ export default function Crm({ fonte, hospede, tomarFoco = true }: PropsDaTelaLiv
     }
   }, [abas, atual, recentes]);
   const daLista = hospedeDaLista(hospede);
+  const daCatalogo: Hospede | undefined = daLista === undefined ? undefined : {
+    ...daLista,
+    abrirFicha: (chave, titulo, rota) => {
+      if (rota === "/fx/crm/orcamentos/") {
+        setOrcamento({ chave, titulo });
+        return;
+      }
+      daLista.abrirFicha(chave, titulo, rota);
+    },
+  };
   const painel = useQuery({
     queryKey: [fonte.id, "painel", cliente],
     queryFn: () => {
@@ -196,7 +374,9 @@ export default function Crm({ fonte, hospede, tomarFoco = true }: PropsDaTelaLiv
       id: aba.id,
       rotulo: aba.rotulo,
       conteudo:
-        aba.id === "clientes" ? (
+        aba.id === "resumo" ? (
+          <AbaDoResumo fonte={fonte} aVista={aba.id === atual} />
+        ) : aba.id === "clientes" ? (
           <TelaDeLista
             fonte={fonteHttp(aba.rota)}
             hospede={daLista}
@@ -205,6 +385,42 @@ export default function Crm({ fonte, hospede, tomarFoco = true }: PropsDaTelaLiv
             aVista={aba.id === atual}
             aoAbrir={(chave) => void abrirCliente(chave)}
           />
+        ) : aba.id === "catalogo" ? (
+          <TelaDeLista
+            fonte={fonteHttp(aba.rota)}
+            hospede={daCatalogo}
+            tomarFoco={tomarFoco && aba.id === atual}
+            naFaixa
+            aVista={aba.id === atual}
+          />
+        ) : aba.id === "precos" ? (
+          tabela === "" ? (
+            <TelaDeLista
+              fonte={fonteHttp(aba.rota)}
+              hospede={daLista}
+              tomarFoco={tomarFoco && aba.id === atual}
+              naFaixa
+              aVista={aba.id === atual}
+              aoAbrir={(chave) => setTabela(chave)}
+            />
+          ) : (
+            <div className="tw:flex tw:min-h-0 tw:flex-1 tw:flex-col">
+              <div className="tw:flex tw:items-center tw:justify-between tw:border-b tw:border-line tw:px-2.5 tw:py-1">
+                <p className="tw:text-cromado-rotulo tw:uppercase tw:tracking-wide tw:text-muted">Preços do cliente</p>
+                <Botao variante="comando" onClick={() => setTabela("")}>
+                  Tabelas
+                </Botao>
+              </div>
+              <TelaDeLista
+                fonte={fonteHttp("/fx/crm/itenspreco/")}
+                hospede={daLista}
+                filtroInicial={{ D160_D161_Id: tabela }}
+                tomarFoco={tomarFoco && aba.id === atual}
+                naFaixa
+                aVista={aba.id === atual}
+              />
+            </div>
+          )
         ) : (
           <TelaDeLista
             fonte={fonteHttp(aba.rota)}
@@ -272,7 +488,18 @@ export default function Crm({ fonte, hospede, tomarFoco = true }: PropsDaTelaLiv
       <Abas rotulo="C.R.M." plana valor={atual} aoMudar={(id) => {
         setAtual(id);
         if (recentes.some((aba) => aba.id === id)) setCliente(id);
+        if (id !== "precos") setTabela("");
       }} manterMontadas abas={secoes} />
+      {orcamento ? (
+        <JanelaLivre
+          rota="/fx/crm/orcamentos/"
+          fonte={fonteHttp("/fx/crm/orcamentos/")}
+          chave={orcamento.chave}
+          aba=""
+          titulo={orcamento.titulo}
+          aoFechar={() => setOrcamento(null)}
+        />
+      ) : null}
     </div>
   );
 }

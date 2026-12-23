@@ -33,6 +33,7 @@ final class Tela extends Base
         return match ($nome) {
             'bancada' => Bancada::abas($contexto),
             'painel' => $contexto->pode(121) ? Painel::ler($contexto, (string) ($dados['cliente'] ?? '')) : null,
+            'resumo' => Resumo::ler($contexto),
             default => null,
         };
     }
