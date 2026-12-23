@@ -82,10 +82,11 @@ class Regras
 
     /**
      * SQL que roda na mesma transação, depois do INSERT (o insertAfter da configuracoes/<T>.php).
+     * false desfaz a inclusão: a leitura do item recém-gravado falhou e o resto não pode seguir.
      *
-     * @return list<string>
+     * @return list<string>|false
      */
-    public function depoisDeIncluir(Contexto $contexto, string $id): array
+    public function depoisDeIncluir(Contexto $contexto, string $id): array|false
     {
         return array();
     }

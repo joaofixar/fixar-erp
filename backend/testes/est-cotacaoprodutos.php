@@ -72,6 +72,10 @@ foreach (array('UPDATE T219 SET T219_D006_Id = 1102 WHERE T219_Id = 1', 'T219_Al
     'T219_C004_Id = 3, T219_Item = 9999, T219_Codigo_Produto = D001_Codigo_Produto', 'T219_Valor_Preco_Original = T219_Valor_Preco_Unitario', "CALL T219_Gravar_Totalizacao('1')", 'SET T218_D006_Id = T219_D006_Id', "CALL T218_Gravar_Totalizacao_3('700')", 'UPDATE T219 SET T219_Item = (@fx_item := @fx_item + 1) WHERE T219_T218_Id = 700', 'INSERT INTO D085') as $trecho) {
     exigir(str_contains($passos, $trecho), 'depois de incluir sem ' . $trecho . ': ' . $passos);
 }
+[, $resposta, $banco] = pedirJson('est', 'cotacoes', 'filha/produtos/700/form', post: $item, envio: true, permissoes: array(170), banco: $cotacao(array(), array(
+    'SELECT T219_D006_Id, T219_D009_Id' => static fn (): bool => false,
+)));
+exigir(($resposta['ok'] ?? true) === false && ($resposta['geral'] ?? '') !== '' && in_array('ROLLBACK', $banco->passos, true) && !in_array('COMMIT', $banco->passos, true), 'leitura recusada depois de incluir desfaz: ' . json_encode(array($resposta, $banco->passos)));
 [, $resposta] = pedirJson('est', 'cotacoes', 'filha/produtos/700/form', post: array('T219_Quantidade' => '0') + $item, envio: true, permissoes: array(170), banco: $cotacao());
 exigir(isset($resposta['erros']['T219_Quantidade']), 'quantidade maior que zero (T219.php:27): ' . json_encode($resposta));
 

@@ -207,7 +207,7 @@ final class RegrasDaFilha extends Regras
         return $this->regras->calcular($contexto, $valores, $campo);
     }
 
-    public function depoisDeIncluir(Contexto $contexto, string $id): array
+    public function depoisDeIncluir(Contexto $contexto, string $id): array|false
     {
         return $this->regras->depoisDeIncluir($contexto, $id);
     }

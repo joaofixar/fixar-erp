@@ -93,13 +93,13 @@ final class Regras extends Base
      * ele; o código no fornecedor; as alíquotas (atualizarAliquotasProduto); a totalização do item e da
      * OC (2955-2967) e a renumeração.
      */
-    public function depoisDeIncluir(Contexto $contexto, string $id): array
+    public function depoisDeIncluir(Contexto $contexto, string $id): array|false
     {
         $linhas = $contexto->banco?->consultar('SELECT T225_T224_Id, T225_D009_Id, T224_D024_Id, T224_Flag_Lista_Preco, D009_D049_Id, D009_Quantidade_Estoque_Liquido, D009_Valor_Custo_Unitario'
             . ' FROM T225 JOIN T224 ON T224_Id = T225_T224_Id LEFT JOIN D009 ON D009_Id = T225_D009_Id WHERE T225_Id = ' . $id);
         $item = is_array($linhas) ? ($linhas[0] ?? null) : null;
         if ($item === null) {
-            return array();
+            return false;
         }
         $tabela = Itens::precoDeCompra($contexto, (string) $item['T225_D009_Id'], (string) ($item['T224_Flag_Lista_Preco'] ?? ''), (string) $item['T224_D024_Id']);
         $t = Literal::texto(number_format($tabela, 4, '.', ''));

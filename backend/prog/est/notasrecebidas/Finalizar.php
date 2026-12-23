@@ -209,8 +209,8 @@ final class Finalizar
             return self::erro($cab);
         }
         // form_func-ajax.php:381-480: todos os produtos da nota, as últimas 20 linhas de cada.
-        return self::transacao($contexto, static function (Conexao $banco) use ($nota): array|string {
-            return self::reprocessarSaldo($banco, self::produtos($banco, $nota), 20) ?? array();
+        return self::transacao($contexto, static function (Conexao $banco) use ($contexto, $nota): array|string {
+            return self::reprocessarSaldo($banco, $contexto, self::produtos($banco, $nota), 20) ?? array();
         });
     }
 
@@ -254,7 +254,7 @@ final class Finalizar
             return self::erro($mensagem);
         }
         $motivoSql = Literal::texto($motivo);
-        return self::transacao($contexto, static function (Conexao $banco) use ($nota, $motivoSql): array|string {
+        return self::transacao($contexto, static function (Conexao $banco) use ($contexto, $nota, $motivoSql): array|string {
             $ordens = $banco->consultar("SELECT 'fx_cancelar_oc' AS fx_origem, T225_T224_Id AS T224_Id FROM T014 LEFT JOIN T225 ON T225_Id = T014_T225_Id WHERE T014_T013_Id = " . $nota . ' GROUP BY T225_T224_Id');
             if (!is_array($ordens)) {
                 return Nota::FALHA;
@@ -282,7 +282,7 @@ final class Finalizar
                     return Nota::FALHA;
                 }
             }
-            $saldo = self::reprocessarSaldo($banco, self::produtos($banco, $nota), 500);
+            $saldo = self::reprocessarSaldo($banco, $contexto, self::produtos($banco, $nota), 500);
             if ($saldo !== null) {
                 return $saldo;
             }
@@ -498,7 +498,7 @@ final class Finalizar
             return Nota::FALHA;
         }
         array_push($auditorias, ...$ordens);
-        $saldo = self::reprocessarSaldo($banco, array_column($itens, 'T014_D009_Id'), 20);
+        $saldo = self::reprocessarSaldo($banco, $contexto, array_column($itens, 'T014_D009_Id'), 20);
         if ($saldo !== null) {
             return $saldo;
         }
@@ -696,18 +696,19 @@ final class Finalizar
     /**
      * O saldo dos produtos depois da entrada ou do cancelamento: as últimas linhas e, se não fecharem, o histórico inteiro
      * (EST004.php:6328 e form_func-ajax.php:464).
-     * shortcut: custo, preço, estatística de compra e T289 do CAD002::D001_reprocessa_historico completo ficam para o processo
-     * automático (D009A_Flag_Atualizar_Estoque), como na venda; e só a empresa da nota (reprocessarHistoricoTodasEmpresas = 'N').
+     * O custo do cadastro entra aqui (CAD002.php:1637). shortcut: preço de loja, estatística de compra e T289
+     * ficam para o processo automático (D009A_Flag_Atualizar_Estoque); e só a empresa da nota
+     * (reprocessarHistoricoTodasEmpresas = 'N').
      *
      * @param array<int, mixed> $produtos
      */
-    private static function reprocessarSaldo(Conexao $banco, array $produtos, int $linhas): ?string
+    private static function reprocessarSaldo(Conexao $banco, Contexto $contexto, array $produtos, int $linhas): ?string
     {
         foreach (array_unique(array_map('strval', $produtos)) as $produto) {
-            if ((int) $produto <= 0 || Historico::reprocessarVenda($banco, $produto, $linhas) === null) {
+            if ((int) $produto <= 0 || Historico::reprocessarEntrada($banco, $contexto, $produto, $linhas) === null) {
                 continue;
             }
-            $erro = Historico::reprocessarVenda($banco, $produto, PHP_INT_MAX);
+            $erro = Historico::reprocessarEntrada($banco, $contexto, $produto, PHP_INT_MAX);
             if ($erro !== null) {
                 return $erro;
             }

@@ -79,6 +79,15 @@ foreach (array('T225_C004_Id = 3, T225_D024_Id = T224_D024_Id, T225_Item = 9999'
 // T225.php:62: a OC sem CFOP recebe o do item.
 exigir(str_contains($passos, 'SET T224_D006_Id = T225_D006_Id WHERE T225_Id = 1 AND (T224_D006_Id IS NULL OR T224_D006_Id <= 0)'), 'o CFOP do item na OC sem CFOP: ' . $passos);
 exigir(!str_contains($passos, 'T225_Valor_Preco_Bruto') && !str_contains($passos, 'T189'), 'sem o bruto (C031) e sem a T189: ' . $passos);
+// Sem a leitura depois do INSERT, o item ficaria sem custo, alíquota e total (Gravacao.php:129-141).
+[, $resposta, $banco] = pedirJson('est', 'ordens', 'filha/produtos/500/form', post: $item, envio: true, permissoes: array(171), banco: $ordem(array(
+    'SELECT T225_T224_Id, T225_D009_Id, T224_D024_Id' => static fn (): bool => false,
+)));
+exigir(($resposta['ok'] ?? true) === false && ($resposta['geral'] ?? '') !== '' && in_array('ROLLBACK', $banco->passos, true) && !in_array('COMMIT', $banco->passos, true), 'leitura recusada depois de incluir desfaz: ' . json_encode(array($resposta, $banco->passos)));
+[, $resposta, $banco] = pedirJson('est', 'ordens', 'filha/produtos/500/form', post: $item, envio: true, permissoes: array(171), banco: $ordem(array(
+    'SELECT T225_T224_Id, T225_D009_Id, T224_D024_Id' => array(),
+)));
+exigir(($resposta['ok'] ?? true) === false && in_array('ROLLBACK', $banco->passos, true) && !in_array('COMMIT', $banco->passos, true), 'item sumido depois de incluir desfaz: ' . json_encode(array($resposta, $banco->passos)));
 [, $resposta] = pedirJson('est', 'ordens', 'filha/produtos/500/form', post: array('T225_Quantidade' => '0') + $item, envio: true, permissoes: array(171), banco: $ordem());
 exigir(isset($resposta['erros']['T225_Quantidade']), 'quantidade maior que zero (T225.php): ' . json_encode($resposta));
 [, $resposta] = pedirJson('est', 'ordens', 'filha/produtos/500/form', post: array('T225_D006_Id' => '') + $item, envio: true, permissoes: array(171), banco: $ordem());

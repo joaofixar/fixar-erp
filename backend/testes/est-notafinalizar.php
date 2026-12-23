@@ -42,7 +42,22 @@ function bancoFin(array $antes = array()): BancoFalso
             'T014_T066_Id' => '1', 'D006_Flag_Estoque' => 'C', 'D006_Flag_Atualiza_Custo' => 'N', 'D006_Flag_Devolucao' => 'N',
             'D001_Codigo_Produto' => 'ABC',
         )))
-        ->quando('fx_reverter_total', array(array('T013_Valor_Total' => '100')));
+        ->quando('fx_reverter_total', array(array('T013_Valor_Total' => '100')))
+        ->quando('D009_Data_Atualizacao_Preco_Tabela', array(array(
+            'D009_Id' => '40', 'D009_Data_Atualizacao_Preco_Tabela' => '2025-06-01', 'D009_Valor_Preco_Tabela' => '0',
+            'D009_Valor_Custo_Medio_Unitario' => '12', 'D009_Valor_Custo_Ultima_Compra' => '12', 'D009_Quantidade_Estoque' => '7',
+            'D009_Quantidade_Estoque_Liquido' => '7', 'D009_Data_Ultima_Entrada' => '2026-01-12', 'D009_ICF_1' => '0',
+            'D009_C004_Id' => '3', 'D009_D069_Id' => '9', 'D049_Flag_Tipo' => '', 'D049_Percentual_Acrescimo_Custo' => '0',
+            'D049_Id' => '71', 'D001_Id' => '70', 'D001_Codigo_Produto' => 'ABC', 'D001_Descricao_Produto' => 'PARAFUSO',
+            'D009A_Valor_Custo_Liquido_Ultima_Compra' => '11',
+        )))
+        ->quando('T001_Flag_Atualiza_Custo = \'S\' AND T001_Flag_Operacao NOT IN', array(array(
+            'T001_Valor_Custo_Medio_Unitario' => '12', 'T001_Valor_Custo_Unitario' => '12', 'T001_Data_Lancamento' => '2026-01-12',
+            'T001A_Valor_Custo_Unitario_Liquido' => '11',
+        )))
+        ->quando('D069_Valor_Custo_Unitario, D069_Data_Atualizacao_Custo FROM D069', array(array(
+            'D069_Valor_Custo_Unitario' => '8.5', 'D069_Data_Atualizacao_Custo' => '2026-01-01',
+        )));
 }
 
 /** @return array<string, string> */
@@ -282,10 +297,63 @@ exigir(($resposta['geral'] ?? '') === Finalizar::JA_COMPRAS, 'finalizada nao exc
 $passos = implode("\n", $banco->passos);
 exigir(($resposta['ok'] ?? false) === true && str_contains($passos, "T224_Flag_Status = '3'") && str_contains($passos, 'DELETE FROM T013 '), 'exclui a aberta e devolve a OC: ' . $passos);
 
-[, $resposta, $banco] = comandoFin('reprocessar', banco: bancoFin(array('fx_reprocessa' => array(array(
-    'T014_D009_Id' => '40',
-)))));
-exigir(($resposta['ok'] ?? false) === true && str_contains(implode("\n", $banco->passos), 'INSERT INTO D009A') && str_contains(implode("\n", $banco->passos), "'S'"), 'marca o produto para reprocessar: ' . implode("\n", $banco->passos));
+$linhaCusto = static fn (string $id, string $operacao, string $quantidade): array => array('T001_Id' => $id, 'T001_Quantidade' => $quantidade, 'T001_Flag_Operacao' => $operacao, 'T001_Flag_Atualiza_Custo' => 'S',
+    'T001_Quantidade_Saldo' => '0', 'T001_Valor_Custo_Unitario' => '12', 'T001_Valor_Custo_Medio_Unitario' => '0', 'T001_T066_Id' => '1', 'T001_Flag_MMF' => '', 'T001_Data_Lancamento' => '2026-01-12',
+    'Preco' => '12', 'T001_Valor_ST_Unitario' => '0', 'Mes' => '20261', 'T001_Valor_Custo_Mes_Anterior' => '0', 'T001_Valor_Custo_Medio_Mes_Anterior' => '0', 'T001_Quantidade_Saldo_Mes_Anterior' => '0',
+    'T001_Quantidado_Saldo_Locacao' => '0', 'T001_Estoque_Locacao' => '', 'D004_Flag_Somar_Estoque_Fisico' => 'S');
+$custoEstoque = array('C031' => array(
+    'tipoCusto' => 'E', 'custoPrincipal' => 'M', 'custoSecundario' => 'U', 'custoZerado' => 'T',
+    'custoMaisRecenteUtilizado' => 'M', 'estoqueUtilizadoFormarCusto' => 'F',
+));
+$historicoCusto = array(
+    'fx_reprocessa' => array(array('T014_D009_Id' => '40')),
+    'FROM T001 LEFT JOIN T066' => array($linhaCusto('1', 'B', '5'), $linhaCusto('2', 'E', '2')),
+);
+[, $resposta, $banco] = comandoFin('reprocessar', banco: bancoFin($historicoCusto), hardness: $custoEstoque);
+$passos = implode("\n", $banco->passos);
+exigir(($resposta['ok'] ?? false) === true, 'reprocessar: ' . json_encode($resposta));
+foreach (array(
+    "D009_Valor_Custo_Medio_Unitario = '12.000000'", "D009_Valor_Custo_Compra = '12.000000'", "D009_Valor_Custo_Ultima_Compra = '12.000000'",
+    "D009_Valor_Custo_Tabela = '8.500000'", "D009_Valor_Melhor_Custo = '8.500000'", "D009_Data_Ultima_Entrada = '2026-01-12'",
+    "D009_Flag_Custo_Utilizado = 'M'",
+) as $trecho) {
+    exigir(str_contains($passos, $trecho), 'reprocessar grava o custo do cadastro (form_func-ajax.php:464, CAD002.php:1637, 7392, 7534): ' . $trecho . "\n" . $passos);
+}
+
+// CAD002.php:7392: tipoCusto vazio usa o custo mais recente, não a regra do estoque.
+[, $resposta, $banco] = comandoFin('reprocessar', banco: bancoFin($historicoCusto + array(
+    'T001_Flag_Atualiza_Custo = \'S\' AND T001_Flag_Operacao NOT IN' => array(array(
+        'T001_Valor_Custo_Medio_Unitario' => '10', 'T001_Valor_Custo_Unitario' => '14', 'T001_Data_Lancamento' => '2026-01-12',
+        'T001A_Valor_Custo_Unitario_Liquido' => '11',
+    )),
+)), hardness: array('C031' => array('tipoCusto' => '', 'custoMaisRecenteUtilizado' => 'M')));
+exigir(($resposta['ok'] ?? false) === true && str_contains(implode("\n", $banco->passos), "D009_Valor_Custo_Compra = '10.000000'"), 'tipoCusto vazio usa o médio mais recente (CAD002.php:7508): ' . implode("\n", $banco->passos));
+
+// CAD002.php:7508: custoMaisRecenteUtilizado diferente de M usa a última compra.
+[, $resposta, $banco] = comandoFin('reprocessar', banco: bancoFin($historicoCusto + array(
+    'T001_Flag_Atualiza_Custo = \'S\' AND T001_Flag_Operacao NOT IN' => array(array(
+        'T001_Valor_Custo_Medio_Unitario' => '10', 'T001_Valor_Custo_Unitario' => '14', 'T001_Data_Lancamento' => '2026-01-12',
+        'T001A_Valor_Custo_Unitario_Liquido' => '11',
+    )),
+)), hardness: array('C031' => array('tipoCusto' => 'R', 'custoMaisRecenteUtilizado' => '')));
+exigir(($resposta['ok'] ?? false) === true && str_contains(implode("\n", $banco->passos), "D009_Valor_Custo_Compra = '14.000000'"), 'sem M, o mais recente é a última compra (CAD002.php:7508): ' . implode("\n", $banco->passos));
+
+// CAD002.php:7534: o melhor custo é o da D069, mesmo quando o produzido troca o custo de tabela.
+[, $resposta, $banco] = comandoFin('reprocessar', banco: bancoFin($historicoCusto + array(
+    'D009_Data_Atualizacao_Preco_Tabela' => array(array(
+        'D009_Id' => '40', 'D009_Data_Atualizacao_Preco_Tabela' => '2025-06-01', 'D009_Valor_Preco_Tabela' => '0',
+        'D009_Valor_Custo_Medio_Unitario' => '12', 'D009_Valor_Custo_Ultima_Compra' => '12', 'D009_Quantidade_Estoque' => '7',
+        'D009_Quantidade_Estoque_Liquido' => '7', 'D009_Data_Ultima_Entrada' => '2026-01-12', 'D009_ICF_1' => '0',
+        'D009_C004_Id' => '3', 'D009_D069_Id' => '9', 'D049_Flag_Tipo' => 'PD', 'D049_Percentual_Acrescimo_Custo' => '0',
+        'D049_Id' => '71', 'D001_Id' => '70', 'D001_Codigo_Produto' => 'ABC', 'D001_Descricao_Produto' => 'PARAFUSO',
+        'D009A_Valor_Custo_Liquido_Ultima_Compra' => '11',
+    )),
+    'FROM D074 LEFT JOIN D001' => array(array('Custo' => '10', 'Data_Custo' => '2026-01-05')),
+    'FROM D075' => array(array('Custo' => '3')),
+    'FROM D076' => array(array('Custo' => '2')),
+)), hardness: $custoEstoque);
+$passos = implode("\n", $banco->passos);
+exigir(($resposta['ok'] ?? false) === true && str_contains($passos, "D009_Valor_Custo_Tabela = '15.000000'") && str_contains($passos, "D009_Valor_Melhor_Custo = '8.500000'"), 'o produzido grava o melhor custo da D069 (CAD002.php:7377, 7534): ' . $passos);
 
 // A leitura recusada pelo banco não vira "sem itens" (EST004.php:8113): nada é marcado como finalizado.
 foreach (array('fx_estoque_itens', 'fx_estoque_ja', 'fx_sped', 'fx_estoque_faltou', 'fx_estoque_oc') as $marca) {
@@ -341,7 +409,8 @@ foreach (array('T001_D004_Id' => '77', 'T001_Quantidade' => '2.000000', 'T001_Va
 }
 exigir(str_contains($passos, '-,,18% ICMS,,2,00') && str_contains($passos, '=,,Custo Final,,12,00'), 'demonstrativo: ' . $passos);
 foreach (array("D049_Origem_Mercadoria = '1'", "D049_Flag_ICF_Temporario = 'X'", 'D009_Valor_Preco_Tabela = 0', "D009A_Ficha_Conteudo_Importacao = 'FCI-1'", "D001_Codigo_Barras = '789'",
-    "D001_Codigo_Barras_Tributavel = '790'", 'INSERT INTO D083 ', 'INSERT INTO T241 ', "T006_T225_Id = '6'", "T224_Flag_Status = '10'", "T224_Flag_Status = '9'", "D009_Quantidade_Estoque = '7.000000'") as $trecho) {
+    "D001_Codigo_Barras_Tributavel = '790'", 'INSERT INTO D083 ', 'INSERT INTO T241 ', "T006_T225_Id = '6'", "T224_Flag_Status = '10'", "T224_Flag_Status = '9'", "D009_Quantidade_Estoque = '7.000000'",
+    'D009_Valor_Custo_Medio_Unitario', 'D009_Valor_Custo_Ultima_Compra', 'D009_Data_Ultima_Entrada') as $trecho) {
     exigir(str_contains($passos, $trecho) && strpos($passos, $trecho) < strpos($passos, 'COMMIT'), 'a entrada grava ' . $trecho . "\n" . $passos);
 }
 
