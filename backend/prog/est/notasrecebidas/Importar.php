@@ -562,7 +562,6 @@ final class Importar
             'T013_Flag_Frete' => self::FRETE[(string) $nota['modFrete']] ?? '',
             'T013_Valor_Frete' => (string) $totais['vFrete'],
             'T013_Nome_Transportadora' => $transportadora['nome'],
-            'T013_D022_Id' => $transportadora['id'],
             'T013_Numero_Parcelas' => (string) count($nota['duplicatas']),
             'T013_Valor_Despesas_Acessorias' => (string) $totais['vOutro'],
             'T013_Valor_Seguro' => (string) $totais['vSeg'],
@@ -581,7 +580,8 @@ final class Importar
             'T013_Flag_Finalidade_NFe' => (string) $nota['finalidade'],
             'T013_Flag_Rateio_Frete' => $contexto->configuracao('formaRateioFreteNotaRecebida'),
             'T013_Flag_Obrigatorio_OC' => $contexto->configuracao('obrigatorioOCNotaFiscalCompra'),
-        );
+        // Sem transportadora fica NULL: com 0 a ficha recusa gravar (a busca não acha o registro).
+        ) + ($transportadora['id'] === '0' ? array() : array('T013_D022_Id' => $transportadora['id']));
     }
 
     /** @param array<string, mixed> $nota @return array<string, string> */
