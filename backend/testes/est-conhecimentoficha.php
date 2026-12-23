@@ -54,11 +54,12 @@ $sql = $banco->ultima('fx_cte_cab');
 exigir(str_contains($sql, 'JOIN D014 ON D014_Id = IF(T084A_D014_Id > 0, T084A_D014_Id, D006_D014_Id)'), 'o grupo segue a conta do conhecimento (EST005.php:144): ' . $sql);
 // O título completo (EST005.php:163-205): emissão de hoje, valor e vencimento originais, sem pagamento.
 $titulo = array_values(array_filter($banco->passos, static fn (string $sql): bool => str_starts_with($sql, 'INSERT INTO T015')))[0] ?? '';
-$colunasT015 = static function (string $sql): array {
+$colunas = static function (string $sql): array {
     preg_match('/\((.*?)\) VALUES \((.*)\)$/s', $sql, $partes);
-    return array_combine(explode(', ', $partes[1]), str_getcsv($partes[2], ',', "'", ''));
+    preg_match_all("/'((?:[^'\\\\]|\\\\.)*)'|NULL/", $partes[2], $valores);
+    return array_combine(explode(', ', $partes[1]), $valores[1]);
 };
-$gravado = array_map('trim', $colunasT015(str_replace("', '", "','", $titulo)));
+$gravado = $colunas($titulo);
 $esperado = array(
     'T015_D024_Id' => '55', 'T015_Data_Emissao' => date('Y-m-d'), 'T015_Data_Vencimento' => '2026-12-01',
     'T015_Numero_Documento' => '8812', 'T015_Numero_Duplicata' => '8812', 'T015_Valor_Duplicata' => '100',
@@ -123,11 +124,13 @@ $bancoCte = static function (array $antes = array()): BancoFalso {
         $banco->quando($trecho, $linhas);
     }
     return $banco
-        ->quando('fx_cte_empresa', array(array('C004_Cnpj' => '11.222.333/0001-81')))
+        ->quando('fx_cte_empresa', array(array('C004_Id' => '3', 'C004_Cnpj' => '11.222.333/0001-81')))
         ->quando(static fn (string $sql): bool => str_contains($sql, 'fx_cte_cadastro') && str_contains($sql, "'55.444.333/0001-22'"), array(array('D024_Id' => '55')))
         ->quando('fx_cte_cfop', array(array('D006_Id' => '8', 'D006_D073_Id' => '2')))
-        ->quando(static fn (string $sql): bool => str_contains($sql, 'fx_cte_transp') && str_contains($sql, "'99.888.777/0001-66'"), array(array('D022_Id' => '4')))
-        ->quando('fx_cte_ja', array());
+        ->quando(static fn (string $sql): bool => str_contains($sql, "'fx_cte_transp'") && str_contains($sql, "'99.888.777/0001-66'"), array(array('D022_Id' => '4')))
+        ->quando('fx_cte_ja', array())
+        ->quando('fx_cte_transp_d024', array(array('D024_Id' => '61')))
+        ->quando('fx_cte_cidades', array(array('empresa_D020' => '500', 'empresa_D018' => '25', 'pessoa_D020' => '900', 'pessoa_D018' => '41')));
 };
 $importar = static fn (array $arquivos, ?BancoFalso $banco = null): array => pedirJson(
     'est', 'conhecimentos', 'comando/importarXml', post: array('aba' => ''), envio: true, permissoes: array(22),
@@ -148,7 +151,7 @@ $semProtocolo = $bancoCte();
 [, $resposta] = $importar($arquivo('sem.xml', $xml(prot: '<protCTe><infProt></infProt></protCTe>')), $semProtocolo);
 exigir(($resposta['geral'] ?? '') === 'Este arquivo XML não possui protocolo de autorização, favor verificar.' && $semProtocolo->passos === array(), 'sem protocolo: ' . json_encode($resposta));
 
-$outro = $bancoCte(array('fx_cte_empresa' => array(array('C004_Cnpj' => '00.000.000/0001-91'))));
+$outro = $bancoCte(array('fx_cte_empresa' => array(array('C004_Id' => '3', 'C004_Cnpj' => '00.000.000/0001-91'))));
 [, $resposta] = $importar($arquivo('cnpj.xml', $xml()), $outro);
 exigir(($resposta['geral'] ?? '') === 'O CNPJ do remetente: 55.444.333/0001-22 e destinatário: 11.222.333/0001-81 não conferem com o da empresa: 00.000.000/0001-91' && $outro->passos === array(), 'cnpj: ' . json_encode($resposta));
 
@@ -159,10 +162,6 @@ exigir(($resposta['geral'] ?? '') === 'O remetente com CNPJ 55.444.333/0001-22 n
 $semCfop = $bancoCte(array('fx_cte_cfop' => array()));
 [, $resposta] = $importar($arquivo('cfop.xml', $xml()), $semCfop);
 exigir(str_contains((string) ($resposta['geral'] ?? ''), 'A CFOP 1.353 não está cadastrada') && $semCfop->passos === array(), 'cfop: ' . json_encode($resposta));
-
-$semTransp = $bancoCte(array('fx_cte_transp' => array()));
-[, $resposta] = $importar($arquivo('transp.xml', $xml()), $semTransp);
-exigir(($resposta['geral'] ?? '') === 'A transportadora do CT-e não está cadastrada.' && $semTransp->passos === array(), 'transportadora: ' . json_encode($resposta));
 
 $repetido = $bancoCte(array('fx_cte_ja' => array(array('T084_Id' => '9'))));
 [, $resposta] = $importar($arquivo('rep.xml', $xml()), $repetido);
@@ -177,6 +176,91 @@ exigir(str_contains($passos, "T084_Flag_Entrada_Saida") && str_contains($passos,
 $t162 = array_values(array_filter($gravou->passos, static fn (string $sql): bool => str_starts_with($sql, 'INSERT INTO T162')));
 exigir($t162 !== array() && array_search('COMMIT', $gravou->passos, true) < array_search($t162[0], $gravou->passos, true), 'a T162 vem depois do commit: ' . $passos);
 exigir(is_file($dados . '/cte/xml/recebido/' . $chaveCte . '-' . $protocoloCte . '.xml'), 'o xml fica em cte/xml/recebido/{chave}-{protocolo}.xml');
+
+// Papéis, cadastros e valores da importação (EST005.php:350-1295).
+$insercao = static function (BancoFalso $banco, string $tabela) use ($colunas): array {
+    $sql = array_values(array_filter($banco->passos, static fn (string $passo): bool => str_starts_with($passo, 'INSERT INTO ' . $tabela . ' (')));
+    return $sql === array() ? array() : $colunas($sql[0]);
+};
+$parte = static fn (string $tag, string $documento, string $ender = '', string $extra = ''): string => '<' . $tag . '>' . $documento . '<IE>123</IE><xNome>NOME ' . $tag . '</xNome>'
+    . $extra . ($ender === '' ? '' : '<' . $ender . '><xLgr>RUA</xLgr><nro>10</nro><xBairro>CENTRO</xBairro><cMun>3550308</cMun><xMun>SAO PAULO</xMun><CEP>01001000</CEP><UF>SP</UF><fone>1133334444</fone></' . $ender . '>') . '</' . $tag . '>';
+$cnpj = static fn (string $numero): string => '<CNPJ>' . $numero . '</CNPJ>';
+$cte = static fn (array $com = array()): string => '<?xml version="1.0" encoding="UTF-8"?><cteProc><CTe><infCte><ide><CFOP>5353</CFOP><mod>57</mod><serie>1</serie><nCT>8812</nCT>'
+    . '<dhEmi>2026-11-03T10:00:00-03:00</dhEmi><tpCTe>0</tpCTe>' . ($com['toma'] ?? '<toma3><toma>3</toma></toma3>') . '</ide>'
+    . $parte('emit', $cnpj('99888777000166'), 'enderEmit') . ($com['rem'] ?? $parte('rem', $cnpj('55444333000122'), 'enderReme'))
+    . ($com['exped'] ?? '') . ($com['dest'] ?? $parte('dest', $cnpj('11222333000181'), 'enderDest'))
+    . '<vPrest><vTPrest>100.00</vTPrest></vPrest><imp>' . ($com['icms'] ?? '<ICMS><ICMS00><vBC>100.00</vBC><pICMS>12.00</pICMS><vICMS>12.00</vICMS></ICMS00></ICMS>') . '</imp>'
+    . ($com['resto'] ?? '') . '</infCte></CTe><protCTe><infProt><chCTe>35261199888777000166570010000088121000088120</chCTe><nProt>135260000000099</nProt></infProt></protCTe></cteProc>';
+$empresas = static fn (string ...$cnpjs): array => array('fx_cte_empresa' => array_map(static fn (string $c): array => array('C004_Id' => '3', 'C004_Cnpj' => $c), $cnpjs));
+
+$recebida = $bancoCte();
+[, $resposta] = $importar($arquivo('recebida.xml', $cte(array('resto' => '<infCarga><infQ><tpMed>PESO REAL</tpMed><qCarga>12.5000</qCarga></infQ></infCarga>'))), $recebida);
+$t084 = $insercao($recebida, 'T084');
+exigir(($resposta['ok'] ?? false) === true && $t084['T084_Tipo_Nota'] === 'RECEBIDA' && $t084['T084_Cnpj_Transportadora'] === '99.888.777/0001-66', 'recebida: ' . json_encode(array($resposta, $t084)));
+exigir(array($t084['T084_D020_Id_Origem'], $t084['T084_D018_Id_Origem'], $t084['T084_D020_Id_Destino'], $t084['T084_D018_Id_Destino']) === array('900', '41', '500', '25'), 'a recebida vem da cidade do fornecedor: ' . json_encode($t084));
+exigir($t084['T084_Tomador_Nome'] === 'NOME dest' && $t084['T084_Remetente_CNPJ'] === '55444333000122' && $t084['T084_Emitente_Telefone'] === '1133334444' && $t084['T084_Destinatario_Cidade'] === 'SAO PAULO', 'participantes: ' . json_encode($t084));
+exigir($insercao($recebida, 'T084A')['T084A_Peso_Real'] === '12.5000' && $insercao($recebida, 'T084A')['T084A_Flag_Empresa_Tomadora'] === 'S', 'peso e tomadora: ' . json_encode($insercao($recebida, 'T084A')));
+$sql = $recebida->ultima('fx_cte_cfop');
+exigir(str_contains($sql, "D006_Flag_Venda_Compra_Outros IN ('TR', 'C', 'DV', 'DC')") && !str_contains($sql, 'WHERE D006_C004_Id'), 'a cfop filtra o tipo e aceita a de outra empresa: ' . $sql);
+
+$emitida = $bancoCte($empresas('55.444.333/0001-22') + array("D024_Cpf = '123.456.789-09'" => array(array('D024_Id' => '56'))));
+[, $resposta] = $importar($arquivo('emitida.xml', $cte(array(
+    'toma' => '<toma3><toma>0</toma></toma3>', 'dest' => $parte('dest', '<CPF>12345678909</CPF>', 'enderDest'),
+    'icms' => '<ICMS><ICMSOutraUF><vBCOutraUF>90.00</vBCOutraUF><pICMSOutraUF>7.00</pICMSOutraUF><vICMSOutraUF>6.30</vICMSOutraUF></ICMSOutraUF></ICMS>',
+))), $emitida);
+$t084 = $insercao($emitida, 'T084');
+exigir(($resposta['ok'] ?? false) === true && $t084['T084_Tipo_Nota'] === 'EMITIDA' && $t084['T084_D024_Id'] === '56' && $t084['T084_D020_Id_Origem'] === '500', 'emitida para CPF: ' . json_encode(array($resposta, $t084)));
+exigir(array($t084['T084_Valor_Base_ICMS'], $t084['T084_Aliquota_ICMS'], $t084['T084_Valor_ICMS']) === array('90.00', '7.00', '6.30'), 'ICMSOutraUF: ' . json_encode($t084));
+
+$fora = $parte('dest', $cnpj('77666555000144'), 'enderDest');
+foreach (array(
+    'toma4' => array('toma' => $parte('toma4', '<toma>4</toma>' . $cnpj('11222333000181'), 'enderToma'), 'dest' => $fora),
+    'expedidor' => array('toma' => '<toma3><toma>1</toma></toma3>', 'dest' => $fora, 'exped' => $parte('exped', $cnpj('11222333000181'), 'enderExped')),
+) as $nome => $com) {
+    $tomador = $bancoCte();
+    [, $resposta] = $importar($arquivo($nome . '.xml', $cte($com)), $tomador);
+    exigir(($resposta['ok'] ?? false) === true && $insercao($tomador, 'T084')['T084_Tipo_Nota'] === 'TOMADOR' && $insercao($tomador, 'T084')['T084_D024_Id'] === '55'
+        && $insercao($tomador, 'T084A')['T084A_Flag_Empresa_Tomadora'] === 'S', $nome . ': ' . json_encode($resposta) . implode("\n", $tomador->passos));
+    $semCadastro = $bancoCte(array('fx_cte_cadastro' => array()));
+    [, $resposta] = $importar($arquivo($nome . '2.xml', $cte($com)), $semCadastro);
+    exigir(str_contains((string) ($resposta['geral'] ?? ''), 'TOMADOR DE SERVIÇO') && $semCadastro->passos === array(), $nome . ' sem cadastro: ' . json_encode($resposta));
+}
+
+// Entre duas empresas do grupo, quem paga decide (EST005.php:556-572); a outra não recebe lançamento desta sessão.
+$grupo = array('fx_cte_empresa' => array(array('C004_Id' => '3', 'C004_Cnpj' => '11.222.333/0001-81'), array('C004_Id' => '4', 'C004_Cnpj' => '55.444.333/0001-22')));
+$entre = $bancoCte($grupo);
+[, $resposta] = $importar($arquivo('grupo.xml', $cte()), $entre);
+exigir(($resposta['ok'] ?? false) === true && $insercao($entre, 'T084')['T084_Tipo_Nota'] === 'RECEBIDA', 'entre empresas, paga o destinatario: ' . json_encode($resposta));
+$entre = $bancoCte($grupo);
+[, $resposta] = $importar($arquivo('grupo2.xml', $cte(array('toma' => '<toma3><toma>0</toma></toma3>'))), $entre);
+exigir(($resposta['geral'] ?? '') === 'Este CT-e é da empresa com CNPJ 55.444.333/0001-22. Entre nela para importar.' && $entre->passos === array(), 'de outra empresa: ' . json_encode($resposta));
+
+$nova = $bancoCte(array('fx_cte_transp_d024' => array(), 'fx_cte_transp' => array(), 'fx_cte_cidade\'' => array(array('D020_Id' => '700', 'D020_D018_Id' => '25')), 'fx_cte_pais' => array(array('D030_Id' => '30'))));
+$nova->id = '88';
+[, $resposta] = $importar($arquivo('nova.xml', $cte()), $nova);
+$d022 = $insercao($nova, 'D022');
+$d024 = $insercao($nova, 'D024');
+exigir(($resposta['ok'] ?? false) === true && $d022['D022_Cnpj'] === '99.888.777/0001-66' && $d022['D022_D020_Id'] === '700' && $d022['D022_DDD_Telefone_1'] === '11' && $d022['D022_Telefone_1'] === '33334444', 'cadastra a transportadora: ' . json_encode(array($resposta, $d022)));
+exigir($d024['D024_Flag_Fornecedor'] === 'S' && $d024['D024_D030_Id'] === '30' && $insercao($nova, 'T084')['T084_D022_Id'] === '88', 'e o fornecedor dela: ' . json_encode($d024));
+
+// O banco recusa: antes da transação nada roda; dentro dela, desfaz.
+foreach (array('fx_cte_empresa', 'fx_cte_cadastro', 'fx_cte_cfop', 'fx_cte_transp', 'fx_cte_ja', 'fx_cte_transp_d024') as $consulta) {
+    $semLeitura = $bancoCte(array("'" . $consulta . "'" => static fn (): bool => false));
+    [, $resposta] = $importar($arquivo('falha.xml', $cte()), $semLeitura);
+    exigir(($resposta['geral'] ?? '') === Escrita::FALHA_LEITURA && $semLeitura->passos === array(), $consulta . ' recusada: ' . json_encode($resposta));
+}
+$semCidades = $bancoCte(array('fx_cte_cidades' => static fn (): bool => false));
+[, $resposta] = $importar($arquivo('falha.xml', $cte()), $semCidades);
+exigir(($resposta['geral'] ?? '') === Escrita::FALHA_LEITURA && $semCidades->passos === array('ROLLBACK'), 'cidades recusadas: ' . json_encode($resposta));
+foreach (array('T084 ', 'T084A ') as $tabela) {
+    $semGravar = $bancoCte();
+    $semGravar->recusar = array('INSERT INTO ' . $tabela);
+    [, $resposta] = $importar($arquivo('falha.xml', $cte()), $semGravar);
+    exigir(($resposta['ok'] ?? true) === false && end($semGravar->passos) === 'ROLLBACK', $tabela . 'recusada: ' . json_encode($semGravar->passos));
+}
+$desvio = $bancoCte();
+[, $resposta] = $importar($arquivo('desvio.xml', str_replace('<nProt>135260000000099', '<nProt>../../135', $cte())), $desvio);
+exigir(($resposta['geral'] ?? '') === 'Este arquivo XML não está completo, favor verificar.' && $desvio->passos === array(), 'o protocolo não escolhe a pasta: ' . json_encode($resposta));
 
 [, $ausente] = pedirJson('est', 'conhecimentos', 'comando/abrir', post: array('chave' => '300'), envio: true, permissoes: array(22), banco: (new BancoFalso())->quando('fx_cte_xml', array(array('T084_Chave_Acesso_Cte' => 'sem-arquivo', 'T084_Numero_Protocolo_Cte' => '0')))->quando('T084_C004_Id = 3', array(array('T084_Id' => '300'))), dados: $dados);
 exigir(($ausente['geral'] ?? '') === 'XML inexistente', 'sem o arquivo: ' . json_encode($ausente));
