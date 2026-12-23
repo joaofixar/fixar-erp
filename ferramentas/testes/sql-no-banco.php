@@ -8,9 +8,13 @@
 //
 // Sai com 1 se o banco recusar algum. SQL de caminho sem teste não aparece aqui.
 
-if (PHP_SAPI !== 'cli' || $argc < 6) {
-    fwrite(STDERR, "uso: sql-no-banco.php captura servidor usuario senha base\n");
+if (PHP_SAPI !== 'cli') {
     exit(1);
+}
+if ($argc < 6) {
+    // O todos.php roda esta pasta inteira: sem a captura não há o que conferir.
+    echo "pulado (uso: sql-no-banco.php captura servidor usuario senha base)\n";
+    exit(0);
 }
 mysqli_report(MYSQLI_REPORT_OFF);
 $banco = new mysqli($argv[2], $argv[3], $argv[4], $argv[5]);
