@@ -2,6 +2,7 @@
 
 namespace Fx\Prog\Est\Notasrecebidas;
 
+use Fx\Dominio\Estoque\Historico;
 use Fx\Framework\Banco\Conexao;
 use Fx\Framework\Contexto;
 use Fx\Framework\Formulario\Auditoria;
@@ -11,10 +12,6 @@ use Fx\Framework\Literal;
  * Finalizar, reprocessar, cancelar, reverter e excluir a nota recebida (EST004.php).
  * Compras trava a nota; o estoque e o financeiro recusam sem essa trava.
  *
- * shortcut: o demonstrativo de custo e o recálculo unitário dos impostos (EST004.php:8258) copiam
- * os valores já gravados no item. Subir quando a finalização precisar montar o demonstrativo na hora.
- * shortcut: CAD002::D001_reprocessa_historico (CAD002.php:1159) não entra. O cancelamento marca o
- * histórico como cancelado e o reprocesso marca D009A para o processo automático.
  * shortcut: conferenciaMateriais (EST004.php:89) nesta base não recusa.
  */
 final class Finalizar
@@ -146,11 +143,18 @@ final class Finalizar
             . ' T014_Aliquota_ICMS, T014_Valor_ICMS, T014_Aliquota_IPI, T014_Valor_IPI, T014_Valor_ICMS_Substituicao, T014_Valor_ICMS_Substituicao_Unitario,'
             . ' T014_Valor_Frete, T014_Valor_Seguro, T014_Valor_Despesas_Acessorias, T014_Valor_PIS, T014_Valor_COFINS, T014_Aliquota_PIS, T014_Aliquota_COFINS,'
             . ' T014_Valor_ICMS_Diferenca_Aliquotas, T014_Aliquota_ICMS_Diferenca_Aliquotas, D006_Flag_Estoque, D006_Flag_Atualiza_Custo, D006_Flag_Devolucao,'
+            . ' T014_Percentual_Reducao_ICMS, T014_Valor_Base_ICMS, T014_Percentual_Reducao_IPI, T014_Valor_Base_IPI, T014_Flag_Origem_Produto, T014_Codigo_Barras,'
+            . ' D006_Flag_Credita_IPI, D006_Flag_Venda_Compra_Outros, D049_Id, D049_Flag_Nacional_Importado, D049_Origem_Mercadoria, D049_Flag_ICF_Temporario,'
+            . ' D001_Id, D001_Codigo_Barras, D001_Codigo_Barras_Tributavel, D009_Valor_Preco_Tabela, T066_D004_Id, T225_Id, T219_Id, T219_T006_Id, T006_T225_Id,'
+            . ' T014A_Codigo_Barras_Tributavel, T014A_Ficha_Conteudo_Importacao,'
+            . ' IF(IFNULL(T014_Id_Duplicado, 0) > 0 OR EXISTS(SELECT 1 FROM T014 D WHERE D.T014_Id_Duplicado = T014.T014_Id),'
+            . ' (SELECT SUM(S.T014_Quantidade) FROM T014 S WHERE S.T014_T013_Id = T014.T014_T013_Id AND S.T014_D009_Id = T014.T014_D009_Id), T014_Quantidade) AS quantidade_rateio,'
             . ' D001_Codigo_Produto, T014A_Valor_Custo_Final_Liquido_Unitario, T014A_Valor_Acrescimo_Custo, T014A_Valor_Frete_NFS, T014A_Valor_CBS, T014A_Valor_IBS,'
             . ' T014A_Aliquota_CBS_Efetiva, T014A_Aliquota_IBS_UF_Efetiva, T014A_Aliquota_IBS_Municipal_Efetiva'
             . ' FROM T014 LEFT JOIN D006 ON D006_Id = T014_D006_Id LEFT JOIN D009 ON D009_Id = T014_D009_Id'
             . ' LEFT JOIN D049 ON D049_Id = D009_D049_Id LEFT JOIN D001 ON D001_Id = D049_D001_Id LEFT JOIN T001 ON T001_T014_Id = T014_Id'
-            . ' LEFT JOIN T014A ON T014A_T014_Id = T014_Id WHERE T014_T013_Id = ' . $nota . ' AND T001_Id IS NULL';
+            . ' LEFT JOIN T014A ON T014A_T014_Id = T014_Id LEFT JOIN T066 ON T066_Id = T014_T066_Id LEFT JOIN T225 ON T225_Id = T014_T225_Id'
+            . ' LEFT JOIN T219 ON T219_Id = T225_T219_Id LEFT JOIN T006 ON T006_Id = T219_T006_Id WHERE T014_T013_Id = ' . $nota . ' AND T001_Id IS NULL';
         return self::transacao($contexto, static function (Conexao $banco) use ($contexto, $nota, $cab, $sql): array|string {
             return self::lancarEstoque($banco, $contexto, $nota, $cab, Nota::linhas($banco, $sql));
         });
@@ -199,29 +203,16 @@ final class Finalizar
         if (is_string($cab)) {
             return self::erro($cab);
         }
-        $itens = self::linhas($contexto, "SELECT 'fx_reprocessa' AS fx_origem, T014_D009_Id, D009_Data_Reprocessa_Historico, T001_Data_Hora_Insercao,"
-            . ' T001_Quantidade_Saldo, IFNULL(D009A_Id,0) AS D009A_Id FROM T014 LEFT JOIN T001 ON T014_Id = T001_T014_Id'
-            . ' LEFT JOIN D009 ON D009_Id = T014_D009_Id LEFT JOIN D009A ON D009_Id = D009A_D009_Id LEFT JOIN D006 ON D006_Id = T014_D006_Id'
-            . " WHERE T014_T013_Id = " . $nota . " AND D006_Flag_Estoque = 'C'");
-        return self::transacao($contexto, static function (Conexao $banco) use ($itens): array|string {
-            foreach ($itens as $item) {
-                $produto = (string) ($item['T014_D009_Id'] ?? '');
-                if (!ctype_digit($produto)) {
-                    continue;
-                }
-                if ((string) ($item['D009_Data_Reprocessa_Historico'] ?? '') >= (string) ($item['T001_Data_Hora_Insercao'] ?? '') && (float) ($item['T001_Quantidade_Saldo'] ?? 0) > 0) {
-                    continue;
-                }
-                $extensao = (string) ($item['D009A_Id'] ?? '0');
-                $sql = (int) $extensao > 0
-                    ? "UPDATE D009A SET D009A_Flag_Atualizar_Estoque = 'S' WHERE D009A_Id = " . Literal::texto($extensao)
-                    : "INSERT INTO D009A (D009A_D009_Id, D009A_Flag_Atualizar_Estoque) VALUES (" . Literal::texto($produto) . ", 'S')";
-                if ($banco->executar($sql) === false) {
-                    return Nota::FALHA;
-                }
-            }
-            return array();
+        // form_func-ajax.php:381-480: todos os produtos da nota, as últimas 20 linhas de cada.
+        return self::transacao($contexto, static function (Conexao $banco) use ($nota): array|string {
+            return self::reprocessarSaldo($banco, self::produtos($banco, $nota), 20) ?? array();
         });
+    }
+
+    /** @return list<mixed> */
+    private static function produtos(Conexao $banco, string $nota): array
+    {
+        return array_column(Nota::linhas($banco, "SELECT 'fx_reprocessa' AS fx_origem, T014_D009_Id FROM T014 WHERE T014_T013_Id = ? AND T014_D009_Id > 0", array($nota)), 'T014_D009_Id');
     }
 
     /** @return array{ok: bool, geral?: string} */
@@ -278,11 +269,17 @@ final class Finalizar
                 "UPDATE T002 SET T002_Flag_Cancelada = 'S', T002_Data_Recebimento = CURRENT_DATE(), T002_Valor_Duplicata = 0, T002_Valor_Total = 0 WHERE T002_T013_Id = " . Literal::texto($nota),
                 "UPDATE T015 SET T015_Flag_Cancelada = 'S', T015_Data_Pagamento = CURRENT_DATE(), T015_Valor_Duplicata = 0, T015_Valor_Total = 0 WHERE T015_T013_Id = " . Literal::texto($nota),
                 "UPDATE T001 SET T001_Flag_Operacao = 'C', T001_Valor_Custo_Medio_Unitario = 0 WHERE T001_T013_Id = " . Literal::texto($nota),
+                // EST004.php:6341, só desta nota: o legado repassa todas as canceladas.
+                "UPDATE T072 SET T072_Flag_Atualizado = 'S' WHERE T072_T013_Id = " . Literal::texto($nota),
             );
             foreach ($passos as $sql) {
                 if ($banco->executar($sql) === false) {
                     return Nota::FALHA;
                 }
+            }
+            $saldo = self::reprocessarSaldo($banco, self::produtos($banco, $nota), 500);
+            if ($saldo !== null) {
+                return $saldo;
             }
             return array(array('U', 'T013', $nota, array('T013_Flag_Cancelada' => array('N', 'S'))));
         });
@@ -449,18 +446,12 @@ final class Finalizar
                 default => 'N',
             };
             $quantidade = (float) ($item['T014_Quantidade'] ?? 0);
-            $divisor = $quantidade > 0 ? $quantidade : 1;
-            $sql = 'INSERT INTO T001 (T001_D024_Id, T001_T014_Id, T001_T013_Id, T001_D009_Id, T001_C004_Id, T001_D006_Id, T001_T066_Id,'
-                . ' T001_Codigo_Produto, T001_Data_Lancamento, T001_Descricao_Operacao, T001_Quantidade, T001_Flag_Operacao, T001_Valor_Preco_Unitario,'
-                . ' T001_Valor_Custo_Unitario, T001_Flag_Atualiza_Custo, T001_Quantidade_Saldo, T001_Flag_Devolucao) VALUES ('
-                . Literal::texto((string) ($cab['T013_D024_Id'] ?? '')) . ', ' . Literal::texto($id) . ', ' . Literal::texto($nota) . ', '
-                . Literal::texto($produto) . ', ' . Literal::texto((string) ($item['T014_C004_Id'] ?? $contexto->empresa)) . ', '
-                . Literal::texto((string) ($item['T014_D006_Id'] ?? '')) . ', ' . Literal::texto((string) ($item['T014_T066_Id'] ?? '')) . ', '
-                . Literal::texto((string) ($item['T014_Codigo_Produto'] ?? '')) . ', CURDATE(), ' . Literal::texto('NF-' . (string) ($cab['T013_Numero_Nota_Fiscal'] ?? '')) . ', '
-                . Literal::texto((string) $quantidade) . ', ' . Literal::texto($flag) . ', ' . Literal::texto((string) ($item['T014_Valor_Custo_Unitario'] ?? '0')) . ', '
-                . Literal::texto((string) ($item['T014_Valor_Custo_Final_Unitario'] ?? '0')) . ', ' . Literal::texto((string) ($item['D006_Flag_Atualiza_Custo'] ?? 'N'))
-                . ", '0', " . Literal::texto((string) ($item['D006_Flag_Devolucao'] ?? 'N')) . ')';
-            $gerado = $banco->executar($sql);
+            // EST004.php:8234: o item dividido na entrada rateia o imposto pela quantidade total do produto na nota.
+            $divisor = (float) ($item['quantidade_rateio'] ?? $quantidade);
+            $divisor = $divisor > 0 ? $divisor : 1.0;
+            $campos = self::historico($nota, $cab, $item, $flag, $quantidade, $divisor);
+            $sql = 'INSERT INTO T001 (T001_Data_Lancamento, T001_' . implode(', T001_', array_keys($campos)) . ') VALUES (CURDATE(), ' . implode(', ', array_fill(0, count($campos), '?')) . ')';
+            $gerado = $banco->executar($sql, array_values($campos));
             if ($gerado === false || $gerado === '') {
                 return Nota::FALHA;
             }
@@ -477,6 +468,11 @@ final class Finalizar
                 return Nota::FALHA;
             }
             $auditorias[] = array('I', 'T001', (string) $gerado, array('T001_T014_Id' => array(null, $id)));
+            $cadastro = self::atualizarCadastro($banco, $contexto, $cab, $item);
+            if ($cadastro === null) {
+                return Nota::FALHA;
+            }
+            array_push($auditorias, ...$cadastro);
         }
         $sped = Nota::linhas($banco, "SELECT 'fx_sped' AS fx_origem, T014_Id FROM T014 LEFT JOIN D006 ON D006_Id = T014_D006_Id"
             . " WHERE T014_T013_Id = " . $nota . " AND D006_Flag_Escritura_Sped_Contribuicoes = 'S' LIMIT 1");
@@ -492,8 +488,226 @@ final class Finalizar
         if ($faltou !== array()) {
             return self::HISTORICO_FALHOU;
         }
+        $ordens = self::statusDasOrdens($banco, $nota);
+        if ($ordens === null) {
+            return Nota::FALHA;
+        }
+        array_push($auditorias, ...$ordens);
+        $saldo = self::reprocessarSaldo($banco, array_column($itens, 'T014_D009_Id'), 20);
+        if ($saldo !== null) {
+            return $saldo;
+        }
         $auditorias[] = array('U', 'T013', $nota, array('T013_Flag_Estoque_Finalizado' => array('N', 'S')));
         return $auditorias;
+    }
+
+    /**
+     * As colunas do T001 da entrada, sem a data (EST004.php:8272-8418).
+     * shortcut: nota importada sem T013_Valor_Dolar mantém o custo em reais, porque o legado dividiria por zero.
+     *
+     * @param array<string, mixed> $cab
+     * @param array<string, mixed> $item
+     * @return array<string, string>
+     */
+    private static function historico(string $nota, array $cab, array $item, string $flag, float $quantidade, float $divisor): array
+    {
+        $v = static fn (string $campo): float => (float) ($item[$campo] ?? 0);
+        $u = static fn (string $campo): float => $v($campo) / $divisor;
+        $r = static fn (float $valor, int $casas = 2): string => number_format($valor, $casas, ',', '.');
+        $freteNfs = $quantidade > 0 ? $v('T014A_Valor_Frete_NFS') / $quantidade : 0.0;
+        $custo = $v('T014_Valor_Custo_Unitario');
+        $final = $v('T014_Valor_Custo_Final_Unitario');
+
+        $demonstrativo = array(
+            ' ,,Preço,,' . $r($custo),
+            '-,,Desconto nos Itens,,' . $r($v('T014_Valor_Desconto_Unitario')),
+            ' ,,Preço Liquido,,' . $r($custo - $v('T014_Valor_Desconto_Unitario')),
+            '-,,' . ($item['T014_Aliquota_ICMS'] ?? '0') . '% ICMS,,' . $r($u('T014_Valor_ICMS')),
+        );
+        if (($item['D006_Flag_Credita_IPI'] ?? '') !== 'S') {
+            $demonstrativo[] = '+,,' . ($item['T014_Aliquota_IPI'] ?? '0') . '% IPI,,' . $r($u('T014_Valor_IPI'));
+        }
+        // EST004.php:8291: na transferência com ST da empresa 2 o valor é só informativo, sem o sinal.
+        $informativo = ($cab['D006_Flag_Substituicao_Tributaria'] ?? '') === 'S' && ($cab['D006_Flag_Venda_Compra_Outros'] ?? '') === 'T' && (string) ($cab['T013_C004_Id'] ?? '') === '2';
+        $demonstrativo[] = ($informativo ? ' ' : '+') . ',,ICMS Substituição,,' . $r($v('T014_Valor_ICMS_Substituicao_Unitario'));
+        $demonstrativo[] = '+,,Frete,,' . $r($u('T014_Valor_Frete'));
+        if ($freteNfs > 0) {
+            $demonstrativo[] = '+,,Frete NFS,,' . $r($freteNfs);
+        }
+        $demonstrativo[] = '+,,Seguro,,' . $r($u('T014_Valor_Seguro'));
+        $demonstrativo[] = '+,,Despesas Acessórias,,' . $r($u('T014_Valor_Despesas_Acessorias'));
+        if ($v('T014A_Valor_Acrescimo_Custo') > 0) {
+            $demonstrativo[] = '+,,Acrescimo,,' . $r($v('T014A_Valor_Acrescimo_Custo'));
+        }
+        $demonstrativo[] = '=,,Custo Final,,' . $r($final);
+        $dolar = (float) ($cab['T013_Valor_Dolar'] ?? 0);
+        if (($item['D049_Flag_Nacional_Importado'] ?? '') === 'I' && $dolar > 0) {
+            $final /= $dolar;
+            $demonstrativo[] = '=,,Dólar,,' . $r($dolar, 4);
+            $demonstrativo[] = '=,,Custo Final US,,' . $r($final);
+        }
+        array_push($demonstrativo, '', ',,% Redução ICMS,,' . $r($v('T014_Percentual_Reducao_ICMS')), ',,Base ICMS,,' . $r($u('T014_Valor_Base_ICMS')),
+            '', ',,% Redução IPI,,' . $r($v('T014_Percentual_Reducao_IPI')), ',,Base IPI,,' . $r($u('T014_Valor_Base_IPI')));
+
+        $st = $u('T014_Valor_ICMS_Substituicao');
+        $baseSt = $custo + $u('T014_Valor_IPI');
+        return array_map(static fn (mixed $valor): string => is_float($valor) ? number_format($valor, 6, '.', '') : (string) $valor, array(
+            'D024_Id' => $cab['T013_D024_Id'] ?? '',
+            'T014_Id' => $item['T014_Id'],
+            'T013_Id' => $nota,
+            'D009_Id' => $item['T014_D009_Id'] ?? '',
+            'C004_Id' => $item['T014_C004_Id'] ?? $cab['T013_C004_Id'] ?? '',
+            'D006_Id' => $item['T014_D006_Id'] ?? '',
+            'T066_Id' => $item['T014_T066_Id'] ?? '',
+            'D004_Id' => $item['T066_D004_Id'] ?? '',
+            'Codigo_Produto' => $item['T014_Codigo_Produto'] ?? '',
+            'Descricao_Operacao' => 'NF-' . ($cab['T013_Numero_Nota_Fiscal'] ?? ''),
+            'Quantidade' => $quantidade,
+            'Flag_Operacao' => $flag,
+            'Valor_Preco_Unitario' => $custo,
+            'Valor_Custo_Unitario' => $final,
+            'Flag_Atualiza_Custo' => $item['D006_Flag_Atualiza_Custo'] ?? 'N',
+            'Quantidade_Saldo' => '0',
+            'Demonstrativo_Custo' => implode("\n", $demonstrativo),
+            'Flag_Devolucao' => $item['D006_Flag_Devolucao'] ?? 'N',
+            'Valor_ST_Unitario' => $v('T014_Valor_ICMS_Substituicao_Unitario'),
+            'Valor_ICMS' => $u('T014_Valor_ICMS'),
+            'Aliquota_ICMS' => $v('T014_Aliquota_ICMS'),
+            'Valor_IPI' => $u('T014_Valor_IPI'),
+            'Aliquota_IPI' => $v('T014_Aliquota_IPI'),
+            'Valor_ST' => $st,
+            'Percentual_ST' => $baseSt > 0 ? max(0.0, $st / $baseSt * 100) : 0.0,
+            'Valor_Frete' => $u('T014_Valor_Frete') + $freteNfs,
+            'Valor_Seguro' => $u('T014_Valor_Seguro'),
+            'Valor_Despesas_Acessorias' => $u('T014_Valor_Despesas_Acessorias'),
+            'Valor_Desconto_Unitario' => $v('T014_Valor_Desconto_Unitario'),
+            'Valor_ICMS_Diferenca_Aliquotas' => $quantidade > 0 ? $v('T014_Valor_ICMS_Diferenca_Aliquotas') / $quantidade : 0.0,
+            'Aliquota_ICMS_Diferenca_Aliquotas' => $v('T014_Aliquota_ICMS_Diferenca_Aliquotas'),
+            'Aliquota_PIS' => $v('T014_Aliquota_PIS'),
+            'Valor_PIS' => $u('T014_Valor_PIS'),
+            'Aliquota_COFINS' => $v('T014_Aliquota_COFINS'),
+            'Valor_COFINS' => $u('T014_Valor_COFINS'),
+        ));
+    }
+
+    /**
+     * O que a entrada muda no cadastro e no pedido (EST004.php:8445-8469 e 8555-8705), aqui na mesma transação.
+     *
+     * @param array<string, mixed> $cab
+     * @param array<string, mixed> $item
+     * @return list<array{0: string, 1: string, 2: string, 3: array<string, array{0: mixed, 1: mixed}>}>|null null quando a gravação falha
+     */
+    private static function atualizarCadastro(Conexao $banco, Contexto $contexto, array $cab, array $item): ?array
+    {
+        $i = static fn (string $campo): string => trim((string) ($item[$campo] ?? ''));
+        $d009 = $i('T014_D009_Id');
+        $d049 = $i('D049_Id');
+        $d001 = $i('D001_Id');
+        $fornecedor = (string) ($cab['T013_D024_Id'] ?? '');
+        $compra = $i('D006_Flag_Venda_Compra_Outros') === 'C';
+        $passos = array();
+        if ((int) $i('T219_T006_Id') > 0) {
+            $passos[] = array('UPDATE T006 SET T006_T219_Id = ?, T006_T225_Id = ? WHERE T006_Id = ? OR T006_T006_Id_Dividir = ?',
+                array($i('T219_Id'), $i('T225_Id'), $i('T219_T006_Id'), $i('T219_T006_Id')), array('U', 'T006', $i('T219_T006_Id'), array('T006_T225_Id' => array($i('T006_T225_Id'), $i('T225_Id')))));
+        }
+        if ((int) $d001 > 0) {
+            $origem = $i('T014_Flag_Origem_Produto');
+            if ($compra && $contexto->configuracao('atualizarOrigemProdutoComNotaRecebida') === 'S' && preg_match('/^[0-8]$/', $origem) === 1 && $origem !== $i('D049_Origem_Mercadoria')) {
+                $passos[] = array('UPDATE D049 SET D049_Origem_Mercadoria = ? WHERE D049_Id = ?', array($origem, $d049),
+                    array('U', 'D049', $d049, array('D049_Origem_Mercadoria' => array($i('D049_Origem_Mercadoria'), $origem))));
+            }
+            if ($i('D049_Flag_ICF_Temporario') === 'S') {
+                $passos[] = array("UPDATE D049 SET D049_ICF = 0, D049_Flag_ICF_Temporario = 'X' WHERE D049_Id = ?", array($d049),
+                    array('U', 'D049', $d049, array('D049_Flag_ICF_Temporario' => array('S', 'X'))));
+            }
+            if ($contexto->configuracao('zeraCustoManualFinalizarEstoqueEntrada') === 'S' && $i('D006_Flag_Atualiza_Custo') === 'S' && (float) $i('D009_Valor_Preco_Tabela') > 0) {
+                $passos[] = array('UPDATE D009 SET D009_Valor_Preco_Tabela = 0 WHERE D009_Id = ?', array($d009),
+                    array('U', 'D009', $d009, array('D009_Valor_Preco_Tabela' => array($i('D009_Valor_Preco_Tabela'), '0'))));
+            }
+            if ($i('T014A_Ficha_Conteudo_Importacao') !== '') {
+                $passos[] = array('UPDATE D009A SET D009A_Ficha_Conteudo_Importacao = ? WHERE D009A_D009_Id = ?', array($i('T014A_Ficha_Conteudo_Importacao'), $d009), null);
+            }
+            if ($contexto->configuracao('cadastrarGtinApartirDeNF') === 'S') {
+                foreach (array('D001_Codigo_Barras' => 'T014_Codigo_Barras', 'D001_Codigo_Barras_Tributavel' => 'T014A_Codigo_Barras_Tributavel') as $destino => $campo) {
+                    if ($i($campo) !== '' && $i($campo) !== $i($destino)) {
+                        $passos[] = array('UPDATE D001 SET ' . $destino . ' = ? WHERE D001_Id = ?', array($i($campo), $d001), array('U', 'D001', $d001, array($destino => array($i($destino), $i($campo)))));
+                    }
+                }
+            }
+            $codigo = $i('T014_Codigo_Produto');
+            if ($codigo !== '' && $codigo !== $i('D001_Codigo_Produto')) {
+                // CAD002::definirCodigoFornecedor (CAD002.php:5288).
+                $ja = Nota::linhas($banco, "SELECT 'fx_estoque_d083' AS fx_origem, D083_Id, D083_Codigo_Produto_Fornecedor FROM D083 WHERE D083_D001_Id = ? AND D083_D024_Id = ? LIMIT 1", array($d001, $fornecedor));
+                $passos[] = $ja !== array()
+                    ? array("UPDATE D083 SET D083_Codigo_Produto_Fornecedor = ?, D083_Flag_Fornecedor = 'S' WHERE D083_Id = ?", array($codigo, (string) $ja[0]['D083_Id']),
+                        array('U', 'D083', (string) $ja[0]['D083_Id'], array('D083_Codigo_Produto_Fornecedor' => array($ja[0]['D083_Codigo_Produto_Fornecedor'] ?? null, $codigo))))
+                    : array("INSERT INTO D083 (D083_D049_Id, D083_D001_Id, D083_D024_Id, D083_Data_Cadastro, D083_Flag_Cliente, D083_Flag_Fornecedor, D083_Codigo_Produto_Fornecedor, D083_Codigo_Barras)"
+                        . " VALUES (?, ?, ?, CURDATE(), 'N', 'S', ?, '')", array($d049, $d001, $fornecedor, $codigo), array('I', 'D083', '', array('D083_Codigo_Produto_Fornecedor' => array(null, $codigo))));
+            }
+            if ($compra && (string) ($cab['T013_Flag_Finalidade_NFe'] ?? '') === '1'
+                && Nota::linhas($banco, "SELECT 'fx_estoque_t241' AS fx_origem, T241_Id FROM T241 WHERE T241_D001_Id = ? AND T241_D024_Id = ? LIMIT 1", array($d001, $fornecedor)) === array()) {
+                $passos[] = array('INSERT INTO T241 (T241_D001_Id, T241_D024_Id, T241_Data) VALUES (?, ?, CURDATE())', array($d001, $fornecedor),
+                    array('I', 'T241', '', array('T241_D001_Id' => array(null, $d001))));
+            }
+        }
+        $auditorias = array();
+        foreach ($passos as [$sql, $valores, $auditoria]) {
+            $gerado = $banco->executar($sql, $valores);
+            if ($gerado === false) {
+                return null;
+            }
+            if ($auditoria !== null) {
+                $auditoria[2] = $auditoria[2] !== '' ? $auditoria[2] : (string) $gerado;
+                $auditorias[] = $auditoria;
+            }
+        }
+        return $auditorias;
+    }
+
+    /**
+     * alterarStatusOCVinculada (EST004.php:9010): a OC toda recebida vai a 10; a parcial, a 9.
+     *
+     * @return list<array{0: string, 1: string, 2: string, 3: array<string, array{0: mixed, 1: mixed}>}>|null null quando a gravação falha
+     */
+    private static function statusDasOrdens(Conexao $banco, string $nota): ?array
+    {
+        $ordens = Nota::linhas($banco, "SELECT 'fx_estoque_oc' AS fx_origem, T224_Id, T224_Flag_Status,"
+            . " (SELECT SUM(T225_Quantidade) FROM T225 WHERE T225_T224_Id = T224_Id AND T225_Flag_Cancelada != 'S') AS pedida,"
+            . ' (SELECT SUM(R.T014_Quantidade) FROM T014 R JOIN T225 ON T225_Id = R.T014_T225_Id JOIN T013 ON T013_Id = R.T014_T013_Id'
+            . " WHERE T225_T224_Id = T224_Id AND T225_Flag_Cancelada != 'S' AND R.T014_Flag_Cancelada != 'S' AND T013_Flag_Estoque_Finalizado = 'S') AS recebida"
+            . ' FROM T224 WHERE T224_Id IN (SELECT T225_T224_Id FROM T225 JOIN T014 ON T014_T225_Id = T225_Id WHERE T014_T013_Id = ?)', array($nota));
+        $auditorias = array();
+        foreach ($ordens as $ordem) {
+            $pedida = (float) ($ordem['pedida'] ?? 0);
+            $status = $pedida > 0 && round((float) ($ordem['recebida'] ?? 0) / $pedida, 2) >= 1 ? '10' : '9';
+            if ($banco->executar('UPDATE T224 SET T224_Flag_Status = ?, T224_Nome_Status = T224_Status_Pedido(?, T224_Id) WHERE T224_Id = ?', array($status, $status, (string) $ordem['T224_Id'])) === false) {
+                return null;
+            }
+            $auditorias[] = array('U', 'T224', (string) $ordem['T224_Id'], array('T224_Flag_Status' => array($ordem['T224_Flag_Status'] ?? null, $status)));
+        }
+        return $auditorias;
+    }
+
+    /**
+     * O saldo dos produtos depois da entrada ou do cancelamento: as últimas linhas e, se não fecharem, o histórico inteiro
+     * (EST004.php:6328 e form_func-ajax.php:464).
+     * shortcut: custo, preço, estatística de compra e T289 do CAD002::D001_reprocessa_historico completo ficam para o processo
+     * automático (D009A_Flag_Atualizar_Estoque), como na venda; e só a empresa da nota (reprocessarHistoricoTodasEmpresas = 'N').
+     *
+     * @param array<int, mixed> $produtos
+     */
+    private static function reprocessarSaldo(Conexao $banco, array $produtos, int $linhas): ?string
+    {
+        foreach (array_unique(array_map('strval', $produtos)) as $produto) {
+            if ((int) $produto <= 0 || Historico::reprocessarVenda($banco, $produto, $linhas) === null) {
+                continue;
+            }
+            $erro = Historico::reprocessarVenda($banco, $produto, PHP_INT_MAX);
+            if ($erro !== null) {
+                return $erro;
+            }
+        }
+        return null;
     }
 
     /**
