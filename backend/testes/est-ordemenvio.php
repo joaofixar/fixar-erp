@@ -11,14 +11,20 @@ require_once dirname(__DIR__, 2) . '/framework/testes/apoio/teste-de-tela.php';
 
 use Fx\Dominio\Email\Modelos;
 use Fx\Framework\Contexto;
+use Fx\Prog\Est\Ordens\Conferencia;
 use Fx\Prog\Est\Ordens\Envio;
 use Fx\Prog\Est\Ordens\Impressao;
 
 // A OC 500 (fornecedor ACME LTDA) é da empresa 3 (FIXAR PARAFUSOS); quem envia (7) tem caixa de e-mail.
 $cabeca = array('T224_Id' => '500', 'T224_Data_Emissao' => '2026-12-15', 'T224_Forma_Pagamento' => '28', 'T224_Flag_Frete' => '1', 'T224_Valor_Total_Produtos' => '100', 'T224_Valor_Total' => '110',
     'T224_Valor_Desconto_Manual' => '5', 'D024_Nome_Empresa' => 'ACME LTDA', 'C007_Primeiro_Nome' => 'ANA', 'Analista' => 'JHON', 'T224_Liberou_Alcada_Data' => '2026-12-16 10:00:00', 'T224_Nome_Status' => 'Aprovado');
+$aprovada = array('T224_Flag_Status' => '3', 'T224_Flag_Status_Liberacao' => '2', 'T224_Valor_Total' => '110', 'T224_Liberou_Alcada_Valor_Total' => '110.00',
+    'T224_Liberou_Alcada_Desconto' => '10.00', 'T224_Liberou_Alcada_Prazo_Medio' => '28.0000', 'PrazoMedio' => '28.0000');
 $banco = static fn (array $antes = array()): BancoFalso => array_reduce(array_keys($antes), static fn (BancoFalso $b, string $trecho): BancoFalso => $b->quando($trecho, $antes[$trecho]), new BancoFalso(array(array('existe' => '1'))))
     ->quando('SELECT T224_Id FROM T224 WHERE T224_Id = 500 AND T224_C004_Id = 3', array(array('T224_Id' => '500')))
+    ->quando('fx_saida_itens_oc', array(array('T225_Codigo_Produto' => 'AF-1', 'T225_D006_Id' => '1102', 'T225_D005_Id' => '20', 'T225_Flag_Origem_Produto' => '0')))
+    ->quando('fx_saida_oc', array($aprovada))
+    ->quando('fx_desconto_oc', array(array('Total_Pedido' => '100', 'Total_Tabela' => '90')))
     ->quando('SELECT D006_Flag_Gera_Contas', array(array('D006_Flag_Gera_Contas' => 'N', 'T224_Valor_Total' => '110', 'parcelas' => null)))
     ->quando('FROM C004 LEFT JOIN D018', array(array('C004_Nome_Empresa' => 'FIXAR PARAFUSOS', 'C004_Observacao_Ordem_Compra' => 'Entregar até as 17h')))
     ->quando('SELECT T224_Id, T224_Data_Emissao', array($cabeca))
@@ -125,6 +131,41 @@ $b = $banco();
 $b->recusar = array('INSERT INTO T139');
 $resposta = Envio::email($contexto($b), '500', $dados, $carteiro);
 exigir(($resposta['ok'] ?? false) === true && str_contains($resposta['mensagem'], Envio::SEM_REGISTRO), 'enviado sem registro: ' . json_encode($resposta));
+
+// A conferência do Hardness antes do PDF e do e-mail (verificaAlcada, form_func-ajax.php:1215-1286): o PDF não sai e o carteiro não é chamado.
+$limites = static fn (string $limite): array => array(
+    'fx_valor_oc' => array(array('T224_Valor_Total' => '110', 'T224_D024_Id' => '9')),
+    'fx_limites_oc' => array(array('C007_Id' => '7', 'C007_Valor_Maximo_OC' => $limite, 'C007_Valor_Maximo_OC_Mes' => '1000', 'C007_Valor_Maximo_OC_Fornecedor' => '1000', 'C007_Valor_Maximo_OC_Dia' => '1000')),
+    'fx_totais_oc' => array(array('mes' => '0', 'fornecedor' => '0', 'dia' => '0')),
+);
+$saida = static fn (array $muda): array => array('fx_saida_oc' => array($muda + $aprovada));
+$pendente = array('T224_Flag_Status' => '0', 'T224_Flag_Status_Liberacao' => '0', 'T224_Prazo' => '28', 'T224_Flag_Frete' => '1', 'T224_D022_Id' => '4');
+$travas = array(
+    'acima da alçada' => array($saida($pendente) + $limites('100'), Conferencia::EXIGE_MAIOR),
+    'na alçada, mas sem aprovar' => array($saida($pendente) + $limites('200'), Conferencia::LIBERE),
+    'em análise' => array($saida(array('T224_Flag_Status' => '1', 'T224_Flag_Status_Liberacao' => '1') + $pendente) + $limites('100'), Conferencia::EXIGE_MAIOR),
+    'negada' => array($saida(array('T224_Flag_Status' => '2', 'T224_Flag_Status_Liberacao' => '3') + $pendente) + $limites('100'), Conferencia::EXIGE_MAIOR),
+    'total mudou' => array($saida(array('T224_Valor_Total' => '111')), Conferencia::MUDOU),
+    'desconto mudou' => array(array('fx_desconto_oc' => array(array('Total_Pedido' => '100', 'Total_Tabela' => '80'))), Conferencia::MUDOU),
+    'prazo mudou' => array($saida(array('PrazoMedio' => '30')), Conferencia::MUDOU),
+    'sem forma de pagamento' => array($saida(array('T224_Prazo' => '') + $pendente), 'Informe a forma de pagamento'),
+    'sem tipo de frete' => array($saida(array('T224_Flag_Frete' => '') + $pendente), 'Informe o tipo do frete'),
+    'item sem CFOP e NCM' => array(array('fx_saida_itens_oc' => array(array('T225_Codigo_Produto' => 'AF-1', 'T225_Flag_Origem_Produto' => '0'))), 'Verifique os itens: AF-1 (CFOP em branco, NCM em branco).'),
+    'falha no cabeçalho' => array(array('fx_saida_oc' => static fn (): bool => false), Conferencia::FALHA),
+    'falha nos itens' => array(array('fx_saida_itens_oc' => static fn (): bool => false), Conferencia::FALHA),
+    'falha no desconto' => array(array('fx_desconto_oc' => static fn (): bool => false), Conferencia::FALHA),
+);
+foreach ($travas as $caso => [$antes, $motivo]) {
+    [, $resposta] = pedirJson('est', 'ordens', 'comando/pdf', post: array('chave' => '500'), envio: true, permissoes: array(171), banco: $banco($antes), entregas: $entregas);
+    exigir(($resposta['geral'] ?? '') === $motivo && !isset($resposta['arquivo']), 'o pdf, ' . $caso . ': ' . json_encode($resposta, JSON_UNESCAPED_UNICODE));
+    $enviado = null;
+    $b = $banco($antes);
+    $resposta = Envio::email($contexto($b), '500', $dados, $carteiro);
+    exigir(($resposta['geral'] ?? '') === $motivo && $enviado === null && $b->passos === array(), 'o e-mail, ' . $caso . ': ' . json_encode($resposta, JSON_UNESCAPED_UNICODE));
+}
+exigir(Conferencia::recusa($contexto($banco($saida($pendente)), array('controleAlcadasOrdemCompra' => 'N')), '500') === null, 'sem o controle de alçadas, a pendente sai (1281)');
+// O WhatsApp fica sem a trava, como no legado (content.php:460-476).
+exigir((Envio::whatsapp($contexto($banco($saida($pendente) + $limites('100'))), '500', '+5511999998888')['ok'] ?? false) === true, 'o whatsapp da pendente sai');
 
 // WhatsApp: consulta que falha não vira texto sem item nem De vazio.
 foreach (array('fx_oc_itens', 'SELECT C007_Nome FROM C007') as $trecho) {

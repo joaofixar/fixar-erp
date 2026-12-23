@@ -11,6 +11,7 @@ use Fx\Framework\Literal;
 /**
  * E-mail com o PDF (janela etc006; EST016::montarEmail, EST016.php:115-170) e WhatsApp da ordem (pedidoWhats e
  * est016PhoneWhats, form_func-ajax.php:1621 e 1686). Os dois ficam gravados na T139, que a lista do S.R.M. lê.
+ * O WhatsApp sai sem a conferência da alçada, como no legado (est016/content.php:460-476); o PDF e o e-mail passam por ela.
  * Fica de fora o "Enviar link PDF" do WhatsApp (pedidoWhatsPDF): o framework entrega o arquivo só a quem pediu.
  */
 final class Envio

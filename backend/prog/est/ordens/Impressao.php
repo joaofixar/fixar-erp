@@ -22,7 +22,8 @@ final class Impressao
         if (!class_exists(\TCPDF::class)) {
             return array('ok' => false, 'geral' => self::SEM_PDF);
         }
-        $erro = self::conferirParcelas($contexto, $ordem);
+        // Aqui, e não na tela: o anexo do e-mail também passa por este ponto.
+        $erro = Conferencia::recusa($contexto, $ordem) ?? self::conferirParcelas($contexto, $ordem);
         if ($erro !== '') {
             return array('ok' => false, 'geral' => $erro);
         }
