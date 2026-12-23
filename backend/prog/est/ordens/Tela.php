@@ -92,10 +92,12 @@ final class Tela extends Base
             array('nome' => 'parcelas', 'rotulo' => 'Gerar parcelas', 'campos' => $parcelas),
             array('nome' => 'pdf', 'rotulo' => 'PDF', 'arquivo' => true),
             array('nome' => 'email', 'rotulo' => 'E-mail', 'campos' => array(
-                array('id' => 'para', 'rotulo' => 'Para', 'tipo' => 'texto', 'obrigatorio' => true),
+                array('id' => 'para', 'rotulo' => 'Para', 'tipo' => 'texto', 'valor' => Envio::destinatario($contexto, $acaoId), 'obrigatorio' => true),
+                array('id' => 'assunto', 'rotulo' => 'Assunto', 'tipo' => 'texto', 'valor' => 'Ordem de Compra Nº ' . $acaoId, 'obrigatorio' => true),
+                array('id' => 'mensagem', 'rotulo' => 'Mensagem', 'tipo' => 'texto', 'valor' => 'Segue nossa ordem de Compra ' . $acaoId . ' em anexo.'),
             )),
             array('nome' => 'whatsapp', 'rotulo' => 'WhatsApp', 'arquivo' => true, 'campos' => array(
-                array('id' => 'celular', 'rotulo' => 'Celular', 'tipo' => 'texto'),
+                array('id' => 'celular', 'rotulo' => 'Celular', 'tipo' => 'texto', 'valor' => Envio::celular($contexto, $acaoId)),
             )),
         ), Status::daFicha($contexto, $acaoId), Movimento::daFicha($contexto, $acaoId), array(
             // O fornecedor do cabeçalho abre o S.R.M. (est016/outro.php:82).
@@ -147,8 +149,8 @@ final class Tela extends Base
             'pedidoTransferencia' => Movimento::executar($nome, $contexto, $id, $dados),
             'coleta' => Movimento::executar($nome, $contexto, $id, $dados),
             'faturarEmergencia' => Movimento::executar($nome, $contexto, $id, $dados),
-            'pdf' => Envio::pdf($contexto, $id),
-            'email' => Envio::email($contexto, $id, (string) ($dados['para'] ?? '')),
+            'pdf' => Impressao::ordem($contexto, $id),
+            'email' => Envio::email($contexto, $id, $dados),
             'whatsapp' => Envio::whatsapp($contexto, $id, (string) ($dados['celular'] ?? '')),
         };
     }

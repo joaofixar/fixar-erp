@@ -24,9 +24,9 @@ final class Totais
         if ($travada !== null) {
             return array('ok' => false, 'geral' => $travada);
         }
-        $itens = $contexto->banco?->consultar('SELECT T014_Id, T014_T225_Id FROM T014 WHERE T014_T013_Id = ' . $id);
+        $itens = Nota::linhas($contexto->banco, 'SELECT T014_Id, T014_T225_Id FROM T014 WHERE T014_T013_Id = ' . $id);
         $sql = array("CALL T013_Gravar_Totalizacao('" . $id . "')");
-        foreach (is_array($itens) ? $itens : array() as $item) {
+        foreach ($itens as $item) {
             $itemId = (int) ($item['T014_Id'] ?? 0);
             if ($itemId <= 0) {
                 continue;

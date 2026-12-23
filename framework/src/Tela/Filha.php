@@ -31,6 +31,16 @@ final class Filha extends Base
         return $this->tela->permissao();
     }
 
+    public function tambemExige(): array
+    {
+        return $this->tela->tambemExige();
+    }
+
+    public function ouExige(): array
+    {
+        return $this->tela->ouExige();
+    }
+
     public function titulo(): string
     {
         return $this->tela->titulo();
@@ -207,7 +217,7 @@ final class RegrasDaFilha extends Regras
         return $this->regras->calcular($contexto, $valores, $campo);
     }
 
-    public function depoisDeIncluir(Contexto $contexto, string $id): array
+    public function depoisDeIncluir(Contexto $contexto, string $id): array|false
     {
         return $this->regras->depoisDeIncluir($contexto, $id);
     }

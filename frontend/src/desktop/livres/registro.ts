@@ -23,6 +23,8 @@ export const TELAS_LIVRES: Record<string, CargaDaTelaLivre> = {
   "/fx/cad/usuario/": () => import("./cad/usuario"),
   "/fx/fis/simulador/": () => import("./fis/simulador"),
   "/fx/est/conferenciacega/": () => import("./est/conferenciacega"),
+  "/fx/ven/pdv/": () => import("./ven/pdv"),
+  "/fx/crm/crm/": () => import("./crm/crm"),
   // Serasa - Relato: os arquivos do Relato para subir no portal do Serasa.
   "/fx/fin/serasa/": () => import("./fin/serasa"),
 };
@@ -47,6 +49,10 @@ export const JANELAS_LIVRES: Record<string, CargaDaJanelaLivre> = {
   "/fx/ven/crm/": () => import("./ven/crm"),
   // Os pedidos têm opção própria no menu; o documento abre na mesma janela do C.R.M.
   "/fx/ven/pedidos/": () =>
+    import("./ven/crm").then((m) => ({ default: m.JanelaDaAnaliseDePedido })),
+  // As abas da bancada antiga reusam o mesmo documento, com a C029 da aba (130 e 131).
+  "/fx/crm/orcamentos/": () => import("./ven/crm"),
+  "/fx/crm/pedidos/": () =>
     import("./ven/crm").then((m) => ({ default: m.JanelaDaAnaliseDePedido })),
   "/fx/ven/condicoes/": () => import("./ven/condicoes"),
   // As análises abrem o documento na janela do C.R.M., só para leitura (o servidor tira os botões).

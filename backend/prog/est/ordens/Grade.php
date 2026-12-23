@@ -257,8 +257,9 @@ final class Grade implements Parte
             ->coluna('T225_Descricao_Produto', 'Descrição', array('titulo' => true))
             ->coluna('D005_Classificacao_Fiscal', 'NCM OC', array('estreita' => true))
             ->coluna('T014_Classificacao_Fiscal', 'NCM NF', array('estreita' => true))
-            ->coluna('D6OC.D006_Codigo_CFOP', 'CFOP OC', array('estreita' => true))
-            ->coluna('D6NF.D006_Codigo_CFOP', 'CFOP NF', array('estreita' => true))
+            // Com apelido: o total da grade põe as colunas numa subconsulta, que recusa nome repetido.
+            ->coluna('D6OC.D006_Codigo_CFOP as CFOP_OC', 'CFOP OC', array('estreita' => true))
+            ->coluna('D6NF.D006_Codigo_CFOP as CFOP_NF', 'CFOP NF', array('estreita' => true))
             ->coluna('T225_Quantidade', 'Qte OC', self::valor())
             ->coluna('T014_Quantidade', 'Qte NF', self::valor())
             ->coluna('T225_Valor_Preco_Sem_Desconto_Unitario', 'Unitário OC', self::valor(6))

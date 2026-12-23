@@ -93,12 +93,13 @@ final class Regras extends Base
      * ele; o código no fornecedor; as alíquotas (atualizarAliquotasProduto); a totalização do item e da
      * OC (2955-2967) e a renumeração.
      */
-    public function depoisDeIncluir(Contexto $contexto, string $id): array
+    public function depoisDeIncluir(Contexto $contexto, string $id): array|false
     {
-        $linhas = $contexto->banco?->consultar('SELECT T225_T224_Id, T225_D009_Id, T224_D024_Id, T224_Flag_Lista_Preco FROM T225 JOIN T224 ON T224_Id = T225_T224_Id WHERE T225_Id = ' . $id);
+        $linhas = $contexto->banco?->consultar('SELECT T225_T224_Id, T225_D009_Id, T224_D024_Id, T224_Flag_Lista_Preco, D009_D049_Id, D009_Quantidade_Estoque_Liquido, D009_Valor_Custo_Unitario'
+            . ' FROM T225 JOIN T224 ON T224_Id = T225_T224_Id LEFT JOIN D009 ON D009_Id = T225_D009_Id WHERE T225_Id = ' . $id);
         $item = is_array($linhas) ? ($linhas[0] ?? null) : null;
         if ($item === null) {
-            return array();
+            return false;
         }
         $tabela = Itens::precoDeCompra($contexto, (string) $item['T225_D009_Id'], (string) ($item['T224_Flag_Lista_Preco'] ?? ''), (string) $item['T224_D024_Id']);
         $t = Literal::texto(number_format($tabela, 4, '.', ''));
@@ -107,12 +108,14 @@ final class Regras extends Base
             ? ' T225_Percentual_Desconto = (1 - T225_Valor_Preco_Unitario / ' . $t . ') * 100, T225_Valor_Desconto_Unitario = ' . $t . ' * (T225_Valor_Preco_Unitario / 100),'
             : ' T225_Percentual_Desconto = 0, T225_Valor_Desconto_Unitario = 0,';
         $original = $tabela > 0 ? $t : 'T225_Valor_Preco_Unitario';
+        // A D009 vem lida: o gatilho da T225 grava nela e não aceita a tabela neste UPDATE (Itens::saldo).
+        $numero = static fn (string $coluna): string => is_numeric($item[$coluna] ?? null) ? (string) $item[$coluna] : 'NULL';
         return array_merge(
             array(
-                'UPDATE T225 JOIN T224 ON T224_Id = T225_T224_Id LEFT JOIN D009 ON D009_Id = T225_D009_Id LEFT JOIN D049 ON D049_Id = D009_D049_Id'
+                'UPDATE T225 JOIN T224 ON T224_Id = T225_T224_Id LEFT JOIN D049 ON D049_Id = ' . (int) ($item['D009_D049_Id'] ?? 0)
                 . ' LEFT JOIN D001 ON D001_Id = D049_D001_Id SET T225_C004_Id = ' . $contexto->empresa . ', T225_D024_Id = T224_D024_Id, T225_Item = 9999,'
-                . ' T225_Codigo_Produto = D001_Codigo_Produto, T225_D082_Id = D049_D082_Id, T225_Quantidade_Estoque = D009_Quantidade_Estoque_Liquido,'
-                . ' T225_Valor_Custo_Unitario = D009_Valor_Custo_Unitario, T225_Peso_Unitario = D001_Peso_Unitario_Kg, T225_Peso_Bruto = D001_Peso_Unitario_Bruto,'
+                . ' T225_Codigo_Produto = D001_Codigo_Produto, T225_D082_Id = D049_D082_Id, T225_Quantidade_Estoque = ' . $numero('D009_Quantidade_Estoque_Liquido') . ','
+                . ' T225_Valor_Custo_Unitario = ' . $numero('D009_Valor_Custo_Unitario') . ', T225_Peso_Unitario = D001_Peso_Unitario_Kg, T225_Peso_Bruto = D001_Peso_Unitario_Bruto,'
                 . " T225_Cubagem_Unitaria = D001_Cubagem_Unitaria, T225_Flag_Status = '',"
                 . ' T225_Valor_Preco_Sem_Desconto_Unitario = T225_Valor_Preco_Unitario, T225_Valor_Preco_Original = ' . $original . ','
                 . ' T225_Valor_Preco_Original_Bruto = ' . $original . ',' . $desconto
@@ -188,15 +191,20 @@ final class Regras extends Base
             . " (SELECT SUM(T014_Quantidade) FROM T013 JOIN T014 ON T014_T013_Id = T013_Id WHERE T014_T225_Id = T225_Id AND T013_Flag_Travar_Nota = 'S') AS quantidadeNota"
             . ' FROM T225 JOIN T224 ON T224_Id = T225_T224_Id WHERE T225_Id = ' . $id);
         $l = is_array($linhas) ? ($linhas[0] ?? array()) : array();
+        // Consulta que falha trava: sem ela não se sabe se a OC está livre.
+        $falha = !is_array($linhas);
         $aprovada = $l !== array() && !in_array((string) ($l['T224_Flag_Status'] ?? ''), array('0', '', '2'), true)
             && $contexto->alcada !== 4 && !$contexto->pode(199);
-        return array('aprovada' => $aprovada, 'pedido' => (int) ($l['pedidos'] ?? 0) > 0,
+        return array('falha' => $falha, 'aprovada' => $aprovada, 'pedido' => (int) ($l['pedidos'] ?? 0) > 0,
             'nota' => (string) ($l['nota'] ?? ''), 'quantidadeNota' => (float) ($l['quantidadeNota'] ?? 0));
     }
 
     /** O retorno do restricaoTravar para um campo: cada teste sobrescreve o anterior, como no legado. */
     private static function motivo(array $trava, string $campo, float $quantidade): ?string
     {
+        if ($trava['falha']) {
+            return Itens::FALHA;
+        }
         $motivo = $trava['aprovada'] ? DaOrdem::APROVADA : null;
         if ($trava['pedido']) {
             $motivo = DaOrdem::COM_PEDIDO;

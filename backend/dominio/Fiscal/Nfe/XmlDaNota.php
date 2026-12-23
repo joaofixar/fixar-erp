@@ -80,6 +80,8 @@ final class XmlDaNota
                 trim((string) ($i['T008A_Codigo_Produto_ANVISA'] ?? '')) !== '' => 'medicamento',
                 trim((string) ($i['T008A_Codigo_Produto_ANP'] ?? '')) !== '' => 'combustível',
                 trim((string) ($i['T008A_Numero_Lote'] ?? '')) !== '' => 'rastreabilidade por lote',
+                // O XML daqui não monta o DFeReferenciado do item nem o impostoDevol (nfe4.class.php:4722-4816).
+                trim((string) ($i['T008A_Chave_Acesso_DFe_Referenciado'] ?? '')) !== '' || (float) ($i['T008_Valor_IPI_Devolucao'] ?? 0) > 0 => 'devolução',
                 default => null,
             };
             if ($fora !== null) {

@@ -41,11 +41,15 @@ final class Regras extends Base
      * o item no fim da lista, os preços sem desconto, a totalização, o CFOP da cotação quando ela
      * não tem, a renumeração (grid.php:383-388) e a tarefa da venda ligada (ETC017.php:55-74).
      */
-    public function depoisDeIncluir(Contexto $contexto, string $id): array
+    public function depoisDeIncluir(Contexto $contexto, string $id): array|false
     {
+        $aliquotas = self::cfopEAliquotas($contexto, $id);
+        if ($aliquotas === false) {
+            return false;
+        }
         $cotacao = Itens::cotacaoDoItem($contexto, $id);
         return array_merge(
-            self::cfopEAliquotas($contexto, $id),
+            $aliquotas,
             array(
                 'UPDATE T219 LEFT JOIN D009 ON D009_Id = T219_D009_Id LEFT JOIN D049 ON D049_Id = D009_D049_Id LEFT JOIN D001 ON D001_Id = D049_D001_Id'
                 . ' SET T219_C004_Id = ' . $contexto->empresa . ', T219_Item = 9999, T219_Codigo_Produto = D001_Codigo_Produto, T219_Flag_Pre_Cadastro = D001_Flag_Pre_Cadastro'
@@ -65,13 +69,13 @@ final class Regras extends Base
      * que leem o CFOP do item. Erro nas alíquotas (produto sem dados fiscais, NCM exigida) deixa o
      * item com o que foi digitado, como o legado, que já gravou o item quando avisa.
      */
-    private static function cfopEAliquotas(Contexto $contexto, string $id): array
+    private static function cfopEAliquotas(Contexto $contexto, string $id): array|false
     {
         $linhas = $contexto->banco?->consultar('SELECT T219_D006_Id, T219_D009_Id, T219_Flag_Origem_Produto, T219_Flag_Destino_Produto, T218_D024_Id'
             . ' FROM T219 JOIN T218 ON T218_Id = T219_T218_Id WHERE T219_Id = ' . $id);
         $item = is_array($linhas) ? ($linhas[0] ?? null) : null;
         if ($item === null) {
-            return array();
+            return false;
         }
         $passos = array();
         $cfop = null;

@@ -19,6 +19,7 @@ $banco = static fn (array $antes = array()): BancoFalso => array_reduce(array_ke
     ->quando("T224_Id = '7'", array())
     ->quando('fx_aprovar_oc', array(array('T224_Valor_Total' => '87', 'T224_Flag_Coleta' => 'N')))
     ->quando('fx_desconto_oc', array(array('Total_Pedido' => '100', 'Total_Tabela' => '80')))
+    ->quando('fx_saldo_oc', array(array('T225_Id' => '81', 'D009_Quantidade_Estoque_Liquido' => '4.500')))
     ->quando('fx_prazo_oc', array(array('PrazoMedio' => '15')))
     ->quando('fx_valor_oc', array(array('T224_Valor_Total' => '87', 'T224_D024_Id' => '9')))
     ->quando('fx_limites_oc', array(array('C007_Id' => '7', 'C007_Primeiro_Nome' => 'EU', 'C007_Alcada_OC_Empresa_Grupo' => 'G', 'C007_Valor_Maximo_OC' => '1000',
@@ -44,7 +45,10 @@ exigir(($resposta['ok'] ?? false) === true && str_contains($passos, "T224_Flag_S
 
 [, $resposta, $b] = $comando('aprovar');
 $passos = implode("\n", $b->passos);
-exigir(($resposta['ok'] ?? false) === true && str_contains($passos, "T224_Flag_Status = '3'") && str_contains($passos, "T224_Flag_Status_Liberacao = '2'") && str_contains($passos, "T224_Liberou_Alcada_Valor_Total = '87'") && str_contains($passos, "T224_Liberou_Alcada_Desconto = '20'") && str_contains($passos, "T224_Liberou_Alcada_Prazo_Medio = '15'") && str_contains($passos, 'T224_Liberou_Alcada_IPV = T224_IPV') && str_contains($passos, "T224_Liberou_Alcada_Observacao_Nao_Liberado = ''") && str_contains($passos, 'T225_Liberou_Alcada_Saldo_Futuro = D009_Quantidade_Estoque_Liquido - T225_Quantidade') && str_contains($passos, 'D009_Id = T225_D009_Id'), 'aprova: ' . $passos);
+exigir(($resposta['ok'] ?? false) === true && str_contains($passos, "T224_Flag_Status = '3'") && str_contains($passos, "T224_Flag_Status_Liberacao = '2'") && str_contains($passos, "T224_Liberou_Alcada_Valor_Total = '87'") && str_contains($passos, "T224_Liberou_Alcada_Desconto = '20'") && str_contains($passos, "T224_Liberou_Alcada_Prazo_Medio = '15'") && str_contains($passos, 'T224_Liberou_Alcada_IPV = T224_IPV') && str_contains($passos, "T224_Liberou_Alcada_Observacao_Nao_Liberado = ''") && str_contains($passos, 'UPDATE T225 SET T225_Liberou_Alcada_Saldo_Futuro = CASE T225_Id WHEN 81 THEN 4.500 END - T225_Quantidade'), 'aprova: ' . $passos);
+
+[, $resposta, $b] = $comando('aprovar', array(), $banco(array('fx_saldo_oc' => static fn (): bool => false)));
+exigir(($resposta['ok'] ?? true) === false && !in_array('COMMIT', $b->passos, true), 'sem ler o saldo não aprova: ' . json_encode($resposta));
 
 [, $resposta, $b] = $comando('aprovar', array(), $banco(array('fx_aprovar_oc' => array(array('T224_Valor_Total' => '87', 'T224_Flag_Coleta' => 'S')))));
 exigir(($resposta['ok'] ?? false) === true && str_contains(implode("\n", $b->passos), "T224_Flag_Status = '5'"), 'aprova com coleta: ' . json_encode($b->passos));
@@ -100,5 +104,12 @@ exigir(!str_contains($b->ultima('FROM T224'), 'Vendedor.C007_C007_Id = 7'), 'fil
 [, $inspetor] = pedirJson('est', 'ordemanalise', 'inspetor/500', '', permissoes: array(173), banco: $banco(array('fx_alcada_oc' => $comprador, 'T224_Flag_Status = \'1\'' => array(array('T224_Id' => '500')))));
 $titulos = array_column($inspetor['secoes'] ?? array(), 'titulo');
 exigir(in_array('Alçada', $titulos, true) && in_array('Você EU', $titulos, true), 'inspetor: ' . json_encode($inspetor));
+
+// Consulta que falha não aprova com total, prazo ou desconto zerado.
+foreach (array('fx_aprovar_oc', 'fx_prazo_oc', 'fx_desconto_oc') as $trecho) {
+    $b = (new BancoFalso())->quando($trecho, static fn (): bool => false);
+    $resposta = Fx\Prog\Est\Ordemanalise\Analise::aprovar(new Fx\Framework\Contexto(banco: $b, empresa: 3, usuario: 7), '500');
+    exigir(($resposta['ok'] ?? true) === false && $b->passos === array(), 'aprovar com falha em ' . $trecho . ': ' . json_encode($resposta));
+}
 
 echo "ok\n";
