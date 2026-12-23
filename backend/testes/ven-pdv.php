@@ -1,7 +1,8 @@
 <?php
 
 // PDV (legado ven015, permissão 252): abre a venda, retoma a NFC-e aberta do usuário
-// e passa o item. Tickets 01 e 02 de .scratch/pdv. O menu continua no Hardness até o ticket 06.
+// e passa o item. Tickets 01 e 02 de .scratch/pdv. A entrada PDV saiu do menu (sistema-limpo 01);
+// a tela já começada continua no código e não entra no menu.
 //
 //  POST comando/abrir/      retoma a venda aberta ou grava NFC-e com o cliente padrão do cupom
 //  GET  consulta/produtos/  procura produto da empresa
@@ -217,7 +218,7 @@ $passos = implode("\n", $b->passos);
 exigir(($cancelou['ok'] ?? false) === true && str_contains($passos, 'DELETE FROM T007') && str_contains($passos, 'C007_T007_Id_PDV'), 'cancelar apaga a nota aberta e limpa a venda do usuario: ' . json_encode($cancelou) . ' ' . $passos);
 
 $menu = require dirname(__DIR__) . '/menu/entradas.php';
-$pdv = array_values(array_filter($menu, static fn (array $e): bool => ($e['codigo'] ?? '') === 'PDV'));
-exigir(count($pdv) === 1 && isset($pdv[0]['legado']) && !isset($pdv[0]['tela']) && ($pdv[0]['c029'] ?? null) === 252 && ($pdv[0]['atalho'] ?? '') === 'F8', 'o menu PDV continua no Hardness: ' . json_encode($pdv));
+$pdv = array_values(array_filter($menu, static fn (array $e): bool => ($e['codigo'] ?? '') === 'PDV' || ($e['tela'] ?? '') === 'ven/pdv' || ($e['atalho'] ?? '') === 'F8'));
+exigir($pdv === array(), 'o PDV saiu do menu, o F8 deixa de abrir o Hardness e a tela já começada não entra: ' . json_encode($pdv));
 
 echo "ok\n";

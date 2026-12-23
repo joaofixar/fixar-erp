@@ -163,6 +163,6 @@ foreach ($fonte as $entrada) {
 }
 $estoque = $menu['Estoque|Estoque'];
 exigir(($estoque['tela'] ?? '') === 'est/estoque' && ($estoque['c029'] ?? null) === 110 && ($estoque['codigo'] ?? '') === 'EST' && ($estoque['cheia'] ?? false) === true && !isset($estoque['legado']), 'o menu abre a tela nova: ' . json_encode($estoque));
-exigir(str_contains((string) ($menu['Estoque|P.C.P.']['legado'] ?? ''), 'est017'), 'o P.C.P. continua no Hardness');
+exigir(!isset($menu['Estoque|P.C.P.']), 'o P.C.P. de Estoque saiu do menu');
 
 echo "ok\n";
