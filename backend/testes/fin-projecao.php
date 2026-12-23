@@ -119,6 +119,25 @@ $banco = new BancoFalso();
 [, $r] = pedirJson('fin', 'projecaolancamentos', 'celula', post: array('chave' => '77', 'campo' => 'T019_D014_Id', 'valor' => '12'), envio: true, permissoes: array(150), banco: $banco);
 exigir(($r['ok'] ?? null) !== true && $banco->passos === array(), 'o lançamento que não existe não grava');
 
+// As travas da T019 (configuracoes/T019.php:22-28): conciliado e C029 271, na célula e no editar todos.
+$comConciliado = static fn (array|false $trava): BancoFalso => (new BancoFalso())
+    ->quando('SELECT T019_Conciliado', static fn (): array|false => $trava)
+    ->quando('SELECT T019_Id FROM T019', array(array('T019_Id' => '77')))
+    ->quando('FROM D014', array(array('D014_Id' => '12', 'D014_SubConta' => 'ALUGUEL')))
+    ->quando('T019_Id', array(array('T019_Id' => '77', 'T019_D014_Id' => '12')));
+foreach (array(
+    'conciliado' => array(array(array('T019_Conciliado' => '1')), array(150), 'Lançamento já conciliado.'),
+    'C029 271' => array(array(array('T019_Conciliado' => '0')), array(150, 271), 'A ação 271 está marcada no seu perfil: não permitir alterar lançamentos.'),
+    'leitura que falha' => array(false, array(150), 'Não foi possível conferir se o lançamento está conciliado.'),
+) as $caso => [$trava, $permissoes, $motivo]) {
+    $banco = $comConciliado($trava);
+    [, $r] = pedirJson('fin', 'projecaolancamentos', 'celula', post: array('chave' => '77', 'campo' => 'T019_D014_Id', 'valor' => '12'), envio: true, permissoes: $permissoes, banco: $banco);
+    exigir(($r['ok'] ?? null) === false && ($r['erro'] ?? '') === $motivo && $banco->passos === array(), "$caso não troca a conta: " . json_encode($r));
+    $banco = $comConciliado($trava);
+    [, $r] = pedirJson('fin', 'projecaolancamentos', 'coluna', post: array('campo' => 'T019_D014_Id', 'valor' => '12'), envio: true, permissoes: $permissoes, banco: $banco);
+    exigir(($r['recusadas'][0]['erro'] ?? '') === $motivo && $banco->passos === array('ROLLBACK'), "$caso não troca a conta no editar todos: " . json_encode($r) . json_encode($banco->passos));
+}
+
 $menu = require dirname(__DIR__) . '/menu/entradas.php';
 $prj = array_values(array_filter($menu, static fn (array $e): bool => ($e['codigo'] ?? '') === 'PRJ'));
 exigir(count($prj) === 1 && ($prj[0]['tela'] ?? '') === 'fin/projecao' && !isset($prj[0]['legado']) && $prj[0]['c029'] === 150, 'o menu abre a tela nova');
