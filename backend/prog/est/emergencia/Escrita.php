@@ -586,7 +586,8 @@ final class Escrita
             . ($onde === '' ? '' : ' AND ' . $onde));
     }
 
-    private static function comColunas(Definicao $grade, string $colunas, string $onde): string
+    /** O SELECT da grade com outras colunas e mais uma condição. */
+    public static function comColunas(Definicao $grade, string $colunas, string $onde): string
     {
         $grade->colunas = array(array('colunaValor' => $colunas));
         return Sql::montar($grade, $onde);

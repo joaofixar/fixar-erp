@@ -4,16 +4,15 @@ namespace Fx\Prog\Est\Comprasestoque;
 
 use Fx\Framework\Contexto;
 use Fx\Framework\Literal;
-use Fx\Prog\Est\Cotacoes\Gerar;
+use Fx\Prog\Est\Comprasemergencia\Ordem;
 
 /**
  * Calcular, marcar e gerar a cotação ou a OC (est009/grid_func-ajax.php:267, 469, 876 e 1045, e
  * EST015::gerarCotacaoEstoqueAutomatica, EST015.php:9329).
  *
  * shortcut: o reprocesso do CAD002 (grid_func-ajax.php:495) marca o produto para o processo
- * automático, como a nota recebida. A OC reusa Cotacoes\Gerar. O GET_LOCK do grupo da cotação
- * (EST015.php:9384) e o aviso de quantidade maior que o pedido (grid_func-ajax.php:937) ficam de
- * fora. O item da cotação leva código, descrição, quantidade e custo (EST015.php:9479).
+ * automático, como a nota recebida. A OC é a da aba Comprar (Comprasemergencia\Ordem). O GET_LOCK do
+ * grupo da cotação (EST015.php:9384) fica de fora. O item da cotação leva código, descrição, quantidade e custo (EST015.php:9479).
  */
 final class Geracao
 {
@@ -23,7 +22,7 @@ final class Geracao
     public const SEM_FORNECEDORES = 'Existem %d produtos sem fornecedor.';
     public const LEITURA = 'Não foi possível ler os produtos marcados.';
 
-    /** @param list<string> $produtos @return array{ok: bool, geral?: string} */
+    /** Só marca: o legado recalcula na hora (grid_func-ajax.php:495). @param list<string> $produtos @return array{ok: bool, geral?: string} */
     public static function calcular(Contexto $contexto, array $produtos): array
     {
         $ids = self::ids($produtos);
@@ -54,7 +53,7 @@ final class Geracao
             $contexto->banco->desfazer();
             return array('ok' => false, 'geral' => self::SEM_ESTOQUE);
         }
-        return array('ok' => true, 'geral' => 'Estoque atualizado com sucesso! (' . count($ids) . ' itens) ');
+        return array('ok' => true, 'geral' => count($ids) . ' produto(s) marcado(s) para o processo automático do Hardness recalcular o estoque. O saldo ainda não mudou.');
     }
 
     /**
@@ -88,12 +87,12 @@ final class Geracao
     /** @return array{ok: bool, geral?: string, confirmar?: string, chave?: string} */
     public static function cotacao(Contexto $contexto, string $confirmado): array
     {
-        $grupos = self::grupos($contexto, 'cotacao');
+        $grupos = self::grupos($contexto);
         if (isset($grupos['geral'])) {
             return array('ok' => false, 'geral' => (string) $grupos['geral']);
         }
         if ($confirmado !== 'S') {
-            return array('ok' => false, 'confirmar' => self::aviso($grupos, ' produtos'));
+            return array('ok' => false, 'confirmar' => self::aviso($grupos));
         }
         $banco = $contexto->banco;
         if ($banco === null || !$banco->iniciar()) {
@@ -207,52 +206,25 @@ final class Geracao
     /** @return array{ok: bool, geral?: string, confirmar?: string, chave?: string, abrir?: array{chave: string, titulo: string, rota: string}} */
     public static function ordem(Contexto $contexto, string $confirmado): array
     {
-        $grupos = self::grupos($contexto, 'ordem');
-        if (isset($grupos['geral'])) {
-            return array('ok' => false, 'geral' => (string) $grupos['geral']);
-        }
-        if ($confirmado !== 'S') {
-            return array('ok' => false, 'confirmar' => self::aviso($grupos, ' produto(s)'));
-        }
-        $ultima = array('ok' => false, 'geral' => self::NENHUM);
-        foreach ($grupos as $grupoFornecedor) {
-            if (!is_array($grupoFornecedor) || !isset($grupoFornecedor['cotacao'])) {
-                continue;
-            }
-            $ultima = Gerar::executar($contexto, (string) $grupoFornecedor['cotacao'], array('confirmado' => 'S'));
-            if (($ultima['ok'] ?? false) !== true) {
-                return $ultima;
-            }
-        }
-        return $ultima;
+        return Ordem::executar($contexto, $confirmado);
     }
 
     /**
-     * @return list<array{id: string, nome: string, total: string, ids?: list<string>, cotacao?: string}>|array{geral: string}
+     * @return list<array{id: string, nome: string, total: string, ids: list<string>}>|array{geral: string}
      */
-    private static function grupos(Contexto $contexto, string $tipo): array
+    private static function grupos(Contexto $contexto): array
     {
         if ($contexto->banco === null) {
             return array('geral' => self::NENHUM);
         }
-        if ($tipo === 'ordem') {
-            $linhas = $contexto->banco->consultar(
-                "SELECT 'fx_oc_estoque' AS fx_origem, D024_Id, D024_Nome_Empresa, COUNT(T006_Id) AS total, T218_Id FROM T006"
-                . ' LEFT JOIN T219 ON T006_T219_Id = T219_Id LEFT JOIN T218 ON T218_Id = T219_T218_Id'
-                . ' LEFT JOIN D024 ON D024_Id = T218_D024_Id'
-                . " WHERE T006_T219_Id > 0 AND T219_Flag_Comprar = 'S' AND T218_C004_Id = " . $contexto->empresa
-                . ' GROUP BY D024_Id, T218_Id'
-            );
-        } else {
-            $linhas = $contexto->banco->consultar(
-                "SELECT 'fx_cotar_estoque' AS fx_origem, fornecedor.D024_Id, fornecedor.D024_Nome_Empresa,"
-                . ' GROUP_CONCAT(DISTINCT D009_Id) AS D009_Ids, COUNT(DISTINCT D009_Id) AS total FROM D009'
-                . ' LEFT JOIN D049 ON D049_Id = D009_D049_Id LEFT JOIN D001 ON D001_Id = D049_D001_Id'
-                . ' LEFT JOIN T241 ON T241_D001_Id = D001_Id LEFT JOIN D024 AS fornecedor ON fornecedor.D024_Id = T241_D024_Id'
-                . " WHERE D009_Flag_Cotar = 'S' AND D009_C004_Id = " . $contexto->empresa
-                . ' AND D009_C007_Id_Comprar = ' . $contexto->usuario . ' GROUP BY fornecedor.D024_Id'
-            );
-        }
+        $linhas = $contexto->banco->consultar(
+            "SELECT 'fx_cotar_estoque' AS fx_origem, fornecedor.D024_Id, fornecedor.D024_Nome_Empresa,"
+            . ' GROUP_CONCAT(DISTINCT D009_Id) AS D009_Ids, COUNT(DISTINCT D009_Id) AS total FROM D009'
+            . ' LEFT JOIN D049 ON D049_Id = D009_D049_Id LEFT JOIN D001 ON D001_Id = D049_D001_Id'
+            . ' LEFT JOIN T241 ON T241_D001_Id = D001_Id LEFT JOIN D024 AS fornecedor ON fornecedor.D024_Id = T241_D024_Id'
+            . " WHERE D009_Flag_Cotar = 'S' AND D009_C004_Id = " . $contexto->empresa
+            . ' AND D009_C007_Id_Comprar = ' . $contexto->usuario . ' GROUP BY fornecedor.D024_Id'
+        );
         if ($linhas === false) {
             return array('geral' => self::LEITURA);
         }
@@ -264,15 +236,6 @@ final class Geracao
         foreach ($linhas as $linha) {
             if ((int) ($linha['D024_Id'] ?? 0) <= 0) {
                 $sem += (int) ($linha['total'] ?? 0);
-                continue;
-            }
-            if ($tipo === 'ordem') {
-                $grupos[] = array(
-                    'id' => (string) $linha['D024_Id'],
-                    'nome' => (string) ($linha['D024_Nome_Empresa'] ?? ''),
-                    'total' => (string) ($linha['total'] ?? '0'),
-                    'cotacao' => (string) ($linha['T218_Id'] ?? ''),
-                );
                 continue;
             }
             $ids = array_values(array_filter(array_map('trim', explode(',', (string) ($linha['D009_Ids'] ?? ''))), static fn (string $id): bool => ctype_digit($id)));
@@ -290,19 +253,18 @@ final class Geracao
     }
 
     /**
-     * O legado avisa "ordem de compra" também na cotação (grid_func-ajax.php:1084). $sufixo é
-     * " produtos" na cotação e " produto(s)" na OC.
+     * O legado avisa "ordem de compra" também na cotação (grid_func-ajax.php:1084).
      *
      * @param list<array{nome: string, total: string}> $grupos
      */
-    private static function aviso(array $grupos, string $sufixo): string
+    private static function aviso(array $grupos): string
     {
         $nomes = array();
         foreach ($grupos as $grupo) {
             if (!is_array($grupo) || !isset($grupo['nome'])) {
                 continue;
             }
-            $nomes[] = $grupo['nome'] . ' ' . $grupo['total'] . $sufixo;
+            $nomes[] = $grupo['nome'] . ' ' . $grupo['total'] . ' produtos';
         }
         $quantidade = count($nomes);
         $cabeca = $quantidade > 1

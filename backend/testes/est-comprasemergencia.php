@@ -295,4 +295,94 @@ foreach (array('fx_op_linhas', 'fx_op_ja') as $falha) {
     $desfaz($op, $b, 'op com ' . $falha . ' falhando');
 }
 
+// A aba Comprar gera a OC (est009/grid.php:2169 e grid_func-ajax.php:876-1043) ou põe os itens numa que já existe (1212).
+$compraC031 = static fn (array $mais): array => array('C031' => $compras['C031'] + $mais);
+$oc = static fn (array $post, BancoFalso $b, array $mais = array(), array $permissoes = array(95)): array => pedirJson(
+    'est', 'comprasemergencia', 'comando/ordemCompra', post: $post + array('aba' => 'comprar'), envio: true, permissoes: $permissoes, banco: $b, hardness: $compraC031($mais)
+);
+[, $lista] = pedirJson('est', 'comprasemergencia', 'lista/comprar', 'pagina=1', permissoes: array(95), banco: new BancoFalso(), hardness: $compras);
+exigir(array_column($lista['comandos'] ?? array(), 'nome') === array('ordemCompra'), 'o comando da aba Comprar: ' . json_encode($lista['comandos'] ?? null));
+[$status] = $oc(array(), new BancoFalso(), array(), array());
+exigir($status === 403, 'gerar oc sem a 95: ' . $status);
+
+$linhaOc = static fn (array $sobre = array()): array => $sobre + array(
+    'T006_Id' => '60', 'T219_Id' => '900', 'T218_Id' => '700', 'D024_Id' => '40', 'D024_Nome_Empresa' => 'ACO',
+    'T219_Quantidade' => '10', 'Falta' => '4', 'T006_T005_Id' => '55', 'T006_Codigo_Produto' => 'P1', 'T006_Descricao_Produto' => 'PARAFUSO',
+);
+$itemOc = static fn (array $sobre = array()): array => $sobre + array(
+    'T219_Id' => '901', 'T219_Codigo_Produto' => 'P2', 'T219_D006_Id' => '1', 'T219_D005_Id' => '1', 'T219_Flag_Origem_Produto' => '0',
+    'D001_Flag_Pre_Cadastro' => 'N', 'T219_T004_Id' => '0', 'T219_T006_Id' => '61', 'T006_T219_Id' => '901', 'T219_T218_Id' => '701',
+);
+$prontoOc = static fn (array $linhas, ?string $falha = null, array|false $resposta = false): BancoFalso => ($falha === null ? new BancoFalso() : (new BancoFalso())->quando($falha, static fn (): array|false => $resposta))
+    ->quando('fx_oc_itens', $linhas)
+    ->quando('fx_verificar_oc', array(array('itens' => '1', 'ordens' => '1', 'compradores' => 'Ana')))
+    ->quando('fx_oc_incluir', array($itemOc()))
+    ->quando('fx_oc_existente', array(array('T224_Flag_Status' => '0', 'T224_D024_Id' => '40')))
+    ->quando('fx_oc_novos', array(array('T225_Id' => '31')));
+
+[, $resposta] = $oc(array(), new BancoFalso());
+exigir(($resposta['geral'] ?? '') === 'Nenhum produto foi selecionado', 'oc sem marcado: ' . json_encode($resposta));
+[, $resposta, $b] = $oc(array(), $prontoOc(array($linhaOc(), $linhaOc(array('T006_Id' => '61', 'T219_Id' => '901', 'T218_Id' => '701')))));
+exigir(str_contains((string) ($resposta['confirmar'] ?? ''), 'Será gerada uma ordem de compra para o fornecedor: ACO 2 produto(s)') && !str_contains((string) $resposta['confirmar'], 'MAIOR'), 'uma pergunta por fornecedor, sem aviso com a chave desligada: ' . json_encode($resposta));
+$contem($b->ultima('fx_oc_itens'), array('D009_C004_Id = 3', 'T006_T219_Id > 0', "T219_Flag_Comprar = 'S'", 'T225_Id IS NULL', 'LEFT JOIN T219 ON T006_T219_Id=T219_Id'), 'os itens da aba Comprar');
+[, $resposta] = $oc(array(), $prontoOc(array($linhaOc(array('D024_Id' => '0')))));
+exigir(($resposta['geral'] ?? '') === 'Existe um produto sem fornecedor.', 'oc sem fornecedor: ' . json_encode($resposta));
+
+// O aviso de quantidade (grid_func-ajax.php:937-990) sai na pergunta, na ordem do pedido.
+$acima = array($linhaOc(), $linhaOc(array('T006_Id' => '61', 'T006_T005_Id' => '54', 'T219_Quantidade' => '4')), $linhaOc(array('T006_Id' => '62', 'T006_T005_Id' => '50', 'T219_Quantidade' => '1200.5')));
+[, $resposta] = $oc(array(), $prontoOc($acima), array('avisarQtaCompradaMaiorNecessario' => 'S'));
+$texto = (string) ($resposta['confirmar'] ?? '');
+exigir(str_contains($texto, 'Atenção, os itens abaixo estão com a quantidade na cotação MAIOR que a quantidade necessária para o pedido:') && str_contains($texto, 'Pedido: 55 | Código P1 - PARAFUSO')
+    && str_contains($texto, 'Falta pedido : 4,00 / Quantidade cotação : 1.200,50') && !str_contains($texto, 'Pedido: 54') && strpos($texto, 'Pedido: 50') < strpos($texto, 'Pedido: 55'), 'o aviso de quantidade: ' . $texto);
+
+// Duas cotações do mesmo fornecedor, uma OC só, tudo numa transação (grid_func-ajax.php:1020-1033).
+$duas = array($linhaOc(), $linhaOc(array('T006_Id' => '61', 'T219_Id' => '901', 'T218_Id' => '701')));
+[, $resposta, $b] = $oc(array('confirmado' => 'S'), $prontoOc($duas));
+$passos = implode("\n", $b->passos);
+exigir(($resposta['ok'] ?? false) === true && ($resposta['abrir']['rota'] ?? '') === '/fx/est/ordens/' && substr_count($passos, 'INSERT INTO T224 ') === 1 && substr_count($passos, 'COMMIT') === 1 && end($b->passos) === 'COMMIT', 'uma OC por fornecedor: ' . json_encode($resposta) . ' ' . $passos);
+$contem($passos, array('T219_T218_Id IN (701)', "T218_Flag_Perdido = 'F' WHERE T218_Id IN (701)", 'T220_T218_Id IN (701)', 'T223_T218_Id IN (701)', 'T222_T218_Id IN (701)', "CALL T225_Gravar_Totalizacao('31')"), 'a segunda cotacao entra na OC (EST015.php:1477-1490)');
+// Dois fornecedores: duas OCs com o mesmo grupo.
+$doisFornecedores = array($linhaOc(), $linhaOc(array('T006_Id' => '61', 'T219_Id' => '901', 'T218_Id' => '701', 'D024_Id' => '41', 'D024_Nome_Empresa' => 'INOX')));
+[, $resposta, $b] = $oc(array('confirmado' => 'S'), $prontoOc($doisFornecedores));
+$passos = implode("\n", $b->passos);
+exigir(($resposta['ok'] ?? false) === true && substr_count($passos, 'INSERT INTO T224 ') === 2 && substr_count($passos, 'COMMIT') === 1 && str_contains($passos, 'SET nova.T224_Grupo = primeira.T224_Grupo') && str_contains((string) ($resposta['geral'] ?? ''), 'Ordens de compra geradas com sucesso'), 'uma OC por fornecedor, um grupo: ' . json_encode($resposta) . ' ' . $passos);
+
+// Nada fica pela metade: a falha na segunda desfaz a primeira.
+foreach (array(array('fx_oc_itens', false), array('fx_oc_incluir', false), array('fx_oc_incluir', array()), array('fx_oc_novos', false),
+    array('fx_oc_incluir', array($itemOc(array('T219_D006_Id' => '0')))), array('fx_oc_incluir', array($itemOc(array('T219_T004_Id' => '5', 'T219_T006_Id' => '0'))))) as [$falha, $ruim]) {
+    [, $resposta, $b] = $oc(array('confirmado' => 'S'), $prontoOc($duas, $falha, $ruim));
+    $desfaz($resposta, $b, 'oc com ' . $falha . ' ' . json_encode($ruim));
+}
+$b = $prontoOc($duas);
+$b->recusar[] = 'T222_T218_Id IN (701)';
+[, $resposta, $b] = $oc(array('confirmado' => 'S'), $b);
+$desfaz($resposta, $b, 'oc com gravacao recusada');
+[, $resposta, $b] = $oc(array('confirmado' => 'S'), $prontoOc($duas, 'fx_oc_incluir', array($itemOc(array('D001_Flag_Pre_Cadastro' => 'S')))), array('permiteOrdemCompraProdutoPreCadastro' => 'N'));
+exigir(($resposta['geral'] ?? '') === 'Não é possível gerar OC para itens em pré-cadastro' && end($b->passos) === 'ROLLBACK', 'pre-cadastro: ' . json_encode($resposta));
+
+// Numa OC que já existe (EST015.php:9686).
+[, $resposta] = $oc(array('ordem' => '88'), $prontoOc($duas));
+exigir(str_contains((string) ($resposta['confirmar'] ?? ''), 'na ordem de compra 88'), 'a pergunta de adicionar: ' . json_encode($resposta));
+[, $resposta, $b] = $oc(array('ordem' => '88', 'confirmado' => 'S'), $prontoOc($duas));
+$passos = implode("\n", $b->passos);
+exigir(($resposta['geral'] ?? '') === 'Produto(s) incluido(s) com sucesso' && ($resposta['abrir']['chave'] ?? '') === '88' && !str_contains($passos, 'INSERT INTO T224 ') && end($b->passos) === 'COMMIT', 'adiciona na OC: ' . json_encode($resposta) . ' ' . $passos);
+$contem($b->ultima('fx_oc_incluir'), array('T219_Id IN (900, 901)', 'ja.T225_T219_Id = T219_Id'), 'os itens marcados');
+$contem($passos, array('INSERT INTO T225', "T219_Flag_Comprar = 'N'", "CALL T224_Gravar_Totalizacao_3('88')"), 'os itens na OC existente');
+exigir(str_contains($b->ultima('fx_oc_existente'), "T224_C004_Id = '3'"), 'a OC e desta empresa: ' . $b->ultima('fx_oc_existente'));
+foreach (array(
+    array($duas, array(array('T224_Flag_Status' => '4', 'T224_D024_Id' => '40')), 'A ordem de compra informada deve estar pendente para adicionar novos produtos'),
+    array($duas, array(array('T224_Flag_Status' => '0', 'T224_D024_Id' => '41')), 'O fornecedor da ordem de compra informada é diferente do fornecedor dos produtos cotados'),
+    array($duas, array(), 'A ordem de compra informada não foi encontrada'),
+    array($doisFornecedores, array(), 'Foram selecionados produtos de fornecedores diferentes'),
+) as [$linhas, $existente, $mensagem]) {
+    [, $resposta, $b] = $oc(array('ordem' => '88', 'confirmado' => 'S'), $prontoOc($linhas, 'fx_oc_existente', $existente));
+    exigir(($resposta['geral'] ?? '') === $mensagem && !in_array('COMMIT', $b->passos, true), $mensagem . ': ' . json_encode($resposta));
+}
+[, $resposta] = $oc(array('ordem' => '88x', 'confirmado' => 'S'), $prontoOc($duas));
+exigir(($resposta['geral'] ?? '') === 'A ordem de compra informada não foi encontrada', 'numero invalido: ' . json_encode($resposta));
+foreach (array('fx_oc_existente', 'fx_oc_incluir', 'fx_oc_novos') as $falha) {
+    [, $resposta, $b] = $oc(array('ordem' => '88', 'confirmado' => 'S'), $prontoOc($duas, $falha));
+    $desfaz($resposta, $b, 'adicionar com ' . $falha . ' falhando');
+}
+
 echo "ok\n";

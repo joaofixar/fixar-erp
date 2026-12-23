@@ -55,6 +55,12 @@ final class Tela extends Base
 
     public function comandosDaLista(Contexto $contexto, string $aba): array
     {
+        if ($aba === 'comprar') {
+            // est009/grid.php:2178: o mesmo botão gera a OC ou põe os itens numa que já existe.
+            return array(array('nome' => 'ordemCompra', 'rotulo' => 'Gerar O.C.', 'onde' => 'lista', 'campos' => array(
+                array('id' => 'ordem', 'rotulo' => 'Ordem de compra (em branco, gera nova)', 'tipo' => 'texto'),
+            )));
+        }
         if ($aba !== '') {
             return array();
         }
@@ -85,6 +91,7 @@ final class Tela extends Base
             'transferencia' => Escrita::transferencia($contexto, (string) ($dados['confirmado'] ?? ''), (string) ($dados['empresa'] ?? '')),
             'loja' => Escrita::loja($contexto),
             'ordemProducao' => Escrita::producao($contexto, (string) ($dados['confirmado'] ?? '')),
+            'ordemCompra' => Ordem::executar($contexto, (string) ($dados['confirmado'] ?? ''), (string) ($dados['ordem'] ?? '')),
             default => null,
         };
     }

@@ -138,7 +138,7 @@ exigir(($sem['geral'] ?? '') === 'ERRO! Não foi encontrado produtos para proces
 
 [, $calc, $b] = $comando('calcular', array('chaves' => array('70', '71')));
 $passos = implode("\n", $b->passos);
-exigir(($calc['geral'] ?? '') === 'Estoque atualizado com sucesso! (2 itens) ' && substr_count($passos, "INSERT INTO D009A") === 2 && str_contains($passos, 'COMMIT'), 'calcula marcando o estoque: ' . json_encode($calc) . ' ' . $passos);
+exigir(str_contains((string) ($calc['geral'] ?? ''), '2 produto(s) marcado(s)') && str_contains((string) $calc['geral'], 'O saldo ainda não mudou') && substr_count($passos, "INSERT INTO D009A") === 2 && str_contains($passos, 'COMMIT'), 'calcula marcando o estoque: ' . json_encode($calc) . ' ' . $passos);
 
 [, $calc, $b] = $comando('calcular', array('chaves' => array('70')), (new BancoFalso())->quando('fx_estoque_ext', array(array('D009A_Id' => '9'))));
 exigir(str_contains(implode("\n", $b->passos), "UPDATE D009A SET D009A_Flag_Atualizar_Estoque = 'S' WHERE D009A_Id = 9"), 'calcula o que ja tem extensao: ' . implode("\n", $b->passos));
@@ -196,12 +196,13 @@ exigir(($cot['geral'] ?? '') === 'Não foi possível ler os produtos marcados.',
 [, $calc, $b] = $comando('calcular', array('chaves' => array('70')), (new BancoFalso())->quando('fx_estoque_ext', static fn (): false => false));
 exigir(($calc['ok'] ?? true) === false && $b->passos === array('ROLLBACK'), 'calcular com leitura que falha: ' . implode("\n", $b->passos));
 
+$marcadoOc = array(array('T006_Id' => '60', 'T219_Id' => '900', 'T218_Id' => '700', 'D024_Id' => '40', 'D024_Nome_Empresa' => 'ACO', 'T219_Quantidade' => '1', 'Falta' => '1'));
 [, $oc] = $comando('ordem');
 exigir(($oc['geral'] ?? '') === 'Nenhum produto foi selecionado', 'oc sem marcado: ' . json_encode($oc));
-[, $oc] = $comando('ordem', array(), (new BancoFalso())->quando('fx_oc_estoque', $fornecedor()));
+[, $oc] = $comando('ordem', array(), (new BancoFalso())->quando('fx_oc_itens', $marcadoOc));
 exigir(str_contains((string) ($oc['confirmar'] ?? ''), 'ACO 1 produto(s)'), 'a pergunta da oc: ' . json_encode($oc));
 [, $oc, $b] = $comando('ordem', array('confirmado' => 'S'), (new BancoFalso())
-    ->quando('fx_oc_estoque', $fornecedor())
+    ->quando('fx_oc_itens', $marcadoOc)
     ->quando('fx_verificar_oc', array(array('itens' => '1', 'ordens' => '1', 'compradores' => 'Ana'))));
 $passos = implode("\n", $b->passos);
 exigir(($oc['ok'] ?? false) === true && ($oc['abrir']['rota'] ?? '') === '/fx/est/ordens/' && str_contains($passos, 'INSERT INTO T224') && str_contains($passos, 'T218_Id = 700'), 'gera a oc pela cotacao: ' . json_encode($oc) . ' ' . $passos);
