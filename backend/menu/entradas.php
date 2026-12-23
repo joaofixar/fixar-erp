@@ -64,7 +64,7 @@ return array(
     array('grupo' => 'Fiscal', 'nome' => 'NCM por Grupo', 'codigo' => 'NCG', 'c029' => 44, 'tela' => 'fis/ncmgrupo'),
     array('grupo' => 'Fiscal', 'nome' => 'Simples Nacional', 'codigo' => 'SIM', 'c029' => 89, 'tela' => 'fis/simples'),
     array('grupo' => 'Fiscal', 'nome' => 'Simulador fiscal', 'codigo' => 'SIF', 'c029' => 41, 'tela' => 'fis/simulador', 'cheia' => true),
-    array('grupo' => 'Fiscal', 'nome' => 'Cidades', 'codigo' => 'CID', 'c029' => 45, 'legado' => 'abrirJanela(event, divIdRootAberto(), \'\', menuId(\'fis005\'), \'Cidades\', \'.: Cidades :.\', \'/fis/fis005/content/fis005ContentPrincipal/\', \'\', [1000,600], false, false, \'center\');'),
+    array('grupo' => 'Fiscal', 'nome' => 'Cidades', 'codigo' => 'CID', 'sinonimos' => array('FIS005'), 'c029' => 45, 'tela' => 'fis/cidades'),
     array('grupo' => 'Fiscal', 'nome' => 'Países', 'codigo' => 'PAI', 'c029' => 85, 'tela' => 'fis/paises'),
     array('grupo' => 'Fiscal', 'nome' => 'Exportar XML NF-e', 'codigo' => 'XNF', 'sinonimos' => array('FIS007'), 'c029' => 47, 'tela' => 'fis/xmlnfe'),
     array('grupo' => 'Fiscal', 'nome' => 'Exportar XML NF-e (Entrada)', 'codigo' => 'XNE', 'sinonimos' => array('FIS007_'), 'c029' => 167, 'tela' => 'fis/xmlnfeentrada'),
