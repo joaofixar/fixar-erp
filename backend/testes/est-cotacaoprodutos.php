@@ -67,7 +67,7 @@ exigir(($resposta['ok'] ?? false) === true, 'inclui: ' . json_encode($resposta))
 exigir(str_starts_with($banco->passos[0] ?? '', 'INSERT INTO T219 ') && str_contains($banco->passos[0], "'700'"), 'grava na cotacao da rota: ' . ($banco->passos[0] ?? ''));
 $passos = implode("\n", $banco->passos);
 foreach (array('UPDATE T219 SET T219_D006_Id = 1102 WHERE T219_Id = 1', 'T219_Aliquota_ICMS = 7', 'T219_Aliquota_IPI = 5', 'T219_Aliquota_PIS = 1.65',
-    "T219_Flag_Situacao_Tributaria = '000'", "T219_Classificacao_Fiscal = '73181500'", "T219_Situacao_Tributaria_IPI = '50'", "T219_Flag_ST = 'N'",
+    "T219_Flag_Situacao_Tributaria = '000'", "T219_Classificacao_Fiscal = '73181500'", "T219_Situacao_Tributaria_IPI = 50,", "T219_Flag_ST = 'N'",
     'INSERT INTO T219A (T219A_T219_Id', 'ON DUPLICATE KEY UPDATE T219A_Percentual_Reducao_ICMS_IE_ST', 'INSERT INTO T218A (T218A_T218_Id) SELECT 700',
     'T219_C004_Id = 3, T219_Item = 9999, T219_Codigo_Produto = D001_Codigo_Produto', 'T219_Valor_Preco_Original = T219_Valor_Preco_Unitario', "CALL T219_Gravar_Totalizacao('1')", 'SET T218_D006_Id = T219_D006_Id', "CALL T218_Gravar_Totalizacao_3('700')", 'UPDATE T219 SET T219_Item = (@fx_item := @fx_item + 1) WHERE T219_T218_Id = 700', 'INSERT INTO D085') as $trecho) {
     exigir(str_contains($passos, $trecho), 'depois de incluir sem ' . $trecho . ': ' . $passos);
