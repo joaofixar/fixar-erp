@@ -43,4 +43,9 @@ exigir(str_contains($passos, 'INSERT INTO T224') && str_contains($passos, 'T218_
 [, $resposta] = $comando(array('confirmado' => 'S'), $banco(array('fx_venda_oc' => array(array('T219_Codigo_Produto' => 'ABC', 'T219_T218_Id' => '700', 'T219_T006_Id' => '0', 'T219_T004_Id' => '4', 'T006_T219_Id' => '0')))));
 exigir(str_contains((string) ($resposta['geral'] ?? ''), 'vinculada a um orçamento'), 'sem pedido: ' . json_encode($resposta));
 
+// O saldo entra lido: o gatilho da T225 grava na D009 e recusa (1442) o INSERT que a leia.
+[, , $b] = $comando(array('confirmado' => 'S'), $banco(array('fx_saldo_oc' => array(array('T219_Id' => '80', 'D009_Quantidade_Estoque_Liquido' => '4.500')))));
+$insercao = current(array_filter($b->passos, static fn (string $sql): bool => str_starts_with($sql, 'INSERT INTO T225 ')));
+exigir(str_contains((string) $insercao, 'CASE T219_Id WHEN 80 THEN 4.500 END') && !str_contains((string) $insercao, 'D009 '), 'o saldo no item: ' . $insercao);
+
 echo "ok\n";

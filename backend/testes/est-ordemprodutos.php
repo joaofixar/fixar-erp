@@ -25,7 +25,8 @@ $ordem = static fn (array $antes = array(), array $cabecalho = array()): BancoFa
     ->quando('T225_D009_Id, T225_D006_Id, T225_Flag_Origem_Produto', array($doItem))
     ->quando('AS quantidadeNota', array(array('T224_Flag_Status' => '0', 'pedidos' => '0', 'nota' => null, 'quantidadeNota' => null)))
     ->quando('AS pedidos FROM T224', array(array('T224_Flag_Status' => '0', 'pedidos' => '0')))
-    ->quando('SELECT T225_T224_Id, T225_D009_Id, T224_D024_Id', array(array('T225_T224_Id' => '500', 'T225_D009_Id' => '900', 'T224_D024_Id' => '55', 'T224_Flag_Lista_Preco' => '')))
+    ->quando('SELECT T225_T224_Id, T225_D009_Id, T224_D024_Id', array(array('T225_T224_Id' => '500', 'T225_D009_Id' => '900', 'T224_D024_Id' => '55', 'T224_Flag_Lista_Preco' => '',
+        'D009_D049_Id' => '9', 'D009_Quantidade_Estoque_Liquido' => '4.500', 'D009_Valor_Custo_Unitario' => null)))
     ->quando('SELECT T225_Id, T225_T224_Id FROM T225', array(array('T225_Id' => '81', 'T225_T224_Id' => '500')))
     ->quando('SELECT T225_T224_Id FROM T225', array(array('T225_T224_Id' => '500')))
     ->quando('SELECT D024_Flag_Lista_Preco', array(array('D024_Flag_Lista_Preco' => '2')))
@@ -69,7 +70,7 @@ exigir(($resposta['ok'] ?? false) === true, 'inclui: ' . json_encode($resposta))
 exigir(str_starts_with($banco->passos[0] ?? '', 'INSERT INTO T225 ') && str_contains($banco->passos[0], "'500'"), 'grava na OC da rota: ' . ($banco->passos[0] ?? ''));
 $passos = implode("\n", $banco->passos);
 foreach (array('T225_C004_Id = 3, T225_D024_Id = T224_D024_Id, T225_Item = 9999', "T225_Valor_Preco_Original = '3.2000'",
-    "T225_Percentual_Desconto = (1 - T225_Valor_Preco_Unitario / '3.2000') * 100", 'T225_Valor_Custo_Unitario = D009_Valor_Custo_Unitario',
+    "T225_Percentual_Desconto = (1 - T225_Valor_Preco_Unitario / '3.2000') * 100", 'LEFT JOIN D049 ON D049_Id = 9 LEFT JOIN D001', 'T225_Quantidade_Estoque = 4.500', 'T225_Valor_Custo_Unitario = NULL',
     'T225_Aliquota_ICMS = 7', 'T224_Aliquota_ICMS = 7', 'T225_Aliquota_IPI = 5', "T225_Classificacao_Fiscal = '73181500'", 'T225_Flag_ST = D006_Flag_Substituicao_Tributaria',
     'T225_Aliquota_PIS = if(D149_Aliquota_PIS>0', 'INSERT INTO T225A (T225A_T225_Id', 'ON DUPLICATE KEY UPDATE', 'INSERT INTO D083',
     "CALL T225_Gravar_Totalizacao('1')", "CALL T224_Gravar_Totalizacao_3('500')", 'SET T225_Item = (@fx_item := @fx_item + 1) WHERE T225_T224_Id = 500') as $trecho) {
@@ -145,7 +146,7 @@ exigir(strpos($passos, 'INSERT INTO T230') < strpos($passos, "CALL T224_Gravar_T
 
 // Atualizar CFOP e alíquotas dos marcados (est016atualizarCFOP, EST016.php:4889; atualizarAliquotasPedidos, 1358).
 exigir(array_column($lista['comandos'] ?? array(), 'nome') === array(Tela::RECALCULAR), 'o comando na lista: ' . json_encode($lista['comandos'] ?? null));
-$marcado = array('T224_Flag_Devolucao' => 'N', 'T225_Codigo_Produto' => 'P10', 'T225_Flag_Destino_Produto' => '2') + $doItem;
+$marcado = array('T224_Flag_Devolucao' => 'N', 'D001_Flag_Pre_Cadastro' => 'N', 'D001_D037_Id' => '1', 'T225_Codigo_Produto' => 'P10', 'T225_Flag_Destino_Produto' => '2') + $doItem;
 $recalcular = static fn (array $antes = array(), array $permissoes = array(171), array $chaves = array('81'), array $recusar = array()): array => (static function () use ($ordem, $marcado, $antes, $permissoes, $chaves, $recusar): array {
     $banco = $ordem($antes + array('T224_Flag_Devolucao' => array($marcado), 'SELECT * FROM T225 WHERE' => static function () use (&$leitura): array {
         return array(array('T225_Id' => '81', 'T225_Aliquota_ICMS' => $leitura++ === null ? '12' : '7'));
@@ -156,7 +157,7 @@ $recalcular = static fn (array $antes = array(), array $permissoes = array(171),
 [, $resposta, $banco] = $recalcular();
 exigir(($resposta['ok'] ?? false) === true, 'recalcula: ' . json_encode($resposta));
 $passos = implode("\n", $banco->passos);
-foreach (array("T225_D006_Id = '1102', T225_Flag_Pre_Cadastro = D001_Flag_Pre_Cadastro", 'T225_Aliquota_ICMS = 7', 'INSERT INTO T225A', "CALL T225_Gravar_Totalizacao('81')", "CALL T224_Gravar_Totalizacao_3('500')", 'COMMIT', 'INSERT INTO T162') as $trecho) {
+foreach (array("T225_D006_Id = '1102', T225_Flag_Pre_Cadastro = 'N', T225_D037_Id = IFNULL('1', T225_D037_Id) WHERE", 'T225_Aliquota_ICMS = 7', 'INSERT INTO T225A', "CALL T225_Gravar_Totalizacao('81')", "CALL T224_Gravar_Totalizacao_3('500')", 'COMMIT', 'INSERT INTO T162') as $trecho) {
     exigir(str_contains($passos, $trecho), 'recalcular sem ' . $trecho . ': ' . $passos);
 }
 exigir(!str_contains($passos, 'Preco_Unitario =') && !str_contains($passos, 'D009_Preco'), 'não mexe em preço (ticket 35): ' . $passos);

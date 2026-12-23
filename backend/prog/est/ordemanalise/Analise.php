@@ -4,6 +4,7 @@ namespace Fx\Prog\Est\Ordemanalise;
 
 use Fx\Framework\Contexto;
 use Fx\Framework\Literal;
+use Fx\Prog\Est\Ordemprodutos\Itens;
 
 /**
  * Aprovar e não liberar a OC (est016AprovarPedido e est016NaoLiberarPedido,
@@ -42,7 +43,8 @@ final class Analise
         $cabeca = self::linha($contexto, "SELECT 'fx_aprovar_oc' AS fx_origem, T224_Valor_Total, T224_Flag_Coleta FROM T224 WHERE T224_Id = ?", $ordem);
         $prazo = self::linha($contexto, "SELECT 'fx_prazo_oc' AS fx_origem, AVG(T226_Prazos_Dias) AS PrazoMedio FROM T226 WHERE T226_T224_Id = ?", $ordem);
         $desconto = self::desconto($contexto, $ordem);
-        if ($cabeca === null || $prazo === null || $desconto === null) {
+        $saldos = $contexto->banco?->consultar("SELECT 'fx_saldo_oc' AS fx_origem, T225_Id, D009_Quantidade_Estoque_Liquido FROM T225 JOIN D009 ON D009_Id = T225_D009_Id WHERE T225_T224_Id = ?", array($ordem));
+        if ($cabeca === null || $prazo === null || $desconto === null || !is_array($saldos)) {
             return array('ok' => false, 'geral' => self::FALHA);
         }
         $status = ($cabeca['T224_Flag_Coleta'] ?? '') === 'S' ? '5' : '3';
@@ -57,8 +59,7 @@ final class Analise
                 . " T224_Flag_Visualizou_Liberacao = 'N', T224_Liberou_Alcada_Observacao_Nao_Liberado = ''"
                 . ' WHERE T224_Id = ' . $ordem,
             // EST016.php:5254 junta D009 por T219_D009_Id, coluna que o UPDATE não traz. O saldo é o do item.
-            'UPDATE T225 LEFT JOIN D009 ON D009_Id = T225_D009_Id'
-                . ' SET T225_Liberou_Alcada_Saldo_Futuro = D009_Quantidade_Estoque_Liquido - T225_Quantidade'
+            'UPDATE T225 SET T225_Liberou_Alcada_Saldo_Futuro = ' . Itens::saldo('T225_Id', $saldos) . ' - T225_Quantidade'
                 . ' WHERE T225_T224_Id = ' . $ordem,
         ));
     }

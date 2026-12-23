@@ -6,6 +6,7 @@ use Fx\Framework\Contexto;
 use Fx\Prog\Est\Cotacaoprodutos\Itens;
 use Fx\Prog\Est\Cotacoes\Gerar;
 use Fx\Prog\Est\Emergencia\Escrita;
+use Fx\Prog\Est\Ordemprodutos\Itens as ItensDaOrdem;
 
 /**
  * O botão Gerar O.C. da aba Comprar (src/hardness3/prog/est/est009/grid.php:2178 e 2239): uma OC por
@@ -180,7 +181,7 @@ final class Ordem
         $onde .= " AND T219_Flag_Comprar = 'S' AND T219_Quantidade > 0 AND NOT EXISTS (SELECT 1 FROM T225 AS ja WHERE ja.T225_T219_Id = T219_Id)";
         $itens = $banco->consultar(
             "SELECT 'fx_oc_incluir' AS fx_origem, T219_Id, T219_T218_Id, T219_Codigo_Produto, T219_D006_Id, T219_D005_Id, T219_Flag_Origem_Produto,"
-            . ' D001_Flag_Pre_Cadastro, T219_T004_Id, T219_T006_Id, T006_T219_Id FROM T219'
+            . ' D001_Flag_Pre_Cadastro, D009_Quantidade_Estoque_Liquido, T219_T004_Id, T219_T006_Id, T006_T219_Id FROM T219'
             . ' LEFT JOIN T006 ON T006_Id = T219_T006_Id LEFT JOIN D009 ON D009_Id = T219_D009_Id'
             . ' LEFT JOIN D049 ON D049_Id = D009_D049_Id LEFT JOIN D001 ON D001_Id = D049_D001_Id WHERE ' . $onde
         );
@@ -202,8 +203,8 @@ final class Ordem
                 . ' T225_Quantidade_Estoque, T225_Valor_ICMS_Substituicao_Retencao, ' . $iguais('T225') . ')'
                 . ' SELECT ' . $ordem . ', T219_Id, D005_Classificacao_Fiscal, T219_Valor_Preco_Unitario,'
                 . ' IF(T219_Valor_Preco_Original > 0, T219_Valor_Preco_Original, T219_Valor_Preco_Sem_Desconto_Unitario),'
-                . ' D009_Quantidade_Estoque_Liquido, T219_Valor_ST, ' . $iguais('T219')
-                . ' FROM T219 LEFT JOIN D009 ON D009_Id = T219_D009_Id LEFT JOIN D005 ON D005_Id = T219_D005_Id WHERE T219_Id IN (' . $ids . ')',
+                . ' ' . ItensDaOrdem::saldo('T219_Id', $itens) . ', T219_Valor_ST, ' . $iguais('T219')
+                . ' FROM T219 LEFT JOIN D005 ON D005_Id = T219_D005_Id WHERE T219_Id IN (' . $ids . ')',
             "UPDATE T219 SET T219_Flag_Comprar = 'N' WHERE T219_Id IN (" . $ids . ')'
         );
         foreach ($passos as $sql) {

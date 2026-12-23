@@ -15,6 +15,23 @@ final class Itens
     public const DEVOLUCAO = 'Este é um pedido para emissão de nota de devolução, não é possivel executar a atualização de aliquotas';
     public const SEM_CFOP = 'Não foi possível achar o CFOP de compra do produto %s.';
 
+    /**
+     * O saldo de cada linha como CASE. Os gatilhos da T225 gravam na D009, e o MariaDB recusa (1442) o comando
+     * que a leia enquanto grava a T225: o saldo é lido antes.
+     *
+     * @param list<array<string, mixed>> $linhas com a chave e o D009_Quantidade_Estoque_Liquido
+     */
+    public static function saldo(string $chave, array $linhas): string
+    {
+        $quando = '';
+        foreach ($linhas as $linha) {
+            if (is_numeric($linha['D009_Quantidade_Estoque_Liquido'] ?? null)) {
+                $quando .= ' WHEN ' . (int) $linha[$chave] . ' THEN ' . $linha['D009_Quantidade_Estoque_Liquido'];
+            }
+        }
+        return $quando === '' ? 'NULL' : 'CASE ' . $chave . $quando . ' END';
+    }
+
     /** O item, se é de uma OC da empresa da sessão. */
     public static function daEmpresa(Contexto $contexto, string $id): ?array
     {
@@ -61,8 +78,9 @@ final class Itens
             return $recusa(self::NAO_ACHADO);
         }
         $marcas = implode(', ', array_fill(0, count($ids), '?'));
-        $itens = $banco->consultar('SELECT T225_Id, T225_T224_Id, T225_D009_Id, T225_Codigo_Produto, T225_Flag_Origem_Produto, T225_Flag_Destino_Produto, T224_D024_Id, T224_Flag_Devolucao'
-            . ' FROM T225 JOIN T224 ON T224_Id = T225_T224_Id WHERE T225_Id IN (' . $marcas . ') AND T224_C004_Id = ?', array(...$ids, $contexto->empresa));
+        $itens = $banco->consultar('SELECT T225_Id, T225_T224_Id, T225_D009_Id, T225_Codigo_Produto, T225_Flag_Origem_Produto, T225_Flag_Destino_Produto, T224_D024_Id, T224_Flag_Devolucao,'
+            . ' D001_Flag_Pre_Cadastro, D001_D037_Id FROM T225 JOIN T224 ON T224_Id = T225_T224_Id LEFT JOIN D009 ON D009_Id = T225_D009_Id'
+            . ' LEFT JOIN D049 ON D049_Id = D009_D049_Id LEFT JOIN D001 ON D001_Id = D049_D001_Id WHERE T225_Id IN (' . $marcas . ') AND T224_C004_Id = ?', array(...$ids, $contexto->empresa));
         if (!is_array($itens)) {
             return $recusa(self::FALHA);
         }
@@ -88,8 +106,8 @@ final class Itens
                 $erros[] = $aliquotas['erro'] ?: self::FALHA;
                 continue;
             }
-            $passos[] = array('UPDATE T225 LEFT JOIN D009 ON D009_Id = T225_D009_Id LEFT JOIN D049 ON D049_Id = D009_D049_Id LEFT JOIN D001 ON D001_Id = D049_D001_Id'
-                . ' SET T225_D006_Id = ?, T225_Flag_Pre_Cadastro = D001_Flag_Pre_Cadastro, T225_D037_Id = IFNULL(D001_D037_Id, T225_D037_Id) WHERE T225_Id = ?', array($cfop, $id));
+            $passos[] = array('UPDATE T225 SET T225_D006_Id = ?, T225_Flag_Pre_Cadastro = ?, T225_D037_Id = IFNULL(?, T225_D037_Id) WHERE T225_Id = ?',
+                array($cfop, $item['D001_Flag_Pre_Cadastro'] ?? null, $item['D001_D037_Id'] ?? null, $id));
             foreach ($aliquotas['passos'] as $sql) {
                 $passos[] = array($sql, array());
             }
