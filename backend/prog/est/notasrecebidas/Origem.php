@@ -47,6 +47,12 @@ final class Origem
     /** associarProduto (EST004.php:4879). */
     public const PRODUTO_AUSENTE = 'Erro: O produto não foi encontrado.';
 
+    /** associarProdutoT008 (EST004.php:4797). */
+    public const JA_VINCULADO = 'O item da nota fiscal recebida já está vinculado a um produto, desvincule o produto e tente novamente.';
+
+    public const ORIGEM_AUSENTE = 'Item da nota de origem não encontrado.';
+    public const OC_AUSENTE = 'O item da OC não é deste produto e fornecedor.';
+
     /** est004DesvincularItemNota (grid_func-ajax.php:505). */
     public const NAO_DESVINCULOU = 'Não foi possível desvincular este item da nota fiscal';
 
@@ -343,7 +349,7 @@ final class Origem
     }
 
     /** @return array{ok: bool, geral?: string} */
-    public static function associar(Contexto $contexto, string $nota, string $item, string $produto, string $origem): array
+    public static function associar(Contexto $contexto, string $nota, string $item, string $produto, string $origem, string $oc = ''): array
     {
         $itemNota = self::itemDaNota($contexto, $nota, $item, 'fx_associar');
         if (is_string($itemNota)) {
@@ -360,15 +366,94 @@ final class Origem
             return self::erro(self::PRODUTO_AUSENTE);
         }
         $t008 = ctype_digit($origem) ? $origem : '0';
-        return self::transacao($contexto, static function (Conexao $banco) use ($contexto, $item, $produto, $t008): array|string {
+        $recusa = $t008 === '0' ? null : self::recusaOrigem($contexto, $item, $t008);
+        $ordem = array();
+        if ($recusa === null && trim($oc) !== '') {
+            $ordem = self::ordemDoItem($contexto, $itemNota, $produto, $oc);
+            $recusa = is_string($ordem) ? $ordem : null;
+        }
+        if ($recusa !== null) {
+            return self::erro($recusa);
+        }
+        $trocaCfop = $contexto->configuracao('associarCfopOcParaNf') === 'S';
+        return self::transacao($contexto, static function (Conexao $banco) use ($contexto, $item, $itemNota, $produto, $t008, $ordem, $trocaCfop): array|string {
             $sql = 'UPDATE T014 SET T014_D009_Id = ' . Literal::texto($produto) . ', T014_T008_Id = ' . Literal::texto($t008)
                 . ', T014_C004_Id = ' . $contexto->empresa . ", T014_T066_Id = '0', T014_Codigo_Produto_Fornecedor = T014_Codigo_Produto"
                 . ' WHERE T014_Id = ' . Literal::texto($item);
             if ($banco->executar($sql) === false) {
                 return Nota::FALHA;
             }
-            return array(array('U', 'T014', $item, array('T014_D009_Id' => array(null, $produto))));
+            $alterados = array('T014_D009_Id' => array(null, $produto));
+            if ($ordem !== array()) {
+                // associarItemNovo (grid_func-ajax.php:445-458): a OC recebe a quantidade do item da nota.
+                $oc = (int) $ordem['T225_Id'];
+                foreach (array(
+                    array("UPDATE T014 SET T014_T225_Id = ?, T014_Flag_Divergencia = 'S' WHERE T014_Id = ?", array($oc, (int) $item)),
+                    array('UPDATE T014 SET T014_D006_Id = ? WHERE T014_Id = ?', array((int) $ordem['T225_D006_Id'], (int) $item)),
+                    array('UPDATE T225 SET T225_Quantidade_Recebida = ? WHERE T225_Id = ?', array((string) $itemNota['T014_Quantidade'], $oc)),
+                    array('CALL T225_Gravar_Totalizacao(?)', array($oc)),
+                ) as $i => [$passo, $valores]) {
+                    if (($i !== 1 || $trocaCfop) && $banco->executar($passo, $valores) === false) {
+                        return Nota::FALHA;
+                    }
+                }
+                $alterados['T014_T225_Id'] = array(null, (string) $oc);
+            }
+            return array(array('U', 'T014', $item, $alterados));
         });
+    }
+
+    /** associarProdutoT008 (EST004.php:4778-4822): já vinculado, preço fora de R$ 0,05 e saldo da nota emitida. */
+    private static function recusaOrigem(Contexto $contexto, string $item, string $t008): ?string
+    {
+        $linhas = Nota::linhas($contexto->banco, "SELECT 'fx_associar_t008' AS fx_origem, T014_T008_Id, T014_Quantidade,"
+            . ' ROUND(T014_Valor_Custo_Unitario - (IFNULL(T014_Valor_Total_Desconto, 0) / T014_Quantidade), 8) AS recebido,'
+            . ' ROUND(IF(T008A_D184_Id > 0, T008A_Preco_Unitario_Comercial, T008_Valor_Preco_Unitario)'
+            . ' - (IFNULL(T008_Valor_Total_Desconto, 0) / IF(T008A_D184_Id > 0, T008A_Quantidade_Comercial, T008_Quantidade)), 8) AS emitido,'
+            . ' T008_Quantidade_Falta_Lancar(T008_Id) AS saldo'
+            . ' FROM T014 JOIN T008 ON T008_Id = ? LEFT JOIN T008A ON T008A_T008_Id = T008_Id WHERE T014_Id = ?', array((int) $t008, (int) $item));
+        if ($linhas === array()) {
+            return self::ORIGEM_AUSENTE;
+        }
+        $linha = $linhas[0];
+        if ((int) ($linha['T014_T008_Id'] ?? 0) > 0) {
+            return self::JA_VINCULADO;
+        }
+        $emitido = (float) ($linha['emitido'] ?? 0);
+        $recebido = (float) ($linha['recebido'] ?? 0);
+        if (round(abs($emitido - $recebido), 8) > 0.05) {
+            return 'O preço unitário da nota emitida (' . number_format($emitido, 6, ',', '.') . ') e o da recebida ('
+                . number_format($recebido, 6, ',', '.') . ') diferem mais de R$ 0,05.';
+        }
+        if ((float) ($linha['T014_Quantidade'] ?? 0) > (float) ($linha['saldo'] ?? 0)) {
+            return 'A quantidade do produto selecionado é menor que o produto nota fiscal recebida! Saldo disponível: '
+                . number_format((float) ($linha['saldo'] ?? 0), 2, ',', '.');
+        }
+        return null;
+    }
+
+    /**
+     * O item da OC que associarItemNovo liga (grid_func-ajax.php:440): do produto, do fornecedor e da empresa da nota.
+     *
+     * @param array<string, mixed> $itemNota
+     * @return array<string, mixed>|string
+     */
+    private static function ordemDoItem(Contexto $contexto, array $itemNota, string $produto, string $oc): array|string
+    {
+        $linhas = !ctype_digit($oc) ? array() : Nota::linhas($contexto->banco, "SELECT 'fx_associar_oc' AS fx_origem, T225_Id, T225_D006_Id,"
+            . ' T225_Quantidade_Pendente_3(T225_Id) AS pendente FROM T225 JOIN T224 ON T224_Id = T225_T224_Id'
+            . " WHERE T225_Id = ? AND T225_D009_Id = ? AND T224_C004_Id = ? AND T225_Flag_Cancelada != 'S'"
+            . ' AND T224_D024_Id = (SELECT T013_D024_Id FROM T013 WHERE T013_Id = ?)',
+            array((int) $oc, (int) $produto, $contexto->empresa, (int) $itemNota['T014_T013_Id']));
+        if ($linhas === array()) {
+            return self::OC_AUSENTE;
+        }
+        $quantidade = (float) ($itemNota['T014_Quantidade'] ?? 0);
+        $pendente = (float) ($linhas[0]['pendente'] ?? 0);
+        if ($quantidade > $pendente && $contexto->configuracao('vincularProdutoNFRecebidaOCQtdDiferentes') !== 'S') {
+            return 'A quantidade da Nota fiscal é maior que o saldo da ordem de compra. NF: ' . $quantidade . ' OC: ' . $pendente;
+        }
+        return $linhas[0];
     }
 
     /** @return array{ok: bool, geral?: string} */
@@ -419,6 +504,8 @@ final class Origem
         if (($linha['T013_Flag_Travar_Nota'] ?? '') === 'S') {
             return self::erro(self::FINALIZADA);
         }
+        // Só o item de OC ligado a este item perde a quantidade recebida; o id vem do navegador.
+        $oc = (string) ($linha['T014_T225_Id'] ?? '') === $oc ? $oc : '';
         return self::transacao($contexto, static function (Conexao $banco) use ($item, $oc): array|string {
             if ($banco->executar('UPDATE T014 SET T014_T225_Id = 0 WHERE T014_Id = ' . Literal::texto($item)) === false) {
                 return Nota::FALHA;
