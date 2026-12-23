@@ -7,7 +7,8 @@ use Fx\Framework\Tela\Base;
 
 /**
  * Conferência cega da expedição: lê o pedido da empresa e os códigos, sem mostrar a quantidade
- * esperada. O desenho mora em frontend/src/desktop/livres/est/conferenciacega.tsx.
+ * esperada. Concluída, devolve o caminho do faturamento na Expedição nova.
+ * O desenho mora em frontend/src/desktop/livres/est/conferenciacega.tsx.
  */
 final class Tela extends Base
 {
