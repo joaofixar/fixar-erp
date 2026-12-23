@@ -82,9 +82,9 @@ $bancoCte = static function (array $antes = array()): BancoFalso {
     }
     return $banco
         ->quando('fx_cte_empresa', array(array('C004_Cnpj' => '11.222.333/0001-81')))
-        ->quando('fx_cte_cadastro', array(array('D024_Id' => '55')))
+        ->quando(static fn (string $sql): bool => str_contains($sql, 'fx_cte_cadastro') && str_contains($sql, "'55.444.333/0001-22'"), array(array('D024_Id' => '55')))
         ->quando('fx_cte_cfop', array(array('D006_Id' => '8', 'D006_D073_Id' => '2')))
-        ->quando('fx_cte_transp', array(array('D022_Id' => '4')))
+        ->quando(static fn (string $sql): bool => str_contains($sql, 'fx_cte_transp') && str_contains($sql, "'99.888.777/0001-66'"), array(array('D022_Id' => '4')))
         ->quando('fx_cte_ja', array());
 };
 $importar = static fn (array $arquivos, ?BancoFalso $banco = null): array => pedirJson(
@@ -108,11 +108,11 @@ exigir(($resposta['geral'] ?? '') === 'Este arquivo XML não possui protocolo de
 
 $outro = $bancoCte(array('fx_cte_empresa' => array(array('C004_Cnpj' => '00.000.000/0001-91'))));
 [, $resposta] = $importar($arquivo('cnpj.xml', $xml()), $outro);
-exigir(($resposta['geral'] ?? '') === 'O CNPJ do remetente: 55444333000122 e destinatário: 11222333000181 não conferem com o da empresa: 00.000.000/0001-91' && $outro->passos === array(), 'cnpj: ' . json_encode($resposta));
+exigir(($resposta['geral'] ?? '') === 'O CNPJ do remetente: 55.444.333/0001-22 e destinatário: 11.222.333/0001-81 não conferem com o da empresa: 00.000.000/0001-91' && $outro->passos === array(), 'cnpj: ' . json_encode($resposta));
 
 $semRemetente = $bancoCte(array('fx_cte_cadastro' => array()));
 [, $resposta] = $importar($arquivo('rem.xml', $xml()), $semRemetente);
-exigir(($resposta['geral'] ?? '') === 'O remetente com CNPJ 55444333000122 não está cadastrado ou está inativo. Favor Verificar.' && $semRemetente->passos === array(), 'remetente: ' . json_encode($resposta));
+exigir(($resposta['geral'] ?? '') === 'O remetente com CNPJ 55.444.333/0001-22 não está cadastrado ou está inativo. Favor Verificar.' && $semRemetente->passos === array(), 'remetente: ' . json_encode($resposta));
 
 $semCfop = $bancoCte(array('fx_cte_cfop' => array()));
 [, $resposta] = $importar($arquivo('cfop.xml', $xml()), $semCfop);

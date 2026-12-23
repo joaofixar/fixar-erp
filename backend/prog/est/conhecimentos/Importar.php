@@ -57,19 +57,18 @@ final class Importar
             "SELECT 'fx_cte_empresa' AS fx_origem, C004_Cnpj FROM C004 WHERE C004_Id = " . $contexto->empresa
         );
         $cnpjEmpresa = is_array($empresa) ? (string) ($empresa[0]['C004_Cnpj'] ?? '') : '';
-        $destinatario = self::digitos((string) $cte['dest']);
-        $remetente = self::digitos((string) $cte['rem']);
-        $daEmpresa = self::digitos($cnpjEmpresa);
-        if ($destinatario !== '' && $destinatario === $daEmpresa) {
+        $destinatario = self::cnpj((string) $cte['dest']);
+        $remetente = self::cnpj((string) $cte['rem']);
+        if ($destinatario !== '' && $destinatario === $cnpjEmpresa) {
             $tipo = 'RECEBIDA';
             $pessoa = $remetente;
             $papel = 'remetente';
-        } elseif ($remetente !== '' && $remetente === $daEmpresa) {
+        } elseif ($remetente !== '' && $remetente === $cnpjEmpresa) {
             $tipo = 'EMITIDA';
             $pessoa = $destinatario;
             $papel = 'destinatário';
         } else {
-            return self::erro('O CNPJ do remetente: ' . $cte['rem'] . ' e destinatário: ' . $cte['dest'] . ' não conferem com o da empresa: ' . $cnpjEmpresa);
+            return self::erro('O CNPJ do remetente: ' . $remetente . ' e destinatário: ' . $destinatario . ' não conferem com o da empresa: ' . $cnpjEmpresa);
         }
         $cadastro = $banco->consultar(
             "SELECT 'fx_cte_cadastro' AS fx_origem, D024_Id FROM D024 WHERE D024_Cnpj = " . Literal::texto($pessoa)
@@ -92,8 +91,9 @@ final class Importar
         if ((int) ($natureza['D006_Id'] ?? 0) <= 0) {
             return self::erro('A CFOP ' . $cfop . ' não está cadastrada e nem relacionada no campo "contra partida". Cadastre e tente novamente. CFOP:');
         }
+        $cnpjTransportadora = self::cnpj((string) $cte['emit']);
         $transportadoras = $banco->consultar(
-            "SELECT 'fx_cte_transp' AS fx_origem, D022_Id FROM D022 WHERE D022_Cnpj = " . Literal::texto(self::digitos((string) $cte['emit']))
+            "SELECT 'fx_cte_transp' AS fx_origem, D022_Id FROM D022 WHERE D022_Cnpj = " . Literal::texto($cnpjTransportadora)
         );
         $transportadora = is_array($transportadoras) ? (string) ($transportadoras[0]['D022_Id'] ?? '') : '';
         if ($transportadora === '') {
@@ -146,7 +146,7 @@ final class Importar
             'T084_Situacao' => '00',
             'T084_Indicador_Tipo_Frete' => ($toma === '0' || $toma === '3') ? '1' : '',
             'T084_Flag_Entrada_Saida' => 'E',
-            'T084_Cnpj_Transportadora' => self::digitos((string) $cte['emit']),
+            'T084_Cnpj_Transportadora' => $cnpjTransportadora,
         ));
         $extensao = $id === false ? false : self::inserir($banco, 'T084A', array(
             'T084A_T084_Id' => $id,
@@ -250,6 +250,13 @@ final class Importar
         }
         $filho = $no->getElementsByTagName($tag)->item(0);
         return $filho === null ? '' : trim((string) $filho->nodeValue);
+    }
+
+    /** O cadastro guarda o CNPJ com máscara (EST005.php:459). O substr serve também ao CNPJ com letras. */
+    private static function cnpj(string $valor): string
+    {
+        return strlen($valor) !== 14 ? $valor : substr($valor, 0, 2) . '.' . substr($valor, 2, 3) . '.' . substr($valor, 5, 3)
+            . '/' . substr($valor, 8, 4) . '-' . substr($valor, 12, 2);
     }
 
     private static function digitos(string $valor): string
