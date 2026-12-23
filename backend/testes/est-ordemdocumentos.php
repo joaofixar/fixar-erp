@@ -59,7 +59,7 @@ $envio = static fn (array $antes = array()): BancoFalso => $banco('1', $antes + 
         'T225_Valor_Preco_Sem_Desconto_Unitario' => '10.5', 'T225_Valor_Preco_Bruto' => '12',
     )),
     'fx_oc_fone' => array(array('D013_DDD_Celular' => '11', 'D013_Celular' => '99999-8888', 'D024_Celular' => '')),
-    'fx_oc_nome' => array(array('C007_Nome' => 'Marina')),
+    "SELECT C007_Nome FROM C007 WHERE C007_Id = '7'" => array(array('C007_Nome' => 'Marina')),
 ));
 [, $semCelular] = pedirJson('est', 'ordens', 'comando/whatsapp', post: array('chave' => '500'), envio: true, permissoes: array(171), banco: $banco());
 exigir(($semCelular['geral'] ?? '') === Envio::SEM_CELULAR, 'sem celular: ' . json_encode($semCelular));
@@ -67,6 +67,7 @@ exigir(($semCelular['geral'] ?? '') === Envio::SEM_CELULAR, 'sem celular: ' . js
 $passos = implode("\n", $b->passos);
 exigir(($whats['ok'] ?? false) === true && str_contains((string) ($whats['arquivo']['rota'] ?? ''), 'https://api.whatsapp.com/send?phone='), 'whatsapp abre o endereco: ' . json_encode($whats));
 exigir(str_contains($passos, 'INSERT INTO T139') && str_contains($passos, 'T139_T224_Id') && str_contains($passos, 'Whatsapp: +5511999998888'), 'grava o whatsapp na T139: ' . $passos);
+exigir(str_contains($passos, "'Marina', 'Whatsapp: "), 'o De é quem envia: ' . $passos);
 
 [, $email, $b] = pedirJson('est', 'ordens', 'comando/email', post: array('chave' => '500', 'para' => 'compras@fornecedor.test'), envio: true, permissoes: array(171), banco: $envio());
 exigir(($email['ok'] ?? false) === true && str_contains(implode("\n", $b->passos), 'compras@fornecedor.test') && str_contains(implode("\n", $b->passos), 'T139_T224_Id'), 'o e-mail fica na T139: ' . json_encode($b->passos));
@@ -87,6 +88,7 @@ foreach (array('OC', 'Código', 'Descrição', 'Qte OC', 'Qte NF', 'Divergência
     exigir(in_array($rotulo, $rotulos, true), 'divergencia ' . $rotulo . ': ' . json_encode($rotulos));
 }
 exigir(str_contains($b->ultima('LIMIT'), "T014_Flag_Divergencia = 'S'") && str_contains($b->ultima('LIMIT'), 'T224_C004_Id = 3'), 'so divergencia da empresa: ' . $b->ultima('LIMIT'));
+exigir(str_contains($b->ultima('LIMIT'), 'as CFOP_OC') && str_contains($b->ultima('LIMIT'), 'as CFOP_NF'), 'os dois CFOP com nome próprio, senão o total da grade falha: ' . $b->ultima('LIMIT'));
 
 [, $defeitos, $b] = pedirJson('est', 'ordens', 'lista/defeitos', 'pagina=1', permissoes: array(171), banco: new BancoFalso());
 $rotulos = array_column($defeitos['colunas'] ?? array(), 'rotulo');

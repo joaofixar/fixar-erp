@@ -42,7 +42,7 @@ final class Envio
             return array('ok' => false, 'geral' => self::NAO_ENCONTRADA);
         }
         $texto = self::texto($contexto, $ordem);
-        if (!self::gravar($contexto, $ordem, 'Ordem compra N. ' . $ordem, self::nome($contexto, $ordem), $para, $texto)) {
+        if (!self::gravar($contexto, $ordem, 'Ordem compra N. ' . $ordem, self::nome($contexto), $para, $texto)) {
             return array('ok' => false, 'geral' => 'Não foi possível gravar na base local.');
         }
         return array('ok' => true, 'chave' => $ordem);
@@ -61,7 +61,7 @@ final class Envio
             return array('ok' => false, 'geral' => self::SEM_CELULAR);
         }
         $texto = self::texto($contexto, $ordem);
-        if ($contexto->banco === null || !self::gravar($contexto, $ordem, 'Ordem compra N. ' . $ordem, self::nome($contexto, $ordem), 'Whatsapp: ' . $celular, $texto)) {
+        if ($contexto->banco === null || !self::gravar($contexto, $ordem, 'Ordem compra N. ' . $ordem, self::nome($contexto), 'Whatsapp: ' . $celular, $texto)) {
             return array('ok' => false, 'geral' => 'Não foi possível gravar na base local.');
         }
         return array('ok' => true, 'chave' => $ordem, 'arquivo' => array(
@@ -126,11 +126,10 @@ final class Envio
         ) !== false;
     }
 
-    private static function nome(Contexto $contexto, string $ordem): string
+    /** O "De" é quem envia, como na cotação: o legado lê a C007 por T224_C007_Id, coluna que não existe (form_func-ajax.php:1646). */
+    private static function nome(Contexto $contexto): string
     {
-        $linhas = $contexto->banco?->consultar(
-            "SELECT 'fx_oc_nome' AS fx_origem, C007_Nome FROM T224 LEFT JOIN C007 ON C007_Id = T224_C007_Id WHERE T224_Id = " . $ordem
-        );
+        $linhas = $contexto->banco?->consultar('SELECT C007_Nome FROM C007 WHERE C007_Id = ?', array($contexto->usuario));
         return trim((string) (is_array($linhas) ? ($linhas[0]['C007_Nome'] ?? '') : ''));
     }
 }
