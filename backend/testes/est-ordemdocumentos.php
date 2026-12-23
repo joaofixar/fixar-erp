@@ -1,6 +1,6 @@
 <?php
 
-// Ticket 27: documentos da OC (T227), PDF, e-mail, WhatsApp, divergências e produtos com defeito.
+// Ticket 27: documentos da OC (T227), WhatsApp, divergências e produtos com defeito. PDF e e-mail em est-ordemenvio.php.
 
 if (PHP_SAPI !== 'cli') {
     exit(1);
@@ -68,19 +68,6 @@ $passos = implode("\n", $b->passos);
 exigir(($whats['ok'] ?? false) === true && str_contains((string) ($whats['arquivo']['rota'] ?? ''), 'https://api.whatsapp.com/send?phone='), 'whatsapp abre o endereco: ' . json_encode($whats));
 exigir(str_contains($passos, 'INSERT INTO T139') && str_contains($passos, 'T139_T224_Id') && str_contains($passos, 'Whatsapp: +5511999998888'), 'grava o whatsapp na T139: ' . $passos);
 exigir(str_contains($passos, "'Marina', 'Whatsapp: "), 'o De é quem envia: ' . $passos);
-
-[, $email, $b] = pedirJson('est', 'ordens', 'comando/email', post: array('chave' => '500', 'para' => 'compras@fornecedor.test'), envio: true, permissoes: array(171), banco: $envio());
-exigir(($email['ok'] ?? false) === true && str_contains(implode("\n", $b->passos), 'compras@fornecedor.test') && str_contains(implode("\n", $b->passos), 'T139_T224_Id'), 'o e-mail fica na T139: ' . json_encode($b->passos));
-
-[, $pdf] = pedirJson('est', 'ordens', 'comando/pdf', post: array('chave' => '500'), envio: true, permissoes: array(171), banco: $envio(), entregas: $entregas);
-$guardado = '';
-foreach (glob($entregas . '/*') ?: array() as $item) {
-    $conteudo = is_file($item) ? (string) file_get_contents($item) : '';
-    if (str_contains($conteudo, 'Ordem compra N. 500')) {
-        $guardado = $conteudo;
-    }
-}
-exigir(($pdf['ok'] ?? false) === true && str_contains($guardado, 'Ordem compra N. 500') && str_contains($guardado, 'AF-1'), 'o pdf leva a ordem e o item: ' . json_encode($pdf) . $guardado);
 
 [, $divergencias, $b] = pedirJson('est', 'ordens', 'lista/divergencias', 'pagina=1', permissoes: array(171), banco: new BancoFalso());
 $rotulos = array_column($divergencias['colunas'] ?? array(), 'rotulo');
