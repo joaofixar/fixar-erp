@@ -62,4 +62,7 @@ $banco = (new BancoFalso())->quando('FROM D024', array(array('D024_Id' => '55', 
 [, $fornecedor] = pedirJson('est', 'srm', 'consulta/fornecedor', 'id=55', permissoes: array(181, 36), banco: $banco);
 exigir(array_column($fornecedor['listas'], 'rotulo') === array('Pagar'), 'as listas do fornecedor: ' . json_encode($fornecedor['listas']));
 
+// A recusa aponta para onde se lança e se baixa hoje (fin/pagar), não para o Hardness.
+exigir(str_contains(Fx\Prog\Est\Pagar\Regras::RECUSA, 'Financeiro > Contas a Pagar (nova)'), 'aponta a tela nova');
+
 echo "ok\n";

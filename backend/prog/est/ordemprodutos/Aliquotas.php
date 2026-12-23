@@ -38,7 +38,10 @@ final class Aliquotas
             . ' LEFT JOIN D053 ON D053_D018_Id = D024_D018_Id AND D053_C004_Id = T224_C004_Id LEFT JOIN C004 ON C004_Id = T224_C004_Id'
             . ' LEFT JOIN D009 ON D009_Id = T225_D009_Id LEFT JOIN D049 ON D049_Id = D009_D049_Id LEFT JOIN D001 ON D001_Id = D049_D001_Id'
             . ' WHERE T225_Id = ' . $id . ' AND T224_C004_Id = ' . $contexto->empresa);
-        $cab = is_array($linhas) ? ($linhas[0] ?? null) : null;
+        if (!is_array($linhas)) {
+            return array('passos' => array(), 'erro' => Itens::FALHA);
+        }
+        $cab = $linhas[0] ?? null;
         if ($cab === null || !ctype_digit((string) $cab['T225_D009_Id'])) {
             return $nada;
         }
@@ -55,7 +58,6 @@ final class Aliquotas
             . ' Sem.D088_Codigo_ST AS D088_Codigo_ST_Sem_Aliquota FROM D006 LEFT JOIN D059 ON D059_Id = D006_D059_Id'
             . ' LEFT JOIN D088 AS Com ON Com.D088_Id = D006_D088_Id LEFT JOIN D088 AS Sem ON Sem.D088_Id = D006_D088_Id_Sem_Aliquota'
             . ' WHERE D006_Id = ' . $d006);
-        $c = is_array($cfops) ? ($cfops[0] ?? array()) : array();
         $q = static fn (string $v): string => Literal::texto($v);
         $produtos = $banco->consultar('SELECT *, D009_IPI_compra(' . $q($empresa) . ',D009_Id,' . $q($fornecedor) . ',' . $q($d006) . ",'1'," . $q($acp) . ',NULL) AS Aliquota_IPI,'
             . ' D009_IPI_compra(' . $q($empresa) . ',D009_Id,' . $q($fornecedor) . ',' . $q($d006) . ",'2'," . $q($acp) . ',NULL) AS Percentual_Reducao_IPI,'
@@ -64,7 +66,11 @@ final class Aliquotas
             . ' LEFT JOIN D005 ON D005_Id=D001_D005_Id OR D005_Id = (SELECT T025_D005_Id FROM D001 LEFT JOIN T025 ON T025_D015_Id=D001_D015_Id AND T025_D002_Id=D001_D002_Id WHERE D001_Id=D001_Id LIMIT 1)'
             . ' LEFT JOIN D149 ON D005_Id=D149_D005_Id AND D149_C004_Id=' . $empresa . ' LEFT JOIN D088 ON D088_Id=D149_D088_Id'
             . ' WHERE D009_Id=' . $cab['T225_D009_Id'] . ' LIMIT 1');
-        $p = is_array($produtos) ? ($produtos[0] ?? null) : null;
+        if (!is_array($cfops) || !is_array($produtos)) {
+            return array('passos' => array(), 'erro' => Itens::FALHA);
+        }
+        $c = $cfops[0] ?? array();
+        $p = $produtos[0] ?? null;
         if ($p === null) {
             return array('passos' => array(), 'erro' => 'Não foram encontrados dados fiscais para o produto ' . $cab['D001_Codigo_Produto'] . '.');
         }
