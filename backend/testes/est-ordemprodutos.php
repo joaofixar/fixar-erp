@@ -11,6 +11,8 @@ if (PHP_SAPI !== 'cli') {
 require_once dirname(__DIR__) . '/autoload.php';
 require_once dirname(__DIR__, 2) . '/framework/testes/apoio/teste-de-tela.php';
 
+use Fx\Prog\Est\Ordemprodutos\Itens;
+use Fx\Prog\Est\Ordemprodutos\Tela;
 use Fx\Prog\Est\Ordens\Regras as DaOrdem;
 
 // A OC 500 é da empresa 3, do fornecedor 55; o item 81 é dela.
@@ -140,5 +142,49 @@ foreach (array(
 }
 exigir(!str_contains($passos, 'T231'), 'sem o veiculo: ' . $passos);
 exigir(strpos($passos, 'INSERT INTO T230') < strpos($passos, "CALL T224_Gravar_Totalizacao_3('500')"), 'a totalizacao da OC ve o servico: ' . $passos);
+
+// Atualizar CFOP e alíquotas dos marcados (est016atualizarCFOP, EST016.php:4889; atualizarAliquotasPedidos, 1358).
+exigir(array_column($lista['comandos'] ?? array(), 'nome') === array(Tela::RECALCULAR), 'o comando na lista: ' . json_encode($lista['comandos'] ?? null));
+$marcado = array('T224_Flag_Devolucao' => 'N', 'T225_Codigo_Produto' => 'P10', 'T225_Flag_Destino_Produto' => '2') + $doItem;
+$recalcular = static fn (array $antes = array(), array $permissoes = array(171), array $chaves = array('81'), array $recusar = array()): array => (static function () use ($ordem, $marcado, $antes, $permissoes, $chaves, $recusar): array {
+    $banco = $ordem($antes + array('T224_Flag_Devolucao' => array($marcado), 'SELECT * FROM T225 WHERE' => static function () use (&$leitura): array {
+        return array(array('T225_Id' => '81', 'T225_Aliquota_ICMS' => $leitura++ === null ? '12' : '7'));
+    }));
+    $banco->recusar = $recusar;
+    return pedirJson('est', 'ordens', 'filha/produtos/500/comando/' . Tela::RECALCULAR, post: array('chaves' => $chaves), envio: true, permissoes: $permissoes, banco: $banco);
+})();
+[, $resposta, $banco] = $recalcular();
+exigir(($resposta['ok'] ?? false) === true, 'recalcula: ' . json_encode($resposta));
+$passos = implode("\n", $banco->passos);
+foreach (array("T225_D006_Id = '1102', T225_Flag_Pre_Cadastro = D001_Flag_Pre_Cadastro", 'T225_Aliquota_ICMS = 7', 'INSERT INTO T225A', "CALL T225_Gravar_Totalizacao('81')", "CALL T224_Gravar_Totalizacao_3('500')", 'COMMIT', 'INSERT INTO T162') as $trecho) {
+    exigir(str_contains($passos, $trecho), 'recalcular sem ' . $trecho . ': ' . $passos);
+}
+exigir(!str_contains($passos, 'Preco_Unitario =') && !str_contains($passos, 'D009_Preco'), 'não mexe em preço (ticket 35): ' . $passos);
+[$status] = $recalcular(permissoes: array());
+exigir($status === 403, 'recalcular sem a C029 171: ' . $status);
+$falhou = static fn (): bool => false;
+$recusas = array(
+    'devolução' => array(array('T224_Flag_Devolucao' => array(array('T224_Flag_Devolucao' => 'S') + $marcado)), Itens::DEVOLUCAO),
+    'aprovada' => array($aprovadaNoItem, DaOrdem::APROVADA),
+    'com NF-e' => array($comNota, 'Não é possível alterar OC vinculada a NF-e 1234 já finalizada.'),
+    'de outra empresa' => array(array('T224_Flag_Devolucao' => array()), Itens::NAO_ACHADO),
+    'sem dados fiscais' => array(array('D009_IPI_compra' => array()), 'Não foram encontrados dados fiscais para o produto P10.'),
+    'sem CFOP' => array(array('FROM D145' => array()), 'Não foi possível achar o CFOP de compra do produto P10.'),
+    'falha nos itens' => array(array('T224_Flag_Devolucao' => $falhou), Itens::FALHA),
+    'falha na trava' => array(array('AS quantidadeNota' => $falhou), Itens::FALHA),
+    'falha nas regras de CFOP' => array(array('FROM D145' => $falhou), 'Não foi possível achar o CFOP de compra do produto P10.'),
+    'falha no item' => array(array('T225_D009_Id, T225_D006_Id, T225_Flag_Origem_Produto' => $falhou), Itens::FALHA),
+    'falha no CFOP' => array(array('FROM D006 LEFT JOIN D059' => $falhou), Itens::FALHA),
+    'falha no produto' => array(array('D009_IPI_compra' => $falhou), Itens::FALHA),
+    'falha no antes' => array(array('SELECT * FROM T225 WHERE' => $falhou), Itens::FALHA),
+);
+foreach ($recusas as $caso => [$antes, $mensagem]) {
+    [, $resposta, $banco] = $recalcular($antes);
+    exigir(($resposta['geral'] ?? '') === $mensagem && $banco->passos === array(), 'recalcular, ' . $caso . ': ' . json_encode($resposta) . implode("\n", $banco->passos));
+}
+[, $resposta, $banco] = $recalcular(chaves: array('81', 'x'));
+exigir(($resposta['ok'] ?? true) === false && $banco->passos === array(), 'chave inválida: ' . json_encode($resposta));
+[, $resposta, $banco] = $recalcular(recusar: array('INSERT INTO T225A'));
+exigir(($resposta['geral'] ?? '') === Itens::FALHA && end($banco->passos) === 'ROLLBACK' && !in_array('COMMIT', $banco->passos, true), 'gravação recusada desfaz: ' . json_encode($banco->passos));
 
 echo "ok\n";

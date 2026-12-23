@@ -3,11 +3,18 @@
 namespace Fx\Prog\Est\Ordemprodutos;
 
 use Fx\Framework\Contexto;
+use Fx\Framework\Formulario\Auditoria;
 use Fx\Prog\Est\Cotacaoprodutos\Cfop;
 
 /** As leituras e o SQL dos itens da OC, que as Regras usam. */
 final class Itens
 {
+    public const NAO_ACHADO = 'Item não encontrado.';
+    public const FALHA = 'Não foi possível gravar na base local.';
+    /** atualizarAliquotasPedidos (EST016.php:1384). */
+    public const DEVOLUCAO = 'Este é um pedido para emissão de nota de devolução, não é possivel executar a atualização de aliquotas';
+    public const SEM_CFOP = 'Não foi possível achar o CFOP de compra do produto %s.';
+
     /** O item, se é de uma OC da empresa da sessão. */
     public static function daEmpresa(Contexto $contexto, string $id): ?array
     {
@@ -36,6 +43,89 @@ final class Itens
             'SET @fx_item := 0',
             'UPDATE T225 SET T225_Item = (@fx_item := @fx_item + 1) WHERE T225_T224_Id = ' . $ordem . ' ORDER BY T225_Item, T225_Id',
         );
+    }
+
+    /**
+     * O CFOP pela regra e as alíquotas dos itens marcados: est016atualizarCFOP (EST016.php:4889-4911) e o laço do
+     * atualizarAliquota (form_func-ajax.php:505-647, EST016.php:1358), que recusa a OC de devolução. Vale a trava
+     * da T225. Um item com erro recusa todos, como na cotação.
+     * Diferenças: sem CFOP achado, recusa (o legado apaga o do item, que a T225 exige). Ficam de fora a escolha
+     * dos impostos, a tabela do fornecedor, os demonstrativos e o custo de venda (ticket 35).
+     */
+    public static function recalcular(Contexto $contexto, mixed $chaves): array
+    {
+        $banco = $contexto->banco;
+        $recusa = static fn (string $motivo): array => array('ok' => false, 'geral' => $motivo);
+        $ids = is_array($chaves) ? array_values(array_unique(array_filter($chaves, static fn ($id): bool => is_string($id) && ctype_digit($id)))) : array();
+        if ($banco === null || $ids === array() || count($ids) !== count($chaves)) {
+            return $recusa(self::NAO_ACHADO);
+        }
+        $marcas = implode(', ', array_fill(0, count($ids), '?'));
+        $itens = $banco->consultar('SELECT T225_Id, T225_T224_Id, T225_D009_Id, T225_Codigo_Produto, T225_Flag_Origem_Produto, T225_Flag_Destino_Produto, T224_D024_Id, T224_Flag_Devolucao'
+            . ' FROM T225 JOIN T224 ON T224_Id = T225_T224_Id WHERE T225_Id IN (' . $marcas . ') AND T224_C004_Id = ?', array(...$ids, $contexto->empresa));
+        if (!is_array($itens)) {
+            return $recusa(self::FALHA);
+        }
+        if (count($itens) !== count($ids)) {
+            return $recusa(self::NAO_ACHADO);
+        }
+        $regras = new Regras();
+        $passos = array();
+        $erros = array();
+        foreach ($itens as $item) {
+            $id = (string) $item['T225_Id'];
+            $trava = ($item['T224_Flag_Devolucao'] ?? '') === 'S' ? self::DEVOLUCAO : $regras->recusaExcluir($contexto, $id);
+            if ($trava !== null) {
+                return $recusa($trava);
+            }
+            $cfop = Cfop::doItem($contexto, (string) $item['T224_D024_Id'], (string) $item['T225_D009_Id'], (string) $item['T225_Flag_Origem_Produto'], (string) $item['T225_Flag_Destino_Produto']);
+            if ($cfop === '') {
+                $erros[] = sprintf(self::SEM_CFOP, (string) $item['T225_Codigo_Produto']);
+                continue;
+            }
+            $aliquotas = Aliquotas::doItem($contexto, $id, $cfop);
+            if ($aliquotas['erro'] !== '' || $aliquotas['passos'] === array()) {
+                $erros[] = $aliquotas['erro'] ?: self::FALHA;
+                continue;
+            }
+            $passos[] = array('UPDATE T225 LEFT JOIN D009 ON D009_Id = T225_D009_Id LEFT JOIN D049 ON D049_Id = D009_D049_Id LEFT JOIN D001 ON D001_Id = D049_D001_Id'
+                . ' SET T225_D006_Id = ?, T225_Flag_Pre_Cadastro = D001_Flag_Pre_Cadastro, T225_D037_Id = IFNULL(D001_D037_Id, T225_D037_Id) WHERE T225_Id = ?', array($cfop, $id));
+            foreach ($aliquotas['passos'] as $sql) {
+                $passos[] = array($sql, array());
+            }
+            $passos[] = array("CALL T225_Gravar_Totalizacao('" . $id . "')", array());
+        }
+        if ($erros !== array()) {
+            return $recusa(implode(' ', array_unique($erros)));
+        }
+        foreach (array_unique(array_map('strval', array_column($itens, 'T225_T224_Id'))) as $ordem) {
+            foreach (self::refazerOrdem($ordem) as $sql) {
+                $passos[] = array($sql, array());
+            }
+        }
+        $antes = $banco->consultar('SELECT * FROM T225 WHERE T225_Id IN (' . $marcas . ')', $ids);
+        if (!is_array($antes) || !$banco->iniciar()) {
+            return $recusa(self::FALHA);
+        }
+        foreach ($passos as [$sql, $valores]) {
+            if ($banco->executar($sql, $valores) === false) {
+                $banco->desfazer();
+                return $recusa(self::FALHA);
+            }
+        }
+        if (!$banco->confirmar()) {
+            $banco->desfazer();
+            return $recusa(self::FALHA);
+        }
+        $depois = $banco->consultar('SELECT * FROM T225 WHERE T225_Id IN (' . $marcas . ')', $ids);
+        $anteriores = array_column($antes, null, 'T225_Id');
+        foreach (is_array($depois) ? $depois : array() as $linha) {
+            $auditoria = Auditoria::sql('U', 'T225', (string) $linha['T225_Id'], Auditoria::alterados($anteriores[$linha['T225_Id']] ?? array(), $linha), implode('; ', array_column($passos, 0)), $contexto->usuario, $contexto->ip);
+            if ($auditoria !== '') {
+                $banco->executar($auditoria);
+            }
+        }
+        return array('ok' => true, 'chave' => '');
     }
 
     /**
