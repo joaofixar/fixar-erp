@@ -2,6 +2,7 @@
 
 namespace Fx\Prog\Est\Notasrecebidas;
 
+use Fx\Framework\Banco\Conexao;
 use Fx\Framework\Contexto;
 use Fx\Framework\Formulario\Auditoria;
 
@@ -19,6 +20,7 @@ final class Nota
 
     public const NAO_ENCONTRADA = 'Nota não encontrada na empresa atual.';
     public const FALHA = 'Não foi possível gravar na base local.';
+    public const LEITURA = 'Não foi possível ler a base local. Nada foi gravado.';
 
     /** @return array<string, mixed>|null */
     public static function daEmpresa(Contexto $contexto, string $id): ?array
@@ -35,6 +37,60 @@ final class Nota
         return is_array($linhas) && isset($linhas[0]) ? $linhas[0] : null;
     }
 
+    /**
+     * A leitura de que uma gravação depende. A consulta recusada não é "sem linhas": lança, e
+     * protegido() devolve a recusa.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public static function linhas(?Conexao $banco, string $sql, array $valores = array()): array
+    {
+        $linhas = $banco?->consultar($sql, $valores);
+        if (!is_array($linhas)) {
+            throw new \RuntimeException(self::LEITURA);
+        }
+        return $linhas;
+    }
+
+    /** @param array<string, string> $campos */
+    public static function inserir(Conexao $banco, string $tabela, array $campos): string|false
+    {
+        return self::semEstrito(
+            $banco,
+            'INSERT INTO ' . $tabela . ' (' . implode(', ', array_keys($campos)) . ') VALUES (' . implode(', ', array_fill(0, count($campos), '?')) . ')',
+            array_values($campos)
+        );
+    }
+
+    /**
+     * A inclusão em NO_ENGINE_SUBSTITUTION, como o Hardness (ADR 0044): a T001, a T013, a T014, a T015 e a D024 têm
+     * coluna obrigatória sem padrão, e o vazio num número (o ICMS do item isento) vira 0.
+     *
+     * @param list<string> $valores
+     */
+    public static function semEstrito(Conexao $banco, string $sql, array $valores): string|false
+    {
+        $modo = $banco->consultar('SELECT @@SESSION.sql_mode AS Modo');
+        if ($modo === false || $banco->executar("SET SESSION sql_mode = 'NO_ENGINE_SUBSTITUTION'") === false) {
+            return false;
+        }
+        $id = $banco->executar($sql, $valores);
+        return $banco->executar('SET SESSION sql_mode = ?', array((string) ($modo[0]['Modo'] ?? ''))) === false ? false : $id;
+    }
+
+    /**
+     * @param callable(): (array<string, mixed>|null) $comando
+     * @return array<string, mixed>|null
+     */
+    public static function protegido(callable $comando): ?array
+    {
+        try {
+            return $comando();
+        } catch (\RuntimeException) {
+            return array('ok' => false, 'geral' => self::LEITURA);
+        }
+    }
+
     /** Travada ou cancelada. A alçada que ainda edita fica na Regras (T013.php:54-60). */
     public static function travada(array $nota): ?string
     {
@@ -46,7 +102,7 @@ final class Nota
 
     /**
      * @param list<string> $sql
-     * @param list<array{0: string, 1: string, 2: string, 3: array<string, array{0: mixed, 1: mixed}>}> $auditorias
+     * @param list<array{0: string, 1: string, 2: string|int, 3: array<string, array{0: mixed, 1: mixed}>}> $auditorias o id inteiro é o índice em $sql do INSERT que o gerou
      * @return array{ok: bool, geral?: string}
      */
     public static function gravar(Contexto $contexto, array $sql, array $auditorias = array()): array
@@ -55,8 +111,10 @@ final class Nota
         if ($banco === null || !$banco->iniciar()) {
             return array('ok' => false, 'geral' => self::FALHA);
         }
+        $ids = array();
         foreach ($sql as $passo) {
-            if ($banco->executar($passo) === false) {
+            $ids[] = $gravado = $banco->executar($passo);
+            if ($gravado === false) {
                 $banco->desfazer();
                 return array('ok' => false, 'geral' => self::FALHA);
             }
@@ -66,7 +124,7 @@ final class Nota
             return array('ok' => false, 'geral' => self::FALHA);
         }
         foreach ($auditorias as [$acao, $tabela, $id, $alterados]) {
-            $registro = Auditoria::sql($acao, $tabela, $id, $alterados, implode('; ', $sql), $contexto->usuario, $contexto->ip);
+            $registro = Auditoria::sql($acao, $tabela, is_int($id) ? (string) $ids[$id] : $id, $alterados, implode('; ', $sql), $contexto->usuario, $contexto->ip);
             if ($registro !== '') {
                 $banco->executar($registro);
             }

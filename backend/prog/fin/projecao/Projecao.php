@@ -4,6 +4,7 @@ namespace Fx\Prog\Fin\Projecao;
 
 use Fx\Framework\Banco\Conexao;
 use Fx\Framework\Contexto;
+use Fx\Framework\Literal;
 
 /**
  * O Recalcular da projeção (FIN009::FIN009RecalculaProjecao): do ano anterior ao seguinte, mês a
@@ -116,23 +117,50 @@ final class Projecao
                 array($ano, $mes, $empresa, $empresa, $ano . '-' . $mes . '%'),
             );
         }
-        // Tabela única, como o legado: só nela o SET vai da esquerda para a direita, e o saldo lê o
-        // realizado recém-gravado. O tipo da conta vem por subconsulta.
-        $lancado = static fn (string $funcao, string $lado): string => 'IFNULL(' . $funcao . '(?, T018_D014_Id, ?, ?, \'' . $lado . '\'), 0)';
-        $passos[] = array(
-            'UPDATE T018 SET'
-            . ' T018_Valor_Receber = ' . $lancado('T018_lancado', 'E') . ', T018_Valor_Pagar = ' . $lancado('T018_lancado', 'S') . ','
-            . ' T018_Valor_Recebido = ' . $lancado('T018_lancado_banco', 'E') . ', T018_Valor_Pago = ABS(' . $lancado('T018_lancado_banco', 'S') . '),'
-            . " T018_Valor_Saldo = IF((SELECT D014_Flag_Tipo FROM D014 WHERE D014_Id = T018_D014_Id) = 'PG', T018_Valor - (T018_Valor_Pagar + T018_Valor_Pago) + (T018_Valor_Recebido + T018_Valor_Receber),"
-            . ' T018_Valor + (T018_Valor_Pagar + T018_Valor_Pago) - (T018_Valor_Recebido + T018_Valor_Receber))'
-            . ' WHERE T018_C004_Id = ? AND T018_Ano = ? AND T018_Mes = ?',
-            array($empresa, $mes, $ano, $empresa, $mes, $ano, $empresa, $mes, $ano, $empresa, $mes, $ano, $empresa, $ano, $mes),
-        );
+        $passos[] = array(self::realizado() . ' WHERE T018_C004_Id = ? AND T018_Ano = ? AND T018_Mes = ?', array($empresa, $ano, $mes));
         foreach ($passos as [$sql, $valores]) {
             if ($db->executar($sql, $valores) === false) {
                 return false;
             }
         }
         return $db->confirmar();
+    }
+
+    /**
+     * O realizado da conta e do mês de um lançamento (FIN009.php:204-304, FIN009CalculaProjecao), que o
+     * legado refaz ao alterar a T019 (configuracoes/T019.php:71-84), menos no lançamento de título a
+     * receber. Como lá: na empresa da sessão, sem mexer no valor projetado, na conta antiga nem na
+     * projeção que o lançamento já tem. O saldo segue o tipo da conta, como no Recalcular; o
+     * CalculaProjecao do legado usa a fórmula do PG para todas.
+     *
+     * @return list<string> SQL para a transação de quem grava o lançamento
+     */
+    public static function doLancamento(string $empresa, string $lancamento): array
+    {
+        $empresa = Literal::texto($empresa);
+        $ano = "DATE_FORMAT(T019_Data_Lancamento, '%Y')";
+        $mes = "DATE_FORMAT(T019_Data_Lancamento, '%m')";
+        $qual = 'T019_Id = ' . Literal::texto($lancamento) . ' AND IFNULL(T019_T002_Id, 0) <= 0';
+        $linha = "T018_D014_Id = T019_D014_Id AND T018_Ano = $ano AND T018_Mes = $mes AND T018_C004_Id = $empresa";
+        return array(
+            "INSERT INTO T018 (T018_Mes, T018_Ano, T018_D014_Id, T018_Valor, T018_C004_Id) SELECT $mes, $ano, T019_D014_Id, 0, $empresa FROM T019"
+            . " WHERE $qual AND NOT EXISTS (SELECT 1 FROM T018 WHERE $linha)",
+            "UPDATE T019 INNER JOIN T018 ON $linha SET T019_T018_Id = T018_Id WHERE $qual AND IFNULL(T019_T018_Id, 0) <= 0 AND T019_C004_Id = $empresa",
+            self::realizado() . " WHERE T018_C004_Id = $empresa AND (T018_D014_Id, T018_Ano, T018_Mes) = (SELECT T019_D014_Id, $ano, $mes FROM T019 WHERE $qual)",
+        );
+    }
+
+    /**
+     * O UPDATE do realizado, sem o WHERE. Tabela única, como o legado: só nela o SET vai da esquerda
+     * para a direita, e o saldo lê o realizado recém-gravado. O tipo da conta vem por subconsulta.
+     */
+    private static function realizado(): string
+    {
+        $lancado = static fn (string $funcao, string $lado): string => 'IFNULL(' . $funcao . '(T018_C004_Id, T018_D014_Id, T018_Mes, T018_Ano, \'' . $lado . '\'), 0)';
+        return 'UPDATE T018 SET'
+            . ' T018_Valor_Receber = ' . $lancado('T018_lancado', 'E') . ', T018_Valor_Pagar = ' . $lancado('T018_lancado', 'S') . ','
+            . ' T018_Valor_Recebido = ' . $lancado('T018_lancado_banco', 'E') . ', T018_Valor_Pago = ABS(' . $lancado('T018_lancado_banco', 'S') . '),'
+            . " T018_Valor_Saldo = IF((SELECT D014_Flag_Tipo FROM D014 WHERE D014_Id = T018_D014_Id) = 'PG', T018_Valor - (T018_Valor_Pagar + T018_Valor_Pago) + (T018_Valor_Recebido + T018_Valor_Receber),"
+            . ' T018_Valor + (T018_Valor_Pagar + T018_Valor_Pago) - (T018_Valor_Recebido + T018_Valor_Receber))';
     }
 }

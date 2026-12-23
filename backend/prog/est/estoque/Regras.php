@@ -14,7 +14,7 @@ final class Regras extends Base
             return false;
         }
         $linhas = $contexto->banco->consultar(
-            'SELECT D001_Id FROM D009 LEFT JOIN D049 ON D049_Id = D009_D049_Id'
+            'SELECT D009_Id FROM D009 LEFT JOIN D049 ON D049_Id = D009_D049_Id'
             . ' WHERE D049_D001_Id = ? AND D009_C004_Id = ? LIMIT 1',
             array($id, $contexto->empresa),
         );

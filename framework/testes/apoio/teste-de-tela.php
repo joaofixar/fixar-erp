@@ -63,6 +63,7 @@ final class BancoFalso implements Conexao
     public function consultar(string $sql, array $valores = array()): array|false
     {
         $sql = self::comValores($sql, $valores);
+        self::capturar($sql);
         $this->consultas[] = $sql;
         foreach ($this->regras as [$padrao, $resposta]) {
             if (is_string($padrao) ? str_contains($sql, $padrao) : $padrao($sql)) {
@@ -75,6 +76,7 @@ final class BancoFalso implements Conexao
     public function executar(string $sql, array $valores = array()): string|false
     {
         $sql = self::comValores($sql, $valores);
+        self::capturar($sql);
         foreach ($this->recusar as $trecho) {
             if (str_contains($sql, $trecho)) {
                 return false;
@@ -82,6 +84,15 @@ final class BancoFalso implements Conexao
         }
         $this->passos[] = $sql;
         return $this->id;
+    }
+
+    /** Com FX_SQL_CAPTURA, guarda o SQL dos testes para ferramentas/testes/sql-no-banco.php conferir no MariaDB. */
+    private static function capturar(string $sql): void
+    {
+        $arquivo = (string) getenv('FX_SQL_CAPTURA');
+        if ($arquivo !== '') {
+            file_put_contents($arquivo, json_encode(array(basename((string) ($_SERVER['argv'][0] ?? '')), $sql), JSON_INVALID_UTF8_SUBSTITUTE) . "\n", FILE_APPEND | LOCK_EX);
+        }
     }
 
     /**

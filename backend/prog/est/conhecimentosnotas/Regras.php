@@ -37,23 +37,13 @@ final class Regras extends Base
     /** form.php:799: a saída grava o T007 e marca a nota como lançada. */
     public function depoisDeIncluir(Contexto $contexto, string $id): array
     {
-        if ($contexto->banco === null || !ctype_digit($id)) {
-            return array();
-        }
-        $linhas = $contexto->banco->consultar(
-            "SELECT 'fx_cte_incluida' AS fx_origem, T085_Flag_Tipo_Nota, T085_Numero_Nota_Fiscal FROM T085 WHERE T085_Id = " . $id
-        );
-        $tipo = is_array($linhas) ? (string) ($linhas[0]['T085_Flag_Tipo_Nota'] ?? '') : '';
-        $numero = is_array($linhas) ? (string) ($linhas[0]['T085_Numero_Nota_Fiscal'] ?? '') : '';
-        if ($tipo !== 'S') {
-            return array();
-        }
-        $nota = $this->notaEmitida($contexto, $numero);
-        if ($nota === '') {
+        if (!ctype_digit($id)) {
             return array();
         }
         return array(
-            'UPDATE T085 SET T085_T007_Id = ' . $nota . ", T085_Flag_Fechado = 'S' WHERE T085_Id = " . $id,
+            "UPDATE T085 JOIN T007 ON T007_Numero_Nota_Fiscal = T085_Numero_Nota_Fiscal AND T007_Flag_Cancelada = 'N'"
+            . ' AND T007_C004_Id = ' . $contexto->empresa
+            . " SET T085_T007_Id = T007_Id, T085_Flag_Fechado = 'S' WHERE T085_Id = " . $id . " AND T085_Flag_Tipo_Nota = 'S'",
         );
     }
 

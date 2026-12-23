@@ -8,9 +8,9 @@ use Fx\Prog\Est\Rma\Devolucao;
 
 /**
  * Itens das notas recebidas para devolver (ven003GridDevolucaoRecebidas, src/hardness3/prog/ven/ven003/grid.php:2370).
- * Aba do RMA. A permissão é a do RMA.
+ * Aba do RMA, com a permissão dele; a Nota de Devolução de Vendas herda (ven/devolucaorecebidas).
  */
-final class Tela extends Base
+class Tela extends Base
 {
     public function permissao(): ?int
     {
@@ -34,15 +34,11 @@ final class Tela extends Base
 
     public function comandosDaLista(Contexto $contexto, string $aba): array
     {
-        return array(
-            array('nome' => 'gerar', 'rotulo' => 'Gerar nota de devolução', 'onde' => 'lista', 'campos' => array(
-                array('id' => 'nota', 'rotulo' => 'Nota fiscal', 'tipo' => 'texto', 'obrigatorio' => true),
-            )),
-        );
+        return array(Devolucao::comando($contexto, true));
     }
 
     public function comando(string $nome, Contexto $contexto, array $dados): ?array
     {
-        return $nome === 'gerar' ? Devolucao::conferir($contexto, (string) ($dados['nota'] ?? ''), true) : null;
+        return $nome === 'gerar' ? Devolucao::gerar($contexto, $dados, true) : null;
     }
 }

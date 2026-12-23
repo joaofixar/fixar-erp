@@ -6,6 +6,7 @@ use Fx\Framework\Contexto;
 use Fx\Framework\Definicao;
 use Fx\Framework\Tela\Base;
 use Fx\Prog\Est\Notasrecebidas\Fiscal;
+use Fx\Prog\Est\Notasrecebidas\Nota;
 
 /** As obrigações da nota (est004GridObrigacoes, grid.php:3434, T298). */
 final class Tela extends Base
@@ -60,10 +61,10 @@ final class Tela extends Base
     public function comando(string $nome, Contexto $contexto, array $dados): ?array
     {
         $nota = (string) ($dados['pai'] ?? '');
-        return match ($nome) {
+        return Nota::protegido(static fn (): ?array => match ($nome) {
             'incluir' => Fiscal::incluirObrigacao($contexto, $nota, $dados),
             'excluir' => Fiscal::excluirObrigacao($contexto, $nota, (string) ($dados['obrigacao'] ?? '')),
             default => null,
-        };
+        });
     }
 }

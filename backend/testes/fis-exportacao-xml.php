@@ -121,7 +121,7 @@ foreach ($telas as [$modulo, $tela, $c029, $campos, $origem]) {
     [$status, $lista, $banco] = pedirJson($modulo, $tela, permissoes: array($c029), banco: $empresas);
     exigir($status === 200 && $banco->ultima($origem) !== '', "$tela lista os documentos: " . json_encode($lista));
     $comando = $lista['comandos'][0] ?? array();
-    exigir(($comando['nome'] ?? '') === 'exportar' && ($comando['onde'] ?? '') === 'lista' && array_column($comando['campos'] ?? array(), 'id') === $campos, "$tela leva o comando: " . json_encode($comando));
+    exigir(($comando['nome'] ?? '') === 'exportar' && ($comando['onde'] ?? '') === 'lista' && ($comando['arquivo'] ?? false) === true && array_column($comando['campos'] ?? array(), 'id') === $campos, "$tela leva o comando: " . json_encode($comando));
     $empresa = $comando['campos'][2];
     exigir($empresa['opcoes'] === array(array('valor' => '', 'rotulo' => ''), array('valor' => '1', 'rotulo' => 'MATRIZ')) && ($empresa['obrigatorio'] ?? false) === true, "$tela oferece as empresas: " . json_encode($empresa));
     [, $recusa] = pedirJson($modulo, $tela, 'comando/exportar', post: array('inicio' => ''), envio: true, permissoes: array($c029), banco: $empresas, dados: $dados);
