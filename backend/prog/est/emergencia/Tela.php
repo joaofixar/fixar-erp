@@ -13,7 +13,7 @@ use Fx\Prog\Est\Cotacaoemergencia\Tela as DaCotacaoTela;
 /**
  * A emergência do S.R.M. para quem tem a C029 95 sem a 94: no legado o item Compras
  * Estoque/Emergência aparece com uma ou outra (srm001/tab.php:55), e lá dentro só as abas de
- * emergência (tab.php:128-138). A lista principal é a Cotação Emergência; Compras Emergência é aba.
+ * emergência (tab.php:128-147). A lista principal é a Cotação Emergência; as outras são abas.
  * Quem tem a 94 abre est/comprasestoque, que já traz as duas.
  */
 final class Tela extends Base
@@ -55,7 +55,7 @@ final class Tela extends Base
     {
         return array(
             'comprasemergencia' => array('rotulo' => 'Compras Emergência', 'tela' => 'est/comprasemergencia'),
-        );
+        ) + Faltas::ABAS;
     }
 
     public function comandosDaLista(Contexto $contexto, string $aba): array

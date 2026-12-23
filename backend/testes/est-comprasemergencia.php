@@ -94,6 +94,9 @@ $orcamento = static fn (string $nome, array $post = array(), ?BancoFalso $b = nu
 $pedido = static fn (string $nome, array $post = array(), ?BancoFalso $b = null, array $permissoes = array(95)): array => pedirJson(
     'est', 'comprasemergencia', 'comando/' . $nome, post: $post, envio: true, permissoes: $permissoes, banco: $b ?? new BancoFalso(), hardness: $compras
 );
+$producao = static fn (string $nome, array $post = array(), ?BancoFalso $b = null): array => pedirJson(
+    'est', 'producaoemergencia', 'comando/' . $nome, post: $post, envio: true, permissoes: array(95), banco: $b ?? new BancoFalso(), hardness: array('C031' => array('desabilitarProducaoEmergencia' => 'N'))
+);
 
 [$status] = $orcamento('marcar', array('chaves' => array('400'), 'valor' => 'S'), null, array());
 exigir($status === 403, 'marcar a emergencia sem a 95: ' . $status);
@@ -101,7 +104,7 @@ exigir($status === 403, 'marcar a emergencia sem a 95: ' . $status);
 exigir(str_contains(implode("\n", $b->passos), "T004_Flag_Gerar_Cotacao = 'S'") && str_contains(implode("\n", $b->passos), 'T004_C007_Id_Comprador = 7') && str_contains(implode("\n", $b->passos), 'T004_Id IN (400)'), 'marca o orcamento (grid_func-ajax.php:514): ' . implode("\n", $b->passos));
 [, $marca, $b] = $pedido('marcar', array('chaves' => array('60'), 'campo' => 'cotar', 'valor' => 'N'));
 exigir(str_contains(implode("\n", $b->passos), "T006_Flag_Gerar_Cotacao = 'N'") && str_contains(implode("\n", $b->passos), 'T006_C007_Id_Comprador = 0'), 'desmarca o pedido: ' . implode("\n", $b->passos));
-[, $marca, $b] = $pedido('marcar', array('chaves' => array('60'), 'campo' => 'producao', 'valor' => 'S'));
+[, $marca, $b] = $producao('marcar', array('chaves' => array('60'), 'valor' => 'S'));
 exigir(str_contains(implode("\n", $b->passos), "T006_Flag_Gerar_Producao = 'S'"), 'marca para produzir (est017/grid_func-ajax.php:72): ' . implode("\n", $b->passos));
 
 [, $manual] = $orcamento('cotacaoManual');
@@ -171,13 +174,13 @@ exigir(str_contains((string) ($loja['geral'] ?? ''), 'Não há locação LOJA vi
 $passos = implode("\n", $b->passos);
 exigir(($loja['geral'] ?? '') === 'Transferência realizada com sucesso.' && substr_count($passos, 'INSERT INTO T001') === 2 && str_contains($passos, "'S'") && str_contains($passos, "'E'") && substr_count($passos, 'INSERT INTO T186') === 2 && str_contains($passos, "T006_Flag_Gerar_Cotacao = 'N'"), 'transfere da loja (EST009.php:174): ' . $passos);
 
-[, $op] = $pedido('ordemProducao');
+[, $op] = $producao('ordemProducao');
 exigir(($op['geral'] ?? '') === 'Nenhum produto foi selecionado, por favor verifique!', 'op sem item: ' . json_encode($op));
-[, $op] = $pedido('ordemProducao', array(), (new BancoFalso())->quando('fx_op_linhas', array(array(
+[, $op] = $producao('ordemProducao', array(), (new BancoFalso())->quando('fx_op_linhas', array(array(
     'T006_Id' => '60', 'D009_Id' => '70', 'D001_Id' => '11', 'Saldo' => '4', 'T006_Codigo_Produto' => 'P1', 'D001_Descricao_Produto' => 'PARAFUSO', 'D037_Unidade' => 'UN',
 ))));
 exigir(str_contains((string) ($op['confirmar'] ?? ''), 'P1 - PARAFUSO - 4 UN'), 'a pergunta da op: ' . json_encode($op));
-[, $op, $b] = $pedido('ordemProducao', array('confirmado' => 'S'), (new BancoFalso())->quando('fx_op_linhas', array(array(
+[, $op, $b] = $producao('ordemProducao', array('confirmado' => 'S'), (new BancoFalso())->quando('fx_op_linhas', array(array(
     'T006_Id' => '60', 'D009_Id' => '70', 'D001_Id' => '11', 'Saldo' => '4', 'T006_Codigo_Produto' => 'P1', 'D001_Descricao_Produto' => 'PARAFUSO', 'D037_Unidade' => 'UN',
 ))));
 $passos = implode("\n", $b->passos);
@@ -288,10 +291,10 @@ foreach (array('fx_loja_linhas', 'fx_loja_local') as $falha) {
 
 $linhaOp = array(array('T006_Id' => '60', 'D009_Id' => '70', 'D001_Id' => '11', 'Saldo' => '4', 'T006_Codigo_Produto' => 'P1'));
 $prontoOp = static fn (?string $falha = null): BancoFalso => ($falha === null ? new BancoFalso() : (new BancoFalso())->quando($falha, static fn (): false => false))->quando('fx_op_linhas', $linhaOp);
-[, , $b] = $pedido('ordemProducao', array('confirmado' => 'S'), $prontoOp());
+[, , $b] = $producao('ordemProducao', array('confirmado' => 'S'), $prontoOp());
 $contem($b->ultima('fx_op_linhas'), array('LEFT JOIN D009 on D009_Id=T006_D009_Id', 'LEFT JOIN D037 on D037_Id=T006_D037_Id', 'D009_C004_Id = 3', "D049_Flag_Tipo IN ('PD', 'IN')", 'T006_Quantidade_OP', "T006_Flag_Gerar_Producao = 'S'", 'T006_C007_Id_Comprador = 7', 'GROUP BY T006_Id'), 'as linhas da op (est017/grid.php:214-236)');
 foreach (array('fx_op_linhas', 'fx_op_ja') as $falha) {
-    [, $op, $b] = $pedido('ordemProducao', array('confirmado' => 'S'), $prontoOp($falha));
+    [, $op, $b] = $producao('ordemProducao', array('confirmado' => 'S'), $prontoOp($falha));
     $desfaz($op, $b, 'op com ' . $falha . ' falhando');
 }
 
@@ -384,5 +387,37 @@ foreach (array('fx_oc_existente', 'fx_oc_incluir', 'fx_oc_novos') as $falha) {
     [, $resposta, $b] = $oc(array('ordem' => '88', 'confirmado' => 'S'), $prontoOc($duas, $falha));
     $desfaz($resposta, $b, 'adicionar com ' . $falha . ' falhando');
 }
+
+// Montagens, Serviços e Produção (srm001/tab.php:139-147): o que falta e não se compra.
+$faltas = array(
+    'montagensemergencia' => array('desabilitarMontagemEmergencia', 'Montagens Emergência', array("D049_Flag_Tipo = 'MT'", 'T006_Quantidade_OC+IFNULL((SELECT SUM(T048_Quantidade)', 'T047_C004_Id = D009_C004_Id'),
+        array('Vendedor', 'Código', 'Sub-item', 'Descrição', 'Marca', 'Qtde', 'Falta', 'Cotar', 'Embalagem', 'Qtde mín.', 'Estq. reserv.', 'Estq. físico', 'Estq. líquido', 'Estq. loja', 'OC', 'Aguard. mont.', 'Estq. fora', 'Observação', 'Comprador', 'UN', 'Preço', 'Orç.', 'Ped.', 'Data', 'Cliente')),
+    'servicosemergencia' => array('desabilitarServicoEmergencia', 'Serviços Emergência', array("D049_Flag_Tipo = 'MD'", '+T006_Quantidade_OC) < T006_Quantidade', 'D042_D049_Id = D009_D049_Id'),
+        array('Vendedor', 'Código', 'Sub-item', 'Descrição', 'Marca', 'Qtde', 'Falta', 'Embalagem', 'Qtde mín.', 'Estq. reserv.', 'Estq. físico', 'Estq. líquido', 'Estq. loja', 'OC', 'Estq. fora', 'Observação', 'Produto base', 'Comprador', 'UN', 'Preço', 'Orç.', 'Ped.', 'Data', 'Cliente')),
+    'producaoemergencia' => array('desabilitarProducaoEmergencia', 'Produção Emergência', array("D049_Flag_Tipo IN ('PD', 'IN')", '+T006_Quantidade_OP) < T006_Quantidade'), null),
+);
+$todas = array('C031' => $ambas['C031']);
+foreach ($faltas as $tela => [$chave, $rotulo, $trechos, $colunas]) {
+    $ligada = array('C031' => array($chave => 'N'));
+    $todas['C031'][$chave] = 'N';
+    [$status] = pedirJson('est', $tela, '', 'pagina=1', permissoes: array(94), banco: new BancoFalso(), hardness: $ligada);
+    exigir($status === 403, $tela . ' sem a 95: ' . $status);
+    [$status] = pedirJson('est', $tela, '', 'pagina=1', permissoes: array(95), banco: new BancoFalso(), hardness: array('C031' => array($chave => 'S')));
+    exigir($status === 404, $tela . ' desligada: ' . $status);
+    $b = (new BancoFalso())->quando('COUNT(', array(array('total' => '1')))->quando('FROM T006', array(array('T006_Id' => '60', 'T006_Codigo_Produto' => 'P1')));
+    [$status, $lista] = pedirJson('est', $tela, '', 'pagina=1&D001_Codigo_Produto=P1', permissoes: array(95), banco: $b, hardness: $ligada);
+    exigir($status === 200 && $lista['incluir']['permitido'] === false, $tela . ' so leitura: ' . $status);
+    exigir($colunas === null || array_column($lista['colunas'], 'rotulo') === $colunas, 'as colunas de ' . $tela . ': ' . json_encode(array_column($lista['colunas'], 'rotulo'), JSON_UNESCAPED_UNICODE));
+    $contem($b->ultima('LIMIT'), array_merge($trechos, array('D009_C004_Id = 3', 'T005_Flag_Status = 14', '= T005_C004_Id', "D001_Codigo_Produto LIKE '%P1%'", 'GROUP BY T006_Id')), $tela);
+}
+$rotas = array('Cotação Emergência' => '/fx/est/cotacaoemergencia/', 'Compras Emergência' => '/fx/est/comprasemergencia/', 'Montagens Emergência' => '/fx/est/montagensemergencia/',
+    'Serviços Emergência' => '/fx/est/servicosemergencia/', 'Produção Emergência' => '/fx/est/producaoemergencia/');
+[, $lista] = pedirJson('est', 'comprasestoque', '', 'pagina=1', permissoes: array(94, 95), banco: new BancoFalso(), hardness: $todas);
+exigir(array_filter(array_column($lista['abas'], 'rota', 'rotulo')) === $rotas, 'as cinco abas de emergencia: ' . json_encode($lista['abas']));
+[, $lista] = pedirJson('est', 'emergencia', '', 'pagina=1', permissoes: array(95), banco: new BancoFalso(), hardness: $todas);
+exigir(array_filter(array_column($lista['abas'], 'rota', 'rotulo')) === array_slice($rotas, 1), 'as abas de quem so tem a 95: ' . json_encode($lista['abas']));
+// Produzir e a ordem de produção são da aba Produção (est017/grid.php:295), não da Cotar.
+[$status] = $pedido('ordemProducao');
+exigir($status === 404, 'a aba Cotar nao gera op: ' . $status);
 
 echo "ok\n";
