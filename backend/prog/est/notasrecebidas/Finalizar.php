@@ -96,7 +96,7 @@ final class Finalizar
                 "UPDATE T013 SET T013_Flag_Classificacao = '', T013_Flag_Travar_Nota = 'S', T013_Numero_Controle = '" . $controle . "' WHERE T013_Id = " . Literal::texto($nota),
                 "UPDATE C004 SET C004_Ultimo_Numero_Controle = '" . $controle . "' WHERE C004_Id = " . $contexto->empresa,
                 'UPDATE T014 LEFT JOIN D009 ON D009_Id = T014_D009_Id LEFT JOIN D049 ON D049_Id = D009_D049_Id LEFT JOIN D001 ON D001_Id = D049_D001_Id'
-                    . ' LEFT JOIN T013 ON T013_Id = T014_T013_Id SET T014_D003_Id = D001_D003_Id, T014_Flag_Classificacao = T013_Flag_Classificacao WHERE T014_T013_Id = ' . Literal::texto($nota),
+                    . ' LEFT JOIN T013 ON T013_Id = T014_T013_Id SET T014_D003_Id = D001_D003_Id, T014_Flag_Classificacao = 0 WHERE T014_T013_Id = ' . Literal::texto($nota),
                 "UPDATE T224 LEFT JOIN T225 ON T225_T224_Id = T224_Id AND T225_Flag_Cancelada != 'S' LEFT JOIN T014 ON T014_T225_Id = T225_Id"
                     . " LEFT JOIN T013 ON T014_T013_Id = T013_Id SET T224_Flag_Status = '8', T224_Nome_Status = T224_Status_Pedido(T224_Flag_Status, T224_Id)"
                     . " WHERE T013_Id = " . Literal::texto($nota) . " AND T224_Flag_Status = '3'",
@@ -451,7 +451,7 @@ final class Finalizar
             $divisor = $divisor > 0 ? $divisor : 1.0;
             $campos = self::historico($nota, $cab, $item, $flag, $quantidade, $divisor);
             $sql = 'INSERT INTO T001 (T001_Data_Lancamento, T001_' . implode(', T001_', array_keys($campos)) . ') VALUES (CURDATE(), ' . implode(', ', array_fill(0, count($campos), '?')) . ')';
-            $gerado = $banco->executar($sql, array_values($campos));
+            $gerado = Nota::semEstrito($banco, $sql, array_values($campos));
             if ($gerado === false || $gerado === '') {
                 return Nota::FALHA;
             }
@@ -763,7 +763,7 @@ final class Finalizar
                 $campos['D073_Id'] = $contas['centro'];
             }
             $sql = 'INSERT INTO ' . $tabela . ' (' . $tabela . '_' . implode(', ' . $tabela . '_', array_keys($campos)) . ') VALUES (' . implode(', ', array_fill(0, count($campos), '?')) . ')';
-            if ($banco->executar($sql, array_values($campos)) === false) {
+            if (Nota::semEstrito($banco, $sql, array_values($campos)) === false) {
                 return $tabela === 'T002' ? 'falha na geração de contas a receber' : 'falha na geração de contas a pagar';
             }
         }
