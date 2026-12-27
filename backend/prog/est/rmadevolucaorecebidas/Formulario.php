@@ -8,7 +8,7 @@ use Fx\Framework\Definicao;
 use Fx\Framework\Tela\Parte;
 
 /** A célula Qtd Devolução grava em T014 (ven003/grid.php:2391). */
-final class Formulario implements Parte
+class Formulario implements Parte
 {
     public function definicao(Contexto $contexto): Definicao
     {

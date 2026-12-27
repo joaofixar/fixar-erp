@@ -1,7 +1,8 @@
 <?php
 
 // O RMA (est011) na tela nova: controle da empresa, ficha com atividades e documentos,
-// e as duas origens da nota de devolução. A remessa não entra. Nota de Devolução de Vendas fica.
+// e as duas origens da nota de devolução, que a Nota de Devolução de Vendas também abre. A remessa não entra.
+// A gravação da nota se testa em dominio-devolucao-banco.php.
 
 if (PHP_SAPI !== 'cli') {
     exit(1);
@@ -63,10 +64,14 @@ exigir(($emitidas['pedeFiltro'] ?? false) === true && $b->ultima('FROM T008') ==
 [, $emitidas, $b] = pedirJson('est', 'rmadevolucaoemitidas', '', 'pagina=1&T007_Numero_Nota_Fiscal=100', permissoes: $com);
 exigir(str_contains($b->ultima('T007_C004_Id'), 'T007_C004_Id = 3') && in_array('Qtd Devolução', array_column($emitidas['colunas'] ?? array(), 'rotulo'), true), 'emitidas da empresa');
 $itens = (new BancoFalso(array(array(
-    'T008_Id' => '6', 'T008_Quantidade' => '2', 'T008_Quantidade_Devolucao' => '1', 'D024_Id' => '8', 'D001_Codigo_Produto' => 'ABC',
+    'T008_Id' => '6', 'Nota' => '5', 'T008_Quantidade' => '2', 'T008_Quantidade_Devolucao' => '1', 'D024_Id' => '8', 'D001_Codigo_Produto' => 'ABC',
 ))))->quando('fx_devolucao_saldo', array());
 [, $gerou] = pedirJson('est', 'rmadevolucaoemitidas', 'comando/gerar', post: array('nota' => '100'), envio: true, permissoes: $com, banco: $itens);
-exigir(($gerou['ok'] ?? false) === true, 'a quantidade preenchida libera a nota: ' . json_encode($gerou));
+exigir(str_contains((string) ($gerou['geral'] ?? ''), 'A configuração recalcula as alíquotas'), 'a quantidade preenchida passa da conferência para a geração: ' . json_encode($gerou));
+$passou = (new BancoFalso(array(array('T008_Id' => '6', 'T008_Quantidade' => '2', 'T008_Quantidade_Devolucao' => '1', 'D024_Id' => '8', 'D001_Codigo_Produto' => 'ABC'))))
+    ->quando('fx_devolucao_saldo', array(array('quantidadeJaGerada' => '2', 'notas' => '90')));
+[, $gerou] = pedirJson('est', 'rmadevolucaoemitidas', 'comando/gerar', post: array('nota' => '100'), envio: true, permissoes: $com, banco: $passou);
+exigir(str_contains((string) ($gerou['geral'] ?? ''), 'Já geradas as notas 90'), 'o que já foi devolvido conta no saldo: ' . json_encode($gerou));
 [, $gerou] = pedirJson('est', 'rmadevolucaoemitidas', 'comando/gerar', post: array('nota' => '100'), envio: true, permissoes: $com, banco: new BancoFalso());
 exigir(($gerou['geral'] ?? '') === 'Preencha a quantidade dos produtos que serão devolvidos.', 'sem quantidade nao gera: ' . json_encode($gerou));
 $dois = (new BancoFalso(array(
@@ -82,6 +87,15 @@ exigir(($recebidas['pedeFiltro'] ?? false) === true && $b->ultima('FROM T014') =
 exigir(str_contains($b->ultima('T013_C004_Id'), 'T013_C004_Id = 3') && in_array('Qtd Devolução', array_column($recebidas['colunas'] ?? array(), 'rotulo'), true), 'recebidas da empresa');
 [$status] = pedirJson('est', 'rmadevolucaoemitidas', '', 'pagina=1', permissoes: array(14));
 exigir($status === 403, 'sem a C029 98 a origem emitida recusa');
+foreach (array('devolucaoemitidas', 'devolucaorecebidas') as $deVendas) {
+    [$status] = pedirJson('ven', $deVendas, '', 'pagina=1', permissoes: $com);
+    exigir($status === 403, 'a ' . $deVendas . ' de Vendas pede a C029 179, não a do RMA');
+    [$status, $lista] = pedirJson('ven', $deVendas, '', 'pagina=1', permissoes: array(179),
+        banco: (new BancoFalso())->quando('fx_devolucao_cfop', array(array('D006_Id' => '44', 'D006_Codigo_CFOP' => '1.202', 'D006_Descricao' => 'Devolução'))));
+    $campos = array_column($lista['comandos'][0]['campos'] ?? array(), null, 'id');
+    exigir($status === 200 && ($lista['pedeFiltro'] ?? false) === true && ($campos['cfop']['opcoes'][1]['valor'] ?? '') === '44' && isset($campos['locacao']) === ($deVendas === 'devolucaorecebidas'),
+        'a ' . $deVendas . ' de Vendas e os campos da geração: ' . json_encode($lista['comandos'] ?? null));
+}
 
 $fonte = require dirname(__DIR__) . '/menu/entradas.php';
 $acesso = array('permissoes' => array(98 => true), 'usuario' => 7);
@@ -109,6 +123,6 @@ foreach ($fonte as $entrada) {
         $devolucao = $entrada;
     }
 }
-exigir(str_contains((string) ($devolucao['legado'] ?? ''), 'ven003ContentDevolucao'), 'Nota de Devolução de Vendas continua no Hardness');
+exigir(($devolucao['tela'] ?? '') === 'ven/devolucaoemitidas' && ($devolucao['c029'] ?? null) === 179 && !isset($devolucao['legado']), 'Nota de Devolução de Vendas abre a tela nova');
 
 echo "ok\n";

@@ -8,7 +8,7 @@ use Fx\Framework\Definicao;
 use Fx\Framework\Tela\Parte;
 
 /** ven003GridDevolucao (src/hardness3/prog/ven/ven003/grid.php:2034-2068). */
-final class Grade implements Parte
+class Grade implements Parte
 {
     public function definicao(Contexto $contexto): Definicao
     {

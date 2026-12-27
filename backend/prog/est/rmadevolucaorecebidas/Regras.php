@@ -6,7 +6,7 @@ use Fx\Framework\Contexto;
 use Fx\Framework\Tela\Regras as Base;
 
 /** O item é de nota recebida da empresa da sessão (ven003/grid.php:2414). */
-final class Regras extends Base
+class Regras extends Base
 {
     public function pertence(Contexto $contexto, string $id): bool
     {
