@@ -40,7 +40,7 @@ $pedido = static fn (string $flag, array $mais = array()): array => array($mais 
 ));
 
 // A ficha: os comandos pela etapa.
-foreach (array('1' => array('separado', 'imprimir'), '2' => array('separado', 'limparSeparacao', 'imprimir'), '10' => array('conferido', 'imprimir'), '3' => array('imprimir')) as $flag => $esperados) {
+foreach (array('1' => array('separado', 'limparSeparacao', 'imprimir'), '2' => array('separado', 'limparSeparacao', 'imprimir'), '10' => array('conferido', 'imprimir'), '3' => array('imprimir')) as $flag => $esperados) {
     $banco = (new BancoFalso())->quando('D024_Nome_Fantasia, D022_Nome_Empresa', $pedido((string) $flag))->quando('FROM T005', $pedido((string) $flag));
     [, $ficha] = pedirJson('est', 'expedicao', 'form', 'acaoId=9', permissoes: array(20), banco: $banco);
     exigir(array_column($ficha['comandos'] ?? array(), 'nome') === $esperados, 'a ficha no status ' . $flag . ': ' . json_encode(array_column($ficha['comandos'] ?? array(), 'nome')));
@@ -109,7 +109,7 @@ $banco = (new BancoFalso())->quando('T006_Quantidade < T006_Quantidade_Separacao
     ->quando('SELECT T005_Flag_Status, T005_Nome_Status, T005_Flag_Pdv_Importado', array(array('T005_Flag_Status' => '2', 'T005_Nome_Status' => 'Separando', 'T005_Flag_Pdv_Importado' => 'N')));
 [, $recusa] = pedirJson('est', 'expedicao', 'comando/separado', post: array('chave' => '9'), envio: true, permissoes: array(20), banco: $banco);
 $texto = (string) ($recusa['geral'] ?? '');
-exigir(str_contains($texto, 'P10: pedido 4, separado 6,5') && str_contains($texto, 'P20: pedido 1.000, separado 2.000') && str_contains($texto, 'Limpar separação') && !str_contains($texto, 'Hardness')
+exigir(str_contains($texto, 'P10 (pedido 4, separado 6,5); P20 (pedido 1.000, separado 2.000)') && str_contains($texto, 'Limpar separação') && !str_contains($texto, 'Hardness')
     && !str_contains(implode("\n", $banco->passos), 'UPDATE'), 'o separado a mais lista os itens e nada grava: ' . json_encode($recusa, JSON_UNESCAPED_UNICODE));
 
 // O item em duas linhas da T238: a divisão que soma o pedido fica; a zerada volta inteira na primeira linha, e o gatilho não dobra.
@@ -130,18 +130,23 @@ foreach (array('dividido' => array('1', '3', array()), 'limpo' => array('0', '0'
     }
 }
 
-// Limpar separação (est002LimparSeparados, grid_func-ajax.php:872-880): só em Separando, sem nota ativa, tudo ou nada.
+// Limpar separação (est002LimparSeparados, grid_func-ajax.php:872-880): confirma antes, só na separação, sem nota ativa, tudo ou nada.
 $bancoLimpar = static fn (string $flag = '2', array $nota = array()): BancoFalso => (new BancoFalso())
     ->quando('D024_Nome_Fantasia, D022_Nome_Empresa', $pedido($flag))
     ->quando('SELECT T005_Flag_Status, T005_Nome_Status, T005_Flag_Pdv_Importado', array(array('T005_Flag_Status' => $flag, 'T005_Nome_Status' => 'Conferindo', 'T005_Flag_Pdv_Importado' => 'N')))
     ->quando('FROM T007', $nota);
-$limpar = static fn (?BancoFalso $falso, array $permissoes = array(20)): array => pedirJson('est', 'expedicao', 'comando/limparSeparacao', post: array('chave' => '9'), envio: true, permissoes: $permissoes, banco: $falso, usuario: 7);
+$limpar = static fn (?BancoFalso $falso, array $permissoes = array(20), array $post = array('confirmado' => 'S')): array => pedirJson('est', 'expedicao', 'comando/limparSeparacao', post: array('chave' => '9') + $post, envio: true, permissoes: $permissoes, banco: $falso, usuario: 7);
 $banco = $bancoLimpar();
 [, $limpou] = $limpar($banco);
 $sql = implode("\n", $banco->passos);
 exigir(($limpou['ok'] ?? false) === true && str_contains($sql, 'UPDATE T238 SET T238_Quantidade_Separacao = 0 WHERE T238_T005_Id = 9') && str_contains($sql, 'UPDATE T006 SET T006_Quantidade_Separacao = 0 WHERE T006_T005_Id = 9')
     && str_contains($sql, 'Limpou a separação') && end($banco->passos) === 'COMMIT', 'limpa a T238 e o T006: ' . json_encode(array($limpou, $sql)));
 exigir(str_contains($banco->ultima('FOR UPDATE'), 'T005_Id = 9'), 'trava o pedido antes de conferir a etapa');
+$banco = $bancoLimpar();
+[, $pergunta] = $limpar($banco, post: array());
+exigir(($pergunta['ok'] ?? true) === false && str_contains((string) ($pergunta['confirmar'] ?? ''), 'locação') && $banco->passos === array(), 'pergunta antes e avisa da divisão: ' . json_encode($pergunta));
+[, $limpou] = $limpar($bancoLimpar('1'));
+exigir(($limpou['ok'] ?? false) === true, 'o 1 também é separação: ' . json_encode($limpou));
 $banco = $bancoLimpar();
 [$status] = $limpar($banco, array(14));
 exigir($status === 403 && $banco->passos === array(), 'sem a C029 20 nao limpa');

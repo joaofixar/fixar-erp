@@ -37,7 +37,7 @@ final class Acoes
     public const NAO_ACHADO = 'Pedido não encontrado.';
     public const NF_ATIVA = 'Existe uma NF-e ativa para este pedido. Atualize a tela antes de continuar.';
     public const OUTRO_USUARIO = 'O pedido foi atualizado por outro usuário ou já possui NF-e ativa. Atualize a tela antes de continuar.';
-    public const SEPARADO_MAIOR = 'Há item com quantidade separada maior que a do pedido. Abra o pedido, use Limpar separação e separe de novo.';
+    public const SEPARADO_MAIOR = 'Há item com quantidade separada maior que a do pedido. Abra o pedido, use Limpar separação e separe de novo: ';
     public const NAO_CONFERIDO = 'Existem um ou mais itens que não foram conferidos!';
     public const LIMPAR_BOX = 'Você deve limpar o box para prosseguir.';
     public const NUMERO = 'Informe um número.';
@@ -72,13 +72,11 @@ final class Acoes
         $flag = (string) ($pedido['T005_Flag_Status'] ?? '');
         if ($flag === '1' || $flag === '2') {
             $comandos[] = self::declaracaoSeparado();
-        }
-        // O legado só limpa na janela da separação, com o pedido em 2 (content.php:301-324).
-        if ($flag === '2') {
             $comandos[] = array(
                 'nome' => self::LIMPAR,
                 'rotulo' => 'Limpar separação',
                 'permissao' => 20,
+                'perigo' => true,
                 'descricao' => 'Zera a quantidade separada de todos os itens. Depois, separe o pedido de novo.',
             );
         }
@@ -215,7 +213,11 @@ final class Acoes
             return count($pedidos) === 1 ? self::conferido($contexto, $pedidos[0], $dados) : self::geral(self::NAO_ACHADO);
         }
         if ($nome === self::LIMPAR) {
-            $recusa = self::limpar($contexto, (string) $pedidos[0]['T005_Id']);
+            if ((string) ($dados['confirmado'] ?? '') !== 'S') {
+                return array('ok' => false, 'confirmar' => 'Zerar a separação do pedido ' . $pedidos[0]['T005_Id'] . '? O item dividido em mais de uma locação perde a divisão:'
+                    . ' ao separar de novo, ele sai inteiro da locação do item.');
+            }
+            $recusa = self::limpar($contexto, $pedidos[0]);
             return $recusa === null ? array('ok' => true, 'chave' => (string) $pedidos[0]['T005_Id']) : self::geral($recusa);
         }
         $feitos = array();
@@ -267,12 +269,16 @@ final class Acoes
             return self::FALHA;
         }
         if ($maior !== array()) {
-            return self::SEPARADO_MAIOR . "\n\n" . implode("\n", array_map(static fn (array $i): string => $i['T006_Codigo_Produto'] . ': pedido '
-                . self::quantidade((string) $i['T006_Quantidade']) . ', separado ' . self::quantidade((string) $i['T006_Quantidade_Separacao']), $maior));
+            return self::SEPARADO_MAIOR . implode('; ', array_map(static fn (array $i): string => $i['T006_Codigo_Produto'] . ' (pedido '
+                . self::quantidade((string) $i['T006_Quantidade']) . ', separado ' . self::quantidade((string) $i['T006_Quantidade_Separacao']) . ')', $maior)) . '.';
         }
 
         $banco->iniciar();
-        $passos = array("UPDATE T006 SET T006_Quantidade_Separacao = T006_Quantidade WHERE T006_T005_Id = " . $id . " AND T006_Flag_Cancelado != 'S'");
+        if (!self::travar($banco, $id)) {
+            $banco->desfazer();
+            return self::FALHA;
+        }
+        $passos = array("UPDATE T006 SET T006_Quantidade_Separacao = T006_Quantidade WHERE T006_T005_Id = " . $id . " AND IFNULL(T006_Flag_Cancelado, 'N') != 'S'");
         if (!self::rodar($banco, $passos)) {
             return self::FALHA;
         }
@@ -290,14 +296,14 @@ final class Acoes
             $linhas[(string) $item['T006_Id']][] = (float) ($item['T238_Quantidade_Separacao'] ?? 0);
         }
         $passos = array();
-        $anterior = '';
+        $itemAnterior = '';
         foreach ($itens as $item) {
             $doItem = $linhas[(string) $item['T006_Id']];
             if (count($doItem) > 1 && abs(array_sum($doItem) - (float) $item['T006_Quantidade_Separacao']) < 0.000005) {
                 continue;
             }
-            $quantidade = $anterior === (string) $item['T006_Id'] ? 0.0 : (float) ($item['T006_Quantidade_Separacao'] ?? 0);
-            $anterior = (string) $item['T006_Id'];
+            $quantidade = $itemAnterior === (string) $item['T006_Id'] ? 0.0 : (float) ($item['T006_Quantidade_Separacao'] ?? 0);
+            $itemAnterior = (string) $item['T006_Id'];
             // Números, e NULL sem endereço (T066) ou depósito: o banco em modo estrito recusa ''
             // em coluna int, e o item sem endereço de estoque não tem um nem outro.
             $valores = array(
@@ -346,11 +352,14 @@ final class Acoes
      * conferência por volumes, que vem depois desta etapa. O pedido fica travado enquanto se confere, para
      * não zerar o que outra pessoa acabou de mandar adiante.
      */
-    private static function limpar(Contexto $contexto, string $id): ?string
+    private static function limpar(Contexto $contexto, array $pedido): ?string
     {
         $banco = $contexto->banco;
+        $id = (string) $pedido['T005_Id'];
+        // A etapa Separação junta o 1 e o 2 (ADR 0036).
+        $etapa = (string) $pedido['T005_Flag_Status'] === '1' ? '1' : '2';
         $banco->iniciar();
-        $recusa = $banco->consultar('SELECT T005_Id FROM T005 WHERE T005_Id = ' . $id . ' FOR UPDATE') === false ? self::FALHA : self::podeAvancar($banco, $id, '2');
+        $recusa = self::travar($banco, $id) ? self::podeAvancar($banco, $id, $etapa) : self::FALHA;
         if ($recusa !== null) {
             $banco->desfazer();
             return $recusa;
@@ -509,6 +518,12 @@ final class Acoes
             return self::FALHA;
         }
         return $nota === array() ? null : self::NF_ATIVA;
+    }
+
+    /** Separar e limpar travam o pedido antes dos itens, na mesma ordem: um espera o outro. */
+    private static function travar(Conexao $banco, string $id): bool
+    {
+        return $banco->consultar('SELECT T005_Id FROM T005 WHERE T005_Id = ' . $id . ' FOR UPDATE') !== false;
     }
 
     /** A trava do UPDATE de status do EST002 (281-296 e 437): nenhuma NF-e ativa fora a do PDV importado. */
