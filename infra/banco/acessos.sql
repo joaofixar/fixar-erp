@@ -109,3 +109,16 @@ CREATE TABLE IF NOT EXISTS fx_acesso_historico (
 INSERT IGNORE INTO C029 (C029_Id, C029_Descricao_Acesso, C029_Grupo, C029_Flag_NFe, C029_Flag_Tipo, C029_Flag_Modulo) VALUES
   (14, _latin1 X'4F72E7616D656E746F7320652070656469646F73', 'Vendas', 'N', 'M', NULL),
   (98, 'RMA', 'Estoque', 'N', 'M', NULL);
+
+-- Os links de Esqueci a senha (docs/adr/0072): só o resumo do token.
+CREATE TABLE IF NOT EXISTS fx_senha_recuperacao (
+  id int unsigned NOT NULL AUTO_INCREMENT,
+  usuario int unsigned NOT NULL,
+  resumo char(64) NOT NULL,
+  criada_em datetime NOT NULL DEFAULT current_timestamp(),
+  vence_em datetime NOT NULL,
+  usada_em datetime DEFAULT NULL,
+  PRIMARY KEY (id),
+  UNIQUE KEY resumo (resumo),
+  KEY usuario (usuario)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

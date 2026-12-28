@@ -26,9 +26,11 @@ final class TrocaDeSenha
 
     /**
      * @param array<string, mixed> $dados o envio: nova, confirmacao e, com $conferirAtual, atual
+     * @param \Closure(): ?string|null $naTransacao roda antes do UPDATE, na mesma transação; a mensagem desfaz tudo
+     * @param string $origem de onde veio a troca, para a auditoria
      * @return array{ok: bool} no formato da gravação: erros pelo campo, ou geral
      */
-    public static function executar(Contexto $contexto, string $id, array $dados, bool $conferirAtual, ?\DateTimeImmutable $hoje = null): array
+    public static function executar(Contexto $contexto, string $id, array $dados, bool $conferirAtual, ?\DateTimeImmutable $hoje = null, ?\Closure $naTransacao = null, string $origem = ''): array
     {
         $texto = static fn (string $chave): string => is_string($dados[$chave] ?? null) ? $dados[$chave] : '';
         $banco = $contexto->banco;
@@ -49,6 +51,11 @@ final class TrocaDeSenha
         if (!$banco->iniciar()) {
             return array('ok' => false, 'geral' => self::FALHA);
         }
+        $recusa = $naTransacao !== null ? $naTransacao() : null;
+        if ($recusa !== null) {
+            $banco->desfazer();
+            return array('ok' => false, 'geral' => $recusa);
+        }
         if ($banco->executar($sql, array_merge(array_values($colunas), array($id))) === false || !$banco->confirmar()) {
             $banco->desfazer();
             return array('ok' => false, 'geral' => self::FALHA);
@@ -61,7 +68,7 @@ final class TrocaDeSenha
             'C007',
             $id,
             Auditoria::alterados($usuario, $colunas),
-            $sql,
+            $sql . ($origem !== '' ? ' | ' . $origem : ''),
             $contexto->usuario,
             $contexto->ip,
             array_fill_keys(Senha::COLUNAS, ''),

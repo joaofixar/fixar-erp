@@ -35,6 +35,8 @@ services:
       FX_DB_NOME: ${MARIADB_DATABASE:-fixar}
       FX_DB_USUARIO: ${MARIADB_USER:-fixar}
       FX_DB_SENHA: ${MARIADB_PASSWORD:?defina MARIADB_PASSWORD}
+      # O endereço do sistema no link de Esqueci a senha (ADR 0072). Vazio, o link não é enviado.
+      FX_URL: ${FX_URL:-}
       # O bucket privado do ERP no Cloudflare R2 (ADR 0032): o avatar do usuário. Vazio, a janela
       # do usuário não oferece a troca. O prefixo separa os ambientes no mesmo bucket.
       FX_R2_CONTA: ${FX_R2_CONTA:-}
