@@ -143,7 +143,7 @@ final class XmlDaNota
             'verProc' => 'FX ERP',
         )));
         foreach ($referencias as $r) {
-            if ((string) $r['T132_Tipo'] === 'NFe') {
+            if ((string) $r['T132_Tipo'] === 'NFe' && (string) $r['T132_Cupom_Modelo'] !== 'PA') {
                 $mk->tagrefNFe(self::std(array('refNFe' => (string) $r['T132_Chave_Acesso'])));
             }
         }
@@ -302,11 +302,36 @@ final class XmlDaNota
         }
         // A biblioteca soma os itens; o Hardness mandava o total da nota e a Sefaz recusava a diferença. Sem conferir, a
         // devolução com desconto só no cabeçalho sairia autorizada por outro valor.
-        if ($devolucao && preg_match('#<vNF>([\d.]+)</vNF>#', $xml, $m) === 1 && self::v($m[1]) !== self::v($n['T007_Valor_Total'])) {
+        $xml = self::comTotalDesonerado($xml);
+        preg_match('#<vNF>([\d.]+)</vNF>#', $xml, $m);
+        if ($devolucao && self::v($m[1] ?? 0) !== self::v($n['T007_Valor_Total'])) {
             return 'O total da nota (' . number_format((float) $n['T007_Valor_Total'], 2, ',', '.') . ') não bate com a soma dos itens ('
-                . number_format((float) $m[1], 2, ',', '.') . '). Confira o desconto e as despesas.';
+                . number_format((float) ($m[1] ?? 0), 2, ',', '.') . '). Confira o desconto, o frete, as despesas e o ST dos itens.';
         }
         return array('xml' => $xml, 'chave' => $mk->getChave());
+    }
+
+    /**
+     * O vNF com a desoneração abatida só dos itens que a deduzem. A sped-nfe abate a soma de todos, ou nada, conforme
+     * o último item (Make::indDeduzDeson).
+     */
+    private static function comTotalDesonerado(string $xml): string
+    {
+        if (!str_contains($xml, '<indDeduzDeson>')) {
+            return $xml;
+        }
+        $dom = new \DOMDocument();
+        $dom->loadXML($xml);
+        $valor = static fn (\DOMElement $grupo, string $tag): float => (float) $grupo->getElementsByTagName($tag)->item(0)?->textContent;
+        $total = $dom->getElementsByTagName('ICMSTot')->item(0);
+        $vNF = -$valor($total, 'vDesc');
+        foreach (array('vProd', 'vST', 'vFCPST', 'vICMSMonoReten', 'vFrete', 'vSeg', 'vOutro', 'vII', 'vIPI', 'vIPIDevol') as $tag) {
+            $vNF += $valor($total, $tag);
+        }
+        foreach ($dom->getElementsByTagName('det') as $item) {
+            $vNF -= $valor($item, 'indDeduzDeson') === 1.0 ? $valor($item, 'vICMSDeson') : 0;
+        }
+        return (string) preg_replace('#<vNF>[^<]*</vNF>#', '<vNF>' . number_format($vNF, 2, '.', '') . '</vNF>', $xml);
     }
 
     /**

@@ -102,6 +102,15 @@ $transmitir = static function (BancoFalso $falso) use ($pfx): string {
     return $enviado[0];
 };
 $recusa('desconto só no cabeçalho', $banco(array('T007_Valor_Total' => '40.00')), 'não bate com a soma dos itens (44,00)');
+// A desoneração abate só no item que a deduz, em qualquer ordem: 80 + 8 de IPI - 5.
+$desonerado = array('T008_D059_Id' => '5', 'D059_Codigo_ST' => '40', 'T008_Valor_ICMS_Desonerado' => '5', 'T008_Motivo_Desoneracao_ICMS' => '9', 'D006_Deduz_ICMS_Desonerado_Valor_Total' => 'S', 'T008A_Item_DFe_Referenciado' => '5');
+foreach (array(array($desonerado, array()), array(array(), $desonerado)) as $itens) {
+    $xml = $transmitir($banco(array('T007_Valor_Total' => '83.00'), $itens));
+    exigir(str_contains($xml, '<vICMSDeson>5.00</vICMSDeson>') && str_contains($xml, '<vNF>83.00</vNF>'), 'a desoneração de um item só: ' . $xml);
+}
+// O pagamento antecipado (PA) não é referência: não vira NFref nem conflita com a do item.
+$xml = $transmitir($banco(cabecalho: array(array('T132_Tipo' => 'NFe', 'T132_Chave_Acesso' => $origem, 'T132_Cupom_Modelo' => 'PA'))));
+exigir(!str_contains($xml, '<NFref>') && str_contains($xml, '<DFeReferenciado>'), 'PA fora das referências: ' . $xml);
 $xml = $transmitir($banco(array('T007_Valor_Total' => '84.00'), array(array(), array('T008A_Item_DFe_Referenciado' => '5', 'T008_Valor_IPI_Devolucao' => '0'))));
 foreach (array('<finNFe>4</finNFe>', '<impostoDevol><pDevol>100.00</pDevol><IPI><vIPIDevol>4.00</vIPIDevol></IPI></impostoDevol>', '<DFeReferenciado><chaveAcesso>' . $origem . '</chaveAcesso><nItem>2</nItem></DFeReferenciado>',
     '<nItem>5</nItem>', '<vProd>80.00</vProd>', '<vNF>84.00</vNF>', '<tPag>90</tPag>') as $trecho) {
