@@ -67,7 +67,7 @@ Sem substituta pronta (10):
 
 - **Vendas:** C.R.M. antigo (CRM), Emails (EML), PDV. O PDV depende da NFC-e (modelo 65), que o framework ainda não emite.
 - **Fiscal:** Exportação EBS (EBS).
-- **Comex:** Importação (IMP), Análise PO (APO). Pronto só o cálculo do custo da D.I. (`Fx\Dominio\Comex\CustoDaImportacao`, ADR 0073), ainda sem tela.
+- **Comex:** Importação (IMP), Análise PO (APO). Prontos o cálculo do custo da D.I. (`Fx\Dominio\Comex\CustoDaImportacao`, ADR 0073) e a tela da D.I., com lista, ficha e itens (`imp/di`); faltam despesas e Calcular, nota, estoque e arquivos, e o menu segue no Hardness.
 - **Gerencial:** BI Dashboards (BID), API. As duas esperam o levantamento de uso na produção.
 - **Configuração:** BI (CBI), Suporte Técnico (SUP).
 

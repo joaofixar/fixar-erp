@@ -14,6 +14,11 @@ use Fx\Prog\Est\Cotacoes\Grade as DasCotacoes;
  */
 final class Grade implements Parte
 {
+    /** $onde: a condição a mais de quem reaproveita a lista. */
+    public function __construct(private string $onde = '')
+    {
+    }
+
     public function definicao(Contexto $contexto): Definicao
     {
         $grade = Construtor::de('D001')
@@ -30,6 +35,9 @@ final class Grade implements Parte
         // EST015.php:9599-9603: a C031 separa o produto por empresa.
         if ($contexto->configuracao('SeparaProdutoPorEmpresa') === 'S') {
             $grade->onde('IF(D001_C004_Id > 0, D001_C004_Id = ' . $contexto->empresa . ', 1=1)');
+        }
+        if ($this->onde !== '') {
+            $grade->onde($this->onde);
         }
         return $grade
             ->agrupar('D009_Id')
