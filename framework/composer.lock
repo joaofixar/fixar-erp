@@ -457,16 +457,16 @@
         },
         {
             "name": "nfephp-org/sped-da",
-            "version": "v1.2.0",
+            "version": "v1.2.1",
             "source": {
                 "type": "git",
                 "url": "https://github.com/nfephp-org/sped-da.git",
-                "reference": "2fad6d0cae0fa27c1162311c25d98c6bcf19f0fa"
+                "reference": "d4031353c67fa470d5ac3340f31d3e559730a92b"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/nfephp-org/sped-da/zipball/2fad6d0cae0fa27c1162311c25d98c6bcf19f0fa",
-                "reference": "2fad6d0cae0fa27c1162311c25d98c6bcf19f0fa",
+                "url": "https://api.github.com/repos/nfephp-org/sped-da/zipball/d4031353c67fa470d5ac3340f31d3e559730a92b",
+                "reference": "d4031353c67fa470d5ac3340f31d3e559730a92b",
                 "shasum": ""
             },
             "require": {
@@ -529,9 +529,9 @@
             ],
             "support": {
                 "issues": "https://github.com/nfephp-org/sped-da/issues",
-                "source": "https://github.com/nfephp-org/sped-da/tree/v1.2.0"
+                "source": "https://github.com/nfephp-org/sped-da/tree/v1.2.1"
             },
-            "time": "2026-12-16T23:44:15+00:00"
+            "time": "2026-12-20T01:35:57+00:00"
         },
         {
             "name": "nfephp-org/sped-gtin",
@@ -617,16 +617,16 @@
         },
         {
             "name": "nfephp-org/sped-nfe",
-            "version": "v5.2.13",
+            "version": "v5.2.14",
             "source": {
                 "type": "git",
                 "url": "https://github.com/nfephp-org/sped-nfe.git",
-                "reference": "6996df84865210049e6d36a23861d71c1d329b33"
+                "reference": "f556b1ba7803090d8b4ed70c10673684e762b946"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/nfephp-org/sped-nfe/zipball/6996df84865210049e6d36a23861d71c1d329b33",
-                "reference": "6996df84865210049e6d36a23861d71c1d329b33",
+                "url": "https://api.github.com/repos/nfephp-org/sped-nfe/zipball/f556b1ba7803090d8b4ed70c10673684e762b946",
+                "reference": "f556b1ba7803090d8b4ed70c10673684e762b946",
                 "shasum": ""
             },
             "require": {
@@ -693,9 +693,9 @@
             ],
             "support": {
                 "issues": "https://github.com/nfephp-org/sped-nfe/issues",
-                "source": "https://github.com/nfephp-org/sped-nfe/tree/v5.2.13"
+                "source": "https://github.com/nfephp-org/sped-nfe/tree/v5.2.14"
             },
-            "time": "2026-12-15T20:09:45+00:00"
+            "time": "2026-12-21T12:10:18+00:00"
         },
         {
             "name": "phpmailer/phpmailer",
