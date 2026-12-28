@@ -50,7 +50,7 @@ final class Autorizacao
     public static function transmitir(Conexao $banco, string $nota, \Closure $porta, string $pasta, array $responsavel, int $esperaRecibo = 3): array
     {
         $linhas = $banco->consultar(
-            'SELECT T007_Id, T007_Numero_Nota_Fiscal, T007_Serie, T007_Flag_ACP, T007_Flag_Cancelada, T007_Numero_Protocolo_Nfe,'
+            'SELECT T007_Id, T007_Numero_Nota_Fiscal, T007_Serie, T007_Flag_ACP, T007_Flag_Cancelada, T007_Flag_Travar_Nota, T007_Numero_Protocolo_Nfe,'
             . ' T007_Chave_Acesso_Nfe, T007_Numero_Recibo_Nfe, T007_Ambiente_NFe, C004_Id, C004_Nome_Empresa, C004_Cnpj, C004_Certificado_Digital,'
             . ' C004_Senha_Certificados, C004_Flag_Tipo_Preenchimento_Reforma_Tributaria, T007_Empresa_Usuaria_Uf'
             . ' FROM T007 LEFT JOIN C004 ON C004_Id = T007_C004_Id WHERE T007_Id = ?',
@@ -65,6 +65,10 @@ final class Autorizacao
         }
         if ((string) $n['T007_Flag_Cancelada'] === 'S') {
             return self::fim(false, 106, 'A nota está cancelada e não pode ser transmitida.');
+        }
+        // Aberta depois de entrar na fila (Habilitar edição): o que está na nota ainda não é o que vai à Sefaz.
+        if ((string) ($n['T007_Flag_Travar_Nota'] ?? '') === 'N') {
+            return self::gravar($banco, $nota, 109, 'A nota está aberta para edição. Finalize antes de transmitir.');
         }
         $empresa = self::empresa($n);
         if ($empresa === null) {

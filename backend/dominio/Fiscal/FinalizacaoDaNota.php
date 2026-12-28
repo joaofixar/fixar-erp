@@ -2,7 +2,6 @@
 
 namespace Fx\Dominio\Fiscal;
 
-use Fx\Dominio\Estoque\Historico;
 use Fx\Dominio\Financeiro\TitulosDaNota;
 use Fx\Framework\Banco\Conexao;
 use Fx\Framework\Contexto;
@@ -16,7 +15,7 @@ use Fx\Prog\Ven\Crm\Parcelas;
  */
 final class FinalizacaoDaNota
 {
-    public const FALHA = 'Não foi possível finalizar a nota.';
+    public const FALHA = 'Não foi possível gravar. Nada mudou na nota; tente de novo.';
     private const ANTIGO = ' Finalize a nota pelo sistema antigo.';
 
     /** @return string|null null quando gravou */
@@ -31,9 +30,7 @@ final class FinalizacaoDaNota
         $itens = $banco->consultar(
             'SELECT T008_Id AS ItemDaNota, T008_D009_Id, T008_T006_Id, T008_T008_Id, T008_T066_Id, T008_Codigo_Produto, T008_Descricao_Produto, T008_Quantidade, T008_Valor_Preco_Unitario,'
             . ' D009_C004_Id, D006_Codigo_CFOP, D006_Flag_Estoque, D006_Flag_Venda_Compra_Outros, D006_Flag_Unidade_Tributavel, D005_D037_Id_Tributavel, D001_Quantidade_Tributavel,'
-            . ' D024_Nome_Empresa AS Fornecedor, D024_Data_Irregular,'
-            // O ST já lançado numa finalização anterior não se lança de novo.
-            . ' EXISTS (SELECT 1 FROM T290 WHERE T290_T008_Id = T008_Id) OR (T008_T008_Id > 0 AND EXISTS (SELECT 1 FROM T001 WHERE T001_T008_Id = T008_Id)) AS StLancado'
+            . ' D024_Nome_Empresa AS Fornecedor, D024_Data_Irregular'
             . ' FROM T008 LEFT JOIN D009 ON D009_Id = T008_D009_Id LEFT JOIN D049 ON D049_Id = D009_D049_Id LEFT JOIN D001 ON D001_Id = D049_D001_Id'
             . ' LEFT JOIN D024 ON D024_Id = D049_D024_Id LEFT JOIN D006 ON D006_Id = T008_D006_Id LEFT JOIN D005 ON D005_Id = T008_D005_Id WHERE T008_T007_Id = ? ORDER BY T008_Id',
             array($nota)
@@ -47,7 +44,7 @@ final class FinalizacaoDaNota
         }
         $cfop = $cfops[0];
 
-        $erro = self::desfazerAnterior($contexto, $banco, $nota)
+        $erro = EstornoDaFinalizacao::desfazer($contexto, $banco, $nota)
             ?? self::rodar($banco, array(array('UPDATE T007 SET T007_D006_Id = ?, T007_Codigo_CFOP = ? WHERE T007_Id = ?', array((string) $cfop['D006_Id'], (string) $cfop['D006_Codigo_CFOP'], $nota))));
         $totais = $erro ?? ItensDaNota::totalizar($banco, $nota);
         if (is_string($totais)) {
@@ -216,36 +213,6 @@ final class FinalizacaoDaNota
             : 'A devolução passa da quantidade da nota de origem no item ' . $linhas[0]['T008_Codigo_Produto'] . ' em ' . self::numero((float) $linhas[0]['Excedido']) . '.');
     }
 
-    /** A nota destravada no sistema antigo se finaliza de novo, do zero (VEN003.php:8460-8560). */
-    private static function desfazerAnterior(Contexto $contexto, Conexao $banco, string $nota): ?string
-    {
-        foreach (array(
-            'A nota tem título em remessa bancária.' => "SELECT T002_Id FROM T002 WHERE T002_T007_Id = ? AND T002_T035_Id > 0 AND T002_Flag_Cancelada != 'S' LIMIT 1",
-            'A nota tem boleto que também cobra outra nota.' => 'SELECT outra.T002_Id FROM T002 AS atual JOIN T002 AS outra ON outra.T002_T117_Id = atual.T002_T117_Id AND outra.T002_T007_Id <> atual.T002_T007_Id'
-                . ' WHERE atual.T002_T007_Id = ? AND atual.T002_T117_Id > 0 LIMIT 1',
-            // O Hardness apagaria o recebimento junto; o cancelamento da nota já o recusa.
-            'A nota tem título já recebido.' => "SELECT T002_Id AS Recebido FROM T002 LEFT JOIN D027 ON D027_Id = T002_D027_Id WHERE T002_T007_Id = ? AND T002_Data_Recebimento != '0000-00-00'"
-                . " AND IFNULL(D027_Flag_Baixa_Automatica, 'N') <> 'S' LIMIT 1",
-        ) as $motivo => $sql) {
-            $achou = $banco->consultar($sql, array($nota));
-            if ($achou !== array()) {
-                return $achou === false ? self::FALHA : $motivo;
-            }
-        }
-        $movidos = self::movidos($banco, $nota);
-        if ($movidos === false) {
-            return self::FALHA;
-        }
-        return self::rodar($banco, array(
-            array('DELETE T117 FROM T117 JOIN T002 ON T002_T117_Id = T117_Id WHERE T002_T007_Id = ?', array($nota)),
-            array('DELETE T019 FROM T019 JOIN T002 ON T002_Id = T019_T002_Id WHERE T002_T007_Id = ?', array($nota)),
-            array('DELETE FROM T019 WHERE T019_T007_Id = ?', array($nota)),
-            array('DELETE FROM T001 WHERE T001_T007_Id = ?', array($nota)),
-            array('DELETE FROM T002 WHERE T002_T007_Id = ?', array($nota)),
-            array('DELETE FROM T015 WHERE T015_T007_Id = ?', array($nota)),
-        )) ?? self::refazerSaldos($contexto, $banco, $movidos);
-    }
-
     /** @return array<string, mixed>|null o que a totalização acabou de gravar */
     private static function totais(Conexao $banco, string $nota): ?array
     {
@@ -377,52 +344,25 @@ final class FinalizacaoDaNota
         }
         foreach ($itens as $i) {
             $quantidade = (float) $i['T008_Quantidade'];
-            if ((int) $i['StLancado'] !== 0 || $quantidade <= 0) {
+            if ($quantidade <= 0) {
                 continue;
             }
             if ((int) $i['T008_T008_Id'] > 0 && (string) $n['T007_Flag_Finalidade_NFe'] === '4') {
-                $erro ??= self::devolverSt($banco, (string) $i['T008_T008_Id'], $quantidade, $numero);
+                $erro ??= self::devolverSt($banco, (string) $i['T008_T008_Id'], (string) $i['ItemDaNota'], $quantidade, $numero);
             } elseif ((string) $i['D006_Flag_Estoque'] === 'D' && (string) $i['D006_Flag_Venda_Compra_Outros'] === 'V' && !$complementar) {
                 $erro ??= GeracaoDaNota::stDeCompra($banco, (string) $i['T008_D009_Id'], $quantidade, (string) $i['ItemDaNota']);
             }
         }
-        $movidos = self::movidos($banco, $nota);
-        return $erro ?? ($movidos === false ? self::FALHA : self::refazerSaldos($contexto, $banco, $movidos));
-    }
-
-    /** @return list<array<string, mixed>>|false os produtos que o histórico da nota move, e desde quando */
-    private static function movidos(Conexao $banco, string $nota): array|false
-    {
-        return $banco->consultar("SELECT T001_D009_Id, MIN(T001_Data_Lancamento) AS Desde, MAX(T001_Flag_Operacao = 'E') AS Entrada FROM T001"
-            . " WHERE T001_T007_Id = ? AND T001_D009_Id > 0 AND T001_Flag_Operacao <> 'N' GROUP BY T001_D009_Id", array($nota));
-    }
-
-    /**
-     * O saldo de cada produto. O Historico parte de uma linha já calculada: a janela passa de todas as que a nota
-     * pôs ou tirou, senão ele partiria de uma linha nova, de saldo zero. As 20 a mais são as do cancelamento.
-     */
-    private static function refazerSaldos(Contexto $contexto, Conexao $banco, array $movidos): ?string
-    {
-        foreach ($movidos as $m) {
-            $produto = (string) $m['T001_D009_Id'];
-            $linhas = $banco->consultar('SELECT COUNT(*) AS Linhas FROM T001 WHERE T001_D009_Id = ? AND T001_Data_Lancamento >= ?', array($produto, (string) $m['Desde']));
-            if ($linhas === false) {
-                return self::FALHA;
-            }
-            $janela = 20 + (int) ($linhas[0]['Linhas'] ?? 0);
-            $erro = (int) $m['Entrada'] > 0 ? Historico::reprocessarEntrada($banco, $contexto, $produto, $janela) : Historico::reprocessarVenda($banco, $produto, $janela);
-            if ($erro !== null) {
-                return $erro;
-            }
-        }
-        return null;
+        $movidos = EstornoDaFinalizacao::movidos($banco, $nota);
+        return $erro ?? ($movidos === false ? self::FALHA : EstornoDaFinalizacao::refazerSaldos($contexto, $banco, $movidos));
     }
 
     /**
      * A devolução devolve o ST ao lote da compra (CAD002::populaT290 com 'C', CAD002.php:11629). O Hardness soma a
      * quantidade inteira em cada lote do item; aqui ela se reparte, senão o saldo passaria do que foi vendido.
+     * O item e a quantidade ficam na T290A, para EstornoDaFinalizacao saber o que voltar.
      */
-    private static function devolverSt(Conexao $banco, string $origem, float $quantidade, string $numero): ?string
+    private static function devolverSt(Conexao $banco, string $origem, string $item, float $quantidade, string $numero): ?string
     {
         $lotes = $banco->consultar('SELECT T290_Id, T290_T289_Id, T290_Quantidade FROM T290 WHERE T290_T008_Id = ? AND T290_Quantidade > 0 ORDER BY T290_Id', array($origem));
         if ($lotes === false) {
@@ -439,7 +379,8 @@ final class FinalizacaoDaNota
             $texto = 'Gerado nota devolução número ' . $numero . ' - Qtd dev: ' . self::numero($volta);
             $passos[] = array('UPDATE T289 SET T289_Quantidade_Saldo = T289_Quantidade_Saldo + ? WHERE T289_Id = ?', array($valor, (string) $l['T290_T289_Id']));
             $passos[] = array("UPDATE T290 SET T290_Quantidade = T290_Quantidade - ?, T290_Flag_Operacao = 'C' WHERE T290_Id = ?", array($valor, (string) $l['T290_Id']));
-            $passos[] = array('INSERT INTO T290A (T290A_T290_Id, T290A_Observacao) VALUES (?, ?) ON DUPLICATE KEY UPDATE T290A_Observacao = VALUES(T290A_Observacao)', array((string) $l['T290_Id'], $texto));
+            $passos[] = array('INSERT INTO T290A (T290A_T290_Id, T290A_Observacao, T290A_T008_Id_Devolucao, T290A_Quantidade_Devolucao) VALUES (?, ?, ?, ?) ON DUPLICATE KEY UPDATE T290A_Observacao = VALUES(T290A_Observacao),'
+                . ' T290A_T008_Id_Devolucao = VALUES(T290A_T008_Id_Devolucao), T290A_Quantidade_Devolucao = VALUES(T290A_Quantidade_Devolucao)', array((string) $l['T290_Id'], $texto, $item, $valor));
         }
         return self::rodar($banco, $passos);
     }

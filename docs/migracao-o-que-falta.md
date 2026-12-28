@@ -40,7 +40,7 @@ Nas telas, duas coisas ainda prendem o Hardness, além das 41 entradas do menu:
 
 Fora das telas, rotinas agendadas, REST API, webhooks, MCP, integrações e coletor ainda rodam no código do Hardness. O ADR 0021 deixa essa parte como está até a operação pedir outra coisa ou o Hardness ser desligado.
 
-Dentro de telas que já migraram, dois buracos combinados: a nota de devolução nasce no framework (ADR 0071), mas finalizar e transmitir segue no Hardness, em Notas Fiscais; e a Conferência Cega não abre o faturamento do pedido.
+Dentro de telas que já migraram, um buraco combinado: a Conferência Cega não abre o faturamento do pedido.
 
 ## Menu que já é framework (60)
 
@@ -57,7 +57,7 @@ Dentro de telas que já migraram, dois buracos combinados: a nota de devolução
 
 Com back-end adiantado (6):
 
-- **Notas Fiscais (NFS):** a tela nova (`ven/notas`) tem lista, ficha, DANFE, XML, e-mail, cancelamento, inutilização e carta de correção. O Incluir grava a NF-e sem pedido: cabeçalho, itens com o imposto calculado, transporte, parcelas e nota referenciada por chave. O Finalizar numera, baixa o estoque e gera os títulos, também na nota de devolução. Faltam a transmissão, excluir a nota e editar a que veio de pedido. A nota com CFOP que gera contas a pagar, com ST em contas a pagar ou de importação ainda se finaliza na antiga. Depois disso a NFS passa a abrir a nova.
+- **Notas Fiscais (NFS):** a tela nova (`ven/notas`) tem lista, ficha, DANFE, XML, e-mail, cancelamento, inutilização e carta de correção. O Incluir grava a NF-e sem pedido: cabeçalho, itens com o imposto calculado, transporte, parcelas e nota referenciada por chave. O Finalizar numera, baixa o estoque e gera os títulos, também na nota de devolução. O Transmitir põe a nota na fila da Sefaz, a mesma da Expedição; antes da autorização dá para pré-visualizar o DANFE, habilitar a edição (C029 214) e excluir, inclusive a nota que veio de pedido. A nota com CFOP que gera contas a pagar, com ST em contas a pagar ou de importação ainda se finaliza na antiga. Depois disso a NFS passa a abrir a nova.
 - **Emitir Notas Fiscais da Loja (NFL):** sai do menu, e o código abre a Expedição na aba Emitir NF. Antes, conferir na produção se algum perfil tem a C029 17 sem a 20.
 - **SPED Fiscal (SPF) e SPED Contribuições (SPC):** os blocos estão em `backend/dominio/Fiscal/SpedFiscal` e `SpedContribuicoes`. Falta o desenho da tela, a paridade de um mês com o Hardness e o validador da Receita.
 - **Cidades (CID):** o back-end está em `fis/cidades` (cidades e bairros). A troca do menu está na branch `feat/cidades-no-menu` (só local em 22/12, sem push), fora da `master`, e deixa de fora a aba CEP (`global.W004`), que fica em outro banco.
@@ -100,7 +100,7 @@ O que as telas ainda mandam fazer no Hardness:
 ## Por onde continuar
 
 1. Fechar o que está adiantado: Cidades, Opções, os dois SPED, NFL e o que falta em Notas Fiscais.
-2. Finalizar e transmitir a nota de devolução: portar `VEN003::finalizarNf` e, no XML, a referência por item e o IPI devolvido.
+2. Transmitir a nota de devolução: conferir no XML a referência por item e o IPI devolvido.
 3. Importação e Análise PO, e o PDV com a NFC-e.
 4. Fechar as quatro escritas do S.R.M. que ainda voltam ao Hardness.
 5. Com a última tela fora, remover `legado.ts` e fazer a virada do acesso.

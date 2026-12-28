@@ -224,6 +224,11 @@ try {
         }
     };
     $pasta = sys_get_temp_dir() . '/fx-dados-teste/nfe';
+    // O Pré-visualizar, antes de transmitir: PDF pela sped-da, sem gravar nada na nota.
+    $previa = \Fx\Dominio\Fiscal\Nfe\Danfe::previa($banco, (string) $r['nota'], dirname($pasta));
+    exigir(is_array($previa) && str_starts_with($previa['pdf'], '%PDF'), 'prévia do DANFE em PDF: ' . (is_string($previa) ? $previa : ''));
+    $antes = $banco->consultar('SELECT T007_Chave_Acesso_Nfe FROM T007 WHERE T007_Id = ?', array($r['nota']))[0];
+    exigir((string) $antes['T007_Chave_Acesso_Nfe'] === '', 'a prévia não grava a chave');
     $resultado = Autorizacao::transmitir($banco, $r['nota'], static fn (array $empresa): PortaDaSefaz => $falsa, $pasta,
         array('CNPJ' => '11222333000181', 'xContato' => 'Teste', 'email' => 'teste@exemplo.com.br', 'fone' => '1133334444'), 0);
     exigir($resultado['ok'] === true && $resultado['codigo'] === 9, 'autorizada: ' . json_encode($resultado));

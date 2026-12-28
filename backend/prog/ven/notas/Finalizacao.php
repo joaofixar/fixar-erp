@@ -30,23 +30,33 @@ final class Finalizacao
                 ? array('confirmar' => 'Finalizar esta nota? Ela recebe o número, baixa o estoque, gera os títulos e não se altera mais.')
                 : array('geral' => $trava));
         }
-        if (!$banco->iniciar()) {
-            return array('ok' => false, 'geral' => FinalizacaoDaNota::FALHA);
+        $motivo = self::naNota($contexto, $nota, 'finalizar', static fn (): ?string => Regras::trava($contexto, $nota, true) ?? FinalizacaoDaNota::gravar($contexto, $banco, $nota));
+        return $motivo === null ? array('ok' => true, 'chave' => $nota, 'mensagem' => 'Nota finalizada.') : array('ok' => false, 'geral' => $motivo);
+    }
+
+    /**
+     * Roda $gravar com a nota e a empresa travadas, e desfaz tudo se ele devolver um motivo.
+     *
+     * @param \Closure(): ?string $gravar
+     */
+    public static function naNota(Contexto $contexto, string $nota, string $oque, \Closure $gravar): ?string
+    {
+        $banco = $contexto->banco;
+        if ($banco === null || !$banco->iniciar()) {
+            return FinalizacaoDaNota::FALHA;
         }
         // A empresa põe as finalizações em fila (número e saldo), e a nota não finaliza duas vezes. Antes de qualquer
         // leitura, que fixaria a fotografia da transação com os valores antigos.
         $travou = $banco->consultar('SELECT C004_Id FROM C004 WHERE C004_Id = ? FOR UPDATE', array($contexto->empresa)) !== false
             && $banco->consultar('SELECT T007_Id FROM T007 WHERE T007_Id = ? FOR UPDATE', array($nota)) !== false;
-        $motivo = $travou ? Regras::trava($contexto, $nota, true) ?? FinalizacaoDaNota::gravar($contexto, $banco, $nota) : FinalizacaoDaNota::FALHA;
+        $motivo = $travou ? $gravar() : FinalizacaoDaNota::FALHA;
         if ($motivo !== null) {
             if ($banco->erro() !== '') {
-                Apoio::registrarFalha($banco, 'finalizar a nota ' . $nota);
+                Apoio::registrarFalha($banco, $oque . ' a nota ' . $nota);
             }
             $banco->desfazer();
-            return array('ok' => false, 'geral' => $motivo);
+            return $motivo;
         }
-        return $banco->confirmar()
-            ? array('ok' => true, 'chave' => $nota, 'mensagem' => 'Nota finalizada.')
-            : array('ok' => false, 'geral' => FinalizacaoDaNota::FALHA);
+        return $banco->confirmar() ? null : FinalizacaoDaNota::FALHA;
     }
 }
