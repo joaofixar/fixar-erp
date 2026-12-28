@@ -24,7 +24,7 @@ function exigir($ok, $mensagem)
 
 // A fonte: cada entrada tem grupo, nome e um destino só.
 $entradas = fxEntradasDoMenu();
-exigir(count($entradas) > 90, 'a fonte tem as entradas do menu');
+exigir(count($entradas) > 60, 'a fonte tem as entradas do menu');
 $vistas = array();
 foreach ($entradas as $entrada) {
     $chave = ($entrada['grupo'] ?? '') . '|' . ($entrada['nome'] ?? '');

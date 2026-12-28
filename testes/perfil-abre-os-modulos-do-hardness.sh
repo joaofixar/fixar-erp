@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Observa, pelo HTTP, cada item visível do menu que o ciclo ainda não abria.
-# PDV, nota de loja, CRM, e-mail, PCP, SRM, comex, Serasa, SPED, módulo
-# contábil e BI abrem quando o menu os mostra. Grade vazia passa: a página
-# não cai numa conta nem num aviso. Sair da sessão volta ao login.
+# Nota de loja, e-mail, SRM, comex, Serasa e SPED abrem quando o menu os mostra.
+# Grade vazia passa: a página não cai numa conta nem num aviso. Sair da sessão
+# volta ao login.
 set -euo pipefail
 
 raiz="$(cd "$(dirname "$0")/.." && pwd)"
@@ -76,9 +76,7 @@ ja_abertos = {
 }
 
 obrigatorios = (
-    "PDV",
     "Emitir Notas Fiscais (Loja)",
-    "C.R.M.",
     "Emails",
     "P.C.P.",
     "S.R.M.",
@@ -86,9 +84,6 @@ obrigatorios = (
     "Serasa - Relato",
     "SPED Contribuições",
     "SPED Fiscal",
-    "Contábil",
-    "BI Dashboards",
-    "BI",
 )
 
 grupos = [

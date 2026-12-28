@@ -1,7 +1,8 @@
 <?php
 
 // A bancada do C.R.M. antigo (crm001, permissão 104): abas, listas de orçamentos e pedidos
-// e o documento novo. Ticket 01 de .scratch/crm. O menu C.R.M. continua no Hardness até o ticket 05.
+// e o documento novo. Ticket 01 de .scratch/crm. A entrada C.R.M. saiu do menu (sistema-limpo 01);
+// a bancada continua no código e não entra no menu.
 
 if (PHP_SAPI !== 'cli') {
     exit(1);
@@ -94,8 +95,8 @@ pedirJson('crm', 'pedidos', '', 'pagina=1', permissoes: array(104, 131), banco: 
 exigir(str_contains($banco->ultima('FROM T005'), 'T005_D024_Id IN (SELECT D024_Id FROM D024 WHERE D024_C007_Vendedor_Interno = 7)'), 'a lista de pedidos da bancada respeita a carteira: ' . $banco->ultima('FROM T005'));
 
 $menu = require dirname(__DIR__) . '/menu/entradas.php';
-$crm = array_values(array_filter($menu, static fn (array $e): bool => ($e['codigo'] ?? '') === 'CRM'));
-exigir(count($crm) === 1 && isset($crm[0]['legado']) && !isset($crm[0]['tela']) && ($crm[0]['c029'] ?? null) === 104 && empty($crm[0]['doVendedor']), 'o menu C.R.M. continua no Hardness e fora do vendedor de fato: ' . json_encode($crm));
+$crm = array_values(array_filter($menu, static fn (array $e): bool => ($e['codigo'] ?? '') === 'CRM' || ($e['tela'] ?? '') === 'crm/crm'));
+exigir($crm === array(), 'o C.R.M. saiu do menu e a bancada nova não entra: ' . json_encode($crm));
 $orc = array_values(array_filter($menu, static fn (array $e): bool => ($e['codigo'] ?? '') === 'VEN'));
 $ped = array_values(array_filter($menu, static fn (array $e): bool => ($e['codigo'] ?? '') === 'PED'));
 exigir(($orc[0]['tela'] ?? '') === 'ven/crm' && ($orc[0]['c029'] ?? null) === 14 && !empty($orc[0]['doVendedor']), 'Orçamentos continua no item próprio, permissão 14: ' . json_encode($orc));
