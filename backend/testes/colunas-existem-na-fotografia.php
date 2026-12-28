@@ -34,7 +34,7 @@ $fora = array_change_key_case(array_flip(array(
     // NF-e do framework (ADR 0044): rotinas da totalização e apelidos dos modelos [CAMPO] e do destino.
     'T007_Gravar_Totalizacao_4', 'T008_Gravar_Totalizacao_4', 'D009_Custo_Unitario', 'T008_BC_ICMS_ST_Compra', 'T008_Valor_ICMS_ST_Compra',
     'T007_BC_ICMS_ST_Compra', 'T007_Valor_ICMS_ST_Compra', 'T007_Valor_Total_Diferimento', 'D024_D018_UF',
-    'T002_Baixar_Titulo', 'T002_Gravar_Totalizacao', 'D001_reprocessa_historico', 'D009_Quantidade_Pedido_Por_Locacao', 'T005_Gravar_Totalizacao_4', 'D009_Saldo_OE',
+    'T002_Baixar_Titulo', 'T002_Gravar_Totalizacao', 'D001_reprocessa_historico', 'D009_Quantidade_Pedido_Por_Locacao', 'T005_Gravar_Totalizacao_4', 'D009_Saldo_OE', 'T055_Gravar_Totalizacao',
     // S.R.M.: rotinas, apelidos do SELECT e nomes que só aparecem em comentário.
     'T013_Gravar_Totalizacao', 'T014_Gravar_Totalizacao', 'T014_Gravar_Totalizacao_Custo', 'T128_Gravar_Totalizacao',
     'T218_Gravar_Totalizacao_3', 'T219_Gravar_Totalizacao', 'T224_Gravar_Totalizacao_3', 'T224_Status_Pedido', 'T224_Prazos',
@@ -54,7 +54,7 @@ foreach (glob($raiz . '/backend/prog/est/*', GLOB_ONLYDIR) ?: array() as $pasta)
 }
 $pastas = array_values(array_unique($pastas));
 $faltam = array();
-$arquivos = array_merge(glob($raiz . '/backend/dominio/Fiscal/*.php') ?: array(), glob($raiz . '/backend/dominio/Fiscal/Nfe/*.php') ?: array(), glob($raiz . '/backend/dominio/Vendas/*.php') ?: array(), glob($raiz . '/backend/dominio/Financeiro/*.php') ?: array(), glob($raiz . '/backend/dominio/Estoque/*.php') ?: array(), glob($raiz . '/backend/dominio/Compras/*.php') ?: array());
+$arquivos = array_merge(glob($raiz . '/backend/dominio/Fiscal/*.php') ?: array(), glob($raiz . '/backend/dominio/Fiscal/Nfe/*.php') ?: array(), glob($raiz . '/backend/dominio/Vendas/*.php') ?: array(), glob($raiz . '/backend/dominio/Financeiro/*.php') ?: array(), glob($raiz . '/backend/dominio/Estoque/*.php') ?: array(), glob($raiz . '/backend/dominio/Compras/*.php') ?: array(), glob($raiz . '/backend/dominio/Comex/*.php') ?: array());
 foreach ($pastas as $pasta) {
     $arquivos = array_merge($arquivos, glob($raiz . '/backend/prog/' . $pasta . '/*.php') ?: array());
 }
