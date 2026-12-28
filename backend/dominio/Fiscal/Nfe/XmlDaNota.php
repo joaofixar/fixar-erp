@@ -73,6 +73,7 @@ final class XmlDaNota
         if ($itens === array()) {
             return 'A nota não tem itens.';
         }
+        $devolucao = (string) $n['T007_Flag_Finalidade_NFe'] === '4';
         foreach ($itens as $i) {
             $fora = match (true) {
                 trim((string) ($i['T008_Numero_Documento_Importacao'] ?? '')) !== '' => 'importação (DI)',
@@ -80,8 +81,8 @@ final class XmlDaNota
                 trim((string) ($i['T008A_Codigo_Produto_ANVISA'] ?? '')) !== '' => 'medicamento',
                 trim((string) ($i['T008A_Codigo_Produto_ANP'] ?? '')) !== '' => 'combustível',
                 trim((string) ($i['T008A_Numero_Lote'] ?? '')) !== '' => 'rastreabilidade por lote',
-                // O XML daqui não monta o DFeReferenciado do item nem o impostoDevol (nfe4.class.php:4722-4816).
-                trim((string) ($i['T008A_Chave_Acesso_DFe_Referenciado'] ?? '')) !== '' || (float) ($i['T008_Valor_IPI_Devolucao'] ?? 0) > 0 => 'devolução',
+                // Fora da devolução, a referência por item é da nota de crédito ou débito, com regra própria (nfe4.class.php:4760-4772).
+                !$devolucao && (trim((string) ($i['T008A_Chave_Acesso_DFe_Referenciado'] ?? '')) !== '' || (float) ($i['T008_Valor_IPI_Devolucao'] ?? 0) > 0) => 'nota de crédito ou débito',
                 default => null,
             };
             if ($fora !== null) {
@@ -89,8 +90,18 @@ final class XmlDaNota
             }
         }
 
+        $referencias = $banco->consultar("SELECT T132_Tipo, T132_Chave_Acesso, T132_Cupom_Modelo FROM T132 WHERE T132_T007_Id = ? AND IFNULL(T132_Tipo, '') <> ''", array($nota));
+        if ($referencias === false) {
+            return self::FALHA;
+        }
+        $porItem = self::referenciasDosItens($itens, $referencias);
+        if (is_string($porItem)) {
+            return $porItem;
+        }
+
         $reforma = (string) ($n['C004_Flag_Tipo_Preenchimento_Reforma_Tributaria'] ?? '') === '1';
-        $mk = new Make($reforma ? 'PL_010' : 'PL_009');
+        // A biblioteca só escreve a referência por item no esquema novo; no antigo, ela some sem erro. Ver Autorizacao::empresa.
+        $mk = new Make($reforma || $porItem !== array() ? 'PL_010' : 'PL_009');
         $mk->setOnlyAscii(false);
         $mk->setCheckGtin(false);
         $mk->taginfNFe(self::std(array('Id' => null, 'versao' => '4.00')));
@@ -131,9 +142,10 @@ final class XmlDaNota
             'procEmi' => 0,
             'verProc' => 'FX ERP',
         )));
-        $referencias = $banco->consultar("SELECT T132_Chave_Acesso FROM T132 WHERE T132_T007_Id = ? AND T132_Tipo = 'NFe'", array($nota));
-        foreach (is_array($referencias) ? $referencias : array() as $r) {
-            $mk->tagrefNFe(self::std(array('refNFe' => (string) $r['T132_Chave_Acesso'])));
+        foreach ($referencias as $r) {
+            if ((string) $r['T132_Tipo'] === 'NFe') {
+                $mk->tagrefNFe(self::std(array('refNFe' => (string) $r['T132_Chave_Acesso'])));
+            }
         }
 
         // NT 2026.005: empresa do Simples (CRT 1/2) apura IBS/CBS pelo Simples ('S') ou pelo regime
@@ -232,6 +244,12 @@ final class XmlDaNota
                     self::tribSimples($mk, $item, $i, $crt);
                 }
             }
+            if ($devolucao && (float) ($i['T008_Valor_IPI_Devolucao'] ?? 0) > 0) {
+                $mk->tagimpostoDevol(self::std(array('item' => $item, 'pDevol' => 100, 'vIPIDevol' => self::v($i['T008_Valor_IPI_Devolucao']))));
+            }
+            if (isset($porItem[$k])) {
+                $mk->tagDFeReferenciado(self::std(array('item' => $item) + $porItem[$k]));
+            }
             if (trim((string) $i['T008_Informacoes_Adicionais']) !== '') {
                 $mk->taginfAdProd(self::std(array('item' => $item, 'infAdProd' => mb_substr(trim((string) $i['T008_Informacoes_Adicionais']), 0, 500))));
             }
@@ -282,7 +300,43 @@ final class XmlDaNota
         if ($erros !== array()) {
             return 'XML da nota com erro: ' . implode('; ', $erros);
         }
+        // A biblioteca soma os itens; o Hardness mandava o total da nota e a Sefaz recusava a diferença. Sem conferir, a
+        // devolução com desconto só no cabeçalho sairia autorizada por outro valor.
+        if ($devolucao && preg_match('#<vNF>([\d.]+)</vNF>#', $xml, $m) === 1 && self::v($m[1]) !== self::v($n['T007_Valor_Total'])) {
+            return 'O total da nota (' . number_format((float) $n['T007_Valor_Total'], 2, ',', '.') . ') não bate com a soma dos itens ('
+                . number_format((float) $m[1], 2, ',', '.') . '). Confira o desconto e as despesas.';
+        }
         return array('xml' => $xml, 'chave' => $mk->getChave());
+    }
+
+    /**
+     * A nota de origem de cada item da devolução (nfe4.class.php:4773-4807).
+     *
+     * @return array<int, array{chaveAcesso: string, nItem: int}>|string pela posição do item, ou o motivo
+     */
+    private static function referenciasDosItens(array $itens, array $doCabecalho): array|string
+    {
+        $referencias = array();
+        foreach ($itens as $k => $i) {
+            $chave = self::digitos((string) ($i['T008A_Chave_Acesso_DFe_Referenciado'] ?? ''));
+            if ($chave === '') {
+                continue;
+            }
+            $origem = array('chaveAcesso' => $chave, 'nItem' => (int) ($i['T008A_Item_DFe_Referenciado'] ?? 0));
+            $erro = match (true) {
+                strlen($chave) !== 44 => 'precisa da chave da nota de origem com 44 dígitos.',
+                $origem['nItem'] <= 0 => 'precisa do número do item da nota de origem.',
+                in_array($origem, $referencias, true) => 'devolve duas vezes o mesmo item da nota de origem.',
+                default => null,
+            };
+            if ($erro !== null) {
+                return 'O item ' . $i['T008_Codigo_Produto'] . ' ' . $erro;
+            }
+            $referencias[$k] = $origem;
+        }
+        // PA é pagamento antecipado, não referência (nfe4.class.php:716-720).
+        $noCabecalho = array_filter($doCabecalho, static fn (array $r): bool => (string) $r['T132_Cupom_Modelo'] !== 'PA');
+        return $referencias !== array() && $noCabecalho !== array() ? 'A nota tem referência no cabeçalho e nos itens. Deixe só a dos itens.' : $referencias;
     }
 
     /**

@@ -11,7 +11,8 @@ Decisão:
 - `Fx\Dominio\Fiscal\GeracaoDaDevolucao::gerar` faz a NF-e (finalidade 4) das duas origens numa transação só: trava a empresa e os itens, copia os impostos na proporção devolvida, guarda a chave e o número do item de origem (T008A), totaliza pelas rotinas do banco, zera a quantidade marcada e, na emitida, grava o último número. A recebida nasce sem número, salvo a C031 `inserirNumeroNFeAoGerarNFeDevolucao`.
 - As telas são as do RMA. `ven/devolucaoemitidas` e `ven/devolucaorecebidas` herdam delas e trocam só a permissão (C029 179).
 - A nota nasce aberta, como no Hardness. Estoque, títulos e transmissão só mexem na finalização (`VEN003::finalizarNf`), que na época continuava em Notas Fiscais, no sistema antigo. Desde 28/12/2026 a tela nova de Notas Fiscais finaliza e transmite.
-- O `XmlDaNota` recusa com `NAO_ATENDE` o item com referência de devolução ou IPI devolvido. Assim a fila deixa a nota para o emissor do Hardness, que monta esses grupos (`nfe4.class.php:4722-4816`). Vale também para a devolução que o Hardness gera, que antes sairia sem eles.
+- Desde 28/12/2026 o `XmlDaNota` monta na devolução a referência por item (`DFeReferenciado`) e o IPI devolvido (`impostoDevol`), com as recusas do Hardness (`nfe4.class.php:4722-4816`), também para a devolução que o Hardness gera. A referência por item só existe no esquema PL_010, que passa a valer para essa nota mesmo sem a Reforma ligada na empresa. O emissor do Hardness fica só com a referência por item das notas de crédito e débito.
+- O desconto da origem é rateado nos itens da devolução: a rotina do item roda de novo depois de o desconto entrar no cabeçalho. O Hardness declara esse rateio (`VEN003.php:15251` e `18301`), mas chama a rotina antes, e o XML saía com o desconto só no total. O `XmlDaNota` também recusa a devolução cujo total não bate com a soma dos itens.
 
 ## Diferenças do Hardness
 
