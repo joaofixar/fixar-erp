@@ -2,6 +2,7 @@
 
 namespace Fx\Prog\Ven\Pdv;
 
+use Fx\Dominio\Fiscal\ItensDaNota;
 use Fx\Framework\Contexto;
 use Fx\Framework\Formulario\Documento;
 use Fx\Framework\Seguranca\Senha;
@@ -128,7 +129,7 @@ final class Venda
             'UPDATE T007 SET T007_Valor_Desconto = ? WHERE T007_Id = ? AND T007_C004_Id = ?',
             array(number_format($valor, 2, '.', ''), (string) $nota['T007_Id'], (string) $contexto->empresa)
         ) === false
-            || $banco->executar('CALL T007_Gravar_Totalizacao_4(?)', array((string) $nota['T007_Id'])) === false
+            || $banco->executar(ItensDaNota::ROTINA . 'T007_Gravar_Totalizacao_4(?)', array((string) $nota['T007_Id'])) === false
         ) {
             $banco->desfazer();
             return array('ok' => false, 'geral' => self::FALHA_DESCONTO);

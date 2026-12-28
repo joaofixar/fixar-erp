@@ -79,6 +79,11 @@ exigir(strrpos($sql, 'CALL T007_') > strrpos($sql, 'CALL T008_'), 'a nota se tot
 exigir(substr_count($sql, 'table_elimination=off') === substr_count($sql, 'CALL T00') && str_contains($sql, 'T007_Valor_Seguro = IFNULL(T007_Valor_Seguro, 0)'), 'as rotinas calculam na ordem: ' . $sql);
 
 
+// Quem chama a rotina da nota sem ItensDaNota::ROTINA grava ICMS zero (provado no PDV): nenhuma tela pode.
+foreach (new RegexIterator(new RecursiveIteratorIterator(new RecursiveDirectoryIterator(dirname(__DIR__))), '/(dominio|prog).*\.php$/') as $fonte) {
+    exigir(preg_match('/[\'"]CALL T00[78]_Gravar_Totalizacao_4/i', (string) file_get_contents((string) $fonte)) !== 1 || str_contains((string) $fonte, 'testes'), 'a rotina sem ItensDaNota::ROTINA em ' . $fonte);
+}
+
 // A alíquota que vier no envio não entra: só a do cálculo.
 [, $r, $falso] = $pedir($itens, $item + array('T008_Aliquota_ICMS' => '99,00'), $banco());
 exigir(($r['ok'] ?? null) === true && !str_contains($gravado($falso), '99'), 'a aliquota digitada nao vale: ' . $gravado($falso));

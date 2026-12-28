@@ -23,7 +23,7 @@ final class ItensDaNota
      * As rotinas atribuem uma coluna e a leem adiante no mesmo UPDATE com JOIN. O MariaDB 11.8 só mantém essa
      * ordem sem a eliminação de tabelas: com ela, a leitura traz o valor antigo e o ICMS, o PIS e a COFINS dão zero.
      */
-    private const ROTINA = "SET STATEMENT optimizer_switch = 'table_elimination=off' FOR CALL ";
+    public const ROTINA = "SET STATEMENT optimizer_switch = 'table_elimination=off' FOR CALL ";
 
     /** As situações do ICMS (D059) que pedem alíquota (VEN003.php:11170). */
     private const PEDEM_ICMS = array('1', '2', '3', '10', '12', '14');
