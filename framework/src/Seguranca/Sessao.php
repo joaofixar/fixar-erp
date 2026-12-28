@@ -98,7 +98,7 @@ final readonly class Sessao
     }
 
     /**
-     * Senha, empresa, dia, horário e IP. A mesma ordem de entrar, sem gravar o acesso.
+     * Senha, empresa, dia, horário, IP, ausente e dispositivo. A mesma ordem de entrar, sem gravar o acesso.
      *
      * @return array{usuario: array<string, mixed>, ativas: list<array<string, mixed>>}|Recusa
      */
@@ -151,6 +151,18 @@ final readonly class Sessao
         }
         if (!self::ipPermitido((string) ($usuario['C007_IP_Acesso'] ?? ''), $ip)) {
             return new Recusa('Acesso não permitido deste endereço.');
+        }
+        // Sempre na C007: as tabelas próprias não têm estas marcas, e a ficha do usuário grava nela.
+        $marcas = $conexao->consultar('SELECT C007_Flag_Ausente, C007_Dispositivo_Acesso FROM C007 WHERE C007_Id = ?', array((int) $usuario['C007_Id']));
+        if (!is_array($marcas)) {
+            return new Recusa('Não foi possível entrar.');
+        }
+        if ((string) ($marcas[0]['C007_Flag_Ausente'] ?? '') === 'S') {
+            return new Recusa('Usuário marcado como ausente. Fale com a gerência.');
+        }
+        // 0 todos, 1 desktop, 2 móvel.
+        if ((int) ($marcas[0]['C007_Dispositivo_Acesso'] ?? 0) === 2) {
+            return new Recusa('Acesso não liberado neste dispositivo. Fale com a gerência.');
         }
         return array('usuario' => $usuario, 'ativas' => $ativas);
     }

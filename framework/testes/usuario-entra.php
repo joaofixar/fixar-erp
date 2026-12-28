@@ -235,6 +235,41 @@ exigir(
     'recusa nao registra o ultimo acesso'
 );
 
+// Ausente e só de dispositivo móvel (login antigo, outros/login/index.php:190-193): recusados depois da
+// senha, também na lista de empresas, e a conta 63 como as outras.
+$ausente = 'Usuário marcado como ausente. Fale com a gerência.';
+$movel = 'Acesso não liberado neste dispositivo. Fale com a gerência.';
+$marcado = static fn (array $marcas): BancoFalso => (new BancoFalso())
+    ->quando('FROM C007', array($marcas + array('C007_Id' => '7', 'C007_Senha' => $hash, 'C007_Ativo' => 'S', 'C007_IP_Acesso' => '')))
+    ->quando('FROM C019', array(array(
+        'C019_C004_Id' => '1', 'C019_C021_Id' => '57', 'C019_Ordem_Empresa' => '1', 'C004_Id' => '1', 'C004_Ordem_Empresa' => '1', 'C004_Flag_Ativo' => 'S',
+    )));
+$travas = array(
+    'ausente' => array(array('C007_Flag_Ausente' => 'S', 'C007_Dispositivo_Acesso' => '0'), $ausente),
+    'so movel' => array(array('C007_Flag_Ausente' => 'N', 'C007_Dispositivo_Acesso' => '2'), $movel),
+    'conta 63 ausente' => array(array('C007_Id' => '63', 'C007_Flag_Ausente' => 'S', 'C007_Dispositivo_Acesso' => '0'), $ausente),
+    'conta 63 so movel' => array(array('C007_Id' => '63', 'C007_Flag_Ausente' => 'N', 'C007_Dispositivo_Acesso' => '2'), $movel),
+);
+foreach ($travas as $caso => [$marcas, $frase]) {
+    $travado = $marcado($marcas);
+    $r = Sessao::entrar($travado, 'ana', 'segredo', $naQuarta, '127.0.0.1');
+    exigir($r instanceof Recusa && $r->mensagem === $frase, $caso . ' e recusado com a frase de hoje');
+    exigir(!passosTemUltimoAcesso($travado), $caso . ' nao registra o ultimo acesso');
+    $r = Sessao::empresas($travado, 'ana', 'segredo', $naQuarta, '127.0.0.1');
+    exigir($r instanceof Recusa && $r->mensagem === $frase, $caso . ' nao recebe a lista de empresas');
+    $r = Sessao::entrar($travado, 'ana', 'errada', $naQuarta, '127.0.0.1');
+    exigir($r instanceof Recusa && $r->mensagem === 'Login ou senha inválidos.', $caso . ' com a senha errada nao revela a trava');
+}
+foreach (array(array('N', '0'), array('N', '1'), array(null, null), array('', '')) as [$flag, $dispositivo]) {
+    $r = Sessao::entrar($marcado(array('C007_Flag_Ausente' => $flag, 'C007_Dispositivo_Acesso' => $dispositivo)), 'ana', 'segredo', $naQuarta, '127.0.0.1');
+    exigir($r instanceof Sessao, 'sem marca entra: ' . json_encode(array($flag, $dispositivo)));
+}
+$semLeitura = (new BancoFalso())->quando('C007_Flag_Ausente', static fn (): bool => false)
+    ->quando('FROM C007', array(array('C007_Id' => '7', 'C007_Senha' => $hash, 'C007_Ativo' => 'S', 'C007_IP_Acesso' => '')))
+    ->quando('FROM C019', array(array('C019_C004_Id' => '1', 'C019_C021_Id' => '57', 'C004_Id' => '1', 'C004_Flag_Ativo' => 'S')));
+$r = Sessao::entrar($semLeitura, 'ana', 'segredo', $naQuarta, '127.0.0.1');
+exigir($r instanceof Recusa && $r->mensagem === 'Não foi possível entrar.', 'sem ler as marcas nao abre a sessao');
+
 // Mais de uma empresa: a lista sai na ordem da entrada, e a empresa pedida é a que abre.
 $comNomes = (new BancoFalso())
     ->quando('FROM C007', array(array(
