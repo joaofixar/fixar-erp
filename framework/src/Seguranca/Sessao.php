@@ -154,7 +154,7 @@ final readonly class Sessao
         }
         // Sempre na C007: as tabelas próprias não têm estas marcas, e a ficha do usuário grava nela.
         $marcas = $conexao->consultar('SELECT C007_Flag_Ausente, C007_Dispositivo_Acesso FROM C007 WHERE C007_Id = ?', array((int) $usuario['C007_Id']));
-        if (!is_array($marcas)) {
+        if (!is_array($marcas) || !isset($marcas[0])) {
             return new Recusa('Não foi possível entrar.');
         }
         if ((string) ($marcas[0]['C007_Flag_Ausente'] ?? '') === 'S') {

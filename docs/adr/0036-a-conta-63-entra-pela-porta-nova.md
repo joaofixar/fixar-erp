@@ -13,5 +13,5 @@ O Jhon decidiu (13/12/2026) que as regras especiais do legado não são necessá
 - A senha mestre do legado não vale na porta nova. Só a senha da própria C007 abre a sessão.
 - As permissões da 63 seguem as do legado: `Permissoes` continua tratando a 63 como root (todas as C029).
 - A lista de usuários (`cad/usuarios`) continua sem mostrar a 63 para os outros.
-- Desde 28/12/2026 a porta nova recusa, depois de conferir a senha, o usuário ausente (`C007_Flag_Ausente` S) e o só de dispositivo móvel (`C007_Dispositivo_Acesso` 2), como a do Hardness (`outros/login/index.php:190-193`). A 63 segue a mesma regra. As marcas são lidas da C007 também depois da virada, porque a ficha do usuário grava nela.
+- Desde 28/12/2026 a porta nova recusa, depois de conferir a senha, o usuário ausente (`C007_Flag_Ausente` S) e o só de dispositivo móvel (`C007_Dispositivo_Acesso` 2), como a do Hardness (`outros/login/index.php:190-193`). A de lá também recusa a marca vazia; a nova só recusa quem está marcado. A ficha de inclusão propõe Ausente "Não"; a do Hardness propõe "Sim". A 63 segue a mesma regra. As marcas são lidas da C007 também depois da virada, porque a ficha do usuário grava nela.
 - A porta do Hardness continua no ar, e por ela `root`, `hard_*` e a senha mestre ainda entram. Fechar essa porta é outra decisão.

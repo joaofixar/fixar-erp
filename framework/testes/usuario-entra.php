@@ -264,11 +264,13 @@ foreach (array(array('N', '0'), array('N', '1'), array(null, null), array('', ''
     $r = Sessao::entrar($marcado(array('C007_Flag_Ausente' => $flag, 'C007_Dispositivo_Acesso' => $dispositivo)), 'ana', 'segredo', $naQuarta, '127.0.0.1');
     exigir($r instanceof Sessao, 'sem marca entra: ' . json_encode(array($flag, $dispositivo)));
 }
-$semLeitura = (new BancoFalso())->quando('C007_Flag_Ausente', static fn (): bool => false)
-    ->quando('FROM C007', array(array('C007_Id' => '7', 'C007_Senha' => $hash, 'C007_Ativo' => 'S', 'C007_IP_Acesso' => '')))
-    ->quando('FROM C019', array(array('C019_C004_Id' => '1', 'C019_C021_Id' => '57', 'C004_Id' => '1', 'C004_Flag_Ativo' => 'S')));
-$r = Sessao::entrar($semLeitura, 'ana', 'segredo', $naQuarta, '127.0.0.1');
-exigir($r instanceof Recusa && $r->mensagem === 'Não foi possível entrar.', 'sem ler as marcas nao abre a sessao');
+foreach (array('erro' => false, 'sem linha' => array()) as $caso => $resposta) {
+    $semLeitura = (new BancoFalso())->quando('C007_Flag_Ausente', static fn (): array|false => $resposta)
+        ->quando('FROM C007', array(array('C007_Id' => '7', 'C007_Senha' => $hash, 'C007_Ativo' => 'S', 'C007_IP_Acesso' => '')))
+        ->quando('FROM C019', array(array('C019_C004_Id' => '1', 'C019_C021_Id' => '57', 'C004_Id' => '1', 'C004_Flag_Ativo' => 'S')));
+    $r = Sessao::entrar($semLeitura, 'ana', 'segredo', $naQuarta, '127.0.0.1');
+    exigir($r instanceof Recusa && $r->mensagem === 'Não foi possível entrar.', 'sem ler as marcas nao abre a sessao: ' . $caso);
+}
 
 // Mais de uma empresa: a lista sai na ordem da entrada, e a empresa pedida é a que abre.
 $comNomes = (new BancoFalso())

@@ -57,7 +57,8 @@ final class Formulario implements Parte
             ->grupo('Vendas')
             ->escolha('C007_Flag_Vendedor', 'Tipo', array('N' => 'Normal', 'V' => 'Vendedor', 'C' => 'Comprador', 'S' => 'Supervisor', 'D' => 'Diretoria (importado)'), array('value' => 'N'))
             ->escolhaDaBase('C007_Id_Vendedor_Substituto', 'Substituto', 'C007', 'C007_Id', 'C007_Primeiro_Nome', $ativos, true)
-            ->escolha('C007_Flag_Ausente', 'Ausente', $simNao, array('value' => 'S', 'descricao' => 'Os pedidos vão ao substituto.'))
+            // O Hardness propõe Sim (cad030/form.php:147): com a trava da porta, o usuário novo não entraria.
+            ->escolha('C007_Flag_Ausente', 'Ausente', $simNao, array('value' => 'N', 'descricao' => 'Os pedidos vão ao substituto.'))
             ->valor('C007_Cota_Vendas_Mensal', 'Cota mensal')
             ->valor('C007_Percentual_Comissao', 'Comissão %')
             // Os limites da OC valem para qualquer tipo (escolha do Jhon, 17/12): cada um aprova até o seu.
