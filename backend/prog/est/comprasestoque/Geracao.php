@@ -2,6 +2,7 @@
 
 namespace Fx\Prog\Est\Comprasestoque;
 
+use Fx\Dominio\Estoque\Recalculo;
 use Fx\Framework\Contexto;
 use Fx\Framework\Literal;
 use Fx\Prog\Est\Comprasemergencia\Ordem;
@@ -10,9 +11,8 @@ use Fx\Prog\Est\Comprasemergencia\Ordem;
  * Calcular, marcar e gerar a cotação ou a OC (est009/grid_func-ajax.php:267, 469, 876 e 1045, e
  * EST015::gerarCotacaoEstoqueAutomatica, EST015.php:9329).
  *
- * shortcut: o reprocesso do CAD002 (grid_func-ajax.php:495) marca o produto para o processo
- * automático, como a nota recebida. A OC é a da aba Comprar (Comprasemergencia\Ordem). O GET_LOCK do
- * grupo da cotação (EST015.php:9384) fica de fora. O item da cotação leva código, descrição, quantidade e custo (EST015.php:9479).
+ * shortcut: o Calcular deixa os preços para o processo automático (Fx\Dominio\Estoque\Recalculo).
+ * A OC é a da aba Comprar (Comprasemergencia\Ordem). O GET_LOCK do grupo da cotação (EST015.php:9384) fica de fora. O item da cotação leva código, descrição, quantidade e custo (EST015.php:9479).
  */
 final class Geracao
 {
@@ -22,38 +22,54 @@ final class Geracao
     public const SEM_FORNECEDORES = 'Existem %d produtos sem fornecedor.';
     public const LEITURA = 'Não foi possível ler os produtos marcados.';
 
-    /** Só marca: o legado recalcula na hora (grid_func-ajax.php:495). @param list<string> $produtos @return array{ok: bool, geral?: string} */
+    /**
+     * Recalcula na hora, um produto por transação: a falha num deles não desfaz os outros (grid_func-ajax.php:469-512).
+     *
+     * @param list<string> $produtos
+     * @return array{ok: bool, geral?: string}
+     */
     public static function calcular(Contexto $contexto, array $produtos): array
     {
         $ids = self::ids($produtos);
-        if ($ids === array() || $contexto->banco === null) {
+        $banco = $contexto->banco;
+        if ($ids === array() || $banco === null) {
             return array('ok' => false, 'geral' => self::SEM_ESTOQUE);
         }
-        if (!$contexto->banco->iniciar()) {
+        $daEmpresa = $banco->consultar(
+            "SELECT 'fx_calcular_produtos' AS fx_origem, D009_Id, D001_Codigo_Produto FROM D009 LEFT JOIN D049 ON D049_Id = D009_D049_Id LEFT JOIN D001 ON D001_Id = D049_D001_Id"
+            . ' WHERE D009_Id IN (' . implode(', ', $ids) . ') AND D009_C004_Id = ' . $contexto->empresa . ' ORDER BY D009_Id'
+        );
+        if ($daEmpresa === false) {
+            return array('ok' => false, 'geral' => self::LEITURA);
+        }
+        if ($daEmpresa === array()) {
             return array('ok' => false, 'geral' => self::SEM_ESTOQUE);
         }
-        foreach ($ids as $id) {
-            $extensao = $contexto->banco->consultar(
-                "SELECT 'fx_estoque_ext' AS fx_origem, D009A_Id FROM D009A WHERE D009A_D009_Id = " . $id
-            );
-            if ($extensao === false) {
-                $contexto->banco->desfazer();
-                return array('ok' => false, 'geral' => self::SEM_ESTOQUE);
+        set_time_limit(0);
+        $falhas = array();
+        foreach ($daEmpresa as $p) {
+            $id = (string) $p['D009_Id'];
+            $erro = $banco->iniciar() ? null : self::LEITURA;
+            // Trava o produto: dois recálculos do mesmo não se misturam.
+            if ($erro === null && $banco->consultar('SELECT D009_Id FROM D009 WHERE D009_Id = ? FOR UPDATE', array($id)) === false) {
+                $erro = self::LEITURA;
             }
-            $existe = isset($extensao[0]['D009A_Id']) ? (string) $extensao[0]['D009A_Id'] : '';
-            $sql = $existe !== ''
-                ? "UPDATE D009A SET D009A_Flag_Atualizar_Estoque = 'S' WHERE D009A_Id = " . $existe
-                : "INSERT INTO D009A (D009A_D009_Id, D009A_Flag_Atualizar_Estoque) VALUES (" . $id . ", 'S')";
-            if ($contexto->banco->executar($sql) === false) {
-                $contexto->banco->desfazer();
-                return array('ok' => false, 'geral' => self::SEM_ESTOQUE);
+            $erro ??= Recalculo::produto($banco, $contexto, $id);
+            if ($erro === null && !$banco->confirmar()) {
+                $erro = self::LEITURA;
+            }
+            if ($erro !== null) {
+                $banco->desfazer();
+                $falhas[] = $p['D001_Codigo_Produto'] . ': ' . $erro;
             }
         }
-        if (!$contexto->banco->confirmar()) {
-            $contexto->banco->desfazer();
-            return array('ok' => false, 'geral' => self::SEM_ESTOQUE);
+        $feitos = count($daEmpresa) - count($falhas);
+        $fora = count($ids) - count($daEmpresa);
+        $texto = $feitos . ($feitos === 1 ? ' produto recalculado.' : ' produtos recalculados.');
+        if ($fora > 0) {
+            $texto .= ' ' . $fora . ($fora === 1 ? ' não encontrado' : ' não encontrados') . ' nesta empresa.';
         }
-        return array('ok' => true, 'geral' => count($ids) . ' produto(s) marcado(s) para o processo automático do Hardness recalcular o estoque. O saldo ainda não mudou.');
+        return array('ok' => $falhas === array() && $fora === 0, 'geral' => trim($texto . ' ' . implode(' ', $falhas)));
     }
 
     /**
