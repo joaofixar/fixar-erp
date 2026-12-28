@@ -7,7 +7,8 @@ use Fx\Framework\Contexto;
 /**
  * A conferência do menu Estoque (src/hardness3/prog/etc/etc016/ajax.php e
  * src/hardness3/bibliotecas/menu.php). Soma o que foi lido por código e, ao concluir, marca
- * conferido só o código cuja quantidade lida iguala a esperada. Não abre o faturamento.
+ * conferido só o código cuja quantidade lida iguala a esperada. Sem item em aberto, devolve o
+ * caminho do faturamento na Expedição nova.
  */
 final class Conferencia
 {
@@ -83,7 +84,19 @@ final class Conferencia
             }
         }
         if ($sobram === 0) {
-            return array('ok' => true, 'chave' => self::pedido($pedido), 'geral' => 'Conferência concluída.');
+            $chave = self::pedido($pedido);
+            // src/hardness3/prog/est/est002/grid_func-ajax.php:979-984: sem item em aberto, abre o
+            // faturamento. No framework o pedido abre na ficha da Expedição nova (est/expedicao).
+            return array(
+                'ok' => true,
+                'chave' => $chave,
+                'geral' => 'Conferência concluída.',
+                'abrir' => array(
+                    'chave' => $chave,
+                    'titulo' => 'Pedido ' . $chave,
+                    'rota' => '/fx/est/expedicao/',
+                ),
+            );
         }
         $texto = $sobram === 1 ? 'Existe 1 item que não confere.' : 'Existem ' . $sobram . ' itens que não conferem.';
         return array('ok' => false, 'geral' => 'Não foi possível finalizar a Conferência. ' . $texto);

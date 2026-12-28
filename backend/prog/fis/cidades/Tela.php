@@ -6,8 +6,8 @@ use Fx\Framework\Tela\Base;
 
 /**
  * Fiscal > Cidades (D020, prog/fis/fis005), com os bairros (D139) na ficha. Sem excluir, como no legado.
- * A aba CEP (global.W004, fis005/tab.php:24) não migrou: a tabela é de outro banco, e a gravação da
- * ficha só alcança o da empresa. Por isso o menu ainda abre a do Hardness.
+ * A aba CEP (global.W004, fis005/tab.php:24) ficou fora: nada no framework lê essa base.
+ * Decisão de 22/12/2026.
  */
 final class Tela extends Base
 {

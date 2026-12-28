@@ -8,7 +8,10 @@ if (PHP_SAPI !== 'cli') {
 }
 
 require_once dirname(__DIR__) . '/autoload.php';
+require_once dirname(__DIR__) . '/publico/menu.php';
 require_once dirname(__DIR__, 2) . '/framework/testes/apoio/teste-de-tela.php';
+
+use Fx\Framework\Rota\Ir;
 
 const CIDADES = array(45);
 $texto = static fn (mixed $r): string => (string) json_encode($r, JSON_UNESCAPED_UNICODE);
@@ -62,5 +65,26 @@ exigir(($r['ok'] ?? null) === true && str_starts_with($banco->passos[0] ?? '', '
 exigir(isset($r['erros']['D139_Bairro']), 'o bairro exige o nome (D139.php:2): ' . $texto($r));
 [, $r, $banco] = pedirJson('fis', 'bairros', 'form', post: array('D139_Bairro' => 'SOLTO', 'D139_D084_Id' => ''), envio: true, permissoes: CIDADES);
 exigir(($r['ok'] ?? null) === false && !str_contains(implode(' ', $banco->passos), 'INSERT'), 'bairro sem cidade não grava: ' . $texto($r));
+
+// O menu sai de backend/menu/entradas.php (docs/adr/0024): Cidades abre a tela nova, com a C029 45.
+$fonte = require dirname(__DIR__) . '/menu/entradas.php';
+$vistas = \hardness\fxEntradasDoPerfil($fonte, array('permissoes' => array(45 => true), 'usuario' => 7));
+$cidades = null;
+foreach ($vistas as $entrada) {
+    if (($entrada['grupo'] ?? '') === 'Fiscal' && ($entrada['nome'] ?? '') === 'Cidades') {
+        $cidades = $entrada;
+    }
+}
+exigir(is_array($cidades) && ($cidades['tela'] ?? '') === 'fis/cidades' && ($cidades['c029'] ?? null) === 45 && ($cidades['codigo'] ?? '') === 'CID' && !isset($cidades['legado']), 'o menu Cidades abre a tela nova: ' . $texto($cidades));
+$sem = array();
+foreach (\hardness\fxEntradasDoPerfil($fonte, array('permissoes' => array(14 => true), 'usuario' => 7)) as $entrada) {
+    $sem[] = $entrada['grupo'] . '|' . $entrada['nome'];
+}
+exigir(!in_array('Fiscal|Cidades', $sem, true), 'sem a permissao o menu nao mostra');
+$achar = static fn (): ?string => null;
+foreach (array('CID', 'FIS005') as $codigo) {
+    $foi = Ir::resolver($vistas, $codigo, $achar);
+    exigir(($foi['dados']['tela'] ?? '') === 'fis/cidades', 'o Ir para ' . $codigo . ' abre Cidades: ' . $texto($foi['dados'] ?? null));
+}
 
 echo "ok\n";
