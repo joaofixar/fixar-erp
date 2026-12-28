@@ -2,6 +2,7 @@
 
 namespace Fx\Framework\Formulario;
 
+use Fx\Framework\Banco\Conexao;
 use Fx\Framework\Definicao;
 use Fx\Framework\Literal;
 
@@ -61,6 +62,14 @@ final class Tabelas
             . ' LIMIT 1';
     }
 
+    /** As colunas da auxiliar e das ligadas, para o vazio delas passar no modo estrito (Colunas). */
+    public static function carregar(?Conexao $banco, Definicao $definicao): void
+    {
+        foreach (array_keys(self::cadeia($definicao)) as $tabela) {
+            Colunas::carregar($banco, $tabela);
+        }
+    }
+
     /**
      * O que gravar fora da principal, para o registro $id: a auxiliar e cada ligada com campo enviado.
      * Cada item leva a tabela, o SQL e a leitura das linhas que ele muda (para a T162).
@@ -81,6 +90,7 @@ final class Tabelas
             // Como o legado: na inclusão, a auxiliar só recebe o que veio preenchido.
             $pares = array_filter($pares, static fn (string $valor): bool => $valor !== "''");
         }
+        $pares = Colunas::ajustar($auxiliar, $pares, false);
         if ($pares !== array()) {
             $vinculo = $auxiliar . '_' . $principal . '_Id';
             $atualizar = array();
@@ -112,7 +122,7 @@ final class Tabelas
                 continue;
             }
             $atribuicoes = array();
-            foreach ($pares as $coluna => $valor) {
+            foreach (Colunas::ajustar($tabela, $pares, false) as $coluna => $valor) {
                 $atribuicoes[] = $coluna . ' = ' . $valor;
             }
             $onde = ' WHERE ' . $definicao->chave . ' = ' . $chave;
