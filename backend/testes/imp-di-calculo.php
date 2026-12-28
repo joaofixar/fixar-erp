@@ -24,6 +24,8 @@ $base = static function (array $antes = array()): BancoFalso {
     return $banco
         ->quando("T075_Id = '91'", array())
         ->quando("WHERE T168_Id = '6' AND T075_C004_Id", array())
+        ->quando('SELECT T075_Modelo_Calculos', array(array('T075_Modelo_Calculos' => '2')))
+        ->quando('1 AS fx_situacao', array(array('Nota' => '', 'Estoque' => '')))
         ->quando('INFORMATION_SCHEMA', array())
         ->quando('SHOW COLUMNS', array())
         ->quando('SELECT T155_Id FROM T155', array())
@@ -43,7 +45,7 @@ $despesa = array('T168_Descricao' => 'FRETE', 'T168_Data' => '28/12/2026', 'T168
 [, $resposta, $banco] = $di('filha/despesas/90/form', '', $despesa, true, $base(array('AS proxima' => array(array('proxima' => '4')))));
 $texto = $passos($banco);
 exigir(($resposta['ok'] ?? false) === true && str_contains($texto, "'1250.5000'") && str_contains($texto, "'90'") && !str_contains($texto, "'91'") && str_contains($texto, 'T168_Ordem = 4 WHERE'), 'lança na D.I. da rota, no fim: ' . json_encode($resposta) . $texto);
-foreach (array('T168_Descricao', 'T168_Data') as $campo) {
+foreach (array('T168_Descricao', 'T168_Data', 'T168_Flag_ME') as $campo) {
     [, $resposta] = $di('filha/despesas/90/form', '', array($campo => '') + $despesa, true);
     exigir(isset($resposta['erros'][$campo]), $campo . ' é obrigatório (configuracoes/T168.php): ' . json_encode($resposta));
 }
@@ -59,13 +61,35 @@ exigir(($resposta['ok'] ?? false) === true, 'fórmula com o valor confirmado val
 [, $resposta, $banco] = $di('filha/despesas/90/comando/excluir', '', array('chave' => '5', 'confirmado' => 'S'), true, $base(array('SELECT * FROM T168' => array(array('T168_Id' => '5', 'T168_T075_Id' => '90'))) + $ordem));
 exigir(($resposta['ok'] ?? false) === true && str_contains($passos($banco), 'DELETE FROM T168 ') && str_contains($passos($banco), "T168_Ordem = 2 WHERE T168_Id = '8'"), 'exclui e fecha a ordem: ' . json_encode($resposta) . $passos($banco));
 
+// Ordem apagada ou além do fim: a despesa vira a última, sem buraco.
+foreach (array(null, '99') as $lugar) {
+    [, , $banco] = $di('filha/despesas/90/form', 'acaoId=5', $despesa, true, $base(array('AS di, T168_Ordem' => array(array('di' => '90', 'ordem' => $lugar))) + $ordem));
+    exigir(str_contains($passos($banco), "T168_Ordem = 3 WHERE T168_Id = '5'") && str_contains($passos($banco), "T168_Ordem = 2 WHERE T168_Id = '8'"), 'ordem ' . json_encode($lugar) . ': ' . $passos($banco));
+}
+// Na célula só vem o campo: apagar o confirmado da despesa por fórmula é recusado; mudar a ordem dela, não.
+$gravada = static fn (): BancoFalso => $base(array('T168_Flag_Tipo AS tipo' => array(array('tipo' => 'F'))) + $ordem);
+$celula = static fn (string $campo, string $valor, BancoFalso $banco): array => $di('filha/despesas/90/celula', '', array('chave' => '5', 'campo' => $campo, 'valor' => $valor), true, $banco);
+[, $resposta, $banco] = $celula('T168_Valor_Confirmado', '', $gravada());
+exigir(($resposta['erro'] ?? '') === DaDespesa::FORMULA && $banco->passos === array(), 'apagar o confirmado da fórmula: ' . json_encode($resposta));
+[, $resposta] = $celula('T168_Ordem', '2', $gravada());
+exigir(($resposta['ok'] ?? false) === true, 'a ordem da fórmula muda: ' . json_encode($resposta));
+
 // O pacote copia os valores e avisa das despesas por fórmula.
 [, $resposta, $banco] = $di('filha/despesas/90/comando/pacote', '', array('pacote' => '4', 'anteriores' => 'manter'), true);
 $texto = $passos($banco);
 exigir(($resposta['ok'] ?? false) === true && str_contains($resposta['mensagem'], 'incluídas: 2') && str_contains($resposta['mensagem'], 'SISCOMEX') && !str_contains($resposta['mensagem'], 'FRETE'), 'o pacote entra: ' . json_encode($resposta));
 exigir(str_contains($texto, 'INSERT INTO T168 ') && !str_contains($texto, 'DELETE'), 'e as anteriores ficam: ' . $texto);
-[, , $banco] = $di('filha/despesas/90/comando/pacote', '', array('pacote' => '4', 'anteriores' => 'excluir'), true);
-exigir(strpos($passos($banco), "DELETE FROM T168 WHERE T168_T075_Id = '90'") < strpos($passos($banco), 'INSERT INTO T168 ') && str_contains($passos($banco), 'DELETE FROM T168'), 'excluir as anteriores: ' . $passos($banco));
+exigir(preg_match('/INSERT INTO T168 \((.*?)\) SELECT (.*) FROM D192 LEFT JOIN/', $texto, $sql) === 1, 'as colunas do pacote: ' . $texto);
+foreach (array('T168_Valor' => 'D192_Valor', 'T168_Flag_ME' => 'D192_Flag_ME', 'T168_Flag_Soma_Custo' => 'D192_Flag_Soma_Custo', 'T168_Flag_Base_Rateio' => 'D192_Flag_Base_Rateio') as $para => $de) {
+    exigir(array_search($para, array_reverse(explode(', ', $sql[1])), true) === array_search($de, array_reverse(explode(', ', $sql[2])), true), $de . ' vai para ' . $para);
+}
+$lancada = array('SELECT * FROM T168' => array(array('T168_Id' => '5', 'T168_T075_Id' => '90', 'T168_Descricao' => 'VELHA')));
+$excluir = array('pacote' => '4', 'anteriores' => 'excluir');
+[, $resposta, $banco] = $di('filha/despesas/90/comando/pacote', '', $excluir, true, $base($lancada));
+exigir(str_contains($resposta['confirmar'] ?? '', '(1)') && $banco->passos === array(), 'pergunta antes de excluir as anteriores: ' . json_encode($resposta));
+[, $resposta, $banco] = $di('filha/despesas/90/comando/pacote', '', $excluir + array('confirmado' => 'S'), true, $base($lancada));
+$texto = $passos($banco);
+exigir(($resposta['ok'] ?? false) === true && str_contains($texto, "DELETE FROM T168 WHERE T168_Id = '5'") && strpos($texto, 'DELETE FROM T168') < strpos($texto, 'INSERT INTO T168 ') && str_contains($texto, 'INSERT INTO T162'), 'exclui as anteriores, com a T162: ' . $texto);
 foreach (array(
     array(array('SELECT T155_Id FROM T155' => array(array('T155_Id' => '1'))), '4', 'geral', Lancamento::COM_DOCUMENTO),
     array(array('FROM D192 LEFT JOIN D191' => array()), '4', 'pacote', Lancamento::PACOTE_VAZIO),
@@ -83,6 +107,15 @@ foreach (array('manter' => true, 'trocar' => false) as $confirmadas => $guarda) 
 }
 [, $resposta, $banco] = $di('filha/despesas/90/comando/confirmar', '', array(), true, $base($lancadas(array('T168_Cotacao_ME' => '0.0000'))));
 exigir(str_contains($resposta['geral'] ?? '', 'cotação da despesa FRETE') && $banco->passos === array(), 'em ME sem cotação não confirma: ' . json_encode($resposta));
+
+// No modelo 1 a conta usa o valor lançado: pacote e confirmação são recusados, em vez de gravar o que ela ignora.
+$modelo1 = array('SELECT T075_Modelo_Calculos' => array(array('T075_Modelo_Calculos' => '1')));
+foreach (array('pacote', 'confirmar') as $comando) {
+    [, $resposta, $banco] = $di('filha/despesas/90/comando/' . $comando, '', array('pacote' => '4'), true, $base($modelo1));
+    exigir(($resposta['geral'] ?? '') === Lancamento::SO_MODELO_2 && $banco->passos === array(), $comando . ' no modelo 1: ' . json_encode($resposta));
+}
+[, $resposta] = $di('filha/despesas/90/form', '', array('T168_Valor_Confirmado' => '10,0000') + $despesa, true, $base($modelo1));
+exigir(($resposta['erros']['T168_Valor_Confirmado'] ?? '') === DaDespesa::MODELO_1, 'valor confirmado no modelo 1: ' . json_encode($resposta));
 
 // Calcular grava, item a item, o que a rotina do Hardness gravaria. Nos dois modelos.
 $casos = array_column(json_decode((string) file_get_contents(__DIR__ . '/dados/custo-da-importacao.json'), true), null, 'nome');
@@ -112,20 +145,27 @@ $falha->recusar = array('UPDATE T055');
 [, $resposta, $banco] = $di('comando/calcular', '', array('chave' => '90'), true, $falha);
 exigir(($resposta['geral'] ?? '') === Calculo::FALHA && str_contains($passos($banco), '@disable_trigger = NULL') && !in_array('COMMIT', $banco->passos, true), 'a falha não grava nada: ' . $passos($banco));
 
+// Com nota, o Calcular pergunta antes.
+$comNota = array('1 AS fx_situacao' => array(array('Nota' => '123', 'Estoque' => ''))) + $daDi($caso);
+[, $resposta, $banco] = $di('comando/calcular', '', array('chave' => '90'), true, $base($comNota));
+exigir(str_contains($resposta['confirmar'] ?? '', '123') && $banco->passos === array(), 'com nota pergunta: ' . json_encode($resposta));
+[, $resposta] = $di('comando/calcular', '', array('chave' => '90', 'confirmado' => 'S'), true, $base($comNota));
+exigir(($resposta['ok'] ?? false) === true, 'e confirmado calcula: ' . json_encode($resposta));
+
 // A ficha avisa quando o gravado não é mais o resultado da conta.
 $selos = static function (array $itens) use ($di, $base, $daDi, $caso): array {
     $cabecalho = array('T075_Numero_DI' => '1', 'T075_Modelo_Calculos' => '2', 'Nota' => null, 'Estoque' => null, 'Itens' => '2', 'Divergentes' => '0', 'TotalNota' => '1', 'TotalCusto' => '1');
-    [, $ficha] = $di('form', 'acaoId=90', banco: $base(array("'fx_di_cabecalho'" => array($cabecalho), 'SELECT T055_Id, T055_Valor_Total_Custo_Final' => $itens) + $daDi($caso)));
+    [, $ficha] = $di('form', 'acaoId=90', banco: $base(array("'fx_di_cabecalho'" => array($cabecalho)) + $daDi(array('itens' => $itens) + $caso)));
     return $ficha['cabecalho']['selos'];
 };
 $calculado = Fx\Dominio\Comex\CustoDaImportacao::calcular($caso['di'], $caso['itens'], $caso['despesas']);
 $itens = array();
 foreach ($calculado['itens'] as $id => $colunas) {
-    $itens[] = array('T055_Id' => (string) $id) + $colunas;
+    $itens[] = array_column($caso['itens'], null, 'T055_Id')[$id] + $colunas;
 }
-exigir(!in_array('Cálculo desatualizado', $selos($itens), true), 'em dia: ' . json_encode($selos($itens)));
-$itens[0]['T055_Valor_Total_Custo_Final'] += 1;
-exigir(in_array('Cálculo desatualizado', $selos($itens), true), 'velho: ' . json_encode($selos($itens)));
+exigir(!in_array('Cálculo pendente', $selos($itens), true), 'em dia: ' . json_encode($selos($itens)));
+$itens[0]['T055_Aliquota_ICMS'] = '7.00';
+exigir(in_array('Cálculo pendente', $selos($itens), true), 'a alíquota mudou depois do cálculo: ' . json_encode($selos($itens)));
 
 // Outra empresa e sem permissão: nada abre nem grava, pela ficha ou pela rota própria das despesas.
 $envio = array('chave' => '91', 'pai' => '91', 'pacote' => '4', 'confirmado' => 'S', 'T168_T075_Id' => '91') + $despesa;

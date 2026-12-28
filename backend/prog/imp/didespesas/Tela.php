@@ -54,7 +54,7 @@ final class Tela extends Base
     {
         $di = (string) ($dados['pai'] ?? '');
         return match ($nome) {
-            'pacote' => Lancamento::pacote($contexto, $di, (string) ($dados['pacote'] ?? ''), ($dados['anteriores'] ?? '') === 'excluir'),
+            'pacote' => Lancamento::pacote($contexto, $di, (string) ($dados['pacote'] ?? ''), ($dados['anteriores'] ?? '') === 'excluir', ($dados['confirmado'] ?? '') === 'S'),
             'confirmar' => Lancamento::confirmar($contexto, $di, ($dados['confirmadas'] ?? '') === 'trocar'),
             default => null,
         };

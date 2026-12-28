@@ -62,7 +62,7 @@ final class Tela extends Base
 
     public function comando(string $nome, Contexto $contexto, array $dados): ?array
     {
-        return $nome === 'calcular' ? Calculo::gravar($contexto, (string) ($dados['chave'] ?? '')) : null;
+        return $nome === 'calcular' ? Calculo::gravar($contexto, (string) ($dados['chave'] ?? ''), ($dados['confirmado'] ?? '') === 'S') : null;
     }
 
     public function abasDaLista(): array
@@ -96,7 +96,7 @@ final class Tela extends Base
         $nota = (string) ($d['Nota'] ?? '');
         $estoque = (string) ($d['Estoque'] ?? '');
         // Com nota, os valores são os dela: a D.I. que o Hardness calculou tem diferença de propósito (ADR 0073).
-        $emDia = $nota !== '' || (int) ($d['Itens'] ?? 0) === 0 ? true : Calculo::emDia($contexto, $acaoId);
+        $emDia = $nota !== '' || (int) ($d['Itens'] ?? 0) === 0 || Calculo::emDia($contexto, $acaoId);
         return array(
             'titulo' => 'D.I. ' . ((string) ($d['T075_Numero_DI'] ?? '') ?: $acaoId),
             'resumo' => array(
@@ -111,7 +111,7 @@ final class Tela extends Base
                 $estoque === '' ? 'Fora do estoque' : 'No estoque em ' . $estoque,
                 (int) ($d['Divergentes'] ?? 0) > 0 ? 'Com divergência' : '',
                 'Modelo ' . ($d['T075_Modelo_Calculos'] ?? ''),
-                $emDia === true ? '' : ($emDia === null ? 'Sem cálculo' : 'Cálculo desatualizado'),
+                $emDia ? '' : 'Cálculo pendente',
             ))),
         );
     }

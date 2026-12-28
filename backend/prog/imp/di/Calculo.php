@@ -10,14 +10,16 @@ final class Calculo
 {
     public const FALHA = 'Não foi possível calcular a D.I. Tente de novo.';
 
-    /** O que muda quando o cálculo ficou velho: o custo e o preço da nota. */
-    private const CONFERIR = array('T055_Valor_Total_Custo_Final', 'T055_Valor_Total_Preco_Nota_Fiscal');
-
-    public static function gravar(Contexto $contexto, string $di): array
+    /** O Hardness calcula mesmo depois da nota ou do estoque (content.php:82); aqui, só com a pessoa avisada. */
+    public static function gravar(Contexto $contexto, string $di, bool $confirmado): array
     {
         $banco = $contexto->banco;
         if ($banco === null || !(new Regras())->pertence($contexto, $di)) {
             return array('ok' => false, 'geral' => Regras::SEM_DI);
+        }
+        $aviso = $confirmado ? null : Regras::fechada($contexto, $di, 'Os valores dos itens vão mudar, mas a D.I.');
+        if ($aviso !== null) {
+            return $aviso === Regras::FALHA ? array('ok' => false, 'geral' => $aviso) : array('ok' => false, 'confirmar' => $aviso . ' Calcular mesmo assim?');
         }
         if (!$banco->iniciar()) {
             return array('ok' => false, 'geral' => self::FALHA);
@@ -45,17 +47,16 @@ final class Calculo
             . $reais('T055_Valor_Total_Preco_Nota_Fiscal') . ', custo R$ ' . $reais('T055_Valor_Total_Custo_Final') . '.');
     }
 
-    /** O que está gravado nos itens ainda é o resultado da conta? null = não dá para calcular. */
-    public static function emDia(Contexto $contexto, string $di): ?bool
+    /** O que está gravado nos itens ainda é o resultado da conta? Se ela recusa a D.I., não. */
+    public static function emDia(Contexto $contexto, string $di): bool
     {
-        $gravados = $contexto->banco?->consultar('SELECT T055_Id, ' . implode(', ', self::CONFERIR) . ' FROM T055 WHERE T055_T075_Id = ?', array($di));
         $calculado = self::calcular($contexto, $di);
-        if (!is_array($gravados) || is_string($calculado)) {
-            return null;
+        if (is_string($calculado)) {
+            return false;
         }
-        foreach ($gravados as $item) {
-            foreach (self::CONFERIR as $coluna) {
-                if (abs((float) $item[$coluna] - ($calculado['itens'][$item['T055_Id']][$coluna] ?? 0.0)) > 0.01) {
+        foreach ($calculado['gravados'] as $item) {
+            foreach ($calculado['itens'][$item['T055_Id']] as $coluna => $valor) {
+                if (abs((float) ($item[$coluna] ?? 0) - $valor) > 0.01) {
                     return false;
                 }
             }
@@ -63,7 +64,7 @@ final class Calculo
         return true;
     }
 
-    /** @return array{itens: array<int|string, array<string, float>>, totais: array<string, float>}|string */
+    /** @return array{itens: array<int|string, array<string, float>>, totais: array<string, float>, gravados: list<array<string, mixed>>}|string o cálculo e os itens lidos */
     private static function calcular(Contexto $contexto, string $di, string $travar = ''): array|string
     {
         $linhas = array();
@@ -74,6 +75,7 @@ final class Calculo
             }
             $linhas[] = $lidas;
         }
-        return CustoDaImportacao::calcular($linhas[0][0] ?? array(), $linhas[1], $linhas[2]);
+        $calculado = CustoDaImportacao::calcular($linhas[0][0] ?? array(), $linhas[1], $linhas[2]);
+        return is_string($calculado) ? $calculado : array('gravados' => $linhas[1]) + $calculado;
     }
 }

@@ -43,6 +43,7 @@ final class Grade implements Parte
             ->coluna('T168_Data', 'Data', array('estreita' => true))
             ->coluna('T168_Data_Pagamento', 'Pagamento', array('estreita' => true))
             ->filtro('T168_Descricao', 'Descrição')
+            ->filtro('T168_Valor', 'Valor', 'numero')
             ->filtroEscolha('T168_Tipo_Despesa', 'Tipo de despesa', Formulario::TIPOS_DE_DESPESA, 'Todas')
             ->definicao();
     }

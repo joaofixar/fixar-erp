@@ -47,6 +47,7 @@ final class Formulario implements Parte
             // configuracoes/T168.php.
             ->obrigatorio('T168_Descricao')
             ->obrigatorio('T168_Data')
+            ->obrigatorio('T168_Flag_ME')
             ->definicao();
     }
 }

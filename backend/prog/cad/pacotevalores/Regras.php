@@ -79,7 +79,7 @@ final class Regras extends Base
     /** O excluído sai da sequência: os outros ficam 1, 2, 3... (o deleteBefore da D192 com 0). */
     public function depoisDeExcluir(Contexto $contexto, string $id, array $registro): array
     {
-        return OrdemDasDespesas::renumerar($contexto, 'D192', 'D192_D190_Id', (string) ($registro['D192_D190_Id'] ?? ''), $id, 0);
+        return OrdemDasDespesas::renumerar($contexto, 'D192', 'D192_D190_Id', (string) ($registro['D192_D190_Id'] ?? ''), $id, null);
     }
 
     private static function positivo(mixed $valor): bool

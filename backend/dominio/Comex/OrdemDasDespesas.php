@@ -21,17 +21,24 @@ final class OrdemDasDespesas
     }
 
     /**
-     * Os outros do pai em volta do registro $id, que fica no lugar $pular (0: ele saiu).
+     * Os outros do pai em volta do registro $id, que fica no lugar $lugar (null: ele saiu). Lugar vazio ou além do
+     * fim vira o último, para a sequência não ter buraco.
      *
      * @return list<string>
      */
-    public static function renumerar(Contexto $contexto, string $tabela, string $colunaDoPai, string $pai, string $id, int $pular): array
+    public static function renumerar(Contexto $contexto, string $tabela, string $colunaDoPai, string $pai, string $id, ?int $lugar): array
     {
         $outros = $contexto->banco?->consultar("SELECT {$tabela}_Id AS id FROM {$tabela} WHERE {$colunaDoPai} = ? AND {$tabela}_Id <> ? ORDER BY {$tabela}_Ordem", array($pai, $id));
+        $outros = is_array($outros) ? $outros : array();
         $comandos = array();
+        $fim = count($outros) + 1;
+        if ($lugar !== null && ($lugar < 1 || $lugar > $fim)) {
+            $lugar = $fim;
+            $comandos[] = "UPDATE {$tabela} SET {$tabela}_Ordem = {$fim} WHERE {$tabela}_Id = '" . (int) $id . "'";
+        }
         $ordem = 1;
-        foreach (is_array($outros) ? $outros : array() as $linha) {
-            if ($ordem === $pular) {
+        foreach ($outros as $linha) {
+            if ($ordem === $lugar) {
                 $ordem++;
             }
             $comandos[] = "UPDATE {$tabela} SET {$tabela}_Ordem = {$ordem} WHERE {$tabela}_Id = '" . (int) ($linha['id'] ?? 0) . "'";
