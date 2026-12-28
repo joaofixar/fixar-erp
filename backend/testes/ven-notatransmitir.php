@@ -97,6 +97,16 @@ $falso = $naSefaz(array('T007_Chave_Acesso_Nfe' => $chave, 'T007_Flag_Travar_Not
 $r = Autorizacao::transmitir($falso, '900', $sefaz, '', array(), 0);
 exigir($r['ok'] === false && str_contains($r['mensagem'], 'aberta') && !str_contains(implode($falso->passos), '142260000000042'), 'a fila não manda a nota aberta: ' . json_encode($r));
 
+// A rejeitada perde a chave antes do novo envio: sem certificado, ele nem parte, e a nota não fica presa.
+$falso = $naSefaz(array('T007_Chave_Acesso_Nfe' => $chave, 'T007_TX_Resposta_Extra' => '225', 'C004_Certificado_Digital' => ''));
+$r = Autorizacao::transmitir($falso, '900', $sefaz, '', array(), 0);
+exigir($r['codigo'] === 121 && str_contains(implode($falso->passos), "T007_Chave_Acesso_Nfe = ''"), 'a chave rejeitada sai: ' . json_encode($r) . implode($falso->passos));
+
+// A rejeição da Sefaz aparece no alto da ficha.
+$cabecalho = (new Fx\Prog\Ven\Notas\Tela())->cabecalho(new Fx\Framework\Contexto(empresa: 3, banco: (new BancoFalso())->quando('AS Situacao', array($finalizada
+    + array('Situacao' => 'Rejeitada', 'Motivo' => '225 - Falha no esquema', 'Cartas' => '0', 'D024_Cnpj' => '', 'D024_Cpf' => '', 'D024_Nome_Empresa' => 'CLIENTE')))), array(), '900');
+exigir($cabecalho['selos'] === array('Rejeitada') && in_array(array('rotulo' => 'Sefaz', 'valor' => '225 - Falha no esquema'), $cabecalho['resumo'], true), 'a rejeição na ficha: ' . json_encode($cabecalho));
+
 // Habilitar edição: só com a C029 214; pergunta, desfaz o que a finalização gravou e abre a nota.
 [, $r, $falso] = $comando('habilitar', $banco(), array(16));
 exigir(($r['ok'] ?? null) !== true && $falso->passos === array(), 'sem a 214 não habilita: ' . json_encode($r));
@@ -118,10 +128,15 @@ foreach (array(
     'sem resposta da Sefaz' => array($chaveSem('202', ''), 'chave de acesso'),
     'duplicidade' => array($chaveSem('202', '539'), 'chave de acesso'),
     'Sefaz parada' => array($chaveSem('202', '108'), 'chave de acesso'),
+    'aguardando credito' => array(array('T007_Flag_Analise_Credito' => '1'), 'crédito'),
+    'credito liberado' => array(array('T007_Flag_Analise_Credito' => '2'), 'crédito'),
+    'denegada antes' => array($chaveSem('202', '205'), 'chave de acesso'),
     'na fila' => array($agora, 'fila'),
 ) as $caso => [$nota, $motivo]) {
     $recusa('habilitar', $caso, $banco($nota), $motivo);
 }
+[, $r, $falso] = $comando('habilitar', $banco(array('T007_TX_Timestamp_Envio_Sefaz' => '2026-01-01 08:00:00') + $agora));
+exigir(str_contains($gravado('habilitar a parada na fila', $r, $falso), 'DELETE FROM `global`.`Q001`'), 'a nota reaberta sai da fila');
 $recusa('habilitar', 'titulo recebido', $banco(antes: array('AS Recebido' => array(array('Recebido' => '1')))), 'recebido');
 $recusa('habilitar', 'com devolucao', $banco(antes: array('AS Ligada' => array(array('T007_Numero_Nota_Fiscal' => '43')))), '43');
 
@@ -133,21 +148,23 @@ exigir(str_contains($sql, "T289_Quantidade_Saldo - '6' WHERE T289_Id = '5'") && 
 $recusa('habilitar', 'outra devolucao da mesma origem', $banco(antes: $lote(array('Outra' => '1'))), 'sistema antigo');
 $recusa('habilitar', 'devolucao do sistema antigo', $banco(antes: $lote(array('Minha' => '0'))), 'sistema antigo');
 
-// Excluir: desfaz a finalização, apaga a nota e devolve o último número.
-[, $r, $falso] = $comando('excluir', $banco(), array(16), array());
+// Excluir: só a aberta (a finalizada passa pela C029 214); desfaz o que restou, apaga a nota e devolve o último número.
+$aberta = array('T007_Flag_Travar_Nota' => 'N');
+$recusa('excluir', 'finalizada', $banco(), 'Habilite a edição');
+[, $r, $falso] = $comando('excluir', $banco($aberta), array(16), array());
 exigir(($r['confirmar'] ?? '') !== '' && $falso->passos === array(), 'pergunta antes de excluir: ' . json_encode($r));
-[, $r, $falso] = $comando('excluir', $banco(), array(16));
+[, $r, $falso] = $comando('excluir', $banco($aberta), array(16));
 $sql = $gravado('excluir', $r, $falso);
 foreach (array("DELETE FROM T001 WHERE T001_T007_Id = '900'", "DELETE FROM T002 WHERE T002_T007_Id = '900'", 'DELETE T008A FROM T008A', "DELETE FROM T008 WHERE T008_T007_Id = '900'",
     "DELETE FROM T007A WHERE T007A_T007_Id = '900'", "DELETE FROM T007 WHERE T007_Id = '900'", "C004_Ultimo_Numero_Nota_Fiscal_Eletronica = '41'") as $trecho) {
     exigir(str_contains($sql, $trecho), 'excluir sem ' . $trecho . ': ' . $sql);
 }
 exigir(($r['chave'] ?? null) === '' && !str_contains($sql, 'UPDATE T005'), 'a ficha fecha: ' . json_encode($r));
-[, $r, $falso] = $comando('excluir', $banco(array('T007_Numero_Nota_Fiscal' => '40')), array(16));
+[, $r, $falso] = $comando('excluir', $banco(array('T007_Numero_Nota_Fiscal' => '40') + $aberta), array(16));
 exigir(!str_contains($gravado('excluir do meio', $r, $falso), 'UPDATE C004') && str_contains($r['mensagem'], '40') && str_contains($r['mensagem'], 'nutiliz'), 'o número do meio fica vago: ' . json_encode($r));
 [, $r, $falso] = $comando('excluir', $banco(array('T007_Numero_Nota_Fiscal' => '', 'T007_Flag_Travar_Nota' => 'N')), array(16));
 exigir(!str_contains($gravado('excluir a aberta', $r, $falso), 'UPDATE C004'), 'sem número, a empresa não muda');
-[, $r, $falso] = $comando('excluir', $banco(array('T007_T005_Id' => '500')), array(16));
+[, $r, $falso] = $comando('excluir', $banco(array('T007_T005_Id' => '500') + $aberta), array(16));
 exigir(str_contains($gravado('excluir a do pedido', $r, $falso), "T005_Flag_Status = '3'"), 'o pedido volta a coletado');
 foreach (array(
     'com protocolo' => array(array('T007_Numero_Protocolo_Nfe' => '142'), 'protocolo'),
@@ -160,11 +177,11 @@ foreach (array(
     'denegada' => array(array('T007_Flag_Denegado' => 'S'), 'denegada'),
     'na fila' => array($agora, 'fila'),
 ) as $caso => [$nota, $motivo]) {
-    $recusa('excluir', $caso, $banco($nota), $motivo);
+    $recusa('excluir', $caso, $banco($nota + $aberta), $motivo);
 }
-$recusa('excluir', 'titulo em remessa', $banco(antes: array('T002_T035_Id > 0' => array(array('T002_Id' => '1')))), 'remessa');
+$recusa('excluir', 'titulo em remessa', $banco($aberta, array('T002_T035_Id > 0' => array(array('T002_Id' => '1')))), 'remessa');
 foreach (array('DELETE FROM T001', 'DELETE FROM T007 WHERE', 'UPDATE C004') as $trecho) {
-    $quebra = $banco();
+    $quebra = $banco($aberta);
     $quebra->recusar = array($trecho);
     $recusa('excluir', 'a falha em ' . $trecho, $quebra, 'Não foi possível');
 }
@@ -178,6 +195,13 @@ $salvar = static fn (BancoFalso $falso): array => pedirJson('ven', 'notas', 'com
 foreach (array('T007_Numero_Protocolo_Nfe' => 'protocolo', 'T007_Numero_Recibo_Nfe' => 'recibo', 'T007_Chave_Acesso_Nfe' => 'chave') as $coluna => $motivo) {
     [, $r, $falso] = $salvar($banco(array($coluna => '1', 'T007_Flag_Travar_Nota' => 'N')));
     exigir(($r['ok'] ?? null) === false && str_contains((string) $r['geral'], $motivo) && $falso->passos === array(), 'editar com ' . $motivo . ': ' . json_encode($r));
+}
+foreach (array('notas' => array(), 'notasitens' => array('T008_T007_Id' => '900', 'T008_Quantidade' => '2')) as $tela => $campos) {
+    foreach (array('T007_Numero_Protocolo_Nfe' => 'protocolo', 'T007_Numero_Recibo_Nfe' => 'recibo', 'T007_Chave_Acesso_Nfe' => 'chave') as $coluna => $motivo) {
+        [, $r, $falso] = pedirJson('ven', $tela, 'form', 'acaoId=900', $campos, true, array(16),
+            $banco(array($coluna => '1', 'T007_Flag_Travar_Nota' => 'N'))->quando('SELECT', array(array('T007_Id' => '900', 'T007_C004_Id' => '3', 'T008_Id' => '900', 'T008_T007_Id' => '900'))));
+        exigir(($r['ok'] ?? null) !== true && str_contains(json_encode($r, JSON_UNESCAPED_UNICODE), $motivo) && $falso->passos === array(), 'gravar ' . $tela . ' com ' . $motivo . ': ' . json_encode($r, JSON_UNESCAPED_UNICODE));
+    }
 }
 exigir(Fx\Prog\Ven\Notas\Regras::trava(new Fx\Framework\Contexto(banco: $banco(array('T007_T005_Id' => '500', 'T007_Flag_Travar_Nota' => 'N')), empresa: 3), '900') === null, 'a nota do pedido se edita');
 

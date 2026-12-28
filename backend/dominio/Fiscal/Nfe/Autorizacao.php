@@ -43,6 +43,12 @@ final class Autorizacao
     }
 
     /**
+     * As recusas que não dizem que a nota ficou de fora: já existe lá (204, 539, 635), denegada (205, 301 a 303),
+     * inutilizada (206), cancelada (218) e serviço que não chegou a olhá-la (656, 999, e tudo abaixo de 201).
+     */
+    private const SEM_CERTEZA = array(204, 205, 206, 218, 301, 302, 303, 539, 635, 656, 999);
+
+    /**
      * @param \Closure(array): PortaDaSefaz $porta recebe a empresa (pfx, senha, uf...) e devolve a porta
      * @param string $pasta a pasta nfe da empresa (dados_usuarios/{base}/nfe); vazia = só no banco
      * @return array{ok: bool, codigo: int, mensagem: string}
@@ -51,7 +57,7 @@ final class Autorizacao
     {
         $linhas = $banco->consultar(
             'SELECT T007_Id, T007_Numero_Nota_Fiscal, T007_Serie, T007_Flag_ACP, T007_Flag_Cancelada, T007_Flag_Travar_Nota, T007_Numero_Protocolo_Nfe,'
-            . ' T007_Chave_Acesso_Nfe, T007_Numero_Recibo_Nfe, T007_Ambiente_NFe, C004_Id, C004_Nome_Empresa, C004_Cnpj, C004_Certificado_Digital,'
+            . ' T007_Chave_Acesso_Nfe, T007_Numero_Recibo_Nfe, T007_TX_Resposta_Extra, T007_Ambiente_NFe, C004_Id, C004_Nome_Empresa, C004_Cnpj, C004_Certificado_Digital,'
             . ' C004_Senha_Certificados, C004_Flag_Tipo_Preenchimento_Reforma_Tributaria, T007_Empresa_Usuaria_Uf'
             . ' FROM T007 LEFT JOIN C004 ON C004_Id = T007_C004_Id WHERE T007_Id = ?',
             array($nota)
@@ -69,6 +75,13 @@ final class Autorizacao
         // Aberta depois de entrar na fila (Habilitar edição): o que está na nota ainda não é o que vai à Sefaz.
         if ((string) ($n['T007_Flag_Travar_Nota'] ?? '') === 'N') {
             return self::gravar($banco, $nota, 109, 'A nota está aberta para edição. Finalize antes de transmitir.');
+        }
+        // A chave rejeitada não existe na Sefaz. Sai antes de tudo: se este envio nem partir, ela não prende a nota.
+        if (self::rejeitada($n)) {
+            if ($banco->executar("UPDATE T007 SET T007_Chave_Acesso_Nfe = '', T007_Numero_Recibo_Nfe = '', T007_TX_Resposta_Extra = '' WHERE T007_Id = ?", array($nota)) === false) {
+                return self::fim(false, 110, 'Não foi possível gravar a chave de acesso.');
+            }
+            $n['T007_Chave_Acesso_Nfe'] = $n['T007_Numero_Recibo_Nfe'] = '';
         }
         $empresa = self::empresa($n);
         if ($empresa === null) {
@@ -143,6 +156,13 @@ final class Autorizacao
             return self::gravar($banco, $nota, 6, 'A Sefaz recebeu e ainda está processando. Use Transmitir em instantes para buscar o retorno.');
         }
         return self::gravar($banco, $nota, 202, $ret['xMotivo'], $ret['cStat']);
+    }
+
+    /** A Sefaz olhou o último envio e recusou: a chave gravada não existe lá. O Extra é o cStat desse envio. */
+    public static function rejeitada(array $n): bool
+    {
+        $retorno = (int) ($n['T007_TX_Resposta_Extra'] ?? 0);
+        return $retorno >= 201 && !in_array($retorno, self::SEM_CERTEZA, true);
     }
 
     /** Põe o protocolo na nota, grava o nfeProc e o estado final. */

@@ -15,7 +15,7 @@ final class Finalizacao
     public static function declaracao(Contexto $contexto, string $nota, ?string $motivo): array
     {
         return array('nome' => self::FINALIZAR, 'rotulo' => 'Finalizar', 'permissao' => Tela::PERMISSAO, 'motivo' => $motivo === null ? null : Regras::trava($contexto, $nota, true),
-            'descricao' => 'Numera a nota, baixa o estoque e gera os títulos. Depois disso ela não se altera mais.');
+            'descricao' => 'Numera a nota, baixa o estoque e gera os títulos. Depois disso ela só se altera com Habilitar edição.');
     }
 
     public static function executar(Contexto $contexto, string $nota, bool $confirmado): array
@@ -27,10 +27,10 @@ final class Finalizacao
         if (!$confirmado) {
             $trava = Regras::trava($contexto, $nota, true);
             return array('ok' => false) + ($trava === null
-                ? array('confirmar' => 'Finalizar esta nota? Ela recebe o número, baixa o estoque, gera os títulos e não se altera mais.')
+                ? array('confirmar' => 'Finalizar esta nota? Ela recebe o número, baixa o estoque, gera os títulos e só se altera com Habilitar edição.')
                 : array('geral' => $trava));
         }
-        $motivo = self::naNota($contexto, $nota, 'finalizar', static fn (): ?string => Regras::trava($contexto, $nota, true) ?? FinalizacaoDaNota::gravar($contexto, $banco, $nota));
+        $motivo = self::comNotaTravada($contexto, $nota, 'finalizar', static fn (): ?string => Regras::trava($contexto, $nota, true) ?? FinalizacaoDaNota::gravar($contexto, $banco, $nota));
         return $motivo === null ? array('ok' => true, 'chave' => $nota, 'mensagem' => 'Nota finalizada.') : array('ok' => false, 'geral' => $motivo);
     }
 
@@ -39,7 +39,7 @@ final class Finalizacao
      *
      * @param \Closure(): ?string $gravar
      */
-    public static function naNota(Contexto $contexto, string $nota, string $oque, \Closure $gravar): ?string
+    public static function comNotaTravada(Contexto $contexto, string $nota, string $oque, \Closure $gravar): ?string
     {
         $banco = $contexto->banco;
         if ($banco === null || !$banco->iniciar()) {

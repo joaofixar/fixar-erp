@@ -40,7 +40,7 @@ final class EstornoDaFinalizacao
         if ($movidos === false) {
             return FinalizacaoDaNota::FALHA;
         }
-        return self::st($banco, $nota) ?? self::rodar($banco, array(
+        return self::estornarSt($banco, $nota) ?? self::rodar($banco, array(
             array('DELETE T117 FROM T117 JOIN T002 ON T002_T117_Id = T117_Id WHERE T002_T007_Id = ?', array($nota)),
             array('DELETE T019 FROM T019 JOIN T002 ON T002_Id = T019_T002_Id WHERE T002_T007_Id = ?', array($nota)),
             array('DELETE FROM T019 WHERE T019_T007_Id = ?', array($nota)),
@@ -51,7 +51,7 @@ final class EstornoDaFinalizacao
     }
 
     /** O ST da compra: a venda devolve ao lote o que consumiu; a devolução tira de novo o que devolveu. */
-    private static function st(Conexao $banco, string $nota): ?string
+    private static function estornarSt(Conexao $banco, string $nota): ?string
     {
         $devolvidos = $banco->consultar(
             'SELECT T290_Id, T290_T289_Id, T290A_Quantidade_Devolucao, IFNULL(T290A_T008_Id_Devolucao, 0) = atual.T008_Id AS Minha,'

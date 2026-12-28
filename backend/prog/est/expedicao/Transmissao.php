@@ -189,6 +189,7 @@ final class Transmissao
     public static function enfileirar(Contexto $contexto, string $notaId): ?string
     {
         $banco = $contexto->banco;
+        $notaId = (string) (int) $notaId;
         $marca = "UPDATE T007 SET T007_TX_Resposta_Codigo = 12, T007_TX_Timestamp_Envio_Sefaz = NOW(), T007_Numero_Lote = 1"
             . ' WHERE T007_Id = ' . $notaId . ' AND T007_C004_Id = ' . $contexto->empresa;
         if ($banco->executar($marca) === false) {
@@ -206,6 +207,13 @@ final class Transmissao
             return self::SEM_FILA;
         }
         return null;
+    }
+
+    /** A nota parada na fila sai dela: reaberta e finalizada de novo, só vai com outro Transmitir. */
+    public static function tirarDaFila(Contexto $contexto, string $notaId, array $nota): ?string
+    {
+        return (int) ($nota['T007_TX_Resposta_Codigo'] ?? 0) === 12
+            && $contexto->banco->executar('DELETE FROM `global`.`Q001` WHERE Q001_Database = DATABASE() AND Q001_T007_Id = ?', array($notaId)) === false ? self::SEM_FILA : null;
     }
 
     /** O DANFE da nota autorizada, em PDF pela sped-da (Fx\Dominio\Fiscal\Nfe\Danfe), na aba do comando. */

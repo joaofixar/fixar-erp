@@ -78,13 +78,13 @@ final class Regras extends Base
     }
 
     /**
-     * O primeiro comando de toda gravação na nota: trava a linha e falha, desfazendo o resto, se ela foi finalizada
+     * O primeiro comando de toda gravação na nota: trava a linha e falha, desfazendo o resto, se ela foi finalizada ou excluída
      * depois que trava() a leu aberta.
      */
     public static function aindaAberta(string $nota): string
     {
-        return 'BEGIN NOT ATOMIC DECLARE travada VARCHAR(1); SELECT T007_Flag_Travar_Nota INTO travada FROM T007 WHERE T007_Id = ' . Literal::texto($nota) . ' FOR UPDATE;'
-            . " IF travada = 'S' THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'nota finalizada'; END IF; END";
+        return "BEGIN NOT ATOMIC DECLARE travada VARCHAR(1) DEFAULT 'S'; SELECT IFNULL(T007_Flag_Travar_Nota, 'N') INTO travada FROM T007 WHERE T007_Id = " . Literal::texto($nota) . ' FOR UPDATE;'
+            . " IF travada = 'S' THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'nota finalizada ou excluida'; END IF; END";
     }
 
     /**
