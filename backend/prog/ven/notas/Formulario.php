@@ -38,7 +38,7 @@ final class Formulario implements Parte
     {
         return Construtor::de('T007', 'T007_Id')
             ->secao('Nota')
-            ->busca('T007_D024_Id', 'Cliente', 'cad/clientes', array('largura' => 8))
+            ->busca('T007_D024_Id', 'Cliente', 'cad/clientes', array('largura' => 8, 'calcula' => true))
             ->texto('T007_Numero_Nota_Fiscal', 'Número', array('largura' => 2))
             ->texto('T007_Serie', 'Série', array('largura' => 2))
             ->escolha('T007_Flag_ACP', 'Modelo', self::MODELOS, array('largura' => 3, 'value' => '6'))
@@ -73,7 +73,7 @@ final class Formulario implements Parte
             ->valor('T007_Valor_Seguro', 'Seguro')
             ->valor('T007_Valor_Despesas_Acessorias', 'Desp. acessórias')
             ->secao('Totais', true)
-            ->valor('T007_Valor_Total_Produtos_Sem_Desconto', 'Produtos')
+            ->valor('T007_Valor_Total_Produtos', 'Produtos')
             ->valor('T007_Valor_Desconto', 'Desconto')
             ->valor('T007_Valor_Total_IPI', 'IPI')
             ->valor('T007_Valor_ICMS_Substituicao_Retencao', 'ICMS ST')

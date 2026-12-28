@@ -124,6 +124,8 @@ exigir(($r['geral'] ?? '') === Fx\Dominio\Fiscal\Nfe\CartaDeCorrecao::CANCELADA,
 
 // Ticket 07: a ficha só de leitura, com o cabeçalho e as listas presas à nota.
 $ficha = (new BancoFalso())
+    ->quando('AS NoPortal', array(array('T007_Flag_ACP' => '6', 'T007_Flag_Cancelada' => 'N', 'T007_Flag_Inutilizado' => 'N', 'T007_Numero_Protocolo_Nfe' => '142260000000001',
+        'T007_Numero_Recibo_Nfe' => '', 'T007_Chave_Acesso_Nfe' => '', 'T007_Flag_Travar_Nota' => 'S', 'T007_Flag_Analise_Credito' => '0', 'NoPortal' => '0')))
     ->quando('SELECT T007_Id FROM T007 WHERE', array(array('T007_Id' => '1')))
     ->quando('AS Cartas', array(array('T007_Numero_Nota_Fiscal' => '4521', 'T007_Valor_Total' => '1500', 'T007_Flag_Cancelada' => 'N', 'T007_Flag_Inutilizado' => 'N',
         'T007_Numero_Protocolo_Nfe' => '142260000000001', 'T007_Flag_ACP' => '6', 'D024_Nome_Empresa' => 'ACME LTDA', 'D024_Cnpj' => '11.222.333/0001-44', 'D024_Cpf' => '', 'Cartas' => '1')))
@@ -132,8 +134,8 @@ $ficha = (new BancoFalso())
 exigir($status === 200 && ($r['gravar']['permitido'] ?? true) === false, 'a ficha nao grava: ' . $status . ' ' . json_encode($r['gravar'] ?? null));
 exigir(($r['cabecalho']['titulo'] ?? '') === 'Nota 4521 · ACME LTDA' && ($r['cabecalho']['selos'] ?? null) === array('Autorizada', 'CC-e'), 'o cabecalho: ' . json_encode($r['cabecalho'] ?? null));
 exigir(str_contains(json_encode($r['cabecalho']['resumo'] ?? null, JSON_UNESCAPED_UNICODE), '1.500,00'), 'o total no cabecalho');
-exigir(array_column($r['filhas'] ?? array(), 'id') === array('produtos', 'receber', 'cce'), 'as listas da ficha: ' . json_encode($r['filhas'] ?? null));
-foreach (array('produtos' => array('FROM T008', 'T008_T007_Id'), 'receber' => array('FROM T002', 'T002_T007_Id'), 'cce' => array('FROM T199', 'T199_T007_Id')) as $filha => [$tabela, $coluna]) {
+exigir(array_column($r['filhas'] ?? array(), 'id') === array('produtos', 'parcelas', 'referencias', 'receber', 'cce'), 'as listas da ficha: ' . json_encode($r['filhas'] ?? null));
+foreach (array('produtos' => array('FROM T008', 'T008_T007_Id'), 'parcelas' => array('FROM T118', 'T118_T007_Id'), 'referencias' => array('FROM T132', 'T132_T007_Id'), 'receber' => array('FROM T002', 'T002_T007_Id'), 'cce' => array('FROM T199', 'T199_T007_Id')) as $filha => [$tabela, $coluna]) {
     [$status, , $b] = pedirJson('ven', 'notas', 'filha/' . $filha . '/1', permissoes: array(16), banco: $ficha);
     exigir($status === 200 && str_contains($b->ultima($tabela), $coluna), 'a lista ' . $filha . ' recorta pela nota: ' . $status . ' ' . $b->ultima($tabela));
 }

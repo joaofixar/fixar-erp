@@ -3,6 +3,7 @@
 namespace Fx\Prog\Ven\Notas;
 
 use Fx\Dominio\Fiscal\CabecalhoDaNota;
+use Fx\Dominio\Fiscal\ItensDaNota;
 use Fx\Dominio\Fiscal\ObservacaoDaNota;
 use Fx\Framework\Contexto;
 use Fx\Framework\Pedido;
@@ -10,16 +11,53 @@ use Fx\Framework\Tela\Regras as Base;
 
 /**
  * A nota da empresa da sessão (a lista do ven003 filtra por T007_C004_Id, grid.php:177) e a inclusão
- * do cabeçalho sem pedido (incluirNota, VEN003.php:7464).
+ * do cabeçalho sem pedido (incluirNota, VEN003.php:7464). O cabeçalho, os itens, as parcelas e as
+ * referências só mudam na nota aberta: trava() é a mesma para os quatro.
  */
 final class Regras extends Base
 {
-    public const SO_CONSULTA = 'A nota já gravada é só para consulta nesta tela; use os comandos da lista.';
+    public const SO_CONSULTA = 'Isto é só para consulta nesta tela; use os comandos da lista.';
 
-    /** Só a inclusão grava; editar a não transmitida é o ticket 04 de .scratch/incluir-nota. */
     public function recusa(Contexto $contexto, Pedido $pedido): ?string
     {
-        return (string) $pedido->acaoId === '' ? null : self::SO_CONSULTA;
+        return (string) $pedido->acaoId === '' ? null : self::trava($contexto, (string) $pedido->acaoId);
+    }
+
+    /**
+     * Por que a nota não muda mais, ou null (incluirProduto, VEN003.php:10437; configuracoes/T007.php:103).
+     * Nesta tela só se edita a NF-e (modelo 55).
+     */
+    public static function trava(Contexto $contexto, string $nota): ?string
+    {
+        // Autorizada no portal mesmo que o protocolo não tenha voltado (configuracoes/T007.php).
+        $linhas = !ctype_digit($nota) ? array() : $contexto->banco?->consultar(
+            'SELECT T007_Flag_ACP, T007_Flag_Cancelada, T007_Flag_Inutilizado, T007_Numero_Protocolo_Nfe, T007_Numero_Recibo_Nfe, T007_Chave_Acesso_Nfe,'
+            . ' T007_Flag_Travar_Nota, T007_Flag_Analise_Credito,'
+            . " (SELECT COUNT(*) FROM T127 WHERE T127_T007_Id = T007_Id AND T127_Codigo_Retorno IN ('539', '204', '635')) AS NoPortal"
+            . ' FROM T007 WHERE T007_Id = ? AND T007_C004_Id = ?',
+            array($nota, $contexto->empresa)
+        );
+        if (!is_array($linhas)) {
+            return Acoes::FALHA;
+        }
+        if (!isset($linhas[0])) {
+            return 'Nota não encontrada.';
+        }
+        $n = $linhas[0];
+        $tem = static fn (string $coluna): bool => trim((string) ($n[$coluna] ?? '')) !== '';
+        return match (true) {
+            (string) $n['T007_Flag_ACP'] !== '6' => 'Esta tela só altera NF-e (modelo 55).',
+            (string) $n['T007_Flag_Cancelada'] === 'S' => 'Esta nota está cancelada, não pode ser alterada.',
+            (string) $n['T007_Flag_Inutilizado'] === 'S' => 'Esta nota está inutilizada, não pode ser alterada.',
+            $tem('T007_Numero_Protocolo_Nfe') => 'Esta NF-e tem protocolo de autorização, não pode ser alterada.',
+            $tem('T007_Numero_Recibo_Nfe') => 'Esta NF-e tem recibo, não pode ser alterada.',
+            $tem('T007_Chave_Acesso_Nfe') => 'Esta NF-e tem chave de acesso, não pode ser alterada.',
+            (int) $n['NoPortal'] > 0 => 'Esta NF-e já está autorizada no portal, não pode ser alterada.',
+            (string) $n['T007_Flag_Travar_Nota'] === 'S' => 'Esta nota já foi finalizada, não pode ser alterada.',
+            (string) $n['T007_Flag_Analise_Credito'] === '1' => 'Esta nota está aguardando a liberação do crédito.',
+            (string) $n['T007_Flag_Analise_Credito'] === '2' => 'Esta nota já foi liberada pela análise de crédito, não pode ser alterada.',
+            default => null,
+        };
     }
 
     public function pertence(Contexto $contexto, string $id): bool
@@ -40,6 +78,10 @@ final class Regras extends Base
             if ($finalidade !== (string) $pede) {
                 $limpos[$tipo] = '';
             }
+        }
+        // Outro cliente, outra UF: o destino da operação volta a sair do cadastro.
+        if ($campo === 'T007_D024_Id') {
+            $limpos['T007_Flag_Destino_Operacao'] = '';
         }
         return array('valores' => $limpos);
     }
@@ -91,7 +133,7 @@ final class Regras extends Base
             }
         }
         // Aqui, antes de gravar, porque depoisDeIncluir só desfaz: não diz o motivo.
-        if ($erros === array() && $contexto->banco !== null && CabecalhoDaNota::numeraAoIncluir($contexto)) {
+        if ($erros === array() && (string) $pedido->acaoId === '' && $contexto->banco !== null && CabecalhoDaNota::numeraAoIncluir($contexto)) {
             $numeracao = CabecalhoDaNota::numeracao($contexto->banco, $contexto->empresa);
             if (is_string($numeracao)) {
                 $erros['_numero'] = $numeracao;
@@ -103,6 +145,14 @@ final class Regras extends Base
     public function depoisDeIncluir(Contexto $contexto, string $id): array|false
     {
         return $contexto->banco === null ? false : CabecalhoDaNota::completar($contexto->banco, $id, $contexto);
+    }
+
+    /** O cabeçalho novo refaz as cópias e os totais; o imposto dos itens espera o Atualizar alíquotas. */
+    public function depoisDeAlterar(Contexto $contexto, string $id): array|false
+    {
+        $copias = $contexto->banco === null ? false : CabecalhoDaNota::atualizar($contexto->banco, $id, $contexto->empresa);
+        $totais = $contexto->banco === null ? '' : ItensDaNota::totalizar($contexto->banco, $id);
+        return $copias === false || is_string($totais) ? false : array($copias, ...$totais);
     }
 
     private static function valor(array $campos, string $campo): string

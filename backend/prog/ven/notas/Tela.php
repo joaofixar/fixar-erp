@@ -8,8 +8,9 @@ use Fx\Framework\Tela\Base;
 /**
  * Notas Fiscais no desktop novo (o ven003 do Hardness, menu Vendas > Notas Fiscais [16]), pelos tickets
  * de .scratch/vendas-notas: a lista (01), DANFE, XML e e-mail (03), cancelar (04), inutilizar (05),
- * CC-e (06) e a ficha só de leitura (07). O Incluir (.scratch/incluir-nota, 01) grava o cabeçalho da NF-e
- * sem pedido. Até a troca da entrada, a antiga continua no menu ao lado.
+ * CC-e (06) e a ficha (07). A NF-e sem pedido (.scratch/incluir-nota) nasce no Incluir (01) e, enquanto
+ * aberta, tem cabeçalho, itens, parcelas e referências editáveis (02). Até a troca da entrada, a antiga
+ * continua no menu ao lado.
  */
 final class Tela extends Base
 {
@@ -30,7 +31,7 @@ final class Tela extends Base
         return 'Nota fiscal';
     }
 
-    /** A nota que já existe é só leitura: os campos travam junto com o Gravar. */
+    /** Na nota travada (Regras::trava) os campos travam junto com o Gravar. */
     public function travaCampos(): bool
     {
         return true;
@@ -41,11 +42,13 @@ final class Tela extends Base
         return 'ficha';
     }
 
-    /** As abas Produtos, a Receber e CCe da nota no ven003 (tab.php:110-200), só para consulta. */
+    /** As abas da nota no ven003 (tab.php:110-200): os itens, as parcelas e as referências se editam na nota aberta. */
     public function filhas(): array
     {
         return array(
-            'produtos' => array('rotulo' => 'Produtos', 'tela' => 'ven/notasitens', 'coluna' => 'T008_T007_Id'),
+            'produtos' => array('rotulo' => 'Produtos', 'tela' => 'ven/notasitens', 'coluna' => 'T008_T007_Id', 'edicao' => 'aoLado'),
+            'parcelas' => array('rotulo' => 'Parcelas', 'tela' => 'ven/notasparcelas', 'coluna' => 'T118_T007_Id', 'edicao' => 'aoLado'),
+            'referencias' => array('rotulo' => 'Notas referenciadas', 'tela' => 'ven/notasreferencias', 'coluna' => 'T132_T007_Id', 'edicao' => 'aoLado'),
             'receber' => array('rotulo' => 'a Receber', 'tela' => 'ven/notastitulos', 'coluna' => 'T002_T007_Id'),
             'cce' => array('rotulo' => 'CC-e', 'tela' => 'ven/notascce', 'coluna' => 'T199_T007_Id'),
         );
@@ -57,7 +60,7 @@ final class Tela extends Base
             return array();
         }
         $linhas = $contexto->banco->consultar(
-            'SELECT T007_Numero_Nota_Fiscal, T007_Valor_Total, T007_Flag_Cancelada, T007_Flag_Inutilizado, T007_Numero_Protocolo_Nfe, T007_Flag_ACP,'
+            'SELECT T007_Numero_Nota_Fiscal, T007_Valor_Total, T007_Valor_Total_Produtos, T007_Valor_Frete, T007_Flag_Cancelada, T007_Flag_Inutilizado, T007_Numero_Protocolo_Nfe, T007_Flag_ACP,'
             . ' D024_Nome_Empresa, D024_Cnpj, D024_Cpf, (SELECT COUNT(*) FROM T199 WHERE T199_T007_Id = T007_Id AND T199_Flag_Enviado = \'S\') AS Cartas'
             . ' FROM T007 LEFT JOIN D024 ON D024_Id = T007_D024_Id WHERE T007_Id = ? AND T007_C004_Id = ?',
             array($acaoId, $contexto->empresa)
@@ -76,15 +79,23 @@ final class Tela extends Base
         if ((int) $n['Cartas'] > 0) {
             $selos[] = 'CC-e';
         }
+        $valor = static fn (string $coluna): string => number_format((float) ($n[$coluna] ?? 0), 2, ',', '.');
         $documento = trim((string) $n['D024_Cnpj']) !== '' ? (string) $n['D024_Cnpj'] : (string) $n['D024_Cpf'];
         return array(
             'titulo' => 'Nota ' . $n['T007_Numero_Nota_Fiscal'] . ' · ' . trim((string) $n['D024_Nome_Empresa']),
             'resumo' => array(
                 array('rotulo' => 'CNPJ/CPF', 'valor' => $documento),
-                array('rotulo' => 'Total', 'valor' => number_format((float) $n['T007_Valor_Total'], 2, ',', '.')),
+                array('rotulo' => 'Produtos', 'valor' => $valor('T007_Valor_Total_Produtos')),
+                array('rotulo' => 'Frete', 'valor' => $valor('T007_Valor_Frete')),
+                array('rotulo' => 'Total', 'valor' => $valor('T007_Valor_Total')),
             ),
             'selos' => $selos,
         );
+    }
+
+    public function comandos(Contexto $contexto, ?string $acaoId): array
+    {
+        return $acaoId === null || $acaoId === '' ? array() : Pagamento::comandos($contexto, $acaoId);
     }
 
     public function comandosDaLista(Contexto $contexto, string $aba): array
@@ -94,6 +105,9 @@ final class Tela extends Base
 
     public function comando(string $nome, Contexto $contexto, array $dados): ?array
     {
+        if (in_array($nome, array(Pagamento::ALIQUOTAS, Pagamento::PARCELAS), true)) {
+            return Pagamento::executar($nome, $contexto, (string) ($dados['chave'] ?? ''), $dados);
+        }
         return Acoes::executar($nome, $contexto, array_map('strval', (array) ($dados['chaves'] ?? array())), $dados);
     }
 }
