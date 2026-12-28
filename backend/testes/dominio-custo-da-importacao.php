@@ -79,6 +79,9 @@ $recusas = array(
     'item manual' => array($calcular('rateio base 1 por custo', item: array('T055_Flag_Calculo_Manual' => 'S')), 'manual'),
     'sem base' => array($calcular('rateio base 1 por custo', despesa: array('T168_Flag_Base_Rateio' => '0')), 'base de rateio'),
     'sem cotação' => array($calcular('rateio base 1 por custo', despesa: array('T168_Flag_ME' => 'S')), 'cotação da despesa'),
+    'fórmula no modelo 1' => array($calcular('modelo 1 com THC pelo custo', despesa: array('T168_Flag_Tipo' => 'F')), 'fórmula'),
+    'item negativo' => array($calcular('rateio base 2 por custo', item: array('T055_Valor_Custo_Unitario' => '-8')), 'negativo'),
+    'ICMS sem alíquota' => array($calcular('rateio base 1 por custo', item: array('T055_Aliquota_ICMS' => null)), 'alíquota de ICMS'),
     'fórmula' => array($calcular('rateio base 1 por custo', despesa: array('T168_Flag_Tipo' => 'F')), 'fórmula'),
 );
 foreach ($recusas as $nome => [$resposta, $trecho]) {
@@ -87,6 +90,13 @@ foreach ($recusas as $nome => [$resposta, $trecho]) {
 $c = $casos['rateio base 1 por peso'];
 $semPeso = array_map(static fn (array $i): array => array('T055_Peso_Kg_Liquido_Unitario' => '0') + $i, $c['itens']);
 exigir(str_contains((string) CustoDaImportacao::calcular($c['di'], $semPeso, $c['despesas']), 'peso'), 'recusa ratear por peso sem peso');
+// Modelo 1 com nenhum item marcado para frete: o frete não entra, como no Hardness, e o resto calcula.
+$c = $casos['modelo 1 com THC pelo custo'];
+$semFrete = array_map(static fn (array $i): array => array('T055_Flag_Frete' => 'N') + $i, $c['itens']);
+$r = CustoDaImportacao::calcular($c['di'], $semFrete, $c['despesas']);
+exigir(is_array($r) && $soma($r, 'T055_Valor_Total_Frete') === 0.0 && $r['totais']['T055_Valor_Total_THC'] === 1320.45, 'nenhum item com frete');
+// Despesa em moeda estrangeira ainda sem valor não pede cotação.
+exigir(is_array($calcular('rateio base 1 por custo', despesa: array('T168_Flag_ME' => 'S', 'T168_Valor' => '0'))), 'despesa zerada sem cotação');
 // Confirmado, o valor pago vale mesmo na despesa por fórmula ou sem cotação.
 $r = $calcular('rateio base 1 por custo', despesa: array('T168_Flag_Tipo' => 'F', 'T168_Flag_ME' => 'S', 'T168_Valor_Confirmado' => '250.0000'));
 exigir(is_array($r) && $soma($r, 'T055_Valor_Total_Despesas') === 250.0, 'o valor confirmado manda');

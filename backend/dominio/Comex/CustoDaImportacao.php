@@ -17,6 +17,9 @@ final class CustoDaImportacao
     public const SEM_CUSTO = 'Não dá para ratear pelo custo: os itens estão sem valor.';
     public const SEM_PESO = 'Não dá para ratear pelo peso: há itens sem peso líquido.';
 
+    public const NEGATIVO = 'A D.I. tem item com valor ou peso negativo.';
+    public const SEM_ICMS = 'Informe a alíquota de ICMS de todos os itens (0 quando não houver).';
+
     /** O que cada item acumula das despesas. */
     private const PARCELAS = array('II', 'IPI', 'PIS_COFINS', 'ICMS', 'custo', 'frete', 'seguro', 'thc', 'siscomex', 'afrmm', 'aduaneiras', 'acessorias', 'outras');
 
@@ -50,6 +53,7 @@ final class CustoDaImportacao
         }
         $itens = array_column($itens, null, 'T055_Id');
         $custos = $pesos = $adicoes = $comFrete = array();
+        $algumComFrete = false;
         foreach ($itens as $id => $item) {
             if (($item['T055_Flag_Calculo_Manual'] ?? '') === 'S') {
                 return self::ITEM_MANUAL;
@@ -57,8 +61,16 @@ final class CustoDaImportacao
             $quantidade = self::n($item['T055_Quantidade']);
             $custos[$id] = round(self::n($item['T055_Valor_Custo_Unitario']) * $quantidade, 6);
             $pesos[$id] = round(self::n($item['T055_Peso_Kg_Liquido_Unitario']) * $quantidade, 6);
+            if ($custos[$id] < 0 || $pesos[$id] < 0) {
+                return self::NEGATIVO;
+            }
+            if (($item['T055_Flag_Calculo_Manual'] ?? '') !== 'I' && !is_numeric($item['T055_Aliquota_ICMS'] ?? null)) {
+                return self::SEM_ICMS;
+            }
             $adicoes[$id] = (string) ($item['T055_Valor_Adicao'] ?? '');
-            $comFrete[$id] = ($item['T055_Flag_Frete'] ?? 'S') === 'S' ? $pesos[$id] : 0.0;
+            $marcado = ($item['T055_Flag_Frete'] ?? 'S') === 'S';
+            $comFrete[$id] = $marcado ? $pesos[$id] : 0.0;
+            $algumComFrete = $algumComFrete || $marcado;
         }
 
         $parcelas = array_fill_keys(array_keys($itens), array_fill_keys(self::PARCELAS, 0.0));
@@ -68,7 +80,7 @@ final class CustoDaImportacao
             return $aRatear;
         }
         foreach ($aRatear as $despesa) {
-            if ($despesa['valor'] === 0.0) {
+            if ($despesa['valor'] === 0.0 || ($despesa['soFrete'] && !$algumComFrete)) {
                 continue;
             }
             $partes = self::partes($despesa['base'], $despesa['tipo'], $custos, $despesa['soFrete'] ? $comFrete : $pesos, $adicoes);
@@ -107,10 +119,15 @@ final class CustoDaImportacao
      *
      * @param array<string, mixed> $di
      * @param list<array<string, mixed>> $despesas
-     * @return list<array{nome: string, valor: float, base: string, tipo: string, soFrete: bool, em: list<string>}>
+     * @return list<array{nome: string, valor: float, base: string, tipo: string, soFrete: bool, em: list<string>}>|string
      */
-    private static function doCabecalho(array $di, array $despesas, float $cotacao): array
+    private static function doCabecalho(array $di, array $despesas, float $cotacao): array|string
     {
+        foreach ($despesas as $d) {
+            if (($d['T168_Flag_Tipo'] ?? '') === 'F') {
+                return self::porFormula($d);
+            }
+        }
         $bases = array('II', 'IPI', 'PIS_COFINS', 'ICMS');
         $valor = static fn (string $campo): float => self::n($di['T075_Valor_' . $campo] ?? 0);
         $linha = static fn (string $nome, float $valor, array $em, string $tipo = 'C', bool $soFrete = false): array => array('nome' => $nome, 'valor' => round($valor, 6), 'base' => '1', 'tipo' => $tipo, 'soFrete' => $soFrete, 'em' => $em);
@@ -141,12 +158,11 @@ final class CustoDaImportacao
                 return 'Escolha a base de rateio da despesa ' . $nome . '.';
             }
             if ($valor <= 0) {
-                // shortcut: a fórmula do Hardness é código PHP guardado no banco e não roda aqui; trocar quando houver despesa por fórmula em uso.
                 if (($d['T168_Flag_Tipo'] ?? '') === 'F') {
-                    return 'A despesa ' . $nome . ' usa fórmula, que não é calculada aqui. Informe o valor confirmado.';
+                    return self::porFormula($d);
                 }
                 $valor = self::n($d['T168_Valor'] ?? 0);
-                if (($d['T168_Flag_ME'] ?? '') === 'S') {
+                if (($d['T168_Flag_ME'] ?? '') === 'S' && $valor !== 0.0) {
                     $cotacao = self::n($d['T168_Cotacao_ME'] ?? 0);
                     if ($cotacao <= 0) {
                         return 'Informe a cotação da despesa ' . $nome . '.';
@@ -167,6 +183,16 @@ final class CustoDaImportacao
             $linhas[] = array('nome' => $nome, 'valor' => round($valor, 6), 'base' => $base, 'tipo' => ($d['T168_Flag_Tipo_Rateio'] ?? '') === 'C' ? 'C' : 'P', 'soFrete' => false, 'em' => array_values(array_filter($em)));
         }
         return $linhas;
+    }
+
+    /**
+     * shortcut: a fórmula do Hardness é código PHP guardado no banco e não roda aqui; trocar quando houver despesa por fórmula em uso.
+     *
+     * @param array<string, mixed> $despesa
+     */
+    private static function porFormula(array $despesa): string
+    {
+        return 'A despesa ' . trim((string) ($despesa['T168_Descricao'] ?? '')) . ' usa fórmula, que não é calculada aqui. Troque por valor fixo.';
     }
 
     /**
