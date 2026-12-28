@@ -18,6 +18,7 @@ final class Grade implements Parte
             ->juntar('left join D082 on D082_Id=D049_D082_Id')
             ->juntar('left join D037 on D037_Id=T008_D037_Id')
             ->juntar('left join D006 on D006_Id=T008_D006_Id')
+            ->onde('EXISTS (SELECT 1 FROM T007 WHERE T007_Id = T008_T007_Id AND T007_C004_Id = ' . (int) $contexto->empresa . ')')
             ->ordenar('T008_Id')
             ->coluna('T008_Id', 'Id', array('chavePrimaria' => true, 'colunaExibir' => false))
             ->coluna('T008_Codigo_Produto', 'Código', array('estreita' => true))

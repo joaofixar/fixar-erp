@@ -32,8 +32,7 @@ final class ItensDaNota
     public static function nota(Conexao $banco, string $nota): array|string
     {
         $linhas = $banco->consultar(
-            'SELECT T007_Id, T007_C004_Id, T007_D024_Id, T007_Data_Emissao, T007_Flag_Finalidade_NFe, T007_Flag_Entrada_Saida, T007_T134_Id, T007_Flag_Destino_Operacao,'
-            . ' T007A_Tipo_NF_Credito, T007A_Tipo_NF_Debito, D024_Codigo_Beneficio_Fiscal, C004_Flag_Tipo_Preenchimento_Reforma_Tributaria,'
+            'SELECT T007_Id, T007_C004_Id, T007_D024_Id, T007_Data_Emissao, T007_Flag_Finalidade_NFe, T007_Flag_Entrada_Saida, T007_T134_Id, T007A_Tipo_NF_Credito, T007A_Tipo_NF_Debito, D024_Codigo_Beneficio_Fiscal, C004_Flag_Tipo_Preenchimento_Reforma_Tributaria,'
             . " (SELECT C031_Valor FROM C031 WHERE C031_Campo = 'atualizarAliquotasDevolucao' AND C031_C004_Id = T007_C004_Id LIMIT 1) AS CalculaDevolucao"
             . ' FROM T007 LEFT JOIN T007A ON T007A_T007_Id = T007_Id LEFT JOIN D024 ON D024_Id = T007_D024_Id LEFT JOIN C004 ON C004_Id = T007_C004_Id WHERE T007_Id = ?',
             array($nota)
@@ -115,9 +114,9 @@ final class ItensDaNota
         if (is_string($imposto) || is_string($totais)) {
             return is_string($imposto) ? $imposto : self::FALHA;
         }
-        // O CFOP da nota é o do primeiro item; editar o item o leva junto (configuracoes/T008.php).
+        // O CFOP da nota é o do primeiro item, mesmo que ela já tenha tido outros; editar o item o leva junto (configuracoes/T008.php).
         $cfop = 'UPDATE T007 SET T007_D006_Id = ' . Literal::texto((string) $i['T008_D006_Id']) . ' WHERE T007_Id = ' . Literal::texto((string) $i['T008_T007_Id'])
-            . ($novo ? ' AND IFNULL(T007_D006_Id, 0) <= 0' : '');
+            . ($novo ? ' AND (IFNULL(T007_D006_Id, 0) <= 0 OR NOT EXISTS (SELECT 1 FROM T008 WHERE T008_T007_Id = T007_Id AND T008_Id <> ' . Literal::texto($item) . '))' : '');
         return array_merge(self::gravacao($item, $imposto, true), array($cfop), $totais);
     }
 
@@ -250,8 +249,8 @@ final class ItensDaNota
     }
 
     /**
-     * O que o item copia do cadastro e a conta do preço (VEN003.php:11404-11660). O preço original é o
-     * maior entre o que o item já tinha e o digitado: o desconto sai da diferença e nunca fica negativo.
+     * O que o item copia do cadastro e a conta do preço (VEN003.php:11404-11660). O preço original é o de
+     * tabela (VEN003.php:11372), ou o digitado quando é maior: o desconto nunca fica negativo.
      *
      * @return array<string, string>
      */
@@ -259,7 +258,7 @@ final class ItensDaNota
     {
         $barras = "IF(IFNULL(D049_Codigo_Barras, '') != '', D049_Codigo_Barras, D001_Codigo_Barras)";
         $preco = 'ROUND(T008_Valor_Preco_Sem_Desconto_Unitario, IFNULL(T007_Casas_Decimais_Preco, 2))';
-        $original = 'GREATEST(IFNULL(T008_Valor_Preco_Original, 0), ' . $preco . ')';
+        $original = 'GREATEST(IFNULL(D009_Preco_1, 0), ' . $preco . ')';
         return array(
             'T008_C004_Id' => 'T007_C004_Id',
             'T008_Codigo_Produto' => 'D001_Codigo_Produto',

@@ -33,7 +33,8 @@ final class Regras extends Base
         $linhas = !ctype_digit($nota) ? array() : $contexto->banco?->consultar(
             'SELECT T007_Flag_ACP, T007_Flag_Cancelada, T007_Flag_Inutilizado, T007_Numero_Protocolo_Nfe, T007_Numero_Recibo_Nfe, T007_Chave_Acesso_Nfe,'
             . ' T007_Flag_Travar_Nota, T007_Flag_Analise_Credito,'
-            . " (SELECT COUNT(*) FROM T127 WHERE T127_T007_Id = T007_Id AND T127_Codigo_Retorno IN ('539', '204', '635')) AS NoPortal"
+            . " (SELECT COUNT(*) FROM T127 WHERE T127_T007_Id = T007_Id AND T127_Codigo_Retorno IN ('539', '204', '635')) AS NoPortal,"
+            . " (SELECT COUNT(*) FROM T008 WHERE T008_T007_Id = T007_Id AND T008_Flag_Calculo_Manual = 'S') AS Devolvidos"
             . ' FROM T007 WHERE T007_Id = ? AND T007_C004_Id = ?',
             array($nota, $contexto->empresa)
         );
@@ -56,8 +57,23 @@ final class Regras extends Base
             (string) $n['T007_Flag_Travar_Nota'] === 'S' => 'Esta nota já foi finalizada, não pode ser alterada.',
             (string) $n['T007_Flag_Analise_Credito'] === '1' => 'Esta nota está aguardando a liberação do crédito.',
             (string) $n['T007_Flag_Analise_Credito'] === '2' => 'Esta nota já foi liberada pela análise de crédito, não pode ser alterada.',
+            // A devolução gerada amarra o item ao de origem (GeracaoDaDevolucao): mexer aqui soltaria os dois.
+            (int) ($n['Devolvidos'] ?? 0) > 0 => 'A nota de devolução ainda se altera em Notas Fiscais, no sistema antigo.',
             default => null,
         };
+    }
+
+    /**
+     * A trava da aba (item, parcela, referência). Na edição vale a nota gravada, e o envio não a troca:
+     * pela rota direta da aba, ele levaria o registro a uma nota travada ou de outra empresa.
+     */
+    public static function travaDaAba(Contexto $contexto, Pedido $pedido, string $coluna, string $gravada): ?string
+    {
+        $enviada = self::valor($pedido->campos, $coluna);
+        if ((string) $pedido->acaoId === '') {
+            return self::trava($contexto, $enviada);
+        }
+        return $enviada !== '' && $enviada !== $gravada ? 'O registro é de outra nota.' : self::trava($contexto, $gravada);
     }
 
     public function pertence(Contexto $contexto, string $id): bool

@@ -2,6 +2,7 @@
 
 namespace Fx\Prog\Ven\Notasreferencias;
 
+use Fx\Dominio\Financeiro\Cobranca\Digitos;
 use Fx\Framework\Contexto;
 use Fx\Framework\Literal;
 use Fx\Framework\Pedido;
@@ -22,7 +23,7 @@ final class Regras extends Base
     public function recusa(Contexto $contexto, Pedido $pedido): ?string
     {
         $id = (string) $pedido->acaoId;
-        return DaNota::trava($contexto, $id === '' ? (string) ($pedido->campos['T132_T007_Id'] ?? '') : self::nota($contexto, $id));
+        return DaNota::travaDaAba($contexto, $pedido, 'T132_T007_Id', $id === '' ? '' : self::nota($contexto, $id));
     }
 
     public function recusaExcluir(Contexto $contexto, string $id): ?string
@@ -82,11 +83,7 @@ final class Regras extends Base
         if (preg_match('/^\d{20}55\d{22}$/', $chave) !== 1) {
             return false;
         }
-        $soma = 0;
-        for ($i = 0; $i < 43; $i++) {
-            $soma += (int) $chave[42 - $i] * ($i % 8 + 2);
-        }
-        $resto = $soma % 11;
+        $resto = Digitos::resto11(substr($chave, 0, 43));
         return (int) $chave[43] === ($resto < 2 ? 0 : 11 - $resto);
     }
 

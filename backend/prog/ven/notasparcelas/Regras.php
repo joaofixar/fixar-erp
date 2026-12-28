@@ -29,7 +29,7 @@ final class Regras extends Base
     public function recusa(Contexto $contexto, Pedido $pedido): ?string
     {
         $id = (string) $pedido->acaoId;
-        return $id === '' ? self::GERE : DaNota::trava($contexto, (string) (self::parcela($contexto, $id)['T118_T007_Id'] ?? ''));
+        return $id === '' ? self::GERE : DaNota::travaDaAba($contexto, $pedido, 'T118_T007_Id', (string) (self::parcela($contexto, $id)['T118_T007_Id'] ?? ''));
     }
 
     public function erros(Contexto $contexto, Pedido $pedido): array
@@ -45,7 +45,7 @@ final class Regras extends Base
         $campo = static fn (string $nome): string => is_scalar($pedido->campos[$nome] ?? null) ? trim((string) $pedido->campos[$nome]) : '';
         $portador = $campo('T118_D027_Id');
         if ($portador !== '' && $portador !== (string) $parcela['T118_D027_Id'] && !isset($portadores[$portador])) {
-            $erros['T118_D027_Id'] = 'Escolha um portador da lista.';
+            $erros['T118_D027_Id'] = Pagamento::PORTADOR;
         }
         $vencimento = (string) Validacao::dataIso($campo('T118_Data_Vencimento'));
         $numero = (int) $parcela['T118_Numero_Parcela'];
@@ -81,6 +81,10 @@ final class Regras extends Base
         $passos = array('UPDATE T118 SET T118_Prazos_Dias = DATEDIFF(T118_Data_Vencimento, ' . Literal::texto(Pagamento::base($contexto, $nota)) . ') WHERE T118_Id = ' . Literal::texto($id));
         $seguintes = array_values(array_filter($todas, static fn (array $p): bool => (int) $p['T118_Numero_Parcela'] > $numero));
         $resto = self::resto($contexto, $nota, $todas, $numero, (float) $parcela['T118_Valor_Parcela']);
+        // As seguintes já fecham o total (só mudou o vencimento ou o portador): ficam como foram acertadas.
+        if ($resto === (int) round(array_sum(array_map(static fn (array $p): float => (float) $p['T118_Valor_Parcela'], $seguintes)) * 100)) {
+            return $passos;
+        }
         foreach ($seguintes as $i => $p) {
             // Os centavos que sobram vão um a um às primeiras.
             $centavos = intdiv($resto, count($seguintes)) + ($i < $resto % count($seguintes) ? 1 : 0);

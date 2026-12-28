@@ -22,7 +22,7 @@ $banco = static function (array $nota = array(), array $cfop = array(), array $a
             'D024_Nome_Empresa' => 'ACO FORTE', 'D024_Cnpj' => '11.222.333/0001-44', 'D024_Cpf' => '', 'Cartas' => '0')))
         ->quando('AS NoPortal', array($nota + array('T007_Flag_ACP' => '6', 'T007_Flag_Cancelada' => 'N', 'T007_Flag_Inutilizado' => 'N', 'T007_Numero_Protocolo_Nfe' => '',
             'T007_Numero_Recibo_Nfe' => '', 'T007_Chave_Acesso_Nfe' => '', 'T007_Flag_Travar_Nota' => 'N', 'T007_Flag_Analise_Credito' => '0', 'NoPortal' => '0')))
-        ->quando('T007_T134_Id, T007_Flag_Destino', array($nota + array('T007_D024_Id' => '55', 'T007_Data_Emissao' => '2026-12-28', 'T007_Flag_Finalidade_NFe' => '1', 'T007_Flag_Entrada_Saida' => 'S',
+        ->quando('T007_T134_Id, T007A_Tipo', array($nota + array('T007_D024_Id' => '55', 'T007_Data_Emissao' => '2026-12-28', 'T007_Flag_Finalidade_NFe' => '1', 'T007_Flag_Entrada_Saida' => 'S',
             'T007_T134_Id' => '0', 'T007_Id' => '900', 'T007_C004_Id' => '3', 'D024_Codigo_Beneficio_Fiscal' => '', 'C004_Flag_Tipo_Preenchimento_Reforma_Tributaria' => '1',
             'T007A_Flag_Conversao_Unidade' => 'N', 'T007A_Tipo_NF_Credito' => '', 'T007A_Tipo_NF_Debito' => '')))
         ->quando('SELECT D006_Flag_Devolucao', array($cfop + array('D006_Flag_Devolucao' => 'N', 'D006_Percentual_Desconto_CFOP' => '0', 'D006_Codigo_CFOP' => '5.102',
@@ -129,7 +129,7 @@ exigir(($r['ok'] ?? null) === true && str_contains($gravado($falso), $chave), 'a
 
 // A nota que não está aberta não muda: nem cabeçalho, nem item, nem parcela, nem referência.
 $travas = array(array('T007_Numero_Protocolo_Nfe' => '1422'), array('T007_Numero_Recibo_Nfe' => '42'), array('T007_Chave_Acesso_Nfe' => $chave), array('T007_Flag_Travar_Nota' => 'S'),
-    array('T007_Flag_Cancelada' => 'S'), array('T007_Flag_Inutilizado' => 'S'), array('NoPortal' => '1'), array('T007_Flag_Analise_Credito' => '1'), array('T007_Flag_ACP' => '8'));
+    array('T007_Flag_Cancelada' => 'S'), array('T007_Flag_Inutilizado' => 'S'), array('NoPortal' => '1'), array('T007_Flag_Analise_Credito' => '1'), array('T007_Flag_ACP' => '8'), array('Devolvidos' => '1'));
 foreach ($travas as $trava) {
     foreach (array(array($itens, $item, ''), array($itens, $item, 'acaoId=81'), array('filha/produtos/900/comando/excluir', $excluir, ''), array('comando/aliquotas', array('chave' => '900'), ''),
         array('comando/parcelas', array('chave' => '900', 'condicao' => '28'), ''), array('filha/parcelas/900/form', array('T118_Data_Vencimento' => '25/01/2027', 'T118_Valor_Parcela' => '50,00'), 'acaoId=71'),
@@ -179,7 +179,7 @@ exigir(($r['ok'] ?? null) === true && !str_contains($gravado($falso), 'INSERT') 
 foreach (array(array(array('condicao' => '42/28'), array()), array(array('condicao' => 'trinta'), array()), array(array('condicao' => '28', 'portador' => '9'), array()),
     array(array('condicao' => '28'), array('D006_Flag_Gera_Contas' => 'N')), array(array('condicao' => '28'), array('TotalComercial' => '0', 'NaPrimeira' => '0'))) as [$campos, $nota]) {
     [, $r, $falso] = $gerar($campos, $nota);
-    exigir(($r['ok'] ?? null) === false && ($r['geral'] ?? '') !== '' && $falso->passos === array(), 'parcela recusada ' . json_encode($campos) . ': ' . json_encode($r));
+    exigir(($r['ok'] ?? null) === false && (($r['geral'] ?? '') !== '' || isset($r['erros'][isset($campos['portador']) ? 'portador' : 'condicao'])) && $falso->passos === array(), 'parcela recusada ' . json_encode($campos) . ': ' . json_encode($r));
 }
 
 // Editar a parcela reparte o resto nas seguintes: 110 - 50 = 60, 30 em cada.
@@ -192,6 +192,11 @@ foreach (array('T118_Valor_Parcela' => '110,00', 'T118_Data_Vencimento' => '05/0
     exigir(isset($r['erros'][$campo]) && $falso->passos === array(), 'a parcela recusa ' . $campo . ': ' . json_encode($r));
 }
 
+// Só o vencimento muda: 43,34 + 33,33 + 33,33 já fecha, as outras ficam como estão.
+[, $r, $falso] = $pedir('filha/parcelas/900/form', array('T118_Data_Vencimento' => '26/01/2027') + $parcela, $banco(antes: array('SELECT T118_T007_Id' =>
+    array(array('T118_T007_Id' => '900', 'T118_Numero_Parcela' => '1', 'T118_Valor_Parcela' => '43.34', 'T118_D027_Id' => '4')))), 'acaoId=71', array('dataPrimeiroVencimentoPadrao' => 'E'));
+exigir(($r['ok'] ?? null) === true && !str_contains($gravado($falso), "WHERE T118_Id = '72'"), 'o vencimento nao mexe nas outras: ' . json_encode($r) . $gravado($falso));
+
 // Referenciar outra nota pela chave.
 [, $r, $falso] = $pedir('filha/referencias/900/form', array('T132_Chave_Acesso' => $chave), $banco());
 $sql = $gravado($falso);
@@ -202,6 +207,16 @@ foreach (array('Repetida', 'NosItens') as $motivo) {
     [, $r, $falso] = $pedir('filha/referencias/900/form', array('T132_Chave_Acesso' => $chave), $banco(antes: array('AS NosItens' => array(array($motivo => '1') + array('Repetida' => '0', 'NosItens' => '0')))));
     exigir(isset($r['erros']['T132_Chave_Acesso']) && $falso->passos === array(), 'referencia ' . $motivo . ': ' . json_encode($r));
 }
+
+// Pela rota direta da aba, o registro não muda de nota, e a lista só traz as notas da empresa.
+foreach (array('notasitens' => array('T008', $item, '81'), 'notasparcelas' => array('T118', $parcela, '71'), 'notasreferencias' => array('T132', array('T132_Chave_Acesso' => $chave), '91')) as $tela => [$tabela, $campos, $id]) {
+    [, $r, $falso] = pedirJson('ven', $tela, 'form', 'acaoId=' . $id, array($tabela . '_T007_Id' => '999') + $campos, true, array(16), $banco());
+    exigir(($r['ok'] ?? null) !== true && $falso->passos === array(), $tela . ' muda de nota: ' . json_encode($r));
+    [, , $falso] = pedirJson('ven', $tela, '', 'pagina=1', permissoes: array(16), banco: $banco());
+    exigir(str_contains(json_encode($falso->consultas), 'T007_C004_Id = '), $tela . ' lista outra empresa');
+}
+[, $r] = pedirJson('ven', 'notas', 'form', 'acaoId=900', permissoes: array(16), banco: $banco(array('T007_Flag_Travar_Nota' => 'S')));
+exigir(array_column(array_column($r['comandos'] ?? array(), 'permitido'), 'permitido') === array(false, false), 'travada, o comando fica visivel e desabilitado: ' . json_encode($r['comandos'] ?? null));
 
 // Sem a permissão das notas, nada; nota de outra empresa não abre.
 [$status] = $pedir($itens, $item, $banco(), permissoes: array(17));

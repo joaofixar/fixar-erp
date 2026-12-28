@@ -125,7 +125,6 @@ final class CabecalhoDaNota
             'T007_Fuso_Horario_Emissao' => date('P'),
             'T007_Fuso_Horario_Saida' => date('P'),
             'T007_Casas_Decimais_Quantidade' => '2',
-            'T007_Flag_Totalizar_Peso' => $sim('totalizarPesoVenda'),
             'T007_Flag_Trib_Transparencia' => $sim('exibirNoDanfeValorTribTransp'),
         ) + self::doCliente($n);
         // O pagamento do cliente vale mais que o da empresa (VEN003.php:7873-7897).
@@ -135,6 +134,7 @@ final class CabecalhoDaNota
             => 'IF(' . $coluna . ' > 0, ' . $coluna . ', ' . Literal::texto($contexto->configuracao($campo)) . ')';
         $copias = array(
             'T007_Casas_Decimais_Preco' => 'C004_Casas_Decimais_Preco',
+            'T007_Flag_Totalizar_Peso' => "IFNULL(NULLIF(T007_Flag_Totalizar_Peso, ''), " . Literal::texto($sim('totalizarPesoVenda')) . ')',
             'T007_Pgto_Primeiro_Vcto_Tipo' => $texto('D024_Pgto_Primeiro_Vcto_Tipo', 'primeiroVencimentoTipo'),
             'T007_Pgto_Primeiro_Vcto_Valor' => $inteiro('D024_Prazo_Parcela', 'primeiroVencimentoNum'),
             'T007_Pgto_Dias_Vcto_Tipo' => $texto('D024_Pgto_Dias_Vcto_Tipo', 'tipoIntervalodias'),

@@ -13,6 +13,7 @@ final class Grade implements Parte
     {
         return Construtor::de('T118')
             ->juntar('left join D027 on D027_Id=T118_D027_Id')
+            ->onde('EXISTS (SELECT 1 FROM T007 WHERE T007_Id = T118_T007_Id AND T007_C004_Id = ' . (int) $contexto->empresa . ')')
             ->ordenar('T118_Numero_Parcela, T118_Id')
             ->coluna('T118_Id', 'Id', array('chavePrimaria' => true, 'colunaExibir' => false))
             ->coluna('T118_Numero_Parcela', 'Parcela', array('estreita' => true))

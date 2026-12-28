@@ -18,22 +18,21 @@ final class Pagamento
     public const PARCELAS = 'parcelas';
     public const NAO_GERA_CONTAS = 'O CFOP desta nota não gera contas. Para ter parcelas, use um CFOP que gera contas a receber ou a pagar.';
     public const CONDICAO = 'Informe a condição em dias, em ordem, como 28/35/42, ou "a combinar".';
+    public const PORTADOR = 'Escolha um portador da lista.';
     public const SEM_TOTAL = 'A nota ainda não tem total a dividir. Inclua os itens antes.';
 
-    /** Os comandos que a nota aberta oferece; travada, nenhum. */
+    /** Os comandos da nota; travada, ficam desabilitados com o motivo. */
     public static function comandos(Contexto $contexto, string $nota): array
     {
-        if (Regras::trava($contexto, $nota) !== null) {
-            return array();
-        }
-        $n = self::nota($contexto, $nota);
+        $motivo = Regras::trava($contexto, $nota);
+        $n = $motivo === null ? self::nota($contexto, $nota) : null;
         return array(
-            array('nome' => self::ALIQUOTAS, 'rotulo' => 'Atualizar alíquotas', 'permissao' => Tela::PERMISSAO,
+            array('nome' => self::ALIQUOTAS, 'rotulo' => 'Atualizar alíquotas', 'permissao' => Tela::PERMISSAO, 'motivo' => $motivo,
                 'descricao' => 'Recalcula o imposto de todos os itens com o cabeçalho gravado.'),
-            array('nome' => self::PARCELAS, 'rotulo' => 'Gerar parcelas', 'permissao' => Tela::PERMISSAO,
+            array('nome' => self::PARCELAS, 'rotulo' => 'Gerar parcelas', 'permissao' => Tela::PERMISSAO, 'motivo' => $motivo,
                 'descricao' => 'Troca as parcelas da nota pelas da condição, sobre o total de agora.',
                 'campos' => array(
-                    array('id' => 'condicao', 'rotulo' => 'Condição (dias)', 'tipo' => 'texto', 'obrigatorio' => true, 'valor' => $n === null ? '' : self::condicaoPadrao($n)),
+                    array('id' => 'condicao', 'rotulo' => 'Condição de pagamento', 'tipo' => 'texto', 'obrigatorio' => true, 'valor' => $n === null ? '' : self::condicaoPadrao($n)),
                     array('id' => 'portador', 'rotulo' => 'Portador', 'tipo' => 'escolha', 'opcoes' => array('' => '...') + (self::portadores($contexto) ?? array()),
                         'valor' => (int) ($n['T007_D027_Id'] ?? 0) > 0 ? (string) $n['T007_D027_Id'] : ''),
                 )),
@@ -50,7 +49,9 @@ final class Pagamento
         $passos = $contexto->banco === null ? Acoes::FALHA
             : ($nome === self::ALIQUOTAS ? ItensDaNota::recalcular($contexto->banco, $nota) : self::gerar($contexto, $nota, $dados));
         if (is_string($passos)) {
-            return array('ok' => false, 'geral' => $passos);
+            // O que a pessoa digitou errado aparece no campo dela.
+            $campo = array(self::CONDICAO => 'condicao', self::PORTADOR => 'portador')[$passos] ?? null;
+            return array('ok' => false) + ($campo === null ? array('geral' => $passos) : array('erros' => array($campo => $passos)));
         }
         if ($contexto->banco === null || Apoio::gravar($contexto->banco, $passos)[1] === null) {
             return array('ok' => false, 'geral' => Acoes::FALHA);
@@ -116,7 +117,7 @@ final class Pagamento
         $condicao = is_scalar($dados['condicao'] ?? null) ? trim((string) $dados['condicao']) : '';
         $portador = is_scalar($dados['portador'] ?? null) ? trim((string) $dados['portador']) : '';
         if ($portador !== '' && !isset($portadores[$portador])) {
-            return 'Escolha um portador da lista.';
+            return self::PORTADOR;
         }
         $prazos = Parcelas::aCombinar($condicao) ? array() : Parcelas::prazos($condicao);
         $emOrdem = $prazos ?? array();

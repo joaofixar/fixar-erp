@@ -306,7 +306,7 @@ final class Desenho
             $item = array(
                 'nome' => (string) $comando['nome'],
                 'rotulo' => (string) $comando['rotulo'],
-                'permitido' => self::permissao($permissao === null || $contexto->pode((int) $permissao) ? null : self::SEM_PERMISSAO_DO_COMANDO),
+                'permitido' => self::permissao($permissao === null || $contexto->pode((int) $permissao) ? ($comando['motivo'] ?? null) : self::SEM_PERMISSAO_DO_COMANDO),
             );
             if (!empty($comando['perigo'])) {
                 $item['perigo'] = true;

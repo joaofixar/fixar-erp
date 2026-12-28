@@ -24,7 +24,7 @@ final class Regras extends Base
     public function recusa(Contexto $contexto, Pedido $pedido): ?string
     {
         $id = (string) $pedido->acaoId;
-        return DaNota::trava($contexto, $id === '' ? self::valor($pedido->campos, 'T008_T007_Id') : self::nota($contexto, $id));
+        return DaNota::travaDaAba($contexto, $pedido, 'T008_T007_Id', $id === '' ? '' : self::nota($contexto, $id));
     }
 
     public function recusaExcluir(Contexto $contexto, string $id): ?string

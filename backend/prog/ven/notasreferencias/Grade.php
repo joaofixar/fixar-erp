@@ -12,6 +12,7 @@ final class Grade implements Parte
     public function definicao(Contexto $contexto): Definicao
     {
         return Construtor::de('T132')
+            ->onde('EXISTS (SELECT 1 FROM T007 WHERE T007_Id = T132_T007_Id AND T007_C004_Id = ' . (int) $contexto->empresa . ')')
             ->ordenar('T132_Id')
             ->coluna('T132_Id', 'Id', array('chavePrimaria' => true, 'colunaExibir' => false))
             ->coluna('T132_Tipo', 'Tipo', array('estreita' => true))
