@@ -175,13 +175,28 @@ exigir(str_contains($sql, "D009_Quantidade_Minima_Estoque = '30.000000'") && str
 exigir(str_contains($sql, "D009A_Quantidade_Meses_Estoque = '0.600000'") && str_contains($sql, "D009A_Media_Venda_Antes_Ultima_Compra = '3.000000'") && str_contains($sql, "D009A_Media_Venda_Apos_Ultima_Compra = '9.000000'"), 'as medias da compra: ' . $sql);
 exigir(str_contains($sql, "D009_Quantidade_Estoque_Similar = '9.000000' WHERE D009_Id = '70'") && str_contains($sql, "D009_Quantidade_Estoque_Similar = '6.000000' WHERE D009_Id = '80'"), 'os similares somam os outros: ' . $sql);
 exigir(end($b->passos) === 'COMMIT' && !str_contains(json_encode($calc), 'Hardness'), 'grava tudo junto');
-exigir(str_contains($b->ultima('fx_calcular_produtos'), 'D009_C004_Id = 3'), 'so produto da empresa: ' . $b->ultima('fx_calcular_produtos'));
+exigir(str_contains($b->ultima('fx_calcular_produtos'), "D009_C004_Id = '3'"), 'so produto da empresa: ' . $b->ultima('fx_calcular_produtos'));
 
 // Produto de outra empresa: nada roda para ele.
 [, $calc, $b] = $comando('calcular', array('chaves' => array('70', '99')), $bancoCalcular(), array(94), $opcoes);
-exigir(($calc['ok'] ?? true) === false && str_contains((string) $calc['geral'], '1 produto recalculado') && str_contains((string) $calc['geral'], '1 não encontrado') && !str_contains(implode("\n", $b->passos), "'99'"), 'o de fora fica de fora: ' . json_encode($calc, JSON_UNESCAPED_UNICODE));
+exigir(($calc['ok'] ?? false) === true && str_contains((string) $calc['geral'], '1 produto recalculado') && str_contains((string) $calc['geral'], '1 não encontrado') && !str_contains(implode("\n", $b->passos), "'99'"), 'o de fora fica de fora: ' . json_encode($calc, JSON_UNESCAPED_UNICODE));
 [, $calc, $b] = $comando('calcular', array('chaves' => array('99')), $bancoCalcular(array()));
 exigir(($calc['ok'] ?? true) === false && $b->passos === array(), 'so produto de fora: ' . json_encode($calc));
+
+// O item em aberto: a locação de mais estoque fora da LOJA, e a OC de 3 que o primeiro item consome.
+$abertos = array(
+    array('T006_Id' => '61', 'T006_T005_Id' => '9', 'T006_Quantidade' => '2', 'T006_Quantidade_Estoque' => '0', 'Gravado' => '0', 'T006_T066_Id' => '1', 'T004A_T066_Id' => null),
+    array('T006_Id' => '62', 'T006_T005_Id' => '10', 'T006_Quantidade' => '8', 'T006_Quantidade_Estoque' => '0', 'Gravado' => '1.00000', 'T006_T066_Id' => '6', 'T004A_T066_Id' => null),
+);
+$falso = $bancoCalcular()->quando('T006_T006_Id_Dividir = ', array())->quando('fx_recalculo_fila', $abertos)->quando('fx_recalculo_locacao', $abertos)
+    ->quando('fx_recalculo_pedidos', array(array('T005_Id' => '9'), array('T005_Id' => '10')))
+    ->quando('AS Liquido', array(array('T066_Id' => '5', 'D004_Local' => 'LOJA', 'Liquido' => '50'), array('T066_Id' => '6', 'D004_Local' => 'A1', 'Liquido' => '20'), array('T066_Id' => '7', 'D004_Local' => 'B2', 'Liquido' => '2')));
+[, $calc, $b] = $comando('calcular', array('chaves' => array('70')), $falso, array(94), $opcoes);
+$sql = implode("\n", $b->passos);
+exigir(($calc['ok'] ?? false) === true && str_contains($sql, "T006_T066_Id = '7' WHERE T006_Id = '61'") && !str_contains($sql, "WHERE T006_Id = '62'\nUPDATE T066"), 'a locacao com o liquido igual ao item, e a que ja estava certa fica: ' . $sql);
+exigir(str_contains($sql, "T006_Quantidade_OC = '3.000000' WHERE T006_Id = '61'") && !str_contains($sql, "T006_Quantidade_OC = '1.000000'") && str_contains($sql, "T006_Quantidade_OP = '0.000000' WHERE T006_Id = '62'"), 'a OC vai na ordem e so grava o que mudou: ' . $sql);
+exigir(str_contains($sql, "T005_Gravar_Totalizacao_4('9')") && !str_contains($sql, "T005_Gravar_Totalizacao_4('10')"), 'totaliza so o pedido que mudou: ' . $sql);
+exigir(str_contains($b->ultima('FROM T005 WHERE T005_Id IN'), "'9', '10') ORDER BY T005_Id FOR UPDATE"), 'trava os pedidos em aberto');
 
 // Uma falha em qualquer passo desfaz aquele produto inteiro e diz qual foi; o anterior fica.
 foreach (array('UPDATE T001', 'UPDATE T066', 'D009_Data_Reprocessa_Historico', 'D009_Quantidade_Estoque_Similar', 'D009_Quantidade_Comprar_Calculada', 'D009A_Quantidade_Orcada') as $passo) {

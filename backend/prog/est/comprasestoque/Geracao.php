@@ -21,6 +21,9 @@ final class Geracao
     public const SEM_FORNECEDOR = 'Existe um produto sem fornecedor.';
     public const SEM_FORNECEDORES = 'Existem %d produtos sem fornecedor.';
     public const LEITURA = 'Não foi possível ler os produtos marcados.';
+    public const RECALCULO = 'Não foi possível recalcular o produto.';
+    /** O servidor web desiste em 300 s (nginx.conf, fastcgi_read_timeout). */
+    private const SEGUNDOS = 240;
 
     /**
      * Recalcula na hora, um produto por transação: a falha num deles não desfaz os outros (grid_func-ajax.php:469-512).
@@ -37,7 +40,8 @@ final class Geracao
         }
         $daEmpresa = $banco->consultar(
             "SELECT 'fx_calcular_produtos' AS fx_origem, D009_Id, D001_Codigo_Produto FROM D009 LEFT JOIN D049 ON D049_Id = D009_D049_Id LEFT JOIN D001 ON D001_Id = D049_D001_Id"
-            . ' WHERE D009_Id IN (' . implode(', ', $ids) . ') AND D009_C004_Id = ' . $contexto->empresa . ' ORDER BY D009_Id'
+            . ' WHERE D009_Id IN (' . implode(', ', $ids) . ') AND D009_C004_Id = ? ORDER BY D009_Id',
+            array((string) $contexto->empresa)
         );
         if ($daEmpresa === false) {
             return array('ok' => false, 'geral' => self::LEITURA);
@@ -46,30 +50,52 @@ final class Geracao
             return array('ok' => false, 'geral' => self::SEM_ESTOQUE);
         }
         set_time_limit(0);
+        $limite = time() + self::SEGUNDOS;
+        $feitos = 0;
         $falhas = array();
         foreach ($daEmpresa as $p) {
-            $id = (string) $p['D009_Id'];
-            $erro = $banco->iniciar() ? null : self::LEITURA;
-            // Trava o produto: dois recálculos do mesmo não se misturam.
-            if ($erro === null && $banco->consultar('SELECT D009_Id FROM D009 WHERE D009_Id = ? FOR UPDATE', array($id)) === false) {
-                $erro = self::LEITURA;
+            if (time() >= $limite) {
+                break;
             }
-            $erro ??= Recalculo::produto($banco, $contexto, $id);
-            if ($erro === null && !$banco->confirmar()) {
-                $erro = self::LEITURA;
-            }
-            if ($erro !== null) {
-                $banco->desfazer();
+            $erro = self::recalcular($contexto, (string) $p['D009_Id']);
+            if ($erro === null) {
+                $feitos++;
+            } else {
                 $falhas[] = $p['D001_Codigo_Produto'] . ': ' . $erro;
             }
         }
-        $feitos = count($daEmpresa) - count($falhas);
-        $fora = count($ids) - count($daEmpresa);
         $texto = $feitos . ($feitos === 1 ? ' produto recalculado.' : ' produtos recalculados.');
+        $fora = count($ids) - count($daEmpresa);
         if ($fora > 0) {
             $texto .= ' ' . $fora . ($fora === 1 ? ' não encontrado' : ' não encontrados') . ' nesta empresa.';
         }
-        return array('ok' => $falhas === array() && $fora === 0, 'geral' => trim($texto . ' ' . implode(' ', $falhas)));
+        $faltam = count($daEmpresa) - $feitos - count($falhas);
+        if ($faltam > 0) {
+            $texto .= ' O tempo acabou e ' . $faltam . ($faltam === 1 ? ' ficou' : ' ficaram') . ' sem recalcular: marque menos produtos por vez.';
+        }
+        // Com algum gravado é ok, para a lista mostrar o saldo novo; o texto diz o que falhou.
+        return array('ok' => $feitos > 0, 'geral' => trim($texto . ' ' . implode(' ', $falhas)));
+    }
+
+    /** Um produto, numa transação; o deadlock com uma venda ou outro recálculo tenta de novo. */
+    private static function recalcular(Contexto $contexto, string $produto): ?string
+    {
+        $banco = $contexto->banco;
+        for ($vez = 1; ; $vez++) {
+            $pedidos = Recalculo::pedidosEmAberto($banco, $produto);
+            if ($pedidos === false || !$banco->iniciar()) {
+                return self::RECALCULO;
+            }
+            $erro = Recalculo::travar($banco, $produto, $pedidos) ? Recalculo::produto($banco, $contexto, $produto) : self::RECALCULO;
+            if ($erro === null && $banco->confirmar()) {
+                return null;
+            }
+            $deadlock = str_contains($banco->erro(), 'Deadlock');
+            $banco->desfazer();
+            if (!$deadlock || $vez === 3) {
+                return $erro ?? self::RECALCULO;
+            }
+        }
     }
 
     /**

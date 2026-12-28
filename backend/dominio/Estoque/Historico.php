@@ -18,6 +18,8 @@ use Fx\Framework\Contexto;
  * A nota recebida chama o mesmo método sem venda (EST004.php:4383 e form_func-ajax.php:464): depois
  * do saldo, atualizarCustoProduto (CAD002.php:1637 e 7207) grava o custo do cadastro.
  *
+ * O Recalculo (Compras de estoque) usa o mesmo razão e o mesmo custo e refaz o resto do cadastro.
+ *
  * Diferenças de propósito: a data da última venda e da última saída não é apagada quando as linhas
  * relidas não têm venda (o legado gravava vazio, que vira 0000-00-00); a correção de locação de outra
  * empresa (T066 de outro D009) fica de fora, porque a Fixar tem uma empresa só.

@@ -25,10 +25,6 @@ final class Recalculo
     private const LEITURA = 'Não foi possível ler os dados do produto.';
     private const GRAVACAO = 'Não foi possível gravar o recálculo do produto.';
 
-    /** O item de pedido que ainda espera estoque (CAD002.php:5113-5123, 5231-5239). */
-    private const EM_ABERTO = "IFNULL(T006_T075_Id, 0) <= 0 AND (T005_T005_Id_Agrupado <= 0 OR T005_T005_Id_Agrupado IS NULL)"
-        . " AND ((T006_Flag_Status != '3' AND T005_Flag_Status NOT IN ('4', '5', '7', '8', '11', '26')";
-
     /** @return string|null null quando gravou; a mensagem quando não */
     public static function produto(Conexao $banco, Contexto $contexto, string $produto): ?string
     {
@@ -44,6 +40,32 @@ final class Recalculo
             ?? self::cadastro($banco, $contexto, $produto, $fim)
             ?? self::pedidos($banco, $contexto, $produto)
             ?? self::estatisticas($banco, $contexto, $produto);
+    }
+
+    /**
+     * Trava os pedidos em aberto e depois o produto, a ordem da geração da nota: quem fatura e quem recalcula esperam um
+     * pelo outro. A lista dos pedidos se lê antes da transação, senão o recálculo leria o que havia antes da espera.
+     *
+     * @param list<string> $pedidos
+     */
+    public static function travar(Conexao $banco, string $produto, array $pedidos): bool
+    {
+        return ($pedidos === array() || $banco->consultar('SELECT T005_Id FROM T005 WHERE T005_Id IN (' . implode(', ', array_fill(0, count($pedidos), '?')) . ') ORDER BY T005_Id FOR UPDATE', $pedidos) !== false)
+            && $banco->consultar('SELECT D009_Id FROM D009 WHERE D009_Id = ? FOR UPDATE', array($produto)) !== false;
+    }
+
+    /** @return list<string>|false */
+    public static function pedidosEmAberto(Conexao $banco, string $produto): array|false
+    {
+        $linhas = $banco->consultar("SELECT DISTINCT 'fx_recalculo_pedidos' AS fx_origem, T005_Id FROM T006 JOIN T005 ON T005_Id = T006_T005_Id WHERE T006_D009_Id = ? AND " . self::emAberto(), array($produto));
+        return $linhas === false ? false : array_map('strval', array_column($linhas, 'T005_Id'));
+    }
+
+    /** O item de pedido que ainda espera estoque (CAD002.php:5113-5123, 5231-5239). */
+    private static function emAberto(string $mais = ''): string
+    {
+        return 'IFNULL(T006_T075_Id, 0) <= 0 AND (T005_T005_Id_Agrupado <= 0 OR T005_T005_Id_Agrupado IS NULL)'
+            . " AND ((T006_Flag_Status != '3' AND T005_Flag_Status NOT IN ('4', '5', '7', '8', '11', '26')" . $mais . ") OR T005_Flag_Status = '')";
     }
 
     /** @param array{st: float, stMedio: float, compra: string|null} $fim */
@@ -103,7 +125,7 @@ final class Recalculo
         $itens = $banco->consultar(
             "SELECT 'fx_recalculo_locacao' AS fx_origem, T006_Id, T006_Quantidade, T006_T066_Id, T004A_T066_Id FROM T006 LEFT JOIN T005 ON T005_Id = T006_T005_Id"
             . ' LEFT JOIN T004A ON T004A_T004_Id = T006_T004_Id LEFT JOIN T005A ON T005A_T005_Id = T005_Id'
-            . ' WHERE T006_D009_Id = ? AND ' . self::EM_ABERTO . ") OR T005_Flag_Status = '') AND IFNULL(T005A_Flag_Tipo, 1) != 3"
+            . ' WHERE T006_D009_Id = ? AND ' . self::emAberto() . ' AND IFNULL(T005A_Flag_Tipo, 1) != 3'
             . ' ORDER BY T006_Prioridade DESC, T006_Id',
             array($produto)
         );
@@ -151,7 +173,7 @@ final class Recalculo
         $ler = static fn (string $onde, string $valor): array|false => $banco->consultar(
             "SELECT 'fx_recalculo_fila' AS fx_origem, T006_Id, T006_T005_Id, T006_Quantidade, T006_Quantidade_Estoque, " . $coluna . ' AS Gravado'
             . ' FROM T006 LEFT JOIN T005 ON T005_Id = T006_T005_Id LEFT JOIN D006 ON D006_Id = T006_D006_Id LEFT JOIN T005A ON T005A_T005_Id = T005_Id'
-            . ' WHERE ' . $onde . ' AND T006_Quantidade > T006_Quantidade_Estoque AND ' . self::EM_ABERTO . " AND D006_Flag_Estoque != 'N') OR T005_Flag_Status = '')"
+            . ' WHERE ' . $onde . ' AND T006_Quantidade > T006_Quantidade_Estoque AND ' . self::emAberto(" AND D006_Flag_Estoque != 'N'")
             . ($oc ? " AND IFNULL(T005A_Flag_Tipo, 1) != '2'" : '') . ' ORDER BY T006_Prioridade DESC, T006_Id',
             array($valor)
         );
