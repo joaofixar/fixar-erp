@@ -76,14 +76,17 @@ exigir(($r['ok'] ?? null) === true && array_values(array_intersect($banco->passo
 $sequencia = array("UPDATE D192 SET D192_Ordem = 1 WHERE D192_Id = '11'", "UPDATE D192 SET D192_Ordem = 2 WHERE D192_Id = '12'", "UPDATE D192 SET D192_Ordem = 3 WHERE D192_Id = '13'");
 exigir(($r['ok'] ?? null) === true && array_values(array_intersect($banco->passos, $sequencia)) === $sequencia, 'excluído um, os outros em sequência: ' . $texto(array($r, $banco->passos)));
 
-// Registro em uso não se exclui (Servico\Exclusao), em cada cadastro.
-foreach (array('comexconfig' => 'D118', 'despachantes' => 'D119', 'checklistprocessos' => 'D122', 'pacotesdespesas' => 'D190', 'despesascomex' => 'D191') as $tela => $tabela) {
+// Registro em uso não se exclui (Servico\Exclusao), em cada cadastro. O vínculo é o que a base tem: o legado
+// procura as colunas {X}_{tabela}_Id de todas as tabelas (gPegaRelacionamento2, referencia/sistema/confSistema.php:284).
+$vinculos = array('comexconfig' => array('D118', 'T075'), 'despachantes' => array('D119', 'T075'), 'checklistprocessos' => array('D122', 'T161'),
+    'pacotesdespesas' => array('D190', 'T168'), 'despesascomex' => array('D191', 'D192'));
+foreach ($vinculos as $tela => [$tabela, $usa]) {
     $emUso = (new BancoFalso())
-        ->quando('INFORMATION_SCHEMA', array(array('TABLE_NAME' => 'T168', 'COLUMN_NAME' => "T168_{$tabela}_Id", 'TABLE_COMMENT' => '')))
+        ->quando('INFORMATION_SCHEMA', array(array('TABLE_NAME' => $usa, 'COLUMN_NAME' => "{$usa}_{$tabela}_Id", 'TABLE_COMMENT' => '')))
         ->quando('SELECT * FROM ', array(array('existe' => '1')))
         ->quando('SELECT 1 FROM ', array(array('1' => '1')));
     [, $r, $banco] = pedirJson('cad', $tela, 'comando/excluir', post: array('chave' => '2', 'confirmado' => 'S'), envio: true, permissoes: COMEX, banco: $emUso);
-    exigir(str_contains($texto($r), 'usado em T168') && !in_array("DELETE FROM {$tabela} WHERE {$tabela}_Id = 2", $banco->passos, true), "cad/{$tela} em uso não se exclui: " . $texto($r));
+    exigir(str_contains($texto($r), 'usado em ' . $usa) && !in_array("DELETE FROM {$tabela} WHERE {$tabela}_Id = 2", $banco->passos, true), "cad/{$tela} em uso não se exclui: " . $texto($r));
 }
 
 echo "ok\n";

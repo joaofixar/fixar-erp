@@ -4,6 +4,7 @@ namespace Fx\Prog\Est\Notaprodutos;
 
 use Fx\Framework\Contexto;
 use Fx\Framework\Tela\Base;
+use Fx\Prog\Est\Notasrecebidas\Nota;
 use Fx\Prog\Est\Notasrecebidas\Origem;
 
 /**
@@ -42,6 +43,7 @@ final class Tela extends Base
             array('nome' => 'associar', 'rotulo' => 'Associar produto', 'campos' => array(
                 array('id' => 'D009_Id', 'rotulo' => 'Produto', 'tipo' => 'texto', 'obrigatorio' => true),
                 array('id' => 'T008_Id', 'rotulo' => 'Item da nota de origem', 'tipo' => 'texto'),
+                array('id' => 'T225_Id', 'rotulo' => 'Item da OC', 'tipo' => 'texto'),
             )),
             array('nome' => 'duplicar', 'rotulo' => 'Duplicar item'),
             array('nome' => 'desvincular', 'rotulo' => 'Desvincular da OC', 'campos' => array(
@@ -55,12 +57,12 @@ final class Tela extends Base
     {
         $nota = (string) ($dados['pai'] ?? '');
         $item = (string) ($dados['chave'] ?? '');
-        return match ($nome) {
-            'associar' => Origem::associar($contexto, $nota, $item, (string) ($dados['D009_Id'] ?? ''), (string) ($dados['T008_Id'] ?? '')),
+        return Nota::protegido(static fn (): ?array => match ($nome) {
+            'associar' => Origem::associar($contexto, $nota, $item, (string) ($dados['D009_Id'] ?? ''), (string) ($dados['T008_Id'] ?? ''), (string) ($dados['T225_Id'] ?? '')),
             'duplicar' => Origem::duplicar($contexto, $nota, $item),
             'desvincular' => Origem::desvincularItem($contexto, $nota, $item, (string) ($dados['T225_Id'] ?? '')),
             'desvincularProduto' => Origem::desvincularProduto($contexto, $nota, $item),
             default => null,
-        };
+        });
     }
 }

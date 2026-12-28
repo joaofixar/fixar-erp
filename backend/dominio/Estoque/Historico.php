@@ -3,6 +3,7 @@
 namespace Fx\Dominio\Estoque;
 
 use Fx\Framework\Banco\Conexao;
+use Fx\Framework\Contexto;
 
 /**
  * O saldo do produto depois de uma saída: o CAD002::D001_reprocessa_historico no modo venda
@@ -13,6 +14,9 @@ use Fx\Framework\Banco\Conexao;
  * saldo de cada locação, o estoque líquido da locação (menos os pedidos), o estoque e as datas do
  * produto (D009) e marca o produto para o processo automático do legado refazer o custo
  * (D009A_Flag_Atualizar_Estoque = 'S'), como o legado no modo venda.
+ *
+ * A nota recebida chama o mesmo método sem venda (EST004.php:4383 e form_func-ajax.php:464): depois
+ * do saldo, atualizarCustoProduto (CAD002.php:1637 e 7207) grava o custo do cadastro.
  *
  * Diferenças de propósito: a data da última venda e da última saída não é apagada quando as linhas
  * relidas não têm venda (o legado gravava vazio, que vira 0000-00-00); a correção de locação de outra
@@ -207,6 +211,284 @@ final class Historico
             }
         }
         return null;
+    }
+
+    /**
+     * O reprocesso da entrada: o saldo do modo venda e, em seguida, o custo do cadastro
+     * (CAD002.php:1591-1638). Preço de loja, estatística de compra e pedidos continuam no
+     * processo automático (D009A_Flag_Atualizar_Estoque).
+     *
+     * @return string|null null quando gravou; a mensagem quando não
+     */
+    public static function reprocessarEntrada(Conexao $banco, Contexto $contexto, string $produto, int $rapido = self::RAPIDO): ?string
+    {
+        $erro = self::reprocessarVenda($banco, $produto, $rapido);
+        return $erro ?? self::atualizarCusto($banco, $contexto, $produto);
+    }
+
+    /**
+     * CAD002::atualizarCustoProduto (CAD002.php:7207-7554), com o custo médio e o da última compra
+     * lidos da última linha do razão que atualiza custo.
+     *
+     * @return string|null
+     */
+    private static function atualizarCusto(Conexao $banco, Contexto $contexto, string $produto): ?string
+    {
+        $d009 = $banco->consultar(
+            'SELECT D009_Id, D009_Data_Atualizacao_Preco_Tabela, D009_Valor_Preco_Tabela, D009_Valor_Custo_Medio_Unitario,'
+            . ' D009_Valor_Custo_Ultima_Compra, D009_Quantidade_Estoque, D009_Quantidade_Estoque_Liquido, D009_Data_Ultima_Entrada,'
+            . ' D009_ICF_1, D009_C004_Id, D009_D069_Id, D049_Flag_Tipo, D049_Percentual_Acrescimo_Custo, D049_Id, D001_Id,'
+            . ' D001_Codigo_Produto, D001_Descricao_Produto, D009A_Valor_Custo_Liquido_Ultima_Compra'
+            . ' FROM D009 LEFT JOIN D049 ON D049_Id = D009_D049_Id LEFT JOIN D001 ON D001_Id = D049_D001_Id'
+            . ' LEFT JOIN D009A ON D009A_D009_Id = D009_Id WHERE D009_Id = ?',
+            array($produto)
+        );
+        if ($d009 === false || !isset($d009[0])) {
+            return 'O produto não foi encontrado: D009_Id: ' . $produto;
+        }
+        $cadastro = $d009[0];
+        $ultima = $banco->consultar(
+            'SELECT T001_Valor_Custo_Medio_Unitario, T001_Valor_Custo_Unitario, T001_Data_Lancamento, T001A_Valor_Custo_Unitario_Liquido'
+            . ' FROM T001 LEFT JOIN T001A ON T001A_T001_Id = T001_Id WHERE T001_D009_Id = ?'
+            . " AND T001_Flag_Atualiza_Custo = 'S' AND T001_Flag_Operacao NOT IN ('S', 'C')"
+            . ' ORDER BY T001_Data_Lancamento DESC, T001_Id DESC LIMIT 1',
+            array($produto)
+        );
+        if ($ultima === false) {
+            return 'Não foi possível ler o custo do histórico do produto.';
+        }
+        $custoMedio = (float) ($ultima[0]['T001_Valor_Custo_Medio_Unitario'] ?? $cadastro['D009_Valor_Custo_Medio_Unitario'] ?? 0);
+        $custoCompra = (float) ($ultima[0]['T001_Valor_Custo_Unitario'] ?? $cadastro['D009_Valor_Custo_Ultima_Compra'] ?? 0);
+        $dataEntrada = (string) ($ultima[0]['T001_Data_Lancamento'] ?? $cadastro['D009_Data_Ultima_Entrada'] ?? '');
+        $custoLiquido = (float) ($ultima[0]['T001A_Valor_Custo_Unitario_Liquido'] ?? $cadastro['D009A_Valor_Custo_Liquido_Ultima_Compra'] ?? 0);
+        $saldo = (float) ($cadastro['D009_Quantidade_Estoque'] ?? 0);
+        if (self::c031($contexto, 'estoqueUtilizadoFormarCusto', 'F') === 'L') {
+            $saldo = (float) ($cadastro['D009_Quantidade_Estoque_Liquido'] ?? 0);
+        }
+        $tabelaFornecedor = self::c031($contexto, 'inserirTabelaFornecedorPadrao', '');
+        if ($tabelaFornecedor !== '' && ctype_digit($tabelaFornecedor)) {
+            $falha = self::tabelaFornecedorPadrao($banco, $cadastro, $tabelaFornecedor);
+            if ($falha !== null) {
+                return $falha;
+            }
+        }
+        $d069 = $banco->consultar(
+            'SELECT D069_Valor_Custo_Unitario, D069_Data_Atualizacao_Custo FROM D069 JOIN D070 ON D070_Id = D069_D070_Id WHERE D069_Id = ?',
+            array((string) ($cadastro['D009_D069_Id'] ?? '0'))
+        );
+        if ($d069 === false) {
+            return 'Não foi possível ler o custo de tabela do produto.';
+        }
+        $custoTabela = (float) ($d069[0]['D069_Valor_Custo_Unitario'] ?? 0);
+        // CAD002.php:7534 grava o custo da D069 lida, mesmo quando o montado ou o produzido troca $custoTabela.
+        $melhorCusto = $custoTabela;
+        $dataTabela = (string) ($d069[0]['D069_Data_Atualizacao_Custo'] ?? '');
+        $custoManual = (float) ($cadastro['D009_Valor_Preco_Tabela'] ?? 0);
+        $dataManual = (string) ($cadastro['D009_Data_Atualizacao_Preco_Tabela'] ?? '');
+        $tipo = (string) ($cadastro['D049_Flag_Tipo'] ?? '');
+        $custo = 0.0;
+        $utilizado = '';
+        $dataCusto = '';
+        if ($tipo === 'MT' || $tipo === 'MD') {
+            $montado = $banco->consultar(
+                'SELECT SUM(D009_Valor_Custo_Compra * D042_Quantidade) AS Custo, SUM(D009_Valor_Custo_Ultima_Compra * D042_Quantidade) AS Custo_Compra,'
+                . ' SUM(D009_Valor_Custo_Medio_Unitario * D042_Quantidade) AS Custo_Medio, SUM(D009_Valor_Custo_Tabela * D042_Quantidade) AS Custo_Tabela,'
+                . ' MIN(D009_Data_Ultima_Entrada) AS Data_Compra, MIN(D009_Data_Atualizacao_Custo_Fornecedor) AS Data_Fornecedor,'
+                . ' MIN(FLOOR(D009_Quantidade_Estoque_Real / D042_Quantidade)) AS Disponivel'
+                . ' FROM D042 LEFT JOIN D009 ON D009_D049_Id = D042_D049_Id_Itens AND D009_C004_Id = ? WHERE D042_D049_Id = ?',
+                array((string) $contexto->empresa, (string) ($cadastro['D049_Id'] ?? ''))
+            );
+            if ($montado === false) {
+                return 'Não foi possível ler o custo do produto montado.';
+            }
+            $acrescimo = (float) ($cadastro['D049_Percentual_Acrescimo_Custo'] ?? 0);
+            $fator = $acrescimo > 0 ? 1 + $acrescimo / 100 : 1;
+            $custoCompra = (float) ($montado[0]['Custo_Compra'] ?? 0) * $fator;
+            $custoMedio = (float) ($montado[0]['Custo_Medio'] ?? 0) * $fator;
+            $custoTabela = (float) ($montado[0]['Custo_Tabela'] ?? 0) * $fator;
+            $custo = (float) ($montado[0]['Custo'] ?? 0) * $fator;
+            $dataEntrada = (string) ($montado[0]['Data_Compra'] ?? '');
+            $dataTabela = (string) ($montado[0]['Data_Fornecedor'] ?? '');
+            $saldo = (float) ($montado[0]['Disponivel'] ?? 0);
+            $utilizado = $saldo > 0 ? 'U' : 'T';
+            $dataCusto = $saldo > 0 ? $dataEntrada : $dataTabela;
+            if ($custoManual > 0) {
+                $custo = $custoManual;
+                $dataCusto = $dataManual;
+                $utilizado = 'MA';
+            }
+        } elseif ($tipo === 'PD' || $tipo === 'IN') {
+            if ($custoManual > 0) {
+                $custo = $custoManual;
+                $dataCusto = $dataManual;
+                $utilizado = 'MA';
+            } else {
+                $composicao = $banco->consultar(
+                    'SELECT SUM(D009_Valor_Custo_Unitario * D074_Quantidade) AS Custo, SUBSTRING(MIN(D009_Data_Alteracao_Custo), 1, 10) AS Data_Custo'
+                    . ' FROM D074 LEFT JOIN D001 ON D001_Id = D074_D001_Id_Composicao LEFT JOIN D049 ON D049_D001_Id = D001_Id'
+                    . ' LEFT JOIN D009 ON D009_D049_Id = D049_Id WHERE D074_D001_Id = ? AND D009_C004_Id = ?',
+                    array((string) ($cadastro['D001_Id'] ?? ''), (string) $contexto->empresa)
+                );
+                $processo = $banco->consultar(
+                    'SELECT SUM(D075_Lead_Time * (D079_Custo_Minuto + D078_Custo_Minuto)) AS Custo FROM D075'
+                    . ' LEFT JOIN D078 ON D078_Id = D075_D078_Id LEFT JOIN D079 ON D079_Id = D075_D079_Id WHERE D075_D001_Id = ?',
+                    array((string) ($cadastro['D001_Id'] ?? ''))
+                );
+                $consumo = $banco->consultar(
+                    'SELECT SUM(D076_Quantidade * D009_Valor_Custo_Unitario) AS Custo FROM D076'
+                    . ' LEFT JOIN D009 ON D009_Id = D076_D009_Id LEFT JOIN D075 ON D075_Id = D076_D075_Id WHERE D075_D001_Id = ?',
+                    array((string) ($cadastro['D001_Id'] ?? ''))
+                );
+                if ($composicao === false || $processo === false || $consumo === false) {
+                    return 'Não foi possível ler o custo do produto produzido.';
+                }
+                $custo = $custoTabela = (float) ($composicao[0]['Custo'] ?? 0) + (float) ($processo[0]['Custo'] ?? 0) + (float) ($consumo[0]['Custo'] ?? 0);
+                $dataTabela = $dataCusto = (string) ($composicao[0]['Data_Custo'] ?? '');
+                $utilizado = 'T';
+            }
+        } else {
+            $diasCompra = self::dias($dataEntrada);
+            $diasTabela = self::dias($dataTabela);
+            // CAD002.php:7392: só 'E' usa a regra do estoque; vazio cai no custo mais recente.
+            if ($contexto->configuracao('tipoCusto') === 'E') {
+                if ($saldo > 0) {
+                    [$custo, $utilizado, $dataCusto] = self::regraDeCusto(
+                        $contexto, 'custoPrincipal', 'prazoCustoPrincipal', $diasCompra, $diasTabela,
+                        $custoMedio, $custoCompra, $custoTabela, $dataEntrada, $dataTabela
+                    );
+                }
+                if ($saldo <= 0 || $utilizado === '' || $custo <= 0) {
+                    [$custo, $utilizado, $dataCusto] = self::regraDeCusto(
+                        $contexto, 'custoSecundario', 'prazoCustoSecundario', $diasCompra, $diasTabela,
+                        $custoMedio, $custoCompra, $custoTabela, $dataEntrada, $dataTabela
+                    );
+                }
+                if ($utilizado === '' || $custo <= 0) {
+                    $zerado = self::c031($contexto, 'custoZerado', '');
+                    if ($zerado === 'M') {
+                        $custo = $custoMedio;
+                        $dataCusto = $dataEntrada;
+                    } elseif ($zerado === 'U') {
+                        $custo = $custoCompra;
+                        $dataCusto = $dataEntrada;
+                    } elseif ($zerado === 'T') {
+                        $custo = $custoTabela;
+                        $dataCusto = $dataTabela;
+                    }
+                    $utilizado = $zerado;
+                }
+                if ($custoManual > 0) {
+                    $custo = $custoManual;
+                    $dataCusto = $dataManual;
+                    $utilizado = 'MA';
+                }
+            } else {
+                // CAD002.php:7508: só 'M' usa o médio; qualquer outro valor usa a última compra.
+                $qualRecente = $contexto->configuracao('custoMaisRecenteUtilizado');
+                $recente = $qualRecente === 'M' ? $custoMedio : $custoCompra;
+                if (strtotime($dataEntrada) > strtotime($dataTabela) && strtotime($dataEntrada) > strtotime($dataManual) && $recente > 0) {
+                    $custo = $recente;
+                    $dataCusto = $dataEntrada;
+                    $utilizado = $qualRecente;
+                } elseif (strtotime($dataManual) > strtotime($dataTabela) && strtotime($dataManual) > strtotime($dataEntrada) && $custoManual > 0) {
+                    $custo = $custoManual;
+                    $dataCusto = $dataManual;
+                    $utilizado = 'MA';
+                } else {
+                    $custo = $custoTabela;
+                    $dataCusto = $dataTabela;
+                    $utilizado = 'T';
+                }
+            }
+        }
+        $icf = (float) ($cadastro['D009_ICF_1'] ?? 0);
+        if ($banco->executar(
+            'UPDATE D009 SET D009_Valor_Custo_Medio_Unitario = ?, D009_Valor_Custo_Compra = ?, D009_Valor_Custo_Ultima_Compra = ?,'
+            . ' D009_Valor_Custo_Tabela = ?, D009_Valor_Melhor_Custo = ?, D009_Data_Atualizacao_Custo_Fornecedor = ?,'
+            . ' D009_Valor_Custo_Unitario = D009_Valor_Custo_Compra * IF(? > 0, ?, 1), D009_Data_Ultima_Entrada = ?,'
+            . ' D009_Data_Alteracao_Custo = ?, D009_Flag_Custo_Utilizado = ? WHERE D009_Id = ?',
+            array(self::n($custoMedio), self::n($custo), self::n($custoCompra), self::n($custoTabela), self::n($melhorCusto),
+                $dataTabela, self::n($icf), self::n($icf), $dataEntrada, $dataCusto, $utilizado, $produto)
+        ) === false) {
+            return 'Não foi possível gravar o custo do produto.';
+        }
+        if ($banco->executar(
+            'UPDATE D009A SET D009A_Valor_Custo_Liquido_Ultima_Compra = ?, D009A_Valor_Custo_Unitario_Liquido = D009A_Valor_Custo_Liquido_Ultima_Compra * IF(? > 0, ?, 1)'
+            . ' WHERE D009A_D009_Id = ?',
+            array(self::n($custoLiquido), self::n($icf), self::n($icf), $produto)
+        ) === false) {
+            return 'Não foi possível gravar o custo líquido do produto.';
+        }
+        return null;
+    }
+
+    /**
+     * @return array{0: float, 1: string, 2: string}
+     */
+    private static function regraDeCusto(
+        Contexto $contexto,
+        string $campo,
+        string $prazo,
+        int $diasCompra,
+        int $diasTabela,
+        float $medio,
+        float $compra,
+        float $tabela,
+        string $dataEntrada,
+        string $dataTabela,
+    ): array {
+        $qual = self::c031($contexto, $campo, '');
+        $limite = (int) self::c031($contexto, $prazo, '0');
+        $noPrazo = $limite <= 0;
+        if ($qual === 'M' && ($noPrazo || $diasCompra <= $limite)) {
+            return array($medio, 'M', $dataEntrada);
+        }
+        if ($qual === 'U' && ($noPrazo || $diasCompra <= $limite)) {
+            return array($compra, 'U', $dataEntrada);
+        }
+        if ($qual === 'T' && ($noPrazo || $diasTabela <= $limite)) {
+            return array($tabela, 'T', $dataTabela);
+        }
+        return array(0.0, '', '');
+    }
+
+    /** @param array<string, mixed> $cadastro */
+    private static function tabelaFornecedorPadrao(Conexao $banco, array $cadastro, string $tabela): ?string
+    {
+        $produto = (string) ($cadastro['D009_Id'] ?? '');
+        $ja = $banco->consultar(
+            'SELECT D069_Id FROM D069 WHERE D069_D009_Id = ? AND D069_D070_Id = ?',
+            array($produto, $tabela)
+        );
+        if ($ja === false) {
+            return 'Não foi possível ler a tabela do fornecedor.';
+        }
+        if ($ja !== array()) {
+            return null;
+        }
+        $d070 = $banco->consultar('SELECT D070_Id, D070_D024_Id FROM D070 WHERE D070_Id = ?', array($tabela));
+        if ($d070 === false || !isset($d070[0])) {
+            return null;
+        }
+        if ($banco->executar(
+            'INSERT INTO D069 (D069_D024_Id, D069_D070_Id, D069_Codigo_Produto, D069_Descricao_Produto, D069_D009_Id) VALUES (?, ?, ?, ?, ?)',
+            array((string) $d070[0]['D070_D024_Id'], $tabela, (string) ($cadastro['D001_Codigo_Produto'] ?? ''), (string) ($cadastro['D001_Descricao_Produto'] ?? ''), $produto)
+        ) === false) {
+            return 'Não foi possível gravar a tabela do fornecedor.';
+        }
+        return null;
+    }
+
+    private static function c031(Contexto $contexto, string $campo, string $padrao): string
+    {
+        $valor = $contexto->configuracao($campo);
+        return $valor !== '' ? $valor : $padrao;
+    }
+
+    private static function dias(string $data): int
+    {
+        $quando = strtotime($data);
+        return $quando === false ? 0 : (int) round(abs(time() - $quando) / 86400);
     }
 
     /**

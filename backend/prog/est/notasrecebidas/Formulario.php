@@ -32,6 +32,27 @@ final class Formulario implements Parte
 
     public const RATEIOS = array('1' => 'Preço', '2' => 'Quantidade');
 
+    /** form.php:747-798. */
+    public const CLASSES_CONSUMO = array(
+        '' => '...', '01' => 'Comercial', '02' => 'Consumo Próprio', '03' => 'Iluminação Pública', '04' => 'Industrial',
+        '05' => 'Poder Público', '06' => 'Residencial', '07' => 'Rural', '08' => 'Serviço Público',
+    );
+
+    public const LIGACOES = array('' => '...', '1' => 'Monofásico', '2' => 'Bifásico', '3' => 'Trifásico');
+
+    public const TENSOES = array(
+        '' => '...', '01' => 'A1 - Alta Tensão (230kV ou mais)', '02' => 'A2 - Alta Tensão (88 a 138kV)', '03' => 'A3 - Alta Tensão (69kV)',
+        '04' => 'A3a - Alta Tensão (30kV a 44kV)', '05' => 'A4 - Alta Tensão (2,3kV a 25kV)', '06' => 'AS - Alta Tensão Subterrâneo',
+        '07' => 'B1 - Residencial', '08' => 'B1 - Residencial Baixa Renda', '09' => 'B2 - Rural', '10' => 'B2 - Cooperativa de Eletrificação Rural',
+        '11' => 'B2 - Serviço Público de Irrigação', '12' => 'B3 - Demais Classes', '13' => 'B4a - Iluminação Pública - rede de distribuição',
+        '14' => 'B4b - Iluminação Pública - bulbo de lâmpada',
+    );
+
+    public const ASSINANTES = array(
+        '' => '...', '1' => 'Comercial/Industrial', '2' => 'Poder Público', '3' => 'Residencial/Pessoa física', '4' => 'Público',
+        '5' => 'Semi-Público', '6' => 'Outros',
+    );
+
     private const SIM = array('S' => 'Sim', 'N' => 'Não');
 
     public function definicao(Contexto $contexto): Definicao
@@ -100,6 +121,10 @@ final class Formulario implements Parte
             ->escolha('T013_Flag_Calcular_ICMS_Seguro', 'ICMS sobre seguro', self::SIM, array('value' => 'N', 'largura' => 4))
             ->escolha('T013_Flag_Calcular_IPI_Seguro', 'IPI sobre seguro', self::SIM, array('value' => 'N', 'largura' => 4))
             ->texto('T013_Codigo_CFOP', 'Código CFOP', array('maximo' => 10, 'largura' => 3))
+            ->escolha('T013_Classe_Consumo', 'Classe de consumo', self::CLASSES_CONSUMO, array('largura' => 3))
+            ->escolha('T013_Tipo_Ligacao', 'Tipo de ligação', self::LIGACOES, array('largura' => 3))
+            ->escolha('T013_Grupo_Tensao', 'Grupo de tensão', self::TENSOES, array('largura' => 3))
+            ->escolha('T013_Tipo_Assinante', 'Tipo assinante', self::ASSINANTES, array('largura' => 3))
             ->secao('Totais', true)
             ->valor('T013_Valor_Total_Produtos', 'Produtos')
             ->valor('T013_Valor_Total', 'Total')

@@ -12,6 +12,7 @@ require_once dirname(__DIR__) . '/autoload.php';
 require_once dirname(__DIR__, 2) . '/framework/testes/apoio/teste-de-tela.php';
 
 use Fx\Prog\Est\Notasrecebidas\Importar;
+use Fx\Prog\Est\Notasrecebidas\Nota;
 
 $pasta = sys_get_temp_dir() . '/fx-nfe-teste-' . getmypid();
 $dados = $pasta . '/dados';
@@ -76,6 +77,63 @@ exigir(str_contains($passos, "'4521'") && str_contains($passos, "'AF-1'") && str
 $t162 = array_values(array_filter($gravou->passos, static fn (string $sql): bool => str_starts_with($sql, 'INSERT INTO T162')));
 exigir(count($t162) >= 4 && array_search('COMMIT', $gravou->passos, true) < array_search($t162[0], $gravou->passos, true), 'a T162 vem depois do commit: ' . $passos);
 exigir(is_file($dados . '/nfe/xml/recebido/135260000000001.xml'), 'o xml fica em nfe/xml/recebido/{protocolo}.xml');
+
+$semCfop = static fn (): BancoFalso => (new BancoFalso())
+    ->quando('C004_Cnpj', array(array('C004_Cnpj' => '11.222.333/0001-81')))
+    ->quando('D006_Flag_Entrada_Saida', array());
+$desfeita = $semCfop()->quando('D024_Cnpj', array(array('D024_Id' => '55', 'D024_Flag_Ativo' => 'N')));
+[, $resposta] = $importar($arquivo('cfop.xml', $xml()), $desfeita, array('cadastrarCfop' => 'S'));
+exigir(($resposta['geral'] ?? '') === Importar::INATIVO && end($desfeita->passos) === 'ROLLBACK' && !in_array('COMMIT', $desfeita->passos, true)
+    && !str_contains(implode("\n", $desfeita->passos), 'INSERT INTO T162'), 'a CFOP automatica se desfaz com a importacao: ' . json_encode($desfeita->passos));
+
+// Leitura que falha não vira "CFOP não existe" nem "nota inédita": nada é gravado.
+foreach (array('D006_Flag_Entrada_Saida', 'T013_Numero_Nota_Fiscal', 'D083_Codigo_Produto_Fornecedor') as $trecho) {
+    $falhou = (new BancoFalso())->quando($trecho, static fn () => false)
+        ->quando('C004_Cnpj', array(array('C004_Cnpj' => '11.222.333/0001-81')))
+        ->quando('D006_Flag_Entrada_Saida', array(array('D006_Id' => '8')))
+        ->quando('D024_Cnpj', array(array('D024_Id' => '55', 'D024_Flag_Ativo' => 'S')));
+    [, $resposta] = $importar($arquivo('falha.xml', $xml()), $falhou, array('cadastrarCfop' => 'S'));
+    exigir(($resposta['geral'] ?? '') === Nota::LEITURA && !in_array('COMMIT', $falhou->passos, true), 'leitura recusada em ' . $trecho . ': ' . json_encode($resposta) . json_encode($falhou->passos));
+}
+
+// Os campos fiscais que o legado grava do XML (EST004.php:559-610 e 1246-1376) e os fixos do cabeçalho.
+$fiscal = str_replace(
+    array('</ICMS00></ICMS>', '<vICMS>1.80</vICMS><vBCST>', '</total>'),
+    array(
+        '<vBCFCP>15.00</vBCFCP><pFCP>2.00</pFCP><vFCP>0.30</vFCP></ICMS00></ICMS><ICMSUFDest><vFCPUFDest>0.41</vFCPUFDest></ICMSUFDest>'
+            . '<IBSCBS><CST>200</CST><cClassTrib>200034</cClassTrib><gIBSCBS><vBC>13.20</vBC>'
+            . '<gIBSUF><pIBSUF>0.1000</pIBSUF><gDif><pDif>10.0000</pDif><vDif>0.02</vDif></gDif><gRed><pRedAliq>60.0000</pRedAliq><pAliqEfet>0.0400</pAliqEfet></gRed><vIBSUF>0.11</vIBSUF></gIBSUF>'
+            . '<gIBSMun><pIBSMun>0.0500</pIBSMun><vIBSMun>0.07</vIBSMun></gIBSMun><vIBS>0.18</vIBS><gCBS><pCBS>0.9000</pCBS><vCBS>0.12</vCBS></gCBS></gIBSCBS></IBSCBS>',
+        '<vICMS>1.80</vICMS><vFCPUFDest>0.41</vFCPUFDest><vFCP>0.30</vFCP><vBCST>',
+        '<IBSCBSTot><vBCIBSCBS>13.20</vBCIBSCBS><gIBS><gIBSUF><vDif>0.02</vDif><vIBSUF>0.11</vIBSUF></gIBSUF><gIBSMun><vIBSMun>0.07</vIBSMun></gIBSMun><vIBS>0.18</vIBS></gIBS><gCBS><vCBS>0.12</vCBS></gCBS></IBSCBSTot><vNFTot>15.30</vNFTot></total>',
+    ),
+    $xml()
+);
+$comReforma = $bancoPronto();
+[, $resposta] = $importar($arquivo('fiscal.xml', $fiscal), $comReforma);
+exigir(($resposta['ok'] ?? false) === true, 'importa com a reforma: ' . json_encode($resposta));
+$gravado = static function (string $tabela) use ($comReforma): array {
+    $sql = (string) current(preg_grep('/^INSERT INTO ' . $tabela . ' \(/', $comReforma->passos) ?: array(''));
+    preg_match('/\(([^)]*)\) VALUES \((.*)\)$/s', $sql, $partes);
+    return array_combine(explode(', ', $partes[1]), str_getcsv($partes[2], ',', "'", ''));
+};
+$espera = array(
+    'T013' => array('T013_Flag_Calcular' => 'N', 'T013_Flag_Validacoes' => 'S', 'T013_Numero_Dias' => '30', 'T013_Casas_Decimais_Valor_ICMS' => '5', 'T013_Valor_Total_FCP' => '0.30', 'T013_Valor_Total_FCP_Dest' => '0.41'),
+    'T013A' => array('T013A_Valor_Total_Base_CBS_IBS' => '13.20', 'T013A_Valor_Total_IBS_UF' => '0.11', 'T013A_Valor_Total_IBS_Municipal' => '0.07', 'T013A_Valor_Total_IBS' => '0.18', 'T013A_Valor_Total_CBS' => '0.12', 'T013A_Valor_Total_Diferimento_IBS_UF' => '0.02', 'T013A_Valor_Total_Reforma' => '15.30'),
+    'T014' => array('T014_Valor_Base_FCP' => '15.00', 'T014_Percentual_FCP' => '2.00', 'T014_Valor_FCP' => '0.30', 'T014_Valor_FCP_Dest' => '0.41', 'T014_Situacao_Tributaria_IPI' => ''),
+    'T014A' => array(
+        'T014A_Situacao_Tributaria_CBS_IBS' => '200', 'T014A_Classificacao_Tributaria_CBS_IBS' => '200034', 'T014A_Valor_Base_CBS_IBS' => '13.20', 'T014A_Valor_IBS' => '0.18',
+        'T014A_Aliquota_IBS_UF' => '0.1000', 'T014A_Percentual_Reducao_IBS_UF' => '60.0000', 'T014A_Aliquota_IBS_UF_Efetiva' => '0.0400', 'T014A_Valor_IBS_UF' => '0.11', 'T014A_Valor_Diferimento_IBS_UF' => '0.02',
+        'T014A_Aliquota_IBS_Municipal_Efetiva' => '0.0500', 'T014A_Aliquota_CBS_Efetiva' => '0.9000', 'T014A_Valor_CBS' => '0.12', 'T014A_Aliquota_ICMS' => '12.00',
+    ),
+);
+foreach ($espera as $tabela => $campos) {
+    // O valor vem com o espaço depois da vírgula do VALUES.
+    $linha = array_map('trim', $gravado($tabela));
+    foreach ($campos as $coluna => $valor) {
+        exigir(trim((string) ($linha[$coluna] ?? 'AUSENTE'), "' ") === $valor, $coluna . ' do XML: ' . json_encode($linha[$coluna] ?? null));
+    }
+}
 
 $inativo = (new BancoFalso())
     ->quando('C004_Cnpj', array(array('C004_Cnpj' => '11.222.333/0001-81')))

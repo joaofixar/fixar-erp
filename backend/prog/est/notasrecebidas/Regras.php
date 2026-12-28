@@ -36,7 +36,7 @@ final class Regras extends Base
         }
         $nota = Nota::daEmpresa($contexto, $id);
         if ($nota === null) {
-            return null;
+            return Nota::NAO_ENCONTRADA;
         }
         if (($nota['T013_Flag_Cancelada'] ?? '') === 'S') {
             return Nota::CANCELADA;
@@ -85,6 +85,6 @@ final class Regras extends Base
             $iguais[] = 'COALESCE(' . $coluna . ", '') = COALESCE(" . $valor . ", '')";
         }
         $mudou = $contexto->banco?->consultar('SELECT T013_Id FROM T013 WHERE T013_Id = ' . $id . ' AND NOT (' . implode(' AND ', $iguais) . ')');
-        return !is_array($mudou) || $mudou === array();
+        return is_array($mudou) && $mudou === array();
     }
 }

@@ -4,6 +4,7 @@ namespace Fx\Prog\Est\Notaimportaros;
 
 use Fx\Framework\Contexto;
 use Fx\Framework\Tela\Base;
+use Fx\Prog\Est\Notasrecebidas\Nota;
 use Fx\Prog\Est\Notasrecebidas\Origem;
 
 /** A escolha dos itens da OS (est004GridImportarOS, grid.php:2411). */
@@ -48,12 +49,12 @@ final class Tela extends Base
     public function comando(string $nome, Contexto $contexto, array $dados): ?array
     {
         $nota = (string) ($dados['pai'] ?? '');
-        return match ($nome) {
+        return Nota::protegido(static fn (): ?array => match ($nome) {
             'definir' => Origem::definirOs($contexto, $nota),
             'limpar' => Origem::limparOs($contexto, $nota),
             'alterar' => Origem::alterarOs($contexto, $nota, (string) ($dados['item'] ?? ''), (string) ($dados['quantidade'] ?? '')),
             'concluir' => Origem::concluirOs($contexto, $nota),
             default => null,
-        };
+        });
     }
 }

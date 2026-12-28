@@ -96,15 +96,18 @@ exigir(str_contains($banco->ultima('FROM D173'), "D172_C004_Id = '3'"), 'a lista
 [, , $banco] = pedirJson('fis', 'averbacoes', permissoes: MDFE);
 exigir(str_contains($banco->ultima('FROM D174'), "D172_C004_Id = '3'"), 'a lista das averbações só tem as da empresa: ' . $banco->ultima('FROM D174'));
 
-// Registro em uso não se exclui (Servico\Exclusao), em cada cadastro.
-foreach (array('mdfeconfig' => 'D170', 'lacres' => 'D171', 'seguradoras' => 'D172', 'apolices' => 'D173', 'averbacoes' => 'D174') as $tela => $tabela) {
+// Registro em uso não se exclui (Servico\Exclusao), em cada cadastro. O vínculo é o que a base tem: o legado
+// procura as colunas {X}_{tabela}_Id de todas as tabelas (gPegaRelacionamento2, referencia/sistema/confSistema.php:284).
+// Nenhuma tabela aponta para a averbação (D174): o que a segura é o MDF-e fechado, conferido acima.
+$vinculos = array('mdfeconfig' => array('D170', 'T283'), 'lacres' => array('D171', 'T280'), 'seguradoras' => array('D172', 'T279'), 'apolices' => array('D173', 'C004'));
+foreach ($vinculos as $tela => [$tabela, $usa]) {
     $emUso = (new BancoFalso())
-        ->quando('INFORMATION_SCHEMA', array(array('TABLE_NAME' => 'T276', 'COLUMN_NAME' => "T276_{$tabela}_Id", 'TABLE_COMMENT' => '')))
+        ->quando('INFORMATION_SCHEMA', array(array('TABLE_NAME' => $usa, 'COLUMN_NAME' => "{$usa}_{$tabela}_Id", 'TABLE_COMMENT' => '')))
         ->quando('C004_Id AS empresa', array(array('empresa' => '3')))
         ->quando('SELECT * FROM ', array(array('existe' => '1')))
         ->quando('SELECT 1 FROM ', array(array('1' => '1')));
     [, $r, $banco] = pedirJson('fis', $tela, 'comando/excluir', post: array('chave' => '2', 'confirmado' => 'S'), envio: true, permissoes: MDFE, banco: $emUso);
-    exigir(str_contains(json_encode($r, JSON_UNESCAPED_UNICODE), 'usado em T276') && !in_array("DELETE FROM {$tabela} WHERE {$tabela}_Id = 2", $banco->passos, true), "fis/{$tela} em uso não se exclui: " . json_encode($r));
+    exigir(str_contains(json_encode($r, JSON_UNESCAPED_UNICODE), 'usado em ' . $usa) && !in_array("DELETE FROM {$tabela} WHERE {$tabela}_Id = 2", $banco->passos, true), "fis/{$tela} em uso não se exclui: " . json_encode($r));
 }
 
 echo "ok\n";

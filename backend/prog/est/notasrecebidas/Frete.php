@@ -173,8 +173,9 @@ final class Frete
             if ((int) ($extensao[0]['T013A_Id'] ?? 0) === 0) {
                 $sql[] = "INSERT INTO T013A (T013A_T013_Id) VALUES ('" . $origem . "')";
             }
+            // EST004FreteNFS.php:232 usa CAST AS JSON, que o MariaDB não tem.
             $sql[] = 'UPDATE T013A SET T013A_T013_Id_Frete_NFS = ' . $destino
-                . ", T013A_JSON = JSON_SET(COALESCE(T013A_JSON, JSON_OBJECT()), '$.freteNFS', CAST(" . Literal::texto((string) json_encode($dados)) . ' AS JSON))'
+                . ", T013A_JSON = JSON_SET(COALESCE(T013A_JSON, JSON_OBJECT()), '$.freteNFS', JSON_EXTRACT(" . Literal::texto((string) json_encode($dados)) . ", '$'))"
                 . ' WHERE T013A_T013_Id = ' . $origem;
             $sql[] = "UPDATE T013 SET T013_Flag_Frete = '4', T013_Flag_Rateio_Frete = '" . $forma . "' WHERE T013_Id = " . $origem;
             foreach ($destinos as $notaId) {

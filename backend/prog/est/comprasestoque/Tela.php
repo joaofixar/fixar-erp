@@ -5,6 +5,7 @@ namespace Fx\Prog\Est\Comprasestoque;
 use Fx\Framework\Contexto;
 use Fx\Framework\Definicao;
 use Fx\Framework\Tela\Base;
+use Fx\Prog\Est\Emergencia\Faltas;
 
 /**
  * Compras de estoque do S.R.M. (srm001TabComprasEstoqueModelos, src/hardness3/prog/srm/srm001/tab.php:303-311),
@@ -17,10 +18,10 @@ final class Tela extends Base
         'm2' => 'M2',
         'm3' => 'M3',
         'm4' => 'M4',
-        // As abas de emergência (srm001/tab.php:131-138): a C029 95 e a chave da C031 de cada uma.
+        // As abas de emergência (srm001/tab.php:131-147): a C029 95 e a chave da C031 de cada uma.
         'cotacaoemergencia' => array('rotulo' => 'Cotação Emergência', 'tela' => 'est/cotacaoemergencia'),
         'comprasemergencia' => array('rotulo' => 'Compras Emergência', 'tela' => 'est/comprasemergencia'),
-    );
+    ) + Faltas::ABAS;
 
     public function permissao(): ?int
     {

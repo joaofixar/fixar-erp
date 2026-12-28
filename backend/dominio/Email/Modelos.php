@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Fx\Dominio\Email;
 
 use Fx\Dominio\Compras\EmailDaCotacao;
+use Fx\Dominio\Compras\EmailDaOrdem;
 use Fx\Dominio\Fiscal\Nfe\EmailDaNota;
 use Fx\Dominio\Vendas\EmailDoOrcamento;
 use Fx\Dominio\Vendas\EmailDoPedido;
@@ -21,6 +22,7 @@ final class Modelos
         'pedido' => EmailDoPedido::class,
         'nfe' => EmailDaNota::class,
         'cotacao' => EmailDaCotacao::class,
+        'ordem' => EmailDaOrdem::class,
     );
 
     public static function existe(string $chave): bool

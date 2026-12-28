@@ -164,7 +164,7 @@ final class Tela extends Base
             return Chamada::abrir($contexto, 'T013', $id);
         }
         $confirmar = (string) ($dados['confirmar'] ?? '');
-        return match ($nome) {
+        return Nota::protegido(static fn (): ?array => match ($nome) {
             'verificar' => Finalizar::verificar($contexto, $id, $confirmar),
             'compras' => Finalizar::compras($contexto, $id),
             'estoque' => Finalizar::estoque($contexto, $id, $confirmar),
@@ -183,6 +183,6 @@ final class Tela extends Base
             'importarEmail' => Recebimentos::importarEmail($contexto, (string) ($dados['email'] ?? ''), (string) ($dados['indice'] ?? '0')),
             'parcelas' => Parcelas::gerar($contexto, $id, $dados),
             default => null,
-        };
+        });
     }
 }

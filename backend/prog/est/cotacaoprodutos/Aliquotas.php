@@ -294,7 +294,7 @@ final class Aliquotas
             'T219_Flag_Isento_PIS' => $txt($a['Flag_Isento_PIS']), 'T219_Aliquota_PIS' => $num($a['Aliquota_PIS']),
             'T219_Situacao_Tributaria_PIS' => $txt($a['Situacao_Tributaria_PIS']), 'T219_Aliquota_COFINS' => $num($a['Aliquota_COFINS']),
             'T219_Situacao_Tributaria_COFINS' => $txt($a['Situacao_Tributaria_COFINS']), 'T219_Flag_Isento_COFINS' => $txt($a['Flag_Isento_COFINS']),
-            'T219_Situacao_Tributaria_IPI' => $txt($a['Situacao_Tributaria_IPI']), 'T219_Peso_Unitario' => $num($cab['D001_Peso_Unitario_Kg'] ?? 0),
+            'T219_Situacao_Tributaria_IPI' => $num($a['Situacao_Tributaria_IPI']), 'T219_Peso_Unitario' => $num($cab['D001_Peso_Unitario_Kg'] ?? 0),
             'T219_Peso_Bruto' => $num($a['Peso_Bruto']), 'T219_Percentual_Trib_Transparencia' => $num($a['Percentual_Trib_Transparencia']),
             'T219_Percentual_ST' => '0', 'T219_Aliquota_ICMS_Diferenca_Aliquotas' => '0',
         );

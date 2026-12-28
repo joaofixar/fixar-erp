@@ -4,6 +4,7 @@ namespace Fx\Prog\Est\Notaimportaritens;
 
 use Fx\Framework\Contexto;
 use Fx\Framework\Tela\Base;
+use Fx\Prog\Est\Notasrecebidas\Nota;
 use Fx\Prog\Est\Notasrecebidas\Origem;
 
 /** A escolha dos itens de outra nota (est004GridImportarItensNota, grid.php:2182). */
@@ -46,10 +47,10 @@ final class Tela extends Base
     public function comando(string $nome, Contexto $contexto, array $dados): ?array
     {
         $nota = (string) ($dados['pai'] ?? '');
-        return match ($nome) {
+        return Nota::protegido(static fn (): ?array => match ($nome) {
             'alterar' => Origem::alterarNf($contexto, $nota, (string) ($dados['item'] ?? ''), (string) ($dados['quantidade'] ?? '')),
             'incluir' => Origem::incluirNf($contexto, $nota),
             default => null,
-        };
+        });
     }
 }

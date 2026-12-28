@@ -127,6 +127,9 @@ final class Gravacao
         // (ADR 0026).
         $outras = Tabelas::gravacoes($definicao, $pedido->campos, $id, $inserindo, $contexto->empresa);
         $gatilhos = $inserindo ? $regras->depoisDeIncluir($contexto, $id) : $regras->depoisDeAlterar($contexto, $id);
+        if ($gatilhos === false) {
+            return self::desfazer($banco, $definicao, $pedido, $emLote);
+        }
         $passos = array_merge(
             $outras['auxiliar'],
             $inserindo ? $gatilhos : $outras['ligadas'],

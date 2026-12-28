@@ -4,6 +4,7 @@ namespace Fx\Prog\Est\Notaimportaroc;
 
 use Fx\Framework\Contexto;
 use Fx\Framework\Tela\Base;
+use Fx\Prog\Est\Notasrecebidas\Nota;
 use Fx\Prog\Est\Notasrecebidas\Origem;
 
 /**
@@ -51,12 +52,12 @@ final class Tela extends Base
     public function comando(string $nome, Contexto $contexto, array $dados): ?array
     {
         $nota = (string) ($dados['pai'] ?? '');
-        return match ($nome) {
+        return Nota::protegido(static fn (): ?array => match ($nome) {
             'definir' => Origem::definirOc($contexto, $nota),
             'limpar' => Origem::limparOc($contexto, $nota),
             'alterar' => Origem::alterarOc($contexto, $nota, (string) ($dados['item'] ?? ''), (string) ($dados['quantidade'] ?? '')),
             'concluir' => Origem::concluirOc($contexto, $nota),
             default => null,
-        };
+        });
     }
 }

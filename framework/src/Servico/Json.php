@@ -73,8 +73,7 @@ final class Json
     /** @param array<string, array{nome: string, origem: string}> $arquivos os enviados ao comando, pelo id do campo */
     public static function atender(Base $tela, Contexto $contexto, string $caminho, string $query, array $post, bool $envio, array $arquivos = array()): array
     {
-        $permissao = $tela->permissao();
-        if ($permissao !== null && !$contexto->pode($permissao)) {
+        if (self::semAcesso($tela, $contexto)) {
             return self::erro(403, self::SEM_ACESSO);
         }
         if (!$tela->ligada($contexto)) {
@@ -215,8 +214,7 @@ final class Json
      */
     public static function filhaDoArquivo(Base $tela, Contexto $contexto, string $nome, string $pai): Filha|array
     {
-        $permissao = $tela->permissao();
-        if ($permissao !== null && !$contexto->pode($permissao)) {
+        if (self::semAcesso($tela, $contexto)) {
             return array('status' => 403, 'corpo' => self::SEM_ACESSO);
         }
         $montada = self::resolverFilha($tela, $contexto, $nome, $pai);
@@ -387,8 +385,7 @@ final class Json
     /** A lista inteira com o filtro e a ordem do pedido, sem paginar; ou o erro a responder. */
     private static function exportada(Base $tela, Contexto $contexto, string $query, string $aba): Resposta|array
     {
-        $permissao = $tela->permissao();
-        if ($permissao !== null && !$contexto->pode($permissao)) {
+        if (self::semAcesso($tela, $contexto)) {
             return array('status' => 403, 'corpo' => self::SEM_ACESSO);
         }
         $preparado = self::prepararLista($tela, $contexto, $query, $aba);
@@ -762,10 +759,32 @@ final class Json
     /** A mesma trava que a gravação aplica (C029 da tela e Regras::recusa), dita antes de a pessoa tentar. */
     private static function recusaDeGravar(Base $tela, Contexto $contexto, Pedido $pedido): ?string
     {
-        $permissao = $tela->permissao();
-        if ($permissao !== null && !$contexto->pode($permissao)) {
+        if (self::semAcesso($tela, $contexto)) {
             return Base::SEM_PERMISSAO;
         }
         return $tela->regras()->recusa($contexto, $pedido);
+    }
+
+    private static function semAcesso(Base $tela, Contexto $contexto): bool
+    {
+        $permissao = $tela->permissao();
+        if ($permissao !== null && !$contexto->pode($permissao)) {
+            return true;
+        }
+        foreach ($tela->tambemExige() as $outra) {
+            if (!$contexto->pode($outra)) {
+                return true;
+            }
+        }
+        $uma = $tela->ouExige();
+        if ($uma !== array()) {
+            foreach ($uma as $outra) {
+                if ($contexto->pode($outra)) {
+                    return false;
+                }
+            }
+            return true;
+        }
+        return false;
     }
 }

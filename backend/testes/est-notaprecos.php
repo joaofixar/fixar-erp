@@ -38,6 +38,9 @@ exigir(!str_contains($passos, 'apc_'), 'sem o lote em cache: ' . $passos);
 [, $resposta, $banco] = $comando('totalizar', array(), $nota(array('T013_Flag_Travar_Nota' => 'S')));
 exigir(($resposta['geral'] ?? '') === Nota::FINALIZADA && $banco->passos === array(), 'finalizada nao totaliza: ' . json_encode($resposta));
 
+[, $resposta, $banco] = $comando('totalizar', array(), (new BancoFalso())->quando('SELECT T014_Id', static fn (): bool => false)->quando('fx_nota', array(array('T013_Id' => '900', 'T013_Flag_Travar_Nota' => 'N', 'T013_Flag_Cancelada' => 'N')))->quando('T013', array(array('T013_Id' => '900'))));
+exigir(($resposta['geral'] ?? '') === Nota::LEITURA && $banco->passos === array(), 'itens ilegiveis nao totalizam so o cabecalho: ' . json_encode($resposta));
+
 $rateio = Frete::distribuir(array(
     array('T014_Id' => '1', 'T014_Quantidade' => '1', 'T014_Valor_Custo_Unitario' => '10'),
     array('T014_Id' => '2', 'T014_Quantidade' => '1', 'T014_Valor_Custo_Unitario' => '30'),
@@ -76,6 +79,7 @@ exigir(str_contains($passos, 'DELETE FROM T154') && str_contains($passos, "'55.0
 exigir(str_contains($passos, "DATE_ADD('2026-01-10', INTERVAL 30 DAY)") && str_contains($passos, 'INTERVAL 60 DAY'), 'vencimento pelo intervalo: ' . $passos);
 $t162 = array_values(array_filter($banco->passos, static fn (string $sql): bool => str_starts_with($sql, 'INSERT INTO T162')));
 exigir($t162 !== array() && array_search('COMMIT', $banco->passos, true) < array_search($t162[0], $banco->passos, true), 'a T162 da T154 vem depois do commit');
+exigir(count($t162) === 2 && !str_contains(implode('', $t162), "'T154', '900'") && str_contains($t162[0], "'T154', 0, 1, "), 'uma T162 por parcela, com o id dela: ' . json_encode($t162));
 
 $semIpi = $nota(array('T013_Valor_Total_IPI' => '0'));
 [, $resposta, $banco] = $comando('parcelas', array('numero' => '3', 'intervalo' => '30', 'portador' => '4'), $semIpi);

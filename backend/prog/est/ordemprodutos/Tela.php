@@ -12,6 +12,8 @@ use Fx\Prog\Est\Ordens\Status;
  */
 final class Tela extends Base
 {
+    public const RECALCULAR = 'recalcularImpostos';
+
     public function permissao(): ?int
     {
         return 171;
@@ -52,8 +54,17 @@ final class Tela extends Base
         ));
     }
 
+    /** Nos itens marcados: Atualizar Aliquotas e Atualizar CFOP (content.php:631-644), num comando só, como na cotação. */
+    public function comandosDaLista(Contexto $contexto, string $aba): array
+    {
+        return array(array('nome' => self::RECALCULAR, 'rotulo' => 'Atualizar CFOP e alíquotas', 'onde' => 'selecao'));
+    }
+
     public function comando(string $nome, Contexto $contexto, array $dados): ?array
     {
+        if ($nome === self::RECALCULAR) {
+            return Itens::recalcular($contexto, $dados['chaves'] ?? array());
+        }
         if ($nome !== 'cancelarItem') {
             return null;
         }

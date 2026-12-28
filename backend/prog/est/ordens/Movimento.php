@@ -438,30 +438,9 @@ final class Movimento
     /** As travas de verificaAlcada antes da coleta (form_func-ajax.php:1239-1290). verificaDadosOrdemCompra fica de fora. */
     private static function recusaDaColeta(Contexto $contexto, array $linha): ?string
     {
-        $status = (string) ($linha['T224_Flag_Status'] ?? '');
-        $frete = (string) ($linha['T224_Flag_Frete'] ?? '');
-        $cabeca = (float) ($linha['T224_Valor_Frete'] ?? 0);
-        $itens = (float) ($linha['ValorFrete'] ?? 0);
-        if ($status !== '3') {
-            if (empty($linha['T224_Prazos_Pagamentos']) && empty($linha['T224_Prazo'])) {
-                return 'Informe a forma de pagamento';
-            }
-            if ($frete === '') {
-                return 'Informe o tipo do frete';
-            }
-            if (empty($linha['T224_D022_Id']) && $frete !== '9' && $contexto->configuracao('obrigatorioOCTransportadoraPreenchido') === 'S') {
-                return 'Informe a transportadora';
-            }
-            if ($frete !== '9' && $cabeca <= 0 && $itens <= 0 && $contexto->configuracao('obrigatorioOCValorFretePreenchido') === 'S') {
-                return 'De acordo com o tipo do frete escolhido, você deve informar o valor do frete';
-            }
-            // `and` prende menos que `||`: o frete 9 com valor no cabeçalho ou no item (form_func-ajax.php:1260).
-            if ($frete === '9' && ($cabeca > 0 || $itens > 0)) {
-                return 'De acordo com o tipo do frete escolhido, você NÃO DEVE informar o valor do frete';
-            }
-            if (empty($linha['T224_D022_Id']) && ($cabeca > 0 || $itens > 0)) {
-                return 'O valor do frete está preenchido, informe a transportadora';
-            }
+        $recusa = Conferencia::pagamentoEFrete($contexto, $linha);
+        if ($recusa !== null) {
+            return $recusa;
         }
         $coleta = (string) ($linha['T224_Flag_Transporte_Coleta'] ?? '');
         if ($coleta === '' || (float) $coleta <= 0) {

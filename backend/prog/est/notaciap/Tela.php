@@ -6,6 +6,7 @@ use Fx\Framework\Contexto;
 use Fx\Framework\Definicao;
 use Fx\Framework\Tela\Base;
 use Fx\Prog\Est\Notasrecebidas\Fiscal;
+use Fx\Prog\Est\Notasrecebidas\Nota;
 
 /**
  * O CIAP da nota (est004GridCiap, grid.php:3546). A C029 275; o legado ainda esconde a aba sem
@@ -60,10 +61,10 @@ final class Tela extends Base
     public function comando(string $nome, Contexto $contexto, array $dados): ?array
     {
         $nota = (string) ($dados['pai'] ?? '');
-        return match ($nome) {
+        return Nota::protegido(static fn (): ?array => match ($nome) {
             'incluir' => Fiscal::incluirCiap($contexto, $nota, $dados),
             'excluir' => Fiscal::excluirCiap($contexto, $nota, (string) ($dados['ciap'] ?? '')),
             default => null,
-        };
+        });
     }
 }

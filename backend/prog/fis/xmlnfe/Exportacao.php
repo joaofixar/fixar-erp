@@ -32,6 +32,7 @@ abstract class Exportacao extends Base
             'nome' => self::EXPORTAR,
             'rotulo' => 'Exportar XML',
             'onde' => 'lista',
+            'arquivo' => true,
             'campos' => array_merge(array(
                 array('id' => 'inicio', 'rotulo' => 'Data inicial', 'tipo' => 'data', 'obrigatorio' => true),
                 array('id' => 'fim', 'rotulo' => 'Data final', 'tipo' => 'data', 'obrigatorio' => true),

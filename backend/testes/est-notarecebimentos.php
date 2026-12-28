@@ -26,24 +26,48 @@ exigir(array_column($emails['colunas'] ?? array(), 'rotulo') === array('De', 'TÃ
 $sql = $banco->ultima('FROM T139');
 exigir(str_contains($sql, "T139_Pasta = 'E'") && str_contains($sql, "T139_Flag_Tem_Xml = 'S'"), 'a pasta E: ' . $sql);
 
-$origem = array('T007_Id' => '8', 'T007_Flag_ACP' => '1', 'T007_D006_Id' => '4', 'T007_Numero_Nota_Fiscal' => '4521', 'T007_Data_Emissao' => '2026-11-03', 'T007_Numero_Protocolo_Nfe' => '135', 'T007_Valor_Total_Produtos' => '100');
+$mapa = array('C031' => array('faturamentoMultiEmpresaIdMatriz' => '1', 'faturamentoMultiEmpresaCFOP' => "array(array('destino' => '9', 'origem' => '3'), array('destino' => '12', 'origem' => '4'))"));
+$itens = array(array(
+    'T008_Quantidade' => '5', 'T008_Valor_Preco_Sem_Desconto_Unitario' => '20', 'T008_Valor_Total_Preco_Sem_Desconto' => '100', 'T008_Aliquota_ICMS' => '18',
+    'T008_Aliquota_IPI' => '10', 'T008_Valor_ICMS' => '18', 'T008_Valor_IPI' => '10', 'D009_Id' => '77', 'D001_D037_Id' => '2', 'D001_Codigo_Produto' => 'ABC',
+));
+$origem = array('T007_Valor_Total' => '110', 'T007_Valor_Total_ICMS' => '18', 'T007_Id' => '8', 'T007_Flag_ACP' => '1', 'T007_D006_Id' => '4', 'T007_Numero_Nota_Fiscal' => '4521', 'T007_Data_Emissao' => '2026-11-03', 'T007_Numero_Protocolo_Nfe' => '135', 'T007_Valor_Total_Produtos' => '100');
 
-[, $resposta, $banco] = pedirJson('est', 'notasrecebidas', 'comando/receber', post: array('aba' => 'internos', 'origem' => '8'), envio: true, permissoes: array(21), banco: (new BancoFalso())->quando('fx_receber', array($origem)));
+[, $resposta, $banco] = pedirJson('est', 'notasrecebidas', 'comando/receber', post: array('aba' => 'internos', 'origem' => '8'), envio: true, permissoes: array(21), banco: (new BancoFalso())->quando("'fx_receber'", array($origem)));
 exigir(($resposta['ok'] ?? true) === false && ($resposta['geral'] ?? '') === Recebimentos::SEM_MATRIZ && !str_contains(implode("\n", $banco->passos), 'INSERT INTO T013'), 'sem matriz nao grava: ' . json_encode($resposta));
 
-[, $resposta] = pedirJson('est', 'notasrecebidas', 'comando/receber', post: array('aba' => 'internos', 'origem' => '8'), envio: true, permissoes: array(21), banco: (new BancoFalso())->quando('fx_receber', array($origem))->quando('fx_matriz', array(array('C004_D024_Id' => '0'))), hardness: array('C031' => array('faturamentoMultiEmpresaIdMatriz' => '1')));
+[, $resposta] = pedirJson('est', 'notasrecebidas', 'comando/receber', post: array('aba' => 'internos', 'origem' => '8'), envio: true, permissoes: array(21), banco: (new BancoFalso())->quando("'fx_receber'", array($origem))->quando('fx_matriz', array(array('C004_D024_Id' => '0'))), hardness: array('C031' => array('faturamentoMultiEmpresaIdMatriz' => '1')));
 exigir(($resposta['geral'] ?? '') === Recebimentos::MATRIZ_SEM_FORNECEDOR, 'matriz sem fornecedor: ' . json_encode($resposta));
 
-[, $resposta] = pedirJson('est', 'notasrecebidas', 'comando/receber', post: array('aba' => 'internos', 'origem' => '8'), envio: true, permissoes: array(21), banco: (new BancoFalso())->quando('fx_receber', array($origem))->quando('fx_matriz', array(array('C004_D024_Id' => '55')))->quando('fx_cfop_mapa', array()), hardness: array('C031' => array('faturamentoMultiEmpresaIdMatriz' => '1')));
+[, $resposta] = pedirJson('est', 'notasrecebidas', 'comando/receber', post: array('aba' => 'internos', 'origem' => '8'), envio: true, permissoes: array(21), banco: (new BancoFalso())->quando("'fx_receber'", array($origem))->quando('fx_matriz', array(array('C004_D024_Id' => '55')))->quando('fx_nada', array()), hardness: array('C031' => array('faturamentoMultiEmpresaIdMatriz' => '1')));
 exigir(($resposta['geral'] ?? '') === Recebimentos::SEM_CFOP, 'sem CFOP: ' . json_encode($resposta));
 
-[, $resposta, $banco] = pedirJson('est', 'notasrecebidas', 'comando/receber', post: array('aba' => 'internos', 'origem' => '8'), envio: true, permissoes: array(21), banco: (new BancoFalso())->quando('fx_receber', array($origem))->quando('fx_matriz', array(array('C004_D024_Id' => '55')))->quando('fx_cfop_mapa', array(array('destino' => '12'))), hardness: array('C031' => array('faturamentoMultiEmpresaIdMatriz' => '1')));
+[, $resposta, $banco] = pedirJson('est', 'notasrecebidas', 'comando/receber', post: array('aba' => 'internos', 'origem' => '8'), envio: true, permissoes: array(21), banco: (new BancoFalso())->quando("'fx_receber'", array($origem))->quando('fx_matriz', array(array('C004_D024_Id' => '55')))->quando('fx_receber_ja', array())->quando('fx_receber_cfop', array(array('D006_Flag_Somar_IPI_Base_ICMS' => 'S')))->quando('fx_receber_itens', $itens), hardness: $mapa);
 $passos = implode("\n", $banco->passos);
 exigir(($resposta['ok'] ?? false) === true && str_contains($passos, 'INSERT INTO T013') && str_contains($passos, 'COMMIT') && str_contains($passos, 'INSERT INTO T162'), 'gera a T013: ' . $passos);
 
+exigir(str_contains($passos, 'T013_Valor_Total,') && str_contains($passos, "'110'") && str_contains($passos, "'12'"), 'os totais e a CFOP do mapa (EST004.php:1909): ' . $passos);
+exigir(preg_match('/INSERT INTO T014 .*\'77\', \'12\'.*\'5\', \'20\', \'100\', \'18\', \'10\'/', $passos) === 1, 'o item com o produto desta empresa (EST004.php:1986): ' . $passos);
+
+$receberCom = static fn (string $marca, array|Closure $linhas, array $config): array => pedirJson('est', 'notasrecebidas', 'comando/receber', post: array('aba' => 'internos', 'origem' => '8'), envio: true, permissoes: array(21), banco: (new BancoFalso())
+    ->quando($marca, $linhas)->quando("'fx_receber'", array($origem))->quando('fx_matriz', array(array('C004_D024_Id' => '55')))->quando('fx_receber_ja', array())
+    ->quando('fx_receber_cfop', array(array('D006_Flag_Somar_IPI_Base_ICMS' => 'S')))->quando('fx_receber_itens', $itens), hardness: $config);
+foreach (array(
+    array('fx_receber_itens', static fn () => false, Nota::LEITURA),
+    array('fx_receber_itens', array(array('D009_Id' => null)), Recebimentos::PRODUTO_AUSENTE),
+    array('fx_receber_ja', array(array('T013_Id' => '1')), Recebimentos::JA_RECEBIDA),
+) as [$marca, $linhas, $frase]) {
+    [, $resposta, $banco] = $receberCom($marca, $linhas, $mapa);
+    exigir(($resposta['geral'] ?? '') === $frase && $banco->passos === array(), $marca . ' recusa sem gravar: ' . json_encode($resposta) . json_encode($banco->passos));
+}
+foreach (array("array('12', '4')" => true, "array('4', '12')" => false, 'phpinfo()' => false, '' => false) as $texto => $casa) {
+    [, $resposta] = $receberCom('fx_nada', array(), array('C031' => array('faturamentoMultiEmpresaCFOP' => $texto) + $mapa['C031']));
+    exigir(($resposta['ok'] ?? null) === $casa && ($casa || $resposta['geral'] === Recebimentos::SEM_CFOP), 'mapa ' . $texto . ': ' . json_encode($resposta));
+}
+
 $acp = $origem;
 $acp['T007_Flag_ACP'] = '6';
-[, $resposta, $banco] = pedirJson('est', 'notasrecebidas', 'comando/receber', post: array('aba' => 'internos', 'origem' => '8'), envio: true, permissoes: array(21), banco: (new BancoFalso())->quando('fx_receber', array($acp)), dados: sys_get_temp_dir());
+[, $resposta, $banco] = pedirJson('est', 'notasrecebidas', 'comando/receber', post: array('aba' => 'internos', 'origem' => '8'), envio: true, permissoes: array(21), banco: (new BancoFalso())->quando("'fx_receber'", array($acp)), dados: sys_get_temp_dir());
 exigir(($resposta['geral'] ?? '') === Importar::SEM_ARQUIVO && !str_contains(implode("\n", $banco->passos), 'INSERT INTO T013'), 'ACP 6 sem o XML nao grava: ' . json_encode($resposta));
 
 [, $resposta, $banco] = pedirJson('est', 'notasrecebidas', 'comando/importarEmail', post: array('aba' => 'emails', 'email' => '3', 'indice' => '0'), envio: true, permissoes: array(21), banco: new BancoFalso());
