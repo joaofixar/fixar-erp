@@ -176,7 +176,7 @@ final class Importar
      * A CFOP automática, o fornecedor e a nota, na transação de um(). null quando gravou.
      *
      * @param array<string, mixed> $nota
-     * @param list<array{0: string, 1: string, 2: string, 3: array<string, string>}> $gravados
+     * @param list<array{0: string, 1: string, 2: string, 3: array<string, mixed>}> $gravados
      * @return null|string|array{geral: string, sql: string, auditoria: array{0: string, 1: string, 2: string, 3: array<string, array{0: mixed, 1: mixed}>}}
      */
     private static function gravar(Conexao $banco, Contexto $contexto, array $nota, string $xml, bool $itens, bool $cadastrarCfop, bool $vincularOc, array &$gravados, ?string $interna): null|string|array
@@ -243,7 +243,7 @@ final class Importar
 
     /**
      * @param array<string, mixed> $nota
-     * @param list<array{0: string, 1: string, 2: string, 3: array<string, string>}> $gravados
+     * @param list<array{0: string, 1: string, 2: string, 3: array<string, mixed>}> $gravados
      */
     private static function itens(Conexao $banco, Contexto $contexto, array $nota, string $notaId, string $fornecedorId, bool $cadastrarCfop, bool $vincularOc, array &$gravados, string $cfop): ?string
     {
@@ -456,7 +456,7 @@ final class Importar
 
     /**
      * @param array<string, mixed> $nota
-     * @param list<array{0: string, 1: string, 2: string, 3: array<string, string>}> $gravados
+     * @param list<array{0: string, 1: string, 2: string, 3: array<string, mixed>}> $gravados
      * @return array{id: string}|array{erro: string}
      */
     private static function cfop(Conexao $banco, string $codigo, bool $cadastrar, array $nota, array &$gravados): array
@@ -897,7 +897,7 @@ final class Importar
         return $valor === '' ? $padrao : $valor;
     }
 
-    /** @param array<string, string> $campos */
+    /** @param array<string, mixed> $campos */
     private static function auditar(Contexto $contexto, string $acao, string $tabela, string $id, array $campos): void
     {
         $alterados = array();
