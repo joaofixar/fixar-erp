@@ -98,7 +98,7 @@ foreach (array(
 exigir(($resposta['geral'] ?? '') === Gravacao::FORA_DA_TELA && $banco->passos === array(), 'o item de outra empresa: ' . json_encode($resposta));
 foreach (array(array('', '91'), array('acaoId=81', '91'), array('acaoId=81', '')) as [$query, $para]) {
     [, $resposta, $banco] = pedirJson('imp', 'diprodutos', 'form', $query, $item + array('T055_T075_Id' => $para), true, array(49), $base());
-    exigir(($resposta['geral'] ?? '') === DoItem::SEM_DI && $banco->passos === array(), 'o item não vai para a D.I. de outra empresa: ' . json_encode($resposta));
+    exigir(($resposta['geral'] ?? '') === Regras::SEM_DI && $banco->passos === array(), 'o item não vai para a D.I. de outra empresa: ' . json_encode($resposta));
 }
 [$status] = pedirJson('imp', 'diprodutos', '', permissoes: array(171), banco: $base());
 exigir($status === 403, 'sem a C029 49 os itens não abrem: ' . $status);

@@ -15,12 +15,10 @@ use Fx\Prog\Imp\Di\Regras as DaDi;
  * Diferença: o item não se exclui com nota que vale ou depois do estoque, como a D.I. (IMP003.php:3607-3613); no
  * Hardness dava para apagar um a um o que a D.I. não deixa apagar.
  *
- * shortcut: do T055_Gravar_Totalizacao ficam só os totais de custo e peso; impostos e custo final entram com o
- * Calcular do ticket 05.
+ * Do T055_Gravar_Totalizacao, gravar faz só os totais de custo e peso; impostos e custo final são do Calcular (Di\Calculo).
  */
 final class Regras extends Base
 {
-    public const SEM_DI = 'D.I. não encontrada.';
     public const REPETIDO = 'Já existe um item com este código nesta D.I. Selecione outro.';
 
     private const ICMS = array(
@@ -44,12 +42,9 @@ final class Regras extends Base
         return is_array($linhas) && $linhas !== array();
     }
 
-    /** A D.I. do envio tem de ser da empresa: pela rota própria desta tela, ela vem do navegador. */
     public function recusa(Contexto $contexto, Pedido $pedido): ?string
     {
-        // Na alteração o campo pode não vir; vazio, tiraria o item da D.I.
-        $di = $pedido->campos['T055_T075_Id'] ?? null;
-        return $di === null || (new DaDi())->pertence($contexto, (string) $di) ? null : self::SEM_DI;
+        return DaDi::semDi($contexto, $pedido, 'T055_T075_Id');
     }
 
     public function erros(Contexto $contexto, Pedido $pedido): array
@@ -64,9 +59,6 @@ final class Regras extends Base
             }
             $this->produtoAnterior = (int) ($linhas[0]['T055_D009_Id'] ?? 0);
             return array();
-        }
-        if ($di === '') {
-            return array('T055_T075_Id' => self::SEM_DI);
         }
         if ($contexto->configuracao('permitirProdutosDuplicadosImportacao') !== 'N') {
             return array();
