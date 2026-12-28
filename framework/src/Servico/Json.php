@@ -579,7 +579,11 @@ final class Json
             $tela->cabecalho($contexto, $resultado->pedido->campos, $acaoId),
             $contexto,
         );
+        $travar = $tela->travaCampos() && !$dados['gravar']['permitido'];
         foreach ($dados['campos'] as $indice => $campo) {
+            if ($travar) {
+                $dados['campos'][$indice]['somenteLeitura'] = true;
+            }
             if ($campo['tipo'] === 'busca' && $campo['valor'] !== '') {
                 $texto = Busca::texto($contexto, (string) ($resultado->definicao->campos[$campo['id']]['busca'] ?? ''), $campo['valor']);
                 // O id que não está mais entre os da tela de destino, ou sem nome, aparece como está.

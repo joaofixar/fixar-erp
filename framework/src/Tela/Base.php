@@ -269,6 +269,15 @@ abstract class Base
     }
 
     /**
+     * O registro que não se grava (Regras::recusa) abre com os campos travados. Por padrão só o
+     * Gravar trava: há tela que usa os campos como entrada dos comandos.
+     */
+    public function travaCampos(): bool
+    {
+        return false;
+    }
+
+    /**
      * A ficha tem o comando Excluir, que apaga o registro de verdade (Servico\Exclusao). Por
      * padrão nenhuma tela exclui; a que exclui diz aqui.
      */
