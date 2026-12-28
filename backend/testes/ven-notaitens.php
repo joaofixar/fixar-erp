@@ -173,7 +173,7 @@ exigir(str_contains((string) ($r['geral'] ?? ''), 'Item P10') && $falso->passos 
 
 // Gerar parcelas: a condição sugerida, o frete inteiro na primeira, o portador e a soma igual ao total.
 [, $r] = pedirJson('ven', 'notas', 'form', 'acaoId=900', permissoes: array(16), banco: $banco());
-exigir(array_column($r['comandos'] ?? array(), 'nome') === array('aliquotas', 'parcelas') && str_contains(json_encode($r['comandos'], JSON_UNESCAPED_SLASHES), '28/35/42'), 'os comandos da nota aberta: ' . json_encode($r['comandos'] ?? null));
+exigir(array_column($r['comandos'] ?? array(), 'nome') === array('aliquotas', 'parcelas', 'finalizar') && str_contains(json_encode($r['comandos'], JSON_UNESCAPED_SLASHES), '28/35/42'), 'os comandos da nota aberta: ' . json_encode($r['comandos'] ?? null));
 $gerar = static fn (array $campos, array $nota = array()): array => $pedir('comando/parcelas', array('chave' => '900') + $campos, $banco($nota), c031: array('dataPrimeiroVencimentoPadrao' => 'E'));
 [, $r, $falso] = $gerar(array('condicao' => '28/35/42', 'portador' => '4'));
 $sql = $gravado($falso);
@@ -221,7 +221,7 @@ foreach (array('notasitens' => array('T008', $item, '81'), 'notasparcelas' => ar
     exigir(str_contains(json_encode($falso->consultas), 'T007_C004_Id = '), $tela . ' lista outra empresa');
 }
 [, $r] = pedirJson('ven', 'notas', 'form', 'acaoId=900', permissoes: array(16), banco: $banco(array('T007_Flag_Travar_Nota' => 'S')));
-exigir(array_column(array_column($r['comandos'] ?? array(), 'permitido'), 'permitido') === array(false, false), 'travada, o comando fica visivel e desabilitado: ' . json_encode($r['comandos'] ?? null));
+exigir(array_column(array_column($r['comandos'] ?? array(), 'permitido'), 'permitido') === array(false, false, false), 'travada, o comando fica visivel e desabilitado: ' . json_encode($r['comandos'] ?? null));
 
 // Sem a permissão das notas, nada; nota de outra empresa não abre.
 [$status] = $pedir($itens, $item, $banco(), permissoes: array(17));

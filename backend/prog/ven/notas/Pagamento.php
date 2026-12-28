@@ -36,6 +36,7 @@ final class Pagamento
                     array('id' => 'portador', 'rotulo' => 'Portador', 'tipo' => 'escolha', 'opcoes' => array('' => '...') + (self::portadores($contexto) ?? array()),
                         'valor' => (int) ($n['T007_D027_Id'] ?? 0) > 0 ? (string) $n['T007_D027_Id'] : ''),
                 )),
+            Finalizacao::declaracao($contexto, $nota, $motivo),
         );
     }
 

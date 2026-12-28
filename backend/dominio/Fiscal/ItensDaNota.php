@@ -182,12 +182,18 @@ final class ItensDaNota
         return $banco->consultar('SELECT T008_Id, T008_D009_Id, T008_D006_Id, T008_Codigo_Produto, T008_Flag_Calculo_Manual FROM T008 WHERE T008_T007_Id = ? ORDER BY T008_Id', array($nota));
     }
 
+    public static function sentidoErrado(string $sentido, string $codigo): ?string
+    {
+        return $sentido === '' || $sentido === (in_array($codigo[0] ?? '', array('1', '2', '3'), true) ? 'E' : 'S') ? null
+            : 'O CFOP ' . $codigo . ' não é de ' . ($sentido === 'E' ? 'entrada' : 'saída') . ', a operação desta nota.';
+    }
+
     private static function recusaDoCfop(array $nota, array $cfop): ?string
     {
         $codigo = (string) $cfop['D006_Codigo_CFOP'];
-        $sentido = (string) ($nota['T007_Flag_Entrada_Saida'] ?? '');
-        if ($sentido !== '' && $sentido !== (in_array($codigo[0] ?? '', array('1', '2', '3'), true) ? 'E' : 'S')) {
-            return 'O CFOP ' . $codigo . ' não é de ' . ($sentido === 'E' ? 'entrada' : 'saída') . ', a operação desta nota.';
+        $sentido = self::sentidoErrado((string) ($nota['T007_Flag_Entrada_Saida'] ?? ''), $codigo);
+        if ($sentido !== null) {
+            return $sentido;
         }
         // A T008_Gravar_Totalizacao_4 não calcula a devolução nem o CFOP sem a resposta: o item sairia sem imposto e sem aviso.
         if ((string) ($cfop['D006_Flag_Devolucao'] ?? '') !== 'N' && (string) ($nota['CalculaDevolucao'] ?? '') !== 'S'

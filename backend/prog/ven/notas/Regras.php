@@ -25,9 +25,9 @@ final class Regras extends Base
 
     /**
      * Por que a nota não muda mais, ou null (incluirProduto, VEN003.php:10437; configuracoes/T007.php:103).
-     * Nesta tela só se edita a NF-e (modelo 55).
+     * Nesta tela só se edita a NF-e (modelo 55). $devolucao: finalizar e escolher a locação valem também na devolução gerada.
      */
-    public static function trava(Contexto $contexto, string $nota): ?string
+    public static function trava(Contexto $contexto, string $nota, bool $devolucao = false): ?string
     {
         // Autorizada no portal mesmo que o protocolo não tenha voltado (configuracoes/T007.php).
         $linhas = !ctype_digit($nota) ? array() : $contexto->banco?->consultar(
@@ -58,7 +58,7 @@ final class Regras extends Base
             (string) $n['T007_Flag_Analise_Credito'] === '1' => 'Esta nota está aguardando a liberação do crédito.',
             (string) $n['T007_Flag_Analise_Credito'] === '2' => 'Esta nota já foi liberada pela análise de crédito, não pode ser alterada.',
             // A devolução gerada amarra o item ao de origem (GeracaoDaDevolucao): mexer aqui soltaria os dois.
-            (int) ($n['Devolvidos'] ?? 0) > 0 => 'A nota de devolução ainda se altera em Notas Fiscais, no sistema antigo.',
+            !$devolucao && (int) ($n['Devolvidos'] ?? 0) > 0 => 'A nota de devolução ainda se altera em Notas Fiscais, no sistema antigo.',
             default => null,
         };
     }
